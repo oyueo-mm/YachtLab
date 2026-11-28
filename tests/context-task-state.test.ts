@@ -55,7 +55,14 @@ describe("task-state records", () => {
     expect(validate({ ...base(), metrics: { owner_questions: -1, manual_interventions: 0 } }).join()).toMatch(/metrics/);
   });
 
+  it("rejects records stamped in the future", () => {
+    const now = Date.parse("2026-11-28T21:00:00Z");
+    expect(validate({ ...base(), updated_at: "2026-11-28T21:05:00Z" }, null, now)).toEqual([]);
+    expect(validate({ ...base(), updated_at: "2026-11-28T21:30:00Z" }, null, now).join()).toMatch(/in the future/);
+  });
+
   it("refuses private material in public records", () => {
+    expect(validate({ ...base(), remaining: ["set CLOUDFLARE_API_TOKEN=abcdefghijklmnop123"] }).join()).toMatch(/private/);
     expect(validate({ ...base(), remaining: ["see /mnt/project-files/private-sec1/x.md"] }).join()).toMatch(/private/);
     expect(validate({ ...base(), goal: "mail someone@example.com" }).join()).toMatch(/private/);
   });

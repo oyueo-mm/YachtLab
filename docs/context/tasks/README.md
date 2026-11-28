@@ -31,16 +31,16 @@
 | `thread` | 문자열 | 담당 스레드 제목 |
 | `branch` | 문자열 또는 `null` | 활성 작업 둘이 같은 브랜치를 쓰면 검사 실패 |
 | `prs` | 번호 목록 | |
-| `head` | 커밋 SHA 또는 `null` | 마지막으로 검증한 코드 커밋 |
+| `head` | 커밋 SHA 또는 `null` | 테스트로 **마지막으로 검증한** 코드 커밋(브랜치 HEAD와 같을 필요 없음. 기록 커밋 자체는 그 뒤에 온다). 검증하지 않은 커밋이 뒤에 쌓이면 remote가 "commit(s) after the record"로 알린다 |
 | `last_success_step` | 문자열 | 마지막으로 성공한 단계 |
-| `tests` | `[{name, result: pass|fail|skipped|not_run, sha?, url?}]` | 실제로 실행한 것만 `pass` |
+| `tests` | `[{name, result: pass / fail / skipped / not_run, sha?, url?}]` | 실제로 실행한 것만 `pass` |
 | `depends_on` | 작업 ID 목록 | |
 | `remaining` | 문자열 목록 | 미완료 작업 |
 | `decisions` | `[{what, why, ref?}]` | 자율 결정과 근거 |
-| `approvals` | `[{item, state: not_needed|pending|approved|rejected, ref?}]` | 승인 상태 |
+| `approvals` | `[{item, state: not_needed / pending / approved / rejected, ref?}]` | 승인 상태 |
 | `next_steps` | 문자열 목록 | 다음 실행 단계(첫 항목이 요약에 표시) |
 | `metrics` | `{owner_questions, manual_interventions}` | OWNER 질문 수·수동 개입 수(4-H 평가 지표) |
-| `updated_at` | ISO UTC, 예 `2026-11-28T21:00:00Z` | |
+| `updated_at` | ISO UTC, 예 `2026-11-28T21:00:00Z` | 실제 기록 시각. 10분 넘게 미래면 검사 실패(remote가 가장 늦은 기록을 고르기 때문) |
 | `blocked_by` | 문자열(선택) | |
 
 예시: [NEXT1-CONTEXT.json](./NEXT1-CONTEXT.json).

@@ -28,13 +28,15 @@ const ID = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*$/;
 const SHA = /^[0-9a-f]{7,40}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z$/;
 // Cheap guard against pasting private material into a public record (D-098). Not a secret scanner.
-const PRIVATE = [/\/mnt\/project-files\/private/i, /\bghp_[A-Za-z0-9]{20,}/, /\bgithub_pat_[A-Za-z0-9_]{20,}/, /\bsk-[A-Za-z0-9-]{20,}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/];
+const PRIVATE = [/\/mnt\/project-files\/private/i, /\bghp_[A-Za-z0-9]{20,}/, /\bgithub_pat_[A-Za-z0-9_]{20,}/, /\bsk-[A-Za-z0-9-]{20,}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\b[A-Z0-9_]*(?:TOKEN|SECRET|API_KEY|PASSWORD)\s*[=:]\s*['\"]?[A-Za-z0-9_\-.]{12,}/, /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/];
 
 const isStr = (v) => typeof v === "string" && v.trim().length > 0;
 const strList = (v) => Array.isArray(v) && v.every(isStr);
 
 /** Returns a list of problems (empty = valid). `file` is used for the id/filename check. */
-export function validate(record, file = null) {
+export const MAX_CLOCK_SKEW_MS = 10 * 60 * 1000;
+
+export function validate(record, file = null, now = Date.now()) {
   const p = [];
   if (!record || typeof record !== "object" || Array.isArray(record)) return ["record is not an object"];
   const r = record;
@@ -44,6 +46,7 @@ export function validate(record, file = null) {
   for (const k of ["goal", "cycle", "track", "thread", "last_success_step"]) if (!isStr(r[k])) p.push(`${k} is required`);
   if (!STATUSES.includes(r.status)) p.push(`status must be one of ${STATUSES.join(", ")}`);
   if (!isStr(r.updated_at) || !ISO.test(r.updated_at)) p.push("updated_at must be an ISO UTC time like 2026-11-28T21:00:00Z");
+  else if (Date.parse(r.updated_at) > now + MAX_CLOCK_SKEW_MS) p.push("updated_at is in the future (more than 10 minutes ahead): use the real time");
   if (r.branch !== null && !isStr(r.branch)) p.push("branch must be a branch name or null");
   if (!Array.isArray(r.prs) || !r.prs.every((n) => Number.isInteger(n) && n > 0)) p.push("prs must be a list of PR numbers");
   if (r.head !== null && !(isStr(r.head) && SHA.test(r.head))) p.push("head must be a commit SHA (7-40 hex) or null");

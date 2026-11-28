@@ -4,14 +4,14 @@
 > 작업별 세부 상태(브랜치·HEAD·테스트·다음 단계)는 [작업 상태 기록](./tasks/README.md)이 원본이다. 여기에는 요약만 둔다.
 > 확정 정책은 [POLICIES](./POLICIES.md), 반복 실패와 재발 방지는 [LESSONS](./LESSONS.md).
 
-기준: **2026-11-28 21:40 UTC** (NEXT1-CONTEXT가 GitHub API와 저장소로 확인)
+기준: **2026-11-28 21:10 UTC** (NEXT1-CONTEXT가 GitHub API와 저장소로 확인)
 
 ## 1. 운영 중인 제품
 
 | 항목 | 상태 | 근거 |
 |---|---|---|
-| main | `369ba5a` (#151 D-143~D-145 병합) | [커밋](https://github.com/oyueo-mm/YachtLab/commit/369ba5a) |
-| Pages | #152 `9483bf9`까지 배포 성공. `369ba5a`의 main 파이프라인은 확인 시점에 실행 중 | [run 46186396922](https://github.com/oyueo-mm/YachtLab/actions/runs/46186396922) · [run 46188442861](https://github.com/oyueo-mm/YachtLab/actions/runs/46188442861) |
+| main | `865e281` (#153 병합, 그 앞 #151 D-143~D-145) | [커밋](https://github.com/oyueo-mm/YachtLab/commit/865e281) |
+| Pages | `369ba5a`까지 배포 성공. `865e281`의 main 파이프라인은 확인 시점에 실행 중 | [run 46188442861](https://github.com/oyueo-mm/YachtLab/actions/runs/46188442861) · [run 46189710822](https://github.com/oyueo-mm/YachtLab/actions/runs/46189710822) |
 | Worker | INT-1 출시본. 배포 `a466a37a-c7d5-4438-af9c-e82c33049750`, 버전 `f61d242a-7878-4956-89b2-65a906862445` 100% (출시 전 버전 `692e00a4`는 v5·v6 DO 마이그레이션 때문에 롤백 대상이 될 수 없을 수 있음) | [INT-1 출시 계획](../operations/INT-1-RELEASE-PLAN.md) · D-145 |
 | Worker 자동 배포 | **잠김.** INT-1 수동 배포가 "일치하지 않음"으로 끝나 실패 잠금(D-102)이 걸려 있다. 다음 OWNER 승인 수동 배포가 성공하면 풀린다. 같은 커밋 `303ced3`은 다시 배포하지 않는다 | D-145 · [CI-1.2](../operations/CI-1-2-WORKER-AUTO-DEPLOY.md) |
 | 공개 사이트 검증 | 2인 브라우저 실서비스 검사 통과(20:45 UTC) | [run 46187297499](https://github.com/oyueo-mm/YachtLab/actions/runs/46187297499) |
@@ -41,7 +41,7 @@ OWNER 계획 "NEXT-1 — 제품 개선·게스트 경제·신규 기능 활성�
 
 ## 3. 열린 PR
 
-- #153 공개 사이트 검사가 A3 온라인 결과 화면을 읽도록 수정 (INT-1 후속)
+- #155 맥락 문서 재정비(NEXT1-CONTEXT)
 - 오래된 초안: #113 경제 v2 감사(과거 Codex 작업), #126 C4.3 법적 정책 페이지(공개 보류), #133 맥락 동기화 봇 — NEXT-1에서 재사용 여부를 해당 트랙이 판단
 
 ## 4. 차단 항목과 OWNER 결정 대기

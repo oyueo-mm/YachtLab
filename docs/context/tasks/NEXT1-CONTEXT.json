@@ -10,8 +10,8 @@
   "prs": [
     155
   ],
-  "head": "bbde030",
-  "last_success_step": "PR #155 생성, 로컬 테스트 36개·tsc 통과",
+  "head": "6df2b58",
+  "last_success_step": "독립 검증 통과(Critical/High 0), M-1·L-1~L-4 반영",
   "tests": [
     {
       "name": "task-state 단위 테스트",
@@ -20,6 +20,11 @@
     {
       "name": "update-context --check · wiki 미리보기",
       "result": "pass"
+    },
+    {
+      "name": "독립 검증 (별도 스레드, 5e909c3·6df2b58)",
+      "result": "pass",
+      "sha": "6df2b58"
     }
   ],
   "depends_on": [],
@@ -58,5 +63,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-28T21:15:00Z"
+  "updated_at": "2026-11-28T21:11:00Z"
 }
