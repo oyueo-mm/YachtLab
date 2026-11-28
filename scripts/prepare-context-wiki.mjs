@@ -6,6 +6,9 @@ if(!destination)throw Error("Usage: node scripts/prepare-context-wiki.mjs <local
 const repo=process.env.GITHUB_REPOSITORY??"oyueo-mm/YachtLab";
 const names=new Map([
   ["docs/context/README.md","Home.md"],
+  ["docs/context/STATUS.md","현재-운영-상태.md"],
+  ["docs/context/POLICIES.md","현행-정책.md"],
+  ["docs/context/LESSONS.md","재발-방지.md"],
   ["docs/context/_generated/CURRENT_STATE.md","자동-현재-상태.md"],
   ["docs/context/RESULTS.md","실험-결과.md"],
   ["docs/context/TECHNIQUES.md","알고리즘-기법-도감.md"],
