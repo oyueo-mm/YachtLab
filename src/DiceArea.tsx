@@ -35,6 +35,10 @@ type Props = {
   onRendererReady?: () => void;
   /** Dice theme (online play: the player whose turn it is; the same on every screen). */
   colors?: (DiceLook & { face: string; pip: string; edge: string }) | null;
+  /** 3D only: playback speed over a throw (draw slow motion). Timing only, the landing is unchanged. */
+  rateAt?: (progress: number) => number;
+  /** Game moments (요트 / 라지 스트레이트 flash). Off where the screen has its own reveal (draw). */
+  moments?: boolean;
 };
 
 /**
@@ -49,7 +53,7 @@ function Dice25Fx(props: { itemId: string; soundEnabled: boolean }) {
   return <Suspense fallback={null}><Dice25FxLayer {...props} /></Suspense>;
 }
 
-export function DiceArea({ forceRenderer, onRendererReady, colors = null, material, soundEnabled = true, ...props }: Props) {
+export function DiceArea({ forceRenderer, onRendererReady, colors = null, material, soundEnabled = true, rateAt, moments = true, ...props }: Props) {
   const settings = useSettings();
   const renderer = forceRenderer ?? diceRenderer(settings);
   const want3d = !!props.animate && (renderer === "3d" || renderer === "3d-high");
@@ -105,10 +109,10 @@ export function DiceArea({ forceRenderer, onRendererReady, colors = null, materi
   if (physical)
     return (
       <>
-        <PhysicalDice key={renderer} colors={colors} material={material} soundEnabled={soundEnabled} module={mod} quality={renderer} state={props.state} holdOrder={holdOrder} adaptive={!forceRenderer && settings.diceQuality === "auto"} interactive={!!props.interactive} focusDie={props.focusDie} rollEvent={props.rollEvent ?? 0} onToggle={props.onToggle} onOrder={props.onOrder} onShiftHold={onShiftHold} onReady={tableReady} onFailure={() => setFailed(true)} />
+        <PhysicalDice key={renderer} rateAt={rateAt} colors={colors} material={material} soundEnabled={soundEnabled} module={mod} quality={renderer} state={props.state} holdOrder={holdOrder} adaptive={!forceRenderer && settings.diceQuality === "auto"} interactive={!!props.interactive} focusDie={props.focusDie} rollEvent={props.rollEvent ?? 0} onToggle={props.onToggle} onOrder={props.onOrder} onShiftHold={onShiftHold} onReady={tableReady} onFailure={() => setFailed(true)} />
         <ScoreFxLabel fx={fx} />
-        {props.animate && <YachtFlash soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} />}
-        {props.animate && <StraightFlash soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} />}
+        {props.animate && moments && <YachtFlash soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} />}
+        {props.animate && moments && <StraightFlash soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} />}
       </>
     );
   // Fallback row: plain 2.5D (or none) — the old 3D overlay is not used in games anymore.
@@ -124,8 +128,8 @@ export function DiceArea({ forceRenderer, onRendererReady, colors = null, materi
       <ScoreFxFallback fx={fx} reduced={renderer === "none"} />
       {renderer !== "none" && colors?.fx && (colors.fxLevel ?? 1) >= 3 && <Dice25Fx itemId={colors.fx} soundEnabled={soundEnabled} />}
       <ScoreFxLabel fx={fx} />
-      {props.animate && <YachtFlash soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} />}
-      {props.animate && <StraightFlash soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} />}
+      {props.animate && moments && <YachtFlash soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} />}
+      {props.animate && moments && <StraightFlash soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} />}
     </>
   );
 }

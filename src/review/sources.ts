@@ -4,6 +4,7 @@ import type { MultiReplay } from "../multi-replay";
 import type { Replay } from "../replay";
 import type { Position, ReviewMatch, Situation } from "./model";
 import { fromOnline as onlineTrace } from "./online-source";
+import { aiSeatName } from "../ai-display";
 
 export type ReviewSource = ReviewMatch | string;
 export { missingOnlineReview } from "./online-source";
@@ -62,7 +63,12 @@ export function fromReplay(replay: Replay): ReviewSource {
   if (!replay.finalState.done) return "경기를 완료하면 리뷰할 수 있어요.";
   const steps = collectSteps(replay.frames.slice(1).flatMap(({ action, state }, index) =>
     action ? [{ before: replay.frames[index].state, action, after: state }] : []));
-  return { id: replay.metadata.id, players: [replay.metadata.players[0].name, replay.metadata.players[1].name],
+  // 1-G: an AI seat is shown by its difficulty ("AI · 매우 어려움"), never by the internal model name.
+  const seatName = (seat: 0 | 1) => {
+    const player = replay.metadata.players[seat];
+    return player.type === "ai" ? aiSeatName(player.name, player.algorithm) : player.name;
+  };
+  return { id: replay.metadata.id, players: [seatName(0), seatName(1)],
     scores: [total(replay.finalState.cards[0]), total(replay.finalState.cards[1])],
     winners: replay.finalState.winner === "draw" || replay.finalState.winner === null ? [0, 1] : [replay.finalState.winner], device: true,
     ...(replay.metadata.players.filter((p) => p.type === "human").length === 1 ? { me: replay.metadata.players[0].type === "human" ? 0 as const : 1 as const } : {}), steps };

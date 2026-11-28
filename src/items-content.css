@@ -860,6 +860,22 @@
   display: flex;
   gap: 8px;
 }
+/* The throw on its own line, then the three match moments side by side (equal width, text may wrap). */
+.stage-actions.stage-moments {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 8px;
+}
+.stage-actions.stage-moments > button {
+  min-height: 40px;
+  padding-inline: 8px;
+  line-height: 1.2;
+  white-space: normal;
+  word-break: keep-all;
+}
+.stage-actions.stage-moments > .primary {
+  grid-column: 1 / -1;
+}
 .stage-result {
   position: relative;
   display: flex;

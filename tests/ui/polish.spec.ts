@@ -112,7 +112,7 @@ test("상점 미리보기: 네온 주사위 Lv.3 효과·보드 반응·이모�
   dialog = page.getByRole("dialog", { name: "심해 상세" });
   await dialog.getByRole("tab", { name: /^Lv\.3/ }).click();
   await expect(dialog.locator(".board-fx-canvas")).toHaveCount(1); // one canvas: scene + particles (A1)
-  await dialog.getByRole("button", { name: "승리 반응" }).click();
+  await dialog.getByRole("button", { name: "승리 연출" }).click();
   await expect.poll(() => fxEvents(page)).toContain("win");
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: /^이모티콘/ }).click();

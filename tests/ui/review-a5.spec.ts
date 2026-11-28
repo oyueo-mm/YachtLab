@@ -14,6 +14,7 @@ test("1인 리뷰는 기대점수(점) 단위의 한 명만 보여 주고 분석
   await expect(review.getByRole("region", { name: "최종 결과" })).toContainText("1인");
   // Timeline and board stay usable without analysis; no grade is invented.
   await expect(review.getByRole("table", { name: "당시 점수판" })).toBeVisible();
+  await review.getByRole("radiogroup", { name: "리뷰 보기" }).getByRole("radio", { name: "상세 분석" }).click();
   await expect(review.getByRole("list", { name: "행동 타임라인" }).locator(".review-grade:not(.none)")).toHaveCount(0);
   await page.unroute(workerModule);
   await review.getByRole("button", { name: "분석 다시 시도" }).click();
@@ -27,16 +28,28 @@ test("1인 리뷰는 기대점수(점) 단위의 한 명만 보여 주고 분석
   expect(await review.evaluate((surface) => surface.scrollWidth)).toBeLessThanOrEqual(await review.evaluate((surface) => surface.clientWidth));
 });
 
-test("필터·하이라이트·그래프가 같은 행동을 가리키고 동명 플레이어를 좌석으로 구분한다", async ({ page }) => {
+test("필터·하이라이트·그래프가 같은 행동을 가리키고 AI 좌석은 난이도 이름으로 표시한다", async ({ page }) => {
   test.setTimeout(90_000);
   await seedReplays(page, { ai: [aiReplay(["요트", "요트"], "review-same-names", 91)] });
   await page.getByRole("button", { name: "게임 리뷰" }).click();
   const review = page.getByRole("dialog", { name: "게임 리뷰" });
   await expect(review.getByText("분석 완료")).toBeVisible({ timeout: 60_000 });
   const summary = review.getByRole("region", { name: "최종 결과" });
-  await expect(summary).toContainText("요트 (선공)");
-  await expect(summary).toContainText("요트 (후공)");
+  // 1-G: the AI seat is named by its difficulty, so it no longer shares the human's name.
+  await expect(summary).toContainText("AI · 매우 어려움");
+  await expect(summary).not.toContainText("DP Expert");
+  await expect(summary).not.toContainText("요트 (선공)");
+  // A key moment of the simple review moves the board to that action.
+  const moment = review.getByRole("region", { name: "주요 장면" }).locator(".mistakes button").first();
+  await moment.click();
+  const label = await review.locator(".review-current strong").innerText();
+  await expect(review.getByLabel("판단 설명")).toHaveText(/추천 선택이 승리점수율이 .*%p 더 높았어요/);
+  await review.getByRole("radiogroup", { name: "리뷰 보기" }).getByRole("radio", { name: "상세 분석" }).click();
   const timeline = review.getByRole("list", { name: "행동 타임라인" });
+  // The detailed analysis keeps the same action selected.
+  const current = timeline.locator("[aria-current=step]");
+  await expect(current).toHaveCount(1);
+  expect(await current.getAttribute("aria-label")).toContain(label.split(" · ")[0]);
 
   await review.getByRole("radiogroup", { name: "장면 필터" }).getByRole("radio", { name: "실수" }).click();
   const shown = timeline.locator("button .review-grade");
@@ -46,14 +59,7 @@ test("필터·하이라이트·그래프가 같은 행동을 가리키고 동명
   await review.getByRole("radiogroup", { name: "장면 필터" }).getByRole("radio", { name: "불운" }).click();
   await expect(timeline.locator(".review-luck-tag.luck-minus").first()).toBeVisible();
 
-  // A key moment moves the board and the timeline to the same action.
-  const moment = review.getByRole("region", { name: "주요 장면" }).locator(".mistakes button").first();
-  await moment.click();
-  const label = await review.locator(".review-current strong").innerText();
   await review.getByRole("radiogroup", { name: "장면 필터" }).getByRole("radio", { name: "전체" }).click();
-  const current = timeline.locator("[aria-current=step]");
-  await expect(current).toHaveCount(1);
-  expect(await current.getAttribute("aria-label")).toContain(label.split(" · ")[0]);
 
   // The per-round loss/luck bar selects that round.
   await review.getByRole("radiogroup", { name: "그래프" }).getByRole("radio", { name: "손실·운" }).click();
@@ -67,6 +73,6 @@ test("필터·하이라이트·그래프가 같은 행동을 가리키고 동명
     return item.top >= box.top - 1 && item.bottom <= box.bottom + 1;
   })).toBe(true);
   await review.getByRole("radio", { name: "점수", exact: true }).click();
-  await expect(review.getByRole("group", { name: "라운드별 점수 그래프" })).toContainText("요트 (후공)");
+  await expect(review.getByRole("group", { name: "라운드별 점수 그래프" })).toContainText("AI · 매우 어려움");
   expect(await review.evaluate((surface) => surface.scrollWidth)).toBeLessThanOrEqual(await review.evaluate((surface) => surface.clientWidth));
 });
