@@ -49,6 +49,30 @@ export type EconomyModel = {
   guestCarryoverDays: number;
   /** Cap on carried-over guest matches (undefined = no cap). */
   guestCarryoverMatchCap?: number;
+  /**
+   * GUEST-R (2026-11-29): a server-managed guest wallet (research knob, not a live policy). While the
+   * user plays as a guest, server-verified matches in `modes` earn directly into a wallet tied to the
+   * device's guest id. Undefined = no guest wallet (current G0 / carry-over candidates).
+   */
+  guestWallet?: GuestWalletPolicy;
+};
+export type GuestWalletPolicy = {
+  /** Modes a guest can earn in (server AI is member-only today). */
+  modes: Mode[];
+  /** Daily quests / weekly quests / achievements while still a guest. */
+  dailyQuests: boolean;
+  weeklyQuests: boolean;
+  achievements: boolean;
+  /** Guest can spend in the shop before signing in. */
+  shop: boolean;
+  /** The one-time welcome (newUser coins + gems) is credited to the guest wallet on its first reward instead of on sign-in (never both). */
+  welcomeOnGuest: boolean;
+  /** Coin balance cap while a guest (earnings above it are not credited). Infinity = none. */
+  balanceCap: number;
+  /** Lifetime coins a guest wallet can ever be credited (Infinity = none). */
+  lifetimeCap: number;
+  /** Inactivity days after which an unlinked guest wallet is removed (cost / retention study). */
+  retentionDays: number;
 };
 const pvp = (complete: number, win: number, draw: number): ModeReward => ({ complete, win, draw, quests: true, achievements: true });
 const none: ModeReward = { complete: 0, win: 0, draw: 0, quests: false, achievements: false };

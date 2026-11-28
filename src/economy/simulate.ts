@@ -83,6 +83,12 @@ export type UserResult = {
   gemsYear: Record<Source, number[]>;
   firstMythicMatches: number;
   guestMatchesCredited: number;
+  /** GUEST-R: coins / gems credited to the guest wallet before sign-in, coins lost to guest caps, and first purchase day as a guest. */
+  guestCoins: number;
+  guestGems: number;
+  guestCapped: number;
+  guestRewardedMatches: number;
+  firstPurchaseDay: number;
   arrivalDay?: number;
   churned?: boolean;
   daily?: { coinsEarned: Float32Array; gemsEarned: Float32Array; coinsSpent: Float32Array; gemsSpent: Float32Array; matches: Uint16Array; rewarded: Uint16Array; purchases: Uint8Array; byMode: Uint16Array[] };
@@ -114,7 +120,7 @@ export function simulateUser(ctx: SimContext, persona: Persona, userIndex: numbe
     coinsBySource: zeroRec(SOURCES), gemsBySource: zeroRec(SOURCES), coinsSpent: zeroRec(SINKS), gemsSpent: zeroRec(SINKS), coins: 0, gems: 0,
     firstRarityDay: [-1, -1, -1, -1, -1], firstRarityMatches: [-1, -1, -1, -1, -1], ownedByRarity: [0, 0, 0, 0, 0], maxedItems: 0, firstMaxUpgradeDay: -1, firstMythicMaxDay: -1,
     achievements: [], achievementDay: {}, dailyQuestsDone: 0, emoteSlots: ctx.slots.emoteBase, chatSlots: ctx.slots.chatBase, checkpoints: {},
-    coinsYear: yearRec(), gemsYear: yearRec(), firstMythicMatches: -1, guestMatchesCredited: 0,
+    coinsYear: yearRec(), gemsYear: yearRec(), firstMythicMatches: -1, guestMatchesCredited: 0, guestCoins: 0, guestGems: 0, guestCapped: 0, guestRewardedMatches: 0, firstPurchaseDay: -1,
   };
   if (opts.recordDaily) {
     res.daily = { coinsEarned: new Float32Array(lifetime), gemsEarned: new Float32Array(lifetime), coinsSpent: new Float32Array(lifetime), gemsSpent: new Float32Array(lifetime), matches: new Uint16Array(lifetime), rewarded: new Uint16Array(lifetime), purchases: new Uint8Array(lifetime), byMode: MODES.map(() => new Uint16Array(lifetime)) };
@@ -136,21 +142,34 @@ export function simulateUser(ctx: SimContext, persona: Persona, userIndex: numbe
   let today = 0;
   let goalCoins = 0, goalGems = 0, goalItem = -1;
   const earn = (coins: number, gems: number, src: Source) => {
+    if (guestNow() && src !== "purchase") {
+      const gp = model.guestWallet!;
+      const room = Math.max(0, Math.min(gp.balanceCap - res.coins, gp.lifetimeCap - res.guestCoins));
+      if (coins > room) { res.guestCapped += coins - room; coins = room; }
+      res.guestCoins += coins; res.guestGems += gems;
+    }
     goalCoins += coins * persona.goalShare; goalGems += gems * persona.goalShare;
     const y = Math.min(4, Math.floor(today / 365));
     if (coins) { res.coins += coins; res.coinsBySource[src] += coins; if (today < 1825) res.coinsYear[src][y] += coins; if (res.daily) res.daily.coinsEarned[today] += coins; }
     if (gems) { res.gems += gems; res.gemsBySource[src] += gems; if (today < 1825) res.gemsYear[src][y] += gems; if (res.daily) res.daily.gemsEarned[today] += gems; }
   };
   const spend = (coins: number, gems: number, sink: Sink) => {
+    if (res.firstPurchaseDay < 0) res.firstPurchaseDay = today;
     res.coins -= coins; res.gems -= gems; res.coinsSpent[sink] += coins; res.gemsSpent[sink] += gems;
     if (res.daily) { res.daily.coinsSpent[today] += coins; res.daily.gemsSpent[today] += gems; res.daily.purchases[today]++; }
   };
   const loginDay = loggedIn ? ctx.loginDay ?? 0 : Infinity;
   let li = loggedIn && loginDay <= 0; // logged in today
-  const canEarn = (mode: Mode) => li && (model.counterfactual || MODE_TRUST[mode] === "server-verified");
+  // GUEST-R: a guest wallet earns before sign-in (every user starts as a guest; never-linking users stay one)
+  const gw = model.guestWallet;
+  const guestNow = () => !li && !!gw;
+  let guestStarted = false;
+  const canEarn = (mode: Mode) => (li && (model.counterfactual || MODE_TRUST[mode] === "server-verified")) || (guestNow() && gw!.modes.includes(mode) && MODE_TRUST[mode] === "server-verified");
+  const questsOn = (period: "daily" | "weekly") => li || (guestNow() && (period === "daily" ? gw!.dailyQuests : gw!.weeklyQuests));
+  const achOn = () => li || (guestNow() && gw!.achievements);
   // Guest period: server-verified matches are remembered (coins they would have earned) for a carry-over policy.
   const guestPending: { day: number; coins: number; matches: number }[] = [];
-  const isGuestVerified = (mode: Mode) => !li && loggedIn && MODE_TRUST[mode] === "server-verified";
+  const isGuestVerified = (mode: Mode) => !gw && !li && loggedIn && MODE_TRUST[mode] === "server-verified";
   if (li) earn(model.newUser.coins, model.newUser.gems, "new_user");
   // Quests state
   let dailyQ: QuestDef[] = [], weeklyQ: QuestDef[] = [], weeklyDone = [false, false, false], weeklyBonus = false;
@@ -164,7 +183,7 @@ export function simulateUser(ctx: SimContext, persona: Persona, userIndex: numbe
     today = d;
     if (!li && loggedIn && d >= loginDay) {
       li = true;
-      earn(model.newUser.coins, model.newUser.gems, "new_user");
+      if (!(gw?.welcomeOnGuest && guestStarted)) earn(model.newUser.coins, model.newUser.gems, "new_user");
       // carry-over of server-verified guest matches (candidate policies; capped)
       const window = model.guestCarryoverDays, cap = model.guestCarryoverMatchCap ?? Infinity;
       let coins = 0, matches = 0;
@@ -205,6 +224,7 @@ export function simulateUser(ctx: SimContext, persona: Persona, userIndex: numbe
             continue;
           }
           if (!canEarn(mode)) continue;
+          if (guestNow() && !guestStarted) { guestStarted = true; if (gw!.welcomeOnGuest) earn(model.newUser.coins, model.newUser.gems, "new_user"); }
           let eligible = k;
           if (mode === "online_friend") { eligible = Math.min(k, Math.max(0, model.friendDailyLimit - friendUsed)); friendUsed += eligible; }
           if (!eligible) continue;
@@ -230,8 +250,9 @@ export function simulateUser(ctx: SimContext, persona: Persona, userIndex: numbe
       playBatch(n);
       // Quest chasers play up to 3 extra online matches to finish daily quests (only if they can earn)
       const dailyDone = () => dailyQ.map((q) => questCount(q, dayEligible, dayWins, dayCount) >= q.count);
-      if (persona.questChaser && li) for (let extra = 0; extra < 3 && dailyDone().some((x) => !x); extra++) { playBatch(1, "online_random"); n++; }
+      if (persona.questChaser && questsOn("daily")) for (let extra = 0; extra < 3 && dailyDone().some((x) => !x); extra++) { playBatch(1, "online_random"); n++; }
       res.rewardedMatches += rewardedToday;
+      if (guestNow()) res.guestRewardedMatches += rewardedToday;
       if (res.daily) res.daily.rewarded[d] = rewardedToday;
       // Match coins with soft cap / hard cap / multipliers
       if (rewardedToday > 0) {
@@ -245,7 +266,7 @@ export function simulateUser(ctx: SimContext, persona: Persona, userIndex: numbe
         earn(Math.round(coins), 0, "match");
       }
       // Daily quests (auto-claim, server-side)
-      if (li && dayEligible > 0) {
+      if (questsOn("daily") && dayEligible > 0) {
         const done = dailyDone();
         done.forEach((ok, i) => { if (ok) earn(model.quests.dailyCoins[i], model.quests.dailyGems[i], "quest_daily"); });
         if (done.every(Boolean)) { earn(model.quests.dailyAllBonus.coins, model.quests.dailyAllBonus.gems, "quest_daily"); res.dailyQuestsDone++; monthDailyDays++; }
@@ -253,7 +274,7 @@ export function simulateUser(ctx: SimContext, persona: Persona, userIndex: numbe
       // Weekly quests
       weekMatches += dayEligible; weekWins += dayWins;
       for (let j = 0; j < KEYS.length; j++) weekCount[j] += dayCount[j];
-      if (li) {
+      if (questsOn("weekly")) {
         weeklyQ.forEach((q, i) => { if (!weeklyDone[i] && questCount(q, weekMatches, weekWins, weekCount) >= q.count) { weeklyDone[i] = true; earn(model.quests.weeklyCoins[i], model.quests.weeklyGems[i], "quest_weekly"); } });
         if (!weeklyBonus && weeklyDone.every(Boolean)) { weeklyBonus = true; earn(model.quests.weeklyAllBonus.coins, model.quests.weeklyAllBonus.gems, "quest_weekly"); }
         const mq = model.quests.monthly;
@@ -265,7 +286,7 @@ export function simulateUser(ctx: SimContext, persona: Persona, userIndex: numbe
       const achFrac = dayEligible > model.achievementDailyMatchLimit ? model.achievementDailyMatchLimit / dayEligible : 1;
       for (let j = 0; j < KEYS.length; j++) counters[j] += dayCount[j] * achFrac;
       cMatches += dayEligible * achFrac; cWins += dayWins * achFrac;
-      if (li) for (const a of ACTIVE_ACHIEVEMENTS) {
+      if (achOn()) for (const a of ACTIVE_ACHIEVEMENTS) {
         if (unlocked.has(a.id) || a.group === "ranked") continue;
         let v: number;
         if (a.key === "match") v = cMatches;
@@ -283,7 +304,7 @@ export function simulateUser(ctx: SimContext, persona: Persona, userIndex: numbe
       }
     }
     // Spending
-    if (ctx.spending && li) {
+    if (ctx.spending && (li || (guestNow() && gw!.shop))) {
       // add newly released wanted items to the pending list (catalog is in release order)
       let added = false;
       while (nextRelease < ctx.catalog.length && ctx.catalog[nextRelease].releaseDay <= d) { if (want[nextRelease]) { pending.push(nextRelease); added = true; } nextRelease++; }

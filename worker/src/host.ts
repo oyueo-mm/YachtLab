@@ -202,10 +202,10 @@ export class RoomHost {
   }
 
   /** First seat of a brand-new room (called once by the Worker after the directory allocated the code). */
-  async create(code: string, name: unknown, identity?: { userId: string } | null, look?: PublicLook | null, maxPlayers = 2, settings?: RoomSettings): Promise<JoinResult> {
+  async create(code: string, name: unknown, identity?: { userId: string } | null, look?: PublicLook | null, maxPlayers = 2, settings?: RoomSettings, guestId?: string | null): Promise<JoinResult> {
     if (this.room) return { ok: false, status: 409, error: { code: "ROOM_CLOSED", message: "이미 사용 중인 방 코드입니다." } };
     const room = OnlineRoom.create(code, this.deps(code), { turnTimeoutMs: this.config.turnTimeoutMs, seats: maxPlayers, settings });
-    const joined = await room.join(name, identity, look);
+    const joined = await room.join(name, identity, look, guestId);
     if (joined.ok) {
       this.room = room;
       this.rearm();
@@ -214,10 +214,10 @@ export class RoomHost {
     return joined;
   }
 
-  join(name: unknown, identity?: { userId: string } | null, look?: PublicLook | null): Promise<JoinResult> | JoinResult {
+  join(name: unknown, identity?: { userId: string } | null, look?: PublicLook | null, guestId?: string | null): Promise<JoinResult> | JoinResult {
     if (!this.room || this.deleted) return { ok: false, status: 404, error: { code: "ROOM_CLOSED", message: "방을 찾을 수 없어요. 초대 코드를 확인해 주세요." } };
     if (this.room.kind !== "friend") return { ok: false, status: 409, error: { code: "WRONG_PHASE", message: "초대로 들어갈 수 없는 방이에요." } };
-    return this.room.join(name, identity, look);
+    return this.room.join(name, identity, look, guestId);
   }
 
   private creation: Promise<Awaited<ReturnType<RoomHost["createMatched"]>>> | null = null;

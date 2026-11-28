@@ -1,3 +1,4 @@
+import { guestIdFromKey } from "./guest-wallet";
 import type { MatchKind } from "../../src/economy/live/config";
 import { validateNickname } from "../../src/identity/nickname";
 import { sanitizeLook, type PublicLook } from "../../src/economy/live/catalog";
@@ -35,7 +36,7 @@ export const HUB_LIMITS = {
   metricsFlushMs: 10 * 60_000,
 } as const;
 
-export type QueueSeat = { name: string; userId: string | null; key: string };
+export type QueueSeat = { name: string; userId: string | null; key: string; /** GUEST-I: guest id from the device's guest key (signed-out seats only). */ guestId?: string | null };
 type Assignment = { id: string; seats: [Waiter, Waiter]; secrets: [string, string]; at: number };
 export type MatchResult = { ok: true; code: string; seats: [{ playerId: string; token: string }, { playerId: string; token: string }] } | { ok: false; message: string };
 export type PublicEntry = {
@@ -64,6 +65,8 @@ type Waiter = {
   aliveAt: number;
   state: "waiting" | "pairing";
   v?: number;
+  /** GUEST-I: derived from the guest key in the queue message (signed-out seats; the Worker uses it only while the guest wallet is on). */
+  guestId?: string | null;
 };
 export type HubSql = { exec<T = Record<string, unknown>>(query: string, ...params: unknown[]): { toArray(): T[] } };
 export type HubDeps = {
@@ -265,7 +268,8 @@ export class HubCore {
       return this.cancelled(ws);
     }
     if (!nick.ok) return;
-    const w: Waiter = { kind: "waiter", ticket, name: nick.name, userId, device, spectate: msg.spectate === true, since: t, aliveAt: t, state: "waiting", v: msg.v === 2 ? 2 : 1 };
+    const guestId = userId ? null : await guestIdFromKey(msg.guestKey);
+    const w: Waiter = { kind: "waiter", ticket, name: nick.name, userId, device, spectate: msg.spectate === true, since: t, aliveAt: t, state: "waiting", v: msg.v === 2 ? 2 : 1, ...(guestId ? { guestId } : {}) };
     for (const key of this.keys(w)) {
       const busy = this.deps.sql.exec<{ code: string }>("SELECT code FROM assignments WHERE identity = ? AND expires > ?", key, t).toArray()[0];
       if (busy?.code.startsWith("pending:")) return this.reject(ws, "PAIRING", "매칭을 마무리하는 중이에요.");
@@ -506,7 +510,7 @@ export class HubCore {
 
   private async complete(assignment: Assignment): Promise<MatchResult> {
     const pair = assignment.seats;
-    const seats = pair.map((w) => ({ name: w.name, userId: w.userId, key: this.identity(w) }));
+    const seats = pair.map((w) => ({ name: w.name, userId: w.userId, key: this.identity(w), guestId: w.guestId ?? null }));
     // D-045: quick matches are always public, including for older clients.
     const result = await this.deps.createMatch(seats[0], seats[1], { public: true, assignmentId: assignment.id, secrets: assignment.secrets });
     const now = this.deps.now();

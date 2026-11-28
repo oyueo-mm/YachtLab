@@ -2,11 +2,12 @@ import type { SoloRecord } from "../../src/solo/records";
 import type { DrawPool } from "../../src/economy/live/draw";
 import type { MatchEconomyResult } from "./economy";
 import { DurableObject } from "cloudflare:workers";
-import { newRoomCode, normalizeCode, normalizeSpectateId, parseRoomSettings, ROOM_LIMITS, type RoomRecord, type RoomSettings } from "../../src/online/room";
+import { GUEST_OUTBOX_PREFIX, newRoomCode, normalizeCode, normalizeSpectateId, parseRoomSettings, ROOM_LIMITS, type RoomRecord, type RoomSettings } from "../../src/online/room";
 import { readConfig, type ConfigVars, type OnlineConfig } from "./config";
 import { RoomHost, type HostSocket, type HostStorage } from "./host";
 import { AccountStore, type Sql } from "./account";
-import { EconomyStore, type EconSql, type Quote } from "./economy";
+import { EconomyStore, type EconSql, type GuestMergePayload, type Quote } from "./economy";
+import { GUEST_ID, GUEST_WALLET_POLICY, GuestWalletStore, guestIdFromKey } from "./guest-wallet";
 import { RewardGrants, type GrantRecord } from "./grants";
 import { RetentionStore, type DailyContentActivity } from "./retention";
 import type { RewardInput } from "../../src/economy/live/rewards";
@@ -86,6 +87,13 @@ export interface Env extends ConfigVars {
   DAILY_TEST_OFFSET_MS?: string;
   /** "on" enables official coins/gems/quests/achievements/shop (feature flag). */
   ECONOMY?: string;
+  /**
+   * GUEST-I (NEXT-1 Phase 2): "on" lets guest seats earn into a server-managed guest wallet and use the
+   * shop before signing in (needs ECONOMY="on"). Default OFF: new issuance policy + guest-id retention
+   * need owner approval (docs/economy/GUEST-WALLET-RESEARCH.md). Turning it off stops earning and
+   * spending at once; balances stay and can still be linked to an account.
+   */
+  GUEST_WALLET?: string;
   DICE_DRAW?: string;
   /**
    * C5-CORE retention rewards (attendance, activity streak, weekly best streak) and the reward inbox:
@@ -183,7 +191,11 @@ export class YachtRoom extends DurableObject<Env> {
         await env.DIRECTORY.get(env.DIRECTORY.idFromName("directory")).release(code);
       },
       // Each rematch reuses this room and reserves the daily budget once.
-      deliverRecord: async (userId, record) => env.USERS.get(env.USERS.idFromName(userId)).recordMatch(record),
+      // GUEST-I: "guest:<guestId>" outbox entries go to that guest's wallet (acknowledged when the flag is off)
+      deliverRecord: async (userId, record) =>
+        userId.startsWith(GUEST_OUTBOX_PREFIX)
+          ? env.GUESTS.get(env.GUESTS.idFromName(userId.slice(GUEST_OUTBOX_PREFIX.length))).recordMatch(userId.slice(GUEST_OUTBOX_PREFIX.length), record)
+          : env.USERS.get(env.USERS.idFromName(userId)).recordMatch(record),
       releaseMatch: async (code, matchNo) => env.DIRECTORY.get(env.DIRECTORY.idFromName("directory")).releaseMatch(code, matchNo),
       registerSpectate: async (code, sid) => env.DIRECTORY.get(env.DIRECTORY.idFromName("directory")).registerSpectate(code, sid),
       allowMatch: async (code, weight, matchNo, users) => {
@@ -226,11 +238,11 @@ export class YachtRoom extends DurableObject<Env> {
 
   /* RPC from the Worker */
   /** `identity` is set only by the Worker after verifying the session (never taken from the client body). */
-  async create(code: string, name: unknown, identity?: { userId: string } | null, look?: PublicLook | null, maxPlayers = 2, settings?: RoomSettings) {
-    return this.host.create(code, name, identity, look, maxPlayers, settings);
+  async create(code: string, name: unknown, identity?: { userId: string } | null, look?: PublicLook | null, maxPlayers = 2, settings?: RoomSettings, guestId?: string | null) {
+    return this.host.create(code, name, identity, look, maxPlayers, settings, guestId);
   }
-  async join(name: unknown, identity?: { userId: string } | null, look?: PublicLook | null) {
-    return this.host.join(name, identity, look);
+  async join(name: unknown, identity?: { userId: string } | null, look?: PublicLook | null, guestId?: string | null) {
+    return this.host.join(name, identity, look, guestId);
   }
   /** Quick match / AI match (seats and looks are given by trusted server code, never by a client). */
   async createMatched(code: string, seats: SeatSpec[], options: { kind: MatchKind; public: boolean }) {
@@ -863,6 +875,19 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     void kind;
     return r;
   }
+  /** GUEST-I: take one guest wallet (idempotent by guest id; one guest per account for life). */
+  async absorbGuest(guestId: string, payload: GuestMergePayload) {
+    if (!this.economyOn) return { ok: false as const, code: "ECONOMY_OFF", message: "재화 기능은 아직 준비 중이에요." };
+    const p = this.store.profile();
+    if (!p) return { ok: false as const, code: "NO_ACCOUNT", message: "계정을 찾을 수 없어요." };
+    const r = this.econ.absorbGuest(p.userId, guestId, payload, Date.now());
+    if (r.ok && !r.duplicate) await this.hub().count("guest.merge").catch(() => undefined);
+    return r.ok ? { ok: true as const, snapshot: r.snapshot, duplicate: r.duplicate } : r;
+  }
+  async canAbsorbGuest(guestId: string) {
+    const other = this.econ.absorbedGuest();
+    return other === null || other === guestId;
+  }
   async buy(itemId: unknown, currency: unknown, requestId: string, quote: Quote = {}) {
     const tier = itemById(itemId)?.tier ?? "unknown";
     return this.econAction("buy", (u, n) => this.econ.buy(u, itemId, currency, requestId, n, quote), () => [`buy.${tier}.${currency === "gems" ? "gems" : "coins"}`, ...(itemById(itemId) ? [`item.${itemById(itemId)!.id}`] : [])]);
@@ -1482,6 +1507,9 @@ export class FriendIndex extends DurableObject<Env> {
 
 export class GuestLink extends DurableObject<Env> implements GuestApi {
   private sql: SqlStorage;
+  private depth = 0;
+  /** GUEST-I: the guest wallet in this same object (tables are created on first wallet use only). */
+  private walletStore: GuestWalletStore | null = null;
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
@@ -1495,7 +1523,90 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
   }
   async release(userId: string) {
     const row = this.sql.exec<{ user_id: string }>("SELECT user_id FROM claim WHERE id = 1").toArray()[0];
-    if (row?.user_id === userId) await this.ctx.storage.deleteAll();
+    if (row?.user_id !== userId) return;
+    // GUEST-I: an open (never merged) guest wallet still belongs to the device — only the claim goes
+    const w = this.hasWallet() ? this.sql.exec<{ state: string }>("SELECT state FROM guest_wallet WHERE id = 1").toArray()[0] ?? null : null;
+    if (w && w.state === "open") this.sql.exec("DELETE FROM claim WHERE id = 1");
+    else await this.ctx.storage.deleteAll();
+  }
+
+  /* ------------------------------------------------ GUEST-I wallet ------------------------------------------------ */
+  private get walletOn() {
+    return this.env.ECONOMY === "on" && this.env.GUEST_WALLET === "on";
+  }
+  private hasWallet() {
+    return this.sql.exec("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'guest_wallet'").toArray().length > 0;
+  }
+  /** The guest id is the object's name (`idFromName(guestId)`); the Worker passes it with every call. */
+  private wallet(id: string): GuestWalletStore {
+    if (!GUEST_ID.test(id)) throw Error("bad guest id");
+    if (this.walletStore) return this.walletStore;
+    const econSql: EconSql = {
+      exec: (q: string, ...p: unknown[]) => this.sql.exec(q, ...(p as SqlStorageValue[])) as unknown as { toArray(): never[] },
+      transaction: <T>(fn: () => T) => {
+        if (this.depth > 0) return fn();
+        this.depth++;
+        try {
+          return this.ctx.storage.transactionSync(fn);
+        } finally {
+          this.depth--;
+        }
+      },
+    };
+    this.walletStore = new GuestWalletStore(econSql, id);
+    this.walletStore.init();
+    return this.walletStore;
+  }
+  /** From a room: a server-verified result of this guest's seat (idempotent by match id). */
+  async recordMatch(guestId: string, record: MatchRecord) {
+    if (!this.walletOn || !GUEST_ID.test(guestId)) return true; // acknowledged, nothing stored
+    const r = this.wallet(guestId).recordMatch(record, Date.now());
+    if (r.applied) {
+      const coins = r.result.grants.reduce((a, g) => a + g.coins, 0);
+      const hub = this.env.HUB.get(this.env.HUB.idFromName("hub"));
+      await Promise.all(([["guest.econ.coins", coins], ["guest.econ.gems", r.result.grants.reduce((a, g) => a + g.gems, 0)], [`guest.reward.${record.kind ?? "friend"}.${r.result.reason}`, 1]] as [string, number][]).filter(([, n]) => n > 0).map(([k, n]) => hub.count(k, n))).catch(() => undefined);
+    }
+    return true;
+  }
+  /** The guest wallet as the shop page reads it (all zeros before the first reward). */
+  async walletSnapshot(guestId: string) {
+    if (!this.walletOn) return { ok: false as const, code: "ECONOMY_OFF", message: "게스트 재화는 아직 준비 중이에요." };
+    const w = this.hasWallet() ? this.wallet(guestId) : null;
+    const info = w?.info() ?? null;
+    return { ok: true as const, snapshot: { ...(w ? w.econ.snapshot(guestId, Date.now()) : new EconomyStore(this.noSql()).snapshot(guestId, Date.now())), guest: { state: info?.state ?? "open", retentionDays: GUEST_WALLET_POLICY.retentionDays } } };
+  }
+  private noSql(): EconSql {
+    return { exec: () => ({ toArray: () => [] as never[] }), transaction: (fn) => fn() };
+  }
+  /** Shop / loadout / quest actions of the guest (only while the wallet is open). */
+  async walletAction(guestId: string, op: "buy" | "upgrade" | "slot" | "loadout" | "reroll", args: unknown[], requestId: string | null, quote: Quote) {
+    if (!this.walletOn) return { ok: false as const, code: "ECONOMY_OFF", message: "게스트 재화는 아직 준비 중이에요." };
+    const w = this.wallet(guestId);
+    if (!w.writable()) return { ok: false as const, code: "GUEST_LINKED", message: "이 기기의 게스트 재화는 계정으로 옮겨졌어요. 로그인해서 이용해 주세요." };
+    const now = Date.now(), g = guestId;
+    const r =
+      op === "buy" ? w.econ.buy(g, args[0], args[1], requestId!, now, quote)
+      : op === "upgrade" ? w.econ.upgrade(g, args[0], requestId!, now, quote)
+      : op === "slot" ? w.econ.buySlot(g, args[0], args[1], requestId!, now, quote)
+      : op === "loadout" ? w.econ.setLoadout(g, args[0], now)
+      : args[0] === "all" ? w.econ.rerollQuest(g, "all", now, args[1] as "daily" | "weekly", args[2] as number) : w.econ.rerollQuest(g, args[0] as number, now, "daily", args[2] as number | undefined);
+    if (r.ok) w.used(now);
+    return r;
+  }
+  /** Validated look of an open guest wallet for a room seat (null = default look). */
+  async look(guestId: string) {
+    if (!this.walletOn || !this.hasWallet() || !this.wallet(guestId).writable()) return null;
+    return this.wallet(guestId).econ.look();
+  }
+  async beginMerge(guestId: string, userId: string) {
+    if (!this.hasWallet()) return { ok: false as const, code: "EMPTY" as const, message: "연결할 게스트 재화가 없어요." };
+    return this.wallet(guestId).beginMerge(userId, Date.now());
+  }
+  async finishMerge(guestId: string, userId: string) {
+    return this.hasWallet() ? this.wallet(guestId).finishMerge(userId, Date.now()) : { ok: false };
+  }
+  async cancelMerge(guestId: string, userId: string) {
+    if (this.hasWallet()) this.wallet(guestId).cancelMerge(userId);
   }
 }
 
@@ -1575,6 +1686,7 @@ export class MatchHub extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     const config = readConfig(env);
+    const guestWalletOn = env.ECONOMY === "on" && env.GUEST_WALLET === "on";
     this.core = new HubCore({
       now: Date.now,
       sockets: () => ctx.getWebSockets() as unknown as HostSocket[],
@@ -1604,7 +1716,10 @@ export class MatchHub extends DurableObject<Env> {
         for (const [i, p] of [a, b].entries()) {
           // Members: the account nickname (validated when it was set) and the validated look.
           const info = p.userId ? await env.USERS.get(env.USERS.idFromName(p.userId)).seat().catch(() => null) : null;
-          seats.push({ name: info?.nickname ?? p.name, identity: p.userId ? { userId: p.userId } : null, look: info?.look ?? null, token: options.secrets[i] });
+          // GUEST-I: a signed-out seat with a guest key earns into its guest wallet (flag on only)
+          const guestId = !p.userId && guestWalletOn && p.guestId ? p.guestId : null;
+          const guestLook = guestId ? await (env.GUESTS.get(env.GUESTS.idFromName(guestId)) as unknown as { look(id: string): Promise<PublicLook | null> }).look(guestId).catch(() => null) : null;
+          seats.push({ name: info?.nickname ?? p.name, identity: p.userId ? { userId: p.userId } : null, look: info?.look ?? guestLook, token: options.secrets[i], guestId });
         }
         const made = await env.ROOMS.get(env.ROOMS.idFromName(slot.code!)).createMatched(slot.code!, seats, { kind: "random", public: options.public });
         if (!made.ok) {
@@ -1736,9 +1851,9 @@ async function clientKey(request: Request): Promise<string> {
   return [...new Uint8Array(digest).slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function readBody(request: Request): Promise<{ name?: unknown; maxPlayers?: unknown; settings?: unknown }> {
+async function readBody(request: Request): Promise<{ name?: unknown; maxPlayers?: unknown; settings?: unknown; guestKey?: unknown }> {
   // SEC-1: the declared length and the bytes actually read are both capped before parsing.
-  return (await readJsonObject(request, MAX_BODY)) as { name?: unknown; maxPlayers?: unknown; settings?: unknown };
+  return (await readJsonObject(request, MAX_BODY)) as { name?: unknown; maxPlayers?: unknown; settings?: unknown; guestKey?: unknown };
 }
 async function readName(request: Request): Promise<unknown> {
   return (await readBody(request)).name;
@@ -1784,6 +1899,7 @@ export default {
       now: Date.now,
       quoteRequired: env.ECONOMY_QUOTE === "required",
       socialV2: env.SOCIAL_V2 === "on",
+      guestWallet: env.ECONOMY === "on" && env.GUEST_WALLET === "on",
     };
     /** Signed-in identity for a seat (an invalid or expired session simply plays as a guest). */
     const seatIdentity = async () => {
@@ -1801,6 +1917,15 @@ export default {
       if (!identity) return { name, look: null };
       const info = await env.USERS.get(env.USERS.idFromName(identity.userId)).seat().catch(() => null);
       return { name: info?.nickname ?? name, look: info?.look ?? null };
+    };
+
+    /** GUEST-I: a guest seat that proved its device key (only while the guest wallet is on). */
+    const guestOn = env.ECONOMY === "on" && env.GUEST_WALLET === "on";
+    const guestSeat = async (identity: { userId: string } | null, key: unknown) => {
+      if (identity || !guestOn) return { guestId: null as string | null, look: null as PublicLook | null };
+      const guestId = await guestIdFromKey(key);
+      if (!guestId) return { guestId: null, look: null };
+      return { guestId, look: await (env.GUESTS.get(env.GUESTS.idFromName(guestId)) as unknown as { look(id: string): Promise<PublicLook | null> }).look(guestId).catch(() => null) };
     };
 
     const hub = () => env.HUB.get(env.HUB.idFromName("hub"));
@@ -1821,7 +1946,7 @@ export default {
       if (url.pathname === "/api/features" && request.method === "GET")
         return json(200, { quickMatch: true, publicSpectate: true, signIn: !!auth, createSettings: true, defaultTurnTimeoutMs: config.turnTimeoutMs, backgroundMatch: true, activity: true, friendPublicSpectate: true, lobbyWatch: true, social: !!auth, socialV2: !!auth && env.SOCIAL_V2 === "on", serverAi: !!auth && env.SERVER_AI !== "off", economy: !!auth && env.ECONOMY === "on", daily: dailyOn,
           // INT-1 entry flags (src/shell/entries.ts): every member feature is hidden unless its own variable is "on".
-          retention: !!auth && env.ECONOMY === "on" && env.RETENTION === "on", feedback: !!auth && env.FEEDBACK_BOARD === "on", mailbox: !!auth && env.MAILBOX === "on", notices: env.NOTICES === "on" }, allowed, "public, max-age=60");
+          retention: !!auth && env.ECONOMY === "on" && env.RETENTION === "on", guestWallet: !!auth && env.ECONOMY === "on" && env.GUEST_WALLET === "on", feedback: !!auth && env.FEEDBACK_BOARD === "on", mailbox: !!auth && env.MAILBOX === "on", notices: env.NOTICES === "on" }, allowed, "public, max-age=60");
       if (url.pathname === "/api/activity" && request.method === "GET") {
         if (isolateLimited("activity:" + (await clientKey(request)), 15)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.", allowed);
         // PR118-02: one hub call (the hub caches the directory lookup), and this isolate reuses the
@@ -2064,7 +2189,8 @@ export default {
         if (!slot.ok) return fail(slot.status, slot.code, slot.message, allowed);
         const identity = await seatIdentity();
         const seat = await seatInfo(identity, body.name);
-        const joined = await roomStub(slot.code!).create(slot.code!, seat.name, identity, seat.look, maxPlayersOf(body.maxPlayers), settings);
+        const guest = await guestSeat(identity, body.guestKey);
+        const joined = await roomStub(slot.code!).create(slot.code!, seat.name, identity, seat.look ?? guest.look, maxPlayersOf(body.maxPlayers), settings, guest.guestId);
         if (!joined.ok) {
           await directory.release(slot.code!);
           return fail(joined.status, joined.error.code, joined.error.message, allowed);
@@ -2077,7 +2203,8 @@ export default {
       const isJoin = request.method === "POST" && parts.length === 4 && parts[3] === "join";
       const isPeek = request.method === "GET" && parts.length === 3;
       if (!isJoin && !isPeek) return fail(404, "NOT_FOUND", "없는 주소입니다.", allowed);
-      const name = isJoin ? await readName(request) : undefined;
+      const joinBody = isJoin ? await readBody(request) : undefined;
+      const name = joinBody?.name;
       const verdict = await directory.check(await clientKey(request), code, isJoin ? "join" : "peek");
       if (!verdict.ok) return fail(verdict.status, verdict.code, verdict.message, allowed);
       const room = roomStub(code);
@@ -2094,7 +2221,8 @@ export default {
         if (blocked) return fail(409, "ROOM_UNAVAILABLE", "지금은 이 방에 들어갈 수 없어요.", allowed);
       }
       const seat = await seatInfo(identity, name);
-      const joined = await room.join(seat.name, identity, seat.look);
+      const guest = await guestSeat(identity, joinBody?.guestKey);
+      const joined = await room.join(seat.name, identity, seat.look ?? guest.look, guest.guestId);
       if (!joined.ok) {
         const message = joined.error.code === "MATCH_FULL" ? "방이 가득 찼어요." : joined.error.code === "WRONG_PHASE" ? "이미 경기가 시작된 방이에요." : joined.error.message;
         return fail(joined.status, joined.error.code, message, allowed);
