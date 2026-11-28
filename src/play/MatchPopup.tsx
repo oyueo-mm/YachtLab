@@ -36,6 +36,7 @@ export function MatchPopup({ match, onAi, onRoom, offerAfterMs, practicePaused =
   const [offer, setOffer] = useState(false);
   const panel = useRef<HTMLElement>(null);
   const [point, setPoint] = useState<Point | null>(null);
+  const lastBox = useRef<{ width: number; height: number } | null>(null);
   const drag = useRef<{ id: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
   const visible = display !== "hidden" && state.phase !== "idle";
@@ -76,7 +77,18 @@ export function MatchPopup({ match, onAi, onRoom, offerAfterMs, practicePaused =
     const place = () => {
       const box = { width: node.offsetWidth, height: node.offsetHeight };
       const anchor = loadAnchor();
-      setPoint((prev) => (prev ? clampPoint(prev, box, viewport()) : anchor ? anchorPoint(anchor, box, viewport()) : defaultPoint(box, viewport())));
+      const was = lastBox.current;
+      lastBox.current = box;
+      setPoint((prev) => {
+        if (!prev) return anchor ? anchorPoint(anchor, box, viewport()) : defaultPoint(box, viewport());
+        // Minimise / restore keeps the edge nearest the screen side the panel sits on (a right-hand panel
+        // shrinks to a right-hand pill instead of leaving it stranded at the panel's old left edge).
+        const vp = viewport();
+        if (!was) return clampPoint(prev, box, vp);
+        const right = prev.x + was.width / 2 > vp.width / 2;
+        const bottom = prev.y + was.height / 2 > vp.height / 2;
+        return clampPoint({ x: right ? prev.x + was.width - box.width : prev.x, y: bottom ? prev.y + was.height - box.height : prev.y }, box, vp);
+      });
     };
     place();
     const resize = () => {
