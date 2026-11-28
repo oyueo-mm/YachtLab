@@ -10,7 +10,7 @@
 
 | 항목 | 상태 | 근거 |
 |---|---|---|
-| main | `865e281` (#153 병합, 그 앞 #151 D-143~D-145) | [커밋](https://github.com/oyueo-mm/YachtLab/commit/865e281) |
+| main | `624f743` (#158 썸네일·업데이트 알림, #154 매칭 팝업 병합) | [커밋](https://github.com/oyueo-mm/YachtLab/commit/624f743) |
 | Pages | `369ba5a`까지 배포 성공. `865e281`의 main 파이프라인은 확인 시점에 실행 중 | [run 46188442861](https://github.com/oyueo-mm/YachtLab/actions/runs/46188442861) · [run 46189710822](https://github.com/oyueo-mm/YachtLab/actions/runs/46189710822) |
 | Worker | INT-1 출시본. 배포 `a466a37a-c7d5-4438-af9c-e82c33049750`, 버전 `f61d242a-7878-4956-89b2-65a906862445` 100% (출시 전 버전 `692e00a4`는 v5·v6 DO 마이그레이션 때문에 롤백 대상이 될 수 없을 수 있음) | [INT-1 출시 계획](../operations/INT-1-RELEASE-PLAN.md) · D-145 |
 | Worker 자동 배포 | **잠김.** INT-1 수동 배포가 "일치하지 않음"으로 끝나 실패 잠금(D-102)이 걸려 있다. 다음 OWNER 승인 수동 배포가 성공하면 풀린다. 같은 커밋 `303ced3`은 다시 배포하지 않는다 | D-145 · [CI-1.2](../operations/CI-1-2-WORKER-AUTO-DEPLOY.md) |

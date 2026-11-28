@@ -11,7 +11,7 @@
     155
   ],
   "head": "8646338",
-  "last_success_step": "독립 재검증 통과(397690f), D-220 반영",
+  "last_success_step": "main 624f743 병합(DECISIONS 덧붙이기 충돌 해결), 로컬 검사 통과",
   "tests": [
     {
       "name": "task-state 단위 테스트",
@@ -71,5 +71,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-28T21:18:00Z"
+  "updated_at": "2026-11-28T21:55:00Z"
 }
