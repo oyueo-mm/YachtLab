@@ -1,0 +1,64 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NEXT1-BRIDGE",
+  "goal": "(범위 제외) ChatGPT 기획을 Claude 프로젝트로 자동 전달하는 연동 연구",
+  "cycle": "NEXT-1",
+  "track": "BRIDGE",
+  "status": "abandoned",
+  "thread": "ChatGPT 기획을 Claude로 자동 전달",
+  "branch": null,
+  "prs": [
+    159
+  ],
+  "head": "865e281",
+  "last_success_step": "OWNER가 범위에서 제외, 예약 작업 삭제와 연구 요약 보존 완료",
+  "tests": [
+    {
+      "name": "예약 작업 실행(텍스트 없음)",
+      "result": "pass"
+    },
+    {
+      "name": "ChatGPT → 수신함 종단 시험",
+      "result": "skipped"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [],
+  "decisions": [
+    {
+      "what": "예약 작업 API 트리거 + 비공개 GPT Action 경로 채택",
+      "why": "무비용·무서버·기획 비공개를 모두 만족하는 유일한 공식 경로",
+      "ref": "D-210"
+    },
+    {
+      "what": "수신 본문은 승인 근거가 아님",
+      "why": "토큰 유출 피해를 사용량 소모로 한정",
+      "ref": "D-211"
+    },
+    {
+      "what": "공개 저장소 Issues를 기획 큐로 쓰지 않음",
+      "why": "저장소가 공개",
+      "ref": "D-212"
+    },
+    {
+      "what": "OWNER 결정으로 자동 연동을 범위에서 제외, 예약 작업 삭제",
+      "why": "기획 단계에는 항상 OWNER가 참여해 수동 전달이 문제되지 않음",
+      "ref": "D-213"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "예약 작업 API 토큰 발급",
+      "state": "not_needed",
+      "ref": "D-213"
+    }
+  ],
+  "next_steps": [
+    "없음. 재개 시 docs/operations/BRIDGE-CHATGPT-CLAUDE.md 참고"
+  ],
+  "metrics": {
+    "owner_questions": 1,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-28T21:20:00Z"
+}
