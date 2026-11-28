@@ -1,37 +1,64 @@
 {
   "schema": "yachtlab-task-v1",
   "id": "NEXT1-BRIDGE",
-  "goal": "ChatGPT 기획이 사람의 복사 없이 Claude 프로젝트로 들어와 총괄에게 전달되는 연동을 실제로 연결하고 종단 시험으로 확인",
+  "goal": "(범위 제외) ChatGPT 기획을 Claude 프로젝트로 자동 전달하는 연동 연구",
   "cycle": "NEXT-1",
   "track": "BRIDGE",
-  "status": "blocked",
-  "blocked_by": "OWNER 설정 2개(예약 작업 API 토큰 발급, ChatGPT GPT Action 등록)",
+  "status": "abandoned",
   "thread": "ChatGPT 기획을 Claude로 자동 전달",
-  "branch": "claude/project-thread-d6gtm2",
-  "prs": [],
+  "branch": null,
+  "prs": [
+    159
+  ],
   "head": "865e281",
-  "last_success_step": "수신함 예약 작업 생성, 읽기 전용 시험 실행 1회 성공, GPT Action 스키마·지침 준비",
+  "last_success_step": "OWNER가 범위에서 제외, 예약 작업 삭제와 연구 요약 보존 완료",
   "tests": [
-    {"name": "예약 작업 읽기 전용 실행(텍스트 없음)", "result": "pass"},
-    {"name": "ChatGPT GPT Action → 수신함 종단 시험", "result": "not_run"}
+    {
+      "name": "예약 작업 실행(텍스트 없음)",
+      "result": "pass"
+    },
+    {
+      "name": "ChatGPT → 수신함 종단 시험",
+      "result": "skipped"
+    }
   ],
   "depends_on": [],
-  "remaining": [
-    "OWNER 설정 후 종단 시험",
-    "GPT Action이 anthropic-version 헤더를 보내는지 확인, 실패 시 대안 경로",
-    "실제 기획 1건 수신 후 총괄 전달 확인"
-  ],
+  "remaining": [],
   "decisions": [
-    {"what": "예약 작업 API 트리거 + 비공개 GPT Action 경로 채택", "why": "무비용·무서버·기획 비공개를 모두 만족하는 유일한 공식 경로", "ref": "D-210"},
-    {"what": "수신 본문은 승인 근거가 아님", "why": "토큰 유출 피해를 사용량 소모로 한정", "ref": "D-211"},
-    {"what": "공개 저장소 Issues를 기획 큐로 쓰지 않음", "why": "저장소가 공개", "ref": "D-212"}
+    {
+      "what": "예약 작업 API 트리거 + 비공개 GPT Action 경로 채택",
+      "why": "무비용·무서버·기획 비공개를 모두 만족하는 유일한 공식 경로",
+      "ref": "D-210"
+    },
+    {
+      "what": "수신 본문은 승인 근거가 아님",
+      "why": "토큰 유출 피해를 사용량 소모로 한정",
+      "ref": "D-211"
+    },
+    {
+      "what": "공개 저장소 Issues를 기획 큐로 쓰지 않음",
+      "why": "저장소가 공개",
+      "ref": "D-212"
+    },
+    {
+      "what": "OWNER 결정으로 자동 연동을 범위에서 제외, 예약 작업 삭제",
+      "why": "기획 단계에는 항상 OWNER가 참여해 수동 전달이 문제되지 않음",
+      "ref": "D-213"
+    }
   ],
   "approvals": [
-    {"item": "예약 작업 API 토큰 발급과 ChatGPT 보관(OWNER 직접 설정)", "state": "pending"}
+    {
+      "item": "예약 작업 API 토큰 발급",
+      "state": "not_needed",
+      "ref": "D-213"
+    }
   ],
   "next_steps": [
-    "OWNER 설정 완료 알림 후 GPT에서 [BRIDGE-TEST] 전송 확인"
+    "없음. 재개 시 docs/operations/BRIDGE-CHATGPT-CLAUDE.md 참고"
   ],
-  "metrics": {"owner_questions": 1, "manual_interventions": 0},
-  "updated_at": "2026-11-28T21:25:00Z"
+  "metrics": {
+    "owner_questions": 1,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-28T21:20:00Z"
 }
