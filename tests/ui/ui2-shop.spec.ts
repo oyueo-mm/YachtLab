@@ -10,10 +10,10 @@ const SERVER = "http://127.0.0.1:8799";
 const session = (c: string) => "s1.u_" + c.repeat(22) + "." + "b".repeat(43);
 type Snap = Record<string, any>;
 
-function account(inventory: { id: string; level: number }[] = [], loadout: Record<string, unknown> = {}) {
+function account(inventory: { id: string; level: number }[] = [], loadout: Record<string, unknown> = {}, coins = 5000) {
   const full = { ...DEFAULT_LOADOUT, ...loadout };
   const snap: Snap = {
-    config: "M3i-W30@1", catalogRev: 2, wallet: { coins: 5000, gems: 30 },
+    config: "M3i-W30@1", catalogRev: 2, wallet: { coins, gems: 30 },
     inventory: inventory.map((i, n) => ({ ...i, via: "coins", at: n + 1 })), slots: { emote: 4, chat: 6 },
     loadout: full, look: publicLook(full as typeof DEFAULT_LOADOUT, new Map(inventory.map((i) => [i.id, i.level]))),
     state: { day: 1, week: 1, rerolls: 0, rewarded: 0, streak: 0, dailyAll: false, weeklyAll: false, daily: [], weekly: [], counters: {}, achievements: [] }, ledger: [],
@@ -89,7 +89,7 @@ test("상점: 둘러보기(추천·테마·신상품 레일)와 카테고리 전
   await pickOption(page, "가격대", "15,000코인 이상");
   const top = page.getByRole("list", { name: "주사위 상품" }).locator(".item-card");
   await expect(top.first()).toBeVisible();
-  for (const id of await top.evaluateAll((cards) => cards.map((c) => c.getAttribute("data-item")))) expect(["dice.royal", "dice.hologram", "dice.gold"]).toContain(id);
+  for (const id of await top.evaluateAll((cards) => cards.map((c) => c.getAttribute("data-item")))) expect(["dice.lava", "dice.galaxy", "dice.thunder", "dice.sakura"]).toContain(id); // ITEM-1B: 신화 주사위
   await pickOption(page, "정렬", "신상품순");
   await pickOption(page, "가격대", "모든 가격대");
   await expect(page.locator(".shop-grid-full .item-card").first()).toHaveAttribute("data-item", /dice\.(thunder|meadow|flower|sakura|abyss)/);
@@ -130,7 +130,7 @@ test("상점 카테고리 사이드바: 9개 상품군 전체 지원, 방향키 
 test("인벤토리: 특수 연출 탭 오류 수정, 슬롯 요약에서 상품군 이동, 검색·보기 필터, 목록에서 강화, 컬렉션 진행도", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  const acc = account([{ id: "dice.thunder", level: 1 }, { id: "board.storm", level: 1 }, { id: "fx.confetti", level: 1 }], { dice: "dice.thunder", board: "board.storm" });
+  const acc = account([{ id: "dice.thunder", level: 1 }, { id: "board.storm", level: 1 }, { id: "fx.confetti", level: 1 }], { dice: "dice.thunder", board: "board.storm" }, 30000); // ITEM-1B: 번개 주사위는 신화(강화 12,000)
   await open(page, "inventory", acc);
   const slots = page.getByRole("list", { name: "장착한 아이템" });
   await slots.getByRole("button", { name: /^특수 연출: 기본 연출/ }).click();
@@ -266,7 +266,7 @@ test("카드 썸네일: 비동기 정지 이미지 공급자(FX-1 loadDiceThumbn
 
 
 test("409 거절(가격·단계 변경): 상세 창 안에 서버 문구를 보이고, 보유·잔액을 바꾸지 않으며, 최신 스냅숏을 다시 불러온다", async ({ page }) => {
-  const acc = account([{ id: "dice.thunder", level: 1 }]);
+  const acc = account([{ id: "dice.thunder", level: 1 }], {}, 30000); // ITEM-1B: 번개 주사위 강화 12,000
   let economyLoads = 0;
   page.on("request", (r) => r.method() === "GET" && r.url().endsWith("/api/me/economy") && economyLoads++);
   await open(page, "shop", acc);
@@ -286,7 +286,7 @@ test("409 거절(가격·단계 변경): 상세 창 안에 서버 문구를 보�
   await page.getByRole("dialog", { name: "구매할까요?" }).getByRole("button", { name: "구매", exact: true }).click();
   await expect(dialog.getByRole("alert")).toHaveText("가격이 바뀌었어요. 새 가격을 확인해 주세요.");
   await expect.poll(() => economyLoads).toBeGreaterThan(before);
-  await expect(page.getByTestId("coins")).toHaveText("5,000");
+  await expect(page.getByTestId("coins")).toHaveText("30,000");
   await page.keyboard.press("Escape");
   await expect(page.locator('[data-item="dice.mint"]')).not.toContainText("보유 중");
   // upgrade refused from the inventory list (the same confirm path as the detail)
