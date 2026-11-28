@@ -63,22 +63,26 @@ export function DiceFace({ item, level, size = 64, value = 5 }: { item: ItemDef;
 
 /** Small sample of an item for cards and lists (what other players will see). */
 export function ItemThumb({ item, level = 1, size = 64 }: { item: ItemDef; level?: number; size?: number }) {
-  const { ref, inView } = useInView<HTMLSpanElement>();
+  const { ref, inView } = useInView<HTMLSpanElement>("240px");
+  // NEXT-1 1-C: the static picture loads once the card nears the screen and then stays (no blank card when
+  // scrolling back). Motion is separate: it pauses off screen and plays only on hover/focus.
+  const [seen, setSeen] = useState(inView);
+  useEffect(() => { if (inView) setSeen(true); }, [inView]);
   const look = lookAt(item, level);
   const provider = previewProvider(item.category);
   const [still, setStill] = useState<string | null>(null);
   const px = Math.round(size * 2);
   useEffect(() => {
     // Async stills (FX-1): requested once the card is on screen; the 2D image stays until then.
-    if (!inView || !provider?.thumbnailAsync) return;
+    if (!seen || !provider?.thumbnailAsync) return;
     let alive = true;
     provider.thumbnailAsync(item, level, px).then((url) => alive && url && setStill(url)).catch(() => {});
     return () => { alive = false; };
-  }, [inView, provider, item.id, level, px]);
+  }, [seen, provider, item.id, level, px]);
   const image = provider?.thumbnail?.(item, level) ?? still;
   let body: React.ReactNode = null;
-  if (image) body = inView ? <img className="item-thumb-still" src={image} alt="" width={size} height={size} loading="lazy" decoding="async" /> : null;
-  else if (item.category === "dice") body = inView ? <DiceFace item={item} level={level} size={size} /> : null;
+  if (image) body = seen ? <img className="item-thumb-still" src={image} alt="" width={size} height={size} decoding="async" /> : null;
+  else if (item.category === "dice") body = seen ? <DiceFace item={item} level={level} size={size} /> : null;
   else if (item.category === "board") {
     const theme = boardTheme(item, level, false);
     body = (
@@ -87,7 +91,7 @@ export function ItemThumb({ item, level = 1, size = 64 }: { item: ItemDef; level
         <DieIcon value={3} />
       </span>
     );
-  } else if (item.category === "emote") body = <span className="emote-sample"><EmoteGlyph id={item.id} text={look.text ?? ""} level={inView ? Math.min(level, 2) : 1} /></span>;
+  } else if (item.category === "emote") body = <span className="emote-sample"><EmoteGlyph id={item.id} text={look.text ?? ""} level={Math.min(level, 2)} still /></span>;
   else if (item.category === "chat") body = <span className="feed-msg chat sample">{look.text}</span>;
   else if (item.category === "bubble")
     body = (

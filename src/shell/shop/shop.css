@@ -266,7 +266,6 @@
 @media (max-width: 1000px) {
   .items-hub .loadout-preview { grid-template-columns: minmax(0, 1fr); }
   .items-hub .loadout-save { flex-direction: row; flex-wrap: wrap; align-items: center; }
-  .items-hub .loadout-save .econ-save { flex: 1 1 160px; }
   .inv-panels { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 560px) {
@@ -300,3 +299,7 @@
 .inv-presets, .inv-collections { grid-template-columns: minmax(0, 1fr); }
 .inv-presets h2 small { display: inline-block; }
 .preset-new .secondary { flex: none; }
+/* 1-D inventory autosave: a quiet status line instead of a save button (no popup on success). */
+.items-hub .loadout-save .autosave-state { display: inline-flex; align-items: center; gap: 4px; min-height: 20px; }
+.items-hub .loadout-save[data-autosave="saved"] .autosave-state { color: var(--green-deep, #2b8a3e); }
+.items-hub .loadout-save[data-autosave="failed"] .autosave-state { color: var(--red-deep); font-weight: 650; }
