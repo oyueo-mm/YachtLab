@@ -765,7 +765,14 @@ export class OnlineRoom {
 
   /** Room members (stored map, or — records from before C3.1 — the seated players). */
   private memberMap(): NonNullable<RoomRecord["members"]> {
-    if (this.record.members) return this.record.members;
+    if (this.record.members) {
+      // INT-1 rollback: a player seated by an older Worker (no members map update) is still a member while their
+      // seat token is live, so block checks, host transfer and the shared-room check see them after roll-forward.
+      const departed = new Set(this.record.departed ?? []);
+      const missing = this.state.players.filter((p) => !this.record.members![p.playerId] && this.record.credentials[p.playerId] && !departed.has(p.playerId));
+      if (!missing.length) return this.record.members;
+      return { ...this.record.members, ...Object.fromEntries(missing.map((p) => [p.playerId, { name: p.name, joinedAt: Number.MAX_SAFE_INTEGER }])) };
+    }
     return Object.fromEntries(this.state.players.map((p) => [p.playerId, { name: p.name, joinedAt: 0 }]));
   }
   /** Member ids, oldest first (seat order for records without a members map). */
