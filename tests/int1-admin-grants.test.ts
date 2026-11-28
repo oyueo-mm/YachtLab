@@ -224,6 +224,7 @@ describe("INT-1 · one reward page, one redeem form, entry flags off by default"
     expect(worker).toContain('notices: env.NOTICES === "on"');
     const toml = readFileSync("worker/wrangler.toml", "utf8");
     for (const v of ["FEEDBACK_BOARD", "MAILBOX", "NOTICES", "ADMIN_WRITES", "DAILY"]) expect(toml).toMatch(new RegExp(`^${v} = "off"$`, "m"));
-    expect(toml).not.toMatch(/^RETENTION\s*=/m);
+    // D-205: the owner approved the C5-CORE payout start; RETENTION is the one entry switch that is on
+    expect(toml).toMatch(/^RETENTION = "on"$/m);
   });
 });

@@ -16,7 +16,7 @@ let worker: LocalWorker;
 let idp: FakeIdp;
 beforeAll(async () => {
   idp = await startFakeIdp();
-  worker = await startLocalWorker({ ...VARS, TEST_OIDC_ISSUER: idp.issuer }); // SOCIAL_V2 from wrangler.toml ("off")
+  worker = await startLocalWorker({ ...VARS, TEST_OIDC_ISSUER: idp.issuer, SOCIAL_V2: "off" }); // the kill-switch state (wrangler.toml ships "on" since D-206)
 }, 120_000);
 afterAll(async () => {
   closeAllClients();
