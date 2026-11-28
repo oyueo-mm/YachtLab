@@ -1,0 +1,35 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NEXT1-DRAW",
+  "goal": "뽑기 연출 개선(1-A): 긴장감 있는 등급 사다리, 등급별 고유 공개, 상품 중심 결과, 신규/중복 구분, 건너뛰기·반복 뽑기. 확률·가격·서버 판정 불변",
+  "cycle": "NEXT-1",
+  "track": "DRAW",
+  "status": "in_progress",
+  "thread": "뽑기 연출을 더 긴장감 있게 개선",
+  "branch": "claude/project-thread-6r049j",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현, 단위 테스트(draw-show) 통과",
+  "tests": [
+    { "name": "tests/draw-show.test.ts", "result": "pass" },
+    { "name": "tsc -b", "result": "pass" }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "UI 테스트(ui2-shop, economy) 실행",
+    "PR 생성, ci-result, 독립 검증, 병합·Pages 배포, 실서비스 확인"
+  ],
+  "decisions": [
+    { "what": "연출은 서버 영수증을 받은 뒤 재생, 족보 등급 사다리로 긴장감", "why": "결과 조작·중복 지급 가능성 없이 주사위 게임 정체성 유지", "ref": "D-150" },
+    { "what": "3D 슬로모션은 같은 프레임의 재생 속도만 변경", "why": "물리 결과 불변, 게임 화면 영향 없음", "ref": "D-150" },
+    { "what": "확인 창 유지 + 탭 단위 생략 선택", "why": "코인 사용 안전장치를 기본으로 두고 반복 편의 제공", "ref": "D-151" }
+  ],
+  "approvals": [
+    { "item": "UI/UX 개선(일반 개발, 사전 위임)", "state": "not_needed" }
+  ],
+  "next_steps": [
+    "UI 테스트 통과 후 PR 생성과 검증 요청"
+  ],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-11-28T21:15:00Z"
+}
