@@ -15,7 +15,12 @@ const previousVersion = process.env.EXPECTED_WORKER_VERSION;
 const bundle = process.env.WORKER_BUNDLE;
 const bundleSha256 = process.env.WORKER_BUNDLE_SHA256;
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-const message = `git:${commit} actions:${process.env.GITHUB_RUN_ID}/${process.env.GITHUB_RUN_ATTEMPT}`;
+// Cloudflare truncates the `workers/message` annotation (about 50 characters; the 66-character
+// `git:<40 hex> actions:<run>/<attempt>` of INT-1 run 46181152673 came back cut). Keep it well below: a 16-hex commit
+// prefix (resolved with git by the automatic release) and the run, at most ~37 characters.
+const message = `git:${(commit ?? "").slice(0, 16)} r:${process.env.GITHUB_RUN_ID}/${process.env.GITHUB_RUN_ATTEMPT}`;
+/** The annotation Cloudflare reports is this run's message, or a truncation of it that still carries the commit prefix. */
+const isThisRun = (reported) => typeof reported === "string" && (reported === message || (reported.length >= 20 && message.startsWith(reported)));
 
 async function getJson(url, label, headers = {}) {
   try {
@@ -80,14 +85,14 @@ try {
     timeout: 300_000,
   });
   const after = await activeDeployment();
-  if (after.id !== before.id && after.version !== before.version && after.message === message) {
+  if (after.id !== before.id && after.version !== before.version && isThisRun(after.message)) {
     const summary = [
       "### Cloudflare Worker deployment",
       "",
       `- Commit: \`${commit}\``,
       `- Reviewed Pages build: \`${pagesBuild}\``,
       `- Bundle sha256 (built without credentials): \`${bundleSha256}\``,
-      `- Deployment: \`${after.id}\``,
+      `- Deployment: \`${after.id}\` (message \`${message}\`)`,
       `- Active Worker version (100%): \`${after.version}\``,
       `- Previous deployment / rollback version: \`${before.id}\` / \`${before.version}\``,
       "",

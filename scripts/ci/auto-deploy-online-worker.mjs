@@ -11,7 +11,11 @@
  *      release run after the last successful manual release; any history read error also stops.
  *   2. stop: the active 100% Worker is not a recorded release from this pipeline (dashboard deploy or rollback).
  *   3. skip: no Worker input changed between the active release commit and HEAD_SHA (UI/docs-only change).
- *      stop: a guarded input changed (Worker config, DO migrations, runtime vars, economy policy) ⇒ manual release.
+ *      stop: a guarded input changed (Worker config other than allow-listed [vars] or an additive DO class, i.e.
+ *      destructive/edited migrations, other bindings, security vars; admin roles; payout/pricing implementation;
+ *      the policy ledger — D-143/D-144) ⇒ manual release.
+ *      stop: the commit's economy/reward policy fingerprints (computed in `prepare`) or its policy switches
+ *      (payouts, admin functions) are not in the approval ledger docs/operations/policy-approvals.json (D-143).
  *   4. skip: main moved past HEAD_SHA (the newer run releases it).
  *   5. wait until the live Pages build is HEAD_SHA (Pages first); stop after 10 minutes.
  *   6. release with scripts/ci/deploy-online-worker.mjs, which re-checks the active version, the live Pages build
@@ -19,7 +23,8 @@
  */
 import { spawnSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
-import { deployedCommit, planRelease } from "./worker-release-plan.mjs";
+import { deployedCommit, gitConfigReader, planRelease, tomlVars } from "./worker-release-plan.mjs";
+import { LEDGER, checkPolicy } from "./policy-gate.mjs";
 import { releaseLock } from "./worker-release-lock.mjs";
 import { verify } from "./worker-artifact.mjs";
 
@@ -83,15 +88,34 @@ try {
   if (lock.locked) throw new Stop(`Automatic releases are stopped: ${lock.reason}. Investigate, then release once with the manual workflow.`);
 
   const active = await activeDeployment();
-  const released = active.trigger === "rollback" ? null : deployedCommit(active.message);
-  if (!released) throw new Stop(`The active Worker ${active.version} is not a recorded release of this pipeline (dashboard deploy or rollback). Use the manual workflow.`);
+  const recorded = active.trigger === "rollback" ? null : deployedCommit(active.message);
+  if (!recorded) throw new Stop(`The active Worker ${active.version} is not a recorded release of this pipeline (dashboard deploy or rollback). Use the manual workflow.`);
+  // the annotation may carry a 16-hex prefix: resolve it to exactly one commit (ambiguous or unknown ⇒ stop)
+  const resolved = git("rev-parse", "--verify", "--quiet", `${recorded}^{commit}`);
+  const released = resolved.status === 0 ? resolved.stdout.trim() : "";
+  if (!/^[0-9a-f]{40}$/.test(released) || !released.startsWith(recorded)) throw new Stop(`The active release commit ${recorded} cannot be resolved in this repository. Use the manual workflow.`);
   if (git("cat-file", "-e", `${released}^{commit}`).status !== 0 || git("merge-base", "--is-ancestor", released, head).status !== 0) {
     throw new Stop(`The active release commit ${released} is not an ancestor of ${head}. Use the manual workflow.`);
   }
   const changed = git("diff", "--no-renames", "--name-only", released, head).stdout.split("\n").filter(Boolean);
-  const plan = planRelease(changed, artifact.inputs);
+  const plan = planRelease(changed, artifact.inputs, gitConfigReader(git, released, head));
   if (plan.kind === "none") throw new Skip(`No Worker input changed since the active release \`${released}\` (version \`${active.version}\`).`);
   if (plan.kind === "manual") throw new Stop(`Guarded Worker inputs changed (${plan.guarded.join(", ")}). Release this commit with the manual workflow after review.`);
+
+  const atHead = (path) => {
+    const r = git("show", `${head}:${path}`);
+    return r.status === 0 ? r.stdout : null;
+  };
+  let ledger = null;
+  try {
+    ledger = JSON.parse(atHead(LEDGER) ?? "null");
+  } catch {
+    // unreadable ledger ⇒ checkPolicy reports it
+  }
+  const vars = tomlVars(atHead("worker/wrangler.toml"));
+  if (!vars) throw new Stop("The Worker config of this commit could not be read strictly. Use the manual workflow.");
+  const policy = checkPolicy(artifact.policy, vars, ledger);
+  if (!policy.ok) throw new Stop(`Economy or reward policy is not recorded as approved (${policy.problems.join("; ")}). Release with the manual workflow after the owner approves, or add the owner's approval to ${LEDGER}.`);
 
   const tip = git("ls-remote", "origin", "refs/heads/main").stdout.trim().split(/\s+/)[0];
   if (tip !== head) throw new Skip(`main is now \`${tip}\`; its own run releases the Worker.`);
@@ -105,7 +129,7 @@ try {
     await new Promise((done) => setTimeout(done, Number(process.env.YL_PAGES_POLL_MS ?? 20_000)));
   }
 
-  summary([`- Commit: \`${head}\``, `- Worker inputs changed since \`${released}\`: ${plan.worker.map((f) => `\`${f}\``).join(", ")}`, `- Bundle (built without credentials): sha256 \`${artifact.bundle.sha256}\``, `- Live Pages build: \`${pages}\``, `- Rollback version: \`${active.version}\``]);
+  summary([`- Commit: \`${head}\``, `- Worker inputs changed since \`${released}\`: ${plan.worker.map((f) => `\`${f}\``).join(", ")}`, ...(plan.vars.length ? [`- Runtime variables changed: ${plan.vars.map((v) => `\`${v}\``).join(", ")}`] : []), ...(plan.migrations.length ? [`- Additive Durable Object migration: ${plan.migrations.map((m) => `\`${m}\``).join(", ")}. **Rollback floor:** Cloudflare cannot roll back to versions before this release; recover by fixing forward.`] : []), `- Approved policy: ${policy.approved.join(", ")}`, `- Bundle (built without credentials): sha256 \`${artifact.bundle.sha256}\``, `- Live Pages build: \`${pages}\``, `- Rollback version: \`${active.version}\``]);
   const release = spawnSync(process.execPath, ["scripts/ci/deploy-online-worker.mjs"], {
     cwd: root,
     stdio: "inherit",
