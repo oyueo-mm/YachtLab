@@ -914,3 +914,20 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 - **후속:** 수동 워크플로 파일 머리 주석의 "economy policy" 문구는 INT-1 수동 배포 진단이 끝난 뒤 별도로 고친다(그동안 배포 워크플로 파일은 건드리지 않음).
 
 코드 [`worker-release-plan.mjs`](../../scripts/ci/worker-release-plan.mjs)(`GUARDED`, `configChange`) · [`policy-gate.mjs`](../../scripts/ci/policy-gate.mjs) · 승인 기록 [`policy-approvals.json`](../operations/policy-approvals.json) · 테스트 `tests/ci-worker-release.test.ts` · [CI-1.2 Worker 자동 배포](../operations/CI-1-2-WORKER-AUTO-DEPLOY.md)
+
+## D-144. 추가형 Durable Object 변경은 자동 배포, 파괴·이동·수정형은 수동 (2026-11-28, 소유자 지시 "DB 마이그레이션 구분" · D-143 후속)
+
+**상태: 신규(PR 병합 후 적용).** Cloudflare 문서 기준(Durable Object migrations / Rollbacks / Gradual deployments with Durable Objects, 2026-11-28 확인):
+- 데이터를 지우는 것은 `deleted_classes`뿐이다.
+- `renamed_classes`·`transferred_classes`는 저장 데이터를 옮긴다.
+- 새 클래스 생성은 기존 클래스 데이터에 영향을 주지 않는다.
+- 클래스 수명 변경(생성 포함)이 있으면 그 이전 버전으로는 롤백할 수 없다.
+- 수명 변경은 `wrangler deploy`로만 반영되고, 점진 배포는 할 수 없다.
+
+- **자동:** 기존 `wrangler.toml` 표가 모두 그대로이고, 추가된 것이 새 `[[durable_objects.bindings]]`(`name`·`class_name`만)와 맨 뒤의 새 `[[migrations]]`(`tag`·`new_sqlite_classes`만)뿐이며, 새 클래스와 새 바인딩이 정확히 일치하는 경우다. Summary에 "Rollback floor"를 기록한다. 이 배포 이전 버전으로는 롤백할 수 없으므로 복구는 수정 배포(fix forward)로 한다.
+- **수동:** `deleted_classes`(데이터 삭제, 소유자 승인 대상), `renamed_classes`·`transferred_classes`(데이터 이동), KV 기반 `new_classes`(Workers Free 불가), 기존 마이그레이션·바인딩의 수정·삭제·순서 변경, 기존 클래스에 바인딩 추가, 태그 재사용, `exports` 방식, 보안 변수와 함께 바뀐 경우, 엄격하게 읽을 수 없는 경우.
+- **근거:** 추가형 변경은 저장 데이터를 지우거나 옮기지 않는다. 롤백 하한만 올라가는데, 실제 롤백은 원래 별도 승인 대상이고 자동 경로에는 실패 잠금이 있다. 수동 승인을 유지해도 롤백 하한 문제는 같으므로, 승인 클릭이 막아 주는 위험이 없다.
+- **운영 권고:** Cloudflare 권고에 따라 새 클래스 추가는 가능하면 다른 큰 변경과 분리된 PR로 낸다.
+
+코드 [`worker-release-plan.mjs`](../../scripts/ci/worker-release-plan.mjs)(`additiveMigration`) · 테스트 `tests/ci-worker-release.test.ts`
+

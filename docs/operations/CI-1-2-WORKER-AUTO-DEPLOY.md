@@ -21,6 +21,7 @@
 | 기준점 | Cloudflare 100% 활성 버전의 주석 `git:<sha> actions:<run>/<attempt>`(이 파이프라인의 배포 기록). 주석이 없으면(대시보드 배포·롤백) **정지** |
 | 변경 판정 | 활성 배포 커밋 → 이번 커밋 diff ∩ Worker 입력. Worker 입력 = `worker/src/index.ts`의 esbuild 번들 입력(타입 전용 import 제외) + `worker/wrangler.toml`·`worker/tsconfig.json`(번들에 npm 패키지가 생기면 `package*.json`도). 없음 → **건너뜀** |
 | 보호 입력 (D-143) | `worker/wrangler.toml`의 `[vars]` 밖 변경(바인딩·DO 마이그레이션·호환 날짜·관측 설정·새 리소스), 보안 변수(`ALLOWED_ORIGINS`·`APP_URL`·`ADMIN_APPROVAL`·`DAILY_SECRET_FROM`, 이름에 SECRET·TOKEN·KEY·ACCOUNT·AUTH·ORIGIN·URL 등), 데이터 삭제 스위치(`FRIEND_RESIDUE_CLEANUP`, CLEANUP·DELETE·PURGE·WIPE·ERASE·RESIDUE), 엄격하게 읽을 수 없는 설정, `worker/src/admin/roles.ts` → **정지**, 수동 배포. `[vars]`의 `NAME = "value"` 일반 플래그·한도 값만 바뀐 경우와 경제·보상 코드는 **자동**(Summary에 바뀐 변수 이름 기록) |
+| 추가형 DO 변경 (D-144) | 새 SQLite 클래스 + 그 클래스의 새 바인딩만 추가(기존 표 그대로, 새 마이그레이션은 맨 뒤) → **자동**. Summary에 롤백 하한(이 배포 이전으로 롤백 불가)을 기록한다. 삭제·이름 변경·이전·KV 클래스·기존 표 수정은 **수동** |
 | 정책 승인 (D-143) | `prepare`가 만든 경제·보상 정책 지문과 지급·관리자 스위치 값이 [`policy-approvals.json`](./policy-approvals.json)에 승인으로 기록돼 있어야 한다. 아니면 **정지**, 수동 배포(소유자 승인). 이미 기록된 상태는 다시 묻지 않는다. Summary에 승인 근거가 남는다 |
 | 순서 | main이 이미 다음 커밋이면 건너뜀(다음 실행이 배포). 운영 Pages `version.json`이 이 커밋이 될 때까지 최대 10분 대기(Pages 먼저) |
 | 배포 | 기존 `deploy-online-worker.mjs` 재사용: 쓰기 직전 활성 버전·Pages 빌드·main tip 재확인, 배포 ID·새 UUID·롤백 버전을 Summary에 기록, 공개 헬스·기능·로그인 점검 |

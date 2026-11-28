@@ -11,8 +11,8 @@
  *      release run after the last successful manual release; any history read error also stops.
  *   2. stop: the active 100% Worker is not a recorded release from this pipeline (dashboard deploy or rollback).
  *   3. skip: no Worker input changed between the active release commit and HEAD_SHA (UI/docs-only change).
- *      stop: a guarded input changed (Worker config other than plain flag/limit [vars], DO migrations, bindings,
- *      security vars, admin roles — D-143) ⇒ manual release.
+ *      stop: a guarded input changed (Worker config other than plain flag/limit [vars] or an additive DO migration,
+ *      i.e. destructive/edited migrations, other bindings, security vars, admin roles — D-143/D-144) ⇒ manual release.
  *      stop: the commit's economy/reward policy fingerprints (computed in `prepare`) or its policy switches
  *      (payouts, admin functions) are not in the approval ledger docs/operations/policy-approvals.json (D-143).
  *   4. skip: main moved past HEAD_SHA (the newer run releases it).
@@ -124,7 +124,7 @@ try {
     await new Promise((done) => setTimeout(done, Number(process.env.YL_PAGES_POLL_MS ?? 20_000)));
   }
 
-  summary([`- Commit: \`${head}\``, `- Worker inputs changed since \`${released}\`: ${plan.worker.map((f) => `\`${f}\``).join(", ")}`, ...(plan.vars.length ? [`- Runtime variables changed: ${plan.vars.map((v) => `\`${v}\``).join(", ")}`] : []), `- Approved policy: ${policy.approved.join(", ")}`, `- Bundle (built without credentials): sha256 \`${artifact.bundle.sha256}\``, `- Live Pages build: \`${pages}\``, `- Rollback version: \`${active.version}\``]);
+  summary([`- Commit: \`${head}\``, `- Worker inputs changed since \`${released}\`: ${plan.worker.map((f) => `\`${f}\``).join(", ")}`, ...(plan.vars.length ? [`- Runtime variables changed: ${plan.vars.map((v) => `\`${v}\``).join(", ")}`] : []), ...(plan.migrations.length ? [`- Additive Durable Object migration: ${plan.migrations.map((m) => `\`${m}\``).join(", ")}. **Rollback floor:** Cloudflare cannot roll back to versions before this release; recover by fixing forward.`] : []), `- Approved policy: ${policy.approved.join(", ")}`, `- Bundle (built without credentials): sha256 \`${artifact.bundle.sha256}\``, `- Live Pages build: \`${pages}\``, `- Rollback version: \`${active.version}\``]);
   const release = spawnSync(process.execPath, ["scripts/ci/deploy-online-worker.mjs"], {
     cwd: root,
     stdio: "inherit",

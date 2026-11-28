@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 // @ts-expect-error plain ESM script without types
-import { GUARDED, configChange, deployedCommit, planRelease, workerInputs } from "../scripts/ci/worker-release-plan.mjs";
+import { GUARDED, additiveMigration, configChange, deployedCommit, planRelease, workerInputs } from "../scripts/ci/worker-release-plan.mjs";
 // @ts-expect-error plain ESM script without types
 import { releaseLock, LockReadError, MAX_PAGES, PER_PAGE } from "../scripts/ci/worker-release-lock.mjs";
 // @ts-expect-error plain ESM script without types
@@ -32,7 +32,7 @@ describe("Worker inputs (esbuild bundle of worker/src/index.ts)", () => {
 describe("release plan", () => {
   const inputs = ["worker/src/index.ts", "worker/wrangler.toml", "worker/src/economy.ts", "src/online/room.ts", "src/economy/live/config.ts", "src/economy/live/catalog.ts"];
   it("skips UI and docs changes", () => {
-    expect(planRelease(["src/App.tsx", "docs/x.md", "package-lock.json"], inputs)).toEqual({ kind: "none", worker: [], guarded: [], vars: [] });
+    expect(planRelease(["src/App.tsx", "docs/x.md", "package-lock.json"], inputs)).toEqual({ kind: "none", worker: [], guarded: [], vars: [], migrations: [] });
   });
   it("releases Worker and shared-code changes automatically", () => {
     expect(planRelease(["src/App.tsx", "src/online/room.ts", "src/economy/live/catalog.ts"], inputs)).toMatchObject({ kind: "auto", worker: ["src/online/room.ts", "src/economy/live/catalog.ts"] });
@@ -53,7 +53,7 @@ describe("release plan", () => {
     const flipped = real.replace('SOCIAL_V2 = "off"', 'SOCIAL_V2 = "on"').replace('MAX_ROOMS = "50"', 'MAX_ROOMS = "40"');
     expect(flipped).not.toBe(real);
     const read = () => ({ before: real, after: flipped });
-    expect(planRelease(["worker/wrangler.toml", "src/online/room.ts"], inputs, read)).toEqual({ kind: "auto", worker: ["worker/wrangler.toml", "src/online/room.ts"], guarded: [], vars: ["MAX_ROOMS", "SOCIAL_V2"] });
+    expect(planRelease(["worker/wrangler.toml", "src/online/room.ts"], inputs, read)).toEqual({ kind: "auto", worker: ["worker/wrangler.toml", "src/online/room.ts"], guarded: [], vars: ["MAX_ROOMS", "SOCIAL_V2"], migrations: [] });
   });
   it("every guarded pattern matches a real Worker input (no dead entries)", async () => {
     expect(GUARDED).toHaveLength(2);
@@ -71,13 +71,13 @@ describe("Worker config change classification (D-143)", () => {
   const real = readFileSync(join(ROOT, "worker/wrangler.toml"), "utf8");
   const edit = (from: string, to: string) => { expect(real).toContain(from); return configChange(real, real.replace(from, to)); };
   it("treats identical files and comment-only edits as no config change", () => {
-    expect(configChange(real, real)).toEqual({ kind: "same", vars: [] });
-    expect(configChange(real, real.replace("# Workers Free supports", "# Workers Free (still) supports") + "\n# trailing note\n")).toEqual({ kind: "same", vars: [] });
+    expect(configChange(real, real)).toEqual({ kind: "same", vars: [], migrations: [] });
+    expect(configChange(real, real.replace("# Workers Free supports", "# Workers Free (still) supports") + "\n# trailing note\n")).toEqual({ kind: "same", vars: [], migrations: [] });
   });
   it("allows plain flag and limit variables to change, appear or disappear", () => {
-    expect(edit('DAILY = "off"', 'DAILY = "on"')).toEqual({ kind: "vars", vars: ["DAILY"] });
-    expect(edit('NOTICES = "off"', 'NOTICES = "off"\nRETENTION = "on"')).toEqual({ kind: "vars", vars: ["RETENTION"] });
-    expect(edit('MAILBOX = "off"\n', '')).toEqual({ kind: "vars", vars: ["MAILBOX"] });
+    expect(edit('DAILY = "off"', 'DAILY = "on"')).toEqual({ kind: "vars", vars: ["DAILY"], migrations: [] });
+    expect(edit('NOTICES = "off"', 'NOTICES = "off"\nRETENTION = "on"')).toEqual({ kind: "vars", vars: ["RETENTION"], migrations: [] });
+    expect(edit('MAILBOX = "off"\n', '')).toEqual({ kind: "vars", vars: ["MAILBOX"], migrations: [] });
   });
   it("keeps bindings, migrations and other settings on the manual path", () => {
     for (const [from, to] of [
@@ -90,6 +90,44 @@ describe("Worker config change classification (D-143)", () => {
       ['[vars]', '[[migrations]]\ntag = "v7"\ndeleted_classes = ["FriendIndex"]\n\n[vars]'],
       ['[vars]', '[[r2_buckets]]\nbinding = "B"\nbucket_name = "b"\n\n[vars]'],
     ]) expect(edit(from, to).kind, from).toBe("guarded");
+  });
+  describe("D-144: additive Durable Object changes", () => {
+    const binding = (name: string, cls: string) => `[[durable_objects.bindings]]\nname = "${name}"\nclass_name = "${cls}"\n\n`;
+    const migration = (tag: string, line: string) => `[[migrations]]\ntag = "${tag}"\n${line}\n\n`;
+    const add = (...tables: string[]) => configChange(real, real.replace("[vars]", tables.join("") + "[vars]"));
+    it("releases a new SQLite class with its new binding automatically, and reports it", () => {
+      expect(add(binding("SEASON", "SeasonBoard"), migration("v7", 'new_sqlite_classes = ["SeasonBoard"]'))).toEqual({ kind: "migration", vars: [], migrations: ["v7: SeasonBoard"] });
+      // bindings may sit with the other bindings; two classes in one or two migrations
+      const withBindings = real.replace('[[durable_objects.bindings]]\nname = "ROOMS"', binding("A", "ClassA") + binding("B", "ClassB") + '[[durable_objects.bindings]]\nname = "ROOMS"').replace("[vars]", migration("v7", 'new_sqlite_classes = ["ClassA"]') + migration("v8", 'new_sqlite_classes = ["ClassB"]') + "[vars]");
+      expect(configChange(real, withBindings)).toMatchObject({ kind: "migration", migrations: ["v7: ClassA", "v8: ClassB"] });
+      // together with a flag change
+      expect(configChange(real, real.replace("[vars]", binding("S", "S1") + migration("v7", 'new_sqlite_classes = ["S1"]') + "[vars]").replace('SOCIAL_V2 = "off"', 'SOCIAL_V2 = "on"'))).toEqual({ kind: "migration", vars: ["SOCIAL_V2"], migrations: ["v7: S1"] });
+      // ... but never together with a security variable
+      expect(configChange(real, real.replace("[vars]", binding("S", "S1") + migration("v7", 'new_sqlite_classes = ["S1"]') + "[vars]").replace('ADMIN_APPROVAL = "two-person"', 'ADMIN_APPROVAL = "one"')).kind).toBe("guarded");
+    });
+    it("keeps destructive, moving, KV-backed, edited or unmatched changes manual", () => {
+      const cases: [string, string[]][] = [
+        ["delete", [migration("v7", 'deleted_classes = ["FriendIndex"]')]],
+        ["rename", [binding("F2", "Friends2"), migration("v7", 'renamed_classes = [{ from = "FriendIndex", to = "Friends2" }]')]],
+        ["transfer", [binding("T", "T1"), migration("v7", 'transferred_classes = [{ from = "X", from_script = "other", to = "T1" }]')]],
+        ["kv-backed", [binding("K", "K1"), migration("v7", 'new_classes = ["K1"]')]],
+        ["no binding", [migration("v7", 'new_sqlite_classes = ["Lonely"]')]],
+        ["binding only", [binding("EXTRA", "MatchHub")]],
+        ["binding to another class", [binding("S", "Other"), migration("v7", 'new_sqlite_classes = ["S1"]')]],
+        ["reused tag", [binding("S", "S1"), migration("v6", 'new_sqlite_classes = ["S1"]')]],
+        ["existing class", [binding("S", "MatchHub"), migration("v7", 'new_sqlite_classes = ["MatchHub"]')]],
+        ["duplicate binding name", [binding("HUB", "S1"), migration("v7", 'new_sqlite_classes = ["S1"]')]],
+        ["extra key", [binding("S", "S1"), '[[migrations]]\ntag = "v7"\nnew_sqlite_classes = ["S1"]\ndeleted_classes = ["FriendIndex"]\n\n']],
+        ["exports", [binding("S", "S1"), '[exports]\nS1 = "created"\n\n']],
+      ];
+      for (const [name, tables] of cases) expect(add(...tables).kind, name).toBe("guarded");
+      // a new migration placed before an existing one (file order is apply order)
+      const early = real.replace('[[migrations]]\ntag = "v1"', migration("v0", 'new_sqlite_classes = ["S1"]') + '[[migrations]]\ntag = "v1"').replace("[vars]", binding("S", "S1") + "[vars]");
+      expect(configChange(real, early).kind).toBe("guarded");
+      // removing or editing an existing table
+      expect(configChange(real, real.replace('[[durable_objects.bindings]]\nname = "FEEDBACK"\nclass_name = "SuggestionBoard"\n', "")).kind).toBe("guarded");
+      expect(additiveMigration("a = 1", "a = 1")).toBeNull();
+    });
   });
   it("keeps security variables, anything secret-like and data-deleting switches on the manual path", () => {
     expect(edit('ALLOWED_ORIGINS = "https://oyueo-mm.github.io"', 'ALLOWED_ORIGINS = "https://oyueo-mm.github.io,https://evil.example"')).toMatchObject({ kind: "guarded" });
@@ -407,10 +445,11 @@ describe("automatic release orchestrator", () => {
     write("src/shared.ts", 'export const rule = "b";\n'); const shared = commit("shared rule");
     write("worker/wrangler.toml", 'name = "x"\n[vars]\nX = "2"\n'); const flag = commit("flag only");
     write("worker/wrangler.toml", 'name = "x"\n[[migrations]]\ntag = "v1"\n[vars]\nX = "2"\n'); const config = commit("config");
+    write("worker/wrangler.toml", 'name = "x"\n[[migrations]]\ntag = "v1"\n[[durable_objects.bindings]]\nname = "S"\nclass_name = "S1"\n[[migrations]]\ntag = "v2"\nnew_sqlite_classes = ["S1"]\n[vars]\nX = "2"\n'); const additive = commit("additive class");
     const bare = mkdtempSync(join(tmpdir(), "yl-auto-origin-"));
     sh(bare, "init", "-q", "--bare");
     sh(dir, "remote", "add", "origin", bare);
-    return { dir, base, ui, shared, flag, config, setMain: (sha: string) => sh(dir, "push", "-qf", "origin", `${sha}:refs/heads/main`) };
+    return { dir, base, ui, shared, flag, config, additive, setMain: (sha: string) => sh(dir, "push", "-qf", "origin", `${sha}:refs/heads/main`) };
   }
   const PRELOAD = `data:text/javascript,${encodeURIComponent(`
     const s = JSON.parse(process.env.FAKE_STATE);
@@ -473,6 +512,14 @@ describe("automatic release orchestrator", () => {
     expect(missing.code).toBe(1); expect(missing.released).toBeNull();
     const ok = run(r, r.shared, state, {}, await artifact(r, r.shared));
     expect(ok.code).toBe(0); expect(ok.text).toContain("Approved policy: economy=aaaaaaaaaaaa"); expect(ok.released).toMatchObject({ sha: r.shared });
+  });
+  it("D-144: releases an additive Durable Object class automatically and records the rollback floor", async () => {
+    const r = repo(); r.setMain(r.additive);
+    const out = run(r, r.additive, { message: msg(r.config), pages: r.additive.slice(0, 7) + "-x" }, {}, await artifact(r, r.additive));
+    expect(out.code).toBe(0);
+    expect(out.text).toContain("Additive Durable Object migration: `v2: S1`");
+    expect(out.text).toContain("Rollback floor");
+    expect(out.released).toMatchObject({ sha: r.additive });
   });
   it("waits for Pages and stops when it never arrives", async () => {
     const r = repo(); r.setMain(r.shared);
