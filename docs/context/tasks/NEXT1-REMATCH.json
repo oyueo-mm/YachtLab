@@ -1,0 +1,30 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NEXT1-REMATCH",
+  "goal": "경기 종료 후 재대결·다시 플레이를 누르면 휴대폰 화면이 깨지는 문제(P0)를 온라인·오프라인 전 경로에서 찾아 고친다",
+  "cycle": "NEXT-1",
+  "track": "REMATCH",
+  "status": "in_review",
+  "thread": "모바일 재대결 화면 깨짐 수정",
+  "branch": "claude/project-thread-mww1ag",
+  "prs": [],
+  "head": "9aec449",
+  "last_success_step": "수정 + 모바일 연속 재대결 재현 시험(오프라인 AI·2인·1인, 온라인 1:1) 통과, 회귀 시험 추가",
+  "tests": [
+    {"name": "tests/ui/rematch-mobile.spec.ts (main에서 실패: 주사위 줄 2개, 수정 후 통과)", "result": "pass"},
+    {"name": "로컬 재현: AI 대전 3연속 재대결 320·412폭", "result": "pass"},
+    {"name": "로컬 재현: 2인·1인 2연속 재대결 412폭", "result": "pass"},
+    {"name": "로컬 재현: 온라인 1:1 휴대폰 두 대(412·320폭) 3연속 재대결(Node 서버)", "result": "pass"},
+    {"name": "tsc -b, vitest", "result": "pass"}
+  ],
+  "depends_on": [],
+  "remaining": ["독립 검증", "CI·병합·Pages 배포", "공개 사이트 확인"],
+  "decisions": [
+    {"what": "형제 요소의 React key에 용도 접두사(dice-/result-)를 붙인다", "why": "같은 key 두 개면 React가 이전 경기 주사위를 지우지 못하고 쌓는다", "ref": "D-224"},
+    {"what": "새 경기·재동기화 때 이전 0점 알림을 지운다", "why": "이전 판 알림이 새 판 주사위를 가렸다", "ref": "D-225"}
+  ],
+  "approvals": [],
+  "next_steps": ["총괄에 독립 검증 요청", "병합 후 Pages 배포 확인"],
+  "metrics": {"owner_questions": 0, "manual_interventions": 0},
+  "updated_at": "2026-11-28T21:45:00Z"
+}
