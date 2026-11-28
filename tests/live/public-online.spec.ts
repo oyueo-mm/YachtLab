@@ -64,8 +64,9 @@ test("공개 사이트: 두 브라우저가 초대 링크로 만나 12라운드�
     await scoreCategory(page);
     await expect(page.locator(".roll-button.waiting")).toBeVisible();
   }
-  for (const p of [a, b]) await expect(p.locator(".game-result")).toBeVisible();
-  const sa = (await a.locator(".game-result p").textContent())!.split(":").map((s) => Number(s.trim()));
-  const sb = (await b.locator(".game-result p").textContent())!.split(":").map((s) => Number(s.trim()));
+  // The online result screen (A3), as in tests/ui/online.spec.ts.
+  for (const p of [a, b]) await expect(p.locator(".a3-result")).toBeVisible();
+  const sa = (await a.locator(".a3-result .online-final").textContent())!.split(":").map((s) => Number(s.trim()));
+  const sb = (await b.locator(".a3-result .online-final").textContent())!.split(":").map((s) => Number(s.trim()));
   expect(sb).toEqual([sa[1], sa[0]]);
 });
