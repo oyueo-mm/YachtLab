@@ -39,22 +39,35 @@ function useEconomy(server: string | null) {
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // Responses can arrive out of order (a slow GET after a newer save). Each request takes a number when it
+  // starts; a reply is shown only if no later-started request has already been shown (1-D review M-1).
+  const seq = useRef(0);
+  const shown = useRef(0);
+  const begin = useCallback(() => ++seq.current, []);
+  const commit = useCallback((n: number, s: Snapshot) => {
+    if (n < shown.current) return false;
+    shown.current = n;
+    setSnap(s);
+    return true;
+  }, []);
   const load = useCallback(async (clearError = true) => {
     if (!server || !signedIn()) return;
+    const n = begin();
     try {
-      setSnap(await economy(server));
+      commit(n, await economy(server));
       if (clearError) setError("");
     } catch (error) {
       if (clearError) setError(error instanceof Error ? error.message : String(error));
     }
-  }, [server]);
+  }, [server, begin, commit]);
   useEffect(() => { void load(); }, [load]);
   /** Run one server action; the new snapshot replaces the old one. */
   const act = async (fn: () => Promise<Snapshot>, ok?: string) => {
     setBusy(true);
     setError("");
+    const n = begin();
     try {
-      setSnap(await fn());
+      commit(n, await fn());
       return ok ?? "";
     } catch (e) {
       setError(e instanceof EconomyError ? e.message : String(e));
@@ -64,7 +77,7 @@ function useEconomy(server: string | null) {
       setBusy(false);
     }
   };
-  return { snap, error, busy, act, load, setSnap };
+  return { snap, error, busy, act, load, setSnap, begin, commit };
 }
 
 function Gate({ server, go, children }: { server: string | null; go: Go; children: React.ReactNode }) {
@@ -632,7 +645,7 @@ type InvView = "all" | "equipped" | "unequipped" | "upgradable";
 const SLOT_LABEL: Record<(typeof SINGLE_SLOTS)[number], string> = { dice: "주사위", board: "보드판", bubble: "말풍선", profile: "프로필", nameFx: "닉네임 효과", fx: "특수 연출", title: "칭호" };
 
 function InventoryPage({ server, go, economyState, active, intent, clearIntent, onIntent }: EconomyProps) {
-  const { snap, error, busy, act, load, setSnap } = economyState;
+  const { snap, error, busy, act, load, begin, commit } = economyState;
   const [changes, setChanges] = useState<Loadout | null>(null);
   const draft = changes ?? snap?.loadout ?? null;
   const [saved, setSaved] = useState("");
@@ -642,14 +655,18 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
   const [autosave, setAutosave] = useState<AutosaveStatus>("idle");
   const [saveError, setSaveError] = useState<{ message: string; attempted: Loadout } | null>(null);
   const saverRef = useRef<Autosaver<Loadout> | null>(null);
-  const wire = useRef({ server, load, setSnap });
-  wire.current = { server, load, setSnap };
-  if (!saverRef.current) saverRef.current = createAutosaver<Loadout, Snapshot>({
-    save: (l) => saveLoadout(wire.current.server!, l),
+  const wire = useRef({ server, load, begin, commit, leaving: false, loadedAt: 0 });
+  Object.assign(wire.current, { server, load, begin, commit });
+  if (!saverRef.current) saverRef.current = createAutosaver<Loadout, { n: number; snap: Snapshot }>({
+    save: async (l) => {
+      const n = wire.current.begin();
+      return { n, snap: await saveLoadout(wire.current.server!, l, { keepalive: wire.current.leaving }) };
+    },
     retryable: (e) => e instanceof EconomyError && e.code === "NETWORK",
     onStatus: setAutosave,
     onSaved: (result, _sent, settled) => {
-      wire.current.setSnap(result);
+      // an already-shown later reply wins; when this was the last save, re-read so the screen ends on the server state
+      if (!wire.current.commit(result.n, result.snap) && settled) void wire.current.load(false);
       if (settled) { latest.current = null; setChanges(null); }
     },
     onFailed: (e, attempted) => {
@@ -678,18 +695,26 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
   // waiting re-reads the server, so a change made on another device shows up here
   useEffect(() => {
     if (!active) { saver.flush(); return; }
-    const onHide = () => saver.flush();
-    const onVisible = () => {
-      if (document.visibilityState === "hidden") return saver.flush();
-      if (!saver.busy() && !latest.current) void wire.current.load(false);
+    // a save sent while the tab is going away uses keepalive so closing the tab does not cancel it
+    const leave = () => {
+      wire.current.leaving = true;
+      saver.flush();
+      wire.current.leaving = false;
     };
-    window.addEventListener("pagehide", onHide);
+    const onVisible = () => {
+      if (document.visibilityState === "hidden") return leave();
+      // tab shown again: re-read at most every 30 s (keeps Workers requests low)
+      const now = Date.now();
+      if (saver.busy() || latest.current || now - wire.current.loadedAt < 30_000) return;
+      wire.current.loadedAt = now;
+      void wire.current.load(false);
+    };
+    wire.current.loadedAt = Date.now();
+    window.addEventListener("pagehide", leave);
     document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("focus", onVisible);
     return () => {
-      window.removeEventListener("pagehide", onHide);
+      window.removeEventListener("pagehide", leave);
       document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("focus", onVisible);
     };
   }, [active, saver]);
   const [cat, setCat] = useState<ItemCategory>("dice");

@@ -263,6 +263,37 @@ test("인벤토리 자동 저장: 빠르게 여러 번 바꿔도 마지막 선�
   await expect(page.locator(".inventory-page").getByRole("alert")).toHaveCount(0);
 });
 
+test("인벤토리 자동 저장: 늦게 도착한 이전 조회 응답이 방금 저장한 장착을 되돌리지 않는다 (검증 M-1)", async ({ page }) => {
+  const acc = await open(page, "inventory");
+  await page.getByRole("tab", { name: /^채팅/ }).click();
+  await expect(page.getByText("채팅 장착 6/6")).toBeVisible();
+  // the first save is refused, which makes the page re-read the account; that read answers late with the old state
+  let refusals = 1;
+  await page.route(SERVER + "/api/me/loadout", (route) => {
+    if (route.request().method() === "OPTIONS" || refusals-- <= 0) return route.fallback();
+    return route.fulfill({ status: 409, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ error: { code: "CONFLICT", message: "잠시 후 다시 시도해 주세요." } }) });
+  });
+  let slow = 0;
+  await page.route(SERVER + "/api/me/economy", async (route) => {
+    if (route.request().method() === "OPTIONS") return route.fallback();
+    const stale = JSON.stringify({ snapshot: JSON.parse(JSON.stringify(acc.snap)) });
+    slow++;
+    await new Promise((r) => setTimeout(r, 2500));
+    return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: stale });
+  });
+  await page.getByRole("button", { name: "화이팅! 해제" }).click();
+  await expect(page.locator(".loadout-save")).toContainText("저장하지 못했어요");
+  await expect.poll(() => slow).toBe(1);
+  await page.locator(".loadout-save").getByRole("button", { name: "다시 시도" }).click();
+  await expect(page.locator(".loadout-save")).toContainText("저장됨");
+  await expect(page.getByText("채팅 장착 5/6")).toBeVisible();
+  await page.waitForTimeout(3000); // the stale read has arrived by now
+  await expect(page.getByText("채팅 장착 5/6")).toBeVisible();
+  await page.getByRole("button", { name: "대단해요! 해제" }).click();
+  await expect(page.locator(".loadout-save")).toContainText("저장됨");
+  expect(acc.snap.loadout.chats).toHaveLength(4);
+});
+
 test("퀘스트: 진행도·보상·초기화 시각·하루 1회 교체·받은 보상 내역 / 업적: 달성·숨김", async ({ page }) => {
   await open(page, "quests");
   await expect(page.getByText("경기 3회 완료")).toBeVisible();
