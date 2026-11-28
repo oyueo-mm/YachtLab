@@ -41,6 +41,32 @@ export const GUARDED_VARS = ["ALLOWED_ORIGINS", "APP_URL", "ADMIN_APPROVAL", "DA
 const SECRET_LIKE = /SECRET|TOKEN|PASSWORD|CREDENTIAL|PRIVATE|_KEY$|^KEY_|ACCOUNT|AUTH|ORIGIN|URL|CLEANUP|DELETE|PURGE|WIPE|ERASE|RESIDUE/;
 const PLAIN_VAR = /^([A-Z][A-Z0-9_]*) = "([^"\\]*)"$/;
 
+/** Strict reading of wrangler.toml: everything outside `[vars]` as text, and the plain `[vars]` entries. null = unreadable. */
+export function parseConfig(text) {
+  if (typeof text !== "string") return null;
+  if (/"""|'''/.test(text)) return null;
+  const lines = text.replace(/\r\n/g, "\n").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
+  const outside = [], vars = new Map();
+  let inVars = false, seen = 0;
+  for (const line of lines) {
+    if (line.startsWith("[")) {
+      inVars = line === "[vars]";
+      if (inVars && ++seen > 1) return null;
+      if (!inVars) outside.push(line);
+      continue;
+    }
+    if (!inVars) { outside.push(line); continue; }
+    const m = PLAIN_VAR.exec(line);
+    if (!m || vars.has(m[1])) return null;
+    vars.set(m[1], m[2]);
+  }
+  if (outside.some((l) => /^vars\s*[.=]/.test(l) || /^\[[^\]]*\bvars\b/.test(l))) return null;
+  return { outside: outside.join("\n"), vars };
+}
+
+/** The plain `[vars]` of a wrangler.toml, or null when it cannot be read strictly. */
+export const tomlVars = (text) => parseConfig(text)?.vars ?? null;
+
 /**
  * Classifies a `worker/wrangler.toml` change. Returns "vars" only when everything outside the `[vars]` table is
  * identical (comments and blank lines ignored) and every changed, added or removed variable is a plain
@@ -51,27 +77,7 @@ const PLAIN_VAR = /^([A-Z][A-Z0-9_]*) = "([^"\\]*)"$/;
  * @returns {{ kind: "same" | "vars" | "guarded", vars: string[], reason?: string }}
  */
 export function configChange(before, after) {
-  const read = (text) => {
-    if (typeof text !== "string") return null;
-    if (/"""|'''/.test(text)) return null;
-    const lines = text.replace(/\r\n/g, "\n").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
-    const outside = [], vars = new Map();
-    let inVars = false, seen = 0;
-    for (const line of lines) {
-      if (line.startsWith("[")) {
-        inVars = line === "[vars]";
-        if (inVars && ++seen > 1) return null;
-        if (!inVars) outside.push(line);
-        continue;
-      }
-      if (!inVars) { outside.push(line); continue; }
-      const m = PLAIN_VAR.exec(line);
-      if (!m || vars.has(m[1])) return null;
-      vars.set(m[1], m[2]);
-    }
-    if (outside.some((l) => /^vars\s*[.=]/.test(l) || /^\[[^\]]*\bvars\b/.test(l))) return null;
-    return { outside: outside.join("\n"), vars };
-  };
+  const read = parseConfig;
   const a = read(before), b = read(after);
   if (!a || !b) return { kind: "guarded", vars: [], reason: "Worker config could not be read strictly" };
   if (a.outside !== b.outside) return { kind: "guarded", vars: [], reason: "Worker config outside [vars] changed (bindings, migrations or settings)" };

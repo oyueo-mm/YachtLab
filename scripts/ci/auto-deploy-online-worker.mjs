@@ -13,6 +13,8 @@
  *   3. skip: no Worker input changed between the active release commit and HEAD_SHA (UI/docs-only change).
  *      stop: a guarded input changed (Worker config other than plain flag/limit [vars], DO migrations, bindings,
  *      security vars, admin roles — D-142) ⇒ manual release.
+ *      stop: the commit's economy/reward policy fingerprints (computed in `prepare`) or its policy switches
+ *      (payouts, admin functions) are not in the approval ledger docs/operations/policy-approvals.json (D-143).
  *   4. skip: main moved past HEAD_SHA (the newer run releases it).
  *   5. wait until the live Pages build is HEAD_SHA (Pages first); stop after 10 minutes.
  *   6. release with scripts/ci/deploy-online-worker.mjs, which re-checks the active version, the live Pages build
@@ -20,7 +22,8 @@
  */
 import { spawnSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
-import { deployedCommit, gitConfigReader, planRelease } from "./worker-release-plan.mjs";
+import { deployedCommit, gitConfigReader, planRelease, tomlVars } from "./worker-release-plan.mjs";
+import { LEDGER, checkPolicy } from "./policy-gate.mjs";
 import { releaseLock } from "./worker-release-lock.mjs";
 import { verify } from "./worker-artifact.mjs";
 
@@ -94,6 +97,21 @@ try {
   if (plan.kind === "none") throw new Skip(`No Worker input changed since the active release \`${released}\` (version \`${active.version}\`).`);
   if (plan.kind === "manual") throw new Stop(`Guarded Worker inputs changed (${plan.guarded.join(", ")}). Release this commit with the manual workflow after review.`);
 
+  const atHead = (path) => {
+    const r = git("show", `${head}:${path}`);
+    return r.status === 0 ? r.stdout : null;
+  };
+  let ledger = null;
+  try {
+    ledger = JSON.parse(atHead(LEDGER) ?? "null");
+  } catch {
+    // unreadable ledger ⇒ checkPolicy reports it
+  }
+  const vars = tomlVars(atHead("worker/wrangler.toml"));
+  if (!vars) throw new Stop("The Worker config of this commit could not be read strictly. Use the manual workflow.");
+  const policy = checkPolicy(artifact.policy, vars, ledger);
+  if (!policy.ok) throw new Stop(`Economy or reward policy is not recorded as approved (${policy.problems.join("; ")}). Release with the manual workflow after the owner approves, or add the owner's approval to ${LEDGER}.`);
+
   const tip = git("ls-remote", "origin", "refs/heads/main").stdout.trim().split(/\s+/)[0];
   if (tip !== head) throw new Skip(`main is now \`${tip}\`; its own run releases the Worker.`);
 
@@ -106,7 +124,7 @@ try {
     await new Promise((done) => setTimeout(done, Number(process.env.YL_PAGES_POLL_MS ?? 20_000)));
   }
 
-  summary([`- Commit: \`${head}\``, `- Worker inputs changed since \`${released}\`: ${plan.worker.map((f) => `\`${f}\``).join(", ")}`, ...(plan.vars.length ? [`- Runtime variables changed: ${plan.vars.map((v) => `\`${v}\``).join(", ")}`] : []), `- Bundle (built without credentials): sha256 \`${artifact.bundle.sha256}\``, `- Live Pages build: \`${pages}\``, `- Rollback version: \`${active.version}\``]);
+  summary([`- Commit: \`${head}\``, `- Worker inputs changed since \`${released}\`: ${plan.worker.map((f) => `\`${f}\``).join(", ")}`, ...(plan.vars.length ? [`- Runtime variables changed: ${plan.vars.map((v) => `\`${v}\``).join(", ")}`] : []), `- Approved policy: ${policy.approved.join(", ")}`, `- Bundle (built without credentials): sha256 \`${artifact.bundle.sha256}\``, `- Live Pages build: \`${pages}\``, `- Rollback version: \`${active.version}\``]);
   const release = spawnSync(process.execPath, ["scripts/ci/deploy-online-worker.mjs"], {
     cwd: root,
     stdio: "inherit",

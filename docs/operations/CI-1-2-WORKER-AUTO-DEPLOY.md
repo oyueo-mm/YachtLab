@@ -21,6 +21,7 @@
 | 기준점 | Cloudflare 100% 활성 버전의 주석 `git:<sha> actions:<run>/<attempt>`(이 파이프라인의 배포 기록). 주석이 없으면(대시보드 배포·롤백) **정지** |
 | 변경 판정 | 활성 배포 커밋 → 이번 커밋 diff ∩ Worker 입력. Worker 입력 = `worker/src/index.ts`의 esbuild 번들 입력(타입 전용 import 제외) + `worker/wrangler.toml`·`worker/tsconfig.json`(번들에 npm 패키지가 생기면 `package*.json`도). 없음 → **건너뜀** |
 | 보호 입력 (D-143) | `worker/wrangler.toml`의 `[vars]` 밖 변경(바인딩·DO 마이그레이션·호환 날짜·관측 설정·새 리소스), 보안 변수(`ALLOWED_ORIGINS`·`APP_URL`·`ADMIN_APPROVAL`·`DAILY_SECRET_FROM`, 이름에 SECRET·TOKEN·KEY·ACCOUNT·AUTH·ORIGIN·URL 등), 데이터 삭제 스위치(`FRIEND_RESIDUE_CLEANUP`, CLEANUP·DELETE·PURGE·WIPE·ERASE·RESIDUE), 엄격하게 읽을 수 없는 설정, `worker/src/admin/roles.ts` → **정지**, 수동 배포. `[vars]`의 `NAME = "value"` 일반 플래그·한도 값만 바뀐 경우와 경제·보상 코드는 **자동**(Summary에 바뀐 변수 이름 기록) |
+| 정책 승인 (D-143) | `prepare`가 만든 경제·보상 정책 지문과 지급·관리자 스위치 값이 [`policy-approvals.json`](./policy-approvals.json)에 승인으로 기록돼 있어야 한다. 아니면 **정지**, 수동 배포(소유자 승인). 이미 기록된 상태는 다시 묻지 않는다. Summary에 승인 근거가 남는다 |
 | 순서 | main이 이미 다음 커밋이면 건너뜀(다음 실행이 배포). 운영 Pages `version.json`이 이 커밋이 될 때까지 최대 10분 대기(Pages 먼저) |
 | 배포 | 기존 `deploy-online-worker.mjs` 재사용: 쓰기 직전 활성 버전·Pages 빌드·main tip 재확인, 배포 ID·새 UUID·롤백 버전을 Summary에 기록, 공개 헬스·기능·로그인 점검 |
 | 동시성 | 수동·자동 공통 그룹 `yachtlab-online-worker-deploy`, 진행 중 취소 없음 |
@@ -52,3 +53,9 @@ DB(Durable Object) 마이그레이션·바인딩·보안 변수·관리자 권�
 - 정지: `WORKER_PRODUCTION_DEPLOY_ENABLED=false` → 자동은 건너뜀, 수동은 실패. 건너뛴 자동 실행은 기존 실패 잠금을 풀지 않는다.
 - 롤백(별도 승인): Cloudflare Deployments에서 직전 버전 Rollback. 롤백 배포에는 파이프라인 주석이 없어 자동 배포가 스스로 정지한다. 수정 커밋을 수동 워크플로로 배포하면 재개.
 - 자동 실행 실패 후: Summary와 Cloudflare Deployments를 확인하고, 필요하면 수동 워크플로로 배포(성공하면 자동 재개).
+
+## 부록: 정책 승인 기록 갱신 (D-143)
+
+1. 소유자가 새 지급액·가격·확률·한도나 지급 스위치(`RETENTION`·`ADMIN_WRITES`·`MAILBOX`·`ADMIN_REWARD_POLICY` 등)를 승인한다.
+2. 같은 PR에서 `node scripts/ci/policy-gate.mjs`로 지문을 확인하고, [`policy-approvals.json`](./policy-approvals.json)에 항목을 추가한다(`status`, `date`, `by: "owner"`, `ref`: 승인 메시지·결정 번호). 기존 항목은 지우지 않는다.
+3. 지문이 승인과 다르면 단위 테스트 `policy gate (D-143)`이 실패한다. 병합 뒤 자동 배포도 같은 검사를 다시 한다.

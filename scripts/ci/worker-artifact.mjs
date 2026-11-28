@@ -7,13 +7,16 @@
  *   node scripts/ci/worker-artifact.mjs prepare <out dir> <head sha>   build + manifest (no secrets)
  *   node scripts/ci/worker-artifact.mjs verify  <dir> <head sha>       check manifest, commit and hash
  *
- * Manifest `release.json`: { schema, head, bundle: { file, sha256, bytes }, inputs: [...] }.
+ * Manifest `release.json`: { schema, head, bundle: { file, sha256, bytes }, inputs: [...], policy: {...} }.
+ * `policy` (D-143) = the economy/reward policy fingerprints of this commit, checked against the approval ledger by
+ * the automatic release (scripts/ci/policy-gate.mjs).
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { workerInputs } from "./worker-release-plan.mjs";
+import { policySnapshot } from "./policy-gate.mjs";
 
 export const SCHEMA = "yachtlab-worker-release-v1";
 export const BUNDLE = "index.js";
@@ -28,7 +31,7 @@ export async function prepare(out, head, root = process.cwd()) {
   });
   if (build.status !== 0) throw new Error("The Worker bundle could not be built.");
   const file = join(bundleDir, BUNDLE);
-  const manifest = { schema: SCHEMA, head, bundle: { file: `bundle/${BUNDLE}`, sha256: sha256(file), bytes: readFileSync(file).length }, inputs: await workerInputs(root) };
+  const manifest = { schema: SCHEMA, head, bundle: { file: `bundle/${BUNDLE}`, sha256: sha256(file), bytes: readFileSync(file).length }, inputs: await workerInputs(root), policy: await policySnapshot(root) };
   writeFileSync(join(out, "release.json"), JSON.stringify(manifest, null, 2) + "\n");
   return manifest;
 }

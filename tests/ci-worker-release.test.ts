@@ -11,6 +11,8 @@ import { releaseLock, LockReadError, MAX_PAGES, PER_PAGE } from "../scripts/ci/w
 // @ts-expect-error plain ESM script without types
 import { prepare, verify } from "../scripts/ci/worker-artifact.mjs";
 // @ts-expect-error plain ESM script without types
+import { GROUPS, LEDGER, POLICY_VARS, canonical, checkPolicy, ledgerProblems, policySnapshot } from "../scripts/ci/policy-gate.mjs";
+// @ts-expect-error plain ESM script without types
 import { redact } from "../scripts/ci/sync-wiki.mjs";
 
 /** CI-1.2 (D-100): automatic Worker release decisions. No network, no Cloudflare. */
@@ -113,6 +115,114 @@ describe("Worker config change classification (D-142)", () => {
     ]) expect(edit(from, to).kind, to).toBe("guarded");
     expect(configChange(null, real).kind).toBe("guarded");
     expect(configChange(real, undefined).kind).toBe("guarded");
+  });
+});
+
+describe("policy gate (D-143)", () => {
+  const ledger = () => JSON.parse(readFileSync(join(ROOT, LEDGER), "utf8"));
+  const realVars = () => {
+    const vars = new Map<string, string>();
+    const text = readFileSync(join(ROOT, "worker/wrangler.toml"), "utf8");
+    for (const m of text.matchAll(/^([A-Z][A-Z0-9_]*) = "([^"]*)"$/gm)) vars.set(m[1], m[2]);
+    return vars;
+  };
+  let snap: Record<string, { fingerprint: string; flag?: boolean }>;
+  const snapshot = async () => (snap ??= await policySnapshot());
+
+  it("the current tree's economy/reward policy and switches are recorded as approved (add the owner's approval to the ledger when this fails)", async () => {
+    const result = checkPolicy(await snapshot(), realVars(), ledger());
+    expect(result.problems).toEqual([]);
+    expect(result.ok).toBe(true);
+  }, 60_000);
+
+  it("fingerprints what players are paid or charged, not how the code is written", { timeout: 120_000 }, async () => {
+    const copy = () => {
+      const dir = mkdtempSync(join(tmpdir(), "yl-policy-"));
+      cpSync(join(ROOT, "src"), join(dir, "src"), { recursive: true });
+      cpSync(join(ROOT, "worker/src"), join(dir, "worker/src"), { recursive: true });
+      return dir;
+    };
+    const patch = (dir: string, file: string, from: string, to: string) => {
+      const text = readFileSync(join(dir, file), "utf8");
+      expect(text, `${file}: ${from}`).toContain(from);
+      writeFileSync(join(dir, file), text.replace(from, to));
+    };
+    const base = await snapshot();
+    // refactor: comments and a renamed local helper keep every fingerprint
+    const same = copy();
+    patch(same, "src/economy/live/rewards.ts", "const popcount = (n: number) => {", "// refactor\nconst popcount = (n: number) => {");
+    patch(same, "src/economy/live/rewards.ts", "c.yachtFaces = popcount(mask);", "c.yachtFaces = ((x: number) => popcount(x))(mask);");
+    expect(await policySnapshot(same)).toEqual(base);
+    // a match reward, a draw price, a grant limit, a retention amount and the daily approval each change their group only
+    const changes: [string, string, string, string][] = [
+      ["economy", "src/economy/live/config.ts", "random: { complete: 10, win: 3, draw: 2 }", "random: { complete: 10, win: 4, draw: 2 }"],
+      ["economy", "src/economy/live/draw.ts", "export const DRAW_COST = 250;", "export const DRAW_COST = 200;"],
+      ["economy", "src/economy/live/rewards.ts", "if (input.score >= 200) add(\"t200\");", "if (input.score >= 180) add(\"t200\");"],
+      ["grants", "worker/src/grants.ts", "attendance: { coins: 200, gems: 10, items: 0 },", "attendance: { coins: 300, gems: 10, items: 0 },"],
+      ["daily", "src/daily/contract.ts", "export const DAILY_REWARDS_APPROVED = false;", "export const DAILY_REWARDS_APPROVED = true;"],
+    ];
+    for (const [group, file, from, to] of changes) {
+      const dir = copy();
+      patch(dir, file, from, to);
+      const next = await policySnapshot(dir);
+      for (const g of Object.keys(GROUPS)) expect(next[g].fingerprint === base[g].fingerprint, `${file} → ${g}`).toBe(g !== group);
+    }
+  });
+
+  const fp = (c: string) => c.repeat(64);
+  const snapA = { economy: { fingerprint: fp("a") }, grants: { fingerprint: fp("b") }, retention: { fingerprint: fp("c") }, daily: { fingerprint: fp("d"), flag: false } };
+  type Entry = { date: string; by: string; ref: string; status?: string; fingerprint?: string; value?: string };
+  const entry = (extra: Partial<Entry>): Entry => ({ date: "2026-11-28", by: "owner", ref: "owner decision X", ...extra });
+  const ledgerA = () => ({
+    schema: "yachtlab-policy-approvals-v1",
+    groups: { economy: [entry({ fingerprint: fp("a"), status: "approved" })], grants: [entry({ fingerprint: fp("b"), status: "inert" })], retention: [entry({ fingerprint: fp("c"), status: "inert" })], daily: [entry({ fingerprint: fp("d"), status: "inert" })] },
+    vars: { ECONOMY: [entry({ value: "on" })], DICE_DRAW: [entry({ value: "on" })] },
+  });
+  const vars = (o: Record<string, string> = {}) => new Map(Object.entries({ ECONOMY: "on", DICE_DRAW: "on", ...o }));
+
+  it("passes an already approved state without asking again and always allows switching off", () => {
+    expect(checkPolicy(snapA, vars(), ledgerA())).toMatchObject({ ok: true, problems: [] });
+    expect(checkPolicy(snapA, vars({ ECONOMY: "off", DICE_DRAW: "", RETENTION: "off", ADMIN_WRITES: "off", MAILBOX: "nope" }), ledgerA()).ok).toBe(true);
+  });
+  it("stops an unapproved policy fingerprint and an unapproved switch", () => {
+    expect(checkPolicy({ ...snapA, economy: { fingerprint: fp("e") } }, vars(), ledgerA()).problems).toEqual([`economy policy ${fp("e").slice(0, 12)} is not approved`]);
+    for (const [name, value] of [["ADMIN_WRITES", "on"], ["MAILBOX", "on"], ["ADMIN_REWARD_POLICY", "v1"]]) {
+      expect(checkPolicy(snapA, vars({ [name]: value }), ledgerA()).problems, name).toContain(`${name}=${JSON.stringify(value)} is not approved`);
+    }
+  });
+  it("an inert policy may not pay: turning RETENTION on needs approved retention and grant amounts", () => {
+    const l = ledgerA();
+    l.vars = { ...l.vars, RETENTION: [entry({ value: "on" })] } as typeof l.vars;
+    const off = checkPolicy(snapA, vars({ RETENTION: "on" }), l);
+    expect(off.ok).toBe(false);
+    expect(off.problems.join(" ")).toMatch(/grants policy .* inert.*retention policy .* inert/);
+    l.groups.retention.push(entry({ fingerprint: fp("c"), status: "approved" }));
+    l.groups.grants.push(entry({ fingerprint: fp("b"), status: "approved" }));
+    // first matching entry wins: approved entries must replace the inert ones for the same fingerprint
+    l.groups.retention = l.groups.retention.filter((e) => e.status === "approved");
+    l.groups.grants = l.groups.grants.filter((e) => e.status === "approved");
+    expect(checkPolicy(snapA, vars({ RETENTION: "on" }), l)).toMatchObject({ ok: true });
+    // admin writes make the grant engine live as well
+    const admin = ledgerA();
+    admin.vars = { ...admin.vars, ADMIN_WRITES: [entry({ value: "on" })] } as typeof admin.vars;
+    expect(checkPolicy(snapA, vars({ ADMIN_WRITES: "on" }), admin).problems.join(" ")).toMatch(/grants policy .* inert/);
+    // the daily module's own approval flag makes it live
+    expect(checkPolicy({ ...snapA, daily: { fingerprint: fp("d"), flag: true } }, vars(), ledgerA()).problems.join(" ")).toMatch(/daily policy .* inert/);
+  });
+  it("fails closed on a malformed ledger or snapshot", () => {
+    expect(checkPolicy(snapA, vars(), null).ok).toBe(false);
+    expect(checkPolicy(undefined, vars(), ledgerA()).ok).toBe(false);
+    const bad = ledgerA();
+    bad.groups.economy[0] = { ...bad.groups.economy[0], status: "inert" };
+    (bad.vars as Record<string, unknown>).SOCIAL_V2 = [entry({ value: "on" })];
+    (bad.groups as Record<string, unknown>).other = [];
+    bad.groups.grants[0] = { ...bad.groups.grants[0], ref: "", by: "claude" };
+    const problems = ledgerProblems(bad).join("\n");
+    for (const p of ["live economy always pays", "SOCIAL_V2: not a policy switch", "other: unknown group", "ref (the owner's approval) required", 'by must be "owner"']) expect(problems).toContain(p);
+  });
+  it("canonical JSON ignores key order and functions, and orders sets", () => {
+    expect(canonical({ b: 1, a: new Set(["y", "x"]), f: () => 1 })).toBe(canonical({ a: new Set(["x", "y"]), b: 1 }));
+    expect(Object.keys(POLICY_VARS).sort()).toEqual(["ADMIN_REWARD_POLICY", "ADMIN_WRITES", "DICE_DRAW", "ECONOMY", "MAILBOX", "RETENTION"]);
   });
 });
 
@@ -272,6 +382,12 @@ describe("workflow guardrails", () => {
  * The orchestrator end to end against a throwaway repository: Cloudflare, GitHub and Pages answers are stubbed
  * through a fetch preload, and the real release script is replaced by a recorder.
  */
+const FAKE_POLICY = { economy: { fingerprint: "a".repeat(64) }, grants: { fingerprint: "b".repeat(64) }, retention: { fingerprint: "c".repeat(64) }, daily: { fingerprint: "d".repeat(64), flag: false } };
+const FAKE_LEDGER = {
+  schema: "yachtlab-policy-approvals-v1",
+  groups: Object.fromEntries(Object.entries(FAKE_POLICY).map(([g, { fingerprint }]) => [g, [{ fingerprint, status: g === "economy" ? "approved" : "inert", date: "2026-11-28", by: "owner", ref: "test approval" }]])),
+  vars: {},
+};
 describe("automatic release orchestrator", () => {
   const sh = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
   function repo() {
@@ -283,6 +399,7 @@ describe("automatic release orchestrator", () => {
     write("worker/wrangler.toml", 'name = "x"\n[vars]\nX = "1"\n');
     write("src/shared.ts", 'export const rule = "a";\n');
     write("src/ui.ts", 'export const ui = 1;\n');
+    write("docs/operations/policy-approvals.json", JSON.stringify(FAKE_LEDGER));
     write("scripts/ci/deploy-online-worker.mjs", 'import { writeFileSync } from "node:fs";\nwriteFileSync("released.json", JSON.stringify({ sha: process.env.GITHUB_SHA, rollback: process.env.EXPECTED_WORKER_VERSION, pages: process.env.PAGES_BUILD, bundleSha: process.env.WORKER_BUNDLE_SHA256, bundle: process.env.WORKER_BUNDLE?.endsWith("bundle/index.js") }));\nprocess.exit(Number(process.env.FAKE_RELEASE_EXIT ?? 0));\n');
     const commit = (msg: string) => { sh(dir, "add", "-A"); sh(dir, "commit", "-qm", msg); return sh(dir, "rev-parse", "HEAD"); };
     const base = commit("base");
@@ -310,12 +427,12 @@ describe("automatic release orchestrator", () => {
       return new Response(JSON.stringify(body), { status: body ? 200 : 404 });
     };`)}`;
   /** What the credential-free prepare job would hand over for `head` (bundle content is irrelevant here). */
-  async function artifact(r: ReturnType<typeof repo>, head: string) {
+  async function artifact(r: ReturnType<typeof repo>, head: string, policy: object = FAKE_POLICY) {
     const dir = mkdtempSync(join(tmpdir(), "yl-auto-art-"));
     mkdirSync(join(dir, "bundle"));
     writeFileSync(join(dir, "bundle/index.js"), "export default {};\n");
     const sha256 = createHash("sha256").update(readFileSync(join(dir, "bundle/index.js"))).digest("hex");
-    writeFileSync(join(dir, "release.json"), JSON.stringify({ schema: "yachtlab-worker-release-v1", head, bundle: { file: "bundle/index.js", sha256, bytes: 19 }, inputs: await workerInputs(r.dir) }));
+    writeFileSync(join(dir, "release.json"), JSON.stringify({ schema: "yachtlab-worker-release-v1", head, bundle: { file: "bundle/index.js", sha256, bytes: 19 }, inputs: await workerInputs(r.dir), policy }));
     return dir;
   }
   function run(r: ReturnType<typeof repo>, head: string, state: Record<string, unknown>, extra: Record<string, string> = {}, releaseDir?: string) {
@@ -346,6 +463,16 @@ describe("automatic release orchestrator", () => {
     expect(out.code).toBe(0);
     expect(out.text).toContain("Runtime variables changed: `X`");
     expect(out.released).toMatchObject({ sha: r.flag });
+  });
+  it("D-143: stops when the commit's policy is not in the approval ledger", async () => {
+    const r = repo(); r.setMain(r.shared);
+    const state = { message: msg(r.base), pages: r.shared.slice(0, 7) + "-x" };
+    const unapproved = run(r, r.shared, state, {}, await artifact(r, r.shared, { ...FAKE_POLICY, economy: { fingerprint: "e".repeat(64) } }));
+    expect(unapproved.code).toBe(1); expect(unapproved.text).toContain("not recorded as approved"); expect(unapproved.released).toBeNull();
+    const missing = run(r, r.shared, state, {}, await artifact(r, r.shared, {}));
+    expect(missing.code).toBe(1); expect(missing.released).toBeNull();
+    const ok = run(r, r.shared, state, {}, await artifact(r, r.shared));
+    expect(ok.code).toBe(0); expect(ok.text).toContain("Approved policy: economy=aaaaaaaaaaaa"); expect(ok.released).toMatchObject({ sha: r.shared });
   });
   it("waits for Pages and stops when it never arrives", async () => {
     const r = repo(); r.setMain(r.shared);
