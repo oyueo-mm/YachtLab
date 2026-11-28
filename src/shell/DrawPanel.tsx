@@ -1,5 +1,5 @@
 import { Select } from "../ui/kit";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Coins } from "lucide-react";
 import { DiceArea } from "../DiceArea";
 import { waitForDice } from "../dice-motion";
@@ -8,14 +8,25 @@ import { DRAW_COMBINATIONS, DRAW_COST, DRAW_DAILY_LIMIT, DRAW_TIERS, DUPLICATE_C
 import { SEASONS, type SeasonId } from "../economy/live/seasons";
 import { session } from "../identity/account-client";
 import { drawStatus, EconomyError, economyRequestId, submitDraw, type Snapshot } from "../identity/economy-client";
+import { fxBudget, motionLevel, useSettings } from "../settings";
+import { playSfx } from "../sound";
 import { BrandMark } from "../ui/BrandLoading";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
-import { ItemThumb, tierLabel } from "./ItemViews";
+import { tierLabel } from "./ItemViews";
+import { DrawBurst, DrawLadder, DrawShowcase, IdleDice } from "./draw/DrawStage";
+import { HUSH_CUES, MIN_CHARGE_MS, RATTLE_MS, handTier, ladderCue, rattleCue, revealCues, slowRate, tierShow, type DrawCue, type DrawPhase } from "./draw/draw-show";
+import "./draw/draw-stage.css";
 
 type Pending = { pool: DrawPool; requestId: string };
 const odds = (count: number, items = 1) => (count * 100 / DRAW_COMBINATIONS / items).toFixed(items === 1 ? 3 : 5) + "%";
 const format = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul" });
 const order = [0, 1, 2, 3, 4];
+/** "이번 접속 동안 묻지 않기" in the confirm dialog (this tab only; a new visit asks again). */
+const NO_CONFIRM_KEY = "yachtlab.draw.noConfirm";
+const readNoConfirm = () => { try { return sessionStorage.getItem(NO_CONFIRM_KEY) === "1"; } catch { return false; } };
+const play = (cues: readonly DrawCue[]) => cues.forEach((c) => playSfx(c.sfx, { delay: c.delay, intensity: c.intensity }));
+/** No dice motion at all (reduced motion / "none" renderer): the result is shown without a show. */
+const stillMode = () => motionLevel() === "none";
 
 async function pendingKey(server: string) {
   const owner = session();
@@ -31,13 +42,21 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   const [key, setKey] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [confirm, setConfirm] = useState(false);
+  const [noConfirm, setNoConfirm] = useState(readNoConfirm);
+  const [askAgain, setAskAgain] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState<DrawReceipt | null>(null);
-  const [animating, setAnimating] = useState(false);
+  /** idle → charge (request in flight) → throw → reveal → result. Presentation only. */
+  const [phase, setPhase] = useState<DrawPhase>("idle");
+  const [step, setStep] = useState(0);
+  const [hushing, setHushing] = useState(false);
+  const [showcase, setShowcase] = useState(false);
   const [rollEvent, setRollEvent] = useState(0);
   const requestVersion = useRef(0);
   const sending = useRef(false);
+  const settings = useSettings();
+  const stageRef = useRef<HTMLElement>(null);
 
   const load = async () => {
     const version = ++requestVersion.current;
@@ -66,20 +85,86 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     }).catch(() => setError("브라우저에 뽑기 요청을 저장할 수 없어요."));
     return () => { live = false; };
   }, [server]);
+
+  /** Keep the table in view (mobile: the draw button sits below it, under a fixed header). */
+  const reveal = () => stageRef.current?.scrollIntoView?.({ block: "nearest", behavior: stillMode() ? "auto" : "smooth" });
+  const tier = receipt ? handTier(receipt.hand) : "common";
+  const show = useMemo(() => tierShow(tier), [tier]);
+  const finish = useCallback(() => {
+    setHushing(false);
+    setStep(show.rank);
+    setShowcase(true);
+    setPhase("result");
+  }, [show.rank]);
+
+  useEffect(() => { if (phase === "result" && showcase) reveal(); }, [phase, showcase]);
+
+  // Charge: the dice rattle in the cup while the server decides (never a silent, dark wait).
   useEffect(() => {
-    if (!animating) return;
+    if (phase !== "charge" || stillMode()) return;
+    let tick = 0;
+    const timer = window.setInterval(() => play([rattleCue(tick++)]), RATTLE_MS);
+    return () => window.clearInterval(timer);
+  }, [phase]);
+
+  // Throw: the light climbs the ladder to the hand's tier while the dice fly; the reveal starts once
+  // both the ladder and the dice have come to rest.
+  useEffect(() => {
+    if (phase !== "throw") return;
+    const timers = show.ladder.map((at, i) => window.setTimeout(() => {
+      setStep(i + 1);
+      play(ladderCue(i + 1));
+    }, at));
     const controller = new AbortController();
+    let settled = false, laddered = show.ladder.length === 0;
+    const next = () => { if (settled && laddered) setPhase("reveal"); };
+    const ladderDone = window.setTimeout(() => { laddered = true; next(); }, (show.ladder.at(-1) ?? 0) + 280);
     const frame = requestAnimationFrame(() => {
-      void waitForDice(controller.signal).then(() => setAnimating(false)).catch(() => {});
+      void waitForDice(controller.signal).then(() => { settled = true; next(); }).catch(() => {});
     });
-    const visibility = () => { if (document.hidden) setAnimating(false); };
-    document.addEventListener("visibilitychange", visibility);
+    const safety = window.setTimeout(() => { settled = true; laddered = true; next(); }, 9000);
     return () => {
+      timers.forEach((t) => window.clearTimeout(t));
+      window.clearTimeout(ladderDone);
+      window.clearTimeout(safety);
       cancelAnimationFrame(frame);
-      document.removeEventListener("visibilitychange", visibility);
       controller.abort();
     };
-  }, [animating, rollEvent]);
+  }, [phase, show]);
+
+  // Reveal: (신화: darkness and a heartbeat first) then the tier's burst, then the showcase.
+  useEffect(() => {
+    if (phase !== "reveal" || !receipt) return;
+    setHushing(show.hush > 0);
+    if (show.hush > 0) play(HUSH_CUES);
+    const burst = window.setTimeout(() => {
+      setHushing(false);
+      play(revealCues(tier, receipt.duplicateCoins > 0));
+    }, show.hush);
+    const done = window.setTimeout(finish, show.hush + show.reveal);
+    return () => { window.clearTimeout(burst); window.clearTimeout(done); };
+  }, [phase, receipt, show, tier, finish]);
+
+  // A hidden tab never keeps a show running: the result is shown when the player comes back.
+  useEffect(() => {
+    if (phase !== "throw" && phase !== "reveal") return;
+    const visibility = () => { if (document.hidden) finish(); };
+    document.addEventListener("visibilitychange", visibility);
+    return () => document.removeEventListener("visibilitychange", visibility);
+  }, [phase, finish]);
+
+  const skippable = phase === "throw" || phase === "reveal";
+  useEffect(() => {
+    if (!skippable) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" || ((event.key === " " || event.key === "Enter") && stageRef.current?.contains(document.activeElement))) {
+        event.preventDefault();
+        finish();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [skippable, finish]);
 
   const clearPending = () => {
     try { if (key) sessionStorage.removeItem(key); } catch { /* 서버 기록에서 다시 조회할 수 있다. */ }
@@ -91,6 +176,14 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     requestVersion.current++;
     setBusy(true);
     setError("");
+    setShowcase(false);
+    reveal();
+    const animated = !retry && !document.hidden && !stillMode();
+    const chargeStart = performance.now();
+    if (animated) {
+      setStep(0);
+      setPhase("charge");
+    }
     const request = retry ?? { requestId: economyRequestId(), pool };
     try {
       sessionStorage.setItem(key, JSON.stringify(request));
@@ -100,13 +193,23 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
       setSnapshot(response.snapshot);
       onWallet(response.snapshot);
       setStatus(response.draw);
-      setReceipt(response.receipt);
       clearPending();
-      if (!retry && !document.hidden) {
+      if (animated && !document.hidden) {
+        // The server has decided; the show only plays it back. A short minimum keeps the shake readable.
+        const wait = MIN_CHARGE_MS - (performance.now() - chargeStart);
+        if (wait > 0) await new Promise((resolve) => window.setTimeout(resolve, wait));
+        setReceipt(response.receipt);
+        setStep(0);
         setRollEvent((current) => current + 1);
-        setAnimating(true);
+        setPhase("throw");
+      } else {
+        setReceipt(response.receipt);
+        setStep(tierShow(handTier(response.receipt.hand)).rank);
+        setShowcase(true);
+        setPhase("result");
       }
     } catch (error) {
+      setPhase(receipt ? "result" : "idle");
       const message = error instanceof Error ? error.message : "뽑기 요청을 처리하지 못했어요.";
       if (error instanceof EconomyError && ["DRAW_CLOSED", "DRAW_LIMIT", "INSUFFICIENT", "DRAW_REQUEST", "INVALID", "ODDS_CHANGED", "PRICE_CHANGED", "POLICY_CHANGED", "REQUEST_REUSED", "CLIENT_UPDATE_REQUIRED"].includes(error.code)) {
         clearPending();
@@ -119,6 +222,10 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
       setBusy(false);
     }
   };
+  const start = () => {
+    if (noConfirm) void draw(null);
+    else setConfirm(true);
+  };
 
   const active = status !== null && drawAvailable(pool, status.now);
   const season = pool === "standard" ? null : SEASONS[pool];
@@ -127,9 +234,11 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   // A server that reports its odds version must match the table shown on this page (older servers report none).
   const serverOdds = status?.odds?.[pool];
   const oddsMismatch = !!serverOdds && serverOdds !== drawOdds(pool).version;
-  const canDraw = snapshot && active && status.remaining > 0 && snapshot.wallet.coins >= DRAW_COST && !oddsMismatch;
-  const [revealKey, setRevealKey] = useState(0);
-  useEffect(() => { if (receipt && !animating) setRevealKey((k) => k + 1); }, [receipt, animating]);
+  const showing = phase === "charge" || phase === "throw" || phase === "reveal";
+  const canDraw = !!snapshot && active && status.remaining > 0 && snapshot.wallet.coins >= DRAW_COST && !oddsMismatch && !!key && !busy && !showing;
+  const rateAt = useMemo(() => show.slowFinish > 0 ? (progress: number) => slowRate(progress, show.slowFinish) : undefined, [show.slowFinish]);
+  const budget = Math.max(0.35, Math.min(1, fxBudget(settings)));
+  const camera = phase === "reveal" && !hushing ? { "--push": show.push, "--shake": `${show.shake}px` } as CSSProperties : undefined;
   return <section className="draw-panel" role="tabpanel" aria-label="뽑기">
     <div className="draw-stage-col">
       <div className="draw-controls">
@@ -139,29 +248,41 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
       </div>
       {oddsMismatch && <p className="error-message" role="alert">서버의 뽑기 확률표가 이 화면과 달라요. 페이지를 새로 고친 뒤 확률을 다시 확인해 주세요.</p>}
       {season && <p className="econ-note">{format.format(season.start)} ~ {format.format(season.end)} (한국 시간){active ? "" : " · 판매 기간 외"}</p>}
-      <section className={"game-board throw-tray stage-board draw-board" + (animating ? " rolling" : "")} aria-label="뽑기 주사위"
-        onClick={() => { if (animating) setAnimating(false); }}>
-        <DiceArea state={{ dice, order, rolls: receipt ? 1 : 0 }} animate={!receipt || animating} rollEvent={rollEvent} />
-        {animating && <span className="draw-skip-hint" aria-hidden="true">화면을 누르면 바로 결과를 봐요</span>}
+      <section ref={stageRef} tabIndex={skippable ? 0 : -1}
+        className={`game-board throw-tray stage-board draw-board phase-${phase}` + (skippable ? " rolling" : "")}
+        data-phase={phase} data-step={step} data-tier={receipt && phase !== "charge" && phase !== "idle" ? tier : undefined}
+        aria-label="뽑기 주사위" aria-busy={showing}
+        onClick={() => { if (skippable) finish(); }}>
+        <div className={"draw-camera" + (camera ? " cam-on" : "")} style={camera}>
+          <DiceArea state={{ dice, order, rolls: receipt ? 1 : 0 }} animate moments={false} rollEvent={rollEvent} rateAt={rateAt} />
+          {!receipt && <IdleDice shaking={phase === "charge"} />}
+        </div>
+        {phase === "charge" && <span className="draw-charge-label" role="status">주사위를 섞는 중…</span>}
+        {phase === "reveal" && receipt && <DrawBurst show={show} tier={tier} hand={receipt.hand} item={won} hushing={hushing} seed={receipt.at ^ rollEvent} budget={budget} />}
+        <DrawLadder step={receipt && phase !== "charge" && phase !== "idle" ? step : phase === "idle" && receipt ? show.rank : 0}
+          active={phase === "throw"} final={phase === "reveal" || phase === "result"} />
+        {phase === "idle" && !receipt && <span className="draw-idle-hint">주사위 5개의 족보가 등급을 정해요</span>}
+        {skippable && <span className="draw-skip-hint" aria-hidden="true">화면을 누르면 바로 결과를 봐요</span>}
+        {phase === "result" && showcase && receipt && won &&
+          <div className="draw-showcase-wrap" onClick={(e) => e.stopPropagation()}>
+            <DrawShowcase receipt={receipt} item={won} compact={false} animate={!stillMode()}
+              canRepeat={canDraw && !pending} repeatLabel={`${DRAW_COST}코인으로 한 번 더`}
+              onRepeat={start} onClose={() => setShowcase(false)} />
+          </div>}
       </section>
-      {(busy || !status && !error) && <p role="status" className="econ-note"><BrandMark /> {busy ? "뽑기 결과를 불러오는 중…" : "뽑기 정보를 불러오는 중…"}</p>}
+      {(busy && phase !== "charge" || !status && !error) && <p role="status" className="econ-note"><BrandMark /> {busy ? "뽑기 결과를 불러오는 중…" : "뽑기 정보를 불러오는 중…"}</p>}
       {error && <p className="error-message" role="alert">{error}</p>}
       {status && !active && pool !== "standard" && <p className="econ-note">시즌 중에만 참여할 수 있어요.</p>}
       {!status && error && <button className="secondary" type="button" onClick={() => void load()}>다시 불러오기</button>}
       <div className="draw-buttons">
-        {pending ? <button className="primary" type="button" disabled={busy} onClick={() => void draw()}>결과 확인</button> :
-          <button className="primary draw-go" type="button" disabled={!canDraw || !key || busy || animating} onClick={() => setConfirm(true)}><Coins size={16} /> {DRAW_COST}코인으로 1회 뽑기</button>}
-        {animating && <button type="button" className="secondary" onClick={() => setAnimating(false)}>연출 건너뛰기</button>}
+        {pending && !showing ? <button className="primary" type="button" disabled={busy} onClick={() => void draw()}>결과 확인</button> :
+          <button className="primary draw-go" type="button" disabled={!canDraw} onClick={start}><Coins size={16} /> {DRAW_COST}코인으로 1회 뽑기</button>}
+        {skippable && <button type="button" className="secondary" onClick={finish}>연출 건너뛰기</button>}
+        {noConfirm && <button type="button" className="link-button draw-ask-again" onClick={() => { try { sessionStorage.removeItem(NO_CONFIRM_KEY); } catch { /* 무시 */ } setNoConfirm(false); }}>뽑기 전 확인 다시 켜기</button>}
       </div>
-      {receipt && won && !animating && <div key={revealKey} className={"draw-result reveal tier-" + won.tier + (receipt.duplicateCoins > 0 ? " duplicate" : " fresh")} role="status">
-        <span className="draw-result-art"><ItemThumb item={won} size={72} /></span>
-        <div>
-          <span className={"draw-result-tag" + (receipt.duplicateCoins > 0 ? " dup" : "")}>{receipt.duplicateCoins > 0 ? `이미 보유 · ${receipt.duplicateCoins}코인으로 지급` : "새 상품 획득"}</span>
-          <strong>{won.name}</strong>
-          <p>{HANDS[receipt.hand].title} · <span className={"tier-chip tier-" + won.tier}>{tierLabel(won.tier)}</span> · {receipt.dice.join(" · ")}</p>
-          {receipt.duplicateCoins > 0 ? <small>같은 상품은 두 개 가질 수 없어 코인으로 바꿔 드렸어요.</small> : <small>인벤토리에서 바로 장착할 수 있어요.</small>}
-        </div>
-      </div>}
+      {receipt && won && phase === "result" && !showcase &&
+        <DrawShowcase receipt={receipt} item={won} compact animate={false} canRepeat={false} repeatLabel="" onRepeat={() => {}} onClose={() => {}} />}
+      {phase === "result" && receipt && <span className="sr-only" role="status">{tierLabel(tier)} 등급 {HANDS[receipt.hand].title}, {won?.name ?? ""} {receipt.duplicateCoins > 0 ? "중복 획득" : "새로 획득"}</span>}
     </div>
     <div className="draw-info-col">
       <DrawIntro />
@@ -173,7 +294,18 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
       </details>}
     </div>
     <ConfirmDialog open={confirm} title="주사위를 굴릴까요?" message={`${DRAW_COST}코인을 사용해 ${season?.name ?? "일반 뽑기"}를 1회 진행해요.`}
-      confirmLabel="뽑기" cancelLabel="취소" onCancel={() => setConfirm(false)} onConfirm={() => { setConfirm(false); void draw(null); }} />
+      confirmLabel="뽑기" cancelLabel="취소" onCancel={() => { setConfirm(false); setAskAgain(false); }}
+      onConfirm={() => {
+        setConfirm(false);
+        if (askAgain) {
+          try { sessionStorage.setItem(NO_CONFIRM_KEY, "1"); } catch { /* 이번 화면에서만 적용 */ }
+          setNoConfirm(true);
+          setAskAgain(false);
+        }
+        void draw(null);
+      }}>
+      <label className="draw-no-confirm"><input type="checkbox" checked={askAgain} onChange={(e) => setAskAgain(e.target.checked)} /> 이번 접속 동안 다시 묻지 않기</label>
+    </ConfirmDialog>
   </section>;
 }
 

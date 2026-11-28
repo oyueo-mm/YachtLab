@@ -725,6 +725,20 @@
   animation-iteration-count: infinite;
   animation-delay: 0.4s;
 }
+/* NEXT-1 1-C: a thumbnail emote is a still picture. Its motion used to be paused at its first frame, and the
+   Lv.1 pop-in starts fully transparent, so most shop emotes stayed blank until hovered. The still glyph has
+   no animation at all; hovering or focusing its card (pointer devices) plays the motion from the start. */
+.emote-glyph.still:not(:is(.item-card-button:is(:hover, :focus-visible), button:is(:hover, :focus-visible) > .item-thumb, .item-thumb:hover) .emote-glyph),
+[data-preview-motion="static"] .emote-glyph.still,
+.item-thumb.offscreen .emote-glyph.still {
+  animation: none !important;
+  opacity: 1;
+  transform: none;
+}
+@media (hover: none) {
+  .emote-glyph.still { animation: none !important; }
+}
+.items-hub .item-card .item-thumb .emote-glyph.still { animation-play-state: running; }
 .feed-msg.sample {
   max-width: 100%;
   animation: none;
@@ -845,6 +859,22 @@
 .stage-actions {
   display: flex;
   gap: 8px;
+}
+/* The throw on its own line, then the three match moments side by side (equal width, text may wrap). */
+.stage-actions.stage-moments {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 8px;
+}
+.stage-actions.stage-moments > button {
+  min-height: 40px;
+  padding-inline: 8px;
+  line-height: 1.2;
+  white-space: normal;
+  word-break: keep-all;
+}
+.stage-actions.stage-moments > .primary {
+  grid-column: 1 / -1;
 }
 .stage-result {
   position: relative;
