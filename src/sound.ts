@@ -910,10 +910,33 @@ export function playSfx(name: Sfx, options: SfxOptions = {}) {
   if (!engine || !graph) return;
   const { audio } = engine;
   const k = Math.max(0.15, Math.min(1, options.intensity ?? 1));
-  const out = voice(audio, graph.buses[busOf(name)], options.pan ?? 0);
+  // Each sound goes through its own gate so a closing preview can fade out what is still ringing.
+  const gate = audio.createGain();
+  gate.connect(graph.buses[busOf(name)]);
+  liveGates.add(gate);
+  window.setTimeout(() => liveGates.delete(gate), (delay + GATE_LIFETIME_S) * 1000);
+  const out = voice(audio, gate, options.pan ?? 0);
   const t = audio.currentTime + delay + 0.005;
   if (busOf(name) === "moment" || name === "emoteLv3") duckListeners.forEach((fn) => fn(t, name === "emoteLv3" ? 0.9 : 1.6));
   dispatch(audio, out, name, options, t, k, (n, start, length, kk) => admit(audio, n, start, length, kk));
+}
+/** Longest effect tail (the Lv.3 emote voices and the win jingle stay under ~4 s). */
+const GATE_LIFETIME_S = 6;
+const liveGates = new Set<GainNode>();
+/**
+ * Fade out every effect still sounding or scheduled (about 60 ms) — for a preview dialog that closes, so
+ * its throw, emote or win sound does not keep playing over the page behind it. Music is not touched.
+ */
+export function silenceSfx() {
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  liveGates.forEach((gate) => {
+    gate.gain.cancelScheduledValues(now);
+    gate.gain.setValueAtTime(gate.gain.value, now);
+    gate.gain.linearRampToValueAtTime(0, now + 0.06);
+    window.setTimeout(() => gate.disconnect(), 120);
+  });
+  liveGates.clear();
 }
 /** Music ducking hook: big moments lower the music for a moment so they read clearly (bgm.ts). */
 const duckListeners = new Set<(at: number, seconds: number) => void>();

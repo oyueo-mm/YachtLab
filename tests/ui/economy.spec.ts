@@ -351,8 +351,10 @@ test("보드 미리보기는 실제 굴림 면에 소재가 적용되고 킵한 
   const kept = await die.getAttribute("aria-label");
   await dialog.getByRole("button", { name: "굴려 보기" }).click();
   await expect(die).toHaveAttribute("aria-label", kept!);
-  await dialog.getByRole("button", { name: "족보 반응" }).click();
-  await expect(board.locator(".score-fx-label")).toContainText("라지 스트레이트");
+  // One button per moment: the board's large-straight reaction comes with the moment (no separate 족보 반응).
+  await expect(dialog.getByRole("button", { name: "족보 반응" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "라지 스트레이트 연출" }).click();
+  await expect.poll(() => page.evaluate(() => ((window as any).__yachtlabFxEvents ?? []).map((e: { type: string }) => e.type))).toContain("straight");
   expect(account.requests).toHaveLength(0);
 });
 
