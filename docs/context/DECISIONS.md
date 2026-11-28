@@ -642,6 +642,8 @@ C3·A3·A5·A4·C4.2와 문서 PR #112·#121·#122를 하나의 통합 PR(#134)�
 
 일반 제품 업데이트는 PR → 필수 `ci-result` → main 병합 → Pages 배포 → (Worker 입력이 바뀐 경우만) Worker 자동 배포로 운영자 승인 없이 진행한다. Worker 입력은 `worker/src/index.ts`의 실제 번들 입력과 Worker 설정이며, UI·문서만 바뀐 커밋은 Cloudflare에 쓰지 않는다. 기준점은 활성 배포에 기록된 `git:<sha>` 주석이고, 주석 없는 배포(대시보드·롤백), 보호 입력(`wrangler.toml`의 바인딩·DO 마이그레이션·런타임 변수, 경제 원장·정책), 자동·수동 배포 실패는 자동 경로를 정지시키며 그 뒤의 수동 배포 성공으로만 재개한다(건너뛴 자동 실행은 잠금을 풀지 않는다). 수동 경로는 고위험 배포용으로 `worker-production-approval` Environment의 Required reviewers 승인을 유지한다. 실패한 배포는 재시도하지 않는다. `WORKER_PRODUCTION_DEPLOY_ENABLED`는 상시 `true`, 비상시 `false`. `worker-production` Environment(main 전용·전용 토큰)와 main 보호는 유지하고 그 Environment의 Required reviewers만 제거한다. 실제 롤백·대량 삭제·경제 정책·유료 설정은 계속 별도 승인. [CI-1.2 Worker 자동 배포](../operations/CI-1-2-WORKER-AUTO-DEPLOY.md)
 
+> **D-143으로 보호 입력 축소:** 경제·보상 코드와 `[vars]`의 일반 기능 플래그·한도 값 변경은 자동 경로로 옮겼다. 수동 승인 경로 자체는 그대로다.
+
 ## D-134. [구 FX1-D1] 주사위 재질은 하나의 표에서 렌더링과 충돌음을 함께 정한다 (2026-11-28, FX-1)
 
 `src/dice3d/dice-material.ts`가 기존 외형 필드(pattern·finish·id)만으로 재질(플라스틱·레진·목재·금속·유리·보석·석재·얼음·용암·복합재·자기 11종)을 정하고, 3D 렌더러(거칠기·금속·클리어코트·박막·광택·투명·표면 요철·음각 눈)와 기본 충돌음(`diceMaterial`)이 같은 표를 읽는다. 카탈로그 데이터·가격·등급·획득 조건·특수 효과 정의는 바꾸지 않는다. 기존 소리 매핑은 유지하고, 매핑이 없어 플라스틱으로 떨어지던 광택·번개·심연·꽃·벚꽃·로열 주사위만 새 `resin` 음색을 쓴다. [FX1](./FX1-DICE-BOARD-SOUND-2026-11-28.md)
@@ -893,4 +895,50 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 - **친구 검색에서 차단 관계 회원 제외:** 기존 동작이다.
 - **차단은 친구 요청·초대·빠른 대전(SOC-1-F1)·친구 방 코드 입장(SOC-3)에 모두 적용한다.** 거절 문구는 일반 문구로, 누가 차단했는지 드러내지 않는다.
 - **게스트 이용 방식은 유지한다.** 게스트는 신원을 확인할 수 없어 차단을 적용할 수 없다(알려진 한계). 회원 전용 방 같은 새 기능은 추가하지 않는다.
+
+## D-143. Worker 수동(고위험) 배포는 되돌릴 수 없는 설정과 보안·권한 변경에만 쓴다 (2026-11-28, 소유자 결정 · D-100 축소)
+
+**상태: 신규(PR #151 병합 후 적용).** 소유자가 "1번 진행"으로 보호 입력 축소를 승인했고, 이어서 "배포 자동화 정책 개선 승인"(2026-11-28)으로 일반 개발·경제 기술 수정의 자동 병합·배포와 정책 승인의 기계적 확인을 지시했다. D-100의 자동 배포 흐름, 실패 잠금(D-102), 자격 증명 없는 빌드, `worker-production-approval` 수동 승인 Environment, 비상 정지 변수, main 보호는 그대로 둔다. 바뀌는 것은 자동 경로를 멈추고 수동 승인을 요구하는 **보호 입력의 범위**뿐이다.
+
+- **수동으로 남는 것:** `worker/wrangler.toml`에서 `[vars]` 밖의 모든 변경(Durable Object 바인딩·마이그레이션, 호환 날짜, 관측·라우팅 설정, 새 리소스). 허용 목록 밖의 변수, 허용 범위를 벗어난 값, 변수 삭제(배포가 `--keep-vars`라 지워도 운영에 남음). 보안 변수(`ALLOWED_ORIGINS`·`APP_URL`·`ADMIN_APPROVAL`·`DAILY_SECRET_FROM`, 이름에 SECRET·TOKEN·KEY·ACCOUNT·AUTH·ORIGIN·URL·CLIENT가 들어간 변수). 데이터를 지우는 스위치(`FRIEND_RESIDUE_CLEANUP`, CLEANUP·DELETE·PURGE·WIPE·ERASE·RESIDUE). 엄격하게 읽을 수 없는 설정. 관리자 역할·권한(`worker/src/admin/roles.ts`). **지급·가격 구현 파일**(`worker/src/economy.ts`, `src/economy/live/{config,rewards,draw,catalog}.ts`, `worker/src/{grants,retention}.ts`, `src/economy/retention/policy.ts`, `worker/src/admin/grant-port.ts`, `src/daily/contract.ts`). **정책 승인 기록**(`docs/operations/policy-approvals.json`).
+- **자동으로 옮긴 것:** 허용 목록(`AUTO_VARS`)의 기능 플래그 값(`on`/`off` 등)과 상한이 있는 서비스 한도(지금 값의 약 2배 이내) 변경, 지급·가격 구현 파일 밖의 경제 코드(시즌·컬렉션 등, 정책 지문 검사 대상), 관리자·일일 API 등 그 밖의 Worker 코드. 자동 배포 Summary에 바뀐 변수 이름이 남는다.
+- **독립 검증 반영(#151, 2026-11-28):** 처음에는 지급·가격 구현 파일도 자동으로 옮겼다. 그런데 정책 지문(데이터 + 고정 시나리오)이 함수 본문의 날짜·점수 조건이나 다른 경로의 지급 변경을 잡지 못했다(H-1). 코드 변경이 지급에 영향이 없음을 기계적으로 증명할 수 없으므로, 이 파일들은 수동으로 되돌렸다. 승인 기록을 같은 PR에서 추가하면 자기 신고가 되므로, 기록 변경은 수동 배포에서 소유자의 승인 클릭으로 확정한다(M-1). `FEEDBACK_BOARD`·`NOTICES`를 지급·관리자 스위치에 추가했고(M-2), 변수는 금지 목록 대신 허용 목록 방식으로 바꿨다(M-3). 재검증(H-2)에서 상점 가격 규칙이 아이템 id·이름·날짜 분기로 지문을 피할 수 있음이 드러났다. 그래서 `catalog.ts`도 수동으로 두고, 지문에 실제 아이템 전체의 경제 값(등급·획득 방식·퇴역·기본 지급·코인/보석 가격·강화 비용·뽑기 제외·시즌)을 넣었다. 그 결과 새 상점 아이템 추가(`content-items.ts` 등)는 승인 기록 갱신과 소유자 승인 수동 배포 1회가 필요하다. 가격 규칙과 아이템 데이터를 분리해 정가의 새 아이템을 자동으로 허용하는 방안은 후속 작업이다.
+- **근거:** 대부분의 기능 개발·버그 수정·UI·성능·보안 수정과 플래그 변경은 PR·`ci-result`·독립 검증으로 검토되고 다음 커밋으로 되돌릴 수 있으므로 자동으로 배포한다. DO 마이그레이션·바인딩은 적용 뒤 되돌릴 수 없고, 보안 변수와 권한은 잘못되면 즉시 노출되며, 지급 코드는 지급 영향을 기계적으로 판정할 수 없으므로 사람 승인을 남긴다. 판정이 불확실하면 수동 쪽으로 처리한다(fail closed).
+- **정책 승인 기록(기계 확인):** 경제·보상 **정책**은 [`policy-approvals.json`](../operations/policy-approvals.json) 승인 기록과 일치해야 자동 배포된다([`policy-gate.mjs`](../../scripts/ci/policy-gate.mjs)). 자격 증명 없는 `prepare` 작업이 정책 모듈을 번들·평가해 그룹별 지문을 만든다. 지문은 내보낸 데이터와 고정 시나리오(8일 × 하루 45판 × 모드·결과·신규/기존 계정)의 경기 보상 결과로 만든다. 상점 가격 규칙(`priceOf`·`upgradeCost`·`slotPrice`)은 입력 범위 전체를 합성 아이템으로 평가하고, 실제 아이템마다 경제 값을 기록한다. 지문은 자동 경로에 남은 데이터 파일(아이템 내용·시즌)의 확인 장치이며, 지급·가격 구현 파일은 위와 같이 수동이다.
+  - 그룹: `economy`(경기 보상·퀘스트·업적·상점 가격·뽑기 비용과 등급 확률, 항상 지급 중), `grants`(비경기 지급 엔진의 출처·한도), `retention`(C5 금액), `daily`(일일 콘텐츠 보상 승인 상수).
+  - 지급·관리자 스위치 `ECONOMY`·`DICE_DRAW`·`RETENTION`·`MAILBOX`·`ADMIN_WRITES`·`ADMIN_REWARD_POLICY`·`FEEDBACK_BOARD`·`NOTICES`는 켜진 값이 기록에 있어야 한다. 끄는 방향은 항상 허용한다(비상 정지).
+  - `inert` 기록은 아직 지급할 수 없는 상태(예: `RETENTION` 꺼짐)에서만 통과한다. 스위치를 켜 실제로 지급할 수 있게 되면 그 지문의 `approved` 기록이 필요하다.
+  - 기록과 다르면 자동 배포가 정지하고 수동(소유자 승인) 경로로 넘어간다. 단위 테스트도 실패하므로 PR 단계에서 먼저 드러난다.
+  - 이미 기록된 승인은 다시 묻지 않는다. 기록을 추가하거나 바꾸는 커밋은 수동 배포로 가고, 그 배포의 소유자 승인 클릭이 승인 증거가 된다. 한 번 배포된 기록은 이후 자동 배포에서 그대로 인정된다. `ref`에는 승인 근거(결정 번호·PR)를 적고, 이력은 지우지 않는다.
+  - 한계: 기록은 저장소 파일이라 같은 GitHub 계정으로 쓸 수 있다. 위조를 막는 서명이 아니라 실수와 무단 변경을 기계적으로 잡는 장치이며, 승인 근거는 PR 검토와 독립 검증에서 확인한다. 상품 추가·뽑기 풀 구성(어떤 아이템이 들어가는지)은 콘텐츠로 보고 지문에서 뺐다. 등급별 확률·비용·한도·개별 가격 지정은 지문에 포함된다.
+- **남는 통제:** 과금, 권한 확대, 시크릿 변경, 비가역 데이터 삭제, 개인정보 정책은 계속 별도 소유자 승인 대상이다. 독립 검증 스레드 분리(지침 §4)도 그대로다.
+- **후속:** 수동 워크플로 파일 머리 주석의 "economy policy" 문구는 INT-1 수동 배포 진단이 끝난 뒤 별도로 고친다(그동안 배포 워크플로 파일은 건드리지 않음).
+
+코드 [`worker-release-plan.mjs`](../../scripts/ci/worker-release-plan.mjs)(`GUARDED`, `configChange`) · [`policy-gate.mjs`](../../scripts/ci/policy-gate.mjs) · 승인 기록 [`policy-approvals.json`](../operations/policy-approvals.json) · 테스트 `tests/ci-worker-release.test.ts` · [CI-1.2 Worker 자동 배포](../operations/CI-1-2-WORKER-AUTO-DEPLOY.md)
+
+## D-144. 추가형 Durable Object 변경은 자동 배포, 파괴·이동·수정형은 수동 (2026-11-28, 소유자 지시 "DB 마이그레이션 구분" · D-143 후속)
+
+**상태: 신규(PR #151에 포함).** Cloudflare 문서 기준(Durable Object migrations / Rollbacks / Gradual deployments with Durable Objects, 2026-11-28 확인):
+- 데이터를 지우는 것은 `deleted_classes`뿐이다.
+- `renamed_classes`·`transferred_classes`는 저장 데이터를 옮긴다.
+- 새 클래스 생성은 기존 클래스 데이터에 영향을 주지 않는다.
+- 클래스 수명 변경(생성 포함)이 있으면 그 이전 버전으로는 롤백할 수 없다.
+- 수명 변경은 `wrangler deploy`로만 반영되고, 점진 배포는 할 수 없다.
+
+- **자동:** 기존 `wrangler.toml` 표가 모두 그대로이고, 추가된 것이 새 `[[durable_objects.bindings]]`(`name`·`class_name`만)와 맨 뒤의 새 `[[migrations]]`(`tag`·`new_sqlite_classes`만)뿐이며, 새 클래스와 새 바인딩이 정확히 일치하는 경우다. Summary에 "Rollback floor"를 기록한다. 이 배포 이전 버전으로는 롤백할 수 없으므로 복구는 수정 배포(fix forward)로 한다.
+- **수동:** `deleted_classes`(데이터 삭제, 소유자 승인 대상), `renamed_classes`·`transferred_classes`(데이터 이동), KV 기반 `new_classes`(Workers Free 불가), 기존 마이그레이션·바인딩의 수정·삭제·순서 변경, 기존 클래스에 바인딩 추가, 태그 재사용, `exports` 방식, 보안 변수와 함께 바뀐 경우, 허용 목록 밖 변수와 함께 바뀐 경우, 엄격하게 읽을 수 없는 경우.
+- **근거:** 추가형 변경은 저장 데이터를 지우거나 옮기지 않는다. 롤백 하한만 올라가는데, 실제 롤백은 원래 별도 승인 대상이고 자동 경로에는 실패 잠금이 있다. 수동 승인을 유지해도 롤백 하한 문제는 같으므로, 승인 클릭이 막아 주는 위험이 없다.
+- **운영 권고:** Cloudflare 권고에 따라 새 클래스 추가는 가능하면 다른 큰 변경과 분리된 PR로 낸다.
+
+코드 [`worker-release-plan.mjs`](../../scripts/ci/worker-release-plan.mjs)(`additiveMigration`) · 테스트 `tests/ci-worker-release.test.ts`
+
+## D-145. Worker 배포 기록 주석은 짧게, 반영이 확인된 "실패" 배포는 다음 수동 배포로 잠금을 푼다 (2026-11-28, INT-1 배포 진단 후속)
+
+**상태: 신규(PR #151에 포함).** INT-1 수동 배포(run 46181152673)는 실제로 반영됐다. 활성 배포는 `a466a37a-c7d5-4438-af9c-e82c33049750`, 버전은 `f61d242a-7878-4956-89b2-65a906862445`(100%), 롤백 대상은 `692e00a4`다. 그런데 Cloudflare가 `workers/message` 주석을 약 50자로 자르기 때문에 66자 주석 `git:<40자리> actions:<run>/<attempt>`가 일치하지 않았고, 배포 단계가 실패로 끝났다.
+
+- 주석은 `git:<커밋 앞 16자리> r:<run>/<attempt>`(40자 이하)로 바꾼다. 배포 스크립트는 정확히 같거나, 커밋 앞자리를 포함한 채 잘린 주석까지만 이번 실행의 배포로 인정한다.
+- 자동 배포는 새 형식과 예전 형식, 예전 형식이 잘린 형태(INT-1)를 모두 읽는다. 16자리 앞자리는 git으로 정확히 하나의 커밋으로 해석되지 않으면 정지한다.
+- **잠금:** 실패 잠금(D-102)은 바꾸지 않는다. 반영이 확인된 실패 실행도 잠금 증거로 남는다. 같은 커밋(303ced3)은 다시 배포하지 않는다. 다음에 필요한 수동 배포(새 커밋, 소유자 승인)가 성공하면 잠금이 풀린다. 잠금 해제만을 위한 빈 배포나 재실행은 하지 않는다.
+
+[CI-1.2 Worker 자동 배포](../operations/CI-1-2-WORKER-AUTO-DEPLOY.md)
 
