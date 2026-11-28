@@ -4,9 +4,10 @@ import { Ban, Check, Copy, Link2, LoaderCircle, Mail, Search, Swords, UserMinus,
 import { session } from "../identity/account-client";
 import { acceptInvite, cancelInvite, challengeFriend, declineInvite, friendAction, friendLink, friendProfile, friends, inbox, inviteFriends, linkedFriendCode, presenceGoodbye, searchFriends, setFriendSettings, type FriendData, type FriendProfile, type RoomInvite, type SearchResult, type SentInvite } from "../identity/friends-client";
 import { achievementById } from "../economy/live/config";
-import { saveSeat, savedName, savedSeat } from "../online/client";
+import { saveSeat, savedName, savedSeat, serverFeatures } from "../online/client";
 import { ConfirmDialog, type PendingAction } from "../ui/ConfirmDialog";
 import type { Route } from "../routes";
+import { socialV2On, useSocialV2 } from "./entries";
 
 /* ----------------------------------------------------------- inbox (shared store) ----------------------------------------------------------- */
 /**
@@ -38,8 +39,11 @@ export function startInbox(server: string | null) {
   timer = setInterval(tick, 60_000);
   document.addEventListener("visibilitychange", tick);
   window.addEventListener("yachtlab-session", tick);
-  // SOC-1: this tab says goodbye when it goes away (other tabs / devices keep the member online).
-  window.addEventListener("pagehide", () => presenceGoodbye(server));
+  // SOC-1: this tab says goodbye when it goes away (other tabs / devices keep the member online). INT-1: only
+  // when the server reports socialV2 (an older Worker or SOCIAL_V2 off has no /api/me/presence).
+  let goodbye = false;
+  void serverFeatures(server).then((f) => (goodbye = socialV2On(f)), () => undefined);
+  window.addEventListener("pagehide", () => goodbye && presenceGoodbye(server));
 }
 export function stopInbox() {
   clearInterval(timer);
@@ -149,6 +153,8 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
   const [linkCopied, setLinkCopied] = useState(false);
   const box = useInbox();
   const signed = !!session();
+  // INT-1: SOC-1 social v2 UI only when the server says so (missing key = off).
+  const v2 = useSocialV2(server);
   // A shared friend link (?friend=YL…): fill the search with the code once.
   useEffect(() => {
     const linked = linkedFriendCode();
@@ -247,7 +253,7 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
       onEnterRoom?.(r.code);
     });
   const sorted = data ? [...data.friends].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || a.nickname.localeCompare(b.nickname)) : [];
-  const sent = box.sent.filter((x) => x.kind === "challenge" || x.state !== "pending").slice(0, 8);
+  const sent = (v2 ? box.sent : []).filter((x) => x.kind === "challenge" || x.state !== "pending").slice(0, 8);
   return (
     <section className="econ-page friends-page" aria-labelledby="friends-title">
       <div className="econ-head">
@@ -360,7 +366,7 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
                     <strong>{f.nickname}</strong>
                     <small>{STATUS[f.status] ?? STATUS.unknown}</small>
                   </span>
-                  {onEnterRoom && data.presence === "v2" && (
+                  {onEnterRoom && v2 && data.presence === "v2" && (
                     <button type="button" className="text-button" disabled={busy || f.status === "playing"} title={f.status === "playing" ? "경기가 끝나면 신청할 수 있어요" : undefined} onClick={() => void challenge(f.code, f.nickname)} aria-label={`${f.nickname}에게 대전 신청`}>
                       <Swords size={15} /> 대전
                     </button>
@@ -434,7 +440,7 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
               </ul>
             </details>
           )}
-          {data.me.settings && (
+          {v2 && data.me.settings && (
             <label className="friend-setting">
               <input type="checkbox" checked={data.me.settings.presence === "hidden"} disabled={busy} onChange={(e) => void act(() => setFriendSettings(server, { presence: e.target.checked ? "hidden" : "friends" }), e.target.checked ? "친구에게 오프라인으로 보여요." : "친구에게 접속 상태를 보여 줘요.")} />
               접속 상태 숨기기 <small>(친구에게 항상 오프라인으로 보여요)</small>
@@ -459,7 +465,7 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
                 나와의 전적 {profile.versus.games}경기 · {profile.versus.wins}승 {profile.versus.losses}패{profile.versus.draws ? ` ${profile.versus.draws}무` : ""}
               </p>
             )}
-            {profile.pins && profile.pins.length > 0 && <ul className="profile-pins" aria-label="대표 업적">{profile.pins.map((id) => <li key={id}>{achievementById(id)?.label ?? id}</li>)}</ul>}
+            {v2 && profile.pins && profile.pins.length > 0 && <ul className="profile-pins" aria-label="대표 업적">{profile.pins.map((id) => <li key={id}>{achievementById(id)?.label ?? id}</li>)}</ul>}
             <button type="button" className="secondary" onClick={() => setProfile(null)}>
               닫기
             </button>

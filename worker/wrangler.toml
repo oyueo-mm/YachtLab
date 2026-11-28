@@ -122,6 +122,9 @@ FEEDBACK_BOARD = "off"
 # INT-1: public entry flags reported by /api/features (all off until separately approved).
 MAILBOX = "off"
 NOTICES = "off"
+# INT-1: SOC-1 social v2 kill switch (central presence, privacy settings, showcase pins, sent invites, direct
+# challenge). Anything but "on" = off (production main behaviour); block checks stay on regardless.
+SOCIAL_V2 = "off"
 CREATE_PER_MINUTE = "5"
 JOIN_PER_MINUTE = "30"
 LOBBY_IDLE_MS = "1800000"

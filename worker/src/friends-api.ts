@@ -80,7 +80,15 @@ export type FriendDeps = {
   presence?: PresenceApi;
   /** SOC-1: are both accounts seated in this room right now (in-match profile → friend request)? */
   sharesRoom?(room: string, a: string, b: string): Promise<boolean>;
+  /**
+   * INT-1 kill switch (Worker var SOCIAL_V2): false = the SOC-1 v2 features are absent (presence / settings /
+   * pins / cancel routes are 404, no `sent`, `settings` or `pins` in replies, no sent-invite records), as on
+   * production main. Undefined (unit-test fakes) = on. Block checks and the block cleanup are never gated.
+   */
+  socialV2?: boolean;
 };
+/** INT-1: routes that exist only with SOCIAL_V2 on (anything else here was on production main or is a security fix). */
+export const SOCIAL_V2_PATHS = new Set(["/api/me/presence", "/api/me/friends/settings", "/api/me/profile/pins", "/api/me/invites/cancel", "/api/me/friends/challenge"]);
 type Reply = (status: number, body: unknown) => Response;
 
 /** The caller as a peer (registering a friend code the first time). */
@@ -148,6 +156,10 @@ export async function handleFriendRoute(request: Request, url: URL, me: { userId
   const fail = (status: number, code: string, message: string) => reply(status, { error: { code, message } });
   if (!path.startsWith("/api/me/friends") && path !== "/api/me/inbox" && !path.startsWith("/api/me/invites") && path !== "/api/me/presence" && path !== "/api/me/profile/pins") return null;
   const user = d.user(me.userId);
+  const v2 = d.socialV2 !== false;
+  if (!v2 && SOCIAL_V2_PATHS.has(path)) return fail(404, "NOT_FOUND", "없는 주소입니다.");
+  // Off: no central presence reads or writes (heartbeats and statuses use the per-account marks of production main).
+  if (!v2) d = { ...d, presence: undefined };
 
   if (path === "/api/me/inbox" && method === "GET") {
     const device = url.searchParams.get("device") ?? "";
@@ -157,14 +169,14 @@ export async function handleFriendRoute(request: Request, url: URL, me: { userId
         user.inboxBeat(d.now()),
         d.presence?.beat(me.userId, DEVICE_ID.test(device) ? device : "legacy").catch(() => undefined),
       ]);
-      return reply(200, { requests: beat.box.requests, invites: beat.invites as Invite[], sent: beat.sent as SentInvite[] });
+      return reply(200, { requests: beat.box.requests, invites: beat.invites as Invite[], ...(v2 ? { sent: beat.sent as SentInvite[] } : {}) });
     }
     await user.ping();
     // The heartbeat of this tab / device; a failure only makes friends see "unknown" for a while.
     await d.presence?.beat(me.userId, DEVICE_ID.test(device) ? device : "legacy").catch(() => undefined);
     const box = await user.fr<{ requests: number; invites: number }>("inboxCount", d.now());
     const invites = await user.fr<Invite[]>("invites", d.now());
-    const sent = user.social ? await user.social<SentInvite[]>("sent", d.now()) : undefined;
+    const sent = v2 && user.social ? await user.social<SentInvite[]>("sent", d.now()) : undefined;
     return reply(200, { requests: box.requests, invites, ...(sent ? { sent } : {}) });
   }
   if (path === "/api/me/presence" && method === "POST") {
@@ -217,7 +229,7 @@ export async function handleFriendRoute(request: Request, url: URL, me: { userId
     const known = ordered.filter((p): p is { userId: string; code: string } => !!p);
     const st = await friendStatuses(me.userId, known, d);
     const statusOf = new Map(known.map((p, i) => [p.code, st[i]]));
-    const settings = user.social ? await user.social<SocialSettings>("settings").catch(() => null) : null;
+    const settings = v2 && user.social ? await user.social<SocialSettings>("settings").catch(() => null) : null;
     return reply(200, { me: { code: self.code, nickname: self.nickname, ...(settings ? { settings } : {}) }, friends: lists.friends.map((f) => ({ ...f, status: statusOf.get(f.code) ?? "offline" })), incoming: lists.incoming, outgoing: lists.outgoing, blocked: lists.blocked, ...(d.presence ? { presence: "v2" } : {}) });
   }
   if (path === "/api/me/friends/relation" && method === "GET") {
@@ -238,7 +250,7 @@ export async function handleFriendRoute(request: Request, url: URL, me: { userId
     if (!profile) return fail(404, "NOT_FOUND", "프로필을 찾을 수 없어요.");
     const { userId: _hidden, ...open } = profile;
     const versus = me.userId !== peer.userId && user.versus ? await user.versus(peer.userId).catch(() => null) : null;
-    const pins = d.user(peer.userId).showcase ? await d.user(peer.userId).showcase!(me.userId).catch(() => []) : undefined;
+    const pins = v2 && d.user(peer.userId).showcase ? await d.user(peer.userId).showcase!(me.userId).catch(() => []) : undefined;
     const relation = me.userId === peer.userId ? "self" : await user.fr<string>("relation", peer.userId);
     return reply(200, { ...open, code: peer.code, relation, ...(versus ? { versus } : {}), ...(pins ? { pins } : {}) });
   }
@@ -252,7 +264,7 @@ export async function handleFriendRoute(request: Request, url: URL, me: { userId
   if (path === "/api/me/invites/decline") {
     const taken = await user.fr<{ invite: Invite; fromId: string } | null>("takeInviteFrom", String(input.id ?? ""), d.now());
     // The sender's screen shows "거절됨" (no reason, no time of reading).
-    if (taken) await d.user(taken.fromId).social?.("answerSent", taken.invite.id, "declined").catch(() => undefined);
+    if (taken && v2) await d.user(taken.fromId).social?.("answerSent", taken.invite.id, "declined").catch(() => undefined);
     return reply(200, { ok: true });
   }
   if (path === "/api/me/invites/cancel") {
@@ -400,7 +412,7 @@ export type ChallengeRooms = {
 export async function challenge(me: { userId: string }, rawCode: unknown, d: FriendDeps, rooms: ChallengeRooms, newId: () => string): Promise<{ status: number; body: unknown }> {
   const fail = (status: number, code: string, message: string) => ({ status, body: { error: { code, message } } });
   const user = d.user(me.userId);
-  if (!user.social) return fail(404, "NOT_FOUND", "없는 주소입니다.");
+  if (!user.social || d.socialV2 === false) return fail(404, "NOT_FOUND", "없는 주소입니다.");
   const code = normalizeCode(rawCode);
   if (!code) return fail(400, "CODE", "친구 코드가 올바르지 않아요.");
   const id = await user.fr<string | null>("peerId", code);
@@ -472,7 +484,7 @@ export async function sendInvites(me: { userId: string }, codes: string[], room:
     const got = await d.user(id).fr<string>("receiveInvite", self, room, inviteId, now);
     out[code] = got === "recent" ? "recent" : "sent";
     // The sender's own view (SOC-1). A silent drop (they block me) looks pending, then expires — as before.
-    if (got !== "recent" && user.social) {
+    if (got !== "recent" && user.social && d.socialV2 !== false) {
       names ??= new Map((await user.fr<{ friends: { code: string; nickname: string }[] }>("lists")).friends.map((f) => [f.code, f.nickname]));
       await user.social("recordSent", { id: inviteId, to: { code, nickname: names.get(code) ?? "" }, room, at: now, expires: now + FRIEND_LIMITS.inviteTtlMs, kind }, id);
     }
