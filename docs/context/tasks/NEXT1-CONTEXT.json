@@ -10,8 +10,8 @@
   "prs": [
     155
   ],
-  "head": "6df2b58",
-  "last_success_step": "독립 검증 통과(Critical/High 0), M-1·L-1~L-4 반영",
+  "head": "397690f",
+  "last_success_step": "독립 재검증 통과(397690f), D-220 반영",
   "tests": [
     {
       "name": "task-state 단위 테스트",
@@ -48,6 +48,10 @@
     {
       "what": "OWNER 승인 정책 변경을 D-149로 기록, 정책 승인 기록은 D-149를 근거로 한 기계 기록으로 정리",
       "why": "OWNER 지시(2026-11-28 21:07 UTC)를 저장소 정책에 반영하면서 D-143 장치는 유지"
+    },
+    {
+      "what": "OWNER 2차 승인 정책(21:14 UTC)을 D-220(총괄 범위)으로 기록하고 AGENTS·POLICIES·STATUS의 개입 목록을 하나로 맞춤",
+      "why": "CONTEXT 범위(D-146~149)를 다 썼고, OWNER 정책은 총괄 범위가 맞음"
     }
   ],
   "approvals": [
@@ -63,5 +67,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-28T21:11:00Z"
+  "updated_at": "2026-11-28T21:17:00Z"
 }
