@@ -75,5 +75,5 @@ DB(Durable Object) 마이그레이션·바인딩·보안 변수·관리자 권�
 
 - **대조 복구(D-215):** 자동 실행의 `Check the release lock` 단계가 잠금을 계산한다. 증거가 실행 하나뿐이고, 활성 100% 배포가 그 실행의 완전한 주석(`r:<그 run>/1`)을 달고 있고, 공개 점검이 지금 통과하면, 그 실행은 "반영됐지만 확인 실패"로 처리한다. Summary에 근거가 남는다. 이 단계에서 멈춘 실행은 아무것도 쓰지 않았으므로 새 증거가 아니다.
 - **중복 배포 거부(D-216):** 활성 배포가 이미 검토한 커밋이면 배포 단계는 쓰지 않고 `already-live`로 끝낸다. 결과는 `worker-release-record` 산출물로 남는다.
-- **게이트 묶기(D-217):** 승인 기록과 배포 게이트 파일(`RELEASE_CONTROLS`)이 마지막 OWNER 승인 수동 배포 커밋과 다르면, 자동 배포는 정지한다. 수동 실행 verify Summary의 "What this approval covers"에서 승인 기록 diff, 정책 검사, 바뀐 게이트, guarded 입력, 잠금, Pages를 확인한 뒤 승인한다.
+- **게이트 묶기(D-217):** 승인 기록과 배포 게이트 파일(`RELEASE_CONTROLS`)이 마지막 OWNER 승인 수동 배포 커밋과 다르면, 자동 배포는 정지한다. 수동 실행 verify Summary의 "What this approval covers"에서 승인 기록 diff, 정책 검사, 바뀐 게이트, guarded 입력, 잠금, Pages를 확인한 뒤 승인한다. 이 요약을 만들지 못해 verify가 실패하면, 재실행하지 말고 나중에 새로 실행(dispatch)한다. 승인 기록 diff는 200줄까지만 보인다. 더 길면 적힌 커밋 범위로 확인한다.
 - **운영 점검(D-218):** `YachtLab operations status (read only)`가 6시간마다(및 수동으로) 공개 상태를 Summary에 남긴다. 확인하지 못하는 항목과 필요한 권한도 Summary 끝에 적힌다.

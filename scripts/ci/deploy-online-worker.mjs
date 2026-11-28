@@ -59,6 +59,7 @@ function mainHead() {
  * D-215 release record (artifact `worker-release-record`): what this run did, linked by commit, run and
  * Cloudflare deployment/version, without account or token details. outcome:
  *   refused                 stopped before any write
+ *   write-uncertain         a write was attempted and Cloudflare could not be read back (inspect before any retry)
  *   already-live            the reviewed commit is already the active release: nothing written (no duplicate deploy)
  *   not-written             a write was attempted but Cloudflare still serves the previous deployment
  *   unmatched               a new deployment exists but cannot be attributed to this run
@@ -164,6 +165,7 @@ try {
   await checkLive();
   record.outcome = "released";
 } catch (error) {
+  if (writeAttempted && record.outcome === "refused") record.outcome = "write-uncertain";
   console.error(error instanceof ReleaseError ? error.message : "The Worker release check failed.");
   if (writeAttempted) console.error("A write was attempted. Inspect Cloudflare Deployments and follow the runbook before any retry.");
   process.exitCode = 1;

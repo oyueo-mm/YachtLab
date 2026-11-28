@@ -84,12 +84,19 @@ export const POLICY_SWITCHES = ["ECONOMY", "DICE_DRAW", "RETENTION", "MAILBOX", 
  * sources, retention policy, the C5 master switch handed to admin payouts) lives in ordinary Worker files. A change
  * that adds, removes or edits such a line is manual; a file that cannot be read at both commits is manual (fail closed).
  */
-export function guardedLine(line) {
-  if (/^\s*(\/\/|\/\*|\*)/.test(line)) return false; // comment-only lines
-  for (const m of line.matchAll(/\benv\.([A-Z][A-Z0-9_]*)\b/g)) {
-    const name = m[1];
-    if (GUARDED_VARS.includes(name) || KNOWN_SECRETS.includes(name) || POLICY_SWITCHES.includes(name) || SECRET_LIKE.test(name)) return true;
+export function guardedLine(raw) {
+  // a leading block comment does not make the rest of the line a comment (#161 verification M-1)
+  const line = raw.replace(/^\s*(\/\*.*?\*\/\s*)+/, "");
+  if (!line.trim() || /^\s*(\/\/|\/\*|\*)/.test(line)) return false; // comment-only lines
+  const sensitive = (name) => GUARDED_VARS.includes(name) || KNOWN_SECRETS.includes(name) || POLICY_SWITCHES.includes(name) || SECRET_LIKE.test(name);
+  // env.X, env?.X, env["X"] / env['X']
+  for (const m of line.matchAll(/\benv\s*(?:\?\.|\.)\s*([A-Z][A-Z0-9_]*)\b|\benv\s*(?:\?\.)?\[\s*["'`]([A-Z][A-Z0-9_]*)["'`]\s*\]/g)) {
+    if (sensitive(m[1] ?? m[2])) return true;
   }
+  // any other use on a line that names `env` (destructuring `{ AUTH_SECRET: key } = env`, spreads `{ ...env, X: … }`)
+  if (/\benv\b/.test(line) && [...line.matchAll(/\b([A-Z][A-Z0-9_]{2,})\b/g)].some((m) => sensitive(m[1]))) return true;
+  // the names of secrets and security variables are specific enough to guard on any line (multi-line destructuring)
+  if ([...line.matchAll(/\b([A-Z][A-Z0-9_]{2,})\b/g)].some((m) => GUARDED_VARS.includes(m[1]) || KNOWN_SECRETS.includes(m[1]))) return true;
   return /\bnew\s+(RewardGrants|RetentionStore|EconomyStore)\b|\b(APPROVED_SOURCES|APPROVED_POLICY|GRANT_SOURCES)\b|\brewardsOn\s*:/.test(line);
 }
 const guardedLines = (text) => (text ?? "").replace(/\r\n/g, "\n").split("\n").map((l) => l.trim()).filter(guardedLine).sort();

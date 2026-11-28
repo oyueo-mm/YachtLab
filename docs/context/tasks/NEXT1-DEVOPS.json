@@ -4,19 +4,21 @@
   "goal": "Worker 배포 자동화 안전성(4-D 승인 기록 위조 방지, 4-E 배포 대조·잠금 대조 복구·중복 배포 거부, 4-F 운영 상태 자동 점검, 4-G 재개·중복 실행 안전성)과 잠금 해제용 수동 배포 1회",
   "cycle": "NEXT-1",
   "track": "DEVOPS",
-  "status": "in_progress",
+  "status": "review",
   "thread": "Worker 배포 자동화 안전성 강화",
   "branch": "claude/project-thread-2om3ja",
-  "prs": [],
+  "prs": [
+    161
+  ],
   "head": null,
-  "last_success_step": "구현과 단위 테스트(tests/ci-worker-release.test.ts 62개, 전체 vitest 통과)",
+  "last_success_step": "독립 검증(Critical/High 0) 후 M-1·M-3 수정, M-2·Low 문서 정정, 테스트 63개 통과",
   "tests": [
     {
       "name": "tests/ci-worker-release.test.ts",
       "result": "pass"
     },
     {
-      "name": "npx vitest run (전체)",
+      "name": "npx vitest run (전체, RA-SO-4 반영 전)",
       "result": "pass"
     },
     {
@@ -24,14 +26,15 @@
       "result": "pass"
     },
     {
-      "name": "독립 검증",
-      "result": "not_run"
+      "name": "독립 검증 (별도 스레드, af7c1ca)",
+      "result": "pass",
+      "sha": "af7c1ca"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "PR CI 통과와 독립 검증 후 병합",
-    "Phase 3 Worker 변경 병합 뒤 OWNER 승인 수동 배포 1회(잠금 해제, 승인 기록·게이트 확정)"
+    "수정 커밋 재검증과 CI(ci-result) 후 병합",
+    "Phase 3·ITEM Worker 변경 병합 뒤 OWNER 승인 수동 배포 1회"
   ],
   "decisions": [
     {
@@ -75,12 +78,12 @@
     }
   ],
   "next_steps": [
-    "PR 생성, CI 확인, 총괄에 독립 검증 요청",
-    "Phase 3 병합 확인 후 수동 배포 입력값 준비와 승인 링크 전달"
+    "CI 확인 후 #161 병합",
+    "수동 배포 입력값 준비와 승인 링크 전달"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-28T21:13:12Z"
+  "updated_at": "2026-11-28T21:20:39Z"
 }

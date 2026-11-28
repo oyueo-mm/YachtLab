@@ -85,6 +85,17 @@ describe("release plan", () => {
     // a new file with such a line, or a file that cannot be read, is manual
     expect(planRelease(["worker/src/new.ts"], [...inputs, "worker/src/new.ts"], () => ({ before: null, after: "export const x = (env: any) => env.ALLOWED_ORIGINS;" }))).toMatchObject({ kind: "manual" });
     expect(planRelease(["src/online/room.ts"], inputs, () => { throw new Error("git failed"); })).toMatchObject({ kind: "manual" });
+    // #161 verification M-1: destructuring, spreads, bracket and optional access, a leading block comment
+    const accounts = readFileSync(join(ROOT, "worker/src/accounts-api.ts"), "utf8");
+    const destructure = "const { GOOGLE_CLIENT_ID: id, GOOGLE_CLIENT_SECRET: secret, AUTH_SECRET: key, APP_URL: app } = env;";
+    expect(accounts).toContain(destructure);
+    expect(planRelease(["worker/src/accounts-api.ts"], [...inputs, "worker/src/accounts-api.ts"], () => ({ before: accounts, after: accounts.replace(destructure, 'const { GOOGLE_CLIENT_ID: id, GOOGLE_CLIENT_SECRET: secret, APP_URL: app } = env; const key = "x".repeat(32);') }))).toMatchObject({ kind: "manual" });
+    for (const line of [destructure, 'authConfig({ ...env, AUTH_SECRET: "x" })', 'env["AUTH_SECRET"]', "env?.ALLOWED_ORIGINS", "/* x */ env.FRIEND_RESIDUE_CLEANUP", "  AUTH_SECRET: key,"]) {
+      expect(planRelease(["worker/src/new.ts"], [...inputs, "worker/src/new.ts"], () => ({ before: "export {};\n", after: `export {};\n${line}\n` })), line).toMatchObject({ kind: "manual" });
+    }
+    for (const line of ["// env.AUTH_SECRET", 'if (env.SOCIAL_V2 === "on") x();', "const PAGES_URL = 1;"]) {
+      expect(planRelease(["worker/src/new.ts"], [...inputs, "worker/src/new.ts"], () => ({ before: "export {};\n", after: `export {};\n${line}\n` })), line).toMatchObject({ kind: "auto" });
+    }
     // the switches named here are exactly the policy gate's
     expect([...POLICY_SWITCHES].sort()).toEqual(Object.keys(POLICY_VARS).sort());
   });
@@ -761,19 +772,19 @@ describe("release step annotation match (INT-1 run 46181152673)", () => {
     writeFileSync(join(dir, "bundle.js"), "export default {};\n");
     return { dir, head, sha: createHash("sha256").update(readFileSync(join(dir, "bundle.js"))).digest("hex") };
   }
-  const preload = (reported: string, first = "old", second = true) => `data:text/javascript,${encodeURIComponent(`
+  const preload = (reported: string, first = "old", second: boolean | "bad" = true) => `data:text/javascript,${encodeURIComponent(`
     let n = 0;
     const dep = (id, v, m) => ({ success: true, result: { deployments: [{ id, versions: [{ percentage: 100, version_id: v }], annotations: { "workers/message": m } }] } });
     globalThis.fetch = async (url) => {
       const u = String(url);
-      const body = u.includes("/deployments") ? (n++ === 0 || !${second} ? dep("11111111-1111-4111-8111-111111111111", "692e00a4-0000-4000-8000-000000000000", ${JSON.stringify(first)}) : dep("a466a37a-c7d5-4438-af9c-e82c33049750", "f61d242a-7878-4956-89b2-65a906862445", ${JSON.stringify(reported)}))
+      const body = u.includes("/deployments") && ${JSON.stringify(second)} === "bad" && n > 0 ? { success: false } : u.includes("/deployments") ? (n++ === 0 || ${second} === false ? dep("11111111-1111-4111-8111-111111111111", "692e00a4-0000-4000-8000-000000000000", ${JSON.stringify(first)}) : dep("a466a37a-c7d5-4438-af9c-e82c33049750", "f61d242a-7878-4956-89b2-65a906862445", ${JSON.stringify(reported)}))
         : u.includes("version.json") ? { build: "abcdef1-x" }
         : u.endsWith("/healthz") ? { ok: true }
         : u.endsWith("/api/features") ? { signIn: true, economy: true }
         : u.endsWith("/api/auth/config") ? { google: true } : null;
       return new Response(JSON.stringify(body), { status: body ? 200 : 404 });
     };`)}`;
-  const release = (reported: (message: string) => string, first?: (head: string) => string, second = true) => {
+  const release = (reported: (message: string) => string, first?: (head: string) => string, second: boolean | "bad" = true) => {
     const { dir, head, sha } = setup();
     const message = `git:${head.slice(0, 16)} r:46181152673/1`;
     const out = spawnSync(process.execPath, ["--import", preload(reported(message), first ? first(head) : "old", second), DEPLOY], {
@@ -799,6 +810,11 @@ describe("release step annotation match (INT-1 run 46181152673)", () => {
     expect(release(() => "Rollback").record).toMatchObject({ outcome: "unmatched", unmatchedVersion: "f61d242a-7878-4956-89b2-65a906862445" });
     const stuck = release((m) => m, undefined, false);
     expect(stuck.code).toBe(1); expect(stuck.text).toContain("still serves the previous deployment"); expect(stuck.record).toMatchObject({ outcome: "not-written" });
+  });
+  it("#161 verification M-3: a write whose result cannot be read back is recorded as uncertain, not refused", () => {
+    const out = release((m) => m, undefined, "bad");
+    expect(out.code).toBe(1); expect(out.wrote).toBe(true); expect(out.text).toContain("A write was attempted");
+    expect(out.record).toMatchObject({ outcome: "write-uncertain" });
   });
   it("D-215: never deploys the commit that is already the active release; confirms it read-only", () => {
     for (const first of [(h: string) => `git:${h.slice(0, 16)} r:46181152600/1`, (h: string) => `git:${h} actions:46181152600/1`.slice(0, 50)]) {
