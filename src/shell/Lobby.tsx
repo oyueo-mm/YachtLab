@@ -66,7 +66,8 @@ export function Lobby({ navigate, server = null, signedIn = false, match }: { na
 function HomeQuickMatch({ match }: { match: MatchController }) {
   const name = useNickname();
   const phase = match.state.phase;
-  const running = phase !== "idle" && phase !== "error";
+  // A network drop keeps the ticket (the popup offers "매칭 다시 확인"), same as the online screen.
+  const running = phase !== "idle" && !(match.state.phase === "error" && match.state.code !== "NETWORK");
   return (
     <div className="lobby-quick">
       {running ? (
