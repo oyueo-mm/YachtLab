@@ -4,18 +4,19 @@
   "goal": "일부 사용자(특히 iPhone·인앱 브라우저·Android 첫 탭)에게 게임 사운드가 나지 않는 문제 수정",
   "cycle": "NEXT-1",
   "track": "SOUND",
-  "status": "in_review",
+  "status": "review",
   "thread": "일부 사용자 게임 사운드 미재생 수정",
   "branch": "claude/project-thread-hlblki",
   "prs": [
     167
   ],
-  "head": "b141054",
+  "head": "f7a8e53",
   "last_success_step": "독립 검증 M-1·M-2 반영",
   "tests": [
     {
       "name": "tests/ui/sound-unlock.spec.ts (desktop·mobile, --autoplay-policy=user-gesture-required)",
-      "result": "pass (6/6 local; 수정 전 코드에서 중단 복귀 실패 재현)"
+      "result": "pass",
+      "note": "6/6; 수정 전 코드에서 중단 복귀 실패 재현"
     },
     {
       "name": "실기기 iOS Safari·Android Chrome",
@@ -27,8 +28,9 @@
       "result": "pass"
     },
     {
-      "name": "독립 검증 1차",
-      "result": "Critical/High 0, M-1(새 컨텍스트 voice budget)·M-2(audioSession 범위·동기화) 수정"
+      "name": "독립 검증 1차·재검증",
+      "result": "pass",
+      "note": "Critical/High 0, M-1·M-2 수정 후 재검증 통과"
     }
   ],
   "depends_on": [],
@@ -61,5 +63,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-28T21:40:00Z"
+  "updated_at": "2026-11-28T23:00:00Z"
 }
