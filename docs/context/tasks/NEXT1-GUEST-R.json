@@ -1,0 +1,58 @@
+{
+  "schema": "yachtlab-task-v1",
+  "cycle": "NEXT-1",
+  "thread": "비회원 지갑과 보상 정책 설계",
+  "branch": "claude/project-thread-yf5zpc",
+  "prs": [],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-28T21:25:00Z",
+  "id": "NEXT1-GUEST-R",
+  "track": "GUEST-R",
+  "goal": "게스트 경제 정책 연구·시뮬레이션과 추천안(2-A·2-B·2-D·2-E·2-F), 오프라인 플레이 보상(OWNER 추가 요구 5) 통합 연구",
+  "status": "in_progress",
+  "head": "b079327",
+  "last_success_step": "게스트 지갑 7개 정책 시뮬레이션·추천안 GW-P4@1 문서화",
+  "tests": [
+    {
+      "name": "guest-wallet-sim 전체 실행(300명/코호트)",
+      "result": "pass",
+      "sha": "b079327"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "오프라인 플레이 보상 하이브리드(서버 발급 티켓 + 기록 재검증) 연구·시뮬레이션",
+    "OWNER 결정 묶음 전달: GW-P4@1 발행 정책 + 게스트 지갑 180일 보존"
+  ],
+  "decisions": [
+    {
+      "what": "추천 GW-P4@1(게스트도 서버 검증 온라인 대전에서 회원과 같은 적립, 신규 보상은 게스트 첫 경기)",
+      "why": "30일 뒤 로그인 손실 46%→3.4%, 발행 +3.4%, 지갑 하나 봇 크기는 회원과 같음",
+      "ref": "D-191"
+    },
+    {
+      "what": "과거 게스트 경기 복원 안 함",
+      "why": "서버 검증 기록이 존재하지 않음",
+      "ref": "D-193"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "새 재화 발행 구조 GW-P4@1",
+      "state": "pending",
+      "ref": "D-191"
+    },
+    {
+      "item": "게스트 지갑 보존 180일(개인정보)",
+      "state": "pending",
+      "ref": "D-192"
+    }
+  ],
+  "next_steps": [
+    "오프라인 보상 후보 비교 시뮬레이션",
+    "OWNER 결정 묶음 전달"
+  ]
+}

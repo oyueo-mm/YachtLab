@@ -1,0 +1,61 @@
+{
+  "schema": "yachtlab-task-v1",
+  "cycle": "NEXT-1",
+  "thread": "비회원 지갑과 보상 정책 설계",
+  "branch": null,
+  "prs": [],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-28T21:25:00Z",
+  "id": "NEXT1-GUEST-I",
+  "track": "GUEST-I",
+  "goal": "서버 관리 게스트 지갑·게스트 상점 API·계정 연결을 기본 꺼짐 플래그 GUEST_WALLET 뒤에 구현(2-C)",
+  "status": "in_progress",
+  "head": "b079327",
+  "last_success_step": "단위 테스트 전체(1,118) + 게스트 지갑 wrangler 통합 테스트 통과",
+  "tests": [
+    {
+      "name": "vitest 전체",
+      "result": "pass",
+      "sha": "b079327"
+    },
+    {
+      "name": "guest-wallet-worker (wrangler dev, GUEST_WALLET=on)",
+      "result": "pass",
+      "sha": "b079327"
+    }
+  ],
+  "depends_on": [
+    "NEXT1-GUEST-R"
+  ],
+  "remaining": [
+    "PR·CI(ci-result)·독립 보안·경제 검증 후 병합(플래그 꺼짐)",
+    "게스트 상점·지갑 클라이언트 UI(1-C·1-D 병합 뒤)",
+    "보존 기간 승인 후 만료 삭제 작업",
+    "오프라인 티켓 경로 구현"
+  ],
+  "decisions": [
+    {
+      "what": "기존 GuestLink DO 안에 EconomyStore",
+      "why": "새 클래스·wrangler.toml 변경 없음, 회원과 같은 규칙",
+      "ref": "D-195"
+    },
+    {
+      "what": "2단계 멱등 연결, 계정당 지갑 하나",
+      "why": "중복 이전·다중 지갑 병합 차단",
+      "ref": "D-196"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "GUEST_WALLET 활성화",
+      "state": "pending",
+      "ref": "D-198"
+    }
+  ],
+  "next_steps": [
+    "PR 생성과 독립 검증 요청"
+  ]
+}
