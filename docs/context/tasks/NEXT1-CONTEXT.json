@@ -7,24 +7,52 @@
   "status": "review",
   "thread": "맥락 문서와 역할 분담 정리",
   "branch": "claude/project-thread-p90tbx",
-  "prs": [],
-  "head": null,
-  "last_success_step": "문서 구조 재정비와 작업 상태 검사기 구현, 로컬 테스트 통과",
+  "prs": [
+    155
+  ],
+  "head": "bbde030",
+  "last_success_step": "PR #155 생성, 로컬 테스트 36개·tsc 통과",
   "tests": [
-    { "name": "task-state 단위 테스트", "result": "pass" },
-    { "name": "update-context --check · wiki 미리보기", "result": "pass" }
+    {
+      "name": "task-state 단위 테스트",
+      "result": "pass"
+    },
+    {
+      "name": "update-context --check · wiki 미리보기",
+      "result": "pass"
+    }
   ],
   "depends_on": [],
-  "remaining": ["PR CI(ci-result) 통과 확인 후 병합", "프로젝트 지침·메모리 변경안 총괄 반영"],
+  "remaining": [
+    "PR #155 CI(ci-result)와 독립 검증 후 병합",
+    "프로젝트 지침·메모리 변경안 총괄 반영"
+  ],
   "decisions": [
-    { "what": "기존 문서를 옮기지 않고 현행 문서 4개(STATUS·POLICIES·LESSONS·tasks)를 추가, 과거 문서에는 머리말만", "why": "링크·Wiki·병렬 스레드 충돌을 늘리지 않고 현행과 역사를 분리" },
-    { "what": "작업 상태는 작업당 JSON 파일 1개, 브랜치와 함께 이동", "why": "병렬 스레드가 같은 파일을 고치지 않고, main 병합 전에도 원격 브랜치에서 재개 가능" },
-    { "what": "결정 번호는 트랙별 예약 범위(D-146~D-229)", "why": "병렬 PR이 같은 번호를 쓰는 충돌(D-088·D-101 사례)을 병합 시 재번호 없이 막음" }
+    {
+      "what": "기존 문서를 옮기지 않고 현행 문서 4개(STATUS·POLICIES·LESSONS·tasks)를 추가, 과거 문서에는 머리말만",
+      "why": "링크·Wiki·병렬 스레드 충돌을 늘리지 않고 현행과 역사를 분리"
+    },
+    {
+      "what": "작업 상태는 작업당 JSON 파일 1개, 브랜치와 함께 이동",
+      "why": "병렬 스레드가 같은 파일을 고치지 않고, main 병합 전에도 원격 브랜치에서 재개 가능"
+    },
+    {
+      "what": "결정 번호는 트랙별 예약 범위(D-146~D-229)",
+      "why": "병렬 PR이 같은 번호를 쓰는 충돌(D-088·D-101 사례)을 병합 시 재번호 없이 막음"
+    }
   ],
   "approvals": [
-    { "item": "문서·CI 검사 변경(일반 개발, 사전 위임)", "state": "not_needed" }
+    {
+      "item": "문서·CI 검사 변경(일반 개발, 사전 위임)",
+      "state": "not_needed"
+    }
   ],
-  "next_steps": ["PR CI 확인 후 병합"],
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "updated_at": "2026-11-28T21:40:00Z"
+  "next_steps": [
+    "CI·독립 검증 확인 후 병합"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-28T21:10:00Z"
 }
