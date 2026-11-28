@@ -17,7 +17,11 @@ export function useZeroScoreNotice(cards: readonly Card[], watch: (seat: number)
   useEffect(() => {
     const before = previous.current;
     previous.current = { cards, sync };
-    if (sync !== before.sync) return;
+    // 새 경기·재동기화(재대결 포함): 이전 경기의 0점 알림을 새 판에 남기지 않는다.
+    if (sync !== before.sync) {
+      setNotice(null);
+      return;
+    }
     const filled = (list: readonly Card[]) => list.reduce((n, card) => n + Object.keys(card).length, 0);
     if (cards.length !== before.cards.length || filled(cards) <= filled(before.cards)) {
       if (filled(cards) < filled(before.cards)) setNotice(null); // 새 경기
