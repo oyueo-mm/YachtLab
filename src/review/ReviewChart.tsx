@@ -1,5 +1,5 @@
 import { useId, type KeyboardEvent, type PointerEvent } from "react";
-import type { RoundBar, SeriesPoint } from "./view-model";
+import type { DistributionView, RoundBar, SeriesPoint } from "./view-model";
 import { signed } from "./view-model";
 
 const W = 400, H = 150, LEFT = 38, RIGHT = 392, TOP = 12, BOTTOM = 126;
@@ -120,6 +120,44 @@ export function LossLuckChart({ label, unit, bars, selectedRound, change }: {
         </g>;
       })}
       <text className="review-axis" x={RIGHT} y={H - 1} textAnchor="end">라운드</text>
+    </svg>
+  </div>;
+}
+
+const pct = (value: number) => (value * 100 < 0.05 && value > 0 ? "<0.1" : (value * 100).toFixed(1)) + "%";
+
+/**
+ * 1-G: the final score difference distribution as grouped bars instead of a long list of mostly-0.00% rows.
+ * Bars left of the draw bar are deficits, right of it leads; the empty tails are summarised, not drawn.
+ */
+export function DistributionChart({ label, view }: { label: string; view: DistributionView }) {
+  const id = useId();
+  const { bins } = view;
+  const peak = Math.max(...bins.map(({ mass }) => mass), 1e-9);
+  const slot = (RIGHT - LEFT) / bins.length;
+  const bar = Math.max(1.5, slot - Math.min(4, slot * 0.25));
+  const name = ({ from, to }: { from: number; to: number }) => from === to ? `${from > 0 ? "+" : ""}${from}점` : `${from > 0 ? "+" : ""}${from}~${to > 0 ? "+" : ""}${to}점`;
+  const every = Math.max(1, Math.ceil(bins.length / 7));
+  return <div className="review-chart review-dist" role="group" aria-label={label + " 그래프"}>
+    <output>
+      <span className="review-legend dist-behind"><i aria-hidden="true" />뒤짐 {pct(view.behind)}</span>
+      <span className="review-legend dist-tie"><i aria-hidden="true" />동점 {pct(view.tie)}</span>
+      <span className="review-legend dist-lead"><i aria-hidden="true" />앞섬 {pct(view.lead)}</span>
+    </output>
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={id}>
+      <title id={id}>{label}. 막대 하나가 {view.width === 1 ? "1점" : `${view.width}점 구간`}이에요.</title>
+      <line className="review-gridline" x1={LEFT} x2={RIGHT} y1={BOTTOM} y2={BOTTOM} />
+      <text x={LEFT - 4} y={TOP + 3} textAnchor="end">{(peak * 100).toFixed(peak >= 0.1 ? 0 : 1)}%</text>
+      <text x={LEFT - 4} y={BOTTOM + 3} textAnchor="end">0</text>
+      {bins.map((bin, i) => {
+        const cx = LEFT + slot * (i + 0.5);
+        const height = (bin.mass / peak) * (BOTTOM - TOP);
+        return <g key={bin.from} className={"review-dist-bar " + bin.side} role="img" aria-label={`${name(bin)} ${pct(bin.mass)}`}>
+          <rect x={cx - bar / 2} width={bar} y={BOTTOM - height} height={Math.max(height, bin.mass > 0 ? 0.8 : 0)}><title>{name(bin)} · {pct(bin.mass)}</title></rect>
+          {(i % every === 0 || bin.side === "tie") && <text x={cx} y={H - 10} textAnchor="middle">{bin.side === "tie" ? "0" : bin.from > 0 ? "+" + bin.from : bin.to}</text>}
+        </g>;
+      })}
+      <text className="review-axis" x={RIGHT} y={H - 1} textAnchor="end">최종 점수차</text>
     </svg>
   </div>;
 }

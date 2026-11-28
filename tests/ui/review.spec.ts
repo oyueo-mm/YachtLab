@@ -71,14 +71,19 @@ test("저장된 1:1 기보의 게임 리뷰에서 그래프와 다시 도전을 
   await expect(review.getByLabel("주사위 운").getByText(/첫 굴림/)).toBeVisible();
   await expect(review.getByRole("main")).toBeVisible();
   await expect(review.getByRole("table", { name: "당시 점수판" })).toBeVisible();
+  // 1-G: the simple review is the default; plain-language text, no technical flags.
+  await expect(review.getByLabel("판단 설명")).toHaveText(/요\.$/);
+  await expect(review.getByRole("list", { name: "행동 타임라인" })).toHaveCount(0);
   expect(await review.evaluate((surface) => surface.scrollWidth)).toBeLessThanOrEqual(await review.evaluate((surface) => surface.clientWidth));
+  await review.getByRole("radiogroup", { name: "리뷰 보기" }).getByRole("radio", { name: "상세 분석" }).click();
   await expect(review.getByRole("list", { name: "행동 타임라인" }).locator("[aria-current=step]")).toHaveCount(1);
+  expect(await review.evaluate((surface) => surface.scrollWidth)).toBeLessThanOrEqual(await review.evaluate((surface) => surface.clientWidth));
   if (test.info().project.name === "mobile") {
     const board = await review.locator(".review-position").boundingBox();
     const summary = await review.getByRole("region", { name: "경기 전체 분석" }).boundingBox();
     expect(board!.y).toBeLessThan(summary!.y);
   }
-  await review.getByText("대안 행동", { exact: true }).click();
+  await review.getByText(/^대안 행동/).click();
   await review.getByRole("button", { name: "다시 도전" }).click();
   await expect(review.getByText("당시 점수판을 보고 선택해 보세요.")).toBeVisible();
   await review.locator(".review-options ol button").first().click();
@@ -90,7 +95,14 @@ test("저장된 1:1 기보의 게임 리뷰에서 그래프와 다시 도전을 
   await plot.click({ position: { x: bounds!.width - 14, y: bounds!.height / 2 } });
   await expect(win.locator("output")).toHaveText(/라운드 .*%/);
   await review.getByRole("button", { name: "처음", exact: true }).click();
-  await expect(review.getByText("최종 점수차 분포")).toBeVisible();
+  const distribution = review.getByRole("region", { name: "최종 점수차 분포" });
+  await expect(distribution.getByRole("heading", { name: "최종 점수차 분포" })).toBeVisible();
+  // Grouped bars instead of a long list of 0.00% rows; lead/tie/behind are labelled apart from win credit.
+  const bars = distribution.locator(".review-dist-bar");
+  expect(await bars.count()).toBeGreaterThan(0);
+  expect(await bars.count()).toBeLessThanOrEqual(30);
+  await expect(distribution).toContainText("앞섬");
+  await expect(distribution).toContainText("승리점수율(승 1·무 0.5)은 다른 모델");
   await expect(review.getByRole("button", { name: /^1번째 행동/ })).toHaveAttribute("aria-current", "step");
   await review.getByRole("button", { name: "돌아가기" }).click();
   await expect(review).toHaveCount(0);
@@ -109,7 +121,8 @@ test("저장된 1:1 기보의 게임 리뷰에서 그래프와 다시 도전을 
   await page.reload();
   await page.getByRole("button", { name: "게임 리뷰" }).click();
   await expect(review.getByText("저장된 분석")).toBeVisible();
-  await expect(review.getByRole("region", { name: "최종 결과" }).getByText("추정").first()).toBeVisible();
+  await review.getByRole("radiogroup", { name: "리뷰 보기" }).getByRole("radio", { name: "상세 분석" }).click();
+  await expect(review.getByRole("region", { name: "상세 지표" }).getByText("추정").first()).toBeVisible();
   expect(requestedAgain).toBe(false);
 });
 
@@ -152,6 +165,7 @@ test("기본 대전 리뷰는 중반 추정과 정확 종반을 구분하고 값
   const review = page.getByRole("dialog", { name: "게임 리뷰" });
   const win = review.getByRole("group", { name: "승리점수율 그래프" });
   await expect(win).toBeVisible({ timeout: 35_000 });
+  await review.getByRole("radiogroup", { name: "리뷰 보기" }).getByRole("radio", { name: "상세 분석" }).click();
   await expect(review.getByLabel("판단 평가").getByText("모델 추정", { exact: true })).toBeVisible();
   await review.getByText("분석 정보", { exact: true }).click();
   await expect(review.getByText(/내 선택의 예상 승리 .* 무승부 .* 패배/)).toBeVisible();

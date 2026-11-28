@@ -1,0 +1,38 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NEXT1-REVIEW",
+  "goal": "게임 리뷰를 일반 사용자가 이해하기 쉽게 개편(간편 리뷰/상세 분석 분리)하고 일반 화면의 AI 이름을 'AI · 난이도'로 통일",
+  "cycle": "NEXT-1",
+  "track": "REVIEW",
+  "status": "review",
+  "thread": "게임 리뷰를 쉽게 이해되도록 개편",
+  "branch": "claude/project-thread-hn13me",
+  "prs": [],
+  "head": "9aec449",
+  "last_success_step": "구현 완료, 단위 테스트 전체 통과, 리뷰 관련 Playwright 41건 통과",
+  "tests": [
+    {"name": "vitest 전체(1113)", "result": "pass"},
+    {"name": "npm run build", "result": "pass"},
+    {"name": "Playwright review/review-a5/review-legacy/profile/a3-match-result/replay/online-entry (desktop+mobile)", "result": "pass"},
+    {"name": "Playwright 전체 샤드(CI)", "result": "not_run"}
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR 생성 후 CI(ci-result) 통과",
+    "독립 검증 스레드 검증",
+    "병합 후 Pages·Worker 자동 배포와 운영 화면 확인"
+  ],
+  "decisions": [
+    {"what": "간편 리뷰 기본, 고급 분석은 상세 분석 보기로 분리(삭제 없음)", "why": "OWNER 1-G 요구, 엔진·운 계산·단위 불변", "ref": "D-180"},
+    {"what": "일반 화면 AI 이름을 'AI · 난이도'로 통일, 서버 AI 라벨도 같은 형식", "why": "내부 알고리즘 명칭 노출 제거", "ref": "D-181"},
+    {"what": "점수차 분포를 유의미 구간 막대 그래프로", "why": "0.00% 항목 나열 제거, 승리점수율과 구분", "ref": "D-182"}
+  ],
+  "approvals": [
+    {"item": "Worker 변경(worker/src/index.ts 서버 AI 라벨)은 보호 목록 밖이라 자동 배포", "state": "not_needed"}
+  ],
+  "next_steps": [
+    "총괄에 독립 검증 요청(PR, 브랜치, HEAD, 범위)"
+  ],
+  "metrics": {"owner_questions": 0, "manual_interventions": 0},
+  "updated_at": "2026-11-28T21:20:00Z"
+}

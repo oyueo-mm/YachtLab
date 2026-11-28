@@ -55,7 +55,7 @@ describe("서버 검증 AI 대전", () => {
     let t = 1_000_000;
     const host = new RoomHost(s, () => open, readConfig({ TURN_TIMEOUT_MS: "0" }), () => t, seededDiceSource(11), { deliverRecord: async (_u, r) => (delivered.push(r), true) });
     host.init();
-    const made = await host.createMatched("ABCDEF", [{ name: "민수", identity: { userId: "u_" + "m".repeat(22) } }, { name: "AI (보통)", ai: true }], { kind: "ai", public: true });
+    const made = await host.createMatched("ABCDEF", [{ name: "민수", identity: { userId: "u_" + "m".repeat(22) } }, { name: "AI · 보통", ai: true }], { kind: "ai", public: true });
     if (!made.ok) throw Error(made.message);
     expect(made.seats[1].token).toBe("");
     expect(JSON.parse(st.record!).credentials[made.seats[1].playerId]).toBeUndefined();
@@ -103,7 +103,7 @@ describe("서버 검증 AI 대전", () => {
     const delivered: MatchRecord[] = [];
     const host = new RoomHost(s, () => open, readConfig({ TURN_TIMEOUT_MS: "60000" }), () => t, seededDiceSource(3), { deliverRecord: async (_u, r) => (delivered.push(r), true) });
     host.init();
-    const made = await host.createMatched("ABCDEG", [{ name: "AI (보통)", ai: true }, { name: "지민", identity: { userId: "u_" + "j".repeat(22) } }], { kind: "ai", public: false });
+    const made = await host.createMatched("ABCDEG", [{ name: "AI · 보통", ai: true }, { name: "지민", identity: { userId: "u_" + "j".repeat(22) } }], { kind: "ai", public: false });
     if (!made.ok) throw Error(made.message);
     down = true;
     const v = host.room!.match.version;
