@@ -780,6 +780,9 @@ export class UserStore extends DurableObject<Env> implements UserApi {
   /** Friends' view of this account (memory only, never stored) — only for a viewer this account lists as a friend. */
   async presence(viewer?: string) {
     if (viewer !== undefined && (!this.store.exists() || !this.friends.isFriend(viewer))) return "offline" as const;
+    // RA-SO-3: a member who chose "hidden" (while SOCIAL_V2 was on) stays hidden on this per-account path too,
+    // which serves friend lists while SOCIAL_V2 is off. (A rollback to the pre-INT-1 Worker cannot honour it.)
+    if (viewer !== undefined && this.socialStore.storedHidden()) return "offline" as const;
     return this.presenceState.status(Date.now());
   }
   async ping() {

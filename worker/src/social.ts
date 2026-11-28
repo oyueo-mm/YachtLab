@@ -174,6 +174,14 @@ export class SocialStore {
     this.init();
     return this.sql.exec<{ presence: string; pins: string; pins_vis: string }>("SELECT presence, pins, pins_vis FROM soc_settings WHERE id = 1").toArray()[0] ?? null;
   }
+  /**
+   * RA-SO-3: the stored "hidden" choice, read WITHOUT creating the tables (the per-account presence path runs
+   * for every friend of a list while SOCIAL_V2 is off, and must not write to accounts that never used SOC-1).
+   */
+  storedHidden(): boolean {
+    if (!this.ready && !this.sql.exec("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'soc_settings'").toArray().length) return false;
+    return this.sql.exec<{ presence: string }>("SELECT presence FROM soc_settings WHERE id = 1").toArray()[0]?.presence === "hidden";
+  }
   settings(): SocialSettings {
     const r = this.row();
     return { presence: r?.presence === "hidden" ? "hidden" : "friends", pinsVisibility: r?.pins_vis === "friends" || r?.pins_vis === "private" ? r.pins_vis : "public" };
@@ -242,6 +250,9 @@ export class SocialStore {
   }
   sent(now: number): SentInvite[] {
     this.init();
+    // RA-SO-3: rows past the shown window go on read too (not only on the next send), so a recipient's nickname
+    // left by a deletion or block handled while SOCIAL_V2 was off / the Worker was rolled back is not kept
+    this.sql.exec("DELETE FROM soc_sent WHERE at < ?", now - SOCIAL_LIMITS.sentShownMs);
     return this.sql
       .exec<{ id: string; to_code: string; to_name: string; room: string; at: number; expires: number; state: string; kind: string }>("SELECT id, to_code, to_name, room, at, expires, state, kind FROM soc_sent WHERE at >= ? ORDER BY at DESC", now - SOCIAL_LIMITS.sentShownMs)
       .toArray()
