@@ -47,6 +47,8 @@ export const GROUPS = {
  * (`=== "on"`, or any non-empty ADMIN_REWARD_POLICY); every other value is off and always allowed (kill switch).
  */
 export const POLICY_VARS = {
+  FEEDBACK_BOARD: (v) => v === "on", // suggestion board with adoption rewards (admin function)
+  NOTICES: (v) => v === "on", // admin-authored public notices
   ECONOMY: (v) => v === "on",
   DICE_DRAW: (v) => v === "on",
   RETENTION: (v) => v === "on",
@@ -134,8 +136,7 @@ export async function policySnapshot(root = ROOT) {
     config,
     draw: { ...draw, odds: ["standard", ...Object.keys(m["src/economy/live/seasons.ts"].SEASONS)].map((p) => strippedOdds(draw.drawOdds(p))) },
     seasons: m["src/economy/live/seasons.ts"].SEASONS,
-    // per-item price overrides and how items are acquired (content such as new looks is not policy)
-    prices: catalog.ITEMS.filter((i) => i.price || i.acquisition !== "default").map((i) => ({ id: i.id, tier: i.tier, acquisition: i.acquisition, price: i.price ?? null, retired: !!i.retired })),
+    prices: priceProbe(catalog, config),
     probe: rewardProbe(m["src/economy/live/rewards.ts"]),
   };
   const out = {
@@ -146,6 +147,23 @@ export async function policySnapshot(root = ROOT) {
   const daily = m["src/daily/contract.ts"];
   out.daily = { fingerprint: sha(canonical({ ...daily, proposals: daily.NO_DAILY_REWARDS.proposals({}) })), flag: daily.DAILY_REWARDS_APPROVED === true };
   return out;
+}
+/**
+ * Prices over their whole input domain: priceOf/upgradeCost depend only on an item's category, tier, acquisition,
+ * maxLevel, retired flag and price override, so every combination is evaluated on a synthetic item (new items at list
+ * price therefore do not change the fingerprint, any pricing rule change does); real items add only their overrides.
+ */
+function priceProbe(catalog, config) {
+  const tiers = config.TIERS.map((t) => t.id), categories = catalog.CATEGORIES.map((c) => c.id);
+  const acquisitions = ["default", "coins", "gems", "either", "achievement", "symbolic"];
+  const rules = [];
+  for (const category of categories) for (const tier of tiers) for (const acquisition of acquisitions) for (const retired of [false, true]) {
+    const item = { id: "probe", category, tier, acquisition, maxLevel: 3, look: {}, name: "probe", ...(retired ? { retired } : {}) };
+    rules.push([category, tier, acquisition, retired, catalog.priceOf(item, "coins"), catalog.priceOf(item, "gems"), [0, 1, 2, 3, 4].map((l) => catalog.upgradeCost(item, l)), catalog.upgradeCost({ ...item, maxLevel: 2 }, 1), catalog.upgradeCost({ ...item, maxLevel: 1 }, 1)]);
+  }
+  const slots = ["emote", "chat"].map((kind) => Array.from({ length: 21 }, (_, owned) => [catalog.slotPrice(kind, owned, "coins"), catalog.slotPrice(kind, owned, "gems")]));
+  const overrides = catalog.ITEMS.filter((i) => i.price).map((i) => [i.id, catalog.priceOf(i, "coins"), catalog.priceOf(i, "gems")]);
+  return { rules, slots, overrides };
 }
 /** Draw odds without item lists and the version hash over them (which items exist is content; tiers and odds are policy). */
 function strippedOdds(o) {

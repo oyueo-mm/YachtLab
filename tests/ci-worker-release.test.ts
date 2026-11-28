@@ -43,10 +43,13 @@ describe("release plan", () => {
     expect(planRelease(["worker/wrangler.toml"], inputs, broken)).toMatchObject({ kind: "manual" });
     expect(planRelease(["worker/wrangler.toml"], inputs, () => ({ before: null, after: 'name = "x"\n' }))).toMatchObject({ kind: "manual" });
   });
-  it("D-143: economy and reward code is released automatically; admin roles and permissions stay manual", () => {
-    const files = ["worker/src/economy.ts", "src/economy/live/config.ts", "src/economy/live/rewards.ts", "src/economy/live/draw.ts", "worker/src/grants.ts", "worker/src/retention.ts", "src/economy/retention/policy.ts", "worker/src/admin/grant-port.ts", "src/daily/contract.ts", "worker/src/admin/api.ts", "worker/src/daily-api.ts"];
-    for (const f of files) expect(planRelease([f], [...inputs, f])).toMatchObject({ kind: "auto", guarded: [] });
-    expect(planRelease(["worker/src/admin/roles.ts"], [...inputs, "worker/src/admin/roles.ts"])).toMatchObject({ kind: "manual", guarded: ["worker/src/admin/roles.ts"] });
+  it("D-143: payout/pricing implementation, admin roles and the approval ledger stay manual; other economy code is automatic", () => {
+    const manual = ["worker/src/economy.ts", "src/economy/live/config.ts", "src/economy/live/rewards.ts", "src/economy/live/draw.ts", "worker/src/grants.ts", "worker/src/retention.ts", "src/economy/retention/policy.ts", "worker/src/admin/grant-port.ts", "src/daily/contract.ts", "worker/src/admin/roles.ts"];
+    for (const f of manual) expect(planRelease([f], [...inputs, f]), f).toMatchObject({ kind: "manual", guarded: [f] });
+    for (const f of ["src/economy/live/catalog.ts", "src/economy/live/seasons.ts", "worker/src/admin/api.ts", "worker/src/daily-api.ts"]) expect(planRelease([f], [...inputs, f]), f).toMatchObject({ kind: "auto", guarded: [] });
+    // a ledger entry is an approval: it is released only through the owner's manual approval (#151 verification M-1)
+    expect(planRelease(["docs/operations/policy-approvals.json", "src/online/room.ts"], inputs)).toMatchObject({ kind: "manual", guarded: ["docs/operations/policy-approvals.json"] });
+    expect(planRelease(["docs/operations/policy-approvals.json"], inputs)).toMatchObject({ kind: "manual" });
   });
   it("D-143: a flag-only edit of the real wrangler.toml is automatic, with the changed variables reported", () => {
     const real = readFileSync(join(ROOT, "worker/wrangler.toml"), "utf8");
@@ -56,7 +59,7 @@ describe("release plan", () => {
     expect(planRelease(["worker/wrangler.toml", "src/online/room.ts"], inputs, read)).toEqual({ kind: "auto", worker: ["worker/wrangler.toml", "src/online/room.ts"], guarded: [], vars: ["MAX_ROOMS", "SOCIAL_V2"] });
   });
   it("every guarded pattern matches a real Worker input (no dead entries)", async () => {
-    expect(GUARDED).toHaveLength(2);
+    expect(GUARDED).toHaveLength(8);
     const real = await workerInputs();
     for (const re of GUARDED) expect(real.some((f: string) => re.test(f)), String(re)).toBe(true);
   }, 60_000);
@@ -74,10 +77,21 @@ describe("Worker config change classification (D-143)", () => {
     expect(configChange(real, real)).toEqual({ kind: "same", vars: [] });
     expect(configChange(real, real.replace("# Workers Free supports", "# Workers Free (still) supports") + "\n# trailing note\n")).toEqual({ kind: "same", vars: [] });
   });
-  it("allows plain flag and limit variables to change, appear or disappear", () => {
+  it("allows allow-listed flags and bounded limits to change or appear", () => {
     expect(edit('DAILY = "off"', 'DAILY = "on"')).toEqual({ kind: "vars", vars: ["DAILY"] });
     expect(edit('NOTICES = "off"', 'NOTICES = "off"\nRETENTION = "on"')).toEqual({ kind: "vars", vars: ["RETENTION"] });
-    expect(edit('MAILBOX = "off"\n', '')).toEqual({ kind: "vars", vars: ["MAILBOX"] });
+    expect(edit('MAX_ROOMS = "50"', 'MAX_ROOMS = "80"')).toEqual({ kind: "vars", vars: ["MAX_ROOMS"] });
+  });
+  it("keeps removals, unknown names, odd values and out-of-bound limits manual (#151 verification M-3, Low)", () => {
+    for (const [from, to] of [
+      ['MAILBOX = "off"\n', ''], // --keep-vars would leave it live
+      ['SOCIAL_V2 = "off"', 'SOCIAL_V2 = "off"\nNEW_FLAG = "on"'],
+      ['SOCIAL_V2 = "off"', 'SOCIAL_V2 = "off"\nGOOGLE_CLIENT_ID = "123.apps.googleusercontent.com"'],
+      ['SOCIAL_V2 = "off"', 'SOCIAL_V2 = "yes"'],
+      ['MAX_ROOMS = "50"', 'MAX_ROOMS = "5000"'],
+      ['DAILY_ROOM_LIMIT = "300"', 'DAILY_ROOM_LIMIT = "0"'],
+      ['TURN_TIMEOUT_MS = "120000"', 'TURN_TIMEOUT_MS = "12e4"'],
+    ]) expect(edit(from, to).kind, to || from).toBe("guarded");
   });
   it("keeps bindings, migrations and other settings on the manual path", () => {
     for (const [from, to] of [
@@ -95,7 +109,7 @@ describe("Worker config change classification (D-143)", () => {
     expect(edit('ALLOWED_ORIGINS = "https://oyueo-mm.github.io"', 'ALLOWED_ORIGINS = "https://oyueo-mm.github.io,https://evil.example"')).toMatchObject({ kind: "guarded" });
     expect(edit('APP_URL = "https://oyueo-mm.github.io/YachtLab/"', 'APP_URL = "https://evil.example/"')).toMatchObject({ kind: "guarded" });
     expect(edit('ADMIN_APPROVAL = "two-person"', 'ADMIN_APPROVAL = "single"')).toMatchObject({ kind: "guarded" });
-    for (const name of ["DAILY_SECRET_FROM", "AUTH_SECRET", "ADMIN_ACCOUNTS", "CF_API_TOKEN", "SIGNING_KEY", "GOOGLE_CLIENT_ID_URL", "FRIEND_RESIDUE_CLEANUP", "ACCOUNT_PURGE", "MATCH_DELETE"]) {
+    for (const name of ["DAILY_SECRET_FROM", "AUTH_SECRET", "ADMIN_ACCOUNTS", "CF_API_TOKEN", "SIGNING_KEY", "GOOGLE_CLIENT_ID_URL", "GOOGLE_CLIENT_ID", "FRIEND_RESIDUE_CLEANUP", "ACCOUNT_PURGE", "MATCH_DELETE", "ADMIN_REAUTH"]) {
       expect(edit('SOCIAL_V2 = "off"', `SOCIAL_V2 = "off"\n${name} = "x"`), name).toMatchObject({ kind: "guarded" });
     }
     // a flag change bundled with a security change is still manual
@@ -157,9 +171,13 @@ describe("policy gate (D-143)", () => {
     const changes: [string, string, string, string][] = [
       ["economy", "src/economy/live/config.ts", "random: { complete: 10, win: 3, draw: 2 }", "random: { complete: 10, win: 4, draw: 2 }"],
       ["economy", "src/economy/live/draw.ts", "export const DRAW_COST = 250;", "export const DRAW_COST = 200;"],
-      ["economy", "src/economy/live/rewards.ts", "if (input.score >= 200) add(\"t200\");", "if (input.score >= 180) add(\"t200\");"],
+      ["economy", "src/economy/live/rewards.ts", "if (input.score >= 200) add(\"t200\");", "if (input.score >= 180) add(\"t200\");"], // (also a guarded file)
       ["grants", "worker/src/grants.ts", "attendance: { coins: 200, gems: 10, items: 0 },", "attendance: { coins: 300, gems: 10, items: 0 },"],
       ["daily", "src/daily/contract.ts", "export const DAILY_REWARDS_APPROVED = false;", "export const DAILY_REWARDS_APPROVED = true;"],
+      // catalog.ts is released automatically, so its pricing RULES are probed over their whole input domain
+      ["economy", "src/economy/live/catalog.ts", "if (i.retired || i.tier === \"special\" || i.tier === \"basic\") return null;", "if (i.retired || i.tier === \"special\" || i.tier === \"basic\") return null;\n  if (i.category === \"board\" && currency === \"gems\") return 1;"],
+      ["economy", "src/economy/live/catalog.ts", "const amount = UPGRADE_COINS[i.tier][level - 1];", "const amount = UPGRADE_COINS[i.tier][level - 1] / 10;"],
+      ["economy", "src/economy/live/catalog.ts", "return SLOTS.prices[n]?.[currency] ?? null;", "return n > 2 ? 1 : SLOTS.prices[n]?.[currency] ?? null;"],
     ];
     for (const [group, file, from, to] of changes) {
       const dir = copy();
@@ -186,7 +204,7 @@ describe("policy gate (D-143)", () => {
   });
   it("stops an unapproved policy fingerprint and an unapproved switch", () => {
     expect(checkPolicy({ ...snapA, economy: { fingerprint: fp("e") } }, vars(), ledgerA()).problems).toEqual([`economy policy ${fp("e").slice(0, 12)} is not approved`]);
-    for (const [name, value] of [["ADMIN_WRITES", "on"], ["MAILBOX", "on"], ["ADMIN_REWARD_POLICY", "v1"]]) {
+    for (const [name, value] of [["ADMIN_WRITES", "on"], ["MAILBOX", "on"], ["ADMIN_REWARD_POLICY", "v1"], ["FEEDBACK_BOARD", "on"], ["NOTICES", "on"]]) {
       expect(checkPolicy(snapA, vars({ [name]: value }), ledgerA()).problems, name).toContain(`${name}=${JSON.stringify(value)} is not approved`);
     }
   });
@@ -222,7 +240,7 @@ describe("policy gate (D-143)", () => {
   });
   it("canonical JSON ignores key order and functions, and orders sets", () => {
     expect(canonical({ b: 1, a: new Set(["y", "x"]), f: () => 1 })).toBe(canonical({ a: new Set(["x", "y"]), b: 1 }));
-    expect(Object.keys(POLICY_VARS).sort()).toEqual(["ADMIN_REWARD_POLICY", "ADMIN_WRITES", "DICE_DRAW", "ECONOMY", "MAILBOX", "RETENTION"]);
+    expect(Object.keys(POLICY_VARS).sort()).toEqual(["ADMIN_REWARD_POLICY", "ADMIN_WRITES", "DICE_DRAW", "ECONOMY", "FEEDBACK_BOARD", "MAILBOX", "NOTICES", "RETENTION"]);
   });
 });
 
@@ -396,7 +414,7 @@ describe("automatic release orchestrator", () => {
     sh(dir, "init", "-q", "-b", "main");
     sh(dir, "config", "user.email", "t@example.test"); sh(dir, "config", "user.name", "t");
     write("worker/src/index.ts", 'import { rule } from "../../src/shared";\nexport default { fetch: () => new Response(rule) };\n');
-    write("worker/wrangler.toml", 'name = "x"\n[vars]\nX = "1"\n');
+    write("worker/wrangler.toml", 'name = "x"\n[vars]\nSOCIAL_V2 = "off"\n');
     write("src/shared.ts", 'export const rule = "a";\n');
     write("src/ui.ts", 'export const ui = 1;\n');
     write("docs/operations/policy-approvals.json", JSON.stringify(FAKE_LEDGER));
@@ -405,8 +423,8 @@ describe("automatic release orchestrator", () => {
     const base = commit("base");
     write("src/ui.ts", 'export const ui = 2;\n'); const ui = commit("ui only");
     write("src/shared.ts", 'export const rule = "b";\n'); const shared = commit("shared rule");
-    write("worker/wrangler.toml", 'name = "x"\n[vars]\nX = "2"\n'); const flag = commit("flag only");
-    write("worker/wrangler.toml", 'name = "x"\n[[migrations]]\ntag = "v1"\n[vars]\nX = "2"\n'); const config = commit("config");
+    write("worker/wrangler.toml", 'name = "x"\n[vars]\nSOCIAL_V2 = "on"\n'); const flag = commit("flag only");
+    write("worker/wrangler.toml", 'name = "x"\n[[migrations]]\ntag = "v1"\n[vars]\nSOCIAL_V2 = "on"\n'); const config = commit("config");
     const bare = mkdtempSync(join(tmpdir(), "yl-auto-origin-"));
     sh(bare, "init", "-q", "--bare");
     sh(dir, "remote", "add", "origin", bare);
@@ -461,7 +479,7 @@ describe("automatic release orchestrator", () => {
     const r = repo(); r.setMain(r.flag);
     const out = run(r, r.flag, { message: msg(r.shared), pages: r.flag.slice(0, 7) + "-x" }, {}, await artifact(r, r.flag));
     expect(out.code).toBe(0);
-    expect(out.text).toContain("Runtime variables changed: `X`");
+    expect(out.text).toContain("Runtime variables changed: `SOCIAL_V2`");
     expect(out.released).toMatchObject({ sha: r.flag });
   });
   it("D-143: stops when the commit's policy is not in the approval ledger", async () => {
