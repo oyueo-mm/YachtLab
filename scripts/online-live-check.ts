@@ -89,11 +89,12 @@ try {
   const refused = g.a.next((m) => m.t === "error" && m.code === "INVALID_SOCIAL");
   g.a.ws.send(JSON.stringify({ t: "say", id: "아무 말" }));
   ok(!!(await refused), "임의 문자열 채팅 거부");
-  const allowA = g.a.next((m) => m.t === "spectate");
-  g.a.ws.send(JSON.stringify({ t: "spectate", allow: true }));
-  await allowA;
-  const active = g.a.next((m) => m.t === "spectate" && m.spectate.active);
-  b2.ws.send(JSON.stringify({ t: "spectate", allow: true }));
+  // Spectating is the host's choice (the room creator, A); a non-host player is refused.
+  const notHost = b2.next((m) => m.t === "error" && m.code === "NOT_HOST");
+  b2.ws.send(JSON.stringify({ t: "spectate", allow: true, visibility: "invite" }));
+  ok(!!(await notHost), "관전 범위: 방장 아닌 참가자 변경 거부");
+  const active = g.a.next((m) => m.t === "spectate" && !!m.spectate.key);
+  g.a.ws.send(JSON.stringify({ t: "spectate", allow: true, visibility: "invite" }));
   const key = ((await active) as Extract<ServerMessage, { t: "spectate" }>).spectate.key!;
   const watcher = new Client(base, g.code, origin);
   await watcher.opened();
@@ -117,8 +118,8 @@ try {
   ok(!!(await watcherNew), "재대결 경기도 이어서 관전");
   const kicked = new Promise<boolean>((resolve) => watcher.ws.once("close", (code) => resolve(code === 4003)));
   await new Promise((r) => setTimeout(r, 300));
-  b2.ws.send(JSON.stringify({ t: "spectate", allow: false }));
-  ok(await kicked, "관전 동의 철회 시 관전자 즉시 종료");
+  g.a.ws.send(JSON.stringify({ t: "spectate", allow: false, visibility: "private" }));
+  ok(await kicked, "방장이 관전을 끄면 관전자 즉시 종료");
   ok((await b2.cmd({ type: "resign" })).ok, "새 경기 기권으로 정리");
   const config = await call("/api/auth/config");
   ok(config.status === 200 && typeof config.body.google === "boolean", `계정 API 응답 (google=${config.body.google})`);
