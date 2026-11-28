@@ -49,7 +49,7 @@ beforeAll(async () => {
   });
   await new Promise<void>((resolve) => idp.listen(0, "127.0.0.1", resolve));
   issuer = `http://127.0.0.1:${(idp.address() as { port: number }).port}`;
-  [on, off] = await Promise.all([startLocalWorker({ ...vars(), RETENTION: "on" }), startLocalWorker(vars())]);
+  [on, off] = await Promise.all([startLocalWorker({ ...vars(), RETENTION: "on" }), startLocalWorker({ ...vars(), RETENTION: "off" })]);
 }, 180_000);
 afterAll(async () => {
   await Promise.all([on?.stop(), off?.stop()]);

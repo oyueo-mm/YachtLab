@@ -38,7 +38,7 @@ describe("RA-SO-3 · SOCIAL_V2 on → off keeps a hidden member hidden", () => {
     expect((await call(worker, b, "/api/me/friends/settings", { presence: "hidden" })).body.settings.presence).toBe("hidden");
     await worker.stop();
 
-    worker = await startLocalWorker({ ...VARS, TEST_OIDC_ISSUER: idp.issuer }, { persistDir: worker.persistDir }); // SOCIAL_V2 off
+    worker = await startLocalWorker({ ...VARS, TEST_OIDC_ISSUER: idp.issuer, SOCIAL_V2: "off" }, { persistDir: worker.persistDir });
     expect((await call(worker, null, "/api/features")).body.socialV2).toBe(false);
     for (const s of [b, c]) expect((await call(worker, s, "/api/me/inbox?device=tab-one-aaaa")).status).toBe(200); // per-account mark
     const list = (await call(worker, a, "/api/me/friends")).body;
