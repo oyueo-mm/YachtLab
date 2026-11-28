@@ -1,12 +1,15 @@
-import { ArrowRight, BookOpen, Bot, Dices, Globe, Smartphone, Trophy, UsersRound } from "lucide-react";
+import { ArrowRight, BookOpen, Bot, Dices, Globe, Shuffle, Smartphone, Trophy, UsersRound } from "lucide-react";
+import type { MatchController } from "../online/useBackgroundMatch";
+import { useNickname } from "../identity/display-name";
 import type { Route } from "../routes";
 import { asRoute, useServerFeatures, visibleEntries } from "./entries";
 
 type Go = (route: Route) => void;
 
-export function Lobby({ navigate, server = null, signedIn = false }: { navigate: Go; server?: string | null; signedIn?: boolean }) {
+export function Lobby({ navigate, server = null, signedIn = false, match }: { navigate: Go; server?: string | null; signedIn?: boolean; match?: MatchController }) {
+  const features = useServerFeatures(server);
   // UI-1: at most one small row for daily features, below the two game cards (the start flow stays first).
-  const today = visibleEntries(useServerFeatures(server), signedIn).filter((e) => e.home);
+  const today = visibleEntries(features, signedIn).filter((e) => e.home);
   return (
     <section className="lobby lobby-v3" aria-labelledby="lobby-title">
       <header className="lobby-hero">
@@ -26,6 +29,7 @@ export function Lobby({ navigate, server = null, signedIn = false }: { navigate:
             온라인 대전하기 <ArrowRight size={16} aria-hidden="true" />
           </span>
         </button>
+        {match && features?.quickMatch && <HomeQuickMatch match={match} />}
         <button type="button" className="mode-card mode-offline mode-sub" onClick={() => navigate("offline")}>
           <span className="mode-icon" aria-hidden="true">
             <Dices size={22} />
@@ -52,6 +56,29 @@ export function Lobby({ navigate, server = null, signedIn = false }: { navigate:
         <a href={`${import.meta.env.BASE_URL}faq/`}>자주 묻는 질문</a>
       </nav>
     </section>
+  );
+}
+
+/**
+ * NEXT-1 1-F: start a quick match from home without leaving it. Only the floating match popup opens; the
+ * page stays. While a wait (or a pairing) is running the same button shows it instead of starting another.
+ */
+function HomeQuickMatch({ match }: { match: MatchController }) {
+  const name = useNickname();
+  const phase = match.state.phase;
+  const running = phase !== "idle" && phase !== "error";
+  return (
+    <div className="lobby-quick">
+      {running ? (
+        <button type="button" className="lobby-quick-button active" onClick={() => match.setDisplay("expanded")}>
+          <Shuffle size={18} aria-hidden="true" /> 매칭 중 · 상태 보기
+        </button>
+      ) : (
+        <button type="button" className="lobby-quick-button" onClick={() => match.start(name)}>
+          <Shuffle size={18} aria-hidden="true" /> 빠른 대전 시작
+        </button>
+      )}
+    </div>
   );
 }
 

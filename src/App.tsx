@@ -355,7 +355,7 @@ export default function App() {
           pending={noticesFor(pendingRewards, session())}
           consume={(ids) => setPendingRewards((list) => dropNotices(list, ids))}
         />}
-        {page === "home" && <Lobby navigate={navigate} server={onlineServer} signedIn={profile.signedIn} />}
+        {page === "home" && <Lobby navigate={navigate} server={onlineServer} signedIn={profile.signedIn} match={match} />}
         {page === "tutorial" && <Tutorial onExit={() => {
           if (tutorialDestination.current) enter(tutorialDestination.current);
           else go("home");

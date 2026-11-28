@@ -54,6 +54,20 @@ export function MatchPopup({ match, onAi, onRoom, offerAfterMs, practicePaused =
     return () => clearInterval(timer);
   }, [since, until, visible]);
 
+  // NEXT-1 1-F: a match found while this tab is in the background shows in the tab title until the tab is seen.
+  const found = until !== null;
+  useEffect(() => {
+    if (!found || typeof document === "undefined") return;
+    const original = document.title;
+    const mark = () => { document.title = document.hidden ? "상대를 찾았어요! · " + original : original; };
+    mark();
+    document.addEventListener("visibilitychange", mark);
+    return () => {
+      document.removeEventListener("visibilitychange", mark);
+      document.title = original;
+    };
+  }, [found]);
+
   // Place the panel (saved spot or bottom-right) whenever it appears or changes size, and keep it on screen on resize.
   useLayoutEffect(() => {
     if (!visible) return;

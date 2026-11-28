@@ -364,3 +364,14 @@
 .lobby-v3 .mode-main {
   align-items: center;
 }
+/* NEXT-1 1-F: quick match straight from home (the online card still opens the full online menu). */
+.lobby-v3 .lobby-quick { display: flex; margin-top: -4px; }
+.lobby-v3 .lobby-quick-button {
+  display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 8px;
+  min-height: 52px; padding: 12px 18px; border-radius: 14px;
+  background: var(--red, #d7352f); color: #fff; font-size: 16px; font-weight: 700;
+  box-shadow: 0 6px 18px rgba(215, 53, 47, 0.22);
+}
+.lobby-v3 .lobby-quick-button:hover:enabled { filter: brightness(1.04); }
+.lobby-v3 .lobby-quick-button.active { background: #fff; color: var(--red-deep, #b3261e); border: 1px solid var(--line, #e6e1df); box-shadow: none; }
+.lobby-v3 .lobby-quick-button:focus-visible { outline: 3px solid var(--ink, #1d1a19); outline-offset: 2px; }
