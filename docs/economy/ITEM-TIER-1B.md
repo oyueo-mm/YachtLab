@@ -1,7 +1,7 @@
 # ITEM-1B 아이템 등급 재조정 (NEXT-1 1-B, 2026-11-29 KST)
 
 > 상태: 구현·테스트 완료, **가격 영향 승인 대기**. 승인 전에는 main 병합·운영 배포하지 않는다.
-> 임시 결정 ID: D-ITEM1B-1 (병합 시 DECISIONS.md 번호로 옮긴다).
+> 결정: D-155 (docs/context/DECISIONS.md).
 
 ## 1. 누락 원인
 
