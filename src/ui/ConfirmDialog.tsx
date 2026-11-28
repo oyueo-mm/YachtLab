@@ -10,7 +10,10 @@ export function ConfirmDialog({
   cancelLabel = "계속 플레이",
   onConfirm,
   onCancel,
+  children,
 }: {
+  /** Extra content under the message (e.g. an option such as "don't ask again"). */
+  children?: React.ReactNode;
   open: boolean;
   title: string;
   message: string;
@@ -41,6 +44,7 @@ export function ConfirmDialog({
     >
       <h2 id={id + "t"}>{title}</h2>
       <p id={id + "m"}>{message}</p>
+      {children}
       <div className="confirm-actions">
         <button type="button" className="secondary" onClick={onCancel} autoFocus>
           {cancelLabel}
