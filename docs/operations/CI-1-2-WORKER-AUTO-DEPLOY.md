@@ -20,7 +20,7 @@
 | 정지 규칙 | 자동·수동 배포 실행 중 가장 최근 **실패** 이후에 **수동 배포 성공**이 없으면 **정지**. 성공한 자동 실행(비상 정지·변경 없음·main 이동으로 건너뛴 실행 포함)은 잠금을 풀지 않는다 |
 | 기준점 | Cloudflare 100% 활성 버전의 주석 `git:<sha> actions:<run>/<attempt>`(이 파이프라인의 배포 기록). 주석이 없으면(대시보드 배포·롤백) **정지** |
 | 변경 판정 | 활성 배포 커밋 → 이번 커밋 diff ∩ Worker 입력. Worker 입력 = `worker/src/index.ts`의 esbuild 번들 입력(타입 전용 import 제외) + `worker/wrangler.toml`·`worker/tsconfig.json`(번들에 npm 패키지가 생기면 `package*.json`도). 없음 → **건너뜀** |
-| 보호 입력 (D-143) | `worker/wrangler.toml`의 `[vars]` 밖 변경(바인딩·DO 마이그레이션·호환 날짜·관측 설정·새 리소스), 허용 목록(`AUTO_VARS`) 밖 변수·범위 밖 값·변수 삭제(`--keep-vars`), 보안 변수·데이터 삭제 스위치, 엄격하게 읽을 수 없는 설정, `worker/src/admin/roles.ts`, 지급·가격 구현 파일(`worker/src/{economy,grants,retention}.ts`, `src/economy/live/{config,rewards,draw}.ts`, `src/economy/retention/policy.ts`, `worker/src/admin/grant-port.ts`, `src/daily/contract.ts`), `docs/operations/policy-approvals.json` → **정지**, 수동 배포. 허용 목록의 플래그·한도 값 변경과 그 밖의 코드는 **자동**(Summary에 바뀐 변수 이름 기록) |
+| 보호 입력 (D-143) | `worker/wrangler.toml`의 `[vars]` 밖 변경(바인딩·DO 마이그레이션·호환 날짜·관측 설정·새 리소스), 허용 목록(`AUTO_VARS`) 밖 변수·범위 밖 값·변수 삭제(`--keep-vars`), 보안 변수·데이터 삭제 스위치, 엄격하게 읽을 수 없는 설정, `worker/src/admin/roles.ts`, 지급·가격 구현 파일(`worker/src/{economy,grants,retention}.ts`, `src/economy/live/{config,rewards,draw,catalog}.ts`, `src/economy/retention/policy.ts`, `worker/src/admin/grant-port.ts`, `src/daily/contract.ts`), `docs/operations/policy-approvals.json` → **정지**, 수동 배포. 허용 목록의 플래그·한도 값 변경과 그 밖의 코드는 **자동**(Summary에 바뀐 변수 이름 기록) |
 | 정책 승인 (D-143) | `prepare`가 만든 경제·보상 정책 지문과 지급·관리자 스위치 값이 [`policy-approvals.json`](./policy-approvals.json)에 승인으로 기록돼 있어야 한다. 아니면 **정지**, 수동 배포(소유자 승인). 이미 기록된 상태는 다시 묻지 않는다. Summary에 승인 근거가 남는다 |
 | 순서 | main이 이미 다음 커밋이면 건너뜀(다음 실행이 배포). 운영 Pages `version.json`이 이 커밋이 될 때까지 최대 10분 대기(Pages 먼저) |
 | 배포 | 기존 `deploy-online-worker.mjs` 재사용: 쓰기 직전 활성 버전·Pages 빌드·main tip 재확인, 배포 ID·새 UUID·롤백 버전을 Summary에 기록, 공개 헬스·기능·로그인 점검 |
@@ -59,3 +59,13 @@ DB(Durable Object) 마이그레이션·바인딩·보안 변수·관리자 권�
 1. 소유자가 새 지급액·가격·확률·한도나 지급 스위치(`RETENTION`·`ADMIN_WRITES`·`MAILBOX`·`ADMIN_REWARD_POLICY` 등)를 승인한다.
 2. 같은 PR에서 `node scripts/ci/policy-gate.mjs`로 지문을 확인하고, [`policy-approvals.json`](./policy-approvals.json)에 항목을 추가한다(`status`, `date`, `by: "owner"`, `ref`: 승인 근거). 기존 항목은 지우지 않는다. 기록이 바뀐 커밋은 자동 배포되지 않고 수동 배포로 간다. 소유자가 그 배포를 승인하면 기록이 확정되고, 이후에는 다시 묻지 않는다.
 3. 지문이 승인과 다르면 단위 테스트 `policy gate (D-143)`이 실패한다. 병합 뒤 자동 배포도 같은 검사를 다시 한다.
+
+## 부록: 배포 기록 주석과 "반영됐지만 실패"한 배포 (D-145)
+
+- 배포 주석은 `git:<커밋 앞 16자리> r:<run>/<attempt>`다. Cloudflare는 `workers/message`를 약 50자로 자른다. 예전 66자 형식과 그 잘린 형태도 읽는다.
+- 배포 단계가 실패했는데 Cloudflare에는 반영된 경우(예: INT-1 run 46181152673)에는 다음 순서를 따른다.
+  1. 읽기 전용 점검(`verify-worker-production-read.yml`)으로 활성 배포 ID·버전·주석·롤백 대상을 대조한다.
+  2. 같은 커밋을 다시 배포하지 않는다.
+  3. 자동 배포는 잠긴 채로 둔다.
+  4. 다음 수동 배포(새 커밋)가 성공하면 잠금이 풀린다.
+

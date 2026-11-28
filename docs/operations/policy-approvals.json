@@ -3,7 +3,7 @@
   "about": "D-143 policy gate. Approved economy/reward policy states and policy switches. An automatic Worker release whose policy fingerprints or switches are not listed here stops and needs the manual (owner-approved) release. Add entries only with the owner's recorded approval; never remove history. Fingerprints: node scripts/ci/policy-gate.mjs",
   "groups": {
     "economy": [
-      { "fingerprint": "f8ade2518b834f553068dabe3f81f88af5d2357784ff56a4f2de43df855e2bb7", "status": "approved", "date": "2026-11-28", "by": "owner", "ref": "Baseline: live economy D-040/D-042 as released with INT-1 (main 303ced3, owner-approved INT-1 release 2026-11-28)" }
+      { "fingerprint": "68bb76d486c1a2bc8709d49f8339c4e6a320910ca6ef5bdc7c427ce5e79d2be2", "status": "approved", "date": "2026-11-28", "by": "owner", "ref": "Baseline: live economy D-040/D-042 as released with INT-1 (main 303ced3, owner-approved INT-1 release 2026-11-28)" }
     ],
     "grants": [
       { "fingerprint": "92e06864f249f76c554822848d625eb5ce7909bfd119542ee2bd2d5cda19c204", "status": "inert", "date": "2026-11-28", "by": "owner", "ref": "Baseline: C5 grant engine merged flag-off with INT-1 (D-103/D-139, main 303ced3); limits not approved for payouts" }

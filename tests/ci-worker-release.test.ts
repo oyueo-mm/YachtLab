@@ -35,7 +35,7 @@ describe("release plan", () => {
     expect(planRelease(["src/App.tsx", "docs/x.md", "package-lock.json"], inputs)).toEqual({ kind: "none", worker: [], guarded: [], vars: [] });
   });
   it("releases Worker and shared-code changes automatically", () => {
-    expect(planRelease(["src/App.tsx", "src/online/room.ts", "src/economy/live/catalog.ts"], inputs)).toMatchObject({ kind: "auto", worker: ["src/online/room.ts", "src/economy/live/catalog.ts"] });
+    expect(planRelease(["src/App.tsx", "src/online/room.ts", "src/engine.ts"], [...inputs, "src/engine.ts"])).toMatchObject({ kind: "auto", worker: ["src/online/room.ts", "src/engine.ts"] });
   });
   it("sends Worker config to the manual workflow when its contents cannot be compared (fail closed)", () => {
     expect(planRelease(["worker/src/index.ts", "worker/wrangler.toml"], inputs)).toMatchObject({ kind: "manual", guarded: ["worker/wrangler.toml"] });
@@ -44,9 +44,9 @@ describe("release plan", () => {
     expect(planRelease(["worker/wrangler.toml"], inputs, () => ({ before: null, after: 'name = "x"\n' }))).toMatchObject({ kind: "manual" });
   });
   it("D-143: payout/pricing implementation, admin roles and the approval ledger stay manual; other economy code is automatic", () => {
-    const manual = ["worker/src/economy.ts", "src/economy/live/config.ts", "src/economy/live/rewards.ts", "src/economy/live/draw.ts", "worker/src/grants.ts", "worker/src/retention.ts", "src/economy/retention/policy.ts", "worker/src/admin/grant-port.ts", "src/daily/contract.ts", "worker/src/admin/roles.ts"];
+    const manual = ["worker/src/economy.ts", "src/economy/live/config.ts", "src/economy/live/catalog.ts", "src/economy/live/rewards.ts", "src/economy/live/draw.ts", "worker/src/grants.ts", "worker/src/retention.ts", "src/economy/retention/policy.ts", "worker/src/admin/grant-port.ts", "src/daily/contract.ts", "worker/src/admin/roles.ts"];
     for (const f of manual) expect(planRelease([f], [...inputs, f]), f).toMatchObject({ kind: "manual", guarded: [f] });
-    for (const f of ["src/economy/live/catalog.ts", "src/economy/live/seasons.ts", "worker/src/admin/api.ts", "worker/src/daily-api.ts"]) expect(planRelease([f], [...inputs, f]), f).toMatchObject({ kind: "auto", guarded: [] });
+    for (const f of ["src/economy/live/content-items.ts", "src/economy/live/seasons.ts", "worker/src/admin/api.ts", "worker/src/daily-api.ts"]) expect(planRelease([f], [...inputs, f]), f).toMatchObject({ kind: "auto", guarded: [] });
     // a ledger entry is an approval: it is released only through the owner's manual approval (#151 verification M-1)
     expect(planRelease(["docs/operations/policy-approvals.json", "src/online/room.ts"], inputs)).toMatchObject({ kind: "manual", guarded: ["docs/operations/policy-approvals.json"] });
     expect(planRelease(["docs/operations/policy-approvals.json"], inputs)).toMatchObject({ kind: "manual" });
@@ -66,7 +66,16 @@ describe("release plan", () => {
   it("reads only this pipeline's release annotation", () => {
     const sha = "ddf208f1800e859afd61d330bd6ae322b207d5c5";
     expect(deployedCommit(`git:${sha} actions:46113118303/1`)).toBe(sha);
-    for (const m of [undefined, "", "Rollback to 837e6a1e", `git:${sha}`, `git:${sha.slice(0, 7)} actions:1/1`]) expect(deployedCommit(m)).toBeNull();
+    // current short form (Cloudflare truncates the annotation at about 50 characters)
+    expect(deployedCommit(`git:${sha.slice(0, 16)} r:46181152673/1`)).toBe(sha.slice(0, 16));
+    // the truncated long form of INT-1 run 46181152673, cut anywhere inside " actions:<run>/<attempt>"
+    const long = `git:${sha} actions:46181152673/1`;
+    for (let n = 45; n <= long.length; n++) expect(deployedCommit(long.slice(0, n)), long.slice(0, n)).toBe(sha);
+    for (const m of [undefined, "", "Rollback to 837e6a1e", `git:${sha}`, `git:${sha.slice(0, 7)} actions:1/1`, `git:${sha} deployed by hand`, `git:${sha.slice(0, 16)} r:1`, `git:${sha.slice(0, 15)} r:1/1`, `git:${sha.slice(0, 16)}`]) expect(deployedCommit(m), String(m)).toBeNull();
+    // the release message stays well below the truncation limit
+    const script = readFileSync(join(ROOT, "scripts/ci/deploy-online-worker.mjs"), "utf8");
+    expect(script).toContain("const message = `git:${(commit ?? \"\").slice(0, 16)} r:${process.env.GITHUB_RUN_ID}/${process.env.GITHUB_RUN_ATTEMPT}`;");
+    expect(`git:${sha.slice(0, 16)} r:${"9".repeat(12)}/9`.length).toBeLessThanOrEqual(40);
   });
 });
 
@@ -174,10 +183,15 @@ describe("policy gate (D-143)", () => {
       ["economy", "src/economy/live/rewards.ts", "if (input.score >= 200) add(\"t200\");", "if (input.score >= 180) add(\"t200\");"], // (also a guarded file)
       ["grants", "worker/src/grants.ts", "attendance: { coins: 200, gems: 10, items: 0 },", "attendance: { coins: 300, gems: 10, items: 0 },"],
       ["daily", "src/daily/contract.ts", "export const DAILY_REWARDS_APPROVED = false;", "export const DAILY_REWARDS_APPROVED = true;"],
-      // catalog.ts is released automatically, so its pricing RULES are probed over their whole input domain
+      // pricing rules are probed over their whole input domain (catalog.ts is also guarded, H-2)
       ["economy", "src/economy/live/catalog.ts", "if (i.retired || i.tier === \"special\" || i.tier === \"basic\") return null;", "if (i.retired || i.tier === \"special\" || i.tier === \"basic\") return null;\n  if (i.category === \"board\" && currency === \"gems\") return 1;"],
       ["economy", "src/economy/live/catalog.ts", "const amount = UPGRADE_COINS[i.tier][level - 1];", "const amount = UPGRADE_COINS[i.tier][level - 1] / 10;"],
       ["economy", "src/economy/live/catalog.ts", "return SLOTS.prices[n]?.[currency] ?? null;", "return n > 2 ? 1 : SLOTS.prices[n]?.[currency] ?? null;"],
+      // item DATA outside the guarded file (H-2): a tier or acquisition change, and an id-specific price rule
+      ["economy", "src/economy/live/content-items.ts", 'D("ruby", "epic",', 'D("ruby", "common",'],
+      ["economy", "src/economy/live/content-items.ts", '{ ...glowUp("#5fe3a4"), acquisition: "gems" }', '{ ...glowUp("#5fe3a4"), acquisition: "either" }'],
+      ["economy", "src/economy/live/catalog.ts", "if (i.retired || i.tier === \"special\" || i.tier === \"basic\") return null;", "if (i.retired || i.tier === \"special\" || i.tier === \"basic\") return null;\n  if (i.id.includes(\"ruby\")) return 1;"],
+      ["economy", "src/economy/live/catalog.ts", "export const isDefaultItem = (i: ItemDef) => i.acquisition === \"default\";", "export const isDefaultItem = (i: ItemDef) => i.acquisition === \"default\" || i.tier === \"mythic\";"],
     ];
     for (const [group, file, from, to] of changes) {
       const dir = copy();
@@ -462,6 +476,8 @@ describe("automatic release orchestrator", () => {
     return { code: out.status, text: out.stdout + out.stderr, released: existsSync(releasedFile) ? JSON.parse(readFileSync(releasedFile, "utf8")) : null };
   }
   const msg = (sha: string) => `git:${sha} actions:1/1`;
+  const shortMsg = (sha: string) => `git:${sha.slice(0, 16)} r:1/1`;
+  const truncatedMsg = (sha: string) => `git:${sha} actions:1/1`.slice(0, 50);
 
   it("skips a UI-only commit without releasing", async () => {
     const r = repo(); r.setMain(r.ui);
@@ -491,6 +507,17 @@ describe("automatic release orchestrator", () => {
     expect(missing.code).toBe(1); expect(missing.released).toBeNull();
     const ok = run(r, r.shared, state, {}, await artifact(r, r.shared));
     expect(ok.code).toBe(0); expect(ok.text).toContain("Approved policy: economy=aaaaaaaaaaaa"); expect(ok.released).toMatchObject({ sha: r.shared });
+  });
+  it("reads the short and the truncated release annotation (INT-1 run 46181152673)", async () => {
+    for (const message of [shortMsg, truncatedMsg]) {
+      const r = repo(); r.setMain(r.shared);
+      const out = run(r, r.shared, { message: message(r.base), pages: r.shared.slice(0, 7) + "-x" }, {}, await artifact(r, r.shared));
+      expect(out.code, out.text).toBe(0);
+      expect(out.released).toMatchObject({ sha: r.shared });
+    }
+    const r = repo(); r.setMain(r.shared);
+    const unknown = run(r, r.shared, { message: `git:${"0".repeat(16)} r:1/1`, pages: r.shared.slice(0, 7) + "-x" }, {}, await artifact(r, r.shared));
+    expect(unknown.code).toBe(1); expect(unknown.text).toContain("cannot be resolved"); expect(unknown.released).toBeNull();
   });
   it("waits for Pages and stops when it never arrives", async () => {
     const r = repo(); r.setMain(r.shared);
@@ -527,5 +554,60 @@ describe("automatic release orchestrator", () => {
     writeFileSync(join(good, "bundle/index.js"), "tampered");
     const altered = run(r, r.shared, state, {}, good);
     expect(altered.code).toBe(1); expect(altered.text).toContain("SHA-256"); expect(altered.released).toBeNull();
+  });
+});
+
+/** The release step itself against a fake Cloudflare and a fake wrangler (no network). */
+describe("release step annotation match (INT-1 run 46181152673)", () => {
+  const DEPLOY = join(ROOT, "scripts/ci/deploy-online-worker.mjs");
+  function setup() {
+    const dir = mkdtempSync(join(tmpdir(), "yl-deploy-"));
+    const sh = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8" }).trim();
+    sh("init", "-q", "-b", "main"); sh("config", "user.email", "t@example.test"); sh("config", "user.name", "t");
+    writeFileSync(join(dir, "a.txt"), "a"); sh("add", "-A"); sh("commit", "-qm", "a");
+    const head = sh("rev-parse", "HEAD");
+    const bare = mkdtempSync(join(tmpdir(), "yl-deploy-origin-")); execFileSync("git", ["init", "-q", "--bare"], { cwd: bare });
+    sh("remote", "add", "origin", bare); sh("push", "-q", "origin", "main");
+    mkdirSync(join(dir, "node_modules/.bin"), { recursive: true });
+    writeFileSync(join(dir, "node_modules/.bin/wrangler"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+    writeFileSync(join(dir, "bundle.js"), "export default {};\n");
+    return { dir, head, sha: createHash("sha256").update(readFileSync(join(dir, "bundle.js"))).digest("hex") };
+  }
+  const preload = (reported: string) => `data:text/javascript,${encodeURIComponent(`
+    let n = 0;
+    const dep = (id, v, m) => ({ success: true, result: { deployments: [{ id, versions: [{ percentage: 100, version_id: v }], annotations: { "workers/message": m } }] } });
+    globalThis.fetch = async (url) => {
+      const u = String(url);
+      const body = u.includes("/deployments") ? (n++ === 0 ? dep("11111111-1111-4111-8111-111111111111", "692e00a4-0000-4000-8000-000000000000", "old") : dep("a466a37a-c7d5-4438-af9c-e82c33049750", "f61d242a-7878-4956-89b2-65a906862445", ${JSON.stringify(reported)}))
+        : u.includes("version.json") ? { build: "abcdef1-x" }
+        : u.endsWith("/healthz") ? { ok: true }
+        : u.endsWith("/api/features") ? { signIn: true, economy: true }
+        : u.endsWith("/api/auth/config") ? { google: true } : null;
+      return new Response(JSON.stringify(body), { status: body ? 200 : 404 });
+    };`)}`;
+  const release = (reported: (message: string) => string) => {
+    const { dir, head, sha } = setup();
+    const message = `git:${head.slice(0, 16)} r:46181152673/1`;
+    const out = spawnSync(process.execPath, ["--import", preload(reported(message)), DEPLOY], {
+      cwd: dir, encoding: "utf8",
+      env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: "0".repeat(32), CLOUDFLARE_API_TOKEN: "t", GITHUB_SHA: head, GITHUB_RUN_ID: "46181152673", GITHUB_RUN_ATTEMPT: "1", PAGES_BUILD: "abcdef1-x", EXPECTED_WORKER_VERSION: "692e00a4-0000-4000-8000-000000000000", WORKER_BUNDLE: join(dir, "bundle.js"), WORKER_BUNDLE_SHA256: sha, GITHUB_STEP_SUMMARY: join(dir, "summary.md") },
+    });
+    return { code: out.status, text: out.stdout + out.stderr };
+  };
+  it("matches its own short message, exactly or truncated, and records the deployment", () => {
+    for (const reported of [(m: string) => m, (m: string) => m.slice(0, 30)]) {
+      const out = release(reported);
+      expect(out.code, out.text).toBe(0);
+      expect(out.text).toContain("a466a37a-c7d5-4438-af9c-e82c33049750");
+      expect(out.text).toContain("Public Worker health and feature checks passed.");
+    }
+  });
+  it("still refuses a deployment it cannot attribute to this run", () => {
+    for (const reported of [() => "Rollback", (m: string) => m.slice(0, 12), (m: string) => m.replace("r:46181152673", "r:46181152674")]) {
+      const out = release(reported);
+      expect(out.code).toBe(1);
+      expect(out.text).toContain("could not be matched to this run");
+      expect(out.text).toContain("A write was attempted");
+    }
   });
 });

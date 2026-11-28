@@ -87,8 +87,12 @@ try {
   if (lock.locked) throw new Stop(`Automatic releases are stopped: ${lock.reason}. Investigate, then release once with the manual workflow.`);
 
   const active = await activeDeployment();
-  const released = active.trigger === "rollback" ? null : deployedCommit(active.message);
-  if (!released) throw new Stop(`The active Worker ${active.version} is not a recorded release of this pipeline (dashboard deploy or rollback). Use the manual workflow.`);
+  const recorded = active.trigger === "rollback" ? null : deployedCommit(active.message);
+  if (!recorded) throw new Stop(`The active Worker ${active.version} is not a recorded release of this pipeline (dashboard deploy or rollback). Use the manual workflow.`);
+  // the annotation may carry a 16-hex prefix: resolve it to exactly one commit (ambiguous or unknown ⇒ stop)
+  const resolved = git("rev-parse", "--verify", "--quiet", `${recorded}^{commit}`);
+  const released = resolved.status === 0 ? resolved.stdout.trim() : "";
+  if (!/^[0-9a-f]{40}$/.test(released) || !released.startsWith(recorded)) throw new Stop(`The active release commit ${recorded} cannot be resolved in this repository. Use the manual workflow.`);
   if (git("cat-file", "-e", `${released}^{commit}`).status !== 0 || git("merge-base", "--is-ancestor", released, head).status !== 0) {
     throw new Stop(`The active release commit ${released} is not an ancestor of ${head}. Use the manual workflow.`);
   }

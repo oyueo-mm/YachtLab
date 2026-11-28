@@ -35,7 +35,7 @@ export const GUARDED = [
   // Payout and pricing IMPLEMENTATION: a code change here cannot be proven payout-neutral by a fingerprint
   // (independent verification of #151, H-1), so it keeps the owner's manual approval.
   /^worker\/src\/economy\.ts$/, // ledger, welcome/new-user grants, draw duplicates
-  /^src\/economy\/live\/(config|rewards|draw)\.ts$/, // match rewards, quests, achievements, prices, draw odds
+  /^src\/economy\/live\/(config|rewards|draw|catalog)\.ts$/, // match rewards, quests, achievements, prices, draw odds, price rules (H-2)
   /^worker\/src\/(grants|retention)\.ts$/, // non-match grant engine, retention payouts
   /^src\/economy\/retention\/policy\.ts$/, // attendance / streak amounts
   /^worker\/src\/admin\/grant-port\.ts$/, // admin payouts
@@ -182,10 +182,24 @@ export function gitConfigReader(git, from, to) {
   return (path) => ({ before: show(from, path), after: show(to, path) });
 }
 
-/** The deploy script annotates releases with `git:<sha> actions:<run>/<attempt>`. Anything else ⇒ null. */
+/**
+ * The commit (full SHA or a 16-hex prefix, resolved with git by the caller) recorded by this pipeline's release
+ * annotation, or null. Formats:
+ *  - `git:<16 hex> r:<run>/<attempt>` (current, short enough for Cloudflare's annotation limit);
+ *  - `git:<40 hex> actions:<run>/<attempt>` (before 2026-11-28), and Cloudflare's truncation of it, which keeps the
+ *    full SHA and cuts somewhere inside ` actions:<run>/<attempt>` (INT-1 run 46181152673).
+ * Anything else (dashboard deploys, rollbacks, a bare `git:<sha>`) ⇒ null.
+ */
 export function deployedCommit(message) {
-  const m = /^git:([0-9a-f]{40}) actions:\d+\/\d+$/.exec(message ?? "");
-  return m ? m[1] : null;
+  const text = message ?? "";
+  const short = /^git:([0-9a-f]{16}) r:\d+\/\d+$/.exec(text);
+  if (short) return short[1];
+  const long = /^git:([0-9a-f]{40})( .*)$/.exec(text);
+  if (!long) return null;
+  const rest = long[2];
+  const full = /^ actions:\d+\/\d+$/.test(rest);
+  const truncated = " actions:".startsWith(rest) || /^ actions:\d+(\/\d*)?$/.test(rest);
+  return full || truncated ? long[1] : null;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

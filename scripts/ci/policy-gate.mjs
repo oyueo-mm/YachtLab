@@ -149,9 +149,11 @@ export async function policySnapshot(root = ROOT) {
   return out;
 }
 /**
- * Prices over their whole input domain: priceOf/upgradeCost depend only on an item's category, tier, acquisition,
- * maxLevel, retired flag and price override, so every combination is evaluated on a synthetic item (new items at list
- * price therefore do not change the fingerprint, any pricing rule change does); real items add only their overrides.
+ * Prices: the rules over their whole input domain (synthetic items) AND the economic values of every real item — id,
+ * tier, acquisition, retired, default (free) grant, coin/gem price, upgrade costs, draw exclusion, season. Item data
+ * lives partly outside the guarded catalog.ts (content-items.ts, social/catalog.ts), so a tier, price or free-grant
+ * change there changes this fingerprint (#151 verification H-2). A new shop item therefore needs a ledger entry,
+ * i.e. one owner-approved manual release.
  */
 function priceProbe(catalog, config) {
   const tiers = config.TIERS.map((t) => t.id), categories = catalog.CATEGORIES.map((c) => c.id);
@@ -162,8 +164,8 @@ function priceProbe(catalog, config) {
     rules.push([category, tier, acquisition, retired, catalog.priceOf(item, "coins"), catalog.priceOf(item, "gems"), [0, 1, 2, 3, 4].map((l) => catalog.upgradeCost(item, l)), catalog.upgradeCost({ ...item, maxLevel: 2 }, 1), catalog.upgradeCost({ ...item, maxLevel: 1 }, 1)]);
   }
   const slots = ["emote", "chat"].map((kind) => Array.from({ length: 21 }, (_, owned) => [catalog.slotPrice(kind, owned, "coins"), catalog.slotPrice(kind, owned, "gems")]));
-  const overrides = catalog.ITEMS.filter((i) => i.price).map((i) => [i.id, catalog.priceOf(i, "coins"), catalog.priceOf(i, "gems")]);
-  return { rules, slots, overrides };
+  const items = catalog.ITEMS.map((i) => [i.id, i.category, i.tier, i.acquisition, !!i.retired, catalog.isDefaultItem(i), catalog.priceOf(i, "coins"), catalog.priceOf(i, "gems"), i.maxLevel, [1, 2].map((l) => catalog.upgradeCost(i, l)), !!i.drawExcluded, i.season ?? null, i.rev ?? 1, i.upgradeRev ?? null]);
+  return { rules, slots, items, catalogRev: catalog.CATALOG_REV };
 }
 /** Draw odds without item lists and the version hash over them (which items exist is content; tiers and odds are policy). */
 function strippedOdds(o) {
