@@ -1,0 +1,166 @@
+#!/usr/bin/env node
+/**
+ * Structured task-state records (NEXT-1 4-G, D-147).
+ *
+ * One JSON file per task: docs/context/tasks/<ID>.json. Each thread owns only its own file, so parallel
+ * threads never edit the same record. The record travels with the task's branch; main holds the state of
+ * merged work. This script validates records and builds a cross-branch view so a new session can resume.
+ *
+ *   node scripts/context/task-state.mjs check [dir]          validate every record (CI, no network)
+ *   node scripts/context/task-state.mjs list [dir]           table of records on the current checkout
+ *   node scripts/context/task-state.mjs remote [--json]      records on every origin branch (needs `git fetch`)
+ *
+ * The remote view reports, per task: the newest record across branches, whether the recorded HEAD is still
+ * on the branch, how many commits landed after the record was written, and duplicate active claims.
+ * Records are public (the repository is public): never put private reports, secrets or personal data in them.
+ */
+import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import path from "node:path";
+
+export const TASK_DIR = "docs/context/tasks";
+export const SCHEMA = "yachtlab-task-v1";
+export const STATUSES = ["planned", "in_progress", "blocked", "review", "done", "abandoned"];
+export const ACTIVE = new Set(["planned", "in_progress", "blocked", "review"]);
+export const APPROVAL_STATES = ["not_needed", "pending", "approved", "rejected"];
+export const TEST_RESULTS = ["pass", "fail", "skipped", "not_run"];
+const ID = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*$/;
+const SHA = /^[0-9a-f]{7,40}$/;
+const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z$/;
+// Cheap guard against pasting private material into a public record (D-098). Not a secret scanner.
+const PRIVATE = [/\/mnt\/project-files\/private/i, /\bghp_[A-Za-z0-9]{20,}/, /\bgithub_pat_[A-Za-z0-9_]{20,}/, /\bsk-[A-Za-z0-9-]{20,}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/];
+
+const isStr = (v) => typeof v === "string" && v.trim().length > 0;
+const strList = (v) => Array.isArray(v) && v.every(isStr);
+
+/** Returns a list of problems (empty = valid). `file` is used for the id/filename check. */
+export function validate(record, file = null) {
+  const p = [];
+  if (!record || typeof record !== "object" || Array.isArray(record)) return ["record is not an object"];
+  const r = record;
+  if (r.schema !== SCHEMA) p.push(`schema must be "${SCHEMA}"`);
+  if (!isStr(r.id) || !ID.test(r.id)) p.push("id must look like NEXT1-CONTEXT (capitals, digits, dashes)");
+  else if (file && path.basename(file, ".json") !== r.id) p.push(`file name must be ${r.id}.json`);
+  for (const k of ["goal", "cycle", "track", "thread", "last_success_step"]) if (!isStr(r[k])) p.push(`${k} is required`);
+  if (!STATUSES.includes(r.status)) p.push(`status must be one of ${STATUSES.join(", ")}`);
+  if (!isStr(r.updated_at) || !ISO.test(r.updated_at)) p.push("updated_at must be an ISO UTC time like 2026-11-28T21:00:00Z");
+  if (r.branch !== null && !isStr(r.branch)) p.push("branch must be a branch name or null");
+  if (!Array.isArray(r.prs) || !r.prs.every((n) => Number.isInteger(n) && n > 0)) p.push("prs must be a list of PR numbers");
+  if (r.head !== null && !(isStr(r.head) && SHA.test(r.head))) p.push("head must be a commit SHA (7-40 hex) or null");
+  for (const k of ["depends_on", "remaining", "next_steps"]) if (!strList(r[k])) p.push(`${k} must be a list of strings`);
+  if (Array.isArray(r.depends_on) && r.depends_on.some((d) => !ID.test(d))) p.push("depends_on entries must be task ids");
+  if (!Array.isArray(r.tests)) p.push("tests must be a list");
+  else r.tests.forEach((t, i) => {
+    if (!t || !isStr(t.name) || !TEST_RESULTS.includes(t.result)) p.push(`tests[${i}] needs name and result (${TEST_RESULTS.join("|")})`);
+    if (t && t.sha != null && !SHA.test(t.sha)) p.push(`tests[${i}].sha must be a commit SHA`);
+  });
+  if (!Array.isArray(r.decisions)) p.push("decisions must be a list");
+  else r.decisions.forEach((d, i) => { if (!d || !isStr(d.what) || !isStr(d.why)) p.push(`decisions[${i}] needs what and why`); });
+  if (!Array.isArray(r.approvals)) p.push("approvals must be a list");
+  else r.approvals.forEach((a, i) => { if (!a || !isStr(a.item) || !APPROVAL_STATES.includes(a.state)) p.push(`approvals[${i}] needs item and state (${APPROVAL_STATES.join("|")})`); });
+  const m = r.metrics;
+  if (!m || !Number.isInteger(m.owner_questions) || !Number.isInteger(m.manual_interventions) || m.owner_questions < 0 || m.manual_interventions < 0)
+    p.push("metrics needs owner_questions and manual_interventions (whole numbers ≥ 0)");
+  if (r.status === "done" && Array.isArray(r.remaining) && r.remaining.length) p.push('status "done" but remaining is not empty');
+  if (r.status === "blocked" && !(Array.isArray(r.approvals) && r.approvals.some((a) => a?.state === "pending")) && !isStr(r.blocked_by))
+    p.push('status "blocked" needs blocked_by or a pending approval');
+  const text = JSON.stringify(r);
+  for (const re of PRIVATE) if (re.test(text)) { p.push(`looks like private material (${re.source.slice(0, 24)}…): records are public`); break; }
+  return p;
+}
+
+export function readDir(dir) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).filter((f) => f.endsWith(".json")).sort().map((f) => {
+    const file = path.join(dir, f);
+    try { return { file, record: JSON.parse(readFileSync(file, "utf8")) }; }
+    catch (e) { return { file, record: null, parseError: String(e.message ?? e) }; }
+  });
+}
+
+/** Validates a set of records together: per-record problems plus duplicate ids and duplicate active branch claims. */
+export function checkAll(entries) {
+  const problems = [];
+  const ids = new Map(), branches = new Map();
+  for (const { file, record, parseError } of entries) {
+    if (parseError) { problems.push(`${file}: invalid JSON (${parseError})`); continue; }
+    for (const q of validate(record, file)) problems.push(`${file}: ${q}`);
+    if (record?.id) { if (ids.has(record.id)) problems.push(`${file}: duplicate id ${record.id} (also ${ids.get(record.id)})`); ids.set(record.id, file); }
+    if (record?.branch && ACTIVE.has(record.status)) {
+      if (branches.has(record.branch)) problems.push(`${file}: branch ${record.branch} is already claimed by active task ${branches.get(record.branch)}`);
+      branches.set(record.branch, record.id);
+    }
+  }
+  return problems;
+}
+
+/**
+ * Cross-branch view. `sources` = [{ ref, record, recordCommit, commitsAfter, headOnBranch }].
+ * Picks the newest record per id (updated_at, then ref name) and reports conflicts that need a human/lead look.
+ */
+export function mergeView(sources) {
+  const byId = new Map();
+  for (const s of sources) {
+    if (!s.record?.id) continue;
+    (byId.get(s.record.id) ?? byId.set(s.record.id, []).get(s.record.id)).push(s);
+  }
+  const tasks = [], warnings = [];
+  for (const [id, list] of [...byId].sort(([a], [b]) => a.localeCompare(b))) {
+    list.sort((a, b) => (b.record.updated_at ?? "").localeCompare(a.record.updated_at ?? "") || a.ref.localeCompare(b.ref));
+    const top = list[0];
+    const activeRefs = [...new Set(list.filter((s) => ACTIVE.has(s.record.status) && s.ref !== "main" && s.ref !== "origin/main").map((s) => s.ref))];
+    if (activeRefs.length > 1) warnings.push(`${id}: active on several branches (${activeRefs.join(", ")}) — possible duplicate run`);
+    if (top.headOnBranch === false) warnings.push(`${id}: recorded head ${top.record.head} is not on ${top.ref} (rewritten or wrong SHA)`);
+    if (top.commitsAfter > 0 && ACTIVE.has(top.record.status)) warnings.push(`${id}: ${top.commitsAfter} commit(s) on ${top.ref} after the record was written — record may be stale`);
+    tasks.push({ id, ref: top.ref, status: top.record.status, thread: top.record.thread, branch: top.record.branch, prs: top.record.prs, head: top.record.head, updated_at: top.record.updated_at, next: top.record.next_steps?.[0] ?? "", commitsAfter: top.commitsAfter ?? 0, copies: list.length });
+  }
+  return { tasks, warnings };
+}
+
+const git = (args, cwd) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 << 20 }).trim();
+const tryGit = (args, cwd) => { try { return git(args, cwd); } catch { return null; } };
+
+/** Reads task records from every remote-tracking branch (plus origin/main) without checking anything out. */
+export function collectRemote(cwd = process.cwd(), remote = "origin") {
+  const refs = (tryGit(["for-each-ref", "--format=%(refname:short)", `refs/remotes/${remote}`], cwd) ?? "").split("\n").filter((r) => r && !r.endsWith("/HEAD") && r !== remote);
+  const sources = [];
+  for (const ref of refs) {
+    const files = (tryGit(["ls-tree", "--name-only", `${ref}:${TASK_DIR}`], cwd) ?? "").split("\n").filter((f) => f.endsWith(".json"));
+    for (const f of files) {
+      const file = `${TASK_DIR}/${f}`;
+      const raw = tryGit(["show", `${ref}:${file}`], cwd);
+      let record = null;
+      try { record = JSON.parse(raw); } catch { continue; }
+      const recordCommit = tryGit(["log", "-1", "--format=%H", ref, "--", file], cwd);
+      const commitsAfter = recordCommit ? Number(tryGit(["rev-list", "--count", `${recordCommit}..${ref}`], cwd) ?? 0) : 0;
+      let headOnBranch = null;
+      if (record?.head && SHA.test(record.head)) headOnBranch = tryGit(["merge-base", "--is-ancestor", record.head, ref], cwd) !== null;
+      sources.push({ ref: ref.replace(`${remote}/`, ""), record, recordCommit, commitsAfter, headOnBranch });
+    }
+  }
+  return sources;
+}
+
+function table(rows) {
+  const head = "| 작업 | 상태 | 브랜치 | PR | HEAD | 갱신 | 다음 단계 |\n|---|---|---|---|---|---|---|";
+  const esc = (s) => String(s ?? "").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
+  return [head, ...rows.map((t) => `| ${esc(t.id)} | ${esc(t.status)} | ${esc(t.branch ?? "—")} | ${(t.prs ?? []).map((n) => "#" + n).join(" ") || "—"} | ${esc((t.head ?? "—").slice(0, 7))} | ${esc(t.updated_at)} | ${esc(t.next)} |`)].join("\n");
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const [cmd = "check", ...rest] = process.argv.slice(2);
+  const dir = rest.find((a) => !a.startsWith("--")) ?? TASK_DIR;
+  if (cmd === "check") {
+    const entries = readDir(dir);
+    const problems = checkAll(entries);
+    if (problems.length) { console.error(problems.join("\n")); process.exit(1); }
+    console.log(`TASK_STATE_OK ${entries.length} record(s) in ${dir}`);
+  } else if (cmd === "list") {
+    const rows = readDir(dir).filter((e) => e.record).map(({ record: r }) => ({ ...r, next: r.next_steps?.[0] ?? "" }));
+    console.log(table(rows));
+  } else if (cmd === "remote") {
+    const view = mergeView(collectRemote());
+    if (rest.includes("--json")) console.log(JSON.stringify(view, null, 2));
+    else { console.log(table(view.tasks)); if (view.warnings.length) console.log("\n경고:\n- " + view.warnings.join("\n- ")); }
+  } else { console.error("usage: task-state.mjs check|list|remote [dir] [--json]"); process.exit(2); }
+}

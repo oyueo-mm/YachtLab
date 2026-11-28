@@ -16,6 +16,12 @@ const categories = extractQuoted(source[1], /export const categories = \[([\s\S]
 const pkg = JSON.parse(source[2]);
 const workflows = await list(".github/workflows", ".yml");
 const docFiles = await list("docs/context", ".md");
+// NEXT-1 4-G (D-147): structured task records merged on this checkout. Invalid records fail --check.
+const { readDir, checkAll, TASK_DIR } = await import("./context/task-state.mjs");
+const taskEntries = readDir(path.join(root, TASK_DIR));
+const taskProblems = checkAll(taskEntries);
+if (taskProblems.length) throw Error("작업 상태 기록 오류:\n" + taskProblems.join("\n"));
+const tasks = taskEntries.map(({ record: r }) => ({ id: r.id, status: r.status, track: r.track, branch: r.branch, prs: r.prs, head: r.head, updated_at: r.updated_at, next: r.next_steps[0] ?? "" }));
 const recent = git(["log", "-n", "70", "--pretty=format:%h%x09%as%x09%s"]).split("\n").filter(Boolean).filter((line) => !/chore\(context\):|automation\/context-sync/i.test(line)).slice(0, 10).map((line) => { const [sha, date, ...subject] = line.split("\t"); return { sha, date, subject: subject.join(" ") }; });
 
 const repo = process.env.GITHUB_REPOSITORY ?? "oyueo-mm/YachtLab";
@@ -44,6 +50,7 @@ const manifest = {
   npmScripts: pkg.scripts,
   algorithms, categories,
   documentation: docFiles,
+  tasks,
   workflowFiles: workflows,
   recentSourceCommits: recent,
   recentWorkflowRuns: runs,
@@ -71,6 +78,12 @@ const textLines = [
   "",
   "- 나열된 모델 수: **" + algorithms.length + "개**. 이는 소스에서 선언된 목록이며, 조건부 등록 여부 및 실제 모델 평가 결과를 뜻하지 않음.",
   "- 연구용 별도 탐색/학습 모듈은 공개 AI 목록에 포함되지 않을 수 있음. [기법 도감](../TECHNIQUES.md) 참고.",
+  "",
+  "## 작업 상태 기록 (main에 병합된 것)",
+  "",
+  "- 원본: [docs/context/tasks/](../tasks/README.md). 진행 중인 브랜치의 기록은 `node scripts/context/task-state.mjs remote`로 확인.",
+  "",
+  ...(tasks.length ? ["| 작업 | 상태 | 브랜치 | PR | 갱신 | 다음 단계 |", "|---|---|---|---|---|---|", ...tasks.map((t) => "| " + md(t.id) + " | " + md(t.status) + " | " + md(t.branch ?? "—") + " | " + (t.prs.map((n) => "#" + n).join(" ") || "—") + " | " + md(t.updated_at) + " | " + md(t.next) + " |")] : ["기록 없음."]),
   "",
   "## 저장소에서 발견한 워크플로",
   "",
