@@ -1,0 +1,70 @@
+/* NEXT-1 1-H: floating update notice. Fixed below the top bar, never part of the page flow, so nothing in
+   the layout moves or resizes when it appears. The quick-match popup and reward toasts sit in the bottom
+   corners and the toast stack at the bottom centre, so the top centre stays free for this notice. */
+.update-notice {
+  position: fixed;
+  top: calc(max(var(--mobile-shell-top-height, 60px), env(safe-area-inset-top, 0px)) + 10px);
+  left: 50%;
+  z-index: 65;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: min(420px, calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  margin: 0;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid #c9d8f5;
+  border-radius: 999px;
+  background: #eef4ff;
+  color: #1c3d7a;
+  font-size: 13.5px;
+  box-shadow: 0 8px 24px rgba(28, 61, 122, 0.18);
+  transform: translateX(-50%);
+  animation: update-notice-in 200ms ease-out;
+}
+.update-notice p {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 650;
+}
+.update-notice button {
+  flex: none;
+  min-height: 36px;
+  margin: 0;
+  border-radius: 999px;
+  font-size: 13px;
+}
+.update-notice-reload {
+  padding: 0 14px;
+  border: 0;
+  background: #1c3d7a;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.update-notice-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.update-notice-close:hover { background: rgba(28, 61, 122, 0.1); }
+@keyframes update-notice-in {
+  from { opacity: 0; transform: translate(-50%, -6px); }
+}
+@media (max-width: 760px) {
+  .update-notice button { min-height: 40px; }
+  .update-notice-close { width: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .update-notice { animation: none; }
+}

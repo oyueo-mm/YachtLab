@@ -115,12 +115,12 @@ test("상점 카테고리 사이드바: 9개 상품군 전체 지원, 방향키 
   await page.getByRole("button", { name: "민트 자세히" }).click();
   const dialog = page.getByRole("dialog", { name: "민트 상세" });
   await expect(dialog.locator(".item-detail-status")).toContainText("지금 장착 중");
-  await expect(dialog.getByRole("button", { name: "소리 듣기" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "소리 듣기" })).toHaveCount(0); // throws sound by themselves
   await expect(page.locator(".stage-board")).toHaveCount(1); // exactly one live stage
   // match moments through the FxPreview-shaped stage: a yacht / large straight land as real faces
   await dialog.getByRole("button", { name: "요트 연출" }).click();
   await expect(dialog.locator(".yacht-flash")).toBeVisible();
-  await dialog.getByRole("button", { name: "스트레이트 연출" }).click();
+  await dialog.getByRole("button", { name: "라지 스트레이트 연출" }).click();
   await expect(dialog.locator(".straight-flash")).toBeVisible();
   await dialog.getByRole("button", { name: /인벤토리에서/ }).click();
   await expect(page).toHaveURL(/#inventory$/);
@@ -166,22 +166,21 @@ test("인벤토리 장착 프리셋: 기기에만 저장, 불러올 때 소유 �
   await presets.getByRole("textbox", { name: "새 프리셋 이름" }).fill("번개 세트");
   await presets.getByRole("button", { name: "프리셋으로 저장" }).click();
   await expect(presets.getByText("번개 세트", { exact: true })).toBeVisible();
-  // change the loadout, then load the preset back (a draft only — nothing sent yet)
-  const before = acc.requests.length;
+  // change the loadout (saved on its own), then load the preset back (equipped and saved again)
   await page.getByRole("list", { name: "장착한 아이템" }).getByRole("button", { name: /^주사위/ }).click();
   await page.getByRole("button", { name: "클래식 장착" }).click();
-  await expect(page.getByText("저장하지 않은 변경이 있어요")).toBeVisible();
+  await expect(page.locator(".loadout-save")).toContainText("저장됨");
+  expect(acc.snap.loadout.dice).toBe("dice.classic");
   await presets.getByRole("button", { name: "번개 세트 프리셋 불러오기" }).click();
-  await expect(presets).toContainText("‘번개 세트’ 프리셋을 불러왔어요");
-  expect(acc.requests.length).toBe(before);
+  await expect(presets).toContainText("‘번개 세트’ 프리셋을 불러와 장착했어요");
+  await expect.poll(() => acc.snap.loadout.dice).toBe("dice.thunder");
   // the player no longer owns the die: the preset falls back through validateLoadout
   acc.snap.inventory = acc.snap.inventory.filter((i: any) => i.id !== "dice.thunder");
   acc.snap.loadout = { ...DEFAULT_LOADOUT };
   await page.reload();
   await presets.getByRole("button", { name: "번개 세트 프리셋 불러오기" }).click();
   await expect(presets).toContainText("보유하지 않은 아이템");
-  await page.getByRole("button", { name: "장착 저장" }).click();
-  await expect(page.getByText("장착을 저장했어요")).toBeVisible();
+  await expect(page.locator(".loadout-save")).toContainText("저장됨");
   expect(acc.requests.at(-1)).toMatchObject({ path: "/api/me/loadout", loadout: { dice: "dice.classic", board: "board.storm" } });
   // another account on the same device does not see these presets
   const stored = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("yachtlab.loadout-presets.v1:")));
