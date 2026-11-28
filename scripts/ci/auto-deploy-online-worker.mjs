@@ -11,7 +11,8 @@
  *      release run after the last successful manual release; any history read error also stops.
  *   2. stop: the active 100% Worker is not a recorded release from this pipeline (dashboard deploy or rollback).
  *   3. skip: no Worker input changed between the active release commit and HEAD_SHA (UI/docs-only change).
- *      stop: a guarded input changed (Worker config, DO migrations, runtime vars, economy policy) ⇒ manual release.
+ *      stop: a guarded input changed (Worker config other than plain flag/limit [vars], DO migrations, bindings,
+ *      security vars, admin roles — D-142) ⇒ manual release.
  *   4. skip: main moved past HEAD_SHA (the newer run releases it).
  *   5. wait until the live Pages build is HEAD_SHA (Pages first); stop after 10 minutes.
  *   6. release with scripts/ci/deploy-online-worker.mjs, which re-checks the active version, the live Pages build
@@ -19,7 +20,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
-import { deployedCommit, planRelease } from "./worker-release-plan.mjs";
+import { deployedCommit, gitConfigReader, planRelease } from "./worker-release-plan.mjs";
 import { releaseLock } from "./worker-release-lock.mjs";
 import { verify } from "./worker-artifact.mjs";
 
@@ -89,7 +90,7 @@ try {
     throw new Stop(`The active release commit ${released} is not an ancestor of ${head}. Use the manual workflow.`);
   }
   const changed = git("diff", "--no-renames", "--name-only", released, head).stdout.split("\n").filter(Boolean);
-  const plan = planRelease(changed, artifact.inputs);
+  const plan = planRelease(changed, artifact.inputs, gitConfigReader(git, released, head));
   if (plan.kind === "none") throw new Skip(`No Worker input changed since the active release \`${released}\` (version \`${active.version}\`).`);
   if (plan.kind === "manual") throw new Stop(`Guarded Worker inputs changed (${plan.guarded.join(", ")}). Release this commit with the manual workflow after review.`);
 
@@ -105,7 +106,7 @@ try {
     await new Promise((done) => setTimeout(done, Number(process.env.YL_PAGES_POLL_MS ?? 20_000)));
   }
 
-  summary([`- Commit: \`${head}\``, `- Worker inputs changed since \`${released}\`: ${plan.worker.map((f) => `\`${f}\``).join(", ")}`, `- Bundle (built without credentials): sha256 \`${artifact.bundle.sha256}\``, `- Live Pages build: \`${pages}\``, `- Rollback version: \`${active.version}\``]);
+  summary([`- Commit: \`${head}\``, `- Worker inputs changed since \`${released}\`: ${plan.worker.map((f) => `\`${f}\``).join(", ")}`, ...(plan.vars.length ? [`- Runtime variables changed: ${plan.vars.map((v) => `\`${v}\``).join(", ")}`] : []), `- Bundle (built without credentials): sha256 \`${artifact.bundle.sha256}\``, `- Live Pages build: \`${pages}\``, `- Rollback version: \`${active.version}\``]);
   const release = spawnSync(process.execPath, ["scripts/ci/deploy-online-worker.mjs"], {
     cwd: root,
     stdio: "inherit",

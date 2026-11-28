@@ -2,7 +2,9 @@
 
 > **SEC-1 후속(D-102):** 실패 잠금 판정은 [`worker-release-lock.mjs`](../../scripts/ci/worker-release-lock.mjs)로 강화됐고(전체 이력·재실행·배포 중 취소), 빌드는 자격 증명 없는 `prepare` 작업에서만 한다. 아래 표의 해당 행보다 [SEC-1 CI 후속](./SEC-1-CI-FOLLOWUP.md)이 우선한다.
 
-결정 D-100 · 코드 [`deploy-online-worker-auto.yml`](../../.github/workflows/deploy-online-worker-auto.yml), [`auto-deploy-online-worker.mjs`](../../scripts/ci/auto-deploy-online-worker.mjs), [`worker-release-plan.mjs`](../../scripts/ci/worker-release-plan.mjs) · 테스트 `tests/ci-worker-release.test.ts`
+> **D-143(보호 입력 축소):** 경제·보상 코드와 `[vars]`의 일반 플래그·한도 값 변경은 자동 경로로 배포한다. 수동 승인은 `wrangler.toml`의 `[vars]` 밖 변경(바인딩·DO 마이그레이션 등), 보안 변수, 관리자 역할·권한에만 남는다.
+
+결정 D-100 · D-143 · 코드 [`deploy-online-worker-auto.yml`](../../.github/workflows/deploy-online-worker-auto.yml), [`auto-deploy-online-worker.mjs`](../../scripts/ci/auto-deploy-online-worker.mjs), [`worker-release-plan.mjs`](../../scripts/ci/worker-release-plan.mjs) · 테스트 `tests/ci-worker-release.test.ts`
 
 > 같은 이름의 연구 워크플로 정리(CI-1.2, `workflow_dispatch` 전용)와는 별개다. 이 문서는 Worker 배포만 다룬다.
 
@@ -18,7 +20,7 @@
 | 정지 규칙 | 자동·수동 배포 실행 중 가장 최근 **실패** 이후에 **수동 배포 성공**이 없으면 **정지**. 성공한 자동 실행(비상 정지·변경 없음·main 이동으로 건너뛴 실행 포함)은 잠금을 풀지 않는다 |
 | 기준점 | Cloudflare 100% 활성 버전의 주석 `git:<sha> actions:<run>/<attempt>`(이 파이프라인의 배포 기록). 주석이 없으면(대시보드 배포·롤백) **정지** |
 | 변경 판정 | 활성 배포 커밋 → 이번 커밋 diff ∩ Worker 입력. Worker 입력 = `worker/src/index.ts`의 esbuild 번들 입력(타입 전용 import 제외) + `worker/wrangler.toml`·`worker/tsconfig.json`(번들에 npm 패키지가 생기면 `package*.json`도). 없음 → **건너뜀** |
-| 보호 입력 | `worker/wrangler.toml`(바인딩·DO 마이그레이션·런타임 변수·정리 플래그), `worker/src/economy.ts`, `src/economy/live/{config,rewards,draw}.ts` → **정지**, 수동 배포 |
+| 보호 입력 (D-143) | `worker/wrangler.toml`의 `[vars]` 밖 변경(바인딩·DO 마이그레이션·호환 날짜·관측 설정·새 리소스), 보안 변수(`ALLOWED_ORIGINS`·`APP_URL`·`ADMIN_APPROVAL`·`DAILY_SECRET_FROM`, 이름에 SECRET·TOKEN·KEY·ACCOUNT·AUTH·ORIGIN·URL 등), 데이터 삭제 스위치(`FRIEND_RESIDUE_CLEANUP`, CLEANUP·DELETE·PURGE·WIPE·ERASE·RESIDUE), 엄격하게 읽을 수 없는 설정, `worker/src/admin/roles.ts` → **정지**, 수동 배포. `[vars]`의 `NAME = "value"` 일반 플래그·한도 값만 바뀐 경우와 경제·보상 코드는 **자동**(Summary에 바뀐 변수 이름 기록) |
 | 순서 | main이 이미 다음 커밋이면 건너뜀(다음 실행이 배포). 운영 Pages `version.json`이 이 커밋이 될 때까지 최대 10분 대기(Pages 먼저) |
 | 배포 | 기존 `deploy-online-worker.mjs` 재사용: 쓰기 직전 활성 버전·Pages 빌드·main tip 재확인, 배포 ID·새 UUID·롤백 버전을 Summary에 기록, 공개 헬스·기능·로그인 점검 |
 | 동시성 | 수동·자동 공통 그룹 `yachtlab-online-worker-deploy`, 진행 중 취소 없음 |
@@ -28,13 +30,13 @@ UI·문서만 바뀐 커밋은 Cloudflare에 쓰지 않는다(읽기 1회 후 "N
 
 ## 2. 수동 경로 = 고위험 배포 (별도 운영자 승인 유지)
 
-[`deploy-online-worker.yml`](https://github.com/oyueo-mm/YachtLab/actions/workflows/deploy-online-worker.yml) — 보호 입력 변경(경제 정책·DO 마이그레이션·바인딩·런타임 변수), 롤백 뒤 첫 배포, 자동 정지 해제, 그 밖의 운영자 배포. 입력(`free_plan_confirmed`, `reviewed_sha`, `pages_build`, `active_worker_version`)과 검증은 그대로다.
+[`deploy-online-worker.yml`](https://github.com/oyueo-mm/YachtLab/actions/workflows/deploy-online-worker.yml) — 보호 입력 변경(DO 마이그레이션·바인딩·보안 변수·관리자 권한, D-143), 롤백 뒤 첫 배포, 자동 정지 해제, 그 밖의 운영자 배포. 입력(`free_plan_confirmed`, `reviewed_sha`, `pages_build`, `active_worker_version`)과 검증은 그대로다.
 
 `verify`(자격 증명 없음) → **`approve`**(Environment `worker-production-approval`, Required reviewers, 시크릿 없음) → `deploy`(`worker-production`, 전용 토큰). `approve`는 자기 Environment에 리뷰어 규칙이 실제로 있는지 API로 확인하고 없으면 실패한다(삭제된 Environment를 GitHub가 무보호로 다시 만드는 경우 차단). 자동 경로는 이 Environment를 쓰지 않는다.
 
 ## 3. 별도 승인으로 남는 것
 
-DB(Durable Object) 마이그레이션·바인딩·런타임 변수 변경(보호 입력 → 수동), 대량 데이터 삭제(`FRIEND_RESIDUE_CLEANUP` 등), 경제 정책 변경(보호 입력 + PR 검토), 유료 서비스·결제 설정, 실제 롤백(Cloudflare Deployments). main 보호·필수 `ci-result`, `worker-production` Environment의 main 전용 배포 규칙과 전용 API 토큰은 그대로다.
+DB(Durable Object) 마이그레이션·바인딩·보안 변수·관리자 권한 변경(보호 입력 → 수동), 대량 데이터 삭제(`FRIEND_RESIDUE_CLEANUP` 등, 삭제 스위치 변수 → 수동), 경제 정책·지급액의 중대한 변경(배포는 자동, **PR 병합 전 소유자 승인**), 유료 서비스·결제 설정, 실제 롤백(Cloudflare Deployments). main 보호·필수 `ci-result`, `worker-production` Environment의 main 전용 배포 규칙과 전용 API 토큰은 그대로다.
 
 ## 4. 운영자 1회 설정
 

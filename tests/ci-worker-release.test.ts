@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 // @ts-expect-error plain ESM script without types
-import { GUARDED, deployedCommit, planRelease, workerInputs } from "../scripts/ci/worker-release-plan.mjs";
+import { GUARDED, configChange, deployedCommit, planRelease, workerInputs } from "../scripts/ci/worker-release-plan.mjs";
 // @ts-expect-error plain ESM script without types
 import { releaseLock, LockReadError, MAX_PAGES, PER_PAGE } from "../scripts/ci/worker-release-lock.mjs";
 // @ts-expect-error plain ESM script without types
@@ -30,23 +30,31 @@ describe("Worker inputs (esbuild bundle of worker/src/index.ts)", () => {
 describe("release plan", () => {
   const inputs = ["worker/src/index.ts", "worker/wrangler.toml", "worker/src/economy.ts", "src/online/room.ts", "src/economy/live/config.ts", "src/economy/live/catalog.ts"];
   it("skips UI and docs changes", () => {
-    expect(planRelease(["src/App.tsx", "docs/x.md", "package-lock.json"], inputs)).toEqual({ kind: "none", worker: [], guarded: [] });
+    expect(planRelease(["src/App.tsx", "docs/x.md", "package-lock.json"], inputs)).toEqual({ kind: "none", worker: [], guarded: [], vars: [] });
   });
   it("releases Worker and shared-code changes automatically", () => {
     expect(planRelease(["src/App.tsx", "src/online/room.ts", "src/economy/live/catalog.ts"], inputs)).toMatchObject({ kind: "auto", worker: ["src/online/room.ts", "src/economy/live/catalog.ts"] });
   });
-  it("sends config, migrations, runtime vars and economy policy to the manual workflow", () => {
-    for (const f of ["worker/wrangler.toml", "worker/src/economy.ts", "src/economy/live/config.ts"]) {
-      expect(planRelease(["worker/src/index.ts", f], inputs)).toMatchObject({ kind: "manual", guarded: [f] });
-    }
+  it("sends Worker config to the manual workflow when its contents cannot be compared (fail closed)", () => {
+    expect(planRelease(["worker/src/index.ts", "worker/wrangler.toml"], inputs)).toMatchObject({ kind: "manual", guarded: ["worker/wrangler.toml"] });
+    const broken = () => { throw new Error("git failed"); };
+    expect(planRelease(["worker/wrangler.toml"], inputs, broken)).toMatchObject({ kind: "manual" });
+    expect(planRelease(["worker/wrangler.toml"], inputs, () => ({ before: null, after: 'name = "x"\n' }))).toMatchObject({ kind: "manual" });
   });
-  it("SEC-1 2차 INT-8: C5 grant engine, retention policy, the admin payout path and daily reward approval are guarded", () => {
-    const files = ["worker/src/grants.ts", "worker/src/retention.ts", "src/economy/retention/policy.ts", "worker/src/admin/grant-port.ts", "worker/src/admin/roles.ts", "src/daily/contract.ts"];
-    for (const f of files) expect(planRelease([f], [...inputs, f])).toMatchObject({ kind: "manual", guarded: [f] });
-    // other admin / daily code stays on the automatic path
-    for (const f of ["worker/src/admin/api.ts", "worker/src/daily-api.ts"]) expect(planRelease([f], [...inputs, f])).toMatchObject({ kind: "auto" });
+  it("D-142: economy and reward code is released automatically; admin roles and permissions stay manual", () => {
+    const files = ["worker/src/economy.ts", "src/economy/live/config.ts", "src/economy/live/rewards.ts", "src/economy/live/draw.ts", "worker/src/grants.ts", "worker/src/retention.ts", "src/economy/retention/policy.ts", "worker/src/admin/grant-port.ts", "src/daily/contract.ts", "worker/src/admin/api.ts", "worker/src/daily-api.ts"];
+    for (const f of files) expect(planRelease([f], [...inputs, f])).toMatchObject({ kind: "auto", guarded: [] });
+    expect(planRelease(["worker/src/admin/roles.ts"], [...inputs, "worker/src/admin/roles.ts"])).toMatchObject({ kind: "manual", guarded: ["worker/src/admin/roles.ts"] });
+  });
+  it("D-142: a flag-only edit of the real wrangler.toml is automatic, with the changed variables reported", () => {
+    const real = readFileSync(join(ROOT, "worker/wrangler.toml"), "utf8");
+    const flipped = real.replace('SOCIAL_V2 = "off"', 'SOCIAL_V2 = "on"').replace('MAX_ROOMS = "50"', 'MAX_ROOMS = "40"');
+    expect(flipped).not.toBe(real);
+    const read = () => ({ before: real, after: flipped });
+    expect(planRelease(["worker/wrangler.toml", "src/online/room.ts"], inputs, read)).toEqual({ kind: "auto", worker: ["worker/wrangler.toml", "src/online/room.ts"], guarded: [], vars: ["MAX_ROOMS", "SOCIAL_V2"] });
   });
   it("every guarded pattern matches a real Worker input (no dead entries)", async () => {
+    expect(GUARDED).toHaveLength(2);
     const real = await workerInputs();
     for (const re of GUARDED) expect(real.some((f: string) => re.test(f)), String(re)).toBe(true);
   }, 60_000);
@@ -54,6 +62,57 @@ describe("release plan", () => {
     const sha = "ddf208f1800e859afd61d330bd6ae322b207d5c5";
     expect(deployedCommit(`git:${sha} actions:46113118303/1`)).toBe(sha);
     for (const m of [undefined, "", "Rollback to 837e6a1e", `git:${sha}`, `git:${sha.slice(0, 7)} actions:1/1`]) expect(deployedCommit(m)).toBeNull();
+  });
+});
+
+describe("Worker config change classification (D-142)", () => {
+  const real = readFileSync(join(ROOT, "worker/wrangler.toml"), "utf8");
+  const edit = (from: string, to: string) => { expect(real).toContain(from); return configChange(real, real.replace(from, to)); };
+  it("treats identical files and comment-only edits as no config change", () => {
+    expect(configChange(real, real)).toEqual({ kind: "same", vars: [] });
+    expect(configChange(real, real.replace("# Workers Free supports", "# Workers Free (still) supports") + "\n# trailing note\n")).toEqual({ kind: "same", vars: [] });
+  });
+  it("allows plain flag and limit variables to change, appear or disappear", () => {
+    expect(edit('DAILY = "off"', 'DAILY = "on"')).toEqual({ kind: "vars", vars: ["DAILY"] });
+    expect(edit('NOTICES = "off"', 'NOTICES = "off"\nRETENTION = "on"')).toEqual({ kind: "vars", vars: ["RETENTION"] });
+    expect(edit('MAILBOX = "off"\n', '')).toEqual({ kind: "vars", vars: ["MAILBOX"] });
+  });
+  it("keeps bindings, migrations and other settings on the manual path", () => {
+    for (const [from, to] of [
+      ['tag = "v6"', 'tag = "v7"'],
+      ['new_sqlite_classes = ["DailyBoard"]', 'new_sqlite_classes = ["DailyBoard", "X"]'],
+      ['name = "HUB"', 'name = "HUB2"'],
+      ['compatibility_date = "2026-11-01"', 'compatibility_date = "2026-12-01"'],
+      ['workers_dev = true', 'workers_dev = false'],
+      ['invocation_logs = false', 'invocation_logs = true'],
+      ['[vars]', '[[migrations]]\ntag = "v7"\ndeleted_classes = ["FriendIndex"]\n\n[vars]'],
+      ['[vars]', '[[r2_buckets]]\nbinding = "B"\nbucket_name = "b"\n\n[vars]'],
+    ]) expect(edit(from, to).kind, from).toBe("guarded");
+  });
+  it("keeps security variables, anything secret-like and data-deleting switches on the manual path", () => {
+    expect(edit('ALLOWED_ORIGINS = "https://oyueo-mm.github.io"', 'ALLOWED_ORIGINS = "https://oyueo-mm.github.io,https://evil.example"')).toMatchObject({ kind: "guarded" });
+    expect(edit('APP_URL = "https://oyueo-mm.github.io/YachtLab/"', 'APP_URL = "https://evil.example/"')).toMatchObject({ kind: "guarded" });
+    expect(edit('ADMIN_APPROVAL = "two-person"', 'ADMIN_APPROVAL = "single"')).toMatchObject({ kind: "guarded" });
+    for (const name of ["DAILY_SECRET_FROM", "AUTH_SECRET", "ADMIN_ACCOUNTS", "CF_API_TOKEN", "SIGNING_KEY", "GOOGLE_CLIENT_ID_URL", "FRIEND_RESIDUE_CLEANUP", "ACCOUNT_PURGE", "MATCH_DELETE"]) {
+      expect(edit('SOCIAL_V2 = "off"', `SOCIAL_V2 = "off"\n${name} = "x"`), name).toMatchObject({ kind: "guarded" });
+    }
+    // a flag change bundled with a security change is still manual
+    expect(configChange(real, real.replace('DAILY = "off"', 'DAILY = "on"').replace('ADMIN_APPROVAL = "two-person"', 'ADMIN_APPROVAL = "x"'))).toMatchObject({ kind: "guarded", vars: ["ADMIN_APPROVAL", "DAILY"] });
+  });
+  it("fails closed on anything it cannot read strictly", () => {
+    for (const [from, to] of [
+      ['SOCIAL_V2 = "off"', 'SOCIAL_V2 = "off" # on soon'],
+      ['SOCIAL_V2 = "off"', "SOCIAL_V2 = 'off'"],
+      ['SOCIAL_V2 = "off"', 'SOCIAL_V2 = """off"""'],
+      ['SOCIAL_V2 = "off"', 'SOCIAL_V2 = { a = 1 }'],
+      ['SOCIAL_V2 = "off"', 'SOCIAL_V2 = "off"\nSOCIAL_V2 = "on"'],
+      ['SOCIAL_V2 = "off"', 'social_v2 = "on"'],
+      ['APP_URL', '[vars]\nAPP_URL'],
+      ['[vars]', '[env.production.vars]\nX = "1"\n\n[vars]'],
+      ['[vars]', 'vars.X = "1"\n[vars]'],
+    ]) expect(edit(from, to).kind, to).toBe("guarded");
+    expect(configChange(null, real).kind).toBe("guarded");
+    expect(configChange(real, undefined).kind).toBe("guarded");
   });
 });
 
@@ -221,7 +280,7 @@ describe("automatic release orchestrator", () => {
     sh(dir, "init", "-q", "-b", "main");
     sh(dir, "config", "user.email", "t@example.test"); sh(dir, "config", "user.name", "t");
     write("worker/src/index.ts", 'import { rule } from "../../src/shared";\nexport default { fetch: () => new Response(rule) };\n');
-    write("worker/wrangler.toml", 'name = "x"\n');
+    write("worker/wrangler.toml", 'name = "x"\n[vars]\nX = "1"\n');
     write("src/shared.ts", 'export const rule = "a";\n');
     write("src/ui.ts", 'export const ui = 1;\n');
     write("scripts/ci/deploy-online-worker.mjs", 'import { writeFileSync } from "node:fs";\nwriteFileSync("released.json", JSON.stringify({ sha: process.env.GITHUB_SHA, rollback: process.env.EXPECTED_WORKER_VERSION, pages: process.env.PAGES_BUILD, bundleSha: process.env.WORKER_BUNDLE_SHA256, bundle: process.env.WORKER_BUNDLE?.endsWith("bundle/index.js") }));\nprocess.exit(Number(process.env.FAKE_RELEASE_EXIT ?? 0));\n');
@@ -229,11 +288,12 @@ describe("automatic release orchestrator", () => {
     const base = commit("base");
     write("src/ui.ts", 'export const ui = 2;\n'); const ui = commit("ui only");
     write("src/shared.ts", 'export const rule = "b";\n'); const shared = commit("shared rule");
-    write("worker/wrangler.toml", 'name = "x"\n[vars]\nX = "1"\n'); const config = commit("config");
+    write("worker/wrangler.toml", 'name = "x"\n[vars]\nX = "2"\n'); const flag = commit("flag only");
+    write("worker/wrangler.toml", 'name = "x"\n[[migrations]]\ntag = "v1"\n[vars]\nX = "2"\n'); const config = commit("config");
     const bare = mkdtempSync(join(tmpdir(), "yl-auto-origin-"));
     sh(bare, "init", "-q", "--bare");
     sh(dir, "remote", "add", "origin", bare);
-    return { dir, base, ui, shared, config, setMain: (sha: string) => sh(dir, "push", "-qf", "origin", `${sha}:refs/heads/main`) };
+    return { dir, base, ui, shared, flag, config, setMain: (sha: string) => sh(dir, "push", "-qf", "origin", `${sha}:refs/heads/main`) };
   }
   const PRELOAD = `data:text/javascript,${encodeURIComponent(`
     const s = JSON.parse(process.env.FAKE_STATE);
@@ -279,6 +339,13 @@ describe("automatic release orchestrator", () => {
     expect(out.code).toBe(0);
     expect(out.released).toMatchObject({ sha: r.shared, rollback: "a765423b-ffd4-4197-8c3c-a205378ea6cf", pages: r.shared.slice(0, 7) + "-x", bundle: true });
     expect(out.released.bundleSha).toMatch(/^[0-9a-f]{64}$/);
+  });
+  it("D-142: releases a flag-only Worker config change automatically and names the variables", async () => {
+    const r = repo(); r.setMain(r.flag);
+    const out = run(r, r.flag, { message: msg(r.shared), pages: r.flag.slice(0, 7) + "-x" }, {}, await artifact(r, r.flag));
+    expect(out.code).toBe(0);
+    expect(out.text).toContain("Runtime variables changed: `X`");
+    expect(out.released).toMatchObject({ sha: r.flag });
   });
   it("waits for Pages and stops when it never arrives", async () => {
     const r = repo(); r.setMain(r.shared);

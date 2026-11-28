@@ -642,6 +642,8 @@ C3·A3·A5·A4·C4.2와 문서 PR #112·#121·#122를 하나의 통합 PR(#134)�
 
 일반 제품 업데이트는 PR → 필수 `ci-result` → main 병합 → Pages 배포 → (Worker 입력이 바뀐 경우만) Worker 자동 배포로 운영자 승인 없이 진행한다. Worker 입력은 `worker/src/index.ts`의 실제 번들 입력과 Worker 설정이며, UI·문서만 바뀐 커밋은 Cloudflare에 쓰지 않는다. 기준점은 활성 배포에 기록된 `git:<sha>` 주석이고, 주석 없는 배포(대시보드·롤백), 보호 입력(`wrangler.toml`의 바인딩·DO 마이그레이션·런타임 변수, 경제 원장·정책), 자동·수동 배포 실패는 자동 경로를 정지시키며 그 뒤의 수동 배포 성공으로만 재개한다(건너뛴 자동 실행은 잠금을 풀지 않는다). 수동 경로는 고위험 배포용으로 `worker-production-approval` Environment의 Required reviewers 승인을 유지한다. 실패한 배포는 재시도하지 않는다. `WORKER_PRODUCTION_DEPLOY_ENABLED`는 상시 `true`, 비상시 `false`. `worker-production` Environment(main 전용·전용 토큰)와 main 보호는 유지하고 그 Environment의 Required reviewers만 제거한다. 실제 롤백·대량 삭제·경제 정책·유료 설정은 계속 별도 승인. [CI-1.2 Worker 자동 배포](../operations/CI-1-2-WORKER-AUTO-DEPLOY.md)
 
+> **D-143으로 보호 입력 축소:** 경제·보상 코드와 `[vars]`의 일반 기능 플래그·한도 값 변경은 자동 경로로 옮겼다. 수동 승인 경로 자체는 그대로다.
+
 ## D-134. [구 FX1-D1] 주사위 재질은 하나의 표에서 렌더링과 충돌음을 함께 정한다 (2026-11-28, FX-1)
 
 `src/dice3d/dice-material.ts`가 기존 외형 필드(pattern·finish·id)만으로 재질(플라스틱·레진·목재·금속·유리·보석·석재·얼음·용암·복합재·자기 11종)을 정하고, 3D 렌더러(거칠기·금속·클리어코트·박막·광택·투명·표면 요철·음각 눈)와 기본 충돌음(`diceMaterial`)이 같은 표를 읽는다. 카탈로그 데이터·가격·등급·획득 조건·특수 효과 정의는 바꾸지 않는다. 기존 소리 매핑은 유지하고, 매핑이 없어 플라스틱으로 떨어지던 광택·번개·심연·꽃·벚꽃·로열 주사위만 새 `resin` 음색을 쓴다. [FX1](./FX1-DICE-BOARD-SOUND-2026-11-28.md)
@@ -894,3 +896,14 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 - **차단은 친구 요청·초대·빠른 대전(SOC-1-F1)·친구 방 코드 입장(SOC-3)에 모두 적용한다.** 거절 문구는 일반 문구로, 누가 차단했는지 드러내지 않는다.
 - **게스트 이용 방식은 유지한다.** 게스트는 신원을 확인할 수 없어 차단을 적용할 수 없다(알려진 한계). 회원 전용 방 같은 새 기능은 추가하지 않는다.
 
+## D-143. Worker 수동(고위험) 배포는 되돌릴 수 없는 설정과 보안·권한 변경에만 쓴다 (2026-11-28, 소유자 결정 · D-100 축소)
+
+**상태: 신규(PR 병합 후 적용).** 소유자가 "1번 진행"으로 보호 입력 축소를 승인했다. D-100의 자동 배포 흐름, 실패 잠금(D-102), 자격 증명 없는 빌드, `worker-production-approval` 수동 승인 Environment, 비상 정지 변수, main 보호는 그대로 둔다. 바뀌는 것은 자동 경로를 멈추고 수동 승인을 요구하는 **보호 입력의 범위**뿐이다.
+
+- **수동으로 남는 것:** `worker/wrangler.toml`에서 `[vars]` 밖의 모든 변경(Durable Object 바인딩·마이그레이션, 호환 날짜, 관측·라우팅 설정, 새 리소스), 보안 변수(`ALLOWED_ORIGINS`·`APP_URL`·`ADMIN_APPROVAL`·`DAILY_SECRET_FROM`과 이름에 SECRET·TOKEN·KEY·ACCOUNT·AUTH·ORIGIN·URL 등이 들어간 변수), 데이터를 지우는 스위치(`FRIEND_RESIDUE_CLEANUP`, 이름에 CLEANUP·DELETE·PURGE·WIPE·ERASE·RESIDUE가 들어간 변수. 비가역 삭제는 소유자 승인 대상), 엄격하게 읽을 수 없는 설정(여러 줄 문자열, 행 끝 주석, 인라인 표, 환경별 `vars` 등. 판단 불가 = 수동), 관리자 역할·권한(`worker/src/admin/roles.ts`, 프로젝트 지침상 권한 변경은 소유자 승인 대상).
+- **자동으로 옮긴 것:** 경제 원장·정책(`worker/src/economy.ts`, `src/economy/live/{config,rewards,draw}.ts`), C5 지급 엔진·재방문 보상(`worker/src/{grants,retention}.ts`, `src/economy/retention/policy.ts`), 관리자 지급 경로(`worker/src/admin/grant-port.ts`), 일일 보상 승인 상수(`src/daily/contract.ts`), `[vars]`의 일반 기능 플래그·한도 값(`NAME = "value"` 한 줄 형식) 변경·추가·삭제. 자동 배포 Summary에 바뀐 변수 이름이 남는다.
+- **근거:** 실제 수동 배포가 필요했던 이유의 대부분이 경제 코드나 플래그 변경이었고, 이것들은 PR·`ci-result`·독립 검증으로 검토되며 다음 커밋으로 되돌릴 수 있다. DO 마이그레이션·바인딩은 적용 뒤 되돌릴 수 없고, 보안 변수와 권한은 잘못되면 즉시 노출되므로 사람 승인을 남긴다. 판정은 실패 시 수동 쪽으로 닫힌다(fail closed).
+- **남는 통제:** 실제 재화 지급액·경제 정책의 중대한 변경, 유료 설정, 개인정보 정책은 배포 경로와 무관하게 **PR 병합 전 소유자 승인** 대상이다(프로젝트 지침 §3). 배포 경로가 자동이 되었을 뿐 정책 승인은 줄지 않았다. 독립 검증 스레드 분리(지침 §4)도 그대로다.
+- **후속:** 수동 워크플로 파일 머리 주석의 "economy policy" 문구는 INT-1 수동 배포 진단이 끝난 뒤 별도로 고친다(그동안 배포 워크플로 파일은 건드리지 않음).
+
+코드 [`worker-release-plan.mjs`](../../scripts/ci/worker-release-plan.mjs)(`GUARDED`, `configChange`) · 테스트 `tests/ci-worker-release.test.ts` · [CI-1.2 Worker 자동 배포](../operations/CI-1-2-WORKER-AUTO-DEPLOY.md)
