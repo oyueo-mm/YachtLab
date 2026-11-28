@@ -1,11 +1,64 @@
 # YachtLab 맥락 허브
 
-> 새 채팅, 새 개발 도구, 새 팀원이 **이 페이지부터** 읽도록 만든 단일 진입점.
-> 원본은 GitHub 저장소의 docs/context/이며, Wiki가 연결되면 이 문서를 동기화한다.
-- [C2-GAME-REVIEW](./C2-GAME-REVIEW.md) — 모델 비교, 첫 굴림·재굴림 운, 기보 연결, A5 데이터 계약.
+> 전체 문서 목차. 진입점은 [CONTEXT.md](../../CONTEXT.md), 작업 지침은 [AGENTS.md](../../AGENTS.md)다. 이 페이지는 GitHub Wiki의 Home으로 복사된다.
 > 원칙: 실제 코드와 실험 증거 > 재현 가능 보고서 > 연구 제안. 실험 전 가설을 성과처럼 기록하지 않는다.
 
-## 30초 만에 현재 프로젝트 파악
+## 현행 문서 (먼저 읽기)
+
+| 문서 | 내용 |
+|---|---|
+| [STATUS](./STATUS.md) | 현재 운영 버전·기능 플래그·진행 중인 사이클·차단 항목 (현재 사실만) |
+| [POLICIES](./POLICIES.md) | 지금 효력이 있는 결정의 분야별 색인, 대체·폐기된 결정, 결정 번호 규칙 |
+| [LESSONS](./LESSONS.md) | 반복된 실패와 재발 방지 지침 |
+| [작업 상태 기록](./tasks/README.md) | 작업별 JSON 상태(브랜치·HEAD·테스트·다음 단계), 재개 절차 |
+| [DECISIONS](./DECISIONS.md) | 결정 원문과 이력(덧붙이기 전용) |
+| [CURRENT_STATE](./_generated/CURRENT_STATE.md) | 코드·Git·Actions에서 자동 추출한 상태 |
+
+아래 "주제별 색인"과 연구 문서 목록은 기능·연구별 **역사 기록**이다. 각 문서의 상태 표기(미배포·병합 대기 등)는 작성 당시 기준이며 현재 운영 여부는 STATUS가 우선한다. "Codex용"·"Codex 담당" 표기는 과거 역할 분담이다(D-146).
+
+## 주제별 색인
+
+> CONTEXT.md에 쌓여 있던 기능별 진입 안내를 그대로 옮겼다(2026-11-28, NEXT1-CONTEXT). 최신 항목이 위에 있다.
+
+> **관리자 페이지·사용자 제안·운영 보상(ADMIN-1/FEEDBACK-1, 2026-11-28)** → [ADMIN-FEEDBACK](../admin/ADMIN-FEEDBACK.md) (D-107~D-111). 쓰기·게시판 기본 꺼짐, SEC-1 검증 전 활성 금지.
+
+> **오늘의 요트·오늘의 전략 퍼즐·일일 랭킹(LIVE-1, 운영 비공개)** → [DAILY-LIVE-1](./DAILY-LIVE-1.md) (D-117~D-122).
+
+> **제품 방향·백로그·병렬 트랙·아이디어 보관(2026-11-28)** → [PRODUCT-PLAN](./PRODUCT-PLAN.md) · [PRODUCT-BACKLOG](./PRODUCT-BACKLOG.md) · [PARALLEL-PLAN](./PARALLEL-PLAN.md) · [IDEAS](./IDEAS.md). 게임 UI/UX 품질(UI-1): [UI-1 기록](./UI-1-GAME-UX-2026-11-28.md) (D-129, 임시).
+>
+> **온라인 요트다이스 제품 개편** → [브랜드, 메뉴, 검색 및 배포 인수인계](./ONLINE-YACHT-PRODUCT.md).
+>
+> **주사위 재질·움직임 반응·사운드·미리보기 인터페이스(FX-1, 2026-11-28)**: 재질 11종(렌더러와 충돌음 공용 표), 둥근 모서리·음각 눈·반사, Lv.2 움직임 반응 발광, 라운드로빈 충돌음, 보드 Lv.1 재질, 재질 단계(저사양), 상점·경기 공용 `FxPreview` → [FX1-DICE-BOARD-SOUND](./FX1-DICE-BOARD-SOUND-2026-11-28.md), [UI-2 연동](./FX1-PREVIEW-INTEGRATION.md) (D-134~D-137 (임시 번호, INT-1 통합 시 최종 번호 부여)).
+
+> **상점·뽑기·인벤토리 개편(UI-2, 2026-11-28): 캐러셀·사이드바·검색/필터·2열 상세·프리셋·컬렉션 진행도, FX-1 FxPreview 연동 계획** → [UI-2-SHOP-INVENTORY](./UI-2-SHOP-INVENTORY.md) (D-130~D-133).
+>
+> **콘텐츠 확장(2026-11-27): 1인 플레이·개인 기록, 게임 프로필, 테마 컬렉션 10종·신규 11종·시너지, 기간 한정, 상점·뽑기 안내, 오디오 믹스, 모바일** → [COLLECTIONS-2026-11-27](./COLLECTIONS-2026-11-27.md), [연승 검토](./STREAK-REVIEW-2026-11-27.md), [오디오 믹스](../audio/MIX.md) (D-074~D-078). 워커 수동 배포 전에는 1인 기록 계정 보관·신규 상품 판매가 대기 상태.
+>
+> **게임 완성도·꾸미기 개편(주사위 30·보드 20·이모티콘 41 강화 연출, 설정 시트, 자체 작곡 BGM, 키보드 단축키, 규칙·FAQ 개편)** → [POLISH-2026-11-26](./POLISH-2026-11-26.md) (D-068~D-073).
+>
+> **검색엔진 등록·수집 자동화(IndexNow Bing·네이버, 콘텐츠 lastmod, 배포 후 검증)** → [SEO-AUTOMATION](./SEO-AUTOMATION.md) (D-067).
+> **검색 콘텐츠 및 공개 AI 연구** → [검색어·경쟁 페이지 조사](./SEARCH-INTENT-2026-11-26.md), [한국어 연구 보고서](https://oyueo-mm.github.io/YachtLab/research/), [English research report](https://oyueo-mm.github.io/YachtLab/research/en/).
+>
+> **제품 개선·성장 기반(2026-11-26: CI 샤드, 게임판 중심 UI, 비회원 상점, SEO 페이지·계산기, 공유, UTM)** → [GROWTH-2026-11-26](./GROWTH-2026-11-26.md) (D-060~D-065, 완료/미완료 구분).
+
+> **AI 승률 연구(Win DP v5, 정확 PMF·정확 2인 종반)** → [V5-APEX-RESEARCH](./V5-APEX-RESEARCH.md) (연구 브랜치, 기본 AI 불변, D-V5-1). 확증: v5-R vs Win DP v2 **50.626%**(100k, 99% CI 50.372–50.879), vs v3 50.479%, vs DP Expert 51.223%.
+> **AI 승률 연구(Win DP v6, 정책군 롤아웃·전 구간 BR·WASM)** → [V6-APEX-RESEARCH](./V6-APEX-RESEARCH.md) (연구 브랜치, 기본 AI 불변, D-V6-1). **v6-P가 v5-R과의 직접 대결에서 50.131%(9511, 10만 경기)·50.209%(9512 재현)로 작지만 유의하게 우위**(공통 상대 v2 이득은 미확정). 실행 최적화: WASM PMF 생성기(TS와 비트 동일, 브라우저 워커 8.1 s), 로더 RSS 677→379 MB, Float32 결정 손실 0.
+> **AI 승률 연구(Win DP v7, 상대 반응 정지가치)** → [V7-APEX-RESEARCH](./V7-APEX-RESEARCH.md) (연구 브랜치, 기본 AI 불변, D-V7-1). v7-I1RO vs v6-P: 9531 50.091%(Holm 미달)·재현 9541 50.136%(유의).
+> **AI 연구 현황(2026-11-26): 잠정 종료** — 매우 어려움 v4-D 유지, v5-R·I2RO1 교체 보류(D-V7-6). 최종 후보 I2RO1은 v4-D 대비 확증(50.55%), v5-R과는 대국상 동등. → [V7-APEX-RESEARCH](./V7-APEX-RESEARCH.md) §9–11, [V7-PRODUCT-HANDOFF](./V7-PRODUCT-HANDOFF.md).
+> **AI 제품 통합(v5-R·WASM 은행·분석 API v6)** → [V6-INTEGRATION-HANDOFF](./V6-INTEGRATION-HANDOFF.md).
+>
+> **재방문 보상(출석·일일 경기·연속 활동·연승)·공통 보상 지급 엔진·SEC-1 경제 항목** → [C5 연구](../economy/C5-RETENTION-RESEARCH.md), [지급 계약](../economy/c5/REWARD-GRANT-CONTRACT.md) (D-103, 금액 미승인·비활성).
+>
+> **재화·상점·퀘스트·업적을 다룬다면** [실서비스 경제](../economy/LIVE-ECONOMY.md)부터(M3i-W30 실제 구현·원장·가격표·퀘스트·업적, 결정 D-040~D-042). 연구 배경: [경제 연구 보고서](../economy/ECONOMY-RESEARCH.md)(D-029~D-037).
+>
+> **온라인 친구 다인전(2~20명, 동시 진행)** → [MULTIPLAYER](../online/MULTIPLAYER.md)(D-044).
+>
+> **빠른 대전·관전방·서버 AI 대전** → [MATCHMAKING](../online/MATCHMAKING.md)·[SERVER-AI-MATCH](../online/SERVER-AI-MATCH.md)(D-038·D-039).
+>
+> **게임·온라인·계정 기능을 개발한다면** 먼저 [제품 개발 현황](./PRODUCT-2026-11-24.md)을 읽으세요(제품 Phase 1~10, 완료/미검증/외부 설정 필요, 배포 기록).
+> **게임 리뷰** → [AI-REVIEW](./AI-REVIEW.md) · [C2-GAME-REVIEW](./C2-GAME-REVIEW.md) — 모델 비교, 첫 굴림·재굴림 운, 기보 연결, A5 데이터 계약.
+
+## 30초 만에 AI 연구 파악
 
 - 프로젝트: Nintendo-style **Yacht Dice**, 12카테고리, 주사위 5개, 최대 3회 굴림, 상단 63점 이상 +35점.
 - 목적 1: **단독 기대점수** 최대화. 기본 기준선 DP Expert, 완전 게임 DP 계산의 초기 기대점수 **191.760879752165점**.
@@ -30,7 +83,7 @@
 
 **[Win DP v7 연구 — 상대 1턴 반응 정지가치·정확 결정 손실 벤치마크 (2026-11-25)](./V7-APEX-RESEARCH.md)** — v7-I1/I1RO, regret 벤치마크, 사전 등록 확증(v6-P 대비 9531 50.091% Holm 미달, 재현 9541 50.136% 유의).
 
-**[v6 제품 통합 인수인계 (Codex용)](./V6-INTEGRATION-HANDOFF.md)** — v5-R·WASM 은행 생성기·Float32/INT16 은행 형식·분석 API v6 통합 계약과 점검 목록.
+**[v6 제품 통합 인수인계 (과거 Codex용, 보류)](./V6-INTEGRATION-HANDOFF.md)** — v5-R·WASM 은행 생성기·Float32/INT16 은행 형식·분석 API v6 통합 계약과 점검 목록.
 
 **[Win DP v3.1 연구 계획·한계·독립 실험](./V31-RESEARCH.md)** — 3턴 v3와 마지막 1턴 정확 BR을 결합한 연구용 후보. 결과는 자동 검증 후 [_generated/V31-LATEST.md](./_generated/V31-LATEST.md)에 기록되며 **현재 SOTA 주장이 아님**.
 
