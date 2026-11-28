@@ -35,7 +35,7 @@ OWNER 계획 "NEXT-1 — 제품 개선·게스트 경제·신규 기능 활성�
 | DRAW · ITEM · THUMB · INV · PREVIEW · MATCH · REVIEW · UI | Phase 1 제품 UX (P0: 이모티콘 썸네일, 업데이트 알림 레이아웃, 매칭 팝업 넘침) | `tasks/NEXT1-<트랙>.json` |
 | GUEST-R · GUEST-I | Phase 2 게스트 경제 연구·게스트 지갑 (승인 전 실제 재화 지급 없음) | 〃 |
 | SEC · ACT | Phase 3 잔여 보안(RA-SO-1~4, RA-ADM-1~3, RA-DE-1, ADM-2, INT-6)·기능 활성화 | 〃 |
-| CONTEXT · BRIDGE · DEVOPS | Phase 4 맥락 문서·ChatGPT 연동·배포/운영 자동화 | 〃 |
+| CONTEXT · DEVOPS | Phase 4 맥락 문서·배포/운영 자동화 (BRIDGE = ChatGPT–Claude 자동 연동은 범위에서 제외, D-221) | 〃 |
 
 트랙 목록은 계획 §5 기준이며 총괄이 다시 묶을 수 있다. 실제 진행 상태는 `node scripts/context/task-state.mjs remote`(모든 원격 브랜치의 기록 대조)로 확인한다.
 

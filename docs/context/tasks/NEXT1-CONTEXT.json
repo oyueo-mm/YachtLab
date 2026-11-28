@@ -10,7 +10,7 @@
   "prs": [
     155
   ],
-  "head": "397690f",
+  "head": "8646338",
   "last_success_step": "독립 재검증 통과(397690f), D-220 반영",
   "tests": [
     {
@@ -52,6 +52,10 @@
     {
       "what": "OWNER 2차 승인 정책(21:14 UTC)을 D-220(총괄 범위)으로 기록하고 AGENTS·POLICIES·STATUS의 개입 목록을 하나로 맞춤",
       "why": "CONTEXT 범위(D-146~149)를 다 썼고, OWNER 정책은 총괄 범위가 맞음"
+    },
+    {
+      "what": "BRIDGE 범위 제외를 D-221로 기록, 역할표·STATUS·POLICIES·AUTOMATION 반영",
+      "why": "OWNER 지시 21:16 UTC"
     }
   ],
   "approvals": [
@@ -67,5 +71,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-28T21:17:00Z"
+  "updated_at": "2026-11-28T21:18:00Z"
 }

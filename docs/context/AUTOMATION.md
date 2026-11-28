@@ -26,7 +26,7 @@ GitHub에 있는 정보를 다음 채팅에서 다시 설명할 필요 없이 �
 
 ## 자동으로 할 수 없는 일
 
-- ❌ 새 ChatGPT·Claude 대화 내용을 자동 열람/수집하거나 GitHub로 보내기 (ChatGPT→Claude 작업 전달 자동화는 NEXT-1 BRIDGE 트랙이 조사 중이며, 실제 연결 전까지 자동화된 것으로 보지 않는다)
+- ❌ 새 ChatGPT·Claude 대화 내용을 자동 열람/수집하거나 GitHub로 보내기 (ChatGPT→Claude 자동 연동은 범위에서 제외했다, D-221. 최종 지시문은 OWNER가 직접 전달한다)
 - ❌ 실험이 성공했는지 논문적으로 해석해, 검증되지 않은 성능 향상을 자동 확정하기
 - ❌ 별도 Actions 아티팩트의 내용이 만료된 뒤 내용을 자동 복원하기
 - ❌ README/TECHNIQUES/ROADMAP의 새로운 연구적 판단을 신뢰성 있게 자동 생성하기
