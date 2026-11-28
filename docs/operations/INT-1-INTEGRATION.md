@@ -23,7 +23,7 @@
 | 항목 | 내용 | 시험 |
 |---|---|---|
 | 보상 지급 경로 하나 | `worker/src/admin/grant-port.ts`: 운영 보상(`op:`)·채택 보상(`sug:`) = C5 보상함 지급, 교환 코드(`code:<id>[:<n>]`) = C5 직접 지급. 잔액은 `EconomyStore.grantCredit`(원장 `g:<txId>`)만 바꾼다. 삭제: `EconomyStore.adminGrant`(`admin:` 원장), `creditAdminClaim`, ADMIN `wallet()`. `GRANT_CAPS` = C5 `GRANT_LIMITS` | `tests/int1-admin-grants.test.ts` |
-| 승인 게이트 둘 다 | `ADMIN_REWARD_POLICY`(정책 버전) + C5 `APPROVED_SOURCES`(출석·연속 활동·주간 연승). 운영 설정에서 관리자·제안·코드 지급은 `SOURCE_DISABLED`, 코드 예약은 해제(코드 소진 없음) | 〃 |
+| 승인 게이트 둘 다 | `ADMIN_REWARD_POLICY`(정책 버전) + C5 `APPROVED_SOURCES`(출석·연속 활동·주간 연승). 운영 설정에서 관리자·제안·코드 지급은 `SOURCE_DISABLED`, 코드 예약은 해제(코드 소진 없음). 교환 코드 응답은 없는 코드와 같은 `400 INVALID_CODE`이고 실제 사유는 카운터 `code.refused.<사유>`에만 남는다(RA-DE-1) | 〃 |
 | 알림함 = 메시지, 보상함 = 재화 | 알림함 화면의 받기 버튼·쿠폰 입력 제거, "받을 보상 n개 → 출석·보상" 안내. 쿠폰은 `#rewards` 한 곳. `/api/me/rewards/redeem`은 C5 RewardsView(+`granted`)로 응답(이전엔 ADMIN 형식이라 C5 화면이 깨졌다) | 〃 (RewardsView 형식, 화면 소스 확인) |
 | 정지 계정 | 보상 POST·쿠폰·알림함 수령 403, 일일 콘텐츠 쓰기 403, C5 `dailyContentDone`은 정지 중 기록 안 함 | 〃 |
 | LIVE-1 일일 관리 | `engagement()`에 `dailyAdminRoutes` 등록(ADMIN 확장 라우트, `stats.read`/`content.write`, 감사 `daily.puzzle`). 공유 `ADMIN_TOKEN`은 GET 2개만 | `tests/daily-integration.test.ts` |
