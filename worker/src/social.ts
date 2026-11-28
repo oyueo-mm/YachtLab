@@ -62,7 +62,8 @@ export class PresenceHub {
   }
 
   /** A heartbeat (online) or a goodbye (offline) of one tab / device of one account. Memory only. */
-  beat(userId: string, device: string, now: number, state: "online" | "offline" = "online") {
+  beat(userId: string, device: string, now: number, state: "online" | "offline" = "online", hidden?: boolean) {
+    if (typeof hidden === "boolean") this.setHidden(userId, hidden);
     const dev = DEVICE_ID.test(device) ? device : "legacy";
     let m = this.beats.get(userId);
     if (state === "offline") {

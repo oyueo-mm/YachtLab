@@ -791,8 +791,9 @@ export class UserStore extends DurableObject<Env> implements UserApi {
    */
   async inboxBeat(now: number) {
     this.presenceState.ping(now);
-    const [box, invites, sent] = await Promise.all([this.fr("inboxCount", now), this.fr("invites", now), this.social("sent", now)]);
-    return { box: box as { requests: number; invites: number }, invites: invites as unknown[], sent: sent as unknown[] };
+    const [box, invites, sent, settings] = await Promise.all([this.fr("inboxCount", now), this.fr("invites", now), this.social("sent", now), this.social("settings")]);
+    // RA-SO-2: the stored presence setting travels with the heartbeat to the central presence
+    return { box: box as { requests: number; invites: number }, invites: invites as unknown[], sent: sent as unknown[], hidden: (settings as { presence?: string } | null)?.presence === "hidden" };
   }
   async setPlaying(room: string | null) {
     this.presenceState.setPlaying(room, Date.now());
@@ -1448,8 +1449,8 @@ export class FriendIndex extends DurableObject<Env> {
     this.tidy(now);
     return this.presence.statuses(userIds, now);
   }
-  async beat(userId: string, device: string, state: "online" | "offline" = "online") {
-    this.presence.beat(userId, device, Date.now(), state);
+  async beat(userId: string, device: string, state: "online" | "offline" = "online", hidden?: boolean) {
+    this.presence.beat(userId, device, Date.now(), state, hidden);
   }
   async setHidden(userId: string, hidden: boolean) {
     this.presence.setHidden(userId, hidden);
@@ -1713,6 +1714,7 @@ const json = (status: number, body: unknown, origin: string | null, cache = "no-
     },
   });
 const fail = (status: number, code: string, message: string, origin: string | null) => json(status, { error: { code, message } }, origin);
+const ROOM_UNAVAILABLE_MESSAGE = "지금은 이 방에 들어갈 수 없어요.";
 
 /** Soft per-isolate fixed-window limiter (no storage, no Durable Object request). */
 const isolateHits = new Map<string, { window: number; count: number }>();
@@ -1770,6 +1772,13 @@ export default {
     if (url.pathname === "/healthz") return json(200, { ok: true, ...(env.TEST_INSTANCE ? { instance: env.TEST_INSTANCE } : {}) }, allowed);
     if (url.pathname === "/usage" && request.method === "GET") return json(200, await directory.usage(), allowed);
     const roomStub = (code: string) => env.ROOMS.get(env.ROOMS.idFromName(code));
+    /** SEC-1 2차 SOC-3 / RA-SO-1: a block (either direction) between this account and any account in the room. Errors = blocked. */
+    const blockedInRoom = async (code: string, userId: string) => {
+      const ids = (await roomStub(code).memberAccountIds().catch(() => null))?.filter((id) => id !== userId);
+      if (ids === undefined) return true;
+      if (!ids.length) return false;
+      return (env.USERS.get(env.USERS.idFromName(userId)) as unknown as { blockedWithAny(ids: string[]): Promise<boolean> }).blockedWithAny(ids).catch(() => true);
+    };
     const auth = authConfig(env);
     const backends: AccountBackends = {
       user: (id) => env.USERS.get(env.USERS.idFromName(id)) as unknown as UserApi,
@@ -2033,6 +2042,10 @@ export default {
           const taken = await deps.user(me.userId).fr<{ invite: { id: string; room: string }; fromId: string } | null>("takeInviteFrom", String(input.id ?? ""), Date.now());
           const inv = taken?.invite ?? null;
           if (!inv) return fail(404, "INVITE_EXPIRED", "초대가 만료되었거나 이미 처리됐어요.", allowed);
+          // RA-SO-1: the invite path enters the same room as a code join, so the same block check applies (any
+          // member of the room, either direction; fail closed). The invite is used up; the sender's copy is left to
+          // expire, as for a silently dropped invite (nothing tells anyone who blocks whom).
+          if (await blockedInRoom(inv.room, me.userId)) return fail(409, "ROOM_UNAVAILABLE", ROOM_UNAVAILABLE_MESSAGE, allowed);
           if (deps.socialV2 !== false) await deps.user(taken!.fromId).social?.("answerSent", inv.id, "accepted").catch(() => undefined);
           const verdict = await directory.check(await clientKey(request), inv.room, "join");
           if (!verdict.ok) return fail(verdict.status, verdict.code, verdict.message, allowed);
@@ -2088,11 +2101,7 @@ export default {
       const identity = await seatIdentity();
       // SEC-1 2차 SOC-3: a member does not join a friend room where a block stands between them and a member
       // (either direction). The answer is the generic "cannot join" one, so it does not tell who blocked whom.
-      if (identity?.userId) {
-        const ids = (await room.memberAccountIds()).filter((id) => id !== identity.userId);
-        const blocked = ids.length ? await (env.USERS.get(env.USERS.idFromName(identity.userId)) as unknown as { blockedWithAny(ids: string[]): Promise<boolean> }).blockedWithAny(ids).catch(() => true) : false;
-        if (blocked) return fail(409, "ROOM_UNAVAILABLE", "지금은 이 방에 들어갈 수 없어요.", allowed);
-      }
+      if (identity?.userId && (await blockedInRoom(code, identity.userId))) return fail(409, "ROOM_UNAVAILABLE", ROOM_UNAVAILABLE_MESSAGE, allowed);
       const seat = await seatInfo(identity, name);
       const joined = await room.join(seat.name, identity, seat.look);
       if (!joined.ok) {
