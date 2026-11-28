@@ -9,6 +9,8 @@
   min-height: 340px;
   overflow: hidden;
   isolation: isolate;
+  scroll-margin-top: calc(var(--header-h, 64px) + 8px);
+  scroll-margin-bottom: 12px;
   transition: box-shadow 260ms ease;
   background:
     radial-gradient(ellipse 70% 60% at 50% 42%, rgba(255, 255, 255, 0.1), transparent 70%),

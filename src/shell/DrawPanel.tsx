@@ -86,6 +86,8 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     return () => { live = false; };
   }, [server]);
 
+  /** Keep the table in view (mobile: the draw button sits below it, under a fixed header). */
+  const reveal = () => stageRef.current?.scrollIntoView?.({ block: "nearest", behavior: stillMode() ? "auto" : "smooth" });
   const tier = receipt ? handTier(receipt.hand) : "common";
   const show = useMemo(() => tierShow(tier), [tier]);
   const finish = useCallback(() => {
@@ -94,6 +96,8 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     setShowcase(true);
     setPhase("result");
   }, [show.rank]);
+
+  useEffect(() => { if (phase === "result" && showcase) reveal(); }, [phase, showcase]);
 
   // Charge: the dice rattle in the cup while the server decides (never a silent, dark wait).
   useEffect(() => {
@@ -173,6 +177,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     setBusy(true);
     setError("");
     setShowcase(false);
+    reveal();
     const animated = !retry && !document.hidden && !stillMode();
     const chargeStart = performance.now();
     if (animated) {

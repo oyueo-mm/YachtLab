@@ -347,3 +347,27 @@ test("뽑기 연출 (NEXT-1 1-A): 섞기 → 등급 사다리 → 공개 → 상
   expect(new Set(posts).size).toBe(2);
   expect(await noOverflow(page)).toBe(true);
 });
+
+test("뽑기 결과 쇼케이스는 작은 모바일 화면에서도 고정 헤더에 가리지 않는다", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 640 });
+  const acc = account();
+  await page.addInitScript((s) => localStorage.setItem("yachtlab.session.v1", s), session("a"));
+  const at = Date.parse("2026-12-10T12:00:00+09:00");
+  let receipt: Record<string, unknown> | undefined;
+  await page.route(SERVER + "/**", async (route) => {
+    if (!route.request().url().endsWith("/api/me/shop/draw") || route.request().method() === "OPTIONS") return acc.handle(route);
+    if (route.request().method() === "POST") receipt = { requestId: route.request().postDataJSON().requestId, pool: "standard", at, hand: "pair", dice: [3, 3, 5, 1, 6], itemId: "dice.mint", duplicateCoins: 0, cost: 250 };
+    return route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { snapshot: acc.snap, draw: { now: at, remaining: 4, history: [] }, ...(receipt ? { receipt } : {}) } });
+  });
+  await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
+  const go = page.getByRole("button", { name: "250코인으로 1회 뽑기" });
+  await go.scrollIntoViewIfNeeded();
+  await go.click();
+  await page.getByRole("dialog", { name: "주사위를 굴릴까요?" }).getByRole("button", { name: "뽑기", exact: true }).click();
+  const art = page.locator(".draw-result.showcase .draw-result-art");
+  await expect(art).toBeVisible();
+  await expect.poll(async () => {
+    const header = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll("header")].filter((h) => ["fixed", "sticky"].includes(getComputedStyle(h).position)).map((h) => h.getBoundingClientRect().bottom)));
+    return (await art.boundingBox())!.y - header;
+  }).toBeGreaterThanOrEqual(0);
+});
