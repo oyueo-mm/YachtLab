@@ -1732,9 +1732,20 @@ function isolateLimited(key: string, perMinute: number): boolean {
   return count > perMinute;
 }
 
+/**
+ * Client key for rate limits and admin audit rows. NEXT-1 (retention review O2): a keyed HMAC of the IP with a key
+ * derived from the server's AUTH_SECRET, so a stored key cannot be brute-forced back to an IPv4 address (an unkeyed
+ * hash of 2^32 addresses can). Without AUTH_SECRET (sign-in off, local tests) the previous unkeyed form is used.
+ */
+let clientHmac: { secret: string; key: Promise<CryptoKey> } | null = null;
+function useClientSecret(secret: string | undefined) {
+  if (!secret || secret.length < 32) clientHmac = null;
+  else if (clientHmac?.secret !== secret) clientHmac = { secret, key: crypto.subtle.importKey("raw", new TextEncoder().encode("yachtlab:client-key:" + secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]) };
+}
 async function clientKey(request: Request): Promise<string> {
   const ip = request.headers.get("CF-Connecting-IP") ?? "local";
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("yachtlab:" + ip));
+  const data = new TextEncoder().encode("yachtlab:" + ip);
+  const digest = clientHmac ? await crypto.subtle.sign("HMAC", await clientHmac.key, data) : await crypto.subtle.digest("SHA-256", data);
   return [...new Uint8Array(digest).slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
@@ -1750,6 +1761,7 @@ const maxPlayersOf = (v: unknown) => (Number.isInteger(v) && (v as number) >= 2 
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    useClientSecret(env.AUTH_SECRET);
     const config = readConfig(env);
     const origin = request.headers.get("Origin");
     const allowed = origin && config.allowedOrigins.includes(origin) ? origin : null;
