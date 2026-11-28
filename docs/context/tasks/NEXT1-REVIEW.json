@@ -8,7 +8,7 @@
   "thread": "게임 리뷰를 쉽게 이해되도록 개편",
   "branch": "claude/project-thread-hn13me",
   "prs": [],
-  "head": "9aec449",
+  "head": "2dc350b",
   "last_success_step": "구현 완료, 단위 테스트 전체 통과, 리뷰 관련 Playwright 41건 통과",
   "tests": [
     {"name": "vitest 전체(1113)", "result": "pass"},
