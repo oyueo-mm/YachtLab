@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, cpSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, cpSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 // @ts-expect-error plain ESM script without types
-import { GUARDED, additiveMigration, configChange, deployedCommit, planRelease, workerInputs } from "../scripts/ci/worker-release-plan.mjs";
+import { GUARDED, POLICY_SWITCHES, RELEASE_CONTROLS, additiveMigration, configChange, deployedCommit, planRelease, releaseRun, workerInputs } from "../scripts/ci/worker-release-plan.mjs";
 // @ts-expect-error plain ESM script without types
-import { releaseLock, LockReadError, MAX_PAGES, PER_PAGE } from "../scripts/ci/worker-release-lock.mjs";
+import { releaseLock, reconcilable, LockReadError, LOCK_STEP, MAX_PAGES, PER_PAGE } from "../scripts/ci/worker-release-lock.mjs";
 // @ts-expect-error plain ESM script without types
 import { prepare, verify } from "../scripts/ci/worker-artifact.mjs";
 // @ts-expect-error plain ESM script without types
@@ -31,14 +31,16 @@ describe("Worker inputs (esbuild bundle of worker/src/index.ts)", () => {
 
 describe("release plan", () => {
   const inputs = ["worker/src/index.ts", "worker/wrangler.toml", "worker/src/economy.ts", "src/online/room.ts", "src/economy/live/config.ts", "src/economy/live/catalog.ts"];
+  /** A source edit that touches no guarded line (RA-SO-4). */
+  const plain = (f: string) => ({ before: `// ${f}\nexport const a = 1;\n`, after: `// ${f}\nexport const a = 2;\n` });
   it("skips UI and docs changes", () => {
     expect(planRelease(["src/App.tsx", "docs/x.md", "package-lock.json"], inputs)).toEqual({ kind: "none", worker: [], guarded: [], vars: [], migrations: [] });
   });
   it("releases Worker and shared-code changes automatically", () => {
-    expect(planRelease(["src/App.tsx", "src/online/room.ts", "src/engine.ts"], [...inputs, "src/engine.ts"])).toMatchObject({ kind: "auto", worker: ["src/online/room.ts", "src/engine.ts"] });
+    expect(planRelease(["src/App.tsx", "src/online/room.ts", "src/engine.ts"], [...inputs, "src/engine.ts"], plain)).toMatchObject({ kind: "auto", worker: ["src/online/room.ts", "src/engine.ts"] });
   });
   it("sends Worker config to the manual workflow when its contents cannot be compared (fail closed)", () => {
-    expect(planRelease(["worker/src/index.ts", "worker/wrangler.toml"], inputs)).toMatchObject({ kind: "manual", guarded: ["worker/wrangler.toml"] });
+    expect(planRelease(["worker/src/index.ts", "worker/wrangler.toml"], inputs)).toMatchObject({ kind: "manual", guarded: ["worker/src/index.ts", "worker/wrangler.toml"] });
     const broken = () => { throw new Error("git failed"); };
     expect(planRelease(["worker/wrangler.toml"], inputs, broken)).toMatchObject({ kind: "manual" });
     expect(planRelease(["worker/wrangler.toml"], inputs, () => ({ before: null, after: 'name = "x"\n' }))).toMatchObject({ kind: "manual" });
@@ -46,9 +48,9 @@ describe("release plan", () => {
   it("D-143: payout/pricing implementation, admin roles and the approval ledger stay manual; other economy code is automatic", () => {
     const manual = ["worker/src/economy.ts", "src/economy/live/config.ts", "src/economy/live/catalog.ts", "src/economy/live/rewards.ts", "src/economy/live/draw.ts", "worker/src/grants.ts", "worker/src/retention.ts", "src/economy/retention/policy.ts", "worker/src/admin/grant-port.ts", "src/daily/contract.ts", "worker/src/admin/roles.ts"];
     for (const f of manual) expect(planRelease([f], [...inputs, f]), f).toMatchObject({ kind: "manual", guarded: [f] });
-    for (const f of ["src/economy/live/content-items.ts", "src/economy/live/seasons.ts", "worker/src/admin/api.ts", "worker/src/daily-api.ts"]) expect(planRelease([f], [...inputs, f]), f).toMatchObject({ kind: "auto", guarded: [] });
+    for (const f of ["src/economy/live/content-items.ts", "src/economy/live/seasons.ts", "worker/src/admin/api.ts", "worker/src/daily-api.ts"]) expect(planRelease([f], [...inputs, f], plain), f).toMatchObject({ kind: "auto", guarded: [] });
     // a ledger entry is an approval: it is released only through the owner's manual approval (#151 verification M-1)
-    expect(planRelease(["docs/operations/policy-approvals.json", "src/online/room.ts"], inputs)).toMatchObject({ kind: "manual", guarded: ["docs/operations/policy-approvals.json"] });
+    expect(planRelease(["docs/operations/policy-approvals.json", "src/online/room.ts"], inputs, plain)).toMatchObject({ kind: "manual", guarded: ["docs/operations/policy-approvals.json"] });
     expect(planRelease(["docs/operations/policy-approvals.json"], inputs)).toMatchObject({ kind: "manual" });
   });
   it("D-143: a flag-only edit of the real wrangler.toml is automatic, with the changed variables reported", () => {
@@ -57,6 +59,40 @@ describe("release plan", () => {
     expect(flipped).not.toBe(real);
     const read = () => ({ before: real, after: flipped });
     expect(planRelease(["worker/wrangler.toml", "src/online/room.ts"], inputs, read)).toEqual({ kind: "auto", worker: ["worker/wrangler.toml", "src/online/room.ts"], guarded: [], vars: ["MAX_ROOMS", "SOCIAL_V2"], migrations: [] });
+  });
+  it("RA-SO-4: a changed line that reads a security / deletion / payout switch or wires the payout engine is manual", () => {
+    const real = readFileSync(join(ROOT, "worker/src/index.ts"), "utf8");
+    const edit = (from: string, to: string) => {
+      expect(real).toContain(from);
+      return planRelease(["worker/src/index.ts"], inputs, () => ({ before: real, after: real.replace(from, to) }));
+    };
+    for (const [from, to] of [
+      // a data-deleting switch default flipped in code (FRIEND_RESIDUE_CLEANUP is a guarded variable)
+      ['env.FRIEND_RESIDUE_CLEANUP : "off")', 'env.FRIEND_RESIDUE_CLEANUP : "on")'],
+      // payout sources or the retention policy overridden where the engine is wired
+      ["this.grants = new RewardGrants(this.econSql(), this.econ);", "this.grants = new RewardGrants(this.econSql(), this.econ, { enabled: new Set(GRANT_SOURCES) });"],
+      ["this.retention = new RetentionStore(this.econSql(), this.grants);", "this.retention = new RetentionStore(this.econSql(), this.grants, CUSTOM);"],
+      // a payout switch read differently (the policy gate assumes `=== "on"`)
+      ['return this.env.ECONOMY === "on";', 'return this.env.ECONOMY !== "off";'],
+      // the C5 master switch handed to admin payouts
+      ["rewardsOn: this.retentionOn }", "rewardsOn: true }"],
+      // a new read of a secret or security variable
+      ["const epoch = ", "const leak = this.env.AUTH_SECRET;\n    const epoch = "],
+    ]) expect(edit(from, to), to).toMatchObject({ kind: "manual", guarded: ["worker/src/index.ts"] });
+    // ordinary edits, including comments that name the switches, stay automatic
+    expect(edit("const ADMIN_OPS = new Set([", "const ADMIN_OPS = new Set([ ")).toMatchObject({ kind: "auto", guarded: [] });
+    expect(edit("  /** Redeem code: a direct C5 grant", "  // env.AUTH_SECRET is never read here\n  /** Redeem code: a direct C5 grant")).toMatchObject({ kind: "auto" });
+    // a new file with such a line, or a file that cannot be read, is manual
+    expect(planRelease(["worker/src/new.ts"], [...inputs, "worker/src/new.ts"], () => ({ before: null, after: "export const x = (env: any) => env.ALLOWED_ORIGINS;" }))).toMatchObject({ kind: "manual" });
+    expect(planRelease(["src/online/room.ts"], inputs, () => { throw new Error("git failed"); })).toMatchObject({ kind: "manual" });
+    // the switches named here are exactly the policy gate's
+    expect([...POLICY_SWITCHES].sort()).toEqual(Object.keys(POLICY_VARS).sort());
+  });
+  it("RA-SO-4: names containing KEY, OIDC or ISSUER are security variables (D-143 wording)", () => {
+    const real = readFileSync(join(ROOT, "worker/wrangler.toml"), "utf8");
+    for (const name of ["API_KEYS", "KEYRING", "SIGNING_KEY_V2", "TEST_OIDC_ISSUER", "OIDC_AUDIENCE"]) {
+      expect(configChange(real, real.replace('SOCIAL_V2 = "off"', `SOCIAL_V2 = "off"\n${name} = "x"`)), name).toMatchObject({ kind: "guarded", reason: expect.stringContaining("security") });
+    }
   });
   it("every guarded pattern matches a real Worker input (no dead entries)", async () => {
     expect(GUARDED).toHaveLength(8);
@@ -296,7 +332,7 @@ describe("policy gate (D-143)", () => {
 });
 
 /** SEC-1-03: a fake GitHub API over the run history of both release workflows. */
-type Run = { id: number; created_at: string; status: string; conclusion: string | null; run_attempt: number };
+type Run = { id: number; created_at: string; status: string; conclusion: string | null; run_attempt: number; head_sha?: string };
 function fakeGitHub(auto: Run[], manual: Run[], jobsOf: Record<number, { name: string; conclusion: string | null; steps?: { name: string; started_at: string | null; conclusion: string | null }[] }[]> = {}) {
   const calls: string[] = [];
   const get = async (path: string) => {
@@ -367,8 +403,63 @@ describe("release lock (SEC-1-03)", () => {
     const skips = Array.from({ length: PER_PAGE + 3 }, (_, i) => run(100 + i, 40 + i, "success"));
     const { get, calls } = fakeGitHub(skips, [run(1, 10, "success")], { 1: deployed() });
     await releaseLock(get, 9999);
-    expect(calls.filter((c) => c.includes("deploy-online-worker-auto.yml") && c.includes("page=2"))).toHaveLength(1);
+    expect(calls.filter((c) => c.includes("deploy-online-worker-auto.yml") && c.includes("&page=2"))).toHaveLength(1);
+    // the D-215 anchor search reads one bounded page only
+    expect(calls.filter((c) => c.includes("deploy-online-worker-auto.yml") && c.includes("status=success")).every((c) => c.includes("&page=1"))).toBe(true);
     expect(calls.every((c) => !c.includes("deploy-online-worker-auto.yml") || c.includes("created=%3E"))).toBe(true);
+  });
+});
+
+const lockJob = (lock: string, release: boolean) => [{ name: "release", conclusion: lock === "success" && release ? "success" : "failure", steps: [{ name: LOCK_STEP, started_at: at(1), conclusion: lock }, { name: "Plan, release and record the yachtlab-online Worker", started_at: release ? at(2) : null, conclusion: release ? (lock === "success" ? "success" : "failure") : "skipped" }] }];
+const SHA = "1234567890abcdef".repeat(2) + "12345678";
+
+describe("release lock reconciliation and recovery points (D-215)", () => {
+  const manual = [run(1, 10, "success", { head_sha: "f".repeat(40) })];
+  it("a run stopped at its own lock check wrote nothing and is not new evidence; one stopped later is", async () => {
+    const echo = run(51, 40, "failure");
+    expect((await releaseLock(fakeGitHub([echo], manual, { 1: deployed(), 51: lockJob("failure", false) }).get, 99)).locked).toBe(false);
+    const later = run(52, 40, "failure");
+    expect((await releaseLock(fakeGitHub([later], manual, { 1: deployed(), 52: lockJob("success", true) }).get, 99)).locked).toBe(true);
+    // a failure before the lock step even ran (checkout, install) stays evidence
+    expect((await releaseLock(fakeGitHub([run(53, 40, "failure")], manual, { 1: deployed(), 53: [{ name: "release", conclusion: "failure", steps: [{ name: LOCK_STEP, started_at: null, conclusion: "skipped" }] }] }).get, 99)).locked).toBe(true);
+  });
+  it("collects every evidence run, so a failure is not hidden behind its own echoes", async () => {
+    const lock = await releaseLock(fakeGitHub([run(50, 30, "failure"), run(51, 40, "failure"), run(52, 41, "timed_out")], manual, { 1: deployed(), 51: lockJob("failure", false) }).get, 99);
+    expect(lock.evidence.map((e: { run: Run }) => e.run.id).sort()).toEqual([50, 52]);
+    expect(lock.manual.id).toBe(1);
+  });
+  it("an automatic run that passed its lock check and succeeded is the next recovery point; a skip or an emergency stop is not", async () => {
+    const auto = [run(50, 30, "failure"), run(60, 40, "success")];
+    expect(await releaseLock(fakeGitHub(auto, manual, { 1: deployed(), 60: lockJob("success", true) }).get, 99)).toMatchObject({ locked: false, recovery: { id: 60 }, manual: { id: 1 } });
+    // green without a lock check (emergency stop) or without job details: not a recovery point
+    expect((await releaseLock(fakeGitHub(auto, manual, { 1: deployed(), 60: [{ name: "release", conclusion: "success", steps: [{ name: "Emergency stop", started_at: at(1), conclusion: "success" }] }] }).get, 99)).locked).toBe(true);
+    expect((await releaseLock(fakeGitHub(auto, manual, { 1: deployed() }).get, 99)).locked).toBe(true);
+    // a re-run never is
+    expect((await releaseLock(fakeGitHub([run(50, 30, "failure"), run(60, 40, "success", { run_attempt: 2 })], manual, { 1: deployed(), 60: lockJob("success", true) }).get, 99)).locked).toBe(true);
+    // the run evaluating the lock is never its own recovery point
+    expect((await releaseLock(fakeGitHub(auto, manual, { 1: deployed(), 60: lockJob("success", true) }).get, 60)).locked).toBe(true);
+  });
+  it("reconciles only the single evidence run whose own complete annotation is on the active 100% deployment", () => {
+    const failed = run(5, 30, "failure", { head_sha: SHA });
+    const lock = { locked: true, evidence: [{ workflow: "deploy-online-worker-auto.yml", run: failed, reason: "x" }] };
+    const active = { version: "v", message: `git:${SHA.slice(0, 16)} r:5/1` };
+    expect(reconcilable(lock, active)).toMatchObject({ commit: SHA, version: "v", run: { id: 5 } });
+    for (const message of [`git:${SHA.slice(0, 16)} r:6/1`, `git:${SHA.slice(0, 16)} r:5/2`, `git:${"0".repeat(16)} r:5/1`, `git:${SHA.slice(0, 16)} r:5`, `git:${SHA} actions:5/1`, `git:${SHA} act`, "Rollback", ""]) {
+      expect(reconcilable(lock, { ...active, message }), message).toBeNull();
+    }
+    expect(reconcilable(lock, { ...active, trigger: "rollback" })).toBeNull();
+    expect(reconcilable({ ...lock, evidence: [...lock.evidence, lock.evidence[0]] }, active)).toBeNull();
+    expect(reconcilable({ locked: true, evidence: [{ ...lock.evidence[0], run: { ...failed, run_attempt: 2 } }] }, active)).toBeNull();
+    expect(reconcilable({ locked: true, evidence: [{ ...lock.evidence[0], run: { ...failed, conclusion: "startup_failure" } }] }, active)).toBeNull();
+    expect(reconcilable({ locked: false, evidence: [] }, active)).toBeNull();
+  });
+  it("reads the complete short annotation only", () => {
+    expect(releaseRun(`git:${SHA.slice(0, 16)} r:46181152673/1`)).toEqual({ commit: SHA.slice(0, 16), run: 46181152673, attempt: 1 });
+    for (const m of [`git:${SHA.slice(0, 16)} r:4618115267`.slice(0, 30), `git:${SHA} actions:46181152673/1`, `git:${SHA.slice(0, 16)} r:0/1`, null]) expect(releaseRun(m)).toBeNull();
+  });
+  it("binds the ledger, every release script and both deploy workflows (no dead entries)", () => {
+    for (const f of RELEASE_CONTROLS) expect(existsSync(join(ROOT, f)), f).toBe(true);
+    expect(RELEASE_CONTROLS).toContain(LEDGER);
   });
 });
 
@@ -469,6 +560,7 @@ describe("automatic release orchestrator", () => {
     write("src/shared.ts", 'export const rule = "a";\n');
     write("src/ui.ts", 'export const ui = 1;\n');
     write("docs/operations/policy-approvals.json", JSON.stringify(FAKE_LEDGER));
+    write(".github/workflows/deploy-online-worker-auto.yml", "name: x\n");
     write("scripts/ci/deploy-online-worker.mjs", 'import { writeFileSync } from "node:fs";\nwriteFileSync("released.json", JSON.stringify({ sha: process.env.GITHUB_SHA, rollback: process.env.EXPECTED_WORKER_VERSION, pages: process.env.PAGES_BUILD, bundleSha: process.env.WORKER_BUNDLE_SHA256, bundle: process.env.WORKER_BUNDLE?.endsWith("bundle/index.js") }));\nprocess.exit(Number(process.env.FAKE_RELEASE_EXIT ?? 0));\n');
     const commit = (msg: string) => { sh(dir, "add", "-A"); sh(dir, "commit", "-qm", msg); return sh(dir, "rev-parse", "HEAD"); };
     const base = commit("base");
@@ -477,10 +569,12 @@ describe("automatic release orchestrator", () => {
     write("worker/wrangler.toml", 'name = "x"\n[vars]\nSOCIAL_V2 = "on"\n'); const flag = commit("flag only");
     write("worker/wrangler.toml", 'name = "x"\n[[migrations]]\ntag = "v1"\n[vars]\nSOCIAL_V2 = "on"\n'); const config = commit("config");
     write("worker/wrangler.toml", 'name = "x"\n[[migrations]]\ntag = "v1"\n[[durable_objects.bindings]]\nname = "S"\nclass_name = "S1"\n[[migrations]]\ntag = "v2"\nnew_sqlite_classes = ["S1"]\n[vars]\nSOCIAL_V2 = "on"\n'); const additive = commit("additive class");
+    write("src/shared.ts", 'export const rule = "c";\n'); write(".github/workflows/deploy-online-worker-auto.yml", "name: weakened\n"); const drift = commit("gate change");
+    write("docs/operations/policy-approvals.json", JSON.stringify({ ...FAKE_LEDGER, note: "self-approved" })); const ledgerEdit = commit("ledger edit");
     const bare = mkdtempSync(join(tmpdir(), "yl-auto-origin-"));
     sh(bare, "init", "-q", "--bare");
     sh(dir, "remote", "add", "origin", bare);
-    return { dir, base, ui, shared, flag, config, additive, setMain: (sha: string) => sh(dir, "push", "-qf", "origin", `${sha}:refs/heads/main`) };
+    return { dir, base, ui, shared, flag, config, additive, drift, ledgerEdit, setMain: (sha: string) => sh(dir, "push", "-qf", "origin", `${sha}:refs/heads/main`) };
   }
   const PRELOAD = `data:text/javascript,${encodeURIComponent(`
     const s = JSON.parse(process.env.FAKE_STATE);
@@ -488,6 +582,9 @@ describe("automatic release orchestrator", () => {
       const u = String(url);
       const body = u.includes("api.cloudflare.com") ? { success: true, result: { deployments: [{ id: "d", versions: [{ percentage: 100, version_id: "a765423b-ffd4-4197-8c3c-a205378ea6cf" }], annotations: { "workers/message": s.message, ...(s.trigger ? { "workers/triggered_by": s.trigger } : {}) } }] } }
         : u.includes("version.json") ? { build: s.pages }
+        : u.endsWith("/healthz") ? (s.unhealthy ? { ok: false } : { ok: true })
+        : u.endsWith("/api/features") ? { signIn: true, economy: true }
+        : u.endsWith("/api/auth/config") ? { google: true }
         : u.includes("/jobs") ? { jobs: (s.jobs ?? {})[u.split("/actions/runs/")[1].split("/")[0]] ?? [] }
         : !u.includes("&page=1&") && !u.endsWith("&page=1") ? { workflow_runs: [] }
         : u.includes("deploy-online-worker-auto.yml") ? { workflow_runs: s.auto ?? [] }
@@ -505,8 +602,11 @@ describe("automatic release orchestrator", () => {
     writeFileSync(join(dir, "release.json"), JSON.stringify({ schema: "yachtlab-worker-release-v1", head, bundle: { file: "bundle/index.js", sha256, bytes: 19 }, inputs: await workerInputs(r.dir), policy }));
     return dir;
   }
-  function run(r: ReturnType<typeof repo>, head: string, state: Record<string, unknown>, extra: Record<string, string> = {}, releaseDir?: string) {
-    const out = spawnSync(process.execPath, ["--import", PRELOAD, SCRIPT], {
+  /** By default the last owner-approved manual release is the base commit (D-215 release controls compare with it). */
+  function run(r: ReturnType<typeof repo>, head: string, state: Record<string, unknown>, extra: Record<string, string> = {}, releaseDir?: string, args: string[] = []) {
+    state = { manual: [{ id: 7, head_sha: r.base, created_at: "2026-11-27T00:00:00Z", status: "completed", conclusion: "success", run_attempt: 1 }], ...state, jobs: { 7: [{ name: "deploy", conclusion: "success" }], ...(state.jobs as object ?? {}) } };
+    rmSync(join(r.dir, "released.json"), { force: true });
+    const out = spawnSync(process.execPath, ["--import", PRELOAD, SCRIPT, ...args], {
       cwd: r.dir, encoding: "utf8",
       env: { ...process.env, YL_REPO_ROOT: r.dir, HEAD_SHA: head, GITHUB_RUN_ATTEMPT: "1", RELEASE_DIR: releaseDir ?? "", CLOUDFLARE_ACCOUNT_ID: "0".repeat(32), CLOUDFLARE_API_TOKEN: "t", GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r", GITHUB_RUN_ID: "99", GITHUB_STEP_SUMMARY: "", YL_PAGES_POLL_MS: "10", YL_PAGES_WAIT_MS: "200", FAKE_STATE: JSON.stringify(state), ...extra },
     });
@@ -589,6 +689,48 @@ describe("automatic release orchestrator", () => {
     const out = run(r, r.shared, { message: msg(r.base), pages: r.shared.slice(0, 7) + "-x" }, { FAKE_RELEASE_EXIT: "1" }, await artifact(r, r.shared));
     expect(out.code).toBe(1); expect(out.text).toContain("Automatic releases stay stopped");
   });
+  it("D-215: reconciles a failed run whose own deployment is live and healthy, then releases", async () => {
+    const r = repo(); r.setMain(r.shared);
+    const pages = r.shared.slice(0, 7) + "-x";
+    const failed = { id: 5, head_sha: r.base, status: "completed", conclusion: "failure", created_at: "2026-11-28T01:00:00Z", run_attempt: 1 };
+    const own = `git:${r.base.slice(0, 16)} r:5/1`;
+    const out = run(r, r.shared, { message: own, pages, auto: [failed] }, {}, await artifact(r, r.shared));
+    expect(out.code, out.text).toBe(0);
+    expect(out.text).toContain("Release lock reconciled (D-215): run 5 ended failure");
+    expect(out.released).toMatchObject({ sha: r.shared });
+    // not its own deployment, unhealthy now, or a second evidence run: stays stopped, nothing written
+    for (const state of [{ message: `git:${r.base.slice(0, 16)} r:6/1` }, { message: own, unhealthy: true }, { message: own, auto: [failed, { ...failed, id: 8, created_at: "2026-11-28T02:00:00Z" }] }]) {
+      const stopped = run(r, r.shared, { pages, auto: [failed], ...state }, {}, await artifact(r, r.shared));
+      expect(stopped.code).toBe(1); expect(stopped.text).toContain("Automatic releases are stopped"); expect(stopped.released).toBeNull();
+    }
+  });
+  it("D-215: the lock step checks only the lock and never releases", async () => {
+    const r = repo(); r.setMain(r.shared);
+    const open = run(r, r.shared, { message: msg(r.base), pages: "zzzzzzz-x" }, {}, "", ["lock"]);
+    expect(open.code, open.text).toBe(0); expect(open.text).toContain("### Release lock"); expect(open.text).toContain("run 7"); expect(open.released).toBeNull();
+    const locked = run(r, r.shared, { message: msg(r.base), pages: "zzzzzzz-x", auto: [{ id: 5, status: "completed", conclusion: "failure", created_at: "2026-11-28T01:00:00Z", run_attempt: 1 }] }, {}, "", ["lock"]);
+    expect(locked.code).toBe(1); expect(locked.text).toContain("Automatic releases are stopped"); expect(locked.released).toBeNull();
+    const rerun = run(r, r.shared, { message: msg(r.base) }, { GITHUB_RUN_ATTEMPT: "2" }, "", ["lock"]);
+    expect(rerun.code).toBe(1);
+  });
+  it("D-215: a gate or ledger change since the owner-approved manual release cannot release itself", async () => {
+    const r = repo(); r.setMain(r.drift);
+    const pages = r.drift.slice(0, 7) + "-x";
+    const drift = run(r, r.drift, { message: msg(r.additive), pages }, {}, await artifact(r, r.drift));
+    expect(drift.code).toBe(1); expect(drift.text).toContain("Release controls changed since the owner-approved manual release (run 7");
+    expect(drift.text).toContain(".github/workflows/deploy-online-worker-auto.yml"); expect(drift.released).toBeNull();
+    // once the owner released that commit manually, the same controls pass
+    const after = run(r, r.drift, { message: msg(r.additive), pages, manual: [{ id: 9, head_sha: r.drift, created_at: "2026-11-27T00:00:00Z", status: "completed", conclusion: "success", run_attempt: 1 }], jobs: { 9: [{ name: "deploy", conclusion: "success" }] } }, {}, await artifact(r, r.drift));
+    expect(after.code, after.text).toBe(0); expect(after.released).toMatchObject({ sha: r.drift });
+    // no manual release at all: stop
+    r.setMain(r.shared);
+    const none = run(r, r.shared, { message: msg(r.base), pages: r.shared.slice(0, 7) + "-x", manual: [] }, {}, await artifact(r, r.shared));
+    expect(none.code).toBe(1); expect(none.text).toContain("No owner-approved manual release commit"); expect(none.released).toBeNull();
+    // a ledger edit is guarded on its own as well
+    r.setMain(r.ledgerEdit);
+    const ledger = run(r, r.ledgerEdit, { message: msg(r.drift), pages: r.ledgerEdit.slice(0, 7) + "-x", manual: [{ id: 9, head_sha: r.drift, created_at: "2026-11-27T00:00:00Z", status: "completed", conclusion: "success", run_attempt: 1 }], jobs: { 9: [{ name: "deploy", conclusion: "success" }] } }, {}, await artifact(r, r.ledgerEdit));
+    expect(ledger.code).toBe(1); expect(ledger.released).toBeNull();
+  });
   it("stops on a re-run and on an artifact that is missing, for another commit or altered", async () => {
     const r = repo(); r.setMain(r.shared);
     const state = { message: msg(r.base), pages: r.shared.slice(0, 7) + "-x" };
@@ -615,30 +757,31 @@ describe("release step annotation match (INT-1 run 46181152673)", () => {
     const bare = mkdtempSync(join(tmpdir(), "yl-deploy-origin-")); execFileSync("git", ["init", "-q", "--bare"], { cwd: bare });
     sh("remote", "add", "origin", bare); sh("push", "-q", "origin", "main");
     mkdirSync(join(dir, "node_modules/.bin"), { recursive: true });
-    writeFileSync(join(dir, "node_modules/.bin/wrangler"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+    writeFileSync(join(dir, "node_modules/.bin/wrangler"), "#!/bin/sh\ntouch wrote\nexit 0\n", { mode: 0o755 });
     writeFileSync(join(dir, "bundle.js"), "export default {};\n");
     return { dir, head, sha: createHash("sha256").update(readFileSync(join(dir, "bundle.js"))).digest("hex") };
   }
-  const preload = (reported: string) => `data:text/javascript,${encodeURIComponent(`
+  const preload = (reported: string, first = "old", second = true) => `data:text/javascript,${encodeURIComponent(`
     let n = 0;
     const dep = (id, v, m) => ({ success: true, result: { deployments: [{ id, versions: [{ percentage: 100, version_id: v }], annotations: { "workers/message": m } }] } });
     globalThis.fetch = async (url) => {
       const u = String(url);
-      const body = u.includes("/deployments") ? (n++ === 0 ? dep("11111111-1111-4111-8111-111111111111", "692e00a4-0000-4000-8000-000000000000", "old") : dep("a466a37a-c7d5-4438-af9c-e82c33049750", "f61d242a-7878-4956-89b2-65a906862445", ${JSON.stringify(reported)}))
+      const body = u.includes("/deployments") ? (n++ === 0 || !${second} ? dep("11111111-1111-4111-8111-111111111111", "692e00a4-0000-4000-8000-000000000000", ${JSON.stringify(first)}) : dep("a466a37a-c7d5-4438-af9c-e82c33049750", "f61d242a-7878-4956-89b2-65a906862445", ${JSON.stringify(reported)}))
         : u.includes("version.json") ? { build: "abcdef1-x" }
         : u.endsWith("/healthz") ? { ok: true }
         : u.endsWith("/api/features") ? { signIn: true, economy: true }
         : u.endsWith("/api/auth/config") ? { google: true } : null;
       return new Response(JSON.stringify(body), { status: body ? 200 : 404 });
     };`)}`;
-  const release = (reported: (message: string) => string) => {
+  const release = (reported: (message: string) => string, first?: (head: string) => string, second = true) => {
     const { dir, head, sha } = setup();
     const message = `git:${head.slice(0, 16)} r:46181152673/1`;
-    const out = spawnSync(process.execPath, ["--import", preload(reported(message)), DEPLOY], {
+    const out = spawnSync(process.execPath, ["--import", preload(reported(message), first ? first(head) : "old", second), DEPLOY], {
       cwd: dir, encoding: "utf8",
-      env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: "0".repeat(32), CLOUDFLARE_API_TOKEN: "t", GITHUB_SHA: head, GITHUB_RUN_ID: "46181152673", GITHUB_RUN_ATTEMPT: "1", PAGES_BUILD: "abcdef1-x", EXPECTED_WORKER_VERSION: "692e00a4-0000-4000-8000-000000000000", WORKER_BUNDLE: join(dir, "bundle.js"), WORKER_BUNDLE_SHA256: sha, GITHUB_STEP_SUMMARY: join(dir, "summary.md") },
+      env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: "0".repeat(32), CLOUDFLARE_API_TOKEN: "t", GITHUB_SHA: head, GITHUB_RUN_ID: "46181152673", GITHUB_RUN_ATTEMPT: "1", PAGES_BUILD: "abcdef1-x", EXPECTED_WORKER_VERSION: "692e00a4-0000-4000-8000-000000000000", WORKER_BUNDLE: join(dir, "bundle.js"), WORKER_BUNDLE_SHA256: sha, GITHUB_STEP_SUMMARY: join(dir, "summary.md"), RELEASE_RECORD: join(dir, "record.json") },
     });
-    return { code: out.status, text: out.stdout + out.stderr };
+    const recordFile = join(dir, "record.json");
+    return { code: out.status, text: out.stdout + out.stderr, wrote: existsSync(join(dir, "wrote")), record: existsSync(recordFile) ? JSON.parse(readFileSync(recordFile, "utf8")) : null };
   };
   it("matches its own short message, exactly or truncated, and records the deployment", () => {
     for (const reported of [(m: string) => m, (m: string) => m.slice(0, 30)]) {
@@ -647,6 +790,27 @@ describe("release step annotation match (INT-1 run 46181152673)", () => {
       expect(out.text).toContain("a466a37a-c7d5-4438-af9c-e82c33049750");
       expect(out.text).toContain("Public Worker health and feature checks passed.");
     }
+  });
+  it("D-215: records what happened, linked by commit, run, deployment and version", () => {
+    const ok = release((m) => m);
+    expect(ok.record).toMatchObject({ outcome: "released", run: "46181152673", attempt: "1", deployment: "a466a37a-c7d5-4438-af9c-e82c33049750", version: "f61d242a-7878-4956-89b2-65a906862445", previousVersion: "692e00a4-0000-4000-8000-000000000000" });
+    expect(ok.record.commit).toMatch(/^[0-9a-f]{40}$/);
+    expect(JSON.stringify(ok.record)).not.toContain("0".repeat(32)); // never the account id
+    expect(release(() => "Rollback").record).toMatchObject({ outcome: "unmatched", unmatchedVersion: "f61d242a-7878-4956-89b2-65a906862445" });
+    const stuck = release((m) => m, undefined, false);
+    expect(stuck.code).toBe(1); expect(stuck.text).toContain("still serves the previous deployment"); expect(stuck.record).toMatchObject({ outcome: "not-written" });
+  });
+  it("D-215: never deploys the commit that is already the active release; confirms it read-only", () => {
+    for (const first of [(h: string) => `git:${h.slice(0, 16)} r:46181152600/1`, (h: string) => `git:${h} actions:46181152600/1`.slice(0, 50)]) {
+      const out = release((m) => m, first);
+      expect(out.code, out.text).toBe(0);
+      expect(out.wrote).toBe(false);
+      expect(out.text).toContain("Already live, nothing written");
+      expect(out.record).toMatchObject({ outcome: "already-live", version: "692e00a4-0000-4000-8000-000000000000" });
+    }
+    // another commit's release is deployed over as usual
+    const other = release((m) => m, () => `git:${"0".repeat(16)} r:1/1`);
+    expect(other.code, other.text).toBe(0); expect(other.wrote).toBe(true);
   });
   it("still refuses a deployment it cannot attribute to this run", () => {
     for (const reported of [() => "Rollback", (m: string) => m.slice(0, 12), (m: string) => m.replace("r:46181152673", "r:46181152674")]) {

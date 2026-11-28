@@ -6,6 +6,8 @@
  *  - Worker inputs = every file esbuild bundles from worker/src/index.ts (type-only imports are erased, so a
  *    UI-only change to a shared type file does not count) + the Worker config; the dependency lock only when
  *    the bundle contains npm packages.
+ *  - Guarded lines (RA-SO-4): in any other Worker source file, a changed line that reads a security variable, a
+ *    data-deleting or payout switch, or wires the payout engine (`guardedLine`) also needs the manual release.
  *  - Guarded inputs need the manual release workflow (D-143, narrowing D-100): only what a release cannot take back
  *    or what touches secrets and permissions. `worker/wrangler.toml` is guarded unless the ONLY change is a value
  *    of ALLOW-LISTED feature flags / bounded limits in `[vars]` (AUTO_VARS), or an additive Durable Object change
@@ -51,7 +53,8 @@ export const WRANGLER = "worker/wrangler.toml";
  * cleanup such as FRIEND_RESIDUE_CLEANUP). Changing, adding or removing them stays on the manual path.
  */
 export const GUARDED_VARS = ["ALLOWED_ORIGINS", "APP_URL", "ADMIN_APPROVAL", "DAILY_SECRET_FROM", "FRIEND_RESIDUE_CLEANUP"];
-const SECRET_LIKE = /SECRET|TOKEN|PASSWORD|CREDENTIAL|PRIVATE|_KEY$|^KEY_|ACCOUNT|AUTH|ORIGIN|URL|CLEANUP|DELETE|PURGE|WIPE|ERASE|RESIDUE|CLIENT/;
+// D-143 names any variable containing KEY (RA-SO-4: was only `_KEY$|^KEY_`); OIDC/ISSUER cover the sign-in issuer.
+const SECRET_LIKE = /SECRET|TOKEN|PASSWORD|CREDENTIAL|PRIVATE|KEY|ACCOUNT|AUTH|ORIGIN|URL|CLEANUP|DELETE|PURGE|WIPE|ERASE|RESIDUE|CLIENT|OIDC|ISSUER/;
 /** Worker secrets set in the Cloudflare dashboard (never in wrangler.toml). */
 export const KNOWN_SECRETS = ["ADMIN_ACCOUNTS", "AUTH_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "DAILY_SECRET", "DAILY_SECRET_PREVIOUS"];
 const flag = (...values) => (v) => values.includes(v);
@@ -72,6 +75,31 @@ export const AUTO_VARS = {
   LOBBY_IDLE_MS: limit(60_000, 3_600_000), FINISHED_IDLE_MS: limit(60_000, 3_600_000), PLAYING_IDLE_MS: limit(600_000, 172_800_000),
   ROOM_MAX_AGE_MS: limit(3_600_000, 345_600_000),
 };
+/** Payout/policy switches whose `=== "on"` meaning the policy gate relies on (policy-gate.mjs POLICY_VARS). */
+export const POLICY_SWITCHES = ["ECONOMY", "DICE_DRAW", "RETENTION", "MAILBOX", "ADMIN_WRITES", "ADMIN_REWARD_POLICY", "FEEDBACK_BOARD", "NOTICES"];
+/**
+ * RA-SO-4: guarded LINES of otherwise automatic Worker code. The manual path protects the VALUE of security variables,
+ * data-deleting switches and payout switches, and the payout engine files; but the code that reads those values (e.g.
+ * the FRIEND_RESIDUE_CLEANUP default, the TEST_OIDC_ISSUER check) and that wires the payout engine (approved grant
+ * sources, retention policy, the C5 master switch handed to admin payouts) lives in ordinary Worker files. A change
+ * that adds, removes or edits such a line is manual; a file that cannot be read at both commits is manual (fail closed).
+ */
+export function guardedLine(line) {
+  if (/^\s*(\/\/|\/\*|\*)/.test(line)) return false; // comment-only lines
+  for (const m of line.matchAll(/\benv\.([A-Z][A-Z0-9_]*)\b/g)) {
+    const name = m[1];
+    if (GUARDED_VARS.includes(name) || KNOWN_SECRETS.includes(name) || POLICY_SWITCHES.includes(name) || SECRET_LIKE.test(name)) return true;
+  }
+  return /\bnew\s+(RewardGrants|RetentionStore|EconomyStore)\b|\b(APPROVED_SOURCES|APPROVED_POLICY|GRANT_SOURCES)\b|\brewardsOn\s*:/.test(line);
+}
+const guardedLines = (text) => (text ?? "").replace(/\r\n/g, "\n").split("\n").map((l) => l.trim()).filter(guardedLine).sort();
+/** True when the guarded lines of a Worker source file differ between the two versions. */
+export function guardedLinesChanged(before, after) {
+  const a = guardedLines(before), b = guardedLines(after);
+  return a.length !== b.length || a.some((l, i) => l !== b[i]);
+}
+const SOURCE = /\.(ts|tsx|js|mjs|cjs|mts|cts)$/;
+
 const PLAIN_VAR = /^([A-Z][A-Z0-9_]*) = "([^"\\]*)"$/;
 
 /** Strict reading of wrangler.toml: everything outside `[vars]` as text, and the plain `[vars]` entries. null = unreadable. */
@@ -232,7 +260,7 @@ export async function workerInputs(root = ROOT) {
  * @param {string[]} changed  paths changed between the active release and the candidate
  * @param {string[]} inputs   Worker inputs of the candidate
  * @param {(path: string) => { before: string | null, after: string | null }} [readConfig]  file contents at both
- *   commits; without it a Worker config change is always guarded (fail closed)
+ *   commits; without it a Worker config change and any Worker source change are guarded (fail closed)
  * @returns {{ kind: "none" | "auto" | "manual", worker: string[], guarded: string[], vars: string[], migrations: string[] }}
  */
 export function planRelease(changed, inputs, readConfig) {
@@ -241,7 +269,16 @@ export function planRelease(changed, inputs, readConfig) {
   const vars = [], migrations = [];
   const guarded = worker.filter((f) => {
     if (f === LEDGER_PATH) return true;
-    if (!GUARDED.some((re) => re.test(f))) return false;
+    if (!GUARDED.some((re) => re.test(f))) {
+      if (!SOURCE.test(f)) return false;
+      if (!readConfig) return true; // RA-SO-4: cannot compare the guarded lines (fail closed)
+      try {
+        const { before, after } = readConfig(f);
+        return guardedLinesChanged(before, after);
+      } catch {
+        return true;
+      }
+    }
     if (f !== WRANGLER || !readConfig) return true;
     let change;
     try {
@@ -285,6 +322,34 @@ export function deployedCommit(message) {
   const truncated = " actions:".startsWith(rest) || /^ actions:\d+(\/\d*)?$/.test(rest);
   return full || truncated ? long[1] : null;
 }
+
+/**
+ * D-215: the run that made a deployment, from this pipeline's short annotation `git:<16 hex> r:<run>/<attempt>`
+ * (complete, never truncated: a shortened run id could name another run). Older or truncated annotations → null.
+ */
+export function releaseRun(message) {
+  const m = /^git:([0-9a-f]{16}) r:([1-9]\d{0,19})\/([1-9]\d{0,3})$/.exec(message ?? "");
+  return m ? { commit: m[1], run: Number(m[2]), attempt: Number(m[3]) } : null;
+}
+
+/**
+ * D-215: the files that decide whether and how a release happens. The automatic path releases only while each of
+ * them is byte-identical to the commit of the last owner-approved manual release, so a commit cannot change the
+ * approval ledger or weaken a gate and release itself in the same run.
+ */
+export const RELEASE_CONTROLS = [
+  LEDGER_PATH,
+  "scripts/ci/auto-deploy-online-worker.mjs",
+  "scripts/ci/deploy-online-worker.mjs",
+  "scripts/ci/worker-release-plan.mjs",
+  "scripts/ci/worker-release-lock.mjs",
+  "scripts/ci/policy-gate.mjs",
+  "scripts/ci/worker-artifact.mjs",
+  "scripts/ci/worker-public-checks.mjs",
+  "scripts/ci/release-review.mjs",
+  ".github/workflows/deploy-online-worker-auto.yml",
+  ".github/workflows/deploy-online-worker.yml",
+];
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [from, to] = process.argv.slice(2);

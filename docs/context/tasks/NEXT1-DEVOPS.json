@@ -1,0 +1,86 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NEXT1-DEVOPS",
+  "goal": "Worker 배포 자동화 안전성(4-D 승인 기록 위조 방지, 4-E 배포 대조·잠금 대조 복구·중복 배포 거부, 4-F 운영 상태 자동 점검, 4-G 재개·중복 실행 안전성)과 잠금 해제용 수동 배포 1회",
+  "cycle": "NEXT-1",
+  "track": "DEVOPS",
+  "status": "in_progress",
+  "thread": "Worker 배포 자동화 안전성 강화",
+  "branch": "claude/project-thread-2om3ja",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현과 단위 테스트(tests/ci-worker-release.test.ts 62개, 전체 vitest 통과)",
+  "tests": [
+    {
+      "name": "tests/ci-worker-release.test.ts",
+      "result": "pass"
+    },
+    {
+      "name": "npx vitest run (전체)",
+      "result": "pass"
+    },
+    {
+      "name": "audit-workflows --strict",
+      "result": "pass"
+    },
+    {
+      "name": "독립 검증",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR CI 통과와 독립 검증 후 병합",
+    "Phase 3 Worker 변경 병합 뒤 OWNER 승인 수동 배포 1회(잠금 해제, 승인 기록·게이트 확정)"
+  ],
+  "decisions": [
+    {
+      "what": "잠금은 실패 실행 자신의 배포가 활성이고 공개 점검이 통과할 때만 대조 복구, 잠금 검사 단계 통과 후 성공한 자동 실행을 복구 지점으로",
+      "why": "무조건 해제 없이 확인 오류와 실제 실패를 구분하고 복구가 지속되게",
+      "ref": "D-215"
+    },
+    {
+      "what": "활성 커밋 재배포 거부(already-live), 배포 기록 산출물",
+      "why": "상태 불확실 시 중복 배포 방지, 배포 ID·버전·커밋·run 연결",
+      "ref": "D-216"
+    },
+    {
+      "what": "승인 기록·배포 게이트를 마지막 OWNER 승인 수동 배포 커밋에 묶고 승인 전 검토 요약 표시",
+      "why": "에이전트가 같은 커밋에서 승인 기록이나 게이트를 고쳐 스스로 배포하지 못하게",
+      "ref": "D-217"
+    },
+    {
+      "what": "채택 결정 인용만으로 원장 변경 자동 배포는 도입하지 않음",
+      "why": "저장소 안에 위조 불가능한 OWNER 신호가 없음(에이전트가 OWNER 계정 권한으로 작업)",
+      "ref": "D-217"
+    },
+    {
+      "what": "공개 정보만 읽는 6시간 주기 운영 점검, 운영 토큰은 배포 워크플로 밖에서 쓰지 않음",
+      "why": "추가 비용·권한 확대 없이 반복 확인 자동화",
+      "ref": "D-218"
+    },
+    {
+      "what": "Phase 3 RA-SO-4(보호 변수 읽는 코드 줄 보호) 패치를 이 PR에 포함",
+      "why": "같은 파일 충돌 방지(총괄 조율)"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "배포 스크립트 변경(일반 개발, 사전 위임)",
+      "state": "not_needed"
+    },
+    {
+      "item": "잠금 해제·게이트 확정 수동 배포(필수 검토자 Environment 승인)",
+      "state": "pending"
+    }
+  ],
+  "next_steps": [
+    "PR 생성, CI 확인, 총괄에 독립 검증 요청",
+    "Phase 3 병합 확인 후 수동 배포 입력값 준비와 승인 링크 전달"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-28T21:13:12Z"
+}

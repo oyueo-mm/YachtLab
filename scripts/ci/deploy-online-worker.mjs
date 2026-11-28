@@ -1,11 +1,13 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { deployedCommit } from "./worker-release-plan.mjs";
+import { PAGES_URL, WORKER_URL, publicChecks } from "./worker-public-checks.mjs";
 
 class ReleaseError extends Error {}
 
 const worker = "yachtlab-online";
-const pagesUrl = "https://oyueo-mm.github.io/YachtLab/version.json";
+const pagesUrl = PAGES_URL;
 const account = process.env.CLOUDFLARE_ACCOUNT_ID;
 const token = process.env.CLOUDFLARE_API_TOKEN;
 const commit = process.env.GITHUB_SHA;
@@ -41,7 +43,7 @@ async function activeDeployment() {
       version?.percentage !== 100 || !uuid.test(version?.version_id)) {
     throw new ReleaseError("Expected one valid Cloudflare Worker version serving 100% of traffic.");
   }
-  return { id: deployment.id, version: version.version_id, message: deployment.annotations?.["workers/message"] };
+  return { id: deployment.id, version: version.version_id, message: deployment.annotations?.["workers/message"], trigger: deployment.annotations?.["workers/triggered_by"] };
 }
 
 function mainHead() {
@@ -51,6 +53,33 @@ function mainHead() {
     timeout: 15_000,
   });
   return result.status === 0 ? result.stdout.trim().split(/\s+/)[0] : undefined;
+}
+
+/**
+ * D-215 release record (artifact `worker-release-record`): what this run did, linked by commit, run and
+ * Cloudflare deployment/version, without account or token details. outcome:
+ *   refused                 stopped before any write
+ *   already-live            the reviewed commit is already the active release: nothing written (no duplicate deploy)
+ *   not-written             a write was attempted but Cloudflare still serves the previous deployment
+ *   unmatched               a new deployment exists but cannot be attributed to this run
+ *   released-checks-failed  this run's deployment is live, but a check after it failed
+ *   released                deployed, attributed and checked
+ */
+const record = { schema: "yachtlab-worker-release-record-v1", commit, run: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT, message, pagesBuild, bundleSha256, outcome: "refused" };
+const writeRecord = () => {
+  if (!process.env.RELEASE_RECORD) return;
+  try {
+    writeFileSync(process.env.RELEASE_RECORD, JSON.stringify(record, null, 2) + "\n");
+  } catch {
+    console.error("Could not write the release record.");
+  }
+};
+
+async function checkLive() {
+  const [checks, currentPages] = await Promise.all([publicChecks(), getJson(pagesUrl, "the live Pages build", { "Cache-Control": "no-cache" })]);
+  if (!checks.ok) throw new ReleaseError(`The Worker did not report the expected public health and feature flags (${checks.problems.join("; ")}).`);
+  if (currentPages?.build !== pagesBuild) throw new ReleaseError("The Pages build changed during the release. Check its compatibility.");
+  console.log("Public Worker health and feature checks passed.");
 }
 
 let writeAttempted = false;
@@ -74,6 +103,28 @@ try {
     actual = "";
   }
   if (actual !== bundleSha256) throw new ReleaseError("The prebuilt Worker bundle changed after verification.");
+  Object.assign(record, { previousDeployment: before.id, previousVersion: before.version });
+
+  // D-215: never deploy the commit that is already the active release (a re-dispatch after an uncertain run).
+  // Confirm it read-only instead; the approved manual run then counts as the recovery point.
+  const live = before.trigger === "rollback" ? null : deployedCommit(before.message);
+  if (live && live.length >= 16 && commit.startsWith(live)) {
+    Object.assign(record, { deployment: before.id, version: before.version, activeMessage: before.message });
+    await checkLive();
+    record.outcome = "already-live";
+    const summary = [
+      "### Cloudflare Worker deployment",
+      "",
+      `- **Already live, nothing written:** commit \`${commit}\` is the active release (annotation \`${before.message}\`).`,
+      `- Active deployment / version (100%): \`${before.id}\` / \`${before.version}\``,
+      "- Public health, feature and Pages checks passed. No duplicate deployment was made.",
+      "",
+    ].join("\n");
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+    console.log(summary);
+    writeRecord();
+    process.exit(0);
+  }
 
   writeAttempted = true;
   const deploy = spawnSync("node_modules/.bin/wrangler", [
@@ -85,7 +136,12 @@ try {
     timeout: 300_000,
   });
   const after = await activeDeployment();
-  if (after.id !== before.id && after.version !== before.version && isThisRun(after.message)) {
+  if (after.id === before.id || after.version === before.version) {
+    record.outcome = "not-written";
+    throw new ReleaseError("Cloudflare still serves the previous deployment: the write did not take effect.");
+  }
+  if (isThisRun(after.message)) {
+    Object.assign(record, { deployment: after.id, version: after.version, outcome: "released-checks-failed" });
     const summary = [
       "### Cloudflare Worker deployment",
       "",
@@ -100,24 +156,17 @@ try {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
     console.log(summary);
   } else {
+    Object.assign(record, { outcome: "unmatched", unmatchedDeployment: after.id, unmatchedVersion: after.version });
     throw new ReleaseError("The deployment could not be matched to this run in Cloudflare.");
   }
   if (deploy.status !== 0) throw new ReleaseError("Wrangler exited unsuccessfully after the deployment was recorded.");
 
-  const workerUrl = "https://yachtlab-online.hoho96385210.workers.dev";
-  const [health, features, auth, currentPages] = await Promise.all([
-    getJson(workerUrl + "/healthz", "Worker health"),
-    getJson(workerUrl + "/api/features", "Worker features"),
-    getJson(workerUrl + "/api/auth/config", "Worker login configuration"),
-    getJson(pagesUrl, "the live Pages build", { "Cache-Control": "no-cache" }),
-  ]);
-  if (health?.ok !== true || features?.signIn !== true || features?.economy !== true || auth?.google !== true) {
-    throw new ReleaseError("The deployed Worker did not report the expected public health and feature flags.");
-  }
-  if (currentPages?.build !== pagesBuild) throw new ReleaseError("The Pages build changed during the release. Check its compatibility.");
-  console.log("Public Worker health and feature checks passed.");
+  await checkLive();
+  record.outcome = "released";
 } catch (error) {
   console.error(error instanceof ReleaseError ? error.message : "The Worker release check failed.");
   if (writeAttempted) console.error("A write was attempted. Inspect Cloudflare Deployments and follow the runbook before any retry.");
   process.exitCode = 1;
+} finally {
+  writeRecord();
 }
