@@ -309,19 +309,6 @@
   }
 }
 
-/* ---------- update notice (an old cached page) ---------- */
-.update-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin: 0 0 12px;
-  padding: 10px 13px;
-  border-radius: 12px;
-  background: #eef4ff;
-  color: #1c3d7a;
-  font-size: 13.5px;
-}
 
 /* ---------- home menu ---------- */
 .lobby-menu {

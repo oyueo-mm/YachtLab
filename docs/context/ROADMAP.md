@@ -1,5 +1,7 @@
 # 연구 로드맵 / 백로그 (실행 가능성 기준)
 
+> **범위 안내 (2026-11-28, NEXT1-CONTEXT).** 이 문서는 **AI 연구 로드맵**이며 연구는 잠정 종료 상태다(D-V7-6). 제품 개발의 현재 사이클·우선순위는 [STATUS](./STATUS.md)와 [PRODUCT-BACKLOG](./PRODUCT-BACKLOG.md)를 본다. 본문의 "Codex" 담당 표기는 과거 역할 분담이다(D-146).
+
 > **오늘의 요트 비경쟁 전환(D-141):** ✅ 순위 API·기록·화면 제거, 개인 기록·연습·퍼즐·지난 도전 유지. ⏸ DLY-1 E1~E5 경쟁 순위 연구 보류. ⏳ 완료 코인(5~10) 지급액 승인 대기([검토](../economy/DAILY-COMPLETION-REWARD-ANALYSIS.md)). `DAILY` 보류.
 > **소셜 정책(D-142):** ✅ B-26 유지, 차단은 요청·초대·빠른 대전·방 입장 모두 적용, 게스트 한계 기록.
 > **출시 준비:** [출시 계획](../operations/INT-1-RELEASE-PLAN.md) · [Workers Free 분석](../operations/INT-1-WORKERS-FREE.md). 최적화 후보: 방 기록 저장 빈도, 요청별 인증 DO 호출, 하트비트.
