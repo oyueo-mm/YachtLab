@@ -21,6 +21,8 @@
 
 `GET /api/features`에 `lobbyWatch: true`, `social: <로그인 가능 여부>`가 추가됐다.
 
+**INT-1 차단 스위치 `SOCIAL_V2` (2026-11-28):** Worker 변수 `SOCIAL_V2`가 `"on"`이 아니면(기본 `wrangler.toml` = `"off"`) 이 문서의 v2 기능 — 중앙 접속 상태(FriendIndex 읽기·쓰기, 받은함 하트비트·경기 중 기록 포함), 접속 상태·대표 업적 공개 설정, 대표 업적 서버 저장·프로필 표시, 보낸 초대 목록·취소, 친구 목록에서 대전 신청 — 이 꺼지고 운영 main(`d775ecb`)과 같이 동작한다: 해당 경로(`/api/me/presence`, `/api/me/friends/settings`, `/api/me/profile/pins`, `/api/me/invites/cancel`, `/api/me/friends/challenge`)는 없는 주소와 같은 404 `NOT_FOUND`, 받은함은 `{requests, invites}`, 친구 목록은 계정별 접속 표시(`presence`·`me.settings` 없음), 공개·친구 프로필에 `pins` 없음. `/api/features.socialV2`가 `true`일 때만 화면이 v2 요소를 그리고, 키가 없는 구형 Worker도 꺼짐으로 본다. 차단 검사(빠른 대전 SOC-1-F1, 친구 방 코드 입장 SOC-3, 공개 프로필 D-142), 차단·탈퇴 시 보낸 초대 정리, 계정 ID 관계 조회·요청, 상대 전적, 로그인 시 친구 코드 등록, C3.1 관전 분리, A6 카운트다운은 스위치와 무관하게 켜져 있다.
+
 | 조합 | 동작 |
 |---|---|
 | 신형 Pages + 구형 Worker | 관계 조회 404 → 버튼 대신 "친구 코드로 추가" 안내(추정 없음). `inbox.sent` 없음 → 보낸 신청 목록 숨김. `lobby.intent` 없음 → 기존 준비 버튼만. 대표 업적 GET 404 → 기기 저장 유지. 대전 신청 버튼은 신형 Worker(`friends.presence:"v2"`)에서만 보인다. |

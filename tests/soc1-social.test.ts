@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { FRIEND_LIMITS, FriendIndexStore, FriendStore, Presence, type FriendSql } from "../worker/src/friends";
-import { challenge, handleFriendRoute, type FriendDeps, type FriendUser } from "../worker/src/friends-api";
+import { challenge, handleFriendRoute, sendInvites, type FriendDeps, type FriendUser } from "../worker/src/friends-api";
 import { PresenceHub, SOCIAL_LIMITS, SocialStore, checkPins } from "../worker/src/social";
 
 /**
@@ -32,14 +32,14 @@ function sql(): FriendSql {
 }
 const uid = (n: string) => ("u_" + n).padEnd(24, "x");
 
-function world(opts: { central?: boolean } = {}) {
+function world(opts: { central?: boolean; socialV2?: boolean } = {}) {
   const clock = { t: Date.UTC(2026, 10, 28, 3) };
   const index = new FriendIndexStore(sql());
   index.init();
   const hubSql = sql();
   let hub = new PresenceHub(hubSql, clock.t - 10 * 60_000);
   hub.init(clock.t);
-  const calls = { statuses: 0, presence: 0, isFriend: 0 };
+  const calls = { statuses: 0, presence: 0, isFriend: 0, beat: 0 };
   type Acc = { store: FriendStore; social: SocialStore; presence: Presence; nickname: string | null; opponents: Set<string>; earned: string[]; results: Record<string, string[]> };
   const accounts = new Map<string, Acc>();
   const add = (name: string, nickname: string | null = name) => {
@@ -88,11 +88,12 @@ function world(opts: { central?: boolean } = {}) {
       : {
           presence: {
             statuses: async (ids) => (calls.statuses++, hub.statuses(ids, clock.t)),
-            beat: async (id, device, state) => hub.beat(id, device, clock.t, state),
+            beat: async (id, device, state) => (calls.beat++, hub.beat(id, device, clock.t, state)),
             setHidden: async (id, hidden) => hub.setHidden(id, hidden),
           },
         }),
     sharesRoom: async (room, a, b) => !!rooms.get(room)?.members.includes(a) && !!rooms.get(room)?.members.includes(b),
+    ...(opts.socialV2 === undefined ? {} : { socialV2: opts.socialV2 }),
   };
   const call = async (as: string, method: "GET" | "POST" | "PUT", path: string, body?: Record<string, unknown>) => {
     const url = new URL("http://x" + path);
@@ -410,5 +411,78 @@ describe("SOC-1 접속 상태: 재시작 직후 명시적 종료", () => {
     expect(hub.status("u_y", 3000)).toBe("offline");
     hub.sweep(4000);
     expect(hub.status("u_y", 4000)).toBe("offline");
+  });
+});
+
+describe("INT-1 SOCIAL_V2 꺼짐 = 운영 main 동작 (차단 검사는 그대로)", () => {
+  it("v2 경로는 main의 없는 주소와 같은 404, 받은함은 main 필드만·중앙 접속 상태 쓰기 없음, 친구 목록·프로필에 v2 필드 없음", async () => {
+    const w = world({ socialV2: false });
+    const a = w.add("off-a", "에이");
+    const b = w.add("off-b", "비");
+    await w.befriend(a, b);
+    // heartbeat still works and returns exactly the main-era fields; nothing reaches the central presence
+    const box = await w.call(b, "GET", "/api/me/inbox?device=tab-one-aaaa");
+    expect(box.status).toBe(200);
+    expect(box.body).toEqual({ requests: 0, invites: [] });
+    expect(w.calls.beat).toBe(0);
+    // friends see "접속 중" from the per-account mark (main), with no central call and no v2 fields
+    const list = await w.call(a, "GET", "/api/me/friends");
+    expect(list.body.friends[0].status).toBe("online");
+    expect(list.body.presence).toBeUndefined();
+    expect(list.body.me.settings).toBeUndefined();
+    expect(w.calls.statuses).toBe(0);
+    // pins are not shown on a friend's profile even when stored
+    w.accounts.get(b)!.earned = ["a.match.10"];
+    expect(w.accounts.get(b)!.social.setPins(["a.match.10"], ["a.match.10"], w.clock.t).ok).toBe(true);
+    const prof = await w.call(a, "GET", `/api/me/friends/profile?code=${await w.codeOf(b)}`);
+    expect(prof.status).toBe(200);
+    expect(prof.body.pins).toBeUndefined();
+    // every v2 route answers like an unknown route on main
+    const notFound = { error: { code: "NOT_FOUND", message: "없는 주소입니다." } };
+    const bCode = await w.codeOf(b);
+    const routes: ["GET" | "POST" | "PUT", string, Record<string, unknown> | undefined][] = [
+      ["POST", "/api/me/presence", { device: "tab-one-aaaa", state: "offline" }],
+      ["GET", "/api/me/friends/settings", undefined],
+      ["POST", "/api/me/friends/settings", { presence: "hidden" }],
+      ["GET", "/api/me/profile/pins", undefined],
+      ["PUT", "/api/me/profile/pins", { ids: [] }],
+      ["POST", "/api/me/invites/cancel", { id: "inv-00000001" }],
+      ["POST", "/api/me/friends/challenge", { code: bCode }],
+    ];
+    for (const [method, path, body] of routes) expect(await w.call(a, method, path, body), `${method} ${path}`).toEqual({ status: 404, body: notFound });
+    expect(w.calls.beat).toBe(0);
+    expect(w.accounts.get(a)!.social.settings().presence).toBe("friends"); // the settings POST changed nothing
+    expect(await w.challengeAs(a, bCode)).toEqual({ status: 404, body: notFound });
+    expect(w.rooms.size).toBe(0); // no friend room was made
+  });
+
+  it("방 초대는 main처럼 보내지고 보낸 초대 기록은 남기지 않는다. 차단은 그대로 적용", async () => {
+    const w = world({ socialV2: false });
+    const a = w.add("off-c", "씨");
+    const b = w.add("off-d", "디");
+    await w.befriend(a, b);
+    const bCode = await w.codeOf(b);
+    expect(await sendInvites({ userId: a }, [bCode], "ROOMAA", w.deps, () => "inv-00000099")).toEqual({ [bCode]: "sent" });
+    expect(w.accounts.get(b)!.store.invites(w.clock.t)).toHaveLength(1);
+    expect(w.accounts.get(a)!.social.sent(w.clock.t)).toEqual([]);
+    expect((await w.call(b, "POST", "/api/me/invites/decline", { id: "inv-00000099" })).body).toEqual({ ok: true });
+    expect(w.accounts.get(b)!.store.invites(w.clock.t)).toHaveLength(0);
+    // blocks are not gated: a request from someone I blocked looks sent and is not stored
+    const c = w.add("off-e", "이");
+    await w.call(a, "POST", "/api/me/friends/block", { code: await w.codeOf(c) });
+    expect((await w.call(c, "POST", "/api/me/friends/request", { code: await w.codeOf(a) })).body).toEqual({ status: "sent" });
+    expect(w.accounts.get(a)!.store.lists().incoming).toHaveLength(0);
+  });
+
+  it("켜짐에서는 같은 경로가 그대로 동작한다", async () => {
+    const w = world({ socialV2: true });
+    const a = w.add("on-a", "에이");
+    const b = w.add("on-b", "비");
+    await w.befriend(a, b);
+    expect((await w.call(b, "GET", "/api/me/inbox?device=tab-one-aaaa")).body).toEqual({ requests: 0, invites: [], sent: [] });
+    expect(w.calls.beat).toBe(1);
+    expect((await w.call(a, "GET", "/api/me/friends")).body.presence).toBe("v2");
+    expect((await w.call(a, "GET", "/api/me/friends/settings")).status).toBe(200);
+    expect((await w.challengeAs(a, await w.codeOf(b))).status).toBe(201);
   });
 });

@@ -54,7 +54,7 @@ UI-1 시험 경쟁 수정(사이드바 닫기)과 LIVE-1 WebSocket close 이벤�
 
 ## 4. 기능 플래그 (모두 비활성)
 
-`RETENTION` 미설정 · `ECONOMY_QUOTE` 미설정 · `ADMIN_WRITES="off"` · `ADMIN_APPROVAL="two-person"` · `FEEDBACK_BOARD="off"` · `MAILBOX="off"`(신규) · `NOTICES="off"`(신규) · `ADMIN_REWARD_POLICY` 미설정 · `DAILY="off"` · `DAILY_NEW_ACCOUNTS_RANKED="off"` · 일일 보상 0 · `FRIEND_RESIDUE_CLEANUP` 미설정 · C5 `APPROVED_SOURCES` = 자동 재방문 3종(그것도 `RETENTION` 꺼짐으로 미작동). 관리자 계정 시크릿 `ADMIN_ACCOUNTS` 미등록.
+`RETENTION` 미설정 · `ECONOMY_QUOTE` 미설정 · `ADMIN_WRITES="off"` · `ADMIN_APPROVAL="two-person"` · `FEEDBACK_BOARD="off"` · `MAILBOX="off"`(신규) · `NOTICES="off"`(신규) · `SOCIAL_V2="off"`(신규, SOC-1 v2 차단 스위치: 중앙 접속 상태·공개 설정·대표 업적 서버 저장·보낸 초대 목록/취소·친구 대전 신청 → 꺼지면 운영 main 동작. `/api/features.socialV2`, 키 없음 = 꺼짐. 차단 검사·차단 시 보낸 초대 정리·C3.1·A6은 항상 켜짐. 시험 `tests/soc1-flag-worker.test.ts`·`soc1-social`·`tests/ui/soc1-flag.spec.ts`) · `ADMIN_REWARD_POLICY` 미설정 · `DAILY="off"` · `DAILY_NEW_ACCOUNTS_RANKED="off"` · 일일 보상 0 · `FRIEND_RESIDUE_CLEANUP` 미설정 · C5 `APPROVED_SOURCES` = 자동 재방문 3종(그것도 `RETENTION` 꺼짐으로 미작동). 관리자 계정 시크릿 `ADMIN_ACCOUNTS` 미등록.
 
 남은 문서 불일치: ADMIN `flags.approval`은 `self`/`two-person`만 보고한다(문서의 `single-operator` 표기는 `self`).
 

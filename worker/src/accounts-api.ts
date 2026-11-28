@@ -123,6 +123,8 @@ export type AccountBackends = {
    * `ECONOMY_QUOTE="required"`). Purchase-like requests without them get 409 CLIENT_UPDATE_REQUIRED.
    */
   quoteRequired?: boolean;
+  /** INT-1: Worker var SOCIAL_V2 — false = no showcase pins on public profiles (production main shape). Undefined = on. */
+  socialV2?: boolean;
   /**
    * ADMIN-1: after a Google re-authentication (`purpose=admin`), a one-time ticket for an admin session —
    * null when this account is not an administrator. Never creates an account.
@@ -249,7 +251,9 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
     if (!USER_ID.test(id)) return fail(404, "NOT_FOUND", "프로필을 찾을 수 없어요.");
     // SOC-1: a signed-in caller is known (blocks, friends-only pins); anonymous callers see public pins only.
     const viewer = request.headers.get("authorization") ? await sessionUser(request, b) : null;
+    // D-142: the block check applies whatever SOCIAL_V2 says; only the pins (SOC-1 showcase) follow the flag.
     const profile = await b.user(id).publicProfile(viewer?.userId ?? null);
+    if (profile && b.socialV2 === false) delete (profile as { pins?: unknown }).pins;
     return profile ? reply(200, profile) : fail(404, "NOT_FOUND", "프로필을 찾을 수 없어요.");
   }
 

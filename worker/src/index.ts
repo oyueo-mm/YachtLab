@@ -134,6 +134,11 @@ export interface Env extends ConfigVars {
   MAILBOX?: string;
   /** INT-1: "on" shows public important notices in the shell. Default off. */
   NOTICES?: string;
+  /**
+   * INT-1: "on" enables the SOC-1 social v2 features (central presence, privacy settings, showcase pins, sent
+   * invites, direct challenge). Anything else = the production main behaviour. Block checks are never gated.
+   */
+  SOCIAL_V2?: string;
   /** Sign-in (all four must be set, as Worker secrets / vars, or sign-in stays off). */
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
@@ -194,8 +199,8 @@ export class YachtRoom extends DurableObject<Env> {
       matchEnded: async (code) => env.HUB.get(env.HUB.idFromName("hub")).ended(code),
       // Friends see "경기 중" (memory only on each account object; no storage write).
       memberStatus: async (userIds, room) => {
-        // SOC-1: one call to the central presence; the per-account memory mark is kept for older readers.
-        await env.FRIENDS.get(env.FRIENDS.idFromName("index")).setPlaying(userIds, room).catch(() => undefined);
+        // SOC-1: one call to the central presence (SOCIAL_V2 only); the per-account memory mark is kept for older readers.
+        if (env.SOCIAL_V2 === "on") await env.FRIENDS.get(env.FRIENDS.idFromName("index")).setPlaying(userIds, room).catch(() => undefined);
         await Promise.all(userIds.map((id) => env.USERS.get(env.USERS.idFromName(id)).setPlaying(room).catch(() => undefined)));
       },
       finished: async (info) => {
@@ -1778,6 +1783,7 @@ export default {
       adminReauth: env.ADMIN ? async (userId, cs, authTime) => (adminSettings(env).accounts.has(userId) ? ((await (env.ADMIN.get(env.ADMIN.idFromName("admin")) as unknown as { op(n: string, ...a: unknown[]): Promise<unknown> }).op("createReauth", userId, cs, authTime, Date.now())) as string) : null) : undefined,
       now: Date.now,
       quoteRequired: env.ECONOMY_QUOTE === "required",
+      socialV2: env.SOCIAL_V2 === "on",
     };
     /** Signed-in identity for a seat (an invalid or expired session simply plays as a guest). */
     const seatIdentity = async () => {
@@ -1813,7 +1819,7 @@ export default {
       }
       // What this server offers (the page hides what is not available).
       if (url.pathname === "/api/features" && request.method === "GET")
-        return json(200, { quickMatch: true, publicSpectate: true, signIn: !!auth, createSettings: true, defaultTurnTimeoutMs: config.turnTimeoutMs, backgroundMatch: true, activity: true, friendPublicSpectate: true, lobbyWatch: true, social: !!auth, serverAi: !!auth && env.SERVER_AI !== "off", economy: !!auth && env.ECONOMY === "on", daily: dailyOn,
+        return json(200, { quickMatch: true, publicSpectate: true, signIn: !!auth, createSettings: true, defaultTurnTimeoutMs: config.turnTimeoutMs, backgroundMatch: true, activity: true, friendPublicSpectate: true, lobbyWatch: true, social: !!auth, socialV2: !!auth && env.SOCIAL_V2 === "on", serverAi: !!auth && env.SERVER_AI !== "off", economy: !!auth && env.ECONOMY === "on", daily: dailyOn,
           // INT-1 entry flags (src/shell/entries.ts): every member feature is hidden unless its own variable is "on".
           retention: !!auth && env.ECONOMY === "on" && env.RETENTION === "on", feedback: !!auth && env.FEEDBACK_BOARD === "on", mailbox: !!auth && env.MAILBOX === "on", notices: env.NOTICES === "on" }, allowed, "public, max-age=60");
       if (url.pathname === "/api/activity" && request.method === "GET") {
@@ -1977,7 +1983,9 @@ export default {
             console.log("FRIEND_RESIDUE", JSON.stringify({ [key]: n })); // counts only, no ids
             return hub().count(key, n).catch(() => undefined);
           },
-          presence: env.FRIENDS.get(env.FRIENDS.idFromName("index")) as unknown as FriendDeps["presence"],
+          // INT-1: SOCIAL_V2 off → no central presence (the per-account fan-out of production main) and no v2 routes.
+          presence: env.SOCIAL_V2 === "on" ? (env.FRIENDS.get(env.FRIENDS.idFromName("index")) as unknown as FriendDeps["presence"]) : undefined,
+          socialV2: env.SOCIAL_V2 === "on",
           sharesRoom: async (room, a, b) => {
             const c = normalizeCode(room);
             return c ? roomStub(c).sharesRoom(a, b) : false;
@@ -2025,7 +2033,7 @@ export default {
           const taken = await deps.user(me.userId).fr<{ invite: { id: string; room: string }; fromId: string } | null>("takeInviteFrom", String(input.id ?? ""), Date.now());
           const inv = taken?.invite ?? null;
           if (!inv) return fail(404, "INVITE_EXPIRED", "초대가 만료되었거나 이미 처리됐어요.", allowed);
-          await deps.user(taken!.fromId).social?.("answerSent", inv.id, "accepted").catch(() => undefined);
+          if (deps.socialV2 !== false) await deps.user(taken!.fromId).social?.("answerSent", inv.id, "accepted").catch(() => undefined);
           const verdict = await directory.check(await clientKey(request), inv.room, "join");
           if (!verdict.ok) return fail(verdict.status, verdict.code, verdict.message, allowed);
           const identity = { userId: me.userId };

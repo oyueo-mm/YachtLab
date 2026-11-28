@@ -44,4 +44,11 @@ export function useServerFeatures(server: string | null) {
   return features;
 }
 
+/**
+ * INT-1 SOC-1 kill switch: the social v2 UI (direct challenge, sent invites, presence setting, showcase pins
+ * on the server) shows only when the server reports `socialV2: true`. Missing key (older Worker) = off.
+ */
+export const socialV2On = (features: { socialV2?: unknown } | null | undefined) => features?.socialV2 === true;
+export const useSocialV2 = (server: string | null) => socialV2On(useServerFeatures(server));
+
 export const asRoute = (id: EntryId) => id as string as Route;

@@ -15,7 +15,7 @@ let worker: LocalWorker;
 let idp: FakeIdp;
 beforeAll(async () => {
   idp = await startFakeIdp();
-  worker = await startLocalWorker({ ALLOWED_ORIGINS: ORIGIN, TURN_TIMEOUT_MS: "0", CREATE_PER_MINUTE: "500", JOIN_PER_MINUTE: "500", GOOGLE_CLIENT_ID: "test-client", GOOGLE_CLIENT_SECRET: "test-secret", AUTH_SECRET: "s".repeat(40), APP_URL: ORIGIN + "/YachtLab/", TEST_OIDC_ISSUER: idp.issuer, ECONOMY: "on" });
+  worker = await startLocalWorker({ ALLOWED_ORIGINS: ORIGIN, TURN_TIMEOUT_MS: "0", CREATE_PER_MINUTE: "500", JOIN_PER_MINUTE: "500", GOOGLE_CLIENT_ID: "test-client", GOOGLE_CLIENT_SECRET: "test-secret", AUTH_SECRET: "s".repeat(40), APP_URL: ORIGIN + "/YachtLab/", TEST_OIDC_ISSUER: idp.issuer, ECONOMY: "on", SOCIAL_V2: "on" });
 }, 120_000);
 afterAll(async () => {
   closeAllClients();
@@ -30,7 +30,7 @@ const call = async (session: string | null, path: string, body?: unknown, method
 describe("SOC-1 소셜 (wrangler dev + 가짜 로컬 로그인)", () => {
   it("로그인 시 친구 코드 자동 등록 → 방 상대에게 계정 ID로 요청 → 탭별 접속 상태 → 대전 신청 중복·거절 → 대표 업적 검증 → 차단 반영", async () => {
     const features = (await call(null, "/api/features")).body;
-    expect(features).toMatchObject({ lobbyWatch: true, social: true });
+    expect(features).toMatchObject({ lobbyWatch: true, social: true, socialV2: true });
     const a = await fakeLogin(worker.url, idp, "soc-a", ORIGIN);
     const b = await fakeLogin(worker.url, idp, "soc-b", ORIGIN);
     await call(a, "/api/me/nickname", { nickname: "소셜에이" });
