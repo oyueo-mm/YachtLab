@@ -229,6 +229,15 @@ const stageDescriptions = {
  */
 function ItemDetail({ item, initialLevel, unlocked, onClose, children, status, now = Date.now() }: { item: ItemDef; initialLevel: number; unlocked?: number; onClose: () => void; children: (previewLevel: number) => React.ReactNode; status?: React.ReactNode; now?: number }) {
   const [level, setLevel] = useState(initialLevel);
+  // The same Lv. clicked again replays its show; clicks closer than 300 ms count once (no stacked shows).
+  const [replay, setReplay] = useState(0);
+  const lastReplay = useRef(0);
+  const replayLevel = () => {
+    const now = performance.now();
+    if (now - lastReplay.current < 300) return;
+    lastReplay.current = now;
+    setReplay((n) => n + 1);
+  };
   const season = item.season && SEASONS[item.season];
   const dialog = useRef<HTMLDialogElement>(null);
   useActivityDialog(dialog);
@@ -256,13 +265,13 @@ function ItemDetail({ item, initialLevel, unlocked, onClose, children, status, n
         </div>
         <div className="item-detail-body">
           <div className="item-detail-stage">
-            <ItemStage item={item} level={level} />
+            <ItemStage item={item} level={level} replay={replay} />
           </div>
           <div className="item-detail-info">
             {status && <p className="item-detail-status">{status}</p>}
             {season && <p className="item-level-note item-limited-note"><b>기간 한정</b> {season.name} · {saleDate.format(season.start)} ~ {saleDate.format(season.end)} (한국 시간){remainingText(item.season!, now)}. 판매가 끝나도 이미 가진 상품은 계속 쓸 수 있어요. {season.rerun}</p>}
             {collectionsOf(item.id).map((c) => <p key={c.id} className="item-level-note item-collection-note" style={{ "--col": c.color } as React.CSSProperties}><b>{c.name} 컬렉션</b> · 같은 컬렉션의 주사위와 보드판을 함께 장착하면 시너지 연출: {c.synergy}</p>)}
-            <LevelTabs item={item} level={level} setLevel={setLevel} unlocked={unlocked} />
+            <LevelTabs item={item} level={level} setLevel={setLevel} unlocked={unlocked} onReplay={replayLevel} />
             {item.maxLevel > 1 && (item.category === "board" || item.category === "emote") && <p className="item-short">{stageDescriptions[item.category][level - 1]}</p>}
             <div className="item-detail-actions">{children(level)}</div>
           </div>

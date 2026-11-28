@@ -115,12 +115,12 @@ test("상점 카테고리 사이드바: 9개 상품군 전체 지원, 방향키 
   await page.getByRole("button", { name: "민트 자세히" }).click();
   const dialog = page.getByRole("dialog", { name: "민트 상세" });
   await expect(dialog.locator(".item-detail-status")).toContainText("지금 장착 중");
-  await expect(dialog.getByRole("button", { name: "소리 듣기" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "소리 듣기" })).toHaveCount(0); // throws sound by themselves
   await expect(page.locator(".stage-board")).toHaveCount(1); // exactly one live stage
   // match moments through the FxPreview-shaped stage: a yacht / large straight land as real faces
   await dialog.getByRole("button", { name: "요트 연출" }).click();
   await expect(dialog.locator(".yacht-flash")).toBeVisible();
-  await dialog.getByRole("button", { name: "스트레이트 연출" }).click();
+  await dialog.getByRole("button", { name: "라지 스트레이트 연출" }).click();
   await expect(dialog.locator(".straight-flash")).toBeVisible();
   await dialog.getByRole("button", { name: /인벤토리에서/ }).click();
   await expect(page).toHaveURL(/#inventory$/);

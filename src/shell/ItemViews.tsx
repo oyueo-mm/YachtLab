@@ -1,6 +1,6 @@
 import { clearScoreFx } from "../score-fx";
 import { useEffect, useRef, useState } from "react";
-import { Dices, Play, Volume2 } from "lucide-react";
+import { Dices, Play } from "lucide-react";
 import { collectionsOf } from "../economy/live/collections";
 
 import { EmoteGlyph } from "../play/EmoteGlyph";
@@ -13,7 +13,7 @@ import { ChatMessage } from "../play/ChatMessage";
 import { useOwnLook } from "../play/own-look";
 import { GUEST_LOOK } from "../economy/live/catalog";
 import { socialItem } from "../social/catalog";
-import { playEmoteSfx, unlockAudio } from "../sound";
+import { playEmoteSfx, silenceSfx, unlockAudio } from "../sound";
 import { DieIcon } from "../Dice";
 import { useSettings } from "../settings";
 import { claimStage, isActiveStage, onStageChange, previewProvider } from "./shop/preview-registry";
@@ -138,8 +138,11 @@ const BUBBLE_LINES = ["안녕하세요!", "대단해요!", "정말요?"].map((te
 
 /**
  * The large preview in the item detail: the real game piece at the chosen level. Nothing is saved.
+ * Opening it plays the piece's own show once (a throw, the emote, the effect) with its sounds — there is
+ * no separate "listen" button. `replay` changing (the same Lv. tab clicked again) plays it again from the
+ * start. Closing the dialog unmounts the stage and fades out every sound it started.
  */
-export function ItemStage({ item, level, name = "내 닉네임", partnerId }: { item: ItemDef; level: number; name?: string; partnerId?: string | null }) {
+export function ItemStage({ item, level, name = "내 닉네임", partnerId, replay: replayRequest = 0 }: { item: ItemDef; level: number; name?: string; partnerId?: string | null; replay?: number }) {
   const look = lookAt(item, level);
   // Single active stage (preview-registry): the newest stage owns the token; an older one goes static.
   const [token] = useState(claimStage);
@@ -157,18 +160,34 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId }: { 
   useEffect(() => {
     if (item.category === "board") return clearScoreFx;
   }, [item]);
-  // Switching level replays the emote (dice / boards: the preview stage throws again by itself).
-  const firstLevel = useRef(true);
+  // Closing the detail: stop what is still ringing (a long Lv.3 emote voice, the win jingle, a throw).
+  useEffect(() => silenceSfx, []);
+  // Entrance: the emote plays with its sound (dice / boards: the preview stage throws by itself; effects
+  // mount their burst with sound). Switching level replays the emote with that level's sound.
+  const lastLevel = useRef<number | null>(null);
   useEffect(() => {
-    if (firstLevel.current) {
-      firstLevel.current = false;
+    const entering = lastLevel.current === null;
+    lastLevel.current = level;
+    if (item.category !== "emote") return;
+    if (!entering) setReplay((n) => n + 1);
+    playEmoteSfx(item.id, level);
+  }, [level, item.category, item.id]);
+  // The same Lv. clicked again: play this level's show again from the start (one at a time: the previous
+  // show is replaced, not stacked).
+  const lastRequest = useRef(replayRequest);
+  useEffect(() => {
+    if (lastRequest.current === replayRequest) return;
+    lastRequest.current = replayRequest;
+    unlockAudio();
+    if (item.category === "dice" || item.category === "board") {
+      stage.current?.replay();
       return;
     }
-    if (item.category === "emote") {
-      setReplay((n) => n + 1);
-      playEmoteSfx(item.id, level);
-    }
-  }, [level, item.category]);
+    silenceSfx();
+    setReplay((n) => n + 1);
+    if (item.category === "emote") playEmoteSfx(item.id, level);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [replayRequest]);
   if (item.category === "dice" || item.category === "board") {
     // Collection combo preview: the same theme's die on its board, with the synergy (nothing is saved).
     const collection = item.category === "dice" || item.category === "board" ? collectionsOf(item.id).find((c) => c.dice.length && c.boards.length) : undefined;
@@ -187,7 +206,7 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId }: { 
     return (
       <div className="item-stage">
         {/* One stage with the FxPreview interface (FX-1): dice table, board layers, synergy and moments. */}
-        <PreviewStage ref={stage} dice={diceItem?.id ?? null} diceLevel={lv(diceItem)} board={boardItem?.id ?? null} boardLevel={lv(boardItem)} autoRoll={item.category === "dice" || level === 3} />
+        <PreviewStage ref={stage} dice={diceItem?.id ?? null} diceLevel={lv(diceItem)} board={boardItem?.id ?? null} boardLevel={lv(boardItem)} />
         {collection && (
           <label className="stage-pair">
             <input type="checkbox" checked={pair} onChange={(e) => { setPair(e.target.checked); if (e.target.checked) setPairOwn(false); }} />
@@ -200,21 +219,16 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId }: { 
             <span><b>내 {ownChoice.category === "board" ? "보드판" : "주사위"}({ownChoice.name})과 함께 보기</b></span>
           </label>
         )}
-        <div className="stage-actions">
+        {/* Throws sound by themselves (this die's material on this board's surface): no listen button.
+            The match moments sit in the same row as the throw so they are seen at once. The board's
+            score reaction is part of the yacht / large straight moments (one button each). */}
+        <div className="stage-actions stage-moments" role="group" aria-label="경기 연출 미리보기">
           <button type="button" className="primary stage-action" onClick={() => stage.current?.roll()}>
             <Dices size={17} /> 굴려 보기
           </button>
-          <button type="button" className="secondary stage-action" onClick={() => {
-            // material click on this board's surface, then the settle — the two sounds a throw is made of
-            stage.current?.playSound("impact");
-            window.setTimeout(() => stage.current?.playSound("land"), 260);
-          }}><Volume2 size={15} /> 소리 듣기</button>
-          {item.category === "board" && level === 3 && <button type="button" className="secondary stage-action" onClick={() => stage.current?.scoreFx("large")}>족보 반응</button>}
-        </div>
-        <div className="stage-chips stage-moments" role="group" aria-label="경기 연출 미리보기">
-          <button type="button" onClick={() => stage.current?.moment("yacht")}>요트 연출</button>
-          <button type="button" onClick={() => stage.current?.moment("straight")}>스트레이트 연출</button>
-          <button type="button" onClick={() => stage.current?.moment("win")}>{item.category === "board" ? "승리 반응" : "승리 연출"}</button>
+          <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("yacht")}>요트 연출</button>
+          <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("straight")}>라지 스트레이트 연출</button>
+          <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("win")}>승리 연출</button>
         </div>
       </div>
     );
@@ -239,18 +253,12 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId }: { 
         <div className="stage-actions">
           <button type="button" className="primary stage-action" onClick={() => {
             unlockAudio();
+            silenceSfx();
             setReplay((n) => n + 1);
             if (item.category === "emote" || (s && s.style !== "default")) playEmoteSfx(item.id, lv);
           }}>
             <Play size={15} /> 다시 보기
           </button>
-          {item.category === "emote" && item.maxLevel > 1 && (
-            <button type="button" className="secondary stage-action" onClick={() => {
-              unlockAudio();
-              // Lv.1 → Lv.2 → Lv.3 one after another, so the difference is heard directly.
-              [1, 2, 3].forEach((lv, n) => window.setTimeout(() => playEmoteSfx(item.id, lv), n * 950));
-            }}><Volume2 size={15} /> Lv.1~3 효과음 비교</button>
-          )}
         </div>
       </div>
     );
@@ -266,7 +274,7 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId }: { 
     return (
       <div className="item-stage">
         <div className={"stage-result stage-fx-" + active} role="img" aria-label={`${kinds.find((k) => k.id === active)?.label} 연출 미리보기`}>
-          <FxBurst key={replay} fx={look.fx} level={level} seed={`preview-${item.id}-${replay}`} sound={replay > 0} kind={active} />
+          <FxBurst key={`${replay}-${level}`} fx={look.fx} level={level} seed={`preview-${item.id}-${replay}`} kind={active} />
           {active === "win" ? <strong>승리했습니다!</strong> : active === "yacht" ? <strong>요트!</strong> : <strong className="stage-large"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></strong>}
           <small>{level >= 3 ? "전용 효과음 포함" : ""}</small>
         </div>
@@ -278,6 +286,7 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId }: { 
         <div className="stage-actions">
           <button type="button" className="primary stage-action" onClick={() => {
             unlockAudio();
+            silenceSfx();
             setReplay((n) => n + 1);
           }}><Play size={15} /> 연출 재생</button>
         </div>
@@ -312,14 +321,15 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId }: { 
  * Level comparison for upgradable items: each level with what it adds; choosing one previews it at once
  * (never changes what is equipped). Locked levels can be previewed too.
  */
-export function LevelTabs({ item, level, setLevel, unlocked }: { item: ItemDef; level: number; setLevel: (lv: number) => void; unlocked?: number }) {
+export function LevelTabs({ item, level, setLevel, unlocked, onReplay }: { item: ItemDef; level: number; setLevel: (lv: number) => void; unlocked?: number; onReplay?: () => void }) {
   if (item.maxLevel <= 1) return null;
   const lvls = Array.from({ length: item.maxLevel }, (_, i) => i + 1);
   return (
     <div className="level-tabs" role="tablist" aria-label="강화 단계 비교">
       {lvls.map((lv) => (
         <button key={lv} type="button" role="tab" aria-selected={level === lv} className={level === lv ? "active" : ""}
-          onClick={() => setLevel(lv)}
+          // Clicking the level already shown plays its show again from the start.
+          onClick={() => (lv === level ? onReplay?.() : setLevel(lv))}
           onKeyDown={(e) => {
             const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
             if (!step) return;
