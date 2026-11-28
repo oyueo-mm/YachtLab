@@ -387,7 +387,7 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
     if (lift) {
       const denied = need("sanctions.write"); if (denied) return denied;
       const r = await liftSanction(b, lift[1], actor, cleanText(input.reason, 500) || "운영자 해제", now, { role, client: b.client, action: "sanction.lift" });
-      return r.ok ? reply(200, r) : fail(400, r.code, r.message);
+      return r.ok ? reply(200, r) : fail(r.code === "LIFT_PENDING" ? 502 : 400, r.code, r.message);
     }
 
     const ap = /^\/api\/admin\/appeals\/(ap_[a-z0-9]{16})$/.exec(path);
@@ -486,6 +486,7 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
       if (input.confirm !== resume[1]) return fail(400, "CONFIRM", "확인을 위해 작업 ID를 정확히 입력해 주세요.");
       const result = await execute(b, resume[1], actor, now, { role, client: b.client, resume: true });
       if (result.error === "RUNNING") return fail(409, "RUNNING", "아직 실행 중이에요. 2분 뒤에도 끝나지 않으면 다시 실행할 수 있어요.");
+      if (result.error === "EXPIRED") return fail(409, "EXPIRED", "승인 뒤 다시 실행할 수 있는 기한(24시간)이 지났어요. 새로 작성해 승인받아 주세요.");
       if (result.error === "STATE" || result.error === "NOT_FOUND") return fail(409, String(result.error), "다시 실행할 수 있는 작업이 아니에요.");
       return reply(result.ok ? 200 : 500, result);
     }
@@ -515,7 +516,16 @@ async function liftSanction(b: AdminBackends, id: string, by: string, reason: st
   // ADM-2: the admin index change and its audit row together; the account object follows (idempotent)
   const r = await b.admin.op<{ ok: true; userId: string } | { ok: false; code: string; message: string }>("audited", "liftSanction", [id, by, reason, now], { at: now, actor: by, role: a.role, action: a.action, target: id, result: "ok", detail: {}, client: a.client });
   if (!r.ok) return r;
-  await b.user(r.userId).liftSanction?.(id).catch(() => undefined);
+  // ADM-2 (residual): a failed account step is not reported as success; it stays pending in the index, the
+  // same request retries it, and the hub alarm retries it on its own (the account side is idempotent)
+  try {
+    await b.user(r.userId).liftSanction?.(id);
+  } catch {
+    await b.admin.op("liftSynced", id, false, now).catch(() => undefined);
+    await b.admin.schedule().catch(() => undefined);
+    return { ok: false, code: "LIFT_PENDING", message: "해제는 기록됐지만 계정에 아직 반영되지 않았어요. 자동으로 다시 시도하며, 같은 해제를 다시 요청해도 돼요." };
+  }
+  await b.admin.op("liftSynced", id, true, now).catch(() => undefined);
   return { ok: true };
 }
 
@@ -528,32 +538,43 @@ async function liftSanction(b: AdminBackends, id: string, by: string, reason: st
  * — visible, and resumable with POST /api/admin/actions/:id/resume, which re-runs the same idempotent effect.
  */
 async function execute(b: AdminBackends, actionId: string, by: string, now: number, ctx: { role: string; client?: string; resume?: boolean; detail?: Record<string, unknown> }): Promise<{ ok: boolean; [k: string]: unknown }> {
-  const started = await b.admin.op<{ ok: true; kind: ActionKind; payload: unknown; attempt: number } | { ok: false; code: string; message: string }>("beginExecution", actionId, { at: now, actor: by, role: ctx.role, client: ctx.client, resume: !!ctx.resume });
+  const started = await b.admin.op<{ ok: true; kind: ActionKind; payload: unknown; attempt: number; approver?: string; approvedAt?: number } | { ok: false; code: string; message: string }>("beginExecution", actionId, { at: now, actor: by, role: ctx.role, client: ctx.client, resume: !!ctx.resume });
   if (!started.ok) return { ok: false, error: started.code };
   const a = { kind: started.kind, payload: started.payload };
+  // RA-ADM-1: effects carry the APPROVER of record (decided_by), never whoever runs or resumes the execution
+  const approver = started.approver ?? by;
+  // RA-ADM-2·3: times derived from the approval, so a resumed attempt computes what the first one did
+  const base = started.approvedAt ?? now;
   let status: "executed" | "failed";
   let result: Record<string, unknown>;
   try {
     if (a.kind === "reward.campaign") {
-      const campaignId = await b.admin.op<string>("scheduleCampaign", actionId, { ...(a.payload as RewardPayload), approvedBy: by }, now);
+      const campaignId = await b.admin.op<string>("scheduleCampaign", actionId, { ...(a.payload as RewardPayload), approvedBy: approver }, now);
       await b.admin.schedule();
       result = { campaignId, scheduledAt: (a.payload as RewardPayload).scheduledAt };
     } else if (a.kind === "code.activate") {
       const cp = a.payload as { codeId: string; policyVersion?: string };
-      const r = await b.admin.op<{ ok: boolean; message?: string }>("setCodeStatus", cp.codeId, "active", cp.policyVersion ? { approver: by, policyVersion: cp.policyVersion } : undefined);
+      const r = await b.admin.op<{ ok: boolean; message?: string }>("setCodeStatus", cp.codeId, "active", cp.policyVersion ? { approver, policyVersion: cp.policyVersion } : undefined);
       if (!r.ok) throw Error(r.message ?? "code");
       result = { codeId: (a.payload as { codeId: string }).codeId, status: "active" };
     } else if (a.kind === "sanction.apply") {
       const p = a.payload as SanctionPayload;
       const id = "sn_" + actionId.slice(4, 20);
-      const until = p.days === null ? null : now + p.days * 86_400_000;
+      // INT-6 / RA-ADM-2·3 (residual): the registry first, then the account. An account is never sanctioned
+      // without a registry row (which re-joins inherit and the console can lift), and the stored row decides a
+      // resume: a sanction lifted in the registry since the failed attempt is not applied again.
+      const rec = await b.admin.op<{ until: number | null; status?: string }>("recordSanction", id, p, approver, actionId, base);
+      if (rec.status === "lifted" || rec.status === "expired") throw Error("sanction no longer active");
+      const until = rec.until;
       const sent = await b.user(p.userId).applySanction?.({ id, kind: p.kind, reason: p.reason, until });
-      if (sent !== "ok") throw Error("account not found");
-      await b.admin.op("recordSanction", id, p, by, actionId, now);
+      if (sent !== "ok") {
+        await b.admin.op("voidSanction", id, now);
+        throw Error("account not found");
+      }
       result = { sanctionId: id, until };
     } else if (a.kind === "suggestion.reward") {
       const p = a.payload as SuggestionRewardPayload;
-      const sent = await b.user(p.userId).deliver?.({ id: "sug:" + p.suggestionId, kind: "suggestion", title: "제안 채택 감사 보상", body: p.reason, coins: p.coins, gems: p.gems, expiresAt: now + 30 * 86_400_000, ...(p.policyVersion ? { grant: { approver: by, policyVersion: p.policyVersion } } : {}) });
+      const sent = await b.user(p.userId).deliver?.({ id: "sug:" + p.suggestionId, kind: "suggestion", title: "제안 채택 감사 보상", body: p.reason, coins: p.coins, gems: p.gems, expiresAt: now + 30 * 86_400_000, ...(p.policyVersion ? { grant: { approver, policyVersion: p.policyVersion } } : {}) });
       if (sent !== "ok") throw Error("account not found");
       result = { delivered: p.userId };
     } else throw Error("unknown action");
@@ -564,7 +585,7 @@ async function execute(b: AdminBackends, actionId: string, by: string, now: numb
   }
   const out = { ...result, attempt: started.attempt };
   // if this write fails the action stays `executing` with its "started" row: the console shows it as interrupted
-  await b.admin.op("finishExecution", actionId, status, out, { at: now, actor: by, role: ctx.role, client: ctx.client, detail: ctx.detail });
+  await b.admin.op("finishExecution", actionId, status, out, { at: now, actor: by, role: ctx.role, client: ctx.client, detail: { ...ctx.detail, approver, ...(ctx.resume ? { resumedBy: by } : {}) } });
   return { ok: status === "executed", ...out };
 }
 

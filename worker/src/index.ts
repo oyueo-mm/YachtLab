@@ -994,11 +994,14 @@ export class UserStore extends DurableObject<Env> implements UserApi {
       // SEC-1 2차 INT-6: sanctions still in force follow a re-join (D-113). Read them BEFORE the account exists
       // and fail closed: if the admin index cannot answer, no account and no login code are created (the user
       // retries), so a re-join during an outage never starts without its suspension.
-      const carried = this.env.ADMIN ? ((await this.admin().op("signup", userId, Date.now())) as { id: string; kind: "restrict" | "suspend"; reason: string; until: number | null }[]) : [];
+      // INT-6 (residual): the lookup is read-only (a hub that cannot write still answers it); the sign-up
+      // counter is counted only once the account exists, best effort.
+      const carried = this.env.ADMIN ? ((await this.admin().op("carriedSanctions", userId, Date.now())) as { id: string; kind: "restrict" | "suspend"; reason: string; until: number | null }[]) : [];
       this.ctx.storage.transactionSync(() => {
         this.store.ensureUser(userId, provider, Date.now());
         for (const c of carried) this.member.applySanction(c, Date.now());
       });
+      if (this.env.ADMIN) await this.admin().op("signup", userId, Date.now()).catch(() => undefined);
     } else this.store.ensureUser(userId, provider, Date.now());
     return this.store.createLoginCode(clientStateHash, Date.now());
   }
@@ -1506,7 +1509,7 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
 /* ------------------------------------------------------------- admin (ADMIN-1) ------------------------------------------------------------- */
 
 /** Allowlisted AdminCore methods callable over RPC (one generic method keeps the shell thin). */
-const ADMIN_OPS = new Set(["audited", "createSession", "checkSession", "endSession", "endSessionsOf", "audit", "auditLog", "activity", "activityBatch", "signup", "deleted", "purgeRetention", "createReauth", "consumeReauth", "useSelfApproval", "nicknameChanged", "activityReport", "searchMembers", "draft", "action", "actions", "decide", "decideSelf", "finishAction", "beginExecution", "finishExecution", "checkReward", "previewReward", "scheduleCampaign", "campaigns", "cancelCampaign", "retryFailed", "createCode", "code", "codes", "setCodeStatus", "redemptions", "redeem", "confirmRedeem", "saveNotice", "endNotice", "notices", "createReport", "reports", "report", "updateReport", "checkSanction", "recordSanction", "sanctions", "liftSanction", "createAppeal", "appeals", "answerAppeal"]);
+const ADMIN_OPS = new Set(["audited", "createSession", "checkSession", "endSession", "endSessionsOf", "audit", "auditLog", "activity", "activityBatch", "signup", "carriedSanctions", "deleted", "purgeRetention", "createReauth", "consumeReauth", "useSelfApproval", "nicknameChanged", "activityReport", "searchMembers", "draft", "action", "actions", "decide", "decideSelf", "finishAction", "beginExecution", "finishExecution", "checkReward", "previewReward", "scheduleCampaign", "campaigns", "cancelCampaign", "retryFailed", "createCode", "code", "codes", "setCodeStatus", "redemptions", "redeem", "confirmRedeem", "saveNotice", "endNotice", "notices", "createReport", "reports", "report", "updateReport", "checkSanction", "recordSanction", "sanctions", "liftSanction", "liftSynced", "voidSanction", "createAppeal", "appeals", "answerAppeal"]);
 
 /**
  * ADMIN-1: one object for the service (`idFromName("admin")`). Only the Worker and account objects
@@ -1538,6 +1541,8 @@ export class AdminHub extends DurableObject<Env> {
   async alarm() {
     const now = Date.now();
     await this.core.process(now, async (userId, item) => this.env.USERS.get(this.env.USERS.idFromName(userId)).deliver(item));
+    // ADM-2 (residual): lifts recorded in the index that an account object has not taken yet
+    await this.core.processLifts(now, async (userId, id) => this.env.USERS.get(this.env.USERS.idFromName(userId)).liftSanction(id));
     this.core.expireSanctions(now);
     this.core.pruneSessions(now, adminSettings(this.env).absoluteMs);
     this.core.purgeRetention(now);
