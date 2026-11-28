@@ -4,10 +4,10 @@
   "goal": "경기 종료 후 재대결·다시 플레이를 누르면 휴대폰 화면이 깨지는 문제(P0)를 온라인·오프라인 전 경로에서 찾아 고친다",
   "cycle": "NEXT-1",
   "track": "REMATCH",
-  "status": "in_review",
+  "status": "review",
   "thread": "모바일 재대결 화면 깨짐 수정",
   "branch": "claude/project-thread-mww1ag",
-  "prs": [],
+  "prs": [169],
   "head": "9aec449",
   "last_success_step": "수정 + 모바일 연속 재대결 재현 시험(오프라인 AI·2인·1인, 온라인 1:1) 통과, 회귀 시험 추가",
   "tests": [
