@@ -1922,7 +1922,7 @@ export default {
         const slot = await directory.allocateFor("ai", [me.userId]);
         if (!slot.ok) return fail(slot.status, slot.code, slot.message, allowed);
         const human: SeatSpec = { name: nick.name, identity: { userId: me.userId }, look: info?.look ?? null };
-        const bot: SeatSpec = { name: "AI (보통)", ai: true };
+        const bot: SeatSpec = { name: "AI · 보통", ai: true }; // 1-G: same label format as every other AI seat
         const humanFirst = (crypto.getRandomValues(new Uint8Array(1))[0] & 1) === 0;
         const made = await roomStub(slot.code!).createMatched(slot.code!, humanFirst ? [human, bot] : [bot, human], { kind: "ai", public: false });
         if (!made.ok) {
