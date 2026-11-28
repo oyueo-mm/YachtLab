@@ -141,6 +141,8 @@ describe("Worker config change classification (D-143)", () => {
         ["duplicate binding name", [binding("HUB", "S1"), migration("v7", 'new_sqlite_classes = ["S1"]')]],
         ["extra key", [binding("S", "S1"), '[[migrations]]\ntag = "v7"\nnew_sqlite_classes = ["S1"]\ndeleted_classes = ["FriendIndex"]\n\n']],
         ["exports", [binding("S", "S1"), '[exports]\nS1 = "created"\n\n']],
+        // M-4: a new binding may not take a variable's, a secret's or a secret-like name
+        ...["ADMIN_ACCOUNTS", "AUTH_SECRET", "ECONOMY", "SOCIAL_V2", "MY_TOKEN", "NEW_ORIGIN", "lower"].map((n): [string, string[]] => [`binding ${n}`, [binding(n, "S1"), migration("v7", 'new_sqlite_classes = ["S1"]')]]),
       ];
       for (const [name, tables] of cases) expect(add(...tables).kind, name).toBe("guarded");
       const early = real.replace('[[migrations]]\ntag = "v1"', migration("v0", 'new_sqlite_classes = ["S1"]') + '[[migrations]]\ntag = "v1"').replace("[vars]", binding("S", "S1") + "[vars]");

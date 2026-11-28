@@ -52,6 +52,8 @@ export const WRANGLER = "worker/wrangler.toml";
  */
 export const GUARDED_VARS = ["ALLOWED_ORIGINS", "APP_URL", "ADMIN_APPROVAL", "DAILY_SECRET_FROM", "FRIEND_RESIDUE_CLEANUP"];
 const SECRET_LIKE = /SECRET|TOKEN|PASSWORD|CREDENTIAL|PRIVATE|_KEY$|^KEY_|ACCOUNT|AUTH|ORIGIN|URL|CLEANUP|DELETE|PURGE|WIPE|ERASE|RESIDUE|CLIENT/;
+/** Worker secrets set in the Cloudflare dashboard (never in wrangler.toml). */
+export const KNOWN_SECRETS = ["ADMIN_ACCOUNTS", "AUTH_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "DAILY_SECRET", "DAILY_SECRET_PREVIOUS"];
 const flag = (...values) => (v) => values.includes(v);
 const limit = (min, max) => (v) => /^[1-9][0-9]{0,9}$/.test(v) && Number(v) >= min && Number(v) <= max;
 /**
@@ -115,7 +117,11 @@ export function configChange(before, after) {
   if (a.outside !== b.outside) {
     const added = additiveMigration(a.outside, b.outside);
     if (!added) return { kind: "guarded", vars: [], migrations: [], reason: "Worker config outside [vars] changed (bindings, migrations or settings)" };
-    migrations = added;
+    // a new binding must not take the name of a variable, a secret or anything secret-like (#151 verification M-4)
+    const taken = new Set([...a.vars.keys(), ...b.vars.keys(), ...GUARDED_VARS, ...Object.keys(AUTO_VARS), ...KNOWN_SECRETS]);
+    const clash = added.bindings.filter((n) => !/^[A-Z][A-Z0-9_]*$/.test(n) || taken.has(n) || SECRET_LIKE.test(n));
+    if (clash.length) return { kind: "guarded", vars: [], migrations: [], reason: `new binding names clash with variables or secrets (${clash.join(", ")})` };
+    migrations = added.migrations;
   }
   const names = [...new Set([...a.vars.keys(), ...b.vars.keys()])].filter((k) => a.vars.get(k) !== b.vars.get(k)).sort();
   const security = names.filter((k) => GUARDED_VARS.includes(k) || SECRET_LIKE.test(k));
@@ -156,7 +162,8 @@ const same = (x, y) => x.header === y.header && x.lines.join("\n") === y.lines.j
  * transfers move it), but it does move the rollback floor: Cloudflare refuses rollbacks to versions before a class
  * lifecycle change. Anything else — deleted/renamed/transferred classes, KV-backed `new_classes`, edited or reordered
  * tables, a binding to an existing class, `exports` — returns null (manual).
- * @returns {string[] | null}  "tag: Class, Class" per added migration, or null
+ * @returns {{ migrations: string[], bindings: string[] } | null}  "tag: Class, Class" per added migration and the new
+ *   binding names, or null
  */
 export function additiveMigration(beforeOutside, afterOutside) {
   const A = blocks(beforeOutside), B = blocks(afterOutside);
@@ -171,13 +178,14 @@ export function additiveMigration(beforeOutside, afterOutside) {
   const known = new Set(A.flatMap((b) => b.lines.map(classList).filter(Boolean).flatMap((c) => c.classes)));
   const tags = new Set(A.filter((b) => b.header === MIGRATION_HEADER).flatMap((b) => b.lines.map((l) => STR.exec(l)).filter((m) => m?.[1] === "tag").map((m) => m[2])));
   const bindingNames = new Set(A.filter((b) => b.header === BINDING_HEADER).flatMap((b) => b.lines.map((l) => STR.exec(l)).filter((m) => m?.[1] === "name").map((m) => m[2])));
-  const boundClasses = [], createdClasses = [], out = [];
+  const boundClasses = [], createdClasses = [], out = [], newBindings = [];
   for (const block of added) {
     if (block.lines.length !== 2) return null;
     if (block.header === BINDING_HEADER) {
       const kv = Object.fromEntries(block.lines.map((l) => STR.exec(l)).filter(Boolean).map((m) => [m[1], m[2]]));
       if (Object.keys(kv).sort().join() !== "class_name,name" || bindingNames.has(kv.name)) return null;
       bindingNames.add(kv.name);
+      newBindings.push(kv.name);
       boundClasses.push(kv.class_name);
     } else if (block.header === MIGRATION_HEADER) {
       const tag = block.lines.map((l) => STR.exec(l)).find((m) => m?.[1] === "tag")?.[2];
@@ -195,7 +203,7 @@ export function additiveMigration(beforeOutside, afterOutside) {
   const created = new Set(createdClasses);
   if (created.size !== createdClasses.length || createdClasses.some((c) => known.has(c))) return null;
   if (boundClasses.length !== created.size || boundClasses.some((c) => !created.has(c)) || new Set(boundClasses).size !== boundClasses.length) return null;
-  return out;
+  return { migrations: out, bindings: newBindings };
 }
 
 export async function workerInputs(root = ROOT) {
