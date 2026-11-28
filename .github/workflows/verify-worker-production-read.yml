@@ -60,6 +60,18 @@ jobs:
           try:
               deployment = payload["result"]["deployments"][0]
               versions = deployment["versions"]
+              annotations = deployment.get("annotations") or {}
+              # Only non-secret release metadata: never the author, account or token details.
+              observed = [
+                  f"- Deployment: `{uuid.UUID(deployment['id'])}`",
+                  f"- Created: `{str(deployment.get('created_on', ''))[:40]}`",
+                  f"- Source: `{str(deployment.get('source', ''))[:40]}`",
+                  f"- Triggered by: `{str(annotations.get('workers/triggered_by', ''))[:40]}`",
+                  f"- Message: `{str(annotations.get('workers/message', ''))[:120]}`",
+              ] + [f"- Version `{uuid.UUID(v['version_id'])}` at {int(v['percentage'])}%" for v in versions]
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+                  summary.write("### Active Cloudflare Worker deployment\n\n" + "\n".join(observed) + "\n")
+              print("\n".join(observed))
               if payload["success"] is not True or len(versions) != 1:
                   stop("Expected one active Worker version.")
               if versions[0]["percentage"] != 100 or uuid.UUID(versions[0]["version_id"]) != expected:
