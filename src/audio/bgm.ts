@@ -98,6 +98,11 @@ async function sync() {
   const scene = typeof document !== "undefined" && document.hidden ? "none" : bgmAudible() ? wanted : "none";
   bgmState.requested = wanted;
   if (!audio) return;
+  if (playing && playing.src.context !== audio) {
+    // The old context was closed and replaced (sound.ts): its sources are gone with it.
+    bgmState.live = Math.max(0, bgmState.live - 1);
+    playing = null;
+  }
   if (playing?.scene === scene) {
     output(audio);
     return;
