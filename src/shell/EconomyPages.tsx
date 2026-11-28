@@ -11,6 +11,7 @@ import { INVENTORY_STEPS, QUEST_STEPS, ACHIEVEMENT_STEPS } from "../ui/feature-g
 import { DRAW_COST, DRAW_DAILY_LIMIT, DUPLICATE_COINS } from "../economy/live/draw";
 import { ACHIEVEMENTS, ECONOMY, QUESTS, SLOTS, TIERS, nextDayStart, nextWeekStart, type TierId } from "../economy/live/config";
 import { CATEGORIES, DEFAULT_LOADOUT, ITEMS, SINGLE_SLOTS, itemById, lookAt, priceOf, publicLook, sellableOn, slotPrice, upgradeCost, upgradeSupportedOn, type ItemCategory, type ItemDef, type Loadout } from "../economy/live/catalog";
+import { createAutosaver, type Autosaver, type AutosaveStatus } from "./shop/loadout-autosave";
 import { EconomyError, buy, buySlot, economy, rerollQuest, saveLoadout, signedIn, upgrade, type Snapshot } from "../identity/economy-client";
 import { PlayerTag, boardTheme } from "../play/Looks";
 import { DieIcon } from "../Dice";
@@ -631,10 +632,66 @@ type InvView = "all" | "equipped" | "unequipped" | "upgradable";
 const SLOT_LABEL: Record<(typeof SINGLE_SLOTS)[number], string> = { dice: "주사위", board: "보드판", bubble: "말풍선", profile: "프로필", nameFx: "닉네임 효과", fx: "특수 연출", title: "칭호" };
 
 function InventoryPage({ server, go, economyState, active, intent, clearIntent, onIntent }: EconomyProps) {
-  const { snap, error, busy, act } = economyState;
+  const { snap, error, busy, act, load, setSnap } = economyState;
   const [changes, setChanges] = useState<Loadout | null>(null);
   const draft = changes ?? snap?.loadout ?? null;
   const [saved, setSaved] = useState("");
+  // 1-D autosave: every equip change is saved on its own (no "장착 저장" button). `latest` mirrors `changes`
+  // synchronously so two taps between renders still build on each other.
+  const latest = useRef<Loadout | null>(null);
+  const [autosave, setAutosave] = useState<AutosaveStatus>("idle");
+  const [saveError, setSaveError] = useState<{ message: string; attempted: Loadout } | null>(null);
+  const saverRef = useRef<Autosaver<Loadout> | null>(null);
+  const wire = useRef({ server, load, setSnap });
+  wire.current = { server, load, setSnap };
+  if (!saverRef.current) saverRef.current = createAutosaver<Loadout, Snapshot>({
+    save: (l) => saveLoadout(wire.current.server!, l),
+    retryable: (e) => e instanceof EconomyError && e.code === "NETWORK",
+    onStatus: setAutosave,
+    onSaved: (result, _sent, settled) => {
+      wire.current.setSnap(result);
+      if (settled) { latest.current = null; setChanges(null); }
+    },
+    onFailed: (e, attempted) => {
+      // back to what the server holds, and say so; the player can try the same change again
+      latest.current = null;
+      setChanges(null);
+      setSaveError({ message: e instanceof Error ? e.message : String(e), attempted });
+      if (!(e instanceof EconomyError && e.code === "NETWORK")) void wire.current.load(false);
+    },
+  });
+  const saver = saverRef.current;
+  /** Apply one change to the newest draft and queue it for saving. */
+  const change = (fn: (d: Loadout) => Loadout) => {
+    const d = latest.current ?? snap?.loadout;
+    if (!d || !snap) return;
+    const next = fn(d);
+    if (next === d) return;
+    latest.current = next;
+    setChanges(next);
+    setSaveError(null);
+    saver.set(next);
+  };
+  // unmount (incl. a StrictMode re-mount): send a waiting change now rather than drop it
+  useEffect(() => () => saver.flush(), [saver]);
+  // leaving the inventory or hiding the page sends a waiting change at once; coming back with nothing
+  // waiting re-reads the server, so a change made on another device shows up here
+  useEffect(() => {
+    if (!active) { saver.flush(); return; }
+    const onHide = () => saver.flush();
+    const onVisible = () => {
+      if (document.visibilityState === "hidden") return saver.flush();
+      if (!saver.busy() && !latest.current) void wire.current.load(false);
+    };
+    window.addEventListener("pagehide", onHide);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      window.removeEventListener("pagehide", onHide);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, [active, saver]);
   const [cat, setCat] = useState<ItemCategory>("dice");
   const [open, setOpen] = useState<ItemDef | null>(null);
   const [combo, setCombo] = useState(false);
@@ -653,7 +710,6 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
   const acquired = new Map((snap?.inventory ?? []).map((i) => [i.id, i.at]));
   const mine = ITEMS.filter((i) => !i.retired && isOwned(i, owned));
   const counts = Object.fromEntries(CATEGORIES.map((c) => [c.id, mine.filter((i) => i.category === c.id).length])) as Record<ItemCategory, number>;
-  const dirty = !!snap && !!draft && JSON.stringify(draft) !== JSON.stringify(snap.loadout);
   useEffect(() => {
     if (!active || !intent || !snap) return;
     const item = itemById(intent.item);
@@ -663,16 +719,10 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
     }
     clearIntent();
   }, [active, intent, snap]);
-  const save = async () => {
-    if (!draft) return;
-    const r = await act(() => saveLoadout(server!, draft), "장착을 저장했어요. 다음 경기부터 상대에게 보여요.");
-    if (r) { setChanges((current) => current === draft ? null : current); setSaved(r); }
-  };
   const isEquipped = (i: ItemDef) => wears(draft, i);
   const toggle = (i: ItemDef) =>
-    setChanges((current) => {
-      const d = current ?? draft;
-      if (!d || !snap) return d;
+    change((d) => {
+      if (!snap) return d;
       if (i.category === "emote" || i.category === "chat") {
         const key = listKey(i.category);
         const cap = snap.slots[i.category];
@@ -686,9 +736,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
       return { ...d, [slot]: i.id };
     });
   const move = (key: "emotes" | "chats", i: number, step: -1 | 1) =>
-    setChanges((current) => {
-      const d = current ?? draft;
-      if (!d) return d;
+    change((d) => {
       const list = [...d[key]];
       const j = i + step;
       if (j < 0 || j >= list.length) return d;
@@ -732,7 +780,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
   const usePreset = (p: Preset) => {
     if (!snap) return;
     const applied = applyPreset(p, owned, snap.slots);
-    setChanges(applied.loadout);
+    change(() => applied.loadout);
     setSaved("");
     setPresetNote(applied.message);
   };
@@ -775,7 +823,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                     const changed = snap.loadout[slot] !== draft[slot] || snap.loadout.levels[item.id] !== draft.levels[item.id];
                     return (
                       <li key={slot}>
-                        <button type="button" className={"loadout-slot" + (cat === slot ? " active" : "") + (changed ? " changed" : "")} onClick={() => focusCategory(slot)} aria-label={`${SLOT_LABEL[slot]}: ${item.name}${changed ? " (저장 전)" : ""} — 바꾸기`}>
+                        <button type="button" className={"loadout-slot" + (cat === slot ? " active" : "") + (changed ? " changed" : "")} onClick={() => focusCategory(slot)} aria-label={`${SLOT_LABEL[slot]}: ${item.name}${changed ? " (저장 중)" : ""} — 바꾸기`}>
                           <ItemThumb item={item} level={shownLevel(item)} size={40} />
                           <span><small>{SLOT_LABEL[slot]}</small><b>{item.name}</b>{item.maxLevel > 1 && <em>Lv.{shownLevel(item)}</em>}</span>
                         </button>
@@ -791,12 +839,11 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                     </li>
                   ))}
                 </ul>
-                <div className="loadout-save">
-                  <button type="button" className="primary econ-save" disabled={busy || !dirty} onClick={() => void save()}>
-                    장착 저장
-                  </button>
-                  {dirty && <button type="button" className="text-button" onClick={() => { setChanges(null); setPresetNote(""); }}>변경 취소</button>}
-                  <small>{dirty ? "저장하지 않은 변경이 있어요" : "저장된 장착"}</small>
+                <div className="loadout-save" data-autosave={autosave}>
+                  <small role="status" className="autosave-state">
+                    {autosave === "waiting" || autosave === "saving" ? "저장 중…" : autosave === "failed" ? "저장하지 못했어요" : autosave === "saved" ? <><Check size={12} aria-hidden="true" /> 저장됨</> : "바꾸면 바로 저장돼요"}
+                  </small>
+                  {saveError && <button type="button" className="text-button" onClick={() => change(() => saveError.attempted)}>다시 시도</button>}
                 </div>
               </section>
               {synergy ? <p className="collection-banner active" style={{ "--col": synergy.color } as React.CSSProperties}><b>{synergy.name} 시너지 켜짐</b> · {synergy.synergy}</p>
@@ -808,6 +855,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
             {busy && <p className="econ-note" role="status"><BrandMark /> 저장 중…</p>}
             {saved && !open && <p className="econ-ok" role="status">{saved}</p>}
             {error && !open && <p className="error-message" role="alert">{error}</p>}
+            {saveError && !open && <p className="error-message" role="alert">장착을 저장하지 못해 마지막으로 저장된 장착으로 되돌렸어요. {saveError.message}</p>}
             <div className="inv-layout" ref={grid}>
               <aside className="shop-side inv-side">
                 <CategoryTabs value={cat} onChange={(c) => { setCat(c); setView("all"); }} counts={counts} />
@@ -913,7 +961,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
       </Gate>
       {active && open && snap && draft && (
         <ItemDetail item={open} initialLevel={shownLevel(open)} unlocked={owned.get(open.id) ?? 1} onClose={() => setOpen(null)}
-          status={<><Check size={14} aria-hidden="true" /> {isEquipped(open) ? "지금 장착 중 (저장 전 변경 포함)" : "보유 중 · 장착하지 않음"}</>}>
+          status={<><Check size={14} aria-hidden="true" /> {isEquipped(open) ? "지금 장착 중" : "보유 중 · 장착하지 않음"}</>}>
           {(previewLevel) => {
             const i = open;
             const have = owned.get(i.id) ?? 1;
@@ -925,11 +973,12 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                 <p className="item-short">보유 Lv.{have} · 선택 Lv.{shownLevel(i)}</p>
                 {saved && <p className="econ-ok" role="status">{saved}</p>}
                 {error && <p className="error-message" role="alert">{error}</p>}
+                {saveError && <p className="error-message" role="alert">장착을 저장하지 못해 되돌렸어요. {saveError.message}</p>}
                 <button type="button" className={isEquipped(i) ? "secondary" : "primary"} onClick={() => toggle(i)}>
                   {isEquipped(i) ? "장착 해제" : "장착"}
                 </button>
                 {i.maxLevel > 1 && (
-                  <button type="button" className="secondary" disabled={!pickable || shownLevel(i) === previewLevel} onClick={() => setChanges({ ...draft, levels: { ...draft.levels, [i.id]: previewLevel } })}>
+                  <button type="button" className="secondary" disabled={!pickable || shownLevel(i) === previewLevel} onClick={() => change((d) => ({ ...d, levels: { ...d.levels, [i.id]: previewLevel } }))}>
                     {pickable ? `Lv.${previewLevel} 모습으로 표시` : !upgradeSupported ? `Lv.${previewLevel} 서버 지원 준비 중` : `Lv.${previewLevel}은 강화 후 사용`}
                   </button>
                 )}
@@ -943,7 +992,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                     <Sparkles size={15} /> Lv.{have + 1} 강화 · <Coins size={13} /> {fmt(cost)}
                   </button>
                 ))}
-                <small className="item-short">장착·단계 변경은 &lsquo;장착 저장&rsquo;을 눌러야 다음 경기에 적용돼요.</small>
+                <small className="item-short">장착·단계 변경은 바로 저장되고 다음 경기부터 상대에게 보여요.</small>
               </>
             );
           }}

@@ -1,0 +1,29 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NEXT1-INV",
+  "goal": "인벤토리 장착 자동 저장(1-D): 장착 저장 버튼 제거, 즉시 반영·자동 저장, 마지막 의도 보장, 실패 복구",
+  "cycle": "NEXT-1",
+  "track": "INV",
+  "status": "review",
+  "thread": "인벤토리 장착 자동 저장",
+  "branch": "claude/project-thread-fvtw67",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현 완료, vitest 1116건·인벤토리/상점 Playwright 48건·tsc·build 통과",
+  "tests": [
+    { "name": "vitest 전체(신규 loadout-autosave 7건 포함)", "result": "pass" },
+    { "name": "Playwright economy·ui2-shop(데스크톱·모바일)", "result": "pass" },
+    { "name": "Playwright chat 회원 장착(실제 Worker)", "result": "not_run" }
+  ],
+  "depends_on": [],
+  "remaining": ["PR CI(ci-result)", "독립 검증", "병합·Pages 배포·실서비스 확인"],
+  "decisions": [
+    { "what": "자동 저장은 디바운스 + 단일 순차 요청 큐(D-165)", "why": "연속 변경 시 요청 수를 줄이고 응답 순서 역전 없이 마지막 의도만 서버에 남김" },
+    { "what": "실패 시 서버 상태로 되돌리고 다시 시도 버튼 제공", "why": "화면과 서버가 어긋난 상태를 남기지 않음" },
+    { "what": "서버·Worker 변경 없음", "why": "기존 /api/me/loadout 검증으로 소유·장착 수 제한이 이미 보장됨" }
+  ],
+  "approvals": [{ "item": "클라이언트 UI 변경(일반 개발, 사전 위임)", "state": "not_needed" }],
+  "next_steps": ["PR 생성 후 CI·독립 검증"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-11-28T21:12:00Z"
+}
