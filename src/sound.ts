@@ -9,7 +9,8 @@ import { bgmAudible, getSettings, sfxAudible } from "./settings";
  * so there are no third-party license terms to track.
  *
  * Autoplay policy: the AudioContext is only created/resumed inside a real user gesture
- * (pointerdown/keydown). Until then every request is skipped silently, never queued.
+ * (pointerup/touchend/click/keydown, see UNLOCK_EVENTS). Until then every request is skipped
+ * silently, never queued.
  */
 export type Sfx =
   | "throw"
@@ -114,7 +115,6 @@ export function surfaceOf(boardId?: string | null): Surface {
 type LogEntry = { name: Sfx; delay: number; played: boolean; at: number; pack?: string };
 /** Small diagnostic ring buffer (also read by browser tests to verify sync and mute). */
 export const soundLog: LogEntry[] = [];
-if (typeof window !== "undefined") (window as unknown as { __yachtlabSound?: { log: LogEntry[] } }).__yachtlabSound = { log: soundLog };
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -262,29 +262,81 @@ function buildGraph(audio: BaseAudioContext): Graph {
 let graph: Graph | null = null;
 
 function context(): AudioContext | null {
-  if (ctx) return ctx;
+  // A closed context can never play again (some browsers close it after a long interruption): start over.
+  if (ctx && (ctx.state as string) !== "closed") return ctx;
   const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctor) return null;
+  let audio: AudioContext;
   try {
-    ctx = new Ctor();
+    audio = new Ctor();
   } catch {
     return null;
   }
-  graph = buildGraph(ctx);
+  ctx = audio;
+  graph = buildGraph(audio);
   master = graph.sfx;
-  noise = noiseFor(ctx);
-  return ctx;
+  noise = noiseFor(audio);
+  primed = false;
+  // Music (bgm.ts) restarts whenever the context comes back to "running" on its own (iOS ends an
+  // interruption, a tab returns), not only after the tap that resumed it.
+  audio.onstatechange = () => {
+    if (audio === ctx && audio.state === "running") notifyUnlocked();
+  };
+  return audio;
 }
 /** Shared output the music connects to (after the effects buses, before the limiter). */
 export const mixInput = (): GainNode | null => graph?.mix ?? null;
 
-/** Must be called from a user gesture handler. */
+/**
+ * iOS Safari routes Web Audio through the ringer by default, so a phone on silent plays nothing even
+ * with every game sound switched on — the most common "no sound on iPhone" report. While any game
+ * sound is on, the page asks for a media ("playback") session like a video does; when everything is
+ * off it hands the session back ("auto"). Other browsers have no `navigator.audioSession` (D-226).
+ */
+type AudioSessionLike = { type: string };
+export function syncAudioSession(settings = getSettings()) {
+  if (typeof navigator === "undefined") return;
+  const session = (navigator as Navigator & { audioSession?: AudioSessionLike }).audioSession;
+  if (!session) return;
+  const type = sfxAudible(settings) || bgmAudible(settings) ? "playback" : "auto";
+  try {
+    if (session.type !== type) session.type = type;
+  } catch {
+    /* read-only in some versions */
+  }
+}
+
+let primed = false;
+/** Older iOS only counts the context as started once a source plays inside the gesture: one silent sample. */
+function prime(audio: AudioContext) {
+  if (primed) return;
+  primed = true;
+  try {
+    const src = audio.createBufferSource();
+    src.buffer = audio.createBuffer(1, 1, audio.sampleRate);
+    src.connect(audio.destination);
+    src.start(0);
+  } catch {
+    primed = false;
+  }
+}
+
+const notifyUnlocked = () => unlockListeners.forEach((fn) => fn());
+
+/**
+ * Start (or restart) audio. Call it from a user gesture handler: iOS only lets a context start inside
+ * one, and Chrome only after the page has had one. Any state other than "running" is resumed —
+ * "suspended" and also iOS's "interrupted" (a call, Siri, another app's audio, the screen locking).
+ */
 export function unlockAudio() {
   const settings = getSettings();
+  syncAudioSession(settings);
   if (!sfxAudible(settings) && !bgmAudible(settings)) return;
   const audio = context();
-  if (audio && audio.state === "suspended") void audio.resume().then(() => unlockListeners.forEach((fn) => fn())).catch(() => undefined);
-  else if (audio) unlockListeners.forEach((fn) => fn());
+  if (!audio) return;
+  prime(audio);
+  if (audio.state === "running") notifyUnlocked();
+  else void audio.resume().then(notifyUnlocked, () => undefined);
 }
 const unlockListeners = new Set<() => void>();
 /** Called after a user gesture made audio available (background music starts from here). */
@@ -295,15 +347,50 @@ export function onAudioUnlocked(fn: () => void) {
 /** The shared AudioContext once a gesture has created it (music and effects use one context). */
 export const sharedAudio = (): AudioContext | null => (ctx && ctx.state === "running" ? ctx : null);
 
+/** Diagnostics for tests and support: the context state and the iOS audio session type. */
+export const audioState = () => ({ state: (ctx?.state as string | undefined) ?? "none", session: (typeof navigator !== "undefined" && (navigator as Navigator & { audioSession?: AudioSessionLike }).audioSession?.type) || null });
+
+/**
+ * Events that count as a user activation (HTML spec): on a touch screen `pointerdown`/`touchstart`
+ * do NOT — only `pointerup`/`touchend`/`click` do. The old unlock listened to `pointerdown` and
+ * `keydown` only, so on iPhones (and the KakaoTalk/Naver in-app browsers built on them) the context
+ * never started, and on Android the first tap was silent (D-226).
+ */
+export const UNLOCK_EVENTS = ["pointerdown", "pointerup", "touchend", "click", "keydown"] as const;
+
+/** A page coming back (tab switch, app switch, back/forward cache) tries to resume without a tap. */
+function resumeIfAllowed() {
+  if (typeof document !== "undefined" && document.hidden) return;
+  if (!ctx || ctx.state === "running" || (ctx.state as string) === "closed") return;
+  const settings = getSettings();
+  if (!sfxAudible(settings) && !bgmAudible(settings)) return;
+  // Chrome allows this once the page has had a gesture; iOS may refuse until the next tap (listeners above).
+  void ctx.resume().then(notifyUnlocked, () => undefined);
+}
+
 let installed = false;
-/** Unlock on the first real interaction; safe to call many times. */
+/** Unlock on the first real interaction (and every later one if audio was interrupted); safe to call many times. */
 export function installAudioUnlock() {
   if (installed || typeof window === "undefined") return;
   installed = true;
-  const unlock = () => unlockAudio();
-  window.addEventListener("pointerdown", unlock, { capture: true, passive: true });
-  window.addEventListener("keydown", unlock, { capture: true });
+  const unlock = (e: Event) => {
+    if (e.type === "keydown" && (e as KeyboardEvent).key === "Escape") return; // Escape is not an activation
+    if (ctx && ctx.state === "running" && primed) return; // cheap path: nothing to do on every tap
+    unlockAudio();
+  };
+  for (const type of UNLOCK_EVENTS) window.addEventListener(type, unlock, { capture: true, passive: true });
+  document.addEventListener("visibilitychange", resumeIfAllowed);
+  window.addEventListener("pageshow", resumeIfAllowed);
+  window.addEventListener("focus", resumeIfAllowed);
 }
+
+if (typeof window !== "undefined")
+  (window as unknown as { __yachtlabSound?: unknown }).__yachtlabSound = {
+    log: soundLog,
+    audio: audioState,
+    // Test hook: what an iOS interruption or a backgrounded tab does to the context.
+    suspend: () => ctx?.suspend(),
+  };
 
 const ready = () => {
   const settings = getSettings();
