@@ -186,8 +186,8 @@ test("회원: 인벤토리에서 저장한 장착(일부만)이 경기의 보내
   for (const name of ["미소", "좋아요"]) await m.getByRole("button", { name: `${name} 해제` }).click();
   await m.getByRole("tab", { name: /^채팅/ }).click();
   for (const line of ["화이팅!", "대단해요!", "감사합니다!", "잘 부탁해요!"]) await m.getByRole("button", { name: `${line} 해제` }).click();
-  await m.getByRole("button", { name: "장착 저장" }).click();
-  await expect(m.getByText("장착을 저장했어요")).toBeVisible();
+  // saved on its own (1-D autosave)
+  await expect(m.locator(".loadout-save")).toContainText("저장됨");
   const g = await device(browser, true);
   await m.goto(entry());
   await g.goto(entry());

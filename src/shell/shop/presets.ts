@@ -5,7 +5,7 @@
  *
  * A preset is only ever a *draft*: applying one runs the same `validateLoadout` the server runs (ownership,
  * categories, slot caps, unlocked levels). Anything no longer valid is dropped by `sanitizeLoadout` and the
- * player is told. Nothing changes on the server until "장착 저장", which the server validates again.
+ * player is told. Applying one equips it right away (inventory autosave, NEXT-1 1-D); the server validates it again.
  */
 import { sanitizeLoadout, validateLoadout, type Loadout, type Owned, type Slots } from "../../economy/live/catalog";
 
@@ -43,10 +43,10 @@ export type Applied = { loadout: Loadout; exact: boolean; message: string };
 /** Validate a preset against what the player owns now (same rules as the server). */
 export function applyPreset(preset: Preset, owned: Owned, slots: Slots): Applied {
   const checked = validateLoadout(preset.loadout, owned, slots);
-  if (checked.ok) return { loadout: checked.loadout, exact: true, message: `‘${preset.name}’ 프리셋을 불러왔어요. ‘장착 저장’을 눌러야 적용돼요.` };
+  if (checked.ok) return { loadout: checked.loadout, exact: true, message: `‘${preset.name}’ 프리셋을 불러와 장착했어요.` };
   return {
     loadout: sanitizeLoadout(preset.loadout, owned, slots),
     exact: false,
-    message: `‘${preset.name}’ 일부를 지금은 장착할 수 없어 기본값으로 바꿨어요(${checked.message}). ‘장착 저장’을 눌러야 적용돼요.`,
+    message: `‘${preset.name}’ 일부를 지금은 장착할 수 없어 기본값으로 바꿔 장착했어요(${checked.message}).`,
   };
 }

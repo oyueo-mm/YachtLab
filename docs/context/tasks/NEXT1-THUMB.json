@@ -1,0 +1,28 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NEXT1-THUMB",
+  "goal": "NEXT-1 1-C 상품 썸네일이 호버 없이 보이고 호버는 움직임만 재생, 1-H 새 버전 안내가 레이아웃을 밀지 않는 플로팅 UI (경기·매칭 중 보류). 병합·Pages 배포·실서비스 확인까지.",
+  "cycle": "NEXT-1",
+  "track": "THUMB",
+  "status": "review",
+  "thread": "상품 썸네일과 업데이트 알림 즉시 수정",
+  "branch": "claude/project-thread-41jbnr",
+  "prs": [],
+  "head": "0e2b8071f711ecd3dea08d255f6e414a8aab0436",
+  "last_success_step": "local build, vitest, related Playwright specs passed",
+  "tests": [
+    { "name": "npm run build", "result": "pass", "sha": "0e2b8071f711ecd3dea08d255f6e414a8aab0436" },
+    { "name": "vitest (1109 passed)", "result": "pass", "sha": "0e2b8071f711ecd3dea08d255f6e414a8aab0436" },
+    { "name": "playwright ui2-shop, onboarding-shop, fx1-preview, ui1, next1-thumb-update (47 passed)", "result": "pass", "sha": "0e2b8071f711ecd3dea08d255f6e414a8aab0436" }
+  ],
+  "depends_on": [],
+  "remaining": ["PR CI", "independent verification", "merge", "Pages deploy and live check"],
+  "decisions": [
+    { "what": "Thumbnail emotes render still (animation none); hover/focus plays motion", "why": "paused first frame of emote-in is transparent", "ref": "D-160" },
+    { "what": "Update notice is a fixed top-centre portal, z 65, dismissible, held during games and quick-match waits", "why": "in-flow banner shifted home layout; bottom-right belongs to the match popup", "ref": "D-185" }
+  ],
+  "approvals": [{ "item": "Pages-only UI change, auto merge/deploy", "state": "not_needed" }],
+  "next_steps": ["Open PR and request independent verification"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-11-28T21:15:00Z"
+}
