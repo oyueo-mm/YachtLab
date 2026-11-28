@@ -264,7 +264,7 @@ describe.skipIf(!BASE)("통합 Worker → 이전 Worker 롤백 → 통합 Worker
     expect((await ledger(a.userId)).rows).toBe(before.ledgerA.rows);
     [g, ma].forEach((x) => x.c.ws.close());
 
-    // Room L: the watch choice survived the previous Worker; C (joined there) is seated but not a C3.1 member
+    // Room L: the watch choice survived the previous Worker; C (joined there) is seated and not in the stored C3.1 members map
     {
       const [la, lb, ld, lc] = [await connect(L.body.code, L.body.token), await connect(L.body.code, bL.body.token), await connect(L.body.code, dL.body.token), await connect(L.body.code, cL.token)];
       expect([la.first.t, lb.first.t, ld.first.t, lc.first.t]).toEqual(["welcome", "welcome", "welcome", "welcome"]);
@@ -297,7 +297,7 @@ describe.skipIf(!BASE)("통합 Worker → 이전 Worker 롤백 → 통합 Worker
       expect(roster).toContain(cL.playerId);
       await expect.poll(() => lb.c.view?.status).toBe("playing");
       expect(lb.c.view?.legal ?? null).toBeNull();
-      note(`new again: L starts; roster=${roster.length} players (A, D, C, E; B not in it); B gets the playing view as a watcher (no legal moves), socket open=${lb.c.closed === null}`);
+      note(`new again: L starts; roster=${roster.length} players (B not in it); B gets the playing view as a watcher (no legal moves), socket open=${lb.c.closed === null}`);
       [la, lb, ld, lc].forEach((x) => x.c.ws.close());
     }
     // Control: the same block (C blocks E) IS enforced when C is a C3.1 member (a room C makes on this Worker).
@@ -307,7 +307,8 @@ describe.skipIf(!BASE)("통합 Worker → 이전 Worker 롤백 → 통합 Worker
     expect(eQ.status).toBe(409);
     expect(eQ.body.error.code).toBe("ROOM_UNAVAILABLE");
     console.log("ROLLBACK-SOCIAL SUMMARY\n" + notes.join("\n"));
-    // Recorded hazard: the integrated Worker's join block check misses a member who joined during the rollback.
-    expect(eJoinStatus).toBe(201);
+    // Fixed in INT-1 (room.ts memberMap): a player seated by the previous Worker counts as a member while their
+    // seat token is live, so the join block check sees C after roll-forward.
+    expect(eJoinStatus).toBe(409);
   }, 300_000);
 });
