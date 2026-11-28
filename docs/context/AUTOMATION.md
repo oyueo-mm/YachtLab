@@ -14,11 +14,19 @@ GitHub에 있는 정보를 다음 채팅에서 다시 설명할 필요 없이 �
 - ✅ GitHub Actions의 최근 실행 상태 (API 응답을 가져올 수 있는 환경에서만; 실패하면 누락했다고 표시)
 - ✅ git에 커밋된 신규 문서/연구 코드가 있으면 링크 갱신
 
+- ✅ main에 병합된 작업 상태 기록(`docs/context/tasks/*.json`) 요약 표(D-147). 형식이 틀리면 생성이 실패한다.
+
 자동 출력은 [CURRENT_STATE.md](./_generated/CURRENT_STATE.md)와 [manifest.json](./_generated/manifest.json)에 저장된다.
+
+## 사람이(Claude가) 유지하는 현행 문서
+
+- [STATUS](./STATUS.md) — 현재 운영 상태·진행 사이클. 의미 있는 운영 변화(배포·플래그·잠금) 때 갱신.
+- [작업 상태 기록](./tasks/README.md) — 각 작업 스레드가 단계마다 자기 파일을 갱신. 원격 브랜치 전체 대조: `node scripts/context/task-state.mjs remote`.
+- [POLICIES](./POLICIES.md)·[LESSONS](./LESSONS.md) — 결정·실패가 생길 때 갱신.
 
 ## 자동으로 할 수 없는 일
 
-- ❌ 새 ChatGPT 채팅의 대화 내용을 허락 없이 자동 열람/수집하거나 GitHub로 보내기
+- ❌ 새 ChatGPT·Claude 대화 내용을 자동 열람/수집하거나 GitHub로 보내기 (ChatGPT→Claude 자동 연동은 범위에서 제외했다, D-221. 최종 지시문은 OWNER가 직접 전달한다)
 - ❌ 실험이 성공했는지 논문적으로 해석해, 검증되지 않은 성능 향상을 자동 확정하기
 - ❌ 별도 Actions 아티팩트의 내용이 만료된 뒤 내용을 자동 복원하기
 - ❌ README/TECHNIQUES/ROADMAP의 새로운 연구적 판단을 신뢰성 있게 자동 생성하기
@@ -39,7 +47,7 @@ GitHub에 있는 정보를 다음 채팅에서 다시 설명할 필요 없이 �
 ## 새 채팅 진입점
 
 - GitHub [CONTEXT.md](../../CONTEXT.md): 바로가기
-- GitHub [AGENTS.md](../../AGENTS.md): 코딩 에이전트의 작업 원칙
+- GitHub [AGENTS.md](../../AGENTS.md): 에이전트 작업 지침(역할 분담 포함). [CLAUDE.md](../../CLAUDE.md)가 이를 불러온다
 - GitHub [docs/context/README.md](./README.md): 종합 목차
 - Wiki: https://github.com/oyueo-mm/YachtLab/wiki (페이지가 실제로 생성된 경우만 이용)
 

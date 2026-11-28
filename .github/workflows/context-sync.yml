@@ -27,6 +27,7 @@ on:
     paths:
       - "docs/context/**"
       - "scripts/update-context.mjs"
+      - "scripts/context/**"
       - "scripts/prepare-context-wiki.mjs"
       - "scripts/ci/publish-generated.mjs"
       - "scripts/ci/sync-wiki.mjs"
@@ -57,6 +58,7 @@ jobs:
           node --check scripts/prepare-context-wiki.mjs
           node --check scripts/ci/publish-generated.mjs
           node --check scripts/ci/sync-wiki.mjs
+          node scripts/context/task-state.mjs check
           node scripts/update-context.mjs --check
           node scripts/update-context.mjs --write
           node scripts/prepare-context-wiki.mjs /tmp/yachtlab-context-wiki-preview
