@@ -1,7 +1,7 @@
 import type { LandSound } from "./dice3d/dice-fx";
 import { socialItem } from "./social/catalog";
 import { dieSounds, emoteSound, type DiceMaterial, type EmoteSound } from "./sound-packs";
-import { bgmAudible, getSettings, sfxAudible } from "./settings";
+import { bgmAudible, getSettings, sfxAudible, subscribeSettings } from "./settings";
 
 /**
  * Sound effects synthesized at runtime with the Web Audio API.
@@ -276,6 +276,8 @@ function context(): AudioContext | null {
   graph = buildGraph(audio);
   master = graph.sfx;
   noise = noiseFor(audio);
+  // The voice budget remembers end times on the old context's clock; a new context restarts at 0.
+  budget = createVoiceBudget();
   primed = false;
   // Music (bgm.ts) restarts whenever the context comes back to "running" on its own (iOS ends an
   // interruption, a tab returns), not only after the tap that resumed it.
@@ -289,16 +291,17 @@ export const mixInput = (): GainNode | null => graph?.mix ?? null;
 
 /**
  * iOS Safari routes Web Audio through the ringer by default, so a phone on silent plays nothing even
- * with every game sound switched on — the most common "no sound on iPhone" report. While any game
- * sound is on, the page asks for a media ("playback") session like a video does; when everything is
- * off it hands the session back ("auto"). Other browsers have no `navigator.audioSession` (D-226).
+ * with every game sound switched on — the most common "no sound on iPhone" report. While the game's
+ * background music is on, the page asks for a media ("playback") session like a video does. With the
+ * music off (e.g. the player listens to their own music) it stays "auto": the silent switch is
+ * respected and other apps' audio is not interrupted. Other browsers have no `navigator.audioSession` (D-227).
  */
 type AudioSessionLike = { type: string };
 export function syncAudioSession(settings = getSettings()) {
   if (typeof navigator === "undefined") return;
   const session = (navigator as Navigator & { audioSession?: AudioSessionLike }).audioSession;
   if (!session) return;
-  const type = sfxAudible(settings) || bgmAudible(settings) ? "playback" : "auto";
+  const type = bgmAudible(settings) ? "playback" : "auto";
   try {
     if (session.type !== type) session.type = type;
   } catch {
@@ -379,6 +382,8 @@ export function installAudioUnlock() {
     unlockAudio();
   };
   for (const type of UNLOCK_EVENTS) window.addEventListener(type, unlock, { capture: true, passive: true });
+  // Switching sound off (or the music) must hand the iOS session back even though no unlock runs then.
+  subscribeSettings(() => syncAudioSession());
   document.addEventListener("visibilitychange", resumeIfAllowed);
   window.addEventListener("pageshow", resumeIfAllowed);
   window.addEventListener("focus", resumeIfAllowed);
@@ -645,7 +650,8 @@ export function createVoiceBudget(maxVoices = MAX_VOICES) {
     return true;
   };
 }
-const budget = createVoiceBudget();
+/** Per-context: a new context's clock starts again at 0 (see context()). */
+let budget = createVoiceBudget();
 const admit = (audio: BaseAudioContext, name: Sfx, start: number, length: number, k: number) => budget(name, audio.currentTime, start, length, k);
 
 const notes = (audio: BaseAudioContext, out: AudioNode, start: number, freqs: number[], step: number, length: number, gain: number, type: OscillatorType) =>

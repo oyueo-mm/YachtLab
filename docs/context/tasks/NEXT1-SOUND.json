@@ -11,7 +11,7 @@
     167
   ],
   "head": "b141054",
-  "last_success_step": "수정 구현, 실제 자동재생 정책 재현 테스트 작성",
+  "last_success_step": "독립 검증 M-1·M-2 반영",
   "tests": [
     {
       "name": "tests/ui/sound-unlock.spec.ts (desktop·mobile, --autoplay-policy=user-gesture-required)",
@@ -25,6 +25,10 @@
     {
       "name": "polish·effects·game-shell·sound-unlock UI 52, vitest 1109, tsc",
       "result": "pass"
+    },
+    {
+      "name": "독립 검증 1차",
+      "result": "Critical/High 0, M-1(새 컨텍스트 voice budget)·M-2(audioSession 범위·동기화) 수정"
     }
   ],
   "depends_on": [],
@@ -42,8 +46,8 @@
       "ref": "D-226"
     },
     {
-      "what": "iOS audioSession playback",
-      "why": "무음 스위치로 전체 무음이 되는 가장 흔한 원인",
+      "what": "iOS audioSession: 배경 음악 켜짐이면 playback, 아니면 auto, 설정 변경 즉시 반영",
+      "why": "무음 스위치 전체 무음 해결과 다른 앱 음악 보존의 절충(검증 M-2)",
       "ref": "D-227"
     }
   ],
@@ -57,5 +61,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-28T21:45:00Z"
+  "updated_at": "2026-11-28T21:40:00Z"
 }
