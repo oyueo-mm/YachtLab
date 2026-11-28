@@ -43,12 +43,12 @@ describe("release plan", () => {
     expect(planRelease(["worker/wrangler.toml"], inputs, broken)).toMatchObject({ kind: "manual" });
     expect(planRelease(["worker/wrangler.toml"], inputs, () => ({ before: null, after: 'name = "x"\n' }))).toMatchObject({ kind: "manual" });
   });
-  it("D-142: economy and reward code is released automatically; admin roles and permissions stay manual", () => {
+  it("D-143: economy and reward code is released automatically; admin roles and permissions stay manual", () => {
     const files = ["worker/src/economy.ts", "src/economy/live/config.ts", "src/economy/live/rewards.ts", "src/economy/live/draw.ts", "worker/src/grants.ts", "worker/src/retention.ts", "src/economy/retention/policy.ts", "worker/src/admin/grant-port.ts", "src/daily/contract.ts", "worker/src/admin/api.ts", "worker/src/daily-api.ts"];
     for (const f of files) expect(planRelease([f], [...inputs, f])).toMatchObject({ kind: "auto", guarded: [] });
     expect(planRelease(["worker/src/admin/roles.ts"], [...inputs, "worker/src/admin/roles.ts"])).toMatchObject({ kind: "manual", guarded: ["worker/src/admin/roles.ts"] });
   });
-  it("D-142: a flag-only edit of the real wrangler.toml is automatic, with the changed variables reported", () => {
+  it("D-143: a flag-only edit of the real wrangler.toml is automatic, with the changed variables reported", () => {
     const real = readFileSync(join(ROOT, "worker/wrangler.toml"), "utf8");
     const flipped = real.replace('SOCIAL_V2 = "off"', 'SOCIAL_V2 = "on"').replace('MAX_ROOMS = "50"', 'MAX_ROOMS = "40"');
     expect(flipped).not.toBe(real);
@@ -67,7 +67,7 @@ describe("release plan", () => {
   });
 });
 
-describe("Worker config change classification (D-142)", () => {
+describe("Worker config change classification (D-143)", () => {
   const real = readFileSync(join(ROOT, "worker/wrangler.toml"), "utf8");
   const edit = (from: string, to: string) => { expect(real).toContain(from); return configChange(real, real.replace(from, to)); };
   it("treats identical files and comment-only edits as no config change", () => {
@@ -457,7 +457,7 @@ describe("automatic release orchestrator", () => {
     expect(out.released).toMatchObject({ sha: r.shared, rollback: "a765423b-ffd4-4197-8c3c-a205378ea6cf", pages: r.shared.slice(0, 7) + "-x", bundle: true });
     expect(out.released.bundleSha).toMatch(/^[0-9a-f]{64}$/);
   });
-  it("D-142: releases a flag-only Worker config change automatically and names the variables", async () => {
+  it("D-143: releases a flag-only Worker config change automatically and names the variables", async () => {
     const r = repo(); r.setMain(r.flag);
     const out = run(r, r.flag, { message: msg(r.shared), pages: r.flag.slice(0, 7) + "-x" }, {}, await artifact(r, r.flag));
     expect(out.code).toBe(0);

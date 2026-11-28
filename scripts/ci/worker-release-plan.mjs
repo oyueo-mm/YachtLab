@@ -6,7 +6,7 @@
  *  - Worker inputs = every file esbuild bundles from worker/src/index.ts (type-only imports are erased, so a
  *    UI-only change to a shared type file does not count) + the Worker config; the dependency lock only when
  *    the bundle contains npm packages.
- *  - Guarded inputs need the manual release workflow (D-142, narrowing D-100): only what a release cannot take back
+ *  - Guarded inputs need the manual release workflow (D-143, narrowing D-100): only what a release cannot take back
  *    or what touches secrets and permissions. `worker/wrangler.toml` is guarded unless the ONLY change is the value,
  *    addition or removal of plain feature-flag/limit variables in `[vars]` (see `configChange`); bindings,
  *    Durable Object migrations, compatibility settings, routes, security variables (origins, sign-in return
@@ -26,7 +26,7 @@ export const WORKER_EXTRA_INPUTS = ["worker/wrangler.toml", "worker/tsconfig.jso
 /** Added only when the bundle contains npm packages (today it bundles none: the lock only pins the toolchain). */
 export const PACKAGE_INPUTS = ["package-lock.json", "package.json"];
 
-/** Inputs whose change needs a reviewed manual release (D-100, narrowed by D-142). */
+/** Inputs whose change needs a reviewed manual release (D-100, narrowed by D-143). */
 export const GUARDED = [
   /^worker\/wrangler\.toml$/, // bindings, DO migrations, security vars; plain flag-only [vars] edits are released automatically
   /^worker\/src\/admin\/roles\.ts$/, // admin roles and permissions (who may approve payouts) — permission change

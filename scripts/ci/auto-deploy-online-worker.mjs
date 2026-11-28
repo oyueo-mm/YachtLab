@@ -12,7 +12,7 @@
  *   2. stop: the active 100% Worker is not a recorded release from this pipeline (dashboard deploy or rollback).
  *   3. skip: no Worker input changed between the active release commit and HEAD_SHA (UI/docs-only change).
  *      stop: a guarded input changed (Worker config other than plain flag/limit [vars], DO migrations, bindings,
- *      security vars, admin roles — D-142) ⇒ manual release.
+ *      security vars, admin roles — D-143) ⇒ manual release.
  *      stop: the commit's economy/reward policy fingerprints (computed in `prepare`) or its policy switches
  *      (payouts, admin functions) are not in the approval ledger docs/operations/policy-approvals.json (D-143).
  *   4. skip: main moved past HEAD_SHA (the newer run releases it).
