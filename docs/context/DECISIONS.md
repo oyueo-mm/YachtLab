@@ -942,3 +942,29 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 
 [CI-1.2 Worker 자동 배포](../operations/CI-1-2-WORKER-AUTO-DEPLOY.md)
 
+
+## D-200. NEXT-1 Phase 3 잔여 보안(RA-*) 수정 범위와 판정 원칙 (2026-11-28, NEXT-1 SEC)
+
+**상태: 신규(구현·시험 완료, 독립 검증 대기).** 재감사 원본 보고서는 확보하지 못했다. 한 줄 요약과 실제 코드로 결함을 찾아 **수정 전 실패 → 수정 후 통과** 시험으로 고정했고, 원본이 말한 결함과 같은지는 확인되지 않았다고 기록한다(미검증 항목을 통과로 처리하지 않음).
+- RA-SO-1: 친구 초대 수락 입장도 방 안 모든 회원과의 차단(양방향, 오류 = 차단)을 확인, 방 코드 입장과 같은 `ROOM_UNAVAILABLE`. 시험 `friends-worker` RA-SO-1(실제 Worker).
+- RA-SO-2: 숨김 설정은 저장할 때마다(변경이 없어도) 중앙 접속 상태에 다시 적용하고, 받은함 하트비트가 저장된 값을 함께 보내 실패한 반영이 스스로 복구된다. 시험 `soc1-social` RA-SO-2.
+- RA-SO-3: SOCIAL_V2 꺼짐·재활성화 때 숨김 회원이 보이던 문제 수정(`presence()`), 오래된 보낸 초대 기록 정리. 남는 롤백 위험은 [출시 계획 §5.1](../operations/INT-1-RELEASE-PLAN.md).
+- RA-SO-4: 보호 값은 막혀 있었지만 그 값을 **읽는 코드**가 자동 배포 파일에 있었다. 수정은 배포 스크립트 담당(DEVOPS)에 넘겼다.
+- RA-DE-1: 지급하지 않는 모든 교환 코드 결과를 `400 INVALID_CODE` 하나로 통일, 실제 사유는 지표만. 시험 `ra-de1-redeem-neutral`.
+- RA-ADM-1: 재개 기한 = 승인 후 24시간(`EXPIRED`), 효과 기록은 승인자(`decided_by`), 재개자는 `resumed_by`·`resumed_at`(추가 열)로 따로 남긴다. 24시간은 총괄 결정(단일 운영자가 다음 날 재시도할 여유, 그 뒤에는 새 승인).
+- RA-ADM-2·3: 이전 시도의 늦은 실패가 새 시도를 실패로 만들지 않음, 재개 시 코드 활성화·제재 종료 시각은 승인 시각 기준, 해제된 제재는 재개로 다시 걸지 않음.
+- ADM-2: 제재 해제의 계정 반영 실패 → `502 LIFT_PENDING`, 같은 요청 재시도 + AdminHub 알람 자동 재시도(최대 6시간 간격).
+- INT-6: 색인 먼저 쓰고 계정 반영, 회원 상태는 제재 기록에서 계산, 가입 시 제재 확인은 읽기 전용(`carriedSanctions`, 여전히 fail-closed).
+- 개인정보(보존 검토 O2): 감사·속도 제한용 클라이언트 키를 AUTH_SECRET 유도 키의 HMAC으로 바꿨다(무키 SHA-256은 IPv4로 역산 가능). 이미 저장된 행은 그대로 둔다(삭제는 보존 정책 승인 뒤).
+
+시험: `tests/sec1-admin-residual.test.ts`, `ra-de1-redeem-neutral`, `ra-so3-*`, `soc1-social`, `friends-worker`. 관리자 파일 변경이라 Worker 배포는 수동 승인 경로다.
+
+## D-205. C5-CORE 재방문 보상 실제 지급 시작 (`RETENTION="on"`) (2026-11-28, NEXT-1 ACT)
+
+**상태: 소유자 승인(2026-11-28 21:07 UTC, 프로젝트 스레드), 다음 수동 Worker 배포에 포함.** D-104에서 채택한 금액(ATT-150 · ACT-REST1 · WS-15-30-50)을 바꾸지 않고 켠다. 정책 기록(`policy-approvals.json`)의 grants·retention 지문을 `approved`로, `RETENTION=on`을 기록했다. 관리자·제안·일일·교환 코드 출처는 계속 `SOURCE_DISABLED`. 회원 전용(게스트 지갑은 별도 연구·꺼짐). 승인 원칙은 D-149(채택된 정책은 활성화까지 승인으로 본다).
+- 활성화 전 확인: RA-DE-1 수정(RETENTION이 켜지면 쿠폰 경로가 열리므로 필수), 실제 Worker 중복 지급·원장 시험(`retention-worker-e2e`·`retention-worker`·`reward-grants`).
+- 비상 정지: `RETENTION="off"`(잔액 유지, 자동 배포 허용).
+
+## D-206. SOCIAL_V2 활성화 (2026-11-28, NEXT-1 ACT)
+
+**상태: 신규, 다음 수동 Worker 배포에 포함.** 중앙 접속 상태·숨김 설정·대표 업적·보낸 초대·친구 대전 신청을 켠다. 근거: 지급·과금 없음, 프라이버시·차단 동작을 RA-SO-1~3 수정과 시험으로 확인, D-149 위임 범위(기능 플래그 활성화). 비상 정지 `SOCIAL_V2="off"`(D-143 자동 경로, 꺼져도 숨김 회원은 숨김 유지 — RA-SO-3).
