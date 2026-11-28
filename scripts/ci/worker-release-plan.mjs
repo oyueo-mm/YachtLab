@@ -8,7 +8,8 @@
  *    the bundle contains npm packages.
  *  - Guarded inputs need the manual release workflow (D-143, narrowing D-100): only what a release cannot take back
  *    or what touches secrets and permissions. `worker/wrangler.toml` is guarded unless the ONLY change is a value
- *    of ALLOW-LISTED feature flags / bounded limits in `[vars]` (AUTO_VARS, see `configChange`); bindings,
+ *    of ALLOW-LISTED feature flags / bounded limits in `[vars]` (AUTO_VARS), or an additive Durable Object change
+ *    (new SQLite classes with exactly their new bindings, D-144; see `configChange`/`additiveMigration`); other bindings,
  *    Durable Object migrations, compatibility settings, routes, security variables (origins, sign-in return
  *    address, admin approval, anything secret-like), data-deleting switches (cleanup flags), removed variables and
  *    unknown variables stay manual. Admin roles/permissions, the payout/pricing implementation files and the policy
@@ -104,23 +105,97 @@ export const tomlVars = (text) => parseConfig(text)?.vars ?? null;
  * strings, a second `[vars]`, inline tables, dotted keys, odd lines — is "guarded" (fail closed).
  * @param {string | null | undefined} before  file at the active release commit (null: missing)
  * @param {string | null | undefined} after   file at the release candidate
- * @returns {{ kind: "same" | "vars" | "guarded", vars: string[], reason?: string }}
+ * @returns {{ kind: "same" | "vars" | "migration" | "guarded", vars: string[], migrations: string[], reason?: string }}
  */
 export function configChange(before, after) {
   const read = parseConfig;
   const a = read(before), b = read(after);
-  if (!a || !b) return { kind: "guarded", vars: [], reason: "Worker config could not be read strictly" };
-  if (a.outside !== b.outside) return { kind: "guarded", vars: [], reason: "Worker config outside [vars] changed (bindings, migrations or settings)" };
+  if (!a || !b) return { kind: "guarded", vars: [], migrations: [], reason: "Worker config could not be read strictly" };
+  let migrations = [];
+  if (a.outside !== b.outside) {
+    const added = additiveMigration(a.outside, b.outside);
+    if (!added) return { kind: "guarded", vars: [], migrations: [], reason: "Worker config outside [vars] changed (bindings, migrations or settings)" };
+    migrations = added;
+  }
   const names = [...new Set([...a.vars.keys(), ...b.vars.keys()])].filter((k) => a.vars.get(k) !== b.vars.get(k)).sort();
-  if (names.length === 0) return { kind: "same", vars: [] };
   const security = names.filter((k) => GUARDED_VARS.includes(k) || SECRET_LIKE.test(k));
-  if (security.length) return { kind: "guarded", vars: names, reason: `security variables changed (${security.join(", ")})` };
+  if (security.length) return { kind: "guarded", vars: names, migrations, reason: `security variables changed (${security.join(", ")})` };
   // releases run `wrangler deploy --keep-vars`: a variable removed from the file stays live, so a removal is manual
   const removed = names.filter((k) => !b.vars.has(k));
-  if (removed.length) return { kind: "guarded", vars: names, reason: `variables removed (${removed.join(", ")}); --keep-vars keeps them live` };
+  if (removed.length) return { kind: "guarded", vars: names, migrations, reason: `variables removed (${removed.join(", ")}); --keep-vars keeps them live` };
   const outside = names.filter((k) => !AUTO_VARS[k]?.(b.vars.get(k)));
-  if (outside.length) return { kind: "guarded", vars: names, reason: `variables outside the automatic allow-list or its bounds (${outside.join(", ")})` };
-  return { kind: "vars", vars: names };
+  if (outside.length) return { kind: "guarded", vars: names, migrations, reason: `variables outside the automatic allow-list or its bounds (${outside.join(", ")})` };
+  if (migrations.length) return { kind: "migration", vars: names, migrations };
+  if (names.length === 0) return { kind: "same", vars: [], migrations: [] };
+  return { kind: "vars", vars: names, migrations: [] };
+}
+
+const BINDING_HEADER = "[[durable_objects.bindings]]";
+const MIGRATION_HEADER = "[[migrations]]";
+const STR = /^([a-z_]+) = "([A-Za-z][A-Za-z0-9_]*)"$/;
+const CLASS_LIST = /^(new_sqlite_classes|new_classes) = \[\s*((?:"[A-Za-z][A-Za-z0-9_]*"\s*,?\s*)+)\]$/;
+const classList = (line) => {
+  const m = CLASS_LIST.exec(line);
+  return m ? { kind: m[1], classes: [...m[2].matchAll(/"([^"]+)"/g)].map((x) => x[1]) } : null;
+};
+function blocks(outside) {
+  const out = [{ header: "", lines: [] }];
+  for (const line of outside.split("\n").filter(Boolean)) {
+    if (line.startsWith("[")) out.push({ header: line, lines: [] });
+    else out[out.length - 1].lines.push(line);
+  }
+  return out;
+}
+const same = (x, y) => x.header === y.header && x.lines.join("\n") === y.lines.join("\n");
+
+/**
+ * D-144: an ADDITIVE Durable Object change — every existing table of the Worker config is unchanged and in place, and
+ * the only additions are new `[[durable_objects.bindings]]` tables (exactly `name` + `class_name`) and new trailing
+ * `[[migrations]]` tables (exactly `tag` + `new_sqlite_classes`) that create exactly the classes those bindings use.
+ * Such a release cannot delete, rename or move stored data (only `deleted_classes` destroys data; renames and
+ * transfers move it), but it does move the rollback floor: Cloudflare refuses rollbacks to versions before a class
+ * lifecycle change. Anything else — deleted/renamed/transferred classes, KV-backed `new_classes`, edited or reordered
+ * tables, a binding to an existing class, `exports` — returns null (manual).
+ * @returns {string[] | null}  "tag: Class, Class" per added migration, or null
+ */
+export function additiveMigration(beforeOutside, afterOutside) {
+  const A = blocks(beforeOutside), B = blocks(afterOutside);
+  const added = [];
+  let i = 0;
+  for (const block of B) {
+    if (i < A.length && same(A[i], block)) { i++; continue; }
+    added.push(block);
+  }
+  if (i !== A.length || added.length === 0) return null;
+  if (B.some((b) => /^\[+exports\b/.test(b.header) || b.lines.some((l) => /^exports\b/.test(l)))) return null;
+  const known = new Set(A.flatMap((b) => b.lines.map(classList).filter(Boolean).flatMap((c) => c.classes)));
+  const tags = new Set(A.filter((b) => b.header === MIGRATION_HEADER).flatMap((b) => b.lines.map((l) => STR.exec(l)).filter((m) => m?.[1] === "tag").map((m) => m[2])));
+  const bindingNames = new Set(A.filter((b) => b.header === BINDING_HEADER).flatMap((b) => b.lines.map((l) => STR.exec(l)).filter((m) => m?.[1] === "name").map((m) => m[2])));
+  const boundClasses = [], createdClasses = [], out = [];
+  for (const block of added) {
+    if (block.lines.length !== 2) return null;
+    if (block.header === BINDING_HEADER) {
+      const kv = Object.fromEntries(block.lines.map((l) => STR.exec(l)).filter(Boolean).map((m) => [m[1], m[2]]));
+      if (Object.keys(kv).sort().join() !== "class_name,name" || bindingNames.has(kv.name)) return null;
+      bindingNames.add(kv.name);
+      boundClasses.push(kv.class_name);
+    } else if (block.header === MIGRATION_HEADER) {
+      const tag = block.lines.map((l) => STR.exec(l)).find((m) => m?.[1] === "tag")?.[2];
+      const list = block.lines.map(classList).find(Boolean);
+      if (!tag || !list || list.kind !== "new_sqlite_classes" || tags.has(tag)) return null;
+      tags.add(tag);
+      createdClasses.push(...list.classes);
+      out.push(`${tag}: ${list.classes.join(", ")}`);
+    } else return null;
+  }
+  // new migrations must come after every existing one (they apply in file order)
+  const order = B.filter((b) => b.header === MIGRATION_HEADER);
+  const firstNew = order.findIndex((b) => added.includes(b));
+  if (firstNew >= 0 && order.slice(firstNew).some((b) => !added.includes(b))) return null;
+  const created = new Set(createdClasses);
+  if (created.size !== createdClasses.length || createdClasses.some((c) => known.has(c))) return null;
+  if (boundClasses.length !== created.size || boundClasses.some((c) => !created.has(c)) || new Set(boundClasses).size !== boundClasses.length) return null;
+  return out;
 }
 
 export async function workerInputs(root = ROOT) {
@@ -150,12 +225,12 @@ export async function workerInputs(root = ROOT) {
  * @param {string[]} inputs   Worker inputs of the candidate
  * @param {(path: string) => { before: string | null, after: string | null }} [readConfig]  file contents at both
  *   commits; without it a Worker config change is always guarded (fail closed)
- * @returns {{ kind: "none" | "auto" | "manual", worker: string[], guarded: string[], vars: string[] }}
+ * @returns {{ kind: "none" | "auto" | "manual", worker: string[], guarded: string[], vars: string[], migrations: string[] }}
  */
 export function planRelease(changed, inputs, readConfig) {
   const set = new Set([...inputs, LEDGER_PATH]);
   const worker = changed.filter((f) => set.has(f));
-  const vars = [];
+  const vars = [], migrations = [];
   const guarded = worker.filter((f) => {
     if (f === LEDGER_PATH) return true;
     if (!GUARDED.some((re) => re.test(f))) return false;
@@ -168,9 +243,10 @@ export function planRelease(changed, inputs, readConfig) {
       return true;
     }
     vars.push(...change.vars);
+    migrations.push(...(change.migrations ?? []));
     return change.kind === "guarded";
   });
-  return { kind: worker.length === 0 ? "none" : guarded.length ? "manual" : "auto", worker, guarded, vars };
+  return { kind: worker.length === 0 ? "none" : guarded.length ? "manual" : "auto", worker, guarded, vars, migrations };
 }
 
 /** Reads a file at two commits with git (null when it does not exist there). */
@@ -216,5 +292,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const plan = planRelease(changed, await workerInputs(), gitConfigReader(git, from, to));
   console.log(`worker=${plan.kind}`);
   if (plan.vars.length) console.error(`vars    ${plan.vars.join(", ")}`);
+  for (const m of plan.migrations) console.error(`migration (additive) ${m}`);
   for (const f of plan.worker) console.error(`${plan.guarded.includes(f) ? "guarded" : "worker "} ${f}`);
 }
