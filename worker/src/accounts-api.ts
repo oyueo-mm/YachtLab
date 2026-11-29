@@ -5,7 +5,9 @@ import type { MatchReceipt } from "../../src/economy/live/receipt";
 import { sanitizeRecord, type MatchRecord } from "../../src/identity/records";
 import { sanitizeSoloRecord, type SoloRecord } from "../../src/solo/records";
 import { GOOGLE, OidcError, USER_ID, beginLogin, finishLogin, requireFreshAuth, seal, sha256, unseal, userIdFor, type LoginState, type OidcProvider } from "./oidc";
-import type { PrivateProfile, PublicProfile } from "./account";
+import type { DeviceSync, DeviceSyncResult, PrivateProfile, PublicProfile } from "./account";
+import { sanitizeLocalMatchRecord, type LocalMatchRecord } from "../../src/local-records/records";
+import { sanitizeKibo } from "../../src/records-sync/kibo";
 import { STALE_CODES, type GuestMergePayload, type Quote } from "./economy";
 import { guestIdFromKey } from "./guest-wallet";
 import type { OfflineSubmission } from "./offline-play";
@@ -25,6 +27,9 @@ import type { OfflineSubmission } from "./offline-play";
  *   POST /api/me/import                { records, guestKey? }  → device / guest records (client-reported)
  *   GET  /api/me/solo                  → 1인 플레이 records (client-reported, latest first)
  *   POST /api/me/solo                  { records }  → add this device's 1인 플레이 records (idempotent)
+ *   POST /api/me/sync                  { records, solo, local, guest*, guestKey?, kibo } → REC-SYNC device sync (client-reported)
+ *   GET  /api/me/local                 → local multi-player records (client-reported, latest first)
+ *   GET  /api/me/kibo/:recordId        → the 기보 (seed + actions) of one of this account's device records
  *   POST /api/me/logout | /api/me/logout-all
  *   POST /api/me/delete                { confirm: "DELETE" }   → account and all its data removed
  *   GET  /api/profiles/:userId         → public profile (nickname, join month, server-verified totals)
@@ -61,6 +66,10 @@ export interface UserApi {
   importRecords(records: MatchRecord[], source: "device" | "guest-import", guestId: string | null): Promise<{ added: number; skipped: number } | { error: string }>;
   soloRecords?(limit: number): Promise<SoloRecord[]>;
   importSolo?(records: SoloRecord[]): Promise<{ added: number; skipped: number } | { error: string }>;
+  /** REC-SYNC (optional on older objects / tests). */
+  syncDevice?(input: DeviceSync): Promise<DeviceSyncResult>;
+  localRecords?(limit: number): Promise<LocalMatchRecord[]>;
+  kibo?(recordId: string): Promise<unknown>;
   logout(session: string): Promise<void>;
   logoutAll(): Promise<void>;
   deleteAccount(): Promise<string[]>;
@@ -118,6 +127,8 @@ const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
 export interface GuestApi {
   /** First claim wins; the same account may claim again (retries). */
   claim(userId: string): Promise<"ok" | "taken">;
+  /** REC-SYNC: the account holding this guest's link, read only (optional on older objects / tests). */
+  claimedBy?(): Promise<string | null>;
   release(userId: string): Promise<void>;
   /* GUEST-I guest wallet (optional: older objects / account-API tests) */
   walletSnapshot?(guestId: string): Promise<EconResult>;
@@ -159,6 +170,10 @@ const SESSION = /^s1\.(u_[A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
 const LOGIN_CODE = /^(u_[A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
 const CS_HASH = /^[A-Za-z0-9_-]{43}$/;
 export const MAX_IMPORT_BODY = 160_000;
+/** REC-SYNC: one device sync (≤ 200 records + ≤ 20 kibos of ≈ 0.5 KB). */
+export const MAX_SYNC_BODY = 240_000;
+const LIMITS_PER_SYNC = 200;
+const KIBO_PER_SYNC = 20;
 /** OFFLINE-I: one submitted offline game (≤ 600 small actions). */
 export const OFFLINE_BODY = 64_000;
 /** New guest wallets created by a ticket request (no match yet): per client and for the whole service. */
@@ -362,6 +377,12 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
     const result = await user.importSolo(records as SoloRecord[]);
     return "error" in result ? fail(400, "IMPORT", result.error) : reply(200, result);
   }
+  if (path === "/api/me/local" && method === "GET" && user.localRecords) return reply(200, { records: await user.localRecords(1000) });
+  const kiboPath = /^\/api\/me\/kibo\/([A-Za-z0-9_-]{4,64})$/.exec(path);
+  if (kiboPath && method === "GET" && user.kibo) {
+    const kibo = await user.kibo(kiboPath[1]);
+    return kibo ? reply(200, { kibo }) : fail(404, "NO_KIBO", "계정에 이 경기의 기보가 없어요.");
+  }
   const reward = /^\/api\/me\/records\/([A-Za-z0-9_-]{4,64})\/reward$/.exec(path);
   if (reward && method === "GET" && user.matchReward) {
     const result = await user.matchReward(reward[1]);
@@ -458,6 +479,59 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
     // a lost finish is repaired by the next call (the account row is idempotent, the guest stays frozen)
     await g.finishMerge(guestId, me.userId);
     return reply(200, { merged: true, duplicate: absorbed.duplicate ?? false, moved: { coins: begun.payload.coins, gems: begun.payload.gems, items: begun.payload.items.length }, snapshot: absorbed.snapshot });
+  }
+  /*
+   * REC-SYNC (D-263~D-266): a member's device games, sent by the page by itself. Personal records only: stored as
+   * client-reported, never a basis for coins, rewards, ratings or online results. Unreadable entries are skipped
+   * (counted, never retried forever). Guest entries move only into the account that holds this device's guest link —
+   * first claim wins — and not at all while this account already linked ANOTHER guest wallet that this guest's
+   * own wallet could still go to (the guest keeps its chance to link its coins elsewhere).
+   */
+  if (path === "/api/me/sync" && user.syncDevice) {
+    const input = await body(request, MAX_SYNC_BODY);
+    const list = (v: unknown) => (Array.isArray(v) ? v : []);
+    const sizes = ["records", "guestRecords", "solo", "guestSolo", "local", "guestLocal"].map((k) => list(input[k]).length);
+    if (sizes.reduce((a, n) => a + n, 0) > LIMITS_PER_SYNC || list(input.kibo).length > KIBO_PER_SYNC) return fail(400, "INVALID", "한 번에 보낼 수 있는 기록 수를 넘었어요.");
+    const now = b.now();
+    const clean = <T>(raw: unknown[], f: (r: unknown, now: number) => T | null) => raw.map((r) => f(r, now)).filter((r): r is T => !!r);
+    const sync: DeviceSync = {
+      records: clean(list(input.records), sanitizeRecord), guestRecords: clean(list(input.guestRecords), sanitizeRecord),
+      solo: clean(list(input.solo), sanitizeSoloRecord), guestSolo: clean(list(input.guestSolo), sanitizeSoloRecord),
+      local: clean(list(input.local), sanitizeLocalMatchRecord), guestLocal: clean(list(input.guestLocal), sanitizeLocalMatchRecord),
+      kibo: list(input.kibo).flatMap((k) => {
+        const o = (k ?? {}) as Record<string, unknown>;
+        const kibo = sanitizeKibo(o.kibo);
+        return kibo && typeof o.recordId === "string" && /^[A-Za-z0-9_-]{4,64}$/.test(o.recordId) && (o.kind === "ai" || o.kind === "solo" || o.kind === "local") ? [{ recordId: o.recordId, kind: o.kind, kibo }] : [];
+      }),
+      guestId: null,
+    };
+    let guest: "ok" | "taken" | "deferred" | "none" = "none";
+    if (sizes[1] + sizes[3] + sizes[5] > 0) {
+      const guestId = await guestIdFromKey(input.guestKey);
+      if (!guestId) return fail(400, "INVALID", "게스트 정보가 올바르지 않아요.");
+      const g = b.guest(guestId);
+      const holder = g.claimedBy ? await g.claimedBy() : undefined;
+      if (holder && holder !== me.userId) guest = "taken";
+      else if (holder !== me.userId && b.guestWallet && user.canAbsorbGuest && !(await user.canAbsorbGuest(guestId))) guest = "deferred";
+      else guest = (await g.claim(me.userId)) === "taken" ? "taken" : "ok";
+      if (guest === "ok") sync.guestId = guestId;
+    }
+    // records that failed the shape check are reported as skipped, so the device marks them and moves on
+    const result = await user.syncDevice(sync);
+    const skipBad = (r: DeviceSyncResult[keyof DeviceSyncResult] | undefined, sent: number, kept: number) =>
+      r && "added" in r ? { added: r.added, skipped: r.skipped + (sent - kept) } : r ?? (sent > 0 && kept === 0 ? { added: 0, skipped: sent } : undefined);
+    const kiboIds = list(input.kibo).flatMap((k) => (k && typeof (k as { recordId?: unknown }).recordId === "string" ? [(k as { recordId: string }).recordId] : []));
+    const accepted = new Set([...(result.kibo?.stored ?? []), ...(result.kibo?.rejected ?? [])]);
+    return reply(200, {
+      records: skipBad(result.records, sizes[0], sync.records.length),
+      solo: skipBad(result.solo, sizes[2], sync.solo.length),
+      local: skipBad(result.local, sizes[4], sync.local.length),
+      ...(guest === "ok"
+        ? { guestRecords: skipBad(result.guestRecords, sizes[1], sync.guestRecords.length), guestSolo: skipBad(result.guestSolo, sizes[3], sync.guestSolo.length), guestLocal: skipBad(result.guestLocal, sizes[5], sync.guestLocal.length) }
+        : {}),
+      kibo: { stored: result.kibo?.stored ?? [], rejected: [...(result.kibo?.rejected ?? []), ...kiboIds.filter((id) => !accepted.has(id) && !sync.kibo.some((k) => k.recordId === id))] },
+      guest,
+    });
   }
   if (path === "/api/me/import") {
     const input = await body(request, MAX_IMPORT_BODY);

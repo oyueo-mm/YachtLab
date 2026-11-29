@@ -51,6 +51,8 @@ export type MatchRecord = {
   reward?: MatchReceipt;
   /** Two-seat analysis trace, captured only when the authoritative server finishes the match. */
   review?: ReviewMatch;
+  /** This device only (REC-SYNC): the account signed in when the game was played; absent for guests. Never uploaded. */
+  owner?: string;
 };
 
 /** Domain event emitted when a match result is final — the hook for quests/coins/achievements later. */

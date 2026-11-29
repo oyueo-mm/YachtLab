@@ -1,4 +1,5 @@
 import type { MatchRecord } from "./records";
+import { session } from "./account-client";
 
 /**
  * This browser's guest identity and match records (Phase 4). Nothing here needs a server.
@@ -49,24 +50,40 @@ export async function guestIdOf(key: string): Promise<string> {
 
 export const newRecordId = () => "d_" + b64url(crypto.getRandomValues(new Uint8Array(12)));
 
-export function localRecords(): MatchRecord[] {
+/** The signed-in account id (u_…) or null for a guest. */
+const currentOwner = () => session()?.split(".")[1] ?? null;
+/** Every record on this device, whoever played it (the record sync sorts them by owner). */
+export function allLocalRecords(): MatchRecord[] {
   const list = read<MatchRecord[]>(RECORDS_KEY, []);
   return Array.isArray(list) ? list : [];
 }
-/** Add a finished game (idempotent by recordId). */
+/**
+ * REC-SYNC (D-264): the records of whoever uses the site now. A guest sees only untagged records (guest games and
+ * records from before owner tags); a member sees their own plus those untagged ones — never another account's games
+ * left on a shared device.
+ */
+export function localRecords(): MatchRecord[] {
+  const owner = currentOwner();
+  return allLocalRecords().filter((r) => !r.owner || r.owner === owner);
+}
+/** Add a finished game (idempotent by recordId), tagged with the account signed in now (REC-SYNC). */
 export function saveLocalRecord(record: MatchRecord) {
-  const list = localRecords().filter((r) => r.recordId !== record.recordId);
-  list.push(record);
+  const owner = currentOwner();
+  const { owner: _ignored, ...rest } = record;
+  const list = allLocalRecords().filter((r) => r.recordId !== record.recordId);
+  list.push({ ...rest, ...(owner ? { owner } : {}) });
   list.sort((a, b) => a.endedAt - b.endedAt);
   write(RECORDS_KEY, list.slice(-MAX_LOCAL_RECORDS));
   window.dispatchEvent(new Event("yachtlab-records"));
 }
-/** Records already linked to an account from this device (so they are not offered again). */
+/** Records already linked to an account from this device (so they are not offered or sent again). */
 export const importedIds = (): Set<string> => new Set(read<string[]>(IMPORTED_KEY, []));
 export function markImported(ids: string[]) {
+  if (!ids.length) return;
   const all = importedIds();
   ids.forEach((id) => all.add(id));
-  write(IMPORTED_KEY, [...all].slice(-2000));
+  write(IMPORTED_KEY, [...all].slice(-4000));
+  window.dispatchEvent(new Event("yachtlab-records"));
 }
 export function clearLocalData() {
   for (const k of [RECORDS_KEY, IMPORTED_KEY]) {
