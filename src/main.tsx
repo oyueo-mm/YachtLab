@@ -27,6 +27,7 @@ import "./ui/game-align.css";
 import "./ui/landscape.css";
 import "./ui/landscape-sheet.css";
 import "./ui/landscape-shell.css";
+import "./ui/landscape-pages.css";
 import { captureAttribution } from "./analytics/attribution";
 import { registerVisit } from "./play/tutorial-progress";
 import { watchInstall } from "./pwa/install";
