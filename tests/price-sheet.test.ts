@@ -4,7 +4,7 @@ import { EconomyStore, type EconSql } from "../worker/src/economy";
 import { GRANT_SOURCES, RewardGrants } from "../worker/src/grants";
 import { ECONOMY, SLOTS } from "../src/economy/live/config";
 import { ITEMS, itemById, priceOf, slotPrice, upgradeCost } from "../src/economy/live/catalog";
-import { DRAW_COST, drawOdds } from "../src/economy/live/draw";
+import { DRAW_COST, drawOdds, type DrawPool } from "../src/economy/live/draw";
 import { SEASONS } from "../src/economy/live/seasons";
 import {
   adoptPriceSheet, buildPriceSheet, parsePriceSheet, serverPriceSheet,
@@ -31,7 +31,7 @@ describe("서버 가격표 = 서버가 청구하는 가격", () => {
     expect(sheet.slots.emote).toEqual(SLOTS.emote);
     expect(sheet.slots.chat).toEqual(SLOTS.chat);
     expect(sheet.draw.cost).toBe(DRAW_COST);
-    for (const pool of ["standard", ...Object.keys(SEASONS)] as const) expect(sheet.draw.odds?.[pool]).toBe(drawOdds(pool as never).version);
+    for (const pool of ["standard", ...Object.keys(SEASONS)] as DrawPool[]) expect(sheet.draw.odds?.[pool]).toBe(drawOdds(pool).version);
     expect(JSON.stringify(sheet).length).toBeLessThan(12_000);
   });
 
