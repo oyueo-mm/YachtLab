@@ -52,7 +52,7 @@ function MomentBody({ card, match, seat, unit, open, lead = false, more }: {
   const target = momentTarget(match, card, seat);
   const luck = card.kind === "lucky" || card.kind === "unlucky";
   const value = <span className={"review-moment-delta " + (luck ? card.delta > 0 ? "luck-plus" : "luck-minus" : card.kind)}>
-    {luck ? signed(card.delta) : (card.delta > 0 ? "+" : "−") + Math.abs(card.delta).toFixed(2)}{unit}
+    {luck ? signed(card.delta).replace("-", "−") : (card.delta > 0 ? "+" : "−") + Math.abs(card.delta).toFixed(2)}{unit}
     <small>{momentBasis[card.kind]}</small>
   </span>;
   const what = luck
