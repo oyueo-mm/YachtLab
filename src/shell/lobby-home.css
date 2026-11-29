@@ -222,6 +222,12 @@
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 700px) {
   .home-tile-icon { display: none; }
   .home-tile { padding: 8px 10px; }
+  /* ~225 px card: the two start buttons stack so neither label breaks over lines. */
+  .lobby-v4 .lobby-online-actions { flex-direction: column; }
+  .lobby-v4 .lobby-online-open,
+  .lobby-v4 .lobby-online .lobby-quick-button { flex: 0 0 auto; }
+  /* Two ~140 px tiles: drop the icon box so labels like "오늘의 요트" stay on one line. */
+  .home-tile-icon { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -234,4 +240,6 @@
   .lobby-v4 .lobby-online-actions { flex-direction: column; }
   .lobby-v4 .lobby-online-open,
   .lobby-v4 .lobby-online .lobby-quick-button { flex: 0 0 auto; }
+  /* Two ~140 px tiles: drop the icon box so labels like "오늘의 요트" stay on one line. */
+  .home-tile-icon { display: none; }
 }
