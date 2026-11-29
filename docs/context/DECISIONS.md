@@ -945,6 +945,79 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 [CI-1.2 Worker 자동 배포](../operations/CI-1-2-WORKER-AUTO-DEPLOY.md)
 
 
+## D-215. 실패 잠금은 "대조"로만 자동 복구한다 (2026-11-28, NEXT-1 4-E·4-G)
+
+**상태: 신규(DEVOPS PR).** 실패 잠금(D-102)을 무조건 풀지 않는다. 다음 경우에만 자동 경로가 스스로 잠금을 넘긴다.
+
+- **대조 복구:** 수동 배포 뒤 잠금 증거가 실행 하나(R)뿐이어야 한다. R은 1회차여야 하고, 결론은 failure·timed_out·cancelled 중 하나여야 한다. 활성 100% 배포가 R 자신의 완전한 주석 `git:<R 커밋 16자리> r:<R>/1`을 달고 있어야 하고, 롤백 배포가 아니어야 한다. 마지막으로 공개 점검(healthz·sign-in·economy·Google 로그인)이 지금 통과해야 한다. 이 경우 "실제 배포는 됐고 확인 단계가 틀린 것"으로 본다. 이 판정과 근거는 Summary에 남긴다.
+- **복구 지점:** 이전에는 마지막 수동 배포만 복구 지점이었다. 이제 잠금 검사 단계(`Check the release lock`)를 통과하고 성공으로 끝난 자동 실행도 복구 지점이다. 그런 실행은 그 전에 미해결 증거가 없었다는 증명이다. 그래서 대조 복구는 한 번 성공하면 지속된다. 동시성 그룹이 생성 순서대로 실행하므로, 그보다 오래된 실행이 뒤늦게 쓰는 일은 없다.
+- **메아리 제외:** 잠금 검사가 별도 단계가 됐다. 그 단계에서 멈추고 배포 단계가 시작되지 않은 자동 실행은 아무것도 쓰지 않았고 기존 증거를 반복할 뿐이므로, 새 증거로 세지 않는다. 그 밖의 실패·재실행·배포 중 취소는 그대로 증거다.
+- **수동 실행도 같다:** 실패한 수동 실행(OWNER 승인을 거친 실행)이라도, 활성 배포가 그 실행 자신의 완전한 주석을 달고 있고 공개 점검이 통과하면 대조 복구 대상이다. 의도된 동작이다.
+- **INT-1(run 46181152673):** 예전 긴 주석이 잘려서 실행 번호가 없다. 그래서 대조할 수 없고, 다음 수동 배포 1회로만 풀린다(D-145 유지).
+- **조회 비용:** 복구 지점은 최신 성공 실행 20개 안에서만 찾는다. 찾지 못하면 수동 배포 기준으로 돌아가며, 이는 잠금 범위를 넓히는 방향일 뿐이다.
+
+코드 [`worker-release-lock.mjs`](../../scripts/ci/worker-release-lock.mjs)(`reconcilable`, `LOCK_STEP`) · [`auto-deploy-online-worker.mjs`](../../scripts/ci/auto-deploy-online-worker.mjs) · 테스트 `tests/ci-worker-release.test.ts`
+
+## D-216. 같은 커밋은 다시 배포하지 않고, 모든 배포 시도를 기록으로 남긴다 (2026-11-28, NEXT-1 4-E)
+
+**상태: 신규(DEVOPS PR).**
+- **중복 배포 거부:** 배포 단계는 쓰기 직전에 활성 배포를 읽는다. 그 주석이 검토한 커밋을 가리키고 롤백 배포가 아니면 Cloudflare에 쓰지 않는다. 대신 공개 점검과 Pages 점검만 하고 `already-live`로 성공한다. 상태가 불확실한 실행 뒤에 다시 실행해도 중복 배포가 생기지 않는다. 승인된 수동 실행이면 그 성공이 잠금 복구 지점이 된다. 자동 경로는 원래 변경 없음으로 건너뛴다.
+- **배포 기록:** 산출물 `worker-release-record`(90일 보관)에 커밋·run·attempt·주석·이전/새 배포 ID와 버전·Pages 빌드·번들 해시·결과를 남긴다. 계정 ID와 토큰은 넣지 않는다. 결과 값은 다음과 같다.
+  - `refused`: 쓰기 전에 멈춤
+  - `write-uncertain`: 쓰기를 시도했지만 Cloudflare를 다시 읽지 못함(재시도 전 확인 필요)
+  - `already-live`: 이미 활성인 커밋이라 쓰지 않음
+  - `not-written`: 쓰기를 시도했지만 이전 배포가 그대로임
+  - `unmatched`: 새 배포가 생겼지만 이 실행의 배포로 확인하지 못함
+  - `released-checks-failed`: 반영됐지만 점검 실패
+  - `released`: 반영과 점검 모두 성공
+- 이 구분으로 "실제 배포 성공 + 확인 오류"와 "배포 실패"를 나눈다.
+
+코드 [`deploy-online-worker.mjs`](../../scripts/ci/deploy-online-worker.mjs) · [`worker-public-checks.mjs`](../../scripts/ci/worker-public-checks.mjs)
+
+## D-217. 승인 기록과 배포 게이트는 마지막 OWNER 승인 수동 배포에 묶는다 (2026-11-28, NEXT-1 4-D)
+
+**상태: 신규(DEVOPS PR).** 에이전트는 PR로 `policy-approvals.json`을 고칠 수 있다. 같은 커밋에서 게이트 코드를 약하게 고칠 수도 있다. 이것이 OWNER 승인 위조 경로다.
+- **묶기:** 자동 배포는 다음 파일이 마지막 OWNER 승인 수동 배포(필수 검토자 Environment를 통과한 실행)의 커밋과 바이트 단위로 같을 때만 배포한다.
+  - 승인 기록
+  - 배포 스크립트 7개
+  - 배포 워크플로 2개
+  - (`RELEASE_CONTROLS`)
+
+  다르면 정지하고 수동 배포로 보낸다. 승인 기록은 기존처럼 guarded 입력이기도 하다.
+- **승인 화면:** 수동 실행의 verify 단계 Summary는 승인 버튼보다 먼저 다음을 보여 준다.
+  - 마지막 수동 배포 이후 승인 기록 diff
+  - 바뀐 배포 게이트
+  - guarded 입력과 바뀐 변수
+  - 정책 검사 결과(원장에 없는 정책은 "승인하면 운영에 반영됨"으로 표시)
+  - 잠금 상태
+  - 실제 Pages 빌드와 입력값 비교
+
+  그래서 OWNER의 클릭은 무엇을 승인하는지 본 뒤의 승인이 된다. 이 요약을 만들지 못하면 verify가 실패해서 승인할 수 없다.
+- **한계(정직한 기록, #161 검증 M-2):** 묶기 검사는 배포하려는 커밋(HEAD)의 스크립트로 실행된다. 그래서 **검사 코드를 남겨 둔 변경만 막는다.** 검사 코드나 워크플로의 해당 단계를 지우는 PR은 그 커밋에서 검사가 돌지 않는다. 그런 변경은 PR 리뷰와 독립 검증에서 드러날 뿐이다. 강화안(후속): 마지막 수동 배포 커밋의 스크립트로 비교를 실행한다. 완전한 보장에는 저장소 밖의 장치가 필요하다. 예를 들어 `scripts/ci/**`·`.github/workflows/deploy-online-worker*`·승인 기록에 CODEOWNERS 리뷰를 요구하는 규칙이 있다. 이는 권한·보호 설정 변경이므로 OWNER 결정 사항이다.
+- **"채택된 결정만 인용하는 원장 항목은 자동 배포" 검토 결과(D-149 후속):** 채택 여부를 기계적으로, 위조 불가능하게 확인할 수 있는 신호가 저장소 안에 없다. 에이전트는 OWNER 계정 권한으로 커밋·PR을 만들기 때문이다. 현재 유일한 OWNER 전용 신호는 필수 검토자 Environment 승인 클릭이다. 그래서 원장 변경은 계속 수동 1회로 둔다. 대신 원장 변경은 다른 Worker 변경과 같은 수동 배포에 묶어 클릭을 한 번으로 줄인다. 이미 승인한 정책을 다시 묻지는 않는다(D-149).
+
+- **RA-SO-4 보호 줄(Phase 3, 이 PR에 포함):** 보안 변수·데이터 삭제 스위치·지급 스위치를 읽거나 지급 엔진을 연결하는 코드 줄이 바뀌면 수동 배포로 보낸다. `env.X`·`env?.X`·`env["X"]`·`env`를 구조 분해하거나 펼치는 줄, 시크릿·보안 변수 이름이 나오는 모든 줄이 대상이다. 줄 단위 판정이라, 이미 읽어 둔 값을 쓰는 아래쪽 줄의 변경까지 보지는 못한다(#161 검증 M-1).
+
+코드 [`worker-release-plan.mjs`](../../scripts/ci/worker-release-plan.mjs)(`RELEASE_CONTROLS`, `guardedLine`) · [`release-review.mjs`](../../scripts/ci/release-review.mjs)
+
+## D-218. 운영 상태 점검은 공개 정보만으로 6시간마다 자동 실행한다 (2026-11-28, NEXT-1 4-F)
+
+**상태: 신규(DEVOPS PR).** 워크플로 `ops-status.yml`이 시크릿·Environment·쓰기 없이, 공개 엔드포인트와 Actions 이력만 읽는다.
+- **읽는 것:**
+  - Worker 공개 점검과 공개 기능 스위치
+  - 방 사용량(`/usage`)
+  - 실제 Pages 빌드와 main 비교
+  - 최신 main 파이프라인, 자동·수동 배포 실행
+  - 잠금 상태와 마지막 승인 수동 배포
+- 서비스 점검이 실패하면 빨간 실행이 된다.
+- **확인할 수 없는 것과 필요한 권한:**
+  - 활성 Worker 버전·트래픽·배포 이력·롤백 후보: Workers Scripts Read. 운영 토큰에 있지만 배포 워크플로 밖에서 쓰지 않는다. 별도 읽기 전용 토큰은 OWNER 선택이다.
+  - Workers Free·과금 상태: Billing Read. 현재 어떤 토큰에도 없다.
+  - 오류율·요청 수·CPU: Account Analytics Read. 현재 어떤 토큰에도 없다.
+- 공개 저장소의 Actions는 무료이므로 추가 비용이 없다.
+
+코드 [`ops-status.mjs`](../../scripts/ci/ops-status.mjs) · [`.github/workflows/ops-status.yml`](../../.github/workflows/ops-status.yml)
+
 ## D-210. ChatGPT 기획은 예약 작업 API 트리거로 Claude 프로젝트에 들어온다 (2026-11-28, NEXT-1 4-C)
 
 **상태: 준비 완료, OWNER 설정 후 종단 시험.** 비공개 ChatGPT GPT의 Action이 Claude Code 예약 작업 "ChatGPT 기획 수신함"의 `/fire` API를 호출하고, 실행마다 열리는 스레드가 기획을 비공개 프로젝트 파일에 저장한 뒤 총괄에게 넘긴다. **근거:** 공식 지원 경로 중 서버·유료 API 없이 구독 사용량만 쓰고, 기획 원문이 공개 저장소에 남지 않는 유일한 경로다. **검토한 대안:** 공개 저장소 Issues + claude-code-action(기획 공개, 저장소 시크릿 추가), Agent SDK 서버·Claude API 키(유료), ChatGPT 개발자 모드 MCP(원격 서버 호스팅 필요), 비공개 저장소 이슈 트리거(ChatGPT가 이슈를 직접 쓰지 못해 이득 작음). [연동 요약](../operations/BRIDGE-CHATGPT-CLAUDE.md)
