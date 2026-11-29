@@ -312,3 +312,45 @@
   .review-match .review-metrics { grid-template-columns: minmax(0, 1fr); }
 }
 .review-dist svg { max-width: 680px; margin-inline: auto; }
+
+/* MOBILE-LAND (D-251): phones in landscape. The scene (board, choices, stepping) stays beside the
+   flow/timeline instead of 1,500px further down, and keeps itself in view while the other column
+   scrolls. Same components in every orientation; only the layout changes (D-249). */
+@media (orientation: landscape) and (max-height: 520px) {
+  .review-content { padding: 6px var(--gutter-right, 12px) calc(8px + var(--safe-bottom, 0px)) var(--gutter-left, 12px); }
+  .review-heading h1 { font-size: 18px; }
+  .review-match { margin: 6px 0; gap: 8px; }
+  .review-player { padding: 6px 8px; gap: 4px; }
+  .review-final { font-size: 19px; }
+  .review-match .review-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .review-match .review-metrics > div { display: block; padding: 4px 7px; }
+  .review-match .review-metrics dd { text-align: left; font-size: 16px; }
+  .review-layout, .review-layout.simple { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .review-position {
+    position: sticky;
+    top: 6px;
+    max-height: calc(var(--app-height, 100dvh) - 12px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .review-timeline { max-height: calc(var(--app-height, 100dvh) - 140px); }
+  .review-split { grid-template-columns: minmax(0, 1fr); }
+  /* the stepping bar sticks to the bottom of the scene panel (its scroll box), not the page */
+  .review-position .review-actions { margin-inline: 0; padding-inline: 0; }
+}
+
+/* MOBILE-LAND (D-251): narrow timelines (phones, landscape side column). The player name gets its own
+   line above the action instead of being cut ("AI · 매우 (" on 320–430px phones). */
+.review-timeline { container-type: inline-size; }
+@container (max-width: 420px) {
+  .review-timeline :is(button, .review-opening) {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    grid-template-areas: "who who who" "grade label meta";
+    row-gap: 2px;
+  }
+  .review-timeline :is(button, .review-opening) > .review-who { grid-area: who; max-width: none; white-space: normal; overflow: visible; }
+  .review-timeline :is(button, .review-opening) > .review-who:empty { display: none; }
+  .review-timeline :is(button, .review-opening) > .review-grade { grid-area: grade; }
+  .review-timeline :is(button, .review-opening) > .review-choice-label { grid-area: label; }
+  .review-timeline :is(button, .review-opening) > .review-row-meta { grid-area: meta; }
+}

@@ -1,0 +1,262 @@
+/* ==========================================================================
+   MOBILE-LAND (D-250): phones turned sideways — game screens.
+
+   Short landscape = (orientation: landscape) and (max-height: 520px) (D-249). A landscape phone is
+   568–932px wide, so before this the narrow ones (≤760px) got the portrait column (dice, then a
+   score button, then everything else below the fold) and the wide ones a desktop layout with a
+   60px header and a tool row above a squeezed tray.
+
+   Now every phone in landscape gets the same two columns:
+     left  — dice tray + roll button, sized to the visible height (no scrolling to roll)
+     right — the full score sheet, scrolling inside its own panel
+   The portrait-only helpers (score button + bottom sheet, quick picks, score strip) step aside
+   because the sheet itself is on screen. Tool rows (기보 보기·재대결·설정 변경) move below the
+   tray, one short scroll away.
+
+   Only CSS changes with the orientation: the same components stay mounted, so rotating keeps the
+   game, the dice, the timers, the match state and the sounds (D-249).
+   Loaded last; `:root:root` lifts these rules over the per-screen phone rules, including lazily
+   loaded screen stylesheets (solo.css, multi-compact.css).
+   ========================================================================== */
+@media (orientation: landscape) and (max-height: 520px) {
+  /* ---- shell: slimmer header, gutters clear of a notch, room for bottom overlays ---- */
+  :root:root {
+    --mobile-shell-top-height: 44px;
+    --shell-top-space: 44px;
+  }
+  :root:root .app-shell .shell-top {
+    height: var(--shell-top-space);
+    padding-left: var(--gutter-left);
+    padding-right: var(--gutter-right);
+  }
+  :root:root .app-shell .shell-top :is(.shell-icon, .shell-pill) {
+    width: 40px;
+    height: 40px;
+  }
+  :root:root .app-shell.shell-game .main {
+    padding: 6px var(--gutter-right) calc(10px + var(--safe-bottom) + var(--bottom-overlay-space)) var(--gutter-left);
+  }
+
+  /* ---- two columns: board | score sheet ---- */
+  :root:root .app-shell.shell-game .game-grid {
+    /* height taken above the tray inside the left column (solo summary, multi strip) */
+    --land-above: 0px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(240px, 40vw, 380px);
+    gap: 10px;
+    align-items: start;
+  }
+  :root:root .app-shell.shell-game .game-grid:is(.multi-game-grid, .online-multi) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  }
+  :root:root .app-shell.shell-game .game-grid > .game-left {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  :root:root .app-shell.shell-game .game-grid > .game-left > * {
+    order: 5;
+  }
+  :root:root .app-shell.shell-game .game-grid > .game-left > :is(.online-banner, .solo-summary, .multi-player-strip) {
+    order: -1;
+  }
+  :root:root .app-shell.shell-game .game-grid > .game-left > .game-board {
+    order: 0;
+    margin: 0;
+  }
+  :root:root .app-shell.shell-game .game-grid > .game-left > .game-tools {
+    order: 3;
+    margin: 8px 0 0;
+  }
+  /* Local multiplayer: its tool row sits above the grid; it goes below it. */
+  :root:root .app-shell.shell-game .multi-local-game {
+    display: flex;
+    flex-direction: column;
+  }
+  :root:root .app-shell.shell-game .multi-local-game > .multi-game-tools {
+    order: 2;
+    margin: 8px 0 0;
+  }
+
+  /* The score sheet is on screen: it replaces the portrait helpers. */
+  :root:root .app-shell.shell-game .game-grid > :is(.scoreboard, .multi-scores) {
+    display: block;
+    position: sticky;
+    top: calc(var(--shell-top-space) + 6px);
+    max-height: calc(var(--content-height) - 16px - var(--safe-bottom));
+    min-width: 0;
+    margin: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  :root:root .app-shell.shell-game .game-grid .mobile-score-button,
+  :root:root .app-shell.shell-game .game-grid .roll-area .quick-picks {
+    display: none;
+  }
+  /* The sheet's header shows the players, totals and whose turn it is; strips above the tray would
+     repeat it. 1인 플레이 keeps its summary (best score and pace are not on the sheet); 5+ local
+     players keep the strip (the sheet may not show every column at once). */
+  :root:root .app-shell.shell-game .game-grid:not(.solo-grid) > .game-left > .score-summary,
+  :root:root .app-shell.shell-game .game-grid.multi-small > .game-left > .multi-player-strip {
+    display: none;
+  }
+  :root:root .app-shell.shell-game .game-grid.solo-grid {
+    --land-above: 46px;
+  }
+  /* 1인 플레이 summary: one 40px row — score · best · round · bonus ...... icon tools. */
+  :root:root .app-shell.shell-game .solo-grid > .game-left > .solo-summary {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 12px;
+    height: 40px;
+    margin: 0 0 6px;
+    padding: 0 2px;
+    border: 0;
+  }
+  :root:root .app-shell.shell-game .solo-summary > div:not(.solo-tools) {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    flex: none;
+    padding: 0;
+    border: 0;
+  }
+  :root:root .app-shell.shell-game .solo-summary > div > span {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  :root:root .app-shell.shell-game .solo-summary strong {
+    font-size: 18px;
+    line-height: 1.1;
+  }
+  :root:root .app-shell.shell-game .solo-summary > .bonus-chip > span {
+    display: none;
+  }
+  :root:root .app-shell.shell-game .solo-summary > .bonus-chip > strong {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  :root:root .app-shell.shell-game .solo-summary > .solo-tools {
+    display: flex;
+    flex: none;
+    flex-wrap: nowrap;
+    gap: 4px;
+    order: 9;
+    margin: 0 0 0 auto;
+    padding: 0;
+    border: 0;
+  }
+  :root:root .app-shell.shell-game .solo-summary > .solo-tools .text-button {
+    width: 40px;
+    min-height: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  :root:root .app-shell.shell-game .solo-summary > .solo-tools .tool-label {
+    display: none;
+  }
+  :root:root .app-shell.shell-game .solo-grid .solo-stats.compact {
+    display: none;
+  }
+  :root:root .app-shell.shell-game .solo-grid > .game-left {
+    container: solo-left / inline-size;
+  }
+  :root:root .app-shell.shell-game .game-grid:is(.multi-medium, .multi-wide) {
+    --land-above: 58px;
+  }
+  :root:root .app-shell.shell-game .game-grid > .game-left > :is(.solo-summary, .multi-player-strip) {
+    margin: 0 0 6px;
+  }
+
+  /* ---- the tray: dice + roll button fill the visible height ---- */
+  :root:root .app-shell.shell-game .game-board {
+    min-height: calc(var(--content-height) - var(--safe-bottom) - 16px - var(--land-above));
+    max-height: none;
+    justify-content: center;
+    padding: 8px 10px 10px;
+  }
+  :root:root .app-shell.shell-game .game-board > .board-top {
+    display: none;
+  }
+  :root:root .app-shell.shell-game .game-board > .physical-dice {
+    flex: none;
+    /* visible height − main padding − tray padding − roll button and its gap − rows above */
+    height: max(140px, calc(var(--content-height) - var(--safe-bottom) - 96px - var(--land-above)));
+    min-height: 0;
+    margin: 0 0 8px;
+  }
+  /* Online 1:1 table: the emote/send bar sits inside the tray's bottom edge; keep its room. */
+  :root:root .app-shell.shell-game .table-v4 .game-board {
+    padding-bottom: 58px;
+  }
+  /* Online 1:1 table: the emote/send bar sits inside the tray's bottom edge. */
+  :root:root .app-shell.shell-game .table-v4 .game-board > .physical-dice {
+    height: max(130px, calc(var(--content-height) - var(--safe-bottom) - 146px - var(--land-above)));
+  }
+  :root:root .app-shell.shell-game .game-board > .roll-area {
+    margin: 0;
+  }
+  :root:root .app-shell.shell-game .game-board > .roll-area p:empty {
+    display: none;
+  }
+  /* First-turn hint under the roll button: one compact line (it goes away after the first score). */
+  :root:root .app-shell.shell-game .roll-area .first-turn-guide {
+    margin-top: 4px;
+    padding: 3px 8px;
+    font-size: 12px;
+  }
+  :root:root .app-shell .roll-button {
+    min-height: var(--touch-min);
+    padding-block: 8px;
+  }
+
+  /* ---- score sheet rows: compact but touchable (15 rows scroll inside the panel) ---- */
+  :root:root .app-shell.shell-game .game-grid > .scoreboard .score-title {
+    min-height: 0;
+    padding: 6px 10px;
+  }
+  :root:root .app-shell.shell-game .game-grid > .scoreboard .score-title h2 {
+    font-size: 15px;
+  }
+  :root:root .app-shell.shell-game .game-grid > .scoreboard tbody :is(th, td) {
+    height: 38px;
+    padding-block: 0;
+  }
+  :root:root .app-shell.shell-game .game-grid > .scoreboard :is(.score-option, .fixed-score) {
+    min-height: 32px;
+  }
+  :root:root .app-shell.shell-game .game-grid > .scoreboard .section-row th {
+    height: 24px;
+    font-size: 11px;
+  }
+
+  /* Narrow sheet (568–700px phones): the category name wins over its pip icon. */
+  @container (max-width: 300px) {
+    .scoreboard tbody th .category-icon {
+      display: none;
+    }
+    .scoreboard thead th:not(:first-child) {
+      width: 54px;
+    }
+  }
+  /* Narrow left column (568–700px phones): the bonus is on the sheet's bonus row; the round needs no label. */
+  @container solo-left (max-width: 400px) {
+    .solo-summary {
+      gap: 8px !important;
+    }
+    .solo-summary > .bonus-chip,
+    .solo-summary .solo-best svg {
+      display: none !important;
+    }
+    /* labels stay for screen readers */
+    .solo-summary > :is(.round, .tone-me) > span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+}
