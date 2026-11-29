@@ -1,6 +1,6 @@
 # ACHIEVE-2 업적 확장 설계 (NEXT-2 §6, MOBILE-2 §4)
 
-**상태: 설계 완료, 데이터·미리보기만 구현. 신규 업적은 집계·지급하지 않는다.** 지급액은 ECONOMY-2 패키지 OWNER 채택 후 그 패키지의 A2 배율로 활성화한다(D-220, D-334). 결정 번호 D-415~D-429(이 트랙 예약). 결정 원문은 병합 스레드가 DECISIONS에 덧붙인다.
+**상태: 1단계(설계·데이터·화면) PR #213 병합. 2단계(지급 연결)는 OWNER가 ECONOMY-2 패키지 BAL을 채택(2026-11-29 15:46Z)해 구현했고, ECON-R 묶음 PR과 같은 수동 Worker 배포로 나간다.** 서버 지급 93개는 `ECONOMY.achievementsV2Scale`(BAL: 코인 ×1, 보석 ×0.5)을 적용한다(D-220, D-334). 결정 번호 D-415~D-429(이 트랙 예약). 결정 원문은 병합 스레드가 DECISIONS에 덧붙인다.
 
 - 목록(생성 문서): [ACHIEVE-2-LIST.md](ACHIEVE-2-LIST.md) · 원본 수치 [results/achieve2-design.json](results/achieve2-design.json)
 - 생성기: [`scripts/achieve/achieve2-design.ts`](../../scripts/achieve/achieve2-design.ts) → `src/economy/live/achievements-v2.ts`(데이터 전용)
@@ -60,7 +60,7 @@
 ## 5. 구현 단계 (D-422, D-423)
 
 1. **이번 PR (지급 경로 무변경):** 생성기·데이터 모듈·발생 확률 측정, 업적 화면의 140개 미리보기(`?ach2=preview`, 실제 진행도 위에 신규 목록, 신규분은 집계·지급하지 않는다고 표시), 새 8분류 보기, D 등급 표시, 가로 모드 배치. `rewards.ts`·`config.ts`·Worker는 고치지 않는다. 그래서 정책 지문·자동 배포 판정이 바뀌지 않는다.
-2. **ECONOMY-2 채택 후 (한 번의 수동 Worker 배포에 함께):** 신규 정의를 지문 대상 `config.ts` `ACHIEVEMENTS`로 옮기고(채택 배율 적용), `rewards.ts`에 카운터·`matchStats` 새 통계·상대 점수 입력 추가, Worker 백필, 카탈로그 전용 아이템, 기기 기록 계산(오프라인 기록의 `aiLevel`), 정책 승인 기록 갱신. `achievements-v2.ts`가 지급 경로에 들어가면 정책 지문 rewards 그룹이나 GUARDED에 넣는다(지문 밖 지급 데이터 금지).
+2. **ECONOMY-2 채택 후 (한 번의 수동 Worker 배포에 함께, 구현 완료 — 아래 D-425~D-429):** 신규 정의를 지문 대상 `config.ts` `ACHIEVEMENTS`로 옮기고(채택 배율 적용), `rewards.ts`에 카운터·`matchStats` 새 통계·상대 점수 입력 추가, Worker 백필, 카탈로그 전용 아이템, 기기 기록 계산(오프라인 기록의 `aiLevel`), 정책 승인 기록 갱신. `achievements-v2.ts`가 지급 경로에 들어가면 정책 지문 rewards 그룹이나 GUARDED에 넣는다(지문 밖 지급 데이터 금지).
 
 ## 6. 가로 모드 (MOBILE-2 §4, D-424)
 
@@ -78,6 +78,11 @@
 - **D-422** 이번 PR은 지급 경로를 건드리지 않는다. 신규 정의는 지문 밖 데이터 모듈이고 아무 지급 코드도 읽지 않는다.
 - **D-423** 활성화는 ECONOMY-2 채택 배율로, ECONOMY-2와 같은 수동 Worker 배포에서 한다.
 - **D-424** 업적 화면 가로 배치(높이 기준 미디어 쿼리)와 `?ach2=preview` 미리보기.
+- **D-425** `config.ts` `ACHIEVEMENTS` = 기존 38(`ACHIEVEMENTS_V1`, 순서·값 불변) + 기기 기록을 뺀 신규 93(`ACHIEVEMENTS_SERVER_V2`, 금액은 `ECONOMY.achievementsV2Scale`로 계산, 하드코딩 없음). config가 내보내는 값이라 `rewards` 정책 지문이 신규 금액 전부를 덮는다. 승인 기록은 ECON-R의 BAL 항목 하나의 지문만 바꿨다(두 번째 항목 없음).
+- **D-426** 신규 카운터는 계정의 첫 정산·스냅샷 시각(`a2.from`)부터 실시간으로 센다. 그 전에 끝난 경기는 백필만 센다(이중 집계 없음). 실시간·백필 모두 하루 40경기 업적 상한 안에서만, 같은 `a2MatchFacts`로 센다.
+- **D-427** 백필은 `GET /api/me/economy`(스냅샷)마다 한 묶음(300행)씩, 한 트랜잭션. 서버 기록은 `server-verified`·`source=server`이고 완료(또는 기존 기권승 규칙)인 것만, 주간 보너스·오프라인 완료는 `a2.from` 이전 원장 행(오프라인은 보상이 붙은 행만, 하한값). 기록 표가 없는 게스트 지갑은 바로 완료.
+- **D-428** 미리보기 플래그를 없애고 업적 화면은 항상 140개·새 8분류. 기기 기록 9개는 이 기기의 `localRecords()`로만 계산해 보여 주고 보상·대표 업적 지정이 없다.
+- **D-429** 보유 개수·등급·분류·강화 단계·뽑기 횟수는 서버 인벤토리·뽑기 기록에서 매번 정확히 다시 센다(업적 전용 아이템 제외). 구매·뽑기처럼 강화도 그 자리에서 업적을 해제한다(강화 원장 행은 비용 그대로, 업적 보상은 별도 `a:<id>` 행). 업적 전용 주사위·보드판은 Lv.1 고정, 칭호 13개는 표식 기호를 받는다.
 
 ## 8. 한계
 

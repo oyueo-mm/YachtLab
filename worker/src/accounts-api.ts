@@ -353,7 +353,7 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
     if (!b.offlineRewards) return fail(404, "OFFLINE_OFF", "오프라인 보상은 아직 준비 중이에요.");
     if (await b.limited("offline:" + client, 60)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
     const input = await body(request, OFFLINE_BODY);
-    const sub = { ticketId: input.ticketId, mode: input.mode, players: input.players, actions: input.actions, seat: input.seat };
+    const sub = { ticketId: input.ticketId, mode: input.mode, players: input.players, actions: input.actions, seat: input.seat, difficulty: input.difficulty };
     const done = (r: OfflineReply) => {
       if (!r.ok) return fail(r.code === "OFFLINE_OFF" || r.code === "NO_ACCOUNT" ? 404 : r.code === "DUPLICATE" || r.code === "GUEST_LINKED" || r.code === "GUEST_MERGING" ? 409 : r.code === "EXPIRED" ? 410 : r.code === "SUSPENDED" ? 403 : 400, r.code, r.message);
       const { ok: _ok, ...rest } = r;

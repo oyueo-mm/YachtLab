@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { available, createGame, total, transition, type Action } from "../src/engine";
 import { createGameFor, transitionMulti } from "../src/multi-engine";
 import { OFFLINE } from "../src/economy/live/offline";
-import { ECONOMY } from "../src/economy/live/config";
+import { ECONOMY, QUESTS } from "../src/economy/live/config";
 import { EconomyStore, type EconSql } from "../worker/src/economy";
 import { OfflineTickets, replayOffline, submitOffline } from "../worker/src/offline-play";
 import { GuestWalletStore } from "../worker/src/guest-wallet";
@@ -154,10 +154,11 @@ describe("티켓·보상", () => {
     const snap = econ.snapshot(U, T0 + 200, 200);
     expect(snap.state.rewarded).toBe(0); // online order untouched
     const matchCoins = snap.ledger.filter((l) => l.id.startsWith("o:")).reduce((a, l) => a + l.coins, 0);
-    expect(matchCoins).toBeLessThanOrEqual(OFFLINE.dailyCap * (OFFLINE.match.ai.complete + OFFLINE.match.ai.win));
+    // OFF-O3: the difficulty win bonus is at most max(aiWin); the daily match bonus adds +2 to the first 5 (D-333)
+    expect(matchCoins).toBeLessThanOrEqual(OFFLINE.dailyCap * (OFFLINE.match.ai.complete + Math.max(...OFFLINE.aiWin)) + ECONOMY.dailyMatchBonus.matches * ECONOMY.dailyMatchBonus.offline);
     // only play-count / play-day quests advance
     for (const quest of snap.state.daily) {
-      const metricPlay = quest.id.includes("play");
+      const metricPlay = ["play", "days"].includes(QUESTS.find((d) => d.id === quest.id)?.metric ?? "");
       if (!metricPlay) expect(quest.progress).toBe(0);
     }
     expect(econ.verify().ok).toBe(true);

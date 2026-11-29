@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Check, Coins, Gem, Gift } from "lucide-react";
-import { EconomyError, claimAttendance, claimReward, redeemCode, rewards, signedIn, type RewardsStatus, type RewardsView } from "../identity/economy-client";
+import { EconomyError, claimAttendance, rewards, signedIn, type RewardsStatus, type RewardsView } from "../identity/economy-client";
 import { itemById } from "../economy/live/catalog";
 import { BrandMark } from "../ui/BrandLoading";
 import type { Route } from "../routes";
 import "./rewards.css";
 
 /**
- * C5-CORE rewards page (#rewards): attendance, activity streak, weekly best streak, the reward inbox and
- * redeem codes. Every number comes from the server (GET /api/me/rewards). Self-contained: it reuses the
+ * C5-CORE rewards page (#rewards): attendance, activity streak, weekly best streak. The reward inbox and
+ * redeem codes moved to the 보관함 (#mailbox, UI-3); this page links there. Every number comes from the server (GET /api/me/rewards). Self-contained: it reuses the
  * economy page classes and adds no shared-shell or shop changes (menu entry: UI-1 / INT-1).
  */
 type Go = (r: Route) => void;
@@ -21,7 +21,6 @@ export default function RewardsPage({ server, go }: { server: string | null; go:
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [code, setCode] = useState("");
 
   const load = useCallback(async () => {
     if (!server || !signedIn()) return;
@@ -71,10 +70,9 @@ export default function RewardsPage({ server, go }: { server: string | null; go:
         <>
           {error && <p className="error-message" role="alert">{error}</p>}
           {notice && <p className="econ-note rewards-notice" role="status">{notice}</p>}
-          {!view ? <p className="econ-note" role="status"><BrandMark /> 불러오는 중…</p> : <Body view={view} busy={busy} code={code} setCode={setCode}
+          {!view ? <p className="econ-note" role="status"><BrandMark /> 불러오는 중…</p> : <Body view={view} busy={busy}
             onAttend={() => void act(() => claimAttendance(server), got)}
-            onClaim={(tx) => void act(() => claimReward(server, tx), got)}
-            onRedeem={() => void act(() => redeemCode(server, code), got)} />}
+            onMailbox={() => go("mailbox")} />}
         </>
       )}
     </section>
@@ -96,10 +94,7 @@ function Chip({ on, children }: { on?: boolean; children: ReactNode }) {
   return <span className={"rw-chip" + (on ? " on" : "")}>{children}</span>;
 }
 
-function Body({ view, busy, code, setCode, onAttend, onClaim, onRedeem }: {
-  view: RewardsView; busy: boolean; code: string; setCode: (v: string) => void;
-  onAttend: () => void; onClaim: (tx: string | "all") => void; onRedeem: () => void;
-}) {
+function Body({ view, busy, onAttend, onMailbox }: { view: RewardsView; busy: boolean; onAttend: () => void; onMailbox: () => void }) {
   const { attendance: att, activity: act, weeklyStreak: ws } = view.status;
   const nextIdx = act.milestones.findIndex((m) => !m.paid);
   const nextAct = nextIdx >= 0 ? act.milestones[nextIdx] : undefined;
@@ -125,25 +120,14 @@ function Body({ view, busy, code, setCode, onAttend, onClaim, onRedeem }: {
     );
   };
 
+  // UI-3 (D-383): gifts and the redeem code live in the 보관함 (#mailbox); this page keeps a pointer to it.
   const inbox = (
     <section className={"rewards-card rw-inbox" + (inboxFirst ? " rw-now" : "")} aria-labelledby="inbox-title">
       <div className="rw-head">
-        <h2 id="inbox-title" className="econ-sub"><Gift size={16} aria-hidden="true" /> 보상함 <small>{view.inbox.length}개</small></h2>
-        {view.inbox.length > 1 && <button type="button" className="secondary rw-all" disabled={busy} onClick={() => onClaim("all")}>모두 받기</button>}
+        <h2 id="inbox-title" className="econ-sub"><Gift size={16} aria-hidden="true" /> 선물·교환 코드 <small>{view.inbox.length ? `받을 선물 ${view.inbox.length}개` : "받을 선물 없음"}</small></h2>
       </div>
-      {view.inbox.length === 0 ? <p className="econ-note">받을 보상이 없어요.</p> : (
-        <ul className="quest-list" aria-label="받을 보상">
-          {view.inbox.map((g) => (
-            <li key={g.txId} className="quest">
-              <span className="quest-label">
-                <strong>{g.label}</strong>
-                <small>{reward(g.coins, g.gems)}{g.expiresAt ? ` · ${new Date(g.expiresAt).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}까지` : ""}</small>
-              </span>
-              <button type="button" className="secondary" disabled={busy} onClick={() => onClaim(g.txId)}>받기</button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <p className="econ-note">운영 선물 수령과 교환 코드 입력은 보관함에서 해요.</p>
+      <button type="button" className={(inboxFirst ? "primary" : "secondary") + " rw-cta"} onClick={onMailbox}>보관함 열기</button>
     </section>
   );
 
@@ -213,15 +197,6 @@ function Body({ view, busy, code, setCode, onAttend, onClaim, onRedeem }: {
 
         {!inboxFirst && inbox}
 
-        <section className="rewards-card rw-code" aria-labelledby="code-title">
-          <h2 id="code-title" className="econ-sub">교환 코드</h2>
-          <form className="code-form" onSubmit={(e) => { e.preventDefault(); if (view.redeem && code.trim()) onRedeem(); }}>
-            <label className="sr-only" htmlFor="redeem-code">교환 코드</label>
-            <input id="redeem-code" value={code} maxLength={40} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} enterKeyHint="done"
-              placeholder={view.redeem ? "코드 입력" : "준비 중이에요"} disabled={!view.redeem || busy} onChange={(e) => setCode(e.target.value)} />
-            <button type="submit" className="secondary" disabled={!view.redeem || busy || !code.trim()}>사용</button>
-          </form>
-        </section>
       </div>
 
       {view.history.length > 0 && (

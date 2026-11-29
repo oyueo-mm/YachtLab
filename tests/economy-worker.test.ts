@@ -1,3 +1,4 @@
+import { ECONOMY } from "../src/economy/live/config";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createServer, type Server } from "node:http";
 import WebSocket from "ws";
@@ -263,8 +264,8 @@ describe("경제 통합 시나리오 (wrangler dev + 가짜 로컬 로그인)", 
     expect(recA).toMatchObject({ kind: "random", verification: "server-verified", recordId: ca.view!.matchId });
     const ea = (await call(a.session, "/api/me/economy")).body.snapshot;
     const matchRow = ea.ledger.find((l: { id: string }) => l.id === "m:" + ca.view!.matchId);
-    // 10 completion (+3 win / +2 draw) + 5 new-member boost
-    expect([15, 17, 18]).toContain(matchRow.coins);
+    // 10 completion (+3 win / +2 draw) + 5 new-member boost + 4 daily match bonus (BAL, first 5 of the day)
+    expect([19, 21, 22]).toContain(matchRow.coins);
     expect(ea.state.counters.match).toBe(1);
     const receiptPath = `/api/me/records/${ca.view!.matchId}/reward`;
     const receipt = await call(a.session, receiptPath);
@@ -346,8 +347,10 @@ describe("경제 통합 시나리오 (wrangler dev + 가짜 로컬 로그인)", 
     expect(cai.view!.status).toBe("finished");
     await new Promise((r) => setTimeout(r, 800));
     const aiRow = (await call(a.session, "/api/me/economy")).body.snapshot.ledger.find((l: { id: string }) => l.id === "m:" + cai.view!.matchId);
-    // after 10 rewarded matches today the flat 11th–30th amount applies (3), otherwise 7 (+2 win) + 5 boost
-    expect([3, 12, 14]).toContain(aiRow.coins);
+    // after 10 rewarded matches today the flat 11th–30th amount applies (3), otherwise 7 (+2 win) + 5 boost;
+    // BAL: within the first 5 rewarded matches of the day the daily match bonus (+4 online) is in the same row
+    const dmb = ECONOMY.dailyMatchBonus.online;
+    expect([3, 12, 14, 12 + dmb, 14 + dmb]).toContain(aiRow.coins);
     expect((await (await fetch(worker.url + "/api/admin/ledger/" + a.userId, { headers: { authorization: "Bearer " + ADMIN } })).json()).ok).toBe(true);
 
     // delete and sign in again: everything is gone and there is no second new-member grant

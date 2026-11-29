@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useServerRecords } from "../match-result/account-refresh";
-import { ChevronLeft, LogIn, LogOut, Pencil, Settings, ShieldCheck, Trash2 } from "lucide-react";
+import { ChevronLeft, LogIn, LogOut, Pencil, Settings, ShieldCheck, SlidersHorizontal, Trash2 } from "lucide-react";
+import { openSettings } from "./settings-open";
 import { validateNickname } from "../identity/nickname";
 import { computeStats, type MatchRecord } from "../identity/records";
 import { guest, importedIds, localRecords, markImported } from "../identity/local";
@@ -174,7 +175,7 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
           {!accountSettings && <PinnedAchievements pins={pins} compact />}
           {!accountSettings && <StreakFacts snapshot={snapshot} />}
         </div>
-        {!accountSettings && <a className="icon-button profile-settings-link" href="#account" aria-label="계정 설정" title="계정 설정"><Settings size={18} aria-hidden="true" /></a>}
+        {!accountSettings && <a className="icon-button profile-settings-link" href="#account" aria-label="설정" title="설정"><Settings size={18} aria-hidden="true" /></a>}
       </header>
       {message && (
         <p className="profile-message" role="status">
@@ -199,6 +200,12 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
         </p>
       )}
 
+      {/* UI-3 (D-381): #account is the profile's settings area — game settings (sound, screen, controls, motion) and the account */}
+      {accountSettings && <h2 className="profile-section-title">게임 설정</h2>}
+      {accountSettings && <section className="profile-account profile-game-settings" aria-label="게임 설정">
+        <p className="profile-note">사운드·배경 음악, 주사위 화질·효과 품질, 모션 간단히(접근성), 상대 아이템 효과, 키보드 단축키, 앱 설치. 이 브라우저에 바로 저장돼요.</p>
+        <button type="button" className="secondary" onClick={openSettings}><SlidersHorizontal size={15} aria-hidden="true" /> 게임 설정 열기</button>
+      </section>}
       {accountSettings && <h2 className="profile-section-title">계정 관리</h2>}
       {accountSettings && !signedIn && <section id="profile-account-settings" tabIndex={-1} className="profile-account" aria-label="로그인">
         <img className="login-brand" src={`${import.meta.env.BASE_URL}icons/online-yacht-wordmark.svg`} alt="Online Yacht" width="140" height="32" />

@@ -1891,3 +1891,43 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 ## D-398. 화산 Lv.1은 CSS만, Lv.2는 동적 열기(`lv2Hits`), Lv.3은 번지는 균열 빛과 대형 순간별 고유 분화를 쓴다. (2026-11-29, FX-BOARD, #216)
 
 **상태: 적용(PR).** 원문은 PR #216 본문.
+
+## D-336. admin sources are approved together with AR-1. The AR-1 amount checks apply only to grants with `policyVersion` AR-1. (2026-11-29, ECONOMY-2 BAL, #217)
+
+**상태: 적용(PR).** 원문은 PR #217 본문.
+
+## D-337. the daily match bonus counts only rewarded matches. Online and offline share the 5. (2026-11-29, ECONOMY-2 BAL, #217)
+
+**상태: 적용(PR).** 원문은 PR #217 본문.
+
+## D-338. the quest card shows only on Worker config `M3i-W30@3`. (2026-11-29, ECONOMY-2 BAL, #217)
+
+**상태: 적용(PR).** 원문은 PR #217 본문.
+
+## D-425~429. ACHIEVE-2 2단계(지급 활성화·소급 백필·업적 전용 아이템). 상세는 docs/economy/ACHIEVE-2-DESIGN.md (2026-11-29, ACHIEVE-2, #217)
+
+**상태: 적용(PR).** 원문은 PR #217 본문.
+
+## D-380. 헤더 톱니 → 보관함. 담을 것이 있을 때만 표시. 플래그 값은 바꾸지 않음. (2026-11-29, UI-3 보관함, #208)
+
+**상태: 적용(PR).** 원문은 PR #208 본문.
+
+## D-381. 설정은 프로필 메뉴와 `#account`에서 연다. 게임 중에는 소리·화면 조정이 잦고 보관함이 필요 없어서 톱니를 유지. (2026-11-29, UI-3 보관함, #208)
+
+**상태: 적용(PR).** 원문은 PR #208 본문.
+
+## D-382. 읽음 상태는 계정 객체의 추가형 `mail_read` + `POST /api/me/mailbox/read`. 멱등, 감사 없음, 180일 정리. ADMIN 트랙과 합의. (2026-11-29, UI-3 보관함, #208)
+
+**상태: 적용(PR).** 원문은 PR #208 본문.
+
+## D-383. 선물·교환 코드를 `#rewards`에서 보관함으로 이동. 수령은 기존 C5 경로만(단일 원장). (2026-11-29, UI-3 보관함, #208)
+
+**상태: 적용(PR).** 원문은 PR #208 본문.
+
+## D-384. 제안 답변·상태 알림은 회원 보관함에 쓰지 않고 게시판에서 끌어온다(새 전달 경로 없음). ADMIN·FEEDBACK 트랙과 합의. (2026-11-29, UI-3 보관함, #208)
+
+**상태: 적용(PR).** 원문은 PR #208 본문.
+
+## D-406. 말풍선 E안 구현은 upgradeRev 4 + CATALOG_REV 4, 기존 강화 비용 규칙을 따른다 (2026-11-29, NEXT-2 소셜·꾸미기, #220)
+
+**상태: 적용(PR).** 원문은 PR #220 본문.

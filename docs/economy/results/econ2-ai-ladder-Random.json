@@ -1,0 +1,55 @@
+{
+ "algorithm": "Random",
+ "games": 1000,
+ "seedBase": 72000000,
+ "tiers": {
+  "beginner": {
+   "scoreRate": 0.999,
+   "ci95": [
+    0.99704,
+    1.00096
+   ],
+   "winRate": 0.999,
+   "drawRate": 0,
+   "humanMean": 128.809,
+   "aiMean": 38.949,
+   "aiMsPerGame": 0.03950748500001192
+  },
+  "casual": {
+   "scoreRate": 1,
+   "ci95": [
+    1,
+    1
+   ],
+   "winRate": 1,
+   "drawRate": 0,
+   "humanMean": 150.267,
+   "aiMean": 38.711,
+   "aiMsPerGame": 0.024697387999992316
+  },
+  "intermediate": {
+   "scoreRate": 0.999,
+   "ci95": [
+    0.99704,
+    1.00096
+   ],
+   "winRate": 0.999,
+   "drawRate": 0,
+   "humanMean": 169.575,
+   "aiMean": 39.768,
+   "aiMsPerGame": 0.022034163000033004
+  },
+  "strong": {
+   "scoreRate": 1,
+   "ci95": [
+    1,
+    1
+   ],
+   "winRate": 1,
+   "drawRate": 0,
+   "humanMean": 186.194,
+   "aiMean": 39.394,
+   "aiMsPerGame": 0.024514505999973152
+  }
+ }
+}

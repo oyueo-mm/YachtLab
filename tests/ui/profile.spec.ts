@@ -16,7 +16,7 @@ test("빈 프로필은 가짜 수치 없이 안내하고, 로그인은 준비 �
   await expect(page.getByRole("region", { name: "수집 현황" })).toContainText("로그인");
   // PROFILE (D-269): account controls live in the separate settings area (#account).
   await expect(page.getByText("회원 로그인은 준비 중이에요.")).toHaveCount(0);
-  await page.getByRole("link", { name: "계정 설정" }).first().click();
+  await page.getByRole("link", { name: "설정", exact: true }).first().click();
   await expect(page).toHaveURL(/#account$/);
   await expect(page.getByText("회원 로그인은 준비 중이에요.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Google로 로그인" })).toHaveCount(0);

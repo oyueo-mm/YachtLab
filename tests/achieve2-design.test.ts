@@ -1,12 +1,12 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ACHIEVEMENTS } from "../src/economy/live/config";
+import { ACHIEVEMENTS as PAID, ACHIEVEMENTS_V1 as ACHIEVEMENTS, ECONOMY } from "../src/economy/live/config";
 import { ACHIEVEMENTS_V2, ACHIEVEMENT_ITEMS_V2 } from "../src/economy/live/achievements-v2";
 import { itemById } from "../src/economy/live/catalog";
 import { GROUPS_V2, buildUnits, categoryV2, groupCounts, previewDefs, summarize } from "../src/engagement/achievements-model";
 
-/** ACHIEVE-2 (D-415~D-424): the proposed catalog is data only and follows the verification rules. */
+/** ACHIEVE-2 (D-415~D-429): the 102 new achievements follow the verification rules; the server pays the non-device ones. */
 describe("ACHIEVE-2 design data", () => {
   it("adds 102 achievements with new permanent ids (140 in all), no live id reused", () => {
     const live = new Set(ACHIEVEMENTS.map((a) => a.id));
@@ -38,19 +38,30 @@ describe("ACHIEVE-2 design data", () => {
     expect([...new Set(ACHIEVEMENTS_V2.filter((a) => a.verify === "offline").map((a) => a.key))].sort()).toEqual(["offAi", "offLocal", "offSolo"]);
   });
 
-  it("gives every exclusive item to exactly one achievement and keeps them out of today's catalog", () => {
+  it("gives every exclusive item to exactly one achievement; the catalog lists it as achievement-only (never sold or drawn)", () => {
     for (const it of ACHIEVEMENT_ITEMS_V2) {
       expect(ACHIEVEMENTS_V2.filter((a) => a.item === it.id).map((a) => a.id)).toEqual([it.by]);
-      expect(itemById(it.id), it.id).toBeNull();
+      const item = itemById(it.id);
+      expect([item?.category, item?.tier, item?.acquisition, item?.drawExcluded], it.id).toEqual([it.category, "special", "achievement", true]);
     }
     for (const a of ACHIEVEMENTS_V2) if (a.item) expect(ACHIEVEMENT_ITEMS_V2.some((i) => i.id === a.item), a.id).toBe(true);
   });
 
-  it("is not read by any payout code (D-422): only the preview and the generator import it", () => {
+  it("pays the 93 non-device achievements on the server at the BAL scale (D-425); device records never reach the payout list", () => {
+    const v2 = new Map(ACHIEVEMENTS_V2.map((a) => [a.id, a]));
+    const paid = PAID.filter((a) => v2.has(a.id));
+    expect(PAID.length).toBe(38 + 93);
+    expect(paid.length).toBe(93);
+    expect(paid.some((a) => v2.get(a.id)!.verify === "device")).toBe(false);
+    expect(ECONOMY.achievementsV2Scale).toEqual({ coins: 1, gems: 0.5 });
+    for (const a of paid) {
+      const d = v2.get(a.id)!;
+      expect([a.coins, a.gems, a.item, a.key, a.count], a.id).toEqual([Math.round(d.coins * ECONOMY.achievementsV2Scale.coins), Math.round(d.gems * ECONOMY.achievementsV2Scale.gems), d.item, d.key, d.count]);
+    }
+    // the 38 original achievements are first and unchanged in order
+    expect(PAID.slice(0, 38).map((a) => a.id)).toEqual(ACHIEVEMENTS.map((a) => a.id));
+    // the device-record view model stays client only
     const files = (dir: string): string[] => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? files(join(dir, f)) : [join(dir, f)]));
-    const importers = [...files("src"), ...files("worker/src")].filter((f) => /\.(ts|tsx)$/.test(f) && readFileSync(f, "utf8").includes("achievements-v2"));
-    expect(importers.map((f) => f.replace(/\\/g, "/")).sort()).toEqual(["src/engagement/achievements-model.ts"]);
-    // and the view model is client only (no Worker or payout module reads it)
     expect([...files("worker/src"), "src/economy/live/rewards.ts", "src/economy/live/config.ts"].filter((f) => /\.(ts|tsx)$/.test(f) && readFileSync(f, "utf8").includes("achievements-model"))).toEqual([]);
   });
 

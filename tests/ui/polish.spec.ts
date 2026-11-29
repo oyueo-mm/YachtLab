@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { withMotion } from "./helpers";
+import { withMotion, openSettings } from "./helpers";
 
 /** 2026-11-26 polish: settings sheet, keyboard shortcuts, background music, item effects. */
 const isMobile = (page: Page) => (page.viewportSize()?.width ?? 1440) <= 760;
@@ -7,7 +7,7 @@ const fxEvents = (page: Page) => page.evaluate(() => ((window as any).__yachtlab
 
 test("설정은 PC에서 화면 가운데, 휴대폰에서 아래 시트로 열리고 Esc·바깥 클릭으로 닫힌다", async ({ page }) => {
   await page.goto("./");
-  await page.getByRole("button", { name: "설정", exact: true }).click();
+  await openSettings(page);
   const dialog = page.getByRole("dialog", { name: "설정" });
   await expect(dialog).toBeVisible();
   const box = (await dialog.boundingBox())!;
@@ -29,7 +29,7 @@ test("설정은 PC에서 화면 가운데, 휴대폰에서 아래 시트로 열�
   await expect(dialog).toBeHidden();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("yachtlab.settings.v1")!));
   expect(saved).toMatchObject({ muted: true, bgm: false, sfx: true });
-  await page.getByRole("button", { name: "설정", exact: true }).click();
+  await openSettings(page);
   await page.mouse.click(5, 5);
   await expect(dialog).toBeHidden();
 });
@@ -90,7 +90,7 @@ test("배경 음악은 첫 상호작용 뒤 화면별로 하나만 재생되고 
   await expect.poll(() => page.evaluate(() => (window as any).__yachtlabBgm.scene), { timeout: 15000 }).toBe("home");
   await page.waitForTimeout(2200); // crossfade finished: the old track stopped
   expect(await page.evaluate(() => (window as any).__yachtlabBgm.live)).toBe(1);
-  await page.getByRole("button", { name: "설정", exact: true }).click();
+  await openSettings(page);
   await page.getByRole("switch", { name: "배경 음악" }).click();
   await expect.poll(() => page.evaluate(() => (window as any).__yachtlabBgm.scene)).toBe("none");
 });
@@ -99,7 +99,7 @@ test("상점 미리보기: 네온 주사위 Lv.3 효과·보드 반응·이모�
   await withMotion(page);
   await page.goto("#shop");
   await page.getByRole("tab", { name: /^주사위/ }).click();
-  await page.getByRole("button", { name: "네온 핑크 자세히" }).click();
+  await page.getByRole("button", { name: "네온 핑크 자세히", exact: true }).click();
   let dialog = page.getByRole("dialog", { name: "네온 핑크 상세" });
   await dialog.getByRole("tab", { name: /^Lv\.3/ }).click();
   await expect(dialog.getByRole("tabpanel")).toContainText("네온 파동");
@@ -108,7 +108,7 @@ test("상점 미리보기: 네온 주사위 Lv.3 효과·보드 반응·이모�
   await expect(dialog.locator(".dice-trail-canvas")).toHaveCount(1);
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: /^보드판/ }).click();
-  await page.getByRole("button", { name: "심해 자세히" }).click();
+  await page.getByRole("button", { name: "심해 자세히", exact: true }).click();
   dialog = page.getByRole("dialog", { name: "심해 상세" });
   await dialog.getByRole("tab", { name: /^Lv\.3/ }).click();
   await expect(dialog.locator(".board-fx-canvas")).toHaveCount(1); // one canvas: scene + particles (A1)
@@ -116,7 +116,7 @@ test("상점 미리보기: 네온 주사위 Lv.3 효과·보드 반응·이모�
   await expect.poll(() => fxEvents(page)).toContain("win");
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: /^이모티콘/ }).click();
-  await page.getByRole("button", { name: "대단해요 자세히" }).click();
+  await page.getByRole("button", { name: "대단해요 자세히", exact: true }).click();
   dialog = page.getByRole("dialog", { name: "대단해요 상세" });
   await dialog.getByRole("tab", { name: /^Lv\.2/ }).click();
   await expect(dialog.locator(".stage-feed .emote-glyph")).toHaveAttribute("data-anim", "flicker");

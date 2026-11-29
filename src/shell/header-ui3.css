@@ -1,0 +1,4 @@
+/* UI-3 (D-380): the header 보관함 button uses the same 44px .shell-icon box as the other header icons, so the
+   MOBILE-2 compact landscape header rules apply to it unchanged. Its badge reuses .header-badge (friends-panel.css). */
+.header-mailbox { position: relative; }
+.header-mailbox[aria-current="page"] { background: var(--soft, #f7f7f7); }

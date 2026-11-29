@@ -94,19 +94,23 @@ describe("admin console and engagement in the Workers runtime", () => {
     // SEC-1 2차 INT-4: the public notices answer is reused in the isolate (no admin index read per request)
     for (let i = 0; i < 5; i++) expect((await call(null, "/api/notices")).body.notices[0]).toMatchObject({ title: "점검 안내" });
 
-    // reward: draft (A) → approve (B) → alarm delivery. INT-1: the delivery is a C5 grant, and C5 does not approve
-    // the operator source in production (APPROVED_SOURCES) — the approved campaign pays NOTHING: no mailbox
-    // reward, no C5 inbox entry, wallet unchanged (tests/int1-admin-grants.test.ts covers the approved mechanics).
+    // reward: draft (A) → approve (B) → alarm delivery. INT-1: the delivery is a C5 grant; since AR-1 (ECONOMY-2
+    // BAL) production approves the operator source, so the campaign lands in the mailbox and pays once on claim
+    // (tests/int1-admin-grants.test.ts covers a gate without the admin sources).
     const before = (await call(m, "/api/me/economy")).body.snapshot.wallet.coins as number;
     const draft = await call(aa, "/api/admin/rewards", { title: "점검 보상", coins: 77, expiresAt: Date.now() + 86_400_000, target: { type: "users", userIds: [ids.member] } });
     expect(draft.status).toBe(201);
     expect((await call(aa, `/api/admin/actions/${draft.body.actionId}/approve`, { confirm: draft.body.actionId })).body.error.code).toBe("SECOND_APPROVER");
     expect((await call(ba, `/api/admin/actions/${draft.body.actionId}/approve`, { confirm: draft.body.actionId })).body.ok).toBe(true);
-    await new Promise((r) => setTimeout(r, 3000)); // the delivery alarm runs and is refused
+    await new Promise((r) => setTimeout(r, 3000)); // the delivery alarm runs
     const inbox = (await call(m, "/api/me/mailbox")).body;
-    expect(inbox.unclaimed).toBe(0);
-    expect(inbox.items.filter((i: any) => i.kind === "reward")).toHaveLength(0);
+    expect(inbox.unclaimed).toBe(1);
+    const rewardItems = inbox.items.filter((i: any) => i.kind === "reward");
+    expect(rewardItems).toHaveLength(1);
     expect((await call(m, "/api/me/economy")).body.snapshot.wallet.coins).toBe(before);
+    expect((await call(m, `/api/me/mailbox/${rewardItems[0].id}/claim`, {})).status).toBe(200);
+    expect((await call(m, `/api/me/mailbox/${rewardItems[0].id}/claim`, {})).status).toBe(409);
+    expect((await call(m, "/api/me/economy")).body.snapshot.wallet.coins).toBe(before + 77);
     const view = await call(aa, `/api/admin/members/${ids.member}`);
     expect(view.body.ledger.ok).toBe(true);
     expect(JSON.stringify(view.body)).not.toContain("s1.");

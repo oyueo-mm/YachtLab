@@ -1,6 +1,7 @@
 import { BODY_LIMITS, readJsonObject } from "../limits";
 import type { PrivateProfile } from "../account";
 import type { SessionUser } from "../accounts-api";
+import { ADMIN_REWARD_POLICY_AR1 } from "../grants";
 import { ACTION_KINDS, GRANT_CAPS, SINGLE_OPERATOR, can, permissionsOf, type ActionKind, type AdminSettings, type Permission, type Role } from "./roles";
 import { cleanText, type DeliverResult, type InboxItem, type RewardPayload, type SanctionPayload, type SuggestionRewardPayload } from "./store";
 import { economyStats, itemStats, matchStats, matchingStats, questStats, systemStats, type DayCounters } from "./stats";
@@ -37,10 +38,12 @@ export interface AdminUserApi {
   revokeItem?(id: string, actor?: string): Promise<boolean>;
   applySanction?(s: { id: string; kind: string; reason: string; until: number | null }): Promise<DeliverResult>;
   liftSanction?(id: string): Promise<boolean>;
-  inbox?(): Promise<{ items: InboxView[]; unclaimed: number }>;
+  inbox?(): Promise<{ items: InboxView[]; unclaimed: number; read?: string[] }>;
   claim?(id: string): Promise<{ ok: true; coins: number; gems: number; snapshot?: unknown } | { ok: false; code: string; message: string }>;
   redeemGrant?(item: InboxItem): Promise<{ ok: true; coins: number; gems: number } | { ok: false; code: string; message: string }>;
   mySanctions?(): Promise<unknown[]>;
+  /** UI-3: mark mailbox entries read (member state; idempotent, no audit). */
+  markRead?(ids: unknown): Promise<number>;
   /** C5 reward page view (GET /api/me/rewards shape) — the reply of POST /api/me/rewards/redeem. */
   rewards?(): Promise<{ ok: true } & Record<string, unknown> | { ok: false; code: string; message: string }>;
 }
@@ -310,6 +313,11 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
       if (!checked.ok) return fail(400, checked.code, checked.message);
       const preview = await b.admin.op<{ recipients: number }>("previewReward", checked.payload, now);
       if (!preview.recipients) return fail(400, "NO_RECIPIENTS", "지급 대상이 없어요.");
+      // AR-1: one account ≤ 2,000 coins · 100 gems; a segment / everyone ≤ 300 · 10 per account (D-335)
+      if (b.settings.rewardPolicy === ADMIN_REWARD_POLICY_AR1.version) {
+        const cap = checked.payload.target.type === "users" ? ADMIN_REWARD_POLICY_AR1.perGrant.operator : ADMIN_REWARD_POLICY_AR1.massGift;
+        if (checked.payload.coins > cap.coins || checked.payload.gems > cap.gems) return fail(400, "LIMIT", `지급 정책(AR-1) 1인당 한도(코인 ${cap.coins}, 보석 ${cap.gems})를 넘어요.`);
+      }
       const payload = { ...checked.payload, policyVersion: b.settings.rewardPolicy! };
       return draft("reward.campaign", payload, { ...preview, policyVersion: payload.policyVersion }, checked.payload.target.type);
     }
@@ -422,6 +430,8 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
       const coins = Number(input.coins ?? 0), gems = Number(input.gems ?? 0);
       // Amounts are not fixed yet (docs §4: set after the economy owner's study); the safety caps still apply.
       if (!Number.isInteger(coins) || !Number.isInteger(gems) || coins < 0 || gems < 0 || coins + gems === 0 || coins > GRANT_CAPS.suggestion.coins || gems > GRANT_CAPS.suggestion.gems) return fail(400, "INVALID", "감사 보상량을 확인해 주세요.");
+      if (b.settings.rewardPolicy === ADMIN_REWARD_POLICY_AR1.version && (coins > ADMIN_REWARD_POLICY_AR1.perGrant.suggestion.coins || gems > ADMIN_REWARD_POLICY_AR1.perGrant.suggestion.gems))
+        return fail(400, "LIMIT", `채택 보상은 정책(AR-1)상 코인 ${ADMIN_REWARD_POLICY_AR1.perGrant.suggestion.coins}, 보석 ${ADMIN_REWARD_POLICY_AR1.perGrant.suggestion.gems}까지예요.`);
       // SEC-1 2차 ADM-5: reserve on the board first (conditional), then draft, then record the action id
       const token = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
       const t = await b.board.op<{ ok: true; userId: string; title: string } | { ok: false; code: string; message: string }>("reserveReward", sgr[1], token, now);
@@ -591,6 +601,29 @@ async function execute(b: AdminBackends, actionId: string, by: string, now: numb
 
 /* ========================================================= member-facing routes ========================================================= */
 
+/** UI-3: FEEDBACK `authorUpdates` row (worker/src/feedback/board.ts). */
+type SuggestionUpdate = { id: string; title: string; status: string; answeredAt: number | null; updatedAt: number; adopted?: boolean };
+const SUGGESTION_UPDATE_WINDOW = 30 * 86_400_000;
+const SUGGESTION_STATUS: Record<string, string> = { reviewing: "검토 중", adopted: "채택", in_progress: "개발 중", done: "반영 완료", on_hold: "보류", declined: "미채택", received: "접수" };
+/**
+ * One mailbox notice per (suggestion, status, answer time): a new status or a new answer is a new unread entry;
+ * the id never starts with "sug:" (that prefix is the adoption-reward grant) and the kind is "suggestion-update",
+ * never "suggestion" (the adoption-reward item's kind), so the two never collide in a listing or a claim. Plain text only.
+ */
+type SuggestionNoticeView = Omit<InboxView, "kind"> & { kind: "suggestion-update" };
+export function suggestionNotice(u: SuggestionUpdate): SuggestionNoticeView | null {
+  if (!u || typeof u.id !== "string" || !/^sg_[a-z0-9]{16}$/.test(u.id) || !Number.isFinite(u.updatedAt)) return null;
+  const status = SUGGESTION_STATUS[u.status] ?? "변경";
+  const title = String(u.title ?? "").slice(0, 60);
+  return {
+    id: `sgu:${u.id}:${String(u.status).replace(/[^a-z_]/g, "").slice(0, 12)}:${u.answeredAt ?? 0}`,
+    kind: "suggestion-update",
+    title: u.answeredAt && (u.status === "received" || u.status === "reviewing") ? "제안에 운영진 답변이 달렸어요" : `제안이 '${status}' 상태가 됐어요`,
+    body: `「${title}」 · 현재 상태: ${status}${u.answeredAt ? " · 운영진 답변이 있어요" : ""}`,
+    coins: 0, gems: 0, expiresAt: null, at: u.updatedAt, claimedAt: null, revoked: false, expired: false,
+  };
+}
+
 /**
  * Notices (public), suggestions board, reports, appeals, mailbox, redeem codes. Returns null when the
  * path is not one of these (the account routes handle the rest of /api/me).
@@ -626,9 +659,19 @@ export async function handleEngagementRoute(request: Request, url: URL, b: Admin
 
     if (path === "/api/me/sanctions" && method === "GET") return reply(200, { sanctions: (await user.mySanctions?.()) ?? [], standing: { suspended: me.suspended, restricted: me.restricted, until: me.until } });
     if (path === "/api/me/appeals" && method === "GET") return reply(200, { appeals: await b.admin.op("appeals", { userId: me.userId }) });
-    if (path === "/api/me/mailbox" && method === "GET") return reply(200, (await user.inbox?.()) ?? { items: [], unclaimed: 0 });
+    if (path === "/api/me/mailbox" && method === "GET") {
+      const box = (await user.inbox?.()) ?? { items: [], unclaimed: 0 };
+      // UI-3 (D-384): answers / status changes of this member's own suggestions, pulled from the board (one call,
+      // board on only). Not delivered into the account inbox: nothing new to store, no new delivery path.
+      // A board without the op (before FEEDBACK NEXT-2) or any error = no extra items.
+      const updates = b.feedback ? await Promise.resolve().then(() => b.board.op<SuggestionUpdate[]>("authorUpdates", me.userId, now - SUGGESTION_UPDATE_WINDOW)).catch(() => []) : [];
+      const extra = (Array.isArray(updates) ? updates : []).slice(0, 20).map((u) => suggestionNotice(u)).filter((x): x is SuggestionNoticeView => !!x);
+      return reply(200, extra.length ? { ...box, items: [...extra, ...box.items].sort((x, y) => y.at - x.at) } : box);
+    }
     if (method !== "POST") return fail(404, "NOT_FOUND", "없는 주소입니다.");
     const input = await readJson(request, BODY_LIMITS.engagement);
+    // UI-3 (D-382): read state of notices / messages — member state only (no audit, no economy), allowed while suspended.
+    if (path === "/api/me/mailbox/read") return reply(200, { ok: true, marked: (await user.markRead?.(input.ids)) ?? 0 });
 
     // A suspended account may still appeal; nothing else here.
     if (path === "/api/me/appeals") {

@@ -4,10 +4,11 @@ import { ECONOMY } from "../../economy/live/config";
 import { itemById } from "../../economy/live/catalog";
 import type { Snapshot } from "../../identity/economy-client";
 import { session } from "../../identity/account-client";
+import { localRecords } from "../../identity/local";
 import { saveServerPins, serverPins } from "../../identity/friends-client";
 import { achievementIcon, achievementTone } from "../../engagement/achievement-icons";
 import {
-  GROUPS, GROUPS_V2, buildUnits, previewDefs, filterUnits, groupCounts, markSeen, seenOwner, sortUnits, summarize, unseen,
+  GROUPS_V2, buildUnits, deviceCounters, deviceEarned, filterUnits, groupCounts, markSeen, seenOwner, sortUnits, summarize, unseen,
   type Filter, type StatusFilter, type Unit,
 } from "../../engagement/achievements-model";
 import { useSocialV2 } from "../entries";
@@ -27,18 +28,6 @@ const STATUS: readonly { id: StatusFilter; label: string }[] = [
 ];
 
 const num = (n: number) => n.toLocaleString("ko-KR");
-/**
- * ACHIEVE-2 preview (D-424): `?ach2=preview` shows the proposed ~140-achievement catalog in its new categories with
- * this account's real progress, for review and layout checks only. Nothing is counted or paid for the new entries
- * until they are activated with the economy package; hidden ones stay "???".
- */
-const previewV2 = () => {
-  try {
-    return new URLSearchParams(location.search).get("ach2") === "preview";
-  } catch {
-    return false;
-  }
-};
 const stageLabel = (u: Unit, i: number) => {
   const d = u.stages[i].def;
   return d.key === "best" ? `${d.count}점` : d.key === "days" ? `${d.count}일` : d.key === "streak" ? `${d.count}연승` : num(d.count);
@@ -122,13 +111,13 @@ function Card({ u, counters, fresh, pinned, onPin }: { u: Unit; counters: Record
 }
 
 export function AchievementsPanel({ snap, server }: { snap: Snapshot; server: string | null }) {
-  const earned = snap.state.achievements;
-  const counters = snap.state.counters;
-  const [preview] = useState(previewV2);
-  const defs = useMemo(() => (preview ? previewDefs() : undefined), [preview]);
-  const groups = preview ? GROUPS_V2 : GROUPS;
-  const units = useMemo(() => buildUnits(earned, counters, defs), [earned, counters, defs]);
-  const summary = useMemo(() => summarize(earned, defs), [earned, defs]);
+  // All 140: server achievements from the snapshot, plus this device's offline AI records (shown only, never paid).
+  const [device] = useState(() => deviceCounters(localRecords()));
+  const earned = useMemo(() => [...snap.state.achievements, ...deviceEarned(device)], [snap.state.achievements, device]);
+  const counters = useMemo(() => ({ ...snap.state.counters, ...device }), [snap.state.counters, device]);
+  const groups = GROUPS_V2;
+  const units = useMemo(() => buildUnits(earned, counters), [earned, counters]);
+  const summary = useMemo(() => summarize(earned), [earned]);
   const counts = useMemo(() => groupCounts(units, groups), [units, groups]);
   const [filter, setFilter] = useState<Filter>({ group: "all", status: "all" });
   const shown = useMemo(() => sortUnits(filterUnits(units, filter)), [units, filter]);
@@ -153,8 +142,7 @@ export function AchievementsPanel({ snap, server }: { snap: Snapshot; server: st
   };
 
   return (
-    <div role="tabpanel" aria-label="업적" className="ach-panel" data-preview={preview ? "v2" : undefined}>
-      {preview && <p className="econ-note ach-preview" role="note">새 업적 미리보기예요. 추가 업적은 아직 집계하거나 보상을 주지 않아요.</p>}
+    <div role="tabpanel" aria-label="업적" className="ach-panel">
       <section className="ach-summary" aria-label="업적 달성 현황">
         <Ring percent={summary.percent} />
         <div className="ach-summary-text">
@@ -204,11 +192,11 @@ export function AchievementsPanel({ snap, server }: { snap: Snapshot; server: st
         <ul className="ach-grid" aria-label="업적 목록">
           {shown.map((u) => (
             <Card key={u.key} u={u} counters={counters} fresh={u.stages.some((s) => s.done && fresh.has(s.def.id))} pinned={pinOf(u).length > 0}
-              onPin={u.reached > 0 ? () => pinUnit(u) : null} />
+              onPin={u.reached > 0 && u.verify !== "device" ? () => pinUnit(u) : null} />
           ))}
         </ul>
       )}
-      <p className="econ-note">빠른 대전·친구 대전·서버 AI 대전을 끝까지 마친 경기만 집계해요. 업적 진행은 하루 {ECONOMY.daily.achievementMatches}경기까지 반영돼요.</p>
+      <p className="econ-note">빠른 대전·친구 대전·서버 AI 대전을 끝까지 마친 경기로 집계해요. 오프라인 경기는 완료 횟수만 세고, 난이도별 AI 승리는 이 기기 기록으로만 보여 줘요(보상 없음). 업적 진행은 하루 {ECONOMY.daily.achievementMatches}경기까지 반영돼요.</p>
     </div>
   );
 }

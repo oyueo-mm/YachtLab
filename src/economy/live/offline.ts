@@ -10,13 +10,28 @@
  * achievements: the seed is known before play, so score-, dice- or win-based progress is not trusted.
  */
 export type OfflineMode = "ai" | "solo" | "local";
+/** The device's AI difficulty of an offline AI game: 0 매우 쉬움 … 4 매우 어려움 (`src/GameDifficulty.tsx`). */
+export type OfflineDifficulty = 0 | 1 | 2 | 3 | 4;
 export const OFFLINE = {
-  version: "OFF-O2@1",
+  /**
+   * OFF-O3 (ECONOMY-2 BAL, OWNER adopted 2026-11-29, decision cmsg_012b5mPN1bhJJ1JNbsYDmRxe6vzmsZ7r1ZJBLGdaoW5vNw).
+   * The difficulty is the device's claim and cannot be proven (the seed is known before play), so every
+   * difficulty amount is priced as if forged (D-331): small win bonuses inside the daily cap, a small first
+   * win of the day per difficulty, and one first win ever per difficulty. A submission without a difficulty
+   * (older clients) counts as 매우 쉬움.
+   */
+  version: "OFF-O3@1",
   match: {
     ai: { complete: 4, win: 1 },
     solo: { complete: 3, win: 0 },
-    local: { complete: 3, win: 0 },
+    local: { complete: 4, win: 0 },
   } satisfies Record<OfflineMode, { complete: number; win: number }>,
+  /** Offline AI win bonus by difficulty (replaces `match.ai.win`). */
+  aiWin: [1, 1, 2, 3, 3] as const,
+  /** First offline AI win of the KST day per difficulty (ledger `ofd:<day>:<difficulty>`), inside the daily cap. */
+  firstWinDaily: [0, 0, 4, 8, 12] as const,
+  /** First offline AI win ever per difficulty (ledger `ofe:<difficulty>`), inside the daily cap. */
+  firstWinEver: [0, 20, 50, 100, 200] as const,
   /** Rewarded offline matches per economy day (KST), separate from the online order. */
   dailyCap: 10,
   /** Unused tickets a wallet may hold; tickets expire after `ticketTtlDays`. */

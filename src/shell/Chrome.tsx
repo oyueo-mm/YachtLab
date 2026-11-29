@@ -13,10 +13,12 @@ import { PlayerTag } from "../play/Looks";
 import type { useProfileEconomy } from "./profile-economy";
 import "./navigation.css";
 import "./header-ui1.css";
+import "./header-ui3.css";
 import { useInbox } from "./Friends";
 import { FriendsButton, FriendsPanel } from "./FriendsPanel";
-import { asRoute, useServerFeatures, visibleEntries, type Entry } from "./entries";
-import { Bell, CalendarCheck, Download, Lightbulb, Sun } from "lucide-react";
+import { asRoute, mailboxAvailable, useServerFeatures, visibleEntries, type Entry } from "./entries";
+import { useMailboxBadge } from "../engagement/mailbox-client";
+import { Bell, CalendarCheck, Download, Inbox, Lightbulb, Sun } from "lucide-react";
 import { requestInstall } from "../pwa/install";
 import { useInstallOffer } from "../pwa/InstallGuide";
 
@@ -279,7 +281,7 @@ function EntryButton({ entry, current, close }: { entry: Entry; current: string;
   </button>;
 }
 
-function ProfileMenu({ route, server, profile, navigate }: { route: Route; server: string | null; profile: HeaderProfile; navigate: (route: Route) => void }) {
+function ProfileMenu({ route, server, profile, navigate, openSettings }: { route: Route; server: string | null; profile: HeaderProfile; navigate: (route: Route) => void; openSettings: () => void }) {
   const [open, setOpen] = useState(false);
   const name = useNickname();
   const anchor = useRef<HTMLDivElement>(null);
@@ -315,8 +317,10 @@ function ProfileMenu({ route, server, profile, navigate }: { route: Route; serve
     <div id={id} className="top-profile-panel" hidden={!open}>
       <div className="top-profile-name"><PlayerTag name={name || "게스트"} look={look} me /></div>
       <button type="button" onClick={() => choose("profile")}><UserRound size={17} aria-hidden="true" /> 내 프로필</button>
+      {/* UI-3 (D-381): settings moved here from the header — sound, screen, controls, app, help */}
+      <button type="button" onClick={() => { setOpen(false); openSettings(); }}><Settings size={17} aria-hidden="true" /> 설정</button>
       <button type="button" onClick={() => choose("account")}>
-        {profile.signedIn ? <Settings size={17} aria-hidden="true" /> : <LogIn size={17} aria-hidden="true" />}
+        {profile.signedIn ? <UserRound size={17} aria-hidden="true" /> : <LogIn size={17} aria-hidden="true" />}
         {profile.signedIn ? "계정 설정" : "로그인"}
       </button>
       {profile.signedIn && server && <button type="button" onClick={() => {
@@ -366,12 +370,32 @@ export function TopBar({ route, server, profile, navigate, openSettings }: {
             </span>
           ))}
         </button>}
-        <button type="button" className="icon-button shell-icon" aria-label="설정" title="설정" aria-haspopup="dialog" onClick={openSettings}><Settings size={20} /></button>
-        <ProfileMenu route={route} server={server} profile={profile} navigate={navigate} />
+        {/* UI-3 (D-380·D-381): the header gear became 보관함; during a game the gear stays (sound / screen at hand) */}
+        {info.shell === "game"
+          ? <button type="button" className="icon-button shell-icon header-settings" aria-label="설정" title="설정" aria-haspopup="dialog" onClick={openSettings}><Settings size={20} /></button>
+          : <MailboxButton route={route} server={server} signedIn={profile.signedIn} navigate={navigate} />}
+        <ProfileMenu route={route} server={server} profile={profile} navigate={navigate} openSettings={openSettings} />
       </div>
       <FriendsPanel open={friendsOpen} onClose={() => setFriendsOpen(false)} server={server} navigate={navigate} />
       {(profile.signedIn || profile.guestWallet) && <WalletSheet open={walletOpen} onClose={() => setWalletOpen(false)} server={server} snapshot={profile.snapshot} guest={profile.guestWallet} navigate={navigate} />}
     </header>
+  );
+}
+
+/** UI-3 보관함 entry: shown only when the server has something for it; the badge is real unread / unclaimed state. */
+function MailboxButton({ route, server, signedIn, navigate }: { route: Route; server: string | null; signedIn: boolean; navigate: (r: Route) => void }) {
+  const features = useServerFeatures(server);
+  const on = mailboxAvailable(features, signedIn);
+  const notices = (features as { notices?: unknown } | null)?.notices === true;
+  const count = useMailboxBadge(on ? server : null, { notices, member: on && signedIn }, route);
+  if (!on) return null;
+  const label = count > 0 ? `보관함 · 새 항목 ${count}개` : "보관함";
+  return (
+    <button type="button" className="icon-button shell-icon header-mailbox" aria-label={label} title="보관함"
+      aria-current={route === "mailbox" ? "page" : undefined} onClick={() => route !== "mailbox" && navigate("mailbox")}>
+      <Inbox size={20} aria-hidden="true" />
+      {count > 0 && <b className="header-badge" aria-hidden="true">{count > 9 ? "9+" : count}</b>}
+    </button>
   );
 }
 

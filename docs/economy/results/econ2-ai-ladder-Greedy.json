@@ -1,0 +1,55 @@
+{
+ "algorithm": "Greedy",
+ "games": 1000,
+ "seedBase": 72000000,
+ "tiers": {
+  "beginner": {
+   "scoreRate": 0.2195,
+   "ci95": [
+    0.1938891298806879,
+    0.2451108701193121
+   ],
+   "winRate": 0.218,
+   "drawRate": 0.003,
+   "humanMean": 128.809,
+   "aiMean": 164.467,
+   "aiMsPerGame": 22.42606883499991
+  },
+  "casual": {
+   "scoreRate": 0.409,
+   "ci95": [
+    0.37867008714133826,
+    0.4393299128586617
+   ],
+   "winRate": 0.404,
+   "drawRate": 0.01,
+   "humanMean": 150.267,
+   "aiMean": 161.172,
+   "aiMsPerGame": 24.51642737099987
+  },
+  "intermediate": {
+   "scoreRate": 0.587,
+   "ci95": [
+    0.5566249844251697,
+    0.6173750155748302
+   ],
+   "winRate": 0.582,
+   "drawRate": 0.01,
+   "humanMean": 169.575,
+   "aiMean": 161.331,
+   "aiMsPerGame": 23.07041660099895
+  },
+  "strong": {
+   "scoreRate": 0.6965,
+   "ci95": [
+    0.6680733706948281,
+    0.7249266293051719
+   ],
+   "winRate": 0.694,
+   "drawRate": 0.005,
+   "humanMean": 186.194,
+   "aiMean": 164.111,
+   "aiMsPerGame": 20.98914921799951
+  }
+ }
+}

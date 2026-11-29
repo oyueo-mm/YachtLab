@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { EconomyStore, type EconSql } from "../worker/src/economy";
-import { APPROVED_SOURCES, GRANT_SOURCES, RewardGrants, validateGrant, type GrantRequest } from "../worker/src/grants";
+import { C5_CORE_SOURCES, GRANT_SOURCES, RewardGrants, validateGrant, type GrantRequest } from "../worker/src/grants";
 import { checkCode, hashCode, normalizeCode, type CodeDef } from "../src/economy/retention/codes";
 
 /**
@@ -169,15 +169,15 @@ describe("보상 지급 엔진 (원장 재사용)", () => {
   });
 });
 
-describe("출처 승인 (C5-CORE만 기본 활성)", () => {
-  it("기본 설정은 출석·연속 활동·주간 연승만 지급하고, 운영자·제안·일일 콘텐츠·교환 코드·일일 경기는 SOURCE_DISABLED", () => {
+describe("출처 승인 (C5-CORE + AR-1 운영 출처)", () => {
+  it("C5-CORE 게이트는 출석·연속 활동·주간 연승만 지급하고, 운영자·제안·일일 콘텐츠·교환 코드·일일 경기는 SOURCE_DISABLED", () => {
     const db = sql();
     const econ = new EconomyStore(db);
     econ.init();
     econ.welcome(U, T0, null);
-    const g = new RewardGrants(db, econ);
+    const g = new RewardGrants(db, econ, { enabled: C5_CORE_SOURCES });
     g.init();
-    expect([...APPROVED_SOURCES].sort()).toEqual(["activity-streak", "attendance", "weekly-streak"]);
+    expect([...C5_CORE_SOURCES].sort()).toEqual(["activity-streak", "attendance", "weekly-streak"]);
     expect(g.issue(U, req(), T0).ok).toBe(true);
     for (const source of ["daily-content", "daily-play", "redeem-code", "event", "return"] as const)
       expect(g.issue(U, req({ txId: `x:${source}`, source, coins: 10 }), T0)).toMatchObject({ code: "SOURCE_DISABLED" });
@@ -194,7 +194,7 @@ describe("출처 승인 (C5-CORE만 기본 활성)", () => {
     const on = new RewardGrants(db, econ, { enabled: new Set(GRANT_SOURCES) });
     on.init();
     on.issue(U, req({ txId: "sug:s-9", source: "suggestion", coins: 100, actor: "admin:ops1", delivery: "inbox" }), T0, { operator: true });
-    expect(new RewardGrants(db, econ).claim("sug:s-9", T0)).toMatchObject({ code: "SOURCE_DISABLED" });
+    expect(new RewardGrants(db, econ, { enabled: C5_CORE_SOURCES }).claim("sug:s-9", T0)).toMatchObject({ code: "SOURCE_DISABLED" });
     expect(on.claim("sug:s-9", T0).ok).toBe(true);
   });
   it("연속 활동 칭호만 업적 전용 아이템으로 지급할 수 있다", () => {

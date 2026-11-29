@@ -255,6 +255,20 @@
 .player-title[data-title="title.streak100"] { --g: "✧"; }
 .player-title[data-title="title.streak365"] { --g: "✹"; }
 .player-title[data-title="title.310"] { --g: "✪"; }
+/* ACHIEVE-2 achievement titles */
+.player-title[data-title="title.ach.veteran"] { --g: "❖"; }
+.player-title[data-title="title.ach.ai_hunter"] { --g: "⌖"; }
+.player-title[data-title="title.ach.upper"] { --g: "⇡"; }
+.player-title[data-title="title.ach.quick"] { --g: "»"; }
+.player-title[data-title="title.ach.collector"] { --g: "◈"; }
+.player-title[data-title="title.ach.upgrader"] { --g: "⚒"; }
+.player-title[data-title="title.ach.diligent"] { --g: "✓"; }
+.player-title[data-title="title.ach.storm"] { --g: "≋"; }
+.player-title[data-title="title.ach.upper80"] { --g: "⛰"; }
+.player-title[data-title="title.ach.straight"] { --g: "⇉"; }
+.player-title[data-title="title.ach.flawless"] { --g: "◇"; }
+.player-title[data-title="title.ach.underdog"] { --g: "↟"; }
+.player-title[data-title="title.ach.mythic"] { --g: "✷"; }
 .player-title[data-title]::before { content: var(--g, none); }
 @media (prefers-reduced-motion: no-preference) {
   .player-title.title-legendary { animation: a2-plate-shine 5s linear infinite; }

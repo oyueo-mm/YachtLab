@@ -66,7 +66,7 @@ test("상점·슬롯·뽑기는 서버 snapshot 가격표를 표시하고 그 �
   expect(priceOf(mint, "coins")).not.toBe(MINT);
   await page.locator('[role="tablist"]').filter({ hasText: "주사위" }).first().getByRole("tab", { name: /^주사위/ }).click();
   await expect(page.locator('[data-item="dice.mint"]')).toContainText("777");
-  await page.getByRole("button", { name: "민트 자세히" }).first().click();
+  await page.getByRole("button", { name: "민트 자세히", exact: true }).first().click();
   const dialog = page.getByRole("dialog", { name: "민트 상세" });
   await expect(dialog.getByRole("button", { name: /으로 구매$/ })).toHaveCount(1); // the server sells it for coins only
   await dialog.getByRole("button", { name: "민트 코인 777으로 구매" }).click();
@@ -92,7 +92,7 @@ test("가격표가 없는 이전 Worker에는 번들 가격을 표시·견적한
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#shop`);
   const price = priceOf(itemById("dice.mint")!, "coins")!;
   await page.locator('[role="tablist"]').filter({ hasText: "주사위" }).first().getByRole("tab", { name: /^주사위/ }).click();
-  await page.getByRole("button", { name: "민트 자세히" }).first().click();
+  await page.getByRole("button", { name: "민트 자세히", exact: true }).first().click();
   await page.getByRole("dialog", { name: "민트 상세" }).getByRole("button", { name: `민트 코인 ${price.toLocaleString("ko-KR")}으로 구매` }).click();
   await page.getByRole("button", { name: "구매", exact: true }).click();
   await expect.poll(() => requests.find((r) => r.path === "/api/me/shop/buy")).toMatchObject({ itemId: "dice.mint", expectedPrice: price });

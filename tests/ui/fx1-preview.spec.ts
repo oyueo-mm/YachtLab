@@ -7,7 +7,7 @@ const sounds = (page: Page) => page.evaluate(() => (window as any).__yachtlabSou
 async function openDice(page: Page, name: string) {
   await page.goto("#shop");
   await page.getByRole("tab", { name: /^주사위/ }).click();
-  await page.getByRole("button", { name: `${name} 자세히` }).click();
+  await page.getByRole("button", { name: `${name} 자세히`, exact: true }).click();
   return page.getByRole("dialog", { name: `${name} 상세` });
 }
 

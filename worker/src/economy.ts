@@ -1,11 +1,12 @@
 import { DRAW_COST, DRAW_DAILY_LIMIT, DUPLICATE_COINS, HANDS, drawAvailable, drawHand, drawItems, drawOdds, type DrawPool, type DrawReceipt, type DrawStatus } from "../../src/economy/live/draw";
 import { seasonActive } from "../../src/economy/live/seasons";
 import type { MatchReceipt } from "../../src/economy/live/receipt";
+import type { MatchRecord } from "../../src/identity/records";
 import { ECONOMY, SLOTS, economyDay } from "../../src/economy/live/config";
 import { CATALOG_REV, DEFAULT_LOADOUT, DEFAULT_SLOTS, isDefaultItem, itemById, priceOf, publicLook, sanitizeLoadout, slotPrice, upgradeCost, validateLoadout, type Loadout, type PublicLook, type Slots } from "../../src/economy/live/catalog";
 import { OFFLINE } from "../../src/economy/live/offline";
 import { buildPriceSheet, type PriceSheet } from "../../src/economy/live/price-sheet";
-import { applyMatch, applyOffline, loadEconState, type OfflineInput, replaceQuests, unlockAchievements, type EconState, type Grant, type RewardInput } from "../../src/economy/live/rewards";
+import { a2MatchFacts, applyMatch, applyOffline, foldA2, loadEconState, startA2, type OfflineInput, replaceQuests, unlockAchievements, type EconState, type Grant, type RewardInput } from "../../src/economy/live/rewards";
 
 /**
  * Coins, gems, inventory and progress of ONE account (Phase 5/6) — runs inside the account's own
@@ -45,7 +46,7 @@ export type EconomySnapshot = {
   slots: Slots;
   loadout: Loadout;
   look: PublicLook;
-  state: Pick<EconState, "day" | "week" | "daily" | "weekly" | "dailyAll" | "weeklyAll" | "rerolls" | "weeklyRerolls" | "rewarded" | "counters" | "achievements" | "streak">;
+  state: Pick<EconState, "day" | "week" | "daily" | "weekly" | "dailyAll" | "weeklyAll" | "rerolls" | "weeklyRerolls" | "rewarded" | "counters" | "achievements" | "streak" | "dmb">;
   ledger: LedgerRow[];
 };
 /** GUEST-I: what a guest wallet hands to the account it links to (see worker/src/guest-wallet.ts). */
@@ -60,6 +61,19 @@ function randomBelow(bound: number) {
 }
 
 type Fail = { ok: false; code: string; message: string };
+
+/** Same-day offline count, first-win mask and daily match bonus of two states (the larger progress wins). */
+function mergeToday(mine: EconState, theirs: EconState): Partial<EconState> {
+  const out: Partial<EconState> = {};
+  const day = mine.day;
+  const o = [mine.offline, theirs.offline].filter((x) => x?.day === day).map((x) => x!.count);
+  if (o.length) out.offline = { day, count: Math.max(...o) };
+  const wins = (s: EconState) => (s.offline?.day === day ? s.offlineDayWins ?? 0 : 0);
+  if (o.length) out.offlineDayWins = wins(mine) | wins(theirs);
+  const d = [mine.dmb, theirs.dmb].filter((x) => x?.day === day);
+  if (d.length) out.dmb = { day, count: Math.max(...d.map((x) => x!.count)), paid: d.some((x) => x!.paid) };
+  return out;
+}
 
 /**
  * What the player saw when they confirmed (SEC-08 / SEC-10 / stale requests). Every field is optional so
@@ -81,6 +95,8 @@ function staleQuote(q: Quote, actual: { price: number; level?: number; odds?: st
   if (q.oddsVersion !== undefined && actual.odds !== undefined && q.oddsVersion !== actual.odds) return { ok: false, code: "ODDS_CHANGED", message: "뽑기 확률 정보가 바뀌었어요. 새로 고친 확률을 확인해 주세요." };
   return null;
 }
+/** ACHIEVE-2 backfill: stored records read per call (Workers Free CPU per request). */
+export const A2_BACKFILL_BATCH = 300;
 const REUSED: Fail = { ok: false, code: "REQUEST_REUSED", message: "이미 다른 요청에 쓴 요청 번호예요. 다시 시도해 주세요." };
 
 export class EconomyStore {
@@ -315,14 +331,107 @@ export class EconomyStore {
     });
   }
 
+  /**
+   * Ownership counters (absolute, recounted from the inventory and the draw log) and the achievements they unlock.
+   * ACHIEVE-2 (D-420): tiers, categories, upgrade levels and draws are exact server state, so they need no backfill.
+   * Achievement-only items do not count (via = achievement), as before.
+   */
+  private economyCounters(): Record<string, number> {
+    const rows = this.sql.exec<{ item_id: string; level: number }>("SELECT item_id, level FROM inventory WHERE via != 'achievement'").toArray();
+    const c: Record<string, number> = { items: rows.length, tierEpic: 0, tierLegendary: 0, tierMythic: 0, catDice: 0, catBoard: 0, catEmote: 0, lv2: 0, lv3: 0 };
+    const cats = new Set<string>();
+    for (const r of rows) {
+      const it = itemById(r.item_id);
+      if (!it) continue;
+      if (it.tier === "epic") c.tierEpic++;
+      else if (it.tier === "legendary") c.tierLegendary++;
+      else if (it.tier === "mythic") c.tierMythic++;
+      if (it.category === "dice") c.catDice++;
+      else if (it.category === "board") c.catBoard++;
+      else if (it.category === "emote") c.catEmote++;
+      if (it.tier !== "basic") cats.add(it.category);
+      if (r.level >= 2) c.lv2++;
+      if (r.level >= 3) c.lv3++;
+    }
+    c.catAll = cats.size;
+    c.draws = this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM draws").toArray()[0]?.n ?? 0;
+    return c;
+  }
   private itemsAchievements(userId: string, now: number) {
     const state = loadEconState(this.row()!.data, userId, now);
-    const items = this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM inventory WHERE via != 'achievement'").toArray()[0]?.n ?? 0;
-    const next = unlockAchievements({ ...state, counters: { ...state.counters, items } });
+    const next = unlockAchievements({ ...state, counters: { ...state.counters, ...this.economyCounters() } });
     this.saveState(next.state, now);
     this.post(next.grants.filter((g) => g.coins || g.gems).map((g) => ({ id: g.key, kind: g.kind, coins: g.coins, gems: g.gems, label: g.label })), now);
     this.grantItems(next.grants, now);
   }
+
+  /**
+   * ACHIEVE-2 one-time backfill (D-420, D-421), one batch per call, in its own transaction. Counts only server evidence:
+   * stored `server-verified` server records that ended before the counters started (`a2.from`), at most
+   * `achievementMatches` a KST day like live settlement; weekly-quest completions and verified offline completions from
+   * ledger rows posted before `from` (offline: rewarded rows only, a lower bound). Then recounts ownership and unlocks.
+   * Grants use the usual `a:<id>` ledger ids, so a repeated batch or a merge never pays twice. Returns whether it is done.
+   */
+  a2Backfill(userId: string, now: number, batch = A2_BACKFILL_BATCH): boolean {
+    return this.sql.transaction(() => {
+      const r = this.row();
+      if (!r) return true;
+      let state = startA2(loadEconState(r.data, userId, now), now);
+      const a2 = state.a2!;
+      if (a2.done) return true;
+      let counters = { ...state.counters };
+      let seen = state.a2opp;
+      let cursor = a2.cursor;
+      if (!cursor) {
+        const weekly = this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM ledger WHERE event_id LIKE 'qb:weekly:%' AND at < ?", a2.from).toArray()[0]?.n ?? 0;
+        counters.weeklyAll = (counters.weeklyAll ?? 0) + weekly;
+        for (const row of this.sql.exec<{ label: string; n: number }>("SELECT label, count(*) AS n FROM ledger WHERE event_id LIKE 'o:%' AND kind = 'match' AND at < ? GROUP BY label", a2.from).toArray()) {
+          const key = row.label.startsWith("1인") ? "offSolo" : row.label.startsWith("로컬") ? "offLocal" : row.label.startsWith("오프라인 AI") ? "offAi" : null;
+          if (key) counters[key] = (counters[key] ?? 0) + row.n;
+        }
+        cursor = { at: -1, id: "", day: -1, n: 0 };
+      }
+      let rows: { record_id: string; ended_at: number; data: string }[] = [];
+      try {
+        rows = this.sql.exec<{ record_id: string; ended_at: number; data: string }>(
+          "SELECT record_id, ended_at, data FROM matches WHERE verification = 'server-verified' AND source = 'server' AND ended_at < ? AND (ended_at > ? OR (ended_at = ? AND record_id > ?)) ORDER BY ended_at, record_id LIMIT ?",
+          a2.from, cursor.at, cursor.at, cursor.id, batch,
+        ).toArray();
+      } catch {
+        rows = []; // no records table (guest wallets): nothing to backfill
+      }
+      for (const row of rows) {
+        cursor = { ...cursor, at: row.ended_at, id: row.record_id };
+        const day = economyDay(row.ended_at);
+        if (day !== cursor.day) cursor = { ...cursor, day, n: 0 };
+        if (cursor.n >= ECONOMY.daily.achievementMatches) continue;
+        let rec: MatchRecord;
+        try {
+          rec = JSON.parse(row.data) as MatchRecord;
+        } catch {
+          continue;
+        }
+        const filledCats = Object.values(rec.card ?? {}).filter((v) => v !== undefined).length;
+        const countable = rec.endReason === "completed" || (rec.outcome === "win" && filledCats >= ECONOMY.forfeitCompletionMinCategories);
+        if (!countable || !rec.kind) continue;
+        cursor = { ...cursor, n: cursor.n + 1 };
+        const folded = foldA2(counters, seen, a2MatchFacts({
+          kind: rec.kind, outcome: rec.outcome, endReason: rec.endReason, score: rec.score, card: rec.card, stats: rec.stats,
+          opponentUserId: rec.opponent?.userId, ...(rec.field ? { field: { players: rec.field.players, rank: rec.field.rank } } : { opponentScore: rec.opponent?.score }),
+        }));
+        counters = folded.counters;
+        seen = folded.seen;
+      }
+      const done = rows.length < batch;
+      state = { ...state, counters: { ...counters, ...this.economyCounters() }, ...(seen ? { a2opp: seen } : {}), a2: done ? { from: a2.from, done: true } : { from: a2.from, done: false, cursor } };
+      const next = unlockAchievements(state);
+      this.saveState(next.state, now);
+      this.post(next.grants.filter((g) => g.coins || g.gems).map((g) => ({ id: g.key, kind: g.kind, coins: g.coins, gems: g.gems, label: g.label })), now);
+      this.grantItems(next.grants, now);
+      return done;
+    });
+  }
+
 
   /** Buy an item. Idempotent by `requestId`; atomic (balance, inventory, ledger, achievements). */
   buy(userId: string, itemId: unknown, currency: unknown, requestId: string, now: number, quote: Quote = {}): { ok: true; duplicate: boolean; snapshot: EconomySnapshot } | Fail {
@@ -421,6 +530,7 @@ export class EconomyStore {
       this.remember(key, fingerprint, now);
       this.post([{ id: key, kind: "upgrade", coins: -cost, gems: 0, label: `강화 · ${item.name} Lv.${level + 1}` }], now);
       this.sql.exec("UPDATE inventory SET level = ? WHERE item_id = ?", level + 1, item.id);
+      this.itemsAchievements(userId, now); // ACHIEVE-2: Lv.2 / Lv.3 counts
       return { ok: true, duplicate: false, snapshot: this.snapshot(userId, now) } as const;
     });
   }
@@ -487,7 +597,7 @@ export class EconomyStore {
       slots,
       loadout,
       look: publicLook(loadout, owned),
-      state: { day: state.day, week: state.week, daily: state.daily, weekly: state.weekly, dailyAll: state.dailyAll, weeklyAll: state.weeklyAll, rerolls: state.rerolls, weeklyRerolls: state.weeklyRerolls ?? 0, rewarded: state.rewarded, counters: state.counters, achievements: state.achievements, streak: state.streak },
+      state: { day: state.day, week: state.week, daily: state.daily, weekly: state.weekly, dailyAll: state.dailyAll, weeklyAll: state.weeklyAll, rerolls: state.rerolls, weeklyRerolls: state.weeklyRerolls ?? 0, rewarded: state.rewarded, counters: state.counters, achievements: state.achievements, streak: state.streak, ...(state.dmb ? { dmb: state.dmb } : {}) },
       ledger: this.sql
         .exec<{ event_id: string; at: number; kind: string; coins: number; gems: number; coins_after: number; gems_after: number; label: string }>(
           "SELECT event_id, at, kind, coins, gems, coins_after, gems_after, label FROM ledger ORDER BY rowid DESC LIMIT ?",
@@ -581,6 +691,9 @@ export class EconomyStore {
             counters: Object.fromEntries([...new Set([...Object.keys(mine.counters), ...Object.keys(theirs.counters)])].map((k) => [k, Math.max(mine.counters[k] ?? 0, theirs.counters[k] ?? 0)])),
             yachtFaceMask: mine.yachtFaceMask | theirs.yachtFaceMask,
             ...(theirs.day === mine.day ? { rewarded: Math.max(mine.rewarded, theirs.rewarded), friend: Math.max(mine.friend, theirs.friend), achMatches: Math.max(mine.achMatches, theirs.achMatches) } : {}),
+            // BAL one-time and daily rewards are not paid twice through a link (PR #217 verification L-1)
+            offlineEverWins: (mine.offlineEverWins ?? 0) | (theirs.offlineEverWins ?? 0),
+            ...mergeToday(mine, theirs),
           }
         : mine;
       this.sql.exec("UPDATE econ SET slots = ?, data = ?, welcomed = ?, updated_at = ? WHERE id = 1", JSON.stringify(slots), JSON.stringify(merged), r.welcomed || p.welcomed ? 1 : 0, now);
