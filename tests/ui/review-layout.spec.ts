@@ -21,7 +21,7 @@ for (const [name, seed] of [["1인", () => ({ multi: [soloReplay()] })], ["AI �
     await review.getByRole("group", { name: "행동 탐색" }).getByRole("button", { name: "다음", exact: true }).click();
     await expect(review.locator(".review-step-count")).toHaveText(/^3\//);
     await review.getByRole("radiogroup", { name: "리뷰 보기" }).getByRole("radio", { name: "상세 분석" }).click();
-    expect(await order(review)).toEqual(["toolbar", "summary", "breakdown", "flow", "player", "detail"]);
+    expect(await order(review)).toEqual(["toolbar", "summary", "breakdown", "moments", "flow", "player", "detail"]);
     await expect(review.locator(".review-step-count")).toHaveText(/^3\//);
     await review.getByRole("radiogroup", { name: "리뷰 보기" }).getByRole("radio", { name: "간편 리뷰" }).click();
     await expect(review.locator(".review-step-count")).toHaveText(/^3\//);

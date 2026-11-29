@@ -13,6 +13,9 @@ test("1인 리뷰는 기대점수(점) 단위의 한 명만 보여 주고 분석
   await expect(review.getByRole("alert")).toBeVisible({ timeout: 20_000 });
   await expect(review.getByRole("region", { name: "최종 결과" })).toContainText("1인");
   // Timeline and board stay usable without analysis; no grade is invented.
+  // REVIEW-2 §6.4: the simple review folds the scoreboard of that moment; it opens on demand.
+  await expect(review.getByRole("table", { name: "당시 점수판" })).toBeHidden();
+  await review.locator(".review-scene-board > summary").click();
   await expect(review.getByRole("table", { name: "당시 점수판" })).toBeVisible();
   await review.getByRole("radiogroup", { name: "리뷰 보기" }).getByRole("radio", { name: "상세 분석" }).click();
   await expect(review.getByRole("list", { name: "행동 타임라인" }).locator(".review-grade:not(.none)")).toHaveCount(0);
@@ -40,7 +43,7 @@ test("필터·하이라이트·그래프가 같은 행동을 가리키고 AI 좌
   await expect(summary).not.toContainText("DP Expert");
   await expect(summary).not.toContainText("요트 (선공)");
   // A key moment of the simple review moves the board to that action.
-  const moment = review.getByRole("region", { name: "주요 장면" }).locator(".mistakes button").first();
+  const moment = review.getByRole("region", { name: "주요 장면" }).locator(".mistakes .review-moment-open").first();
   await moment.click();
   const label = await review.locator(".review-current strong").innerText();
   await expect(review.getByLabel("판단 설명")).toHaveText(/추천 선택이 승리점수율이 .*%p 더 높았어요/);
