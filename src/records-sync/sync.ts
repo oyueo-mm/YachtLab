@@ -66,7 +66,7 @@ function writeState(s: State) {
 }
 
 const accountOf = () => session()?.split(".")[1] ?? null;
-const strip = <T extends { owner?: string; replayId?: string }>({ owner: _o, replayId: _r, ...rest }: T) => rest;
+const strip = <T extends { owner?: string; replayId?: string; guest?: true }>({ owner: _o, replayId: _r, guest: _g, ...rest }: T) => rest;
 
 type Plan = {
   records: MatchRecord[];
@@ -91,20 +91,26 @@ export function pendingFor(account: string, state = readState()): Plan & { guest
     }
     return [own, guests] as const;
   };
-  const [records, guestRecords] = split(allLocalRecords(), done);
+  // REC-SYNC verification M-2: AI/online records got owner tags only now. An untagged record from before could have been
+  // played by a signed-in member, so only records marked `guest` (saved while signed out) move by themselves; older
+  // untagged ones stay with the manual link button.
+  const [records, guestRecords] = split(allLocalRecords().filter((r) => r.owner || r.guest), done);
   const [soloOwn, guestSolo] = split(allSoloRecords(), solo);
   const [localOwn, guestLocal] = split(allLocalMatchRecords(), local);
   return { records, guestRecords, solo: soloOwn, guestSolo, local: localOwn, guestLocal, guestAllowed };
 }
 
+/** Kibos the server answered "record not on the account" for, this page session (sent again after a reload). */
+const missingNow = new Set<string>();
 type KiboItem = { recordId: string; kind: "ai" | "solo" | "local"; kibo: Kibo };
 /** Kibos of records that are (or are about to be) on the account; reads this device's replay stores. */
-async function collectKibos(account: string, state: State, now: number, limit: number): Promise<KiboItem[]> {
+async function collectKibos(account: string, state: State, now: number, limit: number, eligible: (id: string) => boolean): Promise<KiboItem[]> {
   const stored = new Set([...state.kibo, ...state.noKibo]);
   const out: KiboItem[] = [];
   const mine = (r: { owner?: string }) => r.owner === account || (!r.owner && !state.guestRefused.includes(account));
   const consider = async (recordId: string, kind: KiboItem["kind"], endedAt: number, read: () => Promise<Kibo | null>) => {
-    if (out.length >= limit || stored.has(recordId)) return;
+    // only kibos whose record is in this request or already acknowledged by the server (verification M-1)
+    if (out.length >= limit || stored.has(recordId) || missingNow.has(account + ":" + recordId) || !eligible(recordId)) return;
     let kibo: Kibo | null = null;
     try {
       kibo = await read();
@@ -114,7 +120,7 @@ async function collectKibos(account: string, state: State, now: number, limit: n
     if (kibo) out.push({ recordId, kind, kibo });
     else if (now - endedAt > KIBO_GRACE_MS) state.noKibo.push(recordId);
   };
-  for (const r of allLocalRecords()) if (r.mode === "ai" && r.endReason === "completed" && mine(r)) await consider(r.recordId, "ai", r.endedAt, async () => { const rp = await getReplay(r.recordId); return rp ? kiboFromReplay(rp) : null; });
+  for (const r of allLocalRecords()) if (r.mode === "ai" && r.endReason === "completed" && (r.owner || r.guest) && mine(r)) await consider(r.recordId, "ai", r.endedAt, async () => { const rp = await getReplay(r.recordId); return rp ? kiboFromReplay(rp) : null; });
   for (const r of allSoloRecords()) if (mine(r)) await consider(r.recordId, "solo", r.endedAt, async () => { const rp = r.replayId ? await getMultiReplay(r.replayId) : undefined; return rp ? kiboFromMultiReplay(rp) : null; });
   for (const r of allLocalMatchRecords()) if (mine(r)) await consider(r.recordId, "local", r.endedAt, async () => { const rp = await getMultiReplay(r.recordId); return rp ? kiboFromMultiReplay(rp) : null; });
   return out;
@@ -127,7 +133,7 @@ type SyncReply = {
   guestSolo?: { added: number; skipped: number } | { error: string };
   local?: { added: number; skipped: number } | { error: string };
   guestLocal?: { added: number; skipped: number } | { error: string };
-  kibo?: { stored: string[]; rejected: string[] };
+  kibo?: { stored: string[]; rejected: string[]; missing?: string[] };
   guest?: "ok" | "taken" | "deferred" | "none";
 };
 const ok = (r: SyncReply[keyof Plan] | undefined) => !!r && !("error" in r);
@@ -193,7 +199,12 @@ async function run(server: string, account: string, forcePull: boolean): Promise
       solo: take(plan.solo), guestSolo: take(plan.guestSolo),
       local: take(plan.local), guestLocal: take(plan.guestLocal),
     };
-    const kibo = await collectKibos(account, state, Date.now(), KIBO_PER_REQUEST);
+    const inBody = new Set(Object.values(body).flatMap((l) => l.map((r) => r.recordId)));
+    // a record sent again in this request takes its kibo along, even if the kibo came back "missing" before
+    for (const id of inBody) missingNow.delete(account + ":" + id);
+    const acked = importedIds();
+    const solo = new Set(state.solo), local = new Set(state.local);
+    const kibo = await collectKibos(account, state, Date.now(), KIBO_PER_REQUEST, (id) => inBody.has(id) || acked.has(id) || solo.has(id) || local.has(id));
     writeState(state); // "no kibo on this device" marks
     const anything = Object.values(body).some((l) => l.length) || kibo.length > 0;
     if (!anything || requests >= MAX_REQUESTS) break;
@@ -229,8 +240,9 @@ async function run(server: string, account: string, forcePull: boolean): Promise
     if (reply.guest === "taken" || reply.guest === "deferred") { state.guestRefused.push(account); progressed = true; }
     if (reply.kibo) {
       state.kibo.push(...reply.kibo.stored);
-      // a kibo the server refused (its record is not on the account, or it does not match) is not sent again
+      // a kibo that does not reproduce its record is never sent again; one whose record is not there yet waits
       state.noKibo.push(...reply.kibo.rejected);
+      for (const id of reply.kibo.missing ?? []) missingNow.add(account + ":" + id);
       progressed ||= reply.kibo.stored.length + reply.kibo.rejected.length > 0;
     }
     writeState(state);

@@ -172,6 +172,36 @@ describe("기기 기록 자동 동기화", () => {
     expect(pendingFor(b).guestRecords).toEqual([]);
   });
 
+  it("태그 도입 전의 표시 없는 옛 기록은 자동 이전하지 않는다(로그인 중 경기였을 수 있음, 검증 M-2)", async () => {
+    const legacy = record(playAi(20));
+    ls.set("yachtlab.records.v1", JSON.stringify([legacy]));
+    const { syncRecords } = await import("../src/records-sync/sync");
+    const b = signIn("b");
+    expect(await syncRecords(SERVER)).toBe("synced");
+    expect(users.get(b)?.records() ?? []).toEqual([]);
+    expect(claims.size).toBe(0);
+    // a guest game saved by this version is marked and moves
+    signOut();
+    const g = await play(21);
+    signIn("b");
+    await syncRecords(SERVER);
+    expect(users.get(b)!.records().map((r) => r.recordId)).toEqual([g.metadata.id]);
+  });
+
+  it("기록이 하루 한도에 걸려도 그 기보는 버리지 않고 기록과 함께 다시 보낸다(검증 M-1)", async () => {
+    const { syncRecords } = await import("../src/records-sync/sync");
+    const a = signIn("a");
+    await fetch(SERVER + "/api/me", { headers: { authorization: "Bearer " + ls.get("yachtlab.session.v1") } }); // creates the account object
+    const s = users.get(a)!;
+    const g = await play(22);
+    // fill today's import budget so the next batch is refused
+    (s as unknown as { counters: Map<string, { day: number; n: number }> }).counters.set("import", { day: Math.floor(Date.now() / 86_400_000), n: 1000 });
+    expect(await syncRecords(SERVER)).toBe("error");
+    (s as unknown as { counters: Map<string, unknown> }).counters.delete("import");
+    expect(await syncRecords(SERVER)).toBe("synced");
+    expect(users.get(a)!.kibo(g.metadata.id)).not.toBeNull();
+  });
+
   it("연결 실패는 error로 끝나고 다음 시도에서 한 번만 저장된다", async () => {
     const { syncRecords } = await import("../src/records-sync/sync");
     const a = signIn("a");

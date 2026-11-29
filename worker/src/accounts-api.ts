@@ -521,7 +521,7 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
     const skipBad = (r: DeviceSyncResult[keyof DeviceSyncResult] | undefined, sent: number, kept: number) =>
       r && "added" in r ? { added: r.added, skipped: r.skipped + (sent - kept) } : r ?? (sent > 0 && kept === 0 ? { added: 0, skipped: sent } : undefined);
     const kiboIds = list(input.kibo).flatMap((k) => (k && typeof (k as { recordId?: unknown }).recordId === "string" ? [(k as { recordId: string }).recordId] : []));
-    const accepted = new Set([...(result.kibo?.stored ?? []), ...(result.kibo?.rejected ?? [])]);
+    const accepted = new Set([...(result.kibo?.stored ?? []), ...(result.kibo?.rejected ?? []), ...(result.kibo?.missing ?? [])]);
     return reply(200, {
       records: skipBad(result.records, sizes[0], sync.records.length),
       solo: skipBad(result.solo, sizes[2], sync.solo.length),
@@ -529,7 +529,7 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
       ...(guest === "ok"
         ? { guestRecords: skipBad(result.guestRecords, sizes[1], sync.guestRecords.length), guestSolo: skipBad(result.guestSolo, sizes[3], sync.guestSolo.length), guestLocal: skipBad(result.guestLocal, sizes[5], sync.guestLocal.length) }
         : {}),
-      kibo: { stored: result.kibo?.stored ?? [], rejected: [...(result.kibo?.rejected ?? []), ...kiboIds.filter((id) => !accepted.has(id) && !sync.kibo.some((k) => k.recordId === id))] },
+      kibo: { stored: result.kibo?.stored ?? [], rejected: [...(result.kibo?.rejected ?? []), ...kiboIds.filter((id) => !accepted.has(id) && !sync.kibo.some((k) => k.recordId === id))], missing: result.kibo?.missing ?? [] },
       guest,
     });
   }

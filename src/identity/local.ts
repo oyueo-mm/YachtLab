@@ -69,9 +69,10 @@ export function localRecords(): MatchRecord[] {
 /** Add a finished game (idempotent by recordId), tagged with the account signed in now (REC-SYNC). */
 export function saveLocalRecord(record: MatchRecord) {
   const owner = currentOwner();
-  const { owner: _ignored, ...rest } = record;
+  const { owner: _ignored, guest: _g, ...rest } = record;
   const list = allLocalRecords().filter((r) => r.recordId !== record.recordId);
-  list.push({ ...rest, ...(owner ? { owner } : {}) });
+  // `guest`: played signed out (REC-SYNC M-2) — only these untagged records move to an account by themselves
+  list.push({ ...rest, ...(owner ? { owner } : { guest: true as const }) });
   list.sort((a, b) => a.endedAt - b.endedAt);
   write(RECORDS_KEY, list.slice(-MAX_LOCAL_RECORDS));
   window.dispatchEvent(new Event("yachtlab-records"));

@@ -53,6 +53,8 @@ export type MatchRecord = {
   review?: ReviewMatch;
   /** This device only (REC-SYNC): the account signed in when the game was played; absent for guests. Never uploaded. */
   owner?: string;
+  /** This device only (REC-SYNC): saved while signed out (a guest game). Untagged older records have neither. */
+  guest?: true;
 };
 
 /** Domain event emitted when a match result is final — the hook for quests/coins/achievements later. */

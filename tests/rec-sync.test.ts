@@ -119,14 +119,14 @@ describe("계정 저장소 — 기기 기록 동기화", () => {
     const s = account();
     const replay = playAiReplay(99);
     const kibo = kiboFromReplay(replay)!;
-    // kibo before its record: refused (the device sends it again with the record)
-    expect(s.syncDevice({ ...empty, kibo: [{ recordId: replay.metadata.id, kind: "ai", kibo }] }, T).kibo).toEqual({ stored: [], rejected: [replay.metadata.id] });
+    // kibo before its record: "missing", not refused (the device sends it again with the record — verification M-1)
+    expect(s.syncDevice({ ...empty, kibo: [{ recordId: replay.metadata.id, kind: "ai", kibo }] }, T).kibo).toEqual({ stored: [], rejected: [], missing: [replay.metadata.id] });
     const r1 = s.syncDevice({ ...empty, records: [aiRecord(replay)], kibo: [{ recordId: replay.metadata.id, kind: "ai", kibo }] }, T);
     expect(r1.records).toEqual({ added: 1, skipped: 0 });
-    expect(r1.kibo).toEqual({ stored: [replay.metadata.id], rejected: [] });
+    expect(r1.kibo).toEqual({ stored: [replay.metadata.id], rejected: [], missing: [] });
     const r2 = s.syncDevice({ ...empty, records: [aiRecord(replay)], kibo: [{ recordId: replay.metadata.id, kind: "ai", kibo }] }, T);
     expect(r2.records).toEqual({ added: 0, skipped: 1 });
-    expect(r2.kibo).toEqual({ stored: [replay.metadata.id], rejected: [] });
+    expect(r2.kibo).toEqual({ stored: [replay.metadata.id], rejected: [], missing: [] });
     expect(s.records().map((r) => [r.recordId, r.verification, r.source])).toEqual([[replay.metadata.id, "client-reported", "device"]]);
     expect(s.kibo(replay.metadata.id)).toEqual(kibo);
     // a kibo that does not reproduce the stored record is refused
@@ -166,6 +166,14 @@ describe("계정 저장소 — 기기 기록 동기화", () => {
     expect(sanitizeLocalMatchRecord({ ...base, winners: [1] })).not.toBeNull();
     expect(sanitizeLocalMatchRecord({ ...base, winners: [0] })).toBeNull();
     expect(sanitizeLocalMatchRecord({ ...base, players: [{ name: "a", score: 10 }], winners: [0] })).toBeNull();
+  });
+
+  it("하루 한도는 아직 없는 기록만 센다(재전송 무료, 검증 L-1)", () => {
+    const s = account();
+    const batch = Array.from({ length: 200 }, (_, i) => aiRecord(playAiReplay(1000 + i)));
+    expect(s.importRecords(batch, "device", T)).toEqual({ added: 200, skipped: 0 });
+    for (let i = 0; i < 6; i++) expect(s.importRecords(batch, "device", T)).toEqual({ added: 0, skipped: 200 });
+    expect(s.importRecords([aiRecord(playAiReplay(5000))], "device", T)).toEqual({ added: 1, skipped: 0 });
   });
 
   it("kibo 보관 상한을 넘으면 가장 오래된 것부터 지운다", () => {
