@@ -39,6 +39,8 @@ export type ContentItem = {
   /** Catalog revision that introduced the item (absent = launch catalog). A server that reports an older
    * revision cannot sell it yet, so the shop shows it as "준비 중" instead of a failing purchase. */
   rev?: number;
+  /** Revision that added upgrade support to an existing item (absent = from its introduction). */
+  upgradeRev?: number;
   /** Not in the random draw pools (shop only): adding items to a pool would change the odds of the
    * items already in it, which is an economy decision left to the owner (docs/context/COLLECTIONS-2026-11-27.md). */
   drawExcluded?: true;
@@ -107,17 +109,19 @@ export const CONTENT_BOARDS: ContentItem[] = [
 ];
 
 const BU = (id: string, tier: TierId, name: string, css: string, opts: Partial<ContentItem> = {}): ContentItem => ({ id: "bubble." + id, category: "bubble", tier, name, acquisition: "either", look: { css }, ...opts });
-/** Lv.2 adds each theme's own decoration, Lv.3 its own entrance and loop (NEXT-2 FX-2, cosmetics-fx2.css). */
+/** Lv.2 adds each theme's own decoration, Lv.3 its own entrance and loop (NEXT-2 FX-2, cosmetics-fx2.css).
+ *  Gold, cloud, dots and candy cane joined in catalog rev 4 (ECONOMY-2 BAL option E): `upgradeRev: 4`, so a
+ *  client only offers their upgrade once the server sells rev 4; the cost is the tier's UPGRADE_COINS. */
 const BUBBLE_LEVELS = ["기본 말풍선", "테마 장식", "테마 등장·움직임"];
-const bubbleUp = (css: string): Pick<ContentItem, "maxLevel" | "levels" | "levelLooks"> => ({ maxLevel: 3, levels: BUBBLE_LEVELS, levelLooks: [{ css: css + " bubble-lv2" }, { css: css + " bubble-lv3" }] });
+export const bubbleUp = (css: string): Pick<ContentItem, "maxLevel" | "levels" | "levelLooks"> => ({ maxLevel: 3, levels: BUBBLE_LEVELS, levelLooks: [{ css: css + " bubble-lv2" }, { css: css + " bubble-lv3" }] });
 export const CONTENT_BUBBLES: ContentItem[] = [
   BU("sky", "common", "하늘", "bubble-sky"),
   BU("lemon", "common", "레몬", "bubble-lemon"),
   BU("lavender", "common", "라벤더", "bubble-lavender", { acquisition: "coins" }),
   BU("peach", "common", "피치", "bubble-peach"),
-  BU("cloud", "rare", "구름", "bubble-cloud"),
+  BU("cloud", "rare", "구름", "bubble-cloud", { ...bubbleUp("bubble-cloud"), upgradeRev: 4 }),
   BU("check", "rare", "체크무늬", "bubble-check"),
-  BU("dots", "rare", "물방울 무늬", "bubble-dots", { acquisition: "gems" }),
+  BU("dots", "rare", "물방울 무늬", "bubble-dots", { acquisition: "gems", ...bubbleUp("bubble-dots"), upgradeRev: 4 }),
   BU("frost", "epic", "서리 유리", "bubble-frost", bubbleUp("bubble-frost")),
   BU("neon", "epic", "네온 블루", "bubble-neon", bubbleUp("bubble-neon")),
   BU("sunset", "epic", "노을", "bubble-sunset", bubbleUp("bubble-sunset")),

@@ -7,7 +7,7 @@
  */
 import { SOCIAL_ITEMS, socialItem } from "../../social/catalog";
 import { MAX_LEVEL, SLOTS, TIER_PRICES, UPGRADE_COINS, type TierId } from "./config";
-import { CONTENT_ITEMS, type FxLook } from "./content-items";
+import { bubbleUp, CONTENT_ITEMS, type FxLook } from "./content-items";
 import { ACHIEVEMENT_ITEMS_V2 } from "./achievements-v2";
 import type { SeasonId } from "./seasons";
 import type { DiceLook as PaintedDice } from "../../dice3d/dice-look";
@@ -76,7 +76,7 @@ export type ItemDef = {
   drawExcluded?: true;
 };
 /** The newest catalog revision in this build (a server snapshot reports the one it sells). */
-export const CATALOG_REV = 3;
+export const CATALOG_REV = 4;
 /** Can this server sell the item yet? Older servers report no revision (= 1). */
 export const sellableOn = (item: ItemDef, serverRev: number | undefined) => (item.rev ?? 1) <= (serverRev ?? 1);
 export const upgradeSupportedOn = (item: ItemDef, serverRev: number | undefined) =>
@@ -115,7 +115,7 @@ const items: ItemDef[] = [
   // chat / emote bubbles
   item({ id: "bubble.basic", category: "bubble", tier: "basic", name: "기본", acquisition: "default", look: { css: "" } }),
   item({ id: "bubble.mint", category: "bubble", tier: "common", name: "민트", acquisition: "either", look: { css: "bubble-mint" } }),
-  item({ id: "bubble.gold", category: "bubble", tier: "epic", name: "골드", acquisition: "either", look: { css: "bubble-gold" } }),
+  item({ id: "bubble.gold", category: "bubble", tier: "epic", name: "골드", acquisition: "either", look: { css: "bubble-gold" }, ...bubbleUp("bubble-gold"), upgradeRev: 4 }),
   // profile icons
   // The default profile is a neutral person silhouette (rendered by ProfileAvatar), not a die: a die read as a dice skin.
   item({ id: "profile.die", category: "profile", tier: "basic", name: "기본 프로필", acquisition: "default", look: {} }),
@@ -154,7 +154,7 @@ const items: ItemDef[] = [
     look: { dice: { face: "#12503b", edge: "#08271d", pip: "#ffe6a0", accent: "#ac2741", pattern: "gem", finish: "gloss" } },
     levelLooks: [{ dice: { glow: "#ffc452" } as DiceLook }, { dice: { anim: "sparkle" } as DiceLook }] }),
   item({ id: "board.christmas", category: "board", tier: "epic", name: "눈 내리는 선착장", acquisition: "either", season: "christmas-2026", look: { board: "#163339", css: "bd-christmas" } }),
-  item({ id: "bubble.christmas", category: "bubble", tier: "rare", name: "캔디케인 말풍선", acquisition: "either", season: "christmas-2026", look: { css: "bubble-christmas" } }),
+  item({ id: "bubble.christmas", category: "bubble", tier: "rare", name: "캔디케인 말풍선", acquisition: "either", season: "christmas-2026", look: { css: "bubble-christmas" }, ...bubbleUp("bubble-christmas"), upgradeRev: 4 }),
   item({ id: "title.christmas", category: "title", tier: "common", name: "겨울 항해자", acquisition: "either", season: "christmas-2026", look: { text: "겨울 항해자", css: "title-frost" } }),
   item({ id: "fx.christmas", category: "fx", tier: "legendary", name: "눈꽃 요트", acquisition: "either", season: "christmas-2026", maxLevel: 3,
     levels: ["승리 직후 눈꽃", "요트 달성에도 눈꽃", "눈꽃과 종소리"], look: { fx: { shape: "snow", colors: ["#afddf9", "#fff8d8", "#8eb6cc"], sound: "bell" } } }),
