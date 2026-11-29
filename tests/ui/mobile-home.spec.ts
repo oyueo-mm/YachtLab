@@ -35,7 +35,7 @@ function mock(flags: Flags, opts: { claimedToday?: boolean; inbox?: number; rewa
     const json = (status: number, body: unknown) => route.fulfill({ status, contentType: "application/json", headers: H, body: JSON.stringify(body) });
     if (url.pathname === "/api/features") return json(200, { quickMatch: true, publicSpectate: true, signIn: true, ...flags });
     if (url.pathname === "/api/me/rewards") return opts.rewardsOff ? json(404, { error: { code: "RETENTION_OFF", message: "준비 중" } }) : json(200, rewards);
-    if (url.pathname === "/api/me/economy") return flags.economy ? json(200, { snapshot }) : json(404, { error: { code: "ECONOMY_OFF", message: "꺼짐" } });
+    if (url.pathname === "/api/me/economy" || url.pathname === "/api/guest/economy") return flags.economy ? json(200, { snapshot }) : json(404, { error: { code: "ECONOMY_OFF", message: "꺼짐" } });
     return json(404, { error: { code: "NOT_FOUND", message: "없음" } });
   };
 }
@@ -122,6 +122,13 @@ test("비회원·경제 꺼짐·관전 꺼짐·빠른 대전 꺼짐: 게임 진�
   await expect(page.getByRole("navigation", { name: "게임 모드" }).getByRole("button")).toHaveCount(4);
   await expect(page.locator(".home-quick")).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "오늘" })).toHaveCount(0);
+});
+
+test("게스트 지갑이 켜진 서버에서는 비회원도 퀘스트·업적 칸을 본다(출석은 회원 전용)", async ({ page }) => {
+  await open(page, { ...ALL, guestWallet: true });
+  const today = page.getByRole("navigation", { name: "오늘" });
+  await expect(today.getByRole("button")).toHaveText([/퀘스트/, /업적/, /관전방/]);
+  await expect(today.getByRole("button", { name: /퀘스트/ })).toContainText("일일 1/3");
 });
 
 test("빠른 대전 버튼은 홈을 떠나지 않고 매칭을 시작한다", async ({ page }) => {
