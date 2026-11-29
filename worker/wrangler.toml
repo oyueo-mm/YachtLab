@@ -117,6 +117,11 @@ DAILY = "off"
 DAILY_PARTICIPANT_LIMIT = "500"
 DAILY_PRACTICE_PER_DAY = "5"
 DICE_DRAW = "on"
+# NEXT-1 GUEST-I / OFFLINE-I (D-192·D-230~233): guest wallet (GW-P3@1) and verified offline rewards (OFF-O2@1).
+# OWNER approved the policy and activation after independent verification (2026-11-29T04:33Z; PR #170 verified).
+# "off" stops guest earning/spending and offline payouts at once (balances kept, guest wallets still expire after 180 days).
+GUEST_WALLET = "on"
+OFFLINE_REWARDS = "on"
 # ADMIN-1: admin writes (rewards, codes, sanctions, notices) OFF; approvals need a second administrator.
 # Administrators themselves are the Worker SECRET `ADMIN_ACCOUNTS` (never in this file). FEEDBACK-1 board off.
 ADMIN_WRITES = "off"
