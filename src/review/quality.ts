@@ -3,9 +3,9 @@ import type { Assessment } from "./model";
 export const grades = {
   "!!": { label: "탁월한 판단", tone: "excellent" },
   "!": { label: "훌륭한 판단", tone: "excellent" },
-  "★": { label: "최선", tone: "best" },
-  "✓": { label: "좋음", tone: "good" },
-  "?!": { label: "부정확", tone: "inaccuracy" },
+  "★": { label: "최선의 선택", tone: "best" },
+  "✓": { label: "좋은 선택", tone: "good" },
+  "?!": { label: "아쉬운 선택", tone: "inaccuracy" },
   "?": { label: "실수", tone: "mistake" },
   "??": { label: "큰 실수", tone: "blunder" },
 } as const;

@@ -70,6 +70,9 @@ test("저장된 1:1 기보의 게임 리뷰에서 그래프와 다시 도전을 
   await expect(review.getByText("분석 완료")).toBeVisible();
   await expect(review.getByLabel("주사위 운").getByText(/첫 굴림/)).toBeVisible();
   await expect(review.getByRole("main")).toBeVisible();
+  // REVIEW-2 §6.4: the simple review folds the scoreboard of that moment; it opens on demand.
+  await expect(review.getByRole("table", { name: "당시 점수판" })).toBeHidden();
+  await review.locator(".review-scene-board > summary").click();
   await expect(review.getByRole("table", { name: "당시 점수판" })).toBeVisible();
   // 1-G: the simple review is the default; plain-language text, no technical flags.
   await expect(review.getByLabel("판단 설명")).toHaveText(/요\.$/);
@@ -167,7 +170,7 @@ test("기본 대전 리뷰는 중반 추정과 정확 종반을 구분하고 값
   await expect(win).toBeVisible({ timeout: 35_000 });
   await review.getByRole("radiogroup", { name: "리뷰 보기" }).getByRole("radio", { name: "상세 분석" }).click();
   await expect(review.getByLabel("판단 평가").getByText("모델 추정", { exact: true })).toBeVisible();
-  await review.getByText("분석 정보", { exact: true }).click();
+  await review.getByText("기술 정보 · 분석 엔진", { exact: true }).click();
   await expect(review.getByText(/내 선택의 예상 승리 .* 무승부 .* 패배/)).toBeVisible();
   await review.getByRole("radio", { name: "손실·운" }).click();
   await expect(review.getByRole("group", { name: /라운드별 판단 손실과 주사위 운 그래프/ }).getByRole("button").first()).toHaveAttribute("aria-label", /%p/);
