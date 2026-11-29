@@ -34,8 +34,9 @@
   display: inline-flex;
   align-items: center;
   height: auto;
-  min-height: calc(var(--chat-size) * 2.25);
-  padding: calc(var(--chat-size) * 0.42) calc(var(--chat-size) * 0.95);
+  /* never taller than the free band above the dice (short landscape phones leave ≈36 px) */
+  min-height: min(calc(var(--chat-size) * 2.25), var(--feed-room));
+  padding: max(2px, min(calc(var(--chat-size) * 0.42), calc((var(--feed-room) - var(--chat-size) * 1.9) / 2))) calc(var(--chat-size) * 0.95);
   border-radius: calc(var(--chat-size) * 1.15);
   font-size: var(--chat-size);
   font-weight: 750;

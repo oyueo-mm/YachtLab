@@ -105,7 +105,7 @@ for (const [label, size, touch] of [["태블릿 가로", { width: 1024, height: 
     const emote = a.locator(".anchored-feed .feed-msg.emote .emote-glyph");
     await expect(emote).toBeVisible({ timeout: 8000 });
     await a.waitForTimeout(500);
-    expect(parseFloat(await emote.evaluate((n) => getComputedStyle(n).fontSize))).toBeGreaterThanOrEqual(size.width >= 1000 ? 40 : 30);
+    expect(parseFloat(await emote.evaluate((n) => getComputedStyle(n).fontSize))).toBeGreaterThanOrEqual(size.width >= 1000 ? 40 : size.height < 450 ? 28 : 30); // short landscape: the band above the dice is the limit
     expect(await clear()).toEqual({ shown: 1, covers: false });
     await b.waitForTimeout(2300); // the server's chat rate limit
     await b.getByRole("button", { name: "채팅·이모티콘" }).click();
