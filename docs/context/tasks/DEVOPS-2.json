@@ -11,10 +11,10 @@
     198
   ],
   "head": null,
-  "last_success_step": "독립 검증 H-1 반영(지문 밖 지급 코드 수동), 단위 테스트 77개 통과",
+  "last_success_step": "#198 병합(7402a36). D-307 후속(로그인·재인증 보호) 구현, 단위 테스트 78개 통과",
   "tests": [
     {
-      "name": "tests/ci-worker-release.test.ts (D-300~D-305)",
+      "name": "tests/ci-worker-release.test.ts (D-300~D-307)",
       "result": "pass"
     }
   ],
@@ -22,9 +22,9 @@
     "NEXT1-DEVOPS"
   ],
   "remaining": [
-    "PR CI(ci-result)와 독립 검증",
-    "병합 후 신뢰 경계 확정 수동 배포 1회(RELEASE_CONTROLS 변경)",
-    "OWNER GitHub 설정 묶음(policy-approval Environment, 자동 병합)"
+    "D-307 PR CI·독립 검증·병합",
+    "신뢰 경계 확정 수동 배포 1회(OWNER 선택 완료, 승인 클릭 대기)",
+    "OWNER GitHub 설정 묶음"
   ],
   "decisions": [
     {
@@ -46,6 +46,16 @@
       "what": "release-review.mjs의 빈 Pages 입력 문구 수정을 이 PR에 포함",
       "why": "RELEASE_CONTROLS 파일이라 별도 PR이면 수동 배포가 한 번 더 필요",
       "ref": "DEVOPS-2"
+    },
+    {
+      "what": "oidc.ts·accounts-api.ts·admin/api.ts·admin/store.ts·account.ts를 보호 입력으로, index.ts는 release-guard:auth 블록과 인증 식별자 줄을 수동으로",
+      "why": "독립 QA: 재인증 검사 삭제가 자동 배포될 수 있었음(보안 정책 변경 = OWNER 예외). QA 2차 프로브 8건(키워드 없는 줄) 반영",
+      "ref": "D-307"
+    },
+    {
+      "what": "OWNER가 수동 배포 실행을 골랐지만 D-307 병합까지 보류",
+      "why": "한 번의 승인으로 수정된 보호 장치까지 확정",
+      "ref": "D-307"
     }
   ],
   "approvals": [
@@ -68,5 +78,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T13:26:19Z"
+  "updated_at": "2026-11-29T14:38:18Z"
 }
