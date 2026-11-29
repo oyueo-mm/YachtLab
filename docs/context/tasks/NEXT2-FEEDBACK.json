@@ -4,35 +4,84 @@
   "goal": "제안 및 건의 게시판(FEEDBACK-1 재사용) 출시 준비: 분류 기타 추가, 버그 재현 정보(동의·미리보기·허용 목록), 비회원 비공개 버그 접수, 사이드바 진입, 가로 모드 레이아웃. 플래그는 끈 채 병합, 활성화는 병합·배포 스레드",
   "cycle": "NEXT-2",
   "track": "FEEDBACK",
-  "status": "in_progress",
+  "status": "review",
   "thread": "제안 및 건의 게시판 활성화",
   "branch": "claude/project-thread-cznsh6",
-  "prs": [],
-  "head": null,
-  "last_success_step": "구현·단위·UI 시험",
+  "prs": [
+    202
+  ],
+  "head": "af3d48b",
+  "last_success_step": "PR #202 생성, 로컬 전체 vitest·대상 Playwright 통과",
   "tests": [
-    { "name": "vitest feedback-next2 + admin-feedback·admin-followup·admin-sec1·admin-worker·int1-admin-grants (92 pass)", "result": "pass", "sha": "bf18f40" },
-    { "name": "Playwright feedback-next2.spec(비회원 제보·회원 버그 양식·568x320·844x390·932x430·1180x820·320x568) + admin-feedback.spec", "result": "pass" }
+    {
+      "name": "vitest 전체(1328 pass, 3 skip)",
+      "result": "pass",
+      "sha": "af3d48b"
+    },
+    {
+      "name": "vitest feedback-next2 + admin-feedback·admin-followup·admin-sec1·admin-worker·int1-admin-grants (92 pass)",
+      "result": "pass",
+      "sha": "bf18f40"
+    },
+    {
+      "name": "Playwright feedback-next2.spec(비회원 제보·회원 버그 양식·568x320·844x390·932x430·1180x820·320x568) + admin-feedback.spec",
+      "result": "pass",
+      "sha": "af3d48b"
+    }
   ],
   "depends_on": [],
   "remaining": [
-    "PR CI ci-result",
     "독립 검증(QA 스레드)",
     "병합 스레드에서 병합, FEEDBACK_BOARD 활성화는 관리자 쓰기 활성화와 같은 수동 배포에서(ADMIN-2 계획 §3)",
     "ADMIN 트랙: 관리자 콘솔 제안 상세에 repro·guest 표시, 답변·채택 시 보관함 kind suggestion 항목 발송(authorUpdates 또는 moderate 경로)"
   ],
   "decisions": [
-    { "what": "분류 etc(기타 건의) 추가, 공개 분류", "why": "NEXT-2 §7.3 분류 목록", "ref": "D-355" },
-    { "what": "비회원 제보는 비공개 버그 접수만(POST /api/bug-reports): 연락처·닉네임 없음, 서버 키 HMAC 클라이언트 해시만 24시간 보관, 클라이언트당 2분 간격·하루 3건, 서비스 전체 하루 100건, 응답은 접수 번호만", "why": "스팸·도배·운영 부담·개인정보 노출을 가장 작게(공개 글·임시 게스트 식별 대비), ADMIN-2 계획 D-353", "ref": "D-356" },
-    { "what": "비회원 제보는 180일 뒤 자동 삭제(접수 시 지연 정리)", "why": "보낸 사람이 지울 방법이 없어 보존 기간을 둔다. 처리방침 확정 전 최소 보존안(법률 확정 아님)", "ref": "D-357" },
-    { "what": "재현 정보는 체크해야 첨부, 보내는 값 그대로 미리보기, 허용 키 7개를 서버가 패턴으로 다시 검사, 작성자·운영진만 열람", "why": "§7.5 최소 정보·동의·확인. URL·토큰·이메일 차단", "ref": "D-358" },
-    { "what": "사이드바 진입은 기존 entries 레지스트리(제목 제안 및 건의, 로그인 불필요), 홈 하단 추가 링크는 넣지 않음", "why": "§8.5, 홈 E안 간결성 유지·UI-3 영역 침범 방지", "ref": "D-359" },
-    { "what": "스크린샷 첨부 보류 유지", "why": "무료 안전 저장소 없음", "ref": "D-354" }
+    {
+      "what": "분류 etc(기타 건의) 추가, 공개 분류",
+      "why": "NEXT-2 §7.3 분류 목록",
+      "ref": "D-355"
+    },
+    {
+      "what": "비회원 제보는 비공개 버그 접수만(POST /api/bug-reports): 연락처·닉네임 없음, 서버 키 HMAC 클라이언트 해시만 24시간 보관, 클라이언트당 2분 간격·하루 3건, 서비스 전체 하루 100건, 응답은 접수 번호만",
+      "why": "스팸·도배·운영 부담·개인정보 노출을 가장 작게(공개 글·임시 게스트 식별 대비), ADMIN-2 계획 D-353",
+      "ref": "D-356"
+    },
+    {
+      "what": "비회원 제보는 180일 뒤 자동 삭제(접수 시 지연 정리)",
+      "why": "보낸 사람이 지울 방법이 없어 보존 기간을 둔다. 처리방침 확정 전 최소 보존안(법률 확정 아님)",
+      "ref": "D-357"
+    },
+    {
+      "what": "재현 정보는 체크해야 첨부, 보내는 값 그대로 미리보기, 허용 키 7개를 서버가 패턴으로 다시 검사, 작성자·운영진만 열람",
+      "why": "§7.5 최소 정보·동의·확인. URL·토큰·이메일 차단",
+      "ref": "D-358"
+    },
+    {
+      "what": "사이드바 진입은 기존 entries 레지스트리(제목 제안 및 건의, 로그인 불필요), 홈 하단 추가 링크는 넣지 않음",
+      "why": "§8.5, 홈 E안 간결성 유지·UI-3 영역 침범 방지",
+      "ref": "D-359"
+    },
+    {
+      "what": "스크린샷 첨부 보류 유지",
+      "why": "무료 안전 저장소 없음",
+      "ref": "D-354"
+    }
   ],
   "approvals": [
-    { "item": "FEEDBACK_BOARD=on 운영 활성화(정책 승인 기록·수동 배포)", "state": "pending", "ref": "ADMIN-2-ACTIVATION-PLAN §3·§5" }
+    {
+      "item": "FEEDBACK_BOARD=on 운영 활성화(정책 승인 기록·수동 배포)",
+      "state": "pending",
+      "ref": "ADMIN-2-ACTIVATION-PLAN §3·§5"
+    }
   ],
-  "next_steps": ["PR 생성", "QA 독립 검증 요청"],
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "updated_at": "2026-11-29T14:30:00Z"
+  "next_steps": [
+    "PR CI ci-result 확인",
+    "QA 독립 검증",
+    "병합 스레드로 전달"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-29T14:40:00Z"
 }
