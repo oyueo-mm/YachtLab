@@ -13,13 +13,14 @@ const clearSound = (page: Page) =>
 
 test("사이드바는 닫기 전환을 마친 뒤 포커스를 되돌리고 현재 페이지를 표시한다", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("#offline");
+  await page.goto("#play-setup");
   const trigger = page.getByRole("button", { name: "메뉴", exact: true });
   const menu = page.getByRole("dialog", { name: "메뉴" });
   await trigger.focus();
   await page.keyboard.press("Enter");
   await expect(menu.getByRole("button", { name: "메뉴 닫기" })).toBeFocused();
-  await expect(menu.getByRole("button", { name: "오프라인 대전" })).toHaveAttribute("aria-current", "page");
+  await expect(menu.getByRole("button", { name: "AI 대전" })).toHaveAttribute("aria-current", "page");
+  await expect(menu.getByRole("button", { name: "오프라인 대전" })).toHaveCount(0);
   expect(await menu.evaluate((el) => [getComputedStyle(el).animationDuration, getComputedStyle(el, "::backdrop").animationDuration])).toEqual(["0.24s", "0.24s"]);
   // Record the dialog's states instead of sampling once after Escape: on a loaded CI machine the 240 ms
   // closing transition can already be over by the time a single snapshot runs (the old flaky check).
@@ -53,16 +54,14 @@ test("사이드바는 닫기 전환을 마친 뒤 포커스를 되돌리고 현�
   await expect(menu).toHaveCount(0);
 });
 
-test("홈 → 오프라인 → 상세 설정 → 사람 vs AI / 사람 vs 사람 진입과 홈 복귀", async ({ page }) => {
+test("홈 → 상세 설정 → 사람 vs AI / 사람 vs 사람 진입과 홈 복귀", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("");
-  // Design E (D-243): the mode cards go straight to each setup; #offline stays as the old chooser route.
+  // Design E (D-243): the mode cards go straight to each setup; the old #offline chooser is gone (D-316).
   const modes = page.getByRole("navigation", { name: "게임 모드" }).getByRole("button");
   await expect(modes).toHaveCount(3);
-  await page.goto("#offline");
-  await expect(page.getByRole("heading", { name: "오프라인 대전" })).toBeVisible();
-  await page.getByRole("button", { name: /사람 vs AI/ }).click();
+  await page.getByRole("button", { name: /AI 대전/ }).click();
   await expect(page).toHaveURL(/#play-setup$/);
   await expect(page.getByRole("heading", { name: "사람 vs AI" })).toBeVisible();
   await page.getByRole("button", { name: "게임 시작" }).click();
@@ -96,8 +95,8 @@ test("서버 주소가 없는 빌드에서 온라인 대전은 연결 안내만 
   // No matchmaking controls, no fake player lists or inputs.
   await expect(page.locator("main input, main select, .dice-row")).toHaveCount(0);
   await expect(page.locator("main")).not.toContainText(/매칭 중|접속자|상대를 찾/);
-  await page.getByRole("button", { name: /오프라인 대전 하기/ }).click();
-  await expect(page).toHaveURL(/#offline$/);
+  await page.getByRole("button", { name: /AI 대전 하기/ }).click();
+  await expect(page).toHaveURL(/#play-setup$/);
 });
 
 test("일반 메뉴와 설정에서 연구실을 숨기고 기존 딥링크와 내 기록을 유지한다", async ({ page }) => {

@@ -1,3 +1,4 @@
+import { useBackDismiss } from "./nav-history";
 import { useActivityDialog } from "./activity-visible";
 import { Select } from "../ui/kit";
 import ShopRail from "./ShopRail";
@@ -295,6 +296,8 @@ function ItemDetail({ item, initialLevel, unlocked, onClose, children, status, n
   const comboStage = item.category === "dice" || item.category === "board";
   const dialog = useRef<HTMLDialogElement>(null);
   useActivityDialog(dialog);
+  // BUG-NAV (D-317): the browser / phone back closes the detail and keeps the item list.
+  useBackDismiss(onClose);
   return (
     <dialog ref={dialog} className="modal item-detail item-detail-v2" aria-label={`${item.name} 상세`}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
