@@ -18,10 +18,7 @@ export const GROUPS: readonly { id: Group; label: string }[] = [
   { id: "special", label: "숨김 도전" },
 ];
 
-/**
- * ACHIEVE-2 (D-424) categories for the ~140-achievement catalog. Used only by the preview (`?ach2=preview`) until
- * the new achievements are activated; the live list keeps GROUPS above.
- */
+/** ACHIEVE-2 (D-424) categories of the 140-achievement catalog (GROUPS above are the pre-ACHIEVE-2 groups). */
 export const GROUPS_V2: readonly { id: A2Group; label: string }[] = [
   { id: "play", label: "누적 플레이" },
   { id: "ai", label: "AI 도전" },
@@ -43,13 +40,42 @@ export function categoryV2(def: { id: string; group: string; key: string }): A2G
   return "luck"; // yacht / large / full series, l.*, c.yachtfaces
 }
 export type DefV2 = Omit<AchievementDef, "group"> & { group: Group; verify?: A2Verify };
-/** Live achievements (re-filed into the new categories) followed by the proposed ones (preview only). */
-export function previewDefs(): DefV2[] {
+const DEVICE_LEVELS = ["매우 쉬움", "쉬움", "보통", "어려움", "매우 어려움"] as const;
+/**
+ * ACHIEVE-2 device records (D-416): offline AI wins per displayed difficulty, from this device's own records. Shown
+ * only; the server never grants or pays for them. Server records (`source: "server"`) are not offline games.
+ */
+export function deviceCounters(records: readonly { mode: string; source?: string; outcome: string; aiLevel?: string; opponent?: { aiLevel?: string } }[]): Counters {
+  const c: Counters = {};
+  const levels = new Set<number>();
+  for (const r of records) {
+    if (r.mode !== "ai" || r.source === "server" || r.outcome !== "win") continue;
+    const i = DEVICE_LEVELS.indexOf((r.aiLevel ?? r.opponent?.aiLevel ?? "") as (typeof DEVICE_LEVELS)[number]);
+    if (i < 0) continue;
+    c[`devWin${i + 1}`] = (c[`devWin${i + 1}`] ?? 0) + 1;
+    levels.add(i);
+  }
+  if (levels.size) c.devWinAll = levels.size;
+  return c;
+}
+/** Device records reached (they have no server id list): every device def whose counter reached its count. */
+export function deviceEarned(counters: Counters): string[] {
+  return ACHIEVEMENTS_V2.filter((d) => d.verify === "device" && (counters[d.key] ?? 0) >= d.count).map((d) => d.id);
+}
+
+const V2_VERIFY = new Map(ACHIEVEMENTS_V2.map((d) => [d.id, d.verify] as const));
+/**
+ * All 140 achievements for the collection view: the server's (pre-ACHIEVE-2 ones re-filed into the new categories,
+ * ACHIEVE-2 ones with their adopted amounts from config) and the device records, which the server never grants.
+ */
+export function allDefs(): DefV2[] {
   return [
-    ...ACHIEVEMENTS.map((d) => ({ ...d, group: categoryV2(d) as Group })),
-    ...ACHIEVEMENTS_V2.map((d) => ({ id: d.id, group: d.group as Group, label: d.label, key: d.key, count: d.count, gems: d.gems, coins: d.coins, expectedMatches: d.expectedMatches, verify: d.verify, ...(d.hidden ? { hidden: true } : {}), ...(d.item ? { item: d.item } : {}) })),
+    ...ACHIEVEMENTS.map((d) => (V2_VERIFY.has(d.id) ? { ...d, verify: V2_VERIFY.get(d.id) } : { ...d, group: categoryV2(d) as Group })),
+    ...ACHIEVEMENTS_V2.filter((d) => d.verify === "device").map((d) => ({ id: d.id, group: d.group as Group, label: d.label, key: d.key, count: d.count, gems: 0, coins: 0, expectedMatches: d.expectedMatches, verify: d.verify })),
   ];
 }
+/** Kept for the ACHIEVE-2 preview tests and links (`?ach2=preview` now shows the same list). */
+export const previewDefs = allDefs;
 
 const SERIES_TITLE: Record<string, string> = {
   match: "경기 완료",
@@ -114,7 +140,7 @@ export type Counters = Record<string, number>;
 
 const counterValue = (def: DefV2, counters: Counters) => Math.max(0, Math.floor(counters[def.key] ?? 0));
 
-export function buildUnits(earned: Iterable<string>, counters: Counters, defs: readonly DefV2[] = ACHIEVEMENTS): Unit[] {
+export function buildUnits(earned: Iterable<string>, counters: Counters, defs: readonly DefV2[] = allDefs()): Unit[] {
   const have = new Set(earned);
   // A series is one counter in one category (best score lives in 전략·실력, ai best in AI 도전).
   const seriesKey = (d: DefV2) => `${d.group}:${d.key}`;
@@ -172,7 +198,7 @@ export function sortUnits(units: readonly Unit[]): Unit[] {
 export type Summary = { earned: number; total: number; percent: number; coins: number; gems: number; titles: number };
 
 /** Earned counts only ids that exist today (an unknown id from an older catalog is ignored). */
-export function summarize(earned: Iterable<string>, defs: readonly DefV2[] = ACHIEVEMENTS): Summary {
+export function summarize(earned: Iterable<string>, defs: readonly DefV2[] = allDefs()): Summary {
   const have = new Set(earned);
   const got = defs.filter((d) => have.has(d.id));
   const total = defs.length;
@@ -186,7 +212,7 @@ export function summarize(earned: Iterable<string>, defs: readonly DefV2[] = ACH
   };
 }
 
-export function groupCounts(units: readonly Unit[], groups: readonly { id: Group }[] = GROUPS): Record<Group | "all", { done: number; total: number }> {
+export function groupCounts(units: readonly Unit[], groups: readonly { id: Group }[] = GROUPS_V2): Record<Group | "all", { done: number; total: number }> {
   const out = { all: { done: 0, total: 0 } } as Record<Group | "all", { done: number; total: number }>;
   for (const g of groups) out[g.id] = { done: 0, total: 0 };
   for (const u of units)

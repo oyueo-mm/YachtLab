@@ -8,6 +8,7 @@
 import { SOCIAL_ITEMS, socialItem } from "../../social/catalog";
 import { MAX_LEVEL, SLOTS, TIER_PRICES, UPGRADE_COINS, type TierId } from "./config";
 import { CONTENT_ITEMS, type FxLook } from "./content-items";
+import { ACHIEVEMENT_ITEMS_V2 } from "./achievements-v2";
 import type { SeasonId } from "./seasons";
 import type { DiceLook as PaintedDice } from "../../dice3d/dice-look";
 import { BOARD_FX_TEXT, DICE_FX_TEXT } from "../../fx-texts";
@@ -143,6 +144,8 @@ const items: ItemDef[] = [
   item({ id: "title.300", category: "title", tier: "special", specialKind: "achievement", name: "300클럽", acquisition: "achievement", look: { text: "300클럽" } }),
   item({ id: "title.310", category: "title", tier: "special", specialKind: "achievement", name: "310클럽", acquisition: "achievement", look: { text: "310클럽" } }),
   item({ id: "title.perfect", category: "title", tier: "special", specialKind: "achievement", name: "완벽한 경기", acquisition: "achievement", look: { text: "완벽한 경기" } }),
+  // ACHIEVE-2 (D-419): achievement-only rewards (never sold, never drawn); each is granted by one achievement in config.
+  ...ACHIEVEMENT_ITEMS_V2.map((a) => item({ id: a.id, category: a.category as ItemCategory, tier: "special", specialKind: "achievement", name: a.name, acquisition: "achievement", rev: 3, drawExcluded: true, look: (a.look ?? { text: a.name }) as ItemLook })),
   item({ id: "profile.santa_penguin", category: "profile", tier: "legendary", name: "산타 펭귄", acquisition: "either", season: "christmas-2026", look: { text: "🐧", css: "pf-santa" } }),
   item({ id: "profile.rudolph", category: "profile", tier: "epic", name: "루돌프 사슴", acquisition: "either", season: "christmas-2026", look: { text: "🦌", css: "pf-reindeer" } }),
   item({ id: "profile.snowman", category: "profile", tier: "common", name: "눈사람", acquisition: "either", season: "christmas-2026", look: { text: "☃️", css: "pf-snow" } }),

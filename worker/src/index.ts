@@ -871,6 +871,8 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     if (!p) return { ok: false as const, code: "NO_ACCOUNT", message: "계정을 찾을 수 없어요." };
     const g = this.welcome(Date.now());
     if (g.length) await this.hub().count("econ.welcome").catch(() => undefined);
+    // ACHIEVE-2 (D-421): one backfill batch per snapshot read until this account's stored records are counted
+    if (this.econ.hasEconomy()) this.econ.a2Backfill(p.userId, Date.now());
     return { ok: true as const, snapshot: this.econ.snapshot(p.userId, Date.now(), ledgerLimit) };
   }
   private async econAction<T extends { ok: true; duplicate?: boolean; snapshot: unknown } | { ok: false; code: string; message: string }>(kind: string, fn: (userId: string, now: number) => T, metric?: (r: T & { ok: true; duplicate?: boolean }) => string | (string | [string, number])[] | null) {
@@ -1407,7 +1409,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     this.econSql().transaction(() => this.store.recordMatch(record, () => {
       if (!p || !this.economyOn) return undefined;
       this.welcome(now);
-      const input: RewardInput = { matchId: record.recordId, kind: record.kind ?? "friend", outcome: record.outcome, endReason: record.endReason, score: record.score, card: record.card, opponentUserId: record.opponent.userId, stats: record.stats, endedAt: record.endedAt };
+      const input: RewardInput = { matchId: record.recordId, kind: record.kind ?? "friend", outcome: record.outcome, endReason: record.endReason, score: record.score, card: record.card, opponentUserId: record.opponent.userId, stats: record.stats, ...(record.field ? { field: { players: record.field.players, rank: record.field.rank } } : { opponentScore: record.opponent.score }), endedAt: record.endedAt };
       settlement.current = this.econ.applyMatch(p.userId, p.createdAt, input, now);
       const receipt = settlement.current.receipt;
       // C5-CORE: activity streak + weekly best streak, same transaction (server-verified records only)

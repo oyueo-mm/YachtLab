@@ -1,6 +1,10 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { DEFAULT_LOADOUT, publicLook } from "../../src/economy/live/catalog";
+import { ACHIEVEMENTS_V2 } from "../../src/economy/live/achievements-v2";
 import { ACHIEVEMENTS } from "../../src/economy/live/config";
+
+/** Server achievements (38 + 93) plus the 9 device-record ones shown on this device only. */
+const TOTAL = ACHIEVEMENTS.length + ACHIEVEMENTS_V2.filter((a) => a.verify === "device").length;
 
 /**
  * ACHIEVE (D-277~D-279): 업적 수집 화면. The server is a `page.route` stub (economy snapshot, features, pins);
@@ -8,7 +12,7 @@ import { ACHIEVEMENTS } from "../../src/economy/live/config";
  */
 const SERVER = "http://127.0.0.1:8799";
 const SESSION = "s1.u_" + "c".repeat(22) + "." + "d".repeat(43);
-const EARNED = ["a.match.10", "a.match.100", "a.yacht.1", "s.200", "c.days.7", "x.300"];
+const EARNED = ["a.match.10", "a.match.25", "a.match.50", "a.match.100", "a.yacht.1", "s.200", "c.days.7", "x.300"];
 
 function stub(opts: { socialV2: boolean }) {
   const snap = {
@@ -58,21 +62,22 @@ async function open(page: Page, socialV2 = false, extra = "") {
 test("업적: 전체 진행률·받은 보상·단계별 시리즈·숨김 업적·카테고리/상태 필터", async ({ page }) => {
   await open(page);
   const panel = page.getByRole("tabpanel", { name: "업적" });
-  await expect(panel.getByText(`달성 ${EARNED.length} / ${ACHIEVEMENTS.length}`)).toBeVisible();
+  expect(TOTAL).toBe(140);
+  await expect(panel.getByText(`달성 ${EARNED.length} / ${TOTAL}`)).toBeVisible();
   const match = panel.locator('[data-unit="series:match"]');
   await expect(match).toContainText("경기 완료");
-  await expect(match).toContainText("2/4단계");
-  await expect(match).toContainText("142/500");
-  await expect(match.getByRole("list", { name: "경기 완료 단계" }).getByRole("listitem")).toHaveCount(4);
+  await expect(match).toContainText("4/8단계");
+  await expect(match).toContainText("142/250");
+  await expect(match.getByRole("list", { name: "경기 완료 단계" }).getByRole("listitem")).toHaveCount(8);
   await expect(match.getByRole("listitem", { name: "경기 100회 완료 달성" })).toBeVisible();
   // hidden: x.300 earned is revealed, x.310 stays "???" with no threshold
   await expect(panel.locator('[data-unit="x.300"]')).toContainText("300점 이상");
-  await expect(panel.locator('[data-unit="locked"]')).toHaveCount(3);
+  await expect(panel.locator('[data-unit="locked"]')).toHaveCount(9); // 10 hidden, x.300 earned
   await expect(panel.locator('[data-unit="locked"]').first()).toContainText("???");
   await expect(panel.locator('[data-unit^="x."]')).toHaveCount(1); // only the earned one carries its id
   await expect(panel.getByText("310점 이상")).toHaveCount(0);
 
-  await panel.getByRole("button", { name: /^행운/ }).click();
+  await panel.getByRole("button", { name: /^주사위·행운/ }).click();
   await expect(panel.locator('[data-unit="series:match"]')).toHaveCount(0);
   await expect(panel.locator('[data-unit="l.firstyacht"]')).toBeVisible();
   await panel.getByRole("button", { name: /^전체/ }).first().click();
@@ -119,11 +124,11 @@ for (const vp of [{ w: 320, h: 568 }, { w: 390, h: 844 }, { w: 844, h: 390 }, { 
   });
 }
 
-/* ACHIEVE-2 (D-424): 140-achievement preview and the short-landscape layout (MOBILE-2 §4). Emulation only. */
-test("업적 미리보기(?ach2=preview): 140개·새 8분류·숨김 유지·기기 기록 표시, 신규분은 지급 안 함 안내", async ({ page }) => {
-  await open(page, false, "&ach2=preview");
+/* ACHIEVE-2 (D-424, D-428): 140 achievements in 8 categories and the short-landscape layout (MOBILE-2 §4). Emulation only. */
+test("업적 140개: 새 8분류·숨김 유지·기기 기록 표시와 보상 안내", async ({ page }) => {
+  await open(page);
   const panel = page.getByRole("tabpanel", { name: "업적" });
-  await expect(panel.getByRole("note")).toContainText("아직 집계하거나 보상을 주지 않아요");
+  await expect(panel.getByText("이 기기 기록으로만 보여 줘요(보상 없음)")).toBeVisible();
   await expect(panel.getByText(`달성 ${EARNED.length} / 140`)).toBeVisible();
   const chips = panel.getByRole("group", { name: "업적 카테고리" }).getByRole("button");
   await expect(chips).toHaveText([/^전체/, /^누적 플레이/, /^AI 도전/, /^전략·실력/, /^주사위·행운/, /^온라인·친선/, /^수집·강화/, /^꾸준한 활동/, /^숨김/]);
@@ -134,9 +139,9 @@ test("업적 미리보기(?ach2=preview): 140개·새 8분류·숨김 유지·�
 });
 
 for (const vp of [{ w: 568, h: 320 }, { w: 640, h: 360 }, { w: 667, h: 375 }, { w: 740, h: 360 }, { w: 844, h: 390 }, { w: 915, h: 412 }, { w: 932, h: 430 }, { w: 1024, h: 600 }, { w: 1180, h: 820 }]) {
-  test(`업적 미리보기 가로 ${vp.w}×${vp.h}: 넘침 없음, 카드 2열 이상, 분류 칩 한 줄`, async ({ page }) => {
+  test(`업적 가로 ${vp.w}×${vp.h}: 넘침 없음, 카드 2열 이상, 분류 칩 한 줄`, async ({ page }) => {
     await page.setViewportSize({ width: vp.w, height: vp.h });
-    await open(page, false, "&ach2=preview");
+    await open(page);
     const panel = page.getByRole("tabpanel", { name: "업적" });
     await expect(panel.locator(".ach-card").first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

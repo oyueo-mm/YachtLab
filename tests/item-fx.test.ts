@@ -6,7 +6,8 @@ import { EMOTE_FX, EMOTE_LEVEL_TEXT } from "../src/emote-fx";
 import { EMOTE_VOICES } from "../src/sound";
 import { BOARD_FX_TEXT, DICE_FX_TEXT } from "../src/fx-texts";
 
-const of = (c: string) => ITEMS.filter((i) => i.category === c && i.tier !== "basic");
+// ACHIEVE-2 achievement-only rewards (rev 3) are fixed Lv.1 items, not part of the upgradable shop line.
+const of = (c: string) => ITEMS.filter((i) => i.category === c && i.tier !== "basic" && i.acquisition !== "achievement");
 
 describe("cosmetic upgrade effects (2026-11-26)", () => {
   it("level texts in the main bundle match the effect profiles", () => {

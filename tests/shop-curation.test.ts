@@ -30,7 +30,7 @@ describe("UI-2 shop curation (editorial only, existing catalog)", () => {
   it("filters by category, tier, theme, text, ownership, currency and price band", () => {
     const dice = filterItems(forSale, { ...EMPTY_QUERY, category: "dice" }, ctx);
     expect(dice.every((i) => i.category === "dice")).toBe(true);
-    expect(dice.length).toBe(34);
+    expect(dice.length).toBe(35); // 34 sold + dice.ach.gold (ACHIEVE-2, shown as an achievement reward)
     expect(filterItems(forSale, { ...EMPTY_QUERY, category: "dice", tier: "common" }, ctx)).toHaveLength(6);
     const lava = filterItems(forSale, { ...EMPTY_QUERY, collection: "lava" }, ctx).map((i) => i.id).sort();
     expect(lava).toEqual(["board.volcano", "dice.lava", "emote.fire"].sort());

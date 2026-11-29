@@ -42,6 +42,10 @@ function sql(): EconSql & { db: DatabaseSync } {
 }
 const coinsOf = (g: { kind: string; coins: number }[]) => g.filter((x) => x.kind === "match").reduce((a, x) => a + x.coins, 0);
 
+/** ACHIEVE-2: buying, upgrading and drawing can unlock achievements; their grants are separate ledger rows. */
+const achCoins = (s: { ledger: { kind: string; coins: number }[] }) => s.ledger.filter((l) => l.kind === "achievement").reduce((n, l) => n + l.coins, 0);
+const achGems = (s: { ledger: { kind: string; gems: number }[] }) => s.ledger.filter((l) => l.kind === "achievement").reduce((n, l) => n + l.gems, 0);
+
 describe("M3i-W30 경기 보상 계산 순서", () => {
   it("무작위 대전: 완료 10, 승리 +3, 무승부 +2 / 친구 10(승리 보너스 없음) / AI 완료 7·승리 +2", () => {
     const s = newEconState(U, T0);
@@ -325,7 +329,7 @@ describe("재화 원장 (계정 저장소, node:sqlite)", () => {
     expect(r.ok ? "ok" : r.code).toBe("MAX_LEVEL");
     const snap = store.snapshot(U, now);
     expect(snap.inventory.find((i) => i.id === "emote.fire")?.level).toBe(3);
-    expect(snap.wallet).toEqual({ coins: 1200 - 110 - 225, gems: 1020 - 30 });
+    expect(snap.wallet).toEqual({ coins: 1200 - 110 - 225 + achCoins(snap), gems: 1020 - 30 + achGems(snap) });
     expect(store.verify().ok).toBe(true);
   });
 
@@ -342,7 +346,7 @@ describe("재화 원장 (계정 저장소, node:sqlite)", () => {
     expect(store.upgrade(U, "board.felt_red", "upgrade-fixture", now)).toMatchObject({ ok: true, duplicate: true });
     const after = store.snapshot(U, now);
     expect(after.inventory[0].level).toBe(2);
-    expect(after.wallet.coins).toBe(before.wallet.coins - 135);
+    expect(after.wallet.coins - achCoins(after)).toBe(before.wallet.coins - achCoins(before) - 135);
     expect(after.ledger.filter(({ kind }) => kind === "upgrade")).toHaveLength(1);
     expect(store.verify().ok).toBe(true);
   });
@@ -400,7 +404,11 @@ describe("아이템 콘텐츠 (H, 2026-11-25)", () => {
     expect(priceOf(itemById("chat.nice")!, "coins")).toBe(165);
     expect(priceOf(itemById("chat.best_try")!, "coins")).toBe(3000);
     expect(priceOf(itemById("emote.fire")!, "coins")).toBe(225);
-    expect(ITEMS.filter((i) => i.tier === "special").map((i) => i.id).sort()).toEqual(["title.300", "title.310", "title.lucky_star", "title.perfect", "title.streak100", "title.streak30", "title.streak365"]);
+    expect(ITEMS.filter((i) => i.tier === "special" && !i.id.includes(".ach.")).map((i) => i.id).sort()).toEqual(["title.300", "title.310", "title.lucky_star", "title.perfect", "title.streak100", "title.streak30", "title.streak365"]);
+    // ACHIEVE-2: 18 achievement-only rewards, never priced and never drawn
+    const a2 = ITEMS.filter((i) => i.id.includes(".ach."));
+    expect(a2.length).toBe(18);
+    for (const i of a2) expect([i.tier, i.acquisition, i.drawExcluded, priceOf(i, "coins"), priceOf(i, "gems")], i.id).toEqual(["special", "achievement", true, null, null]);
   });
   it("강화 단계가 있는 상품은 Lv.2·Lv.3 외형이 실제로 다르다", () => {
     for (const i of ITEMS.filter((x) => x.maxLevel > 1 && x.levelLooks)) {
@@ -486,7 +494,8 @@ describe("족보 뽑기와 시즌·전체 교체", () => {
       for (let i = 2; i < DRAW_DAILY_LIMIT; i++) expect(store.draw(U, "christmas-2026", "additional-" + i, start).ok).toBe(true);
       expect(store.draw(U, "christmas-2026", "over-limit", start).ok).toBe(false);
       expect(store.drawStatus(start).remaining).toBe(0);
-      expect(store.snapshot(U, start).wallet.coins).toBe(2400 - DRAW_DAILY_LIMIT * DRAW_COST + (DRAW_DAILY_LIMIT - 1) * DUPLICATE_COINS);
+      const drawn = store.snapshot(U, start);
+      expect(drawn.wallet.coins - achCoins(drawn)).toBe(2400 - DRAW_DAILY_LIMIT * DRAW_COST + (DRAW_DAILY_LIMIT - 1) * DUPLICATE_COINS);
       expect(store.draw(U, "christmas-2026", "season-first", end).ok).toBe(true);
       expect(store.draw(U, "christmas-2026", "season-after", end).ok).toBe(false);
       expect(store.setLoadout(U, { ...DEFAULT_LOADOUT, dice: "dice.christmas" }, end).ok).toBe(true);

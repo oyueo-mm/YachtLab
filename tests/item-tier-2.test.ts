@@ -54,6 +54,10 @@ function sql(): EconSql & { db: DatabaseSync } {
   } as EconSql & { db: DatabaseSync };
 }
 
+/** ACHIEVE-2: buying, upgrading and drawing can unlock achievements; their grants are separate ledger rows. */
+const achCoins = (s: { ledger: { kind: string; coins: number }[] }) => s.ledger.filter((l) => l.kind === "achievement").reduce((n, l) => n + l.coins, 0);
+const achGems = (s: { ledger: { kind: string; gems: number }[] }) => s.ledger.filter((l) => l.kind === "achievement").reduce((n, l) => n + l.gems, 0);
+
 describe("ITEM-2 등급 조정 (주사위·보드판 5종)", () => {
   it("다섯 상품이 새 등급이고 ID·분류·획득 방식·최대 단계는 그대로다 (주사위 오로라와 보드판 오로라는 다른 ID)", () => {
     expect(itemById("dice.aurora")!.category).toBe("dice");
@@ -126,7 +130,7 @@ describe("ITEM-2 등급 조정 (주사위·보드판 5종)", () => {
     const sakura = store.upgrade(U, "dice.sakura", "item2-up-sakura", T0, { expectedPrice: 10000 });
     expect(sakura.ok).toBe(true);
     const after = store.snapshot(U, T0);
-    expect(after.wallet).toEqual({ coins: 100000 - 12000 - 10000, gems: 5000 });
+    expect(after.wallet).toEqual({ coins: 100000 - 12000 - 10000 + achCoins(after), gems: 5000 + achGems(after) });
     expect(after.loadout).toMatchObject({ dice: "dice.aurora", board: "board.aurora" });
     // The old (legendary) upgrade price is refused without a charge.
     const stale = store.upgrade(U, "board.aurora", "item2-up-board-stale", T0, { expectedPrice: 4500 });

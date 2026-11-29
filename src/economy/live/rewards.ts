@@ -29,6 +29,12 @@ export type MatchStats = {
   yachtFaces: number[];
   /** Behind by ≥ 30 after round 9 and won. */
   comeback30: boolean;
+  /** ACHIEVE-2 (from activation on; older records lack them): first rolls that were a full house, yachts scored on the
+   *  third roll, turns in which a yacht was rolled, and a win after being behind once both players filled 11 categories. */
+  firstRollFull?: number;
+  lastRollYacht?: number;
+  yachtRolls?: number;
+  lastRoundComeback?: boolean;
 };
 export type RewardInput = {
   matchId: string;
@@ -39,6 +45,10 @@ export type RewardInput = {
   card: Card;
   opponentUserId?: string;
   stats?: MatchStats;
+  /** ACHIEVE-2: the (single) opponent's final score; absent for matches with more than two players. */
+  opponentScore?: number;
+  /** ACHIEVE-2: matches with more than two players (from the server record). */
+  field?: { players: number; rank: number };
   endedAt: number;
 };
 export type QuestSlot = { id: string; progress: number; done: boolean };
@@ -74,6 +84,14 @@ export type EconState = {
   offlineEverWins?: number;
   /** M3i-W30@3 daily match bonus of `day`: eligible matches so far and whether the completion was paid. */
   dmb?: { day: number; count: number; paid: boolean };
+  /**
+   * ACHIEVE-2 (D-420/D-421): set the first time the new counters are kept. `from`: matches that ended before it are
+   * counted only by the one-time backfill of stored server records (worker/src/economy.ts), later ones only live.
+   * `cursor`: the backfill position (ended_at, record id) and the per-day cap of the day it stopped in; `done` when finished.
+   */
+  a2?: { from: number; done: boolean; cursor?: { at: number; id: string; day: number; n: number } };
+  /** ACHIEVE-2: hashed ids of distinct signed-in opponents (capped), for the "different opponents" achievements. */
+  a2opp?: string[];
 };
 export type Grant = { key: string; kind: "match" | "quest" | "quest-bonus" | "achievement" | "welcome" | "event" | "daily-bonus"; coins: number; gems: number; label: string; item?: string };
 
@@ -226,7 +244,7 @@ export type MatchOutcome = { state: EconState; grants: Grant[]; countable: boole
  * same match id — the store checks first).
  */
 export function applyMatch(prev: EconState, input: RewardInput, account: { userId: string; createdAt: number }): MatchOutcome {
-  let state = rollover(prev, account.userId, input.endedAt);
+  let state = startA2(rollover(prev, account.userId, input.endedAt), input.endedAt);
   const grants: Grant[] = [];
   const completed = input.endReason === "completed";
   const ownForfeit = !completed && input.outcome === "loss";
@@ -294,7 +312,7 @@ export function applyMatch(prev: EconState, input: RewardInput, account: { userI
     grants.push({ key: `qb:daily:${state.day}`, kind: "quest-bonus", ...ECONOMY.quests.dailyAllBonus, label: "일일 퀘스트 모두 완료" });
   }
   if (!state.weeklyAll && bonusDue(state.weekly, "weekly")) {
-    state = { ...state, weeklyAll: true };
+    state = { ...state, weeklyAll: true, counters: { ...state.counters, weeklyAll: (state.counters.weeklyAll ?? 0) + 1 } };
     grants.push({ key: `qb:weekly:${state.week}`, kind: "quest-bonus", ...ECONOMY.quests.weeklyAllBonus, label: "주간 퀘스트 모두 완료" });
   }
 
@@ -326,6 +344,12 @@ export function applyMatch(prev: EconState, input: RewardInput, account: { userI
     }
     c.yachtFaces = popcount(mask);
     state = { ...state, achMatches: state.achMatches + 1 };
+    // ACHIEVE-2: only matches that ended after the counters started (older ones belong to the backfill)
+    if (state.a2 && input.endedAt >= state.a2.from) {
+      const folded = foldA2(c, state.a2opp, a2MatchFacts(input));
+      Object.assign(c, folded.counters);
+      if (folded.seen) state = { ...state, a2opp: folded.seen };
+    }
   }
   state = { ...state, counters: c, yachtFaceMask: mask, streak };
   const unlocked = unlockAchievements(state);
@@ -341,7 +365,7 @@ export type OfflineInput = { matchId: string; mode: OfflineMode; won: boolean; e
  * "matches played" counter only (ledger key `o:<ticketId>`).
  */
 export function applyOffline(prev: EconState, input: OfflineInput, account: { userId: string }): MatchOutcome {
-  let state = rollover(prev, account.userId, input.endedAt);
+  let state = startA2(rollover(prev, account.userId, input.endedAt), input.endedAt);
   const grants: Grant[] = [];
   const today = state.offline?.day === state.day ? state.offline.count : 0;
   let reason = "ok";
@@ -394,7 +418,7 @@ export function applyOffline(prev: EconState, input: OfflineInput, account: { us
     grants.push({ key: `qb:daily:${state.day}`, kind: "quest-bonus", ...ECONOMY.quests.dailyAllBonus, label: "일일 퀘스트 모두 완료" });
   }
   if (!state.weeklyAll && bonusDue(state.weekly, "weekly")) {
-    state = { ...state, weeklyAll: true };
+    state = { ...state, weeklyAll: true, counters: { ...state.counters, weeklyAll: (state.counters.weeklyAll ?? 0) + 1 } };
     grants.push({ key: `qb:weekly:${state.week}`, kind: "quest-bonus", ...ECONOMY.quests.weeklyAllBonus, label: "주간 퀘스트 모두 완료" });
   }
   const c = { ...state.counters };
@@ -402,6 +426,9 @@ export function applyOffline(prev: EconState, input: OfflineInput, account: { us
   if (dailyQuestCompleted) c.dailyQuests = (c.dailyQuests ?? 0) + 1;
   if (state.achMatches < ECONOMY.daily.achievementMatches) {
     c.match = (c.match ?? 0) + 1;
+    // ACHIEVE-2 (D-417): verified offline completions per mode (no score, dice, win or difficulty facts offline)
+    const key = input.mode === "solo" ? "offSolo" : input.mode === "local" ? "offLocal" : "offAi";
+    c[key] = (c[key] ?? 0) + 1;
     state = { ...state, achMatches: state.achMatches + 1 };
   }
   state = { ...state, counters: c };
@@ -416,6 +443,86 @@ const popcount = (n: number) => {
   for (let x = n; x; x &= x - 1) c++;
   return c;
 };
+
+/* ------------------------------------------------------------ ACHIEVE-2 ------------------------------------------------------------ */
+
+const UPPER = ["aces", "deuces", "threes", "fours", "fives", "sixes"] as const;
+/** Distinct opponents kept (enough for the largest threshold, 30). */
+export const A2_OPPONENTS_KEPT = 40;
+/** Start the ACHIEVE-2 counters (idempotent). Matches that ended before `from` are left to the backfill. */
+export function startA2(state: EconState, now: number): EconState {
+  return state.a2 ? state : { ...state, a2: { from: now, done: false } };
+}
+
+/**
+ * ACHIEVE-2 counters of one countable server-verified match (pure; shared by live settlement and the backfill so both
+ * count the same thing). `add`: increments; `max`: running maxima; `opponent`: a signed-in opponent to remember.
+ */
+export function a2MatchFacts(input: Pick<RewardInput, "kind" | "outcome" | "score" | "card" | "stats" | "opponentScore" | "field" | "opponentUserId" | "endReason">): { add: Record<string, number>; max: Record<string, number>; opponent: string | null } {
+  const add: Record<string, number> = {};
+  const max: Record<string, number> = {};
+  const inc = (k: string, n = 1) => n > 0 && (add[k] = (add[k] ?? 0) + n);
+  const win = input.outcome === "win";
+  const completed = input.endReason === "completed";
+  const card = input.card;
+  const upper = UPPER.reduce((s, c) => s + (card[c] ?? 0), 0);
+  if (upper >= 63) inc("upperBonus");
+  max.upperBest = upper;
+  if (UPPER.every((c, i) => (card[c] ?? 0) >= 3 * (i + 1))) inc("upperPar");
+  if (input.score >= 250) inc("t250");
+  if ((["four", "full", "small", "large", "yacht"] as const).every((c) => (card[c] ?? 0) > 0)) inc("allSpecial");
+  if ((card.choice ?? 0) >= 28) inc("choice28");
+  if ((card.four ?? 0) >= 28) inc("four28");
+  if (completed && input.score >= 250 && categories.every((c) => (card[c] ?? 0) > 0)) inc("noZero250");
+  if (win && input.score <= 120) inc("lowWin120");
+  const twoPlayer = !input.field && typeof input.opponentScore === "number";
+  const margin = twoPlayer ? input.score - (input.opponentScore as number) : null;
+  if (win && margin !== null && completed) {
+    if (margin <= 5) inc("tightWin");
+    if (margin >= 100) inc("winBy100");
+  }
+  const st = input.stats;
+  if (st) {
+    if (st.yachtFaces.includes(6)) inc("yacht6");
+    if (st.firstRollLarge >= 3) inc("firstRollLarge3");
+    inc("firstRollFull", st.firstRollFull ?? 0);
+    inc("lastRollYacht", st.lastRollYacht ?? 0);
+    if ((st.yachtRolls ?? 0) >= 2) inc("yachtRolls2");
+    if ((st.yachtRolls ?? 0) >= 3) inc("yachtRolls3");
+    if (st.lastRoundComeback && win) inc("lastRoundComeback");
+  }
+  if (input.kind === "random") {
+    inc("random");
+    if (win) inc("randomWin");
+  } else if (input.kind === "friend") inc("friend");
+  else if (input.kind === "ai") {
+    inc("aiPlay");
+    if (win) inc("aiWin");
+    max.aiBest = input.score;
+    if (win && margin !== null && margin >= 100) inc("aiWinBy100");
+  }
+  if (input.field && input.field.players >= 3) {
+    inc("multi");
+    if (input.field.rank === 1) inc("multiWin");
+  }
+  const opponent = input.kind !== "ai" && input.opponentUserId && !input.opponentUserId.startsWith("guest:") ? input.opponentUserId : null;
+  return { add, max, opponent };
+}
+
+/** Fold `a2MatchFacts` into counters (and the distinct-opponent list). */
+export function foldA2(counters: Record<string, number>, seen: readonly string[] | undefined, facts: ReturnType<typeof a2MatchFacts>): { counters: Record<string, number>; seen: string[] | undefined } {
+  const c = { ...counters };
+  for (const [k, v] of Object.entries(facts.add)) c[k] = (c[k] ?? 0) + v;
+  for (const [k, v] of Object.entries(facts.max)) c[k] = Math.max(c[k] ?? 0, v);
+  let list = seen ? [...seen] : undefined;
+  if (facts.opponent) {
+    const h = fnv(facts.opponent).toString(36);
+    list = list ?? [];
+    if (!list.includes(h) && list.length < A2_OPPONENTS_KEPT) list.push(h);
+    c.opponents = list.length;
+  }
+  return { counters: c, seen: list };
+}
 
 /** Unlock every achievement whose counter reached its threshold (each once, by id). */
 export function unlockAchievements(state: EconState): { state: EconState; grants: Grant[] } {
@@ -450,6 +557,11 @@ type LogEvent =
   | { type: string; [k: string]: unknown };
 
 const isYacht = (d: number[]) => d.length === 5 && d.every((v) => v === d[0]);
+const isFull = (d: number[]) => {
+  const n = Array(7).fill(0);
+  for (const v of d) n[v]++;
+  return d.length === 5 && n.includes(3) && n.includes(2);
+};
 const isLarge = (d: number[]) => {
   const s = [...d].sort().join("");
   return s === "12345" || s === "23456";
@@ -460,30 +572,54 @@ const isLarge = (d: number[]) => {
  * event log at the end of the match (no per-roll storage, nothing taken from the client).
  */
 export function matchStats(log: readonly LogEvent[], playerId: string, opponentId: string | null, winners: readonly string[]): MatchStats {
-  const out: MatchStats = { firstRollYachts: 0, firstRollLarge: 0, finalRoundYacht: false, yachtFaces: [], comeback30: false };
+  const out: MatchStats = { firstRollYachts: 0, firstRollLarge: 0, finalRoundYacht: false, yachtFaces: [], comeback30: false, firstRollFull: 0, lastRollYacht: 0, yachtRolls: 0, lastRoundComeback: false };
   let round = 0;
+  let lastRoll = 0;
+  let yachtThisTurn = false;
   const totals: Record<string, number> = {};
   const counts: Record<string, number> = {};
+  const uppers: Record<string, number> = {};
   let checked = false;
+  let checked11 = false;
+  const won = winners.length === 1 && winners[0] === playerId;
   for (const e of log) {
-    if (e.type === "turnStarted" && (e as { playerId: string }).playerId === playerId) round = (e as { round: number }).round;
-    if (e.type === "diceRolled" && (e as { playerId: string }).playerId === playerId && (e as { roll: number }).roll === 1) {
+    if (e.type === "turnStarted" && (e as { playerId: string }).playerId === playerId) {
+      round = (e as { round: number }).round;
+      yachtThisTurn = false;
+    }
+    if (e.type === "diceRolled" && (e as { playerId: string }).playerId === playerId) {
       const dice = (e as { dice: number[] }).dice;
-      if (isYacht(dice)) out.firstRollYachts++;
-      if (isLarge(dice)) out.firstRollLarge++;
+      lastRoll = (e as { roll: number }).roll;
+      if (isYacht(dice) && !yachtThisTurn) {
+        yachtThisTurn = true;
+        out.yachtRolls!++;
+      }
+      if (lastRoll === 1) {
+        if (isYacht(dice)) out.firstRollYachts++;
+        if (isLarge(dice)) out.firstRollLarge++;
+        if (isFull(dice)) out.firstRollFull!++;
+      }
     }
     if (e.type === "categoryScored") {
       const ev = e as { playerId: string; category: Category; points: number; dice: number[] };
       totals[ev.playerId] = (totals[ev.playerId] ?? 0) + ev.points;
       counts[ev.playerId] = (counts[ev.playerId] ?? 0) + 1;
+      if ((UPPER as readonly string[]).includes(ev.category)) uppers[ev.playerId] = (uppers[ev.playerId] ?? 0) + ev.points;
       if (ev.playerId === playerId && ev.category === "yacht" && ev.points === 50) {
         out.yachtFaces.push(ev.dice[0]);
         if (round === 12) out.finalRoundYacht = true;
+        if (lastRoll === 3) out.lastRollYacht!++;
       }
       // After round 9 of both players (upper bonus not included — same as the research definition).
       if (!checked && opponentId && counts[playerId] === 9 && counts[opponentId] === 9) {
         checked = true;
-        if ((totals[opponentId] ?? 0) - (totals[playerId] ?? 0) >= 30) out.comeback30 = winners.length === 1 && winners[0] === playerId;
+        if ((totals[opponentId] ?? 0) - (totals[playerId] ?? 0) >= 30) out.comeback30 = won;
+      }
+      // ACHIEVE-2: behind once both filled 11 categories (bonus included), then won in the last round.
+      if (!checked11 && opponentId && counts[playerId] === 11 && counts[opponentId] === 11) {
+        checked11 = true;
+        const withBonus = (id: string) => (totals[id] ?? 0) + ((uppers[id] ?? 0) >= 63 ? 35 : 0);
+        out.lastRoundComeback = won && withBonus(opponentId) > withBonus(playerId);
       }
     }
   }
