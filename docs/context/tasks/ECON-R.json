@@ -1,0 +1,33 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ECON-R",
+  "goal": "ECONOMY-2 재화 지급 확대: 오프라인 난이도 보상·퀘스트 확장·일일 경기 보너스·업적·강화 지원을 묶은 패키지 4종(KEEP/CONS/BAL/AGG)을 30/90/180/365일 시뮬레이션과 악용 상한으로 비교한 결정 보고서 1개. OWNER 채택 전 운영 활성화 없음",
+  "cycle": "NEXT-2",
+  "track": "ECON-R",
+  "status": "blocked",
+  "thread": "재화 지급 확대 정책 연구",
+  "branch": "claude/project-thread-k83l1j",
+  "prs": [],
+  "head": null,
+  "last_success_step": "시뮬레이션(개발·평가 시드)과 결정 보고서 완료",
+  "tests": [
+    { "name": "econ2-ai-ladder (Random·PPO·Greedy·Win DP v4-D 1,000경기/단계, Expectimax 400)", "result": "pass" },
+    { "name": "econ2-sim 평가 시드 6201–6203, 개발 시드 6101–6103 일치(0.1%p 이내)", "result": "pass" }
+  ],
+  "depends_on": [],
+  "blocked_by": "OWNER 패키지 채택(D-220 재화 발행 구조 변경)",
+  "remaining": ["OWNER 패키지 채택", "채택 패키지 구현(M3i-W30@3·OFF-O3, 기능 플래그)", "ACHIEVE·FX-COSMETIC 목록 확정 후 재계산"],
+  "decisions": [
+    { "what": "오프라인 난이도 보상은 모든 주장이 위조라고 보고 가격을 매긴다", "why": "제출에 난이도가 없고 시드를 미리 알 수 있어 증명 불가", "ref": "D-331" },
+    { "what": "오프라인 친화 퀘스트는 쉬움·보통 칸에만", "why": "어려움 칸까지 열면 스크립트 지갑 하루 154 → 228", "ref": "D-332" },
+    { "what": "일일 경기 보너스 금액은 경기 원장 행에 합친다", "why": "Workers Free 쓰기 +7행 → +2행", "ref": "D-333" },
+    { "what": "BAL 추천", "why": "발행 +52%, 스크립트 지갑 0.50배. AGG는 0.84배", "ref": "D-334" },
+    { "what": "업적·강화 지원은 예산 모델", "why": "다른 트랙 목록 미확정", "ref": "D-335" }
+  ],
+  "approvals": [
+    { "item": "지급 패키지 채택", "state": "pending", "ref": "D-220" }
+  ],
+  "next_steps": ["총괄에 추천 패키지 보고", "채택 후 구현 스레드에 구현 계획(보고서 8절) 전달"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-11-29T15:30:00Z"
+}
