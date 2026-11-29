@@ -27,25 +27,34 @@ export const LEDGER_SCHEMA = "yachtlab-policy-approvals-v1";
 
 const on = (get, name) => get(name) === "on";
 /**
- * Policy groups → modules, and when the group can pay anything (the Worker's own runtime gates). A group that cannot
- * pay may run a fingerprint recorded as `inert` (merged, not yet approved amounts); once it can pay it needs `approved`.
- *  - economy: match rewards, quests, achievements, shop prices, draw odds — always live.
+ * Policy groups → modules, whether the group is GATED (an automatic release needs a ledger entry for its exact
+ * fingerprint) and when it can pay anything (the Worker's own runtime gates). D-219: a group that cannot pay needs no
+ * entry at all; once it can pay it needs an `approved` entry with owner approval evidence for its exact fingerprint.
+ *  - rewards: match rewards, quests, achievements, offline-play rewards (amounts) — always live, gated.
+ *  - draw: draw cost, hands, tiers and odds — live while ECONOMY and DICE_DRAW are on, gated.
+ *  - catalog: shop prices, tier prices, upgrade costs, slots, season items — RECORDED, NOT GATED (D-219, owner
+ *    2026-11-29: catalog, prices and upgrade costs are released automatically after verification and CI).
  *  - grants: the non-match payout engine (sources, limits); pays only through the C5 master switch
  *    (ECONOMY and RETENTION on) or admin writes.
  *  - retention: C5 amounts (APPROVED_POLICY); pays only when ECONOMY and RETENTION are on.
  *  - daily: daily-content reward approval; pays only when the module itself says DAILY_REWARDS_APPROVED.
  */
 export const GROUPS = {
-  economy: { modules: ["src/economy/live/config.ts", "src/economy/live/rewards.ts", "src/economy/live/draw.ts", "src/economy/live/catalog.ts", "src/economy/live/seasons.ts", "src/economy/live/offline.ts"], active: () => true },
-  grants: { modules: ["worker/src/grants.ts"], active: (get) => (on(get, "ECONOMY") && on(get, "RETENTION")) || on(get, "ADMIN_WRITES") },
-  retention: { modules: ["src/economy/retention/policy.ts"], active: (get) => on(get, "ECONOMY") && on(get, "RETENTION") },
-  daily: { modules: ["src/daily/contract.ts"], active: (_get, flag) => flag === true },
+  rewards: { modules: ["src/economy/live/config.ts", "src/economy/live/rewards.ts", "src/economy/live/offline.ts"], gated: true, active: () => true },
+  draw: { modules: ["src/economy/live/draw.ts", "src/economy/live/seasons.ts"], gated: true, active: (get) => on(get, "ECONOMY") && on(get, "DICE_DRAW") },
+  catalog: { modules: ["src/economy/live/catalog.ts", "src/economy/live/config.ts", "src/economy/live/seasons.ts"], gated: false, active: () => true },
+  grants: { modules: ["worker/src/grants.ts"], gated: true, active: (get) => (on(get, "ECONOMY") && on(get, "RETENTION")) || on(get, "ADMIN_WRITES") },
+  retention: { modules: ["src/economy/retention/policy.ts"], gated: true, active: (get) => on(get, "ECONOMY") && on(get, "RETENTION") },
+  daily: { modules: ["src/daily/contract.ts"], gated: true, active: (_get, flag) => flag === true },
 };
 
 /**
  * Worker switches that start payouts or admin functions. The Worker treats them as active only for the value shown
  * (`=== "on"`, or any non-empty ADMIN_REWARD_POLICY); every other value is off and always allowed (kill switch).
  */
+/** History only: D-219 split "economy" into rewards / draw / catalog. Its entries are kept and never matched. */
+export const RETIRED_GROUPS = ["economy"];
+
 export const POLICY_VARS = {
   FEEDBACK_BOARD: (v) => v === "on", // suggestion board with adoption rewards (admin function)
   NOTICES: (v) => v === "on", // admin-authored public notices
@@ -134,16 +143,18 @@ function rewardProbe(rewards) {
 export async function policySnapshot(root = ROOT) {
   const m = await load(root);
   const config = m["src/economy/live/config.ts"], draw = m["src/economy/live/draw.ts"], catalog = m["src/economy/live/catalog.ts"];
-  const economy = {
-    config,
-    draw: { ...draw, odds: ["standard", ...Object.keys(m["src/economy/live/seasons.ts"].SEASONS)].map((p) => strippedOdds(draw.drawOdds(p))) },
-    seasons: m["src/economy/live/seasons.ts"].SEASONS,
+  const seasons = m["src/economy/live/seasons.ts"].SEASONS;
+  const rewards = {
+    economy: config.ECONOMY, quests: config.QUESTS, achievements: config.ACHIEVEMENTS, reset: config.RESET_OFFSET_MS,
     offline: m["src/economy/live/offline.ts"].OFFLINE,
-    prices: priceProbe(catalog, config),
     probe: rewardProbe(m["src/economy/live/rewards.ts"]),
   };
+  const drawPolicy = { ...draw, odds: ["standard", ...Object.keys(seasons)].map((p) => strippedOdds(draw.drawOdds(p))) };
+  const catalogPolicy = { tiers: config.TIERS, tierPrices: config.TIER_PRICES, upgradeCoins: config.UPGRADE_COINS, maxLevel: config.MAX_LEVEL, slots: config.SLOTS, seasons, prices: priceProbe(catalog, config) };
   const out = {
-    economy: { fingerprint: sha(canonical(economy)) },
+    rewards: { fingerprint: sha(canonical(rewards)) },
+    draw: { fingerprint: sha(canonical(drawPolicy)) },
+    catalog: { fingerprint: sha(canonical(catalogPolicy)) },
     grants: { fingerprint: sha(canonical(m["worker/src/grants.ts"])) },
     retention: { fingerprint: sha(canonical(m["src/economy/retention/policy.ts"])) },
   };
@@ -183,21 +194,24 @@ export function ledgerProblems(ledger) {
     if (!e || typeof e !== "object") return problems.push(`${where}: not an object`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(e.date ?? "")) problems.push(`${where}: date YYYY-MM-DD required`);
     if (typeof e.ref !== "string" || e.ref.trim().length < 8) problems.push(`${where}: ref (the owner's approval) required`);
-    if (e.by !== "owner") problems.push(`${where}: by must be "owner"`);
+    if (!["owner", "claude"].includes(e.by)) problems.push(`${where}: by must be "owner" or "claude"`);
+    if (e.by === "claude" && e.status !== undefined && e.status !== "proposed") problems.push(`${where}: Claude may only propose (status proposed)`);
     extra(e);
   };
   for (const [group, list] of Object.entries(ledger.groups ?? {})) {
-    if (!GROUPS[group]) problems.push(`groups.${group}: unknown group`);
+    if (!GROUPS[group] && !RETIRED_GROUPS.includes(group)) problems.push(`groups.${group}: unknown group`);
     for (const [i, e] of (Array.isArray(list) ? list : []).entries()) entry(`groups.${group}[${i}]`, e, (x) => {
       if (!/^[0-9a-f]{64}$/.test(x.fingerprint ?? "")) problems.push(`groups.${group}[${i}]: fingerprint required`);
-      if (!["approved", "inert"].includes(x.status)) problems.push(`groups.${group}[${i}]: status approved|inert`);
-      if (x.status === "inert" && group === "economy") problems.push(`groups.${group}[${i}]: live economy always pays, it cannot be inert`);
+      if (!["approved", "inert", "proposed"].includes(x.status)) problems.push(`groups.${group}[${i}]: status approved|inert|proposed`);
+      if (x.status === "inert" && group === "rewards") problems.push(`groups.${group}[${i}]: live match rewards always pay, they cannot be inert`);
+      if (x.approval !== undefined && !(Number.isSafeInteger(x.approval?.run) && x.approval.run > 0)) problems.push(`groups.${group}[${i}]: approval.run must be a run id`);
     });
   }
   for (const [name, list] of Object.entries(ledger.vars ?? {})) {
     if (!POLICY_VARS[name]) problems.push(`vars.${name}: not a policy switch`);
     for (const [i, e] of (Array.isArray(list) ? list : []).entries()) entry(`vars.${name}[${i}]`, e, (x) => {
       if (typeof x.value !== "string") problems.push(`vars.${name}[${i}]: value required`);
+      if (x.approval !== undefined && !(Number.isSafeInteger(x.approval?.run) && x.approval.run > 0)) problems.push(`vars.${name}[${i}]: approval.run must be a run id`);
     });
   }
   return problems;
@@ -207,26 +221,35 @@ export function ledgerProblems(ledger) {
  * @param {Record<string, { fingerprint: string, flag?: boolean }>} snapshot
  * @param {Map<string, string> | Record<string, string>} vars  Worker [vars] of the release candidate
  * @param {object} ledger
+ * @param {(kind: "group" | "var", name: string, entry: object) => boolean} [trusted]  D-219: whether an entry carries
+ *   owner approval evidence (policy-trust.mjs); default: every entry (unit tests, the CLI)
  * @returns {{ ok: boolean, problems: string[], approved: string[] }}
  */
-export function checkPolicy(snapshot, vars, ledger) {
+export function checkPolicy(snapshot, vars, ledger, trusted = () => true) {
   const problems = [...ledgerProblems(ledger)];
   const approved = [];
   if (problems.length) return { ok: false, problems, approved };
   const get = (k) => (vars instanceof Map ? vars.get(k) : vars?.[k]);
-  for (const group of Object.keys(GROUPS)) {
+  for (const [group, def] of Object.entries(GROUPS)) {
     const s = snapshot?.[group];
     if (!s || !/^[0-9a-f]{64}$/.test(s.fingerprint ?? "")) { problems.push(`${group}: no fingerprint`); continue; }
-    const hit = (ledger.groups?.[group] ?? []).find((e) => e.fingerprint === s.fingerprint);
-    if (!hit) { problems.push(`${group} policy ${s.fingerprint.slice(0, 12)} is not approved`); continue; }
-    if (hit.status === "inert" && GROUPS[group].active(get, s.flag)) { problems.push(`${group} policy ${s.fingerprint.slice(0, 12)} is only recorded as inert, but these switches let it pay`); continue; }
-    approved.push(`${group}=${s.fingerprint.slice(0, 12)} (${hit.status}, ${hit.date})`);
+    const short = s.fingerprint.slice(0, 12);
+    if (!def.gated) { approved.push(`${group}=${short} (recorded, released automatically)`); continue; }
+    if (!def.active(get, s.flag)) { approved.push(`${group}=${short} (cannot pay under these switches)`); continue; }
+    const hits = (ledger.groups?.[group] ?? []).filter((e) => e.fingerprint === s.fingerprint && (e.status === "approved" || e.status === "proposed"));
+    const hit = hits.find((e) => trusted("group", group, e));
+    if (!hit) {
+      problems.push(hits.length ? `${group} policy ${short} is in the ledger without owner approval evidence` : `${group} policy ${short} is not approved`);
+      continue;
+    }
+    approved.push(`${group}=${short} (${hit.status}, ${hit.date})`);
   }
   for (const [name, active] of Object.entries(POLICY_VARS)) {
     const value = get(name);
     if (!active(value)) continue;
-    const hit = (ledger.vars?.[name] ?? []).find((e) => e.value === value);
-    if (!hit) { problems.push(`${name}=${JSON.stringify(value)} is not approved`); continue; }
+    const hits = (ledger.vars?.[name] ?? []).filter((e) => e.value === value);
+    const hit = hits.find((e) => trusted("var", name, e));
+    if (!hit) { problems.push(hits.length ? `${name}=${JSON.stringify(value)} is in the ledger without owner approval evidence` : `${name}=${JSON.stringify(value)} is not approved`); continue; }
     approved.push(`${name}=${value} (${hit.date})`);
   }
   return { ok: problems.length === 0, problems, approved };

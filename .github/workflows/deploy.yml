@@ -56,6 +56,15 @@ jobs:
           # CI-1: a manual run on a non-main branch (the generated-docs automation PR) has no push/PR base: use the
           # merge-base with main. Not found ⇒ BASE stays empty ⇒ full (fail safe).
           if [ -z "$BASE" ] && [ "$EVENT" = "workflow_dispatch" ] && [ "$GITHUB_REF" != "refs/heads/main" ]; then BASE=$(git merge-base origin/main "$HEAD" 2>/dev/null || true); fi
+          # D-219: on main, compare with the commit the LIVE site was built from, not with the previous push. A newer
+          # push cancels an older run (cancel-in-progress), so a docs-only push after a cancelled code push must still
+          # deploy the code (#180 then #188, 2026-11-29). Unreadable or not an ancestor ⇒ BASE empty ⇒ full.
+          if [ "$EVENT" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            live=$(curl -fsS --max-time 20 "https://oyueo-mm.github.io/YachtLab/version.json?t=$(date +%s)" | jq -r '.build // ""' 2>/dev/null | cut -d- -f1 || true)
+            BASE=""
+            if [[ "$live" =~ ^[0-9a-f]{7,40}$ ]] && full=$(git rev-parse --verify --quiet "$live^{commit}") && git merge-base --is-ancestor "$full" "$HEAD"; then BASE=$full; fi
+            echo "live site commit: ${live:-unknown} (base ${BASE:-none})"
+          fi
           # An unreadable range (new branch, force push, shallow history) yields an empty list ⇒ full.
           git diff --no-renames --name-only -z "$BASE" "$HEAD" > /tmp/changed-paths 2>/dev/null || : > /tmp/changed-paths
           node scripts/ci/classify-changes.mjs /tmp/changed-paths >> "$GITHUB_OUTPUT"
