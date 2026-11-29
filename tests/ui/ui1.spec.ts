@@ -237,7 +237,7 @@ test.describe("online (local Worker): quick-match popup", () => {
     const b = await open("phone");
     try {
       const home = a.page.locator("main.page-home");
-      const card = a.page.getByRole("button", { name: /온라인 대전/ }).first();
+      const card = a.page.getByRole("navigation", { name: "게임 모드" }).getByRole("button").first();
       const before = await card.boundingBox();
       await a.page.getByRole("button", { name: "빠른 대전 시작" }).click();
       const popup = a.page.getByRole("complementary", { name: "빠른 대전 상태" });
@@ -529,8 +529,9 @@ test("다른 트랙 기능 진입점은 경로와 서버 플래그가 모두 있
   let featuresSeen = page.waitForResponse(`${fake}/api/features`);
   await page.goto(`?online-server=${encodeURIComponent(fake)}#home`);
   await featuresSeen;
-  await expect(page.locator(".lobby .mode-card")).toHaveCount(2);
-  await expect(page.locator(".lobby-today")).toHaveCount(0);
+  await expect(page.locator(".lobby .mode-card")).toHaveCount(4);
+  // design E (D-243): the activity row holds 관전방 (publicSpectate is on) and nothing from the tracks that are off
+  await expect(page.locator(".lobby-today button")).toHaveText([/관전방/]);
   await expect(page.locator(".ui1-notice")).toHaveCount(0);
   expect(await menuEntries()).toEqual([]);
   // 2) flags on, signed out: only the public entry (오늘의 요트); member entries need sign-in; notices still off
@@ -538,7 +539,7 @@ test("다른 트랙 기능 진입점은 경로와 서버 플래그가 모두 있
   featuresSeen = page.waitForResponse(`${fake}/api/features`);
   await page.reload();
   expect((await (await featuresSeen).json()).daily).toBe(true);
-  await expect(page.locator(".lobby .mode-card")).toHaveCount(2);
+  await expect(page.locator(".lobby .mode-card")).toHaveCount(4);
   await expect(page.locator(".lobby-today")).toHaveCount(1);
   await expect(page.locator(".lobby-today")).toContainText("오늘의 요트");
   await expect(page.locator(".lobby-today")).not.toContainText("출석·보상");
