@@ -19,7 +19,7 @@ export const QUEST_STEPS: CoachStep[] = [
   { target: ".quest-list", title: "마음에 안 드는 퀘스트", body: "일일 퀘스트는 하루 한 번 무료로 교체할 수 있어요. 완료한 퀘스트는 바꿀 수 없어요." },
 ];
 export const ACHIEVEMENT_STEPS: CoachStep[] = [
-  { target: '[role="tabpanel"][aria-label="업적"]', title: "업적 목록", body: "누적·실력·행운·수집으로 나뉘어 있고 진행도가 보여요. 숨김 도전은 달성하면 이름이 공개돼요." },
-  { target: '[role="tabpanel"][aria-label="업적"] .ach-list', title: "보상", body: "달성하면 코인이나 보석을 받고, 일부는 전용 칭호도 받아요. 안내를 끝까지 본다고 보상이 따로 생기지는 않아요." },
-  { target: '[role="tabpanel"][aria-label="업적"] .ach-list', title: "대표 업적", body: "프로필 화면의 ‘업적’에서 대표로 보일 업적을 3개까지 고를 수 있어요(지금은 이 기기에서만 보여요)." },
+  { target: '[role="tabpanel"][aria-label="업적"] .ach-summary', title: "업적 목록", body: "전체 달성률과 지금까지 받은 보상이 위에 보여요. 아래 카드는 누적·실력·행운·수집·숨김 도전으로 나눠 볼 수 있어요." },
+  { target: '[role="tabpanel"][aria-label="업적"] .ach-grid', title: "단계와 보상", body: "같은 기록을 쌓는 업적은 단계로 묶여 있어요. 카드마다 다음 단계 진행도와 코인·보석·칭호 보상이 보이고, 숨김 도전은 달성하면 이름이 공개돼요. 안내를 끝까지 본다고 보상이 따로 생기지는 않아요." },
+  { target: '[role="tabpanel"][aria-label="업적"] .ach-showcase', title: "대표 업적", body: "달성한 업적 카드의 별을 누르면 대표 업적으로 3개까지 고를 수 있고, 프로필에 보여요." },
 ];

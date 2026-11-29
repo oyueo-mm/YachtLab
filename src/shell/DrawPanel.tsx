@@ -4,7 +4,7 @@ import { Coins } from "lucide-react";
 import { DiceArea } from "../DiceArea";
 import { waitForDice } from "../dice-motion";
 import { itemById } from "../economy/live/catalog";
-import { DRAW_COMBINATIONS, DRAW_COST, DRAW_DAILY_LIMIT, DRAW_TIERS, DUPLICATE_COINS, HANDS, drawAvailable, drawItems, drawOdds, drawPool, enumerateDrawHands, type DrawPool, type DrawReceipt, type DrawStatus } from "../economy/live/draw";
+import { DRAW_COST, DRAW_DAILY_LIMIT, HANDS, drawAvailable, drawOdds, drawPool, type DrawPool, type DrawReceipt, type DrawStatus } from "../economy/live/draw";
 import { SEASONS, type SeasonId } from "../economy/live/seasons";
 import { session } from "../identity/account-client";
 import { drawStatus, EconomyError, economyRequestId, submitDraw, type Snapshot } from "../identity/economy-client";
@@ -14,11 +14,11 @@ import { BrandMark } from "../ui/BrandLoading";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { tierLabel } from "./ItemViews";
 import { DrawBurst, DrawLadder, DrawShowcase, IdleDice } from "./draw/DrawStage";
+import { DrawHistoryButton, DrawOddsCard } from "./draw/DrawOddsViews";
 import { HUSH_CUES, MIN_CHARGE_MS, RATTLE_MS, handTier, ladderCue, rattleCue, revealCues, slowRate, tierShow, type DrawCue, type DrawPhase } from "./draw/draw-show";
 import "./draw/draw-stage.css";
 
 type Pending = { pool: DrawPool; requestId: string };
-const odds = (count: number, items = 1) => (count * 100 / DRAW_COMBINATIONS / items).toFixed(items === 1 ? 3 : 5) + "%";
 const format = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul" });
 const order = [0, 1, 2, 3, 4];
 /** "이번 접속 동안 묻지 않기" in the confirm dialog (this tab only; a new visit asks again). */
@@ -278,6 +278,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
         {pending && !showing ? <button className="primary" type="button" disabled={busy} onClick={() => void draw()}>결과 확인</button> :
           <button className="primary draw-go" type="button" disabled={!canDraw} onClick={start}><Coins size={16} /> {DRAW_COST}코인으로 1회 뽑기</button>}
         {skippable && <button type="button" className="secondary" onClick={finish}>연출 건너뛰기</button>}
+        {status && <DrawHistoryButton history={status.history} />}
         {noConfirm && <button type="button" className="link-button draw-ask-again" onClick={() => { try { sessionStorage.removeItem(NO_CONFIRM_KEY); } catch { /* 무시 */ } setNoConfirm(false); }}>뽑기 전 확인 다시 켜기</button>}
       </div>
       {receipt && won && phase === "result" && !showcase &&
@@ -285,13 +286,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
       {phase === "result" && receipt && <span className="sr-only" role="status">{tierLabel(tier)} 등급 {HANDS[receipt.hand].title}, {won?.name ?? ""} {receipt.duplicateCoins > 0 ? "중복 획득" : "새로 획득"}</span>}
     </div>
     <div className="draw-info-col">
-      <DrawIntro />
-      <DrawOdds pool={pool} />
-      {status && <details className="draw-history">
-        <summary>최근 뽑기 기록</summary>
-        {status.history.length ? <ol>{status.history.map((entry) =>
-          <li key={entry.requestId}>{format.format(entry.at)} · {HANDS[entry.hand].title} · {itemById(entry.itemId)?.name ?? entry.itemId} · {entry.dice.join("·")}{entry.duplicateCoins ? ` · 중복 +${entry.duplicateCoins}코인` : ""}</li>)}</ol> : <p>아직 뽑기 기록이 없어요.</p>}
-      </details>}
+      <DrawOddsCard pool={pool} />
     </div>
     <ConfirmDialog open={confirm} title="주사위를 굴릴까요?" message={`${DRAW_COST}코인을 사용해 ${season?.name ?? "일반 뽑기"}를 1회 진행해요.`}
       confirmLabel="뽑기" cancelLabel="취소" onCancel={() => { setConfirm(false); setAskAgain(false); }}
@@ -307,48 +302,4 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
       <label className="draw-no-confirm"><input type="checkbox" checked={askAgain} onChange={(e) => setAskAgain(e.target.checked)} /> 이번 접속 동안 다시 묻지 않기</label>
     </ConfirmDialog>
   </section>;
-}
-
-/** Cost, limit, duplicate rule and the chance of each tier, always visible (the full table is in DrawOdds). */
-export function DrawIntro() {
-  const [counts] = useState(enumerateDrawHands);
-  const tiers = DRAW_TIERS.map((tier) => ({
-    tier,
-    hits: Object.entries(HANDS).reduce((total, [hand, def]) => total + (def.tier === tier ? counts[hand as keyof typeof HANDS] : 0), 0),
-  })).sort((a, b) => b.hits - a.hits);
-  const max = Math.max(...tiers.map((t) => t.hits));
-  return (
-    <div className="draw-intro">
-      <ul className="draw-facts">
-        <li><b>{DRAW_COST}코인</b><small>1회 비용</small></li>
-        <li><b>하루 {DRAW_DAILY_LIMIT}회</b><small>00:00 초기화</small></li>
-        <li><b>중복 {DUPLICATE_COINS}코인</b><small>보유 상품이 나오면</small></li>
-      </ul>
-        <ul className="draw-tier-bars" aria-label="등급별 확률">
-        {tiers.map(({ tier, hits }) => (
-          <li key={tier}><span className={"tier-chip tier-" + tier}>{tierLabel(tier)}</span><span className="draw-bar"><i className={"tier-" + tier} style={{ width: `${Math.max(1.5, (hits / max) * 100)}%` }} /></span><b>{odds(hits)}</b></li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-export function DrawOdds({ pool }: { pool: DrawPool }) {
-  const [counts] = useState(enumerateDrawHands);
-  return (
-    <details className="draw-odds">
-      <summary>족보와 상품별 확률</summary>
-      <p>요트 → 라지 → 포카드 → 풀 하우스 → 스몰 → 트리플 → 투 페어 → 원 페어 → 노 페어 순서로 한 가지만 인정해요. 등급 내 상품은 같은 확률이에요.</p>
-      <ul>{Object.entries(HANDS).map(([hand, def]) =>
-        <li key={hand}>{def.title} · {tierLabel(def.tier)} · {counts[hand as keyof typeof HANDS]}/{DRAW_COMBINATIONS} ({odds(counts[hand as keyof typeof HANDS])})</li>)}</ul>
-      {DRAW_TIERS.map((tier) => {
-        const products = drawItems(pool, tier);
-        const hits = Object.entries(HANDS).reduce((total, [hand, def]) => total + (def.tier === tier ? counts[hand as keyof typeof HANDS] : 0), 0);
-        return <details key={tier}>
-          <summary>{tierLabel(tier)} {odds(hits)} · 상품당 {odds(hits, products.length)}</summary>
-          <ul>{products.map((item) => <li key={item.id}>{item.name}</li>)}</ul>
-        </details>;
-      })}
-    </details>
-  );
 }

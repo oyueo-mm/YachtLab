@@ -34,6 +34,7 @@ import { currentRoute, researchToolsEnabled, routes, type Route } from "./routes
 import { useProfileEconomy } from "./shell/profile-economy";
 import { LabNav, SettingsDialog, TopBar } from "./shell/Chrome";
 import InstallBanner from "./shell/InstallBanner";
+import { InstallGuide } from "./pwa/InstallGuide";
 import { Lobby, OfflineSelect, OnlineSoon } from "./shell/Lobby";
 import { AiSetupScreen, LocalSetupScreen } from "./shell/Setup";
 import { ConfirmDialog } from "./ui/ConfirmDialog";
@@ -56,7 +57,7 @@ const AdminConsole = lazy(() => import("./admin/AdminConsole"));
 const SuggestionsPage = lazy(() => import("./engagement/EngagementPages").then((module) => ({ default: module.SuggestionsPage })));
 const MailboxPage = lazy(() => import("./engagement/EngagementPages").then((module) => ({ default: module.MailboxPage })));
 const DailyPage = lazy(() => import("./daily/DailyPage"));
-const QuestsPage = lazy(() => import("./shell/EconomyPages").then((module) => ({ default: module.QuestsPage })));
+const QuestsPage = lazy(() => import("./shell/quests/QuestsPage").then((module) => ({ default: module.QuestsPage })));
 const RewardsPage = lazy(() => import("./rewards/RewardsPage"));
 
 type LocalConfig = { players: string[]; order: LocalOrder };
@@ -489,6 +490,7 @@ export default function App() {
       </main>
       <ShortcutHelpHost />
       <ToastHost />
+      <InstallGuide />
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} inGame={shell === "game"} />
       <ConfirmDialog
         open={leaveTo !== null}

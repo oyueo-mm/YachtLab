@@ -19,7 +19,8 @@ export async function chooseAlgorithm(page: Page, label: string, value: string) 
 }
 
 export async function scoreCategory(page: Page, category?: string) {
-  const mobile = (page.viewportSize()?.width ?? 1024) <= 760;
+  // The score button + sheet exist only in the portrait phone layout; landscape phones show the sheet (D-250).
+  const mobile = (page.viewportSize()?.width ?? 1024) <= 760 && (await page.getByRole("button", { name: "점수판 열기" }).isVisible());
   if (mobile) {
     await page.getByRole("button", { name: "점수판 열기" }).click();
     const dialog = page.getByRole("dialog", { name: "점수판" });
