@@ -41,27 +41,29 @@ export const GUARDED = [
   // fingerprint or guarded line changing, so an automatic release could issue unapproved currency (a D-220 owner item).
   /^worker\/src\/economy\.ts$/, // ledger, welcome/new-user grants, draw duplicates
   /^worker\/src\/grants\.ts$/, // grant engine: the fingerprint covers its exported sources/limits, not the code enforcing them (#198 H-1b)
+  // #198 H-1c: the fingerprint drops functions and the probe runs only applyMatch, so payout FUNCTIONS (offline rewards,
+  // achievements, quest rerolls, attendance once-per-day) are not covered: these two stay manual like on main
+  /^src\/economy\/live\/rewards\.ts$/, // match rewards, quests, achievements, applyOffline
+  /^src\/economy\/retention\/policy\.ts$/, // claimAttendance and streak logic
   /^worker\/src\/retention\.ts$/, // retention payout store (amounts come from the fingerprinted policy, limits live here)
   /^worker\/src\/admin\/grant-port\.ts$/, // admin payouts
   /^worker\/src\/guest-wallet\.ts$/, // guest wallet trust/welcome/merge, GUEST_WALLET_POLICY (not fingerprinted)
   /^worker\/src\/offline-play\.ts$/, // offline tickets and replay
 ];
 /**
- * D-300 (owner 2026-11-29, DEVOPS-2 "Worker 코드 … 자동 배포"): payout files whose policy IS fingerprinted are released
- * automatically like other Worker code, under three conditions the release enforces:
- *  1. the policy gate passes: the fingerprint of the file's own policy group (rewards: rewards.ts + offline.ts;
- *     retention: retention/policy.ts; daily: daily/contract.ts) and every live payout switch carry
+ * D-300 (owner 2026-11-29, DEVOPS-2 "Worker 코드 … 자동 배포"): payout files that export only DATA a policy fingerprint
+ * covers completely are released automatically like other Worker code (rule, #198 H-1c: a file is automatic only when
+ * every exported payout function is probed; the fingerprint drops functions), under three conditions the release enforces:
+ *  1. the policy gate passes: the fingerprint of the file's own policy group (rewards: offline.ts; daily: daily/contract.ts) and every live payout switch carry
  *     owner approval evidence (policy-gate.mjs, policy-trust.mjs);
  *  2. RA-SO-4 guarded lines are unchanged (payout wiring such as GRANT_SOURCES, APPROVED_POLICY, `new RewardGrants`);
  *  3. CI, the economy ledger integrity tests and the independent verification thread (guide §4) stay required.
- * Residual risk (#151 H-1, #171 H-1): a rule outside the fingerprint's probe (e.g. a branch of rewards.ts the probe does
- * not reach) can still change what is paid. The release summary and record name these files ("payout code changed").
+ * Everything with payout logic in functions (rewards.ts, retention/policy.ts and the Worker payout files) stays in
+ * GUARDED. The release summary and record name the automatic files ("payout code changed").
  */
 export const PAYOUT_CODE = [
-  /^src\/economy\/live\/rewards\.ts$/, // match rewards, quests, achievements: `rewards` fingerprint (data + probe)
-  /^src\/economy\/live\/offline\.ts$/, // offline amounts: `rewards` fingerprint (OFFLINE)
-  /^src\/economy\/retention\/policy\.ts$/, // attendance / streak amounts: `retention` fingerprint
-  /^src\/daily\/contract\.ts$/, // daily reward approval: `daily` fingerprint
+  /^src\/economy\/live\/offline\.ts$/, // offline amounts (data only): `rewards` fingerprint (OFFLINE)
+  /^src\/daily\/contract\.ts$/, // daily reward approval (data only): `daily` fingerprint
 ];
 /** D-219 switched guards: guest-wallet.ts and offline-play.ts are always guarded since D-300 (their switches are on). */
 export const SWITCHED_GUARDS = [];

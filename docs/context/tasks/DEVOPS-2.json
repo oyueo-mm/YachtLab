@@ -28,7 +28,7 @@
   ],
   "decisions": [
     {
-      "what": "정책 지문이 덮는 지급 코드 4개만 자동 배포, 지문 밖 지급 코드 6개(economy.ts·grants.ts·retention.ts·grant-port.ts·guest-wallet.ts·offline-play.ts)는 수동 유지",
+      "what": "지급 파일은 지문이 완전히 덮는 데이터 모듈 2개(live/offline.ts·daily/contract.ts)만 자동, 함수에 지급 로직이 있는 8개(live/rewards.ts·retention/policy.ts·economy.ts·grants.ts·retention.ts·grant-port.ts·guest-wallet.ts·offline-play.ts)는 수동 유지",
       "why": "독립 검증 #198 H-1: 지문 밖 파일은 환영 지급 배수·1회 검사 삭제 같은 미승인 발행이 자동 배포될 수 있음을 재현",
       "ref": "D-300"
     },
