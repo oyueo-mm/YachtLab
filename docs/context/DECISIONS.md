@@ -1131,6 +1131,12 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
   - 쓰기 실패·쓰기 여부 불명: 기존처럼 잠그고 대조 복구(D-215)만 허용한다.
   - 쓰기 후 검증 실패: 잠그고 대조와 롤백 후보를 기록에 남긴다.
   - 수동 실행에서 deploy 작업이 없거나 배포 단계를 시작하지 않은 실패도 쓰기 전 실패로 본다.
+- **Workers Free 확인(OWNER 2026-11-29T06:27Z):** 수동 배포마다 Free 확인을 묻던 절차를 다음 순서로 바꾼다. 확인하지 못한 것은 확인한 것으로 보지 않는다.
+  1. **기계 확인:** OWNER가 읽기 전용 토큰 `CLOUDFLARE_BILLING_READ_TOKEN`(Account → Billing → Read만)을 `worker-production` Environment 시크릿으로 넣고 저장소 변수 `WORKER_BILLING_CHECK=on`을 설정하면, 수동·자동 배포가 쓰기 전에 `GET /accounts/{id}/subscriptions`를 읽는다. 호출이 성공하고 활성 Workers 구독(`WORKERS_PAID` 등 rate plan id에 WORKER가 들어간 것)이 없을 때만 통과한다. 오류나 알 수 없는 응답이면 멈춘다. 새 토큰 발급은 권한 확대이므로 OWNER가 한다. 비용은 없다.
+  2. **유효기간 있는 OWNER 확인:** 토큰이 없으면, OWNER가 승인한 마지막 수동 배포 가운데 `free_plan_confirmed`를 켠 것(실행 제목에 "Workers Free confirmed by the operator")을 승인 후 30일 동안 유효한 확인으로 쓴다. 그 기간에는 다시 묻지 않는다. 승인 기록은 GitHub API로 확인한다.
+  3. 둘 다 없으면 verify 단계에서 승인 요청 전에 멈추고, 입력 한 번(확인 체크)을 요청한다.
+  - 요약에는 어느 근거로 확인했는지("기계 확인" 또는 "운영자 확인, 기계 확인 아님, 유효기간")를 남긴다.
+  - 코드 [`workers-plan.mjs`](../../scripts/ci/workers-plan.mjs)
 - **한계와 전제(정직한 기록):**
   - 신뢰의 뿌리는 자동 배포 워크플로 파일의 위 단계다. 그 단계를 지우는 변경은 리뷰와 독립 검증, 그리고 아래 OWNER 설정(CODEOWNERS·규칙 세트)으로만 막는다.
   - **에이전트의 GitHub 계정이 OWNER 본인 계정(`oyueo-mm`)이다(독립 검증 M-1).** GitHub 승인 기록만으로는 OWNER의 클릭과 그 계정으로 한 API 승인을 구분할 수 없다. 이 설계는 에이전트가 Environment 승인(`pending_deployments` 검토)을 하지 않는다는 전제에 선다. 현재 이 전제는 실행 환경의 정책(자동 모드가 승인 조작을 거부하고, 프록시가 Environment API를 막음)으로 지켜진다. 더 강한 보장은 에이전트용 별도 계정이나 GitHub App으로 작업하고 그 계정을 검토자에서 빼는 것이다. 이는 권한 설정이므로 OWNER가 결정한다.

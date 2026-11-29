@@ -32,7 +32,7 @@ UI·문서만 바뀐 커밋은 Cloudflare에 쓰지 않는다(읽기 1회 후 "N
 
 ## 2. 수동 경로 = 고위험 배포 (별도 운영자 승인 유지)
 
-[`deploy-online-worker.yml`](https://github.com/oyueo-mm/YachtLab/actions/workflows/deploy-online-worker.yml) — 보호 입력 변경(시크릿·보안 변수, 관리자 권한, 비가역 DO 변경, 자동 판정이 안 되는 설정 줄, D-143·D-219), 배포 보호 장치 자체(`RELEASE_CONTROLS`)의 변경, 롤백 뒤 첫 배포, 자동 정지 해제. 입력은 `free_plan_confirmed`·`reviewed_sha`만 필수이고, `pages_build`·`active_worker_version`은 비우면 자동 수집한다(D-219). 검토한 커밋은 main에 포함되면 된다.
+[`deploy-online-worker.yml`](https://github.com/oyueo-mm/YachtLab/actions/workflows/deploy-online-worker.yml) — 보호 입력 변경(시크릿·보안 변수, 관리자 권한, 비가역 DO 변경, 자동 판정이 안 되는 설정 줄, D-143·D-219), 배포 보호 장치 자체(`RELEASE_CONTROLS`)의 변경, 롤백 뒤 첫 배포, 자동 정지 해제. 입력은 모두 선택이다. `free_plan_confirmed`는 기계 확인(`WORKER_BILLING_CHECK=on`)이 없고 마지막 OWNER 확인이 30일을 넘었을 때만 필요하다(D-219). `reviewed_sha`를 비우면 실행한 커밋을 쓰고, `pages_build`·`active_worker_version`은 비우면 자동 수집한다(D-219). 검토한 커밋은 main에 포함되면 된다.
 
 `verify`(자격 증명 없음) → **`approve`**(Environment `worker-production-approval`, Required reviewers, 시크릿 없음) → `deploy`(`worker-production`, 전용 토큰). `approve`는 자기 Environment에 리뷰어 규칙이 실제로 있는지 API로 확인하고 없으면 실패한다(삭제된 Environment를 GitHub가 무보호로 다시 만드는 경우 차단). 자동 경로는 이 Environment를 쓰지 않는다.
 
