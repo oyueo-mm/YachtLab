@@ -41,8 +41,8 @@ async function expectSameAsUnknown(w: W, session: string, valid: string) {
 }
 
 describe("RA-DE-1 · a valid code that cannot pay answers like an unknown code", () => {
-  it("C5 redeem-code source not approved (production grant gate), ADMIN_REWARD_POLICY set", async () => {
-    const w = world({ ADMIN_ACCOUNTS: ADMINS, ADMIN_WRITES: "on", ADMIN_REWARD_POLICY: "policy-1", GRANT_SOURCES: "production" });
+  it("redeem-code source not approved (C5-CORE grant gate), ADMIN_REWARD_POLICY set", async () => {
+    const w = world({ ADMIN_ACCOUNTS: ADMINS, ADMIN_WRITES: "on", ADMIN_REWARD_POLICY: "policy-1", GRANT_SOURCES: "core" });
     await approvedCode(w, "GATE2026");
     const m = w.account(U);
     await expectSameAsUnknown(w, m.session, "GATE2026");

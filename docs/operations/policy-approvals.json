@@ -9,6 +9,13 @@
         "date": "2026-11-29",
         "by": "claude",
         "ref": "Proposed by Claude (D-219): split of the owner-approved economy policy aacb0d5bb506 (PR #160) / 9c31e2613d9b (PR #170, D-231) into rewards / draw / catalog with the same content at main a3e15a6. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint. Includes the offline-play amounts of PR #165, which pay only once OFFLINE_REWARDS is approved and on"
+      },
+      {
+        "fingerprint": "6717fe4e0761d43c0e23780645068327a50c91e581dda3bc11a0544d2a1b6e6f",
+        "status": "proposed",
+        "date": "2026-11-29",
+        "by": "claude",
+        "ref": "Proposed by Claude (D-219): Owner adopted ECONOMY-2 package BAL (\"균형 상향 (추천)\") on decision card cmsg_012b5mPN1bhJJ1JNbsYDmRxe6vzmsZ7r1ZJBLGdaoW5vNw, 2026-11-29T15:46:17Z, for the package report https://claude.ai/artifact/QckQJVkP5yxVPWZCgsF9Bh (research commit 7bade60, docs/economy/ECONOMY-2-RESEARCH.md; D-330~335, D-220). Live economy M3i-W30@3 (4 daily quest slots, bonus at 3, hard daily 35, new play/days quests, daily match bonus 5 matches +4 online / +2 offline + 15 completion folded into the match rows, achievementsV2Scale coins x1 / gems x0.5) and offline OFF-O3@1 (difficulty win bonus 1/1/2/3/3, first win of the day 0/0/4/8/12, first win ever 0/20/50/100/200, local complete 4, cap 10 a day). Also includes ACHIEVE-2 (D-415~D-429, PR #213 design): 102 new achievements, 93 of them paid by the server at that scale (66 server-verified, 19 economy state, 8 verified offline counts coins only; 9 device records never pay) with 18 achievement-only items, and a one-time backfill that counts only stored server-verified records, weekly-bonus and verified-offline ledger rows from before the counters started (40 matches a KST day, ledger ids a:<id> so nothing pays twice). Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint"
       }
     ],
     "draw": [
@@ -27,6 +34,13 @@
         "date": "2026-11-28",
         "by": "owner",
         "ref": "Owner approved the C5-CORE real payout start (project thread message cmsg_012b5mPN1bhJJ1JNbsYDmRxeWRwTy3rLCB2AHGFWEbpCWu, 2026-11-28 21:07 UTC; amounts adopted in D-104); D-205. Supersedes the inert INT-1 baseline entry for this fingerprint (main 303ced3). Engine with the C5 sources only (attendance, activity streak, weekly streak); admin, suggestion, daily and code sources stay SOURCE_DISABLED"
+      },
+      {
+        "fingerprint": "63c8579f55ebfb74aad9034f6f2ddb902f3fe9052ca12125d1ab73727d0d58c9",
+        "status": "proposed",
+        "date": "2026-11-29",
+        "by": "claude",
+        "ref": "Proposed by Claude (D-219): Owner adopted ECONOMY-2 package BAL (\"균형 상향 (추천)\") on decision card cmsg_012b5mPN1bhJJ1JNbsYDmRxe6vzmsZ7r1ZJBLGdaoW5vNw, 2026-11-29T15:46:17Z, for the package report https://claude.ai/artifact/QckQJVkP5yxVPWZCgsF9Bh (research commit 7bade60, docs/economy/ECONOMY-2-RESEARCH.md; D-330~335, D-220). Grant engine with the AR-1 admin reward policy: APPROVED_SOURCES = C5-CORE + operator, redeem-code, suggestion; per grant operator 2000 coins / 100 gems, redeem code 1000 / 50, suggestion 2000 / 50, mass gift 300 / 10; 30-day per-account caps operator 5000 / 200 / 10 grants, redeem code 1500 / 60 / 5, suggestion 3000 / 50 / 1. Admin payouts still need ADMIN_WRITES and ADMIN_REWARD_POLICY=AR-1. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint"
       }
     ],
     "retention": [

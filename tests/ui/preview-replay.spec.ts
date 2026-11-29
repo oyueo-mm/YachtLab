@@ -7,7 +7,7 @@ const count = async (page: Page, name: string) => (await log(page)).filter(([n])
 
 async function openItem(page: Page, tab: string, name: string) {
   await page.getByRole("tab", { name: new RegExp("^" + tab) }).click();
-  await page.getByRole("button", { name: `${name} 자세히` }).click();
+  await page.getByRole("button", { name: `${name} 자세히`, exact: true }).click();
   return page.getByRole("dialog", { name: `${name} 상세` });
 }
 

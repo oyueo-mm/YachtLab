@@ -1,0 +1,61 @@
+{
+ "algorithm": "Expectimax",
+ "games": 400,
+ "seedBase": [
+  72000000,
+  73000000,
+  74000000,
+  75000000
+ ],
+ "note": "merged from 4 chunks of 100 games (econ2-ai-ladder.ts -partN)",
+ "tiers": {
+  "beginner": {
+   "scoreRate": 0.1525,
+   "ci95": [
+    0.1172685229517694,
+    0.1877314770482306
+   ],
+   "winRate": 0.15,
+   "drawRate": 0.005,
+   "humanMean": 126.58,
+   "aiMean": 173.6175,
+   "aiMsPerGame": 1514.7432419374993
+  },
+  "casual": {
+   "scoreRate": 0.34875,
+   "ci95": [
+    0.30204568013823563,
+    0.3954543198617644
+   ],
+   "winRate": 0.3425,
+   "drawRate": 0.0125,
+   "humanMean": 151.54,
+   "aiMean": 174.4075,
+   "aiMsPerGame": 1439.929553667498
+  },
+  "intermediate": {
+   "scoreRate": 0.485,
+   "ci95": [
+    0.4360220549634838,
+    0.5339779450365162
+   ],
+   "winRate": 0.48,
+   "drawRate": 0.01,
+   "humanMean": 167.5725,
+   "aiMean": 171.5475,
+   "aiMsPerGame": 1358.5817766325115
+  },
+  "strong": {
+   "scoreRate": 0.58625,
+   "ci95": [
+    0.5379845336316949,
+    0.6345154663683052
+   ],
+   "winRate": 0.58,
+   "drawRate": 0.0125,
+   "humanMean": 185.6875,
+   "aiMean": 173.08,
+   "aiMsPerGame": 1345.277564085006
+  }
+ }
+}

@@ -18,6 +18,10 @@ import {
  */
 afterEach(() => adoptPriceSheet(undefined));
 
+/** ACHIEVE-2: buying, upgrading and drawing can unlock achievements; their grants are separate ledger rows. */
+const achCoins = (s: { ledger: { kind: string; coins: number }[] }) => s.ledger.filter((l) => l.kind === "achievement").reduce((n, l) => n + l.coins, 0);
+const achGems = (s: { ledger: { kind: string; gems: number }[] }) => s.ledger.filter((l) => l.kind === "achievement").reduce((n, l) => n + l.gems, 0);
+
 describe("서버 가격표 = 서버가 청구하는 가격", () => {
   it("항목별 코인·보석 가격, 강화 비용, 슬롯 가격, 뽑기 비용과 확률표 버전이 계산 코드와 같다", () => {
     const sheet = JSON.parse(JSON.stringify(buildPriceSheet())) as PriceSheet; // as sent over the wire
@@ -132,7 +136,7 @@ describe("Worker snapshot이 가격표를 싣고, 그 가격으로 보낸 견적
     const up = econ.upgrade(U, mint.id, "req-sheet-upg", T0, { ...quote, expectedLevel: 1, expectedPrice: cost });
     expect(up.ok, JSON.stringify(up)).toBe(true);
     if (!up.ok) return;
-    expect(before - up.snapshot.wallet.coins).toBe(cost);
+    expect(before - up.snapshot.wallet.coins + achCoins(up.snapshot) - achCoins(bought.snapshot)).toBe(cost);
 
     const slot = shopSlotPrice("emote", up.snapshot.slots.emote, "coins")!;
     before = up.snapshot.wallet.coins;
@@ -145,7 +149,7 @@ describe("Worker snapshot이 가격표를 싣고, 그 가격으로 보낸 견적
     const d = econ.draw(U, "standard", "req-sheet-draw", T0, { ...quote, expectedPrice: shopDrawCost(), oddsVersion: serverPriceSheet()!.draw.odds!.standard });
     expect(d.ok, JSON.stringify(d)).toBe(true);
     if (!d.ok) return;
-    expect(before - d.snapshot.wallet.coins + d.receipt.duplicateCoins).toBe(shopDrawCost());
+    expect(before - d.snapshot.wallet.coins + achCoins(d.snapshot) - achCoins(s.snapshot) + d.receipt.duplicateCoins).toBe(shopDrawCost());
     snap = d.snapshot;
     expect(snap.prices).toEqual(buildPriceSheet());
     expect(econ.verify().ok).toBe(true);

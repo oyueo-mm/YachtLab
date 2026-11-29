@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { handleAdminRoute, handleEngagementRoute } from "../worker/src/admin/api";
 import { DAY_MS } from "../worker/src/admin/store";
-import { APPROVED_SOURCES } from "../worker/src/grants";
+import { APPROVED_SOURCES, C5_CORE_SOURCES } from "../worker/src/grants";
 import { reply, req, sqlite, uid, world } from "./helpers/admin-fakes";
 import { AccountStore } from "../worker/src/account";
 import { EconomyStore } from "../worker/src/economy";
@@ -29,13 +29,14 @@ const grant = { approver: A, policyVersion: "policy-1" };
 const gLedger = (w: ReturnType<typeof world>, m: { account: { econ: any; userId: string } }) =>
   m.account.econ.snapshot(m.account.userId, w.clock()).ledger.filter((l: { id: string }) => l.id.startsWith("g:"));
 
-describe("INT-1 · production grant gate keeps admin payouts off", () => {
-  it("C5 approves only the automatic retention sources", () => {
-    expect([...APPROVED_SOURCES].sort()).toEqual(["activity-streak", "attendance", "weekly-streak"]);
+describe("INT-1 · a grant gate without the admin sources keeps admin payouts off", () => {
+  it("C5-CORE is the automatic retention sources; AR-1 (ECONOMY-2 BAL) adds exactly the three operator sources", () => {
+    expect([...C5_CORE_SOURCES].sort()).toEqual(["activity-streak", "attendance", "weekly-streak"]);
+    expect([...APPROVED_SOURCES].sort()).toEqual(["activity-streak", "attendance", "operator", "redeem-code", "suggestion", "weekly-streak"]);
   });
 
-  it("an approved admin reward is refused by C5 (SOURCE_DISABLED): nothing reaches the mailbox, inbox or ledger", async () => {
-    const w = world({ GRANT_SOURCES: "production" });
+  it("an approved admin reward is refused by C5-CORE (SOURCE_DISABLED): nothing reaches the mailbox, inbox or ledger", async () => {
+    const w = world({ GRANT_SOURCES: "core" });
     const m = w.account(U);
     const item = { id: "op:rw_" + "p".repeat(16), kind: "reward" as const, title: "보상", body: "", coins: 100, gems: 0, expiresAt: w.clock() + DAY_MS, grant };
     await expect(m.account.deliver(item)).rejects.toMatchObject({ code: "SOURCE_DISABLED" });
@@ -47,7 +48,7 @@ describe("INT-1 · production grant gate keeps admin payouts off", () => {
   });
 
   it("a redeem code is refused by C5 and its reservation released — on both routes, without using up the code", async () => {
-    const w = world({ ADMIN_ACCOUNTS: ADMINS, ADMIN_WRITES: "on", ADMIN_REWARD_POLICY: "policy-1", GRANT_SOURCES: "production" });
+    const w = world({ ADMIN_ACCOUNTS: ADMINS, ADMIN_WRITES: "on", ADMIN_REWARD_POLICY: "policy-1", GRANT_SOURCES: "core" });
     const a = await login(w, w.account(A).session);
     const b = await login(w, w.account(B).session);
     const m = w.account(U);

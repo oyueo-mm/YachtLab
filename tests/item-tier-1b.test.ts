@@ -77,6 +77,10 @@ function sql(): EconSql & { db: DatabaseSync } {
   } as EconSql & { db: DatabaseSync };
 }
 
+/** ACHIEVE-2: buying, upgrading and drawing can unlock achievements; their grants are separate ledger rows. */
+const achCoins = (s: { ledger: { kind: string; coins: number }[] }) => s.ledger.filter((l) => l.kind === "achievement").reduce((n, l) => n + l.coins, 0);
+const achGems = (s: { ledger: { kind: string; gems: number }[] }) => s.ledger.filter((l) => l.kind === "achievement").reduce((n, l) => n + l.gems, 0);
+
 describe("ITEM-1B 등급 재조정", () => {
   it("변경 대상 32종이 새 등급이고 ID·분류·획득 방식·최대 단계는 그대로다", () => {
     expect(Object.keys(ITEM_1B)).toHaveLength(32);
@@ -145,12 +149,12 @@ describe("ITEM-1B 등급 재조정", () => {
     const lava = store.upgrade(U, "dice.lava", "item1b-up-lava", T0);
     expect(lava.ok).toBe(true);
     if (lava.ok) {
-      expect(lava.snapshot.wallet.coins).toBe(100000 - 12000);
+      expect(lava.snapshot.wallet.coins).toBe(100000 - 12000 + achCoins(lava.snapshot));
       expect(lava.snapshot.inventory).toContainEqual(expect.objectContaining({ id: "dice.lava", level: 2 }));
     }
     const sleepy = store.upgrade(U, "emote.sleepy", "item1b-up-sleepy", T0);
     expect(sleepy.ok).toBe(true);
-    if (sleepy.ok) expect(sleepy.snapshot.wallet.coins).toBe(100000 - 12000 - 7500);
+    if (sleepy.ok) expect(sleepy.snapshot.wallet.coins).toBe(100000 - 12000 - 7500 + achCoins(sleepy.snapshot));
     expect(store.upgrade(U, "dice.gold", "item1b-up-gold", T0).ok).toBe(false); // already max
   });
 });

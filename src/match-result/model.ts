@@ -403,7 +403,8 @@ export function rewardView(state: RewardState | undefined, quest: QuestLookup): 
         const def = quest(q.id);
         return def ? [{ id: q.id, label: def.label, period: def.period, count: def.count, previous: q.previous, progress: q.progress, done: q.done }] : [];
       });
-      const grants = r.grants.flatMap((g) => (g.kind === "achievement" || g.kind === "quest-bonus" ? [{ label: g.label, coins: g.coins, gems: g.gems, kind: g.kind as "achievement" | "quest-bonus" }] : []));
+      // M3i-W30@3: the daily match bonus completion is shown like a quest bonus
+      const grants = r.grants.flatMap((g) => (g.kind === "achievement" || g.kind === "quest-bonus" || g.kind === "daily-bonus" ? [{ label: g.label, coins: g.coins, gems: g.gems, kind: (g.kind === "achievement" ? "achievement" : "quest-bonus") as "achievement" | "quest-bonus" }] : []));
       return { kind: "settled", coins: Math.max(0, r.after.coins - r.before.coins), gems: Math.max(0, r.after.gems - r.before.gems), balance: { ...r.after }, quests, grants };
     }
   }

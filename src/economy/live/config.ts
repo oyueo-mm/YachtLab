@@ -12,6 +12,7 @@
  * Shared by the Worker (authoritative) and the web client (display only).
  */
 import type { Category } from "../../engine";
+import { ACHIEVEMENTS_V2, type A2Group } from "./achievements-v2";
 
 export type MatchKind = "random" | "friend" | "ai";
 /** The server's day/week boundary: 00:00 KST (UTC+9) for every player, weeks start on Monday. */
@@ -21,7 +22,7 @@ export type QuestMetric = "play" | "win" | "days" | Category;
 export type QuestDef = { id: string; period: "daily" | "weekly"; difficulty: 0 | 1 | 2; label: string; metric: QuestMetric; count: number };
 export type AchievementDef = {
   id: string;
-  group: "cumulative" | "skill" | "luck" | "special" | "collection";
+  group: "cumulative" | "skill" | "luck" | "special" | "collection" | A2Group;
   label: string;
   /** Counter key in the player's achievement counters (see src/economy/live/rewards.ts `bumpCounters`). */
   key: string;
@@ -50,7 +51,12 @@ const ach = (id: string, group: AchievementDef["group"], label: string, key: str
 });
 
 export const ECONOMY = {
-  version: "M3i-W30@2",
+  /**
+   * @3 (ECONOMY-2 BAL, OWNER adopted 2026-11-29, decision cmsg_012b5mPN1bhJJ1JNbsYDmRxe6vzmsZ7r1ZJBLGdaoW5vNw,
+   * docs/economy/ECONOMY-2-RESEARCH.md D-330~D-335): quests ×1.1 (rounded to 5), a 4th daily slot,
+   * the daily bonus after 3 slots, mode-agnostic quests in the easy/normal pools, the daily match bonus.
+   */
+  version: "M3i-W30@3",
   model: "M3i-W30",
   /** Per-match coins by mode (completed matches of signed-in players only). */
   match: {
@@ -77,14 +83,30 @@ export const ECONOMY = {
   forfeitCompletionMinCategories: 6,
   newUser: { coins: 200, gems: 20, boostDays: 7, boostPerMatch: 5 },
   quests: {
-    dailyCoins: [15, 20, 30] as const,
-    dailyGems: [0, 0, 0] as const,
+    /** Daily slots by position: easy, normal, hard, and (@3) a second normal slot. */
+    dailySlots: [0, 1, 2, 1] as const,
+    dailyCoins: [15, 20, 35, 20] as const,
+    dailyGems: [0, 0, 0, 0] as const,
+    /** Paid once when this many daily slots are done (@3: 3 of 4, so the 4th slot is optional). */
+    dailyBonusAt: 3,
     dailyAllBonus: { coins: 15, gems: 1 },
-    weeklyCoins: [70, 100, 130] as const,
+    weeklyCoins: [75, 110, 145] as const,
     weeklyGems: [2, 3, 5] as const,
-    weeklyAllBonus: { coins: 70, gems: 5 },
+    weeklyAllBonus: { coins: 75, gems: 5 },
     dailyRerolls: 1,
   },
+  /**
+   * @3 daily match bonus (D-333): the first `matches` eligible matches of the KST day (all modes, members and
+   * guest wallets) pay `online` / `offline` coins on top of their own reward — folded into that match's ledger
+   * row — and the `matches`-th pays `completion` once (ledger `dmb:<day>`). Eligible: an online match that used
+   * a daily position (not over a friend / same-opponent cap), or an offline match inside the offline daily cap.
+   */
+  dailyMatchBonus: { matches: 5, online: 4, offline: 2, completion: 15 },
+  /**
+   * ACHIEVE-2 (OWNER adopted BAL): the new achievements' list amounts (live formula, scale 1·1) are multiplied by
+   * this when granted. The 38 live achievements keep their amounts.
+   */
+  achievementsV2Scale: { coins: 1, gems: 0.5 },
   /**
    * Special events: none at launch. Each entry adds `perMatch` coins to full-reward matches inside
    * [start, end) and pays `reward` once after `minMatches` rewarded matches in the window.
@@ -99,6 +121,9 @@ export const ECONOMY = {
 // one quest per difficulty, one free re-roll per day. Score thresholds are achievements, not quests.
 export const QUESTS: readonly QuestDef[] = [
   { id: "d.play1", period: "daily", difficulty: 0, label: "경기 1회 완료", metric: "play", count: 1 },
+  // @3 (D-332): mode-agnostic quests (offline games count) only in the easy / normal pools.
+  { id: "d.any2", period: "daily", difficulty: 0, label: "아무 모드 경기 2회", metric: "play", count: 2 },
+  { id: "d.any4", period: "daily", difficulty: 1, label: "아무 모드 경기 4회", metric: "play", count: 4 },
   { id: "d.play3", period: "daily", difficulty: 0, label: "경기 3회 완료", metric: "play", count: 3 },
   { id: "d.full1", period: "daily", difficulty: 0, label: "풀 하우스 기록", metric: "full", count: 1 },
   { id: "d.small1", period: "daily", difficulty: 0, label: "스몰 스트레이트 기록", metric: "small", count: 1 },
@@ -108,6 +133,8 @@ export const QUESTS: readonly QuestDef[] = [
   { id: "d.win2", period: "daily", difficulty: 2, label: "2승", metric: "win", count: 2 },
   { id: "d.yacht1", period: "daily", difficulty: 2, label: "요트 기록", metric: "yacht", count: 1 },
   { id: "w.play15", period: "weekly", difficulty: 0, label: "경기 15회 완료", metric: "play", count: 15 },
+  { id: "w.days5", period: "weekly", difficulty: 0, label: "5일 플레이", metric: "days", count: 5 },
+  { id: "w.any25", period: "weekly", difficulty: 1, label: "아무 모드 경기 25회", metric: "play", count: 25 },
   { id: "w.days4", period: "weekly", difficulty: 0, label: "4일 플레이", metric: "days", count: 4 },
   { id: "w.full8", period: "weekly", difficulty: 0, label: "풀 하우스 8회", metric: "full", count: 8 },
   { id: "w.win7", period: "weekly", difficulty: 1, label: "7승", metric: "win", count: 7 },
@@ -120,7 +147,8 @@ export const questById = (id: string) => QUESTS.find((q) => q.id === id) ?? null
 
 /* --------------------------------------------------------------- achievements --------------------------------------------------------------- */
 // Gems: 1.5·√(expected matches of an intermediate player), rounded, cap 100 (docs/economy/results/achievements.json).
-export const ACHIEVEMENTS: readonly AchievementDef[] = [
+/** The 38 achievements live before ACHIEVE-2 (ids, conditions and rewards unchanged). */
+export const ACHIEVEMENTS_V1: readonly AchievementDef[] = [
   ach("a.match.10", "cumulative", "경기 10회 완료", "match", 10, 5, 10),
   ach("a.match.100", "cumulative", "경기 100회 완료", "match", 100, 15, 100),
   ach("a.match.500", "cumulative", "경기 500회 완료", "match", 500, 30, 500),
@@ -161,6 +189,25 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   ach("x.310", "special", "310점 이상", "best", 310, 100, null, { hidden: true, item: "title.310" }),
   ach("x.perfect", "special", "323점 완벽한 경기", "best", 323, 100, null, { hidden: true, item: "title.perfect" }),
 ];
+/**
+ * ACHIEVE-2 (D-415~D-423): the owner adopted ECONOMY-2 package BAL on 2026-11-29 (achievements: coins ×1, gems ×0.5 of the
+ * design list in achievements-v2.ts, which is generated by scripts/achieve/achieve2-design.ts). Device records ("device")
+ * are never server achievements: the client shows them from this device's own records and they pay nothing.
+ * The list is part of this module's exported data, so the `rewards` policy fingerprint covers every amount.
+ */
+export const ACHIEVEMENTS_SERVER_V2: readonly AchievementDef[] = ACHIEVEMENTS_V2.filter((a) => a.verify !== "device").map((a) => ({
+  id: a.id,
+  group: a.group,
+  label: a.label,
+  key: a.key,
+  count: a.count,
+  gems: Math.round(a.gems * ECONOMY.achievementsV2Scale.gems),
+  coins: Math.round(a.coins * ECONOMY.achievementsV2Scale.coins),
+  expectedMatches: a.expectedMatches,
+  ...(a.hidden ? { hidden: true } : {}),
+  ...(a.item ? { item: a.item } : {}),
+}));
+export const ACHIEVEMENTS: readonly AchievementDef[] = [...ACHIEVEMENTS_V1, ...ACHIEVEMENTS_SERVER_V2];
 export const achievementById = (id: string) => ACHIEVEMENTS.find((a) => a.id === id) ?? null;
 
 /* ------------------------------------------------------------- prices / upgrades ------------------------------------------------------------- */

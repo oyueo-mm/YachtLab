@@ -109,14 +109,14 @@ test("상점: 가로 상품 목록·상품군 탭·등급/가격 필터·업적 
   await expect(page.getByRole("tab", { name: "둘러보기" })).toHaveAttribute("aria-selected", "true");
   const diceSection = page.getByRole("region", { name: "주사위" });
   const rail = diceSection.getByRole("list", { name: "주사위 상품" });
-  await expect(rail.locator(".item-card")).toHaveCount(34); // 29 launch dice + 5 of the 2026-11-27 collection (shown as "판매 준비 중" on an older server)
+  await expect(rail.locator(".item-card")).toHaveCount(35); // 29 launch dice + 5 of the 2026-11-27 collection (shown as "판매 준비 중" on an older server) + 1 ACHIEVE-2 reward
   await diceSection.getByRole("button", { name: "주사위 다음 상품" }).click();
   await expect.poll(() => rail.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0);
   await expect(page.getByRole("button", { name: /더 보기/ })).toHaveCount(0);
   await page.getByRole("tab", { name: /^주사위/ }).click();
   await expect(page.getByRole("tab", { name: /^주사위/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("list", { name: "주사위 상품" })).not.toHaveClass(/shop-rail/);
-  await expect(page.locator(".item-card")).toHaveCount(34); // every dice design (29 + 5 collection)
+  await expect(page.locator(".item-card")).toHaveCount(35); // every dice design (29 + 5 collection + dice.ach.gold, an achievement reward)
   await expect(page.locator('[data-item="dice.royal"] .item-card-price .short').first()).toBeVisible(); // not affordable
   await pickOption(page, "등급", "일반");
   await expect(page.locator(".item-card")).toHaveCount(6);
@@ -148,7 +148,7 @@ test("상점: 가로 상품 목록·상품군 탭·등급/가격 필터·업적 
 test("상점: 강화형 상품은 사기 전에 Lv.1~3 차이를 미리 보고, 잔액이 부족해도 미리보기는 열린다", async ({ page }) => {
   await open(page, "shop");
   await page.getByRole("tab", { name: /^주사위/ }).click();
-  await page.getByRole("button", { name: "황금 자세히" }).click();
+  await page.getByRole("button", { name: "황금 자세히", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "황금 상세" });
   await expect(dialog.getByRole("tab")).toHaveCount(3);
   await dialog.getByRole("tab", { name: /^Lv\.3/ }).click();
@@ -505,7 +505,7 @@ test("보드 미리보기는 실제 굴림 면에 소재가 적용되고 킵한 
 test("상점 미리보기는 설정을 따라 소재별 굴림 소리와 강화 전 이모티콘 효과음을 재생한다", async ({ page }) => {
   const account = await open(page, "shop");
   await page.getByRole("tab", { name: /^주사위/ }).click();
-  await page.getByRole("button", { name: "황금 자세히" }).click();
+  await page.getByRole("button", { name: "황금 자세히", exact: true }).click();
   // No separate preview switch: preview sounds follow the global sound settings.
   await expect(page.getByRole("checkbox", { name: "미리보기 효과음" })).toHaveCount(0);
   await page.getByRole("button", { name: "굴려 보기" }).click();

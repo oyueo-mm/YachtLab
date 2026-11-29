@@ -1,0 +1,55 @@
+{
+ "algorithm": "PPO",
+ "games": 1000,
+ "seedBase": 72000000,
+ "tiers": {
+  "beginner": {
+   "scoreRate": 0.7755,
+   "ci95": [
+    0.7497932141558219,
+    0.801206785844178
+   ],
+   "winRate": 0.771,
+   "drawRate": 0.009,
+   "humanMean": 128.809,
+   "aiMean": 100.729,
+   "aiMsPerGame": 1.0576070489999885
+  },
+  "casual": {
+   "scoreRate": 0.8785,
+   "ci95": [
+    0.8583593101461794,
+    0.8986406898538205
+   ],
+   "winRate": 0.876,
+   "drawRate": 0.005,
+   "humanMean": 150.267,
+   "aiMean": 101.676,
+   "aiMsPerGame": 0.9890704909999686
+  },
+  "intermediate": {
+   "scoreRate": 0.951,
+   "ci95": [
+    0.9377580791851459,
+    0.964241920814854
+   ],
+   "winRate": 0.949,
+   "drawRate": 0.004,
+   "humanMean": 169.575,
+   "aiMean": 100.909,
+   "aiMsPerGame": 1.0221309779998555
+  },
+  "strong": {
+   "scoreRate": 0.9775,
+   "ci95": [
+    0.9684616549257243,
+    0.9865383450742757
+   ],
+   "winRate": 0.976,
+   "drawRate": 0.003,
+   "humanMean": 186.194,
+   "aiMean": 100.745,
+   "aiMsPerGame": 1.066014164999995
+  }
+ }
+}

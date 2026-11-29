@@ -127,7 +127,7 @@ describe("C5-CORE 보상 (wrangler dev)", () => {
 
     expect((await call(on, a.session, "/api/me/rewards/claim", { txId: "nope-0001" })).status).toBe(404);
     // SEC-1 2차 ECO-2: the reward page coupon form reaches the admin code directory (one redeem flow);
-    // an unknown code is refused, and the coupon form stays closed while redeem-code grants are unapproved
+    // an unknown code is refused, and the coupon form stays closed while admin writes are off (AR-1 also needs ADMIN_WRITES=on)
     const coupon = await call(on, a.session, "/api/me/rewards/redeem", { code: "ABCD-1234" });
     expect([coupon.status, coupon.body.error.code]).toEqual([400, "INVALID_CODE"]);
     expect((await call(on, a.session, "/api/me/rewards")).body.redeem).toBe(false);

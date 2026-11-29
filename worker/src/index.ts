@@ -9,7 +9,7 @@ import { AccountStore, type DeviceSync, type Sql } from "./account";
 import { EconomyStore, type EconSql, type GuestMergePayload, type Quote } from "./economy";
 import { GUEST_ID, GUEST_WALLET_POLICY, GuestWalletStore, guestIdFromKey } from "./guest-wallet";
 import { OfflineTickets, submitOffline, type OfflineSubmission } from "./offline-play";
-import type { OfflineMode } from "../../src/economy/live/offline";
+import type { OfflineDifficulty, OfflineMode } from "../../src/economy/live/offline";
 import { RewardGrants, type GrantRecord } from "./grants";
 import { RetentionStore, type DailyContentActivity } from "./retention";
 import type { RewardInput } from "../../src/economy/live/rewards";
@@ -871,6 +871,8 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     if (!p) return { ok: false as const, code: "NO_ACCOUNT", message: "계정을 찾을 수 없어요." };
     const g = this.welcome(Date.now());
     if (g.length) await this.hub().count("econ.welcome").catch(() => undefined);
+    // ACHIEVE-2 (D-421): one backfill batch per snapshot read until this account's stored records are counted
+    if (this.econ.hasEconomy()) this.econ.a2Backfill(p.userId, Date.now());
     return { ok: true as const, snapshot: this.econ.snapshot(p.userId, Date.now(), ledgerLimit) };
   }
   private async econAction<T extends { ok: true; duplicate?: boolean; snapshot: unknown } | { ok: false; code: string; message: string }>(kind: string, fn: (userId: string, now: number) => T, metric?: (r: T & { ok: true; duplicate?: boolean }) => string | (string | [string, number])[] | null) {
@@ -933,14 +935,14 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     return { ok: true as const, released: t.release(ids, Date.now()) };
   }
   /** PR #170 L-E: a verified offline game of the guest wallet this account absorbed (checked and replayed by that guest object). */
-  async creditGuestOffline(guestId: string, v: { ticketId: string; mode: OfflineMode; won: boolean; endedAt: number }) {
+  async creditGuestOffline(guestId: string, v: { ticketId: string; mode: OfflineMode; won: boolean; endedAt: number; difficulty?: OfflineDifficulty }) {
     if (!this.economyOn || this.env.OFFLINE_REWARDS !== "on") return { ok: false as const, code: "OFFLINE_OFF", message: "오프라인 보상은 아직 준비 중이에요." };
     const p = this.store.profile();
     if (!p) return { ok: false as const, code: "NO_ACCOUNT", message: "계정을 찾을 수 없어요." };
     if (this.econ.absorbedGuest() !== guestId) return { ok: false as const, code: "GUEST_LINKED", message: "이 기기의 게스트 재화는 다른 계정으로 옮겨졌어요." };
     if (this.member.standing(Date.now()).suspended) return { ok: false as const, code: "SUSPENDED", message: SUSPENDED_MESSAGE };
     this.welcome(Date.now());
-    const r = this.econ.applyOffline(p.userId, { matchId: v.ticketId, mode: v.mode, won: v.won, endedAt: v.endedAt }, Date.now());
+    const r = this.econ.applyOffline(p.userId, { matchId: v.ticketId, mode: v.mode, won: v.won, endedAt: v.endedAt, difficulty: v.difficulty }, Date.now());
     return { ok: true as const, ticketId: v.ticketId, reason: r.reason, grants: r.grants, wallet: r.wallet };
   }
   /** Which guest wallet this account absorbed (null = none, also for a deleted account). */
@@ -999,7 +1001,8 @@ export class UserStore extends DurableObject<Env> implements UserApi {
       inbox: this.grants.inbox(now).map(publicGrant),
       history: this.grants.history(20).map(publicGrant),
       // SEC-1 2차 ECO-2: the reward page coupon form opens only when redeem-code grants may pay (owner approval)
-      redeem: this.grants.isEnabled("redeem-code"),
+      // AR-1: the source is approved; the form opens only while admin writes and the admin reward policy are both on
+      redeem: this.grants.isEnabled("redeem-code") && this.env.ADMIN_WRITES === "on" && !!(this.env.ADMIN_REWARD_POLICY ?? "").trim(),
       wallet: this.econ.balance(),
       ...(changed ? { snapshot: this.econ.snapshot(userId, now) } : {}),
     };
@@ -1406,7 +1409,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     this.econSql().transaction(() => this.store.recordMatch(record, () => {
       if (!p || !this.economyOn) return undefined;
       this.welcome(now);
-      const input: RewardInput = { matchId: record.recordId, kind: record.kind ?? "friend", outcome: record.outcome, endReason: record.endReason, score: record.score, card: record.card, opponentUserId: record.opponent.userId, stats: record.stats, endedAt: record.endedAt };
+      const input: RewardInput = { matchId: record.recordId, kind: record.kind ?? "friend", outcome: record.outcome, endReason: record.endReason, score: record.score, card: record.card, opponentUserId: record.opponent.userId, stats: record.stats, ...(record.field ? { field: { players: record.field.players, rank: record.field.rank } } : { opponentScore: record.opponent.score }), endedAt: record.endedAt };
       settlement.current = this.econ.applyMatch(p.userId, p.createdAt, input, now);
       const receipt = settlement.current.receipt;
       // C5-CORE: activity streak + weekly best streak, same transaction (server-verified records only)

@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { available, type Action } from "../src/engine";
 import { createGameFor, transitionMulti } from "../src/multi-engine";
 import { OFFLINE } from "../src/economy/live/offline";
+import { ECONOMY } from "../src/economy/live/config";
 import type { EconSql } from "../worker/src/economy";
 import { GuestWalletStore } from "../worker/src/guest-wallet";
 import { replayOffline } from "../worker/src/offline-play";
@@ -129,10 +130,10 @@ describe("오프라인 보상 클라이언트", () => {
     expect(wallet.econ.balance().coins).toBe(0);
     online = true;
     await m.flushOffline(SERVER);
-    expect(wallet.econ.balance().coins).toBe(OFFLINE.match.solo.complete);
+    expect(wallet.econ.balance().coins).toBe(OFFLINE.match.solo.complete + ECONOMY.dailyMatchBonus.offline);
     await m.flushOffline(SERVER); // nothing left to send
     expect(requests.filter((r) => r.path === "/api/play/submit")).toHaveLength(1);
-    expect(wallet.econ.balance().coins).toBe(OFFLINE.match.solo.complete);
+    expect(wallet.econ.balance().coins).toBe(OFFLINE.match.solo.complete + ECONOMY.dailyMatchBonus.offline);
   });
 
   it("끝나지 않은 기록·같은 티켓 재전송은 지급되지 않고, 티켓은 로컬에서 다시 나오지 않는다", async () => {

@@ -1,12 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { ACHIEVEMENTS } from "../src/economy/live/config";
+import { ACHIEVEMENTS_V1 as ACHIEVEMENTS } from "../src/economy/live/config";
 import { achievementIcon, achievementTone } from "../src/engagement/achievement-icons";
 import {
-  achievementIdFromGrantLabel, buildUnits, filterUnits, groupCounts, markSeen, seenOwner, sortUnits, summarize, unseen,
+  GROUPS, achievementIdFromGrantLabel, buildUnits as buildAll, filterUnits, groupCounts as countAll, markSeen, seenOwner, sortUnits, summarize as summarizeAll, unseen,
+  type Counters, type Unit,
 } from "../src/engagement/achievements-model";
 import { Crown, Medal } from "lucide-react";
 
-/** ACHIEVE (D-277~D-279): the collection view only reads the existing definitions. */
+/**
+ * ACHIEVE (D-277~D-279): the collection view only reads the definitions it is given. These cases pin the 38 original
+ * achievements and their original categories; the 140-achievement view is covered in achieve2-design.test.ts.
+ */
+const buildUnits = (earned: Iterable<string>, counters: Counters) => buildAll(earned, counters, ACHIEVEMENTS);
+const summarize = (earned: Iterable<string>) => summarizeAll(earned, ACHIEVEMENTS);
+const groupCounts = (units: readonly Unit[]) => countAll(units, GROUPS);
 describe("achievement collection view", () => {
   it("covers every achievement exactly once, ids unchanged", () => {
     const units = buildUnits([], {});

@@ -31,7 +31,8 @@ import { OFFLINE } from "../economy/live/offline";
 export type OfflineMode = "ai" | "solo" | "local";
 type Ticket = { id: string; seed: number; expiresAt: number };
 export type HeldTicket = { owner: string; id: string; seed: number };
-type Pending = { owner: string; ticketId: string; mode: OfflineMode; players: number; seat?: number; actions: Action[]; at: number };
+/** `difficulty` (OFF-O3): the AI difficulty 0 매우 쉬움 … 4 매우 어려움 of an AI game. */
+type Pending = { owner: string; ticketId: string; mode: OfflineMode; players: number; seat?: number; difficulty?: number; actions: Action[]; at: number };
 /** A game on this device holds the ticket (`tab`: the page that started it; `started`: dice were rolled). */
 type Claim = { owner: string; tab: string; at: number; started: boolean; expiresAt: number };
 /** An abandoned ticket the server has not been told about yet. */
@@ -261,14 +262,14 @@ async function sendReleases(server: string) {
 const RELEASE_BATCH = 20;
 
 /** Queue a finished game played on `ticket` and try to send it now. */
-export async function submitOfflineGame(server: string | null, ticket: HeldTicket, game: { mode: OfflineMode; players: number; seat?: number; actions: readonly Action[] }): Promise<OfflineOutcome> {
+export async function submitOfflineGame(server: string | null, ticket: HeldTicket, game: { mode: OfflineMode; players: number; seat?: number; difficulty?: number; actions: readonly Action[] }): Promise<OfflineOutcome> {
   // C-3: the same ticket finished twice (two tabs): only the first game can be paid, never show its reward again
   if (read<string[]>(TAKEN, []).includes(ticket.id)) return { status: "rejected", message: DUPLICATE_TEXT };
   const claims = read<Record<string, Claim>>(CLAIMS, {});
   delete claims[ticket.id];
   write(CLAIMS, claims);
   spend(ticket);
-  const item: Pending = { owner: ticket.owner, ticketId: ticket.id, mode: game.mode, players: game.players, ...(game.mode === "ai" ? { seat: game.seat ?? 0 } : {}), actions: compactActions(game.actions), at: Date.now() };
+  const item: Pending = { owner: ticket.owner, ticketId: ticket.id, mode: game.mode, players: game.players, ...(game.mode === "ai" ? { seat: game.seat ?? 0, difficulty: game.difficulty ?? 0 } : {}), actions: compactActions(game.actions), at: Date.now() };
   write(QUEUE, [...read<Pending[]>(QUEUE, []).filter((p) => p.ticketId !== item.ticketId), item]);
   const results = read<Record<string, OfflineOutcome>>(RESULTS, {});
   delete results[ticket.id];
