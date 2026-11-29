@@ -39,7 +39,7 @@ import { aiSpeedScale, resolveHumanSeat, type AiMatchConfig } from "../setup";
 import { useDiceBusy } from "../useDiceBusy";
 import { useYachtReady } from "../yacht-moment";
 import { BonusChip, QuickPicks } from "../QuickPicks";
-import { announceScore, clearScoreFx } from "../score-fx";
+import { announceScore, clearScoreFx, useMomentOwner } from "../score-fx";
 import { useGameShortcuts } from "../ui/shortcuts";
 import { FirstTurnGuide, hasRecordedFirstScore, markFirstScoreRecorded } from "./Tutorial";
 import { equippedBoard, useOwnLook } from "./own-look";
@@ -129,7 +129,7 @@ export default function HumanGame({
     const before = stateRef.current;
     const updated = appendFrame(record.current, action, decision);
     // Presentation only: tell the dice area which dice made this combination (the engine already scored it).
-    if (action.type === "score") announceScore(before.dice, action.category);
+    if (action.type === "score") announceScore(before.dice, action.category, { event: `${record.current.metadata.id}:${record.current.frames.length}`, owner: String(before.player), points: updated.finalState.cards[before.player][action.category] });
     record.current = updated;
     const next = updated.finalState;
     if (next.done && !before.done) {
@@ -205,6 +205,8 @@ export default function HumanGame({
   const inProgress = state.actions > 0 && !state.done;
   useEffect(() => onProgress?.(inProgress), [inProgress]);
   useEffect(() => () => onProgress?.(false), []);
+  // Leaving the game: no record moment (or its timer) outlives this screen.
+  useEffect(() => clearScoreFx, []);
   /** Same setup, brand-new game: new seed, new replay, seats re-drawn when the first player is random. */
   const restart = () => {
     generation.current++;
@@ -237,6 +239,9 @@ export default function HumanGame({
   const can = !suspended && state.player === humanSeat && !state.done && !busy && !rolling;
   const gesture = useThrowGesture(can && state.rolls < 3, () => act({ type: "roll" }));
   const yachtReady = useYachtReady(state.dice, state.rolls, state.player === humanSeat && !state.done && state.cards[humanSeat].yacht === undefined);
+  // The dice keep the recorder's skin while a record moment is on (NEXT-2 §7), then follow the turn.
+  const momentOwner = useMomentOwner();
+  const diceSeat = momentOwner !== null && state.rolls === 0 ? Number(momentOwner) : state.player;
   const outcome = state.done ? (state.winner === "draw" ? "draw" : state.winner === humanSeat ? "win" : "lose") : null;
   const celebration = useGameSounds(state.cards, state.done, outcome);
   const [zeroNotice, clearZero] = useZeroScoreNotice(state.cards, (seat) => (seat === humanSeat ? {} : null), record.current.metadata.id);
@@ -287,7 +292,8 @@ export default function HumanGame({
             </>}
           </div>
           <div className="score-summary">
-            {[0, 1].map((seat) => (
+            {/* Me first, whoever moves first (display only; NEXT-2 §3.3, D-363). */}
+            {[humanSeat, aiSeat].map((seat) => (
               <div key={seat} className={(state.player === seat ? "selected " : "") + (seat === humanSeat ? "tone-me" : "tone-opp")} data-seat={seat} data-role={seat === humanSeat ? "human" : "ai"}>
                 <span>{labels[seat]}</span>
                 <strong>
@@ -323,8 +329,8 @@ export default function HumanGame({
             <DiceArea
               key={"dice-" + record.current.metadata.id}
               state={state}
-              colors={state.player === humanSeat ? diceLookOf(look) : null}
-              material={state.player === humanSeat ? diceMaterialOf(look) : undefined}
+              colors={diceSeat === humanSeat ? diceLookOf(look) : null}
+              material={diceSeat === humanSeat ? diceMaterialOf(look) : undefined}
               interactive={can}
               animate
               rollEvent={rollEvent}
@@ -410,7 +416,7 @@ export default function HumanGame({
           )}
           <p className="keyboard-note sr-only">키보드로 순서 변경: 주사위에 초점을 두고 Alt + 좌우 방향키</p>
         </div>
-        <Scoreboard state={state} labels={labels} tones={humanSeat === 0 ? ["me", "opp"] : ["opp", "me"]} round={state.round} selectPlayer={humanSeat} select={can ? recordScore : undefined} previewCategory={aiPreviewCategory}
+        <Scoreboard state={state} labels={labels} tones={humanSeat === 0 ? ["me", "opp"] : ["opp", "me"]} order={[humanSeat, aiSeat]} round={state.round} selectPlayer={humanSeat} select={can ? recordScore : undefined} previewCategory={aiPreviewCategory}
           selected={keys.picked} onConfirm={keys.picked ? () => recordScore(keys.picked!) : undefined} onClear={() => keys.setPicked(null)} />
       </div>
       {viewReplay && (

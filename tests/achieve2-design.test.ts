@@ -1,0 +1,70 @@
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { ACHIEVEMENTS } from "../src/economy/live/config";
+import { ACHIEVEMENTS_V2, ACHIEVEMENT_ITEMS_V2 } from "../src/economy/live/achievements-v2";
+import { itemById } from "../src/economy/live/catalog";
+import { GROUPS_V2, buildUnits, categoryV2, groupCounts, previewDefs, summarize } from "../src/engagement/achievements-model";
+
+/** ACHIEVE-2 (D-415~D-424): the proposed catalog is data only and follows the verification rules. */
+describe("ACHIEVE-2 design data", () => {
+  it("adds 102 achievements with new permanent ids (140 in all), no live id reused", () => {
+    const live = new Set(ACHIEVEMENTS.map((a) => a.id));
+    expect(ACHIEVEMENTS.length).toBe(38);
+    expect(ACHIEVEMENTS_V2.length).toBe(102);
+    expect(new Set(ACHIEVEMENTS_V2.map((a) => a.id)).size).toBe(102);
+    for (const a of ACHIEVEMENTS_V2) expect(live.has(a.id), a.id).toBe(false);
+  });
+
+  it("fills the §6.1 category plan once live achievements are re-filed", () => {
+    const n: Record<string, number> = {};
+    for (const d of previewDefs()) n[d.group] = (n[d.group] ?? 0) + 1;
+    expect(n).toEqual({ play: 20, ai: 20, skill: 20, luck: 20, online: 15, collection: 20, activity: 15, hidden: 10 });
+    expect(GROUPS_V2.map((g) => g.id).sort()).toEqual(Object.keys(n).sort());
+    // re-filing is presentation only: the live definitions keep their own group
+    expect(categoryV2(ACHIEVEMENTS.find((a) => a.id === "s.streak5")!)).toBe("online");
+    expect(ACHIEVEMENTS.find((a) => a.id === "s.streak5")!.group).toBe("skill");
+  });
+
+  it("never pays for device records, pays offline counts in coins only, hidden ones in gems only", () => {
+    for (const a of ACHIEVEMENTS_V2) {
+      if (a.verify === "device") expect([a.coins, a.gems, a.item ?? null], a.id).toEqual([0, 0, null]);
+      if (a.verify === "offline") expect(a.gems, a.id).toBe(0);
+      if (a.hidden) expect(a.coins, a.id).toBe(0);
+      expect(a.gems, a.id).toBeLessThanOrEqual(100);
+      expect(Number.isInteger(a.coins) && Number.isInteger(a.gems)).toBe(true);
+    }
+    // offline play can only feed play-count keys (scores, dice, wins and difficulty are not server facts offline)
+    expect([...new Set(ACHIEVEMENTS_V2.filter((a) => a.verify === "offline").map((a) => a.key))].sort()).toEqual(["offAi", "offLocal", "offSolo"]);
+  });
+
+  it("gives every exclusive item to exactly one achievement and keeps them out of today's catalog", () => {
+    for (const it of ACHIEVEMENT_ITEMS_V2) {
+      expect(ACHIEVEMENTS_V2.filter((a) => a.item === it.id).map((a) => a.id)).toEqual([it.by]);
+      expect(itemById(it.id), it.id).toBeNull();
+    }
+    for (const a of ACHIEVEMENTS_V2) if (a.item) expect(ACHIEVEMENT_ITEMS_V2.some((i) => i.id === a.item), a.id).toBe(true);
+  });
+
+  it("is not read by any payout code (D-422): only the preview and the generator import it", () => {
+    const files = (dir: string): string[] => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? files(join(dir, f)) : [join(dir, f)]));
+    const importers = [...files("src"), ...files("worker/src")].filter((f) => /\.(ts|tsx)$/.test(f) && readFileSync(f, "utf8").includes("achievements-v2"));
+    expect(importers.map((f) => f.replace(/\\/g, "/")).sort()).toEqual(["src/engagement/achievements-model.ts"]);
+    // and the view model is client only (no Worker or payout module reads it)
+    expect([...files("worker/src"), "src/economy/live/rewards.ts", "src/economy/live/config.ts"].filter((f) => /\.(ts|tsx)$/.test(f) && readFileSync(f, "utf8").includes("achievements-model"))).toEqual([]);
+  });
+
+  it("previews 140 achievements as fewer cards and keeps hidden ones locked", () => {
+    const units = buildUnits(["a.match.10", "a.match.100"], { match: 120, upperBonus: 3 }, previewDefs());
+    expect(units.flatMap((u) => u.stages).length).toBe(140);
+    expect(units.length).toBeLessThan(100);
+    const match = units.find((u) => u.key === "series:match")!;
+    expect(match.stages.map((s) => s.def.count)).toEqual([10, 25, 50, 100, 250, 500, 1000, 2500]);
+    expect(match.reached).toBe(1 + 1); // only earned ids count, the counter alone unlocks nothing in a preview
+    expect(units.filter((u) => u.locked).every((u) => u.stages.length === 1 && u.stages[0].def.hidden)).toBe(true);
+    expect(units.find((u) => u.key === "series:devWin5")!.verify).toBe("device");
+    const counts = groupCounts(units, GROUPS_V2);
+    expect(counts.all.total).toBe(140);
+    expect(summarize(["a.match.10"], previewDefs())).toMatchObject({ earned: 1, total: 140 });
+  });
+});

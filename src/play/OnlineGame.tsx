@@ -30,7 +30,7 @@ import { ConfirmDialog, type PendingAction } from "../ui/ConfirmDialog";
 import { Celebrate } from "../ui/Celebrate";
 import { useGameSounds, useThrowGesture } from "../game-feel";
 import { useDiceBusy } from "../useDiceBusy";
-import { announceScore, clearScoreFx } from "../score-fx";
+import { announceScore, clearScoreFx, useMomentOwner } from "../score-fx";
 import { toggleHoldOrder } from "../hold-order";
 import { useYachtReady } from "../yacht-moment";
 import { BonusChip, QuickPicks } from "../QuickPicks";
@@ -223,11 +223,11 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
               const lk = looksRef.current[e.playerId];
               const fxl = itemById(lk.fx)?.look.fx;
               if (fxl && (e.playerId === me || settingsRef.current.opponentFx)) setYachtFx({ fx: fxl, level: lk.fxLv, seed: `${next.matchId}-${e.seq}`, kind: e.category === "large" ? "large" : "yacht" });
-              if (mine) announceScore(e.dice.map((value, id) => ({ id, value })), e.category);
+              if (mine) announceScore(e.dice.map((value, id) => ({ id, value })), e.category, { event: `${next.matchId}:${e.seq}`, owner: e.playerId, points: e.points });
               setFeedback(`${e.playerId === me ? "나" : nameOf(e.playerId)} · ${names[e.category]} ${e.points}점 기록`);
             } else if (e.type === "categoryScored" && mine) {
               // The dice that made the combination rise (3D) — same effect as offline play.
-              announceScore(e.dice.map((value, id) => ({ id, value })), e.category);
+              announceScore(e.dice.map((value, id) => ({ id, value })), e.category, { event: `${next.matchId}:${e.seq}`, owner: e.playerId, points: e.points });
               setFeedback(`${e.playerId === me ? "나" : nameOf(e.playerId)} · ${names[e.category]} ${e.points}점 기록${e.auto ? " (시간 초과 자동 기록)" : ""}`);
             } else if (e.type === "roundStarted" && e.round > 1) {
               setFeedback(`${e.round}라운드 시작`);
@@ -322,6 +322,7 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
       window.clearTimeout(entryTimeout);
       c.stop();
       conn.current = null;
+      clearScoreFx(); // leaving: no moment (or its timer) outlives the game screen
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [server, code]);
@@ -371,8 +372,10 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
   const isRoomHost = !!seat && lobby?.hostId === seat.playerId;
   const lobbyWatch = lobby?.minPlayers !== undefined;
   const myLook = (me && looks[me.playerId]) || GUEST_LOOK;
-  // The table follows the player on turn on every screen (board surface, board fx, dice skin).
-  const stageId = stagePlayer(view?.turn?.playerId, me?.playerId);
+  // The table follows the player on turn on every screen (board surface, board fx, dice skin) — except
+  // while a record moment is on: it stays the recorder's table until the moment ends (NEXT-2 §7).
+  const momentOwner = useMomentOwner();
+  const stageId = (view?.mode !== "simultaneous" && momentOwner && view?.players.some((x) => x.playerId === momentOwner) ? momentOwner : null) ?? stagePlayer(view?.turn?.playerId, me?.playerId);
   const stage = useStageLook(stageId ? looks[stageId] : undefined, stageId === me?.playerId, myLook);
   const theme = stage.theme;
   const boardRef = useRef<HTMLElement | null>(null);
@@ -388,6 +391,8 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
   const meIndex = Math.max(0, players.findIndex((p) => p.playerId === me?.playerId)) as 0 | 1;
   const turnIndex = Math.max(0, players.findIndex((p) => p.playerId === turn?.playerId)) as 0 | 1;
   const rolls = turn?.rolls ?? 0;
+  /** Whose dice skin the table shows: the record moment's player, else the player on turn. */
+  const diceOwner = stageId || players[turnIndex]?.playerId || "";
   const values = turn?.dice.length ? turn.dice : lastDice.current;
   const finished = view?.status === "finished";
   const winners = view?.winners ?? [];
@@ -717,6 +722,7 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
             )}
           </div>
           <section
+            data-stage={stageId || undefined}
             className={"game-board throw-tray" + (rolls === 0 ? " dice-ready" : "") + (canRoll && nearYacht(game.dice, rolls, players[meIndex]?.card) ? " yacht-near" : "") + theme.className}
             style={theme.style}
             ref={boardRef}
@@ -760,7 +766,7 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
               </span>
             </div>
             {/* The dice show the theme of the player whose turn it is — the same on both screens. */}
-            <DiceArea state={game} colors={diceLookOf(looks[players[turnIndex]?.playerId ?? ""], turnIndex === meIndex || settings.opponentFx)} material={diceMaterialOf(looks[players[turnIndex]?.playerId ?? ""])} interactive={can && rolls > 0 && rolls < 3} animate rollEvent={rollEvent} onToggle={toggle} holdOrder={rolls > 0 ? keep : []} />
+            <DiceArea state={game} colors={diceLookOf(looks[diceOwner], diceOwner === me?.playerId || settings.opponentFx)} material={diceMaterialOf(looks[diceOwner])} interactive={can && rolls > 0 && rolls < 3} animate rollEvent={rollEvent} onToggle={toggle} holdOrder={rolls > 0 ? keep : []} />
             <div className="roll-area">
               <button className={"primary roll-button" + (myTurn ? "" : " waiting")} disabled={!canRoll} onClick={roll}>
                 <Dices size={20} />
@@ -819,7 +825,7 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
           )}
           <ErrorMessage message={error} />
         </div>
-        <Scoreboard state={game} labels={scoreLabels} tones={[toneOf(0, meIndex === 0 && !!me, meIndex), toneOf(1, meIndex === 1 && !!me, meIndex)]} round={game.round} selectPlayer={meIndex} select={can ? record : undefined}
+        <Scoreboard state={game} labels={scoreLabels} tones={[toneOf(0, meIndex === 0 && !!me, meIndex), toneOf(1, meIndex === 1 && !!me, meIndex)]} order={me ? [meIndex, (1 - meIndex) as 0 | 1] : undefined} round={game.round} selectPlayer={meIndex} select={can ? record : undefined}
           selected={keys.picked} onConfirm={keys.picked ? () => record(keys.picked!) : undefined} onClear={() => keys.setPicked(null)} />
       </div>
       {profileOf && <OpponentProfile server={server} userId={profileOf} room={code} onClose={() => setProfileOf(null)} />}
