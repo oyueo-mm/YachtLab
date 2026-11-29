@@ -221,6 +221,16 @@ export class DiceTable {
   onPose: ((id: number, pose: Pose) => void) | null = null;
   /** Frame-time samples (ms) of the most recent roll. */
   frameTimes: number[] = [];
+  /**
+   * DICE-RECOVERY: the WebGL context was lost and did not come back while the page was visible
+   * (the caller switches to the 2.5D dice). Browsers drop GPU contexts of background tabs, mostly on
+   * phones; a lost canvas draws nothing, so the dice looked gone after returning to the tab.
+   */
+  onContextFailure: (() => void) | null = null;
+  /** Counts of context losses / restores (diagnostics and tests). */
+  contextEvents = { lost: 0, restored: 0 };
+  private contextLost = false;
+  private lostTimer = 0;
 
   constructor(private host: HTMLElement, readonly quality: Quality, private readonly options: { adaptive?: boolean } = {}) {
     this.canvas = document.createElement("canvas");
@@ -247,7 +257,47 @@ export class DiceTable {
     host.appendChild(this.canvas);
     addEventListener("scroll", this.dropRect, { passive: true, capture: true });
     addEventListener("resize", this.dropRect, { passive: true });
+    // three.js prevents the default on loss (so the browser may restore the context) and rebuilds its
+    // own GL state on restore; these listeners are added after its own, so they run after it.
+    this.canvas.addEventListener("webglcontextlost", this.onLost);
+    this.canvas.addEventListener("webglcontextrestored", this.onRestored);
+    document.addEventListener("visibilitychange", this.onVisibility);
   }
+
+  private onLost = () => {
+    this.contextLost = true;
+    this.contextEvents.lost++;
+    this.watchLost();
+  };
+  private onRestored = () => {
+    this.contextLost = false;
+    this.contextEvents.restored++;
+    window.clearTimeout(this.lostTimer);
+    this.lostTimer = 0;
+    if (this.disposed) return;
+    // GPU-side copies are gone: render targets (the PMREM studio reflections) come back empty, so the
+    // look is rebuilt; face textures and programs are uploaded again on the next draw.
+    this.envTexture = null;
+    this.buildMaterials(this.colors);
+    this.warmed = false;
+    this.requestRender();
+  };
+  /** A context still lost ~2.5 s after the page is visible is not coming back: fall back to 2.5D. */
+  private watchLost() {
+    window.clearTimeout(this.lostTimer);
+    this.lostTimer = 0;
+    if (!this.contextLost || this.disposed || document.visibilityState === "hidden") return;
+    this.lostTimer = window.setTimeout(() => {
+      this.lostTimer = 0;
+      if (this.contextLost && !this.disposed && document.visibilityState !== "hidden") this.onContextFailure?.();
+    }, 2500);
+  }
+  /** Back in the foreground: draw the current poses again (the compositor may have dropped the frame). */
+  private onVisibility = () => {
+    if (document.visibilityState === "hidden") return;
+    this.watchLost();
+    this.requestRender();
+  };
 
   private mesh(id: number) {
     let m = this.meshes.get(id);
@@ -922,6 +972,10 @@ export class DiceTable {
 
   dispose() {
     this.disposed = true;
+    window.clearTimeout(this.lostTimer);
+    this.canvas.removeEventListener("webglcontextlost", this.onLost);
+    this.canvas.removeEventListener("webglcontextrestored", this.onRestored);
+    document.removeEventListener("visibilitychange", this.onVisibility);
     removeEventListener("scroll", this.dropRect, { capture: true });
     removeEventListener("resize", this.dropRect);
     this.moves.forEach((stop) => stop());
