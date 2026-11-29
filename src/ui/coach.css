@@ -16,3 +16,7 @@
 .items-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 /* phones: the card sits at the bottom (safe area aware); the spotlight stays visible above it */
 .coach-card.coach-sheet { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); top: auto; }
+.coach-card .coach-try { margin-top: 8px; padding: 7px 10px; border-radius: 9px; background: #fbf3e6; color: #6b4a00; font-size: 13px; }
+.coach-card .coach-try.done { background: #e6f4ea; color: #1d6b3a; }
+/* short landscape phones: the card scrolls inside itself instead of covering the whole screen */
+@media (max-height: 460px) { .coach-card { max-height: calc(100vh - 24px); overflow: auto; padding: 10px 12px 8px; } .coach-card p { font-size: 12.5px; line-height: 1.45; } .coach-card.coach-sheet { max-height: 58vh; } }
