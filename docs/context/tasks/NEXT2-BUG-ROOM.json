@@ -1,0 +1,48 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NEXT2-BUG-ROOM",
+  "goal": "NEXT-2 BUG-2 §2.3: 오래된 방·유령 방이 참가 중인 방 목록·관전 목록·진행 중 집계에 남지 않게 하고, 목록에서 명시적으로 나갈 수 있게 한다",
+  "cycle": "NEXT-2",
+  "track": "BUG-ROOM",
+  "status": "in_progress",
+  "thread": "오래된 유령 방 정리",
+  "branch": "claude/project-thread-ku1mh6",
+  "prs": [],
+  "head": "75ff15c",
+  "last_success_step": "원인 확정·수정 구현, vitest 전체·build·workerd 통합·Playwright(node·workers) 통과",
+  "root_causes": [
+    "참가 중인 방 목록은 이 기기 localStorage의 좌석(최대 10개)을 서버 확인 없이 보여줬고, 명시적 나가기 외에는 지워지지 않았다(주원인)",
+    "정리된 방은 Worker가 소켓 업그레이드를 HTTP 404로 거절 → 브라우저에는 1006(네트워크 끊김)으로 보여 '다시 연결 중'이 끝없이 반복",
+    "방 닫힘(4004)·나감(4002)·잘못된 토큰(4001) 종료에서도 저장 좌석을 지우지 않음",
+    "PLAYING_IDLE_MS(24h) 설정이 코드에서 쓰이지 않아, 시간 제한 없는 경기에 화면만 열어 둔 방은 48h 상한까지 '진행 중'으로 남음",
+    "서버 수명 규칙(D-046: 빈 대기실·빈 경기·종료 방 정리, 관전 목록 3분 TTL, 디렉터리 6시간 정리)은 정상 동작 확인. 운영 데이터 삭제 작업은 필요 없음"
+  ],
+  "tests": [
+    { "name": "vitest 전체 1324(+신규 online-ghost-rooms 5, online-seat-refresh 2)", "result": "pass" },
+    { "name": "vitest online-worker BUG-ROOM (wrangler dev, workerd /seat)", "result": "pass" },
+    { "name": "npm run build", "result": "pass" },
+    { "name": "Playwright tests/ui/ghost-rooms.spec.ts desktop+mobile, node·workers 백엔드", "result": "pass" },
+    { "name": "Playwright 전체 샤드(CI)", "result": "not_run" }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR 생성, CI ci-result",
+    "독립 검증(총괄이 배정)",
+    "병합은 '검증 완료 PR 병합·배포 마무리' 스레드",
+    "배포 후 실서비스에서 /api/rooms/:code/seat 404·200 확인"
+  ],
+  "decisions": [
+    { "what": "저장 좌석 확인 API POST /api/rooms/:code/seat {token, leave?}, 토큰은 본문만, 기존 peek/join 속도 제한 재사용", "why": "방 요약(이름 목록)으로는 내 좌석인지 알 수 없고 다른 좌석 정보를 드러내지 않아야 함", "ref": "D-320" },
+    { "what": "PLAYING_IDLE_MS(기존 24h 설정값)를 경기 중 방치 만료에 적용", "why": "설정은 있었으나 미사용(만료 정책 오류). 미완료 경기는 기록이 없어 기록 삭제와 무관", "ref": "D-321" },
+    { "what": "5일 넘은 저장 좌석은 서버에 묻지 않고 제거, 서버에 묻지 못한 좌석은 남김", "why": "방 최대 수명 상한(ROOM_MAX_AGE_MS 허용 범위 4일)보다 길면 반드시 정리된 방. 추측으로 지우지 않음", "ref": "D-322" },
+    { "what": "목록에서 나가기는 대기실(좌석 반환)·종료 방(bye)만, 진행 중 경기는 들어가서 기권", "why": "목록 클릭 하나로 조용한 기권이 생기지 않게", "ref": "D-323" },
+    { "what": "정리된 방 소켓이 두 번 연속 열리지 않으면 HTTP로 좌석 확인 후 종료", "why": "HTTP 404 업그레이드는 브라우저에서 네트워크 끊김과 구분되지 않음. 일시적 끊김 복구는 유지", "ref": "D-324" }
+  ],
+  "approvals": [
+    { "item": "Worker 일반 코드(index.ts·host.ts)와 클라이언트만 변경, wrangler.toml·지급·권한 파일 불변 → 자동 배포 대상", "state": "not_needed" },
+    { "item": "운영 데이터 실제 삭제", "state": "not_needed (서버 자동 정리 정상, 유령은 기기 저장 좌석)" }
+  ],
+  "next_steps": ["PR 생성 후 총괄에게 독립 검증 요청"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-11-29T14:40:00Z"
+}
