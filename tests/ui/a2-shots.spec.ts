@@ -29,7 +29,7 @@ test("상점 상세 미리보기 스크린샷", async ({ page }, info) => {
   const tag = info.project.name;
   const detail = async (tab: RegExp, name: string, file: string, act?: () => Promise<void>) => {
     await page.getByRole("tab", { name: tab }).click();
-    await page.getByRole("button", { name: `${name} 자세히` }).click();
+    await page.getByRole("button", { name: `${name} 자세히`, exact: true }).click();
     const d = page.getByRole("dialog", { name: `${name} 상세` });
     if (act) await act();
     await page.waitForTimeout(900);
