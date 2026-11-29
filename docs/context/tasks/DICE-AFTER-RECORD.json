@@ -1,0 +1,57 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DICE-AFTER-RECORD",
+  "goal": "기록 연출 뒤 다음 턴 첫 굴림 주사위 미표시(P0, NEXT-2 ADDENDUM-4) 수정",
+  "cycle": "NEXT-2",
+  "track": "DICE-AFTER-RECORD",
+  "status": "in_progress",
+  "thread": "Fix dice vanishing and weak bounces",
+  "branch": "claude/project-thread-imdf13",
+  "prs": [
+    232
+  ],
+  "head": "b248e2f",
+  "last_success_step": "재현(main에서 1인·AI·온라인 실패), 수정, 재현 시험 통과",
+  "tests": [
+    {
+      "name": "tests/ui/dice-after-record.spec.ts desktop 10건·mobile 4건(수정 전 main에서 1인·AI·온라인 실패 확인, 화면 픽셀 확인 포함)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "DICE-RECOVERY"
+  ],
+  "remaining": [
+    "주사위 UI 회귀",
+    "PR CI",
+    "독립 검증",
+    "병합·Pages 배포",
+    "실기기 확인 — 미검증"
+  ],
+  "decisions": [
+    {
+      "what": "원인: 저절로 끝난 기록 연출의 useEffect cleanup(abort)이 다음 턴 첫 굴림 때 실행됨. 같은 커밋에서 useLayoutEffect(새 굴림)가 먼저 돌아, abort→clearAll이 #226에서 넣은 throwRef.finish로 새 굴림을 착지시키고 판을 비움 → 그 굴림 동안 주사위 미표시",
+      "why": "콘솔 추적: throw 4 직후 같은 ms에 clearAll(abort) → land, 다음 굴림은 정상. 0점(연출 없음) 뒤는 cleanup이 없어 정상 — 영상 증상과 일치",
+      "ref": "LESSONS L-12"
+    },
+    {
+      "what": "굴림 세대(throwGen)로 이전 턴의 정리가 새 굴림을 건드리지 못하게 하고, 자연 종료한 연출은 stopped로 표시",
+      "why": "공통 모듈(PhysicalDice) 한 곳 수정으로 모든 모드 해결, 연출·효과음·지연 변화 없음, 렌더러 재생성·2.5D 전환 없음",
+      "ref": "ADDENDUM-4 §5"
+    },
+    {
+      "what": "운영 실서비스 검사(1ffccbe, run 46312291053)의 주사위 선택 시험 1회 실패(주사위 하나가 안 보임)도 같은 원인으로 봄",
+      "why": "온라인 상대 기록 연출 뒤 내 첫 굴림 재현 시험이 main에서 실패, 수정 후 통과",
+      "ref": "tests/ui/dice-after-record.spec.ts"
+    }
+  ],
+  "approvals": [],
+  "next_steps": [
+    "PR → CI → 독립 검증 → 병합 → Pages"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-29T22:28:03Z"
+}
