@@ -1340,7 +1340,3 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 ## D-253. 하단 표시줄 높이는 `--match-bar-space`로 페이지 아래에 비워 둔다 (2026-11-29, NEXT-1 MOBILE-MATCH)
 
 **상태: 적용.** 표시줄이 보이는 동안 `html[data-match-bar]`와 `--match-bar-space`(표시줄 윗변~화면 아래 + 8px)를 걸고 `.app-shell` 아래 여백으로 쓴다. 게임 화면 주사위 트레이 높이 계산도 이 값을 뺀다. 상세 시트는 잠깐 여는 층이라 비워 두지 않는다. 공통 토큰 `--bottom-overlay-space`가 이 값을 따른다(MOBILE-LAND, D-249). **근거:** 내용을 `overflow: hidden`으로 감추지 않고, 페이지 마지막 버튼이 표시줄 위로 스크롤되어 올라올 수 있게 한다.
-
-## D-288. 게임 리뷰 페이지 골격: 슬롯 레이아웃과 공유 상태 (2026-11-29, REVIEW-2 REV-UI)
-
-**상태: 신규.** REVIEW-2(OWNER 2026-11-29 09:12 UTC 지시)의 요약·복기·튜토리얼 스레드가 같은 파일을 동시에 고치지 않도록 리뷰 페이지를 슬롯으로 나눈다. `src/review/ReviewLayout.tsx`는 데이터 없는 순수 배치로 toolbar → summary+verdict → status → breakdown → moments → flow+player → detail 순서(§12 모바일 읽기 순서와 같음)를 고정한다. 넓은 화면은 breakdown|moments, flow|player를 나란히 두고, flow|player 묶음은 기존 `.review-layout`·`.review-position` 클래스를 유지해 MOBILE-LAND 가로 규칙(D-251)이 그대로 적용된다. 상태(선택 장면, 보기, 기준 플레이어)는 페이지가 한 번만 가지고 `src/review/review-context.ts`의 `useReview()`로 각 구역에 준다. 간편 리뷰와 상세 분석을 오갈 때 같은 컴포넌트가 남아 선택 장면이 유지되고, 그래프는 왼쪽·복기 플레이어는 오른쪽으로 두 보기에서 같은 자리다(상세 보기 한 열 화면에서만 복기 플레이어를 긴 타임라인 위에 둔다). 튜토리얼 강조 대상은 `data-review-anchor`(summary·accuracy·luck·breakdown·moments·flow·player·controls·help) 하나씩. 파일 소유: 요약·한 줄 평가·결과 분해 = REV-UI(`src/review/summary/`), 주요 장면·복기 플레이어 = REV-SCENE, 튜토리얼·용어 도움말 = REV-EDU(`src/review/edu/`). **근거:** 분석 값·엔진·임계값은 건드리지 않는 순수 구조 변경이고, 병렬 PR의 충돌 범위를 각자 파일로 좁힌다. **검토한 대안:** 한 PR에서 전부 개편(검증 범위가 커지고 세 스레드가 직렬화), 화면 폭에 따라 다른 컴포넌트 렌더링(보기·회전 전환 시 상태 초기화).
