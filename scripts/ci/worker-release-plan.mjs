@@ -35,9 +35,26 @@ export const PACKAGE_INPUTS = ["package-lock.json", "package.json"];
 export const GUARDED = [
   /^worker\/wrangler\.toml$/, // bindings, DO migrations, security vars; plain [vars] edits are released automatically
   /^worker\/src\/admin\/roles\.ts$/, // admin roles and permissions (who may approve payouts) — permission change
-  // D-219 (owner 2026-11-29): payout and pricing IMPLEMENTATION files are released automatically after independent
-  // verification and CI. What they pay or charge stays bound to the approval ledger by the policy fingerprints, and
-  // the lines that wire the payout engine or read payout/security switches stay manual (guardedLine, RA-SO-4).
+  // Payout IMPLEMENTATION (#151 H-1, PR #171 verification H-1): a code change here can change what is paid without
+  // changing a policy fingerprint (e.g. a new grant in economy.ts, a reward rule outside the probe's range, a removed
+  // limit), so automatic verification cannot make it safe: it keeps the owner's manual approval (D-219).
+  /^worker\/src\/economy\.ts$/, // ledger, welcome/new-user grants, draw duplicates
+  /^worker\/src\/(grants|retention)\.ts$/, // non-match grant engine, retention payouts
+  /^worker\/src\/admin\/grant-port\.ts$/, // admin payouts
+  /^src\/economy\/live\/rewards\.ts$/, // match rewards, quests, achievements
+  /^src\/economy\/retention\/policy\.ts$/, // attendance / streak amounts
+  /^src\/daily\/contract\.ts$/, // daily reward approval
+  // D-219 (owner 2026-11-29): pricing and catalog code (live/config, catalog, draw, seasons, content items) is released
+  // automatically after independent verification and CI; prices are recorded by the catalog fingerprint.
+];
+/**
+ * D-219: payout code behind a payout switch is guarded only while that switch is on (in the active release or in
+ * this commit). While it is off the code cannot pay, so it is released automatically (PR #171 verification H-1).
+ */
+export const SWITCHED_GUARDS = [
+  { file: /^worker\/src\/guest-wallet\.ts$/, switches: ["GUEST_WALLET", "OFFLINE_REWARDS"] }, // guest wallet trust/welcome/merge
+  { file: /^worker\/src\/offline-play\.ts$/, switches: ["OFFLINE_REWARDS"] }, // offline tickets and replay
+  { file: /^src\/economy\/live\/offline\.ts$/, switches: ["OFFLINE_REWARDS"] }, // offline amounts
 ];
 /**
  * The policy approval ledger (D-143). D-219: a change to it is no longer a guarded input; each entry must carry owner
@@ -53,6 +70,8 @@ export const WRANGLER = "worker/wrangler.toml";
 export const GUARDED_VARS = ["ALLOWED_ORIGINS", "APP_URL", "ADMIN_APPROVAL", "DAILY_SECRET_FROM", "FRIEND_RESIDUE_CLEANUP"];
 // D-143 names any variable containing KEY (RA-SO-4: was only `_KEY$|^KEY_`); OIDC/ISSUER cover the sign-in issuer.
 const SECRET_LIKE = /SECRET|TOKEN|PASSWORD|CREDENTIAL|PRIVATE|KEY|ACCOUNT|AUTH|ORIGIN|URL|CLEANUP|DELETE|PURGE|WIPE|ERASE|RESIDUE|CLIENT|OIDC|ISSUER/;
+/** D-219 (PR #171 verification L-2): an UNKNOWN variable named like a permission or bypass is never automatic. */
+const PERMISSION_LIKE = /ADMIN|ROLE|OWNER|PERMISSION|BYPASS|SKIP|ALLOW/;
 /** Worker secrets set in the Cloudflare dashboard (never in wrangler.toml). */
 export const KNOWN_SECRETS = ["ADMIN_ACCOUNTS", "AUTH_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "DAILY_SECRET", "DAILY_SECRET_PREVIOUS"];
 const flag = (...values) => (v) => values.includes(v);
@@ -167,7 +186,7 @@ export function configChange(before, after) {
   if (removed.length) return { kind: "guarded", vars: names, migrations, reason: `variables removed (${removed.join(", ")}); --keep-vars keeps them live` };
   // D-219: allow-listed flags and limits keep their rules; any OTHER plain variable (not security-like, a short plain
   // value) may be added or changed automatically. Policy switches are checked against the ledger as well.
-  const outside = names.filter((k) => (AUTO_VARS[k] ? !AUTO_VARS[k](b.vars.get(k)) : !PLAIN_VALUE.test(b.vars.get(k)) || KNOWN_SECRETS.includes(k)));
+  const outside = names.filter((k) => (AUTO_VARS[k] ? !AUTO_VARS[k](b.vars.get(k)) : !PLAIN_VALUE.test(b.vars.get(k)) || KNOWN_SECRETS.includes(k) || PERMISSION_LIKE.test(k)));
   if (outside.length) return { kind: "guarded", vars: names, migrations, reason: `variables outside the automatic rules or their bounds (${outside.join(", ")})` };
   if (migrations.length) return { kind: "migration", vars: names, migrations };
   if (names.length === 0) return { kind: "same", vars: [], migrations: [] };
@@ -277,7 +296,23 @@ export function planRelease(changed, inputs, readConfig) {
   const set = new Set(inputs);
   const worker = changed.filter((f) => set.has(f));
   const vars = [], migrations = [];
+  let switchOn = null; // lazily: is any of these switches on before or after (unreadable ⇒ on, fail closed)
+  const switched = (names) => {
+    if (!readConfig) return true;
+    try {
+      switchOn ??= (() => {
+        const { before, after } = readConfig(WRANGLER);
+        const b = tomlVars(before), a = tomlVars(after);
+        return (name) => !b || !a || b.get(name) === "on" || a.get(name) === "on";
+      })();
+    } catch {
+      return true;
+    }
+    return names.some((n) => switchOn(n));
+  };
   const guarded = worker.filter((f) => {
+    const sw = SWITCHED_GUARDS.find((g) => g.file.test(f));
+    if (sw && switched(sw.switches)) return true;
     if (!GUARDED.some((re) => re.test(f))) {
       if (!SOURCE.test(f)) return false;
       if (!readConfig) return true; // RA-SO-4: cannot compare the guarded lines (fail closed)
@@ -358,6 +393,7 @@ export const RELEASE_CONTROLS = [
   "scripts/ci/worker-artifact.mjs",
   "scripts/ci/worker-public-checks.mjs",
   "scripts/ci/release-review.mjs",
+  "scripts/ci/release-controls.mjs",
   ".github/workflows/deploy-online-worker-auto.yml",
   ".github/workflows/deploy-online-worker.yml",
   ".github/workflows/policy-approval.yml",

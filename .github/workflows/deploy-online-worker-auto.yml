@@ -101,6 +101,33 @@ jobs:
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/ci/auto-deploy-online-worker.mjs lock
+      # D-219 (PR #171 verification H-2): the release controls are compared by the code of the last OWNER-APPROVED
+      # manual release, checked out in its own worktree; the candidate's code cannot shorten the list or skip the check.
+      # The approved commit is found here, from GitHub's own approval records (a run of the manual workflow on main, first
+      # attempt, approved in worker-production-approval), not by the candidate's scripts. This step is the trust root:
+      # changing it needs review (owner setting: CODEOWNERS / ruleset for the deploy workflows). Read-only.
+      - name: Check the release controls with the approved release's own code
+        if: steps.switch.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          api() { curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$REPO/$1"; }
+          approved=""
+          for id in $(api "actions/workflows/deploy-online-worker.yml/runs?branch=main&event=workflow_dispatch&per_page=30" |
+                jq -r '.workflow_runs[] | select(.run_attempt == 1 and .path == ".github/workflows/deploy-online-worker.yml") | .id'); do
+            if api "actions/runs/$id/approvals" | jq -e 'any(.[]; .state == "approved" and any(.environments[]; .name == "worker-production-approval"))' > /dev/null; then
+              approved=$(api "actions/runs/$id" | jq -r '.head_sha'); break
+            fi
+          done
+          [[ "$approved" =~ ^[0-9a-f]{40}$ ]] || { echo 'No owner-approved manual release found: release with the manual workflow.'; exit 1; }
+          git merge-base --is-ancestor "$approved" "$HEAD_SHA" || { echo "The approved release $approved is not an ancestor of $HEAD_SHA: use the manual workflow."; exit 1; }
+          git worktree add --quiet --detach "$RUNNER_TEMP/approved-release" "$approved"
+          check="$RUNNER_TEMP/approved-release/scripts/ci/release-controls.mjs"
+          [ -f "$check" ] || { echo "The approved release $approved predates this check: release once with the manual workflow."; exit 1; }
+          node "$check" "$approved" "$HEAD_SHA"
       - name: Plan, release and record the yachtlab-online Worker
         id: release
         if: steps.switch.outputs.enabled == 'true'

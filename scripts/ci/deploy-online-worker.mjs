@@ -53,9 +53,10 @@ const git = (...args) => spawnSync("git", args, { encoding: "utf8", stdio: ["ign
  * necessarily the tip. A merge while a release waits for approval no longer stops it: this release writes the reviewed
  * commit and the automatic run queued behind it (same concurrency group) releases the newer commits.
  */
+const fetchMain = () => git("fetch", "--quiet", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main").status === 0;
+const inMain = (sha) => git("merge-base", "--is-ancestor", sha, "refs/remotes/origin/main").status === 0;
 function onMain(sha) {
-  if (git("fetch", "--quiet", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main").status !== 0) return false;
-  return git("merge-base", "--is-ancestor", sha, "refs/remotes/origin/main").status === 0;
+  return fetchMain() && inMain(sha);
 }
 /**
  * The live Pages build is compatible when it is the reviewed commit or a later commit of main (Pages is released
@@ -68,9 +69,11 @@ function pagesCompatible(build, exact = pagesBuild) {
 
   const prefix = build.split("-")[0];
   if (commit.startsWith(prefix)) return true;
+  // fetch FIRST: Pages may have moved to a main commit merged during this release (PR #171 verification M-3)
+  if (!fetchMain()) return false;
   const resolved = git("rev-parse", "--verify", "--quiet", `${prefix}^{commit}`);
   const pagesCommit = resolved.status === 0 ? resolved.stdout.trim() : "";
-  return /^[0-9a-f]{40}$/.test(pagesCommit) && git("merge-base", "--is-ancestor", commit, pagesCommit).status === 0 && onMain(pagesCommit);
+  return /^[0-9a-f]{40}$/.test(pagesCommit) && pagesCommit.startsWith(prefix) && git("merge-base", "--is-ancestor", commit, pagesCommit).status === 0 && inMain(pagesCommit);
 }
 
 /**

@@ -23,9 +23,12 @@ const keyOf = (kind, name, entry) => `${kind}\u0000${name}\u0000${canonical(entr
  * @param ledger        the candidate's ledger
  * @param manualLedger  the ledger at the last owner-approved manual release commit (or null)
  * @param get           async (path) => GitHub API JSON under /repos/<repo>; throws on errors
+ * @param sameWorkflow  (sha) => whether the Policy approval workflow file at `sha` (the approval run's commit) is
+ *                      byte-identical to the one of the last owner-approved manual release (PR #171 verification L-4);
+ *                      missing ⇒ no run counts (fail closed)
  * @returns {{ trusted: (kind, name, entry) => boolean, evidence: string[] }}
  */
-export async function ledgerTrust(ledger, manualLedger, get) {
+export async function ledgerTrust(ledger, manualLedger, get, sameWorkflow = () => false) {
   const ok = new Set();
   const evidence = [];
   const lists = [...Object.entries(ledger?.groups ?? {}).map(([n, l]) => ["group", n, l]), ...Object.entries(ledger?.vars ?? {}).map(([n, l]) => ["var", n, l])];
@@ -37,7 +40,7 @@ export async function ledgerTrust(ledger, manualLedger, get) {
         continue;
       }
       const run = entry?.approval?.run;
-      if (Number.isSafeInteger(run) && (await approvedRun(get, run, approvalTitle(kind, name, entry)))) {
+      if (Number.isSafeInteger(run) && (await approvedRun(get, run, approvalTitle(kind, name, entry), sameWorkflow))) {
         ok.add(keyOf(kind, name, entry));
         evidence.push(`${approvalInput(kind, name, entry).slice(0, 40)}… approved in Policy approval run ${run}`);
       }
@@ -46,11 +49,13 @@ export async function ledgerTrust(ledger, manualLedger, get) {
   return { trusted: (kind, name, entry) => ok.has(keyOf(kind, name, entry)), evidence };
 }
 
-export async function approvedRun(get, id, title) {
+export async function approvedRun(get, id, title, sameWorkflow = () => false) {
   try {
     const run = await get(`/actions/runs/${id}`);
     if (run?.path !== `.github/workflows/${APPROVAL_WORKFLOW}` || run.head_branch !== "main" || run.event !== "workflow_dispatch") return false;
     if (run.run_attempt !== 1 || run.status !== "completed" || run.conclusion !== "success" || run.display_title !== title) return false;
+    // the run's own workflow must be the approved one (a weakened copy merged later proves nothing)
+    if (!/^[0-9a-f]{40}$/.test(run.head_sha ?? "") || sameWorkflow(run.head_sha) !== true) return false;
     const approvals = await get(`/actions/runs/${id}/approvals`);
     return Array.isArray(approvals) && approvals.some((a) => a?.state === "approved" && (a.environments ?? []).some((e) => e?.name === APPROVAL_ENVIRONMENT));
   } catch {

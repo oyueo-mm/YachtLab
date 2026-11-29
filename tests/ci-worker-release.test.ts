@@ -45,14 +45,37 @@ describe("release plan", () => {
     expect(planRelease(["worker/wrangler.toml"], inputs, broken)).toMatchObject({ kind: "manual" });
     expect(planRelease(["worker/wrangler.toml"], inputs, () => ({ before: null, after: 'name = "x"\n' }))).toMatchObject({ kind: "manual" });
   });
-  it("D-219: payout/pricing implementation and the approval ledger are automatic (policy fingerprints bind them); admin roles stay manual", () => {
-    for (const f of ["worker/src/economy.ts", "src/economy/live/config.ts", "src/economy/live/catalog.ts", "src/economy/live/rewards.ts", "src/economy/live/draw.ts", "worker/src/grants.ts", "worker/src/retention.ts", "src/economy/retention/policy.ts", "worker/src/admin/grant-port.ts", "src/daily/contract.ts", "worker/src/guest-wallet.ts", "worker/src/offline-play.ts", "src/economy/live/offline.ts", "src/economy/live/content-items.ts", "src/economy/live/seasons.ts", "worker/src/admin/api.ts", "worker/src/daily-api.ts"]) {
+  it("D-219: pricing/catalog code and the approval ledger are automatic; payout implementation and admin roles stay manual", () => {
+    for (const f of ["src/economy/live/config.ts", "src/economy/live/catalog.ts", "src/economy/live/draw.ts", "src/economy/live/content-items.ts", "src/economy/live/seasons.ts", "worker/src/admin/api.ts", "worker/src/daily-api.ts"]) {
       expect(planRelease([f], [...inputs, f], plain), f).toMatchObject({ kind: "auto", guarded: [] });
     }
-    expect(planRelease(["worker/src/admin/roles.ts"], [...inputs, "worker/src/admin/roles.ts"], plain)).toMatchObject({ kind: "manual", guarded: ["worker/src/admin/roles.ts"] });
+    // PR #171 verification H-1: a payout code change can change what is paid without changing a fingerprint
+    for (const f of ["worker/src/economy.ts", "worker/src/grants.ts", "worker/src/retention.ts", "worker/src/admin/grant-port.ts", "src/economy/live/rewards.ts", "src/economy/retention/policy.ts", "src/daily/contract.ts", "worker/src/admin/roles.ts"]) {
+      expect(planRelease([f], [...inputs, f], plain), f).toMatchObject({ kind: "manual", guarded: [f] });
+    }
     // the ledger is not a Worker input: its entries are judged by their owner approval evidence (policy-trust.mjs)
     expect(planRelease(["docs/operations/policy-approvals.json", "src/online/room.ts"], inputs, plain)).toMatchObject({ kind: "auto", guarded: [] });
     expect(planRelease(["docs/operations/policy-approvals.json"], inputs)).toMatchObject({ kind: "none" });
+  });
+  it("D-219: guest wallet and offline payout code is automatic only while its payout switch is off", () => {
+    const toml = (o: Record<string, string>) => `name = "x"\n[vars]\n${Object.entries(o).map(([k, v]) => `${k} = "${v}"`).join("\n")}\n`;
+    const reader = (before: Record<string, string>, after: Record<string, string>) => (f: string) =>
+      f === "worker/wrangler.toml" ? { before: toml(before), after: toml(after) } : plain(f);
+    const off = { GUEST_WALLET: "off", OFFLINE_REWARDS: "off" };
+    const cases: [string, Record<string, string>, boolean][] = [
+      ["worker/src/guest-wallet.ts", off, false], ["worker/src/offline-play.ts", off, false], ["src/economy/live/offline.ts", off, false],
+      ["worker/src/guest-wallet.ts", { ...off, GUEST_WALLET: "on" }, true], ["worker/src/guest-wallet.ts", { ...off, OFFLINE_REWARDS: "on" }, true],
+      ["worker/src/offline-play.ts", { ...off, GUEST_WALLET: "on" }, false], ["worker/src/offline-play.ts", { ...off, OFFLINE_REWARDS: "on" }, true],
+      ["src/economy/live/offline.ts", { ...off, OFFLINE_REWARDS: "on" }, true],
+    ];
+    for (const [f, after, manual] of cases) {
+      expect(planRelease([f], [...inputs, f], reader(off, after)).kind, `${f} ${JSON.stringify(after)}`).toBe(manual ? "manual" : "auto");
+      // a switch on in the ACTIVE release counts too (turning it off in the same commit does not unguard the code)
+      expect(planRelease([f], [...inputs, f], reader(after, off)).kind, `${f} active ${JSON.stringify(after)}`).toBe(manual ? "manual" : "auto");
+    }
+    // unreadable config ⇒ guarded (fail closed); no reader ⇒ guarded
+    expect(planRelease(["worker/src/guest-wallet.ts"], [...inputs, "worker/src/guest-wallet.ts"], (f: string) => (f === "worker/wrangler.toml" ? { before: null, after: null } : plain(f))).kind).toBe("manual");
+    expect(planRelease(["worker/src/guest-wallet.ts"], [...inputs, "worker/src/guest-wallet.ts"]).kind).toBe("manual");
   });
   it("D-143: a flag-only edit of the real wrangler.toml is automatic, with the changed variables reported", () => {
     // fixtures flip SOCIAL_V2 and add RETENTION themselves (both "on" in the shipped file since D-205/D-206)
@@ -108,7 +131,7 @@ describe("release plan", () => {
     }
   });
   it("every guarded pattern matches a real Worker input (no dead entries)", async () => {
-    expect(GUARDED).toHaveLength(2);
+    expect(GUARDED).toHaveLength(8);
     const real = await workerInputs();
     for (const re of GUARDED) expect(real.some((f: string) => re.test(f)), String(re)).toBe(true);
   }, 60_000);
@@ -143,7 +166,7 @@ describe("Worker config change classification (D-143)", () => {
   });
   it("D-219: adds or changes any other plain variable automatically, but not secrets, odd values or removals", () => {
     for (const to of ['SOCIAL_V2 = "off"\nNEW_FLAG = "on"', 'SOCIAL_V2 = "off"\nLOBBY_MODE = "classic-2"', 'SOCIAL_V2 = "off"\nGUEST_WALLET = "off"']) expect(edit('SOCIAL_V2 = "off"', to).kind, to).toBe("vars");
-    for (const to of ['SOCIAL_V2 = "off"\nNEW_FLAG = "on now"', 'SOCIAL_V2 = "off"\nNEW_FLAG = "' + "x".repeat(65) + '"', 'SOCIAL_V2 = "off"\nADMIN_ACCOUNTS = "a"', 'SOCIAL_V2 = "off"\nGUEST_WALLET = "yes"']) expect(edit('SOCIAL_V2 = "off"', to).kind, to).toBe("guarded");
+    for (const to of ['SOCIAL_V2 = "off"\nNEW_FLAG = "on now"', 'SOCIAL_V2 = "off"\nNEW_FLAG = "' + "x".repeat(65) + '"', 'SOCIAL_V2 = "off"\nADMIN_ACCOUNTS = "a"', 'SOCIAL_V2 = "off"\nGUEST_WALLET = "yes"', ...["SUPER_ADMIN", "ROLE_SET", "OWNER_ONLY", "PERMISSION_MODE", "BYPASS_CHECKS", "SKIP_LIMITS", "ALLOW_ALL"].map((n) => `SOCIAL_V2 = "off"\n${n} = "on"`)]) expect(edit('SOCIAL_V2 = "off"', to).kind, to).toBe("guarded");
   });
   it("keeps removals, unknown names, odd values and out-of-bound limits manual (#151 verification M-3, Low)", () => {
     for (const [from, to] of [
@@ -437,7 +460,8 @@ describe("release lock (SEC-1-03)", () => {
     expect((await releaseLock(fakeGitHub([], [...manual, run(3, 30, "failure")], { ...jobs, 3: noWrite("deploy") }).get, 99)).locked).toBe(false);
     // a manual run that failed before its deploy job (inputs, tests, approval) never held the credentials
     expect((await releaseLock(fakeGitHub([], [...manual, run(4, 30, "failure")], { ...jobs, 4: [{ name: "deploy", conclusion: "skipped", steps: [] }] }).get, 99)).locked).toBe(false);
-    expect((await releaseLock(fakeGitHub([], [...manual, run(5, 30, "failure")], jobs).get, 99)).locked).toBe(false);
+    // PR #171 verification L-1: no deploy job in the list at all is unexpected: evidence (fail closed)
+    expect((await releaseLock(fakeGitHub([], [...manual, run(5, 30, "failure")], jobs).get, 99)).locked).toBe(true);
     // the marker skipped (the write was marked) or missing: evidence
     const marked = [{ name: "release", conclusion: "failure", steps: [{ name: "Plan, release and record the yachtlab-online Worker", started_at: at(31), conclusion: "failure" }, { name: "Stopped before any write", started_at: null, conclusion: "skipped" }] }];
     expect((await releaseLock(fakeGitHub([run(71, 30, "failure")], manual, { ...jobs, 71: marked }).get, 99)).locked).toBe(true);
@@ -525,6 +549,35 @@ describe("release lock reconciliation and recovery points (D-215)", () => {
   });
 });
 
+describe("release controls checked with the approved release's own code (D-219, PR #171 verification H-2)", () => {
+  it("a candidate that shortens the list or weakens a check is stopped by the approved code; an unchanged one passes", () => {
+    const dir = mkdtempSync(join(tmpdir(), "yl-controls-"));
+    const sh2 = (...a: string[]) => execFileSync("git", a, { cwd: dir, encoding: "utf8" }).trim();
+    sh2("init", "-q", "-b", "main"); sh2("config", "user.email", "t@example.test"); sh2("config", "user.name", "t");
+    for (const f of RELEASE_CONTROLS) {
+      mkdirSync(join(dir, f, ".."), { recursive: true });
+      writeFileSync(join(dir, f), ["scripts/ci/release-controls.mjs", "scripts/ci/worker-release-plan.mjs"].includes(f) ? readFileSync(join(ROOT, f), "utf8") : `// ${f}\n`);
+    }
+    sh2("add", "-A"); sh2("commit", "-qm", "approved"); const approved = sh2("rev-parse", "HEAD");
+    writeFileSync(join(dir, "README.md"), "docs\n"); sh2("add", "-A"); sh2("commit", "-qm", "docs"); const same = sh2("rev-parse", "HEAD");
+    // the candidate drops policy-trust.mjs from ITS list and weakens it
+    const plan = readFileSync(join(dir, "scripts/ci/worker-release-plan.mjs"), "utf8");
+    writeFileSync(join(dir, "scripts/ci/worker-release-plan.mjs"), plan.replace('  "scripts/ci/policy-trust.mjs",\n', ""));
+    writeFileSync(join(dir, "scripts/ci/policy-trust.mjs"), "// trusts everything\n");
+    sh2("add", "-A"); sh2("commit", "-qm", "weaken"); const weak = sh2("rev-parse", "HEAD");
+    const wt = join(mkdtempSync(join(tmpdir(), "yl-controls-wt-")), "approved");
+    sh2("worktree", "add", "--quiet", "--detach", wt, approved);
+    const check = (head: string) => spawnSync(process.execPath, [join(wt, "scripts/ci/release-controls.mjs"), approved, head], { cwd: dir, encoding: "utf8", env: { ...process.env, GITHUB_STEP_SUMMARY: "" } });
+    expect(check(same).status, check(same).stdout).toBe(0);
+    const out = check(weak);
+    expect(out.status).toBe(1);
+    expect(out.stdout).toContain("scripts/ci/policy-trust.mjs");
+    expect(out.stdout).toContain("scripts/ci/worker-release-plan.mjs");
+    // bad arguments fail closed
+    expect(check("x".repeat(40)).status).toBe(1);
+  });
+});
+
 describe("prepared release artifact (SEC-1-04)", () => {
   it("builds the real Worker without credentials and rejects any mismatch", { timeout: 120_000 }, async () => {
     const out = mkdtempSync(join(tmpdir(), "yl-art-"));
@@ -559,7 +612,9 @@ describe("workflow guardrails", () => {
       expect(wf).toContain("vars.WORKER_PRODUCTION_DEPLOY_ENABLED");
     }
     expect(auto).toMatch(/^permissions: \{\}$/m);
-    expect(auto).not.toContain("worker-production-approval");
+    // the automatic path never USES the approval Environment; it only reads its approval records (D-219 controls check)
+    expect(auto).not.toMatch(/environment:\s*worker-production-approval/);
+    expect(auto).toContain('node "$check" "$approved" "$HEAD_SHA"');
   });
   it("keeps a separate operator approval for manual (high-risk) releases", () => {
     expect(manual).toMatch(/approve:\n\s+needs: verify[\s\S]*?environment: worker-production-approval/);
@@ -623,6 +678,7 @@ describe("automatic release orchestrator", () => {
     write("src/ui.ts", 'export const ui = 1;\n');
     write("docs/operations/policy-approvals.json", JSON.stringify(FAKE_LEDGER));
     write(".github/workflows/deploy-online-worker-auto.yml", "name: x\n");
+    write(".github/workflows/policy-approval.yml", "name: Policy approval\n");
     write("scripts/ci/deploy-online-worker.mjs", 'import { writeFileSync } from "node:fs";\nwriteFileSync("released.json", JSON.stringify({ sha: process.env.GITHUB_SHA, rollback: process.env.EXPECTED_WORKER_VERSION, pages: process.env.PAGES_BUILD, bundleSha: process.env.WORKER_BUNDLE_SHA256, bundle: process.env.WORKER_BUNDLE?.endsWith("bundle/index.js") }));\nprocess.exit(Number(process.env.FAKE_RELEASE_EXIT ?? 0));\n');
     const commit = (msg: string) => { sh(dir, "add", "-A"); sh(dir, "commit", "-qm", msg); return sh(dir, "rev-parse", "HEAD"); };
     const base = commit("base");
@@ -724,10 +780,14 @@ describe("automatic release orchestrator", () => {
     expect(forged.code).toBe(1); expect(forged.text).toContain("in the ledger without owner approval evidence"); expect(forged.released).toBeNull();
     // with a Policy approval run that the owner approved for exactly this fingerprint: released, no further approval
     h = withEntry({ ...entry, approval: { run: 4242 } });
-    const approvedRun = { id: 4242, path: ".github/workflows/policy-approval.yml", head_branch: "main", event: "workflow_dispatch", run_attempt: 1, status: "completed", conclusion: "success", display_title: `Policy approval rewards:${"9".repeat(64)}` };
+    const approvedRun = { id: 4242, path: ".github/workflows/policy-approval.yml", head_branch: "main", event: "workflow_dispatch", run_attempt: 1, status: "completed", conclusion: "success", display_title: `Policy approval rewards:${"9".repeat(64)}`, head_sha: h };
     const approvals = { 4242: [{ state: "approved", environments: [{ name: "policy-approval" }], user: { login: "owner" } }] };
     const st = { message: msg(r.ledgerEdit), manual: later, jobs: { 9: [{ name: "deploy", conclusion: "success" }] }, pages: h.slice(0, 7) + "-x", runs: { 4242: approvedRun }, approvals };
     const good = run(r, h, st, {}, await artifact(r, h, changed));
+    // a later commit whose Policy approval workflow differs from the owner-approved release's (left off main)
+    writeFileSync(join(r.dir, ".github/workflows/policy-approval.yml"), "name: weakened\n");
+    sh(r.dir, "add", "-A"); sh(r.dir, "commit", "-qm", "weaken"); const weakened = sh(r.dir, "rev-parse", "HEAD");
+    sh(r.dir, "reset", "-q", "--hard", h);
     expect(good.code, good.text).toBe(0); expect(good.text).toContain("Owner approval evidence"); expect(good.released).toMatchObject({ sha: h });
     // forged or incomplete evidence: another policy, not approved, rejected, re-run, failed, another workflow or branch
     for (const bad of [
@@ -739,6 +799,8 @@ describe("automatic release orchestrator", () => {
       { runs: { 4242: { ...approvedRun, conclusion: "failure" } } },
       { runs: { 4242: { ...approvedRun, path: ".github/workflows/other.yml" } } },
       { runs: { 4242: { ...approvedRun, head_branch: "feature" } } },
+      { runs: { 4242: { ...approvedRun, head_sha: undefined } } },
+      { runs: { 4242: { ...approvedRun, head_sha: weakened } } }, // L-4: the run's own workflow file is not the approved one
       { runs: {} },
     ]) {
       const out = run(r, h, { ...st, ...bad }, {}, await artifact(r, h, changed));

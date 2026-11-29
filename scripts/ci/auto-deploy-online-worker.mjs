@@ -30,7 +30,7 @@ import { spawnSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { RELEASE_CONTROLS, deployedCommit, gitConfigReader, planRelease, tomlVars } from "./worker-release-plan.mjs";
 import { LEDGER, checkPolicy } from "./policy-gate.mjs";
-import { ledgerTrust } from "./policy-trust.mjs";
+import { APPROVAL_WORKFLOW, ledgerTrust } from "./policy-trust.mjs";
 import { reconcilable, releaseLock } from "./worker-release-lock.mjs";
 import { PAGES_URL, publicChecks } from "./worker-public-checks.mjs";
 import { verify } from "./worker-artifact.mjs";
@@ -159,7 +159,10 @@ try {
   const ledger = parse(atHead(LEDGER));
   const vars = tomlVars(atHead("worker/wrangler.toml"));
   if (!vars) throw new Stop("The Worker config of this commit could not be read strictly. Use the manual workflow.");
-  const trust = await ledgerTrust(ledger, parse(fileAt(manualSha, LEDGER)), github);
+  const APPROVAL_FILE = `.github/workflows/${APPROVAL_WORKFLOW}`;
+  const approvedWorkflow = fileAt(manualSha, APPROVAL_FILE);
+  const sameWorkflow = (sha) => approvedWorkflow !== null && fileAt(sha, APPROVAL_FILE) === approvedWorkflow;
+  const trust = await ledgerTrust(ledger, parse(fileAt(manualSha, LEDGER)), github, sameWorkflow);
   const policy = checkPolicy(artifact.policy, vars, ledger, trust.trusted);
   if (!policy.ok) throw new Stop(`Economy or reward policy is not approved by the owner (${policy.problems.join("; ")}). Ask the owner to approve the policy once with the Policy approval workflow and record its run in ${LEDGER} (approval.run).`);
 

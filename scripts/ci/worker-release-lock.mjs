@@ -146,8 +146,9 @@ export async function lockReason(get, workflow, run) {
       // D-219: a failure that provably wrote nothing is not lock evidence: every later run re-checks everything
       const job = (await jobs(get, run.id)).find((j) => j.name === RELEASE_JOBS[workflow]);
       if ((job?.steps ?? []).some((s) => s.name === NO_WRITE_STEP && s.conclusion === "success")) return null;
-      // a manual run that failed before its deploy job ran (inputs, tests, approval) never held the credentials
-      if (workflow === MANUAL_WORKFLOW && (!job || job.conclusion === "skipped" || !stepStarted(job, RELEASE_STEPS[workflow]))) return null;
+      // a manual run that failed before its deploy job ran (inputs, tests, approval) never held the credentials;
+      // a missing deploy job (unexpected job list) is evidence (fail closed, PR #171 verification L-1)
+      if (workflow === MANUAL_WORKFLOW && job && (job.conclusion === "skipped" || !stepStarted(job, RELEASE_STEPS[workflow]))) return null;
     }
     if (workflow === AUTO_WORKFLOW && run.conclusion === "failure") {
       // D-215: stopped at its own lock check, before the release step: it only repeats the existing evidence
