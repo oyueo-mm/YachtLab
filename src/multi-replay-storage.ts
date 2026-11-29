@@ -35,3 +35,8 @@ export async function renameMultiReplay(replay: MultiReplay, title: string) {
   if (!title.trim()) throw Error("기보 이름을 입력해주세요.");
   await saveMultiReplay({ ...replay, metadata: { ...replay.metadata, name: title.trim().slice(0, 80) } });
 }
+/** One saved replay by id (REC-SYNC kibo upload); undefined when this device does not have it. */
+export async function getMultiReplay(id: string) {
+  const replay = await transaction("readonly", (store) => store.get(id));
+  return replay ? validateMultiReplay(replay) : undefined;
+}
