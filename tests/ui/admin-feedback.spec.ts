@@ -64,7 +64,7 @@ test("admin console: dashboard, members and writes-off banner", async ({ page },
 test("suggestion board renders HTML in posts as plain text and links as text", async ({ page }) => {
   await mock(page, { admin: false });
   await page.goto(`./?online-server=${SERVER}#suggestions`);
-  await expect(page.getByRole("heading", { name: "서비스 제안" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "제안 및 건의" })).toBeVisible();
   await page.locator(".eng-item").first().click();
   await expect(page.locator(".eng-detail h1")).toHaveText(XSS);
   await expect(page.locator(".eng-detail img, .eng-detail script, .eng-detail a")).toHaveCount(0);
