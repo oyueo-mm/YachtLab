@@ -25,6 +25,8 @@ export type ClientMessage =
   | { t: "hold"; keep: number[]; n?: number }
   /** Preset chat line or emote, by catalog id only (src/social/catalog.ts). Never free text. */
   | { t: "say"; id: string }
+  /** The player changed what they wear: re-read it from the account (never taken from the client). */
+  | { t: "look" }
   /** After a match: ask for / take back / turn down a rematch in the same room. */
   | { t: "rematch"; op: RematchOp }
   /** Leave a finished room for good (no rematch with this seat any more). */
@@ -156,6 +158,8 @@ export function parseClientMessage(data: string): ClientMessage | null {
     case "say":
       if (typeof raw.id !== "string" || raw.id.length > 40) return null;
       return { t: "say", id: raw.id };
+    case "look":
+      return { t: "look" };
     case "rematch":
       if (raw.op !== "request" && raw.op !== "cancel" && raw.op !== "decline" && raw.op !== "start") return null;
       return { t: "rematch", op: raw.op };

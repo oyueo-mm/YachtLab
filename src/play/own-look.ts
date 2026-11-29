@@ -10,14 +10,15 @@ import { session } from "../identity/account-client";
  */
 const KEY = "yachtlab.own-look.v1";
 type Cached = { account: string; look: PublicLook };
+/** A signed-out browser with a guest wallet keeps its own equipped look under this key (BUG-CHAT-EQUIP). */
+const GUEST_KEY = "guest";
 const accountOf = (s: string | null) => (s ? s.split(".")[1] ?? null : null);
 let current: PublicLook = read();
 const listeners = new Set<() => void>();
 
 function read(): PublicLook {
   try {
-    const account = accountOf(session());
-    if (!account) return GUEST_LOOK;
+    const account = accountOf(session()) ?? GUEST_KEY;
     const raw = JSON.parse(localStorage.getItem(KEY) ?? "null") as Cached | null;
     return raw && raw.account === account ? sanitizeLook(raw.look) : GUEST_LOOK;
   } catch {
@@ -26,12 +27,13 @@ function read(): PublicLook {
 }
 /** Called with the latest economy snapshot look (or null when signed out). */
 export function setOwnLook(look: PublicLook | null) {
-  const account = accountOf(session());
-  // No snapshot yet (offline, server unreachable): a signed-in player keeps the cached look.
+  const member = accountOf(session());
+  const account = member ?? (look ? GUEST_KEY : null);
+  // No snapshot yet (offline, server unreachable): the player keeps the cached look of this account / guest wallet.
   const next = look && account ? sanitizeLook(look) : account ? read() : GUEST_LOOK;
   try {
     if (look && account) localStorage.setItem(KEY, JSON.stringify({ account, look: next } satisfies Cached));
-    else if (!account) localStorage.removeItem(KEY);
+    else if (!account) localStorage.removeItem(KEY); // signed out without a guest wallet: nothing to keep
   } catch {
     /* storage blocked: memory only */
   }
