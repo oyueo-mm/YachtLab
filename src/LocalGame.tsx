@@ -23,6 +23,8 @@ import { QuickPicks } from "./QuickPicks";
 import MobileQuickScore from "./MobileQuickScore";
 import { saveMultiReplay } from "./multi-replay-storage";
 import { categories, total, names as categoryNames, type Action, type Category } from "./engine";
+import { RULES_ID } from "./identity/records";
+import { saveLocalMatchRecord } from "./local-records/storage";
 import { useGameShortcuts } from "./ui/shortcuts";
 import { useGameSounds, useThrowGesture } from "./game-feel";
 import { Celebrate } from "./ui/Celebrate";
@@ -112,6 +114,14 @@ export default function LocalGame({
       if (action.type === "roll") setRollEvent((n) => n + 1);
       if (next.finalState.done && !state.done) {
         void saveMultiReplay(next).catch((e) => setError("기보 자동 저장 실패: " + (e instanceof Error ? e.message : String(e))));
+        // REC-SYNC: this device's record of the game (the id is the replay's, so the 기보 is found by it)
+        const totals = next.finalState.cards.map((c) => total(c));
+        saveLocalMatchRecord({
+          recordId: next.metadata.id, rules: RULES_ID, source: "device", verification: "client-reported",
+          startedAt: Date.parse(next.metadata.createdAt) || Date.now(), endedAt: Date.now(),
+          players: names.map((name, i) => ({ name: name.slice(0, 80) || `플레이어 ${i + 1}`, score: totals[i] ?? 0 })),
+          winners: totals.flatMap((t, i) => (t === Math.max(...totals) ? [i] : [])),
+        });
         const held = ticket.current;
         ticket.current = null;
         if (held) {
