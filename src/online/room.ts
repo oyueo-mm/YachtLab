@@ -371,6 +371,8 @@ export class OnlineRoom {
       if (!checked.ok || !name) return { ok: false, status: 400, error: { code: "INVALID_COMMAND", message: checked.ok ? "닉네임을 확인해 주세요." : checked.message } } as const;
       if (identity && Object.values(this.record.identities ?? {}).some((i) => i.userId === identity.userId))
         return { ok: false, status: 409, error: { code: "NAME_TAKEN", message: "이 계정은 이미 이 방에 있어요." } } as const;
+      // GUEST-I: one seat per guest wallet (a second tab with the same device key joins without it)
+      if (!identity && guestId && Object.values(this.record.guests ?? {}).includes(guestId)) guestId = null;
       // Nicknames are set on the profile page, so a duplicate in this room gets a number ("하늘 2")
       // instead of a refusal the player could only fix by leaving the invite screen.
       if (this.state.status === "lobby") name = uniqueName(name, this.state.players.map((p) => p.name));
@@ -421,8 +423,9 @@ export class OnlineRoom {
       if (seat.ai) ai = { playerId, level: SERVER_AI_LEVEL };
       else credentials[playerId] = { tokenHash: await hashToken(token) };
       if (seat.identity && !seat.ai) identities[playerId] = { userId: seat.identity.userId };
-      else if (seat.guestId && !seat.ai) guests[playerId] = seat.guestId;
-      looks[playerId] = (seat.identity || seat.guestId) && seat.look ? sanitizeLook(seat.look) : GUEST_LOOK;
+      const guestSeat = !seat.identity && !seat.ai && !!seat.guestId && !Object.values(guests).includes(seat.guestId); // one seat per guest wallet
+      if (guestSeat) guests[playerId] = seat.guestId!;
+      looks[playerId] = (seat.identity || guestSeat) && seat.look ? sanitizeLook(seat.look) : GUEST_LOOK;
       out.push({ playerId, token: seat.ai ? "" : token });
     }
     const started = applyCommand(state, { commandId: "match-start", playerId: out[0].playerId, action: { type: "start" } }, ctx);

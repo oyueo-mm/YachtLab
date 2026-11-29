@@ -58,16 +58,16 @@ function account() {
 const cheapCoinItem = ITEMS.find((i) => priceOf(i, "coins") !== null && (priceOf(i, "coins") ?? 0) <= ECONOMY.newUser.coins && i.acquisition !== "achievement" && !i.season)!;
 
 describe("게스트 지갑 적립", () => {
-  it("서버 검증 무작위·친구 대전만 적립하고, 첫 집계 경기에 가입 보상을 한 번 준다", () => {
+  it("서버 검증 무작위·친구 대전만 적립하고, 신규 보상은 주지 않는다(GW-P3: 계정 전용)", () => {
     const w = wallet();
     const r = w.recordMatch(rec(1), T0);
     expect(r.applied).toBe(true);
     const bal = w.econ.balance();
-    expect(bal.coins).toBe(ECONOMY.newUser.coins + 10 + 3 + 5 + (r.applied ? r.result.grants.filter((g) => g.kind === "quest" || g.kind === "quest-bonus" || g.kind === "achievement").reduce((a, g) => a + g.coins, 0) : 0));
-    expect(bal.gems).toBeGreaterThanOrEqual(ECONOMY.newUser.gems);
+    expect(bal.coins).toBe(10 + 3 + 5 + (r.applied ? r.result.grants.filter((g) => g.kind === "quest" || g.kind === "quest-bonus" || g.kind === "achievement").reduce((a, g) => a + g.coins, 0) : 0));
+    expect(bal.gems).toBeLessThan(ECONOMY.newUser.gems);
     w.recordMatch(rec(2), T0 + 2000);
     expect(w.econ.verify().ok).toBe(true);
-    expect(w.econ.snapshot(G, T0).ledger.filter((l) => l.kind === "welcome")).toHaveLength(1);
+    expect(w.econ.snapshot(G, T0).ledger.filter((l) => l.kind === "welcome")).toHaveLength(0);
   });
   it("같은 경기 재전달·client-reported·AI 대전은 지급하지 않는다", () => {
     const w = wallet();
@@ -78,7 +78,7 @@ describe("게스트 지갑 적립", () => {
     expect(w.recordMatch(rec(3, { kind: "ai" }), T0)).toEqual({ applied: false, reason: "mode" });
     expect(w.econ.balance()).toEqual(before);
   });
-  it("본인 기권으로 끝난 첫 경기에는 가입 보상도 없다", () => {
+  it("본인 기권으로 끝난 경기는 적립이 없다", () => {
     const w = wallet();
     w.recordMatch(rec(1, { outcome: "loss", endReason: "resign" }), T0);
     expect(w.econ.balance()).toEqual({ coins: 0, gems: 0 });
@@ -95,6 +95,18 @@ describe("게스트 지갑 적립", () => {
 });
 
 describe("게스트 지갑 → 계정 연결", () => {
+  it("M-1: 계정이 먼저 신규 보상을 받고 연결해도 신규 보상은 한 번뿐", () => {
+    const w = wallet();
+    for (let i = 1; i <= 3; i++) w.recordMatch(rec(i), T0 + i);
+    const acc = account();
+    acc.welcome(U, T0 + 10, null); // GET /api/me/economy before the link
+    const p = w.beginMerge(U, T0 + 11);
+    if (!p.ok) throw Error("begin");
+    expect(acc.absorbGuest(U, G, p.payload, T0 + 12).ok).toBe(true);
+    expect(acc.welcome(U, T0 + 13, null)).toEqual([]);
+    expect(acc.snapshot(U, T0 + 13, 200).ledger.filter((l) => l.kind === "welcome")).toHaveLength(1);
+    expect(acc.verify().ok).toBe(true);
+  });
   it("2단계 연결: 잔액·아이템이 정확히 한 번 옮겨지고, 양쪽 원장이 맞는다", () => {
     const w = wallet();
     for (let i = 1; i <= 5; i++) w.recordMatch(rec(i), T0 + i);
@@ -152,7 +164,7 @@ describe("게스트 지갑 → 계정 연결", () => {
   });
   it("양쪽에 같은 아이템이 있으면 높은 단계를 남기고 낮은 쪽 구매 코인을 돌려준다", () => {
     const w = wallet();
-    for (let i = 1; i <= 3; i++) w.recordMatch(rec(i), T0 + i);
+    for (let i = 1; i <= 12; i++) w.recordMatch(rec(i), T0 + i);
     expect(w.econ.buy(G, cheapCoinItem.id, "coins", "r1", T0).ok).toBe(true);
     const acc = account();
     acc.welcome(U, T0, null);
@@ -165,14 +177,15 @@ describe("게스트 지갑 → 계정 연결", () => {
     expect(acc.balance().coins).toBe(before.coins + p.payload.coins + priceOf(cheapCoinItem, "coins")!);
     expect(acc.verify().ok).toBe(true);
   });
-  it("새 계정은 게스트가 이미 받은 가입 보상을 다시 받지 않고, 업적은 두 번 지급되지 않는다", () => {
+  it("새 계정은 연결 뒤에도 가입 보상을 한 번만 받고, 업적은 두 번 지급되지 않는다", () => {
     const w = wallet();
     for (let i = 1; i <= 12; i++) w.recordMatch(rec(i), T0 + i); // 경기 10회 업적 포함
     const p = w.beginMerge(U, T0 + 100);
     if (!p.ok) throw Error("begin");
     const acc = account();
     acc.absorbGuest(U, G, p.payload, T0 + 100);
-    expect(acc.welcome(U, T0 + 101, null)).toEqual([]);
+    expect(acc.welcome(U, T0 + 101, null)).toHaveLength(1);
+    expect(acc.welcome(U, T0 + 102, null)).toEqual([]);
     const achievementsBefore = acc.snapshot(U, T0 + 101).state.achievements.length;
     expect(achievementsBefore).toBeGreaterThan(0);
     const unlockedBefore = acc.snapshot(U, T0 + 101, 200).ledger.filter((l) => l.kind === "achievement").length;

@@ -5,6 +5,8 @@ import { b64url } from "../worker/src/oidc";
 import { authConfig } from "../worker/src/accounts-api";
 import { Client, closeAllClients } from "./helpers/online-client";
 import { ITEMS, priceOf } from "../src/economy/live/catalog";
+import { available, type Action } from "../src/engine";
+import { createGameFor, transitionMulti } from "../src/multi-engine";
 import { startLocalWorker, type LocalWorker } from "./helpers/wrangler";
 
 /**
@@ -60,6 +62,7 @@ beforeAll(async () => {
     TEST_OIDC_ISSUER: issuer,
     ECONOMY: "on",
     GUEST_WALLET: "on",
+    OFFLINE_REWARDS: "on",
     ADMIN_TOKEN: ADMIN,
   });
 }, 120_000);
@@ -118,6 +121,18 @@ async function playOut(clients: Client[]) {
 }
 
 const key = (c: string) => c.repeat(43);
+function playSolo(seed: number) {
+  let g = createGameFor(1, seed);
+  const out: Action[] = [];
+  while (!g.done) {
+    g = transitionMulti(g, { type: "roll" });
+    out.push({ type: "roll" });
+    const a: Action = { type: "score", category: available(g.cards[g.player])[0] };
+    g = transitionMulti(g, a);
+    out.push(a);
+  }
+  return out;
+}
 const guest = async (path: string, guestKey: string, extra: Record<string, unknown> = {}) => {
   const r = await fetch(worker.url + path, { method: "POST", headers: { origin: ORIGIN, "content-type": "application/json" }, body: JSON.stringify({ guestKey, ...extra }) });
   return { status: r.status, body: (await r.json().catch(() => ({}))) as Record<string, any> };
@@ -144,9 +159,9 @@ describe("게스트 지갑 통합 시나리오 (wrangler dev, GUEST_WALLET=on)",
     const ca = await open(created.code, created.token), cb = await open(created.code, joined.token);
     expect((await ca.cmd({ type: "start" })).ok).toBe(true);
     await playOut([ca, cb]);
-    await expect.poll(async () => (await guest("/api/guest/economy", A)).body.snapshot.wallet.coins, { timeout: 8000 }).toBeGreaterThan(200);
+    await expect.poll(async () => (await guest("/api/guest/economy", A)).body.snapshot.wallet.coins, { timeout: 8000 }).toBeGreaterThan(0);
     const afterFriend = (await guest("/api/guest/economy", A)).body.snapshot;
-    expect(afterFriend.ledger.some((l: { kind: string }) => l.kind === "welcome")).toBe(true);
+    expect(afterFriend.ledger.some((l: { kind: string }) => l.kind === "welcome")).toBe(false); // GW-P3: the welcome is an account grant
     expect(afterFriend.ledger.some((l: { kind: string }) => l.kind === "match")).toBe(true);
 
     // quick match between the same two guests (random)
@@ -156,10 +171,20 @@ describe("게스트 지갑 통합 시나리오 (wrangler dev, GUEST_WALLET=on)",
     await playOut([ma, mb]);
     await expect.poll(async () => (await guest("/api/guest/economy", B)).body.snapshot.ledger.filter((l: { kind: string }) => l.kind === "match").length, { timeout: 8000 }).toBe(2);
 
+    // GW-P3 has no guest welcome: top up with verified offline games into the same wallet (OFFLINE-I), then shop
+    const tickets = (await guest("/api/play/tickets", A)).body.tickets as { id: string; seed: number }[];
+    for (const t of tickets) expect((await guest("/api/play/submit", A, { ticketId: t.id, mode: "solo", players: 1, actions: playSolo(t.seed) })).status).toBe(200);
+    for (let n = 0; n < 4 && (await guest("/api/guest/economy", A)).body.snapshot.wallet.coins < 165; n++) {
+      // a new opponent each time (the same-opponent daily limit would stop the rewards)
+      const [xa, xb] = await Promise.all([queue(null, "게스트에이", 93 + 2 * n, A), queue(null, "게스트상대", 94 + 2 * n, key("JKLM"[n]))]);
+      const done = (await guest("/api/guest/economy", A)).body.snapshot.ledger.length;
+      await playOut([await open(xa.code, xa.token), await open(xb.code, xb.token)]);
+      await expect.poll(async () => (await guest("/api/guest/economy", A)).body.snapshot.ledger.length, { timeout: 8000, interval: 300 }).toBeGreaterThan(done);
+    }
     // the guest shops before signing in
     const before = (await guest("/api/guest/economy", A)).body.snapshot;
     const cheap = ITEMS.filter((i) => !i.season && i.acquisition !== "achievement" && (priceOf(i, "coins") ?? Infinity) <= before.wallet.coins).sort((x, y) => priceOf(x, "coins")! - priceOf(y, "coins")!)[0];
-    expect(cheap).toBeTruthy();
+    expect(cheap, "coins " + before.wallet.coins).toBeTruthy();
     const shop = await guest("/api/guest/shop/buy", A, { itemId: cheap.id, currency: "coins", requestId: "req-guest-0001" });
     expect(shop.status).toBe(200);
     expect(shop.body.snapshot.inventory.map((x: { id: string }) => x.id)).toContain(cheap.id);
@@ -171,12 +196,17 @@ describe("게스트 지갑 통합 시나리오 (wrangler dev, GUEST_WALLET=on)",
     expect(moved.status).toBe(200);
     expect(moved.body).toMatchObject({ merged: true, duplicate: false });
     const accountCoins = moved.body.snapshot.wallet.coins;
-    expect(accountCoins).toBe(before.wallet.coins - priceOf(cheap, "coins")! + 200 /* the new member's welcome is not paid again: guest got it */ - 200);
+    expect(accountCoins).toBe(before.wallet.coins - priceOf(cheap, "coins")!);
+    // the account's own one-time welcome comes when its economy opens, once (GW-P3: the guest never had one)
+    const opened = await call(alice.session, "/api/me/economy");
+    expect(opened.body.snapshot.wallet.coins).toBe(accountCoins + 200);
+    expect(opened.body.snapshot.ledger.filter((l: { kind: string }) => l.kind === "welcome")).toHaveLength(1);
+    const accountAfterWelcome = opened.body.snapshot.wallet.coins;
     expect(moved.body.snapshot.inventory.map((x: { id: string }) => x.id)).toContain(cheap.id);
     // retry: nothing twice
     const again = await call(alice.session, "/api/me/guest-wallet/merge", { guestKey: A });
     expect(again.body).toMatchObject({ merged: true, duplicate: true });
-    expect(again.body.snapshot.wallet.coins).toBe(accountCoins);
+    expect(again.body.snapshot.wallet.coins).toBe(accountAfterWelcome);
     // the guest wallet is closed
     expect((await guest("/api/guest/economy", A)).body.snapshot.wallet).toEqual({ coins: 0, gems: 0 });
     expect((await guest("/api/guest/shop/slot", A, { kind: "emote", currency: "coins", requestId: "req-guest-0002" })).status).toBe(409);
@@ -188,5 +218,70 @@ describe("게스트 지갑 통합 시나리오 (wrangler dev, GUEST_WALLET=on)",
     expect(bobTakesB.body).toMatchObject({ merged: true });
     // ledgers verify on both accounts (admin endpoint)
     for (const who of [alice, bob]) expect((await call(ADMIN, `/api/admin/ledger/${who.userId}`)).body).toMatchObject({ ok: true });
+    // M-2: deleting the account releases the linked guest object (another account can claim the device again)
+    expect((await call(alice.session, "/api/me/delete", { confirm: "DELETE" })).status).toBe(200);
+    expect((await call(bob.session, "/api/me/import", { records: [], guestKey: A })).status).toBe(200);
   }, 90_000);
+
+  it("검증 후속: 빈 지갑은 저장·연결 없이 거절, 같은 게스트 키 두 좌석은 한 번만 적립", async () => {
+    const E = key("E"), F = key("F");
+    // M-3: shop / reroll on a key that never earned: refused, nothing created
+    const reroll = await guest("/api/guest/quests/reroll", E, { slot: 0, requestId: "req-guest-e001" });
+    expect(reroll.status, JSON.stringify(reroll.body)).toBeGreaterThanOrEqual(400);
+    expect(reroll.body.error.code).toBe("EMPTY");
+    expect((await guest("/api/guest/shop/buy", E, { itemId: "__none__", currency: "coins", requestId: "req-guest-e002" })).body.error.code).toBe("EMPTY");
+    // L-1: an empty merge does not tie the device to the account
+    const dan = await login("guest-wallet-dan"), eve = await login("guest-wallet-eve");
+    expect((await call(dan.session, "/api/me/guest-wallet/merge", { guestKey: E })).body).toMatchObject({ merged: false, reason: "EMPTY" });
+    expect((await call(eve.session, "/api/me/import", { records: [], guestKey: E })).status).toBe(200);
+    // L-2: one device key in two seats of one room earns for one seat only
+    const created = await fetch(worker.url + "/api/rooms", { method: "POST", headers: { origin: ORIGIN, "content-type": "application/json" }, body: JSON.stringify({ name: "게스트에프", guestKey: F }) }).then((r) => r.json());
+    const joined = await fetch(worker.url + `/api/rooms/${created.code}/join`, { method: "POST", headers: { origin: ORIGIN, "content-type": "application/json" }, body: JSON.stringify({ name: "게스트에프둘", guestKey: F }) }).then((r) => r.json());
+    const c1 = await open(created.code, created.token), c2 = await open(created.code, joined.token);
+    expect((await c1.cmd({ type: "start" })).ok).toBe(true);
+    await playOut([c1, c2]);
+    await expect.poll(async () => (await guest("/api/guest/economy", F)).body.snapshot.ledger.filter((l: { kind: string }) => l.kind === "match").length, { timeout: 8000 }).toBe(1);
+    await new Promise((r) => setTimeout(r, 1500));
+    expect((await guest("/api/guest/economy", F)).body.snapshot.ledger.filter((l: { kind: string }) => l.kind === "match").length).toBe(1);
+  }, 60_000);
+
+  it("오프라인 경기: 티켓 발급 → 기록 재검증 → 같은 지갑 적립(게스트·회원), 재제출 거부", async () => {
+    const play = (seed: number, players: number) => {
+      let g = createGameFor(players, seed);
+      const out: Action[] = [];
+      while (!g.done) {
+        g = transitionMulti(g, { type: "roll" });
+        out.push({ type: "roll" });
+        const a: Action = { type: "score", category: available(g.cards[g.player])[0] };
+        g = transitionMulti(g, a);
+        out.push(a);
+      }
+      return out;
+    };
+    const C = key("C");
+    const issued = await guest("/api/play/tickets", C);
+    expect(issued.status).toBe(200);
+    expect(issued.body.tickets.length).toBe(10);
+    const tk = issued.body.tickets[0];
+    const sub = { ticketId: tk.id, mode: "ai", players: 2, actions: play(tk.seed, 2) };
+    const ok = await guest("/api/play/submit", C, sub);
+    expect(ok.status).toBe(200);
+    expect(ok.body.reason).toBe("ok");
+    expect((await guest("/api/play/submit", C, sub)).status).toBe(409);
+    // the same move list on another ticket is a legal game with that ticket's dice (score is the server's): credited once
+    expect((await guest("/api/play/submit", C, { ...sub, ticketId: issued.body.tickets[1].id })).status).toBe(200);
+    expect((await guest("/api/play/submit", C, { ...sub, ticketId: issued.body.tickets[2].id, actions: sub.actions.slice(0, -2) })).status).toBe(400); // unfinished
+    const wallet = (await guest("/api/guest/economy", C)).body.snapshot;
+    expect(wallet.ledger.some((l: { id: string }) => l.id === "o:" + tk.id)).toBe(true);
+    // a member: same path with the session
+    const carol = await login("offline-carol");
+    const mt = await call(carol.session, "/api/play/tickets", {});
+    expect(mt.status).toBe(200);
+    const m0 = mt.body.tickets[0];
+    const done = await call(carol.session, "/api/play/submit", { ticketId: m0.id, mode: "solo", players: 1, actions: play(m0.seed, 1) });
+    expect(done.status).toBe(200);
+    const econ = await call(carol.session, "/api/me/economy");
+    expect(econ.body.snapshot.ledger.some((l: { id: string }) => l.id === "o:" + m0.id)).toBe(true);
+    expect((await call(ADMIN, `/api/admin/ledger/${carol.userId}`)).body).toMatchObject({ ok: true });
+  }, 60_000);
 });

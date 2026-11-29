@@ -8,6 +8,7 @@ import { GOOGLE, OidcError, USER_ID, beginLogin, finishLogin, requireFreshAuth, 
 import type { PrivateProfile, PublicProfile } from "./account";
 import { STALE_CODES, type GuestMergePayload, type Quote } from "./economy";
 import { guestIdFromKey } from "./guest-wallet";
+import type { OfflineSubmission } from "./offline-play";
 
 /**
  * Account HTTP API (Phase 4). Runtime-free: the Worker passes Durable Object stubs as `AccountBackends`,
@@ -69,6 +70,9 @@ export interface UserApi {
   economy?(): Promise<EconResult>;
   /** GUEST-I: take one guest wallet (idempotent; one guest per account for life). */
   absorbGuest?(guestId: string, payload: GuestMergePayload): Promise<EconResult>;
+  /** OFFLINE-I (optional on older objects / tests). */
+  offlineTickets?(): Promise<OfflineReply>;
+  submitOffline?(sub: OfflineSubmission): Promise<OfflineReply>;
   /** GUEST-I: false when this account already absorbed a different guest wallet (checked before the claim). */
   canAbsorbGuest?(guestId: string): Promise<boolean>;
   buy?(itemId: unknown, currency: unknown, requestId: string, quote?: Quote): Promise<EconResult>;
@@ -121,7 +125,10 @@ export interface GuestApi {
   beginMerge?(guestId: string, userId: string): Promise<{ ok: true; payload: GuestMergePayload; state: string } | { ok: false; code: string; message: string }>;
   finishMerge?(guestId: string, userId: string): Promise<{ ok: boolean }>;
   cancelMerge?(guestId: string, userId: string): Promise<void>;
+  offlineTickets?(guestId: string): Promise<OfflineReply>;
+  submitOffline?(guestId: string, sub: OfflineSubmission): Promise<OfflineReply>;
 }
+export type OfflineReply = ({ ok: true } & Record<string, unknown>) | { ok: false; code: string; message: string };
 export type AccountBackends = {
   user(userId: string): UserApi;
   guest(guestId: string): GuestApi;
@@ -136,6 +143,8 @@ export type AccountBackends = {
   quoteRequired?: boolean;
   /** GUEST-I: Worker vars ECONOMY="on" and GUEST_WALLET="on" (default off: guest routes answer 404). */
   guestWallet?: boolean;
+  /** OFFLINE-I: Worker vars ECONOMY="on" and OFFLINE_REWARDS="on". */
+  offlineRewards?: boolean;
   /** INT-1: Worker var SOCIAL_V2 — false = no showcase pins on public profiles (production main shape). Undefined = on. */
   socialV2?: boolean;
   /**
@@ -150,6 +159,8 @@ const SESSION = /^s1\.(u_[A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
 const LOGIN_CODE = /^(u_[A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
 const CS_HASH = /^[A-Za-z0-9_-]{43}$/;
 export const MAX_IMPORT_BODY = 160_000;
+/** OFFLINE-I: one submitted offline game (≤ 600 small actions). */
+export const OFFLINE_BODY = 64_000;
 
 type Reply = (status: number, body: unknown) => Response;
 
@@ -243,7 +254,7 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
     }
   }
 
-  if (!path.startsWith("/api/auth/") && !path.startsWith("/api/me") && !path.startsWith("/api/profiles/") && !path.startsWith("/api/guest/")) return null;
+  if (!path.startsWith("/api/auth/") && !path.startsWith("/api/me") && !path.startsWith("/api/profiles/") && !path.startsWith("/api/guest/") && !path.startsWith("/api/play/")) return null;
   if (!cfg) return fail(404, "AUTH_DISABLED", "회원 로그인은 아직 준비 중이에요.");
 
   if (path === "/api/auth/exchange" && method === "POST") {
@@ -296,6 +307,35 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
     if (!rid || !quote) return fail(400, "INVALID", "요청 정보가 올바르지 않아요.");
     if (b.quoteRequired && missingQuote("/api/me/shop/" + op, quote)) return fail(409, "CLIENT_UPDATE_REQUIRED", "상점이 업데이트됐어요. 페이지를 새로 고친 뒤 다시 시도해 주세요.");
     return out(await g.walletAction(guestId, op, op === "upgrade" ? [input.itemId] : [op === "buy" ? input.itemId : input.kind, input.currency], rid, quote));
+  }
+
+  /*
+   * OFFLINE-I: offline play tickets and verified submissions — the signed-in account when a session is
+   * sent, otherwise the guest wallet of the device key (which also needs the guest wallet flag).
+   */
+  if ((path === "/api/play/tickets" || path === "/api/play/submit") && method === "POST") {
+    if (!b.offlineRewards) return fail(404, "OFFLINE_OFF", "오프라인 보상은 아직 준비 중이에요.");
+    if (await b.limited("offline:" + client, 60)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
+    const input = await body(request, OFFLINE_BODY);
+    const sub = { ticketId: input.ticketId, mode: input.mode, players: input.players, actions: input.actions };
+    const done = (r: OfflineReply) => {
+      if (!r.ok) return fail(r.code === "OFFLINE_OFF" || r.code === "NO_ACCOUNT" ? 404 : r.code === "DUPLICATE" || r.code === "GUEST_LINKED" ? 409 : r.code === "EXPIRED" ? 410 : r.code === "SUSPENDED" ? 403 : 400, r.code, r.message);
+      const { ok: _ok, ...rest } = r;
+      return reply(200, rest);
+    };
+    if (request.headers.get("authorization")) {
+      const who = await sessionUser(request, b);
+      if (!who) return fail(401, "UNAUTHENTICATED", "로그인이 필요해요.");
+      const u = b.user(who.userId);
+      if (!u.offlineTickets || !u.submitOffline) return fail(404, "OFFLINE_OFF", "오프라인 보상은 아직 준비 중이에요.");
+      return done(path === "/api/play/tickets" ? await u.offlineTickets() : await u.submitOffline(sub));
+    }
+    if (!b.guestWallet) return fail(404, "OFFLINE_OFF", "로그인하면 오프라인 경기 보상을 받을 수 있어요.");
+    const guestId = await guestIdFromKey(input.guestKey);
+    if (!guestId) return fail(400, "INVALID", "게스트 정보가 올바르지 않아요.");
+    const g = b.guest(guestId);
+    if (!g.offlineTickets || !g.submitOffline) return fail(404, "OFFLINE_OFF", "오프라인 보상은 아직 준비 중이에요.");
+    return done(path === "/api/play/tickets" ? await g.offlineTickets(guestId) : await g.submitOffline(guestId, sub));
   }
 
   /* ---------------- signed-in routes ---------------- */
@@ -395,9 +435,13 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
     if (!g.beginMerge || !g.finishMerge || !g.cancelMerge) return fail(404, "ECONOMY_OFF", "게스트 재화는 아직 준비 중이에요.");
     // checked before the claim, so a refused link never ties this device to the account
     if (user.canAbsorbGuest && !(await user.canAbsorbGuest(guestId))) return fail(409, "GUEST_ALREADY_MERGED", "이 계정에는 이미 다른 기기의 게스트 재화가 연결되어 있어요.");
-    if ((await g.claim(me.userId)) === "taken") return fail(409, "GUEST_TAKEN", "이 기기의 게스트 기록은 이미 다른 계정에 연결되어 있어요.");
+    // freeze first: an empty wallet returns before the claim, so it never ties this device to the account
     const begun = await g.beginMerge(guestId, me.userId);
     if (!begun.ok) return begun.code === "EMPTY" ? reply(200, { merged: false, reason: "EMPTY" }) : fail(begun.code === "TAKEN" ? 409 : 503, begun.code === "TAKEN" ? "GUEST_TAKEN" : begun.code, begun.message);
+    if ((await g.claim(me.userId)) === "taken") {
+      await g.cancelMerge(guestId, me.userId);
+      return fail(409, "GUEST_TAKEN", "이 기기의 게스트 기록은 이미 다른 계정에 연결되어 있어요.");
+    }
     const absorbed = await user.absorbGuest(guestId, begun.payload);
     if (!absorbed.ok) {
       if (absorbed.code === "GUEST_ALREADY_MERGED") await g.cancelMerge(guestId, me.userId);

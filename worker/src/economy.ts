@@ -3,7 +3,8 @@ import { seasonActive } from "../../src/economy/live/seasons";
 import type { MatchReceipt } from "../../src/economy/live/receipt";
 import { ECONOMY, SLOTS, economyDay } from "../../src/economy/live/config";
 import { CATALOG_REV, DEFAULT_LOADOUT, DEFAULT_SLOTS, isDefaultItem, itemById, priceOf, publicLook, sanitizeLoadout, slotPrice, upgradeCost, validateLoadout, type Loadout, type PublicLook, type Slots } from "../../src/economy/live/catalog";
-import { applyMatch, loadEconState, replaceQuests, unlockAchievements, type EconState, type Grant, type RewardInput } from "../../src/economy/live/rewards";
+import { OFFLINE } from "../../src/economy/live/offline";
+import { applyMatch, applyOffline, loadEconState, type OfflineInput, replaceQuests, unlockAchievements, type EconState, type Grant, type RewardInput } from "../../src/economy/live/rewards";
 
 /**
  * Coins, gems, inventory and progress of ONE account (Phase 5/6) — runs inside the account's own
@@ -266,6 +267,19 @@ export class EconomyStore {
         ],
       };
       return { applied: true, receipt, grants: result.grants, firstToday: firstToday && result.countable, reason: result.reason, wallet: posted.wallet };
+    });
+  }
+
+  /** OFFLINE-I: a verified offline match (the caller already consumed its ticket in the same transaction). */
+  applyOffline(userId: string, input: OfflineInput, now: number): { grants: Grant[]; wallet: Wallet; reason: string } {
+    return this.sql.transaction(() => {
+      this.ensure(userId, now);
+      const r = this.row()!;
+      const result = applyOffline(loadEconState(r.data, userId, input.endedAt), input, { userId });
+      this.saveState(result.state, now);
+      const posted = this.post(result.grants.filter((g) => g.coins || g.gems).map((g) => ({ id: g.key, kind: g.kind, coins: g.coins, gems: g.gems, label: g.label, config: OFFLINE.version })), now);
+      this.grantItems(result.grants, now);
+      return { grants: result.grants, wallet: posted.wallet, reason: result.reason };
     });
   }
 

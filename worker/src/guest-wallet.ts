@@ -2,12 +2,13 @@ import { sha256 } from "./oidc";
 import type { MatchRecord } from "../../src/identity/records";
 import type { RewardInput } from "../../src/economy/live/rewards";
 import { EconomyStore, type EconSql, type GuestMergePayload, type MatchEconomyResult } from "./economy";
+import { OfflineTickets, submitOffline, type OfflineResult, type OfflineSubmission, type Ticket } from "./offline-play";
 
 /**
  * GUEST-I (NEXT-1 Phase 2-C): a server-managed wallet for ONE guest id, inside the guest's own
  * `GuestLink` SQLite Durable Object (no new class, no new resource). Default OFF (`GUEST_WALLET`).
  *
- * Design: docs/economy/GUEST-WALLET-RESEARCH.md (policy P4). The wallet IS a full `EconomyStore`
+ * Design: docs/economy/GUEST-WALLET-RESEARCH.md (policy P3, D-191 as revised). The wallet IS a full `EconomyStore`
  * keyed by the guest id, so match rewards, quests, achievements, shop, upgrades, slots, loadout and
  * the ledger invariants are exactly the member ones. What is guest-specific lives here:
  *
@@ -26,10 +27,14 @@ import { EconomyStore, type EconSql, type GuestMergePayload, type MatchEconomyRe
  *    approved — see the research doc §승인).
  */
 export const GUEST_WALLET_POLICY = {
-  version: "GW-P4@1",
+  version: "GW-P3@1",
   kinds: ["random", "friend"] as const,
-  /** The one-time welcome is credited on the guest's first rewarded match; an account that absorbs it does not get another. */
-  welcomeOnGuest: true,
+  /**
+   * P3 (after the PR #165 verification, M-1): the one-time welcome stays an ACCOUNT grant. A guest wallet
+   * never receives it, so an account that opened its economy before linking cannot hold two welcomes.
+   * (P4 — welcome on the guest's first match — measured the same regret in R1; kept as a switch for research.)
+   */
+  welcomeOnGuest: false as boolean,
   /** Proposed inactivity retention for unlinked guest wallets (needs owner approval before any deletion runs). */
   retentionDays: 180,
 } as const;
@@ -48,11 +53,13 @@ export type BeginMerge = { ok: true; payload: GuestMergePayload; state: GuestWal
 
 export class GuestWalletStore {
   readonly econ: EconomyStore;
+  readonly tickets: OfflineTickets;
   constructor(
     private readonly sql: EconSql,
     readonly guestId: string,
   ) {
     this.econ = new EconomyStore(sql);
+    this.tickets = new OfflineTickets(sql);
   }
 
   init() {
@@ -61,6 +68,7 @@ export class GuestWalletStore {
       "CREATE TABLE IF NOT EXISTS guest_wallet (id INTEGER PRIMARY KEY CHECK (id = 1), state TEXT NOT NULL, user_id TEXT, created_at INTEGER NOT NULL, active_at INTEGER NOT NULL, merged_at INTEGER)",
     );
     this.sql.exec("CREATE TABLE IF NOT EXISTS guest_matches (match_id TEXT PRIMARY KEY, at INTEGER NOT NULL)");
+    this.tickets.init();
   }
 
   info(): GuestWalletInfo | null {
@@ -110,6 +118,32 @@ export class GuestWalletStore {
         result.wallet = result.receipt.after;
       }
       return { applied: true, result };
+    });
+  }
+
+  /** OFFLINE-I: tickets for offline play (open wallets only; a closed wallet gets none). */
+  offlineTickets(now: number): Ticket[] {
+    if (!this.writable()) return [];
+    return this.sql.transaction(() => {
+      this.open(now);
+      return this.tickets.issue(now);
+    });
+  }
+  /** OFFLINE-I: a verified offline match into this wallet (same ledger, own daily cap). */
+  submitOffline(sub: OfflineSubmission, now: number): OfflineResult {
+    return this.sql.transaction((): OfflineResult => {
+      const w = this.info();
+      if (!w || w.state !== "open") return { ok: false, code: "GUEST_LINKED", message: "이 기기의 게스트 재화는 계정으로 옮겨졌어요. 로그인해서 이용해 주세요." };
+      const r = submitOffline(this.sql, this.tickets, this.econ, this.guestId, sub, now);
+      if (r.ok) {
+        this.touch(now);
+        // the same one-time welcome as an online first match (never twice: ledger id `welcome`)
+        if (GUEST_WALLET_POLICY.welcomeOnGuest) {
+          const welcome = this.econ.welcome(this.guestId, now, null);
+          if (welcome.length) return { ...r, grants: [...welcome, ...r.grants], wallet: this.econ.balance() };
+        }
+      }
+      return r;
     });
   }
 

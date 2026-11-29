@@ -14,12 +14,12 @@ import type { Persona } from "./personas";
 import { upgradeCosts, type CatalogItem, type SlotConfig, type UpgradeConfig } from "./pricing";
 import { binomial, hashSeed, mulberry32, negBinomial, pickWeighted, type Rng } from "./rng";
 
-export const SOURCES = ["match", "quest_daily", "quest_weekly", "quest_monthly", "achievement", "event", "new_user", "guest_carryover", "purchase"] as const;
+export const SOURCES = ["match", "quest_daily", "quest_weekly", "quest_monthly", "achievement", "event", "new_user", "guest_carryover", "offline", "purchase"] as const;
 /** Recurring faucets (repeat every day/week/month) vs one-time faucets (finite per account). */
-export const RECURRING_SOURCES: Source[] = ["match", "quest_daily", "quest_weekly", "quest_monthly", "event"];
+export const RECURRING_SOURCES: Source[] = ["match", "quest_daily", "quest_weekly", "quest_monthly", "event", "offline"];
 export const ONE_TIME_SOURCES: Source[] = ["achievement", "new_user", "guest_carryover"];
 export type Source = (typeof SOURCES)[number];
-export const SOURCE_LABEL: Record<Source, string> = { match: "경기", quest_daily: "일일 퀘스트", quest_weekly: "주간 퀘스트", quest_monthly: "월간 도전", achievement: "업적", event: "특별 이벤트", new_user: "신규 사용자", guest_carryover: "게스트 소급", purchase: "현금 구매" };
+export const SOURCE_LABEL: Record<Source, string> = { match: "경기", quest_daily: "일일 퀘스트", quest_weekly: "주간 퀘스트", quest_monthly: "월간 도전", achievement: "업적", event: "특별 이벤트", new_user: "신규 사용자", guest_carryover: "게스트 소급", offline: "오프라인 플레이", purchase: "현금 구매" };
 export const SINKS = ["item", "upgrade", "slot"] as const;
 export type Sink = (typeof SINKS)[number];
 
@@ -208,7 +208,7 @@ export function simulateUser(ctx: SimContext, persona: Persona, userIndex: numbe
       let n = Math.min(maxMatches, Math.max(1, negBinomial(r, persona.matchesMean * (d === 0 ? 1 : act), persona.matchesShape)));
       dailyQ = DAILY_BY_DIFF.map((pool) => pool[Math.floor(r() * pool.length)]);
       const dayCount = new Float64Array(KEYS.length);
-      let dayEligible = 0, dayWins = 0, matchCoinsBase = 0, friendUsed = 0, rewardedToday = 0;
+      let dayEligible = 0, dayWins = 0, matchCoinsBase = 0, friendUsed = 0, rewardedToday = 0, offlineToday = 0;
       const playBatch = (count: number, forcedMode?: Mode) => {
         const byMode = zeroRec(MODES);
         for (let i = 0; i < count; i++) byMode[forcedMode ?? (pickWeighted(r, persona.modeMix) as Mode)]++;
@@ -221,6 +221,19 @@ export function simulateUser(ctx: SimContext, persona: Persona, userIndex: numbe
             const rw = model.match[mode], wins = binomial(r, k, ctx.winRate[mode]);
             const eq = Math.min(k, model.softCapMatches) + Math.max(0, Math.min(k, Math.max(model.softCapMatches, model.dailyRewardedMatchLimit)) - model.softCapMatches) * model.afterSoftCap;
             guestPending.push({ day: d, coins: ((rw.complete * k + rw.win * wins) / k) * eq, matches: k });
+            continue;
+          }
+          // OFFLINE-R: verified offline play (server ticket + transcript replay) earns into the same wallet, own daily cap
+          const off = model.offline?.[mode as "local_ai" | "local_pvp"];
+          if (off && (li || !!gw)) {
+            const eligible = Math.min(k, Math.max(0, model.offline!.dailyCap - offlineToday));
+            if (eligible > 0) {
+              offlineToday += eligible;
+              const forgedWin = persona.abuse === "forge_local";
+              const wins = off.win ? binomial(r, eligible, forgedWin ? 1 : ctx.winRate[mode]) : 0;
+              earn(off.complete * eligible + off.win * wins, 0, "offline");
+              if (model.offline!.countsForMatchQuests) { dayEligible += eligible; dayWins += model.offline!.countsForWinQuests ? wins : 0; }
+            }
             continue;
           }
           if (!canEarn(mode)) continue;

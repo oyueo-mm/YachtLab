@@ -55,6 +55,20 @@ export type EconomyModel = {
    * device's guest id. Undefined = no guest wallet (current G0 / carry-over candidates).
    */
   guestWallet?: GuestWalletPolicy;
+  /**
+   * OFFLINE-R (2026-11-29): verified offline play (server-issued ticket seed + transcript replay) earns
+   * coins into the same wallet with its own daily cap (online counters untouched). Undefined = none.
+   */
+  offline?: OfflinePolicy;
+};
+export type OfflinePolicy = {
+  local_ai?: { complete: number; win: number };
+  local_pvp?: { complete: number; win: number };
+  /** Verified offline matches per day that earn coins (separate from the online daily counter). */
+  dailyCap: number;
+  /** Offline matches advance match-count quests (and win quests when countsForWinQuests). */
+  countsForMatchQuests: boolean;
+  countsForWinQuests: boolean;
 };
 export type GuestWalletPolicy = {
   /** Modes a guest can earn in (server AI is member-only today). */

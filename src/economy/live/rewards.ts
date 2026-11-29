@@ -15,6 +15,7 @@
  *  5. Quests progress on every countable match (also beyond the coin cap). Achievement counters take
  *     at most 40 countable matches per day. Records and statistics are never capped.
  */
+import { OFFLINE, type OfflineMode } from "./offline";
 import { categories, type Card, type Category } from "../../engine";
 import { ACHIEVEMENTS, ECONOMY, QUESTS, economyDay, economyWeek, questById, type MatchKind, type QuestDef } from "./config";
 
@@ -65,6 +66,8 @@ export type EconState = {
   yachtFaceMask: number;
   achievements: string[];
   events: Record<string, { matches: number; paid: boolean }>;
+  /** OFFLINE-I: rewarded verified offline matches today (own cap; `day` is the economy day it counts for). */
+  offline?: { day: number; count: number };
 };
 export type Grant = { key: string; kind: "match" | "quest" | "quest-bonus" | "achievement" | "welcome" | "event"; coins: number; gems: number; label: string; item?: string };
 
@@ -277,6 +280,64 @@ export function applyMatch(prev: EconState, input: RewardInput, account: { userI
   state = { ...state, counters: c, yachtFaceMask: mask, streak };
   const unlocked = unlockAchievements(state);
   return { state: unlocked.state, grants: [...grants, ...unlocked.grants], countable: true, rewarded: rewarded && position !== null && position <= ECONOMY.daily.reducedUntil, position, reason };
+}
+
+/* ------------------------------------------------------------ OFFLINE-I ------------------------------------------------------------ */
+
+export type OfflineInput = { matchId: string; mode: OfflineMode; won: boolean; endedAt: number };
+/**
+ * A verified offline match (server ticket + replayed transcript). Coins: `OFFLINE.match[mode]` up to
+ * `OFFLINE.dailyCap` a day (online counters untouched). Progress: play-count quests, play days and the
+ * "matches played" counter only (ledger key `o:<ticketId>`).
+ */
+export function applyOffline(prev: EconState, input: OfflineInput, account: { userId: string }): MatchOutcome {
+  let state = rollover(prev, account.userId, input.endedAt);
+  const grants: Grant[] = [];
+  const today = state.offline?.day === state.day ? state.offline.count : 0;
+  let reason = "ok";
+  let rewarded = false;
+  if (today >= OFFLINE.dailyCap) reason = "offline-cap";
+  else {
+    rewarded = true;
+    const m = OFFLINE.match[input.mode];
+    const coins = m.complete + (input.won ? m.win : 0);
+    state = { ...state, offline: { day: state.day, count: today + 1 } };
+    grants.push({ key: `o:${input.matchId}`, kind: "match", coins, gems: 0, label: input.mode === "ai" ? "오프라인 AI 대전 완료" : input.mode === "solo" ? "1인 플레이 완료" : "로컬 대전 완료" });
+  }
+  const newDay = state.lastPlayDay !== state.day;
+  const weekDays = newDay && !state.weekDays.includes(state.day) ? [...state.weekDays, state.day] : state.weekDays;
+  state = { ...state, lastPlayDay: state.day, weekDays };
+  const progress = (slots: QuestSlot[], period: "daily" | "weekly", periodKey: number) =>
+    slots.map((slot, i) => {
+      if (slot.done) return slot;
+      const def = questById(slot.id)!;
+      if (def.metric !== "play" && def.metric !== "days") return slot; // score / dice / win quests: online only
+      const p = Math.min(def.count, slot.progress + (def.metric === "play" ? 1 : newDay ? 1 : 0));
+      const done = p >= def.count;
+      if (done) grants.push({ key: `q:${period}:${periodKey}:${slot.id}`, kind: "quest", coins: period === "daily" ? ECONOMY.quests.dailyCoins[i] : ECONOMY.quests.weeklyCoins[i], gems: period === "daily" ? ECONOMY.quests.dailyGems[i] : ECONOMY.quests.weeklyGems[i], label: `${period === "daily" ? "일일" : "주간"} 퀘스트 · ${def.label}` });
+      return { ...slot, progress: p, done };
+    });
+  state = { ...state, daily: progress(state.daily, "daily", state.day), weekly: progress(state.weekly, "weekly", state.week) };
+  let dailyQuestCompleted = false;
+  if (!state.dailyAll && state.daily.every((q) => q.done)) {
+    state = { ...state, dailyAll: true };
+    dailyQuestCompleted = true;
+    grants.push({ key: `qb:daily:${state.day}`, kind: "quest-bonus", ...ECONOMY.quests.dailyAllBonus, label: "일일 퀘스트 모두 완료" });
+  }
+  if (!state.weeklyAll && state.weekly.every((q) => q.done)) {
+    state = { ...state, weeklyAll: true };
+    grants.push({ key: `qb:weekly:${state.week}`, kind: "quest-bonus", ...ECONOMY.quests.weeklyAllBonus, label: "주간 퀘스트 모두 완료" });
+  }
+  const c = { ...state.counters };
+  if (newDay) c.days = (c.days ?? 0) + 1;
+  if (dailyQuestCompleted) c.dailyQuests = (c.dailyQuests ?? 0) + 1;
+  if (state.achMatches < ECONOMY.daily.achievementMatches) {
+    c.match = (c.match ?? 0) + 1;
+    state = { ...state, achMatches: state.achMatches + 1 };
+  }
+  state = { ...state, counters: c };
+  const unlocked = unlockAchievements(state);
+  return { state: unlocked.state, grants: [...grants, ...unlocked.grants], countable: true, rewarded, position: null, reason };
 }
 
 const popcount = (n: number) => {

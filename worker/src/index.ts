@@ -8,6 +8,7 @@ import { RoomHost, type HostSocket, type HostStorage } from "./host";
 import { AccountStore, type Sql } from "./account";
 import { EconomyStore, type EconSql, type GuestMergePayload, type Quote } from "./economy";
 import { GUEST_ID, GUEST_WALLET_POLICY, GuestWalletStore, guestIdFromKey } from "./guest-wallet";
+import { OfflineTickets, submitOffline, type OfflineSubmission } from "./offline-play";
 import { RewardGrants, type GrantRecord } from "./grants";
 import { RetentionStore, type DailyContentActivity } from "./retention";
 import type { RewardInput } from "../../src/economy/live/rewards";
@@ -24,7 +25,7 @@ import { CLEANUP_PARKED_CHECK_MS, CleanupQueue, EXT_CLEANUP_TABLE, INDEX_TARGET,
 const ADMIN_TARGET = "@admin";
 const BOARD_TARGET = "@board";
 import { sameText } from "./oidc";
-import { authConfig, handleAccountRoute, sessionUser, type AccountBackends, type GuestApi, type UserApi } from "./accounts-api";
+import { SUSPENDED_MESSAGE, authConfig, handleAccountRoute, sessionUser, type AccountBackends, type GuestApi, type UserApi } from "./accounts-api";
 import type { MatchRecord } from "../../src/identity/records";
 import type { SeatSpec } from "../../src/online/room";
 import type { PublicLook } from "../../src/economy/live/catalog";
@@ -94,6 +95,12 @@ export interface Env extends ConfigVars {
    * spending at once; balances stay and can still be linked to an account.
    */
   GUEST_WALLET?: string;
+  /**
+   * OFFLINE-I (NEXT-1 owner item 5): "on" pays verified offline play (server-issued ticket + replayed
+   * transcript) into the same wallet (needs ECONOMY="on"; guests also GUEST_WALLET="on"). Default OFF
+   * pending the owner decision on the issuance structure (docs/economy/OFFLINE-PLAY-REWARDS.md).
+   */
+  OFFLINE_REWARDS?: string;
   DICE_DRAW?: string;
   /**
    * C5-CORE retention rewards (attendance, activity streak, weekly best streak) and the reward inbox:
@@ -881,8 +888,31 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     const p = this.store.profile();
     if (!p) return { ok: false as const, code: "NO_ACCOUNT", message: "계정을 찾을 수 없어요." };
     const r = this.econ.absorbGuest(p.userId, guestId, payload, Date.now());
+    // the guest object is released with this account on deletion (same list as /api/me/import)
+    if (r.ok) this.store.linkGuest(guestId, Date.now());
     if (r.ok && !r.duplicate) await this.hub().count("guest.merge").catch(() => undefined);
     return r.ok ? { ok: true as const, snapshot: r.snapshot, duplicate: r.duplicate } : r;
+  }
+  /** OFFLINE-I: tickets for offline play (members). */
+  async offlineTickets() {
+    if (!this.economyOn || this.env.OFFLINE_REWARDS !== "on") return { ok: false as const, code: "OFFLINE_OFF", message: "오프라인 보상은 아직 준비 중이에요." };
+    const p = this.store.profile();
+    if (!p) return { ok: false as const, code: "NO_ACCOUNT", message: "계정을 찾을 수 없어요." };
+    const t = new OfflineTickets(this.econSql());
+    t.init();
+    return { ok: true as const, tickets: t.issue(Date.now()) };
+  }
+  async submitOffline(sub: OfflineSubmission) {
+    if (!this.economyOn || this.env.OFFLINE_REWARDS !== "on") return { ok: false as const, code: "OFFLINE_OFF", message: "오프라인 보상은 아직 준비 중이에요." };
+    const p = this.store.profile();
+    if (!p) return { ok: false as const, code: "NO_ACCOUNT", message: "계정을 찾을 수 없어요." };
+    if (this.member.standing(Date.now()).suspended) return { ok: false as const, code: "SUSPENDED", message: SUSPENDED_MESSAGE };
+    this.welcome(Date.now());
+    const t = new OfflineTickets(this.econSql());
+    t.init();
+    const r = submitOffline(this.econSql(), t, this.econ, p.userId, sub, Date.now());
+    if (r.ok) await this.hub().count(`offline.${r.reason}`).catch(() => undefined);
+    return r;
   }
   async canAbsorbGuest(guestId: string) {
     const other = this.econ.absorbedGuest();
@@ -1527,7 +1557,12 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
     // GUEST-I: an open (never merged) guest wallet still belongs to the device — only the claim goes
     const w = this.hasWallet() ? this.sql.exec<{ state: string }>("SELECT state FROM guest_wallet WHERE id = 1").toArray()[0] ?? null : null;
     if (w && w.state === "open") this.sql.exec("DELETE FROM claim WHERE id = 1");
-    else await this.ctx.storage.deleteAll();
+    else {
+      await this.ctx.storage.deleteAll();
+      // the object can stay in memory: start again from an empty claim table and no cached wallet
+      this.walletStore = null;
+      this.sql.exec("CREATE TABLE IF NOT EXISTS claim (id INTEGER PRIMARY KEY CHECK (id = 1), user_id TEXT NOT NULL, at INTEGER NOT NULL)");
+    }
   }
 
   /* ------------------------------------------------ GUEST-I wallet ------------------------------------------------ */
@@ -1560,6 +1595,10 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
   /** From a room: a server-verified result of this guest's seat (idempotent by match id). */
   async recordMatch(guestId: string, record: MatchRecord) {
     if (!this.walletOn || !GUEST_ID.test(guestId)) return true; // acknowledged, nothing stored
+    const info = this.hasWallet() ? this.wallet(guestId).info() : null;
+    // a match that ends while the wallet is being linked waits (the room retries); once linked it goes to the account
+    if (info?.state === "merging") return false;
+    if (info?.state === "merged" && info.userId) return this.env.USERS.get(this.env.USERS.idFromName(info.userId)).recordMatch(record).then(() => true);
     const r = this.wallet(guestId).recordMatch(record, Date.now());
     if (r.applied) {
       const coins = r.result.grants.reduce((a, g) => a + g.coins, 0);
@@ -1581,6 +1620,8 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
   /** Shop / loadout / quest actions of the guest (only while the wallet is open). */
   async walletAction(guestId: string, op: "buy" | "upgrade" | "slot" | "loadout" | "reroll", args: unknown[], requestId: string | null, quote: Quote) {
     if (!this.walletOn) return { ok: false as const, code: "ECONOMY_OFF", message: "게스트 재화는 아직 준비 중이에요." };
+    // no storage is created for a key that never earned anything
+    if (!this.hasWallet() || !this.wallet(guestId).info()) return { ok: false as const, code: "EMPTY", message: "아직 모은 게스트 재화가 없어요. 온라인 경기를 하면 쌓여요." };
     const w = this.wallet(guestId);
     if (!w.writable()) return { ok: false as const, code: "GUEST_LINKED", message: "이 기기의 게스트 재화는 계정으로 옮겨졌어요. 로그인해서 이용해 주세요." };
     const now = Date.now(), g = guestId;
@@ -1597,6 +1638,17 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
   async look(guestId: string) {
     if (!this.walletOn || !this.hasWallet() || !this.wallet(guestId).writable()) return null;
     return this.wallet(guestId).econ.look();
+  }
+  /** OFFLINE-I: tickets / verified offline matches of the guest wallet. */
+  async offlineTickets(guestId: string) {
+    if (!this.walletOn || this.env.OFFLINE_REWARDS !== "on") return { ok: false as const, code: "OFFLINE_OFF", message: "오프라인 보상은 아직 준비 중이에요." };
+    return { ok: true as const, tickets: this.wallet(guestId).offlineTickets(Date.now()) };
+  }
+  async submitOffline(guestId: string, sub: OfflineSubmission) {
+    if (!this.walletOn || this.env.OFFLINE_REWARDS !== "on") return { ok: false as const, code: "OFFLINE_OFF", message: "오프라인 보상은 아직 준비 중이에요." };
+    const r = this.wallet(guestId).submitOffline(sub, Date.now());
+    if (r.ok) await this.env.HUB.get(this.env.HUB.idFromName("hub")).count(`guest.offline.${r.reason}`).catch(() => undefined);
+    return r;
   }
   async beginMerge(guestId: string, userId: string) {
     if (!this.hasWallet()) return { ok: false as const, code: "EMPTY" as const, message: "연결할 게스트 재화가 없어요." };
@@ -1900,6 +1952,7 @@ export default {
       quoteRequired: env.ECONOMY_QUOTE === "required",
       socialV2: env.SOCIAL_V2 === "on",
       guestWallet: env.ECONOMY === "on" && env.GUEST_WALLET === "on",
+      offlineRewards: env.ECONOMY === "on" && env.OFFLINE_REWARDS === "on",
     };
     /** Signed-in identity for a seat (an invalid or expired session simply plays as a guest). */
     const seatIdentity = async () => {
@@ -1946,7 +1999,7 @@ export default {
       if (url.pathname === "/api/features" && request.method === "GET")
         return json(200, { quickMatch: true, publicSpectate: true, signIn: !!auth, createSettings: true, defaultTurnTimeoutMs: config.turnTimeoutMs, backgroundMatch: true, activity: true, friendPublicSpectate: true, lobbyWatch: true, social: !!auth, socialV2: !!auth && env.SOCIAL_V2 === "on", serverAi: !!auth && env.SERVER_AI !== "off", economy: !!auth && env.ECONOMY === "on", daily: dailyOn,
           // INT-1 entry flags (src/shell/entries.ts): every member feature is hidden unless its own variable is "on".
-          retention: !!auth && env.ECONOMY === "on" && env.RETENTION === "on", guestWallet: !!auth && env.ECONOMY === "on" && env.GUEST_WALLET === "on", feedback: !!auth && env.FEEDBACK_BOARD === "on", mailbox: !!auth && env.MAILBOX === "on", notices: env.NOTICES === "on" }, allowed, "public, max-age=60");
+          retention: !!auth && env.ECONOMY === "on" && env.RETENTION === "on", guestWallet: !!auth && env.ECONOMY === "on" && env.GUEST_WALLET === "on", offlineRewards: !!auth && env.ECONOMY === "on" && env.OFFLINE_REWARDS === "on", feedback: !!auth && env.FEEDBACK_BOARD === "on", mailbox: !!auth && env.MAILBOX === "on", notices: env.NOTICES === "on" }, allowed, "public, max-age=60");
       if (url.pathname === "/api/activity" && request.method === "GET") {
         if (isolateLimited("activity:" + (await clientKey(request)), 15)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.", allowed);
         // PR118-02: one hub call (the hub caches the directory lookup), and this isolate reuses the
