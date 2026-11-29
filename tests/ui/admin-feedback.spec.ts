@@ -19,6 +19,8 @@ async function mock(page: Page, opts: { admin: boolean }) {
     const p = url.pathname;
     if (p === "/api/auth/config") return json(200, { google: true });
     if (p === "/api/features") return json(200, { signIn: true, economy: true });
+    // ADMIN-2 (D-353): no passkey enrolled → the console falls back to a plain session request (this mock grants it)
+    if (p === "/api/admin/passkey/login-options") return opts.admin ? json(200, { enrolled: false, enrollOpen: false }) : json(404, { error: { code: "NOT_FOUND", message: "없는 주소입니다." } });
     if (p === "/api/admin/session") return opts.admin ? json(200, { token: ADMIN, role: "owner", permissions: ["stats.read", "users.read", "audit.read", "reports.read", "reports.write", "notices.write", "rewards.write", "codes.write", "sanctions.write", "suggestions.write", "approve"], writes: false, selfApprove: false, freshMs: 600000 }) : json(404, { error: { code: "NOT_FOUND", message: "없는 주소입니다." } });
     if (p === "/api/admin/overview") return json(200, { activity: { timezone: "UTC", since: "2026-11-28", indexedMembers: 3, days: [{ day: "2026-11-27", dau: 0, wau: 0, mau: 0, signups: 0, deleted: 0, returns: {} }, { day: "2026-11-28", dau: 2, wau: 2, mau: 2, signups: 1, deleted: 0, returns: { new: 1, "1d": 1 } }] }, live: { waiting: 0, playing: { random: 1, friend: 0, ai: 0 } }, usage: { roomsToday: 4, dailyRoomLimit: 300 }, flags: { adminWrites: false, feedback: true }, concurrentVisitors: null });
     if (p === "/api/admin/members") return json(200, { total: 1, page: 0, pageSize: 50, members: [{ userId: "u_BBBBBBBBBBBBBBBBBBBBBB", nickname: "회원1", createdAt: Date.UTC(2026, 10, 1), lastActive: "2026-11-28", status: "ok", statusUntil: null }] });

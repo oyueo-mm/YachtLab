@@ -141,6 +141,8 @@ export interface Env extends ConfigVars {
   ADMIN_APPROVAL?: string;
   /** ADMIN-1: "google" (default) re-authentication for admin sessions; "off" honoured only for a loopback APP_URL (tests). */
   ADMIN_REAUTH?: string;
+  /** ADMIN-2 (D-354) Worker SECRET set by the OWNER in the dashboard: one-time admin passkey enrollment / lost-device reset code (≥24 characters). Unset = enrollment closed. */
+  ADMIN_PASSKEY_ENROLL?: string;
   /** ADMIN-1: approved reward-amount policy version. Unset = reward/code/adoption-reward drafts refused. */
   ADMIN_REWARD_POLICY?: string;
   /** D-115: legacy ADMIN_TOKEN routes — "metrics,ledger" (default), "metrics", "off". */
@@ -1808,7 +1810,7 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
 /* ------------------------------------------------------------- admin (ADMIN-1) ------------------------------------------------------------- */
 
 /** Allowlisted AdminCore methods callable over RPC (one generic method keeps the shell thin). */
-const ADMIN_OPS = new Set(["audited", "createSession", "checkSession", "endSession", "endSessionsOf", "audit", "auditLog", "activity", "activityBatch", "signup", "carriedSanctions", "deleted", "purgeRetention", "createReauth", "consumeReauth", "useSelfApproval", "nicknameChanged", "activityReport", "searchMembers", "draft", "action", "actions", "decide", "decideSelf", "finishAction", "beginExecution", "finishExecution", "checkReward", "previewReward", "scheduleCampaign", "campaigns", "cancelCampaign", "retryFailed", "createCode", "code", "codes", "setCodeStatus", "redemptions", "redeem", "confirmRedeem", "saveNotice", "endNotice", "notices", "createReport", "reports", "report", "updateReport", "checkSanction", "recordSanction", "sanctions", "liftSanction", "liftSynced", "voidSanction", "createAppeal", "appeals", "answerAppeal"]);
+const ADMIN_OPS = new Set(["audited", "createSession", "checkSession", "endSession", "endSessionsOf", "audit", "auditLog", "activity", "activityBatch", "signup", "carriedSanctions", "deleted", "purgeRetention", "createReauth", "consumeReauth", "pkChallenge", "pkTakeChallenge", "pkList", "pkEnrollUsed", "pkAdd", "pkUsed", "pkRevoke", "useSelfApproval", "nicknameChanged", "activityReport", "searchMembers", "draft", "action", "actions", "decide", "decideSelf", "finishAction", "beginExecution", "finishExecution", "checkReward", "previewReward", "scheduleCampaign", "campaigns", "cancelCampaign", "retryFailed", "createCode", "code", "codes", "setCodeStatus", "redemptions", "redeem", "confirmRedeem", "saveNotice", "endNotice", "notices", "createReport", "reports", "report", "updateReport", "checkSanction", "recordSanction", "sanctions", "liftSanction", "liftSynced", "voidSanction", "createAppeal", "appeals", "answerAppeal"]);
 
 /**
  * ADMIN-1: one object for the service (`idFromName("admin")`). Only the Worker and account objects
@@ -1846,7 +1848,7 @@ export class AdminHub extends DurableObject<Env> {
     this.core.pruneSessions(now, adminSettings(this.env).absoluteMs);
     // retention (OWNER 2026-11-29): the counts of what was deleted go to the operations log (table names and numbers only)
     const purged = this.core.purgeRetention(now);
-    if (Object.keys(purged).some((t) => t !== "admin_reauth")) console.log(JSON.stringify({ event: "retention.purge", at: now, counts: purged }));
+    if (Object.keys(purged).some((t) => t !== "admin_reauth" && t !== "admin_pk_challenges")) console.log(JSON.stringify({ event: "retention.purge", at: now, counts: purged }));
     const next = this.core.nextWorkAt();
     // idle: wake every 6 hours for sanction expiry / session pruning; busy: as soon as work is due
     await this.ctx.storage.setAlarm(Math.max(now + 1000, Math.min(next ?? Infinity, now + 6 * 3600_000)));

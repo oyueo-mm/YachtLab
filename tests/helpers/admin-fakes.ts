@@ -118,7 +118,7 @@ export class FakeAccount implements AdminUserApi {
 
 export const uid = (c: string) => "u_" + c.repeat(22).slice(0, 22);
 
-export function world(env: { ADMIN_ACCOUNTS?: string; ADMIN_WRITES?: string; ADMIN_APPROVAL?: string; ADMIN_REWARD_POLICY?: string; ADMIN_REAUTH?: string; APP_URL?: string; GRANT_SOURCES?: "production" | "core" | "admin-test"; RETENTION?: "on" | "off" } = {}) {
+export function world(env: { ADMIN_ACCOUNTS?: string; ADMIN_PASSKEY_ENROLL?: string; ADMIN_WRITES?: string; ADMIN_APPROVAL?: string; ADMIN_REWARD_POLICY?: string; ADMIN_REAUTH?: string; APP_URL?: string; GRANT_SOURCES?: "production" | "core" | "admin-test"; RETENTION?: "on" | "off" } = {}) {
   let now = Date.UTC(2026, 10, 28, 12);
   const clock = () => now;
   const admin = new AdminCore(sqlite());
