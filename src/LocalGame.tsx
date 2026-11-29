@@ -22,7 +22,7 @@ import { useYachtReady } from "./yacht-moment";
 import { QuickPicks } from "./QuickPicks";
 import MobileQuickScore from "./MobileQuickScore";
 import { saveMultiReplay } from "./multi-replay-storage";
-import { categories, total, names as categoryNames, type Action, type Category } from "./engine";
+import { categories, total, type Action, type Category } from "./engine";
 import { RULES_ID } from "./identity/records";
 import { saveLocalMatchRecord } from "./local-records/storage";
 import { useGameShortcuts } from "./ui/shortcuts";
@@ -75,7 +75,6 @@ export default function LocalGame({
   const [mobileScoreOpen, setMobileScoreOpen] = useState(false);
   const [sheetView, setSheetView] = useState<"quick" | "table">("quick");
   const [showGuide, setShowGuide] = useState(() => !hasRecordedFirstScore());
-  const [gameFeedback, setGameFeedback] = useState("");
   const [rollEvent, setRollEvent] = useState(0);
   const [pending, setPending] = useState<PendingAction>(null);
   const railRef = useRef<HTMLDivElement>(null);
@@ -109,7 +108,6 @@ export default function LocalGame({
     try {
       const next = appendMultiAction(record.current!, action);
       if (action.type === "score") announceScore(state.dice, action.category, { event: `${record.current!.metadata.id}:${record.current!.actions.length}`, owner: String(state.player), points: next.finalState.cards[state.player][action.category] });
-      if (action.type === "score") setGameFeedback(current + " · " + categoryNames[action.category] + " " + (next.finalState.cards[state.player][action.category] ?? 0) + "점 기록");
       record.current = next;
       setState(next.finalState);
       if (action.type === "roll") setRollEvent((n) => n + 1);
@@ -152,7 +150,6 @@ export default function LocalGame({
     setViewReplay(null);
     setAllScores(false);
     setMobileScoreOpen(false);
-    setGameFeedback("");
   };
   const restartRef = useRef(restart);
   restartRef.current = restart;
@@ -277,11 +274,6 @@ export default function LocalGame({
                 ? <MobileQuickScore cards={state.cards} dice={state.dice} rolls={rolling ? 0 : state.rolls} current={state.player} labels={names} canScore={canAct} onScore={recordScore} />
                 : <MultiScoreboard state={state} labels={names} compact select={canAct ? recordScore : undefined} />}
             </MobileScoreSheet>
-          )}
-          {gameFeedback && (
-            <p className="game-feedback" role="status" key={gameFeedback}>
-              {gameFeedback}
-            </p>
           )}
           {error && (
             <p role="alert" className="error">

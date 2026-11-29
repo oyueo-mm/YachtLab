@@ -11,7 +11,7 @@ async function playWithKeys(page: Page) {
     await page.locator("body").click({ position: { x: 3, y: 300 } });
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
-    await expect(page.locator(".game-feedback")).toBeVisible();
+    await expect(page.locator(".game-grid .scoreboard .fixed-score")).toHaveCount(round);
   }
 }
 
