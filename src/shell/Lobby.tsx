@@ -17,7 +17,7 @@ type Go = (route: Route) => void;
  *      for search, shown as a small caption)
  *   2. charcoal quick-match card: starts matching from home, the match popup/bar shows the wait
  *   3. four equal game-mode cards that go straight to each mode (no online/offline chooser in between;
- *      #online and #offline stay as routes for old links)
+ *      #online stays the friend-room / spectating page, an old #offline link opens home: D-316)
  *   4. one compact row: attendance, quests, achievements, spectating (real state, hidden when off)
  *   5. rules and FAQ
  * Phones in landscape get two columns (lobby-home.css, D-245).
@@ -35,7 +35,7 @@ export function Lobby({ navigate, server = null, signedIn = false, match, snapsh
     // Friend rooms need the online server; a build without one (local preview) has no friend play.
     ...(server ? [{ id: "friend", title: "친구 대전", sub: "초대 코드로 함께", icon: <UsersRound size={22} />, go: () => online("friend") }] : []),
     { id: "ai", title: "AI 대전", sub: "5단계 난이도", icon: <Bot size={22} />, go: () => navigate("play-setup") },
-    { id: "solo", title: "1인 플레이", sub: "최고 점수 도전", icon: <Trophy size={22} />, go: () => (startSolo ? startSolo() : navigate("offline")) },
+    { id: "solo", title: "1인 플레이", sub: "최고 점수 도전", icon: <Trophy size={22} />, go: () => (startSolo ? startSolo() : navigate("solo")) },
     { id: "local", title: "함께 플레이", sub: "한 기기에서 함께", icon: <Users size={22} />, go: () => navigate("pvp-setup") },
   ];
   return (
@@ -103,48 +103,6 @@ function QuickCard({ match }: { match: MatchController }) {
   );
 }
 
-export function OfflineSelect({ navigate, startSolo }: { navigate: Go; startSolo: () => void }) {
-  return (
-    <section className="mode-select" aria-labelledby="offline-title">
-      <h1 id="offline-title" className="lobby-title">
-        오프라인 대전
-      </h1>
-      <div className="lobby-modes">
-        <button type="button" className="mode-card mode-solo" onClick={startSolo}>
-          <span className="mode-icon" aria-hidden="true">
-            <Trophy size={26} />
-          </span>
-          <span className="mode-text">
-            <strong>1인 플레이</strong>
-            <span>12라운드 혼자 최고 점수 도전</span>
-          </span>
-          <ArrowRight className="mode-arrow" size={22} aria-hidden="true" />
-        </button>
-        <button type="button" className="mode-card mode-ai" onClick={() => navigate("play-setup")}>
-          <span className="mode-icon" aria-hidden="true">
-            <Bot size={26} />
-          </span>
-          <span className="mode-text">
-            <strong>사람 vs AI</strong>
-            <span>5단계 난이도의 AI와 1:1 대결</span>
-          </span>
-          <ArrowRight className="mode-arrow" size={22} aria-hidden="true" />
-        </button>
-        <button type="button" className="mode-card mode-local" onClick={() => navigate("pvp-setup")}>
-          <span className="mode-icon" aria-hidden="true">
-            <UsersRound size={26} />
-          </span>
-          <span className="mode-text">
-            <strong>사람 vs 사람</strong>
-            <span>한 기기에서 2~50명이 번갈아 플레이</span>
-          </span>
-          <ArrowRight className="mode-arrow" size={22} aria-hidden="true" />
-        </button>
-      </div>
-    </section>
-  );
-}
-
 /** Only for a build without an online server address (local preview): nothing here pretends to matchmake. */
 export function OnlineSoon({ navigate }: { navigate: Go }) {
   return (
@@ -153,10 +111,10 @@ export function OnlineSoon({ navigate }: { navigate: Go }) {
         <Smartphone size={30} />
       </span>
       <h1 id="online-title">온라인 서버에 연결되어 있지 않아요</h1>
-      <p>이 화면에는 온라인 대전 서버 주소가 설정되어 있지 않아 다른 플레이어와 대전할 수 없어요. 오프라인 대전을 이용해 주세요.</p>
+      <p>이 화면에는 온라인 대전 서버 주소가 설정되어 있지 않아 다른 플레이어와 대전할 수 없어요. 홈에서 AI 대전, 1인 플레이, 함께 플레이를 이용해 주세요.</p>
       <div className="online-soon-actions">
-        <button type="button" className="primary" onClick={() => navigate("offline")}>
-          오프라인 대전 하기 <ArrowRight size={16} />
+        <button type="button" className="primary" onClick={() => navigate("play-setup")}>
+          AI 대전 하기 <ArrowRight size={16} />
         </button>
         <button type="button" className="secondary" onClick={() => navigate("home")}>
           홈으로

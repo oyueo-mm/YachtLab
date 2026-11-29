@@ -55,7 +55,7 @@ test("키보드만으로 굴리고 킵하고 족보를 골라 기록하며 입�
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
-  await expect(page.locator(".game-feedback")).toContainText("듀스 (2)");
+  await expect(page.locator('.game-grid .scoreboard [data-category="deuces"] .fixed-score')).toHaveCount(1);
   // help sheet
   await page.keyboard.press("Shift+Slash");
   await expect(page.getByRole("dialog", { name: "키보드 단축키" })).toBeVisible();

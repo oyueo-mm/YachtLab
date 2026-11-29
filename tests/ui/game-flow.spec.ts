@@ -76,8 +76,9 @@ test("사람 설정: 뒤로 가기와 인원 변경 후에도 입력값이 유�
   await page.getByRole("radiogroup", { name: "참가 인원" }).getByText("2명", { exact: true }).click();
   await expect(page.getByLabel("플레이어 4 이름")).toHaveCount(0);
   await page.getByRole("button", { name: "뒤로" }).click();
-  await expect(page).toHaveURL(/#offline$/);
-  await page.getByRole("button", { name: /사람 vs 사람/ }).click();
+  // Opened directly: back replaces the entry with home (D-315).
+  await expect(page).toHaveURL(/#home$/);
+  await page.getByRole("button", { name: /함께 플레이/ }).click();
   await page.getByRole("radiogroup", { name: "참가 인원" }).getByText("4명", { exact: true }).click();
   await expect(page.getByLabel("플레이어 4 이름")).toHaveValue("넷째");
   await page.locator(".setup-advanced summary").click();

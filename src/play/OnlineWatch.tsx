@@ -3,13 +3,13 @@ import { BonusMoments } from "../bonus-moment";
 import { BrandMark } from "../ui/BrandLoading";
 import { useEffect, useRef, useState } from "react";
 import { Eye, Home, WifiOff } from "lucide-react";
-import { names, type Game } from "../engine";
+import type { Game } from "../engine";
 import { DiceArea } from "../DiceArea";
 import { Scoreboard } from "../Scoreboard";
 import { OnlineConnection, setRoomInUrl, type ConnectionStatus } from "../online/client";
 import type { PlayerView } from "../online/server-engine";
 import type { SeriesSummary } from "../online/wire";
-import { announceScore, clearScoreFx } from "../score-fx";
+import { announceScore, clearScoreFx, useMomentOwner } from "../score-fx";
 import { TableFeed, useTableChat } from "./SocialDock";
 import { PlayerTag, useStageLook, diceLookOf, diceMaterialOf } from "./Looks";
 import { BoardFx } from "./BoardFx";
@@ -19,6 +19,8 @@ import type { MultiGame } from "../multi-engine";
 import type { PublicLook } from "../economy/live/catalog";
 import type { OnlineEvent } from "../online/protocol";
 import { MatchResultPanel } from "../match-result/MatchResultPanel";
+import { ZeroScoreToast } from "../match-result/ZeroScoreToast";
+import { useZeroScoreNotice } from "../match-result/useZeroScore";
 import { fromOnline as resultFromOnline } from "../match-result/adapters";
 
 const ROW = [0, 1, 2, 3, 4];
@@ -38,9 +40,10 @@ export default function OnlineWatch({ server, code, watchKey, onLeave }: { serve
   const [online, setOnline] = useState<string[]>([]);
   const [keep, setKeep] = useState<number[]>([]);
   const [rollEvent, setRollEvent] = useState(0);
-  const [feedback, setFeedback] = useState("");
   const [series, setSeries] = useState<SeriesSummary | null>(null);
   const [watchers, setWatchers] = useState(0);
+  /** Bumped on every catch-up view (first load, reconnect): past 0-point records are not announced again. */
+  const [syncKey, setSyncKey] = useState(0);
   const [looks, setLooks] = useState<Record<string, PublicLook>>({});
   const [fatal, setFatal] = useState("");
   const [deadline, setDeadline] = useState<number | null>(null);
@@ -55,7 +58,8 @@ export default function OnlineWatch({ server, code, watchKey, onLeave }: { serve
   chat.levelRef.current = (from, id) => looks[from]?.emotes.find((x) => x.id === id)?.lv ?? 1;
   const { opponentFx } = useSettings();
   // Spectators see the table of the player on turn (board surface, fx and dice skin), like the players do.
-  const stageTurn = view?.turn?.playerId ?? "";
+  const momentOwner = useMomentOwner();
+  const stageTurn = (momentOwner && view?.players.some((x) => x.playerId === momentOwner) ? momentOwner : null) ?? view?.turn?.playerId ?? "";
   const stage = useStageLook(view?.mode === "simultaneous" ? undefined : looks[stageTurn], false);
   const boardRef = useRef<HTMLElement | null>(null);
 
@@ -65,18 +69,15 @@ export default function OnlineWatch({ server, code, watchKey, onLeave }: { serve
       onView(next, live, hold) {
         const prev = viewRef.current;
         if (prev && prev.matchId !== next.matchId) live = false;
+        if (!live) setSyncKey((n) => n + 1);
         if (prev?.matchId !== next.matchId) events.current.clear();
         for (const event of next.events) events.current.set(event.seq, event);
         let rolled = false;
-        const nameOf = (id: string) => next.players.find((p) => p.playerId === id)?.name ?? "";
         if (live && prev)
           for (const e of next.events) {
             if (e.seq < prev.version) continue;
             if (e.type === "diceRolled" && next.mode !== "simultaneous") rolled = true;
-            else if (e.type === "categoryScored") {
-              announceScore(e.dice.map((value, id) => ({ id, value })), e.category);
-              setFeedback(`${nameOf(e.playerId)} · ${names[e.category]} ${e.points}점 기록`);
-            } else if (e.type === "playerForfeited") setFeedback(e.reason === "timeout" ? `${nameOf(e.playerId)} 님의 제한 시간이 지났어요.` : e.reason === "left" ? `${nameOf(e.playerId)} 님이 돌아오지 않아 기권 처리됐어요.` : `${nameOf(e.playerId)} 님이 기권했어요.`);
+            else if (e.type === "categoryScored") announceScore(e.dice.map((value, id) => ({ id, value })), e.category, { event: `${next.matchId}:${e.seq}`, owner: e.playerId, points: e.points });
           }
         const turn = next.turn;
         if (!turn || turn.rolls === 0 || next.status !== "playing") setKeep([]);
@@ -101,7 +102,10 @@ export default function OnlineWatch({ server, code, watchKey, onLeave }: { serve
       onFatal: (message) => setFatal(message),
     });
     c.start();
-    return () => c.stop();
+    return () => {
+      c.stop();
+      clearScoreFx();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [server, code, watchKey]);
 
@@ -120,6 +124,8 @@ export default function OnlineWatch({ server, code, watchKey, onLeave }: { serve
     onLeave();
   };
 
+  // NEXT-2 §6: spectators get the same 0-point record notice as the players, with the recorder's name.
+  const [zeroNotice, clearZero] = useZeroScoreNotice(view?.players.map((x) => x.card) ?? [], (seat) => ({ who: view?.players[seat]?.name }), `${view?.matchId ?? ""}:${syncKey}`);
   if (fatal)
     return (
       <section className="setup online-entry" aria-labelledby="watch-title">
@@ -201,7 +207,7 @@ export default function OnlineWatch({ server, code, watchKey, onLeave }: { serve
           )}
           <section className={"game-board throw-tray watch-board" + stage.theme.className} style={stage.theme.style} ref={boardRef} aria-label="게임 보드">
             {stage.look && <BoardFx itemId={stage.look.board} level={stage.look.boardLv ?? 1} host={boardRef} />}
-          <BonusMoments scope={view.matchId} players={players.map((x) => ({ id: x.playerId, name: x.name, card: x.card, mine: false, look: looks[x.playerId] }))} />
+            <ZeroScoreToast notice={zeroNotice} onDone={clearZero} />
             <BonusMoments scope={view.matchId} players={players.map((x) => ({ id: x.playerId, name: x.name, card: x.card, mine: false, look: looks[x.playerId] }))} />
             <div className="board-top">
               <span className="turn-indicator">
@@ -228,11 +234,6 @@ export default function OnlineWatch({ server, code, watchKey, onLeave }: { serve
             {finished && spectatorResult}
           </section>
           <TableFeed chat={chat} names={nameMap} looks={looks} me={null} avatars />
-          {feedback && (
-            <p className="game-feedback" role="status">
-              {feedback}
-            </p>
-          )}
           <OnlineStandings view={view} me="" online={online} looks={looks} final={finished} selected={focus} onSelect={setPicked} />
         </div>
         <div className="multi-scores online-multi-scores">
@@ -300,11 +301,6 @@ export default function OnlineWatch({ server, code, watchKey, onLeave }: { serve
           </div>
           {finished && spectatorResult}
         </section>
-        {feedback && (
-          <p className="game-feedback" role="status">
-            {feedback}
-          </p>
-        )}
       </div>
       <Scoreboard state={game} labels={labels} round={game.round} selectPlayer={0} />
     </div>

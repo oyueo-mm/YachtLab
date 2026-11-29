@@ -70,6 +70,7 @@ export function Scoreboard({
   selectPlayer = 0,
   round,
   tones,
+  order,
 }: {
   state: Game;
   labels?: [string, string];
@@ -83,9 +84,28 @@ export function Scoreboard({
   round?: number;
   /** Seat colours (me red / opponent blue) for the column headers and score cells. */
   tones?: [PlayerTone, PlayerTone];
+  /** Column order on screen (seat indices). Display only: seats, turns and records keep their indices.
+   *  2-player games pass [me, opponent] so "나" is always the first column (NEXT-2 §3.3, D-363). */
+  order?: [0 | 1, 0 | 1];
 }) {
+  const cols: (0 | 1)[] = order ?? [0, 1];
   // Five of a kind on the table: the current player's open yacht row lights up (nothing is recorded).
   const yachtReady = useYachtReady(state.dice, state.rolls, !state.done && state.cards[state.player]?.yacht === undefined);
+  const rows = (c: Category) => (
+    <Rows
+      key={c}
+      category={c}
+      state={state}
+      select={select}
+      selected={selected}
+      previewCategory={previewCategory}
+      selectPlayer={selectPlayer}
+      yachtReady={yachtReady}
+      needsConfirmation={!!onConfirm}
+      tones={tones}
+      cols={cols}
+    />
+  );
   return (
     <section className={"scoreboard panel" + (tones ? " toned" : "")} aria-label="점수판">
       <div className="score-title">
@@ -99,48 +119,65 @@ export function Scoreboard({
       <table>
         <thead>
           <tr>
-            <th scope="col">카테고리</th>
-            {labels.map((label, i) => (
+            <th scope="col"><span className="score-head-full">카테고리</span><span className="score-head-half" aria-hidden="true">상단</span></th>
+            {cols.map((i) => (
               <th
                 scope="col"
                 key={i}
                 className={(state.player === i && !state.done ? "current" : "") + (tones ? " tone-" + tones[i] : "")}
-                title={label}
+                title={labels[i]}
                 aria-current={state.player === i && !state.done ? "true" : undefined}
               >
-                <span className="score-col-name">{label}</span>
+                <span className="score-col-name">{labels[i]}</span>
                 {state.player === i && !state.done && <span className="turn-badge">차례</span>}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody>
+        {/* Two row groups (upper + bonus, lower + total) so a short landscape screen can lay the sheet out
+            in two halves side by side and show all 12 categories, the bonus and the total without
+            scrolling (MOBILE-2, D-360). Everywhere else they stack and read as one table. */}
+        <tbody className="score-upper">
           <tr className="section-row">
             <th colSpan={3}>
               상단
             </th>
           </tr>
-          {categories.map((c, i) => (
-            <Rows
-              key={c}
-              category={c}
-              index={i}
-              state={state}
-              select={select}
-              selected={selected}
-              previewCategory={previewCategory}
-              selectPlayer={selectPlayer}
-              yachtReady={yachtReady}
-              needsConfirmation={!!onConfirm}
-              tones={tones}
-            />
-          ))}
+          {categories.slice(0, 6).map((c) => rows(c))}
+          <tr className="bonus-row">
+            <th>
+              <span className="category-cell">
+                <span className="category-label">
+                  <Star size={16} /> 상단 보너스 <small>+35</small>
+                </span>
+                <CategoryHelp topic="bonus" />
+              </span>
+            </th>
+            {cols.map((i) => (<td key={i} className={(state.player===i&&!state.done?"current-score-cell":"")+(tones ? " tone-" + tones[i] : "")}><BonusProgress card={state.cards[i]}/></td>))}
+          </tr>
+        </tbody>
+        <tbody className="score-lower">
+          {/* The lower half's own column header, shown only when the halves sit side by side. */}
+          <tr className="score-half-head" aria-hidden="true">
+            <td>하단</td>
+            {cols.map((i) => (
+              <td key={i} className={(state.player === i && !state.done ? "current" : "") + (tones ? " tone-" + tones[i] : "")}>
+                <span className="score-col-name">{labels[i]}</span>
+              </td>
+            ))}
+          </tr>
+          <tr className="section-row">
+            <th colSpan={3}>
+              하단
+            </th>
+          </tr>
+          {categories.slice(6).map((c) => rows(c))}
           <tr className="total-row">
             <th>
               <Sigma size={17} /> 총점
             </th>
-            {state.cards.map((c, i) => (
-              <td key={i} className={tones ? "tone-" + tones[i] : undefined}><ScoreTotal value={total(c)} /></td>
+            {cols.map((i) => (
+              <td key={i} className={tones ? "tone-" + tones[i] : undefined}><ScoreTotal value={total(state.cards[i])} /></td>
             ))}
           </tr>
         </tbody>
@@ -156,7 +193,6 @@ export function Scoreboard({
 }
 function Rows({
   category: c,
-  index,
   state,
   select,
   selected,
@@ -165,9 +201,9 @@ function Rows({
   yachtReady = false,
   needsConfirmation,
   tones,
+  cols,
 }: {
   category: Category;
-  index: number;
   state: Game;
   select?: (c: Category) => void;
   selected?: Category | null;
@@ -176,30 +212,11 @@ function Rows({
   yachtReady?: boolean;
   needsConfirmation: boolean;
   tones?: [PlayerTone, PlayerTone];
+  cols: (0 | 1)[];
 }) {
   const tone = (i: number) => (tones ? " tone-" + tones[i] : "");
   return (
     <>
-      {index === 6 && (
-        <>
-          <tr className="bonus-row">
-            <th>
-              <span className="category-cell">
-                <span className="category-label">
-                  <Star size={16} /> 상단 보너스 <small>+35</small>
-                </span>
-                <CategoryHelp topic="bonus" />
-              </span>
-            </th>
-            {state.cards.map((card, i) => (<td key={i} className={(state.player===i&&!state.done?"current-score-cell":"")+tone(i)}><BonusProgress card={card}/></td>))}
-          </tr>
-          <tr className="section-row">
-            <th colSpan={3}>
-              하단
-            </th>
-          </tr>
-        </>
-      )}
       <tr data-category={c} className={`${selected === c ? "score-row-selected " : ""}${previewCategory === c ? "score-row-ai-preview " : ""}${yachtReady && c === "yacht" ? "yacht-ready " : ""}`}>
         <th scope="row">
           <span className="category-cell">
@@ -211,7 +228,8 @@ function Rows({
           <CategoryHelp topic={c} />
           </span>
         </th>
-        {state.cards.map((card, i) => {
+        {cols.map((i) => {
+          const card = state.cards[i];
           const can =
             Boolean(select) &&
             i === selectPlayer &&

@@ -31,7 +31,7 @@ import { appendFileSync } from "node:fs";
 import { RELEASE_CONTROLS, deployedCommit, gitConfigReader, planRelease, tomlVars } from "./worker-release-plan.mjs";
 import { LEDGER, checkPolicy } from "./policy-gate.mjs";
 import { APPROVAL_WORKFLOW, ledgerTrust } from "./policy-trust.mjs";
-import { reconcilable, releaseLock } from "./worker-release-lock.mjs";
+import { diagnoseLock, reconcilable, releaseLock } from "./worker-release-lock.mjs";
 import { PAGES_URL, pagesMatches, publicChecks } from "./worker-public-checks.mjs";
 import { verify } from "./worker-artifact.mjs";
 
@@ -52,12 +52,23 @@ const summary = (lines) => {
 };
 const git = (...args) => spawnSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 30_000 });
 
+/**
+ * D-302: read-only GETs are retried (READ_ATTEMPTS, short backoff) for transient network and 5xx/429 errors; a 4xx
+ * other than 429 is not retried. Nothing here writes, so a retry cannot duplicate anything.
+ */
+const READ_ATTEMPTS = 3;
 async function getJson(url, label, headers = {}) {
-  try {
-    const response = await fetch(url, { headers, redirect: "error", signal: AbortSignal.timeout(15_000) });
-    if (response.ok) return await response.json();
-  } catch {
-    // Response bodies and fetch errors can include request or account details.
+  for (let attempt = 1; attempt <= READ_ATTEMPTS; attempt++) {
+    let status = 0;
+    try {
+      const response = await fetch(url, { headers, redirect: "error", signal: AbortSignal.timeout(15_000) });
+      if (response.ok) return await response.json();
+      status = response.status;
+    } catch {
+      // Response bodies and fetch errors can include request or account details.
+    }
+    if (status >= 400 && status < 500 && status !== 429) break;
+    if (attempt < READ_ATTEMPTS) await new Promise((done) => setTimeout(done, Number(process.env.YL_RETRY_MS ?? 3_000) * attempt));
   }
   throw new Stop(`Could not read ${label}.`);
 }
@@ -72,7 +83,7 @@ async function activeDeployment() {
   if (!response?.success || deployment?.versions?.length !== 1 || version?.percentage !== 100 || !uuid.test(version?.version_id ?? "")) {
     throw new Stop("Expected one Cloudflare Worker version serving 100% of traffic (a gradual rollout or split needs the operator).");
   }
-  return { version: version.version_id, message: deployment.annotations?.["workers/message"], trigger: deployment.annotations?.["workers/triggered_by"] };
+  return { version: version.version_id, message: deployment.annotations?.["workers/message"], trigger: deployment.annotations?.["workers/triggered_by"], created_on: deployment.created_on };
 }
 
 try {
@@ -96,6 +107,9 @@ try {
     throw new Stop(error instanceof Stop ? error.message : `Could not evaluate the release lock (${error.message}).`);
   }
   const active = await activeDeployment();
+  // D-303: drop evidence runs that provably changed nothing in production (the active deployment predates them)
+  const diagnosis = diagnoseLock(lock, active);
+  lock = diagnosis.lock;
   let reconciled = null;
   if (lock.locked) {
     const more = lock.evidence.length > 1 ? ` (and ${lock.evidence.length - 1} more)` : "";
@@ -106,6 +120,7 @@ try {
     reconciled = candidate;
   }
   const lockLines = [
+    ...diagnosis.cleared.map((e) => `- Release lock diagnosed (D-303): ${e.reason}, but the active deployment (version \`${active.version}\`, created ${active.created_on}) predates that run, so it changed nothing in production. Not counted.`),
     reconciled
       ? `- Release lock reconciled (D-215): run ${reconciled.run.id} ended ${reconciled.run.conclusion}, but its own deployment (commit \`${reconciled.commit}\`, version \`${reconciled.version}\`) is the active 100% release and the public checks pass now.`
       : `- Release lock: open (counted after run ${lock.recovery?.id ?? "none"}).`,
@@ -177,11 +192,11 @@ try {
     await new Promise((done) => setTimeout(done, Number(process.env.YL_PAGES_POLL_MS ?? 20_000)));
   }
 
-  summary([...lockLines, `- Commit: \`${head}\``, `- Worker inputs changed since \`${released}\`: ${plan.worker.map((f) => `\`${f}\``).join(", ")}`, ...(plan.vars.length ? [`- Runtime variables changed: ${plan.vars.map((v) => `\`${v}\``).join(", ")}`] : []), ...(plan.migrations.length ? [`- Additive Durable Object migration: ${plan.migrations.map((m) => `\`${m}\``).join(", ")}. **Rollback floor:** Cloudflare cannot roll back to versions before this release; recover by fixing forward.`] : []), `- Approved policy: ${policy.approved.join(", ")}`, ...trust.evidence.map((e) => `- Owner approval evidence: ${e}`), `- Bundle (built without credentials): sha256 \`${artifact.bundle.sha256}\``, `- Live Pages build: \`${pages}\``, `- Rollback version: \`${active.version}\``]);
+  summary([...lockLines, `- Commit: \`${head}\``, `- Worker inputs changed since \`${released}\`: ${plan.worker.map((f) => `\`${f}\``).join(", ")}`, ...(plan.vars.length ? [`- Runtime variables changed: ${plan.vars.map((v) => `\`${v}\``).join(", ")}`] : []), ...(plan.payout.length ? [`- **Payout code changed (D-300, released automatically: its policy fingerprint is approved, payout wiring unchanged):** ${plan.payout.map((f) => `\`${f}\``).join(", ")}`] : []), ...(plan.migrations.length ? [`- Additive Durable Object migration: ${plan.migrations.map((m) => `\`${m}\``).join(", ")}. **Rollback floor:** Cloudflare cannot roll back to versions before this release; recover by fixing forward.`] : []), `- Approved policy: ${policy.approved.join(", ")}`, ...trust.evidence.map((e) => `- Owner approval evidence: ${e}`), `- Bundle (built without credentials): sha256 \`${artifact.bundle.sha256}\``, `- Live Pages build: \`${pages}\``, `- Rollback version: \`${active.version}\``]);
   const release = spawnSync(process.execPath, ["scripts/ci/deploy-online-worker.mjs"], {
     cwd: root,
     stdio: "inherit",
-    env: { ...process.env, GITHUB_SHA: head, EXPECTED_WORKER_VERSION: active.version, PAGES_BUILD: pages, WORKER_BUNDLE: artifact.bundlePath, WORKER_BUNDLE_SHA256: artifact.bundle.sha256 },
+    env: { ...process.env, GITHUB_SHA: head, EXPECTED_WORKER_VERSION: active.version, PAGES_BUILD: pages, WORKER_BUNDLE: artifact.bundlePath, WORKER_BUNDLE_SHA256: artifact.bundle.sha256, RELEASE_PAYOUT_CODE: plan.payout.join(",") },
     timeout: 600_000,
   });
   if (release.status !== 0) throw new Stop("The release step failed. Automatic releases stay stopped until a manual release succeeds.");

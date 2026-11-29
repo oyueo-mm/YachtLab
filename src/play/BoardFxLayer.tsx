@@ -75,6 +75,7 @@ export class BoardLayer {
     this.fx = new FxCanvas(null);
     this.fx.budget = budget;
     this.scene = createScene(itemId, budget);
+    if (this.scene) this.scene.level = level;
     this.layout();
     this.ro = new ResizeObserver(() => this.layout());
     this.ro.observe(tray);
@@ -135,8 +136,19 @@ export class BoardLayer {
   private holdUntil = 0;
   private react(e: FxEvent) {
     if (e.type === "roll") this.holdUntil = performance.now() + ROLL_PRIORITY_MS;
-    // Lv.2 only listens to nothing but its own clock; trails are for the synergy layer.
-    if (this.level < 3 || e.type === "trail" || !this.visible || document.hidden) return;
+    // Lv.2 listens only to its own clock — except a scene that lets the dice stir its environment
+    // (volcano: rolls and collisions heat the lava, no Lv.3 reactions); trails are for the synergy layer.
+    if (e.type === "trail" || !this.visible || document.hidden) return;
+    if (this.level < 3) {
+      if (!this.scene?.lv2Hits || (e.type !== "roll" && e.type !== "impact" && e.type !== "land")) return;
+      if (e.type === "roll") this.scene.roll?.();
+      else {
+        const { x, y } = this.local(e);
+        if (x >= -10 && y >= -10 && x <= this.w + 10 && y <= this.h + 10) this.scene.hit(x, y, strengthOf(e.strength) * 0.8, e.type);
+      }
+      this.wake();
+      return;
+    }
     const { x, y } = this.local(e);
     const inside = x >= -10 && y >= -10 && x <= this.w + 10 && y <= this.h + 10;
     switch (e.type) {
@@ -159,6 +171,19 @@ export class BoardLayer {
         break;
       case "release":
         break;
+      case "bonus": {
+        this.scene?.big?.("bonus");
+        const g = this.p.react.bonus ?? this.p.react.grand;
+        setTimeout(() => this.play(g, this.w / 2, this.h * 0.2), 600);
+        break;
+      }
+      case "full": {
+        // Lighter than the straight / yacht moment: the board's grand reaction at a third of its particles.
+        this.scene?.big?.("full");
+        const g = this.p.react.full ?? this.p.react.grand;
+        this.play(this.p.react.full ? g : { ...g, burst: g.burst?.map((b) => ({ ...b, n: Math.max(2, Math.round(b.n / 3)) })), ring: g.ring?.slice(0, 1), sound: undefined }, this.w / 2, this.h / 2);
+        break;
+      }
       case "straight":
       case "yacht":
         this.scene?.big?.(e.type);

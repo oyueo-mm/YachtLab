@@ -83,6 +83,8 @@ export interface UserApi {
   /** OFFLINE-I (optional on older objects / tests). */
   offlineTickets?(): Promise<OfflineReply>;
   submitOffline?(sub: OfflineSubmission): Promise<OfflineReply>;
+  /** BUG-SEED (D-310): void tickets whose game was abandoned. */
+  releaseOffline?(ticketIds: unknown): Promise<OfflineReply>;
   /** GUEST-I: false when this account already absorbed a different guest wallet (checked before the claim). */
   canAbsorbGuest?(guestId: string): Promise<boolean>;
   buy?(itemId: unknown, currency: unknown, requestId: string, quote?: Quote): Promise<EconResult>;
@@ -149,6 +151,7 @@ export interface GuestApi {
   cancelMerge?(guestId: string, userId: string): Promise<void>;
   offlineTickets?(guestId: string, allowNew?: boolean): Promise<OfflineReply>;
   submitOffline?(guestId: string, sub: OfflineSubmission): Promise<OfflineReply>;
+  releaseOffline?(guestId: string, ticketIds: unknown): Promise<OfflineReply>;
 }
 export type OfflineReply = ({ ok: true } & Record<string, unknown>) | { ok: false; code: string; message: string };
 export type AccountBackends = {
@@ -279,6 +282,10 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
     } catch (error) {
       // Never log tokens or claims; only the error kind.
       console.warn("sign-in failed", error instanceof OidcError ? error.code : "unexpected");
+      // D-351: an admin re-authentication that Google answered from its existing session (old or missing
+      // auth_time) gets its own reason, so the console can say what to do. The check runs before the admin
+      // lookup, so the reason says nothing about whether the account is an administrator.
+      if (login.purpose === "admin" && error instanceof OidcError && (error.code === "AUTH_TIME_STALE" || error.code === "AUTH_TIME_MISSING")) return back("admin-reauth-error=" + (error.code === "AUTH_TIME_STALE" ? "stale" : "no-auth-time"));
       return back(login.purpose === "admin" ? "admin-reauth-error=verify" : "login-error=verify");
     }
   }
@@ -342,7 +349,7 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
    * OFFLINE-I: offline play tickets and verified submissions — the signed-in account when a session is
    * sent, otherwise the guest wallet of the device key (which also needs the guest wallet flag).
    */
-  if ((path === "/api/play/tickets" || path === "/api/play/submit") && method === "POST") {
+  if ((path === "/api/play/tickets" || path === "/api/play/submit" || path === "/api/play/release") && method === "POST") {
     if (!b.offlineRewards) return fail(404, "OFFLINE_OFF", "오프라인 보상은 아직 준비 중이에요.");
     if (await b.limited("offline:" + client, 60)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
     const input = await body(request, OFFLINE_BODY);
@@ -357,6 +364,7 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
       if (!who) return fail(401, "UNAUTHENTICATED", "로그인이 필요해요.");
       const u = b.user(who.userId);
       if (!u.offlineTickets || !u.submitOffline) return fail(404, "OFFLINE_OFF", "오프라인 보상은 아직 준비 중이에요.");
+      if (path === "/api/play/release") return u.releaseOffline ? done(await u.releaseOffline(input.ticketIds)) : fail(404, "NOT_FOUND", "없는 주소입니다.");
       return done(path === "/api/play/tickets" ? await u.offlineTickets() : await u.submitOffline(sub));
     }
     if (!b.guestWallet) return fail(404, "OFFLINE_OFF", "로그인하면 오프라인 경기 보상을 받을 수 있어요.");
@@ -365,6 +373,7 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
     const g = b.guest(guestId);
     if (!g.offlineTickets || !g.submitOffline) return fail(404, "OFFLINE_OFF", "오프라인 보상은 아직 준비 중이에요.");
     if (path === "/api/play/submit") return done(await g.submitOffline(guestId, sub));
+    if (path === "/api/play/release") return g.releaseOffline ? done(await g.releaseOffline(guestId, input.ticketIds)) : fail(404, "NOT_FOUND", "없는 주소입니다.");
     const first = await g.offlineTickets(guestId);
     if (first.ok || first.code !== "NEW_WALLET") return done(first);
     // re-verification N-1: a key with no wallet costs storage — a small budget per client and for the whole service

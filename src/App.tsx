@@ -36,7 +36,8 @@ import { LabNav, SettingsDialog, TopBar } from "./shell/Chrome";
 import { OPEN_SETTINGS_EVENT } from "./shell/settings-open";
 import InstallBanner from "./shell/InstallBanner";
 import { InstallGuide } from "./pwa/InstallGuide";
-import { Lobby, OfflineSelect, OnlineSoon } from "./shell/Lobby";
+import { Lobby, OnlineSoon } from "./shell/Lobby";
+import { isOverlayEntry, navIndex, recordEntry, staleOverlayEntry, stepsBack, takeSelfBack } from "./shell/nav-history";
 import { AiSetupScreen, LocalSetupScreen } from "./shell/Setup";
 import { ConfirmDialog } from "./ui/ConfirmDialog";
 import { installAudioUnlock } from "./sound";
@@ -49,13 +50,13 @@ import { UpdateNotice } from "./shell/UpdateNotice";
 import { diceRenderer } from "./settings";
 import { preloadDiceTableWhenIdle } from "./dice3d-loader";
 import { aiMatchConfig, finalizeNames, getAiSetup, getLocalSetup, type AiMatchConfig, type LocalOrder } from "./setup";
-import { flushOffline, refillTickets } from "./offline/rewards";
+import { flushOffline, pageLeaveNote, refillTickets } from "./offline/rewards";
 
 // Research tools are a separate, lazily loaded chunk (see routes.ts "lab" tier).
 const LabScreen = lazy(() => import("./lab/LabScreen"));
 const ItemsPage = lazy(() => import("./shell/EconomyPages").then((module) => ({ default: module.ItemsPage })));
 const AdminConsole = lazy(() => import("./admin/AdminConsole"));
-const SuggestionsPage = lazy(() => import("./engagement/EngagementPages").then((module) => ({ default: module.SuggestionsPage })));
+const SuggestionsPage = lazy(() => import("./engagement/SuggestionsPage").then((module) => ({ default: module.SuggestionsPage })));
 const MailboxPage = lazy(() => import("./engagement/MailboxPage"));
 const DailyPage = lazy(() => import("./daily/DailyPage"));
 const QuestsPage = lazy(() => import("./shell/quests/QuestsPage").then((module) => ({ default: module.QuestsPage })));
@@ -71,6 +72,14 @@ const localAiConfig = () => {
   const setup = getAiSetup();
   return aiMatchConfig({ ...setup, research: setup.research && researchToolsEnabled() });
 };
+
+/**
+ * BUG-NAV (D-315): screens that only lead into a game (setup, tutorial) and the games themselves. An in-app
+ * "뒤로" from a setup screen, or "홈으로" from a game, steps back over these to where the player came from.
+ */
+const GAME_FLOW: ReadonlySet<Route> = new Set<Route>(["play-setup", "pvp-setup", "play", "pvp", "solo", "tutorial", "practice", "offline"]);
+const inGameFlow = (r: Route) => GAME_FLOW.has(r);
+const inOnlineFlow = (r: Route) => r === "online" || r === "online-room" || r === "spectate";
 
 /** Background music by screen (a match, the review and the result dialog ask for their own). */
 function sceneOf(page: Route): BgmScene {
@@ -157,7 +166,7 @@ export default function App() {
   const [leaveTo, setLeaveTo] = useState<Route | null>(null);
   // Browser history: every in-app move pushes an entry tagged with an index, so back/forward can be
   // told apart and undone exactly (no duplicate entries) when the player cancels leaving a game.
-  const historyIndex = useRef(typeof history.state?.idx === "number" ? (history.state.idx as number) : 0);
+  const historyIndex = navIndex;
   const pageRef = useRef(page);
   pageRef.current = page;
   const [suspended, setSuspended] = useState<{ route: Route; scroll: number; inProgress: boolean } | null>(null);
@@ -196,9 +205,42 @@ export default function App() {
     }
     if (room) url.searchParams.set("room", room);
     else url.searchParams.delete("room");
-    if (replace) history.replaceState({ ...history.state, idx: historyIndex.current }, "", url);
+    // A modal's own entry (review, item detail) becomes the new screen's entry: back then returns to the page
+    // under the modal, not to a closed modal (nav-history.ts).
+    if (replace || isOverlayEntry()) history.replaceState({ idx: historyIndex.current }, "", url);
     else history.pushState({ idx: ++historyIndex.current }, "", url);
+    recordEntry(historyIndex.current, p, !replace);
     handledHistory.current = historyKey();
+  };
+  /**
+   * BUG-NAV (D-315): an in-app back goes to the screen the player came from (the real history entry), skipping
+   * the screens `skip` names. Opened directly (deep link, invite, reload with no record), it replaces this entry
+   * with `fallback` so the browser back does not come back here.
+   */
+  const stepBack = (skip: (r: Route) => boolean, fallback: Route) => {
+    const found = stepsBack(skip);
+    if (found) return void history.go(-found.steps);
+    pushRoute(fallback, undefined, true);
+    enter(fallback);
+  };
+  /**
+   * BUG-NAV (D-317): leaving a room never leaves the room's address behind in the history (going back to it
+   * would try to rejoin a room the player left). The room entry becomes the destination; when the same
+   * destination is right behind it, the history steps back to it instead of growing.
+   */
+  const leaveRoom = (destination: Route) => {
+    // A room can report its end twice (the leave reply, then the socket closing): move only once.
+    if (pageRef.current !== "online-room") return;
+    const found = stepsBack((r) => r === "online-room");
+    pushRoute(destination, undefined, true);
+    enter(destination);
+    if (found?.route === destination) history.go(-found.steps);
+  };
+  /** "홈으로": back to the home entry the player came from when it is right behind the flow, else a new one. */
+  const returnHome = (skip: (r: Route) => boolean) => {
+    const found = stepsBack(skip);
+    if (found?.route === "home") return void history.go(-found.steps);
+    go("home");
   };
   const enterRoom = (code: string, quick?: boolean) => {
     setQuickIntro(quick ? code : null);
@@ -224,6 +266,7 @@ export default function App() {
   const enterWatch = (code: string, key: string) => {
     if (pageRef.current !== "online" || pendingOnline.current) return;
     history.pushState({ idx: ++historyIndex.current }, "", watchLink(code, key));
+    recordEntry(historyIndex.current, "spectate", true);
     handledHistory.current = historyKey();
     enter("spectate");
   };
@@ -289,6 +332,9 @@ export default function App() {
     installShortcuts();
     if (diceRenderer().startsWith("3d")) preloadDiceTableWhenIdle();
     if (typeof history.state?.idx !== "number") history.replaceState({ idx: historyIndex.current }, "");
+    // D-316: the old offline chooser duplicated the home mode cards (design E); its links open home.
+    if (location.hash === "#offline") history.replaceState(history.state, "", location.pathname + location.search + "#home");
+    recordEntry(historyIndex.current, pageRef.current);
     if (pageRef.current !== "online" && pageRef.current !== "online-room" && new URLSearchParams(location.search).has("room")) setRoomInUrl(null);
     handledHistory.current = historyKey();
     // Back / forward / a hash typed in the address bar. Leaving a game in progress asks first;
@@ -302,7 +348,22 @@ export default function App() {
         if (typeof state?.idx === "number") historyIndex.current = state.idx;
         return;
       }
+      if (location.hash === "#offline") history.replaceState(history.state, "", location.pathname + location.search + "#home");
+      if (staleOverlayEntry() && typeof state?.idx === "number" && state.idx !== historyIndex.current) {
+        // A closed modal's entry (left behind when the page was left by the address bar): step over it in the
+        // same direction, so one back is one screen.
+        const step = state.idx < historyIndex.current ? -1 : 1;
+        historyIndex.current = state.idx;
+        history.go(step);
+        return;
+      }
       const next = currentRoute();
+      if (takeSelfBack() && typeof state?.idx === "number" && next === pageRef.current) {
+        // The app stepped back over a closed modal's entry: same screen, nothing to enter.
+        historyIndex.current = state.idx;
+        handledHistory.current = historyKey();
+        return;
+      }
       let idx: number, undo: () => void;
       if (typeof state?.idx === "number") {
         idx = state.idx;
@@ -323,6 +384,7 @@ export default function App() {
         return;
       }
       historyIndex.current = idx;
+      recordEntry(idx, next);
       enter(next);
       handledHistory.current = historyKey();
     };
@@ -385,8 +447,7 @@ export default function App() {
           if (tutorialDestination.current) enter(tutorialDestination.current);
           else go("home");
         }} />}
-        {page === "practice" && <Tutorial practiceOnly onExit={() => go("offline")} />}
-        {page === "offline" && <OfflineSelect navigate={navigate} startSolo={() => startLocalGame("solo")} />}
+        {page === "practice" && <Tutorial practiceOnly onExit={() => stepBack(inGameFlow, "home")} />}
         {(page === "online" || page === "online-room") && !onlineServer && <OnlineSoon navigate={navigate} />}
         {page === "online" && onlineServer && (
           <>
@@ -432,7 +493,7 @@ export default function App() {
               setOnlineCode(null);
               setQuickIntro(null);
               setRoomInUrl(null);
-              if (!restoreActivity()) go(destination ?? "online");
+              if (!restoreActivity()) leaveRoom(destination ?? "online");
             }}
           />
         )}
@@ -456,17 +517,17 @@ export default function App() {
         )}
         {page === "daily" && <Suspense fallback={<p className="econ-note" role="status"><BrandMark /> 불러오는 중…</p>}><DailyPage server={onlineServer} go={navigate} /></Suspense>}
         {page === "spectate" && !onlineServer && <OnlineSoon navigate={navigate} />}
-        {page === "spectate" && onlineServer && (watchTarget ? <OnlineWatch key={watchTarget.code + watchTarget.key} server={onlineServer} code={watchTarget.code} watchKey={watchTarget.key} onLeave={() => navigate("home")} /> : (
+        {page === "spectate" && onlineServer && (watchTarget ? <OnlineWatch key={watchTarget.code + watchTarget.key} server={onlineServer} code={watchTarget.code} watchKey={watchTarget.key} onLeave={() => returnHome(inOnlineFlow)} /> : (
           <p className="online-connecting" role="alert">
             관전 링크가 올바르지 않아요.
           </p>
         ))}
         {page === "online-room" && onlineServer && !onlineCode && <OnlineEntry server={onlineServer} onBack={() => navigate("home")} onEnter={enterRoom} match={match} onWatch={enterWatch} />}
-        {page === "play-setup" && <AiSetupScreen onBack={() => navigate("offline")} onStart={() => startLocalGame("play")} />}
-        {page === "pvp-setup" && <LocalSetupScreen onBack={() => navigate("offline")} onStart={() => startLocalGame("pvp")} />}
-        {activity("play", <HumanGame key={gameKey} suspended={page !== "play"} config={aiConfig} onBranch={branch} onAnalyze={analyze} onChangeSetup={() => go("play-setup")} onLeave={() => go("home")} onProgress={(value) => { if (pageRef.current === "play") progress(value); }} />)}
-        {activity("pvp", <LocalGame key={gameKey} players={local.players} order={local.order} onChangeSetup={() => go("pvp-setup")} onLeave={() => go("home")} onProgress={(value) => { if (pageRef.current === "pvp") progress(value); }} />)}
-        {activity("solo", <SoloGame key={gameKey} name={nickname || getAiSetup().name || "나"} server={onlineServer} onLeave={() => go("offline")} onRecords={() => go("records")} onProgress={(value) => { if (pageRef.current === "solo") progress(value); }} />)}
+        {page === "play-setup" && <AiSetupScreen onBack={() => stepBack(inGameFlow, "home")} onStart={() => startLocalGame("play")} />}
+        {page === "pvp-setup" && <LocalSetupScreen onBack={() => stepBack(inGameFlow, "home")} onStart={() => startLocalGame("pvp")} />}
+        {activity("play", <HumanGame key={gameKey} suspended={page !== "play"} config={aiConfig} onBranch={branch} onAnalyze={analyze} onChangeSetup={() => go("play-setup")} onLeave={() => returnHome(inGameFlow)} onProgress={(value) => { if (pageRef.current === "play") progress(value); }} />)}
+        {activity("pvp", <LocalGame key={gameKey} players={local.players} order={local.order} onChangeSetup={() => go("pvp-setup")} onLeave={() => returnHome(inGameFlow)} onProgress={(value) => { if (pageRef.current === "pvp") progress(value); }} />)}
+        {activity("solo", <SoloGame key={gameKey} name={nickname || getAiSetup().name || "나"} server={onlineServer} onLeave={() => returnHome(inGameFlow)} onRecords={() => go("records")} onProgress={(value) => { if (pageRef.current === "solo") progress(value); }} />)}
         {activity("records", <MyGames server={onlineServer} onBranch={branch} onAnalyze={analyze} />)}
         {shell === "lab" && (
           <Suspense
@@ -502,7 +563,7 @@ export default function App() {
       <ConfirmDialog
         open={leaveTo !== null}
         title="게임을 나갈까요?"
-        message="진행 중인 경기는 저장되지 않아요."
+        message={"진행 중인 경기는 저장되지 않아요." + (leaveTo !== null ? pageLeaveNote() : "")}
         confirmLabel="나가기"
         onCancel={() => {
           setLeaveTo(null);
@@ -522,6 +583,7 @@ export default function App() {
           if (!target) return;
           if (pending) {
             historyIndex.current = pending.idx;
+            recordEntry(pending.idx, target);
             enter(target);
           } else go(target);
         }}

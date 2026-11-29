@@ -192,3 +192,43 @@ describe("티켓·보상", () => {
     expect(w.offlineTickets(T0 + 8)).toEqual([]);
   });
 });
+
+describe("BUG-SEED: 그만둔 경기의 티켓 해제 (D-310)", () => {
+  it("해제한 티켓은 지급되지 않고 미사용 한도에서 빠지며, 재발급은 하루 발급 한도 안에서만 된다", () => {
+    const db = sql();
+    const t = new OfflineTickets(db);
+    t.init();
+    const now = Date.UTC(2026, 10, 29, 3);
+    const first = t.issue(now);
+    expect(first).toHaveLength(OFFLINE.maxOutstanding);
+    // malformed, unknown and duplicate ids are ignored; only open tickets count
+    expect(t.release([first[0].id, first[0].id, "x", 7, "t_" + "z".repeat(20)], now)).toBe(1);
+    expect(t.release([first[0].id], now)).toBe(1 - 1);
+    expect(t.release("nope", now)).toBe(0);
+    expect(t.check({ ticketId: first[0].id, mode: "solo", players: 1, actions: transcript(first[0].seed, 1) }, now)).toMatchObject({ ok: false, code: "DUPLICATE" });
+    const again = t.issue(now);
+    expect(again).toHaveLength(OFFLINE.maxOutstanding);
+    expect(again.some((x) => x.id === first[0].id)).toBe(false);
+    // abandon everything repeatedly: the daily budget still bounds the seeds handed out
+    const ids = new Set([...first, ...again].map((x) => x.id));
+    for (let i = 0; i < 5; i++) {
+      t.release(t.open(now).map((x) => x.id), now);
+      for (const x of t.issue(now)) ids.add(x.id);
+    }
+    expect(ids.size).toBe(OFFLINE.ticketsPerDay);
+    expect(t.release(Array.from({ length: 50 }, (_, i) => "t_" + String(i).padStart(20, "a")), now)).toBe(0);
+  });
+
+  it("게스트 지갑: 지갑이 없으면 아무것도 만들지 않고, 있으면 그 지갑의 티켓만 해제한다", () => {
+    const w = new GuestWalletStore(sql(), "g_" + "d".repeat(22));
+    w.init();
+    expect(w.releaseOffline(["t_" + "a".repeat(20)], Date.UTC(2026, 10, 29, 3))).toBe(0);
+    expect(w.exists()).toBe(false);
+    const now = Date.UTC(2026, 10, 29, 3);
+    const [a] = w.offlineTickets(now);
+    expect(w.releaseOffline([a.id], now)).toBe(1);
+    expect(w.offlineTickets(now).some((x) => x.id === a.id)).toBe(false);
+    expect(w.submitOffline({ ticketId: a.id, mode: "solo", players: 1, actions: transcript(a.seed, 1) }, now)).toMatchObject({ ok: false, code: "DUPLICATE" });
+    expect(w.econ.balance().coins).toBe(0);
+  });
+});

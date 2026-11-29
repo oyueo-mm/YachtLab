@@ -46,11 +46,11 @@ function stub(opts: { socialV2: boolean }) {
   return { handle, puts };
 }
 
-async function open(page: Page, socialV2 = false) {
+async function open(page: Page, socialV2 = false, extra = "") {
   const s = stub({ socialV2 });
   await page.route(SERVER + "/**", s.handle);
   await page.addInitScript((v) => localStorage.setItem("yachtlab.session.v1", v), SESSION);
-  await page.goto(`?online-server=${encodeURIComponent(SERVER)}#achievements`);
+  await page.goto(`?online-server=${encodeURIComponent(SERVER)}${extra}#achievements`);
   await expect(page.getByRole("tabpanel", { name: "업적" })).toBeVisible();
   return s;
 }
@@ -116,5 +116,44 @@ for (const vp of [{ w: 320, h: 568 }, { w: 390, h: 844 }, { w: 844, h: 390 }, { 
       els.filter((e) => e.getBoundingClientRect().right > innerWidth + 0.5 || e.scrollWidth > e.clientWidth + 1).length);
     expect(over).toBe(0);
     if (process.env.ACH_SHOTS) await page.screenshot({ path: `${process.env.ACH_SHOTS}/achievements-${vp.w}x${vp.h}.png`, fullPage: true });
+  });
+}
+
+/* ACHIEVE-2 (D-424): 140-achievement preview and the short-landscape layout (MOBILE-2 §4). Emulation only. */
+test("업적 미리보기(?ach2=preview): 140개·새 8분류·숨김 유지·기기 기록 표시, 신규분은 지급 안 함 안내", async ({ page }) => {
+  await open(page, false, "&ach2=preview");
+  const panel = page.getByRole("tabpanel", { name: "업적" });
+  await expect(panel.getByRole("note")).toContainText("아직 집계하거나 보상을 주지 않아요");
+  await expect(panel.getByText(`달성 ${EARNED.length} / 140`)).toBeVisible();
+  const chips = panel.getByRole("group", { name: "업적 카테고리" }).getByRole("button");
+  await expect(chips).toHaveText([/^전체/, /^누적 플레이/, /^AI 도전/, /^전략·실력/, /^주사위·행운/, /^온라인·친선/, /^수집·강화/, /^꾸준한 활동/, /^숨김/]);
+  await chips.filter({ hasText: "AI 도전" }).click();
+  await expect(panel.locator('.ach-card[data-verify="device"]').first()).toContainText("이 기기 기록");
+  await chips.filter({ hasText: "숨김" }).click();
+  await expect(panel.locator('.ach-card[data-state="locked"]')).toHaveCount(9); // 10 hidden, x.300 earned
+});
+
+for (const vp of [{ w: 568, h: 320 }, { w: 640, h: 360 }, { w: 667, h: 375 }, { w: 740, h: 360 }, { w: 844, h: 390 }, { w: 915, h: 412 }, { w: 932, h: 430 }, { w: 1024, h: 600 }, { w: 1180, h: 820 }]) {
+  test(`업적 미리보기 가로 ${vp.w}×${vp.h}: 넘침 없음, 카드 2열 이상, 분류 칩 한 줄`, async ({ page }) => {
+    await page.setViewportSize({ width: vp.w, height: vp.h });
+    await open(page, false, "&ach2=preview");
+    const panel = page.getByRole("tabpanel", { name: "업적" });
+    await expect(panel.locator(".ach-card").first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const over = await panel.locator(".ach-card, .ach-summary, .ach-filters").evaluateAll((els) =>
+      els.filter((e) => e.getBoundingClientRect().right > innerWidth + 0.5 || e.scrollWidth > e.clientWidth + 1).length);
+    expect(over).toBe(0);
+    const columns = await panel.locator(".ach-card").evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().left))).size);
+    expect(columns).toBeGreaterThanOrEqual(2);
+    if (vp.h <= 500) {
+      // one line of category chips (scrolls sideways), every chip still reachable and full height for touch
+      const tops = await panel.getByRole("group", { name: "업적 카테고리" }).getByRole("button").evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
+      expect(tops).toBe(1);
+      const last = panel.getByRole("group", { name: "업적 카테고리" }).getByRole("button", { name: /^숨김/ });
+      await last.scrollIntoViewIfNeeded();
+      await expect(last).toBeInViewport();
+      expect((await last.boundingBox())!.height).toBeGreaterThanOrEqual(36);
+    }
+    if (process.env.ACH_SHOTS) await page.screenshot({ path: `${process.env.ACH_SHOTS}/achievements-v2-${vp.w}x${vp.h}.png` });
   });
 }

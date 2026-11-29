@@ -71,7 +71,8 @@ describe("UI-1 entries for other tracks (flag-gated)", () => {
   });
   it("members-only entries need sign-in", () => {
     const flags = { daily: true, retention: true, mailbox: true, feedback: true };
-    expect(visibleEntries(flags, false, all).map((e) => e.id)).toEqual(["daily"]);
+    // NEXT-2 FEEDBACK: 제안 및 건의 is open to signed-out visitors (read + private bug report)
+    expect(visibleEntries(flags, false, all).map((e) => e.id)).toEqual(["daily", "suggestions"]);
     expect(visibleEntries(flags, true, all).map((e) => e.id)).toEqual(ENTRIES.map((e) => e.id));
   });
   it("only daily features get a home-page link (the game start stays first)", () => {

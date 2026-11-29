@@ -58,8 +58,10 @@ describe("suggestion answers / status changes in GET /api/me/mailbox (pulled fro
       return [{ id: "sg_aaaaaaaaaaaaaaaa", title: "다크 모드", status: "adopted", answeredAt: at, updatedAt: at, adopted: true }, { id: "../bad", title: "x", status: "done", answeredAt: null, updatedAt: at }];
     };
     const box = await eng(w, "/api/me/mailbox", member.session);
-    expect(box.body.items).toEqual([expect.objectContaining({ id: `sgu:sg_aaaaaaaaaaaaaaaa:adopted:${at}`, kind: "suggestion", title: "제안이 '채택' 상태가 됐어요", coins: 0, gems: 0 })]);
+    expect(box.body.items).toEqual([expect.objectContaining({ id: `sgu:sg_aaaaaaaaaaaaaaaa:adopted:${at}`, kind: "suggestion-update", title: "제안이 '채택' 상태가 됐어요", coins: 0, gems: 0 })]);
     expect(box.body.items[0].body).toContain("「다크 모드」");
+    // never the adoption-reward kind: admin-feedback / admin-sec1 find that item by kind "suggestion"
+    expect(box.body.items.filter((i: any) => i.kind === "suggestion")).toEqual([]);
     expect(suggestionNotice({ id: "sg_bbbbbbbbbbbbbbbb", title: "t", status: "reviewing", answeredAt: 5, updatedAt: 5 })!.title).toBe("제안에 운영진 답변이 달렸어요");
     expect(suggestionNotice({ id: "sg_bbbbbbbbbbbbbbbb", title: "t", status: "reviewing", answeredAt: 5, updatedAt: 5 })!.id.startsWith("sug:")).toBe(false);
     // read ids for these fit the mail_read id pattern

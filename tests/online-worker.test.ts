@@ -195,6 +195,22 @@ describe("Online Phase 3 — Workers + SQLite Durable Objects (wrangler dev, loc
     expect((await api(w, "/api/rooms", { name: "셋째" })).status).toBe(201);
   }, 60_000);
 
+  it("BUG-ROOM: 저장된 좌석 확인(/seat, 토큰은 본문)·목록에서 나가기·정리된 방은 404", async () => {
+    const created = await api(main, "/api/rooms", { name: "방장" });
+    const joined = await api(main, `/api/rooms/${created.body.code}/join`, { name: "손님" });
+    const seat = (token: unknown, leave?: boolean) => api(main, `/api/rooms/${created.body.code}/seat`, { token, ...(leave ? { leave } : {}) });
+    expect((await seat(joined.body.token)).body).toEqual({ code: created.body.code, status: "lobby", seat: "active", left: false });
+    expect((await seat("x".repeat(40))).body).toMatchObject({ seat: "gone", left: false });
+    expect((await seat(joined.body.token, true)).body).toMatchObject({ seat: "gone", left: true });
+    expect((await api(main, `/api/rooms/${created.body.code}`)).body.players).toEqual(["방장"]);
+    expect((await seat(created.body.token, true)).body).toMatchObject({ seat: "gone", left: true });
+    await new Promise((r) => setTimeout(r, 300));
+    const gone = await seat(created.body.token);
+    expect(gone.status).toBe(404);
+    expect(gone.body.error.code).toBe("ROOM_NOT_FOUND");
+    expect((await api(main, "/api/rooms/ZZZZZZ/seat", { token: "x".repeat(40) })).body.error.code).toBe("ROOM_NOT_FOUND");
+  }, 30_000);
+
   it("하루 방 생성 한도(DAILY_ROOM_LIMIT)를 넘으면 실패로 닫히고, /usage로 현황을 볼 수 있다", async () => {
     const w = await boot({ DAILY_ROOM_LIMIT: "2" });
     expect((await api(w, "/api/rooms", { name: "a" })).status).toBe(201);

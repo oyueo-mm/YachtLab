@@ -1,0 +1,153 @@
+/* ==========================================================================
+   NEXT-2 §2.1·§3 (D-364): one alignment system for the game screens (PC, tablet, phone).
+
+   - Board and score sheet start on the same line: the tool row (room code, 관전, 기권 / 기보 보기,
+     재대결, 설정 변경) sits right under the board instead of above it, on every width (short
+     landscape already did this, landscape.css). The recent-action line under the board is gone
+     (OWNER NEXT-2 add-on, D-368): no line appears or disappears around the board.
+   - Player chips on the online table have one fixed width each side: the turn badge, the glow and
+     a longer score no longer resize the chips when the turn changes.
+   - The roll button keeps one width whatever its label says (주사위 굴리기 · 다시 굴리기 n회 남음 ·
+     OO 님의 차례), so nothing around it shifts between states.
+   - Emote and chat buttons: 44px touch targets on phones, 48px on tablets and PC, larger glyphs,
+     one gap.
+   CSS only: no component is remounted (D-249).
+   ========================================================================== */
+
+/* ---- board and sheet start together ---- */
+.app-shell.shell-game .game-grid > .game-left {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.app-shell.shell-game .game-grid > .game-left > * {
+  order: 5;
+}
+.app-shell.shell-game .game-grid > .game-left > :is(.online-banner, .solo-summary, .multi-player-strip, .score-summary) {
+  order: -1;
+}
+.app-shell.shell-game .game-grid > .game-left > .game-board {
+  order: 0;
+}
+/* Portrait phones: the 점수 기록 button stays right under the board, before the tools (MOBILE). */
+.app-shell.shell-game .game-grid > .game-left > .mobile-score-button {
+  order: 1;
+}
+.app-shell.shell-game .game-grid > .game-left > .game-tools {
+  order: 2;
+  margin: 10px 0 0;
+}
+.app-shell.shell-game .game-grid > .game-left > [role="alert"] {
+  order: 3;
+}
+
+/* ---- online table: symmetric player chips ---- */
+@media (min-width: 761px) {
+  .app-shell .table-v4 .seat-bar .seat-chip {
+    flex: 0 0 auto;
+    width: min(44%, 300px);
+    max-width: none;
+  }
+}
+/* Phones: the chat button sits between the chips; each chip takes an equal share of the rest. */
+@media (max-width: 760px) {
+  .app-shell .table-v4 .seat-bar .seat-chip {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+.app-shell .table-v4 .seat-bar .seat-chip-main {
+  width: 100%;
+  box-sizing: border-box;
+  align-items: center;
+}
+.app-shell .table-v4 .seat-bar .seat-chip-main > * {
+  align-self: center;
+}
+/* `.score-summary span { margin-bottom: 10px }` (styles.css) also hit the name tag and lifted the
+   name 5px above the score. */
+.app-shell .table-v4 .seat-bar .seat-chip-main > .player-tag {
+  margin-bottom: 0;
+}
+.app-shell .table-v4 .seat-bar .seat-chip-main > strong {
+  line-height: 1;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.app-shell .table-v4 .seat-bar .seat-chip[data-role="opponent"] .seat-chip-main > strong {
+  margin-left: 0;
+  margin-right: auto;
+}
+.app-shell .table-v4 .seat-bar .seat-chip .player-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- roll button: one width in every state ---- */
+/* The roll area spans the board, so the button's percentage width does not follow its own label
+   (online: 192px 'OO 님의 차례' → 274px '주사위 굴리기' → 288px '다시 굴리기'). */
+.app-shell.shell-game .game-board > .roll-area {
+  align-self: stretch;
+}
+/* The first-turn hint comes and goes with the turn; it sits last so the timer line and the quick
+   picks under the roll button never move when it appears. */
+.app-shell.shell-game .game-board > .roll-area > .first-turn-guide {
+  order: 3;
+}
+.app-shell.shell-game .game-board .roll-area .roll-button {
+  width: min(100%, 340px);
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ---- emote / chat buttons ---- */
+.app-shell .table-v4 .board-dock .dock-row {
+  gap: 6px;
+}
+.app-shell .table-v4 .board-dock .dock-emote {
+  width: var(--touch-min);
+  height: var(--touch-min);
+  font-size: 22px;
+}
+.app-shell .table-v4 .board-dock .dock-emote :is(img, svg, .emote-glyph) {
+  width: 26px;
+  height: 26px;
+}
+.app-shell .table-v4 .board-dock .dock-chat {
+  height: var(--touch-min);
+  min-width: var(--touch-min);
+  margin-left: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+@media (min-width: 761px) and (min-height: 521px) {
+  /* room for the 48px dock under the roll area */
+  .app-shell .table-v4 .game-board {
+    padding-bottom: 76px;
+  }
+  .app-shell .table-v4 .board-dock .dock-row {
+    gap: 8px;
+  }
+  .app-shell .table-v4 .board-dock .dock-emote {
+    width: 48px;
+    height: 48px;
+    font-size: 25px;
+  }
+  .app-shell .table-v4 .board-dock .dock-emote :is(img, svg, .emote-glyph) {
+    width: 30px;
+    height: 30px;
+  }
+  .app-shell .table-v4 .board-dock .dock-chat {
+    height: 48px;
+    padding: 0 16px;
+    font-size: 15px;
+  }
+}

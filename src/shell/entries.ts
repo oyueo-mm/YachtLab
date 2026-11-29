@@ -21,8 +21,9 @@ export const ENTRIES: readonly Entry[] = [
   // C5 #140 — attendance, activity streak, weekly streak, reward inbox, codes. Needs features.retention (requested).
   { id: "rewards", title: "출석·보상", group: "활동", flag: "retention", member: true, home: "출석·보상" },
   // UI-3 (D-380): the 보관함 (#mailbox) is a header button now (mailboxAvailable below), not a side-menu entry.
-  // FEEDBACK-1 #141 — suggestion board. Needs features.feedback (requested; today only an internal flag).
-  { id: "suggestions", title: "서비스 제안", group: "소식", flag: "feedback", member: true },
+  // FEEDBACK-1 #141 — 제안 및 건의 (NEXT-2 §8.5). Needs features.feedback. Not members-only: signed-out
+  // visitors read the board and can send a private bug report (D-356).
+  { id: "suggestions", title: "제안 및 건의", group: "소식", flag: "feedback", member: false },
 ];
 
 type FlagSource = Partial<Record<FeatureFlag, unknown>>;

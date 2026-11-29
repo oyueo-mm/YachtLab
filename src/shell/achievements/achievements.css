@@ -213,6 +213,28 @@
   .ach-chips button { padding: 0 10px; }
   .ach-showcase-slots { grid-template-columns: minmax(0, 1fr); }
 }
+/*
+ * MOBILE-2 §4 (D-424): phones on their side and other short, wide viewports. Measured on the usable viewport
+ * (height ≤ 500px and width ≥ 540px), not on `orientation`, so a short desktop window gets it too and a tall
+ * tablet in landscape keeps the regular layout. Summary on one row, the category chips on one scrollable line
+ * next to the status switch, and 2–3 card columns with tighter padding. Text and touch sizes are unchanged.
+ */
+@media (max-height: 500px) and (min-width: 540px) {
+  .ach-panel { gap: 10px; }
+  .ach-summary { grid-template-columns: auto minmax(0, 0.8fr) minmax(0, 1.6fr); gap: 8px 14px; padding: 10px 12px; }
+  .ach-showcase { grid-column: auto; }
+  .ach-ring { width: 52px; height: 52px; }
+  .ach-summary-count { font-size: 15px; }
+  .ach-showcase-slots li { min-height: 30px; padding: 4px 7px; }
+  .ach-filters { flex-direction: row; flex-wrap: nowrap; align-items: center; }
+  .ach-chips { flex: 1 1 auto; flex-wrap: nowrap; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .ach-chips::-webkit-scrollbar { display: none; }
+  .ach-chips button { flex: none; }
+  .ach-status { flex: none; align-self: center; }
+  .ach-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 8px; }
+  .ach-card { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; padding: 10px; }
+  .ach-icon { width: 40px; height: 40px; border-radius: 12px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .ach-ring-fill { transition: none; }
 }

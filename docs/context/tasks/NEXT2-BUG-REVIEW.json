@@ -1,0 +1,74 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NEXT2-BUG-REVIEW",
+  "goal": "NEXT-2 §2.4 게임 리뷰 UI 오류(도움말 원형, 중복 스크롤, 장면 이동 시 흔들림, 엔진 명칭 숨김) + MOBILE-2 리뷰 가로 모드·§6 공통 튜토리얼/팝업 위치 + 온라인 UI/UX 추가 §4 구매·강화 확인창 위치·내용",
+  "cycle": "NEXT-2",
+  "track": "BUG-REVIEW",
+  "status": "review",
+  "thread": "리뷰 도움말 아이콘과 스크롤 수정",
+  "branch": "claude/project-thread-oukz48",
+  "prs": [],
+  "head": "26b9031",
+  "last_success_step": "구현·회귀 테스트 작성, vitest 전체 통과, Playwright(리뷰·상점·확인창) 대조",
+  "tests": [
+    {
+      "name": "vitest 전체 (1321)",
+      "result": "pass",
+      "sha": "26b9031"
+    },
+    {
+      "name": "tsc -b",
+      "result": "pass",
+      "sha": "26b9031"
+    },
+    {
+      "name": "Playwright review-bug2 (11) · confirm-dialog (5)",
+      "result": "pass",
+      "sha": "26b9031"
+    },
+    {
+      "name": "Playwright review-tour·review-layout·review·review-a5·economy·price-snap·int1-ui2-c5 (샌드박스에서 main 17db768에서도 실패하는 6개 제외 통과)",
+      "result": "pass",
+      "sha": "26b9031"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "CI ci-result",
+    "독립 검증",
+    "병합은 '검증 완료 PR 병합·배포 마무리' 스레드",
+    "실기기(iOS Safari·Android 태블릿) 확인은 미검증 — Chromium 에뮬레이션만"
+  ],
+  "decisions": [
+    {
+      "what": "D-325 도움말 ?: 18px 원 고정(잘못된 font 축약 선언 제거, 크기·flex·appearance 고정, 터치 영역은 ::after). 연구용 엔진 명칭은 상세 분석 '기술 정보'에만",
+      "why": "OWNER §2.4: 세로 타원 제보. 크기를 모든 방향에서 고정해야 부모 레이아웃·브라우저 기본값과 무관"
+    },
+    {
+      "what": "D-326 리뷰가 열린 동안 뒤 페이지 스크롤 잠금(스크롤 표면 1개), 복기 패널은 보기별 최대 높이를 최소 높이로 유지(접기·화면 폭 변경 시 해제)",
+      "why": "OWNER §2.4 중복 스크롤·조작부 이동 금지. 장면별 높이 차(최대 170px)가 아래 내용을 밀었음"
+    },
+    {
+      "what": "D-327 튜토리얼 카드: 아래→위→오른쪽→왼쪽→모서리 후보 중 대상과 겹치지 않는 첫 후보, 없으면 가장 덜 가리는 후보. 회전·visualViewport·카드 크기 변화 때 재계산, 카드 높이 상한과 버튼 항상 노출",
+      "why": "MOBILE-2 §6: 가로 568×320에서 기존 위치가 대상 최대 45% 가림"
+    },
+    {
+      "what": "D-328 가로 휴대폰 리뷰: 한 줄 헤더(돌아가기·제목·보기 전환·사용법), 복기 패널 조작부를 패널 스크롤 상단에 고정",
+      "why": "MOBILE-2 리뷰 가로 최적화: 상단 2줄이 높이 약 100px 차지"
+    },
+    {
+      "what": "D-329 확인창 왼쪽 위 원인 = Tailwind 초기화(* {margin:0})가 모달 dialog의 margin:auto를 지움. base 레이어에서 dialog:modal 가운데 정렬 복원 + .confirm-dialog 명시. 구매·강화 확인창에 상품·단계·가격·예상 잔액·부족 안내, 한 번만 실행",
+      "why": "온라인 UI/UX §4: 실제 원인을 공통 수준에서 해결하라는 요구, 모든 확인창이 같은 컴포넌트를 씀"
+    }
+  ],
+  "approvals": [],
+  "next_steps": [
+    "PR 생성",
+    "독립 검증 요청"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-29T15:00:00Z"
+}

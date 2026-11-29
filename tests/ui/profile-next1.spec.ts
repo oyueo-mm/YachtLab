@@ -112,8 +112,10 @@ test("전체 기록에서 뒤로 오거나 리뷰를 닫으면 프로필 위치�
   await expect(page).toHaveURL(/#records$/);
   await page.goBack();
   await expect(page).toHaveURL(/#profile$/);
-  await expect.poll(() => page.evaluate(() => Math.round(scrollY)), { timeout: 5000 }).toBeGreaterThan(y - 4);
-  await page.waitForTimeout(600); // the restore lets go 0.3 s after reaching the spot
+  // the server records come back late on a slow runner; the restore waits for them (scroll-memory `ready`)
+  await expect(recent(page).locator("li", { hasText: "상대 기권" })).toBeVisible({ timeout: 15_000 });
+  await expect.poll(() => page.evaluate(() => Math.round(scrollY)), { timeout: 10_000 }).toBeGreaterThan(y - 4);
+  await page.waitForTimeout(600); // the restore lets go 0.3 s after the spot is held and the page stops growing
   expect(await page.evaluate(() => Math.round(scrollY))).toBeLessThan(y + 4);
   // review dialog: open and close, the page stays where it was
   const row = recent(page).locator("li", { hasText: "상대 기권" });

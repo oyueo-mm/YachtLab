@@ -4,7 +4,8 @@
  */
 import { categories, names, upper, type Card, type Category } from "../engine";
 
-export type ZeroScoreNotice = { key: string; category: Category; title: string; detail: string | null };
+/** `tone`: whose record it is, in the player colours of the table ("me", "opp", "p3"…); none = own screen only. */
+export type ZeroScoreNotice = { key: string; category: Category; title: string; detail: string | null; tone?: string; who?: string };
 
 const UPPER = categories.slice(0, 6) as readonly Category[];
 const FACE: Partial<Record<Category, number>> = { aces: 1, deuces: 2, threes: 3, fours: 4, fives: 5, sixes: 6 };
@@ -20,12 +21,12 @@ export function maxUpper(card: Card) {
   return upper(card) + UPPER.filter((c) => card[c] === undefined).reduce((s, c) => s + 5 * FACE[c]!, 0);
 }
 
-export function zeroScoreNotice(category: Category, after: Card, key = `${category}-${Object.keys(after).length}`, who?: string): ZeroScoreNotice {
+export function zeroScoreNotice(category: Category, after: Card, key = `${category}-${Object.keys(after).length}`, who?: string, tone?: string): ZeroScoreNotice {
   const left = categories.filter((c) => after[c] === undefined).length;
   let detail: string | null = left ? `남은 칸 ${left}개` : null;
   if (UPPER.includes(category)) {
     const now = upper(after);
     if (now < 63 && maxUpper(after) >= 63) detail = `상단 보너스까지 ${63 - now}점`;
   }
-  return { key, category, title: `${who ? who + " · " : ""}${names[category]} 0점 기록`, detail };
+  return { key, category, title: `${who ? who + " · " : ""}${names[category]} 0점 기록`, detail, ...(tone ? { tone } : {}), ...(who ? { who } : {}) };
 }

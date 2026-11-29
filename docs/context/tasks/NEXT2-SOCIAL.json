@@ -1,0 +1,89 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NEXT2-SOCIAL",
+  "goal": "NEXT-2 추가 요구 §1(경기 중 상대 프로필 바로 보기·친구), §2.2–2.3(실제 이모티콘·말풍선 표시), §8(경기에서 꾸미기 체감) + FX-2 §5.3(닉네임 효과 레벨)·§5.4(말풍선 레벨)·§5.5(강화 지원 확대 연구)",
+  "cycle": "NEXT-2",
+  "track": "FX-COSMETIC / UI-3 social",
+  "status": "in_progress",
+  "thread": "경기 중 프로필·이모티콘·채팅 개선",
+  "branch": "claude/project-thread-44tfke",
+  "prs": [],
+  "head": "525f78c",
+  "last_success_step": "구현·새 E2E(next2-social 5건) 통과, 기존 회귀 실행",
+  "tests": [
+    {
+      "name": "Playwright next2-social (프로필 카드·시계·내 차례 전환, 이모티콘·채팅 크기/가림/가로 넘침 — 1024x768·390x844·844x390·1440x900, 로컬 Worker+가짜 로그인)",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright table-v4·a4-friends·a2-online·chat·a2-cosmetics (27 통과, 9 모바일 전용 건너뜀)",
+      "result": "pass"
+    },
+    {
+      "name": "vitest 전체(1325, 작업 기록 형식 오류 1건 수정 후 재확인)",
+      "result": "pass"
+    },
+    {
+      "name": "실기기(태블릿·휴대폰)",
+      "result": "not_run"
+    }
+  ],
+  "components": {
+    "profile": "src/social/PlayerCard.tsx(+player-card.css) — 좌석 칩 한 번에 열림, body 포털, PC·태블릿 중앙/휴대폰 세로 하단 시트/가로 측면 시트, 경기 시계·'내 차례 진행하기'. 기존 OpponentProfileDialog·좌석 팝오버(상단 보너스) 제거",
+    "seats": "src/play/SeatChips.tsx — --seat-feed-room(칩 아래~주사위 위 여유 높이) 측정",
+    "feed": "src/cosmetics-fx2.css §1 — .score-summary span(12px) 누수 차단, 이모티콘 34–64px·채팅 14–18px, 발신 칩 반응",
+    "levels": "src/cosmetics-fx2.css §2·§3, ChatMessage .bubble-deco, Looks/Profile/ItemViews data-text, content-items.ts·catalog.ts 레벨 설명 문구"
+  },
+  "depends_on": [],
+  "remaining": [
+    "독립 검증",
+    "병합(병합 스레드)",
+    "§5.5 강화 지원 확대는 ECON-R 통합 패키지 OWNER 채택 후"
+  ],
+  "decisions": [
+    {
+      "what": "프로필은 칩 탭 즉시 카드(중간 팝오버 제거), 상단 보너스는 점수판에만",
+      "why": "추가 요구 §1.1",
+      "ref": "D-400"
+    },
+    {
+      "what": "카드는 비모달 레이어(배경 탭·Esc 닫기), 경기 시계 표시, 내 차례 시 주 버튼 전환. 공개 프로필 API·친구 버튼 재사용, 1분 캐시",
+      "why": "§1.2–1.4, 개인정보 범위 유지",
+      "ref": "D-401"
+    },
+    {
+      "what": "이모티콘·채팅 크기를 칩~주사위 실제 여유 높이에 맞춰 계산(--seat-feed-room)",
+      "why": "기기별로 크게 보이되 주사위·굴리기·점수판을 가리지 않음(§2.4)",
+      "ref": "D-402"
+    },
+    {
+      "what": "말풍선 Lv.2=테마 장식, Lv.3=테마 등장+고유 반복(별도 .bubble-deco 레이어); 닉네임 Lv.2=새 장식/재질, Lv.3=테마 애니메이션+차례 반응",
+      "why": "FX-2 §5.3·§5.4 '색·발광만으로 구분 금지'",
+      "ref": "D-403"
+    },
+    {
+      "what": "경기 좌석에서 그라데이션 닉네임이 흰색으로 덮이던 문제 수정",
+      "why": "§8 실제 경기 체감",
+      "ref": "D-404"
+    },
+    {
+      "what": "§5.5 추천 E안(골드·구름·물방울·캔디케인 말풍선 4종만, 최대 추가 소비 9,000코인/인), 가격 불변",
+      "why": "디자인 적합성, 형식적 레벨업 회피; ECON-R에 전달",
+      "ref": "D-405"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "클라이언트 UI·CSS와 카탈로그 레벨 설명 문구만(가격·지급 불변, catalog 정책 지문 불변) → 자동 배포",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR → 코디네이터에 독립 검증 요청 → 병합 스레드"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-29T15:10:01Z"
+}

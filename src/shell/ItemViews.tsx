@@ -100,7 +100,7 @@ export function ItemThumb({ item, level = 1, size = 64 }: { item: ItemDef; level
       </span>
     );
   else if (item.category === "profile") body = <span className={"player-icon big " + (look.text ? "" : "is-default ") + (look.css ?? "")}>{look.text || <DefaultAvatar />}</span>;
-  else if (item.category === "nameFx") body = <span className={`player-name ${look.css ?? ""} fx-lv${level}`}>닉네임</span>;
+  else if (item.category === "nameFx") body = <span className={`player-name ${look.css ?? ""} fx-lv${level}`} data-text="닉네임">닉네임</span>;
   else if (item.category === "fx")
     // The default effect ("기본 연출") has no particles: it used to dereference `look.fx` and crash the whole
     // inventory's 특수 연출 tab (UI-2). It now shows a plain "no extra effect" sample.
@@ -217,6 +217,8 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
           </button>
           <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("yacht")}>요트 연출</button>
           <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("straight")}>라지 스트레이트 연출</button>
+          {boardItem && <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("full")}>풀 하우스 연출</button>}
+          {boardItem && <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("bonus")}>상단 보너스 연출</button>}
           <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("win")}>승리 연출</button>
         </div>
         {collection && (

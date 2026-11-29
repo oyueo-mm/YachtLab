@@ -1,0 +1,253 @@
+/* ==========================================================================
+   MOBILE-2 (D-365·D-366·D-367): landscape layouts for profile, shop, inventory, draw.
+
+   Phones turned sideways (short landscape, D-249) and short wide screens (1024×600) have width to
+   spare and little height. Instead of shrinking the portrait column, these pages use the width:
+   - 프로필: a two-column dashboard (전적 | 최근 경기, 업적 | 장착·1인 기록, 수집 현황 full width), so
+     the cards no longer leave half-empty rows; also on tablets (≤1180px).
+   - 인벤토리: current loadout and preview on the left (sticky, its own scroll), categories and owned
+     items on the right — the preview no longer fills the first screen.
+   - 상점: a slimmer promo banner, all filters on one row, shorter card art, more columns.
+   - 뽑기: stage | odds side by side; the stage is shortened so the pool picker, stage and draw
+     button fit in one screen height.
+   The item detail sheet already splits preview | info in landscape (MOBILE-SHOP, D-241).
+   CSS only; same components on rotation (D-249).
+   ========================================================================== */
+
+/* ---------- 프로필: two-column dashboard ---------- */
+@media (min-width: 640px) and (max-width: 1180px) {
+  :root:root .profile-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-auto-flow: row;
+    align-items: start;
+  }
+  :root:root .profile-grid > .profile-versus { grid-column: 1; grid-row: 1; }
+  :root:root .profile-grid > .profile-latest { grid-column: 2; grid-row: 1; }
+  :root:root .profile-grid > .profile-achievements { grid-column: 1; grid-row: 2 / span 2; }
+  :root:root .profile-grid > .profile-equipped { grid-column: 2; grid-row: 2; }
+  :root:root .profile-grid > .solo-stats { grid-column: 2; grid-row: 3; }
+  :root:root .profile-grid > .profile-collection { grid-column: 1 / -1; grid-row: 4; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  :root:root .main.page-profile {
+    padding-top: 10px;
+  }
+  :root:root .profile-hero {
+    padding: 10px 14px;
+  }
+  :root:root .profile-hero .profile-avatar {
+    width: 56px;
+    height: 56px;
+  }
+  :root:root .profile-hero .profile-avatar .player-icon {
+    width: 52px;
+    height: 52px;
+  }
+  :root:root .profile-grid {
+    gap: 10px;
+    margin-top: 10px;
+  }
+  :root:root :is(.profile-card, .profile-grid > .solo-stats) {
+    padding: 10px 12px;
+  }
+  :root:root .profile-trend {
+    height: 44px;
+  }
+}
+
+/* ---------- 인벤토리: loadout left, items right ---------- */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px),
+  (min-width: 900px) and (min-height: 521px) and (max-height: 700px) and (min-aspect-ratio: 4/3) {
+  :root:root .items-hub .inventory-page:has(> .inv-top) {
+    display: grid;
+    grid-template-columns: minmax(200px, 36%) minmax(0, 1fr);
+    column-gap: 14px;
+    row-gap: 10px;
+    align-items: start;
+  }
+  :root:root .items-hub .inventory-page:has(> .inv-top) > * {
+    grid-column: 2;
+    min-width: 0;
+  }
+  :root:root .items-hub .inventory-page > .inv-top {
+    grid-column: 1;
+    grid-row: 1 / span 30;
+    position: sticky;
+    top: calc(var(--shell-top-space) + 8px);
+    max-height: calc(var(--content-height) - 16px - var(--safe-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  :root:root .items-hub .inv-top .loadout-preview {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px;
+  }
+  :root:root .items-hub .inv-top .loadout-board.board-sample {
+    min-height: 64px;
+    padding: 10px 8px;
+  }
+  :root:root .items-hub .inv-top .loadout-slots {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
+  :root:root .items-hub .inv-top .loadout-slot {
+    min-height: var(--touch-min);
+    padding: 4px 6px;
+  }
+  :root:root .items-hub .inv-top .loadout-slot .item-thumb {
+    width: 38px;
+    height: 36px;
+  }
+  :root:root .items-hub .inv-top .loadout-save {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    min-width: 0;
+  }
+  /* The category bar sticks inside the right column; the list gets more columns. */
+  :root:root .items-hub .inventory-page .inv-main .item-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 8px;
+  }
+  :root:root .items-hub .inventory-page .inv-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Wide short screens (1024×600) too: categories become the chip row above the list instead of a
+     third column. */
+  :root:root .items-hub .inventory-page .inv-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  :root:root .items-hub .inventory-page .inv-side {
+    position: sticky;
+    top: var(--shell-top-space);
+    z-index: 5;
+    margin-inline: -4px;
+    padding: 6px 4px;
+    background: #fff;
+  }
+  :root:root .items-hub .inventory-page .cat-nav {
+    flex-direction: row;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 6px;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  }
+  :root:root .items-hub .inventory-page .cat-nav button {
+    width: auto;
+    flex: none;
+    min-height: 40px;
+    gap: 6px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
+  }
+  :root:root .items-hub .inventory-page .cat-nav button.active {
+    background: var(--ink);
+    color: #fff;
+  }
+  :root:root .items-hub .inventory-page .cat-nav button:last-child {
+    margin-right: 24px;
+  }
+}
+
+/* ---------- 상점: less height above the items ---------- */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root:root .items-hub .promo-slide {
+    min-height: 0;
+    padding: 12px 18px;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+  :root:root .items-hub .promo-copy {
+    gap: 4px;
+  }
+  :root:root .items-hub .promo-kicker {
+    display: none;
+  }
+  :root:root .items-hub .promo-copy h2 {
+    font-size: 18px;
+  }
+  :root:root .items-hub .promo-copy p {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    font-size: 13px;
+  }
+  :root:root .items-hub .promo-actions {
+    margin-top: 2px;
+  }
+  :root:root .items-hub .promo-art {
+    height: 104px;
+    transform: scale(0.72);
+  }
+  :root:root .items-hub .promo {
+    gap: 2px;
+  }
+  /* every filter on one row under the search box */
+  :root:root .items-hub .shop-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  :root:root .items-hub .shop-toolbar .econ-filters {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  :root:root .items-hub .shop-toolbar .econ-filters > * {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+  }
+  /* shorter art, more cards per row */
+  :root:root .items-hub .item-card-art {
+    aspect-ratio: 16 / 10;
+  }
+  :root:root .items-hub .item-grid.shop-grid-full {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 8px;
+  }
+  :root:root .items-hub .shop-section .shop-rail {
+    grid-auto-columns: 150px;
+  }
+}
+/* 568–700px wide: six filters don't fit one row; let them wrap to two. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 700px) {
+  :root:root .items-hub .shop-toolbar .econ-filters {
+    flex-wrap: wrap;
+  }
+  :root:root .items-hub .shop-toolbar .econ-filters > * {
+    flex: 1 1 calc(33% - 6px);
+  }
+}
+
+/* ---------- 뽑기: stage | odds side by side, the draw button on the first screen ---------- */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 640px) {
+  :root:root .items-hub .draw-panel:not(.draw-guest) {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 14px;
+  }
+  :root:root .items-hub .draw-panel .draw-stage-col {
+    gap: 8px;
+  }
+  /* pool picker + stage + draw button fit in one screen height */
+  :root:root .items-hub .draw-panel .stage-board.draw-board {
+    min-height: clamp(170px, calc(var(--content-height) - 130px), 300px);
+  }
+  :root:root .items-hub .draw-panel .stage-board.draw-board:has(.draw-showcase-wrap) {
+    min-height: clamp(220px, calc(var(--content-height) - 70px), 340px);
+  }
+  /* Before the first draw the waiting dice sit in the middle; the empty table row under them would
+     overlap them on a short stage. */
+  :root:root .items-hub .draw-panel .draw-camera:has(> .draw-idle) > :is(.physical-dice, .dice-row, .dice-themed) {
+    visibility: hidden;
+  }
+  :root:root .items-hub .draw-panel .draw-camera,
+  :root:root .items-hub .draw-panel .draw-camera > :is(.physical-dice, .dice-row, .dice-themed) {
+    min-height: 0;
+  }
+  :root:root .items-hub .draw-panel .draw-info-col {
+    gap: 8px;
+  }
+}

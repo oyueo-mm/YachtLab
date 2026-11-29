@@ -599,15 +599,17 @@ const SUGGESTION_UPDATE_WINDOW = 30 * 86_400_000;
 const SUGGESTION_STATUS: Record<string, string> = { reviewing: "검토 중", adopted: "채택", in_progress: "개발 중", done: "반영 완료", on_hold: "보류", declined: "미채택", received: "접수" };
 /**
  * One mailbox notice per (suggestion, status, answer time): a new status or a new answer is a new unread entry;
- * the id never starts with "sug:" (that prefix is the adoption-reward grant). Plain text only.
+ * the id never starts with "sug:" (that prefix is the adoption-reward grant) and the kind is "suggestion-update",
+ * never "suggestion" (the adoption-reward item's kind), so the two never collide in a listing or a claim. Plain text only.
  */
-export function suggestionNotice(u: SuggestionUpdate): InboxView | null {
+type SuggestionNoticeView = Omit<InboxView, "kind"> & { kind: "suggestion-update" };
+export function suggestionNotice(u: SuggestionUpdate): SuggestionNoticeView | null {
   if (!u || typeof u.id !== "string" || !/^sg_[a-z0-9]{16}$/.test(u.id) || !Number.isFinite(u.updatedAt)) return null;
   const status = SUGGESTION_STATUS[u.status] ?? "변경";
   const title = String(u.title ?? "").slice(0, 60);
   return {
     id: `sgu:${u.id}:${String(u.status).replace(/[^a-z_]/g, "").slice(0, 12)}:${u.answeredAt ?? 0}`,
-    kind: "suggestion",
+    kind: "suggestion-update",
     title: u.answeredAt && (u.status === "received" || u.status === "reviewing") ? "제안에 운영진 답변이 달렸어요" : `제안이 '${status}' 상태가 됐어요`,
     body: `「${title}」 · 현재 상태: ${status}${u.answeredAt ? " · 운영진 답변이 있어요" : ""}`,
     coins: 0, gems: 0, expiresAt: null, at: u.updatedAt, claimedAt: null, revoked: false, expired: false,
@@ -655,7 +657,7 @@ export async function handleEngagementRoute(request: Request, url: URL, b: Admin
       // board on only). Not delivered into the account inbox: nothing new to store, no new delivery path.
       // A board without the op (before FEEDBACK NEXT-2) or any error = no extra items.
       const updates = b.feedback ? await Promise.resolve().then(() => b.board.op<SuggestionUpdate[]>("authorUpdates", me.userId, now - SUGGESTION_UPDATE_WINDOW)).catch(() => []) : [];
-      const extra = (Array.isArray(updates) ? updates : []).slice(0, 20).map((u) => suggestionNotice(u)).filter((x): x is InboxView => !!x);
+      const extra = (Array.isArray(updates) ? updates : []).slice(0, 20).map((u) => suggestionNotice(u)).filter((x): x is SuggestionNoticeView => !!x);
       return reply(200, extra.length ? { ...box, items: [...extra, ...box.items].sort((x, y) => y.at - x.at) } : box);
     }
     if (method !== "POST") return fail(404, "NOT_FOUND", "없는 주소입니다.");

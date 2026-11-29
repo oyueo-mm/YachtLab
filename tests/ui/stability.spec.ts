@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("작은 화면과 주소창 높이 변화에서 헤더와 주요 화면 첫 콘텐츠가 겹치지 않는다", async ({ page }, info) => {
   test.skip(info.project.name !== "mobile", "휴대폰 터치 뷰포트에서 확인");
   await page.setViewportSize({ width: 360, height: 800 });
-  for (const route of ["home", "online", "offline", "play", "pvp", "shop", "profile", "practice"]) {
+  for (const route of ["home", "online", "play", "pvp", "shop", "profile", "practice"]) {
     await page.goto("./#" + route);
     const top = page.locator(".shell-top");
     const main = page.locator(".page-" + route);

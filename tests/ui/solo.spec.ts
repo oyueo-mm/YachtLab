@@ -11,23 +11,22 @@ async function playWithKeys(page: Page) {
     await page.locator("body").click({ position: { x: 3, y: 300 } });
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
-    await expect(page.locator(".game-feedback")).toBeVisible();
+    await expect(page.locator(".game-grid .scoreboard .fixed-score")).toHaveCount(round);
   }
 }
 
-test("오프라인 메뉴는 1인 플레이·사람 vs AI·사람 vs 사람 세 가지이고 연습 버튼은 없다", async ({ page }) => {
+test("옛 #offline 링크는 홈을 열고, 홈의 모드 카드가 1인 플레이·AI 대전·함께 플레이를 바로 연다(D-316)", async ({ page }) => {
   await page.goto("#offline");
-  const cards = page.locator(".mode-select .mode-card");
-  await expect(cards).toHaveCount(3);
-  await expect(cards.nth(0)).toContainText("1인 플레이");
-  await expect(cards.nth(1)).toContainText("사람 vs AI");
-  await expect(cards.nth(2)).toContainText("사람 vs 사람");
+  await expect(page).toHaveURL(/#home$/);
+  await expect(page.locator(".lobby")).toBeVisible();
+  const modes = page.getByRole("navigation", { name: "게임 모드" });
+  for (const name of [/1인 플레이/, /AI 대전/, /함께 플레이/]) await expect(modes.getByRole("button", { name })).toBeVisible();
   await expect(page.getByRole("button", { name: "한 차례 연습하기" })).toHaveCount(0);
 });
 
 test("1인 플레이 12라운드를 끝내면 첫 기록이 저장되고 바로 다시 도전·기록·리뷰로 이어진다", async ({ page }) => {
   test.skip(isMobile(page), "키보드로 빠르게 진행(모바일 배치는 아래 테스트)");
-  await page.goto("#offline");
+  await page.goto("");
   await page.locator(".mode-card.mode-solo").click();
   await expect(page).toHaveURL(/#solo$/);
   await expect(page.locator(".solo-summary .solo-best strong")).toHaveText("—");

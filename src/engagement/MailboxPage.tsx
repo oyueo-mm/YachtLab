@@ -26,7 +26,7 @@ const TABS: { id: Tab; label: string; Icon: typeof Bell }[] = [
 ];
 const TAB_KEY = "yachtlab.mailbox-tab.v1";
 const NOTICE_KIND: Record<string, string> = { notice: "공지", maintenance: "점검", update: "업데이트", event: "이벤트" };
-const MESSAGE_KIND: Record<string, string> = { sanction: "계정 안내", suggestion: "제안 답변", notice: "운영 메시지", reward: "선물 안내" };
+const MESSAGE_KIND: Record<string, string> = { sanction: "계정 안내", suggestion: "제안 채택", "suggestion-update": "제안 답변", notice: "운영 메시지", reward: "선물 안내" };
 const DAY = 86_400_000;
 const fmt = (n: number) => n.toLocaleString("ko-KR");
 const amount = (coins: number, gems: number) => [coins ? `${fmt(coins)}코인` : "", gems ? `보석 ${fmt(gems)}` : ""].filter(Boolean).join(" · ");
@@ -230,7 +230,7 @@ function Row({ entry: e, open, unread, busy, onToggle, onClaim, go }: {
   const title = n ? n.title : m!.title;
   const body = n ? n.body : m!.body;
   const kind = n ? NOTICE_KIND[n.kind] ?? "공지" : MESSAGE_KIND[m!.kind] ?? "알림";
-  const link: { label: string; route: Route } | null = m?.kind === "suggestion" ? { label: "제안 및 건의 보기", route: "suggestions" } : null;
+  const link: { label: string; route: Route } | null = m?.kind === "suggestion" || m?.kind === "suggestion-update" ? { label: "제안 및 건의 보기", route: "suggestions" } : null;
   return (
     <li className={"mbx-row" + (unread ? " unread" : "") + (n?.important ? " important" : "")}>
       <span className="mbx-icon" aria-hidden="true">{n ? <Megaphone size={18} /> : <Bell size={18} />}</span>

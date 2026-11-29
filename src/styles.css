@@ -1,4 +1,10 @@
 @import "tailwindcss";
+/* D-329: Tailwind's reset (`* { margin: 0 }`, base layer) removed the browser's `margin: auto` that centres a modal
+   <dialog>, so any dialog without its own margin opened in the top-left corner (purchase/upgrade confirms). Put the
+   centring back for every modal dialog; dialogs that set their own margin (sheets, side menu, review) still win. */
+@layer base {
+  dialog:modal { margin: auto; }
+}
 .replay-modal {
   width: min(1100px, 96vw);
   max-height: 92dvh;

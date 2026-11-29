@@ -132,3 +132,22 @@ test("상점 보드 상세: Lv.1/2/3 탭이 실제 단계를 그리고, Lv.3을 
   await expect.poll(rolls, { timeout: 8000 }).toBeGreaterThan(before);
   await expect(dialog.getByRole("tabpanel")).toContainText("금이 가고");
 });
+
+test("화산 보드 Lv.2는 주사위 충돌에 열기·불씨로 반응하고(균열 없음), Lv.3은 충돌 지점에서 균열 빛이 번진다 (FX-2 §5.2)", async ({ page }) => {
+  await withMotion(page, "3d");
+  await ownLook(page, { board: "board.volcano", boardLv: 2 });
+  await page.goto("#solo");
+  await expect(page.locator(".game-board")).toHaveAttribute("data-board-fx", "lv2");
+  const before = await inked(page, ".board-fx-canvas");
+  await page.locator(".roll-button").click();
+  await expect.poll(async () => (await fxEvents(page)).filter((e) => e.type === "impact").length, { timeout: 8000 }).toBeGreaterThan(0);
+  // the dice stir the lava at Lv.2: more of the canvas glows than at rest
+  await expect.poll(() => inked(page, ".board-fx-canvas"), { timeout: 3000 }).toBeGreaterThan(before);
+  await page.goto("about:blank");
+  await ownLook(page, { board: "board.volcano", boardLv: 3 });
+  await page.goto("#solo");
+  await expect(page.locator(".game-board")).toHaveAttribute("data-board-fx", "lv3");
+  await page.locator(".roll-button").click();
+  await expect.poll(async () => (await fxEvents(page)).filter((e) => e.type === "impact").length, { timeout: 8000 }).toBeGreaterThan(0);
+  await expect(page.locator(".board-fx-canvas")).toHaveCount(1);
+});

@@ -354,7 +354,13 @@
   gap: 8px;
 }
 .confirm-dialog {
-  width: min(380px, calc(100vw - 32px));
+  /* D-329: centred in the visible area on every screen (see ConfirmDialog.tsx); tall content scrolls inside,
+     the buttons stay on screen */
+  margin: auto;
+  width: min(400px, calc(100vw - 32px));
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 22px;
   border: 0;
   border-radius: 18px;
@@ -378,6 +384,30 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+.confirm-actions > button { min-height: 44px; min-width: 88px; }
+/* purchase / upgrade summary (D-329) */
+.confirm-summary { display: grid; gap: 10px; margin: -6px 0 16px; }
+.confirm-item { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.confirm-item > span:last-child { display: grid; min-width: 0; }
+.confirm-item strong { font-size: 15px; overflow-wrap: anywhere; word-break: keep-all; }
+.confirm-item small { color: var(--muted); font-size: 12px; }
+.confirm-preview { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 12px; background: #f6f4f1; overflow: hidden; }
+.confirm-rows { display: grid; gap: 0; margin: 0; border: 1px solid var(--line); border-radius: 12px; padding: 2px 12px; }
+.confirm-rows > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0; font-variant-numeric: tabular-nums; }
+.confirm-rows > div + div { border-top: 1px solid var(--line); }
+.confirm-rows dt { color: var(--muted); font-size: 13px; }
+.confirm-rows dd { margin: 0; font-weight: 700; text-align: right; }
+.confirm-rows > .is-strong dd { color: var(--ink); font-size: 15px; }
+.confirm-rows > .is-short dd { color: #b3261e; }
+.confirm-dialog p.confirm-note { margin: 0; color: #b3261e; font-size: 13px; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .confirm-dialog { padding: 14px 16px; }
+  .confirm-dialog h2 { margin-bottom: 4px; }
+  .confirm-dialog p { margin-bottom: 10px; }
+  .confirm-summary { gap: 6px; margin-bottom: 10px; }
+  .confirm-preview { width: 44px; height: 44px; }
+  .confirm-rows > div { padding: 4px 0; }
 }
 .settings-dialog select {
   height: 38px;

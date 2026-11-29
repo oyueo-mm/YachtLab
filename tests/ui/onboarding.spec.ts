@@ -55,7 +55,7 @@ test.describe("최초 방문과 첫 오프라인 게임", () => {
     await page.goto("#tutorial");
     await expect(guide).toHaveCount(0);
     // The offline menu no longer has a practice button (2026-11-27); the rules page links to #practice.
-    await page.goto("#offline");
+    await page.goto("#offline"); // an old link opens home (D-316)
     await expect(page.getByRole("button", { name: "한 차례 연습하기" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /1인 플레이/ })).toBeVisible();
     await page.goto("#practice");
@@ -133,7 +133,8 @@ test("첫 실제 경기의 안내와 기록 버튼은 점수를 기록하면 사
   await expect(page.getByText(/주사위를 눌러 킵할 수 있어요/)).toBeVisible();
   await scoreCategory(page, "choice");
   await expect(page.getByText(/주사위를 눌러 킵할 수 있어요/)).toHaveCount(0);
-  await expect(page.locator(".game-feedback")).toContainText("초이스");
+  await expect(page.locator('.game-grid .scoreboard [data-category="choice"] .fixed-score')).toHaveCount(1);
+  await expect(page.locator(".game-feedback")).toHaveCount(0);
   if ((page.viewportSize()?.width ?? 1024) <= 760) {
     await page.getByRole("button", { name: "점수판 열기" }).click();
     const dialog = page.getByRole("dialog", { name: "점수판" });

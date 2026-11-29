@@ -7,10 +7,10 @@ import { Dice } from "./Dice";
 import { PhysicalDice } from "./PhysicalDice";
 import { diceTableModule, loadDiceTable, type DiceTableModule } from "./dice3d-loader";
 import { diceRenderer, useSettings, type DiceRenderer } from "./settings";
-import { useScoreFx, type ScoreFx } from "./score-fx";
+import { endScoreFx, getScoreFx, useScoreFx, type ScoreFx } from "./score-fx";
 import { beginDiceMotion } from "./dice-motion";
 import { DieIcon } from "./Dice";
-import { StraightFlash, YachtFlash } from "./yacht-moment";
+import { FullHouseFlash, StraightFlash, YachtFlash } from "./yacht-moment";
 import { diceMaterialSpec } from "./dice3d/dice-material";
 
 const TABLE_TIMEOUT_MS = 12_000;
@@ -89,10 +89,23 @@ export function DiceArea({ forceRenderer, onRendererReady, colors = null, materi
     if (!want3d || failed) onRendererReady?.();
   }, [want3d, failed, onRendererReady]);
   const fx = useScoreFx();
+  // NEXT-2 §7: while a record moment is on (table back at roll 0), the dice show the record's own faces
+  // from its snapshot — never whatever the live view holds for the next turn. Presentation only.
+  const momentOn = !!fx && props.state.rolls === 0;
+  const state = momentOn ? { ...props.state, dice: props.state.dice.map((d) => ({ ...d, value: fx.values[d.id] ?? d.value, held: false })) } : props.state;
+  // A new throw ends the moment at once: its label must never stay over dice that are not the record's.
+  const lastRoll = useRef(props.rollEvent ?? 0);
+  useLayoutEffect(() => {
+    const r = props.rollEvent ?? 0;
+    if (r === lastRoll.current) return;
+    lastRoll.current = r;
+    const now = getScoreFx();
+    if (now) endScoreFx(now.key);
+  }, [props.rollEvent]);
   // Selection order of held dice (presentation only; the engine's values and held flags are untouched).
   const auto = useRef<number[]>([]);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
-  const holdOrder = nextHoldOrder(props.holdOrder ?? auto.current, props.state.dice);
+  const holdOrder = nextHoldOrder(props.holdOrder ?? auto.current, state.dice);
   if (!props.holdOrder) auto.current = holdOrder;
   /** Alt + arrow on a held die moves it on the shelf (only when this screen owns the order). */
   const onShiftHold = props.holdOrder
@@ -109,10 +122,11 @@ export function DiceArea({ forceRenderer, onRendererReady, colors = null, materi
   if (physical)
     return (
       <>
-        <PhysicalDice key={renderer} rateAt={rateAt} colors={colors} material={material} soundEnabled={soundEnabled} module={mod} quality={renderer} state={props.state} holdOrder={holdOrder} adaptive={!forceRenderer && settings.diceQuality === "auto"} interactive={!!props.interactive} focusDie={props.focusDie} rollEvent={props.rollEvent ?? 0} onToggle={props.onToggle} onOrder={props.onOrder} onShiftHold={onShiftHold} onReady={tableReady} onFailure={() => setFailed(true)} />
+        <PhysicalDice key={renderer} rateAt={rateAt} colors={colors} material={material} soundEnabled={soundEnabled} module={mod} quality={renderer} state={state} holdOrder={holdOrder} adaptive={!forceRenderer && settings.diceQuality === "auto"} interactive={!!props.interactive} focusDie={props.focusDie} rollEvent={props.rollEvent ?? 0} onToggle={props.onToggle} onOrder={props.onOrder} onShiftHold={onShiftHold} onReady={tableReady} onFailure={() => setFailed(true)} />
         <ScoreFxLabel fx={fx} />
         {props.animate && moments && <YachtFlash soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} />}
         {props.animate && moments && <StraightFlash soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} />}
+        {props.animate && moments && <FullHouseFlash soundEnabled={soundEnabled} />}
       </>
     );
   // Fallback row: plain 2.5D (or none) — the old 3D overlay is not used in games anymore.
@@ -120,16 +134,17 @@ export function DiceArea({ forceRenderer, onRendererReady, colors = null, materi
     <>
       {colors ? (
         <div className="dice-themed" data-material={diceMaterialSpec(colors, colors.fx).class} style={{ "--die-face": colors.face, "--die-pip": colors.pip, "--die-edge": colors.edge, "--die-accent": colors.accent ?? colors.edge } as React.CSSProperties}>
-          <Dice {...props} material={material} soundEnabled={soundEnabled} holdOrder={holdOrder} forceRenderer={renderer === "none" ? "none" : "2.5d"} />
+          <Dice {...props} state={state} material={material} soundEnabled={soundEnabled} holdOrder={holdOrder} forceRenderer={renderer === "none" ? "none" : "2.5d"} />
         </div>
       ) : (
-        <Dice {...props} material={material} soundEnabled={soundEnabled} holdOrder={holdOrder} forceRenderer={renderer === "none" ? "none" : "2.5d"} />
+        <Dice {...props} state={state} material={material} soundEnabled={soundEnabled} holdOrder={holdOrder} forceRenderer={renderer === "none" ? "none" : "2.5d"} />
       )}
       <ScoreFxFallback fx={fx} reduced={renderer === "none"} />
       {renderer !== "none" && colors?.fx && (colors.fxLevel ?? 1) >= 3 && <Dice25Fx itemId={colors.fx} soundEnabled={soundEnabled} />}
       <ScoreFxLabel fx={fx} />
       {props.animate && moments && <YachtFlash soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} />}
       {props.animate && moments && <StraightFlash soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} />}
+        {props.animate && moments && <FullHouseFlash soundEnabled={soundEnabled} />}
     </>
   );
 }
