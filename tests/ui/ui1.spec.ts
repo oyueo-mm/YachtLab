@@ -417,7 +417,7 @@ test("다른 트랙 기능 진입점은 경로와 서버 플래그가 모두 있
   await page.goto(`?online-server=${encodeURIComponent(fake)}#home`);
   await featuresSeen;
   await expect(page.locator(".lobby .mode-card")).toHaveCount(4);
-  // design E (D-246): the activity row holds 관전방 (publicSpectate is on) and nothing from the tracks that are off
+  // design E (D-243): the activity row holds 관전방 (publicSpectate is on) and nothing from the tracks that are off
   await expect(page.locator(".lobby-today button")).toHaveText([/관전방/]);
   await expect(page.locator(".ui1-notice")).toHaveCount(0);
   expect(await menuEntries()).toEqual([]);

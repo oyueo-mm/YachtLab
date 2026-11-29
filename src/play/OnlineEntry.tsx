@@ -137,7 +137,7 @@ function InviteJoin({ server, code, onJoined, onOther }: { server: string; code:
 
 type Tab = "quick" | "friend" | "watch";
 const TAB_KEY = "yachtlab.online.tab";
-/** Home (D-246): a mode card opens the online screen on a given tab (the screen reads the remembered tab). */
+/** Home (D-243): a mode card opens the online screen on a given tab (the screen reads the remembered tab). */
 export function rememberOnlineTab(tab: "quick" | "friend" | "watch") {
   try {
     localStorage.setItem(TAB_KEY, tab);

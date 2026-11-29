@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Home, design E "minimal game launcher" (2026-11-29, D-246; landscape D-245).
+   Home, design E "minimal game launcher" (2026-11-29, D-243; landscape D-245).
    Loaded after every earlier lobby pass (play-table.css, mobile-2026-11.css, ui1-common.css), so rules
    here are scoped to .lobby-e. Nothing is clipped to fit: blocks shrink, wrap or move to a second column.
    One card system: radius 16 (20 for the quick card), 1px var(--line) borders, 10px gaps, 40px icon tiles.

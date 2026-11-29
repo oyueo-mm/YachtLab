@@ -1,7 +1,7 @@
 {
   "schema": "yachtlab-task-v1",
   "id": "MOBILE-HOME",
-  "goal": "MOBILE 2번 + OWNER 홈 최종 E안(D-246): 제목 → 차콜 빠른 대전 카드 → 게임 모드 2×2 → 출석·퀘스트·업적·관전방 → 규칙·FAQ. 실제 상태, 꺼진 기능 숨김, SEO 문구 보존, 낮은 가로 두 단.",
+  "goal": "MOBILE 2번 + OWNER 홈 최종 E안(D-243): 제목 → 차콜 빠른 대전 카드 → 게임 모드 2×2 → 출석·퀘스트·업적·관전방 → 규칙·FAQ. 실제 상태, 꺼진 기능 숨김, SEO 문구 보존, 낮은 가로 두 단.",
   "cycle": "NEXT-1",
   "track": "MOBILE-HOME",
   "status": "review",
@@ -52,8 +52,8 @@
     },
     {
       "what": "Home redesigned to OWNER design E; mode cards go straight to each mode, online tabs via the remembered tab key",
-      "why": "OWNER final home design 2026-11-29 08:13Z supersedes D-243",
-      "ref": "D-246"
+      "why": "OWNER final home design 2026-11-29 08:13Z supersedes D-176",
+      "ref": "D-243"
     }
   ],
   "approvals": [
@@ -69,5 +69,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T09:10:00Z"
+  "updated_at": "2026-11-29T09:11:15Z"
 }

@@ -12,7 +12,7 @@ import { HomeActivity } from "./HomeActivity";
 type Go = (route: Route) => void;
 
 /**
- * Home, design E "minimal game launcher" (OWNER 2026-11-29, D-246; replaces D-243). Order:
+ * Home, design E "minimal game launcher" (OWNER 2026-11-29, D-243; replaces D-176). Order:
  *   1. title (+ the intro paragraph right after the h1: same text as the static entry in index.html, kept
  *      for search, shown as a small caption)
  *   2. charcoal quick-match card: starts matching from home, the match popup/bar shows the wait

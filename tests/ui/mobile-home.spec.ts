@@ -3,7 +3,7 @@ import { DEFAULT_LOADOUT, publicLook } from "../../src/economy/live/catalog";
 import { ACHIEVEMENTS } from "../../src/economy/live/config";
 
 /**
- * Home design E (D-246, D-244, D-245): title → quick-match card → four equal mode cards → activity row
+ * Home design E (D-243, D-244, D-245): title → quick-match card → four equal mode cards → activity row
  * (server state, hidden when a feature is off) → help; two columns on low landscape screens. The server is a `page.route` mock
  * with the response shapes of worker/src/index.ts (same as rewards.spec.ts).
  */

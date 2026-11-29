@@ -57,7 +57,7 @@ test("홈 → 오프라인 → 상세 설정 → 사람 vs AI / 사람 vs 사람
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("");
-  // Design E (D-246): the mode cards go straight to each setup; #offline stays as the old chooser route.
+  // Design E (D-243): the mode cards go straight to each setup; #offline stays as the old chooser route.
   const modes = page.getByRole("navigation", { name: "게임 모드" }).getByRole("button");
   await expect(modes).toHaveCount(3);
   await page.goto("#offline");
