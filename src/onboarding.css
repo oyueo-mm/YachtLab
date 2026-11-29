@@ -226,10 +226,9 @@
     pointer-events: none;
   }
 
-  .physical-dice .die-button.die-hit.held {
-    border-color: #e9998e;
-    box-shadow: 0 0 0 1px #291515;
-  }
+  /* DICE-SEL (D-261): no frame on held 3D dice on phones. The HTML hit target is a square over a die
+     drawn in perspective, so the frame read as a stray orange box beside the die (and faded out late
+     on release). The die standing on its shelf slot is the selection mark; :focus-visible stays. */
 
   .physical-dice .hold-slot {
     border-color: #777;
