@@ -60,6 +60,8 @@ export type HostEvents = {
   releaseMatch?: (code: string, matchNo: number) => void | Promise<void>;
   /** Make a spectate id resolve to this room (the directory). Throws when it cannot be stored. */
   registerSpectate?: (code: string, sid: string) => void | Promise<void>;
+  /** A seat's current equipped look, read from its account (never from the client). */
+  seatLook?: (seat: { userId?: string; guestId?: string }) => Promise<PublicLook | null>;
   /** Deliver a server-verified result to an account; true when stored (or already there). */
   deliverRecord?: (userId: string, record: MatchRecord) => Promise<boolean>;
   /** Public spectating list: the room's entry (or null to remove it). Best effort. */
@@ -141,6 +143,7 @@ export class RoomHost {
         if (matchNo > 1 && this.now() > room.createdAt + this.config.maxAgeMs - 2 * 3600_000) return "이 방은 곧 정리돼요. 새 방을 만들어 주세요.";
         return this.events.allowMatch?.(room.code, weight, matchNo, users) ?? null;
       },
+      seatLook: this.events.seatLook,
       registerSpectate: (sid: string) => {
         const room = code ?? this.room?.code;
         if (!room) throw Error("no room");

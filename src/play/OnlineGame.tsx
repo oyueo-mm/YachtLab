@@ -46,6 +46,7 @@ import { SocialDock, TableFeed, useTableChat } from "./SocialDock";
 import { BoardFx, SynergyFx } from "./BoardFx";
 import { PlayerTag, useStageLook, stagePlayer, diceLookOf, diceMaterialOf, toneOf } from "./Looks";
 import { SeatChips } from "./SeatChips";
+import { useOwnLook } from "./own-look";
 import { GUEST_LOOK, itemById, type PublicLook } from "../economy/live/catalog";
 import type { FxLook } from "../economy/live/content-items";
 import { FxBurst, type FxKind } from "./FxBurst";
@@ -373,6 +374,13 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
   const boardRef = useRef<HTMLElement | null>(null);
   const nameMap = Object.fromEntries(players.map((p) => [p.playerId, p.name]));
   const say = (id: string) => conn.current?.say(id) ?? false;
+  // BUG-CHAT-EQUIP: equipping in the inventory while this room stays open (background match) reaches the room
+  // without a reconnect — the server re-reads the account's loadout and sends the new look to everyone.
+  const ownWorn = useOwnLook();
+  const wornKey = JSON.stringify([ownWorn.emotes, ownWorn.chats]);
+  useEffect(() => {
+    if (status === "online") conn.current?.refreshLook();
+  }, [wornKey, status]);
   const feed = <TableFeed chat={chat} names={nameMap} looks={looks} me={me?.playerId ?? null} avatars />;
   const dock = <SocialDock chat={chat} look={myLook} online={status === "online"} transport={say} names={nameMap} me={me?.playerId} />;
   const opponent = players.find((p) => p.playerId !== me?.playerId) ?? null;

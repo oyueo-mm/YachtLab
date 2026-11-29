@@ -160,7 +160,12 @@ test("로그인 회원: 상점 구매 → 강화 → 뽑기가 실제 Worker(운
   expect(draws.history).toHaveLength(1);
   const receipt = draws.history[0];
   const afterDraw = (await call(session, "/api/me/economy")).body.snapshot;
-  expect(afterDraw.wallet.coins).toBe(afterUp.wallet.coins - 250 + (receipt.duplicateCoins ?? 0));
+  // the draw can unlock an achievement too (ACHIEVE-2, e.g. owning more items after a non-duplicate result): its own a:<id> row
+  const seenUp = new Set(afterUp.ledger.map((l: { id: string }) => l.id));
+  const drawAchieved = afterDraw.ledger
+    .filter((l: { id: string }) => !seenUp.has(l.id) && l.id.startsWith("a:"))
+    .reduce((a: number, l: { coins: number }) => a + l.coins, 0);
+  expect(afterDraw.wallet.coins).toBe(afterUp.wallet.coins - 250 + (receipt.duplicateCoins ?? 0) + drawAchieved);
   if (!receipt.duplicateCoins) expect(afterDraw.inventory.map((i: { id: string }) => i.id)).toContain(receipt.itemId);
   await expect.poll(() => shownCoins(page)).toBe(afterDraw.wallet.coins);
 

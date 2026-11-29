@@ -1,0 +1,29 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NEXT2-CHAT-EQUIP",
+  "goal": "BUG-CHAT-EQUIP: equipped preset chat lines / emotes did not show in the in-game chat list; room seats now follow the account's current loadout",
+  "cycle": "NEXT-2",
+  "track": "CHAT-EQUIP",
+  "status": "review",
+  "thread": "Fix equipped chat phrases not showing",
+  "branch": "claude/project-thread-2srnck",
+  "prs": [224],
+  "head": "21eba50a73cd1fedcebce0a7dd19d0299ed9e896",
+  "last_success_step": "implementation + unit tests (vitest 1415 pass) + tsc app/worker",
+  "tests": [
+    { "name": "npm test (vitest, full)", "result": "pass" },
+    { "name": "tsc app + worker", "result": "pass" },
+    { "name": "real phone / browser reproduction", "result": "not_run" }
+  ],
+  "depends_on": [],
+  "remaining": ["independent verification (live-like two-client reproduction)", "merge via the merge thread; Worker change joins the manual release"],
+  "decisions": [
+    { "what": "D-440 a room seat's look (emotes, chat lines) is re-read from the account on every hello and on a new `look` client message (1.5 s per socket); mid-match only emotes/lines follow, dice/board stay", "why": "the look was frozen when the seat was taken, so a loadout changed afterwards (inventory while the room stays open, reconnect, rematch) never reached the dock or the server's `say` check" },
+    { "what": "D-441 ownership and slot-cap policies untouched: the server still reads validated loadout from the account, never from the client", "why": "task constraint" },
+    { "what": "D-442 guest-wallet browsers keep their snapshot look for offline screens (own-look guest key)", "why": "equipped lines of a guest were dropped on offline/solo screens" }
+  ],
+  "approvals": [],
+  "next_steps": ["open PR, ask QA thread for independent verification"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-11-29T19:25:00Z"
+}

@@ -205,6 +205,13 @@ export class YachtRoom extends DurableObject<Env> {
         userId.startsWith(GUEST_OUTBOX_PREFIX)
           ? env.GUESTS.get(env.GUESTS.idFromName(userId.slice(GUEST_OUTBOX_PREFIX.length))).recordMatch(userId.slice(GUEST_OUTBOX_PREFIX.length), record)
           : env.USERS.get(env.USERS.idFromName(userId)).recordMatch(record),
+      // BUG-CHAT-EQUIP: a seat's look is re-read from its account on reconnect and when the player asks (loadout changed)
+      seatLook: async (seat) =>
+        seat.userId
+          ? env.USERS.get(env.USERS.idFromName(seat.userId)).look()
+          : seat.guestId
+            ? (env.GUESTS.get(env.GUESTS.idFromName(seat.guestId)) as unknown as { look(id: string): Promise<PublicLook | null> }).look(seat.guestId)
+            : null,
       releaseMatch: async (code, matchNo) => env.DIRECTORY.get(env.DIRECTORY.idFromName("directory")).releaseMatch(code, matchNo),
       registerSpectate: async (code, sid) => env.DIRECTORY.get(env.DIRECTORY.idFromName("directory")).registerSpectate(code, sid),
       allowMatch: async (code, weight, matchNo, users) => {
