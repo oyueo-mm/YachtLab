@@ -231,24 +231,26 @@ const VARIANTS: Package[] = [
 //   online — score / dice / win conditions: server-verified online matches only
 //   device — offline difficulty challenges: device record, never currency (unless deviceCurrency)
 //   hidden — symbolic, gems only, effectively unreachable in a year
-type A2Def = { cls: "any" | "online" | "device" | "hidden"; E: number };
-const A2_SET: A2Def[] = (() => {
-  const out: A2Def[] = [];
-  const geo = (n: number, lo: number, hi: number) => Array.from({ length: n }, (_, i) => lo * (hi / lo) ** (i / Math.max(1, n - 1)));
-  for (const E of geo(34, 8, 4000)) out.push({ cls: "any", E });
-  for (const E of geo(46, 5, 3000)) out.push({ cls: "online", E });
-  for (const E of geo(14, 3, 600)) out.push({ cls: "device", E });
-  for (let i = 0; i < 8; i++) out.push({ cls: "hidden", E: 20000 + i * 5000 });
-  return out;
-})();
+type A2Def = { id: string; cls: "any" | "online" | "offline" | "economy" | "device"; E: number; coins: number; gems: number };
+// ACHIEVE-2 final list (thread "업적 140개 규모로 확장", branch claude/project-thread-f0z6b6 @973d687,
+// docs/economy/results/achieve2-design.json): rewards there are the live formula at scale 1·1, so a package
+// multiplies them by its A2 scales. Progress proxy per achievement: its E (expected matches for an intermediate).
+//   any     — server counters every mode feeds (matches, play days, daily/weekly quests)
+//   online  — other server-verified records (scores, dice, wins, AI/friend/random): online matches only
+//   offline — offline completion counts (offSolo/offLocal/offAi): offline matches, coins only
+//   economy — inventory/upgrade/draw milestones: reached when coins earned ≥ E × 17.66 (the list's coins/match)
+//   device  — device records, no currency
+const ACH2_FILE = "docs/economy/results/achieve2-design.json";
+const ANY_KEYS = new Set(["match", "days", "dailyQuests", "weeklyAll"]);
+const A2_SET: A2Def[] = (JSON.parse(readFileSync(ACH2_FILE, "utf8")).achievements as { id: string; key: string; verify: string; E: number; coins: number; gems: number }[]).map((x) => ({
+  id: x.id, E: x.E, coins: x.coins, gems: x.gems,
+  cls: x.verify === "device" ? "device" : x.verify === "offline" ? "offline" : x.verify === "economy" ? "economy" : ANY_KEYS.has(x.key) ? "any" : "online",
+}));
+const ACH2_COINS_PER_MATCH = 17.66;
 const a2Reward = (a: A2Def, p: A2Policy) => {
-  if (p.gemScale === 0 && p.coinScale === 0) return { coins: 0, gems: 0 };
-  if (a.cls === "device" && !p.deviceCurrency) return { coins: 0, gems: 0 };
-  const g0 = Math.min(100, Math.round(1.5 * Math.sqrt(a.E)));
-  if (a.cls === "hidden") return { coins: 0, gems: Math.round(g0 * p.gemScale) };
-  return { coins: Math.round(g0 * 7 * p.coinScale / 5) * 5, gems: Math.round(g0 * p.gemScale) };
+  if ((p.gemScale === 0 && p.coinScale === 0) || a.cls === "device") return { coins: 0, gems: 0 };
+  return { coins: Math.round(a.coins * p.coinScale), gems: Math.round(a.gems * p.gemScale) };
 };
-
 /* ------------------------------------------------------------- upgrade support (FX-2 §5.5) ------------------------------------------------------------- */
 const SELLABLE = ITEMS.filter((i) => !i.retired && i.tier !== "basic" && i.tier !== "special" && !i.season);
 // FX-2 §5.5 options as defined by the in-match cosmetics thread (2026-11-29 14:50Z, main 7402a36).
@@ -425,7 +427,7 @@ function overlay(persona: Persona, path: Path, pkg: Package, seed: number, idx: 
   let dmbDay = -1, dmbCount = 0, dmbOff = 0, dmbPaid = false;
   // new achievements
   const a2Done = new Uint8Array(A2_SET.length);
-  let anyM = 0, onlineM = 0, deviceWins = 0, playDays = 0;
+  let anyM = 0, onlineM = 0, offM = 0, deviceWins = 0, playDays = 0, earned = 0;
   const pickSlot = (period: "daily" | "weekly", diff: number, coins: number, gems: number, share: number): Slot => {
     let pool = pools(period, diff);
     if (pkg.quest.offlineFriendly) pool = [...pool, ...ANY_QUESTS[`${period}-${diff}`]];
@@ -559,7 +561,7 @@ function overlay(persona: Persona, path: Path, pkg: Package, seed: number, idx: 
       }
       /* ---- new achievements ---- */
       anyM++;
-      if (!isOff) onlineM++;
+      if (!isOff) onlineM++; else offM++;
     }
     if (pkg.a2.gemScale > 0 || pkg.a2.coinScale > 0) {
       // existing members: retroactive unlocks from their verifiable history on the first day (paid once)
@@ -567,17 +569,20 @@ function overlay(persona: Persona, path: Path, pkg: Package, seed: number, idx: 
       for (let i = 0; i < A2_SET.length; i++) {
         if (a2Done[i]) continue;
         const a = A2_SET[i];
-        const have = a.cls === "any" ? anyM + (retro ? path.warmMatches : 0) : a.cls === "online" ? onlineM + (retro ? path.warmOnline : 0) : a.cls === "device" ? deviceWins * 6 : 0;
+        const warmAny = retro ? path.warmMatches : 0, warmOn = retro ? path.warmOnline : 0;
+        const have = a.cls === "any" ? anyM + warmAny : a.cls === "online" ? onlineM + warmOn : a.cls === "offline" ? offM
+          : a.cls === "economy" ? (earned + res.coins[pd]) / ACH2_COINS_PER_MATCH + warmAny : 0;
         if (have >= a.E) {
           a2Done[i] = 1;
           const w = a2Reward(a, pkg.a2);
-          if (retro && have - (a.cls === "any" ? anyM : onlineM) >= a.E) { res.retroCoins += w.coins; res.retroGems += w.gems; }
+          if (retro && (a.cls === "any" || a.cls === "economy" ? warmAny : a.cls === "online" ? warmOn : 0) >= a.E) { res.retroCoins += w.coins; res.retroGems += w.gems; }
           add(pd, "achievement2", w.coins, w.gems);
         }
       }
       if (retro) { anyM += path.warmMatches; onlineM += path.warmOnline; }
     }
     res.maxDayCoins = Math.max(res.maxDayCoins, res.coins[pd]);
+    earned += res.coins[pd];
   }
   // welcome (members only, new accounts): granted by the live store at first economy use
   if (persona.member && !persona.existing) {
