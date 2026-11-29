@@ -7,7 +7,7 @@
   "status": "review",
   "thread": "업적 140개 규모로 확장",
   "branch": "claude/project-thread-f0z6b6",
-  "prs": [],
+  "prs": [213],
   "head": "0ca4d2f",
   "last_success_step": "설계 목록 ECON-R 전달, 데이터 모듈·미리보기·가로 배치 구현, vitest 전체·build·업적 Playwright(desktop·mobile) 통과",
   "tests": [
