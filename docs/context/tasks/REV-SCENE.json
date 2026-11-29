@@ -10,7 +10,7 @@
   "prs": [
     192
   ],
-  "head": "698f2949",
+  "head": "8efa5f0",
   "last_success_step": "구현, 단위 테스트, 빌드, 리뷰 Playwright 18건(데스크톱·모바일) 통과, 7개 화면 크기 측정",
   "tests": [
     {
@@ -35,7 +35,7 @@
     }
   ],
   "depends_on": [
-    "REV-UI PR #189 (골격, 이 브랜치에 병합됨)"
+    "REV-UI"
   ],
   "remaining": [
     "PR CI(ci-result)",
@@ -79,5 +79,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T09:58:00Z"
+  "updated_at": "2026-11-29T10:25:00Z"
 }
