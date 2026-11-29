@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { GripHorizontal, Minus, Search, X } from "lucide-react";
+import { ChevronDown, ChevronUp, GripHorizontal, Minus, Search, X } from "lucide-react";
 import { savedSeat } from "../online/client";
 import type { MatchController } from "../online/useBackgroundMatch";
 import { anchorPoint, clampPoint, defaultPoint, loadAnchor, saveAnchor, type Point } from "../ui/floating";
@@ -8,6 +8,26 @@ import "../ui/match-popup.css";
 
 const viewport = () => ({ width: window.innerWidth, height: window.innerHeight });
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
+/**
+ * MOBILE-MATCH (D-252): phones get a bottom status bar instead of the floating panel. Narrow screens
+ * (≤ 760px) and short landscape screens (a phone turned sideways; same queries as docs/ui/MOBILE-LAYOUT.md) use it; tablets and PCs
+ * keep the floating panel. Exported for tests.
+ */
+export const MOBILE_MATCH_QUERY = "(max-width: 760px), (orientation: landscape) and (max-height: 520px)";
+function useMobileMatchBar() {
+  const query = () => (typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia(MOBILE_MATCH_QUERY) : null);
+  const [mobile, setMobile] = useState(() => query()?.matches ?? false);
+  useEffect(() => {
+    const q = query();
+    if (!q) return;
+    const on = () => setMobile(q.matches);
+    on();
+    q.addEventListener?.("change", on);
+    return () => q.removeEventListener?.("change", on);
+  }, []);
+  return mobile;
+}
 
 /**
  * Quick-match status (UI-1, 2026-11-28): a global floating panel rendered through a portal into
@@ -40,6 +60,9 @@ export function MatchPopup({ match, onAi, onRoom, offerAfterMs, practicePaused =
   const drag = useRef<{ id: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
   const visible = display !== "hidden" && state.phase !== "idle";
+  const mobile = useMobileMatchBar();
+  const strip = useRef<HTMLDivElement>(null);
+  const lastSince = useRef<number | null>(null);
 
   useEffect(() => {
     setOffer(false);
@@ -70,8 +93,51 @@ export function MatchPopup({ match, onAi, onRoom, offerAfterMs, practicePaused =
   }, [found]);
 
   // Place the panel (saved spot or bottom-right) whenever it appears or changes size, and keep it on screen on resize.
+  // Mobile: a new or resumed search starts as the small bar (the controller opens the panel on start, which
+  // suits the PC popup). Anything that needs the player (match found, error, another tab) stays open, and
+  // "상태 보기" elsewhere in the app (setDisplay("expanded")) opens the details.
   useLayoutEffect(() => {
-    if (!visible) return;
+    const fresh = since !== null && lastSince.current === null;
+    lastSince.current = since;
+    if (fresh && mobile && display === "expanded" && (phase === "connecting" || phase === "waiting" || phase === "reconnecting")) setDisplay("minimized");
+  }, [since, mobile, display, phase, setDisplay]);
+
+  // Mobile: reserve the bar's height at the bottom of the page (html[data-match-bar], --match-bar-space) so the
+  // last buttons of a page can scroll above it instead of being covered. Only the small bar is reserved; the
+  // details sheet opens above the bar and is a temporary layer the player closes.
+  const barShown = visible && mobile;
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (!barShown) return;
+    const node = strip.current;
+    const apply = () => {
+      if (!node) return;
+      const rect = node.getBoundingClientRect();
+      if (rect.height === 0) return;
+      root.style.setProperty("--match-bar-space", `${Math.ceil(window.innerHeight - rect.top + 8)}px`);
+    };
+    root.setAttribute("data-match-bar", "");
+    apply();
+    const observer = node && typeof ResizeObserver !== "undefined" ? new ResizeObserver(apply) : null;
+    if (node) observer?.observe(node);
+    window.addEventListener("resize", apply);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", apply);
+    };
+  }, [barShown]);
+  useEffect(() => {
+    if (barShown) return;
+    document.documentElement.removeAttribute("data-match-bar");
+    document.documentElement.style.removeProperty("--match-bar-space");
+  }, [barShown]);
+  useEffect(() => () => {
+    document.documentElement.removeAttribute("data-match-bar");
+    document.documentElement.style.removeProperty("--match-bar-space");
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!visible || mobile) return;
     const node = panel.current;
     if (!node) return;
     const place = () => {
@@ -102,7 +168,7 @@ export function MatchPopup({ match, onAi, onRoom, offerAfterMs, practicePaused =
       window.removeEventListener("resize", resize);
       observer?.disconnect();
     };
-  }, [visible, display]);
+  }, [visible, display, mobile]);
 
   if (!visible || typeof document === "undefined") return null;
   const elapsed = since === null ? 0 : Math.max(0, Math.floor((now - since) / 1000));
@@ -171,6 +237,66 @@ export function MatchPopup({ match, onAi, onRoom, offerAfterMs, practicePaused =
   };
   const style = point ? { transform: `translate3d(${point.x}px, ${point.y}px, 0)` } : { visibility: "hidden" as const };
   const handlers = { onPointerDown, onKeyDown };
+
+  const shortLabels: Record<string, string> = {
+    connecting: "연결 중", reconnecting: "다시 연결 중", waiting: "상대를 찾는 중", cancelling: "취소 확인 중",
+    pairing: "상대와 연결 확인 중", matched: "상대를 찾았어요", entering: "경기에 입장 중", elsewhere: "다른 탭에서 매칭 중", error: "매칭 확인 필요",
+  };
+  const short = shortLabels[phase] ?? message;
+  const canCancel = since !== null && state.phase !== "cancelling" && phase !== "elsewhere";
+  const aiOffered = state.phase === "waiting" && offer;
+
+  if (mobile) {
+    // MOBILE-MATCH: a slim bar at the bottom (status, time, the one action that matters now, details toggle) and,
+    // when opened, a details sheet right above it with the background-matching note and the other actions.
+    // Nothing is draggable here: the bar stays at the bottom edge, inside the safe area, in both orientations.
+    const open = display === "expanded";
+    const toggle = () => setDisplay(open ? "minimized" : "expanded");
+    return createPortal(
+      <aside ref={panel} className={"mm-match" + (open ? " open" : "")} aria-label="빠른 대전 상태" data-phase={state.phase} data-match-found={left !== null ? "" : undefined}
+        onKeyDown={(event) => { if (event.key === "Escape" && open) { event.stopPropagation(); setDisplay("minimized"); } }}>
+        {open && (
+          <div className="mm-match-sheet" id="mm-match-details">
+            <strong className="mm-match-title">빠른 대전</strong>
+            {left !== null
+              ? <p className="mm-match-lead">{opponent ? <><strong>{opponent}</strong> 님과의 경기가 곧 시작돼요.</> : "경기가 곧 시작돼요."}</p>
+              : (state.phase === "error" || phase === "elsewhere") && message && <p className="mm-match-lead">{message}</p>}
+            {searching && <p className="ui1-match-note">다른 메뉴를 이용해도 매칭은 계속돼요. 이 탭을 닫으면 매칭이 끝나요.</p>}
+            {left !== null && <p className="ui1-match-note">{practicePaused ? "진행 중인 오프라인 AI 대전은 그대로 저장돼요. " : ""}경기는 이미 시작됐어요. 들어가지 않으면 시간 초과로 기권 처리될 수 있어요.</p>}
+            <div className="mm-match-actions">
+              {/* Going to another screen from the sheet folds it back to the bar so it does not cover that screen. */}
+              {aiOffered && <button type="button" className="secondary" onClick={() => { setDisplay("minimized"); onAi(); }}>기다리는 동안 AI 대전</button>}
+              {phase === "elsewhere" && ext.cancelOther && <button type="button" className="secondary" onClick={ext.cancelOther}>다른 탭의 매칭 취소</button>}
+              {phase === "elsewhere" && <button type="button" className="secondary" onClick={match.cancel}>닫기</button>}
+              {state.phase === "error" && state.code === "NETWORK" && <button type="button" className="secondary" onClick={match.reconnect}>매칭 다시 확인</button>}
+              {room && savedSeat(room) && <button type="button" className="secondary" onClick={() => { setDisplay("minimized"); onRoom(room); }}>진행 중인 경기로 돌아가기</button>}
+              {state.phase === "error" && !(state.code === "NETWORK") && !(room && savedSeat(room)) && <button type="button" className="secondary" onClick={() => setDisplay("hidden")}>닫기</button>}
+            </div>
+          </div>
+        )}
+        <div ref={strip} className="mm-match-bar">
+          <div className="mm-match-state" onClick={toggle}>
+            <span className={"ui1-match-dot" + (busy ? " live" : "")} aria-hidden="true" />
+            {left !== null
+              ? <span role="alert" className="mm-match-label">상대를 찾았어요!</span>
+              : <span role="status" className="mm-match-label">{short}</span>}
+            {left !== null
+              ? <span role="timer" aria-label="입장까지 남은 시간" className="mm-match-time">{left}초</span>
+              : state.phase === "waiting" && <span role="timer" aria-label="매칭 경과 시간" className="mm-match-time">{clock(elapsed)}</span>}
+          </div>
+          {left !== null && ext.enterNow
+            ? <button type="button" className="primary mm-match-main" onClick={ext.enterNow}>지금 입장</button>
+            : canCancel && <button type="button" className="secondary mm-match-main" aria-label="매칭 취소" onClick={match.cancel}><X size={15} aria-hidden="true" /> 취소</button>}
+          <button type="button" className="icon-button mm-match-toggle" aria-expanded={open} aria-controls={open ? "mm-match-details" : undefined}
+            aria-label={open ? "상태 접기" : aiOffered ? "빠른 대전 상태 보기 (AI 대전 가능)" : "빠른 대전 상태 보기"} onClick={toggle}>
+            {open ? <ChevronDown size={20} aria-hidden="true" /> : <ChevronUp size={20} aria-hidden="true" />}
+            {aiOffered && !open && <span className="mm-match-badge" aria-hidden="true" />}
+          </button>
+        </div>
+      </aside>,
+      document.body,
+    );
+  }
 
   if (display === "minimized") {
     return createPortal(

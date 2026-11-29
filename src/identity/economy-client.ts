@@ -93,6 +93,14 @@ async function once<T>(fn: (requestId: string) => Promise<T>): Promise<T> {
 
 export const signedIn = () => !!session();
 export const economy = (server: string) => call<{ snapshot: Snapshot }>(server, "/api/me/economy").then((r) => r.snapshot);
+/** QUEST-WALLET (D-273): rows the wallet sheet's "전체 내역" asks for (the server keeps every row; it returns at most this many). */
+export const LEDGER_HISTORY = 200;
+/**
+ * The same snapshot with up to `LEDGER_HISTORY` recent ledger rows (read only). Members: GET with `?ledger=`; guests: the
+ * guest snapshot route with `ledger` in the body next to the guest key. A Worker before D-273 ignores it and sends 30 rows.
+ */
+export const economyHistory = (server: string) =>
+  (session() ? call<{ snapshot: Snapshot }>(server, `/api/me/economy?ledger=${LEDGER_HISTORY}`) : call<{ snapshot: Snapshot }>(server, "/api/me/economy", { ledger: LEDGER_HISTORY })).then((r) => r.snapshot);
 /**
  * What the player saw when confirming (SEC-08 / SEC-10). The server checks each field it receives in the
  * same transaction as the charge and answers 409 (PRICE_CHANGED, LEVEL_CHANGED, POLICY_CHANGED,

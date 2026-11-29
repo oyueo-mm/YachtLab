@@ -25,6 +25,7 @@ import MatchRewards from "./shell/MatchRewards";
 import { addNotice, dropNotices, noticesFor, type PendingNotice } from "./match-result/reward-notices";
 import { completeSignIn, session } from "./identity/account-client";
 import { linkGuestWallet } from "./identity/guest-link";
+import { startRecordSync } from "./records-sync/sync";
 import { peekResume } from "./shell/login-resume";
 import { syncAccountNickname } from "./identity/display-name";
 import { FriendsPage, InviteToasts, refreshInbox, startInbox } from "./shell/Friends";
@@ -33,6 +34,7 @@ import { currentRoute, researchToolsEnabled, routes, type Route } from "./routes
 import { useProfileEconomy } from "./shell/profile-economy";
 import { LabNav, SettingsDialog, TopBar } from "./shell/Chrome";
 import InstallBanner from "./shell/InstallBanner";
+import { InstallGuide } from "./pwa/InstallGuide";
 import { Lobby, OfflineSelect, OnlineSoon } from "./shell/Lobby";
 import { AiSetupScreen, LocalSetupScreen } from "./shell/Setup";
 import { ConfirmDialog } from "./ui/ConfirmDialog";
@@ -55,7 +57,7 @@ const AdminConsole = lazy(() => import("./admin/AdminConsole"));
 const SuggestionsPage = lazy(() => import("./engagement/EngagementPages").then((module) => ({ default: module.SuggestionsPage })));
 const MailboxPage = lazy(() => import("./engagement/EngagementPages").then((module) => ({ default: module.MailboxPage })));
 const DailyPage = lazy(() => import("./daily/DailyPage"));
-const QuestsPage = lazy(() => import("./shell/EconomyPages").then((module) => ({ default: module.QuestsPage })));
+const QuestsPage = lazy(() => import("./shell/quests/QuestsPage").then((module) => ({ default: module.QuestsPage })));
 const RewardsPage = lazy(() => import("./rewards/RewardsPage"));
 
 type LocalConfig = { players: string[]; order: LocalOrder };
@@ -105,6 +107,8 @@ export default function App() {
   const [profileNotice, setProfileNotice] = useState("");
   // Members: friend requests and room invites (checked once a minute while the site is visible).
   useEffect(() => startInbox(onlineServer), [onlineServer]);
+  // REC-SYNC: a member's device games (AI · 1인 · local multi-player) reach the account by themselves.
+  useEffect(() => startRecordSync(onlineServer), [onlineServer]);
   // OFFLINE-I: send finished offline games once the server is reachable, and keep a few tickets for the next ones.
   useEffect(() => {
     if (!onlineServer) return;
@@ -369,7 +373,7 @@ export default function App() {
           pending={noticesFor(pendingRewards, session())}
           consume={(ids) => setPendingRewards((list) => dropNotices(list, ids))}
         />}
-        {page === "home" && <Lobby navigate={navigate} server={onlineServer} signedIn={profile.signedIn} match={match} />}
+        {page === "home" && <Lobby navigate={navigate} server={onlineServer} signedIn={profile.signedIn} match={match} snapshot={profile.snapshot} startSolo={() => startLocalGame("solo")} />}
         {page === "tutorial" && <Tutorial onExit={() => {
           if (tutorialDestination.current) enter(tutorialDestination.current);
           else go("home");
@@ -486,6 +490,7 @@ export default function App() {
       </main>
       <ShortcutHelpHost />
       <ToastHost />
+      <InstallGuide />
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} inGame={shell === "game"} />
       <ConfirmDialog
         open={leaveTo !== null}

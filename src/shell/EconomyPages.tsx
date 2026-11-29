@@ -1,18 +1,19 @@
 import { useActivityDialog } from "./activity-visible";
 import { Select } from "../ui/kit";
 import ShopRail from "./ShopRail";
-import DrawPanel, { DrawIntro, DrawOdds } from "./DrawPanel";
+import DrawPanel from "./DrawPanel";
+import { DrawOddsCard } from "./draw/DrawOddsViews";
 import { SEASONS, seasonActive, seasonUpcoming, remainingText } from "../economy/live/seasons";
 import { COLLECTIONS, collectionProgress, collectionsOf, synergyOf } from "../economy/live/collections";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Backpack, Check, CircleHelp, Coins, Dices, Gem, RefreshCw, RotateCcw, Search, Sparkles, Store, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Backpack, Check, CircleHelp, Coins, Dices, Gem, RotateCcw, Search, Sparkles, Store, Trash2, X } from "lucide-react";
 import { Coach, useCoach, type CoachStep } from "../ui/Coach";
-import { INVENTORY_STEPS, QUEST_STEPS, ACHIEVEMENT_STEPS } from "../ui/feature-guides";
+import { INVENTORY_STEPS } from "../ui/feature-guides";
 import { DRAW_COST, DRAW_DAILY_LIMIT, DUPLICATE_COINS } from "../economy/live/draw";
-import { ACHIEVEMENTS, ECONOMY, QUESTS, SLOTS, TIERS, nextDayStart, nextWeekStart, type TierId } from "../economy/live/config";
+import { ACHIEVEMENTS, ECONOMY, SLOTS, TIERS, type TierId } from "../economy/live/config";
 import { CATEGORIES, DEFAULT_LOADOUT, ITEMS, SINGLE_SLOTS, itemById, lookAt, priceOf, publicLook, sellableOn, slotPrice, upgradeCost, upgradeSupportedOn, type ItemCategory, type ItemDef, type Loadout } from "../economy/live/catalog";
 import { createAutosaver, type Autosaver, type AutosaveStatus } from "./shop/loadout-autosave";
-import { EconomyError, buy, buySlot, economy, guestWallet, rerollQuest, saveLoadout, setGuestWallet, signedIn, upgrade, walletReady, type Snapshot } from "../identity/economy-client";
+import { EconomyError, buy, buySlot, economy, guestWallet, saveLoadout, setGuestWallet, signedIn, upgrade, walletReady, type Snapshot } from "../identity/economy-client";
 import { serverFeatures } from "../online/client";
 import { PlayerTag, boardTheme } from "../play/Looks";
 import { DieIcon } from "../Dice";
@@ -37,7 +38,7 @@ import { clearResume, peekResume, saveResume, type ShopResume } from "./login-re
  */
 type Go = (r: Route) => void;
 
-function useEconomy(server: string | null) {
+export function useEconomy(server: string | null) {
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -95,7 +96,7 @@ function useEconomy(server: string | null) {
   return { snap, error, busy, act, load, setSnap, begin, commit };
 }
 
-function Gate({ server, go, children }: { server: string | null; go: Go; children: React.ReactNode }) {
+export function Gate({ server, go, children }: { server: string | null; go: Go; children: React.ReactNode }) {
   if (!server)
     return <p className="econ-note">온라인 서버에 연결되어 있지 않아요.</p>;
   if (!walletReady(server))
@@ -351,9 +352,9 @@ const SHOP_STEPS = (member: boolean): CoachStep[] => [
 /** Draw tour: cost, odds, duplicates, result. It explains; it never encourages repeated draws. */
 const DRAW_STEPS = (member: boolean): CoachStep[] => [
   { target: member ? ".draw-controls" : ".draw-odds", title: "비용과 횟수", body: `한 번에 ${DRAW_COST}코인, 하루 ${DRAW_DAILY_LIMIT}회까지예요(매일 00:00 초기화). 뽑기 전에 확인 창이 한 번 더 나와요.` },
-  { target: ".draw-odds", title: "족보로 정해지는 등급과 확률", body: "주사위 5개를 한 번 굴린 족보가 등급을 정해요. 7,776가지 조합 전체에서 계산한 족보별·등급별·상품별 확률을 여기서 모두 볼 수 있어요." },
+  { target: ".draw-odds", title: "족보로 정해지는 등급과 확률", body: "주사위 5개를 한 번 굴린 족보가 등급을 정해요. 7,776가지 경우를 모두 세어 계산한 등급별 확률은 여기 그래프로, 족보별·상품별 확률과 판정 순서는 ‘확률 상세’에서 볼 수 있어요." },
   { target: member ? ".draw-panel .econ-note" : ".draw-odds", title: "중복 상품", body: `이미 가진 상품이 나오면 ${DUPLICATE_COINS}코인으로 돌려받아요. 같은 상품을 두 개 가질 수는 없어요.` },
-  { target: member ? ".draw-panel .stage-board" : ".draw-odds", title: "결과 확인", body: "주사위가 멈추면 받은 상품과 족보가 표시되고 최근 뽑기 기록에 남아요. 서버가 결과를 정하고, 화면 연출은 결과를 보여 줄 뿐이에요." },
+  { target: member ? ".draw-panel .stage-board" : ".draw-odds", title: "결과 확인", body: "주사위가 멈추면 받은 상품과 족보가 표시되고 ‘기록’ 버튼의 최근 뽑기 기록에 남아요. 서버가 결과를 정하고, 화면 연출은 결과를 보여 줄 뿐이에요." },
 ];
 
 const HUB_TITLE = { shop: "상점", draw: "뽑기", inventory: "인벤토리" } as const;
@@ -399,8 +400,7 @@ function GuestDraw({ server, go }: { server: string | null; go: Go }) {
   const [ask, setAsk] = useState(false);
   return (
     <div className="draw-panel draw-guest" role="tabpanel" aria-label="뽑기 확률">
-      <DrawIntro />
-      <DrawOdds pool="standard" />
+      <DrawOddsCard pool="standard" />
       <p className="login-prompt-actions">
         <button type="button" className="primary" onClick={() => setAsk(true)}>뽑기</button>
       </p>
@@ -1103,7 +1103,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
             // SEC-08: the level the player confirmed from; a second tab or a late retry cannot upgrade twice
             const updated = await upgrade(server!, c.item.id, { expectedLevel: c.to - 1, expectedPrice: c.cost, configVersion: snap.config });
             if (!updated.inventory.some((entry) => entry.id === c.item.id && entry.level >= c.to)) {
-              throw new EconomyError("UPGRADE_UNCONFIRMED", "강화 결과를 확인하지 못했어요. 보유 단계와 재화 내역을 확인해 주세요.");
+              throw new EconomyError("UPGRADE_UNCONFIRMED", "강화 결과를 확인하지 못했어요. 보유 단계와 지갑(상단 코인·보석)의 재화 내역을 확인해 주세요.");
             }
             return updated;
           }, `${c.item.name} Lv.${c.to} 강화 완료`).then((r) => r && setSaved(r));
@@ -1125,158 +1125,5 @@ function ComboDialog({ dice, board, level, onClose }: { dice: ItemDef; board: It
       </div>
       <ItemStage item={dice} level={level} partnerId={board && board.acquisition !== "default" ? board.id : null} />
     </dialog>
-  );
-}
-
-/* ----------------------------------------------------------------- quests ----------------------------------------------------------------- */
-
-const until = (t: number) => {
-  const m = Math.max(0, Math.round((t - Date.now()) / 60_000));
-  return m >= 1440 ? `${Math.floor(m / 1440)}일 ${Math.floor((m % 1440) / 60)}시간` : `${Math.floor(m / 60)}시간 ${m % 60}분`;
-};
-
-export function QuestsPage({ server, go, achievements }: { server: string | null; go: Go; achievements: boolean }) {
-  const [period, setPeriod] = useState<"daily" | "weekly">("daily");
-  const [replace, setReplace] = useState<{ period: "daily" | "weekly"; expected: number } | null>(null);
-  const { snap, error, busy, act } = useEconomy(server);
-  const guideId = achievements ? "achievements" : "quests";
-  const tour = useCoach(guideId, !!snap);
-  const row = (q: { id: string; progress: number; done: boolean }, i: number, period: "daily" | "weekly") => {
-    const def = QUESTS.find((d) => d.id === q.id);
-    if (!def) return null;
-    const coins = period === "daily" ? ECONOMY.quests.dailyCoins[i] : ECONOMY.quests.weeklyCoins[i];
-    const gems = period === "daily" ? ECONOMY.quests.dailyGems[i] : ECONOMY.quests.weeklyGems[i];
-    return (
-      <li key={q.id} className={"quest" + (q.done ? " done" : "")}>
-        <span className="quest-diff">{["쉬움", "보통", "어려움"][def.difficulty]}</span>
-        <span className="quest-label">
-          <strong>{def.label}</strong>
-          <span className="quest-bar" aria-hidden="true">
-            <i style={{ width: `${Math.min(100, (q.progress / def.count) * 100)}%` }} />
-          </span>
-          <small>
-            {q.progress}/{def.count} · {coins}코인{gems ? ` · 보석 ${gems}` : ""}
-          </small>
-        </span>
-        {q.done ? (
-          <span className="shop-owned">
-            <Check size={14} /> 받음
-          </span>
-        ) : period === "daily" && (snap?.state.rerolls ?? 1) < ECONOMY.quests.dailyRerolls ? (
-          <button type="button" className="secondary" disabled={busy} onClick={() => void act(() => rerollQuest(server!, i, "daily", snap!.state.day))} aria-label={`${def.label} 교체`}>
-            <RefreshCw size={14} /> 교체
-          </button>
-        ) : null}
-      </li>
-    );
-  };
-  return (
-    <section className="econ-page" aria-labelledby="quest-title">
-      <div className="econ-head">
-        <h1 id="quest-title">퀘스트</h1>
-        {!!snap && <button type="button" className="text-button items-help" onClick={tour.start}><CircleHelp size={16} /> {achievements ? "업적 사용법" : "퀘스트 사용법"}</button>}
-      </div>
-      <Coach label={achievements ? "업적" : "퀘스트"} steps={achievements ? ACHIEVEMENT_STEPS : QUEST_STEPS} open={!!snap && tour.open} onClose={tour.close} />
-      <div className="item-tabs" role="tablist" aria-label="퀘스트 종류">
-        <button type="button" role="tab" aria-selected={!achievements && period === "daily"} onClick={() => { setPeriod("daily"); if (achievements) go("quests"); }}>일일</button>
-        <button type="button" role="tab" aria-selected={!achievements && period === "weekly"} onClick={() => { setPeriod("weekly"); if (achievements) go("quests"); }}>주간</button>
-        <button type="button" role="tab" aria-selected={achievements} onClick={() => !achievements && go("achievements")}>업적</button>
-      </div>
-      <Gate server={server} go={go}>
-        {error && (
-          <p className="error-message" role="alert">
-            {error}
-          </p>
-        )}
-        {!snap ? (
-          <p className="econ-note" role="status">
-            <BrandMark /> 불러오는 중…
-          </p>
-        ) : (
-          <>
-            {achievements ? <AchievementsPanel snap={snap} /> : <div role="tabpanel" aria-label={period === "daily" ? "일일" : "주간"}>
-              <h2 className="econ-sub">
-                {period === "daily" ? "일일 퀘스트" : "주간 퀘스트"} <small>{until(period === "daily" ? nextDayStart(Date.now()) : nextWeekStart(Date.now()))} 뒤 초기화 · {period === "daily" ? "매일" : "매주 월요일"} 00:00(한국 시간)</small>
-              </h2>
-              <ul className="quest-list">{snap.state[period].map((q, i) => row(q, i, period))}</ul>
-              {snap.state.weeklyRerolls !== undefined && snap.state[period].some((quest) => !quest.done) &&
-                (period === "daily" ? snap.state.rerolls < ECONOMY.quests.dailyRerolls : snap.state.weeklyRerolls === 0) &&
-                <button type="button" className="secondary" disabled={busy} onClick={() => setReplace({
-                  period, expected: period === "daily" ? snap.state.day : snap.state.week,
-                })}><RefreshCw size={15} /> 미완료 퀘스트 전체 교체</button>}
-              <p className="econ-note">{period === "daily" ? "일일은 개별 또는 전체 교체 중 하루 한 번 무료로 선택할 수 있어요." : "주간 미완료 퀘스트는 주에 한 번 함께 무료로 교체할 수 있어요."}</p>
-              <p className="econ-note">
-                모두 완료하면 {period === "daily" ? ECONOMY.quests.dailyAllBonus.coins : ECONOMY.quests.weeklyAllBonus.coins}코인·보석 {period === "daily" ? ECONOMY.quests.dailyAllBonus.gems : ECONOMY.quests.weeklyAllBonus.gems} {snap.state[period === "daily" ? "dailyAll" : "weeklyAll"] ? "(받음)" : ""}
-              </p>
-            </div>}
-            <p className="econ-note">빠른 대전·친구 대전·서버 AI 대전을 끝까지 마친 경기만 진행돼요. 로컬 AI·로컬 대전·본인 기권은 포함되지 않아요.</p>
-            {!achievements && <details className="economy-ledger">
-            <summary>최근 재화 내역</summary>
-            <ul className="ledger" aria-label="재화 내역">
-              {snap.ledger.length === 0 && <li className="econ-note">아직 내역이 없어요.</li>}
-              {snap.ledger.map((l) => (
-                <li key={l.id}>
-                  <span>{l.label}</span>
-                  <span className={l.coins < 0 || l.gems < 0 ? "minus" : "plus"}>
-                    {l.coins ? `${l.coins > 0 ? "+" : ""}${l.coins}코인` : ""} {l.gems ? `${l.gems > 0 ? "+" : ""}${l.gems}보석` : ""}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            </details>}
-          </>
-        )}
-      </Gate>
-      <ConfirmDialog open={!!replace} title="미완료 퀘스트를 모두 바꿀까요?"
-        message="완료한 퀘스트와 받은 보상은 그대로예요. 교체되는 퀘스트는 처음부터 진행해요."
-        confirmLabel="전체 교체" cancelLabel="취소" onCancel={() => setReplace(null)} onConfirm={() => {
-          if (replace) void act(() => rerollQuest(server!, "all", replace.period, replace.expected));
-          setReplace(null);
-        }} />
-    </section>
-  );
-}
-
-/* -------------------------------------------------------------- achievements -------------------------------------------------------------- */
-
-function AchievementsPanel({ snap }: { snap: Snapshot }) {
-  const got = new Set(snap?.state.achievements ?? []);
-  const groups: [string, string][] = [
-    ["cumulative", "누적"],
-    ["skill", "실력"],
-    ["luck", "행운"],
-    ["collection", "수집·장기"],
-    ["special", "숨김 도전"],
-  ];
-  return (
-    <div role="tabpanel" aria-label="업적">
-        <p className="econ-note">
-          달성 {got.size} / {ACHIEVEMENTS.length} · 업적 진행은 하루 {ECONOMY.daily.achievementMatches}경기까지 집계해요.
-        </p>
-        {groups.map(([g, label]) => (
-          <div key={g}>
-            <h2 className="econ-sub">{label}</h2>
-            <ul className="ach-list">
-              {ACHIEVEMENTS.filter((a) => a.group === g).map((a) => {
-                const done = got.has(a.id);
-                const v = Math.min(a.count, snap?.state.counters[a.key] ?? 0);
-                const hidden = a.hidden && !done;
-                return (
-                  <li key={a.id} className={done ? "done" : ""}>
-                    <strong>{hidden ? "???" : a.label}</strong>
-                    <small>
-                      {hidden ? "숨겨진 업적" : a.key === "best" ? `최고 ${snap?.state.counters.best ?? 0}점` : `${v}/${a.count}`}
-                      {" · "}
-                      {a.coins ? `${a.coins}코인 · ` : ""}보석 {a.gems}
-                      {a.item ? ` · 전용 칭호` : ""}
-                    </small>
-                    {done && <Check size={15} aria-label="달성" />}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-    </div>
   );
 }

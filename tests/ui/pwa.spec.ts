@@ -45,7 +45,7 @@ test("설치 가능한 매니페스트와 버전별 캐시는 로컬·기본 AI�
   await expect(page.locator(".game-feedback")).toContainText("초이스");
   await page.getByRole("button", { name: "홈으로", exact: true }).click();
   await page.getByRole("dialog", { name: "게임을 나갈까요?" }).getByRole("button", { name: "나가기" }).click();
-  await expect(page.getByRole("button", { name: /오프라인 대전/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /AI 대전/ })).toBeVisible();
   await startAI(page, { algorithm: "Greedy", first: "AI 먼저" });
   await expect(page.getByRole("button", { name: "주사위 굴리기" })).toBeEnabled({ timeout: 15_000 });
 });
@@ -93,4 +93,112 @@ test("standalone에서는 설치 안내를 숨긴다", async ({ page }) => {
   });
   await page.goto("#home");
   await expect(page.getByRole("complementary", { name: "앱 설치" })).toHaveCount(0);
+});
+
+async function offerInstall(page: Page, outcome: "accepted" | "dismissed") {
+  await page.evaluate((answer) => {
+    const event = new Event("beforeinstallprompt", { cancelable: true }) as Event & Record<string, unknown>;
+    const w = window as unknown as { __installPrompts: number };
+    w.__installPrompts = 0;
+    event.prompt = () => { w.__installPrompts++; return Promise.resolve(); };
+    event.userChoice = Promise.resolve({ outcome: answer, platform: "web" });
+    window.dispatchEvent(event);
+  }, outcome);
+}
+const prompts = (page: Page) => page.evaluate(() => (window as unknown as { __installPrompts: number }).__installPrompts);
+
+test("설정과 메뉴의 앱 설치 버튼은 브라우저 설치 창을 연다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // A Chromium without an install offer (not eligible yet, or already installed) shows no button.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" });
+  });
+  await page.goto("#home");
+  await page.getByRole("button", { name: "설정", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "설정" }).getByRole("heading", { name: "앱" })).toHaveCount(0);
+  await page.getByRole("dialog", { name: "설정" }).getByRole("button", { name: "설정 닫기" }).click();
+
+  await offerInstall(page, "dismissed");
+  await page.getByRole("button", { name: "메뉴", exact: true }).click();
+  await page.getByRole("navigation", { name: "주요 메뉴" }).getByRole("button", { name: "앱 설치" }).click();
+  expect(await prompts(page)).toBe(1);
+  // A declined prompt is not shown again by us; the browser offers a new one later.
+  await expect(page.getByRole("complementary", { name: "앱 설치" })).toHaveCount(0);
+
+  await offerInstall(page, "accepted");
+  await page.getByRole("button", { name: "설정", exact: true }).click();
+  await page.getByRole("dialog", { name: "설정" }).getByRole("button", { name: /설치/ }).click();
+  expect(await prompts(page)).toBe(1);
+  await page.getByRole("button", { name: "설정", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "설정" }).getByRole("heading", { name: "앱" })).toHaveCount(0);
+});
+
+test("홈 설치 배너는 거절하면 다시 권하지 않는다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("#home");
+  await offerInstall(page, "dismissed");
+  const banner = page.getByRole("complementary", { name: "앱 설치" });
+  await banner.getByRole("button", { name: "설치", exact: true }).click();
+  await expect(banner).toHaveCount(0);
+  await page.reload();
+  await offerInstall(page, "dismissed");
+  await expect(banner).toHaveCount(0);
+  // The settings entry stays available: the player can still choose to install.
+  await page.getByRole("button", { name: "설정", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "설정" }).getByRole("heading", { name: "앱" })).toBeVisible();
+});
+
+test("카카오톡 인앱 브라우저는 외부 브라우저로 여는 방법을 안내한다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KAKAOTALK 10.9.0" });
+  });
+  await page.goto("#home");
+  // No Safari instructions banner inside KakaoTalk: they would not work there.
+  await expect(page.getByRole("complementary", { name: "앱 설치" })).toHaveCount(0);
+  await page.getByRole("button", { name: "메뉴", exact: true }).click();
+  await page.getByRole("navigation", { name: "주요 메뉴" }).getByRole("button", { name: "앱 설치" }).click();
+  const guide = page.getByRole("dialog", { name: "앱 설치" });
+  await expect(guide).toContainText("카카오톡 안의 브라우저에서는");
+  await expect(guide.getByRole("link", { name: "브라우저로 열기" })).toHaveAttribute("href", /^kakaotalk:\/\/web\/openExternal\?url=/);
+  const box = await guide.boundingBox();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await guide.getByRole("button", { name: "앱 설치 닫기" }).click();
+  await expect(guide).toBeHidden();
+});
+
+test("iOS Safari는 설정에서 홈 화면 추가 방법을 보여 준다", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1" });
+  });
+  await page.goto("#home");
+  await page.getByRole("button", { name: "설정", exact: true }).click();
+  await page.getByRole("dialog", { name: "설정" }).getByRole("button", { name: /설치/ }).click();
+  const guide = page.getByRole("dialog", { name: "앱 설치" });
+  await expect(guide).toContainText("홈 화면에 추가");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("전체 화면 버튼으로 들어가도 설치 버튼은 남는다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1" });
+    // Emulate a tab whose Fullscreen API is active: display-mode: fullscreen matches, fullscreenElement is set.
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (q: string) => q.includes("display-mode: fullscreen") ? ({ ...real(q), matches: true, media: q, addEventListener() {}, removeEventListener() {} }) as MediaQueryList : real(q);
+    Object.defineProperty(document, "fullscreenElement", { get: () => document.documentElement });
+  });
+  await page.goto("#home");
+  await page.getByRole("button", { name: "설정", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "설정" }).getByRole("heading", { name: "앱" })).toBeVisible();
+  const style = await page.evaluate(() => {
+    const ol = document.createElement("ol");
+    ol.className = "install-steps";
+    document.body.append(ol);
+    return getComputedStyle(ol).listStyleType;
+  });
+  expect(style).toBe("decimal");
 });

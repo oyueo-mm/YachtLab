@@ -19,5 +19,3 @@
 .term-help-pop p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.5; color: #3d3d3d; word-break: keep-all; }
 /* 리뷰 사용법 버튼 */
 .review-tour-button { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; margin-left: auto; }
-.review-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 12px; }
-.review-toolbar .review-mode { margin: 0; }

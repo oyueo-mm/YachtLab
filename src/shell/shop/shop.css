@@ -207,14 +207,63 @@
 .draw-facts b { font-size: 15px; }
 .draw-facts small { color: var(--muted); font-size: 12px; }
 .draw-tier-bars { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.draw-tier-bars li { display: grid; grid-template-columns: 48px minmax(0, 1fr) 64px; align-items: center; gap: 8px; font-size: 13px; }
-.draw-tier-bars b { text-align: right; font-variant-numeric: tabular-nums; }
-.draw-bar { height: 8px; border-radius: 99px; background: #eceef1; overflow: hidden; }
-.draw-bar i { display: block; height: 100%; border-radius: inherit; background: #adb5bd; }
+.draw-tier-bars li { display: grid; grid-template-columns: 48px minmax(0, 1fr) 58px 32px; align-items: center; gap: 8px; font-size: 13px; }
+.draw-tier-bars b { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.draw-tier-bars small { color: var(--muted); font-size: 12px; text-align: right; white-space: nowrap; }
+.draw-odds-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }
+.draw-odds-head h2 { margin: 0; font-size: 15px; }
+.draw-odds-open { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; font-size: 13px; }
+.draw-bar { height: 10px; border-radius: 99px; background: #eceef1; overflow: hidden; }
+.draw-bar i { display: block; min-width: 4px; height: 100%; border-radius: inherit; background: #adb5bd; }
 .draw-bar i.tier-rare { background: #4dabf7; }
 .draw-bar i.tier-epic { background: #9775fa; }
 .draw-bar i.tier-legendary { background: #fab005; }
 .draw-bar i.tier-mythic { background: #fa5252; }
+.draw-buttons .draw-history-open { display: inline-flex; align-items: center; gap: 5px; min-height: 48px; margin-left: auto; padding-inline: 14px; }
+/* Detail sheets: odds tables and the recent history. Tables scroll inside the sheet, never sideways. */
+@media (min-width: 641px) { .draw-odds-sheet.ui-sheet, .draw-history-sheet.ui-sheet { width: min(560px, calc(100vw - 32px)); } }
+.draw-odds-lead { margin: 0 0 10px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+/* The tabs stay reachable while the long product table scrolls (just under the sheet's sticky head). */
+.draw-odds-nav { position: sticky; top: var(--draw-sheet-head, 61px); z-index: 1; display: grid; gap: 8px; margin: 0 -22px 10px; padding: 4px 22px 8px; background: #fff; box-shadow: 0 1px 0 var(--line); }
+.draw-odds-tiers.ui-segmented { justify-self: start; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.draw-odds-tiers.ui-segmented button { flex: none; padding-inline: 10px; }
+.draw-odds-table .tier-chip { white-space: nowrap; }
+.draw-odds-panel { display: grid; gap: 14px; }
+.draw-odds-table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+.draw-odds-table caption { padding: 0 0 6px; text-align: left; font-size: 14px; }
+.draw-odds-table caption small { color: var(--muted); font-size: 12px; }
+.draw-odds-table th, .draw-odds-table td { padding: 7px 6px; border-bottom: 1px solid var(--line); text-align: left; overflow-wrap: anywhere; }
+.draw-odds-table thead th { color: var(--muted); font-size: 12px; font-weight: 600; }
+.draw-odds-table tbody th { font-weight: 600; }
+.draw-odds-table td:last-child, .draw-odds-table thead th:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.draw-odds-table:not(.draw-hands-table) th:nth-child(2), .draw-odds-table:not(.draw-hands-table) td:nth-child(2) { width: 30%; color: var(--muted); }
+.draw-odds-table:not(.draw-hands-table) th:last-child, .draw-odds-table:not(.draw-hands-table) td:last-child { width: 30%; }
+.draw-odds-table.draw-hands-table { table-layout: auto; }
+.draw-hands-table th, .draw-hands-table td { white-space: nowrap; padding-inline: 4px; }
+.draw-combos-inline { display: none; }
+@media (max-width: 420px) {
+  .draw-hands-table th:last-child, .draw-hands-table td.draw-combos { display: none; }
+  .draw-combos-inline { display: block; color: var(--muted); font-size: 11px; }
+  .draw-odds-tiers.ui-segmented button { padding-inline: 8px; }
+}
+.draw-hands-table th:first-child, .draw-hands-table td:first-child { text-align: center; color: var(--muted); }
+.draw-hands-table td:nth-child(4), .draw-hands-table thead th:nth-child(4) { text-align: right; font-variant-numeric: tabular-nums; }
+.draw-hands-table td.draw-combos { color: var(--muted); font-size: 12px; }
+.draw-odds-note { margin: 10px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.draw-odds-version { margin: 14px 0 0; color: var(--muted); font-size: 11px; }
+.draw-history-sheet .draw-history { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.draw-history-sheet .draw-history li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 12px; }
+.draw-history-main, .draw-history-side { display: grid; gap: 2px; min-width: 0; }
+.draw-history-main b { overflow-wrap: anywhere; font-size: 14px; }
+.draw-history-main small, .draw-history-side small { color: var(--muted); font-size: 12px; }
+.draw-history-side { justify-items: end; text-align: right; }
+.draw-history-empty, .draw-history-note { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+@media (max-width: 360px) {
+  .draw-tier-bars li { grid-template-columns: 44px minmax(0, 1fr) 54px; }
+  .draw-tier-bars small { display: none; }
+  .draw-history-sheet .draw-history li { grid-template-columns: minmax(0, 1fr) auto; }
+  .draw-history-sheet .draw-history li > .tier-chip { grid-column: 1 / -1; justify-self: start; }
+}
 @media (max-width: 900px) { .items-hub .draw-panel { grid-template-columns: 1fr; } }
 
 /* ---------- inventory ---------- */

@@ -20,13 +20,20 @@ import "./table-v4.css";
 import "./mobile-2026-11.css";
 import "./mobile-a4.css";
 import "./ui/ui1-common.css";
+// MOBILE-HOME: home layout (loaded last so it wins over the earlier lobby passes).
+import "./shell/lobby-home.css";
+// MOBILE-LAND: landscape phones (short landscape query, game screens and header).
+import "./ui/landscape.css";
 import { captureAttribution } from "./analytics/attribution";
 import { registerVisit } from "./play/tutorial-progress";
+import { watchInstall } from "./pwa/install";
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { updateViaCache: "none" }).catch(() => undefined);
 }
 
+// Catch the browser's install offer even if it fires before the first render (MOBILE-PWA).
+watchInstall();
 // Classify the visit before campaign attribution writes its first storage entry.
 registerVisit();
 // Campaign links: remember first/latest utm_* on this device and tidy the address bar (D-065).

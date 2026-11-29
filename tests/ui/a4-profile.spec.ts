@@ -59,15 +59,18 @@ test("대표 업적은 슬롯 3개에 고르고 해제할 수 있으며 새로�
   test.skip(info.project.name === "mobile", "desktop run");
   await open(page);
   const card = page.getByRole("region", { name: "업적" });
+  await card.getByText("대표 업적 고르기").click(); // PROFILE: the picker is folded (the 업적 page owns choosing)
   const slots = card.getByRole("list", { name: "대표 업적 슬롯" });
   await expect(slots.locator("li.empty")).toHaveCount(3);
   const badges = card.locator(".profile-badge");
   for (let i = 0; i < 4; i++) await badges.nth(i).click();
   await expect(slots.locator("li.filled")).toHaveCount(3); // the fourth replaces the oldest: never more than 3
-  await expect(page.locator(".profile-pins li")).toHaveCount(3);
+  await expect(page.locator(".profile-hero .profile-pins li")).toHaveCount(3);
   await slots.locator("li.filled button").first().click();
   await expect(slots.locator("li.filled")).toHaveCount(2);
   await page.reload();
+  await expect(page.locator(".profile-hero .profile-pins li")).toHaveCount(2);
+  await page.getByRole("region", { name: "업적" }).getByText("대표 업적 고르기").click();
   await expect(page.getByRole("region", { name: "업적" }).getByRole("list", { name: "대표 업적 슬롯" }).locator("li.filled")).toHaveCount(2);
 });
 

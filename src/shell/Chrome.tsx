@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Backpack, Coins, Dices, Gem, Globe, History, ListChecks, LogIn, LogOut, Maximize, Menu, Minimize, Settings, Store, UserRound, UsersRound, X } from "lucide-react";
+import { WalletSheet } from "./wallet/WalletSheet";
 import { diceRenderer, sfxAudible, updateSettings, useSettings, webglAvailable, type DiceQuality, type FxQuality, type Settings as AppSettings } from "../settings";
 import { Segmented, Select, Sheet, Slider, Switch } from "../ui/kit";
 import { openShortcutHelp } from "../ui/shortcuts";
@@ -15,7 +16,9 @@ import "./header-ui1.css";
 import { useInbox } from "./Friends";
 import { FriendsButton, FriendsPanel } from "./FriendsPanel";
 import { asRoute, useServerFeatures, visibleEntries, type Entry } from "./entries";
-import { Bell, CalendarCheck, Lightbulb, Sun } from "lucide-react";
+import { Bell, CalendarCheck, Download, Lightbulb, Sun } from "lucide-react";
+import { requestInstall } from "../pwa/install";
+import { useInstallOffer } from "../pwa/InstallGuide";
 
 export function FullscreenToggle() {
   const supported = typeof document !== "undefined" && !!document.fullscreenEnabled && !!document.documentElement.requestFullscreen;
@@ -68,6 +71,7 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
   const systemReduced = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const canRender3d = !open || webglAvailable();
   const renderer = diceRenderer(settings);
+  const installOffer = useInstallOffer();
   const coarse = typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches && !window.matchMedia?.("(any-pointer: fine)").matches;
   const set = (patch: Partial<AppSettings>) => {
     updateSettings(patch);
@@ -142,6 +146,16 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
             </Row>
           </section>
         )}
+        {installOffer && (
+          <section className="settings-group" aria-labelledby="settings-app">
+            <h3 id="settings-app">앱</h3>
+            <Row title="앱 설치" note="홈 화면에서 바로 열고 오프라인에서도 AI·로컬 대전">
+              <button type="button" className="secondary" onClick={() => { onClose(); requestInstall(); }}>
+                <Download size={16} aria-hidden="true" /> 설치
+              </button>
+            </Row>
+          </section>
+        )}
         <section className="settings-group" aria-labelledby="settings-help">
           <h3 id="settings-help">도움말</h3>
           {!coarse && <button type="button" className="text-button" onClick={() => { onClose(); openShortcutHelp(); }}>단축키 모두 보기</button>}
@@ -174,6 +188,7 @@ function Sidebar({ route, navigate, profile, server }: { route: Route; navigate:
   const box = useInbox();
   const alerts = profile.signedIn ? box.requests + box.invites.filter((invite) => invite.expires > Date.now()).length : 0;
   const quests = profile.snapshot?.state;
+  const installOffer = useInstallOffer();
   const current = route === "online-room" || route === "spectate" ? "online" :
     ["play", "pvp", "play-setup", "pvp-setup", "practice"].includes(route) ? "offline" : route === "achievements" ? "quests" : route;
 
@@ -241,6 +256,14 @@ function Sidebar({ route, navigate, profile, server }: { route: Route; navigate:
         {extra.some((e) => e.group === "소식") && <section className="sidebar-group" aria-label="소식">
           <h2>소식</h2>
           {extra.filter((e) => e.group === "소식").map((e) => <EntryButton key={e.id} entry={e} current={current} close={close} />)}
+        </section>}
+        {installOffer && <section className="sidebar-group" aria-label="앱">
+          <h2>앱</h2>
+          <button type="button" onClick={() => {
+            // The native dialog needs this click; the menu closes behind it.
+            requestInstall();
+            close();
+          }}><Download size={18} aria-hidden="true" />앱 설치</button>
         </section>}
       </nav>
     </dialog>
@@ -312,7 +335,8 @@ export function TopBar({ route, server, profile, navigate, openSettings }: {
   const shopLinks = [{ route: "shop", title: "상점", Icon: Store }, { route: "inventory", title: "인벤토리", Icon: Backpack }] as const;
   const compactBalance = new Intl.NumberFormat("ko-KR", { notation: "compact", maximumFractionDigits: 1 });
   const [friendsOpen, setFriendsOpen] = useState(false);
-  useEffect(() => { setFriendsOpen(false); }, [route]);
+  const [walletOpen, setWalletOpen] = useState(false);
+  useEffect(() => { setFriendsOpen(false); setWalletOpen(false); }, [route]);
   return (
     <header className={`shell-top shell-top-${info.shell}`} inert={route === "tutorial"}>
       <div className="shell-top-left">
@@ -330,19 +354,22 @@ export function TopBar({ route, server, profile, navigate, openSettings }: {
           </button>
         ))}
         <FriendsButton open={friendsOpen} current={route === "friends"} signedIn={profile.signedIn} onOpen={() => setFriendsOpen(true)} />
-        {(profile.signedIn || profile.guestWallet) && <div className="top-wallet" aria-label={profile.guestWallet ? "게스트 보유 재화" : "보유 재화"}>
+        {(profile.signedIn || profile.guestWallet) && <button type="button" className="top-wallet" aria-haspopup="dialog" aria-expanded={walletOpen}
+          aria-label={`${profile.guestWallet ? "게스트 지갑" : "내 지갑"} 열기 · 코인 ${wallet?.coins.toLocaleString() ?? "–"} · 보석 ${wallet?.gems.toLocaleString() ?? "–"}`}
+          title="지갑 · 최근 재화 내역" onClick={() => setWalletOpen(true)}>
           {([{ label: "코인", value: wallet?.coins, Icon: Coins, kind: "coin" }, { label: "보석", value: wallet?.gems, Icon: Gem, kind: "gem" }]).map(({ label, value, Icon, kind }) => (
-            <span key={kind} className={kind} role="group" title={`${label} ${value?.toLocaleString() ?? "–"}`} aria-label={`${label} ${value?.toLocaleString() ?? "–"}`}>
+            <span key={kind} className={kind} title={`${label} ${value?.toLocaleString() ?? "–"}`}>
               <Icon size={15} aria-hidden="true" />
               <b aria-hidden="true" className="balance-full" data-testid={kind === "coin" ? "coins" : "gems"}>{value?.toLocaleString() ?? "–"}</b>
               <b aria-hidden="true" className="balance-compact">{value === undefined ? "–" : compactBalance.format(value)}</b>
             </span>
           ))}
-        </div>}
+        </button>}
         <button type="button" className="icon-button shell-icon" aria-label="설정" title="설정" aria-haspopup="dialog" onClick={openSettings}><Settings size={20} /></button>
         <ProfileMenu route={route} server={server} profile={profile} navigate={navigate} />
       </div>
       <FriendsPanel open={friendsOpen} onClose={() => setFriendsOpen(false)} server={server} navigate={navigate} />
+      {(profile.signedIn || profile.guestWallet) && <WalletSheet open={walletOpen} onClose={() => setWalletOpen(false)} server={server} snapshot={profile.snapshot} guest={profile.guestWallet} navigate={navigate} />}
     </header>
   );
 }

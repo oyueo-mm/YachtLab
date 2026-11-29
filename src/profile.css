@@ -354,3 +354,101 @@
 .profile-match-main { flex: 1 1 0; min-width: 0; }
 .profile-match-main > small { max-width: 100%; }
 .profile-score-line { min-width: 0; }
+
+/* ---- PROFILE 2026-11-29 (D-267~269): records & achievements first, settings apart ---- */
+.profile-hero { position: relative; }
+.profile-hero:has(.profile-settings-link) .profile-id h1 { padding-right: 38px; }
+.profile-settings-link { position: absolute; top: 6px; right: 6px; display: inline-flex; align-items: center; gap: 4px; min-width: 44px; min-height: 44px; justify-content: center; text-decoration: none; }
+/* 승률 + 승·무·패 bar: one figure per line, nothing wraps inside a tile */
+.profile-wdl { display: flex; align-items: center; gap: 14px; margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--soft); }
+.profile-wdl-rate { display: grid; margin: 0; flex: none; }
+.profile-wdl-rate span { font-size: 12px; color: var(--muted); }
+.profile-wdl-rate b { font-size: 26px; font-weight: 800; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.profile-wdl-rate small { margin-left: 2px; font-size: 13px; color: var(--muted); }
+.profile-wdl-side { display: grid; gap: 6px; flex: 1; min-width: 0; }
+.profile-wdl-bar { display: flex; height: 10px; overflow: hidden; border-radius: 5px; background: var(--line); }
+.profile-wdl-bar i { display: block; min-width: 0; }
+.profile-wdl-bar .w { background: var(--red); }
+.profile-wdl-bar .d { background: #fcc419; }
+.profile-wdl-bar .l { background: #adb5bd; }
+.profile-wdl-text { font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.profile-wdl-text b { color: var(--ink); font-size: 15px; }
+.profile-kpis { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
+.profile-kpis > div { min-width: 0; }
+.profile-kpis dt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-kpis dd { white-space: nowrap; font-size: clamp(17px, 4.6vw, 20px); }
+.profile-back { display: inline-flex; align-items: center; gap: 2px; min-height: var(--touch-min, 44px); margin: 0 0 6px; text-decoration: none; }
+/* recent matches: type · end reason chips, review / result sheet */
+.profile-matches li { flex-wrap: wrap; }
+.profile-match-meta { display: flex; flex-wrap: wrap; gap: 2px 8px; color: var(--muted); font-size: 12px; }
+.profile-opponent { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--ink); }
+.profile-kind { font-weight: 700; color: var(--ink); }
+.profile-end-reason { padding: 0 6px; border-radius: 6px; background: #fff0f0; color: var(--red-deep); font-weight: 700; }
+.profile-match-actions { display: flex; flex: none; margin-left: auto; }
+.profile-match-actions button { min-height: var(--touch-min, 44px); padding: 4px 10px; font-size: 12.5px; white-space: nowrap; }
+.profile-match-actions [role="status"], .profile-match-actions [role="alert"] { font-size: 11px; }
+.result-solo .profile-outcome { font-size: 11px; background: var(--ink); border-color: var(--ink); color: #fff; }
+.profile-match-panel { flex-basis: 100%; min-width: 0; }
+.profile-result-detail { padding: 8px 2px 2px; }
+.profile-result-facts { margin: 0 0 6px; font-size: 12px; color: var(--muted); word-break: keep-all; }
+.profile-result-card { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 4px; margin: 0; }
+.profile-result-card > div { display: flex; justify-content: space-between; gap: 6px; padding: 4px 8px; border-radius: 7px; background: #fff; font-size: 12px; min-width: 0; }
+.profile-result-card dt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.profile-result-card dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.profile-result-card .sum { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.profile-result-card .total dd { color: var(--red); }
+.profile-more { display: inline-flex; align-items: center; gap: 2px; margin-top: 8px; }
+/* 대표 업적 tiles (card) and chips (header) */
+.profile-pins { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 4px 0 0; padding: 0; list-style: none; }
+.profile-pins li { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 76px; padding: 8px 6px; border-radius: 12px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 700; text-align: center; word-break: keep-all; }
+.profile-pins li.empty { background: transparent; border: 1px dashed var(--line); color: var(--muted); font-weight: 500; }
+.profile-pin-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #ffd43b; }
+.profile-pin-label { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; }
+.profile-pins.compact { display: flex; flex-wrap: wrap; margin-top: 8px; }
+.profile-pins.compact li { display: inline-flex; min-height: 0; padding: 3px 10px 3px 4px; gap: 5px; border-radius: 999px; }
+.profile-pins.compact .profile-pin-icon { width: 20px; height: 20px; }
+.profile-progress { display: block; height: 8px; overflow: hidden; border-radius: 4px; background: var(--soft); }
+.profile-progress i { display: block; height: 100%; border-radius: 4px; background: var(--red); }
+.profile-ach-groups { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.profile-ach-groups li { display: grid; padding: 6px 8px; border-radius: 9px; background: var(--soft); font-size: 11.5px; color: var(--muted); min-width: 0; }
+.profile-ach-groups b { font-size: 16px; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.profile-ach-groups small { font-size: 11px; color: var(--muted); font-weight: 600; }
+.profile-pin-editor { margin-top: 10px; }
+.profile-pin-editor summary { min-height: var(--touch-min, 44px); padding: 8px 0; font-size: 13px; font-weight: 700; cursor: pointer; }
+/* 테마 컬렉션: item pictures + progress */
+.profile-grid > .profile-collection { grid-column: 1 / -1; }
+.profile-themes { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 8px; }
+.profile-themes li.profile-theme { display: grid; align-content: start; gap: 6px; padding: 10px; border-left: 0; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); opacity: 1; }
+.profile-theme.complete { box-shadow: inset 0 0 0 2px var(--col); }
+.profile-theme-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font-size: 13.5px; }
+.profile-theme-head strong::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: var(--col); }
+.profile-theme-done { display: inline-flex; align-items: center; gap: 2px; padding: 1px 7px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 11px; font-weight: 700; }
+.profile-progress.theme i { background: var(--col); }
+.profile-theme-items { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.profile-themes .profile-theme-items li { border-left: 0; padding: 0; opacity: 1; box-shadow: none; font-weight: 500; }
+.profile-theme-items li { display: grid; place-items: center; width: 52px; height: 52px; overflow: hidden; border-radius: 10px; background: var(--soft); }
+/* Shop thumbnails are drawn for 84 px cards: shrink the sample itself (a picture, not content to read). */
+.profile-theme-items .item-thumb { width: 52px; height: 52px; overflow: hidden; border-radius: 10px; }
+.profile-theme-items .item-thumb > * { flex: none; }
+.profile-theme-items .board-sample { width: 52px; height: 52px; min-height: 0; padding: 0; gap: 2px; border-radius: 10px; }
+.profile-theme-items .board-sample svg, .profile-theme-items .board-sample > * { width: 18px; height: 18px; }
+.profile-theme-items .dice-face-thumb { width: 40px !important; height: 40px !important; border-radius: 9px; }
+.profile-theme-items .player-icon.big { width: 42px; height: 42px; font-size: 22px; }
+.profile-theme-items .emote-sample, .profile-theme-items .feed-msg.sample { transform: scale(.62); }
+.profile-themes .profile-theme-items li.missing { filter: grayscale(1); opacity: .35; }
+.profile-theme-synergy { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: var(--muted); }
+.profile-signin-hint { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: #fff; font-size: 13px; word-break: keep-all; }
+.profile-signin-hint a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; text-decoration: none; }
+/* Breakpoints from docs/ui/MOBILE-LAYOUT.md (phone 760, narrow 360, short landscape). */
+@media (max-width: 760px) {
+  .profile-wdl-rate b { font-size: 24px; }
+  .profile-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .profile-kpis dd { font-size: 18px; }
+}
+@media (max-width: 420px) {
+  .profile-ach-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 360px) {
+  .profile-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .profile-pin-label { font-size: 11px; }
+}

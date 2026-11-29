@@ -1,0 +1,20 @@
+/* ------------------------------------------------- unlock notice (result panel · home reward toast) ------------------------------------------------- */
+.ach-unlock-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 7px;
+  background: #d93636;
+  color: #fff;
+  vertical-align: middle;
+  animation: ach-pop 0.42s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes ach-pop {
+  from { transform: scale(0.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ach-unlock-icon { animation: none; }
+}

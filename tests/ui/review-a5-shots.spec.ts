@@ -20,7 +20,7 @@ for (const kind of ["ai", "solo", "same"] as const) test(`shot ${kind}`, async (
     await review.getByRole("region", { name: "경기 흐름" }).scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${dir}/${kind}-${p}-endgame.png` });
   }
-  const mistake = review.getByRole("region", { name: "주요 장면" }).locator(".mistakes button").first();
+  const mistake = review.getByRole("region", { name: "주요 장면" }).locator(".mistakes .review-moment-open").first();
   if (await mistake.count()) await mistake.click();
   await review.locator(".review-position").scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${dir}/${kind}-${p}-mistake.png` });

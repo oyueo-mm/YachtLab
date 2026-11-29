@@ -5,7 +5,7 @@ import { DurableObject } from "cloudflare:workers";
 import { GUEST_OUTBOX_PREFIX, newRoomCode, normalizeCode, normalizeSpectateId, parseRoomSettings, ROOM_LIMITS, type RoomRecord, type RoomSettings } from "../../src/online/room";
 import { readConfig, type ConfigVars, type OnlineConfig } from "./config";
 import { RoomHost, type HostSocket, type HostStorage } from "./host";
-import { AccountStore, type Sql } from "./account";
+import { AccountStore, type DeviceSync, type Sql } from "./account";
 import { EconomyStore, type EconSql, type GuestMergePayload, type Quote } from "./economy";
 import { GUEST_ID, GUEST_WALLET_POLICY, GuestWalletStore, guestIdFromKey } from "./guest-wallet";
 import { OfflineTickets, submitOffline, type OfflineSubmission } from "./offline-play";
@@ -860,13 +860,13 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     return this.econ.welcome(p.userId, now, this.rejoinBlockedUntil());
   }
   /** Economy snapshot (grants the new-member reward on first use). */
-  async economy() {
+  async economy(ledgerLimit?: number) {
     if (!this.economyOn) return { ok: false as const, code: "ECONOMY_OFF", message: "재화 기능은 아직 준비 중이에요." };
     const p = this.store.profile();
     if (!p) return { ok: false as const, code: "NO_ACCOUNT", message: "계정을 찾을 수 없어요." };
     const g = this.welcome(Date.now());
     if (g.length) await this.hub().count("econ.welcome").catch(() => undefined);
-    return { ok: true as const, snapshot: this.econ.snapshot(p.userId, Date.now()) };
+    return { ok: true as const, snapshot: this.econ.snapshot(p.userId, Date.now(), ledgerLimit) };
   }
   private async econAction<T extends { ok: true; duplicate?: boolean; snapshot: unknown } | { ok: false; code: string; message: string }>(kind: string, fn: (userId: string, now: number) => T, metric?: (r: T & { ok: true; duplicate?: boolean }) => string | (string | [string, number])[] | null) {
     if (!this.economyOn) return { ok: false as const, code: "ECONOMY_OFF", message: "재화 기능은 아직 준비 중이에요." };
@@ -1227,6 +1227,16 @@ export class UserStore extends DurableObject<Env> implements UserApi {
   async importSolo(records: SoloRecord[]) {
     return this.store.importSolo(records, Date.now());
   }
+  /** REC-SYNC (D-263): one device sync — records, 1인 플레이, local multi-player and kibos in one call. */
+  async syncDevice(input: DeviceSync) {
+    return this.store.syncDevice(input, Date.now());
+  }
+  async localRecords(limit: number) {
+    return this.store.localRecords(limit);
+  }
+  async kibo(recordId: string) {
+    return this.store.kibo(recordId);
+  }
   async importRecords(records: MatchRecord[], source: "device" | "guest-import", guestId: string | null) {
     const result = this.store.importRecords(records, source, Date.now());
     if (guestId && !("error" in result)) this.store.linkGuest(guestId, Date.now());
@@ -1581,6 +1591,11 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
     this.sql.exec("INSERT INTO claim (id, user_id, at) VALUES (1, ?, ?)", userId, Date.now());
     return "ok";
   }
+  /** REC-SYNC: who holds this guest's link (read only; no table is created for an unknown key). */
+  async claimedBy(): Promise<string | null> {
+    if (!this.hasTable("claim")) return null;
+    return this.sql.exec<{ user_id: string }>("SELECT user_id FROM claim WHERE id = 1").toArray()[0]?.user_id ?? null;
+  }
   async release(userId: string) {
     if (!this.hasTable("claim")) return;
     const row = this.sql.exec<{ user_id: string }>("SELECT user_id FROM claim WHERE id = 1").toArray()[0];
@@ -1685,10 +1700,12 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
     return w.info();
   }
   /** The guest wallet as the shop page reads it (all zeros before the first reward). */
-  async walletSnapshot(guestId: string) {
+  async walletSnapshot(guestId: string, ledgerLimit?: number) {
     if (!this.walletOn) return { ok: false as const, code: "ECONOMY_OFF", message: "게스트 재화는 아직 준비 중이에요." };
     const w = this.hasWallet() ? this.wallet(guestId) : null;
     const info = w?.info() ?? null;
+    // QUEST-WALLET (D-273): the wallet sheet's longer history (read only; an empty wallet below has no rows anyway)
+    if (w && ledgerLimit) return { ok: true as const, snapshot: { ...w.econ.snapshot(guestId, Date.now(), ledgerLimit), guest: { state: info?.state ?? "open", retentionDays: GUEST_WALLET_POLICY.retentionDays } } };
     return { ok: true as const, snapshot: { ...(w ? w.econ.snapshot(guestId, Date.now()) : new EconomyStore(this.noSql()).snapshot(guestId, Date.now())), guest: { state: info?.state ?? "open", retentionDays: GUEST_WALLET_POLICY.retentionDays } } };
   }
   private noSql(): EconSql {

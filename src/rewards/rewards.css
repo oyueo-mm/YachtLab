@@ -1,27 +1,87 @@
 /* C5 rewards page (#rewards). Uses the app tokens (--ink, --muted, --line, --soft, --orange) and the
-   economy page classes (.econ-page, .econ-sub, .quest-list, .shop-owned); only the new pieces live here. */
+   economy page classes (.econ-page, .econ-sub, .quest-list, .shop-owned); only the new pieces live here.
+   MOBILE-REWARD (D-255~257): claimable things first, long rules and far-future lists folded, 44px touch
+   targets, one column on phones in portrait, two columns once the width allows it (landscape, tablet, PC). */
+/* shared tokens from src/ui/layout-base.css (MOBILE-LAND, D-249) with fallbacks until that lands */
+.rewards-page { padding-bottom: calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + var(--bottom-overlay-space, 0px)); }
+.rewards-page .econ-head h1 { font-size: 20px; }
+
+.rw-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; min-width: 0; }
 .rewards-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
-.rewards-card .econ-sub { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin: 0; }
-.rewards-notice { color: var(--ink); }
+.rewards-card.rw-now { border-color: var(--orange); box-shadow: 0 0 0 1px var(--orange) inset; }
+.rewards-card .econ-sub { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; margin: 0; min-width: 0; }
+.rewards-card .econ-sub small { margin-left: 0; }
+.rw-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; min-width: 0; }
+.rw-head .econ-sub { flex: 1 1 auto; }
+
+/* result of a claim: stays in view under the sticky top bar while the list is scrolled */
+.rewards-notice { position: sticky; top: calc(var(--shell-top-space, var(--mobile-shell-top-height, 60px)) + 8px); z-index: 5; margin: 0; padding: 10px 12px; border: 1px solid #b9dfc7; border-radius: 12px; background: #f3faf5; color: var(--ink); }
+
+.rw-chip { flex: none; display: inline-flex; align-items: center; min-height: 24px; padding: 0 9px; border-radius: 999px; background: var(--soft); color: var(--muted); font-size: 12px; font-weight: 650; }
+.rw-chip.on { background: #fff1e3; color: #9a4f05; }
 
 .att-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
-.att-cell { position: relative; min-width: 0; display: grid; justify-items: center; gap: 2px; min-height: 58px; padding: 6px 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); font-size: 12px; }
+.att-cell { position: relative; min-width: 0; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 54px; padding: 6px 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); font-size: 12px; }
 .att-cell .att-day { color: var(--muted); font-size: 11px; }
 .att-cell .att-amount { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; font-weight: 700; }
 .att-cell.done { background: #fff; color: var(--muted); }
 .att-cell.done > svg { color: var(--orange); }
-.att-cell.next { border-color: var(--orange); background: #fff; }
+.att-cell.next { border-color: var(--orange); border-width: 2px; padding: 5px 1px; background: #fff; }
+.rw-cta { width: 100%; min-height: 48px; }
+.rw-foot { margin: 0; color: var(--muted); font-size: 12px; }
+
+.rw-goal { margin: 0; font-size: 14px; }
+.rw-goal strong { color: var(--ink); }
+.quest.rw-next { border-color: var(--orange); }
 
 .ws-tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
-.ws-tiers li { position: relative; display: grid; gap: 2px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); font-size: 13px; }
+.ws-tiers li { position: relative; min-width: 0; display: grid; gap: 2px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); font-size: 13px; }
 .ws-tiers li span:first-child { font-weight: 700; }
 .ws-tiers li span:nth-child(2) { color: var(--muted); font-size: 12px; }
 .ws-tiers li.done { background: #fff; }
+.ws-tiers li.next { border-color: var(--orange); background: #fff; }
 .ws-tiers li.done > svg { position: absolute; top: 6px; right: 6px; color: var(--orange); }
 
-.code-form { display: flex; gap: 8px; }
-.code-form input { flex: 1; min-width: 0; min-height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 15px; letter-spacing: 0.04em; text-transform: uppercase; }
+/* folded rules / full milestone list: the summary row is a full-width 44px touch target */
+.rw-rules, .rw-more { min-width: 0; }
+.rw-rules > summary, .rw-more > summary, .rw-history > summary { display: flex; align-items: center; min-height: var(--touch-min, 44px); padding: 0 2px; cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 650; }
+.rw-rules > summary, .rw-more > summary, .rw-history > summary { list-style: none; }
+.rw-rules > summary::-webkit-details-marker, .rw-more > summary::-webkit-details-marker, .rw-history > summary::-webkit-details-marker { display: none; }
+.rw-rules > summary::before, .rw-more > summary::before, .rw-history > summary::before { content: "▸"; margin-right: 6px; transition: transform 0.15s; }
+.rw-rules[open] > summary::before, .rw-more[open] > summary::before, .rw-history[open] > summary::before { transform: rotate(90deg); }
+.rw-more + .rw-rules { margin-top: -10px; }
+.rw-rules > p { margin: 0 0 4px; }
+.rw-more > .quest-list { margin-bottom: 4px; }
+.rw-history > summary { color: var(--ink); font-size: 14px; }
 
-@media (max-width: 380px) {
+.rw-inbox .quest { padding: 8px 8px 8px 12px; }
+.rw-inbox .quest > button, .rw-all { flex: none; min-height: var(--touch-min, 44px); min-width: 64px; }
+
+.code-form { display: flex; gap: 8px; min-width: 0; }
+.code-form input { flex: 1; min-width: 0; min-height: var(--touch-min, 44px); padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase; }
+.code-form button { flex: none; min-height: var(--touch-min, 44px); min-width: 64px; }
+
+/* narrow phones in portrait: the 7 attendance days wrap 4 + 3 instead of squeezing the amounts */
+@media (max-width: 400px) {
   .att-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .rewards-card { padding: 12px; }
+}
+
+/* wide enough for two columns (phone landscape, tablet, PC): attendance spans the row with its button beside the days,
+   the other cards sit side by side so a low landscape screen needs far less scrolling */
+@media (min-width: 640px) {
+  .rw-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rw-att { grid-column: 1 / -1; }
+  .rw-att { grid-template-columns: minmax(0, 1fr) minmax(180px, 240px); align-items: center; column-gap: 14px; }
+  .rw-att > .rw-head, .rw-att > .rw-foot { grid-column: 1 / -1; }
+  .rw-att > .att-row { grid-column: 1; }
+  .rw-att > .rw-cta { grid-column: 2; grid-row: 2; height: 100%; }
+}
+
+/* low landscape screens: tighter vertical rhythm */
+@media (orientation: landscape) and (max-height: 520px) {
+  .rewards-page { gap: 10px; }
+  .rewards-page .econ-head h1 { font-size: 18px; }
+  .att-cell { min-height: 46px; }
+  .rewards-card { padding: 10px 12px; gap: 8px; }
 }

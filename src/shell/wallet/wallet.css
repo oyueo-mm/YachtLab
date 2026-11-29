@@ -1,0 +1,71 @@
+/* QUEST-WALLET wallet sheet (D-273~274). Right drawer on PC/tablet/landscape, bottom sheet on phones in portrait
+   (the shared .ui-sheet handles the phone part). Tokens: --ink --muted --line --soft --red-deep. */
+@media (min-width: 641px), (orientation: landscape) and (max-height: 520px) {
+  .ui-sheet.wallet-sheet {
+    width: min(420px, calc(100vw - 24px));
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0 0 0 auto;
+    border-radius: 18px 0 0 18px;
+  }
+  .ui-sheet.wallet-sheet[open] { animation: wallet-drawer-in 0.2s ease-out; }
+  .wallet-sheet .ui-sheet-grip { display: none; }
+}
+@keyframes wallet-drawer-in { from { transform: translateX(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ui-sheet.wallet-sheet[open] { animation: none; } }
+.wallet-sheet .ui-sheet-body { flex: 1 1 auto; }
+
+.wallet-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.wallet-balances { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.wallet-balance {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 8px; align-items: center;
+  min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff;
+}
+.wallet-balance svg { grid-row: 1 / span 2; }
+.wallet-balance span { color: var(--muted); font-size: 12px; font-weight: 650; }
+.wallet-balance b { min-width: 0; overflow-wrap: anywhere; font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.wallet-balance.coin { background: #fffaf0; border-color: #f0dfb5; }
+.wallet-balance.coin svg { color: #936000; fill: #ffdd80; }
+.wallet-balance.gem { background: #f3f9fd; border-color: #cfe3f1; }
+.wallet-balance.gem svg { color: #185ea0; fill: #b5dfef; }
+.wallet-guest { margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--soft); color: var(--muted); font-size: 12.5px; }
+
+.wallet-history-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-top: 4px; }
+.wallet-history-head h3 { margin: 0; font-size: 15px; }
+.wallet-filter { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: var(--soft); }
+.wallet-filter button {
+  min-height: 36px; min-width: 52px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent;
+  color: var(--muted); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer;
+}
+.wallet-filter button.on { background: var(--ink); color: #fff; }
+.wallet-filter button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.wallet-ledger { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.wallet-ledger:focus { outline: none; }
+.wallet-ledger:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 8px; }
+.wallet-ledger li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+.wallet-ledger li:last-child { border-bottom: 0; }
+.wallet-ledger .wallet-empty { justify-content: center; padding: 18px 0; color: var(--muted); font-size: 13px; }
+.wallet-kind { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; }
+.wallet-ledger li.earn .wallet-kind { background: #eaf6ee; color: #1d6b3b; }
+.wallet-ledger li.spend .wallet-kind { background: #fdecea; color: var(--red-deep, #a3221c); }
+.wallet-what { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-width: 0; }
+.wallet-what strong { overflow-wrap: anywhere; font-size: 14px; font-weight: 650; }
+.wallet-what small { display: flex; flex-wrap: wrap; gap: 0 8px; color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.wallet-what small > span { white-space: nowrap; }
+.wallet-amount { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-weight: 750; font-size: 14px; font-variant-numeric: tabular-nums; }
+.wallet-amount > span { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.wallet-amount .coin svg { color: #936000; fill: #ffdd80; }
+.wallet-amount .gem svg { color: #185ea0; fill: #b5dfef; }
+.wallet-ledger li.earn .wallet-amount { color: #1d6b3b; }
+.wallet-ledger li.spend .wallet-amount { color: var(--red-deep, #a3221c); }
+.wallet-more { min-height: var(--touch-min, 44px); }
+.wallet-foot { margin: 0; color: var(--muted); font-size: 12px; text-align: center; }
+.wallet-shop { align-self: center; display: inline-flex; align-items: center; gap: 6px; min-height: var(--touch-min, 44px); }
+
+/* header balance is now the wallet button; it shrinks like the old balance box so narrow headers keep the logo clear (PR #184 verification M-1) */
+button.top-wallet {
+  flex: 0 1 auto; min-width: 0; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; min-height: 40px; border-radius: 12px;
+}
+button.top-wallet:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+button.top-wallet:hover > span { filter: brightness(0.97); }

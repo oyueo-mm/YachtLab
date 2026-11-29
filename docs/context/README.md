@@ -32,6 +32,8 @@
 >
 > **주사위 재질·움직임 반응·사운드·미리보기 인터페이스(FX-1, 2026-11-28)**: 재질 11종(렌더러와 충돌음 공용 표), 둥근 모서리·음각 눈·반사, Lv.2 움직임 반응 발광, 라운드로빈 충돌음, 보드 Lv.1 재질, 재질 단계(저사양), 상점·경기 공용 `FxPreview` → [FX1-DICE-BOARD-SOUND](./FX1-DICE-BOARD-SOUND-2026-11-28.md), [UI-2 연동](./FX1-PREVIEW-INTEGRATION.md) (D-134~D-137 (임시 번호, INT-1 통합 시 최종 번호 부여)).
 
+> **앱 설치(PWA) 접근성·점검(MOBILE-PWA, 2026-11-29)**: 메뉴·설정의 앱 설치 버튼, 환경별(Android·iOS·인앱 브라우저) 안내, 매니페스트·서비스 워커·업데이트 점검 → [MOBILE-PWA](../ui/MOBILE-PWA.md) (D-246~D-248).
+
 > **상점·뽑기·인벤토리 개편(UI-2, 2026-11-28): 캐러셀·사이드바·검색/필터·2열 상세·프리셋·컬렉션 진행도, FX-1 FxPreview 연동 계획** → [UI-2-SHOP-INVENTORY](./UI-2-SHOP-INVENTORY.md) (D-130~D-133).
 >
 > **콘텐츠 확장(2026-11-27): 1인 플레이·개인 기록, 게임 프로필, 테마 컬렉션 10종·신규 11종·시너지, 기간 한정, 상점·뽑기 안내, 오디오 믹스, 모바일** → [COLLECTIONS-2026-11-27](./COLLECTIONS-2026-11-27.md), [연승 검토](./STREAK-REVIEW-2026-11-27.md), [오디오 믹스](../audio/MIX.md) (D-074~D-078). 워커 수동 배포 전에는 1인 기록 계정 보관·신규 상품 판매가 대기 상태.
@@ -59,6 +61,8 @@
 >
 > **게임·온라인·계정 기능을 개발한다면** 먼저 [제품 개발 현황](./PRODUCT-2026-11-24.md)을 읽으세요(제품 Phase 1~10, 완료/미검증/외부 설정 필요, 배포 기록).
 > **게임 리뷰** → [AI-REVIEW](./AI-REVIEW.md) · [C2-GAME-REVIEW](./C2-GAME-REVIEW.md) — 모델 비교, 첫 굴림·재굴림 운, 기보 연결, A5 데이터 계약.
+>
+> **리뷰 지표 계약·가치 분해 검증(REVIEW-2 REV-MATH, 2026-11-29)**: 1인 정확 성립, 대전 모델 차이·동시 진행·기권 처리, 한 줄 평가 임계값, AI 이름 매핑 → [REVIEW2-METRICS](../review/REVIEW2-METRICS.md) (D-285~D-287).
 
 ## 30초 만에 AI 연구 파악
 
@@ -77,7 +81,9 @@
 
 **제품 방향·백로그·병렬 트랙(2026-11-28):** [PRODUCT-PLAN](./PRODUCT-PLAN.md) · [PRODUCT-BACKLOG](./PRODUCT-BACKLOG.md) · [PARALLEL-PLAN](./PARALLEL-PLAN.md) · [아이디어 인덱스](./IDEAS.md) · [향후 출시 후보](./FUTURE-UPDATES.md) · [UI-1 게임 UI/UX](./UI-1-GAME-UX-2026-11-28.md) · 결정 D-129(임시, INT-1 확정).
 
-**제품(게임·온라인·계정) 작업:** [제품 개발 현황 2026-11-24](./PRODUCT-2026-11-24.md) · [온라인 소셜·계정 설계](../online/SOCIAL-AND-ACCOUNTS.md) · [모바일 성능·UI (PR A)](../ui/PHASE-A-2026-11.md) · 결정 D-025~D-028.
+**퀘스트 화면·지갑 내역(NEXT-1 §6·§7):** [QUEST-WALLET](../ui/QUEST-WALLET.md) · 결정 D-273~D-276.
+
+**제품(게임·온라인·계정) 작업:** [제품 개발 현황 2026-11-24](./PRODUCT-2026-11-24.md) · [온라인 소셜·계정 설계](../online/SOCIAL-AND-ACCOUNTS.md) · [기기 기록 자동 동기화](../online/RECORD-SYNC.md) · [모바일 성능·UI (PR A)](../ui/PHASE-A-2026-11.md) · 결정 D-025~D-028.
 
 **[Win DP v5 연구 — 정확 정책 PMF·정확 2인 종반·PMF 롤아웃 (2026-11-25)](./V5-APEX-RESEARCH.md)** — 전 상태 정확 DP Expert PMF 은행, 정확 expectiminimax 종반, v5-R(Apex 주 후보) 확증 대국. 연구 브랜치, 기본 AI 불변.
 
