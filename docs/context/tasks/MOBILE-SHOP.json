@@ -11,7 +11,7 @@
     180
   ],
   "head": "c495d4b",
-  "last_success_step": "PR #180 생성(구현 커밋 c495d4b), 로컬 시험 통과",
+  "last_success_step": "PR #180 CI 통과(097cea0), 독립 검증 차단 없음",
   "tests": [
     {
       "name": "tsc --noEmit",
@@ -33,7 +33,12 @@
     {
       "name": "259개 상품 상세 전수 넘침 검사 320x568·390x844·740x360 (Chromium 에뮬레이션)",
       "result": "pass",
-      "note": "수정 전 22종 544px 넘침"
+      "note": "수정 전 컬렉션 상품 11종(주사위 5·보드판 6) 넘침"
+    },
+    {
+      "name": "독립 검증(모바일 회귀 검증 스레드): 219개 상품 × 10개 크기 2,190회, 넘침·잘림 0, Playwright 77/77",
+      "result": "pass",
+      "sha": "097cea0"
     }
   ],
   "depends_on": [],
@@ -66,13 +71,12 @@
     }
   ],
   "next_steps": [
-    "CI ci-result 확인",
-    "모바일 회귀 검증 스레드 독립 검증",
-    "동결 해제 후 병합"
+    "main 병합 동결 해제 후 병합",
+    "Pages 배포 확인"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T06:59:04Z"
+  "updated_at": "2026-11-29T07:16:49Z"
 }
