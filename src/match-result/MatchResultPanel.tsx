@@ -249,7 +249,7 @@ function Rewards({ view }: { view: ReturnType<typeof rewardView> }) {
             <ul className="a3-done" aria-label="완료한 퀘스트와 업적">
               {done.map((q) => <li key={q.id}><Check size={14} aria-hidden="true" /> {q.period === "daily" ? "일일" : "주간"} 퀘스트 · {q.label}</li>)}
               {view.grants.map((g) => (
-                <li key={g.label} data-kind={g.kind}>{g.kind === "achievement" ? <AchievementGrantIcon label={g.label} /> : <Award size={14} aria-hidden="true" />} {g.kind === "achievement" ? "업적" : "퀘스트 묶음"} · {g.label}{g.coins > 0 ? ` +${g.coins}코인` : ""}{g.gems > 0 ? ` +${g.gems}보석` : ""}</li>
+                <li key={g.label} data-kind={g.kind}>{g.kind === "achievement" ? <AchievementGrantIcon label={g.label} /> : <Award size={14} aria-hidden="true" />} {g.kind === "achievement" ? "업적" : "퀘스트 묶음"} · {g.kind === "achievement" ? g.label.replace(/^업적\s*·\s*/, "") : g.label}{g.coins > 0 ? ` +${g.coins}코인` : ""}{g.gems > 0 ? ` +${g.gems}보석` : ""}</li>
               ))}
             </ul>
           )}

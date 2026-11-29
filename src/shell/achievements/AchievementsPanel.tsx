@@ -70,7 +70,7 @@ function Card({ u, counters, fresh, pinned, onPin }: { u: Unit; counters: Record
   const titleItem = shown.map((d) => d.item).find(Boolean);
   const titleName = titleItem ? (u.locked ? "전용 칭호" : `칭호 · ${itemById(titleItem)?.name ?? "전용"}`) : null;
   return (
-    <li className="ach-card" data-state={state} data-tone={achievementTone(u.iconId)} data-unit={u.key}>
+    <li className="ach-card" data-state={state} data-tone={achievementTone(u.iconId)} data-unit={u.locked ? "locked" : u.key}>
       <span className="ach-icon" aria-hidden="true"><Icon size={22} strokeWidth={2.1} />{u.complete && <i className="ach-icon-check"><Check size={11} strokeWidth={3.2} /></i>}</span>
       <div className="ach-body">
         <div className="ach-head">

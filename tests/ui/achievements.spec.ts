@@ -67,7 +67,9 @@ test("업적: 전체 진행률·받은 보상·단계별 시리즈·숨김 업�
   await expect(match.getByRole("listitem", { name: "경기 100회 완료 달성" })).toBeVisible();
   // hidden: x.300 earned is revealed, x.310 stays "???" with no threshold
   await expect(panel.locator('[data-unit="x.300"]')).toContainText("300점 이상");
-  await expect(panel.locator('[data-unit="x.310"]')).toContainText("???");
+  await expect(panel.locator('[data-unit="locked"]')).toHaveCount(3);
+  await expect(panel.locator('[data-unit="locked"]').first()).toContainText("???");
+  await expect(panel.locator('[data-unit^="x."]')).toHaveCount(1); // only the earned one carries its id
   await expect(panel.getByText("310점 이상")).toHaveCount(0);
 
   await panel.getByRole("button", { name: /^행운/ }).click();
