@@ -56,7 +56,8 @@ import { flushOffline, pageLeaveNote, refillTickets } from "./offline/rewards";
 // Research tools are a separate, lazily loaded chunk (see routes.ts "lab" tier).
 const LabScreen = lazy(() => import("./lab/LabScreen"));
 const ItemsPage = lazy(() => import("./shell/EconomyPages").then((module) => ({ default: module.ItemsPage })));
-const AdminConsole = lazy(() => import("./admin/AdminConsole"));
+// D-451: the admin console is NOT part of this site (shared github.io origin); it lives on the Worker's own /admin/.
+const AdminMoved = lazy(() => import("./admin/AdminMoved"));
 const SuggestionsPage = lazy(() => import("./engagement/SuggestionsPage").then((module) => ({ default: module.SuggestionsPage })));
 const MailboxPage = lazy(() => import("./engagement/MailboxPage"));
 const DailyPage = lazy(() => import("./daily/DailyPage"));
@@ -542,7 +543,7 @@ export default function App() {
           <Suspense fallback={<p className="econ-note" role="status"><BrandMark /> 불러오는 중…</p>}>
             {page === "suggestions" && <SuggestionsPage server={onlineServer} />}
             {page === "mailbox" && <MailboxPage key={session() ?? "guest"} server={onlineServer} go={navigate} />}
-            {page === "admin" && <AdminConsole server={onlineServer} />}
+            {page === "admin" && <AdminMoved server={onlineServer} />}
           </Suspense>
         )}
         {page === "daily" && <Suspense fallback={<p className="econ-note" role="status"><BrandMark /> 불러오는 중…</p>}><DailyPage server={onlineServer} go={navigate} /></Suspense>}

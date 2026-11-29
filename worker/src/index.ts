@@ -40,6 +40,9 @@ import { AdminCore, utcDay, type ActivityReport, type AdminSql, type InboxItem }
 import { MemberOps, type MemberSql } from "./admin/member";
 import { GrantRefused, claimAdminItem, deliverAdminItem, redeemAdminItem, revokeAdminItem, type AdminGrantContext } from "./admin/grant-port";
 import { handleAdminRoute, handleEngagementRoute, type AdminBackends, type AdminUserApi } from "./admin/api";
+import { ADMIN_SELF_PATHS, isAdminSurface, sameOriginRequest, serveAdminUi } from "./admin/origin";
+import { ADMIN_UI } from "./admin/ui.generated";
+import { passkeyConfig } from "./admin/passkey";
 import { BoardCore, type BoardSql } from "./feedback/board";
 import { handleGuestBugRoute } from "./feedback/guest-route";
 import { DailyBoardCore, DailyPlayStore, dailyClock, dailySecrets, dayKeyFor, flushPending, entryFrom, rankEligible, verifyState, type DailySql, type BoardKind, type Mode as DailyMode } from "./daily";
@@ -143,6 +146,8 @@ export interface Env extends ConfigVars {
   ADMIN_APPROVAL?: string;
   /** ADMIN-1: "google" (default) re-authentication for admin sessions; "off" honoured only for a loopback APP_URL (tests). */
   ADMIN_REAUTH?: string;
+  /** ADMIN-2 (D-354) Worker SECRET set by the OWNER in the dashboard: one-time admin passkey enrollment / lost-device reset code (≥24 characters). Unset = enrollment closed. */
+  ADMIN_PASSKEY_ENROLL?: string;
   /** ADMIN-1: approved reward-amount policy version. Unset = reward/code/adoption-reward drafts refused. */
   ADMIN_REWARD_POLICY?: string;
   /** D-115: legacy ADMIN_TOKEN routes — "metrics,ledger" (default), "metrics", "off". */
@@ -1828,7 +1833,7 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
 /* ------------------------------------------------------------- admin (ADMIN-1) ------------------------------------------------------------- */
 
 /** Allowlisted AdminCore methods callable over RPC (one generic method keeps the shell thin). */
-const ADMIN_OPS = new Set(["audited", "createSession", "checkSession", "endSession", "endSessionsOf", "audit", "auditLog", "activity", "activityBatch", "signup", "carriedSanctions", "deleted", "purgeRetention", "createReauth", "consumeReauth", "useSelfApproval", "nicknameChanged", "activityReport", "searchMembers", "draft", "action", "actions", "decide", "decideSelf", "finishAction", "beginExecution", "finishExecution", "checkReward", "previewReward", "scheduleCampaign", "campaigns", "cancelCampaign", "retryFailed", "createCode", "code", "codes", "setCodeStatus", "redemptions", "redeem", "confirmRedeem", "saveNotice", "endNotice", "notices", "createReport", "reports", "report", "updateReport", "checkSanction", "recordSanction", "sanctions", "liftSanction", "liftSynced", "voidSanction", "createAppeal", "appeals", "answerAppeal"]);
+const ADMIN_OPS = new Set(["audited", "createSession", "checkSession", "endSession", "endSessionsOf", "audit", "auditLog", "activity", "activityBatch", "signup", "carriedSanctions", "deleted", "purgeRetention", "createReauth", "consumeReauth", "pkChallenge", "pkTakeChallenge", "pkList", "pkEnrollUsed", "pkAdd", "pkUsed", "pkRevoke", "useSelfApproval", "nicknameChanged", "activityReport", "searchMembers", "draft", "action", "actions", "decide", "decideSelf", "finishAction", "beginExecution", "finishExecution", "checkReward", "previewReward", "scheduleCampaign", "campaigns", "cancelCampaign", "retryFailed", "createCode", "code", "codes", "setCodeStatus", "redemptions", "redeem", "confirmRedeem", "saveNotice", "endNotice", "notices", "createReport", "reports", "report", "updateReport", "checkSanction", "recordSanction", "sanctions", "liftSanction", "liftSynced", "voidSanction", "createAppeal", "appeals", "answerAppeal"]);
 
 /**
  * ADMIN-1: one object for the service (`idFromName("admin")`). Only the Worker and account objects
@@ -1866,7 +1871,7 @@ export class AdminHub extends DurableObject<Env> {
     this.core.pruneSessions(now, adminSettings(this.env).absoluteMs);
     // retention (OWNER 2026-11-29): the counts of what was deleted go to the operations log (table names and numbers only)
     const purged = this.core.purgeRetention(now);
-    if (Object.keys(purged).some((t) => t !== "admin_reauth")) console.log(JSON.stringify({ event: "retention.purge", at: now, counts: purged }));
+    if (Object.keys(purged).some((t) => t !== "admin_reauth" && t !== "admin_pk_challenges")) console.log(JSON.stringify({ event: "retention.purge", at: now, counts: purged }));
     const next = this.core.nextWorkAt();
     // idle: wake every 6 hours for sanction expiry / session pruning; busy: as soon as work is due
     await this.ctx.storage.setAlarm(Math.max(now + 1000, Math.min(next ?? Infinity, now + 6 * 3600_000)));
@@ -2103,8 +2108,14 @@ export default {
     const allowed = origin && config.allowedOrigins.includes(origin) ? origin : null;
     const url = new URL(request.url);
     const parts = url.pathname.split("/").filter(Boolean);
+    // D-451: the admin console and its API answer only their own origin (this Worker), never the shared
+    // github.io site — no CORS, same 404 as a missing route, preflights included (worker/src/admin/origin.ts).
+    const adminSurface = isAdminSurface(url.pathname);
+    if (adminSurface && (request.method === "OPTIONS" || !sameOriginRequest(request, url))) return fail(404, "NOT_FOUND", "없는 주소입니다.", null);
+    const selfOrigin = origin !== null && origin === url.origin && (adminSurface || ADMIN_SELF_PATHS.has(url.pathname));
     // Browsers always send Origin on cross-origin fetches and WebSocket upgrades: unknown origins are refused.
-    if (origin && !allowed) return fail(403, "ORIGIN", "허용되지 않은 출처입니다.", null);
+    if (origin && !allowed && !selfOrigin) return fail(403, "ORIGIN", "허용되지 않은 출처입니다.", null);
+    if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return serveAdminUi(request, url, ADMIN_UI)!;
     if (request.method === "OPTIONS")
       return new Response(null, {
         status: 204,
@@ -2264,7 +2275,10 @@ export default {
         // ADMIN-1 console: member session → admin session, role from the ADMIN_ACCOUNTS secret (admin/api.ts).
         if (!legacy) {
           if (!env.ADMIN || !auth) return fail(404, "NOT_FOUND", "없는 주소입니다.", null);
-          return handleAdminRoute(request, url, { ...engagement(), client: await clientKey(request) }, (status, body) => json(status, body, allowed));
+          // D-451: passkeys belong to this admin origin (RP ID = this Worker's host name), never to github.io
+          const adminBackends = engagement();
+          adminBackends.settings = { ...adminBackends.settings, passkey: { ...passkeyConfig(url.origin + "/"), enrollCode: adminBackends.settings.passkey.enrollCode } };
+          return handleAdminRoute(request, url, { ...adminBackends, client: await clientKey(request) }, (status, body) => json(status, body, null));
         }
         // Legacy shared token (D-115): read-only allowlist, rate-limited, every use in the admin audit log.
         // No write and no new route may be served here — modules register console routes instead.
@@ -2433,7 +2447,8 @@ export default {
       }
       // Account routes (Phase 4). Browser API calls need an allowed Origin; the Google redirect pages do not.
       if (url.pathname.startsWith("/auth/") || (parts[0] === "api" && parts[1] !== "rooms")) {
-        if (url.pathname.startsWith("/api/") && !allowed && request.method !== "GET") return fail(403, "ORIGIN", "허용되지 않은 출처입니다.", null);
+        // D-451: the admin page (this Worker's own origin) may finish its sign-in here (ADMIN_SELF_PATHS only)
+        if (url.pathname.startsWith("/api/") && !allowed && !selfOrigin && request.method !== "GET") return fail(403, "ORIGIN", "허용되지 않은 출처입니다.", null);
         const res = await handleAccountRoute(request, url, auth, backends, await clientKey(request), (status, body) => json(status, body, allowed));
         if (res) return res;
       }

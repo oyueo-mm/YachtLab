@@ -1,4 +1,5 @@
 import { GRANT_LIMITS } from "../grants";
+import { passkeyConfig } from "./passkey";
 /**
  * ADMIN-1 — administrator roles and permissions (runtime-free).
  *
@@ -90,12 +91,18 @@ export type AdminSettings = {
    * approved yet → reward, code and adoption-reward drafts are refused (POLICY_PENDING).
    */
   rewardPolicy: string | null;
+  /**
+   * ADMIN-2 (D-353/354): admin passkeys. Relying party = the site (APP_URL origin and host name);
+   * `enrollCode` = the OWNER's one-time code (Worker secret ADMIN_PASSKEY_ENROLL, ≥24 characters) or
+   * null (enrollment closed). Never serialized into a reply.
+   */
+  passkey: { rpId: string; origin: string; enrollCode: string | null };
   /** Admin session lifetime: idle and absolute (ms), and how recent a session must be for dangerous actions. */
   idleMs: number;
   absoluteMs: number;
   freshMs: number;
 };
-export function adminSettings(env: { ADMIN_ACCOUNTS?: string; ADMIN_WRITES?: string; ADMIN_APPROVAL?: string; ADMIN_REAUTH?: string; ADMIN_REWARD_POLICY?: string; APP_URL?: string }): AdminSettings {
+export function adminSettings(env: { ADMIN_ACCOUNTS?: string; ADMIN_WRITES?: string; ADMIN_APPROVAL?: string; ADMIN_REAUTH?: string; ADMIN_REWARD_POLICY?: string; ADMIN_PASSKEY_ENROLL?: string; APP_URL?: string }): AdminSettings {
   const approval: ApprovalPolicy = env.ADMIN_APPROVAL === "single-operator" || env.ADMIN_APPROVAL === "self" ? "single-operator" : "two-person";
   const loopback = /^http:\/\/127\.0\.0\.1:\d+\//.test(env.APP_URL ?? "");
   const policy = (env.ADMIN_REWARD_POLICY ?? "").trim();
@@ -106,6 +113,7 @@ export function adminSettings(env: { ADMIN_ACCOUNTS?: string; ADMIN_WRITES?: str
     selfApprove: approval === "single-operator",
     reauth: env.ADMIN_REAUTH === "off" && loopback ? "off" : "google",
     rewardPolicy: /^[A-Za-z0-9._-]{1,40}$/.test(policy) ? policy : null,
+    passkey: { ...passkeyConfig(env.APP_URL), enrollCode: (env.ADMIN_PASSKEY_ENROLL ?? "").trim().length >= 24 ? (env.ADMIN_PASSKEY_ENROLL ?? "").trim() : null },
     idleMs: 30 * 60_000,
     absoluteMs: 4 * 3600_000,
     freshMs: 10 * 60_000,
