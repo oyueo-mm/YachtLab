@@ -54,8 +54,8 @@ export class OfflineTickets {
       return this.open(now);
     });
   }
-  /** Replay and consume (inside the caller's transaction, together with the reward). */
-  verifyAndUse(sub: OfflineSubmission, now: number): VerifiedOffline {
+  /** Check and replay without consuming (the caller marks the ticket with `use` after the reward is stored). */
+  check(sub: OfflineSubmission, now: number): VerifiedOffline {
     if (typeof sub.ticketId !== "string" || !TICKET_ID.test(sub.ticketId)) return { ok: false, code: "INVALID", message: "경기 정보가 올바르지 않아요." };
     const row = this.sql.exec<{ seed: number; expires_at: number; used_at: number | null }>("SELECT seed, expires_at, used_at FROM offline_tickets WHERE id = ?", sub.ticketId).toArray()[0];
     if (!row) return { ok: false, code: "TICKET", message: "이 기기에서 받은 경기 기록이 아니에요." };
@@ -63,9 +63,18 @@ export class OfflineTickets {
     if (row.expires_at <= now) return { ok: false, code: "EXPIRED", message: "보상 기간이 지난 경기예요." };
     const replay = replayOffline(row.seed, sub);
     if (!replay.ok) return replay;
-    this.sql.exec("UPDATE offline_tickets SET used_at = ? WHERE id = ?", now, sub.ticketId);
     return { ...replay, ticketId: sub.ticketId, endedAt: now };
   }
+  use(ticketId: string, now: number) {
+    this.sql.exec("UPDATE offline_tickets SET used_at = ? WHERE id = ? AND used_at IS NULL", now, ticketId);
+  }
+  /** Replay and consume (inside the caller's transaction, together with the reward). */
+  verifyAndUse(sub: OfflineSubmission, now: number): VerifiedOffline {
+    const v = this.check(sub, now);
+    if (v.ok) this.use(v.ticketId, now);
+    return v;
+  }
+
 }
 
 /** Pure replay with the local games' engine. Seat 0 is the wallet's player (AI mode: seat 1 is the AI). */

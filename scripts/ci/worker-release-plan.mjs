@@ -38,7 +38,8 @@ export const GUARDED = [
   // Payout and pricing IMPLEMENTATION: a code change here cannot be proven payout-neutral by a fingerprint
   // (independent verification of #151, H-1), so it keeps the owner's manual approval.
   /^worker\/src\/economy\.ts$/, // ledger, welcome/new-user grants, draw duplicates
-  /^src\/economy\/live\/(config|rewards|draw|catalog)\.ts$/, // match rewards, quests, achievements, prices, draw odds, price rules (H-2)
+  /^src\/economy\/live\/(config|rewards|draw|catalog|offline)\.ts$/, // match rewards, quests, achievements, prices, draw odds, price rules (H-2), offline amounts
+  /^worker\/src\/(guest-wallet|offline-play)\.ts$/, // guest wallet trust/welcome/merge rules, offline tickets and replay (PR #170 verification H-1)
   /^worker\/src\/(grants|retention)\.ts$/, // non-match grant engine, retention payouts
   /^src\/economy\/retention\/policy\.ts$/, // attendance / streak amounts
   /^worker\/src\/admin\/grant-port\.ts$/, // admin payouts

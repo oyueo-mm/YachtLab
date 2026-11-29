@@ -322,7 +322,7 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
     const input = await body(request, OFFLINE_BODY);
     const sub = { ticketId: input.ticketId, mode: input.mode, players: input.players, actions: input.actions };
     const done = (r: OfflineReply) => {
-      if (!r.ok) return fail(r.code === "OFFLINE_OFF" || r.code === "NO_ACCOUNT" ? 404 : r.code === "DUPLICATE" || r.code === "GUEST_LINKED" ? 409 : r.code === "EXPIRED" ? 410 : r.code === "SUSPENDED" ? 403 : 400, r.code, r.message);
+      if (!r.ok) return fail(r.code === "OFFLINE_OFF" || r.code === "NO_ACCOUNT" ? 404 : r.code === "DUPLICATE" || r.code === "GUEST_LINKED" || r.code === "GUEST_MERGING" ? 409 : r.code === "EXPIRED" ? 410 : r.code === "SUSPENDED" ? 403 : 400, r.code, r.message);
       const { ok: _ok, ...rest } = r;
       return reply(200, rest);
     };

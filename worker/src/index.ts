@@ -9,6 +9,7 @@ import { AccountStore, type Sql } from "./account";
 import { EconomyStore, type EconSql, type GuestMergePayload, type Quote } from "./economy";
 import { GUEST_ID, GUEST_WALLET_POLICY, GuestWalletStore, guestIdFromKey } from "./guest-wallet";
 import { OfflineTickets, submitOffline, type OfflineSubmission } from "./offline-play";
+import type { OfflineMode } from "../../src/economy/live/offline";
 import { RewardGrants, type GrantRecord } from "./grants";
 import { RetentionStore, type DailyContentActivity } from "./retention";
 import type { RewardInput } from "../../src/economy/live/rewards";
@@ -918,6 +919,17 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     if (r.ok) await this.hub().count(`offline.${r.reason}`).catch(() => undefined);
     return r;
   }
+  /** PR #170 L-E: a verified offline game of the guest wallet this account absorbed (checked and replayed by that guest object). */
+  async creditGuestOffline(guestId: string, v: { ticketId: string; mode: OfflineMode; won: boolean; endedAt: number }) {
+    if (!this.economyOn || this.env.OFFLINE_REWARDS !== "on") return { ok: false as const, code: "OFFLINE_OFF", message: "오프라인 보상은 아직 준비 중이에요." };
+    const p = this.store.profile();
+    if (!p) return { ok: false as const, code: "NO_ACCOUNT", message: "계정을 찾을 수 없어요." };
+    if (this.econ.absorbedGuest() !== guestId) return { ok: false as const, code: "GUEST_LINKED", message: "이 기기의 게스트 재화는 다른 계정으로 옮겨졌어요." };
+    if (this.member.standing(Date.now()).suspended) return { ok: false as const, code: "SUSPENDED", message: SUSPENDED_MESSAGE };
+    this.welcome(Date.now());
+    const r = this.econ.applyOffline(p.userId, { matchId: v.ticketId, mode: v.mode, won: v.won, endedAt: v.endedAt }, Date.now());
+    return { ok: true as const, ticketId: v.ticketId, reason: r.reason, grants: r.grants, wallet: r.wallet };
+  }
   /** Which guest wallet this account absorbed (null = none, also for a deleted account). */
   async absorbedGuestId(): Promise<string | null> {
     return this.economyOn && this.store.profile() ? this.econ.absorbedGuest() : null;
@@ -1613,18 +1625,8 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
   /** From a room: a server-verified result of this guest's seat (idempotent by match id). */
   async recordMatch(guestId: string, record: MatchRecord) {
     if (!this.walletOn || !GUEST_ID.test(guestId)) return true; // acknowledged, nothing stored
-    let info = this.hasWallet() ? this.wallet(guestId).info() : null;
-    // a match that ends while the wallet is being linked waits (the room retries) — but never forever (re-verification L-C):
-    // after MERGE_STALE_MS the account says whether it absorbed this wallet; finish or reopen accordingly
-    if (info?.state === "merging" && info.userId) {
-      const w = this.wallet(guestId);
-      if (Date.now() - (w.mergingSince() ?? 0) < GUEST_WALLET_POLICY.mergeStaleMs) return false;
-      const absorbed = await this.env.USERS.get(this.env.USERS.idFromName(info.userId)).absorbedGuestId().catch(() => undefined);
-      if (absorbed === undefined) return false;
-      if (absorbed === guestId) w.finishMerge(info.userId, Date.now());
-      else w.cancelMerge(info.userId);
-      info = w.info();
-    }
+    // a match that ends while the wallet is being linked waits (the room retries) — but never forever (L-C)
+    const info = await this.settleMerge(guestId);
     if (info?.state === "merging") return false;
     // once linked the match belongs to the account; another guest's id is not part of an account's history (L-B)
     if (info?.state === "merged" && info.userId) {
@@ -1632,12 +1634,55 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
       return this.env.USERS.get(this.env.USERS.idFromName(info.userId)).recordMatch({ ...record, opponent }).then(() => true);
     }
     const r = this.wallet(guestId).recordMatch(record, Date.now());
+    if (r.applied) await this.scheduleExpiry();
     if (r.applied) {
       const coins = r.result.grants.reduce((a, g) => a + g.coins, 0);
       const hub = this.env.HUB.get(this.env.HUB.idFromName("hub"));
       await Promise.all(([["guest.econ.coins", coins], ["guest.econ.gems", r.result.grants.reduce((a, g) => a + g.gems, 0)], [`guest.reward.${record.kind ?? "friend"}.${r.result.reason}`, 1]] as [string, number][]).filter(([, n]) => n > 0).map(([k, n]) => hub.count(k, n))).catch(() => undefined);
     }
     return true;
+  }
+  /**
+   * D-192 (OWNER approved 2026-11-29): an unlinked guest wallet is deleted 180 days after its last earning / spending.
+   * One alarm per wallet object, set after activity; when it fires early (activity moved the date) it is set again.
+   * The device-records claim (`claim`, guest-import) is kept; a wallet being linked is never deleted.
+   */
+  private async scheduleExpiry() {
+    if (!this.hasWallet()) return;
+    const w = this.sql.exec<{ state: string; active_at: number }>("SELECT state, active_at FROM guest_wallet WHERE id = 1").toArray()[0];
+    if (!w || w.state !== "open") return;
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(w.active_at + GUEST_WALLET_POLICY.retentionDays * 86_400_000 + 3600_000);
+  }
+  async alarm() {
+    if (!this.hasWallet()) return;
+    const w = this.sql.exec<{ state: string; active_at: number }>("SELECT state, active_at FROM guest_wallet WHERE id = 1").toArray()[0];
+    if (!w || w.state !== "open") return; // linking (never deleted here) or linked (deleted with the account)
+    const due = w.active_at + GUEST_WALLET_POLICY.retentionDays * 86_400_000;
+    if (Date.now() < due) return void (await this.ctx.storage.setAlarm(due + 3600_000));
+    const claim = this.hasTable("claim") ? this.sql.exec<{ user_id: string; at: number }>("SELECT user_id, at FROM claim WHERE id = 1").toArray()[0] : undefined;
+    await this.ctx.storage.deleteAll();
+    this.walletStore = null;
+    if (claim) {
+      this.claimTable();
+      this.sql.exec("INSERT INTO claim (id, user_id, at) VALUES (1, ?, ?)", claim.user_id, claim.at);
+    }
+    await this.env.HUB.get(this.env.HUB.idFromName("hub")).count("guest.wallet.expired").catch(() => undefined);
+  }
+  /**
+   * A merge left frozen longer than `mergeStaleMs` (crash, deleted account) is settled on the next use of the wallet —
+   * a match delivery, a shop action or a ticket request (re-verification L-C, PR #170 L-F): the account says whether
+   * it absorbed this wallet; finish or reopen accordingly. An unreachable account leaves it frozen (retry later).
+   */
+  private async settleMerge(guestId: string) {
+    if (!this.hasWallet()) return null;
+    const w = this.wallet(guestId);
+    const info = w.info();
+    if (info?.state !== "merging" || !info.userId || Date.now() - (w.mergingSince() ?? 0) < GUEST_WALLET_POLICY.mergeStaleMs) return info;
+    const absorbed = await this.env.USERS.get(this.env.USERS.idFromName(info.userId)).absorbedGuestId().catch(() => undefined);
+    if (absorbed === undefined) return info;
+    if (absorbed === guestId) w.finishMerge(info.userId, Date.now());
+    else w.cancelMerge(info.userId);
+    return w.info();
   }
   /** The guest wallet as the shop page reads it (all zeros before the first reward). */
   async walletSnapshot(guestId: string) {
@@ -1654,6 +1699,7 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
     if (!this.walletOn) return { ok: false as const, code: "ECONOMY_OFF", message: "게스트 재화는 아직 준비 중이에요." };
     // no storage is created for a key that never earned anything
     if (!this.hasWallet() || !this.wallet(guestId).info()) return { ok: false as const, code: "EMPTY", message: "아직 모은 게스트 재화가 없어요. 온라인 경기를 하면 쌓여요." };
+    await this.settleMerge(guestId);
     const w = this.wallet(guestId);
     if (!w.writable()) return { ok: false as const, code: "GUEST_LINKED", message: "이 기기의 게스트 재화는 계정으로 옮겨졌어요. 로그인해서 이용해 주세요." };
     const now = Date.now(), g = guestId;
@@ -1663,7 +1709,10 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
       : op === "slot" ? w.econ.buySlot(g, args[0], args[1], requestId!, now, quote)
       : op === "loadout" ? w.econ.setLoadout(g, args[0], now)
       : args[0] === "all" ? w.econ.rerollQuest(g, "all", now, args[1] as "daily" | "weekly", args[2] as number) : w.econ.rerollQuest(g, args[0] as number, now, "daily", args[2] as number | undefined);
-    if (r.ok) w.used(now);
+    if (r.ok) {
+      w.used(now);
+      await this.scheduleExpiry();
+    }
     return r;
   }
   /** Validated look of an open guest wallet for a room seat (null = default look). */
@@ -1676,10 +1725,25 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
     if (!this.walletOn || this.env.OFFLINE_REWARDS !== "on") return { ok: false as const, code: "OFFLINE_OFF", message: "오프라인 보상은 아직 준비 중이에요." };
     // a key with no wallet yet: the Worker checks the new-wallet budget first (re-verification N-1), nothing is stored here
     if (!allowNew && !(this.hasWallet() && this.wallet(guestId).exists())) return { ok: false as const, code: "NEW_WALLET", message: "잠시 후 다시 시도해 주세요." };
-    return { ok: true as const, tickets: this.wallet(guestId).offlineTickets(Date.now()) };
+    await this.settleMerge(guestId);
+    const tickets = this.wallet(guestId).offlineTickets(Date.now());
+    await this.scheduleExpiry();
+    return { ok: true as const, tickets };
   }
   async submitOffline(guestId: string, sub: OfflineSubmission) {
     if (!this.walletOn || this.env.OFFLINE_REWARDS !== "on") return { ok: false as const, code: "OFFLINE_OFF", message: "오프라인 보상은 아직 준비 중이에요." };
+    const info = await this.settleMerge(guestId);
+    // PR #170 L-E: a game played on a ticket fetched before the link is not lost — while frozen it waits (ticket kept);
+    // once linked the guest object checks and replays it, the linked account credits it once (ledger `o:<ticket>`)
+    if (info?.state === "merging") return { ok: false as const, code: "GUEST_MERGING", message: "계정으로 옮기는 중이에요. 잠시 후 다시 보내 주세요." };
+    if (info?.state === "merged" && info.userId) {
+      const w = this.wallet(guestId);
+      const v = w.tickets.check(sub, Date.now());
+      if (!v.ok) return v;
+      const credited = await this.env.USERS.get(this.env.USERS.idFromName(info.userId)).creditGuestOffline(guestId, v);
+      if (credited.ok) w.tickets.use(v.ticketId, Date.now());
+      return credited;
+    }
     const r = this.wallet(guestId).submitOffline(sub, Date.now());
     if (r.ok) await this.env.HUB.get(this.env.HUB.idFromName("hub")).count(`guest.offline.${r.reason}`).catch(() => undefined);
     return r;

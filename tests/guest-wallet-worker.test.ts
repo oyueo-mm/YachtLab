@@ -252,9 +252,18 @@ describe("게스트 지갑 통합 시나리오 (wrangler dev, GUEST_WALLET=on)",
     // the same move list on another ticket is a legal game with that ticket's dice (score is the server's): credited once
     expect((await guest("/api/play/submit", C, { ...sub, ticketId: issued.body.tickets[1].id })).status).toBe(200);
     expect((await guest("/api/play/submit", C, { ...sub, ticketId: issued.body.tickets[2].id, actions: sub.actions.slice(0, -2) })).status).toBe(400); // unfinished
-    expect((await guest("/api/play/tickets", C)).body.tickets.length).toBe(10); // an existing wallet tops up as usual
-    const wallet = (await guest("/api/guest/economy", C)).body.snapshot;
-    expect(wallet.ledger.some((l: { id: string }) => l.id === "o:" + tk.id)).toBe(true);
+    const kept = (await guest("/api/play/tickets", C)).body.tickets as { id: string; seed: number }[];
+    expect(kept.length).toBe(10); // an existing wallet tops up as usual
+    // PR #170 L-E: a game on a ticket fetched before the link is credited to the linked account, once
+    const frank = await login("offline-frank");
+    expect((await call(frank.session, "/api/me/guest-wallet/merge", { guestKey: C })).body).toMatchObject({ merged: true });
+    const late = { ticketId: kept[9].id, mode: "solo", players: 1, actions: play(kept[9].seed, 1) };
+    const lateOk = await guest("/api/play/submit", C, late);
+    expect(lateOk.status, JSON.stringify(lateOk.body)).toBe(200);
+    expect((await guest("/api/play/submit", C, late)).status).toBe(409);
+    expect((await call(frank.session, "/api/me/economy")).body.snapshot.ledger.some((l: { id: string }) => l.id === "o:" + kept[9].id)).toBe(true);
+    expect((await call(ADMIN, `/api/admin/ledger/${frank.userId}`)).body).toMatchObject({ ok: true });
+    expect((await call(frank.session, "/api/me/economy")).body.snapshot.ledger.some((l: { kind: string }) => l.kind === "guest-merge")).toBe(true);
     // a member: same path with the session
     const carol = await login("offline-carol");
     const mt = await call(carol.session, "/api/play/tickets", {});
