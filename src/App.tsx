@@ -36,7 +36,7 @@ import { LabNav, SettingsDialog, TopBar } from "./shell/Chrome";
 import InstallBanner from "./shell/InstallBanner";
 import { InstallGuide } from "./pwa/InstallGuide";
 import { Lobby, OnlineSoon } from "./shell/Lobby";
-import { isOverlayEntry, navIndex, recordEntry, stepsBack, takeSelfBack } from "./shell/nav-history";
+import { isOverlayEntry, navIndex, recordEntry, staleOverlayEntry, stepsBack, takeSelfBack } from "./shell/nav-history";
 import { AiSetupScreen, LocalSetupScreen } from "./shell/Setup";
 import { ConfirmDialog } from "./ui/ConfirmDialog";
 import { installAudioUnlock } from "./sound";
@@ -348,6 +348,14 @@ export default function App() {
         return;
       }
       if (location.hash === "#offline") history.replaceState(history.state, "", location.pathname + location.search + "#home");
+      if (staleOverlayEntry() && typeof state?.idx === "number" && state.idx !== historyIndex.current) {
+        // A closed modal's entry (left behind when the page was left by the address bar): step over it in the
+        // same direction, so one back is one screen.
+        const step = state.idx < historyIndex.current ? -1 : 1;
+        historyIndex.current = state.idx;
+        history.go(step);
+        return;
+      }
       const next = currentRoute();
       if (takeSelfBack() && typeof state?.idx === "number" && next === pageRef.current) {
         // The app stepped back over a closed modal's entry: same screen, nothing to enter.

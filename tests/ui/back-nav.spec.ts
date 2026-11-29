@@ -95,6 +95,21 @@ test("상점 → 상품 상세: 브라우저 뒤로는 상세만 닫고 상품 �
   await home(page);
 });
 
+test("상품 상세를 연 채 주소창으로 다른 화면에 가도, 뒤로 한 번은 상점이고 한 번 더는 홈이다", async ({ page }) => {
+  await page.goto("");
+  await page.evaluate(() => (location.hash = "#shop"));
+  await page.getByRole("tablist", { name: "상품군" }).getByRole("tab", { name: /^주사위/ }).click();
+  await page.getByRole("button", { name: /자세히$/ }).first().click();
+  await expect(page.locator("dialog.item-detail[open]")).toBeVisible();
+  await page.evaluate(() => (location.hash = "#profile"));
+  await expect(page.locator(".page-profile")).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/#shop$/);
+  await expect(page.locator("dialog.item-detail[open]")).toHaveCount(0);
+  await page.goBack();
+  await home(page);
+});
+
 test.describe("온라인", () => {
   let server: RunningOnlineServer;
   test.beforeEach(async ({ baseURL }) => {

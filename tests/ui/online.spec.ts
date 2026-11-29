@@ -701,7 +701,14 @@ test("초대 주소는 링크와 방에서만 유지되고, 새로고침·뒤로
   await guest.getByRole("button", { name: "방 나가기" }).tap();
   await expect(guest).toHaveURL(/#online$/);
   expect(new URL(guest.url()).searchParams.has("room")).toBe(false);
+  await expect(guest.getByRole("button", { name: "방 만들기" })).toBeVisible();
+  // D-317: the left room's entry became #online (it was the invite's first entry), so the history no longer
+  // holds the room address: forward is home, back is this online entry again, and the room is not rejoined.
+  await guest.goForward();
+  await expect(guest.locator(".page-home")).toBeVisible();
   await guest.goBack();
+  await expect(guest).toHaveURL(/#online$/);
+  expect(new URL(guest.url()).searchParams.has("room")).toBe(false);
   await expect(guest.getByRole("button", { name: "방 만들기" })).toBeVisible();
   await expect(guest.getByRole("heading", { name: "대기실" })).toBeHidden();
 });

@@ -74,6 +74,11 @@ let selfBack = false;
 
 const overlayOfState = (): number | undefined => (typeof history.state?.overlay === "number" ? (history.state.overlay as number) : undefined);
 export const isOverlayEntry = () => overlayOfState() !== undefined;
+/** An entry left by a modal that is no longer open (the player left the page by the address bar, for example). */
+export function staleOverlayEntry() {
+  const id = overlayOfState();
+  return id !== undefined && !overlays.has(id);
+}
 /** For App.tsx: the popstate was the app consuming a closed modal's entry (no screen change). */
 export function takeSelfBack() {
   const v = selfBack;
