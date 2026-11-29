@@ -45,15 +45,20 @@ describe("release plan", () => {
     expect(planRelease(["worker/wrangler.toml"], inputs, broken)).toMatchObject({ kind: "manual" });
     expect(planRelease(["worker/wrangler.toml"], inputs, () => ({ before: null, after: 'name = "x"\n' }))).toMatchObject({ kind: "manual" });
   });
-  it("D-300: pricing, catalog AND payout implementation code are automatic (named as payout code); admin roles stay manual", () => {
+  it("D-300: pricing, catalog and fingerprinted payout code are automatic (named as payout code); unfingerprinted payout code and admin roles stay manual", () => {
     for (const f of ["src/economy/live/config.ts", "src/economy/live/catalog.ts", "src/economy/live/draw.ts", "src/economy/live/content-items.ts", "src/economy/live/seasons.ts", "worker/src/admin/api.ts", "worker/src/daily-api.ts"]) {
       expect(planRelease([f], [...inputs, f], plain), f).toMatchObject({ kind: "auto", guarded: [], payout: [] });
     }
     // D-300 (owner 2026-11-29): payout code is released automatically; the policy gate (approved fingerprints) and the
     // guarded lines (payout wiring) are what keep amounts and issuance paths under owner approval
-    for (const f of ["worker/src/economy.ts", "worker/src/grants.ts", "worker/src/retention.ts", "worker/src/admin/grant-port.ts", "src/economy/live/rewards.ts", "src/economy/retention/policy.ts", "src/daily/contract.ts", "worker/src/guest-wallet.ts", "worker/src/offline-play.ts", "src/economy/live/offline.ts"]) {
+    for (const f of ["worker/src/grants.ts", "src/economy/live/rewards.ts", "src/economy/live/offline.ts", "src/economy/retention/policy.ts", "src/daily/contract.ts"]) {
       expect(planRelease([f], [...inputs, f], plain), f).toMatchObject({ kind: "auto", guarded: [], payout: [f] });
       expect(PAYOUT_CODE.some((re: RegExp) => re.test(f)), f).toBe(true);
+    }
+    // PR #198 verification H-1: payout code outside every policy fingerprint (welcome grants, guest wallet policy,
+    // admin payouts) can issue currency without any fingerprint changing: manual
+    for (const f of ["worker/src/economy.ts", "worker/src/retention.ts", "worker/src/admin/grant-port.ts", "worker/src/guest-wallet.ts", "worker/src/offline-play.ts"]) {
+      expect(planRelease([f], [...inputs, f], plain), f).toMatchObject({ kind: "manual", guarded: [f], payout: [] });
     }
     expect(planRelease(["worker/src/admin/roles.ts"], [...inputs, "worker/src/admin/roles.ts"], plain)).toMatchObject({ kind: "manual", guarded: ["worker/src/admin/roles.ts"] });
     // payout wiring inside a payout file stays manual (a new issuance source is a guarded line)
@@ -135,8 +140,8 @@ describe("release plan", () => {
     }
   });
   it("every guarded pattern matches a real Worker input (no dead entries)", async () => {
-    expect(GUARDED).toHaveLength(2);
-    expect(PAYOUT_CODE).toHaveLength(9);
+    expect(GUARDED).toHaveLength(7);
+    expect(PAYOUT_CODE).toHaveLength(5);
     const real = await workerInputs();
     for (const re of [...GUARDED, ...PAYOUT_CODE]) expect(real.some((f: string) => re.test(f)), String(re)).toBe(true);
   }, 60_000);

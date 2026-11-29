@@ -38,9 +38,9 @@ UI·문서만 바뀐 커밋은 Cloudflare에 쓰지 않는다(읽기 1회 후 "N
 
 ## 3. 별도 승인으로 남는 것 (D-219 → D-306)
 
-- **수동 배포 승인:** 배포 신뢰 경계(`RELEASE_CONTROLS`) 변경, 관리자 권한 코드(`admin/roles.ts`), 시크릿·보안 변수, 비가역 데이터 변경(DO 삭제·이름 변경·이전, 삭제 스위치 변수, 파괴형 저장소 줄 D-301), 장애 복구(자동 롤백 뒤, 증명되지 않는 잠금), 자동 판정이 안 되는 설정.
+- **수동 배포 승인:** 배포 신뢰 경계(`RELEASE_CONTROLS`) 변경, 관리자 권한 코드(`admin/roles.ts`), 지문 밖 지급 코드(`economy.ts`·`retention.ts`·`grant-port.ts`·`guest-wallet.ts`·`offline-play.ts`, D-300), 시크릿·보안 변수, 비가역 데이터 변경(DO 삭제·이름 변경·이전, 삭제 스위치 변수, 파괴형 저장소 줄 D-301), 장애 복구(자동 롤백 뒤, 증명되지 않는 잠금), 자동 판정이 안 되는 설정.
 - **정책 승인(배포와 별개, 정책마다 한 번):** 승인 증거가 없는 새 지급 정책 지문(rewards·draw·grants·retention·daily가 지급 가능한 상태일 때)과 지급 스위치 값. `Policy approval` 워크플로 또는 그 정책이 든 수동 배포 승인으로 한다(부록).
-- **자동(클릭 없음):** 일반 Worker 코드, **지급 구현 코드(D-300: 정책 지문 승인 + 지급 연결 줄 불변)**, 가격·카탈로그·등급·강화 비용, 승인된 정책, 기능 활성화 플래그, 추가형 DO 클래스(D-144)와 추가형 스키마(D-301), 시크릿이 아닌 평범한 값의 변수.
+- **자동(클릭 없음):** 일반 Worker 코드, **정책 지문이 덮는 지급 코드(D-300: `grants.ts`·`live/rewards.ts`·`live/offline.ts`·`retention/policy.ts`·`daily/contract.ts`, 지문 승인 + 지급 연결 줄 불변)**, 가격·카탈로그·등급·강화 비용, 승인된 정책, 기능 활성화 플래그, 추가형 DO 클래스(D-144)와 추가형 스키마(D-301), 시크릿이 아닌 평범한 값의 변수.
 - **저장소 밖:** 유료 서비스·결제 설정. main 보호·필수 `ci-result`, `worker-production` Environment의 main 전용 배포 규칙과 전용 API 토큰은 그대로다.
 
 ## 4. 운영자 1회 설정
@@ -95,7 +95,7 @@ UI·문서만 바뀐 커밋은 Cloudflare에 쓰지 않는다(읽기 1회 후 "N
 
 | 요구 | 구현 |
 |---|---|
-| 지급 코드 포함 Worker 코드 자동 | D-300 `PAYOUT_CODE`: 정책 지문·스위치 승인 증거 + 보호 줄 불변 + CI·독립 검증 |
+| 지급 코드 포함 Worker 코드 자동 | D-300 `PAYOUT_CODE`(지문이 덮는 5개 파일): 정책 지문·스위치 승인 증거 + 보호 줄 불변 + CI·독립 검증. 지문 밖 5개 파일은 수동 |
 | 안전한 DB 구조 추가 확대 | D-144(새 SQLite 클래스) + D-301(추가형 SQL 자동, 파괴형 줄 수동) |
 | 배포 전 실패와 운영 변경 후 실패 구분 | D-219 "Stopped before any write" + 기록 `outcome`(`refused`·`not-written`·`write-uncertain`·`released-checks-failed`·`released-wrangler-error`·`rolled-back` 등) |
 | 일시 오류 제한 재시도 | D-302 읽기 3회, 미반영 증명된 쓰기 3회(마이그레이션 없을 때). 재실행은 금지 유지 |

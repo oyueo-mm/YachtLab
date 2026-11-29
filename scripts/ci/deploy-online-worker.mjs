@@ -234,8 +234,9 @@ try {
   // before any write" step runs only without this mark, and only that step makes a failed run non-evidence.
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, "wrote=true\n");
   writeAttempted = true;
-  // D-302: a write Cloudflare provably did not take (the same deployment AND version are still active after the settle
-  // time) is retried in this run, at most WRITE_ATTEMPTS times, and only without a Durable Object migration. The run is
+  // D-302: a write that wrangler reported as failed and that did not take effect (the same deployment AND version are
+  // still active after the settle time; a timed-out write could in principle land later, but it is the same reviewed
+  // bundle and annotation, so a retry cannot release anything else) is retried in this run, at most WRITE_ATTEMPTS times, and only without a Durable Object migration. The run is
   // never re-run (D-102); a re-run stays lock evidence.
   migrating = changesMigrations(before);
   const attempts = migrating ? 1 : 3;
@@ -304,7 +305,6 @@ try {
       await wait(ms("YL_RECHECK_MS", 30_000));
     }
   }
-  await checkLive();
   record.outcome = "released";
 } catch (error) {
   if (writeAttempted && record.outcome === "refused") record.outcome = "write-uncertain";

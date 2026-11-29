@@ -7,29 +7,66 @@
   "status": "in_progress",
   "thread": "운영 배포 OWNER 클릭 없이 자동화",
   "branch": "claude/project-thread-tbjm2i",
-  "prs": [],
-  "head": null,
-  "last_success_step": "구현과 단위 테스트(tests/ci-worker-release.test.ts 77개) 통과",
-  "tests": [
-    { "name": "tests/ci-worker-release.test.ts (D-300~D-305)", "result": "pass" }
+  "prs": [
+    198
   ],
-  "depends_on": ["NEXT1-DEVOPS"],
+  "head": null,
+  "last_success_step": "독립 검증 H-1 반영(지문 밖 지급 코드 수동), 단위 테스트 77개 통과",
+  "tests": [
+    {
+      "name": "tests/ci-worker-release.test.ts (D-300~D-305)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "NEXT1-DEVOPS"
+  ],
   "remaining": [
     "PR CI(ci-result)와 독립 검증",
     "병합 후 신뢰 경계 확정 수동 배포 1회(RELEASE_CONTROLS 변경)",
     "OWNER GitHub 설정 묶음(policy-approval Environment, 자동 병합)"
   ],
   "decisions": [
-    { "what": "지급 구현 코드를 자동 배포로 옮기고 정책 지문 승인과 지급 연결 보호 줄로 제한", "why": "OWNER가 Worker 코드 자동 배포를 지시. 금액·확률은 지문, 새 발행 경로는 보호 줄이 잡는다. 남는 위험은 D-300에 기록", "ref": "D-300" },
-    { "what": "결정 번호 D-300~D-309를 DEVOPS-2에 사용", "why": "D-234~D-299는 다른 트랙이 사용 중", "ref": "POLICIES §3" },
-    { "what": "자동 롤백은 직전 자기 배포·마이그레이션 없음·건강 점검 3회 실패일 때만, 그 뒤는 수동 복구", "why": "되돌릴 수 있는 범위에서만 자동화하고 장애 원인 확인 전 재배포를 막음", "ref": "D-304" },
-    { "what": "release-review.mjs의 빈 Pages 입력 문구 수정을 이 PR에 포함", "why": "RELEASE_CONTROLS 파일이라 별도 PR이면 수동 배포가 한 번 더 필요", "ref": "DEVOPS-2" }
+    {
+      "what": "정책 지문이 덮는 지급 코드 5개만 자동 배포, 지문 밖 지급 코드 5개(economy.ts·retention.ts·grant-port.ts·guest-wallet.ts·offline-play.ts)는 수동 유지",
+      "why": "독립 검증 #198 H-1: 지문 밖 파일은 환영 지급 배수·1회 검사 삭제 같은 미승인 발행이 자동 배포될 수 있음을 재현",
+      "ref": "D-300"
+    },
+    {
+      "what": "결정 번호 D-300~D-309를 DEVOPS-2에 사용",
+      "why": "D-234~D-299는 다른 트랙이 사용 중",
+      "ref": "POLICIES §3"
+    },
+    {
+      "what": "자동 롤백은 직전 자기 배포·마이그레이션 없음·건강 점검 3회 실패일 때만, 그 뒤는 수동 복구",
+      "why": "되돌릴 수 있는 범위에서만 자동화하고 장애 원인 확인 전 재배포를 막음",
+      "ref": "D-304"
+    },
+    {
+      "what": "release-review.mjs의 빈 Pages 입력 문구 수정을 이 PR에 포함",
+      "why": "RELEASE_CONTROLS 파일이라 별도 PR이면 수동 배포가 한 번 더 필요",
+      "ref": "DEVOPS-2"
+    }
   ],
   "approvals": [
-    { "item": "DEVOPS-2 범위(자동 배포 확대)", "state": "approved", "ref": "OWNER 2026-11-29 13:03Z 지시" },
-    { "item": "신뢰 경계 확정 수동 배포 승인 클릭", "state": "pending" }
+    {
+      "item": "DEVOPS-2 범위(자동 배포 확대)",
+      "state": "approved",
+      "ref": "OWNER 2026-11-29 13:03Z 지시"
+    },
+    {
+      "item": "신뢰 경계 확정 수동 배포 승인 클릭",
+      "state": "pending"
+    }
   ],
-  "next_steps": ["PR 생성과 CI", "독립 검증 스레드 요청", "병합 스레드에 인계"],
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "updated_at": "2026-11-29T13:15:56Z"
+  "next_steps": [
+    "PR 생성과 CI",
+    "독립 검증 스레드 요청",
+    "병합 스레드에 인계"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-29T13:26:19Z"
 }

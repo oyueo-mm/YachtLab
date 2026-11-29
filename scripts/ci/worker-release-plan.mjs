@@ -14,10 +14,10 @@
  *    (new SQLite classes with exactly their new bindings, D-144; see `configChange`/`additiveMigration`); other bindings,
  *    Durable Object migrations, compatibility settings, routes, security variables (origins, sign-in return
  *    address, admin approval, anything secret-like), data-deleting switches (cleanup flags), removed variables and
- *    unknown variables stay manual. Admin roles/permissions stay manual. D-300: economy code, including the payout
- *    implementation (PAYOUT_CODE), is released automatically; policy-gate.mjs requires every live policy fingerprint
- *    and switch to carry owner approval evidence, and guarded lines (payout wiring, D-301 destructive storage lines)
- *    stay manual.
+ *    unknown variables stay manual. Admin roles/permissions and payout code outside every policy fingerprint stay
+ *    manual. D-300: economy code, including payout files whose policy is fingerprinted (PAYOUT_CODE), is released
+ *    automatically; policy-gate.mjs requires every live policy fingerprint and switch to carry owner approval
+ *    evidence, and guarded lines (payout wiring, D-301 destructive storage lines) stay manual.
  *
  * Usage: node scripts/ci/worker-release-plan.mjs <deployed sha> <head sha>
  *   prints `worker=<none|auto|manual>` and the matching paths; exits 1 when the range cannot be read.
@@ -36,32 +36,34 @@ export const PACKAGE_INPUTS = ["package-lock.json", "package.json"];
 export const GUARDED = [
   /^worker\/wrangler\.toml$/, // bindings, DO migrations, security vars; plain [vars] edits and additive DO classes are automatic
   /^worker\/src\/admin\/roles\.ts$/, // admin roles and permissions (who may approve payouts) — permission change
+  // D-300 (PR #198 verification H-1): payout code that NO policy fingerprint covers stays manual. Its amounts, one-time
+  // limits and in-file policy constants (welcome grants, guest wallet policy, admin payouts) can change without any
+  // fingerprint or guarded line changing, so an automatic release could issue unapproved currency (a D-220 owner item).
+  /^worker\/src\/economy\.ts$/, // ledger, welcome/new-user grants, draw duplicates
+  /^worker\/src\/retention\.ts$/, // retention payout store (amounts come from the fingerprinted policy, limits live here)
+  /^worker\/src\/admin\/grant-port\.ts$/, // admin payouts
+  /^worker\/src\/guest-wallet\.ts$/, // guest wallet trust/welcome/merge, GUEST_WALLET_POLICY (not fingerprinted)
+  /^worker\/src\/offline-play\.ts$/, // offline tickets and replay
 ];
 /**
- * D-300 (owner 2026-11-29, DEVOPS-2 "Worker 코드 … 자동 배포"): the payout IMPLEMENTATION files are released
+ * D-300 (owner 2026-11-29, DEVOPS-2 "Worker 코드 … 자동 배포"): payout files whose policy IS fingerprinted are released
  * automatically like other Worker code, under three conditions the release enforces:
- *  1. the policy gate passes: every live policy fingerprint (rewards, draw, grants, retention, daily) and payout switch
- *     has owner approval evidence (policy-gate.mjs, policy-trust.mjs) — amounts and odds cannot change silently;
- *  2. RA-SO-4 guarded lines are unchanged: a line that wires the payout engine (new grant sources, the approved
- *     retention policy, the C5 master switch) or reads a payout/security switch still needs the manual release —
- *     that is how a new issuance path ("재화 발행 구조", D-220) is caught;
+ *  1. the policy gate passes: the fingerprint of the file's own policy group (rewards: rewards.ts + offline.ts;
+ *     grants: grants.ts; retention: retention/policy.ts; daily: daily/contract.ts) and every live payout switch carry
+ *     owner approval evidence (policy-gate.mjs, policy-trust.mjs);
+ *  2. RA-SO-4 guarded lines are unchanged (payout wiring such as GRANT_SOURCES, APPROVED_POLICY, `new RewardGrants`);
  *  3. CI, the economy ledger integrity tests and the independent verification thread (guide §4) stay required.
- * Before D-300 these files were guarded outright (#151 H-1, #171 H-1): a code change can still change what is paid
- * without changing a fingerprint. The release summary and record name them ("payout code changed") so the change is
- * visible, and the post-release live check exercises the payout paths. Residual risk is recorded in D-300.
+ * Residual risk (#151 H-1, #171 H-1): a rule outside the fingerprint's probe (e.g. a branch of rewards.ts the probe does
+ * not reach) can still change what is paid. The release summary and record name these files ("payout code changed").
  */
 export const PAYOUT_CODE = [
-  /^worker\/src\/economy\.ts$/, // ledger, welcome/new-user grants, draw duplicates
-  /^worker\/src\/(grants|retention)\.ts$/, // non-match grant engine, retention payouts
-  /^worker\/src\/admin\/grant-port\.ts$/, // admin payouts
-  /^src\/economy\/live\/rewards\.ts$/, // match rewards, quests, achievements
-  /^src\/economy\/retention\/policy\.ts$/, // attendance / streak amounts
-  /^src\/daily\/contract\.ts$/, // daily reward approval
-  /^worker\/src\/guest-wallet\.ts$/, // guest wallet trust/welcome/merge (D-219 switched guard, folded in by D-300)
-  /^worker\/src\/offline-play\.ts$/, // offline tickets and replay
-  /^src\/economy\/live\/offline\.ts$/, // offline amounts
+  /^worker\/src\/grants\.ts$/, // grant engine: sources and limits are the `grants` fingerprint
+  /^src\/economy\/live\/rewards\.ts$/, // match rewards, quests, achievements: `rewards` fingerprint (data + probe)
+  /^src\/economy\/live\/offline\.ts$/, // offline amounts: `rewards` fingerprint (OFFLINE)
+  /^src\/economy\/retention\/policy\.ts$/, // attendance / streak amounts: `retention` fingerprint
+  /^src\/daily\/contract\.ts$/, // daily reward approval: `daily` fingerprint
 ];
-/** D-219 switched guards are folded into PAYOUT_CODE by D-300 (kept as an empty list for callers and tests). */
+/** D-219 switched guards: guest-wallet.ts and offline-play.ts are always guarded since D-300 (their switches are on). */
 export const SWITCHED_GUARDS = [];
 /**
  * The policy approval ledger (D-143). D-219: a change to it is no longer a guarded input; each entry must carry owner
@@ -130,7 +132,7 @@ export function guardedLine(raw) {
  * D-301: stored-data changes inside Durable Objects. Additive schema changes in code — `CREATE TABLE/INDEX [IF NOT
  * EXISTS]`, `ALTER TABLE … ADD COLUMN`, new keys — are released automatically (they cannot remove data and older code
  * ignores them). A changed line that can DESTROY or rewrite stored data in bulk is a guarded line (manual release,
- * "비가역 데이터 변경"): `DROP TABLE/INDEX/VIEW/TRIGGER`, `ALTER TABLE … DROP|RENAME`, `TRUNCATE`, `DELETE FROM <t>`
+ * "비가역 데이터 변경"): `DROP TABLE/INDEX/VIEW/TRIGGER`, `ALTER TABLE … DROP|RENAME`, `DELETE FROM <t>`
  * without a WHERE on the same line, `UPDATE <t> SET …` without a WHERE on the same line, and the Durable Object
  * storage call `deleteAll()`. Per-row deletes and updates with a WHERE stay automatic (account deletion, expiry purges).
  * A multi-line statement whose WHERE is on another line is treated as destructive (fail closed, only when changed).
