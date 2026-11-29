@@ -232,3 +232,20 @@ function memory(): EconSql {
     },
   };
 }
+
+describe("퀘스트 탭 오늘의 경기 보너스 카드", () => {
+  it("오늘의 진행 판수와 금액을 보이고, 다른 날 기록은 0판으로, 완료하면 받음 표시", async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { createElement } = await import("react");
+    const { DailyMatchBonus } = await import("../src/shell/quests/QuestsPage");
+    const s = newEconState(U, T0);
+    const html = (state: EconState) => renderToStaticMarkup(createElement(DailyMatchBonus, { state: state as never }));
+    const mid = html({ ...s, dmb: { day: s.day, count: 2, paid: false } });
+    expect(mid).toContain(`2/${B.matches}판`);
+    expect(mid).toContain(`aria-valuenow="2"`);
+    expect(mid).toContain(`온라인 +${B.online}`);
+    expect(mid).not.toContain("받음");
+    expect(html({ ...s, dmb: { day: s.day - 1, count: 5, paid: true } })).toContain(`0/${B.matches}판`);
+    expect(html({ ...s, dmb: { day: s.day, count: 5, paid: true } })).toContain("받음");
+  });
+});
