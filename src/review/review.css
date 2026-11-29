@@ -312,3 +312,27 @@
   .review-match .review-metrics { grid-template-columns: minmax(0, 1fr); }
 }
 .review-dist svg { max-width: 680px; margin-inline: auto; }
+
+/* REVIEW-2 (D-288): page skeleton (src/review/ReviewLayout.tsx). Reading order on every screen:
+   toolbar → summary + verdict → status → breakdown → moments → flow + player → detail.
+   Wide screens put breakdown|moments and flow|player side by side; .review-layout keeps the
+   MOBILE-LAND landscape rules (sticky player column). */
+.review-shell { display: grid; gap: 12px; min-width: 0; }
+.review-shell > * { min-width: 0; }
+.review-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.review-toolbar .review-mode { margin: 0; }
+.review-slot-summary { display: grid; gap: 8px; min-width: 0; }
+.review-slot-summary > .review-match { margin: 0; }
+.review-shell > .review-status { margin: 0; }
+.review-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.review-overview.single { grid-template-columns: minmax(0, 1fr); }
+.review-slot { min-width: 0; }
+.review-slot > .review-moments, .review-slot > .review-detail-totals { margin: 0; }
+.review-overview .review-moment-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+@media (max-width: 900px) {
+  .review-overview { grid-template-columns: minmax(0, 1fr); }
+}
+/* Detailed view on one column: the replay player stays above the long action timeline (as before D-288). */
+@media (max-width: 760px) {
+  .review-shell.mode-detail .review-layout > .review-side { order: 2; }
+}
