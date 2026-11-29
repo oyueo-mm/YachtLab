@@ -144,3 +144,18 @@ test("회전: 3D 주사위가 구르는 중에 돌려도 같은 캔버스로 이
   expect(await page.locator(".roll-button").textContent()).toBe(rollsLabel);
   expect(errors).toEqual([]);
 });
+
+test("가로 2단 점수판: 하단 머리글도 상단과 같은 좌석 색으로 현재 차례를 표시한다", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "휴대폰 배치");
+  await page.setViewportSize({ width: 844, height: 390 });
+  await startAI(page, { first: "AI 먼저" });
+  const colours = () =>
+    page.evaluate(() => {
+      const s = document.querySelector(".game-grid .scoreboard")!;
+      const colour = (e: Element | null) => (e ? getComputedStyle(e).color : null);
+      return { top: colour(s.querySelector("thead th.current .score-col-name")), bottom: colour(s.querySelector(".score-half-head td.current .score-col-name")) };
+    });
+  const c = await colours();
+  expect(c.top).not.toBeNull();
+  expect(c.bottom).toBe(c.top);
+});

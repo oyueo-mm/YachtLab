@@ -162,6 +162,14 @@
       border-bottom-color: var(--red, #d7352f);
       color: var(--red-deep, #b3261e);
     }
+    /* Seat colours (online 1:1): the lower header follows the same tone as the top one. */
+    &.toned .score-half-head td[class*="tone-"] .score-col-name {
+      color: var(--tone);
+    }
+    &.toned .score-half-head td.current[class*="tone-"] {
+      border-bottom-color: var(--tone);
+      color: var(--tone);
+    }
     & thead th .turn-badge {
       font-size: 10px;
       padding: 0 5px;
