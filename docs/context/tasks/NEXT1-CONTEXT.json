@@ -1,0 +1,75 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NEXT1-CONTEXT",
+  "goal": "맥락 문서 재정비(4-A), 역할 분담 확정(4-B), 구조화된 작업 상태 기록(4-G 일부)",
+  "cycle": "NEXT-1",
+  "track": "CONTEXT",
+  "status": "review",
+  "thread": "맥락 문서와 역할 분담 정리",
+  "branch": "claude/project-thread-p90tbx",
+  "prs": [
+    155
+  ],
+  "head": "8646338",
+  "last_success_step": "main 624f743 병합(DECISIONS 덧붙이기 충돌 해결), 로컬 검사 통과",
+  "tests": [
+    {
+      "name": "task-state 단위 테스트",
+      "result": "pass"
+    },
+    {
+      "name": "update-context --check · wiki 미리보기",
+      "result": "pass"
+    },
+    {
+      "name": "독립 검증 (별도 스레드, 5e909c3·6df2b58)",
+      "result": "pass",
+      "sha": "6df2b58"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR #155 CI(ci-result)와 독립 검증 후 병합",
+    "프로젝트 지침·메모리 변경안 총괄 반영"
+  ],
+  "decisions": [
+    {
+      "what": "기존 문서를 옮기지 않고 현행 문서 4개(STATUS·POLICIES·LESSONS·tasks)를 추가, 과거 문서에는 머리말만",
+      "why": "링크·Wiki·병렬 스레드 충돌을 늘리지 않고 현행과 역사를 분리"
+    },
+    {
+      "what": "작업 상태는 작업당 JSON 파일 1개, 브랜치와 함께 이동",
+      "why": "병렬 스레드가 같은 파일을 고치지 않고, main 병합 전에도 원격 브랜치에서 재개 가능"
+    },
+    {
+      "what": "결정 번호는 트랙별 예약 범위(D-146~D-229)",
+      "why": "병렬 PR이 같은 번호를 쓰는 충돌(D-088·D-101 사례)을 병합 시 재번호 없이 막음"
+    },
+    {
+      "what": "OWNER 승인 정책 변경을 D-149로 기록, 정책 승인 기록은 D-149를 근거로 한 기계 기록으로 정리",
+      "why": "OWNER 지시(2026-11-28 21:07 UTC)를 저장소 정책에 반영하면서 D-143 장치는 유지"
+    },
+    {
+      "what": "OWNER 2차 승인 정책(21:14 UTC)을 D-220(총괄 범위)으로 기록하고 AGENTS·POLICIES·STATUS의 개입 목록을 하나로 맞춤",
+      "why": "CONTEXT 범위(D-146~149)를 다 썼고, OWNER 정책은 총괄 범위가 맞음"
+    },
+    {
+      "what": "BRIDGE 범위 제외를 D-221로 기록, 역할표·STATUS·POLICIES·AUTOMATION 반영",
+      "why": "OWNER 지시 21:16 UTC"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "문서·CI 검사 변경(일반 개발, 사전 위임)",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "CI·독립 검증 확인 후 병합"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-28T21:55:00Z"
+}

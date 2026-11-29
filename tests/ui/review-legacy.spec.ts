@@ -42,6 +42,7 @@ test("이전 형식 로컬 1:1 기보(v1, 같은 이름)는 좌석으로 구분�
   const summary = review.getByRole("region", { name: "최종 결과" });
   await expect(summary).toContainText("철수 (선공)");
   await expect(summary).toContainText("철수 (후공)");
+  await review.getByRole("radiogroup", { name: "리뷰 보기" }).getByRole("radio", { name: "상세 분석" }).click();
   await expect(review.getByRole("list", { name: "행동 타임라인" }).locator("[aria-current=step]")).toHaveCount(1);
   expect(await review.evaluate((surface) => surface.scrollWidth)).toBeLessThanOrEqual(await review.evaluate((surface) => surface.clientWidth));
 });

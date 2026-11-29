@@ -58,7 +58,7 @@ describe("snapshot generator is stable once its own PR is merged (no PR → merg
 });
 
 describe("Wiki mirror (scenario 9) against a local bare wiki repository", () => {
-  const NAMES = ["README", "RESULTS", "TECHNIQUES", "ROADMAP", "DECISIONS", "HANDOFF", "REFERENCES", "AUTOMATION"];
+  const NAMES = ["README", "STATUS", "POLICIES", "LESSONS", "RESULTS", "TECHNIQUES", "ROADMAP", "DECISIONS", "HANDOFF", "REFERENCES", "AUTOMATION"];
   function source(text = "v1") {
     const dir = path.join(root, "src-repo");
     mkdirSync(path.join(dir, "scripts"), { recursive: true });

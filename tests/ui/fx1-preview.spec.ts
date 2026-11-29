@@ -30,7 +30,7 @@ test("상점 미리보기: 재질이 렌더러와 소리에 같이 적용되고,
   await dialog.getByRole("button", { name: "요트 연출" }).click();
   await expect.poll(() => page.evaluate(() => ((window as any).__yachtlabYacht ?? []).length), { timeout: 8000 }).toBeGreaterThan(0);
   await expect.poll(() => sounds(page).then((s) => s.map((x: string[]) => x[0])), { timeout: 8000 }).toContain("yachtHit");
-  await dialog.getByRole("button", { name: "스트레이트 연출" }).click();
+  await dialog.getByRole("button", { name: "라지 스트레이트 연출" }).click();
   await expect.poll(() => page.evaluate(() => ((window as any).__yachtlabStraight ?? []).length), { timeout: 8000 }).toBeGreaterThan(0);
 });
 

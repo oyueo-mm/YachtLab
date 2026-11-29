@@ -7,6 +7,7 @@ import ReviewLauncher from "../review/ReviewLauncher";
 import { offlineAIReview } from "../review/offline-history";
 import { recentOnlineReview } from "../review/online-history";
 import { names } from "../engine";
+import { aiDisplayName, aiSeatName, legacyServerAiName } from "../ai-display";
 
 const pct = (x: number | null) => (x === null ? "—" : `${Math.round(x * 1000) / 10}%`);
 const num = (x: number | null, digits = 0) => (x === null ? "—" : x.toFixed(digits));
@@ -113,7 +114,7 @@ export default function MatchHistory({ server }: { server: string | null }) {
                 <ul className="profile-table">
                   {stats.byAiLevel.map((l) => (
                     <li key={l.level}>
-                      <span>{l.level}</span>
+                      <span>{aiDisplayName(l.level)}</span>
                       <span>
                         {l.wins}승 {l.losses}패{l.draws ? ` ${l.draws}무` : ""}
                       </span>
@@ -160,7 +161,7 @@ export default function MatchHistory({ server }: { server: string | null }) {
                 <li key={r.recordId} className={"result-" + r.outcome}>
                   <strong>{outcomeText[r.outcome]}</strong>
                   <span className="profile-recent-vs">
-                    {r.mode === "ai" ? r.aiLevel ?? "AI" : r.opponent.name}
+                    {r.mode === "ai" ? aiDisplayName(r.aiLevel ?? r.opponent.aiLevel) : r.opponent.kind === "ai" || r.opponent.name === legacyServerAiName ? aiSeatName(r.opponent.name) : r.opponent.name}
                     <small>
                       {r.mode === "online" ? "온라인" : "AI"} · {new Date(r.endedAt).toLocaleDateString("ko-KR")}
                       {r.verification === "server-verified" ? " · 서버 확인" : " · 기기 기록"}

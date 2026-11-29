@@ -1,0 +1,209 @@
+/* Draw stage (NEXT-1 1-A): charge → throw with the tier ladder → per-tier reveal → item showcase. */
+.items-hub .draw-panel .stage-board.draw-board,
+.draw-board {
+  --tier: #adb5bd;
+  --tier-2: #dee2e6;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 340px;
+  overflow: hidden;
+  isolation: isolate;
+  scroll-margin-top: calc(var(--header-h, 64px) + 8px);
+  scroll-margin-bottom: 12px;
+  transition: box-shadow 260ms ease;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 42%, rgba(255, 255, 255, 0.1), transparent 70%),
+    var(--board-bg, #2b2d31);
+}
+.draw-board:focus-visible { outline: 3px solid #ffd43b; outline-offset: 2px; }
+.draw-board[data-step="1"] { --tier: #4dabf7; --tier-2: #a5d8ff; }
+.draw-board[data-step="2"] { --tier: #9775fa; --tier-2: #d0bfff; }
+.draw-board[data-step="3"] { --tier: #fab005; --tier-2: #ffec99; }
+.draw-board[data-step="4"] { --tier: #ff6b6b; --tier-2: #ffd8a8; }
+/* Table light: the rim glows in the ladder's colour, stronger with every step. */
+.draw-board.phase-throw:not([data-step="0"]),
+.draw-board.phase-reveal,
+.draw-board.phase-result:not([data-step="0"]) {
+  box-shadow: inset 0 0 0 2px var(--tier), inset 0 0 calc(18px + var(--glow, 0px)) color-mix(in srgb, var(--tier) 55%, transparent), 0 0 calc(10px + var(--glow, 0px)) color-mix(in srgb, var(--tier) 45%, transparent);
+}
+.draw-board[data-step="2"] { --glow: 8px; }
+.draw-board[data-step="3"] { --glow: 16px; }
+.draw-board[data-step="4"] { --glow: 26px; }
+.draw-board.phase-throw[data-step="4"] { animation: draw-prism-rim 1.2s linear infinite; }
+@keyframes draw-prism-rim { 50% { --tier: #cc5de8; } }
+
+/* Camera: the whole table moves (push-in and shake on big reveals; rattle while charging). */
+.draw-camera { position: relative; flex: 1; align-self: stretch; width: 100%; display: flex; flex-direction: column; min-height: 300px; transform-origin: 50% 45%; }
+.draw-camera > .physical-dice, .draw-camera > .dice-row, .draw-camera > .dice-themed { flex: 1; min-height: 300px; }
+.draw-board .dice-hold-area { visibility: hidden; }
+.draw-board.phase-charge .draw-camera { animation: draw-rattle 120ms steps(2) infinite; }
+@keyframes draw-rattle { 0% { transform: translate(-1.5px, 0.5px) rotate(-0.25deg); } 100% { transform: translate(1.5px, -0.5px) rotate(0.25deg); } }
+.draw-camera.cam-on { animation: draw-push var(--reveal, 900ms) cubic-bezier(.2, .8, .3, 1) both, draw-shake 360ms 60ms linear both; }
+@keyframes draw-push { 0% { transform: scale(1); } 30% { transform: scale(var(--push, 1)); } 100% { transform: scale(calc(1 + (var(--push, 1) - 1) * .5)); } }
+@keyframes draw-shake {
+  0%, 100% { translate: 0 0; }
+  20% { translate: calc(var(--shake) * -1) calc(var(--shake) * .6); }
+  40% { translate: var(--shake) calc(var(--shake) * -.4); }
+  60% { translate: calc(var(--shake) * -.6) calc(var(--shake) * -.3); }
+  80% { translate: calc(var(--shake) * .3) calc(var(--shake) * .2); }
+}
+
+/* Idle table: five dice resting under a spotlight (no empty dark box before the first draw). */
+.draw-idle { position: absolute; inset: 0 0 56px; display: grid; place-items: center; pointer-events: none; }
+.draw-idle-dice { display: flex; gap: clamp(8px, 2.4vw, 18px); }
+.draw-idle-dice span { display: block; width: clamp(38px, 9vw, 56px); filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .45)); transform: rotate(calc((var(--i) - 2) * 7deg)) translateY(calc((var(--i) - 2) * (var(--i) - 2) * 2px)); }
+.draw-idle-dice .die-icon { width: 100%; height: auto; display: block; }
+.draw-idle.shaking .draw-idle-dice span { animation: draw-die-jitter 140ms calc(var(--i) * -37ms) steps(2) infinite; }
+@keyframes draw-die-jitter { 0% { translate: -2px -3px; rotate: -6deg; } 100% { translate: 2px 1px; rotate: 6deg; } }
+.draw-idle-hint, .draw-charge-label {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); padding: 4px 12px; border-radius: 99px;
+  background: rgba(0, 0, 0, .55); color: #fff; font-size: 13px; white-space: nowrap; pointer-events: none;
+}
+.draw-charge-label { animation: draw-breathe 700ms ease-in-out infinite alternate; }
+@keyframes draw-breathe { to { opacity: .65; } }
+
+/* Tier ladder along the bottom of the table. */
+.draw-ladder {
+  position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 3;
+  display: flex; gap: 4px; margin: 0; padding: 4px; list-style: none; border-radius: 99px; background: rgba(0, 0, 0, .5);
+  pointer-events: none;
+}
+.draw-ladder li { display: grid; place-items: center; min-width: 46px; padding: 3px 8px; border-radius: 99px; color: rgba(255, 255, 255, .45); font-size: 12px; font-weight: 700; transition: background 200ms, color 200ms, transform 200ms; }
+.draw-ladder li.lit { color: #fff; background: rgba(255, 255, 255, .14); }
+.draw-ladder li.lit.tier-common { background: #868e96; }
+.draw-ladder li.lit.tier-rare { background: #1c7ed6; }
+.draw-ladder li.lit.tier-epic { background: #7048e8; }
+.draw-ladder li.lit.tier-legendary { background: #f08c00; }
+.draw-ladder li.lit.tier-mythic { background: linear-gradient(90deg, #f03e3e, #cc5de8, #4c6ef5); }
+.draw-ladder.climbing li.current { animation: draw-step 340ms cubic-bezier(.2, 1.4, .4, 1) both; }
+.draw-ladder.final li.current { transform: scale(1.12); box-shadow: 0 0 14px var(--tier); }
+@keyframes draw-step { from { transform: scale(1.45); } to { transform: scale(1.05); } }
+
+.draw-board .draw-skip-hint { position: absolute; top: 12px; bottom: auto; left: 50%; transform: translateX(-50%); padding: 3px 10px; border-radius: 99px; background: rgba(0, 0, 0, .5); color: #fff; font-size: 12px; white-space: nowrap; pointer-events: none; z-index: 3; }
+
+/* Reveal. Every tier has its own shape and timing, not just a colour. */
+.draw-hush { position: absolute; inset: 0; z-index: 4; background: rgba(0, 0, 0, .86); display: grid; place-items: center; animation: draw-fade-in 180ms ease-out both; }
+.draw-hush i { position: absolute; width: 80px; height: 80px; border-radius: 50%; border: 2px solid rgba(255, 107, 107, .7); animation: draw-heart 520ms ease-out both; }
+.draw-hush i + i { animation-delay: 160ms; }
+@keyframes draw-heart { from { transform: scale(.4); opacity: 1; } to { transform: scale(2.4); opacity: 0; } }
+@keyframes draw-fade-in { from { opacity: 0; } }
+
+.draw-burst { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; pointer-events: none; overflow: hidden; background: rgba(0, 0, 0, var(--dim)); animation: draw-fade-in 160ms ease-out both; }
+.draw-burst.tier-common { --c: #ced4da; --c2: #f8f9fa; }
+.draw-burst.tier-rare { --c: #4dabf7; --c2: #d0ebff; }
+.draw-burst.tier-epic { --c: #9775fa; --c2: #e5dbff; }
+.draw-burst.tier-legendary { --c: #fcc419; --c2: #fff3bf; }
+.draw-burst.tier-mythic { --c: #ff6b6b; --c2: #fff; }
+.draw-burst-core { position: absolute; width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle, var(--c2), var(--c) 45%, transparent 70%); animation: draw-core var(--reveal) cubic-bezier(.15, .9, .3, 1) both; }
+.burst-puff .draw-burst-core { width: 90px; height: 90px; background: radial-gradient(circle, rgba(255, 255, 255, .5), transparent 70%); }
+@keyframes draw-core { 0% { transform: scale(.2); opacity: 0; } 18% { transform: scale(1.5); opacity: 1; } 100% { transform: scale(2.6); opacity: 0; } }
+.draw-wave { position: absolute; width: 90px; height: 90px; border-radius: 50%; border: 3px solid var(--c); animation: draw-wave 700ms cubic-bezier(.1, .8, .3, 1) both; }
+.draw-wave.second { animation-delay: 180ms; border-width: 2px; border-color: var(--c2); }
+@keyframes draw-wave { from { transform: scale(.3); opacity: 1; } to { transform: scale(5.5); opacity: 0; } }
+/* 영웅: a rune circle of pips turning around the dice. */
+.draw-sigil { position: absolute; width: 190px; height: 190px; border-radius: 50%; border: 2px dashed var(--c); box-shadow: 0 0 24px var(--c), inset 0 0 24px var(--c); animation: draw-sigil var(--reveal) cubic-bezier(.2, .8, .3, 1) both; }
+.draw-sigil i { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px; border-radius: 4px; background: var(--c2); box-shadow: 0 0 10px var(--c); }
+.draw-sigil i:nth-child(1) { transform: rotate(0deg) translateY(-95px); }
+.draw-sigil i:nth-child(2) { transform: rotate(60deg) translateY(-95px); }
+.draw-sigil i:nth-child(3) { transform: rotate(120deg) translateY(-95px); }
+.draw-sigil i:nth-child(4) { transform: rotate(180deg) translateY(-95px); }
+.draw-sigil i:nth-child(5) { transform: rotate(240deg) translateY(-95px); }
+.draw-sigil i:nth-child(6) { transform: rotate(300deg) translateY(-95px); }
+@keyframes draw-sigil { 0% { transform: scale(.2) rotate(-90deg); opacity: 0; } 30% { transform: scale(1) rotate(0deg); opacity: 1; } 100% { transform: scale(1.15) rotate(120deg); opacity: 0; } }
+/* 전설 / 신화: god rays from behind the dice. */
+.draw-rays { position: absolute; width: 160%; aspect-ratio: 1; border-radius: 50%; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--c) 55%, transparent) 0deg 7deg, transparent 7deg 22deg); mask: radial-gradient(circle, #000 8%, transparent 62%); animation: draw-rays var(--reveal) ease-out both; }
+.burst-nova .draw-rays { background: repeating-conic-gradient(from 0deg, rgba(255, 107, 107, .55) 0deg 6deg, transparent 6deg 15deg, rgba(204, 93, 232, .5) 15deg 21deg, transparent 21deg 30deg, rgba(76, 110, 245, .5) 30deg 36deg, transparent 36deg 45deg); }
+@keyframes draw-rays { 0% { transform: rotate(0deg) scale(.3); opacity: 0; } 20% { opacity: 1; } 100% { transform: rotate(50deg) scale(1.1); opacity: .25; } }
+.draw-flash { position: absolute; inset: 0; background: #fff; animation: draw-flash 520ms ease-out both; }
+@keyframes draw-flash { 0% { opacity: .95; } 100% { opacity: 0; } }
+
+.draw-particles { position: absolute; left: 50%; top: 45%; width: 0; height: 0; }
+.draw-particles i {
+  --r: min(42vw, 300px);
+  position: absolute; left: 0; top: 0; width: calc(10px * var(--s)); height: calc(10px * var(--s)); margin: calc(-5px * var(--s));
+  display: grid; place-items: center; font-style: normal; line-height: 1;
+  animation: draw-fly calc(var(--reveal) * .85) var(--delay) cubic-bezier(.1, .7, .3, 1) both;
+}
+.burst-rays .draw-particles i, .burst-nova .draw-particles i { animation-name: draw-fly-fall; }
+@keyframes draw-fly {
+  0% { transform: rotate(var(--a)) translateY(0) scale(.2); opacity: 0; }
+  12% { opacity: 1; }
+  100% { transform: rotate(var(--a)) translateY(calc(var(--r) * var(--d) * -1)) rotate(var(--spin)) scale(1); opacity: 0; }
+}
+@keyframes draw-fly-fall {
+  0% { transform: rotate(var(--a)) translateY(0) scale(.2); opacity: 0; }
+  12% { opacity: 1; }
+  60% { transform: rotate(var(--a)) translateY(calc(var(--r) * var(--d) * -.9)) rotate(var(--spin)) scale(1); opacity: 1; }
+  100% { transform: rotate(var(--a)) translateY(calc(var(--r) * var(--d) * -.75)) translate(0, calc(80px * var(--fall))) rotate(calc(var(--spin) * 1.6)) scale(.9); opacity: 0; }
+}
+.draw-particles .p-spark { background: var(--c2); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); filter: drop-shadow(0 0 4px var(--c)); }
+.burst-puff .draw-particles .p-spark { clip-path: none; border-radius: 50%; background: rgba(255, 255, 255, .55); filter: none; }
+.draw-particles .p-die { border-radius: 25%; background: var(--pc); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25), 0 0 6px var(--c); }
+.draw-particles .p-die::after { content: ""; width: 26%; height: 26%; border-radius: 50%; background: var(--pe); }
+.draw-particles .p-tile { background: var(--pc); transform-origin: center; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); box-shadow: 0 0 6px var(--c); }
+.draw-particles .p-dot { border-radius: 50%; background: var(--pc); box-shadow: 0 0 8px var(--pc); }
+.draw-particles .p-glyph { width: auto; height: auto; margin: -10px; font-size: calc(18px * var(--s)); }
+
+.draw-callout { position: absolute; top: 16%; display: grid; justify-items: center; gap: 6px; animation: draw-callout var(--reveal) cubic-bezier(.2, 1.3, .4, 1) both; }
+.draw-callout strong { color: #fff; font-size: clamp(24px, 5vw, 38px); font-weight: 900; letter-spacing: -0.02em; text-shadow: 0 2px 0 rgba(0, 0, 0, .35), 0 0 18px var(--c); }
+.draw-callout .tier-chip { font-size: 13px; padding: 2px 10px; }
+.burst-nova .draw-callout strong { background: linear-gradient(90deg, #ffd8a8, #fff, #d0bfff, #fff, #ffd8a8); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: draw-shine 1.2s linear infinite; }
+@keyframes draw-shine { to { background-position: -200% 0; } }
+@keyframes draw-callout { 0% { transform: scale(.4); opacity: 0; } 20% { transform: scale(1.08); opacity: 1; } 30%, 85% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+
+/* Showcase: the item is the hero. */
+.draw-showcase-wrap { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 14px; background: rgba(12, 14, 18, .72); backdrop-filter: blur(2px); animation: draw-fade-in 200ms ease-out both; }
+.draw-panel .draw-result.showcase {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 18px;
+  width: min(100%, 520px); padding: 18px; border-radius: 20px; border: 2px solid var(--tc, #ced4da); background: var(--surface, #fff); overflow: hidden;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .35), 0 0 0 4px color-mix(in srgb, var(--tc, #ced4da) 25%, transparent);
+}
+.draw-result.tier-rare { --tc: #4dabf7; }
+.draw-result.tier-epic { --tc: #9775fa; }
+.draw-result.tier-legendary { --tc: #fab005; }
+.draw-result.tier-mythic { --tc: #ff6b6b; }
+.draw-showcase-stage { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.draw-showcase-stage .draw-rays.soft { --c: var(--tc, #ced4da); --reveal: 1s; left: -40%; top: -110%; width: 120%; opacity: .35; animation: draw-rays-spin 14s linear infinite; }
+.draw-result.tier-common .draw-showcase-stage, .draw-result.tier-rare .draw-showcase-stage { display: none; }
+@keyframes draw-rays-spin { to { transform: rotate(360deg); } }
+.draw-result.showcase > * { position: relative; z-index: 1; }
+.draw-result.showcase .draw-showcase-stage { position: absolute; }
+.draw-result.showcase .draw-result-art {
+  position: relative; display: grid; place-items: center; width: 150px; height: 150px; border-radius: 18px;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--tc, #ced4da) 30%, #fff), var(--soft, #f1f3f5) 70%);
+}
+.draw-result.showcase.reveal .draw-result-art { animation: draw-art 700ms 80ms cubic-bezier(.2, 1.3, .3, 1) both, draw-float 3s 800ms ease-in-out infinite; }
+@keyframes draw-float { 50% { translate: 0 -4px; } }
+.draw-result.showcase.reveal { animation: draw-reveal 420ms cubic-bezier(.2, .9, .3, 1.2) both; }
+.draw-new-badge { position: absolute; top: -6px; right: -6px; display: inline-flex; gap: 3px; align-items: center; padding: 3px 8px; border-radius: 99px; background: #2b8a3e; color: #fff; font-size: 11px; font-weight: 800; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
+.draw-result.showcase.reveal .draw-new-badge { animation: draw-badge 500ms 520ms cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes draw-badge { from { transform: scale(0) rotate(-20deg); } }
+.draw-result-body { display: grid; gap: 4px; min-width: 0; justify-items: start; }
+.draw-result.showcase strong { font-size: 24px; margin-top: 2px; overflow-wrap: anywhere; }
+.draw-result p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 0; }
+.draw-panel .draw-result .draw-result-tag { display: inline-flex; gap: 4px; align-items: center; white-space: nowrap; }
+.draw-result.duplicate.showcase.reveal .draw-result-tag { animation: draw-coin 600ms 450ms cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes draw-coin { from { transform: translateY(6px) scale(.8); opacity: 0; } }
+.draw-receipt-dice { display: inline-flex; gap: 3px; }
+.draw-receipt-dice .die-icon { width: 20px; height: 20px; opacity: .5; }
+.draw-receipt-dice .die-icon.in-hand { opacity: 1; filter: drop-shadow(0 0 3px var(--tc, #adb5bd)); }
+.draw-showcase-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.draw-showcase-actions button { min-height: 42px; display: inline-flex; gap: 6px; align-items: center; }
+.draw-panel .draw-result.compact { display: flex; align-items: center; gap: 16px; }
+.draw-no-confirm { display: flex; gap: 8px; align-items: center; margin: 4px 0 12px; font-size: 14px; }
+.draw-ask-again { background: none; border: 0; padding: 0 4px; color: var(--muted); font-size: 13px; text-decoration: underline; cursor: pointer; min-height: 0; }
+
+@media (max-width: 560px) {
+  .draw-panel .draw-result.showcase { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 14px; gap: 10px; }
+  .draw-result.showcase .draw-result-art { width: 112px; height: 112px; }
+  .draw-result.showcase .draw-result-body { justify-items: center; }
+  .draw-result.showcase p { justify-content: center; }
+  .draw-showcase-actions { justify-content: center; }
+  .draw-ladder li { min-width: 0; padding: 3px 7px; font-size: 11px; }
+  .items-hub .draw-panel .stage-board.draw-board, .draw-board { min-height: 380px; }
+  .items-hub .draw-panel .stage-board.draw-board:has(.draw-showcase-wrap) { min-height: 480px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .draw-board *, .draw-board { animation: none !important; }
+}
