@@ -4,24 +4,30 @@
   "goal": "모바일 세로·가로 모드를 정식 지원한다: 게임 화면 가로 모드(주사위 보드·점수판 좌우 배치), 게임 리뷰 반응형, 회전 시 경기·주사위·점수·매칭·사운드 상태 유지. 다른 MOBILE 스레드가 쓸 공통 레이아웃 기반(브레이크포인트·safe-area·높이 쿼리)을 먼저 낸다",
   "cycle": "NEXT-1",
   "track": "MOBILE-LAND",
-  "status": "in_progress",
+  "status": "review",
   "thread": "모바일 가로 모드 게임 화면 지원",
   "branch": "claude/project-thread-lehq2i",
-  "prs": [],
-  "head": "cb588d4",
-  "last_success_step": "공통 레이아웃 기반(src/ui/layout-base.css, src/ui/viewport.ts, docs/ui/MOBILE-LAYOUT.md) 작성, 단위 시험 통과",
+  "prs": [173],
+  "head": "dc420f4",
+  "last_success_step": "#173(공통 기반) 병합 dc420f4. 가로 배치(src/ui/landscape.css)·게임 리뷰 가로·리뷰 타임라인 이름 잘림 수정, 회전 시험 통과",
   "tests": [
-    {"name": "tests/viewport.test.ts (쿼리 문자열 동기화·로드 순서)", "result": "pass"}
+    {"name": "tests/viewport.test.ts", "result": "pass"},
+    {"name": "tests/ui/landscape.spec.ts (가로 4크기 배치, 매칭 표시줄 높이, 회전 상태 유지, 온라인 1:1 가로·회전)", "result": "pass"},
+    {"name": "stability·responsive·mobile-play·table-v4·solo·a2-solo-layout·game-shell (desktop+mobile)", "result": "pass"},
+    {"name": "로컬 3D 주사위 회전: 같은 캔버스 노드, 크기 갱신, 콘솔 오류 없음 (Chromium 에뮬레이션)", "result": "pass"},
+    {"name": "실제 기기(Android Chrome·Samsung Internet·iOS Safari·PWA)", "result": "not_run"}
   ],
   "depends_on": [],
-  "remaining": ["기반 PR 병합", "게임 화면 가로 배치(src/ui/landscape.css)", "게임 리뷰 반응형", "회전 상태 유지 시험", "독립 검증·병합·배포"],
+  "remaining": ["가로 배치 PR CI·독립 검증·병합·배포", "실제 기기 확인(OWNER 휴대폰)"],
   "decisions": [
     {"what": "가로 전용 배치는 (orientation: landscape) and (max-height: 520px)로 건다", "why": "가로 휴대폰 폭이 568~932px로 760px 규칙 양쪽에 걸친다", "ref": "D-249"},
     {"what": "화면 크기별 전환은 CSS로만 한다(다른 컴포넌트 트리 렌더링 금지)", "why": "회전 시 다시 마운트되면 경기·주사위·소리가 초기화된다", "ref": "D-249"},
-    {"what": "viewport-fit=cover는 켜지 않고 안전 여백 토큰만 미리 둔다", "why": "켜면 모든 화면에 안전 여백 처리가 필요하고, 켜지 않으면 브라우저가 노치를 비켜 배치한다", "ref": "D-249"}
+    {"what": "viewport-fit=cover는 켜지 않고 안전 여백 토큰만 미리 둔다", "why": "켜면 모든 화면에 안전 여백 처리가 필요하고, 켜지 않으면 브라우저가 노치를 비켜 배치한다", "ref": "D-249"},
+    {"what": "가로 게임 화면은 보드|점수판 2열, 세로용 점수판 버튼·빠른 기록·요약 줄 숨김, 헤더 44px", "why": "점수판이 화면에 있으면 보조 UI가 중복이고, 높이 320~430px에서 굴리기 버튼이 밀렸다", "ref": "D-250"},
+    {"what": "게임 리뷰는 가로에서 2열 + 장면 패널 sticky, 좁은 타임라인은 이름을 한 줄 위로", "why": "장면이 1,500px 아래에 있었고 AI 이름이 잘렸다", "ref": "D-251"}
   ],
   "approvals": [],
-  "next_steps": ["기반 PR을 CI·독립 검증 후 병합", "MOBILE 스레드들에 쿼리·토큰 안내"],
+  "next_steps": ["가로 배치 PR 독립 검증 요청(모바일 회귀 검증 스레드)", "병합 후 Pages 배포 확인"],
   "metrics": {"owner_questions": 0, "manual_interventions": 0},
-  "updated_at": "2026-11-29T06:05:23Z"
+  "updated_at": "2026-11-29T08:31:39Z"
 }
