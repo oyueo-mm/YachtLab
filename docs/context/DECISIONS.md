@@ -1340,15 +1340,3 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 ## D-253. 하단 표시줄 높이는 `--match-bar-space`로 페이지 아래에 비워 둔다 (2026-11-29, NEXT-1 MOBILE-MATCH)
 
 **상태: 적용.** 표시줄이 보이는 동안 `html[data-match-bar]`와 `--match-bar-space`(표시줄 윗변~화면 아래 + 8px)를 걸고 `.app-shell` 아래 여백으로 쓴다. 게임 화면 주사위 트레이 높이 계산도 이 값을 뺀다. 상세 시트는 잠깐 여는 층이라 비워 두지 않는다. 공통 토큰 `--bottom-overlay-space`가 이 값을 따른다(MOBILE-LAND, D-249). **근거:** 내용을 `overflow: hidden`으로 감추지 않고, 페이지 마지막 버튼이 표시줄 위로 스크롤되어 올라올 수 있게 한다.
-
-## D-246. 앱 설치는 메뉴·설정의 상시 버튼, 배너는 한 번만 (2026-11-29, MOBILE-PWA)
-
-**상태: 적용.** 메뉴(사이드바)와 설정에 `앱 설치`를 두고, 설치할 수 있는 환경에서만 보인다. 누르면 브라우저 설치 창이 있으면 열고, 없으면 환경별 안내 시트를 연다. 설치 상태는 `src/pwa/install.ts` 하나가 관리하고 `beforeinstallprompt`는 앱 시작 시(`main.tsx`) 잡는다. 브라우저 자체 미니 안내줄은 막는다. 홈 배너(D-055)는 그 자리에서 설치가 되는 경우(설치 창, iOS Safari)에만 휴대폰에서 보이고, 닫거나 설치 창에서 거절하면 다시 뜨지 않는다. 설치된 앱 안, 데스크톱 Chromium에서 설치 창이 없을 때(대개 이미 설치), Firefox 데스크톱에서는 버튼을 숨긴다. 근거: OWNER MOBILE 3번 "반복적인 강제 설치 권유 금지", "설치된 환경에서는 불필요한 설치 버튼 숨김". [docs/ui/MOBILE-PWA.md](../ui/MOBILE-PWA.md)
-
-## D-247. 인앱 브라우저는 설치 대신 외부 브라우저로 안내 (2026-11-29, MOBILE-PWA)
-
-**상태: 적용.** 카카오톡·LINE·네이버 앱·인스타그램·페이스북·Android WebView 등은 PWA를 설치할 수 없으므로(설치 창을 보내더라도) 외부 브라우저로 여는 방법을 안내한다. 카카오톡 `kakaotalk://web/openExternal?url=`, LINE `openExternalBrowser=1`, 그 밖의 Android는 Chrome `intent://`(실패 시 원래 주소), iOS는 링크 복사와 "Safari로 열기" 안내. 인앱 브라우저에서는 홈 배너를 띄우지 않는다(기존 배너는 카카오톡 iOS에서도 Safari 안내를 띄웠다). 실기기 동작은 미검증.
-
-## D-248. 매니페스트는 가로 모드를 막지 않고, 서비스 워커 업데이트 정책은 유지 (2026-11-29, MOBILE-PWA)
-
-**상태: 적용.** 점검 결과 설치 조건·오프라인 실행은 충족해 서비스 워커는 고치지 않는다. 새 워커는 `skipWaiting` 없이 이전 창이 모두 닫힌 뒤 활성화하고(진행 중 경기를 끊지 않음), 새 빌드 알림(#158)은 `version.json`으로 따로 동작한다. 매니페스트에 `orientation: "any"`(MOBILE 4번 가로 모드 정식 지원), `categories`, 아이콘 `purpose: "any"`를 명시하고 iOS 홈 화면 이름(`apple-mobile-web-app-title`)을 추가했다.
