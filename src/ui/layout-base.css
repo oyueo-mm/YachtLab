@@ -1,0 +1,73 @@
+/* ==========================================================================
+   MOBILE-LAND (D-249): shared layout base for every mobile screen.
+
+   Imported first among main.tsx's stylesheets (components imported through App can still land
+   earlier in the bundle; custom properties do not depend on order). It only defines custom
+   properties; it changes no element by itself.
+
+   Breakpoints. CSS custom properties cannot be used inside @media, so screens copy these
+   query strings verbatim (the same strings are exported from src/ui/viewport.ts for code,
+   and tests/viewport.test.ts keeps the two in sync):
+
+     phone            (max-width: 760px)                              portrait phones (existing rule)
+     narrow phone     (max-width: 360px)                              320–360px phones
+     short landscape  (orientation: landscape) and (max-height: 520px) phones turned sideways,
+                                                                       short desktop windows
+     tablet           (min-width: 761px) and (max-width: 1180px)
+     desktop          (min-width: 1181px)
+
+   A landscape phone can be 568–932px wide, so it falls on either side of the 760px phone
+   rule. Screens that need a sideways layout target "short landscape" (height), not width.
+
+   Rules for screens (docs/ui/MOBILE-LAYOUT.md):
+   - Switch layouts with CSS only. Do not render different component trees per viewport:
+     a remount on rotation would reset the game, the dice, the timers and the sounds.
+   - Do not hide clipped content with overflow: hidden. Let the panel that holds a list
+     scroll inside the available height instead.
+   - Heights use --app-height (dynamic viewport) minus what is fixed on top of it.
+   ========================================================================== */
+:root {
+  /* System safe areas (notch, rounded corners, home indicator). They are 0 unless the page
+     opts into viewport-fit=cover; using them now keeps layouts correct if it ever does. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+
+  /* Visible viewport height: follows the mobile address bar where dvh is supported. */
+  --app-height: 100vh;
+
+  /* Fixed bars over the bottom of the screen. The quick-match status bar sets
+     --match-bar-space on <html> while it is shown (MOBILE match bar track). */
+  --bottom-overlay-space: var(--match-bar-space, 0px);
+
+  /* Height left for content under the sticky header and above bottom overlays. */
+  --shell-top-space: 60px;
+  --content-height: calc(var(--app-height) - var(--shell-top-space) - var(--bottom-overlay-space));
+
+  /* Minimum touch target (WCAG 2.5.5 / platform guidance). */
+  --touch-min: 44px;
+
+  /* Side gutter that never sits under a notch in landscape. */
+  --gutter: clamp(12px, 2.2vw, 32px);
+  --gutter-left: max(var(--gutter), var(--safe-left));
+  --gutter-right: max(var(--gutter), var(--safe-right));
+}
+@supports (height: 100dvh) {
+  :root {
+    --app-height: 100dvh;
+  }
+}
+@media (max-width: 760px) {
+  :root {
+    --shell-top-space: var(--mobile-shell-top-height, 54px);
+    --gutter: 12px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  :root {
+    /* --shell-top-space stays the real header height (60px, or 54px under 761px wide) until a
+       landscape stylesheet slims the header and sets it together with the new height. */
+    --gutter: 12px;
+  }
+}
