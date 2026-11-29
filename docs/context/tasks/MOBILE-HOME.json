@@ -1,29 +1,73 @@
 {
   "schema": "yachtlab-task-v1",
   "id": "MOBILE-HOME",
-  "goal": "MOBILE 2번: 모바일 홈을 시작 버튼 중심으로 압축(소개 비중 축소, SEO 문구 보존), 빠른 대전을 온라인 카드 안에 통합, 출석·퀘스트·보상함·업적 요약(서버 값, 꺼진 기능 숨김), 낮은 가로 화면 두 단 배치.",
+  "goal": "MOBILE 2번 + OWNER 홈 최종 E안(D-246): 제목 → 차콜 빠른 대전 카드 → 게임 모드 2×2 → 출석·퀘스트·업적·관전방 → 규칙·FAQ. 실제 상태, 꺼진 기능 숨김, SEO 문구 보존, 낮은 가로 두 단.",
   "cycle": "NEXT-1",
   "track": "MOBILE-HOME",
   "status": "review",
   "thread": "모바일 홈 화면 간결하게 개편",
   "branch": "claude/project-thread-sd5kcd",
   "prs": [],
-  "head": "a58c3fe84c4d396b1e382bd11d8a38525277166c",
-  "last_success_step": "independent verification at e2ee444 passed (no blocker); L-1 and L-2 fixed at a58c3fe84c4d396b1e382bd11d8a38525277166c",
+  "head": "d3cd27f2b9f70659bb121608bc161a07878bedab",
+  "last_success_step": "design E implemented; build, new home spec (32) and 15 regression specs (218/219, 1 unrelated WebGL timing case passed 3/3 on re-run) passed locally",
   "tests": [
-    { "name": "npm run build", "result": "pass", "sha": "ff44716d2bb24384490dc2585d32663898164899" },
-    { "name": "vitest (1203 passed, 3 skipped)", "result": "pass", "sha": "ff44716d2bb24384490dc2585d32663898164899" },
-    { "name": "playwright mobile-home (new), seo, ui1, game-flow, app, game-shell, responsive, redesign, pwa, a4-mobile, polish, rewards, match-rewards", "result": "pass", "sha": "ff44716d2bb24384490dc2585d32663898164899" }
+    {
+      "name": "npm run build",
+      "result": "pass",
+      "sha": "d3cd27f2b9f70659bb121608bc161a07878bedab"
+    },
+    {
+      "name": "playwright mobile-home (32)",
+      "result": "pass",
+      "sha": "d3cd27f2b9f70659bb121608bc161a07878bedab"
+    },
+    {
+      "name": "playwright game-flow, game-shell, app, seo, pwa, redesign, ui1, match-rewards, rewards, responsive, a4-mobile, polish, sound-unlock, solo, online-entry (218 passed; WebGL fallback case re-run 3/3 pass)",
+      "result": "pass",
+      "sha": "d3cd27f2b9f70659bb121608bc161a07878bedab"
+    }
   ],
   "depends_on": [],
-  "remaining": ["PR CI", "independent verification (모바일 회귀 검증 thread)", "merge after the main freeze is lifted", "Pages deploy"],
-  "decisions": [
-    { "what": "Online card becomes a group with quick match + full menu buttons of equal width; stretched ::after keeps whole-card tap", "why": "OWNER asked to fold quick match into the card; equal widths keep the layout still when the label changes", "ref": "D-243" },
-    { "what": "Home 'today' tiles read /api/me/rewards and the existing economy snapshot; off features render no tile", "why": "RETENTION is live; disabled features must not appear", "ref": "D-244" },
-    { "what": "Landscape (max-height 520px) home is two columns, CSS only", "why": "MOBILE common layout rule (PR #173); no remount on rotation", "ref": "D-245" }
+  "remaining": [
+    "PR CI",
+    "independent verification of design E",
+    "merge after the main freeze is lifted",
+    "Pages deploy"
   ],
-  "approvals": [{ "item": "Pages-only UI change, auto merge/deploy", "state": "not_needed" }],
-  "next_steps": ["Open PR, request verification, merge when the coordinator lifts the main freeze"],
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "updated_at": "2026-11-29T07:05:00Z"
+  "decisions": [
+    {
+      "what": "Online card becomes a group with quick match + full menu buttons of equal width; stretched ::after keeps whole-card tap",
+      "why": "OWNER asked to fold quick match into the card; equal widths keep the layout still when the label changes",
+      "ref": "D-243"
+    },
+    {
+      "what": "Home 'today' tiles read /api/me/rewards and the existing economy snapshot; off features render no tile",
+      "why": "RETENTION is live; disabled features must not appear",
+      "ref": "D-244"
+    },
+    {
+      "what": "Landscape (max-height 520px) home is two columns, CSS only",
+      "why": "MOBILE common layout rule (PR #173); no remount on rotation",
+      "ref": "D-245"
+    },
+    {
+      "what": "Home redesigned to OWNER design E; mode cards go straight to each mode, online tabs via the remembered tab key",
+      "why": "OWNER final home design 2026-11-29 08:13Z supersedes D-243",
+      "ref": "D-246"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "Pages-only UI change, auto merge/deploy",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "Open PR, request verification, merge when the coordinator lifts the main freeze"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-29T09:10:00Z"
 }
