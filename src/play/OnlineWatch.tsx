@@ -19,6 +19,8 @@ import type { MultiGame } from "../multi-engine";
 import type { PublicLook } from "../economy/live/catalog";
 import type { OnlineEvent } from "../online/protocol";
 import { MatchResultPanel } from "../match-result/MatchResultPanel";
+import { ZeroScoreToast } from "../match-result/ZeroScoreToast";
+import { useZeroScoreNotice } from "../match-result/useZeroScore";
 import { fromOnline as resultFromOnline } from "../match-result/adapters";
 
 const ROW = [0, 1, 2, 3, 4];
@@ -41,6 +43,8 @@ export default function OnlineWatch({ server, code, watchKey, onLeave }: { serve
   const [feedback, setFeedback] = useState("");
   const [series, setSeries] = useState<SeriesSummary | null>(null);
   const [watchers, setWatchers] = useState(0);
+  /** Bumped on every catch-up view (first load, reconnect): past 0-point records are not announced again. */
+  const [syncKey, setSyncKey] = useState(0);
   const [looks, setLooks] = useState<Record<string, PublicLook>>({});
   const [fatal, setFatal] = useState("");
   const [deadline, setDeadline] = useState<number | null>(null);
@@ -66,6 +70,7 @@ export default function OnlineWatch({ server, code, watchKey, onLeave }: { serve
       onView(next, live, hold) {
         const prev = viewRef.current;
         if (prev && prev.matchId !== next.matchId) live = false;
+        if (!live) setSyncKey((n) => n + 1);
         if (prev?.matchId !== next.matchId) events.current.clear();
         for (const event of next.events) events.current.set(event.seq, event);
         let rolled = false;
@@ -124,6 +129,8 @@ export default function OnlineWatch({ server, code, watchKey, onLeave }: { serve
     onLeave();
   };
 
+  // NEXT-2 §6: spectators get the same 0-point record notice as the players, with the recorder's name.
+  const [zeroNotice, clearZero] = useZeroScoreNotice(view?.players.map((x) => x.card) ?? [], (seat) => ({ who: view?.players[seat]?.name }), `${view?.matchId ?? ""}:${syncKey}`);
   if (fatal)
     return (
       <section className="setup online-entry" aria-labelledby="watch-title">
@@ -205,7 +212,7 @@ export default function OnlineWatch({ server, code, watchKey, onLeave }: { serve
           )}
           <section className={"game-board throw-tray watch-board" + stage.theme.className} style={stage.theme.style} ref={boardRef} aria-label="게임 보드">
             {stage.look && <BoardFx itemId={stage.look.board} level={stage.look.boardLv ?? 1} host={boardRef} />}
-          <BonusMoments scope={view.matchId} players={players.map((x) => ({ id: x.playerId, name: x.name, card: x.card, mine: false, look: looks[x.playerId] }))} />
+            <ZeroScoreToast notice={zeroNotice} onDone={clearZero} />
             <BonusMoments scope={view.matchId} players={players.map((x) => ({ id: x.playerId, name: x.name, card: x.card, mine: false, look: looks[x.playerId] }))} />
             <div className="board-top">
               <span className="turn-indicator">

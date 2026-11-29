@@ -157,3 +157,34 @@ test("내가 기록한 직후 상대가 바로 굴리면 기록 연출(라벨)�
   const late = frames.filter((f) => f.at > rolledAt + 200 && f.label);
   expect(late.length, "상대의 새 굴림이 도착한 뒤에도 남은 기록 라벨 프레임").toBe(0);
 });
+
+test("상대의 0점 기록도 내 0점과 같은 알림으로 한 번(이름·상대 색), 성공 연출은 없고 새로고침 뒤 다시 뜨지 않는다 (§6)", async ({ browser }, info) => {
+  test.skip(info.project.name === "mobile", "소켓 상대 + PC 화면 한 개");
+  test.setTimeout(90_000);
+  const created = await api(server.url, "/api/rooms", { name: "상대" });
+  const code = created.body.code as string;
+  const host = new Client(server.url, code);
+  await host.hello(created.body.token);
+  const page = await browserSeat(browser, code, "reduce");
+  await expect(page.getByRole("list", { name: "참가자" })).toContainText("손님");
+  expect((await host.cmd({ type: "start" })).ok).toBe(true);
+  await expect(page.locator(".game-board")).toBeVisible();
+  await hostOnTurn(host, page);
+  // five scripted 3s recorded as aces: a 0-point record
+  armYacht();
+  expect((await host.cmd({ type: "roll", keep: [] })).ok).toBe(true);
+  expect((await host.cmd({ type: "score", category: "aces" })).ok).toBe(true);
+  const toast = page.locator(".a3-zero-toast");
+  await expect(toast).toHaveText(/상대 · 에이스 \(1\) 0점 기록/);
+  await expect(toast).toHaveAttribute("data-tone", "opp");
+  // no success moment for a 0-point record
+  await expect(page.locator(".score-fx-label")).toHaveCount(0);
+  await expect(toast).toHaveCount(0, { timeout: 4000 });
+  // the opponent's cell now shows 0 (recorded), not the empty mark
+  await expect(page.locator('.scoreboard tr[data-category="aces"] .fixed-score')).toHaveText("0");
+  // a refresh (catch-up view) does not show it again
+  await page.reload();
+  await expect(page.locator(".game-board")).toBeVisible();
+  await page.waitForTimeout(800);
+  await expect(toast).toHaveCount(0);
+});
