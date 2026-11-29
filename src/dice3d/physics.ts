@@ -158,14 +158,29 @@ function randomQuat(r: () => number): Quat {
 
 export type SimDie = { id: number; value: number; held: boolean; x: number; z: number };
 /** Physical feel. `legacy` = 3rd pass (kept so before/after can be measured); `vigorous` = 4th pass default. */
-export type ThrowProfile = "legacy" | "vigorous" | "impulse";
+export type ThrowProfile = "legacy" | "vigorous" | "impulse" | "impulse2";
 /**
  * Optional fields (5th pass, "impulse"): `chamfer` rounds the cube corners (a die rolls over its
  * edges instead of sliding flat), `tumble` is the share of the spin that turns *with* the direction of
  * travel (a thrown die tumbles forward; the rest stays random), `rollDamp` is rolling resistance
  * while touching the floor (per second, on top of the damping), `rate` the playback speed.
  */
-type ProfileExtra = { chamfer?: number; tumble?: number; rollDamp?: number; rate?: number };
+type ProfileExtra = {
+  chamfer?: number; tumble?: number; rollDamp?: number; rate?: number;
+  /**
+   * 6th pass (DICE-PHYSICS-2): re-roll aim. Each die is tossed toward a random point in the middle of
+   * the tray at a speed drawn from `speed` (dice-edges/s, scaled to the tray), instead of adding a pull
+   * toward the centre to a sideways push (the two could cancel and the die hopped in place).
+   * `spinMin`: the launch spin is raised to at least this (rad/s).
+   */
+  aim?: { speed: readonly [number, number]; spinMin: number };
+  /**
+   * 6th pass: among clean landings, prefer one where every moving die travelled at least `path` edges
+   * and turned at least `rot` degrees (scaled down on small trays); at most `tries` extra simulations,
+   * then the most lively clean landing is used. Only the presentation changes — never a value.
+   */
+  quality?: { path: number; rot: number; tries: number };
+};
 export const THROW_PROFILES: Record<ThrowProfile, {
   gravity: number; floor: { friction: number; restitution: number }; wall: { friction: number; restitution: number }; dice: { friction: number; restitution: number };
   linDamp: number; angDamp: number; height: number; forward: readonly [number, number]; lift: readonly [number, number]; side: readonly [number, number]; spin: readonly [number, number, number];
@@ -180,10 +195,12 @@ export const THROW_PROFILES: Record<ThrowProfile, {
    * Played at real time (rate 1): the extra speed comes from the throw, not from fast-forwarding.
    */
   impulse: { gravity: 92, floor: { friction: 0.42, restitution: 0.4 }, wall: { friction: 0.1, restitution: 0.62 }, dice: { friction: 0.16, restitution: 0.5 }, linDamp: 0.06, angDamp: 0.12, height: 1.3, forward: [7.2, 2.6], lift: [-3.2, 1.6], side: [2.8, 1.8], spin: [34, 20, 34], perDie: [0.85, 0.4], reroll: { lift: [6.4, 2.6], side: [2.4, 3.2] }, maxFrames: 108, chamfer: 0.1, tumble: 0.7, rollDamp: 3.2, rate: 1 },
+  /** 6th pass (DICE-PHYSICS-2): `impulse` with aimed re-rolls and a motion-quality preference. */
+  impulse2: { gravity: 92, floor: { friction: 0.42, restitution: 0.4 }, wall: { friction: 0.1, restitution: 0.62 }, dice: { friction: 0.16, restitution: 0.5 }, linDamp: 0.06, angDamp: 0.12, height: 1.3, forward: [7.2, 2.6], lift: [-3.2, 1.6], side: [2.8, 1.8], spin: [34, 20, 34], perDie: [0.85, 0.4], reroll: { lift: [6.4, 2.6], side: [2.4, 3.2] }, maxFrames: 108, chamfer: 0.1, tumble: 0.7, rollDamp: 3.2, rate: 1, aim: { speed: [4.4, 2.6], spinMin: 14 }, quality: { path: 1.2, rot: 200, tries: 4 } },
 };
 /** Playback speed of a profile (1 = the simulated time). */
 export const playRate = (profile: ThrowProfile = DEFAULT_PROFILE) => THROW_PROFILES[profile].rate ?? 1.2;
-export const DEFAULT_PROFILE: ThrowProfile = "impulse";
+export const DEFAULT_PROFILE: ThrowProfile = "impulse2";
 
 /** A cube with its corners cut by `c` (die edge 1): 24 vertices, 6 octagons + 8 triangles. */
 function chamferedCube(c: number) {
@@ -225,6 +242,12 @@ export type SimInput = {
    * "slots": after resting, dice glide into their row slots (previous presentation, kept for comparison).
    */
   landing?: "free" | "slots";
+  /**
+   * Cap on the extra motion-quality simulations (DICE-PHYSICS-2). The roll itself passes 1 when the
+   * physics prepared at rest is not ready, so a quick tap never waits for several runs on the main
+   * thread. Not part of `throwKey`: it changes only which clean landing is shown.
+   */
+  qualityTries?: number;
   /** Current resting place of moving dice (re-rolls start from there instead of the tray edge). */
   starts?: Record<number, { x: number; z: number; quat?: Quat }>;
 };
@@ -263,6 +286,8 @@ type RawRun = {
   flat: Map<number, number>;
   inBounds: boolean;
   minDistance: number;
+  /** Per moving die: floor-plane distance travelled and total turn (degrees) — motion quality. */
+  motion: Map<number, { path: number; rot: number }>;
 };
 
 function runOnce(input: SimInput, seed: number): RawRun {
@@ -324,9 +349,29 @@ function runOnce(input: SimInput, seed: number): RawRun {
       body.position.set(Math.min(W - 0.6, Math.max(0.6, start.x)), 1.1 + r() * 0.5, Math.min(H - 0.6, Math.max(0.6, start.z)));
       const q = start.quat ?? randomQuat(r);
       body.quaternion.set(q[0], q[1], q[2], q[3]);
-      const toCenterX = (W / 2 - start.x) * 0.6,
-        toCenterZ = (H / 2 - start.z) * 0.6;
-      body.velocity.set((toCenterX + input.direction * (T.reroll.side[0] + r() * T.reroll.side[1])) * power, T.reroll.lift[0] + r() * T.reroll.lift[1], (toCenterZ + (r() - 0.5) * 2.4) * speed * power);
+      if (T.aim) {
+        // toward a random point in the middle of the tray, a little to the throw side
+        const tx = W / 2 + (r() - 0.5) * W * 0.5 + input.direction * W * 0.12,
+          tz = H / 2 + (r() - 0.5) * H * 0.4;
+        let dx = tx - start.x,
+          dz = tz - start.z;
+        const len = Math.hypot(dx, dz);
+        if (len < 0.8) {
+          const a = (r() - 0.5) * 1.6;
+          dx = input.direction * Math.cos(a);
+          dz = Math.sin(a);
+        } else {
+          dx /= len;
+          dz /= len;
+        }
+        const trayK = Math.min(1.15, Math.max(0.75, Math.min(W, H) / 5));
+        const v = (T.aim.speed[0] + r() * T.aim.speed[1]) * trayK * (0.85 + (power - T.perDie[0]) * 0.5);
+        body.velocity.set(dx * v, T.reroll.lift[0] + r() * T.reroll.lift[1], dz * v);
+      } else {
+        const toCenterX = (W / 2 - start.x) * 0.6,
+          toCenterZ = (H / 2 - start.z) * 0.6;
+        body.velocity.set((toCenterX + input.direction * (T.reroll.side[0] + r() * T.reroll.side[1])) * power, T.reroll.lift[0] + r() * T.reroll.lift[1], (toCenterZ + (r() - 0.5) * 2.4) * speed * power);
+      }
     } else {
       const x = W / 2 - span / 2 + (n > 1 ? (span * i) / (n - 1) : 0) - input.direction * 0.25 + (r() - 0.5) * 0.2;
       if (T.tumble) {
@@ -351,6 +396,15 @@ function runOnce(input: SimInput, seed: number): RawRun {
       const v = body.velocity, k = T.tumble * (0.7 + r() * 0.6) * 2;
       wx = wx * (1 - T.tumble) + v.z * k;
       wz = wz * (1 - T.tumble) - v.x * k;
+    }
+    if (T.aim) {
+      const w = Math.hypot(wx, wy, wz);
+      if (w < T.aim.spinMin) {
+        const k = T.aim.spinMin / Math.max(1e-3, w);
+        wx *= k;
+        wy *= k;
+        wz *= k;
+      }
     }
     body.angularVelocity.set(wx, wy, wz);
     body.addEventListener("collide", (e: { body: CANNON.Body; contact: CANNON.ContactEquation }) => {
@@ -422,7 +476,17 @@ function runOnce(input: SimInput, seed: number): RawRun {
   const all = [...bodies.values()].map((b) => b.position).concat(input.dice.filter((d) => d.held).map((d) => new CANNON.Vec3(d.x, 0.5, d.z)));
   let minDistance = Infinity;
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) minDistance = Math.min(minDistance, all[i].distanceTo(all[j]));
-  return { frames, impacts, physicsFrames, restFrame, settled, flat, inBounds, minDistance };
+  const motion = new Map<number, { path: number; rot: number }>();
+  frames.forEach((f, id) => {
+    let path = 0,
+      rot = 0;
+    for (let i = 1; i < f.length; i++) {
+      path += Math.hypot(f[i].pos[0] - f[i - 1].pos[0], f[i].pos[2] - f[i - 1].pos[2]);
+      rot += (qAngle(f[i - 1].quat, f[i].quat) * 180) / Math.PI;
+    }
+    motion.set(id, { path, rot });
+  });
+  return { frames, impacts, physicsFrames, restFrame, settled, flat, inBounds, minDistance, motion };
 }
 
 /**
@@ -441,24 +505,49 @@ export function throwKey(input: SimInput): string {
   return JSON.stringify([input.profile ?? DEFAULT_PROFILE, r3(input.width), r3(input.height), input.direction, input.maxAttempts ?? 10, dice, starts]);
 }
 
+/** Weakest die of a run relative to the profile's motion target (≥ 1 = every die moved enough). */
+function liveliness(run: RawRun, q: NonNullable<ProfileExtra["quality"]>, input: SimInput) {
+  // small trays leave less room to travel: the targets shrink with the tray (never below 60 %)
+  const k = Math.min(1, Math.max(0.6, Math.min(input.width, input.height) / 5));
+  let worst = Infinity;
+  run.motion.forEach((m) => (worst = Math.min(worst, m.path / (q.path * k), m.rot / (q.rot * k))));
+  return worst;
+}
+
 function chooseRun(input: SimInput): { run: RawRun; attempts: number } {
   const moving = input.dice.filter((d) => !d.held);
   const attemptsAllowed = input.maxAttempts ?? 10;
+  const quality = THROW_PROFILES[input.profile ?? DEFAULT_PROFILE].quality;
   let chosen: RawRun | null = null,
     best: RawRun | null = null,
     bestScore = -Infinity,
     attempts = 0;
+  // DICE-PHYSICS-2: clean landings that are too tame are kept as a fallback while a few more are tried
+  let clean: RawRun | null = null,
+    cleanLive = -Infinity,
+    extra = 0;
   for (; attempts < attemptsAllowed && !chosen; attempts++) {
     const run = runOnce(input, (input.seed + attempts * 7919) >>> 0);
     const flatCount = [...run.flat.values()].filter((f) => f > 0.985).length;
     const score = (run.settled ? 100 : 0) + (run.inBounds ? 50 : 0) + flatCount;
-    if (run.settled && run.inBounds && flatCount === moving.length) chosen = run;
+    if (run.settled && run.inBounds && flatCount === moving.length) {
+      if (!quality) chosen = run;
+      else {
+        const live = liveliness(run, quality, input);
+        if (live > cleanLive) {
+          cleanLive = live;
+          clean = run;
+        }
+        if (live >= 1 || extra >= Math.min(quality.tries, input.qualityTries ?? quality.tries)) chosen = clean;
+        else extra++;
+      }
+    }
     if (score > bestScore) {
       bestScore = score;
       best = run;
     }
   }
-  return { run: chosen ?? best!, attempts };
+  return { run: chosen ?? clean ?? best!, attempts };
 }
 
 /** Run the physics for a throw ahead of time (values are not needed yet). */

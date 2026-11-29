@@ -194,3 +194,7 @@ three.js + cannon-es는 별도 청크(`stage-*.js`)로 분리되어 **유휴 시
 ### Hover 제거
 
 `.die-hit:hover`, `.die-button:hover`의 테두리 변화(주황·회색)를 없앴다. 선택(`.held`)·`:focus-visible` 외곽선·드래그 중 표시는 유지(Playwright로 hover 전후 테두리 색 동일, 선택 상태 확인).
+
+## 9. 6차 (DICE-PHYSICS-2, 2026-11-29): 약한 재굴림 개선
+
+기본 프로필을 `impulse2`로 바꿨다(`impulse` 수치 그대로 + 조준 재굴림 + 움직임 품질 선정). 재굴림 약한 주사위 25.8% → 6.6%, 제자리 튐 0.9% → 0.0%. 측정·후보 비교는 [DICE-PHYSICS-2](./DICE-PHYSICS-2.md).
