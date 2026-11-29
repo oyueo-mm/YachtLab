@@ -54,6 +54,7 @@ export function SoloStatsPanel({ stats, compact = false, syncNote }: { stats: So
             <div><dt>평균</dt><dd>{fmt(stats.average)}<small>점</small></dd></div>
             <div><dt>플레이</dt><dd>{stats.plays}<small>판</small></dd></div>
             {!compact && <div><dt>최근 10판 평균</dt><dd>{fmt(stats.recentAverage)}<small>{stats.recentAverage === null ? "" : "점"}</small></dd></div>}
+            {!compact && <div><dt>최고 기록 경신</dt><dd>{stats.recordBreaks}<small>회</small></dd></div>}
             {!compact && <div><dt>요트 달성</dt><dd>{stats.yachts}<small>판</small></dd></div>}
             {!compact && <div><dt>상단 보너스</dt><dd>{stats.bonusRate === null ? "—" : Math.round(stats.bonusRate * 100)}<small>%</small></dd></div>}
           </dl>

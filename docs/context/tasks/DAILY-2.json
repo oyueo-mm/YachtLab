@@ -1,0 +1,29 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DAILY-2",
+  "goal": "NEXT-2 ADDENDUM-2 §1·2·3·5: 오늘의 요트 재활성화 조사·경쟁 방식·결과 공유, SOLO-2 개인 기록 UI, 모바일 세로 후보, 풀 하우스 연출 검증, BACKLOG(SPEED-1·COMPETE-1·STRATEGY-1)·USER-OBSERVATIONS",
+  "cycle": "NEXT-2",
+  "track": "DAILY",
+  "status": "in_progress",
+  "thread": "Revive daily Yacht and solo records",
+  "branch": "claude/project-thread-waozk5",
+  "prs": [],
+  "last_success_step": "조사·문서·공유 링크·SOLO-2 소폭 개선 구현, 관련 vitest·풀 하우스 Playwright(desktop, 에뮬레이션) 통과",
+  "tests": [
+    { "name": "vitest daily-core·solo·full-house-moment", "result": "pass" },
+    { "name": "playwright tests/ui/fx-full-house.spec.ts desktop", "result": "pass", "note": "6/6, 헤드리스 Chromium+SwiftShader 에뮬레이션, 실기기 아님. mobile 프로젝트는 실행하지 않음" }
+  ],
+  "decisions": [
+    "주사위 테이프·난수·점수·AI는 변경하지 않음",
+    "DAILY 플래그·랭킹 재도입은 하지 않음: 켜짐의 유일한 기술 차단은 DAILY_SECRET(OWNER 조작), 랭킹은 D-141 갱신이라 OWNER 결정 필요",
+    "SOLO-2: 개인 최고·차이·신기록 문구·바로 다시 도전·다시 시작(새 시드·티켓 반환)은 이미 구현되어 중복 구현하지 않고 경신 횟수 통계와 진행 중 안내만 추가",
+    "모바일 세로: 구현하지 않고 측정·비교만(선호 원인 미검증)",
+    "풀 하우스 연출: 코드 변경 없이 검증만(이중 재생은 playedFull로 방지, 엔진 점수와 묶음 일치 단위 시험 추가)"
+  ],
+  "depends_on": [],
+  "remaining": ["PR 병합(독립 검증 후)", "OWNER 결정: DAILY_SECRET·경쟁 방식 C·모바일 세로 컴팩트"],
+  "approvals": "없음 필요(보호 파일·지급 변경 없음)",
+  "next_step": "OWNER 결정 카드 응답 후 S1 활성화 또는 S2 구현",
+  "owner_questions": 1,
+  "manual_interventions": 0
+}

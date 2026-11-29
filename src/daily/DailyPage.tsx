@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, Puzzle, ShieldCheck, Trophy } from "lucide-react";
 import { serverFeatures } from "../online/client";
 import { useNickname } from "../identity/display-name";
-import { archiveDates, dailyStreak, kstDate } from "./calendar";
+import { archiveDates, dailyStreak, kstDate, sharedDailyDate } from "./calendar";
 import { archiveDriver, archiveResults, saveArchiveResult } from "./archive";
 import * as api from "./client";
 import type { DailyView } from "./game";
@@ -137,6 +137,7 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
       {error && <p role="alert" className="error">{error}</p>}
       {!today ? <p className="econ-note" role="status">불러오는 중…</p> : (
         <>
+          <SharedChallenge today={today.date} onPlay={(d) => void openArchive(d)} />
           <DailyHomeCards today={today} member={member} onOfficial={() => void openOfficial("official")} onPractice={() => void openOfficial("practice")} onPuzzles={() => setScreen({ kind: "puzzles", date: today.date, closed: false })} onSignIn={() => go("profile")} />
           {member && history && <MyRecords history={history} />}
           <ArchivePanel now={Date.now() + skew} onPlay={(d) => void openArchive(d)} onPuzzles={(d) => setScreen({ kind: "puzzles", date: d, closed: true })} />
@@ -150,6 +151,23 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
         </>
       )}
     </section>
+  );
+}
+
+/** DAILY-2: a friend's result link names a day. Today's day is the card below; a closed day replays in this browser (no ranking, no request per step). */
+function SharedChallenge({ today, onPlay }: { today: string; onPlay: (date: string) => void }) {
+  const [dismissed, setDismissed] = useState(false);
+  const date = useMemo(() => sharedDailyDate(location.search), []);
+  if (!date || dismissed || date > today) return null;
+  const isToday = date === today;
+  return (
+    <aside className="daily-shared" role="note">
+      <p>친구가 {date.slice(5).replace("-", "/")} 오늘의 요트 결과를 공유했어요. {isToday ? "아래 오늘의 도전에서 같은 주사위로 겨뤄 보세요." : "그날의 같은 주사위로 지금 다시 해볼 수 있어요."}</p>
+      <div className="daily-card-actions">
+        {!isToday && <button className="primary" onClick={() => onPlay(date)}>그날의 도전 해보기</button>}
+        <button className="secondary" onClick={() => setDismissed(true)}>닫기</button>
+      </div>
+    </aside>
   );
 }
 

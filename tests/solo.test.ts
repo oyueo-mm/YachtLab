@@ -85,6 +85,13 @@ describe("1인 플레이 기록", () => {
     expect(previousBest(list, "s_aaaaaaaa02")).toBe(30);
     expect(previousBest([])).toBeNull();
   });
+  it("SOLO-2: 최고 기록 경신 횟수는 첫 판을 빼고 이전 최고를 넘긴 판만 센다(같은 점수는 경신 아님)", () => {
+    const sc = [50, 40, 80, 80, 70, 90];
+    const list = sc.map((v, i) => rec("s_bbbbbbbb0" + i, v, 1_790_000_000_000 + i * 1000, { score: v }));
+    expect(soloStats(list).recordBreaks).toBe(2);
+    expect(soloStats([]).recordBreaks).toBe(0);
+    expect(soloStats(list.slice(0, 1)).recordBreaks).toBe(0);
+  });
 });
 
 describe("1인 플레이 계정 보관 (서버)", () => {

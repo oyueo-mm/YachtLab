@@ -7,6 +7,8 @@ import { commitmentOf, deriveDayKey, tapeFaces } from "../src/daily/tape";
 import { applyStep, MAX_STEPS, newDailyState, parseStep, replayLog, type DailyState, type DailyStep } from "../src/daily/game";
 import { compareEntries, pageParams, withRanks } from "../src/daily/ranking";
 import { shareText } from "../src/daily/share";
+import { sharedDailyDate } from "../src/daily/calendar";
+import { dailyShareUrl } from "../src/daily/DailyShare";
 import { categories, score, total, type Category } from "../src/engine";
 import { DailyBoardCore, DailyPlayStore, rankEligible, verifyState, type DailySql } from "../worker/src/daily";
 
@@ -312,5 +314,20 @@ describe("결과 공유", () => {
     expect(text).not.toMatch(/위|명/); // D-141: a share never carries a rank (even if an old caller passes one)
     expect(text).toContain("⭐");
     expect(text).not.toMatch(/[1-6]·[1-6]/);
+  });
+});
+
+describe("DAILY-2 결과 공유 링크", () => {
+  it("공유 링크는 날짜만 담고 개인 정보·세션이 없다", () => {
+    const url = new URL(dailyShareUrl("2026-12-03"));
+    expect(url.searchParams.get("daily")).toBe("2026-12-03");
+    expect(url.hash).toBe("#daily");
+    expect([...url.searchParams.keys()].sort()).toEqual(["daily", "utm_campaign", "utm_medium", "utm_source"]);
+    expect(sharedDailyDate(url.search)).toBe("2026-12-03");
+  });
+  it("날짜가 아닌 값은 무시한다", () => {
+    expect(sharedDailyDate("?daily=abc")).toBeNull();
+    expect(sharedDailyDate("?daily=2026-13-40")).toBeNull();
+    expect(sharedDailyDate("")).toBeNull();
   });
 });
