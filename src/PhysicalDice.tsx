@@ -107,6 +107,8 @@ export function PhysicalDice({
   const throwRef = useRef<{ finish: () => void } | null>(null);
   /** A throw replaced by the next roll before it came to rest (DICE-RECOVERY). */
   const unlanded = useRef<{ finish: () => void } | null>(null);
+  /** Counts throws started on this table: older turns' clears and callbacks compare against it. */
+  const throwGen = useRef(0);
   const fxNow = useScoreFx();
 
   // Size: dice scale with the board; the tray is at least ~4.7 die edges deep for clean physics.
@@ -221,7 +223,12 @@ export function PhysicalDice({
   useEffect(() => {
     if (state.rolls !== 0) return;
     const t = table.current;
+    // ADDENDUM-4 (P0): this clear belongs to the turn that just ended. It can run late — when the score
+    // moment ends, or from this effect's cleanup once the next turn's first throw has already started
+    // (layout effects run before passive cleanups). It must never touch a throw of a newer roll.
+    const gen = throwGen.current;
     const clearAll = () => {
+      if (throwGen.current !== gen) return;
       // a throw still in flight (no frames in a hidden tab) must not come back on the cleared table
       throwRef.current?.finish();
       unlanded.current = null;
@@ -273,6 +280,7 @@ export function PhysicalDice({
       onPeak: () => sound(fx.category === "large" ? "grand" : "combo", { pan: 0 }),
       onDone: () => {
         fade = t.fadeOut(170, () => {
+          stopped = true; // ended by itself: a later cleanup has nothing left to abort
           clearAll();
           activeFx.current = null;
           done();
@@ -378,6 +386,7 @@ export function PhysicalDice({
     if (!t || !dims || state.rolls === 0) return;
     // A score celebration still on the table ends before the new throw (it must not clear these dice).
     activeFx.current?.abort();
+    throwGen.current++;
     // DICE-RECOVERY: an earlier throw that never got a frame (hidden tab: no animation frames while
     // later results kept arriving) lands now, so every die has a resting pose before this throw.
     if (unlanded.current) {

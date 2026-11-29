@@ -1,0 +1,148 @@
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { startOnlineServer, type RunningOnlineServer } from "../../server/online/server";
+import { api, Client, closeAllClients } from "../helpers/online-client";
+import { SEEDS, fixSeed, nick, scoreCategory, startAI, withMotion } from "./helpers";
+import { returningVisitorState } from "./visitor";
+
+/**
+ * NEXT-2 ADDENDUM-4 (P0): after a record with a score moment, the next turn's first throw must be drawn.
+ * Reported on real devices (solo and vs AI): dice invisible on that throw, the following throw fine.
+ * Headless Chromium + SwiftShader (3D table), not a real device. Checked on the screen (bright die
+ * pixels in the canvas), not only in the diagnostics state.
+ */
+type Drawn = { id: number; value: number; held: boolean; top?: number; y?: number; hidden?: boolean };
+const drawn = (page: Page) => page.evaluate(() => (window as unknown as { __yachtlabDice?: { table?: () => Drawn[] } }).__yachtlabDice?.table?.() ?? []);
+
+/** Share of bright (die-face) pixels in a screenshot of the 3D table. */
+async function brightShare(page: Page) {
+  const png = (await page.locator(".dice-table-stage canvas").first().screenshot()).toString("base64");
+  return page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = "data:image/png;base64," + b64;
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = img.width;
+    c.height = img.height;
+    const g = c.getContext("2d")!;
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    let bright = 0;
+    for (let i = 0; i < d.length; i += 16) if (d[i] > 200 && d[i + 1] > 200 && d[i + 2] > 200) bright++;
+    return bright / (d.length / 16);
+  }, png);
+}
+const settle = async (page: Page) => {
+  await expect(page.locator(".dice-animating")).toHaveCount(0, { timeout: 8000 });
+  await page.waitForTimeout(300);
+};
+async function expectDrawn(page: Page, what: string) {
+  const dice = await drawn(page);
+  expect(dice.filter((d) => d.hidden), `${what}: ${JSON.stringify(dice)}`).toEqual([]);
+  for (const d of dice) expect(d.top, `${what}: ${JSON.stringify(dice)}`).toBe(d.value);
+  expect(await brightShare(page), `${what}: 화면에 주사위가 보여야 한다`).toBeGreaterThan(0.01);
+}
+
+const records = [
+  { name: "라지 스트레이트(축하 연출)", seed: SEEDS.large, category: "large" },
+  { name: "초이스(축하 연출)", seed: SEEDS.large, category: "choice" },
+  { name: "요트(특별 연출)", seed: SEEDS.yacht, category: "yacht" },
+  { name: "0점(연출 없음)", seed: SEEDS.large, category: "yacht" },
+] as const;
+for (const r of records)
+  for (const wait of [0, 1200] as const)
+    test(`기록 연출 뒤 다음 턴 첫 굴림의 주사위가 화면에 보인다 — 1인, ${r.name}, 버튼이 풀리고 ${wait} ms 뒤 굴림`, async ({ page }, info) => {
+      test.skip(info.project.name === "mobile" && wait > 0, "모바일은 한 타이밍만");
+      test.setTimeout(60_000);
+      await fixSeed(page, r.seed);
+      await withMotion(page, "3d");
+      await page.goto("#play");
+      await expect(page.locator(".physical-dice canvas")).toBeVisible();
+      const rollBtn = page.getByRole("button", { name: /주사위 굴리기|다시 굴리기/ });
+      for (let turn = 0; turn < 3; turn++) {
+        await expect(rollBtn).toBeEnabled({ timeout: 10_000 });
+        if (turn > 0) await page.waitForTimeout(wait);
+        await rollBtn.click();
+        await settle(page);
+        await expectDrawn(page, `턴 ${turn + 1} 첫 굴림`);
+        await scoreCategory(page, turn === 0 ? r.category : undefined);
+      }
+    });
+
+test("AI 대전: 내 기록 연출과 AI 기록 연출 뒤 첫 굴림이 모두 보인다(여러 라운드)", async ({ page }, info) => {
+  test.skip(info.project.name === "mobile", "PC 한 개");
+  test.setTimeout(120_000);
+  await withMotion(page, "3d");
+  await startAI(page, { first: "내가 먼저" });
+  await expect(page.locator(".dice-table-stage canvas")).toBeVisible({ timeout: 15_000 });
+  const rollBtn = page.locator(".roll-button");
+  // my turn: roll once, record choice (always a score moment); then watch the AI's first throw and mine again
+  for (let round = 0; round < 4; round++) {
+    await expect(rollBtn).toBeEnabled({ timeout: 30_000 });
+    await rollBtn.click();
+    await settle(page);
+    await expectDrawn(page, `라운드 ${round + 1} 내 첫 굴림`);
+    // choice first (always points, so a score moment), then whatever the sheet offers first
+    await page.locator(round === 0 ? '.scoreboard [data-category="choice"] .score-option' : ".scoreboard .score-option").first().click();
+    // the AI's first throw after my record moment
+    await expect.poll(async () => (await drawn(page)).filter((d) => !d.hidden).length, { timeout: 20_000 }).toBe(5);
+    await settle(page);
+    await expectDrawn(page, `라운드 ${round + 1} AI 첫 굴림`);
+  }
+});
+
+let server: RunningOnlineServer;
+const ORIGIN = "http://127.0.0.1:5173";
+test.beforeAll(async ({}, info) => {
+  if (info.project.name === "mobile") return;
+  server = await startOnlineServer({ port: 0, dataDir: null, allowedOrigins: [ORIGIN], turnTimeoutMs: null });
+});
+const contexts: BrowserContext[] = [];
+test.afterEach(async () => {
+  closeAllClients();
+  await Promise.all(contexts.splice(0).map((c) => c.close().catch(() => undefined)));
+});
+test.afterAll(async () => {
+  await server?.close();
+});
+
+test("온라인: 상대의 기록 연출 뒤 내 첫 굴림의 주사위 5개와 선택 버튼이 보이고, 내 기록 연출 뒤 상대 첫 굴림도 보인다(여러 턴)", async ({ browser }, info) => {
+  test.skip(info.project.name === "mobile", "소켓 상대 + PC 3D 화면 한 개");
+  test.setTimeout(120_000);
+  const created = await api(server.url, "/api/rooms", { name: "상대" });
+  const code = created.body.code as string;
+  const host = new Client(server.url, code);
+  await host.hello(created.body.token);
+  const ctx = await browser.newContext({ storageState: returningVisitorState(), viewport: { width: 1366, height: 900 }, baseURL: ORIGIN + "/YachtLab/", reducedMotion: "no-preference" });
+  contexts.push(ctx);
+  const page = await ctx.newPage();
+  await page.goto(`?online-server=${encodeURIComponent(server.url)}&room=${code}#online`);
+  await nick(page, "손님");
+  await page.getByRole("button", { name: "입장하기" }).click();
+  await expect(page.getByRole("list", { name: "참가자" })).toContainText("손님");
+  expect((await host.cmd({ type: "start" })).ok).toBe(true);
+  await page.waitForFunction(() => !!(window as unknown as { __yachtlabDice?: { table?: unknown } }).__yachtlabDice?.table, null, { timeout: 15_000 });
+  await expect.poll(() => host.view?.turn?.playerId ?? "", { timeout: 15_000 }).not.toBe("");
+  const hostCats = ["choice", "aces", "twos", "threes"];
+  let hostTurn = 0;
+  const rollBtn = page.locator(".roll-button");
+  for (let k = 0; k < 4; k++) {
+    if (host.view!.turn!.playerId === host.view!.you!.playerId) {
+      // the opponent rolls and records with a score moment; its throw must be drawn too
+      expect((await host.cmd({ type: "roll", keep: [] })).ok).toBe(true);
+      await expect.poll(async () => (await drawn(page)).filter((d) => !d.hidden).length, { timeout: 10_000 }).toBe(5);
+      await settle(page);
+      await expectDrawn(page, `상대 턴 ${k + 1} 첫 굴림`);
+      expect((await host.cmd({ type: "score", category: hostCats[hostTurn++] })).ok).toBe(true);
+    } else {
+      await expect(rollBtn).toBeEnabled({ timeout: 15_000 });
+      await rollBtn.click();
+      await settle(page);
+      await expectDrawn(page, `내 턴 ${k + 1} 첫 굴림`);
+      // the selection buttons exist for all five dice (the live check's "die never became visible")
+      await expect(page.locator(".game-board .die-button")).toHaveCount(5);
+      await page.locator('.scoreboard [data-category="choice"] .score-option, .scoreboard .score-option').first().click();
+    }
+    await expect.poll(() => host.view?.turn?.playerId, { timeout: 15_000 }).not.toBe(undefined);
+    await page.waitForTimeout(300);
+  }
+});
