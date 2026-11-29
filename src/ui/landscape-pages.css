@@ -1,5 +1,5 @@
 /* ==========================================================================
-   MOBILE-2 (D-365·D-366): landscape layouts for profile, shop, inventory.
+   MOBILE-2 (D-365·D-366·D-367): landscape layouts for profile, shop, inventory, draw.
 
    Phones turned sideways (short landscape, D-249) and short wide screens (1024×600) have width to
    spare and little height. Instead of shrinking the portrait column, these pages use the width:
@@ -8,6 +8,8 @@
    - 인벤토리: current loadout and preview on the left (sticky, its own scroll), categories and owned
      items on the right — the preview no longer fills the first screen.
    - 상점: a slimmer promo banner, all filters on one row, shorter card art, more columns.
+   - 뽑기: stage | odds side by side; the stage is shortened so the pool picker, stage and draw
+     button fit in one screen height.
    The item detail sheet already splits preview | info in landscape (MOBILE-SHOP, D-241).
    CSS only; same components on rotation (D-249).
    ========================================================================== */
@@ -217,5 +219,35 @@
   }
   :root:root .items-hub .shop-toolbar .econ-filters > * {
     flex: 1 1 calc(33% - 6px);
+  }
+}
+
+/* ---------- 뽑기: stage | odds side by side, the draw button on the first screen ---------- */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 640px) {
+  :root:root .items-hub .draw-panel:not(.draw-guest) {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 14px;
+  }
+  :root:root .items-hub .draw-panel .draw-stage-col {
+    gap: 8px;
+  }
+  /* pool picker + stage + draw button fit in one screen height */
+  :root:root .items-hub .draw-panel .stage-board.draw-board {
+    min-height: clamp(170px, calc(var(--content-height) - 130px), 300px);
+  }
+  :root:root .items-hub .draw-panel .stage-board.draw-board:has(.draw-showcase-wrap) {
+    min-height: clamp(220px, calc(var(--content-height) - 70px), 340px);
+  }
+  /* Before the first draw the waiting dice sit in the middle; the empty table row under them would
+     overlap them on a short stage. */
+  :root:root .items-hub .draw-panel .draw-camera:has(> .draw-idle) > :is(.physical-dice, .dice-row, .dice-themed) {
+    visibility: hidden;
+  }
+  :root:root .items-hub .draw-panel .draw-camera,
+  :root:root .items-hub .draw-panel .draw-camera > :is(.physical-dice, .dice-row, .dice-themed) {
+    min-height: 0;
+  }
+  :root:root .items-hub .draw-panel .draw-info-col {
+    gap: 8px;
   }
 }
