@@ -4,6 +4,7 @@ import { QUESTS } from "../economy/live/config";
 import type { MatchReceipt } from "../economy/live/receipt";
 import { AccountError, matchReward, session } from "../identity/account-client";
 import { combineReceipts, markWalletShown, type PendingNotice } from "../match-result/reward-notices";
+import { AchievementGrantIcon, useAchievementChime } from "../engagement/AchievementUnlock";
 import "./match-rewards.css";
 
 export type PendingReward = { matchId: string; account: string };
@@ -142,6 +143,8 @@ export default function MatchRewards({ server, pending, consume }: { server: str
     return () => cancelAnimationFrame(frame);
   }, [!!receipt]);
 
+  // ACHIEVE (D-279): the home notice chimes once for a new achievement (the result panel may not have been seen).
+  useAchievementChime(ready.length ? combined.grants.filter((g) => g.kind === "achievement").map((g) => g.label) : [], 0.15);
   const nothing = !!receipt && combined.coins === 0 && combined.gems === 0 && combined.quests.length === 0 && combined.grants.length === 0;
   const allRead = pending.every((n) => n.matchId in receipts);
   // Matches with nothing left to show (coins already seen on the result card, no quests) leave the list.
@@ -191,7 +194,7 @@ export default function MatchRewards({ server, pending, consume }: { server: str
       {grants.length > 0 && (
         <ul className="match-reward-grants" aria-label="새 업적 및 퀘스트 묶음 보상">
           {grants.map((grant) => (
-            <li key={grant.label}><Check size={14} aria-hidden="true" /> {grant.label}{grant.coins > 0 && ` · +${grant.coins}코인`}{grant.gems > 0 && ` · +${grant.gems}보석`}</li>
+            <li key={grant.label} data-kind={grant.kind}>{grant.kind === "achievement" ? <AchievementGrantIcon label={grant.label} /> : <Check size={14} aria-hidden="true" />} {grant.label}{grant.coins > 0 && ` · +${grant.coins}코인`}{grant.gems > 0 && ` · +${grant.gems}보석`}</li>
           ))}
         </ul>
       )}

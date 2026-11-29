@@ -89,7 +89,11 @@ test("공식 도전 12라운드 → 공식 기록·AI 참고 점수·공유(순�
   await page.getByRole("button", { name: "공식 도전 시작" }).click();
   await expect(page.locator(".daily-badge-official")).toContainText("공식 기록");
   // a reload in the middle resumes the same attempt
+  // Wait until the server has stored the roll: a reload racing the /api/daily/play request resumed one roll early on slow CI runners.
+  const played = page.waitForResponse((r) => r.url().includes("/api/daily/play") && r.request().method() === "POST");
   await page.getByRole("region", { name: "오늘의 요트 게임 보드" }).locator(".roll-button").click();
+  expect((await played).ok()).toBe(true);
+  await expect(page.getByRole("region", { name: "오늘의 요트 게임 보드" }).locator(".roll-button")).toContainText("1회 남음");
   await page.reload();
   await page.getByRole("button", { name: /이어서 하기/ }).click();
   await expect(page.getByRole("region", { name: "오늘의 요트 게임 보드" }).locator(".roll-button")).toContainText("1회 남음");
