@@ -2,6 +2,7 @@ import { names, score, total, type Category } from "../engine";
 import type { Assessment, Position, ReviewMatch, Value } from "./model";
 import { grades } from "./quality";
 import type { ReviewedAction, ReviewedRoll, ReviewReport } from "./report";
+import { aiSeatName, legacyServerAiName } from "../ai-display";
 
 /**
  * Pure view model for the A5 review screen. Everything here is read from the C2 report
@@ -30,10 +31,13 @@ export type SeatInfo = {
 export function seatInfo(match: ReviewMatch): SeatInfo[] {
   const seats = (match.solo ? [0] : [0, 1]) as (0 | 1)[];
   const simultaneous = !match.solo && match.steps.some(({ before }) => before.simultaneous);
-  const duplicate = !match.solo && match.players[0].trim() === match.players[1].trim();
+  const shown = (seat: 0 | 1) => (match.players[seat] === legacyServerAiName ? aiSeatName(legacyServerAiName) : match.players[seat]).trim();
+  const duplicate = !match.solo && shown(0) === shown(1);
   return seats.map((seat) => {
     const role = match.solo ? "1인" : simultaneous ? `${seat + 1}번 좌석` : seat === 0 ? "선공" : "후공";
-    const name = match.players[seat] || (match.solo ? "플레이어" : `플레이어 ${seat + 1}`);
+    // Archived server-AI matches carry the server's pre-1-G label; show it in the common "AI · 보통" format.
+    const stored = match.players[seat] === legacyServerAiName ? aiSeatName(legacyServerAiName) : match.players[seat];
+    const name = stored || (match.solo ? "플레이어" : `플레이어 ${seat + 1}`);
     return {
       seat, name, role, display: duplicate ? `${name} (${role})` : name, me: match.me === seat,
       // D-060 seat colours: me red, opponent blue; without a known seat, seat 0 red and seat 1 blue.
@@ -202,3 +206,89 @@ export const unassessedReason = {
   "no-distinct-choice": "선택 차이 없음",
   "model-unavailable": "분석 값 없음",
 } as const;
+
+/** Running decision loss of one seat after each of its assessed actions (the report's own cumulative value). */
+export function lossSeries(report: ReviewReport, seat: number): SeriesPoint[] {
+  return (report.players[seat]?.rounds ?? []).flatMap(({ round, actions }) => actions.flatMap((action) =>
+    action.evaluation.state === "assessed" && action.cumulativeLoss !== null
+      ? [{ x: action.index, index: action.index, round, value: action.cumulativeLoss }] : []));
+}
+
+/* ---------------------------------------------------------------- plain-language text (1-G) ---------------------------------------------------------------- */
+
+const metricName = (solo: boolean) => solo ? "기대 최종점수" : "승리점수율";
+const unitOf = (solo: boolean) => solo ? "점" : "%p";
+
+/**
+ * One sentence comparing the actual choice with the recommendation. It only restates the report's own numbers
+ * (loss = best − actual in the review criterion); nothing is re-estimated.
+ */
+export function decisionText(evaluation: ReviewedAction["evaluation"] | undefined, solo: boolean, same: boolean) {
+  if (!evaluation) return undefined;
+  if (evaluation.state === "unassessed") return {
+    automatic: "자동으로 기록된 행동이라 평가하지 않아요.",
+    "no-distinct-choice": "어떤 선택을 해도 결과가 같아 평가하지 않아요.",
+    "model-unavailable": "이 장면은 분석 값이 없어 평가하지 않아요.",
+  }[evaluation.reason];
+  if (evaluation.loss <= 1e-8) return same ? "추천과 같은 선택이에요." : "추천과 다른 선택이지만 평가는 같아요.";
+  return `추천 선택이 ${metricName(solo)}${solo ? "가" : "이"} ${evaluation.loss.toFixed(2)}${unitOf(solo)} 더 높았어요.`;
+}
+
+/** How one roll moved the criterion, separately from the decision before it. */
+export function rollText(roll: ReviewedRoll) {
+  const what = roll.kind === "first" ? "첫 굴림" : "재굴림";
+  if (Math.abs(roll.swing) < 0.005) return `${what}은 평균 수준이었어요.`;
+  return roll.swing > 0 ? `${what} 결과가 평균보다 좋았어요.` : `${what} 결과가 평균보다 나빴어요.`;
+}
+
+export const metricHelp = {
+  accuracy: "추천 선택에 가까울수록 100에 가까워요.",
+  luck: (solo: boolean) => `주사위가 ${metricName(solo)}${solo ? "를" : "을"} 평균보다 얼마나 올리거나 내렸는지예요.`,
+  value: (solo: boolean) => solo
+    ? "기대 최종점수: 지금부터 최선을 다했을 때 예상되는 최종 점수예요."
+    : "승리점수율: 승리 1, 무승부 0.5로 계산한 기대값이에요. 50%보다 높으면 유리해요. 단순 승리 확률과는 달라요.",
+};
+
+/* ---------------------------------------------------------------- score difference distribution ---------------------------------------------------------------- */
+
+export type DistributionBin = { from: number; to: number; mass: number; side: "behind" | "tie" | "lead" };
+export type DistributionView = { bins: DistributionBin[]; width: number; lead: number; tie: number; behind: number; hidden: number };
+
+/**
+ * Groups the final score difference distribution (mover's final − opponent's final) into a readable bar chart:
+ * the tails holding at most `tail` of the mass on each side are left out (reported as `hidden`), a draw keeps its own
+ * bar and the rest is grouped into equal-width bins on each side of 0 so that no bar mixes a lead with a deficit.
+ * `lead`/`tie`/`behind` are read from the full distribution.
+ */
+export function distributionBins(distribution: readonly { difference: number; mass: number }[], tail = 0.0025, maxBins = 30): DistributionView | undefined {
+  const rows = distribution.filter(({ mass }) => mass > 0 && Number.isFinite(mass)).sort((a, b) => a.difference - b.difference);
+  const sum = rows.reduce((total, { mass }) => total + mass, 0);
+  if (!rows.length || !(sum > 0)) return undefined;
+  const share = (pick: (difference: number) => boolean) => rows.reduce((total, row) => total + (pick(row.difference) ? row.mass : 0), 0) / sum;
+  let lo = 0, hi = rows.length - 1, cutLow = 0, cutHigh = 0;
+  while (lo < hi && cutLow + rows[lo].mass / sum <= tail) cutLow += rows[lo++].mass / sum;
+  while (hi > lo && cutHigh + rows[hi].mass / sum <= tail) cutHigh += rows[hi--].mass / sum;
+  const kept = rows.slice(lo, hi + 1);
+  const from = kept[0].difference, to = kept[kept.length - 1].difference;
+  // Bin k on the losing side covers [−k·w, −(k−1)·w−1]; on the winning side [(k−1)·w+1, k·w]; a draw is its own bar.
+  const ranges = (w: number) => ({
+    behind: from < 0 ? [to < 0 ? Math.ceil(-to / w) : 1, Math.ceil(-from / w)] as const : null,
+    tie: from <= 0 && to >= 0,
+    lead: to > 0 ? [from > 0 ? Math.ceil(from / w) : 1, Math.ceil(to / w)] as const : null,
+  });
+  const count = (w: number) => {
+    const r = ranges(w);
+    return (r.behind ? r.behind[1] - r.behind[0] + 1 : 0) + Number(r.tie) + (r.lead ? r.lead[1] - r.lead[0] + 1 : 0);
+  };
+  const width = [1, 2, 5, 10, 20, 25, 50, 100, 200].find((w) => count(w) <= maxBins) ?? 400;
+  const bins: DistributionBin[] = [];
+  const add = (a: number, b: number, side: DistributionBin["side"]) => {
+    const mass = kept.reduce((total, row) => total + (row.difference >= a && row.difference <= b ? row.mass : 0), 0) / sum;
+    bins.push({ from: a, to: b, mass, side });
+  };
+  const { behind, tie, lead } = ranges(width);
+  if (behind) for (let k = behind[1]; k >= behind[0]; k--) add(-k * width, -(k - 1) * width - 1, "behind");
+  if (tie) add(0, 0, "tie");
+  if (lead) for (let k = lead[0]; k <= lead[1]; k++) add((k - 1) * width + 1, k * width, "lead");
+  return { bins, width, lead: share((d) => d > 0), tie: share((d) => d === 0), behind: share((d) => d < 0), hidden: cutLow + cutHigh };
+}

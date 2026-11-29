@@ -36,6 +36,7 @@ export function MatchPopup({ match, onAi, onRoom, offerAfterMs, practicePaused =
   const [offer, setOffer] = useState(false);
   const panel = useRef<HTMLElement>(null);
   const [point, setPoint] = useState<Point | null>(null);
+  const lastBox = useRef<{ width: number; height: number } | null>(null);
   const drag = useRef<{ id: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
   const visible = display !== "hidden" && state.phase !== "idle";
@@ -54,6 +55,20 @@ export function MatchPopup({ match, onAi, onRoom, offerAfterMs, practicePaused =
     return () => clearInterval(timer);
   }, [since, until, visible]);
 
+  // NEXT-1 1-F: a match found while this tab is in the background shows in the tab title until the tab is seen.
+  const found = until !== null;
+  useEffect(() => {
+    if (!found || typeof document === "undefined") return;
+    const original = document.title;
+    const mark = () => { document.title = document.hidden ? "상대를 찾았어요! · " + original : original; };
+    mark();
+    document.addEventListener("visibilitychange", mark);
+    return () => {
+      document.removeEventListener("visibilitychange", mark);
+      document.title = original;
+    };
+  }, [found]);
+
   // Place the panel (saved spot or bottom-right) whenever it appears or changes size, and keep it on screen on resize.
   useLayoutEffect(() => {
     if (!visible) return;
@@ -62,7 +77,18 @@ export function MatchPopup({ match, onAi, onRoom, offerAfterMs, practicePaused =
     const place = () => {
       const box = { width: node.offsetWidth, height: node.offsetHeight };
       const anchor = loadAnchor();
-      setPoint((prev) => (prev ? clampPoint(prev, box, viewport()) : anchor ? anchorPoint(anchor, box, viewport()) : defaultPoint(box, viewport())));
+      const was = lastBox.current;
+      lastBox.current = box;
+      setPoint((prev) => {
+        if (!prev) return anchor ? anchorPoint(anchor, box, viewport()) : defaultPoint(box, viewport());
+        // Minimise / restore keeps the edge nearest the screen side the panel sits on (a right-hand panel
+        // shrinks to a right-hand pill instead of leaving it stranded at the panel's old left edge).
+        const vp = viewport();
+        if (!was) return clampPoint(prev, box, vp);
+        const right = prev.x + was.width / 2 > vp.width / 2;
+        const bottom = prev.y + was.height / 2 > vp.height / 2;
+        return clampPoint({ x: right ? prev.x + was.width - box.width : prev.x, y: bottom ? prev.y + was.height - box.height : prev.y }, box, vp);
+      });
     };
     place();
     const resize = () => {
@@ -95,6 +121,8 @@ export function MatchPopup({ match, onAi, onRoom, offerAfterMs, practicePaused =
   const message = state.phase === "error" ? state.message : labels[phase] ?? "";
   const left = until !== null ? Math.max(0, Math.ceil((until - now) / 1000)) : null;
   const opponent = "match" in state ? (state.match as { opponent?: string }).opponent : undefined;
+  // Matching keeps going across in-app pages (one hook in App), but not after the tab closes (the ticket is per tab).
+  const searching = state.phase === "waiting" || state.phase === "connecting" || state.phase === "reconnecting";
   const busy = state.phase === "waiting" || state.phase === "connecting" || state.phase === "reconnecting" || state.phase === "pairing" || left !== null;
 
   // Drag: listeners on window (not pointer capture) so a fast drag that leaves the panel keeps going and a plain
@@ -182,6 +210,7 @@ export function MatchPopup({ match, onAi, onRoom, offerAfterMs, practicePaused =
           {left !== null && <span role="timer" aria-label="입장까지 남은 시간" className="ui1-match-time">{left}초</span>}
         </div>
       </div>
+      {searching && <p className="ui1-match-note ui1-match-hint">다른 메뉴를 이용해도 돼요. 이 탭을 닫으면 매칭이 끝나요.</p>}
       {left !== null && <p className="ui1-match-note">{practicePaused ? "진행 중인 오프라인 AI 대전은 그대로 저장돼요. " : ""}경기는 이미 시작됐어요. 들어가지 않으면 시간 초과로 기권 처리될 수 있어요.</p>}
       <div className="ui1-match-actions">
         {left !== null && ext.enterNow && (
@@ -197,7 +226,7 @@ export function MatchPopup({ match, onAi, onRoom, offerAfterMs, practicePaused =
           <button type="button" className="secondary ui1-match-cancel" onClick={match.cancel}><X size={15} aria-hidden="true" /> 매칭 취소</button>
         )}
         {state.phase === "waiting" && offer && (
-          <button type="button" className="secondary" onClick={onAi}>기다리는 동안 오프라인 AI와 대전하기 (매칭은 계속돼요)</button>
+          <button type="button" className="secondary ui1-match-ai" onClick={onAi}>기다리는 동안 AI 대전</button>
         )}
         {state.phase === "error" && state.code === "NETWORK" && (
           <button type="button" className="secondary" onClick={match.reconnect}>매칭 다시 확인</button>

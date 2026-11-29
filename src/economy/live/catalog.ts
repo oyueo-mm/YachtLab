@@ -105,7 +105,7 @@ const items: ItemDef[] = [
   item({ id: "dice.mint", category: "dice", tier: "common", name: "민트", acquisition: "either", look: { dice: { face: "#dff5ec", pip: "#123d31", edge: "#a9d9c5" } } }),
   item({ id: "dice.ink", category: "dice", tier: "rare", name: "먹색", acquisition: "coins", look: { dice: { face: "#2b2b2e", pip: "#f6f6f6", edge: "#141416" } } }),
   item({ id: "dice.sunset", category: "dice", tier: "epic", name: "노을", acquisition: "either", look: { dice: { face: "#ffe2c8", pip: "#7a2310", edge: "#f0b48a" } } }),
-  item({ id: "dice.royal", category: "dice", tier: "mythic", name: "로열", acquisition: "either", look: { dice: { face: "#1d2a5c", pip: "#f3d36b", edge: "#0f1738" } } }),
+  item({ id: "dice.royal", category: "dice", tier: "legendary", name: "로열", acquisition: "either", look: { dice: { face: "#1d2a5c", pip: "#f3d36b", edge: "#0f1738" } } }),
   // boards — each player sees their own board
   item({ id: "board.charcoal", category: "board", tier: "basic", name: "차콜", acquisition: "default", look: { board: "" } }),
   item({ id: "board.felt", category: "board", tier: "rare", name: "그린 펠트", acquisition: "either", look: { board: "#1f4a36" } }),

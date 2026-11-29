@@ -1,6 +1,7 @@
 import { researchToolsEnabled } from "./routes";
 import ReviewLauncher from "./review/ReviewLauncher";
 import { fromReplay } from "./review/sources";
+import { aiSeatName } from "./ai-display";
 import { useEffect, useRef, useState } from "react";
 import { useReviewShortcuts } from "./ui/shortcuts";
 import { useBgmScene } from "./audio/useBgm";
@@ -131,6 +132,9 @@ export default function ReplayViewer({
   const frame = view.frames[index],
     state = frame.state;
   const labels = [0, 1].map((i) => {
+    // 1-G: an AI seat is named by its difficulty, not by the internal model name stored in the replay.
+    const seat = view.metadata.players[i];
+    if (seat.type === "ai") return aiSeatName(seat.name, seat.algorithm);
     if (view.metadata.source && index > view.metadata.source.frameIndex)
       return view.metadata.players[i].name;
     return (

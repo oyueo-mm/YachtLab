@@ -1,0 +1,31 @@
+name: YachtLab operations status (read only)
+# D-215 (4-F): scheduled public status of the live service and the release pipeline. No secrets, no Environment,
+# no writes: public endpoints plus this repository's Actions history. Red when the live service fails its public
+# checks. Credentialed checks (active Worker version, billing, analytics) are listed in its summary as not checked.
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: yachtlab-ops-status
+  cancel-in-progress: true
+
+jobs:
+  status:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Read the operations status
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ci/ops-status.mjs

@@ -1,0 +1,72 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NEXT1-ITEM",
+  "goal": "Restore the owner's confirmed dice/board/emote tier reassignment (32 items) with consistent price, upgrade cost, draw pool and presentation; preserve ownership and levels; release with the bundled manual Worker deploy after the price impact is approved.",
+  "cycle": "NEXT-1",
+  "track": "ITEM",
+  "status": "review",
+  "thread": "누락된 아이템 등급 재조정 반영",
+  "branch": "claude/project-thread-b5jh7k",
+  "prs": [
+    160
+  ],
+  "head": "0f9a47719726d1d2de555f6efdb35a1413745010",
+  "last_success_step": "owner approval recorded in policy ledger; policy gate passes",
+  "tests": [
+    {
+      "name": "vitest item-tier-1b, economy-live, sec1-economy",
+      "result": "pass",
+      "sha": "0f9a47719726d1d2de555f6efdb35a1413745010"
+    },
+    {
+      "name": "vitest ci-worker-release policy gate",
+      "result": "pass",
+      "sha": "0f9a47719726d1d2de555f6efdb35a1413745010"
+    },
+    {
+      "name": "playwright ui2-shop, economy, collections (desktop)",
+      "result": "pass",
+      "sha": "0f9a47719726d1d2de555f6efdb35a1413745010"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR CI green",
+    "independent verification",
+    "merge",
+    "bundled manual Worker release",
+    "live check"
+  ],
+  "decisions": [
+    {
+      "what": "Prices follow the new tier (no per-item price pin)",
+      "why": "Keeps tier and price consistent; pinning would show legendary items at mythic prices",
+      "ref": "D-155"
+    },
+    {
+      "what": "Board mapping applied (gold_table to legendary; storm/sakura/space/volcano to mythic; deep_sea kept)",
+      "why": "Proposal in the 2026-11-27 handoff, re-requested by the owner in the NEXT-1 plan",
+      "ref": "docs/economy/ITEM-TIER-1B.md"
+    },
+    {
+      "what": "No charge or refund for existing owners",
+      "why": "Handoff rule: keep ownership and levels, no retroactive charge",
+      "ref": "D-155"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "Price, upgrade cost and draw pool changes from the tier reassignment",
+      "state": "approved",
+      "ref": "owner option A 2026-11-28T21:14:53Z"
+    }
+  ],
+  "next_steps": [
+    "Mark PR #160 ready after CI is green, merge after verification, ride the bundled manual Worker release"
+  ],
+  "metrics": {
+    "owner_questions": 1,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-28T21:15:53Z"
+}

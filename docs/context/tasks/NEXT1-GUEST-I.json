@@ -2,36 +2,40 @@
   "schema": "yachtlab-task-v1",
   "cycle": "NEXT-1",
   "thread": "비회원 지갑과 보상 정책 설계",
-  "branch": null,
+  "branch": "claude/project-thread-yf5zpc",
   "prs": [
     165
   ],
   "metrics": {
     "owner_questions": 0,
-    "manual_interventions": 0
+    "manual_interventions": 1
   },
-  "updated_at": "2026-11-28T23:40:00Z",
+  "updated_at": "2026-11-29T04:40:00Z",
   "id": "NEXT1-GUEST-I",
   "track": "GUEST-I",
   "goal": "서버 관리 게스트 지갑·게스트 상점 API·계정 연결(GUEST_WALLET)과 검증 오프라인 보상(OFFLINE_REWARDS)을 기본 꺼짐 플래그 뒤에 구현(2-C, OWNER 추가 요구 5)",
   "status": "in_progress",
-  "head": "b079327",
-  "last_success_step": "독립 검증 지적 M-1~M-3·L-1~L-3 수정, 전체 vitest(1,130) + tsc 3종 + wrangler 통합 3건 통과",
+  "head": "fca7dd3",
+  "last_success_step": "검증 지적 수정·오프라인 보상 푸시(fca7dd3), main 병합(DECISIONS 덧붙임 충돌만) 뒤 전체 vitest·build 통과",
   "tests": [
     {
-      "name": "vitest 전체",
+      "name": "vitest 전체(main 병합 후, 1,195)",
       "result": "pass",
-      "sha": "pending-push"
+      "sha": "fca7dd3"
     },
     {
       "name": "guest-wallet-worker (wrangler dev, GUEST_WALLET·OFFLINE_REWARDS=on)",
       "result": "pass",
-      "sha": "pending-push"
+      "sha": "fca7dd3"
     },
     {
-      "name": "tsc -b / server / worker",
+      "name": "npm run build (tsc -b / server / worker + vite)",
       "result": "pass",
-      "sha": "pending-push"
+      "sha": "fca7dd3"
+    },
+    {
+      "name": "ci-result",
+      "result": "not_run"
     }
   ],
   "depends_on": [
@@ -67,6 +71,11 @@
     {
       "what": "C5 미확장, OFFLINE_REWARDS 별도 플래그, 검증 후속 수정",
       "why": "C5 확장은 별도 발행 결정",
+      "ref": "D-233"
+    },
+    {
+      "what": "PR #165 충돌 해소를 위해 main을 브랜치에 병합, DECISIONS는 양쪽 덧붙임 보존",
+      "why": "충돌 상태 PR은 CI가 돌지 않음",
       "ref": "D-233"
     }
   ],

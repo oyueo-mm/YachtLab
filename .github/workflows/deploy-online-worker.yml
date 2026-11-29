@@ -34,6 +34,9 @@ jobs:
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
     steps:
       - name: Require an explicit release from main
         env:
@@ -55,6 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -72,6 +76,14 @@ jobs:
           path: ${{ runner.temp }}/worker-release
           retention-days: 3
           if-no-files-found: error
+      # D-215 (4-D): what the approval click approves, shown on this run's page before the approval. Read-only:
+      # the ledger and release-control changes since the last owner-approved manual release, the policy check,
+      # guarded inputs, the lock state and the live Pages build. Informational; it never approves anything.
+      - name: Show what this approval covers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGES_BUILD: ${{ inputs.pages_build }}
+        run: node scripts/ci/release-review.mjs "$RUNNER_TEMP/worker-release"
 
   # D-100: manual releases are the high-risk path (economy policy, Durable Object migrations, bindings, runtime vars,
   # recovery after a rollback or a stopped automatic release). They keep a separate operator approval in an
@@ -138,4 +150,12 @@ jobs:
           PAGES_BUILD: ${{ inputs.pages_build }}
           WORKER_BUNDLE: ${{ runner.temp }}/worker-release/bundle/index.js
           WORKER_BUNDLE_SHA256: ${{ steps.bundle.outputs.sha256 }}
+          RELEASE_RECORD: ${{ runner.temp }}/worker-release-record.json
         run: node scripts/ci/deploy-online-worker.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: worker-release-record
+          path: ${{ runner.temp }}/worker-release-record.json
+          retention-days: 90
+          if-no-files-found: ignore

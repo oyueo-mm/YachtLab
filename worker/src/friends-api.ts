@@ -36,7 +36,7 @@ export interface FriendUser {
   presence(viewer?: string): Promise<"playing" | "online" | "offline">;
   ping(): Promise<void>;
   /** INT-1: ping + inboxCount + invites + sent in one call (absent on test fakes → the separate calls). */
-  inboxBeat?(now: number): Promise<{ box: { requests: number; invites: number }; invites: unknown[]; sent: unknown[] }>;
+  inboxBeat?(now: number): Promise<{ box: { requests: number; invites: number }; invites: unknown[]; sent: unknown[]; hidden?: boolean }>;
   publicProfile(): Promise<unknown>;
   /** SOC-1: SocialStore operations of this account (settings, pins, sent invites). */
   social?<T = unknown>(op: string, ...args: unknown[]): Promise<T>;
@@ -52,7 +52,8 @@ export interface FriendUser {
 /** SOC-1: presence in the global FriendIndex object (one call for a whole friend list). */
 export interface PresenceApi {
   statuses(userIds: string[]): Promise<FriendStatus[]>;
-  beat(userId: string, device: string, state?: "online" | "offline"): Promise<void>;
+  /** `hidden`: the account's stored setting, re-applied by every heartbeat (RA-SO-2: a failed sync heals itself). */
+  beat(userId: string, device: string, state?: "online" | "offline", hidden?: boolean): Promise<void>;
   setHidden(userId: string, hidden: boolean): Promise<void>;
 }
 export interface FriendIndexApi {
@@ -164,11 +165,11 @@ export async function handleFriendRoute(request: Request, url: URL, me: { userId
   if (path === "/api/me/inbox" && method === "GET") {
     const device = url.searchParams.get("device") ?? "";
     if (user.inboxBeat) {
-      // INT-1: one account call + one presence call per heartbeat (Workers Free request budget)
-      const [beat] = await Promise.all([
-        user.inboxBeat(d.now()),
-        d.presence?.beat(me.userId, DEVICE_ID.test(device) ? device : "legacy").catch(() => undefined),
-      ]);
+      // INT-1: one account call + one presence call per heartbeat (Workers Free request budget).
+      // RA-SO-2: the presence call carries the stored "hidden" setting, so a hide that failed to reach the
+      // central presence (503 PRESENCE_SYNC) is applied by the next heartbeat at the latest.
+      const beat = await user.inboxBeat(d.now());
+      await d.presence?.beat(me.userId, DEVICE_ID.test(device) ? device : "legacy", "online", typeof beat.hidden === "boolean" ? beat.hidden : undefined).catch(() => undefined);
       return reply(200, { requests: beat.box.requests, invites: beat.invites as Invite[], ...(v2 ? { sent: beat.sent as SentInvite[] } : {}) });
     }
     await user.ping();
@@ -196,8 +197,10 @@ export async function handleFriendRoute(request: Request, url: URL, me: { userId
     const r = await user.social<{ ok: true; settings: SocialSettings; presenceChanged: boolean } | { ok: false; code: string; message: string }>("setSettings", await readBody(), d.now());
     if (!r.ok) return fail(400, r.code, r.message);
     // SEC-1 2차 SOC-4: hiding must reach the central presence; a failure is reported (the setting is stored and
-    // the next heartbeat / settings save retries) instead of silently leaving the member visible
-    if (r.presenceChanged) {
+    // the next heartbeat / settings save retries) instead of silently leaving the member visible.
+    // RA-SO-2: every save re-applies the stored setting (idempotent), not only a change — after a failed sync the
+    // stored value already equals the input, and a retry that skipped the sync answered 200 while still visible.
+    if (d.presence) {
       const synced = await (d.presence?.setHidden(me.userId, r.settings.presence === "hidden").then(() => true, () => false) ?? Promise.resolve(true));
       if (!synced) return fail(503, "PRESENCE_SYNC", "접속 상태 설정을 반영하지 못했어요. 잠시 후 다시 저장해 주세요.");
     }
