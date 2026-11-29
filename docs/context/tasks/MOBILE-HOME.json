@@ -8,8 +8,8 @@
   "thread": "모바일 홈 화면 간결하게 개편",
   "branch": "claude/project-thread-sd5kcd",
   "prs": [],
-  "head": "ff44716d2bb24384490dc2585d32663898164899",
-  "last_success_step": "vite build, vitest, home-related Playwright specs passed locally",
+  "head": "a58c3fe84c4d396b1e382bd11d8a38525277166c",
+  "last_success_step": "independent verification at e2ee444 passed (no blocker); L-1 and L-2 fixed at a58c3fe84c4d396b1e382bd11d8a38525277166c",
   "tests": [
     { "name": "npm run build", "result": "pass", "sha": "ff44716d2bb24384490dc2585d32663898164899" },
     { "name": "vitest (1203 passed, 3 skipped)", "result": "pass", "sha": "ff44716d2bb24384490dc2585d32663898164899" },
@@ -25,5 +25,5 @@
   "approvals": [{ "item": "Pages-only UI change, auto merge/deploy", "state": "not_needed" }],
   "next_steps": ["Open PR, request verification, merge when the coordinator lifts the main freeze"],
   "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "updated_at": "2026-11-29T06:45:00Z"
+  "updated_at": "2026-11-29T07:05:00Z"
 }
