@@ -2,16 +2,20 @@ import { BrandMark } from "../ui/BrandLoading";
 import { useEffect, useState } from "react";
 import { ArrowRight, Bot, Eye, LogIn, Plus, Shuffle, UserRound, UsersRound } from "lucide-react";
 import {
+  checkSeat,
   createRoom,
+  forgetSeat,
   joinRoom,
   publicRooms,
   publicWatchKey,
+  refreshSeats,
   roomFromUrl,
   roomSummary,
   saveName,
   saveSeat,
   savedSeat,
   savedSeats,
+  SEAT_MAX_AGE_MS,
   serverFeatures,
   setRoomInUrl,
   serverActivity,
@@ -19,6 +23,7 @@ import {
   type Features,
   type PublicRoom,
   type SavedSeat,
+  type SeatState,
 } from "../online/client";
 import type { MatchController } from "../online/useBackgroundMatch";
 import type { RoomSummary } from "../online/wire";
@@ -261,7 +266,6 @@ function FriendPanel({ server, name, enter, onEnter, createSettings, defaultTurn
   const mode = settings?.mode ?? "turns";
   const [busy, setBusy] = useState<"create" | "join" | null>(null);
   const [error, setError] = useState("");
-  const [resume] = useState<SavedSeat[]>(savedSeats);
   const run = async (kind: "create" | "join") => {
     const target = code.trim().toUpperCase();
     if (kind === "join" && !/^[A-Z2-9]{6}$/.test(target)) return setError("초대 코드 6자리를 입력해 주세요.");
@@ -354,27 +358,80 @@ function FriendPanel({ server, name, enter, onEnter, createSettings, defaultTurn
           {error}
         </p>
       )}
-      {resume.length > 0 && (
-        <div className="online-resume">
-          <span className="setup-label">참가 중인 방</span>
-          {resume.slice(0, 3).map((seat) => (
-            <button
-              key={seat.code}
-              type="button"
-              className="online-resume-item"
-              onClick={() => onEnter(seat.code)}
-            >
-              <span>
-                <strong>{seat.code}</strong> · {seat.name}
-              </span>
-              <span>
-                다시 들어가기 <ArrowRight size={14} />
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
+      <ResumeRooms server={server} onEnter={onEnter} />
     </>
+  );
+}
+
+const STATE_LABEL: Record<SeatState, string> = { lobby: "대기 중", playing: "경기 중", finished: "경기 종료", unknown: "확인하지 못함" };
+
+/**
+ * BUG-ROOM (D-320, D-323): rooms this browser sits in, checked against the server each time the panel opens. Rooms
+ * that were cleaned up, and seats that were freed or left, disappear; the rest show their state. A waiting or
+ * finished room can be left from here (the server frees the seat); a match in progress is left from the board
+ * (기권), never silently. A seat the server could not be asked about can be removed from this device only.
+ */
+function ResumeRooms({ server, onEnter }: { server: string; onEnter: (code: string) => void }) {
+  type Row = SavedSeat & { state: SeatState | "checking" };
+  const [rows, setRows] = useState<Row[]>(() => savedSeats().filter((s) => Date.now() - s.at <= SEAT_MAX_AGE_MS).map((s) => ({ ...s, state: "checking" })));
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let live = true;
+    void refreshSeats(server).then((list) => live && setRows(list));
+    return () => {
+      live = false;
+    };
+  }, [server]);
+  const drop = (code: string) => setRows((list) => list.filter((r) => r.code !== code));
+  const leave = async (row: Row) => {
+    setBusy(row.code);
+    setError("");
+    try {
+      if (row.state === "unknown") {
+        forgetSeat(row.code);
+        return drop(row.code);
+      }
+      const r = await checkSeat(server, row, true);
+      if (r.seat === "gone") {
+        forgetSeat(row.code);
+        drop(row.code);
+      } else setRows((list) => list.map((x) => (x.code === row.code ? { ...x, state: r.status } : x)));
+    } catch (e) {
+      if ((e as { code?: string })?.code === "ROOM_NOT_FOUND") {
+        forgetSeat(row.code);
+        drop(row.code);
+      } else setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+  const shown = rows.slice(0, 3);
+  if (!shown.length) return null;
+  return (
+    <div className="online-resume">
+      <span className="setup-label">참가 중인 방</span>
+      {shown.map((seat) => (
+        <div key={seat.code} className="online-resume-row" data-state={seat.state}>
+          <button type="button" className="online-resume-item" disabled={seat.state === "checking" || busy === seat.code} onClick={() => onEnter(seat.code)}>
+            <span>
+              <strong>{seat.code}</strong> · {seat.name}
+              <small className="online-resume-state">{seat.state === "checking" ? "확인 중…" : STATE_LABEL[seat.state]}</small>
+            </span>
+            <span>
+              {seat.state === "finished" ? "결과 보기" : "다시 들어가기"} <ArrowRight size={14} />
+            </span>
+          </button>
+          {seat.state !== "checking" && seat.state !== "playing" && (
+            <button type="button" className="text-button online-resume-leave" disabled={busy === seat.code} aria-label={`${seat.code} 방 ${seat.state === "unknown" ? "목록에서 지우기" : "나가기"}`} onClick={() => void leave(seat)}>
+              {busy === seat.code ? "처리 중…" : seat.state === "unknown" ? "목록에서 지우기" : "나가기"}
+            </button>
+          )}
+          {seat.state === "playing" && <small className="online-resume-hint">나가려면 들어가서 기권해 주세요.</small>}
+        </div>
+      ))}
+      {error && <p className="error-message" role="alert">{error}</p>}
+    </div>
   );
 }
 

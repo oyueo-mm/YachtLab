@@ -19,7 +19,7 @@ import { LEDGER, checkPolicy } from "./policy-gate.mjs";
 import { APPROVAL_WORKFLOW, ledgerTrust } from "./policy-trust.mjs";
 import { RELEASE_CONTROLS, gitConfigReader, planRelease, tomlVars } from "./worker-release-plan.mjs";
 import { releaseLock } from "./worker-release-lock.mjs";
-import { livePagesBuild } from "./worker-public-checks.mjs";
+import { livePagesBuild, pagesMatches } from "./worker-public-checks.mjs";
 
 const root = process.env.YL_REPO_ROOT ?? process.cwd();
 const head = process.env.GITHUB_SHA;
@@ -121,7 +121,20 @@ try {
     : "- Automatic releases are currently open.");
   const pages = await livePagesBuild();
   const entered = process.env.PAGES_BUILD ?? "";
-  lines.push(pages === entered ? `- Live Pages build: \`${pages}\` (matches the entered value).` : `- **Live Pages build is \`${pages || "unreadable"}\`, not the entered \`${entered}\`:** the release will stop before writing.`);
+  if (entered) {
+    lines.push(pages === entered ? `- Live Pages build: \`${pages}\` (matches the entered value).` : `- **Live Pages build is \`${pages || "unreadable"}\`, not the entered \`${entered}\`:** the release will stop before writing.`);
+  } else {
+    // DEVOPS-2: no value entered — the release applies the same rule as deploy-online-worker.mjs pagesCompatible():
+    // this commit, an earlier main commit with only docs since, or a later main commit.
+    const prefix = pages.split("-")[0] ?? "";
+    const resolved = /^[0-9a-f]{7,40}$/.test(prefix) ? git("rev-parse", "--verify", "--quiet", `${prefix}^{commit}`) : { status: 1, stdout: "" };
+    const pagesCommit = resolved.status === 0 ? resolved.stdout.trim() : "";
+    const later = /^[0-9a-f]{40}$/.test(pagesCommit) && git("merge-base", "--is-ancestor", head, pagesCommit).status === 0;
+    const compatible = !!pages && (head.startsWith(prefix) || pagesMatches(git, pages, head) || later);
+    lines.push(compatible
+      ? `- Live Pages build: \`${pages}\` (collected; compatible: ${head.startsWith(prefix) ? "this commit" : later ? "a later main commit" : "an earlier main commit with only docs since"}).`
+      : `- **Live Pages build is \`${pages || "unreadable"}\`:** not this commit, a docs-only earlier commit or a later main commit. The release will stop before writing unless Pages catches up.`);
+  }
   if (pages && !head.startsWith(pages.split("-")[0])) lines.push(`- Note: the live Pages build is not this commit \`${head.slice(0, 12)}\`. Check Worker/Pages compatibility.`);
   out(lines);
 } catch (error) {

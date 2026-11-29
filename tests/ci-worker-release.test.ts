@@ -5,9 +5,9 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 // @ts-expect-error plain ESM script without types
-import { GUARDED, POLICY_SWITCHES, RELEASE_CONTROLS, additiveMigration, configChange, deployedCommit, planRelease, releaseRun, workerInputs } from "../scripts/ci/worker-release-plan.mjs";
+import { FILE_LINE_GUARDS, GUARDED, authRegions, PAYOUT_CODE, POLICY_SWITCHES, RELEASE_CONTROLS, additiveMigration, configChange, deployedCommit, destructiveStorageLine, planRelease, releaseRun, workerInputs } from "../scripts/ci/worker-release-plan.mjs";
 // @ts-expect-error plain ESM script without types
-import { releaseLock, reconcilable, LockReadError, LOCK_STEP, MAX_PAGES, PER_PAGE } from "../scripts/ci/worker-release-lock.mjs";
+import { releaseLock, reconcilable, diagnoseLock, LockReadError, LOCK_STEP, MAX_PAGES, PER_PAGE } from "../scripts/ci/worker-release-lock.mjs";
 // @ts-expect-error plain ESM script without types
 import { prepare, verify } from "../scripts/ci/worker-artifact.mjs";
 // @ts-expect-error plain ESM script without types
@@ -34,7 +34,7 @@ describe("release plan", () => {
   /** A source edit that touches no guarded line (RA-SO-4). */
   const plain = (f: string) => ({ before: `// ${f}\nexport const a = 1;\n`, after: `// ${f}\nexport const a = 2;\n` });
   it("skips UI and docs changes", () => {
-    expect(planRelease(["src/App.tsx", "docs/x.md", "package-lock.json"], inputs)).toEqual({ kind: "none", worker: [], guarded: [], vars: [], migrations: [] });
+    expect(planRelease(["src/App.tsx", "docs/x.md", "package-lock.json"], inputs)).toEqual({ kind: "none", worker: [], guarded: [], vars: [], migrations: [], payout: [] });
   });
   it("releases Worker and shared-code changes automatically", () => {
     expect(planRelease(["src/App.tsx", "src/online/room.ts", "src/engine.ts"], [...inputs, "src/engine.ts"], plain)).toMatchObject({ kind: "auto", worker: ["src/online/room.ts", "src/engine.ts"] });
@@ -45,37 +45,69 @@ describe("release plan", () => {
     expect(planRelease(["worker/wrangler.toml"], inputs, broken)).toMatchObject({ kind: "manual" });
     expect(planRelease(["worker/wrangler.toml"], inputs, () => ({ before: null, after: 'name = "x"\n' }))).toMatchObject({ kind: "manual" });
   });
-  it("D-219: pricing/catalog code and the approval ledger are automatic; payout implementation and admin roles stay manual", () => {
-    for (const f of ["src/economy/live/config.ts", "src/economy/live/catalog.ts", "src/economy/live/draw.ts", "src/economy/live/content-items.ts", "src/economy/live/seasons.ts", "worker/src/admin/api.ts", "worker/src/daily-api.ts"]) {
-      expect(planRelease([f], [...inputs, f], plain), f).toMatchObject({ kind: "auto", guarded: [] });
+  it("D-300: pricing, catalog and fingerprinted payout code are automatic (named as payout code); unfingerprinted payout code and admin roles stay manual", () => {
+    for (const f of ["src/economy/live/config.ts", "src/economy/live/catalog.ts", "src/economy/live/draw.ts", "src/economy/live/content-items.ts", "src/economy/live/seasons.ts", "worker/src/daily-api.ts"]) {
+      expect(planRelease([f], [...inputs, f], plain), f).toMatchObject({ kind: "auto", guarded: [], payout: [] });
     }
-    // PR #171 verification H-1: a payout code change can change what is paid without changing a fingerprint
-    for (const f of ["worker/src/economy.ts", "worker/src/grants.ts", "worker/src/retention.ts", "worker/src/admin/grant-port.ts", "src/economy/live/rewards.ts", "src/economy/retention/policy.ts", "src/daily/contract.ts", "worker/src/admin/roles.ts"]) {
-      expect(planRelease([f], [...inputs, f], plain), f).toMatchObject({ kind: "manual", guarded: [f] });
+    // D-300 (owner 2026-11-29): payout code is released automatically; the policy gate (approved fingerprints) and the
+    // guarded lines (payout wiring) are what keep amounts and issuance paths under owner approval
+    for (const f of ["src/economy/live/offline.ts", "src/daily/contract.ts"]) {
+      expect(planRelease([f], [...inputs, f], plain), f).toMatchObject({ kind: "auto", guarded: [], payout: [f] });
+      expect(PAYOUT_CODE.some((re: RegExp) => re.test(f)), f).toBe(true);
     }
+    // PR #198 verification H-1: payout code outside every policy fingerprint (welcome grants, guest wallet policy,
+    // admin payouts) can issue currency without any fingerprint changing: manual
+    for (const f of ["src/economy/live/rewards.ts", "src/economy/retention/policy.ts", "worker/src/economy.ts", "worker/src/grants.ts", "worker/src/retention.ts", "worker/src/admin/grant-port.ts", "worker/src/guest-wallet.ts", "worker/src/offline-play.ts"]) {
+      expect(planRelease([f], [...inputs, f], plain), f).toMatchObject({ kind: "manual", guarded: [f], payout: [] });
+    }
+    expect(planRelease(["worker/src/admin/roles.ts"], [...inputs, "worker/src/admin/roles.ts"], plain)).toMatchObject({ kind: "manual", guarded: ["worker/src/admin/roles.ts"] });
+    // payout wiring inside an automatic payout file stays manual (guarded line)
+    const wiring = { before: "export const x = 1;\n", after: "export const x = 1;\nexport const GRANT_SOURCES = [\"a\", \"b\"];\n" };
+    expect(planRelease(["src/economy/live/offline.ts"], [...inputs, "src/economy/live/offline.ts"], () => wiring)).toMatchObject({ kind: "manual", payout: [] });
     // the ledger is not a Worker input: its entries are judged by their owner approval evidence (policy-trust.mjs)
     expect(planRelease(["docs/operations/policy-approvals.json", "src/online/room.ts"], inputs, plain)).toMatchObject({ kind: "auto", guarded: [] });
     expect(planRelease(["docs/operations/policy-approvals.json"], inputs)).toMatchObject({ kind: "none" });
   });
-  it("D-219: guest wallet and offline payout code is automatic only while its payout switch is off", () => {
-    const toml = (o: Record<string, string>) => `name = "x"\n[vars]\n${Object.entries(o).map(([k, v]) => `${k} = "${v}"`).join("\n")}\n`;
-    const reader = (before: Record<string, string>, after: Record<string, string>) => (f: string) =>
-      f === "worker/wrangler.toml" ? { before: toml(before), after: toml(after) } : plain(f);
-    const off = { GUEST_WALLET: "off", OFFLINE_REWARDS: "off" };
-    const cases: [string, Record<string, string>, boolean][] = [
-      ["worker/src/guest-wallet.ts", off, false], ["worker/src/offline-play.ts", off, false], ["src/economy/live/offline.ts", off, false],
-      ["worker/src/guest-wallet.ts", { ...off, GUEST_WALLET: "on" }, true], ["worker/src/guest-wallet.ts", { ...off, OFFLINE_REWARDS: "on" }, true],
-      ["worker/src/offline-play.ts", { ...off, GUEST_WALLET: "on" }, false], ["worker/src/offline-play.ts", { ...off, OFFLINE_REWARDS: "on" }, true],
-      ["src/economy/live/offline.ts", { ...off, OFFLINE_REWARDS: "on" }, true],
-    ];
-    for (const [f, after, manual] of cases) {
-      expect(planRelease([f], [...inputs, f], reader(off, after)).kind, `${f} ${JSON.stringify(after)}`).toBe(manual ? "manual" : "auto");
-      // a switch on in the ACTIVE release counts too (turning it off in the same commit does not unguard the code)
-      expect(planRelease([f], [...inputs, f], reader(after, off)).kind, `${f} active ${JSON.stringify(after)}`).toBe(manual ? "manual" : "auto");
+  it("D-307: the sign-in and admin re-auth trust boundary is manual, including auth blocks inside index.ts", () => {
+    for (const f of ["worker/src/oidc.ts", "worker/src/accounts-api.ts", "worker/src/admin/api.ts", "worker/src/admin/store.ts", "worker/src/account.ts"]) {
+      expect(planRelease([f], [...inputs, f], plain), f).toMatchObject({ kind: "manual", guarded: [f] });
     }
-    // unreadable config ⇒ guarded (fail closed); no reader ⇒ guarded
-    expect(planRelease(["worker/src/guest-wallet.ts"], [...inputs, "worker/src/guest-wallet.ts"], (f: string) => (f === "worker/wrangler.toml" ? { before: null, after: null } : plain(f))).kind).toBe("manual");
-    expect(planRelease(["worker/src/guest-wallet.ts"], [...inputs, "worker/src/guest-wallet.ts"]).kind).toBe("manual");
+    const real = readFileSync(join(ROOT, "worker/src/index.ts"), "utf8");
+    const edit = (from: string, to: string) => {
+      expect(real).toContain(from);
+      return planRelease(["worker/src/index.ts"], [...inputs, "worker/src/index.ts"], () => ({ before: real, after: real.replace(from, to) })).kind;
+    };
+    // QA probe (PR #206): auth bypasses with no keyword on the changed line are caught by the marked regions
+    expect(edit("        return r.ok && !r.restricted ? m[1] : null;", "        return !r.restricted ? m[1] : null;")).toBe("manual");
+    expect(edit("const ok = await this.store.authenticate(session, Date.now());", "const ok = true || await this.store.authenticate(session, Date.now());")).toBe("manual");
+    expect(edit("(adminSettings(env).accounts.has(userId) ?", "(true ?")).toBe("manual");
+    expect(edit("given.length === token.length && sameText(given, token);", "true;")).toBe("manual");
+    // removing a marker, or an auth identifier anywhere in the file, is manual
+    expect(edit("// release-guard:auth end", "")).toBe("manual");
+    expect(edit("const me = await sessionUser(request, backends);", "const me = { userId: \"u\", restricted: false };")).toBe("manual");
+    // ordinary edits outside the auth blocks stay automatic
+    expect(edit("// Server-verified AI match (Phase 4.5): members only, the room plays the AI seat itself.", "// Server-verified AI match.")).toBe("auto");
+    expect(authRegions(real)).toHaveLength(4);
+    expect(authRegions("// release-guard:auth begin\nx")).toBeNull();
+    expect(FILE_LINE_GUARDS.map((g: { file: RegExp }) => g.file.test("worker/src/index.ts"))).toContain(true);
+  });
+  it("D-301: additive storage code is automatic, destructive storage lines are manual", () => {
+    const add = (line: string) => planRelease(["worker/src/hub.ts"], [...inputs, "worker/src/hub.ts"], () => ({ before: "export {};\n", after: `export {};\n${line}\n` }));
+    for (const line of [
+      'sql.exec("CREATE TABLE IF NOT EXISTS t (k TEXT PRIMARY KEY, v TEXT)");', 'sql.exec("CREATE INDEX IF NOT EXISTS i ON t (v)");',
+      'sql.exec("ALTER TABLE t ADD COLUMN at INTEGER");', 'sql.exec("DELETE FROM t WHERE expires <= ?", now);', 'sql.exec("UPDATE t SET v = ? WHERE k = ?", v, k);',
+      "await this.ctx.storage.delete(key);",
+    ]) expect(add(line), line).toMatchObject({ kind: "auto" });
+    for (const line of [
+      'sql.exec("DROP TABLE t");', 'sql.exec("drop index if exists i");', 'sql.exec("ALTER TABLE t DROP COLUMN v");', 'sql.exec("ALTER TABLE t RENAME TO u");',
+      'sql.exec("DELETE FROM t");', 'sql.exec(`DELETE FROM "t"`);', 'sql.exec("UPDATE t SET v = 0");', "await this.ctx.storage.deleteAll();",
+    ]) {
+      expect(destructiveStorageLine(line), line).toBe(true);
+      expect(add(line), line).toMatchObject({ kind: "manual" });
+    }
+    // an existing destructive line that is unchanged does not guard an unrelated edit
+    const keep = 'sql.exec("DROP TABLE legacy");\n';
+    expect(planRelease(["worker/src/hub.ts"], [...inputs, "worker/src/hub.ts"], () => ({ before: keep + "export const a = 1;\n", after: keep + "export const a = 2;\n" }))).toMatchObject({ kind: "auto" });
   });
   it("D-143: a flag-only edit of the real wrangler.toml is automatic, with the changed variables reported", () => {
     // fixtures flip SOCIAL_V2 and add RETENTION themselves (both "on" in the shipped file since D-205/D-206)
@@ -83,7 +115,7 @@ describe("release plan", () => {
     const flipped = real.replace('SOCIAL_V2 = "off"', 'SOCIAL_V2 = "on"').replace('MAX_ROOMS = "50"', 'MAX_ROOMS = "40"');
     expect(flipped).not.toBe(real);
     const read = () => ({ before: real, after: flipped });
-    expect(planRelease(["worker/wrangler.toml", "src/online/room.ts"], inputs, read)).toEqual({ kind: "auto", worker: ["worker/wrangler.toml", "src/online/room.ts"], guarded: [], vars: ["MAX_ROOMS", "SOCIAL_V2"], migrations: [] });
+    expect(planRelease(["worker/wrangler.toml", "src/online/room.ts"], inputs, read)).toEqual({ kind: "auto", worker: ["worker/wrangler.toml", "src/online/room.ts"], guarded: [], vars: ["MAX_ROOMS", "SOCIAL_V2"], migrations: [], payout: [] });
   });
   it("RA-SO-4: a changed line that reads a security / deletion / payout switch or wires the payout engine is manual", () => {
     const real = readFileSync(join(ROOT, "worker/src/index.ts"), "utf8");
@@ -131,9 +163,10 @@ describe("release plan", () => {
     }
   });
   it("every guarded pattern matches a real Worker input (no dead entries)", async () => {
-    expect(GUARDED).toHaveLength(8);
+    expect(GUARDED).toHaveLength(15);
+    expect(PAYOUT_CODE).toHaveLength(2);
     const real = await workerInputs();
-    for (const re of GUARDED) expect(real.some((f: string) => re.test(f)), String(re)).toBe(true);
+    for (const re of [...GUARDED, ...PAYOUT_CODE]) expect(real.some((f: string) => re.test(f)), String(re)).toBe(true);
   }, 60_000);
   it("reads only this pipeline's release annotation", () => {
     const sha = "ddf208f1800e859afd61d330bd6ae322b207d5c5";
@@ -541,6 +574,24 @@ describe("release lock reconciliation and recovery points (D-215)", () => {
     expect(reconcilable({ locked: true, evidence: [{ ...lock.evidence[0], run: { ...failed, conclusion: "startup_failure" } }] }, active)).toBeNull();
     expect(reconcilable({ locked: false, evidence: [] }, active)).toBeNull();
   });
+  it("D-303: drops evidence runs that started after the active deployment was created (no production change)", () => {
+    const failed = (id: number, created_at: string, extra = {}) => ({ workflow: "deploy-online-worker-auto.yml", run: { id, created_at, status: "completed", conclusion: "failure", run_attempt: 1, head_sha: SHA, ...extra }, reason: `run ${id} ended failure` });
+    const active = { version: "v", message: `git:${"a".repeat(16)} r:3/1`, created_on: "2026-11-29T10:00:00Z" };
+    const lock = { locked: true, evidence: [failed(5, "2026-11-29T11:00:00Z")], recovery: null, manual: { id: 1 } };
+    expect(diagnoseLock(lock, active)).toMatchObject({ lock: { locked: false, manual: { id: 1 } }, cleared: [{ run: { id: 5 } }] });
+    // a run that started before (or within a minute after) the active deployment may have made it: kept
+    for (const at of ["2026-11-29T09:00:00Z", "2026-11-29T10:00:30Z"]) expect(diagnoseLock({ ...lock, evidence: [failed(5, at)] }, active).lock.locked, at).toBe(true);
+    // a rollback, an unrecorded deployment or an unreadable time keeps everything (fail closed)
+    for (const a of [{ ...active, trigger: "rollback" }, { ...active, message: "dashboard" }, { ...active, created_on: undefined }, { ...active, created_on: "soon" }]) {
+      expect(diagnoseLock(lock, a).cleared).toHaveLength(0);
+    }
+    expect(diagnoseLock(lock, { ...active, message: `git:${"a".repeat(40)} actions:3/1` }).cleared).toHaveLength(1); // older recorded format
+    // an unfinished run is kept; the rest of a mixed lock is kept and named
+    expect(diagnoseLock({ ...lock, evidence: [failed(5, "2026-11-29T11:00:00Z", { status: "in_progress" })] }, active).lock.locked).toBe(true);
+    const mixed = diagnoseLock({ ...lock, evidence: [failed(5, "2026-11-29T11:00:00Z"), failed(2, "2026-11-29T09:00:00Z")] }, active);
+    expect(mixed.lock).toMatchObject({ locked: true, reason: "run 2 ended failure", evidence: [{ run: { id: 2 } }] });
+    expect(diagnoseLock({ locked: false, evidence: [] }, active).cleared).toHaveLength(0);
+  });
   it("reads the complete short annotation only", () => {
     expect(releaseRun(`git:${SHA.slice(0, 16)} r:46181152673/1`)).toEqual({ commit: SHA.slice(0, 16), run: 46181152673, attempt: 1 });
     for (const m of [`git:${SHA.slice(0, 16)} r:4618115267`.slice(0, 30), `git:${SHA} actions:46181152673/1`, `git:${SHA.slice(0, 16)} r:0/1`, null]) expect(releaseRun(m)).toBeNull();
@@ -724,7 +775,7 @@ describe("automatic release orchestrator", () => {
     const s = JSON.parse(process.env.FAKE_STATE);
     globalThis.fetch = async (url) => {
       const u = String(url);
-      const body = u.includes("api.cloudflare.com") ? { success: true, result: { deployments: [{ id: "d", versions: [{ percentage: 100, version_id: "a765423b-ffd4-4197-8c3c-a205378ea6cf" }], annotations: { "workers/message": s.message, ...(s.trigger ? { "workers/triggered_by": s.trigger } : {}) } }] } }
+      const body = u.includes("api.cloudflare.com") ? { success: true, result: { deployments: [{ id: "d", ...(s.created_on ? { created_on: s.created_on } : {}), versions: [{ percentage: 100, version_id: "a765423b-ffd4-4197-8c3c-a205378ea6cf" }], annotations: { "workers/message": s.message, ...(s.trigger ? { "workers/triggered_by": s.trigger } : {}) } }] } }
         : u.includes("version.json") ? { build: s.pages }
         : u.endsWith("/approvals") ? ((s.approvals ?? {})[u.split("/actions/runs/")[1].split("/")[0]] ?? [])
         : u.includes("/actions/runs/") && !u.split("/actions/runs/")[1].includes("/") ? ((s.runs ?? {})[u.split("/actions/runs/")[1]] ?? null)
@@ -891,6 +942,17 @@ describe("automatic release orchestrator", () => {
       expect(stopped.code).toBe(1); expect(stopped.text).toContain("Automatic releases are stopped"); expect(stopped.released).toBeNull();
     }
   });
+  it("D-303: a failed run that started after the active deployment changed nothing; the lock is diagnosed open and the release proceeds", async () => {
+    const r = repo(); r.setMain(r.shared);
+    const pages = r.shared.slice(0, 7) + "-x";
+    const failed = { id: 5, head_sha: r.ui, status: "completed", conclusion: "failure", created_at: "2026-11-28T01:00:00Z", run_attempt: 1 };
+    const out = run(r, r.shared, { message: msg(r.base), created_on: "2026-11-28T00:00:00Z", pages, auto: [failed] }, {}, await artifact(r, r.shared));
+    expect(out.code, out.text).toBe(0);
+    expect(out.text).toContain("Release lock diagnosed (D-303): run 5 ended failure");
+    expect(out.released).toMatchObject({ sha: r.shared });
+    const before = run(r, r.shared, { message: msg(r.base), created_on: "2026-11-28T02:00:00Z", pages, auto: [failed] }, {}, await artifact(r, r.shared));
+    expect(before.code).toBe(1); expect(before.text).toContain("Automatic releases are stopped"); expect(before.released).toBeNull();
+  });
   it("D-215: the lock step checks only the lock and never releases", async () => {
     const r = repo(); r.setMain(r.shared);
     const open = run(r, r.shared, { message: msg(r.base), pages: "zzzzzzz-x" }, {}, "", ["lock"]);
@@ -972,7 +1034,7 @@ describe("release step annotation match (INT-1 run 46181152673)", () => {
     const message = `git:${head.slice(0, 16)} r:46181152673/1`;
     const out = spawnSync(process.execPath, ["--import", preload(reported(message), first ? first(head) : "old", second, `${head.slice(0, 7)}-x`), DEPLOY], {
       cwd: dir, encoding: "utf8",
-      env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: "0".repeat(32), CLOUDFLARE_API_TOKEN: "t", GITHUB_SHA: head, GITHUB_RUN_ID: "46181152673", GITHUB_RUN_ATTEMPT: "1", PAGES_BUILD: `${head.slice(0, 7)}-x`, EXPECTED_WORKER_VERSION: "692e00a4-0000-4000-8000-000000000000", WORKER_BUNDLE: join(dir, "bundle.js"), WORKER_BUNDLE_SHA256: sha, GITHUB_STEP_SUMMARY: join(dir, "summary.md"), RELEASE_RECORD: join(dir, "record.json") },
+      env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: "0".repeat(32), CLOUDFLARE_API_TOKEN: "t", GITHUB_SHA: head, GITHUB_RUN_ID: "46181152673", GITHUB_RUN_ATTEMPT: "1", PAGES_BUILD: `${head.slice(0, 7)}-x`, EXPECTED_WORKER_VERSION: "692e00a4-0000-4000-8000-000000000000", WORKER_BUNDLE: join(dir, "bundle.js"), WORKER_BUNDLE_SHA256: sha, GITHUB_STEP_SUMMARY: join(dir, "summary.md"), RELEASE_RECORD: join(dir, "record.json"), YL_RETRY_MS: "1", YL_SETTLE_MS: "1", YL_RECHECK_MS: "1" },
     });
     const recordFile = join(dir, "record.json");
     return { code: out.status, text: out.stdout + out.stderr, wrote: existsSync(join(dir, "wrote")), record: existsSync(recordFile) ? JSON.parse(readFileSync(recordFile, "utf8")) : null };
@@ -1032,5 +1094,90 @@ describe("release step annotation match (INT-1 run 46181152673)", () => {
       expect(out.text).toContain("could not be matched to this run");
       expect(out.text).toContain("A write was attempted");
     }
+  });
+});
+
+describe("D-302 write retry and D-304 automatic rollback (release step)", () => {
+  const DEPLOY = join(ROOT, "scripts/ci/deploy-online-worker.mjs");
+  const PREV_VERSION = "692e00a4-0000-4000-8000-000000000000";
+  /** A repository with the previous release commit and the candidate; a fake wrangler and Cloudflare share a state file. */
+  function setup(migrate = false) {
+    const dir = mkdtempSync(join(tmpdir(), "yl-rb-"));
+    const sh = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8" }).trim();
+    sh("init", "-q", "-b", "main"); sh("config", "user.email", "t@example.test"); sh("config", "user.name", "t");
+    mkdirSync(join(dir, "worker"));
+    writeFileSync(join(dir, "worker/wrangler.toml"), 'name = "x"\n[[migrations]]\ntag = "v1"\nnew_sqlite_classes = ["A"]\n');
+    sh("add", "-A"); sh("commit", "-qm", "prev");
+    const prev = sh("rev-parse", "HEAD");
+    if (migrate) writeFileSync(join(dir, "worker/wrangler.toml"), 'name = "x"\n[[migrations]]\ntag = "v1"\nnew_sqlite_classes = ["A"]\n[[migrations]]\ntag = "v2"\nnew_sqlite_classes = ["B"]\n');
+    writeFileSync(join(dir, "a.txt"), "a"); sh("add", "-A"); sh("commit", "-qm", "candidate");
+    const head = sh("rev-parse", "HEAD");
+    const bare = mkdtempSync(join(tmpdir(), "yl-rb-origin-")); execFileSync("git", ["init", "-q", "--bare"], { cwd: bare });
+    sh("remote", "add", "origin", bare); sh("push", "-q", "origin", "main");
+    mkdirSync(join(dir, "node_modules/.bin"), { recursive: true });
+    // deploy: fails without writing while FAIL_WRITES > calls so far; rollback: restores the previous deployment
+    writeFileSync(join(dir, "node_modules/.bin/wrangler"), `#!/bin/sh
+echo "$1" >> "${dir}/calls.txt"
+n=$(grep -c deploy "${dir}/calls.txt")
+if [ "$1" = deploy ]; then
+  if [ "$n" -le "\${FAIL_WRITES:-0}" ]; then exit 1; fi
+  echo deployed > "${dir}/state"; exit 0
+fi
+if [ "$1" = rollback ]; then echo rolledback > "${dir}/state"; exit 0; fi
+exit 2
+`, { mode: 0o755 });
+    writeFileSync(join(dir, "bundle.js"), "export default {};\n");
+    return { dir, prev, head, sha: createHash("sha256").update(readFileSync(join(dir, "bundle.js"))).digest("hex") };
+  }
+  const preload = (dir: string, prev: string, message: string) => `data:text/javascript,${encodeURIComponent(`
+    const { readFileSync, existsSync } = await import("node:fs");
+    const state = () => (existsSync(${JSON.stringify(dir + "/state")}) ? readFileSync(${JSON.stringify(dir + "/state")}, "utf8").trim() : "none");
+    const dep = (id, v, m, trigger) => ({ success: true, result: { deployments: [{ id, created_on: "2026-11-29T00:00:00Z", versions: [{ percentage: 100, version_id: v }], annotations: { "workers/message": m, ...(trigger ? { "workers/triggered_by": trigger } : {}) } }] } });
+    globalThis.fetch = async (url) => {
+      const u = String(url), st = state();
+      const body = u.includes("/deployments") ? (st === "deployed" ? dep("a466a37a-c7d5-4438-af9c-e82c33049750", "f61d242a-7878-4956-89b2-65a906862445", ${JSON.stringify(message)})
+            : st === "rolledback" ? dep("b466a37a-c7d5-4438-af9c-e82c33049750", ${JSON.stringify(PREV_VERSION)}, "rollback r:5/1", "rollback")
+            : dep("11111111-1111-4111-8111-111111111111", ${JSON.stringify(PREV_VERSION)}, ${JSON.stringify(`git:${prev.slice(0, 16)} r:4/1`)}))
+        : u.includes("version.json") ? { build: "pagesbuild" }
+        : u.endsWith("/healthz") ? { ok: !(process.env.UNHEALTHY && st === "deployed") }
+        : u.endsWith("/api/features") ? { signIn: true, economy: true }
+        : u.endsWith("/api/auth/config") ? { google: true } : null;
+      return new Response(JSON.stringify(body), { status: body ? 200 : 404 });
+    };`)}`;
+  const release = (opts: { migrate?: boolean, env?: Record<string, string> } = {}) => {
+    const { dir, prev, head, sha } = setup(opts.migrate);
+    const message = `git:${head.slice(0, 16)} r:5/1`;
+    const out = spawnSync(process.execPath, ["--import", preload(dir, prev, message).replace("pagesbuild", `${head.slice(0, 7)}-x`), DEPLOY], {
+      cwd: dir, encoding: "utf8",
+      env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: "0".repeat(32), CLOUDFLARE_API_TOKEN: "t", GITHUB_SHA: head, GITHUB_RUN_ID: "5", GITHUB_RUN_ATTEMPT: "1", WORKER_BUNDLE: join(dir, "bundle.js"), WORKER_BUNDLE_SHA256: sha, GITHUB_STEP_SUMMARY: join(dir, "summary.md"), RELEASE_RECORD: join(dir, "record.json"), YL_RETRY_MS: "1", YL_SETTLE_MS: "1", YL_RECHECK_MS: "1", ...opts.env },
+    });
+    const calls = existsSync(join(dir, "calls.txt")) ? readFileSync(join(dir, "calls.txt"), "utf8").split("\n").filter(Boolean) : [];
+    return { code: out.status, text: out.stdout + out.stderr, calls, record: JSON.parse(readFileSync(join(dir, "record.json"), "utf8")) };
+  };
+  it("D-302: retries a write Cloudflare provably did not take, then releases", () => {
+    const out = release({ env: { FAIL_WRITES: "2" } });
+    expect(out.code, out.text).toBe(0);
+    expect(out.calls).toEqual(["deploy", "deploy", "deploy"]);
+    expect(out.record).toMatchObject({ outcome: "released", writeAttempts: 3 });
+  });
+  it("D-302: gives up after three attempts, and never retries a release with a Durable Object migration", () => {
+    const stuck = release({ env: { FAIL_WRITES: "9" } });
+    expect(stuck.code).toBe(1); expect(stuck.calls).toEqual(["deploy", "deploy", "deploy"]); expect(stuck.record).toMatchObject({ outcome: "not-written" });
+    const migrating = release({ migrate: true, env: { FAIL_WRITES: "9" } });
+    expect(migrating.code).toBe(1); expect(migrating.calls).toEqual(["deploy"]); expect(migrating.record).toMatchObject({ outcome: "not-written", writeAttempts: 1 });
+  });
+  it("D-304: rolls its own release back when the health checks keep failing", () => {
+    const out = release({ env: { UNHEALTHY: "1" } });
+    expect(out.code).toBe(1);
+    expect(out.calls).toEqual(["deploy", "rollback"]);
+    expect(out.record).toMatchObject({ outcome: "rolled-back", rollbackVersion: PREV_VERSION });
+    expect(out.text).toContain("Automatic rollback (D-304)");
+    expect(out.text).toContain("stay stopped until a manual release");
+  });
+  it("D-304: no rollback when switched off or when the release changes Durable Object migrations", () => {
+    const off = release({ env: { UNHEALTHY: "1", WORKER_AUTO_ROLLBACK: "off" } });
+    expect(off.code).toBe(1); expect(off.calls).toEqual(["deploy"]); expect(off.record).toMatchObject({ outcome: "released-checks-failed" });
+    const migrating = release({ migrate: true, env: { UNHEALTHY: "1" } });
+    expect(migrating.code).toBe(1); expect(migrating.calls).toEqual(["deploy"]); expect(migrating.record.rollback).toContain("Durable Object migrations");
   });
 });

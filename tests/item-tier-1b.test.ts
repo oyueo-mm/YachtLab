@@ -51,6 +51,9 @@ export const ITEM_1B: Record<string, [string, string]> = {
   "emote.cake": ["epic", "common"],
 };
 
+/** ITEM-2 (NEXT-2 §4) later moved two of these again; the 1-B record above stays as history (tests/item-tier-2.test.ts). */
+const NOW: Record<string, string> = { "dice.sakura": "legendary", "board.sakura": "legendary" };
+
 function sql(): EconSql & { db: DatabaseSync } {
   const db = new DatabaseSync(":memory:");
   return {
@@ -80,15 +83,15 @@ describe("ITEM-1B 등급 재조정", () => {
     for (const [id, [, after]] of Object.entries(ITEM_1B)) {
       const item = itemById(id);
       expect(item, id).not.toBeNull();
-      expect(item!.tier, id).toBe(after);
+      expect(item!.tier, id).toBe(NOW[id] ?? after);
       expect(item!.acquisition, id).toBe("either");
       expect(item!.maxLevel, id).toBe(3);
     }
   });
 
-  it("지정되지 않은 상품은 그대로다 (심해 신화 유지, 심연 전설 유지)", () => {
+  it("지정되지 않은 상품은 그대로다 (심해 신화 유지, 심연은 ITEM-2에서 신화)", () => {
     expect(itemById("board.deep_sea")!.tier).toBe("mythic");
-    expect(itemById("dice.abyss")!.tier).toBe("legendary");
+    expect(itemById("dice.abyss")!.tier).toBe("mythic"); // ITEM-2: 전설 → 신화
     expect(itemById("emote.handshake")!.tier).toBe("common");
     expect(itemById("emote.fire")!.tier).toBe("common");
     expect(itemById("emote.crown")!.tier).toBe("legendary");
@@ -118,7 +121,8 @@ describe("ITEM-1B 등급 재조정", () => {
       expect(itemById(id)!.drawExcluded, id).toBe(true);
       expect([...mythic, ...legendary], id).not.toContain(id);
     }
-    expect(ITEMS.filter((i) => i.tier === "mythic").every((i) => i.acquisition === "either")).toBe(true);
+    // D-035 (mythic = coins or gems), except the gems-only board.aurora kept by ITEM-2 (D-340).
+    expect(ITEMS.filter((i) => i.tier === "mythic" && i.acquisition !== "either").map((i) => i.id)).toEqual(["board.aurora"]);
   });
 
   it("기존 보유자의 소유권과 강화 단계는 그대로이고, 다음 강화는 새 등급 비용으로 계산된다", () => {
