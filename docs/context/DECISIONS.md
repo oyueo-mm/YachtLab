@@ -1931,3 +1931,15 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 ## D-406. 말풍선 E안 구현은 upgradeRev 4 + CATALOG_REV 4, 기존 강화 비용 규칙을 따른다 (2026-11-29, NEXT-2 소셜·꾸미기, #220)
 
 **상태: 적용(PR).** 원문은 PR #220 본문.
+
+## D-353. 관리자 2단계 인증은 Google 회원 로그인 + 관리자 전용 WebAuthn 패스키(UV 필수, ES256/RS256, attestation none, 공개키만 저장)로 한다. Google 재인증 티켓 경로는 fail closed로 유지하고, TOTP는 서버 비밀 보관·피싱 취약으로 채택하지 않는다. 패스키 추가·삭제는 매번 새 패스키 확인(step-up)을 요구한다. (2026-11-29, ADMIN-2, #228)
+
+**상태: 적용(PR, 관리자 쓰기 off).** 원문은 `docs/context/tasks/ADMIN-2.json`과 PR #228 본문.
+
+## D-354. 최초 패스키 등록과 전체 분실 복구는 OWNER만 설정하는 Cloudflare 시크릿 `ADMIN_PASSKEY_ENROLL` 1회용 코드로 한다. 새 코드로 등록하면 한 트랜잭션에서 기존 패스키·관리자 세션·챌린지·재인증 티켓을 무효화하고 코드 해시 사용을 기록한다. (2026-11-29, ADMIN-2, #228)
+
+**상태: 적용(PR, 시크릿 미설정 시 등록 닫힘).** 원문은 `docs/context/tasks/ADMIN-2.json`과 PR #228 본문.
+
+## D-451. 관리자 화면은 Worker 자체 주소 `/admin/`에서 컴파일 번들로 제공한다(엄격 CSP). `/api/admin/*`과 관리자 세션은 같은 origin 요청만 받고 그 밖은 CORS 없는 404(OPTIONS 포함), RP ID는 Worker 호스트. 게임 사이트 `#admin`은 안내만 한다. (2026-11-29, ADMIN-2, #228)
+
+**상태: 적용(PR).** 원문은 `docs/context/tasks/ADMIN-2.json`과 PR #228 본문.
