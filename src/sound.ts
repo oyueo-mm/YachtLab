@@ -33,6 +33,7 @@ export type Sfx =
   | "yachtHit"
   /** A large straight just came up: five rising notes, in step with the dice lighting up (softer and shorter than the yacht). */
   | "straightHit"
+  | "fullHit"
   /** Upper-section bonus (+35): a coin clink and a rising three-note chime. */
   | "bonusHit"
   /** Multi-player: first place shared with others. */
@@ -169,6 +170,7 @@ const busOf = (name: Sfx): SfxBus => {
     case "yacht":
     case "yachtHit":
     case "straightHit":
+    case "fullHit":
     case "bonusHit":
     case "achievement":
     case "win":
@@ -1246,6 +1248,11 @@ function dispatch(audio: BaseAudioContext, rawOut: AudioNode, name: Sfx, options
     case "fxFanfare":
       notes(audio, out, t, [523.25, 659.25, 783.99, 1046.5], 0.07, 0.18, 0.1, "square");
       tone(audio, out, t + 0.3, 1046.5, 0.45, 0.06, "triangle");
+      break;
+    case "fullHit": // full house (NEXT-2 §5): the triple's note and the pair's note meet in one short chord — lighter than the straight
+      tone(audio, out, t, 392, 0.14, 0.1, "triangle");
+      tone(audio, out, t + 0.12, 523.25, 0.14, 0.1, "triangle");
+      [392, 523.25, 659.25].forEach((f) => tone(audio, out, t + 0.3, f, 0.32, 0.06, "sine"));
       break;
     case "straightHit": // large straight: five quick rising notes (in step with the dice glow), no chord tail
       [523.25, 587.33, 659.25, 783.99, 880].forEach((f, i) => tone(audio, out, t + i * STRAIGHT_STEP_S, f, 0.16, 0.12, "triangle"));

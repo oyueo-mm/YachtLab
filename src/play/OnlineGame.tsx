@@ -18,7 +18,7 @@ import { FirstTurnGuide, hasRecordedFirstScore, markFirstScoreRecorded } from ".
 import { beatDeviceScore, behindAfterNine, nearYacht, ScoreTotal } from "../ui/GameMoments";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Copy, Crown, Dices, Flag, LogOut, Play, RotateCcw, Share2, UserRound, Wifi, WifiOff, X } from "lucide-react";
-import { names, type Category, type Game } from "../engine";
+import type { Category, Game } from "../engine";
 import { useGameShortcuts } from "../ui/shortcuts";
 import { useBgmScene } from "../audio/useBgm";
 import { DiceArea } from "../DiceArea";
@@ -117,7 +117,6 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [showGuide, setShowGuide] = useState(() => !hasRecordedFirstScore());
-  const [feedback, setFeedback] = useState("");
   const [copied, setCopied] = useState<"code" | "link" | null>(null);
   const lastCopy = useRef(0);
   const [intro, setIntro] = useState(quickIntro);
@@ -189,7 +188,6 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
           }
           setKeep(hold.keep);
         };
-        const nameOf = (id: string) => next.players.find((p) => p.playerId === id)?.name ?? "";
         if (prev && prev.matchId !== next.matchId) {
           // Rematch: a new match in the same room. Nothing from the previous match carries over.
           live = false;
@@ -198,7 +196,6 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
           lastDice.current = [1, 2, 3, 4, 5];
           for (const p of next.players) announced.current.add(p.playerId);
           clearScoreFx();
-          setFeedback("");
           setMilestones({ best: false, comeback: false });
           wasBehind.current = false;
           setError("");
@@ -225,19 +222,13 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
               const fxl = itemById(lk.fx)?.look.fx;
               if (fxl && (e.playerId === me || settingsRef.current.opponentFx)) setYachtFx({ fx: fxl, level: lk.fxLv, seed: `${next.matchId}-${e.seq}`, kind: e.category === "large" ? "large" : "yacht" });
               if (mine) announceScore(e.dice.map((value, id) => ({ id, value })), e.category, { event: `${next.matchId}:${e.seq}`, owner: e.playerId, points: e.points });
-              setFeedback(`${e.playerId === me ? "나" : nameOf(e.playerId)} · ${names[e.category]} ${e.points}점 기록`);
             } else if (e.type === "categoryScored" && mine) {
               // The dice that made the combination rise (3D) — same effect as offline play.
               announceScore(e.dice.map((value, id) => ({ id, value })), e.category, { event: `${next.matchId}:${e.seq}`, owner: e.playerId, points: e.points });
-              setFeedback(`${e.playerId === me ? "나" : nameOf(e.playerId)} · ${names[e.category]} ${e.points}점 기록${e.auto ? " (시간 초과 자동 기록)" : ""}`);
-            } else if (e.type === "roundStarted" && e.round > 1) {
-              setFeedback(`${e.round}라운드 시작`);
             } else if (e.type === "playerJoined" && e.playerId !== me && !announced.current.has(e.playerId)) {
               // A new player entered while this screen was open (not a reconnect, not the first load).
               announced.current.add(e.playerId);
               playSfx("join");
-            } else if (e.type === "playerForfeited") {
-              setFeedback(e.reason === "timeout" ? `${nameOf(e.playerId)} 님의 제한 시간이 지났어요.` : e.reason === "left" ? `${nameOf(e.playerId)} 님이 돌아오지 않아 기권 처리됐어요.` : `${nameOf(e.playerId)} 님이 기권했어요.`);
             }
           }
         }
@@ -473,8 +464,14 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
   // receipt settles, so a rematch in the same room shows the server's balance without going home.
   useAccountRefreshAfterMatch(server, view?.matchId ?? null, finished && !!me);
   const screenVisible = useContext(ActivityVisible);
-  // A3 0-point notice: only my own seat in a 1:1 match; reconnect/resync catch-up is ignored (syncKey).
-  const [zeroNotice, clearZero] = useZeroScoreNotice(players.length === 2 ? game.cards : [], (seat) => (me && seat === meIndex ? {} : null), syncKey);
+  // A3 0-point notice — NEXT-2 §6: every player's 0-point record (mine, the opponent's, the server AI's,
+  // larger rooms), told apart by name and table colour; reconnect/resync catch-up is ignored (syncKey).
+  const [zeroNotice, clearZero] = useZeroScoreNotice(
+    players.map((x) => x.card),
+    (seat) => (me && seat === meIndex ? { tone: "me" } : { who: players[seat]?.name, tone: toneOf(seat, false, meIndex) }),
+    syncKey,
+  );
+  const zeroToast = <ZeroScoreToast notice={zeroNotice} onDone={clearZero} />;
 
 
   if (!seat) return null;
@@ -663,6 +660,7 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
     return (
       <>
         <MultiTable
+          zero={zeroToast}
           view={view}
           code={code}
           me={me?.playerId ?? ""}
@@ -690,7 +688,6 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
           can={can}
           canRoll={canRoll}
           remaining={remaining}
-          feedback={feedback}
           showGuide={showGuide && status === "online" && !rolling}
           milestones={milestones}
           celebration={celebration}
@@ -743,7 +740,7 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
             {...gesture}
           >
             <Celebrate value={celebration} />
-            <ZeroScoreToast notice={zeroNotice} onDone={clearZero} />
+            {zeroToast}
             <BonusMoments scope={view.matchId} players={players.map((x) => ({ id: x.playerId, name: x.name, card: x.card, mine: x.playerId === me?.playerId, look: looks[x.playerId] }))} />
             <BoardFx itemId={stage.look?.board} level={stage.look?.boardLv ?? 1} host={boardRef} />
             <SynergyFx dice={stage.look?.dice} board={stage.look?.board} level={Math.min(stage.look?.diceLv ?? 1, stage.look?.boardLv ?? 1)} host={boardRef} />
@@ -830,11 +827,6 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
             <MobileScoreSheet onClose={() => setMobileScoreOpen(false)}>
               <MobileQuickScore cards={game.cards} dice={game.dice} rolls={rolling ? 0 : rolls} current={turnIndex} labels={labels} canScore={can} onScore={record} />
             </MobileScoreSheet>
-          )}
-          {feedback && (
-            <p className="game-feedback" role="status" key={feedback}>
-              {feedback}
-            </p>
           )}
           <ErrorMessage message={error} />
         </div>

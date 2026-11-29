@@ -13,7 +13,7 @@ import { fromReplay } from "../review/sources";
 import { nearYacht, ScoreTotal } from "../ui/GameMoments";
 import { useEffect, useRef, useState } from "react";
 import { Dices, RotateCcw, ChevronRight, History, SlidersHorizontal } from "lucide-react";
-import { categories, createGame, transition, total, names, type Category } from "../engine";
+import { categories, createGame, transition, total, type Category } from "../engine";
 import { type Algorithm, type Decision } from "../ai";
 import { runJob, createDecisionSession } from "../client";
 import { DiceArea } from "../DiceArea";
@@ -113,8 +113,7 @@ export default function HumanGame({
   const stateRef = useRef(state);
   stateRef.current = state;
   const [aiTurn, setAiTurn] = useState(0),
-    [caption, setCaption] = useState(""),
-    [gameFeedback, setGameFeedback] = useState("");
+    [caption, setCaption] = useState("");
   const [showGuide, setShowGuide] = useState(() => !hasRecordedFirstScore());
   const [resultInput, setResultInput] = useState<ResultInput | null>(null);
   const [rollEvent, setRollEvent] = useState(0);
@@ -166,7 +165,6 @@ export default function HumanGame({
       } else if (offlineRewardsOn()) setOffline(noTicketOutcome());
     }
     if (action.type === "roll") setRollEvent((n) => n + 1);
-    if (action.type === "score") setGameFeedback(labels[before.player] + " · " + names[action.category] + " " + (next.cards[before.player][action.category] ?? 0) + "점 기록");
     stateRef.current = next;
     setState(next);
     if (before.player !== aiSeat && next.player === aiSeat) setAiTurn((n) => n + 1);
@@ -226,7 +224,6 @@ export default function HumanGame({
     setState(fresh);
     setAiTurn((n) => n + 1); // re-arm the AI even when it is seat 0 and moves first
     setCaption("");
-    setGameFeedback("");
     setResultInput(null);
     setMobileScoreOpen(false);
     setAiPreviewCategory(null);
@@ -243,7 +240,7 @@ export default function HumanGame({
   const diceSeat = momentOwner !== null && state.rolls === 0 ? Number(momentOwner) : state.player;
   const outcome = state.done ? (state.winner === "draw" ? "draw" : state.winner === humanSeat ? "win" : "lose") : null;
   const celebration = useGameSounds(state.cards, state.done, outcome);
-  const [zeroNotice, clearZero] = useZeroScoreNotice(state.cards, (seat) => (seat === humanSeat ? {} : null), record.current.metadata.id);
+  const [zeroNotice, clearZero] = useZeroScoreNotice(state.cards, (seat) => (seat === humanSeat ? { tone: "me" } : { who: labels[seat], tone: "opp" }), record.current.metadata.id);
   const recordScore = (category: Category) => {
     if (!can || state.rolls === 0 || state.cards[humanSeat][category] !== undefined) return;
     act({ type: "score", category });
@@ -384,11 +381,6 @@ export default function HumanGame({
             <MobileScoreSheet onClose={() => setMobileScoreOpen(false)}>
               <MobileQuickScore cards={state.cards} dice={state.dice} rolls={rolling ? 0 : state.rolls} current={state.player} labels={labels} canScore={can} onScore={recordScore} />
             </MobileScoreSheet>
-          )}
-          {gameFeedback && (
-            <p className="game-feedback" role="status" key={gameFeedback}>
-              {gameFeedback}
-            </p>
           )}
           <ErrorMessage message={error} />
           {error && state.player === aiSeat && !state.done && (

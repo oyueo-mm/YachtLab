@@ -24,6 +24,8 @@ export const GRAINS: Record<string, Grain> = {
   "metal-brush-dark": { w: 400, h: 200, type: "fractalNoise", freq: ".002 .7", oct: 2, seed: 12, rgb: [0, 0, 0], a: [-0.9, 0.42] },
   "ice-frost": { w: 300, h: 300, type: "fractalNoise", freq: `${5 / 300}`, oct: 4, seed: 5, rgb: [0.85, 0.97, 1], a: [0.6, -0.24] },
   "ice-crack": { w: 360, h: 360, type: "fractalNoise", freq: `${5 / 360}`, oct: 3, seed: 13, rgb: [0.88, 1, 1], a: [0, 0], band: { width: 1, alpha: 0.3 } },
+  // FX-2 §5.2: cooled basalt — dark pitted rock under the glowing crack network (Lv.1 surface)
+  "lava-rock": { w: 240, h: 240, type: "fractalNoise", freq: ".55", oct: 3, seed: 29, rgb: [0.04, 0.015, 0.01], a: [1.1, -0.42] },
   "lava-crack": { w: 380, h: 380, type: "fractalNoise", freq: `${4 / 380} ${6 / 380}`, oct: 4, seed: 21, rgb: [1, 0.45, 0.12], a: [0, 0], band: { width: 1, alpha: 0.5 } },
   sand: { w: 160, h: 160, type: "fractalNoise", freq: ".95", oct: 2, seed: 17, rgb: [1, 0.9, 0.7], a: [0.6, -0.26] },
 };

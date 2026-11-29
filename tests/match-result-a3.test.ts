@@ -336,5 +336,9 @@ describe("A3 local (observer) view and named zero notices", () => {
   });
   it("names the player on a shared device", () => {
     expect(zeroScoreNotice("large", { large: 0 }, "k", "가람").title).toBe("가람 · 라지 스트레이트 0점 기록");
+    // NEXT-2 §6: another player's record carries their table colour; mine needs no name
+    expect(zeroScoreNotice("yacht", { yacht: 0 }, "k2", "상대", "opp")).toMatchObject({ title: "상대 · 요트 0점 기록", tone: "opp", who: "상대" });
+    expect(zeroScoreNotice("yacht", { yacht: 0 }, "k3", undefined, "me")).toMatchObject({ title: "요트 0점 기록", tone: "me" });
+    expect(zeroScoreNotice("yacht", { yacht: 0 }, "k4")).not.toHaveProperty("tone");
   });
 });

@@ -1352,3 +1352,86 @@
   .online-game .score-summary:has(.social-seat) > .round,
   .online-game .social-seat > strong { display: none; }
 }
+
+/* ---------- full house moment (NEXT-2 §5): the triple and the pair join — between a plain score and the straight ---------- */
+.full-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 14px;
+  pointer-events: none; /* never blocks the dice, the roll button or the score sheet */
+  border-radius: inherit;
+  --full-c: #f08c00;
+  animation: full-glow 0.95s ease-out both;
+}
+.full-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.35);
+  animation: straight-label 0.95s ease-out both;
+}
+.full-group {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  box-shadow: 0 0 0 2px transparent;
+}
+.full-group.triple { animation: full-in-left 0.95s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.full-group.pair { animation: full-in-right 0.95s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.full-die svg { width: 28px; height: 28px; border-radius: 7px; background: #fff; display: block; }
+.full-join {
+  width: 10px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--full-c);
+  opacity: 0;
+  animation: full-join 0.95s ease-out both;
+}
+@keyframes full-in-left {
+  0% { transform: translateX(-26px); opacity: 0; box-shadow: 0 0 0 2px var(--full-c); }
+  35% { transform: translateX(0); opacity: 1; box-shadow: 0 0 0 2px var(--full-c); }
+  60% { transform: translateX(6px); box-shadow: 0 0 0 2px var(--full-c), 0 0 14px var(--full-c); }
+  100% { transform: translateX(5px); opacity: 1; box-shadow: 0 0 0 2px color-mix(in srgb, var(--full-c) 40%, transparent); }
+}
+@keyframes full-in-right {
+  0%, 15% { transform: translateX(26px); opacity: 0; box-shadow: 0 0 0 2px var(--full-c); }
+  45% { transform: translateX(0); opacity: 1; box-shadow: 0 0 0 2px var(--full-c); }
+  60% { transform: translateX(-6px); box-shadow: 0 0 0 2px var(--full-c), 0 0 14px var(--full-c); }
+  100% { transform: translateX(-5px); opacity: 1; box-shadow: 0 0 0 2px color-mix(in srgb, var(--full-c) 40%, transparent); }
+}
+@keyframes full-join {
+  0%, 50% { opacity: 0; transform: scaleX(0.2); }
+  62% { opacity: 1; transform: scaleX(1.6); }
+  100% { opacity: 0.8; transform: scaleX(1); }
+}
+@keyframes full-glow {
+  0%, 45% { box-shadow: inset 0 0 0 0 transparent; }
+  62% { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--full-c) 60%, transparent), inset 0 0 24px color-mix(in srgb, var(--full-c) 18%, transparent); }
+  100% { box-shadow: inset 0 0 0 0 transparent; }
+}
+.full-flash.static,
+.full-flash.static * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .full-flash,
+  .full-flash * { animation: none !important; }
+}
+/* Board themes: the join takes the board's own light (lava, aurora band, neon, gold…). */
+.bd-volcano .full-flash { --full-c: #ff5a1f; }
+.bd-aurora .full-flash { --full-c: #3ee6b0; }
+.bd-neon .full-flash { --full-c: #ff3bd4; }
+.bd-gold .full-flash { --full-c: #f5c542; }
+.bd-space .full-flash, .bd-deepsea .full-flash { --full-c: #7aa2ff; }
+.bd-storm .full-flash { --full-c: #c7d8ff; }
+.bd-sakura .full-flash, .bd-flowers .full-flash { --full-c: #ff8fb8; }
+.bd-ocean .full-flash, .bd-ice .full-flash { --full-c: #4fc3f7; }
+.bd-forest .full-flash, .bd-meadow .full-flash { --full-c: #7bd36b; }
+/* Upgrade levels: Lv.2 adds a glowing seam where the groups join; Lv.3 also makes the board answer (BoardFxLayer "full"). */
+:is([data-board-fx="lv2"], [data-board-fx="lv3"]) .full-flash .full-join { width: 14px; box-shadow: 0 0 8px 2px var(--full-c); }
+:is([data-board-fx="lv2"], [data-board-fx="lv3"]) .full-flash .full-row { box-shadow: 0 0 0 1px color-mix(in srgb, var(--full-c) 50%, transparent); }

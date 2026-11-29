@@ -4,14 +4,16 @@
   "goal": "일반 운영 배포에서 OWNER 승인 클릭 0회: 지급 코드 자동 배포(D-300), 추가형 DB 변경 확대(D-301), 제한 재시도(D-302), 잠금 자동 진단(D-303), 자동 롤백(D-304), 배포 후 실서비스 검사(D-305), 정책 정리(D-306)",
   "cycle": "NEXT-1",
   "track": "DEVOPS",
-  "status": "in_progress",
+  "status": "done",
   "thread": "운영 배포 OWNER 클릭 없이 자동화",
   "branch": "claude/project-thread-tbjm2i",
   "prs": [
-    198
+    198,
+    206,
+    210
   ],
-  "head": null,
-  "last_success_step": "#198 병합(7402a36). D-307 후속(로그인·재인증 보호) 구현, 단위 테스트 78개 통과",
+  "head": "72604b1b400c270debc02c9e5e9ec60a39c535d5",
+  "last_success_step": "신뢰 경계 확정 수동 배포(run 46279578092, 8187669 → e43ad436) 후 첫 일반 병합 #212(72604b1)가 OWNER 클릭 없이 자동 배포(run 46285385951 → 7cef8b35)되고 배포 후 실서비스 검사(run 46285479905) 통과",
   "tests": [
     {
       "name": "tests/ci-worker-release.test.ts (D-300~D-307)",
@@ -21,11 +23,7 @@
   "depends_on": [
     "NEXT1-DEVOPS"
   ],
-  "remaining": [
-    "D-307 PR CI·독립 검증·병합",
-    "신뢰 경계 확정 수동 배포 1회(OWNER 선택 완료, 승인 클릭 대기)",
-    "OWNER GitHub 설정 묶음"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "지급 파일은 지문이 완전히 덮는 데이터 모듈 2개(live/offline.ts·daily/contract.ts)만 자동, 함수에 지급 로직이 있는 8개(live/rewards.ts·retention/policy.ts·economy.ts·grants.ts·retention.ts·grant-port.ts·guest-wallet.ts·offline-play.ts)는 수동 유지",
@@ -66,17 +64,19 @@
     },
     {
       "item": "신뢰 경계 확정 수동 배포 승인 클릭",
-      "state": "pending"
+      "state": "approved",
+      "ref": "OWNER 2026-11-29 15:46Z, run 46279578092"
+    },
+    {
+      "item": "OWNER GitHub 설정(policy-approval Environment, auto-merge)",
+      "state": "approved",
+      "ref": "OWNER 2026-11-29 14:42Z"
     }
   ],
-  "next_steps": [
-    "PR 생성과 CI",
-    "독립 검증 스레드 요청",
-    "병합 스레드에 인계"
-  ],
+  "next_steps": [],
   "metrics": {
-    "owner_questions": 0,
+    "owner_questions": 1,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T14:38:18Z"
+  "updated_at": "2026-11-29T16:50:00Z"
 }

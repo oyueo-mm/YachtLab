@@ -58,3 +58,24 @@
   .bonus-pop b { font-size: 24px; }
   .bonus-pop > .fx-burst { inset: -90px -120px; }
 }
+/* FX-2 §5.1: the board's theme colours the moment (ring and glow around the badge); Lv.2 adds a pulsing
+   halo in that colour, Lv.3 also makes the board itself answer (BoardFxLayer "bonus": six rows climbing). */
+.game-board { --bonus-c: #ffd43b; }
+.bd-volcano { --bonus-c: #ff5a1f; }
+.bd-aurora { --bonus-c: #3ee6b0; }
+.bd-neon { --bonus-c: #ff3bd4; }
+.bd-gold { --bonus-c: #f5c542; }
+.bd-space, .bd-deepsea { --bonus-c: #7aa2ff; }
+.bd-storm { --bonus-c: #c7d8ff; }
+.bd-sakura, .bd-flowers { --bonus-c: #ff8fb8; }
+.bd-ocean, .bd-ice { --bonus-c: #4fc3f7; }
+.bd-forest, .bd-meadow { --bonus-c: #7bd36b; }
+.board-themed .bonus-pop { box-shadow: 0 8px 26px color-mix(in srgb, var(--bonus-c) 55%, transparent), 0 0 0 3px rgba(255, 255, 255, 0.85), 0 0 0 6px color-mix(in srgb, var(--bonus-c) 70%, transparent); }
+:is([data-board-fx="lv2"], [data-board-fx="lv3"]) .bonus-pop::after {
+  content: ""; position: absolute; inset: -10px; border-radius: 24px; pointer-events: none;
+  box-shadow: 0 0 0 2px var(--bonus-c), 0 0 22px 4px color-mix(in srgb, var(--bonus-c) 60%, transparent);
+  animation: bonus-halo 1.2s ease-out 0.25s 2 both;
+}
+@keyframes bonus-halo { 0% { opacity: 0; transform: scale(0.9); } 40% { opacity: 1; } 100% { opacity: 0; transform: scale(1.18); } }
+.bonus-moment.static .bonus-pop::after { display: none; }
+@media (prefers-reduced-motion: reduce) { .bonus-pop::after { display: none; } }

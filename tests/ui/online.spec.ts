@@ -215,9 +215,10 @@ for (const kind of ["node", "workers"] as const) {
         await a
           .locator('.scoreboard [data-category="choice"] .score-option')
           .click();
-        await expect(b.locator(".game-feedback")).toContainText(
-          "민수 · 초이스",
-        );
+        await expect(
+          b.locator('.game-grid .scoreboard [data-category="choice"] .fixed-score'),
+        ).toHaveCount(1);
+        await expect(b.locator(".game-feedback")).toHaveCount(0);
         await expect(b.locator(".roll-button")).toBeEnabled();
 
         for (let turn = 1; turn < 24; turn++) await playTurn([a, b]);

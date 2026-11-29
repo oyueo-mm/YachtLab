@@ -12,8 +12,8 @@
 |---|---|---|
 | main | `624f743` (#158 썸네일·업데이트 알림, #154 매칭 팝업 병합) | [커밋](https://github.com/oyueo-mm/YachtLab/commit/624f743) |
 | Pages | `369ba5a`까지 배포 성공. `865e281`의 main 파이프라인은 확인 시점에 실행 중 | [run 46188442861](https://github.com/oyueo-mm/YachtLab/actions/runs/46188442861) · [run 46189710822](https://github.com/oyueo-mm/YachtLab/actions/runs/46189710822) |
-| Worker | INT-1 출시본. 배포 `a466a37a-c7d5-4438-af9c-e82c33049750`, 버전 `f61d242a-7878-4956-89b2-65a906862445` 100% (출시 전 버전 `692e00a4`는 v5·v6 DO 마이그레이션 때문에 롤백 대상이 될 수 없을 수 있음) | [INT-1 출시 계획](../operations/INT-1-RELEASE-PLAN.md) · D-145 |
-| Worker 자동 배포 | **잠김.** INT-1 수동 배포가 "일치하지 않음"으로 끝나 실패 잠금(D-102)이 걸려 있다. 다음 OWNER 승인 수동 배포가 성공하면 풀린다. 같은 커밋 `303ced3`은 다시 배포하지 않는다 | D-145 · [CI-1.2](../operations/CI-1-2-WORKER-AUTO-DEPLOY.md) |
+| Worker | (2026-11-29 16:42 UTC) main `72604b1`(#212) 자동 배포. 버전 `7cef8b35-c0a7-4d54-abb3-7df6fe84b322` 100%, 롤백 대상 `e43ad436`(신뢰 경계 확정 수동 배포 `8187669`) | [run 46285385951](https://github.com/oyueo-mm/YachtLab/actions/runs/46285385951) · [run 46279578092](https://github.com/oyueo-mm/YachtLab/actions/runs/46279578092) |
+| Worker 자동 배포 | (2026-11-29) **열림, 일반 배포 OWNER 클릭 0회(D-300~D-307).** 마지막 OWNER 승인 수동 배포 run 46279578092(`8187669`). 배포 후 실서비스 검사 자동(D-305) 통과. 수동 배포는 신뢰 경계·인증·관리자 권한·지급 함수·시크릿·비가역 변경 등만 | D-300~D-307 · [CI-1.2](../operations/CI-1-2-WORKER-AUTO-DEPLOY.md) |
 | 공개 사이트 검증 | 2인 브라우저 실서비스 검사 통과(20:45 UTC) | [run 46187297499](https://github.com/oyueo-mm/YachtLab/actions/runs/46187297499) |
 | 요금제 | Workers Free, 유료 결제 꺼짐(OWNER 확인 2026-11-28 19:19 UTC) | [INT-1-WORKERS-FREE](../operations/INT-1-WORKERS-FREE.md) |
 
@@ -49,7 +49,6 @@ OWNER 계획 "NEXT-1 — 제품 개선·게스트 경제·신규 기능 활성�
 
 | 항목 | 필요한 것 | 근거 |
 |---|---|---|
-| Worker 자동 배포 잠금 해제 | 다음 수동 배포(새 커밋)의 `worker-production-approval` 승인 클릭 | D-145 |
 | SEC-1 재감사 원본(RA-*) | 비공개 원본 미확보. 요약과 코드로 재현 가능한 것만 처리, 미확보 항목은 "검증됨"으로 표시하지 않는다 | [LESSONS L-05](./LESSONS.md#l-05-읽지-못한-보안-보고서를-검증된-것으로-취급) |
 | C5-CORE 실제 지급 | **OWNER 승인됨(2026-11-28 21:07 UTC, D-149).** 검증 → 정책 승인 기록 갱신 → `RETENTION` 활성화. 남는 것은 시스템상 수동 배포 승인 클릭뿐 | D-149 · D-143 |
 | 아이템 등급 재조정 | **OWNER 승인됨(2026-11-28 21:14 UTC, A안 32종).** 가격·강화 비용 조정은 파생 변경으로 위임, 소유권·강화 단계 유지, 추가 차감·환급 없음, 뽑기 확률·비용 유지. ITEM 트랙 진행 | D-220 |
