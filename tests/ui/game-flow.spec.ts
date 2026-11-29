@@ -385,27 +385,31 @@ test("3D 효과음은 실제 충돌과 착지 뒤 라지 스트레이트 순서�
 
 /* ------------------------------------------------------------------ home & lab ------------------------------------------------------------------ */
 
-test("홈: 독립 프로필 없이 온라인과 오프라인 두 모드를 강조한다", async ({ page }) => {
+test("홈(E안): 제목 → 게임 모드 카드 → 도움말, 독립 프로필·튜토리얼 없이 각 모드로 바로 간다", async ({ page }) => {
   await page.goto("");
   await expect(page.locator(".home-dice, [aria-label='주사위 굴려 보기']")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("온라인 요트다이스");
-  await expect(page.locator(".lobby").getByRole("button")).toHaveCount(2);
   await expect(page.locator(".lobby").getByText(/프로필|튜토리얼/)).toHaveCount(0);
-  const cards = page.locator(".lobby .mode-card");
-  await expect(cards).toHaveCount(2);
-  await expect(cards.nth(0)).toContainText("온라인 대전");
-  await expect(cards.nth(0)).toHaveClass(/mode-primary/);
-  // the main call to action is visible on desktop and phones alike
-  await expect(cards.nth(0).locator(".mode-cta")).toBeVisible();
-  await expect(cards.nth(0).locator(".mode-cta")).toContainText("온라인 대전하기");
-  await expect(cards.nth(1)).toContainText("오프라인 대전");
+  // No online server in this build: no quick-match card, no friend card, no chooser screens in between.
+  await expect(page.locator(".home-quick")).toHaveCount(0);
+  const cards = page.getByRole("navigation", { name: "게임 모드" }).getByRole("button");
+  await expect(cards).toHaveText([/AI 대전/, /1인 플레이/, /함께 플레이/]);
   await expect(page.locator(".lobby")).not.toContainText("준비 중");
-  const [online, offline] = [(await cards.nth(0).boundingBox())!, (await cards.nth(1).boundingBox())!];
-  expect(online.height).toBeGreaterThan(offline.height);
-  expect(online.y).toBeLessThan(offline.y);
+  const boxes = await Promise.all([0, 1].map(async (i) => (await cards.nth(i).boundingBox())!));
+  expect(Math.abs(boxes[0].width - boxes[1].width)).toBeLessThanOrEqual(1);
+  expect(Math.abs(boxes[0].height - boxes[1].height)).toBeLessThanOrEqual(1);
   await expect(page.getByRole("button", { name: "내 기록" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "연구실" })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await cards.nth(0).click();
+  await expect(page).toHaveURL(/#play-setup$/);
+  await page.goBack();
+  await cards.nth(2).click();
+  await expect(page).toHaveURL(/#pvp-setup$/);
+  await page.goBack();
+  await cards.nth(1).click();
+  await expect(page).toHaveURL(/#solo$/);
+  await expect(page.getByRole("button", { name: "주사위 굴리기" })).toBeVisible();
 });
 
 /* ------------------------------------------------------------- research model picker ------------------------------------------------------------- */
@@ -457,8 +461,7 @@ test("연구용 알고리즘: 전체 목록·검색·유형 분류, 연구 전�
 
 test("진행 중 경기에서 브라우저 뒤로·앞으로·주소 변경은 확인을 거치고, 취소하면 경기와 기록이 그대로다", async ({ page }) => {
   await page.goto("");
-  await page.getByRole("button", { name: /오프라인 대전/ }).click();
-  await page.getByRole("button", { name: /사람 vs 사람/ }).click();
+  await page.getByRole("button", { name: /함께 플레이/ }).click();
   await page.getByRole("button", { name: "게임 시작" }).click();
   await page.getByRole("button", { name: "주사위 굴리기" }).click();
   await scoreCategory(page);
