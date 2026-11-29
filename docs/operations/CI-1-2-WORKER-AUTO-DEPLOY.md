@@ -38,9 +38,9 @@ UI·문서만 바뀐 커밋은 Cloudflare에 쓰지 않는다(읽기 1회 후 "N
 
 ## 3. 별도 승인으로 남는 것 (D-219)
 
-- **수동 배포 승인:** 시크릿·보안 변수, 관리자 권한 코드, 비가역 데이터 변경(DO 삭제·이름 변경, 삭제 스위치 변수), 배포 보호 장치 자체의 변경, 자동 판정이 안 되는 설정.
+- **수동 배포 승인:** 시크릿·보안 변수, 관리자 권한 코드, 지급 구현 코드(`economy.ts`·`grants.ts`·`retention.ts`·`grant-port.ts`·`live/rewards.ts`·`retention/policy.ts`·`daily/contract.ts`, 그리고 스위치가 켜진 동안의 `guest-wallet.ts`·`offline-play.ts`·`live/offline.ts`), 비가역 데이터 변경(DO 삭제·이름 변경, 삭제 스위치 변수), 배포 보호 장치 자체의 변경, 자동 판정이 안 되는 설정.
 - **정책 승인(배포와 별개, 정책마다 한 번):** 새 지급 정책(rewards·draw·grants·retention·daily가 지급 가능한 상태일 때)과 지급 스위치 값. `Policy approval` 워크플로 또는 그 정책이 든 수동 배포 승인으로 한다(부록).
-- **자동(클릭 없음):** 일반 Worker 코드, 경제 코드, 카탈로그·가격·강화 비용, 승인된 보상 정책, 기능 활성화 플래그, 추가형 DO 변경(D-144), 시크릿이 아닌 평범한 값의 변수.
+- **자동(클릭 없음):** 일반 Worker 코드, 가격·카탈로그 경제 코드, 카탈로그·가격·강화 비용, 승인된 보상 정책, 기능 활성화 플래그, 추가형 DO 변경(D-144), 시크릿이 아닌 평범한 값의 변수.
 - **저장소 밖:** 유료 서비스·결제 설정, 실제 롤백(Cloudflare Deployments). main 보호·필수 `ci-result`, `worker-production` Environment의 main 전용 배포 규칙과 전용 API 토큰은 그대로다.
 
 ## 4. 운영자 1회 설정

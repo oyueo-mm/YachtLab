@@ -1117,16 +1117,23 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 - **새 경제 정책은 한 번만 승인:** OWNER는 `Policy approval` 워크플로 실행 하나를 승인한다. 그 뒤 같은 지문은 배포마다 다시 묻지 않는다. 또는 그 정책이 들어간 수동 배포를 승인해도 된다(1번 증거).
 - **배포 승인 범위 축소(`worker-release-plan.mjs`):**
   - 원장은 더 이상 guarded 입력도, `RELEASE_CONTROLS`도 아니다(증거로 검사).
-  - guarded 입력은 `worker/wrangler.toml`(수동 판정이 필요한 설정 줄)과 `worker/src/admin/roles.ts`(권한)만 남는다.
-  - 시크릿 이름이 아니고 값이 평범한(`[A-Za-z0-9._:-]{0,64}`) 새 변수 추가·변경은 자동이다. 지급 스위치는 위 정책 검사를 받는다.
-  - 수동 배포로 남는 것: 시크릿·보안 변수, 권한 코드, 비가역 데이터 삭제(DO 삭제·이름 변경), 배포 보호 장치 자체(`RELEASE_CONTROLS`: 배포 스크립트·워크플로·`policy-trust`·`policy-approval`), 자동 판정이 안 되는 설정.
+  - **가격·카탈로그 코드는 자동:** `live/config.ts`·`catalog.ts`·`draw.ts`·`seasons.ts`·`content-items.ts`. 가격은 catalog 지문으로 기록되고, 뽑기 확률·비용은 draw 지문으로 승인 여부를 검사한다.
+  - **지급 구현 코드는 수동으로 남긴다(독립 검증 H-1):** `worker/src/economy.ts`·`grants.ts`·`retention.ts`·`admin/grant-port.ts`, `src/economy/live/rewards.ts`, `src/economy/retention/policy.ts`, `src/daily/contract.ts`. 이런 코드 변경은 지문을 바꾸지 않고도 지급액을 바꿀 수 있다(새 보상 추가, probe 범위 밖 규칙, 상한 제거 재현). 그래서 자동 검증만으로는 안전하다고 할 수 없다. OWNER가 남긴 "자동 검증으로 안전성을 보장할 수 없는 고위험 작업" 항목에 해당한다.
+  - **스위치에 묶인 지급 코드:** `guest-wallet.ts`(GUEST_WALLET 또는 OFFLINE_REWARDS가 켜졌을 때)와 `offline-play.ts`·`live/offline.ts`(OFFLINE_REWARDS가 켜졌을 때)는 활성 배포나 이 커밋에서 해당 스위치가 켜져 있으면 수동이다. 꺼져 있는 동안은 지급할 수 없으므로 자동이다.
+  - guarded 입력은 `worker/wrangler.toml`(수동 판정이 필요한 설정 줄), `worker/src/admin/roles.ts`(권한), 위 지급 구현 파일이다.
+  - 시크릿 이름이 아니고 값이 평범한(`[A-Za-z0-9._:-]{0,64}`) 새 변수 추가·변경은 자동이다. 단, 이름이 권한·우회처럼 보이는 변수(`ADMIN|ROLE|OWNER|PERMISSION|BYPASS|SKIP|ALLOW`)는 수동이다. 지급 스위치는 위 정책 검사를 받는다.
+  - 수동 배포로 남는 것: 시크릿·보안 변수, 권한 코드, 지급 구현 코드, 비가역 데이터 삭제(DO 삭제·이름 변경), 배포 보호 장치 자체(`RELEASE_CONTROLS`), 자동 판정이 안 되는 설정.
+- **보호 장치는 승인된 코드로 검사(독립 검증 H-2):** 자동 배포 워크플로의 단계 `Check the release controls with the approved release's own code`가 마지막 OWNER 승인 수동 배포 커밋을 찾는다. 이 커밋은 GitHub의 승인 기록으로 찾는다: main의 수동 워크플로 첫 시도 실행 가운데 `worker-production-approval` 승인이 있는 것. 그 커밋을 별도 worktree로 꺼내 그 커밋의 `release-controls.mjs`로 `RELEASE_CONTROLS` 차이를 검사한다. 후보 커밋이 목록을 줄이거나 검사·신뢰 코드를 약하게 바꿔도 승인된 목록의 파일이 달라지므로 멈춘다. 차이가 없으면 후보의 검사 코드가 승인된 코드와 바이트 단위로 같다. 이 검사가 없는 커밋이 마지막 승인 배포이면 수동 배포로 보낸다(이 PR의 확정 배포).
+- **승인 실행의 워크플로도 대조(L-4):** `approval.run`의 실행 커밋에 있는 `policy-approval.yml`이 마지막 승인 수동 배포의 것과 같아야 한다.
 - **배포 대기열(재발 방지, 배포 #21 실패):** 수동 배포는 검토한 커밋이 main의 **끝일 필요 없이 main에 포함**되면 된다. Pages는 그 커밋이나 이후 main 커밋이면 호환으로 본다. 승인을 기다리는 동안 병합돼도 실패하지 않고, 같은 동시성 그룹에서 대기하던 자동 실행이 뒤의 커밋을 이어 배포한다. 수동 입력값(Pages 빌드·활성 버전)은 선택 사항이며 비우면 자동 수집한다.
 - **실패 분류와 안전한 자동 복구(`worker-release-lock.mjs`):** 배포 단계는 wrangler 호출 직전에 `wrote=true`를 기록한다. 실패했는데 쓰기 전이면 "Stopped before any write" 단계가 성공으로 남는다.
   - 쓰기 전 실패: 잠금에 영향을 주지 않는다. 다음 배포가 그대로 진행한다.
   - 쓰기 실패·쓰기 여부 불명: 기존처럼 잠그고 대조 복구(D-215)만 허용한다.
   - 쓰기 후 검증 실패: 잠그고 대조와 롤백 후보를 기록에 남긴다.
   - 수동 실행에서 deploy 작업이 없거나 배포 단계를 시작하지 않은 실패도 쓰기 전 실패로 본다.
-- **한계(정직한 기록):** 승인 증거 검사는 배포하려는 커밋의 스크립트로 실행된다. 그래서 `policy-trust.mjs`를 약하게 고친 PR은 `RELEASE_CONTROLS` 묶기(D-217)로 수동 배포에 보낸다. 묶기 검사 자체를 지우는 변경은 리뷰와 독립 검증에서만 드러난다. 완전한 보장은 저장소 밖 장치(아래 OWNER 설정)가 필요하다.
+- **한계와 전제(정직한 기록):**
+  - 신뢰의 뿌리는 자동 배포 워크플로 파일의 위 단계다. 그 단계를 지우는 변경은 리뷰와 독립 검증, 그리고 아래 OWNER 설정(CODEOWNERS·규칙 세트)으로만 막는다.
+  - **에이전트의 GitHub 계정이 OWNER 본인 계정(`oyueo-mm`)이다(독립 검증 M-1).** GitHub 승인 기록만으로는 OWNER의 클릭과 그 계정으로 한 API 승인을 구분할 수 없다. 이 설계는 에이전트가 Environment 승인(`pending_deployments` 검토)을 하지 않는다는 전제에 선다. 현재 이 전제는 실행 환경의 정책(자동 모드가 승인 조작을 거부하고, 프록시가 Environment API를 막음)으로 지켜진다. 더 강한 보장은 에이전트용 별도 계정이나 GitHub App으로 작업하고 그 계정을 검토자에서 빼는 것이다. 이는 권한 설정이므로 OWNER가 결정한다.
 - **OWNER 1회 설정(권한·보호 설정이므로 OWNER가 한다):**
   1. Environment `policy-approval` 생성. Required reviewers에 OWNER, 배포 브랜치는 `main`만. "Prevent self-review"는 끈다(에이전트가 OWNER 계정으로 실행을 시작하므로).
   2. (권장) `scripts/ci/**`, `.github/workflows/deploy-online-worker*.yml`, `.github/workflows/policy-approval.yml`, `docs/operations/policy-approvals.json`에 CODEOWNERS 리뷰를 요구하는 규칙.
