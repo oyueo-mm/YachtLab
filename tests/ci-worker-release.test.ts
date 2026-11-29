@@ -51,19 +51,19 @@ describe("release plan", () => {
     }
     // D-300 (owner 2026-11-29): payout code is released automatically; the policy gate (approved fingerprints) and the
     // guarded lines (payout wiring) are what keep amounts and issuance paths under owner approval
-    for (const f of ["worker/src/grants.ts", "src/economy/live/rewards.ts", "src/economy/live/offline.ts", "src/economy/retention/policy.ts", "src/daily/contract.ts"]) {
+    for (const f of ["src/economy/live/rewards.ts", "src/economy/live/offline.ts", "src/economy/retention/policy.ts", "src/daily/contract.ts"]) {
       expect(planRelease([f], [...inputs, f], plain), f).toMatchObject({ kind: "auto", guarded: [], payout: [f] });
       expect(PAYOUT_CODE.some((re: RegExp) => re.test(f)), f).toBe(true);
     }
     // PR #198 verification H-1: payout code outside every policy fingerprint (welcome grants, guest wallet policy,
     // admin payouts) can issue currency without any fingerprint changing: manual
-    for (const f of ["worker/src/economy.ts", "worker/src/retention.ts", "worker/src/admin/grant-port.ts", "worker/src/guest-wallet.ts", "worker/src/offline-play.ts"]) {
+    for (const f of ["worker/src/economy.ts", "worker/src/grants.ts", "worker/src/retention.ts", "worker/src/admin/grant-port.ts", "worker/src/guest-wallet.ts", "worker/src/offline-play.ts"]) {
       expect(planRelease([f], [...inputs, f], plain), f).toMatchObject({ kind: "manual", guarded: [f], payout: [] });
     }
     expect(planRelease(["worker/src/admin/roles.ts"], [...inputs, "worker/src/admin/roles.ts"], plain)).toMatchObject({ kind: "manual", guarded: ["worker/src/admin/roles.ts"] });
-    // payout wiring inside a payout file stays manual (a new issuance source is a guarded line)
-    const wiring = { before: "export const GRANT_SOURCES = [\"a\"];\n", after: "export const GRANT_SOURCES = [\"a\", \"b\"];\n" };
-    expect(planRelease(["worker/src/grants.ts"], [...inputs, "worker/src/grants.ts"], () => wiring)).toMatchObject({ kind: "manual", guarded: ["worker/src/grants.ts"], payout: [] });
+    // payout wiring inside an automatic payout file stays manual (guarded line)
+    const wiring = { before: "export const x = 1;\n", after: "export const x = 1;\nexport const GRANT_SOURCES = [\"a\", \"b\"];\n" };
+    expect(planRelease(["src/economy/live/rewards.ts"], [...inputs, "src/economy/live/rewards.ts"], () => wiring)).toMatchObject({ kind: "manual", payout: [] });
     // the ledger is not a Worker input: its entries are judged by their owner approval evidence (policy-trust.mjs)
     expect(planRelease(["docs/operations/policy-approvals.json", "src/online/room.ts"], inputs, plain)).toMatchObject({ kind: "auto", guarded: [] });
     expect(planRelease(["docs/operations/policy-approvals.json"], inputs)).toMatchObject({ kind: "none" });
@@ -140,8 +140,8 @@ describe("release plan", () => {
     }
   });
   it("every guarded pattern matches a real Worker input (no dead entries)", async () => {
-    expect(GUARDED).toHaveLength(7);
-    expect(PAYOUT_CODE).toHaveLength(5);
+    expect(GUARDED).toHaveLength(8);
+    expect(PAYOUT_CODE).toHaveLength(4);
     const real = await workerInputs();
     for (const re of [...GUARDED, ...PAYOUT_CODE]) expect(real.some((f: string) => re.test(f)), String(re)).toBe(true);
   }, 60_000);

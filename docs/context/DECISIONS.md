@@ -1584,12 +1584,12 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 
 **상태: 신규(DEVOPS-2 PR). 배포 보호 장치(RELEASE_CONTROLS) 변경이라 병합 후 수동 배포 1회로 확정.** OWNER 지시: "일반적인 기능 추가, 버그 수정, UI/UX, Worker 코드, 아이템 등급·가격·강화 비용 조정은 자동 배포한다", 수동 승인은 시크릿·권한 확대, 신규 과금, 비가역 데이터 삭제, 중대한 보안 정책 변경, 배포 신뢰 경계 변경에만.
 
-- **자동으로 옮긴 것(`PAYOUT_CODE`):** 그 파일의 정책이 지문에 들어 있는 지급 코드. `worker/src/grants.ts`(grants 지문: 출처·한도), `src/economy/live/rewards.ts`·`offline.ts`(rewards 지문: 데이터 + 고정 시나리오), `src/economy/retention/policy.ts`(retention 지문), `src/daily/contract.ts`(daily 지문).
+- **자동으로 옮긴 것(`PAYOUT_CODE`):** 그 파일의 정책이 지문에 들어 있는 지급 코드. `src/economy/live/rewards.ts`·`offline.ts`(rewards 지문: 데이터 + 고정 시나리오), `src/economy/retention/policy.ts`(retention 지문), `src/daily/contract.ts`(daily 지문).
 - **조건(모두 기계 검사):**
   1. 정책 검사 통과: 지급 중인 정책 지문과 지급 스위치에 OWNER 승인 증거가 있어야 한다(D-219). 지문에 들어간 금액·한도·출처를 바꾸면 멈춘다.
   2. 보호 줄(RA-SO-4) 불변: 지급 엔진 연결(`new RewardGrants`·`GRANT_SOURCES`·`APPROVED_SOURCES`·`APPROVED_POLICY`·`rewardsOn:`)이나 지급·보안 스위치를 읽는 줄이 바뀌면 수동이다.
   3. CI(`ci-result`)·경제 원장 무결성 단위 테스트·독립 검증 스레드는 그대로 필수다.
-- **수동으로 남긴 것(독립 검증 #198 H-1):** 어떤 지문도 덮지 않는 지급 코드 `worker/src/economy.ts`(가입·환영 지급, 원장), `worker/src/retention.ts`, `worker/src/admin/grant-port.ts`, `worker/src/guest-wallet.ts`(`GUEST_WALLET_POLICY`·환영·병합), `worker/src/offline-play.ts`. 환영 코인 배수, 1회 지급 검사 삭제, 정책 상수 변경이 지문과 보호 줄을 모두 바꾸지 않고 자동 배포되는 것이 재현됐다. 이런 변경은 미승인 재화 발행(D-220 OWNER 항목)이 될 수 있다. D-219의 "스위치가 꺼져 있으면 자동"은 두 스위치가 운영에서 켜져 있으므로 항상 수동으로 단순화했다.
+- **수동으로 남긴 것(독립 검증 #198 H-1):** 어떤 지문도 덮지 않는 지급 코드 `worker/src/economy.ts`(가입·환영 지급, 원장), `worker/src/grants.ts`(지문은 내보낸 출처·한도 데이터만 보고, 한도를 실제로 검사하는 코드는 보지 않음: #198 H-1b), `worker/src/retention.ts`, `worker/src/admin/grant-port.ts`, `worker/src/guest-wallet.ts`(`GUEST_WALLET_POLICY`·환영·병합), `worker/src/offline-play.ts`. 환영 코인 배수, 1회 지급 검사 삭제, 정책 상수 변경이 지문과 보호 줄을 모두 바꾸지 않고 자동 배포되는 것이 재현됐다. 이런 변경은 미승인 재화 발행(D-220 OWNER 항목)이 될 수 있다. D-219의 "스위치가 꺼져 있으면 자동"은 두 스위치가 운영에서 켜져 있으므로 항상 수동으로 단순화했다.
 - **표시:** 자동 배포 Summary와 배포 기록에 "Payout code changed"로 파일을 남기고, 배포 후 실서비스 검사(D-305)가 게스트 적립·오프라인 보상·상점 경로를 실제로 돈다.
 - **남는 위험(정직한 기록):** 지문은 데이터와 고정 시나리오만 본다. `rewards.ts`에서 시나리오가 닿지 않는 분기(#151 H-1)는 지문을 바꾸지 않고 지급액을 바꿀 수 있다. 이 위험은 PR 리뷰·독립 검증·CI로만 막고, OWNER 지시에 따라 수용한다.
 - **후속(선택):** 지문 밖 파일의 정책 상수(`GUEST_WALLET_POLICY`, 환영 지급 등)를 지문 그룹으로 옮기면 그 파일도 자동으로 옮길 수 있다.
@@ -1646,14 +1646,14 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 | D-100 "실패한 배포는 재시도하지 않는다" | D-302: 재실행 금지는 유지, 같은 실행 안의 읽기 재시도와 미반영 증명된 쓰기 재시도는 허용 |
 | D-100 "실제 롤백은 별도 승인" | D-304: 직전 자기 배포의 자동 롤백은 허용. 그 밖의 롤백(오래된 버전, 마이그레이션 넘기)은 수동 |
 | D-102·D-145 "잠금은 다음 수동 배포로만 해제" | D-215 대조 + D-303 진단으로 자동 해제. 증명되지 않으면 수동 |
-| D-143·D-219 "지급 구현 파일은 수동" | D-300: 지문이 덮는 지급 코드(grants·rewards·offline·retention/policy·daily/contract)는 지문 승인 + 보호 줄 불변이면 자동. 지문 밖 지급 코드는 수동 유지 |
+| D-143·D-219 "지급 구현 파일은 수동" | D-300: 지문이 덮는 지급 코드(rewards·offline·retention/policy·daily/contract)는 지문 승인 + 보호 줄 불변이면 자동. 지문 밖 지급 코드는 수동 유지 |
 | D-219 "스위치가 켜진 동안 게스트·오프라인 지급 코드는 수동" | D-300: 항상 수동(두 스위치가 켜져 있음) |
 
 **자동(OWNER 클릭 0회):** 기능·버그·UI·성능·보안 수정, Worker 코드, 정책 지문이 덮는 지급 코드(D-300), 가격·등급·강화 비용·카탈로그(D-219), 허용된 변수와 평범한 새 변수, 승인 증거가 있는 정책 스위치 켜기, 추가형 DO 클래스(D-144)와 추가형 스키마(D-301), 승인 기록에 이미 있는 정책.
 
 **수동(OWNER 승인 클릭):**
 1. 배포 신뢰 경계 변경: RELEASE_CONTROLS(배포 스크립트·배포 워크플로·정책 검사). 이 PR 자신도 해당한다.
-2. 권한: `admin/roles.ts`, 권한·우회처럼 보이는 변수. 지문 밖 지급 코드(`economy.ts`·`retention.ts`·`grant-port.ts`·`guest-wallet.ts`·`offline-play.ts`, D-300).
+2. 권한: `admin/roles.ts`, 권한·우회처럼 보이는 변수. 지문 밖 지급 코드(`economy.ts`·`grants.ts`·`retention.ts`·`grant-port.ts`·`guest-wallet.ts`·`offline-play.ts`, D-300).
 3. 시크릿·보안 변수(출처·로그인 주소·관리자 승인 방식·시크릿 이름).
 4. 비가역 데이터 변경: DO 클래스 삭제·이름 변경·이전, 데이터 삭제 스위치, 파괴형 저장소 줄(D-301).
 5. 새 경제 정책(승인 증거 없는 지문): `Policy approval` 실행 승인 1회 또는 그 정책이 든 수동 배포 승인. 이미 기록된 정책은 다시 묻지 않는다.

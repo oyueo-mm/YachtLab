@@ -40,6 +40,7 @@ export const GUARDED = [
   // limits and in-file policy constants (welcome grants, guest wallet policy, admin payouts) can change without any
   // fingerprint or guarded line changing, so an automatic release could issue unapproved currency (a D-220 owner item).
   /^worker\/src\/economy\.ts$/, // ledger, welcome/new-user grants, draw duplicates
+  /^worker\/src\/grants\.ts$/, // grant engine: the fingerprint covers its exported sources/limits, not the code enforcing them (#198 H-1b)
   /^worker\/src\/retention\.ts$/, // retention payout store (amounts come from the fingerprinted policy, limits live here)
   /^worker\/src\/admin\/grant-port\.ts$/, // admin payouts
   /^worker\/src\/guest-wallet\.ts$/, // guest wallet trust/welcome/merge, GUEST_WALLET_POLICY (not fingerprinted)
@@ -49,7 +50,7 @@ export const GUARDED = [
  * D-300 (owner 2026-11-29, DEVOPS-2 "Worker 코드 … 자동 배포"): payout files whose policy IS fingerprinted are released
  * automatically like other Worker code, under three conditions the release enforces:
  *  1. the policy gate passes: the fingerprint of the file's own policy group (rewards: rewards.ts + offline.ts;
- *     grants: grants.ts; retention: retention/policy.ts; daily: daily/contract.ts) and every live payout switch carry
+ *     retention: retention/policy.ts; daily: daily/contract.ts) and every live payout switch carry
  *     owner approval evidence (policy-gate.mjs, policy-trust.mjs);
  *  2. RA-SO-4 guarded lines are unchanged (payout wiring such as GRANT_SOURCES, APPROVED_POLICY, `new RewardGrants`);
  *  3. CI, the economy ledger integrity tests and the independent verification thread (guide §4) stay required.
@@ -57,7 +58,6 @@ export const GUARDED = [
  * not reach) can still change what is paid. The release summary and record name these files ("payout code changed").
  */
 export const PAYOUT_CODE = [
-  /^worker\/src\/grants\.ts$/, // grant engine: sources and limits are the `grants` fingerprint
   /^src\/economy\/live\/rewards\.ts$/, // match rewards, quests, achievements: `rewards` fingerprint (data + probe)
   /^src\/economy\/live\/offline\.ts$/, // offline amounts: `rewards` fingerprint (OFFLINE)
   /^src\/economy\/retention\/policy\.ts$/, // attendance / streak amounts: `retention` fingerprint
