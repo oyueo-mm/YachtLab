@@ -16,7 +16,7 @@
     { "name": "tests/achieve2-design.test.ts", "result": "pass", "note": "102개·분류 140·검증 등급 보상 규칙·전용 아이템·지급 경로 미참조" },
     { "name": "tests/ui/achievements.spec.ts desktop·mobile", "result": "pass", "note": "18/18 ×2. 가로 568×320~1180×820 미리보기 넘침·2열·칩 한 줄. 에뮬레이션만(실기기 아님)" }
   ],
-  "depends_on": ["ECON-R: ECONOMY-2 패키지 OWNER 채택(A2 배율)"],
+  "depends_on": ["ECON-R"],
   "remaining": [
     "PR CI ci-result",
     "독립 검증(총괄에 요청)",
