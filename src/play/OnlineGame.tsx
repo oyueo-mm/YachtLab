@@ -36,7 +36,8 @@ import { useYachtReady } from "../yacht-moment";
 import { BonusChip, QuickPicks } from "../QuickPicks";
 import { playSfx } from "../sound";
 import { useSettings } from "../settings";
-import { OnlineConnection, forgetSeat, inviteLink, savedSeat, seatState, watchLink, type ConnectionStatus } from "../online/client";
+import { OnlineConnection, flagSeat, forgetSeat, inviteLink, leaveSeat, savedSeat, seatState, watchLink, type ConnectionStatus } from "../online/client";
+import { RESUME_LABEL, announceRoom, type ResumeKind } from "../online/resume";
 import type { OnlineAction } from "../online/protocol";
 import type { PlayerView } from "../online/server-engine";
 import type { LobbyState, RematchState, SeriesSummary, SpectateState } from "../online/wire";
@@ -95,7 +96,7 @@ function recordOnDevice(view: PlayerView, me: string) {
   });
 }
 
-export default function OnlineGame({ server, code, quickIntro = false, onEntered, entryTimeoutMs, onLeave, onProgress, onFinished }: { server: string; code: string; quickIntro?: boolean; onEntered?: () => void; entryTimeoutMs?: number; onFinished?: (matchId: string) => void; onLeave: (message?: string, destination?: "home") => void; onProgress?: (inProgress: boolean) => void }) {
+export default function OnlineGame({ server, code, quickIntro = false, resuming, onEntered, entryTimeoutMs, onLeave, onProgress, onFinished }: { server: string; code: string; quickIntro?: boolean; /** ROOM-RECOVERY: entered by itself on start (what to say while connecting). */ resuming?: ResumeKind; onEntered?: () => void; entryTimeoutMs?: number; onFinished?: (matchId: string) => void; onLeave: (message?: string, destination?: "home") => void; onProgress?: (inProgress: boolean) => void }) {
   const seat = useMemo(() => savedSeat(code), [code]);
   const [view, setView] = useState<PlayerView | null>(null);
   const [status, setStatus] = useState<ConnectionStatus>("connecting");
@@ -132,6 +133,10 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
   const rolling = useDiceBusy();
   const chat = useTableChat(seat?.playerId ?? null);
   const [rematch, setRematch] = useState<RematchState | null>(null);
+  const rematchRef = useRef(rematch);
+  rematchRef.current = rematch;
+  /** ADDENDUM-3: "나가기" was pressed (the seat is being given up); leaving the screen then sends nothing more. */
+  const leavingRef = useRef(false);
   const [series, setSeries] = useState<SeriesSummary | null>(null);
   const [spectate, setSpectate] = useState<SpectateState | null>(null);
   const [members, setMembers] = useState<Record<string, string>>({});
@@ -302,6 +307,11 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
         }
       },
       onFatal: (message, reason) => {
+        // ADDENDUM-3: "나가기" is being confirmed and the server already closed the seat: that IS the confirmation.
+        if (leavingRef.current && reason === "left") {
+          forgetSeat(code);
+          return onLeave(undefined, "home");
+        }
         // BUG-ROOM (D-320): a room that is gone must not stay in "참가 중인 방". A bad-token close may also be a slow
         // hello, so that seat is only forgotten when the server confirms it is gone.
         if (reason === "closed" || reason === "left" || reason === "gone") forgetSeat(code);
@@ -311,8 +321,21 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
     });
     conn.current = c;
     c.start();
+    // ROOM-RECOVERY: entering the room clears "parked"; other tabs see this room is open here (no double auto-entry).
+    flagSeat(code, seat.token, { parked: false });
+    const silence = announceRoom(code);
     return () => {
       window.clearTimeout(entryTimeout);
+      silence();
+      // BUG-REMATCH (ADDENDUM-3): leaving a finished room's screen by navigating elsewhere withdraws my rematch request
+      // (an answer must never start a match I am not looking at) and the room does not reopen by itself. A reload or a
+      // closed tab never gets here: that is a disconnect, and the request waits for me (the server starts nothing
+      // until I am back).
+      const last = viewRef.current;
+      if (!leavingRef.current && last?.status === "finished" && last.you) {
+        if (rematchRef.current?.requests.includes(last.you.playerId)) c.rematch("cancel", last.matchId);
+        flagSeat(code, seat.token, { parked: true });
+      }
       c.stop();
       conn.current = null;
       clearScoreFx(); // leaving: no moment (or its timer) outlives the game screen
@@ -486,7 +509,7 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
   if (!view)
     return (
       <p className="online-connecting" role="status">
-        <BrandMark /> {status === "reconnecting" ? "서버에 다시 연결하는 중이에요…" : "방에 연결하는 중이에요…"}
+        <BrandMark /> {status === "reconnecting" ? "서버에 다시 연결하는 중이에요…" : resuming ? RESUME_LABEL[resuming] : "방에 연결하는 중이에요…"}
       </p>
     );
 
@@ -625,10 +648,31 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
     ? fromOnline(view, [...reviewEvents.current.values()], looks) : undefined;
   const reviewButton = reviewSource && typeof reviewSource !== "string"
     ? <ReviewLauncher source={() => reviewSource} /> : undefined;
-  const leaveFinishedMatch = () => {
+  /**
+   * BUG-REMATCH (ADDENDUM-3): "나가기" gives the seat up and waits for the server to say so (HTTP seat leave), so a
+   * pending rematch request is withdrawn for sure — the old socket `bye` was dropped silently while reconnecting.
+   * A rematch that started just before the leave keeps the player in the new match (never a silent forfeit).
+   * Unconfirmed (offline): the seat is marked `leaving`, is never re-entered by itself and is left on the next check.
+   */
+  const leaveFinishedMatch = async () => {
+    if (leavingRef.current) return;
+    leavingRef.current = true;
+    const held = savedSeat(code);
+    const result = held ? await leaveSeat(server, held) : "left";
+    if (result === "playing") {
+      leavingRef.current = false;
+      setError("상대가 재대결을 수락해 새 경기가 시작됐어요. 그만하려면 기권해 주세요.");
+      return;
+    }
+    if (result === "left") {
+      forgetSeat(code);
+      // The closing socket may have finished the move already (onFatal above).
+      if (conn.current) onLeave(undefined, "home");
+      return;
+    }
     conn.current?.bye();
-    forgetSeat(code);
-    onLeave(undefined, "home");
+    if (held) flagSeat(code, held.token, { leaving: true, parked: true });
+    onLeave("방 나가기를 서버에서 확인하지 못했어요. 연결되면 자동으로 다시 정리할게요.", "home");
   };
   const toolGroups = (
     <>
@@ -707,7 +751,7 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
           onScore={record}
           selectedScore={keys.picked}
           onSelectScore={keys.setPicked}
-          onRematch={(op) => conn.current?.rematch(op)}
+          onRematch={(op) => conn.current?.rematch(op, view.matchId)}
           onHome={leaveFinishedMatch}
         />
         <ConfirmDialog
@@ -809,7 +853,7 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
                 effect={winnerFxLook && winnerFxItem ? <FxBurst fx={winnerFxLook} level={winnerFxItem.fxLv} seed={view.matchId} /> : undefined}
                 effectSound={!!winnerFxItem && winnerFxItem.fxLv >= 3}
                 actions={!me ? { onHome: leaveFinishedMatch, homeLabel: "나가기" } : {
-                  rematchSlot: <RematchControls rematch={rematch} me={me?.playerId ?? ""} opponentName={opponent?.name ?? "상대"} onOp={(op) => conn.current?.rematch(op)} />,
+                  rematchSlot: <RematchControls rematch={rematch} me={me?.playerId ?? ""} opponentName={opponent?.name ?? "상대"} opponentOnline={!opponent || online.includes(opponent.playerId)} onOp={(op) => conn.current?.rematch(op, view.matchId)} />,
                   reviewSlot: reviewButton ?? <ReviewUnavailable />,
                   shareSlot: me && opponent ? <ShareResultButton facts={{
                     outcome: outcome ?? "draw",
@@ -862,7 +906,7 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
 }
 
 /** Rematch buttons on the result card. The server decides; this only shows its state. */
-function RematchControls({ rematch, me, opponentName, onOp }: { rematch: RematchState | null; me: string; opponentName: string; onOp: (op: "request" | "cancel" | "decline") => void }) {
+function RematchControls({ rematch, me, opponentName, opponentOnline = true, onOp }: { rematch: RematchState | null; me: string; opponentName: string; opponentOnline?: boolean; onOp: (op: "request" | "cancel" | "decline") => void }) {
   const [pressed, setPressed] = useState(false);
   // A new server state re-enables the buttons (the press was answered).
   useEffect(() => setPressed(false), [rematch]);
@@ -886,7 +930,7 @@ function RematchControls({ rematch, me, opponentName, onOp }: { rematch: Rematch
       {theirs && !mine ? (
         <>
           <p className="rematch-status" role="status">
-            {opponentName} 님이 재대결을 요청했어요.
+            {opponentName} 님이 재대결을 요청했어요.{!opponentOnline && " (지금은 연결이 끊겨 있어요. 수락하면 다시 들어올 때 시작돼요.)"}
           </p>
           <div className="rematch-actions">
             <button type="button" className="primary" disabled={pressed} onClick={() => press("request")}>
@@ -900,7 +944,11 @@ function RematchControls({ rematch, me, opponentName, onOp }: { rematch: Rematch
       ) : mine ? (
         <>
           <p className="rematch-status" role="status">
-            {opponentName} 님의 응답을 기다리는 중…
+            {theirs && !opponentOnline
+              ? `${opponentName} 님의 연결이 끊겼어요. 다시 들어오면 재대결이 바로 시작돼요.`
+              : !opponentOnline
+                ? `${opponentName} 님의 연결이 끊겼어요. 다시 들어오면 요청을 볼 수 있어요.`
+                : `${opponentName} 님의 응답을 기다리는 중…`}
           </p>
           <button type="button" className="secondary" disabled={pressed} onClick={() => press("cancel")}>
             요청 취소

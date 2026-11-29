@@ -30,6 +30,7 @@ import { peekResume } from "./shell/login-resume";
 import { syncAccountNickname } from "./identity/display-name";
 import { FriendsPage, InviteToasts, refreshInbox, startInbox } from "./shell/Friends";
 import { onlineServerUrl, roomFromUrl, setRoomInUrl, watchFromUrl, watchLink } from "./online/client";
+import { findResume, type ResumeKind } from "./online/resume";
 import { currentRoute, researchToolsEnabled, routes, type Route } from "./routes";
 import { useProfileEconomy } from "./shell/profile-economy";
 import { LabNav, SettingsDialog, TopBar } from "./shell/Chrome";
@@ -110,6 +111,8 @@ export default function App() {
   const nickname = useNickname();
   const [onlineCode, setOnlineCode] = useState<string | null>(roomFromUrl);
   const [quickIntro, setQuickIntro] = useState<string | null>(null);
+  /** ROOM-RECOVERY: the room entered by itself on start, and what to say while it connects. */
+  const [resuming, setResuming] = useState<{ code: string; kind: ResumeKind } | null>(null);
   // H-A3-3: every finished online match keeps its home notice (deduplicated by matchId, per account).
   const [pendingRewards, setPendingRewards] = useState<PendingNotice[]>([]);
   const [onlineNotice, setOnlineNotice] = useState("");
@@ -263,6 +266,32 @@ export default function App() {
     inProgress.current = false;
     enterRoom(found.code, true);
   }, () => countdownFor(inProgress.current && preserve(pageRef.current)));
+  /**
+   * ROOM-RECOVERY (NEXT-2 ADDENDUM-3): opened on the home screen (a new visit, a reopened browser, a typed home
+   * address; a reload inside a room keeps its own address and reconnects there), a room this browser still plays in is entered again by itself — the server decides which
+   * (src/online/resume.ts). Once per page load; never over an invite or watch link, a sign-in return, a game, or a
+   * move the player already made. Several live rooms: none is picked, the "참가 중인 방" list is shown.
+   */
+  useEffect(() => {
+    if (!onlineServer) return;
+    const start = pageRef.current;
+    if (start !== "home" || roomFromUrl() || watchFromUrl() || /#login/.test(location.hash)) return;
+    let live = true;
+    void findResume(onlineServer).then((choice) => {
+      if (!live || pageRef.current !== start || pendingOnline.current || roomFromUrl()) return;
+      if (choice.kind === "one") {
+        setResuming({ code: choice.code, kind: choice.resume });
+        enterRoom(choice.code);
+      } else if (choice.kind === "many") {
+        setOnlineNotice("참가 중인 방이 여러 개예요. 돌아갈 방을 골라 주세요.");
+        go("online");
+      }
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onlineServer]);
   const enterWatch = (code: string, key: string) => {
     if (pageRef.current !== "online" || pendingOnline.current) return;
     history.pushState({ idx: ++historyIndex.current }, "", watchLink(code, key));
@@ -472,6 +501,7 @@ export default function App() {
             server={onlineServer}
             code={onlineCode}
             quickIntro={quickIntro === onlineCode}
+            resuming={resuming?.code === onlineCode ? resuming.kind : undefined}
             entryTimeoutMs={pendingOnline.current === onlineCode ? 20_000 : undefined}
             onEntered={() => {
               if (pendingOnline.current !== onlineCode) return;

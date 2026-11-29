@@ -63,7 +63,7 @@ describe("BUG-ROOM 유령 방 정리", () => {
     const { host } = setup();
     const a = await host.create("GHSTAA", "민수");
     if (!a.ok) throw Error("create failed");
-    expect(await host.seat(a.token, false)).toEqual({ seat: "active", status: "lobby", left: false });
+    expect(await host.seat(a.token, false)).toEqual({ seat: "active", status: "lobby", left: false, resume: true });
     expect(await host.seat("x".repeat(40), false)).toEqual({ seat: "gone", status: "lobby", left: false });
     expect(await host.seat(undefined, false)).toEqual({ seat: "gone", status: "lobby", left: false });
   });
@@ -92,7 +92,7 @@ describe("BUG-ROOM 유령 방 정리", () => {
     await connect(b.token);
     await host.message(wa, JSON.stringify({ t: "cmd", id: "go", action: { type: "start" } }));
     expect(host.summary()?.status).toBe("playing");
-    expect(await host.seat(b.token, true)).toEqual({ seat: "active", status: "playing", left: false });
+    expect(await host.seat(b.token, true)).toEqual({ seat: "active", status: "playing", left: false, resume: true });
     expect(host.summary()?.status).toBe("playing");
   });
 
@@ -108,7 +108,7 @@ describe("BUG-ROOM 유령 방 정리", () => {
     expect(host.summary()?.status).toBe("finished");
     expect(await host.seat(a.token, true)).toEqual({ seat: "gone", status: "finished", left: true });
     expect(wa.closed).toBe(4002);
-    expect(await host.seat(b.token, false)).toEqual({ seat: "active", status: "finished", left: false });
+    expect(await host.seat(b.token, false)).toEqual({ seat: "active", status: "finished", left: false, resume: false });
     expect(await host.seat(b.token, true)).toMatchObject({ seat: "gone", left: true });
     expect(wb.closed).toBe(4004);
     expect(deleted).toEqual(["GHSTDD"]);

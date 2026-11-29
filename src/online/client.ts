@@ -90,7 +90,12 @@ export function setRoomInUrl(code: string | null) {
 
 /* ------------------------------------------------------------------ seats ------------------------------------------------------------------ */
 
-export type SavedSeat = { code: string; playerId: string; token: string; name: string; at: number };
+/**
+ * `leaving` (ADDENDUM-3): the player left this room but the server has not confirmed it yet (offline) — the next list
+ * refresh asks again, and the room is never re-entered automatically. `parked`: the room screen was left by
+ * navigating elsewhere (not "나가기"): the seat stays, but the room does not reopen by itself.
+ */
+export type SavedSeat = { code: string; playerId: string; token: string; name: string; at: number; leaving?: boolean; parked?: boolean };
 const SEATS_KEY = "yachtlab.online.seats";
 const NAME_KEY = "yachtlab.online.name";
 
@@ -128,6 +133,17 @@ export function forgetSeat(code: string) {
   writeSeats(seats);
 }
 export const savedSeats = (): SavedSeat[] => Object.values(readSeats()).sort((a, b) => b.at - a.at);
+/** ADDENDUM-3: set / clear the local flags of a saved seat (same token only; another tab may have rejoined). */
+export function flagSeat(code: string, token: string, flags: Pick<SavedSeat, "leaving" | "parked">) {
+  const seats = readSeats();
+  const seat = seats[code];
+  if (!seat || seat.token !== token) return;
+  const next: SavedSeat = { ...seat, ...flags };
+  if (!next.leaving) delete next.leaving;
+  if (!next.parked) delete next.parked;
+  seats[code] = next;
+  writeSeats(seats);
+}
 /**
  * BUG-ROOM (D-322): a saved seat older than this is dropped without asking the server. Every room is removed at most
  * ROOM_MAX_AGE_MS after creation (48 h; the release bounds allow 4 days), and a seat is never saved before its room
@@ -206,34 +222,58 @@ export const checkSeat = (base: string, seat: Pick<SavedSeat, "code" | "token">,
 
 export type SeatState = "lobby" | "playing" | "finished" | "unknown";
 /**
+ * ADDENDUM-3 (BUG-REMATCH): leave a room for good and know whether the server agreed. "left": the seat is gone (or the
+ * room is). "playing": a rematch started before the leave arrived — the player is seated in a running match, which
+ * is never forfeited silently, so the page stays. "failed": the server could not be asked (network).
+ */
+export async function leaveSeat(base: string, seat: Pick<SavedSeat, "code" | "token">): Promise<"left" | "playing" | "failed"> {
+  try {
+    const r = await checkSeat(base, seat, true);
+    if (r.seat === "gone") return "left";
+    return r.status === "playing" ? "playing" : "failed";
+  } catch (e) {
+    return (e as { code?: string })?.code === "ROOM_NOT_FOUND" ? "left" : "failed";
+  }
+}
+/**
  * What the server says about one saved seat: "gone" when the room no longer exists or the seat is no longer in it
  * (left, freed after the waiting-room grace, bad token); "unknown" when the server could not be asked (network, an
  * older server without the check) — such a seat is kept, never dropped on a guess.
  */
 export async function seatState(base: string, seat: Pick<SavedSeat, "code" | "token">): Promise<SeatState | "gone"> {
+  return (await seatInfo(base, seat)).state;
+}
+/** The seat's state and (ADDENDUM-3) whether the server says this page should go straight back in. */
+async function seatInfo(base: string, seat: Pick<SavedSeat, "code" | "token" | "leaving">): Promise<{ state: SeatState | "gone"; resume: boolean }> {
   try {
+    // A leave the server never confirmed is sent again; a match that started meanwhile keeps the seat.
+    if (seat.leaving) {
+      const r = await checkSeat(base, seat, true);
+      if (r.seat === "active" && r.status === "playing") flagSeat(seat.code, seat.token, { leaving: false });
+      return { state: r.seat === "gone" ? "gone" : r.status, resume: false };
+    }
     const r = await checkSeat(base, seat);
-    return r.seat === "gone" ? "gone" : r.status;
+    return { state: r.seat === "gone" ? "gone" : r.status, resume: r.seat === "active" && r.resume === true };
   } catch (e) {
-    return (e as { code?: string })?.code === "ROOM_NOT_FOUND" ? "gone" : "unknown";
+    return { state: (e as { code?: string })?.code === "ROOM_NOT_FOUND" ? "gone" : "unknown", resume: false };
   }
 }
 /**
  * BUG-ROOM (D-320, D-322): the "참가 중인 방" list, checked against the server. Seats past SEAT_MAX_AGE_MS and seats
  * the server reports gone are forgotten on this device; the rest come back with the room's state.
  */
-export async function refreshSeats(base: string, now = Date.now()): Promise<(SavedSeat & { state: SeatState })[]> {
-  const out: (SavedSeat & { state: SeatState })[] = [];
+export async function refreshSeats(base: string, now = Date.now()): Promise<(SavedSeat & { state: SeatState; resume: boolean })[]> {
+  const out: (SavedSeat & { state: SeatState; resume: boolean })[] = [];
   const seats = savedSeats();
   for (const seat of seats) if (now - seat.at > SEAT_MAX_AGE_MS) forgetSeat(seat.code);
   const fresh = seats.filter((seat) => now - seat.at <= SEAT_MAX_AGE_MS);
-  const states = await Promise.all(fresh.map((seat) => seatState(base, seat)));
+  const infos = await Promise.all(fresh.map((seat) => seatInfo(base, seat)));
   fresh.forEach((seat, i) => {
-    const state = states[i];
+    const { state, resume } = infos[i];
     // Only forget the seat that was checked: another tab may have joined the same room again meanwhile.
     if (state === "gone") {
       if (savedSeat(seat.code)?.token === seat.token) forgetSeat(seat.code);
-    } else out.push({ ...seat, state });
+    } else out.push({ ...seat, state, resume });
   });
   return out;
 }
@@ -726,8 +766,9 @@ export class OnlineConnection {
   refreshLook() {
     return this.sendNow({ t: "look" });
   }
-  rematch(op: RematchOp) {
-    return this.sendNow({ t: "rematch", op });
+  /** `matchId`: the finished match this answers (a server refuses it for any other match, ADDENDUM-3). */
+  rematch(op: RematchOp, matchId?: string) {
+    return this.sendNow({ t: "rematch", op, ...(matchId ? { m: matchId } : {}) });
   }
   /** Players: allow / stop spectators. */
   spectate(allow: boolean, visibility?: "private" | "invite" | "public") {

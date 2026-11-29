@@ -199,7 +199,7 @@ describe("Online Phase 3 — Workers + SQLite Durable Objects (wrangler dev, loc
     const created = await api(main, "/api/rooms", { name: "방장" });
     const joined = await api(main, `/api/rooms/${created.body.code}/join`, { name: "손님" });
     const seat = (token: unknown, leave?: boolean) => api(main, `/api/rooms/${created.body.code}/seat`, { token, ...(leave ? { leave } : {}) });
-    expect((await seat(joined.body.token)).body).toEqual({ code: created.body.code, status: "lobby", seat: "active", left: false });
+    expect((await seat(joined.body.token)).body).toEqual({ code: created.body.code, status: "lobby", seat: "active", left: false, resume: true });
     expect((await seat("x".repeat(40))).body).toMatchObject({ seat: "gone", left: false });
     expect((await seat(joined.body.token, true)).body).toMatchObject({ seat: "gone", left: true });
     expect((await api(main, `/api/rooms/${created.body.code}`)).body.players).toEqual(["방장"]);
