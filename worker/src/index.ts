@@ -5,7 +5,7 @@ import { DurableObject } from "cloudflare:workers";
 import { GUEST_OUTBOX_PREFIX, newRoomCode, normalizeCode, normalizeSpectateId, parseRoomSettings, ROOM_LIMITS, type RoomRecord, type RoomSettings } from "../../src/online/room";
 import { readConfig, type ConfigVars, type OnlineConfig } from "./config";
 import { RoomHost, type HostSocket, type HostStorage } from "./host";
-import { AccountStore, type Sql } from "./account";
+import { AccountStore, type DeviceSync, type Sql } from "./account";
 import { EconomyStore, type EconSql, type GuestMergePayload, type Quote } from "./economy";
 import { GUEST_ID, GUEST_WALLET_POLICY, GuestWalletStore, guestIdFromKey } from "./guest-wallet";
 import { OfflineTickets, submitOffline, type OfflineSubmission } from "./offline-play";
@@ -1227,6 +1227,16 @@ export class UserStore extends DurableObject<Env> implements UserApi {
   async importSolo(records: SoloRecord[]) {
     return this.store.importSolo(records, Date.now());
   }
+  /** REC-SYNC (D-263): one device sync — records, 1인 플레이, local multi-player and kibos in one call. */
+  async syncDevice(input: DeviceSync) {
+    return this.store.syncDevice(input, Date.now());
+  }
+  async localRecords(limit: number) {
+    return this.store.localRecords(limit);
+  }
+  async kibo(recordId: string) {
+    return this.store.kibo(recordId);
+  }
   async importRecords(records: MatchRecord[], source: "device" | "guest-import", guestId: string | null) {
     const result = this.store.importRecords(records, source, Date.now());
     if (guestId && !("error" in result)) this.store.linkGuest(guestId, Date.now());
@@ -1580,6 +1590,11 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
     if (row) return row.user_id === userId ? "ok" : "taken";
     this.sql.exec("INSERT INTO claim (id, user_id, at) VALUES (1, ?, ?)", userId, Date.now());
     return "ok";
+  }
+  /** REC-SYNC: who holds this guest's link (read only; no table is created for an unknown key). */
+  async claimedBy(): Promise<string | null> {
+    if (!this.hasTable("claim")) return null;
+    return this.sql.exec<{ user_id: string }>("SELECT user_id FROM claim WHERE id = 1").toArray()[0]?.user_id ?? null;
   }
   async release(userId: string) {
     if (!this.hasTable("claim")) return;
