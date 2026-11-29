@@ -24,3 +24,9 @@
 ## 3. 추천과 한계
 
 추천: **A를 기본으로 유지하고 B를 "컴팩트" 선택지로 추가(설정에서 자동/기본/컴팩트), 자동은 D의 단순 규칙(높이 ≥ 780px)** — "데스크톱형(C)"은 가로 모드가 이미 담당하므로 만들지 않는다(의미 없는 선택지 금지). 다만 선호 원인이 확인되지 않았고 실사용자 평가가 없어 **B가 더 낫다고 단정하지 않는다.** 구현 전에 OWNER가 (a) 컴팩트 옵션 추가, (b) 현 상태 유지, (c) 친구에게 어떤 점이 편한지 먼저 확인 중 선택해 달라는 카드를 올린다. 실기기 시험은 OWNER 점검표([OWNER-DEVICE-CHECKLIST](/mnt/project-files/verify-live/OWNER-DEVICE-CHECKLIST.md))에 "세로에서 점수판을 보려고 스크롤하는 횟수" 항목을 더한다.
+
+## 4. 구현 결과 (OWNER 결정: 기본형 유지 + 컴팩트 옵션, 2026-11-29)
+
+설정 > 화면 > **세로 화면 배치: 기본 / 컴팩트**(기본값 "기본", 기존 사용자 변경 없음). 순수 CSS(`html[data-portrait-layout="compact"]`, `src/mobile-compact.css`)라 경기 도중에 바꿔도 화면이 다시 만들어지지 않고 경기 상태가 그대로다. 폰 세로(너비 ≤760px)에서만 적용: 보드 여백·주사위판 높이(약 210~280px)·점수 요약 줄·점수판 행(약 31px)을 줄이고 중복되는 "점수 기록" 버튼과 첫 판 안내를 숨긴다(점수판 행이 직접 눌러진다).
+
+에뮬레이션 측정(1인 플레이, 굴림 후): 390×844에서 점수판 시작이 y=890 → **589**, 상단 6행이 첫 화면에 보인다. 12행 전체와 주사위를 한 화면에 넣는 것은 이 크기에서 불가능하다(점수판만 약 524px). 스크린샷: [B-compact 390×844](/mnt/project-files/mobile-portrait-options/B-compact-solo-390x844.png), [360×740](/mnt/project-files/mobile-portrait-options/B-compact-solo-360x740.png), [320×568](/mnt/project-files/mobile-portrait-options/B-compact-solo-320x568.png). **실기기 시험과 사용성 평가는 아직 없다.** 사람 vs AI·로컬·온라인 화면은 같은 CSS를 쓰지만 이번에는 1인 플레이만 측정했다(남은 일).

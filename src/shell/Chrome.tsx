@@ -125,6 +125,10 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
           <Row title="모션 간단히" note="짧고 가벼운 2.5D 연출, 움직이는 배경 정지">
             <Switch label="모션 간단히" checked={settings.reducedEffects} onChange={(v) => updateSettings({ reducedEffects: v })} />
           </Row>
+          <Row title="세로 화면 배치" note="폰 세로: 컴팩트는 주사위와 점수판을 한 화면에 더 많이 보여 줘요. 게임 중에 바꿔도 경기는 그대로예요">
+            <Segmented label="세로 화면 배치" value={settings.portraitLayout} onChange={(v) => updateSettings({ portraitLayout: v })}
+              options={[{ value: "basic", label: "기본" }, { value: "compact", label: "컴팩트" }]} />
+          </Row>
           <Row title="상대 아이템 효과" note="상대가 장착한 애니메이션·효과음">
             <Switch label="상대 아이템 효과" checked={settings.opponentFx} onChange={(v) => updateSettings({ opponentFx: v })} />
           </Row>

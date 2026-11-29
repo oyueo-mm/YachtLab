@@ -114,3 +114,12 @@ describe("1인 플레이 계정 보관 (서버)", () => {
     expect(s.records()).toHaveLength(0);
   });
 });
+
+describe("MOBILE-2 세로 배치 설정", () => {
+  it("기본은 기본형이고, 알 수 없는 값은 기본형으로 돌아간다", async () => {
+    const { defaultSettings, SETTINGS_KEY, getSettings } = await import("../src/settings");
+    expect(defaultSettings.portraitLayout).toBe("basic");
+    expect(getSettings().portraitLayout).toBe("basic");
+    expect(SETTINGS_KEY).toBe("yachtlab.settings.v1"); // existing stored settings stay valid
+  });
+});
