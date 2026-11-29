@@ -67,6 +67,7 @@ const limit = (min, max) => (v) => /^[1-9][0-9]{0,9}$/.test(v) && Number(v) >= m
  */
 export const AUTO_VARS = {
   ECONOMY: flag("on", "off"), DICE_DRAW: flag("on", "off"), RETENTION: flag("on", "off"), DAILY: flag("on", "off"),
+  GUEST_WALLET: flag("on", "off"), OFFLINE_REWARDS: flag("on", "off"),
   ADMIN_WRITES: flag("on", "off"), FEEDBACK_BOARD: flag("on", "off"), MAILBOX: flag("on", "off"), NOTICES: flag("on", "off"),
   SOCIAL_V2: flag("on", "off"), SERVER_AI: flag("on", "off"), ECONOMY_QUOTE: flag("required", "off"),
   ADMIN_REWARD_POLICY: (v) => /^[A-Za-z0-9._-]{1,40}$/.test(v),
@@ -76,7 +77,7 @@ export const AUTO_VARS = {
   ROOM_MAX_AGE_MS: limit(3_600_000, 345_600_000),
 };
 /** Payout/policy switches whose `=== "on"` meaning the policy gate relies on (policy-gate.mjs POLICY_VARS). */
-export const POLICY_SWITCHES = ["ECONOMY", "DICE_DRAW", "RETENTION", "MAILBOX", "ADMIN_WRITES", "ADMIN_REWARD_POLICY", "FEEDBACK_BOARD", "NOTICES"];
+export const POLICY_SWITCHES = ["ECONOMY", "DICE_DRAW", "RETENTION", "MAILBOX", "ADMIN_WRITES", "ADMIN_REWARD_POLICY", "FEEDBACK_BOARD", "NOTICES", "GUEST_WALLET", "OFFLINE_REWARDS"];
 /**
  * RA-SO-4: guarded LINES of otherwise automatic Worker code. The manual path protects the VALUE of security variables,
  * data-deleting switches and payout switches, and the payout engine files; but the code that reads those values (e.g.

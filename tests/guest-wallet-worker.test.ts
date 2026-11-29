@@ -172,7 +172,10 @@ describe("게스트 지갑 통합 시나리오 (wrangler dev, GUEST_WALLET=on)",
     await expect.poll(async () => (await guest("/api/guest/economy", B)).body.snapshot.ledger.filter((l: { kind: string }) => l.kind === "match").length, { timeout: 8000 }).toBe(2);
 
     // GW-P3 has no guest welcome: top up with verified offline games into the same wallet (OFFLINE-I), then shop
-    const tickets = (await guest("/api/play/tickets", A)).body.tickets as { id: string; seed: number }[];
+    const tr = await guest("/api/play/tickets", A);
+    expect(tr.status, JSON.stringify(tr.body)).toBe(200);
+    const tickets = tr.body.tickets as { id: string; seed: number }[];
+    expect(tickets.length).toBe(10); // A already has a wallet: no new-wallet budget used
     for (const t of tickets) expect((await guest("/api/play/submit", A, { ticketId: t.id, mode: "solo", players: 1, actions: playSolo(t.seed) })).status).toBe(200);
     for (let n = 0; n < 4 && (await guest("/api/guest/economy", A)).body.snapshot.wallet.coins < 165; n++) {
       // a new opponent each time (the same-opponent daily limit would stop the rewards)
@@ -223,6 +226,46 @@ describe("게스트 지갑 통합 시나리오 (wrangler dev, GUEST_WALLET=on)",
     expect((await call(bob.session, "/api/me/import", { records: [], guestKey: A })).status).toBe(200);
   }, 90_000);
 
+  it("오프라인 경기: 티켓 발급 → 기록 재검증 → 같은 지갑 적립(게스트·회원), 재제출 거부", async () => {
+    const play = (seed: number, players: number) => {
+      let g = createGameFor(players, seed);
+      const out: Action[] = [];
+      while (!g.done) {
+        g = transitionMulti(g, { type: "roll" });
+        out.push({ type: "roll" });
+        const a: Action = { type: "score", category: available(g.cards[g.player])[0] };
+        g = transitionMulti(g, a);
+        out.push(a);
+      }
+      return out;
+    };
+    const C = key("C");
+    const issued = await guest("/api/play/tickets", C);
+    expect(issued.status, JSON.stringify(issued.body)).toBe(200);
+    expect(issued.body.tickets.length).toBe(3); // a wallet created by a ticket request starts small (re-verification N-1)
+    const tk = issued.body.tickets[0];
+    const sub = { ticketId: tk.id, mode: "ai", players: 2, actions: play(tk.seed, 2) };
+    const ok = await guest("/api/play/submit", C, sub);
+    expect(ok.status).toBe(200);
+    expect(ok.body.reason).toBe("ok");
+    expect((await guest("/api/play/submit", C, sub)).status).toBe(409);
+    // the same move list on another ticket is a legal game with that ticket's dice (score is the server's): credited once
+    expect((await guest("/api/play/submit", C, { ...sub, ticketId: issued.body.tickets[1].id })).status).toBe(200);
+    expect((await guest("/api/play/submit", C, { ...sub, ticketId: issued.body.tickets[2].id, actions: sub.actions.slice(0, -2) })).status).toBe(400); // unfinished
+    expect((await guest("/api/play/tickets", C)).body.tickets.length).toBe(10); // an existing wallet tops up as usual
+    const wallet = (await guest("/api/guest/economy", C)).body.snapshot;
+    expect(wallet.ledger.some((l: { id: string }) => l.id === "o:" + tk.id)).toBe(true);
+    // a member: same path with the session
+    const carol = await login("offline-carol");
+    const mt = await call(carol.session, "/api/play/tickets", {});
+    expect(mt.status).toBe(200);
+    const m0 = mt.body.tickets[0];
+    const done = await call(carol.session, "/api/play/submit", { ticketId: m0.id, mode: "solo", players: 1, actions: play(m0.seed, 1) });
+    expect(done.status).toBe(200);
+    const econ = await call(carol.session, "/api/me/economy");
+    expect(econ.body.snapshot.ledger.some((l: { id: string }) => l.id === "o:" + m0.id)).toBe(true);
+    expect((await call(ADMIN, `/api/admin/ledger/${carol.userId}`)).body).toMatchObject({ ok: true });
+  }, 60_000);
   it("검증 후속: 빈 지갑은 저장·연결 없이 거절, 같은 게스트 키 두 좌석은 한 번만 적립", async () => {
     const E = key("E"), F = key("F");
     // M-3: shop / reroll on a key that never earned: refused, nothing created
@@ -243,45 +286,15 @@ describe("게스트 지갑 통합 시나리오 (wrangler dev, GUEST_WALLET=on)",
     await expect.poll(async () => (await guest("/api/guest/economy", F)).body.snapshot.ledger.filter((l: { kind: string }) => l.kind === "match").length, { timeout: 8000 }).toBe(1);
     await new Promise((r) => setTimeout(r, 1500));
     expect((await guest("/api/guest/economy", F)).body.snapshot.ledger.filter((l: { kind: string }) => l.kind === "match").length).toBe(1);
+    // N-2: a wallet with nothing to move (tickets only) is not a link — the account keeps its one link for a real wallet
+    const P = key("P");
+    const pt = await guest("/api/play/tickets", P);
+    expect(pt.status, JSON.stringify(pt.body)).toBe(200);
+    expect((await call(dan.session, "/api/me/guest-wallet/merge", { guestKey: P })).body).toMatchObject({ merged: false, reason: "EMPTY" });
+    expect((await call(dan.session, "/api/me/guest-wallet/merge", { guestKey: F })).body).toMatchObject({ merged: true, duplicate: false });
+    // N-1: new wallets from ticket requests have a small per-client budget (C and P used it this minute)
+    const fresh = await Promise.all(["Q", "R", "S"].map((c) => guest("/api/play/tickets", key(c))));
+    expect(fresh.filter((r) => r.status === 429).length).toBeGreaterThan(0);
   }, 60_000);
 
-  it("오프라인 경기: 티켓 발급 → 기록 재검증 → 같은 지갑 적립(게스트·회원), 재제출 거부", async () => {
-    const play = (seed: number, players: number) => {
-      let g = createGameFor(players, seed);
-      const out: Action[] = [];
-      while (!g.done) {
-        g = transitionMulti(g, { type: "roll" });
-        out.push({ type: "roll" });
-        const a: Action = { type: "score", category: available(g.cards[g.player])[0] };
-        g = transitionMulti(g, a);
-        out.push(a);
-      }
-      return out;
-    };
-    const C = key("C");
-    const issued = await guest("/api/play/tickets", C);
-    expect(issued.status).toBe(200);
-    expect(issued.body.tickets.length).toBe(10);
-    const tk = issued.body.tickets[0];
-    const sub = { ticketId: tk.id, mode: "ai", players: 2, actions: play(tk.seed, 2) };
-    const ok = await guest("/api/play/submit", C, sub);
-    expect(ok.status).toBe(200);
-    expect(ok.body.reason).toBe("ok");
-    expect((await guest("/api/play/submit", C, sub)).status).toBe(409);
-    // the same move list on another ticket is a legal game with that ticket's dice (score is the server's): credited once
-    expect((await guest("/api/play/submit", C, { ...sub, ticketId: issued.body.tickets[1].id })).status).toBe(200);
-    expect((await guest("/api/play/submit", C, { ...sub, ticketId: issued.body.tickets[2].id, actions: sub.actions.slice(0, -2) })).status).toBe(400); // unfinished
-    const wallet = (await guest("/api/guest/economy", C)).body.snapshot;
-    expect(wallet.ledger.some((l: { id: string }) => l.id === "o:" + tk.id)).toBe(true);
-    // a member: same path with the session
-    const carol = await login("offline-carol");
-    const mt = await call(carol.session, "/api/play/tickets", {});
-    expect(mt.status).toBe(200);
-    const m0 = mt.body.tickets[0];
-    const done = await call(carol.session, "/api/play/submit", { ticketId: m0.id, mode: "solo", players: 1, actions: play(m0.seed, 1) });
-    expect(done.status).toBe(200);
-    const econ = await call(carol.session, "/api/me/economy");
-    expect(econ.body.snapshot.ledger.some((l: { id: string }) => l.id === "o:" + m0.id)).toBe(true);
-    expect((await call(ADMIN, `/api/admin/ledger/${carol.userId}`)).body).toMatchObject({ ok: true });
-  }, 60_000);
 });

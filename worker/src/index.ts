@@ -918,6 +918,10 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     if (r.ok) await this.hub().count(`offline.${r.reason}`).catch(() => undefined);
     return r;
   }
+  /** Which guest wallet this account absorbed (null = none, also for a deleted account). */
+  async absorbedGuestId(): Promise<string | null> {
+    return this.economyOn && this.store.profile() ? this.econ.absorbedGuest() : null;
+  }
   async canAbsorbGuest(guestId: string) {
     const other = this.econ.absorbedGuest();
     return other === null || other === guestId;
@@ -1550,15 +1554,23 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
-    ctx.blockConcurrencyWhile(async () => void this.sql.exec("CREATE TABLE IF NOT EXISTS claim (id INTEGER PRIMARY KEY CHECK (id = 1), user_id TEXT NOT NULL, at INTEGER NOT NULL)"));
+  }
+  /** Tables are created on the first write only: a read for an unknown key leaves no storage (verification N-1 / M-3). */
+  private claimTable() {
+    this.sql.exec("CREATE TABLE IF NOT EXISTS claim (id INTEGER PRIMARY KEY CHECK (id = 1), user_id TEXT NOT NULL, at INTEGER NOT NULL)");
+  }
+  private hasTable(name: string) {
+    return this.sql.exec("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", name).toArray().length > 0;
   }
   async claim(userId: string): Promise<"ok" | "taken"> {
+    this.claimTable();
     const row = this.sql.exec<{ user_id: string }>("SELECT user_id FROM claim WHERE id = 1").toArray()[0];
     if (row) return row.user_id === userId ? "ok" : "taken";
     this.sql.exec("INSERT INTO claim (id, user_id, at) VALUES (1, ?, ?)", userId, Date.now());
     return "ok";
   }
   async release(userId: string) {
+    if (!this.hasTable("claim")) return;
     const row = this.sql.exec<{ user_id: string }>("SELECT user_id FROM claim WHERE id = 1").toArray()[0];
     if (row?.user_id !== userId) return;
     // GUEST-I: an open (never merged) guest wallet still belongs to the device — only the claim goes
@@ -1568,7 +1580,6 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
       await this.ctx.storage.deleteAll();
       // the object can stay in memory: start again from an empty claim table and no cached wallet
       this.walletStore = null;
-      this.sql.exec("CREATE TABLE IF NOT EXISTS claim (id INTEGER PRIMARY KEY CHECK (id = 1), user_id TEXT NOT NULL, at INTEGER NOT NULL)");
     }
   }
 
@@ -1577,7 +1588,7 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
     return this.env.ECONOMY === "on" && this.env.GUEST_WALLET === "on";
   }
   private hasWallet() {
-    return this.sql.exec("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'guest_wallet'").toArray().length > 0;
+    return this.hasTable("guest_wallet");
   }
   /** The guest id is the object's name (`idFromName(guestId)`); the Worker passes it with every call. */
   private wallet(id: string): GuestWalletStore {
@@ -1602,10 +1613,24 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
   /** From a room: a server-verified result of this guest's seat (idempotent by match id). */
   async recordMatch(guestId: string, record: MatchRecord) {
     if (!this.walletOn || !GUEST_ID.test(guestId)) return true; // acknowledged, nothing stored
-    const info = this.hasWallet() ? this.wallet(guestId).info() : null;
-    // a match that ends while the wallet is being linked waits (the room retries); once linked it goes to the account
+    let info = this.hasWallet() ? this.wallet(guestId).info() : null;
+    // a match that ends while the wallet is being linked waits (the room retries) — but never forever (re-verification L-C):
+    // after MERGE_STALE_MS the account says whether it absorbed this wallet; finish or reopen accordingly
+    if (info?.state === "merging" && info.userId) {
+      const w = this.wallet(guestId);
+      if (Date.now() - (w.mergingSince() ?? 0) < GUEST_WALLET_POLICY.mergeStaleMs) return false;
+      const absorbed = await this.env.USERS.get(this.env.USERS.idFromName(info.userId)).absorbedGuestId().catch(() => undefined);
+      if (absorbed === undefined) return false;
+      if (absorbed === guestId) w.finishMerge(info.userId, Date.now());
+      else w.cancelMerge(info.userId);
+      info = w.info();
+    }
     if (info?.state === "merging") return false;
-    if (info?.state === "merged" && info.userId) return this.env.USERS.get(this.env.USERS.idFromName(info.userId)).recordMatch(record).then(() => true);
+    // once linked the match belongs to the account; another guest's id is not part of an account's history (L-B)
+    if (info?.state === "merged" && info.userId) {
+      const { guestId: _other, ...opponent } = record.opponent;
+      return this.env.USERS.get(this.env.USERS.idFromName(info.userId)).recordMatch({ ...record, opponent }).then(() => true);
+    }
     const r = this.wallet(guestId).recordMatch(record, Date.now());
     if (r.applied) {
       const coins = r.result.grants.reduce((a, g) => a + g.coins, 0);
@@ -1647,8 +1672,10 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
     return this.wallet(guestId).econ.look();
   }
   /** OFFLINE-I: tickets / verified offline matches of the guest wallet. */
-  async offlineTickets(guestId: string) {
+  async offlineTickets(guestId: string, allowNew = false) {
     if (!this.walletOn || this.env.OFFLINE_REWARDS !== "on") return { ok: false as const, code: "OFFLINE_OFF", message: "오프라인 보상은 아직 준비 중이에요." };
+    // a key with no wallet yet: the Worker checks the new-wallet budget first (re-verification N-1), nothing is stored here
+    if (!allowNew && !(this.hasWallet() && this.wallet(guestId).exists())) return { ok: false as const, code: "NEW_WALLET", message: "잠시 후 다시 시도해 주세요." };
     return { ok: true as const, tickets: this.wallet(guestId).offlineTickets(Date.now()) };
   }
   async submitOffline(guestId: string, sub: OfflineSubmission) {

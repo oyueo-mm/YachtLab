@@ -137,6 +137,15 @@ describe("게스트 지갑 → 계정 연결", () => {
     expect(acc.verify().ok).toBe(true);
     expect(w.info()?.state).toBe("merged");
   });
+  it("N-2: 옮길 것이 없는 지갑(티켓만·기권만)은 연결로 치지 않고, 동결 시각을 남긴다", () => {
+    const w = wallet();
+    w.offlineTickets(T0);
+    expect(w.beginMerge(U, T0)).toMatchObject({ ok: false, code: "EMPTY" });
+    expect(w.info()?.state).toBe("open");
+    w.recordMatch(rec(1), T0 + 1);
+    expect(w.beginMerge(U, T0 + 2).ok).toBe(true);
+    expect(w.mergingSince()).toBe(T0 + 2);
+  });
   it("다른 계정은 동결·연결된 지갑을 가져갈 수 없다", () => {
     const w = wallet();
     w.recordMatch(rec(1), T0);

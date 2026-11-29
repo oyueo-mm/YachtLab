@@ -11,9 +11,11 @@ import type { Grant } from "../../src/economy/live/rewards";
  * own SQLite object — while the device is online, and (2) later replays the submitted action list with
  * the same rules engine (`src/multi-engine.ts`, the one the local games use) to a finished game.
  *
- * What it proves: the game was played to the end with the server's dice, legally, once per ticket.
- * What it cannot prove: who decided the moves (an AI seat's moves come from the client) — so the reward
- * is completion-based, the win bonus is 1 coin, and score / dice / win progress is not credited.
+ * What it proves: the move list is a complete legal game under the ticket's dice, and each ticket pays once.
+ * What it does NOT prove: that a person played. A script can always produce such a list instantly (for
+ * example "roll, then score the first open box" is legal for every seed — PR #165 re-verification L-A),
+ * so the seed only fixes the server-computed score. The real bounds are the ticket budget and the daily
+ * cap — the reward is completion-based, the win bonus is 1 coin, and score / dice / win progress is not credited.
  * Budget: at most `OFFLINE.maxOutstanding` unused tickets and `OFFLINE.ticketsPerDay` issued a day, so a
  * script can never earn more than the daily cap. Fully offline play is covered by fetching tickets ahead
  * (valid `OFFLINE.ticketTtlDays`) and submitting when back online; games without a ticket earn nothing.
@@ -37,12 +39,12 @@ export class OfflineTickets {
     return this.sql.exec<{ id: string; seed: number; issued_at: number; expires_at: number }>("SELECT id, seed, issued_at, expires_at FROM offline_tickets WHERE used_at IS NULL AND expires_at > ? ORDER BY issued_at", now).toArray().map((r) => ({ id: r.id, seed: r.seed, issuedAt: r.issued_at, expiresAt: r.expires_at }));
   }
   /** Top up to `maxOutstanding` unused tickets, at most `ticketsPerDay` issued per economy day. */
-  issue(now: number, random: (n: number) => Uint8Array = (n) => crypto.getRandomValues(new Uint8Array(n))): Ticket[] {
+  issue(now: number, random: (n: number) => Uint8Array = (n) => crypto.getRandomValues(new Uint8Array(n)), outstanding: number = OFFLINE.maxOutstanding): Ticket[] {
     return this.sql.transaction(() => {
       const have = this.open(now);
       const dayStart = economyDay(now) * 86_400_000 - 9 * 3600_000;
       const today = this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM offline_tickets WHERE issued_at >= ?", dayStart).toArray()[0]?.n ?? 0;
-      const add = Math.max(0, Math.min(OFFLINE.maxOutstanding - have.length, OFFLINE.ticketsPerDay - today));
+      const add = Math.max(0, Math.min(Math.min(outstanding, OFFLINE.maxOutstanding) - have.length, OFFLINE.ticketsPerDay - today));
       for (let i = 0; i < add; i++) {
         const bytes = random(20);
         const seed = ((bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3]) >>> 0;
