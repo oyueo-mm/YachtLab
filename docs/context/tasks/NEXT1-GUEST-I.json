@@ -2,7 +2,7 @@
   "schema": "yachtlab-task-v1",
   "cycle": "NEXT-1",
   "thread": "비회원 지갑과 보상 정책 설계",
-  "branch": "claude/project-thread-yf5zpc",
+  "branch": null,
   "prs": [
     165
   ],
@@ -10,7 +10,7 @@
     "owner_questions": 0,
     "manual_interventions": 1
   },
-  "updated_at": "2026-11-29T04:40:00Z",
+  "updated_at": "2026-11-29T04:25:00Z",
   "id": "NEXT1-GUEST-I",
   "track": "GUEST-I",
   "goal": "서버 관리 게스트 지갑·게스트 상점 API·계정 연결(GUEST_WALLET)과 검증 오프라인 보상(OFFLINE_REWARDS)을 기본 꺼짐 플래그 뒤에 구현(2-C, OWNER 추가 요구 5)",
