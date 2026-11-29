@@ -53,7 +53,7 @@ describe("release plan", () => {
     // guarded lines (payout wiring) are what keep amounts and issuance paths under owner approval
     for (const f of ["worker/src/economy.ts", "worker/src/grants.ts", "worker/src/retention.ts", "worker/src/admin/grant-port.ts", "src/economy/live/rewards.ts", "src/economy/retention/policy.ts", "src/daily/contract.ts", "worker/src/guest-wallet.ts", "worker/src/offline-play.ts", "src/economy/live/offline.ts"]) {
       expect(planRelease([f], [...inputs, f], plain), f).toMatchObject({ kind: "auto", guarded: [], payout: [f] });
-      expect(PAYOUT_CODE.some((re) => re.test(f)), f).toBe(true);
+      expect(PAYOUT_CODE.some((re: RegExp) => re.test(f)), f).toBe(true);
     }
     expect(planRelease(["worker/src/admin/roles.ts"], [...inputs, "worker/src/admin/roles.ts"], plain)).toMatchObject({ kind: "manual", guarded: ["worker/src/admin/roles.ts"] });
     // payout wiring inside a payout file stays manual (a new issuance source is a guarded line)
