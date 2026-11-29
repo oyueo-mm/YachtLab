@@ -10,15 +10,19 @@
   "prs": [
     189
   ],
-  "head": "edda133",
-  "last_success_step": "골격 PR: 슬롯 레이아웃·공유 상태·튜토리얼 앵커, vitest 전체·리뷰 Playwright 통과",
+  "head": "4323330",
+  "last_success_step": "요약 재설계·한 줄 평가·결과 분해 구현, REV-MATH 기준 구현 대조 시험·리뷰 Playwright 통과",
   "tests": [
     {
-      "name": "vitest 전체(1216)",
+      "name": "vitest review-summary(9: 1인 워터폴, 대전 차례·동시·기권 분해 오라클 대조, 한 줄 평가 규칙)",
       "result": "pass"
     },
     {
-      "name": "Playwright review/review-a5/review-legacy/profile/review-layout (desktop+mobile, vite preview)",
+      "name": "vitest 전체(골격 PR 기준 1216)",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright review/review-a5/review-legacy/profile/review-layout/ui1 (desktop+mobile, vite preview)",
       "result": "pass"
     },
     {
@@ -48,18 +52,20 @@
     "REV-MATH"
   ],
   "remaining": [
-    "REV-MATH 지표 계약(PR #190, docs/review/REVIEW2-METRICS.md)에 맞춰 한 줄 평가·대전 분해 정렬; PR #187(가로 2열)과 충돌 없이",
-    "골격 PR CI·독립 검증·병합",
-    "요약 재설계(1인 전용 폭, 대전 비교, 판단 정확도 진행률·운 중립축)",
-    "한 줄 평가(결정론적 규칙)",
-    "결과 분해: 1인 워터폴(잔차 0 확인), 대전 승리점수율 분해(상대 차례·미설명 막대)",
-    "320~1440·가로 넘침 검증, 실서비스 확인"
+    "#189 CI·병합 후 두 번째 PR(요약·한 줄 평가·결과 분해) 생성",
+    "독립 검증(REV-QA)",
+    "병합 후 Pages 배포와 실서비스 확인"
   ],
   "decisions": [
     {
       "what": "리뷰 페이지를 슬롯 레이아웃+공유 상태로 분리, 앵커는 data-review-anchor",
       "why": "세 스레드 병렬 PR 충돌 최소화, 상태 유지",
       "ref": "D-288"
+    },
+    {
+      "what": "요약 1인 전체 폭·대전 내 카드 우선, 정확도 막대·운 0 중심 대칭 축, 계약 §4 한 줄 평가, 1인 워터폴·대전 기여 막대",
+      "why": "REVIEW-2 §2~§4와 REV-MATH 계약, 잔차 숨김 금지",
+      "ref": "D-289"
     }
   ],
   "approvals": [
@@ -69,11 +75,11 @@
     }
   ],
   "next_steps": [
-    "골격 PR 생성 후 REV-SCENE·REV-EDU·REV-QA에 번호·HEAD 전달"
+    "#189 병합 후 claude/project-thread-c68zc9에서 두 번째 PR 생성, REV-QA에 검증 요청"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T09:40:00Z"
+  "updated_at": "2026-11-29T09:58:00Z"
 }

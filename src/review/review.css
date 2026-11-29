@@ -445,3 +445,11 @@
 }
 .review-moment-card button.review-moment-more { border: 0; background: transparent; box-shadow: none; color: var(--muted); padding: 4px 2px; display: inline-flex; align-items: center; gap: 3px; }
 .review-moment-card button.review-moment-more:hover { color: var(--ink); background: transparent; }
+
+/* While the analysis runs, breakdown and key moments are placeholders; keep roughly their final height. */
+.review-shell.pending .review-overview > .review-slot { min-height: 420px; }
+@media (max-width: 900px) {
+  .review-shell.pending .review-overview > [data-review-slot="breakdown"] { min-height: 300px; }
+  .review-shell.pending .review-overview > [data-review-slot="moments"] { min-height: 640px; }
+}
+.review-shell.pending .review-overview > .review-slot > section { min-height: inherit; box-sizing: border-box; }
