@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 // @ts-expect-error plain ESM script without types
-import { GUARDED, PAYOUT_CODE, POLICY_SWITCHES, RELEASE_CONTROLS, additiveMigration, configChange, deployedCommit, destructiveStorageLine, planRelease, releaseRun, workerInputs } from "../scripts/ci/worker-release-plan.mjs";
+import { FILE_LINE_GUARDS, GUARDED, PAYOUT_CODE, POLICY_SWITCHES, RELEASE_CONTROLS, additiveMigration, configChange, deployedCommit, destructiveStorageLine, planRelease, releaseRun, workerInputs } from "../scripts/ci/worker-release-plan.mjs";
 // @ts-expect-error plain ESM script without types
 import { releaseLock, reconcilable, diagnoseLock, LockReadError, LOCK_STEP, MAX_PAGES, PER_PAGE } from "../scripts/ci/worker-release-lock.mjs";
 // @ts-expect-error plain ESM script without types
@@ -46,7 +46,7 @@ describe("release plan", () => {
     expect(planRelease(["worker/wrangler.toml"], inputs, () => ({ before: null, after: 'name = "x"\n' }))).toMatchObject({ kind: "manual" });
   });
   it("D-300: pricing, catalog and fingerprinted payout code are automatic (named as payout code); unfingerprinted payout code and admin roles stay manual", () => {
-    for (const f of ["src/economy/live/config.ts", "src/economy/live/catalog.ts", "src/economy/live/draw.ts", "src/economy/live/content-items.ts", "src/economy/live/seasons.ts", "worker/src/admin/api.ts", "worker/src/daily-api.ts"]) {
+    for (const f of ["src/economy/live/config.ts", "src/economy/live/catalog.ts", "src/economy/live/draw.ts", "src/economy/live/content-items.ts", "src/economy/live/seasons.ts", "worker/src/daily-api.ts"]) {
       expect(planRelease([f], [...inputs, f], plain), f).toMatchObject({ kind: "auto", guarded: [], payout: [] });
     }
     // D-300 (owner 2026-11-29): payout code is released automatically; the policy gate (approved fingerprints) and the
@@ -67,6 +67,21 @@ describe("release plan", () => {
     // the ledger is not a Worker input: its entries are judged by their owner approval evidence (policy-trust.mjs)
     expect(planRelease(["docs/operations/policy-approvals.json", "src/online/room.ts"], inputs, plain)).toMatchObject({ kind: "auto", guarded: [] });
     expect(planRelease(["docs/operations/policy-approvals.json"], inputs)).toMatchObject({ kind: "none" });
+  });
+  it("D-307: the sign-in and admin re-auth trust boundary is manual; account.ts only on its session lines", () => {
+    for (const f of ["worker/src/oidc.ts", "worker/src/accounts-api.ts", "worker/src/admin/api.ts", "worker/src/admin/store.ts"]) {
+      expect(planRelease([f], [...inputs, f], plain), f).toMatchObject({ kind: "manual", guarded: [f] });
+    }
+    const real = readFileSync(join(ROOT, "worker/src/account.ts"), "utf8");
+    const edit = (from: string, to: string) => {
+      expect(real).toContain(from);
+      return planRelease(["worker/src/account.ts"], [...inputs, "worker/src/account.ts"], () => ({ before: real, after: real.replace(from, to) }));
+    };
+    // removing or editing a session line is manual; an unrelated edit stays automatic
+    const session = real.split("\n").find((l) => /CREATE TABLE IF NOT EXISTS sessions/.test(l))!;
+    expect(edit(session, session.replace("expires_at INTEGER NOT NULL", "expires_at INTEGER"))).toMatchObject({ kind: "manual" });
+    expect(edit("import { validateNickname }", "import { validateNickname as validateNickname }")).toMatchObject({ kind: "auto" });
+    expect(FILE_LINE_GUARDS.map((g: { file: RegExp }) => g.file.test("worker/src/account.ts"))).toContain(true);
   });
   it("D-301: additive storage code is automatic, destructive storage lines are manual", () => {
     const add = (line: string) => planRelease(["worker/src/hub.ts"], [...inputs, "worker/src/hub.ts"], () => ({ before: "export {};\n", after: `export {};\n${line}\n` }));
@@ -140,7 +155,7 @@ describe("release plan", () => {
     }
   });
   it("every guarded pattern matches a real Worker input (no dead entries)", async () => {
-    expect(GUARDED).toHaveLength(10);
+    expect(GUARDED).toHaveLength(14);
     expect(PAYOUT_CODE).toHaveLength(2);
     const real = await workerInputs();
     for (const re of [...GUARDED, ...PAYOUT_CODE]) expect(real.some((f: string) => re.test(f)), String(re)).toBe(true);

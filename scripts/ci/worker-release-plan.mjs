@@ -36,6 +36,12 @@ export const PACKAGE_INPUTS = ["package-lock.json", "package.json"];
 export const GUARDED = [
   /^worker\/wrangler\.toml$/, // bindings, DO migrations, security vars; plain [vars] edits and additive DO classes are automatic
   /^worker\/src\/admin\/roles\.ts$/, // admin roles and permissions (who may approve payouts) — permission change
+  // D-307 (QA after #198): the sign-in and admin re-authentication trust boundary. A change here can remove an identity,
+  // session or re-auth check without touching a secret name or a payout line, so it is a security policy change.
+  /^worker\/src\/oidc\.ts$/, // Google OIDC verification, tokens, hashing
+  /^worker\/src\/accounts-api\.ts$/, // sign-in, sessions, admin re-auth endpoints
+  /^worker\/src\/admin\/api\.ts$/, // admin endpoints and their re-auth / role checks
+  /^worker\/src\/admin\/store\.ts$/, // admin sessions and re-auth records
   // D-300 (PR #198 verification H-1): payout code that NO policy fingerprint covers stays manual. Its amounts, one-time
   // limits and in-file policy constants (welcome grants, guest wallet policy, admin payouts) can change without any
   // fingerprint or guarded line changing, so an automatic release could issue unapproved currency (a D-220 owner item).
@@ -147,7 +153,21 @@ export function destructiveStorageLine(line) {
   if (/\bUPDATE\s+["`]?[A-Z_][A-Z0-9_]*["`]?\s+SET\b/.test(sql) && !/\bWHERE\b/.test(sql)) return true;
   return /\.\s*deleteAll\s*\(/.test(line);
 }
+/**
+ * D-307: lines guarded only inside one file. worker/src/account.ts holds the per-user store (records, profile, and the
+ * session and login-code secrets); only its session/login-code/hash lines are the auth trust boundary, the rest stays
+ * automatic.
+ */
+export const FILE_LINE_GUARDS = [
+  { file: /^worker\/src\/account\.ts$/, line: /\bsessions?\b|login_?codes?|loginCode|\bsha256\s*\(|randomToken\s*\(|expires_at/i },
+];
 const guardedLines = (text) => (text ?? "").replace(/\r\n/g, "\n").split("\n").map((l) => l.trim()).filter(guardedLine).sort();
+/** D-307: whether the lines matching `re` (comments included: fail closed) differ between the two versions. */
+function fileLinesChanged(before, after, re) {
+  const pick = (text) => (text ?? "").replace(/\r\n/g, "\n").split("\n").map((l) => l.trim()).filter((l) => re.test(l)).sort();
+  const a = pick(before), b = pick(after);
+  return a.length !== b.length || a.some((l, i) => l !== b[i]);
+}
 /** True when the guarded lines of a Worker source file differ between the two versions. */
 export function guardedLinesChanged(before, after) {
   const a = guardedLines(before), b = guardedLines(after);
@@ -332,7 +352,9 @@ export function planRelease(changed, inputs, readConfig) {
       if (!readConfig) return true; // RA-SO-4: cannot compare the guarded lines (fail closed)
       try {
         const { before, after } = readConfig(f);
-        return guardedLinesChanged(before, after);
+        if (guardedLinesChanged(before, after)) return true;
+        const local = FILE_LINE_GUARDS.find((g) => g.file.test(f));
+        return local ? fileLinesChanged(before, after, local.line) : false;
       } catch {
         return true;
       }

@@ -1660,3 +1660,12 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 **유지:** main 보호와 `ci-result`, 독립 검증 스레드, 자격 증명 없는 빌드(SEC-1-04), 비상 정지 변수, 동시성 그룹, 같은 커밋 재배포 금지, 승인된 배포 코드로 RELEASE_CONTROLS 검사(D-219 H-2), Workers Free(유료 인프라 없음).
 
 **Pages·Worker 버전 차:** Pages가 먼저, Worker가 그 직후 자동으로 배포된다(보통 수 분). 수동 사유가 줄어 Worker가 Pages보다 오래 뒤처지는 경우 자체가 드물어진다. 뒤처지는 동안 구매·강화·뽑기는 409로 보호된다(#193). 운영 점검(D-218)이 Pages 빌드와 main, 최근 자동·수동 배포 실행과 잠금 상태를 보여 준다(활성 Worker 버전은 읽기 토큰이 없어 배포 실행 기록으로 확인).
+
+## D-307. 로그인·관리자 재인증 신뢰 경계 코드는 수동 배포로 남긴다 (2026-11-29, DEVOPS-2 후속 · 독립 QA 지적)
+
+**상태: 신규(DEVOPS-2 후속 PR).** #198 뒤 독립 QA가 확인했다. `worker/src/oidc.ts`·`accounts-api.ts`는 Google 신원 검증·세션 발급·관리자 재인증(D-112)을 담는데, 보호 입력이 아니었다. 재인증 검사를 지우는 변경도 시크릿 이름이나 지급 줄을 건드리지 않으면 자동 배포될 수 있었다. 이는 OWNER 예외인 "중대한 보안 정책 변경"이다. 이 빈틈은 #198 이전부터 있었다.
+- **수동(GUARDED):** `worker/src/oidc.ts`, `worker/src/accounts-api.ts`, `worker/src/admin/api.ts`(관리자 엔드포인트와 역할·재인증 검사), `worker/src/admin/store.ts`(관리자 세션·재인증 기록).
+- **줄 단위(`FILE_LINE_GUARDS`):** `worker/src/account.ts`는 기록·프로필 같은 일반 기능이 대부분이라 파일 전체를 막지 않는다. 세션·로그인 코드·해시·토큰·만료 줄(`sessions`, `login_code`, `sha256(`, `randomToken(`, `expires_at`)이 바뀔 때만 수동이다. 주석 줄도 포함한다(닫힌 쪽).
+- 이 PR도 RELEASE_CONTROLS를 바꾸므로, #198의 신뢰 경계 확정 수동 배포 1회가 이 변경까지 함께 확정한다.
+
+코드 [`worker-release-plan.mjs`](../../scripts/ci/worker-release-plan.mjs)(`GUARDED`, `FILE_LINE_GUARDS`) · 테스트 `D-307`
