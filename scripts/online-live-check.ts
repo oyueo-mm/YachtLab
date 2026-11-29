@@ -1,7 +1,8 @@
 /**
  * Live check of a deployed YachtLab Online server (Phase 4). Uses 3 rooms in total:
  *   1) full 12-round game for two players + reconnect (since) + duplicate command + wrong turn,
- *      then (same room) emote, refused free text, spectating, rematch with swapped first player
+ *      then (same room) emote, refused free text, spectating, rematch with swapped first player,
+ *      and (ADDENDUM-3) a rematch that waits for an absent asker, seat-check resume, a stale rematch message
  *   2) seat security: bad token, full room, forged playerId, unknown code
  *   3) server-side turn timer (waits for TURN_TIMEOUT_MS, 120 s in production)
  * Usage: npx tsx scripts/online-live-check.ts https://<worker host> https://<allowed origin>
@@ -121,6 +122,33 @@ try {
   g.a.ws.send(JSON.stringify({ t: "spectate", allow: false, visibility: "private" }));
   ok(await kicked, "방장이 관전을 끄면 관전자 즉시 종료");
   ok((await b2.cmd({ type: "resign" })).ok, "새 경기 기권으로 정리");
+  await g.a.settled();
+
+  // ---------- 1c. ADDENDUM-3 (same room): a rematch never starts with an absent asker; the seat check says resume ----------
+  const seatOf = async (token: string) => (await call(`/api/rooms/${g.code}/seat`, { token })).body as { seat: string; status: string; resume?: boolean };
+  ok((await seatOf(g.tokens[0])).resume === false, "좌석 확인: 끝난 방(요청 없음)은 자동 복귀 대상 아님");
+  const second = g.a.view!.matchId;
+  const asked = b2.next((m) => m.t === "rematch" && m.rematch.requests.length === 1);
+  g.a.ws.send(JSON.stringify({ t: "rematch", op: "request", m: second }));
+  await asked;
+  ok((await seatOf(g.tokens[0])).resume === true, "좌석 확인: 내 재대결 요청이 남은 끝난 방은 자동 복귀 대상");
+  const gone = b2.next((m) => m.t === "presence" && !m.online.includes(g.a.view!.you!.playerId));
+  g.a.ws.close();
+  await gone;
+  await new Promise((r) => setTimeout(r, 1100));
+  const both = b2.next((m) => m.t === "rematch" && m.rematch.requests.length === 2);
+  b2.ws.send(JSON.stringify({ t: "rematch", op: "request", m: second }));
+  await both;
+  await new Promise((r) => setTimeout(r, 500));
+  ok((await call(`/api/rooms/${g.code}`)).body.status === "finished" && b2.view!.matchId === second, "끊긴 요청자가 있으면 상대가 수락해도 새 경기 미시작");
+  const a3 = new Client(base, g.code, origin);
+  const back = a3.next((m) => m.t === "view" && m.view.matchId !== second && m.view.status === "playing", 5000);
+  ok((await a3.hello(g.tokens[0])).t === "welcome", "요청자 재접속");
+  ok(!!(await back), "재접속 즉시 재대결 시작(같은 방 새 경기)");
+  const stale = a3.next((m) => m.t === "error" && m.code === "REMATCH");
+  a3.ws.send(JSON.stringify({ t: "rematch", op: "request", m: second }));
+  ok(!!(await stale), "이전 경기 id의 재대결 메시지 거부");
+  ok((await a3.cmd({ type: "resign" })).ok, "세 번째 경기 기권으로 정리");
   const config = await call("/api/auth/config");
   ok(config.status === 200 && typeof config.body.google === "boolean", `계정 API 응답 (google=${config.body.google})`);
 
