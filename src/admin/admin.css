@@ -43,6 +43,8 @@
 .adm-form .wide { grid-column: 1 / -1; }
 .adm-form textarea { min-height: 72px; }
 .adm-check { display: flex !important; align-items: center; gap: 6px; }
+.adm-issuance { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+.adm-issuance input { max-width: 14em; }
 .adm-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .adm-card { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 10px; display: grid; gap: 8px; }
 .adm-card textarea { width: 100%; }

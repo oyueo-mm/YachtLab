@@ -505,28 +505,29 @@ function Rewards({ ctx }: { ctx: Ctx }) {
 }
 
 function Codes({ ctx }: { ctx: Ctx }) {
-  const [f, setF] = useState({ code: "", title: "", coins: "0", gems: "0", startsAt: "", endsAt: "", maxTotal: "100", perAccount: "1", joinedBefore: "" });
+  const [f, setF] = useState({ code: "", title: "", coins: "0", gems: "0", startsAt: "", endsAt: "", maxTotal: "100", unlimited: false, perAccount: "1", joinedBefore: "" });
   const [open, setOpen] = useState<string | null>(null);
   const { msg, busy, run } = useAct(ctx);
   const { data, reload } = useLoad<any>(ctx, "/api/admin/codes");
   const red = useLoad<any>(ctx, open ? `/api/admin/codes/${open}/redemptions` : null);
   return (
     <>
-      <Head title="교환 코드" note="코드는 초안으로 만들어지고 승인 후에만 활성화돼요. 비활성화는 즉시." />
-      <form className="adm-form" onSubmit={(e) => { e.preventDefault(); void run("/api/admin/codes", { code: f.code || undefined, title: f.title, coins: Number(f.coins) || 0, gems: Number(f.gems) || 0, startsAt: toTime(f.startsAt), endsAt: toTime(f.endsAt), maxTotal: Number(f.maxTotal), perAccount: Number(f.perAccount), joinedBefore: toTime(f.joinedBefore) ?? null }, (r) => { reload(); return drafted(r); }); }}>
+      <Head title="교환 코드" note="코드는 초안으로 만들어지고 승인 후에만 활성화돼요. 전체 100회 초과·무제한 코드는 승인 때 총 발행량을 다시 입력해야 해요. 비활성화는 즉시." />
+      <form className="adm-form" onSubmit={(e) => { e.preventDefault(); void run("/api/admin/codes", { code: f.code || undefined, title: f.title, coins: Number(f.coins) || 0, gems: Number(f.gems) || 0, startsAt: toTime(f.startsAt), endsAt: toTime(f.endsAt), maxTotal: f.unlimited ? "unlimited" : Number(f.maxTotal), perAccount: Number(f.perAccount) || 1, joinedBefore: toTime(f.joinedBefore) ?? null }, (r) => { reload(); return drafted(r); }); }}>
         <label>코드(비우면 자동)<input value={f.code} maxLength={24} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} /></label>
         <label>이름<input value={f.title} maxLength={60} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
         <label>코인<input inputMode="numeric" value={f.coins} onChange={(e) => setF({ ...f, coins: e.target.value.replace(/\D/g, "") })} /></label>
         <label>보석<input inputMode="numeric" value={f.gems} onChange={(e) => setF({ ...f, gems: e.target.value.replace(/\D/g, "") })} /></label>
         <label>시작<input type="datetime-local" value={f.startsAt} onChange={(e) => setF({ ...f, startsAt: e.target.value })} /></label>
         <label>종료<input type="datetime-local" required value={f.endsAt} onChange={(e) => setF({ ...f, endsAt: e.target.value })} /></label>
-        <label>전체 사용 횟수<input inputMode="numeric" value={f.maxTotal} onChange={(e) => setF({ ...f, maxTotal: e.target.value.replace(/\D/g, "") })} /></label>
-        <label>계정별 횟수<input inputMode="numeric" value={f.perAccount} onChange={(e) => setF({ ...f, perAccount: e.target.value.replace(/\D/g, "") })} /></label>
+        <label>전체 사용 횟수<input inputMode="numeric" disabled={f.unlimited} value={f.unlimited ? "" : f.maxTotal} onChange={(e) => setF({ ...f, maxTotal: e.target.value.replace(/\D/g, "") })} /></label>
+        <label className="adm-check"><input type="checkbox" checked={f.unlimited} onChange={(e) => setF({ ...f, unlimited: e.target.checked })} />전체 무제한(승인 때 "무제한" 재확인)</label>
+        <label>계정별 횟수(기본 1회)<input inputMode="numeric" value={f.perAccount} onChange={(e) => setF({ ...f, perAccount: e.target.value.replace(/\D/g, "") })} /></label>
         <label>대상: 이 시각 이전 가입자만<input type="datetime-local" value={f.joinedBefore} onChange={(e) => setF({ ...f, joinedBefore: e.target.value })} /></label>
         <button className="adm-btn primary" disabled={busy || !ctx.admin.writes}>코드 초안 만들기</button>
         {msg && <p className="adm-note wide" role="status">{msg}</p>}
       </form>
-      <Table cols={["코드", "이름", "보상", "기간", "사용", "상태", ""]} rows={(data?.codes ?? []).map((c: any) => [<code key="c">{c.code}</code>, c.title, `${c.coins}/${c.gems}`, `${when(c.starts_at)} ~ ${when(c.ends_at)}`, `${c.used} / ${c.max_total} (계정당 ${c.per_account})`, c.status,
+      <Table cols={["코드", "이름", "보상", "기간", "사용", "상태", ""]} rows={(data?.codes ?? []).map((c: any) => [<code key="c">{c.code}</code>, c.title, `${c.coins}/${c.gems}`, `${when(c.starts_at)} ~ ${when(c.ends_at)}`, `${c.used} / ${c.max_total === 0 ? "무제한" : c.max_total} (계정당 ${c.per_account})`, c.status,
         <span key="a" className="adm-row"><button className="adm-link" onClick={() => setOpen(c.id)}>사용 이력</button>{c.status !== "inactive" && <button className="adm-link" onClick={() => void run(`/api/admin/codes/${c.id}/deactivate`, {}, () => { reload(); return "비활성화했어요."; })}>비활성화</button>}</span>])} />
       {open && <><h2 className="adm-h2">사용 이력 · {open}</h2><Table cols={["회원", "회차", "상태", "시각"]} rows={(red.data?.redemptions ?? []).map((r: any) => [<code key="u">{r.user_id}</code>, r.n, r.status, when(r.at)])} /></>}
     </>
@@ -701,11 +702,29 @@ function SuggestionAdmin({ ctx, id, back }: { ctx: Ctx; id: string; back: () => 
   );
 }
 
+/** ADMIN-3: the total issuance an approval must type back (mirror of worker/src/admin/api.ts issuanceConfirmation). */
+type IssuanceNeed = { coins: number; gems: number; unlimited: boolean; coinsEach: number; gemsEach: number; perAccount: number; maxTotal: number | null; memberBound: { coins: number; gems: number } | null };
+const BULK_RECIPIENTS = 20, BULK_CODE_USES = 100;
+function issuanceNeed(a: { kind: string; preview?: any }): IssuanceNeed | null {
+  const pv = a.preview ?? {};
+  if (a.kind === "reward.campaign") {
+    const bulk = pv.bulk ?? (pv.target?.type !== "users" || Number(pv.target?.count ?? 0) > BULK_RECIPIENTS);
+    return bulk ? { coins: Number(pv.totalCoins ?? 0), gems: Number(pv.totalGems ?? 0), unlimited: false, coinsEach: Number(pv.coinsEach ?? 0), gemsEach: Number(pv.gemsEach ?? 0), perAccount: 1, maxTotal: Number(pv.recipients ?? 0), memberBound: null } : null;
+  }
+  if (a.kind === "code.activate") {
+    const max = Number(pv.max_total ?? 0);
+    const iss: IssuanceNeed = pv.issuance ?? { unlimited: max === 0, coins: max * Number(pv.coins ?? 0), gems: max * Number(pv.gems ?? 0), coinsEach: Number(pv.coins ?? 0), gemsEach: Number(pv.gems ?? 0), perAccount: Number(pv.per_account ?? 1), maxTotal: max || null, memberBound: null };
+    return iss.unlimited || max > BULK_CODE_USES ? iss : null;
+  }
+  return null;
+}
+
 function Actions({ ctx }: { ctx: Ctx }) {
   const [status, setStatus] = useState("pending");
   const { data, reload } = useLoad<any>(ctx, `/api/admin/actions?status=${status}`);
   const { msg, busy, run } = useAct(ctx);
   const [confirm, setConfirm] = useState<Record<string, string>>({});
+  const [issued, setIssued] = useState<Record<string, { coins: string; gems: string; text: string }>>({});
   const stale = Date.now() - ctx.admin.at > ctx.admin.freshMs;
   const approver = ctx.admin.permissions.includes("approve");
   const label = useMemo(() => ({ "reward.campaign": "보상 지급", "code.activate": "교환 코드 활성화", "sanction.apply": "제재 실행", "suggestion.reward": "제안 채택 보상" } as Record<string, string>), []);
@@ -713,18 +732,27 @@ function Actions({ ctx }: { ctx: Ctx }) {
     <>
       <Head title="승인 대기" note={`작성자가 아닌 승인 권한자가 승인해야 실행돼요${ctx.admin.selfApprove ? "(현재 본인 승인 허용 설정)" : ""}. 승인 전 관리자 로그인은 ${Math.round(ctx.admin.freshMs / 60_000)}분 이내여야 해요.`}>
         <select aria-label="상태" value={status} onChange={(e) => setStatus(e.target.value)}><option value="pending">대기</option><option value="executing">실행 중단(재개 필요)</option><option value="executed">실행됨</option><option value="failed">실패</option><option value="rejected">반려</option><option value="cancelled">취소</option><option value="">전체</option></select>
-        {approver && stale && <button className="adm-btn" onClick={() => void ctx.refreshSession()}>Google 재인증</button>}
+        {approver && stale && <button className="adm-btn" onClick={() => void ctx.refreshSession()}>패스키 재인증</button>}
       </Head>
       {msg && <p className="adm-note" role="status">{msg}</p>}
-      {(data?.actions ?? []).map((a: any) => (
+      {(data?.actions ?? []).map((a: any) => { const need = issuanceNeed(a); const iv = issued[a.id] ?? { coins: "", gems: "", text: "" }; const ok = !need || (need.unlimited ? iv.text.trim() === "무제한" : Number(iv.coins) === need.coins && Number(iv.gems) === need.gems && iv.coins !== "" && iv.gems !== ""); return (
         <article key={a.id} className="adm-card">
           <header><b>{label[a.kind] ?? a.kind}</b> · <code>{a.id}</code> <span className="adm-muted">{when(a.created_at)} · 작성 <code>{a.created_by}</code>{a.decided_by ? ` · 결정 ${a.decided_by}` : ""} · {a.status}</span></header>
           <pre className="adm-pre">{JSON.stringify(a.preview, null, 2)}</pre>
           {a.result && <pre className="adm-pre">{JSON.stringify(a.result, null, 2)}</pre>}
+          {a.status === "pending" && need && approver && <div className="adm-issuance" role="group" aria-label="총 발행량 확인">
+            {need.unlimited
+              ? <p><b>전체 사용 횟수 무제한</b> · 1회 코인 {need.coinsEach}, 보석 {need.gemsEach} · 계정당 {need.perAccount}회{need.memberBound ? ` · 현재 회원 기준 최대 코인 ${need.memberBound.coins.toLocaleString()}, 보석 ${need.memberBound.gems.toLocaleString()}` : ""}</p>
+              : <p><b>총 발행량</b> 코인 {need.coins.toLocaleString()}, 보석 {need.gems.toLocaleString()}{need.maxTotal ? ` (${need.maxTotal.toLocaleString()}${a.kind === "code.activate" ? "회" : "명"} × 코인 ${need.coinsEach}, 보석 ${need.gemsEach})` : ""}</p>}
+            {need.unlimited
+              ? <label>확인 입력<input aria-label="무제한 확인" placeholder="무제한" value={iv.text} onChange={(e) => setIssued({ ...issued, [a.id]: { ...iv, text: e.target.value } })} /></label>
+              : <><label>총 코인<input aria-label="총 코인 확인" inputMode="numeric" value={iv.coins} onChange={(e) => setIssued({ ...issued, [a.id]: { ...iv, coins: e.target.value.replace(/\D/g, "") } })} /></label>
+                <label>총 보석<input aria-label="총 보석 확인" inputMode="numeric" value={iv.gems} onChange={(e) => setIssued({ ...issued, [a.id]: { ...iv, gems: e.target.value.replace(/\D/g, "") } })} /></label></>}
+          </div>}
           {a.status === "pending" && <div className="adm-row">
             {approver && <>
               <input aria-label="확인용 작업 ID" placeholder="작업 ID를 그대로 입력" value={confirm[a.id] ?? ""} onChange={(e) => setConfirm({ ...confirm, [a.id]: e.target.value.trim() })} />
-              <button className="adm-btn danger" disabled={busy || !ctx.admin.writes || confirm[a.id] !== a.id} onClick={() => void run(`/api/admin/actions/${a.id}/approve`, { confirm: a.id }, (r) => { reload(); return "승인·실행했어요: " + JSON.stringify(r); })}>승인·실행</button>
+              <button className="adm-btn danger" disabled={busy || !ctx.admin.writes || confirm[a.id] !== a.id || !ok} onClick={() => void run(`/api/admin/actions/${a.id}/approve`, { confirm: a.id, ...(need ? { confirmIssuance: need.unlimited ? iv.text.trim() : { coins: Number(iv.coins), gems: Number(iv.gems) } } : {}) }, (r) => { reload(); return "승인·실행했어요: " + JSON.stringify(r); })}>승인·실행</button>
               <button className="adm-btn" disabled={busy || !ctx.admin.writes} onClick={() => void run(`/api/admin/actions/${a.id}/reject`, {}, () => { reload(); return "반려했어요."; })}>반려</button>
             </>}
             <button className="adm-btn" disabled={busy || !ctx.admin.writes} onClick={() => void run(`/api/admin/actions/${a.id}/cancel`, {}, () => { reload(); return "취소했어요."; })}>작성 취소</button>
@@ -735,7 +763,7 @@ function Actions({ ctx }: { ctx: Ctx }) {
             <button className="adm-btn danger" disabled={busy || !ctx.admin.writes || confirm[a.id] !== a.id} onClick={() => void run(`/api/admin/actions/${a.id}/resume`, { confirm: a.id }, (r) => { reload(); return "다시 실행했어요: " + JSON.stringify(r); })}>다시 실행</button>
           </div>}
         </article>
-      ))}
+      ); })}
       {data && !data.actions.length && <p className="adm-muted">해당하는 작업이 없어요.</p>}
     </>
   );

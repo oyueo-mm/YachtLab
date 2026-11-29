@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { handleAdminRoute, type AdminExtensionRoute } from "../worker/src/admin/api";
-import { adminSettings, legacyTokenRoutes, SINGLE_OPERATOR } from "../worker/src/admin/roles";
+import { BULK, adminSettings, legacyTokenRoutes, SINGLE_OPERATOR } from "../worker/src/admin/roles";
 import { AdminCore, DAY_MS, KST_OFFSET_MS, RETENTION, kstDay, monthOf, weekOf, type ActivityReport } from "../worker/src/admin/store";
 import { MemberOps } from "../worker/src/admin/member";
 import { BoardCore } from "../worker/src/feedback/board";
@@ -116,19 +116,26 @@ describe("2 · single-operator approval policy (two-person stays the default)", 
     expect((await route(w, `/api/admin/actions/${d.body.actionId}/approve`, old.token!, { confirm: d.body.actionId })).body.error.code).toBe("REAUTH_REQUIRED");
     expect((await route(w, `/api/admin/actions/${d.body.actionId}/approve`, early, { confirm: d.body.actionId })).body.error.code).toBe("REAUTH_REQUIRED");
   });
-  it("blast radius: no segment/all rewards, no long or permanent sanctions, no big codes; daily budget", async () => {
+  it("ADMIN-3: any grant or code size may be self-approved; bulk ones need the total issuance typed back; long sanctions stay out; daily budget", async () => {
     const { w, member, a } = await setup("single-operator");
     w.admin.activity({ userId: U, nickname: "u", createdAt: 0, day: kstDay(w.clock()), firstInWeek: true, firstInMonth: true, gapDays: null });
     const seg = await route(w, "/api/admin/rewards", a, rewardBody(w, { type: "all" }));
     const perm = await route(w, "/api/admin/sanctions", a, { userId: U, kind: "suspend", reason: "무기한 정지 시도", days: null });
-    const code = await route(w, "/api/admin/codes", a, { title: "큰 쿠폰", coins: 5, endsAt: w.clock() + DAY_MS, maxTotal: SINGLE_OPERATOR.codeMaxTotal + 1 });
-    const small = await Promise.all([1, 2, 3, 4].map(() => route(w, "/api/admin/rewards", a, rewardBody(w))));
+    const code = await route(w, "/api/admin/codes", a, { title: "큰 쿠폰", coins: 5, endsAt: w.clock() + DAY_MS, maxTotal: BULK.codeUses + 1 });
+    const small = await Promise.all(Array.from({ length: SINGLE_OPERATOR.perDay - 1 }, () => route(w, "/api/admin/rewards", a, rewardBody(w))));
     w.advance(SINGLE_OPERATOR.cooldownMs + 1000);
     const t = (await w.adminLogin(member.session)).token!;
-    for (const d of [seg, perm, code]) expect((await route(w, `/api/admin/actions/${d.body.actionId}/approve`, t, { confirm: d.body.actionId })).body.error.code).toBe("SCOPE");
+    expect((await route(w, `/api/admin/actions/${perm.body.actionId}/approve`, t, { confirm: perm.body.actionId })).body.error.code).toBe("SCOPE");
+    // the confirmation is the total: everyone (1 member) × 10 coins; the code 101 × 5 coins
+    const segNo = await route(w, `/api/admin/actions/${seg.body.actionId}/approve`, t, { confirm: seg.body.actionId });
+    expect(segNo.body.error).toMatchObject({ code: "CONFIRM_ISSUANCE", issuance: { coins: 10, gems: 0 } });
+    expect((await route(w, `/api/admin/actions/${seg.body.actionId}/approve`, t, { confirm: seg.body.actionId, confirmIssuance: { coins: 9, gems: 0 } })).body.error.code).toBe("CONFIRM_ISSUANCE");
+    expect((await route(w, `/api/admin/actions/${seg.body.actionId}/approve`, t, { confirm: seg.body.actionId, confirmIssuance: { coins: 10, gems: 0 } })).body.ok).toBe(true);
+    expect((await route(w, `/api/admin/actions/${code.body.actionId}/approve`, t, { confirm: code.body.actionId, confirmIssuance: { coins: 505, gems: 0 } })).body.ok).toBe(true);
     const results = [];
     for (const d of small) results.push((await route(w, `/api/admin/actions/${d.body.actionId}/approve`, t, { confirm: d.body.actionId })).status);
-    expect(results).toEqual([200, 200, 200, 429]);
+    // 2 bulk approvals + (perDay − 2) small ones fit the budget; the last small one is over it
+    expect(results).toEqual([...Array(SINGLE_OPERATOR.perDay - 2).fill(200), 429]);
   });
   it('the old value "self" means single-operator rules, never unrestricted self-approval', () => {
     expect(adminSettings({ ADMIN_APPROVAL: "self" }).approval).toBe("single-operator");

@@ -66,11 +66,16 @@ export function parseAdminAccounts(raw: string | undefined): Map<string, Role> {
 export type ApprovalPolicy = "two-person" | "single-operator";
 export const SINGLE_OPERATOR = {
   cooldownMs: 10 * 60_000,
-  perDay: 3,
-  rewardMaxRecipients: 20,
+  // ADMIN-3: a wider daily budget (was 3); grant and code size no longer limit a self-approval (see BULK)
+  perDay: 10,
   sanctionMaxDays: 30,
-  codeMaxTotal: 100,
 } as const;
+/**
+ * ADMIN-3 (OWNER 2026-11-29T23:36Z): sizes from which an approval must type back the total issuance (any
+ * approval policy): a grant to more than `recipients` named accounts or to a segment / everyone, a code with
+ * more than `codeUses` total uses or an unlimited total ("무제한").
+ */
+export const BULK = { recipients: 20, codeUses: 100 } as const;
 
 /** Admin settings from Worker vars. Every write path is off unless explicitly enabled. */
 export type AdminSettings = {

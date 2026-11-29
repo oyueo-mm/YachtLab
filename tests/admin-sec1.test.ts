@@ -227,9 +227,9 @@ describe("SEC-1 · admin writes only under the single-operator rules", () => {
     expect(toml).toMatch(/^ADMIN_APPROVAL = "single-operator"$/m);
     expect(toml).toMatch(/^FEEDBACK_BOARD = "on"$/m);
     expect(toml).not.toMatch(/^ADMIN_ACCOUNTS\s*=/m);
-    // re-authentication can never be switched off in production; the only approved amount policy is AR-1
-    // (owner-adopted ECONOMY-2 BAL, D-336), which pays nothing while ADMIN_WRITES stays off
+    // re-authentication can never be switched off in production; the amount policy is AR-2 (ADMIN-3, owner
+    // 2026-11-29T23:36Z), a known policy with technical safety caps (never an unknown or empty-capped value)
     expect(toml).not.toMatch(/^ADMIN_REAUTH\s*=/m);
-    for (const line of toml.match(/^ADMIN_REWARD_POLICY\s*=.*$/gm) ?? []) expect(line).toBe('ADMIN_REWARD_POLICY = "AR-1"');
+    for (const line of toml.match(/^ADMIN_REWARD_POLICY\s*=.*$/gm) ?? []) expect(line).toBe('ADMIN_REWARD_POLICY = "AR-2"');
   });
 });

@@ -70,8 +70,30 @@ export const ADMIN_REWARD_POLICY_AR1 = {
   },
   windowMs: 30 * 86_400_000,
 } as const;
-type Ar1Source = keyof typeof ADMIN_REWARD_POLICY_AR1.monthly;
-const isAr1 = (s: GrantSource): s is Ar1Source => s in ADMIN_REWARD_POLICY_AR1.monthly;
+/**
+ * AR-2 (ADMIN-3, OWNER 2026-11-29T23:36Z: "운영자의 자율성을 최대한 보장하되 … 기술적 안전 상한 … 유지"): the
+ * operator decides amounts and audiences; what stays are technical safety caps. Same per-grant caps as AR-1, a
+ * segment / everyone may receive the individual amount (the console demands a total-issuance confirmation for
+ * bulk grants), and the 30-day per-account totals are wide safety nets instead of a budget. Grants already
+ * issued under AR-1 (codes, campaigns) keep the AR-1 rules: the policy is chosen by the grant's policyVersion.
+ */
+export const ADMIN_REWARD_POLICY_AR2 = {
+  version: "AR-2",
+  perGrant: ADMIN_REWARD_POLICY_AR1.perGrant,
+  massGift: { coins: ADMIN_REWARD_POLICY_AR1.perGrant.operator.coins, gems: ADMIN_REWARD_POLICY_AR1.perGrant.operator.gems },
+  monthly: {
+    operator: { coins: 20_000, gems: 1_000, grants: 30 },
+    "redeem-code": { coins: 10_000, gems: 500, grants: 30 },
+    suggestion: ADMIN_REWARD_POLICY_AR1.monthly.suggestion,
+  },
+  windowMs: ADMIN_REWARD_POLICY_AR1.windowMs,
+} as const;
+export type AdminRewardPolicy = typeof ADMIN_REWARD_POLICY_AR1 | typeof ADMIN_REWARD_POLICY_AR2;
+export const ADMIN_REWARD_POLICIES: Readonly<Record<string, AdminRewardPolicy>> = { [ADMIN_REWARD_POLICY_AR1.version]: ADMIN_REWARD_POLICY_AR1, [ADMIN_REWARD_POLICY_AR2.version]: ADMIN_REWARD_POLICY_AR2 };
+/** The admin reward policy for a version string, or null (unknown versions pay nothing under a policy). */
+export const adminRewardPolicy = (version: string | null | undefined): AdminRewardPolicy | null => (version && Object.hasOwn(ADMIN_REWARD_POLICIES, version) ? ADMIN_REWARD_POLICIES[version] : null);
+type PolicySource = keyof typeof ADMIN_REWARD_POLICY_AR1.monthly;
+const isPolicySource = (s: GrantSource): s is PolicySource => s in ADMIN_REWARD_POLICY_AR1.monthly;
 
 /** Per-request ceilings (tool-error bounds, not the policy). */
 export const GRANT_LIMITS: Record<GrantSource, { coins: number; gems: number; items: number }> = {
@@ -229,15 +251,16 @@ export class RewardGrants {
         return { ok: true, duplicate: true, record: toRecord(existing), wallet: this.econ.balance() };
       }
       if (!this.enabled.has(req.source)) return fail("SOURCE_DISABLED", "아직 지급하지 않는 보상이에요.");
-      // AR-1 amounts apply to grants issued under that policy (admin drafts carry ADMIN_REWARD_POLICY as policyVersion)
-      if (isAr1(req.source) && req.policyVersion === ADMIN_REWARD_POLICY_AR1.version) {
-        const one = ADMIN_REWARD_POLICY_AR1.perGrant[req.source];
-        if (req.coins > one.coins || req.gems > one.gems || (req.items ?? []).length > one.items) return fail("LIMIT", "지급 정책(AR-1)의 1회 한도를 넘었어요.");
-        const m = ADMIN_REWARD_POLICY_AR1.monthly[req.source];
+      // AR-1 / AR-2 amounts apply to grants issued under that policy (admin drafts carry ADMIN_REWARD_POLICY as policyVersion)
+      const policy = isPolicySource(req.source) ? adminRewardPolicy(req.policyVersion) : null;
+      if (policy && isPolicySource(req.source)) {
+        const one = policy.perGrant[req.source];
+        if (req.coins > one.coins || req.gems > one.gems || (req.items ?? []).length > one.items) return fail("LIMIT", `지급 정책(${policy.version})의 1회 한도를 넘었어요.`);
+        const m = policy.monthly[req.source];
         const used = this.sql
-          .exec<{ coins: number | null; gems: number | null; n: number }>("SELECT sum(coins) AS coins, sum(gems) AS gems, count(*) AS n FROM grant_tx WHERE user_id = ? AND source = ? AND status != 'revoked' AND created_at > ?", userId, req.source, now - ADMIN_REWARD_POLICY_AR1.windowMs)
+          .exec<{ coins: number | null; gems: number | null; n: number }>("SELECT sum(coins) AS coins, sum(gems) AS gems, count(*) AS n FROM grant_tx WHERE user_id = ? AND source = ? AND status != 'revoked' AND created_at > ?", userId, req.source, now - policy.windowMs)
           .toArray()[0];
-        if ((used?.n ?? 0) + 1 > m.grants || (used?.coins ?? 0) + req.coins > m.coins || (used?.gems ?? 0) + req.gems > m.gems) return fail("MONTHLY_LIMIT", "이 계정의 30일 지급 한도(AR-1)를 넘었어요.");
+        if ((used?.n ?? 0) + 1 > m.grants || (used?.coins ?? 0) + req.coins > m.coins || (used?.gems ?? 0) + req.gems > m.gems) return fail("MONTHLY_LIMIT", `이 계정의 30일 지급 안전 한도(${policy.version})를 넘었어요.`);
       }
       if (!this.econ.hasEconomy()) return fail("NO_ECONOMY", "재화 기능을 아직 사용하지 않은 계정이에요.");
       if (req.delivery === "inbox" && req.expiresAt != null && req.expiresAt <= now) return fail("EXPIRED", "이미 만료된 보상이에요.");

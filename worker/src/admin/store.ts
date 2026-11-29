@@ -45,6 +45,9 @@ export const ADMIN_LIMITS = {
   pageSize: 50,
   codeMaxTotal: 100_000,
   codeMaxPerAccount: 10,
+  /** ADMIN-3 technical safety caps on one campaign's total issuance (recipients × amount). */
+  campaignMaxCoins: 5_000_000,
+  campaignMaxGems: 250_000,
 } as const;
 
 export const DAY_MS = 86_400_000;
@@ -97,7 +100,7 @@ export type Target =
   | { type: "users"; userIds: string[] }
   | { type: "segment"; joinedAfter?: number; joinedBefore?: number; activeWithinDays?: number }
   | { type: "all" };
-export type RewardPayload = { title: string; message: string; coins: number; gems: number; target: Target; scheduledAt: number; expiresAt: number; policyVersion?: string; approvedBy?: string };
+export type RewardPayload = { title: string; message: string; coins: number; gems: number; target: Target; scheduledAt: number; expiresAt: number; policyVersion?: string; approvedBy?: string; /** ADMIN-3: at most this many accounts are paid (the count confirmed at approval). */ recipientCap?: number };
 export type CodePayload = { codeId: string };
 export type SanctionKind = "warning" | "nickname_reset" | "restrict" | "suspend";
 export type SanctionPayload = { userId: string; kind: SanctionKind; reason: string; days: number | null; reportId: string | null };
@@ -500,6 +503,10 @@ export class AdminCore {
   }
 
   /** Account ids a target selects (members index only; a "users" target is validated per id at delivery). */
+  /** ADMIN-3: member index size (bound shown for unlimited codes). */
+  memberCount(): number {
+    return this.one<{ n: number }>("SELECT count(*) AS n FROM members")?.n ?? 0;
+  }
   resolveTarget(t: Target, now: number): string[] {
     if (t.type === "users") return [...new Set(t.userIds.filter((id) => USER.test(id)))].slice(0, ADMIN_LIMITS.maxRecipients);
     if (t.type === "all") return this.all<{ user_id: string }>("SELECT user_id FROM members ORDER BY created_at LIMIT ?", ADMIN_LIMITS.maxRecipients).map((r) => r.user_id);
@@ -678,7 +685,8 @@ export class AdminCore {
   async process(now: number, deliver: (userId: string, item: InboxItem) => Promise<DeliverResult>) {
     for (const c of this.all<{ id: string; payload: string }>("SELECT id, payload FROM campaigns WHERE status = 'scheduled' AND scheduled_at <= ?", now)) {
       const p = JSON.parse(c.payload) as RewardPayload;
-      const ids = this.resolveTarget(p.target, now);
+      const resolved = this.resolveTarget(p.target, now);
+      const ids = p.recipientCap === undefined ? resolved : resolved.slice(0, p.recipientCap);
       this.tx(() => {
         for (const uid of ids) this.sql.exec("INSERT OR IGNORE INTO deliveries (campaign_id, user_id, status, attempts, next_at, created_at) VALUES (?, ?, 'pending', 0, ?, ?)", c.id, uid, now, now);
         this.sql.exec("UPDATE campaigns SET status = 'sending' WHERE id = ?", c.id);
@@ -730,12 +738,13 @@ export class AdminCore {
     const title = cleanText(r.title, 60);
     const coins = Number(r.coins ?? 0), gems = Number(r.gems ?? 0);
     const startsAt = Number(r.startsAt ?? now), endsAt = Number(r.endsAt);
-    const maxTotal = Number(r.maxTotal), perAccount = Number(r.perAccount ?? 1);
+    // ADMIN-3: maxTotal "unlimited" (stored as 0) = no total limit; perAccount defaults to 1
+    const maxTotal = r.maxTotal === "unlimited" || r.maxTotal === null ? 0 : Number(r.maxTotal), perAccount = Number(r.perAccount ?? 1);
     const joinedBefore = r.joinedBefore === undefined || r.joinedBefore === null || r.joinedBefore === "" ? null : Number(r.joinedBefore);
     if (title.length < 2) return fail("INVALID", "코드 이름을 입력해 주세요.");
     if (!Number.isInteger(coins) || !Number.isInteger(gems) || coins < 0 || gems < 0 || coins + gems === 0 || coins > GRANT_CAPS["redeem-code"].coins || gems > GRANT_CAPS["redeem-code"].gems) return fail("INVALID", `보상량이 올바르지 않아요(1회 상한 코인 ${GRANT_CAPS["redeem-code"].coins}·보석 ${GRANT_CAPS["redeem-code"].gems}).`);
     if (!Number.isFinite(startsAt) || !Number.isFinite(endsAt) || endsAt <= startsAt || endsAt > now + ADMIN_LIMITS.maxExpiryMs) return fail("INVALID", "사용 기간이 올바르지 않아요(최대 90일).");
-    if (!Number.isInteger(maxTotal) || maxTotal < 1 || maxTotal > ADMIN_LIMITS.codeMaxTotal) return fail("INVALID", "전체 사용 횟수가 올바르지 않아요.");
+    if (!Number.isInteger(maxTotal) || maxTotal < 0 || maxTotal > ADMIN_LIMITS.codeMaxTotal) return fail("INVALID", `전체 사용 횟수는 1~${ADMIN_LIMITS.codeMaxTotal.toLocaleString()}회 또는 무제한이에요.`);
     if (!Number.isInteger(perAccount) || perAccount < 1 || perAccount > ADMIN_LIMITS.codeMaxPerAccount) return fail("INVALID", "계정별 사용 횟수가 올바르지 않아요.");
     if (joinedBefore !== null && !Number.isFinite(joinedBefore)) return fail("INVALID", "가입일 조건이 올바르지 않아요.");
     const id = "cd_" + crypto.randomUUID().replace(/-/g, "").slice(0, 16);
@@ -783,7 +792,7 @@ export class AdminCore {
       const mine = this.one<{ n: number }>("SELECT count(*) AS n FROM redemptions WHERE code_id = ? AND user_id = ?", c.id, userId)?.n ?? 0;
       if (mine >= c.per_account) return fail("CODE_USED", "이미 사용한 코드예요.");
       const total = this.one<{ n: number }>("SELECT count(*) AS n FROM redemptions WHERE code_id = ?", c.id)?.n ?? 0;
-      if (total >= c.max_total) return fail("CODE_EXHAUSTED", "모두 사용된 코드예요.");
+      if (c.max_total > 0 && total >= c.max_total) return fail("CODE_EXHAUSTED", "모두 사용된 코드예요."); // 0 = unlimited (ADMIN-3)
       // C5 txId rule: code:<codeId> (per account); a code usable more than once per account adds :<n>
       const rid = mine === 0 ? `code:${c.id}` : `code:${c.id}:${mine + 1}`;
       this.sql.exec("INSERT INTO redemptions (id, code_id, user_id, n, status, at) VALUES (?, ?, ?, ?, 'reserved', ?)", rid, c.id, userId, mine + 1, now);

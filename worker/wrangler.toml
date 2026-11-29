@@ -126,13 +126,15 @@ GUEST_WALLET = "on"
 OFFLINE_REWARDS = "on"
 # ADMIN-2 (owner 2026-11-29T21:52Z, after the live passkey test at the admin-only origin, D-451/D-452): admin writes
 # ON under the single-operator rules (D-112: draft → 10-minute wait → passkey re-check within 10 minutes → typed
-# confirmation, daily budget, ≤ 20 individual reward targets). "off" stops every admin write at once.
+# confirmation, daily budget; ADMIN-3: any size, bulk grants and large/unlimited codes need the total issuance typed
+# back). "off" stops every admin write at once.
 # Administrators themselves are the Worker SECRET `ADMIN_ACCOUNTS` (never in this file).
 ADMIN_WRITES = "on"
 ADMIN_APPROVAL = "single-operator"
-# ECONOMY-2 BAL (D-336): admin reward-amount policy AR-1 (per-grant and 30-day caps in worker/src/grants.ts).
-# Pays nothing while ADMIN_WRITES is off; "" = amounts not approved (every admin payout answers POLICY_PENDING).
-ADMIN_REWARD_POLICY = "AR-1"
+# Admin reward-amount policy (per-grant and 30-day caps in worker/src/grants.ts): AR-2 (ADMIN-3, owner
+# 2026-11-29T23:36Z) keeps AR-1's per-grant caps and widens the 30-day safety nets; AR-1 (ECONOMY-2 BAL, D-336)
+# rows keep their caps. "" = amounts not approved (every admin payout answers POLICY_PENDING).
+ADMIN_REWARD_POLICY = "AR-2"
 # ADMIN-2 activation (same owner message): suggestion board, mailbox and notices on; each "off" is a kill switch.
 FEEDBACK_BOARD = "on"
 # INT-1: public entry flags reported by /api/features.
