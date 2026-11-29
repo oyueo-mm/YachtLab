@@ -103,6 +103,8 @@ export function PhysicalDice({
   dimsRef.current = dims;
   const handledFx = useRef(0);
   const activeFx = useRef<{ key: number; abort: () => void } | null>(null);
+  /** The throw being drawn (if any): `finish` lands it at once on its final faces. */
+  const throwRef = useRef<{ finish: () => void } | null>(null);
   const fxNow = useScoreFx();
 
   // Size: dice scale with the board; the tray is at least ~4.7 die edges deep for clean physics.
@@ -223,7 +225,29 @@ export function PhysicalDice({
       refresh();
     };
     const fx = getScoreFx();
-    const fresh = !!fx && fx.key !== handledFx.current && performance.now() - fx.at < 400 && fx.ids.length > 0 && !!t && fx.ids.every((id) => !!t.pose(id));
+    const candidate = !!fx && fx.key !== handledFx.current && performance.now() - fx.at < 400 && fx.ids.length > 0 && !!t;
+    if (candidate && fx && t) {
+      // NEXT-2 §7: the record can arrive while its throw is still being drawn (server AI 0.7 s per step,
+      // a fast player, a slow device) or after a throw this screen never drew (a batched view). The
+      // celebration then lifts the record's dice on the record's faces: land the throw now, and turn any
+      // die whose drawn top face is not the recorded one upright on the recorded face, where it lies.
+      throwRef.current?.finish();
+      if (dims) {
+        const gap = Math.min(1.35, (dims.W - 1) / 5);
+        const fixed = new Map<number, Pose>();
+        let changed = false;
+        stateRef.current.dice.forEach((d, i) => {
+          const want = fx.values[d.id] ?? d.value;
+          const p = t.pose(d.id);
+          if (p && mod.topFace(p.quat).value === want) return void fixed.set(d.id, p);
+          changed = true;
+          const at = p ?? { x: dims.W / 2 + (i - 2) * gap, y: 0.5, z: dims.trayH / 2 + (i % 2 ? 0.25 : -0.25), quat: mod.canonicalOrientation(want) as Pose["quat"] };
+          fixed.set(d.id, { x: at.x, y: 0.5, z: Math.min(at.z, dims.trayH - 0.65), quat: mod.uprightNear(want, at.quat) as Pose["quat"] });
+        });
+        if (changed) t.setPoses(fixed);
+      }
+    }
+    const fresh = candidate && !!fx && !!t && fx.ids.every((id) => !!t.pose(id));
     if (!t || !fx || !fresh) {
       clearAll();
       return;
@@ -345,6 +369,8 @@ export function PhysicalDice({
     handledRoll.current = rollEvent;
     const t = table.current;
     if (!t || !dims || state.rolls === 0) return;
+    // A score celebration still on the table ends before the new throw (it must not clear these dice).
+    activeFx.current?.abort();
     const moving = state.dice.filter((d) => !d.held);
     prevHeld.current = new Map(state.dice.map((d) => [d.id, d.held]));
     if (!moving.length) return;
@@ -387,7 +413,13 @@ export function PhysicalDice({
         const intensity = Math.min(1, 0.1 + strength / 9) * (kind === "wall" ? 0.65 : 1);
         sound(kind === "die" ? "clack" : "impact", { material, surface: kind === "floor" ? surface : undefined, intensity, pan: (x - 0.5) * 1.2 });
       },
-      onDone: () => {
+      onDone: () => land(),
+    });
+    /** The throw comes to rest: final poses into the tray (also used to land it at once). */
+    const land = () => {
+      if (throwRef.current !== current) return;
+      throwRef.current = null;
+      {
         const last = (result.frameCount - 1) * 7;
         const pending: (() => void)[] = [];
         for (const tr of result.tracks) {
@@ -428,9 +460,19 @@ export function PhysicalDice({
           frameMs: times.length ? { avg: times.reduce((a, b) => a + b, 0) / times.length, p95: times[Math.floor(times.length * 0.95)] ?? 0, max: times.at(-1) ?? 0 } : undefined,
           endedAt: performance.now(),
         });
+      }
+    };
+    const current = {
+      finish: () => {
+        cancel();
+        land();
+        // drawn at once where the throw would have come to rest (top faces = the thrown values)
+        t.setPoses(new Map([...state.dice.filter((d) => d.held).map((d) => [d.id, t.pose(d.id)] as const), ...tray.current.entries()].filter((e): e is [number, Pose] => !!e[1])));
       },
-    });
+    };
+    throwRef.current = current;
     return () => {
+      if (throwRef.current === current) throwRef.current = null;
       cancel();
       done();
     };

@@ -108,7 +108,7 @@ export default function LocalGame({
     if (!active) return;
     try {
       const next = appendMultiAction(record.current!, action);
-      if (action.type === "score") announceScore(state.dice, action.category);
+      if (action.type === "score") announceScore(state.dice, action.category, { event: `${record.current!.metadata.id}:${record.current!.actions.length}`, owner: String(state.player), points: next.finalState.cards[state.player][action.category] });
       if (action.type === "score") setGameFeedback(current + " · " + categoryNames[action.category] + " " + (next.finalState.cards[state.player][action.category] ?? 0) + "점 기록");
       record.current = next;
       setState(next.finalState);
@@ -135,6 +135,8 @@ export default function LocalGame({
       setError(e instanceof Error ? e.message : String(e));
     }
   };
+  // Leaving the game: no record moment (or its timer) outlives this screen.
+  useEffect(() => clearScoreFx, []);
   /** Same setup, new game: new seed and replay; a random start order is drawn again. */
   const restart = () => {
     clearScoreFx();
@@ -273,7 +275,7 @@ export default function LocalGame({
                 options={[{ value: "quick", label: "현재 차례" }, { value: "table", label: "전체 점수표" }]} />
               {sheetView === "quick"
                 ? <MobileQuickScore cards={state.cards} dice={state.dice} rolls={rolling ? 0 : state.rolls} current={state.player} labels={names} canScore={canAct} onScore={recordScore} />
-                : <MultiScoreboard state={state} labels={names} compact pinned={state.player} select={canAct ? recordScore : undefined} />}
+                : <MultiScoreboard state={state} labels={names} compact select={canAct ? recordScore : undefined} />}
             </MobileScoreSheet>
           )}
           {gameFeedback && (
@@ -299,7 +301,7 @@ export default function LocalGame({
               </button>
             </div>
           )}
-          <MultiScoreboard state={state} labels={names} compact focused={count >= 9 && !allScores} pinned={state.player} select={canAct ? recordScore : undefined} />
+          <MultiScoreboard state={state} labels={names} compact focused={count >= 9 && !allScores} select={canAct ? recordScore : undefined} />
           {count >= 9 && <MultiStandings state={state} labels={names} />}
         </div>
       </div>

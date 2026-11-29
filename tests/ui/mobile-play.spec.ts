@@ -46,16 +46,19 @@ for (const size of [
     expect(Math.abs(after.record - before.record)).toBeLessThanOrEqual(1);
   });
 
-test("데스크톱 AI 대전: 도구 줄 바로 아래 보드, 점수·라운드·차례는 오른쪽 점수판 (2026-11-25 PC 배치)", async ({ page }) => {
+// NEXT-2 §3 (D-364): the tool row moved under the board so the board and the score sheet start on
+// the same line (it sat above the board in the 2026-11-25 PC layout).
+test("데스크톱 AI 대전: 보드와 점수판이 같은 줄에서 시작하고 도구 줄은 보드 아래, 점수·라운드·차례는 오른쪽 점수판", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await startAI(page, { first: "내가 먼저" });
   await expect(page.locator(".page-play .board-top")).toBeVisible();
   await expect(page.locator(".page-play .score-summary")).toBeHidden();
   const positions = await page.evaluate(() => {
-    const top = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().top;
-    return { tools: top(".page-play .game-tools"), board: top(".page-play .game-board") };
+    const r = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+    return { tools: r(".page-play .game-tools").top, board: r(".page-play .game-board"), sheet: r(".page-play .game-grid .scoreboard").top };
   });
-  expect(positions.tools).toBeLessThan(positions.board);
+  expect(positions.tools).toBeGreaterThanOrEqual(positions.board.bottom);
+  expect(Math.abs(positions.board.top - positions.sheet)).toBeLessThanOrEqual(2);
   await expect(page.locator(".page-play .scoreboard .score-round")).toContainText("/ 12 라운드");
   await expect(page.locator(".page-play .scoreboard thead th.current")).toHaveCount(1);
 });

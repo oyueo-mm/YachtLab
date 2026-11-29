@@ -28,7 +28,12 @@ export default function ReviewPage({ source, close, position }: { source: Review
     const previous = document.activeElement;
     const surface = dialog.current;
     surface?.showModal();
+    // D-326: the review is a full-screen dialog with its own scroll. The page underneath stops scrolling while it is
+    // open, so a desktop never shows two scrollbars and a phone's swipe never scrolls the page behind the review.
+    const root = document.documentElement;
+    root.classList.add("review-open");
     return () => {
+      root.classList.remove("review-open");
       surface?.close();
       if (previous instanceof HTMLElement) previous.focus();
     };

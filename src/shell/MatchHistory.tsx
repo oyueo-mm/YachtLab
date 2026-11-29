@@ -46,7 +46,7 @@ export default function MatchHistory({ server }: { server: string | null }) {
   // H-A3-2: re-read on every finished match / account change; only the latest response for the current account applies.
   useServerRecords(owner ? server : null, (account, records) => setRemote({ owner: account, records }));
   const signedIn = !!owner;
-  useScrollMemory("records");
+  useScrollMemory("records", true, !signedIn || !server || remote?.owner === owner);
   const records = remote && remote.owner === owner ? remote.records : local;
   const recoveryRecords = useMemo(() => [...new Map([...records, ...local].map((record) => [record.recordId, record])).values()], [records, local]);
   const filtered = useMemo(() => mode === "all" ? records : records.filter((r) => r.mode === mode), [mode, records]);

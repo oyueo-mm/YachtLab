@@ -20,3 +20,11 @@
 .coach-card .coach-try.done { background: #e6f4ea; color: #1d6b3a; }
 /* short landscape phones: the card scrolls inside itself instead of covering the whole screen */
 @media (max-height: 460px) { .coach-card { max-height: calc(100vh - 24px); overflow: auto; padding: 10px 12px 8px; } .coach-card p { font-size: 12.5px; line-height: 1.45; } .coach-card.coach-sheet { max-height: 58vh; } }
+/* D-327: the card never outgrows the visible area. Title, count and the 건너뛰기·이전·다음 buttons stay put;
+   only the text scrolls when the screen is short (landscape phones, large text). */
+.coach-card { display: flex; flex-direction: column; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); box-sizing: border-box; overflow: hidden; }
+.coach-card > .coach-head, .coach-card > strong, .coach-card > .coach-actions { flex: none; }
+.coach-card > .coach-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.coach-card.coach-sheet { max-height: min(58vh, calc(100dvh - 24px)); }
+.coach-card.coach-sheet.coach-sheet-top { top: calc(12px + env(safe-area-inset-top)); bottom: auto; }
+@media (max-height: 460px) { .coach-card { overflow: hidden; } .coach-actions { margin-top: 6px; } }

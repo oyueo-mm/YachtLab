@@ -1,15 +1,20 @@
-import { useEffect, useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 /**
  * PROFILE (D-268): coming back (browser/app back) to the profile or the record list puts the page where it
  * was. The app scrolls every new page to the top, so a page remembers its own position when it leaves and
  * restores it only when it is entered by a history step back — a fresh visit from a menu still starts at the
- * top. Records arrive late (server, IndexedDB), so the restore retries for a short while until the page is
- * tall enough (at most 1.5 s, holding the spot 0.3 s once reached), and stops at once if the player scrolls or taps.
+ * top. Records arrive late (server, IndexedDB), so the restore keeps the spot until the page is ready (`ready`,
+ * e.g. the server record list has arrived) and has stopped growing: it lets go once the spot is reached and the
+ * page height has not changed for 0.3 s (at most 2.5 s after the page is ready, 15 s in all), and stops at once if
+ * the player scrolls or taps. Letting go as soon as the spot was first reached was not enough on
+ * slow devices: the record list could still arrive above the spot and the browser's scroll anchoring then moved
+ * the page down by the list's height, or the page was still too short and the restore gave up part way.
  */
 const KEY = "yachtlab.scroll-memory.v1";
-const BACK_WINDOW_MS = 1500;
-const TRY_MS = 1500;
+const BACK_WINDOW_MS = 3000;
+const TRY_MS = 2500;
+const MAX_MS = 15000;
 const HOLD_MS = 300;
 let poppedAt = 0;
 let listening = false;
@@ -17,6 +22,14 @@ function listen() {
   if (listening || typeof window === "undefined") return;
   listening = true;
   window.addEventListener("popstate", () => (poppedAt = Date.now()));
+  // The app places the page itself (every new page starts at the top, D-268 restores on back). Left on
+  // "auto", the browser's own restoration could still land late — after its remembered anchor element
+  // reappeared — and move a page the app had already placed (seen as a jump of one record list's height).
+  try {
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  } catch {
+    /* not supported: keep the browser default */
+  }
 }
 listen();
 
@@ -54,7 +67,9 @@ function returnTarget(key: string): number | null {
 /** For tests and the review dialog: whether the last navigation was a history step back. */
 export const enteredByBack = () => Date.now() - poppedAt < BACK_WINDOW_MS;
 
-export function useScrollMemory(key: string, active = true) {
+export function useScrollMemory(key: string, active = true, ready = true) {
+  const readyRef = useRef(ready);
+  readyRef.current = ready;
   useEffect(() => {
     if (!active || typeof window === "undefined") return;
     const target = returnTarget(key);
@@ -67,17 +82,24 @@ export function useScrollMemory(key: string, active = true) {
     };
     if (target && target > 0) {
       for (const e of ["wheel", "touchstart", "keydown", "pointerdown"]) window.addEventListener(e, stop, { passive: true });
-      const until = Date.now() + TRY_MS;
-      let reachedAt = 0;
+      const hardStop = Date.now() + MAX_MS;
+      let until = 0; // set when the page reports ready
+      let height = -1;
+      let settledAt = 0; // since when the spot is held and the page height unchanged
       const step = () => {
         if (cancelled) return;
-        const max = document.documentElement.scrollHeight - window.innerHeight;
-        const want = Math.min(target, Math.max(0, max));
+        const h = document.documentElement.scrollHeight;
+        const want = Math.min(target, Math.max(0, h - window.innerHeight));
         if (Math.abs(window.scrollY - want) > 2) window.scrollTo(0, want);
-        // Hold the spot a little after reaching it (the browser's own history scroll restoration and late
-        // content can still move the page), then let go so later scrolls by the app are not undone.
-        if (Math.abs(window.scrollY - target) <= 2) reachedAt ||= Date.now();
-        if (Date.now() > until || (reachedAt && Date.now() - reachedAt > HOLD_MS)) return stop();
+        // Hold the spot while late content still changes the page (the browser's own history scroll
+        // restoration and scroll anchoring can move it), then let go so later scrolls by the app are not undone.
+        const held = Math.abs(window.scrollY - target) <= 2;
+        const now = Date.now();
+        if (readyRef.current) until ||= now + TRY_MS;
+        if (!until || !held || h !== height) settledAt = 0;
+        else settledAt ||= now;
+        height = h;
+        if (now > hardStop || (until && now > until) || (settledAt && now - settledAt > HOLD_MS)) return stop();
         frame = requestAnimationFrame(step);
       };
       // After the app's own "new page starts at the top" effect.
