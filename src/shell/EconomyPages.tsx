@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Backpack, Check, CircleHelp, Coins, Dices, Gem, RefreshCw, RotateCcw, Search, Sparkles, Store, Trash2, X } from "lucide-react";
 import { Coach, useCoach, type CoachStep } from "../ui/Coach";
 import { INVENTORY_STEPS, QUEST_STEPS, ACHIEVEMENT_STEPS } from "../ui/feature-guides";
+import { AchievementsPanel } from "./achievements/AchievementsPanel";
 import { DRAW_COST, DRAW_DAILY_LIMIT, DUPLICATE_COINS } from "../economy/live/draw";
 import { ACHIEVEMENTS, ECONOMY, QUESTS, SLOTS, TIERS, nextDayStart, nextWeekStart, type TierId } from "../economy/live/config";
 import { CATEGORIES, DEFAULT_LOADOUT, ITEMS, SINGLE_SLOTS, itemById, lookAt, priceOf, publicLook, sellableOn, slotPrice, upgradeCost, upgradeSupportedOn, type ItemCategory, type ItemDef, type Loadout } from "../economy/live/catalog";
@@ -1193,7 +1194,7 @@ export function QuestsPage({ server, go, achievements }: { server: string | null
           </p>
         ) : (
           <>
-            {achievements ? <AchievementsPanel snap={snap} /> : <div role="tabpanel" aria-label={period === "daily" ? "일일" : "주간"}>
+            {achievements ? <AchievementsPanel snap={snap} server={server} /> : <div role="tabpanel" aria-label={period === "daily" ? "일일" : "주간"}>
               <h2 className="econ-sub">
                 {period === "daily" ? "일일 퀘스트" : "주간 퀘스트"} <small>{until(period === "daily" ? nextDayStart(Date.now()) : nextWeekStart(Date.now()))} 뒤 초기화 · {period === "daily" ? "매일" : "매주 월요일"} 00:00(한국 시간)</small>
               </h2>
@@ -1208,7 +1209,7 @@ export function QuestsPage({ server, go, achievements }: { server: string | null
                 모두 완료하면 {period === "daily" ? ECONOMY.quests.dailyAllBonus.coins : ECONOMY.quests.weeklyAllBonus.coins}코인·보석 {period === "daily" ? ECONOMY.quests.dailyAllBonus.gems : ECONOMY.quests.weeklyAllBonus.gems} {snap.state[period === "daily" ? "dailyAll" : "weeklyAll"] ? "(받음)" : ""}
               </p>
             </div>}
-            <p className="econ-note">빠른 대전·친구 대전·서버 AI 대전을 끝까지 마친 경기만 진행돼요. 로컬 AI·로컬 대전·본인 기권은 포함되지 않아요.</p>
+            {!achievements && <p className="econ-note">빠른 대전·친구 대전·서버 AI 대전을 끝까지 마친 경기만 진행돼요. 로컬 AI·로컬 대전·본인 기권은 포함되지 않아요.</p>}
             {!achievements && <details className="economy-ledger">
             <summary>최근 재화 내역</summary>
             <ul className="ledger" aria-label="재화 내역">
@@ -1237,45 +1238,3 @@ export function QuestsPage({ server, go, achievements }: { server: string | null
 }
 
 /* -------------------------------------------------------------- achievements -------------------------------------------------------------- */
-
-function AchievementsPanel({ snap }: { snap: Snapshot }) {
-  const got = new Set(snap?.state.achievements ?? []);
-  const groups: [string, string][] = [
-    ["cumulative", "누적"],
-    ["skill", "실력"],
-    ["luck", "행운"],
-    ["collection", "수집·장기"],
-    ["special", "숨김 도전"],
-  ];
-  return (
-    <div role="tabpanel" aria-label="업적">
-        <p className="econ-note">
-          달성 {got.size} / {ACHIEVEMENTS.length} · 업적 진행은 하루 {ECONOMY.daily.achievementMatches}경기까지 집계해요.
-        </p>
-        {groups.map(([g, label]) => (
-          <div key={g}>
-            <h2 className="econ-sub">{label}</h2>
-            <ul className="ach-list">
-              {ACHIEVEMENTS.filter((a) => a.group === g).map((a) => {
-                const done = got.has(a.id);
-                const v = Math.min(a.count, snap?.state.counters[a.key] ?? 0);
-                const hidden = a.hidden && !done;
-                return (
-                  <li key={a.id} className={done ? "done" : ""}>
-                    <strong>{hidden ? "???" : a.label}</strong>
-                    <small>
-                      {hidden ? "숨겨진 업적" : a.key === "best" ? `최고 ${snap?.state.counters.best ?? 0}점` : `${v}/${a.count}`}
-                      {" · "}
-                      {a.coins ? `${a.coins}코인 · ` : ""}보석 {a.gems}
-                      {a.item ? ` · 전용 칭호` : ""}
-                    </small>
-                    {done && <Check size={15} aria-label="달성" />}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-    </div>
-  );
-}

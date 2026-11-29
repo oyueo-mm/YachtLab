@@ -37,6 +37,8 @@ export type Sfx =
   | "bonusHit"
   /** Multi-player: first place shared with others. */
   | "winShared"
+  /** ACHIEVE (D-279): an achievement was just earned (result panel / home reward notice): a short two-note chime. */
+  | "achievement"
   /** Lv.3 special-effect items (presentation only). */
   | "fxSparkle"
   | "fxCoin"
@@ -168,6 +170,7 @@ const busOf = (name: Sfx): SfxBus => {
     case "yachtHit":
     case "straightHit":
     case "bonusHit":
+    case "achievement":
     case "win":
     case "winShared":
     case "lose":
@@ -1247,6 +1250,12 @@ function dispatch(audio: BaseAudioContext, rawOut: AudioNode, name: Sfx, options
     case "straightHit": // large straight: five quick rising notes (in step with the dice glow), no chord tail
       [523.25, 587.33, 659.25, 783.99, 880].forEach((f, i) => tone(audio, out, t + i * STRAIGHT_STEP_S, f, 0.16, 0.12, "triangle"));
       tone(audio, out, t + 4 * STRAIGHT_STEP_S + 0.05, 1046.5, 0.3, 0.07, "sine");
+      break;
+    case "achievement": // a light "ding-ding" with a soft shimmer, shorter and quieter than the bonus chime
+      tone(audio, out, t, 1174.66, 0.18, 0.08, "triangle");
+      tone(audio, out, t + 0.09, 1567.98, 0.32, 0.085, "triangle");
+      tone(audio, out, t + 0.09, 2349.32, 0.4, 0.025, "sine");
+      burst(audio, out, t + 0.1, 0.05, 0.025, "highpass", 7000);
       break;
     case "bonusHit": // upper bonus: a bright coin clink, then a rising major triad with a soft ring (distinct from the yacht sparkle and the straight run)
       burst(audio, out, t, 0.03, 0.05, "highpass", 5200);
