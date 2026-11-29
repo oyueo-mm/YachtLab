@@ -10,8 +10,8 @@
   "prs": [
     182
   ],
-  "head": "01b55d1",
-  "last_success_step": "독립 검증 M-1·M-2·L-1·L-2 수정, 전체 vitest 1227 통과",
+  "head": "dcbc91c",
+  "last_success_step": "#182 병합(main dcbc91c), Pages 배포 run 46257140829, Worker f9e8e007 배포(main 12934cd, 수동 run 46264530165, 13:01Z)",
   "tests": [
     {
       "name": "vitest 전체(1227 pass, 3 skip)",
@@ -19,20 +19,28 @@
       "sha": "01b55d1"
     },
     {
-      "name": "vitest tests/rec-sync*.test.ts (22)",
+      "name": "독립 재검증 25/25",
       "result": "pass",
       "sha": "01b55d1"
+    },
+    {
+      "name": "PR CI ci-result(unit·build·browser 1~4)",
+      "result": "pass",
+      "sha": "310d7a6"
+    },
+    {
+      "name": "운영 /api/me/sync 실사용 확인(로그인 필요, 클라우드 환경에서 workers.dev 접근 불가)",
+      "result": "not_run",
+      "sha": "12934cd"
     }
   ],
   "depends_on": [
     "NEXT1-GUEST-I"
   ],
   "remaining": [
-    "수정분 재검증",
-    "CI(ci-result)",
-    "병합·Pages·Worker 자동 배포·실서비스 확인",
     "운영 안정화 뒤 수동 기록 연결 버튼 제거 PR",
-    "처리방침(#126) 확정 때 로컬 대전 참가자 표시 이름 항목 확인"
+    "처리방침(#126) 확정 때 로컬 대전 참가자 표시 이름 항목 확인",
+    "로그인 계정으로 운영 실사용 확인(두 기기 열람·기보 리뷰)"
   ],
   "decisions": [
     {
@@ -85,15 +93,15 @@
     {
       "item": "수동 Worker 배포 승인",
       "state": "not_needed",
-      "ref": "보호 파일·보호 줄·새 DO 클래스 없음"
+      "ref": "#182 자체는 auto 분류. 실제 배포는 다른 실패로 닫힌 잠금 때문에 배포 스레드의 수동 배포(run 46264530165)에 포함"
     }
   ],
   "next_steps": [
-    "수정 커밋 재검증과 CI 통과 후 병합"
+    "수동 기록 연결 버튼 제거(안정화 확인 후 별도 PR)"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T08:44:00Z"
+  "updated_at": "2026-11-29T13:10:00Z"
 }
