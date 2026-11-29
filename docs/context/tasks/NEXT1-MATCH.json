@@ -1,0 +1,56 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NEXT1-MATCH",
+  "goal": "NEXT-1 1-F: 빠른 대전을 홈에서 바로 시작하고, 다른 메뉴 이용 중에도 매칭 상태·취소·최소화·AI 대전·매칭 성공 안내가 넘침 없이 동작한다",
+  "cycle": "NEXT-1",
+  "track": "MATCH",
+  "status": "in_progress",
+  "thread": "빠른 대전 매칭 경험 개선",
+  "branch": "claude/project-thread-sn8d9l",
+  "prs": [
+    154
+  ],
+  "head": null,
+  "last_success_step": "PR #154 병합(bb13b49), 후속 커밋 로컬 UI 테스트 통과",
+  "tests": [
+    {
+      "name": "ui1.spec quick-match popup (local Worker, desktop/phone/320px)",
+      "result": "pass",
+      "sha": "74dd130d83434eb6d5d374748edd6185116d0287"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "후속 PR(홈 빠른 대전·탭 제목 알림·L-1/L-2) CI·독립 검증·병합",
+    "Pages 배포 후 운영 사이트 확인"
+  ],
+  "decisions": [
+    {
+      "what": "대기 안내를 '다른 메뉴를 이용해도 돼요. 이 탭을 닫으면 매칭이 끝나요.'로 한정",
+      "why": "대기 티켓이 탭별 sessionStorage라 앱 안 이동·새로고침은 유지되고 탭 종료는 끝난다"
+    },
+    {
+      "what": "홈 버튼은 온라인 카드 아래 별도 버튼, 진행 중이면 '매칭 중 · 상태 보기'",
+      "why": "카드 안 중첩 버튼은 잘못된 HTML이고, 같은 자리에서 중복 시작을 막는다"
+    },
+    {
+      "what": "D-175·D-176 기록",
+      "why": "MATCH 트랙 예약 번호",
+      "ref": "docs/context/DECISIONS.md"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "Worker 변경",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "후속 PR CI·검증 후 병합 슬롯 요청"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-28T21:45:00Z"
+}

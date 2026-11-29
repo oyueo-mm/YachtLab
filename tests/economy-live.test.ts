@@ -189,8 +189,10 @@ describe("퀘스트·업적", () => {
 
 describe("상품·가격·장착 검증", () => {
   it("등급 가격표·강화 1:0.5:1·신화 첫 강화 12,000·슬롯 가격", () => {
-    expect(priceOf(itemById("dice.royal")!, "coins")).toBe(25000);
-    expect(priceOf(itemById("dice.royal")!, "gems")).toBe(1200);
+    expect(priceOf(itemById("dice.lava")!, "coins")).toBe(25000);
+    expect(priceOf(itemById("dice.lava")!, "gems")).toBe(1200);
+    expect(priceOf(itemById("dice.royal")!, "coins")).toBe(10000); // ITEM-1B: 로열 신화 → 전설
+    expect(priceOf(itemById("dice.royal")!, "gems")).toBe(600);
     expect(priceOf(itemById("dice.ink")!, "gems")).toBeNull(); // coins only
     expect(priceOf(itemById("profile.whale")!, "coins")).toBeNull(); // gems only
     expect(priceOf(itemById("title.300")!, "coins")).toBeNull(); // achievement only
@@ -375,7 +377,7 @@ describe("아이템 콘텐츠 (H, 2026-11-25)", () => {
     expect(ITEMS.filter((i) => i.rev === 2).length).toBe(11);
     expect(new Set(ITEMS.map((i) => i.id)).size).toBe(ITEMS.length);
     // 기존 상품 ID와 분류는 그대로 사용하며 변경 대상의 새 등급을 확인한다
-    for (const [id, cat, tier] of [["dice.mint", "dice", "common"], ["dice.royal", "dice", "mythic"], ["board.felt", "board", "rare"], ["bubble.gold", "bubble", "epic"], ["profile.whale", "profile", "rare"], ["nameFx.rainbow", "nameFx", "mythic"], ["fx.confetti", "fx", "legendary"], ["title.dicer", "title", "rare"], ["emote.fire", "emote", "common"], ["chat.lucky", "chat", "rare"], ["title.300", "title", "special"]] as const)
+    for (const [id, cat, tier] of [["dice.mint", "dice", "common"], ["dice.royal", "dice", "legendary"], ["dice.lava", "dice", "mythic"], ["board.felt", "board", "rare"], ["bubble.gold", "bubble", "epic"], ["profile.whale", "profile", "rare"], ["nameFx.rainbow", "nameFx", "mythic"], ["fx.confetti", "fx", "legendary"], ["title.dicer", "title", "rare"], ["emote.fire", "emote", "common"], ["chat.lucky", "chat", "rare"], ["title.300", "title", "special"]] as const)
       expect(itemById(id), id).toMatchObject({ category: cat, tier });
   });
   it("같은 등급 안에 여러 디자인, 가격은 상품군에 따라 차등 적용, 특수 등급 신규 판매 없음", () => {

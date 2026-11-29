@@ -17,19 +17,25 @@ for (const kind of ["ai", "solo", "same"] as const) test(`shot ${kind}`, async (
   await page.screenshot({ path: `${dir}/${kind}-${p}-top.png`, fullPage: false });
   if (kind !== "solo") {
     await review.getByRole("button", { name: "마지막", exact: true }).click();
-    await review.getByRole("region", { name: "경기 전체 분석" }).scrollIntoViewIfNeeded();
+    await review.getByRole("region", { name: "경기 흐름" }).scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${dir}/${kind}-${p}-endgame.png` });
   }
   const mistake = review.getByRole("region", { name: "주요 장면" }).locator(".mistakes button").first();
   if (await mistake.count()) await mistake.click();
   await review.locator(".review-position").scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${dir}/${kind}-${p}-mistake.png` });
+  await review.getByRole("region", { name: "주요 장면" }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${dir}/${kind}-${p}-moments.png` });
+  await review.getByRole("radiogroup", { name: "리뷰 보기" }).getByRole("radio", { name: "상세 분석" }).click();
   await review.getByRole("radio", { name: "손실·운" }).click();
   await review.getByRole("radio", { name: "실수" }).click();
   await review.getByRole("region", { name: "경기 전체 분석" }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${dir}/${kind}-${p}-summary.png` });
-  await review.getByRole("region", { name: "주요 장면" }).scrollIntoViewIfNeeded();
-  await page.screenshot({ path: `${dir}/${kind}-${p}-moments.png` });
+  if (kind !== "solo") {
+    await review.getByRole("button", { name: "처음", exact: true }).click();
+    await review.getByRole("region", { name: "최종 점수차 분포" }).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${dir}/${kind}-${p}-distribution.png` });
+  }
 });
 
 test("shot online", async ({ page, browser, baseURL }, info) => {

@@ -57,7 +57,10 @@ export function PhysicalDice({
   colors = null,
   material = "plastic",
   soundEnabled = true,
+  rateAt,
 }: {
+  /** Optional playback speed over a throw (0..1 of its frames → multiplier). Timing only: same frames. */
+  rateAt?: (progress: number) => number;
   material?: DiceMaterial;
   soundEnabled?: boolean;
   /** Dice theme (online: the current turn's player). */
@@ -359,7 +362,7 @@ export function PhysicalDice({
     for (const d of moving) tray.current.delete(d.id);
     setFlying(new Set(moving.map((d) => d.id)));
     const rate = mod.playRate();
-    const done = beginDiceMotion(((result.frameCount / result.fps) * 1000) / rate + 2000);
+    const done = beginDiceMotion(((result.frameCount / result.fps) * 1000) / rate / (rateAt ? 0.35 : 1) + 2000);
     sound("throw", { material });
     // Theme layer (Lv.3): the effect wakes up with the throw; the physical sound above stays in front.
     const rollAccent = colors?.fxLevel === 3 && !reducedEffects ? mod.landSoundOf(colors.fx) : null;
@@ -370,6 +373,7 @@ export function PhysicalDice({
       firstFrameAt = 0;
     const cancel = t.play(result, {
       rate,
+      rateAt,
       onFrame: () => {
         if (!firstFrameAt) firstFrameAt = performance.now();
       },

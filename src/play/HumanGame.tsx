@@ -301,7 +301,7 @@ export default function HumanGame({
               </span>
             </div>
             <DiceArea
-              key={record.current.metadata.id}
+              key={"dice-" + record.current.metadata.id}
               state={state}
               colors={state.player === humanSeat ? diceLookOf(look) : null}
               material={state.player === humanSeat ? diceMaterialOf(look) : undefined}
@@ -335,7 +335,7 @@ export default function HumanGame({
             </p>}
             {busy && !modelStatus && <Thinking />}
             {state.done && resultInput && (
-              <MatchResultPanel key={record.current.metadata.id} waiting={!!celebration} input={resultInput}
+              <MatchResultPanel key={"result-" + record.current.metadata.id} waiting={!!celebration} input={resultInput}
                 {...(state.winner === humanSeat ? winEffect(look, record.current.metadata.id) : null)}
                 actions={{
                   onRematch: restart,

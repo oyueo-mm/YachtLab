@@ -10,10 +10,10 @@ const SERVER = "http://127.0.0.1:8799";
 const session = (c: string) => "s1.u_" + c.repeat(22) + "." + "b".repeat(43);
 type Snap = Record<string, any>;
 
-function account(inventory: { id: string; level: number }[] = [], loadout: Record<string, unknown> = {}) {
+function account(inventory: { id: string; level: number }[] = [], loadout: Record<string, unknown> = {}, coins = 5000) {
   const full = { ...DEFAULT_LOADOUT, ...loadout };
   const snap: Snap = {
-    config: "M3i-W30@1", catalogRev: 2, wallet: { coins: 5000, gems: 30 },
+    config: "M3i-W30@1", catalogRev: 2, wallet: { coins, gems: 30 },
     inventory: inventory.map((i, n) => ({ ...i, via: "coins", at: n + 1 })), slots: { emote: 4, chat: 6 },
     loadout: full, look: publicLook(full as typeof DEFAULT_LOADOUT, new Map(inventory.map((i) => [i.id, i.level]))),
     state: { day: 1, week: 1, rerolls: 0, rewarded: 0, streak: 0, dailyAll: false, weeklyAll: false, daily: [], weekly: [], counters: {}, achievements: [] }, ledger: [],
@@ -89,7 +89,7 @@ test("상점: 둘러보기(추천·테마·신상품 레일)와 카테고리 전
   await pickOption(page, "가격대", "15,000코인 이상");
   const top = page.getByRole("list", { name: "주사위 상품" }).locator(".item-card");
   await expect(top.first()).toBeVisible();
-  for (const id of await top.evaluateAll((cards) => cards.map((c) => c.getAttribute("data-item")))) expect(["dice.royal", "dice.hologram", "dice.gold"]).toContain(id);
+  for (const id of await top.evaluateAll((cards) => cards.map((c) => c.getAttribute("data-item")))) expect(["dice.lava", "dice.galaxy", "dice.thunder", "dice.sakura"]).toContain(id); // ITEM-1B: 신화 주사위
   await pickOption(page, "정렬", "신상품순");
   await pickOption(page, "가격대", "모든 가격대");
   await expect(page.locator(".shop-grid-full .item-card").first()).toHaveAttribute("data-item", /dice\.(thunder|meadow|flower|sakura|abyss)/);
@@ -115,12 +115,12 @@ test("상점 카테고리 사이드바: 9개 상품군 전체 지원, 방향키 
   await page.getByRole("button", { name: "민트 자세히" }).click();
   const dialog = page.getByRole("dialog", { name: "민트 상세" });
   await expect(dialog.locator(".item-detail-status")).toContainText("지금 장착 중");
-  await expect(dialog.getByRole("button", { name: "소리 듣기" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "소리 듣기" })).toHaveCount(0); // throws sound by themselves
   await expect(page.locator(".stage-board")).toHaveCount(1); // exactly one live stage
   // match moments through the FxPreview-shaped stage: a yacht / large straight land as real faces
   await dialog.getByRole("button", { name: "요트 연출" }).click();
   await expect(dialog.locator(".yacht-flash")).toBeVisible();
-  await dialog.getByRole("button", { name: "스트레이트 연출" }).click();
+  await dialog.getByRole("button", { name: "라지 스트레이트 연출" }).click();
   await expect(dialog.locator(".straight-flash")).toBeVisible();
   await dialog.getByRole("button", { name: /인벤토리에서/ }).click();
   await expect(page).toHaveURL(/#inventory$/);
@@ -130,7 +130,7 @@ test("상점 카테고리 사이드바: 9개 상품군 전체 지원, 방향키 
 test("인벤토리: 특수 연출 탭 오류 수정, 슬롯 요약에서 상품군 이동, 검색·보기 필터, 목록에서 강화, 컬렉션 진행도", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  const acc = account([{ id: "dice.thunder", level: 1 }, { id: "board.storm", level: 1 }, { id: "fx.confetti", level: 1 }], { dice: "dice.thunder", board: "board.storm" });
+  const acc = account([{ id: "dice.thunder", level: 1 }, { id: "board.storm", level: 1 }, { id: "fx.confetti", level: 1 }], { dice: "dice.thunder", board: "board.storm" }, 30000); // ITEM-1B: 번개 주사위는 신화(강화 12,000)
   await open(page, "inventory", acc);
   const slots = page.getByRole("list", { name: "장착한 아이템" });
   await slots.getByRole("button", { name: /^특수 연출: 기본 연출/ }).click();
@@ -166,22 +166,21 @@ test("인벤토리 장착 프리셋: 기기에만 저장, 불러올 때 소유 �
   await presets.getByRole("textbox", { name: "새 프리셋 이름" }).fill("번개 세트");
   await presets.getByRole("button", { name: "프리셋으로 저장" }).click();
   await expect(presets.getByText("번개 세트", { exact: true })).toBeVisible();
-  // change the loadout, then load the preset back (a draft only — nothing sent yet)
-  const before = acc.requests.length;
+  // change the loadout (saved on its own), then load the preset back (equipped and saved again)
   await page.getByRole("list", { name: "장착한 아이템" }).getByRole("button", { name: /^주사위/ }).click();
   await page.getByRole("button", { name: "클래식 장착" }).click();
-  await expect(page.getByText("저장하지 않은 변경이 있어요")).toBeVisible();
+  await expect(page.locator(".loadout-save")).toContainText("저장됨");
+  expect(acc.snap.loadout.dice).toBe("dice.classic");
   await presets.getByRole("button", { name: "번개 세트 프리셋 불러오기" }).click();
-  await expect(presets).toContainText("‘번개 세트’ 프리셋을 불러왔어요");
-  expect(acc.requests.length).toBe(before);
+  await expect(presets).toContainText("‘번개 세트’ 프리셋을 불러와 장착했어요");
+  await expect.poll(() => acc.snap.loadout.dice).toBe("dice.thunder");
   // the player no longer owns the die: the preset falls back through validateLoadout
   acc.snap.inventory = acc.snap.inventory.filter((i: any) => i.id !== "dice.thunder");
   acc.snap.loadout = { ...DEFAULT_LOADOUT };
   await page.reload();
   await presets.getByRole("button", { name: "번개 세트 프리셋 불러오기" }).click();
   await expect(presets).toContainText("보유하지 않은 아이템");
-  await page.getByRole("button", { name: "장착 저장" }).click();
-  await expect(page.getByText("장착을 저장했어요")).toBeVisible();
+  await expect(page.locator(".loadout-save")).toContainText("저장됨");
   expect(acc.requests.at(-1)).toMatchObject({ path: "/api/me/loadout", loadout: { dice: "dice.classic", board: "board.storm" } });
   // another account on the same device does not see these presets
   const stored = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("yachtlab.loadout-presets.v1:")));
@@ -266,7 +265,7 @@ test("카드 썸네일: 비동기 정지 이미지 공급자(FX-1 loadDiceThumbn
 
 
 test("409 거절(가격·단계 변경): 상세 창 안에 서버 문구를 보이고, 보유·잔액을 바꾸지 않으며, 최신 스냅숏을 다시 불러온다", async ({ page }) => {
-  const acc = account([{ id: "dice.thunder", level: 1 }]);
+  const acc = account([{ id: "dice.thunder", level: 1 }], {}, 30000); // ITEM-1B: 번개 주사위 강화 12,000
   let economyLoads = 0;
   page.on("request", (r) => r.method() === "GET" && r.url().endsWith("/api/me/economy") && economyLoads++);
   await open(page, "shop", acc);
@@ -286,7 +285,7 @@ test("409 거절(가격·단계 변경): 상세 창 안에 서버 문구를 보�
   await page.getByRole("dialog", { name: "구매할까요?" }).getByRole("button", { name: "구매", exact: true }).click();
   await expect(dialog.getByRole("alert")).toHaveText("가격이 바뀌었어요. 새 가격을 확인해 주세요.");
   await expect.poll(() => economyLoads).toBeGreaterThan(before);
-  await expect(page.getByTestId("coins")).toHaveText("5,000");
+  await expect(page.getByTestId("coins")).toHaveText("30,000");
   await page.keyboard.press("Escape");
   await expect(page.locator('[data-item="dice.mint"]')).not.toContainText("보유 중");
   // upgrade refused from the inventory list (the same confirm path as the detail)
@@ -295,4 +294,79 @@ test("409 거절(가격·단계 변경): 상세 창 안에 서버 문구를 보�
   await page.getByRole("dialog", { name: "강화할까요?" }).getByRole("button", { name: "강화", exact: true }).click();
   await expect(page.getByRole("alert")).toHaveText("이미 강화된 상품이에요. 보유 단계를 확인해 주세요.");
   await expect(page.locator('[data-item="dice.thunder"]')).toContainText("Lv.1/3");
+});
+
+test("뽑기 연출 (NEXT-1 1-A): 섞기 → 등급 사다리 → 공개 → 상품 쇼케이스, 건너뛰기·한 번 더, 요청은 뽑기당 한 번", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => localStorage.setItem("yachtlab.settings.v1", JSON.stringify({ diceQuality: "2.5d" })));
+  const acc = account();
+  await page.addInitScript((s) => localStorage.setItem("yachtlab.session.v1", s), session("a"));
+  const at = Date.parse("2026-12-10T12:00:00+09:00");
+  const posts: string[] = [];
+  let receipt: Record<string, unknown> | undefined;
+  await page.route(SERVER + "/**", async (route) => {
+    if (!route.request().url().endsWith("/api/me/shop/draw") || route.request().method() === "OPTIONS") return acc.handle(route);
+    if (route.request().method() === "POST") {
+      const { requestId } = route.request().postDataJSON();
+      posts.push(requestId);
+      receipt = posts.length === 1
+        ? { requestId, pool: "standard", at, hand: "full", dice: [2, 2, 6, 6, 6], itemId: "board.ocean", duplicateCoins: 0, cost: 250 }
+        : { requestId, pool: "standard", at, hand: "pair", dice: [3, 3, 5, 1, 6], itemId: "dice.mint", duplicateCoins: 25, cost: 250 };
+    }
+    return route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { snapshot: acc.snap, draw: { now: at, remaining: 5 - posts.length, history: receipt ? [receipt] : [] }, ...(receipt ? { receipt } : {}) } });
+  });
+  await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
+  const board = page.locator(".draw-board");
+  await expect(board.locator(".draw-idle")).toBeVisible(); // never an empty dark table
+  await page.getByRole("button", { name: "250코인으로 1회 뽑기" }).click();
+  const dialog = page.getByRole("dialog", { name: "주사위를 굴릴까요?" });
+  await dialog.getByLabel("이번 접속 동안 다시 묻지 않기").check();
+  await dialog.getByRole("button", { name: "뽑기", exact: true }).click();
+  // the light climbs to 영웅 (full house) and the 영웅 moment plays before the showcase
+  await expect(board).toHaveAttribute("data-step", "2", { timeout: 6000 });
+  await expect(board.locator(".draw-burst.burst-sigil")).toBeVisible({ timeout: 8000 });
+  const showcase = page.locator(".draw-result.showcase");
+  await expect(showcase).toContainText("바다", { timeout: 6000 });
+  await expect(showcase).toContainText("새 상품 획득");
+  await expect(showcase.locator(".draw-new-badge")).toBeVisible();
+  await expect(showcase.locator(".die-icon.in-hand")).toHaveCount(5);
+  // one more, without the confirm (chosen above), then skip the show
+  await showcase.getByRole("button", { name: "250코인으로 한 번 더" }).click();
+  await expect(board).toHaveAttribute("data-phase", /charge|throw/);
+  await expect(page.getByRole("dialog", { name: "주사위를 굴릴까요?" })).toBeHidden();
+  await expect(board).toHaveAttribute("data-phase", "throw", { timeout: 6000 });
+  await page.getByRole("button", { name: "연출 건너뛰기" }).click();
+  await expect(showcase).toContainText("민트");
+  await expect(showcase).toContainText("이미 보유 · 25코인으로 지급");
+  await expect(showcase).toHaveClass(/duplicate/);
+  await expect(showcase.locator(".die-icon.in-hand")).toHaveCount(2);
+  await showcase.getByRole("button", { name: "확인" }).click();
+  await expect(page.locator(".draw-result.compact")).toContainText("3 · 3 · 5 · 1 · 6");
+  expect(posts).toHaveLength(2);
+  expect(new Set(posts).size).toBe(2);
+  expect(await noOverflow(page)).toBe(true);
+});
+
+test("뽑기 결과 쇼케이스는 작은 모바일 화면에서도 고정 헤더에 가리지 않는다", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 640 });
+  const acc = account();
+  await page.addInitScript((s) => localStorage.setItem("yachtlab.session.v1", s), session("a"));
+  const at = Date.parse("2026-12-10T12:00:00+09:00");
+  let receipt: Record<string, unknown> | undefined;
+  await page.route(SERVER + "/**", async (route) => {
+    if (!route.request().url().endsWith("/api/me/shop/draw") || route.request().method() === "OPTIONS") return acc.handle(route);
+    if (route.request().method() === "POST") receipt = { requestId: route.request().postDataJSON().requestId, pool: "standard", at, hand: "pair", dice: [3, 3, 5, 1, 6], itemId: "dice.mint", duplicateCoins: 0, cost: 250 };
+    return route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { snapshot: acc.snap, draw: { now: at, remaining: 4, history: [] }, ...(receipt ? { receipt } : {}) } });
+  });
+  await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
+  const go = page.getByRole("button", { name: "250코인으로 1회 뽑기" });
+  await go.scrollIntoViewIfNeeded();
+  await go.click();
+  await page.getByRole("dialog", { name: "주사위를 굴릴까요?" }).getByRole("button", { name: "뽑기", exact: true }).click();
+  const art = page.locator(".draw-result.showcase .draw-result-art");
+  await expect(art).toBeVisible();
+  await expect.poll(async () => {
+    const header = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll("header")].filter((h) => ["fixed", "sticky"].includes(getComputedStyle(h).position)).map((h) => h.getBoundingClientRect().bottom)));
+    return (await art.boundingBox())!.y - header;
+  }).toBeGreaterThanOrEqual(0);
 });
