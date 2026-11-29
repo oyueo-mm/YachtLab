@@ -102,7 +102,7 @@ test("상점 미리보기: 네온 주사위 Lv.3 효과·보드 반응·이모�
   await page.getByRole("button", { name: "네온 핑크 자세히" }).click();
   let dialog = page.getByRole("dialog", { name: "네온 핑크 상세" });
   await dialog.getByRole("tab", { name: /^Lv\.3/ }).click();
-  await expect(dialog.getByRole("tab", { name: /^Lv\.3/ })).toContainText("네온 파동");
+  await expect(dialog.getByRole("tabpanel")).toContainText("네온 파동");
   await dialog.getByRole("button", { name: "굴려 보기" }).click();
   await expect.poll(() => fxEvents(page), { timeout: 8000 }).toContain("land");
   await expect(dialog.locator(".dice-trail-canvas")).toHaveCount(1);
