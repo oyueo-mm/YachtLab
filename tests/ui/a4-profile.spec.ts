@@ -1,5 +1,9 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { DEFAULT_LOADOUT, publicLook } from "../../src/economy/live/catalog";
+import { returningVisitorState } from "./visitor";
+
+// This file covers the first visit of the inventory / quests / achievements tours: only shop and draw are seen.
+test.use({ storageState: returningVisitorState(undefined, ["shop", "draw"]) });
 
 /**
  * A4 profile on every width (signed-in view with a mocked server): equipped items with level pips,
