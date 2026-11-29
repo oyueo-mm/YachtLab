@@ -13,6 +13,8 @@ import { ReviewLayout } from "./ReviewLayout";
 import { DetailTotals, Summary, Verdict } from "./summary/Summary";
 import { KeyMoments } from "./KeyMoments";
 import { FlowPanel, SceneDistribution, SceneList, ScenePlayer, useScenePlayer, type Chart } from "./ScenePlayer";
+import { useReviewTour } from "./edu/ReviewTour";
+import { TermHelp } from "./edu/TermHelp";
 import { Breakdown } from "./summary/Breakdown";
 import "./review.css";
 
@@ -92,6 +94,11 @@ function MatchAnalysis({ match, position }: { match: ReviewMatch; position: { cu
   }, [match, values]);
 
   const switchMode = (next: ReviewMode) => { setMode(next); player.setQuiz(false); };
+  // REVIEW-2 §9 (REV-EDU): first-review tutorial and the 사용법 button. Starting it shows 간편 리뷰 and stops auto play.
+  const tour = useReviewTour({
+    kind: solo ? "solo" : "match", ready: status.state === "complete", selected: player.selected,
+    onStart: () => { switchMode("simple"); if (player.playing) player.togglePlay(); },
+  });
   const statusBar = <AnalysisStatus status={status} fallback={fallback} cached={cached} cancel={cancel} retry={retry} />;
   if (!match.steps.length) return <>
     <Summary match={match} seats={seats} report={report} status={status} />
@@ -138,7 +145,7 @@ function MatchAnalysis({ match, position }: { match: ReviewMatch; position: { cu
     selected, move: (index) => player.move(index), open: (index) => player.open(index), focus, setFocus };
   return <ReviewContext.Provider value={context}>
     <ReviewLayout mode={mode} solo={solo} pending={status.state === "preparing" || status.state === "analyzing"} slots={{
-      toolbar: modeSwitch,
+      toolbar: <>{modeSwitch}{tour.button}{tour.tour}</>,
       summary: <Summary match={match} seats={seats} report={report} status={status} />,
       status: statusBar,
       verdict: <Verdict match={match} seats={seats} report={report} />,
@@ -152,7 +159,7 @@ function MatchAnalysis({ match, position }: { match: ReviewMatch; position: { cu
       detail: detail ? <>
         {!solo && <SceneDistribution match={match} seats={seats} byIndex={byIndex} state={player} />}
         <details className="review-legend-box">
-          <summary>평가 기호</summary>
+          <summary>평가 기호 <TermHelp term="grades" solo={solo} /></summary>
           <ul>{gradeOrder.map((symbol) => <li key={symbol}><span className={"review-grade " + grades[symbol].tone}>{symbol}</span>{grades[symbol].label}</li>)}</ul>
           <p>{solo ? "기준: 기대 최종점수(점)." : "기준: 승리점수율(승 1·무 0.5·패 0). 차이는 %p."} 운은 0~100점으로 바꾸지 않은 가치 차이예요.</p>
         </details>

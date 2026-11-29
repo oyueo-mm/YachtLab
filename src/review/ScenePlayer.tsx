@@ -6,6 +6,7 @@ import { useReviewShortcuts } from "../ui/shortcuts";
 import { actionName, type Assessment, type Position, type ReviewMatch, type Value } from "./model";
 import type { ReviewedAction, ReviewedRoll, ReviewReport } from "./report";
 import { DistributionChart, LossLuckChart, ProgressChart, type Series } from "./ReviewChart";
+import { TermHelp } from "./edu/TermHelp";
 import {
   choiceKey, choiceLabel, decisionText, distributionBins, expectedSeries, filterLabels, lossSeries, matches, metricHelp, rollText,
   roundBars, scoreOf, scoreSeries, signed, unassessedReason, winSeries, type Filter, type SeatInfo, type TimelineItem, type TimelineRound,
@@ -116,7 +117,7 @@ export function FlowPanel({ match, seats, report, values, mode, waiting, state, 
     </>}
     {shown === "loss" && (report ? <ProgressChart label="누적 판단 손실" unit={unit} series={lossLines} steps={match.steps.length}
       rounds={roundStarts} selected={selected} change={toChart} /> : <p className="review-no-data">{waiting}</p>)}
-    {shown === "value" && <p className="review-help">{metricHelp.value(solo)} 그래프의 지점을 누르면 그 장면으로 이동해요.</p>}
+    {shown === "value" && <p className="review-help">{metricHelp.value(solo)} 그래프의 지점을 누르면 그 장면으로 이동해요. <TermHelp term={solo ? "expected" : "winCredit"} solo={solo} /></p>}
   </>;
 }
 
@@ -204,7 +205,7 @@ export function ScenePlayer({ match, seats, byIndex, actions, mode, waiting, sta
       </div>
       {detail ? <div className="review-split">
         <div className="review-judgement" aria-label="판단 평가">
-          <h3>판단</h3>
+          <h3>판단 <TermHelp term="loss" solo={solo} /></h3>
           {evaluation?.state === "assessed" ? <>
             <p className="review-big">{evaluation.loss <= 1e-8 ? "손실 없음" : `−${fmt(evaluation.loss)}${unit}`}</p>
             <small>정확도 {evaluation.accuracy.toFixed(1)} · <Exactness exact={evaluation.exactness === "exact"} solo={solo} /></small>
@@ -212,7 +213,7 @@ export function ScenePlayer({ match, seats, byIndex, actions, mode, waiting, sta
             {!solo && row?.exactness === "exact" && <> <Exactness exact solo={false} /></>}</p>}
         </div>
         <div className="review-luck" aria-label="주사위 운">
-          <h3>주사위 운</h3>
+          <h3>주사위 운 <TermHelp term="luck" solo={solo} /></h3>
           {reviewed?.rolls.length ? reviewed.rolls.map((roll) => <RollLine key={roll.kind} roll={roll} unit={unit} solo={solo} detail />)
             : <p className="review-muted">{reviewed ? "이 행동에 평가된 굴림이 없어요." : waiting}</p>}
         </div>
@@ -332,8 +333,9 @@ export function SceneDistribution({ match, seats, byIndex, state }: Pick<Shared,
 }
 
 function Exactness({ exact, solo }: { exact: boolean; solo: boolean }) {
-  if (solo) return <b className="review-flag exact">DP Expert</b>;
-  return exact ? <b className="review-flag exact">정확 종반</b> : <b className="review-flag estimate">모델 추정</b>;
+  if (solo) return <><b className="review-flag exact">DP Expert</b><TermHelp term="exact" solo /></>;
+  return exact ? <><b className="review-flag exact">정확 종반</b><TermHelp term="exact" solo={false} /></>
+    : <><b className="review-flag estimate">모델 추정</b><TermHelp term="estimate" solo={false} /></>;
 }
 
 function RollLine({ roll, unit, solo, detail = false }: { roll: ReviewedRoll; unit: string; solo: boolean; detail?: boolean }) {

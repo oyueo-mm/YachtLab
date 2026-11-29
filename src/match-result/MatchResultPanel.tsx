@@ -3,7 +3,7 @@
  * 연결: 1인(SoloGame)·사람 vs AI(HumanGame)·로컬 다인전(LocalGame). 온라인 화면은 C3 병합 후
  * (docs/context/A3-MATCH-RESULT-2026-11-27.md §8).
  */
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { isValidElement, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Award, Check, Clock, Coins, Flame, Gem, Home, Medal, RotateCcw, Search, Share2, Sparkles, TrendingUp, Trophy, UserPlus, X, Zap } from "lucide-react";
 import { QUESTS } from "../economy/live/config";
 import { motionLevel, type MotionLevel } from "../settings";
@@ -12,6 +12,7 @@ import { useBgmScene } from "../audio/useBgm";
 import { forfeitLabel, rewardView, summarize, type Highlight, type QuestLookup, type ResultInput, type ResultSummary } from "./model";
 import { playResultSounds, resultSoundPlan } from "./result-sfx";
 import { AchievementGrantIcon, useAchievementChime } from "../engagement/AchievementUnlock";
+import { ReviewUnavailable } from "./ReviewUnavailable";
 import "./match-result-a3.css";
 
 export type ResultActions = {
@@ -168,6 +169,7 @@ export function MatchResultPanel({ input, actions, avatars = {}, waiting = false
         )}
         {children}
         <Rewards view={rewards} />
+        {reviewable(actions) && <p className="a3-review-hint"><Search size={14} aria-hidden="true" /> 나의 판단과 주사위 운을 AI 분석으로 확인해 보세요.</p>}
         <div className="a3-actions">
           {actions.rematchSlot ?? (actions.onRematch && <button type="button" className="primary" onClick={actions.onRematch}><RotateCcw size={16} aria-hidden="true" /> {actions.rematchLabel ?? "재대결"}</button>)}
           {actions.reviewSlot ?? (actions.onReview && <button type="button" className="secondary" onClick={actions.onReview}><Search size={16} aria-hidden="true" /> 게임 리뷰</button>)}
@@ -183,6 +185,16 @@ export function MatchResultPanel({ input, actions, avatars = {}, waiting = false
       </section>
     </dialog>
   </>;
+}
+
+/**
+ * REVIEW-2 §11: one short line that says what 게임 리뷰 is, only when a review can actually open here
+ * (not for the disabled "리뷰 기록 없음" slot). The analysis still runs only after the button is pressed.
+ */
+function reviewable(actions: ResultActions) {
+  if (actions.onReview) return true;
+  const slot = actions.reviewSlot;
+  return !!slot && !(isValidElement(slot) && slot.type === ReviewUnavailable);
 }
 
 function ResultHeader({ id, summary }: { id: string; summary: ResultSummary }) {
