@@ -364,3 +364,14 @@
 .lobby-v3 .mode-main {
   align-items: center;
 }
+/* NEXT-1 1-F: quick match straight from home (the online card still opens the full online menu). */
+.lobby-v3 .lobby-quick { display: flex; margin-top: -4px; }
+.lobby-v3 .lobby-quick-button {
+  display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 8px;
+  min-height: 52px; padding: 12px 18px; border-radius: 14px;
+  /* Outlined so it does not read as a second copy of the online card's red call to action. */
+  background: #fff; color: var(--red-deep, #b3261e); border: 1.5px solid var(--red, #d7352f); font-size: 16px; font-weight: 700;
+}
+.lobby-v3 .lobby-quick-button:hover:enabled { background: #fff5f3; }
+.lobby-v3 .lobby-quick-button.active { background: #fff5f3; border-color: var(--line, #e6e1df); }
+.lobby-v3 .lobby-quick-button:focus-visible { outline: 3px solid var(--ink, #1d1a19); outline-offset: 2px; }

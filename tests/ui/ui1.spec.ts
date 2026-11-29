@@ -220,6 +220,53 @@ test.describe("online (local Worker): quick-match popup", () => {
     }
   });
 
+  test("홈: 빠른 대전 버튼은 홈을 떠나지 않고 팝업만 열며, 중복 시작 없이 상대를 찾으면 입장 안내를 한다", async ({ browser }, info) => {
+    test.skip(info.project.name === "mobile", "기기를 직접 만든다");
+    test.setTimeout(90_000);
+    const open = async (device: "desktop" | "phone") => {
+      const { defaultBrowserType: _, ...pixel } = devices["Pixel 7"];
+      const ctx = await browser.newContext({ storageState: returningVisitorState(), ...(device === "phone" ? pixel : { viewport: { width: 1280, height: 900 } }), baseURL: "http://127.0.0.1:5173/YachtLab/", reducedMotion: "reduce" });
+      const page = await ctx.newPage();
+      await page.goto(`?online-server=${encodeURIComponent(worker.url)}#online`);
+      await nick(page, "홈" + device);
+      await page.evaluate(() => { location.hash = "home"; });
+      await expect(page.locator("main.page-home")).toBeVisible();
+      return { ctx, page };
+    };
+    const a = await open("desktop");
+    const b = await open("phone");
+    try {
+      const home = a.page.locator("main.page-home");
+      const card = a.page.getByRole("button", { name: /온라인 대전/ }).first();
+      const before = await card.boundingBox();
+      await a.page.getByRole("button", { name: "빠른 대전 시작" }).click();
+      const popup = a.page.getByRole("complementary", { name: "빠른 대전 상태" });
+      await expect(popup.getByRole("status")).toHaveText(/상대를 찾는 중|연결 중/);
+      await expect(home).toBeVisible();
+      expect(await card.boundingBox()).toEqual(before);
+      // the same button now shows the running wait instead of starting a second one
+      await popup.getByRole("button", { name: "최소화" }).click();
+      await a.page.getByRole("button", { name: "매칭 중 · 상태 보기" }).click();
+      await expect(popup.getByRole("button", { name: "매칭 취소" })).toBeVisible();
+      await expect(a.page.getByRole("complementary", { name: "빠른 대전 상태" })).toHaveCount(1);
+      await shot(a.page, "after-home-quick-desktop");
+      // the second player starts from home on a phone → both get the "found" notice and enter
+      await b.page.getByRole("button", { name: "빠른 대전 시작" }).click();
+      for (const p of [a.page, b.page]) {
+        const pop = p.getByRole("complementary", { name: "빠른 대전 상태" });
+        await expect(pop.getByRole("alert")).toContainText("상대를 찾았어요", { timeout: 20_000 });
+        await expect(pop.getByRole("button", { name: "지금 입장" })).toBeVisible();
+      }
+      await shot(b.page, "after-home-quick-found-phone");
+      await a.page.getByRole("complementary", { name: "빠른 대전 상태" }).getByRole("button", { name: "지금 입장" }).click();
+      await expect(a.page.locator("main.page-online-room")).toBeVisible({ timeout: 15_000 });
+      await expect(b.page.locator("main.page-online-room")).toBeVisible({ timeout: 15_000 });
+    } finally {
+      await a.ctx.close();
+      await b.ctx.close();
+    }
+  });
+
   // NEXT-1 1-F P0: the AI offer (after 30 s) used to run past the panel's right edge and off a 320px screen.
   for (const kind of ["desktop", "phone-320"] as const) test(`${kind}: 매칭 팝업의 버튼·안내가 패널과 화면 밖으로 넘치지 않는다`, async ({ browser }, info) => {
     test.skip(info.project.name === "mobile", "기기를 직접 만든다");
