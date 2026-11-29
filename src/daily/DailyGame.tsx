@@ -14,10 +14,10 @@ import { DailyError, type AttemptView } from "./client";
  * After a score the server already made the next turn's first roll — it stays hidden (the previous dice
  * are shown) until the player presses "주사위 굴리기", so the screen plays like any other game.
  */
-export type GameMode = "official" | "practice" | "archive";
+export type GameMode = "official" | "practice" | "archive" | "extra1" | "extra2";
 export type Driver = { mode: GameMode; date: string; step(seq: number, step: DailyStep): Promise<{ attempt: Pick<AttemptView, "status" | "ranked" | "state"> }> };
 
-const MODE_LABEL: Record<GameMode, string> = { official: "공식 기록", practice: "연습 · 기록 안 됨", archive: "지난 도전 · 이 기기 연습" };
+const MODE_LABEL: Record<GameMode, string> = { official: "공식 기록", extra1: "추가 도전 1 · 최고 기록", extra2: "추가 도전 2 · 최고 기록", practice: "연습 · 기록 안 됨", archive: "지난 도전 · 이 기기 연습" };
 
 export default function DailyGame({ driver, initial, name, onFinished, onExit }: {
   driver: Driver;

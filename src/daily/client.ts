@@ -4,14 +4,17 @@ import type { RankedEntry, Visibility } from "./ranking";
 import type { ActionKey, PuzzleKey, PuzzleQuestion, PuzzleResult } from "./puzzles/types";
 
 /** Client of /api/daily (LIVE-1). Errors keep the server's current attempt so the page can resync. */
-export type Mode = "official" | "practice";
+export type Mode = "official" | "practice" | "extra1" | "extra2";
+export type BoardKind = "first" | "best";
 export type AttemptView = { mode: Mode; status: "playing" | "finished" | "expired"; ranked: boolean; startedAt: number; finishedAt: number | null; state: DailyView };
 export type Today = {
   /** Server time (ms) when answered: the page uses it instead of the device clock. */
   now: number;
   date: string; rules: string; phase: string; closesAt: number; nextDate: string; commitment: string; epoch: string;
   puzzles: { id: string; level: string; kind: string; title: string }[];
-  me: null | { official: AttemptView | null; practice: AttemptView | null; practiceLeft: number; puzzleResults: PuzzleResult[]; visibility: Visibility };
+  /** DAILY-2 (C안): rankings and two extra attempts are on. */
+  ranking?: boolean;
+  me: null | { official: AttemptView | null; practice: AttemptView | null; extra1?: AttemptView | null; extra2?: AttemptView | null; practiceLeft: number; puzzleResults: PuzzleResult[]; visibility: Visibility };
 };
 export type History = {
   today: string;
@@ -51,3 +54,9 @@ export const reveal = (server: string, date: string) => call<{ date: string; key
 export const puzzles = (server: string, date: string) => call<{ date: string; closed: boolean; puzzles: PuzzleItem[] }>(server, `/api/daily/puzzles?date=${date}`);
 export const answer = (server: string, date: string, puzzleId: string, answer: ActionKey) =>
   call<{ result: PuzzleResult; first: boolean; recorded: boolean; key: PuzzleItem["key"] }>(server, "/api/daily/puzzles/answer", { date, puzzleId, answer });
+
+export type RankingPage = { date: string; kind: BoardKind; final: boolean; total: number; offset: number; limit: number; entries: RankedEntry[]; me: RankedEntry | null; hiddenCount: number };
+export type FriendsRanking = { date: string; kind: BoardKind; final: boolean; entries: (RankedEntry & { globalRank: number })[]; friends: number };
+export const ranking = (server: string, date: string, kind: BoardKind, offset = 0, limit = 20) => call<RankingPage>(server, `/api/daily/ranking?date=${date}&kind=${kind}&offset=${offset}&limit=${limit}`);
+export const friendsRanking = (server: string, date: string, kind: BoardKind) => call<FriendsRanking>(server, `/api/daily/ranking/friends?date=${date}&kind=${kind}`);
+export const setVisibility = (server: string, visibility: Visibility) => call<{ visibility: Visibility }>(server, "/api/daily/visibility", { visibility });
