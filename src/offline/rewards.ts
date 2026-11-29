@@ -34,6 +34,7 @@ const TAKEN = "yachtlab.offline.taken.v1";
 const QUEUE = "yachtlab.offline.queue.v1";
 const RESULTS = "yachtlab.offline.results.v1";
 const DAY = 86_400_000;
+const DUPLICATE_TEXT = "이 경기의 티켓은 이미 다른 경기에 쓰였어요. 이번 경기는 보상 없이 기록만 저장됐어요.";
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -105,9 +106,14 @@ export function refillTickets(server: string | null): Promise<void> {
 
 /** Queue a finished game played on `ticket` and try to send it now. */
 export async function submitOfflineGame(server: string | null, ticket: HeldTicket, game: { mode: OfflineMode; players: number; seat?: number; actions: readonly Action[] }): Promise<OfflineOutcome> {
+  // C-3: the same ticket finished twice (two tabs): only the first game can be paid, never show its reward again
+  if (read<string[]>(TAKEN, []).includes(ticket.id)) return { status: "rejected", message: DUPLICATE_TEXT };
   spend(ticket);
   const item: Pending = { owner: ticket.owner, ticketId: ticket.id, mode: game.mode, players: game.players, ...(game.mode === "ai" ? { seat: game.seat ?? 0 } : {}), actions: compactActions(game.actions), at: Date.now() };
   write(QUEUE, [...read<Pending[]>(QUEUE, []).filter((p) => p.ticketId !== item.ticketId), item]);
+  const results = read<Record<string, OfflineOutcome>>(RESULTS, {});
+  delete results[ticket.id];
+  write(RESULTS, results);
   await flushOffline(server);
   return read<Record<string, OfflineOutcome>>(RESULTS, {})[ticket.id] ?? { status: "queued" };
 }
@@ -149,7 +155,7 @@ export function flushOffline(server: string | null): Promise<void> {
       }
       // kept: busy, merging, rate limited, flags off for now, a server error
       if (r.status === 429 || r.status >= 500 || r.code === "GUEST_MERGING" || r.code === "OFFLINE_OFF" || r.code === "UNAUTHENTICATED") continue;
-      drop(r.code === "DUPLICATE" ? undefined : { status: "rejected", message: r.message || "이 경기는 보상을 받을 수 없어요." });
+      drop({ status: "rejected", message: r.code === "DUPLICATE" ? DUPLICATE_TEXT : r.message || "이 경기는 보상을 받을 수 없어요." });
     }
     const keys = Object.keys(results);
     for (const k of keys.slice(0, Math.max(0, keys.length - 50))) delete results[k];

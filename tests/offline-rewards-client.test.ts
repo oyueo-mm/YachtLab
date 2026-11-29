@@ -142,7 +142,10 @@ describe("오프라인 보상 클라이언트", () => {
     const good = m.takeTicket(SERVER)!;
     expect((await m.submitOfflineGame(SERVER, good, { mode: "ai", players: 2, seat: 1, actions: noisyGame(good.seed, 2) })).status).toBe("paid");
     const after = wallet.econ.balance();
-    await m.submitOfflineGame(SERVER, good, { mode: "ai", players: 2, seat: 1, actions: noisyGame(good.seed, 2) }); // a resend changes nothing
+    // C-3: the same ticket finished again (a second tab) is never shown as paid and pays nothing
+    const second = await m.submitOfflineGame(SERVER, good, { mode: "ai", players: 2, seat: 1, actions: noisyGame(good.seed, 2) });
+    expect(second.status).toBe("rejected");
+    expect(m.outcomeText(second)).not.toContain("+");
     expect(wallet.econ.balance()).toEqual(after);
     expect(wallet.econ.verify().ok).toBe(true);
   });
