@@ -3,7 +3,7 @@ import { eventProbability, type TierId } from "../../src/economy/content";
 import { hashSeed, mulberry32 } from "../../src/economy/rng";
 import { itemById, priceOf, upgradeCost } from "../../src/economy/live/catalog";
 import { ECONOMY, economyDay, economyWeek } from "../../src/economy/live/config";
-import { DRAW_COST, DRAW_DAILY_LIMIT, DRAW_TIERS, DUPLICATE_COINS, HANDS, drawHand, drawItems, enumerateDrawHands } from "../../src/economy/live/draw";
+import { DRAW_COST, LEGACY_DRAW_DAILY_LIMIT, DRAW_TIERS, DUPLICATE_COINS, HANDS, drawHand, drawItems, enumerateDrawHands } from "../../src/economy/live/draw";
 import { applyMatch, newEconState, replaceQuests, type Grant } from "../../src/economy/live/rewards";
 
 const start = Date.parse("2026-12-01T00:00:00+09:00");
@@ -67,7 +67,7 @@ function simulate(scenario: typeof scenarios[number], index: number, strategy: "
       if (next.ok) state = next.state;
     }
     if (strategy === "draw") {
-      for (let n = 0; n < DRAW_DAILY_LIMIT && coins >= DRAW_COST; n++) {
+      for (let n = 0; n < LEGACY_DRAW_DAILY_LIMIT && coins >= DRAW_COST; n++) {
         const hand = drawHand(Array.from({ length: 5 }, () => 1 + Math.floor(drawRandom() * 6)));
         const items = roster.standard[HANDS[hand].tier];
         const item = items[Math.floor(drawRandom() * items.length)];

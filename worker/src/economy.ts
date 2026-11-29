@@ -1,4 +1,4 @@
-import { DRAW_COST, DRAW_DAILY_LIMIT, DUPLICATE_COINS, HANDS, drawAvailable, drawHand, drawItems, drawOdds, type DrawPool, type DrawReceipt, type DrawStatus } from "../../src/economy/live/draw";
+import { DRAW_COST, DUPLICATE_COINS, HANDS, drawAvailable, drawHand, drawItems, drawOdds, type DrawPool, type DrawReceipt, type DrawStatus } from "../../src/economy/live/draw";
 import { seasonActive } from "../../src/economy/live/seasons";
 import type { MatchReceipt } from "../../src/economy/live/receipt";
 import type { MatchRecord } from "../../src/identity/records";
@@ -462,14 +462,9 @@ export class EconomyStore {
     });
   }
 
-  private drawsToday(now: number) {
-    return this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM draws WHERE day = ?", economyDay(now)).toArray()[0].n;
-  }
-
   drawStatus(now: number): DrawStatus {
     return {
       now,
-      remaining: Math.max(0, DRAW_DAILY_LIMIT - this.drawsToday(now)),
       odds: { standard: drawOdds("standard").version, ...Object.fromEntries((["christmas-2026"] as const).filter((p) => drawAvailable(p, now)).map((p) => [p, drawOdds(p).version])) },
       history: this.sql.exec<{ receipt: string }>("SELECT receipt FROM draws ORDER BY rowid DESC LIMIT 30").toArray()
         .map(({ receipt }) => JSON.parse(receipt) as DrawReceipt),
@@ -488,7 +483,6 @@ export class EconomyStore {
       if (!drawAvailable(pool, now)) return { ok: false, code: "DRAW_CLOSED", message: "시즌 뽑기 기간이 아니에요." } as Fail;
       const stale = staleQuote(quote, { price: DRAW_COST, odds: drawOdds(pool).version });
       if (stale) return stale;
-      if (this.drawsToday(now) >= DRAW_DAILY_LIMIT) return { ok: false, code: "DRAW_LIMIT", message: "오늘의 뽑기 횟수를 모두 사용했어요." } as Fail;
       this.ensure(userId, now);
       if (this.row()!.coins < DRAW_COST) return { ok: false, code: "INSUFFICIENT", message: "코인이 부족해요." } as Fail;
       const dice = Array.from({ length: 5 }, () => 1 + randomBelow(6));

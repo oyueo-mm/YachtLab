@@ -4,7 +4,7 @@ import { Coins } from "lucide-react";
 import { DiceArea } from "../DiceArea";
 import { waitForDice } from "../dice-motion";
 import { itemById } from "../economy/live/catalog";
-import { DRAW_DAILY_LIMIT, HANDS, drawAvailable, drawOdds, drawPool, type DrawPool, type DrawReceipt, type DrawStatus } from "../economy/live/draw";
+import { HANDS, LEGACY_DRAW_DAILY_LIMIT, clientOdds, drawAvailable, drawPool, type DrawPool, type DrawReceipt, type DrawStatus } from "../economy/live/draw";
 import { SEASONS, type SeasonId } from "../economy/live/seasons";
 import { shopDrawCost } from "../economy/live/price-sheet";
 import { session } from "../identity/account-client";
@@ -192,7 +192,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
       sessionStorage.setItem(key, JSON.stringify(request));
       setPending(request);
       // SEC-10: the odds shown here are this bundle's table; the server refuses the draw if its own differs
-      const response = await submitDraw(server, request.pool, request.requestId, { expectedPrice: request.cost ?? shownCost, oddsVersion: drawOdds(request.pool).version, configVersion: snapshot?.config });
+      const response = await submitDraw(server, request.pool, request.requestId, { expectedPrice: request.cost ?? shownCost, oddsVersion: clientOdds(request.pool, status?.odds?.[request.pool]).version, configVersion: snapshot?.config });
       setSnapshot(response.snapshot);
       onWallet(response.snapshot);
       setStatus(response.draw);
@@ -237,9 +237,12 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   const won = itemById(receipt?.itemId);
   // A server that reports its odds version must match the table shown on this page (older servers report none).
   const serverOdds = status?.odds?.[pool];
-  const oddsMismatch = !!serverOdds && serverOdds !== drawOdds(pool).version;
+  const shownOdds = clientOdds(pool, serverOdds);
+  const oddsMismatch = !!serverOdds && serverOdds !== shownOdds.version;
+  // A Worker released before the limit was removed still reports (and enforces) the daily count.
+  const legacyLeft = shownOdds.legacy && typeof status?.remaining === "number" ? status.remaining : null;
   const showing = phase === "charge" || phase === "throw" || phase === "reveal";
-  const canDraw = !!snapshot && active && status.remaining > 0 && snapshot.wallet.coins >= shopDrawCost() && !oddsMismatch && !!key && !busy && !showing;
+  const canDraw = !!snapshot && active && (legacyLeft === null || legacyLeft > 0) && snapshot.wallet.coins >= shopDrawCost() && !oddsMismatch && !!key && !busy && !showing;
   const rateAt = useMemo(() => show.slowFinish > 0 ? (progress: number) => slowRate(progress, show.slowFinish) : undefined, [show.slowFinish]);
   const budget = Math.max(0.35, Math.min(1, fxBudget(settings)));
   const camera = phase === "reveal" && !hushing ? { "--push": show.push, "--shake": `${show.shake}px` } as CSSProperties : undefined;
@@ -248,7 +251,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
       <div className="draw-controls">
         <Select label="뽑기 종류" value={pool} onChange={setPool}
           options={[{ value: "standard" as DrawPool, label: "일반 뽑기" }, ...(Object.keys(SEASONS) as SeasonId[]).map((id) => ({ value: id as DrawPool, label: SEASONS[id].name }))]} />
-        {status && <span className="draw-left"><b>{status.remaining}</b>/{DRAW_DAILY_LIMIT}회 남음 <small>매일 00:00 초기화</small></span>}
+        {legacyLeft !== null && <span className="draw-left"><b>{legacyLeft}</b>/{LEGACY_DRAW_DAILY_LIMIT}회 남음 <small>매일 00:00 초기화</small></span>}
       </div>
       {oddsMismatch && <p className="error-message" role="alert">서버의 뽑기 확률표가 이 화면과 달라요. 페이지를 새로 고친 뒤 확률을 다시 확인해 주세요.</p>}
       {season && <p className="econ-note">{format.format(season.start)} ~ {format.format(season.end)} (한국 시간){active ? "" : " · 판매 기간 외"}</p>}
