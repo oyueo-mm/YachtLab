@@ -2,6 +2,7 @@ import { PlayerTag } from "../../play/Looks";
 import { grades } from "../quality";
 import type { ReviewMatch } from "../model";
 import type { ReviewAnalysisStatus, ReviewReport, ReviewTotals } from "../report";
+import { TermHelp } from "../edu/TermHelp";
 import { goodGrades, gradeCounts, gradeOrder, metricHelp, mistakeGrades, signed, type Grade, type SeatInfo } from "../view-model";
 import { verdict } from "./verdict";
 import "./summary.css";
@@ -86,12 +87,12 @@ function PlayerSummary({ info, match, totals, counts, pending, result, primary, 
     </div>
     <dl className="review-metrics">
       <div className="review-metric" data-review-anchor={primary ? "accuracy" : undefined}>
-        <dt>판단 정확도</dt>
+        <dt>판단 정확도 <TermHelp term="accuracy" solo={!!match.solo} /></dt>
         <dd>{!totals ? missing : totals.accuracy === null ? <span className="review-muted">미평가</span> : <>{totals.accuracy.toFixed(1)}<small>/100</small></>}</dd>
         {totals?.accuracy != null && <AccuracyBar value={totals.accuracy} />}
       </div>
       <div className="review-metric" data-review-anchor={primary ? "luck" : undefined}>
-        <dt>주사위 운</dt>
+        <dt>주사위 운 <TermHelp term="luck" solo={!!match.solo} /></dt>
         <dd className={totals?.luck ? totals.luck > 0 ? "luck-plus" : "luck-minus" : undefined}>
           {!totals ? missing : totals.luck === null ? <span className="review-muted">미평가</span> : signed(totals.luck) + unit}</dd>
         {totals?.luck != null && <LuckBar value={totals.luck} scale={scale} unit={unit} />}
@@ -109,13 +110,13 @@ export function DetailTotals({ match, seats, report, unit }: { match: ReviewMatc
       <thead><tr><th scope="col">항목</th>{seats.map(({ seat, display, tone }) => <th scope="col" key={seat} className={"tone-" + tone}>
         <span className="review-dot" aria-hidden="true" />{display}</th>)}</tr></thead>
       <tbody>
-        <tr><th scope="row">판단 정확도</th>{seats.map(({ seat }) => {
+        <tr><th scope="row">판단 정확도 <TermHelp term="accuracy" solo={!!match.solo} /></th>{seats.map(({ seat }) => {
           const t = report.players[seat]?.totals;
           return <td key={seat}>{!t || t.accuracy === null ? "미평가" : t.accuracy.toFixed(1)}
             {t && <small> 평가 {t.assessedActions}건{t.estimatedActions ? <> · <b className="review-flag estimate">추정</b> {t.estimatedActions}건</> : <> · <b className="review-flag exact">{match.solo ? "DP" : "정확"}</b></>}
               {t.unassessedActions > 0 && ` · 미평가 ${t.unassessedActions}`}</small>}</td>;
         })}</tr>
-        <tr><th scope="row">누적 판단 손실</th>{seats.map(({ seat }) => {
+        <tr><th scope="row">누적 판단 손실 <TermHelp term="loss" solo={!!match.solo} /></th>{seats.map(({ seat }) => {
           const loss = report.players[seat]?.totals.loss ?? null;
           return <td key={seat}>{loss === null ? "미평가" : (loss <= 1e-8 ? "0" : "−" + fmt(loss)) + unit}</td>;
         })}</tr>

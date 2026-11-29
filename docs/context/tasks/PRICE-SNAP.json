@@ -1,0 +1,35 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "PRICE-SNAP",
+  "goal": "Worker economy snapshot에 서버 가격표(항목별 코인·보석, 강화 비용, 슬롯 가격, 뽑기 비용, 확률표 버전)를 싣고, 화면은 그 값을 표시·견적으로 보낸다. 번들 값은 snapshot 전에만. 가격·확률 불변, 이전 Worker 호환, 보이지 않은 가격 청구 금지 유지",
+  "cycle": "NEXT-1",
+  "track": "ECONOMY",
+  "status": "review",
+  "thread": "모바일 상점·상품 상세 개선",
+  "branch": "claude/project-thread-9balp9",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현, 단위·브라우저 시험 통과",
+  "tests": [
+    { "name": "tsc -b", "result": "pass" },
+    { "name": "vitest 전체 (1222, tests/price-sheet.test.ts 6개 포함)", "result": "pass" },
+    { "name": "Playwright price-snap.spec desktop·mobile (서버 가격 표시·견적, 이전 Worker 번들 가격)", "result": "pass" },
+    { "name": "Playwright economy·ui2-shop·mobile-shop·int1-ui2-c5·onboarding-shop", "result": "pass", "note": "ui2-shop:240 썸네일 요청 수 시험은 main(f2d4184)에서도 단독 실패(기존, 이 변경과 무관)" },
+    { "name": "CI ci-result", "result": "not_run" }
+  ],
+  "depends_on": [],
+  "remaining": ["CI ci-result", "독립 검증(NEXT-1 추가 기능 독립 검증 스레드)", "병합", "Worker 수동 배포(배포 자동화 스레드가 묶어서 승인 요청)", "실서비스 확인"],
+  "decisions": [
+    { "what": "가격표는 snapshot에 싣고 청구 코드에서 직접 만든다(isolate당 memo)", "why": "별도 요청 없이 모든 응답이 최신 서버 가격을 알리고, 청구 값과 어긋날 수 없음", "ref": "D-242" },
+    { "what": "가격표가 없는 응답이면 번들 가격으로 돌아간다", "why": "롤백된 이전 Worker가 청구하는 가격이 번들 가격", "ref": "D-242" },
+    { "what": "뽑기 확률표는 번들 유지, 버전 다르면 계속 차단", "why": "보여 주지 않은 확률로 뽑게 하지 않음. 서버 표 표시는 #183 뒤 후속", "ref": "D-242" },
+    { "what": "worker/src/economy.ts 수정 → 수동 승인 배포", "why": "D-143 가격·지급 구현 파일. 승인은 배포 자동화 스레드 단일 창구", "ref": "D-143" }
+  ],
+  "approvals": [
+    { "item": "가격·확률 값 변경 없음", "state": "not_needed", "ref": "D-220" },
+    { "item": "Worker 운영 배포(worker-production-approval)", "state": "pending", "ref": "D-143" }
+  ],
+  "next_steps": ["PR 생성, CI 확인", "독립 검증 요청", "배포 자동화 스레드에 Worker 배포 묶음 전달", "#183 스레드에 DrawOddsCard의 DRAW_COST → shopDrawCost 안내"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-11-29T10:05:00Z"
+}

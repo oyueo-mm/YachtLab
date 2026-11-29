@@ -4,6 +4,7 @@ import type { MatchReceipt } from "../../src/economy/live/receipt";
 import { ECONOMY, SLOTS, economyDay } from "../../src/economy/live/config";
 import { CATALOG_REV, DEFAULT_LOADOUT, DEFAULT_SLOTS, isDefaultItem, itemById, priceOf, publicLook, sanitizeLoadout, slotPrice, upgradeCost, validateLoadout, type Loadout, type PublicLook, type Slots } from "../../src/economy/live/catalog";
 import { OFFLINE } from "../../src/economy/live/offline";
+import { buildPriceSheet, type PriceSheet } from "../../src/economy/live/price-sheet";
 import { applyMatch, applyOffline, loadEconState, type OfflineInput, replaceQuests, unlockAchievements, type EconState, type Grant, type RewardInput } from "../../src/economy/live/rewards";
 
 /**
@@ -36,6 +37,8 @@ export type InventoryEntry = { id: string; level: number; via: string; at: numbe
 export type EconomySnapshot = {
   config: string;
   catalogRev?: number;
+  /** PRICE-SNAP (D-242): the prices this Worker charges, so the page shows and quotes them (absent before). */
+  prices?: PriceSheet;
   serverTime: number;
   wallet: Wallet;
   inventory: InventoryEntry[];
@@ -478,6 +481,7 @@ export class EconomyStore {
       config: ECONOMY.version,
       serverTime: now,
       catalogRev: CATALOG_REV,
+      prices: buildPriceSheet(),
       wallet: { coins: r?.coins ?? 0, gems: r?.gems ?? 0 },
       inventory: this.sql.exec<{ item_id: string; level: number; via: string; at: number }>("SELECT item_id, level, via, at FROM inventory ORDER BY at").toArray().map((x) => ({ id: x.item_id, level: x.level, via: x.via, at: x.at })),
       slots,
