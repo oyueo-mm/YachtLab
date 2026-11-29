@@ -27,7 +27,7 @@ import MobileScoreSheet, { MobileScoreButton } from "../MobileScoreSheet";
 import { saveReplay } from "../replay-storage";
 import { saveLocalRecord } from "../identity/local";
 import { onlineServerUrl } from "../online/client";
-import { outcomeText, submitOfflineGame, takeTicket, type HeldTicket, type OfflineOutcome } from "../offline/rewards";
+import { offlineRewardsOn, outcomeText, submitOfflineGame, takeTicket, type HeldTicket, type OfflineOutcome } from "../offline/rewards";
 import { RULES_ID } from "../identity/records";
 import { newSeed, errorText, Thinking, ErrorMessage, DecisionView } from "../ui/common";
 import { useGameSounds, useThrowGesture } from "../game-feel";
@@ -162,7 +162,7 @@ export default function HumanGame({
         setOffline({ status: "queued" });
         const actions = updated.frames.flatMap((f) => (f.action ? [f.action] : []));
         void submitOfflineGame(onlineServerUrl(), held, { mode: "ai", players: 2, seat: humanSeat, actions }).then(setOffline);
-      }
+      } else if (offlineRewardsOn()) setOffline({ status: "none" });
     }
     if (action.type === "roll") setRollEvent((n) => n + 1);
     if (action.type === "score") setGameFeedback(labels[before.player] + " · " + names[action.category] + " " + (next.cards[before.player][action.category] ?? 0) + "점 기록");

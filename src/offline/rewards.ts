@@ -13,7 +13,10 @@ import { serverFeatures } from "../online/client";
  *
  * Owner: the signed-in account (`u_…` from the session) or this browser's guest wallet ("guest").
  * A game is always sent to the wallet whose ticket it used, also after a sign-in or sign-out.
- * A ticket is never reused locally (a restarted game would otherwise know its dice in advance).
+ * A ticket is spent only when its finished game is queued: a game left or restarted keeps it for the
+ * next one (the seed is on this device anyway, so reusing it reveals nothing new; the reward is for
+ * completing, and the server pays a ticket once). Verification C-1: spending at game start emptied the
+ * pool for the ticket lifetime after ten abandoned games.
  */
 export type OfflineMode = "ai" | "solo" | "local";
 type Ticket = { id: string; seed: number; expiresAt: number };
@@ -23,6 +26,7 @@ export type OfflineOutcome =
   | { status: "paid"; coins: number; gems: number }
   | { status: "capped" }
   | { status: "queued" }
+  | { status: "none" }
   | { status: "rejected"; message: string };
 
 const POOL = "yachtlab.offline.tickets.v1";
@@ -59,6 +63,10 @@ export function compactActions(actions: readonly Action[]): Action[] {
   return kept.filter((a, i) => !(a.type === "hold" && (kept[i + 1]?.type === "hold" || kept[i + 1]?.type === "score")));
 }
 
+let rewardsOn = false;
+/** Did the server say offline rewards are on for the current owner (last check)? */
+export const offlineRewardsOn = () => rewardsOn;
+
 /** Take one unused ticket of the current owner (or null: the game is played on a local seed and not rewarded). */
 export function takeTicket(server: string | null): HeldTicket | null {
   if (!server) return null;
@@ -66,13 +74,7 @@ export function takeTicket(server: string | null): HeldTicket | null {
   const pool = read<Record<string, Ticket[]>>(POOL, {});
   const now = Date.now();
   const mine = (pool[owner] ?? []).filter((t) => t.expiresAt > now + 60_000);
-  const t = mine.shift();
-  pool[owner] = mine;
-  write(POOL, pool);
-  if (t) {
-    const taken = read<string[]>(TAKEN, []);
-    write(TAKEN, [...taken, t.id].slice(-200));
-  }
+  const t = mine[0];
   void refillTickets(server);
   return t ? { owner, id: t.id, seed: t.seed } : null;
 }
@@ -84,7 +86,8 @@ export function refillTickets(server: string | null): Promise<void> {
   refilling ??= (async () => {
     const owner = currentOwner();
     const f = await serverFeatures(server).catch(() => null);
-    if (!f?.offlineRewards || (owner === "guest" && !f.guestWallet)) return;
+    rewardsOn = !!f?.offlineRewards && (owner !== "guest" || !!f.guestWallet);
+    if (!rewardsOn) return;
     const pool = read<Record<string, Ticket[]>>(POOL, {});
     if ((pool[owner] ?? []).length >= 3) return;
     const r = await post(server, "/api/play/tickets", owner, {});
@@ -102,10 +105,19 @@ export function refillTickets(server: string | null): Promise<void> {
 
 /** Queue a finished game played on `ticket` and try to send it now. */
 export async function submitOfflineGame(server: string | null, ticket: HeldTicket, game: { mode: OfflineMode; players: number; seat?: number; actions: readonly Action[] }): Promise<OfflineOutcome> {
+  spend(ticket);
   const item: Pending = { owner: ticket.owner, ticketId: ticket.id, mode: game.mode, players: game.players, ...(game.mode === "ai" ? { seat: game.seat ?? 0 } : {}), actions: compactActions(game.actions), at: Date.now() };
   write(QUEUE, [...read<Pending[]>(QUEUE, []).filter((p) => p.ticketId !== item.ticketId), item]);
   await flushOffline(server);
   return read<Record<string, OfflineOutcome>>(RESULTS, {})[ticket.id] ?? { status: "queued" };
+}
+
+/** The ticket's game is finished: it leaves the pool for good. */
+function spend(ticket: HeldTicket) {
+  const pool = read<Record<string, Ticket[]>>(POOL, {});
+  pool[ticket.owner] = (pool[ticket.owner] ?? []).filter((t) => t.id !== ticket.id);
+  write(POOL, pool);
+  write(TAKEN, [...read<string[]>(TAKEN, []).filter((id) => id !== ticket.id), ticket.id].slice(-200));
 }
 
 let flushing: Promise<void> | null = null;
@@ -173,5 +185,6 @@ export function outcomeText(o: OfflineOutcome | null): string {
   if (o.status === "paid") return `오프라인 경기 보상 +${o.coins}코인${o.gems ? ` +${o.gems}보석` : ""}이 반영됐어요.`;
   if (o.status === "capped") return "오늘 오프라인 경기 보상은 모두 받았어요. 경기 기록은 저장됐어요.";
   if (o.status === "queued") return "온라인에 연결되면 이 경기 보상이 반영돼요.";
+  if (o.status === "none") return "이 경기는 오프라인 보상 대상이 아니에요. 온라인에 한 번 연결된 뒤 시작한 경기부터 보상을 받을 수 있어요.";
   return o.message;
 }

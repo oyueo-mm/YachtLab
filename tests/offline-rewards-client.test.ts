@@ -112,6 +112,7 @@ describe("오프라인 보상 클라이언트", () => {
     expect(requests[0].body.guestKey).toBeTypeOf("string");
     const t = m.takeTicket(SERVER)!;
     expect(t.owner).toBe("guest");
+    expect(m.offlineRewardsOn()).toBe(true);
     online = false;
     const queued = await m.submitOfflineGame(SERVER, t, { mode: "solo", players: 1, actions: noisyGame(t.seed, 1) });
     expect(queued).toEqual({ status: "queued" });
@@ -132,15 +133,12 @@ describe("오프라인 보상 클라이언트", () => {
     const broken = await m.submitOfflineGame(SERVER, t, { mode: "ai", players: 2, seat: 0, actions: noisyGame(t.seed, 2).slice(0, -1) });
     expect(broken.status).toBe("rejected"); // an unfinished game is never paid
     expect(wallet.econ.balance().coins).toBe(0);
-    const seen = new Set<string>([t.id]);
-    for (let i = 0; i < 3; i++) {
-      const next = m.takeTicket(SERVER);
-      await m.refillTickets(SERVER);
-      if (next) {
-        expect(seen.has(next.id)).toBe(false);
-        seen.add(next.id);
-      }
-    }
+    // C-1: leaving or restarting a game does not spend its ticket; a finished (queued) game does
+    const again = m.takeTicket(SERVER)!;
+    expect(again.id).not.toBe(t.id); // t was finished (rejected) and is gone
+    for (let i = 0; i < 12; i++) expect(m.takeTicket(SERVER)!.id).toBe(again.id);
+    await m.refillTickets(SERVER);
+    expect(m.takeTicket(SERVER)!.id).toBe(again.id);
     const good = m.takeTicket(SERVER)!;
     expect((await m.submitOfflineGame(SERVER, good, { mode: "ai", players: 2, seat: 1, actions: noisyGame(good.seed, 2) })).status).toBe("paid");
     const after = wallet.econ.balance();
@@ -156,5 +154,6 @@ describe("오프라인 보상 클라이언트", () => {
     expect(requests).toHaveLength(0);
     expect(m.takeTicket(SERVER)).toBeNull();
     expect(m.takeTicket(null)).toBeNull();
+    expect(m.offlineRewardsOn()).toBe(false);
   });
 });

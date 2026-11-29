@@ -36,7 +36,7 @@ import { BoardFx, SynergyFx } from "./BoardFx";
 import { diceLookOf, diceMaterialOf, useBoardTheme } from "./Looks";
 import { SoloStatsPanel } from "./SoloStats";
 import "./solo.css";
-import { outcomeText, submitOfflineGame, takeTicket, type HeldTicket, type OfflineOutcome } from "../offline/rewards";
+import { offlineRewardsOn, outcomeText, submitOfflineGame, takeTicket, type HeldTicket, type OfflineOutcome } from "../offline/rewards";
 
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 function subscribeRecords(fn: () => void) {
@@ -109,7 +109,7 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
     if (held) {
       setOffline({ status: "queued" });
       void submitOfflineGame(server, held, { mode: "solo", players: 1, actions: replay.actions }).then(setOffline);
-    }
+    } else if (offlineRewardsOn()) setOffline({ status: "none" });
   };
   const act = (action: Action) => {
     if (!active) return;

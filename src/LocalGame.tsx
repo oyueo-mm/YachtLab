@@ -35,7 +35,7 @@ import { equippedBoard, useOwnLook } from "./play/own-look";
 import { BoardFx, SynergyFx } from "./play/BoardFx";
 import { diceLookOf, diceMaterialOf, useBoardTheme } from "./play/Looks";
 import { onlineServerUrl } from "./online/client";
-import { outcomeText, submitOfflineGame, takeTicket, type HeldTicket, type OfflineOutcome } from "./offline/rewards";
+import { offlineRewardsOn, outcomeText, submitOfflineGame, takeTicket, type HeldTicket, type OfflineOutcome } from "./offline/rewards";
 
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const asPlayers = (names: string[]) => names.map((name) => ({ type: "human" as const, name }));
@@ -117,7 +117,7 @@ export default function LocalGame({
         if (held) {
           setOffline({ status: "queued" });
           void submitOfflineGame(onlineServerUrl(), held, { mode: "local", players: next.finalState.cards.length, actions: next.actions }).then(setOffline);
-        }
+        } else if (offlineRewardsOn()) setOffline({ status: "none" });
       }
       setError("");
     } catch (e) {
