@@ -88,3 +88,14 @@
   .quest-progress strong { font-size: 22px; }
   .quest.quest-card { padding: 8px 10px; }
 }
+
+/* M3i-W30@3 daily match bonus (D-333) */
+.quest-dmb { display: grid; gap: 6px; margin: 10px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card, #fff); }
+.quest-dmb-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 14px; }
+.quest-dmb-head small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.quest-dmb .quest-bar { display: block; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.quest-dmb .quest-bar i { display: block; height: 100%; background: var(--red, #d7352f); }
+.quest-dmb.complete { border-color: #b9dfc7; }
+.quest-dmb.complete .quest-bar i { background: #1d6b3b; }
+.quest-dmb-note { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.quest-dmb.complete .quest-bonus-state { color: #1d6b3b; }

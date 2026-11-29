@@ -1,6 +1,6 @@
 import { categories, total, type Action, type Category } from "../../src/engine";
 import { createGameFor, transitionMulti } from "../../src/multi-engine";
-import { OFFLINE, type OfflineMode } from "../../src/economy/live/offline";
+import { OFFLINE, type OfflineDifficulty, type OfflineMode } from "../../src/economy/live/offline";
 import { economyDay } from "../../src/economy/live/config";
 import type { EconSql, EconomyStore, Wallet } from "./economy";
 import type { Grant } from "../../src/economy/live/rewards";
@@ -22,8 +22,9 @@ import type { Grant } from "../../src/economy/live/rewards";
  */
 export type Ticket = { id: string; seed: number; issuedAt: number; expiresAt: number };
 /** `seat`: the wallet owner's seat in an AI game (0 or 1; the device picks who starts). Other modes: seat 0. */
-export type OfflineSubmission = { ticketId: unknown; mode: unknown; players: unknown; actions: unknown; seat?: unknown };
-export type VerifiedOffline = { ok: true; ticketId: string; mode: OfflineMode; won: boolean; score: number; endedAt: number } | { ok: false; code: string; message: string };
+/** `difficulty` (OFF-O3): the device's AI difficulty 0–4 of an AI game — a claim, priced as forged (D-331); missing = 0. */
+export type OfflineSubmission = { ticketId: unknown; mode: unknown; players: unknown; actions: unknown; seat?: unknown; difficulty?: unknown };
+export type VerifiedOffline = { ok: true; ticketId: string; mode: OfflineMode; won: boolean; score: number; endedAt: number; difficulty: OfflineDifficulty } | { ok: false; code: string; message: string };
 
 const TICKET_ID = /^t_[A-Za-z0-9_-]{16,32}$/;
 /** Ids one release request may carry (the client batches 20; a wallet holds at most `maxOutstanding` open tickets). */
@@ -100,7 +101,7 @@ export class OfflineTickets {
 }
 
 /** Pure replay with the local games' engine. The wallet's player is `seat` in AI mode (the other seat is the AI), seat 0 otherwise. */
-export function replayOffline(seed: number, sub: OfflineSubmission): { ok: true; mode: OfflineMode; won: boolean; score: number } | { ok: false; code: string; message: string } {
+export function replayOffline(seed: number, sub: OfflineSubmission): { ok: true; mode: OfflineMode; won: boolean; score: number; difficulty: OfflineDifficulty } | { ok: false; code: string; message: string } {
   const bad = (message = "경기 기록을 확인하지 못했어요.") => ({ ok: false as const, code: "REPLAY", message });
   const mode = sub.mode;
   if (mode !== "ai" && mode !== "solo" && mode !== "local") return bad("경기 종류를 확인해 주세요.");
@@ -109,6 +110,8 @@ export function replayOffline(seed: number, sub: OfflineSubmission): { ok: true;
   if (!Array.isArray(sub.actions) || sub.actions.length === 0 || sub.actions.length > OFFLINE.maxActions) return bad();
   const seat = mode === "ai" && sub.seat !== undefined ? sub.seat : 0;
   if (seat !== 0 && seat !== 1) return bad("참가 자리를 확인해 주세요.");
+  const difficulty = mode === "ai" && sub.difficulty !== undefined ? sub.difficulty : 0;
+  if (!Number.isInteger(difficulty) || (difficulty as number) < 0 || (difficulty as number) > 4) return bad("난이도를 확인해 주세요.");
   let state;
   try {
     state = createGameFor(players as number, seed);
@@ -122,7 +125,7 @@ export function replayOffline(seed: number, sub: OfflineSubmission): { ok: true;
   }
   if (!state.done) return bad("끝나지 않은 경기예요.");
   const won = mode === "ai" && state.winners.length === 1 && state.winners[0] === seat;
-  return { ok: true, mode, won, score: total(state.cards[seat]) };
+  return { ok: true, mode, won, score: total(state.cards[seat]), difficulty: difficulty as OfflineDifficulty };
 }
 
 function parseAction(raw: unknown): Action | null {
@@ -142,7 +145,7 @@ export function submitOffline(sql: EconSql, tickets: OfflineTickets, econ: Econo
   return sql.transaction((): OfflineResult => {
     const v = tickets.verifyAndUse(sub, now);
     if (!v.ok) return v;
-    const r = econ.applyOffline(ownerId, { matchId: v.ticketId, mode: v.mode, won: v.won, endedAt: v.endedAt }, now);
+    const r = econ.applyOffline(ownerId, { matchId: v.ticketId, mode: v.mode, won: v.won, endedAt: v.endedAt, difficulty: v.difficulty }, now);
     return { ok: true, ticketId: v.ticketId, reason: r.reason, grants: r.grants, wallet: r.wallet };
   });
 }

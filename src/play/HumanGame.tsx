@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from "react";
 import { Dices, RotateCcw, ChevronRight, History, SlidersHorizontal } from "lucide-react";
 import { categories, createGame, transition, total, names, type Category } from "../engine";
 import { type Algorithm, type Decision } from "../ai";
+import { aiTier, aiTiers } from "../ai-display";
 import { runJob, createDecisionSession } from "../client";
 import { DiceArea } from "../DiceArea";
 import { Scoreboard } from "../Scoreboard";
@@ -162,7 +163,7 @@ export default function HumanGame({
       if (held) {
         setOffline({ status: "queued" });
         const actions = updated.frames.flatMap((f) => (f.action ? [f.action] : []));
-        void submitOfflineGame(onlineServerUrl(), held, { mode: "ai", players: 2, seat: humanSeat, actions }).then(setOffline);
+        void submitOfflineGame(onlineServerUrl(), held, { mode: "ai", players: 2, seat: humanSeat, difficulty: Math.max(0, aiTiers.indexOf(aiTier(algorithm) ?? "매우 쉬움")), actions }).then(setOffline);
       } else if (offlineRewardsOn()) setOffline(noTicketOutcome());
     }
     if (action.type === "roll") setRollEvent((n) => n + 1);

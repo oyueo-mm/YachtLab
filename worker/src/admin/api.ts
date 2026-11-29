@@ -1,6 +1,7 @@
 import { BODY_LIMITS, readJsonObject } from "../limits";
 import type { PrivateProfile } from "../account";
 import type { SessionUser } from "../accounts-api";
+import { ADMIN_REWARD_POLICY_AR1 } from "../grants";
 import { ACTION_KINDS, GRANT_CAPS, SINGLE_OPERATOR, can, permissionsOf, type ActionKind, type AdminSettings, type Permission, type Role } from "./roles";
 import { cleanText, type DeliverResult, type InboxItem, type RewardPayload, type SanctionPayload, type SuggestionRewardPayload } from "./store";
 import { economyStats, itemStats, matchStats, matchingStats, questStats, systemStats, type DayCounters } from "./stats";
@@ -310,6 +311,11 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
       if (!checked.ok) return fail(400, checked.code, checked.message);
       const preview = await b.admin.op<{ recipients: number }>("previewReward", checked.payload, now);
       if (!preview.recipients) return fail(400, "NO_RECIPIENTS", "지급 대상이 없어요.");
+      // AR-1: one account ≤ 2,000 coins · 100 gems; a segment / everyone ≤ 300 · 10 per account (D-335)
+      if (b.settings.rewardPolicy === ADMIN_REWARD_POLICY_AR1.version) {
+        const cap = checked.payload.target.type === "users" ? ADMIN_REWARD_POLICY_AR1.perGrant.operator : ADMIN_REWARD_POLICY_AR1.massGift;
+        if (checked.payload.coins > cap.coins || checked.payload.gems > cap.gems) return fail(400, "LIMIT", `지급 정책(AR-1) 1인당 한도(코인 ${cap.coins}, 보석 ${cap.gems})를 넘어요.`);
+      }
       const payload = { ...checked.payload, policyVersion: b.settings.rewardPolicy! };
       return draft("reward.campaign", payload, { ...preview, policyVersion: payload.policyVersion }, checked.payload.target.type);
     }
@@ -422,6 +428,8 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
       const coins = Number(input.coins ?? 0), gems = Number(input.gems ?? 0);
       // Amounts are not fixed yet (docs §4: set after the economy owner's study); the safety caps still apply.
       if (!Number.isInteger(coins) || !Number.isInteger(gems) || coins < 0 || gems < 0 || coins + gems === 0 || coins > GRANT_CAPS.suggestion.coins || gems > GRANT_CAPS.suggestion.gems) return fail(400, "INVALID", "감사 보상량을 확인해 주세요.");
+      if (b.settings.rewardPolicy === ADMIN_REWARD_POLICY_AR1.version && (coins > ADMIN_REWARD_POLICY_AR1.perGrant.suggestion.coins || gems > ADMIN_REWARD_POLICY_AR1.perGrant.suggestion.gems))
+        return fail(400, "LIMIT", `채택 보상은 정책(AR-1)상 코인 ${ADMIN_REWARD_POLICY_AR1.perGrant.suggestion.coins}, 보석 ${ADMIN_REWARD_POLICY_AR1.perGrant.suggestion.gems}까지예요.`);
       // SEC-1 2차 ADM-5: reserve on the board first (conditional), then draft, then record the action id
       const token = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
       const t = await b.board.op<{ ok: true; userId: string; title: string } | { ok: false; code: string; message: string }>("reserveReward", sgr[1], token, now);

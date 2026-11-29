@@ -3,7 +3,7 @@ import { AccountStore, type Sql } from "../../worker/src/account";
 import { EconomyStore, type EconSql } from "../../worker/src/economy";
 import { MemberOps, type MemberSql } from "../../worker/src/admin/member";
 import { AdminCore, type InboxItem } from "../../worker/src/admin/store";
-import { APPROVED_SOURCES, RewardGrants, type GrantSource } from "../../worker/src/grants";
+import { APPROVED_SOURCES, C5_CORE_SOURCES, RewardGrants, type GrantSource } from "../../worker/src/grants";
 import { claimAdminItem, deliverAdminItem, redeemAdminItem, revokeAdminItem, type AdminGrantContext } from "../../worker/src/admin/grant-port";
 import { BoardCore } from "../../worker/src/feedback/board";
 import { adminSettings } from "../../worker/src/admin/roles";
@@ -40,13 +40,13 @@ export function sqlite(): EconSql & Sql & MemberSql {
 }
 
 /**
- * C5 grant sources for the admin mechanics tests: production approves only the automatic retention sources
- * (APPROVED_SOURCES), so admin rewards, adopted-suggestion rewards and redeem codes are refused there. The
- * mechanics tests simulate a future owner approval of the three admin sources; `PRODUCTION_SOURCES` checks
- * the real gate (tests/int1-admin-grants.test.ts).
+ * C5 grant sources for the admin mechanics tests. Production (APPROVED_SOURCES) approves the admin sources
+ * since AR-1 (ECONOMY-2 BAL); `CORE_SOURCES` (C5-CORE only) checks that a gate without them refuses admin
+ * rewards, adopted-suggestion rewards and redeem codes (tests/int1-admin-grants.test.ts).
  */
 export const ADMIN_TEST_SOURCES: ReadonlySet<GrantSource> = new Set([...APPROVED_SOURCES, "operator", "suggestion", "redeem-code"]);
 export const PRODUCTION_SOURCES = APPROVED_SOURCES;
+export const CORE_SOURCES = C5_CORE_SOURCES;
 
 /** One in-memory account (the parts of UserStore the admin routes use, over the real stores). */
 export class FakeAccount implements AdminUserApi {
@@ -115,7 +115,7 @@ export class FakeAccount implements AdminUserApi {
 
 export const uid = (c: string) => "u_" + c.repeat(22).slice(0, 22);
 
-export function world(env: { ADMIN_ACCOUNTS?: string; ADMIN_WRITES?: string; ADMIN_APPROVAL?: string; ADMIN_REWARD_POLICY?: string; ADMIN_REAUTH?: string; APP_URL?: string; GRANT_SOURCES?: "production" | "admin-test"; RETENTION?: "on" | "off" } = {}) {
+export function world(env: { ADMIN_ACCOUNTS?: string; ADMIN_WRITES?: string; ADMIN_APPROVAL?: string; ADMIN_REWARD_POLICY?: string; ADMIN_REAUTH?: string; APP_URL?: string; GRANT_SOURCES?: "production" | "core" | "admin-test"; RETENTION?: "on" | "off" } = {}) {
   let now = Date.UTC(2026, 10, 28, 12);
   const clock = () => now;
   const admin = new AdminCore(sqlite());
@@ -126,7 +126,7 @@ export function world(env: { ADMIN_ACCOUNTS?: string; ADMIN_WRITES?: string; ADM
   const sessions = new Map<string, SessionUser>();
   const counts: Record<string, number> = {};
   const account = (userId: string, nickname: string | null = "닉" + userId.slice(2, 5)) => {
-    const a = new FakeAccount(userId, nickname, clock, env.GRANT_SOURCES === "production" ? PRODUCTION_SOURCES : ADMIN_TEST_SOURCES);
+    const a = new FakeAccount(userId, nickname, clock, env.GRANT_SOURCES === "production" ? PRODUCTION_SOURCES : env.GRANT_SOURCES === "core" ? CORE_SOURCES : ADMIN_TEST_SOURCES);
     if (env.RETENTION === "off") a.rewardsOn = false;
     accounts.set(userId, a);
     const token = "s1." + userId + "." + "x".repeat(43);

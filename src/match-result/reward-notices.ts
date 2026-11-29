@@ -60,6 +60,7 @@ export function combineReceipts(entries: readonly { matchId: string; receipt: Ma
       else out.quests.push({ ...q });
     }
     for (const g of receipt.grants) if (g.kind === "achievement" || g.kind === "quest-bonus") out.grants.push({ ...g });
+    else if (g.kind === "daily-bonus") out.grants.push({ ...g, kind: "quest-bonus" });
   }
   return out;
 }

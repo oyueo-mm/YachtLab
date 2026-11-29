@@ -263,8 +263,8 @@ describe("경제 통합 시나리오 (wrangler dev + 가짜 로컬 로그인)", 
     expect(recA).toMatchObject({ kind: "random", verification: "server-verified", recordId: ca.view!.matchId });
     const ea = (await call(a.session, "/api/me/economy")).body.snapshot;
     const matchRow = ea.ledger.find((l: { id: string }) => l.id === "m:" + ca.view!.matchId);
-    // 10 completion (+3 win / +2 draw) + 5 new-member boost
-    expect([15, 17, 18]).toContain(matchRow.coins);
+    // 10 completion (+3 win / +2 draw) + 5 new-member boost + 4 daily match bonus (BAL, first 5 of the day)
+    expect([19, 21, 22]).toContain(matchRow.coins);
     expect(ea.state.counters.match).toBe(1);
     const receiptPath = `/api/me/records/${ca.view!.matchId}/reward`;
     const receipt = await call(a.session, receiptPath);

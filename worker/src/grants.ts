@@ -40,8 +40,38 @@ export type GrantSource =
   | "compensation"
   | "event";
 export const GRANT_SOURCES: readonly GrantSource[] = ["attendance", "daily-play", "daily-content", "activity-streak", "weekly-streak", "return", "operator", "redeem-code", "suggestion", "compensation", "event"];
-/** Approved policy C5-CORE (2026-11-28): the only sources that may pay once the Worker turns retention on. */
-export const APPROVED_SOURCES: ReadonlySet<GrantSource> = new Set(["attendance", "activity-streak", "weekly-streak"]);
+/** Approved policy C5-CORE (2026-11-28): the automatic retention sources. */
+export const C5_CORE_SOURCES: ReadonlySet<GrantSource> = new Set(["attendance", "activity-streak", "weekly-streak"]);
+/**
+ * Sources that may pay once the Worker turns retention on: C5-CORE plus the three operator sources of AR-1
+ * (ECONOMY-2 BAL). Admin payouts still need ADMIN_WRITES and ADMIN_REWARD_POLICY (no draft or code without them).
+ */
+export const APPROVED_SOURCES: ReadonlySet<GrantSource> = new Set([...C5_CORE_SOURCES, "operator", "redeem-code", "suggestion"]);
+
+/**
+ * AR-1 (ECONOMY-2 BAL, OWNER adopted 2026-11-29, decision cmsg_012b5mPN1bhJJ1JNbsYDmRxe6vzmsZ7r1ZJBLGdaoW5vNw;
+ * docs/economy/ECONOMY-2-RESEARCH.md §5.1): amounts and totals of the operator sources. They pay only while the
+ * admin switches are on (ADMIN_WRITES, ADMIN_REWARD_POLICY=AR-1); GRANT_LIMITS stay the hard per-request bound.
+ *  - perGrant: one grant to one account; `massGift`: one campaign to a segment or to everyone.
+ *  - monthly: per account and source over the last 30 days (granted, inboxed or claimed — revoked does not count).
+ */
+export const ADMIN_REWARD_POLICY_AR1 = {
+  version: "AR-1",
+  perGrant: {
+    operator: { coins: 2000, gems: 100, items: 1 },
+    "redeem-code": { coins: 1000, gems: 50, items: 1 },
+    suggestion: { coins: 2000, gems: 50, items: 1 },
+  },
+  massGift: { coins: 300, gems: 10 },
+  monthly: {
+    operator: { coins: 5000, gems: 200, grants: 10 },
+    "redeem-code": { coins: 1500, gems: 60, grants: 5 },
+    suggestion: { coins: 3000, gems: 50, grants: 1 },
+  },
+  windowMs: 30 * 86_400_000,
+} as const;
+type Ar1Source = keyof typeof ADMIN_REWARD_POLICY_AR1.monthly;
+const isAr1 = (s: GrantSource): s is Ar1Source => s in ADMIN_REWARD_POLICY_AR1.monthly;
 
 /** Per-request ceilings (tool-error bounds, not the policy). */
 export const GRANT_LIMITS: Record<GrantSource, { coins: number; gems: number; items: number }> = {
@@ -199,6 +229,16 @@ export class RewardGrants {
         return { ok: true, duplicate: true, record: toRecord(existing), wallet: this.econ.balance() };
       }
       if (!this.enabled.has(req.source)) return fail("SOURCE_DISABLED", "아직 지급하지 않는 보상이에요.");
+      // AR-1 amounts apply to grants issued under that policy (admin drafts carry ADMIN_REWARD_POLICY as policyVersion)
+      if (isAr1(req.source) && req.policyVersion === ADMIN_REWARD_POLICY_AR1.version) {
+        const one = ADMIN_REWARD_POLICY_AR1.perGrant[req.source];
+        if (req.coins > one.coins || req.gems > one.gems || (req.items ?? []).length > one.items) return fail("LIMIT", "지급 정책(AR-1)의 1회 한도를 넘었어요.");
+        const m = ADMIN_REWARD_POLICY_AR1.monthly[req.source];
+        const used = this.sql
+          .exec<{ coins: number | null; gems: number | null; n: number }>("SELECT sum(coins) AS coins, sum(gems) AS gems, count(*) AS n FROM grant_tx WHERE user_id = ? AND source = ? AND status != 'revoked' AND created_at > ?", userId, req.source, now - ADMIN_REWARD_POLICY_AR1.windowMs)
+          .toArray()[0];
+        if ((used?.n ?? 0) + 1 > m.grants || (used?.coins ?? 0) + req.coins > m.coins || (used?.gems ?? 0) + req.gems > m.gems) return fail("MONTHLY_LIMIT", "이 계정의 30일 지급 한도(AR-1)를 넘었어요.");
+      }
       if (!this.econ.hasEconomy()) return fail("NO_ECONOMY", "재화 기능을 아직 사용하지 않은 계정이에요.");
       if (req.delivery === "inbox" && req.expiresAt != null && req.expiresAt <= now) return fail("EXPIRED", "이미 만료된 보상이에요.");
       const rec: GrantRecord = {

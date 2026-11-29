@@ -4,6 +4,7 @@ import { Coach, useCoach } from "../../ui/Coach";
 import { QUEST_STEPS, ACHIEVEMENT_STEPS } from "../../ui/feature-guides";
 import { ECONOMY, QUESTS, nextDayStart, nextWeekStart, type QuestMetric } from "../../economy/live/config";
 import { rerollQuest, type Snapshot } from "../../identity/economy-client";
+import { questBonusAt } from "../../economy/live/rewards";
 import { serverFeatures } from "../../online/client";
 import { ConfirmDialog } from "../../ui/ConfirmDialog";
 import { BrandMark } from "../../ui/BrandLoading";
@@ -47,6 +48,31 @@ function Reward({ coins, gems }: { coins: number; gems: number }) {
   );
 }
 
+/**
+ * M3i-W30@3 daily match bonus (D-333): today's eligible matches out of `matches`, the per-match amounts and the
+ * completion reward. Shown only when the server runs the same economy version (an older Worker pays none).
+ */
+export function DailyMatchBonus({ state }: { state: Snapshot["state"] }) {
+  const b = ECONOMY.dailyMatchBonus;
+  const cur = state.dmb?.day === state.day ? state.dmb : { count: 0, paid: false };
+  const n = Math.min(cur.count, b.matches);
+  return (
+    <div className={"quest-dmb" + (cur.paid ? " complete" : "")} aria-label="오늘의 경기 보너스">
+      <div className="quest-dmb-head">
+        <strong>오늘의 경기 보너스</strong>
+        <small>{n}/{b.matches}판</small>
+      </div>
+      <span className="quest-bar" role="progressbar" aria-label="오늘의 경기 보너스 진행도" aria-valuemin={0} aria-valuemax={b.matches} aria-valuenow={n}>
+        <i style={{ width: `${(n / b.matches) * 100}%` }} />
+      </span>
+      <p className="quest-dmb-note">
+        오늘 처음 {b.matches}판까지 판마다 온라인 +{b.online}·오프라인 +{b.offline}코인, {b.matches}판을 마치면 +{b.completion}코인을 더 받아요.
+        {cur.paid ? <span className="quest-bonus-state"><Check size={13} aria-hidden="true" /> 받음</span> : null}
+      </p>
+    </div>
+  );
+}
+
 function useNow(ms = 30_000) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -83,8 +109,8 @@ export function QuestsPage({ server, go, achievements }: { server: string | null
   const card = (q: { id: string; progress: number; done: boolean }, i: number, p: Period) => {
     const def = QUESTS.find((d) => d.id === q.id);
     if (!def || !snap) return null;
-    const coins = p === "daily" ? ECONOMY.quests.dailyCoins[i] : ECONOMY.quests.weeklyCoins[i];
-    const gems = p === "daily" ? ECONOMY.quests.dailyGems[i] : ECONOMY.quests.weeklyGems[i];
+    const coins = (p === "daily" ? ECONOMY.quests.dailyCoins[i] : ECONOMY.quests.weeklyCoins[i]) ?? 0;
+    const gems = (p === "daily" ? ECONOMY.quests.dailyGems[i] : ECONOMY.quests.weeklyGems[i]) ?? 0;
     const Icon = METRIC_ICON[def.metric] ?? Dices;
     const value = Math.min(q.progress, def.count);
     const canReroll = !q.done && p === "daily" && snap.state.rerolls < ECONOMY.quests.dailyRerolls;
@@ -121,6 +147,7 @@ export function QuestsPage({ server, go, achievements }: { server: string | null
     const done = list.filter((q) => q.done).length;
     const bonus = period === "daily" ? ECONOMY.quests.dailyAllBonus : ECONOMY.quests.weeklyAllBonus;
     const bonusPaid = s.state[period === "daily" ? "dailyAll" : "weeklyAll"];
+    const bonusAt = questBonusAt(period, list.length);
     const left = rerollsLeft(s.state, period);
     const open = list.some((q) => !q.done);
     const allReroll = s.state.weeklyRerolls !== undefined && open && left > 0;
@@ -142,12 +169,13 @@ export function QuestsPage({ server, go, achievements }: { server: string | null
           </div>
           <div className={"quest-bonus" + (bonusPaid ? " paid" : "")}>
             <Gift size={18} aria-hidden="true" />
-            <span>모두 완료 보너스</span>
+            <span>{bonusAt < list.length ? `${bonusAt}개 완료 보너스` : "모두 완료 보너스"}</span>
             <Reward coins={bonus.coins} gems={bonus.gems} />
-            <span className="quest-bonus-state">{bonusPaid ? <><Check size={13} aria-hidden="true" /> 받음</> : `${list.length - done}개 남음`}</span>
+            <span className="quest-bonus-state">{bonusPaid ? <><Check size={13} aria-hidden="true" /> 받음</> : `${Math.max(0, bonusAt - done)}개 남음`}</span>
           </div>
           <p className="quest-reset">{period === "daily" ? "매일" : "매주 월요일"} 00:00(한국 시간)에 새 퀘스트로 바뀌어요.</p>
         </div>
+        {period === "daily" && s.config === ECONOMY.version && <DailyMatchBonus state={s.state} />}
         <ul className="quest-list quest-cards">{list.map((q, i) => card(q, i, period))}</ul>
         {open && (s.state.weeklyRerolls !== undefined || period === "daily") && <div className="quest-reroll">
           <p><RefreshCw size={14} aria-hidden="true" /> <b>무료 교체 {left}회 남음</b>

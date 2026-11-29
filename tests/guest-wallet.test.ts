@@ -63,7 +63,7 @@ describe("게스트 지갑 적립", () => {
     const r = w.recordMatch(rec(1), T0);
     expect(r.applied).toBe(true);
     const bal = w.econ.balance();
-    expect(bal.coins).toBe(10 + 3 + 5 + (r.applied ? r.result.grants.filter((g) => g.kind === "quest" || g.kind === "quest-bonus" || g.kind === "achievement").reduce((a, g) => a + g.coins, 0) : 0));
+    expect(bal.coins).toBe(10 + 3 + 5 + ECONOMY.dailyMatchBonus.online + (r.applied ? r.result.grants.filter((g) => g.kind === "quest" || g.kind === "quest-bonus" || g.kind === "achievement").reduce((a, g) => a + g.coins, 0) : 0));
     expect(bal.gems).toBeLessThan(ECONOMY.newUser.gems);
     w.recordMatch(rec(2), T0 + 2000);
     expect(w.econ.verify().ok).toBe(true);

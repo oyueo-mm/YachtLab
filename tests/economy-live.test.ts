@@ -45,12 +45,14 @@ const coinsOf = (g: { kind: string; coins: number }[]) => g.filter((x) => x.kind
 describe("M3i-W30 경기 보상 계산 순서", () => {
   it("무작위 대전: 완료 10, 승리 +3, 무승부 +2 / 친구 10(승리 보너스 없음) / AI 완료 7·승리 +2", () => {
     const s = newEconState(U, T0);
-    expect(coinsOf(applyMatch(s, match(1), old).grants)).toBe(10);
-    expect(coinsOf(applyMatch(s, match(1, { outcome: "win" }), old).grants)).toBe(13);
-    expect(coinsOf(applyMatch(s, match(1, { outcome: "draw" }), old).grants)).toBe(12);
-    expect(coinsOf(applyMatch(s, match(1, { kind: "friend", outcome: "win" }), old).grants)).toBe(10);
-    expect(coinsOf(applyMatch(s, match(1, { kind: "ai", outcome: "win" }), old).grants)).toBe(9);
-    expect(coinsOf(applyMatch(s, match(1, { kind: "ai" }), old).grants)).toBe(7);
+    // BAL (M3i-W30@3): the first 5 eligible matches of the day also carry the daily match bonus (+4 online).
+    const B = ECONOMY.dailyMatchBonus.online;
+    expect(coinsOf(applyMatch(s, match(1), old).grants)).toBe(10 + B);
+    expect(coinsOf(applyMatch(s, match(1, { outcome: "win" }), old).grants)).toBe(13 + B);
+    expect(coinsOf(applyMatch(s, match(1, { outcome: "draw" }), old).grants)).toBe(12 + B);
+    expect(coinsOf(applyMatch(s, match(1, { kind: "friend", outcome: "win" }), old).grants)).toBe(10 + B);
+    expect(coinsOf(applyMatch(s, match(1, { kind: "ai", outcome: "win" }), old).grants)).toBe(9 + B);
+    expect(coinsOf(applyMatch(s, match(1, { kind: "ai" }), old).grants)).toBe(7 + B);
   });
 
   it("하루 1~10번째 정상, 11~30번째 경기당 3(보너스 없음), 31번째부터 0 — 퀘스트는 계속 진행", () => {
@@ -61,7 +63,7 @@ describe("M3i-W30 경기 보상 계산 순서", () => {
       s = r.state;
       got.push(coinsOf(r.grants));
     }
-    expect(got.slice(0, 10)).toEqual(Array(10).fill(13));
+    expect(got.slice(0, 10)).toEqual([...Array(5).fill(17), ...Array(5).fill(13)]);
     expect(got.slice(10, 30)).toEqual(Array(20).fill(3));
     expect(got.slice(30)).toEqual([0, 0]);
     expect(s.daily.find((q) => q.id.startsWith("d.play"))?.done ?? true).toBe(true);
@@ -76,9 +78,9 @@ describe("M3i-W30 경기 보상 계산 순서", () => {
       s = r.state;
       got.push(coinsOf(r.grants));
     }
-    expect(got.slice(0, 10)).toEqual(Array(10).fill(15));
+    expect(got.slice(0, 10)).toEqual([...Array(5).fill(19), ...Array(5).fill(15)]);
     expect(got[10]).toBe(3);
-    expect(coinsOf(applyMatch(newEconState(U, T0), match(1), { userId: U, createdAt: T0 - 8 * 86_400_000 }).grants)).toBe(10);
+    expect(coinsOf(applyMatch(newEconState(U, T0), match(1), { userId: U, createdAt: T0 - 8 * 86_400_000 }).grants)).toBe(14);
   });
 
   it("친구 대전은 하루 10경기까지만 보상하고, 상한을 넘긴 경기는 하루 순번을 쓰지 않는다", () => {
@@ -99,7 +101,7 @@ describe("M3i-W30 경기 보상 계산 순서", () => {
       s = r.state;
       got.push(coinsOf(r.grants));
     }
-    expect(got).toEqual([13, 13, 13, 0, 0]);
+    expect(got).toEqual([17, 17, 17, 0, 0]);
   });
 
   it("본인 기권·시간 초과는 아무 보상도 없고 연승이 끊긴다 / 상대 기권은 6칸 이상 채웠을 때 완료 보상만", () => {
@@ -113,7 +115,7 @@ describe("M3i-W30 경기 보상 계산 순서", () => {
     const shortCard: Card = { aces: 1, deuces: 2 };
     expect(applyMatch(s, match(3, { outcome: "win", endReason: "resign", card: shortCard }), old).grants).toEqual([]);
     const longCard: Card = { aces: 1, deuces: 2, threes: 3, fours: 4, fives: 5, sixes: 6 };
-    expect(coinsOf(applyMatch(s, match(4, { outcome: "win", endReason: "timeout", card: longCard }), old).grants)).toBe(10);
+    expect(coinsOf(applyMatch(s, match(4, { outcome: "win", endReason: "timeout", card: longCard }), old).grants)).toBe(14);
   });
 
   it("업적 집계는 하루 40경기까지 (일반 전적은 상한 없음)", () => {
@@ -131,14 +133,14 @@ describe("M3i-W30 경기 보상 계산 순서", () => {
     for (let i = 1; i <= 12; i++) s = applyMatch(s, match(i), old).state;
     const tomorrow = applyMatch(s, match(99, { endedAt: nextDayStart(T0) + 1000 }), old);
     expect(tomorrow.position).toBe(1);
-    expect(coinsOf(tomorrow.grants)).toBe(10);
+    expect(coinsOf(tomorrow.grants)).toBe(14);
   });
 });
 
 describe("퀘스트·업적", () => {
   it("일일·주간 퀘스트는 난이도별 1개씩, 입문자 기대 경기 수가 작은 후보만, 고득점·상단 보너스·채팅·구매 퀘스트 없음", () => {
     const s = newEconState(U, T0);
-    expect(s.daily.map((q) => QUESTS.find((d) => d.id === q.id)!.difficulty)).toEqual([0, 1, 2]);
+    expect(s.daily.map((q) => QUESTS.find((d) => d.id === q.id)!.difficulty)).toEqual([0, 1, 2, 1]);
     expect(s.weekly.map((q) => QUESTS.find((d) => d.id === q.id)!.difficulty)).toEqual([0, 1, 2]);
     for (const q of QUESTS) expect(q.label).not.toMatch(/점 이상|보너스|채팅|이모티콘|구매|강화|패배/);
   });
@@ -149,7 +151,7 @@ describe("퀘스트·업적", () => {
     const r1 = applyMatch(s, match(1, { outcome: "win" }), old);
     expect(r1.grants.filter((g) => g.kind === "quest").map((g) => g.coins)).toEqual([15, 20]);
     const r2 = applyMatch(r1.state, match(2, { outcome: "win" }), old);
-    expect(r2.grants.filter((g) => g.kind === "quest").map((g) => g.coins)).toEqual([30]);
+    expect(r2.grants.filter((g) => g.kind === "quest").map((g) => g.coins)).toEqual([35]);
     expect(r2.grants.find((g) => g.kind === "quest-bonus")).toMatchObject({ coins: 15, gems: 1 });
     const r3 = applyMatch(r2.state, match(3, { outcome: "win" }), old);
     expect(r3.grants.filter((g) => g.kind.startsWith("quest"))).toEqual([]);
