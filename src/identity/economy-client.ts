@@ -26,12 +26,13 @@ export class EconomyError extends Error {
     super(message);
   }
 }
-async function call<T>(server: string, path: string, body?: unknown): Promise<T> {
+async function call<T>(server: string, path: string, body?: unknown, init: { keepalive?: boolean } = {}): Promise<T> {
   const account = session();
   let res: Response;
   try {
     res = await fetch(server + path, {
       method: body === undefined ? "GET" : "POST",
+      ...(init.keepalive ? { keepalive: true } : {}),
       headers: { ...(body !== undefined ? { "content-type": "application/json" } : {}), ...authHeader() },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -72,7 +73,8 @@ const quoteBody = (q: Quote = {}) => Object.fromEntries(Object.entries(q).filter
 export const buy = (server: string, itemId: string, currency: "coins" | "gems", quote?: Quote) => once((requestId) => call<{ snapshot: Snapshot }>(server, "/api/me/shop/buy", { itemId, currency, requestId, ...quoteBody(quote) })).then((r) => r.snapshot);
 export const upgrade = (server: string, itemId: string, quote?: Quote) => once((requestId) => call<{ snapshot: Snapshot }>(server, "/api/me/shop/upgrade", { itemId, requestId, ...quoteBody(quote) })).then((r) => r.snapshot);
 export const buySlot = (server: string, kind: "emote" | "chat", currency: "coins" | "gems", quote?: Quote) => once((requestId) => call<{ snapshot: Snapshot }>(server, "/api/me/shop/slot", { kind, currency, requestId, ...quoteBody(quote) })).then((r) => r.snapshot);
-export const saveLoadout = (server: string, loadout: Loadout) => call<{ snapshot: Snapshot }>(server, "/api/me/loadout", { loadout }).then((r) => r.snapshot);
+/** `keepalive` lets a save sent while the tab is closing still reach the server (small body, well under 64 KB). */
+export const saveLoadout = (server: string, loadout: Loadout, init: { keepalive?: boolean } = {}) => call<{ snapshot: Snapshot }>(server, "/api/me/loadout", { loadout }, init).then((r) => r.snapshot);
 export const rerollQuest = (server: string, index: number | "all", period: "daily" | "weekly", expected: number) =>
   call<{ snapshot: Snapshot }>(server, "/api/me/quests/reroll", { index, period, expected }).then((r) => r.snapshot);
 export const drawStatus = (server: string) => call<{ snapshot: Snapshot; draw: DrawStatus }>(server, "/api/me/shop/draw");

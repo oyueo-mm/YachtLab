@@ -18,7 +18,7 @@
 
 이 저장소에 연구 맥락을 모아 둡니다. 코드·알고리즘 목록·최근 Git 커밋·Actions 상태는 [Context sync](.github/workflows/context-sync.yml)가 Push와 매일 정기 실행으로 자동 갱신하며, 논문·연구 가설·검증 수치는 근거가 확인된 문서로 보존합니다. GitHub 상단에 **사용자 지정 탭을 임의로 추가할 수는 없고**, Wiki 미러를 추가 시도합니다. Wiki가 초기화되지 않았거나 쓰기 권한이 없더라도 위 맥락 허브는 정상 동작합니다.
 
-새 ChatGPT 대화에서는 **[CONTEXT.md](CONTEXT.md) 링크 하나**를 공유하면 충분합니다. 채팅 내용 자체는 자동으로 업로드되지 않으므로 연구 결정을 확정했다면 해당 결정도 GitHub에 기록해야 다음 대화에서 다시 읽을 수 있습니다.
+새 ChatGPT·Claude 세션에서는 **[CONTEXT.md](CONTEXT.md) 링크 하나**를 공유하면 충분합니다. 채팅 내용 자체는 자동으로 업로드되지 않으므로 연구 결정을 확정했다면 해당 결정도 GitHub에 기록해야 다음 대화에서 다시 읽을 수 있습니다.
 
 ## 통합 경쟁형 AI 연구 · Win DP v2 / Guided MCTS / QR-DQN 실험
 

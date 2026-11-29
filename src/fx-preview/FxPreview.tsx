@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { DiceArea } from "../DiceArea";
 import { BoardFx, SynergyFx } from "../play/BoardFx";
 import { boardTheme } from "../play/Looks";
@@ -40,6 +40,8 @@ export type FxPreviewHandle = {
   playSound: (kind: FxPreviewSound) => void;
   /** Release every held die and return to a fresh first throw. */
   reset: () => void;
+  /** Play the entrance show again from the start: every die (held ones too) is thrown anew. */
+  replay: () => void;
   /**
    * The score celebration of a combination on the dice as they lie now (no throw): the dice spring up
    * as when the score is recorded in a match, and the board reacts (large straight / yacht).
@@ -51,7 +53,7 @@ export type FxPreviewProps = {
   diceLevel?: number;
   board?: string | null;
   boardLevel?: number;
-  /** Throw once when the dice / board / levels change (default true; never with reduced motion). */
+  /** Throw once on open and when the dice / board / levels change (default true; never with reduced motion). */
   autoRoll?: boolean;
   renderer?: DiceRenderer;
   sound?: boolean;
@@ -88,13 +90,13 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
   const theme = boardTheme(boardItem, bLv, motionLevel(settings) === "full");
   const synergy = synergyOf(diceId ?? undefined, boardId ?? undefined);
 
-  const throwWith = (faces?: number[]) => {
+  const throwWith = (faces?: number[], fresh = false) => {
     unlockAudio();
     setDice((prev) => {
       const next = faces ?? randomFaces();
-      return prev.map((d, i) => (d.held && !faces ? d : { ...d, value: next[i], held: false }));
+      return prev.map((d, i) => (d.held && !faces && !fresh ? d : { ...d, value: next[i], held: false }));
     });
-    setRolls((r) => (r >= 3 ? 1 : r + 1));
+    setRolls((r) => (fresh || r >= 3 ? 1 : r + 1));
     setRollEvent((n) => n + 1);
   };
   const handle: FxPreviewHandle = {
@@ -141,6 +143,7 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
       setDice((prev) => prev.map((d) => ({ ...d, held: false })));
       setRolls(0);
     },
+    replay: () => throwWith(undefined, true),
   };
   useImperativeHandle(ref, () => handle);
   useEffect(() => {
@@ -148,21 +151,38 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rollEvent]);
 
-  // Changing the dice, board or a level throws again so levels can be compared directly (not with reduced motion).
-  const first = useRef(true);
+  // Entrance show: once the table can actually throw (the 3D table may still be loading), the stage throws
+  // once by itself. A new die or board remounts the table, so it gets its own entrance. Changing only a
+  // level throws again at once so levels can be compared directly. Never with reduced motion.
+  const auto = () => autoRoll && motionLevel() === "full";
+  const latest = useRef({ auto, throwWith });
+  latest.current = { auto, throwWith };
+  const tableKey = (diceId ?? "") + "|" + (boardId ?? "");
+  const entrance = useRef<string | null>(tableKey);
+  const seenKey = useRef(tableKey);
+  if (seenKey.current !== tableKey) {
+    seenKey.current = tableKey;
+    entrance.current = tableKey;
+  }
+  const onTableReady = useCallback(() => {
+    if (entrance.current === null) return;
+    entrance.current = null;
+    if (latest.current.auto()) latest.current.throwWith(undefined, true);
+  }, []);
+  const firstLevel = useRef(true);
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
+    if (firstLevel.current) {
+      firstLevel.current = false;
       return;
     }
-    if (autoRoll && motionLevel() === "full") throwWith();
+    if (entrance.current === null && auto()) throwWith(undefined, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [diceId, boardId, dLv, bLv]);
+  }, [dLv, bLv]);
 
   const state = { dice, order: [0, 1, 2, 3, 4], rolls: Math.max(1, rolls) };
   return (
     <section ref={host} className={"game-board throw-tray stage-board fx-preview " + className + theme.className} style={theme.style} aria-label={label} data-fx-preview="" data-dice={diceId ?? ""} data-board={boardId ?? ""}>
-      <DiceArea key={(diceId ?? "") + "|" + (boardId ?? "")} state={state} forceRenderer={renderer ?? diceRenderer(settings)} colors={look} material={material} soundEnabled={sound} interactive animate rollEvent={rollEvent} onToggle={(id) => setDice((prev) => prev.map((d) => (d.id === id ? { ...d, held: !d.held } : d)))} />
+      <DiceArea key={tableKey} state={state} onRendererReady={onTableReady} forceRenderer={renderer ?? diceRenderer(settings)} colors={look} material={material} soundEnabled={sound} interactive animate rollEvent={rollEvent} onToggle={(id) => setDice((prev) => prev.map((d) => (d.id === id ? { ...d, held: !d.held } : d)))} />
       {boardItem && <BoardFx itemId={boardItem.id} level={bLv} host={host} sound={sound} />}
       {synergy && diceItem && boardItem && <SynergyFx dice={diceItem.id} board={boardItem.id} level={Math.min(dLv, bLv)} host={host} sound={sound} />}
     </section>

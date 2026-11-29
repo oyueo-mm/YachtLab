@@ -73,13 +73,13 @@ export const CONTENT_DICE: ContentItem[] = [
   D("bronze", "epic", "브론즈", "금속", { face: "#b5763c", pip: "#1f1206", edge: "#7a4a1f", pattern: "brushed", accent: "#e3a86a", finish: "metal" }, { ...glowUp("#ffb46b"), acquisition: "coins" }),
   // 오로라 · 용암 · 우주 · 네온 (legendary, upgradable)
   D("aurora", "legendary", "오로라", "오로라", { face: "#10233a", pip: "#f2fffb", edge: "#081321", pattern: "aurora", accent: "#46e6b4", finish: "satin" }, glowUp("#7af5d0", "shimmer")),
-  D("lava", "legendary", "용암", "용암", { face: "#2a0d07", pip: "#ffe9d6", edge: "#140503", pattern: "lava", accent: "#ff6a1a", finish: "satin" }, glowUp("#ff7a2a", "sparkle")),
-  D("galaxy", "legendary", "은하", "우주", { face: "#120f2e", pip: "#f6f2ff", edge: "#07061a", pattern: "stars", accent: "#6b4cff", finish: "gloss" }, glowUp("#a48cff", "shimmer")),
+  D("lava", "mythic", "용암", "용암", { face: "#2a0d07", pip: "#ffe9d6", edge: "#140503", pattern: "lava", accent: "#ff6a1a", finish: "satin" }, glowUp("#ff7a2a", "sparkle")),
+  D("galaxy", "mythic", "은하", "우주", { face: "#120f2e", pip: "#f6f2ff", edge: "#07061a", pattern: "stars", accent: "#6b4cff", finish: "gloss" }, glowUp("#a48cff", "shimmer")),
   D("neon_pink", "legendary", "네온 핑크", "네온", { face: "#16111c", pip: "#ff7ad9", edge: "#0a070d", pattern: "neon", accent: "#ff4fcf" }, glowUp("#ff4fcf")),
   D("neon_green", "legendary", "네온 그린", "네온", { face: "#0e1612", pip: "#7dffb0", edge: "#060b08", pattern: "neon", accent: "#39ff88" }, { ...glowUp("#39ff88"), acquisition: "gems" }),
   // mythic
-  D("hologram", "mythic", "홀로그램", "홀로그램", { face: "#f2f4ff", pip: "#22114d", edge: "#c7c9e8", pattern: "holo", finish: "gloss" }, glowUp("#c9b6ff", "shimmer")),
-  D("gold", "mythic", "황금", "금속", { face: "#e6b93d", pip: "#3a2500", edge: "#a87b12", pattern: "brushed", accent: "#fff0b3", finish: "metal" }, glowUp("#ffd75e", "sparkle")),
+  D("hologram", "legendary", "홀로그램", "홀로그램", { face: "#f2f4ff", pip: "#22114d", edge: "#c7c9e8", pattern: "holo", finish: "gloss" }, glowUp("#c9b6ff", "shimmer")),
+  D("gold", "legendary", "황금", "금속", { face: "#e6b93d", pip: "#3a2500", edge: "#a87b12", pattern: "brushed", accent: "#fff0b3", finish: "metal" }, glowUp("#ffd75e", "sparkle")),
 ];
 
 const B = (id: string, tier: TierId, name: string, family: string, color: string, css: string, opts: Partial<ContentItem> = {}): ContentItem => ({ id: "board." + id, category: "board", tier, name, family, acquisition: "either", look: { board: color, css }, ...opts });
@@ -99,10 +99,10 @@ export const CONTENT_BOARDS: ContentItem[] = [
   B("ocean", "epic", "바다", "바다", "#0f3c5c", "bd-ocean", boardUp("bd-ocean bd-lv2", "bd-ocean bd-lv3")),
   B("desert", "epic", "사막", "사막", "#8a6234", "bd-desert", boardUp("bd-desert bd-lv2", "bd-desert bd-lv3")),
   B("ice", "epic", "얼음", "얼음", "#2c5a73", "bd-ice", { ...boardUp("bd-ice bd-lv2", "bd-ice bd-lv3"), acquisition: "coins" }),
-  B("space", "legendary", "우주", "우주", "#0c0a24", "bd-space", boardUp("bd-space bd-lv2", "bd-space bd-lv3")),
+  B("space", "mythic", "우주", "우주", "#0c0a24", "bd-space", boardUp("bd-space bd-lv2", "bd-space bd-lv3")),
   B("neon", "legendary", "네온", "네온", "#100f1a", "bd-neon", boardUp("bd-neon bd-lv2", "bd-neon bd-lv3")),
   B("aurora", "legendary", "오로라", "오로라", "#0b1d2a", "bd-aurora", { ...boardUp("bd-aurora bd-lv2", "bd-aurora bd-lv3"), acquisition: "gems" }),
-  B("gold_table", "mythic", "황금 테이블", "금속", "#3b2c0b", "bd-gold", boardUp("bd-gold bd-lv2", "bd-gold bd-lv3")),
+  B("gold_table", "legendary", "황금 테이블", "금속", "#3b2c0b", "bd-gold", boardUp("bd-gold bd-lv2", "bd-gold bd-lv3")),
   B("deep_sea", "mythic", "심해", "바다", "#04121f", "bd-deepsea", boardUp("bd-deepsea bd-lv2", "bd-deepsea bd-lv3")),
 ];
 
@@ -211,19 +211,19 @@ const NEW = { rev: 2, drawExcluded: true as const };
 /** Light-faced dice: Lv.2/Lv.3 add effects only — a pip glow would wash dark pips out on a pale face. */
 const effectsOnly: Pick<ContentItem, "maxLevel" | "levels" | "levelLooks"> = { maxLevel: 3, levels: DICE_LEVELS, levelLooks: [{}, {}] };
 export const COLLECTION_DICE: ContentItem[] = [
-  D("thunder", "legendary", "번개", "번개", { face: "#151a33", pip: "#f4f7ff", edge: "#0a0d1f", pattern: "lightning", accent: "#8fb4ff", finish: "satin" }, { ...glowUp("#a9c6ff", "sparkle"), ...NEW }),
+  D("thunder", "mythic", "번개", "번개", { face: "#151a33", pip: "#f4f7ff", edge: "#0a0d1f", pattern: "lightning", accent: "#8fb4ff", finish: "satin" }, { ...glowUp("#a9c6ff", "sparkle"), ...NEW }),
   D("meadow", "epic", "초원", "초원", { face: "#cfe8a6", pip: "#1f3a12", edge: "#93bf62", pattern: "grass", accent: "#5f9a36", finish: "matte" }, { ...effectsOnly, ...NEW }),
   D("flower", "epic", "꽃밭", "꽃밭", { face: "#fff6ec", pip: "#4a2433", edge: "#f1d2bd", pattern: "petals", accent: "#ff8fb0", finish: "satin" }, { ...effectsOnly, ...NEW }),
-  D("sakura", "legendary", "벚꽃", "벚꽃", { face: "#ffe8ef", pip: "#5a2236", edge: "#f4bccb", pattern: "sakura", accent: "#7a4a3a", finish: "satin" }, { ...effectsOnly, ...NEW }),
+  D("sakura", "mythic", "벚꽃", "벚꽃", { face: "#ffe8ef", pip: "#5a2236", edge: "#f4bccb", pattern: "sakura", accent: "#7a4a3a", finish: "satin" }, { ...effectsOnly, ...NEW }),
   D("abyss", "legendary", "심연", "심해", { face: "#06182a", pip: "#d8fffb", edge: "#020a13", pattern: "abyss", accent: "#3fe0d0", finish: "gloss" }, { ...glowUp("#5ff5e4", "pulse"), ...NEW }),
 ];
 export const COLLECTION_BOARDS: ContentItem[] = [
-  B("storm", "legendary", "폭풍 번개", "번개", "#121834", "bd-storm", { ...boardUp("bd-storm bd-lv2", "bd-storm bd-lv3"), ...NEW }),
+  B("storm", "mythic", "폭풍 번개", "번개", "#121834", "bd-storm", { ...boardUp("bd-storm bd-lv2", "bd-storm bd-lv3"), ...NEW }),
   B("meadow", "epic", "초원", "초원", "#2f5a24", "bd-meadow", { ...boardUp("bd-meadow bd-lv2", "bd-meadow bd-lv3"), ...NEW }),
   B("flower_field", "epic", "꽃밭", "꽃밭", "#355a2c", "bd-flowers", { ...boardUp("bd-flowers bd-lv2", "bd-flowers bd-lv3"), ...NEW }),
-  B("sakura", "legendary", "벚꽃길", "벚꽃", "#4a2a33", "bd-sakura", { ...boardUp("bd-sakura bd-lv2", "bd-sakura bd-lv3"), ...NEW }),
+  B("sakura", "mythic", "벚꽃길", "벚꽃", "#4a2a33", "bd-sakura", { ...boardUp("bd-sakura bd-lv2", "bd-sakura bd-lv3"), ...NEW }),
   B("forest", "epic", "숲", "숲", "#1d3524", "bd-forest", { ...boardUp("bd-forest bd-lv2", "bd-forest bd-lv3"), ...NEW }),
-  B("volcano", "legendary", "화산", "용암", "#24100a", "bd-volcano", { ...boardUp("bd-volcano bd-lv2", "bd-volcano bd-lv3"), ...NEW }),
+  B("volcano", "mythic", "화산", "용암", "#24100a", "bd-volcano", { ...boardUp("bd-volcano bd-lv2", "bd-volcano bd-lv3"), ...NEW }),
 ];
 
 export const CONTENT_ITEMS: ContentItem[] = [...CONTENT_DICE, ...COLLECTION_DICE, ...CONTENT_BOARDS, ...COLLECTION_BOARDS, ...CONTENT_BUBBLES, ...CONTENT_PROFILES, ...CONTENT_NAMEFX, ...CONTENT_FX, ...CONTENT_TITLES];

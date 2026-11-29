@@ -7,8 +7,10 @@ import "../emote-fx.css";
 /**
  * One emote as shown in a chat bubble or a preview: its own motion at Lv.2+, particles at Lv.3. The
  * particle canvas exists only while the burst plays (≈1.6 s) and is removed afterwards.
+ * `still` (shop/inventory thumbnails, NEXT-1 1-C): a static picture that never starts particles; its CSS
+ * motion runs only while the card is hovered or focused (see items-content.css).
  */
-export function EmoteGlyph({ id, text, level, effects = true }: { id: string; text: string; level: number; effects?: boolean }) {
+export function EmoteGlyph({ id, text, level, effects = true, still = false }: { id: string; text: string; level: number; effects?: boolean; still?: boolean }) {
   const ref = useRef<HTMLSpanElement | null>(null);
   const fx = emoteFx(id);
   // The four free emotes cannot be upgraded: they always show their own motion (Lv.2 look).
@@ -17,7 +19,7 @@ export function EmoteGlyph({ id, text, level, effects = true }: { id: string; te
   useEffect(() => {
     const host = ref.current;
     const budget = fxBudget();
-    if (!host || lv < 3 || !fx?.burst || budget <= 0) return;
+    if (!host || still || lv < 3 || !fx?.burst || budget <= 0) return;
     let cancelled = false;
     let stop = () => {};
     // The particle renderer is a small separate chunk, loaded on the first Lv.3 emote.
@@ -47,9 +49,9 @@ export function EmoteGlyph({ id, text, level, effects = true }: { id: string; te
       cancelled = true;
       stop();
     };
-  }, [id, lv, fx]);
+  }, [id, lv, fx, still]);
   return (
-    <span ref={ref} className={"emote-glyph lv" + lv} data-anim={lv >= 2 ? fx?.anim : undefined}>
+    <span ref={ref} className={"emote-glyph lv" + lv + (still ? " still" : "")} data-anim={lv >= 2 ? fx?.anim : undefined}>
       {text}
     </span>
   );

@@ -41,6 +41,7 @@ import { useBgmScene } from "./audio/useBgm";
 import { ToastHost } from "./ui/kit";
 import { installShortcuts, ShortcutHelpHost } from "./ui/shortcuts";
 import { useUpdateAvailable } from "./version";
+import { UpdateNotice } from "./shell/UpdateNotice";
 import { diceRenderer } from "./settings";
 import { preloadDiceTableWhenIdle } from "./dice3d-loader";
 import { aiMatchConfig, finalizeNames, getAiSetup, getLocalSetup, type AiMatchConfig, type LocalOrder } from "./setup";
@@ -320,7 +321,10 @@ export default function App() {
   const shell = routes[page].shell;
   useBgmScene(sceneOf(page));
   // Online screens need the latest page (server protocol); an old cached page asks for a reload.
-  const updateAvailable = useUpdateAvailable(page === "online" || page === "online-room" || page === "spectate" ? page : null);
+  const updateAvailable = useUpdateAvailable(page);
+  // NEXT-1 1-H: a floating notice, held back while a game runs or a quick match waits (a reload drops it).
+  const matchBusy = match.state.phase !== "idle" && match.state.phase !== "error" && match.state.phase !== "elsewhere";
+  const updateNoticeVisible = updateAvailable && !matchBusy && !(page === "online-room" && inProgress.current) && (page === "online" || page === "online-room" || page === "spectate" || page === "home");
   const progress = (value: boolean) => {
     inProgress.current = value;
   };
@@ -336,26 +340,19 @@ export default function App() {
             onJoined={enterRoom}
           />
         )}
-        {updateAvailable && (page === "online" || page === "online-room" || page === "spectate" || page === "home") && (
-          <p className="update-banner" role="status">
-            새 버전이 나왔어요. 새로고침하면 최신 기능을 쓸 수 있어요.
-            <button type="button" className="secondary" onClick={() => location.reload()}>
-              새로고침
-            </button>
-          </p>
-        )}
+        <UpdateNotice show={updateNoticeVisible} />
         {/* UI-1 §11: ADMIN-1 important notice (flag features.notices), never during a game. */}
         {(shell === "lobby" || shell === "page") && page !== "tutorial" && <ImportantNotice server={onlineServer} />}
         <MatchPopup match={match} onAi={() => navigate("play-setup")} onRoom={(code) => enterRoom(code)} offerAfterMs={30_000} practicePaused={inProgress.current && preserve(page)} />
         {suspended && page !== "online-room" && <button type="button" className="secondary" onClick={restoreActivity}>이전 활동으로 돌아가기</button>}
-        <InstallBanner active={page === "home"} />
+        <InstallBanner active={page === "home" && !updateNoticeVisible} />
         {page === "home" && onlineServer && noticesFor(pendingRewards, session()).length > 0 && <MatchRewards
           key={noticesFor(pendingRewards, session()).map((n) => n.matchId).join(",")}
           server={onlineServer}
           pending={noticesFor(pendingRewards, session())}
           consume={(ids) => setPendingRewards((list) => dropNotices(list, ids))}
         />}
-        {page === "home" && <Lobby navigate={navigate} server={onlineServer} signedIn={profile.signedIn} />}
+        {page === "home" && <Lobby navigate={navigate} server={onlineServer} signedIn={profile.signedIn} match={match} />}
         {page === "tutorial" && <Tutorial onExit={() => {
           if (tutorialDestination.current) enter(tutorialDestination.current);
           else go("home");

@@ -686,7 +686,7 @@ export class DiceTable {
   }
 
   /** Play a pre-simulated throw for the dice in `result.tracks`; they stay at their final pose. */
-  play(result: SimResult, opts: { rate?: number; onFrame?: () => void; onRoll?: (level: number) => void; onImpact?: (i: { strength: number; kind: "floor" | "wall" | "die"; x: number }) => void; onDone: () => void }): () => void {
+  play(result: SimResult, opts: { rate?: number; rateAt?: (progress: number) => number; onFrame?: () => void; onRoll?: (level: number) => void; onImpact?: (i: { strength: number; kind: "floor" | "wall" | "die"; x: number }) => void; onDone: () => void }): () => void {
     this.warmUp();
     applyPendingFxTier(); // a quality change measured on earlier throws takes effect between animations
     const trailMs = fxTierParams().trailMs;
@@ -697,6 +697,10 @@ export class DiceTable {
     const started = performance.now();
     let last = started,
       lastRoll = started;
+    // Optional slow motion (draw reveal): playback speed varies over the throw. The frames are the same
+    // pre-simulated ones, so only timing changes — never where a die lands or which face is up.
+    let clock = 0,
+      played = 0;
     this.frameTimes = [];
     const q0 = new THREE.Quaternion(),
       q1 = new THREE.Quaternion();
@@ -715,7 +719,14 @@ export class DiceTable {
       this.frameTimes.push(now - last);
       last = now;
       // rAF timestamps can be a hair earlier than performance.now() at start: never go below frame 0.
-      const f = Math.max(0, Math.min(result.frameCount - 1, ((now - started) / 1000) * result.fps * rate));
+      let f: number;
+      if (opts.rateAt) {
+        const elapsed = Math.max(0, now - started);
+        const dt = Math.min(100, Math.max(0, elapsed - clock));
+        clock = elapsed;
+        played = Math.min(result.frameCount - 1, played + (dt / 1000) * result.fps * rate * Math.max(0.05, opts.rateAt(played / Math.max(1, result.frameCount - 1))));
+        f = played;
+      } else f = Math.max(0, Math.min(result.frameCount - 1, ((now - started) / 1000) * result.fps * rate));
       const i = Math.floor(f),
         a = f - i,
         j = Math.min(result.frameCount - 1, i + 1);
