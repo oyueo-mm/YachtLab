@@ -1689,7 +1689,9 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
     if (!this.walletOn) return { ok: false as const, code: "ECONOMY_OFF", message: "게스트 재화는 아직 준비 중이에요." };
     const w = this.hasWallet() ? this.wallet(guestId) : null;
     const info = w?.info() ?? null;
-    return { ok: true as const, snapshot: { ...(w ? w.econ.snapshot(guestId, Date.now(), ledgerLimit) : new EconomyStore(this.noSql()).snapshot(guestId, Date.now())), guest: { state: info?.state ?? "open", retentionDays: GUEST_WALLET_POLICY.retentionDays } } };
+    // QUEST-WALLET (D-273): the wallet sheet's longer history (read only; an empty wallet below has no rows anyway)
+    if (w && ledgerLimit) return { ok: true as const, snapshot: { ...w.econ.snapshot(guestId, Date.now(), ledgerLimit), guest: { state: info?.state ?? "open", retentionDays: GUEST_WALLET_POLICY.retentionDays } } };
+    return { ok: true as const, snapshot: { ...(w ? w.econ.snapshot(guestId, Date.now()) : new EconomyStore(this.noSql()).snapshot(guestId, Date.now())), guest: { state: info?.state ?? "open", retentionDays: GUEST_WALLET_POLICY.retentionDays } } };
   }
   private noSql(): EconSql {
     return { exec: () => ({ toArray: () => [] as never[] }), transaction: (fn) => fn() };
