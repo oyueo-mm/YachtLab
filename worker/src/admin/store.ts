@@ -79,7 +79,16 @@ export type ActivityReport = {
  *    reason text at deletion and the rows go after `closedRecordMs`;
  *  - appeals of a deleted account lose their text at deletion; reports it filed lose the reporter id.
  */
-export const RETENTION = { closedRecordMs: 365 * DAY_MS, permanentSanctionMs: 365 * DAY_MS, reauthTicketMs: 2 * 60_000 } as const;
+export const RETENTION = {
+  closedRecordMs: 365 * DAY_MS, permanentSanctionMs: 365 * DAY_MS, reauthTicketMs: 2 * 60_000,
+  // NEXT-1 retention policy (docs/operations/NEXT-1-RETENTION-POLICY.md, OWNER 2026-11-29: recommended periods by default)
+  auditMs: 2 * 365 * DAY_MS, // R7 admin actions (>= the 1-year access-record minimum of the safeguards standard)
+  auditProbeMs: 365 * DAY_MS, // R8 denied sessions / shared-token rows
+  memberIdleDays: 365, // R6 member index: one year after the last active day
+  deletionsMs: 30 * DAY_MS, // R4 deletion records (was 90 days)
+  payoutRecordMs: 365 * DAY_MS, // R13 campaigns after they finished, codes after they ended
+  draftMs: 2 * 365 * DAY_MS, // R13 drafts / approvals, like the audit log
+} as const;
 
 export type Target =
   | { type: "users"; userIds: string[] }
@@ -341,8 +350,26 @@ export class AdminCore {
     this.tx(() => {
       this.sql.exec("DELETE FROM appeals WHERE sanction_id IN (SELECT id FROM sanctions WHERE purge_at IS NOT NULL AND purge_at <= ?)", now);
       this.sql.exec("DELETE FROM sanctions WHERE purge_at IS NOT NULL AND purge_at <= ?", now);
-      this.sql.exec("DELETE FROM reports WHERE reporter = 'deleted' AND status IN ('resolved', 'dismissed') AND updated_at <= ?", now - RETENTION.closedRecordMs);
-      this.sql.exec("DELETE FROM deletions WHERE deleted_at <= ?", now - 90 * DAY_MS);
+      // R11·R12: finished moderation records of every member (not only deleted accounts) go one year after they closed
+      const closed = now - RETENTION.closedRecordMs;
+      this.sql.exec("DELETE FROM reports WHERE status IN ('resolved', 'dismissed') AND updated_at <= ?", closed);
+      const ended = "purge_at IS NULL AND ((status IN ('done', 'lifted', 'expired', 'void') AND lift_sync_at IS NULL AND COALESCE(lifted_at, until, starts_at) <= ?) OR (status = 'active' AND until IS NOT NULL AND until <= ?))";
+      this.sql.exec(`DELETE FROM appeals WHERE status != 'pending' AND sanction_id IN (SELECT id FROM sanctions WHERE ${ended})`, closed, closed);
+      this.sql.exec(`DELETE FROM sanctions WHERE ${ended} AND id NOT IN (SELECT sanction_id FROM appeals)`, closed, closed);
+      // R4
+      this.sql.exec("DELETE FROM deletions WHERE deleted_at <= ?", now - RETENTION.deletionsMs);
+      // R7·R8 (T1): old audit rows only — the log stays append-only for everything younger
+      this.sql.exec("DELETE FROM audit WHERE at <= ?", now - RETENTION.auditMs);
+      this.sql.exec("DELETE FROM audit WHERE at <= ? AND (action IN ('session.denied', 'session.reauth-missing') OR actor LIKE 'token:%')", now - RETENTION.auditProbeMs);
+      // R6 (T3): a member not active for a year leaves the index (a new active day adds the row again); a sanction in force keeps it
+      this.sql.exec("DELETE FROM members WHERE last_day <= ? AND (status IN ('ok', 'warned') OR (status_until IS NOT NULL AND status_until <= ?))", kstDay(now) - RETENTION.memberIdleDays, now);
+      // R13 (T6): finished campaigns and their deliveries, ended codes and their redemptions, old decided drafts
+      const payout = now - RETENTION.payoutRecordMs;
+      this.sql.exec("DELETE FROM deliveries WHERE campaign_id IN (SELECT id FROM campaigns WHERE status IN ('sent', 'cancelled') AND scheduled_at <= ?)", payout);
+      this.sql.exec("DELETE FROM campaigns WHERE status IN ('sent', 'cancelled') AND scheduled_at <= ?", payout);
+      this.sql.exec("DELETE FROM redemptions WHERE code_id IN (SELECT id FROM codes WHERE ends_at <= ?)", payout);
+      this.sql.exec("DELETE FROM codes WHERE ends_at <= ?", payout);
+      this.sql.exec("DELETE FROM actions WHERE created_at <= ? AND status NOT IN ('pending', 'approved', 'executing') AND id NOT IN (SELECT action_id FROM campaigns)", now - RETENTION.draftMs);
       this.sql.exec("DELETE FROM admin_reauth WHERE expires <= ?", now);
     });
   }
