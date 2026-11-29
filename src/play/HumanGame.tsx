@@ -26,6 +26,8 @@ import { useHumanTurn } from "../human-turn";
 import MobileScoreSheet, { MobileScoreButton } from "../MobileScoreSheet";
 import { saveReplay } from "../replay-storage";
 import { saveLocalRecord } from "../identity/local";
+import { onlineServerUrl } from "../online/client";
+import { offlineRewardsOn, outcomeText, submitOfflineGame, takeTicket, type HeldTicket, type OfflineOutcome } from "../offline/rewards";
 import { RULES_ID } from "../identity/records";
 import { newSeed, errorText, Thinking, ErrorMessage, DecisionView } from "../ui/common";
 import { useGameSounds, useThrowGesture } from "../game-feel";
@@ -75,7 +77,10 @@ export default function HumanGame({
     return (seat === 0 ? [human, ai] : [ai, human]) as Parameters<typeof newReplay>[1];
   };
   const labels = (humanSeat === 0 ? [config.humanName, aiName] : [aiName, config.humanName]) as [string, string];
-  const [state, setState] = useState(() => createGame(newSeed(), true)),
+  // OFFLINE-I: a server ticket seeds the game when one is at hand (verified and paid after the game, never before)
+  const ticket = useRef<HeldTicket | null>(null);
+  const [offline, setOffline] = useState<OfflineOutcome | null>(null);
+  const [state, setState] = useState(() => { ticket.current = takeTicket(onlineServerUrl()); return createGame(ticket.current?.seed ?? newSeed(), true); }),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [last, setLast] = useState<Decision | null>(null);
@@ -151,6 +156,13 @@ export default function HumanGame({
         opponent: { name: aiName, kind: "ai", score: theirs, aiLevel: isPublicLevel ? difficultyLabel(algorithm as Algorithm) : algorithm },
         aiLevel: isPublicLevel ? difficultyLabel(algorithm as Algorithm) : algorithm,
       });
+      const held = ticket.current;
+      ticket.current = null;
+      if (held) {
+        setOffline({ status: "queued" });
+        const actions = updated.frames.flatMap((f) => (f.action ? [f.action] : []));
+        void submitOfflineGame(onlineServerUrl(), held, { mode: "ai", players: 2, seat: humanSeat, actions }).then(setOffline);
+      } else if (offlineRewardsOn()) setOffline({ status: "none" });
     }
     if (action.type === "roll") setRollEvent((n) => n + 1);
     if (action.type === "score") setGameFeedback(labels[before.player] + " · " + names[action.category] + " " + (next.cards[before.player][action.category] ?? 0) + "점 기록");
@@ -200,7 +212,9 @@ export default function HumanGame({
     setLast(null);
     setError("");
     const seat = resolveHumanSeat(config.first);
-    const fresh = createGame(newSeed(), true);
+    ticket.current = takeTicket(onlineServerUrl());
+    setOffline(null);
+    const fresh = createGame(ticket.current?.seed ?? newSeed(), true);
     stateRef.current = fresh;
     record.current = newReplay(fresh, seatPlayers(seat), "요트 대국", 2);
     startedAt.current = Date.now();
@@ -334,6 +348,7 @@ export default function HumanGame({
               <BrandMark /> {modelStatus} <button type="button" className="secondary" onClick={() => skipTrial.current?.()}>준비 취소</button>
             </p>}
             {busy && !modelStatus && <Thinking />}
+            {state.done && offline && <p className="offline-reward" role="status">{outcomeText(offline)}</p>}
             {state.done && resultInput && (
               <MatchResultPanel key={"result-" + record.current.metadata.id} waiting={!!celebration} input={resultInput}
                 {...(state.winner === humanSeat ? winEffect(look, record.current.metadata.id) : null)}

@@ -38,7 +38,8 @@ export const GUARDED = [
   // Payout and pricing IMPLEMENTATION: a code change here cannot be proven payout-neutral by a fingerprint
   // (independent verification of #151, H-1), so it keeps the owner's manual approval.
   /^worker\/src\/economy\.ts$/, // ledger, welcome/new-user grants, draw duplicates
-  /^src\/economy\/live\/(config|rewards|draw|catalog)\.ts$/, // match rewards, quests, achievements, prices, draw odds, price rules (H-2)
+  /^src\/economy\/live\/(config|rewards|draw|catalog|offline)\.ts$/, // match rewards, quests, achievements, prices, draw odds, price rules (H-2), offline amounts
+  /^worker\/src\/(guest-wallet|offline-play)\.ts$/, // guest wallet trust/welcome/merge rules, offline tickets and replay (PR #170 verification H-1)
   /^worker\/src\/(grants|retention)\.ts$/, // non-match grant engine, retention payouts
   /^src\/economy\/retention\/policy\.ts$/, // attendance / streak amounts
   /^worker\/src\/admin\/grant-port\.ts$/, // admin payouts
@@ -67,6 +68,7 @@ const limit = (min, max) => (v) => /^[1-9][0-9]{0,9}$/.test(v) && Number(v) >= m
  */
 export const AUTO_VARS = {
   ECONOMY: flag("on", "off"), DICE_DRAW: flag("on", "off"), RETENTION: flag("on", "off"), DAILY: flag("on", "off"),
+  GUEST_WALLET: flag("on", "off"), OFFLINE_REWARDS: flag("on", "off"),
   ADMIN_WRITES: flag("on", "off"), FEEDBACK_BOARD: flag("on", "off"), MAILBOX: flag("on", "off"), NOTICES: flag("on", "off"),
   SOCIAL_V2: flag("on", "off"), SERVER_AI: flag("on", "off"), ECONOMY_QUOTE: flag("required", "off"),
   ADMIN_REWARD_POLICY: (v) => /^[A-Za-z0-9._-]{1,40}$/.test(v),
@@ -76,7 +78,7 @@ export const AUTO_VARS = {
   ROOM_MAX_AGE_MS: limit(3_600_000, 345_600_000),
 };
 /** Payout/policy switches whose `=== "on"` meaning the policy gate relies on (policy-gate.mjs POLICY_VARS). */
-export const POLICY_SWITCHES = ["ECONOMY", "DICE_DRAW", "RETENTION", "MAILBOX", "ADMIN_WRITES", "ADMIN_REWARD_POLICY", "FEEDBACK_BOARD", "NOTICES"];
+export const POLICY_SWITCHES = ["ECONOMY", "DICE_DRAW", "RETENTION", "MAILBOX", "ADMIN_WRITES", "ADMIN_REWARD_POLICY", "FEEDBACK_BOARD", "NOTICES", "GUEST_WALLET", "OFFLINE_REWARDS"];
 /**
  * RA-SO-4: guarded LINES of otherwise automatic Worker code. The manual path protects the VALUE of security variables,
  * data-deleting switches and payout switches, and the payout engine files; but the code that reads those values (e.g.

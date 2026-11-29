@@ -36,7 +36,7 @@ const on = (get, name) => get(name) === "on";
  *  - daily: daily-content reward approval; pays only when the module itself says DAILY_REWARDS_APPROVED.
  */
 export const GROUPS = {
-  economy: { modules: ["src/economy/live/config.ts", "src/economy/live/rewards.ts", "src/economy/live/draw.ts", "src/economy/live/catalog.ts", "src/economy/live/seasons.ts"], active: () => true },
+  economy: { modules: ["src/economy/live/config.ts", "src/economy/live/rewards.ts", "src/economy/live/draw.ts", "src/economy/live/catalog.ts", "src/economy/live/seasons.ts", "src/economy/live/offline.ts"], active: () => true },
   grants: { modules: ["worker/src/grants.ts"], active: (get) => (on(get, "ECONOMY") && on(get, "RETENTION")) || on(get, "ADMIN_WRITES") },
   retention: { modules: ["src/economy/retention/policy.ts"], active: (get) => on(get, "ECONOMY") && on(get, "RETENTION") },
   daily: { modules: ["src/daily/contract.ts"], active: (_get, flag) => flag === true },
@@ -55,6 +55,8 @@ export const POLICY_VARS = {
   MAILBOX: (v) => v === "on",
   ADMIN_WRITES: (v) => v === "on",
   ADMIN_REWARD_POLICY: (v) => (v ?? "").trim() !== "",
+  GUEST_WALLET: (v) => v === "on", // guest wallet earning, shop and link (D-198; GW-P3@1)
+  OFFLINE_REWARDS: (v) => v === "on", // verified offline play rewards (D-233; OFF-O2@1)
 };
 
 /** Stable JSON: sorted keys, Sets/Maps as sorted arrays, functions and classes dropped. */
@@ -136,6 +138,7 @@ export async function policySnapshot(root = ROOT) {
     config,
     draw: { ...draw, odds: ["standard", ...Object.keys(m["src/economy/live/seasons.ts"].SEASONS)].map((p) => strippedOdds(draw.drawOdds(p))) },
     seasons: m["src/economy/live/seasons.ts"].SEASONS,
+    offline: m["src/economy/live/offline.ts"].OFFLINE,
     prices: priceProbe(catalog, config),
     probe: rewardProbe(m["src/economy/live/rewards.ts"]),
   };

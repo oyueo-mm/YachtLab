@@ -4,7 +4,8 @@
   "groups": {
     "economy": [
       { "fingerprint": "68bb76d486c1a2bc8709d49f8339c4e6a320910ca6ef5bdc7c427ce5e79d2be2", "status": "approved", "date": "2026-11-28", "by": "owner", "ref": "Baseline: live economy D-040/D-042 as released with INT-1 (main 303ced3, owner-approved INT-1 release 2026-11-28)" },
-      { "fingerprint": "aacb0d5bb506b17a36cd230438eaac41a3ec90a12f81447698cda453add982fe", "status": "approved", "date": "2026-11-29", "by": "owner", "ref": "ITEM-1B tier reassignment of 32 items, option A: prices and upgrade costs follow the new tiers, ownership and levels kept, no charge or refund, draw hand odds and cost unchanged (owner message 2026-11-28T21:14:53Z, project thread cmsg_012b5mPN1bhJJ1JNbsYDmRxeVUq18f2v4pwN4RfSLWSvk6; D-155, PR #160)" }
+      { "fingerprint": "aacb0d5bb506b17a36cd230438eaac41a3ec90a12f81447698cda453add982fe", "status": "approved", "date": "2026-11-29", "by": "owner", "ref": "ITEM-1B tier reassignment of 32 items, option A: prices and upgrade costs follow the new tiers, ownership and levels kept, no charge or refund, draw hand odds and cost unchanged (owner message 2026-11-28T21:14:53Z, project thread cmsg_012b5mPN1bhJJ1JNbsYDmRxeVUq18f2v4pwN4RfSLWSvk6; D-155, PR #160)" },
+      { "fingerprint": "9c31e2613d9bfa85ea09d4329bae1dd43901f00c322f2614bfc9c1b4b292cd0a", "status": "approved", "date": "2026-11-29", "by": "owner", "ref": "Owner adopted guest wallet GW-P3@1 and offline rewards OFF-O2@1 with 180-day guest wallet retention (owner message cmsg_012b5mPN1bhJJ1JNbsYDmRxe9QfmbypkfEaNgkVykEPd6i, 2026-11-29T04:33:53Z; D-231, D-192). Activation only after the independent verification of tickets, replay, farming, duplicate payout, wallet theft, account link and ledger integrity passes. Same live economy plus the offline amounts (src/economy/live/offline.ts: AI 4 + win 1, solo 3, local 3, 10 a day) now in the fingerprint" }
     ],
     "grants": [
       { "fingerprint": "92e06864f249f76c554822848d625eb5ce7909bfd119542ee2bd2d5cda19c204", "status": "approved", "date": "2026-11-28", "by": "owner", "ref": "Owner approved the C5-CORE real payout start (project thread message cmsg_012b5mPN1bhJJ1JNbsYDmRxeWRwTy3rLCB2AHGFWEbpCWu, 2026-11-28 21:07 UTC; amounts adopted in D-104); D-205. Supersedes the inert INT-1 baseline entry for this fingerprint (main 303ced3). Engine with the C5 sources only (attendance, activity streak, weekly streak); admin, suggestion, daily and code sources stay SOURCE_DISABLED" }
@@ -25,6 +26,12 @@
     ],
     "RETENTION": [
       { "value": "on", "date": "2026-11-28", "by": "owner", "ref": "Owner approved the C5-CORE real payout start (project thread message cmsg_012b5mPN1bhJJ1JNbsYDmRxeWRwTy3rLCB2AHGFWEbpCWu, 2026-11-28 21:07 UTC; amounts adopted in D-104); D-205" }
+    ],
+    "GUEST_WALLET": [
+      { "value": "on", "date": "2026-11-29", "by": "owner", "ref": "Owner adopted guest wallet GW-P3@1 and offline rewards OFF-O2@1 with 180-day guest wallet retention (owner message cmsg_012b5mPN1bhJJ1JNbsYDmRxe9QfmbypkfEaNgkVykEPd6i, 2026-11-29T04:33:53Z; D-231, D-192). Activation only after the independent verification of tickets, replay, farming, duplicate payout, wallet theft, account link and ledger integrity passes" }
+    ],
+    "OFFLINE_REWARDS": [
+      { "value": "on", "date": "2026-11-29", "by": "owner", "ref": "Owner adopted guest wallet GW-P3@1 and offline rewards OFF-O2@1 with 180-day guest wallet retention (owner message cmsg_012b5mPN1bhJJ1JNbsYDmRxe9QfmbypkfEaNgkVykEPd6i, 2026-11-29T04:33:53Z; D-231, D-192). Activation only after the independent verification of tickets, replay, farming, duplicate payout, wallet theft, account link and ledger integrity passes" }
     ],
     "MAILBOX": [],
     "ADMIN_WRITES": [],

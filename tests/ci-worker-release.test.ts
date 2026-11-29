@@ -46,7 +46,7 @@ describe("release plan", () => {
     expect(planRelease(["worker/wrangler.toml"], inputs, () => ({ before: null, after: 'name = "x"\n' }))).toMatchObject({ kind: "manual" });
   });
   it("D-143: payout/pricing implementation, admin roles and the approval ledger stay manual; other economy code is automatic", () => {
-    const manual = ["worker/src/economy.ts", "src/economy/live/config.ts", "src/economy/live/catalog.ts", "src/economy/live/rewards.ts", "src/economy/live/draw.ts", "worker/src/grants.ts", "worker/src/retention.ts", "src/economy/retention/policy.ts", "worker/src/admin/grant-port.ts", "src/daily/contract.ts", "worker/src/admin/roles.ts"];
+    const manual = ["worker/src/economy.ts", "src/economy/live/config.ts", "src/economy/live/catalog.ts", "src/economy/live/rewards.ts", "src/economy/live/draw.ts", "worker/src/grants.ts", "worker/src/retention.ts", "src/economy/retention/policy.ts", "worker/src/admin/grant-port.ts", "src/daily/contract.ts", "worker/src/admin/roles.ts", "worker/src/guest-wallet.ts", "worker/src/offline-play.ts", "src/economy/live/offline.ts"];
     for (const f of manual) expect(planRelease([f], [...inputs, f]), f).toMatchObject({ kind: "manual", guarded: [f] });
     for (const f of ["src/economy/live/content-items.ts", "src/economy/live/seasons.ts", "worker/src/admin/api.ts", "worker/src/daily-api.ts"]) expect(planRelease([f], [...inputs, f], plain), f).toMatchObject({ kind: "auto", guarded: [] });
     // a ledger entry is an approval: it is released only through the owner's manual approval (#151 verification M-1)
@@ -107,7 +107,7 @@ describe("release plan", () => {
     }
   });
   it("every guarded pattern matches a real Worker input (no dead entries)", async () => {
-    expect(GUARDED).toHaveLength(8);
+    expect(GUARDED).toHaveLength(9);
     const real = await workerInputs();
     for (const re of GUARDED) expect(real.some((f: string) => re.test(f)), String(re)).toBe(true);
   }, 60_000);
@@ -340,7 +340,7 @@ describe("policy gate (D-143)", () => {
   });
   it("canonical JSON ignores key order and functions, and orders sets", () => {
     expect(canonical({ b: 1, a: new Set(["y", "x"]), f: () => 1 })).toBe(canonical({ a: new Set(["x", "y"]), b: 1 }));
-    expect(Object.keys(POLICY_VARS).sort()).toEqual(["ADMIN_REWARD_POLICY", "ADMIN_WRITES", "DICE_DRAW", "ECONOMY", "FEEDBACK_BOARD", "MAILBOX", "NOTICES", "RETENTION"]);
+    expect(Object.keys(POLICY_VARS).sort()).toEqual(["ADMIN_REWARD_POLICY", "ADMIN_WRITES", "DICE_DRAW", "ECONOMY", "FEEDBACK_BOARD", "GUEST_WALLET", "MAILBOX", "NOTICES", "OFFLINE_REWARDS", "RETENTION"]);
   });
 });
 

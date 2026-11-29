@@ -2,6 +2,7 @@ import type { RoomSettings } from "./room";
 import { validateNickname } from "../identity/nickname";
 import type { OnlineAction } from "./protocol";
 import { authHeader, session } from "../identity/account-client";
+import { guest } from "../identity/local";
 import type { PlayerView } from "./server-engine";
 import type { AiSeat, ApiError, HoldState, JoinResponse, LobbyState, RematchOp, RematchState, RoomSummary, SeriesSummary, ServerMessage, SpectateState } from "./wire";
 import type { PublicLook } from "../economy/live/catalog";
@@ -183,19 +184,29 @@ async function call<T>(base: string, path: string, body?: unknown): Promise<T> {
   return data as T;
 }
 /** A friend room for 2..20 players (the host picks the size; 2 = the classic 1:1 room). */
-export const createRoom = (base: string, name: string, maxPlayers = 2, settings?: RoomSettings) => call<JoinResponse>(base, "/api/rooms", { name, maxPlayers, settings });
-export const joinRoom = (base: string, code: string, name: string) => call<JoinResponse>(base, `/api/rooms/${code}/join`, { name });
+export const createRoom = (base: string, name: string, maxPlayers = 2, settings?: RoomSettings) => call<JoinResponse>(base, "/api/rooms", { name, maxPlayers, settings, ...guestSeat(base) });
+export const joinRoom = (base: string, code: string, name: string) => call<JoinResponse>(base, `/api/rooms/${code}/join`, { name, ...guestSeat(base) });
+/**
+ * GUEST-I: a signed-out player's seat proves this browser's guest key (request BODY only, never the URL), so the
+ * server-verified result goes to the guest wallet. Sent only to a server that offers the guest wallet.
+ */
+export function guestSeat(base: string): { guestKey?: string } {
+  return !session() && knownFeatures.get(base)?.guestWallet ? { guestKey: guest().key } : {};
+}
 export const roomSummary = (base: string, code: string) => call<RoomSummary>(base, `/api/rooms/${code}`);
 
 /* ------------------------------------------------------------- features / public spectating ------------------------------------------------------------- */
 
-export type Features = { quickMatch: boolean; publicSpectate: boolean; signIn: boolean; serverAi?: boolean; economy?: boolean; createSettings?: boolean; defaultTurnTimeoutMs?: number | null; backgroundMatch?: boolean; activity?: boolean; friendPublicSpectate?: boolean; /** INT-1: SOC-1 social v2 (Worker SOCIAL_V2). Missing (older Worker) = off. */ socialV2?: boolean };
+export type Features = { /** GUEST-I / OFFLINE-I (Worker GUEST_WALLET / OFFLINE_REWARDS). Missing = off. */ guestWallet?: boolean; offlineRewards?: boolean; quickMatch: boolean; publicSpectate: boolean; signIn: boolean; serverAi?: boolean; economy?: boolean; createSettings?: boolean; defaultTurnTimeoutMs?: number | null; backgroundMatch?: boolean; activity?: boolean; friendPublicSpectate?: boolean; /** INT-1: SOC-1 social v2 (Worker SOCIAL_V2). Missing (older Worker) = off. */ socialV2?: boolean };
 const featureCache = new Map<string, Promise<Features>>();
+/** Resolved answers (for synchronous checks such as `guestSeat`). */
+const knownFeatures = new Map<string, Features>();
 /** What the server offers. An older server (or the local Node dev server) answers 404: friend play only. */
 export function serverFeatures(base: string): Promise<Features> {
   let p = featureCache.get(base);
   if (!p) {
     p = call<Features>(base, "/api/features").catch(() => ({ quickMatch: false, publicSpectate: false, signIn: false }));
+    void p.then((f) => knownFeatures.set(base, f));
     featureCache.set(base, p);
   }
   return p;
@@ -306,7 +317,7 @@ export class QuickMatch {
       ws.send(JSON.stringify({
         t: this.pending.cancelling && this.background ? "cancel" : "queue",
         name: this.pending.name, ticket: this.pending.ticket, device: deviceId(), spectate: this.pending.spectate,
-        ...(this.auth ? { session: this.auth } : {}),
+        ...(this.auth ? { session: this.auth } : guestSeat(this.base)),
         ...(this.background ? { v: 2 } : {}),
       }));
       this.alive = setInterval(() => {
