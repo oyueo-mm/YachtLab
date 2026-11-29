@@ -7,9 +7,11 @@
   "status": "review",
   "thread": "모바일 상점·상품 상세 개선",
   "branch": "claude/project-thread-9balp9",
-  "prs": [],
-  "head": null,
-  "last_success_step": "구현과 로컬 시험(tsc, vitest 1203, 상점 관련 Playwright, 새 mobile-shop.spec 8개)",
+  "prs": [
+    180
+  ],
+  "head": "c495d4b",
+  "last_success_step": "PR #180 생성(구현 커밋 c495d4b), 로컬 시험 통과",
   "tests": [
     {
       "name": "tsc --noEmit",
@@ -64,11 +66,13 @@
     }
   ],
   "next_steps": [
-    "PR 생성, CI 확인, 검증 요청"
+    "CI ci-result 확인",
+    "모바일 회귀 검증 스레드 독립 검증",
+    "동결 해제 후 병합"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T06:58:21Z"
+  "updated_at": "2026-11-29T06:59:04Z"
 }
