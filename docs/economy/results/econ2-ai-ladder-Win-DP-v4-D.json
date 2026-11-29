@@ -1,0 +1,55 @@
+{
+ "algorithm": "Win DP v4-D",
+ "games": 1000,
+ "seedBase": 72000000,
+ "tiers": {
+  "beginner": {
+   "scoreRate": 0.0965,
+   "ci95": [
+    0.07832119560231408,
+    0.11467880439768592
+   ],
+   "winRate": 0.094,
+   "drawRate": 0.005,
+   "humanMean": 128.809,
+   "aiMean": 190.554,
+   "aiMsPerGame": 25.617357071000228
+  },
+  "casual": {
+   "scoreRate": 0.2165,
+   "ci95": [
+    0.19105422526524563,
+    0.24194577473475437
+   ],
+   "winRate": 0.214,
+   "drawRate": 0.005,
+   "humanMean": 150.267,
+   "aiMean": 192.523,
+   "aiMsPerGame": 21.10817775899936
+  },
+  "intermediate": {
+   "scoreRate": 0.3315,
+   "ci95": [
+    0.30235730916972786,
+    0.3606426908302722
+   ],
+   "winRate": 0.33,
+   "drawRate": 0.003,
+   "humanMean": 169.575,
+   "aiMean": 190.774,
+   "aiMsPerGame": 18.945293105999365
+  },
+  "strong": {
+   "scoreRate": 0.4455,
+   "ci95": [
+    0.4148195962416597,
+    0.4761804037583403
+   ],
+   "winRate": 0.441,
+   "drawRate": 0.009,
+   "humanMean": 186.194,
+   "aiMean": 193.793,
+   "aiMsPerGame": 13.266801014000347
+  }
+ }
+}
