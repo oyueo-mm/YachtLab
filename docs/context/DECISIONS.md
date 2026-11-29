@@ -1292,6 +1292,7 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 - **전수 조사:** 모든 브랜치 1,333개 커밋 중 허용 목록 밖은 이 2개뿐(과거 Codex 2개는 D-146 이전 신원으로 기록).
 - **결정:** 기록은 재작성하지 않는다(OWNER 지시, main 보호). 두 커밋은 `scripts/ci/commit-authors.json`의 `historical`에 남기고, `.mailmap`으로 로컬 git 도구에서는 Claude로 표시한다(GitHub 표시는 바뀌지 않는다). PR CI(`scope` 단계 → `ci-result`)가 PR 범위의 작성자·커미터·`Co-authored-by` 트레일러 이메일을 허용 목록(Claude, GitHub 웹 병합, Actions 봇, OWNER — OWNER 개인 주소는 SHA-256으로만, noreply 주소는 OWNER 숫자 ID로 고정)과 대조해 다르면 실패한다. 규칙은 AGENTS §5·LESSONS L-10.
 - **근거:** 가역적이고 기존 보호 장치를 바꾸지 않으며, 귀속 오류가 main에 들어가기 전에 막는다. GitHub의 Contributors 표시를 지우려면 기록 재작성이 필요해 하지 않는다.
+- **종료(2026-11-29 09:18 UTC):** OWNER가 GitHub Settings에서 직접 확인 — 외부 협업자 0명, Deploy keys 0개, 낯선 항목 없음. 조사 종료. 기록은 재작성하지 않고 #177 검사를 유지한다. 새 이상 징후가 없으면 추가 조사·OWNER 확인 요청은 하지 않는다.
 
 ## D-263. 기기 기록(AI·1인·로컬 다인전)은 버튼 없이 자동으로 계정에 동기화한다 (2026-11-29, NEXT-1 추가 §3, REC-SYNC)
 
