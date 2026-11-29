@@ -203,7 +203,7 @@ describe("상품·가격·장착 검증", () => {
     expect(upgradeCost(itemById("chat.nice")!, 1)).toBeNull();
     expect([4, 5, 6, 7, 8].map((n) => slotPrice("emote", n, "coins"))).toEqual([500, 1000, 1500, 2500, null]);
     expect(slotPrice("chat", 6, "gems")).toBe(25);
-    for (const i of ITEMS) if (i.tier === "mythic") expect(i.acquisition).toBe("either");
+    for (const i of ITEMS) if (i.tier === "mythic" && i.id !== "board.aurora") expect(i.acquisition).toBe("either"); // board.aurora: 보석 전용 한정 유지 (ITEM-2, D-340)
   });
 
   it("주사위 테마는 눈과 면의 명도 대비가 충분하다(판독성)", () => {

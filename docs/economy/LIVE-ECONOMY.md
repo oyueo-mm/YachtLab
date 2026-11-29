@@ -101,6 +101,8 @@
 | 특수 연출 | 황금 꽃가루(전설, Lv.3: 승리 카드 → 반짝임 → 전용 효과음) |
 | 칭호 | 새내기 요트러(일반·코인), 주사위 장인(고급), 업적 전용 4종(특수) |
 
+등급 재조정 이력: [ITEM-TIER-1B](ITEM-TIER-1B.md)(32종, D-155), [ITEM-TIER-2](ITEM-TIER-2.md)(주사위 오로라·심연 → 신화, 벚꽃 → 전설, 보드판 오로라 → 신화(보석 전용 유지), 벚꽃길 → 전설; D-340~D-344).
+
 ## 6. 원장 (`worker/src/economy.ts`, 계정별 SQLite DO `UserStore`)
 
 - 테이블: `econ`(잔액 정수·`CHECK ≥ 0`, 슬롯, 장착, 진행 상태 JSON), `ledger`(event_id 기본키, 증감, 잔액 추적, `funding`=`play`(유료 `paid` 자리만 마련), 설정 버전), `inventory`(아이템·해금 단계·획득 경로).
