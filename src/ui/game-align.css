@@ -29,12 +29,16 @@
 .app-shell.shell-game .game-grid > .game-left > .game-board {
   order: 0;
 }
-.app-shell.shell-game .game-grid > .game-left > .game-tools {
+/* Portrait phones: the 점수 기록 button stays right under the board, before the tools (MOBILE). */
+.app-shell.shell-game .game-grid > .game-left > .mobile-score-button {
   order: 1;
+}
+.app-shell.shell-game .game-grid > .game-left > .game-tools {
+  order: 2;
   margin: 10px 0 0;
 }
 .app-shell.shell-game .game-grid > .game-left > :is(.game-feedback, [role="alert"]) {
-  order: 2;
+  order: 3;
 }
 
 /* ---- online table: symmetric player chips ---- */
