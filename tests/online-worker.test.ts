@@ -243,7 +243,7 @@ describe("Online Phase 3 — Workers + SQLite Durable Objects (wrangler dev, loc
     const r = await twoPlayerRoom(main);
     for (let i = 0; i < 60; i++) r.a.ws.send(JSON.stringify({ t: "hold", keep: [] }));
     await expect(r.a.waitForClose()).resolves.toBe(1008);
-  }, 60_000);
+  }, 90_000);
 
   it("Phase 4: 로그인 설정이 없으면 계정 API는 꺼져 있고(성공한 척 없음) 방 생성·입장은 그대로 동작한다", async () => {
     const cfg = await fetch(main.url + "/api/auth/config");

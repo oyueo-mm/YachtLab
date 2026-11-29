@@ -209,7 +209,8 @@ test("뽑기: 독립 화면에 비용·횟수·등급별 확률, 결과 공개�
   await expect(page.getByRole("heading", { name: "뽑기", level: 1 })).toBeVisible();
   const intro = page.locator(".draw-intro");
   await expect(intro).toContainText("250코인");
-  await expect(intro).toContainText("하루 5회");
+  await expect(intro).toContainText("횟수 제한 없음");
+  await expect(page.locator(".draw-left")).toHaveCount(0);
   await expect(intro).toContainText("중복 25코인");
   await expect(page.getByRole("list", { name: "등급별 확률" })).toContainText("0.077%"); // mythic = yacht 6/7776
   await page.getByRole("button", { name: "250코인으로 1회 뽑기" }).click();

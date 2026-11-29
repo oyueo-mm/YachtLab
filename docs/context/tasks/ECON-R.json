@@ -4,12 +4,14 @@
   "goal": "ECONOMY-2 재화 지급 확대: 오프라인 난이도 보상·퀘스트 확장·일일 경기 보너스·업적·강화 지원을 묶은 패키지 4종(KEEP/CONS/BAL/AGG)을 30/90/180/365일 시뮬레이션과 악용 상한으로 비교한 결정 보고서 1개. OWNER 채택 전 운영 활성화 없음",
   "cycle": "NEXT-2",
   "track": "ECON-R",
-  "status": "in_progress",
+  "status": "done",
   "thread": "재화 지급 확대 정책 연구",
   "branch": "claude/project-thread-k83l1j",
-  "prs": [],
-  "head": null,
-  "last_success_step": "BAL 구현(M3i-W30@3·OFF-O3@1·AR-1·오늘의 경기 보너스 화면) 커밋 c92849b, 전체 npm test 통과",
+  "prs": [
+    217
+  ],
+  "head": "88f2842",
+  "last_success_step": "PR #217 독립 검증 통과·병합(88f2842), 수동 Worker 배포는 병합 스레드 담당",
   "tests": [
     {
       "name": "econ2-ai-ladder (Random·PPO·Greedy·Win DP v4-D 1,000경기/단계, Expectimax 400)",
@@ -37,12 +39,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "ACHIEVE-2 업적 연결 커밋 합류(같은 브랜치)",
-    "독립 검증",
-    "병합 스레드 병합",
-    "OWNER 승인 수동 Worker 배포(#208·관리자 플래그와 묶음, ADMIN_REWARD_POLICY=AR-1)"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "오프라인 난이도 보상은 모든 주장이 위조라고 보고 가격을 매긴다",
@@ -90,20 +87,12 @@
       "item": "지급 패키지 채택(BAL)",
       "state": "approved",
       "ref": "D-220"
-    },
-    {
-      "item": "수동 Worker 배포(policy-approvals 제안 항목 승인)",
-      "state": "pending",
-      "ref": "D-219"
     }
   ],
-  "next_steps": [
-    "업적 연결 커밋 합류 후 PR 생성",
-    "총괄에 독립 검증 요청"
-  ],
+  "next_steps": [],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T16:12:20Z"
+  "updated_at": "2026-11-29T22:29:03Z"
 }

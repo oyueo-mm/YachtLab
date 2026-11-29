@@ -46,7 +46,7 @@ export function dailyAdminRoutes(deps: DailyAdminDeps): DailyAdminRoute[] {
       path: /^\/api\/admin\/daily\/puzzle$/,
       permission: "content.write",
       write: true,
-      highRisk: false,
+      highRisk: true, // withdraws or restores a public puzzle at once (#235)
       action: "daily.puzzle",
       // withdraw (disabled: true, default) or restore (disabled: false) one scheduled puzzle
       async handle({ body }) {

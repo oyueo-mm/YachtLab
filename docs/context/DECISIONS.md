@@ -1943,3 +1943,7 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 ## D-451. 관리자 화면은 Worker 자체 주소 `/admin/`에서 컴파일 번들로 제공한다(엄격 CSP). `/api/admin/*`과 관리자 세션은 같은 origin 요청만 받고 그 밖은 CORS 없는 404(OPTIONS 포함), RP ID는 Worker 호스트. 게임 사이트 `#admin`은 안내만 한다. (2026-11-29, ADMIN-2, #228)
 
 **상태: 적용(PR).** 원문은 `docs/context/tasks/ADMIN-2.json`과 PR #228 본문.
+
+## D-339. 뽑기 하루 5회 제한을 없앤다(코인이 있는 만큼). 배포 순서는 Pages 먼저: 페이지는 변경 전 Worker의 확률 버전을 인식해 그 버전과 남은 횟수 표시를 Worker 배포까지 유지한다(그 사이 `ODDS_CHANGED`로 뽑기가 막히지 않음). 새 draw 지문은 OWNER 승인 수동 배포로 승인된다. (2026-11-29, ECON-R, #234)
+
+**상태: 적용(PR).** 원문은 PR #234 본문.

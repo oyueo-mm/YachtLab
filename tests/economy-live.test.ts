@@ -1,4 +1,4 @@
-import { DRAW_COST, DRAW_DAILY_LIMIT, DRAW_TIERS, DUPLICATE_COINS, drawItems, enumerateDrawHands } from "../src/economy/live/draw";
+import { DRAW_COST, DRAW_TIERS, DUPLICATE_COINS, drawItems, enumerateDrawHands } from "../src/economy/live/draw";
 import { SEASONS } from "../src/economy/live/seasons";
 import { describe, expect, it, vi } from "vitest";
 import { DatabaseSync } from "node:sqlite";
@@ -491,11 +491,20 @@ describe("족보 뽑기와 시즌·전체 교체", () => {
       expect(store.draw(U, "standard", "season-first", start).ok).toBe(false);
       const duplicate = store.draw(U, "christmas-2026", "season-second", start);
       expect(duplicate.ok && duplicate.receipt.duplicateCoins).toBe(DUPLICATE_COINS);
-      for (let i = 2; i < DRAW_DAILY_LIMIT; i++) expect(store.draw(U, "christmas-2026", "additional-" + i, start).ok).toBe(true);
-      expect(store.draw(U, "christmas-2026", "over-limit", start).ok).toBe(false);
-      expect(store.drawStatus(start).remaining).toBe(0);
+      // No daily limit: more than 5 draws in one day succeed while coins last; the draw after the coins run out fails.
+      const PLAYED = 8;
+      for (let i = 2; i < PLAYED; i++) expect(store.draw(U, "christmas-2026", "additional-" + i, start).ok).toBe(true);
+      expect(store.drawStatus(start)).not.toHaveProperty("remaining");
       const drawn = store.snapshot(U, start);
-      expect(drawn.wallet.coins - achCoins(drawn)).toBe(2400 - DRAW_DAILY_LIMIT * DRAW_COST + (DRAW_DAILY_LIMIT - 1) * DUPLICATE_COINS);
+      expect(drawn.wallet.coins - achCoins(drawn)).toBe(2400 - PLAYED * DRAW_COST + (PLAYED - 1) * DUPLICATE_COINS);
+      let extra = 0;
+      while (store.draw(U, "christmas-2026", "drain-" + extra, start).ok && extra < 60) extra++;
+      expect(extra).toBeGreaterThan(0);
+      expect(extra).toBeLessThan(60);
+      expect(store.draw(U, "christmas-2026", "no-coins", start)).toMatchObject({ ok: false, code: "INSUFFICIENT" });
+      const coinsBefore = store.snapshot(U, start).wallet.coins;
+      expect(store.draw(U, "christmas-2026", "additional-2", start)).toMatchObject({ ok: true, duplicate: true });
+      expect(store.snapshot(U, start).wallet.coins).toBe(coinsBefore);
       expect(store.draw(U, "christmas-2026", "season-first", end).ok).toBe(true);
       expect(store.draw(U, "christmas-2026", "season-after", end).ok).toBe(false);
       expect(store.setLoadout(U, { ...DEFAULT_LOADOUT, dice: "dice.christmas" }, end).ok).toBe(true);

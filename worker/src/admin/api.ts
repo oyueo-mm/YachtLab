@@ -490,6 +490,7 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
     const rw = /^\/api\/admin\/rewards\/(rw_[a-z0-9]{16,20})\/(cancel|retry)$/.exec(path);
     if (rw) {
       const denied = need("rewards.write"); if (denied) return denied;
+      const stale = fresh(); if (stale) return stale;
       const r = await audited<{ ok: boolean }>(rw[2] === "cancel" ? "cancelCampaign" : "retryFailed", [rw[1], now], "reward." + rw[2], "ok", rw[1]);
       if (rw[2] === "retry") await b.admin.schedule();
       return reply(r.ok ? 200 : 400, r);
@@ -516,12 +517,14 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
     const deact = /^\/api\/admin\/codes\/(cd_[a-z0-9]{16})\/deactivate$/.exec(path);
     if (deact) {
       const denied = need("codes.write"); if (denied) return denied;
+      const stale = fresh(); if (stale) return stale;
       const r = await audited<{ ok: boolean; code?: string; message?: string }>("setCodeStatus", [deact[1], "inactive"], "code.deactivate", "ok", deact[1]);
       return r.ok ? reply(200, r) : fail(400, r.code ?? "FAILED", r.message ?? "처리하지 못했어요.");
     }
 
     if (path === "/api/admin/notices") {
       const denied = need("notices.write"); if (denied) return denied;
+      const stale = fresh(); if (stale) return stale; // a published notice is public at once
       const r = await audited<{ ok: true; id: string } | { ok: false; code: string; message: string }>("saveNotice", [input, actor, now], "notice.save", "ok", "", { status: input.status === "published" ? "published" : "draft", important: !!input.important });
       if (!r.ok) return fail(400, r.code, r.message);
       return reply(200, r);
@@ -529,6 +532,7 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
     const endN = /^\/api\/admin\/notices\/(nt_[a-z0-9]{16})\/end$/.exec(path);
     if (endN) {
       const denied = need("notices.write"); if (denied) return denied;
+      const stale = fresh(); if (stale) return stale;
       const r = await audited<{ ok: boolean }>("endNotice", [endN[1], actor, now], "notice.end", "ok", endN[1]);
       return reply(r.ok ? 200 : 404, r);
     }
@@ -536,6 +540,7 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
     const rep = /^\/api\/admin\/reports\/(rp_[a-z0-9]{16})$/.exec(path);
     if (rep) {
       const denied = need("reports.write"); if (denied) return denied;
+      const stale = fresh(); if (stale) return stale;
       const r = await audited<{ ok: boolean; code?: string; message?: string }>("updateReport", [rep[1], input.status, input.note, now], "report.update", "ok", rep[1], { status: input.status });
       return r.ok ? reply(200, r) : fail(400, r.code ?? "FAILED", r.message ?? "");
     }
@@ -547,6 +552,7 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
       const target = await b.user(checked.payload.userId).me().catch(() => null);
       if (!target) return fail(404, "NOT_FOUND", "계정을 찾을 수 없어요.");
       if (checked.payload.kind === "warning") {
+        const stale = fresh(); if (stale) return stale; // applied at once, no approval step
         // the mildest sanction: recorded and notified at once (still audited, still needs ADMIN_WRITES)
         const id = "sn_" + crypto.randomUUID().replace(/-/g, "").slice(0, 16);
         await audit("sanction.warning", "started", checked.payload.userId, { id }); // ADM-2: effect in the account object
@@ -560,6 +566,7 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
     const lift = /^\/api\/admin\/sanctions\/(sn_[a-z0-9]{16})\/lift$/.exec(path);
     if (lift) {
       const denied = need("sanctions.write"); if (denied) return denied;
+      const stale = fresh(); if (stale) return stale;
       const r = await liftSanction(b, lift[1], actor, cleanText(input.reason, 500) || "운영자 해제", now, { role, client: b.client, action: "sanction.lift" });
       return r.ok ? reply(200, r) : fail(r.code === "LIFT_PENDING" ? 502 : 400, r.code, r.message);
     }
@@ -568,6 +575,7 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
     if (ap) {
       const denied = need("reports.write"); if (denied) return denied;
       if (input.status === "accepted" && !can(role, "sanctions.write")) return deny("sanctions.write");
+      const stale = fresh(); if (stale) return stale; // an accepted appeal lifts the sanction and notifies the member
       const r = await audited<{ ok: true; appeal: { sanction_id: string; user_id: string } } | { ok: false; code: string; message: string }>("answerAppeal", [ap[1], input.status, input.answer, actor, now], "appeal.answer", "ok", ap[1], { status: input.status });
       if (!r.ok) return fail(400, r.code, r.message);
       let lifted = false;
@@ -580,6 +588,7 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
     if (msg) {
       const onlyHide = Object.keys(input).every((k) => k === "hidden");
       const denied = need(onlyHide ? "reports.write" : "suggestions.write"); if (denied) return denied;
+      const stale = fresh(); if (stale) return stale; // the answer and status are public at once, like a notice
       await audit("suggestion.moderate", "started", msg[1]); // ADM-2: the board is another object — intent first
       const r = await b.board.op<{ ok: true; suggestion: { status: string } } | { ok: false; code: string; message: string }>("moderate", msg[1], actor, input, now);
       if (!r.ok) {

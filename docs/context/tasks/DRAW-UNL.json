@@ -1,0 +1,56 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DRAW-UNL",
+  "goal": "뽑기 하루 5회 제한 폐지(일반·시즌 뽑기, 비용·확률·중복 보상·시즌 기간 유지), 경제·Workers Free 영향 검증",
+  "cycle": "NEXT-2",
+  "track": "ECON-R",
+  "status": "in_progress",
+  "thread": "뽑기 하루 횟수 제한 없애기",
+  "branch": "claude/project-thread-k83l1j",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현·시험(npm test 1,462개 통과), policy-gate draw 제안 항목",
+  "tests": [
+    {
+      "name": "npm test 전체",
+      "result": "pass"
+    },
+    {
+      "name": "draw-unlimited 시뮬레이션(400명×365일, BAL 수입)",
+      "result": "pass"
+    },
+    {
+      "name": "뽑기 관련 Playwright(ui2-shop·onboarding-shop·int1-ui2-c5·price-snap·confirm-dialog)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "독립 검증",
+    "병합 스레드 병합",
+    "OWNER 승인 수동 Worker 배포(관리자 활성화 배포와 묶음)"
+  ],
+  "decisions": [
+    {
+      "what": "구 Worker 확률표 버전(하루 한도 포함)을 화면이 알아보고 그 버전과 남은 횟수를 그대로 쓴다",
+      "why": "Pages가 Worker 수동 배포보다 먼저 나가는 동안 뽑기가 막히지 않게",
+      "ref": "D-339"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "뽑기 하루 제한 폐지(draw 지문)",
+      "state": "pending",
+      "ref": "D-219"
+    }
+  ],
+  "next_steps": [
+    "PR 생성",
+    "총괄에 독립 검증 요청"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-29T22:28:57Z"
+}

@@ -25,6 +25,13 @@
         "date": "2026-11-29",
         "by": "claude",
         "ref": "Proposed by Claude (D-219): split of the owner-approved economy policy aacb0d5bb506 (PR #160) / 9c31e2613d9b (PR #170, D-231) into rewards / draw / catalog with the same content at main a3e15a6. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint"
+      },
+      {
+        "fingerprint": "489befae682fcb4b2fd866191611f128b96f3062689b1c9456a5f48eb4e1d1a5",
+        "status": "proposed",
+        "date": "2026-11-29",
+        "by": "claude",
+        "ref": "Proposed by Claude (D-219): owner request to remove the 5-per-day draw limit (project message cmsg_012b5mPN1bhJJ1JNbsYDmRxeJ76hvEpFmS7xGwSYZ7wJaL, 2026-11-29T21:59:54Z). Standard and season pools; cost 250, odds, duplicate 25 and season windows unchanged; idempotency, quote checks and the per-user rate limit unchanged. Evidence: scripts/economy/draw-unlimited.ts (docs/economy/results/draw-unlimited.json). Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint"
       }
     ],
     "grants": [

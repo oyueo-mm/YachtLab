@@ -70,11 +70,11 @@ describe("ADMIN-1 AdminExtensionRoute 계약", () => {
     return { route, ctx: { url, match: route.path.exec(url.pathname)!, body, actor: "u_" + "A".repeat(22), now: T0 } };
   };
 
-  it("통계는 stats.read 읽기, 퍼즐 내리기·복구는 content.write 쓰기(감사 action daily.puzzle)", () => {
+  it("통계는 stats.read 읽기, 퍼즐 내리기·복구는 content.write 쓰기·재인증 필요(감사 action daily.puzzle)", () => {
     expect(report).toMatchObject({ method: "GET", permission: "stats.read", write: false });
     expect(report.auditRead).toBeFalsy();
     expect(report.path.test("/api/admin/daily")).toBe(true);
-    expect(puzzle).toMatchObject({ method: "POST", permission: "content.write", write: true, highRisk: false, action: "daily.puzzle" });
+    expect(puzzle).toMatchObject({ method: "POST", permission: "content.write", write: true, highRisk: true, action: "daily.puzzle" });
     expect(puzzle.path.test("/api/admin/daily/puzzle")).toBe(true);
     expect(puzzle.path.test("/api/admin/daily/puzzle/x")).toBe(false);
   });
