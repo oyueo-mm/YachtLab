@@ -31,21 +31,35 @@ export const WORKER_EXTRA_INPUTS = ["worker/wrangler.toml", "worker/tsconfig.jso
 /** Added only when the bundle contains npm packages (today it bundles none: the lock only pins the toolchain). */
 export const PACKAGE_INPUTS = ["package-lock.json", "package.json"];
 
-/** Inputs whose change needs a reviewed manual release (D-100, narrowed by D-143). */
+/** Inputs whose change needs a reviewed manual release (D-100, narrowed by D-143 and D-219). */
 export const GUARDED = [
-  /^worker\/wrangler\.toml$/, // bindings, DO migrations, security vars; allow-listed [vars] edits are released automatically
+  /^worker\/wrangler\.toml$/, // bindings, DO migrations, security vars; plain [vars] edits are released automatically
   /^worker\/src\/admin\/roles\.ts$/, // admin roles and permissions (who may approve payouts) — permission change
-  // Payout and pricing IMPLEMENTATION: a code change here cannot be proven payout-neutral by a fingerprint
-  // (independent verification of #151, H-1), so it keeps the owner's manual approval.
+  // Payout IMPLEMENTATION (#151 H-1, PR #171 verification H-1): a code change here can change what is paid without
+  // changing a policy fingerprint (e.g. a new grant in economy.ts, a reward rule outside the probe's range, a removed
+  // limit), so automatic verification cannot make it safe: it keeps the owner's manual approval (D-219).
   /^worker\/src\/economy\.ts$/, // ledger, welcome/new-user grants, draw duplicates
-  /^src\/economy\/live\/(config|rewards|draw|catalog|offline)\.ts$/, // match rewards, quests, achievements, prices, draw odds, price rules (H-2), offline amounts
-  /^worker\/src\/(guest-wallet|offline-play)\.ts$/, // guest wallet trust/welcome/merge rules, offline tickets and replay (PR #170 verification H-1)
   /^worker\/src\/(grants|retention)\.ts$/, // non-match grant engine, retention payouts
-  /^src\/economy\/retention\/policy\.ts$/, // attendance / streak amounts
   /^worker\/src\/admin\/grant-port\.ts$/, // admin payouts
+  /^src\/economy\/live\/rewards\.ts$/, // match rewards, quests, achievements
+  /^src\/economy\/retention\/policy\.ts$/, // attendance / streak amounts
   /^src\/daily\/contract\.ts$/, // daily reward approval
+  // D-219 (owner 2026-11-29): pricing and catalog code (live/config, catalog, draw, seasons, content items) is released
+  // automatically after independent verification and CI; prices are recorded by the catalog fingerprint.
 ];
-/** The policy approval ledger (D-143): a change to it is itself an approval, so it is released only by the owner. */
+/**
+ * D-219: payout code behind a payout switch is guarded only while that switch is on (in the active release or in
+ * this commit). While it is off the code cannot pay, so it is released automatically (PR #171 verification H-1).
+ */
+export const SWITCHED_GUARDS = [
+  { file: /^worker\/src\/guest-wallet\.ts$/, switches: ["GUEST_WALLET", "OFFLINE_REWARDS"] }, // guest wallet trust/welcome/merge
+  { file: /^worker\/src\/offline-play\.ts$/, switches: ["OFFLINE_REWARDS"] }, // offline tickets and replay
+  { file: /^src\/economy\/live\/offline\.ts$/, switches: ["OFFLINE_REWARDS"] }, // offline amounts
+];
+/**
+ * The policy approval ledger (D-143). D-219: a change to it is no longer a guarded input; each entry must carry owner
+ * approval evidence instead (policy-trust.mjs), so editing the ledger alone approves nothing.
+ */
 export const LEDGER_PATH = "docs/operations/policy-approvals.json";
 
 export const WRANGLER = "worker/wrangler.toml";
@@ -56,6 +70,8 @@ export const WRANGLER = "worker/wrangler.toml";
 export const GUARDED_VARS = ["ALLOWED_ORIGINS", "APP_URL", "ADMIN_APPROVAL", "DAILY_SECRET_FROM", "FRIEND_RESIDUE_CLEANUP"];
 // D-143 names any variable containing KEY (RA-SO-4: was only `_KEY$|^KEY_`); OIDC/ISSUER cover the sign-in issuer.
 const SECRET_LIKE = /SECRET|TOKEN|PASSWORD|CREDENTIAL|PRIVATE|KEY|ACCOUNT|AUTH|ORIGIN|URL|CLEANUP|DELETE|PURGE|WIPE|ERASE|RESIDUE|CLIENT|OIDC|ISSUER/;
+/** D-219 (PR #171 verification L-2): an UNKNOWN variable named like a permission or bypass is never automatic. */
+const PERMISSION_LIKE = /ADMIN|ROLE|OWNER|PERMISSION|BYPASS|SKIP|ALLOW/;
 /** Worker secrets set in the Cloudflare dashboard (never in wrangler.toml). */
 export const KNOWN_SECRETS = ["ADMIN_ACCOUNTS", "AUTH_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "DAILY_SECRET", "DAILY_SECRET_PREVIOUS"];
 const flag = (...values) => (v) => values.includes(v);
@@ -109,6 +125,8 @@ export function guardedLinesChanged(before, after) {
 }
 const SOURCE = /\.(ts|tsx|js|mjs|cjs|mts|cts)$/;
 
+/** D-219: a value a new plain variable may take automatically (flags, modes, small numbers, short ids). */
+const PLAIN_VALUE = /^[A-Za-z0-9._:-]{0,64}$/;
 const PLAIN_VAR = /^([A-Z][A-Z0-9_]*) = "([^"\\]*)"$/;
 
 /** Strict reading of wrangler.toml: everything outside `[vars]` as text, and the plain `[vars]` entries. null = unreadable. */
@@ -166,8 +184,10 @@ export function configChange(before, after) {
   // releases run `wrangler deploy --keep-vars`: a variable removed from the file stays live, so a removal is manual
   const removed = names.filter((k) => !b.vars.has(k));
   if (removed.length) return { kind: "guarded", vars: names, migrations, reason: `variables removed (${removed.join(", ")}); --keep-vars keeps them live` };
-  const outside = names.filter((k) => !AUTO_VARS[k]?.(b.vars.get(k)));
-  if (outside.length) return { kind: "guarded", vars: names, migrations, reason: `variables outside the automatic allow-list or its bounds (${outside.join(", ")})` };
+  // D-219: allow-listed flags and limits keep their rules; any OTHER plain variable (not security-like, a short plain
+  // value) may be added or changed automatically. Policy switches are checked against the ledger as well.
+  const outside = names.filter((k) => (AUTO_VARS[k] ? !AUTO_VARS[k](b.vars.get(k)) : !PLAIN_VALUE.test(b.vars.get(k)) || KNOWN_SECRETS.includes(k) || PERMISSION_LIKE.test(k)));
+  if (outside.length) return { kind: "guarded", vars: names, migrations, reason: `variables outside the automatic rules or their bounds (${outside.join(", ")})` };
   if (migrations.length) return { kind: "migration", vars: names, migrations };
   if (names.length === 0) return { kind: "same", vars: [], migrations: [] };
   return { kind: "vars", vars: names, migrations: [] };
@@ -273,11 +293,26 @@ export async function workerInputs(root = ROOT) {
  * @returns {{ kind: "none" | "auto" | "manual", worker: string[], guarded: string[], vars: string[], migrations: string[] }}
  */
 export function planRelease(changed, inputs, readConfig) {
-  const set = new Set([...inputs, LEDGER_PATH]);
+  const set = new Set(inputs);
   const worker = changed.filter((f) => set.has(f));
   const vars = [], migrations = [];
+  let switchOn = null; // lazily: is any of these switches on before or after (unreadable ⇒ on, fail closed)
+  const switched = (names) => {
+    if (!readConfig) return true;
+    try {
+      switchOn ??= (() => {
+        const { before, after } = readConfig(WRANGLER);
+        const b = tomlVars(before), a = tomlVars(after);
+        return (name) => !b || !a || b.get(name) === "on" || a.get(name) === "on";
+      })();
+    } catch {
+      return true;
+    }
+    return names.some((n) => switchOn(n));
+  };
   const guarded = worker.filter((f) => {
-    if (f === LEDGER_PATH) return true;
+    const sw = SWITCHED_GUARDS.find((g) => g.file.test(f));
+    if (sw && switched(sw.switches)) return true;
     if (!GUARDED.some((re) => re.test(f))) {
       if (!SOURCE.test(f)) return false;
       if (!readConfig) return true; // RA-SO-4: cannot compare the guarded lines (fail closed)
@@ -342,22 +377,28 @@ export function releaseRun(message) {
 }
 
 /**
- * D-215: the files that decide whether and how a release happens. The automatic path releases only while each of
- * them is byte-identical to the commit of the last owner-approved manual release, so a commit cannot change the
- * approval ledger or weaken a gate and release itself in the same run.
+ * D-215/D-219: the files that decide whether and how a release happens (the trust boundary). The automatic path
+ * releases only while each of them is byte-identical to the commit of the last owner-approved manual release, so a
+ * commit cannot weaken a gate and release itself in the same run. The approval ledger is no longer one of them
+ * (D-219): its entries need owner approval evidence of their own (policy-trust.mjs).
  */
 export const RELEASE_CONTROLS = [
-  LEDGER_PATH,
   "scripts/ci/auto-deploy-online-worker.mjs",
   "scripts/ci/deploy-online-worker.mjs",
   "scripts/ci/worker-release-plan.mjs",
   "scripts/ci/worker-release-lock.mjs",
   "scripts/ci/policy-gate.mjs",
+  "scripts/ci/policy-trust.mjs",
+  "scripts/ci/policy-approval.mjs",
   "scripts/ci/worker-artifact.mjs",
   "scripts/ci/worker-public-checks.mjs",
   "scripts/ci/release-review.mjs",
+  "scripts/ci/release-controls.mjs",
+  "scripts/ci/workers-plan.mjs",
+  "scripts/ci/classify-changes.mjs",
   ".github/workflows/deploy-online-worker-auto.yml",
   ".github/workflows/deploy-online-worker.yml",
+  ".github/workflows/policy-approval.yml",
 ];
 
 if (import.meta.url === `file://${process.argv[1]}`) {

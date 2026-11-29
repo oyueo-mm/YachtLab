@@ -2,6 +2,8 @@
  * D-215: the public (credential-free) checks of the live service, shared by the release step, the lock
  * reconciliation and the scheduled status check. Each reads only public endpoints.
  */
+import { classify } from "./classify-changes.mjs";
+
 export const WORKER_URL = "https://yachtlab-online.hoho96385210.workers.dev";
 export const PAGES_URL = "https://oyueo-mm.github.io/YachtLab/version.json";
 
@@ -39,3 +41,21 @@ export async function livePagesBuild(read = readJson) {
   const body = await read(`${PAGES_URL}?t=${Date.now()}`, { "Cache-Control": "no-cache" });
   return typeof body?.build === "string" ? body.build : "";
 }
+
+/**
+ * D-219: whether the live Pages build serves the site of `head`. It does when it is `head` itself, or an earlier main
+ * commit whose diff to `head` is documentation only: a docs-only push skips the Pages deploy (D-061), so waiting for a
+ * build of `head` would never end (the #188 stop of run 46248004951). `git` runs git and returns {status, stdout}.
+ */
+export function pagesMatches(git, build, head) {
+  if (typeof build !== "string" || !/^[0-9a-f]{7,40}-[0-9a-z]+$/.test(build)) return false;
+  const prefix = build.split("-")[0];
+  if (head.startsWith(prefix)) return true;
+  const resolved = git("rev-parse", "--verify", "--quiet", `${prefix}^{commit}`);
+  const pages = resolved.status === 0 ? resolved.stdout.trim() : "";
+  if (!/^[0-9a-f]{40}$/.test(pages) || !pages.startsWith(prefix) || git("merge-base", "--is-ancestor", pages, head).status !== 0) return false;
+  const diff = git("diff", "--no-renames", "--name-only", pages, head);
+  const files = diff.status === 0 ? diff.stdout.split("\n").filter(Boolean) : [];
+  return files.length > 0 && classify(files) === "docs";
+}
+
