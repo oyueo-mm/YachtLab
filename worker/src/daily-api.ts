@@ -1,7 +1,8 @@
 import { addDays, closesAt, dayPhase, DAILY_EPOCH, DAILY_RULES, daysBetween, isDailyDate, kstDate } from "../../src/daily/calendar";
 import { commitmentOf } from "../../src/daily/tape";
 import { toHex } from "../../src/daily/sha256";
-import { boardName, type BoardEntry, type Visibility } from "../../src/daily/ranking";
+import { boardName, isVisibility, pageParams, withRanks, type BoardEntry, type RankedEntry, type Visibility } from "../../src/daily/ranking";
+import type { BoardKind } from "./daily";
 import { grade, questionOf, type Puzzle, type PuzzleBank, type PuzzleKey, type PuzzleResult } from "../../src/daily/puzzles/types";
 import { NO_DAILY_REWARDS, type DailyAdminReport } from "../../src/daily/contract";
 import type { AttemptView, DailyError, Mode } from "./daily";
@@ -42,7 +43,7 @@ export type DailyUserApi = {
   dailyLog(date: string): Promise<unknown>;
   dailyPracticeLeft(date: string): Promise<number>;
   /** SEC-1 2차 INT-5: the five reads of GET /api/daily/today in one call (optional for test fakes). */
-  dailyToday?(date: string, puzzleIds: string[]): Promise<{ official: AttemptView | null; practice: AttemptView | null; practiceLeft: number; puzzleResults: PuzzleResult[]; visibility: Visibility }>;
+  dailyToday?(date: string, puzzleIds: string[]): Promise<{ official: AttemptView | null; practice: AttemptView | null; practiceLeft: number; puzzleResults: PuzzleResult[]; visibility: Visibility; extra1?: AttemptView | null; extra2?: AttemptView | null }>;
 };
 /** INT-5: puzzle withdrawals change rarely; one board read per isolate per date per FLAGS_CACHE_MS. */
 const FLAGS_CACHE_MS = 30_000;
@@ -58,9 +59,9 @@ async function cachedFlags(board: DailyBoardApi, date: string, now: number) {
 /** Admin writes clear this isolate's copy at once (other isolates follow within FLAGS_CACHE_MS). */
 export const forgetDailyFlags = (date: string) => void flagCache.delete(date);
 export type DailyBoardApi = {
-  page(offset: number, limit: number): Promise<{ total: number; entries: (BoardEntry & { rank: number })[] }>;
-  entriesFor(ids: string[]): Promise<(BoardEntry & { rank: number })[]>;
-  total(): Promise<number>;
+  page(offset: number, limit: number, kind?: BoardKind): Promise<{ total: number; entries: (BoardEntry & { rank: number })[] }>;
+  entriesFor(ids: string[], kind?: BoardKind): Promise<(BoardEntry & { rank: number })[]>;
+  total(kind?: BoardKind): Promise<number>;
   stats(): Promise<ReturnType<import("./daily").DailyBoardCore["stats"]>>;
   puzzleAnswered(id: string, correct: boolean): Promise<void>;
   puzzleFlags(): Promise<Record<string, boolean>>;
@@ -71,6 +72,8 @@ export type DailyDeps = {
   /** Worker secret for a date (dailySecrets: dated rotation). */
   secretFor(date: string): string;
   now(): number;
+  /** DAILY-2 (C안): `DAILY_RANKING="on"` — rankings and extra attempts. Off = D-141 behaviour (410 RANKING_REMOVED). */
+  ranking?: boolean;
   /** `suspended`: INT-1 — a suspended account may read but never play, answer or change settings (no C5 activity). */
   me(): Promise<{ userId: string; suspended?: boolean } | null>;
   user(id: string): DailyUserApi;
@@ -81,7 +84,7 @@ export type DailyDeps = {
 };
 
 const fail = (deps: DailyDeps, status: number, code: string, message: string, extra: Record<string, unknown> = {}) => deps.reply(status, { error: { code, message }, ...extra });
-const MODES: readonly Mode[] = ["official", "practice"];
+const MODES: readonly Mode[] = ["official", "practice", "extra1", "extra2"];
 
 /* -------------------------------------------------------------------- puzzles -------------------------------------------------------------------- */
 /**
@@ -114,6 +117,21 @@ export function puzzleById(id: string): Puzzle | null {
 export const puzzleRunway = (today: string) => Math.max(0, daysBetween(today, lastScheduledDate()));
 const keyView = (k: PuzzleKey) => ({ best: k.best, values: k.values, unit: k.unit, explanation: k.explanation, ...(k.expected ? { expected: k.expected } : {}), model: k.model });
 
+/* ---------------------------------------------------------------- ranking cache ---------------------------------------------------------------- */
+const pageCache = new Map<string, { at: number; value: { total: number; entries: (BoardEntry & { rank: number })[] } }>();
+async function cachedPage(deps: DailyDeps, date: string, kind: BoardKind, offset: number, limit: number) {
+  const key = `${kind}:${date}:${offset}:${limit}`;
+  const ttl = dayPhase(date, deps.now()) === "closed" ? 300_000 : 15_000;
+  const hit = pageCache.get(key);
+  if (hit && deps.now() - hit.at < ttl) return hit.value;
+  const value = await deps.board(date).page(offset, limit, kind);
+  pageCache.set(key, { at: deps.now(), value });
+  if (pageCache.size > 500) for (const [k, v] of pageCache) if (deps.now() - v.at > 300_000) pageCache.delete(k);
+  return value;
+}
+const publicEntry = (e: BoardEntry & { rank: number }, me?: string): RankedEntry => ({ rank: e.rank, nickname: e.nickname, score: e.score, finishedAt: e.finishedAt, yacht: e.yacht, bonus: e.bonus, ...(me && e.userId === me ? { me: true as const } : {}) });
+const kindParam = (v: unknown): BoardKind => (v === "best" ? "best" : "first");
+
 /*
  * D-141 (owner decision, 2026-11-28): 오늘의 요트 is a NON-competitive daily content. Everyone still gets the same
  * dice, one official attempt per account per day, personal score and history — but there is no ranking: no
@@ -140,17 +158,17 @@ export async function handleDailyRoute(request: Request, url: URL, deps: DailyDe
     const me = await deps.me();
     const flags = await cachedFlags(deps.board(today), today, Date.now());
     const puzzles = puzzlesOf(today).filter((p) => !flags[p.id]).map((p) => ({ id: p.id, level: p.level, kind: p.kind, title: p.title }));
-    const base = { now, date: today, rules: DAILY_RULES, phase: dayPhase(today, now), closesAt: closesAt(today), nextDate: addDays(today, 1), commitment: commitmentOf(key), puzzles, epoch: DAILY_EPOCH };
+    const base = { now, date: today, rules: DAILY_RULES, phase: dayPhase(today, now), closesAt: closesAt(today), nextDate: addDays(today, 1), commitment: commitmentOf(key), puzzles, epoch: DAILY_EPOCH, ranking: !!deps.ranking };
     if (!me) return deps.reply(200, { ...base, me: null }, "private, max-age=30");
     const u = deps.user(me.userId);
     if (u.dailyToday) {
       const t = await u.dailyToday(today, puzzles.map((p) => p.id));
-      return deps.reply(200, { ...base, me: { official: t.official, practice: t.practice, practiceLeft: t.practiceLeft, puzzleResults: t.puzzleResults, visibility: t.visibility } }, "private, no-store");
+      return deps.reply(200, { ...base, me: { official: t.official, practice: t.practice, practiceLeft: t.practiceLeft, puzzleResults: t.puzzleResults, visibility: t.visibility, extra1: t.extra1 ?? null, extra2: t.extra2 ?? null } }, "private, no-store");
     }
     const [official, practice, practiceLeft, results, visibility] = await Promise.all([
       u.dailyAttempt(today, "official"), u.dailyAttempt(today, "practice"), u.dailyPracticeLeft(today), u.dailyPuzzleResults(puzzles.map((p) => p.id)), u.dailyVisibility(),
     ]);
-    return deps.reply(200, { ...base, me: { official, practice, practiceLeft, puzzleResults: results, visibility } }, "private, no-store");
+    return deps.reply(200, { ...base, me: { official, practice, practiceLeft, puzzleResults: results, visibility, extra1: null, extra2: null } }, "private, no-store");
   }
 
   if (path === "/api/daily/reveal" && method === "GET") {
@@ -165,7 +183,27 @@ export async function handleDailyRoute(request: Request, url: URL, deps: DailyDe
   }
 
   // D-141: the competitive ranking is gone (both the public and the friends list); old pages get a clear 410
-  if ((path === "/api/daily/ranking" || path === "/api/daily/ranking/friends") && method === "GET") return fail(deps, 410, "RANKING_REMOVED", RANKING_REMOVED);
+  if ((path === "/api/daily/ranking" || path === "/api/daily/ranking/friends") && method === "GET" && !deps.ranking) return fail(deps, 410, "RANKING_REMOVED", RANKING_REMOVED);
+
+  // DAILY-2 (C안, OWNER 11-29): two boards per day — "first" (first official result) and "best" (best of official + extra attempts)
+  if (path === "/api/daily/ranking" && method === "GET") {
+    const date = dateParam(url.searchParams.get("date") ?? today);
+    if (!date) return fail(deps, 404, "NOT_FOUND", "없는 날짜예요.");
+    if (deps.limited("daily-rank:" + (await deps.clientKey()), 60)) return fail(deps, 429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
+    const kind = kindParam(url.searchParams.get("kind"));
+    const { offset, limit } = pageParams(url.searchParams.get("offset") ?? 0, url.searchParams.get("limit") ?? 20);
+    const me = await deps.me();
+    const page = await cachedPage(deps, date, kind, offset, limit);
+    const hidden = new Set(me ? await deps.user(me.userId).dailyHidden() : []);
+    const entries = page.entries.filter((e) => (e.visibility === "public" || e.userId === me?.userId) && !hidden.has(e.userId)).map((e) => publicEntry(e, me?.userId));
+    const mine = me ? (await deps.board(date).entriesFor([me.userId], kind))[0] : undefined;
+    if (mine && !entries.some((e) => e.me) && mine.rank >= offset + 1 && (mine.rank <= offset + limit || entries.length < limit)) {
+      entries.push(publicEntry(mine, me!.userId));
+      entries.sort((x, y) => x.rank - y.rank || x.finishedAt - y.finishedAt);
+    }
+    return deps.reply(200, { date, kind, rules: DAILY_RULES, final: dayPhase(date, now) === "closed", total: page.total, offset, limit, entries, me: mine ? publicEntry(mine, me!.userId) : null, hiddenCount: page.entries.length - entries.length },
+      me ? "private, no-store" : `public, max-age=${dayPhase(date, now) === "closed" ? 300 : 15}`);
+  }
 
 
   if (path === "/api/daily/puzzles" && method === "GET") {
@@ -228,7 +266,26 @@ export async function handleDailyRoute(request: Request, url: URL, deps: DailyDe
   }
 
   // D-141: ranking visibility has nothing left to control
-  if (path === "/api/daily/visibility" && method === "POST") return fail(deps, 410, "RANKING_REMOVED", RANKING_REMOVED);
+  if (path === "/api/daily/ranking/friends" && method === "GET") {
+    const date = dateParam(url.searchParams.get("date") ?? today);
+    if (!date) return fail(deps, 404, "NOT_FOUND", "없는 날짜예요.");
+    const kind = kindParam(url.searchParams.get("kind"));
+    const [friends, hidden] = await Promise.all([u.dailyFriendIds(), u.dailyHidden()]);
+    const hide = new Set(hidden);
+    const ids = [me.userId, ...friends.filter((id) => !hide.has(id)).slice(0, 300)];
+    const rows = (await deps.board(date).entriesFor(ids, kind)).filter((e) => e.userId === me.userId || e.visibility !== "private");
+    const ranked = withRanks(rows.map((e) => ({ ...e, globalRank: e.rank })));
+    return deps.reply(200, { date, kind, final: dayPhase(date, now) === "closed", entries: ranked.map((e) => ({ ...publicEntry(e, me.userId), globalRank: e.globalRank })), friends: friends.length }, "private, no-store");
+  }
+
+  if (path === "/api/daily/visibility" && method === "POST") {
+    if (!deps.ranking) return fail(deps, 410, "RANKING_REMOVED", RANKING_REMOVED);
+    const input = await readJson();
+    if (!isVisibility(input.visibility)) return fail(deps, 400, "INVALID_COMMAND", "공개 범위를 다시 골라 주세요.");
+    const v = await u.dailyVisibility(input.visibility);
+    await Promise.all([today, addDays(today, -1)].map((d) => deps.board(d).setVisibility(me.userId, v))).catch(() => undefined);
+    return deps.reply(200, { visibility: v });
+  }
 
 
   if ((path === "/api/daily/start" || path === "/api/daily/play") && method === "POST") {

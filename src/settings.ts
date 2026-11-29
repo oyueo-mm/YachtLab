@@ -22,14 +22,18 @@ export type Settings = {
   diceQuality: DiceQuality;
   /** Show other players' showy item effects (animations, nickname effects) and their item sounds. */
   opponentFx: boolean;
+  /** MOBILE-2: phone portrait game screen. "basic" is the roomy default; "compact" fits dice and scoreboard on one screen. */
+  portraitLayout: PortraitLayout;
 };
+export type PortraitLayout = "basic" | "compact";
+export const portraitLayouts: readonly PortraitLayout[] = ["basic", "compact"];
 export type FxQuality = "auto" | "high" | "low";
 export const fxQualities: readonly FxQuality[] = ["auto", "high", "low"];
 export type DiceQuality = "auto" | "3d-high" | "3d" | "2.5d";
 export const diceQualities: readonly DiceQuality[] = ["auto", "3d-high", "3d", "2.5d"];
 
 export const SETTINGS_KEY = "yachtlab.settings.v1";
-export const defaultSettings: Settings = { muted: false, sfx: true, volume: 0.7, bgm: true, bgmVolume: 0.3, fxQuality: "auto", shortcuts: true, reducedEffects: false, diceQuality: "auto", opponentFx: true };
+export const defaultSettings: Settings = { muted: false, sfx: true, volume: 0.7, bgm: true, bgmVolume: 0.3, fxQuality: "auto", shortcuts: true, reducedEffects: false, diceQuality: "auto", opponentFx: true, portraitLayout: "basic" };
 
 function sanitize(raw: unknown): Settings {
   const value = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
@@ -46,6 +50,7 @@ function sanitize(raw: unknown): Settings {
     reducedEffects: typeof value.reducedEffects === "boolean" ? value.reducedEffects : defaultSettings.reducedEffects,
     diceQuality: diceQualities.includes(value.diceQuality as DiceQuality) ? (value.diceQuality as DiceQuality) : defaultSettings.diceQuality,
     opponentFx: typeof value.opponentFx === "boolean" ? value.opponentFx : defaultSettings.opponentFx,
+    portraitLayout: portraitLayouts.includes(value.portraitLayout as PortraitLayout) ? (value.portraitLayout as PortraitLayout) : defaultSettings.portraitLayout,
   };
 }
 
@@ -65,7 +70,10 @@ export const getSettings = () => current;
 
 /** "효과 줄이기" mirrored on <html> so pure-CSS cosmetic motion (names, frames, bubbles) can stop too. */
 const syncRoot = () => {
-  if (typeof document !== "undefined") document.documentElement.toggleAttribute("data-fx-reduced", current.reducedEffects);
+  if (typeof document !== "undefined") {
+    document.documentElement.toggleAttribute("data-fx-reduced", current.reducedEffects);
+    document.documentElement.dataset.portraitLayout = current.portraitLayout;
+  }
 };
 syncRoot();
 /** Hidden tab: <html data-tab-hidden> lets the pure-CSS cosmetic loops pause (they resume with the tab). */

@@ -28,7 +28,8 @@ export type ClientMessage =
   /** The player changed what they wear: re-read it from the account (never taken from the client). */
   | { t: "look" }
   /** After a match: ask for / take back / turn down a rematch in the same room. */
-  | { t: "rematch"; op: RematchOp }
+  /** `m` (ADDENDUM-3): the finished match the page is answering; a request of an older match is refused. */
+  | { t: "rematch"; op: RematchOp; m?: string }
   /** Leave a finished room for good (no rematch with this seat any more). */
   | { t: "bye" }
   /** Player: allow or stop spectators for this room (needs every seated player's consent). */
@@ -110,7 +111,17 @@ export type RoomSummary = { code: string; status: MatchStatus; seats: number; pl
  * browser can no longer go back in (left, freed, forfeited, bad token); `left` = the request gave the seat up.
  * A room that no longer exists answers 404 ROOM_NOT_FOUND.
  */
-export type SeatCheck = { code: string; status: MatchStatus; seat: "active" | "gone"; left: boolean };
+export type SeatCheck = {
+  code: string;
+  status: MatchStatus;
+  seat: "active" | "gone";
+  left: boolean;
+  /**
+   * ROOM-RECOVERY (ADDENDUM-3): should a page holding this seat go straight back in? True for a waiting room, a match
+   * this seat still plays, and a finished match where this seat asked for a rematch. Missing (older server) = no.
+   */
+  resume?: boolean;
+};
 export type LobbyState = {
   hostId: string | null;
   ready: Record<string, boolean>;
@@ -162,7 +173,8 @@ export function parseClientMessage(data: string): ClientMessage | null {
       return { t: "look" };
     case "rematch":
       if (raw.op !== "request" && raw.op !== "cancel" && raw.op !== "decline" && raw.op !== "start") return null;
-      return { t: "rematch", op: raw.op };
+      if (raw.m !== undefined && (typeof raw.m !== "string" || raw.m.length > 64)) return null;
+      return { t: "rematch", op: raw.op, ...(raw.m !== undefined ? { m: raw.m as string } : {}) };
     case "bye":
       return { t: "bye" };
     case "ready":

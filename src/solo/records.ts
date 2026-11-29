@@ -67,6 +67,8 @@ export type SoloStats = {
   /** Average of the last 10 games (null with fewer than 3). */
   recentAverage: number | null;
   yachts: number;
+  /** SOLO-2: how many games set a new personal best over the previous best (the first game is a first record, not a break). */
+  recordBreaks: number;
   bonusRate: number | null;
   distribution: { label: string; count: number }[];
   /** Oldest first, at most 30. */
@@ -77,12 +79,14 @@ export function soloStats(records: SoloRecord[]): SoloStats {
   const sorted = [...records].sort((a, b) => a.endedAt - b.endedAt);
   const n = sorted.length;
   let best: SoloRecord | null = null;
+  let breaks = 0;
   let sum = 0;
   let yachts = 0;
   let bonuses = 0;
   const counts: number[] = SOLO_BUCKETS.map(() => 0);
   for (const r of sorted) {
     sum += r.score;
+    if (best && r.score > best.score) breaks++;
     if (!best || r.score > best.score) best = r;
     if ((r.card.yacht ?? 0) > 0) yachts++;
     if (bonus(r.card) > 0 || upper(r.card) >= 63) bonuses++;
@@ -97,6 +101,7 @@ export function soloStats(records: SoloRecord[]): SoloStats {
     average: n ? sum / n : null,
     recentAverage: last.length >= 3 ? last.reduce((a, r) => a + r.score, 0) / last.length : null,
     yachts,
+    recordBreaks: breaks,
     bonusRate: n ? bonuses / n : null,
     distribution: SOLO_BUCKETS.map((b, i) => ({ label: b.label, count: counts[i] })),
     recent: sorted.slice(-30).map((r) => ({ score: r.score, at: r.endedAt })),

@@ -76,3 +76,9 @@ export function dailyStreak(dates: readonly string[], today: string): number {
   }
   return n;
 }
+
+/** DAILY-2: the day named by a shared link (`?daily=YYYY-MM-DD`), or null when absent or not a real date. */
+export function sharedDailyDate(search: string): string | null {
+  const v = new URLSearchParams(search).get("daily");
+  return isDailyDate(v) ? v : null;
+}

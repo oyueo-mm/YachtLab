@@ -1,0 +1,30 @@
+/*
+ * MOBILE-2 · 세로 컴팩트 배치 (opt-in: 설정 > 화면 > 세로 화면 배치).
+ * Phone portrait only. Pure CSS on <html data-portrait-layout="compact"> — no state, no re-mount, so switching in the
+ * middle of a game never touches the match. The default ("basic") is untouched.
+ * Goal: dice tray, roll button and as much of the scoreboard as fits on one screen (see docs/context/MOBILE-PORTRAIT-OPTIONS.md).
+ */
+@media (max-width: 760px) and (orientation: portrait) {
+  html[data-portrait-layout="compact"] .app-shell.shell-game .main { padding: 6px 8px calc(16px + env(safe-area-inset-bottom)); }
+  html[data-portrait-layout="compact"] .app-shell.shell-game .game-board { padding: 8px 8px 10px; }
+  html[data-portrait-layout="compact"] .app-shell.shell-game .game-board > .physical-dice {
+    height: clamp(210px, 30dvh, 280px);
+    margin: 2px 0 8px;
+  }
+  html[data-portrait-layout="compact"] .app-shell .roll-button { min-height: 46px; }
+  html[data-portrait-layout="compact"] .game-left > .score-summary { margin-bottom: 4px; padding-bottom: 4px; gap: 4px; }
+  html[data-portrait-layout="compact"] .game-left > .score-summary strong { font-size: 18px; }
+  html[data-portrait-layout="compact"] .quick-picks { gap: 4px; }
+  html[data-portrait-layout="compact"] .quick-pick { min-height: 40px; }
+  /* the scoreboard itself is tappable: the "점수 기록" sheet button is redundant here */
+  html[data-portrait-layout="compact"] .game-left > .mobile-score-button { display: none; }
+  html[data-portrait-layout="compact"] .first-turn-guide { display: none; }
+  /* denser scoreboard rows (touch targets stay ≥ 32px; scoring is a deliberate tap on the row) */
+  html[data-portrait-layout="compact"] .multi-scoreboard :is(th, td) { height: 31px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+  html[data-portrait-layout="compact"] .multi-scoreboard thead th { height: auto; padding: 4px 2px; }
+  html[data-portrait-layout="compact"] .multi-scoreboard .section-row th { height: 20px !important; }
+  html[data-portrait-layout="compact"] .multi-scoreboard .bonus-row :is(th, td) { height: 34px; }
+  html[data-portrait-layout="compact"] .multi-scoreboard tbody th .category-label { font-size: 12px; }
+  html[data-portrait-layout="compact"] .multi-scoreboard tbody th :is(.category-pattern, .category-help) { display: none; }
+  html[data-portrait-layout="compact"] .multi-scoreboard .score-option { min-height: 26px !important; margin-top: 0 !important; margin-bottom: 0 !important; padding-top: 2px; padding-bottom: 2px; }
+}

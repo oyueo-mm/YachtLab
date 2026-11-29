@@ -265,7 +265,7 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
             </MobileScoreSheet>
           )}
           {error && <p role="alert" className="error">{error}</p>}
-          {!state.done && gap !== null && state.round >= 2 && <p className="solo-pace">개인 최고와 차이 {gap >= 0 ? "+" : ""}{gap}점 (현재까지 기록한 점수 기준)</p>}
+          {!state.done && gap !== null && state.round >= 2 && <p className="solo-pace">{gap > 0 ? "개인 최고를 넘었어요! " : ""}개인 최고와 차이 {gap >= 0 ? "+" : ""}{gap}점 (현재까지 기록한 점수 기준{gap > 0 ? ", 끝까지 마쳐야 최고 기록으로 확정" : ""})</p>}
         </div>
         <div className="multi-scores solo-scores">
           <MultiScoreboard state={state} labels={[name]} select={canAct ? recordScore : undefined} />

@@ -457,20 +457,36 @@ export class OnlineRoom {
    * ("bye"), a watching member stops watching. A match in progress is never left this way (no silent forfeit):
    * the player goes back in and resigns from the board. Nothing about other seats is revealed.
    */
-  seatCheck(token: unknown, leave: boolean): Promise<{ seat: "active" | "gone"; status: MatchStatus; left: boolean }> {
+  seatCheck(token: unknown, leave: boolean): Promise<{ seat: "active" | "gone"; status: MatchStatus; left: boolean; resume?: boolean }> {
     return this.serial(async () => {
       const playerId = this.closed ? null : await this.authenticate(token);
       if (!playerId) return { seat: "gone" as const, status: this.state.status, left: false };
-      if (!leave) return { seat: "active" as const, status: this.state.status, left: false };
+      const active = () => ({ seat: "active" as const, status: this.state.status, left: false, resume: this.resumeFor(playerId) });
+      if (!leave) return active();
       if (this.isWatcher(playerId)) await this.leaveAsWatcher(playerId);
       else if (this.state.status === "finished") await this.bye(playerId);
       else if (this.state.status === "lobby") {
         const r = await this.run(playerId, { commandId: `leave-${this.state.version}-${playerId}`, action: { type: "leave" } });
-        if (!r.ok) return { seat: "active" as const, status: this.state.status, left: false };
+        if (!r.ok) return active();
         if (!r.duplicate) await this.afterLeave(playerId);
-      } else return { seat: "active" as const, status: this.state.status, left: false };
+        // ADDENDUM-3: a leave that crossed a rematch which already started never forfeits it silently (the page
+        // stays in the room and the player resigns from the board).
+      } else return active();
       return { seat: "gone" as const, status: this.state.status, left: true };
     });
+  }
+
+  /**
+   * ROOM-RECOVERY (ADDENDUM-3): should a page holding this seat go straight back into the room? A waiting room and a
+   * match the seat still plays: yes. A finished match: only while this seat's own rematch request is pending (the
+   * player was waiting for an answer), never just because a result screen was open. Watching members: no.
+   */
+  private resumeFor(playerId: string): boolean {
+    if (this.closed || this.isWatcher(playerId) || this.record.ai?.playerId === playerId) return false;
+    const status = this.state.status;
+    if (status === "lobby") return true;
+    if (status === "playing") return this.state.players.some((p) => p.playerId === playerId && p.status === "active");
+    return !!this.record.rematch?.requests.includes(playerId) && !this.rematchState().blocked;
   }
 
   /** Validate a token; returns the seat's player id if it is still in the match. */
@@ -720,6 +736,8 @@ export class OnlineRoom {
       conn.seenSeq = this.state.log.length;
       conn.send({ t: "welcome", code: this.code, playerId, view, online: this.onlinePlayers(), hold: this.currentHold(), rematch: this.rematchState(), series: this.seriesSummary(), spectate: this.spectateFor(playerId), members: this.members(), looks: this.looks(), kind: this.kind, ai: this.aiSeat(), lobby: this.lobbyState(), ...(this.kind === "friend" ? { role: watcher ? "watcher" : "player" } : {}) });
       this.broadcastPresence();
+      // BUG-REMATCH (ADDENDUM-3): a rematch everybody asked for waits until every one of them is here.
+      if (!watcher) await this.startRematchIfReady();
       return;
     }
     const playerId = conn.playerId;
@@ -737,7 +755,7 @@ export class OnlineRoom {
     }
     if (msg.t === "say") return this.say(conn, playerId, msg.id);
     if (msg.t === "look") return this.refreshLook(playerId, true, conn);
-    if (msg.t === "rematch") return this.rematch(conn, playerId, msg.op);
+    if (msg.t === "rematch") return this.rematch(conn, playerId, msg.op, msg.m);
     if (msg.t === "bye") return this.bye(playerId);
     if (msg.t === "return") return this.returnToLobby(conn, playerId);
     if (msg.t === "spectate") return this.setSpectate(conn, playerId, msg.allow, msg.visibility);
@@ -1337,9 +1355,14 @@ export class OnlineRoom {
    * Rematch in the same room (no new room, no new code, the same seat tokens): when every seated
    * player has asked, a new match with a new id starts and the other player moves first.
    */
-  private async rematch(conn: RoomConnection, playerId: string, op: RematchOp) {
+  private async rematch(conn: RoomConnection, playerId: string, op: RematchOp, matchId?: string) {
     const fail = (message: string) => conn.send({ t: "error", code: "REMATCH", message });
     if (this.state.status !== "finished") return fail("경기가 끝난 뒤에 재대결할 수 있어요.");
+    // ADDENDUM-3: a delayed or replayed answer to an older match never counts for this one.
+    if (matchId !== undefined && matchId !== this.state.matchId) {
+      fail("이전 경기의 재대결 요청이라 적용하지 않았어요.");
+      return this.broadcastRematchTo(conn);
+    }
     if (this.record.ai) return fail("AI 대전은 재대결 대신 새로 시작해 주세요.");
     const blocked = this.rematchState().blocked;
     if (blocked && (op === "request" || op === "start") && (this.state.players.length - (this.record.departed?.length ?? 0) < 2 || (this.record.matchNo ?? 1) >= ROOM_LIMITS.maxMatches)) return fail(blocked);
@@ -1354,31 +1377,63 @@ export class OnlineRoom {
     } else if (op === "start") {
       // Larger rooms: the host starts the next match with everyone who asked (at least two).
       if (this.hostId() !== playerId) return fail("방장만 바로 시작할 수 있어요.");
-      const requests = pending.requests.includes(playerId) ? pending.requests : [...pending.requests, playerId];
-      if (requests.length < 2) return fail("함께할 사람이 한 명 이상 재대결을 눌러야 해요.");
+      // Only players who asked and are here now: a request of a page that went away does not take a seat with it.
+      const online = new Set(this.onlinePlayers());
+      const asked = pending.requests.includes(playerId) ? pending.requests : [...pending.requests, playerId];
+      const requests = asked.filter((id) => online.has(id) && this.seatedPlayer(id));
+      if (requests.length < 2) return fail(asked.length >= 2 ? "재대결을 누른 사람이 지금 연결되어 있지 않아요." : "함께할 사람이 한 명 이상 재대결을 눌러야 해요.");
       return this.startRematch(requests);
     } else {
       if (!pending.requests.some((id) => id !== playerId)) return this.broadcastRematchTo(conn);
       next = { requests: [], declinedBy: playerId };
     }
     const now = this.deps.now();
-    if (now - (this.rematchAt.get(playerId) ?? -Infinity) < ROOM_LIMITS.rematchCooldownMs) return fail("잠시 후 다시 눌러 주세요.");
+    // A withdrawal is never refused for speed (a page leaving right after asking must be able to take it back);
+    // the per-match cap below still bounds request/cancel loops.
+    if (op !== "cancel" && now - (this.rematchAt.get(playerId) ?? -Infinity) < ROOM_LIMITS.rematchCooldownMs) return fail("잠시 후 다시 눌러 주세요.");
     if (this.rematchOps >= 40) return fail("재대결 요청을 너무 많이 보냈어요. 새 방을 만들어 주세요.");
     this.rematchAt.set(playerId, now);
     this.rematchOps++;
     this.rematchBlocked = null;
-    const departed = new Set(this.record.departed ?? []);
-    const everyone = this.state.players.filter((p) => !departed.has(p.playerId)).every((p) => next.requests.includes(p.playerId));
-    if (everyone && next.requests.length >= 2) return this.startRematch(next.requests);
+    if (this.rematchReady(next.requests)) return this.startRematch(next.requests);
     await this.saveRecord({ ...this.record, rematch: next });
     this.broadcastRematch();
+  }
+
+  /** A seat that is still in the room as a player (not departed, its token still works). */
+  private seatedPlayer(playerId: string): boolean {
+    return !(this.record.departed ?? []).includes(playerId) && !!this.record.credentials[playerId] && this.state.players.some((p) => p.playerId === playerId);
+  }
+
+  /**
+   * BUG-REMATCH (ADDENDUM-3): every remaining player asked AND is connected right now. A player whose page went away
+   * after asking (closed tab, lost network) keeps the request, but the match waits for them: starting it would put
+   * an absent seat (and its account reservation) into a running match that blocks their next matchmaking.
+   */
+  private rematchReady(requests: string[]): boolean {
+    const remaining = this.state.players.filter((p) => this.seatedPlayer(p.playerId)).map((p) => p.playerId);
+    const online = new Set(this.onlinePlayers());
+    return remaining.length >= 2 && requests.length >= 2 && remaining.every((id) => requests.includes(id) && online.has(id));
+  }
+
+  /** On (re)connect: start the rematch that only waited for this player. Idempotent (a started match is not finished). */
+  private async startRematchIfReady() {
+    if (this.state.status !== "finished" || this.record.ai || this.rematchState().blocked) return;
+    const requests = this.record.rematch?.requests ?? [];
+    if (this.rematchReady(requests)) await this.startRematch(requests);
   }
 
   private broadcastRematchTo(conn: RoomConnection) {
     conn.send({ t: "rematch", rematch: this.rematchState(), series: this.seriesSummary() });
   }
 
-  private async startRematch(requests: string[]) {
+  private async startRematch(asked: string[]) {
+    // Checked again right before the match exists: only seats still in the room, never a departed one.
+    const requests = asked.filter((id) => this.seatedPlayer(id));
+    if (requests.length < 2) {
+      await this.saveRecord({ ...this.record, rematch: { requests, declinedBy: null } });
+      return this.broadcastRematch();
+    }
     const joining = this.state.players.filter((p) => requests.includes(p.playerId));
     const matchNo = (this.record.matchNo ?? 1) + 1;
     const users = joining.flatMap(({ playerId }) => this.record.identities?.[playerId]?.userId ?? []);
