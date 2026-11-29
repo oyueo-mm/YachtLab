@@ -105,6 +105,8 @@ export function PhysicalDice({
   const activeFx = useRef<{ key: number; abort: () => void } | null>(null);
   /** The throw being drawn (if any): `finish` lands it at once on its final faces. */
   const throwRef = useRef<{ finish: () => void } | null>(null);
+  /** A throw replaced by the next roll before it came to rest (DICE-RECOVERY). */
+  const unlanded = useRef<{ finish: () => void } | null>(null);
   const fxNow = useScoreFx();
 
   // Size: dice scale with the board; the tray is at least ~4.7 die edges deep for clean physics.
@@ -193,6 +195,8 @@ export function PhysicalDice({
           tray.current.set(d.id, { x: dims.W / 2 + (state.order.indexOf(d.id) - 2) * gap, y: 0.5, z: dims.trayH / 2 + (i % 2 ? 0.25 : -0.25), quat: mod.uprightNear(d.value, mod.canonicalOrientation(d.value)) as Pose["quat"] });
         });
     }
+    // DICE-RECOVERY: a GPU context that does not come back (background tab, GPU reset) → 2.5D dice.
+    table.current.onContextFailure = onFailure;
     // Hit targets follow what is drawn (also while a die slides), not just where it is going.
     table.current.onPose = (id, p) => {
       const el = hitEls.current.get(id),
@@ -218,6 +222,9 @@ export function PhysicalDice({
     if (state.rolls !== 0) return;
     const t = table.current;
     const clearAll = () => {
+      // a throw still in flight (no frames in a hidden tab) must not come back on the cleared table
+      throwRef.current?.finish();
+      unlanded.current = null;
       tray.current.clear();
       parked.current.clear();
       table.current?.setPoses(new Map());
@@ -371,6 +378,21 @@ export function PhysicalDice({
     if (!t || !dims || state.rolls === 0) return;
     // A score celebration still on the table ends before the new throw (it must not clear these dice).
     activeFx.current?.abort();
+    // DICE-RECOVERY: an earlier throw that never got a frame (hidden tab: no animation frames while
+    // later results kept arriving) lands now, so every die has a resting pose before this throw.
+    if (unlanded.current) {
+      const prev = unlanded.current;
+      unlanded.current = null;
+      prev.finish();
+      // dice held since that throw go straight to their shelf slots (their slide was never drawn)
+      for (const d of state.dice) {
+        const rest = tray.current.get(d.id);
+        if (!d.held || !rest) continue;
+        parked.current.set(d.id, rest);
+        tray.current.delete(d.id);
+      }
+      t.setPoses(poses());
+    }
     const moving = state.dice.filter((d) => !d.held);
     prevHeld.current = new Map(state.dice.map((d) => [d.id, d.held]));
     if (!moving.length) return;
@@ -472,7 +494,8 @@ export function PhysicalDice({
     };
     throwRef.current = current;
     return () => {
-      if (throwRef.current === current) throwRef.current = null;
+      // still in flight when the next roll arrives: the next throw lands it first (see above)
+      if (throwRef.current === current) unlanded.current = current;
       cancel();
       done();
     };
