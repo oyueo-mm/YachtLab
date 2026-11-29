@@ -1,45 +1,51 @@
 {
   "schema": "yachtlab-task-v1",
   "id": "ADMIN-2",
-  "goal": "기존 ADMIN-1 관리자 콘솔을 단일 운영자 환경에서 실제로 쓸 수 있게: 실제 Google 재인증 동작, 단일 운영자 승인 전환 준비, 관리자 화면 가로 모드(MOBILE-2). 플래그는 꺼진 채 병합",
+  "goal": "관리자 콘솔을 단일 운영자 환경에서 실제로 쓸 수 있게: Google 회원 로그인 + 관리자 전용 패스키(D-353/354), 단일 운영자 전환 준비, 가로 모드. 쓰기는 꺼진 채 병합",
   "cycle": "NEXT-2",
   "track": "ADMIN",
-  "status": "review",
+  "status": "in_progress",
   "thread": "관리자·건의 기능 활성화 조건 조사",
   "branch": "claude/project-thread-f1v7rg",
   "prs": [
     200
   ],
   "head": "ff7cdb6",
-  "last_success_step": "PR #200 생성(ff7cdb6), 로컬 시험 통과, 독립 검증 요청",
+  "last_success_step": "패스키 서버 검증·콘솔 화면·시험 구현(로컬 vitest 전체·Playwright 통과), PR 준비",
   "tests": [
     {
-      "name": "vitest admin-*·account-*·sec1-admin-residual·ci-* (280 pass, 1 skip)",
+      "name": "vitest 전체(149 files, 1425 pass) — 패스키 1차 구현",
       "result": "pass",
-      "sha": "ff7cdb6"
+      "sha": "ac08feb9"
     },
     {
-      "name": "Playwright tests/ui/admin-feedback.spec.ts desktop+mobile (18)",
+      "name": "vitest tests/admin-passkey.test.ts(19, 소프트웨어 인증기)",
       "result": "pass",
-      "sha": "ff7cdb6"
+      "sha": "ac08feb9"
     },
     {
-      "name": "tsc (app, worker)",
+      "name": "Playwright admin-passkey·admin-feedback desktop+mobile",
       "result": "pass",
-      "sha": "ff7cdb6"
+      "sha": "ac08feb9"
     },
     {
-      "name": "실제 Google 재인증(운영, 쓰기 꺼짐)",
+      "name": "실제 Google 재인증(운영)",
+      "result": "fail",
+      "sha": "eb7dbae"
+    },
+    {
+      "name": "실제 패스키 등록·로그인(운영, 쓰기 꺼짐)",
       "result": "not_run",
-      "sha": "ff7cdb6"
+      "sha": "ac08feb9"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "독립 검증, 병합(병합 스레드)",
-    "OWNER: 회원 ID 확인, 2단계 인증 확인, ADMIN_ACCOUNTS 시크릿 등록, 실제 Google 재인증 시험",
-    "병합·배포 스레드: ADMIN_APPROVAL=single-operator(수동 배포)와 ADMIN_WRITES·NOTICES·MAILBOX·FEEDBACK_BOARD 승인 기록을 한 번의 수동 배포에",
-    "운영 선물·코드·채택 보상: 금액·상한과 단일 운영자 대량 지급 범위는 ECON-R 정책 패키지, 채택 뒤 grants.ts 출처 활성화(수동 배포)"
+    "PR 독립 검증·병합(병합 스레드), 인증 경로 변경으로 수동 배포 가능성",
+    "OWNER: ADMIN_PASSKEY_ENROLL 시크릿, 읽기 전용 실기 시험(등록·로그인·추가·10분 재확인·감사)",
+    "후속: 관리자 origin 분리(Worker 정적 자산) 후 패스키 재등록",
+    "그 뒤 쓰기 활성화 수동 배포(ADMIN_APPROVAL=single-operator, ADMIN_WRITES 등)",
+    "정책 조항 비교 문서(OWNER 요청)"
   ],
   "decisions": [
     {
@@ -56,6 +62,26 @@
       "what": "짧은 가로 화면(높이 500 이하, 너비 540 이상)에서 관리자 메뉴를 한 줄 막대로, 태블릿·PC는 사이드바 유지",
       "why": "568~932 폭 가로 휴대폰에서 220px 사이드바가 표를 좁힘. 방향이 아닌 실제 높이 기준(MOBILE-2 §9)",
       "ref": "D-352"
+    },
+    {
+      "what": "관리자 2단계 = Google 회원 로그인 + 관리자 전용 패스키(UV 필수, ES256/RS256, attestation none, 공개키만 저장). Google 티켓 경로는 fail closed로 유지",
+      "why": "Google은 auth_time을 게시+검증+설정 켜짐 앱에만 주고, 그래도 마지막 로그인 시각일 뿐 강제 재인증은 지원하지 않음(Security bundle 문서). TOTP는 서버 비밀 보관·피싱 취약",
+      "ref": "D-353(제안)"
+    },
+    {
+      "what": "최초 등록·전체 분실 복구 = Cloudflare 시크릿 ADMIN_PASSKEY_ENROLL 1회용 코드(owner만). 새 코드 등록 시 한 트랜잭션에서 기존 패스키·관리자 세션·챌린지·재인증 티켓 무효화, 코드 해시 사용 기록",
+      "why": "처음 등록한 사람이 주인이 되는 방식은 회원 세션 탈취에 취약. Cloudflare 계정이 최종 복구 수단",
+      "ref": "D-354(제안)"
+    },
+    {
+      "what": "WebAuthn 검증은 직접 구현(crypto.subtle, 의존성 0). SimpleWebAuthn은 Workers 지원이지만 attestation 미사용 설계에선 의존성 8개 대비 이득 작음",
+      "why": "공급망·Worker 신뢰 경계 단순성. 소프트웨어 인증기 시험 + 독립 검증으로 보완",
+      "ref": "ADMIN-AUTH-PASSKEY-PLAN §6.2"
+    },
+    {
+      "what": "oyueo-mm.github.io를 Pages 26개가 공유 → 같은 origin XSS는 패스키 확인도 가로챌 수 있음. 읽기 전용 실기까지만 현 origin, 쓰기 활성화 전 관리자 화면을 Worker 자체 주소로 분리(후속)",
+      "why": "origin 단위 보안 경계, 무료·새 토큰 없음",
+      "ref": "ADMIN-AUTH-PASSKEY-PLAN §6.1"
     }
   ],
   "approvals": [
@@ -73,15 +99,20 @@
       "item": "ADMIN_APPROVAL 변경 수동 배포",
       "state": "pending",
       "ref": "GUARDED_VARS, worker-production-approval"
+    },
+    {
+      "item": "ADMIN_PASSKEY_ENROLL 시크릿 등록·실제 패스키 시험",
+      "state": "pending",
+      "ref": "OWNER 조작"
     }
   ],
   "next_steps": [
     "PR 생성 후 총괄에 독립 검증 요청",
-    "OWNER 실제 재인증 결과에 따라 필요하면 prompt 값 조정(fail closed 유지)"
+    "정책 조항 비교 문서 작성"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T14:20:00Z"
+  "updated_at": "2026-11-29T20:10:00Z"
 }
