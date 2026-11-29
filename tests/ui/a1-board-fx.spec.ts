@@ -130,5 +130,5 @@ test("상점 보드 상세: Lv.1/2/3 탭이 실제 단계를 그리고, Lv.3을 
   await dialog.getByRole("tab", { name: /^Lv\.3/ }).click();
   await expect(dialog.locator(".board-fx-canvas")).toHaveAttribute("data-level", "3");
   await expect.poll(rolls, { timeout: 8000 }).toBeGreaterThan(before);
-  await expect(dialog.getByRole("tab", { name: /^Lv\.3/ })).toContainText("금이 가고");
+  await expect(dialog.getByRole("tabpanel")).toContainText("금이 가고");
 });
