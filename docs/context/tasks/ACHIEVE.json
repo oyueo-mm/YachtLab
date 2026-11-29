@@ -1,0 +1,30 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ACHIEVE",
+  "goal": "OWNER 지시 §8: 업적 화면을 수집형 UI로 개편(고유 아이콘·달성 상태·전체 진행률·카테고리/필터·단계 시리즈·보상 시각화·대표 업적 설정과 프로필 연동·간결한 달성 알림과 효과음), 업적 ID·기록·보상 정책 보존",
+  "cycle": "NEXT-1",
+  "track": "ACHIEVE",
+  "status": "in_progress",
+  "thread": "업적 화면 수집형으로 개편",
+  "branch": "claude/project-thread-n5vkdb",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현·로컬 시험",
+  "tests": [
+    { "name": "tests/achievements-view.test.ts (vitest)", "result": "pass" },
+    { "name": "tests/ui/achievements.spec.ts desktop·mobile (320×568, 390×844, 844×390, 768×1024, 1440×900 가로 넘침 검사 포함)", "result": "pass", "note": "16/16, 에뮬레이션(실기기 아님)" },
+    { "name": "economy·a4-profile·match-rewards·soc1-flag UI (desktop)", "result": "pass", "note": "28/28 회귀" }
+  ],
+  "depends_on": [],
+  "remaining": ["CI ci-result", "독립 검증", "병합(동결 확인 후)·Pages 배포·공개 사이트 확인"],
+  "decisions": [
+    { "what": "업적 패널을 EconomyPages 밖 새 파일로 분리, 퀘스트 탭 컨테이너는 퀘스트 스레드 소유", "why": "병렬 스레드 충돌 최소화", "ref": "D-277" },
+    { "what": "같은 카운터의 공개 업적을 단계 시리즈로 묶고 숨김 업적은 개별 카드", "why": "잠긴 숨김 업적의 기준값 노출 방지", "ref": "D-277" },
+    { "what": "대표 업적 설정은 업적 화면, 저장은 기존 pins 경로 재사용(서버 변경 없음)", "why": "지급 파일·Worker 무변경, 프로필 스레드와 경계 합의", "ref": "D-278" },
+    { "what": "달성 알림은 기존 보상 목록의 아이콘과 짧은 효과음, 강제 팝업 없음, 업적별 한 번만", "why": "경기 방해 금지, 결과 패널·홈 알림 이중 재생 방지", "ref": "D-279" }
+  ],
+  "approvals": [ { "item": "업적 UI 개편(OWNER 지시 §8)", "state": "approved", "ref": "D-149" } ],
+  "next_steps": ["PR 생성과 CI", "독립 검증 요청", "병합·배포"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-11-29T08:27:00Z"
+}
