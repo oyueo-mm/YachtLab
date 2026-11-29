@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { deployedCommit } from "./worker-release-plan.mjs";
-import { PAGES_URL, WORKER_URL, publicChecks } from "./worker-public-checks.mjs";
+import { PAGES_URL, WORKER_URL, pagesMatches, publicChecks } from "./worker-public-checks.mjs";
 
 class ReleaseError extends Error {}
 
@@ -11,8 +11,9 @@ const pagesUrl = PAGES_URL;
 const account = process.env.CLOUDFLARE_ACCOUNT_ID;
 const token = process.env.CLOUDFLARE_API_TOKEN;
 const commit = process.env.GITHUB_SHA;
-const pagesBuild = process.env.PAGES_BUILD;
-const previousVersion = process.env.EXPECTED_WORKER_VERSION;
+// D-219: both optional. Empty = collected here (the live Pages build, the active version as the rollback target).
+const pagesBuild = process.env.PAGES_BUILD || "";
+const previousVersion = process.env.EXPECTED_WORKER_VERSION || "";
 // SEC-1-04: the bundle built and hashed by the credential-free job; this job never builds.
 const bundle = process.env.WORKER_BUNDLE;
 const bundleSha256 = process.env.WORKER_BUNDLE_SHA256;
@@ -46,13 +47,34 @@ async function activeDeployment() {
   return { id: deployment.id, version: version.version_id, message: deployment.annotations?.["workers/message"], trigger: deployment.annotations?.["workers/triggered_by"] };
 }
 
-function mainHead() {
-  const result = spawnSync("git", ["ls-remote", "origin", "refs/heads/main"], {
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "ignore"],
-    timeout: 15_000,
-  });
-  return result.status === 0 ? result.stdout.trim().split(/\s+/)[0] : undefined;
+const git = (...args) => spawnSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 60_000 });
+/**
+ * D-219 release queue: the reviewed commit must be ON main (an ancestor of, or equal to, its current tip), not
+ * necessarily the tip. A merge while a release waits for approval no longer stops it: this release writes the reviewed
+ * commit and the automatic run queued behind it (same concurrency group) releases the newer commits.
+ */
+const fetchMain = () => git("fetch", "--quiet", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main").status === 0;
+const inMain = (sha) => git("merge-base", "--is-ancestor", sha, "refs/remotes/origin/main").status === 0;
+function onMain(sha) {
+  return fetchMain() && inMain(sha);
+}
+/**
+ * The live Pages build is compatible when it is the reviewed commit or a later commit of main (Pages is released
+ * first, so a newer Pages with this Worker is the normal state until the next Worker release). Before the write an
+ * entered build must match exactly; after the write (and when none was entered) any later main commit is accepted.
+ */
+function pagesCompatible(build, exact = pagesBuild) {
+  if (typeof build !== "string" || !/^[0-9a-f]{7,40}-[0-9a-z]+$/.test(build)) return false;
+  if (exact) return build === exact; // before the write, an entered build must match exactly
+
+  const prefix = build.split("-")[0];
+  if (commit.startsWith(prefix)) return true;
+  if (pagesMatches(git, build, commit)) return true; // an earlier main commit, docs-only since (no Pages deploy)
+  // fetch FIRST: Pages may have moved to a main commit merged during this release (PR #171 verification M-3)
+  if (!fetchMain()) return false;
+  const resolved = git("rev-parse", "--verify", "--quiet", `${prefix}^{commit}`);
+  const pagesCommit = resolved.status === 0 ? resolved.stdout.trim() : "";
+  return /^[0-9a-f]{40}$/.test(pagesCommit) && pagesCommit.startsWith(prefix) && git("merge-base", "--is-ancestor", commit, pagesCommit).status === 0 && inMain(pagesCommit);
 }
 
 /**
@@ -79,23 +101,24 @@ const writeRecord = () => {
 async function checkLive() {
   const [checks, currentPages] = await Promise.all([publicChecks(), getJson(pagesUrl, "the live Pages build", { "Cache-Control": "no-cache" })]);
   if (!checks.ok) throw new ReleaseError(`The Worker did not report the expected public health and feature flags (${checks.problems.join("; ")}).`);
-  if (currentPages?.build !== pagesBuild) throw new ReleaseError("The Pages build changed during the release. Check its compatibility.");
+  if (!pagesCompatible(currentPages?.build, "")) throw new ReleaseError("The Pages build changed during the release to one that is not this commit or a later commit of main. Check its compatibility.");
+  record.livePagesBuild = currentPages.build;
   console.log("Public Worker health and feature checks passed.");
 }
 
 let writeAttempted = false;
 try {
   if (!/^[0-9a-f]{32}$/.test(account) || !token) throw new ReleaseError("The production environment credentials are required.");
-  if (!/^[0-9a-f]{40}$/.test(commit) || !uuid.test(previousVersion) || !/^[0-9a-f]{7,40}-[0-9a-z]+$/.test(pagesBuild)) {
-    throw new ReleaseError("The approved commit, rollback version and Pages build are required.");
+  if (!/^[0-9a-f]{40}$/.test(commit) || (previousVersion && !uuid.test(previousVersion)) || (pagesBuild && !/^[0-9a-f]{7,40}-[0-9a-z]+$/.test(pagesBuild))) {
+    throw new ReleaseError("The approved commit is required; a rollback version or Pages build, when given, must be valid.");
   }
 
   if (!bundle || !/^[0-9a-f]{64}$/.test(bundleSha256 ?? "")) throw new ReleaseError("A verified prebuilt Worker bundle is required.");
   const before = await activeDeployment();
-  if (before.version !== previousVersion) throw new ReleaseError("The active Worker version changed after review.");
+  if (previousVersion && before.version !== previousVersion) throw new ReleaseError("The active Worker version changed after review.");
   const pages = await getJson(pagesUrl, "the live Pages build", { "Cache-Control": "no-cache" });
-  if (pages?.build !== pagesBuild) throw new ReleaseError("The live Pages build changed after review.");
-  if (mainHead() !== commit) throw new ReleaseError("The reviewed commit is no longer the tip of main, or main could not be verified.");
+  if (!onMain(commit)) throw new ReleaseError("The reviewed commit is not on main, or main could not be verified.");
+  if (!pagesCompatible(pages?.build)) throw new ReleaseError(pagesBuild ? "The live Pages build changed after review." : "The live Pages build is not this commit or a later commit of main (Pages must be live first).");
 
   let actual;
   try {
@@ -127,6 +150,9 @@ try {
     process.exit(0);
   }
 
+  // D-219: mark the write BEFORE it starts (synchronously; if this fails nothing is written). The workflows' "Stopped
+  // before any write" step runs only without this mark, and only that step makes a failed run non-evidence.
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, "wrote=true\n");
   writeAttempted = true;
   const deploy = spawnSync("node_modules/.bin/wrangler", [
     "deploy", bundle, "--no-bundle", "--config", "worker/wrangler.toml", "--keep-vars", "--strict", "--message", message,
@@ -147,7 +173,7 @@ try {
       "### Cloudflare Worker deployment",
       "",
       `- Commit: \`${commit}\``,
-      `- Reviewed Pages build: \`${pagesBuild}\``,
+      `- Live Pages build: \`${pages.build}\`${pagesBuild ? " (as reviewed)" : " (collected)"}`,
       `- Bundle sha256 (built without credentials): \`${bundleSha256}\``,
       `- Deployment: \`${after.id}\` (message \`${message}\`)`,
       `- Active Worker version (100%): \`${after.version}\``,
