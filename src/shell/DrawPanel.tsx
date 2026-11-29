@@ -18,7 +18,8 @@ import { DrawBurst, DrawLadder, DrawShowcase, IdleDice } from "./draw/DrawStage"
 import { HUSH_CUES, MIN_CHARGE_MS, RATTLE_MS, handTier, ladderCue, rattleCue, revealCues, slowRate, tierShow, type DrawCue, type DrawPhase } from "./draw/draw-show";
 import "./draw/draw-stage.css";
 
-type Pending = { pool: DrawPool; requestId: string };
+/** `cost`: the draw cost shown when the player confirmed (PRICE-SNAP: quoted as is, never re-read at send time). */
+type Pending = { pool: DrawPool; requestId: string; cost?: number };
 const odds = (count: number, items = 1) => (count * 100 / DRAW_COMBINATIONS / items).toFixed(items === 1 ? 3 : 5) + "%";
 const format = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul" });
 const order = [0, 1, 2, 3, 4];
@@ -43,6 +44,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   const [key, setKey] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [confirm, setConfirm] = useState(false);
+  const [confirmCost, setConfirmCost] = useState(0);
   const [noConfirm, setNoConfirm] = useState(readNoConfirm);
   const [askAgain, setAskAgain] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -171,7 +173,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     try { if (key) sessionStorage.removeItem(key); } catch { /* 서버 기록에서 다시 조회할 수 있다. */ }
     setPending(null);
   };
-  const draw = async (retry = pending) => {
+  const draw = async (retry = pending, shownCost = shopDrawCost()) => {
     if (!key || sending.current) return;
     sending.current = true;
     requestVersion.current++;
@@ -185,12 +187,12 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
       setStep(0);
       setPhase("charge");
     }
-    const request = retry ?? { requestId: economyRequestId(), pool };
+    const request: Pending = retry ?? { requestId: economyRequestId(), pool, cost: shownCost };
     try {
       sessionStorage.setItem(key, JSON.stringify(request));
       setPending(request);
       // SEC-10: the odds shown here are this bundle's table; the server refuses the draw if its own differs
-      const response = await submitDraw(server, request.pool, request.requestId, { expectedPrice: shopDrawCost(), oddsVersion: drawOdds(request.pool).version, configVersion: snapshot?.config });
+      const response = await submitDraw(server, request.pool, request.requestId, { expectedPrice: request.cost ?? shownCost, oddsVersion: drawOdds(request.pool).version, configVersion: snapshot?.config });
       setSnapshot(response.snapshot);
       onWallet(response.snapshot);
       setStatus(response.draw);
@@ -224,8 +226,9 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     }
   };
   const start = () => {
-    if (noConfirm) void draw(null);
-    else setConfirm(true);
+    const cost = shopDrawCost();
+    if (noConfirm) void draw(null, cost);
+    else { setConfirmCost(cost); setConfirm(true); }
   };
 
   const active = status !== null && drawAvailable(pool, status.now);
@@ -294,7 +297,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
           <li key={entry.requestId}>{format.format(entry.at)} · {HANDS[entry.hand].title} · {itemById(entry.itemId)?.name ?? entry.itemId} · {entry.dice.join("·")}{entry.duplicateCoins ? ` · 중복 +${entry.duplicateCoins}코인` : ""}</li>)}</ol> : <p>아직 뽑기 기록이 없어요.</p>}
       </details>}
     </div>
-    <ConfirmDialog open={confirm} title="주사위를 굴릴까요?" message={`${shopDrawCost()}코인을 사용해 ${season?.name ?? "일반 뽑기"}를 1회 진행해요.`}
+    <ConfirmDialog open={confirm} title="주사위를 굴릴까요?" message={`${confirmCost}코인을 사용해 ${season?.name ?? "일반 뽑기"}를 1회 진행해요.`}
       confirmLabel="뽑기" cancelLabel="취소" onCancel={() => { setConfirm(false); setAskAgain(false); }}
       onConfirm={() => {
         setConfirm(false);
@@ -303,7 +306,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
           setNoConfirm(true);
           setAskAgain(false);
         }
-        void draw(null);
+        void draw(null, confirmCost);
       }}>
       <label className="draw-no-confirm"><input type="checkbox" checked={askAgain} onChange={(e) => setAskAgain(e.target.checked)} /> 이번 접속 동안 다시 묻지 않기</label>
     </ConfirmDialog>

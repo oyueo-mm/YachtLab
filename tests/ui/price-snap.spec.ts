@@ -21,12 +21,13 @@ function sheet() {
   return s;
 }
 
-async function server(page: Page, prices: unknown) {
+async function server(page: Page, initial: unknown, inventory: { id: string; level: number; via: string; at: number }[] = []) {
+  let prices = initial;
   const requests: Record<string, unknown>[] = [];
   const snap = {
     config: "M3i-W30@1",
     wallet: { coins: 5000, gems: 300 },
-    inventory: [] as { id: string; level: number; via: string; at: number }[],
+    inventory,
     slots: { emote: SLOTS.emote.base, chat: SLOTS.chat.base },
     loadout: { ...DEFAULT_LOADOUT },
     look: publicLook(DEFAULT_LOADOUT, new Map()),
@@ -37,8 +38,8 @@ async function server(page: Page, prices: unknown) {
       counters: { match: 0, win: 0, yacht: 0, best: 0 }, achievements: [],
     },
     ledger: [],
-    ...(prices ? { prices } : {}),
   };
+  const current = () => ({ ...snap, ...(prices ? { prices } : {}) });
   const headers = { "access-control-allow-origin": "*" };
   await page.route(SERVER + "/**", async (route: Route) => {
     const req = route.request();
@@ -46,16 +47,16 @@ async function server(page: Page, prices: unknown) {
     const path = new URL(req.url()).pathname;
     const body = req.method() === "POST" ? JSON.parse(req.postData() ?? "{}") : null;
     if (body) requests.push({ path, ...body });
-    if (path === "/api/me/economy" || path === "/api/me/loadout") return route.fulfill({ headers, json: { snapshot: snap } });
-    if (path === "/api/me/shop/buy") return route.fulfill({ status: 409, headers, json: { error: { code: "PRICE_CHANGED", message: "가격이 바뀌었어요." } } });
+    if (path === "/api/me/economy" || path === "/api/me/loadout") return route.fulfill({ headers, json: { snapshot: current() } });
+    if (path === "/api/me/shop/buy" || path === "/api/me/shop/upgrade") return route.fulfill({ status: 409, headers, json: { error: { code: "PRICE_CHANGED", message: "가격이 바뀌었어요." } } });
     if (path === "/api/me/shop/draw") {
       if (body) return route.fulfill({ status: 409, headers, json: { error: { code: "PRICE_CHANGED", message: "가격이 바뀌었어요." } } });
-      return route.fulfill({ headers, json: { snapshot: snap, draw: { now: Date.now(), remaining: 3, history: [], odds: { standard: drawOdds("standard").version } } } });
+      return route.fulfill({ headers, json: { snapshot: current(), draw: { now: Date.now(), remaining: 3, history: [], odds: { standard: drawOdds("standard").version } } } });
     }
     return route.fulfill({ status: 404, headers, json: { error: { code: "NOT_FOUND", message: "없음" } } });
   });
   await page.addInitScript((s) => localStorage.setItem("yachtlab.session.v1", s), SESSION);
-  return requests;
+  return Object.assign(requests, { setPrices: (p: unknown) => { prices = p; } });
 }
 
 test("상점·슬롯·뽑기는 서버 snapshot 가격표를 표시하고 그 값으로 견적을 보낸다", async ({ page }) => {
@@ -97,4 +98,27 @@ test("가격표가 없는 이전 Worker에는 번들 가격을 표시·견적한
   await expect.poll(() => requests.find((r) => r.path === "/api/me/shop/buy")).toMatchObject({ itemId: "dice.mint", expectedPrice: price });
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
   await expect(page.getByRole("button", { name: `${DRAW_COST}코인으로 1회 뽑기` })).toBeVisible();
+});
+
+test("확인 창이 열린 사이 새 가격표가 들어와도 확인 창에 보인 가격으로만 견적한다(인벤토리 강화)", async ({ page }) => {
+  await page.clock.install();
+  const first = sheet();
+  first.items["dice.gold"] = { ...first.items["dice.gold"], u: [1234, 2345] };
+  const requests = await server(page, first, [{ id: "dice.gold", level: 1, via: "coins", at: 1 }]);
+  await page.goto(`?online-server=${encodeURIComponent(SERVER)}#inventory`);
+  await page.getByRole("button", { name: /^황금 자세히/ }).first().click();
+  const dialog = page.getByRole("dialog", { name: "황금 상세" });
+  await dialog.getByRole("button", { name: /^황금 Lv\.2 강화$/ }).click();
+  const ask = page.getByRole("dialog", { name: "강화할까요?" });
+  await expect(ask).toContainText("1,234");
+  // Meanwhile the server moves to a new release and the page re-reads the snapshot (tab shown again).
+  const newer = structuredClone(first);
+  newer.items["dice.gold"] = { ...newer.items["dice.gold"], u: [5555, 6666] };
+  requests.setPrices(newer);
+  const reloaded = page.waitForResponse((r) => r.url().endsWith("/api/me/economy") && r.request().method() === "GET");
+  await page.clock.fastForward(31_000);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await reloaded;
+  await ask.getByRole("button", { name: "강화", exact: true }).click();
+  await expect.poll(() => requests.find((r) => r.path === "/api/me/shop/upgrade")).toMatchObject({ itemId: "dice.gold", expectedPrice: 1234 });
 });

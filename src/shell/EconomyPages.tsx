@@ -457,8 +457,10 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
     setQ((current) => ({ ...current, category: c }));
     if (window.scrollY > (top.current?.offsetTop ?? 0)) showTop();
   };
-  const purchase = async (i: ItemDef, currency: "coins" | "gems") => {
-    const r = await act(() => buy(server!, i.id, currency, { expectedPrice: shopPrice(i, currency) ?? undefined, configVersion: snap?.config }), `${i.name}을(를) 샀어요. 인벤토리에서 장착할 수 있어요.`);
+  // PRICE-SNAP: quote exactly the amount the confirmation showed. Re-reading the price here could pick up a
+  // newer server sheet adopted meanwhile (another panel's reply) and charge a price the player never saw.
+  const purchase = async (i: ItemDef, currency: "coins" | "gems", shown: number) => {
+    const r = await act(() => buy(server!, i.id, currency, { expectedPrice: shown, configVersion: snap?.config }), `${i.name}을(를) 샀어요. 인벤토리에서 장착할 수 있어요.`);
     if (r) setNotice(r);
   };
   const equipNow = async (i: ItemDef) => {
@@ -696,7 +698,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
         onConfirm={() => {
           const c = confirm;
           setConfirm(null);
-          if (c) void purchase(c.item, c.currency);
+          if (c) void purchase(c.item, c.currency, c.amount);
         }}
       />
     </section>
