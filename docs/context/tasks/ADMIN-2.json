@@ -1,32 +1,33 @@
 {
   "schema": "yachtlab-task-v1",
   "id": "ADMIN-2",
-  "goal": "관리자 콘솔을 단일 운영자 환경에서 실제로 쓸 수 있게: Google 회원 로그인 + 관리자 전용 패스키(D-353/354), 단일 운영자 전환 준비, 가로 모드. 쓰기는 꺼진 채 병합",
+  "goal": "관리자 콘솔을 단일 운영자 환경에서 실제로 쓸 수 있게: Google 회원 로그인 + 관리자 전용 패스키(D-353/354), 관리자 전용 Worker origin(D-451), 단일 운영자 전환 준비, 가로 모드. 쓰기는 꺼진 채 병합",
   "cycle": "NEXT-2",
   "track": "ADMIN",
   "status": "in_progress",
   "thread": "관리자·건의 기능 활성화 조건 조사",
   "branch": "claude/project-thread-f1v7rg",
   "prs": [
-    200
+    200,
+    228
   ],
-  "head": "ff7cdb6",
-  "last_success_step": "패스키 서버 검증·콘솔 화면·시험 구현(로컬 vitest 전체·Playwright 통과), PR 준비",
+  "head": "469e3347",
+  "last_success_step": "관리자 화면을 Worker /admin/로 분리, 공유 origin 차단, 추가·삭제 재인증. 로컬 vitest 전체·빌드·Playwright 통과",
   "tests": [
     {
-      "name": "vitest 전체(149 files, 1425 pass) — 패스키 1차 구현",
+      "name": "vitest 전체(153 files, 1434 pass, 3 skip) — origin 분리 포함",
       "result": "pass",
-      "sha": "ac08feb9"
+      "sha": "469e3347"
     },
     {
-      "name": "vitest tests/admin-passkey.test.ts(19, 소프트웨어 인증기)",
+      "name": "build:admin-ui --check(번들 최신)",
       "result": "pass",
-      "sha": "ac08feb9"
+      "sha": "469e3347"
     },
     {
-      "name": "Playwright admin-passkey·admin-feedback desktop+mobile",
+      "name": "Playwright admin-origin(가상 인증기 실 WebAuthn·CSP 위반 0·게임 origin 거부)·admin-passkey·admin-feedback desktop+mobile 28 pass",
       "result": "pass",
-      "sha": "ac08feb9"
+      "sha": "469e3347"
     },
     {
       "name": "실제 Google 재인증(운영)",
@@ -34,18 +35,17 @@
       "sha": "eb7dbae"
     },
     {
-      "name": "실제 패스키 등록·로그인(운영, 쓰기 꺼짐)",
+      "name": "실제 패스키 등록·로그인(Worker /admin/, 쓰기 꺼짐, 1회)",
       "result": "not_run",
       "sha": "ac08feb9"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "PR 독립 검증·병합(병합 스레드), 인증 경로 변경으로 수동 배포 가능성",
-    "OWNER: ADMIN_PASSKEY_ENROLL 시크릿, 읽기 전용 실기 시험(등록·로그인·추가·10분 재확인·감사)",
-    "후속: 관리자 origin 분리(Worker 정적 자산) 후 패스키 재등록",
+    "PR #228 독립 검증·병합(병합 스레드). 인증 경로 변경으로 Worker 수동 배포 승인 1회",
+    "OWNER: ADMIN_PASSKEY_ENROLL 시크릿 → Worker /admin/에서 실제 패스키 등록·읽기 전용 검증 1회(github.io 등록 생략)",
     "그 뒤 쓰기 활성화 수동 배포(ADMIN_APPROVAL=single-operator, ADMIN_WRITES 등)",
-    "정책 조항 비교 문서(OWNER 요청)"
+    "OWNER 정책 조항 비교 검토(만 14세 미만 선택)"
   ],
   "decisions": [
     {
@@ -82,6 +82,16 @@
       "what": "oyueo-mm.github.io를 Pages 26개가 공유 → 같은 origin XSS는 패스키 확인도 가로챌 수 있음. 읽기 전용 실기까지만 현 origin, 쓰기 활성화 전 관리자 화면을 Worker 자체 주소로 분리(후속)",
       "why": "origin 단위 보안 경계, 무료·새 토큰 없음",
       "ref": "ADMIN-AUTH-PASSKEY-PLAN §6.1"
+    },
+    {
+      "what": "관리자 화면을 Worker 자체 주소 /admin/에서 컴파일 번들로 제공(엄격 CSP). /api/admin/*과 관리자 세션은 같은 origin 요청만 받고 그 밖은 CORS 없는 404, OPTIONS도 404. RP ID=Worker 호스트. 게임 사이트 #admin은 안내만. github.io 등록→재등록 절차 생략",
+      "why": "OWNER 20:05Z 지시. 26개 Pages 공유 origin에서 관리자 API·세션·패스키 확인 접근 차단. 무료·새 토큰 없음",
+      "ref": "D-451"
+    },
+    {
+      "what": "패스키 추가·삭제는 매번 새 패스키 확인(stepup 챌린지)을 요구",
+      "why": "독립 검증 지적: 10분 재확인 세션만으로 기기 추가 가능하면 세션 탈취 시 지속 접근",
+      "ref": "D-353 보완"
     }
   ],
   "approvals": [
@@ -103,16 +113,16 @@
     {
       "item": "ADMIN_PASSKEY_ENROLL 시크릿 등록·실제 패스키 시험",
       "state": "pending",
-      "ref": "OWNER 조작"
+      "ref": "OWNER 조작, 최종 주소(Worker /admin/)에서 1회"
     }
   ],
   "next_steps": [
-    "PR 생성 후 총괄에 독립 검증 요청",
-    "정책 조항 비교 문서 작성"
+    "PR #228 독립 검증 요청(총괄)",
+    "병합·수동 배포 뒤 OWNER 실기 1회"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T20:10:00Z"
+  "updated_at": "2026-11-29T20:35:00Z"
 }
