@@ -226,8 +226,9 @@ describe("SEC-1 · admin writes stay off by default", () => {
     expect(toml).toMatch(/^ADMIN_APPROVAL = "two-person"$/m);
     expect(toml).toMatch(/^FEEDBACK_BOARD = "off"$/m);
     expect(toml).not.toMatch(/^ADMIN_ACCOUNTS\s*=/m);
-    // re-authentication can never be switched off in production; amounts stay unapproved
+    // re-authentication can never be switched off in production; the only approved amount policy is AR-1
+    // (owner-adopted ECONOMY-2 BAL, D-336), which pays nothing while ADMIN_WRITES stays off
     expect(toml).not.toMatch(/^ADMIN_REAUTH\s*=/m);
-    expect(toml).not.toMatch(/^ADMIN_REWARD_POLICY\s*=/m);
+    for (const line of toml.match(/^ADMIN_REWARD_POLICY\s*=.*$/gm) ?? []) expect(line).toBe('ADMIN_REWARD_POLICY = "AR-1"');
   });
 });
