@@ -53,7 +53,7 @@ test("첫 1인 리뷰에서 6단계 안내가 한 번 열리고, 건너뛰면 �
   await expect(card).toContainText("실제 선택과 AI 추천");
   await card.getByRole("button", { name: /다음/ }).click();
   await expect(card).toContainText("6 / 6");
-  await review.locator('[data-review-anchor="moments"] button.review-moment-row').first().click();
+  await review.locator('[data-review-anchor="moments"] button.review-moment-open:not([disabled])').first().click();
   await expect(card).toContainText("좋아요!");
   // Esc skips (the review dialog itself stays open) and the choice is saved on this device.
   await card.focus();
