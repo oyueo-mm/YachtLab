@@ -1,109 +1,102 @@
 /* ==========================================================================
-   MOBILE-HOME (2026-11-29, D-243–D-245): compact home. Loaded after every earlier lobby pass
-   (play-table.css, mobile-2026-11.css, ui1-common.css), so rules here are scoped to .lobby-v4.
-   Nothing is clipped to fit: blocks shrink, wrap or move to a second column instead.
+   Home, design E "minimal game launcher" (2026-11-29, D-246; landscape D-245).
+   Loaded after every earlier lobby pass (play-table.css, mobile-2026-11.css, ui1-common.css), so rules
+   here are scoped to .lobby-e. Nothing is clipped to fit: blocks shrink, wrap or move to a second column.
+   One card system: radius 16 (20 for the quick card), 1px var(--line) borders, 10px gaps, 40px icon tiles.
    ========================================================================== */
 
-/* ---------- online card: a group with two actions ---------- */
-.lobby-v4 .lobby-online {
-  min-height: 0;
-  flex-wrap: wrap;
+.page-home.main:has(.lobby-e) { max-width: 760px; align-items: flex-start; padding-top: 32px; }
+.lobby.lobby-e { gap: 14px; }
+
+/* Column wrappers only matter on low landscape screens. */
+.home-col { display: contents; }
+
+/* ---------- 1. title: the intro stays for search but reads as a caption ---------- */
+.lobby-e .lobby-hero h1 { font-size: clamp(24px, 3.6vw, 32px); }
+.lobby-e .lobby-hero p { max-width: 38em; margin: 6px auto 0; font-size: 13.5px; line-height: 1.5; }
+
+/* ---------- 2. quick match ---------- */
+.home-quick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "text dice" "go dice";
   align-items: center;
   gap: 14px 18px;
-  cursor: pointer;
+  margin-top: 4px;
+  padding: 22px 24px;
+  border-radius: 20px;
+  background: var(--tray);
+  color: #fff;
 }
-.lobby-v4 .lobby-online .mode-text {
-  flex: 1 1 180px;
-}
-/* Actions take their own row with equal-width buttons, so a label change ("빠른 대전 시작" → "매칭 중 · 상태
-   보기") never moves the other button or the card. */
-.lobby-v4 .lobby-online-actions {
-  flex: 1 1 100%;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.lobby-v4 .lobby-online-open,
-.lobby-v4 .lobby-online .lobby-quick-button {
+.home-quick-text { grid-area: text; min-width: 0; }
+.home-quick h2 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.01em; color: #fff; }
+.home-quick p { margin: 4px 0 0; font-size: 14px; color: #c9c9c9; }
+.home-quick-dice { grid-area: dice; display: inline-flex; align-items: center; gap: 6px; color: var(--tray); }
+.home-quick-dice svg { width: 46px; height: 46px; }
+.home-quick-dice svg:nth-child(1) { transform: rotate(-12deg) translateY(4px); }
+.home-quick-dice svg:nth-child(2) { transform: translateY(-6px); }
+.home-quick-dice svg:nth-child(3) { transform: rotate(10deg) translateY(4px); }
+.lobby-e .home-quick .lobby-quick-button {
+  grid-area: go;
+  justify-self: start;
   display: inline-flex;
-  flex: 1 1 0;
-  min-width: 0;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 48px;
-  margin: 0;
-  padding: 10px 16px;
+  gap: 8px;
+  min-width: 200px;
+  min-height: 52px;
+  padding: 0 22px;
+  border: 0;
   border-radius: var(--radius-btn, 12px);
-  font-size: 15px;
-  font-weight: 700;
-  text-align: center;
-}
-/* The whole card opens the online menu: the button's ::after covers the card (the card is the containing
-   block), and the quick-match button sits above it. Keyboard users get one tab stop per action. */
-.lobby-v4 .lobby-online-open {
-  position: static;
-  border: 1.5px solid var(--red);
   background: var(--red);
   color: #fff;
+  font-size: 17px;
+  font-weight: 800;
   cursor: pointer;
 }
-.lobby-v4 .lobby-online-open::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-.lobby-v4 .lobby-online-open:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 2px;
-}
-.lobby-v4 .lobby-online .lobby-quick-button {
-  position: relative;
-  z-index: 1;
-  border: 1.5px solid var(--red);
-  background: var(--red);
-  color: #fff;
-  cursor: pointer;
-}
-.lobby-v4 .lobby-online .lobby-quick-button:hover { background: var(--red-deep); border-color: var(--red-deep); }
-.lobby-v4 .lobby-online .lobby-quick-button.active {
-  background: #fff;
-  border-color: #fff;
-  color: var(--red-deep);
-}
-.lobby-v4 .lobby-online .lobby-quick-button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-/* With quick match on, it is the first action; the full menu becomes the quieter second one. */
-.lobby-v4 .lobby-online.has-quick .lobby-online-open {
-  background: transparent;
-  border-color: rgba(255, 255, 255, 0.4);
-  color: #fff;
-}
-.lobby-v4 .lobby-online.has-quick:hover .lobby-online-open { border-color: #fff; }
+.lobby-e .home-quick .lobby-quick-button:hover { background: var(--red-deep); }
+.lobby-e .home-quick .lobby-quick-button.active { background: #fff; color: var(--red-deep); }
+.lobby-e .home-quick .lobby-quick-button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
-/* ---------- today: attendance, quests, inbox, achievements ---------- */
-.lobby-v4 .home-activity {
-  display: block;
+/* ---------- 3. game modes: four equal cards ---------- */
+.home-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.home-modes.n3 > :last-child { grid-column: 1 / -1; }
+.lobby-e .home-mode {
+  min-height: 84px;
+  height: 100%;
+  padding: 16px 18px;
+  gap: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: none;
+  cursor: pointer;
 }
+.lobby-e .home-mode:hover { transform: none; box-shadow: none; border-color: var(--ink); }
+.lobby-e .home-mode:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.lobby-e .home-mode .mode-icon { width: 44px; height: 44px; border-radius: 12px; background: var(--soft); color: var(--ink); }
+.lobby-e .home-mode .mode-text { gap: 3px; }
+.lobby-e .home-mode .mode-text strong { font-size: 18px; font-weight: 800; color: var(--ink); }
+.lobby-e .home-mode .mode-text span { font-size: 13px; color: var(--muted); }
+
+/* ---------- 4. activity: one compact row ---------- */
+.lobby-e .home-activity { display: block; }
 .home-activity-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .home-tile {
-  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
   height: 100%;
   min-height: 56px;
-  padding: 10px 12px;
+  padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: #fff;
@@ -114,132 +107,113 @@
 .home-tile:hover { background: var(--soft); }
 .home-tile:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .home-tile-icon {
+  position: relative;
   flex: none;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border-radius: 10px;
   background: var(--soft);
   color: var(--ink);
 }
-.home-tile.due .home-tile-icon { background: #fff0ee; color: var(--red-deep); }
-.home-tile-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.home-tile-text strong { font-size: 14px; font-weight: 750; }
-.home-tile-text > span { font-size: 12.5px; color: var(--muted); line-height: 1.3; }
-.home-tile.due .home-tile-text > span { color: var(--red-deep); font-weight: 650; }
-.home-tile-bar {
-  display: block;
-  height: 4px;
-  margin-top: 3px;
-  border-radius: 2px;
-  background: var(--line);
-}
-.home-tile-bar i { display: block; height: 100%; border-radius: inherit; background: var(--red); }
-.home-tile-arrow { flex: none; color: var(--muted); }
 .home-tile-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #fff;
   border-radius: 50%;
   background: var(--red);
 }
+.home-tile-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.home-tile-text strong { font-size: 14px; font-weight: 750; }
+.home-tile-text > span { font-size: 12.5px; line-height: 1.3; color: var(--muted); }
+.home-tile.due .home-tile-text > span { color: var(--red-deep); font-weight: 650; }
+.home-tile-bar { display: block; height: 4px; margin-top: 3px; border-radius: 2px; background: var(--line); }
+.home-tile-bar i { display: block; height: 100%; border-radius: inherit; background: var(--red); }
+
+.lobby-e .lobby-links { margin-top: 2px; }
 
 /* ---------- phones (portrait) ---------- */
 @media (max-width: 560px) {
-  .page-home.main { padding-top: 14px; padding-bottom: 28px; }
-  .lobby.lobby-v4 { gap: 16px; }
-  /* The intro stays (search and first-visit context) but reads as a caption, not a block. */
-  .lobby-v4 .lobby-hero h1 { font-size: 22px; }
-  .lobby-v4 .lobby-hero p { margin-top: 6px; font-size: 13px; line-height: 1.5; }
-  .lobby-v4 .lobby-online { padding: 16px; gap: 12px 14px; }
-  .lobby-v4 .lobby-online .mode-icon { width: 44px; height: 44px; border-radius: 13px; }
-  .lobby-v4 .lobby-online .mode-text { flex: 1 1 0; gap: 3px; }
-  .lobby-v4 .lobby-online .mode-text strong { font-size: 21px; }
-  .lobby-v4 .lobby-online .mode-text span { font-size: 13px; }
-  .lobby-v4 .lobby-online-open,
-  .lobby-v4 .lobby-online .lobby-quick-button { padding: 10px 12px; }
-  .lobby-v4 .mode-sub { min-height: 0; padding: 12px 14px; gap: 12px; }
-  .lobby-v4 .mode-sub .mode-icon { width: 38px; height: 38px; }
-  .lobby-v4 .mode-sub .mode-text { gap: 2px; }
-  .lobby-v4 .mode-sub .mode-text strong { font-size: 16px; }
-  .lobby-v4 .lobby-modes { gap: 10px; }
+  .page-home.main { padding-top: 12px; padding-bottom: 28px; }
+  .lobby.lobby-e { gap: 12px; }
+  .lobby-e .lobby-hero h1 { font-size: 22px; }
+  .lobby-e .lobby-hero p { margin-top: 4px; font-size: 12.5px; }
+  .home-quick { grid-template-areas: "text dice" "go go"; gap: 14px 12px; padding: 18px; }
+  .home-quick h2 { font-size: 23px; }
+  .home-quick p { font-size: 13px; }
+  .home-quick-dice svg { width: 34px; height: 34px; }
+  .lobby-e .home-quick .lobby-quick-button { justify-self: stretch; min-width: 0; }
+  .lobby-e .home-mode { min-height: 72px; padding: 12px; gap: 10px; }
+  .lobby-e .home-mode .mode-icon { width: 38px; height: 38px; }
+  .lobby-e .home-mode .mode-text strong { font-size: 16px; }
+  .lobby-e .home-mode .mode-text span { font-size: 12px; }
   .home-activity-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* An odd last tile spans the row instead of leaving a hole. */
   .home-activity-list.n1 > li, .home-activity-list.n3 > li:last-child, .home-activity-list.n5 > li:last-child { grid-column: 1 / -1; }
-  .lobby-v4 .lobby-links { margin-top: -4px; }
+}
+/* Narrowest phones: the mode cards stack icon over text so labels do not break inside words. */
+@media (max-width: 379px) {
+  .lobby-e .home-mode { flex-direction: column; align-items: flex-start; }
+  .home-tile-icon { width: 28px; height: 28px; }
+  .home-tile { gap: 8px; padding: 8px 10px; }
 }
 
-/* ---------- phones in landscape: two columns (start on the right, the rest on the left) ---------- */
+/* ---------- phones in landscape: two columns ---------- */
 @media (orientation: landscape) and (max-height: 520px) {
-  .page-home.main {
+  .page-home.main,
+  .page-home.main:has(.lobby-e) {
     display: block;
     max-width: 1000px;
     min-height: 0;
     padding: 12px var(--gutter-right, max(16px, env(safe-area-inset-right))) 20px var(--gutter-left, max(16px, env(safe-area-inset-left)));
   }
-  .lobby.lobby-v4 {
+  .lobby.lobby-e {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr;
-    grid-template-areas:
-      "hero modes"
-      "today modes"
-      "links modes";
-    gap: 12px 20px;
+    grid-template-areas: "start play" "links play";
+    grid-template-rows: auto 1fr;
+    gap: 10px 18px;
     align-items: start;
   }
-  .lobby-v4 .lobby-hero { grid-area: hero; text-align: left; }
-  .lobby-v4 .lobby-hero h1 { font-size: 22px; }
-  .lobby-v4 .lobby-hero p { margin-top: 4px; font-size: 13px; line-height: 1.45; }
-  .lobby-v4 .lobby-modes { grid-area: modes; gap: 10px; }
-  .lobby-v4 .home-activity { grid-area: today; }
-  .lobby-v4 .lobby-links { grid-area: links; justify-content: flex-start; margin-top: -6px; }
-  .lobby-v4 .lobby-online { padding: 16px; gap: 12px 14px; }
-  .lobby-v4 .lobby-online .mode-icon { width: 42px; height: 42px; }
-  .lobby-v4 .lobby-online .mode-text { flex: 1 1 0; gap: 3px; }
-  .lobby-v4 .lobby-online .mode-text strong { font-size: 20px; }
-  .lobby-v4 .lobby-online .mode-text span { font-size: 13px; }
-  .lobby-v4 .lobby-online-open,
-  .lobby-v4 .lobby-online .lobby-quick-button { min-height: 44px; padding: 8px 12px; }
-  .lobby-v4 .mode-sub { min-height: 0; padding: 10px 14px; gap: 12px; }
-  .lobby-v4 .mode-sub .mode-icon { width: 36px; height: 36px; }
-  .lobby-v4 .mode-sub .mode-text { gap: 2px; }
-  .lobby-v4 .mode-sub .mode-text strong { font-size: 16px; }
+  .lobby-e .home-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .lobby-e .home-col-start { grid-area: start; }
+  .lobby-e .home-col-play { grid-area: play; }
+  .lobby-e .lobby-hero { text-align: left; }
+  .lobby-e .lobby-hero h1 { font-size: 21px; }
+  .lobby-e .lobby-hero p { margin: 2px 0 0; font-size: 12.5px; line-height: 1.4; }
+  .lobby-e .home-quick { margin: 0; grid-template-areas: "text dice" "go go"; padding: 14px 16px; gap: 10px 12px; }
+  .home-quick h2 { font-size: 21px; }
+  .home-quick p { font-size: 13px; }
+  .home-quick-dice svg { width: 30px; height: 30px; }
+  .lobby-e .home-quick .lobby-quick-button { justify-self: stretch; min-width: 0; min-height: 46px; font-size: 16px; }
+  .lobby-e .home-modes { gap: 8px; }
+  .lobby-e .home-mode { min-height: 60px; padding: 10px 12px; gap: 10px; }
+  .lobby-e .home-mode .mode-icon { width: 34px; height: 34px; }
+  .lobby-e .home-mode .mode-text strong { font-size: 15px; }
+  .lobby-e .home-mode .mode-text span { font-size: 12px; }
+  .lobby-e .lobby-links { grid-area: links; justify-content: flex-start; margin: 0; }
   .home-activity-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .home-activity-list.n1 > li, .home-activity-list.n3 > li:last-child, .home-activity-list.n5 > li:last-child { grid-column: 1 / -1; }
-  .home-tile { min-height: 48px; padding: 8px 10px; gap: 8px; }
-  .home-tile-icon { width: 30px; height: 30px; }
+  .home-tile { min-height: 48px; padding: 6px 10px; gap: 8px; }
+  .home-tile-icon { width: 28px; height: 28px; }
 }
-/* Small phones in landscape (e.g. 568×320): the left column is ~250 px, so tiles drop their icon box
-   rather than breaking words inside a label. */
+/* Small phones in landscape (568×320): mode cards stack icon over text inside a ~125 px card. */
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 700px) {
+  .lobby-e .home-mode .mode-icon { display: none; }
   .home-tile-icon { display: none; }
-  .home-tile { padding: 8px 10px; }
-  /* ~225 px card: the two start buttons stack so neither label breaks over lines. */
-  .lobby-v4 .lobby-online-actions { flex-direction: column; }
-  .lobby-v4 .lobby-online-open,
-  .lobby-v4 .lobby-online .lobby-quick-button { flex: 0 0 auto; }
-  /* Two ~140 px tiles: drop the icon box so labels like "오늘의 요트" stay on one line. */
-  .home-tile-icon { display: none; }
+  /* 320 px tall: title, caption and the quick card must fit above the fold in the left column. */
+  .page-home.main, .page-home.main:has(.lobby-e) { padding-top: 8px; }
+  .lobby-e .lobby-hero h1 { font-size: 19px; }
+  .lobby-e .lobby-hero p { font-size: 11.5px; line-height: 1.35; }
+  .lobby-e .home-quick { padding: 12px 14px; gap: 8px 10px; }
+  .home-quick h2 { font-size: 19px; }
+  .home-quick p { font-size: 12px; }
+  .lobby-e .home-quick .lobby-quick-button { min-height: 44px; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .lobby-v4 .lobby-online,
-  .lobby-v4 .lobby-online:hover { transform: none; }
-}
-
-/* Narrowest phones: the two start buttons stack instead of squeezing their labels onto two lines. */
-@media (max-width: 379px) {
-  .lobby-v4 .lobby-online-actions { flex-direction: column; }
-  .lobby-v4 .lobby-online-open,
-  .lobby-v4 .lobby-online .lobby-quick-button { flex: 0 0 auto; }
-  /* Two ~140 px tiles: drop the icon box so labels like "오늘의 요트" stay on one line. */
-  .home-tile-icon { display: none; }
+@media (max-width: 379px), (orientation: landscape) and (max-height: 520px) and (max-width: 700px) {
+  .home-quick-dice svg { width: 26px; height: 26px; }
+  .home-quick-dice { gap: 3px; }
 }

@@ -3,8 +3,8 @@ import { DEFAULT_LOADOUT, publicLook } from "../../src/economy/live/catalog";
 import { ACHIEVEMENTS } from "../../src/economy/live/config";
 
 /**
- * MOBILE-HOME (D-243–D-245): compact home, quick match inside the online card, today's activity summary
- * from the server (hidden when a feature is off), two-column landscape. The server is a `page.route` mock
+ * Home design E (D-246, D-244, D-245): title → quick-match card → four equal mode cards → activity row
+ * (server state, hidden when a feature is off) → help; two columns on low landscape screens. The server is a `page.route` mock
  * with the response shapes of worker/src/index.ts (same as rewards.spec.ts).
  */
 const SERVER = "http://127.0.0.1:8798";
@@ -46,60 +46,95 @@ async function open(page: Page, flags: Flags, opts: Parameters<typeof mock>[1] &
   await expect(page.locator(".lobby")).toBeVisible();
 }
 const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+const ALL = { economy: true, retention: true, publicSpectate: true };
 
-test("오늘 요약: 출석·퀘스트·보상함·업적을 서버 값으로 보여 주고 각 화면으로 이동한다", async ({ page }) => {
-  await open(page, { economy: true, retention: true }, { signedIn: true, inbox: 2 });
+test("E안 순서: 제목 → 빠른 대전 카드 → 게임 모드 2×2 → 활동 → 도움말", async ({ page }) => {
+  await open(page, ALL, { signedIn: true });
+  const order = await page.locator(".lobby-e :is(.lobby-hero, .home-quick, .home-modes, .lobby-today, .lobby-links)").evaluateAll((els) => els.map((el) => el.className.split(" ")[0]));
+  expect(order).toEqual(["lobby-hero", "home-quick", "home-modes", "lobby-today", "lobby-links"]);
+  const quick = page.getByRole("region", { name: "빠른 대전" });
+  await expect(quick).toContainText("다른 플레이어와 실시간 대전");
+  await expect(quick.getByRole("button", { name: "빠른 대전 시작" })).toBeVisible();
+  const modes = page.getByRole("navigation", { name: "게임 모드" }).getByRole("button");
+  await expect(modes).toHaveText([/친구 대전/, /AI 대전/, /1인 플레이/, /함께 플레이/]);
+  const boxes = await Promise.all([0, 1, 2, 3].map(async (i) => (await modes.nth(i).boundingBox())!));
+  for (const b of boxes.slice(1)) {
+    expect(Math.abs(b.width - boxes[0].width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(b.height - boxes[0].height)).toBeLessThanOrEqual(1);
+  }
+  expect(boxes[1].x).toBeGreaterThan(boxes[0].x);
+  expect(boxes[2].y).toBeGreaterThan(boxes[0].y);
+});
+
+test("게임 모드 카드는 각 모드로 바로 간다 (친구 대전은 온라인 화면의 친구 탭)", async ({ page }) => {
+  await open(page, { economy: false });
+  await page.getByRole("button", { name: /친구 대전/ }).click();
+  await expect(page).toHaveURL(/#online$/);
+  await expect(page.getByRole("tab", { name: /친구 대전/ })).toHaveAttribute("aria-selected", "true");
+  await page.goto(`?online-server=${encodeURIComponent(SERVER)}#home`);
+  await page.getByRole("button", { name: /AI 대전/ }).click();
+  await expect(page).toHaveURL(/#play-setup$/);
+  await page.goBack();
+  await page.getByRole("button", { name: /함께 플레이/ }).click();
+  await expect(page).toHaveURL(/#pvp-setup$/);
+  await page.goBack();
+  await page.getByRole("button", { name: /1인 플레이/ }).click();
+  await expect(page).toHaveURL(/#solo$/);
+});
+
+test("활동: 출석·퀘스트·업적·관전방을 서버 값으로 짧게 보여 주고 각 화면으로 이동한다", async ({ page }) => {
+  await open(page, ALL, { signedIn: true, inbox: 2 });
   const today = page.getByRole("navigation", { name: "오늘" });
-  await expect(today.getByRole("button")).toHaveCount(4);
-  await expect(today.getByRole("button", { name: /출석/ })).toContainText("오늘 출석 전");
+  await expect(today.getByRole("button")).toHaveText([/출석/, /퀘스트/, /업적/, /관전방/]);
+  await expect(today.getByRole("button", { name: /출석/ })).toContainText("출석 전 · 보상 2개");
   await expect(today.getByRole("button", { name: /퀘스트/ })).toContainText("일일 1/3");
-  await expect(today.getByRole("button", { name: /보상함/ })).toContainText("새 보상 2개");
-  await expect(today.getByRole("button", { name: /업적/ })).toContainText(`2/${ACHIEVEMENTS.length} 달성`);
+  await expect(today.getByRole("button", { name: /업적/ })).toContainText(`2/${ACHIEVEMENTS.length}`);
+  await expect(page.locator(".lobby")).not.toContainText("일일 퀘스트"); // no quest list on home
   await today.getByRole("button", { name: /퀘스트/ }).click();
   await expect(page).toHaveURL(/#quests$/);
   await page.goBack();
-  await today.getByRole("button", { name: /보상함/ }).click();
+  await today.getByRole("button", { name: /출석/ }).click();
   await expect(page).toHaveURL(/#rewards$/);
-  expect(await noHorizontalScroll(page)).toBe(true);
+  await page.goBack();
+  await today.getByRole("button", { name: /관전방/ }).click();
+  await expect(page).toHaveURL(/#online$/);
+  await expect(page.getByRole("tab", { name: /관전방/ })).toHaveAttribute("aria-selected", "true");
 });
 
-test("오늘 요약: 출석을 마쳤고 보상이 없으면 강조하지 않는다", async ({ page }) => {
-  await open(page, { economy: true, retention: true }, { signedIn: true, claimedToday: true });
+test("활동: 출석을 마쳤고 보상이 없으면 강조하지 않는다", async ({ page }) => {
+  await open(page, ALL, { signedIn: true, claimedToday: true });
   const today = page.getByRole("navigation", { name: "오늘" });
-  await expect(today.getByRole("button", { name: /출석/ })).toContainText("오늘 출석 완료");
-  await expect(today.getByRole("button", { name: /보상함/ })).toContainText("새 보상 없음");
+  await expect(today.getByRole("button", { name: /출석/ })).toContainText("출석 완료");
   await expect(today.locator(".home-tile.due")).toHaveCount(0);
 });
 
-test("오늘 요약: 꺼진 기능은 홈에 보이지 않는다", async ({ page }) => {
-  // RETENTION off on the server (flag reported on but the API answers RETENTION_OFF) → no attendance/inbox tiles
-  await open(page, { economy: true, retention: true }, { signedIn: true, rewardsOff: true });
+test("꺼진 기능은 홈에 보이지 않는다", async ({ page }) => {
+  // the server reports retention but answers RETENTION_OFF → no attendance tile
+  await open(page, ALL, { signedIn: true, rewardsOff: true });
   const today = page.getByRole("navigation", { name: "오늘" });
   await expect(today.getByRole("button", { name: /퀘스트/ })).toBeVisible();
-  await expect(today.getByRole("button", { name: /출석|보상함/ })).toHaveCount(0);
+  await expect(today.getByRole("button", { name: /출석/ })).toHaveCount(0);
   await expect(page.locator(".lobby")).not.toContainText("준비 중");
 });
 
-test("오늘 요약: 로그인 전이고 경제·출석이 꺼져 있으면 요약 자체가 없다", async ({ page }) => {
-  await open(page, { economy: false, retention: false });
-  await expect(page.locator(".lobby .mode-card")).toHaveCount(2);
+test("비회원·경제 꺼짐·관전 꺼짐·빠른 대전 꺼짐: 게임 진입은 그대로, 활동 줄과 빠른 대전 카드는 없다", async ({ page }) => {
+  await open(page, { quickMatch: false, publicSpectate: false, economy: false, retention: false });
+  await expect(page.getByRole("navigation", { name: "게임 모드" }).getByRole("button")).toHaveCount(4);
+  await expect(page.locator(".home-quick")).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "오늘" })).toHaveCount(0);
 });
 
-test("온라인 카드 안에 빠른 대전이 있고, 카드의 나머지 영역은 온라인 메뉴를 연다", async ({ page }) => {
+test("빠른 대전 버튼은 홈을 떠나지 않고 매칭을 시작한다", async ({ page }) => {
   await open(page, { economy: false });
-  const card = page.getByRole("group", { name: "온라인 대전" });
-  await expect(card.getByRole("button", { name: "빠른 대전 시작" })).toBeVisible();
-  await expect(card.getByRole("button", { name: /온라인 대전하기/ })).toBeVisible();
-  // tap on the title area (not on either button) → the online menu
-  await card.locator("#lobby-online-title").click({ force: true }); // the stretched button covers it
-  await expect(page).toHaveURL(/#online$/);
+  await page.getByRole("button", { name: "빠른 대전 시작" }).click();
+  await expect(page).toHaveURL(/#home$/);
+  await expect(page.locator(".lobby")).toBeVisible();
 });
 
-for (const size of [{ width: 320, height: 568 }, { width: 360, height: 740 }, { width: 430, height: 932 }]) {
-  test(`세로 ${size.width}px: 가로 넘침 없이 시작 버튼이 첫 화면에 보인다`, async ({ page }) => {
+for (const size of [{ width: 320, height: 568 }, { width: 360, height: 740 }, { width: 390, height: 844 }, { width: 430, height: 932 }, { width: 768, height: 1024 }, { width: 1440, height: 1000 }]) {
+  test(`세로·PC ${size.width}×${size.height}: 가로 넘침 없이 빠른 대전 시작이 첫 화면에 보인다`, async ({ page }) => {
     await page.setViewportSize(size);
-    await open(page, { economy: true, retention: true }, { signedIn: true, inbox: 1 });
+    await open(page, ALL, { signedIn: true, inbox: 1 });
     await expect(page.getByRole("navigation", { name: "오늘" })).toBeVisible();
     expect(await noHorizontalScroll(page)).toBe(true);
     const quick = (await page.getByRole("button", { name: "빠른 대전 시작" }).boundingBox())!;
@@ -108,20 +143,19 @@ for (const size of [{ width: 320, height: 568 }, { width: 360, height: 740 }, { 
     // the intro paragraph stays (search), smaller than the title
     const [h1, p] = await page.locator(".lobby-hero").evaluate((el) => [el.querySelector("h1")!, el.querySelector("p")!].map((n) => parseFloat(getComputedStyle(n).fontSize)));
     expect(p).toBeLessThan(h1);
-    for (const tile of await page.locator(".home-tile").all()) expect((await tile.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    for (const b of await page.locator(".home-tile, .home-mode").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   });
 }
 
 for (const size of [{ width: 568, height: 320 }, { width: 844, height: 390 }, { width: 932, height: 430 }]) {
-  test(`가로 ${size.width}×${size.height}: 소개·요약은 왼쪽, 대전 카드는 오른쪽 두 단으로 나뉜다`, async ({ page }) => {
+  test(`가로 ${size.width}×${size.height}: 제목·빠른 대전은 왼쪽, 게임 모드·활동은 오른쪽`, async ({ page }) => {
     await page.setViewportSize(size);
-    await open(page, { economy: true, retention: true }, { signedIn: true });
+    await open(page, ALL, { signedIn: true });
     await expect(page.getByRole("navigation", { name: "오늘" })).toBeVisible();
     expect(await noHorizontalScroll(page)).toBe(true);
-    const hero = (await page.locator(".lobby-hero").boundingBox())!;
-    const card = (await page.getByRole("group", { name: "온라인 대전" }).boundingBox())!;
-    expect(card.x).toBeGreaterThanOrEqual(hero.x + hero.width);
-    expect(card.y).toBeLessThan(hero.y + hero.height);
+    const quickCard = (await page.locator(".home-quick").boundingBox())!;
+    const modes = (await page.getByRole("navigation", { name: "게임 모드" }).boundingBox())!;
+    expect(modes.x).toBeGreaterThanOrEqual(quickCard.x + quickCard.width);
     const quick = (await page.getByRole("button", { name: "빠른 대전 시작" }).boundingBox())!;
     expect(quick.y + quick.height).toBeLessThanOrEqual(size.height);
   });

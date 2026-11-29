@@ -57,13 +57,10 @@ test("홈 → 오프라인 → 상세 설정 → 사람 vs AI / 사람 vs 사람
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("");
-  const modes = page.locator(".lobby .mode-card");
-  await expect(modes).toHaveCount(2);
-  // Online is the first (main) card; offline play is the second.
-  await expect(modes.first()).toContainText("온라인 대전");
-  await expect(modes.nth(1)).toContainText("오프라인 대전");
-  await modes.nth(1).click();
-  await expect(page).toHaveURL(/#offline$/);
+  // Design E (D-246): the mode cards go straight to each setup; #offline stays as the old chooser route.
+  const modes = page.getByRole("navigation", { name: "게임 모드" }).getByRole("button");
+  await expect(modes).toHaveCount(3);
+  await page.goto("#offline");
   await expect(page.getByRole("heading", { name: "오프라인 대전" })).toBeVisible();
   await page.getByRole("button", { name: /사람 vs AI/ }).click();
   await expect(page).toHaveURL(/#play-setup$/);
@@ -76,8 +73,7 @@ test("홈 → 오프라인 → 상세 설정 → 사람 vs AI / 사람 vs 사람
   await expect(page.locator(".sidebar")).toHaveCount(0);
   await page.getByRole("button", { name: "홈으로" }).click();
   await expect(page.locator(".lobby")).toBeVisible();
-  await page.getByRole("button", { name: /오프라인 대전/ }).click();
-  await page.getByRole("button", { name: /사람 vs 사람/ }).click();
+  await page.getByRole("button", { name: /함께 플레이/ }).click();
   await expect(page).toHaveURL(/#pvp-setup$/);
   await page.getByRole("button", { name: "게임 시작" }).click();
   await expect(page).toHaveURL(/#pvp$/);
@@ -88,11 +84,13 @@ test("홈 → 오프라인 → 상세 설정 → 사람 vs AI / 사람 vs 사람
 
 test("서버 주소가 없는 빌드에서 온라인 대전은 연결 안내만 보여 주고 실제 대전처럼 보이지 않는다", async ({ page }) => {
   await page.goto("");
-  const online = page.locator(".mode-online");
-  await expect(online.locator(".mode-badge")).toHaveCount(0);
-  await expect(online).not.toContainText("준비 중");
-  await online.click();
-  await expect(page).toHaveURL(/#online$/);
+  // Home does not offer online play it cannot start (no quick-match card, no friend card).
+  await expect(page.locator(".lobby")).toBeVisible();
+  await expect(page.locator(".home-quick")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /친구 대전/ })).toHaveCount(0);
+  await expect(page.locator(".lobby")).not.toContainText("준비 중");
+  // An old #online link still opens the connection notice.
+  await page.goto("#online");
   await expect(page.getByRole("heading", { name: "온라인 서버에 연결되어 있지 않아요" })).toBeVisible();
   await expect(page.locator("main")).toContainText("서버 주소가 설정되어 있지 않아");
   // No matchmaking controls, no fake player lists or inputs.
