@@ -26,7 +26,7 @@
  *    when the public checks pass now. The caller must run those checks. A run that then concludes success is a new
  *    recovery point, so the reconciliation is durable; anything else keeps the lock.
  */
-import { releaseRun } from "./worker-release-plan.mjs";
+import { deployedCommit, releaseRun } from "./worker-release-plan.mjs";
 
 export const AUTO_WORKFLOW = "deploy-online-worker-auto.yml";
 export const MANUAL_WORKFLOW = "deploy-online-worker.yml";
@@ -82,6 +82,36 @@ export function reconcilable(lock, active) {
   if (run.run_attempt !== 1 || run.status !== "completed" || !RECONCILABLE.has(run.conclusion)) return null;
   if (made.run !== run.id || made.attempt !== 1 || !/^[0-9a-f]{40}$/.test(run.head_sha ?? "") || !run.head_sha.startsWith(made.commit)) return null;
   return { workflow, run, commit: run.head_sha, version: active.version };
+}
+
+/**
+ * D-303: automatic lock diagnosis. An evidence run made NO production change when the active 100% deployment was
+ * created before that run even started (Cloudflare `created_on` at least DIAGNOSIS_MARGIN_MS before the run's
+ * `created_at`): the latest deployment predates the run, so nothing the run did reached Cloudflare's deployments
+ * (a version upload without a deployment serves no traffic, and any rollback or later write would be a NEWER
+ * deployment). The active deployment must also be a recorded release of this pipeline (not a dashboard deploy or a
+ * rollback), and the run must be completed. Such runs are dropped from the evidence; the rest of the lock is kept
+ * and may still be reconciled by `reconcilable()`. Unreadable times keep the evidence (fail closed).
+ * @param lock    result of releaseLock()
+ * @param active  { version, message, trigger, created_on } of the one deployment serving 100%
+ * @returns {{ lock, cleared: Array<{ workflow, run, reason }> }}
+ */
+export const DIAGNOSIS_MARGIN_MS = 60_000;
+export function diagnoseLock(lock, active) {
+  if (!lock?.locked) return { lock, cleared: [] };
+  const made = Date.parse(active?.created_on ?? "");
+  if (!Number.isFinite(made) || active?.trigger === "rollback" || !deployedCommit(active?.message)) return { lock, cleared: [] };
+  const cleared = [], kept = [];
+  for (const e of lock.evidence) {
+    const created = Date.parse(e.run?.created_at ?? "");
+    const unchanged = e.run?.status === "completed" && Number.isFinite(created) && made + DIAGNOSIS_MARGIN_MS <= created;
+    (unchanged ? cleared : kept).push(e);
+  }
+  if (!cleared.length) return { lock, cleared };
+  const next = kept.length
+    ? { ...lock, evidence: kept, reason: kept[0].reason, run: kept[0].run }
+    : { locked: false, evidence: [], recovery: lock.recovery, manual: lock.manual };
+  return { lock: next, cleared };
 }
 
 async function allRuns(get, workflow, filter) {

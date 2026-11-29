@@ -1,7 +1,8 @@
 name: Deploy YachtLab Online Worker (manual)
-# CI-1.2 (D-100): the manual path for guarded releases (Worker config, Durable Object migrations, runtime vars,
-# economy policy), for the first release after a rollback or a stopped automatic run, and for any operator
-# release. Ordinary Worker changes are released by deploy-online-worker-auto.yml after the main pipeline.
+# CI-1.2 (D-100, narrowed by D-143/D-219/D-300): the manual path only for what stays high-risk — secrets and security
+# variables, permissions, destructive/moving DO migrations or storage lines, economy policy without owner approval
+# evidence, changes to the release controls (the deploy trust boundary) — and for the recovery after a rollback or an
+# unresolved failure. Everything else is released by deploy-online-worker-auto.yml after the main pipeline.
 # Every manual release waits for an operator approval in the worker-production-approval Environment.
 # D-219: the run title records whether the operator confirmed Workers Free in this run (workers-plan.mjs attestation).
 run-name: "Deploy YachtLab Online Worker (manual)${{ inputs.free_plan_confirmed && ' · Workers Free confirmed by the operator' || '' }}"
@@ -184,6 +185,7 @@ jobs:
           WORKER_BUNDLE: ${{ runner.temp }}/worker-release/bundle/index.js
           WORKER_BUNDLE_SHA256: ${{ steps.bundle.outputs.sha256 }}
           RELEASE_RECORD: ${{ runner.temp }}/worker-release-record.json
+          WORKER_AUTO_ROLLBACK: ${{ vars.WORKER_AUTO_ROLLBACK }}
         run: node scripts/ci/deploy-online-worker.mjs
       # D-219: runs only when this job failed before the release script marked its Cloudflare write; then the run
       # wrote nothing and is not lock evidence (worker-release-lock.mjs NO_WRITE_STEP).
