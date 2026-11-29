@@ -11,17 +11,18 @@ on:
         required: true
         type: boolean
         default: false
+      # D-219: the rest is collected automatically. Leave empty unless you want to pin a value you checked yourself.
       reviewed_sha:
-        description: "Full main SHA reviewed for this release."
-        required: true
+        description: "Optional: full main SHA (default: the dispatched commit)."
+        required: false
         type: string
       pages_build:
-        description: "Live Pages version.json build reviewed for Worker compatibility."
-        required: true
+        description: "Optional: exact live Pages build (default: the live build, which must be this commit or a later main commit)."
+        required: false
         type: string
       active_worker_version:
-        description: "Live Worker version UUID at 100%, confirmed as the rollback target."
-        required: true
+        description: "Optional: active Worker version UUID (default: the active version, recorded as the rollback target)."
+        required: false
         type: string
 
 permissions:
@@ -48,13 +49,13 @@ jobs:
         run: |
           [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 && "$FREE_PLAN" == true ]] ||
             { echo 'Dispatch a new run against main with Workers Free confirmed.'; exit 1; }
-          [[ "$REVIEWED_SHA" == "$GITHUB_SHA" ]] ||
+          [[ -z "$REVIEWED_SHA" || "$REVIEWED_SHA" == "$GITHUB_SHA" ]] ||
             { echo 'The reviewed SHA must match the dispatched SHA.'; exit 1; }
-          [[ "$PAGES_BUILD" =~ ^[0-9a-f]{7,40}-[0-9a-z]+$ &&
-             "$EXPECTED_WORKER_VERSION" =~ ^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$ ]] ||
-            { echo 'Supply a valid Pages build ID and active Worker UUID.'; exit 1; }
+          [[ -z "$PAGES_BUILD" || "$PAGES_BUILD" =~ ^[0-9a-f]{7,40}-[0-9a-z]+$ ]] &&
+            [[ -z "$EXPECTED_WORKER_VERSION" || "$EXPECTED_WORKER_VERSION" =~ ^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$ ]] ||
+            { echo 'A Pages build ID or active Worker UUID, when given, must be valid.'; exit 1; }
           printf '### Requested release\n\n- Commit: `%s`\n- Pages build: `%s`\n- Rollback version: `%s`\n' \
-            "$REVIEWED_SHA" "$PAGES_BUILD" "$EXPECTED_WORKER_VERSION" >> "$GITHUB_STEP_SUMMARY"
+            "$GITHUB_SHA" "${PAGES_BUILD:-collected at release}" "${EXPECTED_WORKER_VERSION:-the active version at release}" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
@@ -126,6 +127,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 0 # D-219: the release checks that the commit is on main and Pages is a later main commit
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -143,6 +145,7 @@ jobs:
           node scripts/ci/worker-artifact.mjs verify "$RUNNER_TEMP/worker-release" "$GITHUB_SHA"
           echo "sha256=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).bundle.sha256)' "$RUNNER_TEMP/worker-release/release.json")" >> "$GITHUB_OUTPUT"
       - name: Release and record the existing yachtlab-online Worker
+        id: release
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.WORKER_PRODUCTION_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.WORKER_PRODUCTION_ACCOUNT_ID }}
@@ -152,6 +155,11 @@ jobs:
           WORKER_BUNDLE_SHA256: ${{ steps.bundle.outputs.sha256 }}
           RELEASE_RECORD: ${{ runner.temp }}/worker-release-record.json
         run: node scripts/ci/deploy-online-worker.mjs
+      # D-219: runs only when this job failed before the release script marked its Cloudflare write; then the run
+      # wrote nothing and is not lock evidence (worker-release-lock.mjs NO_WRITE_STEP).
+      - name: Stopped before any write
+        if: failure() && steps.release.outputs.wrote != 'true'
+        run: echo 'No Cloudflare write was attempted in this run.'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

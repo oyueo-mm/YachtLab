@@ -30,6 +30,7 @@ import { spawnSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { RELEASE_CONTROLS, deployedCommit, gitConfigReader, planRelease, tomlVars } from "./worker-release-plan.mjs";
 import { LEDGER, checkPolicy } from "./policy-gate.mjs";
+import { ledgerTrust } from "./policy-trust.mjs";
 import { reconcilable, releaseLock } from "./worker-release-lock.mjs";
 import { PAGES_URL, publicChecks } from "./worker-public-checks.mjs";
 import { verify } from "./worker-artifact.mjs";
@@ -133,18 +134,7 @@ try {
     const r = git("show", `${head}:${path}`);
     return r.status === 0 ? r.stdout : null;
   };
-  let ledger = null;
-  try {
-    ledger = JSON.parse(atHead(LEDGER) ?? "null");
-  } catch {
-    // unreadable ledger ⇒ checkPolicy reports it
-  }
-  const vars = tomlVars(atHead("worker/wrangler.toml"));
-  if (!vars) throw new Stop("The Worker config of this commit could not be read strictly. Use the manual workflow.");
-  const policy = checkPolicy(artifact.policy, vars, ledger);
-  if (!policy.ok) throw new Stop(`Economy or reward policy is not recorded as approved (${policy.problems.join("; ")}). Release with the manual workflow after the owner approves, or add the owner's approval to ${LEDGER}.`);
-
-  // D-215: the ledger and the release gates must be exactly those of the last owner-approved manual release.
+  // D-215: the release gates must be exactly those of the last owner-approved manual release (trust boundary).
   const manualSha = lock.manual?.head_sha ?? "";
   if (!/^[0-9a-f]{40}$/.test(manualSha) || git("cat-file", "-e", `${manualSha}^{commit}`).status !== 0) {
     throw new Stop("No owner-approved manual release commit was found to compare the release controls with. Use the manual workflow.");
@@ -158,6 +148,21 @@ try {
     throw new Stop(`Release controls changed since the owner-approved manual release (run ${lock.manual.id}, \`${manualSha.slice(0, 12)}\`): ${drift.join(", ")}. Release with the manual workflow; the owner's approval there covers them.`);
   }
 
+  // D-219: policy fingerprints and switches against ledger entries WITH owner approval evidence (policy-trust.mjs)
+  const parse = (text) => {
+    try {
+      return JSON.parse(text ?? "null");
+    } catch {
+      return null; // unreadable ledger ⇒ checkPolicy reports it
+    }
+  };
+  const ledger = parse(atHead(LEDGER));
+  const vars = tomlVars(atHead("worker/wrangler.toml"));
+  if (!vars) throw new Stop("The Worker config of this commit could not be read strictly. Use the manual workflow.");
+  const trust = await ledgerTrust(ledger, parse(fileAt(manualSha, LEDGER)), github);
+  const policy = checkPolicy(artifact.policy, vars, ledger, trust.trusted);
+  if (!policy.ok) throw new Stop(`Economy or reward policy is not approved by the owner (${policy.problems.join("; ")}). Ask the owner to approve the policy once with the Policy approval workflow and record its run in ${LEDGER} (approval.run).`);
+
   const tip = git("ls-remote", "origin", "refs/heads/main").stdout.trim().split(/\s+/)[0];
   if (tip !== head) throw new Skip(`main is now \`${tip}\`; its own run releases the Worker.`);
 
@@ -170,7 +175,7 @@ try {
     await new Promise((done) => setTimeout(done, Number(process.env.YL_PAGES_POLL_MS ?? 20_000)));
   }
 
-  summary([...lockLines, `- Commit: \`${head}\``, `- Worker inputs changed since \`${released}\`: ${plan.worker.map((f) => `\`${f}\``).join(", ")}`, ...(plan.vars.length ? [`- Runtime variables changed: ${plan.vars.map((v) => `\`${v}\``).join(", ")}`] : []), ...(plan.migrations.length ? [`- Additive Durable Object migration: ${plan.migrations.map((m) => `\`${m}\``).join(", ")}. **Rollback floor:** Cloudflare cannot roll back to versions before this release; recover by fixing forward.`] : []), `- Approved policy: ${policy.approved.join(", ")}`, `- Bundle (built without credentials): sha256 \`${artifact.bundle.sha256}\``, `- Live Pages build: \`${pages}\``, `- Rollback version: \`${active.version}\``]);
+  summary([...lockLines, `- Commit: \`${head}\``, `- Worker inputs changed since \`${released}\`: ${plan.worker.map((f) => `\`${f}\``).join(", ")}`, ...(plan.vars.length ? [`- Runtime variables changed: ${plan.vars.map((v) => `\`${v}\``).join(", ")}`] : []), ...(plan.migrations.length ? [`- Additive Durable Object migration: ${plan.migrations.map((m) => `\`${m}\``).join(", ")}. **Rollback floor:** Cloudflare cannot roll back to versions before this release; recover by fixing forward.`] : []), `- Approved policy: ${policy.approved.join(", ")}`, ...trust.evidence.map((e) => `- Owner approval evidence: ${e}`), `- Bundle (built without credentials): sha256 \`${artifact.bundle.sha256}\``, `- Live Pages build: \`${pages}\``, `- Rollback version: \`${active.version}\``]);
   const release = spawnSync(process.execPath, ["scripts/ci/deploy-online-worker.mjs"], {
     cwd: root,
     stdio: "inherit",

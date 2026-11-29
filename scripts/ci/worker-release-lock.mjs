@@ -11,6 +11,10 @@
  * Run history is read completely (every page since the recovery point); more than MAX_PAGES pages, or any read
  * error, stops the release (fail closed).
  *
+ * D-219: a failed run that provably wrote nothing (its NO_WRITE_STEP succeeded, or a manual run whose deploy job
+ * never reached its release step) is not evidence. Only a run that reached its Cloudflare write and failed, a
+ * re-run, a time-out or a cancellation during the release step locks.
+ *
  * D-215 additions:
  *  - Recovery point = the newer of the last manual release and the last automatic run that passed its own lock
  *    check (LOCK_STEP) and then concluded success. Such a run proves that nothing before it was unresolved evidence;
@@ -35,6 +39,11 @@ export const RELEASE_JOBS = { [AUTO_WORKFLOW]: "release", [MANUAL_WORKFLOW]: "de
 export const RELEASE_STEPS = { [AUTO_WORKFLOW]: "Plan, release and record the yachtlab-online Worker", [MANUAL_WORKFLOW]: "Release and record the existing yachtlab-online Worker" };
 /** D-215: the automatic workflow's lock check, a step of its own before the release step. */
 export const LOCK_STEP = "Check the release lock";
+/**
+ * D-219: a step both workflows run only when the job failed and the release step had NOT reached its Cloudflare write
+ * (the release script sets `wrote=true` right before calling wrangler). Its success proves the run wrote nothing.
+ */
+export const NO_WRITE_STEP = "Stopped before any write";
 const RECONCILABLE = new Set(["failure", "timed_out", "cancelled"]);
 
 export class LockReadError extends Error {}
@@ -133,6 +142,13 @@ export async function lockReason(get, workflow, run) {
   if (run.run_attempt > 1) return `run ${run.id} was re-run (attempt ${run.run_attempt}); releases are not retried`;
   if (run.status !== "completed") return null; // the concurrency group keeps releases from overlapping
   if (LOCKING.has(run.conclusion)) {
+    if (run.conclusion === "failure") {
+      // D-219: a failure that provably wrote nothing is not lock evidence: every later run re-checks everything
+      const job = (await jobs(get, run.id)).find((j) => j.name === RELEASE_JOBS[workflow]);
+      if ((job?.steps ?? []).some((s) => s.name === NO_WRITE_STEP && s.conclusion === "success")) return null;
+      // a manual run that failed before its deploy job ran (inputs, tests, approval) never held the credentials
+      if (workflow === MANUAL_WORKFLOW && (!job || job.conclusion === "skipped" || !stepStarted(job, RELEASE_STEPS[workflow]))) return null;
+    }
     if (workflow === AUTO_WORKFLOW && run.conclusion === "failure") {
       // D-215: stopped at its own lock check, before the release step: it only repeats the existing evidence
       const job = (await jobs(get, run.id)).find((j) => j.name === RELEASE_JOBS[workflow]);

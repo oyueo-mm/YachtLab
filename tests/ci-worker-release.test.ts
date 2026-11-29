@@ -45,13 +45,14 @@ describe("release plan", () => {
     expect(planRelease(["worker/wrangler.toml"], inputs, broken)).toMatchObject({ kind: "manual" });
     expect(planRelease(["worker/wrangler.toml"], inputs, () => ({ before: null, after: 'name = "x"\n' }))).toMatchObject({ kind: "manual" });
   });
-  it("D-143: payout/pricing implementation, admin roles and the approval ledger stay manual; other economy code is automatic", () => {
-    const manual = ["worker/src/economy.ts", "src/economy/live/config.ts", "src/economy/live/catalog.ts", "src/economy/live/rewards.ts", "src/economy/live/draw.ts", "worker/src/grants.ts", "worker/src/retention.ts", "src/economy/retention/policy.ts", "worker/src/admin/grant-port.ts", "src/daily/contract.ts", "worker/src/admin/roles.ts"];
-    for (const f of manual) expect(planRelease([f], [...inputs, f]), f).toMatchObject({ kind: "manual", guarded: [f] });
-    for (const f of ["src/economy/live/content-items.ts", "src/economy/live/seasons.ts", "worker/src/admin/api.ts", "worker/src/daily-api.ts"]) expect(planRelease([f], [...inputs, f], plain), f).toMatchObject({ kind: "auto", guarded: [] });
-    // a ledger entry is an approval: it is released only through the owner's manual approval (#151 verification M-1)
-    expect(planRelease(["docs/operations/policy-approvals.json", "src/online/room.ts"], inputs, plain)).toMatchObject({ kind: "manual", guarded: ["docs/operations/policy-approvals.json"] });
-    expect(planRelease(["docs/operations/policy-approvals.json"], inputs)).toMatchObject({ kind: "manual" });
+  it("D-219: payout/pricing implementation and the approval ledger are automatic (policy fingerprints bind them); admin roles stay manual", () => {
+    for (const f of ["worker/src/economy.ts", "src/economy/live/config.ts", "src/economy/live/catalog.ts", "src/economy/live/rewards.ts", "src/economy/live/draw.ts", "worker/src/grants.ts", "worker/src/retention.ts", "src/economy/retention/policy.ts", "worker/src/admin/grant-port.ts", "src/daily/contract.ts", "src/economy/live/content-items.ts", "src/economy/live/seasons.ts", "worker/src/admin/api.ts", "worker/src/daily-api.ts"]) {
+      expect(planRelease([f], [...inputs, f], plain), f).toMatchObject({ kind: "auto", guarded: [] });
+    }
+    expect(planRelease(["worker/src/admin/roles.ts"], [...inputs, "worker/src/admin/roles.ts"], plain)).toMatchObject({ kind: "manual", guarded: ["worker/src/admin/roles.ts"] });
+    // the ledger is not a Worker input: its entries are judged by their owner approval evidence (policy-trust.mjs)
+    expect(planRelease(["docs/operations/policy-approvals.json", "src/online/room.ts"], inputs, plain)).toMatchObject({ kind: "auto", guarded: [] });
+    expect(planRelease(["docs/operations/policy-approvals.json"], inputs)).toMatchObject({ kind: "none" });
   });
   it("D-143: a flag-only edit of the real wrangler.toml is automatic, with the changed variables reported", () => {
     // fixtures flip SOCIAL_V2 and add RETENTION themselves (both "on" in the shipped file since D-205/D-206)
@@ -107,7 +108,7 @@ describe("release plan", () => {
     }
   });
   it("every guarded pattern matches a real Worker input (no dead entries)", async () => {
-    expect(GUARDED).toHaveLength(8);
+    expect(GUARDED).toHaveLength(2);
     const real = await workerInputs();
     for (const re of GUARDED) expect(real.some((f: string) => re.test(f)), String(re)).toBe(true);
   }, 60_000);
@@ -140,10 +141,13 @@ describe("Worker config change classification (D-143)", () => {
     expect(edit('NOTICES = "off"', 'NOTICES = "off"\nRETENTION = "on"')).toEqual({ kind: "vars", vars: ["RETENTION"], migrations: [] });
     expect(edit('MAX_ROOMS = "50"', 'MAX_ROOMS = "80"')).toEqual({ kind: "vars", vars: ["MAX_ROOMS"], migrations: [] });
   });
+  it("D-219: adds or changes any other plain variable automatically, but not secrets, odd values or removals", () => {
+    for (const to of ['SOCIAL_V2 = "off"\nNEW_FLAG = "on"', 'SOCIAL_V2 = "off"\nLOBBY_MODE = "classic-2"', 'SOCIAL_V2 = "off"\nGUEST_WALLET = "off"']) expect(edit('SOCIAL_V2 = "off"', to).kind, to).toBe("vars");
+    for (const to of ['SOCIAL_V2 = "off"\nNEW_FLAG = "on now"', 'SOCIAL_V2 = "off"\nNEW_FLAG = "' + "x".repeat(65) + '"', 'SOCIAL_V2 = "off"\nADMIN_ACCOUNTS = "a"', 'SOCIAL_V2 = "off"\nGUEST_WALLET = "yes"']) expect(edit('SOCIAL_V2 = "off"', to).kind, to).toBe("guarded");
+  });
   it("keeps removals, unknown names, odd values and out-of-bound limits manual (#151 verification M-3, Low)", () => {
     for (const [from, to] of [
       ['MAILBOX = "off"\n', ''], // --keep-vars would leave it live
-      ['SOCIAL_V2 = "off"', 'SOCIAL_V2 = "off"\nNEW_FLAG = "on"'],
       ['SOCIAL_V2 = "off"', 'SOCIAL_V2 = "off"\nGOOGLE_CLIENT_ID = "123.apps.googleusercontent.com"'],
       ['SOCIAL_V2 = "off"', 'SOCIAL_V2 = "yes"'],
       ['MAX_ROOMS = "50"', 'MAX_ROOMS = "5000"'],
@@ -172,9 +176,9 @@ describe("Worker config change classification (D-143)", () => {
       const withBindings = real.replace('[[durable_objects.bindings]]\nname = "ROOMS"', binding("A", "ClassA") + binding("B", "ClassB") + '[[durable_objects.bindings]]\nname = "ROOMS"').replace("[vars]", migration("v7", 'new_sqlite_classes = ["ClassA"]') + migration("v8", 'new_sqlite_classes = ["ClassB"]') + "[vars]");
       expect(configChange(real, withBindings)).toMatchObject({ kind: "migration", migrations: ["v7: ClassA", "v8: ClassB"] });
       expect(configChange(real, real.replace("[vars]", binding("S", "S1") + migration("v7", 'new_sqlite_classes = ["S1"]') + "[vars]").replace('SOCIAL_V2 = "off"', 'SOCIAL_V2 = "on"'))).toEqual({ kind: "migration", vars: ["SOCIAL_V2"], migrations: ["v7: S1"] });
-      // never together with a security variable or a variable outside the allow-list
+      // never together with a security variable or an odd value (D-219: a new plain variable is fine)
       expect(configChange(real, real.replace("[vars]", binding("S", "S1") + migration("v7", 'new_sqlite_classes = ["S1"]') + "[vars]").replace('ADMIN_APPROVAL = "two-person"', 'ADMIN_APPROVAL = "one"')).kind).toBe("guarded");
-      expect(configChange(real, real.replace("[vars]", binding("S", "S1") + migration("v7", 'new_sqlite_classes = ["S1"]') + "[vars]").replace('SOCIAL_V2 = "off"', 'SOCIAL_V2 = "off"\nNEW_THING = "1"')).kind).toBe("guarded");
+      expect(configChange(real, real.replace("[vars]", binding("S", "S1") + migration("v7", 'new_sqlite_classes = ["S1"]') + "[vars]").replace('SOCIAL_V2 = "off"', 'SOCIAL_V2 = "off"\nNEW_THING = "1 2"')).kind).toBe("guarded");
     });
     it("keeps destructive, moving, KV-backed, edited or unmatched changes manual", () => {
       const cases: [string, string[]][] = [
@@ -264,20 +268,21 @@ describe("policy gate (D-143)", () => {
     expect(await policySnapshot(same)).toEqual(base);
     // a match reward, a draw price, a grant limit, a retention amount and the daily approval each change their group only
     const changes: [string, string, string, string][] = [
-      ["economy", "src/economy/live/config.ts", "random: { complete: 10, win: 3, draw: 2 }", "random: { complete: 10, win: 4, draw: 2 }"],
-      ["economy", "src/economy/live/draw.ts", "export const DRAW_COST = 250;", "export const DRAW_COST = 200;"],
-      ["economy", "src/economy/live/rewards.ts", "if (input.score >= 200) add(\"t200\");", "if (input.score >= 180) add(\"t200\");"], // (also a guarded file)
+      ["rewards", "src/economy/live/config.ts", "random: { complete: 10, win: 3, draw: 2 }", "random: { complete: 10, win: 4, draw: 2 }"],
+      ["draw", "src/economy/live/draw.ts", "export const DRAW_COST = 250;", "export const DRAW_COST = 200;"],
+      ["catalog", "src/economy/live/config.ts", "  rare: { coins: 1000, gems: 120 },", "  rare: { coins: 900, gems: 120 },"],
+      ["rewards", "src/economy/live/rewards.ts", "if (input.score >= 200) add(\"t200\");", "if (input.score >= 180) add(\"t200\");"], // (also a guarded file)
       ["grants", "worker/src/grants.ts", "attendance: { coins: 200, gems: 10, items: 0 },", "attendance: { coins: 300, gems: 10, items: 0 },"],
       ["daily", "src/daily/contract.ts", "export const DAILY_REWARDS_APPROVED = false;", "export const DAILY_REWARDS_APPROVED = true;"],
-      // pricing rules are probed over their whole input domain (catalog.ts is also guarded, H-2)
-      ["economy", "src/economy/live/catalog.ts", "if (i.retired || i.tier === \"special\" || i.tier === \"basic\") return null;", "if (i.retired || i.tier === \"special\" || i.tier === \"basic\") return null;\n  if (i.category === \"board\" && currency === \"gems\") return 1;"],
-      ["economy", "src/economy/live/catalog.ts", "const amount = UPGRADE_COINS[i.tier][level - 1];", "const amount = UPGRADE_COINS[i.tier][level - 1] / 10;"],
-      ["economy", "src/economy/live/catalog.ts", "return SLOTS.prices[n]?.[currency] ?? null;", "return n > 2 ? 1 : SLOTS.prices[n]?.[currency] ?? null;"],
-      // item DATA outside the guarded file (H-2): a tier or acquisition change, and an id-specific price rule
-      ["economy", "src/economy/live/content-items.ts", 'D("ruby", "epic",', 'D("ruby", "common",'],
-      ["economy", "src/economy/live/content-items.ts", '{ ...glowUp("#5fe3a4"), acquisition: "gems" }', '{ ...glowUp("#5fe3a4"), acquisition: "either" }'],
-      ["economy", "src/economy/live/catalog.ts", "if (i.retired || i.tier === \"special\" || i.tier === \"basic\") return null;", "if (i.retired || i.tier === \"special\" || i.tier === \"basic\") return null;\n  if (i.id.includes(\"ruby\")) return 1;"],
-      ["economy", "src/economy/live/catalog.ts", "export const isDefaultItem = (i: ItemDef) => i.acquisition === \"default\";", "export const isDefaultItem = (i: ItemDef) => i.acquisition === \"default\" || i.tier === \"mythic\";"],
+      // D-219: prices are their own (recorded, not gated) group; pricing rules are probed over their whole input domain
+      ["catalog", "src/economy/live/catalog.ts", "if (i.retired || i.tier === \"special\" || i.tier === \"basic\") return null;", "if (i.retired || i.tier === \"special\" || i.tier === \"basic\") return null;\n  if (i.category === \"board\" && currency === \"gems\") return 1;"],
+      ["catalog", "src/economy/live/catalog.ts", "const amount = UPGRADE_COINS[i.tier][level - 1];", "const amount = UPGRADE_COINS[i.tier][level - 1] / 10;"],
+      ["catalog", "src/economy/live/catalog.ts", "return SLOTS.prices[n]?.[currency] ?? null;", "return n > 2 ? 1 : SLOTS.prices[n]?.[currency] ?? null;"],
+      // item DATA (H-2): a tier or acquisition change, and an id-specific price rule
+      ["catalog", "src/economy/live/content-items.ts", 'D("ruby", "epic",', 'D("ruby", "common",'],
+      ["catalog", "src/economy/live/content-items.ts", '{ ...glowUp("#5fe3a4"), acquisition: "gems" }', '{ ...glowUp("#5fe3a4"), acquisition: "either" }'],
+      ["catalog", "src/economy/live/catalog.ts", "if (i.retired || i.tier === \"special\" || i.tier === \"basic\") return null;", "if (i.retired || i.tier === \"special\" || i.tier === \"basic\") return null;\n  if (i.id.includes(\"ruby\")) return 1;"],
+      ["catalog", "src/economy/live/catalog.ts", "export const isDefaultItem = (i: ItemDef) => i.acquisition === \"default\";", "export const isDefaultItem = (i: ItemDef) => i.acquisition === \"default\" || i.tier === \"mythic\";"],
     ];
     for (const [group, file, from, to] of changes) {
       const dir = copy();
@@ -288,59 +293,85 @@ describe("policy gate (D-143)", () => {
   });
 
   const fp = (c: string) => c.repeat(64);
-  const snapA = { economy: { fingerprint: fp("a") }, grants: { fingerprint: fp("b") }, retention: { fingerprint: fp("c") }, daily: { fingerprint: fp("d"), flag: false } };
-  type Entry = { date: string; by: string; ref: string; status?: string; fingerprint?: string; value?: string };
+  const snapA = {
+    rewards: { fingerprint: fp("a") }, draw: { fingerprint: fp("e") }, catalog: { fingerprint: fp("f") },
+    grants: { fingerprint: fp("b") }, retention: { fingerprint: fp("c") }, daily: { fingerprint: fp("d"), flag: false },
+  };
+  type Entry = { date: string; by: string; ref: string; status?: string; fingerprint?: string; value?: string; approval?: unknown };
   const entry = (extra: Partial<Entry>): Entry => ({ date: "2026-11-28", by: "owner", ref: "owner decision X", ...extra });
   const ledgerA = () => ({
     schema: "yachtlab-policy-approvals-v1",
-    groups: { economy: [entry({ fingerprint: fp("a"), status: "approved" })], grants: [entry({ fingerprint: fp("b"), status: "inert" })], retention: [entry({ fingerprint: fp("c"), status: "inert" })], daily: [entry({ fingerprint: fp("d"), status: "inert" })] },
-    vars: { ECONOMY: [entry({ value: "on" })], DICE_DRAW: [entry({ value: "on" })] },
+    groups: { rewards: [entry({ fingerprint: fp("a"), status: "approved" })], draw: [entry({ fingerprint: fp("e"), status: "approved" })] } as Record<string, Entry[]>,
+    vars: { ECONOMY: [entry({ value: "on" })], DICE_DRAW: [entry({ value: "on" })] } as Record<string, Entry[]>,
   });
   const vars = (o: Record<string, string> = {}) => new Map(Object.entries({ ECONOMY: "on", DICE_DRAW: "on", ...o }));
 
   it("passes an already approved state without asking again and always allows switching off", () => {
-    expect(checkPolicy(snapA, vars(), ledgerA())).toMatchObject({ ok: true, problems: [] });
+    const ok = checkPolicy(snapA, vars(), ledgerA());
+    expect(ok).toMatchObject({ ok: true, problems: [] });
+    // D-219: catalog prices are recorded and released automatically; groups that cannot pay need no entry
+    expect(ok.approved.join(" ")).toMatch(/catalog=f{12} \(recorded, released automatically\)/);
+    expect(ok.approved.join(" ")).toMatch(/grants=b{12} \(cannot pay under these switches\)/);
     expect(checkPolicy(snapA, vars({ ECONOMY: "off", DICE_DRAW: "", RETENTION: "off", ADMIN_WRITES: "off", MAILBOX: "nope" }), ledgerA()).ok).toBe(true);
+    // a price change needs no ledger entry at all
+    expect(checkPolicy({ ...snapA, catalog: { fingerprint: fp("9") } }, vars(), ledgerA()).ok).toBe(true);
+    // with the draw switched off its odds and cost cannot be spent
+    expect(checkPolicy({ ...snapA, draw: { fingerprint: fp("9") } }, vars({ DICE_DRAW: "off" }), ledgerA()).ok).toBe(true);
   });
   it("stops an unapproved policy fingerprint and an unapproved switch", () => {
-    expect(checkPolicy({ ...snapA, economy: { fingerprint: fp("e") } }, vars(), ledgerA()).problems).toEqual([`economy policy ${fp("e").slice(0, 12)} is not approved`]);
-    for (const [name, value] of [["ADMIN_WRITES", "on"], ["MAILBOX", "on"], ["ADMIN_REWARD_POLICY", "v1"], ["FEEDBACK_BOARD", "on"], ["NOTICES", "on"]]) {
+    expect(checkPolicy({ ...snapA, rewards: { fingerprint: fp("9") } }, vars(), ledgerA()).problems).toEqual([`rewards policy ${fp("9").slice(0, 12)} is not approved`]);
+    expect(checkPolicy({ ...snapA, draw: { fingerprint: fp("9") } }, vars(), ledgerA()).problems).toEqual([`draw policy ${fp("9").slice(0, 12)} is not approved`]);
+    for (const [name, value] of [["ADMIN_WRITES", "on"], ["MAILBOX", "on"], ["ADMIN_REWARD_POLICY", "v1"], ["FEEDBACK_BOARD", "on"], ["NOTICES", "on"], ["GUEST_WALLET", "on"], ["OFFLINE_REWARDS", "on"]]) {
       expect(checkPolicy(snapA, vars({ [name]: value }), ledgerA()).problems, name).toContain(`${name}=${JSON.stringify(value)} is not approved`);
     }
   });
-  it("an inert policy may not pay: turning RETENTION on needs approved retention and grant amounts", () => {
+  it("D-219: an entry counts only with owner approval evidence; Claude may only propose", () => {
     const l = ledgerA();
-    l.vars = { ...l.vars, RETENTION: [entry({ value: "on" })] } as typeof l.vars;
+    l.groups.rewards = [entry({ fingerprint: fp("a"), status: "proposed", by: "claude" })];
+    expect(checkPolicy(snapA, vars(), l)).toMatchObject({ ok: true });
+    const untrusted = checkPolicy(snapA, vars(), l, (_kind, _name, e) => (e as Entry).by === "owner");
+    expect(untrusted.problems).toEqual([`rewards policy ${fp("a").slice(0, 12)} is in the ledger without owner approval evidence`]);
+    l.vars.GUEST_WALLET = [entry({ value: "on", by: "claude", status: "proposed" })];
+    expect(checkPolicy(snapA, vars({ GUEST_WALLET: "on" }), l, (_k, _n, e) => (e as Entry).by === "owner").problems).toContain('GUEST_WALLET="on" is in the ledger without owner approval evidence');
+    l.groups.draw = [entry({ fingerprint: fp("e"), status: "approved", by: "claude" })];
+    expect(ledgerProblems(l).join("\n")).toContain("Claude may only propose (status proposed)");
+  });
+  it("a policy that can pay needs an approved entry: turning RETENTION on needs approved retention and grant amounts", () => {
+    const l = ledgerA();
+    l.vars.RETENTION = [entry({ value: "on" })];
     const off = checkPolicy(snapA, vars({ RETENTION: "on" }), l);
     expect(off.ok).toBe(false);
-    expect(off.problems.join(" ")).toMatch(/grants policy .* inert.*retention policy .* inert/);
+    expect(off.problems.join(" ")).toMatch(/grants policy b{12} is not approved.*retention policy c{12} is not approved/);
+    // an inert record does not count once the group can pay
+    l.groups.retention = [entry({ fingerprint: fp("c"), status: "inert" })];
+    expect(checkPolicy(snapA, vars({ RETENTION: "on" }), l).problems.join(" ")).toMatch(/retention policy c{12} is not approved/);
     l.groups.retention.push(entry({ fingerprint: fp("c"), status: "approved" }));
-    l.groups.grants.push(entry({ fingerprint: fp("b"), status: "approved" }));
-    // first matching entry wins: approved entries must replace the inert ones for the same fingerprint
-    l.groups.retention = l.groups.retention.filter((e) => e.status === "approved");
-    l.groups.grants = l.groups.grants.filter((e) => e.status === "approved");
+    l.groups.grants = [entry({ fingerprint: fp("b"), status: "approved" })];
     expect(checkPolicy(snapA, vars({ RETENTION: "on" }), l)).toMatchObject({ ok: true });
     // admin writes make the grant engine live as well
     const admin = ledgerA();
-    admin.vars = { ...admin.vars, ADMIN_WRITES: [entry({ value: "on" })] } as typeof admin.vars;
-    expect(checkPolicy(snapA, vars({ ADMIN_WRITES: "on" }), admin).problems.join(" ")).toMatch(/grants policy .* inert/);
+    admin.vars.ADMIN_WRITES = [entry({ value: "on" })];
+    expect(checkPolicy(snapA, vars({ ADMIN_WRITES: "on" }), admin).problems.join(" ")).toMatch(/grants policy b{12} is not approved/);
     // the daily module's own approval flag makes it live
-    expect(checkPolicy({ ...snapA, daily: { fingerprint: fp("d"), flag: true } }, vars(), ledgerA()).problems.join(" ")).toMatch(/daily policy .* inert/);
+    expect(checkPolicy({ ...snapA, daily: { fingerprint: fp("d"), flag: true } }, vars(), ledgerA()).problems.join(" ")).toMatch(/daily policy d{12} is not approved/);
   });
   it("fails closed on a malformed ledger or snapshot", () => {
     expect(checkPolicy(snapA, vars(), null).ok).toBe(false);
     expect(checkPolicy(undefined, vars(), ledgerA()).ok).toBe(false);
     const bad = ledgerA();
-    bad.groups.economy[0] = { ...bad.groups.economy[0], status: "inert" };
-    (bad.vars as Record<string, unknown>).SOCIAL_V2 = [entry({ value: "on" })];
-    (bad.groups as Record<string, unknown>).other = [];
-    bad.groups.grants[0] = { ...bad.groups.grants[0], ref: "", by: "claude" };
+    bad.groups.rewards[0] = { ...bad.groups.rewards[0], status: "inert" };
+    bad.vars.SOCIAL_V2 = [entry({ value: "on" })];
+    bad.groups.other = [];
+    bad.groups.grants = [entry({ fingerprint: fp("b"), status: "inert", ref: "", by: "someone" })];
+    bad.groups.draw[0] = { ...bad.groups.draw[0], approval: { run: "1" } };
     const problems = ledgerProblems(bad).join("\n");
-    for (const p of ["live economy always pays", "SOCIAL_V2: not a policy switch", "other: unknown group", "ref (the owner's approval) required", 'by must be "owner"']) expect(problems).toContain(p);
+    for (const p of ["live match rewards always pay", "SOCIAL_V2: not a policy switch", "other: unknown group", "ref (the owner's approval) required", 'by must be "owner" or "claude"', "approval.run must be a run id"]) expect(problems).toContain(p);
+    // the retired pre-D-219 group stays readable as history
+    expect(ledgerProblems({ ...ledgerA(), groups: { ...ledgerA().groups, economy: [entry({ fingerprint: fp("1"), status: "approved" })] } })).toEqual([]);
   });
   it("canonical JSON ignores key order and functions, and orders sets", () => {
     expect(canonical({ b: 1, a: new Set(["y", "x"]), f: () => 1 })).toBe(canonical({ a: new Set(["x", "y"]), b: 1 }));
-    expect(Object.keys(POLICY_VARS).sort()).toEqual(["ADMIN_REWARD_POLICY", "ADMIN_WRITES", "DICE_DRAW", "ECONOMY", "FEEDBACK_BOARD", "MAILBOX", "NOTICES", "RETENTION"]);
+    expect(Object.keys(POLICY_VARS).sort()).toEqual(["ADMIN_REWARD_POLICY", "ADMIN_WRITES", "DICE_DRAW", "ECONOMY", "FEEDBACK_BOARD", "GUEST_WALLET", "MAILBOX", "NOTICES", "OFFLINE_REWARDS", "RETENTION"]);
   });
 });
 
@@ -395,7 +426,24 @@ describe("release lock (SEC-1-03)", () => {
     for (const bad of [run(60, 30, "success", { run_attempt: 2 }), run(61, 30, "timed_out"), run(62, 30, "startup_failure")]) {
       expect((await releaseLock(fakeGitHub([bad], manual, jobs).get, 99)).locked).toBe(true);
     }
-    expect((await releaseLock(fakeGitHub([], [...manual, run(3, 30, "failure")], jobs).get, 99)).locked).toBe(true);
+    // a manual run that failed during its release step (it may have written) locks
+    const wrote = [{ name: "deploy", conclusion: "failure", steps: [{ name: "Release and record the existing yachtlab-online Worker", started_at: at(31), conclusion: "failure" }] }];
+    expect((await releaseLock(fakeGitHub([], [...manual, run(3, 30, "failure")], { ...jobs, 3: wrote }).get, 99)).locked).toBe(true);
+  });
+  it("D-219: a failed run that provably wrote nothing is not evidence", async () => {
+    const manual = [run(1, 10, "success")], jobs = { 1: deployed() };
+    const noWrite = (job: string) => [{ name: job, conclusion: "failure", steps: [{ name: "Plan, release and record the yachtlab-online Worker", started_at: at(31), conclusion: "failure" }, { name: "Stopped before any write", started_at: at(32), conclusion: "success" }] }];
+    expect((await releaseLock(fakeGitHub([run(70, 30, "failure")], manual, { ...jobs, 70: noWrite("release") }).get, 99)).locked).toBe(false);
+    expect((await releaseLock(fakeGitHub([], [...manual, run(3, 30, "failure")], { ...jobs, 3: noWrite("deploy") }).get, 99)).locked).toBe(false);
+    // a manual run that failed before its deploy job (inputs, tests, approval) never held the credentials
+    expect((await releaseLock(fakeGitHub([], [...manual, run(4, 30, "failure")], { ...jobs, 4: [{ name: "deploy", conclusion: "skipped", steps: [] }] }).get, 99)).locked).toBe(false);
+    expect((await releaseLock(fakeGitHub([], [...manual, run(5, 30, "failure")], jobs).get, 99)).locked).toBe(false);
+    // the marker skipped (the write was marked) or missing: evidence
+    const marked = [{ name: "release", conclusion: "failure", steps: [{ name: "Plan, release and record the yachtlab-online Worker", started_at: at(31), conclusion: "failure" }, { name: "Stopped before any write", started_at: null, conclusion: "skipped" }] }];
+    expect((await releaseLock(fakeGitHub([run(71, 30, "failure")], manual, { ...jobs, 71: marked }).get, 99)).locked).toBe(true);
+    // re-runs, time-outs and cancellations during the release are evidence whatever the marker says
+    expect((await releaseLock(fakeGitHub([run(72, 30, "timed_out")], manual, { ...jobs, 72: noWrite("release") }).get, 99)).locked).toBe(true);
+    expect((await releaseLock(fakeGitHub([run(73, 30, "failure", { run_attempt: 2 })], manual, { ...jobs, 73: noWrite("release") }).get, 99)).locked).toBe(true);
   });
   it("treats a cancellation as evidence only once the release step had started", async () => {
     const manual = [run(1, 10, "success")];
@@ -470,9 +518,10 @@ describe("release lock reconciliation and recovery points (D-215)", () => {
     expect(releaseRun(`git:${SHA.slice(0, 16)} r:46181152673/1`)).toEqual({ commit: SHA.slice(0, 16), run: 46181152673, attempt: 1 });
     for (const m of [`git:${SHA.slice(0, 16)} r:4618115267`.slice(0, 30), `git:${SHA} actions:46181152673/1`, `git:${SHA.slice(0, 16)} r:0/1`, null]) expect(releaseRun(m)).toBeNull();
   });
-  it("binds the ledger, every release script and both deploy workflows (no dead entries)", () => {
+  it("binds every release script and both deploy workflows (no dead entries); D-219: the ledger is checked by evidence instead", () => {
     for (const f of RELEASE_CONTROLS) expect(existsSync(join(ROOT, f)), f).toBe(true);
-    expect(RELEASE_CONTROLS).toContain(LEDGER);
+    expect(RELEASE_CONTROLS).not.toContain(LEDGER);
+    for (const f of ["scripts/ci/policy-trust.mjs", "scripts/ci/policy-approval.mjs", ".github/workflows/policy-approval.yml"]) expect(RELEASE_CONTROLS).toContain(f);
   });
 });
 
@@ -555,10 +604,10 @@ describe("workflow guardrails", () => {
  * The orchestrator end to end against a throwaway repository: Cloudflare, GitHub and Pages answers are stubbed
  * through a fetch preload, and the real release script is replaced by a recorder.
  */
-const FAKE_POLICY = { economy: { fingerprint: "a".repeat(64) }, grants: { fingerprint: "b".repeat(64) }, retention: { fingerprint: "c".repeat(64) }, daily: { fingerprint: "d".repeat(64), flag: false } };
+const FAKE_POLICY = { rewards: { fingerprint: "a".repeat(64) }, draw: { fingerprint: "e".repeat(64) }, catalog: { fingerprint: "f".repeat(64) }, grants: { fingerprint: "b".repeat(64) }, retention: { fingerprint: "c".repeat(64) }, daily: { fingerprint: "d".repeat(64), flag: false } };
 const FAKE_LEDGER = {
   schema: "yachtlab-policy-approvals-v1",
-  groups: Object.fromEntries(Object.entries(FAKE_POLICY).map(([g, { fingerprint }]) => [g, [{ fingerprint, status: g === "economy" ? "approved" : "inert", date: "2026-11-28", by: "owner", ref: "test approval" }]])),
+  groups: Object.fromEntries(Object.entries(FAKE_POLICY).map(([g, { fingerprint }]) => [g, [{ fingerprint, status: g === "rewards" ? "approved" : "inert", date: "2026-11-28", by: "owner", ref: "test approval" }]])),
   vars: {},
 };
 describe("automatic release orchestrator", () => {
@@ -595,6 +644,8 @@ describe("automatic release orchestrator", () => {
       const u = String(url);
       const body = u.includes("api.cloudflare.com") ? { success: true, result: { deployments: [{ id: "d", versions: [{ percentage: 100, version_id: "a765423b-ffd4-4197-8c3c-a205378ea6cf" }], annotations: { "workers/message": s.message, ...(s.trigger ? { "workers/triggered_by": s.trigger } : {}) } }] } }
         : u.includes("version.json") ? { build: s.pages }
+        : u.endsWith("/approvals") ? ((s.approvals ?? {})[u.split("/actions/runs/")[1].split("/")[0]] ?? [])
+        : u.includes("/actions/runs/") && !u.split("/actions/runs/")[1].includes("/") ? ((s.runs ?? {})[u.split("/actions/runs/")[1]] ?? null)
         : u.endsWith("/healthz") ? (s.unhealthy ? { ok: false } : { ok: true })
         : u.endsWith("/api/features") ? { signIn: true, economy: true }
         : u.endsWith("/api/auth/config") ? { google: true }
@@ -649,15 +700,50 @@ describe("automatic release orchestrator", () => {
     expect(out.text).toContain("Runtime variables changed: `SOCIAL_V2`");
     expect(out.released).toMatchObject({ sha: r.flag });
   });
-  it("D-143: stops when the commit's policy is not in the approval ledger", async () => {
+  it("D-219: needs owner approval evidence for a changed policy; a ledger edit alone approves nothing", async () => {
     const r = repo(); r.setMain(r.shared);
     const state = { message: msg(r.base), pages: r.shared.slice(0, 7) + "-x" };
-    const unapproved = run(r, r.shared, state, {}, await artifact(r, r.shared, { ...FAKE_POLICY, economy: { fingerprint: "e".repeat(64) } }));
-    expect(unapproved.code).toBe(1); expect(unapproved.text).toContain("not recorded as approved"); expect(unapproved.released).toBeNull();
-    const missing = run(r, r.shared, state, {}, await artifact(r, r.shared, {}));
-    expect(missing.code).toBe(1); expect(missing.released).toBeNull();
+    const changed = { ...FAKE_POLICY, rewards: { fingerprint: "9".repeat(64) } };
+    const unapproved = run(r, r.shared, state, {}, await artifact(r, r.shared, changed));
+    expect(unapproved.code).toBe(1); expect(unapproved.text).toContain("rewards policy 999999999999 is not approved"); expect(unapproved.released).toBeNull();
+    expect(run(r, r.shared, state, {}, await artifact(r, r.shared, {})).code).toBe(1);
     const ok = run(r, r.shared, state, {}, await artifact(r, r.shared));
-    expect(ok.code).toBe(0); expect(ok.text).toContain("Approved policy: economy=aaaaaaaaaaaa"); expect(ok.released).toMatchObject({ sha: r.shared });
+    expect(ok.code, ok.text).toBe(0); expect(ok.text).toContain("Approved policy: rewards=aaaaaaaaaaaa"); expect(ok.released).toMatchObject({ sha: r.shared });
+    // the agent adds the entry itself (even claiming the owner): not in the owner-approved manual release's ledger
+    const entry = { fingerprint: "9".repeat(64), status: "approved", date: "2026-11-29", by: "owner", ref: "forged approval" };
+    const withEntry = (e: object) => {
+      const ledger = { ...FAKE_LEDGER, groups: { ...FAKE_LEDGER.groups, rewards: [...FAKE_LEDGER.groups.rewards, e] } };
+      writeFileSync(join(r.dir, "docs/operations/policy-approvals.json"), JSON.stringify(ledger));
+      writeFileSync(join(r.dir, "src/shared.ts"), `export const rule = "${Math.random()}";\n`);
+      sh(r.dir, "add", "-A"); sh(r.dir, "commit", "-qm", "ledger entry"); const h = sh(r.dir, "rev-parse", "HEAD"); r.setMain(h); return h;
+    };
+    // the owner-approved manual release is the newest fixture commit (its release controls and ledger)
+    const later = [{ id: 9, head_sha: r.ledgerEdit, created_at: "2026-11-27T00:00:00Z", status: "completed", conclusion: "success", run_attempt: 1 }];
+    let h = withEntry(entry);
+    const forged = run(r, h, { message: msg(r.ledgerEdit), manual: later, jobs: { 9: [{ name: "deploy", conclusion: "success" }] }, pages: h.slice(0, 7) + "-x" }, {}, await artifact(r, h, changed));
+    expect(forged.code).toBe(1); expect(forged.text).toContain("in the ledger without owner approval evidence"); expect(forged.released).toBeNull();
+    // with a Policy approval run that the owner approved for exactly this fingerprint: released, no further approval
+    h = withEntry({ ...entry, approval: { run: 4242 } });
+    const approvedRun = { id: 4242, path: ".github/workflows/policy-approval.yml", head_branch: "main", event: "workflow_dispatch", run_attempt: 1, status: "completed", conclusion: "success", display_title: `Policy approval rewards:${"9".repeat(64)}` };
+    const approvals = { 4242: [{ state: "approved", environments: [{ name: "policy-approval" }], user: { login: "owner" } }] };
+    const st = { message: msg(r.ledgerEdit), manual: later, jobs: { 9: [{ name: "deploy", conclusion: "success" }] }, pages: h.slice(0, 7) + "-x", runs: { 4242: approvedRun }, approvals };
+    const good = run(r, h, st, {}, await artifact(r, h, changed));
+    expect(good.code, good.text).toBe(0); expect(good.text).toContain("Owner approval evidence"); expect(good.released).toMatchObject({ sha: h });
+    // forged or incomplete evidence: another policy, not approved, rejected, re-run, failed, another workflow or branch
+    for (const bad of [
+      { runs: { 4242: { ...approvedRun, display_title: `Policy approval rewards:${"8".repeat(64)}` } } },
+      { approvals: { 4242: [] } },
+      { approvals: { 4242: [{ state: "rejected", environments: [{ name: "policy-approval" }] }] } },
+      { approvals: { 4242: [{ state: "approved", environments: [{ name: "worker-production-approval" }] }] } },
+      { runs: { 4242: { ...approvedRun, run_attempt: 2 } } },
+      { runs: { 4242: { ...approvedRun, conclusion: "failure" } } },
+      { runs: { 4242: { ...approvedRun, path: ".github/workflows/other.yml" } } },
+      { runs: { 4242: { ...approvedRun, head_branch: "feature" } } },
+      { runs: {} },
+    ]) {
+      const out = run(r, h, { ...st, ...bad }, {}, await artifact(r, h, changed));
+      expect(out.code, JSON.stringify(bad)).toBe(1); expect(out.released).toBeNull();
+    }
   });
   it("reads the short and the truncated release annotation (INT-1 run 46181152673)", async () => {
     for (const message of [shortMsg, truncatedMsg]) {
@@ -739,10 +825,10 @@ describe("automatic release orchestrator", () => {
     r.setMain(r.shared);
     const none = run(r, r.shared, { message: msg(r.base), pages: r.shared.slice(0, 7) + "-x", manual: [] }, {}, await artifact(r, r.shared));
     expect(none.code).toBe(1); expect(none.text).toContain("No owner-approved manual release commit"); expect(none.released).toBeNull();
-    // a ledger edit is guarded on its own as well
+    // D-219: a ledger-only edit is not a Worker input (nothing to release); its entries are judged by their evidence
     r.setMain(r.ledgerEdit);
     const ledger = run(r, r.ledgerEdit, { message: msg(r.drift), pages: r.ledgerEdit.slice(0, 7) + "-x", manual: [{ id: 9, head_sha: r.drift, created_at: "2026-11-27T00:00:00Z", status: "completed", conclusion: "success", run_attempt: 1 }], jobs: { 9: [{ name: "deploy", conclusion: "success" }] } }, {}, await artifact(r, r.ledgerEdit));
-    expect(ledger.code).toBe(1); expect(ledger.released).toBeNull();
+    expect(ledger.code).toBe(0); expect(ledger.text).toContain("No Worker input changed"); expect(ledger.released).toBeNull();
   });
   it("stops on a re-run and on an artifact that is missing, for another commit or altered", async () => {
     const r = repo(); r.setMain(r.shared);
@@ -774,24 +860,31 @@ describe("release step annotation match (INT-1 run 46181152673)", () => {
     writeFileSync(join(dir, "bundle.js"), "export default {};\n");
     return { dir, head, sha: createHash("sha256").update(readFileSync(join(dir, "bundle.js"))).digest("hex") };
   }
-  const preload = (reported: string, first = "old", second: boolean | "bad" = true) => `data:text/javascript,${encodeURIComponent(`
+  const preload = (reported: string, first = "old", second: boolean | "bad" = true, pages = "abcdef1-x") => `data:text/javascript,${encodeURIComponent(`
     let n = 0;
     const dep = (id, v, m) => ({ success: true, result: { deployments: [{ id, versions: [{ percentage: 100, version_id: v }], annotations: { "workers/message": m } }] } });
     globalThis.fetch = async (url) => {
       const u = String(url);
       const body = u.includes("/deployments") && ${JSON.stringify(second)} === "bad" && n > 0 ? { success: false } : u.includes("/deployments") ? (n++ === 0 || ${second} === false ? dep("11111111-1111-4111-8111-111111111111", "692e00a4-0000-4000-8000-000000000000", ${JSON.stringify(first)}) : dep("a466a37a-c7d5-4438-af9c-e82c33049750", "f61d242a-7878-4956-89b2-65a906862445", ${JSON.stringify(reported)}))
-        : u.includes("version.json") ? { build: "abcdef1-x" }
+        : u.includes("version.json") ? { build: ${JSON.stringify(pages)} }
         : u.endsWith("/healthz") ? { ok: true }
         : u.endsWith("/api/features") ? { signIn: true, economy: true }
         : u.endsWith("/api/auth/config") ? { google: true } : null;
       return new Response(JSON.stringify(body), { status: body ? 200 : 404 });
     };`)}`;
-  const release = (reported: (message: string) => string, first?: (head: string) => string, second: boolean | "bad" = true) => {
-    const { dir, head, sha } = setup();
+  const release = (reported: (message: string) => string, first?: (head: string) => string, second: boolean | "bad" = true, offMain: false | "off" | "behind" = false) => {
+    const { dir, head: tip, sha } = setup();
+    let head = tip;
+    if (offMain) {
+      writeFileSync(join(dir, "b.txt"), "b");
+      execFileSync("git", ["add", "-A"], { cwd: dir }); execFileSync("git", ["commit", "-qm", "b"], { cwd: dir });
+      if (offMain === "behind") execFileSync("git", ["push", "-q", "origin", "main"], { cwd: dir, stdio: "ignore" });
+      else head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: dir, encoding: "utf8" }).trim();
+    }
     const message = `git:${head.slice(0, 16)} r:46181152673/1`;
-    const out = spawnSync(process.execPath, ["--import", preload(reported(message), first ? first(head) : "old", second), DEPLOY], {
+    const out = spawnSync(process.execPath, ["--import", preload(reported(message), first ? first(head) : "old", second, `${head.slice(0, 7)}-x`), DEPLOY], {
       cwd: dir, encoding: "utf8",
-      env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: "0".repeat(32), CLOUDFLARE_API_TOKEN: "t", GITHUB_SHA: head, GITHUB_RUN_ID: "46181152673", GITHUB_RUN_ATTEMPT: "1", PAGES_BUILD: "abcdef1-x", EXPECTED_WORKER_VERSION: "692e00a4-0000-4000-8000-000000000000", WORKER_BUNDLE: join(dir, "bundle.js"), WORKER_BUNDLE_SHA256: sha, GITHUB_STEP_SUMMARY: join(dir, "summary.md"), RELEASE_RECORD: join(dir, "record.json") },
+      env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: "0".repeat(32), CLOUDFLARE_API_TOKEN: "t", GITHUB_SHA: head, GITHUB_RUN_ID: "46181152673", GITHUB_RUN_ATTEMPT: "1", PAGES_BUILD: `${head.slice(0, 7)}-x`, EXPECTED_WORKER_VERSION: "692e00a4-0000-4000-8000-000000000000", WORKER_BUNDLE: join(dir, "bundle.js"), WORKER_BUNDLE_SHA256: sha, GITHUB_STEP_SUMMARY: join(dir, "summary.md"), RELEASE_RECORD: join(dir, "record.json") },
     });
     const recordFile = join(dir, "record.json");
     return { code: out.status, text: out.stdout + out.stderr, wrote: existsSync(join(dir, "wrote")), record: existsSync(recordFile) ? JSON.parse(readFileSync(recordFile, "utf8")) : null };
@@ -817,6 +910,20 @@ describe("release step annotation match (INT-1 run 46181152673)", () => {
     const out = release((m) => m, undefined, "bad");
     expect(out.code).toBe(1); expect(out.wrote).toBe(true); expect(out.text).toContain("A write was attempted");
     expect(out.record).toMatchObject({ outcome: "write-uncertain" });
+  });
+  it("D-219: refuses a reviewed commit that is not on main, before any write", () => {
+    const out = release((m) => m, undefined, true, "off");
+    expect(out.code).not.toBe(0);
+    expect(out.wrote).toBe(false);
+    expect(out.text).toContain("not on main");
+    expect(out.record).toMatchObject({ outcome: "refused" });
+  });
+  it("D-219 queue: a merge while the release waits for approval no longer stops it (commit on main, not the tip)", () => {
+    const out = release((m) => m, undefined, true, "behind");
+    expect(out.text).not.toContain("not on main");
+    expect(out.code, out.text).toBe(0);
+    expect(out.wrote).toBe(true);
+    expect(out.record).toMatchObject({ outcome: "released" });
   });
   it("D-215: never deploys the commit that is already the active release; confirms it read-only", () => {
     for (const first of [(h: string) => `git:${h.slice(0, 16)} r:46181152600/1`, (h: string) => `git:${h} actions:46181152600/1`.slice(0, 50)]) {

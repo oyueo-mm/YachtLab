@@ -16,6 +16,7 @@ import { spawnSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LEDGER, checkPolicy } from "./policy-gate.mjs";
+import { ledgerTrust } from "./policy-trust.mjs";
 import { RELEASE_CONTROLS, gitConfigReader, planRelease, tomlVars } from "./worker-release-plan.mjs";
 import { releaseLock } from "./worker-release-lock.mjs";
 import { livePagesBuild } from "./worker-public-checks.mjs";
@@ -53,7 +54,7 @@ try {
   const lock = await releaseLock(github, Number(process.env.GITHUB_RUN_ID));
   const base = lock.manual?.head_sha;
   const hasBase = /^[0-9a-f]{40}$/.test(base ?? "") && git("cat-file", "-e", `${base}^{commit}`).status === 0;
-  const lines = ["### What this approval covers (D-215)", ""];
+  const lines = ["### What this approval covers (D-215, D-219)", ""];
   lines.push(hasBase
     ? `Compared with the last owner-approved manual release: run ${lock.manual.id}, commit \`${base}\`.`
     : "**No earlier owner-approved manual release was found:** everything below is shown in full.");
@@ -64,10 +65,14 @@ try {
   let ledger = null;
   try { ledger = JSON.parse(ledgerText ?? "null"); } catch { /* reported by checkPolicy */ }
   const vars = tomlVars(fileAt(head, "worker/wrangler.toml"));
-  const policy = vars ? checkPolicy(manifest.policy, vars, ledger) : { ok: false, problems: ["worker/wrangler.toml could not be read strictly"], approved: [] };
+  let manualLedger = null;
+  try { manualLedger = hasBase ? JSON.parse(fileAt(base, LEDGER) ?? "null") : null; } catch { /* none */ }
+  const trust = await ledgerTrust(ledger, manualLedger, github);
+  const policy = vars ? checkPolicy(manifest.policy, vars, ledger, trust.trusted) : { ok: false, problems: ["worker/wrangler.toml could not be read strictly"], approved: [] };
   lines.push(policy.ok
-    ? `- Policy check: **every live economy/reward policy and switch is in the ledger** (${policy.approved.join(", ")}).`
-    : `- Policy check: **NOT in the ledger — approving this release puts it live:** ${policy.problems.join("; ")}`);
+    ? `- Policy check: **every live economy/reward policy and switch has owner approval evidence** (${policy.approved.join(", ")}).`
+    : `- Policy check: **without owner approval evidence — approving this release approves it and puts it live:** ${policy.problems.join("; ")}`);
+  for (const e of trust.evidence) lines.push(`- Owner approval evidence: ${e}`);
 
   // ledger diff
   const ledgerChanged = !hasBase || fileAt(base, LEDGER) !== ledgerText;
@@ -104,6 +109,6 @@ try {
   if (pages && !head.startsWith(pages.split("-")[0])) lines.push(`- Note: the live Pages build is not this commit \`${head.slice(0, 12)}\`. Check Worker/Pages compatibility.`);
   out(lines);
 } catch (error) {
-  out(["### What this approval covers (D-215)", "", `- **Could not prepare the review** (${error.message}). Do not approve; dispatch again later.`]);
+  out(["### What this approval covers (D-215, D-219)", "", `- **Could not prepare the review** (${error.message}). Do not approve; dispatch again later.`]);
   process.exitCode = 1;
 }
