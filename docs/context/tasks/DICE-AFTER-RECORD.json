@@ -7,8 +7,10 @@
   "status": "in_progress",
   "thread": "Fix dice vanishing and weak bounces",
   "branch": "claude/project-thread-imdf13",
-  "prs": [232],
-  "head": "0f03e79",
+  "prs": [
+    232
+  ],
+  "head": "b248e2f",
   "last_success_step": "재현(main에서 1인·AI·온라인 실패), 수정, 재현 시험 통과",
   "tests": [
     {
@@ -51,5 +53,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T21:49:00Z"
+  "updated_at": "2026-11-29T22:28:03Z"
 }
