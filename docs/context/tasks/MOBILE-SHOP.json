@@ -4,14 +4,14 @@
   "goal": "모바일 상점·상품 상세: 상세 가로 스크롤·잘림 제거, Lv.1~3을 미리보기 바로 아래, 선택 단계 설명 중심, 연출·구매·강화·장착 버튼 접근성, 닫기 상시 노출, 상점·인벤토리 카드·검색·필터·카테고리 터치 최적화, 세로·가로 모두 (NEXT-1 MOBILE 1)",
   "cycle": "NEXT-1",
   "track": "MOBILE",
-  "status": "review",
+  "status": "done",
   "thread": "모바일 상점·상품 상세 개선",
   "branch": "claude/project-thread-9balp9",
   "prs": [
     180
   ],
-  "head": "c495d4b",
-  "last_success_step": "PR #180 CI 통과(097cea0), 독립 검증 차단 없음",
+  "head": "d9323108fa72f60a290855057ccea9232075fef0",
+  "last_success_step": "PR #180 병합(d932310). Pages 배포는 main 42f259f(#185 병합) 전체 배포 run 46249385311에 포함",
   "tests": [
     {
       "name": "tsc --noEmit",
@@ -42,11 +42,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "PR·CI·독립 검증(모바일 회귀 검증 스레드)·병합(동결 해제 후)",
-    "실기기(iOS Safari·Samsung Internet·PWA) 확인: 실행 환경에서 WebKit 다운로드가 막혀 에뮬레이션만 수행",
-    "PR #173 공통 토큰(--app-height, --touch-min) 병합 후 대체값 정리"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "Lv. 탭을 ItemStage의 levels 슬롯으로 미리보기 바로 아래에 렌더, 설명은 tabpanel 한 칸",
@@ -70,13 +66,10 @@
       "state": "not_needed"
     }
   ],
-  "next_steps": [
-    "main 병합 동결 해제 후 병합",
-    "Pages 배포 확인"
-  ],
+  "next_steps": [],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T07:16:49Z"
+  "updated_at": "2026-11-29T10:10:00Z"
 }

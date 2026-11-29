@@ -1293,3 +1293,13 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 - **결정:** 기록은 재작성하지 않는다(OWNER 지시, main 보호). 두 커밋은 `scripts/ci/commit-authors.json`의 `historical`에 남기고, `.mailmap`으로 로컬 git 도구에서는 Claude로 표시한다(GitHub 표시는 바뀌지 않는다). PR CI(`scope` 단계 → `ci-result`)가 PR 범위의 작성자·커미터·`Co-authored-by` 트레일러 이메일을 허용 목록(Claude, GitHub 웹 병합, Actions 봇, OWNER — OWNER 개인 주소는 SHA-256으로만, noreply 주소는 OWNER 숫자 ID로 고정)과 대조해 다르면 실패한다. 규칙은 AGENTS §5·LESSONS L-10.
 - **근거:** 가역적이고 기존 보호 장치를 바꾸지 않으며, 귀속 오류가 main에 들어가기 전에 막는다. GitHub의 Contributors 표시를 지우려면 기록 재작성이 필요해 하지 않는다.
 - **종료(2026-11-29 09:18 UTC):** OWNER가 GitHub Settings에서 직접 확인 — 외부 협업자 0명, Deploy keys 0개, 낯선 항목 없음. 조사 종료. 기록은 재작성하지 않고 #177 검사를 유지한다. 새 이상 징후가 없으면 추가 조사·OWNER 확인 요청은 하지 않는다.
+
+## D-242. 상점 가격은 서버 snapshot의 가격표로 표시·견적한다, 번들 가격은 snapshot 전에만 (2026-11-29, PRICE-SNAP)
+
+**상태: 적용(PR).** OWNER 09:49Z 지시(Pages·Worker 버전 차이로 구매·강화·뽑기가 거절되는 기간 최소화). Pages는 병합 즉시, 가격·지급 파일을 바꾼 Worker는 수동 승인 뒤에 배포되므로 두 쪽 가격이 잠시 다를 수 있다. 그동안 화면은 번들 가격을 보여 주고 견적으로 보내 409(PRICE_CHANGED·POLICY_CHANGED)가 났다.
+- **서버:** Worker는 모든 economy snapshot에 `prices`(가격표 v1)를 싣는다: 항목별 코인·보석 가격, Lv.1→2·Lv.2→3 강화 비용, 이모티콘·채팅 슬롯 범위와 가격, 뽑기 비용, 풀별 확률표 버전, 경제 버전·카탈로그 개정. `src/economy/live/price-sheet.ts`의 `buildPriceSheet()`가 청구 코드(`priceOf`·`upgradeCost`·`SLOTS`·`DRAW_COST`·`drawOdds`)를 그대로 읽어 만든다(isolate당 한 번). 가격·확률 값은 바뀌지 않는다.
+- **화면:** `economy-client`가 응답의 snapshot을 받을 때마다 가격표를 채택하고, 상점·슬롯·인벤토리 강화·뽑기·정렬·필터는 `shopPrice`·`shopUpgradeCost`·`shopSlotPrice`·`shopSlotRange`·`shopDrawCost`로 읽는다. snapshot 전(비로그인 둘러보기)이나 가격표가 없는 이전 Worker 응답이면 번들 값을 쓴다(롤백 호환). 서버 가격표에 없는 상품·통화는 구매 버튼을 내지 않는다.
+- **사용자 보호(유지):** 견적의 `expectedPrice`는 화면에 보인 서버 가격, `configVersion`은 snapshot의 경제 버전이다. Worker는 여전히 청구 트랜잭션 안에서 대조하므로, 보이지 않은 가격은 청구되지 않는다(다르면 409, 차감 없음).
+- **뽑기 확률:** 화면 확률표는 여전히 번들 표다. 서버 확률표 버전이 다르면 지금처럼 뽑기를 막는다(확률을 보여 주지 않고 뽑게 하지 않는다). 뽑기 비용은 확률표 버전에 들어 있으므로 뽑기 비용만 바뀌어도 막힌다. 서버 확률표 전체를 내려 표시하는 것은 #183(DRAW-UI) 병합 뒤 후속으로 둔다.
+- **배포:** `worker/src/economy.ts`(snapshot에 읽기 전용 필드 추가)를 바꾸므로 D-143 수동 승인 대상이다. 승인 요청은 "Worker 배포 자동화 안전성 강화" 스레드가 묶어서 한다. 이 Worker가 먼저 나가면 이후 가격 변경 릴리스에서는 Pages가 먼저 배포돼도 서버 가격을 보여 준다.
+- **검토한 대안:** ① Worker를 먼저 배포하고 Pages를 늦춤(순서 강제는 배포 구조 변경이 크고 번들 가격 표시는 그대로) ② 409 뒤 자동 재시도(사용자가 확인하지 않은 가격으로 청구될 수 있어 보호 원칙 위반) ③ 별도 `/api/prices` 요청(요청이 하나 늘고 snapshot과 어긋날 수 있음).
