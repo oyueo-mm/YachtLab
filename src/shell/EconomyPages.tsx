@@ -28,6 +28,7 @@ import { MAX_PRESETS, accountOf, applyPreset, loadPresets, storePresets, type Pr
 import "./shop/shop.css";
 import type { Route } from "../routes";
 import "./shop-browse.css";
+import "./shop/mobile-shop.css";
 import { session, signInAvailable, startSignIn } from "../identity/account-client";
 import { clearResume, peekResume, saveResume, type ShopResume } from "./login-resume";
 
@@ -272,13 +273,10 @@ function SearchBox({ value, onChange, label }: { value: string; onChange: (v: st
   );
 }
 
-const stageDescriptions = {
-  board: ["정적 표면", "움직이는 조명", "굴림·킵·족보 반응"],
-  emote: ["기본 이모티콘", "애니메이션", "강화 애니메이션과 빛"],
-} as const;
-
 /**
- * The detail sheet: large live preview on the left (the one active stage), facts and actions on the right.
+ * The detail sheet: large live preview with the level picker under it on the left (the one active stage),
+ * facts on the right, and the actions in a footer that stays on screen. Phones stack it as one column
+ * (bottom sheet); low landscape screens keep two columns (MOBILE-SHOP, D-240).
  * `status` says whether the player owns / wears the item. Nothing here buys, equips or upgrades by itself.
  */
 function ItemDetail({ item, initialLevel, unlocked, onClose, children, status, now = Date.now() }: { item: ItemDef; initialLevel: number; unlocked?: number; onClose: () => void; children: (previewLevel: number) => React.ReactNode; status?: React.ReactNode; now?: number }) {
@@ -293,6 +291,7 @@ function ItemDetail({ item, initialLevel, unlocked, onClose, children, status, n
     setReplay((n) => n + 1);
   };
   const season = item.season && SEASONS[item.season];
+  const comboStage = item.category === "dice" || item.category === "board";
   const dialog = useRef<HTMLDialogElement>(null);
   useActivityDialog(dialog);
   return (
@@ -319,17 +318,19 @@ function ItemDetail({ item, initialLevel, unlocked, onClose, children, status, n
         </div>
         <div className="item-detail-body">
           <div className="item-detail-stage">
-            <ItemStage item={item} level={level} replay={replay} />
+            {/* Lv.1~3 sit right under the preview, the chosen level's words once below them (D-240). */}
+            <ItemStage item={item} level={level} replay={replay}
+              levels={<LevelTabs item={item} level={level} setLevel={setLevel} unlocked={unlocked} onReplay={replayLevel} />} />
           </div>
           <div className="item-detail-info">
             {status && <p className="item-detail-status">{status}</p>}
             {season && <p className="item-level-note item-limited-note"><b>기간 한정</b> {season.name} · {saleDate.format(season.start)} ~ {saleDate.format(season.end)} (한국 시간){remainingText(item.season!, now)}. 판매가 끝나도 이미 가진 상품은 계속 쓸 수 있어요. {season.rerun}</p>}
-            {collectionsOf(item.id).map((c) => <p key={c.id} className="item-level-note item-collection-note" style={{ "--col": c.color } as React.CSSProperties}><b>{c.name} 컬렉션</b> · 같은 컬렉션의 주사위와 보드판을 함께 장착하면 시너지 연출: {c.synergy}</p>)}
-            <LevelTabs item={item} level={level} setLevel={setLevel} unlocked={unlocked} onReplay={replayLevel} />
-            {item.maxLevel > 1 && (item.category === "board" || item.category === "emote") && <p className="item-short">{stageDescriptions[item.category][level - 1]}</p>}
-            <div className="item-detail-actions">{children(level)}</div>
+            {/* A dice/board collection is already explained by the preview's combo switch; say it once. */}
+            {collectionsOf(item.id).filter((c) => !(comboStage && c.dice.length && c.boards.length)).map((c) => <p key={c.id} className="item-level-note item-collection-note" style={{ "--col": c.color } as React.CSSProperties}><b>{c.name} 컬렉션</b> · 같은 컬렉션의 주사위와 보드판을 함께 장착하면 시너지 연출: {c.synergy}</p>)}
           </div>
         </div>
+        {/* Buy / upgrade / equip stay reachable at the bottom of the sheet while the body scrolls. */}
+        <div className="item-detail-actions">{children(level)}</div>
     </dialog>
   );
 }
