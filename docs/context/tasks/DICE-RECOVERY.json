@@ -4,28 +4,64 @@
   "goal": "브라우저 탭 전환 후 3D 주사위가 사라지는 문제(P0, NEXT-2 ADDENDUM-3) 수정",
   "cycle": "NEXT-2",
   "track": "DICE-RECOVERY",
-  "status": "review",
+  "status": "done",
   "thread": "Fix dice vanishing and weak bounces",
   "branch": "claude/project-thread-imdf13",
-  "prs": [226],
+  "prs": [
+    226
+  ],
   "head": "644a07d",
-  "last_success_step": "에뮬레이션 재현(WebGL 컨텍스트 손실·복구 뒤 캔버스 공백), 수정, 새 UI 시험 6건·주사위 관련 UI 45건·단위 1409건 통과",
+  "last_success_step": "#226 병합(main 1ffccbe 포함). 이 수정이 기록 연출 뒤 첫 굴림 미표시 회귀를 만들었고 DICE-AFTER-RECORD에서 고침(LESSONS L-12)",
   "tests": [
-    { "name": "tests/ui/dice-recovery.spec.ts (desktop, 6건; 컨텍스트 2건은 수정 전 main에서 실패 확인)", "result": "pass" },
-    { "name": "dice-sel·game-fx·fx-record-sync·fx-full-house·a1-board-fx (desktop, 45건)", "result": "pass" },
-    { "name": "npm test (1409건)", "result": "pass" }
+    {
+      "name": "tests/ui/dice-recovery.spec.ts (desktop, 6건; 컨텍스트 2건은 수정 전 main에서 실패 확인)",
+      "result": "pass"
+    },
+    {
+      "name": "dice-sel·game-fx·fx-record-sync·fx-full-house·a1-board-fx (desktop, 45건)",
+      "result": "pass"
+    },
+    {
+      "name": "npm test (1409건)",
+      "result": "pass"
+    }
   ],
   "depends_on": [],
-  "remaining": ["PR CI(ci-result)", "독립 검증", "병합·Pages 배포", "실기기 확인(모바일 백그라운드 탭) — 미검증"],
+  "remaining": [],
   "decisions": [
-    { "what": "원인: 백그라운드 탭에서 브라우저가 WebGL 컨텍스트를 회수하면 복구 뒤 아무도 다시 그리지 않아 캔버스가 빈 채로 남음(주사위 상태는 정상)", "why": "WEBGL_lose_context로 재현: 복구 뒤 밝은 픽셀 0%, 상태 진단은 5개 모두 표시 중", "ref": "DICE-RECOVERY" },
-    { "what": "복구 시 재질·스튜디오 반사 재생성 후 즉시 다시 그림, 화면 복귀 시 한 번 다시 그림", "why": "PMREM 렌더 타깃은 복구 후 비어 있음, 나머지 텍스처·셰이더는 three.js가 다음 그리기에서 다시 올림", "ref": "DICE-RECOVERY" },
-    { "what": "보이는 상태로 2.5초 지나도 컨텍스트가 안 돌아오면 기존 2.5D 폴백(onFailure)으로 전환", "why": "새 폴백을 만들지 않고 기존 경로 재사용, 결과 눈 유지", "ref": "DICE-RECOVERY" },
-    { "what": "다음 굴림이 올 때 아직 착지하지 않은 이전 굴림을 먼저 착지시키고, 그 사이 고정된 주사위는 고정 칸에 바로 놓음; 판이 비워질 때도 진행 중 굴림을 먼저 끝냄", "why": "숨은 탭에서는 프레임 없이 결과만 쌓여, 착지 안 된 주사위가 위치 없이 남을 수 있었음(코드 분석, 온라인 시험에서 경로 실행 확인)", "ref": "DICE-RECOVERY" },
-    { "what": "전체 페이지 새로고침 방식은 쓰지 않음", "why": "지시 금지 사항", "ref": "coordinator" }
+    {
+      "what": "원인: 백그라운드 탭에서 브라우저가 WebGL 컨텍스트를 회수하면 복구 뒤 아무도 다시 그리지 않아 캔버스가 빈 채로 남음(주사위 상태는 정상)",
+      "why": "WEBGL_lose_context로 재현: 복구 뒤 밝은 픽셀 0%, 상태 진단은 5개 모두 표시 중",
+      "ref": "DICE-RECOVERY"
+    },
+    {
+      "what": "복구 시 재질·스튜디오 반사 재생성 후 즉시 다시 그림, 화면 복귀 시 한 번 다시 그림",
+      "why": "PMREM 렌더 타깃은 복구 후 비어 있음, 나머지 텍스처·셰이더는 three.js가 다음 그리기에서 다시 올림",
+      "ref": "DICE-RECOVERY"
+    },
+    {
+      "what": "보이는 상태로 2.5초 지나도 컨텍스트가 안 돌아오면 기존 2.5D 폴백(onFailure)으로 전환",
+      "why": "새 폴백을 만들지 않고 기존 경로 재사용, 결과 눈 유지",
+      "ref": "DICE-RECOVERY"
+    },
+    {
+      "what": "다음 굴림이 올 때 아직 착지하지 않은 이전 굴림을 먼저 착지시키고, 그 사이 고정된 주사위는 고정 칸에 바로 놓음; 판이 비워질 때도 진행 중 굴림을 먼저 끝냄",
+      "why": "숨은 탭에서는 프레임 없이 결과만 쌓여, 착지 안 된 주사위가 위치 없이 남을 수 있었음(코드 분석, 온라인 시험에서 경로 실행 확인)",
+      "ref": "DICE-RECOVERY"
+    },
+    {
+      "what": "전체 페이지 새로고침 방식은 쓰지 않음",
+      "why": "지시 금지 사항",
+      "ref": "coordinator"
+    }
   ],
   "approvals": [],
-  "next_steps": ["PR 생성 → CI → 독립 검증 → 병합(일반 자동 경로, Pages만)", "이후 DICE-PHYSICS-2"],
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "updated_at": "2026-11-29T19:40:00Z"
+  "next_steps": [
+    "실기기(모바일 백그라운드 탭) 확인은 OWNER 실기기 점검표로"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-29T21:49:00Z"
 }
