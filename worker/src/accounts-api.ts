@@ -279,6 +279,10 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
     } catch (error) {
       // Never log tokens or claims; only the error kind.
       console.warn("sign-in failed", error instanceof OidcError ? error.code : "unexpected");
+      // D-351: an admin re-authentication that Google answered from its existing session (old or missing
+      // auth_time) gets its own reason, so the console can say what to do. The check runs before the admin
+      // lookup, so the reason says nothing about whether the account is an administrator.
+      if (login.purpose === "admin" && error instanceof OidcError && (error.code === "AUTH_TIME_STALE" || error.code === "AUTH_TIME_MISSING")) return back("admin-reauth-error=" + (error.code === "AUTH_TIME_STALE" ? "stale" : "no-auth-time"));
       return back(login.purpose === "admin" ? "admin-reauth-error=verify" : "login-error=verify");
     }
   }

@@ -26,6 +26,10 @@ async function mock(page: Page, opts: { admin: boolean }) {
     if (p === "/api/suggestions/sg_aaaaaaaaaaaaaaaa") return json(200, { suggestion: { id: "sg_aaaaaaaaaaaaaaaa", category: "uiux", title: XSS, body: XSS + "\nhttps://evil.example", status: "received", votes: 3, author: "테스터", private: false, createdAt: Date.now(), updatedAt: Date.now(), answer: null, answeredAt: null } });
     if (p === "/api/suggestions/contributors") return json(200, { contributors: [] });
     if (p === "/api/admin/rewards") return json(200, { campaigns: [] });
+    // FEEDBACK-2 (#202): a signed-out private bug report with reproduction details
+    const guest = { id: "sg_bbbbbbbbbbbbbbbb", category: "bug", title: "로그인 버튼 무반응", body: "눌러도 아무 일이 없어요", status: "adopted", votes: 0, reports: 0, hidden: false, private: true, guest: true, author: "비회원 제보", createdAt: Date.now(), answer: null, repro: { browser: XSS, os: "Android 15", screen: "844x390", build: "17db768", page: "#account", mode: "-", error: "E_AUTH", token: "SHOULD-NOT-RENDER" } };
+    if (p === "/api/admin/suggestions") return json(200, { total: 1, page: 0, pageSize: 50, items: [guest] });
+    if (p === "/api/admin/suggestions/sg_bbbbbbbbbbbbbbbb") return json(200, { suggestion: guest, history: [] });
     if (p === "/api/me") return json(200, { profile: { userId: "u_AAAAAAAAAAAAAAAAAAAAAA", provider: "google", nickname: "운영자", createdAt: Date.UTC(2026, 10, 1) } });
     return json(404, { error: { code: "NOT_FOUND", message: "없는 주소입니다." } });
   });
@@ -64,5 +68,62 @@ test("suggestion board renders HTML in posts as plain text and links as text", a
   await page.locator(".eng-item").first().click();
   await expect(page.locator(".eng-detail h1")).toHaveText(XSS);
   await expect(page.locator(".eng-detail img, .eng-detail script, .eng-detail a")).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
+});
+
+/** MOBILE-2 (NEXT-2 ADMIN-2): landscape phones get a one-row menu bar, no horizontal overflow, content near the top. */
+for (const [w, h] of [[568, 320], [667, 375], [740, 360], [844, 390], [932, 430]] as const) {
+  test(`admin console landscape ${w}x${h}: compact menu row, no overflow`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await mock(page, { admin: true });
+    await page.goto(`./?online-server=${SERVER}#admin`);
+    await page.getByRole("button", { name: "관리자 세션 시작" }).click();
+    await expect(page.getByRole("heading", { name: "서비스 대시보드" })).toBeVisible();
+    const menu = page.locator(".adm-mobile-menu select");
+    await expect(menu).toBeVisible();
+    await expect(page.locator(".adm-side nav")).toBeHidden();
+    const side = await page.locator(".adm-side").boundingBox();
+    expect(side!.height).toBeLessThanOrEqual(64); // one row, not a 100vh column
+    const shell = await page.locator(".adm").boundingBox();
+    expect(side!.width).toBeGreaterThan(shell!.width - 2); // full-width bar, so the content is not squeezed beside a sidebar
+    // every control of the bar and every dashboard tile stays inside the console (nothing clipped at the right edge)
+    const right = (await page.locator(".adm").boundingBox())!;
+    const tiles = await page.locator(".adm-tile").all();
+    expect(tiles.length).toBeGreaterThan(3);
+    for (const el of [...(await page.locator(".adm-side-foot .adm-btn").all()), ...tiles]) {
+      const box = (await el.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(right.x + right.width + 1);
+    }
+    await menu.selectOption("users");
+    await expect(page.getByRole("cell", { name: "회원1" })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+    for (const b of await page.locator(".adm-side-foot .adm-btn").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+  });
+}
+
+test("admin console tablet 1024x600 keeps the sidebar", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await mock(page, { admin: true });
+  await page.goto(`./?online-server=${SERVER}#admin`);
+  await page.getByRole("button", { name: "관리자 세션 시작" }).click();
+  await expect(page.locator(".adm-side nav")).toBeVisible();
+  await expect(page.locator(".adm-mobile-menu")).toBeHidden();
+});
+
+test("admin suggestion detail shows a signed-out report's repro details as text, without the reward form", async ({ page }, info) => {
+  await mock(page, { admin: true });
+  await page.goto(`./?online-server=${SERVER}#admin`);
+  await page.getByRole("button", { name: "관리자 세션 시작" }).click();
+  await expect(page.getByRole("heading", { name: "서비스 대시보드" })).toBeVisible();
+  if (info.project.name === "mobile") await page.locator(".adm-mobile-menu select").selectOption("suggestions");
+  else await page.getByRole("button", { name: "사용자 제안" }).click();
+  await expect(page.getByRole("cell", { name: /비회원/ })).toBeVisible();
+  await page.locator(".adm-table").getByRole("button", { name: "열기", exact: true }).click();
+  await expect(page.getByText("로그인하지 않은 사용자의 비공개 제보")).toBeVisible();
+  await expect(page.getByRole("cell", { name: "E_AUTH" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "844x390" })).toBeVisible();
+  await expect(page.getByText("SHOULD-NOT-RENDER")).toHaveCount(0); // unknown keys are not shown
+  await expect(page.getByRole("button", { name: "보상 초안 만들기" })).toHaveCount(0);
   expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
 });

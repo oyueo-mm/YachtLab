@@ -32,9 +32,11 @@ describe("1 · real Google re-authentication", () => {
   it("admin logins ask Google to authenticate again and require a fresh auth_time", async () => {
     const { url, login } = await beginLogin({ provider: GOOGLE, clientId: "c", redirectUri: "https://w/cb", clientStateHash: "h".repeat(43), now: 1_000_000, purpose: "admin" });
     const q = new URL(url).searchParams;
-    expect([q.get("prompt"), q.get("max_age")]).toEqual(["login", "0"]);
+    // D-351: only documented Google prompt values, and auth_time explicitly requested through `claims`
+    expect([q.get("prompt"), q.get("max_age")]).toEqual(["select_account", "0"]);
+    expect(JSON.parse(q.get("claims")!)).toEqual({ id_token: { auth_time: { essential: true } } });
     const member = new URL((await beginLogin({ provider: GOOGLE, clientId: "c", redirectUri: "https://w/cb", clientStateHash: "h".repeat(43), now: 1 })).url).searchParams;
-    expect([member.get("prompt"), member.get("max_age")]).toEqual(["select_account", null]);
+    expect([member.get("prompt"), member.get("max_age"), member.get("claims")]).toEqual(["select_account", null, null]);
     const claims = { iss: "x", aud: "c", sub: "s", exp: 0, iat: 0 };
     expect(() => requireFreshAuth(claims, login)).toThrow(); // no auth_time
     expect(() => requireFreshAuth({ ...claims, auth_time: (1_000_000 - 3600_000) / 1000 }, login)).toThrow(); // Google reused an old session

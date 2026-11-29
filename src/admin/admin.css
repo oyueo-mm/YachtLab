@@ -72,3 +72,37 @@
   .adm-main { padding: 16px; }
   .adm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/*
+ * MOBILE-2 (NEXT-2 ADMIN-2, D-352): landscape phones — real usable height, not orientation. A short viewport keeps the
+ * menu as one compact row (select + session buttons) above the content instead of a 220px column or a tall stacked
+ * block, so tables and tiles get the full width. Tablets and PCs (height > 500px) keep the sidebar layout.
+ */
+@media (max-height: 500px) and (min-width: 540px) {
+  .adm { grid-template-columns: minmax(0, 1fr); min-height: 100dvh; }
+  .adm-side { position: static; height: auto; overflow: visible; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left)); border-right: 0; border-bottom: 1px solid var(--line); }
+  .adm-side nav { display: none; }
+  .adm-mobile-menu { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .adm-mobile-menu select { border: 1px solid var(--line); border-radius: 8px; min-height: 40px; font: inherit; max-width: 34vw; }
+  .adm-side { flex-wrap: nowrap; min-width: 0; }
+  .adm-brand { flex: none; font-size: 13px; }
+  .adm-mobile-menu { flex: none; }
+  /* the status line shrinks (ellipsis, full text on hover/long-press via title) instead of pushing a second row */
+  .adm-side-foot { display: flex; flex: 1 1 auto; min-width: 0; margin: 0; flex-direction: row; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: 6px; }
+  .adm-side-foot span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .adm-side-foot .adm-btn { flex: none; min-height: 40px; padding: 6px 10px; }
+  .adm-main { padding: 12px max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left)); }
+  .adm-head { margin-bottom: 10px; }
+  .adm-head h1 { font-size: 18px; }
+  .adm-tiles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .adm-tile { padding: 8px 10px; }
+  .adm-tile strong { font-size: 18px; }
+  .adm-chart svg { height: 140px; }
+  .adm-form { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); padding: 12px; }
+  .adm-pre { max-height: 50dvh; }
+  .adm-gate { margin: 24px auto; }
+}
+@media (max-height: 500px) and (min-width: 540px) and (max-width: 700px) {
+  /* the app header above already names the page; the status line keeps its full text in its title */
+  .adm-brand, .adm-side-foot span { display: none; }
+  .adm-mobile-menu select { max-width: 44vw; }
+}
