@@ -9,7 +9,7 @@
     "82929b631688428b438ed11740ab72f9170cedccf7e9672857a775aea8759971"
   ],
   "emailPatterns": [
-    "^[0-9]+\\+oyueo-mm@users\\.noreply\\.github\\.com$"
+    "^217389123\\+oyueo-mm@users\\.noreply\\.github\\.com$"
   ],
   "historical": {
     "$comment": "Already on main, kept as they are (no history rewrite, D-228). Reported but never fail a full-history audit.",

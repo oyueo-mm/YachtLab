@@ -27,7 +27,7 @@ export function emailAllowed(email, policy, { historical = false } = {}) {
   return false;
 }
 
-/** commits: [{ sha, authorName, authorEmail, committerName, committerEmail }] */
+/** commits: [{ sha, authorName, authorEmail, committerName, committerEmail, coAuthors?: string[] }] */
 export function checkCommits(commits, policy, { historical = false } = {}) {
   const problems = [];
   const known = [];
@@ -35,6 +35,11 @@ export function checkCommits(commits, policy, { historical = false } = {}) {
     const bad = [];
     if (!emailAllowed(c.authorEmail, policy, { historical })) bad.push(`author ${c.authorName} <${c.authorEmail}>`);
     if (!emailAllowed(c.committerEmail, policy, { historical })) bad.push(`committer ${c.committerName} <${c.committerEmail}>`);
+    // GitHub also credits `Co-authored-by:` trailer emails in Contributors.
+    for (const co of c.coAuthors || []) {
+      const email = (/<([^>]*)>/.exec(co) || [, ""])[1];
+      if (!emailAllowed(email, policy, { historical })) bad.push(`co-author ${co}`);
+    }
     if (!bad.length) continue;
     const exception = (policy.historical || {})[c.sha];
     // A listed commit is already on main: re-listing it in a range (an old branch merged again) adds no new credit.
@@ -46,10 +51,13 @@ export function checkCommits(commits, policy, { historical = false } = {}) {
 
 const SEP = "\x1f";
 export function listCommits(args, cwd = process.cwd()) {
-  const out = execFileSync("git", ["log", `--format=%H${SEP}%an${SEP}%ae${SEP}%cn${SEP}%ce`, ...args], { cwd, encoding: "utf8", maxBuffer: 64 << 20 });
-  return out.split("\n").filter(Boolean).map((line) => {
-    const [sha, authorName, authorEmail, committerName, committerEmail] = line.split(SEP);
-    return { sha, authorName, authorEmail, committerName, committerEmail };
+  const RS = "\x1e";
+  const fmt = `%H${SEP}%an${SEP}%ae${SEP}%cn${SEP}%ce${SEP}%(trailers:key=Co-authored-by,valueonly,separator=%x1d)${RS}`;
+  const out = execFileSync("git", ["log", `--format=${fmt}`, ...args], { cwd, encoding: "utf8", maxBuffer: 64 << 20 });
+  return out.split(RS).map((r) => r.replace(/^\n+/, "")).filter(Boolean).map((line) => {
+    const [sha, authorName, authorEmail, committerName, committerEmail, trailers = ""] = line.split(SEP);
+    const coAuthors = trailers.split("\x1d").map((t) => t.trim()).filter(Boolean);
+    return { sha, authorName, authorEmail, committerName, committerEmail, coAuthors };
   });
 }
 

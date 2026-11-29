@@ -17,7 +17,7 @@ describe("D-228 commit author allow list", () => {
   });
 
   it("rejects placeholders and unknown addresses", () => {
-    for (const e of ["x@x", "", "t@t", "int@localhost", "root@container", "someone@example.com", "1+other@users.noreply.github.com"]) {
+    for (const e of ["x@x", "", "t@t", "int@localhost", "root@container", "someone@example.com", "1+other@users.noreply.github.com", "1+oyueo-mm@users.noreply.github.com"]) {
       expect(emailAllowed(e, policy), e).toBe(false);
     }
   });
@@ -32,6 +32,14 @@ describe("D-228 commit author allow list", () => {
     const r = checkCommits([c("a".repeat(40), "noreply@anthropic.com", "x@x")], policy);
     expect(r.problems).toHaveLength(1);
     expect(r.problems[0].bad[0]).toMatch(/^committer/);
+  });
+
+  it("checks Co-authored-by trailer emails (GitHub credits them too)", () => {
+    const ok = { ...c("c".repeat(40), "noreply@anthropic.com"), coAuthors: ["Claude Opus 5.5 <noreply@anthropic.com>"] };
+    const bad = { ...c("d".repeat(40), "noreply@anthropic.com"), coAuthors: ["int <x@x>"] };
+    const r = checkCommits([ok, bad], policy);
+    expect(r.problems.map((p: { sha: string }) => p.sha)).toEqual(["d".repeat(40)]);
+    expect(r.problems[0].bad[0]).toMatch(/^co-author/);
   });
 
   it("reports the two known historical commits without failing", () => {
@@ -60,9 +68,11 @@ describe("shared worktree config (the D-228 cause)", () => {
     git(main, "worktree", "add", "-q", "-b", "scratch", path.join(root, "wt"));
     git(path.join(root, "wt"), "config", "user.email", "x@x"); // what the C3 session did
     writeFileSync(path.join(main, "a.txt"), "2\n");
-    git(main, "commit", "-qam", "two");
+    git(main, "commit", "-qam", "two\n\nCo-authored-by: A <noreply@anthropic.com>\nCo-authored-by: B <b@b>");
     const commits = listCommits(["main"], main);
     expect(commits[0].authorEmail).toBe("x@x");
+    expect(commits[0].coAuthors).toEqual(["A <noreply@anthropic.com>", "B <b@b>"]);
+    expect(commits[1].coAuthors).toEqual([]);
     expect(checkCommits(commits, policy).problems).toHaveLength(1);
     expect(currentIdentity(main).localEmail).toBe("x@x");
   });
