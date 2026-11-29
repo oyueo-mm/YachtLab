@@ -1001,8 +1001,8 @@ export class UserStore extends DurableObject<Env> implements UserApi {
       inbox: this.grants.inbox(now).map(publicGrant),
       history: this.grants.history(20).map(publicGrant),
       // SEC-1 2차 ECO-2: the reward page coupon form opens only when redeem-code grants may pay (owner approval)
-      // AR-1: the source is approved, but codes exist only once the admin reward policy is switched on
-      redeem: this.grants.isEnabled("redeem-code") && !!(this.env.ADMIN_REWARD_POLICY ?? "").trim(),
+      // AR-1: the source is approved; the form opens only while admin writes and the admin reward policy are both on
+      redeem: this.grants.isEnabled("redeem-code") && this.env.ADMIN_WRITES === "on" && !!(this.env.ADMIN_REWARD_POLICY ?? "").trim(),
       wallet: this.econ.balance(),
       ...(changed ? { snapshot: this.econ.snapshot(userId, now) } : {}),
     };
