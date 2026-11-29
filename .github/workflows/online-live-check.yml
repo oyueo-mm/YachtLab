@@ -1,6 +1,7 @@
 name: YachtLab Online live check (manual)
 # Exercises the deployed Worker (and optionally the public Pages site) from GitHub's network.
-# Never runs on ordinary pushes: start it manually, or add the `online-live-check` label to a PR.
+# Never runs on ordinary pushes: start it manually, add the `online-live-check` label to a PR, or (D-305) it starts
+# by itself after a Worker release run on main whose release record says `released` (public site included).
 # Each run uses 4 rooms on the server (5 with the public-site check) — well inside the daily cap — and two
 # fresh guest wallets (10 offline games; they expire with the 180-day guest retention).
 on:
@@ -12,6 +13,11 @@ on:
         default: false
   pull_request:
     types: [labeled]
+  # D-305: after every Worker release (automatic or manual) that actually wrote a new deployment
+  workflow_run:
+    workflows: ["Deploy YachtLab Online Worker (automatic)", "Deploy YachtLab Online Worker (manual)"]
+    types: [completed]
+    branches: [main]
 permissions:
   contents: read
 concurrency:
@@ -21,17 +27,55 @@ env:
   ONLINE_SERVER: https://yachtlab-online.hoho96385210.workers.dev
   ONLINE_ORIGIN: https://oyueo-mm.github.io
 jobs:
+  # D-305: a release run triggers the check only when its release record says a new deployment went live. Read-only.
+  released:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      outcome: ${{ steps.record.outputs.outcome }}
+    steps:
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: worker-release-record
+          path: ${{ runner.temp }}/record
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Read the release outcome
+        id: record
+        run: |
+          f="$RUNNER_TEMP/record/worker-release-record.json"
+          outcome=$( [ -f "$f" ] && jq -r '.outcome // ""' "$f" || echo "")
+          [[ "$outcome" =~ ^[a-z-]{0,40}$ ]] || outcome=""
+          echo "outcome=$outcome" >> "$GITHUB_OUTPUT"
+          printf '### Post-release live check (D-305)\n\n- Release run %s outcome: `%s`%s\n' "${{ github.event.workflow_run.id }}" "${outcome:-none}" \
+            "$( [ "$outcome" = released ] && echo ' → running the live check' || echo ' → nothing new deployed, no check')" >> "$GITHUB_STEP_SUMMARY"
+
   live:
     # SEC-1-08: a label runs the PR's own test code against the live Worker, so only for branches of this
-    # repository (written by people with push access), never for a fork's PR.
+    # repository (written by people with push access), never for a fork's PR. D-305: a released Worker run on main.
+    needs: [released]
     if: >-
+      always() && (
       github.event_name == 'workflow_dispatch' ||
-      (github.event.label.name == 'online-live-check' &&
-       github.event.pull_request.head.repo.full_name == github.repository)
+      (github.event_name == 'pull_request' && github.event.label.name == 'online-live-check' &&
+       github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'workflow_run' && needs.released.outputs.outcome == 'released'))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          # D-305: the released commit (a workflow_run checks out the default branch otherwise)
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || '' }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -44,10 +88,10 @@ jobs:
       - name: Guest wallet and offline rewards (guest earning, tickets, replay, duplicate, daily cap, guest shop)
         run: npx tsx scripts/guest-wallet-live-check.ts "$ONLINE_SERVER" "$ONLINE_ORIGIN"
       - name: Install headless Chromium
-        if: inputs.public_site
+        if: inputs.public_site || github.event_name == 'workflow_run'
         run: npx playwright install --only-shell chromium
       - name: Public site two-browser game
-        if: inputs.public_site
+        if: inputs.public_site || github.event_name == 'workflow_run'
         run: npx playwright test --config playwright.live.config.ts
       - name: Server usage after
         if: always()
