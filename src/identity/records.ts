@@ -21,7 +21,9 @@ export type Verification = "server-verified" | "client-reported";
 export type Outcome = "win" | "loss" | "draw";
 /** "left": the player disconnected and did not come back within the reconnect grace (online only). */
 export type EndReason = "completed" | "resign" | "timeout" | "left";
-export type Opponent = { name: string; kind: "ai" | "guest" | "member"; score: number; userId?: string; aiLevel?: string };
+export type Opponent = { name: string; kind: "ai" | "guest" | "member"; score: number; userId?: string; aiLevel?: string;
+  /** GUEST-I server records: the opponent guest seat's guest id (same-opponent reward cap); never shown. */
+  guestId?: string };
 
 export type MatchRecord = {
   recordId: string;

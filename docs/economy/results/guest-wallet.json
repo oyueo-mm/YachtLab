@@ -1,0 +1,699 @@
+{
+ "seed": 20261129,
+ "usersPerCohort": 300,
+ "horizonDays": 400,
+ "base": "M3i-W30",
+ "prices": {
+  "coin": [
+   300,
+   1000,
+   3000,
+   10000,
+   25000
+  ],
+  "gem": [
+   40,
+   120,
+   300,
+   600,
+   1200
+  ],
+  "currencyMix": [
+   [
+    0.8,
+    0,
+    0.2
+   ],
+   [
+    0.5,
+    0.2,
+    0.3
+   ],
+   [
+    0.3,
+    0.3,
+    0.4
+   ],
+   [
+    0.2,
+    0.3,
+    0.5
+   ],
+   [
+    0,
+    0.4,
+    0.6
+   ]
+  ]
+ },
+ "policies": [
+  {
+   "id": "P0",
+   "label": "현행 G0 — 게스트 미지급",
+   "guestWallet": null,
+   "carryCap": 0
+  },
+  {
+   "id": "P1",
+   "label": "G20 — 로그인 시 최근 서버 검증 20경기 소급",
+   "guestWallet": null,
+   "carryCap": 20
+  },
+  {
+   "id": "P2",
+   "label": "게스트 지갑 · 경기 코인만(퀘스트·업적·상점 없음)",
+   "guestWallet": {
+    "modes": [
+     "online_random",
+     "online_friend"
+    ],
+    "dailyQuests": false,
+    "weeklyQuests": false,
+    "achievements": false,
+    "shop": false,
+    "welcomeOnGuest": false,
+    "balanceCap": null,
+    "lifetimeCap": null,
+    "retentionDays": 180
+   },
+   "carryCap": 0
+  },
+  {
+   "id": "P3",
+   "label": "게스트 지갑 · 회원과 동일 적립 + 상점, 가입 보상은 로그인 시",
+   "guestWallet": {
+    "modes": [
+     "online_random",
+     "online_friend"
+    ],
+    "dailyQuests": true,
+    "weeklyQuests": true,
+    "achievements": true,
+    "shop": true,
+    "welcomeOnGuest": false,
+    "balanceCap": null,
+    "lifetimeCap": null,
+    "retentionDays": 180
+   },
+   "carryCap": 0
+  },
+  {
+   "id": "P4",
+   "label": "P3 + 가입 보상을 게스트 첫 보상 경기에 지급(로그인 시 재지급 없음)",
+   "guestWallet": {
+    "modes": [
+     "online_random",
+     "online_friend"
+    ],
+    "dailyQuests": true,
+    "weeklyQuests": true,
+    "achievements": true,
+    "shop": true,
+    "welcomeOnGuest": true,
+    "balanceCap": null,
+    "lifetimeCap": null,
+    "retentionDays": 180
+   },
+   "carryCap": 0
+  },
+  {
+   "id": "P5",
+   "label": "P4 + 게스트 잔액 상한 3,000코인",
+   "guestWallet": {
+    "modes": [
+     "online_random",
+     "online_friend"
+    ],
+    "dailyQuests": true,
+    "weeklyQuests": true,
+    "achievements": true,
+    "shop": true,
+    "welcomeOnGuest": true,
+    "balanceCap": 3000,
+    "lifetimeCap": null,
+    "retentionDays": 180
+   },
+   "carryCap": 0
+  },
+  {
+   "id": "P6",
+   "label": "P4 + 서버 AI 대전을 게스트에게 개방",
+   "guestWallet": {
+    "modes": [
+     "online_random",
+     "online_friend",
+     "server_ai"
+    ],
+    "dailyQuests": true,
+    "weeklyQuests": true,
+    "achievements": true,
+    "shop": true,
+    "welcomeOnGuest": true,
+    "balanceCap": null,
+    "lifetimeCap": null,
+    "retentionDays": 180
+   },
+   "carryCap": 0
+  }
+ ],
+ "R1": [
+  {
+   "id": "P0",
+   "regular_L7": {
+    "coins60": 8894,
+    "gems60": 362,
+    "regretCoins": 1387,
+    "regretPct": 0.135,
+    "regretGems": 40,
+    "guestCoins": 0,
+    "firstPurchaseDay": 9,
+    "boughtBeforeLogin": 0
+   },
+   "regular_L30": {
+    "coins60": 5501,
+    "gems60": 238,
+    "regretCoins": 4780,
+    "regretPct": 0.465,
+    "regretGems": 164,
+    "guestCoins": 0,
+    "firstPurchaseDay": 32,
+    "boughtBeforeLogin": 0
+   },
+   "light_L7": {
+    "coins60": 2146,
+    "gems60": 100,
+    "regretCoins": 314,
+    "regretPct": 0.128,
+    "regretGems": 11,
+    "guestCoins": 0,
+    "firstPurchaseDay": 12,
+    "boughtBeforeLogin": 0
+   },
+   "light_L30": {
+    "coins60": 1360,
+    "gems60": 74,
+    "regretCoins": 1100,
+    "regretPct": 0.447,
+    "regretGems": 37,
+    "guestCoins": 0,
+    "firstPurchaseDay": 36,
+    "boughtBeforeLogin": 0
+   }
+  },
+  {
+   "id": "P1",
+   "regular_L7": {
+    "coins60": 9046,
+    "gems60": 358,
+    "regretCoins": 1235,
+    "regretPct": 0.12,
+    "regretGems": 44,
+    "guestCoins": 0,
+    "firstPurchaseDay": 8,
+    "boughtBeforeLogin": 0
+   },
+   "regular_L30": {
+    "coins60": 5657,
+    "gems60": 237,
+    "regretCoins": 4624,
+    "regretPct": 0.45,
+    "regretGems": 165,
+    "guestCoins": 0,
+    "firstPurchaseDay": 31,
+    "boughtBeforeLogin": 0
+   },
+   "light_L7": {
+    "coins60": 2268,
+    "gems60": 103,
+    "regretCoins": 192,
+    "regretPct": 0.078,
+    "regretGems": 8,
+    "guestCoins": 0,
+    "firstPurchaseDay": 10,
+    "boughtBeforeLogin": 0
+   },
+   "light_L30": {
+    "coins60": 1512,
+    "gems60": 72,
+    "regretCoins": 948,
+    "regretPct": 0.385,
+    "regretGems": 39,
+    "guestCoins": 0,
+    "firstPurchaseDay": 31,
+    "boughtBeforeLogin": 0
+   }
+  },
+  {
+   "id": "P2",
+   "regular_L7": {
+    "coins60": 9335,
+    "gems60": 366,
+    "regretCoins": 946,
+    "regretPct": 0.092,
+    "regretGems": 36,
+    "guestCoins": 330,
+    "firstPurchaseDay": 8,
+    "boughtBeforeLogin": 0
+   },
+   "regular_L30": {
+    "coins60": 7029,
+    "gems60": 302,
+    "regretCoins": 3252,
+    "regretPct": 0.316,
+    "regretGems": 100,
+    "guestCoins": 1015,
+    "firstPurchaseDay": 31,
+    "boughtBeforeLogin": 0
+   },
+   "light_L7": {
+    "coins60": 2342,
+    "gems60": 106,
+    "regretCoins": 118,
+    "regretPct": 0.048,
+    "regretGems": 5,
+    "guestCoins": 99,
+    "firstPurchaseDay": 9,
+    "boughtBeforeLogin": 0
+   },
+   "light_L30": {
+    "coins60": 1875,
+    "gems60": 95,
+    "regretCoins": 585,
+    "regretPct": 0.238,
+    "regretGems": 16,
+    "guestCoins": 298,
+    "firstPurchaseDay": 31,
+    "boughtBeforeLogin": 0
+   }
+  },
+  {
+   "id": "P3",
+   "regular_L7": {
+    "coins60": 10217,
+    "gems60": 400,
+    "regretCoins": 64,
+    "regretPct": 0.00623,
+    "regretGems": 2,
+    "guestCoins": 1414,
+    "firstPurchaseDay": 3,
+    "boughtBeforeLogin": 0.997
+   },
+   "regular_L30": {
+    "coins60": 9935,
+    "gems60": 391,
+    "regretCoins": 346,
+    "regretPct": 0.0337,
+    "regretGems": 11,
+    "guestCoins": 4790,
+    "firstPurchaseDay": 3,
+    "boughtBeforeLogin": 1
+   },
+   "light_L7": {
+    "coins60": 2364,
+    "gems60": 105,
+    "regretCoins": 96,
+    "regretPct": 0.039,
+    "regretGems": 6,
+    "guestCoins": 248,
+    "firstPurchaseDay": 8,
+    "boughtBeforeLogin": 0.337
+   },
+   "light_L30": {
+    "coins60": 2336,
+    "gems60": 105,
+    "regretCoins": 124,
+    "regretPct": 0.0504,
+    "regretGems": 6,
+    "guestCoins": 953,
+    "firstPurchaseDay": 11,
+    "boughtBeforeLogin": 0.987
+   }
+  },
+  {
+   "id": "P4",
+   "regular_L7": {
+    "coins60": 10397,
+    "gems60": 410,
+    "regretCoins": -116,
+    "regretPct": -0.0113,
+    "regretGems": -8,
+    "guestCoins": 1625,
+    "firstPurchaseDay": 2,
+    "boughtBeforeLogin": 1
+   },
+   "regular_L30": {
+    "coins60": 9934,
+    "gems60": 391,
+    "regretCoins": 347,
+    "regretPct": 0.0338,
+    "regretGems": 11,
+    "guestCoins": 5041,
+    "firstPurchaseDay": 2,
+    "boughtBeforeLogin": 1
+   },
+   "light_L7": {
+    "coins60": 2393,
+    "gems60": 106,
+    "regretCoins": 67,
+    "regretPct": 0.0272,
+    "regretGems": 5,
+    "guestCoins": 457,
+    "firstPurchaseDay": 4,
+    "boughtBeforeLogin": 0.723
+   },
+   "light_L30": {
+    "coins60": 2313,
+    "gems60": 104,
+    "regretCoins": 147,
+    "regretPct": 0.0598,
+    "regretGems": 7,
+    "guestCoins": 1166,
+    "firstPurchaseDay": 4,
+    "boughtBeforeLogin": 1
+   }
+  },
+  {
+   "id": "P5",
+   "regular_L7": {
+    "coins60": 10397,
+    "gems60": 410,
+    "regretCoins": -116,
+    "regretPct": -0.0113,
+    "regretGems": -8,
+    "guestCoins": 1625,
+    "firstPurchaseDay": 2,
+    "boughtBeforeLogin": 1
+   },
+   "regular_L30": {
+    "coins60": 9934,
+    "gems60": 391,
+    "regretCoins": 347,
+    "regretPct": 0.0338,
+    "regretGems": 11,
+    "guestCoins": 5041,
+    "firstPurchaseDay": 2,
+    "boughtBeforeLogin": 1
+   },
+   "light_L7": {
+    "coins60": 2393,
+    "gems60": 106,
+    "regretCoins": 67,
+    "regretPct": 0.0272,
+    "regretGems": 5,
+    "guestCoins": 457,
+    "firstPurchaseDay": 4,
+    "boughtBeforeLogin": 0.723
+   },
+   "light_L30": {
+    "coins60": 2313,
+    "gems60": 104,
+    "regretCoins": 147,
+    "regretPct": 0.0598,
+    "regretGems": 7,
+    "guestCoins": 1166,
+    "firstPurchaseDay": 4,
+    "boughtBeforeLogin": 1
+   }
+  },
+  {
+   "id": "P6",
+   "regular_L7": {
+    "coins60": 10281,
+    "gems60": 402,
+    "regretCoins": 0,
+    "regretPct": 0,
+    "regretGems": 0,
+    "guestCoins": 1788,
+    "firstPurchaseDay": 2,
+    "boughtBeforeLogin": 1
+   },
+   "regular_L30": {
+    "coins60": 10281,
+    "gems60": 402,
+    "regretCoins": 0,
+    "regretPct": 0,
+    "regretGems": 0,
+    "guestCoins": 5426,
+    "firstPurchaseDay": 2,
+    "boughtBeforeLogin": 1
+   },
+   "light_L7": {
+    "coins60": 2460,
+    "gems60": 111,
+    "regretCoins": 0,
+    "regretPct": 0,
+    "regretGems": 0,
+    "guestCoins": 545,
+    "firstPurchaseDay": 3,
+    "boughtBeforeLogin": 0.783
+   },
+   "light_L30": {
+    "coins60": 2460,
+    "gems60": 111,
+    "regretCoins": 0,
+    "regretPct": 0,
+    "regretGems": 0,
+    "guestCoins": 1392,
+    "firstPurchaseDay": 3,
+    "boughtBeforeLogin": 1
+   }
+  }
+ ],
+ "R2": [
+  {
+   "id": "P0",
+   "coinsIssuedPerDay": 264000,
+   "gemsIssuedPerDay": 8150,
+   "coinsSpentPerDay": 182000,
+   "dau": 1090,
+   "coinsPerDau": 242,
+   "strandedCoinsShare": 0,
+   "guestWallets": 0,
+   "guestWalletsAliveAtEnd": 0,
+   "guestBuyers": 0,
+   "linkedUsersFirstPurchaseDay": 2,
+   "allUsersFirstPurchaseDay": 4,
+   "guestShareOfUsers": 0.31,
+   "guestCappedCoins": 0
+  },
+  {
+   "id": "P1",
+   "coinsIssuedPerDay": 264000,
+   "gemsIssuedPerDay": 8150,
+   "coinsSpentPerDay": 182000,
+   "dau": 1090,
+   "coinsPerDau": 242,
+   "strandedCoinsShare": 0,
+   "guestWallets": 0,
+   "guestWalletsAliveAtEnd": 0,
+   "guestBuyers": 0,
+   "linkedUsersFirstPurchaseDay": 2,
+   "allUsersFirstPurchaseDay": 4,
+   "guestShareOfUsers": 0.31,
+   "guestCappedCoins": 0
+  },
+  {
+   "id": "P2",
+   "coinsIssuedPerDay": 266000,
+   "gemsIssuedPerDay": 8150,
+   "coinsSpentPerDay": 182000,
+   "dau": 1090,
+   "coinsPerDau": 244,
+   "strandedCoinsShare": 0.0102,
+   "guestWallets": 2048,
+   "guestWalletsAliveAtEnd": 1674,
+   "guestBuyers": 0,
+   "linkedUsersFirstPurchaseDay": 2,
+   "allUsersFirstPurchaseDay": 4,
+   "guestShareOfUsers": 0.31,
+   "guestCappedCoins": 0
+  },
+  {
+   "id": "P3",
+   "coinsIssuedPerDay": 271000,
+   "gemsIssuedPerDay": 8430,
+   "coinsSpentPerDay": 187000,
+   "dau": 1090,
+   "coinsPerDau": 249,
+   "strandedCoinsShare": 0.0377,
+   "guestWallets": 2031,
+   "guestWalletsAliveAtEnd": 1664,
+   "guestBuyers": 0.28,
+   "linkedUsersFirstPurchaseDay": 2,
+   "allUsersFirstPurchaseDay": 3,
+   "guestShareOfUsers": 0.31,
+   "guestCappedCoins": 0
+  },
+  {
+   "id": "P4",
+   "coinsIssuedPerDay": 273000,
+   "gemsIssuedPerDay": 8610,
+   "coinsSpentPerDay": 188000,
+   "dau": 1090,
+   "coinsPerDau": 251,
+   "strandedCoinsShare": 0.0459,
+   "guestWallets": 2031,
+   "guestWalletsAliveAtEnd": 1664,
+   "guestBuyers": 0.505,
+   "linkedUsersFirstPurchaseDay": 2,
+   "allUsersFirstPurchaseDay": 2,
+   "guestShareOfUsers": 0.31,
+   "guestCappedCoins": 0
+  },
+  {
+   "id": "P5",
+   "coinsIssuedPerDay": 272000,
+   "gemsIssuedPerDay": 8610,
+   "coinsSpentPerDay": 188000,
+   "dau": 1090,
+   "coinsPerDau": 250,
+   "strandedCoinsShare": 0.0434,
+   "guestWallets": 2031,
+   "guestWalletsAliveAtEnd": 1664,
+   "guestBuyers": 0.505,
+   "linkedUsersFirstPurchaseDay": 2,
+   "allUsersFirstPurchaseDay": 2,
+   "guestShareOfUsers": 0.31,
+   "guestCappedCoins": 125549
+  },
+  {
+   "id": "P6",
+   "coinsIssuedPerDay": 274000,
+   "gemsIssuedPerDay": 8660,
+   "coinsSpentPerDay": 189000,
+   "dau": 1090,
+   "coinsPerDau": 252,
+   "strandedCoinsShare": 0.0511,
+   "guestWallets": 2121,
+   "guestWalletsAliveAtEnd": 1738,
+   "guestBuyers": 0.569,
+   "linkedUsersFirstPurchaseDay": 2,
+   "allUsersFirstPurchaseDay": 2,
+   "guestShareOfUsers": 0.31,
+   "guestCappedCoins": 0
+  }
+ ],
+ "R3": [
+  {
+   "id": "P0",
+   "heavyMember30d": 9018,
+   "randomBotWallet30d": 0,
+   "aiBotWallet30d": 0,
+   "randomBotPerHeavy": 0
+  },
+  {
+   "id": "P1",
+   "heavyMember30d": 9018,
+   "randomBotWallet30d": 0,
+   "aiBotWallet30d": 0,
+   "randomBotPerHeavy": 0
+  },
+  {
+   "id": "P2",
+   "heavyMember30d": 9018,
+   "randomBotWallet30d": 5605,
+   "aiBotWallet30d": 0,
+   "randomBotPerHeavy": 0.622
+  },
+  {
+   "id": "P3",
+   "heavyMember30d": 9018,
+   "randomBotWallet30d": 13880,
+   "aiBotWallet30d": 0,
+   "randomBotPerHeavy": 1.54
+  },
+  {
+   "id": "P4",
+   "heavyMember30d": 9018,
+   "randomBotWallet30d": 14080,
+   "aiBotWallet30d": 0,
+   "randomBotPerHeavy": 1.56
+  },
+  {
+   "id": "P5",
+   "heavyMember30d": 9018,
+   "randomBotWallet30d": 3000,
+   "aiBotWallet30d": 0,
+   "randomBotPerHeavy": 0.333
+  },
+  {
+   "id": "P6",
+   "heavyMember30d": 9018,
+   "randomBotWallet30d": 14080,
+   "aiBotWallet30d": 12495,
+   "randomBotPerHeavy": 1.56
+  }
+ ],
+ "R4": [
+  {
+   "id": "P2",
+   "assumptions": {
+    "writesPerRewarded": 4,
+    "writesPerPurchase": 3,
+    "kbPerWallet": 6,
+    "rpcPerRewarded": 1
+   },
+   "guestRewardedPlayerMatchesPerDay_per1000DAU": 137,
+   "extraRowWritesPerDay_per1000DAU": 548,
+   "extraRowWritesShareOfFree": 0.00783,
+   "newServerAiMatchesPerDay_per1000DAU": 0,
+   "walletsStoredAtEnd_per1000DAU": 1540
+  },
+  {
+   "id": "P3",
+   "assumptions": {
+    "writesPerRewarded": 4,
+    "writesPerPurchase": 3,
+    "kbPerWallet": 6,
+    "rpcPerRewarded": 1
+   },
+   "guestRewardedPlayerMatchesPerDay_per1000DAU": 160,
+   "extraRowWritesPerDay_per1000DAU": 639,
+   "extraRowWritesShareOfFree": 0.00912,
+   "newServerAiMatchesPerDay_per1000DAU": 0,
+   "walletsStoredAtEnd_per1000DAU": 1530
+  },
+  {
+   "id": "P4",
+   "assumptions": {
+    "writesPerRewarded": 4,
+    "writesPerPurchase": 3,
+    "kbPerWallet": 6,
+    "rpcPerRewarded": 1
+   },
+   "guestRewardedPlayerMatchesPerDay_per1000DAU": 158,
+   "extraRowWritesPerDay_per1000DAU": 631,
+   "extraRowWritesShareOfFree": 0.00902,
+   "newServerAiMatchesPerDay_per1000DAU": 0,
+   "walletsStoredAtEnd_per1000DAU": 1530
+  },
+  {
+   "id": "P5",
+   "assumptions": {
+    "writesPerRewarded": 4,
+    "writesPerPurchase": 3,
+    "kbPerWallet": 6,
+    "rpcPerRewarded": 1
+   },
+   "guestRewardedPlayerMatchesPerDay_per1000DAU": 158,
+   "extraRowWritesPerDay_per1000DAU": 632,
+   "extraRowWritesShareOfFree": 0.00903,
+   "newServerAiMatchesPerDay_per1000DAU": 0,
+   "walletsStoredAtEnd_per1000DAU": 1530
+  },
+  {
+   "id": "P6",
+   "assumptions": {
+    "writesPerRewarded": 4,
+    "writesPerPurchase": 3,
+    "kbPerWallet": 6,
+    "rpcPerRewarded": 1
+   },
+   "guestRewardedPlayerMatchesPerDay_per1000DAU": 192,
+   "extraRowWritesPerDay_per1000DAU": 767,
+   "extraRowWritesShareOfFree": 0.011,
+   "newServerAiMatchesPerDay_per1000DAU": 38,
+   "walletsStoredAtEnd_per1000DAU": 1600
+  }
+ ]
+}

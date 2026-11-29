@@ -3,7 +3,8 @@ import { seasonActive } from "../../src/economy/live/seasons";
 import type { MatchReceipt } from "../../src/economy/live/receipt";
 import { ECONOMY, SLOTS, economyDay } from "../../src/economy/live/config";
 import { CATALOG_REV, DEFAULT_LOADOUT, DEFAULT_SLOTS, isDefaultItem, itemById, priceOf, publicLook, sanitizeLoadout, slotPrice, upgradeCost, validateLoadout, type Loadout, type PublicLook, type Slots } from "../../src/economy/live/catalog";
-import { applyMatch, loadEconState, replaceQuests, unlockAchievements, type EconState, type Grant, type RewardInput } from "../../src/economy/live/rewards";
+import { OFFLINE } from "../../src/economy/live/offline";
+import { applyMatch, applyOffline, loadEconState, type OfflineInput, replaceQuests, unlockAchievements, type EconState, type Grant, type RewardInput } from "../../src/economy/live/rewards";
 
 /**
  * Coins, gems, inventory and progress of ONE account (Phase 5/6) — runs inside the account's own
@@ -44,6 +45,8 @@ export type EconomySnapshot = {
   state: Pick<EconState, "day" | "week" | "daily" | "weekly" | "dailyAll" | "weeklyAll" | "rerolls" | "weeklyRerolls" | "rewarded" | "counters" | "achievements" | "streak">;
   ledger: LedgerRow[];
 };
+/** GUEST-I: what a guest wallet hands to the account it links to (see worker/src/guest-wallet.ts). */
+export type GuestMergePayload = { coins: number; gems: number; welcomed: boolean; slots: Slots; items: { id: string; level: number; via: string }[]; state: string | null; loadout: string | null };
 export type MatchEconomyResult = { applied: boolean; grants: Grant[]; firstToday: boolean; reason: string; wallet?: Wallet; receipt: MatchReceipt };
 /** Uniform Web Crypto output, including bounds that do not divide 2^32. */
 function randomBelow(bound: number) {
@@ -267,6 +270,19 @@ export class EconomyStore {
     });
   }
 
+  /** OFFLINE-I: a verified offline match (the caller already consumed its ticket in the same transaction). */
+  applyOffline(userId: string, input: OfflineInput, now: number): { grants: Grant[]; wallet: Wallet; reason: string } {
+    return this.sql.transaction(() => {
+      this.ensure(userId, now);
+      const r = this.row()!;
+      const result = applyOffline(loadEconState(r.data, userId, input.endedAt), input, { userId });
+      this.saveState(result.state, now);
+      const posted = this.post(result.grants.filter((g) => g.coins || g.gems).map((g) => ({ id: g.key, kind: g.kind, coins: g.coins, gems: g.gems, label: g.label, config: OFFLINE.version })), now);
+      this.grantItems(result.grants, now);
+      return { grants: result.grants, wallet: posted.wallet, reason: result.reason };
+    });
+  }
+
   /** Count one server AI match start against today's limit. */
   startAi(userId: string, now: number): { ok: true } | Fail {
     return this.sql.transaction(() => {
@@ -472,6 +488,98 @@ export class EconomyStore {
   }
   private ensureReadOnly() {
     /* snapshot never creates rows: an account that never used the economy reads as all zeros */
+  }
+
+  /* ------------------------------------------------ GUEST-I: guest wallet → account ------------------------------------------------ */
+
+  /** Guest side, read only: balance, inventory, slots and progress to hand over. */
+  exportForMerge(): GuestMergePayload {
+    const r = this.row();
+    const items = this.sql.exec<{ item_id: string; level: number; via: string }>("SELECT item_id, level, via FROM inventory ORDER BY at").toArray().map((x) => ({ id: x.item_id, level: x.level, via: x.via }));
+    return { coins: r?.coins ?? 0, gems: r?.gems ?? 0, welcomed: !!r?.welcomed, slots: r ? this.slots(r.slots) : { ...DEFAULT_SLOTS }, items, state: r?.data ?? null, loadout: r?.loadout ?? null };
+  }
+  /** Guest side, after the account absorbed the payload: one ledger row moves the balance out; moved items leave. */
+  closeForMerge(guestId: string, userId: string, now: number) {
+    this.sql.transaction(() => {
+      this.ensure(guestId, now);
+      const r = this.row()!;
+      if (r.coins || r.gems) this.post([{ id: `merge-out:${userId}`, kind: "guest-merge-out", coins: -r.coins, gems: -r.gems, label: "계정으로 옮김" }], now);
+      this.sql.exec("DELETE FROM inventory");
+      this.sql.exec("UPDATE econ SET slots = ?, loadout = ?, updated_at = ? WHERE id = 1", JSON.stringify(DEFAULT_SLOTS), JSON.stringify(DEFAULT_LOADOUT), now);
+    });
+  }
+  /** Whether this account already absorbed a guest wallet (and which one). */
+  absorbedGuest(): string | null {
+    const row = this.sql.exec<{ event_id: string }>("SELECT event_id FROM ledger WHERE kind = 'guest-merge' LIMIT 1").toArray()[0];
+    if (row) return row.event_id.slice("guest:".length);
+    const marker = this.sql.exec<{ event_id: string }>("SELECT event_id FROM econ_requests WHERE event_id LIKE 'guest:%' LIMIT 1").toArray()[0];
+    return marker ? marker.event_id.slice("guest:".length) : null;
+  }
+  /**
+   * Account side: take ONE guest wallet for life (ledger id `guest:<guestId>`, idempotent).
+   *  - coins / gems are added as they are (never reduced);
+   *  - items: union; an item owned on both sides keeps the higher level, and the lower copy's purchase
+   *    and upgrade coins (or its gem price) come back as a refund in the same ledger row;
+   *  - slots: the larger count; progress: unlocked achievements are united and counters take the
+   *    maximum (nothing is paid twice), today's reward counters take the maximum (the daily caps
+   *    are not reset by a link);
+   *  - the welcome is not paid again when the guest already received it.
+   */
+  absorbGuest(userId: string, guestId: string, p: GuestMergePayload, now: number): { ok: true; duplicate: boolean; refund: Wallet; snapshot: EconomySnapshot } | Fail {
+    return this.sql.transaction(() => {
+      this.ensure(userId, now);
+      const key = `guest:${guestId}`;
+      if (this.sql.exec("SELECT 1 FROM ledger WHERE event_id = ?", key).toArray().length || this.sql.exec("SELECT 1 FROM econ_requests WHERE event_id = ?", key).toArray().length)
+        return { ok: true, duplicate: true, refund: { coins: 0, gems: 0 }, snapshot: this.snapshot(userId, now) } as const;
+      const other = this.absorbedGuest();
+      if (other && other !== guestId) return { ok: false, code: "GUEST_ALREADY_MERGED", message: "이 계정에는 이미 다른 기기의 게스트 재화가 연결되어 있어요." } as Fail;
+      if (!Number.isInteger(p.coins) || !Number.isInteger(p.gems) || p.coins < 0 || p.gems < 0) throw Error("invalid guest payload");
+      const owned = this.owned();
+      const refund = { coins: 0, gems: 0 };
+      const value = (id: string, level: number, via: string) => {
+        const item = itemById(id);
+        if (!item) return { coins: 0, gems: 0 };
+        let coins = 0;
+        for (let l = 1; l < level; l++) coins += upgradeCost(item, l) ?? 0;
+        if (via === "coins") coins += priceOf(item, "coins") ?? 0;
+        return { coins, gems: via === "gems" ? priceOf(item, "gems") ?? 0 : 0 };
+      };
+      for (const it of p.items) {
+        const item = itemById(it.id);
+        if (!item || !Number.isInteger(it.level) || it.level < 1) continue;
+        const mine = owned.get(it.id);
+        if (mine === undefined) {
+          this.sql.exec("INSERT INTO inventory (item_id, level, via, at) VALUES (?, ?, ?, ?)", it.id, it.level, it.via, now);
+          continue;
+        }
+        const lowerVia = it.level > mine ? this.sql.exec<{ via: string }>("SELECT via FROM inventory WHERE item_id = ?", it.id).toArray()[0]?.via ?? "" : it.via;
+        const v = value(it.id, Math.min(mine, it.level), lowerVia);
+        refund.coins += v.coins;
+        refund.gems += v.gems;
+        if (it.level > mine) this.sql.exec("UPDATE inventory SET level = ?, via = ? WHERE item_id = ?", it.level, it.via, it.id);
+      }
+      const r = this.row()!;
+      const mySlots = this.slots(r.slots);
+      const slots = { emote: Math.max(mySlots.emote, p.slots.emote), chat: Math.max(mySlots.chat, p.slots.chat) };
+      const mine = loadEconState(r.data, userId, now);
+      const theirs = p.state ? loadEconState(p.state, guestId, now) : null;
+      const merged = theirs
+        ? {
+            ...mine,
+            achievements: [...new Set([...mine.achievements, ...theirs.achievements])],
+            counters: Object.fromEntries([...new Set([...Object.keys(mine.counters), ...Object.keys(theirs.counters)])].map((k) => [k, Math.max(mine.counters[k] ?? 0, theirs.counters[k] ?? 0)])),
+            yachtFaceMask: mine.yachtFaceMask | theirs.yachtFaceMask,
+            ...(theirs.day === mine.day ? { rewarded: Math.max(mine.rewarded, theirs.rewarded), friend: Math.max(mine.friend, theirs.friend), achMatches: Math.max(mine.achMatches, theirs.achMatches) } : {}),
+          }
+        : mine;
+      this.sql.exec("UPDATE econ SET slots = ?, data = ?, welcomed = ?, updated_at = ? WHERE id = 1", JSON.stringify(slots), JSON.stringify(merged), r.welcomed || p.welcomed ? 1 : 0, now);
+      const coins = p.coins + refund.coins, gems = p.gems + refund.gems;
+      if (coins || gems) this.post([{ id: key, kind: "guest-merge", coins, gems, label: "게스트 재화 연결" }], now);
+      // an empty wallet still marks the account as linked to this guest (one guest per account)
+      this.remember(key, "guest-merge", now);
+      this.itemsAchievements(userId, now);
+      return { ok: true, duplicate: false, refund, snapshot: this.snapshot(userId, now) } as const;
+    });
   }
 
   /** Ledger ↔ balance consistency (sum of all rows equals the stored balance; running totals chain). */

@@ -1,0 +1,534 @@
+{
+ "seed": 20261129,
+ "usersPerCohort": 300,
+ "base": "GW-P3 (M3i-W30)",
+ "policies": [
+  {
+   "id": "O0",
+   "label": "GW-P3만 — 오프라인 미지급",
+   "offline": null
+  },
+  {
+   "id": "O1",
+   "label": "OWNER 시작점: AI 완료 4·승리 +1, 다인 3, 하루 10경기",
+   "offline": {
+    "local_ai": {
+     "complete": 4,
+     "win": 1
+    },
+    "local_pvp": {
+     "complete": 3,
+     "win": 0
+    },
+    "dailyCap": 10,
+    "countsForMatchQuests": false,
+    "countsForWinQuests": false
+   }
+  },
+  {
+   "id": "O2",
+   "label": "O1 + 경기 수 퀘스트·업적 인정(승리 퀘스트 제외)",
+   "offline": {
+    "local_ai": {
+     "complete": 4,
+     "win": 1
+    },
+    "local_pvp": {
+     "complete": 3,
+     "win": 0
+    },
+    "dailyCap": 10,
+    "countsForMatchQuests": true,
+    "countsForWinQuests": false
+   }
+  },
+  {
+   "id": "O3",
+   "label": "O1, 하루 20경기",
+   "offline": {
+    "local_ai": {
+     "complete": 4,
+     "win": 1
+    },
+    "local_pvp": {
+     "complete": 3,
+     "win": 0
+    },
+    "dailyCap": 20,
+    "countsForMatchQuests": false,
+    "countsForWinQuests": false
+   }
+  },
+  {
+   "id": "O4",
+   "label": "상향: AI 6·승리 +2, 다인 5, 하루 10경기",
+   "offline": {
+    "local_ai": {
+     "complete": 6,
+     "win": 2
+    },
+    "local_pvp": {
+     "complete": 5,
+     "win": 0
+    },
+    "dailyCap": 10,
+    "countsForMatchQuests": false,
+    "countsForWinQuests": false
+   }
+  },
+  {
+   "id": "O5",
+   "label": "하향: AI 3, 다인 2, 승리 보너스 없음, 하루 10경기",
+   "offline": {
+    "local_ai": {
+     "complete": 3,
+     "win": 0
+    },
+    "local_pvp": {
+     "complete": 2,
+     "win": 0
+    },
+    "dailyCap": 10,
+    "countsForMatchQuests": false,
+    "countsForWinQuests": false
+   }
+  },
+  {
+   "id": "O6",
+   "label": "O2 + 승리 퀘스트도 인정",
+   "offline": {
+    "local_ai": {
+     "complete": 4,
+     "win": 1
+    },
+    "local_pvp": {
+     "complete": 3,
+     "win": 0
+    },
+    "dailyCap": 10,
+    "countsForMatchQuests": true,
+    "countsForWinQuests": true
+   }
+  }
+ ],
+ "R1": [
+  {
+   "id": "O0",
+   "offline_only": {
+    "coins60": 0,
+    "coinsPerActiveDay": 0,
+    "offlineShare": 0,
+    "firstPurchaseDay": 61,
+    "bought60": 0
+   },
+   "offline_regular": {
+    "coins60": 1568,
+    "coinsPerActiveDay": 40.1,
+    "offlineShare": 0,
+    "firstPurchaseDay": 16,
+    "bought60": 1
+   },
+   "offline_light": {
+    "coins60": 0,
+    "coinsPerActiveDay": 0,
+    "offlineShare": 0,
+    "firstPurchaseDay": 61,
+    "bought60": 0
+   },
+   "online_regular": {
+    "coins60": 8183,
+    "coinsPerActiveDay": 209,
+    "offlineShare": 0,
+    "firstPurchaseDay": 3,
+    "bought60": 1
+   },
+   "onlineOverOffline": 8183
+  },
+  {
+   "id": "O1",
+   "offline_only": {
+    "coins60": 944,
+    "coinsPerActiveDay": 24,
+    "offlineShare": 1,
+    "firstPurchaseDay": 27,
+    "bought60": 1
+   },
+   "offline_regular": {
+    "coins60": 2444,
+    "coinsPerActiveDay": 62.1,
+    "offlineShare": 0.346,
+    "firstPurchaseDay": 10,
+    "bought60": 1
+   },
+   "offline_light": {
+    "coins60": 295,
+    "coinsPerActiveDay": 13.5,
+    "offlineShare": 1,
+    "firstPurchaseDay": 61,
+    "bought60": 0.227
+   },
+   "online_regular": {
+    "coins60": 8284,
+    "coinsPerActiveDay": 213,
+    "offlineShare": 0.0201,
+    "firstPurchaseDay": 3,
+    "bought60": 1
+   },
+   "onlineOverOffline": 8.78
+  },
+  {
+   "id": "O2",
+   "offline_only": {
+    "coins60": 1796,
+    "coinsPerActiveDay": 45.2,
+    "offlineShare": 0.53,
+    "firstPurchaseDay": 17,
+    "bought60": 1
+   },
+   "offline_regular": {
+    "coins60": 3238,
+    "coinsPerActiveDay": 82.1,
+    "offlineShare": 0.258,
+    "firstPurchaseDay": 8,
+    "bought60": 1
+   },
+   "offline_light": {
+    "coins60": 438,
+    "coinsPerActiveDay": 20.6,
+    "offlineShare": 0.676,
+    "firstPurchaseDay": 49,
+    "bought60": 0.723
+   },
+   "online_regular": {
+    "coins60": 8360,
+    "coinsPerActiveDay": 214,
+    "offlineShare": 0.02,
+    "firstPurchaseDay": 3,
+    "bought60": 1
+   },
+   "onlineOverOffline": 4.65
+  },
+  {
+   "id": "O3",
+   "offline_only": {
+    "coins60": 1045,
+    "coinsPerActiveDay": 26.3,
+    "offlineShare": 1,
+    "firstPurchaseDay": 25,
+    "bought60": 1
+   },
+   "offline_regular": {
+    "coins60": 2471,
+    "coinsPerActiveDay": 63.7,
+    "offlineShare": 0.354,
+    "firstPurchaseDay": 10,
+    "bought60": 1
+   },
+   "offline_light": {
+    "coins60": 297,
+    "coinsPerActiveDay": 13.6,
+    "offlineShare": 1,
+    "firstPurchaseDay": 61,
+    "bought60": 0.233
+   },
+   "online_regular": {
+    "coins60": 8284,
+    "coinsPerActiveDay": 213,
+    "offlineShare": 0.0201,
+    "firstPurchaseDay": 3,
+    "bought60": 1
+   },
+   "onlineOverOffline": 7.93
+  },
+  {
+   "id": "O4",
+   "offline_only": {
+    "coins60": 1485,
+    "coinsPerActiveDay": 37.6,
+    "offlineShare": 1,
+    "firstPurchaseDay": 18,
+    "bought60": 1
+   },
+   "offline_regular": {
+    "coins60": 2910,
+    "coinsPerActiveDay": 74.9,
+    "offlineShare": 0.449,
+    "firstPurchaseDay": 9,
+    "bought60": 1
+   },
+   "offline_light": {
+    "coins60": 461,
+    "coinsPerActiveDay": 21.2,
+    "offlineShare": 1,
+    "firstPurchaseDay": 48,
+    "bought60": 0.8
+   },
+   "online_regular": {
+    "coins60": 8399,
+    "coinsPerActiveDay": 216,
+    "offlineShare": 0.0312,
+    "firstPurchaseDay": 3,
+    "bought60": 1
+   },
+   "onlineOverOffline": 5.66
+  },
+  {
+   "id": "O5",
+   "offline_only": {
+    "coins60": 617,
+    "coinsPerActiveDay": 15.6,
+    "offlineShare": 1,
+    "firstPurchaseDay": 40,
+    "bought60": 0.993
+   },
+   "offline_regular": {
+    "coins60": 2148,
+    "coinsPerActiveDay": 54.4,
+    "offlineShare": 0.253,
+    "firstPurchaseDay": 12,
+    "bought60": 1
+   },
+   "offline_light": {
+    "coins60": 185,
+    "coinsPerActiveDay": 8.64,
+    "offlineShare": 1,
+    "firstPurchaseDay": 61,
+    "bought60": 0.00333
+   },
+   "online_regular": {
+    "coins60": 8283,
+    "coinsPerActiveDay": 213,
+    "offlineShare": 0.0126,
+    "firstPurchaseDay": 3,
+    "bought60": 1
+   },
+   "onlineOverOffline": 13.4
+  },
+  {
+   "id": "O6",
+   "offline_only": {
+    "coins60": 2996,
+    "coinsPerActiveDay": 76.4,
+    "offlineShare": 0.316,
+    "firstPurchaseDay": 10,
+    "bought60": 1
+   },
+   "offline_regular": {
+    "coins60": 4336,
+    "coinsPerActiveDay": 110,
+    "offlineShare": 0.193,
+    "firstPurchaseDay": 6,
+    "bought60": 1
+   },
+   "offline_light": {
+    "coins60": 729,
+    "coinsPerActiveDay": 34.3,
+    "offlineShare": 0.392,
+    "firstPurchaseDay": 27,
+    "bought60": 0.957
+   },
+   "online_regular": {
+    "coins60": 8631,
+    "coinsPerActiveDay": 220,
+    "offlineShare": 0.0191,
+    "firstPurchaseDay": 3,
+    "bought60": 1
+   },
+   "onlineOverOffline": 2.88
+  }
+ ],
+ "R2": [
+  {
+   "id": "O0",
+   "coinsIssuedPerDay": 271000,
+   "vsO0": 0,
+   "gemsVsO0": 0,
+   "offlineShareOfCoins": 0,
+   "offlineMatchesPerDay_per1000DAU": 645
+  },
+  {
+   "id": "O1",
+   "coinsIssuedPerDay": 276000,
+   "vsO0": 0.0161,
+   "gemsVsO0": -0.00312,
+   "offlineShareOfCoins": 0.0166,
+   "offlineMatchesPerDay_per1000DAU": 642
+  },
+  {
+   "id": "O2",
+   "coinsIssuedPerDay": 276000,
+   "vsO0": 0.0166,
+   "gemsVsO0": 0.000466,
+   "offlineShareOfCoins": 0.0166,
+   "offlineMatchesPerDay_per1000DAU": 643
+  },
+  {
+   "id": "O3",
+   "coinsIssuedPerDay": 276000,
+   "vsO0": 0.016,
+   "gemsVsO0": -0.00324,
+   "offlineShareOfCoins": 0.0166,
+   "offlineMatchesPerDay_per1000DAU": 642
+  },
+  {
+   "id": "O4",
+   "coinsIssuedPerDay": 279000,
+   "vsO0": 0.027,
+   "gemsVsO0": -0.00227,
+   "offlineShareOfCoins": 0.0258,
+   "offlineMatchesPerDay_per1000DAU": 643
+  },
+  {
+   "id": "O5",
+   "coinsIssuedPerDay": 274000,
+   "vsO0": 0.0112,
+   "gemsVsO0": -0.000887,
+   "offlineShareOfCoins": 0.0109,
+   "offlineMatchesPerDay_per1000DAU": 644
+  },
+  {
+   "id": "O6",
+   "coinsIssuedPerDay": 277000,
+   "vsO0": 0.0202,
+   "gemsVsO0": 0.0066,
+   "offlineShareOfCoins": 0.0165,
+   "offlineMatchesPerDay_per1000DAU": 642
+  }
+ ],
+ "R3": [
+  {
+   "id": "O0",
+   "forger30d": 0,
+   "heavyMember30d": 9018,
+   "forgerPerHeavy": 0
+  },
+  {
+   "id": "O1",
+   "forger30d": 1500,
+   "heavyMember30d": 9210,
+   "forgerPerHeavy": 0.163
+  },
+  {
+   "id": "O2",
+   "forger30d": 2040,
+   "heavyMember30d": 9144,
+   "forgerPerHeavy": 0.223
+  },
+  {
+   "id": "O3",
+   "forger30d": 3000,
+   "heavyMember30d": 9210,
+   "forgerPerHeavy": 0.326
+  },
+  {
+   "id": "O4",
+   "forger30d": 2400,
+   "heavyMember30d": 9308,
+   "forgerPerHeavy": 0.258
+  },
+  {
+   "id": "O5",
+   "forger30d": 900,
+   "heavyMember30d": 9168,
+   "forgerPerHeavy": 0.0982
+  },
+  {
+   "id": "O6",
+   "forger30d": 3140,
+   "heavyMember30d": 9142,
+   "forgerPerHeavy": 0.343
+  }
+ ],
+ "R4": [
+  {
+   "id": "O1",
+   "assumptions": {
+    "ticketsPerIssueCall": 10,
+    "rowsPerTicket": 1,
+    "rowsPerSubmit": 4,
+    "requestsPerSubmit": 1,
+    "cpuMsPerReplay": 1
+   },
+   "offlineMatchesPerDay_per1000DAU": 642,
+   "rowWritesPerDay": 3210,
+   "rowWritesShareOfFree": 0.0459,
+   "workerRequestsPerDay": 706,
+   "requestShareOfFree": 0.0101
+  },
+  {
+   "id": "O2",
+   "assumptions": {
+    "ticketsPerIssueCall": 10,
+    "rowsPerTicket": 1,
+    "rowsPerSubmit": 4,
+    "requestsPerSubmit": 1,
+    "cpuMsPerReplay": 1
+   },
+   "offlineMatchesPerDay_per1000DAU": 643,
+   "rowWritesPerDay": 3210,
+   "rowWritesShareOfFree": 0.0459,
+   "workerRequestsPerDay": 707,
+   "requestShareOfFree": 0.0101
+  },
+  {
+   "id": "O3",
+   "assumptions": {
+    "ticketsPerIssueCall": 10,
+    "rowsPerTicket": 1,
+    "rowsPerSubmit": 4,
+    "requestsPerSubmit": 1,
+    "cpuMsPerReplay": 1
+   },
+   "offlineMatchesPerDay_per1000DAU": 642,
+   "rowWritesPerDay": 3210,
+   "rowWritesShareOfFree": 0.0459,
+   "workerRequestsPerDay": 707,
+   "requestShareOfFree": 0.0101
+  },
+  {
+   "id": "O4",
+   "assumptions": {
+    "ticketsPerIssueCall": 10,
+    "rowsPerTicket": 1,
+    "rowsPerSubmit": 4,
+    "requestsPerSubmit": 1,
+    "cpuMsPerReplay": 1
+   },
+   "offlineMatchesPerDay_per1000DAU": 643,
+   "rowWritesPerDay": 3210,
+   "rowWritesShareOfFree": 0.0459,
+   "workerRequestsPerDay": 707,
+   "requestShareOfFree": 0.0101
+  },
+  {
+   "id": "O5",
+   "assumptions": {
+    "ticketsPerIssueCall": 10,
+    "rowsPerTicket": 1,
+    "rowsPerSubmit": 4,
+    "requestsPerSubmit": 1,
+    "cpuMsPerReplay": 1
+   },
+   "offlineMatchesPerDay_per1000DAU": 644,
+   "rowWritesPerDay": 3220,
+   "rowWritesShareOfFree": 0.046,
+   "workerRequestsPerDay": 708,
+   "requestShareOfFree": 0.0101
+  },
+  {
+   "id": "O6",
+   "assumptions": {
+    "ticketsPerIssueCall": 10,
+    "rowsPerTicket": 1,
+    "rowsPerSubmit": 4,
+    "requestsPerSubmit": 1,
+    "cpuMsPerReplay": 1
+   },
+   "offlineMatchesPerDay_per1000DAU": 642,
+   "rowWritesPerDay": 3210,
+   "rowWritesShareOfFree": 0.0459,
+   "workerRequestsPerDay": 706,
+   "requestShareOfFree": 0.0101
+  }
+ ]
+}

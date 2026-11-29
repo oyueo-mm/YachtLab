@@ -129,6 +129,12 @@ export type RoomRecord = {
   };
   /** Seats taken by signed-in players: playerId → account id (verified by the host at join time). */
   identities?: Record<string, { userId: string }>;
+  /**
+   * GUEST-I: seats of guests whose device proved a guest key (the host derived the id; never sent as an
+   * id by a client). Only used to deliver the seat's result to its guest wallet (`guest:<id>` outbox).
+   * Written only while the Worker's GUEST_WALLET flag is on.
+   */
+  guests?: Record<string, string>;
   /** Server-verified results not yet delivered to the players' accounts (retried; idempotent). */
   outbox?: { userId: string; record: MatchRecord }[];
   /** How the room was made: invite code ("friend", the default), quick match ("random"), server AI ("ai"). */
@@ -154,7 +160,9 @@ export type RoomRecord = {
   watch?: string[];
 };
 /** A seat given by the matchmaker (or the AI starter): name, verified account and its validated look. */
-export type SeatSpec = { name: string; identity?: { userId: string } | null; look?: PublicLook | null; ai?: boolean; token?: string };
+export type SeatSpec = { name: string; identity?: { userId: string } | null; look?: PublicLook | null; ai?: boolean; token?: string; guestId?: string | null };
+/** GUEST-I: outbox address of a guest wallet (accounts use their plain user id). */
+export const GUEST_OUTBOX_PREFIX = "guest:";
 
 export type RoomDeps = {
   now: () => number;
@@ -353,7 +361,7 @@ export class OnlineRoom {
   }
 
   /** Take an open seat in the lobby. Returns the secret token exactly once. */
-  join(rawName: unknown, identity?: { userId: string } | null, look?: PublicLook | null): Promise<JoinResult> {
+  join(rawName: unknown, identity?: { userId: string } | null, look?: PublicLook | null, guestId?: string | null): Promise<JoinResult> {
     return this.serial(async () => {
       if (this.closed) return { ok: false, status: 410, error: { code: "ROOM_CLOSED", message: "닫힌 방입니다." } } as const;
       // Display names follow the shared nickname policy (src/identity/nickname.ts); the engine keeps its
@@ -363,6 +371,8 @@ export class OnlineRoom {
       if (!checked.ok || !name) return { ok: false, status: 400, error: { code: "INVALID_COMMAND", message: checked.ok ? "닉네임을 확인해 주세요." : checked.message } } as const;
       if (identity && Object.values(this.record.identities ?? {}).some((i) => i.userId === identity.userId))
         return { ok: false, status: 409, error: { code: "NAME_TAKEN", message: "이 계정은 이미 이 방에 있어요." } } as const;
+      // GUEST-I: one seat per guest wallet (a second tab with the same device key joins without it)
+      if (!identity && guestId && Object.values(this.record.guests ?? {}).includes(guestId)) guestId = null;
       // Nicknames are set on the profile page, so a duplicate in this room gets a number ("하늘 2")
       // instead of a refusal the player could only fix by leaving the invite screen.
       if (this.state.status === "lobby") name = uniqueName(name, this.state.players.map((p) => p.name));
@@ -375,7 +385,8 @@ export class OnlineRoom {
         ...this.record,
         credentials: { ...this.record.credentials, [playerId]: { tokenHash } },
         ...(identity ? { identities: { ...(this.record.identities ?? {}), [playerId]: { userId: identity.userId } } } : {}),
-        looks: { ...(this.record.looks ?? {}), [playerId]: identity && look ? sanitizeLook(look) : GUEST_LOOK },
+        ...(!identity && guestId ? { guests: { ...(this.record.guests ?? {}), [playerId]: guestId } } : {}),
+        looks: { ...(this.record.looks ?? {}), [playerId]: (identity || guestId) && look ? sanitizeLook(look) : GUEST_LOOK },
         members: { ...this.memberMap(), [playerId]: { name, joinedAt: this.deps.now() } },
       });
       return { ok: true, playerId, token } as const;
@@ -393,6 +404,7 @@ export class OnlineRoom {
     let state = room.state;
     const credentials: RoomRecord["credentials"] = {};
     const identities: NonNullable<RoomRecord["identities"]> = {};
+    const guests: Record<string, string> = {};
     const looks: NonNullable<RoomRecord["looks"]> = {};
     const events: OnlineEvent[] = [];
     const ctx = { now: deps.now(), dice: room.dice };
@@ -411,7 +423,9 @@ export class OnlineRoom {
       if (seat.ai) ai = { playerId, level: SERVER_AI_LEVEL };
       else credentials[playerId] = { tokenHash: await hashToken(token) };
       if (seat.identity && !seat.ai) identities[playerId] = { userId: seat.identity.userId };
-      looks[playerId] = seat.identity && seat.look ? sanitizeLook(seat.look) : GUEST_LOOK;
+      const guestSeat = !seat.identity && !seat.ai && !!seat.guestId && !Object.values(guests).includes(seat.guestId); // one seat per guest wallet
+      if (guestSeat) guests[playerId] = seat.guestId!;
+      looks[playerId] = (seat.identity || guestSeat) && seat.look ? sanitizeLook(seat.look) : GUEST_LOOK;
       out.push({ playerId, token: seat.ai ? "" : token });
     }
     const started = applyCommand(state, { commandId: "match-start", playerId: out[0].playerId, action: { type: "start" } }, ctx);
@@ -423,7 +437,7 @@ export class OnlineRoom {
       await deps.registerSpectate?.(sid);
       spectate = { allow: Object.fromEntries(out.map((s) => [s.playerId, true])), key: base64url(room.random(new Uint8Array(18))), sid };
     }
-    await room.commit(started.state, events, { ...room.record, credentials, identities, looks, kind: options.kind, ...(ai ? { ai } : {}), ...(options.public && !ai ? { public: true, spectate } : {}) });
+    await room.commit(started.state, events, { ...room.record, credentials, identities, ...(Object.keys(guests).length ? { guests } : {}), looks, kind: options.kind, ...(ai ? { ai } : {}), ...(options.public && !ai ? { public: true, spectate } : {}) });
     return { room, seats: out };
   }
 
@@ -1124,6 +1138,7 @@ export class OnlineRoom {
   /** The official result of a finished match for each signed-in seat, from the engine's own state. */
   private accountRecords(state: OnlineMatchState): { userId: string; record: MatchRecord }[] {
     const ids = this.record.identities ?? {};
+    const guestIds = this.record.guests ?? {};
     const started = state.log.find((e) => e.type === "matchStarted")?.at ?? state.log[0]?.at ?? this.deps.now();
     const finished = [...state.log].reverse().find((e) => e.type === "matchFinished");
     const forfeit = [...state.log].reverse().find((e) => e.type === "playerForfeited");
@@ -1140,7 +1155,8 @@ export class OnlineRoom {
       }
     }
     for (const p of state.players) {
-      const id = ids[p.playerId];
+      // GUEST-I: a guest seat with a proven guest key gets its record delivered to the guest wallet
+      const id = ids[p.playerId] ?? (guestIds[p.playerId] ? { userId: GUEST_OUTBOX_PREFIX + guestIds[p.playerId] } : undefined);
       if (!id) continue;
       const others = state.players.filter((q) => q.playerId !== p.playerId);
       if (!others.length) continue;
@@ -1176,7 +1192,7 @@ export class OnlineRoom {
           opponent:
             this.record.ai?.playerId === other.playerId
               ? { name: other.name, kind: "ai", score: totals[other.playerId] ?? 0, aiLevel: this.record.ai.level }
-              : { name: others.length > 1 ? `${other.name} 외 ${others.length - 1}명` : other.name, kind: ids[other.playerId] ? "member" : "guest", score: totals[other.playerId] ?? 0, ...(ids[other.playerId] && others.length === 1 ? { userId: ids[other.playerId].userId } : {}) },
+              : { name: others.length > 1 ? `${other.name} 외 ${others.length - 1}명` : other.name, kind: ids[other.playerId] ? "member" : "guest", score: totals[other.playerId] ?? 0, ...(ids[other.playerId] && others.length === 1 ? { userId: ids[other.playerId].userId } : {}), ...(!ids[p.playerId] && !ids[other.playerId] && guestIds[other.playerId] && others.length === 1 ? { guestId: guestIds[other.playerId] } : {}) },
           ...(this.record.ai ? { aiLevel: this.record.ai.level } : {}),
           kind: this.kind,
           stats: matchStats(state.log, p.playerId, others.length === 1 ? other.playerId : null, state.winners),
