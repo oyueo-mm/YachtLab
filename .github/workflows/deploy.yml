@@ -37,6 +37,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      # D-228: GitHub credits a commit to the account owning its email. A PR may not bring an unknown author or
+      # committer email to main (a placeholder `x@x` once credited an unrelated account in Contributors).
+      - name: Commit authors
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/ci/check-commit-authors.mjs "$BASE..$HEAD"
       - id: classify
         env:
           EVENT: ${{ github.event_name }}
