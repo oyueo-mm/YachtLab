@@ -3,6 +3,7 @@ import "./bonus-moment.css";
 import { Award } from "lucide-react";
 import { bonus, type Card } from "./engine";
 import { playSfx } from "./sound";
+import { emitFx } from "./fx-bus";
 import { useSettings } from "./settings";
 import { FxBurst } from "./play/FxBurst";
 import { itemById, type PublicLook } from "./economy/live/catalog";
@@ -103,10 +104,15 @@ export function BonusMoments({ players, scope, soundEnabled = true }: { players:
     }
     if (!entries.length) return;
     if (soundEnabled) playSfx("bonusHit", { intensity: entries.some((e) => e.mine) ? 1 : 0.6 });
+    emitFx({ type: "bonus" }); // the board answers in its own theme (Lv.3, BoardFxLayer)
     setShown((s) => [...s, ...entries].slice(-2));
     for (const e of entries) timers.current.push(window.setTimeout(() => setShown((s) => s.filter((x) => x.key !== e.key)), SHOW_MS));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [players.map((p) => p.id + ":" + (bonus(p.card) > 0 ? 1 : 0)).join(","), scope]);
+  return <BonusPops shown={shown} reducedEffects={reducedEffects} />;
+}
+
+function BonusPops({ shown, reducedEffects }: { shown: Shown[]; reducedEffects: boolean }) {
   if (!shown.length) return null;
   return (
     <div className={"bonus-moment" + (reducedEffects ? " static" : "")} role="status" aria-live="polite">
@@ -120,4 +126,24 @@ export function BonusMoments({ players, scope, soundEnabled = true }: { players:
       ))}
     </div>
   );
+}
+
+/**
+ * Shop preview of the upper-bonus moment (FX-2 §5.1): the same pop, sound and board reaction as in a match
+ * (the board's theme and level come from the stage it sits on). Each new `replay` value plays it again.
+ */
+export function BonusPreview({ replay, sound = true }: { replay: number; sound?: boolean }) {
+  const { reducedEffects } = useSettings();
+  const [shown, setShown] = useState<Shown[]>([]);
+  useEffect(() => {
+    if (!replay) return;
+    setShown([{ key: replay, id: "preview", name: "", mine: true, fx: BONUS_FX_DEFAULT, level: 1 }]);
+    log({ id: "preview", scope: "preview-" + replay });
+    if (sound) playSfx("bonusHit", { intensity: 1 });
+    emitFx({ type: "bonus" });
+    const timer = window.setTimeout(() => setShown([]), SHOW_MS);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [replay]);
+  return <BonusPops shown={shown} reducedEffects={reducedEffects} />;
 }

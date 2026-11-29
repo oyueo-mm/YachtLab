@@ -159,6 +159,12 @@ export class BoardLayer {
         break;
       case "release":
         break;
+      case "bonus": {
+        this.scene?.big?.("bonus");
+        const g = this.p.react.bonus ?? this.p.react.grand;
+        setTimeout(() => this.play(g, this.w / 2, this.h * 0.2), 600);
+        break;
+      }
       case "full": {
         // Lighter than the straight / yacht moment: the board's grand reaction at a third of its particles.
         this.scene?.big?.("full");

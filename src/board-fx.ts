@@ -26,6 +26,8 @@ export type BoardFxProfile = {
     grand: BoardReaction;
     /** Full house (NEXT-2 §5); without it the layer uses a lighter `grand`. */
     full?: BoardReaction;
+    /** Upper bonus (FX-2 §5.1); without it the layer uses `grand` at the top of the board. */
+    bonus?: BoardReaction;
     win: BoardReaction;
   };
 };

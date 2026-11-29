@@ -74,3 +74,30 @@ test("상점 보드판 상세: 풀 하우스 연출 미리보기가 실제 게�
   await button.click();
   await expect.poll(async () => (await fulls(page)).length, { timeout: 8000 }).toBe(2);
 });
+
+test("상점 보드판 상세: 상단 보너스 연출 미리보기 — 같은 BONUS! 팝업과 보드 반응, 다시 누르면 다시 재생 (FX-2 §5.1)", async ({ page }) => {
+  await withMotion(page);
+  await page.goto("#shop");
+  await page.getByRole("tab", { name: /^보드판/ }).click();
+  await page.getByRole("button", { name: "화산 자세히" }).click();
+  const dialog = page.getByRole("dialog", { name: "화산 상세" });
+  await dialog.getByRole("tab", { name: /^Lv\.3/ }).click();
+  const button = dialog.getByRole("button", { name: "상단 보너스 연출" });
+  await button.click();
+  await expect(dialog.locator(".bonus-pop")).toContainText("BONUS!");
+  await expect.poll(async () => (await fxTypes(page)).filter((t) => t === "bonus").length).toBe(1);
+  await expect(dialog.locator(".bonus-pop")).toHaveCount(0, { timeout: 4000 });
+  await button.click();
+  await expect.poll(async () => (await fxTypes(page)).filter((t) => t === "bonus").length).toBe(2);
+});
+
+test("주사위 상세에는 보드 전용 연출(풀 하우스·상단 보너스) 버튼이 없다", async ({ page }) => {
+  await withMotion(page);
+  await page.goto("#shop");
+  await page.getByRole("tab", { name: /^주사위/ }).click();
+  await page.getByRole("button", { name: "황금 자세히" }).click();
+  const moments = page.getByRole("group", { name: "경기 연출 미리보기" });
+  await expect(moments.getByRole("button", { name: "요트 연출" })).toBeVisible();
+  await expect(moments.getByRole("button", { name: "풀 하우스 연출" })).toHaveCount(0);
+  await expect(moments.getByRole("button", { name: "상단 보너스 연출" })).toHaveCount(0);
+});

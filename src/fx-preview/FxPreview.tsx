@@ -5,6 +5,7 @@ import { boardTheme } from "../play/Looks";
 import { emitFx } from "../fx-bus";
 import { announceScore } from "../score-fx";
 import { isDiceBusy } from "../dice-motion";
+import { BonusPreview } from "../bonus-moment";
 import { itemById, lookAt } from "../economy/live/catalog";
 import { synergyOf } from "../economy/live/collections";
 import { diceMaterial } from "../sound-packs";
@@ -30,7 +31,7 @@ import { diceRenderer, motionLevel, useSettings, type DiceRenderer } from "../se
  * Settings are respected exactly as in a match: mute / effects volume, 효과 줄이기, 동작 줄이기,
  * 효과 품질 (adaptive tier), and the 3D / 2.5D choice. `renderer` can force "2.5d" for a comparison.
  */
-export type FxMoment = "yacht" | "straight" | "full" | "win";
+export type FxMoment = "yacht" | "straight" | "full" | "bonus" | "win";
 export type FxPreviewSound = "throw" | "impact" | "clack" | "roll" | "land" | "accent" | "board" | FxMoment;
 export type FxPreviewHandle = {
   /** A real throw of the dice that are not held (random faces). */
@@ -65,7 +66,7 @@ export type FxPreviewProps = {
 };
 
 const randomFaces = () => Array.from({ length: 5 }, () => 1 + Math.floor(Math.random() * 6));
-const MOMENT_FACES: Record<Exclude<FxMoment, "win" | "full">, () => number[]> = {
+const MOMENT_FACES: Record<Exclude<FxMoment, "win" | "full" | "bonus">, () => number[]> = {
   yacht: () => Array(5).fill(1 + Math.floor(Math.random() * 6)),
   straight: () => {
     const start = Math.random() < 0.5 ? 1 : 2;
@@ -92,6 +93,7 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
   const synergy = synergyOf(diceId ?? undefined, boardId ?? undefined);
 
   const fullTimer = useRef(0);
+  const [bonusReplay, setBonusReplay] = useState(0);
   useEffect(() => () => window.clearTimeout(fullTimer.current), []);
   const throwWith = (faces?: number[], fresh = false) => {
     unlockAudio();
@@ -111,6 +113,11 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
         if (sound) playSfx("win");
         return;
       }
+      if (kind === "bonus") {
+        unlockAudio();
+        setBonusReplay((n) => n + 1);
+        return;
+      }
       if (kind === "full") {
         // Full house is a RECORD moment (NEXT-2 §5): a real throw lands on full-house faces, then the
         // record moment plays as in a match (FullHouseFlash, score label, board reaction). Every press replays.
@@ -122,7 +129,7 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
         const started = performance.now();
         const wait = () => {
           if (isDiceBusy() && performance.now() - started < 5000) return void (fullTimer.current = window.setTimeout(wait, 80));
-          announceScore(faces.map((value, id) => ({ id, value })), "full", { points: 25 });
+          announceScore(faces.map((value, id) => ({ id, value })), "full");
         };
         fullTimer.current = window.setTimeout(wait, 120);
         return;
@@ -145,6 +152,7 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
         yacht: ["yachtHit", {}],
         straight: ["straightHit", {}],
         full: ["fullHit", {}],
+        bonus: ["bonusHit", {}],
         win: ["win", {}],
       };
       const entry = map[kind];
@@ -204,6 +212,7 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
     <section ref={host} className={"game-board throw-tray stage-board fx-preview " + className + theme.className} style={theme.style} aria-label={label} data-fx-preview="" data-dice={diceId ?? ""} data-board={boardId ?? ""}>
       <DiceArea key={tableKey} state={state} onRendererReady={onTableReady} forceRenderer={renderer ?? diceRenderer(settings)} colors={look} material={material} soundEnabled={sound} interactive animate rollEvent={rollEvent} onToggle={(id) => setDice((prev) => prev.map((d) => (d.id === id ? { ...d, held: !d.held } : d)))} />
       {boardItem && <BoardFx itemId={boardItem.id} level={bLv} host={host} sound={sound} />}
+      <BonusPreview replay={bonusReplay} sound={sound} />
       {synergy && diceItem && boardItem && <SynergyFx dice={diceItem.id} board={boardItem.id} level={Math.min(dLv, bLv)} host={host} sound={sound} />}
     </section>
   );
