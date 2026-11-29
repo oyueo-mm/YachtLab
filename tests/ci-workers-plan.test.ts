@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+// @ts-expect-error plain ESM script without types
 import { ATTESTATION_DAYS, CONFIRMED_TITLE, attestation, billingVerdict } from "../scripts/ci/workers-plan.mjs";
 
 const ROOT = join(__dirname, "..");
