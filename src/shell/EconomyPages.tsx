@@ -119,8 +119,32 @@ export function GuestWalletNote({ server, go }: { server: string | null; go: Go 
     <div className="econ-note guest-wallet-note" role="note">
       <p><b>게스트 재화</b> · 로그인하지 않아도 서버가 확인한 온라인 경기 보상이 이 브라우저의 게스트 지갑에 쌓이고, 상점과 인벤토리를 그대로 쓸 수 있어요.</p>
       <p>게스트 지갑은 이 브라우저에 저장된 열쇠로만 찾을 수 있어요. 브라우저 데이터를 지우거나 다른 기기·브라우저를 쓰면 다시 찾을 수 없고, 마지막 활동 후 180일이 지나면 삭제돼요. 로그인하면 지금까지 모은 재화·아이템·진행도를 계정에 보관하고 다른 기기에서도 이어서 즐길 수 있어요.</p>
+      <details className="guest-wallet-privacy">
+        <summary>게스트 지갑 개인정보 처리 안내</summary>
+        <GuestWalletPrivacy />
+      </details>
       <button type="button" className="secondary" onClick={() => go("profile")}>로그인하고 계정에 보관하기</button>
     </div>
+  );
+}
+
+/**
+ * The privacy notice of the guest wallet (retention policy R21; OWNER 2026-11-29: 180-day retention, tell users
+ * about retention and possible loss, reflect it in the privacy policy). Shown wherever the guest wallet is on, and
+ * the same text goes into the full privacy policy when that is published.
+ */
+export function GuestWalletPrivacy() {
+  return (
+    <dl className="guest-wallet-privacy-body">
+      <dt>저장하는 정보</dt>
+      <dd>이 브라우저에서 만든 무작위 게스트 키의 해시(가명 게스트 ID), 게스트 재화 잔액과 지급·사용 내역, 보유 아이템, 퀘스트 진행, 보상을 받은 경기 ID, 오프라인 경기 티켓, 같은 날 같은 상대 보상 상한을 위한 상대 게스트 ID(다음 날 초기화). 이메일·이름·IP 주소는 게스트 지갑에 저장하지 않아요.</dd>
+      <dt>목적</dt>
+      <dd>로그인 전 재화 보관, 계정 연결, 중복 지급과 부정 획득 방지.</dd>
+      <dt>보존 기간</dt>
+      <dd>마지막 적립·사용 후 180일이 지나면 삭제해요(계정으로 옮기는 중에는 삭제하지 않아요). 계정에 연결하면 계정으로 옮기고 게스트 쪽은 비워요. 연결한 계정을 탈퇴하면 함께 삭제돼요.</dd>
+      <dt>유실 가능성</dt>
+      <dd>게스트 키는 이 브라우저에만 있어요. 브라우저 데이터를 지우거나 다른 기기·브라우저를 쓰면 게스트 재화를 다시 찾을 수 없고, 180일 동안 활동이 없으면 삭제돼요. 로그인하면 계정에 보관돼요.</dd>
+    </dl>
   );
 }
 

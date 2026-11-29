@@ -2989,3 +2989,9 @@ input[type="range"],
 
 /* OFFLINE-I: the verified offline reward line above a finished game's result */
 .offline-reward { margin: 0.5rem 0 0; font-size: 0.9rem; color: var(--muted, inherit); text-align: center; }
+/* GUEST-I: the guest wallet privacy notice (R21) inside the guest wallet note */
+.guest-wallet-privacy { margin: 0.5rem 0; }
+.guest-wallet-privacy summary { cursor: pointer; font-weight: 600; }
+.guest-wallet-privacy-body { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.guest-wallet-privacy-body dt { font-weight: 600; margin-top: 0.4rem; }
+.guest-wallet-privacy-body dd { margin: 0.1rem 0 0; }
