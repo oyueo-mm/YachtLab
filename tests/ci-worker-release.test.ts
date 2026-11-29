@@ -54,7 +54,8 @@ describe("release plan", () => {
     expect(planRelease(["docs/operations/policy-approvals.json"], inputs)).toMatchObject({ kind: "manual" });
   });
   it("D-143: a flag-only edit of the real wrangler.toml is automatic, with the changed variables reported", () => {
-    const real = readFileSync(join(ROOT, "worker/wrangler.toml"), "utf8");
+    // fixtures flip SOCIAL_V2 and add RETENTION themselves (both "on" in the shipped file since D-205/D-206)
+  const real = readFileSync(join(ROOT, "worker/wrangler.toml"), "utf8").replace('SOCIAL_V2 = "on"', 'SOCIAL_V2 = "off"').replace(/^RETENTION = "on"\n/m, "");
     const flipped = real.replace('SOCIAL_V2 = "off"', 'SOCIAL_V2 = "on"').replace('MAX_ROOMS = "50"', 'MAX_ROOMS = "40"');
     expect(flipped).not.toBe(real);
     const read = () => ({ before: real, after: flipped });
@@ -100,7 +101,7 @@ describe("release plan", () => {
     expect([...POLICY_SWITCHES].sort()).toEqual(Object.keys(POLICY_VARS).sort());
   });
   it("RA-SO-4: names containing KEY, OIDC or ISSUER are security variables (D-143 wording)", () => {
-    const real = readFileSync(join(ROOT, "worker/wrangler.toml"), "utf8");
+    const real = readFileSync(join(ROOT, "worker/wrangler.toml"), "utf8").replace('SOCIAL_V2 = "on"', 'SOCIAL_V2 = "off"'); // the fixture edits next to SOCIAL_V2 (shipped "on", D-206)
     for (const name of ["API_KEYS", "KEYRING", "SIGNING_KEY_V2", "TEST_OIDC_ISSUER", "OIDC_AUDIENCE"]) {
       expect(configChange(real, real.replace('SOCIAL_V2 = "off"', `SOCIAL_V2 = "off"\n${name} = "x"`)), name).toMatchObject({ kind: "guarded", reason: expect.stringContaining("security") });
     }
@@ -127,7 +128,8 @@ describe("release plan", () => {
 });
 
 describe("Worker config change classification (D-143)", () => {
-  const real = readFileSync(join(ROOT, "worker/wrangler.toml"), "utf8");
+  // fixtures flip SOCIAL_V2 and add RETENTION themselves (both "on" in the shipped file since D-205/D-206)
+  const real = readFileSync(join(ROOT, "worker/wrangler.toml"), "utf8").replace('SOCIAL_V2 = "on"', 'SOCIAL_V2 = "off"').replace(/^RETENTION = "on"\n/m, "");
   const edit = (from: string, to: string) => { expect(real).toContain(from); return configChange(real, real.replace(from, to)); };
   it("treats identical files and comment-only edits as no config change", () => {
     expect(configChange(real, real)).toEqual({ kind: "same", vars: [], migrations: [] });

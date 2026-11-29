@@ -96,5 +96,44 @@ describe("친구·초대 (wrangler dev + 가짜 로컬 로그인)", () => {
     // a guest is not an account: blocks cannot apply (documented limitation)
     expect((await call(null, `/api/rooms/${room.body.code}/join`, { name: "손님" })).status).toBe(201);
   }, 60_000);
+
+  it("RA-SO-1: 친구 초대를 수락해 들어가는 경로도 방 안 회원과의 차단(어느 쪽이든)을 확인하고, 응답은 방 코드 입장과 같다", async () => {
+    const host = await fakeLogin(worker.url, idp, "raso1-host", ORIGIN);
+    const guest = await fakeLogin(worker.url, idp, "raso1-inv", ORIGIN);
+    const third = await fakeLogin(worker.url, idp, "raso1-third", ORIGIN);
+    const other = await fakeLogin(worker.url, idp, "raso1-other", ORIGIN);
+    for (const [s, n] of [[host, "방장"], [guest, "초대"], [third, "셋째"], [other, "다른"]] as const) await call(s, "/api/me/nickname", { nickname: n });
+    const codeOf = async (s: string) => (await call(s, "/api/me/friends")).body.me.code as string;
+    const [hostCode, guestCode, thirdCode, otherCode] = [await codeOf(host), await codeOf(guest), await codeOf(third), await codeOf(other)];
+    for (const [s, peer, back] of [[guest, hostCode, guestCode], [other, hostCode, otherCode]] as const) {
+      expect((await call(s, "/api/me/friends/request", { code: peer })).body).toEqual({ status: "sent" });
+      expect((await call(host, "/api/me/friends/accept", { code: back })).body).toEqual({ status: "friends" });
+    }
+    // the invited friend blocks a third member who already sits in the host's room
+    expect((await call(guest, "/api/me/friends/block", { code: thirdCode })).status).toBe(200);
+    const room = await call(host, "/api/rooms", { name: "방장", maxPlayers: 4 });
+    expect((await call(third, `/api/rooms/${room.body.code}/join`, { name: "셋째" })).status).toBe(201);
+    expect((await call(host, `/api/rooms/${room.body.code}/invite`, { friends: [guestCode, otherCode] })).body.results).toEqual({ [guestCode]: "sent", [otherCode]: "sent" });
+    const inv = (await call(guest, "/api/me/inbox")).body.invites;
+    expect(inv).toHaveLength(1);
+    const denied = await call(guest, "/api/me/invites/accept", { id: inv[0].id });
+    const byCode = await call(guest, `/api/rooms/${room.body.code}/join`, { name: "초대" });
+    expect([denied.status, denied.body.error?.code]).toEqual([409, "ROOM_UNAVAILABLE"]);
+    expect(denied.body).toEqual(byCode.body); // the same generic answer as the code join (SOC-3)
+    expect((await call(null, `/api/rooms/${room.body.code}`)).body.players).toEqual(["방장", "셋째"]);
+    // the other direction: the member in the room blocks the invited friend
+    const room2 = await call(host, "/api/rooms", { name: "방장", maxPlayers: 4 });
+    expect((await call(third, `/api/rooms/${room2.body.code}/join`, { name: "셋째" })).status).toBe(201);
+    expect((await call(third, "/api/me/friends/block", { code: otherCode })).status).toBe(200);
+    expect((await call(host, `/api/rooms/${room2.body.code}/invite`, { friends: [otherCode] })).body.results).toEqual({ [otherCode]: "sent" });
+    const inv2 = (await call(other, "/api/me/inbox")).body.invites;
+    expect((await call(other, "/api/me/invites/accept", { id: inv2.at(-1).id })).body).toEqual(denied.body);
+    // without a block the invite still seats the friend
+    const room3 = await call(host, "/api/rooms", { name: "방장", maxPlayers: 4 });
+    expect((await call(host, `/api/rooms/${room3.body.code}/invite`, { friends: [guestCode] })).body.results).toEqual({ [guestCode]: "sent" });
+    const inv3 = (await call(guest, "/api/me/inbox")).body.invites;
+    const ok = await call(guest, "/api/me/invites/accept", { id: inv3.find((i: { room: string }) => i.room === room3.body.code).id });
+    expect(ok.status).toBe(201);
+  }, 90_000);
 });
 

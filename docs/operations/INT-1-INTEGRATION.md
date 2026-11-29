@@ -23,7 +23,7 @@
 | 항목 | 내용 | 시험 |
 |---|---|---|
 | 보상 지급 경로 하나 | `worker/src/admin/grant-port.ts`: 운영 보상(`op:`)·채택 보상(`sug:`) = C5 보상함 지급, 교환 코드(`code:<id>[:<n>]`) = C5 직접 지급. 잔액은 `EconomyStore.grantCredit`(원장 `g:<txId>`)만 바꾼다. 삭제: `EconomyStore.adminGrant`(`admin:` 원장), `creditAdminClaim`, ADMIN `wallet()`. `GRANT_CAPS` = C5 `GRANT_LIMITS` | `tests/int1-admin-grants.test.ts` |
-| 승인 게이트 둘 다 | `ADMIN_REWARD_POLICY`(정책 버전) + C5 `APPROVED_SOURCES`(출석·연속 활동·주간 연승). 운영 설정에서 관리자·제안·코드 지급은 `SOURCE_DISABLED`, 코드 예약은 해제(코드 소진 없음) | 〃 |
+| 승인 게이트 둘 다 | `ADMIN_REWARD_POLICY`(정책 버전) + C5 `APPROVED_SOURCES`(출석·연속 활동·주간 연승). 운영 설정에서 관리자·제안·코드 지급은 `SOURCE_DISABLED`, 코드 예약은 해제(코드 소진 없음). 교환 코드 응답은 없는 코드와 같은 `400 INVALID_CODE`이고 실제 사유는 카운터 `code.refused.<사유>`에만 남는다(RA-DE-1) | 〃 |
 | 알림함 = 메시지, 보상함 = 재화 | 알림함 화면의 받기 버튼·쿠폰 입력 제거, "받을 보상 n개 → 출석·보상" 안내. 쿠폰은 `#rewards` 한 곳. `/api/me/rewards/redeem`은 C5 RewardsView(+`granted`)로 응답(이전엔 ADMIN 형식이라 C5 화면이 깨졌다) | 〃 (RewardsView 형식, 화면 소스 확인) |
 | 정지 계정 | 보상 POST·쿠폰·알림함 수령 403, 일일 콘텐츠 쓰기 403, C5 `dailyContentDone`은 정지 중 기록 안 함 | 〃 |
 | LIVE-1 일일 관리 | `engagement()`에 `dailyAdminRoutes` 등록(ADMIN 확장 라우트, `stats.read`/`content.write`, 감사 `daily.puzzle`). 공유 `ADMIN_TOKEN`은 GET 2개만 | `tests/daily-integration.test.ts` |
@@ -116,6 +116,14 @@ Free 한도(Cloudflare 문서 기준, 배포 전 대시보드에서 재확인): 
 | 연구 | DLY-1 | [공정성 연구](../context/DAILY-FAIRNESS-DLY1.md), 정책 승인 필요, `DAILY` 보류 |
 | 절차 | ADM-1 | [실제 Google 재인증 검증 절차](../admin/ADMIN-1-GOOGLE-REAUTH-VERIFICATION.md), 사용자 참여 필요 |
 | 나머지 | Low 16 · 의심 4 · Info | 분류 대기(상세 보고서 필요) |
+
+재감사 잔여 발견(RA-ADM-1, RA-ADM-2·3, ADM-2, INT-6) 후속, 시험 `tests/sec1-admin-residual.test.ts`:
+- 승인된 작업의 재개(`POST /api/admin/actions/:id/resume`)는 승인 후 24시간까지만 가능하다(이후 `409 EXPIRED`, 새로 작성·승인). 재개자는 `actions.resumed_by/resumed_at`에 따로 남고, 효과(지급·코드·제재)의 승인자 기록은 원래 승인자(`decided_by`)다.
+- 재개로 대체된 이전 시도의 늦은 실패는 작업을 실패로 바꾸지 않는다. 제재 종료 시각은 승인 시각 기준이라 재개해도 밀리지 않는다.
+- 승인 제재는 관리자 색인에 먼저 기록하고 계정에 적용한다. 색인에서 해제된 제재는 재개가 다시 적용하지 않는다. 계정이 없으면 색인 행을 닫는다.
+- 제재 해제의 계정 반영이 실패하면 `502 LIFT_PENDING`으로 답하고, 같은 해제 요청과 관리자 허브 알람이 다시 시도한다.
+- 재가입 승계 조회는 읽기 전용(`carriedSanctions`)이고 실패하면 가입을 막는다(장애 시 닫힘 유지). 가입 집계는 계정 생성 뒤 따로 센다. 회원 색인 상태는 제재 기록에서 계산한다.
+- 남은 위험: 관리자 허브가 읽기에도 응답하지 못하면 신규·재가입 로그인은 여전히 불가하다.
 
 기능 비활성 상태에서 바뀐 동작:
 - `RETENTION`이 꺼져 있으면 쿠폰·알림함 수령이 관리자 색인을 부르지 않는다.

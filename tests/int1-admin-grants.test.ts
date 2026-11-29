@@ -55,8 +55,10 @@ describe("INT-1 · production grant gate keeps admin payouts off", () => {
     await route(w, `/api/admin/actions/${c.body.actionId}/approve`, b, { confirm: c.body.actionId });
     for (const path of ["/api/me/rewards/redeem", "/api/me/redeem", "/api/me/rewards/redeem"]) {
       const r = await eng(w, path, m.session, { code: "GATE2026" });
-      expect(r.status).toBe(409);
-      expect(r.body.error.code).toBe("SOURCE_DISABLED"); // never CODE_USED: the reservation was released
+      // RA-DE-1: the client sees the neutral unknown-code answer (the reason is a counter only); never CODE_USED
+      expect(r.status).toBe(400);
+      expect(r.body.error.code).toBe("INVALID_CODE");
+      expect(w.counts["code.refused.SOURCE_DISABLED"]).toBeGreaterThan(0);
     }
     expect(gLedger(w, m)).toHaveLength(0);
   });
@@ -224,6 +226,7 @@ describe("INT-1 · one reward page, one redeem form, entry flags off by default"
     expect(worker).toContain('notices: env.NOTICES === "on"');
     const toml = readFileSync("worker/wrangler.toml", "utf8");
     for (const v of ["FEEDBACK_BOARD", "MAILBOX", "NOTICES", "ADMIN_WRITES", "DAILY"]) expect(toml).toMatch(new RegExp(`^${v} = "off"$`, "m"));
-    expect(toml).not.toMatch(/^RETENTION\s*=/m);
+    // D-205: the owner approved the C5-CORE payout start; RETENTION is the one entry switch that is on
+    expect(toml).toMatch(/^RETENTION = "on"$/m);
   });
 });

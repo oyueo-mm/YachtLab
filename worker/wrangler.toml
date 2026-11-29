@@ -106,6 +106,9 @@ DAILY_AI_LIMIT = "100"
 # Phase 5/6: official coins / gems / quests / achievements / shop (M3i-W30). "off" stops all grants
 # and purchases at once (balances are kept). Rewards only from server-verified matches of members.
 ECONOMY = "on"
+# C5-CORE retention rewards (attendance ATT-150, activity streak ACT-REST1, weekly best streak WS-15-30-50; D-104).
+# Owner approved the real payout start on 2026-11-28 (D-205). "off" stops these grants at once (balances kept).
+RETENTION = "on"
 # LIVE-1 오늘의 요트 / 오늘의 퍼즐: "off" until the operator sets the DAILY_SECRET Worker secret (>= 32 chars)
 # and turns it on (docs/context/DAILY-LIVE-1.md). Off = every /api/daily route answers 404 DAILY_OFF.
 # DAILY_SECRET / DAILY_SECRET_PREVIOUS are Worker SECRETS (never here); DAILY_SECRET_FROM is set only
@@ -124,7 +127,8 @@ MAILBOX = "off"
 NOTICES = "off"
 # INT-1: SOC-1 social v2 kill switch (central presence, privacy settings, showcase pins, sent invites, direct
 # challenge). Anything but "on" = off (production main behaviour); block checks stay on regardless.
-SOCIAL_V2 = "off"
+# NEXT-1 Phase 3 (D-206): on, after RA-SO-1 (invite join block check) and RA-SO-2 (hidden presence re-sync).
+SOCIAL_V2 = "on"
 CREATE_PER_MINUTE = "5"
 JOIN_PER_MINUTE = "30"
 LOBBY_IDLE_MS = "1800000"

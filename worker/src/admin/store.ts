@@ -17,10 +17,14 @@ import { GRANT_CAPS, type ActionKind, type Role } from "./roles";
  * Coins and gems are NEVER changed here: deliveries go to the account's own mailbox, and claiming
  * posts one row to that account's existing economy ledger (worker/src/economy.ts, idempotent by id).
  */
-/** SEC-1 2차 ADM-2: an `executing` action without an outcome for this long counts as interrupted (resumable). */
 /** Writes of the admin index that run together with their audit row (AdminCore.audited). */
 export const AUDITED_OPS: ReadonlySet<string> = new Set(["saveNotice", "endNotice", "createCode", "setCodeStatus", "updateReport", "cancelCampaign", "retryFailed", "draft", "decide", "decideSelf", "recordSanction", "liftSanction", "answerAppeal"]);
+/** SEC-1 2차 ADM-2: an `executing` action without an outcome for this long counts as interrupted (resumable). */
 export const EXECUTION_STALE_MS = 120_000;
+/** RA-ADM-1: an approval can be resumed only this long after it was given; later, draft and approve again. */
+export const EXECUTION_RESUME_MS = 24 * 3600_000;
+/** ADM-2 (residual): retry delay cap of a sanction lift that the account object has not taken yet. */
+export const LIFT_RETRY_MAX_MS = 6 * 3600_000;
 export interface AdminSql {
   exec<T = Record<string, unknown>>(query: string, ...params: unknown[]): { toArray(): T[] };
   transaction?<T>(fn: () => T): T;
@@ -139,6 +143,10 @@ export class AdminCore {
     s("CREATE TABLE IF NOT EXISTS activity_days (day INTEGER PRIMARY KEY, data TEXT NOT NULL)");
     s("CREATE TABLE IF NOT EXISTS actions (id TEXT PRIMARY KEY, kind TEXT NOT NULL, status TEXT NOT NULL, payload TEXT NOT NULL, preview TEXT NOT NULL, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, decided_by TEXT, decided_at INTEGER, result TEXT)");
     s("CREATE INDEX IF NOT EXISTS actions_status ON actions (status, created_at)");
+    // RA-ADM-1: who resumed an approved action and when (kept apart from the author and the approver); additive
+    const actionCols = this.all<{ name: string }>("PRAGMA table_info(actions)").map((c) => c.name);
+    if (!actionCols.includes("resumed_by")) s("ALTER TABLE actions ADD COLUMN resumed_by TEXT");
+    if (!actionCols.includes("resumed_at")) s("ALTER TABLE actions ADD COLUMN resumed_at INTEGER");
     s("CREATE TABLE IF NOT EXISTS campaigns (id TEXT PRIMARY KEY, action_id TEXT NOT NULL UNIQUE, payload TEXT NOT NULL, status TEXT NOT NULL, scheduled_at INTEGER NOT NULL, created_at INTEGER NOT NULL)");
     s("CREATE TABLE IF NOT EXISTS deliveries (campaign_id TEXT NOT NULL, user_id TEXT NOT NULL, status TEXT NOT NULL, attempts INTEGER NOT NULL, next_at INTEGER NOT NULL, at INTEGER, PRIMARY KEY (campaign_id, user_id))");
     // SEC-1 2차 ADM-3: when the delivery row was made (deletion cleanup is generation-bound by it); additive column
@@ -153,6 +161,10 @@ export class AdminCore {
     s("CREATE INDEX IF NOT EXISTS reports_reporter ON reports (reporter, created_at)");
     s("CREATE TABLE IF NOT EXISTS sanctions (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, kind TEXT NOT NULL, reason TEXT NOT NULL, starts_at INTEGER NOT NULL, until INTEGER, status TEXT NOT NULL, report_id TEXT, action_id TEXT, created_by TEXT NOT NULL, lifted_by TEXT, lifted_at INTEGER, lift_reason TEXT, purge_at INTEGER)");
     s("CREATE INDEX IF NOT EXISTS sanctions_user ON sanctions (user_id, starts_at)");
+    // ADM-2 (residual): a lift the account object has not confirmed yet (next retry time; NULL = done); additive
+    const sanctionCols = this.all<{ name: string }>("PRAGMA table_info(sanctions)").map((c) => c.name);
+    if (!sanctionCols.includes("lift_sync_at")) s("ALTER TABLE sanctions ADD COLUMN lift_sync_at INTEGER");
+    if (!sanctionCols.includes("lift_attempts")) s("ALTER TABLE sanctions ADD COLUMN lift_attempts INTEGER");
     s("CREATE TABLE IF NOT EXISTS appeals (id TEXT PRIMARY KEY, sanction_id TEXT NOT NULL, user_id TEXT NOT NULL, text TEXT NOT NULL, status TEXT NOT NULL, answer TEXT NOT NULL DEFAULT '', answered_by TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
     s("CREATE INDEX IF NOT EXISTS appeals_status ON appeals (status, created_at)");
   }
@@ -255,7 +267,7 @@ export class AdminCore {
     return applied;
   }
   /** One account's first activity of a KST day (sent by the account object itself). True = counted. */
-  activity(r: ActivityReport): boolean {
+  activity(r: ActivityReport, now = Date.now()): boolean {
     if (!USER.test(r.userId) || !Number.isInteger(r.day)) return false;
     return this.tx(() => {
       const known = this.one<{ last_day: number }>("SELECT last_day FROM members WHERE user_id = ?", r.userId);
@@ -264,6 +276,8 @@ export class AdminCore {
         "INSERT INTO members (user_id, nickname, created_at, last_day) VALUES (?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET nickname = excluded.nickname, last_day = excluded.last_day",
         r.userId, r.nickname, r.createdAt, r.day,
       );
+      // INT-6 (residual): a new index row (first report, or a re-join) shows the sanctions the registry holds
+      if (!known) this.refreshStatus(r.userId, now);
       const gap = r.gapDays;
       this.bump(r.day, {
         active: 1,
@@ -285,6 +299,15 @@ export class AdminCore {
   signup(userId: string, now: number): { id: string; kind: SanctionKind; reason: string; until: number | null }[] {
     if (!USER.test(userId)) return [];
     this.bump(kstDay(now), { signup: 1 });
+    return this.carriedSanctions(userId, now);
+  }
+  /**
+   * INT-6 (residual): the sanctions a new account of this id inherits — READ ONLY, so the fail-closed lookup
+   * before account creation depends on the index answering, not on it accepting writes. The sign-up counter
+   * is a separate `signup` call after the account exists (best effort).
+   */
+  carriedSanctions(userId: string, now: number): { id: string; kind: SanctionKind; reason: string; until: number | null }[] {
+    if (!USER.test(userId)) return [];
     return this.all<{ id: string; kind: SanctionKind; reason: string; until: number | null }>(
       "SELECT id, kind, reason, until FROM sanctions WHERE user_id = ? AND status = 'active' AND kind IN ('restrict', 'suspend') AND (until IS NULL OR until > ?)", userId, now);
   }
@@ -443,26 +466,36 @@ export class AdminCore {
    * in ONE transaction of this object. Only `approved`, `executing` (interrupted) or `failed` actions run;
    * the account-side effects are idempotent by ids derived from the action, so a resume never doubles them.
    */
-  beginExecution(id: string, e: { at: number; actor: string; role: string; client?: string; resume: boolean }): { ok: true; kind: ActionKind; payload: unknown; attempt: number } | Fail {
+  beginExecution(id: string, e: { at: number; actor: string; role: string; client?: string; resume: boolean }): { ok: true; kind: ActionKind; payload: unknown; attempt: number; approver: string; approvedAt: number } | Fail {
     return this.tx(() => {
       const a = this.action(id);
       if (!a) return fail("NOT_FOUND", "작업을 찾을 수 없어요.");
       if (!(a.status === "approved" || (e.resume && (a.status === "executing" || a.status === "failed")))) return fail("STATE", "실행할 수 없는 상태예요.");
+      // RA-ADM-1: an approval is not open-ended — a resume long after it would act on a decision made for other facts
+      if (e.resume && e.at - (a.decided_at ?? a.created_at) > EXECUTION_RESUME_MS) return fail("EXPIRED", "승인 뒤 다시 실행할 수 있는 기한이 지났어요. 새로 작성해 승인받아 주세요.");
       const prevResult = a.result as { attempt?: number; startedAt?: number } | null;
       // an execution still running is not "interrupted": resume only after EXECUTION_STALE_MS without an outcome
       if (e.resume && a.status === "executing" && e.at - (prevResult?.startedAt ?? 0) < EXECUTION_STALE_MS) return fail("RUNNING", "아직 실행 중이에요. 잠시 뒤 다시 확인해 주세요.");
       const prev = prevResult?.attempt ?? 0;
       const attempt = prev + 1;
       this.sql.exec("UPDATE actions SET status = 'executing', result = ? WHERE id = ?", JSON.stringify({ attempt, startedAt: e.at }), id);
-      this.audit({ at: e.at, actor: e.actor, role: e.role, action: "action.execute", target: id, result: "started", detail: { attempt, resume: e.resume }, client: e.client });
-      return { ok: true as const, kind: a.kind, payload: a.payload, attempt };
+      // RA-ADM-1: the resumer is its own record; author (created_by) and approver (decided_by) stay as they were
+      if (e.resume) this.sql.exec("UPDATE actions SET resumed_by = ?, resumed_at = ? WHERE id = ?", e.actor, e.at, id);
+      this.audit({ at: e.at, actor: e.actor, role: e.role, action: "action.execute", target: id, result: "started", detail: { attempt, resume: e.resume, approver: a.decided_by }, client: e.client });
+      return { ok: true as const, kind: a.kind, payload: a.payload, attempt, approver: a.decided_by ?? e.actor, approvedAt: a.decided_at ?? e.at };
     });
   }
-  /** The outcome and its audit row together (one transaction): the action status never disagrees with the log. */
+  /**
+   * The outcome and its audit row together (one transaction): the action status never disagrees with the log.
+   * RA-ADM-2·3: the outcome of an attempt that a resume has superseded never marks the action failed (the live
+   * attempt decides); a success of any attempt still ends it as executed (the effects are idempotent).
+   */
   finishExecution(id: string, status: "executed" | "failed", result: Record<string, unknown>, e: { at: number; actor: string; role: string; client?: string; detail?: Record<string, unknown> }) {
     this.tx(() => {
-      this.sql.exec("UPDATE actions SET status = ?, result = ? WHERE id = ? AND status = 'executing'", status, JSON.stringify(result).slice(0, 4000), id);
-      this.audit({ at: e.at, actor: e.actor, role: e.role, action: "action.execute", target: id, result: status === "executed" ? "ok" : "failed", detail: { ...result, ...e.detail }, client: e.client });
+      const live = (this.action(id)?.result as { attempt?: number } | null)?.attempt;
+      const superseded = typeof result.attempt === "number" && typeof live === "number" && result.attempt !== live;
+      if (!superseded || status === "executed") this.sql.exec("UPDATE actions SET status = ?, result = ? WHERE id = ? AND status = 'executing'", status, JSON.stringify(result).slice(0, 4000), id);
+      this.audit({ at: e.at, actor: e.actor, role: e.role, action: "action.execute", target: id, result: status === "executed" ? "ok" : "failed", detail: { ...result, ...e.detail, ...(superseded ? { superseded: true } : {}) }, client: e.client });
     });
   }
 
@@ -575,7 +608,8 @@ export class AdminCore {
   nextWorkAt(): number | null {
     const a = this.one<{ t: number | null }>("SELECT min(scheduled_at) AS t FROM campaigns WHERE status = 'scheduled'")?.t ?? null;
     const b = this.one<{ t: number | null }>("SELECT min(d.next_at) AS t FROM deliveries d JOIN campaigns c ON c.id = d.campaign_id WHERE d.status = 'pending' AND c.status = 'sending'")?.t ?? null;
-    const xs = [a, b].filter((x): x is number => x !== null);
+    const l = this.one<{ t: number | null }>("SELECT min(lift_sync_at) AS t FROM sanctions WHERE status = 'lifted' AND lift_sync_at IS NOT NULL")?.t ?? null;
+    const xs = [a, b, l].filter((x): x is number => x !== null);
     return xs.length ? Math.min(...xs) : null;
   }
 
@@ -743,36 +777,98 @@ export class AdminCore {
   recordSanction(id: string, p: SanctionPayload, by: string, actionId: string | null, now: number) {
     const until = p.days === null ? null : now + p.days * DAY_MS;
     const durable = p.kind === "restrict" || p.kind === "suspend";
-    this.tx(() => {
+    return this.tx(() => {
       this.sql.exec("INSERT OR IGNORE INTO sanctions (id, user_id, kind, reason, starts_at, until, status, report_id, action_id, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         id, p.userId, p.kind, p.reason, now, until, durable ? "active" : "done", p.reportId, actionId, by);
-      if (durable) this.sql.exec("UPDATE members SET status = ?, status_until = ? WHERE user_id = ?", p.kind === "suspend" ? "suspended" : "restricted", until, p.userId);
+      const row = this.one<{ status: string; until: number | null }>("SELECT status, until FROM sanctions WHERE id = ?", id)!;
+      // INT-6 (residual): the member index status is derived from the registry (never from the last write)
+      if (durable) this.refreshStatus(p.userId, now);
       else if (p.kind === "warning") this.sql.exec("UPDATE members SET status = 'warned' WHERE user_id = ? AND status = 'ok'", p.userId);
       if (p.reportId) this.sql.exec("UPDATE reports SET status = 'resolved', updated_at = ? WHERE id = ?", now, p.reportId);
+      // RA-ADM-2·3: the stored row decides a resume (a row recorded earlier, or lifted since, wins over this call)
+      return { id, until: row.until, status: row.status };
     });
-    return { id, until };
+  }
+  /** INT-6 (residual): the member index status from the sanctions in force (suspend > restrict; else ok / warned). */
+  private refreshStatus(userId: string, now: number) {
+    const active = this.all<{ kind: string; until: number | null }>("SELECT kind, until FROM sanctions WHERE user_id = ? AND status = 'active' AND kind IN ('restrict', 'suspend') AND (until IS NULL OR until > ?)", userId, now);
+    const end = (k: string) => {
+      const xs = active.filter((a) => a.kind === k);
+      return xs.length ? (xs.some((a) => a.until === null) ? null : Math.max(...xs.map((a) => a.until as number))) : undefined;
+    };
+    const s = end("suspend"), r = end("restrict");
+    if (s !== undefined) this.sql.exec("UPDATE members SET status = 'suspended', status_until = ? WHERE user_id = ?", s, userId);
+    else if (r !== undefined) this.sql.exec("UPDATE members SET status = 'restricted', status_until = ? WHERE user_id = ?", r, userId);
+    else this.sql.exec("UPDATE members SET status = 'ok', status_until = NULL WHERE user_id = ? AND status IN ('restricted', 'suspended')", userId);
+  }
+  /**
+   * RA-ADM-2·3 / INT-6 (residual): an approved sanction whose account is gone at execution is closed in the
+   * registry (the outcome before this fix, when nothing was recorded) instead of staying "active" for no account.
+   */
+  voidSanction(id: string, now: number) {
+    this.tx(() => {
+      const s = this.one<{ user_id: string }>("SELECT user_id FROM sanctions WHERE id = ? AND status = 'active'", id);
+      if (!s) return;
+      this.sql.exec("UPDATE sanctions SET status = 'lifted', lifted_by = 'system', lifted_at = ?, lift_reason = '(계정 없음)', purge_at = ? WHERE id = ?", now, now + RETENTION.closedRecordMs, id);
+      this.refreshStatus(s.user_id, now);
+    });
   }
   sanction(id: string) {
-    return this.one<{ id: string; user_id: string; kind: string; reason: string; starts_at: number; until: number | null; status: string }>("SELECT * FROM sanctions WHERE id = ?", id) ?? null;
+    return this.one<{ id: string; user_id: string; kind: string; reason: string; starts_at: number; until: number | null; status: string; lift_sync_at?: number | null }>("SELECT * FROM sanctions WHERE id = ?", id) ?? null;
   }
   sanctions(q: { userId?: string; status?: string; page?: number }) {
     return this.all("SELECT * FROM sanctions WHERE (? = '' OR user_id = ?) AND (? = '' OR status = ?) ORDER BY starts_at DESC LIMIT ? OFFSET ?", q.userId ?? "", q.userId ?? "", q.status ?? "", q.status ?? "", ADMIN_LIMITS.pageSize, Math.max(0, q.page ?? 0) * ADMIN_LIMITS.pageSize);
   }
+  /**
+   * Registry side of a lift. ADM-2 (residual): the lift stays marked "not yet on the account" (lift_sync_at)
+   * until the account object confirms it (`liftSynced`); meanwhile the same lift request is accepted again as a
+   * retry (`retry: true`) instead of answering "not active", and the alarm retries it (`processLifts`).
+   */
   liftSanction(id: string, by: string, reason: string, now: number) {
     const s = this.sanction(id);
     if (!s) return fail("NOT_FOUND", "제재를 찾을 수 없어요.");
+    if (s.status === "lifted" && s.lift_sync_at !== null && s.lift_sync_at !== undefined) return { ok: true as const, userId: s.user_id, retry: true };
     if (s.status !== "active") return fail("STATE", "진행 중인 제재가 아니에요.");
     this.tx(() => {
-      this.sql.exec("UPDATE sanctions SET status = 'lifted', lifted_by = ?, lifted_at = ?, lift_reason = ? WHERE id = ?", by, now, cleanText(reason, 500), id);
-      const other = this.one("SELECT 1 FROM sanctions WHERE user_id = ? AND status = 'active' AND (until IS NULL OR until > ?)", s.user_id, now);
-      if (!other) this.sql.exec("UPDATE members SET status = 'ok', status_until = NULL WHERE user_id = ?", s.user_id);
+      this.sql.exec("UPDATE sanctions SET status = 'lifted', lifted_by = ?, lifted_at = ?, lift_reason = ?, lift_sync_at = ?, lift_attempts = 0 WHERE id = ?", by, now, cleanText(reason, 500), now, id);
+      this.refreshStatus(s.user_id, now);
     });
     return { ok: true as const, userId: s.user_id };
   }
+  /** ADM-2 (residual): the account object took the lift (`ok`), or the attempt failed and is retried later. */
+  liftSynced(id: string, ok: boolean, now: number) {
+    this.tx(() => {
+      const s = this.one<{ lift_attempts: number | null }>("SELECT lift_attempts FROM sanctions WHERE id = ? AND status = 'lifted' AND lift_sync_at IS NOT NULL", id);
+      if (!s) return;
+      const attempts = (s.lift_attempts ?? 0) + 1;
+      if (ok) this.sql.exec("UPDATE sanctions SET lift_sync_at = NULL, lift_attempts = ? WHERE id = ?", attempts, id);
+      else this.sql.exec("UPDATE sanctions SET lift_sync_at = ?, lift_attempts = ? WHERE id = ?", now + Math.min(LIFT_RETRY_MAX_MS, 60_000 * 2 ** attempts), attempts, id);
+      this.audit({ at: now, actor: "system", role: "system", action: "sanction.lift.sync", target: id, result: ok ? "ok" : "retry", detail: { attempts } });
+    });
+  }
+  /** Alarm: lifts the account objects have not confirmed yet (small batch; the account side is idempotent). */
+  async processLifts(now: number, lift: (userId: string, id: string) => Promise<unknown>) {
+    const due = this.all<{ id: string; user_id: string }>("SELECT id, user_id FROM sanctions WHERE status = 'lifted' AND lift_sync_at IS NOT NULL AND lift_sync_at <= ? ORDER BY lift_sync_at LIMIT ?", now, ADMIN_LIMITS.deliveryBatch);
+    const stats = { done: 0, retry: 0 };
+    for (const s of due) {
+      let ok = true;
+      try {
+        await lift(s.user_id, s.id);
+      } catch {
+        ok = false;
+      }
+      this.liftSynced(s.id, ok, now);
+      stats[ok ? "done" : "retry"]++;
+    }
+    return stats;
+  }
   /** Time-limited sanctions past their end (registry only; the account object enforces `until` itself). */
   expireSanctions(now: number) {
-    this.sql.exec("UPDATE sanctions SET status = 'expired' WHERE status = 'active' AND until IS NOT NULL AND until <= ?", now);
-    this.sql.exec("UPDATE members SET status = 'ok', status_until = NULL WHERE status IN ('restricted', 'suspended') AND status_until IS NOT NULL AND status_until <= ?", now);
+    this.tx(() => {
+      const users = this.all<{ user_id: string }>("SELECT DISTINCT user_id FROM sanctions WHERE status = 'active' AND until IS NOT NULL AND until <= ? UNION SELECT user_id FROM members WHERE status IN ('restricted', 'suspended') AND status_until IS NOT NULL AND status_until <= ?", now, now);
+      this.sql.exec("UPDATE sanctions SET status = 'expired' WHERE status = 'active' AND until IS NOT NULL AND until <= ?", now);
+      for (const u of users) this.refreshStatus(u.user_id, now);
+    });
   }
 
   /* --------------------------------------------------------------- appeals --------------------------------------------------------------- */

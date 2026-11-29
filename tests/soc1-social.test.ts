@@ -32,7 +32,7 @@ function sql(): FriendSql {
 }
 const uid = (n: string) => ("u_" + n).padEnd(24, "x");
 
-function world(opts: { central?: boolean; socialV2?: boolean } = {}) {
+function world(opts: { central?: boolean; socialV2?: boolean; inboxBeat?: boolean } = {}) {
   const clock = { t: Date.UTC(2026, 10, 28, 3) };
   const index = new FriendIndexStore(sql());
   index.init();
@@ -40,6 +40,8 @@ function world(opts: { central?: boolean; socialV2?: boolean } = {}) {
   let hub = new PresenceHub(hubSql, clock.t - 10 * 60_000);
   hub.init(clock.t);
   const calls = { statuses: 0, presence: 0, isFriend: 0, beat: 0 };
+  /** RA-SO-2: make the central presence refuse setHidden (an outage of the FriendIndex call). */
+  const faults = { setHidden: false };
   type Acc = { store: FriendStore; social: SocialStore; presence: Presence; nickname: string | null; opponents: Set<string>; earned: string[]; results: Record<string, string[]> };
   const accounts = new Map<string, Acc>();
   const add = (name: string, nickname: string | null = name) => {
@@ -75,6 +77,15 @@ function world(opts: { central?: boolean; socialV2?: boolean } = {}) {
         return { games: r.length, wins: r.filter((x) => x === "win").length, losses: r.filter((x) => x === "loss").length, draws: r.filter((x) => x === "draw").length };
       },
       playedWith: async (other) => !!a?.opponents.has(other),
+      ...(opts.inboxBeat
+        ? {
+            // the production UserStore.inboxBeat shape (one call), including the stored presence setting
+            inboxBeat: async (now: number) => {
+              a!.presence.ping(now);
+              return { box: a!.store.inboxCount(now), invites: a!.store.invites(now) as unknown[], sent: a!.social.sent(now) as unknown[], hidden: a!.social.settings().presence === "hidden" };
+            },
+          }
+        : {}),
     };
   };
   const rooms = new Map<string, { members: string[]; seats: number; status: "lobby" | "playing" }>();
@@ -88,8 +99,11 @@ function world(opts: { central?: boolean; socialV2?: boolean } = {}) {
       : {
           presence: {
             statuses: async (ids) => (calls.statuses++, hub.statuses(ids, clock.t)),
-            beat: async (id, device, state) => (calls.beat++, hub.beat(id, device, clock.t, state)),
-            setHidden: async (id, hidden) => hub.setHidden(id, hidden),
+            beat: async (id, device, state, hidden) => (calls.beat++, hub.beat(id, device, clock.t, state, hidden)),
+            setHidden: async (id, hidden) => {
+              if (faults.setHidden) throw new Error("presence unavailable");
+              hub.setHidden(id, hidden);
+            },
           },
         }),
     sharesRoom: async (room, a, b) => !!rooms.get(room)?.members.includes(a) && !!rooms.get(room)?.members.includes(b),
@@ -120,7 +134,7 @@ function world(opts: { central?: boolean; socialV2?: boolean } = {}) {
     hub = new PresenceHub(hubSql, clock.t);
     hub.init(clock.t);
   };
-  return { clock, index, accounts, add, user, deps, call, codeOf, befriend, calls, rooms, challengeAs, restartHub, hub: () => hub };
+  return { clock, index, accounts, add, user, deps, call, codeOf, befriend, calls, rooms, challengeAs, restartHub, hub: () => hub, faults };
 }
 
 describe("SOC-1 친구: 계정 ID 기준, 닉네임으로 추측하지 않음", () => {
@@ -484,5 +498,54 @@ describe("INT-1 SOCIAL_V2 꺼짐 = 운영 main 동작 (차단 검사는 그대�
     expect((await w.call(a, "GET", "/api/me/friends")).body.presence).toBe("v2");
     expect((await w.call(a, "GET", "/api/me/friends/settings")).status).toBe(200);
     expect((await w.challengeAs(a, await w.codeOf(b))).status).toBe(201);
+  });
+});
+
+describe("RA-SO-2: 접속 숨김 설정의 서버 반영 실패와 재시도", () => {
+  const setup = async () => {
+    const w = world({ inboxBeat: true });
+    const me = w.add("hideme", "숨김");
+    const friend = w.add("hidefr", "친구");
+    await w.befriend(me, friend);
+    await w.call(me, "GET", "/api/me/inbox?device=devA0000001"); // online
+    const statusSeenByFriend = async () => (await w.call(friend, "GET", "/api/me/friends")).body.friends[0].status as string;
+    expect(await statusSeenByFriend()).toBe("online");
+    return { w, me, friend, statusSeenByFriend };
+  };
+
+  it("반영 실패(503) 뒤 같은 값으로 다시 저장하면 실제로 반영된다(이전: 200인데 계속 보임)", async () => {
+    const { w, me, statusSeenByFriend } = await setup();
+    w.faults.setHidden = true;
+    const first = await w.call(me, "POST", "/api/me/friends/settings", { presence: "hidden" });
+    expect([first.status, first.body.error?.code]).toEqual([503, "PRESENCE_SYNC"]);
+    expect(await statusSeenByFriend()).toBe("online"); // not applied yet (and the member was told)
+    w.faults.setHidden = false;
+    const retry = await w.call(me, "POST", "/api/me/friends/settings", { presence: "hidden" });
+    expect(retry.status).toBe(200);
+    expect(retry.body.settings.presence).toBe("hidden");
+    expect(await statusSeenByFriend()).toBe("offline");
+  });
+
+  it("반영 실패 뒤 다시 저장하지 않아도 다음 받은함 하트비트가 저장된 숨김을 적용한다", async () => {
+    const { w, me, statusSeenByFriend } = await setup();
+    w.faults.setHidden = true;
+    expect((await w.call(me, "POST", "/api/me/friends/settings", { presence: "hidden" })).status).toBe(503);
+    expect(await statusSeenByFriend()).toBe("online");
+    await w.call(me, "GET", "/api/me/inbox?device=devA0000001");
+    expect(await statusSeenByFriend()).toBe("offline");
+    // and showing again: one save (the heartbeat keeps it in step afterwards)
+    w.faults.setHidden = false;
+    expect((await w.call(me, "POST", "/api/me/friends/settings", { presence: "friends" })).status).toBe(200);
+    await w.call(me, "GET", "/api/me/inbox?device=devA0000001");
+    expect(await statusSeenByFriend()).toBe("online");
+  });
+
+  it("중앙 접속 상태 저장소가 숨김을 잃어도(초기화·플래그 재활성화) 하트비트가 되살린다", async () => {
+    const { w, me, statusSeenByFriend } = await setup();
+    expect((await w.call(me, "POST", "/api/me/friends/settings", { presence: "hidden" })).status).toBe(200);
+    expect(await statusSeenByFriend()).toBe("offline");
+    w.hub().setHidden(me, false); // the central row is gone, the account's own setting is still "hidden"
+    await w.call(me, "GET", "/api/me/inbox?device=devA0000001");
+    expect(await statusSeenByFriend()).toBe("offline");
   });
 });
