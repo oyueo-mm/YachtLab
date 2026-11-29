@@ -36,7 +36,7 @@ import { useYachtReady } from "../yacht-moment";
 import { BonusChip, QuickPicks } from "../QuickPicks";
 import { playSfx } from "../sound";
 import { useSettings } from "../settings";
-import { OnlineConnection, forgetSeat, inviteLink, savedSeat, watchLink, type ConnectionStatus } from "../online/client";
+import { OnlineConnection, forgetSeat, inviteLink, savedSeat, seatState, watchLink, type ConnectionStatus } from "../online/client";
 import type { OnlineAction } from "../online/protocol";
 import type { PlayerView } from "../online/server-engine";
 import type { LobbyState, RematchState, SeriesSummary, SpectateState } from "../online/wire";
@@ -308,7 +308,13 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
           onEntered?.();
         }
       },
-      onFatal: (message) => onLeave(message),
+      onFatal: (message, reason) => {
+        // BUG-ROOM (D-320): a room that is gone must not stay in "참가 중인 방". A bad-token close may also be a slow
+        // hello, so that seat is only forgotten when the server confirms it is gone.
+        if (reason === "closed" || reason === "left" || reason === "gone") forgetSeat(code);
+        else if (reason === "token") void seatState(server, seat).then((state) => state === "gone" && savedSeat(code)?.token === seat.token && forgetSeat(code));
+        onLeave(message);
+      },
     });
     conn.current = c;
     c.start();

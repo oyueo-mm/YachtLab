@@ -6,6 +6,7 @@ import {
   isRecord,
   normalizeName,
   type CommandResult,
+  type MatchStatus,
   type OnlineError,
   type OnlineEvent,
   type OnlineMatchState,
@@ -439,6 +440,29 @@ export class OnlineRoom {
     }
     await room.commit(started.state, events, { ...room.record, credentials, identities, ...(Object.keys(guests).length ? { guests } : {}), looks, kind: options.kind, ...(ai ? { ai } : {}), ...(options.public && !ai ? { public: true, spectate } : {}) });
     return { room, seats: out };
+  }
+
+  /**
+   * BUG-ROOM (D-320): a browser's saved seat asks, over HTTP with the token in the request body, whether it is still
+   * in this room — so the "참가 중인 방" list shows only rooms it can really go back to. `leave` gives the seat up
+   * the same way the room's own buttons do: a waiting room frees the seat ("leave"), a finished room says goodbye
+   * ("bye"), a watching member stops watching. A match in progress is never left this way (no silent forfeit):
+   * the player goes back in and resigns from the board. Nothing about other seats is revealed.
+   */
+  seatCheck(token: unknown, leave: boolean): Promise<{ seat: "active" | "gone"; status: MatchStatus; left: boolean }> {
+    return this.serial(async () => {
+      const playerId = this.closed ? null : await this.authenticate(token);
+      if (!playerId) return { seat: "gone" as const, status: this.state.status, left: false };
+      if (!leave) return { seat: "active" as const, status: this.state.status, left: false };
+      if (this.isWatcher(playerId)) await this.leaveAsWatcher(playerId);
+      else if (this.state.status === "finished") await this.bye(playerId);
+      else if (this.state.status === "lobby") {
+        const r = await this.run(playerId, { commandId: `leave-${this.state.version}-${playerId}`, action: { type: "leave" } });
+        if (!r.ok) return { seat: "active" as const, status: this.state.status, left: false };
+        if (!r.duplicate) await this.afterLeave(playerId);
+      } else return { seat: "active" as const, status: this.state.status, left: false };
+      return { seat: "gone" as const, status: this.state.status, left: true };
+    });
   }
 
   /** Validate a token; returns the seat's player id if it is still in the match. */
