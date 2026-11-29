@@ -9,7 +9,7 @@ import { Scoreboard } from "../Scoreboard";
 import { OnlineConnection, setRoomInUrl, type ConnectionStatus } from "../online/client";
 import type { PlayerView } from "../online/server-engine";
 import type { SeriesSummary } from "../online/wire";
-import { announceScore, clearScoreFx } from "../score-fx";
+import { announceScore, clearScoreFx, useMomentOwner } from "../score-fx";
 import { TableFeed, useTableChat } from "./SocialDock";
 import { PlayerTag, useStageLook, diceLookOf, diceMaterialOf } from "./Looks";
 import { BoardFx } from "./BoardFx";
@@ -55,7 +55,8 @@ export default function OnlineWatch({ server, code, watchKey, onLeave }: { serve
   chat.levelRef.current = (from, id) => looks[from]?.emotes.find((x) => x.id === id)?.lv ?? 1;
   const { opponentFx } = useSettings();
   // Spectators see the table of the player on turn (board surface, fx and dice skin), like the players do.
-  const stageTurn = view?.turn?.playerId ?? "";
+  const momentOwner = useMomentOwner();
+  const stageTurn = (momentOwner && view?.players.some((x) => x.playerId === momentOwner) ? momentOwner : null) ?? view?.turn?.playerId ?? "";
   const stage = useStageLook(view?.mode === "simultaneous" ? undefined : looks[stageTurn], false);
   const boardRef = useRef<HTMLElement | null>(null);
 
@@ -74,7 +75,7 @@ export default function OnlineWatch({ server, code, watchKey, onLeave }: { serve
             if (e.seq < prev.version) continue;
             if (e.type === "diceRolled" && next.mode !== "simultaneous") rolled = true;
             else if (e.type === "categoryScored") {
-              announceScore(e.dice.map((value, id) => ({ id, value })), e.category);
+              announceScore(e.dice.map((value, id) => ({ id, value })), e.category, { event: `${next.matchId}:${e.seq}`, owner: e.playerId, points: e.points });
               setFeedback(`${nameOf(e.playerId)} · ${names[e.category]} ${e.points}점 기록`);
             } else if (e.type === "playerForfeited") setFeedback(e.reason === "timeout" ? `${nameOf(e.playerId)} 님의 제한 시간이 지났어요.` : e.reason === "left" ? `${nameOf(e.playerId)} 님이 돌아오지 않아 기권 처리됐어요.` : `${nameOf(e.playerId)} 님이 기권했어요.`);
           }
@@ -101,7 +102,10 @@ export default function OnlineWatch({ server, code, watchKey, onLeave }: { serve
       onFatal: (message) => setFatal(message),
     });
     c.start();
-    return () => c.stop();
+    return () => {
+      c.stop();
+      clearScoreFx();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [server, code, watchKey]);
 

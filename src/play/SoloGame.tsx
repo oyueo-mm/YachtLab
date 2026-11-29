@@ -36,7 +36,8 @@ import { BoardFx, SynergyFx } from "./BoardFx";
 import { diceLookOf, diceMaterialOf, useBoardTheme } from "./Looks";
 import { SoloStatsPanel } from "./SoloStats";
 import "./solo.css";
-import { offlineRewardsOn, outcomeText, submitOfflineGame, takeTicket, type HeldTicket, type OfflineOutcome } from "../offline/rewards";
+import { leaveNote, leaveTicket, noTicketOutcome, offlineRewardsOn, outcomeText, peekTicket, submitOfflineGame, takeTicket, type HeldTicket, type OfflineOutcome } from "../offline/rewards";
+import { useTicketLifecycle } from "../offline/use-ticket";
 
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 function subscribeRecords(fn: () => void) {
@@ -66,7 +67,7 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
   // OFFLINE-I: a server ticket seeds the game when one is at hand (verified and paid after the game, never before)
   const ticket = useRef<HeldTicket | null>(null);
   const [offline, setOffline] = useState<OfflineOutcome | null>(null);
-  const [state, setState] = useState<MultiGame>(() => { ticket.current = takeTicket(server); return createSoloGame(ticket.current?.seed ?? newSeed()); });
+  const [state, setState] = useState<MultiGame>(() => { ticket.current = peekTicket(server); return createSoloGame(ticket.current?.seed ?? newSeed()); });
   const [error, setError] = useState("");
   const [viewReplay, setViewReplay] = useState<MultiReplay | null>(null);
   const [mobileScoreOpen, setMobileScoreOpen] = useState(false);
@@ -109,14 +110,14 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
     if (held) {
       setOffline({ status: "queued" });
       void submitOfflineGame(server, held, { mode: "solo", players: 1, actions: replay.actions }).then(setOffline);
-    } else if (offlineRewardsOn()) setOffline({ status: "none" });
+    } else if (offlineRewardsOn()) setOffline(noTicketOutcome());
   };
   const act = (action: Action) => {
     if (!active) return;
     try {
       const next = appendMultiAction(record.current!, action);
       if (action.type === "score") {
-        announceScore(state.dice, action.category);
+        announceScore(state.dice, action.category, { event: `${record.current!.metadata.id}:${record.current!.actions.length}`, owner: "0", points: next.finalState.cards[0][action.category] });
         setGameFeedback(categoryNames[action.category] + " " + (next.finalState.cards[0][action.category] ?? 0) + "점 기록");
       }
       record.current = next;
@@ -128,9 +129,12 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
       setError(e instanceof Error ? e.message : String(e));
     }
   };
+  // Leaving the game: no record moment (or its timer) outlives this screen.
+  useEffect(() => clearScoreFx, []);
   /** 즉시 재도전: a new seed, a new replay, the same screen. */
   const restart = () => {
     clearScoreFx();
+    leaveTicket(ticket.current); // BUG-SEED: a game left unfinished never lends its seed to the next one
     ticket.current = takeTicket(server);
     setOffline(null);
     const fresh = createSoloGame(ticket.current?.seed ?? newSeed());
@@ -143,6 +147,9 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
     setGameFeedback("");
     setResult(null);
   };
+  const restartRef = useRef(restart);
+  restartRef.current = restart;
+  useTicketLifecycle(ticket, state.actions, () => restartRef.current());
   const guarded = (action: Exclude<PendingAction, null>) => (inProgress ? setPending(action) : action.run());
   const recordScore = (category: Category) => {
     if (!canAct || !state.rolls || card[category] !== undefined) return;
@@ -196,7 +203,7 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
               <History size={15} /> <span className="tool-label">기보 보기</span>
             </button>
             {!state.done && (
-              <button className="text-button" aria-label="다시 시작" title="다시 시작" onClick={() => guarded({ title: "처음부터 다시 할까요?", message: "진행 중인 경기는 기록되지 않고 새 경기를 시작해요.", confirmLabel: "다시 시작", run: restart })}>
+              <button className="text-button" aria-label="다시 시작" title="다시 시작" onClick={() => guarded({ title: "처음부터 다시 할까요?", message: "진행 중인 경기는 기록되지 않고 새 경기를 시작해요." + leaveNote(ticket.current), confirmLabel: "다시 시작", run: restart })}>
                 <RotateCcw size={15} /> <span className="tool-label">다시 시작</span>
               </button>
             )}

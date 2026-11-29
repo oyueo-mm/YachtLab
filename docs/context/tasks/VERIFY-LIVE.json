@@ -1,0 +1,42 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "VERIFY-LIVE",
+  "goal": "NEXT-1·MOBILE·REVIEW-2 출시 뒤 남은 미검증 항목 확인: 로그인 상태 구매·강화·뽑기, 오프라인 경기 기록 동기화, 실기기·태블릿, PWA 설치·인앱 브라우저, 간헐 실패 UI 시험(프로필 스크롤 복원, 인벤토리 economy.spec.ts:213) 안정화",
+  "cycle": "NEXT-2",
+  "track": "VERIFY-LIVE",
+  "status": "review",
+  "thread": "로그인·실기기 미검증 항목 확인",
+  "branch": "claude/project-thread-j3d80j",
+  "prs": [],
+  "head": "146bd45",
+  "last_success_step": "로컬 Worker(운영 [vars]) 로그인 경로 시험 4/4, 감속 반복 시험, UI 회귀 121건, vitest 1316건 통과",
+  "tests": [
+    { "name": "프로필 스크롤 복원 CPU x8, 작업자 3, 30회 (수정 전 같은 조건 21회 중 2~3회 실패)", "result": "pass", "sha": "6fac8b3" },
+    { "name": "economy.spec.ts:213 CPU x6, 12회x2 프로젝트 (수정 전 24/24 실패)", "result": "pass", "sha": "2816825" },
+    { "name": "UI 회귀: profile-next1·a4-profile·economy·onboarding-shop·ui2-shop·profile·a3-rematch-records·review·achievements (121 pass, 19 skip)", "result": "pass", "sha": "2816825" },
+    { "name": "vitest 전체 (1316 pass, 3 skip)", "result": "pass", "sha": "6fac8b3" },
+    { "name": "local-live-economy.spec.ts: 로그인 구매→강화→뽑기 잔액·장부 일치, 오프라인 1인 플레이 자동 동기화·다른 기기 표시 (4/4)", "result": "pass", "sha": "146bd45" },
+    { "name": "운영 사이트에서 실제 Google 로그인으로 구매·강화·뽑기·동기화", "result": "not_run", "sha": "12934cd" },
+    { "name": "실기기(Android Chrome·삼성 인터넷·iOS Safari·태블릿)와 PWA 설치·카카오톡/네이버 인앱 브라우저", "result": "not_run", "sha": "12934cd" }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR CI ci-result, 독립 검증, 병합(병합 스레드)",
+    "OWNER 실기기·실계정 점검표(/mnt/project-files/verify-live/OWNER-DEVICE-CHECKLIST.md) 결과 반영"
+  ],
+  "decisions": [
+    { "what": "스크롤 복원은 서버 기록 도착(ready)과 높이 안정 0.3초 뒤에 놓는다(준비 뒤 2.5초, 전체 15초 상한, 입력 즉시 취소)", "why": "기록 목록이 위에 늦게 들어오면 스크롤 앵커링이 목록 높이(1080px)만큼 밀거나 복원이 중간에 멈춤. CPU 감속으로 재현", "ref": "D-268 보완" },
+    { "what": "history.scrollRestoration = manual", "why": "앱이 모든 화면의 위치를 직접 정한다(새 화면은 맨 위, 뒤로 가기는 D-268). 브라우저 자체 복원이 늦게 끼어드는 경우 제거", "ref": "D-268 보완" },
+    { "what": "일반 회귀 시험은 모든 화면 안내(인벤토리·퀘스트·업적 포함)를 본 상태로 시작, 첫 방문 안내는 a4-profile·onboarding-shop이 담당", "why": "안내가 0.5초 뒤 열려 느린 러너에서 새로고침 뒤 다른 시험의 대화 상자로 잡힘", "ref": "-" },
+    { "what": "로그인 경로는 운영 [vars] 그대로의 로컬 Worker + 루프백 전용 가짜 로그인으로 검증, 재화는 손님과 빠른 대전으로 획득(시험 지급 없음)", "why": "클라우드 환경은 workers.dev 접근·실제 Google 세션이 없고, 실사용자 재화를 쓰거나 바꾸면 안 됨", "ref": "-" }
+  ],
+  "approvals": [
+    { "item": "시험 안정화·검증 PR 병합", "state": "not_needed", "ref": "일반 변경(D-143), 지급·가격 파일 변경 없음" }
+  ],
+  "next_steps": [
+    "PR 열고 병합 스레드에 인계",
+    "OWNER 실기기 점검 결과를 받으면 STATUS·이 기록 갱신"
+  ],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-11-29T15:15:00Z"
+}

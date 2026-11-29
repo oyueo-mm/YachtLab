@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { DieIcon } from "../Dice";
 import { categories, createGame, names, score, total, transition, upper, type Game } from "../engine";
@@ -145,6 +145,7 @@ export function ScenePlayer({ match, seats, byIndex, actions, mode, waiting, sta
   const rationale = quiz ? [] : sceneRationale(row, reviewed, step.before, step.action, solo);
   const valueName = solo ? "기대 최종점수" : "승리점수율";
   const kind = sceneKind(step.action);
+  useSceneFloor(state.player, `${mode}:${quiz}:${boardOpen}`, selected);
 
   const chooseAlternative = (option: Value) => {
     if (quiz) {
@@ -241,6 +242,39 @@ export function ScenePlayer({ match, seats, byIndex, actions, mode, waiting, sta
   </section>;
 }
 
+/**
+ * D-326: stepping through scenes must not move what sits below the replay player (the detail section on one column,
+ * the page's scroll length). Scenes differ in height (one or two rolls, a longer explanation), so the player keeps
+ * the tallest height it has shown for this view as its minimum. The floor resets when the view, the board/options
+ * folding or the screen width changes, and is not used where the player is its own scroll box (landscape phones).
+ */
+function useSceneFloor(ref: RefObject<HTMLElement | null>, key: string, selected: number) {
+  const floor = useRef({ key: "", height: 0 });
+  const measure = useRef(() => {});
+  measure.current = () => {
+    const el = ref.current;
+    if (!el) return;
+    // what is folded (board, options) is part of the key: folding gives the room back at once
+    const folded = [...el.querySelectorAll("details")].map((d) => (d.open ? 1 : 0)).join("");
+    const full = `${key}:${folded}:${window.innerWidth}`;
+    if (floor.current.key !== full) floor.current = { key: full, height: 0 };
+    el.style.minHeight = "";
+    if (getComputedStyle(el).maxHeight !== "none") return;
+    const natural = el.getBoundingClientRect().height;
+    floor.current.height = Math.max(floor.current.height, natural);
+    if (floor.current.height > natural) el.style.minHeight = floor.current.height + "px";
+  };
+  useLayoutEffect(() => measure.current(), [key, selected]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const again = () => measure.current();
+    el.addEventListener("toggle", again, true);
+    window.addEventListener("resize", again);
+    return () => { el.removeEventListener("toggle", again, true); window.removeEventListener("resize", again); };
+  }, [ref]);
+}
+
 function Scoreboard({ seats, game, step, recommendation }: {
   seats: SeatInfo[]; game: Game; step: ReviewMatch["steps"][number]; recommendation?: Value["action"];
 }) {
@@ -322,7 +356,7 @@ export function SceneDistribution({ match, seats, byIndex, state }: Pick<Shared,
   return <section className="review-distribution" aria-label="최종 점수차 분포">
     <h2>최종 점수차 분포</h2>
     {distribution ? <>
-      <p className="review-note">{actor.display} 기준(내 최종점수 − 상대 최종점수)이에요. 이 장면 이후 양측이 남은 차례를 기대점수 최적 정책(DP Expert)으로 둔다고 가정한 분포예요.</p>
+      <p className="review-note">{actor.display} 기준(내 최종점수 − 상대 최종점수)이에요. 이 장면 이후 양측이 남은 차례를 기대점수가 가장 높은 선택으로 둔다고 가정한 분포예요.</p>
       <DistributionChart label={`${step.before.round}라운드 최종 점수차 분포`} view={distribution} />
       <p className="review-note">
         {distribution.hidden > 0 && <>양 끝의 드문 구간({(distribution.hidden * 100).toFixed(2)}%)은 생략했어요. </>}
@@ -333,7 +367,7 @@ export function SceneDistribution({ match, seats, byIndex, state }: Pick<Shared,
 }
 
 function Exactness({ exact, solo }: { exact: boolean; solo: boolean }) {
-  if (solo) return <><b className="review-flag exact">DP Expert</b><TermHelp term="exact" solo /></>;
+  if (solo) return <><b className="review-flag exact">정확 계산</b><TermHelp term="exact" solo /></>;
   return exact ? <><b className="review-flag exact">정확 종반</b><TermHelp term="exact" solo={false} /></>
     : <><b className="review-flag estimate">모델 추정</b><TermHelp term="estimate" solo={false} /></>;
 }

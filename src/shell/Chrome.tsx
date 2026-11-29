@@ -171,7 +171,8 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
 }
 
 const groups = [
-  { label: "게임", items: [["online", "온라인 대전", Globe], ["offline", "오프라인 대전", Dices]] },
+  // D-316: no offline chooser any more; the AI match is the offline entry the home cards also open first.
+  { label: "게임", items: [["online", "온라인 대전", Globe], ["play-setup", "AI 대전", Dices]] },
   { label: "활동", items: [["friends", "친구", UsersRound], ["records", "내 기록", History], ["quests", "퀘스트", ListChecks]] },
 ] as const;
 
@@ -190,7 +191,7 @@ function Sidebar({ route, navigate, profile, server }: { route: Route; navigate:
   const quests = profile.snapshot?.state;
   const installOffer = useInstallOffer();
   const current = route === "online-room" || route === "spectate" ? "online" :
-    ["play", "pvp", "play-setup", "pvp-setup", "practice"].includes(route) ? "offline" : route === "achievements" ? "quests" : route;
+    route === "play" ? "play-setup" : route === "achievements" ? "quests" : route;
 
   useLayoutEffect(() => {
     if (!dialog.current?.open) return;

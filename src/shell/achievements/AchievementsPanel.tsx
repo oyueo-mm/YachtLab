@@ -7,7 +7,7 @@ import { session } from "../../identity/account-client";
 import { saveServerPins, serverPins } from "../../identity/friends-client";
 import { achievementIcon, achievementTone } from "../../engagement/achievement-icons";
 import {
-  GROUPS, buildUnits, filterUnits, groupCounts, markSeen, seenOwner, sortUnits, summarize, unseen,
+  GROUPS, GROUPS_V2, buildUnits, previewDefs, filterUnits, groupCounts, markSeen, seenOwner, sortUnits, summarize, unseen,
   type Filter, type StatusFilter, type Unit,
 } from "../../engagement/achievements-model";
 import { useSocialV2 } from "../entries";
@@ -27,6 +27,18 @@ const STATUS: readonly { id: StatusFilter; label: string }[] = [
 ];
 
 const num = (n: number) => n.toLocaleString("ko-KR");
+/**
+ * ACHIEVE-2 preview (D-424): `?ach2=preview` shows the proposed ~140-achievement catalog in its new categories with
+ * this account's real progress, for review and layout checks only. Nothing is counted or paid for the new entries
+ * until they are activated with the economy package; hidden ones stay "???".
+ */
+const previewV2 = () => {
+  try {
+    return new URLSearchParams(location.search).get("ach2") === "preview";
+  } catch {
+    return false;
+  }
+};
 const stageLabel = (u: Unit, i: number) => {
   const d = u.stages[i].def;
   return d.key === "best" ? `${d.count}점` : d.key === "days" ? `${d.count}일` : d.key === "streak" ? `${d.count}연승` : num(d.count);
@@ -61,7 +73,7 @@ function Card({ u, counters, fresh, pinned, onPin }: { u: Unit; counters: Record
   const next = u.stages.find((s) => !s.done) ?? u.stages[u.stages.length - 1];
   const state = u.complete ? "done" : u.locked ? "locked" : "progress";
   const title = u.locked ? "???" : u.title;
-  const goal = u.locked ? "숨겨진 업적 · 달성하면 공개돼요" : u.complete ? (u.series ? "모든 단계 달성" : "달성 완료") : u.series ? `다음 단계 · ${next.def.label}` : null;
+  const goal = u.locked ? "숨겨진 업적 · 달성하면 공개돼요" : u.verify === "device" && !u.complete ? (u.series ? `이 기기 기록 · 다음 단계 · ${next.def.label}` : "이 기기 기록 · 보상 없음") : u.complete ? (u.series ? "모든 단계 달성" : "달성 완료") : u.series ? `다음 단계 · ${next.def.label}` : null;
   const best = next.def.key === "best";
   // Rewards: the next step while working on it; everything received once the card is finished.
   const shown = u.complete ? u.stages.map((s) => s.def) : [next.def];
@@ -70,7 +82,7 @@ function Card({ u, counters, fresh, pinned, onPin }: { u: Unit; counters: Record
   const titleItem = shown.map((d) => d.item).find(Boolean);
   const titleName = titleItem ? (u.locked ? "전용 칭호" : `칭호 · ${itemById(titleItem)?.name ?? "전용"}`) : null;
   return (
-    <li className="ach-card" data-state={state} data-tone={achievementTone(u.iconId)} data-unit={u.locked ? "locked" : u.key}>
+    <li className="ach-card" data-state={state} data-tone={achievementTone(u.iconId)} data-unit={u.locked ? "locked" : u.key} data-verify={u.verify !== "server" ? u.verify : undefined}>
       <span className="ach-icon" aria-hidden="true"><Icon size={22} strokeWidth={2.1} />{u.complete && <i className="ach-icon-check"><Check size={11} strokeWidth={3.2} /></i>}</span>
       <div className="ach-body">
         <div className="ach-head">
@@ -112,9 +124,12 @@ function Card({ u, counters, fresh, pinned, onPin }: { u: Unit; counters: Record
 export function AchievementsPanel({ snap, server }: { snap: Snapshot; server: string | null }) {
   const earned = snap.state.achievements;
   const counters = snap.state.counters;
-  const units = useMemo(() => buildUnits(earned, counters), [earned, counters]);
-  const summary = useMemo(() => summarize(earned), [earned]);
-  const counts = useMemo(() => groupCounts(units), [units]);
+  const [preview] = useState(previewV2);
+  const defs = useMemo(() => (preview ? previewDefs() : undefined), [preview]);
+  const groups = preview ? GROUPS_V2 : GROUPS;
+  const units = useMemo(() => buildUnits(earned, counters, defs), [earned, counters, defs]);
+  const summary = useMemo(() => summarize(earned, defs), [earned, defs]);
+  const counts = useMemo(() => groupCounts(units, groups), [units, groups]);
   const [filter, setFilter] = useState<Filter>({ group: "all", status: "all" });
   const shown = useMemo(() => sortUnits(filterUnits(units, filter)), [units, filter]);
 
@@ -138,7 +153,8 @@ export function AchievementsPanel({ snap, server }: { snap: Snapshot; server: st
   };
 
   return (
-    <div role="tabpanel" aria-label="업적" className="ach-panel">
+    <div role="tabpanel" aria-label="업적" className="ach-panel" data-preview={preview ? "v2" : undefined}>
+      {preview && <p className="econ-note ach-preview" role="note">새 업적 미리보기예요. 추가 업적은 아직 집계하거나 보상을 주지 않아요.</p>}
       <section className="ach-summary" aria-label="업적 달성 현황">
         <Ring percent={summary.percent} />
         <div className="ach-summary-text">
@@ -169,7 +185,7 @@ export function AchievementsPanel({ snap, server }: { snap: Snapshot; server: st
 
       <div className="ach-filters">
         <div className="ach-chips" role="group" aria-label="업적 카테고리">
-          {[{ id: "all" as const, label: "전체" }, ...GROUPS].map((g) => (
+          {[{ id: "all" as const, label: "전체" }, ...groups].map((g) => (
             <button key={g.id} type="button" aria-pressed={filter.group === g.id} onClick={() => setFilter((f) => ({ ...f, group: g.id }))}>
               {g.label} <small>{counts[g.id].done}/{counts[g.id].total}</small>
             </button>

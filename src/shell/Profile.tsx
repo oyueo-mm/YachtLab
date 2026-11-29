@@ -71,7 +71,8 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
     const frame = requestAnimationFrame(() => document.getElementById("profile-account-settings")?.focus());
     return () => cancelAnimationFrame(frame);
   }, [accountSettings, signedIn]);
-  useScrollMemory(accountSettings ? "account" : "profile");
+  // The restore waits for the server record list: arriving later, it would push the remembered spot down.
+  useScrollMemory(accountSettings ? "account" : "profile", true, !signedIn || !server || remote !== null);
   const solo = useSoloRecords();
   const localName = useNickname();
   const nickname = account?.nickname ?? localName;

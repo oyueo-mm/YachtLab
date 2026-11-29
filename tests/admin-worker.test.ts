@@ -46,7 +46,7 @@ async function call(token: string | null, path: string, body?: unknown) {
   });
   return { status: res.status, body: (await res.json().catch(() => null)) as any };
 }
-/** Real flow: Google re-authentication (fake IdP, prompt=login / max_age=0, auth_time) → ticket → admin session. */
+/** Real flow: Google re-authentication (fake IdP, select_account / max_age=0 / claims → auth_time) → ticket → admin session. */
 const subs = new Map<string, string>();
 const adminSession = async (member: string) => (await fakeAdminReauth(worker.url, idp, subs.get(member)!, member, ORIGIN)).body?.token as string;
 
@@ -66,8 +66,15 @@ describe("admin console and engagement in the Workers runtime", () => {
     // an admin needs the re-authentication: the member session alone is refused
     expect((await call(a, "/api/admin/session", {})).body.error.code).toBe("REAUTH_REQUIRED");
     const reauth = await fakeAdminReauth(worker.url, idp, "owner-a", a, ORIGIN);
-    expect(idp.lastAuth()).toEqual({ prompt: "login", maxAge: "0" });
+    expect(idp.lastAuth()).toMatchObject({ prompt: "select_account", maxAge: "0" });
+    expect(JSON.parse(idp.lastAuth().claims!)).toEqual({ id_token: { auth_time: { essential: true } } });
     expect(reauth.body).toMatchObject({ role: "owner", reauth: "google" });
+    // D-351: Google answering from its existing session (old auth_time) is refused with its own reason, for
+    // admins and non-admins alike (the check runs before the admin lookup), and no ticket is issued
+    idp.staleAuth(true);
+    expect((await fakeAdminReauth(worker.url, idp, "owner-a", a, ORIGIN, "198.51.100.71")).fragment).toBe("#admin-reauth-error=stale");
+    expect((await fakeAdminReauth(worker.url, idp, "member", m, ORIGIN, "198.51.100.71")).fragment).toBe("#admin-reauth-error=stale");
+    idp.staleAuth(false);
     // a ticket cannot be used with another member's session
     const stolen = await fakeAdminReauth(worker.url, idp, "owner-b", a, ORIGIN);
     expect(stolen.status).toBe(401);

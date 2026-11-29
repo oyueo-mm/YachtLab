@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { overlapArea, placeCoachCard } from "./coach-place";
 import "./coach.css";
 
 /**
@@ -97,6 +98,7 @@ export function Coach({ steps, open, onClose, label, blocker = "dialog[open]", s
   const bodyId = useId();
   const [box, setBox] = useState<Box>(null);
   const [cardH, setCardH] = useState(180);
+  const [view, setView] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
   const card = useRef<HTMLDivElement>(null);
   const step = steps[index];
   useEffect(() => {
@@ -135,15 +137,25 @@ export function Coach({ steps, open, onClose, label, blocker = "dialog[open]", s
     const update = () => {
       setBox(rectOf(step.target));
       if (card.current) setCardH(card.current.offsetHeight);
+      setView({ w: window.innerWidth, h: window.innerHeight });
     };
     update();
     const id = window.setInterval(update, 250);
+    // rotation, browser bars and the on-screen keyboard change the visible area: place the card again at once
+    const vv = window.visualViewport;
+    const watch = typeof ResizeObserver === "function" && card.current ? new ResizeObserver(update) : null;
+    if (watch && card.current) watch.observe(card.current);
     window.addEventListener("resize", update);
+    window.addEventListener("orientationchange", update);
+    vv?.addEventListener("resize", update);
     window.addEventListener("scroll", update, true);
     card.current?.focus({ preventScroll: true });
     return () => {
       window.clearInterval(id);
+      watch?.disconnect();
       window.removeEventListener("resize", update);
+      window.removeEventListener("orientationchange", update);
+      vv?.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
     };
   }, [open, step]);
@@ -169,43 +181,30 @@ export function Coach({ steps, open, onClose, label, blocker = "dialog[open]", s
   }, [open, steps.length, onClose, blocker, scopedKeys]);
   if (!open || !step) return null;
   const pad = 6;
-  const vw = window.innerWidth, vh = window.innerHeight;
+  const { w: vw, h: vh } = view;
   // short landscape phones get a narrower card so part of the page stays visible beside it
   const short = vh < 460;
   const cardW = Math.min(short ? 300 : 340, short ? Math.round(vw * 0.46) : vw - 24);
   const narrow = vw < 560;
-  let top = vh / 2 - cardH / 2, left = vw / 2 - cardW / 2;
-  if (box && !narrow) {
-    // below the target, else above, else beside it (right, then left), else the bottom-right corner;
-    // centred when there is no target
-    const below = box.y + box.h + pad + 10, above = box.y - pad - 10 - cardH;
-    const right = box.x + box.w + pad + 12, leftSide = box.x - pad - 12 - cardW;
-    const centred = Math.min(vw - cardW - 12, Math.max(12, box.x + box.w / 2 - cardW / 2));
-    const besideTop = Math.min(Math.max(12, box.y), vh - cardH - 12);
-    if (below + cardH + 12 <= vh) [top, left] = [below, centred];
-    else if (above >= 12) [top, left] = [above, centred];
-    else if (right + cardW + 12 <= vw) [top, left] = [besideTop, right];
-    else if (leftSide >= 12) [top, left] = [besideTop, leftSide];
-    else {
-      // No free side (short landscape phones): of the four corners, take the one that hides the least of the target.
-      const hidden = (t: number, l: number) =>
-        Math.max(0, Math.min(l + cardW, box.x + box.w) - Math.max(l, box.x)) * Math.max(0, Math.min(t + cardH, box.y + box.h) - Math.max(t, box.y));
-      const corners: [number, number][] = [[vh - cardH - 12, vw - cardW - 12], [vh - cardH - 12, 12], [12, vw - cardW - 12], [12, 12]];
-      [top, left] = corners.reduce((a, b) => (hidden(b[0], b[1]) < hidden(a[0], a[1]) ? b : a));
-    }
-  }
-  top = Math.min(Math.max(12, top), vh - cardH - 12);
+  // D-327: target-aware placement (below → above → right → left → corners; least covered when nothing is free)
+  const place = placeCoachCard(box, { w: cardW, h: cardH }, { w: vw, h: vh });
+  const { top, left } = place;
+  // phones (bottom sheet): move the sheet to the top when it would cover the highlighted part at the bottom
+  const sheetTop = narrow && !!box && (() => {
+    const sheet = (y: number) => overlapArea({ x: 12, y, w: vw - 24, h: cardH }, { x: box.x - pad, y: box.y - pad, w: box.w + pad * 2, h: box.h + pad * 2 });
+    return sheet(12) < sheet(vh - cardH - 12);
+  })();
   const last = index === steps.length - 1;
   return (
     <div className="coach" data-coach={label}>
       {box ? <div className="coach-spot" style={{ left: box.x - pad, top: box.y - pad, width: box.w + pad * 2, height: box.h + pad * 2 }} /> : <div className="coach-dim" />}
-      <div ref={card} className={"coach-card" + (narrow ? " coach-sheet" : "")} role="dialog" aria-modal="false" aria-label={`${label} 안내 ${index + 1}/${steps.length}: ${step.title}`} aria-describedby={bodyId} tabIndex={-1} style={narrow ? undefined : { top, left, width: cardW }}>
+      <div ref={card} className={"coach-card" + (narrow ? " coach-sheet" + (sheetTop ? " coach-sheet-top" : "") : "")} data-coach-side={narrow ? (sheetTop ? "sheet-top" : "sheet") : place.side} role="dialog" aria-modal="false" aria-label={`${label} 안내 ${index + 1}/${steps.length}: ${step.title}`} aria-describedby={bodyId} tabIndex={-1} style={narrow ? undefined : { top, left, width: cardW }}>
         <div className="coach-head">
           <span className="coach-count">{index + 1} / {steps.length}</span>
           <button type="button" className="icon-button coach-skip" aria-label="안내 건너뛰기" onClick={() => onClose("skip")}><X size={16} /></button>
         </div>
         <strong>{step.title}</strong>
-        <div id={bodyId}>
+        <div id={bodyId} className="coach-body">
           <p>{step.body}</p>
           {step.tryIt && <p className={"coach-try" + (tried ? " done" : "")} aria-live="polite">{tried ? step.tried ?? step.tryIt : step.tryIt}</p>}
         </div>

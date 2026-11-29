@@ -1,0 +1,80 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NEXT2-ITEM",
+  "goal": "NEXT-2 §4 ITEM-2: move five dice/boards to the owner's confirmed tiers (dice aurora/abyss to mythic, dice sakura to legendary, board aurora to mythic, board sakura to legendary) with tier-derived price, upgrade cost and draw pool; keep sale channels, ownership, levels and equips.",
+  "cycle": "NEXT-2",
+  "track": "ITEM",
+  "status": "review",
+  "thread": "주사위·보드판 5종 등급 조정",
+  "branch": "claude/project-thread-4pnkda",
+  "prs": [],
+  "head": "96a0472b6df29c9180f280cecdae12bee4909fef",
+  "last_success_step": "unit tests (item-tier-2, item-tier-1b, economy-live, sec1-economy, price-sheet, ci-worker-release) pass locally",
+  "tests": [
+    {
+      "name": "vitest full suite (1325 tests)",
+      "result": "pass",
+      "sha": "96a0472b6df29c9180f280cecdae12bee4909fef"
+    },
+    {
+      "name": "npm run build",
+      "result": "pass",
+      "sha": "96a0472b6df29c9180f280cecdae12bee4909fef"
+    },
+    {
+      "name": "playwright ui2-shop + economy (desktop, 30)",
+      "result": "pass",
+      "sha": "96a0472b6df29c9180f280cecdae12bee4909fef"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR CI green",
+    "independent verification",
+    "merge via the merge thread",
+    "automatic Pages + Worker release",
+    "live check (odds1-2deb022b, dice.aurora 25,000, board.aurora 1,080 gems)"
+  ],
+  "decisions": [
+    {
+      "what": "Prices and upgrade costs follow the new tier (no per-item price pin); tier base prices unchanged",
+      "why": "Delegated derived change (NEXT-2 §4); same rule as ITEM-1B",
+      "ref": "D-340"
+    },
+    {
+      "what": "board.aurora stays gems-only as a mythic (exception to D-035 'mythic = coins or gems')",
+      "why": "§4 asks to keep each item's existing sale channel and special sale policy; opening coins would also add it to the mythic draw pool",
+      "ref": "D-341"
+    },
+    {
+      "what": "Draw hand odds and cost unchanged; only pool membership changes (dice.aurora legendary -> mythic), standard odds odds1-91ec4c33 -> odds1-2deb022b",
+      "why": "§4 forbids changing tier draw odds; pool follows tier as before",
+      "ref": "D-342"
+    },
+    {
+      "what": "No charge, refund or recall for existing owners; next upgrade uses the new cost",
+      "why": "§4 ownership rule",
+      "ref": "D-343"
+    },
+    {
+      "what": "No policy-approvals.json change; automatic release",
+      "why": "D-219: catalog/pricing code (content-items.ts) is recorded by the catalog fingerprint, not gated; payout fingerprints unchanged",
+      "ref": "D-344"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "Tier change of five items and derived prices",
+      "state": "approved",
+      "ref": "owner NEXT-2 plan §4 (2026-11-29T13:51:14Z), derived price changes delegated"
+    }
+  ],
+  "next_steps": [
+    "Open PR, ask the coordinator for independent verification, merge only via the merge thread"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-29T14:20:00Z"
+}

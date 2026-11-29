@@ -25,7 +25,10 @@ import "./cosmetics-fx2.css";
 // MOBILE-HOME: home layout (loaded last so it wins over the earlier lobby passes).
 import "./shell/lobby-home.css";
 // MOBILE-LAND: landscape phones (short landscape query, game screens and header).
+import "./ui/game-align.css";
 import "./ui/landscape.css";
+import "./ui/landscape-sheet.css";
+import "./ui/landscape-shell.css";
 import { captureAttribution } from "./analytics/attribution";
 import { registerVisit } from "./play/tutorial-progress";
 import { watchInstall } from "./pwa/install";
