@@ -7,7 +7,7 @@
   "status": "review",
   "thread": "모바일 출석·보상 화면 개선",
   "branch": "claude/project-thread-dixufb",
-  "prs": [],
+  "prs": [175],
   "head": "5095d85",
   "last_success_step": "구현·로컬 시험 통과",
   "tests": [
