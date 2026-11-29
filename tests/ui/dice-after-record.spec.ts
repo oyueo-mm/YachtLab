@@ -31,7 +31,18 @@ async function brightShare(page: Page) {
     return bright / (d.length / 16);
   }, png);
 }
-const settle = async (page: Page) => {
+/** Landing marker of the last 3D throw (set when a throw comes to rest). */
+const landedAt = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __yachtlabDice?: { last?: { endedAt?: number } } }).__yachtlabDice?.last?.endedAt ?? 0);
+/**
+ * Runs the action that starts a throw, then waits until that throw has landed and the 2D buttons are
+ * idle. Waiting on a new landing (not only on ".dice-animating" being gone) keeps the check from
+ * passing before an online throw has even started (the server round trip comes first).
+ */
+const throwAndSettle = async (page: Page, act: () => Promise<unknown>) => {
+  const before = await landedAt(page);
+  await act();
+  await expect.poll(() => landedAt(page), { timeout: 15_000 }).not.toBe(before);
   await expect(page.locator(".dice-animating")).toHaveCount(0, { timeout: 8000 });
   await page.waitForTimeout(300);
 };
@@ -40,6 +51,24 @@ async function expectDrawn(page: Page, what: string) {
   expect(dice.filter((d) => d.hidden), `${what}: ${JSON.stringify(dice)}`).toEqual([]);
   for (const d of dice) expect(d.top, `${what}: ${JSON.stringify(dice)}`).toBe(d.value);
   expect(await brightShare(page), `${what}: 화면에 주사위가 보여야 한다`).toBeGreaterThan(0.01);
+}
+/**
+ * The AI's first throw after my record moment, sampled as soon as it lands: the AI goes on by itself
+ * (re-roll or record, then the dice fade), so waiting longer would sample a later state. The screen
+ * and the state are read back to back; the faces are compared only while no die has started moving.
+ */
+async function expectAiThrowDrawn(page: Page, act: () => Promise<unknown>, what: string) {
+  const before = await landedAt(page);
+  await act();
+  await expect.poll(() => landedAt(page), { timeout: 20_000 }).not.toBe(before);
+  const landed = await landedAt(page);
+  const dice = await drawn(page);
+  const bright = await brightShare(page);
+  expect(dice.length, `${what}: ${JSON.stringify(dice)}`).toBe(5);
+  expect(dice.filter((d) => d.hidden), `${what}: ${JSON.stringify(dice)}`).toEqual([]);
+  expect(bright, `${what}: 화면에 주사위가 보여야 한다`).toBeGreaterThan(0.01);
+  const still = (await landedAt(page)) === landed && dice.every((d) => d.held || (d.y ?? 0) < 0.55);
+  if (still) for (const d of dice) expect(d.top, `${what}: ${JSON.stringify(dice)}`).toBe(d.value);
 }
 
 const records = [
@@ -61,8 +90,7 @@ for (const r of records)
       for (let turn = 0; turn < 3; turn++) {
         await expect(rollBtn).toBeEnabled({ timeout: 10_000 });
         if (turn > 0) await page.waitForTimeout(wait);
-        await rollBtn.click();
-        await settle(page);
+        await throwAndSettle(page, () => rollBtn.click());
         await expectDrawn(page, `턴 ${turn + 1} 첫 굴림`);
         await scoreCategory(page, turn === 0 ? r.category : undefined);
       }
@@ -78,15 +106,11 @@ test("AI 대전: 내 기록 연출과 AI 기록 연출 뒤 첫 굴림이 모두 
   // my turn: roll once, record choice (always a score moment); then watch the AI's first throw and mine again
   for (let round = 0; round < 4; round++) {
     await expect(rollBtn).toBeEnabled({ timeout: 30_000 });
-    await rollBtn.click();
-    await settle(page);
+    await throwAndSettle(page, () => rollBtn.click());
     await expectDrawn(page, `라운드 ${round + 1} 내 첫 굴림`);
     // choice first (always points, so a score moment), then whatever the sheet offers first
-    await page.locator(round === 0 ? '.scoreboard [data-category="choice"] .score-option' : ".scoreboard .score-option").first().click();
     // the AI's first throw after my record moment
-    await expect.poll(async () => (await drawn(page)).filter((d) => !d.hidden).length, { timeout: 20_000 }).toBe(5);
-    await settle(page);
-    await expectDrawn(page, `라운드 ${round + 1} AI 첫 굴림`);
+    await expectAiThrowDrawn(page, () => page.locator(round === 0 ? '.scoreboard [data-category="choice"] .score-option' : ".scoreboard .score-option").first().click(), `라운드 ${round + 1} AI 첫 굴림`);
   }
 });
 
@@ -128,15 +152,13 @@ test("온라인: 상대의 기록 연출 뒤 내 첫 굴림의 주사위 5개와
   for (let k = 0; k < 4; k++) {
     if (host.view!.turn!.playerId === host.view!.you!.playerId) {
       // the opponent rolls and records with a score moment; its throw must be drawn too
-      expect((await host.cmd({ type: "roll", keep: [] })).ok).toBe(true);
+      await throwAndSettle(page, async () => expect((await host.cmd({ type: "roll", keep: [] })).ok).toBe(true));
       await expect.poll(async () => (await drawn(page)).filter((d) => !d.hidden).length, { timeout: 10_000 }).toBe(5);
-      await settle(page);
       await expectDrawn(page, `상대 턴 ${k + 1} 첫 굴림`);
       expect((await host.cmd({ type: "score", category: hostCats[hostTurn++] })).ok).toBe(true);
     } else {
       await expect(rollBtn).toBeEnabled({ timeout: 15_000 });
-      await rollBtn.click();
-      await settle(page);
+      await throwAndSettle(page, () => rollBtn.click());
       await expectDrawn(page, `내 턴 ${k + 1} 첫 굴림`);
       // the selection buttons exist for all five dice (the live check's "die never became visible")
       await expect(page.locator(".game-board .die-button")).toHaveCount(5);
