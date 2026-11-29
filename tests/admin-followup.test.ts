@@ -71,7 +71,11 @@ describe("1 · real Google re-authentication", () => {
     expect((await route(w, "/api/admin/overview", a.token!)).status).toBe(200);
     for (const [path, body] of [["/api/admin/rewards", rewardBody(w)], ["/api/admin/codes", { title: "쿠폰", coins: 5, endsAt: w.clock() + DAY_MS, maxTotal: 5 }], ["/api/admin/sanctions", { userId: U, kind: "suspend", reason: "재인증 확인용", days: 1 }]] as const)
       expect((await route(w, path, a.token!, body)).body.error.code, path).toBe("REAUTH_REQUIRED");
-    expect((await route(w, "/api/admin/sanctions", a.token!, { userId: U, kind: "warning", reason: "경고는 저위험" })).status).toBe(200);
+    // #233 follow-up: writes that take effect at once without an approval step also need the 10-minute window
+    for (const [path, body] of [["/api/admin/sanctions", { userId: U, kind: "warning", reason: "경고도 즉시 적용" }], ["/api/admin/notices", { title: "점검 안내", body: "점검 안내 본문입니다.", status: "published" }], ["/api/admin/suggestions/sg_" + "a".repeat(16), { status: "answered", answer: "공개 답변" }], ["/api/admin/sanctions/sn_" + "a".repeat(16) + "/lift", { reason: "해제" }], ["/api/admin/appeals/ap_" + "a".repeat(16), { status: "accepted", answer: "인용" }]] as const)
+      expect((await route(w, path, a.token!, body)).body.error.code, path).toBe("REAUTH_REQUIRED");
+    const again = (await w.adminLogin(w.account(A).session)).token!;
+    expect((await route(w, "/api/admin/sanctions", again, { userId: U, kind: "warning", reason: "재인증 뒤 경고" })).status).toBe(200);
   });
 });
 
