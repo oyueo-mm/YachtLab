@@ -41,6 +41,7 @@ import { MemberOps, type MemberSql } from "./admin/member";
 import { GrantRefused, claimAdminItem, deliverAdminItem, redeemAdminItem, revokeAdminItem, type AdminGrantContext } from "./admin/grant-port";
 import { handleAdminRoute, handleEngagementRoute, type AdminBackends, type AdminUserApi } from "./admin/api";
 import { BoardCore, type BoardSql } from "./feedback/board";
+import { handleGuestBugRoute } from "./feedback/guest-route";
 import { DailyBoardCore, DailyPlayStore, dailyClock, dailySecrets, dayKeyFor, flushPending, entryFrom, rankEligible, verifyState, type DailySql, type Mode as DailyMode } from "./daily";
 import { handleDailyRoute, type DailyBoardApi, type DailyUserApi } from "./daily-api";
 import { activityFor, reportCompletion, type DailyContentSink } from "./daily-activity";
@@ -1825,7 +1826,7 @@ export class AdminHub extends DurableObject<Env> {
   }
 }
 
-const BOARD_OPS = new Set(["create", "list", "get", "vote", "report", "setCredit", "contributors", "moderate", "rewardTarget", "reserveReward", "releaseReward", "markReward", "history", "forget", "stats"]);
+const BOARD_OPS = new Set(["create", "list", "get", "vote", "report", "setCredit", "contributors", "moderate", "rewardTarget", "reserveReward", "releaseReward", "markReward", "history", "forget", "stats", "createGuest", "purgeGuest", "authorUpdates"]);
 /** FEEDBACK-1: the suggestion board (`idFromName("board")`). */
 export class SuggestionBoard extends DurableObject<Env> {
   private core: BoardCore;
@@ -2183,6 +2184,12 @@ export default {
         // The shared ADMIN_TOKEN path for daily routes stays removed.
         extensions: dailyAdminRoutes({ board: dailyBoard, now: dailyClock(env) }),
       });
+      // NEXT-2 FEEDBACK (D-356): signed-out private bug intake — origin required, FEEDBACK_BOARD switch, no sign-in.
+      if (parts[0] === "api" && parts[1] === "bug-reports" && parts.length === 2) {
+        if (!allowed) return fail(403, "ORIGIN", "허용되지 않은 출처입니다.", null);
+        const routed = await handleGuestBugRoute(request, url, { enabled: env.FEEDBACK_BOARD === "on", client: await clientKey(request), now: Date.now, limited: (key, perMinute) => directory.hit(key, perMinute), board: engagement().board }, (status, body) => json(status, body, allowed));
+        if (routed) return routed;
+      }
       if (parts[0] === "api" && (parts[1] === "notices" || parts[1] === "suggestions" || parts[1] === "reports" || (parts[1] === "me" && (["mailbox", "redeem", "sanctions", "appeals"].includes(parts[2] ?? "") || (parts[2] === "rewards" && parts[3] === "redeem" && parts.length === 4))))) {
         if (request.method !== "GET" && !allowed) return fail(403, "ORIGIN", "허용되지 않은 출처입니다.", null);
         const reply = (status: number, body: unknown) => json(status, body, allowed, parts[1] === "notices" && status === 200 ? "public, max-age=60" : "no-store");
