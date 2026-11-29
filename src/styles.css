@@ -2986,3 +2986,6 @@ input[type="range"],
 }
 @media(max-width:355px){.page-play .game-tools{grid-template-columns:minmax(0,1fr) 38px 38px;gap:6px;}.page-play .score-summary>div{padding-inline:7px;}.page-play .die-wrap{width:16vw;}.mobile-quick-name{gap:6px;font-size:12px;}}
 @media(prefers-reduced-motion:reduce){.mobile-score-tabs button,.mobile-quick-row-button{transition:none!important;}}
+
+/* OFFLINE-I: the verified offline reward line above a finished game's result */
+.offline-reward { margin: 0.5rem 0 0; font-size: 0.9rem; color: var(--muted, inherit); text-align: center; }

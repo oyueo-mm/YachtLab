@@ -36,6 +36,7 @@ import { BoardFx, SynergyFx } from "./BoardFx";
 import { diceLookOf, diceMaterialOf, useBoardTheme } from "./Looks";
 import { SoloStatsPanel } from "./SoloStats";
 import "./solo.css";
+import { outcomeText, submitOfflineGame, takeTicket, type HeldTicket, type OfflineOutcome } from "../offline/rewards";
 
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 function subscribeRecords(fn: () => void) {
@@ -62,7 +63,10 @@ export const useSoloRecords = () => useSyncExternalStore(subscribeRecords, readR
  * Records are this browser's ("client-reported"): personal bests only, no ranking or rewards.
  */
 export default function SoloGame({ name, server, onLeave, onProgress, onRecords }: { name: string; server: string | null; onLeave: () => void; onProgress?: (inProgress: boolean) => void; onRecords?: () => void }) {
-  const [state, setState] = useState<MultiGame>(() => createSoloGame(newSeed()));
+  // OFFLINE-I: a server ticket seeds the game when one is at hand (verified and paid after the game, never before)
+  const ticket = useRef<HeldTicket | null>(null);
+  const [offline, setOffline] = useState<OfflineOutcome | null>(null);
+  const [state, setState] = useState<MultiGame>(() => { ticket.current = takeTicket(server); return createSoloGame(ticket.current?.seed ?? newSeed()); });
   const [error, setError] = useState("");
   const [viewReplay, setViewReplay] = useState<MultiReplay | null>(null);
   const [mobileScoreOpen, setMobileScoreOpen] = useState(false);
@@ -100,6 +104,12 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
     setResult({ record: saved, before });
     void saveMultiReplay(replay).catch((e) => setError("기보 자동 저장 실패: " + (e instanceof Error ? e.message : String(e))));
     void syncSoloRecords(server);
+    const held = ticket.current;
+    ticket.current = null;
+    if (held) {
+      setOffline({ status: "queued" });
+      void submitOfflineGame(server, held, { mode: "solo", players: 1, actions: replay.actions }).then(setOffline);
+    }
   };
   const act = (action: Action) => {
     if (!active) return;
@@ -121,7 +131,9 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
   /** 즉시 재도전: a new seed, a new replay, the same screen. */
   const restart = () => {
     clearScoreFx();
-    const fresh = createSoloGame(newSeed());
+    ticket.current = takeTicket(server);
+    setOffline(null);
+    const fresh = createSoloGame(ticket.current?.seed ?? newSeed());
     record.current = newMultiReplay(fresh, [{ type: "human", name }], "1인 플레이");
     startedAt.current = Date.now();
     setState(fresh);
@@ -218,6 +230,7 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
               <QuickPicks values={state.dice.map((d) => d.value)} card={card} rolls={state.rolls} canScore={canAct && !state.done} onScore={recordScore} />
               {keys.label && <p className="kbd-pick" role="status">{keys.label}</p>}
             </div>
+{state.done && offline && <p className="offline-reward" role="status">{outcomeText(offline)}</p>}
             {state.done && result && resultInput && (
               <MatchResultPanel key={result.record.recordId} waiting={!!celebration} input={resultInput}
                 {...(newBest || firstRecord ? winEffect(look, result.record.recordId) : null)}

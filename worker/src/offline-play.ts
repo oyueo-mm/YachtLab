@@ -21,7 +21,8 @@ import type { Grant } from "../../src/economy/live/rewards";
  * (valid `OFFLINE.ticketTtlDays`) and submitting when back online; games without a ticket earn nothing.
  */
 export type Ticket = { id: string; seed: number; issuedAt: number; expiresAt: number };
-export type OfflineSubmission = { ticketId: unknown; mode: unknown; players: unknown; actions: unknown };
+/** `seat`: the wallet owner's seat in an AI game (0 or 1; the device picks who starts). Other modes: seat 0. */
+export type OfflineSubmission = { ticketId: unknown; mode: unknown; players: unknown; actions: unknown; seat?: unknown };
 export type VerifiedOffline = { ok: true; ticketId: string; mode: OfflineMode; won: boolean; score: number; endedAt: number } | { ok: false; code: string; message: string };
 
 const TICKET_ID = /^t_[A-Za-z0-9_-]{16,32}$/;
@@ -77,7 +78,7 @@ export class OfflineTickets {
 
 }
 
-/** Pure replay with the local games' engine. Seat 0 is the wallet's player (AI mode: seat 1 is the AI). */
+/** Pure replay with the local games' engine. The wallet's player is `seat` in AI mode (the other seat is the AI), seat 0 otherwise. */
 export function replayOffline(seed: number, sub: OfflineSubmission): { ok: true; mode: OfflineMode; won: boolean; score: number } | { ok: false; code: string; message: string } {
   const bad = (message = "경기 기록을 확인하지 못했어요.") => ({ ok: false as const, code: "REPLAY", message });
   const mode = sub.mode;
@@ -85,6 +86,8 @@ export function replayOffline(seed: number, sub: OfflineSubmission): { ok: true;
   const players = mode === "solo" ? 1 : mode === "ai" ? 2 : sub.players;
   if (!Number.isInteger(players) || (players as number) < (mode === "solo" ? 1 : 2) || (players as number) > OFFLINE.maxPlayers) return bad("참가 인원을 확인해 주세요.");
   if (!Array.isArray(sub.actions) || sub.actions.length === 0 || sub.actions.length > OFFLINE.maxActions) return bad();
+  const seat = mode === "ai" && sub.seat !== undefined ? sub.seat : 0;
+  if (seat !== 0 && seat !== 1) return bad("참가 자리를 확인해 주세요.");
   let state;
   try {
     state = createGameFor(players as number, seed);
@@ -97,8 +100,8 @@ export function replayOffline(seed: number, sub: OfflineSubmission): { ok: true;
     return bad();
   }
   if (!state.done) return bad("끝나지 않은 경기예요.");
-  const won = mode === "ai" && state.winners.length === 1 && state.winners[0] === 0;
-  return { ok: true, mode, won, score: total(state.cards[0]) };
+  const won = mode === "ai" && state.winners.length === 1 && state.winners[0] === seat;
+  return { ok: true, mode, won, score: total(state.cards[seat]) };
 }
 
 function parseAction(raw: unknown): Action | null {

@@ -24,6 +24,7 @@ import Profile from "./shell/Profile";
 import MatchRewards from "./shell/MatchRewards";
 import { addNotice, dropNotices, noticesFor, type PendingNotice } from "./match-result/reward-notices";
 import { completeSignIn, session } from "./identity/account-client";
+import { linkGuestWallet } from "./identity/guest-link";
 import { peekResume } from "./shell/login-resume";
 import { syncAccountNickname } from "./identity/display-name";
 import { FriendsPage, InviteToasts, refreshInbox, startInbox } from "./shell/Friends";
@@ -45,6 +46,7 @@ import { UpdateNotice } from "./shell/UpdateNotice";
 import { diceRenderer } from "./settings";
 import { preloadDiceTableWhenIdle } from "./dice3d-loader";
 import { aiMatchConfig, finalizeNames, getAiSetup, getLocalSetup, type AiMatchConfig, type LocalOrder } from "./setup";
+import { flushOffline, refillTickets } from "./offline/rewards";
 
 // Research tools are a separate, lazily loaded chunk (see routes.ts "lab" tier).
 const LabScreen = lazy(() => import("./lab/LabScreen"));
@@ -103,6 +105,18 @@ export default function App() {
   const [profileNotice, setProfileNotice] = useState("");
   // Members: friend requests and room invites (checked once a minute while the site is visible).
   useEffect(() => startInbox(onlineServer), [onlineServer]);
+  // OFFLINE-I: send finished offline games once the server is reachable, and keep a few tickets for the next ones.
+  useEffect(() => {
+    if (!onlineServer) return;
+    const sync = () => void flushOffline(onlineServer).then(() => refillTickets(onlineServer));
+    sync();
+    window.addEventListener("online", sync);
+    window.addEventListener("yachtlab-session", sync);
+    return () => {
+      window.removeEventListener("online", sync);
+      window.removeEventListener("yachtlab-session", sync);
+    };
+  }, [onlineServer]);
   // …and right away when the home menu or the friends page opens (badge / invites without waiting).
   useEffect(() => {
     if (onlineServer && (page === "home" || page === "friends" || page === "online")) void refreshInbox(onlineServer);
@@ -117,8 +131,11 @@ export default function App() {
   }, []);
   // Coming back from Google sign-in (#login=… / #login-error=…): finish it, then show the profile.
   useEffect(() => {
-    void completeSignIn(onlineServer).then((r) => {
+    void completeSignIn(onlineServer).then(async (r) => {
       if (!r) return;
+      // GUEST-I: the guest wallet of this browser moves into the account once, right after sign-in
+      const linked = r.ok ? await linkGuestWallet(onlineServer) : null;
+      if (linked) setProfileNotice(r.message + " " + linked);
       // A guest who signed in from the shop goes back to the same shop view (nothing is bought).
       const resume = r.ok ? peekResume() : null;
       if (resume) {
@@ -126,7 +143,7 @@ export default function App() {
         enter(resume.route);
         return;
       }
-      setProfileNotice(r.message);
+      setProfileNotice(linked ? r.message + " " + linked : r.message);
       enter("profile");
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps

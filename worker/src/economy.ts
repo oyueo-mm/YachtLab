@@ -274,6 +274,13 @@ export class EconomyStore {
   applyOffline(userId: string, input: OfflineInput, now: number): { grants: Grant[]; wallet: Wallet; reason: string } {
     return this.sql.transaction(() => {
       this.ensure(userId, now);
+      // One offline ticket changes this wallet once, also when two copies race in from different
+      // objects (linked-guest path: check → RPC → use). Over-cap games post no ledger row, so the
+      // ticket id is remembered in econ_requests as well.
+      const key = `o:${input.matchId}`;
+      if (this.sql.exec("SELECT 1 FROM ledger WHERE event_id = ?", key).toArray().length || this.sql.exec("SELECT 1 FROM econ_requests WHERE event_id = ?", key).toArray().length)
+        return { grants: [], wallet: this.balance(), reason: "duplicate" };
+      this.remember(key, "offline", now);
       const r = this.row()!;
       const result = applyOffline(loadEconState(r.data, userId, input.endedAt), input, { userId });
       this.saveState(result.state, now);
