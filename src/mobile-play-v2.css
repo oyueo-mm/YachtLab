@@ -75,7 +75,7 @@
 
   /* Tray height = what is left of the screen (top bar, strip, roll, picks, score button), within limits. */
   .app-shell.shell-game :is(.page-play, .page-online-room) .game-board > .physical-dice {
-    height: clamp(196px, calc(100dvh - 404px - env(safe-area-inset-bottom)), 390px);
+    height: clamp(196px, calc(100dvh - 404px - env(safe-area-inset-bottom) - var(--match-bar-space, 0px)), 390px);
   }
   /* Keep the quick-pick row's height even when it has nothing to show. */
   .app-shell.shell-game .roll-area .quick-picks.quick-picks-empty {
@@ -96,7 +96,7 @@
 }
 @media (max-width: 360px) {
   .app-shell.shell-game :is(.page-play, .page-online-room) .game-board > .physical-dice {
-    height: clamp(180px, calc(100dvh - 396px - env(safe-area-inset-bottom)), 330px);
+    height: clamp(180px, calc(100dvh - 396px - env(safe-area-inset-bottom) - var(--match-bar-space, 0px)), 330px);
   }
   :is(.page-play, .page-online-room) .score-summary > div {
     padding: 3px 7px;
