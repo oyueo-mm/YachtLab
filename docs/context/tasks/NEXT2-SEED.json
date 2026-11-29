@@ -7,7 +7,7 @@
   "status": "review",
   "thread": "오프라인 주사위 반복 문제 수정",
   "branch": "claude/project-thread-b33zjg",
-  "prs": [],
+  "prs": [204],
   "head": "75601c6",
   "last_success_step": "구현, 단위·Workers 런타임 전체 시험(1,324건)과 브라우저 시험 통과",
   "tests": [
@@ -29,7 +29,7 @@
   "approvals": [
     { "item": "Worker 수동 배포(worker-production-approval, guarded 파일 변경)", "state": "pending" }
   ],
-  "next_steps": ["PR 생성 → CI → 독립 검증 요청 → 병합 스레드로 전달(Worker 수동 배포는 다음 묶음 배포에 포함)"],
+  "next_steps": ["CI(ci-result) 확인 → 독립 검증 → 병합 스레드 전달(Worker 수동 배포는 다음 묶음 배포에 포함)"],
   "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "updated_at": "2026-11-29T14:29:26Z"
+  "updated_at": "2026-11-29T14:30:24Z"
 }
