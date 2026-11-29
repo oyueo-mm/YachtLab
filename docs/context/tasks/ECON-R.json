@@ -9,25 +9,68 @@
   "branch": "claude/project-thread-k83l1j",
   "prs": [],
   "head": null,
-  "last_success_step": "시뮬레이션(개발·평가 시드)과 결정 보고서 완료",
+  "last_success_step": "최종 통합 패키지 재계산(업적 확정 목록·FX-2 강화 범위·#199 등급·AR-1 운영 지급 상한)",
   "tests": [
-    { "name": "econ2-ai-ladder (Random·PPO·Greedy·Win DP v4-D 1,000경기/단계, Expectimax 400)", "result": "pass" },
-    { "name": "econ2-sim 평가 시드 6201–6203, 개발 시드 6101–6103 일치(0.1%p 이내)", "result": "pass" }
+    {
+      "name": "econ2-ai-ladder (Random·PPO·Greedy·Win DP v4-D 1,000경기/단계, Expectimax 400)",
+      "result": "pass"
+    },
+    {
+      "name": "econ2-sim 평가 시드 6201–6203, 개발 시드 6101–6103 일치(0.1%p 이내)",
+      "result": "pass"
+    },
+    {
+      "name": "econ2-sim 재계산(#199 등급 로컬 적용, 업적 확정 목록) 평가·개발 시드 일치",
+      "result": "pass"
+    }
   ],
   "depends_on": [],
   "blocked_by": "OWNER 패키지 채택(D-220 재화 발행 구조 변경)",
-  "remaining": ["OWNER 패키지 채택", "채택 패키지 구현(M3i-W30@3·OFF-O3, 기능 플래그)", "ACHIEVE·FX-COSMETIC 목록 확정 후 재계산"],
+  "remaining": [
+    "OWNER 패키지 채택",
+    "채택 패키지 구현(M3i-W30@3·OFF-O3·AR-1, 기능 플래그, 수동 Worker 배포)"
+  ],
   "decisions": [
-    { "what": "오프라인 난이도 보상은 모든 주장이 위조라고 보고 가격을 매긴다", "why": "제출에 난이도가 없고 시드를 미리 알 수 있어 증명 불가", "ref": "D-331" },
-    { "what": "오프라인 친화 퀘스트는 쉬움·보통 칸에만", "why": "어려움 칸까지 열면 스크립트 지갑 하루 154 → 228", "ref": "D-332" },
-    { "what": "일일 경기 보너스 금액은 경기 원장 행에 합친다", "why": "Workers Free 쓰기 +7행 → +2행", "ref": "D-333" },
-    { "what": "BAL 추천", "why": "발행 +52%, 스크립트 지갑 0.50배. AGG는 0.84배", "ref": "D-334" },
-    { "what": "업적·강화 지원은 예산 모델", "why": "다른 트랙 목록 미확정", "ref": "D-335" }
+    {
+      "what": "오프라인 난이도 보상은 모든 주장이 위조라고 보고 가격을 매긴다",
+      "why": "제출에 난이도가 없고 시드를 미리 알 수 있어 증명 불가",
+      "ref": "D-331"
+    },
+    {
+      "what": "오프라인 친화 퀘스트는 쉬움·보통 칸에만",
+      "why": "어려움 칸까지 열면 스크립트 지갑 하루 154 → 228",
+      "ref": "D-332"
+    },
+    {
+      "what": "일일 경기 보너스 금액은 경기 원장 행에 합친다",
+      "why": "Workers Free 쓰기 +7행 → +2행",
+      "ref": "D-333"
+    },
+    {
+      "what": "BAL 추천",
+      "why": "발행 +52%, 스크립트 지갑 0.50배. AGG는 0.84배",
+      "ref": "D-334"
+    },
+    {
+      "what": "업적은 ACHIEVE-2 확정 목록 × 패키지 배율, 강화 지원은 FX-2 E안, 운영 지급은 AR-1",
+      "why": "다른 트랙 확정 입력으로 예산 모델 대체",
+      "ref": "D-335"
+    }
   ],
   "approvals": [
-    { "item": "지급 패키지 채택", "state": "pending", "ref": "D-220" }
+    {
+      "item": "지급 패키지 채택",
+      "state": "pending",
+      "ref": "D-220"
+    }
   ],
-  "next_steps": ["총괄에 추천 패키지 보고", "채택 후 구현 스레드에 구현 계획(보고서 8절) 전달"],
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "updated_at": "2026-11-29T14:49:00Z"
+  "next_steps": [
+    "총괄에 추천 패키지 보고",
+    "채택 후 구현 스레드에 구현 계획(보고서 8절) 전달"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-29T15:18:00Z"
 }
