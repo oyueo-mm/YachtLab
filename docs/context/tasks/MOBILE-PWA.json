@@ -1,0 +1,31 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "MOBILE-PWA",
+  "goal": "설정·메뉴의 일반 사용자용 앱 설치 버튼(Android 네이티브 설치 창, iOS 홈 화면 추가 안내, 인앱 브라우저 대응, 설치됨 숨김, 강제 권유 없음)과 매니페스트·서비스 워커·아이콘·설치 조건·오프라인·업데이트 정책 점검",
+  "cycle": "NEXT-1",
+  "track": "MOBILE",
+  "status": "review",
+  "thread": "앱 설치 버튼과 PWA 점검",
+  "branch": "claude/project-thread-f52187",
+  "prs": [],
+  "head": "3d7cb8f",
+  "last_success_step": "구현과 로컬 시험 통과",
+  "tests": [
+    { "name": "vitest 전체 (tests/pwa-install.test.ts 포함)", "result": "pass", "sha": "3d7cb8f", "note": "1209 통과, 3 건너뜀" },
+    { "name": "tsc --noEmit", "result": "pass", "sha": "3d7cb8f" },
+    { "name": "npm run build", "result": "pass", "sha": "3d7cb8f" },
+    { "name": "tests/ui/pwa.spec.ts (desktop·mobile, vite preview)", "result": "pass", "sha": "3d7cb8f", "note": "18/18, 새 시험 4종" },
+    { "name": "실기기 Android Chrome·삼성 인터넷·iOS Safari·카카오톡", "result": "not_run", "note": "클라우드 환경에 실기기 없음" }
+  ],
+  "depends_on": [],
+  "remaining": ["CI ci-result", "독립 검증(모바일 회귀 검증 스레드)", "병합·Pages 배포", "실기기 확인(QA 또는 OWNER)"],
+  "decisions": [
+    { "what": "설치 버튼은 메뉴·설정에 상시, 설치 가능 환경에서만 표시, 배너는 한 번만", "why": "OWNER 지시: 반복 강제 권유 금지, 설치됨 숨김", "ref": "D-246" },
+    { "what": "인앱 브라우저는 외부 브라우저 열기 링크와 링크 복사로 안내", "why": "인앱 WebView는 PWA 설치 불가", "ref": "D-247" },
+    { "what": "서비스 워커 업데이트 정책 유지, 매니페스트 orientation any 명시", "why": "점검 결과 설치·오프라인 조건 충족, #158 업데이트 알림 보존, MOBILE 4번 가로 모드", "ref": "D-248" }
+  ],
+  "approvals": [ { "item": "일반 UI 변경 자동 배포", "state": "not_needed", "ref": "D-143" } ],
+  "next_steps": ["PR 생성과 CI", "독립 검증 요청", "병합 후 Pages 배포 확인"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-11-29T06:10:45Z"
+}
