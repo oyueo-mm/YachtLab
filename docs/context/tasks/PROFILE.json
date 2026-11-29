@@ -7,15 +7,36 @@
   "status": "review",
   "thread": "프로필을 기록과 성취 중심으로 개편",
   "branch": "claude/project-thread-ipz2m9",
-  "prs": [],
+  "prs": [
+    186
+  ],
   "head": "e8e44ca",
-  "last_success_step": "구현 완료, vitest 전체 통과, 프로필 Playwright 통과",
+  "last_success_step": "PR #186 생성, 독립 검증 요청",
   "tests": [
-    {"name": "vitest 전체(1208 통과, 3 건너뜀)", "result": "pass", "sha": "e8e44ca"},
-    {"name": "tsc -b", "result": "pass", "sha": "e8e44ca"},
-    {"name": "Playwright profile/a4-profile/profile-next1 (desktop+mobile, 320~1440 및 가로 568x320·844x390)", "result": "pass", "sha": "e8e44ca"},
-    {"name": "Playwright 위치 복원 시험 16회 반복", "result": "pass", "sha": "e8e44ca"},
-    {"name": "Playwright 전체 샤드(CI)", "result": "not_run"}
+    {
+      "name": "vitest 전체(1208 통과, 3 건너뜀)",
+      "result": "pass",
+      "sha": "e8e44ca"
+    },
+    {
+      "name": "tsc -b",
+      "result": "pass",
+      "sha": "e8e44ca"
+    },
+    {
+      "name": "Playwright profile/a4-profile/profile-next1 (desktop+mobile, 320~1440 및 가로 568x320·844x390)",
+      "result": "pass",
+      "sha": "e8e44ca"
+    },
+    {
+      "name": "Playwright 위치 복원 시험 16회 반복",
+      "result": "pass",
+      "sha": "e8e44ca"
+    },
+    {
+      "name": "Playwright 전체 샤드(CI)",
+      "result": "not_run"
+    }
   ],
   "depends_on": [],
   "remaining": [
@@ -25,14 +46,35 @@
     "병합 동결 해제 후 병합, Pages 배포와 운영 화면 확인"
   ],
   "decisions": [
-    {"what": "최근 경기에 유형·종료 사유·리뷰 또는 결과 상세, 대표 업적 머리 표시, 테마 컬렉션 그림 카드", "why": "OWNER §4, 기록 모델·API 불변", "ref": "D-267"},
-    {"what": "뒤로 가기·리뷰 닫기 위치 복원(뒤로 진입시에만)", "why": "OWNER §4 위치 복원, 메뉴 진입은 맨 위 유지", "ref": "D-268"},
-    {"what": "계정 관리 #account로 분리, 동작 불변", "why": "OWNER §4 설정 영역 분리, 삭제·로그아웃 유지", "ref": "D-269"}
+    {
+      "what": "최근 경기에 유형·종료 사유·리뷰 또는 결과 상세, 대표 업적 머리 표시, 테마 컬렉션 그림 카드",
+      "why": "OWNER §4, 기록 모델·API 불변",
+      "ref": "D-267"
+    },
+    {
+      "what": "뒤로 가기·리뷰 닫기 위치 복원(뒤로 진입시에만)",
+      "why": "OWNER §4 위치 복원, 메뉴 진입은 맨 위 유지",
+      "ref": "D-268"
+    },
+    {
+      "what": "계정 관리 #account로 분리, 동작 불변",
+      "why": "OWNER §4 설정 영역 분리, 삭제·로그아웃 유지",
+      "ref": "D-269"
+    }
   ],
   "approvals": [
-    {"item": "클라이언트 UI만 변경, Worker·정책 기록 변경 없음", "state": "not_needed"}
+    {
+      "item": "클라이언트 UI만 변경, Worker·정책 기록 변경 없음",
+      "state": "not_needed"
+    }
   ],
-  "next_steps": ["PR 생성, 독립 검증 요청"],
-  "metrics": {"owner_questions": 0, "manual_interventions": 0},
-  "updated_at": "2026-11-29T08:37:49Z"
+  "next_steps": [
+    "CI(ci-result) 확인",
+    "독립 검증 결과 반영"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-29T08:38:27Z"
 }
