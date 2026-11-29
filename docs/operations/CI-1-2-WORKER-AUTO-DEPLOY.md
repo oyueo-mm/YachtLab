@@ -36,12 +36,12 @@ UI·문서만 바뀐 커밋은 Cloudflare에 쓰지 않는다(읽기 1회 후 "N
 
 `verify`(자격 증명 없음) → **`approve`**(Environment `worker-production-approval`, Required reviewers, 시크릿 없음) → `deploy`(`worker-production`, 전용 토큰). `approve`는 자기 Environment에 리뷰어 규칙이 실제로 있는지 API로 확인하고 없으면 실패한다(삭제된 Environment를 GitHub가 무보호로 다시 만드는 경우 차단). 자동 경로는 이 Environment를 쓰지 않는다.
 
-## 3. 별도 승인으로 남는 것 (D-219)
+## 3. 별도 승인으로 남는 것 (D-219 → D-306)
 
-- **수동 배포 승인:** 시크릿·보안 변수, 관리자 권한 코드, 지급 구현 코드(`economy.ts`·`grants.ts`·`retention.ts`·`grant-port.ts`·`live/rewards.ts`·`retention/policy.ts`·`daily/contract.ts`, 그리고 스위치가 켜진 동안의 `guest-wallet.ts`·`offline-play.ts`·`live/offline.ts`), 비가역 데이터 변경(DO 삭제·이름 변경, 삭제 스위치 변수), 배포 보호 장치 자체의 변경, 자동 판정이 안 되는 설정.
-- **정책 승인(배포와 별개, 정책마다 한 번):** 새 지급 정책(rewards·draw·grants·retention·daily가 지급 가능한 상태일 때)과 지급 스위치 값. `Policy approval` 워크플로 또는 그 정책이 든 수동 배포 승인으로 한다(부록).
-- **자동(클릭 없음):** 일반 Worker 코드, 가격·카탈로그 경제 코드, 카탈로그·가격·강화 비용, 승인된 보상 정책, 기능 활성화 플래그, 추가형 DO 변경(D-144), 시크릿이 아닌 평범한 값의 변수.
-- **저장소 밖:** 유료 서비스·결제 설정, 실제 롤백(Cloudflare Deployments). main 보호·필수 `ci-result`, `worker-production` Environment의 main 전용 배포 규칙과 전용 API 토큰은 그대로다.
+- **수동 배포 승인:** 배포 신뢰 경계(`RELEASE_CONTROLS`) 변경, 관리자 권한 코드(`admin/roles.ts`), 시크릿·보안 변수, 비가역 데이터 변경(DO 삭제·이름 변경·이전, 삭제 스위치 변수, 파괴형 저장소 줄 D-301), 장애 복구(자동 롤백 뒤, 증명되지 않는 잠금), 자동 판정이 안 되는 설정.
+- **정책 승인(배포와 별개, 정책마다 한 번):** 승인 증거가 없는 새 지급 정책 지문(rewards·draw·grants·retention·daily가 지급 가능한 상태일 때)과 지급 스위치 값. `Policy approval` 워크플로 또는 그 정책이 든 수동 배포 승인으로 한다(부록).
+- **자동(클릭 없음):** 일반 Worker 코드, **지급 구현 코드(D-300: 정책 지문 승인 + 지급 연결 줄 불변)**, 가격·카탈로그·등급·강화 비용, 승인된 정책, 기능 활성화 플래그, 추가형 DO 클래스(D-144)와 추가형 스키마(D-301), 시크릿이 아닌 평범한 값의 변수.
+- **저장소 밖:** 유료 서비스·결제 설정. main 보호·필수 `ci-result`, `worker-production` Environment의 main 전용 배포 규칙과 전용 API 토큰은 그대로다.
 
 ## 4. 운영자 1회 설정
 
@@ -55,8 +55,8 @@ UI·문서만 바뀐 커밋은 Cloudflare에 쓰지 않는다(읽기 1회 후 "N
 ## 5. 비상 정지·해제
 
 - 정지: `WORKER_PRODUCTION_DEPLOY_ENABLED=false` → 자동은 건너뜀, 수동은 실패. 건너뛴 자동 실행은 기존 실패 잠금을 풀지 않는다.
-- 롤백(별도 승인): Cloudflare Deployments에서 직전 버전 Rollback. 롤백 배포에는 파이프라인 주석이 없어 자동 배포가 스스로 정지한다. 수정 커밋을 수동 워크플로로 배포하면 재개.
-- 자동 실행 실패 후: Summary, 산출물 `worker-release-record`(결과 `outcome`), Cloudflare Deployments를 확인한다. 실패한 실행 자신의 배포가 활성이고 공개 점검이 통과하면 다음 자동 실행이 대조 복구한다(D-215). 그 밖에는 수동 워크플로로 1회 배포한다(성공하면 자동 재개). 이미 활성인 커밋은 다시 쓰지 않고 확인만 한다(D-216).
+- 자동 롤백(D-304): 배포 직후 건강 점검이 30초 간격 3회 실패하면 그 실행이 직전 버전으로 되돌린다(마이그레이션 없는 배포만). 끄기: 저장소 변수 `WORKER_AUTO_ROLLBACK=off`. 그 밖의 롤백은 Cloudflare Deployments에서 수동으로 한다. 롤백 배포에는 파이프라인 주석이 없어 자동 배포가 스스로 정지한다. 원인을 확인하고 수정 커밋을 수동 워크플로로 배포하면 재개.
+- 자동 실행 실패 후: Summary, 산출물 `worker-release-record`(결과 `outcome`), Cloudflare Deployments를 확인한다. 실패한 실행 자신의 배포가 활성이고 공개 점검이 통과하면 다음 자동 실행이 대조 복구한다(D-215). 활성 배포가 실패 실행보다 먼저 만들어졌으면(운영 변경 없음) 증거에서 뺀다(D-303). 그 밖에는 수동 워크플로로 1회 배포한다(성공하면 자동 재개). 이미 활성인 커밋은 다시 쓰지 않고 확인만 한다(D-216).
 
 ## 부록: 정책 승인 기록 갱신 (D-143 → D-219)
 
@@ -90,3 +90,17 @@ UI·문서만 바뀐 커밋은 Cloudflare에 쓰지 않는다(읽기 1회 후 "N
 - **중복 배포 거부(D-216):** 활성 배포가 이미 검토한 커밋이면 배포 단계는 쓰지 않고 `already-live`로 끝낸다. 결과는 `worker-release-record` 산출물로 남는다.
 - **게이트 묶기(D-217):** 승인 기록과 배포 게이트 파일(`RELEASE_CONTROLS`)이 마지막 OWNER 승인 수동 배포 커밋과 다르면, 자동 배포는 정지한다. 수동 실행 verify Summary의 "What this approval covers"에서 승인 기록 diff, 정책 검사, 바뀐 게이트, guarded 입력, 잠금, Pages를 확인한 뒤 승인한다. 이 요약을 만들지 못해 verify가 실패하면, 재실행하지 말고 나중에 새로 실행(dispatch)한다. 승인 기록 diff는 200줄까지만 보인다. 더 길면 적힌 커밋 범위로 확인한다.
 - **운영 점검(D-218):** `YachtLab operations status (read only)`가 6시간마다(및 수동으로) 공개 상태를 Summary에 남긴다. 확인하지 못하는 항목과 필요한 권한도 Summary 끝에 적힌다.
+
+## 부록: OWNER 클릭 없는 운영 배포 (DEVOPS-2, D-300~D-306)
+
+| 요구 | 구현 |
+|---|---|
+| 지급 코드 포함 Worker 코드 자동 | D-300 `PAYOUT_CODE`: 정책 지문·스위치 승인 증거 + 보호 줄 불변 + CI·독립 검증 |
+| 안전한 DB 구조 추가 확대 | D-144(새 SQLite 클래스) + D-301(추가형 SQL 자동, 파괴형 줄 수동) |
+| 배포 전 실패와 운영 변경 후 실패 구분 | D-219 "Stopped before any write" + 기록 `outcome`(`refused`·`not-written`·`write-uncertain`·`released-checks-failed`·`released-wrangler-error`·`rolled-back` 등) |
+| 일시 오류 제한 재시도 | D-302 읽기 3회, 미반영 증명된 쓰기 3회(마이그레이션 없을 때). 재실행은 금지 유지 |
+| 잠금 자동 진단·복구 | D-215 대조 + D-303 진단(활성 배포가 실패 실행보다 먼저 생성) |
+| Pages·Worker 버전 차 최소화 | Pages 직후 자동 Worker 배포, 수동 사유 축소, 대기열(D-219) |
+| 배포 후 실서비스 검사 | D-305 `online-live-check.yml` `workflow_run`(기록이 `released`일 때) |
+| 장애 시 자동 롤백 | D-304 |
+| 유지 | main 보호·`ci-result`, 독립 검증, 자격 증명 없는 빌드, 비상 정지, 승인된 코드로 RELEASE_CONTROLS 검사, Workers Free |
