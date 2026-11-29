@@ -53,5 +53,5 @@
 
 ## L-10. 작업 트리(worktree)에서 설정한 임시 git 신원이 본 저장소 커밋에 섞임
 
-- **사례:** 2026-11-27 C3 클라우드 세션이 PR 통합 충돌 점검용 `git worktree`를 만들고 그 안에서 `git config user.email x@x`, `user.name int`를 실행했다. 연결된 작업 트리는 본 저장소의 `.git/config`를 공유하므로 설정이 본 checkout에도 적용됐고, 이후 본 브랜치 커밋 2개(`91e424c8`, `828c3a4e`)가 `int <x@x>`로 기록됐다. GitHub는 이메일을 가진 계정에 커밋을 연결하므로 무관한 외부 계정이 Contributors에 표시됐다. 서명 키는 같은 Claude 환경의 것이고 push도 OWNER 계정 경로로만 들어왔다(접근이 아니라 귀속 오류). 기록은 재작성하지 않고 남긴다(D-228).
+- **사례:** 2026-11-27 C3 클라우드 세션이 PR 통합 충돌 점검용 `git worktree`를 만들고 그 안에서 `git config user.email x@x`, `user.name int`를 실행했다. 연결된 작업 트리는 본 저장소의 `.git/config`를 공유하므로 설정이 본 checkout에도 적용됐고, 이후 본 브랜치 커밋 2개(`91e424c8`, `828c3a4e`)가 `int <x@x>`로 기록됐다. GitHub는 이메일을 가진 계정에 커밋을 연결하므로 무관한 외부 계정이 Contributors에 표시됐다. 서명 키는 같은 Claude 환경의 것이고 push도 OWNER 계정 경로로만 들어왔다. OWNER가 Settings에서 외부 협업자·Deploy key 0개를 확인했다(접근이 아니라 귀속 오류). 기록은 재작성하지 않고 남긴다(D-228).
 - **규칙:** `git config user.*`를 설정하지 않는다. 세션 기본 신원(`Claude <noreply@anthropic.com>`)을 그대로 쓴다. 임시 저장소·통합 점검에서 신원이 꼭 필요하면 `git -c user.email=… commit` 또는 `GIT_AUTHOR_*` 환경 변수로 그 명령에만 준다. push 전에 `node scripts/ci/check-commit-authors.mjs origin/main..HEAD`(현재 신원은 `--config`)로 확인한다. PR CI가 허용 목록 밖 이메일을 막는다.

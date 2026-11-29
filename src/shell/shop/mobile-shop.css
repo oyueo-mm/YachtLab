@@ -1,0 +1,186 @@
+/*
+ * MOBILE-SHOP (NEXT-1 MOBILE 1, D-240~D-242): phone and low-landscape layout for the item detail sheet,
+ * the shop / inventory toolbar and cards. Loaded after shop.css and shop-browse.css.
+ *
+ * Nothing here hides overflowing content: widths are fixed at the source (minmax(0, 1fr) tracks instead of
+ * implicit auto columns) and long text wraps. Shared mobile tokens (--app-height, --touch-min) come from
+ * docs/ui/MOBILE-LAYOUT.md and fall back to plain values until that lands.
+ */
+
+/* iOS Safari enlarges text after rotating to landscape unless told not to (the sheet then overflows). */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* ---------- item detail: one scroller, header and actions always on screen ---------- */
+dialog.modal.item-detail.item-detail-v2 {
+  gap: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-height: calc(var(--app-height, 100dvh) - 32px);
+}
+.item-detail-v2 > .item-detail-head {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  align-items: flex-start;
+  padding: 14px 12px 10px 18px;
+  background: #fff;
+}
+.item-detail-v2 > .item-detail-head > div { min-width: 0; }
+.item-detail-v2 > .item-detail-head h2 { overflow-wrap: anywhere; line-height: 1.25; }
+.item-detail-v2 > .item-detail-head .icon-button {
+  flex: none;
+  width: var(--touch-min, 44px);
+  height: var(--touch-min, 44px);
+  min-width: var(--touch-min, 44px);
+  min-height: var(--touch-min, 44px);
+  margin-top: -4px;
+}
+.item-detail-v2 > .item-detail-body { padding: 0 18px 14px; }
+/* The info column used an implicit grid column sized to its widest child (the level tabs' auto-fit
+   grid stretched it to ~530px on a 320px phone: the horizontal scroll). Pin it to the column width. */
+.item-detail-v2 .item-detail-info { grid-template-columns: minmax(0, 1fr); align-content: start; }
+.item-detail-v2 .item-detail-info > * { min-width: 0; overflow-wrap: anywhere; }
+.item-detail-v2 > .item-detail-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  padding: 10px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+  background: #fff;
+}
+.item-detail-v2 > .item-detail-actions > :is(button, .shop-owned) { min-height: var(--touch-min, 44px); }
+.item-detail-v2 > .item-detail-actions > * { min-width: 0; }
+/* Long sale-state lines ("판매 준비 중이에요…") wrap here; the card chip keeps nowrap. */
+.item-detail-v2 > .item-detail-actions > :is(p, small, .item-short, .shop-owned) { flex-basis: 100%; margin: 0; white-space: normal; overflow-wrap: anywhere; }
+
+/* ---------- level picker: Lv.1~3 right under the preview, the chosen level's words once ---------- */
+.level-picker { display: grid; gap: 6px; min-width: 0; }
+.level-picker .level-tabs { grid-template-columns: repeat(var(--lv-count, 3), minmax(0, 1fr)); }
+.level-picker .level-tabs button {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: var(--touch-min, 44px);
+  padding: 6px 8px;
+  text-align: center;
+  touch-action: manipulation;
+}
+.level-picker .level-tabs button b { font-size: 14px; }
+.level-picker .level-tabs button.locked:not(.active) b { color: var(--muted); }
+.level-desc {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.item-detail-v2 .stage-actions > button { touch-action: manipulation; }
+
+/* ---------- phones (portrait): bottom sheet, compact stage, 2×2 moment buttons ---------- */
+@media (max-width: 760px) {
+  dialog.modal.item-detail.item-detail-v2 {
+    --stage-h: clamp(168px, 32dvh, 250px);
+    width: 100%;
+    max-width: 100%;
+    margin: auto 0 0;
+    max-height: calc(var(--app-height, 100dvh) - max(12px, env(safe-area-inset-top, 0px)));
+    border-bottom: 0;
+    border-radius: 18px 18px 0 0;
+  }
+  .item-detail-v2 > .item-detail-head { padding: 12px 10px 8px 16px; }
+  .item-detail-v2 > .item-detail-head h2 { font-size: 18px; }
+  .item-detail-v2 > .item-detail-body { gap: 10px; padding: 0 16px 12px; }
+  .item-detail-v2 > .item-detail-actions { gap: 6px 8px; padding-inline: 16px; }
+  /* Coin and gem buttons side by side (one row of the sheet), wrapping their words, not the row. */
+  .item-detail-v2 > .item-detail-actions > button:not(.text-button) { flex: 1 1 0; min-width: 0; justify-content: center; padding-inline: 10px; white-space: normal; line-height: 1.2; text-align: center; }
+  .item-detail-v2 .item-stage { gap: 8px; }
+  /* The board grows with its dice row (2.5D dice size from the width) instead of cutting it off. */
+  .item-detail-v2 .item-stage .stage-board { height: auto; min-height: var(--stage-h) !important; }
+  .item-detail-v2 .item-stage .stage-board > .physical-dice { height: calc(var(--stage-h) - 40px) !important; }
+  .item-detail-v2 .stage-result { min-height: clamp(140px, 26dvh, 190px); }
+  .item-detail-v2 .stage-actions.stage-moments { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; }
+  .item-detail-v2 .stage-actions.stage-moments > .primary { grid-column: auto; }
+  .item-detail-v2 .stage-actions > button { min-height: var(--touch-min, 44px); justify-content: center; }
+  .item-detail-v2 .stage-actions:not(.stage-moments) > button { flex: 1 1 auto; }
+  .item-detail-v2 .item-detail-status { padding: 6px 10px; font-size: 12.5px; font-weight: 550; }
+  .item-detail-v2 .item-level-note { font-size: 12.5px; }
+}
+
+/* ---------- low landscape phones: preview left, facts and actions right ---------- */
+@media (orientation: landscape) and (max-height: 520px) {
+  dialog.modal.item-detail.item-detail-v2[open] {
+    --stage-h: clamp(104px, calc(var(--app-height, 100dvh) - 250px), 220px);
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    column-gap: 14px;
+    width: min(calc(100% - 16px), 940px);
+    max-width: none;
+    max-height: calc(var(--app-height, 100dvh) - 12px);
+    margin: auto;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+  .item-detail-v2 > .item-detail-head {
+    grid-column: 1 / -1;
+    padding: 8px max(8px, env(safe-area-inset-right, 0px)) 6px max(16px, env(safe-area-inset-left, 0px));
+  }
+  .item-detail-v2 > .item-detail-head h2 { font-size: 17px; }
+  .item-detail-v2 > .item-detail-head p { margin-top: 2px; }
+  .item-detail-v2 > .item-detail-body { display: contents; }
+  .item-detail-v2 .item-detail-stage { grid-column: 1; grid-row: 2 / 4; position: static; padding: 0 0 12px max(16px, env(safe-area-inset-left, 0px)); }
+  .item-detail-v2 .item-detail-info { grid-column: 2; grid-row: 2; padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .item-detail-v2 > .item-detail-actions {
+    grid-column: 2;
+    grid-row: 3;
+    align-self: end;
+    padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) 0;
+    border-top: 0;
+  }
+  /* The facts column is narrow but tall here: one full-width button per row reads better. */
+  .item-detail-v2 > .item-detail-actions > button:not(.text-button) { flex: 1 1 100%; min-width: 0; justify-content: center; white-space: normal; }
+  .item-detail-v2 .item-stage { gap: 6px; }
+  .item-detail-v2 .level-desc { padding: 6px 10px; font-size: 12.5px; }
+  .item-detail-v2 .item-stage .stage-board { height: auto; min-height: var(--stage-h) !important; }
+  .item-detail-v2 .item-stage .stage-board > .physical-dice { height: calc(var(--stage-h) - 40px) !important; }
+  .item-detail-v2 .stage-result { min-height: var(--stage-h); }
+  .item-detail-v2 .stage-actions.stage-moments { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 0; }
+  .item-detail-v2 .stage-actions.stage-moments > .primary { grid-column: auto; }
+  .item-detail-v2 .stage-actions > button { min-height: var(--touch-min, 44px); justify-content: center; padding-inline: 6px; font-size: 13px; }
+  .item-detail-v2 .stage-actions.stage-moments > .primary { gap: 4px; white-space: nowrap; }
+  .item-detail-v2 .stage-actions:not(.stage-moments) > button { flex: 1 1 auto; }
+  .item-detail-v2 .item-detail-status { padding: 6px 10px; font-size: 12.5px; }
+  .item-detail-v2 .item-level-note { font-size: 12.5px; }
+  .item-detail-v2 .profile-card-sample { padding: 14px 12px; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 700px) {
+  .item-detail-v2 .stage-actions.stage-moments { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---------- shop / inventory toolbar on phones ----------
+   The filters stay a two-column grid: their option lists are absolutely positioned, so a horizontal
+   scroll row would clip them. 16px input text keeps iOS Safari from zooming the page on focus (the
+   zoom left the page wider than the screen). */
+@media (max-width: 560px) {
+  .items-hub .shop-toolbar { gap: 8px; }
+  .items-hub .shop-toolbar .econ-filters { gap: 6px; }
+  .items-hub .shop-search input { min-height: var(--touch-min, 44px); font-size: 16px; }
+  .items-hub .shop-guest-note { font-size: 12.5px; line-height: 1.45; }
+  .items-hub .item-card-button { touch-action: manipulation; }
+}
+
+/* ---------- low landscape: shorter promo, more cards per row, sticky categories under the header ---------- */
+@media (orientation: landscape) and (max-height: 520px) {
+  .items-hub .promo-slide { grid-template-columns: minmax(0, 1fr) minmax(0, 200px); min-height: 0; padding: 14px 18px; gap: 10px; }
+  .items-hub .promo-art { order: 0; height: 120px; }
+  .items-hub .promo-copy h2 { font-size: 20px; }
+  .items-hub .promo-copy p { font-size: 13px; }
+  .items-hub .item-grid.shop-grid-full, .items-hub .inv-main .item-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .items-hub .shop-layout, .items-hub .inv-layout { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
+}
