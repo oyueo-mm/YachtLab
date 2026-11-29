@@ -24,6 +24,10 @@ test("이전 형식 AI 기보(v1)는 분석·정확/추정 구분·캐시 재사
   await review.getByRole("button", { name: "마지막", exact: true }).click();
   await expect(chart.locator("output .review-flag")).toHaveText("정확 종반");
   await review.getByRole("button", { name: "돌아가기" }).click();
+  // Closing steps over the dialog's history entry on a deferred history.back() (BUG-NAV, D-317); a reload
+  // started before that step lands is aborted, so wait until the entry is gone.
+  await expect(review).toBeHidden();
+  await page.waitForFunction(() => typeof (history.state as { overlay?: unknown } | null)?.overlay !== "number");
 
   let requested = false;
   await page.route("**/assets/product-worker-*.js", async (route) => { requested = true; await route.abort(); });
