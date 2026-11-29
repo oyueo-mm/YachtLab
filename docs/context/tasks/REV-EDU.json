@@ -7,36 +7,92 @@
   "status": "review",
   "thread": "리뷰 튜토리얼과 용어 도움말",
   "branch": "claude/project-thread-jizar9",
-  "prs": [],
+  "prs": [
+    191
+  ],
   "head": "48c1f687",
-  "last_success_step": "구현, vitest 전체 통과, npm run build 통과, 리뷰·결과·상점 안내 Playwright 통과(빌드본)",
+  "last_success_step": "REV-QA 조건부 통과 후 Medium 2건·Low 1건 수정, main 병합, 재시험 통과",
   "tests": [
-    {"name": "vitest 전체(1226, 신규 tests/review-edu.test.ts 포함)", "result": "pass", "sha": "48c1f687"},
-    {"name": "npm run build", "result": "pass", "sha": "48c1f687"},
-    {"name": "Playwright review-tour·review·review-a5·review-legacy·a3-match-result·onboarding-shop (desktop+mobile)", "result": "pass", "sha": "48c1f687"},
-    {"name": "안내 카드·강조 영역 위치 점검 320×568·568×320·390×844·844×390·768×1024·1440×900(에뮬레이션)", "result": "pass", "sha": "48c1f687"},
-    {"name": "Playwright 전체 샤드(CI)", "result": "not_run"}
+    {
+      "name": "QA 수정 후 review-tour·review·review-a5·onboarding-shop Playwright(빌드본, desktop+mobile) 20건",
+      "result": "pass"
+    },
+    {
+      "name": "vitest 전체(1226, 신규 tests/review-edu.test.ts 포함)",
+      "result": "pass",
+      "sha": "48c1f687"
+    },
+    {
+      "name": "npm run build",
+      "result": "pass",
+      "sha": "48c1f687"
+    },
+    {
+      "name": "Playwright review-tour·review·review-a5·review-legacy·a3-match-result·onboarding-shop (desktop+mobile)",
+      "result": "pass",
+      "sha": "48c1f687"
+    },
+    {
+      "name": "안내 카드·강조 영역 위치 점검 320×568·568×320·390×844·844×390·768×1024·1440×900(에뮬레이션)",
+      "result": "pass",
+      "sha": "48c1f687"
+    },
+    {
+      "name": "Playwright 전체 샤드(CI)",
+      "result": "not_run"
+    }
   ],
   "depends_on": [],
   "remaining": [
-    "PR CI(ci-result) 통과",
-    "독립 검증(게임 리뷰 개편 독립 검증 스레드)",
-    "REV-UI(#189)·REV-SCENE 병합 순서에 맞춰 앵커·TermHelp 위치 충돌 해결",
-    "병합 후 Pages 배포와 운영 화면 확인"
+    "CI 통과",
+    "REV-QA 재검증",
+    "REV-UI #189 병합 후 앵커·TermHelp·사용법 버튼 위치 맞추기",
+    "병합 후 Pages 배포 확인"
   ],
   "decisions": [
-    {"what": "기존 Coach 엔진 확장(모달 안 실행, 범위 키, 스크롤 영역, 배치, 포커스 복원, 체험 단계)", "why": "중복 개발 금지, 리뷰는 showModal 대화상자", "ref": "D-295"},
-    {"what": "용어 정의를 glossary.ts 한 곳에, REV-MATH 계약 그대로", "why": "엔진과 다른 설명 금지, 결정론적 문구", "ref": "D-294"},
-    {"what": "유형별 최초 1회 자동, 두 번째 유형은 차이 한 장, done/skipped 로컬 저장", "why": "§9 공통 정책", "ref": "D-296"},
-    {"what": "앵커 data-review-anchor로 통일(REV-UI·REV-SCENE 합의), data-review-tour·클래스 이름은 대체 선택자", "why": "병렬 개편 중에도 튜토리얼이 깨지지 않게", "ref": "D-295"},
-    {"what": "6단계 체험은 주요 장면 누르기(복기 조작은 본문 안내)", "why": "모바일에서 안내 카드가 하단 조작 버튼을 가림", "ref": "D-295"}
+    {
+      "what": "기존 Coach 엔진 확장(모달 안 실행, 범위 키, 스크롤 영역, 배치, 포커스 복원, 체험 단계)",
+      "why": "중복 개발 금지, 리뷰는 showModal 대화상자",
+      "ref": "D-295"
+    },
+    {
+      "what": "용어 정의를 glossary.ts 한 곳에, REV-MATH 계약 그대로",
+      "why": "엔진과 다른 설명 금지, 결정론적 문구",
+      "ref": "D-294"
+    },
+    {
+      "what": "유형별 최초 1회 자동, 두 번째 유형은 차이 한 장, done/skipped 로컬 저장",
+      "why": "§9 공통 정책",
+      "ref": "D-296"
+    },
+    {
+      "what": "앵커 data-review-anchor로 통일(REV-UI·REV-SCENE 합의), data-review-tour·클래스 이름은 대체 선택자",
+      "why": "병렬 개편 중에도 튜토리얼이 깨지지 않게",
+      "ref": "D-295"
+    },
+    {
+      "what": "6단계 체험은 주요 장면 누르기(복기 조작은 본문 안내)",
+      "why": "모바일에서 안내 카드가 하단 조작 버튼을 가림",
+      "ref": "D-295"
+    },
+    {
+      "what": "짧은 가로 화면은 대상을 가장 적게 가리는 모서리에 카드 배치, 다시 보기 건너뛰기는 done 유지",
+      "why": "REV-QA #191 Medium·Low 지적",
+      "ref": "D-295"
+    }
   ],
   "approvals": [
-    {"item": "Worker·지급·정책 파일 변경 없음(클라이언트만)", "state": "not_needed"}
+    {
+      "item": "Worker·지급·정책 파일 변경 없음(클라이언트만)",
+      "state": "not_needed"
+    }
   ],
   "next_steps": [
     "PR 생성, 독립 검증 스레드에 PR 번호·HEAD 전달"
   ],
-  "metrics": {"owner_questions": 0, "manual_interventions": 0},
-  "updated_at": "2026-11-29T09:45:00Z"
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-29T10:10:00Z"
 }
