@@ -1,6 +1,6 @@
 /* QUEST-WALLET wallet sheet (D-273~274). Right drawer on PC/tablet/landscape, bottom sheet on phones in portrait
    (the shared .ui-sheet handles the phone part). Tokens: --ink --muted --line --soft --red-deep. */
-@media (min-width: 641px) {
+@media (min-width: 641px), (orientation: landscape) and (max-height: 520px) {
   .ui-sheet.wallet-sheet {
     width: min(420px, calc(100vw - 24px));
     height: 100dvh;
@@ -9,6 +9,7 @@
     border-radius: 18px 0 0 18px;
   }
   .ui-sheet.wallet-sheet[open] { animation: wallet-drawer-in 0.2s ease-out; }
+  .wallet-sheet .ui-sheet-grip { display: none; }
 }
 @keyframes wallet-drawer-in { from { transform: translateX(24px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ui-sheet.wallet-sheet[open] { animation: none; } }
@@ -62,9 +63,9 @@
 .wallet-foot { margin: 0; color: var(--muted); font-size: 12px; text-align: center; }
 .wallet-shop { align-self: center; display: inline-flex; align-items: center; gap: 6px; min-height: var(--touch-min, 44px); }
 
-/* header balance is now the wallet button */
+/* header balance is now the wallet button; it shrinks like the old balance box so narrow headers keep the logo clear (PR #184 verification M-1) */
 button.top-wallet {
-  flex: none; min-width: 44px; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; min-height: 40px; border-radius: 12px;
+  flex: 0 1 auto; min-width: 0; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; min-height: 40px; border-radius: 12px;
 }
 button.top-wallet:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 button.top-wallet:hover > span { filter: brightness(0.97); }
