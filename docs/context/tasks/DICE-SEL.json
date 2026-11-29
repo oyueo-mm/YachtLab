@@ -7,8 +7,8 @@
   "status": "review",
   "thread": "온라인 주사위 선택 지연 수정",
   "branch": "claude/project-thread-vevu1t",
-  "prs": [],
-  "head": "1b2ac88",
+  "prs": [185],
+  "head": "bbfbe78",
   "last_success_step": "실서비스 실측(run 46242815630), 원인 확정, CSS 수정과 회귀 시험 통과",
   "tests": [
     { "name": "tests/live/dice-select-latency.spec.ts (공개 사이트·운영 Worker)", "result": "pass" },
