@@ -167,9 +167,9 @@ test.describe("online (local Worker): quick-match popup", () => {
   });
   test.afterAll(async () => { await worker?.stop(); });
 
-  for (const kind of ["desktop", "phone"] as const) test(`${kind}: 즉시 우측 하단에 뜨고, 본문을 밀지 않으며, 드래그·화면 밖 방지·최소화·복원·취소가 된다`, async ({ browser }, info) => {
+  for (const kind of ["desktop", "tablet"] as const) test(`${kind}: 즉시 우측 하단에 뜨고, 본문을 밀지 않으며, 드래그·화면 밖 방지·최소화·복원·취소가 된다`, async ({ browser }, info) => {
     test.skip(info.project.name === "mobile", "기기를 직접 만든다");
-    const ctx = await browser.newContext({ storageState: returningVisitorState(), ...(kind === "phone" ? devices["Pixel 7"] : { viewport: { width: 1280, height: 900 } }), baseURL: "http://127.0.0.1:5173/YachtLab/", reducedMotion: "reduce" });
+    const ctx = await browser.newContext({ storageState: returningVisitorState(), ...(kind === "tablet" ? (({ defaultBrowserType: _, ...d }) => d)(devices["iPad Mini"]) : { viewport: { width: 1280, height: 900 } }), baseURL: "http://127.0.0.1:5173/YachtLab/", reducedMotion: "reduce" });
     try {
       const page = await ctx.newPage();
       await page.goto(`?online-server=${encodeURIComponent(worker.url)}#online`);
@@ -268,10 +268,11 @@ test.describe("online (local Worker): quick-match popup", () => {
   });
 
   // NEXT-1 1-F P0: the AI offer (after 30 s) used to run past the panel's right edge and off a 320px screen.
-  for (const kind of ["desktop", "phone-320"] as const) test(`${kind}: 매칭 팝업의 버튼·안내가 패널과 화면 밖으로 넘치지 않는다`, async ({ browser }, info) => {
+  // Phones use the bottom status bar since MOBILE-MATCH (checked in "mobile quick-match status bar" below).
+  for (const kind of ["desktop", "tablet-768"] as const) test(`${kind}: 매칭 팝업의 버튼·안내가 패널과 화면 밖으로 넘치지 않는다`, async ({ browser }, info) => {
     test.skip(info.project.name === "mobile", "기기를 직접 만든다");
-    const { defaultBrowserType: _, ...se } = devices["iPhone SE"];
-    const ctx = await browser.newContext({ storageState: returningVisitorState(), ...(kind === "phone-320" ? se : { viewport: { width: 1280, height: 900 } }), baseURL: "http://127.0.0.1:5173/YachtLab/", reducedMotion: "reduce" });
+    const { defaultBrowserType: _, ...tablet } = devices["iPad Mini"];
+    const ctx = await browser.newContext({ storageState: returningVisitorState(), ...(kind === "tablet-768" ? tablet : { viewport: { width: 1280, height: 900 } }), baseURL: "http://127.0.0.1:5173/YachtLab/", reducedMotion: "reduce" });
     try {
       const page = await ctx.newPage();
       await page.clock.install();
@@ -311,6 +312,112 @@ test.describe("online (local Worker): quick-match popup", () => {
     }
   });
 
+});
+
+// MOBILE-MATCH (D-252): phones get a slim bottom status bar (details sheet on demand) instead of the floating panel.
+test.describe("online (local Worker): mobile quick-match status bar", () => {
+  let worker: LocalWorker;
+  test.beforeAll(async ({}, info) => {
+    if (info.project.name === "mobile") return;
+    test.setTimeout(120_000);
+    worker = await startLocalWorker({ ALLOWED_ORIGINS: "http://127.0.0.1:5173", TURN_TIMEOUT_MS: "0", CREATE_PER_MINUTE: "500", JOIN_PER_MINUTE: "500" });
+  });
+  test.afterAll(async () => { await worker?.stop(); });
+
+  /** Everything inside the bar and sheet stays inside them and on screen; the page never scrolls sideways. */
+  const layout = (page: Page) => page.getByRole("complementary", { name: "빠른 대전 상태" }).evaluate((root) => {
+    const vw = innerWidth, vh = innerHeight;
+    const parts = [...root.querySelectorAll<HTMLElement>(".mm-match-bar, .mm-match-sheet")];
+    const out: string[] = [];
+    for (const part of parts) {
+      const p = part.getBoundingClientRect();
+      if (p.left < 7.5 || p.right > vw - 7.5 || p.top < 0 || p.bottom > vh - 7.5) out.push(`${part.className} off screen ${[p.left, p.right, p.top, p.bottom].map(Math.round)}`);
+      if (part.scrollWidth > part.clientWidth + 1) out.push(`${part.className} scrolls sideways`);
+      for (const n of part.querySelectorAll<HTMLElement>("button, p, span, strong")) {
+        const r = n.getBoundingClientRect();
+        if (r.width > 0 && (r.left < p.left - 0.5 || r.right > p.right + 0.5)) out.push(`outside: ${n.textContent}`);
+        if (n.tagName === "BUTTON" && (r.height < 43.5 || n.scrollWidth > n.clientWidth + 1)) out.push(`button ${n.textContent || n.getAttribute("aria-label")} ${Math.round(r.width)}x${Math.round(r.height)}`);
+      }
+    }
+    const bar = root.querySelector(".mm-match-bar")!.getBoundingClientRect();
+    return { out, bar: { top: bar.top, bottom: bar.bottom, height: bar.height }, vw, vh, pageScroll: document.documentElement.scrollWidth - vw };
+  });
+  const pixel = (({ defaultBrowserType: _, ...d }) => d)(devices["Pixel 7"]);
+  const se = (({ defaultBrowserType: _, ...d }) => d)(devices["iPhone SE"]);
+  const phones = {
+    "320x568": se,
+    "412x915": pixel,
+    "430x932": { ...pixel, viewport: { width: 430, height: 932 } },
+    "landscape-844x390": { ...pixel, viewport: { width: 844, height: 390 } },
+  } as const;
+
+  for (const [name, device] of Object.entries(phones)) test(`${name}: 하단 상태 표시줄로 시작하고, 펼치면 안내·AI 대전이 보이며, 이동·회전 뒤에도 유지되고 취소된다`, async ({ browser }, info) => {
+    test.skip(info.project.name === "mobile", "기기를 직접 만든다");
+    const ctx = await browser.newContext({ storageState: returningVisitorState(), ...device, baseURL: "http://127.0.0.1:5173/YachtLab/", reducedMotion: "reduce" });
+    try {
+      const page = await ctx.newPage();
+      await page.clock.install();
+      await page.goto(`?online-server=${encodeURIComponent(worker.url)}#online`);
+      await nick(page, "바" + name.slice(0, 5));
+      const start = page.getByRole("button", { name: "빠른 대전 시작" });
+      const before = await start.boundingBox();
+      await start.click();
+      const popup = page.getByRole("complementary", { name: "빠른 대전 상태" });
+      await expect(popup.getByRole("status")).toHaveText(/상대를 찾는 중/);
+      await page.clock.runFor(2_000);
+      await expect(popup.getByRole("timer", { name: "매칭 경과 시간" })).toHaveText(/0:0[1-9]/);
+      // collapsed by default: status, time, cancel and the details toggle only
+      const toggle = popup.getByRole("button", { name: /빠른 대전 상태 보기/ });
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await expect(popup.getByRole("button", { name: "매칭 취소" })).toBeVisible();
+      await expect(popup.getByText("다른 메뉴를 이용해도", { exact: false })).toHaveCount(0);
+      expect(await popup.evaluate((n) => n.parentElement === document.body)).toBe(true);
+      expect(await start.boundingBox()).toEqual(before);
+      let fit = await layout(page);
+      expect(fit.out).toEqual([]);
+      expect(fit.pageScroll).toBeLessThanOrEqual(0);
+      expect(fit.bar.bottom).toBeGreaterThan(fit.vh - 40);
+      expect(fit.bar.height).toBeLessThanOrEqual(64);
+      // the page reserves the bar's height at the bottom, so its last buttons can scroll above the bar
+      const reserved = await page.evaluate(() => [document.documentElement.hasAttribute("data-match-bar"), parseFloat(getComputedStyle(document.querySelector(".app-shell")!).paddingBottom)] as const);
+      expect(reserved[0]).toBe(true);
+      expect(reserved[1]).toBeGreaterThanOrEqual(fit.bar.height);
+      await shot(page, `after-mobile-bar-${name}`);
+      // the AI offer after 30 s is flagged on the toggle and shown in the details with the background note
+      await page.clock.runFor(30_000);
+      await expect(popup.getByRole("button", { name: "빠른 대전 상태 보기 (AI 대전 가능)" })).toBeVisible();
+      await toggle.click();
+      const fold = popup.getByRole("button", { name: "상태 접기" });
+      await expect(fold).toHaveAttribute("aria-expanded", "true");
+      await expect(popup.getByRole("button", { name: "기다리는 동안 AI 대전" })).toBeVisible();
+      await expect(popup.getByText("다른 메뉴를 이용해도 매칭은 계속돼요.", { exact: false })).toBeVisible();
+      await expect(popup.getByRole("button", { name: "매칭 취소" })).toBeVisible();
+      fit = await layout(page);
+      expect(fit.out).toEqual([]);
+      expect(fit.pageScroll).toBeLessThanOrEqual(0);
+      await shot(page, `after-mobile-sheet-${name}`);
+      // other pages: the wait and the open details survive navigation
+      await page.evaluate(() => { location.hash = "shop"; });
+      await expect(page.locator("main.page-shop")).toBeVisible();
+      await expect(fold).toBeVisible();
+      await fold.click();
+      await expect(popup.getByRole("button", { name: /빠른 대전 상태 보기/ })).toHaveAttribute("aria-expanded", "false");
+      // rotation keeps the wait, its time and the bar
+      const vp = page.viewportSize()!;
+      await page.setViewportSize({ width: vp.height, height: vp.width });
+      await page.clock.runFor(1_000);
+      await expect(popup.getByRole("timer", { name: "매칭 경과 시간" })).toHaveText(/0:3[2-9]/);
+      fit = await layout(page);
+      expect(fit.out).toEqual([]);
+      expect(fit.pageScroll).toBeLessThanOrEqual(0);
+      await shot(page, `after-mobile-bar-rotated-${name}`);
+      await popup.getByRole("button", { name: "매칭 취소" }).click();
+      await expect(popup).toBeHidden({ timeout: 10_000 });
+      expect(await page.evaluate(() => document.documentElement.hasAttribute("data-match-bar"))).toBe(false);
+    } finally {
+      await ctx.close();
+    }
+  });
 });
 
 // Friend-room results run on their own Worker with the multi-room settings used by multi-online.spec
