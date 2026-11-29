@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useServerRecords } from "../match-result/account-refresh";
-import { LogIn, LogOut, Pencil, ShieldCheck, Trash2 } from "lucide-react";
+import { ChevronLeft, LogIn, LogOut, Pencil, Settings, ShieldCheck, Trash2 } from "lucide-react";
 import { validateNickname } from "../identity/nickname";
 import { computeStats, type MatchRecord } from "../identity/records";
 import { guest, importedIds, localRecords, markImported } from "../identity/local";
@@ -11,17 +11,20 @@ import { ProfileAvatar } from "../play/Looks";
 import type { Snapshot } from "../identity/economy-client";
 import { ConfirmDialog, type PendingAction } from "../ui/ConfirmDialog";
 import { GUEST_LOOK, itemById } from "../economy/live/catalog";
-import { achievementById } from "../economy/live/config";
 import { SoloRecordsSection } from "../play/SoloRecordsSection";
 import { saveServerPins, serverPins } from "../identity/friends-client";
 import { useSocialV2 } from "./entries";
-import { Achievements, CollectionProgress, EquippedLooks, RecentMatches, StreakFacts, usePinnedAchievements, VersusSummary } from "./ProfileSections";
+import { Achievements, CollectionProgress, EquippedLooks, PinnedAchievements, RecentMatches, StreakFacts, usePinnedAchievements, VersusSummary } from "./ProfileSections";
+import { useSoloRecords } from "../play/SoloGame";
+import { useScrollMemory } from "./scroll-memory";
 
 const date = (t: number) => new Date(t).toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" });
 
 /**
- * Profile (Phase 4): the player's own name, results and statistics, and — only if the server has
- * sign-in configured — the account controls. Guests get everything that this device knows, with a
+ * Profile (Phase 4; PROFILE 2026-11-29, D-267~269): `#profile` is the player's records and achievements;
+ * `#account` (accountSettings) is the separate settings area — sign-in, sign-out, linking this device's
+ * records and account deletion (all kept as they were). Both share this component so names, records and
+ * the account state stay one source. Guests get everything that this device knows, with a
  * plain note that clearing browser data removes it. No invented numbers: empty states say so.
  */
 export default function Profile({ server, notice, snapshot, accountSettings = false }: { server: string | null; notice?: string; snapshot: Snapshot | null; accountSettings?: boolean }) {
@@ -68,12 +71,16 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
     const frame = requestAnimationFrame(() => document.getElementById("profile-account-settings")?.focus());
     return () => cancelAnimationFrame(frame);
   }, [accountSettings, signedIn]);
+  useScrollMemory(accountSettings ? "account" : "profile");
+  const solo = useSoloRecords();
   const localName = useNickname();
   const nickname = account?.nickname ?? localName;
   const shownName = nickname || "이름 없음";
   const records = signedIn && remote ? remote : local;
   const stats = useMemo(() => computeStats(records), [records]);
   const firstPlay = signedIn && account ? account.createdAt : Math.min(g.createdAt, ...local.map((r) => r.startedAt));
+  // Device records not yet in the account list (legacy replays are matched against both).
+  const recovery = useMemo(() => [...new Map([...records, ...local].map((r) => [r.recordId, r])).values()], [records, local]);
   const notImported = signedIn ? local.filter((r) => !importedIds().has(r.recordId)) : [];
   const earned = snapshot?.state.achievements ?? [];
   // SOC-1: server pins when signed in (an older Worker answers 404 → this device's copy only).
@@ -162,9 +169,14 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
             <span className="profile-nick-note">{signedIn ? "계정 닉네임 · 모든 대전에 쓰여요" : "이 기기 닉네임 · 모든 대전에 쓰여요"}</span>
             {Number.isFinite(firstPlay) && <span>{signedIn ? "가입" : "처음 플레이"} {date(firstPlay)}</span>}
           </p>
-          {pins.length > 0 && <ul className="profile-pins" aria-label="대표 업적">{pins.map((id) => <li key={id}>{achievementById(id)?.label}</li>)}</ul>}
-          <StreakFacts snapshot={snapshot} />
+          {!accountSettings && <PinnedAchievements pins={pins} compact />}
+          {!accountSettings && <StreakFacts snapshot={snapshot} />}
         </div>
+        {accountSettings ? (
+          <a className="secondary profile-settings-link" href="#profile"><ChevronLeft size={15} aria-hidden="true" /> 프로필</a>
+        ) : (
+          <a className="icon-button profile-settings-link" href="#account" aria-label="계정 설정" title="계정 설정"><Settings size={18} aria-hidden="true" /></a>
+        )}
       </header>
       {message && (
         <p className="profile-message" role="status">
@@ -173,17 +185,24 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
       )}
 
 
-      <div className="profile-grid">
+      {!accountSettings && <div className="profile-grid">
         <VersusSummary stats={stats} records={records} server={signedIn && !!remote} />
-        <RecentMatches records={records} />
+        <RecentMatches records={records} solo={solo} server={server} signedIn={signedIn} recovery={recovery} />
         <SoloRecordsSection server={server} />
         <EquippedLooks look={snapshot?.look ?? GUEST_LOOK} signedIn={signedIn} />
         <CollectionProgress snapshot={snapshot} />
         <Achievements earned={earned} pins={pins} toggle={togglePin} synced={pinsSynced} error={pinsError} />
-      </div>
+      </div>}
 
-      <h2 className="profile-section-title">계정 관리</h2>
-      {!signedIn && <section id="profile-account-settings" tabIndex={-1} className="profile-account" aria-label="로그인">
+      {!accountSettings && !signedIn && (
+        <p className="profile-signin-hint">
+          <span>{loginReady && server ? "로그인하면 기록이 계정에 저장되고 다른 기기에서도 볼 수 있어요." : "게스트 기록은 이 브라우저에만 있어요."}</span>
+          <a className="secondary" href="#account">{loginReady && server ? <><LogIn size={15} aria-hidden="true" /> 로그인</> : "계정 설정"}</a>
+        </p>
+      )}
+
+      {accountSettings && <h2 className="profile-section-title">계정 관리</h2>}
+      {accountSettings && !signedIn && <section id="profile-account-settings" tabIndex={-1} className="profile-account" aria-label="로그인">
         <img className="login-brand" src={`${import.meta.env.BASE_URL}icons/online-yacht-wordmark.svg`} alt="Online Yacht" width="140" height="32" />
         {loginReady && server && inApp ? (
           <>
@@ -208,7 +227,7 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
         <p className="profile-fine">게스트 기록은 이 브라우저에만 있어요. 브라우저 데이터를 지우면 함께 사라져요.</p>
       </section>}
 
-      {signedIn && <section id="profile-account-settings" tabIndex={-1} className="profile-account" aria-label="계정">
+      {accountSettings && signedIn && <section id="profile-account-settings" tabIndex={-1} className="profile-account" aria-label="계정">
             <p className="profile-note">
               <ShieldCheck size={15} /> 온라인 경기 결과는 서버가 직접 기록해요. 다른 기기에서 로그인해도 같은 기록이 보여요.
             </p>

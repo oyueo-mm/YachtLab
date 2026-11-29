@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useServerRecords } from "../match-result/account-refresh";
-import { AccountError, matchReview, session } from "../identity/account-client";
+import { session } from "../identity/account-client";
 import { localRecords } from "../identity/local";
 import { computeStats, type MatchRecord, type RecordMode } from "../identity/records";
 import ReviewLauncher from "../review/ReviewLauncher";
-import { offlineAIReview } from "../review/offline-history";
-import { recentOnlineReview } from "../review/online-history";
+import { matchRecordReview } from "../review/record-review";
+import { endReasonText, reviewable } from "./profile-matches";
+import { useScrollMemory } from "./scroll-memory";
 import { names } from "../engine";
 import { aiDisplayName, aiSeatName, legacyServerAiName } from "../ai-display";
 
@@ -45,6 +46,7 @@ export default function MatchHistory({ server }: { server: string | null }) {
   // H-A3-2: re-read on every finished match / account change; only the latest response for the current account applies.
   useServerRecords(owner ? server : null, (account, records) => setRemote({ owner: account, records }));
   const signedIn = !!owner;
+  useScrollMemory("records");
   const records = remote && remote.owner === owner ? remote.records : local;
   const recoveryRecords = useMemo(() => [...new Map([...records, ...local].map((record) => [record.recordId, record])).values()], [records, local]);
   const filtered = useMemo(() => mode === "all" ? records : records.filter((r) => r.mode === mode), [mode, records]);
@@ -165,24 +167,12 @@ export default function MatchHistory({ server }: { server: string | null }) {
                     <small>
                       {r.mode === "online" ? "온라인" : "AI"} · {new Date(r.endedAt).toLocaleDateString("ko-KR")}
                       {r.verification === "server-verified" ? " · 서버 확인" : " · 기기 기록"}
-                      {r.endReason !== "completed" ? (r.endReason === "resign" ? " · 기권" : r.endReason === "left" ? " · 연결 끊김" : " · 시간 초과") : ""}
+                      {endReasonText(r) ? " · " + endReasonText(r) : ""}
                     </small>
                   </span>
                   <span className="profile-recent-score">
                     {r.score} : {r.opponent.score}
-                    {r.mode === "ai" && r.endReason === "completed" && <ReviewLauncher source={() => offlineAIReview(r, recoveryRecords)} />}
-                    {r.mode === "online" && (!r.field || r.field.players === 2) && <ReviewLauncher source={async () => {
-                      const recent = recentOnlineReview(r.recordId);
-                      if (typeof recent !== "string" || !server || !signedIn || r.verification !== "server-verified") return recent;
-                      const owner = session();
-                      try {
-                        const archived = await matchReview(server, r.recordId);
-                        return session() === owner ? archived ?? recent : "같은 계정으로 로그인한 뒤 게임 리뷰를 열어 주세요.";
-                      } catch (error) {
-                        if (error instanceof AccountError && error.status === 404) return recent;
-                        return "서버 게임 리뷰를 불러올 수 없어요. 연결과 로그인 상태를 확인해 주세요.";
-                      }
-                    }} />}
+                    {reviewable({ type: "match", record: r }) && <ReviewLauncher source={() => matchRecordReview(r, { server, signedIn, records: recoveryRecords })} />}
                   </span>
                 </li>
               ))}

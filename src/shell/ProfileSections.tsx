@@ -1,13 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Award, Dices, Flame, LayoutGrid, Medal, Pin, Sparkles, Trophy, X } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Award, Check, ChevronRight, Dices, Flame, LayoutGrid, Medal, Pin, Sparkles, Trophy, X } from "lucide-react";
 import { ITEMS, itemById, type ItemCategory, type PublicLook } from "../economy/live/catalog";
-import { achievementById } from "../economy/live/config";
+import { ACHIEVEMENTS, achievementById } from "../economy/live/config";
 import { SEASONS } from "../economy/live/seasons";
-import { COLLECTIONS, collectionProgress } from "../economy/live/collections";
+import { COLLECTIONS, collectionItems, collectionProgress } from "../economy/live/collections";
 import type { Snapshot } from "../identity/economy-client";
 import type { MatchRecord, Stats } from "../identity/records";
-import { SOLO_BUCKETS } from "../solo/records";
+import { SOLO_BUCKETS, type SoloRecord } from "../solo/records";
 import { Distribution, Trend } from "../play/SoloStats";
+import { bonus, categories, names, upper, type Card } from "../engine";
+import ReviewLauncher from "../review/ReviewLauncher";
+import { matchRecordReview, soloRecordReview } from "../review/record-review";
+import { achievementIcon } from "../engagement/achievement-icons";
+import { ItemThumb } from "./ItemViews";
+import { buildFeed, endReasonText, KIND_LABEL, opponentText, recordKind, reviewable, type FeedItem } from "./profile-matches";
 
 /**
  * Game-profile sections (2026-11-27). Every number comes from stored records or the server snapshot;
@@ -27,10 +33,20 @@ export function VersusSummary({ stats, records, server }: { stats: Stats; record
         <p className="profile-empty">아직 완료한 대전이 없어요. 온라인이나 AI 대전을 끝내면 승률과 최고 점수가 여기에 쌓여요.</p>
       ) : (
         <>
+          {/* PROFILE (D-267): one figure per tile, never wrapped; 승·무·패 as a bar with its own line. */}
+          <div className="profile-wdl" role="img" aria-label={`${stats.wins}승 ${stats.draws}무 ${stats.losses}패, 승률 ${pct(stats.winRate)}%`}>
+            <p className="profile-wdl-rate"><span>승률</span><b>{pct(stats.winRate)}<small>%</small></b></p>
+            <div className="profile-wdl-side">
+              <span className="profile-wdl-bar" aria-hidden="true">
+                <i className="w" style={{ flexGrow: stats.wins }} />
+                <i className="d" style={{ flexGrow: stats.draws }} />
+                <i className="l" style={{ flexGrow: stats.losses }} />
+              </span>
+              <span className="profile-wdl-text" aria-hidden="true"><b>{stats.wins}</b>승 <b>{stats.draws}</b>무 <b>{stats.losses}</b>패</span>
+            </div>
+          </div>
           <dl className="profile-kpis">
             <div><dt>경기</dt><dd>{stats.games}</dd></div>
-            <div><dt>승 · 무 · 패</dt><dd className="wdl">{stats.wins}<small>·</small>{stats.draws}<small>·</small>{stats.losses}</dd></div>
-            <div><dt>승률</dt><dd>{pct(stats.winRate)}<small>%</small></dd></div>
             <div><dt>최고 점수</dt><dd>{stats.best ?? "—"}</dd></div>
             <div><dt>평균 점수</dt><dd>{stats.average === null ? "—" : stats.average.toFixed(1)}</dd></div>
             <div><dt>요트 달성</dt><dd>{stats.yachts}<small>경기</small></dd></div>
@@ -53,25 +69,85 @@ export function VersusSummary({ stats, records, server }: { stats: Stats; record
   );
 }
 
-export function RecentMatches({ records }: { records: MatchRecord[] }) {
-  const recent = [...records].sort((a, b) => b.endedAt - a.endedAt).slice(0, 5);
+const time = (t: number) => new Date(t).toLocaleString("ko-KR", { year: "2-digit", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+
+/** The score sheet of a finished game, for rows without a game review (and as quick facts for any row). */
+function ResultDetail({ card, score, opponentScore, facts }: { card: Card; score: number; opponentScore?: number; facts: string[] }) {
+  return (
+    <div className="profile-result-detail">
+      <p className="profile-result-facts">{facts.filter(Boolean).join(" · ")}</p>
+      <dl className="profile-result-card">
+        {categories.map((c, i) => (
+          <div key={c} className={i < 6 ? "upper" : ""}><dt>{names[c]}</dt><dd>{card[c] ?? "—"}</dd></div>
+        ))}
+        <div className="sum"><dt>상단 합계</dt><dd>{upper(card)}<small>/63</small></dd></div>
+        <div className="sum"><dt>보너스</dt><dd>{bonus(card)}</dd></div>
+        <div className="sum total"><dt>총점</dt><dd>{score}{opponentScore !== undefined && <small> : {opponentScore}</small>}</dd></div>
+      </dl>
+    </div>
+  );
+}
+
+function MatchRow({ item, ctx }: { item: FeedItem; ctx: { server: string | null; signedIn: boolean; records: readonly MatchRecord[] } }) {
+  const [open, setOpen] = useState(false);
+  const panel = useId();
+  const kind = KIND_LABEL[recordKind(item)];
+  const canReview = reviewable(item);
+  if (item.type === "solo") {
+    const r: SoloRecord = item.record;
+    return (
+      <li className="result-solo">
+        <strong className="profile-outcome" aria-label="1인 플레이">1인</strong>
+        <span className="profile-match-main">
+          <span className="profile-score-line"><b>{r.score}</b><small>점</small></span>
+          <span className="profile-match-meta"><span className="profile-kind">{kind}</span><span>{date(r.endedAt)}</span><span>기기 기록</span></span>
+        </span>
+        <span className="profile-match-actions">
+          {canReview ? <ReviewLauncher source={() => soloRecordReview(r)} /> : <button type="button" className="secondary" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(!open)}>결과 상세</button>}
+        </span>
+        {open && <div id={panel} className="profile-match-panel"><ResultDetail card={r.card} score={r.score} facts={[kind, time(r.endedAt), "이 브라우저가 기록한 개인 기록"]} /></div>}
+      </li>
+    );
+  }
+  const r = item.record;
+  const reason = endReasonText(r);
+  const outcome = r.outcome === "win" ? "승리" : r.outcome === "loss" ? "패배" : "무승부";
+  return (
+    <li className={"result-" + r.outcome}>
+      <strong className="profile-outcome" aria-label={outcome}>{outcomeText[r.outcome]}</strong>
+      <span className="profile-match-main">
+        <span className="profile-score-line"><b>{r.score}</b><i>:</i><b>{r.opponent.score}</b> <small>vs {opponentText(r)}</small></span>
+        <span className="profile-match-meta">
+          <span className="profile-kind">{kind}{r.field && r.field.players > 2 ? ` · ${r.field.players}인 중 ${r.field.rank}위` : ""}</span>
+          {reason && <span className="profile-end-reason">{reason}</span>}
+          <span>{date(r.endedAt)}</span>
+          <span>{r.verification === "server-verified" ? "서버 기록" : "기기 기록"}</span>
+        </span>
+      </span>
+      <span className="profile-match-actions">
+        {canReview ? <ReviewLauncher source={() => matchRecordReview(r, ctx)} /> : <button type="button" className="secondary" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(!open)}>결과 상세</button>}
+      </span>
+      {open && <div id={panel} className="profile-match-panel"><ResultDetail card={r.card} score={r.score} opponentScore={r.opponent.score} facts={[kind, outcome, reason ?? "정상 종료", time(r.endedAt), r.verification === "server-verified" ? "서버가 기록한 경기" : "이 기기가 기록한 경기"]} /></div>}
+    </li>
+  );
+}
+
+/**
+ * 최근 경기 (PROFILE, D-267): online, AI and 1인 플레이 in one list, newest first, each with its type, the
+ * real end reason (기권·시간 초과·연결 끊김) and either the game review or — without a 기보 — the result sheet.
+ */
+export function RecentMatches({ records, solo = [], server = null, signedIn = false, recovery }: { records: MatchRecord[]; solo?: readonly SoloRecord[]; server?: string | null; signedIn?: boolean; recovery?: readonly MatchRecord[] }) {
+  const feed = useMemo(() => buildFeed(records, solo, 6), [records, solo]);
+  const ctx = useMemo(() => ({ server, signedIn, records: recovery ?? records }), [server, signedIn, recovery, records]);
   return (
     <section className="profile-card profile-latest" aria-label="최근 경기">
       <h2><Dices size={17} aria-hidden="true" /> 최근 경기</h2>
-      {recent.length === 0 ? <p className="profile-empty">최근 경기가 없어요.</p> : (
+      {feed.length === 0 ? <p className="profile-empty">최근 경기가 없어요.</p> : (
         <ol className="profile-matches">
-          {recent.map((r) => (
-            <li key={r.recordId} className={"result-" + r.outcome}>
-              <strong className="profile-outcome" aria-label={outcomeText[r.outcome] === "승" ? "승리" : outcomeText[r.outcome] === "패" ? "패배" : "무승부"}>{outcomeText[r.outcome]}</strong>
-              <span className="profile-match-main">
-                <span className="profile-score-line"><b>{r.score}</b><i>:</i><b>{r.opponent.score}</b> <small>vs {r.opponent.name}</small></span>
-                <small>{r.mode === "online" ? (r.field ? `${r.field.players}인 온라인 · ${r.field.rank}위` : "온라인") : `AI${r.aiLevel ? " · " + r.aiLevel : ""}`} · {date(r.endedAt)} · {r.verification === "server-verified" ? "서버 기록" : "기기 기록"}</small>
-              </span>
-            </li>
-          ))}
+          {feed.map((item) => <MatchRow key={item.type + item.record.recordId} item={item} ctx={ctx} />)}
         </ol>
       )}
-      <a className="text-button" href="#records">전체 기록과 게임 리뷰 보기</a>
+      <a className="text-button profile-more" href="#records">전체 기록과 게임 리뷰 보기 <ChevronRight size={14} aria-hidden="true" /></a>
     </section>
   );
 }
@@ -156,16 +232,53 @@ export function usePinnedAchievements(earned: string[], store: PinStore = localP
   return { pins: valid, toggle, synced, error };
 }
 
-/** Three fixed slots + the achievements to choose from; "미리보기" shows what the header will say. */
+const GROUP_LABEL: Record<string, string> = { cumulative: "누적", skill: "실력", luck: "행운", collection: "수집", special: "특별" };
+
+/** 대표 업적 as icon tiles (header of the profile and the achievements card). Read-only. */
+export function PinnedAchievements({ pins, compact = false }: { pins: string[]; compact?: boolean }) {
+  if (compact && pins.length === 0) return null;
+  return (
+    <ol className={"profile-pins" + (compact ? " compact" : "")} aria-label="대표 업적">
+      {Array.from({ length: compact ? pins.length : MAX_PINS }, (_, i) => {
+        const a = pins[i] ? achievementById(pins[i]) : null;
+        if (!a) return <li key={i} className="empty"><span>비어 있음</span></li>;
+        const Icon = achievementIcon(a.id);
+        return (
+          <li key={a.id} className={"filled group-" + a.group}>
+            <span className="profile-pin-icon" aria-hidden="true"><Icon size={compact ? 14 : 20} /></span>
+            <span className="profile-pin-label">{a.label}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/**
+ * 업적 (PROFILE, D-267): overall progress, progress per group and the 3 대표 업적. Choosing them belongs to
+ * the 업적 page (achievements track); until that page has its picker the old editor stays here, folded.
+ */
 export function Achievements({ earned, pins, toggle, synced = false, error = "" }: { earned: string[]; pins: string[]; toggle: (id: string) => void; synced?: boolean; error?: string }) {
   const list = earned.map((id) => achievementById(id)).filter((a): a is NonNullable<typeof a> => !!a);
+  const shown = ACHIEVEMENTS.filter((a) => !a.hidden || earned.includes(a.id));
+  const done = shown.filter((a) => earned.includes(a.id)).length;
+  const groups = (["cumulative", "skill", "luck", "collection"] as const).map((g) => {
+    const all = shown.filter((a) => a.group === g);
+    return { g, total: all.length, have: all.filter((a) => earned.includes(a.id)).length };
+  });
   return (
     <section className="profile-card profile-achievements" aria-label="업적">
-      <h2><Award size={17} aria-hidden="true" /> 업적 <small>{list.length}개 달성</small></h2>
-      {list.length === 0 ? <p className="profile-empty">달성한 업적이 아직 없어요. 로그인 후 온라인 경기에서 달성돼요.</p> : (
-        <>
-          <h3>대표 업적 <small className="profile-fine">{pins.length}/{MAX_PINS} · {synced ? "계정에 저장돼요 · 프로필에 표시" : "이 기기에 저장돼요"}</small></h3>
-          {error && <p className="error-message" role="alert">{error}</p>}
+      <h2><Award size={17} aria-hidden="true" /> 업적 <small>{done} / {shown.length} 달성</small></h2>
+      <span className="profile-progress" role="progressbar" aria-label="업적 달성률" aria-valuemin={0} aria-valuemax={shown.length} aria-valuenow={done}><i style={{ width: `${shown.length ? (done / shown.length) * 100 : 0}%` }} /></span>
+      <ul className="profile-ach-groups">
+        {groups.map((r) => <li key={r.g}><span>{GROUP_LABEL[r.g]}</span><b>{r.have}<small>/{r.total}</small></b></li>)}
+      </ul>
+      <h3>대표 업적 <small className="profile-fine">{pins.length}/{MAX_PINS} · {synced ? "계정에 저장" : "이 기기에 저장"}</small></h3>
+      {error && <p className="error-message" role="alert">{error}</p>}
+      <PinnedAchievements pins={pins} />
+      {list.length === 0 ? <p className="profile-empty">달성한 업적이 아직 없어요. 경기를 끝내면 업적이 쌓여요.</p> : (
+        <details className="profile-pin-editor">
+          <summary>대표 업적 고르기</summary>
           <ol className="pin-slots" aria-label="대표 업적 슬롯">
             {Array.from({ length: MAX_PINS }, (_, i) => {
               const a = pins[i] ? achievementById(pins[i]) : null;
@@ -178,19 +291,21 @@ export function Achievements({ earned, pins, toggle, synced = false, error = "" 
               );
             })}
           </ol>
-          <h3>달성한 업적에서 고르기</h3>
           <ul className="profile-badges">
-            {list.map((a) => (
-              <li key={a.id}>
-                <button type="button" className={"profile-badge" + (pins.includes(a.id) ? " pinned" : "")} aria-pressed={pins.includes(a.id)} onClick={() => toggle(a.id)}>
-                  <Medal size={14} aria-hidden="true" /> {a.label} {pins.includes(a.id) && <Pin size={12} aria-label="대표" />}
-                </button>
-              </li>
-            ))}
+            {list.map((a) => {
+              const Icon = achievementIcon(a.id);
+              return (
+                <li key={a.id}>
+                  <button type="button" className={"profile-badge" + (pins.includes(a.id) ? " pinned" : "")} aria-pressed={pins.includes(a.id)} onClick={() => toggle(a.id)}>
+                    <Icon size={14} aria-hidden="true" /> {a.label} {pins.includes(a.id) && <Pin size={12} aria-label="대표" />}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
-          <p className="profile-fine">고른 업적은 이 화면의 프로필 위쪽에 보여요. 다른 사람에게 보이게 하는 기능은 서버 저장이 필요해 준비 중이에요.</p>
-        </>
+        </details>
       )}
+      <a className="text-button profile-more" href="#achievements">업적 전체 보기 <ChevronRight size={14} aria-hidden="true" /></a>
     </section>
   );
 }
@@ -243,6 +358,9 @@ export function CollectionProgress({ snapshot }: { snapshot: Snapshot | null }) 
   const total = rows.reduce((a, r) => a + r.total, 0), have = rows.reduce((a, r) => a + r.have, 0);
   const upgraded = (snapshot?.inventory ?? []).filter((i) => i.level > 1).length;
   const maxed = (snapshot?.inventory ?? []).filter((i) => { const it = itemById(i.id); return !!it && it.maxLevel > 1 && i.level >= it.maxLevel; }).length;
+  // Most collected first; untouched themes last, in the catalogue order.
+  const themes = COLLECTIONS.map((c, i) => ({ c, i, p: collectionProgress(c, owned), items: collectionItems(c) }))
+    .sort((x, y) => (y.p.total ? y.p.have / y.p.total : 0) - (x.p.total ? x.p.have / x.p.total : 0) || x.i - y.i);
   return (
     <section className="profile-card profile-collection" aria-label="수집 현황">
       <h2><LayoutGrid size={17} aria-hidden="true" /> 수집 현황 <small>{snapshot ? `${have} / ${total}` : "로그인 필요"}</small></h2>
@@ -262,17 +380,26 @@ export function CollectionProgress({ snapshot }: { snapshot: Snapshot | null }) 
               </li>
             ))}
           </ul>
-          <h3>테마 컬렉션</h3>
+          <h3>테마 컬렉션 <small className="profile-fine">{themes.filter((t) => t.p.have === t.p.total).length}/{themes.length} 완성</small></h3>
           <ul className="profile-themes">
-            {COLLECTIONS.map((c) => {
-              const p = collectionProgress(c, owned);
-              return (
-                <li key={c.id} className={p.have === p.total ? "complete" : p.have ? "" : "empty"} style={{ "--col": c.color } as React.CSSProperties} title={c.synergy}>
-                  <span>{c.name}</span>
-                  <small>{p.have}/{p.total}{p.synergyReady ? " · 시너지" : ""}</small>
-                </li>
-              );
-            })}
+            {themes.map(({ c, p, items }) => (
+              <li key={c.id} className={"profile-theme" + (p.have === p.total ? " complete" : p.have ? "" : " empty")} style={{ "--col": c.color } as React.CSSProperties}>
+                <div className="profile-theme-head">
+                  <strong>{c.name}</strong>
+                  {p.have === p.total ? <span className="profile-theme-done"><Check size={12} aria-hidden="true" /> 완성</span> : <small>{p.have}/{p.total}</small>}
+                </div>
+                <span className="profile-progress theme" role="progressbar" aria-label={`${c.name} 컬렉션 수집률`} aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={p.have}><i style={{ width: `${p.total ? (p.have / p.total) * 100 : 0}%` }} /></span>
+                <ul className="profile-theme-items" aria-label={`${c.name} 컬렉션 아이템`}>
+                  {items.map((it) => (
+                    <li key={it.id} className={owned.has(it.id) ? "owned" : "missing"} title={`${it.name}${owned.has(it.id) ? "" : " (미보유)"}`}>
+                      <ItemThumb item={it} size={40} />
+                      <span className="sr-only">{it.name} {owned.has(it.id) ? "보유" : "미보유"}</span>
+                    </li>
+                  ))}
+                </ul>
+                {p.synergyReady && <small className="profile-theme-synergy"><Sparkles size={11} aria-hidden="true" /> 시너지 사용 가능</small>}
+              </li>
+            ))}
           </ul>
           {seasonal.length > 0 && (
             <p className="profile-limited"><b>기간 한정</b> {seasonal.map((i) => `${i.name}${i.season ? ` (${SEASONS[i.season].name})` : ""}`).join(", ")}</p>
