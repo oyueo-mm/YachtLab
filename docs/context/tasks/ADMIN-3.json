@@ -7,30 +7,31 @@
   "status": "in_progress",
   "thread": "관리자 지급·교환 코드 제한 개편",
   "branch": "claude/project-thread-f1v7rg",
-  "prs": [],
-  "head": "55480bac",
-  "last_success_step": "AR-2·무제한 코드·총 발행량 재확인·캠페인 총량 상한 구현, vitest 전체 통과",
+  "prs": [
+    239
+  ],
+  "head": "3bfc94ba",
+  "last_success_step": "PR #239 독립 검증 통과(Critical·High 없음), Low L-1~L-3 반영, vitest 전체 통과",
   "tests": [
     {
-      "name": "vitest 전체(161 files, 1470 pass, 3 skip) — admin3 8개 포함",
+      "name": "vitest 전체(161 files, 1472 pass, 3 skip) — admin3 10개",
       "result": "pass",
-      "sha": "55480bac"
+      "sha": "3bfc94ba"
     },
     {
-      "name": "npm run build·build:admin-ui·tsc(worker)",
+      "name": "npm run build·build:admin-ui·tsc(worker)·policy-gate",
       "result": "pass",
-      "sha": "55480bac"
+      "sha": "3bfc94ba"
     },
     {
-      "name": "policy-gate(grants 지문·AR-2 proposed)",
+      "name": "독립 검증(검증 스레드) 7개 항목 OK, Low 3건",
       "result": "pass",
-      "sha": "55480bac"
+      "sha": "3371c83d"
     }
   ],
   "depends_on": [],
   "remaining": [
     "트랙 A(운영 배포 복구·실서비스 검증, 병합 스레드) 완료 전 병합·배포 금지(OWNER 23:36Z)",
-    "독립 검증",
     "트랙 A 완료 확인 후 병합 스레드 인계(수동 배포: grants.ts·ADMIN_REWARD_POLICY 변경)",
     "(ADMIN-2에서 이월) D-234: 일반 회원 토큰 공유 github.io origin — 미확정 보안 개선 항목"
   ],
@@ -69,13 +70,11 @@
     }
   ],
   "next_steps": [
-    "PR 생성(병합 보류)",
-    "독립 검증 요청",
-    "트랙 A 완료 후 병합 스레드 인계"
+    "트랙 A 완료 확인 후 병합 스레드 인계(수동 배포)"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T23:48:40Z"
+  "updated_at": "2026-11-29T23:54:31Z"
 }
