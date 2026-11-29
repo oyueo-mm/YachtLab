@@ -1,6 +1,8 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { DEFAULT_LOADOUT, publicLook } from "../../src/economy/live/catalog";
 import { pickOption } from "./helpers";
+import { drawOdds } from "../../src/economy/live/draw";
+import { formatChance, oddsView } from "../../src/shell/draw/odds-view";
 
 /**
  * UI-2 (2026-11-28) shop / draw / inventory redesign. The server is a small in-memory mock (same shape as
@@ -216,6 +218,53 @@ test("뽑기: 독립 화면에 비용·횟수·등급별 확률, 결과 공개�
   await expect(result).toContainText("민트");
   await expect(result).toContainText("이미 보유 · 25코인으로 지급");
   await expect(result).toHaveClass(/duplicate/);
+  expect(await noOverflow(page)).toBe(true);
+});
+
+test("뽑기 확률·기록(DRAW-UI): 기본 화면은 등급 그래프만, 족보·판정 순서·상품별 확률은 상세, 기록은 버튼 (표시값 = drawOdds)", async ({ page }) => {
+  const acc = account();
+  await page.addInitScript((s) => localStorage.setItem("yachtlab.session.v1", s), session("a"));
+  const at = Date.parse("2026-12-10T12:00:00+09:00");
+  const history = [{ requestId: "r-1", pool: "standard", at, hand: "yacht", dice: [6, 6, 6, 6, 6], itemId: "dice.mint", duplicateCoins: 0, cost: 250 },
+    { requestId: "r-0", pool: "standard", at: at - 60_000, hand: "pair", dice: [3, 3, 5, 1, 6], itemId: "dice.mint", duplicateCoins: 25, cost: 250 }];
+  await page.route(SERVER + "/**", async (route) => {
+    if (!route.request().url().endsWith("/api/me/shop/draw") || route.request().method() === "OPTIONS") return acc.handle(route);
+    return route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { snapshot: acc.snap, draw: { now: at, remaining: 3, history, odds: { standard: drawOdds("standard").version } } } });
+  });
+  await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
+  const view = oddsView("standard");
+  const bars = page.getByRole("list", { name: "등급별 확률" });
+  for (const t of view.tiers) await expect(bars.locator(`li[data-tier="${t.tier}"]`)).toContainText(formatChance(t.chance));
+  // no combination counts or fractions on the main screen
+  await expect(page.locator(".draw-panel")).not.toContainText("족보와 상품별 확률");
+  await expect(page.getByText(/\/7,?776/).first()).toBeHidden();
+  await expect(page.locator(".draw-history li").first()).toBeHidden();
+  expect(await noOverflow(page)).toBe(true);
+
+  await page.getByRole("button", { name: "확률 상세" }).click();
+  const sheet = page.getByRole("dialog", { name: "뽑기 확률 상세" });
+  await expect(sheet).toBeVisible();
+  const items = view.tiers.flatMap((t) => t.items);
+  await expect(sheet.locator("tbody tr[data-item]")).toHaveCount(items.length);
+  for (const item of items) await expect(sheet.locator(`tr[data-item="${item.id}"] td`).last()).toHaveText(formatChance(item.chance));
+  await expect(sheet).toContainText(view.version);
+  await sheet.getByRole("tab", { name: "족보·판정 순서" }).click();
+  const rows = sheet.locator("tr[data-hand]");
+  await expect(rows).toHaveCount(9);
+  await expect(rows.first()).toContainText("요트");
+  await expect(rows.first()).toContainText("6/7,776");
+  await expect(rows.first()).toContainText("0.077%");
+  expect(await noOverflow(page)).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+
+  await page.getByRole("button", { name: "최근 뽑기 기록" }).click();
+  const log = page.getByRole("dialog", { name: "최근 뽑기 기록" });
+  await expect(log.locator("li")).toHaveCount(2);
+  await expect(log.locator("li").first()).toContainText("민트");
+  await expect(log.locator("li").first()).toContainText("새 상품");
+  await expect(log.locator("li").first()).toContainText("요트");
+  await expect(log.locator("li").nth(1)).toContainText("중복 +25코인");
   expect(await noOverflow(page)).toBe(true);
 });
 

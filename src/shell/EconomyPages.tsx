@@ -1,7 +1,8 @@
 import { useActivityDialog } from "./activity-visible";
 import { Select } from "../ui/kit";
 import ShopRail from "./ShopRail";
-import DrawPanel, { DrawIntro, DrawOdds } from "./DrawPanel";
+import DrawPanel from "./DrawPanel";
+import { DrawOddsCard } from "./draw/DrawOddsViews";
 import { SEASONS, seasonActive, seasonUpcoming, remainingText } from "../economy/live/seasons";
 import { COLLECTIONS, collectionProgress, collectionsOf, synergyOf } from "../economy/live/collections";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -350,9 +351,9 @@ const SHOP_STEPS = (member: boolean): CoachStep[] => [
 /** Draw tour: cost, odds, duplicates, result. It explains; it never encourages repeated draws. */
 const DRAW_STEPS = (member: boolean): CoachStep[] => [
   { target: member ? ".draw-controls" : ".draw-odds", title: "비용과 횟수", body: `한 번에 ${DRAW_COST}코인, 하루 ${DRAW_DAILY_LIMIT}회까지예요(매일 00:00 초기화). 뽑기 전에 확인 창이 한 번 더 나와요.` },
-  { target: ".draw-odds", title: "족보로 정해지는 등급과 확률", body: "주사위 5개를 한 번 굴린 족보가 등급을 정해요. 7,776가지 조합 전체에서 계산한 족보별·등급별·상품별 확률을 여기서 모두 볼 수 있어요." },
+  { target: ".draw-odds", title: "족보로 정해지는 등급과 확률", body: "주사위 5개를 한 번 굴린 족보가 등급을 정해요. 7,776가지 경우를 모두 세어 계산한 등급별 확률은 여기 그래프로, 족보별·상품별 확률과 판정 순서는 ‘확률 상세’에서 볼 수 있어요." },
   { target: member ? ".draw-panel .econ-note" : ".draw-odds", title: "중복 상품", body: `이미 가진 상품이 나오면 ${DUPLICATE_COINS}코인으로 돌려받아요. 같은 상품을 두 개 가질 수는 없어요.` },
-  { target: member ? ".draw-panel .stage-board" : ".draw-odds", title: "결과 확인", body: "주사위가 멈추면 받은 상품과 족보가 표시되고 최근 뽑기 기록에 남아요. 서버가 결과를 정하고, 화면 연출은 결과를 보여 줄 뿐이에요." },
+  { target: member ? ".draw-panel .stage-board" : ".draw-odds", title: "결과 확인", body: "주사위가 멈추면 받은 상품과 족보가 표시되고 ‘기록’ 버튼의 최근 뽑기 기록에 남아요. 서버가 결과를 정하고, 화면 연출은 결과를 보여 줄 뿐이에요." },
 ];
 
 const HUB_TITLE = { shop: "상점", draw: "뽑기", inventory: "인벤토리" } as const;
@@ -398,8 +399,7 @@ function GuestDraw({ server, go }: { server: string | null; go: Go }) {
   const [ask, setAsk] = useState(false);
   return (
     <div className="draw-panel draw-guest" role="tabpanel" aria-label="뽑기 확률">
-      <DrawIntro />
-      <DrawOdds pool="standard" />
+      <DrawOddsCard pool="standard" />
       <p className="login-prompt-actions">
         <button type="button" className="primary" onClick={() => setAsk(true)}>뽑기</button>
       </p>

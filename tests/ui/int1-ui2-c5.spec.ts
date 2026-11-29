@@ -78,7 +78,8 @@ test("C5 장기 활동 칭호 3종은 상점에서 '업적 보상'으로만 보�
   await expect(d.getByRole("button", { name: /구매/ })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
-  await page.getByText("족보와 상품별 확률", { exact: true }).click();
-  await expect(page.locator(".draw-odds")).not.toContainText("한 달 항해사");
+  await page.getByRole("button", { name: "확률 상세" }).click();
+  await expect(page.getByRole("dialog", { name: "뽑기 확률 상세" }).locator("tbody tr[data-item]").first()).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "뽑기 확률 상세" })).not.toContainText("한 달 항해사");
   expect(s.bodies.filter((b) => b.path !== "/api/me/economy")).toEqual([]);
 });
