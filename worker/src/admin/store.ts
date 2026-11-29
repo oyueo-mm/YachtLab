@@ -80,7 +80,8 @@ export type ActivityReport = {
  *  - appeals of a deleted account lose their text at deletion; reports it filed lose the reporter id.
  */
 export const RETENTION = {
-  closedRecordMs: 365 * DAY_MS, permanentSanctionMs: 365 * DAY_MS, reauthTicketMs: 2 * 60_000,
+  closedRecordMs: 366 * DAY_MS, // "1 year" (R11·R12) incl. a leap day; permanentSanctionMs is an upper bound, so 365 stays
+  permanentSanctionMs: 365 * DAY_MS, reauthTicketMs: 2 * 60_000,
   // NEXT-1 retention policy (docs/operations/NEXT-1-RETENTION-POLICY.md, OWNER 2026-11-29: recommended periods by default).
   // "One year" is 366 days and "two years" 731 so a leap year never makes a period shorter than the calendar one.
   auditMs: 731 * DAY_MS, // R7 admin actions (>= the 1-year access-record minimum of the safeguards standard)

@@ -236,6 +236,7 @@ describe("NEXT-1 보존 정책 권장안(R4·R6·R7·R8·R11·R12)", () => {
   it("감사 로그 보존 기간은 접속기록 법정 최소(1년)보다 짧지 않다", () => {
     expect(RETENTION.auditMs).toBeGreaterThanOrEqual(365 * DAY_MS);
     expect(RETENTION.auditProbeMs).toBeGreaterThanOrEqual(365 * DAY_MS);
+    expect(RETENTION.closedRecordMs).toBeGreaterThanOrEqual(366 * DAY_MS); // R11·R12 "1 year" incl. a leap day (verification note)
   });
   it("끝난 제재라도 처리되지 않은 이의제기(submitted·reviewing)가 있으면 제재와 이의제기를 모두 남긴다(검증 H-1)", () => {
     const c = core();
