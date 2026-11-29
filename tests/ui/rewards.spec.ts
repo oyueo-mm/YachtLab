@@ -71,7 +71,10 @@ test("출석·연속 활동·주간 연승·보상함을 서버 값으로 보여
   await expect(cells).toHaveCount(7);
   await expect(cells.nth(6)).toContainText("60");
   await expect(page.getByText("현재 5일 · 최고 9일 · 이번 주 휴식 1/1")).toBeVisible();
-  await expect(page.getByRole("list", { name: "연속 활동 이정표" })).toContainText("칭호 「한 달 항해사」");
+  // the next milestones stay on screen; the far-future ones (30일 칭호 …) are folded under "전체 이정표" (D-255)
+  await expect(page.getByRole("list", { name: "연속 활동 이정표" })).toContainText("14일");
+  await page.getByText(/전체 이정표 7개/).click();
+  await expect(page.getByRole("list", { name: "전체 연속 활동 이정표" })).toContainText("칭호 「한 달 항해사」");
   await expect(page.getByText("현재 4연승 · 최고 4연승 · 받은 15/50코인")).toBeVisible();
   await page.getByRole("button", { name: /오늘 출석 받기 · 15코인/ }).click();
   await expect(page.getByRole("status").filter({ hasText: "15코인을(를) 받았어요." })).toBeVisible();
