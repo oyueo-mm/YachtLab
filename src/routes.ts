@@ -12,6 +12,7 @@ export const routes: Record<Route, { title: string; shell: Shell; tier: "core" |
   home: { title: "온라인 요트다이스", shell: "lobby", tier: "core" },
   tutorial: { title: "튜토리얼", shell: "page", tier: "core" },
   practice: { title: "한 차례 연습하기", shell: "page", tier: "core" },
+  // Legacy alias only (D-316): #offline opens home, nothing renders this route.
   offline: { title: "오프라인 대전", shell: "page", tier: "core" },
   online: { title: "온라인 대전", shell: "page", tier: "core" },
   "online-room": { title: "온라인 대전", shell: "game", tier: "core" },
@@ -53,6 +54,8 @@ export const labTools = ["watch", "tournament", "analysis", "dice-lab", "economy
 export const isRoute = (value: string): value is Route => Object.prototype.hasOwnProperty.call(routes, value);
 export const currentRoute = (): Route => {
   const id = location.hash.slice(1);
+  // D-316: the old offline chooser (#offline) duplicated the home mode cards; old links open home.
+  if (id === "offline") return "home";
   if (id !== "tutorial" && isRoute(id)) return id;
   // ADMIN-1: return from the Google re-authentication (the console consumes and removes the ticket)
   if (id.startsWith("admin-reauth=") || id.startsWith("admin-reauth-error=")) return "admin";

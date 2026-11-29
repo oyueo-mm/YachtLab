@@ -1,5 +1,6 @@
 import { useContext, useState, type ComponentType } from "react";
 import { ActivityVisible } from "../shell/activity-visible";
+import { useBackDismiss } from "../shell/nav-history";
 import type { ReviewSource } from "./sources";
 
 type DialogProps = { source: ReviewSource; close: () => void; position: { current: number } };
@@ -18,6 +19,8 @@ export default function ReviewLauncher({ source, label = "게임 리뷰", classN
     const y = scroll.y;
     requestAnimationFrame(() => { if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); });
   };
+  // BUG-NAV (D-317): the browser / phone back closes the review and stays on the page under it.
+  useBackDismiss(close, !!opened);
   async function show() {
     scroll.y = window.scrollY;
     setLoading(true);
