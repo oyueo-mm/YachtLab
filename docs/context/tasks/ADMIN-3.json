@@ -1,0 +1,81 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ADMIN-3",
+  "goal": "관리자 지급·교환 코드 제한 개편: 운영자 자율성 최대화(금액·대상 결정), 패스키·재인증·감사·중복 지급 방지·기술 상한·비상 정지 유지, 교환 코드 계정별 기본 1회, 무제한·대량 지급은 총 발행량 확인과 명시적 재확인",
+  "cycle": "NEXT-3",
+  "track": "ADMIN",
+  "status": "in_progress",
+  "thread": "관리자 지급·교환 코드 제한 개편",
+  "branch": "claude/project-thread-f1v7rg",
+  "prs": [],
+  "head": "55480bac",
+  "last_success_step": "AR-2·무제한 코드·총 발행량 재확인·캠페인 총량 상한 구현, vitest 전체 통과",
+  "tests": [
+    {
+      "name": "vitest 전체(161 files, 1470 pass, 3 skip) — admin3 8개 포함",
+      "result": "pass",
+      "sha": "55480bac"
+    },
+    {
+      "name": "npm run build·build:admin-ui·tsc(worker)",
+      "result": "pass",
+      "sha": "55480bac"
+    },
+    {
+      "name": "policy-gate(grants 지문·AR-2 proposed)",
+      "result": "pass",
+      "sha": "55480bac"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "트랙 A(운영 배포 복구·실서비스 검증, 병합 스레드) 완료 전 병합·배포 금지(OWNER 23:36Z)",
+    "독립 검증",
+    "트랙 A 완료 확인 후 병합 스레드 인계(수동 배포: grants.ts·ADMIN_REWARD_POLICY 변경)",
+    "(ADMIN-2에서 이월) D-234: 일반 회원 토큰 공유 github.io origin — 미확정 보안 개선 항목"
+  ],
+  "decisions": [
+    {
+      "what": "지급 정책 AR-2 신설: 1회 상한은 AR-1과 같음(운영 2,000코인·100보석), 전체·세그먼트 대상도 개인 상한까지, 계정별 30일 안전망 운영 20,000·1,000·30건, 교환 코드 10,000·500·30건. AR-1 버전으로 발행된 지급·코드는 AR-1 상한 유지",
+      "why": "OWNER: 운영자 자율성 최대 + 기술적 안전 상한 유지. 1회 상한은 오입력(0 하나 더) 방지용 기술 상한으로 남기고, 30일 상한은 예산이 아닌 이상 탐지 안전망으로 넓힘",
+      "ref": "ADMIN-3(제안)"
+    },
+    {
+      "what": "한 캠페인 총량 기술 상한 코인 5,000,000·보석 250,000, 승인 시점 대상 수(recipientCap)로 실제 지급 수 고정",
+      "why": "전체 대상 지급이 회원 증가로 승인 후 커지지 않게, 오입력 피해 상한",
+      "ref": "ADMIN-3(제안)"
+    },
+    {
+      "what": "교환 코드: 전체 사용 횟수 1~100,000 또는 무제한(저장값 0), 계정별 1~10회·기본 1회, 계정별 무제한은 허용 안 함",
+      "why": "OWNER 기본 1회 유지 지시. 계정별 무제한이면 한 계정이 무한 발행 가능 → 기술 상한 위반",
+      "ref": "ADMIN-3(제안)"
+    },
+    {
+      "what": "대량 지급(세그먼트·전체·개별 21명 이상)과 큰 코드(전체 101회 이상·무제한) 승인은 총 발행량(코인·보석 숫자) 또는 \"무제한\" 입력을 요구, 두 승인 방식 모두. 틀리면 CONFIRM_ISSUANCE·감사 refused",
+      "why": "OWNER: 무제한·대량 지급 시 총 발행량 확인과 명시적 재확인",
+      "ref": "ADMIN-3(제안)"
+    },
+    {
+      "what": "단일 운영자 본인 승인: 크기 제한(개별 20명·코드 100회) 삭제, 하루 3건→10건, 10분 대기·초안 뒤 패스키 재확인·30일 초과 제재 제한 유지",
+      "why": "크기 제한은 총 발행량 재확인으로 대체(자율성), 남용 속도 제한은 일일 예산으로 유지",
+      "ref": "ADMIN-3(제안)"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "grants 지문·ADMIN_REWARD_POLICY=AR-2",
+      "state": "pending",
+      "ref": "proposed 기록, 수동 배포 승인 클릭으로 확정(D-219)"
+    }
+  ],
+  "next_steps": [
+    "PR 생성(병합 보류)",
+    "독립 검증 요청",
+    "트랙 A 완료 후 병합 스레드 인계"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-29T23:48:40Z"
+}

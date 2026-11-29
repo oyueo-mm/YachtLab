@@ -48,6 +48,13 @@
         "date": "2026-11-29",
         "by": "claude",
         "ref": "Proposed by Claude (D-219): Owner adopted ECONOMY-2 package BAL (\"균형 상향 (추천)\") on decision card cmsg_012b5mPN1bhJJ1JNbsYDmRxe6vzmsZ7r1ZJBLGdaoW5vNw, 2026-11-29T15:46:17Z, for the package report https://claude.ai/artifact/QckQJVkP5yxVPWZCgsF9Bh (research commit 7bade60, docs/economy/ECONOMY-2-RESEARCH.md; D-330~335, D-220). Grant engine with the AR-1 admin reward policy: APPROVED_SOURCES = C5-CORE + operator, redeem-code, suggestion; per grant operator 2000 coins / 100 gems, redeem code 1000 / 50, suggestion 2000 / 50, mass gift 300 / 10; 30-day per-account caps operator 5000 / 200 / 10 grants, redeem code 1500 / 60 / 5, suggestion 3000 / 50 / 1. Admin payouts still need ADMIN_WRITES and ADMIN_REWARD_POLICY=AR-1. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint"
+      },
+      {
+        "fingerprint": "114e65e6f7f2aae8817e4f069e7b6687a4bd0cfff44a11d76deeeef59cdae992",
+        "status": "proposed",
+        "date": "2026-11-29",
+        "by": "claude",
+        "ref": "Proposed by Claude (D-219): Owner ordered ADMIN-3, a rework of admin grants and redeem-code limits that maximizes operator autonomy while keeping passkey re-auth, audit log, duplicate-grant prevention, technical safety caps and the kill switch; per-account code uses default to 1, unlimited codes and bulk grants need the total issuance checked and re-confirmed (owner message cmsg_012b5mPN1bhJJ1JNbsYDmRxe9rkoL2VFZFxfx9rRUE3R1D, 2026-11-29T23:36Z). Grant engine with admin reward policies AR-1 (unchanged, still applies to grants carrying policyVersion AR-1) and AR-2: per grant operator 2000 coins / 100 gems / 1 item, redeem code 1000 / 50, suggestion 2000 / 50 (same as AR-1); mass gift = the individual cap 2000 / 100; 30-day per-account safety caps operator 20000 / 1000 / 30 grants, redeem code 10000 / 500 / 30, suggestion 3000 / 50 / 1. Console caps: one campaign at most 5,000,000 coins / 250,000 gems in total, codes up to 100,000 total uses or unlimited, 1-10 uses per account (default 1). Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint"
       }
     ],
     "retention": [
@@ -142,6 +149,13 @@
         "date": "2026-11-29",
         "by": "claude",
         "ref": "Proposed by Claude: Owner adopted ECONOMY-2 package BAL (\"균형 상향 (추천)\") on decision card cmsg_012b5mPN1bhJJ1JNbsYDmRxe6vzmsZ7r1ZJBLGdaoW5vNw, 2026-11-29T15:46:17Z, which includes the AR-1 admin reward policy (PR #217, D-336). Admin payouts still need ADMIN_WRITES on, which stays off until the owner's admin login test. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this value"
+      },
+      {
+        "value": "AR-2",
+        "status": "proposed",
+        "date": "2026-11-29",
+        "by": "claude",
+        "ref": "Proposed by Claude (D-219): Owner ordered ADMIN-3, a rework of admin grants and redeem-code limits that maximizes operator autonomy while keeping passkey re-auth, audit log, duplicate-grant prevention, technical safety caps and the kill switch; per-account code uses default to 1, unlimited codes and bulk grants need the total issuance checked and re-confirmed (owner message cmsg_012b5mPN1bhJJ1JNbsYDmRxe9rkoL2VFZFxfx9rRUE3R1D, 2026-11-29T23:36Z). Grant engine with admin reward policies AR-1 (unchanged, still applies to grants carrying policyVersion AR-1) and AR-2: per grant operator 2000 coins / 100 gems / 1 item, redeem code 1000 / 50, suggestion 2000 / 50 (same as AR-1); mass gift = the individual cap 2000 / 100; 30-day per-account safety caps operator 20000 / 1000 / 30 grants, redeem code 10000 / 500 / 30, suggestion 3000 / 50 / 1. Console caps: one campaign at most 5,000,000 coins / 250,000 gems in total, codes up to 100,000 total uses or unlimited, 1-10 uses per account (default 1). Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this value"
       }
     ],
     "GUEST_WALLET": [
