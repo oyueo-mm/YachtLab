@@ -22,16 +22,19 @@ import { appendFileSync } from "node:fs";
 export const ATTESTATION_DAYS = 30;
 export const CONFIRMED_TITLE = "Workers Free confirmed by the operator";
 const MANUAL_WORKFLOW = "deploy-online-worker.yml";
-const ACTIVE = new Set(["Trial", "Provisioned", "Paid", "AwaitingPayment"]);
+/** Only these states mean a subscription no longer bills (PR #171 verification F-1); any other or unknown state counts as active. */
+const ENDED = new Set(["Cancelled", "Expired"]);
 
 /** @param body the parsed JSON of GET /accounts/{id}/subscriptions */
 export function billingVerdict(body) {
   if (!body || body.success !== true || !Array.isArray(body.result)) return { ok: false, reason: "the subscriptions list could not be read" };
-  const workers = body.result.filter((s) => /WORKER/i.test(String(s?.rate_plan?.id ?? "")) && (s?.state === undefined || ACTIVE.has(s.state)));
+  const workers = body.result.filter((s) => /WORKER/i.test(String(s?.rate_plan?.id ?? "")) && !ENDED.has(s?.state));
   if (workers.length) return { ok: false, reason: `a Workers subscription is active (${workers.map((s) => `${s.rate_plan.id}${s.state ? ` ${s.state}` : ""}`).join(", ")})` };
   const malformed = body.result.filter((s) => typeof s?.rate_plan?.id !== "string");
   if (malformed.length) return { ok: false, reason: "a subscription without a rate plan id (unknown shape)" };
-  return { ok: true, reason: `no Workers subscription among ${body.result.length} account subscription(s)` };
+  // F-3: list every rate plan so the owner can compare the first machine check with the dashboard
+  const plans = body.result.map((s) => `${s.rate_plan.id}${s.state ? ` ${s.state}` : ""}`).join(", ") || "none";
+  return { ok: true, reason: `no active Workers subscription among ${body.result.length} account subscription(s) (rate plans: ${plans})` };
 }
 
 /**

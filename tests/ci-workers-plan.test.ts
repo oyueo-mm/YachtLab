@@ -14,6 +14,10 @@ describe("Workers Free confirmation (D-219)", () => {
     expect(billingVerdict({ success: true, result: [{ rate_plan: { id: "WORKERS_PAID" }, state: "Paid" }] })).toMatchObject({ ok: false });
     expect(billingVerdict({ success: true, result: [{ rate_plan: { id: "workers_paid" } }] }).ok).toBe(false);
     expect(billingVerdict({ success: true, result: [{ rate_plan: { id: "WORKERS_PAID" }, state: "Cancelled" }] }).ok).toBe(true);
+    expect(billingVerdict({ success: true, result: [{ rate_plan: { id: "WORKERS_PAID" }, state: "Expired" }] }).ok).toBe(true);
+    // F-1: any other or unknown state of a Workers plan is not "free"
+    for (const state of ["Failed", "Active", "Something", "AwaitingPayment", "Trial"]) expect(billingVerdict({ success: true, result: [{ rate_plan: { id: "workers_paid" }, state }] }).ok, state).toBe(false);
+    expect(billingVerdict({ success: true, result: [{ rate_plan: { id: "CF_FREE" }, state: "Paid" }] }).reason).toContain("CF_FREE Paid");
     // unknown shapes and errors are never "confirmed"
     for (const bad of [null, {}, { success: false, result: [] }, { success: true }, { success: true, result: [{ state: "Paid" }] }]) expect(billingVerdict(bad).ok).toBe(false);
   });
@@ -47,7 +51,8 @@ describe("Workers Free confirmation (D-219)", () => {
     const wf = readFileSync(join(ROOT, ".github/workflows/deploy-online-worker.yml"), "utf8");
     expect(wf).toContain(CONFIRMED_TITLE);
     expect(wf).toContain("node scripts/ci/workers-plan.mjs attestation");
-    expect(wf).toMatch(/Check Workers Free with the read-only billing token\n\s+if: vars\.WORKER_BILLING_CHECK == 'on'/);
+    expect(wf).toMatch(/Check Workers Free with the read-only billing token\n(\s+#.*\n)?\s+if: needs\.verify\.outputs\.billing_check == 'required' \|\| vars\.WORKER_BILLING_CHECK == 'on'/);
+    expect(wf).toMatch(/verify:\n\s+runs-on: ubuntu-24.04\n\s+outputs:\n\s+billing_check: \$\{\{ steps\.free\.outputs\.billing_check \}\}/);
     expect(wf).not.toContain("inputs.free_plan_confirmed\n");
   });
 });

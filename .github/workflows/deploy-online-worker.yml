@@ -36,6 +36,8 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-24.04
+    outputs:
+      billing_check: ${{ steps.free.outputs.billing_check }}
     timeout-minutes: 20
     permissions:
       contents: read
@@ -67,14 +69,16 @@ jobs:
       # WORKER_BILLING_CHECK=on and the read-only billing token), or by an owner-approved confirmation of the last 30
       # days. Otherwise stop here, before the owner is asked to approve anything. Never assumed.
       - name: Workers Free confirmation
+        id: free
         env:
           FREE_PLAN: ${{ inputs.free_plan_confirmed }}
           BILLING_CHECK: ${{ vars.WORKER_BILLING_CHECK }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           if [ "$FREE_PLAN" = true ]; then
-            printf '### Workers Free (D-219)\n\n- Confirmed by the operator in this run (input). Not machine-checked.\n' >> "$GITHUB_STEP_SUMMARY"
+            printf '### Workers Free (D-219)\n\n- Confirmed by the operator in this run (input). Not machine-checked. Approving this run keeps the confirmation valid for 30 days (until %s).\n' "$(date -u -d '+30 days' +%Y-%m-%d)" >> "$GITHUB_STEP_SUMMARY"
           elif [ "$BILLING_CHECK" = on ]; then
+            echo "billing_check=required" >> "$GITHUB_OUTPUT"
             printf '### Workers Free (D-219)\n\n- The deploy job checks it with the read-only billing token before any write.\n' >> "$GITHUB_STEP_SUMMARY"
           else
             node scripts/ci/workers-plan.mjs attestation
@@ -164,7 +168,8 @@ jobs:
           echo "sha256=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).bundle.sha256)' "$RUNNER_TEMP/worker-release/release.json")" >> "$GITHUB_OUTPUT"
       # D-219: machine check of Workers Free, read-only, before any write (only when the owner configured it)
       - name: Check Workers Free with the read-only billing token
-        if: vars.WORKER_BILLING_CHECK == 'on'
+        # F-2: required when verify relied on it, even if the variable was switched off after the approval
+        if: needs.verify.outputs.billing_check == 'required' || vars.WORKER_BILLING_CHECK == 'on'
         env:
           CLOUDFLARE_BILLING_READ_TOKEN: ${{ secrets.CLOUDFLARE_BILLING_READ_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.WORKER_PRODUCTION_ACCOUNT_ID }}
