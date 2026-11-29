@@ -112,7 +112,15 @@
     ],
     "MAILBOX": [],
     "ADMIN_WRITES": [],
-    "ADMIN_REWARD_POLICY": [],
+    "ADMIN_REWARD_POLICY": [
+      {
+        "value": "AR-1",
+        "status": "proposed",
+        "date": "2026-11-29",
+        "by": "claude",
+        "ref": "Proposed by Claude: Owner adopted ECONOMY-2 package BAL (\"균형 상향 (추천)\") on decision card cmsg_012b5mPN1bhJJ1JNbsYDmRxe6vzmsZ7r1ZJBLGdaoW5vNw, 2026-11-29T15:46:17Z, which includes the AR-1 admin reward policy (PR #217, D-336). Admin payouts still need ADMIN_WRITES on, which stays off until the owner's admin login test. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this value"
+      }
+    ],
     "GUEST_WALLET": [
       {
         "value": "on",
