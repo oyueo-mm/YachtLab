@@ -107,7 +107,7 @@ export default function LocalGame({
     if (!active) return;
     try {
       const next = appendMultiAction(record.current!, action);
-      if (action.type === "score") announceScore(state.dice, action.category);
+      if (action.type === "score") announceScore(state.dice, action.category, { event: `${record.current!.metadata.id}:${record.current!.actions.length}`, owner: String(state.player), points: next.finalState.cards[state.player][action.category] });
       if (action.type === "score") setGameFeedback(current + " · " + categoryNames[action.category] + " " + (next.finalState.cards[state.player][action.category] ?? 0) + "점 기록");
       record.current = next;
       setState(next.finalState);
@@ -134,6 +134,8 @@ export default function LocalGame({
       setError(e instanceof Error ? e.message : String(e));
     }
   };
+  // Leaving the game: no record moment (or its timer) outlives this screen.
+  useEffect(() => clearScoreFx, []);
   /** Same setup, new game: new seed and replay; a random start order is drawn again. */
   const restart = () => {
     clearScoreFx();

@@ -116,7 +116,7 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
     try {
       const next = appendMultiAction(record.current!, action);
       if (action.type === "score") {
-        announceScore(state.dice, action.category);
+        announceScore(state.dice, action.category, { event: `${record.current!.metadata.id}:${record.current!.actions.length}`, owner: "0", points: next.finalState.cards[0][action.category] });
         setGameFeedback(categoryNames[action.category] + " " + (next.finalState.cards[0][action.category] ?? 0) + "점 기록");
       }
       record.current = next;
@@ -128,6 +128,8 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
       setError(e instanceof Error ? e.message : String(e));
     }
   };
+  // Leaving the game: no record moment (or its timer) outlives this screen.
+  useEffect(() => clearScoreFx, []);
   /** 즉시 재도전: a new seed, a new replay, the same screen. */
   const restart = () => {
     clearScoreFx();

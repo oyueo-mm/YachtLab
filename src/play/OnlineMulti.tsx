@@ -1,5 +1,6 @@
 import { useSettings } from "../settings";
 import { BonusMoments } from "../bonus-moment";
+import { useMomentOwner } from "../score-fx";
 import { MatchResultPanel } from "../match-result/MatchResultPanel";
 import { ReviewUnavailable } from "../match-result/ReviewUnavailable";
 import type { ResultInput } from "../match-result/model";
@@ -256,7 +257,9 @@ export function MultiTable(p: {
   const dicePlayer = simultaneous ? p.me : view.turn?.playerId ?? "";
   // Sequential: the table (board, dice skin, fx) follows the player on turn on every screen.
   // Simultaneous: everyone plays their own board, so each screen shows its own look.
-  const stageId = stagePlayer(view.turn?.playerId, p.me, simultaneous);
+  // A record moment keeps the recorder's table until it ends (NEXT-2 §7).
+  const momentOwner = useMomentOwner();
+  const stageId = (!simultaneous && momentOwner && players.some((x) => x.playerId === momentOwner) ? momentOwner : null) ?? stagePlayer(view.turn?.playerId, p.me, simultaneous);
   const stage = useStageLook(stageId ? p.looks[stageId] : undefined, stageId === p.me, p.looks[p.me]);
   const theme = stage.theme;
   const boardRef = useRef<HTMLElement | null>(null);
