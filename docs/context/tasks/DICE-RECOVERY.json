@@ -7,8 +7,8 @@
   "status": "review",
   "thread": "Fix dice vanishing and weak bounces",
   "branch": "claude/project-thread-imdf13",
-  "prs": [],
-  "head": "",
+  "prs": [226],
+  "head": "644a07d",
   "last_success_step": "에뮬레이션 재현(WebGL 컨텍스트 손실·복구 뒤 캔버스 공백), 수정, 새 UI 시험 6건·주사위 관련 UI 45건·단위 1409건 통과",
   "tests": [
     { "name": "tests/ui/dice-recovery.spec.ts (desktop, 6건; 컨텍스트 2건은 수정 전 main에서 실패 확인)", "result": "pass" },
