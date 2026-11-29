@@ -1,0 +1,29 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "MOBILE-HOME",
+  "goal": "MOBILE 2번: 모바일 홈을 시작 버튼 중심으로 압축(소개 비중 축소, SEO 문구 보존), 빠른 대전을 온라인 카드 안에 통합, 출석·퀘스트·보상함·업적 요약(서버 값, 꺼진 기능 숨김), 낮은 가로 화면 두 단 배치.",
+  "cycle": "NEXT-1",
+  "track": "MOBILE-HOME",
+  "status": "review",
+  "thread": "모바일 홈 화면 간결하게 개편",
+  "branch": "claude/project-thread-sd5kcd",
+  "prs": [],
+  "head": "ff44716d2bb24384490dc2585d32663898164899",
+  "last_success_step": "vite build, vitest, home-related Playwright specs passed locally",
+  "tests": [
+    { "name": "npm run build", "result": "pass", "sha": "ff44716d2bb24384490dc2585d32663898164899" },
+    { "name": "vitest (1203 passed, 3 skipped)", "result": "pass", "sha": "ff44716d2bb24384490dc2585d32663898164899" },
+    { "name": "playwright mobile-home (new), seo, ui1, game-flow, app, game-shell, responsive, redesign, pwa, a4-mobile, polish, rewards, match-rewards", "result": "pass", "sha": "ff44716d2bb24384490dc2585d32663898164899" }
+  ],
+  "depends_on": [],
+  "remaining": ["PR CI", "independent verification (모바일 회귀 검증 thread)", "merge after the main freeze is lifted", "Pages deploy"],
+  "decisions": [
+    { "what": "Online card becomes a group with quick match + full menu buttons of equal width; stretched ::after keeps whole-card tap", "why": "OWNER asked to fold quick match into the card; equal widths keep the layout still when the label changes", "ref": "D-243" },
+    { "what": "Home 'today' tiles read /api/me/rewards and the existing economy snapshot; off features render no tile", "why": "RETENTION is live; disabled features must not appear", "ref": "D-244" },
+    { "what": "Landscape (max-height 520px) home is two columns, CSS only", "why": "MOBILE common layout rule (PR #173); no remount on rotation", "ref": "D-245" }
+  ],
+  "approvals": [{ "item": "Pages-only UI change, auto merge/deploy", "state": "not_needed" }],
+  "next_steps": ["Open PR, request verification, merge when the coordinator lifts the main freeze"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-11-29T06:45:00Z"
+}
