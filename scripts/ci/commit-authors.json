@@ -1,0 +1,23 @@
+{
+  "$comment": "D-228: commit author/committer identities allowed on this repository. GitHub links a commit to whichever account has that email, so an unknown email can credit a stranger (91e424c8, 828c3a4e). The owner's personal address is kept as a SHA-256 hash only.",
+  "emails": [
+    "noreply@anthropic.com",
+    "noreply@github.com",
+    "41898282+github-actions[bot]@users.noreply.github.com"
+  ],
+  "emailSha256": [
+    "82929b631688428b438ed11740ab72f9170cedccf7e9672857a775aea8759971"
+  ],
+  "emailPatterns": [
+    "^217389123\\+oyueo-mm@users\\.noreply\\.github\\.com$"
+  ],
+  "historical": {
+    "$comment": "Already on main, kept as they are (no history rewrite, D-228). Reported but never fail a full-history audit.",
+    "91e424c887e75bad968ad87d7e250e1953b42e7e": "D-228 wrong identity from a shared worktree config (C3 session, 2026-11-27)",
+    "828c3a4e26b02c967e45e7b300537086384efd5a": "D-228 wrong identity from a shared worktree config (C3 session, 2026-11-27)"
+  },
+  "historicalEmails": {
+    "$comment": "Identities that existed before D-228 and are no longer used. Allowed only in --all audits, never in a new range.",
+    "codex@openai.com": "Codex work before D-146"
+  }
+}
