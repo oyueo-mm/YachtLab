@@ -115,8 +115,7 @@ test("백그라운드 중 정지, 화면 이동 후 정리 및 연구실 복귀"
 
 test("로비에서 오프라인 모드로 이동하면 시연 없이 게임 화면이 열린다", async ({ page }) => {
   await page.goto("");
-  await page.getByRole("button", { name: /오프라인 대전/ }).click();
-  await page.getByRole("button", { name: /사람 vs AI/ }).click();
+  await page.getByRole("button", { name: /AI 대전/ }).click();
   await page.getByRole("button", { name: "게임 시작" }).click();
   await expect(page.getByRole("button", { name: "주사위 굴리기" })).toBeVisible();
   await expect(page.locator(".home-demo")).toHaveCount(0);
