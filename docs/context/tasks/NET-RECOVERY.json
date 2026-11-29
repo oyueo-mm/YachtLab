@@ -1,0 +1,33 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NET-RECOVERY",
+  "goal": "떠난 사람의 재대결 요청이 신규 매칭을 막는 버그(BUG-REMATCH)와 기존 온라인 방 자동 복귀(ROOM-RECOVERY) — NEXT-2 ADDENDUM-3 P0",
+  "cycle": "NEXT-2",
+  "track": "NET-RECOVERY",
+  "status": "review",
+  "thread": "Fix rematch blocking and room recovery",
+  "branch": "claude/project-thread-9otnvx",
+  "prs": [],
+  "head": "7a703ec",
+  "last_success_step": "구현, 단위 1,418건·온라인 UI 회귀 71건·새 브라우저 시험 4건 통과(샌드박스, Playwright 에뮬레이션)",
+  "tests": [
+    { "name": "npm test 전체(workerd 통합 포함)", "result": "pass", "sha": "7a703ec" },
+    { "name": "tsc -b / worker tsconfig", "result": "pass", "sha": "7a703ec" },
+    { "name": "tests/online-rematch-recovery.test.ts(수정 전 main에서 4건 실패 = 재현)", "result": "pass", "sha": "7a703ec" },
+    { "name": "tests/ui/room-recovery.spec.ts desktop 4건(자동 복귀·닫힌 창 재대결·나가기·화면 이동)", "result": "pass", "sha": "7a703ec" },
+    { "name": "online·ghost-rooms·back-nav·online-entry·a3-rematch-records·multi-online·online-stability·match-rewards·a2-online·app UI", "result": "pass", "sha": "7a703ec" }
+  ],
+  "depends_on": [],
+  "remaining": ["PR CI(ci-result)", "독립 검증(QA-RECOVERY)", "병합·Pages·Worker 자동 배포(worker=auto)", "실서비스 확인", "실기기 확인(미실시)"],
+  "decisions": [
+    { "what": "재대결은 남은 모든 플레이어가 요청하고 지금 연결돼 있을 때만 시작, 끊긴 요청자는 다시 접속하는 순간 시작", "why": "근본 원인: 요청 후 끊긴 좌석이 상대 수락만으로 새 경기에 들어가 계정 예약(IN_MATCH)과 '참가 중인 방(경기 중)'을 만들었다. 요청은 보존해 '재대결 대기 복귀' 요구도 충족", "ref": "D-445" },
+    { "what": "'나가기'는 HTTP 좌석 나가기로 서버 확인을 받는다. 미확인이면 leaving 표시 후 다음 좌석 확인 때 재전송, 자동 복귀 제외. 재대결이 먼저 시작됐으면 방에 남고 기권 안내", "why": "기존 소켓 bye는 연결이 online이 아니면 조용히 버려졌다. 진행 중 경기는 몰래 기권시키지 않는다(D-320 원칙 유지)", "ref": "D-446" },
+    { "what": "끝난 방 화면을 다른 화면 이동으로 떠나면 내 재대결 요청을 취소하고 그 좌석은 parked(자동 복귀 안 함). 새로고침·창 닫기는 일시 끊김으로 요청 유지", "why": "결과 화면에 머물렀던 과거 방을 자동으로 다시 열지 않는다는 요구, 일시 끊김과 명시적 이탈 구분", "ref": "D-447" },
+    { "what": "재대결 메시지에 경기 id(m)를 붙이고 다른 경기 id는 거절, 취소는 쿨다운으로 거절하지 않음(경기당 40회 상한 유지)", "why": "오래된/재전송 메시지가 새 경기에 적용되지 않게, 떠나는 화면의 취소가 1초 쿨다운에 막히지 않게", "ref": "D-448" },
+    { "what": "자동 복귀는 홈 화면 진입 때 1회, 서버 좌석 확인의 resume(대기실·진행 중 경기·내 재대결 요청이 있는 끝난 방)만, 다른 탭이 연 방(BroadcastChannel 응답)·초대/관전 링크·로그인 복귀 제외, 여러 개면 고르지 않고 목록", "why": "서버를 권위로, 무한 이동·탭 충돌·임의 선택 방지. #online 화면은 기존 목록 유지", "ref": "D-449" }
+  ],
+  "approvals": [],
+  "next_steps": ["PR 생성 → CI → QA-RECOVERY 독립 검증 → 병합 스레드 전달"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-11-29T19:47:30Z"
+}
