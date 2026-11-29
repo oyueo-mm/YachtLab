@@ -40,8 +40,8 @@ test("저장 기록이 없는 첫 방문에서 JS 실행 여부와 관계없이 
     const shown = await read(rendered);
     expect(shown).toEqual(expected);
     expect(shown.links).toEqual([["규칙", "/YachtLab/guide/"], ["자주 묻는 질문", "/YachtLab/faq/"]]);
-    await rendered.getByRole("button", { name: /오프라인 대전/ }).click();
-    await expect(rendered.getByRole("heading", { name: "오프라인 대전", exact: true })).toBeVisible();
+    await rendered.getByRole("button", { name: /AI 대전/ }).click();
+    await expect(rendered.getByRole("heading", { name: "사람 vs AI" })).toBeVisible();
     await expect(rendered).toHaveTitle(HOME_TITLE);
     await expect(rendered.locator('meta[name="description"]')).toHaveAttribute("content", expected.description!);
     await expect(rendered.locator('link[rel="canonical"]')).toHaveAttribute("href", HOME_URL);
