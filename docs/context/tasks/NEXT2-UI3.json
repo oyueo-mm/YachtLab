@@ -1,0 +1,32 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NEXT2-UI3",
+  "goal": "NEXT-2 §8.1–8.4·8.6 + MOBILE-2: header 보관함 (gear moved into the profile), unified mailbox (gifts / notices / alerts, read state, claim via C5, redeem code inside), landscape layout; flags unchanged",
+  "cycle": "NEXT-2",
+  "track": "UI3",
+  "status": "review",
+  "thread": "통합 보관함과 상단 메뉴 개편",
+  "branch": "claude/project-thread-z43x2k",
+  "prs": [],
+  "head": "6eddb9e987cada9a7851ca0d23e22be4b70d9498",
+  "last_success_step": "implementation + unit tests (vitest 1322 pass) + targeted Playwright",
+  "tests": [
+    { "name": "npm test (vitest, full)", "result": "pass", "sha": "6eddb9e" },
+    { "name": "tsc app + worker", "result": "pass", "sha": "6eddb9e" },
+    { "name": "playwright ui3-mailbox.spec.ts (desktop+mobile, 9 viewports)", "result": "pass", "sha": "6eddb9e" },
+    { "name": "real phone / tablet", "result": "not_run" }
+  ],
+  "depends_on": [],
+  "remaining": ["independent verification", "merge via the merge thread", "activation of notices / operator messages follows ADMIN-2 (flags NOTICES, MAILBOX)"],
+  "decisions": [
+    { "what": "D-380 header gear replaced by 보관함, shown only when the server has something for it (notices for everyone; gifts/messages for members)", "why": "§8.1; an empty mailbox entry would be noise; flags stay as they are" },
+    { "what": "D-381 settings open from the profile menu and #account; during a game the header gear stays", "why": "§8.2; in-game sound/screen changes are frequent and the mailbox is not needed mid-game" },
+    { "what": "D-382 read state = additive mail_read table in the account object, POST /api/me/mailbox/read, idempotent, no audit, 180-day prune inside markRead", "why": "§8.3 read vs claim separation; agreed with the ADMIN track" },
+    { "what": "D-383 gifts and the redeem code moved from #rewards into #mailbox; claims only through the existing C5 claim / claim-all / redeem routes", "why": "§8.3·8.4 single crediting path, no new grant amounts" },
+    { "what": "D-384 suggestion answers/status changes are pulled from the board (authorUpdates) into GET /api/me/mailbox, ids sgu:…, never sug:", "why": "agreed with ADMIN/FEEDBACK: no new delivery path into member inboxes" }
+  ],
+  "approvals": [ { "item": "UI-3 unified mailbox and settings move", "state": "approved", "ref": "NEXT-2 §13.1" } ],
+  "next_steps": ["open PR and ask for independent verification"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-11-29T14:47:16Z"
+}
