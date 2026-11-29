@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { serveAdminUi } from "../../worker/src/admin/origin";
+import { ADMIN_UI } from "../../worker/src/admin/ui.generated";
 
 /**
  * ADMIN-2 (D-353/354): the admin passkey screens against a MOCKED server. The browser's WebAuthn prompt
@@ -15,7 +17,7 @@ const CH = "c".repeat(43);
 async function mock(page: Page, state: { enrolled: boolean; cancel?: boolean }) {
   const calls: { path: string; body: any }[] = [];
   await page.addInitScript(([s, cancel]) => {
-    localStorage.setItem("yachtlab.session.v1", s as string);
+    sessionStorage.setItem("yachtlab.admin.member.v1", s as string); // the admin page's own sign-in (D-451)
     const buf = (t: string) => new TextEncoder().encode(t).buffer;
     const w = window as unknown as { PublicKeyCredential?: unknown; __pk: unknown[] };
     w.__pk = [];
@@ -33,6 +35,8 @@ async function mock(page: Page, state: { enrolled: boolean; cancel?: boolean }) 
     const json = (status: number, body: unknown) => route.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) });
     if (r.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, authorization" } });
     const p = url.pathname;
+    // D-451: the admin console is the Worker's own /admin/ page (the compiled bundle, served with its CSP)
+    if (p.startsWith("/admin")) { const res = serveAdminUi(new Request(url), url, ADMIN_UI)!; return route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: Buffer.from(await res.arrayBuffer()) }); }
     const body = r.postDataJSON?.() ?? null;
     calls.push({ path: p, body });
     const creation = { challenge: CH, rp: { id: "127.0.0.1", name: "YachtLab 관리자" }, user: { id: "dV9B", name: "yachtlab-admin-owner", displayName: "YachtLab 관리자 (owner)" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }], authenticatorSelection: { userVerification: "required" }, attestation: "none", timeout: 120000, excludeCredentials: [] };
@@ -55,7 +59,7 @@ const open = async (page: Page, info: { project: { name: string } }, label: stri
 
 test("first passkey: wrong code is refused, the right code enrolls and signs in", async ({ page }, info) => {
   const calls = await mock(page, { enrolled: false });
-  await page.goto(`./?online-server=${SERVER}#admin`);
+  await page.goto(SERVER + "/admin/");
   await page.getByRole("button", { name: "관리자 세션 시작" }).click();
   await expect(page.getByRole("heading", { name: "관리자 패스키 등록" })).toBeVisible();
   await page.getByLabel("등록 코드").fill("w".repeat(30));
@@ -81,8 +85,18 @@ test("first passkey: wrong code is refused, the right code enrolls and signs in"
 
 test("a cancelled passkey prompt is a readable error, not a session", async ({ page }) => {
   await mock(page, { enrolled: true, cancel: true });
-  await page.goto(`./?online-server=${SERVER}#admin`);
+  await page.goto(SERVER + "/admin/");
   await page.getByRole("button", { name: "관리자 세션 시작" }).click();
   await expect(page.getByRole("alert")).toContainText("패스키 확인을 취소했거나 시간이 지났어요");
   await expect(page.getByRole("heading", { name: "서비스 대시보드" })).toHaveCount(0);
+});
+
+test("the game site's #admin only links to the admin-only address (no console, no admin API call)", async ({ page }) => {
+  const calls = await mock(page, { enrolled: false });
+  await page.goto(`./?online-server=${SERVER}#admin`);
+  await expect(page.getByRole("heading", { name: "관리자 화면" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "관리자 전용 주소로 이동" })).toBeVisible();
+  await expect(page.locator("code", { hasText: SERVER + "/admin/" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "관리자 세션 시작" })).toHaveCount(0);
+  expect(calls.filter((c) => c.path.startsWith("/api/admin"))).toEqual([]);
 });

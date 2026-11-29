@@ -23,7 +23,7 @@ afterAll(async () => {
 afterEach(() => closeAllClients());
 
 const call = async (session: string, path: string, body?: unknown) => {
-  const r = await fetch(worker.url + path, { method: body === undefined ? "GET" : "POST", headers: { origin: ORIGIN, "content-type": "application/json", authorization: "Bearer " + session }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const r = await fetch(worker.url + path, { method: body === undefined ? "GET" : "POST", headers: { ...(path.startsWith("/api/admin") ? {} : { origin: ORIGIN }), "content-type": "application/json", authorization: "Bearer " + session }, body: body === undefined ? undefined : JSON.stringify(body) });
   return { status: r.status, body: (await r.json().catch(() => ({}))) as Record<string, any> };
 };
 async function playOut(clients: Client[]) {

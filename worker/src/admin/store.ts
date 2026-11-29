@@ -229,7 +229,7 @@ export class AdminCore {
   /* --------------------------------------------------------- admin passkeys (D-353) --------------------------------------------------------- */
 
   /** A one-time WebAuthn challenge (2 minutes) for this account and purpose; older ones of the same purpose go. */
-  async pkChallenge(userId: string, purpose: "login" | "enroll" | "add", now: number): Promise<string> {
+  async pkChallenge(userId: string, purpose: "login" | "enroll" | "add" | "stepup", now: number): Promise<string> {
     const challenge = randomToken();
     this.sql.exec("DELETE FROM admin_pk_challenges WHERE expires <= ? OR (user_id = ? AND purpose = ?)", now, userId, purpose);
     this.sql.exec("INSERT INTO admin_pk_challenges (hash, user_id, purpose, expires) VALUES (?, ?, ?, ?)", await sha256(challenge), userId, purpose, now + PASSKEY_CHALLENGE_MS);

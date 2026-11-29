@@ -40,6 +40,9 @@ import { AdminCore, utcDay, type ActivityReport, type AdminSql, type InboxItem }
 import { MemberOps, type MemberSql } from "./admin/member";
 import { GrantRefused, claimAdminItem, deliverAdminItem, redeemAdminItem, revokeAdminItem, type AdminGrantContext } from "./admin/grant-port";
 import { handleAdminRoute, handleEngagementRoute, type AdminBackends, type AdminUserApi } from "./admin/api";
+import { ADMIN_SELF_PATHS, isAdminSurface, sameOriginRequest, serveAdminUi } from "./admin/origin";
+import { ADMIN_UI } from "./admin/ui.generated";
+import { passkeyConfig } from "./admin/passkey";
 import { BoardCore, type BoardSql } from "./feedback/board";
 import { handleGuestBugRoute } from "./feedback/guest-route";
 import { DailyBoardCore, DailyPlayStore, dailyClock, dailySecrets, dayKeyFor, flushPending, entryFrom, rankEligible, verifyState, type DailySql, type Mode as DailyMode } from "./daily";
@@ -2085,8 +2088,14 @@ export default {
     const allowed = origin && config.allowedOrigins.includes(origin) ? origin : null;
     const url = new URL(request.url);
     const parts = url.pathname.split("/").filter(Boolean);
+    // D-451: the admin console and its API answer only their own origin (this Worker), never the shared
+    // github.io site — no CORS, same 404 as a missing route, preflights included (worker/src/admin/origin.ts).
+    const adminSurface = isAdminSurface(url.pathname);
+    if (adminSurface && (request.method === "OPTIONS" || !sameOriginRequest(request, url))) return fail(404, "NOT_FOUND", "없는 주소입니다.", null);
+    const selfOrigin = origin !== null && origin === url.origin && (adminSurface || ADMIN_SELF_PATHS.has(url.pathname));
     // Browsers always send Origin on cross-origin fetches and WebSocket upgrades: unknown origins are refused.
-    if (origin && !allowed) return fail(403, "ORIGIN", "허용되지 않은 출처입니다.", null);
+    if (origin && !allowed && !selfOrigin) return fail(403, "ORIGIN", "허용되지 않은 출처입니다.", null);
+    if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return serveAdminUi(request, url, ADMIN_UI)!;
     if (request.method === "OPTIONS")
       return new Response(null, {
         status: 204,
@@ -2246,7 +2255,10 @@ export default {
         // ADMIN-1 console: member session → admin session, role from the ADMIN_ACCOUNTS secret (admin/api.ts).
         if (!legacy) {
           if (!env.ADMIN || !auth) return fail(404, "NOT_FOUND", "없는 주소입니다.", null);
-          return handleAdminRoute(request, url, { ...engagement(), client: await clientKey(request) }, (status, body) => json(status, body, allowed));
+          // D-451: passkeys belong to this admin origin (RP ID = this Worker's host name), never to github.io
+          const adminBackends = engagement();
+          adminBackends.settings = { ...adminBackends.settings, passkey: { ...passkeyConfig(url.origin + "/"), enrollCode: adminBackends.settings.passkey.enrollCode } };
+          return handleAdminRoute(request, url, { ...adminBackends, client: await clientKey(request) }, (status, body) => json(status, body, null));
         }
         // Legacy shared token (D-115): read-only allowlist, rate-limited, every use in the admin audit log.
         // No write and no new route may be served here — modules register console routes instead.
@@ -2414,7 +2426,8 @@ export default {
       }
       // Account routes (Phase 4). Browser API calls need an allowed Origin; the Google redirect pages do not.
       if (url.pathname.startsWith("/auth/") || (parts[0] === "api" && parts[1] !== "rooms")) {
-        if (url.pathname.startsWith("/api/") && !allowed && request.method !== "GET") return fail(403, "ORIGIN", "허용되지 않은 출처입니다.", null);
+        // D-451: the admin page (this Worker's own origin) may finish its sign-in here (ADMIN_SELF_PATHS only)
+        if (url.pathname.startsWith("/api/") && !allowed && !selfOrigin && request.method !== "GET") return fail(403, "ORIGIN", "허용되지 않은 출처입니다.", null);
         const res = await handleAccountRoute(request, url, auth, backends, await clientKey(request), (status, body) => json(status, body, allowed));
         if (res) return res;
       }

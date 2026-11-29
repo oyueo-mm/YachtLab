@@ -31,6 +31,8 @@ const login = async (w: W, session: string, key: SoftAuthenticator, over: Parame
   return route(w, "/api/admin/session", session, { passkey: await key.get(o.body.publicKey.challenge, over) });
 };
 /** Audit rows of exactly this action, oldest first (the log lists newest first and filters by prefix). */
+/** A fresh step-up assertion (needed to add or remove a passkey, on top of the 10-minute session). */
+const stepup = async (w: W, token: string, key: SoftAuthenticator) => key.get((await route(w, "/api/admin/passkey/stepup-options", token, {})).body.publicKey.challenge);
 const actions = (w: W, action: string) => (w.admin.auditLog({ action }).entries as { action: string; result: string; detail: any }[]).filter((e) => e.action === action).reverse();
 
 describe("passkey verifier (unit)", () => {
@@ -201,26 +203,35 @@ describe("sign-in and re-authentication with the passkey", () => {
 });
 
 describe("second passkey, revocation and lost-device reset", () => {
-  it("adding or removing a passkey needs a fresh session; the last one cannot be removed", async () => {
+  it("adding or removing a passkey needs a fresh session AND a new passkey assertion; the last one cannot be removed", async () => {
     const w = setup();
     const a = w.account(A).session;
     const k1 = new SoftAuthenticator(), k2 = new SoftAuthenticator();
     await enroll(w, a, k1);
     let s = await login(w, a, k1);
-    const o = await route(w, "/api/admin/passkey/add-options", s.body.token, {});
+    // the fresh session alone is not enough (independent verification 20:03Z)
+    expect((await route(w, "/api/admin/passkey/add-options", s.body.token, {})).body.error.code).toBe("STEPUP_REQUIRED");
+    expect((await route(w, "/api/admin/passkey/revoke", s.body.token, { id: k1.credentialId })).body.error.code).toBe("STEPUP_REQUIRED");
+    // a login challenge cannot stand in for a step-up one, and a step-up assertion works once
+    const lo = await route(w, "/api/admin/passkey/login-options", a, {});
+    expect((await route(w, "/api/admin/passkey/add-options", s.body.token, { assertion: await k1.get(lo.body.publicKey.challenge) })).body.error.code).toBe("STEPUP_REQUIRED");
+    const once = await stepup(w, s.body.token, k1);
+    const o = await route(w, "/api/admin/passkey/add-options", s.body.token, { assertion: once });
+    expect((await route(w, "/api/admin/passkey/add-options", s.body.token, { assertion: once })).body.error.code).toBe("STEPUP_REQUIRED");
     expect(o.body.publicKey.excludeCredentials).toEqual([{ type: "public-key", id: k1.credentialId }]);
     expect((await route(w, "/api/admin/passkey/add", s.body.token, { name: "PC", credential: await k2.create(o.body.publicKey.challenge) })).body).toEqual({ ok: true });
     const list = await route(w, "/api/admin/passkeys", s.body.token);
     expect(list.body.passkeys.map((p: any) => p.name)).toEqual(["휴대폰", "PC"]);
     expect(JSON.stringify(list.body)).not.toContain("publicKey");
-    expect((await route(w, "/api/admin/passkey/revoke", s.body.token, { id: k1.credentialId })).body).toEqual({ ok: true });
-    expect((await route(w, "/api/admin/passkey/revoke", s.body.token, { id: k2.credentialId })).body.error.code).toBe("LAST_PASSKEY");
+    expect((await route(w, "/api/admin/passkey/revoke", s.body.token, { id: k1.credentialId, assertion: await stepup(w, s.body.token, k2) })).body).toEqual({ ok: true });
+    expect((await route(w, "/api/admin/passkey/revoke", s.body.token, { id: k2.credentialId, assertion: await stepup(w, s.body.token, k2) })).body.error.code).toBe("LAST_PASSKEY");
     expect((await login(w, a, k1)).status).toBe(401); // revoked
     s = await login(w, a, k2);
     expect(s.status).toBe(200);
     w.advance(11 * 60_000);
-    expect((await route(w, "/api/admin/passkey/add-options", s.body.token, {})).body.error.code).toBe("REAUTH_REQUIRED");
+    expect((await route(w, "/api/admin/passkey/add-options", s.body.token, { assertion: await stepup(w, s.body.token, k2) })).body.error.code).toBe("REAUTH_REQUIRED");
     expect(actions(w, "passkey.revoke").map((e) => e.result)).toEqual(["ok", "denied"]);
+    expect(actions(w, "passkey.stepup").map((e) => e.result)).toEqual(["denied", "denied", "denied", "ok", "denied", "ok", "ok"]);
   });
   it("works with ADMIN_WRITES off (it is the administrator's own sign-in factor)", async () => {
     const w = setup({ ADMIN_WRITES: "off" });
@@ -228,7 +239,7 @@ describe("second passkey, revocation and lost-device reset", () => {
     const k = new SoftAuthenticator();
     await enroll(w, a, k);
     const s = await login(w, a, k);
-    expect((await route(w, "/api/admin/passkey/add-options", s.body.token, {})).status).toBe(200);
+    expect((await route(w, "/api/admin/passkey/add-options", s.body.token, { assertion: await stepup(w, s.body.token, k) })).status).toBe(200);
     expect((await route(w, "/api/admin/notices", s.body.token, { title: "t", body: "b" })).body.error?.code).toBe("WRITES_DISABLED");
   });
   it("all passkeys lost: a NEW code from the OWNER replaces every earlier passkey and ends admin sessions", async () => {

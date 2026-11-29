@@ -1,4 +1,4 @@
-import { authHeader } from "../identity/account-client";
+import { authHeader } from "./admin-auth";
 
 /**
  * ADMIN-1 browser client. Holds NO secret of its own: the admin session is obtained from the server
@@ -24,7 +24,7 @@ export async function startAdminReauth(server: string) {
 export function takeReauthResult(): { ticket?: string; error?: string } | null {
   const h = location.hash;
   if (!h.startsWith("#admin-reauth=") && !h.startsWith("#admin-reauth-error=")) return null;
-  history.replaceState(history.state, "", location.pathname + location.search + "#admin");
+  history.replaceState(history.state, "", location.pathname + location.search);
   return h.startsWith("#admin-reauth=") ? { ticket: decodeURIComponent(h.slice("#admin-reauth=".length)) } : { error: h.slice("#admin-reauth-error=".length) };
 }
 
@@ -128,10 +128,16 @@ export async function adminPasskeyEnroll(server: string, code: string, name: str
   const credential = await createCredential(o.publicKey);
   return memberPost(server, "/api/admin/passkey/enroll", { code, name, credential });
 }
-/** Another passkey for this administrator (inside a fresh admin session). */
+/** A fresh passkey assertion for changing sign-in factors (step-up), on top of the fresh session. */
+async function stepUp(server: string) {
+  const o = await adminApi<{ publicKey: JsonRequest }>(server, "/api/admin/passkey/stepup-options", {});
+  return getAssertion(o.publicKey);
+}
+/** Another passkey for this administrator: confirm with an existing one, then create the new one. */
 export async function adminPasskeyAdd(server: string, name: string): Promise<void> {
   if (!passkeySupported()) throw promptError(null);
-  const o = await adminApi<{ publicKey: JsonCreation }>(server, "/api/admin/passkey/add-options", {});
+  const assertion = await stepUp(server);
+  const o = await adminApi<{ publicKey: JsonCreation }>(server, "/api/admin/passkey/add-options", { assertion });
   await adminApi(server, "/api/admin/passkey/add", { name, credential: await createCredential(o.publicKey) });
 }
 
@@ -175,4 +181,11 @@ export async function adminApi<T = any>(server: string, path: string, body?: unk
   if (res.status === 404 && data?.error?.message === "없는 주소입니다.") save(null);
   if (!res.ok) throw new AdminError(data?.error?.code ?? "SERVER", data?.error?.message ?? "요청을 처리하지 못했어요.", res.status);
   return data as T;
+}
+
+/** Remove a passkey after a fresh confirmation with one of this administrator's passkeys. */
+export async function adminPasskeyRevoke(server: string, id: string): Promise<void> {
+  if (!passkeySupported()) throw promptError(null);
+  const assertion = await stepUp(server);
+  await adminApi(server, "/api/admin/passkey/revoke", { id, assertion });
 }

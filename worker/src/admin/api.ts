@@ -114,11 +114,11 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
   const now = b.now();
   if (!b.settings.accounts.size) return notFound();
   /** D-353: verify an assertion against this account's passkeys and its one-time login challenge. */
-  const assertPasskey = async (userId: string, raw: unknown): Promise<{ ok: true; ref: string } | { ok: false; reason: string }> => {
+  const assertPasskey = async (userId: string, raw: unknown, purpose: "login" | "stepup" = "login"): Promise<{ ok: true; ref: string } | { ok: false; reason: string }> => {
     try {
       const a = (raw && typeof raw === "object" ? raw : {}) as AssertionInput;
       const challenge = clientChallenge(a.clientDataJSON);
-      if (!(await b.admin.op<boolean>("pkTakeChallenge", challenge, userId, "login", now))) return { ok: false, reason: "challenge" };
+      if (!(await b.admin.op<boolean>("pkTakeChallenge", challenge, userId, purpose, now))) return { ok: false, reason: "challenge" };
       const key = (await b.admin.op<{ id: string; alg: number; publicKey: string; signCount: number; backupEligible: boolean }[]>("pkList", userId)).find((k) => k.id === a.id);
       if (!key) return { ok: false, reason: "unknown-credential" };
       const r = await verifyAssertion(a, challenge, { alg: key.alg as -7 | -257, jwk: JSON.parse(key.publicKey) }, key.signCount, b.settings.passkey, key.backupEligible);
@@ -297,10 +297,23 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
     const keys = await b.admin.op<{ id: string; name: string; alg: number; backupEligible: boolean; backedUp: boolean; createdAt: number; lastUsed: number | null }[]>("pkList", actor);
     return reply(200, { passkeys: keys.map((k) => ({ id: k.id, name: k.name, alg: k.alg === -7 ? "ES256" : "RS256", synced: k.backupEligible, backedUp: k.backedUp, createdAt: k.createdAt, lastUsed: k.lastUsed })), enrollOpen: !!pk.enrollCode && role === "owner" });
   }
+  // Independent verification (20:03Z): a session within freshMs is not enough to change sign-in factors —
+  // adding (its options) and revoking each need a NEW passkey assertion against a one-time "stepup" challenge.
+  if (path === "/api/admin/passkey/stepup-options" && method === "POST") {
+    if (await b.limited("admin-enroll-user:" + actor, 10)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
+    const keys = await b.admin.op<{ id: string }[]>("pkList", actor);
+    const challenge = await b.admin.op<string>("pkChallenge", actor, "stepup", now);
+    return reply(200, { publicKey: { challenge, rpId: pk.rpId, timeout: CHALLENGE_MS, userVerification: "required", allowCredentials: keys.map((k) => ({ type: "public-key", id: k.id })) } });
+  }
   if ((path === "/api/admin/passkey/add-options" || path === "/api/admin/passkey/add" || path === "/api/admin/passkey/revoke") && method === "POST") {
     const stale = fresh(); if (stale) return stale;
     if (await b.limited("admin-enroll-user:" + actor, 5)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
     const input = await readJson(request).catch(() => ({} as Record<string, unknown>));
+    if (path !== "/api/admin/passkey/add") {
+      const step = await assertPasskey(actor, input.assertion, "stepup");
+      await audit("passkey.stepup", step.ok ? "ok" : "denied", "", step.ok ? { credential: step.ref, for: path.slice("/api/admin/passkey/".length) } : { reason: step.reason, for: path.slice("/api/admin/passkey/".length) });
+      if (!step.ok) return fail(401, "STEPUP_REQUIRED", "패스키로 한 번 더 확인해야 해요.");
+    }
     if (path === "/api/admin/passkey/add-options") {
       const challenge = await b.admin.op<string>("pkChallenge", actor, "add", now);
       return reply(200, { publicKey: await creationOptions(actor, role, challenge) });

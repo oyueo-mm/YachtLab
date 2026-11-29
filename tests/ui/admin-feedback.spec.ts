@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { serveAdminUi } from "../../worker/src/admin/origin";
+import { ADMIN_UI } from "../../worker/src/admin/ui.generated";
 
 /**
  * ADMIN-1 / FEEDBACK-1 pages against a MOCKED online server (page.route on a loopback address): no
@@ -11,12 +13,17 @@ const ADMIN = "a1." + "y".repeat(43);
 const XSS = '<img src=x onerror="window.__xss=1"><script>window.__xss=2</script>';
 
 async function mock(page: Page, opts: { admin: boolean }) {
-  await page.addInitScript((s) => localStorage.setItem("yachtlab.session.v1", s), SESSION);
+  await page.addInitScript(([s, server]) => {
+    if (location.origin === server) sessionStorage.setItem("yachtlab.admin.member.v1", s); // the admin page's own sign-in
+    else localStorage.setItem("yachtlab.session.v1", s);
+  }, [SESSION, SERVER] as const);
   await page.route(SERVER + "/**", async (route) => {
     const url = new URL(route.request().url());
     const json = (status: number, body: unknown) => route.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) });
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, authorization" } });
     const p = url.pathname;
+    // D-451: the admin console is the Worker's own /admin/ page (the compiled bundle, served with its CSP)
+    if (p.startsWith("/admin")) { const res = serveAdminUi(new Request(url), url, ADMIN_UI)!; return route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: Buffer.from(await res.arrayBuffer()) }); }
     if (p === "/api/auth/config") return json(200, { google: true });
     if (p === "/api/features") return json(200, { signIn: true, economy: true });
     // ADMIN-2 (D-353): no passkey enrolled → the console falls back to a plain session request (this mock grants it)
@@ -39,14 +46,14 @@ async function mock(page: Page, opts: { admin: boolean }) {
 
 test("admin console: non-admin is refused, admin sees read-only dashboard with 미집계 values", async ({ page }) => {
   await mock(page, { admin: false });
-  await page.goto(`./?online-server=${SERVER}#admin`);
+  await page.goto(SERVER + "/admin/");
   await page.getByRole("button", { name: "관리자 세션 시작" }).click();
   await expect(page.getByRole("alert")).toContainText("관리자 권한");
 });
 
 test("admin console: dashboard, members and writes-off banner", async ({ page }, info) => {
   await mock(page, { admin: true });
-  await page.goto(`./?online-server=${SERVER}#admin`);
+  await page.goto(SERVER + "/admin/");
   await page.getByRole("button", { name: "관리자 세션 시작" }).click();
   await expect(page.getByRole("heading", { name: "서비스 대시보드" })).toBeVisible();
   await expect(page.locator(".adm-tile", { hasText: "동시 접속자" })).toContainText("미집계");
@@ -78,7 +85,7 @@ for (const [w, h] of [[568, 320], [667, 375], [740, 360], [844, 390], [932, 430]
   test(`admin console landscape ${w}x${h}: compact menu row, no overflow`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await mock(page, { admin: true });
-    await page.goto(`./?online-server=${SERVER}#admin`);
+    await page.goto(SERVER + "/admin/");
     await page.getByRole("button", { name: "관리자 세션 시작" }).click();
     await expect(page.getByRole("heading", { name: "서비스 대시보드" })).toBeVisible();
     const menu = page.locator(".adm-mobile-menu select");
@@ -107,7 +114,7 @@ for (const [w, h] of [[568, 320], [667, 375], [740, 360], [844, 390], [932, 430]
 test("admin console tablet 1024x600 keeps the sidebar", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 600 });
   await mock(page, { admin: true });
-  await page.goto(`./?online-server=${SERVER}#admin`);
+  await page.goto(SERVER + "/admin/");
   await page.getByRole("button", { name: "관리자 세션 시작" }).click();
   await expect(page.locator(".adm-side nav")).toBeVisible();
   await expect(page.locator(".adm-mobile-menu")).toBeHidden();
@@ -115,7 +122,7 @@ test("admin console tablet 1024x600 keeps the sidebar", async ({ page }) => {
 
 test("admin suggestion detail shows a signed-out report's repro details as text, without the reward form", async ({ page }, info) => {
   await mock(page, { admin: true });
-  await page.goto(`./?online-server=${SERVER}#admin`);
+  await page.goto(SERVER + "/admin/");
   await page.getByRole("button", { name: "관리자 세션 시작" }).click();
   await expect(page.getByRole("heading", { name: "서비스 대시보드" })).toBeVisible();
   if (info.project.name === "mobile") await page.locator(".adm-mobile-menu select").selectOption("suggestions");

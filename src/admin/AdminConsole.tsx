@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { session, signInAvailable, startSignIn } from "../identity/account-client";
-import { AdminError, PasskeyMissing, adminApi, adminPasskeyAdd, adminPasskeyEnroll, adminPasskeySignIn, adminSession, adminSignIn, adminSignOut, passkeySupported, takeReauthResult, type AdminSession } from "./admin-client";
+import { completeSignIn, session, signInAvailable, startSignIn } from "./admin-auth";
+import { AdminError, PasskeyMissing, adminApi, adminPasskeyAdd, adminPasskeyEnroll, adminPasskeyRevoke, adminPasskeySignIn, adminSession, adminSignIn, adminSignOut, passkeySupported, takeReauthResult, type AdminSession } from "./admin-client";
 import "./admin.css";
 
 /**
@@ -50,6 +50,16 @@ export default function AdminConsole({ server }: { server: string | null }) {
   const [error, setError] = useState("");
   const [canSignIn, setCanSignIn] = useState(false);
   useEffect(() => void signInAvailable(server).then(setCanSignIn), [server]);
+  // D-451: back from the Google member sign-in started on this admin origin
+  const [, setSignedIn] = useState(0);
+  useEffect(() => {
+    if (!server) return;
+    void completeSignIn(server).then((m) => {
+      if (m === null) return;
+      if (m) setError(m);
+      setSignedIn((n) => n + 1);
+    });
+  }, [server]);
   // back from Google re-authentication: exchange the one-time ticket for an admin session
   useEffect(() => {
     const r = takeReauthResult();
@@ -771,7 +781,7 @@ function Passkeys({ ctx }: { ctx: Ctx }) {
   return (
     <section>
       <h1>내 패스키</h1>
-      <p>관리자 세션은 Google 회원 로그인과 아래 패스키 중 하나로 확인해야 시작돼요. 분실에 대비해 다른 기기(PC·휴대폰)나 비밀번호 관리자에 두 번째 패스키를 등록해 두세요. 추가·삭제는 최근 10분 안에 패스키로 확인한 세션에서만 돼요.</p>
+      <p>관리자 세션은 Google 회원 로그인과 아래 패스키 중 하나로 확인해야 시작돼요. 분실에 대비해 다른 기기(PC·휴대폰)나 비밀번호 관리자에 두 번째 패스키를 등록해 두세요. 추가·삭제는 최근 10분 안에 확인한 세션에서, 기존 패스키로 한 번 더 확인해야 돼요.</p>
       {error && <p className="adm-error" role="alert">{error}</p>}
       {data && (
         <table className="adm-table">
@@ -779,7 +789,7 @@ function Passkeys({ ctx }: { ctx: Ctx }) {
           <tbody>
             {data.passkeys.map((k) => (
               <tr key={k.id}><td>{k.name}</td><td>{k.alg}{k.synced ? (k.backedUp ? " · 동기화됨" : " · 동기화 가능") : " · 이 기기 전용"}</td><td>{when(k.createdAt)}</td><td>{when(k.lastUsed)}</td>
-                <td><button className="adm-btn" disabled={data.passkeys.length <= 1} title={data.passkeys.length <= 1 ? "마지막 패스키는 지울 수 없어요" : undefined} onClick={() => void run(() => adminApi(ctx.server, "/api/admin/passkey/revoke", { id: k.id }), "패스키를 삭제했어요.")}>삭제</button></td></tr>
+                <td><button className="adm-btn" disabled={data.passkeys.length <= 1} title={data.passkeys.length <= 1 ? "마지막 패스키는 지울 수 없어요" : undefined} onClick={() => void run(() => adminPasskeyRevoke(ctx.server, k.id), "패스키를 삭제했어요.")}>삭제</button></td></tr>
             ))}
           </tbody>
         </table>
