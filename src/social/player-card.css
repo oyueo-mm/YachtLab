@@ -1,0 +1,243 @@
+/* NEXT-2 add-on §1: the player card opened from a seat chip (src/social/PlayerCard.tsx).
+   PC / tablet: a centred card; phone portrait: a bottom sheet; phone landscape: a side sheet, so the
+   board on the other side stays visible. Rendered in <body> (no transformed ancestor can move it). */
+.player-card-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(20 16 16 / 28%);
+  animation: player-card-fade 0.16s ease-out;
+}
+.player-card {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  width: min(380px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px 18px 14px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 6%), 0 24px 60px rgb(0 0 0 / 30%);
+  color: var(--ink);
+  animation: player-card-in 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+.player-card::before {
+  /* the seat colour, so whose card this is reads at a glance (with the name, not colour alone) */
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  border-radius: 18px 18px 0 0;
+  background: var(--tone);
+}
+.player-card-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.player-card-head .player-icon {
+  flex: none;
+  box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--tone);
+}
+.player-card-id {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.player-card-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+.player-card-name .player-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.player-card-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 7px;
+  border-radius: 7px;
+  background: var(--tone);
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+}
+.player-card-badge.ai { background: #555; }
+.player-card-id .player-title { justify-self: start; font-size: 12px; }
+.player-card-since {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.player-card-x {
+  align-self: start;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: -8px -8px 0 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+}
+.player-card-x:hover { background: var(--soft); color: var(--ink); }
+.player-card-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.player-card-stats > div {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+.player-card-stats dt {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+.player-card-stats dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.player-card-stats dd small {
+  margin-left: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+.player-card-stats.loading > div {
+  background: linear-gradient(90deg, #f1f1f1 25%, #f8f8f8 50%, #f1f1f1 75%) 0 0 / 200% 100%;
+  animation: player-card-shimmer 1.2s linear infinite;
+}
+.player-card-pins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.player-card-pins li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #fff6e0;
+  box-shadow: inset 0 0 0 1px #f0cf7a;
+  color: #7a5200;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.player-card-note,
+.player-card-fine {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.player-card-fine {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+}
+.player-card-friend .friend-req { margin: 0; }
+.player-card-friend .friend-req-button { width: 100%; min-height: 44px; justify-content: center; }
+.player-card-turn {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.player-card-turn p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+.player-card-turn p b {
+  margin-left: auto;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.player-card-turn.my-turn p { color: var(--red-deep, #a92323); }
+.player-card-turn.my-turn p b { color: var(--red-deep, #a92323); }
+.player-card-turn button {
+  width: 100%;
+  min-height: 46px;
+  font-weight: 750;
+}
+
+/* phone portrait: bottom sheet */
+@media (max-width: 560px) and (orientation: portrait) {
+  .player-card-layer { place-items: end stretch; padding: 0; }
+  .player-card {
+    width: 100%;
+    max-height: 82dvh;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+    animation-name: player-card-up;
+  }
+  .player-card::before { border-radius: 20px 20px 0 0; }
+}
+/* phone landscape: side sheet on the right (the board and dice stay visible on the left) */
+@media (orientation: landscape) and (max-height: 520px) {
+  .player-card-layer { place-items: stretch end; padding: 0; }
+  .player-card {
+    width: min(360px, 52vw);
+    max-height: none;
+    height: 100dvh;
+    align-content: start;
+    gap: 10px;
+    padding: 14px calc(14px + env(safe-area-inset-right)) 12px 14px;
+    border-radius: 18px 0 0 18px;
+    animation-name: player-card-side;
+  }
+  .player-card::before { inset: 0 auto 0 0; width: 4px; height: auto; border-radius: 18px 0 0 18px; }
+  .player-card-head .player-icon { width: 46px !important; height: 46px !important; font-size: 28px !important; }
+  .player-card-name .player-name { font-size: 17px; }
+  .player-card-stats > div { padding: 6px 10px; }
+  .player-card-stats dd { font-size: 16px; }
+  .player-card-fine { display: none; }
+  .player-card-friend .friend-req-button, .player-card-turn button { min-height: 40px; }
+  .player-card-turn { margin-top: auto; padding-top: 8px; gap: 6px; }
+}
+
+@keyframes player-card-fade { from { opacity: 0; } }
+@keyframes player-card-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
+@keyframes player-card-up { from { transform: translateY(100%); } }
+@keyframes player-card-side { from { transform: translateX(100%); } }
+@keyframes player-card-shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .player-card-layer, .player-card, .player-card-stats.loading > div { animation: none; }
+}
+:root[data-fx-reduced] .player-card-layer,
+:root[data-fx-reduced] .player-card { animation: none; }

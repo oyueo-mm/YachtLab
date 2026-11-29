@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { UserRound, WifiOff } from "lucide-react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { WifiOff } from "lucide-react";
 import type { Card } from "../engine";
 import type { PublicLook } from "../economy/live/catalog";
-import { BonusChip } from "../QuickPicks";
 import { ScoreTotal } from "../ui/GameMoments";
 import { PlayerTag, toneOf } from "./Looks";
 
@@ -11,8 +10,11 @@ export type SeatPlayer = { playerId: string; name: string; total: number; card: 
 /**
  * 1:1 seats drawn on the board's top edge (D-060): avatar + name + total, the current turn, and chat
  * bubbles right under the sender's chip. Me on the left in red, the opponent on the right in blue —
- * also told apart by "(나)", the side and the ring, not colour alone. Details open in a small popover,
- * so nothing here takes a row of its own above the board.
+ * also told apart by "(나)", the side and the ring, not colour alone.
+ * NEXT-2 §1: a tap on a chip opens that player's card directly (`onProfile`); the old details popover
+ * (upper-bonus figure + a second "프로필 보기" step) is gone — the upper bonus lives on the scoreboard.
+ * NEXT-2 §2.2: `--seat-feed-room` is the free height between the chips and the dice tray, so emotes and
+ * bubbles can be as large as the table allows without reaching the dice.
  */
 export function SeatChips({ players, me, turn, finished, looks, online, aiSeat, feed, onProfile }: {
   players: SeatPlayer[];
@@ -26,19 +28,8 @@ export function SeatChips({ players, me, turn, finished, looks, online, aiSeat, 
   feed?: (playerId: string) => ReactNode;
   onProfile?: (playerId: string) => void;
 }) {
-  const [open, setOpen] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: PointerEvent) => box.current && !box.current.contains(e.target as Node) && setOpen(null);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
-    document.addEventListener("pointerdown", close, true);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("pointerdown", close, true);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [open]);
+  useFeedRoom(box);
   const meIndex = Math.max(0, players.findIndex((p) => p.playerId === me));
   // My seat first (left), whatever the server's seat order is; data-seat keeps the server index.
   const order = players.map((p, i) => ({ p, i })).sort((a, b) => (a.p.playerId === me ? -1 : b.p.playerId === me ? 1 : a.i - b.i));
@@ -49,40 +40,76 @@ export function SeatChips({ players, me, turn, finished, looks, online, aiSeat, 
         const tone = toneOf(i, mine, meIndex);
         const current = !finished && turn === p.playerId;
         const away = online && !online.includes(p.playerId) && p.playerId !== aiSeat;
+        const label = `${p.name}${mine ? " (나)" : ""}, ${p.total}점${current ? ", 차례" : ""}${onProfile ? " · 프로필 보기" : ""}`;
+        const inner = (
+          <>
+            <PlayerTag name={p.name} look={looks[p.playerId]} me={mine} compact tone={tone} />
+            <span className="seat-chip-meta" aria-hidden="true">
+              {mine && <em>나</em>}
+              {p.playerId === aiSeat && <em className="ai-badge">AI</em>}
+              {away && <WifiOff size={12} />}
+              {current && <i className="seat-turn">차례</i>}
+            </span>
+            <strong>
+              <ScoreTotal value={p.total} />
+              <small>점</small>
+            </strong>
+          </>
+        );
         return (
           <div key={p.playerId} className={`social-seat seat-chip tone-${tone}${current ? " selected" : ""}${away ? " away" : ""}`} data-seat={i} data-role={mine ? "human" : "opponent"} data-tone={tone}>
-            <button type="button" className="seat-chip-main" aria-expanded={open === p.playerId} aria-label={`${p.name}${mine ? " (나)" : ""} 정보, ${p.total}점${current ? ", 차례" : ""}`}
-              onClick={() => setOpen(open === p.playerId ? null : p.playerId)}>
-              <PlayerTag name={p.name} look={looks[p.playerId]} me={mine} compact tone={tone} />
-              <span className="seat-chip-meta" aria-hidden="true">
-                {mine && <em>나</em>}
-                {p.playerId === aiSeat && <em className="ai-badge">AI</em>}
-                {away && <WifiOff size={12} />}
-                {current && <i className="seat-turn">차례</i>}
-              </span>
-              <strong>
-                <ScoreTotal value={p.total} />
-                <small>점</small>
-              </strong>
-            </button>
-            {feed?.(p.playerId)}
-            {open === p.playerId && (
-              <div className="seat-popover" role="dialog" aria-label={`${p.name} 정보`}>
-                <PlayerTag name={p.name} look={looks[p.playerId]} me={mine} tone={tone} />
-                <p className="seat-popover-line">
-                  {mine ? "나" : p.playerId === aiSeat ? "서버 AI" : "상대"} · 총점 {p.total}점{away ? " · 연결 끊김" : ""}
-                </p>
-                <BonusChip card={p.card} />
-                {!mine && onProfile && (
-                  <button type="button" className="text-button" onClick={() => { setOpen(null); onProfile(p.playerId); }}>
-                    <UserRound size={14} aria-hidden="true" /> 프로필 보기
-                  </button>
-                )}
+            {onProfile ? (
+              <button type="button" className="seat-chip-main" aria-haspopup="dialog" aria-label={label} onClick={() => onProfile(p.playerId)}>
+                {inner}
+              </button>
+            ) : (
+              <div className="seat-chip-main" aria-label={label}>
+                {inner}
               </div>
             )}
+            {feed?.(p.playerId)}
           </div>
         );
       })}
     </div>
   );
+}
+
+/**
+ * Free height between the bottom of the seat chips and the top of the dice (tray, 2.5D row or the
+ * kept-dice slots), written to `--seat-feed-room` on the seat bar. Re-measured on resize / rotation and
+ * whenever the board's layout changes; nothing re-renders.
+ */
+function useFeedRoom(box: React.RefObject<HTMLDivElement | null>) {
+  useLayoutEffect(() => {
+    const bar = box.current;
+    const board = bar?.closest(".game-board");
+    if (!bar || !board || typeof ResizeObserver === "undefined") return;
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      const chips = [...bar.querySelectorAll<HTMLElement>(".seat-chip-main")];
+      if (chips.length === 0) return;
+      const bottom = Math.max(...chips.map((c) => c.getBoundingClientRect().bottom));
+      // the first visible dice element below the chips (3D tray, 2.5D row or a die)
+      const tops = [...board.querySelectorAll<HTMLElement>(".dice-tray-area, .dice-row, .die-button")]
+        .map((n) => n.getBoundingClientRect())
+        .filter((r) => r.height > 0 && r.top > bottom - 1)
+        .map((r) => r.top);
+      const top = tops.length ? Math.min(...tops) : board.getBoundingClientRect().bottom;
+      const room = Math.round(top - bottom - 8);
+      bar.style.setProperty("--seat-feed-room", `${Math.max(28, Math.min(160, room))}px`);
+    };
+    const schedule = () => (raf ||= requestAnimationFrame(measure));
+    const ro = new ResizeObserver(schedule);
+    ro.observe(board);
+    ro.observe(bar);
+    window.addEventListener("resize", schedule);
+    measure();
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", schedule);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [box]);
 }

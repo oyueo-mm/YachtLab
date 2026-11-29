@@ -36,6 +36,8 @@ export function ChatMessage({ item, from, bubbleCss = "", level = 1, mine = fals
   ].filter(Boolean).join(" ");
   return (
     <span className={cls} style={mood ? ({ "--chat-amp": CHAT_AMP[item.tier] ?? 0.7 } as React.CSSProperties) : undefined} role="status" data-chat-id={item.id}>
+      {/* NEXT-2 FX-2: Lv.2+ bubbles draw their theme decoration on this layer (cosmetics-fx2.css). */}
+      {/bubble-lv[23]\b/.test(bubbleCss) && <i className="bubble-deco" aria-hidden="true" />}
       {from != null && <b className="feed-from">{from}</b>}
       <span className="feed-text" aria-label={emote ? item.label : undefined}>
         {emote ? <EmoteGlyph id={item.id} text={item.text} level={level} effects={effects} /> : item.text}

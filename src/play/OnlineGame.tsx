@@ -1,5 +1,5 @@
 import { BrandMark } from "../ui/BrandLoading";
-import { OpponentProfile } from "../social/OpponentProfileDialog";
+import { PlayerCard, type CardSeat } from "../social/PlayerCard";
 import { BonusMoments } from "../bonus-moment";
 import { MatchRewardSummary } from "../shell/MatchRewards";
 import { useAccountRefreshAfterMatch } from "../match-result/account-refresh";
@@ -16,7 +16,7 @@ import { fromOnline } from "../review/sources";
 import type { OnlineEvent } from "../online/protocol";
 import { FirstTurnGuide, hasRecordedFirstScore, markFirstScoreRecorded } from "./Tutorial";
 import { beatDeviceScore, behindAfterNine, nearYacht, ScoreTotal } from "../ui/GameMoments";
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Copy, Crown, Dices, Flag, LogOut, Play, RotateCcw, Share2, UserRound, Wifi, WifiOff, X } from "lucide-react";
 import { names, type Category, type Game } from "../engine";
 import { useGameShortcuts } from "../ui/shortcuts";
@@ -145,6 +145,7 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
   const settings = useSettings();
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
+  /** NEXT-2 §1: the seat (playerId) whose card is open. */
   const [profileOf, setProfileOf] = useState<string | null>(null);
 
   useEffect(() => {
@@ -423,6 +424,18 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
     setMobileScoreOpen(false);
   };
   const remaining = deadline !== null && playing ? deadline - now : null;
+  // NEXT-2 §1: the open player card. Its seat comes from the live view (name, look, account), so a
+  // reconnect or a rematch keeps it consistent; a seat that left the view closes it.
+  const closeProfile = useCallback(() => setProfileOf(null), []);
+  const profilePlayer = profileOf ? players.find((p) => p.playerId === profileOf) : undefined;
+  const profileSeat: CardSeat | null = profilePlayer ? {
+    playerId: profilePlayer.playerId,
+    name: profilePlayer.name,
+    look: looks[profilePlayer.playerId] ?? GUEST_LOOK,
+    tone: toneOf(players.indexOf(profilePlayer), profilePlayer.playerId === me?.playerId, meIndex),
+    role: profilePlayer.playerId === me?.playerId ? "me" : profilePlayer.playerId === aiSeat ? "ai" : members[profilePlayer.playerId] ? "opponent" : "guest",
+    userId: members[profilePlayer.playerId] ?? null,
+  } : null;
   // The winner's special effect (presentation only). Others' effects follow the "상대 아이템 효과" setting.
   const winnerLook = finished && winners.length === 1 ? looks[winners[0]] : undefined;
   const winnerFxItem = winnerLook && winnerLook.fx !== "fx.none" && (winners[0] === me?.playerId || settings.opponentFx) ? winnerLook : undefined;
@@ -705,7 +718,7 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
             </span>
             {toolGroups}
             {finished && opponent && members[opponent.playerId] && (
-              <button type="button" className="text-button" onClick={() => setProfileOf(members[opponent.playerId])}>
+              <button type="button" className="text-button" onClick={() => setProfileOf(opponent.playerId)}>
                 <UserRound size={15} /> {opponent.name} 님 프로필
               </button>
             )}
@@ -740,7 +753,7 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
               online={online}
               aiSeat={aiSeat}
               feed={(id) => <TableFeed chat={chat} names={nameMap} looks={looks} me={me?.playerId ?? null} from={id} />}
-              onProfile={(id) => members[id] && setProfileOf(members[id])}
+              onProfile={setProfileOf}
             />
             {banner && <div className="board-banner">{banner}</div>}
             <div className="table-chat board-dock">{dock}</div>
@@ -816,7 +829,10 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
         <Scoreboard state={game} labels={scoreLabels} tones={[toneOf(0, meIndex === 0 && !!me, meIndex), toneOf(1, meIndex === 1 && !!me, meIndex)]} round={game.round} selectPlayer={meIndex} select={can ? record : undefined}
           selected={keys.picked} onConfirm={keys.picked ? () => record(keys.picked!) : undefined} onClear={() => keys.setPicked(null)} />
       </div>
-      {profileOf && <OpponentProfile server={server} userId={profileOf} room={code} onClose={() => setProfileOf(null)} />}
+      {profileSeat && (
+        <PlayerCard server={server} seat={profileSeat} room={code} onClose={closeProfile}
+          turn={{ mine: myTurn, name: players[turnIndex]?.name ?? "상대", remaining, finished }} />
+      )}
       <ConfirmDialog
         open={!!confirm}
         title={confirm?.title ?? ""}

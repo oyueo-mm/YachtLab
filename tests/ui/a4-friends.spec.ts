@@ -32,9 +32,9 @@ async function device(browser: Browser, session: string, size = { width: 1280, h
   return ctx.newPage();
 }
 async function openOpponentProfile(p: Page) {
-  await p.locator('.seat-chip[data-role="opponent"]').first().click();
-  await p.getByRole("button", { name: /프로필 보기/ }).click();
-  return p.getByRole("dialog", { name: "상대 프로필" });
+  // NEXT-2 §1: one tap on the seat chip opens the card directly (no intermediate popover)
+  await p.locator('.seat-chip[data-role="opponent"] .seat-chip-main').first().click();
+  return p.getByRole("dialog", { name: / 프로필$/ });
 }
 const friendState = async (session: string) => (await apiCall(worker, session, "/api/me/friends")).body;
 

@@ -1,0 +1,476 @@
+/*
+ * NEXT-2 FX-2 / add-on §2 + §8 (2026-11-29): cosmetics as they are actually seen in a match.
+ * Loaded after table-v4.css and ui1-common.css (main.tsx). Three parts:
+ *   1. the seat-anchored chat feed on the online table: real sizes (it inherited the 12 px of the old
+ *      `.score-summary span` rule, so emotes were drawn at ≈16 px and chat at 12 px), sized from the
+ *      free height between the chips and the dice (`--seat-feed-room`, SeatChips.tsx)
+ *   2. upgradable bubbles (frost, neon, sunset, aurora, holo): Lv.2 adds a theme decoration, Lv.3 a
+ *      theme entrance + its own loop. The decoration is `.bubble-deco` (ChatMessage.tsx) so the bubble's
+ *      own ::before (speech tail) and ::after (A2 surface layer) stay as they were.
+ *   3. upgradable nickname effects (10): Lv.2 a new decoration / material, Lv.3 a theme animation that
+ *      also reacts when it is that player's turn. Decorations are the name's ::before / ::after inside a
+ *      padding band (the name keeps `overflow: hidden` for long names; the band is cancelled by a
+ *      negative margin, so no layout moves).
+ * Same rules as A2: text colour stays readable, loops are level-gated, and everything stops for
+ * `.static`, prefers-reduced-motion, "효과 줄이기", the lowest quality tier and hidden tabs.
+ */
+
+/* ===================================================== 1. seat-anchored feed (online table) ===================================================== */
+.app-shell .table-v4 .seat-bar {
+  --feed-room: var(--seat-feed-room, 64px);
+  /* 34–64 px by screen, never taller than the free band above the dice */
+  --emote-size: max(28px, min(clamp(34px, 6.4vmin, 64px), calc(var(--feed-room) - 14px)));
+  --chat-size: clamp(14px, calc(0.9vmin + 9px), 18px);
+}
+/* the old score strip rule (`.score-summary span`: 12 px, block, margin) must not reach the feed */
+.app-shell .table-v4 .seat-bar .anchored-feed span {
+  margin: 0;
+  font-size: inherit;
+}
+.app-shell .table-v4 .seat-bar .seat-chip .anchored-feed {
+  max-width: min(340px, 46vw);
+}
+.app-shell .table-v4 .seat-bar .anchored-feed .feed-msg {
+  display: inline-flex;
+  align-items: center;
+  height: auto;
+  min-height: calc(var(--chat-size) * 2.25);
+  padding: calc(var(--chat-size) * 0.42) calc(var(--chat-size) * 0.95);
+  border-radius: calc(var(--chat-size) * 1.15);
+  font-size: var(--chat-size);
+  font-weight: 750;
+  line-height: 1.28;
+  white-space: normal;
+  transform-origin: 22px 0;
+  animation: fx2-feed-in 0.34s cubic-bezier(0.2, 1.35, 0.4, 1), fx2-feed-out 0.4s ease-in 3.8s forwards;
+}
+.app-shell .table-v4 .seat-bar .seat-chip[data-role="opponent"] .anchored-feed .feed-msg { transform-origin: calc(100% - 22px) 0; }
+.app-shell .table-v4 .seat-bar .anchored-feed .feed-msg .feed-text {
+  display: block;
+  overflow: visible;
+  text-overflow: clip;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.app-shell .table-v4 .seat-bar .anchored-feed .feed-msg:not([class*="bubble-"]) {
+  box-shadow: inset 0 0 0 2.5px var(--tone, var(--orange)), 0 8px 22px rgb(0 0 0 / 38%);
+}
+/* emotes: the glyph itself is the message — big, on a round badge in the sender's colour */
+.app-shell .table-v4 .seat-bar .anchored-feed .feed-msg.emote {
+  min-height: 0;
+  padding: calc(var(--emote-size) * 0.1) calc(var(--emote-size) * 0.2);
+  border-radius: calc(var(--emote-size) * 0.5);
+  animation: fx2-emote-in 0.42s cubic-bezier(0.2, 1.6, 0.4, 1), fx2-feed-out 0.4s ease-in 3.8s forwards;
+}
+.app-shell .table-v4 .seat-bar .anchored-feed .feed-msg.emote:not([class*="bubble-"]) {
+  background: radial-gradient(circle at 50% 40%, #fff 55%, var(--tone-soft, #fff4e5));
+}
+.app-shell .table-v4 .seat-bar .anchored-feed .feed-msg.emote .feed-text,
+.app-shell .table-v4 .seat-bar .anchored-feed .feed-msg.emote .emote-glyph {
+  font-size: var(--emote-size);
+  line-height: 1;
+}
+.app-shell .table-v4 .seat-bar .anchored-feed .feed-msg.emote.emote-lv3 {
+  box-shadow: inset 0 0 0 2.5px var(--tone, var(--orange)), 0 0 0 4px color-mix(in srgb, var(--tone, #f28c28) 28%, transparent), 0 0 22px color-mix(in srgb, var(--tone, #f28c28) 55%, transparent), 0 8px 22px rgb(0 0 0 / 38%);
+}
+.app-shell .table-v4 .seat-bar .anchored-feed .emote-glyph.lv3 { filter: drop-shadow(0 0 8px rgba(255, 230, 140, 0.6)); }
+/* the sender's chip answers when its message appears (which player said it, beyond the tail) */
+.app-shell .table-v4 .seat-chip:has(.anchored-feed .feed-msg) .seat-chip-main {
+  animation: fx2-seat-say 0.9s ease-out;
+}
+@keyframes fx2-feed-in { from { opacity: 0; transform: translateY(-6px) scale(0.72); } }
+@keyframes fx2-emote-in { 0% { opacity: 0; transform: translateY(-10px) scale(0.3); } 60% { opacity: 1; } }
+@keyframes fx2-feed-out { to { opacity: 0; transform: translateY(-6px) scale(0.92); } }
+@keyframes fx2-seat-say {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone, #f28c28) 70%, transparent); }
+  100% { box-shadow: 0 0 0 12px transparent; }
+}
+/* phones: the feed may take more of the board's width (the chips are narrow) */
+@media (max-width: 760px), (orientation: landscape) and (max-height: 520px) {
+  .app-shell .table-v4 .seat-bar .seat-chip .anchored-feed { max-width: min(260px, 58vw); }
+}
+
+/* =============================================================== 2. bubble levels =============================================================== */
+.feed-msg .bubble-deco {
+  position: absolute !important;
+  inset: 0;
+  z-index: 0 !important;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.feed-msg .bubble-deco::before,
+.feed-msg .bubble-deco::after { content: ""; position: absolute; pointer-events: none; }
+
+/* 서리 유리 — Lv.2 frost crystals on two corners and a frosted rim; Lv.3 freezes in, snow drifts */
+.feed-msg.bubble-frost.bubble-lv2,
+.feed-msg.bubble-frost.bubble-lv3 { box-shadow: inset 0 0 0 1px #9fd0f2, inset 0 0 0 3px #f4fbff, inset 0 0 0 4px #cfe8f9, 0 0 0 2px rgba(184, 220, 245, 0.45); }
+.feed-msg.bubble-frost .bubble-deco::before {
+  right: 4px; top: 3px; width: 14px; height: 14px;
+  background:
+    linear-gradient(90deg, transparent 45%, #7cc0ec 46% 54%, transparent 55%),
+    linear-gradient(0deg, transparent 45%, #7cc0ec 46% 54%, transparent 55%),
+    linear-gradient(45deg, transparent 46%, #a9d8f5 47% 53%, transparent 54%),
+    linear-gradient(-45deg, transparent 46%, #a9d8f5 47% 53%, transparent 54%);
+  border-radius: 50%;
+}
+.feed-msg.bubble-frost .bubble-deco::after {
+  inset: 0; border-radius: inherit;
+  background: radial-gradient(circle at 12% 85%, #ffffffd0 0 1px, transparent 1.6px) 0 0 / 23px 19px, radial-gradient(circle at 60% 30%, #e6f4ffcc 0 1.2px, transparent 1.8px) 0 0 / 31px 23px;
+  opacity: 0.85;
+}
+.feed-msg.chat.bubble-frost.bubble-lv3:not(.static) { animation: fx2-freeze-in 0.6s ease-out, fx2-feed-out 0.4s ease-in 3.8s forwards; }
+.feed-msg.bubble-frost.bubble-lv3 .bubble-deco::before { animation: fx2-spin-slow 6s linear infinite; }
+.feed-msg.bubble-frost.bubble-lv3 .bubble-deco::after { animation: fx2-snow 3.2s linear infinite; }
+@keyframes fx2-freeze-in { 0% { opacity: 0; filter: blur(5px) brightness(1.6); transform: scale(0.86); } 60% { opacity: 1; filter: blur(0) brightness(1.25); } }
+@keyframes fx2-snow { to { background-position: 0 19px, 0 23px; } }
+@keyframes fx2-spin-slow { to { transform: rotate(360deg); } }
+
+/* 네온 블루 — Lv.2 a second glowing tube with a hot spot; Lv.3 switches on (flicker) and light chases the tube */
+@property --fx2-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.feed-msg.bubble-neon .bubble-deco::before {
+  inset: -3px; border-radius: inherit; padding: 2px;
+  background: conic-gradient(from var(--fx2-a), #4fd8ff 0 8%, #4fd8ff44 20% 80%, #4fd8ff 92%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  filter: drop-shadow(0 0 3px #4fd8ff);
+}
+.feed-msg.bubble-neon.bubble-lv2 .bubble-deco::before { --fx2-a: 135deg; }
+.feed-msg.bubble-neon .bubble-deco::after {
+  left: 12%; right: 12%; bottom: -9px; height: 6px; border-radius: 50%;
+  background: radial-gradient(ellipse, #4fd8ff66, transparent 70%);
+}
+.feed-msg.chat.bubble-neon.bubble-lv3:not(.static) { animation: fx2-neon-on 0.7s steps(1), fx2-feed-out 0.4s ease-in 3.8s forwards; }
+.feed-msg.bubble-neon.bubble-lv3 .bubble-deco::before { animation: fx2-chase 2.2s linear infinite; }
+.feed-msg.bubble-neon.bubble-lv3 .bubble-deco::after { animation: fx2-neon-floor 2.2s ease-in-out infinite; }
+@keyframes fx2-neon-on { 0% { opacity: 0; } 15% { opacity: 1; } 25% { opacity: 0.2; } 35% { opacity: 1; } 50% { opacity: 0.45; } 60%, 100% { opacity: 1; } }
+@keyframes fx2-chase { to { --fx2-a: 360deg; } }
+@keyframes fx2-neon-floor { 50% { opacity: 0.4; transform: scaleX(0.85); } }
+
+/* 노을 — Lv.2 a horizon band with the sun half under it; Lv.3 the sun rises as the line appears and its rays turn */
+.feed-msg.bubble-sunset.bubble-lv2,
+.feed-msg.bubble-sunset.bubble-lv3 { background: linear-gradient(180deg, #ffe9d2 0%, #ffd6c2 58%, #ffc2c8 100%); }
+.feed-msg.bubble-sunset .bubble-deco { overflow: hidden; }
+.feed-msg.bubble-sunset .bubble-deco::before {
+  left: 0; right: 0; bottom: 0; height: 28%;
+  background: linear-gradient(180deg, #ff9a6b55, #f0705f40), repeating-linear-gradient(90deg, transparent 0 10px, #ffffff40 10px 16px);
+  border-top: 1px solid #f08a6e88;
+}
+.feed-msg.bubble-sunset .bubble-deco::after {
+  right: 14px; bottom: calc(28% - 9px); width: 18px; height: 18px; border-radius: 50%;
+  background: radial-gradient(circle, #fff3c4 0 30%, #ffb15c 31% 62%, #ff7a5900 64%);
+  box-shadow: 0 0 10px #ffb15c99;
+}
+.feed-msg.bubble-sunset.bubble-lv3 .bubble-deco::after {
+  background: radial-gradient(circle, #fff3c4 0 22%, #ffb15c 23% 44%, transparent 46%), repeating-conic-gradient(#ffcf8a88 0 10deg, transparent 10deg 30deg);
+  width: 30px; height: 30px; right: 8px; bottom: calc(28% - 15px);
+  -webkit-mask: radial-gradient(circle, #000 60%, transparent 70%); mask: radial-gradient(circle, #000 60%, transparent 70%);
+  animation: fx2-sunrise 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) both, fx2-rays 7s linear 0.9s infinite;
+}
+@keyframes fx2-sunrise { from { transform: translateY(18px); opacity: 0.3; } }
+@keyframes fx2-rays { to { transform: rotate(360deg); } }
+
+/* 오로라 — Lv.2 a ribbon of light along the top; Lv.3 the ribbon unfurls with the line, flows, and stars blink */
+.feed-msg.bubble-aurora.bubble-lv2,
+.feed-msg.bubble-aurora.bubble-lv3 { background: linear-gradient(180deg, #e9fff8, #ece9ff); box-shadow: inset 0 0 0 1px #61d6b3, 0 0 0 2px #a78bfa33; }
+.feed-msg.bubble-aurora .bubble-deco { overflow: hidden; }
+.feed-msg.bubble-aurora .bubble-deco::before {
+  left: -10%; right: -10%; top: -2px; height: 55%;
+  background: linear-gradient(90deg, #34d39966, #22d3ee55, #a78bfa66, #34d39966) 0 0 / 200% 100%;
+  -webkit-mask: radial-gradient(120% 90% at 50% 0, #000 40%, transparent 72%); mask: radial-gradient(120% 90% at 50% 0, #000 40%, transparent 72%);
+  filter: blur(1.5px);
+}
+.feed-msg.bubble-aurora.bubble-lv3 .bubble-deco::before { animation: fx2-ribbon 3.6s linear infinite, fx2-unfurl 0.7s ease-out both; }
+.feed-msg.bubble-aurora.bubble-lv3 .bubble-deco::after {
+  inset: 0;
+  background: radial-gradient(circle at 18% 30%, #fff 0 1px, transparent 1.6px), radial-gradient(circle at 74% 22%, #fff 0 1.2px, transparent 1.8px), radial-gradient(circle at 46% 70%, #e0fff4 0 1px, transparent 1.6px), radial-gradient(circle at 88% 62%, #fff 0 1px, transparent 1.6px);
+  animation: fx2-twinkle 1.8s steps(3) infinite;
+}
+@keyframes fx2-ribbon { to { background-position: 200% 0; } }
+@keyframes fx2-unfurl { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes fx2-twinkle { 0%, 100% { opacity: 1; } 33% { opacity: 0.35; } 66% { opacity: 0.8; } }
+
+/* 홀로그램 — Lv.2 prism foil stripes with scanlines; Lv.3 glitches in (RGB split) and a light band sweeps across */
+.feed-msg.bubble-holo .bubble-deco { overflow: hidden; }
+.feed-msg.bubble-holo .bubble-deco::before {
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent 0 3px, #ffffff55 3px 4px), repeating-linear-gradient(115deg, #ff9ad522 0 12px, #9ad0ff22 12px 24px, #a8ffcf22 24px 36px, #fff5a522 36px 48px);
+}
+.feed-msg.bubble-holo.bubble-lv3 .bubble-deco::after {
+  top: -20%; bottom: -20%; width: 34%;
+  background: linear-gradient(100deg, transparent, #ffffffb0, #c9f3ff88, transparent);
+  animation: fx2-sweep 2.4s ease-in-out 0.5s infinite;
+}
+.feed-msg.chat.bubble-holo.bubble-lv3:not(.static) { animation: fx2-glitch-in 0.5s steps(1), fx2-feed-out 0.4s ease-in 3.8s forwards; }
+@keyframes fx2-sweep { 0% { left: -40%; } 60%, 100% { left: 120%; } }
+@keyframes fx2-glitch-in {
+  0% { opacity: 0; }
+  10% { opacity: 1; transform: translateX(-3px); filter: drop-shadow(3px 0 0 #ff4fd8aa) drop-shadow(-3px 0 0 #4fd8ffaa); }
+  30% { transform: translateX(2px); clip-path: inset(30% 0 20% 0); }
+  50% { transform: none; clip-path: inset(0 0 0 0); filter: drop-shadow(1px 0 0 #ff4fd877) drop-shadow(-1px 0 0 #4fd8ff77); }
+  70%, 100% { transform: none; filter: none; }
+}
+/* the old A2 Lv.3 neon flicker on the whole bubble is replaced by the switch-on above */
+.feed-msg.bubble-lv3.bubble-neon:not(.static) .feed-text { opacity: 1; }
+
+/* ========================================================== 3. nickname effect levels ========================================================== */
+.player-name.fx-lv2[class*="namefx-"],
+.player-name.fx-lv3[class*="namefx-"] {
+  position: relative;
+  isolation: isolate;
+  padding: 0.42em 0.5em 0.3em 0.12em;
+  margin: -0.42em -0.5em -0.3em -0.12em;
+}
+.player-name.fx-lv2[class*="namefx-"]::before,
+.player-name.fx-lv2[class*="namefx-"]::after,
+.player-name.fx-lv3[class*="namefx-"]::before,
+.player-name.fx-lv3[class*="namefx-"]::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  /* undo older single-star rules (A2 gold / aurora) */
+  inset: auto;
+  width: auto;
+  height: auto;
+  background: none;
+  filter: none;
+  animation: none;
+}
+
+/* 은은한 빛 — Lv.2 a warm halo behind the name; Lv.3 the halo breathes and motes of light rise */
+.player-name.namefx-glow.fx-lv2::before,
+.player-name.namefx-glow.fx-lv3::before {
+  inset: 0.25em 0.3em 0.1em 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 190, 90, 0.45), rgba(255, 190, 90, 0) 100%);
+}
+.player-name.namefx-glow.fx-lv3::before { animation: fx2-breathe 2.6s ease-in-out infinite; }
+.player-name.namefx-glow.fx-lv3::after {
+  inset: 0 0.4em 0 0;
+  background: radial-gradient(circle at 20% 80%, #ffd59a 0 0.06em, transparent 0.1em), radial-gradient(circle at 55% 90%, #fff1c7 0 0.05em, transparent 0.09em), radial-gradient(circle at 85% 75%, #ffc46b 0 0.06em, transparent 0.1em);
+  animation: fx2-motes 2.4s ease-out infinite;
+}
+@keyframes fx2-breathe { 50% { opacity: 0.55; transform: scale(1.12); } }
+@keyframes fx2-motes { 0% { opacity: 0; transform: translateY(0.2em); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-0.45em); } }
+
+/* 무지개 — Lv.2 a rainbow arc under the name; Lv.3 the arc draws itself again and prism sparks blink */
+.player-name.namefx-rainbow.fx-lv2::before,
+.player-name.namefx-rainbow.fx-lv3::before {
+  left: 0; right: 0.45em; bottom: 0.05em; height: 0.32em;
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  border-bottom: 0.12em solid transparent;
+  border-image: linear-gradient(90deg, #d93636, #e0891f, #f2c94c, #2f9e44, #1c7ed6, #7048e8) 1;
+  opacity: 0.85;
+}
+.player-name.namefx-rainbow.fx-lv3::before { animation: fx2-draw 3.2s ease-in-out infinite; }
+.player-name.namefx-rainbow.fx-lv3::after {
+  inset: 0.05em 0.1em 0.1em 0;
+  background: radial-gradient(circle at 8% 18%, #ff8787 0 0.05em, transparent 0.09em), radial-gradient(circle at 48% 6%, #ffd43b 0 0.05em, transparent 0.09em), radial-gradient(circle at 92% 22%, #74c0fc 0 0.06em, transparent 0.1em), radial-gradient(circle at 70% 96%, #b197fc 0 0.05em, transparent 0.09em);
+  animation: fx2-twinkle 1.6s steps(3) infinite;
+}
+@keyframes fx2-draw { 0% { clip-path: inset(0 100% 0 0); } 35%, 85% { clip-path: inset(0 0 0 0); } 100% { clip-path: inset(0 0 0 100%); } }
+
+/* 노을 — Lv.2 a low sun sits behind the last letters on a horizon line; Lv.3 it sinks and rises, rays turning */
+.player-name.namefx-sunset.fx-lv2,
+.player-name.namefx-sunset.fx-lv3 { text-decoration: none; }
+.player-name.namefx-sunset.fx-lv2::before,
+.player-name.namefx-sunset.fx-lv3::before {
+  right: 0.1em; bottom: 0.12em; width: 0.9em; height: 0.9em; border-radius: 50%;
+  background: radial-gradient(circle, #ffd8a0 0 35%, #ff922b 36% 64%, transparent 66%);
+  -webkit-mask: linear-gradient(#000 62%, transparent 62%); mask: linear-gradient(#000 62%, transparent 62%);
+}
+.player-name.namefx-sunset.fx-lv2::after,
+.player-name.namefx-sunset.fx-lv3::after {
+  left: 0; right: 0; bottom: 0.2em; height: 0.08em; border-radius: 1px;
+  background: linear-gradient(90deg, transparent, #ff922b 15%, #e64980 85%, transparent);
+}
+.player-name.namefx-sunset.fx-lv3::before {
+  background: radial-gradient(circle, #fff0c2 0 24%, #ff922b 25% 44%, transparent 46%), repeating-conic-gradient(#ffb36b 0 8deg, transparent 8deg 30deg);
+  animation: fx2-sun-dip 4s ease-in-out infinite, fx2-rays 9s linear infinite;
+}
+@keyframes fx2-sun-dip { 50% { translate: 0 0.22em; filter: saturate(1.4) hue-rotate(-12deg); } }
+
+/* 바다 — Lv.2 a wave runs along under the name; Lv.3 the name floats on it and bubbles rise */
+.player-name.namefx-ocean.fx-lv2,
+.player-name.namefx-ocean.fx-lv3 { text-decoration: none; }
+.player-name.namefx-ocean.fx-lv2::before,
+.player-name.namefx-ocean.fx-lv3::before {
+  left: 0; right: 0.4em; bottom: 0.02em; height: 0.36em;
+  background: radial-gradient(circle at 50% 100%, transparent 0.16em, #3bc9db 0.17em 0.24em, transparent 0.25em) 0 0 / 0.6em 0.36em repeat-x;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  animation: fx2-wave 1.8s linear infinite;
+}
+.player-name.namefx-ocean.fx-lv3 { animation: namefx-flow 4s linear infinite, fx2-float 2.6s ease-in-out infinite; }
+.player-name.namefx-ocean.fx-lv3::after {
+  inset: 0 0.4em 0.2em 0;
+  background: radial-gradient(circle at 15% 90%, transparent 0.04em, #a5ecff 0.05em 0.07em, transparent 0.08em), radial-gradient(circle at 62% 95%, transparent 0.05em, #d0f4ff 0.06em 0.08em, transparent 0.09em), radial-gradient(circle at 88% 85%, transparent 0.03em, #a5ecff 0.04em 0.06em, transparent 0.07em);
+  animation: fx2-motes 2.2s ease-out infinite;
+}
+@keyframes fx2-wave { to { background-position: 0.6em 0; } }
+@keyframes fx2-float { 50% { translate: 0 -0.06em; } }
+
+/* 숲 — Lv.2 a leafy sprig grows at the end of the name; Lv.3 it sways and leaves drift down */
+.player-name.namefx-forest.fx-lv2::before,
+.player-name.namefx-forest.fx-lv3::before {
+  right: 0.02em; top: 0.18em; width: 0.42em; height: 0.42em;
+  border-radius: 0 70% 0 70%;
+  background: linear-gradient(135deg, #8ce99a, #2b8a3e);
+  box-shadow: -0.18em 0.2em 0 -0.08em #51cf66;
+  transform-origin: 0 100%;
+  rotate: -12deg;
+}
+.player-name.namefx-forest.fx-lv3::before { animation: fx2-sway 2.4s ease-in-out infinite; }
+.player-name.namefx-forest.fx-lv3::after {
+  right: 0.5em; top: 0.1em; width: 0.22em; height: 0.22em;
+  border-radius: 0 70% 0 70%;
+  background: #94d82d;
+  animation: fx2-leaf 3s ease-in infinite;
+}
+@keyframes fx2-sway { 50% { rotate: 10deg; } }
+@keyframes fx2-leaf { 0% { opacity: 0; transform: translate(0, 0) rotate(0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(-1.4em, 0.6em) rotate(220deg); } }
+
+/* 금빛 — Lv.2 a polished bevel with a light band passing over it; Lv.3 the band flashes and a star glints */
+.player-name.namefx-gold.fx-lv2,
+.player-name.namefx-gold.fx-lv3 {
+  background-image: linear-gradient(100deg, transparent 40%, #fffbe6 50%, transparent 60%), linear-gradient(90deg, #a87b12, #f2c94c, #a87b12);
+  background-size: 300% 100%, 200% 100%;
+  filter: drop-shadow(0 1px 0 rgba(120, 80, 0, 0.55)) drop-shadow(0 -0.5px 0 rgba(255, 245, 200, 0.6));
+  animation: fx2-polish 3.4s ease-in-out infinite;
+}
+.player-name.namefx-gold.fx-lv3 { animation-duration: 2.2s; }
+.player-name.namefx-gold.fx-lv3::after {
+  right: 0; top: 0.12em; width: 0.4em; height: 0.4em; z-index: 1;
+  background: radial-gradient(circle, #fff 0 16%, transparent 20%), linear-gradient(90deg, transparent 44%, #fff 45% 55%, transparent 56%), linear-gradient(0deg, transparent 44%, #fff 45% 55%, transparent 56%);
+  filter: drop-shadow(0 0 2px #e0a800);
+  animation: a2-star 2.2s ease-in-out infinite;
+}
+@keyframes fx2-polish { 0% { background-position: 150% 0, 0 0; } 60%, 100% { background-position: -50% 0, 0 0; } }
+
+/* 네온 — Lv.2 a lit glass tube (outlined glyphs, steady glow); Lv.3 it switches on with a buzz and reflects on the floor */
+.player-name.namefx-neon.fx-lv2,
+.player-name.namefx-neon.fx-lv3 {
+  color: #d6336c;
+  text-shadow: 0 0 2px #ff8fc0, 0 0 8px rgba(230, 73, 128, 0.45);
+  animation: none;
+}
+/* the sign's backboard: a thin glowing tube frame around the name */
+.player-name.namefx-neon.fx-lv2::before,
+.player-name.namefx-neon.fx-lv3::before {
+  inset: 0.2em 0.38em 0.08em -0.04em;
+  border-radius: 0.35em;
+  box-shadow: inset 0 0 0 0.06em #ff8fc0, 0 0 0.3em rgba(255, 79, 158, 0.55), inset 0 0 0.3em rgba(255, 79, 158, 0.35);
+}
+/* on the dark table the tube glows light */
+.table-v4 .seat-chip .player-name.namefx-neon:is(.fx-lv2, .fx-lv3) {
+  color: #ffd1e6;
+  -webkit-text-stroke: 0.03em #ff4f9e;
+  text-shadow: 0 0 4px #ff4f9e, 0 0 10px rgba(230, 73, 128, 0.7);
+}
+.player-name.namefx-neon.fx-lv3 { animation: fx2-neon-buzz 3.6s steps(1) infinite; }
+.player-name.namefx-neon.fx-lv3::after {
+  content: attr(data-text);
+  left: 0.12em; right: 0.5em; top: 100%; margin-top: -0.55em;
+  transform: scaleY(-0.5);
+  transform-origin: top;
+  color: #ff4f9e;
+  -webkit-text-stroke: 0;
+  opacity: 0.28;
+  filter: blur(1px);
+  overflow: hidden;
+  white-space: nowrap;
+}
+@keyframes fx2-neon-buzz { 0%, 4%, 8%, 100% { opacity: 1; } 5%, 7% { opacity: 0.45; } }
+.player-name.namefx-neon.fx-lv3::before { animation: fx2-neon-buzz 3.6s steps(1) 0.15s infinite; }
+
+/* 오로라 — Lv.2 a ribbon of light hangs over the name; Lv.3 it waves, the colours shift and stars blink */
+.player-name.namefx-aurora.fx-lv2,
+.player-name.namefx-aurora.fx-lv3 { text-decoration: none; }
+.player-name.namefx-aurora.fx-lv2::before,
+.player-name.namefx-aurora.fx-lv3::before {
+  left: 0; right: 0.3em; top: 0.08em; height: 0.5em;
+  background: linear-gradient(90deg, #34d39988, #22d3ee77, #a78bfa88, #34d39988) 0 0 / 200% 100%;
+  -webkit-mask: radial-gradient(100% 100% at 50% 0, #000 30%, transparent 70%); mask: radial-gradient(100% 100% at 50% 0, #000 30%, transparent 70%);
+  filter: blur(1px);
+}
+.player-name.namefx-aurora.fx-lv3::before { animation: fx2-ribbon 3s linear infinite, fx2-curtain-wave 2.4s ease-in-out infinite; }
+.player-name.namefx-aurora.fx-lv3 { animation: namefx-flow 4s linear infinite, a2-hue 6s ease-in-out infinite alternate; }
+.player-name.namefx-aurora.fx-lv3::after {
+  inset: 0 0.2em 0.3em 0;
+  background: radial-gradient(circle at 10% 12%, #fff 0 0.04em, transparent 0.07em), radial-gradient(circle at 58% 4%, #e0fff4 0 0.05em, transparent 0.08em), radial-gradient(circle at 94% 16%, #fff 0 0.04em, transparent 0.07em);
+  animation: fx2-twinkle 1.8s steps(3) infinite;
+}
+@keyframes fx2-curtain-wave { 50% { transform: skewX(-8deg) scaleY(1.2); } }
+
+/* 불씨 — Lv.2 glowing coals smoulder under the name; Lv.3 the name flickers like flame and sparks fly up */
+.player-name.namefx-ember.fx-lv2::before,
+.player-name.namefx-ember.fx-lv3::before {
+  left: 0; right: 0.4em; bottom: 0.08em; height: 0.18em; border-radius: 0.1em;
+  background: radial-gradient(ellipse at 20% 50%, #ffd43b, transparent 60%), radial-gradient(ellipse at 60% 50%, #ff922b, transparent 60%), radial-gradient(ellipse at 90% 50%, #fa5252, transparent 60%);
+  filter: blur(1.5px);
+  animation: fx2-coals 1.6s ease-in-out infinite;
+}
+.player-name.namefx-ember.fx-lv3::after {
+  inset: 0 0.4em 0.1em 0;
+  background: radial-gradient(circle at 18% 92%, #ffd43b 0 0.05em, transparent 0.08em), radial-gradient(circle at 46% 96%, #ff922b 0 0.06em, transparent 0.09em), radial-gradient(circle at 76% 90%, #ffe066 0 0.05em, transparent 0.08em);
+  animation: fx2-sparks 1.4s ease-out infinite;
+}
+@keyframes fx2-coals { 50% { opacity: 0.55; } }
+@keyframes fx2-sparks { 0% { opacity: 0; transform: translateY(0.1em); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(0.12em, -0.7em); } }
+
+/* 홀로그램 — Lv.2 the foil gets scanlines; Lv.3 an RGB-split glitch and a scan bar pass over it */
+.player-name.namefx-holo.fx-lv2::before,
+.player-name.namefx-holo.fx-lv3::before {
+  inset: 0.38em 0.5em 0.26em 0.12em; z-index: 1;
+  background: repeating-linear-gradient(0deg, transparent 0 0.1em, rgba(255, 255, 255, 0.35) 0.1em 0.14em);
+  mix-blend-mode: overlay;
+}
+.player-name.namefx-holo.fx-lv3::after {
+  content: attr(data-text);
+  left: 0.12em; top: 0.42em;
+  color: #4fd8ff;
+  -webkit-text-fill-color: #4fd8ff;
+  opacity: 0;
+  white-space: nowrap;
+  animation: fx2-rgb 3.2s steps(1) infinite;
+}
+@keyframes fx2-rgb { 0%, 88%, 100% { opacity: 0; transform: none; } 89% { opacity: 0.7; transform: translate(-0.06em, 0); } 92% { opacity: 0.6; transform: translate(0.06em, 0.02em); color: #ff4fd8; -webkit-text-fill-color: #ff4fd8; } 95% { opacity: 0; } }
+
+/* Lv.3 reacts to its player's turn on the table: its decoration lights up while that player is on turn */
+.table-v4 .seat-chip.selected .player-name.fx-lv3[class*="namefx-"]::before,
+.table-v4 .seat-chip.selected .player-name.fx-lv3[class*="namefx-"]::after { filter: brightness(1.45) saturate(1.25); }
+/* the padding band must not eat into the seat chip's name width */
+.table-v4 .seat-chip .player-name:is(.fx-lv2, .fx-lv3)[class*="namefx-"] { max-width: calc(14ch + 0.62em); }
+
+/* ============================================================== motion off when asked ============================================================== */
+.feed-msg.static .bubble-deco::before,
+.feed-msg.static .bubble-deco::after { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .feed-msg .bubble-deco::before, .feed-msg .bubble-deco::after,
+  .player-name[class*="namefx-"]::before, .player-name[class*="namefx-"]::after,
+  .app-shell .table-v4 .seat-chip:has(.anchored-feed .feed-msg) .seat-chip-main { animation: none !important; }
+}
+:root[data-fx-reduced] .feed-msg .bubble-deco::before,
+:root[data-fx-reduced] .feed-msg .bubble-deco::after,
+:root[data-fx-reduced] .player-name[class*="namefx-"]::before,
+:root[data-fx-reduced] .player-name[class*="namefx-"]::after,
+:root[data-fx-tier="2"] .feed-msg .bubble-deco::before,
+:root[data-fx-tier="2"] .feed-msg .bubble-deco::after,
+:root[data-fx-tier="2"] .player-name[class*="namefx-"]::before,
+:root[data-fx-tier="2"] .player-name[class*="namefx-"]::after { animation: none !important; }
+:root[data-tab-hidden] .feed-msg .bubble-deco::before,
+:root[data-tab-hidden] .feed-msg .bubble-deco::after,
+:root[data-tab-hidden] .player-name[class*="namefx-"]::before { animation-play-state: paused !important; }
+
+/* §8: on the dark seat chips the gradient names used to be painted plain white (`.seat-chip .player-name
+   { color: #fff }` won over the gradient's transparent fill), so a bought effect was invisible in a match.
+   The gradient shows again, lifted for the dark table by the existing A2 brightness filter. */
+.table-v4 .seat-chip .player-name:is(.namefx-rainbow, .namefx-sunset, .namefx-ocean, .namefx-forest, .namefx-gold, .namefx-aurora, .namefx-ember, .namefx-holo) { color: transparent; }
+.table-v4 .seat-chip .player-name.namefx-glow { color: #ffb46b; }
+.table-v4 .seat-chip .player-name.namefx-glow:is(.fx-lv2, .fx-lv3) { background-image: linear-gradient(90deg, #ff9a3c, #ffd27a); color: transparent; }
+/* 금빛 Lv.2+: an engraved gold rule under the name (the polish band passes over it too) */
+.player-name.namefx-gold.fx-lv2::before,
+.player-name.namefx-gold.fx-lv3::before {
+  left: 0; right: 0.5em; bottom: 0.12em; height: 0.16em;
+  border-top: 0.05em solid #d4a72c; border-bottom: 0.05em solid #a87b12;
+  background: linear-gradient(90deg, transparent, #f2c94c66 30%, #fff3c466 50%, #f2c94c66 70%, transparent);
+}
