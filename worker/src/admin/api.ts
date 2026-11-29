@@ -566,6 +566,7 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
     const lift = /^\/api\/admin\/sanctions\/(sn_[a-z0-9]{16})\/lift$/.exec(path);
     if (lift) {
       const denied = need("sanctions.write"); if (denied) return denied;
+      const stale = fresh(); if (stale) return stale;
       const r = await liftSanction(b, lift[1], actor, cleanText(input.reason, 500) || "운영자 해제", now, { role, client: b.client, action: "sanction.lift" });
       return r.ok ? reply(200, r) : fail(r.code === "LIFT_PENDING" ? 502 : 400, r.code, r.message);
     }
@@ -574,6 +575,7 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
     if (ap) {
       const denied = need("reports.write"); if (denied) return denied;
       if (input.status === "accepted" && !can(role, "sanctions.write")) return deny("sanctions.write");
+      const stale = fresh(); if (stale) return stale; // an accepted appeal lifts the sanction and notifies the member
       const r = await audited<{ ok: true; appeal: { sanction_id: string; user_id: string } } | { ok: false; code: string; message: string }>("answerAppeal", [ap[1], input.status, input.answer, actor, now], "appeal.answer", "ok", ap[1], { status: input.status });
       if (!r.ok) return fail(400, r.code, r.message);
       let lifted = false;
@@ -586,6 +588,7 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
     if (msg) {
       const onlyHide = Object.keys(input).every((k) => k === "hidden");
       const denied = need(onlyHide ? "reports.write" : "suggestions.write"); if (denied) return denied;
+      const stale = fresh(); if (stale) return stale; // the answer and status are public at once, like a notice
       await audit("suggestion.moderate", "started", msg[1]); // ADM-2: the board is another object — intent first
       const r = await b.board.op<{ ok: true; suggestion: { status: string } } | { ok: false; code: string; message: string }>("moderate", msg[1], actor, input, now);
       if (!r.ok) {
