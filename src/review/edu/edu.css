@@ -1,14 +1,22 @@
 /* REVIEW-2 REV-EDU: 용어 도움말 버튼과 설명 창. 리뷰 화면(.review-page) 색 변수를 쓰되 없으면 기본값. */
 /* z-index 69: just under the tutorial (coach 70) so a help bubble opened by a stray hover never covers the tour card */
-.term-help { display: inline-flex; vertical-align: middle; margin-left: 3px; }
-.term-help-button {
-  display: inline-grid; place-items: center; width: 18px; height: 18px; min-width: 18px; min-height: 18px; padding: 0;
-  border-radius: 50%; border: 1px solid #c9c4bd; background: #fff; color: #6b655d; font: 700 11px/1 inherit; cursor: help;
-  position: relative;
+/* D-325: one fixed 18px circle everywhere in the review. Every size is pinned (width, height, min/max, aspect,
+   flex basis, no shrink/grow, no native appearance, zero padding/margin) and the selector outranks the review's
+   `.review-* button` rules, so no parent (flex/grid row, table header, summary, iOS/Android button defaults)
+   can stretch it into an oval. The old `font: 700 11px/1 inherit` was an invalid shorthand (dropped by every
+   browser), which left the native button font and line height in place. */
+.term-help { display: inline-flex; align-items: center; flex: none; align-self: center; vertical-align: middle; margin-left: 3px; line-height: 0; height: 18px; }
+:root .term-help > button.term-help-button {
+  -webkit-appearance: none; appearance: none; box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 18px; align-self: center;
+  width: 18px; height: 18px; min-width: 18px; min-height: 18px; max-width: 18px; max-height: 18px; aspect-ratio: 1 / 1;
+  margin: 0; padding: 0; border-radius: 50%; border: 1px solid #c9c4bd; background: #fff; color: #6b655d;
+  font-family: inherit; font-size: 11px; font-weight: 700; line-height: 1; letter-spacing: 0; text-transform: none;
+  overflow: visible; cursor: help; position: relative; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 /* 손가락으로 누르기 쉬운 크기(보이는 원은 작게, 누르는 영역은 넓게) */
-.term-help-button::after { content: ""; position: absolute; inset: -12px; }
-.term-help-button:hover, .term-help-button[aria-expanded="true"] { border-color: var(--ink, #222); color: var(--ink, #222); }
+.term-help-button::after { content: ""; position: absolute; inset: -13px; border-radius: 50%; }
+:root .term-help > button.term-help-button:hover, :root .term-help > button.term-help-button[aria-expanded="true"] { border-color: var(--ink, #222); color: var(--ink, #222); }
 .term-help-button:focus-visible { outline: 2px solid var(--red, #c33); outline-offset: 2px; }
 .term-help-pop {
   position: fixed; z-index: 69; padding: 10px 12px; border-radius: 10px; background: #fff; color: var(--ink, #222);

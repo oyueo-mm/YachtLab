@@ -19,7 +19,7 @@ import { EconomyError, buy, buySlot, economy, guestWallet, saveLoadout, setGuest
 import { serverFeatures } from "../online/client";
 import { PlayerTag, boardTheme } from "../play/Looks";
 import { DieIcon } from "../Dice";
-import { ConfirmDialog } from "../ui/ConfirmDialog";
+import { ConfirmDialog, ConfirmSummary } from "../ui/ConfirmDialog";
 import { BrandMark } from "../ui/BrandLoading";
 import { motionLevel, useSettings } from "../settings";
 import { useNickname } from "../identity/display-name";
@@ -694,16 +694,30 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
       <ConfirmDialog
         open={active && !!confirm}
         title="구매할까요?"
-        message={confirm ? `${confirm.item.name} · ${confirm.currency === "coins" ? "코인" : "보석"} ${fmt(confirm.amount)}개를 써요.` : ""}
+        message={confirm ? `${confirm.currency === "coins" ? "코인" : "보석"} ${fmt(confirm.amount)}개를 써요. 가격은 서버에서 한 번 더 확인해요.` : ""}
         confirmLabel="구매"
         cancelLabel="취소"
+        confirmDisabled={!confirm || busy || wallet[confirm.currency] < confirm.amount}
         onCancel={() => setConfirm(null)}
         onConfirm={() => {
           const c = confirm;
           setConfirm(null);
           if (c) void purchase(c.item, c.currency, c.amount);
         }}
-      />
+      >
+        {confirm && (() => {
+          const unit = confirm.currency === "coins" ? "코인" : "보석";
+          const have = wallet[confirm.currency];
+          return <ConfirmSummary preview={<ItemThumb item={confirm.item} level={1} size={52} />} name={confirm.item.name}
+            sub={`${categoryLabel(confirm.item.category)} · ${tierLabel(confirm.item.tier)}`}
+            rows={[
+              { label: "가격", value: `${unit} ${fmt(confirm.amount)}`, tone: "strong" },
+              { label: `보유 ${unit}`, value: fmt(have) },
+              { label: "구매 후 잔액", value: have >= confirm.amount ? `${unit} ${fmt(have - confirm.amount)}` : "부족", tone: have >= confirm.amount ? undefined : "short" },
+            ]}
+            note={have < confirm.amount ? `${unit}가 ${fmt(confirm.amount - have)}개 부족해요.` : undefined} />;
+        })()}
+      </ConfirmDialog>
     </section>
   );
 }
@@ -1097,9 +1111,10 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
       <ConfirmDialog
         open={active && !!confirmUp}
         title="강화할까요?"
-        message={confirmUp ? `${confirmUp.item.name}을(를) Lv.${confirmUp.to}로 강화해요 · 코인 ${fmt(confirmUp.cost)}개` : ""}
+        message={confirmUp ? `코인 ${fmt(confirmUp.cost)}개로 Lv.${confirmUp.to}가 돼요. 가격은 서버에서 한 번 더 확인해요.` : ""}
         confirmLabel="강화"
         cancelLabel="취소"
+        confirmDisabled={!confirmUp || busy || !snap || snap.wallet.coins < confirmUp.cost}
         onCancel={() => setConfirmUp(null)}
         onConfirm={() => {
           const c = confirmUp;
@@ -1114,7 +1129,20 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
             return updated;
           }, `${c.item.name} Lv.${c.to} 강화 완료`).then((r) => r && setSaved(r));
         }}
-      />
+      >
+        {confirmUp && snap && (() => {
+          const have = snap.wallet.coins;
+          return <ConfirmSummary preview={<ItemThumb item={confirmUp.item} level={confirmUp.to} size={52} />} name={confirmUp.item.name}
+            sub={`${categoryLabel(confirmUp.item.category)} · ${tierLabel(confirmUp.item.tier)}`}
+            rows={[
+              { label: "강화 단계", value: `Lv.${confirmUp.to - 1} → Lv.${confirmUp.to}`, tone: "strong" },
+              { label: "필요 코인", value: `코인 ${fmt(confirmUp.cost)}` },
+              { label: "보유 코인", value: fmt(have) },
+              { label: "강화 후 잔액", value: have >= confirmUp.cost ? `코인 ${fmt(have - confirmUp.cost)}` : "부족", tone: have >= confirmUp.cost ? undefined : "short" },
+            ]}
+            note={have < confirmUp.cost ? `코인이 ${fmt(confirmUp.cost - have)}개 부족해요.` : undefined} />;
+        })()}
+      </ConfirmDialog>
     </section>
   );
 }

@@ -453,3 +453,29 @@
   .review-shell.pending .review-overview > [data-review-slot="moments"] { min-height: 640px; }
 }
 .review-shell.pending .review-overview > .review-slot > section { min-height: inherit; box-sizing: border-box; }
+
+/* BUG-REVIEW (D-326): one scroll surface while the review is open (the dialog). The page behind it is held still;
+   its scroll position comes back unchanged when the review closes. */
+html.review-open, html.review-open body { overflow: hidden; }
+.review-page { scrollbar-gutter: stable; }
+
+/* MOBILE-2 · BUG-REVIEW (D-328): game review on landscape phones and short tablets. Same components and state in
+   every orientation (rotating keeps the scene, view and scroll); only the layout changes.
+   - one compact top row: 돌아가기 · title on the left, 간편/상세 · 사용법 on the right (was two rows, ~100px);
+   - the replay panel beside the flow keeps its stepping bar pinned at the top of its own scroll box, so
+     moving to the next scene never needs scrolling back up inside the panel. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .review-content { position: relative; }
+  .review-heading { justify-content: flex-start; flex-wrap: nowrap; min-height: 44px; padding-right: min(52%, 330px); }
+  .review-heading > button { flex: none; min-height: 40px; margin: 0; padding-inline: 10px; }
+  .review-heading h1 { flex: 0 1 auto; min-width: 0; margin: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 17px; }
+  .review-shell { gap: 8px; }
+  .review-shell > .review-toolbar { position: absolute; top: 6px; right: var(--gutter-right, 12px); max-width: min(52%, 330px); flex-wrap: nowrap; justify-content: flex-end; gap: 6px; }
+  .review-toolbar .review-mode { flex-wrap: nowrap; }
+  .review-toolbar .review-mode button { min-height: 40px; padding-inline: 12px; white-space: nowrap; }
+  .review-toolbar .review-tour-button { min-height: 40px; margin-left: 0; white-space: nowrap; }
+  .review-position .review-scene-controls { position: sticky; top: 0; z-index: 2; background: #fff; margin: 0 0 6px; padding-block: 2px 4px; border-bottom: 1px solid var(--line); }
+  .review-position > .review-section-title { margin-bottom: 4px; }
+  .review-scene-why { min-height: 0; }
+  .review-overview { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+}
