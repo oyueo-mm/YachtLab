@@ -329,10 +329,10 @@ describe("policy gate (D-143)", () => {
     const l = ledgerA();
     l.groups.rewards = [entry({ fingerprint: fp("a"), status: "proposed", by: "claude" })];
     expect(checkPolicy(snapA, vars(), l)).toMatchObject({ ok: true });
-    const untrusted = checkPolicy(snapA, vars(), l, (_kind, _name, e) => (e as Entry).by === "owner");
+    const untrusted = checkPolicy(snapA, vars(), l, (_kind: string, _name: string, e: unknown) => (e as Entry).by === "owner");
     expect(untrusted.problems).toEqual([`rewards policy ${fp("a").slice(0, 12)} is in the ledger without owner approval evidence`]);
     l.vars.GUEST_WALLET = [entry({ value: "on", by: "claude", status: "proposed" })];
-    expect(checkPolicy(snapA, vars({ GUEST_WALLET: "on" }), l, (_k, _n, e) => (e as Entry).by === "owner").problems).toContain('GUEST_WALLET="on" is in the ledger without owner approval evidence');
+    expect(checkPolicy(snapA, vars({ GUEST_WALLET: "on" }), l, (_k: string, _n: string, e: unknown) => (e as Entry).by === "owner").problems).toContain('GUEST_WALLET="on" is in the ledger without owner approval evidence');
     l.groups.draw = [entry({ fingerprint: fp("e"), status: "approved", by: "claude" })];
     expect(ledgerProblems(l).join("\n")).toContain("Claude may only propose (status proposed)");
   });
