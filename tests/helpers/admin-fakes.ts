@@ -99,7 +99,10 @@ export class FakeAccount implements AdminUserApi {
     return this.member.liftSanction(id, this.clock());
   }
   async inbox() {
-    return { items: this.member.inbox(this.clock()), unclaimed: this.grants.inbox(this.clock()).length };
+    return { items: this.member.inbox(this.clock()), unclaimed: this.grants.inbox(this.clock()).length, read: this.member.readIds() };
+  }
+  async markRead(ids: unknown) {
+    return this.member.markRead(ids, this.clock());
   }
   async mySanctions() {
     return this.member.sanctions();

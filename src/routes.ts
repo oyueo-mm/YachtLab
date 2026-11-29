@@ -23,7 +23,7 @@ export const routes: Record<Route, { title: string; shell: Shell; tier: "core" |
   solo: { title: "1인 플레이", shell: "game", tier: "core" },
   pvp: { title: "사람 vs 사람", shell: "game", tier: "core" },
   records: { title: "내 기록", shell: "page", tier: "core" },
-  account: { title: "계정 설정", shell: "page", tier: "core" },
+  account: { title: "설정", shell: "page", tier: "core" },
   profile: { title: "프로필", shell: "page", tier: "core" },
   shop: { title: "상점", shell: "page", tier: "core" },
   draw: { title: "뽑기", shell: "page", tier: "core" },
@@ -34,7 +34,7 @@ export const routes: Record<Route, { title: string; shell: Shell; tier: "core" |
   friends: { title: "친구", shell: "page", tier: "core" },
   // FEEDBACK-1: reachable by link (#suggestions, #mailbox); menu entries are added by the shell owner.
   suggestions: { title: "제안 및 건의", shell: "page", tier: "core" },
-  mailbox: { title: "알림함", shell: "page", tier: "core" },
+  mailbox: { title: "보관함", shell: "page", tier: "core" },
   // ADMIN-1: a lazily loaded console. Hiding it is NOT access control — every /api/admin call is checked on the server.
   admin: { title: "관리자", shell: "page", tier: "core" },
   // LIVE-1: independent page at #daily; it stays a "준비 중" notice until the server reports features.daily.

@@ -2,7 +2,7 @@ import { returningVisitorState } from "./visitor";
 import { expect, test, devices, type Browser, type Page } from "@playwright/test";
 import { startOnlineServer, type RunningOnlineServer } from "../../server/online/server";
 import type { DiceSource } from "../../src/online/dice-source";
-import { SEEDS, fixSeed, nick } from "./helpers";
+import { SEEDS, fixSeed, nick, openSettings } from "./helpers";
 
 /** Sound requests on this page (names), as logged by src/sound.ts. */
 const sounds = (page: Page) => page.evaluate(() => ((window as unknown as { __yachtlabSound?: { log: { name: string }[] } }).__yachtlabSound?.log ?? []).map((e) => e.name));
@@ -74,7 +74,7 @@ test("결과 소리 후보는 효과음 시연에서 비교하고 고른 후보�
 test("효과음 끄기 설정은 새로고침 후에도 유지되고, 꺼져 있으면 소리를 재생하지 않는다", async ({ page }) => {
   await fixSeed(page, SEEDS.yacht);
   await page.goto("#home");
-  await page.getByRole("button", { name: "설정", exact: true }).click();
+  await openSettings(page); // UI-3: from the profile menu outside a game
   await page.getByRole("switch", { name: "효과음", exact: true }).uncheck();
   await page.getByRole("button", { name: "설정 닫기" }).click();
   await page.goto("#play");

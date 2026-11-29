@@ -110,3 +110,14 @@ export async function pickOption(scope: Page | import("@playwright/test").Locato
   await scope.getByRole("combobox", { name: label, exact: true }).click();
   await scope.getByRole("option", { name: option, exact: true }).click();
 }
+
+/**
+ * UI-3 (D-381): settings open from the profile menu (the header gear stays only during a game, where it is
+ * the quickest way to sound and screen settings).
+ */
+export async function openSettings(page: Page) {
+  const gear = page.getByRole("banner").getByRole("button", { name: "설정", exact: true });
+  if (await gear.count()) return gear.click();
+  await page.getByRole("button", { name: "프로필 메뉴" }).click();
+  await page.locator(".top-profile-panel").getByRole("button", { name: "설정", exact: true }).click();
+}

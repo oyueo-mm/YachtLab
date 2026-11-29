@@ -63,7 +63,12 @@ async function open(page: Page, hash: string) {
 test("상단과 사이드바에서 상품과 활동으로 이동할 수 있다", async ({ page }) => {
   await page.goto("#home");
   const top = page.getByRole("banner");
-  for (const name of ["상점", "인벤토리", "설정", "프로필 메뉴"]) await expect(top.getByRole("button", { name, exact: true })).toBeVisible();
+  for (const name of ["상점", "인벤토리", "프로필 메뉴"]) await expect(top.getByRole("button", { name, exact: true })).toBeVisible();
+  // UI-3 (D-381): the gear moved into the profile menu; 보관함 shows only when the server has something for it
+  await expect(top.getByRole("button", { name: "설정", exact: true })).toHaveCount(0);
+  await top.getByRole("button", { name: "프로필 메뉴" }).click();
+  await expect(top.locator(".top-profile-panel").getByRole("button", { name: "설정", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
   await top.getByRole("button", { name: "상점" }).click();
   await expect(page).toHaveURL(/#shop$/);
   await top.getByRole("button", { name: "인벤토리" }).click();
