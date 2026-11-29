@@ -78,7 +78,7 @@
 - `DAILY="on"`만 켜면 지금까지처럼 **비경쟁**(D-141). `DAILY_RANKING="on"`을 더하면 C안이 열린다. 두 플래그는 자동 배포 허용 목록(`AUTO_VARS`)에 있다.
 - 추가 도전은 `mode = extra1 | extra2`로 기존 `daily_attempts` 표를 재사용한다(새 표 없음). 공식 도전이 끝난 뒤에만, 번호 순서대로, 같은 날 열린 동안만 시작되고, 재시작·되돌리기는 없다(진행 중이면 같은 시도를 이어 감). 같은 주사위 테이프. C5 활동일은 공식 도전만이다.
 - 보드는 `DailyBoard`에 `best_entries` 표를 추가했다(마이그레이션 없음: 같은 SQLite 객체에 `CREATE TABLE IF NOT EXISTS`). **첫 도전 보드** = 기존 `entries`(공식 첫 결과만, 변경 없음), **최고 기록 보드** = 공식+추가 도전 중 최고(더 높은 점수만 갱신, 동점은 먼저 끝낸 기록 유지). 동점은 같은 순위, 공개 범위·차단·친구 목록·탈퇴 시 삭제는 D-119의 감사를 거친 기존 규칙 그대로다.
-- API: `GET /api/daily/ranking?date&kind=first|best`, `/ranking/friends?...&kind=`, `POST /visibility`. `DAILY_RANKING`이 꺼져 있으면 D-141 그대로 410. 클라이언트는 `today.ranking`과 `/api/features`의 `dailyRanking`으로 판단한다.
+- API: `GET /api/daily/ranking?date&kind=first|best`, `/ranking/friends?...&kind=`, `POST /visibility`. `DAILY_RANKING`이 꺼져 있으면 D-141 그대로 410. 클라이언트는 `/api/daily/today`의 `ranking`으로 판단한다.
 - 화면: 오늘의 순위(첫 도전/최고 기록 × 전체/친구), 추가 도전 카드, 안내 문구(AI·공략 자유, 서버 조작 방지). 결과 공유 이미지·문구에는 아직 순위를 넣지 않았다.
 - 알려진 한계: 순위 응답 캐시(열린 날 15초, 마감 뒤 300초) 때문에 "나만 보기"로 바꾼 직후 최대 15초간 다른 사람 목록에 남을 수 있다(감사된 기존 동작).
 
