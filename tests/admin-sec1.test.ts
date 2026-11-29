@@ -107,9 +107,14 @@ describe("SEC-1 · every admin write is audited", () => {
     expect(exec.filter((e: any) => e.result === "started")).toHaveLength(pending.length);
     expect(exec.filter((e: any) => e.result !== "started")).toHaveLength(pending.length);
   });
-  it("the audit log has no delete or update path", () => {
+  it("the audit log has no update path, and rows are deleted only by age (retention R7·R8, OWNER 2026-11-29)", () => {
     const src = readFileSync("worker/src/admin/store.ts", "utf8");
-    expect(src).not.toMatch(/(DELETE FROM|UPDATE) audit\b/);
+    expect(src).not.toMatch(/UPDATE audit\b/);
+    const deletes = src.match(/DELETE FROM audit\b[^"]*/g) ?? [];
+    expect(deletes).toEqual([
+      "DELETE FROM audit WHERE at <= ?",
+      "DELETE FROM audit WHERE at <= ? AND (action IN ('session.denied', 'session.reauth-missing') OR actor LIKE 'token:%')",
+    ]);
   });
 });
 

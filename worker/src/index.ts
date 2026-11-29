@@ -1814,7 +1814,9 @@ export class AdminHub extends DurableObject<Env> {
     await this.core.processLifts(now, async (userId, id) => this.env.USERS.get(this.env.USERS.idFromName(userId)).liftSanction(id));
     this.core.expireSanctions(now);
     this.core.pruneSessions(now, adminSettings(this.env).absoluteMs);
-    this.core.purgeRetention(now);
+    // retention (OWNER 2026-11-29): the counts of what was deleted go to the operations log (table names and numbers only)
+    const purged = this.core.purgeRetention(now);
+    if (Object.keys(purged).some((t) => t !== "admin_reauth")) console.log(JSON.stringify({ event: "retention.purge", at: now, counts: purged }));
     const next = this.core.nextWorkAt();
     // idle: wake every 6 hours for sanction expiry / session pruning; busy: as soon as work is due
     await this.ctx.storage.setAlarm(Math.max(now + 1000, Math.min(next ?? Infinity, now + 6 * 3600_000)));
