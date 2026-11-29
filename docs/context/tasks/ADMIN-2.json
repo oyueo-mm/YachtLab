@@ -7,14 +7,32 @@
   "status": "review",
   "thread": "관리자·건의 기능 활성화 조건 조사",
   "branch": "claude/project-thread-f1v7rg",
-  "prs": [],
-  "head": "",
-  "last_success_step": "재인증 수정·가로 모드 구현, 로컬 시험 통과",
+  "prs": [
+    200
+  ],
+  "head": "ff7cdb6",
+  "last_success_step": "PR #200 생성(ff7cdb6), 로컬 시험 통과, 독립 검증 요청",
   "tests": [
-    { "name": "vitest admin-*·account-*·sec1-admin-residual·ci-* (280 pass, 1 skip)", "result": "pass", "sha": "working tree on 17db768" },
-    { "name": "Playwright tests/ui/admin-feedback.spec.ts desktop+mobile (18)", "result": "pass", "sha": "working tree on 17db768" },
-    { "name": "tsc (app, worker)", "result": "pass", "sha": "working tree on 17db768" },
-    { "name": "실제 Google 재인증(운영, 쓰기 꺼짐)", "result": "not_run", "sha": "" }
+    {
+      "name": "vitest admin-*·account-*·sec1-admin-residual·ci-* (280 pass, 1 skip)",
+      "result": "pass",
+      "sha": "ff7cdb6"
+    },
+    {
+      "name": "Playwright tests/ui/admin-feedback.spec.ts desktop+mobile (18)",
+      "result": "pass",
+      "sha": "ff7cdb6"
+    },
+    {
+      "name": "tsc (app, worker)",
+      "result": "pass",
+      "sha": "ff7cdb6"
+    },
+    {
+      "name": "실제 Google 재인증(운영, 쓰기 꺼짐)",
+      "result": "not_run",
+      "sha": "ff7cdb6"
+    }
   ],
   "depends_on": [],
   "remaining": [
@@ -24,19 +42,46 @@
     "운영 선물·코드·채택 보상: 금액·상한과 단일 운영자 대량 지급 범위는 ECON-R 정책 패키지, 채택 뒤 grants.ts 출처 활성화(수동 배포)"
   ],
   "decisions": [
-    { "what": "관리자 승인 정책은 single-operator(D-112 규칙 그대로)로 전환. 값 변경은 wrangler.toml 담당(병합·배포 스레드)", "why": "운영자 1명, 2인 승인으로는 어떤 쓰기도 실행 불가. 인증·재인증·감사·권한 검사는 유지", "ref": "D-350" },
-    { "what": "관리자 재인증은 prompt=select_account, max_age=0, claims로 auth_time 요청. fail closed 유지, 오래된 auth_time은 stale 사유로 안내", "why": "Google 문서상 prompt=login 없음, auth_time은 claims 요청 때만 제공 → 기존 코드는 실제 Google에서 항상 거부될 가능성", "ref": "D-351" },
-    { "what": "짧은 가로 화면(높이 500 이하, 너비 540 이상)에서 관리자 메뉴를 한 줄 막대로, 태블릿·PC는 사이드바 유지", "why": "568~932 폭 가로 휴대폰에서 220px 사이드바가 표를 좁힘. 방향이 아닌 실제 높이 기준(MOBILE-2 §9)", "ref": "D-352" }
+    {
+      "what": "관리자 승인 정책은 single-operator(D-112 규칙 그대로)로 전환. 값 변경은 wrangler.toml 담당(병합·배포 스레드)",
+      "why": "운영자 1명, 2인 승인으로는 어떤 쓰기도 실행 불가. 인증·재인증·감사·권한 검사는 유지",
+      "ref": "D-350"
+    },
+    {
+      "what": "관리자 재인증은 prompt=select_account, max_age=0, claims로 auth_time 요청. fail closed 유지, 오래된 auth_time은 stale 사유로 안내",
+      "why": "Google 문서상 prompt=login 없음, auth_time은 claims 요청 때만 제공 → 기존 코드는 실제 Google에서 항상 거부될 가능성",
+      "ref": "D-351"
+    },
+    {
+      "what": "짧은 가로 화면(높이 500 이하, 너비 540 이상)에서 관리자 메뉴를 한 줄 막대로, 태블릿·PC는 사이드바 유지",
+      "why": "568~932 폭 가로 휴대폰에서 220px 사이드바가 표를 좁힘. 방향이 아닌 실제 높이 기준(MOBILE-2 §9)",
+      "ref": "D-352"
+    }
   ],
   "approvals": [
-    { "item": "OWNER 채택 기능(NEXT-2 §7 ADMIN-2) 개발~활성화", "state": "approved", "ref": "D-220, OWNER NEXT-2 지시 2026-11-29T13:51Z" },
-    { "item": "ADMIN_ACCOUNTS 시크릿·실제 Google 재인증", "state": "pending", "ref": "OWNER 조작(총괄이 DEVOPS-2 설정과 묶어 요청)" },
-    { "item": "ADMIN_APPROVAL 변경 수동 배포", "state": "pending", "ref": "GUARDED_VARS, worker-production-approval" }
+    {
+      "item": "OWNER 채택 기능(NEXT-2 §7 ADMIN-2) 개발~활성화",
+      "state": "approved",
+      "ref": "D-220, OWNER NEXT-2 지시 2026-11-29T13:51Z"
+    },
+    {
+      "item": "ADMIN_ACCOUNTS 시크릿·실제 Google 재인증",
+      "state": "pending",
+      "ref": "OWNER 조작(총괄이 DEVOPS-2 설정과 묶어 요청)"
+    },
+    {
+      "item": "ADMIN_APPROVAL 변경 수동 배포",
+      "state": "pending",
+      "ref": "GUARDED_VARS, worker-production-approval"
+    }
   ],
   "next_steps": [
     "PR 생성 후 총괄에 독립 검증 요청",
     "OWNER 실제 재인증 결과에 따라 필요하면 prompt 값 조정(fail closed 유지)"
   ],
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
   "updated_at": "2026-11-29T14:20:00Z"
 }
