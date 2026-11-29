@@ -177,8 +177,15 @@
   left: 0;
   top: 0;
 }
+/* DICE-SEL (D-261): the invisible 3D hit target takes none of the 2.5D die's held look (styles.css
+   `.die-button.held`: red border, drop shadow, 5 px lift, .18 s transitions). The drawn die on the shelf
+   is the selection mark; a frame on the square target lagged behind the die and looked like a leftover. */
+.die-button.die-hit,
 .die-button.die-hit.held {
   border-color: transparent;
+  box-shadow: none;
+  translate: none;
+  transition: none;
 }
 .die-button.die-hit:focus-visible {
   outline: 3px solid var(--orange);
