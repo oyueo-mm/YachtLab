@@ -1099,6 +1099,41 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 
 코드 [`ops-status.mjs`](../../scripts/ci/ops-status.mjs) · [`.github/workflows/ops-status.yml`](../../.github/workflows/ops-status.yml)
 
+## D-219. 정책 승인과 배포 승인을 분리하고, 일반 배포는 OWNER 클릭 없이 자동으로 한다 (2026-11-29, OWNER 요청 "운영 배포 승인 정책 재설계" · NEXT-1 DEVOPS)
+
+**상태: 신규(DEVOPS 재설계 PR), 신뢰 경계 변경이라 병합 후 수동 배포 1회로 확정.** D-143·D-217의 "정책 기록이 바뀌면 수동 배포" 규칙을, 기록과 무관한 OWNER 승인 증거로 바꾼다. 안전장치를 지우지 않고 다음으로 대체한다.
+
+- **정책 그룹 재편(`policy-gate.mjs`):** 예전 `economy` 그룹(가격·보상·뽑기를 한 지문으로 묶음)은 은퇴 그룹으로 기록만 남긴다.
+  - `rewards`(경기 보상·퀘스트·업적·오프라인 보상 금액): 승인 대상, 항상 지급.
+  - `draw`(뽑기 비용·손패·등급·확률): 승인 대상, ECONOMY·DICE_DRAW가 켜졌을 때만 지급.
+  - `catalog`(상점 가격·등급 가격·강화 비용·슬롯·시즌 아이템): **기록만 하고 승인 대상이 아니다.** OWNER 요청대로 검증과 CI 후 자동 배포한다.
+  - `grants`·`retention`·`daily`: 그대로. 지급할 수 없는 스위치 상태에서는 원장 항목이 필요 없다(예전 `inert` 항목 불필요).
+  - 정책 스위치에 `GUEST_WALLET`·`OFFLINE_REWARDS`(PR #165)를 더했다.
+- **승인 증거(`policy-trust.mjs`):** 원장 항목은 다음 중 하나일 때만 인정한다. 기록 파일만 고쳐서는 통과하지 못한다.
+  1. 마지막 OWNER 승인 수동 배포 커밋의 원장과 같은 항목(그 배포의 승인 화면이 원장 diff를 보여 줬다).
+  2. `approval.run`이 `policy-approval.yml` 실행을 가리키고, 그 실행이 main에서 첫 시도로 성공했고, 제목이 이 정책과 정확히 같고, `policy-approval` Environment에서 검토자가 승인한 기록이 GitHub API에 있을 때.
+  - 읽기 오류는 모두 "증거 없음"으로 처리한다.
+  - Claude는 원장에 `status: "proposed"`, `by: "claude"` 항목만 쓸 수 있다(`ledgerProblems`가 검사). 제안 항목은 위 증거가 생겨야 효력이 있다.
+- **새 경제 정책은 한 번만 승인:** OWNER는 `Policy approval` 워크플로 실행 하나를 승인한다. 그 뒤 같은 지문은 배포마다 다시 묻지 않는다. 또는 그 정책이 들어간 수동 배포를 승인해도 된다(1번 증거).
+- **배포 승인 범위 축소(`worker-release-plan.mjs`):**
+  - 원장은 더 이상 guarded 입력도, `RELEASE_CONTROLS`도 아니다(증거로 검사).
+  - guarded 입력은 `worker/wrangler.toml`(수동 판정이 필요한 설정 줄)과 `worker/src/admin/roles.ts`(권한)만 남는다.
+  - 시크릿 이름이 아니고 값이 평범한(`[A-Za-z0-9._:-]{0,64}`) 새 변수 추가·변경은 자동이다. 지급 스위치는 위 정책 검사를 받는다.
+  - 수동 배포로 남는 것: 시크릿·보안 변수, 권한 코드, 비가역 데이터 삭제(DO 삭제·이름 변경), 배포 보호 장치 자체(`RELEASE_CONTROLS`: 배포 스크립트·워크플로·`policy-trust`·`policy-approval`), 자동 판정이 안 되는 설정.
+- **배포 대기열(재발 방지, 배포 #21 실패):** 수동 배포는 검토한 커밋이 main의 **끝일 필요 없이 main에 포함**되면 된다. Pages는 그 커밋이나 이후 main 커밋이면 호환으로 본다. 승인을 기다리는 동안 병합돼도 실패하지 않고, 같은 동시성 그룹에서 대기하던 자동 실행이 뒤의 커밋을 이어 배포한다. 수동 입력값(Pages 빌드·활성 버전)은 선택 사항이며 비우면 자동 수집한다.
+- **실패 분류와 안전한 자동 복구(`worker-release-lock.mjs`):** 배포 단계는 wrangler 호출 직전에 `wrote=true`를 기록한다. 실패했는데 쓰기 전이면 "Stopped before any write" 단계가 성공으로 남는다.
+  - 쓰기 전 실패: 잠금에 영향을 주지 않는다. 다음 배포가 그대로 진행한다.
+  - 쓰기 실패·쓰기 여부 불명: 기존처럼 잠그고 대조 복구(D-215)만 허용한다.
+  - 쓰기 후 검증 실패: 잠그고 대조와 롤백 후보를 기록에 남긴다.
+  - 수동 실행에서 deploy 작업이 없거나 배포 단계를 시작하지 않은 실패도 쓰기 전 실패로 본다.
+- **한계(정직한 기록):** 승인 증거 검사는 배포하려는 커밋의 스크립트로 실행된다. 그래서 `policy-trust.mjs`를 약하게 고친 PR은 `RELEASE_CONTROLS` 묶기(D-217)로 수동 배포에 보낸다. 묶기 검사 자체를 지우는 변경은 리뷰와 독립 검증에서만 드러난다. 완전한 보장은 저장소 밖 장치(아래 OWNER 설정)가 필요하다.
+- **OWNER 1회 설정(권한·보호 설정이므로 OWNER가 한다):**
+  1. Environment `policy-approval` 생성. Required reviewers에 OWNER, 배포 브랜치는 `main`만. "Prevent self-review"는 끈다(에이전트가 OWNER 계정으로 실행을 시작하므로).
+  2. (권장) `scripts/ci/**`, `.github/workflows/deploy-online-worker*.yml`, `.github/workflows/policy-approval.yml`, `docs/operations/policy-approvals.json`에 CODEOWNERS 리뷰를 요구하는 규칙.
+  - 설정 전에는 `Policy approval` 실행이 실패하므로(검토자 없음) 2번 증거가 생기지 않는다(닫힌 쪽으로 실패).
+
+코드 [`policy-gate.mjs`](../../scripts/ci/policy-gate.mjs) · [`policy-trust.mjs`](../../scripts/ci/policy-trust.mjs) · [`policy-approval.yml`](../../.github/workflows/policy-approval.yml) · [`worker-release-plan.mjs`](../../scripts/ci/worker-release-plan.mjs) · [`deploy-online-worker.mjs`](../../scripts/ci/deploy-online-worker.mjs) · [`worker-release-lock.mjs`](../../scripts/ci/worker-release-lock.mjs)
+
 ## D-210. ChatGPT 기획은 예약 작업 API 트리거로 Claude 프로젝트에 들어온다 (2026-11-28, NEXT-1 4-C)
 
 **상태: 준비 완료, OWNER 설정 후 종단 시험.** 비공개 ChatGPT GPT의 Action이 Claude Code 예약 작업 "ChatGPT 기획 수신함"의 `/fire` API를 호출하고, 실행마다 열리는 스레드가 기획을 비공개 프로젝트 파일에 저장한 뒤 총괄에게 넘긴다. **근거:** 공식 지원 경로 중 서버·유료 API 없이 구독 사용량만 쓰고, 기획 원문이 공개 저장소에 남지 않는 유일한 경로다. **검토한 대안:** 공개 저장소 Issues + claude-code-action(기획 공개, 저장소 시크릿 추가), Agent SDK 서버·Claude API 키(유료), ChatGPT 개발자 모드 MCP(원격 서버 호스팅 필요), 비공개 저장소 이슈 트리거(ChatGPT가 이슈를 직접 쓰지 못해 이득 작음). [연동 요약](../operations/BRIDGE-CHATGPT-CLAUDE.md)

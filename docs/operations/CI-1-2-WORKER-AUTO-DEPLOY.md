@@ -32,13 +32,16 @@ UI·문서만 바뀐 커밋은 Cloudflare에 쓰지 않는다(읽기 1회 후 "N
 
 ## 2. 수동 경로 = 고위험 배포 (별도 운영자 승인 유지)
 
-[`deploy-online-worker.yml`](https://github.com/oyueo-mm/YachtLab/actions/workflows/deploy-online-worker.yml) — 보호 입력 변경(DO 마이그레이션·바인딩·보안 변수·관리자 권한, D-143), 롤백 뒤 첫 배포, 자동 정지 해제, 그 밖의 운영자 배포. 입력(`free_plan_confirmed`, `reviewed_sha`, `pages_build`, `active_worker_version`)과 검증은 그대로다.
+[`deploy-online-worker.yml`](https://github.com/oyueo-mm/YachtLab/actions/workflows/deploy-online-worker.yml) — 보호 입력 변경(시크릿·보안 변수, 관리자 권한, 비가역 DO 변경, 자동 판정이 안 되는 설정 줄, D-143·D-219), 배포 보호 장치 자체(`RELEASE_CONTROLS`)의 변경, 롤백 뒤 첫 배포, 자동 정지 해제. 입력은 `free_plan_confirmed`·`reviewed_sha`만 필수이고, `pages_build`·`active_worker_version`은 비우면 자동 수집한다(D-219). 검토한 커밋은 main에 포함되면 된다.
 
 `verify`(자격 증명 없음) → **`approve`**(Environment `worker-production-approval`, Required reviewers, 시크릿 없음) → `deploy`(`worker-production`, 전용 토큰). `approve`는 자기 Environment에 리뷰어 규칙이 실제로 있는지 API로 확인하고 없으면 실패한다(삭제된 Environment를 GitHub가 무보호로 다시 만드는 경우 차단). 자동 경로는 이 Environment를 쓰지 않는다.
 
-## 3. 별도 승인으로 남는 것
+## 3. 별도 승인으로 남는 것 (D-219)
 
-DB(Durable Object) 마이그레이션·바인딩·보안 변수·관리자 권한 변경(보호 입력 → 수동), 대량 데이터 삭제(`FRIEND_RESIDUE_CLEANUP` 등, 삭제 스위치 변수 → 수동), 경제 정책·지급액의 중대한 변경(배포는 자동, **PR 병합 전 소유자 승인**), 유료 서비스·결제 설정, 실제 롤백(Cloudflare Deployments). main 보호·필수 `ci-result`, `worker-production` Environment의 main 전용 배포 규칙과 전용 API 토큰은 그대로다.
+- **수동 배포 승인:** 시크릿·보안 변수, 관리자 권한 코드, 비가역 데이터 변경(DO 삭제·이름 변경, 삭제 스위치 변수), 배포 보호 장치 자체의 변경, 자동 판정이 안 되는 설정.
+- **정책 승인(배포와 별개, 정책마다 한 번):** 새 지급 정책(rewards·draw·grants·retention·daily가 지급 가능한 상태일 때)과 지급 스위치 값. `Policy approval` 워크플로 또는 그 정책이 든 수동 배포 승인으로 한다(부록).
+- **자동(클릭 없음):** 일반 Worker 코드, 경제 코드, 카탈로그·가격·강화 비용, 승인된 보상 정책, 기능 활성화 플래그, 추가형 DO 변경(D-144), 시크릿이 아닌 평범한 값의 변수.
+- **저장소 밖:** 유료 서비스·결제 설정, 실제 롤백(Cloudflare Deployments). main 보호·필수 `ci-result`, `worker-production` Environment의 main 전용 배포 규칙과 전용 API 토큰은 그대로다.
 
 ## 4. 운영자 1회 설정
 
@@ -55,11 +58,21 @@ DB(Durable Object) 마이그레이션·바인딩·보안 변수·관리자 권�
 - 롤백(별도 승인): Cloudflare Deployments에서 직전 버전 Rollback. 롤백 배포에는 파이프라인 주석이 없어 자동 배포가 스스로 정지한다. 수정 커밋을 수동 워크플로로 배포하면 재개.
 - 자동 실행 실패 후: Summary, 산출물 `worker-release-record`(결과 `outcome`), Cloudflare Deployments를 확인한다. 실패한 실행 자신의 배포가 활성이고 공개 점검이 통과하면 다음 자동 실행이 대조 복구한다(D-215). 그 밖에는 수동 워크플로로 1회 배포한다(성공하면 자동 재개). 이미 활성인 커밋은 다시 쓰지 않고 확인만 한다(D-216).
 
-## 부록: 정책 승인 기록 갱신 (D-143)
+## 부록: 정책 승인 기록 갱신 (D-143 → D-219)
 
-1. 소유자가 새 지급액·가격·확률·한도나 지급 스위치(`RETENTION`·`ADMIN_WRITES`·`MAILBOX`·`ADMIN_REWARD_POLICY` 등)를 승인한다.
-2. 같은 PR에서 `node scripts/ci/policy-gate.mjs`로 지문을 확인하고, [`policy-approvals.json`](./policy-approvals.json)에 항목을 추가한다(`status`, `date`, `by: "owner"`, `ref`: 승인 근거). 기존 항목은 지우지 않는다. 기록이 바뀐 커밋은 자동 배포되지 않고 수동 배포로 간다. 소유자가 그 배포를 승인하면 기록이 확정되고, 이후에는 다시 묻지 않는다.
-3. 지문이 승인과 다르면 단위 테스트 `policy gate (D-143)`이 실패한다. 병합 뒤 자동 배포도 같은 검사를 다시 한다.
+1. 소유자가 새 지급액·확률·한도나 지급 스위치(`RETENTION`·`ADMIN_WRITES`·`MAILBOX`·`ADMIN_REWARD_POLICY`·`GUEST_WALLET`·`OFFLINE_REWARDS` 등)를 채택한다. 상점 가격·등급 가격·강화 비용·슬롯(`catalog`)은 기록만 하고 승인 대상이 아니다.
+2. 같은 PR에서 `node scripts/ci/policy-gate.mjs`로 지문을 확인하고, [`policy-approvals.json`](./policy-approvals.json)에 항목을 추가한다. Claude가 쓰는 항목은 `status: "proposed"`, `by: "claude"`, `ref`: 채택 근거다. 기존 항목은 지우지 않는다.
+3. 그 항목이 효력을 가지려면 OWNER 승인 증거가 하나 필요하다(D-219).
+   - **한 번 승인:** Actions의 `Policy approval`을 main에서 실행한다(입력 `<그룹>:<지문>` 또는 `var:<이름>=<값>`). `check` 작업이 지문이 지금 main의 정책인지와 그 의미를 Summary에 보여 준다. OWNER가 `policy-approval` Environment 승인을 누르면, 그 실행 ID를 항목의 `approval.run`에 적는다. 이후 자동 배포가 그대로 진행한다.
+   - **또는** 그 정책이 들어간 수동 배포를 OWNER가 승인한다. 다음부터는 그 배포의 원장에 있던 항목으로 인정된다.
+4. 증거가 없으면 자동 배포는 "not approved by the owner"로 쓰기 전에 멈춘다. 지급할 수 없는 스위치 상태의 그룹은 항목이 필요 없다.
+5. 지문이 기록과 다르면 단위 테스트 `policy gate (D-143)`이 실패한다.
+
+## 부록: 배포 대기열과 실패 분류 (D-219)
+
+- 수동 배포는 검토한 커밋이 main에 포함되면 된다. 승인 대기 중에 다른 PR이 병합돼도 실패하지 않는다. 같은 동시성 그룹에서 기다리던 자동 실행이 뒤의 커밋을 이어서 배포한다.
+- Pages 빌드와 활성 Worker 버전 입력은 비워 두면 자동으로 수집한다. 넣으면 정확히 일치해야 한다.
+- 배포 단계가 쓰기 전에 멈추면 `Stopped before any write` 단계가 성공으로 남는다. 이런 실행은 잠금 증거가 아니므로 다음 배포가 그대로 진행한다. 쓰기 중 실패나 쓰기 후 검증 실패는 기존처럼 잠그고 대조 복구(D-215)만 허용한다.
 
 ## 부록: 배포 기록 주석과 "반영됐지만 실패"한 배포 (D-145)
 
