@@ -11,8 +11,8 @@
     200,
     228
   ],
-  "head": "469e3347",
-  "last_success_step": "관리자 화면을 Worker /admin/로 분리, 공유 origin 차단, 추가·삭제 재인증. 로컬 vitest 전체·빌드·Playwright 통과",
+  "head": "f80eefaa",
+  "last_success_step": "운영 패스키 실기 통과(OWNER 21:52Z) → 활성화 PR: ADMIN_WRITES on·single-operator·게시판·알림함·공지 on, 로컬 vitest 전체 통과",
   "tests": [
     {
       "name": "vitest 전체(153 files, 1434 pass, 3 skip) — origin 분리 포함",
@@ -30,22 +30,31 @@
       "sha": "469e3347"
     },
     {
-      "name": "실제 Google 재인증(운영)",
-      "result": "fail",
-      "sha": "eb7dbae"
-    },
-    {
       "name": "실제 패스키 등록·로그인(Worker /admin/, 쓰기 꺼짐, 1회)",
       "result": "not_run",
       "sha": "ac08feb9"
+    },
+    {
+      "name": "vitest 전체(156 files, 1459 pass) — 활성화 설정",
+      "result": "pass",
+      "sha": "f80eefaa"
+    },
+    {
+      "name": "실제 패스키 등록·로그인·재인증·읽기 전용(Worker /admin/, OWNER)",
+      "result": "pass",
+      "sha": "1ffccbe3"
+    },
+    {
+      "name": "운영 버전 대조(run 46314608238): 활성 88a9054d = 대시보드 시크릿 삭제 배포, 릴리스 b881bdf4 이후",
+      "result": "pass",
+      "sha": "1ffccbe3"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "PR #228 독립 검증·병합(병합 스레드). 인증 경로 변경으로 Worker 수동 배포 승인 1회",
-    "OWNER: ADMIN_PASSKEY_ENROLL 시크릿 → Worker /admin/에서 실제 패스키 등록·읽기 전용 검증 1회(github.io 등록 생략)",
-    "그 뒤 쓰기 활성화 수동 배포(ADMIN_APPROVAL=single-operator, ADMIN_WRITES 등)",
-    "OWNER 정책 조항 비교 검토(만 14세 미만 선택)"
+    "활성화 PR 독립 검증·병합",
+    "묶음 수동 배포(OWNER 승인 1회) → 공개 플래그·관리자 쓰기 확인",
+    "D-234: 일반 회원 토큰 공유 origin(미확정 보안 개선)"
   ],
   "decisions": [
     {
@@ -111,18 +120,23 @@
       "ref": "GUARDED_VARS, worker-production-approval"
     },
     {
-      "item": "ADMIN_PASSKEY_ENROLL 시크릿 등록·실제 패스키 시험",
+      "item": "ADMIN_PASSKEY_ENROLL 시크릿·실제 패스키 시험",
+      "state": "approved",
+      "ref": "OWNER 실기 완료 cmsg_012b5mPN1bhJJ1JNbsYDmRxe41BMurEMEG2WhkPThoSr5v"
+    },
+    {
+      "item": "ADMIN_WRITES·single-operator·FEEDBACK_BOARD·MAILBOX·NOTICES 활성화",
       "state": "pending",
-      "ref": "OWNER 조작, 최종 주소(Worker /admin/)에서 1회"
+      "ref": "OWNER 지시 21:52Z, 수동 배포 승인 클릭으로 확정"
     }
   ],
   "next_steps": [
-    "PR #228 독립 검증 요청(총괄)",
-    "병합·수동 배포 뒤 OWNER 실기 1회"
+    "독립 검증 요청",
+    "병합 스레드에 묶음 수동 배포 인계"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T20:35:00Z"
+  "updated_at": "2026-11-29T22:15:00Z"
 }
