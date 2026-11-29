@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, AccountError, session, signInAvailable, startSignIn } from "../identity/account-client";
 import "./engagement.css";
+import "./suggestions.css";
+import { MODES, PAGES, REPRO_LABEL, cleanErrorCode, collectRepro, type Repro } from "./repro";
 
 /**
  * FEEDBACK-1 서비스 제안 (`#suggestions`). Moved out of EngagementPages.tsx (NEXT-2 FEEDBACK, ADMIN-2 plan §6:
@@ -9,10 +11,10 @@ import "./engagement.css";
  * Stored-XSS rule (SEC-1): every user or admin text is rendered as a React TEXT node. There is no raw-HTML
  * injection anywhere, no Markdown, and links in posts are shown as plain text (never anchors).
  */
-const CATEGORY = { feature: "신규 기능", uiux: "UI/UX 개선", item: "상품 아이디어", mode: "게임 모드", bug: "버그 제보", security: "보안 취약점 제보(비공개)", privacy: "개인정보·민감 문의(비공개)" } as const;
-const STATUS = { received: "접수", reviewing: "검토 중", adopted: "채택", in_progress: "개발 중", done: "구현 완료", on_hold: "보류", declined: "미채택" } as const;
+const CATEGORY = { feature: "신규 기능 제안", uiux: "UI/UX 개선", bug: "버그 제보", item: "상품·연출 제안", mode: "게임 규칙·모드 제안", etc: "기타 건의", security: "보안 취약점 제보(비공개)", privacy: "개인정보·민감 문의(비공개)" } as const;
+const STATUS = { received: "접수", reviewing: "검토 중", adopted: "채택", in_progress: "개발 중", done: "반영 완료", on_hold: "보류", declined: "미채택" } as const;
 type Cat = keyof typeof CATEGORY;
-type Suggestion = { id: string; category: Cat; title: string; body?: string; status: keyof typeof STATUS; votes: number; voted?: boolean; mine?: boolean; author: string; private: boolean; createdAt: number; answer: string | null; answeredAt: number | null; credit?: boolean };
+type Suggestion = { id: string; category: Cat; title: string; body?: string; status: keyof typeof STATUS; votes: number; voted?: boolean; mine?: boolean; author: string; private: boolean; createdAt: number; answer: string | null; answeredAt: number | null; credit?: boolean; repro?: Repro };
 const date = (t: number | null) => (t ? new Date(t).toLocaleDateString("ko-KR") : "");
 
 function useSignIn(server: string | null) {
@@ -27,6 +29,7 @@ export function SuggestionsPage({ server }: { server: string | null }) {
   const [data, setData] = useState<{ total: number; pageSize: number; items: Suggestion[] } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [writing, setWriting] = useState(false);
+  const [guest, setGuest] = useState(false);
   const [error, setError] = useState("");
   const signIn = useSignIn(server);
   const load = useCallback(async () => {
@@ -40,15 +43,21 @@ export function SuggestionsPage({ server }: { server: string | null }) {
     }
   }, [server, q]);
   useEffect(() => void load(), [load]);
-  if (!server) return <section className="eng"><h1>서비스 제안</h1><p>온라인 서버가 준비되면 열려요.</p></section>;
+  if (!server) return <section className="eng sg"><h1>제안 및 건의</h1><p>온라인 서버가 준비되면 열려요.</p></section>;
+  if (guest) return <GuestBugForm server={server} done={() => setGuest(false)} />;
   if (open) return <SuggestionDetail server={server} id={open} back={() => { setOpen(null); void load(); }} />;
   if (writing) return <SuggestionForm server={server} done={(id) => { setWriting(false); if (id) setOpen(id); else void load(); }} />;
   return (
-    <section className="eng">
-      <header className="eng-head">
-        <h1>서비스 제안</h1>
-        <p>YachtLab을 함께 만들어 주세요. 운영진이 검토해 답변하고, 유용한 제안은 채택해 감사 보상을 드릴 수 있어요(작성만으로는 보상이 없어요).</p>
-        {session() ? <button className="eng-btn primary" onClick={() => setWriting(true)}>제안 쓰기</button> : signIn && <button className="eng-btn primary" onClick={signIn}>로그인하고 제안하기</button>}
+    <section className="eng sg">
+      <header className="eng-head sg-head">
+        <div>
+          <h1>제안 및 건의</h1>
+          <p>YachtLab을 함께 만들어 주세요. 운영진이 검토해 답변하고, 유용한 제안은 채택해 감사 보상을 드릴 수 있어요(작성만으로는 보상이 없어요).</p>
+        </div>
+        <div className="sg-actions">
+          {session() ? <button className="eng-btn primary" onClick={() => setWriting(true)}>제안 쓰기</button> : signIn && <button className="eng-btn primary" onClick={signIn}>로그인하고 제안하기</button>}
+          {!session() && <button className="eng-btn" onClick={() => setGuest(true)}>로그인 없이 버그 제보</button>}
+        </div>
       </header>
       <form className="eng-filters" onSubmit={(e) => { e.preventDefault(); setQ({ ...q, q: text.trim(), page: 0 }); }}>
         <input aria-label="검색" placeholder="제목·내용 검색" value={text} maxLength={40} onChange={(e) => setText(e.target.value)} />
@@ -62,7 +71,7 @@ export function SuggestionsPage({ server }: { server: string | null }) {
         <button className="eng-btn">검색</button>
       </form>
       {error && <p className="eng-error" role="alert">{error}</p>}
-      <ul className="eng-list">
+      <ul className="eng-list sg-list">
         {data?.items.map((s) => (
           <li key={s.id}>
             <button className="eng-item" onClick={() => setOpen(s.id)}>
@@ -96,24 +105,28 @@ function Contributors({ server }: { server: string }) {
 
 function SuggestionForm({ server, done }: { server: string; done: (id: string | null) => void }) {
   const [f, setF] = useState({ category: "feature" as Cat, title: "", body: "" });
+  const [repro, setRepro] = useState<Repro | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const priv = f.category === "security" || f.category === "privacy";
   return (
-    <section className="eng">
+    <section className="eng sg">
       <h1>제안 쓰기</h1>
-      <form className="eng-form" onSubmit={async (e) => {
+      <form className={"eng-form sg-form" + (f.category === "bug" ? "" : " sg-solo")} onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
-        try { done((await api<{ id: string }>(server, "/api/suggestions", { body: f })).id); } catch (err) { setError((err as AccountError).message); } finally { setBusy(false); }
+        try { done((await api<{ id: string }>(server, "/api/suggestions", { body: { ...f, ...(f.category === "bug" && repro ? { repro } : {}) } })).id); } catch (err) { setError((err as AccountError).message); } finally { setBusy(false); }
       }}>
+        <div className="sg-fields">
         <label>분류<select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value as Cat })}>{Object.entries(CATEGORY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         {priv && <p className="eng-note">이 분류는 비공개로 접수돼요. 작성자와 운영진만 볼 수 있어요. 비밀번호·인증 코드 같은 비밀 정보는 적지 마세요.</p>}
         <label>제목<input required minLength={4} maxLength={80} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
         <label>내용<textarea required minLength={10} maxLength={4000} rows={8} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></label>
         <p className="eng-muted">글자만 저장돼요(HTML·서식 없음). 링크는 3개까지, 누를 수 없는 글자로 표시돼요. 스크린샷 첨부는 안전한 저장소가 정해질 때까지 준비 중이에요. 하루 5개까지 쓸 수 있어요.</p>
-        {error && <p className="eng-error" role="alert">{error}</p>}
-        <div className="eng-row"><button type="button" className="eng-btn" onClick={() => done(null)}>취소</button><button className="eng-btn primary" disabled={busy}>등록</button></div>
+        </div>
+        {f.category === "bug" && <ReproBox onChange={setRepro} />}
+        {error && <p className="eng-error sg-wide" role="alert">{error}</p>}
+        <div className="eng-row sg-wide"><button type="button" className="eng-btn" onClick={() => done(null)}>취소</button><button className="eng-btn primary" disabled={busy}>등록</button></div>
       </form>
     </section>
   );
@@ -128,7 +141,7 @@ function SuggestionDetail({ server, id, back }: { server: string; id: string; ba
     try { await api(server, path, { body }); setMsg(ok); void load(); } catch (e) { setMsg((e as Error).message); }
   };
   return (
-    <section className="eng">
+    <section className="eng sg">
       <button className="eng-btn" onClick={back}>← 목록</button>
       {s && (
         <article className="eng-detail">
@@ -136,6 +149,7 @@ function SuggestionDetail({ server, id, back }: { server: string; id: string; ba
           <h1>{s.title}</h1>
           <p className="eng-meta">{CATEGORY[s.category]} · {s.author} · {date(s.createdAt)}{s.private ? " · 비공개" : ""}</p>
           <p className="eng-body">{s.body}</p>
+          {s.repro && <ReproList repro={s.repro} title="첨부한 재현 정보(작성자와 운영진만 보여요)" />}
           {s.answer && <div className="eng-answer"><b>운영진 답변</b> <span className="eng-muted">{date(s.answeredAt)}</span><p className="eng-body">{s.answer}</p></div>}
           {session() && !s.private && (
             <div className="eng-row">
@@ -147,6 +161,84 @@ function SuggestionDetail({ server, id, back }: { server: string; id: string; ba
           {msg && <p className="eng-note" role="status">{msg}</p>}
         </article>
       )}
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------- 재현 정보 (§7.5) ---------------------------------------------------------- */
+
+function ReproList({ repro, title }: { repro: Repro; title: string }) {
+  const rows = (Object.keys(REPRO_LABEL) as (keyof Repro)[]).filter((k) => repro[k]);
+  if (!rows.length) return null;
+  return (
+    <div className="sg-repro-list">
+      <b>{title}</b>
+      <dl>{rows.map((k) => <div key={k}><dt>{REPRO_LABEL[k]}</dt><dd>{k === "page" ? PAGES.find(([v]) => v === repro.page)?.[1] ?? repro.page : k === "mode" ? MODES.find(([v]) => v === repro.mode)?.[1] ?? repro.mode : repro[k]}</dd></div>)}</dl>
+    </div>
+  );
+}
+
+/** Opt-in reproduction info: nothing is attached until the box is ticked; the preview is exactly what is sent. */
+function ReproBox({ onChange }: { onChange: (r: Repro | null) => void }) {
+  const [on, setOn] = useState(false);
+  const [page, setPage] = useState("");
+  const [mode, setMode] = useState("");
+  const [code, setCode] = useState("");
+  const [auto] = useState(() => collectRepro());
+  const error = /^[A-Z][A-Z0-9_]{1,39}$/.test(code) ? code : "";
+  const repro: Repro = { ...auto, ...(page ? { page } : {}), ...(mode ? { mode } : {}), ...(error ? { error } : {}) };
+  const key = JSON.stringify(on ? repro : null);
+  useEffect(() => onChange(on ? repro : null), [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <fieldset className="sg-repro">
+      <legend>재현 정보</legend>
+      <label className="eng-check"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} />문제 해결을 위해 아래 기기·화면 정보를 함께 보낼게요</label>
+      {on && <>
+        <div className="sg-repro-pick">
+          <label>문제가 생긴 화면<select value={page} onChange={(e) => setPage(e.target.value)}>{PAGES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+          <label>게임 모드<select value={mode} onChange={(e) => setMode(e.target.value)}>{MODES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+          <label>오류 코드(화면에 보였다면)<input value={code} maxLength={40} placeholder="예: ROOM_NOT_FOUND" onChange={(e) => setCode(cleanErrorCode(e.target.value))} /></label>
+        </div>
+        <ReproList repro={repro} title="보내는 정보 미리보기" />
+        <p className="eng-muted">주소(URL)·로그인 정보·이메일·기기 고유번호는 보내지 않아요. 브라우저와 운영체제는 이름과 큰 버전 번호만 보내요.</p>
+      </>}
+    </fieldset>
+  );
+}
+
+/* ------------------------------------------------------- 비회원 버그 제보 (§7.4, D-353) ------------------------------------------------------- */
+
+function GuestBugForm({ server, done }: { server: string; done: () => void }) {
+  const [f, setF] = useState({ title: "", body: "" });
+  const [repro, setRepro] = useState<Repro | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
+  if (sent) return (
+    <section className="eng sg">
+      <h1>버그 제보가 접수됐어요</h1>
+      <p className="eng-note" role="status">접수 번호 {sent.slice(3, 11).toUpperCase()}. 비회원 제보는 운영진만 볼 수 있고, 답변은 따로 보내 드리지 않아요. 답변을 받고 싶다면 로그인한 뒤 제보해 주세요.</p>
+      <div className="eng-row"><button className="eng-btn primary" onClick={done}>제안 및 건의로 돌아가기</button></div>
+    </section>
+  );
+  return (
+    <section className="eng sg">
+      <h1>로그인 없이 버그 제보</h1>
+      <form className="eng-form sg-form" onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        try { setSent((await api<{ id: string }>(server, "/api/bug-reports", { body: { ...f, ...(repro ? { repro } : {}) } })).id); } catch (err) { setError((err as AccountError).message); } finally { setBusy(false); }
+      }}>
+        <div className="sg-fields">
+          <p className="eng-note">비공개로 접수돼 운영진만 볼 수 있어요. 이름·이메일·연락처는 받지 않으니 적지 말아 주세요. 접수된 제보는 180일 뒤 자동으로 지워져요.</p>
+          <label>제목<input required minLength={4} maxLength={80} value={f.title} placeholder="예: AI 대전에서 굴리기 버튼이 눌리지 않아요" onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
+          <label>내용<textarea required minLength={10} maxLength={2000} rows={7} value={f.body} placeholder="어떤 순서로 하다가 문제가 생겼는지 적어 주세요." onChange={(e) => setF({ ...f, body: e.target.value })} /></label>
+          <p className="eng-muted">글자만 저장돼요. 하루 3건까지 보낼 수 있어요. 스크린샷 첨부는 준비 중이에요.</p>
+        </div>
+        <ReproBox onChange={setRepro} />
+        {error && <p className="eng-error sg-wide" role="alert">{error}</p>}
+        <div className="eng-row sg-wide"><button type="button" className="eng-btn" onClick={done}>취소</button><button className="eng-btn primary" disabled={busy}>제보 보내기</button></div>
+      </form>
     </section>
   );
 }
