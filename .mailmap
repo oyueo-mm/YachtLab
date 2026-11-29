@@ -1,0 +1,3 @@
+# D-228: two commits (91e424c8, 828c3a4e) were recorded as `int <x@x>` by a Claude session's shared worktree config.
+# This maps them back for local git tools (log, shortlog, blame). GitHub's Contributors view does not read .mailmap.
+Claude <noreply@anthropic.com> int <x@x>
