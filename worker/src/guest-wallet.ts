@@ -135,6 +135,11 @@ export class GuestWalletStore {
       return this.tickets.issue(now, undefined, fresh ? GUEST_WALLET_POLICY.firstTickets : undefined);
     });
   }
+  /** BUG-SEED (D-310): void tickets the device abandoned (no reward, no ledger change). */
+  releaseOffline(ids: unknown, now: number): number {
+    if (!this.info()) return 0;
+    return this.tickets.release(ids, now);
+  }
   /** Whether the wallet row exists (it is created by the first reward or the first ticket request). */
   exists(): boolean {
     return !!this.info();

@@ -37,7 +37,8 @@ import { equippedBoard, useOwnLook } from "./play/own-look";
 import { BoardFx, SynergyFx } from "./play/BoardFx";
 import { diceLookOf, diceMaterialOf, useBoardTheme } from "./play/Looks";
 import { onlineServerUrl } from "./online/client";
-import { offlineRewardsOn, outcomeText, submitOfflineGame, takeTicket, type HeldTicket, type OfflineOutcome } from "./offline/rewards";
+import { leaveNote, leaveTicket, noTicketOutcome, offlineRewardsOn, outcomeText, peekTicket, submitOfflineGame, takeTicket, type HeldTicket, type OfflineOutcome } from "./offline/rewards";
+import { useTicketLifecycle } from "./offline/use-ticket";
 
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const asPlayers = (names: string[]) => names.map((name) => ({ type: "human" as const, name }));
@@ -66,7 +67,7 @@ export default function LocalGame({
   // OFFLINE-I: a server ticket seeds the game when one is at hand (one device, one wallet; paid after verification)
   const ticket = useRef<HeldTicket | null>(null);
   const [offline, setOffline] = useState<OfflineOutcome | null>(null);
-  const [state, setState] = useState<MultiGame>(() => { ticket.current = takeTicket(onlineServerUrl()); return createMultiGame(count, ticket.current?.seed ?? newSeed()); });
+  const [state, setState] = useState<MultiGame>(() => { ticket.current = peekTicket(onlineServerUrl()); return createMultiGame(count, ticket.current?.seed ?? newSeed()); });
   const [error, setError] = useState("");
   const [viewReplay, setViewReplay] = useState<MultiReplay | null>(null);
   // UI-1: every column by default (the sheet pins the current player and scrolls when it can't fit).
@@ -127,7 +128,7 @@ export default function LocalGame({
         if (held) {
           setOffline({ status: "queued" });
           void submitOfflineGame(onlineServerUrl(), held, { mode: "local", players: next.finalState.cards.length, actions: next.actions }).then(setOffline);
-        } else if (offlineRewardsOn()) setOffline({ status: "none" });
+        } else if (offlineRewardsOn()) setOffline(noTicketOutcome());
       }
       setError("");
     } catch (e) {
@@ -138,6 +139,7 @@ export default function LocalGame({
   const restart = () => {
     clearScoreFx();
     const seats = orderPlayers(inputNames, order);
+    leaveTicket(ticket.current); // BUG-SEED: a game left unfinished never lends its seed to the next one
     ticket.current = takeTicket(onlineServerUrl());
     setOffline(null);
     const fresh = createMultiGame(seats.length, ticket.current?.seed ?? newSeed());
@@ -150,6 +152,9 @@ export default function LocalGame({
     setMobileScoreOpen(false);
     setGameFeedback("");
   };
+  const restartRef = useRef(restart);
+  restartRef.current = restart;
+  useTicketLifecycle(ticket, state.actions, () => restartRef.current());
   const guarded = (action: Exclude<PendingAction, null>) => (inProgress ? setPending(action) : action.run());
   const recordScore = (category: Category) => {
     if (!canAct || !state.rolls || state.cards[state.player][category] !== undefined) return;
@@ -196,13 +201,13 @@ export default function LocalGame({
         {!state.done && <>
         <button
           className="text-button"
-          onClick={() => guarded({ title: "새 경기를 시작할까요?", message: "진행 중인 경기는 기록되지 않고 같은 설정으로 새 경기를 시작해요.", confirmLabel: "재대결", run: restart })}
+          onClick={() => guarded({ title: "새 경기를 시작할까요?", message: "진행 중인 경기는 기록되지 않고 같은 설정으로 새 경기를 시작해요." + leaveNote(ticket.current), confirmLabel: "재대결", run: restart })}
         >
           <RotateCcw size={15} /> 재대결
         </button>
         <button
           className="text-button"
-          onClick={() => guarded({ title: "설정을 바꿀까요?", message: "진행 중인 경기를 그만두고 상세 설정 화면으로 이동해요.", confirmLabel: "설정 변경", run: onChangeSetup })}
+          onClick={() => guarded({ title: "설정을 바꿀까요?", message: "진행 중인 경기를 그만두고 상세 설정 화면으로 이동해요." + leaveNote(ticket.current), confirmLabel: "설정 변경", run: onChangeSetup })}
         >
           <SlidersHorizontal size={15} /> 설정 변경
         </button>
