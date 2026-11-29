@@ -27,9 +27,11 @@ export type ReviewSlots = {
   detail?: ReactNode;
 };
 
-export function ReviewLayout({ mode, solo, slots }: { mode: ReviewMode; solo: boolean; slots: ReviewSlots }) {
+/** `pending`: analysis still running — the breakdown/moments row keeps room for its results so the flow and player
+ * below do not jump when they arrive (REV-QA CLS finding on #189). */
+export function ReviewLayout({ mode, solo, pending = false, slots }: { mode: ReviewMode; solo: boolean; pending?: boolean; slots: ReviewSlots }) {
   const { toolbar, summary, verdict, status, breakdown, moments, flow, player, detail } = slots;
-  return <div className={`review-shell mode-${mode}${solo ? " solo" : ""}`}>
+  return <div className={`review-shell mode-${mode}${solo ? " solo" : ""}${pending ? " pending" : ""}`}>
     {toolbar && <div className="review-toolbar" data-review-slot="toolbar">{toolbar}</div>}
     <div className="review-slot-summary" data-review-slot="summary">
       {summary}
