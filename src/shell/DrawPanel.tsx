@@ -4,8 +4,9 @@ import { Coins } from "lucide-react";
 import { DiceArea } from "../DiceArea";
 import { waitForDice } from "../dice-motion";
 import { itemById } from "../economy/live/catalog";
-import { DRAW_COST, DRAW_DAILY_LIMIT, HANDS, drawAvailable, drawOdds, drawPool, type DrawPool, type DrawReceipt, type DrawStatus } from "../economy/live/draw";
+import { DRAW_DAILY_LIMIT, HANDS, drawAvailable, drawOdds, drawPool, type DrawPool, type DrawReceipt, type DrawStatus } from "../economy/live/draw";
 import { SEASONS, type SeasonId } from "../economy/live/seasons";
+import { shopDrawCost } from "../economy/live/price-sheet";
 import { session } from "../identity/account-client";
 import { drawStatus, EconomyError, economyRequestId, submitDraw, type Snapshot } from "../identity/economy-client";
 import { fxBudget, motionLevel, useSettings } from "../settings";
@@ -18,7 +19,8 @@ import { DrawHistoryButton, DrawOddsCard } from "./draw/DrawOddsViews";
 import { HUSH_CUES, MIN_CHARGE_MS, RATTLE_MS, handTier, ladderCue, rattleCue, revealCues, slowRate, tierShow, type DrawCue, type DrawPhase } from "./draw/draw-show";
 import "./draw/draw-stage.css";
 
-type Pending = { pool: DrawPool; requestId: string };
+/** `cost`: the draw cost shown when the player confirmed (PRICE-SNAP: quoted as is, never re-read at send time). */
+type Pending = { pool: DrawPool; requestId: string; cost?: number };
 const format = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul" });
 const order = [0, 1, 2, 3, 4];
 /** "이번 접속 동안 묻지 않기" in the confirm dialog (this tab only; a new visit asks again). */
@@ -42,6 +44,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   const [key, setKey] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [confirm, setConfirm] = useState(false);
+  const [confirmCost, setConfirmCost] = useState(0);
   const [noConfirm, setNoConfirm] = useState(readNoConfirm);
   const [askAgain, setAskAgain] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -170,7 +173,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     try { if (key) sessionStorage.removeItem(key); } catch { /* 서버 기록에서 다시 조회할 수 있다. */ }
     setPending(null);
   };
-  const draw = async (retry = pending) => {
+  const draw = async (retry = pending, shownCost = shopDrawCost()) => {
     if (!key || sending.current) return;
     sending.current = true;
     requestVersion.current++;
@@ -184,12 +187,12 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
       setStep(0);
       setPhase("charge");
     }
-    const request = retry ?? { requestId: economyRequestId(), pool };
+    const request: Pending = retry ?? { requestId: economyRequestId(), pool, cost: shownCost };
     try {
       sessionStorage.setItem(key, JSON.stringify(request));
       setPending(request);
       // SEC-10: the odds shown here are this bundle's table; the server refuses the draw if its own differs
-      const response = await submitDraw(server, request.pool, request.requestId, { expectedPrice: DRAW_COST, oddsVersion: drawOdds(request.pool).version, configVersion: snapshot?.config });
+      const response = await submitDraw(server, request.pool, request.requestId, { expectedPrice: request.cost ?? shownCost, oddsVersion: drawOdds(request.pool).version, configVersion: snapshot?.config });
       setSnapshot(response.snapshot);
       onWallet(response.snapshot);
       setStatus(response.draw);
@@ -223,8 +226,9 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     }
   };
   const start = () => {
-    if (noConfirm) void draw(null);
-    else setConfirm(true);
+    const cost = shopDrawCost();
+    if (noConfirm) void draw(null, cost);
+    else { setConfirmCost(cost); setConfirm(true); }
   };
 
   const active = status !== null && drawAvailable(pool, status.now);
@@ -235,7 +239,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   const serverOdds = status?.odds?.[pool];
   const oddsMismatch = !!serverOdds && serverOdds !== drawOdds(pool).version;
   const showing = phase === "charge" || phase === "throw" || phase === "reveal";
-  const canDraw = !!snapshot && active && status.remaining > 0 && snapshot.wallet.coins >= DRAW_COST && !oddsMismatch && !!key && !busy && !showing;
+  const canDraw = !!snapshot && active && status.remaining > 0 && snapshot.wallet.coins >= shopDrawCost() && !oddsMismatch && !!key && !busy && !showing;
   const rateAt = useMemo(() => show.slowFinish > 0 ? (progress: number) => slowRate(progress, show.slowFinish) : undefined, [show.slowFinish]);
   const budget = Math.max(0.35, Math.min(1, fxBudget(settings)));
   const camera = phase === "reveal" && !hushing ? { "--push": show.push, "--shake": `${show.shake}px` } as CSSProperties : undefined;
@@ -266,7 +270,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
         {phase === "result" && showcase && receipt && won &&
           <div className="draw-showcase-wrap" onClick={(e) => e.stopPropagation()}>
             <DrawShowcase receipt={receipt} item={won} compact={false} animate={!stillMode()}
-              canRepeat={canDraw && !pending} repeatLabel={`${DRAW_COST}코인으로 한 번 더`}
+              canRepeat={canDraw && !pending} repeatLabel={`${shopDrawCost()}코인으로 한 번 더`}
               onRepeat={start} onClose={() => setShowcase(false)} />
           </div>}
       </section>
@@ -276,7 +280,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
       {!status && error && <button className="secondary" type="button" onClick={() => void load()}>다시 불러오기</button>}
       <div className="draw-buttons">
         {pending && !showing ? <button className="primary" type="button" disabled={busy} onClick={() => void draw()}>결과 확인</button> :
-          <button className="primary draw-go" type="button" disabled={!canDraw} onClick={start}><Coins size={16} /> {DRAW_COST}코인으로 1회 뽑기</button>}
+          <button className="primary draw-go" type="button" disabled={!canDraw} onClick={start}><Coins size={16} /> {shopDrawCost()}코인으로 1회 뽑기</button>}
         {skippable && <button type="button" className="secondary" onClick={finish}>연출 건너뛰기</button>}
         {status && <DrawHistoryButton history={status.history} />}
         {noConfirm && <button type="button" className="link-button draw-ask-again" onClick={() => { try { sessionStorage.removeItem(NO_CONFIRM_KEY); } catch { /* 무시 */ } setNoConfirm(false); }}>뽑기 전 확인 다시 켜기</button>}
@@ -288,7 +292,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     <div className="draw-info-col">
       <DrawOddsCard pool={pool} />
     </div>
-    <ConfirmDialog open={confirm} title="주사위를 굴릴까요?" message={`${DRAW_COST}코인을 사용해 ${season?.name ?? "일반 뽑기"}를 1회 진행해요.`}
+    <ConfirmDialog open={confirm} title="주사위를 굴릴까요?" message={`${confirmCost}코인을 사용해 ${season?.name ?? "일반 뽑기"}를 1회 진행해요.`}
       confirmLabel="뽑기" cancelLabel="취소" onCancel={() => { setConfirm(false); setAskAgain(false); }}
       onConfirm={() => {
         setConfirm(false);
@@ -297,7 +301,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
           setNoConfirm(true);
           setAskAgain(false);
         }
-        void draw(null);
+        void draw(null, confirmCost);
       }}>
       <label className="draw-no-confirm"><input type="checkbox" checked={askAgain} onChange={(e) => setAskAgain(e.target.checked)} /> 이번 접속 동안 다시 묻지 않기</label>
     </ConfirmDialog>

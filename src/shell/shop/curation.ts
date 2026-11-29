@@ -6,7 +6,8 @@
  * "popular" ranking and no personalised recommendation: "추천순" means the order an editor chose, and every
  * screen that shows it says so.
  */
-import { CATEGORIES, ITEMS, priceOf, type ItemCategory, type ItemDef } from "../../economy/live/catalog";
+import { CATEGORIES, ITEMS, type ItemCategory, type ItemDef } from "../../economy/live/catalog";
+import { shopPrice } from "../../economy/live/price-sheet";
 import { COLLECTIONS, collectionsOf, type Collection } from "../../economy/live/collections";
 import { TIERS, type TierId } from "../../economy/live/config";
 
@@ -87,7 +88,7 @@ export const isFiltered = (q: ShopQuery) => !!q.text.trim() || q.tier !== "all" 
 
 const tierRank = (t: TierId) => TIERS.findIndex((x) => x.id === t);
 /** One comparable price for ranking only: coins, or for gem-only items gems × 20 (roughly the upper-tier coin : gem ratio of the list prices). */
-export const sortPrice = (i: ItemDef) => priceOf(i, "coins") ?? (priceOf(i, "gems") ?? Infinity) * 20;
+export const sortPrice = (i: ItemDef) => shopPrice(i, "coins") ?? (shopPrice(i, "gems") ?? Infinity) * 20;
 const normalize = (s: string) => s.toLowerCase().replace(/\s+/g, "");
 
 /** Search text: item name, category label, design family and theme collection names. */
@@ -109,8 +110,8 @@ export function filterItems(items: readonly ItemDef[], q: ShopQuery, ctx: Ctx): 
     const owned = i.acquisition === "default" || ctx.owned.has(i.id);
     if (q.own === "owned" && !owned) return false;
     if (q.own === "unowned" && owned) return false;
-    const c = priceOf(i, "coins"),
-      g = priceOf(i, "gems");
+    const c = shopPrice(i, "coins"),
+      g = shopPrice(i, "gems");
     if (q.price === "coins" && c === null) return false;
     if (q.price === "gems" && g === null) return false;
     if (q.price === "afford" && (owned || !((c !== null && c <= ctx.wallet.coins) || (g !== null && g <= ctx.wallet.gems)))) return false;
@@ -148,7 +149,7 @@ export function sortItems(items: readonly ItemDef[], sort: SortKey): ItemDef[] {
 }
 
 /** Can the item be bought with some currency (not achievement-only, not default, not special)? */
-export const purchasable = (i: ItemDef) => priceOf(i, "coins") !== null || priceOf(i, "gems") !== null;
+export const purchasable = (i: ItemDef) => shopPrice(i, "coins") !== null || shopPrice(i, "gems") !== null;
 const newRank = (i: ItemDef) => (purchasable(i) ? i.rev ?? 1 : 0);
 /** Existing new items: the newest catalog revision among purchasable items (no fake "new" labels). */
 export const newestRev = (items: readonly ItemDef[]) => Math.max(1, ...items.filter(purchasable).map((i) => i.rev ?? 1));

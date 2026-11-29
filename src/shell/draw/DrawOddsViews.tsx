@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChartNoAxesColumn, History } from "lucide-react";
-import { DRAW_COST, DRAW_DAILY_LIMIT, DUPLICATE_COINS, HANDS, type DrawPool, type DrawReceipt, type DrawTier } from "../../economy/live/draw";
+import { shopDrawCost } from "../../economy/live/price-sheet";
+import { DRAW_DAILY_LIMIT, DUPLICATE_COINS, HANDS, type DrawPool, type DrawReceipt, type DrawTier } from "../../economy/live/draw";
 import { itemById } from "../../economy/live/catalog";
 import { SEASONS, type SeasonId } from "../../economy/live/seasons";
 import { Segmented, Sheet, Tabs } from "../../ui/kit";
@@ -21,7 +22,7 @@ export function DrawOddsCard({ pool }: { pool: DrawPool }) {
   return (
     <section className="draw-intro draw-odds" aria-labelledby="draw-odds-title">
       <ul className="draw-facts">
-        <li><b>{DRAW_COST}코인</b><small>1회 비용</small></li>
+        <li><b>{shopDrawCost()}코인</b><small>1회 비용</small></li>
         <li><b>하루 {DRAW_DAILY_LIMIT}회</b><small>00:00 초기화</small></li>
         <li><b>중복 {DUPLICATE_COINS}코인</b><small>보유 상품이 나오면</small></li>
       </ul>

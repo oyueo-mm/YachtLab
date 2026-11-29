@@ -9,9 +9,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Backpack, Check, CircleHelp, Coins, Dices, Gem, RotateCcw, Search, Sparkles, Store, Trash2, X } from "lucide-react";
 import { Coach, useCoach, type CoachStep } from "../ui/Coach";
 import { INVENTORY_STEPS } from "../ui/feature-guides";
-import { DRAW_COST, DRAW_DAILY_LIMIT, DUPLICATE_COINS } from "../economy/live/draw";
+import { DRAW_DAILY_LIMIT, DUPLICATE_COINS } from "../economy/live/draw";
+import { shopDrawCost, shopPrice, shopSlotPrice, shopSlotRange, shopUpgradeCost } from "../economy/live/price-sheet";
 import { ACHIEVEMENTS, ECONOMY, SLOTS, TIERS, type TierId } from "../economy/live/config";
-import { CATEGORIES, DEFAULT_LOADOUT, ITEMS, SINGLE_SLOTS, itemById, lookAt, priceOf, publicLook, sellableOn, slotPrice, upgradeCost, upgradeSupportedOn, type ItemCategory, type ItemDef, type Loadout } from "../economy/live/catalog";
+import { CATEGORIES, DEFAULT_LOADOUT, ITEMS, SINGLE_SLOTS, itemById, lookAt, publicLook, sellableOn, upgradeSupportedOn, type ItemCategory, type ItemDef, type Loadout } from "../economy/live/catalog";
 import { createAutosaver, type Autosaver, type AutosaveStatus } from "./shop/loadout-autosave";
 import { EconomyError, buy, buySlot, economy, guestWallet, saveLoadout, setGuestWallet, signedIn, upgrade, walletReady, type Snapshot } from "../identity/economy-client";
 import { serverFeatures } from "../online/client";
@@ -351,7 +352,7 @@ const SHOP_STEPS = (member: boolean): CoachStep[] => [
 ];
 /** Draw tour: cost, odds, duplicates, result. It explains; it never encourages repeated draws. */
 const DRAW_STEPS = (member: boolean): CoachStep[] => [
-  { target: member ? ".draw-controls" : ".draw-odds", title: "비용과 횟수", body: `한 번에 ${DRAW_COST}코인, 하루 ${DRAW_DAILY_LIMIT}회까지예요(매일 00:00 초기화). 뽑기 전에 확인 창이 한 번 더 나와요.` },
+  { target: member ? ".draw-controls" : ".draw-odds", title: "비용과 횟수", body: `한 번에 ${shopDrawCost()}코인, 하루 ${DRAW_DAILY_LIMIT}회까지예요(매일 00:00 초기화). 뽑기 전에 확인 창이 한 번 더 나와요.` },
   { target: ".draw-odds", title: "족보로 정해지는 등급과 확률", body: "주사위 5개를 한 번 굴린 족보가 등급을 정해요. 7,776가지 경우를 모두 세어 계산한 등급별 확률은 여기 그래프로, 족보별·상품별 확률과 판정 순서는 ‘확률 상세’에서 볼 수 있어요." },
   { target: member ? ".draw-panel .econ-note" : ".draw-odds", title: "중복 상품", body: `이미 가진 상품이 나오면 ${DUPLICATE_COINS}코인으로 돌려받아요. 같은 상품을 두 개 가질 수는 없어요.` },
   { target: member ? ".draw-panel .stage-board" : ".draw-odds", title: "결과 확인", body: "주사위가 멈추면 받은 상품과 족보가 표시되고 ‘기록’ 버튼의 최근 뽑기 기록에 남아요. 서버가 결과를 정하고, 화면 연출은 결과를 보여 줄 뿐이에요." },
@@ -456,8 +457,10 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
     setQ((current) => ({ ...current, category: c }));
     if (window.scrollY > (top.current?.offsetTop ?? 0)) showTop();
   };
-  const purchase = async (i: ItemDef, currency: "coins" | "gems") => {
-    const r = await act(() => buy(server!, i.id, currency, { expectedPrice: priceOf(i, currency) ?? undefined, configVersion: snap?.config }), `${i.name}을(를) 샀어요. 인벤토리에서 장착할 수 있어요.`);
+  // PRICE-SNAP: quote exactly the amount the confirmation showed. Re-reading the price here could pick up a
+  // newer server sheet adopted meanwhile (another panel's reply) and charge a price the player never saw.
+  const purchase = async (i: ItemDef, currency: "coins" | "gems", shown: number) => {
+    const r = await act(() => buy(server!, i.id, currency, { expectedPrice: shown, configVersion: snap?.config }), `${i.name}을(를) 샀어요. 인벤토리에서 장착할 수 있어요.`);
     if (r) setNotice(r);
   };
   const equipNow = async (i: ItemDef) => {
@@ -471,8 +474,8 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
     // Achievement-only items are never for sale, whatever the server's catalog revision (C5 streak titles).
     if (i.acquisition === "achievement") return <span className="item-card-price">업적 보상</span>;
     if (preparing(i)) return <span className="item-card-price">판매 준비 중</span>;
-    const c = priceOf(i, "coins"),
-      g = priceOf(i, "gems");
+    const c = shopPrice(i, "coins"),
+      g = shopPrice(i, "gems");
     return (
       <span className="item-card-price">
         {c !== null && (
@@ -600,13 +603,13 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
           <Gate server={server} go={go}>
           <div className="slot-shop">
             {(["emote", "chat"] as const).map((kind) => {
-              const have = snap?.slots[kind] ?? SLOTS[kind].base;
-              const c = slotPrice(kind, have, "coins");
-              const g = slotPrice(kind, have, "gems");
+              const have = snap?.slots[kind] ?? shopSlotRange(kind).base;
+              const c = shopSlotPrice(kind, have, "coins");
+              const g = shopSlotPrice(kind, have, "gems");
               return (
                 <div key={kind} className="slot-row">
                   <span>
-                    <strong>{kind === "emote" ? "이모티콘" : "채팅"} 슬롯</strong> {have} / {SLOTS[kind].max}
+                    <strong>{kind === "emote" ? "이모티콘" : "채팅"} 슬롯</strong> {have} / {shopSlotRange(kind).max}
                   </span>
                   {c === null ? (
                     <span className="shop-owned">최대</span>
@@ -649,8 +652,8 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
             if (i.acquisition === "achievement") return <span className="shop-owned">업적으로만 얻을 수 있어요</span>;
             if (i.season && !seasonActive(i.season, now)) return <span className="shop-owned">{seasonUpcoming(i.season, now) ? `판매 예정 · ${saleDate.format(SEASONS[i.season].start)}부터 (한국 시간)` : "판매 기간이 끝났어요."}</span>;
             if (preparing(i)) return <span className="shop-owned">판매 준비 중이에요. 서버가 새 상품을 열면 바로 살 수 있어요. 미리보기는 지금도 볼 수 있어요.</span>;
-            const c = priceOf(i, "coins"),
-              g = priceOf(i, "gems");
+            const c = shopPrice(i, "coins"),
+              g = shopPrice(i, "gems");
             // A refused purchase (e.g. 409 PRICE_CHANGED / POLICY_CHANGED after a price update) is shown here,
             // above the buttons, with the snapshot already reloaded so the buttons show the current price.
             const refused = error ? <p className="error-message" role="alert">{error}</p> : null;
@@ -695,7 +698,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
         onConfirm={() => {
           const c = confirm;
           setConfirm(null);
-          if (c) void purchase(c.item, c.currency);
+          if (c) void purchase(c.item, c.currency, c.amount);
         }}
       />
     </section>
@@ -836,7 +839,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
   const listKind = cat === "emote" || cat === "chat" ? cat : null;
   const upgradeInfo = (i: ItemDef) => {
     const have = owned.get(i.id) ?? 1;
-    const cost = upgradeCost(i, have);
+    const cost = shopUpgradeCost(i, have);
     return { have, cost, supported: !!snap && upgradeSupportedOn(i, snap.catalogRev) };
   };
   const tierRank = (i: ItemDef) => TIERS.findIndex((t) => t.id === i.tier);
@@ -975,7 +978,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                         </li>
                       ))}
                     </ol>
-                    {snap.slots[listKind] < SLOTS[listKind].max && (
+                    {snap.slots[listKind] < shopSlotRange(listKind).max && (
                       <button type="button" className="text-button" onClick={() => go("shop")}>
                         슬롯 늘리기 (상점)
                       </button>
@@ -1054,7 +1057,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
           {(previewLevel) => {
             const i = open;
             const have = owned.get(i.id) ?? 1;
-            const cost = upgradeCost(i, have);
+            const cost = shopUpgradeCost(i, have);
             const upgradeSupported = upgradeSupportedOn(i, snap.catalogRev);
             const pickable = previewLevel <= have && (previewLevel === 1 || upgradeSupported);
             return (
