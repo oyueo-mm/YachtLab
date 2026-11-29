@@ -7,25 +7,48 @@
   "status": "in_progress",
   "thread": "리뷰 요약과 결과 분해 화면 개편",
   "branch": "claude/project-thread-c68zc9",
-  "prs": [],
-  "head": "",
+  "prs": [
+    189
+  ],
+  "head": "edda133",
   "last_success_step": "골격 PR: 슬롯 레이아웃·공유 상태·튜토리얼 앵커, vitest 전체·리뷰 Playwright 통과",
   "tests": [
-    {"name": "vitest 전체(1216)", "result": "pass"},
-    {"name": "Playwright review/review-a5/review-legacy/profile/review-layout (desktop+mobile, vite preview)", "result": "pass"},
-    {"name": "Playwright 전체 샤드(CI)", "result": "not_run"}
+    {
+      "name": "vitest 전체(1216)",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright review/review-a5/review-legacy/profile/review-layout (desktop+mobile, vite preview)",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright 전체 샤드(CI)",
+      "result": "not_run"
+    }
   ],
   "components": {
     "layout": "src/review/ReviewLayout.tsx — 슬롯 toolbar·summary·verdict·status·breakdown·moments·flow·player·detail, data-review-slot. 데이터 없음",
     "state": "src/review/review-context.ts — ReviewContext/useReview(): match·report·values·status·seats·solo·unit·actions·mode/setMode·selected·move·open·focus/setFocus",
-    "owned_by_rev_ui": ["src/review/summary/ (Summary·PlayerSummary·DetailTotals, 이후 Verdict·Breakdown)", "summary·verdict·breakdown 슬롯"],
-    "owned_by_rev_scene": ["src/review/ScenePlayer.tsx·KeyMoments.tsx (scenePanel·Moments·TimelineRow·ChoiceCard 이전 예정)", "moments·flow·player 슬롯"],
-    "owned_by_rev_edu": ["src/review/edu/ (TermHelp·튜토리얼)", "toolbar 슬롯의 사용법 버튼"],
+    "owned_by_rev_ui": [
+      "src/review/summary/ (Summary·PlayerSummary·DetailTotals, 이후 Verdict·Breakdown)",
+      "summary·verdict·breakdown 슬롯"
+    ],
+    "owned_by_rev_scene": [
+      "src/review/ScenePlayer.tsx·KeyMoments.tsx (scenePanel·Moments·TimelineRow·ChoiceCard 이전 예정)",
+      "moments·flow·player 슬롯"
+    ],
+    "owned_by_rev_edu": [
+      "src/review/edu/ (TermHelp·튜토리얼)",
+      "toolbar 슬롯의 사용법 버튼"
+    ],
     "anchors": "data-review-anchor: summary(요약 section), accuracy·luck(1인 카드 또는 대전 내 카드의 지표 블록), breakdown, moments, flow, player(복기 플레이어 section), controls(REV-SCENE), help(REV-EDU)",
     "css": "review.css 끝에 스레드별 블록. 요약 카드 클래스 .review-player*는 REV-UI 소유(복기 플레이어는 review-scene-*/review-replay-*)"
   },
-  "depends_on": ["REV-MATH(리뷰 지표와 가치 분해 수학 검증): 워터폴 잔차 처리", "PR #187(가로 2열) 충돌 없이"],
+  "depends_on": [
+    "REV-MATH"
+  ],
   "remaining": [
+    "REV-MATH 지표 계약(PR #190, docs/review/REVIEW2-METRICS.md)에 맞춰 한 줄 평가·대전 분해 정렬; PR #187(가로 2열)과 충돌 없이",
     "골격 PR CI·독립 검증·병합",
     "요약 재설계(1인 전용 폭, 대전 비교, 판단 정확도 진행률·운 중립축)",
     "한 줄 평가(결정론적 규칙)",
@@ -33,12 +56,24 @@
     "320~1440·가로 넘침 검증, 실서비스 확인"
   ],
   "decisions": [
-    {"what": "리뷰 페이지를 슬롯 레이아웃+공유 상태로 분리, 앵커는 data-review-anchor", "why": "세 스레드 병렬 PR 충돌 최소화, 상태 유지", "ref": "D-288"}
+    {
+      "what": "리뷰 페이지를 슬롯 레이아웃+공유 상태로 분리, 앵커는 data-review-anchor",
+      "why": "세 스레드 병렬 PR 충돌 최소화, 상태 유지",
+      "ref": "D-288"
+    }
   ],
   "approvals": [
-    {"item": "클라이언트 UI 변경만, Worker·지급·정책 파일 불변 → 자동 배포", "state": "not_needed"}
+    {
+      "item": "클라이언트 UI 변경만, Worker·지급·정책 파일 불변 → 자동 배포",
+      "state": "not_needed"
+    }
   ],
-  "next_steps": ["골격 PR 생성 후 REV-SCENE·REV-EDU·REV-QA에 번호·HEAD 전달"],
-  "metrics": {"owner_questions": 0, "manual_interventions": 0},
-  "updated_at": "2026-11-29T09:35:00Z"
+  "next_steps": [
+    "골격 PR 생성 후 REV-SCENE·REV-EDU·REV-QA에 번호·HEAD 전달"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-29T09:40:00Z"
 }
