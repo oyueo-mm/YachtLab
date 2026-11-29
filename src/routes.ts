@@ -35,7 +35,7 @@ export const routes: Record<Route, { title: string; shell: Shell; tier: "core" |
   // FEEDBACK-1: reachable by link (#suggestions, #mailbox); menu entries are added by the shell owner.
   suggestions: { title: "제안 및 건의", shell: "page", tier: "core" },
   mailbox: { title: "보관함", shell: "page", tier: "core" },
-  // ADMIN-1: a lazily loaded console. Hiding it is NOT access control — every /api/admin call is checked on the server.
+  // D-451: only a pointer to the admin-only address (the Worker's /admin/); the console is not part of this site.
   admin: { title: "관리자", shell: "page", tier: "core" },
   // LIVE-1: independent page at #daily; it stays a "준비 중" notice until the server reports features.daily.
   // Lobby cards / navigation entry are for the shell owner (01) to add.

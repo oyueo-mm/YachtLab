@@ -6,6 +6,11 @@ import { ACTION_KINDS, GRANT_CAPS, SINGLE_OPERATOR, can, permissionsOf, type Act
 import { cleanText, type DeliverResult, type InboxItem, type RewardPayload, type SanctionPayload, type SuggestionRewardPayload } from "./store";
 import { economyStats, itemStats, matchStats, matchingStats, questStats, systemStats, type DayCounters } from "./stats";
 import type { InboxView } from "./member";
+import { CHALLENGE_MS, PasskeyError, b64u, clientChallenge, sameHash, verifyAssertion, verifyRegistration, type AssertionInput, type RegistrationInput } from "./passkey";
+import { sha256 as sha256Text } from "../oidc";
+
+/** Audit reference of a credential: the first 8 characters of its id's hash (never the id or the key). */
+const credentialRef = async (id: string) => (await sha256Text(id)).slice(0, 8);
 
 /**
  * ADMIN-1 / FEEDBACK-1 HTTP routes (runtime-free: the Worker passes Durable Object stubs, tests pass
@@ -108,7 +113,112 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
   const fail = (status: number, code: string, message: string) => reply(status, { error: { code, message } });
   const now = b.now();
   if (!b.settings.accounts.size) return notFound();
+  /** D-353: verify an assertion against this account's passkeys and its one-time login challenge. */
+  const assertPasskey = async (userId: string, raw: unknown, purpose: "login" | "stepup" = "login"): Promise<{ ok: true; ref: string } | { ok: false; reason: string }> => {
+    try {
+      const a = (raw && typeof raw === "object" ? raw : {}) as AssertionInput;
+      const challenge = clientChallenge(a.clientDataJSON);
+      if (!(await b.admin.op<boolean>("pkTakeChallenge", challenge, userId, purpose, now))) return { ok: false, reason: "challenge" };
+      const key = (await b.admin.op<{ id: string; alg: number; publicKey: string; signCount: number; backupEligible: boolean }[]>("pkList", userId)).find((k) => k.id === a.id);
+      if (!key) return { ok: false, reason: "unknown-credential" };
+      const r = await verifyAssertion(a, challenge, { alg: key.alg as -7 | -257, jwk: JSON.parse(key.publicKey) }, key.signCount, b.settings.passkey, key.backupEligible);
+      await b.admin.op("pkUsed", key.id, userId, r.signCount, now, r.backedUp);
+      return { ok: true, ref: await credentialRef(key.id) };
+    } catch (e) {
+      if (e instanceof PasskeyError) {
+        if (e.reason === "counter") await b.admin.op("audit", { at: now, actor: userId, role: b.settings.accounts.get(userId) ?? "-", action: "passkey.counter-regression", result: "denied", client: b.client });
+        return { ok: false, reason: e.reason };
+      }
+      throw e;
+    }
+  };
+  /** D-353: verify a new credential against the one-time challenge of `purpose` and store its public key. */
+  const registerPasskey = async (userId: string, purpose: "enroll" | "add", raw: unknown, name: string, codeHash: string | null) => {
+    const bad = (reason: string, status = 400, code = "PASSKEY_FAILED", message = "패스키를 등록하지 못했어요. 다시 시도해 주세요.") => ({ ok: false as const, reason, status, code, message });
+    try {
+      const c = (raw && typeof raw === "object" ? raw : {}) as RegistrationInput;
+      const challenge = clientChallenge(c.clientDataJSON);
+      if (!(await b.admin.op<boolean>("pkTakeChallenge", challenge, userId, purpose, now))) return bad("challenge");
+      const reg = await verifyRegistration(c, challenge, b.settings.passkey);
+      const stored = await b.admin.op<{ ok: true; revoked: number } | { ok: false; code: string }>("pkAdd", userId, { id: reg.id, name, alg: reg.key.alg, publicKey: JSON.stringify(reg.key.jwk), signCount: reg.signCount, backupEligible: reg.backupEligible, backedUp: reg.backedUp }, now, codeHash);
+      if (!stored.ok) return stored.code === "LIMIT" ? bad("limit", 409, "LIMIT", "패스키는 10개까지 등록할 수 있어요.") : stored.code === "CODE_USED" ? bad("code-used", 403, "CODE_USED", "이미 사용한 등록 코드예요.") : bad("duplicate", 409, "DUPLICATE", "이미 등록된 패스키예요.");
+      return { ok: true as const, revoked: stored.revoked, ref: await credentialRef(reg.id), name, alg: reg.key.alg === -7 ? "ES256" : "RS256", synced: reg.backupEligible };
+    } catch (e) {
+      if (e instanceof PasskeyError) return bad(e.reason);
+      throw e;
+    }
+  };
   if (await b.limited("admin:" + b.client, 120)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
+
+  /* ------------------------------------------- passkeys before an admin session (D-353/354) ------------------------------------------- */
+  // Member session (Google sign-in) + ADMIN_ACCOUNTS role first, exactly like /api/admin/session; otherwise the same 404.
+  const pk = b.settings.passkey;
+  const memberAdmin = async () => {
+    const me = await b.sessionUser(request);
+    const role = me ? b.settings.accounts.get(me.userId) : undefined;
+    if (me && !role) await b.admin.op("audit", { at: now, actor: me.userId, role: "-", action: "session.denied", result: "denied", client: b.client });
+    return me && role ? { userId: me.userId, role } : null;
+  };
+  const pkAudit = (actor: string, role: string, action: string, result: string, detail: unknown = {}) => b.admin.op("audit", { at: now, actor, role, action, target: "", result, detail, client: b.client });
+  const creationOptions = async (userId: string, role: Role, challenge: string) => ({
+    challenge,
+    rp: { id: pk.rpId, name: "YachtLab 관리자" },
+    user: { id: b64u(new TextEncoder().encode(userId)), name: `yachtlab-admin-${role}`, displayName: `YachtLab 관리자 (${role})` },
+    pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+    authenticatorSelection: { userVerification: "required", residentKey: "preferred" },
+    attestation: "none",
+    timeout: CHALLENGE_MS,
+    excludeCredentials: (await b.admin.op<{ id: string }[]>("pkList", userId)).map((k) => ({ type: "public-key", id: k.id })),
+  });
+  /** The OWNER's enrollment code: set, owner role, matching (constant time), not spent yet. */
+  const enrollGate = async (role: Role, code: unknown): Promise<{ ok: false; code: string; message: string } | { ok: true; codeHash: string }> => {
+    if (!pk.enrollCode) return { ok: false, code: "ENROLL_DISABLED", message: "패스키 등록이 열려 있지 않아요(운영자 등록 코드 미설정)." };
+    if (role !== "owner") return { ok: false, code: "FORBIDDEN", message: "등록 코드로는 owner 계정만 패스키를 등록할 수 있어요." };
+    const given = typeof code === "string" && code.length <= 256 ? await sha256Text(code.trim()) : "";
+    const want = await sha256Text(pk.enrollCode);
+    if (!sameHash(given, want)) return { ok: false, code: "ENROLL_CODE", message: "등록 코드가 맞지 않아요." };
+    if (await b.admin.op<boolean>("pkEnrollUsed", want)) return { ok: false, code: "CODE_USED", message: "이미 사용한 등록 코드예요. 운영자가 새 코드를 설정해야 해요." };
+    return { ok: true, codeHash: want };
+  };
+  const passkeyName = (v: unknown) => cleanText(v, 40) || "이름 없는 패스키";
+
+  if (path === "/api/admin/passkey/login-options" && method === "POST") {
+    if (await b.limited("admin-login:" + b.client, 10)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
+    const who = await memberAdmin();
+    if (!who) return notFound();
+    const keys = await b.admin.op<{ id: string }[]>("pkList", who.userId);
+    if (!keys.length) return reply(200, { enrolled: false, enrollOpen: !!pk.enrollCode && who.role === "owner" });
+    const challenge = await b.admin.op<string>("pkChallenge", who.userId, "login", now);
+    return reply(200, { enrolled: true, enrollOpen: !!pk.enrollCode && who.role === "owner", publicKey: { challenge, rpId: pk.rpId, timeout: CHALLENGE_MS, userVerification: "required", allowCredentials: keys.map((k) => ({ type: "public-key", id: k.id })) } });
+  }
+  if ((path === "/api/admin/passkey/enroll-options" || path === "/api/admin/passkey/enroll") && method === "POST") {
+    if ((await b.limited("admin-enroll:" + b.client, 5)) || (await b.limited("admin-login:" + b.client, 10))) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
+    const who = await memberAdmin();
+    if (!who) return notFound();
+    const input = await readJson(request).catch(() => ({} as Record<string, unknown>));
+    if (await b.limited("admin-enroll-user:" + who.userId, 5)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
+    const gate = await enrollGate(who.role, input.code);
+    if (!gate.ok) {
+      await pkAudit(who.userId, who.role, "passkey.enroll-denied", "denied", { reason: gate.code });
+      return fail(gate.code === "ENROLL_DISABLED" ? 409 : 403, gate.code, gate.message);
+    }
+    if (path === "/api/admin/passkey/enroll-options") {
+      const challenge = await b.admin.op<string>("pkChallenge", who.userId, "enroll", now);
+      const existing = (await b.admin.op<unknown[]>("pkList", who.userId)).length;
+      return reply(200, { publicKey: { ...(await creationOptions(who.userId, who.role, challenge)), excludeCredentials: [] }, resets: existing });
+    }
+    const out = await registerPasskey(who.userId, "enroll", input.credential, passkeyName(input.name), gate.codeHash);
+    if (!out.ok) {
+      await pkAudit(who.userId, who.role, "passkey.enroll", "denied", { reason: out.reason });
+      return fail(out.status, out.code, out.message);
+    }
+    if (out.revoked > 0) {
+      // sessions, challenges and re-auth tickets of the account already went in the same transaction (pkAdd)
+      await pkAudit(who.userId, who.role, "passkey.reset", "ok", { revoked: out.revoked });
+    }
+    await pkAudit(who.userId, who.role, "passkey.enroll", "ok", { credential: out.ref, name: out.name, alg: out.alg, synced: out.synced, via: "enroll-code" });
+    return reply(200, { ok: true, revoked: out.revoked });
+  }
 
   /* ------------------------------------------------------------- sign in / out ------------------------------------------------------------- */
   if (path === "/api/admin/session" && method === "POST") {
@@ -121,18 +231,33 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
     }
     // Real re-authentication (D-107/1b): the one-time ticket from a Google prompt=login/max_age=0 flow,
     // bound to this account and to the tab that started it. Only loopback test servers may skip it.
+    // D-353: OR a passkey assertion (user verification required) against a one-time challenge. Google does not
+    // report auth_time in practice, so the passkey is the working proof; both fail closed.
     let reauthAt: number | null = null;
+    let method_: "google" | "passkey" | "off" = "off";
     if (b.settings.reauth === "google") {
-      const input = await readJson(request, BODY_LIMITS.adminLogin).catch(() => ({} as Record<string, unknown>));
-      reauthAt = await b.admin.op<number | null>("consumeReauth", input.reauth, me.userId, input.clientState, now);
-      if (reauthAt === null) {
-        await b.admin.op("audit", { at: now, actor: me.userId, role, action: "session.reauth-missing", result: "denied", client: b.client });
-        return fail(401, "REAUTH_REQUIRED", "관리자 세션은 Google 재인증 후에만 시작할 수 있어요.");
+      const input = await readJson(request, BODY_LIMITS.admin).catch(() => ({} as Record<string, unknown>));
+      if (input.passkey !== undefined) {
+        const r = await assertPasskey(me.userId, input.passkey);
+        if (!r.ok) {
+          await b.admin.op("audit", { at: now, actor: me.userId, role, action: "passkey.assert", result: "denied", client: b.client, detail: { reason: r.reason } });
+          return fail(401, "PASSKEY_FAILED", "패스키를 확인하지 못했어요. 다시 시도해 주세요.");
+        }
+        await b.admin.op("audit", { at: now, actor: me.userId, role, action: "passkey.assert", result: "ok", client: b.client, detail: { credential: r.ref } });
+        reauthAt = now;
+        method_ = "passkey";
+      } else {
+        reauthAt = await b.admin.op<number | null>("consumeReauth", input.reauth, me.userId, input.clientState, now);
+        if (reauthAt === null) {
+          await b.admin.op("audit", { at: now, actor: me.userId, role, action: "session.reauth-missing", result: "denied", client: b.client });
+          return fail(401, "REAUTH_REQUIRED", "관리자 세션은 패스키 확인(또는 Google 재인증) 후에만 시작할 수 있어요.");
+        }
+        method_ = "google";
       }
     }
     const token = await b.admin.op<string>("createSession", me.userId, role, now, reauthAt);
-    await b.admin.op("audit", { at: now, actor: me.userId, role, action: "session.create", result: "ok", client: b.client, detail: { reauth: b.settings.reauth, reauthAt } });
-    return reply(200, { token, role, permissions: permissionsOf(role), writes: b.settings.writes, approval: b.settings.approval, selfApprove: b.settings.selfApprove, reauth: b.settings.reauth, reauthAt, rewardPolicy: b.settings.rewardPolicy, idleMs: b.settings.idleMs, absoluteMs: b.settings.absoluteMs, freshMs: b.settings.freshMs });
+    await b.admin.op("audit", { at: now, actor: me.userId, role, action: "session.create", result: "ok", client: b.client, detail: { reauth: b.settings.reauth, method: method_, reauthAt } });
+    return reply(200, { token, role, method: method_, permissions: permissionsOf(role), writes: b.settings.writes, approval: b.settings.approval, selfApprove: b.settings.selfApprove, reauth: b.settings.reauth, reauthAt, rewardPolicy: b.settings.rewardPolicy, idleMs: b.settings.idleMs, absoluteMs: b.settings.absoluteMs, freshMs: b.settings.freshMs });
   }
 
   const token = bearer(request);
@@ -155,7 +280,7 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
   const writable = () => (b.settings.writes ? null : fail(403, "WRITES_DISABLED", "관리자 쓰기 기능이 꺼져 있어요(ADMIN_WRITES)."));
   /** When this session last proved a Google re-authentication (session-only test mode: its creation). */
   const reauthAt = b.settings.reauth === "google" ? session.reauthAt : session.createdAt;
-  const fresh = () => (reauthAt !== null && now - reauthAt <= b.settings.freshMs ? null : fail(401, "REAUTH_REQUIRED", "위험한 작업 전에는 Google로 다시 인증해 주세요."));
+  const fresh = () => (reauthAt !== null && now - reauthAt <= b.settings.freshMs ? null : fail(401, "REAUTH_REQUIRED", "위험한 작업 전에는 패스키로 다시 인증해 주세요."));
   const policy = () => (b.settings.rewardPolicy ? null : fail(409, "POLICY_PENDING", "지급액 정책이 아직 승인되지 않았어요(ADMIN_REWARD_POLICY)."));
 
   if (path === "/api/admin/logout" && method === "POST") {
@@ -164,6 +289,47 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
     return reply(200, { ok: true });
   }
   if (path === "/api/admin/me" && method === "GET") return reply(200, { userId: actor, role, permissions: permissionsOf(role), writes: b.settings.writes, approval: b.settings.approval, selfApprove: b.settings.selfApprove, reauth: b.settings.reauth, reauthAt, rewardPolicy: b.settings.rewardPolicy, sessionAgeMs: now - session.createdAt, freshMs: b.settings.freshMs });
+
+  /* ------------------------------------- passkey management inside an admin session (D-353/354) ------------------------------------- */
+  // Not behind ADMIN_WRITES (an administrator's own sign-in factor, not a service change); adding or removing
+  // one needs a re-authentication within freshMs; every change is audited.
+  if (path === "/api/admin/passkeys" && method === "GET") {
+    const keys = await b.admin.op<{ id: string; name: string; alg: number; backupEligible: boolean; backedUp: boolean; createdAt: number; lastUsed: number | null }[]>("pkList", actor);
+    return reply(200, { passkeys: keys.map((k) => ({ id: k.id, name: k.name, alg: k.alg === -7 ? "ES256" : "RS256", synced: k.backupEligible, backedUp: k.backedUp, createdAt: k.createdAt, lastUsed: k.lastUsed })), enrollOpen: !!pk.enrollCode && role === "owner" });
+  }
+  // Independent verification (20:03Z): a session within freshMs is not enough to change sign-in factors —
+  // adding (its options) and revoking each need a NEW passkey assertion against a one-time "stepup" challenge.
+  if (path === "/api/admin/passkey/stepup-options" && method === "POST") {
+    if (await b.limited("admin-enroll-user:" + actor, 10)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
+    const keys = await b.admin.op<{ id: string }[]>("pkList", actor);
+    const challenge = await b.admin.op<string>("pkChallenge", actor, "stepup", now);
+    return reply(200, { publicKey: { challenge, rpId: pk.rpId, timeout: CHALLENGE_MS, userVerification: "required", allowCredentials: keys.map((k) => ({ type: "public-key", id: k.id })) } });
+  }
+  if ((path === "/api/admin/passkey/add-options" || path === "/api/admin/passkey/add" || path === "/api/admin/passkey/revoke") && method === "POST") {
+    const stale = fresh(); if (stale) return stale;
+    if (await b.limited("admin-enroll-user:" + actor, 5)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
+    const input = await readJson(request).catch(() => ({} as Record<string, unknown>));
+    if (path !== "/api/admin/passkey/add") {
+      const step = await assertPasskey(actor, input.assertion, "stepup");
+      await audit("passkey.stepup", step.ok ? "ok" : "denied", "", step.ok ? { credential: step.ref, for: path.slice("/api/admin/passkey/".length) } : { reason: step.reason, for: path.slice("/api/admin/passkey/".length) });
+      if (!step.ok) return fail(401, "STEPUP_REQUIRED", "패스키로 한 번 더 확인해야 해요.");
+    }
+    if (path === "/api/admin/passkey/add-options") {
+      const challenge = await b.admin.op<string>("pkChallenge", actor, "add", now);
+      return reply(200, { publicKey: await creationOptions(actor, role, challenge) });
+    }
+    if (path === "/api/admin/passkey/add") {
+      const out = await registerPasskey(actor, "add", input.credential, passkeyName(input.name), null);
+      if (!out.ok) { await audit("passkey.enroll", "denied", "", { reason: out.reason }); return fail(out.status, out.code, out.message); }
+      await audit("passkey.enroll", "ok", "", { credential: out.ref, name: out.name, alg: out.alg, synced: out.synced, via: "session" });
+      return reply(200, { ok: true });
+    }
+    const r = await b.admin.op<"ok" | "absent" | "last">("pkRevoke", input.id, actor, now);
+    await audit("passkey.revoke", r === "ok" ? "ok" : "denied", "", { credential: typeof input.id === "string" ? await credentialRef(input.id) : "-", reason: r });
+    if (r === "last") return fail(409, "LAST_PASSKEY", "마지막 패스키는 지울 수 없어요. 새 패스키를 먼저 등록해 주세요.");
+    if (r === "absent") return fail(404, "NOT_FOUND", "그 패스키가 없어요.");
+    return reply(200, { ok: true });
+  }
 
   /* ------------------------------------------------- module extensions (LIVE-1 …) ------------------------------------------------- */
   for (const ext of b.extensions ?? []) {

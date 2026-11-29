@@ -85,7 +85,7 @@ async function login(sub: string): Promise<{ session: string; userId: string }> 
   return { session: ex.session, userId: ex.profile.userId };
 }
 const call = async (session: string, path: string, body?: unknown) => {
-  const r = await fetch(worker.url + path, { method: body === undefined ? "GET" : "POST", headers: { origin: ORIGIN, "content-type": "application/json", authorization: "Bearer " + session }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const r = await fetch(worker.url + path, { method: body === undefined ? "GET" : "POST", headers: { ...(path.startsWith("/api/admin") ? {} : { origin: ORIGIN }), "content-type": "application/json", authorization: "Bearer " + session }, body: body === undefined ? undefined : JSON.stringify(body) });
   return { status: r.status, body: (await r.json().catch(() => ({}))) as Record<string, any> };
 };
 function queue(session: string | null, name: string, n: number) {

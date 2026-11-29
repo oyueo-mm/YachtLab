@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { session, signInAvailable, startSignIn } from "../identity/account-client";
-import { AdminError, adminApi, adminSession, adminSignIn, adminSignOut, startAdminReauth, takeReauthResult, type AdminSession } from "./admin-client";
+import { completeSignIn, session, signInAvailable, startSignIn } from "./admin-auth";
+import { AdminError, PasskeyMissing, adminApi, adminPasskeyAdd, adminPasskeyEnroll, adminPasskeyRevoke, adminPasskeySignIn, adminSession, adminSignIn, adminSignOut, passkeySupported, takeReauthResult, type AdminSession } from "./admin-client";
 import "./admin.css";
 
 /**
@@ -8,7 +8,7 @@ import "./admin.css";
  * server does not collect are shown as "미집계", never invented. Write screens only DRAFT actions; an
  * approver executes them (server-enforced). No secret lives in this bundle.
  */
-type Menu = "dashboard" | "users" | "matches" | "matching" | "economy" | "items" | "quests" | "system" | "rewards" | "codes" | "notices" | "reports" | "appeals" | "suggestions" | "actions" | "audit";
+type Menu = "passkeys" | "dashboard" | "users" | "matches" | "matching" | "economy" | "items" | "quests" | "system" | "rewards" | "codes" | "notices" | "reports" | "appeals" | "suggestions" | "actions" | "audit";
 const MENUS: { id: Menu; label: string; group: string; perm: string }[] = [
   { id: "dashboard", label: "서비스 대시보드", group: "현황", perm: "stats.read" },
   { id: "users", label: "사용자", group: "현황", perm: "users.read" },
@@ -26,6 +26,7 @@ const MENUS: { id: Menu; label: string; group: string; perm: string }[] = [
   { id: "suggestions", label: "사용자 제안", group: "운영", perm: "reports.read" },
   { id: "actions", label: "승인 대기", group: "운영", perm: "approve" },
   { id: "audit", label: "감사 로그", group: "운영", perm: "audit.read" },
+  { id: "passkeys", label: "내 패스키", group: "보안", perm: "" },
 ];
 const fmt = (n: unknown) => (n === null || n === undefined ? "미집계" : typeof n === "number" ? n.toLocaleString("ko-KR") : String(n));
 const pct = (n: number | null | undefined) => (n === null || n === undefined ? "미집계" : (n * 100).toFixed(1) + "%");
@@ -49,6 +50,16 @@ export default function AdminConsole({ server }: { server: string | null }) {
   const [error, setError] = useState("");
   const [canSignIn, setCanSignIn] = useState(false);
   useEffect(() => void signInAvailable(server).then(setCanSignIn), [server]);
+  // D-451: back from the Google member sign-in started on this admin origin
+  const [, setSignedIn] = useState(0);
+  useEffect(() => {
+    if (!server) return;
+    void completeSignIn(server).then((m) => {
+      if (m === null) return;
+      if (m) setError(m);
+      setSignedIn((n) => n + 1);
+    });
+  }, [server]);
   // back from Google re-authentication: exchange the one-time ticket for an admin session
   useEffect(() => {
     const r = takeReauthResult();
@@ -56,14 +67,38 @@ export default function AdminConsole({ server }: { server: string | null }) {
     if (r.error) return void setError(reauthErrorText(r.error));
     adminSignIn(server, r.ticket).then(setAdmin).catch((e) => setError((e as Error).message));
   }, [server]);
+  // D-353: no passkey yet → the enrollment form (null = hidden, false = closed until the OWNER sets the code)
+  const [enroll, setEnroll] = useState<boolean | null>(null);
+  const [code, setCode] = useState("");
+  const [keyName, setKeyName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
   const begin = async () => {
     setError("");
+    setBusy(true);
     try {
-      setAdmin(await adminSignIn(server!));
+      setAdmin(await adminPasskeySignIn(server!));
+      setEnroll(null);
     } catch (e) {
-      // production: the server requires a real Google re-authentication first
-      if ((e as AdminError).code === "REAUTH_REQUIRED") await startAdminReauth(server!);
-      else setError((e as Error).message);
+      if (e instanceof PasskeyMissing) setEnroll(e.enrollOpen);
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const register = async () => {
+    setError("");
+    setBusy(true);
+    try {
+      const r = await adminPasskeyEnroll(server!, code, keyName || "관리자 기기");
+      setCode("");
+      setEnroll(null);
+      if (r.revoked) setNotice(`이전 패스키 ${r.revoked}개를 폐기했어요.`);
+      setAdmin(await adminPasskeySignIn(server!));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
     }
   };
   if (!server) return <section className="adm-gate"><h1>관리자</h1><p>온라인 서버가 설정되지 않았어요.</p></section>;
@@ -71,19 +106,30 @@ export default function AdminConsole({ server }: { server: string | null }) {
     return (
       <section className="adm-gate">
         <h1>YachtLab 관리자</h1>
-        <p>관리자 권한은 서버에 등록된 계정에만 있어요. 회원 로그인 후 Google에서 한 번 더 인증해야 관리자 세션이 시작돼요(30분 미사용 또는 4시간 후 만료, 승인 등 고위험 작업은 재인증 10분 이내).</p>
+        <p>관리자 권한은 서버에 등록된 계정에만 있어요. 회원 로그인 후 이 기기의 관리자 패스키(지문·얼굴·PIN)로 한 번 더 확인해야 관리자 세션이 시작돼요(30분 미사용 또는 4시간 후 만료, 승인 등 고위험 작업은 재확인 10분 이내).</p>
         {!session() ? (
           canSignIn ? <button className="adm-btn primary" onClick={() => void startSignIn(server)}>Google로 로그인</button> : <p>로그인이 아직 설정되지 않았어요.</p>
         ) : (
-          <button className="adm-btn primary" onClick={() => void begin()}>관리자 세션 시작</button>
+          <button className="adm-btn primary" disabled={busy} onClick={() => void begin()}>관리자 세션 시작</button>
         )}
         {error && <p className="adm-error" role="alert">{error}</p>}
+        {enroll && (
+          <form className="adm-enroll" onSubmit={(e) => { e.preventDefault(); void register(); }}>
+            <h2>관리자 패스키 등록</h2>
+            <p>Cloudflare 시크릿 ADMIN_PASSKEY_ENROLL에 넣은 1회용 등록 코드를 입력하세요. 이미 패스키가 있으면 모두 폐기되고 이 기기로 바뀌어요(분실 복구). 등록 뒤에는 시크릿을 지워도 됩니다.</p>
+            <label>등록 코드<input type="password" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} required minLength={24} maxLength={256} /></label>
+            <label>기기 이름<input value={keyName} maxLength={40} placeholder="예: 내 휴대폰" onChange={(e) => setKeyName(e.target.value)} /></label>
+            <button className="adm-btn primary" disabled={busy || !passkeySupported()}>이 기기에 패스키 등록</button>
+            {!passkeySupported() && <p className="adm-error">이 브라우저는 패스키를 지원하지 않아요.</p>}
+          </form>
+        )}
       </section>
     );
   }
-  const visible = MENUS.filter((m) => admin.permissions.includes(m.perm) || (m.id === "actions" && admin.permissions.some((p) => p.endsWith(".write"))));
+  const visible = MENUS.filter((m) => m.perm === "" || admin.permissions.includes(m.perm) || (m.id === "actions" && admin.permissions.some((p) => p.endsWith(".write"))));
   const groups = [...new Set(visible.map((m) => m.group))];
-  const ctx: Ctx = { server, admin, refreshSession: async () => { try { setAdmin(await adminSignIn(server)); } catch (e) { if ((e as AdminError).code === "REAUTH_REQUIRED") await startAdminReauth(server); } }, lost: () => setAdmin(null) };
+  // high-risk actions: a new passkey confirmation gives a session with a fresh reauthAt (same rule as before)
+  const ctx: Ctx = { server, admin, refreshSession: async () => { setNotice(""); try { setAdmin(await adminPasskeySignIn(server)); } catch (e) { setNotice((e as Error).message); } }, lost: () => setAdmin(null) };
   return (
     <div className="adm">
       <aside className="adm-side" aria-label="관리 메뉴">
@@ -100,11 +146,12 @@ export default function AdminConsole({ server }: { server: string | null }) {
         </nav>
         <div className="adm-side-foot">
           {(() => { const status = `${admin.role} · 쓰기 ${admin.writes ? "켜짐" : "꺼짐"} · 승인 ${admin.approval === "single-operator" ? "단일 운영자 규칙" : "2인"} · 지급 정책 ${admin.rewardPolicy ?? "미승인"}`; return <span title={status}>쓰기 {admin.writes ? "켜짐" : "꺼짐"} · 승인 {admin.approval === "single-operator" ? "단일 운영자 규칙" : "2인"} · 지급 정책 {admin.rewardPolicy ?? "미승인"}</span>; })()}
-          <button className="adm-btn" onClick={() => void ctx.refreshSession()}>Google 재인증</button>
+          <button className="adm-btn" onClick={() => void ctx.refreshSession()}>패스키 재인증</button>
           <button className="adm-btn" onClick={async () => { await adminSignOut(server); setAdmin(null); }}>관리자 로그아웃</button>
         </div>
       </aside>
       <main className="adm-main">
+        {notice && <p className="adm-error" role="alert">{notice}</p>}
         {!admin.writes && MENUS.find((m) => m.id === menu)?.group === "운영" && <p className="adm-banner">관리자 쓰기 기능(ADMIN_WRITES)이 꺼져 있어요. 조회·미리보기만 가능합니다.</p>}
         <Screen key={menu} menu={menu} ctx={ctx} />
       </main>
@@ -134,6 +181,7 @@ function useLoad<T>(ctx: Ctx, path: string | null) {
 
 function Screen({ menu, ctx }: { menu: Menu; ctx: Ctx }) {
   switch (menu) {
+    case "passkeys": return <Passkeys ctx={ctx} />;
     case "dashboard": return <Dashboard ctx={ctx} />;
     case "users": return <Users ctx={ctx} />;
     case "matches": case "matching": case "economy": case "items": case "quests": return <Stats ctx={ctx} section={menu} />;
@@ -711,5 +759,47 @@ function Audit({ ctx }: { ctx: Ctx }) {
       {data && <AuditRows entries={data.entries} />}
       <nav className="adm-pager"><button className="adm-btn" disabled={!cursor.length} onClick={() => setCursor(cursor.slice(0, -1))}>최신</button><button className="adm-btn" disabled={!data?.next} onClick={() => setCursor([...cursor, data.next])}>이전 기록</button></nav>
     </>
+  );
+}
+
+/** D-353/354: this administrator's passkeys — list, add (another device), remove (never the last one). */
+function Passkeys({ ctx }: { ctx: Ctx }) {
+  const { data, error, reload } = useLoad<{ passkeys: { id: string; name: string; alg: string; synced?: boolean; backedUp?: boolean; createdAt: number; lastUsed: number | null }[]; enrollOpen: boolean }>(ctx, "/api/admin/passkeys");
+  const [name, setName] = useState("");
+  const [msg, setMsg] = useState("");
+  const run = async (fn: () => Promise<unknown>, done: string) => {
+    setMsg("");
+    try {
+      await fn();
+      setMsg(done);
+      reload();
+    } catch (e) {
+      if ((e as AdminError).code === "REAUTH_REQUIRED") { await ctx.refreshSession(); setMsg("패스키로 다시 확인했어요. 한 번 더 눌러 주세요."); }
+      else setMsg((e as Error).message);
+    }
+  };
+  return (
+    <section>
+      <h1>내 패스키</h1>
+      <p>관리자 세션은 Google 회원 로그인과 아래 패스키 중 하나로 확인해야 시작돼요. 분실에 대비해 다른 기기(PC·휴대폰)나 비밀번호 관리자에 두 번째 패스키를 등록해 두세요. 추가·삭제는 최근 10분 안에 확인한 세션에서, 기존 패스키로 한 번 더 확인해야 돼요.</p>
+      {error && <p className="adm-error" role="alert">{error}</p>}
+      {data && (
+        <table className="adm-table">
+          <thead><tr><th>이름</th><th>방식</th><th>등록</th><th>마지막 사용</th><th /></tr></thead>
+          <tbody>
+            {data.passkeys.map((k) => (
+              <tr key={k.id}><td>{k.name}</td><td>{k.alg}{k.synced ? (k.backedUp ? " · 동기화됨" : " · 동기화 가능") : " · 이 기기 전용"}</td><td>{when(k.createdAt)}</td><td>{when(k.lastUsed)}</td>
+                <td><button className="adm-btn" disabled={data.passkeys.length <= 1} title={data.passkeys.length <= 1 ? "마지막 패스키는 지울 수 없어요" : undefined} onClick={() => void run(() => adminPasskeyRevoke(ctx.server, k.id), "패스키를 삭제했어요.")}>삭제</button></td></tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <form className="adm-enroll" onSubmit={(e) => { e.preventDefault(); void run(() => adminPasskeyAdd(ctx.server, name || "관리자 기기"), "패스키를 추가했어요."); }}>
+        <label>새 기기 이름<input value={name} maxLength={40} placeholder="예: 사무실 PC" onChange={(e) => setName(e.target.value)} /></label>
+        <button className="adm-btn primary" disabled={!passkeySupported()}>이 기기에 패스키 추가</button>
+      </form>
+      {msg && <p className="adm-note" role="status">{msg}</p>}
+      <p className="adm-note">모든 패스키를 잃어버렸다면: 운영자가 Cloudflare 시크릿 ADMIN_PASSKEY_ENROLL에 새 값을 넣고, 로그인 화면의 등록 양식으로 새 기기를 등록하면 이전 패스키는 모두 폐기돼요.</p>
+    </section>
   );
 }

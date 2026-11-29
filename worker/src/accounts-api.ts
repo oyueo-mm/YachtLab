@@ -180,6 +180,8 @@ export type AccountBackends = {
 };
 
 const COOKIE = "__Host-yl_oidc";
+/** D-451: the admin console's own address on this Worker (a separate origin from the shared github.io site). */
+export const ADMIN_PATH = "/admin/";
 const SESSION = /^s1\.(u_[A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
 const LOGIN_CODE = /^(u_[A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
 const CS_HASH = /^[A-Za-z0-9_-]{43}$/;
@@ -242,7 +244,9 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
     if (!CS_HASH.test(cs)) return new Response("bad request", { status: 400 });
     const redirectUri = url.origin + "/auth/google/callback";
     const purpose = url.searchParams.get("purpose") === "admin" && b.adminReauth ? ("admin" as const) : undefined;
-    const { url: to, login } = await beginLogin({ provider: cfg.provider, clientId: cfg.clientId, redirectUri, clientStateHash: cs, now: b.now(), purpose });
+    // D-451: started from the admin-only origin (this Worker's /admin/) → the callback returns there, never to the shared site
+    const dest = url.searchParams.get("dest") === "admin" || purpose === "admin" ? ("admin" as const) : undefined;
+    const { url: to, login } = await beginLogin({ provider: cfg.provider, clientId: cfg.clientId, redirectUri, clientStateHash: cs, now: b.now(), purpose, dest });
     return new Response(null, {
       status: 302,
       headers: {
@@ -255,15 +259,17 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
   }
   if (path === "/auth/google/callback" && method === "GET") {
     if (!cfg) return new Response("sign-in is not configured", { status: 404 });
+    let target = cfg.appUrl;
     const back = (hash: string) =>
       new Response(null, {
         status: 303,
-        headers: { location: cfg.appUrl + "#" + hash, "cache-control": "no-store", "set-cookie": `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`, "referrer-policy": "no-referrer" },
+        headers: { location: target + "#" + hash, "cache-control": "no-store", "set-cookie": `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`, "referrer-policy": "no-referrer" },
       });
     const login = await unseal<LoginState>(cookieValue(request, COOKIE), cfg.secret);
     const state = url.searchParams.get("state") ?? "";
     // Without our own cookie with the same state this callback was not started by this browser (login CSRF).
     if (!login || login.exp < b.now() || login.state !== state) return back("login-error=state");
+    if (login.dest === "admin") target = url.origin + ADMIN_PATH;
     const err = (reason: string) => back((login.purpose === "admin" ? "admin-reauth-error=" : "login-error=") + reason);
     if (url.searchParams.get("error")) return err("cancelled");
     const code = url.searchParams.get("code");

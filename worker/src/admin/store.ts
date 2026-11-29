@@ -1,5 +1,6 @@
 import { randomToken, sha256 } from "../oidc";
 import { GRANT_CAPS, type ActionKind, type Role } from "./roles";
+import { CHALLENGE_MS as PASSKEY_CHALLENGE_MS, MAX_PASSKEYS as PASSKEY_MAX } from "./passkey";
 
 /**
  * ADMIN-1 — the logic of the one global `AdminHub` Durable Object (runtime-free; tested in Node with
@@ -144,6 +145,10 @@ export class AdminCore {
     const s = (q: string) => this.sql.exec(q);
     s("CREATE TABLE IF NOT EXISTS admin_sessions (hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, role TEXT NOT NULL, created_at INTEGER NOT NULL, last_used INTEGER NOT NULL, reauth_at INTEGER)");
     s("CREATE TABLE IF NOT EXISTS admin_reauth (hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, cs_hash TEXT NOT NULL, auth_time INTEGER NOT NULL, expires INTEGER NOT NULL)");
+    // ADMIN-2 (D-353): admin passkeys (public keys only), one-time WebAuthn challenges, used enrollment codes (hash)
+    s("CREATE TABLE IF NOT EXISTS admin_passkeys (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, alg INTEGER NOT NULL, public_key TEXT NOT NULL, sign_count INTEGER NOT NULL, backup_eligible INTEGER NOT NULL DEFAULT 0, backed_up INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, last_used INTEGER, status TEXT NOT NULL, revoked_at INTEGER)");
+    s("CREATE TABLE IF NOT EXISTS admin_pk_challenges (hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, purpose TEXT NOT NULL, expires INTEGER NOT NULL)");
+    s("CREATE TABLE IF NOT EXISTS admin_enroll_used (hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, at INTEGER NOT NULL)");
     s("CREATE TABLE IF NOT EXISTS deletions (user_id TEXT NOT NULL, deleted_at INTEGER NOT NULL, PRIMARY KEY (user_id, deleted_at))");
     s("CREATE TABLE IF NOT EXISTS self_approvals (day INTEGER PRIMARY KEY, n INTEGER NOT NULL)");
     s("CREATE TABLE IF NOT EXISTS audit (seq INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, actor TEXT NOT NULL, role TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL, result TEXT NOT NULL, detail TEXT NOT NULL, client TEXT NOT NULL)");
@@ -221,6 +226,70 @@ export class AdminCore {
     if (now - row.last_used > 60_000) this.sql.exec("UPDATE admin_sessions SET last_used = ? WHERE hash = ?", now, hash);
     return { userId: row.user_id, createdAt: row.created_at, reauthAt: row.reauth_at };
   }
+  /* --------------------------------------------------------- admin passkeys (D-353) --------------------------------------------------------- */
+
+  /** A one-time WebAuthn challenge (2 minutes) for this account and purpose; older ones of the same purpose go. */
+  async pkChallenge(userId: string, purpose: "login" | "enroll" | "add" | "stepup", now: number): Promise<string> {
+    const challenge = randomToken();
+    this.sql.exec("DELETE FROM admin_pk_challenges WHERE expires <= ? OR (user_id = ? AND purpose = ?)", now, userId, purpose);
+    this.sql.exec("INSERT INTO admin_pk_challenges (hash, user_id, purpose, expires) VALUES (?, ?, ?, ?)", await sha256(challenge), userId, purpose, now + PASSKEY_CHALLENGE_MS);
+    return challenge;
+  }
+  /** Use a challenge once (consumed even when it does not match). */
+  async pkTakeChallenge(challenge: unknown, userId: string, purpose: string, now: number): Promise<boolean> {
+    if (typeof challenge !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(challenge)) return false;
+    const hash = await sha256(challenge);
+    const row = this.one<{ user_id: string; purpose: string; expires: number }>("SELECT user_id, purpose, expires FROM admin_pk_challenges WHERE hash = ?", hash);
+    this.sql.exec("DELETE FROM admin_pk_challenges WHERE hash = ?", hash);
+    return !!row && row.user_id === userId && row.purpose === purpose && row.expires > now;
+  }
+  pkList(userId: string): { id: string; name: string; alg: number; publicKey: string; signCount: number; backupEligible: boolean; backedUp: boolean; createdAt: number; lastUsed: number | null }[] {
+    return this.all<{ id: string; name: string; alg: number; public_key: string; sign_count: number; backup_eligible: number; backed_up: number; created_at: number; last_used: number | null }>("SELECT id, name, alg, public_key, sign_count, backup_eligible, backed_up, created_at, last_used FROM admin_passkeys WHERE user_id = ? AND status = 'active' ORDER BY created_at", userId)
+      .map((r) => ({ id: r.id, name: r.name, alg: r.alg, publicKey: r.public_key, signCount: r.sign_count, backupEligible: !!r.backup_eligible, backedUp: !!r.backed_up, createdAt: r.created_at, lastUsed: r.last_used }));
+  }
+  pkEnrollUsed(codeHash: string): boolean {
+    return !!this.one("SELECT 1 AS x FROM admin_enroll_used WHERE hash = ?", codeHash);
+  }
+  /**
+   * Store a verified passkey. `codeHash` (enrollment with the OWNER's code): in ONE transaction the code is
+   * spent, every earlier passkey of the account is revoked, and its admin sessions, open WebAuthn challenges
+   * and Google re-auth tickets are deleted (lost-device reset). A second request with the same code finds it
+   * spent (the Durable Object runs one call at a time). Without a code: an extra passkey.
+   */
+  pkAdd(userId: string, cred: { id: string; name: string; alg: number; publicKey: string; signCount: number; backupEligible?: boolean; backedUp?: boolean }, now: number, codeHash: string | null): { ok: true; revoked: number } | { ok: false; code: "CODE_USED" | "DUPLICATE" | "LIMIT" } {
+    return this.tx(() => {
+      if (this.one("SELECT 1 AS x FROM admin_passkeys WHERE id = ?", cred.id)) return { ok: false as const, code: "DUPLICATE" as const };
+      let revoked = 0;
+      if (codeHash !== null) {
+        if (this.pkEnrollUsed(codeHash)) return { ok: false as const, code: "CODE_USED" as const };
+        this.sql.exec("INSERT INTO admin_enroll_used (hash, user_id, at) VALUES (?, ?, ?)", codeHash, userId, now);
+        revoked = this.one<{ n: number }>("SELECT COUNT(*) AS n FROM admin_passkeys WHERE user_id = ? AND status = 'active'", userId)?.n ?? 0;
+        this.sql.exec("UPDATE admin_passkeys SET status = 'revoked', revoked_at = ? WHERE user_id = ? AND status = 'active'", now, userId);
+        this.sql.exec("DELETE FROM admin_sessions WHERE user_id = ?", userId);
+        this.sql.exec("DELETE FROM admin_pk_challenges WHERE user_id = ?", userId);
+        this.sql.exec("DELETE FROM admin_reauth WHERE user_id = ?", userId);
+      } else if ((this.one<{ n: number }>("SELECT COUNT(*) AS n FROM admin_passkeys WHERE user_id = ? AND status = 'active'", userId)?.n ?? 0) >= PASSKEY_MAX) {
+        return { ok: false as const, code: "LIMIT" as const };
+      }
+      this.sql.exec("INSERT INTO admin_passkeys (id, user_id, name, alg, public_key, sign_count, backup_eligible, backed_up, created_at, last_used, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 'active')", cred.id, userId, cred.name, cred.alg, cred.publicKey, cred.signCount, cred.backupEligible ? 1 : 0, cred.backedUp ? 1 : 0, now);
+      return { ok: true as const, revoked };
+    });
+  }
+  pkUsed(id: string, userId: string, signCount: number, now: number, backedUp = false) {
+    this.sql.exec("UPDATE admin_passkeys SET sign_count = ?, backed_up = ?, last_used = ? WHERE id = ? AND user_id = ? AND status = 'active'", signCount, backedUp ? 1 : 0, now, id, userId);
+  }
+  /** Revoke one passkey; the last one cannot be removed (replace it with the enrollment code instead). */
+  pkRevoke(id: unknown, userId: string, now: number): "ok" | "absent" | "last" {
+    if (typeof id !== "string") return "absent";
+    return this.tx(() => {
+      const active = this.pkList(userId);
+      if (!active.some((k) => k.id === id)) return "absent";
+      if (active.length <= 1) return "last";
+      this.sql.exec("UPDATE admin_passkeys SET status = 'revoked', revoked_at = ? WHERE id = ? AND user_id = ?", now, id, userId);
+      return "ok";
+    });
+  }
+
   async endSession(token: string) {
     if (/^a1\./.test(token)) this.sql.exec("DELETE FROM admin_sessions WHERE hash = ?", await sha256(token));
   }
@@ -380,6 +449,7 @@ export class AdminCore {
       del("codes", "DELETE FROM codes WHERE ends_at <= ?", payout);
       del("actions", "DELETE FROM actions WHERE created_at <= ? AND status NOT IN ('pending', 'approved', 'executing') AND id NOT IN (SELECT action_id FROM campaigns)", now - RETENTION.draftMs);
       del("admin_reauth", "DELETE FROM admin_reauth WHERE expires <= ?", now);
+      del("admin_pk_challenges", "DELETE FROM admin_pk_challenges WHERE expires <= ?", now);
     });
     return counts;
   }
