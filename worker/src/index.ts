@@ -1083,6 +1083,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     if (session) await this.ensureFriendCode();
     return session;
   }
+  // release-guard:auth begin — D-307: any change between these markers is a manual Worker release
   async authenticate(session: string) {
     const ok = await this.store.authenticate(session, Date.now());
     if (ok) this.reportActivity();
@@ -1094,6 +1095,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     const s = this.member.standing(Date.now());
     return { ok, suspended: s.suspended, restricted: s.restricted, until: s.suspendedUntil ?? s.restrictedUntil };
   }
+  // release-guard:auth end
   private admin(): { op(name: string, ...args: unknown[]): Promise<unknown> } {
     return this.env.ADMIN.get(this.env.ADMIN.idFromName("admin")) as unknown as { op(name: string, ...args: unknown[]): Promise<unknown> };
   }
@@ -1864,6 +1866,7 @@ export class MatchHub extends DurableObject<Env> {
       sql: ctx.storage.sql as unknown as HubSql,
       setAlarm: (at) => void ctx.storage.setAlarm(at),
       transaction: (run) => ctx.storage.transactionSync(run),
+      // release-guard:auth begin — D-307: any change between these markers is a manual Worker release
       auth: async (session) => {
         const m = /^s1\.(u_[A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/.exec(session);
         if (!m || !authConfig(env)) return null;
@@ -1871,6 +1874,7 @@ export class MatchHub extends DurableObject<Env> {
         const r = await env.USERS.get(env.USERS.idFromName(m[1])).authenticateStanding(m[2]);
         return r.ok && !r.restricted ? m[1] : null;
       },
+      // release-guard:auth end
       // SOC-1-F1 (INT-1): a block in either direction keeps two members out of the same quick match
       blocked: async (a, b) => {
         const [x, y] = await Promise.all([
@@ -2076,6 +2080,7 @@ export default {
       if (!ids.length) return false;
       return (env.USERS.get(env.USERS.idFromName(userId)) as unknown as { blockedWithAny(ids: string[]): Promise<boolean> }).blockedWithAny(ids).catch(() => true);
     };
+    // release-guard:auth begin — D-307: any change between these markers is a manual Worker release
     const auth = authConfig(env);
     const backends: AccountBackends = {
       user: (id) => env.USERS.get(env.USERS.idFromName(id)) as unknown as UserApi,
@@ -2101,6 +2106,7 @@ export default {
       if (user?.restricted) throw new Error("SANCTIONED");
       return user ? { userId: user.userId } : null;
     };
+    // release-guard:auth end
     /**
      * A signed-in seat's name and look, read from the account — never from the client: the account
      * nickname replaces whatever name the page sent (members use one nickname everywhere).
@@ -2197,6 +2203,7 @@ export default {
         if (routed) return routed;
       }
       // Operations metrics (administrator only: a Worker secret, never in the web bundle).
+      // release-guard:auth begin — D-307: any change between these markers is a manual Worker release
       if (parts[0] === "api" && parts[1] === "admin") {
         const token = env.ADMIN_TOKEN;
         const given = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
@@ -2221,6 +2228,7 @@ export default {
         if (route === "metrics") return json(200, { usage: await directory.usage(), hub: await hub().report(Math.min(60, Number(url.searchParams.get("days") ?? 14) || 14)) }, null);
         return json(200, await env.USERS.get(env.USERS.idFromName(parts[3])).verifyLedger(), null);
       }
+      // release-guard:auth end
       // Server-verified AI match (Phase 4.5): members only, the room plays the AI seat itself.
       if (url.pathname === "/api/ai/start" && request.method === "POST") {
         if (!allowed) return fail(403, "ORIGIN", "허용되지 않은 출처입니다.", null);

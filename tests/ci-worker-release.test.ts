@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 // @ts-expect-error plain ESM script without types
-import { FILE_LINE_GUARDS, GUARDED, PAYOUT_CODE, POLICY_SWITCHES, RELEASE_CONTROLS, additiveMigration, configChange, deployedCommit, destructiveStorageLine, planRelease, releaseRun, workerInputs } from "../scripts/ci/worker-release-plan.mjs";
+import { FILE_LINE_GUARDS, GUARDED, authRegions, PAYOUT_CODE, POLICY_SWITCHES, RELEASE_CONTROLS, additiveMigration, configChange, deployedCommit, destructiveStorageLine, planRelease, releaseRun, workerInputs } from "../scripts/ci/worker-release-plan.mjs";
 // @ts-expect-error plain ESM script without types
 import { releaseLock, reconcilable, diagnoseLock, LockReadError, LOCK_STEP, MAX_PAGES, PER_PAGE } from "../scripts/ci/worker-release-lock.mjs";
 // @ts-expect-error plain ESM script without types
@@ -68,20 +68,28 @@ describe("release plan", () => {
     expect(planRelease(["docs/operations/policy-approvals.json", "src/online/room.ts"], inputs, plain)).toMatchObject({ kind: "auto", guarded: [] });
     expect(planRelease(["docs/operations/policy-approvals.json"], inputs)).toMatchObject({ kind: "none" });
   });
-  it("D-307: the sign-in and admin re-auth trust boundary is manual; account.ts only on its session lines", () => {
-    for (const f of ["worker/src/oidc.ts", "worker/src/accounts-api.ts", "worker/src/admin/api.ts", "worker/src/admin/store.ts"]) {
+  it("D-307: the sign-in and admin re-auth trust boundary is manual, including auth blocks inside index.ts", () => {
+    for (const f of ["worker/src/oidc.ts", "worker/src/accounts-api.ts", "worker/src/admin/api.ts", "worker/src/admin/store.ts", "worker/src/account.ts"]) {
       expect(planRelease([f], [...inputs, f], plain), f).toMatchObject({ kind: "manual", guarded: [f] });
     }
-    const real = readFileSync(join(ROOT, "worker/src/account.ts"), "utf8");
+    const real = readFileSync(join(ROOT, "worker/src/index.ts"), "utf8");
     const edit = (from: string, to: string) => {
       expect(real).toContain(from);
-      return planRelease(["worker/src/account.ts"], [...inputs, "worker/src/account.ts"], () => ({ before: real, after: real.replace(from, to) }));
+      return planRelease(["worker/src/index.ts"], [...inputs, "worker/src/index.ts"], () => ({ before: real, after: real.replace(from, to) })).kind;
     };
-    // removing or editing a session line is manual; an unrelated edit stays automatic
-    const session = real.split("\n").find((l) => /CREATE TABLE IF NOT EXISTS sessions/.test(l))!;
-    expect(edit(session, session.replace("expires_at INTEGER NOT NULL", "expires_at INTEGER"))).toMatchObject({ kind: "manual" });
-    expect(edit("import { validateNickname }", "import { validateNickname as validateNickname }")).toMatchObject({ kind: "auto" });
-    expect(FILE_LINE_GUARDS.map((g: { file: RegExp }) => g.file.test("worker/src/account.ts"))).toContain(true);
+    // QA probe (PR #206): auth bypasses with no keyword on the changed line are caught by the marked regions
+    expect(edit("        return r.ok && !r.restricted ? m[1] : null;", "        return !r.restricted ? m[1] : null;")).toBe("manual");
+    expect(edit("const ok = await this.store.authenticate(session, Date.now());", "const ok = true || await this.store.authenticate(session, Date.now());")).toBe("manual");
+    expect(edit("(adminSettings(env).accounts.has(userId) ?", "(true ?")).toBe("manual");
+    expect(edit("given.length === token.length && sameText(given, token);", "true;")).toBe("manual");
+    // removing a marker, or an auth identifier anywhere in the file, is manual
+    expect(edit("// release-guard:auth end", "")).toBe("manual");
+    expect(edit("const me = await sessionUser(request, backends);", "const me = { userId: \"u\", restricted: false };")).toBe("manual");
+    // ordinary edits outside the auth blocks stay automatic
+    expect(edit("// Server-verified AI match (Phase 4.5): members only, the room plays the AI seat itself.", "// Server-verified AI match.")).toBe("auto");
+    expect(authRegions(real)).toHaveLength(4);
+    expect(authRegions("// release-guard:auth begin\nx")).toBeNull();
+    expect(FILE_LINE_GUARDS.map((g: { file: RegExp }) => g.file.test("worker/src/index.ts"))).toContain(true);
   });
   it("D-301: additive storage code is automatic, destructive storage lines are manual", () => {
     const add = (line: string) => planRelease(["worker/src/hub.ts"], [...inputs, "worker/src/hub.ts"], () => ({ before: "export {};\n", after: `export {};\n${line}\n` }));
@@ -155,7 +163,7 @@ describe("release plan", () => {
     }
   });
   it("every guarded pattern matches a real Worker input (no dead entries)", async () => {
-    expect(GUARDED).toHaveLength(14);
+    expect(GUARDED).toHaveLength(15);
     expect(PAYOUT_CODE).toHaveLength(2);
     const real = await workerInputs();
     for (const re of [...GUARDED, ...PAYOUT_CODE]) expect(real.some((f: string) => re.test(f)), String(re)).toBe(true);
