@@ -12,8 +12,8 @@
           "fingerprint": "2d52cb7ff7c14fb8"
         },
         "https://oyueo-mm.github.io/YachtLab/faq/": {
-          "lastmod": "2026-11-27",
-          "fingerprint": "23f17c4e91d75ed1"
+          "lastmod": "2026-11-29",
+          "fingerprint": "34cfef440e13c892"
         },
         "https://oyueo-mm.github.io/YachtLab/ai/": {
           "lastmod": "2026-11-26",
@@ -45,9 +45,9 @@
         }
       },
       "lastSuccess": {
-        "at": "2026-11-26T16:13:31.905Z",
+        "at": "2026-11-29T06:23:45.015Z",
         "status": 200,
-        "count": 2
+        "count": 1
       }
     },
     "naver": {
@@ -61,8 +61,8 @@
           "fingerprint": "2d52cb7ff7c14fb8"
         },
         "https://oyueo-mm.github.io/YachtLab/faq/": {
-          "lastmod": "2026-11-27",
-          "fingerprint": "23f17c4e91d75ed1"
+          "lastmod": "2026-11-29",
+          "fingerprint": "34cfef440e13c892"
         },
         "https://oyueo-mm.github.io/YachtLab/ai/": {
           "lastmod": "2026-11-26",
@@ -94,12 +94,12 @@
         }
       },
       "lastSuccess": {
-        "at": "2026-11-26T16:13:31.905Z",
+        "at": "2026-11-29T06:23:45.015Z",
         "status": 200,
-        "count": 2
+        "count": 1
       }
     }
   },
   "sitemap": "https://oyueo-mm.github.io/YachtLab/sitemap.xml",
-  "updatedAt": "2026-11-29T06:03:46.928Z"
+  "updatedAt": "2026-11-29T06:23:45.015Z"
 }

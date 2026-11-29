@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-11-29T06:03:47.684Z",
+  "checkedAt": "2026-11-29T06:23:47.872Z",
   "base": "https://oyueo-mm.github.io/YachtLab/",
   "entries": [
     {
@@ -20,7 +20,7 @@
     },
     {
       "loc": "https://oyueo-mm.github.io/YachtLab/faq/",
-      "lastmod": "2026-11-27"
+      "lastmod": "2026-11-29"
     },
     {
       "loc": "https://oyueo-mm.github.io/YachtLab/ai/",
@@ -86,8 +86,8 @@
     },
     {
       "loc": "https://oyueo-mm.github.io/YachtLab/faq/",
-      "lastmod": "2026-11-27",
-      "fingerprint": "23f17c4e91d75ed1",
+      "lastmod": "2026-11-29",
+      "fingerprint": "34cfef440e13c892",
       "status": 200,
       "title": "요트다이스 FAQ | 야추와 Yahtzee 규칙 차이 · Online Yacht",
       "canonical": "https://oyueo-mm.github.io/YachtLab/faq/",
@@ -155,7 +155,7 @@
     "https://oyueo-mm.github.io/YachtLab/manifest.webmanifest": 200,
     "https://oyueo-mm.github.io/YachtLab/icons/apple-touch-icon.png": 200,
     "https://oyueo-mm.github.io/YachtLab/assets/index-BoedxFS4.css": 200,
-    "https://oyueo-mm.github.io/YachtLab/assets/index-lG5KX799.js": 200,
+    "https://oyueo-mm.github.io/YachtLab/assets/index-DztJo-9T.js": 200,
     "https://oyueo-mm.github.io/YachtLab/icons/online-yacht.svg": 200,
     "https://oyueo-mm.github.io/YachtLab/site/page.css": 200,
     "https://oyueo-mm.github.io/YachtLab/icons/online-yacht-wordmark.svg": 200,
