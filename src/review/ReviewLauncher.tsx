@@ -4,12 +4,22 @@ import type { ReviewSource } from "./sources";
 
 type DialogProps = { source: ReviewSource; close: () => void; position: { current: number } };
 
-export default function ReviewLauncher({ source }: { source: () => ReviewSource | Promise<ReviewSource> }) {
+/** `label`: the button text ("게임 리뷰" by default; a list row may use a shorter one). */
+export default function ReviewLauncher({ source, label = "게임 리뷰", className = "secondary" }: { source: () => ReviewSource | Promise<ReviewSource>; label?: string; className?: string }) {
   const visible = useContext(ActivityVisible);
   const [opened, open] = useState<{ source: ReviewSource; Dialog: ComponentType<DialogProps>; position: { current: number } } | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  // PROFILE (D-268): closing the review puts the list where it was (the dialog's own scrolling and the
+  // focus return could otherwise move the page).
+  const [scroll] = useState(() => ({ y: 0 }));
+  const close = () => {
+    open(null);
+    const y = scroll.y;
+    requestAnimationFrame(() => { if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); });
+  };
   async function show() {
+    scroll.y = window.scrollY;
     setLoading(true);
     setFailed(false);
     try {
@@ -26,10 +36,10 @@ export default function ReviewLauncher({ source }: { source: () => ReviewSource 
   }
   return (
     <>
-      <button type="button" className="secondary" disabled={loading} onClick={() => void show()}>게임 리뷰</button>
+      <button type="button" className={className} disabled={loading} onClick={() => void show()}>{label}</button>
       {loading && <span role="status">리뷰 화면을 불러오는 중…</span>}
       {failed && <span role="alert">리뷰 화면을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.</span>}
-      {visible && opened && <opened.Dialog position={opened.position} source={opened.source} close={() => open(null)} />}
+      {visible && opened && <opened.Dialog position={opened.position} source={opened.source} close={close} />}
     </>
   );
 }
