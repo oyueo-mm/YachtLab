@@ -1,0 +1,74 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "MOBILE-SHOP",
+  "goal": "모바일 상점·상품 상세: 상세 가로 스크롤·잘림 제거, Lv.1~3을 미리보기 바로 아래, 선택 단계 설명 중심, 연출·구매·강화·장착 버튼 접근성, 닫기 상시 노출, 상점·인벤토리 카드·검색·필터·카테고리 터치 최적화, 세로·가로 모두 (NEXT-1 MOBILE 1)",
+  "cycle": "NEXT-1",
+  "track": "MOBILE",
+  "status": "review",
+  "thread": "모바일 상점·상품 상세 개선",
+  "branch": "claude/project-thread-9balp9",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현과 로컬 시험(tsc, vitest 1203, 상점 관련 Playwright, 새 mobile-shop.spec 8개)",
+  "tests": [
+    {
+      "name": "tsc --noEmit",
+      "result": "pass"
+    },
+    {
+      "name": "vitest 전체 (1203)",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright economy·ui2-shop·preview-replay·fx1-preview·polish·onboarding-shop·int1-ui2-c5·a1-board-fx",
+      "result": "pass",
+      "note": "ui2-shop:240 썸네일 요청 수 시험은 부하 때 흔들림(기존, main에서도 간헐), 단독 재실행 통과"
+    },
+    {
+      "name": "Playwright mobile-shop.spec (320·375·430 세로, 568·740·932 가로, 회전, 인벤토리)",
+      "result": "pass"
+    },
+    {
+      "name": "259개 상품 상세 전수 넘침 검사 320x568·390x844·740x360 (Chromium 에뮬레이션)",
+      "result": "pass",
+      "note": "수정 전 22종 544px 넘침"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR·CI·독립 검증(모바일 회귀 검증 스레드)·병합(동결 해제 후)",
+    "실기기(iOS Safari·Samsung Internet·PWA) 확인: 실행 환경에서 WebKit 다운로드가 막혀 에뮬레이션만 수행",
+    "PR #173 공통 토큰(--app-height, --touch-min) 병합 후 대체값 정리"
+  ],
+  "decisions": [
+    {
+      "what": "Lv. 탭을 ItemStage의 levels 슬롯으로 미리보기 바로 아래에 렌더, 설명은 tabpanel 한 칸",
+      "why": "OWNER 지시 1: 레벨 버튼을 미리보기 아래, 선택 레벨 설명 중심",
+      "ref": "D-240"
+    },
+    {
+      "what": "상세는 한 스크롤 영역 + 머리말·구매 줄 sticky",
+      "why": "닫기·구매·강화·장착을 항상 누를 수 있게, 내용은 감추지 않음",
+      "ref": "D-240"
+    },
+    {
+      "what": "필터는 두 열 격자 유지(가로 스와이프 안 기각)",
+      "why": "공용 Select 목록이 절대 위치라 스크롤 영역에서 잘림",
+      "ref": "D-241"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "UI/UX 개선(일반 개발, 사전 위임)",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR 생성, CI 확인, 검증 요청"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-29T06:58:21Z"
+}
