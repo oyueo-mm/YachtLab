@@ -2182,7 +2182,7 @@ export default {
       }
       // What this server offers (the page hides what is not available).
       if (url.pathname === "/api/features" && request.method === "GET")
-        return json(200, { quickMatch: true, publicSpectate: true, signIn: !!auth, createSettings: true, defaultTurnTimeoutMs: config.turnTimeoutMs, backgroundMatch: true, activity: true, friendPublicSpectate: true, lobbyWatch: true, social: !!auth, socialV2: !!auth && env.SOCIAL_V2 === "on", serverAi: !!auth && env.SERVER_AI !== "off", economy: !!auth && env.ECONOMY === "on", daily: dailyOn, dailyRanking: dailyOn && env.DAILY_RANKING === "on",
+        return json(200, { quickMatch: true, publicSpectate: true, signIn: !!auth, createSettings: true, defaultTurnTimeoutMs: config.turnTimeoutMs, backgroundMatch: true, activity: true, friendPublicSpectate: true, lobbyWatch: true, social: !!auth, socialV2: !!auth && env.SOCIAL_V2 === "on", serverAi: !!auth && env.SERVER_AI !== "off", economy: !!auth && env.ECONOMY === "on", daily: dailyOn,
           // INT-1 entry flags (src/shell/entries.ts): every member feature is hidden unless its own variable is "on".
           retention: !!auth && env.ECONOMY === "on" && env.RETENTION === "on", guestWallet: !!auth && env.ECONOMY === "on" && env.GUEST_WALLET === "on", offlineRewards: !!auth && env.ECONOMY === "on" && env.OFFLINE_REWARDS === "on", feedback: !!auth && env.FEEDBACK_BOARD === "on", mailbox: !!auth && env.MAILBOX === "on", notices: env.NOTICES === "on" }, allowed, "public, max-age=60");
       if (url.pathname === "/api/activity" && request.method === "GET") {

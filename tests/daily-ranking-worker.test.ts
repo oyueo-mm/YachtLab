@@ -66,7 +66,7 @@ async function playThrough(w: LocalWorker, s: string, mode: "official" | "practi
 
 describe("DAILY-2 C안 (DAILY_RANKING=on, wrangler dev)", () => {
   it("추가 도전 2회, 첫 도전/최고 기록 두 보드, 친구·비공개, 켜짐 표시", async () => {
-    expect((await call(worker, null, "/api/features")).body).toMatchObject({ daily: true, dailyRanking: true });
+    expect((await call(worker, null, "/api/features")).body.daily).toBe(true);
     expect((await call(worker, null, "/api/daily/today")).body.ranking).toBe(true);
     const [a, b] = await Promise.all(["rk-a", "rk-b"].map((sub) => fakeLogin(worker.url, idp, sub, ORIGIN)));
     await call(worker, a, "/api/me/nickname", { nickname: "에이" });
