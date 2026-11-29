@@ -521,7 +521,7 @@ test("다른 트랙 기능 진입점은 경로와 서버 플래그가 모두 있
     const menu = page.getByRole("dialog", { name: "메뉴" });
     await expect(menu.getByRole("button", { name: "온라인 대전" })).toBeVisible();
     const seen: string[] = [];
-    for (const name of ["오늘의 요트", "출석·보상", "알림함", "서비스 제안"]) if (await menu.getByRole("button", { name }).count()) seen.push(name);
+    for (const name of ["오늘의 요트", "출석·보상", "알림함", "제안 및 건의"]) if (await menu.getByRole("button", { name }).count()) seen.push(name);
     await page.keyboard.press("Escape");
     return seen;
   };
@@ -534,7 +534,7 @@ test("다른 트랙 기능 진입점은 경로와 서버 플래그가 모두 있
   await expect(page.locator(".lobby-today button")).toHaveText([/관전방/]);
   await expect(page.locator(".ui1-notice")).toHaveCount(0);
   expect(await menuEntries()).toEqual([]);
-  // 2) flags on, signed out: only the public entry (오늘의 요트); member entries need sign-in; notices still off
+  // 2) flags on, signed out: only the public entries (오늘의 요트, 제안 및 건의 — NEXT-2 guest bug intake); member entries need sign-in; notices still off
   flags = { ...flags, daily: true, retention: true, mailbox: true, feedback: true };
   featuresSeen = page.waitForResponse(`${fake}/api/features`);
   await page.reload();
@@ -544,5 +544,5 @@ test("다른 트랙 기능 진입점은 경로와 서버 플래그가 모두 있
   await expect(page.locator(".lobby-today")).toContainText("오늘의 요트");
   await expect(page.locator(".lobby-today")).not.toContainText("출석·보상");
   await expect(page.locator(".ui1-notice")).toHaveCount(0);
-  expect(await menuEntries()).toEqual(["오늘의 요트"]);
+  expect(await menuEntries()).toEqual(["오늘의 요트", "제안 및 건의"]);
 });

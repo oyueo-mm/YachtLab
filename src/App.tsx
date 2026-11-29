@@ -48,13 +48,13 @@ import { UpdateNotice } from "./shell/UpdateNotice";
 import { diceRenderer } from "./settings";
 import { preloadDiceTableWhenIdle } from "./dice3d-loader";
 import { aiMatchConfig, finalizeNames, getAiSetup, getLocalSetup, type AiMatchConfig, type LocalOrder } from "./setup";
-import { flushOffline, refillTickets } from "./offline/rewards";
+import { flushOffline, pageLeaveNote, refillTickets } from "./offline/rewards";
 
 // Research tools are a separate, lazily loaded chunk (see routes.ts "lab" tier).
 const LabScreen = lazy(() => import("./lab/LabScreen"));
 const ItemsPage = lazy(() => import("./shell/EconomyPages").then((module) => ({ default: module.ItemsPage })));
 const AdminConsole = lazy(() => import("./admin/AdminConsole"));
-const SuggestionsPage = lazy(() => import("./engagement/EngagementPages").then((module) => ({ default: module.SuggestionsPage })));
+const SuggestionsPage = lazy(() => import("./engagement/SuggestionsPage").then((module) => ({ default: module.SuggestionsPage })));
 const MailboxPage = lazy(() => import("./engagement/EngagementPages").then((module) => ({ default: module.MailboxPage })));
 const DailyPage = lazy(() => import("./daily/DailyPage"));
 const QuestsPage = lazy(() => import("./shell/quests/QuestsPage").then((module) => ({ default: module.QuestsPage })));
@@ -495,7 +495,7 @@ export default function App() {
       <ConfirmDialog
         open={leaveTo !== null}
         title="게임을 나갈까요?"
-        message="진행 중인 경기는 저장되지 않아요."
+        message={"진행 중인 경기는 저장되지 않아요." + (leaveTo !== null ? pageLeaveNote() : "")}
         confirmLabel="나가기"
         onCancel={() => {
           setLeaveTo(null);

@@ -75,8 +75,16 @@ export async function unseal<T>(sealed: string | null | undefined, secret: strin
 
 /**
  * `purpose: "admin"` (ADMIN-1 re-authentication): the redirect asks Google for a NEW authentication
- * (`prompt=login`, `max_age=0`) and the callback requires an `auth_time` not older than this login's start.
+ * (`max_age=0`) and REQUESTS the `auth_time` claim; the callback requires an `auth_time` not older than this
+ * login's start (fail closed).
+ *
+ * D-351 (NEXT-2 ADMIN-2): Google documents only `none`, `consent` and `select_account` for `prompt`, and puts
+ * `auth_time` in the ID token only when the request's `claims` parameter asks for it. The earlier
+ * `prompt=login` without `claims` would have made every real admin re-authentication fail the
+ * `auth_time` check. `select_account` also lets the operator pick the admin account explicitly.
  */
+/** OIDC `claims` request for the admin re-authentication (Google: auth_time only when requested). */
+export const ADMIN_REAUTH_CLAIMS = JSON.stringify({ id_token: { auth_time: { essential: true } } });
 export type LoginState = { state: string; nonce: string; verifier: string; cs: string; exp: number; purpose?: "admin"; startedAt?: number };
 export const LOGIN_TTL_MS = 10 * 60_000;
 
@@ -94,8 +102,8 @@ export async function beginLogin(opts: { provider: OidcProvider; clientId: strin
     nonce: login.nonce,
     code_challenge: challenge,
     code_challenge_method: "S256",
-    // admin re-authentication: Google must authenticate again (not reuse its session) and report when
-    ...(opts.purpose === "admin" ? { prompt: "login", max_age: "0" } : { prompt: "select_account" }),
+    // admin re-authentication: ask Google to authenticate again (max_age=0) and to report when (claims → auth_time)
+    ...(opts.purpose === "admin" ? { prompt: "select_account", max_age: "0", claims: ADMIN_REAUTH_CLAIMS } : { prompt: "select_account" }),
   }).toString();
   return { url: url.toString(), login };
 }
@@ -133,8 +141,8 @@ export const REAUTH_SKEW_MS = 60_000;
  */
 export function requireFreshAuth(claims: IdClaims, login: LoginState): number {
   const at = typeof claims.auth_time === "number" && Number.isFinite(claims.auth_time) ? claims.auth_time * 1000 : null;
-  if (at === null) throw new OidcError("AUTH_TIME", "재인증 시각을 확인할 수 없어요.");
-  if (at < (login.startedAt ?? Infinity) - REAUTH_SKEW_MS) throw new OidcError("AUTH_TIME", "다시 로그인해야 해요.");
+  if (at === null) throw new OidcError("AUTH_TIME_MISSING", "재인증 시각을 확인할 수 없어요.");
+  if (at < (login.startedAt ?? Infinity) - REAUTH_SKEW_MS) throw new OidcError("AUTH_TIME_STALE", "다시 로그인해야 해요.");
   return at;
 }
 

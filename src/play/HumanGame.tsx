@@ -27,7 +27,8 @@ import MobileScoreSheet, { MobileScoreButton } from "../MobileScoreSheet";
 import { saveReplay } from "../replay-storage";
 import { saveLocalRecord } from "../identity/local";
 import { onlineServerUrl } from "../online/client";
-import { offlineRewardsOn, outcomeText, submitOfflineGame, takeTicket, type HeldTicket, type OfflineOutcome } from "../offline/rewards";
+import { leaveNote, leaveTicket, noTicketOutcome, offlineRewardsOn, outcomeText, peekTicket, submitOfflineGame, takeTicket, type HeldTicket, type OfflineOutcome } from "../offline/rewards";
+import { useTicketLifecycle } from "../offline/use-ticket";
 import { RULES_ID } from "../identity/records";
 import { newSeed, errorText, Thinking, ErrorMessage, DecisionView } from "../ui/common";
 import { useGameSounds, useThrowGesture } from "../game-feel";
@@ -80,7 +81,7 @@ export default function HumanGame({
   // OFFLINE-I: a server ticket seeds the game when one is at hand (verified and paid after the game, never before)
   const ticket = useRef<HeldTicket | null>(null);
   const [offline, setOffline] = useState<OfflineOutcome | null>(null);
-  const [state, setState] = useState(() => { ticket.current = takeTicket(onlineServerUrl()); return createGame(ticket.current?.seed ?? newSeed(), true); }),
+  const [state, setState] = useState(() => { ticket.current = peekTicket(onlineServerUrl()); return createGame(ticket.current?.seed ?? newSeed(), true); }),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [last, setLast] = useState<Decision | null>(null);
@@ -162,7 +163,7 @@ export default function HumanGame({
         setOffline({ status: "queued" });
         const actions = updated.frames.flatMap((f) => (f.action ? [f.action] : []));
         void submitOfflineGame(onlineServerUrl(), held, { mode: "ai", players: 2, seat: humanSeat, actions }).then(setOffline);
-      } else if (offlineRewardsOn()) setOffline({ status: "none" });
+      } else if (offlineRewardsOn()) setOffline(noTicketOutcome());
     }
     if (action.type === "roll") setRollEvent((n) => n + 1);
     if (action.type === "score") setGameFeedback(labels[before.player] + " · " + names[action.category] + " " + (next.cards[before.player][action.category] ?? 0) + "점 기록");
@@ -212,6 +213,7 @@ export default function HumanGame({
     setLast(null);
     setError("");
     const seat = resolveHumanSeat(config.first);
+    leaveTicket(ticket.current); // BUG-SEED: a game left unfinished never lends its seed to the next one
     ticket.current = takeTicket(onlineServerUrl());
     setOffline(null);
     const fresh = createGame(ticket.current?.seed ?? newSeed(), true);
@@ -227,6 +229,9 @@ export default function HumanGame({
     setMobileScoreOpen(false);
     setAiPreviewCategory(null);
   };
+  const restartRef = useRef(restart);
+  restartRef.current = restart;
+  useTicketLifecycle(ticket, state.actions, () => restartRef.current());
   const guarded = (action: Exclude<PendingAction, null>) => (inProgress ? setPending(action) : action.run());
   const can = !suspended && state.player === humanSeat && !state.done && !busy && !rolling;
   const gesture = useThrowGesture(can && state.rolls < 3, () => act({ type: "roll" }));
@@ -266,14 +271,14 @@ export default function HumanGame({
             {!state.done && <>
             <button
               className="text-button"
-              onClick={() => guarded({ title: "새 경기를 시작할까요?", message: "진행 중인 경기는 기록되지 않고 같은 설정으로 새 경기를 시작해요.", confirmLabel: "재대결", run: restart })}
+              onClick={() => guarded({ title: "새 경기를 시작할까요?", message: "진행 중인 경기는 기록되지 않고 같은 설정으로 새 경기를 시작해요." + leaveNote(ticket.current), confirmLabel: "재대결", run: restart })}
             >
               <RotateCcw size={15} />
               재대결
             </button>
             <button
               className="text-button"
-              onClick={() => guarded({ title: "설정을 바꿀까요?", message: "진행 중인 경기를 그만두고 상세 설정 화면으로 이동해요.", confirmLabel: "설정 변경", run: onChangeSetup })}
+              onClick={() => guarded({ title: "설정을 바꿀까요?", message: "진행 중인 경기를 그만두고 상세 설정 화면으로 이동해요." + leaveNote(ticket.current), confirmLabel: "설정 변경", run: onChangeSetup })}
             >
               <SlidersHorizontal size={15} />
               설정 변경

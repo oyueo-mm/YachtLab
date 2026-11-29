@@ -41,6 +41,7 @@ import { MemberOps, type MemberSql } from "./admin/member";
 import { GrantRefused, claimAdminItem, deliverAdminItem, redeemAdminItem, revokeAdminItem, type AdminGrantContext } from "./admin/grant-port";
 import { handleAdminRoute, handleEngagementRoute, type AdminBackends, type AdminUserApi } from "./admin/api";
 import { BoardCore, type BoardSql } from "./feedback/board";
+import { handleGuestBugRoute } from "./feedback/guest-route";
 import { DailyBoardCore, DailyPlayStore, dailyClock, dailySecrets, dayKeyFor, flushPending, entryFrom, rankEligible, verifyState, type DailySql, type Mode as DailyMode } from "./daily";
 import { handleDailyRoute, type DailyBoardApi, type DailyUserApi } from "./daily-api";
 import { activityFor, reportCompletion, type DailyContentSink } from "./daily-activity";
@@ -923,6 +924,14 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     if (r.ok) await this.hub().count(`offline.${r.reason}`).catch(() => undefined);
     return r;
   }
+  /** BUG-SEED (D-310): void tickets of this account whose game was abandoned on the device (never paid). */
+  async releaseOffline(ids: unknown) {
+    if (!this.economyOn || this.env.OFFLINE_REWARDS !== "on") return { ok: false as const, code: "OFFLINE_OFF", message: "오프라인 보상은 아직 준비 중이에요." };
+    if (!this.store.profile()) return { ok: false as const, code: "NO_ACCOUNT", message: "계정을 찾을 수 없어요." };
+    const t = new OfflineTickets(this.econSql());
+    t.init();
+    return { ok: true as const, released: t.release(ids, Date.now()) };
+  }
   /** PR #170 L-E: a verified offline game of the guest wallet this account absorbed (checked and replayed by that guest object). */
   async creditGuestOffline(guestId: string, v: { ticketId: string; mode: OfflineMode; won: boolean; endedAt: number }) {
     if (!this.economyOn || this.env.OFFLINE_REWARDS !== "on") return { ok: false as const, code: "OFFLINE_OFF", message: "오프라인 보상은 아직 준비 중이에요." };
@@ -1087,6 +1096,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     if (session) await this.ensureFriendCode();
     return session;
   }
+  // release-guard:auth begin — D-307: any change between these markers is a manual Worker release
   async authenticate(session: string) {
     const ok = await this.store.authenticate(session, Date.now());
     if (ok) this.reportActivity();
@@ -1098,6 +1108,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     const s = this.member.standing(Date.now());
     return { ok, suspended: s.suspended, restricted: s.restricted, until: s.suspendedUntil ?? s.restrictedUntil };
   }
+  // release-guard:auth end
   private admin(): { op(name: string, ...args: unknown[]): Promise<unknown> } {
     return this.env.ADMIN.get(this.env.ADMIN.idFromName("admin")) as unknown as { op(name: string, ...args: unknown[]): Promise<unknown> };
   }
@@ -1751,6 +1762,12 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
     await this.scheduleExpiry();
     return { ok: true as const, tickets };
   }
+  /** BUG-SEED (D-310): void abandoned tickets of the guest wallet (a key without a wallet stores nothing). */
+  async releaseOffline(guestId: string, ids: unknown) {
+    if (!this.walletOn || this.env.OFFLINE_REWARDS !== "on") return { ok: false as const, code: "OFFLINE_OFF", message: "오프라인 보상은 아직 준비 중이에요." };
+    if (!(this.hasWallet() && this.wallet(guestId).exists())) return { ok: true as const, released: 0 };
+    return { ok: true as const, released: this.wallet(guestId).releaseOffline(ids, Date.now()) };
+  }
   async submitOffline(guestId: string, sub: OfflineSubmission) {
     if (!this.walletOn || this.env.OFFLINE_REWARDS !== "on") return { ok: false as const, code: "OFFLINE_OFF", message: "오프라인 보상은 아직 준비 중이에요." };
     const info = await this.settleMerge(guestId);
@@ -1829,7 +1846,7 @@ export class AdminHub extends DurableObject<Env> {
   }
 }
 
-const BOARD_OPS = new Set(["create", "list", "get", "vote", "report", "setCredit", "contributors", "moderate", "rewardTarget", "reserveReward", "releaseReward", "markReward", "history", "forget", "stats"]);
+const BOARD_OPS = new Set(["create", "list", "get", "vote", "report", "setCredit", "contributors", "moderate", "rewardTarget", "reserveReward", "releaseReward", "markReward", "history", "forget", "stats", "createGuest", "purgeGuest", "authorUpdates"]);
 /** FEEDBACK-1: the suggestion board (`idFromName("board")`). */
 export class SuggestionBoard extends DurableObject<Env> {
   private core: BoardCore;
@@ -1868,6 +1885,7 @@ export class MatchHub extends DurableObject<Env> {
       sql: ctx.storage.sql as unknown as HubSql,
       setAlarm: (at) => void ctx.storage.setAlarm(at),
       transaction: (run) => ctx.storage.transactionSync(run),
+      // release-guard:auth begin — D-307: any change between these markers is a manual Worker release
       auth: async (session) => {
         const m = /^s1\.(u_[A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/.exec(session);
         if (!m || !authConfig(env)) return null;
@@ -1875,6 +1893,7 @@ export class MatchHub extends DurableObject<Env> {
         const r = await env.USERS.get(env.USERS.idFromName(m[1])).authenticateStanding(m[2]);
         return r.ok && !r.restricted ? m[1] : null;
       },
+      // release-guard:auth end
       // SOC-1-F1 (INT-1): a block in either direction keeps two members out of the same quick match
       blocked: async (a, b) => {
         const [x, y] = await Promise.all([
@@ -2081,6 +2100,7 @@ export default {
       if (!ids.length) return false;
       return (env.USERS.get(env.USERS.idFromName(userId)) as unknown as { blockedWithAny(ids: string[]): Promise<boolean> }).blockedWithAny(ids).catch(() => true);
     };
+    // release-guard:auth begin — D-307: any change between these markers is a manual Worker release
     const auth = authConfig(env);
     const backends: AccountBackends = {
       user: (id) => env.USERS.get(env.USERS.idFromName(id)) as unknown as UserApi,
@@ -2106,6 +2126,7 @@ export default {
       if (user?.restricted) throw new Error("SANCTIONED");
       return user ? { userId: user.userId } : null;
     };
+    // release-guard:auth end
     /**
      * A signed-in seat's name and look, read from the account — never from the client: the account
      * nickname replaces whatever name the page sent (members use one nickname everywhere).
@@ -2188,6 +2209,12 @@ export default {
         // The shared ADMIN_TOKEN path for daily routes stays removed.
         extensions: dailyAdminRoutes({ board: dailyBoard, now: dailyClock(env) }),
       });
+      // NEXT-2 FEEDBACK (D-356): signed-out private bug intake — origin required, FEEDBACK_BOARD switch, no sign-in.
+      if (parts[0] === "api" && parts[1] === "bug-reports" && parts.length === 2) {
+        if (!allowed) return fail(403, "ORIGIN", "허용되지 않은 출처입니다.", null);
+        const routed = await handleGuestBugRoute(request, url, { enabled: env.FEEDBACK_BOARD === "on", client: await clientKey(request), now: Date.now, limited: (key, perMinute) => directory.hit(key, perMinute), board: engagement().board }, (status, body) => json(status, body, allowed));
+        if (routed) return routed;
+      }
       if (parts[0] === "api" && (parts[1] === "notices" || parts[1] === "suggestions" || parts[1] === "reports" || (parts[1] === "me" && (["mailbox", "redeem", "sanctions", "appeals"].includes(parts[2] ?? "") || (parts[2] === "rewards" && parts[3] === "redeem" && parts.length === 4))))) {
         if (request.method !== "GET" && !allowed) return fail(403, "ORIGIN", "허용되지 않은 출처입니다.", null);
         const reply = (status: number, body: unknown) => json(status, body, allowed, parts[1] === "notices" && status === 200 ? "public, max-age=60" : "no-store");
@@ -2202,6 +2229,7 @@ export default {
         if (routed) return routed;
       }
       // Operations metrics (administrator only: a Worker secret, never in the web bundle).
+      // release-guard:auth begin — D-307: any change between these markers is a manual Worker release
       if (parts[0] === "api" && parts[1] === "admin") {
         const token = env.ADMIN_TOKEN;
         const given = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
@@ -2226,6 +2254,7 @@ export default {
         if (route === "metrics") return json(200, { usage: await directory.usage(), hub: await hub().report(Math.min(60, Number(url.searchParams.get("days") ?? 14) || 14)) }, null);
         return json(200, await env.USERS.get(env.USERS.idFromName(parts[3])).verifyLedger(), null);
       }
+      // release-guard:auth end
       // Server-verified AI match (Phase 4.5): members only, the room plays the AI seat itself.
       if (url.pathname === "/api/ai/start" && request.method === "POST") {
         if (!allowed) return fail(403, "ORIGIN", "허용되지 않은 출처입니다.", null);

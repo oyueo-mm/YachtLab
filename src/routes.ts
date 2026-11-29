@@ -32,7 +32,7 @@ export const routes: Record<Route, { title: string; shell: Shell; tier: "core" |
   rewards: { title: "출석·보상", shell: "page", tier: "core" },
   friends: { title: "친구", shell: "page", tier: "core" },
   // FEEDBACK-1: reachable by link (#suggestions, #mailbox); menu entries are added by the shell owner.
-  suggestions: { title: "서비스 제안", shell: "page", tier: "core" },
+  suggestions: { title: "제안 및 건의", shell: "page", tier: "core" },
   mailbox: { title: "알림함", shell: "page", tier: "core" },
   // ADMIN-1: a lazily loaded console. Hiding it is NOT access control — every /api/admin call is checked on the server.
   admin: { title: "관리자", shell: "page", tier: "core" },
