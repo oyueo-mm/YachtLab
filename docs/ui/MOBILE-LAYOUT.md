@@ -14,7 +14,7 @@ CSS 변수는 `@media` 안에서 쓸 수 없으므로 아래 문자열을 그대
 | tablet | `(min-width: 761px) and (max-width: 1180px)` | 태블릿, 작은 노트북 |
 | desktop | `(min-width: 1181px)` | PC |
 
-가로 휴대폰은 폭이 568~932px라 760px 규칙의 양쪽에 걸친다. 가로 전용 배치는 폭이 아니라 **short landscape(높이)** 로 건다. phone 규칙과 동시에 맞을 수 있으므로(예: 740×360) 가로 규칙은 phone 규칙보다 나중에 로드되는 파일에 둔다.
+가로 휴대폰은 폭이 568~932px라 760px 규칙의 양쪽에 걸친다. 가로 전용 배치는 폭이 아니라 **short landscape(높이)** 로 건다. 760/761, 1180/1181 사이의 소수 폭(확대 배율)은 어느 규칙에도 걸리지 않을 수 있으니 경계가 중요한 곳은 범위 구문(`width <= 760px`)이나 겹치는 규칙을 쓴다. short landscape는 낮은 PC 창에도 맞는다. 휴대폰에만 필요한 동작이면 `(pointer: coarse)`를 함께 건다. phone 규칙과 동시에 맞을 수 있으므로(예: 740×360) 가로 규칙은 phone 규칙보다 나중에 로드되는 파일에 둔다.
 
 ## 2. 토큰 (`:root`)
 
@@ -23,7 +23,7 @@ CSS 변수는 `@media` 안에서 쓸 수 없으므로 아래 문자열을 그대
 | `--safe-top/right/bottom/left` | `env(safe-area-inset-*)`. 지금 `viewport-fit=cover`를 쓰지 않아 0이지만, 나중에 켜도 맞도록 미리 이 값으로 쓴다 |
 | `--app-height` | 보이는 화면 높이(`100dvh`, 미지원이면 `100vh`) |
 | `--bottom-overlay-space` | 하단 고정 막대가 차지하는 높이. 매칭 표시줄이 `html`에 거는 `--match-bar-space`를 따른다(없으면 0) |
-| `--shell-top-space` | 상단 헤더 높이(PC 60, phone 54, short landscape 44) |
+| `--shell-top-space` | 실제 상단 헤더 높이(PC 60, phone 54). 헤더 높이를 바꾸는 CSS는 이 값도 같이 바꾼다(게임 가로 배치 PR이 short landscape에서 44로 줄임) |
 | `--content-height` | 헤더와 하단 막대를 뺀 콘텐츠 높이 |
 | `--touch-min` | 최소 터치 영역 44px |
 | `--gutter`, `--gutter-left/right` | 좌우 여백. 가로 모드 노치 쪽은 안전 여백보다 작아지지 않는다 |

@@ -1,8 +1,9 @@
 /* ==========================================================================
    MOBILE-LAND (D-249): shared layout base for every mobile screen.
 
-   Loaded first (main.tsx), so every other stylesheet can use these tokens. It only defines
-   custom properties; it changes no element by itself.
+   Imported first among main.tsx's stylesheets (components imported through App can still land
+   earlier in the bundle; custom properties do not depend on order). It only defines custom
+   properties; it changes no element by itself.
 
    Breakpoints. CSS custom properties cannot be used inside @media, so screens copy these
    query strings verbatim (the same strings are exported from src/ui/viewport.ts for code,
@@ -65,8 +66,8 @@
 }
 @media (orientation: landscape) and (max-height: 520px) {
   :root {
-    /* Short landscape screens get a slimmer header (see src/ui/landscape.css). */
-    --shell-top-space: 44px;
+    /* --shell-top-space stays the real header height (60px, or 54px under 761px wide) until a
+       landscape stylesheet slims the header and sets it together with the new height. */
     --gutter: 12px;
   }
 }
