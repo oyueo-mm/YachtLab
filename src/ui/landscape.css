@@ -30,8 +30,8 @@
     padding-right: var(--gutter-right);
   }
   :root:root .app-shell .shell-top :is(.shell-icon, .shell-pill) {
-    width: 40px;
-    height: 40px;
+    width: var(--touch-min);
+    height: var(--touch-min);
   }
   :root:root .app-shell.shell-game .main {
     padding: 6px var(--gutter-right) calc(10px + var(--safe-bottom) + var(--bottom-overlay-space)) var(--gutter-left);
@@ -231,13 +231,26 @@
     font-size: 11px;
   }
 
-  /* Narrow sheet (568–700px phones): the category name wins over its pip icon. */
-  @container (max-width: 300px) {
-    .scoreboard tbody th .category-icon {
+  /* Category names are never cut: a long one ("스몰 스트레이트 (?)", "상단 보너스") wraps to a
+     second line inside its 38px row instead of ending in "…". */
+  :root:root .app-shell.shell-game .game-grid > .scoreboard tbody th,
+  :root:root .app-shell.shell-game .game-grid > .scoreboard tbody th .category-label {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: break-word;
+    line-height: 1.15;
+  }
+  /* Narrow sheet (568–740px phones): slimmer score columns and no pip icon, so the name has room. */
+  @container (max-width: 340px) {
+    .app-shell.shell-game .game-grid > .scoreboard thead th:not(:first-child) {
+      width: 52px;
+    }
+    .app-shell.shell-game .game-grid > .scoreboard tbody th .category-icon {
       display: none;
     }
-    .scoreboard thead th:not(:first-child) {
-      width: 54px;
+    .app-shell.shell-game .game-grid > .scoreboard :is(th, td) {
+      padding-inline: 4px;
     }
   }
   /* Narrow left column (568–700px phones): the bonus is on the sheet's bonus row; the round needs no label. */
