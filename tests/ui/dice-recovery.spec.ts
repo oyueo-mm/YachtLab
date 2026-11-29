@@ -61,17 +61,30 @@ for (const scenario of ["ai", "own"] as const)
       await page.evaluate(() => (window as unknown as { __tab: (h: boolean) => void }).__tab(true));
       await page.waitForTimeout(scenario === "ai" ? 9_000 : 4_000);
       await page.evaluate(() => (window as unknown as { __tab: (h: boolean) => void }).__tab(false));
-      // a score moment raises the dice for a moment: judge the table once it is at rest
-      await expect(page.locator(".score-fx-label")).toHaveCount(0, { timeout: 8_000 });
-      await expect.poll(async () => (await drawn(page)).every((d) => d.hidden || (d.y ?? 0) < 0.56), { timeout: 8_000 }).toBe(true);
-      const dice = await drawn(page);
-      const shown = dice.filter((d) => !d.hidden);
-      // When a turn is under way (any die on the table), all five are drawn and show the engine's values.
-      if (shown.length) {
-        expect(dice.filter((d) => d.hidden), JSON.stringify(dice)).toEqual([]);
-        for (const d of dice) expect(d.top, JSON.stringify(dice)).toBe(d.value);
-        for (const d of dice) expect(d.zone, JSON.stringify(dice)).toBe(d.held ? "hold" : "tray");
-      }
+      // The AI keeps playing once the tab is back (rolls, holds that slide to the shelf, score moments),
+      // so a single sample can catch a die in motion. What must hold is that the table settles into a
+      // consistent state: every die drawn, its top face = the engine's value, held dice on the shelf.
+      let last = "";
+      await expect
+        .poll(
+          async () => {
+            const dice = await drawn(page);
+            last = JSON.stringify(dice);
+            if (await page.locator(".score-fx-label").count()) return "score moment";
+            if (!dice.some((d) => !d.hidden)) return "ok"; // between turns: an empty table
+            if (dice.some((d) => d.hidden)) return "hidden die";
+            if (dice.some((d) => (d.y ?? 0) >= 0.56)) return "in motion";
+            if (dice.some((d) => d.top !== d.value)) return "wrong face";
+            if (dice.some((d) => d.zone !== (d.held ? "hold" : "tray"))) return "wrong zone";
+            return "ok";
+          },
+          { timeout: 12_000, message: "the table never settled into a consistent state (see the last sample in the log)" },
+        )
+        .toBe("ok")
+        .catch((e) => {
+          console.log("last sample", last);
+          throw e;
+        });
       if (scenario === "own") {
         // hold two dice, re-roll, hide again
         const r = page.locator(".roll-button");
