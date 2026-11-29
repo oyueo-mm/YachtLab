@@ -194,7 +194,7 @@ describe("Worker config change classification (D-143)", () => {
   });
   it("allows allow-listed flags and bounded limits to change or appear", () => {
     expect(edit('DAILY = "off"', 'DAILY = "on"')).toEqual({ kind: "vars", vars: ["DAILY"], migrations: [] });
-    expect(edit('NOTICES = "off"', 'NOTICES = "off"\nRETENTION = "on"')).toEqual({ kind: "vars", vars: ["RETENTION"], migrations: [] });
+    expect(edit('NOTICES = "on"', 'NOTICES = "on"\nRETENTION = "on"')).toEqual({ kind: "vars", vars: ["RETENTION"], migrations: [] });
     expect(edit('MAX_ROOMS = "50"', 'MAX_ROOMS = "80"')).toEqual({ kind: "vars", vars: ["MAX_ROOMS"], migrations: [] });
   });
   it("D-219: adds or changes any other plain variable automatically, but not secrets, odd values or removals", () => {
@@ -206,7 +206,7 @@ describe("Worker config change classification (D-143)", () => {
   });
   it("keeps removals, unknown names, odd values and out-of-bound limits manual (#151 verification M-3, Low)", () => {
     for (const [from, to] of [
-      ['MAILBOX = "off"\n', ''], // --keep-vars would leave it live
+      ['MAILBOX = "on"\n', ''], // --keep-vars would leave it live
       ['SOCIAL_V2 = "off"', 'SOCIAL_V2 = "off"\nGOOGLE_CLIENT_ID = "123.apps.googleusercontent.com"'],
       ['SOCIAL_V2 = "off"', 'SOCIAL_V2 = "yes"'],
       ['MAX_ROOMS = "50"', 'MAX_ROOMS = "5000"'],
@@ -236,7 +236,7 @@ describe("Worker config change classification (D-143)", () => {
       expect(configChange(real, withBindings)).toMatchObject({ kind: "migration", migrations: ["v7: ClassA", "v8: ClassB"] });
       expect(configChange(real, real.replace("[vars]", binding("S", "S1") + migration("v7", 'new_sqlite_classes = ["S1"]') + "[vars]").replace('SOCIAL_V2 = "off"', 'SOCIAL_V2 = "on"'))).toEqual({ kind: "migration", vars: ["SOCIAL_V2"], migrations: ["v7: S1"] });
       // never together with a security variable or an odd value (D-219: a new plain variable is fine)
-      expect(configChange(real, real.replace("[vars]", binding("S", "S1") + migration("v7", 'new_sqlite_classes = ["S1"]') + "[vars]").replace('ADMIN_APPROVAL = "two-person"', 'ADMIN_APPROVAL = "one"')).kind).toBe("guarded");
+      expect(configChange(real, real.replace("[vars]", binding("S", "S1") + migration("v7", 'new_sqlite_classes = ["S1"]') + "[vars]").replace('ADMIN_APPROVAL = "single-operator"', 'ADMIN_APPROVAL = "one"')).kind).toBe("guarded");
       expect(configChange(real, real.replace("[vars]", binding("S", "S1") + migration("v7", 'new_sqlite_classes = ["S1"]') + "[vars]").replace('SOCIAL_V2 = "off"', 'SOCIAL_V2 = "off"\nNEW_THING = "1 2"')).kind).toBe("guarded");
     });
     it("keeps destructive, moving, KV-backed, edited or unmatched changes manual", () => {
@@ -266,12 +266,12 @@ describe("Worker config change classification (D-143)", () => {
   it("keeps security variables, anything secret-like and data-deleting switches on the manual path", () => {
     expect(edit('ALLOWED_ORIGINS = "https://oyueo-mm.github.io"', 'ALLOWED_ORIGINS = "https://oyueo-mm.github.io,https://evil.example"')).toMatchObject({ kind: "guarded" });
     expect(edit('APP_URL = "https://oyueo-mm.github.io/YachtLab/"', 'APP_URL = "https://evil.example/"')).toMatchObject({ kind: "guarded" });
-    expect(edit('ADMIN_APPROVAL = "two-person"', 'ADMIN_APPROVAL = "single"')).toMatchObject({ kind: "guarded" });
+    expect(edit('ADMIN_APPROVAL = "single-operator"', 'ADMIN_APPROVAL = "single"')).toMatchObject({ kind: "guarded" });
     for (const name of ["DAILY_SECRET_FROM", "AUTH_SECRET", "ADMIN_ACCOUNTS", "CF_API_TOKEN", "SIGNING_KEY", "GOOGLE_CLIENT_ID_URL", "GOOGLE_CLIENT_ID", "FRIEND_RESIDUE_CLEANUP", "ACCOUNT_PURGE", "MATCH_DELETE", "ADMIN_REAUTH"]) {
       expect(edit('SOCIAL_V2 = "off"', `SOCIAL_V2 = "off"\n${name} = "x"`), name).toMatchObject({ kind: "guarded" });
     }
     // a flag change bundled with a security change is still manual
-    expect(configChange(real, real.replace('DAILY = "off"', 'DAILY = "on"').replace('ADMIN_APPROVAL = "two-person"', 'ADMIN_APPROVAL = "x"'))).toMatchObject({ kind: "guarded", vars: ["ADMIN_APPROVAL", "DAILY"] });
+    expect(configChange(real, real.replace('DAILY = "off"', 'DAILY = "on"').replace('ADMIN_APPROVAL = "single-operator"', 'ADMIN_APPROVAL = "x"'))).toMatchObject({ kind: "guarded", vars: ["ADMIN_APPROVAL", "DAILY"] });
   });
   it("fails closed on anything it cannot read strictly", () => {
     for (const [from, to] of [

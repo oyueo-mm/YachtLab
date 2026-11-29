@@ -110,8 +110,24 @@
         "ref": "Owner approved the C5-CORE real payout start (project thread message cmsg_012b5mPN1bhJJ1JNbsYDmRxeWRwTy3rLCB2AHGFWEbpCWu, 2026-11-28 21:07 UTC; amounts adopted in D-104); D-205"
       }
     ],
-    "MAILBOX": [],
-    "ADMIN_WRITES": [],
+    "MAILBOX": [
+      {
+        "value": "on",
+        "status": "proposed",
+        "date": "2026-11-29",
+        "by": "claude",
+        "ref": "Proposed by Claude: Owner ordered admin write activation with the single-operator policy and the activation of the remaining admin-backed features (suggestion board, mailbox, notices) under the existing approval and security policy, after completing the live admin passkey test at the admin-only Worker origin (owner message cmsg_012b5mPN1bhJJ1JNbsYDmRxe41BMurEMEG2WhkPThoSr5v, 2026-11-29T21:52:02Z; D-353/D-451/D-452, ADMIN-2). Member mailbox on (admin-sent notices, rewards and sanction notices only). Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this value"
+      }
+    ],
+    "ADMIN_WRITES": [
+      {
+        "value": "on",
+        "status": "proposed",
+        "date": "2026-11-29",
+        "by": "claude",
+        "ref": "Proposed by Claude: Owner ordered admin write activation with the single-operator policy and the activation of the remaining admin-backed features (suggestion board, mailbox, notices) under the existing approval and security policy, after completing the live admin passkey test at the admin-only Worker origin (owner message cmsg_012b5mPN1bhJJ1JNbsYDmRxe41BMurEMEG2WhkPThoSr5v, 2026-11-29T21:52:02Z; D-353/D-451/D-452, ADMIN-2). Admin writes on with ADMIN_APPROVAL=single-operator (D-112 rules: 10-minute wait after a draft, passkey re-check within 10 minutes, typed confirmation, daily budget, at most 20 individual reward targets); payouts stay inside AR-1. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this value"
+      }
+    ],
     "ADMIN_REWARD_POLICY": [
       {
         "value": "AR-1",
@@ -135,6 +151,24 @@
         "date": "2026-11-29",
         "by": "owner",
         "ref": "Owner adopted guest wallet GW-P3@1 and offline rewards OFF-O2@1 with 180-day guest wallet retention (owner message cmsg_012b5mPN1bhJJ1JNbsYDmRxe9QfmbypkfEaNgkVykEPd6i, 2026-11-29T04:33:53Z; D-231, D-192). Activation only after the independent verification of tickets, replay, farming, duplicate payout, wallet theft, account link and ledger integrity passes"
+      }
+    ],
+    "FEEDBACK_BOARD": [
+      {
+        "value": "on",
+        "status": "proposed",
+        "date": "2026-11-29",
+        "by": "claude",
+        "ref": "Proposed by Claude: Owner ordered admin write activation with the single-operator policy and the activation of the remaining admin-backed features (suggestion board, mailbox, notices) under the existing approval and security policy, after completing the live admin passkey test at the admin-only Worker origin (owner message cmsg_012b5mPN1bhJJ1JNbsYDmRxe41BMurEMEG2WhkPThoSr5v, 2026-11-29T21:52:02Z; D-353/D-451/D-452, ADMIN-2). Member suggestion board and guest bug reports on (rate limited, moderated by admins); adoption rewards only through AR-1 suggestion grants approved by an admin. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this value"
+      }
+    ],
+    "NOTICES": [
+      {
+        "value": "on",
+        "status": "proposed",
+        "date": "2026-11-29",
+        "by": "claude",
+        "ref": "Proposed by Claude: Owner ordered admin write activation with the single-operator policy and the activation of the remaining admin-backed features (suggestion board, mailbox, notices) under the existing approval and security policy, after completing the live admin passkey test at the admin-only Worker origin (owner message cmsg_012b5mPN1bhJJ1JNbsYDmRxe41BMurEMEG2WhkPThoSr5v, 2026-11-29T21:52:02Z; D-353/D-451/D-452, ADMIN-2). Public admin-authored notices on (text only, no HTML). Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this value"
       }
     ]
   }

@@ -30,6 +30,8 @@ const vars = () => ({
   ALLOWED_ORIGINS: ORIGIN, TURN_TIMEOUT_MS: "0", CREATE_PER_MINUTE: "500", JOIN_PER_MINUTE: "500",
   GOOGLE_CLIENT_ID: "test-client", GOOGLE_CLIENT_SECRET: "test-secret", AUTH_SECRET: "s".repeat(40), APP_URL: ORIGIN + "/YachtLab/",
   TEST_OIDC_ISSUER: issuer, ECONOMY: "on", ADMIN_TOKEN: ADMIN,
+  // pinned: this suite checks the coupon form while admin writes are off (production turned them on, ADMIN-2)
+  ADMIN_WRITES: "off",
 });
 
 beforeAll(async () => {

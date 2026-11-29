@@ -226,7 +226,9 @@ describe("INT-1 · one reward page, one redeem form, entry flags off by default"
     expect(worker).toContain('mailbox: !!auth && env.MAILBOX === "on"');
     expect(worker).toContain('notices: env.NOTICES === "on"');
     const toml = readFileSync("worker/wrangler.toml", "utf8");
-    for (const v of ["FEEDBACK_BOARD", "MAILBOX", "NOTICES", "ADMIN_WRITES", "DAILY"]) expect(toml).toMatch(new RegExp(`^${v} = "off"$`, "m"));
+    expect(toml).toMatch(/^DAILY = "off"$/m);
+    // ADMIN-2 (owner 2026-11-29T21:52Z, after the live passkey test): admin writes and the admin-backed entries are on
+    for (const v of ["FEEDBACK_BOARD", "MAILBOX", "NOTICES", "ADMIN_WRITES"]) expect(toml).toMatch(new RegExp(`^${v} = "on"$`, "m"));
     // D-205: the owner approved the C5-CORE payout start; RETENTION is the one entry switch that is on
     expect(toml).toMatch(/^RETENTION = "on"$/m);
   });

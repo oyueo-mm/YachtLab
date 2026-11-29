@@ -26,6 +26,8 @@ beforeAll(async () => {
     ECONOMY: "on",
     ADMIN_ACCOUNTS: `${ids["owner-a"]}:owner,${ids["owner-b"]}:owner,${ids.viewer}:viewer`,
     ADMIN_WRITES: "on",
+    // pinned: this flow checks the two-person path (production uses single-operator, covered in admin-passkey/admin-sec1)
+    ADMIN_APPROVAL: "two-person",
     ADMIN_REWARD_POLICY: "e2e-policy",
     ADMIN_TOKEN: "t".repeat(40),
     ADMIN_TOKEN_ROUTES: "metrics",
