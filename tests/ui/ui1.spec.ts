@@ -411,6 +411,12 @@ test.describe("online (local Worker): mobile quick-match status bar", () => {
       expect(fit.out).toEqual([]);
       expect(fit.pageScroll).toBeLessThanOrEqual(0);
       await shot(page, `after-mobile-bar-rotated-${name}`);
+      // "기다리는 동안 AI 대전" from the sheet folds it back to the bar: the game's roll button is not covered
+      await popup.getByRole("button", { name: /빠른 대전 상태 보기/ }).click();
+      await popup.getByRole("button", { name: "기다리는 동안 AI 대전" }).click();
+      await expect(popup.getByRole("button", { name: /빠른 대전 상태 보기/ })).toHaveAttribute("aria-expanded", "false");
+      await expect(popup.getByRole("button", { name: "기다리는 동안 AI 대전" })).toHaveCount(0);
+      await expect(popup.getByRole("timer", { name: "매칭 경과 시간" })).toBeVisible();
       await popup.getByRole("button", { name: "매칭 취소" }).click();
       await expect(popup).toBeHidden({ timeout: 10_000 });
       expect(await page.evaluate(() => document.documentElement.hasAttribute("data-match-bar"))).toBe(false);

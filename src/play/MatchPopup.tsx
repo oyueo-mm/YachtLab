@@ -264,11 +264,12 @@ export function MatchPopup({ match, onAi, onRoom, offerAfterMs, practicePaused =
             {searching && <p className="ui1-match-note">다른 메뉴를 이용해도 매칭은 계속돼요. 이 탭을 닫으면 매칭이 끝나요.</p>}
             {left !== null && <p className="ui1-match-note">{practicePaused ? "진행 중인 오프라인 AI 대전은 그대로 저장돼요. " : ""}경기는 이미 시작됐어요. 들어가지 않으면 시간 초과로 기권 처리될 수 있어요.</p>}
             <div className="mm-match-actions">
-              {aiOffered && <button type="button" className="secondary" onClick={onAi}>기다리는 동안 AI 대전</button>}
+              {/* Going to another screen from the sheet folds it back to the bar so it does not cover that screen. */}
+              {aiOffered && <button type="button" className="secondary" onClick={() => { setDisplay("minimized"); onAi(); }}>기다리는 동안 AI 대전</button>}
               {phase === "elsewhere" && ext.cancelOther && <button type="button" className="secondary" onClick={ext.cancelOther}>다른 탭의 매칭 취소</button>}
               {phase === "elsewhere" && <button type="button" className="secondary" onClick={match.cancel}>닫기</button>}
               {state.phase === "error" && state.code === "NETWORK" && <button type="button" className="secondary" onClick={match.reconnect}>매칭 다시 확인</button>}
-              {room && savedSeat(room) && <button type="button" className="secondary" onClick={() => onRoom(room)}>진행 중인 경기로 돌아가기</button>}
+              {room && savedSeat(room) && <button type="button" className="secondary" onClick={() => { setDisplay("minimized"); onRoom(room); }}>진행 중인 경기로 돌아가기</button>}
               {state.phase === "error" && !(state.code === "NETWORK") && !(room && savedSeat(room)) && <button type="button" className="secondary" onClick={() => setDisplay("hidden")}>닫기</button>}
             </div>
           </div>
