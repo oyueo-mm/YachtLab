@@ -94,7 +94,7 @@ for (const [w, h] of [[1180, 820], [820, 1180], [1440, 900], [390, 844], [844, 3
     expect(requests.filter((r) => r.path === "/api/me/shop/upgrade")).toHaveLength(0);
 
     await page.goto(`?online-server=${encodeURIComponent(SERVER)}#shop`);
-    await page.getByRole("button", { name: "민트 자세히" }).first().click();
+    await page.getByRole("button", { name: "민트 자세히", exact: true }).first().click();
     await page.getByRole("dialog", { name: "민트 상세" }).getByRole("button", { name: "민트 코인 777으로 구매" }).click();
     const buy = page.getByRole("dialog", { name: "구매할까요?" });
     await centred(page, buy);

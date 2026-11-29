@@ -601,7 +601,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     this.member = new MemberOps(ctx.storage.sql as unknown as MemberSql);
     this.dailyStore = new DailyPlayStore(this.econSql() as unknown as DailySql);
     this.econ = new EconomyStore(this.econSql());
-    // C5: only the approved C5-CORE sources can pay (operator, suggestion, daily content, redeem codes: off)
+    // C5-CORE + AR-1 sources can pay (operator, suggestion, redeem codes need the admin switches; daily content: off)
     this.grants = new RewardGrants(this.econSql(), this.econ);
     this.retention = new RetentionStore(this.econSql(), this.grants);
     this.friends = new FriendStore(this.econSql() as unknown as FriendSql);

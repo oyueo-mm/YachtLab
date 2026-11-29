@@ -34,7 +34,7 @@ test("구매·슬롯·강화·뽑기 요청에 expectedPrice/expectedLevel/confi
   await page.addInitScript((v) => localStorage.setItem("yachtlab.session.v1", v), SESSION);
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#shop`);
   await page.getByRole("tab", { name: /^주사위/ }).click();
-  await page.getByRole("button", { name: "민트 자세히" }).click();
+  await page.getByRole("button", { name: "민트 자세히", exact: true }).click();
   await page.getByRole("dialog", { name: "민트 상세" }).getByRole("button", { name: /민트 코인 \d+으로 구매/ }).click();
   await page.getByRole("dialog", { name: "구매할까요?" }).getByRole("button", { name: "구매", exact: true }).click();
   await expect.poll(() => s.bodies.find((b) => b.path === "/api/me/shop/buy")).toMatchObject({ itemId: "dice.mint", currency: "coins", expectedPrice: 300, configVersion: "M3i-W30@1" });

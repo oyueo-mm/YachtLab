@@ -51,7 +51,7 @@ test("상점·인벤토리 스크린샷", async ({ page }, info) => {
   await page.getByRole("tab", { name: /^주사위/ }).click();
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${OUT}${tag}-shop-dice.png` });
-  await page.getByRole("button", { name: "번개 자세히" }).first().click();
+  await page.getByRole("button", { name: "번개 자세히", exact: true }).first().click();
   await page.waitForTimeout(1200);
   await page.screenshot({ path: `${OUT}${tag}-shop-detail.png` });
   await page.keyboard.press("Escape");

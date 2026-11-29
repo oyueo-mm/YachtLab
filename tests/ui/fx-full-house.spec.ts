@@ -63,7 +63,7 @@ test("상점 보드판 상세: 풀 하우스 연출 미리보기가 실제 게�
   await withMotion(page);
   await page.goto("#shop");
   await page.getByRole("tab", { name: /^보드판/ }).click();
-  await page.getByRole("button", { name: "화산 자세히" }).click();
+  await page.getByRole("button", { name: "화산 자세히", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "화산 상세" });
   const button = dialog.getByRole("button", { name: "풀 하우스 연출" });
   await expect(button).toBeVisible();
@@ -79,7 +79,7 @@ test("상점 보드판 상세: 상단 보너스 연출 미리보기 — 같은 B
   await withMotion(page);
   await page.goto("#shop");
   await page.getByRole("tab", { name: /^보드판/ }).click();
-  await page.getByRole("button", { name: "화산 자세히" }).click();
+  await page.getByRole("button", { name: "화산 자세히", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "화산 상세" });
   await dialog.getByRole("tab", { name: /^Lv\.3/ }).click();
   const button = dialog.getByRole("button", { name: "상단 보너스 연출" });
@@ -95,7 +95,7 @@ test("주사위 상세에는 보드 전용 연출(풀 하우스·상단 보너�
   await withMotion(page);
   await page.goto("#shop");
   await page.getByRole("tab", { name: /^주사위/ }).click();
-  await page.getByRole("button", { name: "황금 자세히" }).click();
+  await page.getByRole("button", { name: "황금 자세히", exact: true }).click();
   const moments = page.getByRole("group", { name: "경기 연출 미리보기" });
   await expect(moments.getByRole("button", { name: "요트 연출" })).toBeVisible();
   await expect(moments.getByRole("button", { name: "풀 하우스 연출" })).toHaveCount(0);

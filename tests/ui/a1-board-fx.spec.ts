@@ -120,7 +120,7 @@ test("상점 보드 상세: Lv.1/2/3 탭이 실제 단계를 그리고, Lv.3을 
   await withMotion(page);
   await page.goto("#shop");
   await page.getByRole("tab", { name: /^보드판/ }).click();
-  await page.getByRole("button", { name: "얼음 자세히" }).click();
+  await page.getByRole("button", { name: "얼음 자세히", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "얼음 상세" });
   await expect(dialog.locator(".board-fx-canvas")).toHaveCount(0);
   await dialog.getByRole("tab", { name: /^Lv\.2/ }).click();

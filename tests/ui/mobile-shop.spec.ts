@@ -27,7 +27,7 @@ const ITEMS = [
 
 async function openDetail(page: Page, tab: string, name: string) {
   await page.locator('[role="tablist"]').filter({ hasText: "주사위" }).first().getByRole("tab", { name: new RegExp("^" + tab) }).click();
-  await page.getByRole("button", { name: `${name} 자세히` }).first().click();
+  await page.getByRole("button", { name: `${name} 자세히`, exact: true }).first().click();
   const dialog = page.getByRole("dialog", { name: `${name} 상세` });
   await expect(dialog).toBeVisible();
   return dialog;
