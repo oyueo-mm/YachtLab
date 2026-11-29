@@ -58,6 +58,7 @@
 - CI: `npm ci`, `npm test`, `npm run build`, Playwright. 필수 체크는 `ci-result`. 실제로 실행하지 않은 시험을 통과로 보고하지 않는다.
 - 검증 담당은 구현 보고서만 믿지 않고 대상 SHA의 실제 코드·CI·재현 시험으로 확인한다.
 - 실서비스 경로(온라인 진입·결과 화면)를 바꾸면 `scripts/online-live-check.ts`도 같이 고친다(LESSONS L-02).
+- 커밋 신원은 세션 기본값(`Claude <noreply@anthropic.com>`)을 쓴다. `git config user.*`를 설정하지 않는다(worktree는 `.git/config`를 공유한다). 임시 저장소에는 `git -c user.email=…`이나 `GIT_AUTHOR_*`를 그 명령에만 준다. push 전 `node scripts/ci/check-commit-authors.mjs origin/main..HEAD`. PR CI가 허용 목록 밖 이메일을 막는다(D-228, LESSONS L-10).
 
 ## 6. AI 연구 규칙 (연구 재개 시)
 
