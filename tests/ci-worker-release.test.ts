@@ -1006,8 +1006,10 @@ describe("release step annotation match (INT-1 run 46181152673)", () => {
     const bare = mkdtempSync(join(tmpdir(), "yl-deploy-origin-")); execFileSync("git", ["init", "-q", "--bare"], { cwd: bare });
     sh("remote", "add", "origin", bare); sh("push", "-q", "origin", "main");
     mkdirSync(join(dir, "node_modules/.bin"), { recursive: true });
-    writeFileSync(join(dir, "node_modules/.bin/wrangler"), "#!/bin/sh\ntouch wrote\nexit 0\n", { mode: 0o755 });
+    writeFileSync(join(dir, "node_modules/.bin/wrangler"), "#!/bin/sh\ntouch wrote\necho \"$@\" >> args.txt\nexit 0\n", { mode: 0o755 });
     writeFileSync(join(dir, "bundle.js"), "export default {};\n");
+    mkdirSync(join(dir, "worker"), { recursive: true });
+    writeFileSync(join(dir, "worker/wrangler.toml"), 'name = "yachtlab-online"\n\n[[durable_objects.bindings]]\nname = "ROOMS"\nclass_name = "YachtRoom"\n\n[vars]\nADMIN_WRITES = "on"\nMAILBOX = "on"\n');
     return { dir, head, sha: createHash("sha256").update(readFileSync(join(dir, "bundle.js"))).digest("hex") };
   }
   const preload = (reported: string, first = "old", second: boolean | "bad" = true, pages = "abcdef1-x") => `data:text/javascript,${encodeURIComponent(`
@@ -1016,13 +1018,14 @@ describe("release step annotation match (INT-1 run 46181152673)", () => {
     globalThis.fetch = async (url) => {
       const u = String(url);
       const body = u.includes("/deployments") && ${JSON.stringify(second)} === "bad" && n > 0 ? { success: false } : u.includes("/deployments") ? (n++ === 0 || ${second} === false ? dep("11111111-1111-4111-8111-111111111111", "692e00a4-0000-4000-8000-000000000000", ${JSON.stringify(first)}) : dep("a466a37a-c7d5-4438-af9c-e82c33049750", "f61d242a-7878-4956-89b2-65a906862445", ${JSON.stringify(reported)}))
+        : u.includes("/versions/") ? (process.env.FAKE_BINDINGS === "unreadable" ? { success: false } : { success: true, result: { resources: { bindings: process.env.FAKE_BINDINGS ? JSON.parse(process.env.FAKE_BINDINGS) : [{ type: "secret_text", name: "ADMIN_ACCOUNTS" }, { type: "plain_text", name: "ADMIN_WRITES", text: "off" }, { type: "plain_text", name: "MAILBOX", text: "off" }, { type: "durable_object_namespace", name: "ROOMS", class_name: "YachtRoom", namespace_id: "x" }] } } })
         : u.includes("version.json") ? { build: ${JSON.stringify(pages)} }
         : u.endsWith("/healthz") ? { ok: true }
         : u.endsWith("/api/features") ? { signIn: true, economy: true }
         : u.endsWith("/api/auth/config") ? { google: true } : null;
       return new Response(JSON.stringify(body), { status: body ? 200 : 404 });
     };`)}`;
-  const release = (reported: (message: string) => string, first?: (head: string) => string, second: boolean | "bad" = true, offMain: false | "off" | "behind" = false) => {
+  const release = (reported: (message: string) => string, first?: (head: string) => string, second: boolean | "bad" = true, offMain: false | "off" | "behind" = false, bindings?: string) => {
     const { dir, head: tip, sha } = setup();
     let head = tip;
     if (offMain) {
@@ -1034,11 +1037,42 @@ describe("release step annotation match (INT-1 run 46181152673)", () => {
     const message = `git:${head.slice(0, 16)} r:46181152673/1`;
     const out = spawnSync(process.execPath, ["--import", preload(reported(message), first ? first(head) : "old", second, `${head.slice(0, 7)}-x`), DEPLOY], {
       cwd: dir, encoding: "utf8",
-      env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: "0".repeat(32), CLOUDFLARE_API_TOKEN: "t", GITHUB_SHA: head, GITHUB_RUN_ID: "46181152673", GITHUB_RUN_ATTEMPT: "1", PAGES_BUILD: `${head.slice(0, 7)}-x`, EXPECTED_WORKER_VERSION: "692e00a4-0000-4000-8000-000000000000", WORKER_BUNDLE: join(dir, "bundle.js"), WORKER_BUNDLE_SHA256: sha, GITHUB_STEP_SUMMARY: join(dir, "summary.md"), RELEASE_RECORD: join(dir, "record.json"), YL_RETRY_MS: "1", YL_SETTLE_MS: "1", YL_RECHECK_MS: "1" },
+      env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: "0".repeat(32), CLOUDFLARE_API_TOKEN: "t", GITHUB_SHA: head, GITHUB_RUN_ID: "46181152673", GITHUB_RUN_ATTEMPT: "1", PAGES_BUILD: `${head.slice(0, 7)}-x`, EXPECTED_WORKER_VERSION: "692e00a4-0000-4000-8000-000000000000", WORKER_BUNDLE: join(dir, "bundle.js"), WORKER_BUNDLE_SHA256: sha, GITHUB_STEP_SUMMARY: join(dir, "summary.md"), RELEASE_RECORD: join(dir, "record.json"), YL_RETRY_MS: "1", YL_SETTLE_MS: "1", YL_RECHECK_MS: "1", ...(bindings ? { FAKE_BINDINGS: bindings } : {}) },
     });
-    const recordFile = join(dir, "record.json");
-    return { code: out.status, text: out.stdout + out.stderr, wrote: existsSync(join(dir, "wrote")), record: existsSync(recordFile) ? JSON.parse(readFileSync(recordFile, "utf8")) : null };
+    const recordFile = join(dir, "record.json"), argsFile = join(dir, "args.txt");
+    return { code: out.status, text: out.stdout + out.stderr, wrote: existsSync(join(dir, "wrote")), args: existsSync(argsFile) ? readFileSync(argsFile, "utf8") : "", record: existsSync(recordFile) ? JSON.parse(readFileSync(recordFile, "utf8")) : null };
   };
+  it("D-460: a dashboard-made active version (secret change) is checked read-only and released without --strict", () => {
+    const out = release((m) => m);
+    expect(out.code, out.text).toBe(0);
+    expect(out.args).toContain("deploy");
+    expect(out.args).toContain("--keep-vars");
+    expect(out.args).not.toContain("--strict");
+    expect(out.record).toMatchObject({ outcome: "released", dashboardChecked: true });
+  });
+  it("D-460: a pipeline-made active version keeps wrangler --strict", () => {
+    const out = release((m) => m, () => "git:0123456789abcdef r:1/1");
+    expect(out.args).toContain("--strict");
+    expect(out.record?.dashboardChecked).toBeUndefined();
+  });
+  it("D-460: a dashboard binding outside the reviewed config stops the release before any write (names only)", () => {
+    for (const extra of [
+      { type: "plain_text", name: "ADMIN_PASSKEY_ENROLL", text: "do-not-print-this-value" }, // a secret saved as Text
+      { type: "kv_namespace", name: "CACHE", namespace_id: "k" },
+      { type: "durable_object_namespace", name: "ROOMS", class_name: "Other" },
+    ]) {
+      const out = release((m) => m, undefined, true, false, JSON.stringify([{ type: "secret_text", name: "ADMIN_ACCOUNTS" }, extra]));
+      expect(out.code).not.toBe(0);
+      expect(out.wrote).toBe(false);
+      expect(out.text).toContain(`${extra.type}:${extra.name}`);
+      expect(out.text).not.toContain("do-not-print-this-value");
+      expect(out.record).toMatchObject({ outcome: "refused" });
+    }
+    const unreadable = release((m) => m, undefined, true, false, "unreadable");
+    expect(unreadable.code).not.toBe(0);
+    expect(unreadable.wrote).toBe(false);
+    expect(unreadable.text).toContain("Could not read the active version's bindings");
+  });
   it("matches its own short message, exactly or truncated, and records the deployment", () => {
     for (const reported of [(m: string) => m, (m: string) => m.slice(0, 30)]) {
       const out = release(reported);
