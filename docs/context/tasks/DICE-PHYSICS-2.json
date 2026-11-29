@@ -7,8 +7,10 @@
   "status": "in_progress",
   "thread": "Fix dice vanishing and weak bounces",
   "branch": "claude/project-thread-imdf13",
-  "prs": [],
-  "head": null,
+  "prs": [
+    237
+  ],
+  "head": "3144388",
   "last_success_step": "300판×6보드 시뮬레이션 비교, impulse2 채택, 전후 브라우저 녹화(에뮬레이션), 단위 시험 통과",
   "tests": [
     {
@@ -69,5 +71,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T23:07:24Z"
+  "updated_at": "2026-11-29T23:27:49Z"
 }
