@@ -464,8 +464,14 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
   // receipt settles, so a rematch in the same room shows the server's balance without going home.
   useAccountRefreshAfterMatch(server, view?.matchId ?? null, finished && !!me);
   const screenVisible = useContext(ActivityVisible);
-  // A3 0-point notice: only my own seat in a 1:1 match; reconnect/resync catch-up is ignored (syncKey).
-  const [zeroNotice, clearZero] = useZeroScoreNotice(players.length === 2 ? game.cards : [], (seat) => (me && seat === meIndex ? {} : null), syncKey);
+  // A3 0-point notice — NEXT-2 §6: every player's 0-point record (mine, the opponent's, the server AI's,
+  // larger rooms), told apart by name and table colour; reconnect/resync catch-up is ignored (syncKey).
+  const [zeroNotice, clearZero] = useZeroScoreNotice(
+    players.map((x) => x.card),
+    (seat) => (me && seat === meIndex ? { tone: "me" } : { who: players[seat]?.name, tone: toneOf(seat, false, meIndex) }),
+    syncKey,
+  );
+  const zeroToast = <ZeroScoreToast notice={zeroNotice} onDone={clearZero} />;
 
 
   if (!seat) return null;
@@ -654,6 +660,7 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
     return (
       <>
         <MultiTable
+          zero={zeroToast}
           view={view}
           code={code}
           me={me?.playerId ?? ""}
@@ -733,7 +740,7 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
             {...gesture}
           >
             <Celebrate value={celebration} />
-            <ZeroScoreToast notice={zeroNotice} onDone={clearZero} />
+            {zeroToast}
             <BonusMoments scope={view.matchId} players={players.map((x) => ({ id: x.playerId, name: x.name, card: x.card, mine: x.playerId === me?.playerId, look: looks[x.playerId] }))} />
             <BoardFx itemId={stage.look?.board} level={stage.look?.boardLv ?? 1} host={boardRef} />
             <SynergyFx dice={stage.look?.dice} board={stage.look?.board} level={Math.min(stage.look?.diceLv ?? 1, stage.look?.boardLv ?? 1)} host={boardRef} />

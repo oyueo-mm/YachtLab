@@ -30,8 +30,12 @@ export type Scene = {
   /** Lv.3 reaction at (x, y); `s` = strength 0.25 … 1.3 (≈ impact speed / 14). */
   hit(x: number, y: number, s: number, kind: HitKind): void;
   /** Big moments (large straight / yacht / win): the scene answers across the board. */
-  big?(kind: "straight" | "yacht" | "win"): void;
+  big?(kind: "straight" | "full" | "bonus" | "yacht" | "win"): void;
   roll?(): void;
+  /** Board level in force (set by the layer). */
+  level?: number;
+  /** The scene also wants dice movement and collisions at Lv.2 (drawn as environment, not Lv.3 reactions). */
+  lv2Hits?: boolean;
   /** True while a Lv.3 reaction is still animating (the layer then draws at full rate). */
   busy(): boolean;
 };
@@ -74,7 +78,22 @@ abstract class Base implements Scene {
     this.react(x, y, s, kind);
   }
   protected abstract react(x: number, y: number, s: number, kind: HitKind): void;
-  big(kind: "straight" | "yacht" | "win") {
+  big(kind: "straight" | "full" | "bonus" | "yacht" | "win") {
+    if (kind === "bonus") {
+      // Upper bonus (FX-2 §5.1): six answers climbing the board, one per upper row (aces → sixes),
+      // then a last one at the top — each board in its own reaction.
+      for (let i = 0; i < 6; i++) setTimeout(() => this.react(this.w * (0.3 + 0.08 * i), this.h * (0.85 - 0.12 * i), 0.55 + 0.08 * i, "land"), i * 90);
+      setTimeout(() => this.react(this.w * 0.5, this.h * 0.18, 1.1, "land"), 620);
+      return;
+    }
+    if (kind === "full") {
+      // Full house (NEXT-2 §5): the triple's side and the pair's side answer, then the two meet in the middle
+      // — each board in its own reaction (lava flows, light bands, ripples…), softer than a straight.
+      this.react(this.w * 0.26, this.h * 0.5, 0.75, "land");
+      this.react(this.w * 0.74, this.h * 0.5, 0.6, "land");
+      setTimeout(() => this.react(this.w * 0.5, this.h * 0.5, 0.95, "land"), 280);
+      return;
+    }
     const n = kind === "straight" ? 3 : 5;
     for (let i = 0; i < n; i++) this.react(this.w * (0.15 + (0.7 * i) / (n - 1)), this.h * (0.4 + 0.22 * Math.sin(i * 2.1)), 1.2, "land");
   }
@@ -1276,33 +1295,78 @@ class Forest extends Base {
 }
 
 class Volcano extends Base {
+  /**
+   * FX-2 §5.2 volcano. Lv.1 (CSS only): basalt, faintly glowing cracks, slow heat, a few embers.
+   * Lv.2: lava flows in the veins, embers and ash rise, and the dice stir it — a roll and every collision
+   *       heat the veins near them (dynamic heat), with a local glow, embers and ash (no cracks).
+   * Lv.3: collisions crack the crust; the crack light spreads out from the hit point along the cracks,
+   *       flashes white-hot and cools to dark rock. Big moments are eruptions of their own kind
+   *       (straight = a lava river, full = two flows meeting, bonus = a rising column, yacht = an eruption,
+   *       win = several eruptions and falling ash). Kept under the dice; pips stay on dark rock.
+   */
+  lv2Hits = true;
+  level = 2;
   private veins: number[][] = [];
   private sparks: number[][] = [];
+  /** ash flakes: x, y, vx, vy, age, life, size */
+  private ash: number[][] = [];
+  /** per-vein heat 0 … 1 added by the dice, decaying back to the resting glow */
+  private heat: number[] = [];
+  private stir = 0;
   protected build() {
     const r = rng(37);
     this.veins = Array.from({ length: 6 }, () => jagged(r, r() * this.w, r() * this.h, r() * 6.28, 80 + r() * 90, 10, 0.9));
+    this.heat = this.veins.map(() => 0);
+  }
+  private nearVeins(x: number, y: number, s: number) {
+    const reach = 60 + 60 * s;
+    this.veins.forEach((pts, i) => {
+      let best = Infinity;
+      for (let j = 0; j < pts.length; j += 2) best = Math.min(best, Math.hypot(pts[j] - x, pts[j + 1] - y));
+      if (best < reach) this.heat[i] = Math.min(1, this.heat[i] + s * (1 - best / reach));
+    });
+  }
+  private ember(x: number, y: number, s: number, n: number) {
+    for (let i = 0; i < Math.round(n * this.budget); i++) {
+      const a = this.r() * 6.28, v = 30 + 70 * s * this.r();
+      this.sparks.push([x, y, Math.cos(a) * v, -50 - 90 * s * this.r(), 0, 0.5 + 0.4 * this.r()]);
+    }
+  }
+  private puff(x: number, y: number, n: number) {
+    for (let i = 0; i < Math.round(n * this.budget); i++) this.ash.push([x + (this.r() - 0.5) * 20, y, (this.r() - 0.5) * 14, -14 - 16 * this.r(), 0, 1.6 + this.r(), 1 + this.r() * 1.6]);
+    if (this.ash.length > 60) this.ash.splice(0, this.ash.length - 60);
+  }
+  roll() {
+    // a throw stirs the whole bed: every vein warms a little
+    this.stir = 1;
+    this.heat = this.heat.map((v) => Math.min(1, v + 0.25));
   }
   ambient(g: CanvasRenderingContext2D, t: number, dt: number) {
     const { w, h } = this;
     g.save();
     g.globalCompositeOperation = "lighter";
     g.lineJoin = "round";
-    // lava flowing in the cracks: a moving dash pattern over a dim glow, breathing
+    this.stir = Math.max(0, this.stir - dt * 0.8);
+    this.heat = this.heat.map((v) => Math.max(0, v - dt * 0.35));
+    // lava flowing in the cracks: a moving dash pattern over a dim glow, breathing; hot veins run faster and brighter
     this.veins.forEach((pts, i) => {
+      const hot = this.heat[i];
       g.strokeStyle = "#ff6a1a";
-      g.globalAlpha = 0.12 + 0.06 * Math.sin(t * 0.9 + i);
-      g.lineWidth = 4;
+      g.globalAlpha = 0.12 + 0.06 * Math.sin(t * 0.9 + i) + 0.3 * hot;
+      g.lineWidth = 4 + 3 * hot;
       strokePts(g, pts);
-      g.strokeStyle = "#ffb067";
-      g.globalAlpha = 0.45;
-      g.lineWidth = 1.4;
+      g.strokeStyle = hot > 0.5 ? "#ffe2a8" : "#ffb067";
+      g.globalAlpha = 0.45 + 0.4 * hot;
+      g.lineWidth = 1.4 + hot;
       g.setLineDash([6, 14]);
-      g.lineDashOffset = -t * 18 - i * 7;
+      g.lineDashOffset = -t * (18 + 30 * hot) - i * 7;
       strokePts(g, pts);
       g.setLineDash([]);
     });
-    soft(g, w / 2, h * 1.05, h * 0.5, "#ff6a1a", 0.08 + 0.04 * Math.sin(t * 0.6), w * 0.6);
-    if (this.r() < 0.06 * this.budget) this.sparks.push([this.r() * w, h + 2, (this.r() - 0.5) * 20, -30 - 20 * this.r(), 0, 2]);
+    soft(g, w / 2, h * 1.05, h * 0.5, "#ff6a1a", 0.08 + 0.04 * Math.sin(t * 0.6) + 0.08 * this.stir, w * 0.6);
+    // rising embers and ash from the bottom edge
+    if (this.r() < (0.06 + 0.1 * this.stir) * this.budget) this.sparks.push([this.r() * w, h + 2, (this.r() - 0.5) * 20, -30 - 20 * this.r(), 0, 2]);
+    if (this.r() < 0.03 * this.budget) this.puff(this.r() * w, h + 4, 1);
     this.sparks = this.sparks.filter((p) => (p[4] += dt) < p[5]);
     for (const p of this.sparks) {
       p[3] += (p[5] < 1 ? 220 : -4) * dt;
@@ -1310,11 +1374,28 @@ class Volcano extends Base {
       p[1] += p[3] * dt;
       soft(g, p[0], p[1], 3, "#ffb067", 0.9 * (1 - p[4] / p[5]));
     }
-    // Lv.3: crack networks that glow white-hot and cool to dark rock
+    // local heat glows where the dice hit (Lv.2 and Lv.3)
     this.each((d, age, k) => {
+      if (d.k !== "heat") return;
+      const f = 1 - k;
+      soft(g, d.x, d.y, (22 + 30 * d.s) * (0.7 + 0.3 * f), k < 0.15 ? "#ffe2a8" : "#ff6a1a", 0.5 * f * d.s);
+    });
+    g.globalCompositeOperation = "source-over";
+    this.ash = this.ash.filter((p) => (p[4] += dt) < p[5]);
+    g.fillStyle = "#8a7d74";
+    for (const p of this.ash) {
+      p[0] += (p[2] + Math.sin(t * 2 + p[6] * 5) * 6) * dt;
+      p[1] += p[3] * dt;
+      g.globalAlpha = 0.45 * Math.sin(Math.PI * (p[4] / p[5]));
+      g.fillRect(p[0], p[1], p[6], p[6]);
+    }
+    g.globalCompositeOperation = "lighter";
+    // Lv.3: crack networks — light spreads out from the hit along the cracks, flashes white-hot, then cools to dark rock
+    this.each((d, age, k) => {
+      if (d.k !== "crack" && d.k !== "erupt") return;
       const heat = Math.max(0, 1 - k * 1.25);
       const color = heat > 0.75 ? "#ffe2a8" : heat > 0.4 ? "#ffb067" : heat > 0 ? "#ff6a1a" : "#3a1d14";
-      const reveal = Math.min(1, age / 0.3);
+      const reveal = Math.min(1, age / (d.k === "erupt" ? 0.5 : 0.3));
       if (heat > 0 && this.quality.glow) {
         g.strokeStyle = "#ff6a1a";
         g.lineWidth = 5 * heat + 1;
@@ -1327,24 +1408,79 @@ class Volcano extends Base {
       g.globalAlpha = heat > 0 ? 0.9 : 0.5 * (1 - k) * 4;
       for (const pts of d.data!) strokePts(g, pts, reveal);
       g.globalCompositeOperation = "lighter";
+      // the spreading front: a bright bead at the tip of each crack while it opens
+      if (reveal < 1) for (const pts of d.data!) {
+        const j = Math.max(0, Math.min(pts.length - 2, (Math.floor((pts.length / 2 - 1) * reveal) * 2)));
+        soft(g, pts[j], pts[j + 1], 6, "#ffe2a8", 0.9);
+      }
+      // flash at the source, then cooling
+      if (k < 0.25) soft(g, d.x, d.y, 26 * d.s * (1 + k * 2), "#fff1d0", 0.7 * (1 - k * 4));
     });
     g.restore();
   }
-  protected react(x: number, y: number, s: number) {
+  protected react(x: number, y: number, s: number, kind: HitKind = "impact") {
+    // Lv.2: the dice stir the lava — the veins near the hit heat up, a glow, embers, a little ash (no cracks)
+    this.nearVeins(x, y, s);
+    if (kind === "land" || s > 0.35) this.add("heat", x, y, 0.9 + 0.4 * s, Math.min(1, s));
+    this.ember(x, y, s, this.level >= 3 ? 4 + 8 * s : 2 + 4 * s);
+    if (s > 0.5) this.puff(x, y, 2);
+    if (this.level < 3) return;
+    // Lv.3: real hits crack the crust (at most 5 live crack networks)
     const r = rng((x * 3 + y * 11) | 0);
-    // a weak bump only throws sparks; real hits crack the crust (at most 5 live crack networks)
     if (s > 0.4) {
       const n = 3 + Math.round(2 * s);
-      if (this.things.length >= 5) this.things.shift();
+      if (this.things.filter((t) => t.k === "crack").length >= 5) this.things.splice(this.things.findIndex((t) => t.k === "crack"), 1);
       this.add("crack", x, y, 2.4, s, Array.from({ length: n }, (_, i) => jagged(r, x, y, (i / n) * 6.28 + r() * 0.5, 12 + 30 * s, 6, 0.7)));
     }
-    for (let i = 0; i < Math.round((4 + 8 * s) * this.budget); i++) {
-      const a = this.r() * 6.28, v = 40 + 80 * s * this.r();
-      this.sparks.push([x, y, Math.cos(a) * v, -60 - 100 * s * this.r(), 0, 0.5 + 0.3 * this.r()]);
+  }
+  /** A vent: a long radial crack burst, a column of embers and ash. */
+  private erupt(x: number, y: number, s: number, up = 1) {
+    const r = rng((x * 7 + y * 13) | 0);
+    const n = 6 + Math.round(3 * s);
+    this.add("erupt", x, y, 3, s, Array.from({ length: n }, (_, i) => jagged(r, x, y, (i / n) * 6.28 + r() * 0.4, 30 + 50 * s, 8, 0.8)));
+    this.add("heat", x, y, 1.6, 1);
+    for (let i = 0; i < Math.round((14 + 10 * s) * this.budget); i++) this.sparks.push([x + (this.r() - 0.5) * 10, y, (this.r() - 0.5) * 60, -(140 + 160 * this.r()) * up, 0, 0.7 + 0.5 * this.r()]);
+    this.puff(x, y, 6);
+    this.nearVeins(x, y, 1.2);
+  }
+  /** A flow along a path of points: heat beads following one after another. */
+  private flow(pts: number[], s: number, delay = 0) {
+    for (let i = 0; i < pts.length; i += 2) setTimeout(() => (this.add("heat", pts[i], pts[i + 1], 1.2, s), this.nearVeins(pts[i], pts[i + 1], s * 0.6)), delay + i * 35);
+  }
+  big(kind: "straight" | "full" | "bonus" | "yacht" | "win") {
+    const { w, h } = this;
+    if (this.level < 3) return super.big(kind);
+    if (kind === "straight") {
+      // a lava river crossing the board left to right
+      const pts: number[] = [];
+      for (let i = 0; i <= 10; i++) pts.push(w * (0.08 + 0.084 * i), h * (0.55 + 0.12 * Math.sin(i * 0.9)));
+      this.flow(pts, 0.9);
+    } else if (kind === "full") {
+      // two flows (the triple's side and the pair's side) meet in the middle and flare
+      const a: number[] = [], b: number[] = [];
+      for (let i = 0; i <= 5; i++) a.push(w * (0.1 + 0.08 * i), h * (0.4 + 0.02 * i)), b.push(w * (0.9 - 0.08 * i), h * (0.62 - 0.02 * i));
+      this.flow(a, 0.8);
+      this.flow(b, 0.65);
+      setTimeout(() => this.erupt(w * 0.5, h * 0.5, 0.7), 380);
+    } else if (kind === "bonus") {
+      // a column rising from the bottom to the top
+      for (let i = 0; i < 7; i++) setTimeout(() => (this.add("heat", w * 0.5, h * (0.92 - 0.12 * i), 1.1, 0.8), this.ember(w * 0.5, h * (0.92 - 0.12 * i), 0.8, 3)), i * 90);
+      setTimeout(() => this.erupt(w * 0.5, h * 0.16, 0.9), 640);
+    } else if (kind === "yacht") {
+      // the eruption: a big vent in the centre, cracks running to every vein
+      this.erupt(w * 0.5, h * 0.55, 1.3);
+      this.heat = this.heat.map(() => 1);
+    } else {
+      // win: several vents one after another, then ash falls across the board
+      [[0.22, 0.45], [0.78, 0.4], [0.5, 0.62]].forEach(([fx, fy], i) => setTimeout(() => this.erupt(w * fx, h * fy, 1.1), i * 260));
+      setTimeout(() => {
+        for (let i = 0; i < Math.round(30 * this.budget); i++) this.ash.push([this.r() * w, -4 - this.r() * 20, (this.r() - 0.5) * 10, 14 + 12 * this.r(), 0, 2.4 + this.r(), 1 + this.r() * 2]);
+      }, 700);
+      this.heat = this.heat.map(() => 1);
     }
   }
   busy() {
-    return super.busy() || this.sparks.length > 8;
+    return super.busy() || this.sparks.length > 8 || this.ash.length > 12;
   }
 }
 

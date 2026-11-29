@@ -7,8 +7,11 @@ import { useEffect, useRef, useState } from "react";
 import type { Card } from "../engine";
 import { zeroScored, zeroScoreNotice, type ZeroScoreNotice } from "./zero-score";
 
-/** watch(i): 그 좌석의 0점을 알릴지, 알린다면 이름(여러 사람이 한 기기에서 할 때). null이면 알리지 않음. */
-export function useZeroScoreNotice(cards: readonly Card[], watch: (seat: number) => { who?: string } | null, sync: unknown = 0) {
+/**
+ * watch(i): 그 좌석의 0점을 알릴지, 알린다면 이름(내 기록이 아닐 때)과 플레이어 색(tone). null이면 알리지 않음.
+ * NEXT-2 §6: 상대(AI·온라인·다인전) 0점도 내 0점과 같은 알림을 쓰고, 이름과 색으로만 구분한다.
+ */
+export function useZeroScoreNotice(cards: readonly Card[], watch: (seat: number) => { who?: string; tone?: string } | null, sync: unknown = 0) {
   const previous = useRef<{ cards: readonly Card[]; sync: unknown }>({ cards, sync });
   const [notice, setNotice] = useState<ZeroScoreNotice | null>(null);
   const counter = useRef(0);
@@ -31,7 +34,7 @@ export function useZeroScoreNotice(cards: readonly Card[], watch: (seat: number)
       const target = watchRef.current(seat);
       if (!target) return;
       const category = zeroScored(before.cards[seat] ?? {}, card);
-      if (category) setNotice(zeroScoreNotice(category, card, `${category}-${seat}-${++counter.current}`, target.who));
+      if (category) setNotice(zeroScoreNotice(category, card, `${category}-${seat}-${++counter.current}`, target.who, target.tone));
     });
   }, [cards, sync]);
   return [notice, () => setNotice(null)] as const;

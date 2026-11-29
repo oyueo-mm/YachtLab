@@ -10,7 +10,7 @@ import { diceRenderer, useSettings, type DiceRenderer } from "./settings";
 import { endScoreFx, getScoreFx, useScoreFx, type ScoreFx } from "./score-fx";
 import { beginDiceMotion } from "./dice-motion";
 import { DieIcon } from "./Dice";
-import { StraightFlash, YachtFlash } from "./yacht-moment";
+import { FullHouseFlash, StraightFlash, YachtFlash } from "./yacht-moment";
 import { diceMaterialSpec } from "./dice3d/dice-material";
 
 const TABLE_TIMEOUT_MS = 12_000;
@@ -126,6 +126,7 @@ export function DiceArea({ forceRenderer, onRendererReady, colors = null, materi
         <ScoreFxLabel fx={fx} />
         {props.animate && moments && <YachtFlash soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} />}
         {props.animate && moments && <StraightFlash soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} />}
+        {props.animate && moments && <FullHouseFlash soundEnabled={soundEnabled} />}
       </>
     );
   // Fallback row: plain 2.5D (or none) — the old 3D overlay is not used in games anymore.
@@ -143,6 +144,7 @@ export function DiceArea({ forceRenderer, onRendererReady, colors = null, materi
       <ScoreFxLabel fx={fx} />
       {props.animate && moments && <YachtFlash soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} />}
       {props.animate && moments && <StraightFlash soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} />}
+        {props.animate && moments && <FullHouseFlash soundEnabled={soundEnabled} />}
     </>
   );
 }

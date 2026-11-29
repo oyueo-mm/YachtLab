@@ -240,7 +240,7 @@ export default function HumanGame({
   const diceSeat = momentOwner !== null && state.rolls === 0 ? Number(momentOwner) : state.player;
   const outcome = state.done ? (state.winner === "draw" ? "draw" : state.winner === humanSeat ? "win" : "lose") : null;
   const celebration = useGameSounds(state.cards, state.done, outcome);
-  const [zeroNotice, clearZero] = useZeroScoreNotice(state.cards, (seat) => (seat === humanSeat ? {} : null), record.current.metadata.id);
+  const [zeroNotice, clearZero] = useZeroScoreNotice(state.cards, (seat) => (seat === humanSeat ? { tone: "me" } : { who: labels[seat], tone: "opp" }), record.current.metadata.id);
   const recordScore = (category: Category) => {
     if (!can || state.rolls === 0 || state.cards[humanSeat][category] !== undefined) return;
     act({ type: "score", category });

@@ -25,7 +25,7 @@ export function ZeroScoreToast({ notice, onDone, sound = false, motion }: { noti
   }, [notice?.key]);
   if (!notice) return null;
   return (
-    <div className="a3-zero-toast" key={notice.key} role="status" aria-live="polite" data-motion={motion ?? motionLevel()}>
+    <div className="a3-zero-toast" key={notice.key} role="status" aria-live="polite" data-motion={motion ?? motionLevel()} data-tone={notice.tone}>
       <MinusCircle size={18} aria-hidden="true" />
       <span><b>{notice.title}</b>{notice.detail && <small>{notice.detail}</small>}</span>
     </div>

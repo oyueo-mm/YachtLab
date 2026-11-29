@@ -217,6 +217,8 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
           </button>
           <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("yacht")}>요트 연출</button>
           <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("straight")}>라지 스트레이트 연출</button>
+          {boardItem && <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("full")}>풀 하우스 연출</button>}
+          {boardItem && <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("bonus")}>상단 보너스 연출</button>}
           <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("win")}>승리 연출</button>
         </div>
         {collection && (
