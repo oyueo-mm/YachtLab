@@ -28,12 +28,20 @@ export function TermHelp({ term, solo, className = "" }: { term: Term; solo: boo
       const left = Math.min(vw - width - 8, Math.max(8, b.left + b.width / 2 - width / 2));
       const below = b.bottom + 6;
       const top = below + h + 8 <= vh ? below : Math.max(8, b.top - 6 - h);
-      setPlace({ left, top, width });
+      // never past the bottom edge (a very tall bubble scrolls inside itself: max-height in edu.css)
+      setPlace({ left, top: Math.max(8, Math.min(top, vh - h - 8)), width });
     };
     update();
+    // The first pass measures before the bubble has its final width; measure again once it is laid out
+    // and whenever its size changes (text wrap, font load).
+    const frame = window.requestAnimationFrame(update);
+    const watch = typeof ResizeObserver === "function" && pop.current ? new ResizeObserver(update) : null;
+    if (watch && pop.current) watch.observe(pop.current);
     window.addEventListener("resize", update);
     window.addEventListener("scroll", update, true);
     return () => {
+      window.cancelAnimationFrame(frame);
+      watch?.disconnect();
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
     };
@@ -68,7 +76,7 @@ export function TermHelp({ term, solo, className = "" }: { term: Term; solo: boo
       onMouseEnter={() => { if (!open && fine()) setOpen("hover"); }}
       onClick={(e) => { e.stopPropagation(); setOpen(open === "pinned" ? false : "pinned"); }}>?</button>
     {open && <div ref={pop} id={id} role="tooltip" className="term-help-pop" data-term={term}
-      style={place ? { left: place.left, top: place.top, width: place.width } : { visibility: "hidden" }}>
+      style={place ? { left: place.left, top: place.top, width: place.width } : { visibility: "hidden", width: Math.min(300, window.innerWidth - 16) }}>
       <strong>{title}</strong>
       {body.map((p, i) => <p key={i}>{p}</p>)}
     </div>}

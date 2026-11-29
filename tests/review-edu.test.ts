@@ -27,6 +27,13 @@ describe("REVIEW-2 §9 review tutorial plan", () => {
     expect(TOUR_KEY).not.toBe("yachtlab.coach.v1");
   });
 
+  it("keeps done when a later replay is skipped", () => {
+    const store = memory();
+    saveTourState("solo", "done", store);
+    saveTourState("solo", "skipped", store);
+    expect(readTourState(store)).toEqual({ solo: "done" });
+  });
+
   it("survives broken or unavailable storage", () => {
     expect(readTourState({ getItem: () => "{oops" })).toEqual({});
     expect(readTourState({ getItem: () => { throw new Error("denied"); } })).toEqual({});

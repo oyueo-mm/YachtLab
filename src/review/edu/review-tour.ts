@@ -26,7 +26,10 @@ export function readTourState(storage: Pick<Storage, "getItem"> | undefined = sa
 }
 export function saveTourState(kind: ReviewKind, result: "done" | "skipped", storage: Pick<Storage, "getItem" | "setItem"> | undefined = safeStorage()) {
   try {
-    storage?.setItem(TOUR_KEY, JSON.stringify({ ...readTourState(storage), [kind]: result }));
+    const before = readTourState(storage);
+    // Skipping a replay (사용법) does not undo having seen the whole tour once.
+    if (before[kind] === "done" && result === "skipped") return;
+    storage?.setItem(TOUR_KEY, JSON.stringify({ ...before, [kind]: result }));
   } catch {
     /* private mode / quota: the tour may show again next time, nothing else breaks */
   }

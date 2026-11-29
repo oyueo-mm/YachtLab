@@ -186,7 +186,13 @@ export function Coach({ steps, open, onClose, label, blocker = "dialog[open]", s
     else if (above >= 12) [top, left] = [above, centred];
     else if (right + cardW + 12 <= vw) [top, left] = [besideTop, right];
     else if (leftSide >= 12) [top, left] = [besideTop, leftSide];
-    else [top, left] = [vh - cardH - 12, vw - cardW - 12];
+    else {
+      // No free side (short landscape phones): of the four corners, take the one that hides the least of the target.
+      const hidden = (t: number, l: number) =>
+        Math.max(0, Math.min(l + cardW, box.x + box.w) - Math.max(l, box.x)) * Math.max(0, Math.min(t + cardH, box.y + box.h) - Math.max(t, box.y));
+      const corners: [number, number][] = [[vh - cardH - 12, vw - cardW - 12], [vh - cardH - 12, 12], [12, vw - cardW - 12], [12, 12]];
+      [top, left] = corners.reduce((a, b) => (hidden(b[0], b[1]) < hidden(a[0], a[1]) ? b : a));
+    }
   }
   top = Math.min(Math.max(12, top), vh - cardH - 12);
   const last = index === steps.length - 1;
