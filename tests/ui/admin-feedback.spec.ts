@@ -26,6 +26,10 @@ async function mock(page: Page, opts: { admin: boolean }) {
     if (p === "/api/suggestions/sg_aaaaaaaaaaaaaaaa") return json(200, { suggestion: { id: "sg_aaaaaaaaaaaaaaaa", category: "uiux", title: XSS, body: XSS + "\nhttps://evil.example", status: "received", votes: 3, author: "테스터", private: false, createdAt: Date.now(), updatedAt: Date.now(), answer: null, answeredAt: null } });
     if (p === "/api/suggestions/contributors") return json(200, { contributors: [] });
     if (p === "/api/admin/rewards") return json(200, { campaigns: [] });
+    // FEEDBACK-2 (#202): a signed-out private bug report with reproduction details
+    const guest = { id: "sg_bbbbbbbbbbbbbbbb", category: "bug", title: "로그인 버튼 무반응", body: "눌러도 아무 일이 없어요", status: "adopted", votes: 0, reports: 0, hidden: false, private: true, guest: true, author: "비회원 제보", createdAt: Date.now(), answer: null, repro: { browser: XSS, os: "Android 15", screen: "844x390", build: "17db768", page: "#account", mode: "-", error: "E_AUTH", token: "SHOULD-NOT-RENDER" } };
+    if (p === "/api/admin/suggestions") return json(200, { total: 1, page: 0, pageSize: 50, items: [guest] });
+    if (p === "/api/admin/suggestions/sg_bbbbbbbbbbbbbbbb") return json(200, { suggestion: guest, history: [] });
     if (p === "/api/me") return json(200, { profile: { userId: "u_AAAAAAAAAAAAAAAAAAAAAA", provider: "google", nickname: "운영자", createdAt: Date.UTC(2026, 10, 1) } });
     return json(404, { error: { code: "NOT_FOUND", message: "없는 주소입니다." } });
   });
@@ -105,4 +109,21 @@ test("admin console tablet 1024x600 keeps the sidebar", async ({ page }) => {
   await page.getByRole("button", { name: "관리자 세션 시작" }).click();
   await expect(page.locator(".adm-side nav")).toBeVisible();
   await expect(page.locator(".adm-mobile-menu")).toBeHidden();
+});
+
+test("admin suggestion detail shows a signed-out report's repro details as text, without the reward form", async ({ page }, info) => {
+  await mock(page, { admin: true });
+  await page.goto(`./?online-server=${SERVER}#admin`);
+  await page.getByRole("button", { name: "관리자 세션 시작" }).click();
+  await expect(page.getByRole("heading", { name: "서비스 대시보드" })).toBeVisible();
+  if (info.project.name === "mobile") await page.locator(".adm-mobile-menu select").selectOption("suggestions");
+  else await page.getByRole("button", { name: "사용자 제안" }).click();
+  await expect(page.getByRole("cell", { name: /비회원/ })).toBeVisible();
+  await page.locator(".adm-table").getByRole("button", { name: "열기", exact: true }).click();
+  await expect(page.getByText("로그인하지 않은 사용자의 비공개 제보")).toBeVisible();
+  await expect(page.getByRole("cell", { name: "E_AUTH" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "844x390" })).toBeVisible();
+  await expect(page.getByText("SHOULD-NOT-RENDER")).toHaveCount(0); // unknown keys are not shown
+  await expect(page.getByRole("button", { name: "보상 초안 만들기" })).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
 });

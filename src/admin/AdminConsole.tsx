@@ -600,13 +600,20 @@ function Suggestions({ ctx }: { ctx: Ctx }) {
         <select aria-label="분류" value={q.category} onChange={(e) => setQ({ ...q, category: e.target.value, page: 0 })}><option value="">전체 분류</option>{Object.entries(SG_CATEGORY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         <select aria-label="정렬" value={q.sort} onChange={(e) => setQ({ ...q, sort: e.target.value })}><option value="latest">최신순</option><option value="top">추천순</option></select>
       </Head>
-      <Table cols={["작성", "분류", "제목", "추천", "신고", "상태", ""]} rows={(data?.items ?? []).map((s: any) => [when(s.createdAt), SG_CATEGORY[s.category as keyof typeof SG_CATEGORY] + (s.private ? " · 비공개" : ""), s.title, s.votes, s.reports + (s.hidden ? " (숨김)" : ""), SG_STATUS[s.status as keyof typeof SG_STATUS], <button key="o" className="adm-link" onClick={() => setOpen(s.id)}>열기</button>])} />
+      <Table cols={["작성", "분류", "제목", "추천", "신고", "상태", ""]} rows={(data?.items ?? []).map((s: any) => [when(s.createdAt), (SG_CATEGORY[s.category as keyof typeof SG_CATEGORY] ?? s.category) + (s.private ? " · 비공개" : "") + (s.guest ? " · 비회원" : ""), s.title, s.votes, s.reports + (s.hidden ? " (숨김)" : ""), SG_STATUS[s.status as keyof typeof SG_STATUS], <button key="o" className="adm-link" onClick={() => setOpen(s.id)}>열기</button>])} />
       {data && <Pager page={q.page} total={data.total} size={data.pageSize} go={(page) => setQ({ ...q, page })} />}
     </>
   );
 }
 export const SG_STATUS = { received: "접수", reviewing: "검토 중", adopted: "채택", in_progress: "개발 중", done: "구현 완료", on_hold: "보류", declined: "미채택" } as const;
-export const SG_CATEGORY = { feature: "신규 기능", uiux: "UI/UX 개선", item: "상품 아이디어", mode: "게임 모드", bug: "버그 제보", security: "보안 취약점(비공개)", privacy: "개인정보·민감 문의(비공개)" } as const;
+export const SG_CATEGORY = { feature: "신규 기능", uiux: "UI/UX 개선", item: "상품 아이디어", mode: "게임 모드", bug: "버그 제보", other: "기타 건의", security: "보안 취약점(비공개)", privacy: "개인정보·민감 문의(비공개)" } as const;
+/** FEEDBACK-2 (#202): reproduction details the reporter chose to attach — known keys only, rendered as text nodes. */
+const REPRO_LABELS = [["browser", "브라우저"], ["os", "운영체제"], ["screen", "화면 크기"], ["build", "빌드"], ["page", "페이지"], ["mode", "게임 모드"], ["error", "오류 코드"]] as const;
+export function ReproInfo({ repro }: { repro: Record<string, unknown> }) {
+  const rows = REPRO_LABELS.filter(([k]) => typeof repro[k] === "string" || typeof repro[k] === "number").map(([k, label]) => [label, String(repro[k]).slice(0, 200)]);
+  if (!rows.length) return null;
+  return <Table cols={["재현 정보", "값"]} rows={rows} />;
+}
 function SuggestionAdmin({ ctx, id, back }: { ctx: Ctx; id: string; back: () => void }) {
   const { data, reload } = useLoad<any>(ctx, `/api/admin/suggestions/${id}`);
   const s = data?.suggestion;
@@ -620,6 +627,8 @@ function SuggestionAdmin({ ctx, id, back }: { ctx: Ctx; id: string; back: () => 
       {s && f && <>
         <p className="adm-muted">{s.author} · {when(s.createdAt)} · 추천 {s.votes} · 신고 {s.reports}{s.hidden ? " · 숨김" : ""}{s.private ? " · 비공개" : ""}</p>
         <p className="adm-pre">{s.body}</p>
+        {s.guest && <p className="adm-note">로그인하지 않은 사용자의 비공개 제보예요. 작성자 계정이 없어 답변 알림과 채택 보상을 보낼 수 없어요.</p>}
+        {s.repro && typeof s.repro === "object" && <ReproInfo repro={s.repro} />}
         <form className="adm-form" onSubmit={(e) => e.preventDefault()}>
           <label>상태<select value={f.status} disabled={!write} onChange={(e) => setF({ ...f, status: e.target.value })}>{Object.entries(SG_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
           {f.status === "adopted" && s.status !== "adopted" && <label className="wide">채택 사유(기록)<input value={f.adoptReason} onChange={(e) => setF({ ...f, adoptReason: e.target.value })} /></label>}
@@ -628,7 +637,7 @@ function SuggestionAdmin({ ctx, id, back }: { ctx: Ctx; id: string; back: () => 
             {write && <button className="adm-btn primary" disabled={busy || !ctx.admin.writes} onClick={() => void run(`/api/admin/suggestions/${id}`, { status: f.status, answer: f.answer, ...(f.adoptReason ? { adoptReason: f.adoptReason } : {}) }, () => { reload(); return "저장했어요."; })}>저장</button>}
             <button className="adm-btn" disabled={busy || !ctx.admin.writes} onClick={() => void run(`/api/admin/suggestions/${id}`, { hidden: !s.hidden }, () => { reload(); return s.hidden ? "다시 보이게 했어요." : "숨겼어요."; })}>{s.hidden ? "숨김 해제" : "숨기기"}</button>
           </div>
-          {write && ["adopted", "in_progress", "done"].includes(s.status) && <>
+          {write && !s.guest && ["adopted", "in_progress", "done"].includes(s.status) && <>
             <h2 className="adm-h2 wide">채택 감사 보상(1회, 승인 필요)</h2>
             <label>코인<input inputMode="numeric" value={f.coins} onChange={(e) => setF({ ...f, coins: e.target.value.replace(/\D/g, "") })} /></label>
             <label>보석<input inputMode="numeric" value={f.gems} onChange={(e) => setF({ ...f, gems: e.target.value.replace(/\D/g, "") })} /></label>
