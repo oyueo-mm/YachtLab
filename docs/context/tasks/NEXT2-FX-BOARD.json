@@ -1,0 +1,71 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NEXT2-FX-BOARD",
+  "goal": "NEXT-2 추가 요구 §7(P0) 족보 기록 연출과 실제 주사위 일치, 이어서 §6 상대 0점 피드백, §5 풀 하우스 연출·미리보기, FX-2 §5.1 상단 보너스·§5.2 화산 보드판",
+  "cycle": "NEXT-2",
+  "track": "FX-BOARD",
+  "status": "in_progress",
+  "thread": "족보 연출과 실제 주사위 불일치 수정",
+  "branch": "claude/project-thread-szb56r",
+  "prs": [],
+  "head": "e1e8089",
+  "last_success_step": "P0 커밋 e1e8089, 재현 테스트·단위·관련 UI 통과, PR 생성",
+  "tests": [
+    {
+      "name": "Playwright fx-record-sync (3D·2.5D: 상대 요트 기록 직후 프레임 단위 눈 대조, 기록 직후 상대 굴림 시 라벨 종료) — main 3/3 실패, 수정 후 3/3×3회 통과",
+      "result": "pass"
+    },
+    {
+      "name": "vitest score-fx(스냅샷·불변·중복 차단·대체·종료) + 전체 1328",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright 연출·온라인·오프라인 관련(effects·game-fx·game-moments·polish·a1-board-fx·collections·online·game-flow 등 desktop 30개, vite preview) — 30/30 통과, 나머지는 CI 전체 샤드",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "P0 PR 독립 검증 → 병합 스레드",
+    "§6 상대 0점 기록 피드백(useZeroScoreNotice 재사용)",
+    "§5 풀 하우스 연출 + 상점 보드판 미리보기",
+    "FX-2 §5.1 상단 보너스 연출, §5.2 화산 보드판 개편"
+  ],
+  "decisions": [
+    {
+      "what": "기록 연출은 기록 시점 스냅샷(이벤트 키·기록자·기록 점수·주사위 5개)으로 만들고, 연출 중 화면은 실시간 상태 대신 스냅샷의 눈과 기록자의 테이블(주사위 스킨·보드)을 쓴다",
+      "why": "재현: 상대가 굴린 직후 기록하면 3D 주사위가 비행 중인 채로 들어 올려져 라벨 동안 92/102프레임이 다른 눈, 기록 직후 차례가 넘어가 다음 플레이어 스킨으로 바뀜",
+      "ref": "D-390"
+    },
+    {
+      "what": "비행 중인 3D 굴림은 기록 연출 시작 시 즉시 착지시키고, 눈이 기록과 다른 주사위는 제자리에서 기록 눈으로 세운다",
+      "why": "서버 AI(0.7초 간격)·빠른 상대·느린 기기에서 기록이 굴림 애니메이션보다 먼저 도착",
+      "ref": "D-391"
+    },
+    {
+      "what": "새 굴림이 시작되면 기록 연출(라벨 포함)을 즉시 끝낸다. 연출을 늘리려 상대 굴림을 지연시키지 않는다",
+      "why": "라벨이 다음 플레이어의 새 주사위 위에 남던 문제(54프레임) 제거, 경기 진행·서버 타이머 불변",
+      "ref": "D-392"
+    },
+    {
+      "what": "같은 기록 이벤트 키(온라인: 경기ID:seq, 오프라인: 기보ID:행동 순번)는 한 번만 연출, 최근 64개만 기억, 새 기록은 이전 연출을 대체(큐 없음), 화면 이탈 시 정리",
+      "why": "재접속·같은 상태 재수신·재대결에서 중복·이월 방지, 무한 누적 방지",
+      "ref": "D-393"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "NEXT-2 추가 요구사항(OWNER 2026-11-29 14:36Z) — 채택 기능, 개발~배포 위임",
+      "state": "approved"
+    }
+  ],
+  "next_steps": [
+    "P0 PR 생성·검증 요청",
+    "§6 착수"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-29T15:05:00Z"
+}
