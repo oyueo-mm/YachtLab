@@ -28,8 +28,12 @@ for (const [W, H] of [[844, 390], [1280, 900], [390, 844], [768, 1024]])
       if (await friend.count()) await friend.click();
       await nick(a, "민수");
       await a.getByRole("button", { name: "방 만들기" }).click();
+      // Read the code only in the waiting room: the friend tab has an empty "초대 코드" input too.
+      await expect(a.getByRole("heading", { name: "대기실" })).toBeVisible();
       const code = (await a.getByLabel("초대 코드").textContent())!.trim();
+      expect(code).toMatch(/^[A-Z2-9]{6}$/);
       await b.goto(entry(code));
+      await expect(b.getByText(`초대 코드 ${code}`)).toBeVisible();
       await nick(b, "지민");
       await b.getByRole("button", { name: "입장하기" }).click();
       await expect(a.getByRole("list", { name: "참가자" })).toContainText("지민");
