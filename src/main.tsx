@@ -19,6 +19,8 @@ import "./table-v4.css";
 import "./mobile-2026-11.css";
 import "./mobile-a4.css";
 import "./ui/ui1-common.css";
+// MOBILE-HOME: home layout (loaded last so it wins over the earlier lobby passes).
+import "./shell/lobby-home.css";
 import { captureAttribution } from "./analytics/attribution";
 import { registerVisit } from "./play/tutorial-progress";
 

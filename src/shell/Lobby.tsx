@@ -1,35 +1,47 @@
 import { ArrowRight, BookOpen, Bot, Dices, Globe, Shuffle, Smartphone, Trophy, UsersRound } from "lucide-react";
 import type { MatchController } from "../online/useBackgroundMatch";
 import { useNickname } from "../identity/display-name";
+import type { Snapshot } from "../identity/economy-client";
 import type { Route } from "../routes";
-import { asRoute, useServerFeatures, visibleEntries } from "./entries";
+import { useServerFeatures, visibleEntries } from "./entries";
+import { HomeActivity } from "./HomeActivity";
 
 type Go = (route: Route) => void;
 
-export function Lobby({ navigate, server = null, signedIn = false, match }: { navigate: Go; server?: string | null; signedIn?: boolean; match?: MatchController }) {
+/**
+ * MOBILE-HOME (D-243): a compact start screen. The intro paragraph stays in the DOM right after the h1 (the
+ * static entry in index.html carries the same text for search), only its visual weight shrinks. Quick match
+ * lives inside the online card next to the full online menu, and the daily activity summary (D-244) sits
+ * under the two mode cards. Phones in landscape get two columns (D-245, lobby-home.css).
+ */
+export function Lobby({ navigate, server = null, signedIn = false, match, snapshot = null }: { navigate: Go; server?: string | null; signedIn?: boolean; match?: MatchController; snapshot?: Snapshot | null }) {
   const features = useServerFeatures(server);
-  // UI-1: at most one small row for daily features, below the two game cards (the start flow stays first).
-  const today = visibleEntries(features, signedIn).filter((e) => e.home);
+  const entries = visibleEntries(features, signedIn);
+  const quick = !!match && !!features?.quickMatch;
   return (
-    <section className="lobby lobby-v3" aria-labelledby="lobby-title">
+    <section className="lobby lobby-v3 lobby-v4" aria-labelledby="lobby-title">
       <header className="lobby-hero">
         <h1 id="lobby-title">온라인 요트다이스</h1>
         <p>야추 다이스로도 불리는 12칸 요트다이스를 PC와 모바일에서 무료로 즐기세요. 친구를 링크로 초대해 온라인 멀티플레이를 하거나, 다섯 난이도의 AI와 1:1로 대전할 수 있어요.</p>
       </header>
       <div className="lobby-modes">
-        <button type="button" className="mode-card mode-online mode-primary mode-main" onClick={() => navigate("online")}>
+        {/* A group, not one big button: it holds two actions. The "온라인 대전하기" button stretches over the
+            whole card (::after) so a tap anywhere outside the quick-match button still opens the online menu. */}
+        <div className={"mode-card mode-online mode-primary mode-main lobby-online" + (quick ? " has-quick" : "")} role="group" aria-labelledby="lobby-online-title">
           <span className="mode-icon" aria-hidden="true">
             <Globe size={26} />
           </span>
           <span className="mode-text">
-            <strong>온라인 대전</strong>
+            <strong id="lobby-online-title">온라인 대전</strong>
             <span>빠른 대전 · 친구 대전 · 관전방</span>
           </span>
-          <span className="mode-cta">
-            온라인 대전하기 <ArrowRight size={16} aria-hidden="true" />
+          <span className="lobby-online-actions">
+            {quick && <HomeQuickMatch match={match} />}
+            <button type="button" className="mode-cta lobby-online-open" onClick={() => navigate("online")}>
+              온라인 대전하기 <ArrowRight size={16} aria-hidden="true" />
+            </button>
           </span>
-        </button>
-        {match && features?.quickMatch && <HomeQuickMatch match={match} />}
+        </div>
         <button type="button" className="mode-card mode-offline mode-sub" onClick={() => navigate("offline")}>
           <span className="mode-icon" aria-hidden="true">
             <Dices size={22} />
@@ -41,15 +53,7 @@ export function Lobby({ navigate, server = null, signedIn = false, match }: { na
           <ArrowRight className="mode-arrow" size={20} aria-hidden="true" />
         </button>
       </div>
-      {today.length > 0 && (
-        <nav className="lobby-today" aria-label="오늘">
-          {today.map((e) => (
-            <button type="button" key={e.id} className="lobby-today-link" onClick={() => navigate(asRoute(e.id))}>
-              {e.home} <ArrowRight size={14} aria-hidden="true" />
-            </button>
-          ))}
-        </nav>
-      )}
+      <HomeActivity server={server} features={features} entries={entries} snapshot={snapshot} navigate={navigate} />
       {/* The static entry and hydrated lobby link to the same help pages. */}
       <nav className="lobby-links" aria-label="도구와 안내">
         <a className="lobby-guide" href={`${import.meta.env.BASE_URL}guide/`}> <BookOpen size={17} aria-hidden="true" /> 규칙</a>
@@ -68,18 +72,14 @@ function HomeQuickMatch({ match }: { match: MatchController }) {
   const phase = match.state.phase;
   // A network drop keeps the ticket (the popup offers "매칭 다시 확인"), same as the online screen.
   const running = phase !== "idle" && !(match.state.phase === "error" && match.state.code !== "NETWORK");
-  return (
-    <div className="lobby-quick">
-      {running ? (
-        <button type="button" className="lobby-quick-button active" onClick={() => match.setDisplay("expanded")}>
-          <Shuffle size={18} aria-hidden="true" /> 매칭 중 · 상태 보기
-        </button>
-      ) : (
-        <button type="button" className="lobby-quick-button" onClick={() => match.start(name)}>
-          <Shuffle size={18} aria-hidden="true" /> 빠른 대전 시작
-        </button>
-      )}
-    </div>
+  return running ? (
+    <button type="button" className="lobby-quick-button active" onClick={() => match.setDisplay("expanded")}>
+      <Shuffle size={18} aria-hidden="true" /> 매칭 중 · 상태 보기
+    </button>
+  ) : (
+    <button type="button" className="lobby-quick-button" onClick={() => match.start(name)}>
+      <Shuffle size={18} aria-hidden="true" /> 빠른 대전 시작
+    </button>
   );
 }
 
