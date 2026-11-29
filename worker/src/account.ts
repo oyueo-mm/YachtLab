@@ -3,6 +3,8 @@ import type { ReviewMatch } from "../../src/review/model";
 import type { MatchReceipt } from "../../src/economy/live/receipt";
 import { validateNickname } from "../../src/identity/nickname";
 import type { MatchRecord, RecordSource } from "../../src/identity/records";
+import type { LocalMatchRecord } from "../../src/local-records/records";
+import { kiboMatches, type Kibo, type KiboClaim } from "../../src/records-sync/kibo";
 import { randomToken, sha256 } from "./oidc";
 
 /**
@@ -31,7 +33,26 @@ export const SESSION_TTL_MS = 30 * 86_400_000;
  */
 export const SESSION_CAP = 20;
 export const LOGIN_CODE_TTL_MS = 2 * 60_000;
-export const LIMITS = { importPerDay: 1000, importPerRequest: 200, nicknamePerDay: 10, maxRecords: 5000, maxSoloRecords: 1000 } as const;
+export const LIMITS = { importPerDay: 1000, importPerRequest: 200, nicknamePerDay: 10, maxRecords: 5000, maxSoloRecords: 1000, maxLocalRecords: 1000, maxKibos: 1500, kiboPerRequest: 20, kiboPerDay: 1000 } as const;
+
+/** REC-SYNC (D-263): one device sync request, already sanitized by the API layer. */
+export type DeviceSync = {
+  records: MatchRecord[];
+  guestRecords: MatchRecord[];
+  solo: SoloRecord[];
+  guestSolo: SoloRecord[];
+  local: LocalMatchRecord[];
+  guestLocal: LocalMatchRecord[];
+  kibo: { recordId: string; kind: "ai" | "solo" | "local"; kibo: Kibo }[];
+  /** Guest records are taken only when the API confirmed this account holds the device's guest link. */
+  guestId: string | null;
+};
+type Counted = { added: number; skipped: number } | { error: string };
+export type DeviceSyncResult = {
+  records?: Counted; guestRecords?: Counted; solo?: Counted; guestSolo?: Counted; local?: Counted; guestLocal?: Counted;
+  /** rejected: does not reproduce its record (never send again) · missing: its record is not on the account (yet). */
+  kibo?: { stored: string[]; rejected: string[]; missing: string[] };
+};
 
 export type PrivateProfile = { userId: string; provider: string; nickname: string | null; createdAt: number };
 export type PublicProfile = {
@@ -61,6 +82,9 @@ export class AccountStore {
     this.sql.exec("CREATE TABLE IF NOT EXISTS guests (guest_id TEXT PRIMARY KEY, linked_at INTEGER NOT NULL)");
     // 1인 플레이 personal records (client-reported only; never rankings, coins or achievements).
     this.sql.exec("CREATE TABLE IF NOT EXISTS solo_records (record_id TEXT PRIMARY KEY, ended_at INTEGER NOT NULL, score INTEGER NOT NULL, data TEXT NOT NULL)");
+    // REC-SYNC (D-263): local multi-player personal records and the 기보 (seed + actions) of device games.
+    this.sql.exec("CREATE TABLE IF NOT EXISTS local_records (record_id TEXT PRIMARY KEY, ended_at INTEGER NOT NULL, data TEXT NOT NULL)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS kibo (record_id TEXT PRIMARY KEY, ended_at INTEGER NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL)");
   }
 
   private limited(kind: string, max: number, now: number, amount = 1): boolean {
@@ -240,11 +264,13 @@ export class AccountStore {
   importRecords(records: MatchRecord[], source: Exclude<RecordSource, "server">, now: number): { added: number; skipped: number } | { error: string } {
     if (!this.exists()) return { error: "계정을 찾을 수 없어요." };
     if (records.length > LIMITS.importPerRequest) return { error: `한 번에 ${LIMITS.importPerRequest}개까지 보낼 수 있어요.` };
+    // REC-SYNC verification L-1: limits count only records not stored yet (a retried batch costs nothing)
+    const fresh = records.filter((r) => !this.sql.exec("SELECT 1 FROM matches WHERE record_id = ?", r.recordId).toArray().length);
     const total = this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM matches").toArray()[0]?.n ?? 0;
-    if (total + records.length > LIMITS.maxRecords) return { error: "저장할 수 있는 기록 수를 넘었어요." };
-    if (this.limited("import", LIMITS.importPerDay, now, records.length)) return { error: "오늘은 기록을 더 가져올 수 없어요." };
+    if (total + fresh.length > LIMITS.maxRecords) return { error: "저장할 수 있는 기록 수를 넘었어요." };
+    if (this.limited("import", LIMITS.importPerDay, now, fresh.length)) return { error: "오늘은 기록을 더 가져올 수 없어요." };
     let added = 0;
-    for (const r of records) if (this.insert({ ...r, source, verification: "client-reported" })) added++;
+    for (const r of fresh) if (this.insert({ ...r, source, verification: "client-reported" })) added++;
     return { added, skipped: records.length - added };
   }
 
@@ -252,9 +278,10 @@ export class AccountStore {
   importSolo(records: SoloRecord[], now: number): { added: number; skipped: number } | { error: string } {
     if (!this.exists()) return { error: "계정을 찾을 수 없어요." };
     if (records.length > LIMITS.importPerRequest) return { error: `한 번에 ${LIMITS.importPerRequest}개까지 보낼 수 있어요.` };
+    const fresh = records.filter((r) => !this.sql.exec("SELECT 1 FROM solo_records WHERE record_id = ?", r.recordId).toArray().length).length;
     const count = this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM solo_records").toArray()[0]?.n ?? 0;
-    if (count + records.length > LIMITS.maxSoloRecords) return { error: "저장할 수 있는 1인 플레이 기록 수를 넘었어요." };
-    if (this.limited("solo", LIMITS.importPerDay, now, records.length)) return { error: "오늘은 기록을 더 저장할 수 없어요." };
+    if (count + fresh > LIMITS.maxSoloRecords) return { error: "저장할 수 있는 1인 플레이 기록 수를 넘었어요." };
+    if (this.limited("solo", LIMITS.importPerDay, now, fresh)) return { error: "오늘은 기록을 더 저장할 수 없어요." };
     let added = 0;
     for (const r of records) {
       const exists = this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM solo_records WHERE record_id = ?", r.recordId).toArray()[0]?.n ?? 0;
@@ -264,6 +291,98 @@ export class AccountStore {
       added++;
     }
     return { added, skipped: records.length - added };
+  }
+
+  /** Local multi-player records from this account's devices (already sanitized). Duplicates are ignored. */
+  importLocal(records: LocalMatchRecord[], now: number): Counted {
+    if (!this.exists()) return { error: "계정을 찾을 수 없어요." };
+    if (records.length > LIMITS.importPerRequest) return { error: `한 번에 ${LIMITS.importPerRequest}개까지 보낼 수 있어요.` };
+    const fresh = records.filter((r) => !this.sql.exec("SELECT 1 FROM local_records WHERE record_id = ?", r.recordId).toArray().length);
+    const count = this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM local_records").toArray()[0]?.n ?? 0;
+    if (count + fresh.length > LIMITS.maxLocalRecords) return { error: "저장할 수 있는 로컬 대전 기록 수를 넘었어요." };
+    if (this.limited("local", LIMITS.importPerDay, now, fresh.length)) return { error: "오늘은 기록을 더 저장할 수 없어요." };
+    let added = 0;
+    for (const r of fresh) {
+      const { owner: _owner, ...stored } = r;
+      this.sql.exec("INSERT OR IGNORE INTO local_records (record_id, ended_at, data) VALUES (?, ?, ?)", r.recordId, r.endedAt, JSON.stringify({ ...stored, source: "device", verification: "client-reported" }));
+      added++;
+    }
+    return { added, skipped: records.length - added };
+  }
+  localRecords(limit = 1000): LocalMatchRecord[] {
+    return this.sql
+      .exec<{ data: string }>("SELECT data FROM local_records ORDER BY ended_at DESC LIMIT ?", Math.max(1, Math.min(1000, limit)))
+      .toArray()
+      .map((r) => JSON.parse(r.data) as LocalMatchRecord);
+  }
+
+  /** What the stored record of a kibo says (null: no such device record on this account). */
+  private kiboClaim(recordId: string, kind: "ai" | "solo" | "local"): { claim: KiboClaim; endedAt: number } | null {
+    if (kind === "ai") {
+      const row = this.sql.exec<{ data: string; ended_at: number }>("SELECT data, ended_at FROM matches WHERE record_id = ? AND mode = 'ai' AND verification = 'client-reported'", recordId).toArray()[0];
+      if (!row) return null;
+      const r = JSON.parse(row.data) as MatchRecord;
+      return { claim: { kind: "ai", card: r.card, score: r.score, opponentScore: r.opponent.score }, endedAt: row.ended_at };
+    }
+    if (kind === "solo") {
+      const row = this.sql.exec<{ data: string; ended_at: number }>("SELECT data, ended_at FROM solo_records WHERE record_id = ?", recordId).toArray()[0];
+      if (!row) return null;
+      const r = JSON.parse(row.data) as SoloRecord;
+      return { claim: { kind: "solo", card: r.card, score: r.score }, endedAt: row.ended_at };
+    }
+    const row = this.sql.exec<{ data: string; ended_at: number }>("SELECT data, ended_at FROM local_records WHERE record_id = ?", recordId).toArray()[0];
+    if (!row) return null;
+    const r = JSON.parse(row.data) as LocalMatchRecord;
+    return { claim: { kind: "local", scores: r.players.map((p) => p.score) }, endedAt: row.ended_at };
+  }
+
+  /**
+   * Kibos of this account's own device records (REC-SYNC). Each must replay, with the engine, to exactly the stored
+   * record; otherwise it is refused. Idempotent: a stored kibo is reported as stored again. Oldest beyond the cap go.
+   */
+  storeKibos(items: DeviceSync["kibo"], now: number): { stored: string[]; rejected: string[]; missing: string[] } {
+    const stored: string[] = [], rejected: string[] = [], missing: string[] = [];
+    if (!this.exists()) return { stored, rejected, missing: items.map((i) => i.recordId) };
+    for (const item of items.slice(0, LIMITS.kiboPerRequest)) {
+      if (this.sql.exec("SELECT 1 FROM kibo WHERE record_id = ?", item.recordId).toArray().length) {
+        stored.push(item.recordId);
+        continue;
+      }
+      const found = this.kiboClaim(item.recordId, item.kind);
+      if (!found) {
+        missing.push(item.recordId); // REC-SYNC verification M-1: not a refusal — the record may arrive later
+        continue;
+      }
+      if (!kiboMatches(item.kibo, found.claim)) {
+        rejected.push(item.recordId);
+        continue;
+      }
+      if (this.limited("kibo", LIMITS.kiboPerDay, now)) break; // not marked: the device sends it again another day
+      this.sql.exec("INSERT OR IGNORE INTO kibo (record_id, ended_at, kind, data) VALUES (?, ?, ?, ?)", item.recordId, found.endedAt, item.kind, JSON.stringify(item.kibo));
+      stored.push(item.recordId);
+    }
+    this.sql.exec("DELETE FROM kibo WHERE record_id IN (SELECT record_id FROM kibo ORDER BY ended_at DESC, record_id DESC LIMIT -1 OFFSET ?)", LIMITS.maxKibos);
+    return { stored, rejected, missing };
+  }
+  kibo(recordId: string): Kibo | null {
+    const row = this.sql.exec<{ data: string }>("SELECT data FROM kibo WHERE record_id = ?", recordId).toArray()[0];
+    return row ? (JSON.parse(row.data) as Kibo) : null;
+  }
+
+  /** One device sync (REC-SYNC): records first (so their kibos find them), then kibos. Never raises trust. */
+  syncDevice(input: DeviceSync, now: number): DeviceSyncResult {
+    const out: DeviceSyncResult = {};
+    if (input.records.length) out.records = this.importRecords(input.records, "device", now);
+    if (input.solo.length) out.solo = this.importSolo(input.solo, now);
+    if (input.local.length) out.local = this.importLocal(input.local, now);
+    if (input.guestId) {
+      if (input.guestRecords.length) out.guestRecords = this.importRecords(input.guestRecords, "guest-import", now);
+      if (input.guestSolo.length) out.guestSolo = this.importSolo(input.guestSolo, now);
+      if (input.guestLocal.length) out.guestLocal = this.importLocal(input.guestLocal, now);
+      this.linkGuest(input.guestId, now);
+    }
+    if (input.kibo.length) out.kibo = this.storeKibos(input.kibo, now);
+    return out;
   }
 
   soloRecords(limit = 1000): SoloRecord[] {
