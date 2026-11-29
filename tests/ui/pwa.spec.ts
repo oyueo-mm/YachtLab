@@ -181,3 +181,24 @@ test("iOS Safari는 설정에서 홈 화면 추가 방법을 보여 준다", asy
   await expect(guide).toContainText("홈 화면에 추가");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("전체 화면 버튼으로 들어가도 설치 버튼은 남는다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1" });
+    // Emulate a tab whose Fullscreen API is active: display-mode: fullscreen matches, fullscreenElement is set.
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (q: string) => q.includes("display-mode: fullscreen") ? ({ ...real(q), matches: true, media: q, addEventListener() {}, removeEventListener() {} }) as MediaQueryList : real(q);
+    Object.defineProperty(document, "fullscreenElement", { get: () => document.documentElement });
+  });
+  await page.goto("#home");
+  await page.getByRole("button", { name: "설정", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "설정" }).getByRole("heading", { name: "앱" })).toBeVisible();
+  const style = await page.evaluate(() => {
+    const ol = document.createElement("ol");
+    ol.className = "install-steps";
+    document.body.append(ol);
+    return getComputedStyle(ol).listStyleType;
+  });
+  expect(style).toBe("decimal");
+});

@@ -37,9 +37,12 @@ type Env = { ua: string; platform: string; touchPoints: number; standalone: bool
 
 function env(): Env {
   if (typeof navigator === "undefined" || typeof window === "undefined") return { ua: "", platform: "", touchPoints: 0, standalone: false };
-  const displayStandalone = ["standalone", "fullscreen", "minimal-ui", "window-controls-overlay"].some(
+  // The Fullscreen API (our 전체 화면 toggle) also matches display-mode: fullscreen in a browser tab;
+  // only count it as installed when no element is fullscreen.
+  const fullscreenApi = typeof document !== "undefined" && !!document.fullscreenElement;
+  const displayStandalone = ["standalone", "minimal-ui", "window-controls-overlay"].some(
     (mode) => !!window.matchMedia?.(`(display-mode: ${mode})`).matches,
-  );
+  ) || (!fullscreenApi && !!window.matchMedia?.("(display-mode: fullscreen)").matches);
   return {
     ua: navigator.userAgent,
     platform: navigator.platform ?? "",
@@ -98,6 +101,7 @@ export function watchInstall() {
     emit();
   });
   for (const mode of ["standalone", "fullscreen", "minimal-ui"]) window.matchMedia?.(`(display-mode: ${mode})`).addEventListener?.("change", emit);
+  document.addEventListener("fullscreenchange", emit);
 }
 
 export function useInstallState(): InstallState {

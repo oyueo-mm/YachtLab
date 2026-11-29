@@ -10,7 +10,8 @@
   display: grid;
   gap: 8px;
   margin: 0;
-  padding-left: 1.4em;
+  padding-left: 1.6em;
+  list-style: decimal;
 }
 .install-guide-buttons {
   display: flex;
