@@ -170,7 +170,12 @@
   }
 
   /* ---- the tray: dice + roll button fill the visible height ---- */
+  /* MOBILE-2 (D-362): the tray is a column whose dice area takes whatever height is left after the
+     rows that a mode adds (online seat bar, first-turn hint, turn timer, emote dock), instead of a
+     fixed subtraction per mode — the online tray used to run ~60px past the bottom of the screen. */
   :root:root .app-shell.shell-game .game-board {
+    display: flex;
+    flex-direction: column;
     min-height: calc(var(--content-height) - var(--safe-bottom) - 16px - var(--land-above));
     max-height: none;
     justify-content: center;
@@ -180,19 +185,51 @@
     display: none;
   }
   :root:root .app-shell.shell-game .game-board > .physical-dice {
-    flex: none;
-    /* visible height − main padding − tray padding − roll button and its gap − rows above */
-    height: max(140px, calc(var(--content-height) - var(--safe-bottom) - 96px - var(--land-above)));
-    min-height: 0;
+    flex: 1 1 0;
+    height: auto;
+    min-height: 110px;
     margin: 0 0 8px;
+  }
+  /* Flat dice (reduced motion / 2D): the row takes the free space evenly instead of fixed portrait
+     margins (50px above, 20px below) that pushed the tray past the screen. */
+  :root:root .app-shell.shell-game .game-board .dice-row {
+    margin-block: auto;
   }
   /* Online 1:1 table: the emote/send bar sits inside the tray's bottom edge; keep its room. */
   :root:root .app-shell.shell-game .table-v4 .game-board {
-    padding-bottom: 58px;
+    padding-bottom: 60px;
   }
-  /* Online 1:1 table: the emote/send bar sits inside the tray's bottom edge. */
-  :root:root .app-shell.shell-game .table-v4 .game-board > .physical-dice {
-    height: max(130px, calc(var(--content-height) - var(--safe-bottom) - 146px - var(--land-above)));
+  /* Online 1:1 seat bar: one slim row (avatar, name, turn, score); the sheet header repeats it. */
+  :root:root .app-shell.shell-game .table-v4 .game-board > .seat-bar {
+    flex: none;
+    margin-bottom: 4px;
+  }
+  :root:root .app-shell.shell-game .table-v4 .seat-bar .seat-chip-main {
+    min-height: 40px;
+    padding-block: 2px;
+  }
+  :root:root .app-shell.shell-game .table-v4 .seat-bar .seat-chip-main .player-icon {
+    width: 30px;
+    height: 30px;
+  }
+  :root:root .app-shell.shell-game .table-v4 .roll-area .online-turn-line {
+    margin-top: 2px;
+  }
+  /* The two-line first-turn hint does not fit beside the seat bar, timer and dock; the roll button,
+     the sheet's highlighted buttons and the help icons say the same. */
+  :root:root .app-shell.shell-game .table-v4 .roll-area .first-turn-guide {
+    display: none;
+  }
+  /* Chat · emotes: a panel over the board column, never under the header or past the bottom. */
+  :root:root .app-shell .table-v4 .board-dock .social-panel.dock-sheet {
+    position: fixed;
+    top: auto;
+    right: auto;
+    bottom: calc(8px + var(--safe-bottom) + var(--bottom-overlay-space));
+    left: var(--gutter-left);
+    width: min(360px, calc(50vw - 24px));
+    max-height: calc(var(--content-height) - var(--safe-bottom) - 16px);
+    overflow-y: auto;
   }
   :root:root .app-shell.shell-game .game-board > .roll-area {
     margin: 0;

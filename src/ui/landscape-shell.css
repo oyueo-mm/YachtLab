@@ -1,0 +1,63 @@
+/* ==========================================================================
+   MOBILE-2 (D-361): compact landscape header and what sits under it.
+
+   - The header is opaque. It was rgba(255,255,255,.96), so text scrolling under it showed through.
+   - Short landscape (D-249): 44px header (landscape.css) with a 26px logo and tighter gaps. During a
+     game the shop / inventory / friends / wallet shortcuts step aside (menu, home logo, settings
+     and profile stay), so the board gets the width and nothing in the header competes with it.
+     Leaving the game brings them back; the sidebar menu still reaches every page.
+   - Sticky bars under the header follow --shell-top-space instead of fixed pixel offsets, so no
+     strip of content scrolls between the header and the bar (the shop category bar used 56px under
+     a 44px header).
+   Portrait phones and PC keep their layout: only the opaque background applies there.
+   ========================================================================== */
+.app-shell .shell-top {
+  background: #fff;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  :root:root .app-shell .shell-top {
+    gap: 6px;
+  }
+  :root:root .app-shell .shell-top .wordmark {
+    min-height: var(--touch-min);
+    gap: 6px;
+    font-size: 15px;
+  }
+  :root:root .app-shell .shell-top .wordmark img {
+    width: 26px;
+    height: 26px;
+  }
+  :root:root .app-shell .shell-top .shell-icon > svg {
+    width: 19px;
+    height: 19px;
+  }
+  :root:root .app-shell .shell-top .top-profile-button .player-icon {
+    width: 30px;
+    height: 30px;
+  }
+  /* In a game: only what a player needs mid-match. */
+  :root:root .app-shell .shell-top.shell-top-game :is(.header-shop, .header-friends, .top-wallet) {
+    display: none;
+  }
+
+  /* Sticky bars directly under the header. */
+  :root:root .shop-side {
+    top: var(--shell-top-space);
+  }
+  :root:root .shop-layout,
+  :root:root .inv-layout {
+    scroll-margin-top: var(--shell-top-space);
+  }
+  :root:root {
+    scroll-padding-top: calc(var(--shell-top-space) + 8px);
+  }
+}
+/* The shop category bar under the 54px portrait header (it used 56px and let 2px of content show). */
+@media (max-width: 1000px) {
+  .app-shell .shop-side {
+    top: var(--shell-top-space);
+    background: #fff;
+    backdrop-filter: none;
+  }
+}

@@ -273,7 +273,7 @@ export default function LocalGame({
                 options={[{ value: "quick", label: "현재 차례" }, { value: "table", label: "전체 점수표" }]} />
               {sheetView === "quick"
                 ? <MobileQuickScore cards={state.cards} dice={state.dice} rolls={rolling ? 0 : state.rolls} current={state.player} labels={names} canScore={canAct} onScore={recordScore} />
-                : <MultiScoreboard state={state} labels={names} compact pinned={state.player} select={canAct ? recordScore : undefined} />}
+                : <MultiScoreboard state={state} labels={names} compact select={canAct ? recordScore : undefined} />}
             </MobileScoreSheet>
           )}
           {gameFeedback && (
@@ -299,7 +299,7 @@ export default function LocalGame({
               </button>
             </div>
           )}
-          <MultiScoreboard state={state} labels={names} compact focused={count >= 9 && !allScores} pinned={state.player} select={canAct ? recordScore : undefined} />
+          <MultiScoreboard state={state} labels={names} compact focused={count >= 9 && !allScores} select={canAct ? recordScore : undefined} />
           {count >= 9 && <MultiStandings state={state} labels={names} />}
         </div>
       </div>

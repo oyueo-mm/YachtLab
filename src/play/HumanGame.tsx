@@ -286,7 +286,8 @@ export default function HumanGame({
             </>}
           </div>
           <div className="score-summary">
-            {[0, 1].map((seat) => (
+            {/* Me first, whoever moves first (display only; NEXT-2 §3.3, D-363). */}
+            {[humanSeat, aiSeat].map((seat) => (
               <div key={seat} className={(state.player === seat ? "selected " : "") + (seat === humanSeat ? "tone-me" : "tone-opp")} data-seat={seat} data-role={seat === humanSeat ? "human" : "ai"}>
                 <span>{labels[seat]}</span>
                 <strong>
@@ -409,7 +410,7 @@ export default function HumanGame({
           )}
           <p className="keyboard-note sr-only">키보드로 순서 변경: 주사위에 초점을 두고 Alt + 좌우 방향키</p>
         </div>
-        <Scoreboard state={state} labels={labels} tones={humanSeat === 0 ? ["me", "opp"] : ["opp", "me"]} round={state.round} selectPlayer={humanSeat} select={can ? recordScore : undefined} previewCategory={aiPreviewCategory}
+        <Scoreboard state={state} labels={labels} tones={humanSeat === 0 ? ["me", "opp"] : ["opp", "me"]} order={[humanSeat, aiSeat]} round={state.round} selectPlayer={humanSeat} select={can ? recordScore : undefined} previewCategory={aiPreviewCategory}
           selected={keys.picked} onConfirm={keys.picked ? () => recordScore(keys.picked!) : undefined} onClear={() => keys.setPicked(null)} />
       </div>
       {viewReplay && (

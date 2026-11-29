@@ -47,13 +47,25 @@ export function MultiScoreboard({
   focused?: boolean;
   /** Multi-player layout: header with rank and turn. */
   compact?: boolean;
-  /** Seat kept visible next to the category column when the sheet has to scroll (defaults to the current player). */
+  /** Seat kept next to the category column when the sheet has to scroll (online: me). Without it the
+   *  columns stay in seat order and the current player's column is scrolled into view. */
   pinned?: number;
 }) {
   const [scrollRef, width] = useWidth<HTMLDivElement>();
   const current = state.player;
   const seats = focused ? [current] : state.cards.map((_, i) => i);
-  const layout: SheetLayout = sheetLayout({ width, seats, pinned: focused ? undefined : pinned ?? current });
+  // Columns keep seat order through every turn (NEXT-2 §3.3, D-363). Only a fixed seat (me, online)
+  // is pinned; a local game instead scrolls the current player's column into view.
+  const layout: SheetLayout = sheetLayout({ width, seats, pinned: focused ? undefined : pinned });
+  useLayoutEffect(() => {
+    const box = scrollRef.current;
+    if (!box || !layout.scroll || layout.pinned !== null || focused) return;
+    const head = box.querySelector<HTMLElement>(`thead th[data-seat="${current}"]`);
+    if (!head) return;
+    const left = head.offsetLeft - layout.category, right = head.offsetLeft + head.offsetWidth;
+    if (left < box.scrollLeft) box.scrollLeft = left;
+    else if (right > box.scrollLeft + box.clientWidth) box.scrollLeft = right - box.clientWidth;
+  }, [current, layout.scroll, layout.pinned, layout.category, focused, scrollRef, width]);
   const indices = layout.order;
   const chosen = (index: number, category: Category) =>
     Boolean(select) && index === current && state.rolls > 0 && !state.done && state.cards[index][category] === undefined;
@@ -79,7 +91,7 @@ export function MultiScoreboard({
           </colgroup>
           <thead>
             <tr>
-              <th scope="col">카테고리</th>
+              <th scope="col"><span className="score-head-full">카테고리</span><span className="score-head-half" aria-hidden="true">상단</span></th>
               {indices.map((i) => (
                 <th scope="col" className={[turnOf(i) ? "current" : "", layout.scroll && i === layout.pinned ? "ui1-pinned" : ""].filter(Boolean).join(" ") || undefined} key={i} title={labels[i]} data-seat={i}>
                   <span className="col-name">{labels[i]}</span>
@@ -88,10 +100,32 @@ export function MultiScoreboard({
               ))}
             </tr>
           </thead>
-          <tbody>
+          {/* Upper + bonus and lower + total as two row groups: a short landscape screen puts them side by
+              side so the whole sheet fits without scrolling (MOBILE-2, D-360). Elsewhere they stack. */}
+          <tbody className="score-upper">
             <tr className="section-row"><th colSpan={indices.length + 1}>상단</th></tr>
-            {categories.map((category, ci) => (
-              <Fragment key={category}>{FragmentRow({ category, categoryIndex: ci })}</Fragment>
+            {categories.slice(0, 6).map((category) => (
+              <Fragment key={category}>{FragmentRow({ category })}</Fragment>
+            ))}
+            <tr className="bonus-row">
+              <th><span className="category-cell"><span className="category-label"><Star size={16} /> <span className="ui1-cat-name">상단 보너스</span> <small>+35</small></span><CategoryHelp topic="bonus" /></span></th>
+              {indices.map((i) => (
+                <td key={i} className={cellClass(i)}>
+                  <BonusProgress card={state.cards[i]}/>
+                </td>
+              ))}
+            </tr>
+          </tbody>
+          <tbody className="score-lower">
+            <tr className="score-half-head" aria-hidden="true">
+              <td>하단</td>
+              {indices.map((i) => (
+                <td key={i} className={turnOf(i) ? "current" : undefined}><span className="col-name">{labels[i]}</span></td>
+              ))}
+            </tr>
+            <tr className="section-row"><th colSpan={indices.length + 1}>하단</th></tr>
+            {categories.slice(6).map((category) => (
+              <Fragment key={category}>{FragmentRow({ category })}</Fragment>
             ))}
             <tr className="total-row">
               <th><Sigma size={17} /> 총점</th>
@@ -109,22 +143,9 @@ export function MultiScoreboard({
     </section>
   );
 
-  function FragmentRow({ category, categoryIndex }: { category: Category; categoryIndex: number }) {
+  function FragmentRow({ category }: { category: Category }) {
     return (
       <>
-        {categoryIndex === 6 && (
-          <>
-            <tr className="bonus-row">
-              <th><span className="category-cell"><span className="category-label"><Star size={16} /> <span className="ui1-cat-name">상단 보너스</span> <small>+35</small></span><CategoryHelp topic="bonus" /></span></th>
-              {indices.map((i) => (
-                <td key={i} className={cellClass(i)}>
-                  <BonusProgress card={state.cards[i]}/>
-                </td>
-              ))}
-            </tr>
-            <tr className="section-row"><th colSpan={indices.length + 1}>하단</th></tr>
-          </>
-        )}
         <tr data-category={category} className={selected === category ? "score-row-selected" : ""}>
           <th scope="row" title={names[category]}><span className="category-cell">{chosen(current, category) ? <button type="button" className="category-label score-category-select" aria-pressed={selected === category} onClick={() => select?.(category)}><CategoryIcon category={category} /><span className="ui1-cat-name">{names[category]}</span></button> : <span className="category-label"><CategoryIcon category={category} /><span className="ui1-cat-name">{names[category]}</span></span>}<CategoryHelp topic={category} /></span></th>
           {indices.map((i) => (
