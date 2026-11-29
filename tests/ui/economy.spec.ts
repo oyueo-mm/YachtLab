@@ -294,20 +294,90 @@ test("인벤토리 자동 저장: 늦게 도착한 이전 조회 응답이 방�
   expect(acc.snap.loadout.chats).toHaveLength(4);
 });
 
-test("퀘스트: 진행도·보상·초기화 시각·하루 1회 교체·받은 보상 내역 / 업적: 달성·숨김", async ({ page }) => {
+test("퀘스트: 진행도·보상·초기화 시각·하루 1회 교체·탭 선택 상태 / 재화 내역은 퀘스트에서 빠짐 / 업적: 달성·숨김", async ({ page }) => {
   await open(page, "quests");
-  await expect(page.getByText("경기 3회 완료")).toBeVisible();
-  await expect(page.getByText("2/3 · 15코인")).toBeVisible();
-  await expect(page.getByText(/뒤 초기화 · 매일 00:00\(한국 시간\)/)).toBeVisible();
+  const panel = page.getByRole("tabpanel", { name: "일일" });
+  const card = panel.locator(".quest-card", { hasText: "경기 3회 완료" });
+  await expect(card).toBeVisible();
+  await expect(card.locator(".quest-count")).toHaveText("2/3");
+  await expect(card.getByLabel("보상 15코인")).toBeVisible();
+  await expect(card.getByRole("progressbar", { name: "경기 3회 완료 진행도" })).toHaveAttribute("aria-valuenow", "2");
+  await expect(panel.locator(".quest-card.done", { hasText: "1승" }).getByText("완료")).toBeVisible();
+  await expect(panel.getByText(/뒤 초기화$/)).toBeVisible();
+  await expect(panel.getByText("매일 00:00(한국 시간)에 새 퀘스트로 바뀌어요.")).toBeVisible();
+  await expect(panel.locator(".quest-progress")).toContainText("1 / 3 완료");
+  await expect(panel.locator(".quest-bonus")).toContainText("모두 완료 보너스");
+  await expect(panel.locator(".quest-bonus")).toContainText("2개 남음");
+  await expect(panel.getByText("무료 교체 1회 남음")).toBeVisible();
+  const tabs = page.getByRole("tablist", { name: "퀘스트 종류" });
+  await expect(tabs.getByRole("tab", { name: /일일/ })).toHaveAttribute("aria-selected", "true");
+  await expect(tabs.getByRole("tab", { name: /일일/ })).toHaveCSS("color", "rgb(255, 255, 255)");
+  await expect(tabs.getByRole("tab", { name: /주간/ })).toHaveAttribute("aria-selected", "false");
+  // the coin/gem history moved to the wallet sheet
+  await expect(page.getByText("최근 재화 내역")).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "재화 내역" })).toHaveCount(0);
   await page.getByRole("button", { name: "요트 기록 교체" }).click();
   await expect(page.getByText("2승")).toBeVisible();
   await expect(page.getByRole("button", { name: /교체$/ })).toHaveCount(0);
-  await page.getByText("최근 재화 내역", { exact: true }).click();
-  await expect(page.getByRole("list", { name: "재화 내역" })).toContainText("+20코인");
+  await expect(panel.getByText("무료 교체 0회 남음")).toBeVisible();
+  await tabs.getByRole("tab", { name: /일일/ }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tabpanel", { name: "주간" })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "주간" }).getByText("매주 월요일 00:00(한국 시간)에 새 퀘스트로 바뀌어요.")).toBeVisible();
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#achievements`);
   await expect(page.getByText("달성 3 /")).toBeVisible();
   await expect(page.getByText("???").first()).toBeVisible();
   await expect(page.getByText("300점 이상")).toHaveCount(0);
+});
+
+test("상단 코인·보석을 누르면 지갑에서 잔액·최근 내역·획득/사용 구분·전체 내역을 본다", async ({ page }) => {
+  const acc = await open(page, "home");
+  const at = Date.UTC(2026, 10, 29, 8, 5);
+  acc.snap.ledger = Array.from({ length: 30 }, (_, i) => i % 3 === 0
+    ? { id: "buy" + i, at: at - i * 60_000, kind: "purchase", coins: -300, gems: 0, coinsAfter: 1500, gemsAfter: 30, label: `구매 · 상품 ${i}` }
+    : { id: "m" + i, at: at - i * 60_000, kind: "match", coins: 20, gems: i % 5 === 1 ? 2 : 0, coinsAfter: 1500, gemsAfter: 30, label: `경기 보상 ${i}` });
+  const full = [...acc.snap.ledger, ...Array.from({ length: 15 }, (_, i) => ({ id: "old" + i, at: at - (40 + i) * 60_000, kind: "quest", coins: 15, gems: 0, coinsAfter: 100, gemsAfter: 0, label: `일일 퀘스트 ${i}` }))];
+  const asked: string[] = [];
+  await page.route(SERVER + "/api/me/economy*", (route) => {
+    if (route.request().method() === "OPTIONS") return acc.handle(route);
+    asked.push(new URL(route.request().url()).search);
+    const ledger = new URL(route.request().url()).searchParams.get("ledger") === "200" ? full : acc.snap.ledger;
+    return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ snapshot: { ...acc.snap, ledger } }) });
+  });
+  await page.reload();
+  const button = page.getByRole("button", { name: /^내 지갑 열기 · 코인 1,500 · 보석 30$/ });
+  await expect(button).toBeVisible();
+  await button.click();
+  const sheet = page.getByRole("dialog", { name: "내 지갑" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByTestId("wallet-coins")).toHaveText("1,500");
+  await expect(sheet.getByTestId("wallet-gems")).toHaveText("30");
+  const list = sheet.getByRole("list", { name: "최근 내역" });
+  await expect(list.getByRole("listitem")).toHaveCount(10);
+  await expect(list.getByRole("listitem").first()).toContainText("구매 · 상품 0");
+  await expect(list.getByRole("listitem").first()).toContainText("−300");
+  await expect(list.getByRole("listitem").first()).toContainText("11. 29. 17:05");
+  await expect(list.getByRole("listitem").first()).toContainText("잔액 1,500코인");
+  await expect(list.locator("li.earn").first()).toContainText("+20");
+  await sheet.getByRole("radio", { name: "사용" }).click();
+  await expect(list.locator("li.earn")).toHaveCount(0);
+  await expect(list.locator("li.spend")).toHaveCount(10);
+  await sheet.getByRole("radio", { name: "획득" }).click();
+  await expect(list.locator("li.spend")).toHaveCount(0);
+  await sheet.getByRole("radio", { name: "전체" }).click();
+  await sheet.getByRole("button", { name: "전체 내역 보기" }).click();
+  const all = sheet.getByRole("list", { name: "전체 내역" });
+  await expect(all.getByRole("listitem")).toHaveCount(45);
+  await expect(all).toContainText("일일 퀘스트 14");
+  await expect(sheet.getByText("내역 45건 · 시각은 한국 시간이에요.")).toBeVisible();
+  expect(asked).toContain("?ledger=200");
+  expect(await sheet.evaluate((d) => d.scrollWidth <= d.clientWidth + 1)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(button).toBeFocused();
+  // reading the wallet never writes
+  expect(acc.requests.filter((r) => r.path !== "/api/me/economy")).toHaveLength(0);
 });
 
 test("회원 홈에서 서버가 반환한 잔액과 장착 외형을 보여 준다", async ({ page }) => {
@@ -479,4 +549,32 @@ test("뽑기 응답이 끊겨도 새로고침 후 같은 요청 ID로 정확히 
   await expect(page.getByTestId("coins")).toHaveText("1,250");
   await page.getByText("족보와 상품별 확률", { exact: true }).click();
   await expect(page.getByText("요트 · 신화 · 6/7776 (0.077%)")).toBeVisible();
+});
+
+test("게스트 지갑도 상단 잔액에서 지갑을 열고, 전체 내역은 게스트 경로 본문으로 요청한다(주소에 열쇠 없음)", async ({ page }) => {
+  const acc = account();
+  acc.snap.ledger = [{ id: "g1", at: Date.UTC(2026, 10, 29, 1, 0), kind: "match", coins: 12, gems: 0, coinsAfter: 12, gemsAfter: 0, label: "경기 보상 · 빠른 대전" }];
+  acc.snap.wallet = { coins: 12, gems: 0 };
+  const bodies: Record<string, any>[] = [];
+  await page.route(SERVER + "/**", (route) => {
+    const url = new URL(route.request().url());
+    const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, authorization" };
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    if (url.pathname === "/api/features") return route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify({ quickMatch: true, publicSpectate: true, signIn: true, economy: true, guestWallet: true }) });
+    if (url.pathname === "/api/guest/economy") {
+      expect(url.search).toBe("");
+      bodies.push(route.request().postDataJSON());
+      return route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify({ snapshot: { ...acc.snap, guest: { state: "open", retentionDays: 180 } } }) });
+    }
+    return route.fulfill({ status: 404, contentType: "application/json", headers: cors, body: JSON.stringify({ error: { code: "NOT_FOUND", message: "없음" } }) });
+  });
+  await page.goto(`?online-server=${encodeURIComponent(SERVER)}#home`);
+  await page.getByRole("button", { name: /^게스트 지갑 열기 · 코인 12 · 보석 0$/ }).click();
+  const sheet = page.getByRole("dialog", { name: "게스트 지갑" });
+  await expect(sheet.getByTestId("wallet-coins")).toHaveText("12");
+  await expect(sheet.getByText(/180일/)).toBeVisible();
+  await expect(sheet.getByRole("list", { name: "최근 내역" })).toContainText("경기 보상 · 빠른 대전");
+  await sheet.getByRole("button", { name: "전체 내역 보기" }).click();
+  await expect(sheet.getByRole("list", { name: "전체 내역" })).toContainText("+12");
+  expect(bodies.at(-1)).toMatchObject({ ledger: 200, guestKey: expect.any(String) });
 });

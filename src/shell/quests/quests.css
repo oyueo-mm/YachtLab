@@ -1,0 +1,90 @@
+/* QUEST-WALLET quest page (D-275~276). Same card language as the rewards page (#175: 14px cards, --line borders,
+   orange "next" accent, 44px touch targets) and the app's white / black / red identity. Tokens with fallbacks. */
+.quest-page { max-width: 760px; }
+
+/* tabs: the selected one is filled black (the old tabs had no visible selected state) */
+.quest-tabs.item-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 999px; background: var(--soft); overflow: visible; }
+.quest-tabs.item-tabs button { justify-content: center; min-height: var(--touch-min, 44px); border: 0; background: transparent; color: var(--muted); }
+.quest-tabs.item-tabs button[aria-selected="true"] { background: var(--ink); color: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); }
+.quest-tabs.item-tabs button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.quest-tabs.item-tabs small { font-variant-numeric: tabular-nums; }
+
+.quest-panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+/* summary card */
+.quest-summary { display: grid; gap: 10px; min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.quest-summary.complete { border-color: #b9dfc7; background: #f3faf5; }
+.quest-summary-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.quest-summary-head .econ-sub { margin: 0; }
+.quest-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 10px; border-radius: 999px; background: var(--soft); color: var(--muted); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.quest-progress { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.quest-progress strong { flex: none; font-size: 26px; line-height: 1; font-variant-numeric: tabular-nums; }
+.quest-progress strong small { color: var(--muted); font-size: 13px; font-weight: 650; }
+.quest-steps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); flex: 1 1 auto; gap: 4px; min-width: 0; }
+.quest-steps i { height: 8px; border-radius: 999px; background: var(--line); }
+.quest-steps i.on { background: var(--red, #d7352f); }
+.quest-summary.complete .quest-steps i.on { background: #1d6b3b; }
+.quest-bonus { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 10px; font-size: 13px; font-weight: 650; }
+.quest-bonus > svg { color: var(--red, #d7352f); }
+.quest-bonus.paid { border-style: solid; border-color: #b9dfc7; background: #fff; }
+.quest-bonus.paid > svg { color: #1d6b3b; }
+.quest-bonus-state { margin-left: auto; display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-size: 12px; }
+.quest-bonus.paid .quest-bonus-state { color: #1d6b3b; }
+.quest-reset { margin: 0; color: var(--muted); font-size: 12px; }
+
+/* reward chips (coins / gems) */
+.quest-reward { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.quest-reward > span { display: inline-flex; align-items: center; gap: 3px; }
+.quest-reward .coin svg { color: #936000; fill: #ffdd80; }
+.quest-reward .gem svg { color: #185ea0; fill: #b5dfef; }
+
+/* quest cards */
+.quest-cards { gap: 8px; }
+.quest.quest-card { gap: 12px; padding: 12px; border-radius: 14px; background: #fff; }
+.quest-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--soft); color: var(--ink); }
+.quest-card .quest-label { gap: 6px; }
+.quest-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.quest-title strong { min-width: 0; overflow-wrap: anywhere; font-size: 15px; }
+.quest-card .quest-diff { width: auto; padding: 1px 7px; border-radius: 999px; background: var(--soft); font-size: 11px; }
+.quest-card .quest-diff.d1 { background: #fff1e3; color: #9a4f05; }
+.quest-card .quest-diff.d2 { background: #fdecea; color: var(--red-deep, #a3221c); }
+.quest-card .quest-bar { height: 8px; }
+.quest-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+.quest-count { color: var(--muted); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.quest-state { flex: none; display: inline-flex; align-items: center; gap: 3px; min-height: 32px; padding: 0 10px; border-radius: 999px; background: #eaf6ee; color: #1d6b3b; font-size: 13px; font-weight: 750; }
+.quest-reroll-one { flex: none; min-height: var(--touch-min, 44px); min-width: 64px; }
+.quest.quest-card.done { border-color: #b9dfc7; background: #f3faf5; }
+.quest.quest-card.done .quest-icon { background: #1d6b3b; color: #fff; }
+.quest.quest-card.done .quest-bar i { background: #1d6b3b; }
+
+/* free re-roll allowance, stated once */
+.quest-reroll { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border-radius: 12px; background: var(--soft); }
+.quest-reroll p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; font-size: 13px; }
+.quest-reroll p span { color: var(--muted); }
+.quest-reroll button { min-height: var(--touch-min, 44px); }
+
+/* which matches count: folded, one tap away */
+.quest-rules { min-width: 0; }
+.quest-rules > summary { display: flex; align-items: center; min-height: var(--touch-min, 44px); padding: 0 2px; cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 650; list-style: none; }
+.quest-rules > summary::-webkit-details-marker { display: none; }
+.quest-rules > summary::before { content: "▸"; margin-right: 6px; transition: transform 0.15s; }
+.quest-rules[open] > summary::before { transform: rotate(90deg); }
+.quest-rules > p { margin: 0 0 6px; color: var(--muted); font-size: 13px; }
+
+@media (max-width: 400px) {
+  .quest.quest-card { gap: 10px; padding: 10px; }
+  .quest-icon { width: 34px; height: 34px; border-radius: 10px; }
+  .quest-progress strong { font-size: 22px; }
+}
+/* tablet / PC: quests side by side in two columns so a wide screen is not one long thin list */
+@media (min-width: 760px) {
+  .quest-page { max-width: 880px; }
+  .quest-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quest-cards > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+/* low landscape phones: tighter vertical rhythm */
+@media (orientation: landscape) and (max-height: 520px) {
+  .quest-summary { padding: 10px 12px; gap: 8px; }
+  .quest-progress strong { font-size: 22px; }
+  .quest.quest-card { padding: 8px 10px; }
+}

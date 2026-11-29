@@ -860,13 +860,13 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     return this.econ.welcome(p.userId, now, this.rejoinBlockedUntil());
   }
   /** Economy snapshot (grants the new-member reward on first use). */
-  async economy() {
+  async economy(ledgerLimit?: number) {
     if (!this.economyOn) return { ok: false as const, code: "ECONOMY_OFF", message: "재화 기능은 아직 준비 중이에요." };
     const p = this.store.profile();
     if (!p) return { ok: false as const, code: "NO_ACCOUNT", message: "계정을 찾을 수 없어요." };
     const g = this.welcome(Date.now());
     if (g.length) await this.hub().count("econ.welcome").catch(() => undefined);
-    return { ok: true as const, snapshot: this.econ.snapshot(p.userId, Date.now()) };
+    return { ok: true as const, snapshot: this.econ.snapshot(p.userId, Date.now(), ledgerLimit) };
   }
   private async econAction<T extends { ok: true; duplicate?: boolean; snapshot: unknown } | { ok: false; code: string; message: string }>(kind: string, fn: (userId: string, now: number) => T, metric?: (r: T & { ok: true; duplicate?: boolean }) => string | (string | [string, number])[] | null) {
     if (!this.economyOn) return { ok: false as const, code: "ECONOMY_OFF", message: "재화 기능은 아직 준비 중이에요." };
@@ -1685,11 +1685,11 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
     return w.info();
   }
   /** The guest wallet as the shop page reads it (all zeros before the first reward). */
-  async walletSnapshot(guestId: string) {
+  async walletSnapshot(guestId: string, ledgerLimit?: number) {
     if (!this.walletOn) return { ok: false as const, code: "ECONOMY_OFF", message: "게스트 재화는 아직 준비 중이에요." };
     const w = this.hasWallet() ? this.wallet(guestId) : null;
     const info = w?.info() ?? null;
-    return { ok: true as const, snapshot: { ...(w ? w.econ.snapshot(guestId, Date.now()) : new EconomyStore(this.noSql()).snapshot(guestId, Date.now())), guest: { state: info?.state ?? "open", retentionDays: GUEST_WALLET_POLICY.retentionDays } } };
+    return { ok: true as const, snapshot: { ...(w ? w.econ.snapshot(guestId, Date.now(), ledgerLimit) : new EconomyStore(this.noSql()).snapshot(guestId, Date.now())), guest: { state: info?.state ?? "open", retentionDays: GUEST_WALLET_POLICY.retentionDays } } };
   }
   private noSql(): EconSql {
     return { exec: () => ({ toArray: () => [] as never[] }), transaction: (fn) => fn() };
