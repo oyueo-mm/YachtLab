@@ -76,7 +76,8 @@ export interface UserApi {
   /** `viewer` (SOC-1): the signed-in caller — a viewer this account blocks gets null; pins follow its visibility. */
   publicProfile(viewer?: string | null): Promise<PublicProfile | null>;
   /* Phase 5/6 economy (optional: tests of the account API may omit them) */
-  economy?(): Promise<EconResult>;
+  /** `ledgerLimit` (QUEST-WALLET, D-273): how many recent ledger rows the snapshot carries (default 30, at most 200). */
+  economy?(ledgerLimit?: number): Promise<EconResult>;
   /** GUEST-I: take one guest wallet (idempotent; one guest per account for life). */
   absorbGuest?(guestId: string, payload: GuestMergePayload): Promise<EconResult>;
   /** OFFLINE-I (optional on older objects / tests). */
@@ -124,6 +125,16 @@ export function parseQuote(input: Record<string, unknown>): Quote | null {
 }
 export type EconResult = { ok: true; snapshot: unknown; duplicate?: boolean; receipt?: DrawReceipt; draw?: DrawStatus } | { ok: false; code: string; message: string };
 const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
+/**
+ * QUEST-WALLET (D-273): the wallet sheet's "전체 내역" asks for more ledger rows than the default snapshot. Read only;
+ * anything that is not a whole number 1..200 means the default (30). The store clamps again.
+ */
+export const LEDGER_DEFAULT = 30;
+export const LEDGER_MAX = 200;
+export function ledgerLimit(raw: unknown): number {
+  const n = typeof raw === "number" ? raw : typeof raw === "string" && /^\d{1,3}$/.test(raw) ? Number(raw) : NaN;
+  return Number.isInteger(n) && n >= 1 && n <= LEDGER_MAX ? n : LEDGER_DEFAULT;
+}
 export interface GuestApi {
   /** First claim wins; the same account may claim again (retries). */
   claim(userId: string): Promise<"ok" | "taken">;
@@ -131,7 +142,7 @@ export interface GuestApi {
   claimedBy?(): Promise<string | null>;
   release(userId: string): Promise<void>;
   /* GUEST-I guest wallet (optional: older objects / account-API tests) */
-  walletSnapshot?(guestId: string): Promise<EconResult>;
+  walletSnapshot?(guestId: string, ledgerLimit?: number): Promise<EconResult>;
   walletAction?(guestId: string, op: "buy" | "upgrade" | "slot" | "loadout" | "reroll", args: unknown[], requestId: string | null, quote: Quote): Promise<EconResult>;
   beginMerge?(guestId: string, userId: string): Promise<{ ok: true; payload: GuestMergePayload; state: string } | { ok: false; code: string; message: string }>;
   finishMerge?(guestId: string, userId: string): Promise<{ ok: boolean }>;
@@ -309,7 +320,7 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
     const g = b.guest(guestId);
     if (!g.walletSnapshot || !g.walletAction) return fail(404, "ECONOMY_OFF", "게스트 재화는 아직 준비 중이에요.");
     const out = (r: EconResult) => (r.ok ? reply(200, { snapshot: r.snapshot, duplicate: r.duplicate ?? false }) : fail(r.code === "ECONOMY_OFF" ? 404 : r.code === "INSUFFICIENT" ? 402 : r.code === "GUEST_LINKED" || STALE_CODES.has(r.code) ? 409 : 400, r.code, r.message));
-    if (path === "/api/guest/economy") return out(await g.walletSnapshot(guestId));
+    if (path === "/api/guest/economy") return out(await g.walletSnapshot(guestId, ledgerLimit(input.ledger)));
     if (path === "/api/guest/loadout") return out(await g.walletAction(guestId, "loadout", [input.loadout], null, {}));
     if (path === "/api/guest/quests/reroll") {
       if (input.index === "all") {
@@ -395,7 +406,7 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
   }
   /* ---------------- economy (server-side only; the client never sends amounts) ---------------- */
   const econ = (r: EconResult) => (r.ok ? reply(200, { snapshot: r.snapshot, duplicate: r.duplicate ?? false, receipt: r.receipt, draw: r.draw }) : fail(r.code === "ECONOMY_OFF" ? 404 : r.code === "INSUFFICIENT" ? 402 : STALE_CODES.has(r.code) ? 409 : 400, r.code, r.message));
-  if (path === "/api/me/economy" && method === "GET" && user.economy) return econ(await user.economy());
+  if (path === "/api/me/economy" && method === "GET" && user.economy) return econ(await user.economy(ledgerLimit(url.searchParams.get("ledger"))));
   if (path === "/api/me/shop/draw" && method === "GET" && user.drawStatus) return econ(await user.drawStatus());
   /* ---------------- C5 rewards: attendance, streaks, reward inbox, redeem codes ---------------- */
   const rewardReply = (r: RewardResult) => {
