@@ -129,7 +129,7 @@ test("상점: 가로 상품 목록·상품군 탭·등급/가격 필터·업적 
   await page.getByRole("tab", { name: /^주사위/ }).click();
   // detail: preview first (nothing is sent), then buy with a confirmation
   const before = acc.requests.length;
-  await page.getByRole("button", { name: "민트 자세히" }).click();
+  await page.getByRole("button", { name: "민트 자세히", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "민트 상세" });
   await expect(dialog.getByRole("button", { name: "굴려 보기" })).toBeVisible();
   await dialog.getByRole("button", { name: "굴려 보기" }).click();
@@ -158,7 +158,7 @@ test("상점: 강화형 상품은 사기 전에 Lv.1~3 차이를 미리 보고, 
   await expect(dialog.getByText("재화가 부족해요. 미리보기는 그대로 볼 수 있어요.")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: /^닉네임 효과/ }).click();
-  await page.getByRole("button", { name: "오로라 자세히" }).click();
+  await page.getByRole("button", { name: "오로라 자세히", exact: true }).click();
   const nf = page.getByRole("dialog", { name: "오로라 상세" });
   await nf.getByRole("tab", { name: /^Lv\.2/ }).click();
   await expect(nf.locator(".profile-card-sample .player-name")).toHaveClass(/namefx-aurora fx-lv2/);
@@ -187,14 +187,14 @@ test("구 Worker의 보드 강화는 준비 중으로 표시하고, 기존 주�
     return route.fulfill({ headers, json: { snapshot: acc.snap, duplicate: false } });
   });
   await page.getByRole("tab", { name: /^보드판/ }).click();
-  await page.getByRole("button", { name: "레드 펠트 자세히" }).click();
+  await page.getByRole("button", { name: "레드 펠트 자세히", exact: true }).click();
   const board = page.getByRole("dialog", { name: "레드 펠트 상세" });
   await expect(board.getByText("현재 서버에서는 이 단계의 강화를 준비 중이에요.")).toBeVisible();
   await expect(board.getByRole("button", { name: "레드 펠트 Lv.2 강화" })).toHaveCount(0);
   expect(attempts).toEqual([]);
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: /^주사위/ }).click();
-  await page.getByRole("button", { name: "민트 자세히" }).click();
+  await page.getByRole("button", { name: "민트 자세히", exact: true }).click();
   const dice = page.getByRole("dialog", { name: "민트 상세" });
   const tryUpgrade = async () => {
     await dice.getByRole("button", { name: "민트 Lv.2 강화" }).click();
@@ -480,7 +480,7 @@ test("설치 팝업은 긴 회원 닉네임과 잔액이 있는 320~430px 홈을
 test("보드 미리보기는 실제 굴림 면에 소재가 적용되고 킵한 눈을 유지한다", async ({ page }) => {
   const account = await open(page, "shop");
   await page.getByRole("tab", { name: /^보드판/ }).click();
-  await page.getByRole("button", { name: "오로라 자세히" }).click();
+  await page.getByRole("button", { name: "오로라 자세히", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "오로라 상세" });
   const board = dialog.getByRole("region", { name: "미리보기 보드" });
   await expect(board).toHaveClass(/bd-aurora/);
@@ -513,7 +513,7 @@ test("상점 미리보기는 설정을 따라 소재별 굴림 소리와 강화 
   await expect.poll(sound).toContainEqual(["impact", "gold"]);
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: /^이모티콘/ }).click();
-  await page.getByRole("button", { name: "번개 자세히" }).click();
+  await page.getByRole("button", { name: "번개 자세히", exact: true }).click();
   await page.getByRole("button", { name: "다시 보기" }).click();
   await expect.poll(sound).toContainEqual(["emote", "bolt"]);
   expect(account.requests).toHaveLength(0);

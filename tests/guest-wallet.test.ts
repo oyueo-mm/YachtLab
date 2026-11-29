@@ -95,6 +95,24 @@ describe("게스트 지갑 적립", () => {
 });
 
 describe("게스트 지갑 → 계정 연결", () => {
+  it("BAL 1회·일일 보상(처음 승리·오늘 첫 승리·오늘의 경기 보너스)은 연결해도 다시 나가지 않는다 (PR #217 검증 L-1)", () => {
+    const w = wallet();
+    const ai = (n: number) => ({ matchId: "t_m" + n, mode: "ai" as const, won: true, endedAt: T0 + n, difficulty: 4 as const });
+    w.recordMatch(rec(99), T0); // opens the wallet
+    for (let i = 1; i <= 5; i++) w.econ.applyOffline(G, ai(i), T0 + i);
+    const keys = (rows: { id: string }[]) => rows.map((l) => l.id).filter((id) => /^(ofe|ofd|dmb):/.test(id));
+    expect(keys(w.econ.snapshot(G, T0 + 6, 200).ledger).sort()).toHaveLength(3);
+    const acc = account();
+    acc.welcome(U, T0 + 10, null);
+    const p = w.beginMerge(U, T0 + 11);
+    if (!p.ok) throw Error("begin");
+    expect(acc.absorbGuest(U, G, p.payload, T0 + 12).ok).toBe(true);
+    for (let i = 20; i <= 26; i++) acc.applyOffline(U, ai(i), T0 + i);
+    const snap = acc.snapshot(U, T0 + 30, 200);
+    expect(keys(snap.ledger)).toEqual([]);
+    expect(snap.state.dmb).toMatchObject({ count: ECONOMY.dailyMatchBonus.matches, paid: true });
+    expect(acc.verify().ok).toBe(true);
+  });
   it("M-1: 계정이 먼저 신규 보상을 받고 연결해도 신규 보상은 한 번뿐", () => {
     const w = wallet();
     for (let i = 1; i <= 3; i++) w.recordMatch(rec(i), T0 + i);

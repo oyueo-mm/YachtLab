@@ -46,7 +46,7 @@ export type EconomySnapshot = {
   slots: Slots;
   loadout: Loadout;
   look: PublicLook;
-  state: Pick<EconState, "day" | "week" | "daily" | "weekly" | "dailyAll" | "weeklyAll" | "rerolls" | "weeklyRerolls" | "rewarded" | "counters" | "achievements" | "streak">;
+  state: Pick<EconState, "day" | "week" | "daily" | "weekly" | "dailyAll" | "weeklyAll" | "rerolls" | "weeklyRerolls" | "rewarded" | "counters" | "achievements" | "streak" | "dmb">;
   ledger: LedgerRow[];
 };
 /** GUEST-I: what a guest wallet hands to the account it links to (see worker/src/guest-wallet.ts). */
@@ -61,6 +61,19 @@ function randomBelow(bound: number) {
 }
 
 type Fail = { ok: false; code: string; message: string };
+
+/** Same-day offline count, first-win mask and daily match bonus of two states (the larger progress wins). */
+function mergeToday(mine: EconState, theirs: EconState): Partial<EconState> {
+  const out: Partial<EconState> = {};
+  const day = mine.day;
+  const o = [mine.offline, theirs.offline].filter((x) => x?.day === day).map((x) => x!.count);
+  if (o.length) out.offline = { day, count: Math.max(...o) };
+  const wins = (s: EconState) => (s.offline?.day === day ? s.offlineDayWins ?? 0 : 0);
+  if (o.length) out.offlineDayWins = wins(mine) | wins(theirs);
+  const d = [mine.dmb, theirs.dmb].filter((x) => x?.day === day);
+  if (d.length) out.dmb = { day, count: Math.max(...d.map((x) => x!.count)), paid: d.some((x) => x!.paid) };
+  return out;
+}
 
 /**
  * What the player saw when they confirmed (SEC-08 / SEC-10 / stale requests). Every field is optional so
@@ -584,7 +597,7 @@ export class EconomyStore {
       slots,
       loadout,
       look: publicLook(loadout, owned),
-      state: { day: state.day, week: state.week, daily: state.daily, weekly: state.weekly, dailyAll: state.dailyAll, weeklyAll: state.weeklyAll, rerolls: state.rerolls, weeklyRerolls: state.weeklyRerolls ?? 0, rewarded: state.rewarded, counters: state.counters, achievements: state.achievements, streak: state.streak },
+      state: { day: state.day, week: state.week, daily: state.daily, weekly: state.weekly, dailyAll: state.dailyAll, weeklyAll: state.weeklyAll, rerolls: state.rerolls, weeklyRerolls: state.weeklyRerolls ?? 0, rewarded: state.rewarded, counters: state.counters, achievements: state.achievements, streak: state.streak, ...(state.dmb ? { dmb: state.dmb } : {}) },
       ledger: this.sql
         .exec<{ event_id: string; at: number; kind: string; coins: number; gems: number; coins_after: number; gems_after: number; label: string }>(
           "SELECT event_id, at, kind, coins, gems, coins_after, gems_after, label FROM ledger ORDER BY rowid DESC LIMIT ?",
@@ -678,6 +691,9 @@ export class EconomyStore {
             counters: Object.fromEntries([...new Set([...Object.keys(mine.counters), ...Object.keys(theirs.counters)])].map((k) => [k, Math.max(mine.counters[k] ?? 0, theirs.counters[k] ?? 0)])),
             yachtFaceMask: mine.yachtFaceMask | theirs.yachtFaceMask,
             ...(theirs.day === mine.day ? { rewarded: Math.max(mine.rewarded, theirs.rewarded), friend: Math.max(mine.friend, theirs.friend), achMatches: Math.max(mine.achMatches, theirs.achMatches) } : {}),
+            // BAL one-time and daily rewards are not paid twice through a link (PR #217 verification L-1)
+            offlineEverWins: (mine.offlineEverWins ?? 0) | (theirs.offlineEverWins ?? 0),
+            ...mergeToday(mine, theirs),
           }
         : mine;
       this.sql.exec("UPDATE econ SET slots = ?, data = ?, welcomed = ?, updated_at = ? WHERE id = 1", JSON.stringify(slots), JSON.stringify(merged), r.welcomed || p.welcomed ? 1 : 0, now);

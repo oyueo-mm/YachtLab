@@ -114,7 +114,7 @@ test("상점 카테고리 사이드바: 9개 상품군 전체 지원, 방향키 
   await pickOption(page, "보유 상태", "보유만");
   await expect(page.locator(".shop-grid-full .item-card")).toHaveCount(1);
   await expect(page.locator('[data-item="dice.mint"]')).toContainText("장착 중");
-  await page.getByRole("button", { name: "민트 자세히" }).click();
+  await page.getByRole("button", { name: "민트 자세히", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "민트 상세" });
   await expect(dialog.locator(".item-detail-status")).toContainText("지금 장착 중");
   await expect(dialog.getByRole("button", { name: "소리 듣기" })).toHaveCount(0); // throws sound by themselves
@@ -139,7 +139,7 @@ test("인벤토리: 특수 연출 탭 오류 수정, 슬롯 요약에서 상품�
   await expect(page.getByRole("tab", { name: /^특수 연출/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("list", { name: "보유 아이템" }).locator(".item-card")).toHaveCount(2);
   await expect(page.locator('[data-item="fx.none"]')).toContainText("기본 연출");
-  await page.getByRole("button", { name: "기본 연출 자세히" }).click();
+  await page.getByRole("button", { name: "기본 연출 자세히", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "기본 연출 상세" }).getByRole("img", { name: "기본 연출 미리보기" })).toBeVisible();
   await page.keyboard.press("Escape");
   expect(errors).toEqual([]);
@@ -327,7 +327,7 @@ test("409 거절(가격·단계 변경): 상세 창 안에 서버 문구를 보�
     return route.fulfill({ status: 409, contentType: "application/json", headers: cors, body: JSON.stringify({ error }) });
   });
   await page.getByRole("tab", { name: /^주사위/ }).click();
-  await page.getByRole("button", { name: "민트 자세히" }).click();
+  await page.getByRole("button", { name: "민트 자세히", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "민트 상세" });
   const before = economyLoads;
   await dialog.getByRole("button", { name: /민트 코인 \d+으로 구매/ }).click();

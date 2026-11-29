@@ -99,7 +99,7 @@ test("상점 미리보기: 네온 주사위 Lv.3 효과·보드 반응·이모�
   await withMotion(page);
   await page.goto("#shop");
   await page.getByRole("tab", { name: /^주사위/ }).click();
-  await page.getByRole("button", { name: "네온 핑크 자세히" }).click();
+  await page.getByRole("button", { name: "네온 핑크 자세히", exact: true }).click();
   let dialog = page.getByRole("dialog", { name: "네온 핑크 상세" });
   await dialog.getByRole("tab", { name: /^Lv\.3/ }).click();
   await expect(dialog.getByRole("tabpanel")).toContainText("네온 파동");
@@ -108,7 +108,7 @@ test("상점 미리보기: 네온 주사위 Lv.3 효과·보드 반응·이모�
   await expect(dialog.locator(".dice-trail-canvas")).toHaveCount(1);
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: /^보드판/ }).click();
-  await page.getByRole("button", { name: "심해 자세히" }).click();
+  await page.getByRole("button", { name: "심해 자세히", exact: true }).click();
   dialog = page.getByRole("dialog", { name: "심해 상세" });
   await dialog.getByRole("tab", { name: /^Lv\.3/ }).click();
   await expect(dialog.locator(".board-fx-canvas")).toHaveCount(1); // one canvas: scene + particles (A1)
@@ -116,7 +116,7 @@ test("상점 미리보기: 네온 주사위 Lv.3 효과·보드 반응·이모�
   await expect.poll(() => fxEvents(page)).toContain("win");
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: /^이모티콘/ }).click();
-  await page.getByRole("button", { name: "대단해요 자세히" }).click();
+  await page.getByRole("button", { name: "대단해요 자세히", exact: true }).click();
   dialog = page.getByRole("dialog", { name: "대단해요 상세" });
   await dialog.getByRole("tab", { name: /^Lv\.2/ }).click();
   await expect(dialog.locator(".stage-feed .emote-glyph")).toHaveAttribute("data-anim", "flicker");
