@@ -30,7 +30,7 @@ export type Scene = {
   /** Lv.3 reaction at (x, y); `s` = strength 0.25 … 1.3 (≈ impact speed / 14). */
   hit(x: number, y: number, s: number, kind: HitKind): void;
   /** Big moments (large straight / yacht / win): the scene answers across the board. */
-  big?(kind: "straight" | "yacht" | "win"): void;
+  big?(kind: "straight" | "full" | "yacht" | "win"): void;
   roll?(): void;
   /** True while a Lv.3 reaction is still animating (the layer then draws at full rate). */
   busy(): boolean;
@@ -74,7 +74,15 @@ abstract class Base implements Scene {
     this.react(x, y, s, kind);
   }
   protected abstract react(x: number, y: number, s: number, kind: HitKind): void;
-  big(kind: "straight" | "yacht" | "win") {
+  big(kind: "straight" | "full" | "yacht" | "win") {
+    if (kind === "full") {
+      // Full house (NEXT-2 §5): the triple's side and the pair's side answer, then the two meet in the middle
+      // — each board in its own reaction (lava flows, light bands, ripples…), softer than a straight.
+      this.react(this.w * 0.26, this.h * 0.5, 0.75, "land");
+      this.react(this.w * 0.74, this.h * 0.5, 0.6, "land");
+      setTimeout(() => this.react(this.w * 0.5, this.h * 0.5, 0.95, "land"), 280);
+      return;
+    }
     const n = kind === "straight" ? 3 : 5;
     for (let i = 0; i < n; i++) this.react(this.w * (0.15 + (0.7 * i) / (n - 1)), this.h * (0.4 + 0.22 * Math.sin(i * 2.1)), 1.2, "land");
   }

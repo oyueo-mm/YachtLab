@@ -4,6 +4,7 @@ import { BoardFx, SynergyFx } from "../play/BoardFx";
 import { boardTheme } from "../play/Looks";
 import { emitFx } from "../fx-bus";
 import { announceScore } from "../score-fx";
+import { isDiceBusy } from "../dice-motion";
 import { itemById, lookAt } from "../economy/live/catalog";
 import { synergyOf } from "../economy/live/collections";
 import { diceMaterial } from "../sound-packs";
@@ -29,7 +30,7 @@ import { diceRenderer, motionLevel, useSettings, type DiceRenderer } from "../se
  * Settings are respected exactly as in a match: mute / effects volume, 효과 줄이기, 동작 줄이기,
  * 효과 품질 (adaptive tier), and the 3D / 2.5D choice. `renderer` can force "2.5d" for a comparison.
  */
-export type FxMoment = "yacht" | "straight" | "win";
+export type FxMoment = "yacht" | "straight" | "full" | "win";
 export type FxPreviewSound = "throw" | "impact" | "clack" | "roll" | "land" | "accent" | "board" | FxMoment;
 export type FxPreviewHandle = {
   /** A real throw of the dice that are not held (random faces). */
@@ -64,7 +65,7 @@ export type FxPreviewProps = {
 };
 
 const randomFaces = () => Array.from({ length: 5 }, () => 1 + Math.floor(Math.random() * 6));
-const MOMENT_FACES: Record<Exclude<FxMoment, "win">, () => number[]> = {
+const MOMENT_FACES: Record<Exclude<FxMoment, "win" | "full">, () => number[]> = {
   yacht: () => Array(5).fill(1 + Math.floor(Math.random() * 6)),
   straight: () => {
     const start = Math.random() < 0.5 ? 1 : 2;
@@ -90,6 +91,8 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
   const theme = boardTheme(boardItem, bLv, motionLevel(settings) === "full");
   const synergy = synergyOf(diceId ?? undefined, boardId ?? undefined);
 
+  const fullTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(fullTimer.current), []);
   const throwWith = (faces?: number[], fresh = false) => {
     unlockAudio();
     setDice((prev) => {
@@ -106,6 +109,22 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
         unlockAudio();
         emitFx({ type: "win" });
         if (sound) playSfx("win");
+        return;
+      }
+      if (kind === "full") {
+        // Full house is a RECORD moment (NEXT-2 §5): a real throw lands on full-house faces, then the
+        // record moment plays as in a match (FullHouseFlash, score label, board reaction). Every press replays.
+        const triple = 1 + Math.floor(Math.random() * 6);
+        const pair = 1 + ((triple + Math.floor(Math.random() * 5)) % 6);
+        const faces = [triple, pair, triple, pair, triple].sort(() => Math.random() - 0.5);
+        throwWith(faces, true);
+        window.clearTimeout(fullTimer.current);
+        const started = performance.now();
+        const wait = () => {
+          if (isDiceBusy() && performance.now() - started < 5000) return void (fullTimer.current = window.setTimeout(wait, 80));
+          announceScore(faces.map((value, id) => ({ id, value })), "full", { points: 25 });
+        };
+        fullTimer.current = window.setTimeout(wait, 120);
         return;
       }
       throwWith(MOMENT_FACES[kind]());
@@ -125,6 +144,7 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
         board: ["boardFx", { land: "chime" }],
         yacht: ["yachtHit", {}],
         straight: ["straightHit", {}],
+        full: ["fullHit", {}],
         win: ["win", {}],
       };
       const entry = map[kind];

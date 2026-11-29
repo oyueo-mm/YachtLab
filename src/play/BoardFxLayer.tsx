@@ -159,6 +159,13 @@ export class BoardLayer {
         break;
       case "release":
         break;
+      case "full": {
+        // Lighter than the straight / yacht moment: the board's grand reaction at a third of its particles.
+        this.scene?.big?.("full");
+        const g = this.p.react.full ?? this.p.react.grand;
+        this.play(this.p.react.full ? g : { ...g, burst: g.burst?.map((b) => ({ ...b, n: Math.max(2, Math.round(b.n / 3)) })), ring: g.ring?.slice(0, 1), sound: undefined }, this.w / 2, this.h / 2);
+        break;
+      }
       case "straight":
       case "yacht":
         this.scene?.big?.(e.type);

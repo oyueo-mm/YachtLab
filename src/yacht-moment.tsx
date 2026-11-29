@@ -6,6 +6,7 @@ import { useSettings } from "./settings";
 import { DieIcon } from "./Dice";
 import { isDiceBusy } from "./dice-motion";
 import { useDiceBusy } from "./useDiceBusy";
+import { useScoreFx } from "./score-fx";
 
 /** Five dice showing the same face after at least one roll (presentation only; nothing is scored). */
 export const isYachtDice = (dice: readonly { value: number }[], rolls: number) => rolls > 0 && dice.length === 5 && dice.every((d) => d.value === dice[0].value);
@@ -112,3 +113,63 @@ export function StraightFlash({ dice, rolls, rollEvent, soundEnabled = true }: {
   );
 }
 export const STRAIGHT_MS = 1100;
+
+/** The triple and the pair of a full house (null when the faces are not one). */
+export function fullHouseGroups(dice: readonly number[]): { triple: number; pair: number } | null {
+  if (dice.length !== 5) return null;
+  const count = new Map<number, number>();
+  for (const v of dice) count.set(v, (count.get(v) ?? 0) + 1);
+  const entries = [...count.entries()];
+  const triple = entries.find(([, n]) => n === 3)?.[0];
+  const pair = entries.find(([, n]) => n === 2)?.[0];
+  return triple !== undefined && pair !== undefined ? { triple, pair } : null;
+}
+export const FULL_MS = 950;
+type FullShown = { key: number; triple: number; pair: number; points: number };
+
+/**
+ * Full house moment (NEXT-2 §5): only when a full house is actually RECORDED with points (the record
+ * snapshot of score-fx — never a possible full house, never a 0-point record, once per record). The
+ * triple and the pair come in from both sides and join into one group (0.95 s; lighter than the large
+ * straight's 1.1 s and the yacht's 1.7 s), a two-note chord, and the board's own merge reaction
+ * ("full" on the fx bus: two sides answer, then the middle). "효과 줄이기": a still label only.
+ */
+export function FullHouseFlash({ soundEnabled = true }: { soundEnabled?: boolean }) {
+  const fx = useScoreFx();
+  const { reducedEffects } = useSettings();
+  const [active, setActive] = useState<FullShown | null>(null);
+  const handled = useRef(0);
+  useEffect(() => {
+    if (!fx || fx.key === handled.current || fx.category !== "full" || fx.points <= 0) return;
+    if (performance.now() - fx.at > 500) return; // a moment announced before this screen mounted
+    const groups = fullHouseGroups(fx.dice);
+    if (!groups) return;
+    handled.current = fx.key;
+    const entry = { key: fx.key, ...groups, points: fx.points };
+    if (typeof window !== "undefined") ((window as unknown as { __yachtlabFull?: { key: number; triple: number; pair: number; event: string }[] }).__yachtlabFull ??= []).push({ ...groups, key: fx.key, event: fx.event });
+    setActive(entry);
+    emitFx({ type: "full" });
+    if (soundEnabled) playSfx("fullHit");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fx?.key]);
+  // ends with its time, or at once when the record moment is cleared (a new throw, leaving the game)
+  useEffect(() => {
+    if (active && (!fx || fx.key !== active.key)) setActive(null);
+  }, [fx, active]);
+  useEffect(() => {
+    if (!active) return;
+    const timer = window.setTimeout(() => setActive(null), FULL_MS);
+    return () => window.clearTimeout(timer);
+  }, [active]);
+  if (!active) return null;
+  return (
+    // The name and points are the score label's (ScoreFxLabel); this is the picture of the two groups joining.
+    <div key={active.key} className={"full-flash" + (reducedEffects ? " static" : "")} aria-hidden="true" data-triple={active.triple} data-pair={active.pair}>
+      <div className="full-row">
+        <span className="full-group triple">{[0, 1, 2].map((i) => <span key={i} className="full-die"><DieIcon value={active.triple} /></span>)}</span>
+        <span className="full-join" />
+        <span className="full-group pair">{[0, 1].map((i) => <span key={i} className="full-die"><DieIcon value={active.pair} /></span>)}</span>
+      </div>
+    </div>
+  );
+}
