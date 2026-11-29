@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { startAI, startLocal, withMotion } from "./helpers";
+import { scoreCategory, startAI, startLocal, withMotion } from "./helpers";
 
 /**
  * MOBILE-2 (D-360·D-361·D-362): landscape game screens show the whole score sheet (two halves side by
@@ -144,3 +144,35 @@ test("회전: 3D 주사위가 구르는 중에 돌려도 같은 캔버스로 이
   expect(await page.locator(".roll-button").textContent()).toBe(rollsLabel);
   expect(errors).toEqual([]);
 });
+
+test("가로 2단 점수판: 하단 머리글도 상단과 같은 좌석 색으로 현재 차례를 표시한다", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "휴대폰 배치");
+  await page.setViewportSize({ width: 844, height: 390 });
+  await startAI(page, { first: "AI 먼저" });
+  const colours = () =>
+    page.evaluate(() => {
+      const s = document.querySelector(".game-grid .scoreboard")!;
+      const colour = (e: Element | null) => (e ? getComputedStyle(e).color : null);
+      return { top: colour(s.querySelector("thead th.current .score-col-name")), bottom: colour(s.querySelector(".score-half-head td.current .score-col-name")) };
+    });
+  const c = await colours();
+  expect(c.top).not.toBeNull();
+  expect(c.bottom).toBe(c.top);
+});
+
+// OWNER NEXT-2 add-on (D-368): the recent-action line under the board ("AI · 보통 · 초이스 24점 기록")
+// is not rendered in any mode; the sheet still shows the recorded score.
+const starts = {
+  "1인": async (page: Page) => { await page.goto("#solo"); await expect(page.locator(".roll-button")).toBeVisible(); },
+  AI: (page: Page) => startAI(page, { first: "내가 먼저" }),
+  로컬: (page: Page) => startLocal(page, { count: 2 }),
+};
+for (const [mode, start] of Object.entries(starts))
+  test(`${mode}: 점수를 기록해도 보드 아래 최근 행동 줄이 렌더링되지 않는다`, async ({ page }) => {
+    await start(page);
+    await page.locator(".roll-button").click();
+    await scoreCategory(page, "choice");
+    await expect(page.locator('.game-grid [data-category="choice"] .fixed-score').first()).toBeAttached();
+    await expect(page.locator(".game-feedback")).toHaveCount(0);
+    await expect(page.getByText(/점 기록$/)).toHaveCount(0);
+  });

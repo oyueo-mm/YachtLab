@@ -1,5 +1,5 @@
 import { BrandMark } from "../ui/BrandLoading";
-import { OpponentProfile } from "../social/OpponentProfileDialog";
+import { PlayerCard, type CardSeat } from "../social/PlayerCard";
 import { BonusMoments } from "../bonus-moment";
 import { MatchRewardSummary } from "../shell/MatchRewards";
 import { useAccountRefreshAfterMatch } from "../match-result/account-refresh";
@@ -16,9 +16,9 @@ import { fromOnline } from "../review/sources";
 import type { OnlineEvent } from "../online/protocol";
 import { FirstTurnGuide, hasRecordedFirstScore, markFirstScoreRecorded } from "./Tutorial";
 import { beatDeviceScore, behindAfterNine, nearYacht, ScoreTotal } from "../ui/GameMoments";
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Copy, Crown, Dices, Flag, LogOut, Play, RotateCcw, Share2, UserRound, Wifi, WifiOff, X } from "lucide-react";
-import { names, type Category, type Game } from "../engine";
+import type { Category, Game } from "../engine";
 import { useGameShortcuts } from "../ui/shortcuts";
 import { useBgmScene } from "../audio/useBgm";
 import { DiceArea } from "../DiceArea";
@@ -117,7 +117,6 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [showGuide, setShowGuide] = useState(() => !hasRecordedFirstScore());
-  const [feedback, setFeedback] = useState("");
   const [copied, setCopied] = useState<"code" | "link" | null>(null);
   const lastCopy = useRef(0);
   const [intro, setIntro] = useState(quickIntro);
@@ -145,6 +144,7 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
   const settings = useSettings();
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
+  /** NEXT-2 §1: the seat (playerId) whose card is open. */
   const [profileOf, setProfileOf] = useState<string | null>(null);
 
   useEffect(() => {
@@ -188,7 +188,6 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
           }
           setKeep(hold.keep);
         };
-        const nameOf = (id: string) => next.players.find((p) => p.playerId === id)?.name ?? "";
         if (prev && prev.matchId !== next.matchId) {
           // Rematch: a new match in the same room. Nothing from the previous match carries over.
           live = false;
@@ -197,7 +196,6 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
           lastDice.current = [1, 2, 3, 4, 5];
           for (const p of next.players) announced.current.add(p.playerId);
           clearScoreFx();
-          setFeedback("");
           setMilestones({ best: false, comeback: false });
           wasBehind.current = false;
           setError("");
@@ -224,19 +222,13 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
               const fxl = itemById(lk.fx)?.look.fx;
               if (fxl && (e.playerId === me || settingsRef.current.opponentFx)) setYachtFx({ fx: fxl, level: lk.fxLv, seed: `${next.matchId}-${e.seq}`, kind: e.category === "large" ? "large" : "yacht" });
               if (mine) announceScore(e.dice.map((value, id) => ({ id, value })), e.category, { event: `${next.matchId}:${e.seq}`, owner: e.playerId, points: e.points });
-              setFeedback(`${e.playerId === me ? "나" : nameOf(e.playerId)} · ${names[e.category]} ${e.points}점 기록`);
             } else if (e.type === "categoryScored" && mine) {
               // The dice that made the combination rise (3D) — same effect as offline play.
               announceScore(e.dice.map((value, id) => ({ id, value })), e.category, { event: `${next.matchId}:${e.seq}`, owner: e.playerId, points: e.points });
-              setFeedback(`${e.playerId === me ? "나" : nameOf(e.playerId)} · ${names[e.category]} ${e.points}점 기록${e.auto ? " (시간 초과 자동 기록)" : ""}`);
-            } else if (e.type === "roundStarted" && e.round > 1) {
-              setFeedback(`${e.round}라운드 시작`);
             } else if (e.type === "playerJoined" && e.playerId !== me && !announced.current.has(e.playerId)) {
               // A new player entered while this screen was open (not a reconnect, not the first load).
               announced.current.add(e.playerId);
               playSfx("join");
-            } else if (e.type === "playerForfeited") {
-              setFeedback(e.reason === "timeout" ? `${nameOf(e.playerId)} 님의 제한 시간이 지났어요.` : e.reason === "left" ? `${nameOf(e.playerId)} 님이 돌아오지 않아 기권 처리됐어요.` : `${nameOf(e.playerId)} 님이 기권했어요.`);
             }
           }
         }
@@ -434,6 +426,18 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
     setMobileScoreOpen(false);
   };
   const remaining = deadline !== null && playing ? deadline - now : null;
+  // NEXT-2 §1: the open player card. Its seat comes from the live view (name, look, account), so a
+  // reconnect or a rematch keeps it consistent; a seat that left the view closes it.
+  const closeProfile = useCallback(() => setProfileOf(null), []);
+  const profilePlayer = profileOf ? players.find((p) => p.playerId === profileOf) : undefined;
+  const profileSeat: CardSeat | null = profilePlayer ? {
+    playerId: profilePlayer.playerId,
+    name: profilePlayer.name,
+    look: looks[profilePlayer.playerId] ?? GUEST_LOOK,
+    tone: toneOf(players.indexOf(profilePlayer), profilePlayer.playerId === me?.playerId, meIndex),
+    role: profilePlayer.playerId === me?.playerId ? "me" : profilePlayer.playerId === aiSeat ? "ai" : members[profilePlayer.playerId] ? "opponent" : "guest",
+    userId: members[profilePlayer.playerId] ?? null,
+  } : null;
   // The winner's special effect (presentation only). Others' effects follow the "상대 아이템 효과" setting.
   const winnerLook = finished && winners.length === 1 ? looks[winners[0]] : undefined;
   const winnerFxItem = winnerLook && winnerLook.fx !== "fx.none" && (winners[0] === me?.playerId || settings.opponentFx) ? winnerLook : undefined;
@@ -460,8 +464,14 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
   // receipt settles, so a rematch in the same room shows the server's balance without going home.
   useAccountRefreshAfterMatch(server, view?.matchId ?? null, finished && !!me);
   const screenVisible = useContext(ActivityVisible);
-  // A3 0-point notice: only my own seat in a 1:1 match; reconnect/resync catch-up is ignored (syncKey).
-  const [zeroNotice, clearZero] = useZeroScoreNotice(players.length === 2 ? game.cards : [], (seat) => (me && seat === meIndex ? {} : null), syncKey);
+  // A3 0-point notice — NEXT-2 §6: every player's 0-point record (mine, the opponent's, the server AI's,
+  // larger rooms), told apart by name and table colour; reconnect/resync catch-up is ignored (syncKey).
+  const [zeroNotice, clearZero] = useZeroScoreNotice(
+    players.map((x) => x.card),
+    (seat) => (me && seat === meIndex ? { tone: "me" } : { who: players[seat]?.name, tone: toneOf(seat, false, meIndex) }),
+    syncKey,
+  );
+  const zeroToast = <ZeroScoreToast notice={zeroNotice} onDone={clearZero} />;
 
 
   if (!seat) return null;
@@ -650,6 +660,7 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
     return (
       <>
         <MultiTable
+          zero={zeroToast}
           view={view}
           code={code}
           me={me?.playerId ?? ""}
@@ -677,7 +688,6 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
           can={can}
           canRoll={canRoll}
           remaining={remaining}
-          feedback={feedback}
           showGuide={showGuide && status === "online" && !rolling}
           milestones={milestones}
           celebration={celebration}
@@ -716,7 +726,7 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
             </span>
             {toolGroups}
             {finished && opponent && members[opponent.playerId] && (
-              <button type="button" className="text-button" onClick={() => setProfileOf(members[opponent.playerId])}>
+              <button type="button" className="text-button" onClick={() => setProfileOf(opponent.playerId)}>
                 <UserRound size={15} /> {opponent.name} 님 프로필
               </button>
             )}
@@ -730,7 +740,7 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
             {...gesture}
           >
             <Celebrate value={celebration} />
-            <ZeroScoreToast notice={zeroNotice} onDone={clearZero} />
+            {zeroToast}
             <BonusMoments scope={view.matchId} players={players.map((x) => ({ id: x.playerId, name: x.name, card: x.card, mine: x.playerId === me?.playerId, look: looks[x.playerId] }))} />
             <BoardFx itemId={stage.look?.board} level={stage.look?.boardLv ?? 1} host={boardRef} />
             <SynergyFx dice={stage.look?.dice} board={stage.look?.board} level={Math.min(stage.look?.diceLv ?? 1, stage.look?.boardLv ?? 1)} host={boardRef} />
@@ -752,7 +762,7 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
               online={online}
               aiSeat={aiSeat}
               feed={(id) => <TableFeed chat={chat} names={nameMap} looks={looks} me={me?.playerId ?? null} from={id} />}
-              onProfile={(id) => members[id] && setProfileOf(members[id])}
+              onProfile={setProfileOf}
             />
             {banner && <div className="board-banner">{banner}</div>}
             <div className="table-chat board-dock">{dock}</div>
@@ -818,17 +828,15 @@ export default function OnlineGame({ server, code, quickIntro = false, onEntered
               <MobileQuickScore cards={game.cards} dice={game.dice} rolls={rolling ? 0 : rolls} current={turnIndex} labels={labels} canScore={can} onScore={record} />
             </MobileScoreSheet>
           )}
-          {feedback && (
-            <p className="game-feedback" role="status" key={feedback}>
-              {feedback}
-            </p>
-          )}
           <ErrorMessage message={error} />
         </div>
         <Scoreboard state={game} labels={scoreLabels} tones={[toneOf(0, meIndex === 0 && !!me, meIndex), toneOf(1, meIndex === 1 && !!me, meIndex)]} order={me ? [meIndex, (1 - meIndex) as 0 | 1] : undefined} round={game.round} selectPlayer={meIndex} select={can ? record : undefined}
           selected={keys.picked} onConfirm={keys.picked ? () => record(keys.picked!) : undefined} onClear={() => keys.setPicked(null)} />
       </div>
-      {profileOf && <OpponentProfile server={server} userId={profileOf} room={code} onClose={() => setProfileOf(null)} />}
+      {profileSeat && (
+        <PlayerCard server={server} seat={profileSeat} room={code} onClose={closeProfile}
+          turn={{ mine: myTurn, name: players[turnIndex]?.name ?? "상대", remaining, finished }} />
+      )}
       <ConfirmDialog
         open={!!confirm}
         title={confirm?.title ?? ""}

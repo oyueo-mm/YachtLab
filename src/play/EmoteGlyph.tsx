@@ -25,12 +25,16 @@ export function EmoteGlyph({ id, text, level, effects = true, still = false }: {
     // The particle renderer is a small separate chunk, loaded on the first Lv.3 emote.
     void import("../dice3d/fx-canvas").then(({ FxCanvas }) => {
       if (cancelled) return;
-      const burst = fx.burst!;
+      // NEXT-2 §2.2: the burst follows the drawn size (a 56 px table emote gets a wider, bigger burst
+      // than a 28 px shop sample). Designs were tuned at ≈28 px; speeds and sizes scale with it.
+      const k = Math.max(1, Math.min(2.4, (host.getBoundingClientRect().height || 28) / 28));
+      const burst = k === 1 ? fx.burst! : fx.burst!.map((b) => ({ ...b, speed: [b.speed[0] * k, b.speed[1] * k] as [number, number], size: [b.size[0] * Math.sqrt(k), b.size[1] * Math.sqrt(k)] as [number, number], ...(b.gravity ? { gravity: b.gravity * k } : {}) }));
+      const side = Math.round(140 * k);
       const layer = new FxCanvas(host, "emote-fx-canvas");
       layer.budget = budget;
-      layer.layout(140, 140);
-      for (const b of burst) layer.emit(b, 70, 70);
-      const second = window.setTimeout(() => burst.forEach((b) => layer.emit(b, 70, 70, 0.5)), 650);
+      layer.layout(side, side);
+      for (const b of burst) layer.emit(b, side / 2, side / 2);
+      const second = window.setTimeout(() => burst.forEach((b) => layer.emit(b, side / 2, side / 2, 0.5)), 650);
       let raf = 0;
       const started = performance.now();
       const tick = (now: number) => {

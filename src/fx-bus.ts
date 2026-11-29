@@ -3,7 +3,7 @@
  * screens announce what just happened on screen; boards react (ripples, petals, sparks). Viewport (client)
  * coordinates. Nothing here is read by the engine, the AI or the server: purely cosmetic.
  */
-export type FxEventType = "roll" | "impact" | "land" | "hold" | "release" | "straight" | "yacht" | "win" | "trail";
+export type FxEventType = "roll" | "impact" | "land" | "hold" | "release" | "straight" | "full" | "bonus" | "yacht" | "win" | "trail";
 /**
  * `strength`: impact speed in dice-edges per second (3D physics; 2.5D sends its planned hit × 14).
  * `id`: the die (impact / land / trail). `trail`: where a moving die is drawn now (~30 Hz, synergy).

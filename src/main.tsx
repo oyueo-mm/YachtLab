@@ -20,6 +20,8 @@ import "./table-v4.css";
 import "./mobile-2026-11.css";
 import "./mobile-a4.css";
 import "./ui/ui1-common.css";
+// NEXT-2 FX-2: in-match emote / chat sizes and the Lv.2–3 bubble and nickname effects.
+import "./cosmetics-fx2.css";
 // MOBILE-HOME: home layout (loaded last so it wins over the earlier lobby passes).
 import "./shell/lobby-home.css";
 // MOBILE-LAND: landscape phones (short landscape query, game screens and header).
@@ -27,6 +29,7 @@ import "./ui/game-align.css";
 import "./ui/landscape.css";
 import "./ui/landscape-sheet.css";
 import "./ui/landscape-shell.css";
+import "./ui/landscape-pages.css";
 import { captureAttribution } from "./analytics/attribution";
 import { registerVisit } from "./play/tutorial-progress";
 import { watchInstall } from "./pwa/install";

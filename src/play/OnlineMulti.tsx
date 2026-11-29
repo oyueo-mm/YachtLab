@@ -233,7 +233,6 @@ export function MultiTable(p: {
   can: boolean;
   canRoll: boolean;
   remaining: number | null;
-  feedback: string;
   showGuide: boolean;
   milestones: { best: boolean; comeback: boolean };
   celebration: Celebration;
@@ -247,6 +246,8 @@ export function MultiTable(p: {
   onSelectScore: (c: Category | null) => void;
   onRematch: (op: "request" | "cancel" | "start") => void;
   onHome: () => void;
+  /** 0-point record notice of any player (NEXT-2 §6). */
+  zero?: React.ReactNode;
 }) {
   const { opponentFx } = useSettings();
   const { view } = p;
@@ -295,6 +296,7 @@ export function MultiTable(p: {
         >
           <BoardFx itemId={stage.look?.board} level={stage.look?.boardLv ?? 1} host={boardRef} />
           <Celebrate value={p.celebration} />
+          {p.zero}
           <BonusMoments scope={view.matchId} players={players.map((x) => ({ id: x.playerId, name: x.name, card: x.card, mine: x.playerId === p.me, look: p.looks[x.playerId] }))} />
           <div className="board-top">
             <span className="turn-indicator">
@@ -331,11 +333,6 @@ export function MultiTable(p: {
             </MatchResultPanel>
           )}
         </section>
-        {p.feedback && (
-          <p className="game-feedback" role="status" key={p.feedback}>
-            {p.feedback}
-          </p>
-        )}
         {p.error}
         <OnlineStandings view={view} me={p.me} online={p.online} looks={p.looks} final={finished} />
       </div>

@@ -19,7 +19,7 @@ import MobileQuickScore from "../MobileQuickScore";
 import { BonusChip, QuickPicks } from "../QuickPicks";
 import { useYachtReady } from "../yacht-moment";
 import { saveMultiReplay } from "../multi-replay-storage";
-import { categories, total, upper, names as categoryNames, type Action, type Category } from "../engine";
+import { categories, total, upper, type Action, type Category } from "../engine";
 import { useGameShortcuts } from "../ui/shortcuts";
 import { useGameSounds, useThrowGesture } from "../game-feel";
 import { Celebrate } from "../ui/Celebrate";
@@ -72,7 +72,6 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
   const [viewReplay, setViewReplay] = useState<MultiReplay | null>(null);
   const [mobileScoreOpen, setMobileScoreOpen] = useState(false);
   const [showGuide, setShowGuide] = useState(() => !hasRecordedFirstScore());
-  const [gameFeedback, setGameFeedback] = useState("");
   const [rollEvent, setRollEvent] = useState(0);
   const [pending, setPending] = useState<PendingAction>(null);
   const [result, setResult] = useState<{ record: SoloRecord; before: number | null } | null>(null);
@@ -118,7 +117,6 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
       const next = appendMultiAction(record.current!, action);
       if (action.type === "score") {
         announceScore(state.dice, action.category, { event: `${record.current!.metadata.id}:${record.current!.actions.length}`, owner: "0", points: next.finalState.cards[0][action.category] });
-        setGameFeedback(categoryNames[action.category] + " " + (next.finalState.cards[0][action.category] ?? 0) + "점 기록");
       }
       record.current = next;
       setState(next.finalState);
@@ -144,7 +142,6 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
     setError("");
     setViewReplay(null);
     setMobileScoreOpen(false);
-    setGameFeedback("");
     setResult(null);
   };
   const restartRef = useRef(restart);
@@ -267,7 +264,6 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
               <MobileQuickScore cards={state.cards} dice={state.dice} rolls={rolling ? 0 : state.rolls} current={0} labels={[name]} canScore={canAct} onScore={recordScore} />
             </MobileScoreSheet>
           )}
-          {gameFeedback && <p className="game-feedback" role="status" key={gameFeedback}>{gameFeedback}</p>}
           {error && <p role="alert" className="error">{error}</p>}
           {!state.done && gap !== null && state.round >= 2 && <p className="solo-pace">개인 최고와 차이 {gap >= 0 ? "+" : ""}{gap}점 (현재까지 기록한 점수 기준)</p>}
         </div>

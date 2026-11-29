@@ -42,7 +42,7 @@ test("설치 가능한 매니페스트와 버전별 캐시는 로컬·기본 AI�
   await page.goto("#pvp");
   await page.getByRole("button", { name: "주사위 굴리기" }).click();
   await scoreCategory(page, "choice");
-  await expect(page.locator(".game-feedback")).toContainText("초이스");
+  await expect(page.locator('.game-grid [data-category="choice"] .fixed-score')).toHaveCount(1);
   await page.getByRole("button", { name: "홈으로", exact: true }).click();
   await page.getByRole("dialog", { name: "게임을 나갈까요?" }).getByRole("button", { name: "나가기" }).click();
   await expect(page.getByRole("button", { name: /AI 대전/ })).toBeVisible();
