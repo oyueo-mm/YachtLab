@@ -385,6 +385,29 @@ export class RoomHost {
     return this.room && !this.deleted ? this.room.summary() : null;
   }
 
+  /**
+   * BUG-ROOM (D-320): is this saved seat still in the room (and, with `leave`, give it up)? null = no such room.
+   * Leaving runs the same follow-up as a socket message: records, public list, presence, cleanup when empty.
+   */
+  async seat(token: unknown, leave: boolean): Promise<{ seat: "active" | "gone"; status: OnlineMatchState["status"]; left: boolean } | null> {
+    const room = this.room;
+    if (!room || this.deleted) return null;
+    const result = await room.seatCheck(token, leave);
+    if (!result.left) return result;
+    await this.flushRecords();
+    await this.publishIfChanged();
+    if (this.room !== room || this.deleted) return result;
+    if (room.isClosed) {
+      await this.remove();
+      return result;
+    }
+    this.syncPresence();
+    for (const s of this.open()) this.remember(s);
+    this.rearm();
+    this.scheduleAi();
+    return result;
+  }
+
   /** Can a new socket be accepted? (checked before `acceptWebSocket`). */
   admit(): { ok: true } | { ok: false; status: number } {
     if (!this.room || this.deleted || this.room.isClosed) return { ok: false, status: 404 };
@@ -575,7 +598,9 @@ export class RoomHost {
       return Math.min(hardStop, idle);
     }
     if (!present.length) return Math.min(hardStop, lastLeft + (LIFECYCLE.emptyPlayingMs[room.kind] ?? LIFECYCLE.emptyPlayingMs.friend));
-    return hardStop;
+    // BUG-ROOM (D-321): a match nobody has moved in for PLAYING_IDLE_MS (e.g. no turn limit, screens left open) is
+    // abandoned, not live: it is removed instead of counting as "진행 중" until the 48-hour hard stop.
+    return Math.min(hardStop, room.touchedAt + this.config.playingIdleMs);
   }
 
   private helloDeadline(): number | null {

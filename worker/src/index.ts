@@ -273,6 +273,10 @@ export class YachtRoom extends DurableObject<Env> {
   async summary() {
     return this.host.summary();
   }
+  /** BUG-ROOM (D-320): a saved seat's state (token from the request body), optionally leaving. null = no room. */
+  async seat(token: unknown, leave: boolean) {
+    return this.host.seat(token, leave);
+  }
   async holdsAccount(userId: string, matchNo: number) {
     return this.host.holdsAccount(userId, matchNo);
   }
@@ -2034,9 +2038,10 @@ async function clientKey(request: Request): Promise<string> {
   return [...new Uint8Array(digest).slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function readBody(request: Request): Promise<{ name?: unknown; maxPlayers?: unknown; settings?: unknown; guestKey?: unknown }> {
+type RoomBody = { name?: unknown; maxPlayers?: unknown; settings?: unknown; guestKey?: unknown; token?: unknown; leave?: unknown };
+async function readBody(request: Request): Promise<RoomBody> {
   // SEC-1: the declared length and the bytes actually read are both capped before parsing.
-  return (await readJsonObject(request, MAX_BODY)) as { name?: unknown; maxPlayers?: unknown; settings?: unknown; guestKey?: unknown };
+  return (await readJsonObject(request, MAX_BODY)) as RoomBody;
 }
 async function readName(request: Request): Promise<unknown> {
   return (await readBody(request)).name;
@@ -2398,12 +2403,19 @@ export default {
       if (!code) return fail(404, "ROOM_NOT_FOUND", "방을 찾을 수 없어요. 초대 코드를 확인해 주세요.", allowed);
       const isJoin = request.method === "POST" && parts.length === 4 && parts[3] === "join";
       const isPeek = request.method === "GET" && parts.length === 3;
-      if (!isJoin && !isPeek) return fail(404, "NOT_FOUND", "없는 주소입니다.", allowed);
-      const joinBody = isJoin ? await readBody(request) : undefined;
+      const isSeat = request.method === "POST" && parts.length === 4 && parts[3] === "seat";
+      if (!isJoin && !isPeek && !isSeat) return fail(404, "NOT_FOUND", "없는 주소입니다.", allowed);
+      const joinBody = isJoin || isSeat ? await readBody(request) : undefined;
       const name = joinBody?.name;
-      const verdict = await directory.check(await clientKey(request), code, isJoin ? "join" : "peek");
+      const leave = isSeat && joinBody?.leave === true;
+      const verdict = await directory.check(await clientKey(request), code, isJoin || leave ? "join" : "peek");
       if (!verdict.ok) return fail(verdict.status, verdict.code, verdict.message, allowed);
       const room = roomStub(code);
+      // BUG-ROOM (D-320): the "참가 중인 방" list checks each saved seat; the token travels in the body only.
+      if (isSeat) {
+        const state = await room.seat(joinBody?.token, leave);
+        return state ? json(200, { code, ...state }, allowed) : fail(404, "ROOM_NOT_FOUND", "방을 찾을 수 없어요. 이미 정리된 방이에요.", allowed);
+      }
       if (isPeek) {
         const summary = await room.summary();
         return summary ? json(200, summary, allowed) : fail(404, "ROOM_NOT_FOUND", "방을 찾을 수 없어요. 초대 코드를 확인해 주세요.", allowed);

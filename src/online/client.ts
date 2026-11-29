@@ -4,7 +4,7 @@ import type { OnlineAction } from "./protocol";
 import { authHeader, session } from "../identity/account-client";
 import { guest } from "../identity/local";
 import type { PlayerView } from "./server-engine";
-import type { AiSeat, ApiError, HoldState, JoinResponse, LobbyState, RematchOp, RematchState, RoomSummary, SeriesSummary, ServerMessage, SpectateState } from "./wire";
+import type { AiSeat, ApiError, HoldState, JoinResponse, LobbyState, RematchOp, RematchState, RoomSummary, SeatCheck, SeriesSummary, ServerMessage, SpectateState } from "./wire";
 import type { PublicLook } from "../economy/live/catalog";
 import type { MatchKind } from "../economy/live/config";
 
@@ -129,6 +129,12 @@ export function forgetSeat(code: string) {
 }
 export const savedSeats = (): SavedSeat[] => Object.values(readSeats()).sort((a, b) => b.at - a.at);
 /**
+ * BUG-ROOM (D-322): a saved seat older than this is dropped without asking the server. Every room is removed at most
+ * ROOM_MAX_AGE_MS after creation (48 h; the release bounds allow 4 days), and a seat is never saved before its room
+ * existed, so a 5-day-old seat can only point at a room that is gone.
+ */
+export const SEAT_MAX_AGE_MS = 5 * 86_400_000;
+/**
  * The player's nickname on this device (profile page is the only place it is edited). A missing or
  * no-longer-valid saved name is replaced by a generated default ("요트러" + 4 digits) and saved, so
  * every screen always has a name to use. Members: the account nickname is copied here on sign-in.
@@ -194,6 +200,43 @@ export function guestSeat(base: string): { guestKey?: string } {
   return !session() && knownFeatures.get(base)?.guestWallet ? { guestKey: guest().key } : {};
 }
 export const roomSummary = (base: string, code: string) => call<RoomSummary>(base, `/api/rooms/${code}`);
+/** BUG-ROOM (D-320): is this saved seat still in its room? `leave` gives it up (waiting / finished rooms only). */
+export const checkSeat = (base: string, seat: Pick<SavedSeat, "code" | "token">, leave = false) =>
+  call<SeatCheck>(base, `/api/rooms/${seat.code}/seat`, { token: seat.token, ...(leave ? { leave: true } : {}) });
+
+export type SeatState = "lobby" | "playing" | "finished" | "unknown";
+/**
+ * What the server says about one saved seat: "gone" when the room no longer exists or the seat is no longer in it
+ * (left, freed after the waiting-room grace, bad token); "unknown" when the server could not be asked (network, an
+ * older server without the check) — such a seat is kept, never dropped on a guess.
+ */
+export async function seatState(base: string, seat: Pick<SavedSeat, "code" | "token">): Promise<SeatState | "gone"> {
+  try {
+    const r = await checkSeat(base, seat);
+    return r.seat === "gone" ? "gone" : r.status;
+  } catch (e) {
+    return (e as { code?: string })?.code === "ROOM_NOT_FOUND" ? "gone" : "unknown";
+  }
+}
+/**
+ * BUG-ROOM (D-320, D-322): the "참가 중인 방" list, checked against the server. Seats past SEAT_MAX_AGE_MS and seats
+ * the server reports gone are forgotten on this device; the rest come back with the room's state.
+ */
+export async function refreshSeats(base: string, now = Date.now()): Promise<(SavedSeat & { state: SeatState })[]> {
+  const out: (SavedSeat & { state: SeatState })[] = [];
+  const seats = savedSeats();
+  for (const seat of seats) if (now - seat.at > SEAT_MAX_AGE_MS) forgetSeat(seat.code);
+  const fresh = seats.filter((seat) => now - seat.at <= SEAT_MAX_AGE_MS);
+  const states = await Promise.all(fresh.map((seat) => seatState(base, seat)));
+  fresh.forEach((seat, i) => {
+    const state = states[i];
+    // Only forget the seat that was checked: another tab may have joined the same room again meanwhile.
+    if (state === "gone") {
+      if (savedSeat(seat.code)?.token === seat.token) forgetSeat(seat.code);
+    } else out.push({ ...seat, state });
+  });
+  return out;
+}
 
 /* ------------------------------------------------------------- features / public spectating ------------------------------------------------------------- */
 
@@ -399,6 +442,7 @@ export class QuickMatch {
 /* ----------------------------------------------------------------- socket ----------------------------------------------------------------- */
 
 export type ConnectionStatus = "connecting" | "online" | "reconnecting" | "closed";
+export type FatalReason = "closed" | "left" | "token" | "gone" | "watch";
 export type Ack = Extract<ServerMessage, { t: "ack" }>;
 export type ConnectionEvents = {
   /**
@@ -427,8 +471,12 @@ export type ConnectionEvents = {
   /** `away`: absent players → ms left of their reconnect grace (server clock, converted on arrival). */
   onPresence(online: string[], away?: Record<string, number>): void;
   onStatus(status: ConnectionStatus): void;
-  /** The seat is gone (bad token, left, room closed): stop and go back to the entry screen. */
-  onFatal(message: string): void;
+  /**
+   * The seat is gone (bad token, left, room closed): stop and go back to the entry screen. `reason` (BUG-ROOM): "closed"
+   * (4004), "left" (4002), "token" (4001: bad token or hello timeout), "gone" (HTTP check: room or seat no longer
+   * exists), "watch" (4003 / 4005, spectators only).
+   */
+  onFatal(message: string, reason?: FatalReason): void;
 };
 
 const newId = () => (crypto.randomUUID?.() ?? Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g, "");
@@ -516,8 +564,12 @@ export class OnlineConnection {
     if (this.stopped) return;
     const ws = new WebSocket(this.base.replace(/^http/, "ws") + "/ws/" + this.code);
     this.ws = ws;
-    ws.onopen = () =>
+    let opened = false;
+    ws.onopen = () => {
+      opened = true;
+      this.failedOpens = 0;
       ws.send(JSON.stringify(typeof this.token === "string" ? { t: "hello", token: this.token, since: this.since } : { t: "watch", key: this.token.watchKey, since: this.since }));
+    };
     ws.onmessage = (e) => {
       if (this.ws !== ws || this.stopped) return;
       this.lastMessage = Date.now();
@@ -546,13 +598,39 @@ export class OnlineConnection {
                 : e.code === 4005
                   ? "관전 인원이 가득 찼어요. 잠시 후 다시 시도해 주세요."
                   : "이 방에 다시 들어갈 수 없어요. 참가 정보가 만료되었어요.",
+          e.code === 4004 ? "closed" : e.code === 4002 ? "left" : e.code === 4001 ? "token" : "watch",
         );
         return;
       }
       this.setStatus("reconnecting");
+      if (!opened) this.probeGone();
       const delay = Math.min(10_000, 500 * 2 ** this.attempt++) * (0.8 + Math.random() * 0.4);
       this.retryTimer = setTimeout(() => this.open(), delay);
     };
+  }
+
+  private failedOpens = 0;
+  private probing = false;
+  /**
+   * BUG-ROOM (D-320): a room that was cleaned up refuses the upgrade with HTTP 404, which a browser reports like a
+   * network drop (close 1006), so the screen used to say "다시 연결 중" forever. After two refused opens in a row the
+   * seat is checked over HTTP; a room or seat the server reports gone ends the connection like a "room closed" close.
+   */
+  private probeGone() {
+    if (typeof this.token !== "string" || this.probing || ++this.failedOpens < 2) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+    this.probing = true;
+    void seatState(this.base, { code: this.code, token: this.token })
+      .then((state) => {
+        if (state !== "gone" || this.stopped) return;
+        this.stopped = true;
+        clearTimeout(this.retryTimer);
+        this.setStatus("closed");
+        this.events.onFatal("방이 이미 정리되었어요. 오래 비어 있었거나 경기가 끝난 방이에요.", "gone");
+      })
+      .finally(() => {
+        this.probing = false;
+      });
   }
 
   private receive(msg: ServerMessage) {

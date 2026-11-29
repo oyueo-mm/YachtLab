@@ -18,6 +18,7 @@ import type { ServerMessage } from "../../src/online/wire";
  *   POST /api/rooms               {name}        → 201 {code, playerId, token}   create a 2-seat room and sit down
  *   GET  /api/rooms/:code                       → {code, status, seats, players} invite preview
  *   POST /api/rooms/:code/join    {name}        → 201 {code, playerId, token}
+ *   POST /api/rooms/:code/seat    {token,leave?} → {code, status, seat, left}  saved-seat check (BUG-ROOM)
  *   GET  /healthz
  * WebSocket
  *   /ws/:code   first frame {t:"hello", token, since}
@@ -216,6 +217,15 @@ export async function startOnlineServer(options: OnlineServerOptions = {}): Prom
         return fail(res, 404, "ROOM_NOT_FOUND", "방을 찾을 수 없어요. 초대 코드를 확인해 주세요.", okOrigin);
       }
       if (req.method === "GET" && parts.length === 3) return send(res, 200, room!.summary(), okOrigin);
+      // BUG-ROOM (D-320): same seat check / leave as the Worker (token in the body only).
+      if (req.method === "POST" && parts.length === 4 && parts[3] === "seat") {
+        const body = (await readJson(req)) as { token?: unknown; leave?: unknown } | null;
+        const leave = body?.leave === true;
+        if (leave && limited("join:" + ipOf(req), perMinute.join)) return fail(res, 429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.", okOrigin);
+        const state = await room!.seatCheck(body?.token, leave);
+        if (room!.isClosed) await dropRoom(room!.code);
+        return send(res, 200, { code: room!.code, ...state }, okOrigin);
+      }
       if (req.method === "POST" && parts.length === 4 && parts[3] === "join") {
         if (limited("join:" + ipOf(req), perMinute.join)) return fail(res, 429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.", okOrigin);
         const body = await readJson(req);

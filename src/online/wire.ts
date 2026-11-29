@@ -103,6 +103,12 @@ export type SeriesSummary = { matchNo: number; games: number; draws: number; win
 
 /** Public info for an invite link (no tokens, no player ids). */
 export type RoomSummary = { code: string; status: MatchStatus; seats: number; players: string[]; mode?: "turns" | "simultaneous" };
+/**
+ * BUG-ROOM (D-320): `POST /api/rooms/:code/seat` with `{ token, leave? }` (token in the body only). `seat` "gone" = this
+ * browser can no longer go back in (left, freed, forfeited, bad token); `left` = the request gave the seat up.
+ * A room that no longer exists answers 404 ROOM_NOT_FOUND.
+ */
+export type SeatCheck = { code: string; status: MatchStatus; seat: "active" | "gone"; left: boolean };
 export type LobbyState = {
   hostId: string | null;
   ready: Record<string, boolean>;
