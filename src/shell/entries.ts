@@ -20,8 +20,7 @@ export const ENTRIES: readonly Entry[] = [
   { id: "daily", title: "오늘의 요트", group: "게임", flag: "daily", member: false, home: "오늘의 요트 · 퍼즐" },
   // C5 #140 — attendance, activity streak, weekly streak, reward inbox, codes. Needs features.retention (requested).
   { id: "rewards", title: "출석·보상", group: "활동", flag: "retention", member: true, home: "출석·보상" },
-  // ADMIN-1 #141 — notices + messages (rewards converge on the C5 inbox). Needs features.mailbox (requested).
-  { id: "mailbox", title: "알림함", group: "소식", flag: "mailbox", member: true },
+  // UI-3 (D-380): the 보관함 (#mailbox) is a header button now (mailboxAvailable below), not a side-menu entry.
   // FEEDBACK-1 #141 — suggestion board. Needs features.feedback (requested; today only an internal flag).
   { id: "suggestions", title: "서비스 제안", group: "소식", flag: "feedback", member: true },
 ];
@@ -50,5 +49,14 @@ export function useServerFeatures(server: string | null) {
  */
 export const socialV2On = (features: { socialV2?: unknown } | null | undefined) => features?.socialV2 === true;
 export const useSocialV2 = (server: string | null) => socialV2On(useServerFeatures(server));
+
+/**
+ * UI-3 (D-380): the header 보관함 shows when it has something to hold — notices for everyone (features.notices);
+ * for members also gifts and codes (features.retention, the C5 reward inbox) or operator messages (features.mailbox).
+ */
+export function mailboxAvailable(features: (FlagSource & { notices?: unknown }) | null, signedIn: boolean): boolean {
+  if (!features) return false;
+  return features.notices === true || (signedIn && (features.retention === true || features.mailbox === true));
+}
 
 export const asRoute = (id: EntryId) => id as string as Route;

@@ -17,6 +17,8 @@ export interface MemberSql {
 export type Standing = { suspendedUntil: number | null; restrictedUntil: number | null; suspended: boolean; restricted: boolean };
 export type InboxView = InboxItem & { at: number; claimedAt: number | null; revoked: boolean; expired: boolean };
 const FOREVER = 8.64e15;
+/** UI-3 read-state ids: "n:" notice or "m:" mailbox message, then the entry's own id. */
+export const MAIL_READ_ID = /^[nm]:[A-Za-z0-9_:-]{4,80}$/;
 
 export class MemberOps {
   constructor(private readonly sql: MemberSql) {}
@@ -26,6 +28,9 @@ export class MemberOps {
     this.sql.exec("CREATE TABLE IF NOT EXISTS activity_outbox (day INTEGER PRIMARY KEY, report TEXT NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS inbox (id TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, coins INTEGER NOT NULL, gems INTEGER NOT NULL, expires_at INTEGER, at INTEGER NOT NULL, claimed_at INTEGER, revoked INTEGER NOT NULL DEFAULT 0)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS sanctions (id TEXT PRIMARY KEY, kind TEXT NOT NULL, reason TEXT NOT NULL, starts_at INTEGER NOT NULL, until INTEGER, lifted_at INTEGER)");
+    // UI-3 (D-382): which mailbox entries (notice "n:<id>", message "m:<id>") this member has read. Additive table;
+    // read state is separate from the claim state of a reward (that lives in the C5 grant_tx row).
+    this.sql.exec("CREATE TABLE IF NOT EXISTS mail_read (id TEXT PRIMARY KEY, at INTEGER NOT NULL)");
   }
 
   /**
@@ -77,6 +82,27 @@ export class MemberOps {
   }
   unclaimed(now: number): number {
     return this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM inbox WHERE claimed_at IS NULL AND revoked = 0 AND (coins > 0 OR gems > 0) AND (expires_at IS NULL OR expires_at > ?)", now).toArray()[0]?.n ?? 0;
+  }
+  /** UI-3: ids read in the last 180 days (most recent first, at most 500). */
+  readIds(limit = 500): string[] {
+    return this.sql.exec<{ id: string }>("SELECT id FROM mail_read ORDER BY at DESC LIMIT ?", Math.max(1, Math.min(500, limit))).toArray().map((r) => r.id);
+  }
+  /**
+   * UI-3: mark entries read. Idempotent (an id already read keeps its first time); only well-formed ids, at most
+   * 100 per call; rows older than 180 days are pruned here, so no alarm is needed. Returns the number newly marked.
+   */
+  markRead(ids: unknown, now: number): number {
+    if (!Array.isArray(ids)) return 0;
+    const valid = [...new Set(ids.filter((x): x is string => typeof x === "string" && MAIL_READ_ID.test(x)))].slice(0, 100);
+    let added = 0;
+    for (const id of valid) {
+      const before = this.sql.exec("SELECT 1 FROM mail_read WHERE id = ?", id).toArray().length;
+      if (before) continue;
+      this.sql.exec("INSERT OR IGNORE INTO mail_read (id, at) VALUES (?, ?)", id, now);
+      added++;
+    }
+    this.sql.exec("DELETE FROM mail_read WHERE at < ?", now - 180 * 86_400_000);
+    return added;
   }
   // SEC-1 2차 ECO-4: the old `claim` (ledger `admin:<id>`) was removed — rewards are C5 grants (grant-port.ts).
   /** Take back an UNCLAIMED reward (recovery of a wrong campaign). Claimed ones stay (ledger is append-only). */

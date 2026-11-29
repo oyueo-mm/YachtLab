@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { SEEDS, fixSeed, scoreCategory, startAI, startLocal, withMotion } from "./helpers";
+import { SEEDS, fixSeed, scoreCategory, startAI, startLocal, withMotion, openSettings } from "./helpers";
 
 type DebugRoll = { mode: string; token: number; targets: Record<string, number>; finals?: Record<string, number>; endedAt?: number };
 const lastRoll = (page: Page) => page.evaluate(() => (window as unknown as { __yachtlabDice?: { last: DebugRoll } }).__yachtlabDice?.last ?? null);
@@ -327,7 +327,7 @@ test("WebGL을 쓸 수 없으면 2.5D 연출로 대체되고 3D 품질은 선택
   await expect(page.locator(".dice-animating")).toHaveCount(0, { timeout: 2000 });
   // The record is written when the re-roll starts; under load that can be after the check above.
   await expect.poll(async () => Object.keys((await lastRoll(page))?.targets ?? {}).length).toBe(4);
-  await page.getByRole("button", { name: "설정", exact: true }).click();
+  await openSettings(page);
   await page.getByRole("combobox", { name: "주사위 애니메이션 품질" }).click();
   expect(await page.getByRole("option").evaluateAll((o) => o.filter((x) => x.getAttribute("aria-disabled") === "true").map((x) => x.textContent?.trim()))).toEqual(["고화질", "성능 우선"]);
   await expect(page.getByRole("dialog", { name: "설정" })).toContainText("3D를 지원하지 않아");

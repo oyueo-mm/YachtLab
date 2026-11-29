@@ -87,7 +87,7 @@ test("계정 관리는 별도 설정 영역: 프로필에는 없고 #account에 
   await expect(profile.locator(".profile-grid")).toBeVisible({ timeout: 15_000 });
   await expect(profile.getByRole("button", { name: "계정 삭제" })).toHaveCount(0);
   await expect(profile.getByRole("button", { name: "로그아웃", exact: true })).toHaveCount(0);
-  await profile.getByRole("link", { name: "계정 설정" }).click();
+  await profile.getByRole("link", { name: "설정", exact: true }).click();
   await expect(page).toHaveURL(/#account$/);
   const settings = page.locator("section.profile");
   await expect(settings.getByRole("button", { name: "로그아웃", exact: true })).toBeVisible();

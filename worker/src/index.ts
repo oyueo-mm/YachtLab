@@ -1175,7 +1175,11 @@ export class UserStore extends DurableObject<Env> implements UserApi {
   async inbox() {
     const now = Date.now();
     // INT-1: claimable rewards live in the C5 reward inbox (single source); the mailbox lists messages
-    return this.store.exists() ? { items: this.member.inbox(now), unclaimed: this.grants.inbox(now).length } : { items: [], unclaimed: 0 };
+    return this.store.exists() ? { items: this.member.inbox(now), unclaimed: this.grants.inbox(now).length, read: this.member.readIds() } : { items: [], unclaimed: 0, read: [] };
+  }
+  /** UI-3: mailbox read state (member state, idempotent). */
+  async markRead(ids: unknown) {
+    return this.store.exists() ? this.member.markRead(ids, Date.now()) : 0;
   }
   async mySanctions() {
     return this.store.exists() ? this.member.sanctions() : [];

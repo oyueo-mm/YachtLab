@@ -81,13 +81,13 @@ for (const [name, width, height] of SIZES) {
   });
 }
 
-test("받을 수 있는 것이 먼저: 출석 버튼은 첫 화면, 보상함은 출석 바로 아래, 긴 규칙과 먼 이정표는 접힘", async ({ page }) => {
+test("받을 수 있는 것이 먼저: 출석 버튼은 첫 화면, 선물 안내는 출석 바로 아래, 긴 규칙과 먼 이정표는 접힘", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
   await expect(page.getByRole("button", { name: /오늘 출석 받기/ })).toBeInViewport();
   const order = await page.locator(".rw-grid > section h2").allTextContents();
   expect(order[0]).toMatch(/^출석/);
-  expect(order[1]).toMatch(/보상함/);
+  expect(order[1]).toMatch(/선물·교환 코드/);
   await expect(page.getByText("받을 수 있어요")).toBeVisible();
   // only the next two milestones on screen, the rest and the rules folded
   await expect(page.getByRole("list", { name: "연속 활동 이정표" }).getByRole("listitem")).toHaveCount(2);
@@ -97,28 +97,25 @@ test("받을 수 있는 것이 먼저: 출석 버튼은 첫 화면, 보상함은
   await expect(page.getByText(/끝까지 마친 서버 경기/)).toBeVisible();
 });
 
-test("보상함이 비면 아래로 내려가고 출석을 받은 뒤 결과 안내가 화면에 남는다", async ({ page }) => {
+test("받을 선물이 없으면 선물 안내가 아래로 내려가고 출석을 받은 뒤 결과 안내가 화면에 남는다", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await open(page, { inbox: false });
   const order = await page.locator(".rw-grid > section h2").allTextContents();
-  expect(order.findIndex((t) => t.includes("보상함"))).toBeGreaterThan(1);
+  expect(order.findIndex((t) => t.includes("선물·교환 코드"))).toBeGreaterThan(1);
   await page.getByRole("button", { name: /오늘 출석 받기 · 15코인/ }).click();
   await page.mouse.wheel(0, 600);
   await expect(page.getByRole("status").filter({ hasText: "15코인을(를) 받았어요." })).toBeInViewport();
   await expect(page.getByText("오늘 완료")).toBeAttached();
 });
 
-test("화면을 돌려도 다시 불러오지 않고 입력과 펼침 상태가 남는다", async ({ page }) => {
+test("화면을 돌려도 다시 불러오지 않고 펼침 상태가 남는다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const s = await open(page);
   const before = s.gets();
-  await page.getByRole("textbox", { name: "교환 코드" }).fill("SPRING");
   await page.getByText(/전체 이정표 7개/).click();
   await page.setViewportSize({ width: 844, height: 390 });
   await expect(page.locator(".rw-grid")).toHaveCSS("grid-template-columns", /px .*px/);
-  await expect(page.getByRole("textbox", { name: "교환 코드" })).toHaveValue("SPRING");
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByRole("textbox", { name: "교환 코드" })).toHaveValue("SPRING");
   await expect(page.getByRole("list", { name: "전체 연속 활동 이정표" })).toBeVisible();
   expect(s.gets()).toBe(before);
 });

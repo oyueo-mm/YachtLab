@@ -33,6 +33,7 @@ import { onlineServerUrl, roomFromUrl, setRoomInUrl, watchFromUrl, watchLink } f
 import { currentRoute, researchToolsEnabled, routes, type Route } from "./routes";
 import { useProfileEconomy } from "./shell/profile-economy";
 import { LabNav, SettingsDialog, TopBar } from "./shell/Chrome";
+import { OPEN_SETTINGS_EVENT } from "./shell/settings-open";
 import InstallBanner from "./shell/InstallBanner";
 import { InstallGuide } from "./pwa/InstallGuide";
 import { Lobby, OfflineSelect, OnlineSoon } from "./shell/Lobby";
@@ -55,7 +56,7 @@ const LabScreen = lazy(() => import("./lab/LabScreen"));
 const ItemsPage = lazy(() => import("./shell/EconomyPages").then((module) => ({ default: module.ItemsPage })));
 const AdminConsole = lazy(() => import("./admin/AdminConsole"));
 const SuggestionsPage = lazy(() => import("./engagement/EngagementPages").then((module) => ({ default: module.SuggestionsPage })));
-const MailboxPage = lazy(() => import("./engagement/EngagementPages").then((module) => ({ default: module.MailboxPage })));
+const MailboxPage = lazy(() => import("./engagement/MailboxPage"));
 const DailyPage = lazy(() => import("./daily/DailyPage"));
 const QuestsPage = lazy(() => import("./shell/quests/QuestsPage").then((module) => ({ default: module.QuestsPage })));
 const RewardsPage = lazy(() => import("./rewards/RewardsPage"));
@@ -339,6 +340,12 @@ export default function App() {
   useEffect(() => {
     window.scrollTo?.(0, 0);
   }, [page]);
+  useEffect(() => {
+    // UI-3: the profile menu, #account and the in-game gear open the one settings dialog
+    const open = () => setSettingsOpen(true);
+    window.addEventListener(OPEN_SETTINGS_EVENT, open);
+    return () => window.removeEventListener(OPEN_SETTINGS_EVENT, open);
+  }, []);
   const shell = routes[page].shell;
   useBgmScene(sceneOf(page));
   // Online screens need the latest page (server protocol); an old cached page asks for a reload.
@@ -443,7 +450,7 @@ export default function App() {
         {(page === "suggestions" || page === "mailbox" || page === "admin") && (
           <Suspense fallback={<p className="econ-note" role="status"><BrandMark /> 불러오는 중…</p>}>
             {page === "suggestions" && <SuggestionsPage server={onlineServer} />}
-            {page === "mailbox" && <MailboxPage server={onlineServer} />}
+            {page === "mailbox" && <MailboxPage key={session() ?? "guest"} server={onlineServer} go={navigate} />}
             {page === "admin" && <AdminConsole server={onlineServer} />}
           </Suspense>
         )}

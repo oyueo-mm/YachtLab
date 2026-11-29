@@ -1,0 +1,85 @@
+/* UI-3 통합 보관함 (#mailbox). Portrait phone: tabs on top (sticky under the header); wide or short-landscape
+   screens: tabs as a left rail and the list on the right, so a 568×320 phone does not scroll past the tabs. */
+.mbx { max-width: 960px; }
+.mbx-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mbx-head h1 { margin: 8px 0 12px; }
+.mbx-readall { display: inline-flex; align-items: center; gap: 6px; }
+.mbx-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.mbx-tabs {
+  position: sticky; top: var(--shell-top-space, 64px); z-index: 2; display: flex; gap: 4px; padding: 4px;
+  background: var(--soft); border-radius: 12px; overflow-x: auto; scrollbar-width: none;
+}
+.mbx-tabs::-webkit-scrollbar { display: none; }
+.mbx-tabs button {
+  flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 12px;
+  border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.mbx-tabs button[aria-selected="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 8%); }
+.mbx-tabs button:focus-visible, .mbx-toggle:focus-visible { outline: 2px solid var(--red-deep); outline-offset: 2px; }
+.mbx-count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--red); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.mbx-panel { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
+.mbx-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
+.mbx-row {
+  position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px;
+  border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fff;
+}
+.mbx-row.unread::before { content: ""; position: absolute; left: 6px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--red); }
+.mbx-row.important { border-color: var(--red); }
+.mbx-row.expired { opacity: .6; }
+.mbx-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--soft); color: var(--ink); }
+.mbx-gift .mbx-icon { background: #fde8e8; color: var(--red-deep); }
+.mbx-main { min-width: 0; display: grid; gap: 2px; text-align: left; }
+.mbx-toggle { border: 0; background: none; padding: 4px 0; font: inherit; color: inherit; cursor: pointer; min-height: 44px; }
+.mbx-main strong { overflow-wrap: anywhere; font-weight: 700; }
+.mbx-row:not(.unread) .mbx-toggle strong { font-weight: 500; }
+.mbx-kind { font-size: 12px; color: var(--muted); font-weight: 600; }
+.mbx-meta { font-size: 13px; color: var(--muted); }
+.mbx-text { font-size: 14px; margin-top: 4px; }
+.mbx-chevron { color: var(--muted); transition: transform .15s; }
+.mbx-toggle[aria-expanded="true"] ~ .mbx-chevron { transform: rotate(90deg); }
+.mbx-detail { grid-column: 2 / -1; display: grid; gap: 8px; padding-bottom: 4px; }
+.mbx-detail .eng-body { margin: 0; max-height: 50vh; overflow-y: auto; }
+.mbx-claim { min-width: 64px; min-height: 44px; }
+.mbx-chip { font-size: 12px; border-radius: 999px; padding: 2px 8px; background: var(--soft); color: var(--muted); }
+.mbx-bulk { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 12px; background: #fff5f5; border: 1px solid #f5c9c9; }
+.mbx-bulk span { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.mbx-empty { text-align: center; padding: 28px 0; }
+.mbx-gate { display: grid; justify-items: start; gap: 8px; padding: 14px; border-radius: 12px; background: var(--soft); }
+.mbx-gate p { margin: 0; }
+.mbx-code { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fff; }
+.mbx-code h2 { display: flex; align-items: center; gap: 6px; font-size: 15px; margin: 0 0 8px; }
+.mbx-code p { margin: 8px 0 0; }
+.mbx-code-form { display: flex; gap: 8px; }
+.mbx-code-form input { flex: 1 1 auto; min-width: 0; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 16px; text-transform: uppercase; }
+.mbx-code-form .eng-btn { min-height: 44px; }
+.mbx-history summary { cursor: pointer; color: var(--muted); padding: 8px 0; min-height: 44px; display: flex; align-items: center; }
+.mbx-history ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.mbx-history li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.mbx-section h2 { font-size: 15px; margin: 12px 0 8px; }
+.mbx-foot { margin-top: 20px; font-size: 12px; }
+
+/* Wide screens (tablet / PC) and short landscape phones: left rail + list. Width-based, not orientation-only. */
+@media (min-width: 720px), (orientation: landscape) and (max-height: 520px) and (min-width: 540px) {
+  .mbx-layout { grid-template-columns: 168px minmax(0, 1fr); align-items: start; }
+  .mbx-tabs { flex-direction: column; overflow: visible; }
+  .mbx-tabs button { justify-content: flex-start; flex: 0 0 auto; }
+  .mbx-tabs .mbx-count { margin-left: auto; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .mbx.eng { padding-top: 8px; padding-bottom: 24px; }
+  .mbx-head h1 { font-size: 20px; margin: 4px 0 8px; }
+  .mbx-layout { grid-template-columns: 140px minmax(0, 1fr); }
+  .mbx-tabs button { min-height: 40px; padding: 0 10px; }
+  .mbx-row { padding: 6px 10px; }
+  .mbx-detail .eng-body { max-height: 40vh; }
+  .mbx-foot { margin-top: 12px; }
+}
+@media (max-width: 430px) {
+  .mbx-tabs button { flex: 1 1 auto; padding: 0 6px; gap: 4px; }
+  .mbx-tabs button svg { display: none; }
+}
+@media (max-width: 360px) {
+  .mbx-row { grid-template-columns: 30px minmax(0, 1fr) auto; gap: 4px 8px; padding: 8px 10px; }
+  .mbx-icon { width: 30px; height: 30px; }
+}
+@media (prefers-reduced-motion: reduce) { .mbx-chevron { transition: none; } }

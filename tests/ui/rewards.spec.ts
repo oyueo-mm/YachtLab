@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import { DEFAULT_LOADOUT, publicLook } from "../../src/economy/live/catalog";
 
 /**
- * C5 rewards page (#rewards): attendance, activity streak, weekly best streak, inbox, redeem codes.
+ * C5 rewards page (#rewards): attendance, activity streak, weekly best streak (gifts and codes: 보관함, UI-3).
  * The server is a `page.route` mock with the response shapes of worker/src/index.ts; the server logic is
  * covered by tests/retention-worker.test.ts and tests/reward-grants.test.ts.
  */
@@ -84,15 +84,15 @@ test("출석·연속 활동·주간 연승·보상함을 서버 값으로 보여
   expect(JSON.stringify(s.requests)).not.toMatch(/coins|gems/);
 });
 
-test("보상함 받기와 교환 코드(준비 중이면 입력 비활성)", async ({ page }) => {
+test("선물 수령과 교환 코드는 보관함으로 옮겨졌고, 이 화면은 받을 선물 수와 보관함 링크만 보여 준다 (UI-3)", async ({ page }) => {
   const s = await open(page, "on");
-  const inbox = page.getByRole("list", { name: "받을 보상" });
-  await expect(inbox).toContainText("제안 채택 보상");
-  await inbox.getByRole("button", { name: "받기" }).click();
-  await expect(page.getByText("받을 보상이 없어요.")).toBeVisible();
-  expect(s.requests.find((r) => r.path === "/api/me/rewards/claim")?.body).toEqual({ txId: "sug:s-1" });
-  await expect(page.getByRole("textbox", { name: "교환 코드" })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "사용" })).toBeDisabled();
+  const card = page.locator(".rw-inbox");
+  await expect(card).toContainText("받을 선물 1개");
+  await expect(card.getByRole("button", { name: "받기" })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "교환 코드" })).toHaveCount(0);
+  await card.getByRole("button", { name: "보관함 열기" }).click();
+  await expect(page).toHaveURL(/#mailbox$/);
+  expect(s.requests.find((r) => r.path === "/api/me/rewards/claim")).toBeUndefined();
 });
 
 test("Worker에서 보상이 꺼져 있으면 준비 중 안내만 보이고 요청을 보내지 않는다", async ({ page }) => {
