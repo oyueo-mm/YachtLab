@@ -7,6 +7,8 @@ import { commitmentOf, deriveDayKey, tapeFaces } from "../src/daily/tape";
 import { applyStep, MAX_STEPS, newDailyState, parseStep, replayLog, type DailyState, type DailyStep } from "../src/daily/game";
 import { compareEntries, pageParams, withRanks } from "../src/daily/ranking";
 import { shareText } from "../src/daily/share";
+import { sharedDailyDate } from "../src/daily/calendar";
+import { dailyShareUrl } from "../src/daily/DailyShare";
 import { categories, score, total, type Category } from "../src/engine";
 import { DailyBoardCore, DailyPlayStore, rankEligible, verifyState, type DailySql } from "../worker/src/daily";
 
@@ -312,5 +314,86 @@ describe("결과 공유", () => {
     expect(text).not.toMatch(/위|명/); // D-141: a share never carries a rank (even if an old caller passes one)
     expect(text).toContain("⭐");
     expect(text).not.toMatch(/[1-6]·[1-6]/);
+  });
+});
+
+describe("DAILY-2 결과 공유 링크", () => {
+  it("공유 링크는 날짜만 담고 개인 정보·세션이 없다", () => {
+    const url = new URL(dailyShareUrl("2026-12-03"));
+    expect(url.searchParams.get("daily")).toBe("2026-12-03");
+    expect(url.hash).toBe("#daily");
+    expect([...url.searchParams.keys()].sort()).toEqual(["daily", "utm_campaign", "utm_medium", "utm_source"]);
+    expect(sharedDailyDate(url.search)).toBe("2026-12-03");
+  });
+  it("날짜가 아닌 값은 무시한다", () => {
+    expect(sharedDailyDate("?daily=abc")).toBeNull();
+    expect(sharedDailyDate("?daily=2026-13-40")).toBeNull();
+    expect(sharedDailyDate("")).toBeNull();
+  });
+});
+
+describe("DAILY-2 C안: 추가 도전과 최고 기록 보드", () => {
+  const limits = { practicePerDay: 2, extras: 2 };
+  const finish = (store: DailyPlayStore, mode: "official" | "extra1" | "extra2", at: number) => {
+    let view = store.attempt(DATE, mode, at)!.state;
+    const apply = (s: DailyState, step: DailyStep) => applyStep(s, step, key);
+    const final = playAll(newDailyState(DATE, key), apply);
+    for (const step of final.log.slice(view.seq)) {
+      const r = store.act(DATE, mode, view.seq, step, key, at);
+      if (!r.ok) throw Error(r.code);
+      view = r.attempt.state;
+    }
+    return view;
+  };
+  it("공식 도전을 마친 뒤에만, 순서대로 두 번까지, 랭킹이 꺼져 있으면(extras 0) 열리지 않는다", () => {
+    const store = new DailyPlayStore(sqlite());
+    store.init();
+    expect(store.start(DATE, "extra1", key, T0, { ranked: true, limits })).toMatchObject({ ok: false, code: "PRACTICE_LOCKED" });
+    store.start(DATE, "official", key, T0, { ranked: true, limits });
+    expect(store.start(DATE, "extra1", key, T0, { ranked: true, limits })).toMatchObject({ ok: false, code: "PRACTICE_LOCKED" });
+    finish(store, "official", T0 + 10);
+    expect(store.start(DATE, "extra1", key, T0 + 20, { ranked: true, limits: { practicePerDay: 2, extras: 0 } })).toMatchObject({ ok: false, code: "EXTRA_OFF" });
+    expect(store.start(DATE, "extra2", key, T0 + 20, { ranked: true, limits })).toMatchObject({ ok: false, code: "EXTRA_LOCKED" });
+    const e1 = store.start(DATE, "extra1", key, T0 + 30, { ranked: true, limits });
+    expect(e1).toMatchObject({ ok: true, created: true });
+    expect(store.start(DATE, "extra1", key, T0 + 31, { ranked: true, limits })).toMatchObject({ ok: true, created: false }); // resume, never a new roll
+    expect(store.start(DATE, "extra2", key, T0 + 32, { ranked: true, limits })).toMatchObject({ ok: false, code: "EXTRA_LOCKED" });
+    finish(store, "extra1", T0 + 40);
+    expect(store.start(DATE, "extra2", key, T0 + 50, { ranked: true, limits })).toMatchObject({ ok: true, created: true });
+    finish(store, "extra2", T0 + 60);
+    // a finished extra is not restartable and there is no third
+    expect(store.start(DATE, "extra1", key, T0 + 70, { ranked: true, limits })).toMatchObject({ ok: true, created: false });
+    expect(store.start(DATE, "extra3" as never, key, T0 + 70, { ranked: true, limits })).toMatchObject({ ok: false });
+  });
+  it("추가 도전은 같은 주사위 테이프를 쓰고 C5 활동일이 아니며 보드 제출만 대기한다", () => {
+    const store = new DailyPlayStore(sqlite());
+    store.init();
+    store.start(DATE, "official", key, T0, { ranked: true, limits });
+    const o = finish(store, "official", T0 + 10);
+    store.start(DATE, "extra1", key, T0 + 20, { ranked: true, limits });
+    const e = finish(store, "extra1", T0 + 30);
+    expect(e.card).toEqual(o.card); // same policy on the same tape → identical game (tape is position-indexed)
+    const pending = store.pendingSubmissions();
+    expect(pending.map((p) => [p.mode, p.board, p.activity]).sort()).toEqual([["extra1", true, false], ["official", true, true]]);
+    store.markSubmitted(DATE, "extra1");
+    expect(store.pendingSubmissions().map((p) => p.mode)).toEqual(["official"]);
+  });
+  it("최고 기록 보드: 더 높은 점수만 바꾸고 동점은 먼저 끝낸 기록을 유지, 첫 도전 보드는 그대로", () => {
+    const board = new DailyBoardCore(sqlite());
+    board.init();
+    const e = (userId: string, score: number, finishedAt: number) => ({ userId, nickname: userId, score, finishedAt, visibility: "public" as const, yacht: false, bonus: false });
+    board.submit(e("a", 150, 1));
+    board.submitBest(e("a", 150, 1));
+    expect(board.submitBest(e("a", 150, 9))).toEqual({ stored: false });
+    expect(board.submitBest(e("a", 140, 9))).toEqual({ stored: false });
+    expect(board.submitBest(e("a", 210, 9))).toEqual({ stored: true });
+    board.submitBest(e("b", 200, 5));
+    expect(board.entry("a", "first")).toMatchObject({ score: 150, rank: 1 });
+    expect(board.entry("a", "best")).toMatchObject({ score: 210, rank: 1 });
+    expect(board.entry("b", "best")).toMatchObject({ score: 200, rank: 2 });
+    expect(board.page(0, 10, "best").entries.map((x) => x.userId)).toEqual(["a", "b"]);
+    expect(board.total("first")).toBe(1);
+    board.remove("a");
+    expect(board.total("best")).toBe(1); // account deletion leaves both boards
   });
 });

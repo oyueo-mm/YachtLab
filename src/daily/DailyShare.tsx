@@ -6,6 +6,10 @@ import { shareSummary, shareText, type ShareInput } from "./share";
 
 /** Daily result image (canvas, nothing uploaded) and text. No dice faces are shown (share.ts). */
 export const DAILY_SHARE_URL = "https://oyueo-mm.github.io/YachtLab/?utm_source=share&utm_medium=daily_card&utm_campaign=organic#daily";
+/** DAILY-2: the shared link names the day (`daily=YYYY-MM-DD`), so whoever opens it lands on that same challenge. Only the date, nothing personal. */
+export function dailyShareUrl(date: string) {
+  return DAILY_SHARE_URL.replace("?", `?daily=${date}&`);
+}
 
 export function drawDailyCard(canvas: HTMLCanvasElement, input: ShareInput) {
   const W = 1080, H = 1080;
@@ -64,7 +68,7 @@ export function DailyShareButton({ input }: { input: Omit<ShareInput, "url"> }) 
   const [open, setOpen] = useState(false);
   return <>
     <button type="button" className="secondary share-result-button" onClick={() => setOpen(true)}><Share2 size={16} aria-hidden="true" /> 결과 공유</button>
-    {open && <Sheet input={{ ...input, url: DAILY_SHARE_URL }} onClose={() => setOpen(false)} />}
+    {open && <Sheet input={{ ...input, url: dailyShareUrl(input.date) }} onClose={() => setOpen(false)} />}
   </>;
 }
 

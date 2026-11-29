@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, Puzzle, ShieldCheck, Trophy } from "lucide-react";
+import { CalendarDays, Puzzle, ShieldCheck, Trophy, Users } from "lucide-react";
+import { isVisibility, type Visibility } from "./ranking";
 import { serverFeatures } from "../online/client";
 import { useNickname } from "../identity/display-name";
-import { archiveDates, dailyStreak, kstDate } from "./calendar";
+import { archiveDates, dailyStreak, kstDate, sharedDailyDate } from "./calendar";
 import { archiveDriver, archiveResults, saveArchiveResult } from "./archive";
 import * as api from "./client";
 import type { DailyView } from "./game";
@@ -137,7 +138,9 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
       {error && <p role="alert" className="error">{error}</p>}
       {!today ? <p className="econ-note" role="status">불러오는 중…</p> : (
         <>
-          <DailyHomeCards today={today} member={member} onOfficial={() => void openOfficial("official")} onPractice={() => void openOfficial("practice")} onPuzzles={() => setScreen({ kind: "puzzles", date: today.date, closed: false })} onSignIn={() => go("profile")} />
+          <SharedChallenge today={today.date} onPlay={(d) => void openArchive(d)} />
+          <DailyHomeCards today={today} member={member} onOfficial={() => void openOfficial("official")} onPractice={() => void openOfficial("practice")} onExtra={(m) => void openOfficial(m)} onPuzzles={() => setScreen({ kind: "puzzles", date: today.date, closed: false })} onSignIn={() => go("profile")} />
+          {today.ranking && <RankingPanel server={server} date={today.date} member={member} visibility={today.me?.visibility ?? null} onVisibility={reload} />}
           {member && history && <MyRecords history={history} />}
           <ArchivePanel now={Date.now() + skew} onPlay={(d) => void openArchive(d)} onPuzzles={(d) => setScreen({ kind: "puzzles", date: d, closed: true })} />
           <details className="daily-fairness">
@@ -145,7 +148,7 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
             <p>오늘의 주사위는 서버만 아는 비밀 키로 정해져요. 키는 하루가 끝난 뒤(한국 시간 자정 + 30분) 공개되고, 오늘 아침 공개한 확인값과 맞는지, 내 기록이 그 키로 그대로 재현되는지 누구나 검사할 수 있어요.</p>
             <p>오늘의 확인값: <code>{today.commitment.slice(0, 16)}…</code></p>
             <p>같은 날 연습은 공식 도전을 마친 뒤에만 열려요. 결과 공유에는 주사위 눈이 들어가지 않아요.</p>
-            <p>오늘의 요트는 경쟁 순위가 없는 개인 기록 콘텐츠예요. 점수에 따라 달라지는 보상도 없어요.</p>
+            <p>{today.ranking ? "AI·공략·친구와의 전략 공유는 자유예요. 서버 요청 조작, 허위 기록, 횟수 우회는 서버가 막아요. 점수에 따라 달라지는 보상은 없어요." : "오늘의 요트는 경쟁 순위가 없는 개인 기록 콘텐츠예요. 점수에 따라 달라지는 보상도 없어요."}</p>
           </details>
         </>
       )}
@@ -153,15 +156,32 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
   );
 }
 
+/** DAILY-2: a friend's result link names a day. Today's day is the card below; a closed day replays in this browser (no ranking, no request per step). */
+function SharedChallenge({ today, onPlay }: { today: string; onPlay: (date: string) => void }) {
+  const [dismissed, setDismissed] = useState(false);
+  const date = useMemo(() => sharedDailyDate(location.search), []);
+  if (!date || dismissed || date > today) return null;
+  const isToday = date === today;
+  return (
+    <aside className="daily-shared" role="note">
+      <p>친구가 {date.slice(5).replace("-", "/")} 오늘의 요트 결과를 공유했어요. {isToday ? "아래 오늘의 도전에서 같은 주사위로 겨뤄 보세요." : "그날의 같은 주사위로 지금 다시 해볼 수 있어요."}</p>
+      <div className="daily-card-actions">
+        {!isToday && <button className="primary" onClick={() => onPlay(date)}>그날의 도전 해보기</button>}
+        <button className="secondary" onClick={() => setDismissed(true)}>닫기</button>
+      </div>
+    </aside>
+  );
+}
+
 /** Home cards: 오늘의 도전 and 오늘의 퍼즐 (exported for the shell owner to place on the lobby). */
-export function DailyHomeCards({ today, member, onOfficial, onPractice, onPuzzles, onSignIn }: { today: api.Today; member: boolean; onOfficial: () => void; onPractice: () => void; onPuzzles: () => void; onSignIn: () => void }) {
+export function DailyHomeCards({ today, member, onOfficial, onPractice, onExtra, onPuzzles, onSignIn }: { today: api.Today; member: boolean; onOfficial: () => void; onPractice: () => void; onExtra?: (mode: "extra1" | "extra2") => void; onPuzzles: () => void; onSignIn: () => void }) {
   const o = today.me?.official ?? null;
   const solved = today.me?.puzzleResults ?? [];
   return (
     <div className="daily-cards">
       <article className={"daily-card" + (o?.status === "finished" ? " is-done" : "")} aria-labelledby="daily-card-yacht">
         <h2 id="daily-card-yacht"><Trophy size={18} aria-hidden="true" /> 오늘의 도전</h2>
-        <p>모든 참가자가 같은 주사위로 하루 한 번 도전해요. 순위 없이 내 기록만 남아요.</p>
+        <p>{today.ranking ? "모든 참가자가 같은 주사위로 겨뤄요. 공식 도전 1번은 \"첫 도전\" 순위, 추가 도전 2번까지 합친 최고 점수는 \"최고 기록\" 순위에 들어가요." : "모든 참가자가 같은 주사위로 하루 한 번 도전해요. 순위 없이 내 기록만 남아요."}</p>
         {!member ? (
           <button className="primary" onClick={onSignIn}>로그인하고 도전하기</button>
         ) : !o ? (
@@ -175,6 +195,7 @@ export function DailyHomeCards({ today, member, onOfficial, onPractice, onPuzzle
               {o.status === "finished" && <DailyShareButton input={{ date: today.date, score: o.state.score, card: o.state.card }} />}
               <button className="secondary" disabled={!today.me?.practiceLeft} onClick={onPractice}>같은 주사위로 연습 ({today.me?.practiceLeft ?? 0}회 남음)</button>
             </div>
+            {today.ranking && onExtra && <ExtraAttempts today={today} onExtra={onExtra} />}
           </>
         )}
       </article>
@@ -190,6 +211,81 @@ export function DailyHomeCards({ today, member, onOfficial, onPractice, onPuzzle
         <button className="primary" disabled={!today.puzzles.length} onClick={onPuzzles}>{solved.length >= today.puzzles.length && today.puzzles.length ? "해설 다시 보기" : "퍼즐 풀기"}</button>
       </article>
     </div>
+  );
+}
+
+/** DAILY-2 (C안): up to two extra attempts after the official one. They only raise the "best" board; the first board keeps the official result. */
+function ExtraAttempts({ today, onExtra }: { today: api.Today; onExtra: (mode: "extra1" | "extra2") => void }) {
+  const e1 = today.me?.extra1 ?? null, e2 = today.me?.extra2 ?? null;
+  const row = (mode: "extra1" | "extra2", a: api.AttemptView | null, n: number, ready: boolean) => (
+    <li key={mode}>
+      <span>추가 도전 {n}</span>
+      {a?.status === "finished" ? <strong>{a.state.score}점</strong>
+        : <button className="secondary" disabled={!ready} onClick={() => onExtra(mode)}>{a?.status === "playing" ? `이어서 하기 · 라운드 ${Math.min(12, a.state.round)}` : "시작"}</button>}
+    </li>
+  );
+  const done1 = !!e1 && e1.status !== "playing";
+  return (
+    <ul className="daily-extras" aria-label="추가 도전">
+      {row("extra1", e1, 1, true)}
+      {row("extra2", e2, 2, done1)}
+    </ul>
+  );
+}
+
+/** DAILY-2 (C안): the two boards of the day — 첫 도전 (first official result) and 최고 기록 (best of official + extras). */
+function RankingPanel({ server, date, member, visibility, onVisibility }: { server: string; date: string; member: boolean; visibility: Visibility | null; onVisibility: () => void }) {
+  const [kind, setKind] = useState<api.BoardKind>("first");
+  const [tab, setTab] = useState<"all" | "friends">("all");
+  const [page, setPage] = useState<api.RankingPage | null>(null);
+  const [friends, setFriends] = useState<api.FriendsRanking | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    setError("");
+    if (tab === "all") api.ranking(server, date, kind).then(setPage).catch((e: Error) => setError(e.message));
+    else api.friendsRanking(server, date, kind).then(setFriends).catch((e: Error) => setError(e.message));
+  }, [server, date, kind, tab]);
+  const more = () => page && api.ranking(server, date, kind, page.offset + page.limit, page.limit).then((next) => setPage({ ...next, entries: [...page.entries, ...next.entries], offset: next.offset }));
+  const rows = tab === "all" ? page?.entries ?? [] : friends?.entries ?? [];
+  return (
+    <section className="daily-ranking" aria-labelledby="daily-ranking-title">
+      <div className="econ-head">
+        <h2 id="daily-ranking-title"><Users size={18} aria-hidden="true" /> 오늘의 순위</h2>
+        <div role="tablist" aria-label="순위 종류" className="ui-tabs">
+          <button role="tab" aria-selected={kind === "first"} className={kind === "first" ? "active" : ""} onClick={() => setKind("first")}>첫 도전</button>
+          <button role="tab" aria-selected={kind === "best"} className={kind === "best" ? "active" : ""} onClick={() => setKind("best")}>최고 기록</button>
+        </div>
+        <div role="tablist" aria-label="순위 범위" className="ui-tabs">
+          <button role="tab" aria-selected={tab === "all"} className={tab === "all" ? "active" : ""} onClick={() => setTab("all")}>전체</button>
+          <button role="tab" aria-selected={tab === "friends"} className={tab === "friends" ? "active" : ""} disabled={!member} onClick={() => setTab("friends")}>친구</button>
+        </div>
+      </div>
+      {error && <p role="alert" className="error">{error}</p>}
+      {tab === "all" && page?.me && <p className="daily-me-rank">내 순위 {page.me.rank}위 / {page.total}명 · {page.me.score}점</p>}
+      {rows.length ? (
+        <ol className="daily-rank-list">
+          {rows.map((e, i) => (
+            <li key={i + e.nickname + e.finishedAt} className={e.me ? "me" : ""}>
+              <span className="rank">{e.rank}</span>
+              <span className="name">{e.nickname}{e.yacht ? " ⭐" : ""}</span>
+              <span className="score">{e.score}점</span>
+              {"globalRank" in e && <small>전체 {(e as { globalRank: number }).globalRank}위</small>}
+            </li>
+          ))}
+        </ol>
+      ) : <p className="econ-note">{tab === "friends" ? "오늘 도전한 친구가 아직 없어요." : "아직 기록이 없어요. 첫 기록을 남겨 보세요."}</p>}
+      {tab === "all" && page && page.offset + page.limit < page.total && <button className="secondary" onClick={() => void more()}>더 보기</button>}
+      <p className="daily-rank-note">{kind === "first" ? "첫 공식 도전의 점수예요." : "공식 도전과 추가 도전 중 가장 높은 점수예요."} AI·공략·친구와의 전략 공유는 자유예요. 같은 점수는 같은 순위(먼저 끝낸 사람이 위에 표시)이고, 점수에 따른 보상은 없어요.</p>
+      {member && visibility && (
+        <label className="daily-visibility">내 기록 공개 범위
+          <select value={visibility} onChange={(e) => isVisibility(e.target.value) && api.setVisibility(server, e.target.value).then(onVisibility)}>
+            <option value="public">전체 공개</option>
+            <option value="friends">친구에게만</option>
+            <option value="private">나만 보기</option>
+          </select>
+        </label>
+      )}
+    </section>
   );
 }
 

@@ -1,0 +1,92 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DAILY-2",
+  "goal": "NEXT-2 ADDENDUM-2 §1·2·3·5: 오늘의 요트 재활성화 조사·경쟁 방식·결과 공유, SOLO-2 개인 기록 UI, 모바일 세로 후보, 풀 하우스 연출 검증, BACKLOG(SPEED-1·COMPETE-1·STRATEGY-1)·USER-OBSERVATIONS",
+  "cycle": "NEXT-2",
+  "track": "DAILY",
+  "status": "in_progress",
+  "thread": "Revive daily Yacht and solo records",
+  "branch": "claude/project-thread-waozk5",
+  "prs": [],
+  "last_success_step": "OWNER A안: C안(추가 도전 2회·첫 도전/최고 기록 보드, DAILY_RANKING 플래그)·세로 컴팩트 옵션 구현, vitest·wrangler 로컬 worker 시험 통과",
+  "tests": [
+    {
+      "name": "vitest daily-core·solo·full-house-moment",
+      "result": "pass"
+    },
+    {
+      "name": "playwright tests/ui/fx-full-house.spec.ts desktop",
+      "result": "pass",
+      "note": "6/6, 헤드리스 Chromium+SwiftShader 에뮬레이션, 실기기 아님. mobile 프로젝트는 실행하지 않음"
+    },
+    {
+      "name": "vitest tests/daily-ranking-worker.test.ts (wrangler dev --local, DAILY_RANKING=on)",
+      "result": "pass"
+    },
+    {
+      "name": "playwright tests/ui/daily.spec.ts desktop (DAILY_RANKING 꺼짐 기본)",
+      "result": "pass",
+      "note": "3/3, 에뮬레이션. 랭킹 켜짐 화면은 Playwright 시험 없음(서버 시험+타입 검사만)"
+    }
+  ],
+  "decisions": [
+    {
+      "what": "주사위 테이프·난수·점수·AI 불변",
+      "why": "지시문 규칙",
+      "ref": "DAILY-2"
+    },
+    {
+      "what": "DAILY 플래그·랭킹 재도입 보류",
+      "why": "유일한 기술 차단은 DAILY_SECRET(OWNER 조작), 랭킹은 D-141 갱신이라 OWNER 결정 필요",
+      "ref": "DAILY-2"
+    },
+    {
+      "what": "SOLO-2는 경신 횟수 통계·진행 중 안내만 추가",
+      "why": "개인 최고·차이·신기록·바로 다시 도전·다시 시작이 이미 구현됨",
+      "ref": "DAILY-2"
+    },
+    {
+      "what": "모바일 세로는 측정·비교만",
+      "why": "선호 원인 미검증, 실사용자 평가 없음",
+      "ref": "DAILY-2"
+    },
+    {
+      "what": "풀 하우스 연출 코드 변경 없음",
+      "why": "playedFull로 이중 재생 방지, 엔진 점수와 묶음 일치 단위 시험 추가",
+      "ref": "DAILY-2"
+    },
+    {
+      "what": "C안은 DAILY_RANKING 플래그(기본 off)로 분리, 비경쟁 켜기와 독립",
+      "why": "OWNER: 비경쟁 먼저 활성화 후 C안",
+      "ref": "DAILY-2"
+    },
+    {
+      "what": "무제한 서버 연습 대신 연습 3회·참가 상한 200 권장",
+      "why": "Workers Free 쓰기 한도 계산(DAILY-2 §8.2)",
+      "ref": "DAILY-2"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR CI ci-result",
+    "독립 검증(서버 보드·추가 도전·공개 범위)",
+    "OWNER: DAILY_SECRET·ADMIN_ACCOUNTS 등록 후 DAILY on, 이어서 DAILY_RANKING on",
+    "랭킹 켜짐 UI Playwright·모바일 프로젝트 시험"
+  ],
+  "approvals": [
+    {
+      "item": "보호 파일·지급 변경 없음",
+      "state": "not_needed",
+      "ref": "D-149"
+    }
+  ],
+  "head": "5ed9ee0",
+  "updated_at": "2026-11-29T19:40:26Z",
+  "next_steps": [
+    "OWNER 결정 카드 응답 후 S1 활성화 또는 S2 구현"
+  ],
+  "metrics": {
+    "owner_questions": 1,
+    "manual_interventions": 0
+  }
+}

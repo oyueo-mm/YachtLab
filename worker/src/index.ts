@@ -42,7 +42,7 @@ import { GrantRefused, claimAdminItem, deliverAdminItem, redeemAdminItem, revoke
 import { handleAdminRoute, handleEngagementRoute, type AdminBackends, type AdminUserApi } from "./admin/api";
 import { BoardCore, type BoardSql } from "./feedback/board";
 import { handleGuestBugRoute } from "./feedback/guest-route";
-import { DailyBoardCore, DailyPlayStore, dailyClock, dailySecrets, dayKeyFor, flushPending, entryFrom, rankEligible, verifyState, type DailySql, type Mode as DailyMode } from "./daily";
+import { DailyBoardCore, DailyPlayStore, dailyClock, dailySecrets, dayKeyFor, flushPending, entryFrom, rankEligible, verifyState, type DailySql, type BoardKind, type Mode as DailyMode } from "./daily";
 import { handleDailyRoute, type DailyBoardApi, type DailyUserApi } from "./daily-api";
 import { activityFor, reportCompletion, type DailyContentSink } from "./daily-activity";
 import { dailyAdminRoutes } from "./daily-admin";
@@ -75,6 +75,8 @@ export interface Env extends ConfigVars {
   /** LIVE-1 feature flag: "on" opens 오늘의 요트 / 오늘의 퍼즐 (also needs DAILY_SECRET and sign-in). Default off. */
   DAILY?: string;
   /** Worker secret (≥ 32 chars) from which each day's dice key is derived. Never in wrangler.toml. */
+  /** DAILY-2 (C안): "on" opens the rankings (first / best board) and two extra attempts. Off = non-competitive (D-141). */
+  DAILY_RANKING?: string;
   DAILY_SECRET?: string;
   /** Dated rotation (dailySecrets): the former secret, used for dates before DAILY_SECRET_FROM. Worker secret. */
   DAILY_SECRET_PREVIOUS?: string;
@@ -638,7 +640,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
   }
   private dailyLimits() {
     const n = Number(this.env.DAILY_PRACTICE_PER_DAY ?? 5);
-    return { practicePerDay: Number.isInteger(n) && n >= 0 ? n : 5 };
+    return { practicePerDay: Number.isInteger(n) && n >= 0 ? n : 5, extras: this.env.DAILY_RANKING === "on" ? 2 : 0 };
   }
   /**
    * After a finished official attempt (retried on later calls): 1) the ranking board, 2) the C5
@@ -657,9 +659,15 @@ export class UserStore extends DurableObject<Env> implements UserApi {
       board: async (a) => {
         const board = this.dailyBoard(a.date);
         const score = Math.max(0, Math.floor(Number(a.score) || 0));
-        await board.count("completed");
-        await board.count(`score.${Math.floor(score / 25) * 25}`); // anonymous distribution for the operator report
-        await board.count("score.sum", score);
+        const rankingOn = this.env.DAILY_RANKING === "on" && a.ranked;
+        // DAILY-2: with the ranking on, the official result is the "first" row and every finished attempt can raise the "best" row
+        if (a.mode === "official") {
+          await board.count("completed");
+          await board.count(`score.${Math.floor(score / 25) * 25}`); // anonymous distribution for the operator report
+          await board.count("score.sum", score);
+          if (rankingOn) await board.submit(entryFrom(p.userId, p.nickname, a.state, a.finishedAt, this.dailyStore.visibility()));
+        }
+        if (rankingOn) await board.submitBest(entryFrom(p.userId, p.nickname, a.state, a.finishedAt, this.dailyStore.visibility()));
       },
       // C5 (#140) adds UserStore.dailyContentDone; until then the sink is absent and this is a no-op
       activity: async (a) => {
@@ -713,6 +721,8 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     return {
       official: ok ? this.dailyStore.attempt(date, "official", now) : null,
       practice: ok ? this.dailyStore.attempt(date, "practice", now) : null,
+      extra1: ok ? this.dailyStore.attempt(date, "extra1", now) : null,
+      extra2: ok ? this.dailyStore.attempt(date, "extra2", now) : null,
       practiceLeft: await this.dailyPracticeLeft(date),
       puzzleResults: this.dailyStore.puzzleResults(puzzleIds.slice(0, 10)),
       visibility: this.dailyStore.visibility(),
@@ -1509,20 +1519,23 @@ export class DailyBoard extends DurableObject<Env> implements DailyBoardApi {
   async submit(entry: BoardEntry) {
     return this.core.submit(entry);
   }
+  async submitBest(entry: BoardEntry) {
+    return this.core.submitBest(entry);
+  }
   async count(name: string, by = 1) {
     this.core.count(name, Math.max(0, Math.min(400, Math.floor(by) || 0)));
   }
   async remove(userId: string) {
     this.core.remove(userId);
   }
-  async page(offset: number, limit: number) {
-    return this.core.page(offset, limit);
+  async page(offset: number, limit: number, kind: BoardKind = "first") {
+    return this.core.page(offset, limit, kind);
   }
-  async entriesFor(ids: string[]) {
-    return this.core.entriesFor(ids);
+  async entriesFor(ids: string[], kind: BoardKind = "first") {
+    return this.core.entriesFor(ids, kind);
   }
-  async total() {
-    return this.core.total();
+  async total(kind: BoardKind = "first") {
+    return this.core.total(kind);
   }
   async stats() {
     return this.core.stats();
@@ -2318,6 +2331,7 @@ export default {
         let identity: Promise<{ userId: string; suspended: boolean } | null> | null = null;
         const res = await handleDailyRoute(request, url, {
           secretFor: (date) => (secrets as Extract<typeof secrets, { ok: true }>).secretFor(date),
+          ranking: env.DAILY_RANKING === "on",
           now: dailyClock(env),
           me: () => (identity ??= sessionUser(request, backends).then((u) => (u ? { userId: u.userId, suspended: u.suspended } : null))),
           user: (id) => env.USERS.get(env.USERS.idFromName(id)) as unknown as DailyUserApi,

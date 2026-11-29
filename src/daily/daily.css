@@ -74,3 +74,6 @@
   .daily-card button, .daily-archive li button { min-height: 44px; }
   .daily-history li span:first-child, .daily-archive li > span { min-width: 0; flex: 1 1 100%; }
 }
+
+.daily-shared { border: 1px solid var(--line, #3a3a3a); border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; display: grid; gap: 8px; }
+.daily-shared p { margin: 0; }

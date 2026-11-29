@@ -21,7 +21,10 @@ export type DailySql = {
   transaction<T>(fn: () => T): T;
 };
 
-export type Mode = "official" | "practice";
+export type Mode = "official" | "practice" | "extra1" | "extra2";
+/** DAILY-2 (C안): up to two ranked extra attempts after the official one; only the best of all counts for the "최고 기록" board. */
+export const EXTRA_MODES = ["extra1", "extra2"] as const;
+export const isExtra = (m: Mode): m is (typeof EXTRA_MODES)[number] => m === "extra1" || m === "extra2";
 export type AttemptStatus = "playing" | "finished" | "expired";
 export type AttemptView = { mode: Mode; status: AttemptStatus; ranked: boolean; startedAt: number; finishedAt: number | null; state: DailyView };
 export type DailyError = { ok: false; status: number; code: string; message: string; state?: AttemptView };
@@ -29,7 +32,7 @@ export type DailyOk<T> = { ok: true } & T;
 
 const err = (status: number, code: string, message: string, state?: AttemptView): DailyError => ({ ok: false, status, code, message, ...(state ? { state } : {}) });
 
-export type DailyLimits = { practicePerDay: number };
+export type DailyLimits = { practicePerDay: number; /** 0 = no extra attempts (ranking off), 2 = C안 */ extras?: number };
 
 type Row = { date: string; rules: string; mode: Mode; state: string; status: AttemptStatus; started_at: number; finished_at: number | null; score: number | null; ranked: number; submitted: number; activity: number };
 
@@ -87,10 +90,24 @@ export class DailyPlayStore {
         this.sql.exec("INSERT INTO daily_attempts (date, rules, mode, state, status, started_at, ranked) VALUES (?, ?, 'official', ?, 'playing', ?, ?)", date, DAILY_RULES, JSON.stringify(state), now, opts.ranked ? 1 : 0);
         return { ok: true as const, attempt: this.viewRow(this.row(date, "official")!, now), created: true };
       }
+      if (mode !== "practice" && !isExtra(mode)) return err(400, "INVALID_COMMAND", "알 수 없는 도전 종류예요.");
       if (phase === "closed") return err(409, "DAILY_CLOSED", "지난 날짜는 브라우저에서 바로 연습할 수 있어요.");
       const official = this.row(date, "official");
       const officialView = official && this.viewRow(official, now);
       if (!officialView || officialView.status === "playing") return err(403, "PRACTICE_LOCKED", "오늘의 공식 도전을 마친 뒤에 같은 주사위로 연습할 수 있어요.");
+      if (isExtra(mode)) {
+        const n = mode === "extra1" ? 1 : 2;
+        if ((opts.limits.extras ?? 0) < n) return err(403, "EXTRA_OFF", "추가 도전은 아직 열리지 않았어요.");
+        const existing = this.row(date, mode);
+        if (existing) return { ok: true as const, attempt: this.viewRow(existing, now), created: false };
+        if (n === 2) {
+          const first = this.row(date, "extra1");
+          if (!first || this.viewRow(first, now).status === "playing") return err(403, "EXTRA_LOCKED", "첫 번째 추가 도전을 마친 뒤에 할 수 있어요.");
+        }
+        // activity = 1: only the official attempt is a C5 activity day
+        this.sql.exec("INSERT INTO daily_attempts (date, rules, mode, state, status, started_at, ranked, activity) VALUES (?, ?, ?, ?, 'playing', ?, ?, 1)", date, DAILY_RULES, mode, JSON.stringify(newDailyState(date, key)), now, opts.ranked ? 1 : 0);
+        return { ok: true as const, attempt: this.viewRow(this.row(date, mode)!, now), created: true };
+      }
       const current = this.row(date, "practice");
       if (current && current.status === "playing") return { ok: true as const, attempt: this.viewRow(current, now), created: false };
       const used = this.sql.exec<{ games: number }>("SELECT games FROM daily_practice WHERE date = ?", date).toArray()[0]?.games ?? 0;
@@ -144,12 +161,12 @@ export class DailyPlayStore {
    * Finished official attempts with a pending step: the board submission (`submitted`) and/or the C5
    * activity report (`activity`). Each step is marked separately, so a retry never repeats a done step.
    */
-  pendingSubmissions(): { date: string; score: number; finishedAt: number; ranked: boolean; state: DailyState; board: boolean; activity: boolean }[] {
-    return this.sql.exec<Row>("SELECT * FROM daily_attempts WHERE mode = 'official' AND rules = ? AND status = 'finished' AND (submitted = 0 OR activity = 0)", DAILY_RULES).toArray()
-      .map((r) => ({ date: r.date, score: r.score ?? 0, finishedAt: r.finished_at ?? r.started_at, ranked: !!r.ranked, state: JSON.parse(r.state) as DailyState, board: !r.submitted, activity: !r.activity }));
+  pendingSubmissions(): { date: string; mode: Mode; score: number; finishedAt: number; ranked: boolean; state: DailyState; board: boolean; activity: boolean }[] {
+    return this.sql.exec<Row>("SELECT * FROM daily_attempts WHERE mode IN ('official', 'extra1', 'extra2') AND rules = ? AND status = 'finished' AND (submitted = 0 OR activity = 0)", DAILY_RULES).toArray()
+      .map((r) => ({ date: r.date, mode: r.mode, score: r.score ?? 0, finishedAt: r.finished_at ?? r.started_at, ranked: !!r.ranked, state: JSON.parse(r.state) as DailyState, board: !r.submitted, activity: !r.activity }));
   }
-  markSubmitted(date: string) {
-    this.sql.exec("UPDATE daily_attempts SET submitted = 1 WHERE date = ? AND rules = ? AND mode = 'official'", date, DAILY_RULES);
+  markSubmitted(date: string, mode: Mode = "official") {
+    this.sql.exec("UPDATE daily_attempts SET submitted = 1 WHERE date = ? AND rules = ? AND mode = ?", date, DAILY_RULES, mode);
   }
   markActivity(date: string) {
     this.sql.exec("UPDATE daily_attempts SET activity = 1 WHERE date = ? AND rules = ? AND mode = 'official'", date, DAILY_RULES);
@@ -214,17 +231,17 @@ export async function flushPending(store: DailyPlayStore, steps: FlushSteps): Pr
     try {
       if (!steps.verify(a.state, a.date)) {
         steps.onVerifyFailed?.();
-        store.markSubmitted(a.date);
-        store.markActivity(a.date);
+        store.markSubmitted(a.date, a.mode);
+        if (a.mode === "official") store.markActivity(a.date);
         out.rejected++;
         continue;
       }
       if (a.board) {
         await steps.board(a);
-        store.markSubmitted(a.date);
+        store.markSubmitted(a.date, a.mode);
         out.board++;
       }
-      if (a.activity) {
+      if (a.activity && a.mode === "official") {
         await steps.activity(a);
         store.markActivity(a.date);
         out.activity++;
@@ -290,6 +307,7 @@ export function verifyState(s: DailyState, key: DayKey): boolean {
 }
 
 /* -------------------------------------------------------------------- board -------------------------------------------------------------------- */
+export type BoardKind = "first" | "best";
 type EntryRow = { user_id: string; nickname: string; score: number; finished_at: number; visibility: string; yacht: number; bonus: number };
 const toEntry = (r: EntryRow): BoardEntry => ({ userId: r.user_id, nickname: r.nickname, score: r.score, finishedAt: r.finished_at, visibility: isVisibility(r.visibility) ? r.visibility : "public", yacht: !!r.yacht, bonus: !!r.bonus });
 
@@ -299,6 +317,9 @@ export class DailyBoardCore {
     this.sql.exec("CREATE TABLE IF NOT EXISTS participants (user_id TEXT PRIMARY KEY, at INTEGER NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS entries (user_id TEXT PRIMARY KEY, nickname TEXT NOT NULL, score INTEGER NOT NULL, finished_at INTEGER NOT NULL, visibility TEXT NOT NULL, yacht INTEGER NOT NULL, bonus INTEGER NOT NULL)");
     this.sql.exec("CREATE INDEX IF NOT EXISTS entries_order ON entries (score DESC, finished_at ASC, user_id ASC)");
+    // DAILY-2 (C안): "최고 기록" board — the best finished score of the day among the official and extra attempts
+    this.sql.exec("CREATE TABLE IF NOT EXISTS best_entries (user_id TEXT PRIMARY KEY, nickname TEXT NOT NULL, score INTEGER NOT NULL, finished_at INTEGER NOT NULL, visibility TEXT NOT NULL, yacht INTEGER NOT NULL, bonus INTEGER NOT NULL)");
+    this.sql.exec("CREATE INDEX IF NOT EXISTS best_entries_order ON best_entries (score DESC, finished_at ASC, user_id ASC)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS counters (name TEXT PRIMARY KEY, n INTEGER NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS puzzle_stats (puzzle_id TEXT PRIMARY KEY, answered INTEGER NOT NULL, correct INTEGER NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS puzzle_flags (puzzle_id TEXT PRIMARY KEY, disabled INTEGER NOT NULL)");
@@ -314,6 +335,13 @@ export class DailyBoardCore {
     });
   }
   /** First official result of an account (later calls never replace it). Ranked results only. */
+  /** Best-of-day board: a strictly higher score replaces the row (a tie keeps the earlier finish). */
+  submitBest(e: BoardEntry): { stored: boolean } {
+    const cur = this.sql.exec<{ score: number }>("SELECT score FROM best_entries WHERE user_id = ?", e.userId).toArray()[0];
+    if (cur && cur.score >= e.score) return { stored: false };
+    this.sql.exec("INSERT INTO best_entries (user_id, nickname, score, finished_at, visibility, yacht, bonus) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET nickname = excluded.nickname, score = excluded.score, finished_at = excluded.finished_at, visibility = excluded.visibility, yacht = excluded.yacht, bonus = excluded.bonus", e.userId, e.nickname, e.score, e.finishedAt, e.visibility, e.yacht ? 1 : 0, e.bonus ? 1 : 0);
+    return { stored: true };
+  }
   submit(e: BoardEntry): { stored: boolean } {
     const before = this.sql.exec("SELECT 1 FROM entries WHERE user_id = ?", e.userId).toArray().length;
     if (before) return { stored: false };
@@ -330,39 +358,45 @@ export class DailyBoardCore {
   /** Account deletion: the member's result leaves the board (counters keep only numbers). */
   remove(userId: string) {
     this.sql.exec("DELETE FROM entries WHERE user_id = ?", userId);
+    this.sql.exec("DELETE FROM best_entries WHERE user_id = ?", userId);
     this.sql.exec("DELETE FROM participants WHERE user_id = ?", userId);
   }
   setVisibility(userId: string, v: Visibility) {
     this.sql.exec("UPDATE entries SET visibility = ? WHERE user_id = ?", v, userId);
+    this.sql.exec("UPDATE best_entries SET visibility = ? WHERE user_id = ?", v, userId);
   }
-  total() {
-    return this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM entries").toArray()[0].n;
+  /** `kind`: "first" = first official result (default), "best" = best of the day (DAILY-2). */
+  private table(kind: BoardKind) {
+    return kind === "best" ? "best_entries" : "entries";
   }
-  rankOfScore(score: number) {
-    return this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM entries WHERE score > ?", score).toArray()[0].n + 1;
+  total(kind: BoardKind = "first") {
+    return this.sql.exec<{ n: number }>(`SELECT count(*) AS n FROM ${this.table(kind)}`).toArray()[0].n;
+  }
+  rankOfScore(score: number, kind: BoardKind = "first") {
+    return this.sql.exec<{ n: number }>(`SELECT count(*) AS n FROM ${this.table(kind)} WHERE score > ?`, score).toArray()[0].n + 1;
   }
   /**
    * One page of the full order (all visibilities, so ranks stay true), entries with ids for the Worker to
    * filter (visibility, blocks) before anything leaves the server.
    */
-  page(offset: number, limit: number): { total: number; entries: (BoardEntry & { rank: number })[] } {
-    const rows = this.sql.exec<EntryRow>("SELECT * FROM entries ORDER BY score DESC, finished_at ASC, user_id ASC LIMIT ? OFFSET ?", limit, offset).toArray().map(toEntry);
+  page(offset: number, limit: number, kind: BoardKind = "first"): { total: number; entries: (BoardEntry & { rank: number })[] } {
+    const rows = this.sql.exec<EntryRow>(`SELECT * FROM ${this.table(kind)} ORDER BY score DESC, finished_at ASC, user_id ASC LIMIT ? OFFSET ?`, limit, offset).toArray().map(toEntry);
     // Competition rank: sorted by score, so the first entry of a score group sits at position
     // 1 + (entries with a higher score); a group continuing from the previous page needs one count.
     const ranked: (BoardEntry & { rank: number })[] = [];
     rows.forEach((e, i) => {
-      const rank = i === 0 ? this.rankOfScore(e.score) : e.score === rows[i - 1].score ? ranked[i - 1].rank : offset + i + 1;
+      const rank = i === 0 ? this.rankOfScore(e.score, kind) : e.score === rows[i - 1].score ? ranked[i - 1].rank : offset + i + 1;
       ranked.push({ ...e, rank });
     });
-    return { total: this.total(), entries: ranked };
+    return { total: this.total(kind), entries: ranked };
   }
-  entriesFor(ids: string[]): (BoardEntry & { rank: number })[] {
+  entriesFor(ids: string[], kind: BoardKind = "first"): (BoardEntry & { rank: number })[] {
     if (!ids.length) return [];
-    const rows = this.sql.exec<EntryRow>(`SELECT * FROM entries WHERE user_id IN (${ids.map(() => "?").join(",")})`, ...ids).toArray().map(toEntry);
-    return rows.sort(compareEntries).map((e) => ({ ...e, rank: this.rankOfScore(e.score) }));
+    const rows = this.sql.exec<EntryRow>(`SELECT * FROM ${this.table(kind)} WHERE user_id IN (${ids.map(() => "?").join(",")})`, ...ids).toArray().map(toEntry);
+    return rows.sort(compareEntries).map((e) => ({ ...e, rank: this.rankOfScore(e.score, kind) }));
   }
-  entry(userId: string) {
-    const e = this.entriesFor([userId])[0];
+  entry(userId: string, kind: BoardKind = "first") {
+    const e = this.entriesFor([userId], kind)[0];
     return e ?? null;
   }
   puzzleAnswered(puzzleId: string, correct: boolean) {

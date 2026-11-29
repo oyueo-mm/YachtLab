@@ -101,7 +101,7 @@ const limit = (min, max) => (v) => /^[1-9][0-9]{0,9}$/.test(v) && Number(v) >= m
  * additionally checked against the approval ledger (policy-gate.mjs).
  */
 export const AUTO_VARS = {
-  ECONOMY: flag("on", "off"), DICE_DRAW: flag("on", "off"), RETENTION: flag("on", "off"), DAILY: flag("on", "off"),
+  ECONOMY: flag("on", "off"), DICE_DRAW: flag("on", "off"), RETENTION: flag("on", "off"), DAILY: flag("on", "off"), DAILY_RANKING: flag("on", "off"),
   GUEST_WALLET: flag("on", "off"), OFFLINE_REWARDS: flag("on", "off"),
   ADMIN_WRITES: flag("on", "off"), FEEDBACK_BOARD: flag("on", "off"), MAILBOX: flag("on", "off"), NOTICES: flag("on", "off"),
   SOCIAL_V2: flag("on", "off"), SERVER_AI: flag("on", "off"), ECONOMY_QUOTE: flag("required", "off"),

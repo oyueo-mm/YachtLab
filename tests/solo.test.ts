@@ -85,6 +85,13 @@ describe("1인 플레이 기록", () => {
     expect(previousBest(list, "s_aaaaaaaa02")).toBe(30);
     expect(previousBest([])).toBeNull();
   });
+  it("SOLO-2: 최고 기록 경신 횟수는 첫 판을 빼고 이전 최고를 넘긴 판만 센다(같은 점수는 경신 아님)", () => {
+    const sc = [50, 40, 80, 80, 70, 90];
+    const list = sc.map((v, i) => rec("s_bbbbbbbb0" + i, v, 1_790_000_000_000 + i * 1000, { score: v }));
+    expect(soloStats(list).recordBreaks).toBe(2);
+    expect(soloStats([]).recordBreaks).toBe(0);
+    expect(soloStats(list.slice(0, 1)).recordBreaks).toBe(0);
+  });
 });
 
 describe("1인 플레이 계정 보관 (서버)", () => {
@@ -105,5 +112,14 @@ describe("1인 플레이 계정 보관 (서버)", () => {
     expect(stored[0].verification).toBe("client-reported");
     // solo records never enter the versus match table (stats, rewards, achievements)
     expect(s.records()).toHaveLength(0);
+  });
+});
+
+describe("MOBILE-2 세로 배치 설정", () => {
+  it("기본은 기본형이고, 알 수 없는 값은 기본형으로 돌아간다", async () => {
+    const { defaultSettings, SETTINGS_KEY, getSettings } = await import("../src/settings");
+    expect(defaultSettings.portraitLayout).toBe("basic");
+    expect(getSettings().portraitLayout).toBe("basic");
+    expect(SETTINGS_KEY).toBe("yachtlab.settings.v1"); // existing stored settings stay valid
   });
 });
