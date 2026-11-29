@@ -222,7 +222,7 @@ describe("NEXT-1 보존 정책 권장안(R4·R6·R7·R8·R11·R12)", () => {
     // after one year: probe rows go, admin actions stay (2 years); the idle member goes, the active one (reported again) stays
     const y1 = t0 + 366 * DAY_MS;
     rep("active", W, kstDay(y1));
-    c.purgeRetention(y1);
+    expect(c.purgeRetention(y1)).toMatchObject({ audit: 2, members: 1, deletions: 1 }); // counts for the operations log
     expect(c.auditLog({}).entries.map((r) => r.action)).toEqual(["notice.save"]);
     expect(c.searchMembers({ userId: U }).total).toBe(0);
     expect(c.searchMembers({ userId: W }).total).toBe(1);
@@ -230,12 +230,21 @@ describe("NEXT-1 보존 정책 권장안(R4·R6·R7·R8·R11·R12)", () => {
     c.purgeRetention(t0 + 373 * DAY_MS);
     expect(c.sanction("sn_restrictrestrict")).toBeNull();
     // after two years the admin action goes too
-    c.purgeRetention(t0 + 2 * 365 * DAY_MS + 1);
+    c.purgeRetention(t0 + 731 * DAY_MS + 1);
     expect(c.auditLog({}).entries).toHaveLength(0);
   });
   it("감사 로그 보존 기간은 접속기록 법정 최소(1년)보다 짧지 않다", () => {
     expect(RETENTION.auditMs).toBeGreaterThanOrEqual(365 * DAY_MS);
     expect(RETENTION.auditProbeMs).toBeGreaterThanOrEqual(365 * DAY_MS);
+  });
+  it("끝난 제재라도 처리되지 않은 이의제기(submitted·reviewing)가 있으면 제재와 이의제기를 모두 남긴다(검증 H-1)", () => {
+    const c = core();
+    const t0 = Date.UTC(2026, 10, 29);
+    c.recordSanction("sn_restrictrestrict", (() => { const r = c.checkSanction({ userId: U, kind: "restrict", reason: "보존 확인", days: 7 }); if (!r.ok) throw Error(r.message); return r.payload; })(), A, null, t0);
+    c.createAppeal(U, "sn_restrictrestrict", "이의제기 원문 텍스트입니다", t0 + DAY_MS);
+    c.purgeRetention(t0 + 400 * DAY_MS);
+    expect(c.appeals({ userId: U })).toHaveLength(1);
+    expect(c.sanction("sn_restrictrestrict")).not.toBeNull();
   });
   it("진행 중인 제재가 있는 회원은 오래 쉬어도 색인에 남고, 탈퇴 기록은 30일 뒤 지운다", () => {
     const c = core();
