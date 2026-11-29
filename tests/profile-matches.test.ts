@@ -37,6 +37,7 @@ describe("PROFILE 종료 사유", () => {
     expect(endReasonText({ ...base, field, endReason: "resign", outcome: "loss" })).toBe("기권");
     expect(endReasonText({ ...base, field, endReason: "resign", outcome: "win" })).toBe("다른 플레이어 이탈");
     expect(endReasonText({ ...base, field, endReason: "timeout", outcome: "loss" })).toBe("시간 초과");
+    expect(endReasonText({ ...base, endReason: "surrender" as never })).toBeNull();
   });
 });
 

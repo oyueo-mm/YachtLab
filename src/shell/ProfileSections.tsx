@@ -116,7 +116,8 @@ function MatchRow({ item, ctx }: { item: FeedItem; ctx: { server: string | null;
     <li className={"result-" + r.outcome}>
       <strong className="profile-outcome" aria-label={outcome}>{outcomeText[r.outcome]}</strong>
       <span className="profile-match-main">
-        <span className="profile-score-line"><b>{r.score}</b><i>:</i><b>{r.opponent.score}</b> <small>vs {opponentText(r)}</small></span>
+        <span className="profile-score-line"><b>{r.score}</b><i>:</i><b>{r.opponent.score}</b></span>
+        <span className="profile-opponent">vs {opponentText(r)}</span>
         <span className="profile-match-meta">
           <span className="profile-kind">{kind}{r.field && r.field.players > 2 ? ` · ${r.field.players}인 중 ${r.field.rank}위` : ""}</span>
           {reason && <span className="profile-end-reason">{reason}</span>}
@@ -262,10 +263,10 @@ export function Achievements({ earned, pins, toggle, synced = false, error = "" 
   const list = earned.map((id) => achievementById(id)).filter((a): a is NonNullable<typeof a> => !!a);
   const shown = ACHIEVEMENTS.filter((a) => !a.hidden || earned.includes(a.id));
   const done = shown.filter((a) => earned.includes(a.id)).length;
-  const groups = (["cumulative", "skill", "luck", "collection"] as const).map((g) => {
+  const groups = (["cumulative", "skill", "luck", "collection", "special"] as const).map((g) => {
     const all = shown.filter((a) => a.group === g);
     return { g, total: all.length, have: all.filter((a) => earned.includes(a.id)).length };
-  });
+  }).filter((r) => r.total > 0); // 특별 업적은 달성해야 보이므로, 달성 전에는 그룹도 숨긴다
   return (
     <section className="profile-card profile-achievements" aria-label="업적">
       <h2><Award size={17} aria-hidden="true" /> 업적 <small>{done} / {shown.length} 달성</small></h2>

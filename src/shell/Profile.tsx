@@ -129,6 +129,7 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
 
   return (
     <section className="profile" aria-labelledby="profile-title">
+      {accountSettings && <a className="text-button profile-back" href="#profile"><ChevronLeft size={15} aria-hidden="true" /> 프로필로</a>}
       <header className="profile-head profile-hero">
         <span className="profile-avatar" aria-hidden="true"><ProfileAvatar look={snapshot?.look} me size={64} /></span>
         <div className="profile-id">
@@ -172,11 +173,7 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
           {!accountSettings && <PinnedAchievements pins={pins} compact />}
           {!accountSettings && <StreakFacts snapshot={snapshot} />}
         </div>
-        {accountSettings ? (
-          <a className="secondary profile-settings-link" href="#profile"><ChevronLeft size={15} aria-hidden="true" /> 프로필</a>
-        ) : (
-          <a className="icon-button profile-settings-link" href="#account" aria-label="계정 설정" title="계정 설정"><Settings size={18} aria-hidden="true" /></a>
-        )}
+        {!accountSettings && <a className="icon-button profile-settings-link" href="#account" aria-label="계정 설정" title="계정 설정"><Settings size={18} aria-hidden="true" /></a>}
       </header>
       {message && (
         <p className="profile-message" role="status">

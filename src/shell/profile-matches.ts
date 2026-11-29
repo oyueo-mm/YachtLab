@@ -49,12 +49,14 @@ export function endReasonText(r: MatchRecord): string | null {
   if (many) {
     if (r.endReason === "timeout") return "시간 초과";
     if (r.endReason === "left") return "연결 끊김";
+    if (r.endReason !== "resign") return null;
     return r.outcome === "loss" ? "기권" : "다른 플레이어 이탈";
   }
   const mine = r.outcome !== "win";
   if (r.endReason === "resign") return mine ? "기권" : "상대 기권";
   if (r.endReason === "timeout") return mine ? "시간 초과" : "상대 시간 초과";
-  return mine ? "연결 끊김" : "상대 연결 끊김";
+  if (r.endReason === "left") return mine ? "연결 끊김" : "상대 연결 끊김";
+  return null; // an unknown reason (newer server) is not guessed
 }
 
 /** Whether a game review can exist for this record (otherwise the row offers the result details). */
