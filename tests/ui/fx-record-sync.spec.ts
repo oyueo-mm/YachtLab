@@ -18,8 +18,10 @@ const ORIGIN = "http://127.0.0.1:5173";
 /** Fair dice; `armYacht()` makes the next five dice 3s (the socket player's scripted yacht). */
 let yachtDice = 0;
 const armYacht = () => (yachtDice = 5);
+/** Exact next dice (taken before the scripted yacht). */
+const nextDice: number[] = [];
 function openingYacht(): DiceSource {
-  return { rollDie: () => (yachtDice > 0 ? (yachtDice--, 3) : 1 + (crypto.getRandomValues(new Uint8Array(1))[0] % 6)) };
+  return { rollDie: () => (nextDice.length ? nextDice.shift()! : yachtDice > 0 ? (yachtDice--, 3) : 1 + (crypto.getRandomValues(new Uint8Array(1))[0] % 6)) };
 }
 test.beforeAll(async ({}, info) => {
   if (info.project.name === "mobile") return;
@@ -187,4 +189,36 @@ test("상대의 0점 기록도 내 0점과 같은 알림으로 한 번(이름·�
   await expect(page.locator(".game-board")).toBeVisible();
   await page.waitForTimeout(800);
   await expect(toast).toHaveCount(0);
+});
+
+test("상대가 굴린 직후 풀 하우스를 기록해도 풀 하우스 연출(보드 반응·효과음)은 기록 한 번에 한 번만 재생된다 — 3D 테이블이 뜨는 중이라 화면이 바뀌어도 (PR #216 검증 M-1)", async ({ browser }, info) => {
+  test.skip(info.project.name === "mobile", "소켓 상대 + PC 3D 화면 한 개");
+  test.setTimeout(150_000);
+  for (let run = 0; run < 5; run++) {
+    const created = await api(server.url, "/api/rooms", { name: "상대" });
+    const code = created.body.code as string;
+    const host = new Client(server.url, code);
+    await host.hello(created.body.token);
+    const page = await browserSeat(browser, code);
+    await page.setViewportSize({ width: 1440, height: 1000 }); // the size the duplicate was found on
+    await expect(page.getByRole("list", { name: "참가자" })).toContainText("손님");
+    expect((await host.cmd({ type: "start" })).ok).toBe(true);
+    await expect(page.locator(".game-board")).toBeVisible();
+    await hostOnTurn(host, page);
+    await page.evaluate(() => ((window as unknown as { __yachtlabFxEvents?: unknown[] }).__yachtlabFxEvents = []));
+    nextDice.push(2, 2, 2, 5, 5);
+    expect((await host.cmd({ type: "roll", keep: [] })).ok).toBe(true);
+    expect((await host.cmd({ type: "score", category: "full" })).ok).toBe(true);
+    await expect.poll(() => page.evaluate(() => ((window as unknown as { __yachtlabFull?: unknown[] }).__yachtlabFull ?? []).length), { timeout: 8000 }).toBeGreaterThan(0);
+    await page.waitForTimeout(1500);
+    const got = await page.evaluate(() => {
+      const w = window as unknown as { __yachtlabFull?: { triple: number; pair: number }[]; __yachtlabFxEvents?: { type: string }[] };
+      return { fulls: w.__yachtlabFull ?? [], bus: (w.__yachtlabFxEvents ?? []).filter((e) => e.type === "full").length };
+    });
+    expect(got.fulls, `run ${run}`).toHaveLength(1);
+    expect([got.fulls[0].triple, got.fulls[0].pair]).toEqual([2, 5]);
+    expect(got.bus, `run ${run}: "full" events on the fx bus`).toBe(1);
+    closeAllClients();
+    await Promise.all(contexts.splice(0).map((c) => c.close().catch(() => undefined)));
+  }
 });

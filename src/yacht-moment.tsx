@@ -134,18 +134,27 @@ type FullShown = { key: number; triple: number; pair: number; points: number };
  * straight's 1.1 s and the yacht's 1.7 s), a two-note chord, and the board's own merge reaction
  * ("full" on the fx bus: two sides answer, then the middle). "효과 줄이기": a still label only.
  */
+/** Moments already played (score-fx key), kept across mounts: a remount inside the moment (the stage
+ *  switching to the recorder, a layout change) must not play the event, sound and board reaction again. */
+const playedFull = new Map<number, number>();
 export function FullHouseFlash({ soundEnabled = true }: { soundEnabled?: boolean }) {
   const fx = useScoreFx();
   const { reducedEffects } = useSettings();
   const [active, setActive] = useState<FullShown | null>(null);
-  const handled = useRef(0);
   useEffect(() => {
-    if (!fx || fx.key === handled.current || fx.category !== "full" || fx.points <= 0) return;
-    if (performance.now() - fx.at > 500) return; // a moment announced before this screen mounted
+    if (!fx || fx.category !== "full" || fx.points <= 0) return;
     const groups = fullHouseGroups(fx.dice);
     if (!groups) return;
-    handled.current = fx.key;
     const entry = { key: fx.key, ...groups, points: fx.points };
+    const startedAt = playedFull.get(fx.key);
+    if (startedAt !== undefined) {
+      // remounted mid-moment: keep the picture for what is left of it, nothing else
+      if (performance.now() - startedAt < FULL_MS) setActive(entry);
+      return;
+    }
+    if (performance.now() - fx.at > 500) return; // a moment announced before this screen mounted
+    playedFull.set(fx.key, performance.now());
+    if (playedFull.size > 16) playedFull.delete(playedFull.keys().next().value!);
     if (typeof window !== "undefined") ((window as unknown as { __yachtlabFull?: { key: number; triple: number; pair: number; event: string }[] }).__yachtlabFull ??= []).push({ ...groups, key: fx.key, event: fx.event });
     setActive(entry);
     emitFx({ type: "full" });

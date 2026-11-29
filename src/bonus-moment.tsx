@@ -104,7 +104,8 @@ export function BonusMoments({ players, scope, soundEnabled = true }: { players:
     }
     if (!entries.length) return;
     if (soundEnabled) playSfx("bonusHit", { intensity: entries.some((e) => e.mine) ? 1 : 0.6 });
-    emitFx({ type: "bonus" }); // the board answers in its own theme (Lv.3, BoardFxLayer)
+    // the board answers in its own theme (Lv.3, BoardFxLayer) — an opponent's only with opponent effects on
+    if (entries.some((e) => e.mine) || opponentFx) emitFx({ type: "bonus" });
     setShown((s) => [...s, ...entries].slice(-2));
     for (const e of entries) timers.current.push(window.setTimeout(() => setShown((s) => s.filter((x) => x.key !== e.key)), SHOW_MS));
     // eslint-disable-next-line react-hooks/exhaustive-deps
