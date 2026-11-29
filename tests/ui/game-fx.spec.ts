@@ -330,7 +330,7 @@ for (const [w, h] of [[320, 568], [375, 667], [391, 740], [430, 932]] as const)
     expect(r.slotsInside).toBe(true);
     expect(r.rollHeight).toBeGreaterThanOrEqual(48);
     expect(r.overflow).toBeLessThanOrEqual(0);
-    expect(r.diceMin).toBeGreaterThanOrEqual(34); // comfortable touch target
+    expect(r.diceMin).toBeGreaterThanOrEqual(34 - 0.01); // comfortable touch target (a sub-pixel landing spot can read 33.99999)
     await page.screenshot({ path: `test-results/mobile-${w}x${h}.png`, fullPage: true });
     await page.getByRole("button", { name: "점수판 열기" }).click();
     await expect(page.getByRole("dialog", { name: "점수판" })).toBeVisible();
