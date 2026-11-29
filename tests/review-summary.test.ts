@@ -111,6 +111,30 @@ describe("대전 result breakdown (contribution bars, %p)", () => {
     }
   }, 120_000);
 
+  it("turn by turn: timeout records get their own rows and a forfeit is result − last analysed value", () => {
+    const base = aiReplayGame(1001, [0.05, 0]);
+    const at = base.steps.findIndex(({ before, action }, i) => i > 20 && action.type === "score" && before.player === 0);
+    const match: ReviewMatch = { ...base, steps: base.steps.map((step, i) => i === at ? { ...step, automatic: true as const } : step) };
+    const { values, report } = duel(match);
+    const view = ready(resultBreakdown(match, report, 0, values), "duel");
+    const row0 = values[at];
+    const expected = (Math.max(...row0.options.map(({ winCredit }) => winCredit ?? -Infinity)) - row0.actual.winCredit!) * 100;
+    if (expected >= duelRowTolerance) expect(row(view, "automatic")).toBeCloseTo(-expected, 8);
+    expect(view.rows.some(({ key }) => key === "unexplained")).toBe(false);
+    const other = ready(resultBreakdown(match, report, 1, values), "duel");
+    if (expected >= duelRowTolerance) expect(row(other, "oppAutomatic")).toBeCloseTo(expected, 8);
+    expect(other.rows.some(({ key }) => key === "unexplained")).toBe(false);
+
+    const resigned = duel(onlineGame(1010, [0.1, 0.1], "resign"));
+    for (const seat of [0, 1] as const) {
+      const v = ready(resultBreakdown(resigned.match, resigned.report, seat, resigned.values), "duel");
+      if (v.simultaneous) continue;
+      const oracle = duelDecomposition(resigned.match, resigned.values, resigned.report, seat, resigned.openings).game!;
+      expect(row(v, "forfeit") + row(v, "unexplained")).toBeCloseTo((oracle.unexplained) * 100, 6);
+      expect(v.rows.some(({ key }) => key === "unexplained")).toBe(false);
+    }
+  }, 120_000);
+
   it("hides the breakdown when the 1:1 review fell back to DP Expert or the match has no result", () => {
     const match = aiReplayGame(1001, [0.05, 0]);
     const { values, report } = duel(match);

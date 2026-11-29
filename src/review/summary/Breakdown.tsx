@@ -20,6 +20,7 @@ const rowHelp: Partial<Record<Contribution["key"], string>> = {
   outside: "상대의 기록과 판단, 동시 진행 중 상대의 행동, 모델 차이가 함께 들어 있어요.",
   forfeit: "마지막으로 분석한 장면 뒤 기권으로 결과가 정해졌어요.",
   automatic: "시간 초과로 자동 기록된 장면은 평가하지 않지만 가치 변화는 실제로 있어요.",
+  oppAutomatic: "상대가 시간 초과로 자동 기록해 생긴 가치 변화예요.",
   unexplained: "분석 값이 없는 장면의 변화예요.",
 };
 

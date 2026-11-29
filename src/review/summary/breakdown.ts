@@ -17,7 +17,7 @@ import type { ReviewedRoll, ReviewReport } from "../report";
  */
 export type BreakdownKey = "start" | "loss" | "firstLuck" | "rerollLuck" | "other" | "final";
 export type BreakdownStep = { key: BreakdownKey; label: string; kind: "total" | "delta"; value: number; from: number; to: number };
-export type ContributionKey = "loss" | "firstLuck" | "rerollLuck" | "automatic" | "oppLoss" | "oppLuck" | "outside" | "modelGap" | "forfeit" | "unexplained";
+export type ContributionKey = "loss" | "firstLuck" | "rerollLuck" | "automatic" | "oppLoss" | "oppAutomatic" | "oppLuck" | "outside" | "modelGap" | "forfeit" | "unexplained";
 export type Contribution = { key: ContributionKey; label: string; value: number; group: "me" | "opponent" | "other" };
 export type Breakdown =
   | { state: "ready"; kind: "solo"; unit: "점"; steps: BreakdownStep[]; residual: number }
@@ -92,7 +92,7 @@ function duelBreakdown(match: ReviewMatch, report: ReviewReport, values: readonl
   ];
   const ready = (start: number, rows: Contribution[]): Breakdown => {
     const remainder = end - rows.reduce((total, { value }) => total + value, start);
-    const shown = rows.filter(({ group, value }) => group === "me" || Math.abs(value) >= duelRowTolerance);
+    const shown = rows.filter(({ key, group, value }) => (group === "me" && key !== "automatic") || Math.abs(value) >= duelRowTolerance);
     if (Math.abs(remainder) >= duelRowTolerance) shown.push({ key: "unexplained", label: "분석하지 못한 장면", value: remainder, group: "other" });
     return { state: "ready", kind: "duel", unit: "%p", start, end, outcome, rows: shown, simultaneous, forfeited, estimated };
   };
@@ -109,13 +109,29 @@ function duelBreakdown(match: ReviewMatch, report: ReviewReport, values: readonl
         modelGap += pov(match.steps[next.index].before.player, next.preRollValue) - pov(match.steps[row.index].before.player, row.actual.winCredit);
     });
     const start = pov(match.steps[ordered[0].index].before.player, ordered[0].preRollValue) * 100;
-    // The result of a forfeit is decided after the last analysed scene: whatever the rows leave is that decision.
+    // Automatic records (server timeouts) are unassessed, so their value change is in nobody's loss; read it from the
+    // engine's own option values (contract §2.3) for both seats, mine as −, the opponent's as + for me.
+    const automatic = (mover: number) => sum(ordered.filter((row) => match.steps[row.index].automatic && match.steps[row.index].before.player === mover &&
+      row.actual.winCredit !== undefined).map((row) => bestCredit(row) - row.actual.winCredit!)) * 100;
     const rows: Contribution[] = [...mine,
+      { key: "automatic", label: "시간 초과 자동 기록", value: -automatic(seat), group: "me" },
       { key: "oppLoss", label: "상대 판단 손실", value: opp.loss ?? 0, group: "opponent" },
+      { key: "oppAutomatic", label: "상대 시간 초과 자동 기록", value: automatic(1 - seat), group: "opponent" },
       { key: "oppLuck", label: "상대 주사위 운", value: -((opp.firstLuck ?? 0) + (opp.rerollLuck ?? 0)), group: "opponent" },
       { key: "modelGap", label: "모델 차이", value: modelGap * 100, group: "other" },
     ];
-    if (forfeited) rows.push({ key: "forfeit", label: "기권으로 결정", value: end - rows.reduce((total, { value }) => total + value, start), group: "other" });
+    // A forfeit decides the result after the last analysed scene: result − value there (contract §2.4). Anything else
+    // left over stays in "분석하지 못한 장면".
+    if (forfeited) {
+      const last = ordered[ordered.length - 1];
+      let arrival = last.actual.winCredit === undefined ? undefined
+        : pov(match.steps[last.index].before.player, last.actual.winCredit + (match.steps[last.index].action.type === "reroll" ? last.winLuck ?? 0 : 0));
+      const lastRound = match.steps[last.index].before.round;
+      for (const mover of [0, 1]) for (const entry of rollsOf(report, mover)) if (entry.index === null && "round" in entry && entry.round >= lastRound
+        && !(entry.round === lastRound && match.steps[last.index].before.player === mover))
+        arrival = pov(mover, entry.rolls[0].realizedValue / 100);
+      if (arrival !== undefined) rows.push({ key: "forfeit", label: "기권으로 결정", value: end - arrival * 100, group: "other" });
+    }
     return ready(start, rows);
   }
 
