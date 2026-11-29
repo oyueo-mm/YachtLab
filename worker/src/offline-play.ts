@@ -26,6 +26,8 @@ export type OfflineSubmission = { ticketId: unknown; mode: unknown; players: unk
 export type VerifiedOffline = { ok: true; ticketId: string; mode: OfflineMode; won: boolean; score: number; endedAt: number } | { ok: false; code: string; message: string };
 
 const TICKET_ID = /^t_[A-Za-z0-9_-]{16,32}$/;
+/** Ids one release request may carry (the client batches 20; a wallet holds at most `maxOutstanding` open tickets). */
+export const OFFLINE_RELEASE_MAX = 20;
 const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 export class OfflineTickets {
@@ -68,6 +70,25 @@ export class OfflineTickets {
   }
   use(ticketId: string, now: number) {
     this.sql.exec("UPDATE offline_tickets SET used_at = ? WHERE id = ? AND used_at IS NULL", now, ticketId);
+  }
+  /**
+   * BUG-SEED (D-310): the device gave these tickets up — their game was left after the first roll, so the
+   * seed must never start another game. Each open one is voided (marked used, never paid) and stops counting
+   * as outstanding; refills stay inside the daily issuance budget. Unknown, used or malformed ids are ignored.
+   */
+  release(ids: unknown, now: number): number {
+    if (!Array.isArray(ids)) return 0;
+    const valid = [...new Set(ids.filter((id): id is string => typeof id === "string" && TICKET_ID.test(id)))].slice(0, OFFLINE_RELEASE_MAX);
+    return this.sql.transaction(() => {
+      let n = 0;
+      for (const id of valid) {
+        const open = this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM offline_tickets WHERE id = ? AND used_at IS NULL", id).toArray()[0]?.n ?? 0;
+        if (!open) continue;
+        this.use(id, now);
+        n++;
+      }
+      return n;
+    });
   }
   /** Replay and consume (inside the caller's transaction, together with the reward). */
   verifyAndUse(sub: OfflineSubmission, now: number): VerifiedOffline {

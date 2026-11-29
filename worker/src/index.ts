@@ -919,6 +919,14 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     if (r.ok) await this.hub().count(`offline.${r.reason}`).catch(() => undefined);
     return r;
   }
+  /** BUG-SEED (D-310): void tickets of this account whose game was abandoned on the device (never paid). */
+  async releaseOffline(ids: unknown) {
+    if (!this.economyOn || this.env.OFFLINE_REWARDS !== "on") return { ok: false as const, code: "OFFLINE_OFF", message: "오프라인 보상은 아직 준비 중이에요." };
+    if (!this.store.profile()) return { ok: false as const, code: "NO_ACCOUNT", message: "계정을 찾을 수 없어요." };
+    const t = new OfflineTickets(this.econSql());
+    t.init();
+    return { ok: true as const, released: t.release(ids, Date.now()) };
+  }
   /** PR #170 L-E: a verified offline game of the guest wallet this account absorbed (checked and replayed by that guest object). */
   async creditGuestOffline(guestId: string, v: { ticketId: string; mode: OfflineMode; won: boolean; endedAt: number }) {
     if (!this.economyOn || this.env.OFFLINE_REWARDS !== "on") return { ok: false as const, code: "OFFLINE_OFF", message: "오프라인 보상은 아직 준비 중이에요." };
@@ -1746,6 +1754,12 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
     const tickets = this.wallet(guestId).offlineTickets(Date.now());
     await this.scheduleExpiry();
     return { ok: true as const, tickets };
+  }
+  /** BUG-SEED (D-310): void abandoned tickets of the guest wallet (a key without a wallet stores nothing). */
+  async releaseOffline(guestId: string, ids: unknown) {
+    if (!this.walletOn || this.env.OFFLINE_REWARDS !== "on") return { ok: false as const, code: "OFFLINE_OFF", message: "오프라인 보상은 아직 준비 중이에요." };
+    if (!(this.hasWallet() && this.wallet(guestId).exists())) return { ok: true as const, released: 0 };
+    return { ok: true as const, released: this.wallet(guestId).releaseOffline(ids, Date.now()) };
   }
   async submitOffline(guestId: string, sub: OfflineSubmission) {
     if (!this.walletOn || this.env.OFFLINE_REWARDS !== "on") return { ok: false as const, code: "OFFLINE_OFF", message: "오프라인 보상은 아직 준비 중이에요." };

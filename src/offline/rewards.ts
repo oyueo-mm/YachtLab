@@ -2,6 +2,7 @@ import type { Action } from "../engine";
 import { authHeader, session } from "../identity/account-client";
 import { guest } from "../identity/local";
 import { serverFeatures } from "../online/client";
+import { OFFLINE } from "../economy/live/offline";
 
 /**
  * OFFLINE-I client (D-231, OWNER 2026-11-29 A안: offline AI 4 + win 1, solo / local 3, 10 games a day).
@@ -13,26 +14,55 @@ import { serverFeatures } from "../online/client";
  *
  * Owner: the signed-in account (`u_…` from the session) or this browser's guest wallet ("guest").
  * A game is always sent to the wallet whose ticket it used, also after a sign-in or sign-out.
- * A ticket is spent only when its finished game is queued: a game left or restarted keeps it for the
- * next one (the seed is on this device anyway, so reusing it reveals nothing new; the reward is for
- * completing, and the server pays a ticket once). Verification C-1: spending at game start emptied the
- * pool for the ticket lifetime after ten abandoned games.
+ *
+ * BUG-SEED (NEXT-2 §2.1, D-310): one ticket seeds at most ONE game. Before, an unfinished game left its
+ * ticket in the pool, so the next game (a restart, a rematch, a reload) took the same ticket and rolled
+ * the same dice. Now a ticket is claimed by the game that starts on it:
+ *  - finished: queued for the server and spent (as before);
+ *  - left before the first roll: the claim is dropped and the ticket goes back to the pool (nothing seen);
+ *  - left after the first roll (restart, leaving the screen, reload / closing the tab): abandoned. It is
+ *    never used again on this device and the server is asked to retire it (`/api/play/release`), which
+ *    frees its slot so the pool can be refilled within the daily issuance budget (verification C-1:
+ *    unfinished tickets must not block the pool for the ticket lifetime);
+ *  - a game kept on screen (the app's suspend/return, a background match) keeps its claim and its seed.
+ * Another tab's claim is respected; a claim nobody touched for `STALE` is treated as abandoned.
+ * With no free ticket the game plays on a fresh local seed and earns nothing (`noTicketOutcome`).
  */
 export type OfflineMode = "ai" | "solo" | "local";
 type Ticket = { id: string; seed: number; expiresAt: number };
 export type HeldTicket = { owner: string; id: string; seed: number };
 type Pending = { owner: string; ticketId: string; mode: OfflineMode; players: number; seat?: number; actions: Action[]; at: number };
+/** A game on this device holds the ticket (`tab`: the page that started it; `started`: dice were rolled). */
+type Claim = { owner: string; tab: string; at: number; started: boolean; expiresAt: number };
+/** An abandoned ticket the server has not been told about yet. */
+type Release = { owner: string; ticketId: string; expiresAt: number };
 export type OfflineOutcome =
   | { status: "paid"; coins: number; gems: number }
   | { status: "capped" }
   | { status: "queued" }
-  | { status: "none" }
+  /** `reason`: "connect" — no ticket was ever fetched on this device; "spent" — none was free when the game started. */
+  | { status: "none"; reason?: "connect" | "spent" }
   | { status: "rejected"; message: string };
 
 const POOL = "yachtlab.offline.tickets.v1";
 const TAKEN = "yachtlab.offline.taken.v1";
 const QUEUE = "yachtlab.offline.queue.v1";
 const RESULTS = "yachtlab.offline.results.v1";
+const CLAIMS = "yachtlab.offline.claims.v1";
+const RELEASES = "yachtlab.offline.release.v1";
+/** Set once a ticket request succeeded on this device (tells "never connected" from "none free"). */
+const FETCHED = "yachtlab.offline.fetched.v1";
+/** A claim of another page that nobody touched this long belongs to a game that is gone (reload without pagehide, a killed app). */
+export const STALE = 6 * 3_600_000;
+const TOUCH_EVERY = 60_000;
+/** This page load. Claims are per page: a reload starts with none. */
+const TAB = (() => {
+  try {
+    return crypto.getRandomValues(new Uint32Array(2)).join("-");
+  } catch {
+    return String(Math.random()).slice(2);
+  }
+})();
 const DAY = 86_400_000;
 const DUPLICATE_TEXT = "이 경기의 티켓은 이미 다른 경기에 쓰였어요. 이번 경기는 보상 없이 기록만 저장됐어요.";
 
@@ -68,16 +98,121 @@ let rewardsOn = false;
 /** Did the server say offline rewards are on for the current owner (last check)? */
 export const offlineRewardsOn = () => rewardsOn;
 
-/** Take one unused ticket of the current owner (or null: the game is played on a local seed and not rewarded). */
-export function takeTicket(server: string | null): HeldTicket | null {
+/** Tickets of `owner` a new game may use now: not expired soon, not finished, not claimed by any game. */
+function freeTickets(owner: string, now: number): Ticket[] {
+  const taken = new Set(read<string[]>(TAKEN, []));
+  const claims = read<Record<string, Claim>>(CLAIMS, {});
+  return (read<Record<string, Ticket[]>>(POOL, {})[owner] ?? []).filter((t) => t.expiresAt > now + 60_000 && !taken.has(t.id) && !claims[t.id]);
+}
+
+/**
+ * The ticket a new game would use, WITHOUT claiming it (safe inside a React state initializer, which may
+ * run twice). The game claims it with `claimTicket` once mounted.
+ */
+export function peekTicket(server: string | null): HeldTicket | null {
   if (!server) return null;
   const owner = currentOwner();
-  const pool = read<Record<string, Ticket[]>>(POOL, {});
-  const now = Date.now();
-  const mine = (pool[owner] ?? []).filter((t) => t.expiresAt > now + 60_000);
-  const t = mine[0];
-  void refillTickets(server);
+  const t = freeTickets(owner, Date.now())[0];
   return t ? { owner, id: t.id, seed: t.seed } : null;
+}
+
+/** Reserve `ticket` for the game of this page. False: another page (tab) has it, or it was finished or retired. */
+export function claimTicket(ticket: HeldTicket): boolean {
+  const claims = read<Record<string, Claim>>(CLAIMS, {});
+  const held = claims[ticket.id];
+  if (held) return held.tab === TAB;
+  if (read<string[]>(TAKEN, []).includes(ticket.id)) return false;
+  const t = (read<Record<string, Ticket[]>>(POOL, {})[ticket.owner] ?? []).find((x) => x.id === ticket.id);
+  if (!t) return false;
+  claims[ticket.id] = { owner: ticket.owner, tab: TAB, at: Date.now(), started: false, expiresAt: t.expiresAt };
+  write(CLAIMS, claims);
+  // two tabs claiming in the same instant: the last write wins, the other one sees it and gives up
+  return read<Record<string, Claim>>(CLAIMS, {})[ticket.id]?.tab === TAB;
+}
+
+/** Take and claim one free ticket of the current owner (or null: the game is played on a local seed and not rewarded). */
+export function takeTicket(server: string | null): HeldTicket | null {
+  if (!server) return null;
+  void refillTickets(server);
+  for (let i = 0; i < 3; i++) {
+    const t = peekTicket(server);
+    if (!t) return null;
+    if (claimTicket(t)) return t;
+  }
+  return null;
+}
+
+/** The game on `ticket` rolled (or is still being played): mark it started and keep the claim fresh. */
+export function touchTicket(ticket: HeldTicket | null) {
+  if (!ticket) return;
+  const claims = read<Record<string, Claim>>(CLAIMS, {});
+  const c = claims[ticket.id];
+  if (!c || c.tab !== TAB) return;
+  const now = Date.now();
+  if (c.started && now - c.at < TOUCH_EVERY) return;
+  claims[ticket.id] = { ...c, started: true, at: now };
+  write(CLAIMS, claims);
+}
+
+/**
+ * The game on `ticket` ends without finishing (restart, rematch from a game in progress, leaving, reload).
+ * Before the first roll the ticket goes back to the pool; after it, the ticket is retired for good.
+ */
+export function leaveTicket(ticket: HeldTicket | null) {
+  if (!ticket) return;
+  const claims = read<Record<string, Claim>>(CLAIMS, {});
+  const c = claims[ticket.id];
+  if (!c || c.tab !== TAB) return;
+  dropClaim(ticket.id, c);
+}
+
+function dropClaim(id: string, c: Claim) {
+  const claims = read<Record<string, Claim>>(CLAIMS, {});
+  delete claims[id];
+  write(CLAIMS, claims);
+  if (c.started) retire({ owner: c.owner, id, seed: 0 }, c.expiresAt);
+}
+
+/** Never use this ticket again here, and tell its server (with the next flush) that it is void. */
+function retire(ticket: HeldTicket, expiresAt: number) {
+  spend(ticket);
+  write(RELEASES, [...read<Release[]>(RELEASES, []).filter((r) => r.ticketId !== ticket.id), { owner: ticket.owner, ticketId: ticket.id, expiresAt }]);
+}
+
+/** Claims of other pages left untouched for `STALE`, and expired claims, are cleared (started ones retired). */
+function sweepClaims(now: number) {
+  for (const [id, c] of Object.entries(read<Record<string, Claim>>(CLAIMS, {}))) {
+    if (c.expiresAt <= now) {
+      const claims = read<Record<string, Claim>>(CLAIMS, {});
+      delete claims[id];
+      write(CLAIMS, claims);
+    } else if (c.tab !== TAB && now - c.at > STALE) dropClaim(id, c);
+  }
+}
+
+/** The page goes away for good (reload, tab closed, navigation without the back-forward cache): its games are over. */
+function onPageHide(e: PageTransitionEvent) {
+  if (e.persisted) return; // kept in the back-forward cache: the game may come back as it was
+  for (const [id, c] of Object.entries(read<Record<string, Claim>>(CLAIMS, {}))) if (c.tab === TAB) dropClaim(id, c);
+}
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") window.addEventListener("pagehide", onPageHide);
+
+/** What to say when a finished game had no ticket while rewards are on. */
+export function noTicketOutcome(): OfflineOutcome {
+  return { status: "none", reason: read<number>(FETCHED, 0) ? "spent" : "connect" };
+}
+
+/** One line for a confirm dialog that would end the game on `ticket` (empty when nothing is lost). */
+export function leaveNote(ticket: HeldTicket | null): string {
+  if (!ticket) return "";
+  const c = read<Record<string, Claim>>(CLAIMS, {})[ticket.id];
+  return c?.tab === TAB && c.started ? " 이 경기의 오프라인 보상 티켓은 사용한 것으로 처리돼요." : "";
+}
+
+/** `leaveNote` for whichever game of this page is in progress (the app's "leave the game?" dialog). */
+export function pageLeaveNote(): string {
+  const c = Object.values(read<Record<string, Claim>>(CLAIMS, {})).find((x) => x.tab === TAB && x.started);
+  return c ? " 이 경기의 오프라인 보상 티켓은 사용한 것으로 처리돼요." : "";
 }
 
 let refilling: Promise<void> | null = null;
@@ -89,10 +224,12 @@ export function refillTickets(server: string | null): Promise<void> {
     const f = await serverFeatures(server).catch(() => null);
     rewardsOn = !!f?.offlineRewards && (owner !== "guest" || !!f.guestWallet);
     if (!rewardsOn) return;
-    const pool = read<Record<string, Ticket[]>>(POOL, {});
-    if ((pool[owner] ?? []).length >= 3) return;
+    sweepClaims(Date.now());
+    await sendReleases(server); // retired tickets first, so the server counts their slots as free
+    if (freeTickets(owner, Date.now()).length >= 3) return;
     const r = await post(server, "/api/play/tickets", owner, {});
     if (!r.ok || !Array.isArray((r.data as { tickets?: unknown }).tickets)) return;
+    write(FETCHED, Date.now());
     const taken = new Set(read<string[]>(TAKEN, []));
     const fresh = ((r.data as { tickets: Ticket[] }).tickets).filter((t) => typeof t.id === "string" && Number.isInteger(t.seed) && !taken.has(t.id));
     const now = read<Record<string, Ticket[]>>(POOL, {});
@@ -104,10 +241,32 @@ export function refillTickets(server: string | null): Promise<void> {
   return refilling;
 }
 
+/**
+ * Tell the server which tickets were abandoned (it voids them: never paid, slot freed). Kept while the
+ * server cannot take it (offline, an older Worker without the route, another account's ticket) until expiry.
+ */
+async function sendReleases(server: string) {
+  const now = Date.now();
+  const all = read<Release[]>(RELEASES, []).filter((r) => r.expiresAt > now);
+  write(RELEASES, all);
+  for (const owner of [...new Set(all.map((r) => r.owner))]) {
+    if (owner !== "guest" && owner !== currentOwner()) continue;
+    const ids = all.filter((r) => r.owner === owner).map((r) => r.ticketId).slice(0, RELEASE_BATCH);
+    const r = await post(server, "/api/play/release", owner, { ticketIds: ids });
+    if (r.network) return;
+    // done, or the server will never take these ids (bad request): forget them; otherwise keep for later
+    if (r.ok || r.status === 400) write(RELEASES, read<Release[]>(RELEASES, []).filter((x) => !ids.includes(x.ticketId)));
+  }
+}
+const RELEASE_BATCH = 20;
+
 /** Queue a finished game played on `ticket` and try to send it now. */
 export async function submitOfflineGame(server: string | null, ticket: HeldTicket, game: { mode: OfflineMode; players: number; seat?: number; actions: readonly Action[] }): Promise<OfflineOutcome> {
   // C-3: the same ticket finished twice (two tabs): only the first game can be paid, never show its reward again
   if (read<string[]>(TAKEN, []).includes(ticket.id)) return { status: "rejected", message: DUPLICATE_TEXT };
+  const claims = read<Record<string, Claim>>(CLAIMS, {});
+  delete claims[ticket.id];
+  write(CLAIMS, claims);
   spend(ticket);
   const item: Pending = { owner: ticket.owner, ticketId: ticket.id, mode: game.mode, players: game.players, ...(game.mode === "ai" ? { seat: game.seat ?? 0 } : {}), actions: compactActions(game.actions), at: Date.now() };
   write(QUEUE, [...read<Pending[]>(QUEUE, []).filter((p) => p.ticketId !== item.ticketId), item]);
@@ -161,6 +320,7 @@ export function flushOffline(server: string | null): Promise<void> {
     for (const k of keys.slice(0, Math.max(0, keys.length - 50))) delete results[k];
     write(RESULTS, results);
     if (paid) window.dispatchEvent(new Event("yachtlab-session")); // wallet views reload
+    await sendReleases(server);
   })().finally(() => {
     flushing = null;
   });
@@ -191,6 +351,9 @@ export function outcomeText(o: OfflineOutcome | null): string {
   if (o.status === "paid") return `오프라인 경기 보상 +${o.coins}코인${o.gems ? ` +${o.gems}보석` : ""}이 반영됐어요.`;
   if (o.status === "capped") return "오늘 오프라인 경기 보상은 모두 받았어요. 경기 기록은 저장됐어요.";
   if (o.status === "queued") return "온라인에 연결되면 이 경기 보상이 반영돼요.";
-  if (o.status === "none") return "이 경기는 오프라인 보상 대상이 아니에요. 온라인에 한 번 연결된 뒤 시작한 경기부터 보상을 받을 수 있어요.";
+  if (o.status === "none")
+    return o.reason === "spent"
+      ? "이 경기는 보상 티켓 없이 시작해서 오프라인 보상 대상이 아니에요. 지금 쓸 수 있는 티켓이 없어요(중간에 그만두거나 다시 시작한 경기도 티켓을 1장 써요). 티켓은 온라인에 연결돼 있을 때 하루 최대 " + OFFLINE.ticketsPerDay + "장까지 받아요."
+      : "이 경기는 오프라인 보상 대상이 아니에요. 온라인에 한 번 연결된 뒤 시작한 경기부터 보상을 받을 수 있어요.";
   return o.message;
 }

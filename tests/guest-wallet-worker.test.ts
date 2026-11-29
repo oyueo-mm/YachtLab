@@ -274,6 +274,18 @@ describe("게스트 지갑 통합 시나리오 (wrangler dev, GUEST_WALLET=on)",
     const econ = await call(carol.session, "/api/me/economy");
     expect(econ.body.snapshot.ledger.some((l: { id: string }) => l.id === "o:" + m0.id)).toBe(true);
     expect((await call(ADMIN, `/api/admin/ledger/${carol.userId}`)).body).toMatchObject({ ok: true });
+    // BUG-SEED (D-310): an abandoned game's ticket is voided — never paid, its slot refilled with a new seed
+    const m1 = mt.body.tickets[1];
+    const rel = await call(carol.session, "/api/play/release", { ticketIds: [m1.id, "bogus"] });
+    expect(rel.status, JSON.stringify(rel.body)).toBe(200);
+    expect(rel.body.released).toBe(1);
+    expect((await call(carol.session, "/api/play/submit", { ticketId: m1.id, mode: "solo", players: 1, actions: play(m1.seed, 1) })).status).toBe(409);
+    const refill = (await call(carol.session, "/api/play/tickets", {})).body.tickets as { id: string }[];
+    expect(refill.some((t) => t.id === m1.id)).toBe(false);
+    const G = key("G");
+    const none = await guest("/api/play/release", G, { ticketIds: [m1.id] }); // no wallet: nothing is created
+    expect(none.status).toBe(200);
+    expect(none.body.released).toBe(0);
   }, 60_000);
   it("검증 후속: 빈 지갑은 저장·연결 없이 거절, 같은 게스트 키 두 좌석은 한 번만 적립", async () => {
     const E = key("E"), F = key("F");
