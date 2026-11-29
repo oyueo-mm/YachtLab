@@ -33,6 +33,7 @@ import { currentRoute, researchToolsEnabled, routes, type Route } from "./routes
 import { useProfileEconomy } from "./shell/profile-economy";
 import { LabNav, SettingsDialog, TopBar } from "./shell/Chrome";
 import InstallBanner from "./shell/InstallBanner";
+import { InstallGuide } from "./pwa/InstallGuide";
 import { Lobby, OfflineSelect, OnlineSoon } from "./shell/Lobby";
 import { AiSetupScreen, LocalSetupScreen } from "./shell/Setup";
 import { ConfirmDialog } from "./ui/ConfirmDialog";
@@ -486,6 +487,7 @@ export default function App() {
       </main>
       <ShortcutHelpHost />
       <ToastHost />
+      <InstallGuide />
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} inGame={shell === "game"} />
       <ConfirmDialog
         open={leaveTo !== null}

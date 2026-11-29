@@ -15,7 +15,9 @@ import "./header-ui1.css";
 import { useInbox } from "./Friends";
 import { FriendsButton, FriendsPanel } from "./FriendsPanel";
 import { asRoute, useServerFeatures, visibleEntries, type Entry } from "./entries";
-import { Bell, CalendarCheck, Lightbulb, Sun } from "lucide-react";
+import { Bell, CalendarCheck, Download, Lightbulb, Sun } from "lucide-react";
+import { requestInstall } from "../pwa/install";
+import { useInstallOffer } from "../pwa/InstallGuide";
 
 export function FullscreenToggle() {
   const supported = typeof document !== "undefined" && !!document.fullscreenEnabled && !!document.documentElement.requestFullscreen;
@@ -68,6 +70,7 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
   const systemReduced = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const canRender3d = !open || webglAvailable();
   const renderer = diceRenderer(settings);
+  const installOffer = useInstallOffer();
   const coarse = typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches && !window.matchMedia?.("(any-pointer: fine)").matches;
   const set = (patch: Partial<AppSettings>) => {
     updateSettings(patch);
@@ -142,6 +145,16 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
             </Row>
           </section>
         )}
+        {installOffer && (
+          <section className="settings-group" aria-labelledby="settings-app">
+            <h3 id="settings-app">앱</h3>
+            <Row title="앱 설치" note="홈 화면에서 바로 열고 오프라인에서도 AI·로컬 대전">
+              <button type="button" className="secondary" onClick={() => { onClose(); requestInstall(); }}>
+                <Download size={16} aria-hidden="true" /> 설치
+              </button>
+            </Row>
+          </section>
+        )}
         <section className="settings-group" aria-labelledby="settings-help">
           <h3 id="settings-help">도움말</h3>
           {!coarse && <button type="button" className="text-button" onClick={() => { onClose(); openShortcutHelp(); }}>단축키 모두 보기</button>}
@@ -174,6 +187,7 @@ function Sidebar({ route, navigate, profile, server }: { route: Route; navigate:
   const box = useInbox();
   const alerts = profile.signedIn ? box.requests + box.invites.filter((invite) => invite.expires > Date.now()).length : 0;
   const quests = profile.snapshot?.state;
+  const installOffer = useInstallOffer();
   const current = route === "online-room" || route === "spectate" ? "online" :
     ["play", "pvp", "play-setup", "pvp-setup", "practice"].includes(route) ? "offline" : route === "achievements" ? "quests" : route;
 
@@ -241,6 +255,14 @@ function Sidebar({ route, navigate, profile, server }: { route: Route; navigate:
         {extra.some((e) => e.group === "소식") && <section className="sidebar-group" aria-label="소식">
           <h2>소식</h2>
           {extra.filter((e) => e.group === "소식").map((e) => <EntryButton key={e.id} entry={e} current={current} close={close} />)}
+        </section>}
+        {installOffer && <section className="sidebar-group" aria-label="앱">
+          <h2>앱</h2>
+          <button type="button" onClick={() => {
+            // The native dialog needs this click; the menu closes behind it.
+            requestInstall();
+            close();
+          }}><Download size={18} aria-hidden="true" />앱 설치</button>
         </section>}
       </nav>
     </dialog>

@@ -1,0 +1,29 @@
+.install-guide-body {
+  display: grid;
+  gap: 12px;
+  padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  overflow-wrap: anywhere;
+}
+.install-guide-body p { margin: 0; }
+.install-guide-lead { color: var(--muted); }
+.install-steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 1.4em;
+}
+.install-guide-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.install-guide-body button,
+.install-guide-body .button-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+}
+.install-guide-body .button-link { text-decoration: none; }
+.install-guide-action { justify-self: start; }
