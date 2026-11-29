@@ -1,21 +1,22 @@
-import { PlayerTag } from "../play/Looks";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useBgmScene } from "../audio/useBgm";
 import { ArrowLeft } from "lucide-react";
 import { grades } from "./quality";
 import { productReviewModel, reviewAlgorithmVersion, type ReviewMatch } from "./model";
 import { reviewSummaries } from "./cache";
-import type { ReviewAnalysisStatus, ReviewReport, ReviewTotals } from "./report";
+import type { ReviewAnalysisStatus } from "./report";
 import { useReviewAnalysis } from "./useAnalysis";
 import type { ReviewSource } from "./sources";
-import {
-  goodGrades, gradeCounts, gradeOrder, metricHelp, mistakeGrades, seatInfo, signed, timeline, type Filter, type Grade, type SeatInfo,
-} from "./view-model";
+import { gradeOrder, seatInfo, timeline, type Filter } from "./view-model";
+import { ReviewContext, type ReviewMode, type ReviewState } from "./review-context";
+import { ReviewLayout } from "./ReviewLayout";
+import { DetailTotals, Summary } from "./summary/Summary";
 import { KeyMoments } from "./KeyMoments";
-import { FlowPanel, SceneDistribution, SceneList, ScenePlayer, useScenePlayer, type Chart, type Mode } from "./ScenePlayer";
+import { FlowPanel, SceneDistribution, SceneList, ScenePlayer, useScenePlayer, type Chart } from "./ScenePlayer";
 import "./review.css";
 
 const fmt = (value: number) => value.toFixed(2);
+
 
 export default function ReviewPage({ source, close, position }: { source: ReviewSource; close: () => void; position: { current: number } }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -66,6 +67,7 @@ function AnalysisStatus({ status, fallback, cached, cancel, retry }: {
   </div>;
 }
 
+
 function MatchAnalysis({ match, position }: { match: ReviewMatch; position: { current: number } }) {
   const { model: analysisModel, values, status, fallback, cached, cancel, retry } = useReviewAnalysis(match);
   const report = status.state === "complete" ? status.report : undefined;
@@ -76,7 +78,8 @@ function MatchAnalysis({ match, position }: { match: ReviewMatch; position: { cu
   const rounds = useMemo(() => timeline(match, report), [match, report]);
   const solo = !!match.solo;
   const unit = solo ? "점" : "%p";
-  const [mode, setMode] = useState<Mode>("simple");
+  const [mode, setMode] = useState<ReviewMode>("simple");
+  // REV-SCENE: one selection/playback state drives the chart, key scenes, scene list and scoreboard.
   const player = useScenePlayer(match, position);
   const [filter, setFilter] = useState<Filter>("all");
   const [seatFilter, setSeatFilter] = useState<0 | 1 | "all">("all");
@@ -87,6 +90,7 @@ function MatchAnalysis({ match, position }: { match: ReviewMatch; position: { cu
     if (match.device) void reviewSummaries().then(setLocalSummaries).catch(() => {});
   }, [match, values]);
 
+  const switchMode = (next: ReviewMode) => { setMode(next); player.setQuiz(false); };
   const statusBar = <AnalysisStatus status={status} fallback={fallback} cached={cached} cancel={cancel} retry={retry} />;
   if (!match.steps.length) return <>
     <Summary match={match} seats={seats} report={report} status={status} />
@@ -105,50 +109,43 @@ function MatchAnalysis({ match, position }: { match: ReviewMatch; position: { cu
   </div>;
   const waiting = status.state === "preparing" || status.state === "analyzing" ? "분석이 끝나면 표시돼요." : "분석 결과가 없어요.";
   const shared = { match, seats, report, values, byIndex, actions, mode, waiting, state: player };
-  const flow = <FlowPanel {...shared} chart={chart} setChart={setChart} focus={focus} seatSwitch={seatSwitch} />;
-  const scene = <ScenePlayer {...shared} />;
+  const charts = <FlowPanel {...shared} chart={chart} setChart={setChart} focus={focus} seatSwitch={seatSwitch} />;
 
   const modeSwitch = <div className="review-seg review-mode" role="radiogroup" aria-label="리뷰 보기">
     {([["simple", "간편 리뷰"], ["detail", "상세 분석"]] as const).map(([key, label]) =>
-      <button key={key} type="button" role="radio" aria-checked={mode === key} onClick={() => { setMode(key); player.setQuiz(false); }}>{label}</button>)}
+      <button key={key} type="button" role="radio" aria-checked={mode === key} onClick={() => switchMode(key)}>{label}</button>)}
   </div>;
 
-  // §5: key scenes sit right under the summary; a card opens that scene in the replay player below.
-  const moments = <section className="review-moments" aria-label="주요 장면" data-review-anchor="moments">
+  const flowPanel = !detail ? <section className="review-flow" aria-label="경기 흐름">
+    <h2 className="review-section-title">경기 흐름</h2>
+    {charts}
+  </section> : <section className="review-summary" aria-label="경기 전체 분석">
+    <h2 className="review-section-title">턴별 상세 분석</h2>
+    {charts}
+    <SceneList match={match} seats={seats} report={report} rounds={rounds} state={player}
+      filter={filter} setFilter={setFilter} seatFilter={seatFilter} setSeatFilter={setSeatFilter} />
+  </section>;
+
+  // §5: key scenes right under the summary in both views; a card opens that scene in the replay player.
+  const momentsPanel = <section className="review-moments" aria-label="주요 장면">
     <header><h2>주요 장면</h2>{seatSwitch}</header>
     {report && values ? <KeyMoments match={match} report={report} values={values} seat={focus} unit={unit} open={(index) => player.open(index, "moment")} />
       : <p className="review-no-data">{waiting}</p>}
   </section>;
 
-  return (
-    <>
-      <Summary match={match} seats={seats} report={report} status={status} />
-      {statusBar}
-      {modeSwitch}
-      {!detail ? <>
-        {moments}
-        <div className="review-layout simple review-replay">
-          <section className="review-flow" aria-label="경기 흐름" data-review-anchor="flow">
-            <h2 className="review-section-title">경기 흐름</h2>
-            {flow}
-          </section>
-          {scene}
-        </div>
-      </> : <>
-        {report && <DetailTotals match={match} seats={seats} report={report} unit={unit} />}
-        {moments}
-        <div className="review-layout review-replay">
-          {scene}
-          <section className="review-summary" aria-label="경기 전체 분석" data-review-anchor="flow">
-            <h2 className="review-section-title">턴별 상세 분석</h2>
-            {flow}
-            <SceneList match={match} seats={seats} report={report} rounds={rounds} state={player}
-              filter={filter} setFilter={setFilter} seatFilter={seatFilter} setSeatFilter={setSeatFilter} />
-          </section>
-        </div>
-
+  const context: ReviewState = { match, report, values: values ?? undefined, status, seats, solo, unit, actions, mode, setMode: switchMode,
+    selected, move: (index) => player.move(index), open: (index) => player.open(index), focus, setFocus };
+  return <ReviewContext.Provider value={context}>
+    <ReviewLayout mode={mode} solo={solo} slots={{
+      toolbar: modeSwitch,
+      summary: <Summary match={match} seats={seats} report={report} status={status} />,
+      status: statusBar,
+      breakdown: detail && report ? <DetailTotals match={match} seats={seats} report={report} unit={unit} /> : undefined,
+      moments: momentsPanel,
+      flow: flowPanel,
+      player: <ScenePlayer {...shared} />,
+      detail: detail ? <>
         {!solo && <SceneDistribution match={match} seats={seats} byIndex={byIndex} state={player} />}
-
         <details className="review-legend-box">
           <summary>평가 기호</summary>
           <ul>{gradeOrder.map((symbol) => <li key={symbol}><span className={"review-grade " + grades[symbol].tone}>{symbol}</span>{grades[symbol].label}</li>)}</ul>
@@ -166,89 +163,7 @@ function MatchAnalysis({ match, position }: { match: ReviewMatch; position: { cu
           {!quiz && row?.actual.winOutcomes && <p>내 선택의 예상 승리 {fmt(row.actual.winOutcomes.win * 100)}% · 무승부 {fmt(row.actual.winOutcomes.tie * 100)}% · 패배 {fmt(row.actual.winOutcomes.loss * 100)}%</p>}
           {!quiz && row?.actual.winExpected !== undefined && <p>승리 우선으로 이번 굴림을 이어갔을 때 예상 최종점수 {fmt(row.actual.winExpected)}점</p>}
         </details>}
-      </>}
-    </>
-  );
+      </> : undefined,
+    }} />
+  </ReviewContext.Provider>;
 }
-
-function Summary({ match, seats, report, status }: { match: ReviewMatch; seats: SeatInfo[]; report?: ReviewReport; status: ReviewAnalysisStatus }) {
-  const draw = !match.solo && match.winners.length === 2;
-  const outcome = match.solo ? "1인 플레이" : draw ? "무승부" : match.winners.length ? `${seats[match.winners[0]]?.display} 승리` : "경기 종료";
-  const pending = status.state === "preparing" || status.state === "analyzing";
-  const result = (seat: number) => match.solo ? undefined : draw ? "무승부" : match.winners.includes(seat as 0 | 1) ? "승리" : match.winners.length ? "패배" : undefined;
-  return <section className={"review-match" + (match.solo ? " solo" : "")} aria-label="최종 결과">
-    <p className="review-outcome">{outcome}</p>
-    {seats.map((info) => <PlayerSummary key={info.seat} info={info} match={match} totals={report?.players[info.seat]?.totals}
-      counts={report ? gradeCounts(report, info.seat) : undefined} pending={pending} result={result(info.seat)} />)}
-    <p className="review-help">판단 정확도: {metricHelp.accuracy} 주사위 운: {metricHelp.luck(!!match.solo)}</p>
-  </section>;
-}
-
-function PlayerSummary({ info, match, totals, counts, pending, result }: {
-  info: SeatInfo; match: ReviewMatch; totals?: ReviewTotals; counts?: ReturnType<typeof gradeCounts>; pending: boolean; result?: string;
-}) {
-  const missing = pending ? "분석 중" : "—";
-  const unit = match.solo ? "점" : "%p";
-  const tally = (grades: readonly Grade[]) => counts ? grades.reduce((sum, grade) => sum + counts[grade], 0) : 0;
-  return <div className={"review-player tone-" + info.tone} data-tone={info.tone}>
-    <div className="review-player-id">
-      <PlayerTag name={info.display} look={match.looks?.[info.seat]} tone={info.tone} me={info.me} compact />
-      <span className="review-role">{info.role}{info.me ? " · 나" : ""}</span>
-    </div>
-    <div className="review-final-line">
-      {result && <span className={"review-result " + (result === "승리" ? "win" : result === "패배" ? "loss" : "draw")}>{result}</span>}
-      <strong className="review-final">{match.scores[info.seat]}<small>점</small></strong>
-    </div>
-    <dl className="review-metrics">
-      <div>
-        <dt>판단 정확도</dt>
-        <dd>{!totals ? missing : totals.accuracy === null ? <span className="review-muted">미평가</span> : totals.accuracy.toFixed(1)}</dd>
-      </div>
-      <div>
-        <dt>주사위 운</dt>
-        <dd className={totals?.luck ? totals.luck > 0 ? "luck-plus" : "luck-minus" : undefined}>
-          {!totals ? missing : totals.luck === null ? <span className="review-muted">미평가</span> : signed(totals.luck) + unit}</dd>
-      </div>
-    </dl>
-    {counts && <p className="review-counts">좋은 판단 <b>{tally(goodGrades)}</b>회 · 아쉬운 판단 <b>{tally(mistakeGrades)}</b>회</p>}
-  </div>;
-}
-
-/** 상세 분석: the per-player totals the simple view leaves out (same report values, same units). */
-function DetailTotals({ match, seats, report, unit }: { match: ReviewMatch; seats: SeatInfo[]; report: ReviewReport; unit: string }) {
-  return <section className="review-detail-totals" aria-label="상세 지표">
-    <h2>상세 지표</h2>
-    <div className="review-table-wrap"><table>
-      <thead><tr><th scope="col">항목</th>{seats.map(({ seat, display, tone }) => <th scope="col" key={seat} className={"tone-" + tone}>
-        <span className="review-dot" aria-hidden="true" />{display}</th>)}</tr></thead>
-      <tbody>
-        <tr><th scope="row">판단 정확도</th>{seats.map(({ seat }) => {
-          const t = report.players[seat]?.totals;
-          return <td key={seat}>{!t || t.accuracy === null ? "미평가" : t.accuracy.toFixed(1)}
-            {t && <small> 평가 {t.assessedActions}건{t.estimatedActions ? <> · <b className="review-flag estimate">추정</b> {t.estimatedActions}건</> : <> · <b className="review-flag exact">{match.solo ? "DP" : "정확"}</b></>}
-              {t.unassessedActions > 0 && ` · 미평가 ${t.unassessedActions}`}</small>}</td>;
-        })}</tr>
-        <tr><th scope="row">누적 판단 손실</th>{seats.map(({ seat }) => {
-          const loss = report.players[seat]?.totals.loss ?? null;
-          return <td key={seat}>{loss === null ? "미평가" : (loss <= 1e-8 ? "0" : "−" + fmt(loss)) + unit}</td>;
-        })}</tr>
-        {(["luck", "firstLuck", "rerollLuck"] as const).map((key) => <tr key={key}>
-          <th scope="row">{{ luck: "주사위 운 합계", firstLuck: "첫 굴림 운", rerollLuck: "재굴림 운" }[key]}</th>
-          {seats.map(({ seat }) => {
-            const t = report.players[seat]?.totals;
-            const v = t?.[key] ?? null;
-            return <td key={seat}>{v === null ? "—" : signed(v) + unit}{key === "luck" && t && t.estimatedRolls > 0 && <small> <b className="review-flag estimate">추정</b> {t.estimatedRolls}/{t.assessedRolls}</small>}</td>;
-          })}
-        </tr>)}
-        <tr><th scope="row">평가 기호</th>{seats.map(({ seat, display }) => {
-          const counts = gradeCounts(report, seat);
-          return <td key={seat}><ul className="review-grade-counts" aria-label={`${display} 평가 기호 분포`}>
-            {gradeOrder.filter((symbol) => counts[symbol] > 0).map((symbol) => <li key={symbol}>
-              <span className={"review-grade " + grades[symbol].tone} title={grades[symbol].label}>{symbol}</span>{counts[symbol]}</li>)}
-          </ul></td>;
-        })}</tr>
-      </tbody>
-    </table></div>
-  </section>;
-}
-

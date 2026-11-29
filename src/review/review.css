@@ -313,6 +313,30 @@
 }
 .review-dist svg { max-width: 680px; margin-inline: auto; }
 
+/* REVIEW-2 (D-288): page skeleton (src/review/ReviewLayout.tsx). Reading order on every screen:
+   toolbar → summary + verdict → status → breakdown → moments → flow + player → detail.
+   Wide screens put breakdown|moments and flow|player side by side; .review-layout keeps the
+   MOBILE-LAND landscape rules (sticky player column). */
+.review-shell { display: grid; gap: 12px; min-width: 0; }
+.review-shell > * { min-width: 0; }
+.review-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.review-toolbar .review-mode { margin: 0; }
+.review-slot-summary { display: grid; gap: 8px; min-width: 0; }
+.review-slot-summary > .review-match { margin: 0; }
+.review-shell > .review-status { margin: 0; }
+.review-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.review-overview.single { grid-template-columns: minmax(0, 1fr); }
+.review-slot { min-width: 0; }
+.review-slot > .review-moments, .review-slot > .review-detail-totals { margin: 0; }
+.review-overview .review-moment-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+@media (max-width: 900px) {
+  .review-overview { grid-template-columns: minmax(0, 1fr); }
+}
+/* Detailed view on one column: the replay player stays above the long action timeline (as before D-288). */
+@media (max-width: 760px) {
+  .review-shell.mode-detail .review-layout > .review-side { order: 2; }
+}
+
 /* REVIEW-2 REV-SCENE (D-291~293): key-scene cards under the summary and one integrated replay player.
    Classes are review-scene-* / review-moment-* / review-replay only (review-player* belongs to the summary). */
 .review-page .review-moments { margin: 0 0 14px; }
@@ -335,7 +359,7 @@
 .review-moment-missing { grid-column: 1 / -1; margin: 0; font-size: 12.5px; word-break: keep-all; }
 
 .review-replay { margin-top: 0; }
-.review-scene .review-current { margin-bottom: 4px; }
+.review-scene .review-current { margin-bottom: 6px; }
 .review-scene-kind { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 99px; background: #f1eff4; color: #4a4552; }
 .review-current > span.review-scene-kind { color: #4a4552; }
 .review-scene-kind.reroll { background: #eef3fb; color: #2d5487; }
@@ -371,3 +395,11 @@
 .review-scene-after { min-height: 26px; }
 .review-luck.simple { min-height: 6.2em; }
 .review-scene-why { min-height: 6em; }
+/* Reserve the tallest common scene (two rolls, reroll result row) so stepping does not move the content below. */
+.review-scene .review-luck.simple { min-height: 125px; }
+@media (max-width: 760px) {
+  .review-scene .review-choices { min-height: 153px; }
+  .review-scene-why { min-height: 96px; }
+}
+.review-moment-card button.review-moment-more { border: 0; background: transparent; box-shadow: none; color: var(--muted); padding: 4px 2px; display: inline-flex; align-items: center; gap: 3px; }
+.review-moment-card button.review-moment-more:hover { color: var(--ink); background: transparent; }

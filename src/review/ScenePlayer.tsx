@@ -176,8 +176,9 @@ export function ScenePlayer({ match, seats, byIndex, actions, mode, waiting, sta
     <button type="button" className="secondary" aria-label="마지막" disabled={selected === lastStep} onClick={() => move(lastStep)}><SkipForward size={17} /></button>
   </div>;
 
-  return <section ref={state.player} className="review-position review-scene" aria-label="선택한 행동" data-review-anchor="player">
+  return <section ref={state.player} className="review-position review-scene" aria-label="선택한 행동" data-review-slot="player" data-review-anchor="player">
     <h2 className="review-section-title">경기 복기</h2>
+    {controls}
     <header className={"review-current tone-" + actor.tone}>
       <span className="review-dot" aria-hidden="true" />
       <strong>{step.before.round}라운드 · {rollStage(step.before.rolls)}</strong>
@@ -186,7 +187,6 @@ export function ScenePlayer({ match, seats, byIndex, actions, mode, waiting, sta
       {!quiz && (evaluation?.state === "assessed" ? <GradeBadge grade={evaluation.grade} />
         : <span className="review-grade none" aria-label="미평가">·</span>)}
     </header>
-    {controls}
     {quiz ? <>
       <p className="review-note">당시 점수판을 보고 선택해 보세요.</p>
       <div className="review-dice-line">{game.dice.map((die) => <DieIcon key={die.id} value={die.value} />)}</div>

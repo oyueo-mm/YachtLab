@@ -17,7 +17,7 @@ export const momentTitles: Record<MomentKind, string> = {
 
 /** What the shown difference is measured against (§5: each card states its comparison basis). */
 export const momentBasis: Record<MomentKind, string> = {
-  good: "차선의 선택 대비", mistake: "추천 선택 대비", lucky: "평균 결과 대비", unlucky: "평균 결과 대비",
+  good: "차선의 선택 대비", mistake: "추천 선택 대비", lucky: "굴리기 전 기대 대비", unlucky: "굴리기 전 기대 대비",
 };
 
 export const momentEmpty: Record<MomentKind, string> = {
