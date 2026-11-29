@@ -7,15 +7,38 @@
   "status": "in_progress",
   "thread": "뒤로 가기 이동 오류 수정",
   "branch": "claude/project-thread-s3l6hl",
-  "prs": [],
-  "head": "cace7ab",
-  "last_success_step": "구현, vitest 전체·관련 Playwright 11개 스펙(데스크톱+모바일, vite preview 빌드) 통과",
+  "prs": [
+    203
+  ],
+  "head": "037ef94",
+  "last_success_step": "PR #203; CI browser(2) online.spec 초대 뒤로 단언을 D-317 동작에 맞게 갱신, QA Low(주소창 이동 뒤 남은 모달 항목) 수정",
   "tests": [
-    { "name": "vitest 전체 (1316 통과, 3 건너뜀)", "result": "pass" },
-    { "name": "Playwright back-nav(신규)·game-shell·game-flow·solo·onboarding·polish·stability·redesign·profile-next1·ui2-shop·online-entry, desktop+mobile", "result": "pass", "note": "vite dev에서 실패한 onboarding:13·redesign:3·game-flow 주사위 실험실은 main에서도 같게 실패(개발 서버 환경 차이), 빌드 preview에서는 모두 통과" },
-    { "name": "가로 568×320·844×390 설정 화면 뒤로", "result": "pass" },
-    { "name": "Playwright 전체 샤드(CI)", "result": "not_run" },
-    { "name": "실기기 모바일 뒤로 버튼·PWA·인앱 브라우저", "result": "not_run", "note": "환경상 불가. 에뮬레이션(Pixel 7)만 확인" }
+    {
+      "name": "vitest 전체 (1316 통과, 3 건너뜀)",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright back-nav(신규)·game-shell·game-flow·solo·onboarding·polish·stability·redesign·profile-next1·ui2-shop·online-entry, desktop+mobile",
+      "result": "pass",
+      "note": "vite dev에서 실패한 onboarding:13·redesign:3·game-flow 주사위 실험실은 main에서도 같게 실패(개발 서버 환경 차이), 빌드 preview에서는 모두 통과"
+    },
+    {
+      "name": "가로 568×320·844×390 설정 화면 뒤로",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright 전체 샤드(CI)",
+      "result": "not_run"
+    },
+    {
+      "name": "실기기 모바일 뒤로 버튼·PWA·인앱 브라우저",
+      "result": "not_run",
+      "note": "환경상 불가. 에뮬레이션(Pixel 7)만 확인"
+    },
+    {
+      "name": "online.spec·quick-match·multi-online·a4-friends (preview 빌드)",
+      "result": "pass"
+    }
   ],
   "components": {
     "nav-history": "src/shell/nav-history.ts — 항목 번호별 화면 기록(sessionStorage), stepsBack, 모달 항목 pushOverlay/useBackDismiss",
@@ -24,18 +47,38 @@
   },
   "depends_on": [],
   "remaining": [
-    "PR 생성, 독립 검증 요청",
+    "CI 재실행 결과 확인, QA 재검증",
     "병합 스레드에서 병합, Pages 배포와 실서비스 확인"
   ],
   "decisions": [
-    { "what": "앱 안 '뒤로'는 고정 목적지 push 대신 실제 진입 항목으로 history.go(-n). 설정·게임·튜토리얼 화면은 건너뜀. 기록이 없으면(직접 진입·초대·기록 소실) 현재 항목을 홈으로 대체", "why": "§2.2 '진입 경로·브라우저 히스토리 고려, 홈 고정 금지'. 브라우저 API로 이전 항목 URL을 읽을 수 없어 탭별 기록이 필요", "ref": "D-315" },
-    { "what": "#offline 중간 메뉴 폐지: 옛 링크는 홈으로 열고, 사이드바 '오프라인 대전'은 'AI 대전'으로, 서버 없는 빌드 안내 버튼은 AI 대전으로", "why": "홈 E안 모드 카드와 완전 중복. 링크 호환은 홈 리다이렉트로 유지. #online은 친구 방·관전 목록 기능이 있어 유지", "ref": "D-316" },
-    { "what": "리뷰 창·상품 상세는 자기 history 항목을 갖고 브라우저/휴대폰 뒤로가 창만 닫음. 방 나가기는 방 항목을 목적지로 대체해 뒤로가 나간 방에 재입장하지 않음(나가기 이중 보고도 1회만 처리)", "why": "§2.2 '프로필→리뷰 = 기존 프로필', '상점→상세 = 기존 목록', 유사 오류 조사에서 발견", "ref": "D-317" }
+    {
+      "what": "앱 안 '뒤로'는 고정 목적지 push 대신 실제 진입 항목으로 history.go(-n). 설정·게임·튜토리얼 화면은 건너뜀. 기록이 없으면(직접 진입·초대·기록 소실) 현재 항목을 홈으로 대체",
+      "why": "§2.2 '진입 경로·브라우저 히스토리 고려, 홈 고정 금지'. 브라우저 API로 이전 항목 URL을 읽을 수 없어 탭별 기록이 필요",
+      "ref": "D-315"
+    },
+    {
+      "what": "#offline 중간 메뉴 폐지: 옛 링크는 홈으로 열고, 사이드바 '오프라인 대전'은 'AI 대전'으로, 서버 없는 빌드 안내 버튼은 AI 대전으로",
+      "why": "홈 E안 모드 카드와 완전 중복. 링크 호환은 홈 리다이렉트로 유지. #online은 친구 방·관전 목록 기능이 있어 유지",
+      "ref": "D-316"
+    },
+    {
+      "what": "리뷰 창·상품 상세는 자기 history 항목을 갖고 브라우저/휴대폰 뒤로가 창만 닫음. 방 나가기는 방 항목을 목적지로 대체해 뒤로가 나간 방에 재입장하지 않음(나가기 이중 보고도 1회만 처리)",
+      "why": "§2.2 '프로필→리뷰 = 기존 프로필', '상점→상세 = 기존 목록', 유사 오류 조사에서 발견",
+      "ref": "D-317"
+    }
   ],
   "approvals": [
-    { "item": "클라이언트 UI 변경만, Worker·지급·정책 파일 불변 → 자동 배포", "state": "not_needed" }
+    {
+      "item": "클라이언트 UI 변경만, Worker·지급·정책 파일 불변 → 자동 배포",
+      "state": "not_needed"
+    }
   ],
-  "next_steps": ["PR 생성 후 총괄에 독립 검증 요청"],
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "updated_at": "2026-11-29T14:40:00Z"
+  "next_steps": [
+    "CI 녹색 확인 후 QA에 재검증 요청"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-29T14:58:00Z"
 }
