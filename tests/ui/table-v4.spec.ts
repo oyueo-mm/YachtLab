@@ -65,12 +65,13 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 1920, height: 108
       const [me, opp] = await Promise.all([0, 1].map((i) => seats.nth(i).locator(".player-icon").evaluate((n) => getComputedStyle(n).boxShadow)));
       expect(me).not.toEqual(opp);
       expect((await seats.nth(0).boundingBox())!.x).toBeLessThan((await seats.nth(1).boundingBox())!.x);
-      // Avatar click: a small popover with the details, nothing pushed around.
+      // Avatar click (NEXT-2 §1): the player card opens directly as a layer, nothing pushed around; Esc closes it.
       const board = await host.locator(".game-board").boundingBox();
       await seats.nth(1).locator(".seat-chip-main").click();
-      await expect(host.getByRole("dialog", { name: /정보/ })).toBeVisible();
+      await expect(host.getByRole("dialog", { name: / 프로필$/ })).toBeVisible();
       expect(await host.locator(".game-board").boundingBox()).toEqual(board);
       await host.keyboard.press("Escape");
+      await expect(host.getByRole("dialog", { name: / 프로필$/ })).toHaveCount(0);
       // Default profile picture: the silhouette, in the header as well.
       await expect(host.locator(".top-profile-button svg.default-avatar")).toBeVisible();
       // Record a score: the page and the sheet stay where they are.

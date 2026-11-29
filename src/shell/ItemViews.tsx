@@ -100,7 +100,7 @@ export function ItemThumb({ item, level = 1, size = 64 }: { item: ItemDef; level
       </span>
     );
   else if (item.category === "profile") body = <span className={"player-icon big " + (look.text ? "" : "is-default ") + (look.css ?? "")}>{look.text || <DefaultAvatar />}</span>;
-  else if (item.category === "nameFx") body = <span className={`player-name ${look.css ?? ""} fx-lv${level}`}>닉네임</span>;
+  else if (item.category === "nameFx") body = <span className={`player-name ${look.css ?? ""} fx-lv${level}`} data-text="닉네임">닉네임</span>;
   else if (item.category === "fx")
     // The default effect ("기본 연출") has no particles: it used to dereference `look.fx` and crash the whole
     // inventory's 특수 연출 tab (UI-2). It now shows a plain "no extra effect" sample.

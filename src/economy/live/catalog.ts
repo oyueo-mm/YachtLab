@@ -123,8 +123,8 @@ const items: ItemDef[] = [
   item({ id: "profile.crown", category: "profile", tier: "epic", name: "왕관", acquisition: "either", look: { text: "👑" } }),
   // nickname effects (readable: colour only, never replaces the name)
   item({ id: "nameFx.none", category: "nameFx", tier: "basic", name: "없음", acquisition: "default", look: { css: "" } }),
-  item({ id: "nameFx.glow", category: "nameFx", tier: "epic", name: "은은한 빛", acquisition: "either", maxLevel: 3, levels: ["단색 강조", "그라데이션", "반짝임 애니메이션"], look: { css: "namefx-glow" } }),
-  item({ id: "nameFx.rainbow", category: "nameFx", tier: "mythic", name: "무지개", acquisition: "either", maxLevel: 3, levels: ["무지개 색", "흐르는 색", "흐르는 색 + 반짝임"], look: { css: "namefx-rainbow" } }),
+  item({ id: "nameFx.glow", category: "nameFx", tier: "epic", name: "은은한 빛", acquisition: "either", maxLevel: 3, levels: ["단색 강조", "그라데이션 + 따뜻한 후광", "숨 쉬는 후광 + 떠오르는 빛"], look: { css: "namefx-glow" } }),
+  item({ id: "nameFx.rainbow", category: "nameFx", tier: "mythic", name: "무지개", acquisition: "either", maxLevel: 3, levels: ["무지개 색", "흐르는 색 + 무지개 다리", "다시 그려지는 무지개 + 프리즘 반짝임"], look: { css: "namefx-rainbow" } }),
   // special presentation (yacht / win moments) — never touches the result
   item({ id: "fx.none", category: "fx", tier: "basic", name: "기본 연출", acquisition: "default", look: { css: "" } }),
   item({ id: "fx.confetti", category: "fx", tier: "legendary", name: "황금 꽃가루", acquisition: "either", maxLevel: 3, levels: ["승리 꽃가루", "요트 꽃가루 추가", "전용 효과음"], look: { css: "fx-confetti", fx: { shape: "confetti", colors: ["#f3d36b", "#f28c28", "#ffe9a8"], sound: "fanfare" } } }),

@@ -152,7 +152,7 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
             </form>
           ) : (
             <h1 id="profile-title">
-              <span className="profile-name">{nameFx ? <span className={"player-name " + nameFx}>{shownName}</span> : shownName}</span>
+              <span className="profile-name">{nameFx ? <span className={"player-name " + nameFx} data-text={shownName}>{shownName}</span> : shownName}</span>
               <button
                 type="button"
                 className="icon-button"
