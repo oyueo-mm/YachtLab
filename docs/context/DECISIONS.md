@@ -1271,6 +1271,20 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 
 **상태: 소유자 승인(A안, 2026-11-28T21:14Z), 정책 기록 추가.** 2026-11-27 인수인계(커밋 `4e09675`, §2.A)에서 확정된 주사위·이모티콘 등급과 보드판 대응 매핑(NEXT-1 계획에서 소유자가 다시 요청)을 반영한다. 당시 카탈로그 담당(C5)과 표현 담당(A2)이 서로 넘기면서 어느 PR에도 들어가지 않은 것이 누락 원인이다. ID·획득 방식·단계·보유권·강화 단계는 그대로이고, 등급 변경으로 차감·환급하지 않는다. 가격은 개별 덮어쓰기 없이 새 등급표를 따른다(등급과 가격이 어긋나지 않게). 족보별 등급 확률·뽑기 비용은 불변이고 풀 구성만 바뀐다(`odds1-91ec4c33`). 판매 준비 중 5종은 계속 뽑기 제외. 승인되면 정책 기록(`economy` 지문)을 추가하고 수동 Worker 배포로 출시한다. [ITEM-1B](../economy/ITEM-TIER-1B.md)
 
+## D-249. 모바일 공통 레이아웃 기반: 가로 배치는 높이 기준, 화면 전환은 CSS로만 (2026-11-29, NEXT-1 MOBILE-LAND)
+
+**상태: 신규.** MOBILE 트랙 화면이 함께 쓰는 브레이크포인트와 토큰을 `src/ui/layout-base.css`(토큰, 가장 먼저 로드)와 `src/ui/viewport.ts`(같은 쿼리 문자열)로 정한다. 가로 휴대폰은 폭 568~932px로 기존 760px 규칙 양쪽에 걸치므로, 가로 전용 배치는 `(orientation: landscape) and (max-height: 520px)`로 건다. 회전 시 상태가 초기화되지 않도록 화면 크기에 따라 컴포넌트를 바꿔 렌더링하지 않고 CSS로만 배치를 바꾼다. 하단 고정 매칭 표시줄 높이(`--match-bar-space`)는 `--bottom-overlay-space`로 받아 높이 계산에서 뺀다. `viewport-fit=cover`는 켜지 않는다(켜면 모든 화면에 안전 여백 처리가 필요). 토큰은 미리 `env(safe-area-inset-*)`로 둔다. **근거:** 높이 기준이면 폭이 다른 가로 휴대폰을 한 규칙으로 덮고, CSS 전환은 경기 상태를 보존한다. **검토한 대안:** 폭 기준 추가 브레이크포인트(기기마다 어긋남), JS로 방향 감지 후 다른 레이아웃 렌더링(회전 시 다시 마운트). 상세: [MOBILE-LAYOUT](../ui/MOBILE-LAYOUT.md)
+
+## D-228. 커밋 작성자 이메일 허용 목록과 과거 귀속 오류 보존 (2026-11-29, NEXT-1 맥락·자동화)
+
+**상태: 적용.** OWNER가 Contributors의 알 수 없는 계정을 조사하라고 지시(2026-11-29 06:14 UTC).
+
+- **원인:** 커밋 `91e424c8`·`828c3a4e`(C3 세션, PR #118 → #134로 main 병합)의 작성자·커미터가 `int <x@x>`다. 그 세션이 통합 점검용 worktree 안에서 `git config user.email/user.name`을 실행했고, 이 값이 공유 `.git/config`에 들어가 본 checkout의 전역 신원(`Claude <noreply@anthropic.com>`)을 덮었다. 같은 세션의 앞뒤 커밋과 서명 키가 같아 같은 Claude 실행 환경임을 확인했다. GitHub가 `x@x`를 등록한 무관한 계정에 두 커밋을 연결했다(서명 검증 결과 `unverified_email`).
+- **접근 여부:** 협업자는 OWNER 하나, PR 작성자·Actions 실행자·확인 가능한 push 이벤트 행위자는 OWNER 계정과 `github-actions[bot]`뿐. 외부 계정이 저장소에 접근하거나 push한 흔적은 없다. 귀속(표시) 오류다.
+- **전수 조사:** 모든 브랜치 1,333개 커밋 중 허용 목록 밖은 이 2개뿐(과거 Codex 2개는 D-146 이전 신원으로 기록).
+- **결정:** 기록은 재작성하지 않는다(OWNER 지시, main 보호). 두 커밋은 `scripts/ci/commit-authors.json`의 `historical`에 남기고, `.mailmap`으로 로컬 git 도구에서는 Claude로 표시한다(GitHub 표시는 바뀌지 않는다). PR CI(`scope` 단계 → `ci-result`)가 PR 범위의 작성자·커미터·`Co-authored-by` 트레일러 이메일을 허용 목록(Claude, GitHub 웹 병합, Actions 봇, OWNER — OWNER 개인 주소는 SHA-256으로만, noreply 주소는 OWNER 숫자 ID로 고정)과 대조해 다르면 실패한다. 규칙은 AGENTS §5·LESSONS L-10.
+- **근거:** 가역적이고 기존 보호 장치를 바꾸지 않으며, 귀속 오류가 main에 들어가기 전에 막는다. GitHub의 Contributors 표시를 지우려면 기록 재작성이 필요해 하지 않는다.
+
 ## D-246. 앱 설치는 메뉴·설정의 상시 버튼, 배너는 한 번만 (2026-11-29, MOBILE-PWA)
 
 **상태: 적용.** 메뉴(사이드바)와 설정에 `앱 설치`를 두고, 설치할 수 있는 환경에서만 보인다. 누르면 브라우저 설치 창이 있으면 열고, 없으면 환경별 안내 시트를 연다. 설치 상태는 `src/pwa/install.ts` 하나가 관리하고 `beforeinstallprompt`는 앱 시작 시(`main.tsx`) 잡는다. 브라우저 자체 미니 안내줄은 막는다. 홈 배너(D-055)는 그 자리에서 설치가 되는 경우(설치 창, iOS Safari)에만 휴대폰에서 보이고, 닫거나 설치 창에서 거절하면 다시 뜨지 않는다. 설치된 앱 안, 데스크톱 Chromium에서 설치 창이 없을 때(대개 이미 설치), Firefox 데스크톱에서는 버튼을 숨긴다. 근거: OWNER MOBILE 3번 "반복적인 강제 설치 권유 금지", "설치된 환경에서는 불필요한 설치 버튼 숨김". [docs/ui/MOBILE-PWA.md](../ui/MOBILE-PWA.md)

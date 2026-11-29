@@ -10,8 +10,8 @@
   "prs": [
     174
   ],
-  "head": "3d7cb8f",
-  "last_success_step": "PR #174 생성",
+  "head": "2ee91d9",
+  "last_success_step": "독립 검증·재확인 통과, CI 통과(2ee91d9), main d503118 반영",
   "tests": [
     {
       "name": "vitest 전체 (tests/pwa-install.test.ts 포함)",
@@ -39,14 +39,22 @@
       "name": "실기기 Android Chrome·삼성 인터넷·iOS Safari·카카오톡",
       "result": "not_run",
       "note": "클라우드 환경에 실기기 없음"
+    },
+    {
+      "name": "독립 검증(모바일 회귀 검증 스레드) e19b0b9",
+      "result": "pass",
+      "note": "출시 차단 없음, Low L-1·L-2 수정 확인, L-3 후속"
+    },
+    {
+      "name": "CI ci-result 2ee91d9",
+      "result": "pass"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "CI ci-result",
-    "독립 검증(모바일 회귀 검증 스레드)",
-    "병합·Pages 배포",
-    "실기기 확인(QA 또는 OWNER)"
+    "병합·Pages 배포 확인",
+    "실기기 확인(QA 또는 OWNER)",
+    "L-3: 설치 후 탭으로 연 Android 감지(getInstalledRelatedApps) 후속 검토"
   ],
   "decisions": [
     {
@@ -73,13 +81,12 @@
     }
   ],
   "next_steps": [
-    "CI ci-result",
-    "독립 검증(모바일 회귀 검증 스레드)",
-    "병합 후 Pages 배포 확인"
+    "ci-result 확인 후 병합",
+    "Pages 배포 확인"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T06:11:21Z"
+  "updated_at": "2026-11-29T09:17:58Z"
 }
