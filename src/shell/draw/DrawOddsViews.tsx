@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ChartNoAxesColumn, History } from "lucide-react";
 import { shopDrawCost } from "../../economy/live/price-sheet";
-import { DRAW_DAILY_LIMIT, DUPLICATE_COINS, HANDS, type DrawPool, type DrawReceipt, type DrawTier } from "../../economy/live/draw";
+import { DUPLICATE_COINS, HANDS, type DrawPool, type DrawReceipt, type DrawTier } from "../../economy/live/draw";
 import { itemById } from "../../economy/live/catalog";
 import { SEASONS, type SeasonId } from "../../economy/live/seasons";
 import { Segmented, Sheet, Tabs } from "../../ui/kit";
@@ -12,7 +12,7 @@ const poolName = (pool: DrawPool) => pool === "standard" ? "일반 뽑기" : SEA
 const when = new Intl.DateTimeFormat("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Seoul" });
 
 /**
- * The draw's main facts: cost, limit, duplicate rule and a bar chart of the chance of each tier. The bar
+ * The draw's main facts: cost, duplicate rule and a bar chart of the chance of each tier. The bar
  * length is the real share of all rolls. Hand odds, the judging order and every product's chance live
  * in the detail sheet ("확률 상세") so the main screen stays about the dice and the prize.
  */
@@ -23,7 +23,7 @@ export function DrawOddsCard({ pool }: { pool: DrawPool }) {
     <section className="draw-intro draw-odds" aria-labelledby="draw-odds-title">
       <ul className="draw-facts">
         <li><b>{shopDrawCost()}코인</b><small>1회 비용</small></li>
-        <li><b>하루 {DRAW_DAILY_LIMIT}회</b><small>00:00 초기화</small></li>
+        <li><b>횟수 제한 없음</b><small>코인이 있는 만큼</small></li>
         <li><b>중복 {DUPLICATE_COINS}코인</b><small>보유 상품이 나오면</small></li>
       </ul>
       <div className="draw-odds-head">

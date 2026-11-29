@@ -4,7 +4,8 @@ import { SEASONS, seasonActive, type SeasonId } from "./seasons";
 
 export const DRAW_COST = 250;
 export const DUPLICATE_COINS = 25;
-export const DRAW_DAILY_LIMIT = 5;
+/** The per-day limit that existed until 2026-11-29. Only used to recognise Workers released before it was removed. */
+export const LEGACY_DRAW_DAILY_LIMIT = 5;
 export const DRAW_COMBINATIONS = 6 ** 5;
 
 export const HANDS = {
@@ -32,7 +33,12 @@ export type DrawReceipt = {
   duplicateCoins: number;
 };
 /** `odds` is the version of the server's own draw tables (absent on Workers before SEC-10). */
-export type DrawStatus = { now: number; remaining: number; history: DrawReceipt[]; odds?: Partial<Record<DrawPool, string>> };
+export type DrawStatus = {
+  now: number;
+  /** Present only from Workers released before the daily limit was removed. */
+  remaining?: number; history: DrawReceipt[];
+  odds?: Partial<Record<DrawPool, string>>;
+};
 export const DRAW_TIERS: readonly DrawTier[] = ["common", "rare", "epic", "legendary", "mythic"];
 
 export function drawHand(dice: number[]): DrawHand {
@@ -84,11 +90,12 @@ export type DrawOdds = {
   pool: DrawPool;
   cost: number;
   duplicateCoins: number;
-  dailyLimit: number;
+  /** Only in the legacy table (Workers before the limit was removed). */
+  dailyLimit?: number;
   combinations: number;
   tiers: { tier: DrawTier; combos: number; items: string[] }[];
 };
-const oddsCache = new Map<DrawPool, DrawOdds>();
+const oddsCache = new Map<string, DrawOdds>();
 let handCounts: Record<DrawHand, number> | null = null;
 function fnvHex(text: string) {
   let h = 0x811c9dc5;
@@ -98,8 +105,9 @@ function fnvHex(text: string) {
   }
   return (h >>> 0).toString(16).padStart(8, "0");
 }
-export function drawOdds(pool: DrawPool): DrawOdds {
-  const cached = oddsCache.get(pool);
+export function drawOdds(pool: DrawPool, legacyDailyLimit?: number): DrawOdds {
+  const key = `${pool}:${legacyDailyLimit ?? ""}`;
+  const cached = oddsCache.get(key);
   if (cached) return cached;
   handCounts ??= enumerateDrawHands();
   const counts = handCounts;
@@ -108,8 +116,19 @@ export function drawOdds(pool: DrawPool): DrawOdds {
     combos: (Object.keys(HANDS) as DrawHand[]).filter((hand) => HANDS[hand].tier === tier).reduce((sum, hand) => sum + counts[hand], 0),
     items: drawItems(pool, tier).map((item) => item.id).sort(),
   }));
-  const body = { pool, cost: DRAW_COST, duplicateCoins: DUPLICATE_COINS, dailyLimit: DRAW_DAILY_LIMIT, combinations: DRAW_COMBINATIONS, tiers };
+  const body = { pool, cost: DRAW_COST, duplicateCoins: DUPLICATE_COINS, ...(legacyDailyLimit === undefined ? {} : { dailyLimit: legacyDailyLimit }), combinations: DRAW_COMBINATIONS, tiers };
   const odds: DrawOdds = { version: `odds1-${fnvHex(JSON.stringify({ ...body, hands: Object.entries(HANDS).map(([hand, h]) => [hand, h.tier, counts[hand as DrawHand]]) }))}`, ...body };
-  oddsCache.set(pool, odds);
+  oddsCache.set(key, odds);
   return odds;
+}
+
+/**
+ * Which odds table the page should send. A Worker released before the daily limit was removed reports the
+ * legacy version (its hash includes the limit); the page then sends that version and keeps the old
+ * remaining-count display. Any other server (or none reporting) gets the current table.
+ */
+export function clientOdds(pool: DrawPool, serverVersion?: string): { version: string; legacy: boolean } {
+  const legacy = drawOdds(pool, LEGACY_DRAW_DAILY_LIMIT).version;
+  if (serverVersion && serverVersion === legacy) return { version: legacy, legacy: true };
+  return { version: drawOdds(pool).version, legacy: false };
 }

@@ -1,0 +1,1328 @@
+{
+ "generatedBy": "scripts/economy/draw-unlimited.ts",
+ "players": 400,
+ "days": 365,
+ "odds": {
+  "common": 0.4012345679012346,
+  "rare": 0.38580246913580246,
+  "epic": 0.16203703703703703,
+  "legendary": 0.05015432098765432,
+  "mythic": 0.0007716049382716049
+ },
+ "poolSize": 190,
+ "poolByTier": {
+  "common": 59,
+  "rare": 47,
+  "epic": 44,
+  "legendary": 28,
+  "mythic": 12
+ },
+ "listValueByTier": {
+  "common": 213,
+  "rare": 755,
+  "epic": 2526,
+  "legendary": 8661,
+  "mythic": 21875
+ },
+ "expectedListValuePerDraw": 1237,
+ "cost": 250,
+ "duplicateCoins": 25,
+ "rows": [
+  {
+   "persona": "t15",
+   "perDay": 98,
+   "start": "new",
+   "limit": 5,
+   "at": {
+    "1": {
+     "draws": 1,
+     "ownedPct": 0.5,
+     "refundCoins": 0
+    },
+    "7": {
+     "draws": 3,
+     "ownedPct": 1.6,
+     "refundCoins": 0
+    },
+    "30": {
+     "draws": 12,
+     "ownedPct": 6.1,
+     "refundCoins": 10
+    },
+    "90": {
+     "draws": 36,
+     "ownedPct": 16.9,
+     "refundCoins": 96
+    },
+    "365": {
+     "draws": 149,
+     "ownedPct": 50.7,
+     "refundCoins": 1318
+    }
+   },
+   "firstLegendaryDayP50": 39,
+   "firstMythicWithin365": 0.113,
+   "maxDrawsOneDayP90": 1
+  },
+  {
+   "persona": "t15",
+   "perDay": 98,
+   "start": "new",
+   "limit": null,
+   "at": {
+    "1": {
+     "draws": 1,
+     "ownedPct": 0.5,
+     "refundCoins": 0
+    },
+    "7": {
+     "draws": 3,
+     "ownedPct": 1.6,
+     "refundCoins": 0
+    },
+    "30": {
+     "draws": 12,
+     "ownedPct": 6.1,
+     "refundCoins": 10
+    },
+    "90": {
+     "draws": 36,
+     "ownedPct": 16.9,
+     "refundCoins": 96
+    },
+    "365": {
+     "draws": 149,
+     "ownedPct": 50.7,
+     "refundCoins": 1318
+    }
+   },
+   "firstLegendaryDayP50": 39,
+   "firstMythicWithin365": 0.113,
+   "maxDrawsOneDayP90": 1
+  },
+  {
+   "persona": "t15",
+   "perDay": 98,
+   "start": "retro",
+   "limit": 5,
+   "at": {
+    "1": {
+     "draws": 5,
+     "ownedPct": 2.6,
+     "refundCoins": 2
+    },
+    "7": {
+     "draws": 19,
+     "ownedPct": 9.4,
+     "refundCoins": 28
+    },
+    "30": {
+     "draws": 28,
+     "ownedPct": 13.5,
+     "refundCoins": 60
+    },
+    "90": {
+     "draws": 52,
+     "ownedPct": 23.4,
+     "refundCoins": 196
+    },
+    "365": {
+     "draws": 166,
+     "ownedPct": 53.9,
+     "refundCoins": 1588
+    }
+   },
+   "firstLegendaryDayP50": 3,
+   "firstMythicWithin365": 0.113,
+   "maxDrawsOneDayP90": 5
+  },
+  {
+   "persona": "t15",
+   "perDay": 98,
+   "start": "retro",
+   "limit": null,
+   "at": {
+    "1": {
+     "draws": 17,
+     "ownedPct": 8.5,
+     "refundCoins": 23
+    },
+    "7": {
+     "draws": 19,
+     "ownedPct": 9.4,
+     "refundCoins": 28
+    },
+    "30": {
+     "draws": 28,
+     "ownedPct": 13.5,
+     "refundCoins": 60
+    },
+    "90": {
+     "draws": 52,
+     "ownedPct": 23.4,
+     "refundCoins": 196
+    },
+    "365": {
+     "draws": 166,
+     "ownedPct": 53.9,
+     "refundCoins": 1588
+    }
+   },
+   "firstLegendaryDayP50": 1,
+   "firstMythicWithin365": 0.113,
+   "maxDrawsOneDayP90": 17
+  },
+  {
+   "persona": "t15",
+   "perDay": 98,
+   "start": "saver10k",
+   "limit": 5,
+   "at": {
+    "1": {
+     "draws": 5,
+     "ownedPct": 2.6,
+     "refundCoins": 1
+    },
+    "7": {
+     "draws": 35,
+     "ownedPct": 16.5,
+     "refundCoins": 90
+    },
+    "30": {
+     "draws": 52,
+     "ownedPct": 23.2,
+     "refundCoins": 196
+    },
+    "90": {
+     "draws": 76,
+     "ownedPct": 31.7,
+     "refundCoins": 406
+    },
+    "365": {
+     "draws": 191,
+     "ownedPct": 58.3,
+     "refundCoins": 2007
+    }
+   },
+   "firstLegendaryDayP50": 3,
+   "firstMythicWithin365": 0.17,
+   "maxDrawsOneDayP90": 5
+  },
+  {
+   "persona": "t15",
+   "perDay": 98,
+   "start": "saver10k",
+   "limit": null,
+   "at": {
+    "1": {
+     "draws": 40,
+     "ownedPct": 18.7,
+     "refundCoins": 118
+    },
+    "7": {
+     "draws": 43,
+     "ownedPct": 19.7,
+     "refundCoins": 135
+    },
+    "30": {
+     "draws": 52,
+     "ownedPct": 23.2,
+     "refundCoins": 196
+    },
+    "90": {
+     "draws": 76,
+     "ownedPct": 31.7,
+     "refundCoins": 406
+    },
+    "365": {
+     "draws": 191,
+     "ownedPct": 58.3,
+     "refundCoins": 2007
+    }
+   },
+   "firstLegendaryDayP50": 1,
+   "firstMythicWithin365": 0.17,
+   "maxDrawsOneDayP90": 41
+  },
+  {
+   "persona": "t15",
+   "perDay": 98,
+   "start": "saver50k",
+   "limit": 5,
+   "at": {
+    "1": {
+     "draws": 5,
+     "ownedPct": 2.6,
+     "refundCoins": 2
+    },
+    "7": {
+     "draws": 35,
+     "ownedPct": 16.5,
+     "refundCoins": 90
+    },
+    "30": {
+     "draws": 150,
+     "ownedPct": 50.8,
+     "refundCoins": 1337
+    },
+    "90": {
+     "draws": 247,
+     "ownedPct": 66.2,
+     "refundCoins": 3031
+    },
+    "365": {
+     "draws": 365,
+     "ownedPct": 76.5,
+     "refundCoins": 5490
+    }
+   },
+   "firstLegendaryDayP50": 3,
+   "firstMythicWithin365": 0.245,
+   "maxDrawsOneDayP90": 5
+  },
+  {
+   "persona": "t15",
+   "perDay": 98,
+   "start": "saver50k",
+   "limit": null,
+   "at": {
+    "1": {
+     "draws": 209,
+     "ownedPct": 61.1,
+     "refundCoins": 2325
+    },
+    "7": {
+     "draws": 212,
+     "ownedPct": 61.5,
+     "refundCoins": 2371
+    },
+    "30": {
+     "draws": 221,
+     "ownedPct": 62.9,
+     "refundCoins": 2549
+    },
+    "90": {
+     "draws": 247,
+     "ownedPct": 66.2,
+     "refundCoins": 3031
+    },
+    "365": {
+     "draws": 365,
+     "ownedPct": 76.5,
+     "refundCoins": 5490
+    }
+   },
+   "firstLegendaryDayP50": 1,
+   "firstMythicWithin365": 0.245,
+   "maxDrawsOneDayP90": 210
+  },
+  {
+   "persona": "t60",
+   "perDay": 246,
+   "start": "new",
+   "limit": 5,
+   "at": {
+    "1": {
+     "draws": 1,
+     "ownedPct": 0.5,
+     "refundCoins": 0
+    },
+    "7": {
+     "draws": 7,
+     "ownedPct": 3.6,
+     "refundCoins": 4
+    },
+    "30": {
+     "draws": 30,
+     "ownedPct": 14.4,
+     "refundCoins": 65
+    },
+    "90": {
+     "draws": 91,
+     "ownedPct": 36.3,
+     "refundCoins": 554
+    },
+    "365": {
+     "draws": 384,
+     "ownedPct": 77.5,
+     "refundCoins": 5912
+    }
+   },
+   "firstLegendaryDayP50": 14,
+   "firstMythicWithin365": 0.28,
+   "maxDrawsOneDayP90": 2
+  },
+  {
+   "persona": "t60",
+   "perDay": 246,
+   "start": "new",
+   "limit": null,
+   "at": {
+    "1": {
+     "draws": 1,
+     "ownedPct": 0.5,
+     "refundCoins": 0
+    },
+    "7": {
+     "draws": 7,
+     "ownedPct": 3.6,
+     "refundCoins": 4
+    },
+    "30": {
+     "draws": 30,
+     "ownedPct": 14.4,
+     "refundCoins": 65
+    },
+    "90": {
+     "draws": 91,
+     "ownedPct": 36.3,
+     "refundCoins": 554
+    },
+    "365": {
+     "draws": 384,
+     "ownedPct": 77.5,
+     "refundCoins": 5912
+    }
+   },
+   "firstLegendaryDayP50": 14,
+   "firstMythicWithin365": 0.28,
+   "maxDrawsOneDayP90": 2
+  },
+  {
+   "persona": "t60",
+   "perDay": 246,
+   "start": "retro",
+   "limit": 5,
+   "at": {
+    "1": {
+     "draws": 5,
+     "ownedPct": 2.6,
+     "refundCoins": 2
+    },
+    "7": {
+     "draws": 23,
+     "ownedPct": 11.3,
+     "refundCoins": 41
+    },
+    "30": {
+     "draws": 46,
+     "ownedPct": 21.1,
+     "refundCoins": 154
+    },
+    "90": {
+     "draws": 108,
+     "ownedPct": 40.9,
+     "refundCoins": 755
+    },
+    "365": {
+     "draws": 401,
+     "ownedPct": 78.5,
+     "refundCoins": 6298
+    }
+   },
+   "firstLegendaryDayP50": 3,
+   "firstMythicWithin365": 0.26,
+   "maxDrawsOneDayP90": 5
+  },
+  {
+   "persona": "t60",
+   "perDay": 246,
+   "start": "retro",
+   "limit": null,
+   "at": {
+    "1": {
+     "draws": 17,
+     "ownedPct": 8.5,
+     "refundCoins": 20
+    },
+    "7": {
+     "draws": 23,
+     "ownedPct": 11.3,
+     "refundCoins": 41
+    },
+    "30": {
+     "draws": 46,
+     "ownedPct": 21.1,
+     "refundCoins": 154
+    },
+    "90": {
+     "draws": 108,
+     "ownedPct": 40.9,
+     "refundCoins": 755
+    },
+    "365": {
+     "draws": 401,
+     "ownedPct": 78.5,
+     "refundCoins": 6298
+    }
+   },
+   "firstLegendaryDayP50": 1,
+   "firstMythicWithin365": 0.26,
+   "maxDrawsOneDayP90": 17
+  },
+  {
+   "persona": "t60",
+   "perDay": 246,
+   "start": "saver10k",
+   "limit": 5,
+   "at": {
+    "1": {
+     "draws": 5,
+     "ownedPct": 2.6,
+     "refundCoins": 1
+    },
+    "7": {
+     "draws": 35,
+     "ownedPct": 16.6,
+     "refundCoins": 88
+    },
+    "30": {
+     "draws": 70,
+     "ownedPct": 29.8,
+     "refundCoins": 344
+    },
+    "90": {
+     "draws": 133,
+     "ownedPct": 47,
+     "refundCoins": 1081
+    },
+    "365": {
+     "draws": 427,
+     "ownedPct": 79.8,
+     "refundCoins": 6877
+    }
+   },
+   "firstLegendaryDayP50": 3,
+   "firstMythicWithin365": 0.273,
+   "maxDrawsOneDayP90": 5
+  },
+  {
+   "persona": "t60",
+   "perDay": 246,
+   "start": "saver10k",
+   "limit": null,
+   "at": {
+    "1": {
+     "draws": 41,
+     "ownedPct": 19.1,
+     "refundCoins": 118
+    },
+    "7": {
+     "draws": 47,
+     "ownedPct": 21.5,
+     "refundCoins": 156
+    },
+    "30": {
+     "draws": 70,
+     "ownedPct": 29.8,
+     "refundCoins": 344
+    },
+    "90": {
+     "draws": 133,
+     "ownedPct": 47,
+     "refundCoins": 1081
+    },
+    "365": {
+     "draws": 427,
+     "ownedPct": 79.8,
+     "refundCoins": 6877
+    }
+   },
+   "firstLegendaryDayP50": 1,
+   "firstMythicWithin365": 0.273,
+   "maxDrawsOneDayP90": 41
+  },
+  {
+   "persona": "t60",
+   "perDay": 246,
+   "start": "saver50k",
+   "limit": 5,
+   "at": {
+    "1": {
+     "draws": 5,
+     "ownedPct": 2.6,
+     "refundCoins": 2
+    },
+    "7": {
+     "draws": 35,
+     "ownedPct": 16.5,
+     "refundCoins": 90
+    },
+    "30": {
+     "draws": 150,
+     "ownedPct": 50.8,
+     "refundCoins": 1336
+    },
+    "90": {
+     "draws": 305,
+     "ownedPct": 71.9,
+     "refundCoins": 4214
+    },
+    "365": {
+     "draws": 603,
+     "ownedPct": 85.8,
+     "refundCoins": 11009
+    }
+   },
+   "firstLegendaryDayP50": 3,
+   "firstMythicWithin365": 0.388,
+   "maxDrawsOneDayP90": 5
+  },
+  {
+   "persona": "t60",
+   "perDay": 246,
+   "start": "saver50k",
+   "limit": null,
+   "at": {
+    "1": {
+     "draws": 210,
+     "ownedPct": 61.2,
+     "refundCoins": 2335
+    },
+    "7": {
+     "draws": 216,
+     "ownedPct": 62.2,
+     "refundCoins": 2452
+    },
+    "30": {
+     "draws": 241,
+     "ownedPct": 65.3,
+     "refundCoins": 2915
+    },
+    "90": {
+     "draws": 305,
+     "ownedPct": 71.9,
+     "refundCoins": 4214
+    },
+    "365": {
+     "draws": 603,
+     "ownedPct": 85.8,
+     "refundCoins": 11006
+    }
+   },
+   "firstLegendaryDayP50": 1,
+   "firstMythicWithin365": 0.388,
+   "maxDrawsOneDayP90": 210
+  },
+  {
+   "persona": "t120",
+   "perDay": 345,
+   "start": "new",
+   "limit": 5,
+   "at": {
+    "1": {
+     "draws": 2,
+     "ownedPct": 1.1,
+     "refundCoins": 0
+    },
+    "7": {
+     "draws": 10,
+     "ownedPct": 5.1,
+     "refundCoins": 7
+    },
+    "30": {
+     "draws": 42,
+     "ownedPct": 19.4,
+     "refundCoins": 128
+    },
+    "90": {
+     "draws": 129,
+     "ownedPct": 46.3,
+     "refundCoins": 1011
+    },
+    "365": {
+     "draws": 542,
+     "ownedPct": 84.3,
+     "refundCoins": 9545
+    }
+   },
+   "firstLegendaryDayP50": 10,
+   "firstMythicWithin365": 0.362,
+   "maxDrawsOneDayP90": 2
+  },
+  {
+   "persona": "t120",
+   "perDay": 345,
+   "start": "new",
+   "limit": null,
+   "at": {
+    "1": {
+     "draws": 2,
+     "ownedPct": 1.1,
+     "refundCoins": 0
+    },
+    "7": {
+     "draws": 10,
+     "ownedPct": 5.1,
+     "refundCoins": 7
+    },
+    "30": {
+     "draws": 42,
+     "ownedPct": 19.4,
+     "refundCoins": 128
+    },
+    "90": {
+     "draws": 129,
+     "ownedPct": 46.3,
+     "refundCoins": 1011
+    },
+    "365": {
+     "draws": 542,
+     "ownedPct": 84.3,
+     "refundCoins": 9545
+    }
+   },
+   "firstLegendaryDayP50": 10,
+   "firstMythicWithin365": 0.362,
+   "maxDrawsOneDayP90": 2
+  },
+  {
+   "persona": "t120",
+   "perDay": 345,
+   "start": "retro",
+   "limit": 5,
+   "at": {
+    "1": {
+     "draws": 5,
+     "ownedPct": 2.6,
+     "refundCoins": 2
+    },
+    "7": {
+     "draws": 26,
+     "ownedPct": 12.6,
+     "refundCoins": 49
+    },
+    "30": {
+     "draws": 58,
+     "ownedPct": 25.8,
+     "refundCoins": 238
+    },
+    "90": {
+     "draws": 145,
+     "ownedPct": 49.8,
+     "refundCoins": 1271
+    },
+    "365": {
+     "draws": 560,
+     "ownedPct": 84.6,
+     "refundCoins": 9974
+    }
+   },
+   "firstLegendaryDayP50": 3,
+   "firstMythicWithin365": 0.33,
+   "maxDrawsOneDayP90": 5
+  },
+  {
+   "persona": "t120",
+   "perDay": 345,
+   "start": "retro",
+   "limit": null,
+   "at": {
+    "1": {
+     "draws": 18,
+     "ownedPct": 9,
+     "refundCoins": 22
+    },
+    "7": {
+     "draws": 26,
+     "ownedPct": 12.6,
+     "refundCoins": 49
+    },
+    "30": {
+     "draws": 58,
+     "ownedPct": 25.8,
+     "refundCoins": 238
+    },
+    "90": {
+     "draws": 145,
+     "ownedPct": 49.8,
+     "refundCoins": 1271
+    },
+    "365": {
+     "draws": 560,
+     "ownedPct": 84.6,
+     "refundCoins": 9974
+    }
+   },
+   "firstLegendaryDayP50": 1,
+   "firstMythicWithin365": 0.33,
+   "maxDrawsOneDayP90": 18
+  },
+  {
+   "persona": "t120",
+   "perDay": 345,
+   "start": "saver10k",
+   "limit": 5,
+   "at": {
+    "1": {
+     "draws": 5,
+     "ownedPct": 2.6,
+     "refundCoins": 2
+    },
+    "7": {
+     "draws": 35,
+     "ownedPct": 16.5,
+     "refundCoins": 93
+    },
+    "30": {
+     "draws": 83,
+     "ownedPct": 33.8,
+     "refundCoins": 465
+    },
+    "90": {
+     "draws": 170,
+     "ownedPct": 54.9,
+     "refundCoins": 1646
+    },
+    "365": {
+     "draws": 585,
+     "ownedPct": 85.5,
+     "refundCoins": 10569
+    }
+   },
+   "firstLegendaryDayP50": 3,
+   "firstMythicWithin365": 0.352,
+   "maxDrawsOneDayP90": 5
+  },
+  {
+   "persona": "t120",
+   "perDay": 345,
+   "start": "saver10k",
+   "limit": null,
+   "at": {
+    "1": {
+     "draws": 41,
+     "ownedPct": 19,
+     "refundCoins": 127
+    },
+    "7": {
+     "draws": 50,
+     "ownedPct": 22.4,
+     "refundCoins": 183
+    },
+    "30": {
+     "draws": 83,
+     "ownedPct": 33.8,
+     "refundCoins": 465
+    },
+    "90": {
+     "draws": 170,
+     "ownedPct": 54.9,
+     "refundCoins": 1646
+    },
+    "365": {
+     "draws": 585,
+     "ownedPct": 85.5,
+     "refundCoins": 10569
+    }
+   },
+   "firstLegendaryDayP50": 1,
+   "firstMythicWithin365": 0.352,
+   "maxDrawsOneDayP90": 42
+  },
+  {
+   "persona": "t120",
+   "perDay": 345,
+   "start": "saver50k",
+   "limit": 5,
+   "at": {
+    "1": {
+     "draws": 5,
+     "ownedPct": 2.6,
+     "refundCoins": 2
+    },
+    "7": {
+     "draws": 35,
+     "ownedPct": 16.5,
+     "refundCoins": 91
+    },
+    "30": {
+     "draws": 150,
+     "ownedPct": 50.8,
+     "refundCoins": 1336
+    },
+    "90": {
+     "draws": 344,
+     "ownedPct": 74.8,
+     "refundCoins": 5040
+    },
+    "365": {
+     "draws": 763,
+     "ownedPct": 88.6,
+     "refundCoins": 14853
+    }
+   },
+   "firstLegendaryDayP50": 3,
+   "firstMythicWithin365": 0.455,
+   "maxDrawsOneDayP90": 5
+  },
+  {
+   "persona": "t120",
+   "perDay": 345,
+   "start": "saver50k",
+   "limit": null,
+   "at": {
+    "1": {
+     "draws": 210,
+     "ownedPct": 61.1,
+     "refundCoins": 2353
+    },
+    "7": {
+     "draws": 219,
+     "ownedPct": 62.4,
+     "refundCoins": 2518
+    },
+    "30": {
+     "draws": 253,
+     "ownedPct": 66.7,
+     "refundCoins": 3169
+    },
+    "90": {
+     "draws": 344,
+     "ownedPct": 74.8,
+     "refundCoins": 5040
+    },
+    "365": {
+     "draws": 762,
+     "ownedPct": 88.6,
+     "refundCoins": 14850
+    }
+   },
+   "firstLegendaryDayP50": 1,
+   "firstMythicWithin365": 0.455,
+   "maxDrawsOneDayP90": 211
+  },
+  {
+   "persona": "t240",
+   "perDay": 424,
+   "start": "new",
+   "limit": 5,
+   "at": {
+    "1": {
+     "draws": 2,
+     "ownedPct": 1.1,
+     "refundCoins": 0
+    },
+    "7": {
+     "draws": 12,
+     "ownedPct": 6.1,
+     "refundCoins": 11
+    },
+    "30": {
+     "draws": 52,
+     "ownedPct": 23.3,
+     "refundCoins": 195
+    },
+    "90": {
+     "draws": 159,
+     "ownedPct": 52.5,
+     "refundCoins": 1478
+    },
+    "365": {
+     "draws": 670,
+     "ownedPct": 87,
+     "refundCoins": 12626
+    }
+   },
+   "firstLegendaryDayP50": 9,
+   "firstMythicWithin365": 0.37,
+   "maxDrawsOneDayP90": 2
+  },
+  {
+   "persona": "t240",
+   "perDay": 424,
+   "start": "new",
+   "limit": null,
+   "at": {
+    "1": {
+     "draws": 2,
+     "ownedPct": 1.1,
+     "refundCoins": 0
+    },
+    "7": {
+     "draws": 12,
+     "ownedPct": 6.1,
+     "refundCoins": 11
+    },
+    "30": {
+     "draws": 52,
+     "ownedPct": 23.3,
+     "refundCoins": 195
+    },
+    "90": {
+     "draws": 159,
+     "ownedPct": 52.5,
+     "refundCoins": 1478
+    },
+    "365": {
+     "draws": 670,
+     "ownedPct": 87,
+     "refundCoins": 12626
+    }
+   },
+   "firstLegendaryDayP50": 9,
+   "firstMythicWithin365": 0.37,
+   "maxDrawsOneDayP90": 2
+  },
+  {
+   "persona": "t240",
+   "perDay": 424,
+   "start": "retro",
+   "limit": 5,
+   "at": {
+    "1": {
+     "draws": 5,
+     "ownedPct": 2.6,
+     "refundCoins": 1
+    },
+    "7": {
+     "draws": 28,
+     "ownedPct": 13.6,
+     "refundCoins": 56
+    },
+    "30": {
+     "draws": 68,
+     "ownedPct": 29.1,
+     "refundCoins": 325
+    },
+    "90": {
+     "draws": 176,
+     "ownedPct": 55.5,
+     "refundCoins": 1762
+    },
+    "365": {
+     "draws": 688,
+     "ownedPct": 87.4,
+     "refundCoins": 13046
+    }
+   },
+   "firstLegendaryDayP50": 3,
+   "firstMythicWithin365": 0.443,
+   "maxDrawsOneDayP90": 5
+  },
+  {
+   "persona": "t240",
+   "perDay": 424,
+   "start": "retro",
+   "limit": null,
+   "at": {
+    "1": {
+     "draws": 18,
+     "ownedPct": 9,
+     "refundCoins": 22
+    },
+    "7": {
+     "draws": 28,
+     "ownedPct": 13.6,
+     "refundCoins": 56
+    },
+    "30": {
+     "draws": 68,
+     "ownedPct": 29.1,
+     "refundCoins": 325
+    },
+    "90": {
+     "draws": 176,
+     "ownedPct": 55.5,
+     "refundCoins": 1762
+    },
+    "365": {
+     "draws": 688,
+     "ownedPct": 87.4,
+     "refundCoins": 13046
+    }
+   },
+   "firstLegendaryDayP50": 1,
+   "firstMythicWithin365": 0.443,
+   "maxDrawsOneDayP90": 18
+  },
+  {
+   "persona": "t240",
+   "perDay": 424,
+   "start": "saver10k",
+   "limit": 5,
+   "at": {
+    "1": {
+     "draws": 5,
+     "ownedPct": 2.6,
+     "refundCoins": 1
+    },
+    "7": {
+     "draws": 35,
+     "ownedPct": 16.5,
+     "refundCoins": 92
+    },
+    "30": {
+     "draws": 93,
+     "ownedPct": 36.9,
+     "refundCoins": 567
+    },
+    "90": {
+     "draws": 201,
+     "ownedPct": 60,
+     "refundCoins": 2175
+    },
+    "365": {
+     "draws": 714,
+     "ownedPct": 87.9,
+     "refundCoins": 13666
+    }
+   },
+   "firstLegendaryDayP50": 3,
+   "firstMythicWithin365": 0.465,
+   "maxDrawsOneDayP90": 5
+  },
+  {
+   "persona": "t240",
+   "perDay": 424,
+   "start": "saver10k",
+   "limit": null,
+   "at": {
+    "1": {
+     "draws": 42,
+     "ownedPct": 19.3,
+     "refundCoins": 129
+    },
+    "7": {
+     "draws": 52,
+     "ownedPct": 23.3,
+     "refundCoins": 195
+    },
+    "30": {
+     "draws": 93,
+     "ownedPct": 36.9,
+     "refundCoins": 567
+    },
+    "90": {
+     "draws": 201,
+     "ownedPct": 60,
+     "refundCoins": 2175
+    },
+    "365": {
+     "draws": 714,
+     "ownedPct": 87.9,
+     "refundCoins": 13666
+    }
+   },
+   "firstLegendaryDayP50": 1,
+   "firstMythicWithin365": 0.465,
+   "maxDrawsOneDayP90": 42
+  },
+  {
+   "persona": "t240",
+   "perDay": 424,
+   "start": "saver50k",
+   "limit": 5,
+   "at": {
+    "1": {
+     "draws": 5,
+     "ownedPct": 2.6,
+     "refundCoins": 1
+    },
+    "7": {
+     "draws": 35,
+     "ownedPct": 16.5,
+     "refundCoins": 92
+    },
+    "30": {
+     "draws": 150,
+     "ownedPct": 50.9,
+     "refundCoins": 1331
+    },
+    "90": {
+     "draws": 375,
+     "ownedPct": 76.8,
+     "refundCoins": 5730
+    },
+    "365": {
+     "draws": 891,
+     "ownedPct": 90,
+     "refundCoins": 18002
+    }
+   },
+   "firstLegendaryDayP50": 3,
+   "firstMythicWithin365": 0.45,
+   "maxDrawsOneDayP90": 5
+  },
+  {
+   "persona": "t240",
+   "perDay": 424,
+   "start": "saver50k",
+   "limit": null,
+   "at": {
+    "1": {
+     "draws": 211,
+     "ownedPct": 61.2,
+     "refundCoins": 2356
+    },
+    "7": {
+     "draws": 222,
+     "ownedPct": 62.7,
+     "refundCoins": 2561
+    },
+    "30": {
+     "draws": 264,
+     "ownedPct": 67.8,
+     "refundCoins": 3379
+    },
+    "90": {
+     "draws": 375,
+     "ownedPct": 76.8,
+     "refundCoins": 5730
+    },
+    "365": {
+     "draws": 891,
+     "ownedPct": 90,
+     "refundCoins": 18000
+    }
+   },
+   "firstLegendaryDayP50": 1,
+   "firstMythicWithin365": 0.45,
+   "maxDrawsOneDayP90": 211
+  },
+  {
+   "persona": "new",
+   "perDay": 78,
+   "start": "new",
+   "limit": 5,
+   "at": {
+    "1": {
+     "draws": 1,
+     "ownedPct": 0.5,
+     "refundCoins": 0
+    },
+    "7": {
+     "draws": 2,
+     "ownedPct": 1.1,
+     "refundCoins": 0
+    },
+    "30": {
+     "draws": 10,
+     "ownedPct": 5.1,
+     "refundCoins": 7
+    },
+    "90": {
+     "draws": 28,
+     "ownedPct": 13.7,
+     "refundCoins": 62
+    },
+    "365": {
+     "draws": 117,
+     "ownedPct": 43.3,
+     "refundCoins": 871
+    }
+   },
+   "firstLegendaryDayP50": 43,
+   "firstMythicWithin365": 0.08,
+   "maxDrawsOneDayP90": 1
+  },
+  {
+   "persona": "new",
+   "perDay": 78,
+   "start": "new",
+   "limit": null,
+   "at": {
+    "1": {
+     "draws": 1,
+     "ownedPct": 0.5,
+     "refundCoins": 0
+    },
+    "7": {
+     "draws": 2,
+     "ownedPct": 1.1,
+     "refundCoins": 0
+    },
+    "30": {
+     "draws": 10,
+     "ownedPct": 5.1,
+     "refundCoins": 7
+    },
+    "90": {
+     "draws": 28,
+     "ownedPct": 13.7,
+     "refundCoins": 62
+    },
+    "365": {
+     "draws": 117,
+     "ownedPct": 43.3,
+     "refundCoins": 871
+    }
+   },
+   "firstLegendaryDayP50": 43,
+   "firstMythicWithin365": 0.08,
+   "maxDrawsOneDayP90": 1
+  },
+  {
+   "persona": "guest",
+   "perDay": 76,
+   "start": "new",
+   "limit": 5,
+   "at": {
+    "1": {
+     "draws": 1,
+     "ownedPct": 0.5,
+     "refundCoins": 0
+    },
+    "7": {
+     "draws": 2,
+     "ownedPct": 1.1,
+     "refundCoins": 0
+    },
+    "30": {
+     "draws": 9,
+     "ownedPct": 4.7,
+     "refundCoins": 6
+    },
+    "90": {
+     "draws": 28,
+     "ownedPct": 13.5,
+     "refundCoins": 60
+    },
+    "365": {
+     "draws": 115,
+     "ownedPct": 42.8,
+     "refundCoins": 843
+    }
+   },
+   "firstLegendaryDayP50": 43,
+   "firstMythicWithin365": 0.08,
+   "maxDrawsOneDayP90": 1
+  },
+  {
+   "persona": "guest",
+   "perDay": 76,
+   "start": "new",
+   "limit": null,
+   "at": {
+    "1": {
+     "draws": 1,
+     "ownedPct": 0.5,
+     "refundCoins": 0
+    },
+    "7": {
+     "draws": 2,
+     "ownedPct": 1.1,
+     "refundCoins": 0
+    },
+    "30": {
+     "draws": 9,
+     "ownedPct": 4.7,
+     "refundCoins": 6
+    },
+    "90": {
+     "draws": 28,
+     "ownedPct": 13.5,
+     "refundCoins": 60
+    },
+    "365": {
+     "draws": 115,
+     "ownedPct": 42.8,
+     "refundCoins": 843
+    }
+   },
+   "firstLegendaryDayP50": 43,
+   "firstMythicWithin365": 0.08,
+   "maxDrawsOneDayP90": 1
+  }
+ ]
+}

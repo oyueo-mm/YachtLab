@@ -152,8 +152,8 @@ describe("SEC-10 뽑기 확률표 버전", () => {
     expect(odds.cost).toBe(DRAW_COST);
   });
   it("현재 확률표 버전 고정 — 확률·풀·비용이 바뀌면 이 값과 공지·승인 절차를 함께 갱신해야 한다", () => {
-    expect(drawOdds("standard").version).toBe("odds1-2deb022b"); // ITEM-2 등급 조정(풀 구성만 변경, 족보 확률·비용 불변; 이전 ITEM-1B odds1-91ec4c33)
-    expect(drawOdds("christmas-2026").version).toBe("odds1-93f62a52");
+    expect(drawOdds("standard").version).toBe("odds1-9d4862ca"); // 하루 횟수 제한 제거(2026-11-29; 확률·풀·비용 불변, 해시 본문에서 dailyLimit 제외; 이전 odds1-2deb022b, ITEM-2 등급 조정)
+    expect(drawOdds("christmas-2026").version).toBe("odds1-e56bc6b5");
   });
   it("서버 상태는 자기 확률표 버전을 알려 주고, 다른 버전으로 뽑으면 ODDS_CHANGED·차감 없음", () => {
     const { econ } = rich();
@@ -162,7 +162,7 @@ describe("SEC-10 뽑기 확률표 버전", () => {
     expect(econ.draw(U, "standard", "req-draw-odd1", T0, { oddsVersion: "odds1-00000000" })).toMatchObject({ ok: false, code: "ODDS_CHANGED" });
     expect(econ.draw(U, "standard", "req-draw-cost", T0, { expectedPrice: DRAW_COST + 1 })).toMatchObject({ ok: false, code: "PRICE_CHANGED" });
     expect(econ.snapshot(U, T0).wallet).toEqual(before);
-    expect(econ.drawStatus(T0).remaining).toBe(5);
+    expect(econ.drawStatus(T0)).not.toHaveProperty("remaining");
     const ok = econ.draw(U, "standard", "req-draw-good", T0, { oddsVersion: drawOdds("standard").version, expectedPrice: DRAW_COST, configVersion: ECONOMY.version });
     expect(ok.ok).toBe(true);
     expect(econ.verify().ok).toBe(true);

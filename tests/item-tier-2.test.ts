@@ -98,8 +98,8 @@ describe("ITEM-2 등급 조정 (주사위·보드판 5종)", () => {
     for (const id of ["board.aurora", "dice.abyss", "dice.sakura", "board.sakura"]) expect([...mythic, ...legendary], id).not.toContain(id);
     expect([legendary.length, mythic.length]).toEqual([28, 12]);
     expect(DRAW_COST).toBe(250);
-    expect(drawOdds("standard").version).toBe("odds1-2deb022b");
-    expect(drawOdds("christmas-2026").version).toBe("odds1-93f62a52");
+    expect(drawOdds("standard").version).toBe("odds1-9d4862ca");
+    expect(drawOdds("christmas-2026").version).toBe("odds1-e56bc6b5");
   });
 
   it("신화는 코인·보석 선택(D-035)이 원칙이고, 기존 보석 전용 한정인 보드판 오로라만 예외로 판매 수단을 유지한다", () => {
