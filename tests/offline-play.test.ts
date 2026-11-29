@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
-import { available, type Action } from "../src/engine";
+import { available, createGame, total, transition, type Action } from "../src/engine";
 import { createGameFor, transitionMulti } from "../src/multi-engine";
 import { OFFLINE } from "../src/economy/live/offline";
 import { ECONOMY } from "../src/economy/live/config";
@@ -82,6 +82,40 @@ describe("오프라인 경기 재검증", () => {
   });
 });
 
+describe("오프라인 경기 자리·엔진", () => {
+  it("AI 대전의 기기 주인 자리(seat)로 점수·승리를 판정하고, 잘못된 자리는 거부한다", () => {
+    const actions = transcript(4242, 2);
+    const s0 = replayOffline(4242, { ticketId: "x", mode: "ai", players: 2, actions, seat: 0 });
+    const s1 = replayOffline(4242, { ticketId: "x", mode: "ai", players: 2, actions, seat: 1 });
+    expect(s0.ok && s1.ok).toBe(true);
+    let g = createGameFor(2, 4242);
+    for (const a of actions) g = transitionMulti(g, a);
+    if (s0.ok && s1.ok) {
+      expect(s0.score).toBe(total(g.cards[0]));
+      expect(s1.score).toBe(total(g.cards[1]));
+      expect(s0.won).toBe(g.winners.length === 1 && g.winners[0] === 0);
+      expect(s1.won).toBe(g.winners.length === 1 && g.winners[0] === 1);
+    }
+    expect(replayOffline(4242, { ticketId: "x", mode: "ai", players: 2, actions, seat: 2 })).toMatchObject({ ok: false });
+  });
+  it("로컬 AI 대국 엔진(createGame(seed, true))과 서버 재생 엔진이 같은 주사위를 낸다", () => {
+    for (const seed of [1, 99, 0xfffffffe]) {
+      let a = createGame(seed, true);
+      let b = createGameFor(2, seed);
+      while (!a.done) {
+        a = transition(a, { type: "roll" });
+        b = transitionMulti(b, { type: "roll" });
+        expect(b.dice.map((d) => d.value)).toEqual(a.dice.map((d) => d.value));
+        const c = available(a.cards[a.player])[0];
+        a = transition(a, { type: "score", category: c });
+        b = transitionMulti(b, { type: "score", category: c });
+      }
+      expect(b.done).toBe(true);
+      expect(b.cards).toEqual(a.cards);
+    }
+  });
+});
+
 describe("티켓·보상", () => {
   it("발급 상한, 1회 사용, 만료", () => {
     const { q, econ, t } = setup();
@@ -128,6 +162,22 @@ describe("티켓·보상", () => {
     }
     expect(econ.verify().ok).toBe(true);
     void ECONOMY;
+  });
+  it("같은 티켓 id는 한도 초과 경기라도 지갑 상태를 한 번만 바꾼다(연결 지갑 경합 대비)", () => {
+    const { econ } = setup();
+    for (let i = 0; i < OFFLINE.dailyCap; i++) econ.applyOffline(U, { matchId: "t_cap" + i, mode: "solo", won: false, endedAt: T0 }, T0);
+    const before = econ.snapshot(U, T0 + 1);
+    const a = econ.applyOffline(U, { matchId: "t_over", mode: "ai", won: true, endedAt: T0 }, T0 + 2);
+    expect(a.reason).toBe("offline-cap");
+    const mid = econ.snapshot(U, T0 + 3);
+    const b = econ.applyOffline(U, { matchId: "t_over", mode: "ai", won: true, endedAt: T0 }, T0 + 4);
+    expect(b).toMatchObject({ reason: "duplicate", grants: [] });
+    expect(econ.snapshot(U, T0 + 5).state).toEqual(mid.state);
+    const c = econ.applyOffline(U, { matchId: "t_cap0", mode: "solo", won: false, endedAt: T0 }, T0 + 6);
+    expect(c.reason).toBe("duplicate");
+    expect(econ.balance()).toEqual(mid.wallet);
+    expect(before.wallet).toEqual(mid.wallet);
+    expect(econ.verify().ok).toBe(true);
   });
   it("게스트 지갑(GW-P3): 오프라인 경기는 같은 지갑에 쌓이고 신규 보상은 없음, 연결 후에는 거부", () => {
     const w = new GuestWalletStore(sql(), "g_" + "c".repeat(22));

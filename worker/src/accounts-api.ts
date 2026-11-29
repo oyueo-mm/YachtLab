@@ -125,7 +125,7 @@ export interface GuestApi {
   beginMerge?(guestId: string, userId: string): Promise<{ ok: true; payload: GuestMergePayload; state: string } | { ok: false; code: string; message: string }>;
   finishMerge?(guestId: string, userId: string): Promise<{ ok: boolean }>;
   cancelMerge?(guestId: string, userId: string): Promise<void>;
-  offlineTickets?(guestId: string): Promise<OfflineReply>;
+  offlineTickets?(guestId: string, allowNew?: boolean): Promise<OfflineReply>;
   submitOffline?(guestId: string, sub: OfflineSubmission): Promise<OfflineReply>;
 }
 export type OfflineReply = ({ ok: true } & Record<string, unknown>) | { ok: false; code: string; message: string };
@@ -161,6 +161,9 @@ const CS_HASH = /^[A-Za-z0-9_-]{43}$/;
 export const MAX_IMPORT_BODY = 160_000;
 /** OFFLINE-I: one submitted offline game (≤ 600 small actions). */
 export const OFFLINE_BODY = 64_000;
+/** New guest wallets created by a ticket request (no match yet): per client and for the whole service. */
+const GUEST_NEW_PER_MINUTE = 2;
+const GUEST_NEW_ALL_PER_MINUTE = 30;
 
 type Reply = (status: number, body: unknown) => Response;
 
@@ -317,9 +320,9 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
     if (!b.offlineRewards) return fail(404, "OFFLINE_OFF", "오프라인 보상은 아직 준비 중이에요.");
     if (await b.limited("offline:" + client, 60)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
     const input = await body(request, OFFLINE_BODY);
-    const sub = { ticketId: input.ticketId, mode: input.mode, players: input.players, actions: input.actions };
+    const sub = { ticketId: input.ticketId, mode: input.mode, players: input.players, actions: input.actions, seat: input.seat };
     const done = (r: OfflineReply) => {
-      if (!r.ok) return fail(r.code === "OFFLINE_OFF" || r.code === "NO_ACCOUNT" ? 404 : r.code === "DUPLICATE" || r.code === "GUEST_LINKED" ? 409 : r.code === "EXPIRED" ? 410 : r.code === "SUSPENDED" ? 403 : 400, r.code, r.message);
+      if (!r.ok) return fail(r.code === "OFFLINE_OFF" || r.code === "NO_ACCOUNT" ? 404 : r.code === "DUPLICATE" || r.code === "GUEST_LINKED" || r.code === "GUEST_MERGING" ? 409 : r.code === "EXPIRED" ? 410 : r.code === "SUSPENDED" ? 403 : 400, r.code, r.message);
       const { ok: _ok, ...rest } = r;
       return reply(200, rest);
     };
@@ -335,7 +338,12 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
     if (!guestId) return fail(400, "INVALID", "게스트 정보가 올바르지 않아요.");
     const g = b.guest(guestId);
     if (!g.offlineTickets || !g.submitOffline) return fail(404, "OFFLINE_OFF", "오프라인 보상은 아직 준비 중이에요.");
-    return done(path === "/api/play/tickets" ? await g.offlineTickets(guestId) : await g.submitOffline(guestId, sub));
+    if (path === "/api/play/submit") return done(await g.submitOffline(guestId, sub));
+    const first = await g.offlineTickets(guestId);
+    if (first.ok || first.code !== "NEW_WALLET") return done(first);
+    // re-verification N-1: a key with no wallet costs storage — a small budget per client and for the whole service
+    if ((await b.limited("guest-new:" + client, GUEST_NEW_PER_MINUTE)) || (await b.limited("guest-new:all", GUEST_NEW_ALL_PER_MINUTE))) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
+    return done(await g.offlineTickets(guestId, true));
   }
 
   /* ---------------- signed-in routes ---------------- */

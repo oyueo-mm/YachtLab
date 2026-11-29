@@ -65,9 +65,9 @@ const limit = (min, max) => (v) => /^[1-9][0-9]{0,9}$/.test(v) && Number(v) >= m
  */
 export const AUTO_VARS = {
   ECONOMY: flag("on", "off"), DICE_DRAW: flag("on", "off"), RETENTION: flag("on", "off"), DAILY: flag("on", "off"),
+  GUEST_WALLET: flag("on", "off"), OFFLINE_REWARDS: flag("on", "off"),
   ADMIN_WRITES: flag("on", "off"), FEEDBACK_BOARD: flag("on", "off"), MAILBOX: flag("on", "off"), NOTICES: flag("on", "off"),
   SOCIAL_V2: flag("on", "off"), SERVER_AI: flag("on", "off"), ECONOMY_QUOTE: flag("required", "off"),
-  GUEST_WALLET: flag("on", "off"), OFFLINE_REWARDS: flag("on", "off"),
   ADMIN_REWARD_POLICY: (v) => /^[A-Za-z0-9._-]{1,40}$/.test(v),
   TURN_TIMEOUT_MS: limit(15_000, 300_000), MAX_ROOMS: limit(1, 100), DAILY_ROOM_LIMIT: limit(1, 600), DAILY_AI_LIMIT: limit(1, 200),
   DAILY_PARTICIPANT_LIMIT: limit(1, 1_000), DAILY_PRACTICE_PER_DAY: limit(1, 10), CREATE_PER_MINUTE: limit(1, 10), JOIN_PER_MINUTE: limit(1, 60),

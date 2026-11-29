@@ -330,7 +330,7 @@ export function TopBar({ route, server, profile, navigate, openSettings }: {
           </button>
         ))}
         <FriendsButton open={friendsOpen} current={route === "friends"} signedIn={profile.signedIn} onOpen={() => setFriendsOpen(true)} />
-        {profile.signedIn && <div className="top-wallet" aria-label="보유 재화">
+        {(profile.signedIn || profile.guestWallet) && <div className="top-wallet" aria-label={profile.guestWallet ? "게스트 보유 재화" : "보유 재화"}>
           {([{ label: "코인", value: wallet?.coins, Icon: Coins, kind: "coin" }, { label: "보석", value: wallet?.gems, Icon: Gem, kind: "gem" }]).map(({ label, value, Icon, kind }) => (
             <span key={kind} className={kind} role="group" title={`${label} ${value?.toLocaleString() ?? "–"}`} aria-label={`${label} ${value?.toLocaleString() ?? "–"}`}>
               <Icon size={15} aria-hidden="true" />

@@ -64,8 +64,8 @@ export const POLICY_VARS = {
   MAILBOX: (v) => v === "on",
   ADMIN_WRITES: (v) => v === "on",
   ADMIN_REWARD_POLICY: (v) => (v ?? "").trim() !== "",
-  GUEST_WALLET: (v) => v === "on", // D-219: server guest wallets receive match rewards (PR #165)
-  OFFLINE_REWARDS: (v) => v === "on", // D-219: verified offline play pays rewards (PR #165)
+  GUEST_WALLET: (v) => v === "on", // guest wallet earning, shop and link (D-198; GW-P3@1)
+  OFFLINE_REWARDS: (v) => v === "on", // verified offline play rewards (D-233; OFF-O2@1)
 };
 
 /** Stable JSON: sorted keys, Sets/Maps as sorted arrays, functions and classes dropped. */

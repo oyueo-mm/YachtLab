@@ -34,6 +34,8 @@ import { announceScore, clearScoreFx } from "./score-fx";
 import { equippedBoard, useOwnLook } from "./play/own-look";
 import { BoardFx, SynergyFx } from "./play/BoardFx";
 import { diceLookOf, diceMaterialOf, useBoardTheme } from "./play/Looks";
+import { onlineServerUrl } from "./online/client";
+import { offlineRewardsOn, outcomeText, submitOfflineGame, takeTicket, type HeldTicket, type OfflineOutcome } from "./offline/rewards";
 
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const asPlayers = (names: string[]) => names.map((name) => ({ type: "human" as const, name }));
@@ -59,7 +61,10 @@ export default function LocalGame({
 }) {
   const [names, setNames] = useState(() => orderPlayers(inputNames, order));
   const count = names.length;
-  const [state, setState] = useState<MultiGame>(() => createMultiGame(count, newSeed()));
+  // OFFLINE-I: a server ticket seeds the game when one is at hand (one device, one wallet; paid after verification)
+  const ticket = useRef<HeldTicket | null>(null);
+  const [offline, setOffline] = useState<OfflineOutcome | null>(null);
+  const [state, setState] = useState<MultiGame>(() => { ticket.current = takeTicket(onlineServerUrl()); return createMultiGame(count, ticket.current?.seed ?? newSeed()); });
   const [error, setError] = useState("");
   const [viewReplay, setViewReplay] = useState<MultiReplay | null>(null);
   // UI-1: every column by default (the sheet pins the current player and scrolls when it can't fit).
@@ -105,7 +110,15 @@ export default function LocalGame({
       record.current = next;
       setState(next.finalState);
       if (action.type === "roll") setRollEvent((n) => n + 1);
-      if (next.finalState.done && !state.done) void saveMultiReplay(next).catch((e) => setError("기보 자동 저장 실패: " + (e instanceof Error ? e.message : String(e))));
+      if (next.finalState.done && !state.done) {
+        void saveMultiReplay(next).catch((e) => setError("기보 자동 저장 실패: " + (e instanceof Error ? e.message : String(e))));
+        const held = ticket.current;
+        ticket.current = null;
+        if (held) {
+          setOffline({ status: "queued" });
+          void submitOfflineGame(onlineServerUrl(), held, { mode: "local", players: next.finalState.cards.length, actions: next.actions }).then(setOffline);
+        } else if (offlineRewardsOn()) setOffline({ status: "none" });
+      }
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -115,7 +128,9 @@ export default function LocalGame({
   const restart = () => {
     clearScoreFx();
     const seats = orderPlayers(inputNames, order);
-    const fresh = createMultiGame(seats.length, newSeed());
+    ticket.current = takeTicket(onlineServerUrl());
+    setOffline(null);
+    const fresh = createMultiGame(seats.length, ticket.current?.seed ?? newSeed());
     record.current = newMultiReplay(fresh, asPlayers(seats), "사람 vs 사람");
     setNames(seats);
     setState(fresh);
@@ -223,6 +238,7 @@ export default function LocalGame({
               <QuickPicks values={state.dice.map((d) => d.value)} card={state.cards[state.player]} rolls={state.rolls} canScore={canAct && !state.done} onScore={recordScore} />
               {keys.label && <p className="kbd-pick" role="status">{keys.label}</p>}
             </div>
+            {state.done && offline && <p className="offline-reward" role="status">{outcomeText(offline)}</p>}
             {state.done && resultInput && (
               <MatchResultPanel key={record.current!.metadata.id} waiting={!!celebration} input={resultInput}
                 {...(state.winners.length === 1 ? winEffect(look, record.current!.metadata.id) : null)}

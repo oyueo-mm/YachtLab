@@ -12,7 +12,8 @@ import { DRAW_COST, DRAW_DAILY_LIMIT, DUPLICATE_COINS } from "../economy/live/dr
 import { ACHIEVEMENTS, ECONOMY, QUESTS, SLOTS, TIERS, nextDayStart, nextWeekStart, type TierId } from "../economy/live/config";
 import { CATEGORIES, DEFAULT_LOADOUT, ITEMS, SINGLE_SLOTS, itemById, lookAt, priceOf, publicLook, sellableOn, slotPrice, upgradeCost, upgradeSupportedOn, type ItemCategory, type ItemDef, type Loadout } from "../economy/live/catalog";
 import { createAutosaver, type Autosaver, type AutosaveStatus } from "./shop/loadout-autosave";
-import { EconomyError, buy, buySlot, economy, rerollQuest, saveLoadout, signedIn, upgrade, type Snapshot } from "../identity/economy-client";
+import { EconomyError, buy, buySlot, economy, guestWallet, rerollQuest, saveLoadout, setGuestWallet, signedIn, upgrade, walletReady, type Snapshot } from "../identity/economy-client";
+import { serverFeatures } from "../online/client";
 import { PlayerTag, boardTheme } from "../play/Looks";
 import { DieIcon } from "../Dice";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
@@ -44,6 +45,19 @@ function useEconomy(server: string | null) {
   const seq = useRef(0);
   const shown = useRef(0);
   const begin = useCallback(() => ++seq.current, []);
+  // GUEST-I: whether this server keeps a guest wallet for a signed-out browser (features.guestWallet)
+  const [guestOn, setGuestOn] = useState(() => walletReady(server) && !signedIn());
+  useEffect(() => {
+    if (!server) return;
+    let alive = true;
+    void serverFeatures(server).then((f) => {
+      setGuestWallet(server, !!f.guestWallet);
+      if (alive) setGuestOn(!!f.guestWallet);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [server]);
   const commit = useCallback((n: number, s: Snapshot) => {
     if (n < shown.current) return false;
     shown.current = n;
@@ -51,7 +65,7 @@ function useEconomy(server: string | null) {
     return true;
   }, []);
   const load = useCallback(async (clearError = true) => {
-    if (!server || !signedIn()) return;
+    if (!server || !walletReady(server)) return;
     const n = begin();
     try {
       commit(n, await economy(server));
@@ -59,7 +73,7 @@ function useEconomy(server: string | null) {
     } catch (error) {
       if (clearError) setError(error instanceof Error ? error.message : String(error));
     }
-  }, [server, begin, commit]);
+  }, [server, begin, commit, guestOn]);
   useEffect(() => { void load(); }, [load]);
   /** Run one server action; the new snapshot replaces the old one. */
   const act = async (fn: () => Promise<Snapshot>, ok?: string) => {
@@ -83,7 +97,7 @@ function useEconomy(server: string | null) {
 function Gate({ server, go, children }: { server: string | null; go: Go; children: React.ReactNode }) {
   if (!server)
     return <p className="econ-note">온라인 서버에 연결되어 있지 않아요.</p>;
-  if (!signedIn())
+  if (!walletReady(server))
     return (
       <div className="econ-gate">
         <p>코인·보석·퀘스트·업적·아이템은 로그인한 회원의 서버 검증 경기로만 쌓여요.</p>
@@ -92,7 +106,46 @@ function Gate({ server, go, children }: { server: string | null; go: Go; childre
         </button>
       </div>
     );
-  return <>{children}</>;
+  return <>{guestWallet(server) && <GuestWalletNote server={server} go={go} />}{children}</>;
+}
+
+/**
+ * GUEST-I (OWNER 2026-11-29, D-192·D-194): what a guest wallet is, how long it is kept and when it can be lost — stated
+ * plainly, once per page, with the way to keep it (sign in). No pressure, no "missed" amounts.
+ */
+export function GuestWalletNote({ server, go }: { server: string | null; go: Go }) {
+  if (!guestWallet(server)) return null;
+  return (
+    <div className="econ-note guest-wallet-note" role="note">
+      <p><b>게스트 재화</b> · 로그인하지 않아도 서버가 확인한 온라인 경기 보상이 이 브라우저의 게스트 지갑에 쌓이고, 상점과 인벤토리를 그대로 쓸 수 있어요.</p>
+      <p>게스트 지갑은 이 브라우저에 저장된 열쇠로만 찾을 수 있어요. 브라우저 데이터를 지우거나 다른 기기·브라우저를 쓰면 다시 찾을 수 없고, 마지막 활동 후 180일이 지나면 삭제돼요. 로그인하면 지금까지 모은 재화·아이템·진행도를 계정에 보관하고 다른 기기에서도 이어서 즐길 수 있어요.</p>
+      <details className="guest-wallet-privacy">
+        <summary>게스트 지갑 개인정보 처리 안내</summary>
+        <GuestWalletPrivacy />
+      </details>
+      <button type="button" className="secondary" onClick={() => go("profile")}>로그인하고 계정에 보관하기</button>
+    </div>
+  );
+}
+
+/**
+ * The privacy notice of the guest wallet (retention policy R21; OWNER 2026-11-29: 180-day retention, tell users
+ * about retention and possible loss, reflect it in the privacy policy). Shown wherever the guest wallet is on, and
+ * the same text goes into the full privacy policy when that is published.
+ */
+export function GuestWalletPrivacy() {
+  return (
+    <dl className="guest-wallet-privacy-body">
+      <dt>저장하는 정보</dt>
+      <dd>이 브라우저에서 만든 무작위 게스트 키의 해시(가명 게스트 ID), 게스트 재화 잔액과 지급·사용 내역, 보유 아이템, 퀘스트 진행, 보상을 받은 경기 ID, 오프라인 경기 티켓, 같은 날 같은 상대 보상 상한을 위한 상대의 게스트 ID 또는 회원 ID(지난 날짜분은 다음 이용 때 지워지고, 이용이 없으면 지갑과 함께 삭제돼요). 계정에 연결하면 연결한 계정 ID도 저장해요. 이메일·이름·IP 주소는 게스트 지갑에 저장하지 않아요.</dd>
+      <dt>목적</dt>
+      <dd>로그인 전 재화 보관, 계정 연결, 중복 지급과 부정 획득 방지.</dd>
+      <dt>보존 기간</dt>
+      <dd>마지막 적립·사용 후 180일 동안 활동이 없으면 삭제해요(계정으로 옮기는 중에는 삭제하지 않아요). 계정에 연결하면 재화·아이템·늘린 슬롯을 계정으로 옮겨요(장착 조합은 계정의 것을 그대로 써요). 중복 지급을 막기 위한 지급·사용 내역, 경기 ID, 퀘스트 진행, 티켓과 연결한 계정 ID는 게스트 쪽에 남고, 연결한 계정을 탈퇴할 때 함께 삭제돼요. 게스트 기록을 계정으로 가져간 적이 있으면, 다른 계정이 같은 기록을 다시 가져가지 못하게 하는 연결 표시는 180일 삭제 뒤에도 그 계정을 탈퇴할 때까지 남아요.</dd>
+      <dt>유실 가능성</dt>
+      <dd>게스트 키는 이 브라우저에만 있어요. 브라우저 데이터를 지우거나 다른 기기·브라우저를 쓰면 게스트 재화를 다시 찾을 수 없고, 180일 동안 활동이 없으면 삭제돼요. 로그인하면 계정에 보관돼요.</dd>
+    </dl>
+  );
 }
 
 /**
@@ -307,7 +360,7 @@ const HUB_TITLE = { shop: "상점", draw: "뽑기", inventory: "인벤토리" } 
 export function ItemsPage({ server, go, route }: { server: string | null; go: Go; route: "shop" | "inventory" | "draw" }) {
   const economyState = useEconomy(server);
   const motion = motionLevel(useSettings());
-  const member = !!server && signedIn();
+  const member = walletReady(server);
   const shopTour = useCoach("shop", route === "shop");
   const drawTour = useCoach("draw", route === "draw");
   const inventoryTour = useCoach("inventory", route === "inventory" && member);
@@ -364,7 +417,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   const [notice, setNotice] = useState("");
   const [askLogin, setAskLogin] = useState<string | null>(null);
   const top = useRef<HTMLDivElement>(null);
-  const member = !!server && signedIn();
+  const member = walletReady(server);
   const owned = ownedMap(snap);
   const wallet = snap?.wallet ?? { coins: 0, gems: 0 };
   // Guests see the catalogue too (seasons by this device's clock until the server's time is known).
@@ -445,6 +498,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   if (!active) return null;
   return (
     <section className="shop-page" role="tabpanel" aria-label="상품">
+      {guestWallet(server) && <GuestWalletNote server={server} go={go} />}
       {!member && <p className="econ-note shop-guest-note">둘러보기와 미리보기는 로그인 없이 할 수 있어요. 구매·뽑기·강화·장착은 로그인 후 이용할 수 있어요.</p>}
       {browsing && (
         <PromoCarousel slides={promoSlides()} unavailable={(id) => { const i = itemById(id); return !i || preparing(i); }}

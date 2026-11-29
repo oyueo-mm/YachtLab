@@ -1,5 +1,6 @@
 import type { DrawPool, DrawReceipt, DrawStatus } from "../economy/live/draw";
 import { authHeader, session } from "./account-client";
+import { guest } from "./local";
 import type { Loadout, PublicLook, Slots } from "../economy/live/catalog";
 import type { QuestSlot } from "../economy/live/rewards";
 
@@ -26,8 +27,37 @@ export class EconomyError extends Error {
     super(message);
   }
 }
+/**
+ * GUEST-I (D-195, GW-P3@1): a signed-out player on a server with the guest wallet uses the same calls; they go to the
+ * guest routes with this browser's guest key in the request body (never the URL). The draw stays member-only.
+ */
+const GUEST_ROUTES: Record<string, string> = {
+  "/api/me/economy": "/api/guest/economy",
+  "/api/me/shop/buy": "/api/guest/shop/buy",
+  "/api/me/shop/upgrade": "/api/guest/shop/upgrade",
+  "/api/me/shop/slot": "/api/guest/shop/slot",
+  "/api/me/loadout": "/api/guest/loadout",
+  "/api/me/quests/reroll": "/api/guest/quests/reroll",
+};
+const guestServers = new Set<string>();
+/** The `account` of economy events and caches for the guest wallet (never a real account id: those start with "s1."). */
+export const GUEST_OWNER = "guest";
+/** Called with the server's `features.guestWallet` answer. */
+export function setGuestWallet(server: string, on: boolean) {
+  if (on) guestServers.add(server);
+  else guestServers.delete(server);
+}
+/** Signed out, on a server that keeps a guest wallet for this browser. */
+export const guestWallet = (server: string | null) => !!server && !session() && guestServers.has(server);
+/** Coins, items, quests and achievements can be shown and used (member, or guest wallet). */
+export const walletReady = (server: string | null) => !!server && (!!session() || guestServers.has(server));
+
 async function call<T>(server: string, path: string, body?: unknown, init: { keepalive?: boolean } = {}): Promise<T> {
-  const account = session();
+  const account = session() ?? (guestServers.has(server) && GUEST_ROUTES[path] ? GUEST_OWNER : null);
+  if (account === GUEST_OWNER) {
+    path = GUEST_ROUTES[path];
+    body = { ...((body as Record<string, unknown> | undefined) ?? {}), guestKey: guest().key };
+  }
   let res: Response;
   try {
     res = await fetch(server + path, {
@@ -41,7 +71,7 @@ async function call<T>(server: string, path: string, body?: unknown, init: { kee
   }
   const data = (await res.json().catch(() => null)) as (T & { error?: { code: string; message: string } }) | null;
   if (!res.ok || !data) throw new EconomyError(data?.error?.code ?? "SERVER", data?.error?.message ?? "요청을 처리하지 못했어요.");
-  if (body !== undefined && account && account === session() && "snapshot" in data) {
+  if (body !== undefined && account && account === (session() ?? (guestServers.has(server) ? GUEST_OWNER : null)) && "snapshot" in data) {
     window.dispatchEvent(new CustomEvent("yachtlab-economy", { detail: { account, server, snapshot: data.snapshot } }));
   }
   return data;

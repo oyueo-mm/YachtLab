@@ -8,7 +8,7 @@
         "status": "proposed",
         "date": "2026-11-29",
         "by": "claude",
-        "ref": "Proposed by Claude (D-219): split of the economy policy aacb0d5bb506 (PR #160) into rewards / draw / catalog with the same content at main a3e15a6. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint. Includes the offline-play amounts of PR #165, which pay only once OFFLINE_REWARDS is approved and on"
+        "ref": "Proposed by Claude (D-219): split of the owner-approved economy policy aacb0d5bb506 (PR #160) / 9c31e2613d9b (PR #170, D-231) into rewards / draw / catalog with the same content at main a3e15a6. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint. Includes the offline-play amounts of PR #165, which pay only once OFFLINE_REWARDS is approved and on"
       }
     ],
     "draw": [
@@ -17,7 +17,7 @@
         "status": "proposed",
         "date": "2026-11-29",
         "by": "claude",
-        "ref": "Proposed by Claude (D-219): split of the economy policy aacb0d5bb506 (PR #160) into rewards / draw / catalog with the same content at main a3e15a6. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint"
+        "ref": "Proposed by Claude (D-219): split of the owner-approved economy policy aacb0d5bb506 (PR #160) / 9c31e2613d9b (PR #170, D-231) into rewards / draw / catalog with the same content at main a3e15a6. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint"
       }
     ],
     "grants": [
@@ -61,6 +61,13 @@
         "date": "2026-11-29",
         "by": "owner",
         "ref": "ITEM-1B tier reassignment of 32 items, option A: prices and upgrade costs follow the new tiers, ownership and levels kept, no charge or refund, draw hand odds and cost unchanged (owner message 2026-11-28T21:14:53Z, project thread cmsg_012b5mPN1bhJJ1JNbsYDmRxeVUq18f2v4pwN4RfSLWSvk6; D-155, PR #160)"
+      },
+      {
+        "fingerprint": "9c31e2613d9bfa85ea09d4329bae1dd43901f00c322f2614bfc9c1b4b292cd0a",
+        "status": "approved",
+        "date": "2026-11-29",
+        "by": "owner",
+        "ref": "Owner adopted guest wallet GW-P3@1 and offline rewards OFF-O2@1 with 180-day guest wallet retention (owner message cmsg_012b5mPN1bhJJ1JNbsYDmRxe9QfmbypkfEaNgkVykEPd6i, 2026-11-29T04:33:53Z; D-231, D-192). Activation only after the independent verification of tickets, replay, farming, duplicate payout, wallet theft, account link and ledger integrity passes. Same live economy plus the offline amounts (src/economy/live/offline.ts: AI 4 + win 1, solo 3, local 3, 10 a day) now in the fingerprint"
       }
     ]
   },
@@ -92,7 +99,21 @@
     "MAILBOX": [],
     "ADMIN_WRITES": [],
     "ADMIN_REWARD_POLICY": [],
-    "GUEST_WALLET": [],
-    "OFFLINE_REWARDS": []
+    "GUEST_WALLET": [
+      {
+        "value": "on",
+        "date": "2026-11-29",
+        "by": "owner",
+        "ref": "Owner adopted guest wallet GW-P3@1 and offline rewards OFF-O2@1 with 180-day guest wallet retention (owner message cmsg_012b5mPN1bhJJ1JNbsYDmRxe9QfmbypkfEaNgkVykEPd6i, 2026-11-29T04:33:53Z; D-231, D-192). Activation only after the independent verification of tickets, replay, farming, duplicate payout, wallet theft, account link and ledger integrity passes"
+      }
+    ],
+    "OFFLINE_REWARDS": [
+      {
+        "value": "on",
+        "date": "2026-11-29",
+        "by": "owner",
+        "ref": "Owner adopted guest wallet GW-P3@1 and offline rewards OFF-O2@1 with 180-day guest wallet retention (owner message cmsg_012b5mPN1bhJJ1JNbsYDmRxe9QfmbypkfEaNgkVykEPd6i, 2026-11-29T04:33:53Z; D-231, D-192). Activation only after the independent verification of tickets, replay, farming, duplicate payout, wallet theft, account link and ledger integrity passes"
+      }
+    ]
   }
 }

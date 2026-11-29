@@ -1,4 +1,5 @@
 import { sha256 } from "./oidc";
+import { DEFAULT_SLOTS } from "../../src/economy/live/catalog";
 import type { MatchRecord } from "../../src/identity/records";
 import type { RewardInput } from "../../src/economy/live/rewards";
 import { EconomyStore, type EconSql, type GuestMergePayload, type MatchEconomyResult } from "./economy";
@@ -37,6 +38,10 @@ export const GUEST_WALLET_POLICY = {
   welcomeOnGuest: false as boolean,
   /** Proposed inactivity retention for unlinked guest wallets (needs owner approval before any deletion runs). */
   retentionDays: 180,
+  /** Tickets for a wallet created by a ticket request (PR #165 re-verification N-1: unauthenticated keys stay cheap). */
+  firstTickets: 3,
+  /** A merge left frozen this long (crash, deleted account) is settled by the next match delivery (re-verification L-C). */
+  mergeStaleMs: 10 * 60_000,
 } as const;
 
 /** A guest id: "g_" + 22 characters of SHA-256("yachtlab-guest:" + device key), base64url (src/identity/local.ts). */
@@ -65,7 +70,7 @@ export class GuestWalletStore {
   init() {
     this.econ.init();
     this.sql.exec(
-      "CREATE TABLE IF NOT EXISTS guest_wallet (id INTEGER PRIMARY KEY CHECK (id = 1), state TEXT NOT NULL, user_id TEXT, created_at INTEGER NOT NULL, active_at INTEGER NOT NULL, merged_at INTEGER)",
+      "CREATE TABLE IF NOT EXISTS guest_wallet (id INTEGER PRIMARY KEY CHECK (id = 1), state TEXT NOT NULL, user_id TEXT, created_at INTEGER NOT NULL, active_at INTEGER NOT NULL, merged_at INTEGER, merging_at INTEGER)",
     );
     this.sql.exec("CREATE TABLE IF NOT EXISTS guest_matches (match_id TEXT PRIMARY KEY, at INTEGER NOT NULL)");
     this.tickets.init();
@@ -121,13 +126,18 @@ export class GuestWalletStore {
     });
   }
 
-  /** OFFLINE-I: tickets for offline play (open wallets only; a closed wallet gets none). */
+  /** OFFLINE-I: tickets for offline play (open wallets only; a closed wallet gets none). A wallet created by this call starts with `FIRST_TICKETS`. */
   offlineTickets(now: number): Ticket[] {
     if (!this.writable()) return [];
     return this.sql.transaction(() => {
+      const fresh = !this.info();
       this.open(now);
-      return this.tickets.issue(now);
+      return this.tickets.issue(now, undefined, fresh ? GUEST_WALLET_POLICY.firstTickets : undefined);
     });
+  }
+  /** Whether the wallet row exists (it is created by the first reward or the first ticket request). */
+  exists(): boolean {
+    return !!this.info();
   }
   /** OFFLINE-I: a verified offline match into this wallet (same ledger, own daily cap). */
   submitOffline(sub: OfflineSubmission, now: number): OfflineResult {
@@ -155,7 +165,10 @@ export class GuestWalletStore {
       if (w.state !== "open" && w.userId !== userId) return { ok: false, code: "TAKEN", message: "이 기기의 게스트 재화는 이미 다른 계정에 연결됐어요." };
       const check = this.econ.verify();
       if (!check.ok) return { ok: false, code: "LEDGER", message: "게스트 원장을 확인하지 못했어요. 잠시 후 다시 시도해 주세요." };
-      if (w.state === "open") this.sql.exec("UPDATE guest_wallet SET state = 'merging', user_id = ? WHERE id = 1", userId);
+      // nothing to move (no coins, gems or items — e.g. tickets only, or only forfeits): not a link, the account keeps its one link (N-2)
+      const out = this.econ.exportForMerge();
+      if (w.state === "open" && out.coins === 0 && out.gems === 0 && out.items.length === 0 && out.slots.emote <= DEFAULT_SLOTS.emote && out.slots.chat <= DEFAULT_SLOTS.chat) return { ok: false, code: "EMPTY", message: "연결할 게스트 재화가 없어요." };
+      if (w.state === "open") this.sql.exec("UPDATE guest_wallet SET state = 'merging', user_id = ?, merging_at = ? WHERE id = 1", userId, now);
       return { ok: true, payload: w.state === "merged" ? { ...this.econ.exportForMerge(), coins: 0, gems: 0, items: [] } : this.econ.exportForMerge(), state: w.state === "merged" ? "merged" : "merging" };
     });
   }
@@ -169,6 +182,9 @@ export class GuestWalletStore {
       this.sql.exec("UPDATE guest_wallet SET state = 'merged', merged_at = ? WHERE id = 1", now);
       return { ok: true };
     });
+  }
+  mergingSince(): number | null {
+    return this.sql.exec<{ merging_at: number | null }>("SELECT merging_at FROM guest_wallet WHERE id = 1").toArray()[0]?.merging_at ?? null;
   }
   /** The account refused the payload: reopen (only the account that froze it). */
   cancelMerge(userId: string) {
