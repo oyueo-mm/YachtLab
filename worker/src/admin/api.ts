@@ -646,6 +646,11 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
       if (verb === "approve") {
         const a = await b.admin.op<{ kind: ActionKind; created_by: string; created_at: number; payload: unknown; preview: unknown; status: string } | null>("action", id);
         // ADMIN-3: a bulk grant or a code with a large / unlimited total needs the total issuance typed back
+        // a bulk campaign drafted before ADMIN-3 has no confirmed recipient count or total check: draft it again (PR #239 L-1)
+        if (a && a.status === "pending" && a.kind === "reward.campaign" && isBulkReward(a.payload as RewardPayload) && (a.payload as RewardPayload).recipientCap === undefined) {
+          await audit("action.approve", "refused", id, { code: "REDRAFT" });
+          return fail(409, "REDRAFT", "이전 규칙으로 만든 대량 지급 초안이에요. 취소하고 다시 작성해 주세요(총 발행량 확인 필요).");
+        }
         const issuance = a && a.status === "pending" ? issuanceConfirmation(a) : null;
         if (issuance && !issuanceMatches(issuance, input.confirmIssuance)) {
           await audit("action.approve", "refused", id, { code: "CONFIRM_ISSUANCE" });

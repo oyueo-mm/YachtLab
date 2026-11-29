@@ -739,12 +739,14 @@ export class AdminCore {
     const coins = Number(r.coins ?? 0), gems = Number(r.gems ?? 0);
     const startsAt = Number(r.startsAt ?? now), endsAt = Number(r.endsAt);
     // ADMIN-3: maxTotal "unlimited" (stored as 0) = no total limit; perAccount defaults to 1
-    const maxTotal = r.maxTotal === "unlimited" || r.maxTotal === null ? 0 : Number(r.maxTotal), perAccount = Number(r.perAccount ?? 1);
+    // only an explicit "unlimited" means no limit (an empty or 0 total is refused, PR #239 verification L-3)
+    const unlimited = r.maxTotal === "unlimited";
+    const maxTotal = unlimited ? 0 : r.maxTotal === "" || r.maxTotal === null || r.maxTotal === undefined ? NaN : Number(r.maxTotal), perAccount = Number(r.perAccount ?? 1);
     const joinedBefore = r.joinedBefore === undefined || r.joinedBefore === null || r.joinedBefore === "" ? null : Number(r.joinedBefore);
     if (title.length < 2) return fail("INVALID", "코드 이름을 입력해 주세요.");
     if (!Number.isInteger(coins) || !Number.isInteger(gems) || coins < 0 || gems < 0 || coins + gems === 0 || coins > GRANT_CAPS["redeem-code"].coins || gems > GRANT_CAPS["redeem-code"].gems) return fail("INVALID", `보상량이 올바르지 않아요(1회 상한 코인 ${GRANT_CAPS["redeem-code"].coins}·보석 ${GRANT_CAPS["redeem-code"].gems}).`);
     if (!Number.isFinite(startsAt) || !Number.isFinite(endsAt) || endsAt <= startsAt || endsAt > now + ADMIN_LIMITS.maxExpiryMs) return fail("INVALID", "사용 기간이 올바르지 않아요(최대 90일).");
-    if (!Number.isInteger(maxTotal) || maxTotal < 0 || maxTotal > ADMIN_LIMITS.codeMaxTotal) return fail("INVALID", `전체 사용 횟수는 1~${ADMIN_LIMITS.codeMaxTotal.toLocaleString()}회 또는 무제한이에요.`);
+    if (!Number.isInteger(maxTotal) || (!unlimited && maxTotal < 1) || maxTotal > ADMIN_LIMITS.codeMaxTotal) return fail("INVALID", `전체 사용 횟수는 1~${ADMIN_LIMITS.codeMaxTotal.toLocaleString()}회 또는 무제한이에요.`);
     if (!Number.isInteger(perAccount) || perAccount < 1 || perAccount > ADMIN_LIMITS.codeMaxPerAccount) return fail("INVALID", "계정별 사용 횟수가 올바르지 않아요.");
     if (joinedBefore !== null && !Number.isFinite(joinedBefore)) return fail("INVALID", "가입일 조건이 올바르지 않아요.");
     const id = "cd_" + crypto.randomUUID().replace(/-/g, "").slice(0, 16);

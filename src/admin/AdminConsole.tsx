@@ -742,7 +742,7 @@ function Actions({ ctx }: { ctx: Ctx }) {
           {a.result && <pre className="adm-pre">{JSON.stringify(a.result, null, 2)}</pre>}
           {a.status === "pending" && need && approver && <div className="adm-issuance" role="group" aria-label="총 발행량 확인">
             {need.unlimited
-              ? <p><b>전체 사용 횟수 무제한</b> · 1회 코인 {need.coinsEach}, 보석 {need.gemsEach} · 계정당 {need.perAccount}회{need.memberBound ? ` · 현재 회원 기준 최대 코인 ${need.memberBound.coins.toLocaleString()}, 보석 ${need.memberBound.gems.toLocaleString()}` : ""}</p>
+              ? <p><b>전체 사용 횟수 무제한</b> · 1회 코인 {need.coinsEach}, 보석 {need.gemsEach} · 계정당 {need.perAccount}회{need.memberBound ? ` · 현재 회원 기준 최대 코인 ${need.memberBound.coins.toLocaleString()}, 보석 ${need.memberBound.gems.toLocaleString()}` : ""}<br /><span className="adm-muted">새로 가입하는 회원도 쓸 수 있어 실제 발행량은 이보다 커질 수 있어요. 기존 회원만 대상으로 하려면 가입일 조건을 넣어 주세요.</span></p>
               : <p><b>총 발행량</b> 코인 {need.coins.toLocaleString()}, 보석 {need.gems.toLocaleString()}{need.maxTotal ? ` (${need.maxTotal.toLocaleString()}${a.kind === "code.activate" ? "회" : "명"} × 코인 ${need.coinsEach}, 보석 ${need.gemsEach})` : ""}</p>}
             {need.unlimited
               ? <label>확인 입력<input aria-label="무제한 확인" placeholder="무제한" value={iv.text} onChange={(e) => setIssued({ ...issued, [a.id]: { ...iv, text: e.target.value } })} /></label>

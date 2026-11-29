@@ -50,6 +50,8 @@ describe("ADMIN-3 · redeem codes", () => {
     expect(c.createCode({ title: "너무 큼", coins: 1, endsAt: now + DAY_MS, maxTotal: ADMIN_LIMITS.codeMaxTotal + 1 }, A, now)).toMatchObject({ code: "INVALID" });
     expect(c.createCode({ title: "계정당 많음", coins: 1, endsAt: now + DAY_MS, maxTotal: 5, perAccount: ADMIN_LIMITS.codeMaxPerAccount + 1 }, A, now)).toMatchObject({ code: "INVALID" });
     expect(c.createCode({ title: "계정당 무제한", coins: 1, endsAt: now + DAY_MS, maxTotal: 5, perAccount: "unlimited" }, A, now)).toMatchObject({ code: "INVALID" });
+    // only an explicit "unlimited" is unlimited (verification L-3)
+    for (const maxTotal of ["", 0, null, undefined]) expect(c.createCode({ title: "빈 횟수", coins: 1, endsAt: now + DAY_MS, maxTotal }, A, now), String(maxTotal)).toMatchObject({ code: "INVALID" });
     expect(c.createCode({ title: "보상 초과", coins: ADMIN_REWARD_POLICY_AR2.perGrant["redeem-code"].coins + 1, endsAt: now + DAY_MS, maxTotal: 5 }, A, now)).toMatchObject({ code: "INVALID" });
   });
 });
@@ -103,6 +105,26 @@ describe("ADMIN-3 · approvals need the total issuance", () => {
     for (const m of many) w.account(m);
     const named = await route(w, "/api/admin/rewards", a, { title: "다수 보상", coins: 1, expiresAt: w.clock() + DAY_MS, target: { type: "users", userIds: many } });
     expect(named.body.preview.bulk).toBe(true);
+  });
+  it("a bulk campaign drafted before ADMIN-3 (no confirmed recipient count) must be drafted again (verification L-1)", async () => {
+    const { w, b } = await setup();
+    join(w.admin, U, w.clock());
+    const ch = w.admin.checkReward({ title: "옛 초안", coins: 5, expiresAt: w.clock() + DAY_MS, target: { type: "all" } }, w.clock());
+    if (!ch.ok) throw Error();
+    const id = w.admin.draft("reward.campaign", { ...ch.payload, policyVersion: "AR-1" }, w.admin.previewReward(ch.payload, w.clock()), A, w.clock());
+    const r = await route(w, `/api/admin/actions/${id}/approve`, b, { confirm: id, confirmIssuance: { coins: 5, gems: 0 } });
+    expect(r.body.error.code).toBe("REDRAFT");
+  });
+  it("single-operator: one's own unlimited code also needs \"무제한\" after the cooling-off and re-auth", async () => {
+    const w = world({ ADMIN_ACCOUNTS: `${A}:owner`, ADMIN_WRITES: "on", ADMIN_APPROVAL: "single-operator", ADMIN_REWARD_POLICY: "AR-2" });
+    const member = w.account(A);
+    const a = (await w.adminLogin(member.session)).token!;
+    const code = await route(w, "/api/admin/codes", a, { title: "무제한 쿠폰", coins: 5, endsAt: w.clock() + 2 * DAY_MS, maxTotal: "unlimited" });
+    const id = code.body.actionId;
+    w.advance(11 * 60_000);
+    const t = (await w.adminLogin(member.session)).token!;
+    expect((await route(w, `/api/admin/actions/${id}/approve`, t, { confirm: id })).body.error.code).toBe("CONFIRM_ISSUANCE");
+    expect((await route(w, `/api/admin/actions/${id}/approve`, t, { confirm: id, confirmIssuance: "무제한" })).body.ok).toBe(true);
   });
   it("one campaign's total is capped (technical safety cap)", async () => {
     const { w, a } = await setup();
