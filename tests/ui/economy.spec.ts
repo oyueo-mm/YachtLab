@@ -482,6 +482,8 @@ test("뽑기 응답이 끊겨도 새로고침 후 같은 요청 ID로 정확히 
   await expect(page.locator(".draw-result")).toContainText("2 · 2 · 4 · 1 · 6");
   expect(submitted).toEqual([submitted[0], submitted[0]]);
   await expect(page.getByTestId("coins")).toHaveText("1,250");
-  await page.getByText("족보와 상품별 확률", { exact: true }).click();
-  await expect(page.getByText("요트 · 신화 · 6/7776 (0.077%)")).toBeVisible();
+  await page.getByRole("button", { name: "확률 상세" }).click();
+  await page.getByRole("dialog", { name: "뽑기 확률 상세" }).getByRole("tab", { name: "족보·판정 순서" }).click();
+  await expect(page.locator('tr[data-hand="yacht"]')).toContainText("6/7,776");
+  await expect(page.locator('tr[data-hand="yacht"]')).toContainText("0.077%");
 });
