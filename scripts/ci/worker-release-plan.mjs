@@ -395,6 +395,7 @@ export const RELEASE_CONTROLS = [
   "scripts/ci/release-review.mjs",
   "scripts/ci/release-controls.mjs",
   "scripts/ci/workers-plan.mjs",
+  "scripts/ci/classify-changes.mjs",
   ".github/workflows/deploy-online-worker-auto.yml",
   ".github/workflows/deploy-online-worker.yml",
   ".github/workflows/policy-approval.yml",

@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { deployedCommit } from "./worker-release-plan.mjs";
-import { PAGES_URL, WORKER_URL, publicChecks } from "./worker-public-checks.mjs";
+import { PAGES_URL, WORKER_URL, pagesMatches, publicChecks } from "./worker-public-checks.mjs";
 
 class ReleaseError extends Error {}
 
@@ -69,6 +69,7 @@ function pagesCompatible(build, exact = pagesBuild) {
 
   const prefix = build.split("-")[0];
   if (commit.startsWith(prefix)) return true;
+  if (pagesMatches(git, build, commit)) return true; // an earlier main commit, docs-only since (no Pages deploy)
   // fetch FIRST: Pages may have moved to a main commit merged during this release (PR #171 verification M-3)
   if (!fetchMain()) return false;
   const resolved = git("rev-parse", "--verify", "--quiet", `${prefix}^{commit}`);

@@ -32,7 +32,7 @@ import { RELEASE_CONTROLS, deployedCommit, gitConfigReader, planRelease, tomlVar
 import { LEDGER, checkPolicy } from "./policy-gate.mjs";
 import { APPROVAL_WORKFLOW, ledgerTrust } from "./policy-trust.mjs";
 import { reconcilable, releaseLock } from "./worker-release-lock.mjs";
-import { PAGES_URL, publicChecks } from "./worker-public-checks.mjs";
+import { PAGES_URL, pagesMatches, publicChecks } from "./worker-public-checks.mjs";
 import { verify } from "./worker-artifact.mjs";
 
 const worker = "yachtlab-online";
@@ -172,8 +172,7 @@ try {
   let pages;
   for (const deadline = Date.now() + Number(process.env.YL_PAGES_WAIT_MS ?? 10 * 60_000); ; ) {
     pages = (await getJson(`${pagesUrl}?t=${Date.now()}`, "the live Pages build", { "Cache-Control": "no-cache" }))?.build ?? "";
-    const commit = pages.split("-")[0];
-    if (commit.length >= 7 && head.startsWith(commit)) break;
+    if (pagesMatches(git, pages, head)) break;
     if (Date.now() > deadline) throw new Stop(`The live Pages build is still \`${pages}\`, not ${head.slice(0, 7)}. Pages must be live before the Worker.`);
     await new Promise((done) => setTimeout(done, Number(process.env.YL_PAGES_POLL_MS ?? 20_000)));
   }

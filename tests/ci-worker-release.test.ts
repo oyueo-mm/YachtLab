@@ -581,6 +581,29 @@ describe("release controls checked with the approved release's own code (D-219, 
   });
 });
 
+describe("live Pages build of a docs-only head (D-219, run 46248004951)", () => {
+  it("accepts an earlier main build only when everything since it is documentation", async () => {
+    // @ts-expect-error plain ESM script without types
+    const { pagesMatches } = await import("../scripts/ci/worker-public-checks.mjs");
+    const dir = mkdtempSync(join(tmpdir(), "yl-pages-"));
+    const g = (...a: string[]) => spawnSync("git", a, { cwd: dir, encoding: "utf8" });
+    const c = (f: string, msg: string) => { mkdirSync(join(dir, f, ".."), { recursive: true }); writeFileSync(join(dir, f), msg); g("add", "-A"); g("-c", "user.email=t@example.test", "-c", "user.name=t", "commit", "-qm", msg); return g("rev-parse", "HEAD").stdout.trim(); };
+    g("init", "-q", "-b", "main");
+    const code = c("src/a.ts", "a");
+    const docs = c("docs/context/STATUS.md", "d");
+    const more = c("src/b.ts", "b");
+    const docs2 = c("README.md", "r");
+    const git = (...a: string[]) => g(...a);
+    expect(pagesMatches(git, `${docs.slice(0, 7)}-x`, docs)).toBe(true);
+    expect(pagesMatches(git, `${code.slice(0, 7)}-x`, docs)).toBe(true); // docs-only since the live build
+    expect(pagesMatches(git, `${code.slice(0, 7)}-x`, docs2)).toBe(false); // src/b.ts since: the site is stale (#180 then #188)
+    expect(pagesMatches(git, `${more.slice(0, 7)}-x`, docs2)).toBe(true);
+    expect(pagesMatches(git, `${docs2.slice(0, 7)}-x`, more)).toBe(false); // a later build is not "this" site here
+    expect(pagesMatches(git, "0000000-x", docs)).toBe(false);
+    expect(pagesMatches(git, "", docs)).toBe(false);
+  });
+});
+
 describe("prepared release artifact (SEC-1-04)", () => {
   it("builds the real Worker without credentials and rejects any mismatch", { timeout: 120_000 }, async () => {
     const out = mkdtempSync(join(tmpdir(), "yl-art-"));
