@@ -606,7 +606,7 @@ function Suggestions({ ctx }: { ctx: Ctx }) {
   );
 }
 export const SG_STATUS = { received: "접수", reviewing: "검토 중", adopted: "채택", in_progress: "개발 중", done: "구현 완료", on_hold: "보류", declined: "미채택" } as const;
-export const SG_CATEGORY = { feature: "신규 기능", uiux: "UI/UX 개선", item: "상품 아이디어", mode: "게임 모드", bug: "버그 제보", other: "기타 건의", security: "보안 취약점(비공개)", privacy: "개인정보·민감 문의(비공개)" } as const;
+export const SG_CATEGORY = { feature: "신규 기능", uiux: "UI/UX 개선", item: "상품 아이디어", mode: "게임 모드", bug: "버그 제보", etc: "기타 건의", security: "보안 취약점(비공개)", privacy: "개인정보·민감 문의(비공개)" } as const;
 /** FEEDBACK-2 (#202): reproduction details the reporter chose to attach — known keys only, rendered as text nodes. */
 const REPRO_LABELS = [["browser", "브라우저"], ["os", "운영체제"], ["screen", "화면 크기"], ["build", "빌드"], ["page", "페이지"], ["mode", "게임 모드"], ["error", "오류 코드"]] as const;
 export function ReproInfo({ repro }: { repro: Record<string, unknown> }) {
