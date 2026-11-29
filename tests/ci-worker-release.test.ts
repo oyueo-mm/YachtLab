@@ -165,8 +165,11 @@ describe("Worker config change classification (D-143)", () => {
     expect(edit('MAX_ROOMS = "50"', 'MAX_ROOMS = "80"')).toEqual({ kind: "vars", vars: ["MAX_ROOMS"], migrations: [] });
   });
   it("D-219: adds or changes any other plain variable automatically, but not secrets, odd values or removals", () => {
-    for (const to of ['SOCIAL_V2 = "off"\nNEW_FLAG = "on"', 'SOCIAL_V2 = "off"\nLOBBY_MODE = "classic-2"', 'SOCIAL_V2 = "off"\nGUEST_WALLET = "off"']) expect(edit('SOCIAL_V2 = "off"', to).kind, to).toBe("vars");
-    for (const to of ['SOCIAL_V2 = "off"\nNEW_FLAG = "on now"', 'SOCIAL_V2 = "off"\nNEW_FLAG = "' + "x".repeat(65) + '"', 'SOCIAL_V2 = "off"\nADMIN_ACCOUNTS = "a"', 'SOCIAL_V2 = "off"\nGUEST_WALLET = "yes"', ...["SUPER_ADMIN", "ROLE_SET", "OWNER_ONLY", "PERMISSION_MODE", "BYPASS_CHECKS", "SKIP_LIMITS", "ALLOW_ALL"].map((n) => `SOCIAL_V2 = "off"\n${n} = "on"`)]) expect(edit('SOCIAL_V2 = "off"', to).kind, to).toBe("guarded");
+    // an allow-listed payout switch keeps its own rule (on/off only)
+    expect(edit('GUEST_WALLET = "on"', 'GUEST_WALLET = "off"').kind).toBe("vars");
+    expect(edit('GUEST_WALLET = "on"', 'GUEST_WALLET = "yes"').kind).toBe("guarded");
+    for (const to of ['SOCIAL_V2 = "off"\nNEW_FLAG = "on"', 'SOCIAL_V2 = "off"\nLOBBY_MODE = "classic-2"']) expect(edit('SOCIAL_V2 = "off"', to).kind, to).toBe("vars");
+    for (const to of ['SOCIAL_V2 = "off"\nNEW_FLAG = "on now"', 'SOCIAL_V2 = "off"\nNEW_FLAG = "' + "x".repeat(65) + '"', 'SOCIAL_V2 = "off"\nADMIN_ACCOUNTS = "a"', ...["SUPER_ADMIN", "ROLE_SET", "OWNER_ONLY", "PERMISSION_MODE", "BYPASS_CHECKS", "SKIP_LIMITS", "ALLOW_ALL"].map((n) => `SOCIAL_V2 = "off"\n${n} = "on"`)]) expect(edit('SOCIAL_V2 = "off"', to).kind, to).toBe("guarded");
   });
   it("keeps removals, unknown names, odd values and out-of-bound limits manual (#151 verification M-3, Low)", () => {
     for (const [from, to] of [
