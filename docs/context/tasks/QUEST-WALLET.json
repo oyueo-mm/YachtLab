@@ -7,26 +7,99 @@
   "status": "review",
   "thread": "퀘스트 화면 개편과 지갑 내역 분리",
   "branch": "claude/project-thread-6ppbmy",
-  "prs": [],
-  "head": "3abed0e8c932fbe0e50273a44258b6f8235b18ee",
-  "last_success_step": "local build, vitest quest-wallet, Playwright economy.spec desktop+mobile, responsive screenshots",
+  "prs": [
+    184
+  ],
+  "head": "f85e06dd873fac9f3e6dcb807d5b1eb600d5a2d7",
+  "last_success_step": "independent verification: no blockers; M-1/L-3 fixed, main merged",
   "tests": [
-    { "name": "npm run build", "result": "pass", "sha": "3abed0e8c932fbe0e50273a44258b6f8235b18ee" },
-    { "name": "vitest tests/quest-wallet.test.ts (2)", "result": "pass", "sha": "3abed0e8c932fbe0e50273a44258b6f8235b18ee" },
-    { "name": "playwright tests/ui/economy.spec.ts desktop+mobile (36)", "result": "pass", "sha": "f887215" },
-    { "name": "worker-release-plan origin/main..HEAD = auto", "result": "pass", "sha": "3abed0e8c932fbe0e50273a44258b6f8235b18ee" }
+    {
+      "name": "npm run build",
+      "result": "pass",
+      "sha": "3abed0e8c932fbe0e50273a44258b6f8235b18ee"
+    },
+    {
+      "name": "vitest tests/quest-wallet.test.ts (2)",
+      "result": "pass",
+      "sha": "3abed0e8c932fbe0e50273a44258b6f8235b18ee"
+    },
+    {
+      "name": "playwright tests/ui/economy.spec.ts desktop+mobile (36)",
+      "result": "pass",
+      "sha": "f887215"
+    },
+    {
+      "name": "worker-release-plan origin/main..HEAD = auto",
+      "result": "pass",
+      "sha": "3abed0e8c932fbe0e50273a44258b6f8235b18ee"
+    },
+    {
+      "name": "playwright economy.spec quest/wallet subset desktop+mobile (14) after M-1 fix",
+      "result": "pass",
+      "sha": "f85e06dd873fac9f3e6dcb807d5b1eb600d5a2d7"
+    },
+    {
+      "name": "npm test full vitest (1205 passed, 3 skipped)",
+      "result": "pass",
+      "sha": "7fd5878"
+    },
+    {
+      "name": "independent verification PR #184 (no blockers)",
+      "result": "pass",
+      "sha": "7fd5878"
+    }
   ],
   "depends_on": [],
-  "remaining": ["PR CI", "independent verification", "merge after the deploy freeze lifts", "Pages + Worker auto deploy", "live check of wallet sheet and quest page"],
-  "decisions": [
-    { "what": "Full history = existing snapshot with up to 200 ledger rows (?ledger= / guest body ledger), validated 1..200 else 30", "why": "store already clamps 1..200; cursor paging needs guarded economy.ts (manual deploy)", "ref": "D-273" },
-    { "what": "Wallet is a right drawer at >=641px and a bottom sheet on portrait phones; reloads balance on open", "why": "same Sheet grammar as the friends panel; header snapshot can be stale after match rewards", "ref": "D-274" },
-    { "what": "Quest page: summary card, quest cards with metric icons, visible selected tab, re-roll allowance line, folded counting rules (offline-aware)", "why": "OWNER §7; same card language as rewards #175", "ref": "D-275" },
-    { "what": "QuestsPage moved to src/shell/quests; achievements tab only mounts the achievements track panel", "why": "avoid editing the same file region as the achievements thread (PR #181)", "ref": "D-276" },
-    { "what": "Guest longer-history path added as a separate return so the guarded EconomyStore fallback line stays byte-identical", "why": "read-only change; keeps the release plan automatic without touching payout wiring", "ref": "D-273" }
+  "remaining": [
+    "CI on new head",
+    "merge",
+    "Pages + Worker auto deploy",
+    "live check"
   ],
-  "approvals": [{ "item": "UI + read-only Worker route, auto deploy (no guarded files)", "state": "not_needed" }],
-  "next_steps": ["Open PR and request independent verification (NEXT-1 추가 기능 독립 검증)", "After #181 merges, switch the AchievementsPanel import to ../achievements/AchievementsPanel and pass server"],
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "updated_at": "2026-11-29T08:30:56Z"
+  "decisions": [
+    {
+      "what": "Full history = existing snapshot with up to 200 ledger rows (?ledger= / guest body ledger), validated 1..200 else 30",
+      "why": "store already clamps 1..200; cursor paging needs guarded economy.ts (manual deploy)",
+      "ref": "D-273"
+    },
+    {
+      "what": "Wallet is a right drawer at >=641px and a bottom sheet on portrait phones; reloads balance on open",
+      "why": "same Sheet grammar as the friends panel; header snapshot can be stale after match rewards",
+      "ref": "D-274"
+    },
+    {
+      "what": "Quest page: summary card, quest cards with metric icons, visible selected tab, re-roll allowance line, folded counting rules (offline-aware)",
+      "why": "OWNER §7; same card language as rewards #175",
+      "ref": "D-275"
+    },
+    {
+      "what": "QuestsPage moved to src/shell/quests; achievements tab only mounts the achievements track panel",
+      "why": "avoid editing the same file region as the achievements thread (PR #181)",
+      "ref": "D-276"
+    },
+    {
+      "what": "Guest longer-history path added as a separate return so the guarded EconomyStore fallback line stays byte-identical",
+      "why": "read-only change; keeps the release plan automatic without touching payout wiring",
+      "ref": "D-273"
+    },
+    {
+      "what": "Header wallet button keeps min-width 0 (shrinks like the old balance box); wallet drawer also on short landscape",
+      "why": "verification M-1 (logo covered at <=375px) and L-3",
+      "ref": "D-274"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "UI + read-only Worker route, auto deploy (no guarded files)",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "Merge after CI green; whichever of #181/#184 merges second fixes the AchievementsPanel import and passes server"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-29T09:16:29Z"
 }
