@@ -7,8 +7,8 @@
   "status": "review",
   "thread": "Fix equipped chat phrases not showing",
   "branch": "claude/project-thread-2srnck",
-  "prs": [],
-  "head": "pending",
+  "prs": [224],
+  "head": "21eba50a73cd1fedcebce0a7dd19d0299ed9e896",
   "last_success_step": "implementation + unit tests (vitest 1415 pass) + tsc app/worker",
   "tests": [
     { "name": "npm test (vitest, full)", "result": "pass" },
