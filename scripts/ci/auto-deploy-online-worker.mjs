@@ -8,7 +8,10 @@
  *   0. stop: this run is a re-run (releases are never retried), or the prepared artifact (built without credentials
  *      in the `prepare` job) does not match this commit and its recorded SHA-256 (SEC-1-04).
  *   1. stop: the release lock (worker-release-lock.mjs, SEC-1-03) finds a failed, re-run or mid-release cancelled
- *      release run after the last successful manual release; any history read error also stops.
+ *      release run after the recovery point; any history read error also stops. D-215: a single such run whose own
+ *      deployment is provably the active one and passes the public checks now is reconciled instead (a
+ *      verification error after a real release, not a failed release). `node … lock` runs only this check: the
+ *      workflow runs it as its own step (LOCK_STEP) so that a run stopped here is recognisably write-free.
  *   2. stop: the active 100% Worker is not a recorded release from this pipeline (dashboard deploy or rollback).
  *   3. skip: no Worker input changed between the active release commit and HEAD_SHA (UI/docs-only change).
  *      stop: a guarded input changed (Worker config other than allow-listed [vars] or an additive DO class, i.e.
@@ -16,6 +19,8 @@
  *      the policy ledger — D-143/D-144) ⇒ manual release.
  *      stop: the commit's economy/reward policy fingerprints (computed in `prepare`) or its policy switches
  *      (payouts, admin functions) are not in the approval ledger docs/operations/policy-approvals.json (D-143).
+ *      stop (D-215): a release control (RELEASE_CONTROLS: the approval ledger, these release scripts and the two
+ *      deploy workflows) differs from the commit of the last owner-approved manual release.
  *   4. skip: main moved past HEAD_SHA (the newer run releases it).
  *   5. wait until the live Pages build is HEAD_SHA (Pages first); stop after 10 minutes.
  *   6. release with scripts/ci/deploy-online-worker.mjs, which re-checks the active version, the live Pages build
@@ -23,13 +28,15 @@
  */
 import { spawnSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
-import { deployedCommit, gitConfigReader, planRelease, tomlVars } from "./worker-release-plan.mjs";
+import { RELEASE_CONTROLS, deployedCommit, gitConfigReader, planRelease, tomlVars } from "./worker-release-plan.mjs";
 import { LEDGER, checkPolicy } from "./policy-gate.mjs";
-import { releaseLock } from "./worker-release-lock.mjs";
+import { reconcilable, releaseLock } from "./worker-release-lock.mjs";
+import { PAGES_URL, publicChecks } from "./worker-public-checks.mjs";
 import { verify } from "./worker-artifact.mjs";
 
 const worker = "yachtlab-online";
-const pagesUrl = "https://oyueo-mm.github.io/YachtLab/version.json";
+const pagesUrl = PAGES_URL;
+const phase = process.argv[2] === "lock" ? "lock" : "release";
 const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token, HEAD_SHA: head, GITHUB_TOKEN: ghToken, GITHUB_REPOSITORY: repo, GITHUB_RUN_ID: runId } = process.env;
 const root = process.env.YL_REPO_ROOT ?? process.cwd(); // tests run against a throwaway repository
 const prepared = process.env.RELEASE_DIR; // artifact of the credential-free prepare job
@@ -38,7 +45,7 @@ const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 class Stop extends Error {}
 class Skip extends Error {}
 const summary = (lines) => {
-  const text = ["### Automatic Worker release", "", ...lines, ""].join("\n");
+  const text = [phase === "lock" ? "### Release lock" : "### Automatic Worker release", "", ...lines, ""].join("\n");
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
   console.log(text);
 };
@@ -73,10 +80,12 @@ try {
 
   if (process.env.GITHUB_RUN_ATTEMPT !== "1") throw new Stop("This is a re-run. Releases are never retried: investigate, then release once with the manual workflow.");
   let artifact;
-  try {
-    artifact = verify(prepared ?? "", head);
-  } catch (error) {
-    throw new Stop(`Prepared release rejected: ${error.message}`);
+  if (phase === "release") {
+    try {
+      artifact = verify(prepared ?? "", head);
+    } catch (error) {
+      throw new Stop(`Prepared release rejected: ${error.message}`);
+    }
   }
 
   let lock;
@@ -85,9 +94,27 @@ try {
   } catch (error) {
     throw new Stop(error instanceof Stop ? error.message : `Could not evaluate the release lock (${error.message}).`);
   }
-  if (lock.locked) throw new Stop(`Automatic releases are stopped: ${lock.reason}. Investigate, then release once with the manual workflow.`);
-
   const active = await activeDeployment();
+  let reconciled = null;
+  if (lock.locked) {
+    const more = lock.evidence.length > 1 ? ` (and ${lock.evidence.length - 1} more)` : "";
+    const candidate = reconcilable(lock, active);
+    if (!candidate) throw new Stop(`Automatic releases are stopped: ${lock.reason}${more}. Investigate, then release once with the manual workflow.`);
+    const checks = await publicChecks();
+    if (!checks.ok) throw new Stop(`Automatic releases are stopped: ${lock.reason}. Its deployment is live, but the public checks fail now (${checks.problems.join("; ")}). Release once with the manual workflow.`);
+    reconciled = candidate;
+  }
+  const lockLines = [
+    reconciled
+      ? `- Release lock reconciled (D-215): run ${reconciled.run.id} ended ${reconciled.run.conclusion}, but its own deployment (commit \`${reconciled.commit}\`, version \`${reconciled.version}\`) is the active 100% release and the public checks pass now.`
+      : `- Release lock: open (counted after run ${lock.recovery?.id ?? "none"}).`,
+    `- Last owner-approved manual release: ${lock.manual ? `run ${lock.manual.id} (\`${lock.manual.head_sha}\`)` : "none found"}`,
+  ];
+  if (phase === "lock") {
+    summary(lockLines);
+    process.exit(0);
+  }
+
   const recorded = active.trigger === "rollback" ? null : deployedCommit(active.message);
   if (!recorded) throw new Stop(`The active Worker ${active.version} is not a recorded release of this pipeline (dashboard deploy or rollback). Use the manual workflow.`);
   // the annotation may carry a 16-hex prefix: resolve it to exactly one commit (ambiguous or unknown ⇒ stop)
@@ -117,6 +144,20 @@ try {
   const policy = checkPolicy(artifact.policy, vars, ledger);
   if (!policy.ok) throw new Stop(`Economy or reward policy is not recorded as approved (${policy.problems.join("; ")}). Release with the manual workflow after the owner approves, or add the owner's approval to ${LEDGER}.`);
 
+  // D-215: the ledger and the release gates must be exactly those of the last owner-approved manual release.
+  const manualSha = lock.manual?.head_sha ?? "";
+  if (!/^[0-9a-f]{40}$/.test(manualSha) || git("cat-file", "-e", `${manualSha}^{commit}`).status !== 0) {
+    throw new Stop("No owner-approved manual release commit was found to compare the release controls with. Use the manual workflow.");
+  }
+  const fileAt = (sha, path) => {
+    const r = git("show", `${sha}:${path}`);
+    return r.status === 0 ? r.stdout : null;
+  };
+  const drift = RELEASE_CONTROLS.filter((f) => fileAt(manualSha, f) !== atHead(f));
+  if (drift.length) {
+    throw new Stop(`Release controls changed since the owner-approved manual release (run ${lock.manual.id}, \`${manualSha.slice(0, 12)}\`): ${drift.join(", ")}. Release with the manual workflow; the owner's approval there covers them.`);
+  }
+
   const tip = git("ls-remote", "origin", "refs/heads/main").stdout.trim().split(/\s+/)[0];
   if (tip !== head) throw new Skip(`main is now \`${tip}\`; its own run releases the Worker.`);
 
@@ -129,7 +170,7 @@ try {
     await new Promise((done) => setTimeout(done, Number(process.env.YL_PAGES_POLL_MS ?? 20_000)));
   }
 
-  summary([`- Commit: \`${head}\``, `- Worker inputs changed since \`${released}\`: ${plan.worker.map((f) => `\`${f}\``).join(", ")}`, ...(plan.vars.length ? [`- Runtime variables changed: ${plan.vars.map((v) => `\`${v}\``).join(", ")}`] : []), ...(plan.migrations.length ? [`- Additive Durable Object migration: ${plan.migrations.map((m) => `\`${m}\``).join(", ")}. **Rollback floor:** Cloudflare cannot roll back to versions before this release; recover by fixing forward.`] : []), `- Approved policy: ${policy.approved.join(", ")}`, `- Bundle (built without credentials): sha256 \`${artifact.bundle.sha256}\``, `- Live Pages build: \`${pages}\``, `- Rollback version: \`${active.version}\``]);
+  summary([...lockLines, `- Commit: \`${head}\``, `- Worker inputs changed since \`${released}\`: ${plan.worker.map((f) => `\`${f}\``).join(", ")}`, ...(plan.vars.length ? [`- Runtime variables changed: ${plan.vars.map((v) => `\`${v}\``).join(", ")}`] : []), ...(plan.migrations.length ? [`- Additive Durable Object migration: ${plan.migrations.map((m) => `\`${m}\``).join(", ")}. **Rollback floor:** Cloudflare cannot roll back to versions before this release; recover by fixing forward.`] : []), `- Approved policy: ${policy.approved.join(", ")}`, `- Bundle (built without credentials): sha256 \`${artifact.bundle.sha256}\``, `- Live Pages build: \`${pages}\``, `- Rollback version: \`${active.version}\``]);
   const release = spawnSync(process.execPath, ["scripts/ci/deploy-online-worker.mjs"], {
     cwd: root,
     stdio: "inherit",

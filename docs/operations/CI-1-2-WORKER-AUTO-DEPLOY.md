@@ -20,7 +20,7 @@
 | 정지 규칙 | 자동·수동 배포 실행 중 가장 최근 **실패** 이후에 **수동 배포 성공**이 없으면 **정지**. 성공한 자동 실행(비상 정지·변경 없음·main 이동으로 건너뛴 실행 포함)은 잠금을 풀지 않는다 |
 | 기준점 | Cloudflare 100% 활성 버전의 주석 `git:<sha> actions:<run>/<attempt>`(이 파이프라인의 배포 기록). 주석이 없으면(대시보드 배포·롤백) **정지** |
 | 변경 판정 | 활성 배포 커밋 → 이번 커밋 diff ∩ Worker 입력. Worker 입력 = `worker/src/index.ts`의 esbuild 번들 입력(타입 전용 import 제외) + `worker/wrangler.toml`·`worker/tsconfig.json`(번들에 npm 패키지가 생기면 `package*.json`도). 없음 → **건너뜀** |
-| 보호 입력 (D-143) | `worker/wrangler.toml`의 `[vars]` 밖 변경(바인딩·DO 마이그레이션·호환 날짜·관측 설정·새 리소스), 허용 목록(`AUTO_VARS`) 밖 변수·범위 밖 값·변수 삭제(`--keep-vars`), 보안 변수·데이터 삭제 스위치, 엄격하게 읽을 수 없는 설정, `worker/src/admin/roles.ts`, 지급·가격 구현 파일(`worker/src/{economy,grants,retention}.ts`, `src/economy/live/{config,rewards,draw,catalog}.ts`, `src/economy/retention/policy.ts`, `worker/src/admin/grant-port.ts`, `src/daily/contract.ts`), `docs/operations/policy-approvals.json` → **정지**, 수동 배포. 허용 목록의 플래그·한도 값 변경과 그 밖의 코드는 **자동**(Summary에 바뀐 변수 이름 기록) |
+| 보호 입력 (D-143) | `worker/wrangler.toml`의 `[vars]` 밖 변경(바인딩·DO 마이그레이션·호환 날짜·관측 설정·새 리소스), 허용 목록(`AUTO_VARS`) 밖 변수·범위 밖 값·변수 삭제(`--keep-vars`), 보안 변수·데이터 삭제 스위치, 엄격하게 읽을 수 없는 설정, `worker/src/admin/roles.ts`, 지급·가격 구현 파일(`worker/src/{economy,grants,retention}.ts`, `src/economy/live/{config,rewards,draw,catalog}.ts`, `src/economy/retention/policy.ts`, `worker/src/admin/grant-port.ts`, `src/daily/contract.ts`), `docs/operations/policy-approvals.json`, 그 밖의 Worker 소스에서 보안 변수·데이터 삭제 스위치·지급 스위치를 읽거나 지급 엔진을 연결하는 줄(`RewardGrants`·`RetentionStore`·`EconomyStore` 생성, `APPROVED_SOURCES`·`APPROVED_POLICY`·`GRANT_SOURCES`, `rewardsOn:`)의 추가·삭제·수정(`guardedLine`, RA-SO-4) → **정지**, 수동 배포. 허용 목록의 플래그·한도 값 변경과 그 밖의 코드는 **자동**(Summary에 바뀐 변수 이름 기록) |
 | 추가형 DO 변경 (D-144) | 새 SQLite 클래스와 그 클래스의 새 바인딩만 추가된 경우(기존 표는 그대로, 새 마이그레이션은 맨 뒤) → **자동**. Summary에 롤백 하한(이 배포 이전으로는 롤백 불가)을 기록한다. 삭제·이름 변경·이전·KV 클래스·기존 표 수정은 **수동** |
 | 정책 승인 (D-143) | `prepare`가 만든 경제·보상 정책 지문과 지급·관리자 스위치 값이 [`policy-approvals.json`](./policy-approvals.json)에 승인으로 기록돼 있어야 한다. 아니면 **정지**, 수동 배포(소유자 승인). 이미 기록된 상태는 다시 묻지 않는다. Summary에 승인 근거가 남는다 |
 | 순서 | main이 이미 다음 커밋이면 건너뜀(다음 실행이 배포). 운영 Pages `version.json`이 이 커밋이 될 때까지 최대 10분 대기(Pages 먼저) |
@@ -53,7 +53,7 @@ DB(Durable Object) 마이그레이션·바인딩·보안 변수·관리자 권�
 
 - 정지: `WORKER_PRODUCTION_DEPLOY_ENABLED=false` → 자동은 건너뜀, 수동은 실패. 건너뛴 자동 실행은 기존 실패 잠금을 풀지 않는다.
 - 롤백(별도 승인): Cloudflare Deployments에서 직전 버전 Rollback. 롤백 배포에는 파이프라인 주석이 없어 자동 배포가 스스로 정지한다. 수정 커밋을 수동 워크플로로 배포하면 재개.
-- 자동 실행 실패 후: Summary와 Cloudflare Deployments를 확인하고, 필요하면 수동 워크플로로 배포(성공하면 자동 재개).
+- 자동 실행 실패 후: Summary, 산출물 `worker-release-record`(결과 `outcome`), Cloudflare Deployments를 확인한다. 실패한 실행 자신의 배포가 활성이고 공개 점검이 통과하면 다음 자동 실행이 대조 복구한다(D-215). 그 밖에는 수동 워크플로로 1회 배포한다(성공하면 자동 재개). 이미 활성인 커밋은 다시 쓰지 않고 확인만 한다(D-216).
 
 ## 부록: 정책 승인 기록 갱신 (D-143)
 
@@ -70,3 +70,10 @@ DB(Durable Object) 마이그레이션·바인딩·보안 변수·관리자 권�
   3. 자동 배포는 잠긴 채로 둔다.
   4. 다음 수동 배포(새 커밋)가 성공하면 잠금이 풀린다.
 
+
+## 부록: 대조 복구·중복 배포 거부·게이트 묶기·운영 점검 (D-215~D-218)
+
+- **대조 복구(D-215):** 자동 실행의 `Check the release lock` 단계가 잠금을 계산한다. 증거가 실행 하나뿐이고, 활성 100% 배포가 그 실행의 완전한 주석(`r:<그 run>/1`)을 달고 있고, 공개 점검이 지금 통과하면, 그 실행은 "반영됐지만 확인 실패"로 처리한다. Summary에 근거가 남는다. 이 단계에서 멈춘 실행은 아무것도 쓰지 않았으므로 새 증거가 아니다.
+- **중복 배포 거부(D-216):** 활성 배포가 이미 검토한 커밋이면 배포 단계는 쓰지 않고 `already-live`로 끝낸다. 결과는 `worker-release-record` 산출물로 남는다.
+- **게이트 묶기(D-217):** 승인 기록과 배포 게이트 파일(`RELEASE_CONTROLS`)이 마지막 OWNER 승인 수동 배포 커밋과 다르면, 자동 배포는 정지한다. 수동 실행 verify Summary의 "What this approval covers"에서 승인 기록 diff, 정책 검사, 바뀐 게이트, guarded 입력, 잠금, Pages를 확인한 뒤 승인한다. 이 요약을 만들지 못해 verify가 실패하면, 재실행하지 말고 나중에 새로 실행(dispatch)한다. 승인 기록 diff는 200줄까지만 보인다. 더 길면 적힌 커밋 범위로 확인한다.
+- **운영 점검(D-218):** `YachtLab operations status (read only)`가 6시간마다(및 수동으로) 공개 상태를 Summary에 남긴다. 확인하지 못하는 항목과 필요한 권한도 Summary 끝에 적힌다.
