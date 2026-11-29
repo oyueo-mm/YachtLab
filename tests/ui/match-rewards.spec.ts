@@ -74,8 +74,8 @@ test("경기 후 홈에서 서버 보상 진행률을 확인하고 닫을 때까
     // Regression: the notice is a toast over the page and the home layout keeps its shape.
     await expect(earned).toBeVisible();
     expect(await earned.evaluate((node) => getComputedStyle(node).position)).toBe("fixed");
-    const online = page.locator(".mode-online");
-    const title = online.locator("strong");
+    const online = page.getByRole("navigation", { name: "게임 모드" });
+    const title = online.locator(".home-mode strong").first();
     const box = await title.boundingBox();
     expect(box && box.width > box.height).toBe(true);
     // The coins were already shown on the result popup; the toast does not repeat them.
