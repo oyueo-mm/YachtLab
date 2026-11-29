@@ -219,12 +219,13 @@ describe("SEC-1 · no reward path around the C5 economy ledger", () => {
   });
 });
 
-describe("SEC-1 · admin writes stay off by default", () => {
-  it("production config keeps ADMIN_WRITES off, two-person approval and the board closed; no admin id in the repo", () => {
+describe("SEC-1 · admin writes only under the single-operator rules", () => {
+  it("production config: ADMIN_WRITES on only together with single-operator approval (ADMIN-2, owner 2026-11-29T21:52Z); no admin id in the repo", () => {
     const toml = readFileSync("worker/wrangler.toml", "utf8");
-    expect(toml).toMatch(/^ADMIN_WRITES = "off"$/m);
-    expect(toml).toMatch(/^ADMIN_APPROVAL = "two-person"$/m);
-    expect(toml).toMatch(/^FEEDBACK_BOARD = "off"$/m);
+    expect(toml).toMatch(/^ADMIN_WRITES = "on"$/m);
+    // never self-approval without the D-112 safeguards, never an unknown value
+    expect(toml).toMatch(/^ADMIN_APPROVAL = "single-operator"$/m);
+    expect(toml).toMatch(/^FEEDBACK_BOARD = "on"$/m);
     expect(toml).not.toMatch(/^ADMIN_ACCOUNTS\s*=/m);
     // re-authentication can never be switched off in production; the only approved amount policy is AR-1
     // (owner-adopted ECONOMY-2 BAL, D-336), which pays nothing while ADMIN_WRITES stays off

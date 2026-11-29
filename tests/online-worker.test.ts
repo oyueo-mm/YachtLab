@@ -224,6 +224,10 @@ describe("Online Phase 3 — Workers + SQLite Durable Objects (wrangler dev, loc
 
   it("방장 이탈 시 승계, 남용 방어: 출처·메시지 크기·생성 속도·메시지 폭주·인증 전 소켓", async () => {
     const w = await boot({ CREATE_PER_MINUTE: "3" });
+    // the create limit counts per clock minute (fixed window): start well inside one, or a boundary between the
+    // three creates below resets the count and the 4th is not refused (seen in CI at 22:10Z)
+    const intoMinute = Date.now() % 60_000;
+    if (intoMinute > 30_000) await new Promise((r) => setTimeout(r, 60_000 - intoMinute + 200));
     expect((await api(w, "/api/rooms", { name: "x" }, "https://evil.example")).status).toBe(403);
     const { code, a, b } = await twoPlayerRoom(w);
     expect((await a.cmd({ type: "leave" })).ok).toBe(true);
