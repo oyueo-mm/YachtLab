@@ -8,30 +8,29 @@
   "thread": "모바일 홈 화면 간결하게 개편",
   "branch": "claude/project-thread-sd5kcd",
   "prs": [],
-  "head": "d3cd27f2b9f70659bb121608bc161a07878bedab",
-  "last_success_step": "design E implemented; build, new home spec (32) and 15 regression specs (218/219, 1 unrelated WebGL timing case passed 3/3 on re-run) passed locally",
+  "head": "2d7c5b4754f97726f8eb82e31593e01d078fe951",
+  "last_success_step": "independent re-verification of design E passed (no blocker); main with #176 merged in; home specs pass",
   "tests": [
     {
       "name": "npm run build",
       "result": "pass",
-      "sha": "d3cd27f2b9f70659bb121608bc161a07878bedab"
+      "sha": "2d7c5b4754f97726f8eb82e31593e01d078fe951"
     },
     {
-      "name": "playwright mobile-home (32)",
+      "name": "playwright mobile-home + ui1 home + game-fx button shape (37)",
       "result": "pass",
-      "sha": "d3cd27f2b9f70659bb121608bc161a07878bedab"
+      "sha": "2d7c5b4754f97726f8eb82e31593e01d078fe951"
     },
     {
-      "name": "playwright game-flow, game-shell, app, seo, pwa, redesign, ui1, match-rewards, rewards, responsive, a4-mobile, polish, sound-unlock, solo, online-entry (218 passed; WebGL fallback case re-run 3/3 pass)",
+      "name": "PR CI ci-result",
       "result": "pass",
-      "sha": "d3cd27f2b9f70659bb121608bc161a07878bedab"
+      "sha": "8837d63ba4e36c56a5407a59e625a444d47c0664"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "PR CI",
-    "independent verification of design E",
-    "merge after the main freeze is lifted",
+    "PR CI on the merge head",
+    "merge",
     "Pages deploy"
   ],
   "decisions": [
@@ -63,11 +62,11 @@
     }
   ],
   "next_steps": [
-    "Open PR, request verification, merge when the coordinator lifts the main freeze"
+    "Merge when CI is green (matching bar #176 already on main)"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T09:11:15Z"
+  "updated_at": "2026-11-29T10:16:07Z"
 }
