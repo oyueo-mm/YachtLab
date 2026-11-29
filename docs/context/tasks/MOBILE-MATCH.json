@@ -7,27 +7,59 @@
   "status": "in_progress",
   "thread": "모바일 매칭 상태 표시줄로 변경",
   "branch": "claude/project-thread-avbfui",
-  "prs": [],
+  "prs": [
+    176
+  ],
   "head": null,
-  "last_success_step": "구현, 로컬 vitest 1203개·build·Playwright ui1/quick-match 통과",
+  "last_success_step": "독립 검증 M-1(시트가 AI 대전 화면을 덮음) 수정, 표시줄 검사 4개 재통과",
   "tests": [
-    { "name": "npm test (vitest)", "result": "pass", "sha": null },
-    { "name": "npm run build", "result": "pass", "sha": null },
-    { "name": "Playwright ui1.spec + quick-match.spec (local Worker, desktop project; 휴대폰 320x568·412x915·430x932·가로 844x390, 회전 포함, 태블릿 768)", "result": "pass", "sha": null }
+    {
+      "name": "npm test (vitest)",
+      "result": "pass",
+      "sha": null
+    },
+    {
+      "name": "npm run build",
+      "result": "pass",
+      "sha": null
+    },
+    {
+      "name": "Playwright ui1.spec + quick-match.spec (local Worker, desktop project; 휴대폰 320x568·412x915·430x932·가로 844x390, 회전 포함, 태블릿 768)",
+      "result": "pass",
+      "sha": null
+    }
   ],
   "depends_on": [],
   "remaining": [
-    "PR CI(ci-result)",
-    "독립 검증(모바일 회귀 검증 스레드)",
+    "재검증(M-1)",
+    "568x320 가로 게임 화면 트레이 보정(L-1)은 가로 모드 스레드 배치 PR에서 --match-bar-space 반영",
     "병합(동결 해제 후) · Pages 배포"
   ],
   "decisions": [
-    { "what": "휴대폰 판정은 MOBILE-LAYOUT 공통 쿼리(phone 또는 short landscape)", "why": "가로 휴대폰도 표시줄을 쓰고, 회전해도 같은 표시 방식이 유지된다", "ref": "docs/context/DECISIONS.md#d-252" },
-    { "what": "접힌 표시줄에 취소/지금 입장을 바로 둔다", "why": "가장 자주 필요한 조작을 펼치지 않고 할 수 있다" },
-    { "what": "--match-bar-space로 페이지 아래 여백 확보", "why": "overflow로 감추지 않고 가려진 버튼을 스크롤로 꺼낼 수 있다", "ref": "docs/context/DECISIONS.md#d-253" }
+    {
+      "what": "휴대폰 판정은 MOBILE-LAYOUT 공통 쿼리(phone 또는 short landscape)",
+      "why": "가로 휴대폰도 표시줄을 쓰고, 회전해도 같은 표시 방식이 유지된다",
+      "ref": "docs/context/DECISIONS.md#d-252"
+    },
+    {
+      "what": "접힌 표시줄에 취소/지금 입장을 바로 둔다",
+      "why": "가장 자주 필요한 조작을 펼치지 않고 할 수 있다"
+    },
+    {
+      "what": "--match-bar-space로 페이지 아래 여백 확보",
+      "why": "overflow로 감추지 않고 가려진 버튼을 스크롤로 꺼낼 수 있다",
+      "ref": "docs/context/DECISIONS.md#d-253"
+    },
+    {
+      "what": "상세 시트에서 다른 화면으로 가는 버튼(AI 대전, 경기 복귀)은 시트를 접는다",
+      "why": "독립 검증 M-1: 열린 시트가 게임 화면 굴리기 버튼을 덮었다. 상대 찾음 자동 펼침은 유지"
+    }
   ],
   "approvals": [
-    { "item": "Worker 변경", "state": "not_needed" }
+    {
+      "item": "Worker 변경",
+      "state": "not_needed"
+    }
   ],
   "next_steps": [
     "PR 생성 후 CI·독립 검증 요청"
@@ -36,5 +68,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T06:20:00Z"
+  "updated_at": "2026-11-29T06:40:00Z"
 }
