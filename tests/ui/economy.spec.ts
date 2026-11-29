@@ -71,7 +71,10 @@ test("상단과 사이드바에서 상품과 활동으로 이동할 수 있다",
   await page.getByRole("button", { name: "메뉴", exact: true }).click();
   const menu = page.getByRole("navigation", { name: "주요 메뉴" });
   for (const name of ["게임", "활동"]) await expect(menu.getByRole("region", { name })).toBeVisible();
-  await expect(menu.getByRole("button")).toHaveCount(5);
+  // 게임 2 + 활동 3. The 앱 group (앱 설치) appears only where installing is possible (MOBILE-PWA, D-246).
+  await expect(menu.getByRole("region", { name: "게임" }).getByRole("button")).toHaveCount(2);
+  await expect(menu.getByRole("region", { name: "활동" }).getByRole("button")).toHaveCount(3);
+  await expect(menu.getByRole("button")).toHaveCount(await menu.getByRole("region", { name: "앱" }).count() ? 6 : 5);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
