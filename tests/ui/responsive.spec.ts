@@ -52,14 +52,16 @@ async function checkScoreboard(page: Page) {
   // every category row reachable (the panel scrolls when the screen is short) with its score cells visible
   for (const c of CATEGORIES) {
     const row = panel.locator(`[data-category="${c}"]`);
-    await row.scrollIntoViewIfNeeded();
+    // The row header carries the box: landscape halves lay rows out with display: contents (MOBILE-2).
+    const head = row.locator("th").first();
+    await head.scrollIntoViewIfNeeded();
     const cells = await row.locator("td").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
     const p = (await panel.boundingBox())!;
     for (const cell of cells) {
       expect(cell.right).toBeLessThanOrEqual(p.x + p.width + 1);
       expect(cell.width).toBeGreaterThan(30);
     }
-    await expect(row).toBeInViewport();
+    await expect(head).toBeInViewport();
   }
 }
 

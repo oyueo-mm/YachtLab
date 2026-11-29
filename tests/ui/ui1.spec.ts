@@ -61,15 +61,20 @@ test.describe("N-player score sheet", () => {
       expect(await noPageScroll(page), `page scroll @${width}`).toBe(true);
     }
     if (!mobile && count === 20) {
-      // too many columns: the current player is pinned next to the category column and stays there while scrolling
+      // too many columns: seats stay in order on every turn (NEXT-2 §3.3) and the current player's
+      // column is scrolled into view instead of moving next to the category column
       await page.setViewportSize({ width: 1024, height: 900 });
       const sheet = page.locator(".multi-scores .ui1-sheet");
       await expect(sheet).toHaveClass(/ui1-scrolls/);
-      await expect(sheet.locator("thead th").nth(1)).toHaveClass(/current/);
-      const before = await sheet.locator("thead th.ui1-pinned").boundingBox();
-      await sheet.locator(".multi-score-scroll").evaluate((n) => { n.scrollLeft = 600; });
-      const after = await sheet.locator("thead th.ui1-pinned").boundingBox();
-      expect(Math.abs(after!.x - before!.x)).toBeLessThan(1);
+      const seatsInOrder = () => sheet.locator("thead th[data-seat]").evaluateAll((els) => els.map((e) => Number((e as HTMLElement).dataset.seat)));
+      expect(await seatsInOrder()).toEqual([...Array(20).keys()]);
+      await expect(sheet.locator("thead th.ui1-pinned")).toHaveCount(0);
+      const currentVisible = () => sheet.evaluate((s) => {
+        const box = s.querySelector(".multi-score-scroll")!.getBoundingClientRect();
+        const th = s.querySelector("thead th.current")!.getBoundingClientRect();
+        return th.left >= box.left - 1 && th.right <= box.right + 1;
+      });
+      expect(await currentVisible()).toBe(true);
     }
     // scoring through the sheet still works
     await scoreCategory(page, "choice");

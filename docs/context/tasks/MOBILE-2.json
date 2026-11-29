@@ -1,0 +1,37 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "MOBILE-2",
+  "goal": "NEXT-2 추가 범위 MOBILE-2: 모바일 가로 모드 전면 최적화(게임 화면 보드|점수판, 컴팩트 헤더·겹침, 회전 상태 유지, 공통 가로 기반, 프로필·상점·인벤토리·상세·나머지 화면) + NEXT-2 추가 §2.1·§3(게임 화면 정렬, 2인전 나→상대 고정 순서, 이모티콘·채팅 버튼 크기)",
+  "cycle": "NEXT-2",
+  "track": "MOBILE-2",
+  "status": "in_progress",
+  "thread": "모바일 가로 모드 게임 화면 최적화",
+  "branch": "claude/project-thread-p1yd4v",
+  "prs": [],
+  "head": null,
+  "last_success_step": "PR 1(게임 화면 점수판 2단·컴팩트 헤더·온라인 트레이·회전 시험·2인전 고정 순서) 로컬 검증",
+  "tests": [
+    { "name": "tests/ui/landscape-mobile2.spec.ts (2단 점수판 5크기×AI·로컬, 세로·좁은 가로·PC 유지, 게임 중 헤더, 3D 회전 20회)", "result": "pass" },
+    { "name": "landscape·stability·responsive·mobile-play·table-v4·solo·a2-solo-layout·game-shell·ui1·multi·pvp·a4-mobile·game-ux·a2-bonus-solo (desktop+mobile, 170)", "result": "pass" },
+    { "name": "vitest 1316", "result": "pass" },
+    { "name": "실제 기기", "result": "not_run" }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR 1 독립 검증·병합",
+    "게임 화면 정렬 체계(§3.1·3.2), 이모티콘·채팅 버튼 크기(§2.1), 태블릿 세로·가로",
+    "프로필·상점·인벤토리·상품 상세 가로 배치(§3·§5)",
+    "나머지 §7 화면 점검"
+  ],
+  "decisions": [
+    { "what": "점수판을 상단(+보너스)·하단(+총점) 두 tbody로 나누고 가로에서 좌우 2단으로 배치", "why": "가로 휴대폰 높이 320~430px에 15행(~680px)이 들어가지 않는다. 2단이면 740px 이상 폭에서 행 32~46px로 스크롤 없이 전부 보인다", "ref": "D-360" },
+    { "what": "2단 조건은 짧은 가로(≤520px 높이)+폭 720px 이상, 또는 폭 900px+·높이 521~700px·가로세로비 4/3 이상. 3인 이상 시트는 기존 1단+가로 스크롤 유지", "why": "실제 viewport 폭·높이 기준(1024×600 포함), 좁은 폭에서는 반쪽 칸이 너무 좁다", "ref": "D-360" },
+    { "what": "헤더 불투명, 짧은 가로 게임 중 상점·인벤토리·친구·지갑 숨김, sticky 막대는 --shell-top-space 기준", "why": "스크롤 시 헤더 뒤 비침, 상점 카테고리 막대 12px 틈", "ref": "D-361" },
+    { "what": "가로 트레이는 고정 차감 대신 주사위 영역이 남는 높이를 갖는 flex 열", "why": "온라인 1:1 트레이가 좌석 막대·타이머·도크 때문에 화면 아래로 60px 넘쳤다", "ref": "D-362" },
+    { "what": "2인전 보드·점수판 모두 나 → 상대 고정, 로컬 다인은 좌석 순서 고정 + 현재 플레이어 열 자동 스크롤, 관전은 좌석 순서", "why": "OWNER NEXT-2 추가 §3.3. 표시 순서만 바꾸고 좌석·턴·기록은 그대로", "ref": "D-363" }
+  ],
+  "approvals": [],
+  "next_steps": ["PR 1 생성·CI·독립 검증 요청", "정렬·이모티콘 버튼 작업(PR 2)"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-11-29T14:45:00Z"
+}
