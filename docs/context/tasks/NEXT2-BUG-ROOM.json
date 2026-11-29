@@ -7,7 +7,7 @@
   "status": "in_progress",
   "thread": "오래된 유령 방 정리",
   "branch": "claude/project-thread-ku1mh6",
-  "prs": [],
+  "prs": [201],
   "head": "75ff15c",
   "last_success_step": "원인 확정·수정 구현, vitest 전체·build·workerd 통합·Playwright(node·workers) 통과",
   "root_causes": [
@@ -42,7 +42,7 @@
     { "item": "Worker 일반 코드(index.ts·host.ts)와 클라이언트만 변경, wrangler.toml·지급·권한 파일 불변 → 자동 배포 대상", "state": "not_needed" },
     { "item": "운영 데이터 실제 삭제", "state": "not_needed (서버 자동 정리 정상, 유령은 기기 저장 좌석)" }
   ],
-  "next_steps": ["PR 생성 후 총괄에게 독립 검증 요청"],
+  "next_steps": ["#201 CI 확인, 독립 검증 결과 반영"],
   "metrics": { "owner_questions": 0, "manual_interventions": 0 },
   "updated_at": "2026-11-29T14:40:00Z"
 }
