@@ -241,6 +241,16 @@
     overflow-wrap: break-word;
     line-height: 1.15;
   }
+  /* Player names in the sheet header wrap instead of "AI · 매…" (the board-top line is hidden here,
+     so this header is the only place the opponent and difficulty are shown). */
+  :root:root .app-shell.shell-game .game-grid > .scoreboard thead th:not(:first-child),
+  :root:root .app-shell.shell-game .game-grid > .scoreboard thead th .score-col-name {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+  }
   /* Narrow sheet (568–740px phones): slimmer score columns and no pip icon, so the name has room. */
   @container (max-width: 340px) {
     .app-shell.shell-game .game-grid > .scoreboard thead th:not(:first-child) {
@@ -251,6 +261,9 @@
     }
     .app-shell.shell-game .game-grid > .scoreboard :is(th, td) {
       padding-inline: 4px;
+    }
+    .app-shell.shell-game .game-grid > .scoreboard thead th .score-col-name {
+      font-size: 11px;
     }
   }
   /* Narrow left column (568–700px phones): the bonus is on the sheet's bonus row; the round needs no label. */
