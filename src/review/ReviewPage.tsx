@@ -18,7 +18,8 @@ import {
 } from "./view-model";
 import { ReviewContext, type ReviewMode, type ReviewState } from "./review-context";
 import { ReviewLayout } from "./ReviewLayout";
-import { DetailTotals, Summary } from "./summary/Summary";
+import { DetailTotals, Summary, Verdict } from "./summary/Summary";
+import { Breakdown } from "./summary/Breakdown";
 import "./review.css";
 
 const fmt = (value: number) => value.toFixed(2);
@@ -355,11 +356,15 @@ function MatchAnalysis({ match, position }: { match: ReviewMatch; position: { cu
 
   const context: ReviewState = { match, report, values: values ?? undefined, status, seats, solo, unit, actions, mode, setMode: switchMode, selected, move, open, focus, setFocus };
   return <ReviewContext.Provider value={context}>
-    <ReviewLayout mode={mode} solo={solo} slots={{
+    <ReviewLayout mode={mode} solo={solo} pending={status.state === "preparing" || status.state === "analyzing"} slots={{
       toolbar: modeSwitch,
       summary: <Summary match={match} seats={seats} report={report} status={status} />,
       status: statusBar,
-      breakdown: detail && report ? <DetailTotals match={match} seats={seats} report={report} unit={unit} /> : undefined,
+      verdict: <Verdict match={match} seats={seats} report={report} />,
+      breakdown: <>
+        <Breakdown match={match} report={report} values={values ?? undefined} seats={seats} focus={focus} setFocus={setFocus} />
+        {detail && report && <DetailTotals match={match} seats={seats} report={report} unit={unit} />}
+      </>,
       moments: momentsPanel,
       flow: flowPanel,
       player: scenePanel,

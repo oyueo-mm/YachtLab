@@ -14,8 +14,8 @@ for (const [name, seed] of [["1인", () => ({ multi: [soloReplay()] })], ["AI �
     await page.getByRole("button", { name: "게임 리뷰" }).click();
     const review = page.getByRole("dialog", { name: "게임 리뷰" });
     await expect(review.getByText("분석 완료")).toBeVisible({ timeout: 30_000 });
-    expect(await order(review)).toEqual(["toolbar", "summary", "moments", "flow", "player"]);
-    for (const anchor of ["summary", "accuracy", "luck", "moments", "flow", "player"])
+    expect(await order(review)).toEqual(["toolbar", "summary", "breakdown", "moments", "flow", "player"]);
+    for (const anchor of ["summary", "verdict", "accuracy", "luck", "breakdown", "moments", "flow", "player"])
       await expect(review.locator(`[data-review-anchor="${anchor}"]`)).toHaveCount(1);
     await review.getByRole("group", { name: "행동 탐색" }).getByRole("button", { name: "다음", exact: true }).click();
     await review.getByRole("group", { name: "행동 탐색" }).getByRole("button", { name: "다음", exact: true }).click();
