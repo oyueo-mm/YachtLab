@@ -101,7 +101,7 @@ describe("release plan", () => {
     expect([...POLICY_SWITCHES].sort()).toEqual(Object.keys(POLICY_VARS).sort());
   });
   it("RA-SO-4: names containing KEY, OIDC or ISSUER are security variables (D-143 wording)", () => {
-    const real = readFileSync(join(ROOT, "worker/wrangler.toml"), "utf8");
+    const real = readFileSync(join(ROOT, "worker/wrangler.toml"), "utf8").replace('SOCIAL_V2 = "on"', 'SOCIAL_V2 = "off"'); // the fixture edits next to SOCIAL_V2 (shipped "on", D-206)
     for (const name of ["API_KEYS", "KEYRING", "SIGNING_KEY_V2", "TEST_OIDC_ISSUER", "OIDC_AUDIENCE"]) {
       expect(configChange(real, real.replace('SOCIAL_V2 = "off"', `SOCIAL_V2 = "off"\n${name} = "x"`)), name).toMatchObject({ kind: "guarded", reason: expect.stringContaining("security") });
     }
