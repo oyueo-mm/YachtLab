@@ -14,9 +14,10 @@
  *    (new SQLite classes with exactly their new bindings, D-144; see `configChange`/`additiveMigration`); other bindings,
  *    Durable Object migrations, compatibility settings, routes, security variables (origins, sign-in return
  *    address, admin approval, anything secret-like), data-deleting switches (cleanup flags), removed variables and
- *    unknown variables stay manual. Admin roles/permissions, the payout/pricing implementation files and the policy
- *    approval ledger stay manual. Other economy code is released automatically; policy-gate.mjs additionally
- *    requires the policy fingerprints and switches to be recorded as approved.
+ *    unknown variables stay manual. Admin roles/permissions and payout code outside every policy fingerprint stay
+ *    manual. D-300: economy code, including payout files whose policy is fingerprinted (PAYOUT_CODE), is released
+ *    automatically; policy-gate.mjs requires every live policy fingerprint and switch to carry owner approval
+ *    evidence, and guarded lines (payout wiring, D-301 destructive storage lines) stay manual.
  *
  * Usage: node scripts/ci/worker-release-plan.mjs <deployed sha> <head sha>
  *   prints `worker=<none|auto|manual>` and the matching paths; exits 1 when the range cannot be read.
@@ -31,31 +32,41 @@ export const WORKER_EXTRA_INPUTS = ["worker/wrangler.toml", "worker/tsconfig.jso
 /** Added only when the bundle contains npm packages (today it bundles none: the lock only pins the toolchain). */
 export const PACKAGE_INPUTS = ["package-lock.json", "package.json"];
 
-/** Inputs whose change needs a reviewed manual release (D-100, narrowed by D-143 and D-219). */
+/** Inputs whose change needs a reviewed manual release (D-100, narrowed by D-143, D-219 and D-300). */
 export const GUARDED = [
-  /^worker\/wrangler\.toml$/, // bindings, DO migrations, security vars; plain [vars] edits are released automatically
+  /^worker\/wrangler\.toml$/, // bindings, DO migrations, security vars; plain [vars] edits and additive DO classes are automatic
   /^worker\/src\/admin\/roles\.ts$/, // admin roles and permissions (who may approve payouts) — permission change
-  // Payout IMPLEMENTATION (#151 H-1, PR #171 verification H-1): a code change here can change what is paid without
-  // changing a policy fingerprint (e.g. a new grant in economy.ts, a reward rule outside the probe's range, a removed
-  // limit), so automatic verification cannot make it safe: it keeps the owner's manual approval (D-219).
+  // D-300 (PR #198 verification H-1): payout code that NO policy fingerprint covers stays manual. Its amounts, one-time
+  // limits and in-file policy constants (welcome grants, guest wallet policy, admin payouts) can change without any
+  // fingerprint or guarded line changing, so an automatic release could issue unapproved currency (a D-220 owner item).
   /^worker\/src\/economy\.ts$/, // ledger, welcome/new-user grants, draw duplicates
-  /^worker\/src\/(grants|retention)\.ts$/, // non-match grant engine, retention payouts
+  /^worker\/src\/grants\.ts$/, // grant engine: the fingerprint covers its exported sources/limits, not the code enforcing them (#198 H-1b)
+  // #198 H-1c: the fingerprint drops functions and the probe runs only applyMatch, so payout FUNCTIONS (offline rewards,
+  // achievements, quest rerolls, attendance once-per-day) are not covered: these two stay manual like on main
+  /^src\/economy\/live\/rewards\.ts$/, // match rewards, quests, achievements, applyOffline
+  /^src\/economy\/retention\/policy\.ts$/, // claimAttendance and streak logic
+  /^worker\/src\/retention\.ts$/, // retention payout store (amounts come from the fingerprinted policy, limits live here)
   /^worker\/src\/admin\/grant-port\.ts$/, // admin payouts
-  /^src\/economy\/live\/rewards\.ts$/, // match rewards, quests, achievements
-  /^src\/economy\/retention\/policy\.ts$/, // attendance / streak amounts
-  /^src\/daily\/contract\.ts$/, // daily reward approval
-  // D-219 (owner 2026-11-29): pricing and catalog code (live/config, catalog, draw, seasons, content items) is released
-  // automatically after independent verification and CI; prices are recorded by the catalog fingerprint.
+  /^worker\/src\/guest-wallet\.ts$/, // guest wallet trust/welcome/merge, GUEST_WALLET_POLICY (not fingerprinted)
+  /^worker\/src\/offline-play\.ts$/, // offline tickets and replay
 ];
 /**
- * D-219: payout code behind a payout switch is guarded only while that switch is on (in the active release or in
- * this commit). While it is off the code cannot pay, so it is released automatically (PR #171 verification H-1).
+ * D-300 (owner 2026-11-29, DEVOPS-2 "Worker 코드 … 자동 배포"): payout files that export only DATA a policy fingerprint
+ * covers completely are released automatically like other Worker code (rule, #198 H-1c: a file is automatic only when
+ * every exported payout function is probed; the fingerprint drops functions), under three conditions the release enforces:
+ *  1. the policy gate passes: the fingerprint of the file's own policy group (rewards: offline.ts; daily: daily/contract.ts) and every live payout switch carry
+ *     owner approval evidence (policy-gate.mjs, policy-trust.mjs);
+ *  2. RA-SO-4 guarded lines are unchanged (payout wiring such as GRANT_SOURCES, APPROVED_POLICY, `new RewardGrants`);
+ *  3. CI, the economy ledger integrity tests and the independent verification thread (guide §4) stay required.
+ * Everything with payout logic in functions (rewards.ts, retention/policy.ts and the Worker payout files) stays in
+ * GUARDED. The release summary and record name the automatic files ("payout code changed").
  */
-export const SWITCHED_GUARDS = [
-  { file: /^worker\/src\/guest-wallet\.ts$/, switches: ["GUEST_WALLET", "OFFLINE_REWARDS"] }, // guest wallet trust/welcome/merge
-  { file: /^worker\/src\/offline-play\.ts$/, switches: ["OFFLINE_REWARDS"] }, // offline tickets and replay
-  { file: /^src\/economy\/live\/offline\.ts$/, switches: ["OFFLINE_REWARDS"] }, // offline amounts
+export const PAYOUT_CODE = [
+  /^src\/economy\/live\/offline\.ts$/, // offline amounts (data only): `rewards` fingerprint (OFFLINE)
+  /^src\/daily\/contract\.ts$/, // daily reward approval (data only): `daily` fingerprint
 ];
+/** D-219 switched guards: guest-wallet.ts and offline-play.ts are always guarded since D-300 (their switches are on). */
+export const SWITCHED_GUARDS = [];
 /**
  * The policy approval ledger (D-143). D-219: a change to it is no longer a guarded input; each entry must carry owner
  * approval evidence instead (policy-trust.mjs), so editing the ledger alone approves nothing.
@@ -115,7 +126,26 @@ export function guardedLine(raw) {
   if (/\benv\b/.test(line) && [...line.matchAll(/\b([A-Z][A-Z0-9_]{2,})\b/g)].some((m) => sensitive(m[1]))) return true;
   // the names of secrets and security variables are specific enough to guard on any line (multi-line destructuring)
   if ([...line.matchAll(/\b([A-Z][A-Z0-9_]{2,})\b/g)].some((m) => GUARDED_VARS.includes(m[1]) || KNOWN_SECRETS.includes(m[1]))) return true;
+  if (destructiveStorageLine(line)) return true;
   return /\bnew\s+(RewardGrants|RetentionStore|EconomyStore)\b|\b(APPROVED_SOURCES|APPROVED_POLICY|GRANT_SOURCES)\b|\brewardsOn\s*:/.test(line);
+}
+
+/**
+ * D-301: stored-data changes inside Durable Objects. Additive schema changes in code — `CREATE TABLE/INDEX [IF NOT
+ * EXISTS]`, `ALTER TABLE … ADD COLUMN`, new keys — are released automatically (they cannot remove data and older code
+ * ignores them). A changed line that can DESTROY or rewrite stored data in bulk is a guarded line (manual release,
+ * "비가역 데이터 변경"): `DROP TABLE/INDEX/VIEW/TRIGGER`, `ALTER TABLE … DROP|RENAME`, `DELETE FROM <t>`
+ * without a WHERE on the same line, `UPDATE <t> SET …` without a WHERE on the same line, and the Durable Object
+ * storage call `deleteAll()`. Per-row deletes and updates with a WHERE stay automatic (account deletion, expiry purges).
+ * A multi-line statement whose WHERE is on another line is treated as destructive (fail closed, only when changed).
+ */
+export function destructiveStorageLine(line) {
+  const sql = line.toUpperCase();
+  if (/\bDROP\s+(TABLE|INDEX|VIEW|TRIGGER)\b/.test(sql)) return true;
+  if (/\bALTER\s+TABLE\b[^;]*\b(DROP|RENAME)\b/.test(sql)) return true;
+  if (/\bDELETE\s+FROM\s+["`]?[A-Z_][A-Z0-9_]*["`]?/.test(sql) && !/\bWHERE\b/.test(sql)) return true;
+  if (/\bUPDATE\s+["`]?[A-Z_][A-Z0-9_]*["`]?\s+SET\b/.test(sql) && !/\bWHERE\b/.test(sql)) return true;
+  return /\.\s*deleteAll\s*\(/.test(line);
 }
 const guardedLines = (text) => (text ?? "").replace(/\r\n/g, "\n").split("\n").map((l) => l.trim()).filter(guardedLine).sort();
 /** True when the guarded lines of a Worker source file differ between the two versions. */
@@ -290,29 +320,13 @@ export async function workerInputs(root = ROOT) {
  * @param {string[]} inputs   Worker inputs of the candidate
  * @param {(path: string) => { before: string | null, after: string | null }} [readConfig]  file contents at both
  *   commits; without it a Worker config change and any Worker source change are guarded (fail closed)
- * @returns {{ kind: "none" | "auto" | "manual", worker: string[], guarded: string[], vars: string[], migrations: string[] }}
+ * @returns {{ kind: "none" | "auto" | "manual", worker: string[], guarded: string[], vars: string[], migrations: string[], payout: string[] }}
  */
 export function planRelease(changed, inputs, readConfig) {
   const set = new Set(inputs);
   const worker = changed.filter((f) => set.has(f));
   const vars = [], migrations = [];
-  let switchOn = null; // lazily: is any of these switches on before or after (unreadable ⇒ on, fail closed)
-  const switched = (names) => {
-    if (!readConfig) return true;
-    try {
-      switchOn ??= (() => {
-        const { before, after } = readConfig(WRANGLER);
-        const b = tomlVars(before), a = tomlVars(after);
-        return (name) => !b || !a || b.get(name) === "on" || a.get(name) === "on";
-      })();
-    } catch {
-      return true;
-    }
-    return names.some((n) => switchOn(n));
-  };
   const guarded = worker.filter((f) => {
-    const sw = SWITCHED_GUARDS.find((g) => g.file.test(f));
-    if (sw && switched(sw.switches)) return true;
     if (!GUARDED.some((re) => re.test(f))) {
       if (!SOURCE.test(f)) return false;
       if (!readConfig) return true; // RA-SO-4: cannot compare the guarded lines (fail closed)
@@ -335,7 +349,9 @@ export function planRelease(changed, inputs, readConfig) {
     migrations.push(...(change.migrations ?? []));
     return change.kind === "guarded";
   });
-  return { kind: worker.length === 0 ? "none" : guarded.length ? "manual" : "auto", worker, guarded, vars, migrations };
+  // D-300: payout implementation released automatically (policy gate + guarded lines); named in the summary and record
+  const payout = worker.filter((f) => PAYOUT_CODE.some((re) => re.test(f)) && !guarded.includes(f));
+  return { kind: worker.length === 0 ? "none" : guarded.length ? "manual" : "auto", worker, guarded, vars, migrations, payout };
 }
 
 /** Reads a file at two commits with git (null when it does not exist there). */

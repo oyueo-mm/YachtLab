@@ -1,8 +1,10 @@
 name: Deploy YachtLab Online Worker (automatic)
 # CI-1.2 (D-100): after a main push passes "Test and deploy YachtLab" (required tests + Pages deploy), release the
-# Worker only when Worker inputs changed. UI/docs-only commits skip without Cloudflare writes. Guarded changes
-# (Worker config, Durable Object migrations, runtime vars, economy policy), rollbacks and earlier failures stop
-# the automatic path until a manual release (deploy-online-worker.yml) succeeds.
+# Worker only when Worker inputs changed. UI/docs-only commits skip without Cloudflare writes. D-300~D-305: ordinary
+# Worker code, payout code with approved policy fingerprints, prices, plain vars and additive DO classes are released
+# here without the owner. Guarded changes (secrets/security vars, permissions, destructive or edited DO migrations,
+# destructive storage lines, unapproved policy, the release controls themselves), rollbacks and unresolved failures
+# stop the automatic path until a manual release (deploy-online-worker.yml) succeeds.
 # WORKER_PRODUCTION_DEPLOY_ENABLED is the emergency stop: anything but "true" skips every automatic release and
 # blocks the manual workflow too.
 on:
@@ -145,6 +147,8 @@ jobs:
           RELEASE_DIR: ${{ runner.temp }}/worker-release
           RELEASE_RECORD: ${{ runner.temp }}/worker-release-record.json
           GITHUB_TOKEN: ${{ github.token }}
+          # D-304: automatic rollback of this run's own release when its health checks keep failing ("off" disables)
+          WORKER_AUTO_ROLLBACK: ${{ vars.WORKER_AUTO_ROLLBACK }}
         run: node scripts/ci/auto-deploy-online-worker.mjs
       # D-219: runs only when this job failed before the release script marked its Cloudflare write (including a stop
       # at the lock check or in planning); then the run wrote nothing and is not lock evidence.
