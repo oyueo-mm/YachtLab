@@ -27,6 +27,7 @@ import { categories, type Card, type Category } from "../../src/engine";
 import matchEvents from "../../src/economy/data/match-events.json";
 import { hashSeed, mulberry32, normal, type Rng } from "../../src/economy/rng";
 import { ITEMS, priceOf, upgradeCost, type ItemDef } from "../../src/economy/live/catalog";
+import { UPGRADE_COINS } from "../../src/economy/live/config";
 import { ECONOMY, QUESTS, economyDay, economyWeek, type MatchKind, type QuestDef } from "../../src/economy/live/config";
 import { OFFLINE, type OfflineMode } from "../../src/economy/live/offline";
 import { DRAW_COST, DUPLICATE_COINS, HANDS, drawHand, drawItems, type DrawTier } from "../../src/economy/live/draw";
@@ -176,21 +177,21 @@ const CONS: Package = {
   off: { ...OFF_LIVE, ai: [{ complete: 4, win: 1 }, { complete: 4, win: 1 }, { complete: 4, win: 2 }, { complete: 4, win: 3 }, { complete: 4, win: 4 }], firstWinEver: [0, 10, 20, 40, 80] },
   dmb: { scope: "all", matches: 3, online: 0, offline: 0, completion: 15, members: true, guests: true },
   quest: { ...Q_LIVE, offlineFriendly: true },
-  a2: { id: "A2-S", coinScale: 0.5, gemScale: 0.25, deviceCurrency: false }, upg: "E",
+  a2: { id: "A2-S", coinScale: 0.5, gemScale: 0.25, deviceCurrency: false }, upg: "B",
 };
 const BAL: Package = {
   id: "BAL", label: "균형 상향",
   off: { ...OFF_LIVE, ai: [{ complete: 4, win: 1 }, { complete: 4, win: 1 }, { complete: 4, win: 2 }, { complete: 4, win: 3 }, { complete: 4, win: 3 }], solo: 3, local: 4, firstWinDaily: [0, 0, 4, 8, 12], firstWinEver: [0, 20, 50, 100, 200] },
   dmb: { scope: "all", matches: 5, online: 4, offline: 2, completion: 15, members: true, guests: true },
   quest: { ...Q_LIVE, mult: 1.1, gemMult: 1, extraDaily: [{ coins: 20, gems: 0 }], extraWeekly: [], dailyBonusAt: 3, weeklyBonusAt: null, offlineFriendly: true },
-  a2: { id: "A2-M", coinScale: 1, gemScale: 0.5, deviceCurrency: false }, upg: "C",
+  a2: { id: "A2-M", coinScale: 1, gemScale: 0.5, deviceCurrency: false }, upg: "E",
 };
 const AGG: Package = {
   id: "AGG", label: "적극적 상향",
   off: { ...OFF_LIVE, ai: [{ complete: 4, win: 1 }, { complete: 4, win: 2 }, { complete: 4, win: 4 }, { complete: 4, win: 7 }, { complete: 4, win: 11 }], solo: 4, local: 5, dailyCap: 15, firstWinDaily: [0, 0, 5, 10, 20], firstWinEver: [0, 20, 50, 100, 200] },
   dmb: { scope: "all", matches: 5, online: 5, offline: 3, completion: 20, members: true, guests: true },
   quest: { ...Q_LIVE, mult: 1.3, gemMult: 1.5, extraDaily: [{ coins: 25, gems: 0 }], extraWeekly: [{ coins: 120, gems: 3 }], dailyBonusAt: 3, weeklyBonusAt: 3, offlineFriendly: true },
-  a2: { id: "A2-L", coinScale: 1.5, gemScale: 1, deviceCurrency: false }, upg: "D",
+  a2: { id: "A2-L", coinScale: 1.5, gemScale: 1, deviceCurrency: false }, upg: "C",
 };
 const PACKAGES = [KEEP, CONS, BAL, AGG];
 
@@ -250,19 +251,20 @@ const a2Reward = (a: A2Def, p: A2Policy) => {
 
 /* ------------------------------------------------------------- upgrade support (FX-2 §5.5) ------------------------------------------------------------- */
 const SELLABLE = ITEMS.filter((i) => !i.retired && i.tier !== "basic" && i.tier !== "special" && !i.season);
-const NON_UP = SELLABLE.filter((i) => (i.category === "bubble" || i.category === "nameFx") && i.maxLevel === 1);
-const TIER_ORDER = ["common", "rare", "epic", "legendary", "mythic"];
-const upgSet = (opt: Package["upg"]) => {
-  const min = { A: 9, B: 2, C: 1, D: 0, E: 9 }[opt];
-  const base = NON_UP.filter((i) => TIER_ORDER.indexOf(i.tier) >= min);
-  // E (selective): epic bubble + the four rare nickname effects (designs with room for a second/third look — assumption)
-  return opt === "E" ? NON_UP.filter((i) => i.tier === "epic" || i.category === "nameFx") : base;
+// FX-2 §5.5 options as defined by the in-match cosmetics thread (2026-11-29 14:50Z, main 7402a36).
+// B epic+: bubble.gold · C rare+: + cloud/check/dots/christmas + 4 rare names · D common+: + 5 common bubbles
+// E selective (FX recommendation): gold, cloud, dots, christmas — flat-colour names stay Lv.1.
+const UPG_IDS: Record<Package["upg"], string[]> = {
+  A: [],
+  B: ["bubble.gold"],
+  C: ["bubble.gold", "bubble.cloud", "bubble.check", "bubble.dots", "bubble.christmas", "nameFx.sky", "nameFx.mint", "nameFx.coral", "nameFx.violet"],
+  D: ["bubble.gold", "bubble.cloud", "bubble.check", "bubble.dots", "bubble.christmas", "nameFx.sky", "nameFx.mint", "nameFx.coral", "nameFx.violet",
+      "bubble.mint", "bubble.sky", "bubble.lemon", "bubble.lavender", "bubble.peach"],
+  E: ["bubble.gold", "bubble.cloud", "bubble.dots", "bubble.christmas"],
 };
-// upgrade cost of a newly upgradable item: the category's existing ratio (same multiplier as its price)
-const newUpgradeCost = (i: ItemDef) => {
-  const p = priceOf(i, "coins") ?? (priceOf(i, "gems") ?? 0) * 8;
-  return [Math.round(p * 0.5 / 5) * 5, p];
-};
+const upgSet = (opt: Package["upg"]) => UPG_IDS[opt].map((id) => ITEMS.find((i) => i.id === id)!).filter(Boolean);
+// upgrade cost of a newly upgradable item: the live tier table (coins only), as FX-2 confirmed
+const newUpgradeCost = (i: ItemDef) => [...UPGRADE_COINS[i.tier as keyof typeof UPGRADE_COINS]];
 
 /* ------------------------------------------------------------- behaviour log ------------------------------------------------------------- */
 function buildPath(persona: Persona, seed: number, idx: number, lift = 1): Path {
