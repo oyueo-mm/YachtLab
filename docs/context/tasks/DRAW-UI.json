@@ -1,0 +1,82 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DRAW-UI",
+  "goal": "뽑기 확률·기록 화면 정리(OWNER 추가 요구 §5): 등급별 확률 그래프, 조합 수·분수는 기본 화면에서 제거, 족보·판정 순서·상품별 확률은 상세, 최근 기록은 별도 버튼, 표시값=서버 확률표 자동 시험, 극저확률 0% 표기 방지. 확률·가격 불변",
+  "cycle": "NEXT-1",
+  "track": "DRAW",
+  "status": "review",
+  "thread": "뽑기 확률과 기록 화면 정리",
+  "branch": "claude/project-thread-lnnrsr",
+  "prs": [],
+  "head": "7f128af",
+  "last_success_step": "구현·단위·브라우저 시험 통과, PR 생성",
+  "tests": [
+    {
+      "name": "tsc -b",
+      "result": "pass",
+      "sha": "7f128af"
+    },
+    {
+      "name": "tests/draw-odds-view.test.ts + sec1-economy + draw-show",
+      "result": "pass",
+      "sha": "7f128af"
+    },
+    {
+      "name": "e2e 뽑기 관련(ui2-shop·economy·int1-ui2-c5·onboarding-shop) desktop·mobile",
+      "result": "pass",
+      "sha": "7f128af"
+    },
+    {
+      "name": "반응형 스크린샷 320·390·844x390·768·1440, 페이지·시트 가로 넘침 0",
+      "result": "pass",
+      "sha": "7f128af"
+    },
+    {
+      "name": "CI ci-result",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "CI ci-result",
+    "독립 검증",
+    "병합·Pages 배포·실서비스 확인"
+  ],
+  "decisions": [
+    {
+      "what": "기본 화면은 등급 막대그래프(실제 비율 길이)만, 기술 정보는 '확률 상세' 시트(상품별·족보/판정 순서 탭)",
+      "why": "뽑기 화면의 중심을 연출과 상품에 두면서 기존 확률 정보를 보존",
+      "ref": "D-270"
+    },
+    {
+      "what": "표시 모델은 drawOdds(pool)만 읽고 실제 EconomyStore 추첨(난수 고정)으로 상품 집합을 대조",
+      "why": "화면 확률과 서버 확률의 일치를 코드가 아닌 실제 추첨으로 보장",
+      "ref": "D-271"
+    },
+    {
+      "what": "1% 이상 소수 한 자리, 미만 유효숫자 두 자리, 0.0001% 미만은 '미만' 표기",
+      "why": "극저확률이 0%로 보이지 않게",
+      "ref": "D-272"
+    },
+    {
+      "what": "src/economy/live/* 미수정, 새 UI 파일만 추가",
+      "why": "지급·가격 파일을 건드리지 않아 Worker 자동 배포 조건에 영향 없음",
+      "ref": "D-143"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "확률·가격 변경 없음(UI만)",
+      "state": "not_needed",
+      "ref": "D-220"
+    }
+  ],
+  "next_steps": [
+    "CI 확인 후 독립 검증 요청"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-29T08:33:00Z"
+}
