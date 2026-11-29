@@ -1,0 +1,32 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "REV-SCENE",
+  "goal": "REVIEW-2 §5·§6·§8: 주요 장면 4유형 카드와 통합 복기 플레이어(그래프·장면·목록·점수판 동기화, 재생 조작, 실제 vs 추천, 추천 근거), 평가 기호 한글 표시",
+  "cycle": "REVIEW-2",
+  "track": "REV-SCENE",
+  "status": "review",
+  "thread": "리뷰 주요 장면과 복기 플레이어 통합",
+  "branch": "claude/project-thread-1scjyr",
+  "prs": [],
+  "head": "",
+  "last_success_step": "구현, 단위 테스트, 빌드, 리뷰 Playwright 18건(데스크톱·모바일) 통과, 7개 화면 크기 측정",
+  "tests": [
+    {"name": "vitest tests/review-scene.test.ts(6) + review-view/review", "result": "pass"},
+    {"name": "npm run build", "result": "pass"},
+    {"name": "Playwright review/review-a5/review-legacy/review-layout (desktop+mobile, 18)", "result": "pass"},
+    {"name": "REV-QA 측정 스크립트 7크기×1인·AI: 조작부 위치·스크롤 변화 0, 가로 넘침 없음", "result": "pass"},
+    {"name": "Playwright 전체 샤드(CI)", "result": "not_run"}
+  ],
+  "depends_on": ["REV-UI PR #189 (골격, 이 브랜치에 병합됨)"],
+  "remaining": ["PR CI(ci-result)", "독립 검증(게임 리뷰 개편 독립 검증 스레드)", "#189 병합 후 병합, Pages 배포 확인"],
+  "decisions": [
+    {"what": "주요 장면 4유형 대표 카드 + 접힌 나머지, 없는 유형 미표시, 기호 한글 문구 변경(임계값 불변)", "why": "OWNER §5·§8, REV-MATH 지표 계약", "ref": "D-291"},
+    {"what": "선택 상태 하나로 그래프·주요 장면·목록·점수판 동기화, 조작부를 장면 위에 고정(모바일 sticky), 높이 예약", "why": "OWNER §6.2 모바일 긴 스크롤·레이아웃 이동 제거", "ref": "D-292"},
+    {"what": "추천 근거는 엔진 대안 값(수·차이·순위)만, 기술 정보는 상세 분석 접힌 영역", "why": "OWNER §6.5·§8", "ref": "D-293"},
+    {"what": "상세 분석에도 주요 장면 유지(골격 테스트 순서 갱신)", "why": "§7 상세 분석은 간편 리뷰 핵심 정보 유지", "ref": "D-291"}
+  ],
+  "approvals": [{"item": "프런트엔드 전용 변경, Worker·정책 변경 없음", "state": "not_needed"}],
+  "next_steps": ["PR 생성 → CI → 독립 검증 요청"],
+  "metrics": {"owner_questions": 0, "manual_interventions": 0},
+  "updated_at": "2026-11-29T09:55:00Z"
+}
