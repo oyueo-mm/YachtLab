@@ -233,7 +233,6 @@ export function MultiTable(p: {
   can: boolean;
   canRoll: boolean;
   remaining: number | null;
-  feedback: string;
   showGuide: boolean;
   milestones: { best: boolean; comeback: boolean };
   celebration: Celebration;
@@ -331,11 +330,6 @@ export function MultiTable(p: {
             </MatchResultPanel>
           )}
         </section>
-        {p.feedback && (
-          <p className="game-feedback" role="status" key={p.feedback}>
-            {p.feedback}
-          </p>
-        )}
         {p.error}
         <OnlineStandings view={view} me={p.me} online={p.online} looks={p.looks} final={finished} />
       </div>

@@ -189,7 +189,7 @@ test("오프라인에서 끝낸 1인 플레이 기록이 연결이 돌아오면 
     await a.page.locator("body").click({ position: { x: 3, y: 300 } });
     await a.page.keyboard.press("ArrowDown");
     await a.page.keyboard.press("Enter");
-    await expect(a.page.locator(".game-feedback")).toBeVisible();
+    await expect(a.page.locator(".game-grid .scoreboard .fixed-score")).toHaveCount(round);
   }
   await expect(a.page.getByRole("dialog", { name: "첫 기록 완성" })).toBeVisible({ timeout: 15_000 });
   const saved = await a.page.evaluate(() => JSON.parse(localStorage.getItem("yachtlab.solo-records.v1") ?? "[]"));

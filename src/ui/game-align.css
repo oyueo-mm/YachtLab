@@ -3,8 +3,8 @@
 
    - Board and score sheet start on the same line: the tool row (room code, 관전, 기권 / 기보 보기,
      재대결, 설정 변경) sits right under the board instead of above it, on every width (short
-     landscape already did this, landscape.css). The latest-action line goes below the tools, so it
-     appearing or going away never moves the board or the buttons.
+     landscape already did this, landscape.css). The recent-action line under the board is gone
+     (OWNER NEXT-2 add-on, D-368): no line appears or disappears around the board.
    - Player chips on the online table have one fixed width each side: the turn badge, the glow and
      a longer score no longer resize the chips when the turn changes.
    - The roll button keeps one width whatever its label says (주사위 굴리기 · 다시 굴리기 n회 남음 ·
@@ -37,7 +37,7 @@
   order: 2;
   margin: 10px 0 0;
 }
-.app-shell.shell-game .game-grid > .game-left > :is(.game-feedback, [role="alert"]) {
+.app-shell.shell-game .game-grid > .game-left > [role="alert"] {
   order: 3;
 }
 
@@ -89,6 +89,16 @@
 }
 
 /* ---- roll button: one width in every state ---- */
+/* The roll area spans the board, so the button's percentage width does not follow its own label
+   (online: 192px 'OO 님의 차례' → 274px '주사위 굴리기' → 288px '다시 굴리기'). */
+.app-shell.shell-game .game-board > .roll-area {
+  align-self: stretch;
+}
+/* The first-turn hint comes and goes with the turn; it sits last so the timer line and the quick
+   picks under the roll button never move when it appears. */
+.app-shell.shell-game .game-board > .roll-area > .first-turn-guide {
+  order: 3;
+}
 .app-shell.shell-game .game-board .roll-area .roll-button {
   width: min(100%, 340px);
   min-width: 0;

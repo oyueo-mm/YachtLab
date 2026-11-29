@@ -11,22 +11,30 @@
     207
   ],
   "head": "7a25daa",
-  "last_success_step": "PR #207 생성(게임 화면 2단 점수판·컴팩트 헤더·트레이·회전·2인전 고정 순서·게임 화면 정렬·도크 버튼 크기), CI 1차 실패 2건(구 PC 배치 시험·세로 점수 기록 버튼 순서) 수정",
+  "last_success_step": "PR #207 병합(게임 화면). PR 2 생성: 프로필·인벤토리·상점·뽑기 가로 배치, 온라인 굴리기 버튼·타이머 고정, 최근 행동 안내 줄 제거, 검증 Low 1건 수정",
   "tests": [
     {
-      "name": "tests/ui/landscape-mobile2.spec.ts (2단 점수판 5크기×AI·로컬, 세로·좁은 가로·PC 유지, 게임 중 헤더, 3D 회전 20회)",
+      "name": "tests/ui/landscape-mobile2.spec.ts (2단 점수판, 세로·PC 유지, 게임 중 헤더, 3D 회전 20회, 하단 머리글 좌석 색, 1인·AI·로컬 최근 행동 줄 없음)",
       "result": "pass"
     },
     {
-      "name": "landscape·stability·responsive·mobile-play·table-v4·solo·a2-solo-layout·game-shell·ui1·multi·pvp·a4-mobile·game-ux·a2-bonus-solo (desktop+mobile, 170)",
+      "name": "tests/ui/landscape-pages.spec.ts (프로필 2단, 인벤토리 좌우·칩 카테고리, 상점 배너·필터·열, 뽑기 무대|확률)",
       "result": "pass"
     },
     {
-      "name": "CI 1차(c9a357d): browser 2·4 샤드 mobile-play.spec 2건 실패 → 7a25daa에서 수정, 로컬 mobile-play desktop+mobile 16건 통과",
+      "name": "tests/ui/online-stability.spec.ts (온라인 1:1 4크기, 차례·굴림 6상태에서 굴리기 버튼·타이머·빠른 기록·좌석 칩 위치 고정)",
+      "result": "pass"
+    },
+    {
+      "name": "PR 2 관련 회귀(local-live-economy·solo·onboarding·polish·pwa·online·mobile-play·a3-match-result·table-v4·ui1 등 137건, 게임 화면 190건, 상점·프로필 266건)",
       "result": "pass"
     },
     {
       "name": "vitest 1316",
+      "result": "pass"
+    },
+    {
+      "name": "§7 화면 16개 × 568×320·844×390·1024×600 가로 넘침",
       "result": "pass"
     },
     {
@@ -36,11 +44,9 @@
   ],
   "depends_on": [],
   "remaining": [
-    "PR #207 CI·독립 검증·병합",
-    "PR 2: 프로필 2단·인벤토리 좌우·상점 필터/카드(로컬 작업 중, #207 병합 후)",
-    "온라인 액션 로그·족보 팝업이 조작부를 가리지 않는지, 타이머 안정성 점검",
-    "나머지 §7 화면 점검",
-    "실제 기기 확인(에뮬레이션만 수행)"
+    "PR 2 CI·독립 검증·병합",
+    "실제 기기 확인(에뮬레이션만 수행)",
+    "3인 이상 로컬 가로 2단 점수판(후속 후보, 현재 main과 동일)"
   ],
   "decisions": [
     {
@@ -72,16 +78,35 @@
       "what": "게임 화면 정렬: 도구 줄을 모든 폭에서 보드 아래로(세로 휴대폰은 점수 기록 버튼 다음), 좌석 칩 고정 폭, 굴리기 버튼 고정 폭, 이모티콘·채팅 버튼 44/48px",
       "why": "OWNER NEXT-2 추가 §3.1·§3.2·§2.1: 보드와 점수판이 같은 줄에서 시작하고 상태가 바뀌어도 배치가 흔들리지 않게",
       "ref": "D-364"
+    },
+    {
+      "what": "프로필은 640~1180px 폭에서 2단 대시보드(전적|최근 경기, 업적|장착·1인 기록, 수집 현황 전체 폭)",
+      "why": "가로·태블릿에서 카드가 반쯤 빈 행을 남기지 않게",
+      "ref": "D-365"
+    },
+    {
+      "what": "인벤토리 가로: 왼쪽 장착·미리보기(sticky, 자체 스크롤), 오른쪽 카테고리 칩·목록. 상점 가로: 낮은 배너, 검색 아래 한 줄 필터, 카드 열 증가",
+      "why": "미리보기가 첫 화면을 채우지 않고 세로 스크롤을 줄이게(§5)",
+      "ref": "D-366"
+    },
+    {
+      "what": "뽑기 가로: 무대|확률 두 칸, 무대 높이를 줄여 풀 선택·무대·뽑기 버튼이 한 화면 높이에 들어감",
+      "why": "§7 점검에서 뽑기만 버튼이 첫 화면 밖이었다",
+      "ref": "D-367"
+    },
+    {
+      "what": "보드 아래 최근 행동 안내 줄(점수 기록·라운드 시작·기권 문구)을 모든 모드에서 렌더링·상태째 제거, 대체 안내 없음. 굴리기 영역을 보드 폭으로 펴 버튼 폭 고정, 첫 차례 안내는 굴리기 영역 맨 아래",
+      "why": "OWNER NEXT-2 추가 요구(11-29 15:53Z), §3.2 상태 변화에 배치 이동 없음",
+      "ref": "D-368"
     }
   ],
   "approvals": [],
   "next_steps": [
-    "#207 CI 통과 확인 → 독립 검증 결과 대응",
-    "#207 병합 후 PR 2 생성"
+    "PR 2 CI 확인 → 독립 검증 요청 → 병합 스레드"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T15:10:00Z"
+  "updated_at": "2026-11-29T16:25:00Z"
 }

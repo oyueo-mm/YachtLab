@@ -3,7 +3,7 @@ import { BonusMoments } from "../bonus-moment";
 import { BrandMark } from "../ui/BrandLoading";
 import { useEffect, useRef, useState } from "react";
 import { Eye, Home, WifiOff } from "lucide-react";
-import { names, type Game } from "../engine";
+import type { Game } from "../engine";
 import { DiceArea } from "../DiceArea";
 import { Scoreboard } from "../Scoreboard";
 import { OnlineConnection, setRoomInUrl, type ConnectionStatus } from "../online/client";
@@ -38,7 +38,6 @@ export default function OnlineWatch({ server, code, watchKey, onLeave }: { serve
   const [online, setOnline] = useState<string[]>([]);
   const [keep, setKeep] = useState<number[]>([]);
   const [rollEvent, setRollEvent] = useState(0);
-  const [feedback, setFeedback] = useState("");
   const [series, setSeries] = useState<SeriesSummary | null>(null);
   const [watchers, setWatchers] = useState(0);
   const [looks, setLooks] = useState<Record<string, PublicLook>>({});
@@ -69,15 +68,11 @@ export default function OnlineWatch({ server, code, watchKey, onLeave }: { serve
         if (prev?.matchId !== next.matchId) events.current.clear();
         for (const event of next.events) events.current.set(event.seq, event);
         let rolled = false;
-        const nameOf = (id: string) => next.players.find((p) => p.playerId === id)?.name ?? "";
         if (live && prev)
           for (const e of next.events) {
             if (e.seq < prev.version) continue;
             if (e.type === "diceRolled" && next.mode !== "simultaneous") rolled = true;
-            else if (e.type === "categoryScored") {
-              announceScore(e.dice.map((value, id) => ({ id, value })), e.category, { event: `${next.matchId}:${e.seq}`, owner: e.playerId, points: e.points });
-              setFeedback(`${nameOf(e.playerId)} · ${names[e.category]} ${e.points}점 기록`);
-            } else if (e.type === "playerForfeited") setFeedback(e.reason === "timeout" ? `${nameOf(e.playerId)} 님의 제한 시간이 지났어요.` : e.reason === "left" ? `${nameOf(e.playerId)} 님이 돌아오지 않아 기권 처리됐어요.` : `${nameOf(e.playerId)} 님이 기권했어요.`);
+            else if (e.type === "categoryScored") announceScore(e.dice.map((value, id) => ({ id, value })), e.category, { event: `${next.matchId}:${e.seq}`, owner: e.playerId, points: e.points });
           }
         const turn = next.turn;
         if (!turn || turn.rolls === 0 || next.status !== "playing") setKeep([]);
@@ -232,11 +227,6 @@ export default function OnlineWatch({ server, code, watchKey, onLeave }: { serve
             {finished && spectatorResult}
           </section>
           <TableFeed chat={chat} names={nameMap} looks={looks} me={null} avatars />
-          {feedback && (
-            <p className="game-feedback" role="status">
-              {feedback}
-            </p>
-          )}
           <OnlineStandings view={view} me="" online={online} looks={looks} final={finished} selected={focus} onSelect={setPicked} />
         </div>
         <div className="multi-scores online-multi-scores">
@@ -304,11 +294,6 @@ export default function OnlineWatch({ server, code, watchKey, onLeave }: { serve
           </div>
           {finished && spectatorResult}
         </section>
-        {feedback && (
-          <p className="game-feedback" role="status">
-            {feedback}
-          </p>
-        )}
       </div>
       <Scoreboard state={game} labels={labels} round={game.round} selectPlayer={0} />
     </div>
