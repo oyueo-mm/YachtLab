@@ -48,8 +48,8 @@
       "ref": "DEVOPS-2"
     },
     {
-      "what": "oidc.ts·accounts-api.ts·admin/api.ts·admin/store.ts를 보호 입력으로, account.ts는 세션 줄만 보호",
-      "why": "독립 QA: 재인증 검사 삭제가 자동 배포될 수 있었음(보안 정책 변경 = OWNER 예외)",
+      "what": "oidc.ts·accounts-api.ts·admin/api.ts·admin/store.ts·account.ts를 보호 입력으로, index.ts는 release-guard:auth 블록과 인증 식별자 줄을 수동으로",
+      "why": "독립 QA: 재인증 검사 삭제가 자동 배포될 수 있었음(보안 정책 변경 = OWNER 예외). QA 2차 프로브 8건(키워드 없는 줄) 반영",
       "ref": "D-307"
     },
     {

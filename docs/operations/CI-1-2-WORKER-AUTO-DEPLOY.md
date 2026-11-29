@@ -38,7 +38,7 @@ UI·문서만 바뀐 커밋은 Cloudflare에 쓰지 않는다(읽기 1회 후 "N
 
 ## 3. 별도 승인으로 남는 것 (D-219 → D-306)
 
-- **수동 배포 승인:** 배포 신뢰 경계(`RELEASE_CONTROLS`) 변경, 관리자 권한 코드(`admin/roles.ts`), 로그인·관리자 재인증 코드(`oidc.ts`·`accounts-api.ts`·`admin/api.ts`·`admin/store.ts`, `account.ts`의 세션 줄, D-307), 함수에 지급 로직이 있는 파일(`live/rewards.ts`·`retention/policy.ts`·`economy.ts`·`grants.ts`·`retention.ts`·`grant-port.ts`·`guest-wallet.ts`·`offline-play.ts`, D-300), 시크릿·보안 변수, 비가역 데이터 변경(DO 삭제·이름 변경·이전, 삭제 스위치 변수, 파괴형 저장소 줄 D-301), 장애 복구(자동 롤백 뒤, 증명되지 않는 잠금), 자동 판정이 안 되는 설정.
+- **수동 배포 승인:** 배포 신뢰 경계(`RELEASE_CONTROLS`) 변경, 관리자 권한 코드(`admin/roles.ts`), 로그인·관리자 재인증 코드(`oidc.ts`·`accounts-api.ts`·`admin/api.ts`·`admin/store.ts`, `account.ts`, `index.ts`의 `release-guard:auth` 블록과 인증 식별자 줄, D-307), 함수에 지급 로직이 있는 파일(`live/rewards.ts`·`retention/policy.ts`·`economy.ts`·`grants.ts`·`retention.ts`·`grant-port.ts`·`guest-wallet.ts`·`offline-play.ts`, D-300), 시크릿·보안 변수, 비가역 데이터 변경(DO 삭제·이름 변경·이전, 삭제 스위치 변수, 파괴형 저장소 줄 D-301), 장애 복구(자동 롤백 뒤, 증명되지 않는 잠금), 자동 판정이 안 되는 설정.
 - **정책 승인(배포와 별개, 정책마다 한 번):** 승인 증거가 없는 새 지급 정책 지문(rewards·draw·grants·retention·daily가 지급 가능한 상태일 때)과 지급 스위치 값. `Policy approval` 워크플로 또는 그 정책이 든 수동 배포 승인으로 한다(부록).
 - **자동(클릭 없음):** 일반 Worker 코드, **지문이 완전히 덮는 지급 데이터 모듈(D-300: `live/offline.ts`·`daily/contract.ts`)**, 가격·카탈로그·등급·강화 비용, 승인된 정책, 기능 활성화 플래그, 추가형 DO 클래스(D-144)와 추가형 스키마(D-301), 시크릿이 아닌 평범한 값의 변수.
 - **저장소 밖:** 유료 서비스·결제 설정. main 보호·필수 `ci-result`, `worker-production` Environment의 main 전용 배포 규칙과 전용 API 토큰은 그대로다.

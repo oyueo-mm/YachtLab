@@ -1665,7 +1665,9 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 
 **상태: 신규(DEVOPS-2 후속 PR).** #198 뒤 독립 QA가 확인했다. `worker/src/oidc.ts`·`accounts-api.ts`는 Google 신원 검증·세션 발급·관리자 재인증(D-112)을 담는데, 보호 입력이 아니었다. 재인증 검사를 지우는 변경도 시크릿 이름이나 지급 줄을 건드리지 않으면 자동 배포될 수 있었다. 이는 OWNER 예외인 "중대한 보안 정책 변경"이다. 이 빈틈은 #198 이전부터 있었다.
 - **수동(GUARDED):** `worker/src/oidc.ts`, `worker/src/accounts-api.ts`, `worker/src/admin/api.ts`(관리자 엔드포인트와 역할·재인증 검사), `worker/src/admin/store.ts`(관리자 세션·재인증 기록).
-- **줄 단위(`FILE_LINE_GUARDS`):** `worker/src/account.ts`는 기록·프로필 같은 일반 기능이 대부분이라 파일 전체를 막지 않는다. 세션·로그인 코드·해시·토큰·만료 줄(`sessions`, `login_code`, `sha256(`, `randomToken(`, `expires_at`)이 바뀔 때만 수동이다. 주석 줄도 포함한다(닫힌 쪽).
+- **`worker/src/account.ts`도 GUARDED(파일 전체).** 처음에는 세션 줄만 줄 단위로 막았으나, QA 프로브에서 키워드 없는 줄(`if (!row) return false`→`true`)과 `SESSION_TTL_MS`·`SESSION_CAP` 변경이 자동으로 판정됐다. 세션 저장소라 파일 전체를 수동으로 둔다.
+- **`worker/src/index.ts` 인증 블록(`FILE_LINE_GUARDS`, 두 겹):** ① `// release-guard:auth begin`~`end` 표시 사이의 모든 줄(회원 `authenticate`·`authenticateStanding`, 허브 인증 콜백, `authConfig`·`backends`·`adminReauth`·`seatIdentity`, `/api/admin` 블록). 표시를 지우거나 짝이 안 맞아도 수동이다. ② 파일 어디서든 인증 식별자(`authenticat`, `adminReauth`, `adminSettings`, `sessionUser`, `handleAdminRoute`, `authConfig`, `sameText`, `ADMIN_TOKEN`, `authorization`, `auth`, `!me` 등)가 있는 줄이 바뀌면 수동. QA 우회 사례 8건이 모두 manual로 바뀐 것을 같은 프로브로 확인했다.
+- **남는 위험:** 표시 밖에서 식별자 없이 새로 쓴 인증 검사(예: 새 경로가 인증 없이 저장소를 부르는 코드)는 자동 판정을 피할 수 있다. 이것은 PR 독립 검증과 CI가 막는다. index.ts 전체를 막으면 거의 모든 Worker 변경이 수동이 되어 DEVOPS-2 목표와 맞지 않는다.
 - 이 PR도 RELEASE_CONTROLS를 바꾸므로, #198의 신뢰 경계 확정 수동 배포 1회가 이 변경까지 함께 확정한다.
 
-코드 [`worker-release-plan.mjs`](../../scripts/ci/worker-release-plan.mjs)(`GUARDED`, `FILE_LINE_GUARDS`) · 테스트 `D-307`
+코드 [`worker-release-plan.mjs`](../../scripts/ci/worker-release-plan.mjs)(`GUARDED`, `FILE_LINE_GUARDS`, `authRegions`), `worker/src/index.ts` 표시 · 테스트 `D-307`
