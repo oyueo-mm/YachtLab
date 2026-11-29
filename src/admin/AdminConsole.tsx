@@ -32,6 +32,17 @@ const pct = (n: number | null | undefined) => (n === null || n === undefined ? "
 const when = (t: number | null | undefined) => (t ? new Date(t).toLocaleString("ko-KR", { hour12: false }) : "—");
 const toTime = (local: string) => (local ? new Date(local).getTime() : undefined);
 
+/** D-351: what to tell the operator after a failed Google re-authentication (reason from the callback). */
+export function reauthErrorText(reason: string) {
+  switch (reason) {
+    case "denied": return "관리자 권한이 있는 계정이 아니에요.";
+    case "cancelled": return "재인증을 취소했어요.";
+    case "stale": return "Google이 기존 로그인을 그대로 사용해 재인증으로 인정되지 않았어요. 이 브라우저에서 Google 계정을 로그아웃한 뒤 다시 시도해 주세요.";
+    case "no-auth-time": return "Google이 인증 시각을 알려 주지 않아 재인증을 확인하지 못했어요. 잠시 후 다시 시도하고, 계속되면 운영 기록에 남겨 주세요.";
+    default: return "Google 재인증을 완료하지 못했어요.";
+  }
+}
+
 export default function AdminConsole({ server }: { server: string | null }) {
   const [admin, setAdmin] = useState<AdminSession | null>(adminSession());
   const [menu, setMenu] = useState<Menu>("dashboard");
@@ -42,7 +53,7 @@ export default function AdminConsole({ server }: { server: string | null }) {
   useEffect(() => {
     const r = takeReauthResult();
     if (!r || !server) return;
-    if (r.error) return void setError(r.error === "denied" ? "관리자 권한이 있는 계정이 아니에요." : r.error === "cancelled" ? "재인증을 취소했어요." : "Google 재인증을 완료하지 못했어요.");
+    if (r.error) return void setError(reauthErrorText(r.error));
     adminSignIn(server, r.ticket).then(setAdmin).catch((e) => setError((e as Error).message));
   }, [server]);
   const begin = async () => {
@@ -88,7 +99,7 @@ export default function AdminConsole({ server }: { server: string | null }) {
           ))}
         </nav>
         <div className="adm-side-foot">
-          <span>쓰기 {admin.writes ? "켜짐" : "꺼짐"} · 승인 {admin.approval === "single-operator" ? "단일 운영자 규칙" : "2인"} · 지급 정책 {admin.rewardPolicy ?? "미승인"}</span>
+          {(() => { const status = `${admin.role} · 쓰기 ${admin.writes ? "켜짐" : "꺼짐"} · 승인 ${admin.approval === "single-operator" ? "단일 운영자 규칙" : "2인"} · 지급 정책 ${admin.rewardPolicy ?? "미승인"}`; return <span title={status}>쓰기 {admin.writes ? "켜짐" : "꺼짐"} · 승인 {admin.approval === "single-operator" ? "단일 운영자 규칙" : "2인"} · 지급 정책 {admin.rewardPolicy ?? "미승인"}</span>; })()}
           <button className="adm-btn" onClick={() => void ctx.refreshSession()}>Google 재인증</button>
           <button className="adm-btn" onClick={async () => { await adminSignOut(server); setAdmin(null); }}>관리자 로그아웃</button>
         </div>

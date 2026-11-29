@@ -66,3 +66,43 @@ test("suggestion board renders HTML in posts as plain text and links as text", a
   await expect(page.locator(".eng-detail img, .eng-detail script, .eng-detail a")).toHaveCount(0);
   expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
 });
+
+/** MOBILE-2 (NEXT-2 ADMIN-2): landscape phones get a one-row menu bar, no horizontal overflow, content near the top. */
+for (const [w, h] of [[568, 320], [667, 375], [740, 360], [844, 390], [932, 430]] as const) {
+  test(`admin console landscape ${w}x${h}: compact menu row, no overflow`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await mock(page, { admin: true });
+    await page.goto(`./?online-server=${SERVER}#admin`);
+    await page.getByRole("button", { name: "관리자 세션 시작" }).click();
+    await expect(page.getByRole("heading", { name: "서비스 대시보드" })).toBeVisible();
+    const menu = page.locator(".adm-mobile-menu select");
+    await expect(menu).toBeVisible();
+    await expect(page.locator(".adm-side nav")).toBeHidden();
+    const side = await page.locator(".adm-side").boundingBox();
+    expect(side!.height).toBeLessThanOrEqual(64); // one row, not a 100vh column
+    const shell = await page.locator(".adm").boundingBox();
+    expect(side!.width).toBeGreaterThan(shell!.width - 2); // full-width bar, so the content is not squeezed beside a sidebar
+    // every control of the bar and every dashboard tile stays inside the console (nothing clipped at the right edge)
+    const right = (await page.locator(".adm").boundingBox())!;
+    const tiles = await page.locator(".adm-tile").all();
+    expect(tiles.length).toBeGreaterThan(3);
+    for (const el of [...(await page.locator(".adm-side-foot .adm-btn").all()), ...tiles]) {
+      const box = (await el.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(right.x + right.width + 1);
+    }
+    await menu.selectOption("users");
+    await expect(page.getByRole("cell", { name: "회원1" })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+    for (const b of await page.locator(".adm-side-foot .adm-btn").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+  });
+}
+
+test("admin console tablet 1024x600 keeps the sidebar", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await mock(page, { admin: true });
+  await page.goto(`./?online-server=${SERVER}#admin`);
+  await page.getByRole("button", { name: "관리자 세션 시작" }).click();
+  await expect(page.locator(".adm-side nav")).toBeVisible();
+  await expect(page.locator(".adm-mobile-menu")).toBeHidden();
+});
