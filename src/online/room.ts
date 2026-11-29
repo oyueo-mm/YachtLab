@@ -182,6 +182,12 @@ export type RoomDeps = {
   allowMatch?: (weight: number, matchNo: number, users: string[]) => Promise<string | null> | string | null;
   /** Make a spectate id resolvable to this room (Worker: directory row). Must succeed before links are shown. */
   registerSpectate?: (sid: string) => void | Promise<void>;
+  /**
+   * The seat's current equipped look, read from its account (BUG-CHAT-EQUIP). A look is first taken when the
+   * seat joins, so a loadout changed afterwards (inventory visit while the room stays open, reconnect, rematch)
+   * would otherwise never reach the room and equipped chat lines / emotes could not be shown or sent.
+   */
+  seatLook?: (seat: { userId?: string; guestId?: string }) => Promise<PublicLook | null>;
 };
 
 /** A live socket, as seen by the room. `playerId` is set only after a successful `hello`. */
@@ -191,6 +197,8 @@ export interface RoomConnection {
   spectator?: { key: string };
   /** Highest event seq already delivered to this socket. */
   seenSeq: number;
+  /** When this socket last asked for a look refresh (rate limit). */
+  lookAt?: number;
   bucket: { tokens: number; at: number };
   /** Preset chat / emote rate limit (created on first use). */
   social?: SocialBucket;
@@ -704,6 +712,7 @@ export class OnlineRoom {
         return conn.close(4001, "bad token");
       }
       conn.playerId = playerId;
+      await this.refreshLook(playerId, false);
       const since = Math.max(0, Math.min(msg.since ?? 0, this.state.log.length));
       const watcher = this.isWatcher(playerId);
       // C3.1: a member watching this match gets the neutral (spectator) projection of the same match.
@@ -727,6 +736,7 @@ export class OnlineRoom {
       return conn.send({ t: "error", code: "SPECTATOR", message: "이번 경기는 관전 중이에요. 경기가 끝나면 대기실에서 다시 참가할 수 있어요." });
     }
     if (msg.t === "say") return this.say(conn, playerId, msg.id);
+    if (msg.t === "look") return this.refreshLook(playerId, true, conn);
     if (msg.t === "rematch") return this.rematch(conn, playerId, msg.op);
     if (msg.t === "bye") return this.bye(playerId);
     if (msg.t === "return") return this.returnToLobby(conn, playerId);
@@ -1105,6 +1115,47 @@ export class OnlineRoom {
     conn.social ??= newSocialBucket(now);
     if (!allowSocial(conn.social, id, now)) return conn.send({ t: "error", code: "SOCIAL_RATE_LIMITED", message: "잠시 후 다시 보내 주세요.", id, retryMs: Math.max(300, socialRetryMs(conn.social, id, now)) });
     for (const c of this.connections) if (c.playerId || c.spectator) c.send({ t: "said", from: playerId, id });
+  }
+
+  /**
+   * Re-read a seat's equipped look from its account. While a match is running only the emotes and chat lines
+   * change (dice, board and effects stay as the match started, so the table never changes mid-game); in the
+   * lobby / between matches the whole look follows. Best effort: a failed read keeps the stored look.
+   */
+  private async refreshLook(playerId: string, announce: boolean, conn?: RoomConnection) {
+    const read = this.deps.seatLook;
+    if (!read) return;
+    const userId = this.record.identities?.[playerId]?.userId;
+    const guestId = this.record.guests?.[playerId];
+    if (!userId && !guestId) return;
+    if (conn) {
+      const now = this.deps.now();
+      if (conn.lookAt !== undefined && now - conn.lookAt < 1500) return;
+      conn.lookAt = now;
+    }
+    let fresh: PublicLook | null = null;
+    try {
+      fresh = await read(userId ? { userId } : { guestId });
+    } catch {
+      return;
+    }
+    if (!fresh) return;
+    const next = sanitizeLook(fresh);
+    const cur = this.lookOf(playerId);
+    const merged: PublicLook = this.state.status === "playing" ? { ...cur, emotes: next.emotes, chats: next.chats } : next;
+    if (JSON.stringify(merged) === JSON.stringify(cur)) return;
+    const before = this.record;
+    this.record = { ...this.record, looks: { ...(this.record.looks ?? {}), [playerId]: merged } };
+    try {
+      await this.saveRecord(this.record);
+    } catch {
+      this.record = before;
+      return;
+    }
+    if (announce || conn === undefined) {
+      const looks = this.looks();
+      for (const c of this.connections) if (c.playerId || c.spectator) c.send({ t: "looks", looks });
+    }
   }
 
   /** Account ids of signed-in seats (public profile ids; shown to the other players for "상대 프로필"). */

@@ -722,6 +722,10 @@ export class OnlineConnection {
   say(id: string) {
     return this.sendNow({ t: "say", id });
   }
+  /** Ask the room to re-read this player's equipped look (inventory changed while the room stayed open). */
+  refreshLook() {
+    return this.sendNow({ t: "look" });
+  }
   rematch(op: RematchOp) {
     return this.sendNow({ t: "rematch", op });
   }
