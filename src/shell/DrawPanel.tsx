@@ -4,8 +4,9 @@ import { Coins } from "lucide-react";
 import { DiceArea } from "../DiceArea";
 import { waitForDice } from "../dice-motion";
 import { itemById } from "../economy/live/catalog";
-import { DRAW_COMBINATIONS, DRAW_COST, DRAW_DAILY_LIMIT, DRAW_TIERS, DUPLICATE_COINS, HANDS, drawAvailable, drawItems, drawOdds, drawPool, enumerateDrawHands, type DrawPool, type DrawReceipt, type DrawStatus } from "../economy/live/draw";
+import { DRAW_COMBINATIONS, DRAW_DAILY_LIMIT, DRAW_TIERS, DUPLICATE_COINS, HANDS, drawAvailable, drawItems, drawOdds, drawPool, enumerateDrawHands, type DrawPool, type DrawReceipt, type DrawStatus } from "../economy/live/draw";
 import { SEASONS, type SeasonId } from "../economy/live/seasons";
+import { shopDrawCost } from "../economy/live/price-sheet";
 import { session } from "../identity/account-client";
 import { drawStatus, EconomyError, economyRequestId, submitDraw, type Snapshot } from "../identity/economy-client";
 import { fxBudget, motionLevel, useSettings } from "../settings";
@@ -189,7 +190,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
       sessionStorage.setItem(key, JSON.stringify(request));
       setPending(request);
       // SEC-10: the odds shown here are this bundle's table; the server refuses the draw if its own differs
-      const response = await submitDraw(server, request.pool, request.requestId, { expectedPrice: DRAW_COST, oddsVersion: drawOdds(request.pool).version, configVersion: snapshot?.config });
+      const response = await submitDraw(server, request.pool, request.requestId, { expectedPrice: shopDrawCost(), oddsVersion: drawOdds(request.pool).version, configVersion: snapshot?.config });
       setSnapshot(response.snapshot);
       onWallet(response.snapshot);
       setStatus(response.draw);
@@ -235,7 +236,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   const serverOdds = status?.odds?.[pool];
   const oddsMismatch = !!serverOdds && serverOdds !== drawOdds(pool).version;
   const showing = phase === "charge" || phase === "throw" || phase === "reveal";
-  const canDraw = !!snapshot && active && status.remaining > 0 && snapshot.wallet.coins >= DRAW_COST && !oddsMismatch && !!key && !busy && !showing;
+  const canDraw = !!snapshot && active && status.remaining > 0 && snapshot.wallet.coins >= shopDrawCost() && !oddsMismatch && !!key && !busy && !showing;
   const rateAt = useMemo(() => show.slowFinish > 0 ? (progress: number) => slowRate(progress, show.slowFinish) : undefined, [show.slowFinish]);
   const budget = Math.max(0.35, Math.min(1, fxBudget(settings)));
   const camera = phase === "reveal" && !hushing ? { "--push": show.push, "--shake": `${show.shake}px` } as CSSProperties : undefined;
@@ -266,7 +267,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
         {phase === "result" && showcase && receipt && won &&
           <div className="draw-showcase-wrap" onClick={(e) => e.stopPropagation()}>
             <DrawShowcase receipt={receipt} item={won} compact={false} animate={!stillMode()}
-              canRepeat={canDraw && !pending} repeatLabel={`${DRAW_COST}코인으로 한 번 더`}
+              canRepeat={canDraw && !pending} repeatLabel={`${shopDrawCost()}코인으로 한 번 더`}
               onRepeat={start} onClose={() => setShowcase(false)} />
           </div>}
       </section>
@@ -276,7 +277,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
       {!status && error && <button className="secondary" type="button" onClick={() => void load()}>다시 불러오기</button>}
       <div className="draw-buttons">
         {pending && !showing ? <button className="primary" type="button" disabled={busy} onClick={() => void draw()}>결과 확인</button> :
-          <button className="primary draw-go" type="button" disabled={!canDraw} onClick={start}><Coins size={16} /> {DRAW_COST}코인으로 1회 뽑기</button>}
+          <button className="primary draw-go" type="button" disabled={!canDraw} onClick={start}><Coins size={16} /> {shopDrawCost()}코인으로 1회 뽑기</button>}
         {skippable && <button type="button" className="secondary" onClick={finish}>연출 건너뛰기</button>}
         {noConfirm && <button type="button" className="link-button draw-ask-again" onClick={() => { try { sessionStorage.removeItem(NO_CONFIRM_KEY); } catch { /* 무시 */ } setNoConfirm(false); }}>뽑기 전 확인 다시 켜기</button>}
       </div>
@@ -293,7 +294,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
           <li key={entry.requestId}>{format.format(entry.at)} · {HANDS[entry.hand].title} · {itemById(entry.itemId)?.name ?? entry.itemId} · {entry.dice.join("·")}{entry.duplicateCoins ? ` · 중복 +${entry.duplicateCoins}코인` : ""}</li>)}</ol> : <p>아직 뽑기 기록이 없어요.</p>}
       </details>}
     </div>
-    <ConfirmDialog open={confirm} title="주사위를 굴릴까요?" message={`${DRAW_COST}코인을 사용해 ${season?.name ?? "일반 뽑기"}를 1회 진행해요.`}
+    <ConfirmDialog open={confirm} title="주사위를 굴릴까요?" message={`${shopDrawCost()}코인을 사용해 ${season?.name ?? "일반 뽑기"}를 1회 진행해요.`}
       confirmLabel="뽑기" cancelLabel="취소" onCancel={() => { setConfirm(false); setAskAgain(false); }}
       onConfirm={() => {
         setConfirm(false);
@@ -320,7 +321,7 @@ export function DrawIntro() {
   return (
     <div className="draw-intro">
       <ul className="draw-facts">
-        <li><b>{DRAW_COST}코인</b><small>1회 비용</small></li>
+        <li><b>{shopDrawCost()}코인</b><small>1회 비용</small></li>
         <li><b>하루 {DRAW_DAILY_LIMIT}회</b><small>00:00 초기화</small></li>
         <li><b>중복 {DUPLICATE_COINS}코인</b><small>보유 상품이 나오면</small></li>
       </ul>

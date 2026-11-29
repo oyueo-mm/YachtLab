@@ -3,6 +3,7 @@ import { authHeader, session } from "./account-client";
 import { guest } from "./local";
 import type { Loadout, PublicLook, Slots } from "../economy/live/catalog";
 import type { QuestSlot } from "../economy/live/rewards";
+import { adoptPriceSheet } from "../economy/live/price-sheet";
 
 /**
  * Browser side of coins, gems, quests, achievements, inventory and the shop (Phase 5/6).
@@ -14,6 +15,8 @@ export type Snapshot = {
   serverTime?: number;
   /** Catalog revision the server sells (absent on servers before 2026-11-27 = 1). */
   catalogRev?: number;
+  /** PRICE-SNAP (D-242): the server's price list (absent on older Workers; read through price-sheet.ts). */
+  prices?: unknown;
   wallet: { coins: number; gems: number };
   inventory: { id: string; level: number; via: string; at: number }[];
   slots: Slots;
@@ -71,6 +74,9 @@ async function call<T>(server: string, path: string, body?: unknown, init: { kee
   }
   const data = (await res.json().catch(() => null)) as (T & { error?: { code: string; message: string } }) | null;
   if (!res.ok || !data) throw new EconomyError(data?.error?.code ?? "SERVER", data?.error?.message ?? "요청을 처리하지 못했어요.");
+  // PRICE-SNAP: show and quote the prices of the server that answered (bundled prices until the first snapshot).
+  const snap = (data as { snapshot?: { prices?: unknown } }).snapshot;
+  if (snap && typeof snap === "object") adoptPriceSheet(snap.prices);
   if (body !== undefined && account && account === (session() ?? (guestServers.has(server) ? GUEST_OWNER : null)) && "snapshot" in data) {
     window.dispatchEvent(new CustomEvent("yachtlab-economy", { detail: { account, server, snapshot: data.snapshot } }));
   }
