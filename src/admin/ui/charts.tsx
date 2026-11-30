@@ -9,7 +9,7 @@
  * or a tiny sample shown as a value/note rather than a stretched shape.
  */
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { compact, num, pct, shortDay, toCsv } from "./format";
+import { compact, num, pct, shortDay, toCsv, downloadCsv } from "./format";
 import { type BlockState, type Point } from "./series";
 import { DataState, IconButton, Badge } from "./components";
 
@@ -39,14 +39,6 @@ export function niceTicks(max: number, count = 4, integer = true): number[] {
   const top = Math.ceil(max / step) * step;
   return Array.from({ length: Math.round(top / step) + 1 }, (_, i) => +(i * step).toFixed(10));
 }
-const download = (name: string, csv: string) => {
-  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-};
 
 export type TableView = { cols: string[]; rows: (string | number | null)[][] };
 /**
@@ -68,7 +60,7 @@ export function ChartFrame({ title, subtitle, unit, legend, state = "ok", error,
         </div>
         <div className="ui-chart-tools">
           {state === "ok" && <IconButton size="sm" icon={asTable ? "chart" : "table"} label={asTable ? "차트로 보기" : "표로 보기"} onClick={() => setAsTable(!asTable)} />}
-          {state === "ok" && <IconButton size="sm" icon="download" label="CSV로 내보내기" onClick={() => download(`${csvName ?? title}.csv`, toCsv(table.cols, table.rows))} />}
+          {state === "ok" && <IconButton size="sm" icon="download" label="CSV로 내보내기" onClick={() => downloadCsv(`${csvName ?? title}.csv`, toCsv(table.cols, table.rows))} />}
         </div>
       </figcaption>
       {legend && legend.length > 1 && showChart && (

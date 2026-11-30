@@ -4,7 +4,7 @@ import {
   Badge, Button, Callout, Card, CopyButton, DataTable, Drawer, ErrorState, FilterBar, KeyValue, PageHeader, Pagination, SearchInput, Select, StatusBadge, TextInput, UpdatedAt,
   type Column, type Option, type StatusMap,
 } from "../ui/components";
-import { dateTime, num, toCsv, type Zone } from "../ui/format";
+import { dateTime, num, toCsv, downloadCsv, type Zone } from "../ui/format";
 import { useSavedFilter, useZone } from "../ui/prefs";
 
 /**
@@ -47,14 +47,6 @@ const detailText = (d: unknown) => {
   if (typeof d === "object" && !Array.isArray(d) && !Object.keys(d as object).length) return "";
   try { return JSON.stringify(d); } catch { return String(d); }
 };
-function download(name: string, csv: string) {
-  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 export const auditCsv = (rows: AuditEntry[], zone: Zone) =>
   toCsv(["번호", `시각(${zone.toUpperCase()})`, "관리자", "역할", "작업", "작업 이름", "대상", "결과", "상세"],
     rows.map((e) => [e.seq, dateTime(e.at, zone, true), e.actor, e.role, actionLabel(e.action), e.action, e.target, e.result, detailText(e.detail)]));
@@ -89,7 +81,7 @@ export function AuditDetail({ entry, onClose }: { entry: AuditEntry | null; onCl
           ["시각(UTC)", dateTime(entry.at, "utc", true)],
         ]} />
         <h3 className="sr-only">상세 정보</h3>
-        {detail ? <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0, fontSize: "var(--fs-sm)" }} tabIndex={0} aria-label="상세 정보(원본)">{JSON.stringify(entry.detail, null, 2)}</pre> : <p className="ui-muted">상세 정보가 없어요.</p>}
+        {detail ? <pre className="ui-pre" tabIndex={0} aria-label="상세 정보(원본)">{JSON.stringify(entry.detail, null, 2)}</pre> : <p className="ui-muted">상세 정보가 없어요.</p>}
         <p className="ui-muted">감사 기록은 수정하거나 지울 수 없어요.</p>
       </>}
     </Drawer>
@@ -129,7 +121,7 @@ export function Audit({ ctx }: { ctx: Ctx }) {
       <PageHeader title="감사 로그" description="관리자 로그인, 패스키 확인, 회원 조회, 모든 쓰기와 권한 거부가 기록돼요. 기록은 수정·삭제할 수 없어요."
         meta={<UpdatedAt at={at} basis="최신 기록부터 페이지당 50건" />}
         actions={<>
-          <Button icon="download" disabled={!rows.length} onClick={() => download(`yachtlab-audit-${(dateTime(Date.now(), zone).slice(0, 10))}-p${cursor.length + 1}.csv`, auditCsv(rows, zone))}>CSV 내보내기</Button>
+          <Button icon="download" disabled={!rows.length} onClick={() => downloadCsv(`yachtlab-audit-${(dateTime(Date.now(), zone).slice(0, 10))}-p${cursor.length + 1}.csv`, auditCsv(rows, zone))}>CSV 내보내기</Button>
           <Button icon="refresh" loading={loading && !!data} onClick={reload}>새로고침</Button>
         </>} />
       <Card pad>

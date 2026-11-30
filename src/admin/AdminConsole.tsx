@@ -199,6 +199,12 @@ function Signed({ server, admin, setAdmin }: { server: string; admin: AdminSessi
     return p;
   }, [server, setAdmin]);
   const [stepUp, setStepUp] = useState<StepUpPending | null>(null);
+  // a waiting "continue after passkey" expires after 10 minutes (the operator presses the action again instead)
+  useEffect(() => {
+    if (!stepUp) return;
+    const t = setTimeout(() => stepUp.cancel(), Math.max(0, stepUp.id + 10 * 60_000 - Date.now()));
+    return () => clearTimeout(t);
+  }, [stepUp]);
   const lost = useCallback(() => setAdmin(null), [setAdmin]);
   const bump = useCallback(() => setTick((t) => t + 1), []);
   const ctx: Ctx = useMemo(() => ({
