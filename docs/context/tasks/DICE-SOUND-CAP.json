@@ -1,14 +1,16 @@
 {
   "schema": "yachtlab-task-v1",
   "id": "DICE-SOUND-CAP",
-  "goal": "3D 충돌음 개수 UI 시험이 DICE-PHYSICS-2 뒤 15·16개로 실패(#247·#248 차단) — 원칙적 상한으로 정리",
+  "goal": "3D 충돌음 개수 UI 시험이 DICE-PHYSICS-2 뒤 15·16개로 실패(#247·#248 차단) — 원칙적 상한으로 정리 + AI 재현 시험의 눈 불일치 실패(dice-after-record:99) 원인 확인",
   "cycle": "NEXT-2",
   "track": "DICE-PHYSICS-2",
   "status": "in_progress",
   "thread": "Fix dice vanishing and weak bounces",
   "branch": "claude/project-thread-imdf13",
-  "prs": [],
-  "head": "ae7ebe5",
+  "prs": [
+    249
+  ],
+  "head": "06c333b",
   "last_success_step": "원인 측정·수정·단위 1503건·소리 UI 4건 통과",
   "tests": [
     {
@@ -21,6 +23,10 @@
     },
     {
       "name": "npm test",
+      "result": "pass"
+    },
+    {
+      "name": "tests/ui/dice-after-record.spec.ts AI·온라인 3회 반복 + 매 프레임 눈 일치(신규), 로컬 CPU 4·6배 감속 프로브",
       "result": "pass"
     }
   ],
@@ -43,6 +49,11 @@
       "what": "상한 논리를 PhysicalDice에서 sound.ts createThrowHitGate로 옮겨 단위 시험",
       "why": "제품 동작 불변(16개·40 ms·강한 충돌 6), 소리 남발 방지가 시험으로 고정됨. 동시 발음 10개·종류별 간격 예산도 그대로",
       "ref": "src/sound.ts"
+    },
+    {
+      "what": "dice-after-record:99 실패는 제품 버그가 아님: AI가 다음 굴림을 시작한 첫 프레임(주사위가 아직 바닥에 있는 출발 자세)에 새 값을 읽은 것. 진단에 던짐 중 표시(flying)를 더하고 시험은 그 주사위만 제외, 매 프레임 검사 시험 추가",
+      "why": "감속 4·6배 프로브: y<0.55 기준 불일치는 모두 2~3프레임(29~56 ms)이고 flying 기준으로는 0건 — 멈춘 주사위의 윗면은 항상 값과 같음",
+      "ref": "tests/ui/dice-after-record.spec.ts"
     }
   ],
   "approvals": [],
@@ -53,5 +64,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T03:25:14Z"
+  "updated_at": "2026-11-30T03:57:18Z"
 }
