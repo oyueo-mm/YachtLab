@@ -42,6 +42,9 @@ import type { OnlineAction } from "../online/protocol";
 import type { PlayerView } from "../online/server-engine";
 import type { LobbyState, RematchState, SeriesSummary, SpectateState } from "../online/wire";
 import { LobbyPanel, MultiTable } from "./OnlineMulti";
+import { ResignDetails } from "./MatchGoals";
+import { useGoalProfile } from "./use-goal-profile";
+import { useTurnAlert } from "./use-turn-alert";
 import { SpectateControl } from "./Social";
 import { SocialDock, TableFeed, useTableChat } from "./SocialDock";
 import { BoardFx, SynergyFx } from "./BoardFx";
@@ -379,6 +382,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
   }, [deadline, anyAway]);
 
   const playing = view?.status === "playing";
+  const goalProfile = useGoalProfile(server, !!view && !watching && playing);
   useBgmScene(playing ? "game" : null, 1);
   useEffect(() => {
     if (!intro || !playing) return;
@@ -449,6 +453,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
   const turn = view?.turn ?? null;
   const legal = view?.legal;
   const myTurn = !!me && playing && !!legal;
+  useTurnAlert(myTurn, !watching && (view?.seats ?? 0) > 2);
   const meIndex = Math.max(0, players.findIndex((p) => p.playerId === me?.playerId)) as 0 | 1;
   const turnIndex = Math.max(0, players.findIndex((p) => p.playerId === turn?.playerId)) as 0 | 1;
   const rolls = turn?.rolls ?? 0;
@@ -778,7 +783,8 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
                   onClick={() =>
                     setConfirm({
                       title: "기권할까요?",
-                      message: "기권하면 이 경기는 상대의 승리로 끝나요.",
+                      message: players.length > 2 ? "기권하면 이 경기에서 빠지고, 남은 라운드는 관전으로 이어져요." : "기권하면 이 경기는 상대의 승리로 끝나요.",
+                      details: <ResignDetails me={me?.playerId ?? ""} players={players} profile={goalProfile} ai={!!aiSeat} />,
                       confirmLabel: "기권",
                       run: () => void send({ type: "resign" }, false),
                     })
@@ -815,6 +821,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
           effect={winnerFxLook && winnerFxItem ? <FxBurst fx={winnerFxLook} level={winnerFxItem.fxLv} seed={view.matchId} /> : undefined}
           effectSound={!!winnerFxItem && winnerFxItem.fxLv >= 3}
           tools={toolGroups}
+          goalProfile={goalProfile}
           banner={banner}
           dice={game.dice}
           keep={keep}
@@ -847,6 +854,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
           title={confirm?.title ?? ""}
           message={confirm?.message ?? ""}
           confirmLabel={confirm?.confirmLabel ?? "확인"}
+          {...(confirm?.details ? { children: confirm.details } : {})}
           onCancel={() => setConfirm(null)}
           onConfirm={() => {
             const run = confirm?.run;
@@ -998,6 +1006,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
         title={confirm?.title ?? ""}
         message={confirm?.message ?? ""}
         confirmLabel={confirm?.confirmLabel ?? "확인"}
+        {...(confirm?.details ? { children: confirm.details } : {})}
         onCancel={() => setConfirm(null)}
         onConfirm={() => {
           const run = confirm?.run;
