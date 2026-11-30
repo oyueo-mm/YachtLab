@@ -320,7 +320,7 @@ export default function HumanGame({
                 {state.done ? "경기 종료" : mine ? "나의 차례" : "AI의 차례"}
               </span>
               <span>
-                굴림 <b>{state.rolls}</b> / 3
+                <span className="board-round">라운드 {Math.min(12, state.round)}/12 · </span>굴림 <b>{state.rolls}</b> / 3
               </span>
             </div>
             <DiceArea

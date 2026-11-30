@@ -22,18 +22,22 @@ export type Settings = {
   diceQuality: DiceQuality;
   /** Show other players' showy item effects (animations, nickname effects) and their item sounds. */
   opponentFx: boolean;
-  /** MOBILE-2: phone portrait game screen. "basic" is the roomy default; "compact" fits dice and scoreboard on one screen. */
+  /**
+   * MOBILE-3 (D-506): phone portrait game screen. "sheet" (default) keeps the whole score sheet on screen above
+   * the dice; "dice" is the earlier big-dice layout with the sheet behind the "점수 기록" button.
+   * The MOBILE-2 values "basic" / "compact" are read as "sheet" (the new default replaces both).
+   */
   portraitLayout: PortraitLayout;
 };
-export type PortraitLayout = "basic" | "compact";
-export const portraitLayouts: readonly PortraitLayout[] = ["basic", "compact"];
+export type PortraitLayout = "sheet" | "dice";
+export const portraitLayouts: readonly PortraitLayout[] = ["sheet", "dice"];
 export type FxQuality = "auto" | "high" | "low";
 export const fxQualities: readonly FxQuality[] = ["auto", "high", "low"];
 export type DiceQuality = "auto" | "3d-high" | "3d" | "2.5d";
 export const diceQualities: readonly DiceQuality[] = ["auto", "3d-high", "3d", "2.5d"];
 
 export const SETTINGS_KEY = "yachtlab.settings.v1";
-export const defaultSettings: Settings = { muted: false, sfx: true, volume: 0.7, bgm: true, bgmVolume: 0.3, fxQuality: "auto", shortcuts: true, reducedEffects: false, diceQuality: "auto", opponentFx: true, portraitLayout: "basic" };
+export const defaultSettings: Settings = { muted: false, sfx: true, volume: 0.7, bgm: true, bgmVolume: 0.3, fxQuality: "auto", shortcuts: true, reducedEffects: false, diceQuality: "auto", opponentFx: true, portraitLayout: "sheet" };
 
 function sanitize(raw: unknown): Settings {
   const value = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
