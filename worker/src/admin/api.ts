@@ -83,6 +83,8 @@ export type AdminBackends = {
   hubReport(days: number): Promise<{ days: DayCounters[]; now?: { waiting?: number; publicRooms?: number; activeRandom?: number; waitMsToday?: { n: number; p50: number | null; p90: number | null } } }>;
   /** ANALYTICS-1: counters of KST days `from`..`to` (day numbers); absent on older backends (then `hubReport` is used). */
   hubRange?(from: number, to: number): Promise<{ days: DayCounters[]; hourlySince?: string; generatedAt?: number }>;
+  /** ANALYTICS-2 client-reported daily counters (PlayStats.summary); absent while PLAY_STATS is off. */
+  playStats?(from: string, to: string): Promise<unknown | null>;
   usage(): Promise<unknown>;
   liveActivity(): Promise<unknown>;
   flags: Record<string, unknown>;
@@ -476,6 +478,16 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
           ledger: ledgerStats(pick(ledger, r.from, r.to)), ledgerPrevious: ledgerStats(pick(ledger, r.prevFrom, r.prevTo)),
           payouts: payoutStats(payouts, hub.days),
         });
+      }
+      // ANALYTICS-1 ↔ ANALYTICS-2: client-reported play counters, kept apart from server-verified numbers (trust labelled).
+      if (path === "/api/admin/stats/play") {
+        const denied = need("stats.read"); if (denied) return denied;
+        if (!b.playStats) return reply(200, { status: "off", trust: "client-reported", message: "클라이언트 통계 수집이 꺼져 있어요(PLAY_STATS)." });
+        const r = statsRange(url, now, 30);
+        const sum = await b.playStats(isoDate(Math.max(r.from, r.to - 91)), isoDate(r.to)).catch(() => undefined);
+        if (sum === undefined) return reply(200, { status: "failed", trust: "client-reported" });
+        if (sum === null) return fail(400, "INVALID", "기간을 확인해 주세요(최대 92일).");
+        return reply(200, { status: "ok", clamped: r.len > 92, generatedAt: now, ...(sum as object) });
       }
       if (path === "/api/admin/stats/ledger-scan") {
         const denied = need("stats.read"); if (denied) return denied;

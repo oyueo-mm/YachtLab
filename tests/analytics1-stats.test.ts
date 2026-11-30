@@ -173,3 +173,20 @@ describe("ledger reconciliation (ANALYTICS-1, D-607)", () => {
     expect((await route(w, "/api/admin/stats/ledger-scan", t, { job: first.body.job })).status).toBe(409);
   });
 });
+
+describe("client-reported play counters route (ANALYTICS-1 ↔ ANALYTICS-2)", () => {
+  const A = uid("A");
+  it("says off while PLAY_STATS is off, and labels rows client-reported when on", async () => {
+    const w = world({ ADMIN_ACCOUNTS: `${A}:owner` });
+    const t = (await w.adminLogin(w.account(A).session)).token!;
+    const call = async (b: ReturnType<typeof w.backends>) => {
+      const r = await handleAdminRoute(req("/api/admin/stats/play?days=7", t), new URL("https://w.example/api/admin/stats/play?days=7"), b, reply);
+      return (await r.json()) as Record<string, any>;
+    };
+    expect(await call(w.backends())).toMatchObject({ status: "off", trust: "client-reported" });
+    const on = { ...w.backends(), playStats: async (from: string, to: string) => ({ trust: "client-reported", timezone: "Asia/Seoul", from, to, keptFrom: from, rows: [{ day: to, key: "game.finish|ai|2|4|win|guest", n: 3 }] }) };
+    expect(await call(on)).toMatchObject({ status: "ok", trust: "client-reported", rows: [{ n: 3 }] });
+    const bad = { ...w.backends(), playStats: async () => { throw new Error("x"); } };
+    expect(await call(bad)).toMatchObject({ status: "failed" });
+  });
+});

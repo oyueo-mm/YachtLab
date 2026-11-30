@@ -11,7 +11,7 @@
     278
   ],
   "head": "0259ca42",
-  "last_success_step": "vitest 전체(1 실패 → 테이블 이름 수정 후 해당 파일 통과), Playwright admin-stats·admin-feedback(관리자 화면 22개 통과, 앱 서버가 필요한 2개는 로컬 미기동)",
+  "last_success_step": "#278 병합·수동 배포(2d809fb). 후속 브랜치: GET /api/admin/stats/play 추가, vitest analytics1-stats 10 pass, tsc 통과",
   "tests": [
     {
       "name": "vitest 전체 170 files: 1546 pass, 1 fail(admin-sec1 원장 테이블 이름 패턴) → 이름 변경 후 admin-sec1·analytics1-stats 21 pass",
@@ -31,11 +31,10 @@
   ],
   "depends_on": [],
   "remaining": [
-    "PR CI(ci-result)·독립 검증",
-    "ADMIN-5 #277 공통 기간 필터(PeriodPicker)와 합치기(나중에 병합되는 쪽이 맞춤)",
-    "ANALYTICS-2 #275 병합 뒤 PlayStats.summary를 관리자 API에 연결(client-reported 분리)",
-    "배포 뒤 원장 대조 1회 실행·카운터와 차이 확인(실서비스 검증)",
-    "회원 색인 보충(친구 코드 색인 등으로 미색인 계정 찾기) 검토"
+    "후속 PR CI·독립 검증·수동 배포",
+    "원장 대조 1회(OWNER 패스키 세션, DEVICE-CHECK-1과 묶어 총괄이 요청)·결과 해석",
+    "회원 색인 보충 검토(친구 코드 색인으로 미색인 계정 찾기, 읽기 전용)",
+    "PLAY_STATS 활성화 뒤 관리자 화면(ADMIN-6)에서 client-reported 분리 표시"
   ],
   "decisions": [
     {
@@ -72,12 +71,44 @@
     }
   ],
   "next_steps": [
-    "커밋·PR·CI",
+    "후속 PR 생성",
     "독립 검증 요청"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T07:45:00Z"
+  "updated_at": "2026-11-30T23:15:00Z",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "risk": "medium",
+    "rationale": "관리자 집계 후속(읽기 전용 경로 1개 추가). 난해한 설계 없음",
+    "verified": "confirmed",
+    "usage_state": "ok",
+    "escalations": []
+  },
+  "delivery": {
+    "priority": "P0",
+    "risk": "medium",
+    "verification": {
+      "scope": "후속 PR: /api/admin/stats/play 읽기 전용 경로(stats.read), 신뢰 수준 표기",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "verification-missing",
+      "since": "2026-11-30T23:15:00Z"
+    },
+    "deploy": {
+      "path": "worker-manual",
+      "state": "pending",
+      "live_check": "not_run"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "#278 병합·배포(2d809fb) 완료. 후속: PlayStats.summary 관리자 경로 연결"
+  }
 }
