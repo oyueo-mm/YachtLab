@@ -2338,3 +2338,23 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 ## D-573. 단독 1위(`rwin`)와 기대 순위(`rrank`)는 상충하므로 현재 승리 정의(단독 1위)에 맞춰 `rwin`계를 우선하고, 순위 보상 도입 시 재검토한다. (2026-11-30, AI-MULTI-1)
 
 **상태: 권고(연구 결과).**
+
+## D-550. 브랜드·도메인 방향은 YachtDiceLab(요트다이스랩)·yachtdicelab.app(후보)이며, 선박 정체성을 버리고 주사위 중심으로 바꾼다. 상표 검색·구매·이전·화면 이름 변경은 그 뒤에 한다. (2026-11-30, DOMAIN-1·BRAND-2)
+
+**상태: 방향 채택(OWNER 2026-11-30 23:43Z), 실행 보류.** 이전 방향 YachtLab·yachtlab.app(OWNER 14:30Z)을 대체한다. 근거: yachtdicelab.app 미등록 확인(RDAP·DNS 2026-11-30), 선행상표 공개 웹 조사에서 같은 표장 없음, 한국 KIPRIS 조사는 OWNER 확인 항목. 식별력(`Yacht Dice`는 게임 종류 명칭)은 전문가 확인 항목. 실제 구매·상표 출원은 OWNER가 한다(제41류 우선, 제9류 추가). 원문은 `docs/operations/BRAND-2-YACHTDICELAB.md`, 도메인 이전 설계는 `DOMAIN-INFRA-1.md`.
+
+## D-551. 호스팅은 Cloudflare Workers 정적 자산(별도 사이트 Worker)으로 이전하고, API는 게임 Worker의 사용자 도메인으로 둔다. (2026-11-30, INFRA-1)
+
+**상태: 설계 채택, 도메인 구매·코드 준비 전.** 근거: GitHub Pages 약관의 상업 운영 제한·보안 헤더 설정 불가, 정적 요청 무료, 기존 Worker·Durable Objects와 같은 플랫폼, 추가 비용 0원. 원문은 `docs/operations/DOMAIN-INFRA-1.md` §4.
+
+## D-552. 정적 자산의 없는 경로는 404 페이지로 응답하고 SPA 대체 응답을 쓰지 않는다. (2026-11-30, INFRA-1)
+
+**상태: 설계 채택.** 근거: 앱이 해시 라우팅이라 대체 응답이 필요 없고, 대체 응답은 검색엔진에 가짜 200 페이지를 만든다(로컬 wrangler 시험에서 확인).
+
+## D-553. 주소 전환 전에 서버 경유 1회용 코드로 기기 데이터를 새 주소로 옮기고, 관리자 콘솔은 workers.dev에 유지하며 옛 주소의 데이터는 지우지 않는다. (2026-11-30, INFRA-1)
+
+**상태: 설계 채택, 구현 전.** 근거: localStorage는 주소(출처)별로 분리, 패스키 RP ID가 Worker 호스트명에 고정(D-451), 롤백 보존. 단계와 롤백은 `DOMAIN-INFRA-1.md` §5·§7.
+
+## D-554. 도메인 구매·상표 출원·Google 콜백 추가·수동 Worker 배포·검색 소유 확인은 OWNER 조작으로 묶어 요청하고, 승인 전에는 구매·DNS·운영 변경을 하지 않는다. (2026-11-30, DOMAIN-1)
+
+**상태: 적용(OWNER 조작 목록 정리).** 구체적 단계와 비용은 `DOMAIN-INFRA-1.md` §8과 `BRAND-2-YACHTDICELAB.md`, 상표 비용은 `DOMAIN-TRADEMARK-PREP.md`. 실제 금전 지출·상표 출원·개인정보 공개는 OWNER가 직접 처리한다(지침 §3, D-220).

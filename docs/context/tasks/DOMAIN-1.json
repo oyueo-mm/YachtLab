@@ -1,7 +1,7 @@
 {
   "schema": "yachtlab-task-v1",
   "id": "DOMAIN-1",
-  "goal": "MASTER-ROADMAP DOMAIN-1·INFRA-1: 독립 도메인 후보·가격·업체 비교와 호스팅 이전·롤백 설계(조사·설계만, 구매·DNS·운영 변경 없음) + BRAND-1 브랜드 이름 45개 비교",
+  "goal": "MASTER-ROADMAP DOMAIN-1·INFRA-1: 독립 도메인 후보·가격·업체 비교와 호스팅 이전·롤백 설계(조사·설계만, 구매·DNS·운영 변경 없음) + BRAND-1 브랜드 이름 45개 비교 + BRAND-2 YachtDiceLab·yachtdicelab.app 방향 확인(OWNER 2026-11-30 23:43Z)",
   "cycle": "MASTER-ROADMAP",
   "track": "DOMAIN-1",
   "status": "review",
@@ -35,13 +35,34 @@
       "name": "BRAND-1 후보 45개 x .com/.app/.gg/.io 조회 (Actions run 46371408956)",
       "result": "pass",
       "sha": "9c6a9a3"
+    },
+    {
+      "name": "yachtlab.app 구매 전 조회: RDAP 미등록, DNS·웹 없음 (Actions run 46439928422, 읽기 전용 후 삭제)",
+      "result": "pass",
+      "sha": "08a34ba"
+    },
+    {
+      "name": "웹 아카이브 사용 이력·KIPRIS 선행상표 조회",
+      "result": "not_run",
+      "sha": "08a34ba"
+    },
+    {
+      "name": "yachtdicelab.* 구매 전 조회: RDAP·WHOIS 미등록, DNS·웹 없음 (Actions run 46539268772, 읽기 전용 후 삭제)",
+      "result": "pass",
+      "sha": "4998c04"
+    },
+    {
+      "name": "KIPRIS 선행상표·한국 상표 공보 조회",
+      "result": "not_run",
+      "sha": "4998c04"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "OWNER 최종 브랜드 확인과 도메인 구매",
-    "KIPRIS·WIPO 정식 상표 검색(OWNER 또는 변리사)",
-    "P1 코드 준비 PR"
+    "OWNER KIPRIS 검색 결과 전달",
+    "OWNER yachtdicelab.app 구매",
+    "OWNER 상표 출원(41류 우선)",
+    "구매 후 P1 코드 준비·브랜드 화면 변경(변경 범위 목록 BRAND-2 문서)"
   ],
   "decisions": [
     {
@@ -73,6 +94,16 @@
       "what": "BRAND-1: YachtLab + yachtlab.app 확정 추천, 차선 Pentaroll",
       "why": "45개 중 확실히 앞서는 대안 없음. YachtLab은 AI·리뷰 확장성과 기존 자산, Pentaroll은 .com 가능·검색 혼동 없음",
       "ref": "D-550 보완"
+    },
+    {
+      "what": "브랜드를 YachtDiceLab·yachtdicelab.app(후보)로 전환, 주사위 중심 정체성, 화면·도메인 변경은 상표 검색·구매 뒤",
+      "why": "OWNER 2026-11-30 23:43Z 결정. 실행 전 선행상표·구매 완료 필요",
+      "ref": "D-550"
+    },
+    {
+      "what": "D-550~D-554를 DECISIONS.md에 기록(도메인·브랜드, 호스팅, 404, 기기 데이터 이사, OWNER 조작)",
+      "why": "트랙 예약 번호, 이전 PR에서는 문서에만 있었음",
+      "ref": "D-550~D-554"
     }
   ],
   "approvals": [
@@ -105,5 +136,5 @@
     "owner_questions": 1,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T07:13:06Z"
+  "updated_at": "2026-11-30T23:49:43Z"
 }

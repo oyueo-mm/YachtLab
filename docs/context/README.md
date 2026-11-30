@@ -38,7 +38,7 @@
 
 > **제품 방향·백로그·병렬 트랙·아이디어 보관(2026-11-28)** → [PRODUCT-PLAN](./PRODUCT-PLAN.md) · [PRODUCT-BACKLOG](./PRODUCT-BACKLOG.md) · [PARALLEL-PLAN](./PARALLEL-PLAN.md) · [IDEAS](./IDEAS.md). 게임 UI/UX 품질(UI-1): [UI-1 기록](./UI-1-GAME-UX-2026-11-28.md) (D-129, 임시).
 >
-> **독립 도메인·호스팅 이전(DOMAIN-1·INFRA-1, 2026-11-30, 조사·설계)** → [DOMAIN-INFRA-1](../operations/DOMAIN-INFRA-1.md) (D-550~D-554), 브랜드 비교 [BRAND-1](../operations/BRAND-1.md). 추천 yachtlab.app + Cloudflare Workers 정적 자산, 구매·이전은 OWNER 승인 대기.
+> **독립 도메인·호스팅 이전(DOMAIN-1·INFRA-1, 2026-11-30, 조사·설계)** → [DOMAIN-INFRA-1](../operations/DOMAIN-INFRA-1.md) (D-550~D-554), 브랜드 비교 [BRAND-1](../operations/BRAND-1.md), 구매·상표 출원 준비 [DOMAIN-TRADEMARK-PREP](../operations/DOMAIN-TRADEMARK-PREP.md), 신규 브랜드 YachtDiceLab [BRAND-2](../operations/BRAND-2-YACHTDICELAB.md). 추천 yachtlab.app + Cloudflare Workers 정적 자산, 구매·이전은 OWNER 승인 대기.
 
 > **온라인 요트다이스 제품 개편** → [브랜드, 메뉴, 검색 및 배포 인수인계](./ONLINE-YACHT-PRODUCT.md).
 >
