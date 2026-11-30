@@ -54,8 +54,9 @@ test("3인 방: 개인 목표 칩과 기권 확인창(진행률, 취소하면 �
   await expect(guests[0].locator(".game-board .multi-seat")).toHaveCount(3);
   // nothing recorded yet: the upper bonus is reachable, so the chip exists and opens a short list
   await expect(goal).toBeVisible();
-  await goal.getByRole("button").click();
-  await expect(goal.getByRole("list", { name: "이번 경기 내 목표" })).toContainText("상단 보너스");
+  // a single goal is the chip's own text; the list opens only when there are several
+  await expect(goal.getByRole("button")).toContainText("상단 보너스");
+  await expect(goal.getByRole("list")).toHaveCount(0);
   await guests[0].screenshot({ path: testInfo.outputPath("goal-chip.png") });
   // resign: progress is shown, no reward line for a signed-out guest, cancelling keeps the match
   await guests[0].getByRole("button", { name: "기권" }).click();
