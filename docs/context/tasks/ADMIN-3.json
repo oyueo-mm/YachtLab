@@ -10,29 +10,28 @@
   "prs": [
     239
   ],
-  "head": "baf6cb84",
-  "last_success_step": "OWNER 23:55Z 재지시 반영: 경제 정책상 획일 제한 폐지(완화 아님), 기술 상한만 유지, vitest 전체 통과",
+  "head": "f7fd6383",
+  "last_success_step": "폐지안 독립 재검증 통과(7d146507), Low L-A·L-B 반영, vitest 전체 통과",
   "tests": [
     {
-      "name": "vitest 전체(161 files, 1474 pass, 3 skip) — admin3 13개",
+      "name": "vitest 전체(161 files, 1474 pass, 3 skip)",
       "result": "pass",
-      "sha": "baf6cb84"
+      "sha": "f7fd6383"
     },
     {
-      "name": "npm run build·build:admin-ui·tsc·policy-gate",
+      "name": "npm run build·build:admin-ui --check·tsc·policy-gate",
       "result": "pass",
-      "sha": "baf6cb84"
+      "sha": "f7fd6383"
     },
     {
-      "name": "독립 검증 1차(완화안 3371c83d·15d325ee)",
+      "name": "독립 재검증(폐지안)",
       "result": "pass",
-      "sha": "15d325ee"
+      "sha": "7d146507"
     }
   ],
   "depends_on": [],
   "remaining": [
     "트랙 A(운영 배포 복구·실서비스 검증, 병합 스레드) 완료 전 병합·배포 금지(OWNER 23:36Z)",
-    "폐지안 독립 재검증",
     "트랙 A 완료 확인 후 병합 스레드 인계(수동 배포: grants.ts·ADMIN_REWARD_POLICY 변경)",
     "(ADMIN-2에서 이월) D-234: 일반 회원 토큰 공유 github.io origin — 미확정 보안 개선 항목"
   ],
@@ -66,6 +65,11 @@
       "what": "유지: 30일 초과·무기한 제재는 본인 승인 불가, 알림함 보상 만료 1시간~90일",
       "why": "경제 정책이 아님(제재·알림함 보관). OWNER 목록 밖이라 그대로 두고 보고",
       "ref": "ADMIN-3(제안)"
+    },
+    {
+      "what": "잔액 기술 상한 1계정 코인·보석 각 1e15, 한 코드 총 발행량 1e15",
+      "why": "정수 정밀도(2^53≈9e15) 보호. 재검증 L-A",
+      "ref": "ADMIN-3(제안)"
     }
   ],
   "approvals": [
@@ -76,13 +80,12 @@
     }
   ],
   "next_steps": [
-    "폐지안 독립 재검증",
-    "유지 제한 근거·대안 표 보고",
+    "L-A·L-B 반영분 재확인",
     "트랙 A 완료 후 병합 스레드 인계"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T00:07:57Z"
+  "updated_at": "2026-11-30T00:17:31Z"
 }
