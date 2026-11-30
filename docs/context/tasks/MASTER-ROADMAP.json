@@ -32,6 +32,10 @@
     {
       "what": "결정 번호 D-540~D-549를 로드맵·총괄용으로 예약(POLICIES §3)",
       "why": "D-148 트랙 예약 규칙, 기존 사용 번호와 충돌 없음 확인"
+    },
+    {
+      "what": "총괄 배정 범위 중 겹치는 것을 옮김: DEVOPS-3 490–499→580–589, BUG-INVITE-UI 500–504→590–594, MOBILE-3 505–519→506–519",
+      "why": "D-490~D-499는 ADMIN-4, D-500~D-505는 SPECTATE-2가 main 문서에서 이미 사용 중"
     }
   ],
   "approvals": [
@@ -48,5 +52,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T06:13:00Z"
+  "updated_at": "2026-11-30T06:15:10Z"
 }

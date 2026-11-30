@@ -2,7 +2,7 @@
 
 > OWNER 위임 지시 "YachtLab MASTER-ROADMAP"(2026-11-30 06:09 UTC, 비공개 프로젝트 채팅)의 저장소 기록이다. 원문은 저장소에 없고 요약과 상태만 둔다.
 > **총괄 스레드가 이 표를 관리한다.** 작업을 시작·완료하거나 상태가 바뀌면 해당 행만 고친다. 세부 진행(브랜치 HEAD·테스트·다음 단계)의 원본은 [작업 상태 기록](./tasks/README.md)이고, 운영 사실은 [STATUS](./STATUS.md)가 우선한다.
-> 결정 번호: 로드맵·총괄 D-540~D-549([POLICIES §3](./POLICIES.md#3-결정-번호-규칙-d-148)). 하위 트랙 범위는 총괄이 배정한다.
+> 결정 번호([POLICIES §3](./POLICIES.md#3-결정-번호-규칙-d-148)): 로드맵·총괄 D-540~D-549 · DEVOPS-3 D-580~D-589 · BUG-INVITE-UI D-590~D-594 · MOBILE-3 D-506~D-519 · MULTI-UX D-520~D-534 · DOMAIN-1·INFRA-1 D-550~D-554 · LEGAL-1 D-555~D-559 · 경제 연구 D-560~D-569 · AI-MULTI-1 D-570~D-579. (D-490~D-499 ADMIN-4, D-500~D-505 SPECTATE-2가 이미 사용 중.) 새 트랙 범위는 총괄이 배정한다.
 
 기준: **2026-11-30 06:10 UTC** · main `9c6a9a3` · Pages `b0aa68e` · Worker `c0944e7e`
 
@@ -109,7 +109,7 @@
 | 항목 | 필요한 조작 | 관련 |
 |---|---|---|
 | ADMIN-4 실기기 확인 | iPhone Safari에서 관리자 패스키 로그인 후 화면 확인 | ADMIN-4 |
-| 오늘의 요트 활성화 | `DAILY_SECRET` 등록 | DAILY-2 |
+| 오늘의 요트 활성화 | `DAILY_SECRET` 등록(절차 [DAILY-2 §8.3](./DAILY-2.md), 무료, 대시보드 Secret 추가 1회) | DAILY-2 |
 | 실기기 체감 점검 | 주사위 #226·#232·#237 | DICE-* 작업 기록 |
 
 1차 연구 웨이브(DOMAIN-1·INFRA-1·LEGAL-1·ECONOMY-3·DRAW-2·ECON-SIM·SHOP-3·AI-MULTI-1) 결과가 나오면 필요한 승인을 이 표에 추가해 한 번에 요청한다.
