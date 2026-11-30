@@ -1301,6 +1301,14 @@ export class OnlineRoom {
                 users: others.flatMap((q) => (ids[q.playerId] ? [ids[q.playerId].userId] : [])),
                 guests: others.flatMap((q) => (!ids[q.playerId] && guestIds[q.playerId] ? [guestTag(guestIds[q.playerId])] : [])),
                 anon: others.filter((q) => !ids[q.playerId] && !guestIds[q.playerId]).length,
+                completed: (() => {
+                  const done = others.filter((q) => Object.keys(q.card).length >= 12);
+                  return {
+                    users: done.flatMap((q) => (ids[q.playerId] ? [ids[q.playerId].userId] : [])),
+                    guests: done.flatMap((q) => (!ids[q.playerId] && guestIds[q.playerId] ? [guestTag(guestIds[q.playerId])] : [])),
+                    anon: done.filter((q) => !ids[q.playerId] && !guestIds[q.playerId]).length,
+                  };
+                })(),
               } } }
             : {}),
         },

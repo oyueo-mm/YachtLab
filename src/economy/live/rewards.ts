@@ -59,7 +59,7 @@ export type RewardInput = {
   /** ACHIEVE-2: matches with more than two players (from the server record). */
   field?: { players: number; rank: number };
   /** EA-2: the other seats of a 3–20 player match (see MatchRecord.field.co); drives the same-opponent and guest caps. */
-  co?: { users: string[]; guests: string[]; anon: number };
+  co?: { users: string[]; guests: string[]; anon: number; completed?: { users: string[]; guests: string[]; anon: number } };
   endedAt: number;
 };
 export type QuestSlot = { id: string; progress: number; done: boolean };

@@ -51,7 +51,9 @@ export type MatchRecord = {
   field?: { players: number; rank: number; mode: "turns" | "simultaneous";
     /** EA-2 (3–20 players): the other seats for the reward rules only — signed-in user ids, opaque guest-key tags, and
      *  guest seats without a proven key. Never part of a response (stripped by the account store). */
-    co?: { users: string[]; guests: string[]; anon: number } };
+    co?: { users: string[]; guests: string[]; anon: number;
+      /** The subset of the seats above that finished all 12 rounds (for per-seat bonuses; early leavers stay in the lists for the caps). */
+      completed?: { users: string[]; guests: string[]; anon: number } } };
   /** Private presentation data attached by the server at settlement. */
   reward?: MatchReceipt;
   /** Two-seat analysis trace, captured only when the authoritative server finishes the match. */
