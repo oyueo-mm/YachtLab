@@ -2245,3 +2245,7 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 ## D-603. 오프라인 보상이 켜져 있으면 퀘스트 카드 중 승리·점수·족보 퀘스트에 '온라인 경기만'을 표시한다. (2026-11-30, BUG-OFFLINE-PROGRESS)
 
 **상태: 적용(PR #280, main 20c2a90 배포·실서비스 확인).** 원문은 `docs/context/tasks/BUG-OFFLINE-PROGRESS.json`.
+
+## D-650. AI 자원 관리는 영구 정책이다: 기본 모델은 Sonnet이고, 등급표(Opus High~Extra High / Opus Medium / Sonnet Medium·Low / Haiku Low)를 총괄이 스레드를 만들 때마다 명시한다. 모델·Effort 배정은 대화 지시로 두지 않고 프로젝트 지침 §11, AGENTS.md §7, `docs/operations/AI-RESOURCE-POLICY.md`, 작업 기록 `model_assignment`에 중복 저장해 사용량 초기화·재개·압축 뒤에도 복원한다. (2026-11-30, DEVOPS-4)
+
+**상태: 적용(PR #285).** 실행 모델은 `get_session`으로 확인하고, 확인하지 못하면 `unverifiable`로 기록한다(적용되지 않는 설정을 적용된 것처럼 보고하지 않는다). 실행 중인 스레드의 모델은 총괄이 바꿀 수 없고, 사용량 구간 규칙은 확인 가능한 신호가 있을 때만 적용한다. 추가 유료 API·별도 과금은 OWNER 승인 대상이다. 재발 방지: [LESSONS L-14](./LESSONS.md). 상세: [AI-RESOURCE-POLICY](../operations/AI-RESOURCE-POLICY.md).
