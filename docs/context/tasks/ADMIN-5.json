@@ -1,0 +1,86 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ADMIN-5",
+  "goal": "관리자 콘솔 정보 구조·공간 정리(ADDENDUM-1 TRACK D): KPI 배치·밀도, 빈 공간·긴 스크롤 감소, 데이터 없는 차트 축소·접기, 툴팁, 주요·보조 위계, 공통 기간 필터, KPI 클릭 이동, 운영 목적 6그룹 메뉴. ADMIN-4 디자인 시스템·보안 불변",
+  "cycle": "ADDENDUM-1",
+  "track": "ADMIN",
+  "status": "review",
+  "thread": "Tidy admin dashboard layout",
+  "branch": "claude/project-thread-u0aije",
+  "prs": [],
+  "head": "d30f3d3c",
+  "last_success_step": "구현·단위/UI 시험 통과, PR 생성 전",
+  "tests": [
+    {
+      "name": "vitest admin5-period·admin4-stepup",
+      "result": "pass",
+      "sha": "d30f3d3c"
+    },
+    {
+      "name": "Playwright tests/ui/admin* + admin5-dashboard desktop+mobile 60 pass",
+      "result": "pass",
+      "sha": "d30f3d3c"
+    },
+    {
+      "name": "tsc --noEmit·build:admin-ui",
+      "result": "pass",
+      "sha": "d30f3d3c"
+    }
+  ],
+  "depends_on": [
+    "ANALYTICS-1"
+  ],
+  "remaining": [
+    "UI 독립 검증",
+    "통계 화면의 PeriodPicker 전환(ANALYTICS-1 PR)",
+    "병합·관리자 UI Worker 배포(guarded → 수동 승인)"
+  ],
+  "decisions": [
+    {
+      "what": "D-620 계층형+컴팩트 배치 채택",
+      "why": "후보 5종 비교: 첫 화면 정보 밀도·스크롤(1024폭 -37%, 844×390 -42%)·ADMIN-4 일관성·의존성 없음",
+      "ref": "docs/admin/ADMIN-5-LAYOUT.md"
+    },
+    {
+      "what": "D-621 공통 기간(오늘·어제·7·30·90·직접 KST), days 대체값 병행",
+      "why": "ANALYTICS-1 서버 변경 전에도 동작, 화면 간 기간 유지",
+      "ref": "src/admin/ui/period.ts"
+    },
+    {
+      "what": "D-622 6그룹 메뉴(대시보드·사용자 분석·게임 분석·경제 및 수익·서비스 운영·시스템 및 보안), ID·주소 불변, 빈 메뉴 없음",
+      "why": "OWNER 운영 목적 기준 요청",
+      "ref": "src/admin/shell/nav.ts"
+    },
+    {
+      "what": "D-623 KPI 클릭 이동·도움말 툴팁",
+      "why": "OWNER 요청, 카드 높이 축소",
+      "ref": "src/admin/ui/components.tsx"
+    },
+    {
+      "what": "D-624 집계 전 앞부분 생략(최소 7일)·접기 카드·미터 배지 축소",
+      "why": "빗금이 차트 93% 차지하던 문제",
+      "ref": "src/admin/ui/series.ts"
+    },
+    {
+      "what": "모드 공통 필터 보류",
+      "why": "서버에 모드별 분리 집계 없음 → 빈 필터 금지, ANALYTICS-2 이후",
+      "ref": "docs/admin/ADMIN-5-LAYOUT.md §4"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "관리자 UI(worker/src/admin/ui.generated.ts) Worker 배포",
+      "state": "pending",
+      "ref": "기존 관리자 UI 배포 절차(수동 승인) 준수"
+    }
+  ],
+  "next_steps": [
+    "UI 독립 검증 스레드에 검증 요청",
+    "병합 스레드에 병합·배포 인계(ANALYTICS-1과 묶어 배포 1회 권장)"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-30T07:40:00Z"
+}
