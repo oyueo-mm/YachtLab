@@ -60,7 +60,7 @@ test("AI 설정: 미구현 13칸 규칙은 선택할 수 없고 고급 설정의
 
 test("사람 설정: 인원·이름(빈 값·중복 처리)·무작위 순서가 실제 게임·기보와 일치한다", async ({ page }) => {
   await startLocal(page, { count: 3, names: ["민수", "", "민수"], order: "무작위" });
-  const chips = await page.locator(".multi-player-chip span").allTextContents();
+  const chips = await page.locator(".game-board .multi-seat .player-name").allTextContents();
   expect([...chips].sort()).toEqual(["민수", "민수 (2)", "플레이어 2"].sort());
   await expect(page.locator(".turn-indicator")).toContainText(chips[0] + "의 차례");
   await page.getByRole("button", { name: "주사위 굴리기" }).click();
@@ -86,7 +86,8 @@ test("사람 설정: 뒤로 가기와 인원 변경 후에도 입력값이 유�
   await page.getByLabel("참가 인원 직접 입력").fill("12");
   await expect(page.locator(".name-scroll input")).toHaveCount(12);
   await page.getByRole("button", { name: "게임 시작" }).click();
-  await expect(page.locator(".multi-player-chip")).toHaveCount(12);
+  // 12 players: the board shows the player on turn and the leader, the others behind "+10" (MULTI-UX)
+  await expect(page.getByRole("button", { name: /나머지 10명 · 전체 순위 보기/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -111,7 +112,7 @@ test("기존 직접 주소 #play / #pvp 는 저장된 설정으로 바로 게임
   await startLocal(page, { count: 3 });
   await page.goto("#home");
   await page.goto("#pvp");
-  await expect(page.locator(".multi-player-chip")).toHaveCount(3);
+  await expect(page.locator(".game-board .multi-seat")).toHaveCount(3);
   await page.goto("#play");
   await expect(page.getByRole("button", { name: "주사위 굴리기" })).toBeEnabled();
 });

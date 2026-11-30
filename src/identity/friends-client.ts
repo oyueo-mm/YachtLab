@@ -7,7 +7,8 @@ import { api, session } from "./account-client";
  */
 /** "unknown" (SOC-1): the server could not tell yet (presence restarted, network) — never shown as offline. */
 export type FriendStatus = "online" | "playing" | "offline" | "unknown";
-export type FriendEntry = { code: string; nickname: string; since: number; status: FriendStatus };
+/** `look` / `inRoom` (BUG-INVITE-UI): only in the waiting-room invite picker's list (`friendsForInvite`). */
+export type FriendEntry = { code: string; nickname: string; since: number; status: FriendStatus; look?: { profile: string; profileLv?: number }; inRoom?: boolean };
 export type Pending = { code: string; nickname: string; at: number };
 export type SocialSettings = { presence: "friends" | "hidden"; pinsVisibility: "public" | "friends" | "private" };
 export type FriendData = { me: { code: string; nickname: string; settings?: SocialSettings }; friends: FriendEntry[]; incoming: Pending[]; outgoing: Pending[]; blocked: { code: string; nickname: string }[]; presence?: "v2" };
@@ -35,6 +36,8 @@ export function tabId(): string {
 let memoTab: string | undefined;
 
 export const friends = (server: string) => api<FriendData>(server, "/api/me/friends");
+/** The same list for the waiting-room invite picker: plus profile pictures and who already sits in `room`. */
+export const friendsForInvite = (server: string, room: string) => api<FriendData>(server, "/api/me/friends?for=invite&room=" + encodeURIComponent(room));
 export const searchFriends = (server: string, query: string) => api<{ results: SearchResult[] }>(server, "/api/me/friends/search", { body: { query } }).then((r) => r.results);
 export const friendAction = (server: string, action: "request" | "accept" | "decline" | "cancel" | "remove" | "block" | "unblock", code: string) => api<{ status?: string; ok?: boolean }>(server, "/api/me/friends/" + action, { body: { code } });
 export const friendProfile = (server: string, code: string) => api<FriendProfile>(server, "/api/me/friends/profile?code=" + encodeURIComponent(code));

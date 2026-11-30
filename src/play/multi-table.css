@@ -1,0 +1,295 @@
+/*
+ * MULTI-UX (NEXT-4 Track B, D-520–D-526): the 3+ seat table drawn like the 1:1 table.
+ * Players are compact chips INSIDE the board's top edge (TableSeats), the emote/chat dock sits on the
+ * board, the ranking list under the board is gone. Loaded last (main.tsx); every rule is scoped to the
+ * multi tables (`.online-multi`, `.multi-local-game`) so the 1:1 and portrait layouts (MOBILE-3) are untouched.
+ */
+
+/* ------------------------------------------------------------------ seat bar ------------------------------------------------------------------ */
+.app-shell .game-board > .seat-bar.multi-seats {
+  position: relative;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: repeat(var(--seat-cols, 4), minmax(0, 1fr));
+  gap: 6px;
+  align-self: stretch;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  --feed-room: var(--seat-feed-room, 64px);
+  --emote-size: max(26px, min(clamp(30px, 5.4vmin, 52px), calc(var(--feed-room) - 14px)));
+  --chat-size: clamp(13px, calc(0.8vmin + 9px), 16px);
+}
+.app-shell .multi-seats[data-count="3"] { --seat-cols: 3; }
+.app-shell .multi-seats[data-count="4"] { --seat-cols: 4; }
+.app-shell .multi-seats[data-density="mini"] { --seat-cols: var(--np, 8); }
+.app-shell .multi-seats[data-density="focus"] { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+.app-shell .multi-seats .multi-seat-standings { grid-column: 1 / -1; }
+
+.app-shell .multi-seats .seat-chip.multi-seat {
+  position: relative;
+  display: block;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  flex: none;
+  /* the chip's own width picks its layout (narrow: stacked; ≥ 140px: one row with the rank line) */
+  container: seat / inline-size;
+}
+.app-shell .multi-seats .multi-seat .seat-chip-main {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "av text" "av score";
+  align-items: center;
+  column-gap: 6px;
+  row-gap: 1px;
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 4px 6px 4px 5px;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 7%);
+  color: #f1f1f1;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+.app-shell .multi-seats .multi-seat button.seat-chip-main { cursor: pointer; }
+.app-shell .multi-seats .multi-seat button.seat-chip-main:hover { background: rgb(255 255 255 / 12%); }
+.app-shell .multi-seats .multi-seat button.seat-chip-main:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.app-shell .multi-seats .multi-seat.mine .seat-chip-main { border-color: color-mix(in srgb, var(--tone) 55%, transparent); }
+.app-shell .multi-seats .multi-seat.selected .seat-chip-main {
+  border-color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 24%, transparent);
+  box-shadow: inset 0 0 0 1px var(--tone), 0 0 14px color-mix(in srgb, var(--tone) 45%, transparent);
+}
+.app-shell .multi-seats .multi-seat.picked .seat-chip-main { box-shadow: inset 0 0 0 2px #fff; }
+.app-shell .multi-seats .multi-seat:is(.away, .out) .seat-chip-main { opacity: 0.6; }
+.app-shell .multi-seats .multi-seat.out .player-name { text-decoration: line-through; }
+
+.app-shell .multi-seats .seat-avatar { grid-area: av; position: relative; display: inline-flex; flex: none; padding: 3px 0 0 3px; }
+.app-shell .multi-seats .seat-avatar .player-icon { width: 26px; height: 26px; font-size: 16px; margin: 0; }
+/* rank on the avatar's top-left corner (away from the total) */
+.app-shell .multi-seats .seat-rank {
+  position: absolute;
+  left: -3px;
+  top: -2px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: #fff;
+  color: #222;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 15px;
+  text-align: center;
+  box-shadow: 0 0 0 1.5px #1e1e1e;
+}
+.app-shell .multi-seats .seat-text { grid-area: text; display: flex; flex-direction: column; min-width: 0; gap: 1px; margin: 0; font-size: inherit; color: inherit; }
+/* the name only: the avatar is drawn once, by .seat-avatar */
+.app-shell .multi-seats .seat-text .player-tag { display: flex; min-width: 0; margin: 0; gap: 0; }
+.app-shell .multi-seats .seat-text .player-tag > .player-icon { display: none; }
+.app-shell .multi-seats .seat-text .player-name {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* narrow chips: only a non-turn state (굴림 n / 기록 / 기권, offline) as a tag on the corner */
+.app-shell .multi-seats .seat-line {
+  position: absolute;
+  top: 2px;
+  right: 5px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  color: #c9c9c9;
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.app-shell .multi-seats .seat-line :is(.seat-me, .seat-rank-text, .state-turn) { display: none; }
+.app-shell .multi-seats .seat-line:not(:has(.seat-state:not(.state-turn), svg)) { display: none; }
+.app-shell .multi-seats .seat-me { padding: 0 5px; border-radius: 5px; background: var(--tone); color: #fff; font-size: 10px; font-style: normal; font-weight: 800; }
+.app-shell .multi-seats .seat-state { font-style: normal; font-weight: 800; }
+.app-shell .multi-seats .seat-state.state-turn { color: var(--tone); filter: brightness(1.5); }
+.app-shell .multi-seats .seat-state.state-playing { color: #ffd479; }
+.app-shell .multi-seats .seat-state.state-recorded { color: #8fe3b0; }
+.app-shell .multi-seats .seat-state.state-out { color: #ff9b9b; }
+.app-shell .multi-seats .multi-seat .seat-chip-main > strong {
+  grid-area: score;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1px;
+  margin: 0;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  line-height: 1;
+}
+.app-shell .multi-seats .multi-seat .seat-chip-main > strong small { display: none; margin: 0; color: #bbb; font-size: 10px; font-weight: 600; }
+.app-shell .multi-seats .seat-time { position: absolute; left: 10px; right: 10px; bottom: 2px; height: 3px; border-radius: 2px; background: rgb(255 255 255 / 14%); overflow: hidden; }
+.app-shell .multi-seats .seat-time i { display: block; height: 100%; background: var(--tone); filter: brightness(1.3); transition: width 1s linear; }
+
+/* wide chips (≈ 3–8 players on a desktop board): one row — avatar | name over "나 · 2위 · 차례" | total */
+@container seat (min-width: 140px) {
+  .app-shell .multi-seats .multi-seat .seat-chip-main {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "av text score";
+    column-gap: 7px;
+    min-height: 46px;
+    padding: 4px 9px 4px 5px;
+    border-radius: 14px;
+  }
+  .app-shell .multi-seats .seat-avatar { padding: 0; }
+  .app-shell .multi-seats .seat-avatar .player-icon { width: 30px; height: 30px; font-size: 19px; }
+  .app-shell .multi-seats .seat-rank { display: none; }
+  .app-shell .multi-seats .seat-text .player-name { font-size: 13px; }
+  .app-shell .multi-seats .seat-line { position: static; font-size: 11px; }
+  .app-shell .multi-seats .seat-line:not(:has(.seat-state:not(.state-turn), svg)),
+  .app-shell .multi-seats .seat-line :is(.seat-me, .seat-rank-text, .state-turn) { display: inline-flex; }
+  .app-shell .multi-seats .multi-seat .seat-chip-main > strong { font-size: 18px; }
+  .app-shell .multi-seats .multi-seat .seat-chip-main > strong small { display: inline; }
+}
+
+/* 9+ seats: the "+N" chip (faces of the hidden players) opens the whole ranking */
+.app-shell .multi-seats .seat-more .seat-chip-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.app-shell .multi-seats .seat-more-faces { display: inline-flex; margin: 0; }
+.app-shell .multi-seats .seat-more-faces .player-icon { width: 24px; height: 24px; font-size: 15px; margin-left: -8px; box-shadow: 0 0 0 2px #222; }
+.app-shell .multi-seats .seat-more-faces .player-icon:first-child { margin-left: 0; }
+.app-shell .multi-seats .seat-more .seat-chip-main > strong { font-size: 15px; }
+.app-shell .multi-seats .multi-seat-standings .online-standings { margin: 4px 0 0; max-height: min(46vh, 360px); overflow: auto; }
+
+/* chat bubbles and emotes under the sender's chip (same look as the 1:1 table, sized for narrower chips) */
+.app-shell .multi-seats .seat-chip .anchored-feed {
+  position: absolute;
+  z-index: 7;
+  top: calc(100% + 6px);
+  left: 0;
+  right: auto;
+  bottom: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: max-content;
+  max-width: min(240px, 60vw);
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  pointer-events: none;
+}
+/* chips on the right half open their bubbles leftwards so they stay on the board */
+.app-shell .multi-seats .seat-chip:nth-child(n + 3):nth-last-child(-n + 2) .anchored-feed,
+.app-shell .multi-seats[data-count="3"] .seat-chip:nth-child(3) .anchored-feed { left: auto; right: 0; align-items: flex-end; }
+.app-shell .multi-seats .anchored-feed span { margin: 0; font-size: inherit; }
+.app-shell .multi-seats .anchored-feed .feed-msg {
+  display: inline-flex;
+  align-items: center;
+  height: auto;
+  min-height: min(calc(var(--chat-size) * 2.1), var(--feed-room));
+  padding: 4px calc(var(--chat-size) * 0.85);
+  border-radius: calc(var(--chat-size) * 1.1);
+  font-size: var(--chat-size);
+  font-weight: 750;
+  line-height: 1.25;
+  white-space: normal;
+}
+.app-shell .multi-seats .anchored-feed .feed-msg .feed-text { overflow: visible; text-overflow: clip; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+.app-shell .multi-seats .anchored-feed .feed-msg.emote .feed-text,
+.app-shell .multi-seats .anchored-feed .feed-msg.emote .emote-glyph { font-size: var(--emote-size); line-height: 1; }
+/* grouped feed (+N chip): every bubble names its sender */
+.app-shell .multi-seats .grouped-feed .feed-from { display: inline-flex; margin-right: 6px; font-size: 12px; }
+
+/* ----------------------------------------------------------- online multi table ----------------------------------------------------------- */
+/* the ranking list, the separate profile row and the big chat row under the board are gone (TableSeats) */
+.app-shell .online-multi.table-v4 .game-board { padding-top: 12px; }
+/* round · rolls · timer: one quiet line on the board's bottom-right corner (the dock holds the left one) */
+.app-shell .online-multi.table-v4 .game-board > .board-top {
+  position: absolute;
+  z-index: 4;
+  right: 14px;
+  bottom: 12px;
+  display: flex;
+  gap: 8px;
+  width: auto;
+  height: auto;
+  max-width: 46%;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  clip-path: none;
+  white-space: nowrap;
+  color: #bdbdbd;
+  font-size: 12px;
+  pointer-events: none;
+}
+.app-shell .online-multi.table-v4 .game-board > .board-top .turn-indicator { display: none; }
+.app-shell .online-multi.table-v4 .game-board > .board-top .turn-timer { color: #ffd479; font-weight: 700; }
+/* desktop: board | score sheet, the sheet as wide as the players need */
+@media (min-width: 761px) {
+  .app-shell .online-multi.table-v4.game-grid {
+    grid-template-columns: minmax(0, 1fr) clamp(340px, calc(150px + var(--np, 3) * 96px), 620px);
+    align-items: start;
+    gap: 20px;
+  }
+  .app-shell .online-multi.table-v4.game-grid[data-players="5"],
+  .app-shell .online-multi.table-v4.game-grid[data-players="6"],
+  .app-shell .online-multi.table-v4.game-grid[data-players="7"],
+  .app-shell .online-multi.table-v4.game-grid[data-players="8"] { grid-template-columns: minmax(0, 1fr) clamp(340px, 46%, 700px); }
+  .app-shell .online-multi .game-left > .mobile-score-button { display: none; }
+}
+/* narrower desktops/tablets: the sheet goes under the board instead of squeezing it */
+@media (min-width: 761px) and (max-width: 1099px) {
+  .app-shell .online-multi.table-v4.game-grid,
+  .app-shell .online-multi.table-v4.game-grid[data-players] { grid-template-columns: minmax(0, 1fr); }
+  /* tablets (portrait): the board does not need the full desktop height — the sheet below comes into view */
+  .app-shell .online-multi.table-v4 .game-board { min-height: clamp(360px, 44vh, 480px); }
+}
+/* phones (portrait): like the 1:1 table — board, the score button (sheet), tools; no inline sheet */
+@media (max-width: 760px) {
+  .app-shell .page-online-room .online-multi.table-v4.game-grid { display: flex; flex-direction: column; gap: 10px; }
+  .app-shell .page-online-room .online-multi.table-v4.game-grid > .game-left { display: flex; flex-direction: column; }
+  .app-shell .page-online-room .online-multi.table-v4.game-grid > .game-left > * { order: 5; }
+  .app-shell .page-online-room .online-multi.table-v4.game-grid > .game-left > .game-board { order: 0; margin: 0; }
+  .app-shell .page-online-room .online-multi.table-v4.game-grid > .game-left > .mobile-score-button { order: 1; margin-top: 10px; }
+  .app-shell .page-online-room .online-multi.table-v4.game-grid > .multi-scores { display: none; }
+  .app-shell .multi-seats { gap: 5px; }
+  .app-shell .multi-seats[data-density="mini"] { --seat-cols: 4; }
+  /* the chat button keeps its own corner next to the chips instead of sitting on them */
+  .app-shell .online-multi.table-v4 .game-board > .seat-bar.multi-seats { width: calc(100% - 44px); margin-right: 44px; }
+  .app-shell .online-multi.table-v4 .game-board > .board-dock { top: 12px; right: 10px; bottom: auto; left: auto; margin: 0; width: auto; }
+  /* round · rolls · timer: a quiet line between the chips and the dice (the bottom holds the quick picks) */
+  .app-shell .online-multi.table-v4 .game-board > .board-top { position: static; align-self: center; max-width: 100%; margin: 2px 0 0; font-size: 11px; }
+}
