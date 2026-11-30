@@ -1,8 +1,12 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
+import { ProfileAvatar } from "../play/Looks";
+import type { PublicLook } from "../economy/live/catalog";
+import "./friend-invite.css";
 import { RecentOpponents } from "../social/RecentOpponents";
 import { Ban, Check, Copy, Link2, LoaderCircle, Mail, Search, Swords, UserMinus, UserPlus, UserRound, X } from "lucide-react";
 import { session } from "../identity/account-client";
-import { acceptInvite, cancelInvite, challengeFriend, declineInvite, friendAction, friendLink, friendProfile, friends, inbox, inviteFriends, linkedFriendCode, presenceGoodbye, searchFriends, setFriendSettings, type FriendData, type FriendProfile, type RoomInvite, type SearchResult, type SentInvite } from "../identity/friends-client";
+import { acceptInvite, cancelInvite, challengeFriend, declineInvite, friendAction, friendLink, friendProfile, friends, friendsForInvite, inbox, inviteFriends, linkedFriendCode, presenceGoodbye, searchFriends, setFriendSettings, type FriendData, type FriendProfile, type RoomInvite, type SearchResult, type SentInvite } from "../identity/friends-client";
 import { achievementById } from "../economy/live/config";
 import { saveSeat, savedName, savedSeat, serverFeatures } from "../online/client";
 import { ConfirmDialog, type PendingAction } from "../ui/ConfirmDialog";
@@ -361,7 +365,7 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
             <ul className="friend-list" aria-label="친구 목록">
               {sorted.map((f) => (
                 <li key={f.code} data-status={f.status}>
-                  <span className={"online-dot" + (f.status === "online" || f.status === "playing" ? " on" : "")} aria-hidden="true" />
+                  <span className={"status-dot s-" + (STATUS[f.status] ? f.status : "unknown")} aria-hidden="true" />
                   <span className="friend-name">
                     <strong>{f.nickname}</strong>
                     <small>{STATUS[f.status] ?? STATUS.unknown}</small>
@@ -489,95 +493,204 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
   );
 }
 
+/** How long a room invite stays valid (server: FRIEND_LIMITS.inviteTtlMs). Only for the countdown shown here. */
+const INVITE_TTL_MS = 10 * 60_000;
+/** Above this many friends the picker offers a filter by nickname (my own list only; never a lookup). */
+const INVITE_FILTER_FROM = 8;
+type InviteMark = { kind: "in-room" | "pending" | "recent" | "accepted" | "declined" | "expired" | "not-friend"; expires?: number };
+const MARK_LABEL: Record<InviteMark["kind"], string> = { "in-room": "참여 중", pending: "초대함", recent: "방금 초대함", accepted: "수락함", declined: "거절함", expired: "만료됨", "not-friend": "친구 아님" };
+/** Marks that make a friend unselectable (already here, an invite still valid, or not a friend any more). */
+const LOCKED: InviteMark["kind"][] = ["in-room", "pending", "recent", "accepted", "not-friend"];
+
 /**
  * Waiting room (J): invite friends directly (members). Online friends first; several at once (up to the
  * free seats). The room code / link stay for guests. Results per friend come from the server.
+ * BUG-INVITE-UI (D-500–D-504): the dialog is portalled to <body> — inside the dark room-code card it inherited
+ * white text (title and nicknames vanished on the white dialog). It shows each friend's profile picture, a
+ * status colour per status (unknown is grey, never green), who already sits in the room, invites still valid
+ * (no duplicate), and the outcome of every invite (sent / failed / declined / expired).
  */
 export function FriendInvite({ server, room, freeSeats }: { server: string; room: string; freeSeats: number }) {
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<FriendData | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
-  const [result, setResult] = useState<Record<string, string>>({});
+  // Outcomes of my invites from this waiting room (kept while the room is open; the inbox store adds the
+  // server's view of sent invites, which survives a reload).
+  const [result, setResult] = useState<Record<string, { r: string; at: number }>>({});
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [filter, setFilter] = useState("");
+  const [now, setNow] = useState(Date.now);
+  const box = useInbox();
+  useEffect(() => {
+    if (!open) return;
+    const t = setInterval(() => setNow(Date.now()), 15_000);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", key);
+    return () => (clearInterval(t), window.removeEventListener("keydown", key));
+  }, [open]);
+  // Fewer free seats (someone joined): drop the picks that no longer fit.
+  useEffect(() => setPicked((p) => (p.length > Math.max(0, freeSeats) ? p.slice(0, Math.max(0, freeSeats)) : p)), [freeSeats]);
   if (!session()) return null;
+  const load = () =>
+    friendsForInvite(server, room)
+      .then((d) => {
+        setData(d);
+        setPicked((p) => p.filter((c) => d.friends.some((f) => f.code === c && !f.inRoom)));
+      })
+      .catch((e: Error) => setError(e.message));
   const show = () => {
     setOpen(true);
-    setResult({});
     setError("");
-    friends(server)
-      .then(setData)
-      .catch((e: Error) => setError(e.message));
+    setNotice("");
+    setFilter("");
+    setNow(Date.now());
+    void load();
+    void refreshInbox(server);
+  };
+  const markOf = (f: FriendData["friends"][number]): InviteMark | null => {
+    if (f.inRoom) return { kind: "in-room" };
+    const sent = box.sent.filter((x) => x.kind === "room" && x.room === room && x.to.code === f.code).sort((a, b) => b.at - a.at)[0];
+    const mine = result[f.code];
+    // The newest fact wins: what I just sent here, or the server's record of my invite.
+    // A server record from (about) the same time is the same invite and knows more (declined / accepted / expired).
+    if (mine && (!sent || sent.at < mine.at - 60_000)) {
+      if (mine.r === "not-friend") return { kind: "not-friend" };
+      const expires = mine.at + INVITE_TTL_MS;
+      if (expires <= now) return { kind: "expired" };
+      return { kind: mine.r === "recent" ? "recent" : "pending", expires };
+    }
+    if (!sent) return null;
+    if (sent.state === "pending") return sent.expires > now ? { kind: "pending", expires: sent.expires } : { kind: "expired" };
+    if (sent.state === "accepted" || sent.state === "declined" || sent.state === "expired") return { kind: sent.state };
+    return null;
   };
   const send = async () => {
+    const codes = picked.slice(0, Math.max(0, freeSeats));
+    if (!codes.length || busy) return;
     setBusy(true);
     setError("");
+    setNotice("");
     try {
-      setResult(await inviteFriends(server, room, picked));
+      const r = await inviteFriends(server, room, codes);
+      const at = Date.now();
+      setNow(at);
+      setResult((prev) => ({ ...prev, ...Object.fromEntries(Object.entries(r).map(([code, v]) => [code, { r: v, at }])) }));
       setPicked([]);
+      const ok = Object.values(r).filter((v) => v === "sent").length;
+      const failed = codes.length - ok;
+      setNotice(ok && !failed ? `${ok}명에게 초대를 보냈어요.` : ok ? `${ok}명에게 보냈어요. ${failed}명은 보내지 못했어요.` : "초대를 보내지 못했어요. 표시된 상태를 확인해 주세요.");
+      void refreshInbox(server);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
   };
-  const order = ["online", "unknown", "playing", "offline"];
-  const list = data ? [...data.friends].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status)) : [];
-  const label = (r?: string) => (r === "sent" ? "초대함" : r === "recent" ? "방금 초대함" : r === "not-friend" ? "친구 아님" : "");
+  const order = ["online", "playing", "unknown", "offline"];
+  const all = data ? [...data.friends].sort((a, b) => Number(!!a.inRoom) - Number(!!b.inRoom) || order.indexOf(a.status) - order.indexOf(b.status)) : [];
+  const q = filter.trim().toLowerCase();
+  const list = q ? all.filter((f) => f.nickname.toLowerCase().includes(q) || f.code.toLowerCase() === q) : all;
+  const seats = Math.max(0, freeSeats);
+  const full = picked.length >= seats;
+  const left = (ms?: number) => (ms ? Math.min(INVITE_TTL_MS / 60_000, Math.max(1, Math.ceil((ms - now) / 60_000))) : 0);
+  const dialog = (
+    <div className="modal-backdrop friend-invite-backdrop" role="presentation" onClick={() => setOpen(false)}>
+      <div className="modal friend-invite" role="dialog" aria-modal="true" aria-labelledby="friend-invite-title" onClick={(e) => e.stopPropagation()}>
+        <div className="item-detail-head">
+          <h2 id="friend-invite-title">친구 초대</h2>
+          <button type="button" className="icon-button" aria-label="닫기" onClick={() => setOpen(false)}>
+            <X size={18} />
+          </button>
+        </div>
+        <p className="econ-note friend-invite-meta">
+          {seats > 0 ? <>빈자리 {seats}석 · 초대는 10분 동안 유효해요.</> : "빈자리가 없어요. 자리가 나면 초대할 수 있어요."}
+        </p>
+        {error && (
+          <p className="error-message" role="alert">
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p className="friend-invite-notice" role="status">
+            {notice}
+          </p>
+        )}
+        {!data ? (
+          !error && (
+            <p className="econ-note" role="status">
+              <LoaderCircle size={15} className="spin" /> 불러오는 중…
+            </p>
+          )
+        ) : all.length === 0 ? (
+          <p className="econ-note">친구가 없어요. 친구 메뉴에서 친구를 추가하거나 초대 링크를 보내 주세요.</p>
+        ) : (
+          <>
+            {all.length > INVITE_FILTER_FROM && (
+              <label className="friend-invite-filter">
+                <Search size={15} aria-hidden="true" />
+                <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="닉네임으로 찾기" aria-label="초대할 친구 찾기" />
+              </label>
+            )}
+            {list.length === 0 ? (
+              <p className="econ-note">찾는 친구가 없어요.</p>
+            ) : (
+              <ul className="friend-list friend-invite-list" aria-label="초대할 친구">
+                {list.map((f) => {
+                  const mark = markOf(f);
+                  const locked = !!mark && LOCKED.includes(mark.kind);
+                  const checked = picked.includes(f.code);
+                  const status = STATUS[f.status] ? f.status : "unknown";
+                  return (
+                    <li key={f.code} data-status={status} data-mark={mark?.kind} className={checked ? "is-picked" : undefined}>
+                      <label className="friend-pick">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={locked || (!checked && full)}
+                          aria-label={`${f.nickname} 초대`}
+                          onChange={(e) => setPicked((p) => (e.target.checked ? (p.includes(f.code) || p.length >= seats ? p : [...p, f.code]) : p.filter((c) => c !== f.code)))}
+                        />
+                        <span className="friend-invite-avatar">
+                          <ProfileAvatar look={f.look as PublicLook | undefined} size={36} />
+                          <span className={"status-dot s-" + status} aria-hidden="true" />
+                        </span>
+                        <span className="friend-name">
+                          <strong>{f.nickname}</strong>
+                          <small className="friend-status">{STATUS[status]}</small>
+                        </span>
+                      </label>
+                      {mark && (
+                        <span className={"friend-tag invite-" + mark.kind}>
+                          {MARK_LABEL[mark.kind]}
+                          {mark.expires && (mark.kind === "pending" || mark.kind === "recent") ? ` · ${left(mark.expires)}분` : ""}
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </>
+        )}
+        <div className="friend-invite-foot">
+          <span className="friend-invite-count" aria-live="polite">
+            {seats > 0 ? `${picked.length} / ${seats}명 선택` : "빈자리 없음"}
+          </span>
+          <button type="button" className="primary" disabled={busy || picked.length === 0 || seats === 0} onClick={() => void send()}>
+            {busy ? "보내는 중…" : picked.length ? `${picked.length}명 초대하기` : "초대할 친구를 고르세요"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
   return (
     <>
       <button type="button" className="secondary" onClick={show} disabled={freeSeats <= 0}>
         <UserPlus size={15} /> 친구 초대
       </button>
-      {open && (
-        <div className="modal-backdrop" role="presentation" onClick={() => setOpen(false)}>
-          <div className="modal friend-invite" role="dialog" aria-label="친구 초대" onClick={(e) => e.stopPropagation()}>
-            <div className="item-detail-head">
-              <h2>친구 초대</h2>
-              <button type="button" className="icon-button" aria-label="닫기" onClick={() => setOpen(false)}>
-                <X size={18} />
-              </button>
-            </div>
-            <p className="econ-note">빈자리 {freeSeats}석 · 초대는 10분 동안 유효해요.</p>
-            {error && (
-              <p className="error-message" role="alert">
-                {error}
-              </p>
-            )}
-            {!data ? (
-              <p className="econ-note" role="status">
-                <LoaderCircle size={15} className="spin" /> 불러오는 중…
-              </p>
-            ) : list.length === 0 ? (
-              <p className="econ-note">친구가 없어요. 친구 메뉴에서 친구를 추가하거나 초대 링크를 보내 주세요.</p>
-            ) : (
-              <ul className="friend-list" aria-label="초대할 친구">
-                {list.map((f) => (
-                  <li key={f.code}>
-                    <label className="friend-pick">
-                      <input
-                        type="checkbox"
-                        checked={picked.includes(f.code)}
-                        disabled={!picked.includes(f.code) && picked.length >= freeSeats}
-                        onChange={(e) => setPicked((p) => (e.target.checked ? [...p, f.code] : p.filter((c) => c !== f.code)))}
-                      />
-                      <span className={"online-dot" + (f.status !== "offline" ? " on" : "")} aria-hidden="true" />
-                      <span className="friend-name">
-                        <strong>{f.nickname}</strong>
-                        <small>{STATUS[f.status]}</small>
-                      </span>
-                    </label>
-                    {result[f.code] && <span className="friend-tag">{label(result[f.code])}</span>}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <button type="button" className="primary" disabled={busy || picked.length === 0} onClick={() => void send()}>
-              {busy ? "보내는 중…" : `${picked.length}명 초대하기`}
-            </button>
-          </div>
-        </div>
-      )}
+      {open && createPortal(dialog, document.body)}
     </>
   );
 }
