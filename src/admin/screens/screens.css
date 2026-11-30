@@ -17,3 +17,7 @@
 .adm-todo li button:hover { background: var(--surface-2); }
 .adm-todo li button > span:first-of-type { flex: 1; }
 .adm-todo li .ui-icon:first-child { color: var(--text-3); }
+/* ADMIN-5 dashboard: "지금 할 일" row is short; the queue list is tighter */
+.adm-dash-now { align-items: start; }
+.adm-dash-now .adm-todo li button { padding: 7px 8px; }
+.adm-dash-row { grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); }
