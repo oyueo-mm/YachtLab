@@ -229,8 +229,6 @@ try {
   }
 
   if (!bundle || !/^[0-9a-f]{64}$/.test(bundleSha256 ?? "")) throw new ReleaseError("A verified prebuilt Worker bundle is required.");
-  const before = await activeDeployment();
-  if (previousVersion && before.version !== previousVersion) throw new ReleaseError("The active Worker version changed after review.");
   let pages = await getJson(pagesUrl, "the live Pages build", { "Cache-Control": "no-cache" });
   if (!onMain(commit)) throw new ReleaseError("The reviewed commit is not on main, or main could not be verified.");
   // D-461: the approval gate already waited for Pages (wait-pages.mjs). A build that still lags here (CDN cache) is
@@ -244,6 +242,10 @@ try {
     }
   }
   if (!pagesCompatible(pages?.build)) throw new ReleaseError(pagesBuild ? "The live Pages build changed after review." : "The live Pages build is not this commit or a later commit of main (Pages must be live first).");
+  // D-461 (#242 verification L-1): read the active deployment only after the Pages wait, so the rollback target and
+  // the D-460 dashboard check use the state right before the write.
+  const before = await activeDeployment();
+  if (previousVersion && before.version !== previousVersion) throw new ReleaseError("The active Worker version changed after review.");
 
   let actual;
   try {

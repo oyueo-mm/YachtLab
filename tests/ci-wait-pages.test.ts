@@ -54,6 +54,10 @@ describe("D-461 wait-pages", () => {
     expect(out.reason).toContain("without deploying Pages");
     expect(out.polls).toBe(2);
   });
+  it("#242 M-1: a main run cancelled by a newer merge keeps the wait going, and the later build opens it", async () => {
+    const out = await run([build(OTHER), build(OTHER), build(LATER)], ["running", "superseded"]);
+    expect(out).toMatchObject({ ok: true, build: build(LATER) });
+  });
   it("gives up at the deadline without opening the approval", async () => {
     const out = await run([build(OTHER)], ["running"], 350);
     expect(out.ok).toBe(false);

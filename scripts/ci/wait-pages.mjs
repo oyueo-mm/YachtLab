@@ -35,7 +35,7 @@ export function pagesServe(git, build, commit, exact = "") {
 }
 
 /**
- * Polls until Pages serves `commit`. `pipeline()` (optional) answers "running" | "deployed" | "failed" | "unknown"
+ * Polls until Pages serves `commit`. `pipeline()` (optional) answers "running" | "deployed" | "superseded" | "failed" | "unknown"
  * for the main pipeline of the commit; "failed" ends the wait early (Pages will not come).
  * @returns {Promise<{ ok: boolean, build: string, reason?: string, polls: number }>}
  */
@@ -65,8 +65,12 @@ async function pipelineState(commit) {
     const run = (await response.json())?.workflow_runs?.[0];
     if (!run) return "unknown";
     if (run.status !== "completed") return "running";
-    // a docs-only push skips the Pages deploy and still succeeds; pagesServe() accepts the earlier build then
-    return run.conclusion === "success" ? "deployed" : "failed";
+    // a docs-only push skips the Pages deploy and still succeeds; pagesServe() accepts the earlier build then.
+    // #242 verification M-1: deploy.yml cancels a main run superseded by a newer merge; that newer run deploys a later
+    // main commit, which pagesServe() accepts, so a cancelled or skipped run keeps the wait going (until the deadline).
+    if (run.conclusion === "success") return "deployed";
+    if (run.conclusion === "cancelled" || run.conclusion === "skipped" || run.conclusion === "neutral") return "superseded";
+    return "failed";
   } catch {
     return "unknown";
   }
