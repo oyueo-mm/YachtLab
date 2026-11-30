@@ -34,7 +34,16 @@ test.beforeAll(async ({}, info) => {
   });
   for (const key of Object.keys(WISH)) sessions[key] = await fakeLogin(worker.url, idp, "a2-member-" + key, ORIGIN);
   // one at a time: the matchmaker pairs whoever queues, so parallel seeding would cross the pairs
-  for (const key of Object.keys(WISH)) await seedMember(worker, sessions[key], "회원" + key.toUpperCase(), WISH[key]);
+  // EA-1: the matchmaker pairs the same two members only once and guests are rewarded 5 times a day: a new rival member per earning match
+  const rivals = new Map<string, string>();
+  for (const key of Object.keys(WISH)) {
+    const rival = async (i: number) => {
+      const id = key + i;
+      if (!rivals.has(id)) rivals.set(id, await fakeLogin(worker.url, idp, "a2-rival-" + id, ORIGIN, `10.8.${key.charCodeAt(0) % 200}.${i % 200 + 1}`));
+      return rivals.get(id)!;
+    };
+    await seedMember(worker, sessions[key], "회원" + key.toUpperCase(), WISH[key], rival);
+  }
 });
 /**
  * The same three accounts play every test. A signed-in account cannot start another match while it is
