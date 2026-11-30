@@ -109,11 +109,36 @@ jobs:
           PAGES_BUILD: ${{ inputs.pages_build }}
         run: node scripts/ci/release-review.mjs "$RUNNER_TEMP/worker-release"
 
+  # D-461: the approval is requested only once the live Pages build serves this commit. Waits (polling the public
+  # version.json, no secrets) while the main pipeline is still deploying Pages, in parallel with verify; stops early
+  # when that pipeline failed. The deploy step keeps its own Pages check after the approval.
+  pages:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Wait until the live Pages build serves this commit (before the approval)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGES_BUILD: ${{ inputs.pages_build }}
+        run: node scripts/ci/wait-pages.mjs "$GITHUB_SHA" "$PAGES_BUILD"
+
   # D-100: manual releases are the high-risk path (economy policy, Durable Object migrations, bindings, runtime vars,
   # recovery after a rollback or a stopped automatic release). They keep a separate operator approval in an
   # Environment without secrets; the release itself still runs in worker-production with its dedicated token.
   approve:
-    needs: verify
+    needs: [verify, pages]
     if: github.ref == 'refs/heads/main' && github.run_attempt == '1'
     environment: worker-production-approval
     runs-on: ubuntu-24.04
@@ -139,7 +164,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.run_attempt == '1'
     environment: worker-production
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Emergency stop
         env:

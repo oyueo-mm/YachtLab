@@ -694,7 +694,12 @@ describe("workflow guardrails", () => {
     expect(auto).toContain('node "$check" "$approved" "$HEAD_SHA"');
   });
   it("keeps a separate operator approval for manual (high-risk) releases", () => {
-    expect(manual).toMatch(/approve:\n\s+needs: verify[\s\S]*?environment: worker-production-approval/);
+    expect(manual).toMatch(/approve:\n\s+needs: \[verify, pages\][\s\S]*?environment: worker-production-approval/);
+    // D-461: the approval waits for the live Pages build, in a job without secrets
+    const pagesJob = manual.slice(manual.indexOf("  pages:"), manual.indexOf("  approve:"));
+    expect(pagesJob).toContain('node scripts/ci/wait-pages.mjs "$GITHUB_SHA" "$PAGES_BUILD"');
+    expect(pagesJob).not.toContain("secrets.");
+    expect(pagesJob).not.toMatch(/environment:/);
     expect(manual).toContain("required_reviewers");
     expect(manual).toMatch(/deploy:\n\s+needs: \[verify, approve\][\s\S]*?environment: worker-production\n/);
     // the approval job holds no Cloudflare credentials
@@ -1037,7 +1042,7 @@ describe("release step annotation match (INT-1 run 46181152673)", () => {
     const message = `git:${head.slice(0, 16)} r:46181152673/1`;
     const out = spawnSync(process.execPath, ["--import", preload(reported(message), first ? first(head) : "old", second, `${head.slice(0, 7)}-x`), DEPLOY], {
       cwd: dir, encoding: "utf8",
-      env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: "0".repeat(32), CLOUDFLARE_API_TOKEN: "t", GITHUB_SHA: head, GITHUB_RUN_ID: "46181152673", GITHUB_RUN_ATTEMPT: "1", PAGES_BUILD: `${head.slice(0, 7)}-x`, EXPECTED_WORKER_VERSION: "692e00a4-0000-4000-8000-000000000000", WORKER_BUNDLE: join(dir, "bundle.js"), WORKER_BUNDLE_SHA256: sha, GITHUB_STEP_SUMMARY: join(dir, "summary.md"), RELEASE_RECORD: join(dir, "record.json"), YL_RETRY_MS: "1", YL_SETTLE_MS: "1", YL_RECHECK_MS: "1", ...(bindings ? { FAKE_BINDINGS: bindings } : {}) },
+      env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: "0".repeat(32), CLOUDFLARE_API_TOKEN: "t", GITHUB_SHA: head, GITHUB_RUN_ID: "46181152673", GITHUB_RUN_ATTEMPT: "1", PAGES_BUILD: `${head.slice(0, 7)}-x`, EXPECTED_WORKER_VERSION: "692e00a4-0000-4000-8000-000000000000", WORKER_BUNDLE: join(dir, "bundle.js"), WORKER_BUNDLE_SHA256: sha, GITHUB_STEP_SUMMARY: join(dir, "summary.md"), RELEASE_RECORD: join(dir, "record.json"), YL_RETRY_MS: "1", YL_SETTLE_MS: "1", YL_RECHECK_MS: "1", YL_PAGES_WAIT_MS: "1", YL_PAGES_POLL_MS: "1", ...(bindings ? { FAKE_BINDINGS: bindings } : {}) },
     });
     const recordFile = join(dir, "record.json"), argsFile = join(dir, "args.txt");
     return { code: out.status, text: out.stdout + out.stderr, wrote: existsSync(join(dir, "wrote")), args: existsSync(argsFile) ? readFileSync(argsFile, "utf8") : "", record: existsSync(recordFile) ? JSON.parse(readFileSync(recordFile, "utf8")) : null };
@@ -1183,7 +1188,7 @@ exit 2
     const message = `git:${head.slice(0, 16)} r:5/1`;
     const out = spawnSync(process.execPath, ["--import", preload(dir, prev, message).replace("pagesbuild", `${head.slice(0, 7)}-x`), DEPLOY], {
       cwd: dir, encoding: "utf8",
-      env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: "0".repeat(32), CLOUDFLARE_API_TOKEN: "t", GITHUB_SHA: head, GITHUB_RUN_ID: "5", GITHUB_RUN_ATTEMPT: "1", WORKER_BUNDLE: join(dir, "bundle.js"), WORKER_BUNDLE_SHA256: sha, GITHUB_STEP_SUMMARY: join(dir, "summary.md"), RELEASE_RECORD: join(dir, "record.json"), YL_RETRY_MS: "1", YL_SETTLE_MS: "1", YL_RECHECK_MS: "1", ...opts.env },
+      env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: "0".repeat(32), CLOUDFLARE_API_TOKEN: "t", GITHUB_SHA: head, GITHUB_RUN_ID: "5", GITHUB_RUN_ATTEMPT: "1", WORKER_BUNDLE: join(dir, "bundle.js"), WORKER_BUNDLE_SHA256: sha, GITHUB_STEP_SUMMARY: join(dir, "summary.md"), RELEASE_RECORD: join(dir, "record.json"), YL_RETRY_MS: "1", YL_SETTLE_MS: "1", YL_RECHECK_MS: "1", YL_PAGES_WAIT_MS: "1", YL_PAGES_POLL_MS: "1", ...opts.env },
     });
     const calls = existsSync(join(dir, "calls.txt")) ? readFileSync(join(dir, "calls.txt"), "utf8").split("\n").filter(Boolean) : [];
     return { code: out.status, text: out.stdout + out.stderr, calls, record: JSON.parse(readFileSync(join(dir, "record.json"), "utf8")) };
