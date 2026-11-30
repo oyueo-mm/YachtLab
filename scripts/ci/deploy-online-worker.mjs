@@ -229,11 +229,23 @@ try {
   }
 
   if (!bundle || !/^[0-9a-f]{64}$/.test(bundleSha256 ?? "")) throw new ReleaseError("A verified prebuilt Worker bundle is required.");
+  let pages = await getJson(pagesUrl, "the live Pages build", { "Cache-Control": "no-cache" });
+  if (!onMain(commit)) throw new ReleaseError("The reviewed commit is not on main, or main could not be verified.");
+  // D-461: the approval gate already waited for Pages (wait-pages.mjs). A build that still lags here (CDN cache) is
+  // re-read for a few minutes, read-only, so a transient delay does not cost the OWNER a second approval. An entered
+  // build must still match exactly, and nothing is written until the check passes.
+  if (!pagesBuild) {
+    const until = Date.now() + ms("YL_PAGES_WAIT_MS", 5 * 60_000);
+    while (!pagesCompatible(pages?.build) && Date.now() < until) {
+      await wait(ms("YL_PAGES_POLL_MS", 20_000));
+      pages = await getJson(`${pagesUrl}?t=${Date.now()}`, "the live Pages build", { "Cache-Control": "no-cache" });
+    }
+  }
+  if (!pagesCompatible(pages?.build)) throw new ReleaseError(pagesBuild ? "The live Pages build changed after review." : "The live Pages build is not this commit or a later commit of main (Pages must be live first).");
+  // D-461 (#242 verification L-1): read the active deployment only after the Pages wait, so the rollback target and
+  // the D-460 dashboard check use the state right before the write.
   const before = await activeDeployment();
   if (previousVersion && before.version !== previousVersion) throw new ReleaseError("The active Worker version changed after review.");
-  const pages = await getJson(pagesUrl, "the live Pages build", { "Cache-Control": "no-cache" });
-  if (!onMain(commit)) throw new ReleaseError("The reviewed commit is not on main, or main could not be verified.");
-  if (!pagesCompatible(pages?.build)) throw new ReleaseError(pagesBuild ? "The live Pages build changed after review." : "The live Pages build is not this commit or a later commit of main (Pages must be live first).");
 
   let actual;
   try {
