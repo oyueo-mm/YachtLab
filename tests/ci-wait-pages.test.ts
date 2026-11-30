@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+// @ts-expect-error plain ESM script without types
 import { pagesServe, waitForPages } from "../scripts/ci/wait-pages.mjs";
 
 // D-461: the approval gate waits until Pages serves the reviewed commit.
