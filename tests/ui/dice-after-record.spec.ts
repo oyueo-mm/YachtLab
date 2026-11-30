@@ -31,6 +31,38 @@ async function brightShare(page: Page) {
     return bright / (d.length / 16);
   }, png);
 }
+/**
+ * The table state and the pixels of the same scene, read in one task: the table draws itself on demand
+ * and a canvas can only be read in the task that drew it, so the diagnostics hook draws the scene right
+ * there and the pixels are read back at once. A screenshot of the canvas is slower than the AI's next move
+ * on a busy runner and may show a later scene than the state read before it (the AI's next throw has
+ * started, or its record has cleared the table).
+ */
+async function sampleFrame(page: Page): Promise<{ dice: Drawn[]; bright: number; landed: number }> {
+  return page.evaluate(
+    () =>
+      new Promise<{ dice: Drawn[]; bright: number; landed: number }>((resolve) =>
+        requestAnimationFrame(() => {
+          const w = window as unknown as { __yachtlabDice?: { table?: () => Drawn[]; renderNow?: () => void; last?: { endedAt?: number } } };
+          w.__yachtlabDice?.renderNow?.();
+          const dice = w.__yachtlabDice?.table?.() ?? [];
+          const canvas = document.querySelector<HTMLCanvasElement>(".dice-table-stage canvas");
+          let bright = 0;
+          if (canvas && canvas.width && canvas.height) {
+            const c = document.createElement("canvas");
+            c.width = canvas.width;
+            c.height = canvas.height;
+            const g = c.getContext("2d", { willReadFrequently: true })!;
+            g.drawImage(canvas, 0, 0);
+            const d = g.getImageData(0, 0, c.width, c.height).data;
+            for (let i = 0; i < d.length; i += 16) if (d[i] > 200 && d[i + 1] > 200 && d[i + 2] > 200) bright++;
+            bright /= d.length / 16;
+          }
+          resolve({ dice, bright, landed: w.__yachtlabDice?.last?.endedAt ?? 0 });
+        }),
+      ),
+  );
+}
 /** Landing marker of the last 3D throw (set when a throw comes to rest). */
 const landedAt = (page: Page) =>
   page.evaluate(() => (window as unknown as { __yachtlabDice?: { last?: { endedAt?: number } } }).__yachtlabDice?.last?.endedAt ?? 0);
@@ -61,8 +93,7 @@ async function expectAiThrowDrawn(page: Page, act: () => Promise<unknown>, what:
   const before = await landedAt(page);
   await act();
   await expect.poll(() => landedAt(page), { timeout: 20_000 }).not.toBe(before);
-  const dice = await drawn(page);
-  const bright = await brightShare(page);
+  const { dice, bright } = await sampleFrame(page);
   expect(dice.length, `${what}: ${JSON.stringify(dice)}`).toBe(5);
   expect(dice.filter((d) => d.hidden), `${what}: ${JSON.stringify(dice)}`).toEqual([]);
   expect(bright, `${what}: 화면에 주사위가 보여야 한다`).toBeGreaterThan(0.01);

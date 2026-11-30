@@ -22,7 +22,7 @@ const MIN_TRAY = 4.3;
 const MOVE_MS = 260;
 
 type DebugWindow = Window & {
-  __yachtlabDice?: { last: DebugRoll; history: DebugRoll[]; table?: () => unknown };
+  __yachtlabDice?: { last: DebugRoll; history: DebugRoll[]; table?: () => unknown; renderNow?: () => void };
 };
 const record = (info: DebugRoll) => {
   const w = window as DebugWindow;
@@ -571,6 +571,7 @@ export function PhysicalDice({
   useEffect(() => {
     const w = window as DebugWindow;
     w.__yachtlabDice ??= { last: { mode: "none", token: 0, targets: {} }, history: [] };
+    w.__yachtlabDice.renderNow = () => table.current?.renderNow();
     w.__yachtlabDice.table = () =>
       stateRef.current.dice.map((d) => {
         const p = table.current?.pose(d.id);
