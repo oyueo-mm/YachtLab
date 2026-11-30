@@ -10,30 +10,34 @@
   "prs": [
     239
   ],
-  "head": "d4bd0cfe",
-  "last_success_step": "OWNER 00:21Z 추가 반영(장기·무기한 제재 본인 승인, 무기한 정지 재확인, 선물 기한 자율·무기한), vitest 전체 통과",
+  "head": "82cba981",
+  "last_success_step": "관리자 모드 진입 버튼 추가, vitest 전체·Playwright(프로필 30개) 통과",
   "tests": [
     {
-      "name": "vitest 전체(161 files, 1477 pass, 3 skip)",
+      "name": "vitest 전체(161 files, 1478 pass, 3 skip)",
       "result": "pass",
-      "sha": "d4bd0cfe"
+      "sha": "82cba981"
     },
     {
-      "name": "npm run build·build:admin-ui·tsc·policy-gate",
+      "name": "Playwright profile-admin-entry·profile-next1·a4-profile desktop+mobile 30 pass",
       "result": "pass",
-      "sha": "d4bd0cfe"
+      "sha": "82cba981"
     },
     {
-      "name": "독립 재검증(폐지안·L-A/L-B)",
+      "name": "npm run build·tsc·policy-gate",
       "result": "pass",
-      "sha": "1b42d756"
+      "sha": "82cba981"
+    },
+    {
+      "name": "독립 재검증(제재·선물 기한)",
+      "result": "pass",
+      "sha": "7a72dfa1"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "트랙 A(운영 배포 복구·실서비스 검증, 병합 스레드) 완료 전 병합·배포 금지(OWNER 23:36Z)",
-    "추가 반영분 독립 재검증",
-    "트랙 A 완료 확인 후 병합 스레드 인계(수동 배포: grants.ts·ADMIN_REWARD_POLICY 변경)",
+    "관리자 모드 버튼분 독립 재검증",
+    "병합 스레드 인계(수동 배포, OWNER 승인 1회)",
     "(ADMIN-2에서 이월) D-234: 일반 회원 토큰 공유 github.io origin — 미확정 보안 개선 항목"
   ],
   "decisions": [
@@ -69,12 +73,17 @@
     },
     {
       "what": "단일 운영자 30일 초과·무기한 제재 본인 승인 허용. 무기한 정지는 두 승인 방식 모두 \"무기한 정지\" 입력(CONFIRM_SANCTION, 감사 refused), 해제 기능 유지",
-      "why": "OWNER 00:21Z 지시",
+      "why": "OWNER cmsg_012b5mPN1bhJJ1JNbsYDmRxeJce11zVR2BBN51YsSh9wXj(00:21Z) 지시",
       "ref": "ADMIN-3(제안)"
     },
     {
       "what": "미수령 선물(캠페인·채택 보상) 수령 기한 자율: 1시간 뒤 이후 임의 또는 명시적 \"none\"=무기한(빈 값 거부). 채택 보상 기본 30일. 일반 알림함 보관(수령·만료 후 90일)은 유지",
-      "why": "OWNER 00:21Z. 빈 값을 무기한으로 해석하지 않음(L-3 교훈)",
+      "why": "OWNER cmsg_012b5mPN1bhJJ1JNbsYDmRxeJce11zVR2BBN51YsSh9wXj(00:21Z). 빈 값을 무기한으로 해석하지 않음(L-3 교훈)",
+      "ref": "ADMIN-3(제안)"
+    },
+    {
+      "what": "프로필 하단 '관리자 모드': /api/me의 profile.admin(ADMIN_ACCOUNTS 기준, 관리자만 true)일 때만 표시, 클릭 시 Worker /admin/로 이동. 게임 사이트에는 관리자 세션·API 없음",
+      "why": "OWNER 지시 cmsg_012b5mPN1bhJJ1JNbsYDmRxeJtmmFDduJ7fyfeM62R9Gv8(00:30Z). accounts-api.ts가 guarded라 같은 수동 배포에 묶음(브랜치 1개 규칙)",
       "ref": "ADMIN-3(제안)"
     }
   ],
@@ -86,12 +95,12 @@
     }
   ],
   "next_steps": [
-    "추가 반영분 독립 재검증",
-    "트랙 A 완료 후 병합 스레드 인계(수동 배포)"
+    "관리자 모드 버튼분 독립 재검증",
+    "병합 스레드 인계"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T00:28:09Z"
+  "updated_at": "2026-11-30T00:38:54Z"
 }
