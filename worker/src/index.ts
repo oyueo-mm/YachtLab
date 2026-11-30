@@ -238,14 +238,9 @@ export class YachtRoom extends DurableObject<Env> {
         if (env.SOCIAL_V2 === "on") await env.FRIENDS.get(env.FRIENDS.idFromName("index")).setPlaying(userIds, room).catch(() => undefined);
         await Promise.all(userIds.map((id) => env.USERS.get(env.USERS.idFromName(id)).setPlaying(room).catch(() => undefined)));
       },
+      // ANALYTICS-1 (D-606): one call; the hub counts each match id once (a reloaded room may report it again)
       finished: async (info) => {
-        const hub = env.HUB.get(env.HUB.idFromName("hub"));
-        await hub.count(`finished.${info.kind}.${info.completed ? "completed" : "forfeit"}`);
-        if (info.players) await hub.count(`players.${Math.min(20, info.players)}`);
-        if (info.completed) {
-          await hub.completed(info.matchId, info.at);
-          await hub.count(`duration.${info.kind}.totalSec`, Math.round(info.durationMs / 1000));
-        }
+        await env.HUB.get(env.HUB.idFromName("hub")).finished(info);
       },
     });
     // Keep-alive pings are answered by the runtime without waking the object (no duration, no request).
@@ -581,6 +576,15 @@ export class RoomDirectory extends DurableObject<Env> {
 /** What the page sees of a grant (no user id, no fingerprint). */
 const publicGrant = (g: GrantRecord) => ({ txId: g.txId, source: g.source, coins: g.coins, gems: g.gems, items: g.items, label: g.label, status: g.status, createdAt: g.createdAt, expiresAt: g.expiresAt });
 /** Operations counters of C5 grants (no ids): count and coins / gems per source. */
+/** ANALYTICS-1 (D-606): coins / gems / quests / achievements paid by a verified offline game (was: only the count of games). */
+function offlineIssueCounts(grants: readonly { kind: string; coins: number; gems: number; key: string }[]): [string, number][] {
+  const coins = grants.reduce((a, g) => a + g.coins, 0), gems = grants.reduce((a, g) => a + g.gems, 0);
+  return ([
+    ["econ.coins", coins], ["econ.gems", gems], ["offline.econ.coins", coins], ["offline.econ.gems", gems],
+    ["quest.done", grants.filter((g) => g.kind === "quest").length],
+    ["achievement.unlock", grants.filter((g) => g.kind === "achievement").length],
+  ] as [string, number][]).filter(([, n]) => n > 0);
+}
 function grantCounts(grants: readonly GrantRecord[]): [string, number][] {
   const out = new Map<string, number>();
   const add = (k: string, n: number) => n > 0 && out.set(k, (out.get(k) ?? 0) + n);
@@ -884,15 +888,18 @@ export class UserStore extends DurableObject<Env> implements UserApi {
   private welcome(now: number) {
     const p = this.store.profile();
     if (!p || !this.economyOn) return [];
-    return this.econ.welcome(p.userId, now, this.rejoinBlockedUntil());
+    const g = this.econ.welcome(p.userId, now, this.rejoinBlockedUntil());
+    // ANALYTICS-1 (D-606): the new-member grant is paid by whichever call comes first (economy read, a match,
+    // a purchase …); it was counted only on the economy read and its coins never reached econ.coins.
+    if (g.length) this.ctx.waitUntil(this.hub().countMany([["econ.welcome", 1], ["grant.welcome", 1], ["econ.coins", g.reduce((a, x) => a + x.coins, 0)], ["econ.gems", g.reduce((a, x) => a + x.gems, 0)], ["grant.welcome.coins", g.reduce((a, x) => a + x.coins, 0)], ["grant.welcome.gems", g.reduce((a, x) => a + x.gems, 0)]].filter(([, n]) => (n as number) > 0) as [string, number][]).catch(() => undefined));
+    return g;
   }
   /** Economy snapshot (grants the new-member reward on first use). */
   async economy(ledgerLimit?: number) {
     if (!this.economyOn) return { ok: false as const, code: "ECONOMY_OFF", message: "재화 기능은 아직 준비 중이에요." };
     const p = this.store.profile();
     if (!p) return { ok: false as const, code: "NO_ACCOUNT", message: "계정을 찾을 수 없어요." };
-    const g = this.welcome(Date.now());
-    if (g.length) await this.hub().count("econ.welcome").catch(() => undefined);
+    this.welcome(Date.now());
     // ACHIEVE-2 (D-421): one backfill batch per snapshot read until this account's stored records are counted
     if (this.econ.hasEconomy()) this.econ.a2Backfill(p.userId, Date.now());
     return { ok: true as const, snapshot: this.econ.snapshot(p.userId, Date.now(), ledgerLimit) };
@@ -945,7 +952,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     const t = new OfflineTickets(this.econSql());
     t.init();
     const r = submitOffline(this.econSql(), t, this.econ, p.userId, sub, Date.now());
-    if (r.ok) await this.hub().count(`offline.${r.reason}`).catch(() => undefined);
+    if (r.ok) await this.hub().countMany([[`offline.${r.reason}`, 1], ...offlineIssueCounts(r.grants)]).catch(() => undefined);
     return r;
   }
   /** BUG-SEED (D-310): void tickets of this account whose game was abandoned on the device (never paid). */
@@ -965,6 +972,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     if (this.member.standing(Date.now()).suspended) return { ok: false as const, code: "SUSPENDED", message: SUSPENDED_MESSAGE };
     this.welcome(Date.now());
     const r = this.econ.applyOffline(p.userId, { matchId: v.ticketId, mode: v.mode, won: v.won, endedAt: v.endedAt, difficulty: v.difficulty }, Date.now());
+    await this.hub().countMany(offlineIssueCounts(r.grants)).catch(() => undefined);
     return { ok: true as const, ticketId: v.ticketId, reason: r.reason, grants: r.grants, wallet: r.wallet };
   }
   /** Which guest wallet this account absorbed (null = none, also for a deleted account). */
@@ -1159,6 +1167,11 @@ export class UserStore extends DurableObject<Env> implements UserApi {
       .finally(() => (this.activitySending = false)));
   }
   /* ------------------------------------------------------------- ADMIN-1 (admin console RPC) ------------------------------------------------------------- */
+  /** ANALYTICS-1 (D-607): ledger totals by KST day and kind for the operator's ledger reconciliation (null = no account). */
+  async ledgerSummary() {
+    if (!this.store.profile()) return null;
+    return this.econ.ledgerSummary();
+  }
   async adminView() {
     const account = this.store.adminSummary();
     if (!account) return null;
@@ -1232,7 +1245,11 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     const now = Date.now();
     this.welcome(now);
     const r = claimAdminItem(c, id, now);
-    return r.ok ? { ...r, snapshot: this.econ.snapshot(c.userId, now) } : r;
+    // ANALYTICS-1 (D-606): this compatibility route credited without counting (the C5 claim route counts)
+    if (r.ok && r.fresh) await this.hub().countMany(grantCounts([r.fresh])).catch(() => undefined);
+    if (!r.ok) return r;
+    const { fresh: _f, ...out } = r;
+    return { ...out, snapshot: this.econ.snapshot(c.userId, now) };
   }
   /** Redeem code: a direct C5 grant keyed by the redemption id (`code:<id>[:<n>]`) — a retry never credits twice. */
   async redeemGrant(item: InboxItem) {
@@ -1241,7 +1258,11 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     if (!this.economyOn) return { ok: false as const, code: "ECONOMY_OFF", message: "재화 기능은 아직 준비 중이에요." };
     const now = Date.now();
     this.welcome(now);
-    return redeemAdminItem(c, item, now);
+    const r = redeemAdminItem(c, item, now);
+    if (r.ok && r.fresh) await this.hub().countMany(grantCounts([r.fresh])).catch(() => undefined);
+    if (!r.ok) return r;
+    const { fresh: _f, ...out } = r;
+    return out;
   }
   async me() {
     return this.store.profile();
@@ -1833,7 +1854,7 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
 /* ------------------------------------------------------------- admin (ADMIN-1) ------------------------------------------------------------- */
 
 /** Allowlisted AdminCore methods callable over RPC (one generic method keeps the shell thin). */
-const ADMIN_OPS = new Set(["audited", "createSession", "checkSession", "endSession", "endSessionsOf", "audit", "auditLog", "activity", "activityBatch", "signup", "carriedSanctions", "deleted", "purgeRetention", "createReauth", "consumeReauth", "pkChallenge", "pkTakeChallenge", "pkList", "pkEnrollUsed", "pkAdd", "pkUsed", "pkRevoke", "useSelfApproval", "nicknameChanged", "activityReport", "searchMembers", "draft", "action", "actions", "decide", "decideSelf", "finishAction", "beginExecution", "finishExecution", "checkReward", "previewReward", "scheduleCampaign", "campaigns", "cancelCampaign", "retryFailed", "createCode", "code", "codes", "memberCount", "setCodeStatus", "redemptions", "redeem", "confirmRedeem", "saveNotice", "endNotice", "notices", "createReport", "reports", "report", "updateReport", "checkSanction", "recordSanction", "sanctions", "liftSanction", "liftSynced", "voidSanction", "createAppeal", "appeals", "answerAppeal"]);
+const ADMIN_OPS = new Set(["audited", "createSession", "checkSession", "endSession", "endSessionsOf", "audit", "auditLog", "activity", "activityBatch", "signup", "carriedSanctions", "deleted", "purgeRetention", "createReauth", "consumeReauth", "pkChallenge", "pkTakeChallenge", "pkList", "pkEnrollUsed", "pkAdd", "pkUsed", "pkRevoke", "useSelfApproval", "nicknameChanged", "activityReport", "activityRange", "searchMembers", "draft", "action", "actions", "decide", "decideSelf", "finishAction", "beginExecution", "finishExecution", "checkReward", "previewReward", "scheduleCampaign", "campaigns", "cancelCampaign", "retryFailed", "createCode", "code", "codes", "memberCount", "setCodeStatus", "redemptions", "redeem", "confirmRedeem", "saveNotice", "endNotice", "notices", "createReport", "reports", "report", "updateReport", "checkSanction", "recordSanction", "sanctions", "liftSanction", "liftSynced", "voidSanction", "createAppeal", "appeals", "answerAppeal", "ledgerScanStart", "ledgerScanState", "ledgerScanNext", "ledgerScanAdd", "ledgerScanFinish", "ledgerReport", "payoutReport"]);
 
 /**
  * ADMIN-1: one object for the service (`idFromName("admin")`). Only the Worker and account objects
@@ -2034,11 +2055,20 @@ export class MatchHub extends DurableObject<Env> {
   async count(name: string, n = 1) {
     this.core.count(name, n);
   }
+  async countMany(entries: [string, number][]) {
+    if (Array.isArray(entries)) this.core.countMany(entries.filter((e): e is [string, number] => Array.isArray(e) && typeof e[0] === "string" && typeof e[1] === "number"));
+  }
   async peak(name: string, value: number) {
     this.core.peak(name, value);
   }
+  async finished(info: Parameters<HubCore["finished"]>[0]) {
+    return this.core.finished(info);
+  }
   async report(days: number) {
     return this.core.report(days);
+  }
+  async reportRange(fromDay: number, toDay: number) {
+    return this.core.reportRange(fromDay, toDay);
   }
 }
 
@@ -2234,6 +2264,7 @@ export default {
         user: (id) => env.USERS.get(env.USERS.idFromName(id)) as unknown as AdminUserApi,
         sessionUser: (r) => (auth ? sessionUser(r, backends) : Promise.resolve(null)),
         hubReport: (d) => hub().report(d) as never,
+        hubRange: (from, to) => hub().reportRange(from, to) as never,
         usage: () => directory.usage(),
         liveActivity: () => hub().activity(),
         flags: { signIn: !!auth, economy: env.ECONOMY === "on", diceDraw: env.DICE_DRAW === "on", serverAi: env.SERVER_AI !== "off", adminWrites: env.ADMIN_WRITES === "on", approval: adminSettings(env).approval /* SEC-1 2차 ADM-8: the policy the router applies */, feedback: env.FEEDBACK_BOARD === "on", attachments: false, friendResidueCleanup: env.FRIEND_RESIDUE_CLEANUP ?? "off" },
