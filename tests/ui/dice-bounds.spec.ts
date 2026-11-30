@@ -16,8 +16,20 @@ async function expectInside(page: Page, what: string) {
   // dice in flight are in transit: the bounds are for dice at rest
   await expect.poll(async () => (await table(page)).some((d) => d.flying), { timeout: 10_000, message: `${what}: 굴림이 끝나야 한다` }).toBe(false);
   const b = await bounds(page);
-  const dice = await table(page);
   expect(b, what).not.toBeNull();
+  // A die that was moved back inside slides there (MOVE_MS, slower on a loaded runner), so it is read once
+  // it stops moving; what it rests at must be inside the tray, with no tolerance beyond the edge margin.
+  let dice = await table(page);
+  let still = 0;
+  let prev = JSON.stringify(dice.map((d) => [d.id, d.x, d.z]));
+  for (let i = 0; i < 40 && still < 3; i++) {
+    await page.waitForTimeout(100);
+    dice = await table(page);
+    const now = JSON.stringify(dice.map((d) => [d.id, d.x, d.z]));
+    still = now === prev ? still + 1 : 0;
+    prev = now;
+  }
+  expect(still, `${what}: 주사위가 멈춰야 한다`).toBeGreaterThanOrEqual(3);
   for (const d of dice) {
     if (d.hidden || d.held) continue;
     const at = `${what}: ${JSON.stringify(d)} in ${JSON.stringify(b)}`;
