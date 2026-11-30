@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 // @ts-expect-error plain ESM script without types
-import { validate, checkAll, mergeView, collectRemote, readDir, TASK_DIR } from "../scripts/context/task-state.mjs";
+import { validate, modelStats, checkAll, mergeView, collectRemote, readDir, TASK_DIR } from "../scripts/context/task-state.mjs";
 
 /** NEXT-1 4-G (D-147): structured task-state records. No network. */
 const ROOT = resolve(import.meta.dirname, "..");
@@ -59,6 +59,18 @@ describe("task-state records", () => {
     const now = Date.parse("2026-11-28T21:00:00Z");
     expect(validate({ ...base(), updated_at: "2026-11-28T21:05:00Z" }, null, now)).toEqual([]);
     expect(validate({ ...base(), updated_at: "2026-11-28T21:30:00Z" }, null, now).join()).toMatch(/in the future/);
+  });
+
+  it("validates the optional DEVOPS-4 model_assignment and counts it", () => {
+    const a = { tier: "sonnet-medium", model: "claude-sonnet-5-5", effort: "medium", rationale: "general feature", verified: "confirmed", risk: "low", usage_state: "unknown", escalations: [] };
+    expect(validate({ ...base(), model_assignment: a })).toEqual([]);
+    const p = validate({ ...base(), model_assignment: { ...a, tier: "opus", verified: "yes", rationale: "", escalations: [{ from: "x" }] } }).join("\n");
+    expect(p).toMatch(/tier must be/);
+    expect(p).toMatch(/verified must be/);
+    expect(p).toMatch(/rationale is required/);
+    expect(p).toMatch(/escalations needs/);
+    const s = modelStats([base(), { ...base(), model_assignment: a }, { ...base(), model_assignment: { ...a, tier: "opus-high", escalations: [{ from: "sonnet-medium", to: "opus-high", why: "x" }] } }]);
+    expect(s).toMatchObject({ tasks: 3, with_assignment: 2, escalated: 1, escalation_rate: 0.5, by_tier: { "sonnet-medium": 1, "opus-high": 1 } });
   });
 
   it("refuses private material in public records", () => {
