@@ -294,7 +294,7 @@ describe("실시간 관전 (읽기 전용)", () => {
     expect(w.last("hold")!.keep).toEqual([2, 0]);
     // a spectator cannot act, take a seat with someone else's id or its own watch key, or chat
     const version = room.match.version;
-    for (const frame of [{ t: "cmd", id: "x1", action: { type: "roll", keep: [] } }, { t: "say", id: "chat.hello" }, { t: "rematch", op: "request" }, { t: "spectate", allow: false }, { t: "hello", token: "z".repeat(40) }, { t: "hello", token: state.key }])
+    for (const frame of [{ t: "cmd", id: "x1", action: { type: "roll", keep: [] } }, { t: "say", id: "chat.hello" }, { t: "rematch", op: "request" }, { t: "spectate", allow: false }, { t: "hold", keep: [0, 1], n: 1 }, { t: "look" }, { t: "return" }, { t: "bye" }, { t: "cmd", id: "x2", action: { type: "score", category: "chance" } }, { t: "cmd", id: "x3", action: { type: "resign" } }, { t: "hello", token: "z".repeat(40) }, { t: "hello", token: state.key }])
       await room.message(w, JSON.stringify(frame));
     expect(room.match.version).toBe(version);
     expect(w.all("error").every((e) => e.code === "SPECTATOR")).toBe(true);

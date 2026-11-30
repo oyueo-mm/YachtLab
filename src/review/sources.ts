@@ -10,8 +10,8 @@ export type ReviewSource = ReviewMatch | string;
 export { missingOnlineReview } from "./online-source";
 
 // Keep new roll observations in the browser trace without changing the server's archive.
-export function fromOnline(view: Parameters<typeof onlineTrace>[0], history: Parameters<typeof onlineTrace>[1], looks?: Parameters<typeof onlineTrace>[2]) {
-  return onlineTrace(view, history, looks, true);
+export function fromOnline(view: Parameters<typeof onlineTrace>[0], history: Parameters<typeof onlineTrace>[1], looks?: Parameters<typeof onlineTrace>[2], observer = false) {
+  return onlineTrace(view, history, looks, true, observer);
 }
 
 function publicPosition(state: Pick<MultiGame, "player" | "cards" | "dice" | "rolls" | "round">): Position {

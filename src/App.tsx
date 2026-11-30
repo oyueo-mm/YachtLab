@@ -477,7 +477,8 @@ export default function App() {
     <div className={`app-shell shell-${shell}`}>
       <TopBar route={page} server={onlineServer} profile={profile} navigate={navigate} openSettings={() => setSettingsOpen(true)} />
       {shell === "lab" && <LabNav route={page} navigate={navigate} />}
-      <main className={`main page-${page}`}>
+      {/* SPECTATE-2: the spectator screen IS the online match screen, so it also takes every page-online-room layout rule. */}
+      <main className={`main page-${page}${page === "spectate" ? " page-online-room" : ""}`}>
         {/* Friend invites on any page except during a running game (not to interrupt play). */}
         {page !== "tutorial" && page !== "learn" && !(page === "online-room" && inProgress.current) && page !== "play" && page !== "pvp" && page !== "solo" && (
           <InviteToasts
