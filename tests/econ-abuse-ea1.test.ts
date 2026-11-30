@@ -98,6 +98,11 @@ describe("EA-1 어뷰징 적격성 (스위치 모두 켬)", () => {
     const mixed = play(Array.from({ length: 8 }, (_, i) => room(i, { users: ["u_" + String(i).repeat(22)], guests: [guestTag("g_c" + i)], anon: 0 })));
     expect(mixed.out.every((o) => o.reason === "ok")).toBe(true);
   });
+  it("EA-2 다인전: 매판 새 게스트 키가 있어도 회원 상대가 모두 3경기면 막힌다(M-2)", () => {
+    const users = ["u_" + "e".repeat(22), "u_" + "f".repeat(22)];
+    const { out } = play(Array.from({ length: 8 }, (_, i) => m(i, { kind: "friend", co: { users, guests: [guestTag("g_new" + i)], anon: 0 }, field: { players: 4, rank: 1 } })));
+    expect(out.map((o) => o.reason)).toEqual(["ok", "ok", "ok", "same-opponent-cap", "same-opponent-cap", "same-opponent-cap", "same-opponent-cap", "same-opponent-cap"]);
+  });
   it("EA-2 다인전: 자기 대전(selfPlay)은 다인전에서도 아무것도 지급하지 않는다", () => {
     const { out } = play([m(1, { kind: "friend", selfPlay: true, co: { users: ["u_" + "e".repeat(22)], guests: [guestTag("g_own")], anon: 0 }, field: { players: 3, rank: 1 } })]);
     expect(out[0].reason).toBe("self-play");

@@ -289,7 +289,10 @@ export function applyMatch(prev: EconState, input: RewardInput, account: { userI
     ? input.kind === "ai" ? undefined : input.opponentUserId ?? (input.opponentGuest ? `guest:${input.opponentGuest}` : undefined)
     : input.kind === "random" ? input.opponentUserId : undefined;
   const oppKeys = co ? (ECONOMY.abuse.friendSameOpponent ? coKeys : []) : opp ? [opp] : [];
-  if (rewarded && oppKeys.length && oppKeys.every((k) => (state.opp[k] ?? 0) >= ECONOMY.daily.sameOpponentRewarded)) [rewarded, reason] = [false, "same-opponent-cap"];
+  // freshness is judged on signed-in co-players when there are any: a guest key costs nothing, so a fresh guest seat
+  // must not make a room of stale members pay again (verification M-2); guest-only rooms judge the guest tags
+  const freshnessKeys = co && co.users.length ? co.users : oppKeys;
+  if (rewarded && oppKeys.length && freshnessKeys.every((k) => (state.opp[k] ?? 0) >= ECONOMY.daily.sameOpponentRewarded)) [rewarded, reason] = [false, "same-opponent-cap"];
   if (rewarded && guestOpp && (state.guestOpp ?? 0) >= ECONOMY.daily.guestOpponentRewarded) [rewarded, reason] = [false, "guest-opponent-cap"];
   // EA-1: a capped match (friend / same opponent / guest seats) progresses nothing either — quests and achievements
   // would otherwise turn unlimited repeat matches against one's own second seat into rewards
