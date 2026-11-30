@@ -135,6 +135,7 @@
 - 연구용: [확률 탐색](../../src/research-guided-mcts.ts), [QR-DQN 파일럿](../../training/qr_dqn_choice.py)
 - 원래 연구 문서: [DP](../../training/dp/README.md), [경쟁형 v1](../COMPETITIVE-RESEARCH.md), [경쟁형 v2 및 연구 파일럿](../INTEGRATED-RESEARCH.md)
 - 실제 워크플로: [배포](../../.github/workflows/deploy.yml), [리그](../../.github/workflows/integrated-research.yml), [대규모 확증](../../.github/workflows/confirm-v2.yml)
+- AI 모델·Effort 배정·사용량 정책(DEVOPS-4): [AI-RESOURCE-POLICY](../operations/AI-RESOURCE-POLICY.md)
 
 ## 문서 정확성 규칙
 
