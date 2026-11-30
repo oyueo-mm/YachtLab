@@ -11,7 +11,7 @@
     267
   ],
   "head": null,
-  "last_success_step": "OWNER 답변(선공개·A안) 반영, 추가 조사 §8, 질의 문안 Q1·Q2, 백로그 AGE-GATE-1·CHILD-ACCOUNT-1",
+  "last_success_step": "문의 이메일 반영, §9 코인 뽑기 확률형 아이템 조건(T1~T5)과 ANALYTICS-2 고지·보관·거부 기준",
   "tests": [
     {
       "name": "node scripts/context/task-state.mjs check",
@@ -20,7 +20,8 @@
   ],
   "depends_on": [],
   "remaining": [
-    "OWNER: 전용 이메일 전달, 보호책임자 표기 ①실명/②직책(Q1 회신 후) 선택, 질의 Q1·Q2 발송",
+    "OWNER: 보호책임자 표기 ①실명/②직책(Q1 회신 후) 선택, 질의 Q1·Q2 발송",
+    "ANALYTICS-2 활성화 PR에 §9-2 처리방침 문구·거부 스위치 포함되는지 검증",
     "AGE-GATE-1 구현과 #126 정책 화면 이식(이메일 수령 후)",
     "공개 전 원문 대조(§6) — 이 환경에서 law.go.kr 접속 거부",
     "구현 차이 G1·G2",
@@ -51,6 +52,16 @@
       "what": "D-559 접속 국가·언어는 요청 처리 중에만 사용, 원값 저장 금지",
       "why": "위치정보·최소 수집 위험 감소, 지침 §9 장기 IP 수집 금지",
       "ref": "§5"
+    },
+    {
+      "what": "ANALYTICS-2 원시 이벤트 90일·기기 대기열 14일·설정 거부 스위치·IP/GPS/UA 원문 미수집·게스트 개인 타임라인 미표시",
+      "why": "처리방침 §30①7 자동수집 장치 거부, 아동 행태정보 위험, 최소 수집",
+      "ref": "docs/legal/LEGAL-1-REQUIREMENTS.md §9-2"
+    },
+    {
+      "what": "코인 뽑기는 현재 무상(의무 대상 아님 ⚖), T1~T5 중 하나라도 생기면 의무 대상으로 설계",
+      "why": "문체부 해설서의 간접 유상 해석",
+      "ref": "§9-1"
     }
   ],
   "approvals": [
@@ -76,5 +87,5 @@
     "owner_questions": 1,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T07:12:23Z"
+  "updated_at": "2026-11-30T07:17:07Z"
 }
