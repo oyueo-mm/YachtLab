@@ -1,0 +1,52 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "MASTER-ROADMAP",
+  "goal": "OWNER 위임 MASTER-ROADMAP(2026-11-30) 전체 과제를 docs/context/MASTER-ROADMAP.md에 작업별 목표·상태·우선순위·의존성·담당·PR·결과·승인 필요 여부로 기록하고 CONTEXT·STATUS·허브에서 연결",
+  "cycle": "MASTER-ROADMAP",
+  "track": "CONTEXT",
+  "status": "review",
+  "thread": "Track the master roadmap in the repo",
+  "branch": "claude/project-thread-uz6mri",
+  "prs": [],
+  "head": null,
+  "last_success_step": "로드맵 문서 작성, CONTEXT·허브·STATUS·POLICIES 연결, 작업 상태 검사 통과",
+  "tests": [
+    {
+      "name": "node scripts/context/task-state.mjs check",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "문서 PR 병합(병합 전담 스레드)"
+  ],
+  "decisions": [
+    {
+      "what": "AI 연구용 ROADMAP.md와 분리해 MASTER-ROADMAP.md를 새로 둠",
+      "why": "ROADMAP.md는 AI 연구 이력 문서이고 507줄이라 전체 제품 로드맵을 섞으면 찾기 어려움"
+    },
+    {
+      "what": "작업별 12개 관리 항목을 9열 표로 압축(결과·검증·배포는 현황 열, 미해결·후속은 다음 열)",
+      "why": "토큰 최적화 지침 §10, 세부 원본은 작업 상태 기록"
+    },
+    {
+      "what": "결정 번호 D-540~D-549를 로드맵·총괄용으로 예약(POLICIES §3)",
+      "why": "D-148 트랙 예약 규칙, 기존 사용 번호와 충돌 없음 확인"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "문서 PR 병합",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR CI 확인 후 병합 전담 스레드에 전달",
+    "작업 시작·완료 시 총괄이 해당 행 갱신"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-30T06:13:00Z"
+}
