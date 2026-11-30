@@ -37,7 +37,6 @@ export const ADMIN_LIMITS = {
   maxGemsEach: GRANT_CAPS.operator.gems,
   maxRecipients: 100_000,
   maxScheduleAheadMs: 60 * 86_400_000,
-  maxExpiryMs: 90 * 86_400_000,
   minExpiryMs: 3600_000,
   deliveryBatch: 25,
   deliveryAttempts: 6,
@@ -102,11 +101,11 @@ export type Target =
   | { type: "users"; userIds: string[] }
   | { type: "segment"; joinedAfter?: number; joinedBefore?: number; activeWithinDays?: number }
   | { type: "all" };
-export type RewardPayload = { title: string; message: string; coins: number; gems: number; target: Target; scheduledAt: number; expiresAt: number; policyVersion?: string; approvedBy?: string; /** ADMIN-3: at most this many accounts are paid (the count confirmed at approval). */ recipientCap?: number };
+export type RewardPayload = { title: string; message: string; coins: number; gems: number; target: Target; scheduledAt: number; /** null = no expiry (ADMIN-3, explicit "none") */ expiresAt: number | null; policyVersion?: string; approvedBy?: string; /** ADMIN-3: at most this many accounts are paid (the count confirmed at approval). */ recipientCap?: number };
 export type CodePayload = { codeId: string };
 export type SanctionKind = "warning" | "nickname_reset" | "restrict" | "suspend";
 export type SanctionPayload = { userId: string; kind: SanctionKind; reason: string; days: number | null; reportId: string | null };
-export type SuggestionRewardPayload = { suggestionId: string; userId: string; coins: number; gems: number; reason: string; policyVersion?: string };
+export type SuggestionRewardPayload = { suggestionId: string; userId: string; coins: number; gems: number; reason: string; policyVersion?: string; /** ADMIN-3: claim deadline; null = no expiry; absent (older drafts) = 30 days after delivery */ expiresAt?: number | null };
 
 export type InboxItem = {
   id: string;
@@ -627,9 +626,10 @@ export class AdminCore {
     if (!Number.isInteger(coins) || !Number.isInteger(gems) || coins < 0 || gems < 0 || coins + gems === 0) return fail("INVALID", "지급량은 0 이상의 정수이고 하나 이상이어야 해요.");
     if (coins > ADMIN_LIMITS.maxCoinsEach || gems > ADMIN_LIMITS.maxGemsEach) return fail("LIMIT", `1인당 안전 상한(코인 ${ADMIN_LIMITS.maxCoinsEach}, 보석 ${ADMIN_LIMITS.maxGemsEach})을 넘어요.`);
     const scheduledAt = r.scheduledAt === undefined || r.scheduledAt === null ? now : Number(r.scheduledAt);
-    const expiresAt = Number(r.expiresAt);
+    // ADMIN-3 (OWNER 00:21Z): the operator sets the claim deadline freely; only an explicit "none" means no expiry
+    const expiresAt = r.expiresAt === "none" ? null : r.expiresAt === "" || r.expiresAt === null || r.expiresAt === undefined ? NaN : Number(r.expiresAt);
     if (!Number.isFinite(scheduledAt) || scheduledAt < now - 60_000 || scheduledAt > now + ADMIN_LIMITS.maxScheduleAheadMs) return fail("INVALID", "지급 예약 시각이 올바르지 않아요.");
-    if (!Number.isFinite(expiresAt) || expiresAt < scheduledAt + ADMIN_LIMITS.minExpiryMs || expiresAt > scheduledAt + ADMIN_LIMITS.maxExpiryMs) return fail("INVALID", "만료 시각은 지급 후 1시간~90일 사이여야 해요.");
+    if (expiresAt !== null && (!Number.isFinite(expiresAt) || expiresAt < scheduledAt + ADMIN_LIMITS.minExpiryMs || expiresAt > CODE_NO_END)) return fail("INVALID", "수령 만료는 지급 1시간 뒤 이후로 정하거나 무기한을 선택해 주세요.");
     const t = (r.target ?? {}) as Record<string, unknown>;
     let target: Target;
     if (t.type === "users" && Array.isArray(t.userIds)) {
@@ -701,7 +701,7 @@ export class AdminCore {
     const stats = { done: 0, skipped: 0, failed: 0, retry: 0 };
     for (const d of due) {
       const p = JSON.parse(d.payload) as RewardPayload;
-      if (p.expiresAt <= now) {
+      if (p.expiresAt !== null && p.expiresAt <= now) {
         this.sql.exec("UPDATE deliveries SET status = 'expired', at = ? WHERE campaign_id = ? AND user_id = ?", now, d.campaign_id, d.user_id);
         continue;
       }

@@ -59,16 +59,14 @@ export function parseAdminAccounts(raw: string | undefined): Map<string, Role> {
  * Approval policy (D-112):
  *  - "two-person" (DEFAULT): the approver must be a different administrator.
  *  - "single-operator": an owner may approve their OWN draft only with a passkey re-check made AFTER the draft
- *    (and, for grants and codes, the typed total issuance; long sanctions stay two-person); every such approval
+ *    (and the typed total issuance or "무기한 정지" where needed); every such approval
  *    is marked `self-approved` in the audit log for review.
  * The old value "self" is read as "single-operator" (never as unrestricted self-approval).
  */
 export type ApprovalPolicy = "two-person" | "single-operator";
-export const SINGLE_OPERATOR = {
-  // ADMIN-3 (OWNER 23:55Z): no waiting time and no daily count; the safeguards are the passkey step-up made after
-  // the draft, the typed total-issuance confirmation, the audit log and the kill switch
-  sanctionMaxDays: 30,
-} as const;
+// ADMIN-3 (OWNER 23:55Z, 00:21Z): single-operator approval has no waiting time, no daily count and no sanction
+// length limit; the safeguards are the passkey step-up made after the draft, the typed confirmations, the audit
+// log, sanction lifting and the kill switch.
 /**
  * ADMIN-3: when an approval must type back the total issuance (a confirmation trigger, not a limit): a segment /
  * everyone or more than `recipients` named accounts, a code over `codeUses` total uses, unlimited in total or

@@ -465,17 +465,17 @@ function SanctionForm({ ctx, userId, reportId }: { ctx: Ctx; userId: string; rep
 }
 
 function Rewards({ ctx }: { ctx: Ctx }) {
-  const [f, setF] = useState({ title: "", message: "", coins: "0", gems: "0", target: "users", userIds: "", joinedAfter: "", joinedBefore: "", activeWithinDays: "", scheduledAt: "", expiresAt: "" });
+  const [f, setF] = useState({ title: "", message: "", coins: "0", gems: "0", target: "users", userIds: "", joinedAfter: "", joinedBefore: "", activeWithinDays: "", scheduledAt: "", expiresAt: "", noExpiry: false });
   const [preview, setPreview] = useState<any>(null);
   const { msg, busy, run } = useAct(ctx);
   const { data, reload } = useLoad<any>(ctx, "/api/admin/rewards");
   const body = () => ({
-    title: f.title, message: f.message, coins: Number(f.coins) || 0, gems: Number(f.gems) || 0, scheduledAt: toTime(f.scheduledAt) ?? null, expiresAt: toTime(f.expiresAt),
+    title: f.title, message: f.message, coins: Number(f.coins) || 0, gems: Number(f.gems) || 0, scheduledAt: toTime(f.scheduledAt) ?? null, expiresAt: f.noExpiry ? "none" : toTime(f.expiresAt),
     target: f.target === "users" ? { type: "users", userIds: f.userIds.split(/[\s,]+/).filter(Boolean) } : f.target === "all" ? { type: "all" } : { type: "segment", joinedAfter: toTime(f.joinedAfter), joinedBefore: toTime(f.joinedBefore), activeWithinDays: f.activeWithinDays ? Number(f.activeWithinDays) : undefined },
   });
   return (
     <>
-      <Head title="보상 관리" note="지급은 알림함 → 회원이 수령할 때 경제 원장(admin:<id>)에 1회만 기록돼요. 금액 정책은 경제 담당(07) 연구 후 확정." />
+      <Head title="보상 관리" note="지급은 알림함 → 회원이 수령할 때 경제 원장에 1회만 기록돼요. 금액·대상·수령 기한은 운영자가 정하고, 대량·큰 금액은 승인 때 총 발행량을 다시 입력해요." />
       <form className="adm-form" onSubmit={(e) => e.preventDefault()}>
         <label>제목<input value={f.title} maxLength={60} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
         <label>코인(1인)<input inputMode="numeric" value={f.coins} onChange={(e) => setF({ ...f, coins: e.target.value.replace(/\D/g, "") })} /></label>
@@ -489,7 +489,8 @@ function Rewards({ ctx }: { ctx: Ctx }) {
           <label>최근 N일 활동<input inputMode="numeric" value={f.activeWithinDays} onChange={(e) => setF({ ...f, activeWithinDays: e.target.value.replace(/\D/g, "") })} /></label>
         </>}
         <label>지급 예약(비우면 승인 즉시)<input type="datetime-local" value={f.scheduledAt} onChange={(e) => setF({ ...f, scheduledAt: e.target.value })} /></label>
-        <label>수령 만료<input type="datetime-local" value={f.expiresAt} onChange={(e) => setF({ ...f, expiresAt: e.target.value })} /></label>
+        <label>수령 만료<input type="datetime-local" disabled={f.noExpiry} value={f.noExpiry ? "" : f.expiresAt} onChange={(e) => setF({ ...f, expiresAt: e.target.value })} /></label>
+        <label className="adm-check"><input type="checkbox" checked={f.noExpiry} onChange={(e) => setF({ ...f, noExpiry: e.target.checked })} />수령 만료 없음(무기한)</label>
         <div className="wide adm-row">
           <button className="adm-btn" disabled={busy} onClick={() => void run("/api/admin/rewards/preview", body(), (r) => { setPreview(r.preview); return "미리보기를 계산했어요."; })}>대상·총량 미리보기</button>
           <button className="adm-btn primary" disabled={busy || !preview || !ctx.admin.writes} onClick={() => void run("/api/admin/rewards", body(), (r) => { reload(); setPreview(null); return drafted(r); })}>지급 초안 만들기</button>
@@ -667,7 +668,7 @@ export function ReproInfo({ repro }: { repro: Record<string, unknown> }) {
 function SuggestionAdmin({ ctx, id, back }: { ctx: Ctx; id: string; back: () => void }) {
   const { data, reload } = useLoad<any>(ctx, `/api/admin/suggestions/${id}`);
   const s = data?.suggestion;
-  const [f, setF] = useState<{ status: string; answer: string; adoptReason: string; coins: string; gems: string } | null>(null);
+  const [f, setF] = useState<{ status: string; answer: string; adoptReason: string; coins: string; gems: string; expiresAt?: string; noExpiry?: boolean } | null>(null);
   const { msg, busy, run } = useAct(ctx);
   useEffect(() => { if (s && !f) setF({ status: s.status, answer: s.answer ?? "", adoptReason: "", coins: "0", gems: "0" }); }, [s, f]);
   const write = ctx.admin.permissions.includes("suggestions.write");
@@ -691,8 +692,10 @@ function SuggestionAdmin({ ctx, id, back }: { ctx: Ctx; id: string; back: () => 
             <h2 className="adm-h2 wide">채택 감사 보상(1회, 승인 필요)</h2>
             <label>코인<input inputMode="numeric" value={f.coins} onChange={(e) => setF({ ...f, coins: e.target.value.replace(/\D/g, "") })} /></label>
             <label>보석<input inputMode="numeric" value={f.gems} onChange={(e) => setF({ ...f, gems: e.target.value.replace(/\D/g, "") })} /></label>
-            <p className="adm-muted wide">금액은 경제 담당(07)의 연구 후 확정합니다. 작성만으로는 지급하지 않아요.</p>
-            <button className="adm-btn" disabled={busy || !ctx.admin.writes} onClick={() => void run(`/api/admin/suggestions/${id}/reward`, { coins: Number(f.coins) || 0, gems: Number(f.gems) || 0 }, drafted)}>보상 초안 만들기</button>
+            <label>수령 만료(비우면 30일)<input type="datetime-local" disabled={f.noExpiry} value={f.noExpiry ? "" : f.expiresAt ?? ""} onChange={(e) => setF({ ...f, expiresAt: e.target.value })} /></label>
+            <label className="adm-check"><input type="checkbox" checked={!!f.noExpiry} onChange={(e) => setF({ ...f, noExpiry: e.target.checked })} />수령 만료 없음(무기한)</label>
+            <p className="adm-muted wide">작성만으로는 지급하지 않아요(승인 필요).</p>
+            <button className="adm-btn" disabled={busy || !ctx.admin.writes} onClick={() => void run(`/api/admin/suggestions/${id}/reward`, { coins: Number(f.coins) || 0, gems: Number(f.gems) || 0, ...(f.noExpiry ? { expiresAt: "none" } : f.expiresAt ? { expiresAt: toTime(f.expiresAt) } : {}) }, drafted)}>보상 초안 만들기</button>
           </>}
           {msg && <p className="adm-note wide" role="status">{msg}</p>}
         </form>
@@ -711,6 +714,7 @@ function Actions({ ctx }: { ctx: Ctx }) {
   const { msg, busy, run } = useAct(ctx);
   const [confirm, setConfirm] = useState<Record<string, string>>({});
   const [issued, setIssued] = useState<Record<string, { coins: string; gems: string; text: string }>>({});
+  const [sanctionTyped, setSanctionTyped] = useState<Record<string, string>>({});
   const stale = Date.now() - ctx.admin.at > ctx.admin.freshMs;
   const approver = ctx.admin.permissions.includes("approve");
   const label = useMemo(() => ({ "reward.campaign": "보상 지급", "code.activate": "교환 코드 활성화", "sanction.apply": "제재 실행", "suggestion.reward": "제안 채택 보상" } as Record<string, string>), []);
@@ -721,11 +725,15 @@ function Actions({ ctx }: { ctx: Ctx }) {
         {approver && stale && <button className="adm-btn" onClick={() => void ctx.refreshSession()}>패스키 재인증</button>}
       </Head>
       {msg && <p className="adm-note" role="status">{msg}</p>}
-      {(data?.actions ?? []).map((a: any) => { const need: IssuanceNeed | null = a.issuance ?? null; const iv = issued[a.id] ?? { coins: "", gems: "", text: "" }; const ok = !need || (need.unlimited ? iv.text.trim() === "무제한" : Number(iv.coins) === need.coins && Number(iv.gems) === need.gems && iv.coins !== "" && iv.gems !== ""); return (
+      {(data?.actions ?? []).map((a: any) => { const need: IssuanceNeed | null = a.issuance ?? null; const sanctionText: string | null = a.confirmSanction ?? null; const iv = issued[a.id] ?? { coins: "", gems: "", text: "" }; const ok = (!sanctionText || (sanctionTyped[a.id] ?? "").trim() === sanctionText) && (!need || (need.unlimited ? iv.text.trim() === "무제한" : Number(iv.coins) === need.coins && Number(iv.gems) === need.gems && iv.coins !== "" && iv.gems !== "")); return (
         <article key={a.id} className="adm-card">
           <header><b>{label[a.kind] ?? a.kind}</b> · <code>{a.id}</code> <span className="adm-muted">{when(a.created_at)} · 작성 <code>{a.created_by}</code>{a.decided_by ? ` · 결정 ${a.decided_by}` : ""} · {a.status}</span></header>
           <pre className="adm-pre">{JSON.stringify(a.preview, null, 2)}</pre>
           {a.result && <pre className="adm-pre">{JSON.stringify(a.result, null, 2)}</pre>}
+          {a.status === "pending" && sanctionText && approver && <div className="adm-issuance" role="group" aria-label="무기한 정지 확인">
+            <p><b>무기한 정지</b> · 해제는 회원 제재 목록에서 언제든 할 수 있어요.</p>
+            <label>확인 입력<input aria-label="무기한 정지 확인" placeholder={sanctionText} value={sanctionTyped[a.id] ?? ""} onChange={(e) => setSanctionTyped({ ...sanctionTyped, [a.id]: e.target.value })} /></label>
+          </div>}
           {a.status === "pending" && need && approver && <div className="adm-issuance" role="group" aria-label="총 발행량 확인">
             {need.unlimited
               ? <p><b>전체 사용 횟수 무제한</b> · 1회 코인 {need.coinsEach.toLocaleString()}, 보석 {need.gemsEach.toLocaleString()} · 계정당 {need.perAccount ?? "무제한"}회{need.memberBound ? ` · 현재 회원 기준 최대 코인 ${need.memberBound.coins.toLocaleString()}, 보석 ${need.memberBound.gems.toLocaleString()}` : ""}<br /><span className="adm-muted">새로 가입하는 회원도 쓸 수 있어 실제 발행량은 이보다 커질 수 있어요. 기존 회원만 대상으로 하려면 가입일 조건을 넣어 주세요.</span></p>
@@ -738,7 +746,7 @@ function Actions({ ctx }: { ctx: Ctx }) {
           {a.status === "pending" && <div className="adm-row">
             {approver && <>
               <input aria-label="확인용 작업 ID" placeholder="작업 ID를 그대로 입력" value={confirm[a.id] ?? ""} onChange={(e) => setConfirm({ ...confirm, [a.id]: e.target.value.trim() })} />
-              <button className="adm-btn danger" disabled={busy || !ctx.admin.writes || confirm[a.id] !== a.id || !ok} onClick={() => void run(`/api/admin/actions/${a.id}/approve`, { confirm: a.id, ...(need ? { confirmIssuance: need.unlimited ? iv.text.trim() : { coins: Number(iv.coins), gems: Number(iv.gems) } } : {}) }, (r) => { reload(); return "승인·실행했어요: " + JSON.stringify(r); })}>승인·실행</button>
+              <button className="adm-btn danger" disabled={busy || !ctx.admin.writes || confirm[a.id] !== a.id || !ok} onClick={() => void run(`/api/admin/actions/${a.id}/approve`, { confirm: a.id, ...(sanctionText ? { confirmSanction: (sanctionTyped[a.id] ?? "").trim() } : {}), ...(need ? { confirmIssuance: need.unlimited ? iv.text.trim() : { coins: Number(iv.coins), gems: Number(iv.gems) } } : {}) }, (r) => { reload(); return "승인·실행했어요: " + JSON.stringify(r); })}>승인·실행</button>
               <button className="adm-btn" disabled={busy || !ctx.admin.writes} onClick={() => void run(`/api/admin/actions/${a.id}/reject`, {}, () => { reload(); return "반려했어요."; })}>반려</button>
             </>}
             <button className="adm-btn" disabled={busy || !ctx.admin.writes} onClick={() => void run(`/api/admin/actions/${a.id}/cancel`, {}, () => { reload(); return "취소했어요."; })}>작성 취소</button>

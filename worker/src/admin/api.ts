@@ -2,7 +2,7 @@ import { BODY_LIMITS, readJsonObject } from "../limits";
 import type { PrivateProfile } from "../account";
 import type { SessionUser } from "../accounts-api";
 import { adminRewardPolicy } from "../grants";
-import { ACTION_KINDS, CONFIRM_ISSUANCE_AT, GRANT_CAPS, SINGLE_OPERATOR, can, permissionsOf, type ActionKind, type AdminSettings, type Permission, type Role } from "./roles";
+import { ACTION_KINDS, CONFIRM_ISSUANCE_AT, GRANT_CAPS, can, permissionsOf, type ActionKind, type AdminSettings, type Permission, type Role } from "./roles";
 import { cleanText, type DeliverResult, type InboxItem, type RewardPayload, type SanctionPayload, type SuggestionRewardPayload } from "./store";
 import { economyStats, itemStats, matchStats, matchingStats, questStats, systemStats, type DayCounters } from "./stats";
 import type { InboxView } from "./member";
@@ -440,7 +440,7 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
         // ADMIN-3: the console shows exactly the confirmation the server will demand (no client-side copy of the rule)
         // (one call: the payload is used here and not sent to the console, verification L-B)
         const rows = await b.admin.op<{ kind: ActionKind; status: string; payload: unknown; preview: unknown }[]>("actions", url.searchParams.get("status") || null, page(url));
-        return reply(200, { actions: rows.map(({ payload, ...r }) => ({ ...r, issuance: r.status === "pending" ? issuanceConfirmation({ kind: r.kind, payload, preview: r.preview }) : null })) });
+        return reply(200, { actions: rows.map(({ payload, ...r }) => ({ ...r, issuance: r.status === "pending" ? issuanceConfirmation({ kind: r.kind, payload, preview: r.preview }) : null, confirmSanction: r.status === "pending" ? sanctionConfirmation({ kind: r.kind, payload }) : null })) });
       }
       if (path === "/api/admin/suggestions") {
         const denied = need("reports.read"); if (denied) return denied;
@@ -617,7 +617,10 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
       const token = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
       const t = await b.board.op<{ ok: true; userId: string; title: string } | { ok: false; code: string; message: string }>("reserveReward", sgr[1], token, now);
       if (!t.ok) return fail(400, t.code, t.message);
-      const payload: SuggestionRewardPayload = { suggestionId: sgr[1], userId: t.userId, coins, gems, reason: cleanText(input.reason, 300) || "제안 채택 감사 보상", policyVersion: b.settings.rewardPolicy! };
+      // ADMIN-3: claim deadline chosen by the operator (default 30 days, explicit "none" = no expiry)
+      const exp = input.expiresAt === "none" ? null : input.expiresAt === undefined || input.expiresAt === null || input.expiresAt === "" ? now + 30 * 86_400_000 : Number(input.expiresAt);
+      if (exp !== null && (!Number.isFinite(exp) || exp < now + 3600_000)) return fail(400, "INVALID", "수령 만료는 1시간 뒤 이후로 정하거나 무기한을 선택해 주세요.");
+      const payload: SuggestionRewardPayload = { suggestionId: sgr[1], userId: t.userId, coins, gems, reason: cleanText(input.reason, 300) || "제안 채택 감사 보상", policyVersion: b.settings.rewardPolicy!, expiresAt: exp };
       let res: Response;
       try {
         res = await draft("suggestion.reward", payload, { ...payload, title: t.title }, t.userId);
@@ -649,6 +652,12 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
         if (a && a.status === "pending" && a.kind === "reward.campaign" && (a.payload as RewardPayload).target.type !== "users" && (a.payload as RewardPayload).recipientCap === undefined) {
           await audit("action.approve", "refused", id, { code: "REDRAFT" });
           return fail(409, "REDRAFT", "이전 규칙으로 만든 대량 지급 초안이에요. 취소하고 다시 작성해 주세요(총 발행량 확인 필요).");
+        }
+        // ADMIN-3 (OWNER 00:21Z): a permanent sanction needs its kind typed back, in both approval modes
+        const typed = a && a.status === "pending" ? sanctionConfirmation(a) : null;
+        if (typed && String(input.confirmSanction ?? "").trim() !== typed) {
+          await audit("action.approve", "refused", id, { code: "CONFIRM_SANCTION" });
+          return fail(400, "CONFIRM_SANCTION", `무기한 정지예요. 확인을 위해 "${typed}"을 입력해 주세요(해제는 제재 목록에서 언제든 가능).`, { confirmSanction: typed });
         }
         const issuance = a && a.status === "pending" ? issuanceConfirmation(a) : null;
         if (issuance && !issuanceMatches(issuance, input.confirmIssuance)) {
@@ -707,11 +716,16 @@ export function singleOperatorRefusal(a: { kind: ActionKind; created_at: number;
   // ADMIN-3: no waiting time; one's own draft needs a passkey re-check made after it (a session alone cannot draft and approve)
   void now;
   if (reauthAt === null || reauthAt <= a.created_at) return { code: "REAUTH_AFTER_DRAFT", message: "초안을 만든 뒤 패스키로 다시 확인해야 본인 승인할 수 있어요(\"패스키 재인증\")." };
-  const p = a.payload as Record<string, any>;
-  // grants and codes of any size may be self-approved (each needs the typed total issuance); long sanctions stay two-person
-  if (a.kind === "sanction.apply" && (p.kind === "restrict" || p.kind === "suspend") && (p.days === null || p.days > SINGLE_OPERATOR.sanctionMaxDays))
-    return { code: "SCOPE", message: `본인 승인 제재는 ${SINGLE_OPERATOR.sanctionMaxDays}일 이하만 가능해요(무기한 정지는 두 번째 관리자).` };
+  // ADMIN-3: any grant, code or sanction (also over 30 days or permanent, OWNER 00:21Z) may be self-approved;
+  // large issuance and permanent sanctions need their typed confirmation
   return null;
+}
+
+/** ADMIN-3: the text a permanent sanction's approval must type back, or null. */
+export const PERMANENT_SANCTION_TEXT = "무기한 정지";
+export function sanctionConfirmation(a: { kind: ActionKind; payload: unknown }): string | null {
+  const p = (a.payload ?? {}) as Record<string, any>;
+  return a.kind === "sanction.apply" && p.kind === "suspend" && (p.days === null || p.days === undefined) ? PERMANENT_SANCTION_TEXT : null;
 }
 
 /** ADMIN-3: a bulk reward = a segment / everyone, or more than CONFIRM_ISSUANCE_AT.recipients named accounts. */
@@ -821,7 +835,7 @@ async function execute(b: AdminBackends, actionId: string, by: string, now: numb
       result = { sanctionId: id, until };
     } else if (a.kind === "suggestion.reward") {
       const p = a.payload as SuggestionRewardPayload;
-      const sent = await b.user(p.userId).deliver?.({ id: "sug:" + p.suggestionId, kind: "suggestion", title: "제안 채택 감사 보상", body: p.reason, coins: p.coins, gems: p.gems, expiresAt: now + 30 * 86_400_000, ...(p.policyVersion ? { grant: { approver, policyVersion: p.policyVersion } } : {}) });
+      const sent = await b.user(p.userId).deliver?.({ id: "sug:" + p.suggestionId, kind: "suggestion", title: "제안 채택 감사 보상", body: p.reason, coins: p.coins, gems: p.gems, expiresAt: p.expiresAt === undefined ? now + 30 * 86_400_000 : p.expiresAt, ...(p.policyVersion ? { grant: { approver, policyVersion: p.policyVersion } } : {}) });
       if (sent !== "ok") throw Error("account not found");
       result = { delivered: p.userId };
     } else throw Error("unknown action");

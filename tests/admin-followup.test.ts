@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ADMIN_TECH_CAP } from "../worker/src/grants";
 import { handleAdminRoute, type AdminExtensionRoute } from "../worker/src/admin/api";
-import { CONFIRM_ISSUANCE_AT, adminSettings, legacyTokenRoutes, SINGLE_OPERATOR } from "../worker/src/admin/roles";
+import { CONFIRM_ISSUANCE_AT, adminSettings, legacyTokenRoutes } from "../worker/src/admin/roles";
 import { AdminCore, DAY_MS, KST_OFFSET_MS, RETENTION, kstDay, monthOf, weekOf, type ActivityReport } from "../worker/src/admin/store";
 import { MemberOps } from "../worker/src/admin/member";
 import { BoardCore } from "../worker/src/feedback/board";
@@ -116,7 +116,7 @@ describe("2 · single-operator approval policy (two-person stays the default)", 
     expect((await route(w, `/api/admin/actions/${d.body.actionId}/approve`, old.token!, { confirm: d.body.actionId })).body.error.code).toBe("REAUTH_AFTER_DRAFT");
     expect((await route(w, `/api/admin/actions/${d.body.actionId}/approve`, early, { confirm: d.body.actionId })).body.error.code).toBe("REAUTH_AFTER_DRAFT");
   });
-  it("ADMIN-3: any grant or code size may be self-approved, no daily count; large ones need the total issuance typed back; long sanctions stay out", async () => {
+  it("ADMIN-3: any grant or code size may be self-approved, no daily count; large ones need the total issuance typed back; permanent sanctions need it typed too", async () => {
     const { w, member, a } = await setup("single-operator");
     w.admin.activity({ userId: U, nickname: "u", createdAt: 0, day: kstDay(w.clock()), firstInWeek: true, firstInMonth: true, gapDays: null });
     const seg = await route(w, "/api/admin/rewards", a, rewardBody(w, { type: "all" }));
@@ -125,7 +125,9 @@ describe("2 · single-operator approval policy (two-person stays the default)", 
     const small = await Promise.all(Array.from({ length: 12 }, () => route(w, "/api/admin/rewards", a, rewardBody(w))));
     w.advance(1000);
     const t = (await w.adminLogin(member.session)).token!;
-    expect((await route(w, `/api/admin/actions/${perm.body.actionId}/approve`, t, { confirm: perm.body.actionId })).body.error.code).toBe("SCOPE");
+    // OWNER 00:21Z: a permanent sanction may be self-approved once "무기한 정지" is typed back
+    expect((await route(w, `/api/admin/actions/${perm.body.actionId}/approve`, t, { confirm: perm.body.actionId })).body.error.code).toBe("CONFIRM_SANCTION");
+    expect((await route(w, `/api/admin/actions/${perm.body.actionId}/approve`, t, { confirm: perm.body.actionId, confirmSanction: "무기한 정지" })).body.ok).toBe(true);
     // the confirmation is the total: everyone (1 member) × 10 coins; the code 101 × 5 coins
     const segNo = await route(w, `/api/admin/actions/${seg.body.actionId}/approve`, t, { confirm: seg.body.actionId });
     expect(segNo.body.error).toMatchObject({ code: "CONFIRM_ISSUANCE", issuance: { coins: 10, gems: 0 } });

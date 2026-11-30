@@ -200,3 +200,61 @@ describe("ADMIN-3 · AR-2 grants: no economic caps, technical cap and duplicate 
     expect(ADMIN_REWARD_POLICY_AR1.perGrant.operator.coins).toBe(2000);
   });
 });
+
+describe("ADMIN-3 · sanctions and gift deadlines (OWNER 00:21Z)", () => {
+  const setupOne = async () => {
+    const w = world({ ADMIN_ACCOUNTS: `${A}:owner`, ADMIN_WRITES: "on", ADMIN_APPROVAL: "single-operator", ADMIN_REWARD_POLICY: "AR-2" });
+    const member = w.account(A);
+    const a = (await w.adminLogin(member.session)).token!;
+    w.account(U);
+    return { w, member, a };
+  };
+  it("single-operator: sanctions over 30 days and permanent ones may be self-approved; permanent needs \"무기한 정지\"; lifting stays", async () => {
+    const { w, member, a } = await setupOne();
+    const long = await route(w, "/api/admin/sanctions", a, { userId: U, kind: "restrict", reason: "60일 이용 제한", days: 60 });
+    w.advance(1000);
+    let t = (await w.adminLogin(member.session)).token!;
+    expect((await route(w, `/api/admin/actions/${long.body.actionId}/approve`, t, { confirm: long.body.actionId })).body.ok).toBe(true);
+    const perm = await route(w, "/api/admin/sanctions", t, { userId: U, kind: "suspend", reason: "무기한 정지", days: null });
+    const id = perm.body.actionId;
+    w.advance(1000);
+    t = (await w.adminLogin(member.session)).token!;
+    const row = (await route(w, "/api/admin/actions?status=pending", t)).body.actions.find((x: any) => x.id === id);
+    expect(row.confirmSanction).toBe("무기한 정지");
+    expect((await route(w, `/api/admin/actions/${id}/approve`, t, { confirm: id })).body.error.code).toBe("CONFIRM_SANCTION");
+    expect((await route(w, `/api/admin/actions/${id}/approve`, t, { confirm: id, confirmSanction: "무기한" })).body.error.code).toBe("CONFIRM_SANCTION");
+    expect((await route(w, `/api/admin/actions/${id}/approve`, t, { confirm: id, confirmSanction: "무기한 정지" })).body.ok).toBe(true);
+    expect(w.admin.auditLog({ action: "action.approve" }).entries.filter((e) => e.result === "refused" && (e.detail as any)?.code === "CONFIRM_SANCTION")).toHaveLength(2);
+    // lifting works as before (audited)
+    const sn = (w.admin.sanctions({ userId: U }) as { id: string; until: number | null; status: string }[]).find((s) => s.until === null && s.status === "active");
+    expect(sn).toBeTruthy();
+    expect((await route(w, `/api/admin/sanctions/${sn!.id}/lift`, t, { reason: "해제 확인" })).status).toBe(200);
+    expect(w.admin.auditLog({ action: "sanction.lift" }).entries.length).toBeGreaterThan(0);
+  });
+  it("two-person: a permanent sanction also needs the typed confirmation", async () => {
+    const w = world({ ADMIN_ACCOUNTS: `${A}:owner,${B}:owner`, ADMIN_WRITES: "on", ADMIN_REWARD_POLICY: "AR-2" });
+    const a = (await w.adminLogin(w.account(A).session)).token!;
+    const b = (await w.adminLogin(w.account(B).session)).token!;
+    w.account(U);
+    const perm = await route(w, "/api/admin/sanctions", a, { userId: U, kind: "suspend", reason: "무기한 정지", days: null });
+    expect((await route(w, `/api/admin/actions/${perm.body.actionId}/approve`, b, { confirm: perm.body.actionId })).body.error.code).toBe("CONFIRM_SANCTION");
+    expect((await route(w, `/api/admin/actions/${perm.body.actionId}/approve`, b, { confirm: perm.body.actionId, confirmSanction: "무기한 정지" })).body.ok).toBe(true);
+  });
+  it("unclaimed gifts: any deadline after 1 hour, or an explicit \"none\" for no expiry; empty is refused", async () => {
+    const c = core();
+    const now = Date.UTC(2026, 10, 30, 3);
+    const base = { title: "선물", coins: 5, target: { type: "users", userIds: [U] } };
+    expect(c.checkReward({ ...base, expiresAt: now + 400 * DAY_MS }, now).ok).toBe(true);
+    expect(c.checkReward({ ...base, expiresAt: now + 60_000 }, now)).toMatchObject({ code: "INVALID" });
+    for (const expiresAt of ["", null, undefined]) expect(c.checkReward({ ...base, expiresAt }, now), String(expiresAt)).toMatchObject({ code: "INVALID" });
+    const ch = c.checkReward({ ...base, expiresAt: "none" }, now);
+    if (!ch.ok) throw Error();
+    expect(ch.payload.expiresAt).toBeNull();
+    const act = c.draft("reward.campaign", ch.payload, {}, A, now);
+    c.decide(act, B, "approved", now, false);
+    c.scheduleCampaign(act, ch.payload, now);
+    const items: { expiresAt: number | null }[] = [];
+    await c.process(now + 365 * DAY_MS, async (_u, item) => (items.push(item), "ok"));
+    expect(items).toEqual([expect.objectContaining({ expiresAt: null })]);
+  });
+});
