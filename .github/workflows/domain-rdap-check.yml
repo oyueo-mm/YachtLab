@@ -1,0 +1,28 @@
+# DOMAIN-1 (D-550): one-off, read-only registry lookups for domain candidates. No secrets, no write permissions.
+name: domain-rdap-check
+on:
+  push:
+    branches: [claude/project-thread-pr9vi5]
+    paths: [.github/workflows/domain-rdap-check.yml]
+permissions: {}
+jobs:
+  rdap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: RDAP lookups (404 = not registered)
+        run: |
+          for d in yachtlab.com yachtlab.app yachtlab.gg yachtlab.io yachtlab.net yachtlab.games yachtlab.dev yachtlab.co \
+                   onlineyacht.com onlineyacht.app onlineyacht.gg onlineyacht.net \
+                   yachtdice.com yachtdice.app yachtdice.gg yachtdice.io yachtdice.games yachtdice.net \
+                   playyacht.com playyacht.app playyachtdice.com yachtdice.online yachtlab.kr onlineyacht.kr; do
+            code=$(curl -s -L -o body.json -w '%{http_code}' --max-time 20 "https://rdap.org/domain/$d")
+            if [ "$code" = "200" ]; then
+              info=$(jq -r '[(.entities[]? | select(.roles|index("registrar")) | .vcardArray[1][]? | select(.[0]=="fn") | .[3]), (.events[]? | select(.eventAction=="registration" or .eventAction=="expiration") | .eventAction+"="+(.eventDate[0:10]))] | join(" ")' body.json 2>/dev/null)
+              echo "RESULT $d REGISTERED $info"
+            else
+              echo "RESULT $d HTTP_$code"
+            fi
+            sleep 2
+          done
+          for d in yachtlab.kr onlineyacht.kr yachtdice.kr; do echo "WHOIS $d"; whois -h whois.kr "$d" 2>/dev/null | grep -iE "domain name|registrant|expiration|등록|no match|not found|above domain" | head -5 || true; done
