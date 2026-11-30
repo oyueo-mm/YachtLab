@@ -98,7 +98,7 @@ export const SOCIAL_V2_PATHS = new Set(["/api/me/presence", "/api/me/friends/set
 type Reply = (status: number, body: unknown) => Response;
 
 /**
- * BUG-INVITE-UI (D-500): the waiting-room invite picker (`GET /api/me/friends?for=invite[&room=CODE]`) also shows
+ * BUG-INVITE-UI (D-590): the waiting-room invite picker (`GET /api/me/friends?for=invite[&room=CODE]`) also shows
  * each friend's profile picture and who already sits in my room. Profile pictures are read from at most this many
  * friends per open (online / playing / unknown first), so a long list costs a bounded number of account calls.
  */
