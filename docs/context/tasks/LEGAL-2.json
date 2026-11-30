@@ -1,0 +1,75 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "LEGAL-2",
+  "goal": "영리 전환(1인 개인사업자) 법률·행정 요건 조사: 사업자등록·게임제작업 등록·등급분류·통신판매업·광고/결제/시즌 패스·세무·상표, OWNER 직접 처리 목록",
+  "cycle": "MASTER-ROADMAP",
+  "track": "LEGAL",
+  "status": "review",
+  "thread": "Research launch legal requirements",
+  "branch": "claude/legal-2-commercial",
+  "prs": [],
+  "head": null,
+  "last_success_step": "docs/legal/LEGAL-2-COMMERCIAL.md와 질의 문안 Q3·Q4 작성",
+  "tests": [
+    {
+      "name": "node scripts/context/task-state.mjs check",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [
+    "LEGAL-1"
+  ],
+  "remaining": [
+    "OWNER: 질의 Q-A·Q-B·Q-C 발송, 사업자등록·제작업 등록·상표 출원·세무 상담",
+    "총괄: D-L2-1~5 번호 부여와 DECISIONS 반영, MASTER-ROADMAP.json 갱신",
+    "공개 전 원문 대조(law.go.kr 접속 거부로 B 등급)"
+  ],
+  "decisions": [
+    {
+      "what": "D-L2-1 사업자등록은 게임위 사전 확인 회신 뒤",
+      "why": "시행령 제11조의3 제2항 비영리 면제와 사업자등록의 관계 불명확"
+    },
+    {
+      "what": "D-L2-2 보호책임자 실명+직책+이메일",
+      "why": "영리 전환 시 신원정보에 대표자 성명 공개가 필요"
+    },
+    {
+      "what": "D-L2-3 유료 판매 아이템과 코인 뽑기 풀 분리, T1~T5 금지",
+      "why": "유상 구매 가능 아이템이 코인 뽑기 풀에 있으면 간접 유상 해석 위험"
+    },
+    {
+      "what": "D-L2-4 사업자 정보는 저장소에 두지 않고 비공개 설정으로 주입",
+      "why": "OWNER 지시: 개인정보를 저장소에 저장하지 않음"
+    },
+    {
+      "what": "D-L2-5 청소년 연령 서술 정정(만 18세 미만)",
+      "why": "문체부 안내 문언"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "영리 전환 방향(1인 개인사업자, 보상형 광고→꾸미기 판매→시즌 패스)",
+      "state": "approved",
+      "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxe7KnL9ba9ncg739pexC29uM"
+    },
+    {
+      "item": "사업자등록·영업 등록·상표 출원·실제 지출",
+      "state": "pending"
+    }
+  ],
+  "next_steps": [
+    "OWNER 질의 회신을 받으면 등급분류 경로와 일정 확정"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-30T14:37:01Z",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "rationale": "공개 자료 조사와 문서 정리(AI-RESOURCE-POLICY Sonnet Medium)",
+    "verified": "confirmed"
+  }
+}
