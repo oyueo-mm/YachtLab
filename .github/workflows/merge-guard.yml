@@ -4,7 +4,7 @@ name: Merge guard
 # auto-merge OFF when the rules in scripts/ci/merge-readiness.mjs no longer hold (new head without a matching
 # YACHTLAB-VERIFY record, hold label, draft, conflict, failed ci-result). It only ever disables auto-merge: it merges
 # nothing and changes no branch (a push or merge made with GITHUB_TOKEN would not start workflows).
-# The repository forbids pull_request_target (tests/ci-context-flow.test.ts), so this is a plain pull_request job. It
+# The repository forbids the privileged PR trigger (tests/ci-context-flow.test.ts), so this is a plain pull_request job. It
 # checks out the BASE commit and runs the base branch's scripts; the PR's comments and diff are read as data through
 # the API. The workflow file itself comes from the PR (residual risk: a same-repo PR could edit the guard; the owner
 # reviews workflow changes, and the required ci-result, ruleset and verification records are unchanged).
