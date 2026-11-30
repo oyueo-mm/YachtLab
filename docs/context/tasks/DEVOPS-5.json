@@ -9,17 +9,18 @@
   "branch": "claude/project-thread-ngka83",
   "prs": [
     299,
-    300
+    300,
+    306
   ],
   "head": null,
-  "last_success_step": "PR #299 병합(0eaa5a33), delivery-report 첫 실행 성공(run 46432632740), 후속 PR #300 생성",
+  "last_success_step": "#299·#300 병합, 시험 시계 고정 수정 포함(#300), fail 우선 승계 보완 PR 생성",
   "tests": [],
   "depends_on": [
     "DEVOPS-4",
     "DEVOPS-3"
   ],
   "remaining": [
-    "PR #300 검증·병합",
+    "보완 PR 검증·병합",
     "merge-guard 첫 실제 실행 확인(자동 병합이 켜진 PR에 push가 생길 때)",
     "OWNER 선택지(behind PR 자동 갱신 토큰) 보고"
   ],
@@ -44,7 +45,7 @@
     }
   ],
   "next_steps": [
-    "#300에 독립 검증 기록 후 병합, merge-guard 첫 실행 확인"
+    "보완 PR 검증 후 병합, merge-guard 첫 실행 확인"
   ],
   "metrics": {
     "owner_questions": 0,
@@ -82,5 +83,5 @@
     },
     "checkpoint": "스크립트·워크플로·문서 작성"
   },
-  "updated_at": "2026-11-30T13:55:00Z"
+  "updated_at": "2026-11-30T15:45:00Z"
 }
