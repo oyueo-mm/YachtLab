@@ -10,7 +10,7 @@
   "prs": [
     269
   ],
-  "head": "c6e56b79",
+  "head": "833220f3",
   "last_success_step": "실측·실험·결함 삽입 완료, 적용안 구현과 시험 통과",
   "tests": [
     {
@@ -98,5 +98,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T06:49:22Z"
+  "updated_at": "2026-11-30T07:35:46Z"
 }
