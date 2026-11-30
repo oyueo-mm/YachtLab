@@ -2229,3 +2229,19 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 ## D-583. main 결과 재사용: PR 실행이 전체 경로로 모두 통과하면 시험한 트리를 `ci-full-tree-<tree>` 아티팩트로 남긴다. main 푸시는 병합된 PR head의 성공한 같은 저장소 deploy.yml PR 실행에 정확히 같은 트리 기록이 있을 때만 Vitest·전체 E2E를 건너뛰고 빌드·스모크 후 배포한다(`scripts/ci/reuse-check.mjs`). 그 밖·오류는 전체 경로, 야간 전체 회귀는 유지한다. (2026-11-30, DEVOPS-3, 총괄 결정 06:31Z)
 
 **상태: 적용(PR #269).** 재사용은 이미 병합 조건인 PR `ci-result`만 믿으므로 같은 트리에 새 신뢰를 더하지 않는다. 러너 이미지 변화는 야간 전체 회귀가 잡는다.**
+
+## D-600. 로그인 상태의 개인 전적은 서버 목록과 이 기기에서 같은 계정으로 둔 경기의 합집합이다(경기 ID 기준 중복 제거, 서버 사본 우선). 다른 계정·게스트·태그 없는 기기 기록은 합치지 않는다. 경기 종료 즉시 반영하면서 공유 기기의 계정 간 격리(D-264)를 지킨다. (2026-11-30, BUG-OFFLINE-PROGRESS)
+
+**상태: 적용(PR #280, main 20c2a90 배포·실서비스 확인).** 원문은 `docs/context/tasks/BUG-OFFLINE-PROGRESS.json`.
+
+## D-601. 업적 화면의 기기 승리 집계는 계정의 기기 기록과 이 기기 기록의 합집합이며 경기 종료·계정 변경 때 다시 계산한다. 다른 기기·재연결·새로고침 뒤에도 같은 경기가 한 번만 집계된다. 보상 없는 표시 전용이라 신뢰 수준은 바뀌지 않는다. (2026-11-30, BUG-OFFLINE-PROGRESS)
+
+**상태: 적용(PR #280, main 20c2a90 배포·실서비스 확인).** 원문은 `docs/context/tasks/BUG-OFFLINE-PROGRESS.json`.
+
+## D-602. 결과창에 개인 전적 저장 줄과, 서버 확인 결과별 퀘스트·업적 반영 여부를 함께 보인다. 승리·점수·족보 퀘스트/업적은 온라인 전용임을 안내하고, `duplicate` 응답은 '이미 반영한 경기'로 표시한다. 정책을 넓히지 않고 오해만 해소한다(오프라인 보상 확대는 TRACK G 연구). (2026-11-30, BUG-OFFLINE-PROGRESS)
+
+**상태: 적용(PR #280, main 20c2a90 배포·실서비스 확인).** 원문은 `docs/context/tasks/BUG-OFFLINE-PROGRESS.json`.
+
+## D-603. 오프라인 보상이 켜져 있으면 퀘스트 카드 중 승리·점수·족보 퀘스트에 '온라인 경기만'을 표시한다. (2026-11-30, BUG-OFFLINE-PROGRESS)
+
+**상태: 적용(PR #280, main 20c2a90 배포·실서비스 확인).** 원문은 `docs/context/tasks/BUG-OFFLINE-PROGRESS.json`.
