@@ -10,13 +10,13 @@
   "prs": [
     254
   ],
-  "head": "19fb628a",
+  "head": "ea09b38c",
   "last_success_step": "독립 검증 통과(d407ae7e), 경미 사항 반영(실제 선택 표기·관전자 수 실시간), main 병합",
   "tests": [
     {
       "name": "npm test (vitest), main 병합 후",
       "result": "pass",
-      "sha": "merge",
+      "sha": "ea09b38c",
       "note": "1505 passed, 3 skipped"
     },
     {
@@ -40,7 +40,7 @@
     {
       "name": "review.spec:49 (로컬 dev)",
       "result": "fail",
-      "sha": "merge",
+      "sha": "ea09b38c",
       "note": "main c4273187에서도 같은 로컬 실패(빌드 자산 경로 가로채기). CI preview에서는 통과"
     }
   ],
