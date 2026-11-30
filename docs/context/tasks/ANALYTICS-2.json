@@ -8,7 +8,7 @@
   "thread": "Collect offline and guest play stats",
   "branch": "claude/project-thread-aab2ks",
   "prs": [],
-  "head": null,
+  "head": "8ee976ca",
   "last_success_step": "계약·기기 큐·PlayStats DO·/api/stats·설정 거부 스위치·1인/AI/로컬 연결 구현, vitest 전체·build 통과",
   "tests": [
     {
@@ -29,6 +29,11 @@
       "name": "worker-release-plan configChange",
       "result": "pass",
       "note": "kind=migration (v7: PlayStats, PLAY_STATS 추가) → 자동 배포 분류"
+    },
+    {
+      "name": "worker-release-plan origin/main..HEAD",
+      "result": "pass",
+      "note": "worker=auto (v7 PlayStats 추가형, PLAY_STATS 새 일반 변수, 보호 줄 미변경)"
     }
   ],
   "decisions": [
