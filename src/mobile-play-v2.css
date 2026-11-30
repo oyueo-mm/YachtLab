@@ -90,6 +90,36 @@
     height: 56px;
     min-height: 0;
   }
+  /* MOBILE-UX: nothing scores — a one-line note and 0-point picks share the same 56px (14 + 2 + 40). */
+  .app-shell.shell-game .roll-area .quick-picks.quick-picks-zero {
+    grid-template-rows: 14px 40px;
+    row-gap: 2px;
+  }
+  .app-shell.shell-game .roll-area .quick-picks-hint {
+    display: block;
+    grid-column: 1 / -1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    color: #cfcfcf;
+    font-size: 11px;
+    line-height: 14px;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .app-shell.shell-game .roll-area .quick-pick.zero {
+    flex-direction: row;
+    gap: 6px;
+    height: 40px;
+    padding: 4px 8px;
+    border-style: dashed;
+    background: #2c2c2c;
+  }
+  .app-shell.shell-game .roll-area .quick-pick.zero > strong {
+    font-size: 15px;
+    color: #9a9a9a;
+  }
   :is(.page-play, .page-online-room) .game-left > .mobile-score-button {
     margin-top: 8px;
   }
