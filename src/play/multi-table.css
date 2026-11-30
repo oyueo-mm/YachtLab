@@ -46,10 +46,11 @@
 .app-shell .multi-seats .multi-seat .seat-chip-main {
   position: relative;
   display: grid;
+  /* narrow chips (phones, 5+ seats): the name takes the whole first row; avatar (rank badge) + total below */
   grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas: "av text" "av score";
+  grid-template-areas: "text text" "av score";
   align-items: center;
-  column-gap: 6px;
+  column-gap: 5px;
   row-gap: 1px;
   width: 100%;
   min-height: 44px;
@@ -78,7 +79,7 @@
 .app-shell .multi-seats .multi-seat.out .player-name { text-decoration: line-through; }
 
 .app-shell .multi-seats .seat-avatar { grid-area: av; position: relative; display: inline-flex; flex: none; padding: 3px 0 0 3px; }
-.app-shell .multi-seats .seat-avatar .player-icon { width: 26px; height: 26px; font-size: 16px; margin: 0; }
+.app-shell .multi-seats .seat-avatar .player-icon { width: 22px; height: 22px; font-size: 14px; margin: 0; }
 /* rank on the avatar's top-left corner (away from the total) */
 .app-shell .multi-seats .seat-rank {
   position: absolute;
@@ -116,7 +117,7 @@
 /* narrow chips: only a non-turn state (굴림 n / 기록 / 기권, offline) as a tag on the corner */
 .app-shell .multi-seats .seat-line {
   position: absolute;
-  top: 2px;
+  bottom: 5px;
   right: 5px;
   display: flex;
   align-items: center;

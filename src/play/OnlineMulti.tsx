@@ -427,7 +427,7 @@ export function MultiTable(p: {
         {sheetOpen && (
           <MobileScoreSheet onClose={() => setSheetOpen(false)}>
             <Segmented label="점수판 보기 방식" className="ui1-sheet-switch" value={sheetView} onChange={setSheetView}
-              options={[{ value: "quick", label: observer ? "현재 차례" : "내 점수" }, { value: "table", label: "전체 점수표" }]} />
+              options={[{ value: "quick", label: observer ? (simultaneous ? "플레이어별" : "현재 차례") : "내 점수" }, { value: "table", label: "전체 점수표" }]} />
             {sheetView === "quick"
               ? <MobileQuickScore cards={game.cards} dice={game.dice} rolls={p.rolls} current={pickedIndex >= 0 ? pickedIndex : turnIndex} labels={labels} canScore={p.can} onScore={(c) => { p.onScore(c); setSheetOpen(false); }} />
               : sheet({ focused: false })}
