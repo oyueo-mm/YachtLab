@@ -20,6 +20,8 @@
 
 > CONTEXT.md에 쌓여 있던 기능별 진입 안내를 그대로 옮겼다(2026-11-28, NEXT1-CONTEXT). 최신 항목이 위에 있다.
 
+> **출시 법률·운영 정책(LEGAL-1, 2026-11-30)** → [LEGAL-1-REQUIREMENTS](../legal/LEGAL-1-REQUIREMENTS.md) · [정책 초안](../legal/drafts/README.md) (D-555~D-559). 의무·조건부 의무·권장·전문가 확인 구분, 수익화 게이트. 처리방침은 미공개(OWNER 결정 P1~P4 대기).
+
 > **모바일 공통 레이아웃 기반·가로 모드(MOBILE-LAND, 2026-11-29)** → [MOBILE-LAYOUT](../ui/MOBILE-LAYOUT.md) (D-249~D-251). 브레이크포인트·안전 여백·높이 토큰, 회전 시 다시 마운트 금지.
 
 > **관리자 페이지·사용자 제안·운영 보상(ADMIN-1/FEEDBACK-1, 2026-11-28)** → [ADMIN-FEEDBACK](../admin/ADMIN-FEEDBACK.md) (D-107~D-111). 쓰기·게시판 기본 꺼짐, SEC-1 검증 전 활성 금지.
