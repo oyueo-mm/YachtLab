@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-11-30T02:16:39.421Z",
+  "checkedAt": "2026-11-30T02:58:14.379Z",
   "base": "https://oyueo-mm.github.io/YachtLab/",
   "entries": [
     {
@@ -8,7 +8,7 @@
     },
     {
       "loc": "https://oyueo-mm.github.io/YachtLab/guide/",
-      "lastmod": "2026-11-27"
+      "lastmod": "2026-11-30"
     },
     {
       "loc": "https://oyueo-mm.github.io/YachtLab/research/",
@@ -20,7 +20,7 @@
     },
     {
       "loc": "https://oyueo-mm.github.io/YachtLab/faq/",
-      "lastmod": "2026-11-29"
+      "lastmod": "2026-11-30"
     },
     {
       "loc": "https://oyueo-mm.github.io/YachtLab/ai/",
@@ -56,8 +56,8 @@
     },
     {
       "loc": "https://oyueo-mm.github.io/YachtLab/guide/",
-      "lastmod": "2026-11-27",
-      "fingerprint": "2d52cb7ff7c14fb8",
+      "lastmod": "2026-11-30",
+      "fingerprint": "cdd34b71c14116b6",
       "status": 200,
       "title": "요트다이스 룰·족보 | 12칸 점수 계산과 보너스 · Online Yacht",
       "canonical": "https://oyueo-mm.github.io/YachtLab/guide/",
@@ -86,8 +86,8 @@
     },
     {
       "loc": "https://oyueo-mm.github.io/YachtLab/faq/",
-      "lastmod": "2026-11-29",
-      "fingerprint": "34cfef440e13c892",
+      "lastmod": "2026-11-30",
+      "fingerprint": "95877f4f6a068781",
       "status": 200,
       "title": "요트다이스 FAQ | 야추와 Yahtzee 규칙 차이 · Online Yacht",
       "canonical": "https://oyueo-mm.github.io/YachtLab/faq/",
@@ -154,8 +154,8 @@
     "https://oyueo-mm.github.io/YachtLab/icons/app-192.png": 200,
     "https://oyueo-mm.github.io/YachtLab/manifest.webmanifest": 200,
     "https://oyueo-mm.github.io/YachtLab/icons/apple-touch-icon.png": 200,
-    "https://oyueo-mm.github.io/YachtLab/assets/index---in-gth.css": 200,
-    "https://oyueo-mm.github.io/YachtLab/assets/index-CkoguXaB.js": 200,
+    "https://oyueo-mm.github.io/YachtLab/assets/index-pv4NAN_Z.css": 200,
+    "https://oyueo-mm.github.io/YachtLab/assets/index-D0m14BU_.js": 200,
     "https://oyueo-mm.github.io/YachtLab/icons/online-yacht.svg": 200,
     "https://oyueo-mm.github.io/YachtLab/site/page.css": 200,
     "https://oyueo-mm.github.io/YachtLab/icons/online-yacht-wordmark.svg": 200,
