@@ -5,13 +5,15 @@
  * The tier is a structural boundary only (lab screens live in src/lab and load lazily) so they
  * could become an optional plan later. No payment, subscription or access control exists.
  */
-export type Route = "home" | "tutorial" | "practice" | "offline" | "online" | "online-room" | "spectate" | "play-setup" | "pvp-setup" | "play" | "pvp" | "solo" | "records" | "profile" | "account" | "shop" | "draw" | "inventory" | "quests" | "achievements" | "rewards" | "friends" | "suggestions" | "mailbox" | "admin" | "daily" | "lab" | "watch" | "tournament" | "analysis" | "dice-lab" | "economy-lab" | "cosmetics-lab";
+export type Route = "home" | "tutorial" | "practice" | "learn" | "offline" | "online" | "online-room" | "spectate" | "play-setup" | "pvp-setup" | "play" | "pvp" | "solo" | "records" | "profile" | "account" | "shop" | "draw" | "inventory" | "quests" | "achievements" | "rewards" | "friends" | "suggestions" | "mailbox" | "admin" | "daily" | "lab" | "watch" | "tournament" | "analysis" | "dice-lab" | "economy-lab" | "cosmetics-lab";
 export type Shell = "lobby" | "game" | "lab" | "page";
 
 export const routes: Record<Route, { title: string; shell: Shell; tier: "core" | "lab" }> = {
   home: { title: "온라인 요트다이스", shell: "lobby", tier: "core" },
   tutorial: { title: "튜토리얼", shell: "page", tier: "core" },
   practice: { title: "한 차례 연습하기", shell: "page", tier: "core" },
+  // ONBOARDING-2: the rules lesson again (rules page and settings link here; the first visit opens it as a dialog).
+  learn: { title: "규칙 배우기", shell: "page", tier: "core" },
   // Legacy alias only (D-316): #offline opens home, nothing renders this route.
   offline: { title: "오프라인 대전", shell: "page", tier: "core" },
   online: { title: "온라인 대전", shell: "page", tier: "core" },

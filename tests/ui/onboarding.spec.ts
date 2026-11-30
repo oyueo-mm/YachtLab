@@ -1,10 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import { scoreCategory, withMotion } from "./helpers";
 
-async function startFirstAiGame(page: Page) {
+/** ONBOARDING-2: a new browser answers "처음이에요" on its first screen; the lesson's third page is the guided turn. */
+async function startFirstLesson(page: Page) {
   await page.goto("#play-setup");
-  await page.getByRole("button", { name: "게임 시작", exact: true }).click();
-  return page.getByRole("region", { name: "튜토리얼" });
+  const dialog = page.locator("dialog.onboarding-dialog");
+  await dialog.getByRole("button", { name: /처음이에요/ }).click();
+  await dialog.getByRole("button", { name: "다음", exact: true }).click();
+  await dialog.getByRole("button", { name: "다음", exact: true }).click();
+  return { dialog, guide: dialog.getByRole("region", { name: "조작 연습" }) };
 }
 
 test.describe("최초 방문과 첫 오프라인 게임", () => {
@@ -21,7 +25,7 @@ test.describe("최초 방문과 첫 오프라인 게임", () => {
   });
 
   test("강조된 조작만 허용하고 고정 시나리오를 기록한다", async ({ page }) => {
-    const guide = await startFirstAiGame(page);
+    const { dialog, guide } = await startFirstLesson(page);
     await expect(guide).toBeVisible();
     const dice = guide.locator(".die-button");
     const roll = guide.locator(".roll-button");
@@ -41,26 +45,28 @@ test.describe("최초 방문과 첫 오프라인 게임", () => {
     await expect(roll).toBeDisabled();
     await guide.getByRole("button", { name: /헥사.*24점 기록/ }).click();
     await expect(guide.getByText("헥사 24점 기록 완료")).toBeVisible();
-    await guide.getByText("상단 6칸 · 63점 보너스").click();
-    await expect(guide.getByText("63점 · 보너스 +35점")).toBeVisible();
-    await guide.getByText("하단 6칸 · 초이스부터 요트까지").click();
-    await expect(guide.locator(".tutorial-rules li")).toHaveCount(12);
-    await expect(guide.locator(".tutorial-example-score").last()).toHaveText("50점");
-    await guide.getByRole("button", { name: "계속하기" }).click();
+    await guide.getByRole("button", { name: "다음", exact: true }).click();
+    // The 12 categories page opens both lists (with the 63-point example).
+    await expect(dialog.getByText("63점 · 보너스 +35점").first()).toBeVisible();
+    await expect(dialog.locator(".tutorial-rules li")).toHaveCount(12);
+    await expect(dialog.locator(".tutorial-example-score").last()).toHaveText("50점");
+    await dialog.getByRole("button", { name: "건너뛰기" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(/#play-setup$/);
+    await page.getByRole("button", { name: "게임 시작", exact: true }).click();
     await expect(page).toHaveURL(/#play$/);
     await expect(page.getByRole("region", { name: "게임 보드" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "튜토리얼" })).toHaveCount(0);
     await page.reload();
-    await expect(guide).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "튜토리얼 다시 보기" })).toHaveCount(0);
+    await expect(dialog).toHaveCount(0);
     await page.goto("#tutorial");
-    await expect(guide).toHaveCount(0);
-    // The offline menu no longer has a practice button (2026-11-27); the rules page links to #practice.
+    await expect(page.getByRole("region", { name: "튜토리얼" })).toHaveCount(0);
+    // The offline menu no longer has a practice button (2026-11-27); the rules page links to #practice and #learn.
     await page.goto("#offline"); // an old link opens home (D-316)
     await expect(page.getByRole("button", { name: "한 차례 연습하기" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /1인 플레이/ })).toBeVisible();
     await page.goto("#practice");
     await expect(page.getByRole("region", { name: "한 차례 연습하기" })).toBeVisible();
-    await expect(guide).toHaveCount(0);
   });
 
   test("첫 표시에서는 WebGL을 만들지 않고 첫 굴림부터 같은 크기의 실제 3D 보드를 사용한다", async ({ page }) => {
@@ -75,7 +81,7 @@ test.describe("최초 방문과 첫 오프라인 게임", () => {
         return Reflect.apply(context, this, [type, options]);
       } as typeof context;
     });
-    const guide = await startFirstAiGame(page);
+    const { guide } = await startFirstLesson(page);
     const board = guide.locator(".guided-dice");
     const roll = guide.getByRole("button", { name: "주사위 굴리기" });
     await expect(roll).toBeEnabled();
@@ -90,39 +96,36 @@ test.describe("최초 방문과 첫 오프라인 게임", () => {
     expect(result).toBe("3d");
   });
 
-  test("초대 URL을 유지하고 홈을 다시 불러와도 첫 게임에서만 튜토리얼을 보여 준다", async ({ page }) => {
+  test("초대 URL을 유지한 채 환영을 보여 주고, 답한 뒤에는 첫 게임 튜토리얼을 다시 띄우지 않는다", async ({ page }) => {
     await page.goto("?room=ABCDEF&utm_source=release-test#online");
-    await expect(page.locator(".page-online")).toBeVisible();
+    const dialog = page.locator("dialog.onboarding-dialog");
+    await expect(dialog.getByText("초대받은 방 ABCDEF")).toBeVisible();
     await expect(page).toHaveURL(/room=ABCDEF#online$/);
-    const guide = page.getByRole("region", { name: "튜토리얼" });
-    await expect(guide).toHaveCount(0);
+    await dialog.getByRole("button", { name: /규칙을 알아요/ }).click();
+    await expect(page).toHaveURL(/room=ABCDEF#online$/);
     await page.goto("./?utm_source=release-test#home");
     await expect(page.getByRole("heading", { name: "온라인 요트다이스" })).toBeVisible();
     await page.reload();
-    await expect(guide).toHaveCount(0);
+    await expect(dialog).toHaveCount(0);
     await page.goto("#pvp-setup");
     await page.getByRole("button", { name: "게임 시작", exact: true }).click();
-    await guide.getByRole("button", { name: "건너뛰기" }).click();
     await expect(page).toHaveURL(/#pvp$/);
     await expect(page.getByRole("region", { name: "사람 vs 사람 게임 보드" })).toBeVisible();
-    await startFirstAiGame(page);
-    await expect(guide).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "튜토리얼" })).toHaveCount(0);
   });
 
-  test("중도 새로고침과 레거시 방문은 자동 재실행하지 않는다", async ({ page }) => {
-    const guide = await startFirstAiGame(page);
-    await expect(guide).toBeVisible();
-    await page.reload();
-    await expect(page.getByRole("region", { name: "게임 보드" })).toBeVisible();
-    await expect(guide).toHaveCount(0);
+  test("레거시 방문은 환영도 자동 튜토리얼도 보여 주지 않는다", async ({ page }) => {
+    await page.goto("#home");
     await page.evaluate(() => {
       localStorage.clear();
       localStorage.setItem("yachtlab.online.name", "기존사용자");
     });
     await page.reload();
-    await startFirstAiGame(page);
+    await expect(page.locator("dialog.onboarding-dialog")).toHaveCount(0);
+    await page.goto("#play-setup");
+    await page.getByRole("button", { name: "게임 시작", exact: true }).click();
     await expect(page.getByRole("region", { name: "게임 보드" })).toBeVisible();
-    await expect(guide).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "튜토리얼" })).toHaveCount(0);
   });
 });
 

@@ -7,7 +7,8 @@ import { type Replay } from "./replay";
 import LocalGame from "./LocalGame";
 import MyGames from "./MyGames";
 import Tutorial from "./play/Tutorial";
-import { beginFirstGameTutorial } from "./play/tutorial-progress";
+import { beginFirstGameTutorial, finishTutorial, needsWelcome, type TutorialOutcome } from "./play/tutorial-progress";
+import { LessonPage, WelcomeDialog } from "./play/Onboarding";
 import HumanGame from "./play/HumanGame";
 import SoloGame from "./play/SoloGame";
 import { setOwnLook } from "./play/own-look";
@@ -79,9 +80,23 @@ const localAiConfig = () => {
  * BUG-NAV (D-315): screens that only lead into a game (setup, tutorial) and the games themselves. An in-app
  * "뒤로" from a setup screen, or "홈으로" from a game, steps back over these to where the player came from.
  */
-const GAME_FLOW: ReadonlySet<Route> = new Set<Route>(["play-setup", "pvp-setup", "play", "pvp", "solo", "tutorial", "practice", "offline"]);
+const GAME_FLOW: ReadonlySet<Route> = new Set<Route>(["play-setup", "pvp-setup", "play", "pvp", "solo", "tutorial", "practice", "learn", "offline"]);
 const inGameFlow = (r: Route) => GAME_FLOW.has(r);
 const inOnlineFlow = (r: Route) => r === "online" || r === "online-room" || r === "spectate";
+
+/**
+ * ONBOARDING-2 (D-470): screens the first-visit welcome may open over. Not over the lesson/tutorial screens
+ * themselves, the lab, the admin console or a spectator link (watching needs no rules first).
+ */
+const WELCOME_HIDDEN: ReadonlySet<Route> = new Set<Route>(["tutorial", "practice", "learn", "spectate", "admin"]);
+/** The welcome's last button says where the player goes next (the screen under it). */
+function welcomeDestination(page: Route): string {
+  if (page === "online" || page === "online-room") return "온라인 대전으로";
+  if (page === "play" || page === "play-setup") return "AI 대전으로";
+  if (page === "solo") return "1인 플레이로";
+  if (page === "pvp" || page === "pvp-setup") return "오프라인 대전으로";
+  return "게임 시작하기";
+}
 
 /** Background music by screen (a match, the review and the result dialog ask for their own). */
 function sceneOf(page: Route): BgmScene {
@@ -111,6 +126,8 @@ export default function App() {
   useEffect(() => setOwnLook(profile.snapshot?.look ?? null), [profile.snapshot]);
   const nickname = useNickname();
   const [onlineCode, setOnlineCode] = useState<string | null>(roomFromUrl);
+  // ONBOARDING-2: a brand-new browser is asked once on its first screen whether it knows the rules.
+  const [welcome, setWelcome] = useState(needsWelcome);
   const [quickIntro, setQuickIntro] = useState<string | null>(null);
   /** ROOM-RECOVERY: the room entered by itself on start, and what to say while it connects. */
   const [resuming, setResuming] = useState<{ code: string; kind: ResumeKind } | null>(null);
@@ -439,6 +456,14 @@ export default function App() {
     return () => window.removeEventListener(OPEN_SETTINGS_EVENT, open);
   }, []);
   const shell = routes[page].shell;
+  const welcomeShown = welcome && shell !== "lab" && !WELCOME_HIDDEN.has(page) && !/^#(login|admin-reauth)/.test(location.hash);
+  // An invite (or any online screen) waits under the welcome: nothing joins, connects or starts a turn timer
+  // until the player closes it, and the room code stays in the address and in `onlineCode` for afterwards.
+  const onlineHeld = welcomeShown && (page === "online" || page === "online-room");
+  const closeWelcome = (outcome: TutorialOutcome) => {
+    finishTutorial(outcome);
+    setWelcome(false);
+  };
   useBgmScene(sceneOf(page));
   // Online screens need the latest page (server protocol); an old cached page asks for a reload.
   const updateAvailable = useUpdateAvailable(page);
@@ -454,7 +479,7 @@ export default function App() {
       {shell === "lab" && <LabNav route={page} navigate={navigate} />}
       <main className={`main page-${page}`}>
         {/* Friend invites on any page except during a running game (not to interrupt play). */}
-        {page !== "tutorial" && !(page === "online-room" && inProgress.current) && page !== "play" && page !== "pvp" && page !== "solo" && (
+        {page !== "tutorial" && page !== "learn" && !(page === "online-room" && inProgress.current) && page !== "play" && page !== "pvp" && page !== "solo" && (
           <InviteToasts
             server={onlineServer}
             onJoined={enterRoom}
@@ -462,7 +487,7 @@ export default function App() {
         )}
         <UpdateNotice show={updateNoticeVisible} />
         {/* UI-1 §11: ADMIN-1 important notice (flag features.notices), never during a game. */}
-        {(shell === "lobby" || shell === "page") && page !== "tutorial" && <ImportantNotice server={onlineServer} />}
+        {(shell === "lobby" || shell === "page") && page !== "tutorial" && page !== "learn" && <ImportantNotice server={onlineServer} />}
         <MatchPopup match={match} onAi={() => navigate("play-setup")} onRoom={(code) => enterRoom(code)} offerAfterMs={30_000} practicePaused={inProgress.current && preserve(page)} />
         {suspended && page !== "online-room" && <button type="button" className="secondary" onClick={restoreActivity}>이전 활동으로 돌아가기</button>}
         <InstallBanner active={page === "home" && !updateNoticeVisible} />
@@ -478,8 +503,10 @@ export default function App() {
           else go("home");
         }} />}
         {page === "practice" && <Tutorial practiceOnly onExit={() => stepBack(inGameFlow, "home")} />}
+        {page === "learn" && <LessonPage onExit={() => stepBack(inGameFlow, "home")} />}
+        {welcomeShown && <WelcomeDialog context={{ invite: page === "online" || page === "online-room" ? onlineCode : null, destination: welcomeDestination(page) }} onFinish={closeWelcome} />}
         {(page === "online" || page === "online-room") && !onlineServer && <OnlineSoon navigate={navigate} />}
-        {page === "online" && onlineServer && (
+        {page === "online" && onlineServer && !onlineHeld && (
           <>
             {onlineNotice && (
               <p className="online-notice" role="status">
@@ -496,7 +523,7 @@ export default function App() {
             />
           </>
         )}
-        {page === "online-room" && onlineServer && onlineCode && (
+        {page === "online-room" && onlineServer && onlineCode && !onlineHeld && (
           <OnlineGame
             key={onlineCode}
             server={onlineServer}
@@ -553,7 +580,7 @@ export default function App() {
             관전 링크가 올바르지 않아요.
           </p>
         ))}
-        {page === "online-room" && onlineServer && !onlineCode && <OnlineEntry server={onlineServer} onBack={() => navigate("home")} onEnter={enterRoom} match={match} onWatch={enterWatch} />}
+        {page === "online-room" && onlineServer && !onlineCode && !onlineHeld && <OnlineEntry server={onlineServer} onBack={() => navigate("home")} onEnter={enterRoom} match={match} onWatch={enterWatch} />}
         {page === "play-setup" && <AiSetupScreen onBack={() => stepBack(inGameFlow, "home")} onStart={() => startLocalGame("play")} />}
         {page === "pvp-setup" && <LocalSetupScreen onBack={() => stepBack(inGameFlow, "home")} onStart={() => startLocalGame("pvp")} />}
         {activity("play", <HumanGame key={gameKey} suspended={page !== "play"} config={aiConfig} onBranch={branch} onAnalyze={analyze} onChangeSetup={() => go("play-setup")} onLeave={() => returnHome(inGameFlow)} onProgress={(value) => { if (pageRef.current === "play") progress(value); }} />)}

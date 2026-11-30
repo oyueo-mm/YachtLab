@@ -1,0 +1,88 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ONBOARDING-2",
+  "goal": "신규 사용자 규칙·플레이 튜토리얼: 최초 접속 경험 여부 선택, 규칙 학습(목표·턴·굴림·킵/해제·기록·12족보·63점 보너스·승리)과 인터랙티브 연습, 모든 진입 경로(초대 링크 포함) 지원, 다시 보기",
+  "cycle": "NEXT-3",
+  "track": "ONBOARDING",
+  "status": "in_progress",
+  "thread": "Teach new players the rules on every entry path",
+  "branch": "claude/project-thread-9akzni",
+  "prs": [],
+  "head": "2ec29a0",
+  "last_success_step": "구현·로컬 검증 완료(PR 생성 직전)",
+  "tests": [
+    {
+      "name": "tests/ui/onboarding-2.spec.ts (desktop·mobile, 신규 브라우저 초대 URL 필수 시나리오 포함)",
+      "result": "pass",
+      "sha": "2ec29a0",
+      "note": "30/30. 완료 후 참가·새로고침 후 단계 유지·건너뛰기 후 참가·알아요 즉시 참가·방장 퇴장·만료 방·5개 진입 경로·연습 중 서버 쓰기 0건·#learn·가로 844x390"
+    },
+    {
+      "name": "tests/ui/onboarding.spec.ts",
+      "result": "pass",
+      "sha": "2ec29a0",
+      "note": "15/15, 첫 방문 시나리오를 환영 흐름으로 갱신"
+    },
+    {
+      "name": "tests/ui/seo.spec.ts·back-nav.spec.ts·app.spec.ts",
+      "result": "pass",
+      "note": "89/89 (onboarding-2 포함 실행)"
+    },
+    {
+      "name": "npx vitest run",
+      "result": "pass",
+      "note": "1,473개 중 실패 2개(seo 생성물·작업 기록 형식)를 고친 뒤 해당 2파일 재실행 12/12"
+    },
+    {
+      "name": "npm run build",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR CI ci-result",
+    "독립 검증(총괄에 요청)",
+    "병합(검증 완료 PR 병합·배포 마무리 스레드). Pages 전용 변경이라 Worker 배포 없음"
+  ],
+  "decisions": [
+    {
+      "what": "환영은 첫 화면 위 모달 <dialog>로 띄우고 아래 화면·주소는 그대로 둔다. 온라인 화면(초대 포함)은 환영이 닫힐 때까지 마운트하지 않는다",
+      "why": "초대 방 코드·참가 목적지 보존, 튜토리얼 중 입장·턴 타이머·상대 대기 없음, 새로고침·방 만료는 기존 InviteJoin 처리 재사용",
+      "ref": "D-470"
+    },
+    {
+      "what": "대상은 visited=new이고 튜토리얼 결과·자동 튜토리얼 기록이 없는 브라우저만. 답(experienced/skipped/completed)은 기존 tutorial-outcome 키에 저장",
+      "why": "기존 사용자 반복 표시 없음, 첫 오프라인 게임 자동 튜토리얼과 중복 방지(같은 키라 이후 자동 실행 안 함)",
+      "ref": "D-471"
+    },
+    {
+      "what": "기존 조작 튜토리얼(Tutorial.tsx)을 lesson 모드로 3단계에 그대로 넣고, 앞뒤에 목표·턴 진행·12족보(TutorialRules)·고르기 퀴즈 3문제·보너스/승리 페이지 추가",
+      "why": "지시: 기존 조작 튜토리얼 재사용, 규칙 학습·인터랙티브 연습 강화",
+      "ref": "D-472"
+    },
+    {
+      "what": "관전 링크·튜토리얼/연습 화면·연구실·관리자·로그인 복귀(#login) 위에는 띄우지 않는다. Esc로 닫히지 않고 명시적 선택·건너뛰기만",
+      "why": "관전은 규칙 선행 불필요, 로그인 완료 처리 방해 방지, 실수로 닫혀 답이 기록되지 않게",
+      "ref": "D-473"
+    },
+    {
+      "what": "다시 보기는 #learn 페이지(설정 도움말 '규칙 배우기 다시 보기', 규칙 페이지 링크). 진행 단계는 sessionStorage에만 저장",
+      "why": "규칙 페이지·설정 재실행 요구, 새로고침 시 같은 단계 복귀, 기기 기록 오염 없음",
+      "ref": "D-474"
+    }
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-30T01:49:21Z",
+  "next_steps": [
+    "PR 생성 후 총괄에 독립 검증 요청"
+  ],
+  "approvals": [
+    {
+      "item": "ONBOARDING-2 기능(OWNER 지시 2026-11-30 01:10Z, Pages 전용)",
+      "state": "approved"
+    }
+  ]
+}
