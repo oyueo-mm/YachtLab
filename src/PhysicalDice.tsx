@@ -88,7 +88,13 @@ export function PhysicalDice({
   const tray = useRef(new Map<number, Pose>());
   const parked = useRef(new Map<number, Pose>());
   const [dims, setDims] = useState<{ w: number; h: number; size: number; W: number; trayH: number } | null>(null);
-  const [flying, setFlying] = useState<ReadonlySet<number>>(new Set());
+  const [flying, setFlyingState] = useState<ReadonlySet<number>>(new Set());
+  /** Dice of the throw in flight right now (diagnostics read it between renders). */
+  const flyingNow = useRef<ReadonlySet<number>>(new Set());
+  const setFlying = (ids: ReadonlySet<number>) => {
+    flyingNow.current = ids;
+    setFlyingState(ids);
+  };
   const [, setTick] = useState(0);
   const refresh = () => setTick((n) => n + 1);
   const handledRoll = useRef(rollEvent);
@@ -568,7 +574,8 @@ export function PhysicalDice({
     w.__yachtlabDice.table = () =>
       stateRef.current.dice.map((d) => {
         const p = table.current?.pose(d.id);
-        return p ? { id: d.id, value: d.value, held: d.held, x: p.x, y: p.y, z: p.z, top: mod.topFace(p.quat).value, zone: p.z > (dims?.trayH ?? 0) ? "hold" : "tray" } : { id: d.id, value: d.value, held: d.held, hidden: true };
+        // flying: part of the throw being drawn (its top face is not the result until it lands)
+        return p ? { id: d.id, value: d.value, held: d.held, x: p.x, y: p.y, z: p.z, top: mod.topFace(p.quat).value, zone: p.z > (dims?.trayH ?? 0) ? "hold" : "tray", flying: flyingNow.current.has(d.id) } : { id: d.id, value: d.value, held: d.held, hidden: true };
       });
   });
 
