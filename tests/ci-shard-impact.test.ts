@@ -7,6 +7,8 @@ import { join } from "node:path";
 import { assertPartition, parseListLog, plan, readTimings, selected, specFiles } from "../scripts/ci/shard-plan.mjs";
 // @ts-expect-error plain ESM script without types
 import { impact, SMOKE } from "../scripts/ci/impact.mjs";
+// @ts-expect-error plain ESM script without types
+import { findReuse } from "../scripts/ci/reuse-check.mjs";
 
 describe("duration-balanced shards (D-580)", () => {
   it("assigns every spec file exactly once for 1..10 shards, with or without timings", () => {
@@ -119,9 +121,9 @@ describe("deploy.yml fast-lane steps (the real step text, executed)", () => {
     const r = spawnSync("bash", ["-e", "-c", script], { cwd: process.cwd(), env: { ...process.env, GITHUB_OUTPUT: out, ...env }, encoding: "utf8" });
     return { status: r.status, out: readFileSync(out, "utf8") };
   };
-  const lane = (draft: string, mode: string, changed: string[]) => {
+  const lane = (draft: string, mode: string, changed: string[], reuse = "") => {
     writeFileSync("/tmp/changed-paths", changed.join("\0"));
-    return run(stepScript("- id: lane"), { DRAFT: draft, MODE: mode }).out;
+    return run(stepScript("- id: lane"), { DRAFT: draft, MODE: mode, REUSE: reuse }).out.replace(/^tree=[0-9a-f]{40}\n/, "");
   };
   it("only a draft PR with a mapped change gets the quick lane", () => {
     expect(lane("true", "full", ["src/daily/share.ts"])).toMatch(/^lane=quick\nspecs=.*tests\/ui\/daily\.spec\.ts/);
@@ -130,6 +132,11 @@ describe("deploy.yml fast-lane steps (the real step text, executed)", () => {
     expect(lane("true", "full", ["src/App.tsx"])).toBe("lane=full\nspecs=\n");
     expect(lane("true", "full", ["worker/src/grants.ts"])).toBe("lane=full\nspecs=\n");
     expect(lane("true", "seo", ["public/faq/index.html"])).toBe("lane=full\nspecs=\n");
+  });
+  it("main reuse lane only when the reuse check said true for a full-mode run", () => {
+    expect(lane("", "full", ["src/App.tsx"], "true")).toBe(`lane=reuse\nspecs=${SMOKE.map((f: string) => `tests/ui/${f}`).join(" ")}\n`);
+    expect(lane("", "full", ["src/App.tsx"], "false")).toBe("lane=full\nspecs=\n");
+    expect(lane("", "docs", ["docs/a.md"], "true")).toBe("lane=full\nspecs=\n");
   });
   const ciResult = (env: Record<string, string>, draft?: boolean) => {
     const pr = join(dir, "pr.json");
@@ -147,6 +154,9 @@ describe("deploy.yml fast-lane steps (the real step text, executed)", () => {
     expect(ciResult({ LANE: "quick" })).toBe(1);
     expect(ciResult({ LANE: "" }, true)).toBe(1);
     expect(ciResult({ LANE: "quick", BROWSER: "failure" }, true)).toBe(1);
+    expect(ciResult({ LANE: "reuse" })).toBe(0);
+    expect(ciResult({ LANE: "reuse", BROWSER: "failure" })).toBe(1);
+    expect(ciResult({ LANE: "reuse", BUILD: "skipped" })).toBe(1);
   });
   it("browser shard step: runs exactly its planned files, fails closed when the planner fails", () => {
     const bin = mkdtempSync(join(tmpdir(), "yl-bin-"));
@@ -172,5 +182,31 @@ describe("deploy.yml fast-lane steps (the real step text, executed)", () => {
     const quick = [1, 2, 3, 4, 5, 6].map((i) => shard({ SHARD: String(i), ONLY: "tests/ui/daily.spec.ts", LANE: "quick" }));
     expect(quick.every((r) => r.status === 0)).toBe(true);
     expect(quick.flatMap((r) => r.pw)).toEqual([expect.stringContaining("tests/ui/daily.spec.ts --workers=2")]);
+  });
+});
+
+describe("main result reuse check (D-583)", () => {
+  const repo = "o/r";
+  const head = "a".repeat(40), base = "b".repeat(40), pr = "c".repeat(40), tree = "d".repeat(40);
+  const goodRun = { id: 7, head_sha: pr, event: "pull_request", conclusion: "success", path: ".github/workflows/deploy.yml", head_repository: { full_name: repo }, repository: { full_name: repo } };
+  const art = (over = {}) => ({ name: `ci-full-tree-${tree}`, expired: false, workflow_run: { id: 7 }, ...over });
+  const api = (runs: unknown[], arts: unknown[]) => async (path: string) => (path.includes("/artifacts") ? { artifacts: arts } : { workflow_runs: runs });
+  const check = (runs: unknown[], arts: unknown[], parents = [base, pr]) => findReuse({ head, tree, parents, repo, get: api(runs, arts) });
+  it("reuses only a successful same-repo full-lane PR run of deploy.yml that recorded exactly this tree", async () => {
+    expect((await check([goodRun], [art()])).reuse).toBe(true);
+    expect((await check([goodRun], [])).reuse).toBe(false);
+    expect((await check([goodRun], [art({ name: `ci-full-tree-${"e".repeat(40)}` })])).reuse).toBe(false);
+    expect((await check([goodRun], [art({ expired: true })])).reuse).toBe(false);
+    expect((await check([goodRun], [art({ workflow_run: { id: 8 } })])).reuse).toBe(false);
+    expect((await check([{ ...goodRun, conclusion: "failure" }], [art()])).reuse).toBe(false);
+    expect((await check([{ ...goodRun, event: "push" }], [art()])).reuse).toBe(false);
+    expect((await check([{ ...goodRun, head_repository: { full_name: "fork/r" } }], [art()])).reuse).toBe(false);
+    expect((await check([{ ...goodRun, path: ".github/workflows/other.yml" }], [art()])).reuse).toBe(false);
+    expect((await check([{ ...goodRun, head_sha: base }], [art()])).reuse).toBe(false);
+  });
+  it("never reuses for a non-merge commit or bad input, and API errors propagate to the caller (which prints false)", async () => {
+    expect((await check([goodRun], [art()], [base])).reuse).toBe(false);
+    expect((await findReuse({ head: "x", tree, parents: [base, pr], repo, get: api([goodRun], [art()]) })).reuse).toBe(false);
+    await expect(findReuse({ head, tree, parents: [base, pr], repo, get: async () => { throw new Error("503"); } })).rejects.toThrow();
   });
 });

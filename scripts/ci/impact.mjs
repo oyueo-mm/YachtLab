@@ -85,6 +85,10 @@ export function impact(paths, specs = readdirSync(join(root, "tests/ui")).filter
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
+  if (process.argv[2] === "--smoke") {
+    console.log(SMOKE.map((s) => `tests/ui/${s}`).join(" "));
+    process.exit(0);
+  }
   const source = process.argv[2] ?? "-";
   let text = "";
   try { text = readFileSync(source === "-" ? 0 : source, "utf8"); } catch { text = ""; }

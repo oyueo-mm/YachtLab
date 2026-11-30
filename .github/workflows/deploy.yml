@@ -13,6 +13,9 @@ name: Test and deploy YachtLab
 #   - draft PRs take a fast lane: Vitest + build + the browser specs mapped to the change (scripts/ci/impact.mjs).
 #     Unknown, shared or level-4 changes still run everything. Marking the PR ready for review starts the full
 #     suite, and a draft's ci-result fails once the PR is no longer a draft, so a merge always follows a full run.
+#   - main reuse (D-583): a main push whose exact tree already passed a full-lane PR run (artifact
+#     ci-full-tree-<tree> from that run's ci-result, scripts/ci/reuse-check.mjs) builds, runs the smoke specs and
+#     deploys without re-running the whole suite. Anything else on main, and the nightly run, is the full suite.
 on:
   push:
     branches: [main]
@@ -39,11 +42,15 @@ jobs:
   scope:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # D-583: read earlier PR runs and their artifact names (no writes)
     outputs:
       mode: ${{ steps.classify.outputs.mode }}
       # quick = a draft PR's fast lane; full = every other run (ready PRs, main, nightly, manual).
       lane: ${{ steps.lane.outputs.lane }}
       specs: ${{ steps.lane.outputs.specs }}
+      tree: ${{ steps.lane.outputs.tree }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -80,15 +87,25 @@ jobs:
           git diff --no-renames --name-only -z "$BASE" "$HEAD" > /tmp/changed-paths 2>/dev/null || : > /tmp/changed-paths
           node scripts/ci/classify-changes.mjs /tmp/changed-paths >> "$GITHUB_OUTPUT"
           tail -n1 "$GITHUB_OUTPUT"
+      # D-583: a main push whose exact tree already passed the full suite in a PR run. Errors ⇒ reuse=false.
+      - id: reuse
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.classify.outputs.mode == 'full'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ci/reuse-check.mjs "$GITHUB_SHA" | tee -a "$GITHUB_OUTPUT"
       # D-581: only an open draft PR may take the fast lane, and only for a change impact.mjs can map. Anything
       # else (including an error here) is the full lane.
       - id: lane
         env:
           DRAFT: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
           MODE: ${{ steps.classify.outputs.mode }}
+          REUSE: ${{ steps.reuse.outputs.reuse }}
         run: |
           lane=full; specs=""
-          if [ "$DRAFT" = "true" ] && [ "$MODE" = "full" ]; then
+          echo "tree=$(git rev-parse HEAD^{tree})" >> "$GITHUB_OUTPUT"
+          if [ "$REUSE" = "true" ] && [ "$MODE" = "full" ]; then
+            lane=reuse; specs=$(node scripts/ci/impact.mjs --smoke)
+          elif [ "$DRAFT" = "true" ] && [ "$MODE" = "full" ]; then
             if out=$(node scripts/ci/impact.mjs /tmp/changed-paths); then
               echo "$out"
               q=$(printf '%s\n' "$out" | sed -n 's/^quick=//p')
@@ -131,7 +148,7 @@ jobs:
       # D-061 unit job, folded in here after the upload so the browser shards start as before (DEVOPS-3).
       # Skipped for seo-only changes, as the separate job was.
       - name: Unit tests (Vitest)
-        if: needs.scope.outputs.mode == 'full'
+        if: needs.scope.outputs.mode == 'full' && needs.scope.outputs.lane != 'reuse'
         run: npm test
       # The site published to Pages connects to the deployed online Worker.
       - name: Production build (online server)
@@ -199,7 +216,7 @@ jobs:
             # in the fast lane, where a short ONLY list can leave a shard without files.
             list=$(node scripts/ci/shard-plan.mjs "$SHARD" "$SHARDS")
             if [ -z "$list" ]; then
-              if [ "$LANE" = "quick" ]; then echo "fast lane: no mapped spec files for this shard"; exit 0; fi
+              if [ "$LANE" = "quick" ] || [ "$LANE" = "reuse" ]; then echo "$LANE lane: no spec files for this shard"; exit 0; fi
               echo "::error::shard $SHARD/$SHARDS has no spec files"; exit 1
             fi
             mapfile -t files <<< "$list"
@@ -239,12 +256,30 @@ jobs:
             *) [ "$BUILD" = "success" ] && [ "$BROWSER" = "success" ] || exit 1 ;;
           esac
           [ "$LANE" = "full" ] && exit 0
+          # D-583: main reuse — the same tree passed the full suite in a PR run; here it built and passed the smoke specs.
+          [ "$LANE" = "reuse" ] && exit 0
           # D-581: a fast-lane result is only good while the PR is still a draft. If it was marked ready (a full run is
           # starting) or the state cannot be read, fail: the ready PR's own full run gives its ci-result.
           [ "$LANE" = "quick" ] || exit 1
           draft=$(curl -fsS --max-time 20 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$PR_URL" | jq -r '.draft' || echo unknown)
           echo "PR draft now: $draft"
           [ "$draft" = "true" ]
+      # D-583: evidence for main reuse. Only a PR run that took the full lane and passed everything records the tree
+      # it tested (the merge commit's tree); a main push with exactly this tree may then skip the full re-run.
+      - name: Record the fully tested tree
+        if: success() && github.event_name == 'pull_request' && needs.scope.outputs.lane == 'full' && needs.scope.outputs.mode == 'full'
+        env:
+          TREE: ${{ needs.scope.outputs.tree }}
+        run: |
+          [[ "$TREE" =~ ^[0-9a-f]{40}$ ]] || { echo "::warning::no tree to record"; exit 0; }
+          mkdir -p "$RUNNER_TEMP/tested" && echo "$TREE" > "$RUNNER_TEMP/tested/tree.txt"
+          echo "TREE=$TREE" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        if: success() && env.TREE != ''
+        with:
+          name: ci-full-tree-${{ env.TREE }}
+          path: ${{ runner.temp }}/tested/tree.txt
+          retention-days: 14
 
   deploy:
     needs: [scope, ci-result]
