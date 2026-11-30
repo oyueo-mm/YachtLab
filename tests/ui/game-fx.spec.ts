@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { SEEDS, fixSeed, scoreCategory, startLocal, withMotion } from "./helpers";
+import { SEEDS, fixSeed, scoreCategory, startLocal, withMotion, dicePortrait } from "./helpers";
 
 type TableDie = { id: number; value: number; held: boolean; x?: number; y?: number; z?: number; top?: number; zone?: string; hidden?: boolean };
 type Fx = { key: number; category: string; label: string; points: number; ids: number[]; grand: boolean; values: Record<string, number> };
@@ -297,6 +297,7 @@ test("반복 대국에서 3D 자원이 쌓이지 않는다 (캔버스·애니메
 
 for (const [w, h] of [[320, 568], [375, 667], [391, 740], [430, 932]] as const)
   test(`모바일 ${w}×${h}: 점수 기록 바가 굴리기 버튼·안내 문구를 가리지 않고 고정 슬롯이 잘리지 않는다`, async ({ page }) => {
+    await dicePortrait(page); // MOBILE-3: checks the 주사위 크게 layout
     await page.setViewportSize({ width: w, height: h });
     await openSeeded(page, SEEDS.large);
     await roll(page);

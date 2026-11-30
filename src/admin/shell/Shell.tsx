@@ -114,11 +114,13 @@ export function Shell({ admin, menu, onNavigate, counts, onReauth, reauthBusy, o
             {GROUPS.map((g) => {
               const list = items.filter((m) => m.group === g.id);
               if (!list.length) return null;
-              const closed = prefs.closedGroups.includes(g.id) && !rail && !list.some((m) => m.id === menu);
+              // D-622: the one-entry 대시보드 group shows its entry without a heading (and cannot be folded away)
+              const solo = g.id === "dashboard" && list.length === 1;
+              const closed = prefs.closedGroups.includes(g.id) && !rail && !solo && !list.some((m) => m.id === menu);
               const pending = list.reduce((a, m) => a + (m.badge ? counts[m.badge]?.n ?? 0 : 0), 0);
               return (
                 <div key={g.id} className="adm-nav-group">
-                  {!rail && (
+                  {!rail && !solo && (
                     <button type="button" className="adm-nav-group-title" aria-expanded={!closed} onClick={() => toggleGroup(g.id)}>
                       <span>{g.label}</span>{closed && pending > 0 && <Count n={pending} tone="warn" />}<Icon name={closed ? "chevronRight" : "chevronDown"} size={14} />
                     </button>

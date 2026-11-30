@@ -1,3 +1,4 @@
+import { dicePortrait } from "./helpers";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
@@ -67,6 +68,7 @@ async function checkScoreboard(page: Page) {
 
 for (const [w, h] of SIZES)
   test(`${w}×${h}: 점수판 전체·두 플레이어 열·주사위·굴리기 버튼 접근, 가로 넘침 없음`, async ({ page }, testInfo) => {
+    await dicePortrait(page); // MOBILE-3: checks the 주사위 크게 layout
     test.skip(testInfo.project.name === "mobile", "뷰포트를 직접 지정하므로 데스크톱 프로젝트에서 한 번만");
     await page.setViewportSize({ width: w, height: h });
     await page.goto("#play");
@@ -86,6 +88,7 @@ for (const [w, h] of SIZES)
   });
 
 test("휴대폰: 굴린 뒤 추천 점수를 한 번에 기록(자동 기록 없음), 넓은 화면에는 표시하지 않음", async ({ page }) => {
+  await dicePortrait(page); // MOBILE-3: checks the 주사위 크게 layout
   await page.goto("#play-setup");
   await page.getByRole("radiogroup", { name: "선공" }).getByText("내가 먼저", { exact: true }).click();
   await page.getByRole("button", { name: "게임 시작" }).click();

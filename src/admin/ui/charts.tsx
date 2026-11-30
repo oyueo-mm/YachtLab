@@ -383,15 +383,18 @@ export function Meter({ label, used, limit, unit, hint }: { label: string; used:
     <div className="ui-meter">
       <div className="ui-meter-head">
         <span>{label}</span>
-        {known ? <span className="num"><b>{num(used)}</b> / {num(limit)}{unit ? ` ${unit}` : ""}</span> : <span className="ui-muted">미집계</span>}
+        {known ? <span className="num"><b>{num(used)}</b> / {num(limit)}{unit ? ` ${unit}` : ""} <span className={`ui-meter-pct ui-text-${tone}`}>{pct(r, 0)}</span></span> : <span className="ui-muted">미집계</span>}
       </div>
       <div className="ui-meter-track" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={known ? limit : undefined} aria-valuenow={known ? used : undefined} aria-valuetext={known ? `${num(used)} / ${num(limit)} (${pct(r)})` : "미집계"}>
         {known && <span className={`ui-meter-fill ui-fill-${tone}`} style={{ width: `${Math.min(100, (r ?? 0) * 100)}%` }} />}
       </div>
-      <div className="ui-meter-foot">
-        {known ? <Badge tone={tone} icon={tone !== "ok"}>{tone === "danger" ? "한도 임박 · " : tone === "warn" ? "주의 · " : ""}사용 {pct(r, 0)}</Badge> : null}
-        {hint && <span className="ui-muted">{hint}</span>}
-      </div>
+      {/* ADMIN-5: the usage share sits in the head; the badge line only appears when it says something (주의·한도 임박) or there is a hint */}
+      {((known && tone !== "ok") || hint) && (
+        <div className="ui-meter-foot">
+          {known && tone !== "ok" ? <Badge tone={tone} icon>{tone === "danger" ? "한도 임박" : "주의"} · 사용 {pct(r, 0)}</Badge> : null}
+          {hint && <span className="ui-muted">{hint}</span>}
+        </div>
+      )}
     </div>
   );
 }

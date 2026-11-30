@@ -12,7 +12,7 @@ import { OfflineTickets, submitOffline, type OfflineSubmission } from "./offline
 import type { OfflineDifficulty, OfflineMode } from "../../src/economy/live/offline";
 import { RewardGrants, type GrantRecord } from "./grants";
 import { RetentionStore, type DailyContentActivity } from "./retention";
-import type { RewardInput } from "../../src/economy/live/rewards";
+import { guestTag, type RewardInput } from "../../src/economy/live/rewards";
 import { ECONOMY } from "../../src/economy/live/config";
 import { itemById } from "../../src/economy/live/catalog";
 
@@ -1452,6 +1452,13 @@ export class UserStore extends DurableObject<Env> implements UserApi {
   async seat(): Promise<{ nickname: string | null; look: PublicLook | null }> {
     return { nickname: this.store.profile()?.nickname ?? null, look: this.econ.look() };
   }
+  /** EA-1: tags of the guest keys linked to this account (absorbed wallet, imported device records). */
+  private ownGuestTags(): string[] {
+    const ids = new Set(this.store.guests());
+    const absorbed = this.econ.absorbedGuest();
+    if (absorbed) ids.add(absorbed);
+    return [...ids].map(guestTag);
+  }
   /** From a room: a server-verified result (idempotent by matchId). */
   async recordMatch(record: MatchRecord) {
     const p = this.store.profile();
@@ -1462,7 +1469,10 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     this.econSql().transaction(() => this.store.recordMatch(record, () => {
       if (!p || !this.economyOn) return undefined;
       this.welcome(now);
-      const input: RewardInput = { matchId: record.recordId, kind: record.kind ?? "friend", outcome: record.outcome, endReason: record.endReason, score: record.score, card: record.card, opponentUserId: record.opponent.userId, stats: record.stats, ...(record.field ? { field: { players: record.field.players, rank: record.field.rank } } : { opponentScore: record.opponent.score }), endedAt: record.endedAt };
+      // EA-1: a guest seat is capped by its key tag; one of this account's own linked guest keys is self-play
+      const tag = record.opponent.guestTag;
+      const selfPlay = (!!tag && this.ownGuestTags().includes(tag)) || record.opponent.userId === p.userId; // the second: a linked guest's own match forwarded to this account
+      const input: RewardInput = { matchId: record.recordId, kind: record.kind ?? "friend", outcome: record.outcome, endReason: record.endReason, score: record.score, card: record.card, opponentUserId: record.opponent.userId, ...(tag ? { opponentGuest: tag } : {}), ...(record.opponent.kind === "guest" && !record.field ? { vsGuest: true } : {}), ...(selfPlay ? { selfPlay } : {}), stats: record.stats, ...(record.field ? { field: { players: record.field.players, rank: record.field.rank } } : { opponentScore: record.opponent.score }), endedAt: record.endedAt };
       settlement.current = this.econ.applyMatch(p.userId, p.createdAt, input, now);
       const receipt = settlement.current.receipt;
       // C5-CORE: activity streak + weekly best streak, same transaction (server-verified records only)
@@ -1476,7 +1486,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
           settlement.retention = paid;
         }
       }
-      return receipt.quests.length || receipt.grants.length ? receipt : undefined;
+      return receipt.quests.length || receipt.grants.length || receipt.limit ? receipt : undefined;
     }));
     const result = settlement.current;
     if (result) {

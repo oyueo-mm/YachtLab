@@ -14,7 +14,8 @@ import {
 import { Icon, type IconName } from "./icons";
 import { fromLocalInput, num, relative, toLocalInput, ZONE_LABEL, dateTime, type Zone } from "./format";
 import { STATE_TEXT, type BlockState } from "./series";
-import { useZone } from "./prefs";
+import { usePrefs, useZone } from "./prefs";
+import { normalize, periodLabel, presetRange, PRESETS, type Period, type Preset } from "./period";
 
 const cx = (...c: unknown[]) => c.filter(Boolean).join(" ");
 export type Tone = "ok" | "warn" | "danger" | "info" | "neutral" | "accent";
@@ -141,10 +142,14 @@ export function Row({ children, wrap = true, className, justify }: { children: R
  * KPI tile. `value` null with a `state` shows the reason (미집계 · 집계 시작 전 · 표본 부족) instead of a number;
  * `primary` tiles are the page's headline numbers (bigger), the rest are secondary. `delta` only when comparable.
  */
-export function StatCard({ label, value, unit, hint, state, primary, delta, tone, icon }: { label: string; value: ReactNode; unit?: string; hint?: ReactNode; state?: BlockState; primary?: boolean; delta?: number | null; tone?: Tone; icon?: IconName }) {
+export function StatCard({ label, value, unit, hint, help, state, primary, delta, tone, icon, onOpen, openLabel }: {
+  label: string; value: ReactNode; unit?: string; hint?: ReactNode; help?: ReactNode; state?: BlockState; primary?: boolean; delta?: number | null; tone?: Tone; icon?: IconName;
+  /** ADMIN-5 (D-623): the tile opens its detail screen. */
+  onOpen?: () => void; openLabel?: string;
+}) {
   const missing = value === null || value === undefined || (state && state !== "ok");
-  return (
-    <div className={cx("ui-stat", primary && "ui-stat-primary", tone && `ui-stat-${tone}`)}>
+  const body = (
+    <>
       <div className="ui-stat-label">{icon && <Icon name={icon} size={15} />}<span>{label}</span></div>
       {missing ? (
         <div className="ui-stat-missing">{state === "loading" ? <Skeleton w={80} h={24} /> : STATE_TEXT[state && state !== "ok" && state !== "error" ? state : "unsupported"]}</div>
@@ -157,11 +162,55 @@ export function StatCard({ label, value, unit, hint, state, primary, delta, tone
           {hint && <span>{hint}</span>}
         </div>
       )}
+      {onOpen && <Icon name="chevronRight" size={16} className="ui-stat-go" />}
+    </>
+  );
+  const cls = cx("ui-stat", primary && "ui-stat-primary", tone && `ui-stat-${tone}`, onOpen && "ui-stat-link", help && "ui-stat-has-help");
+  return (
+    <div className={cls}>
+      {onOpen ? <button type="button" className="ui-stat-btn" onClick={onOpen} aria-label={openLabel ? `${label}: ${openLabel}` : undefined}>{body}</button> : body}
+      {help && <span className="ui-stat-help"><InfoTip label={`${label} 설명`}>{help}</InfoTip></span>}
     </div>
   );
 }
-export function StatGrid({ children, dense }: { children: ReactNode; dense?: boolean }) {
-  return <div className={cx("ui-stats", dense && "ui-stats-dense")}>{children}</div>;
+export function StatGrid({ children, dense, fill }: { children: ReactNode; dense?: boolean; fill?: boolean }) {
+  return <div className={cx("ui-stats", dense && "ui-stats-dense", fill && "ui-stats-fill")}>{children}</div>;
+}
+/**
+ * ADMIN-5 (D-623): metrics the server does not collect, as one compact line of chips (each with its reason on
+ * hover/focus) instead of full-size "미집계" tiles.
+ */
+export function MissingMetrics({ items, title = "미집계" }: { items: { label: string; reason: ReactNode }[]; title?: string }) {
+  if (!items.length) return null;
+  return (
+    <div className="ui-missing" role="note" aria-label={`${title} 지표`}>
+      <span className="ui-missing-title"><Icon name="info" size={14} />{title}</span>
+      {items.map((m) => <Tooltip key={m.label} content={m.reason}><button type="button" className="ui-missing-chip">{m.label}</button></Tooltip>)}
+    </div>
+  );
+}
+/**
+ * ADMIN-5 (D-624): a card the operator can fold. The open/closed state is a saved preference per `id`
+ * (non-sensitive), so a block that is not useful today stays folded across visits. `summary` shows while folded.
+ */
+export function CollapsibleCard({ id, title, description, summary, actions, children, defaultOpen = true }: { id: string; title: ReactNode; description?: ReactNode; summary?: ReactNode; actions?: ReactNode; children: ReactNode; defaultOpen?: boolean }) {
+  const prefs = usePrefs();
+  const saved = prefs.filters[`fold.${id}`];
+  const open = typeof saved === "boolean" ? saved : defaultOpen;
+  const bodyId = useId();
+  return (
+    <section className={cx("ui-card", "ui-fold", !open && "ui-fold-closed")}>
+      <header className="ui-card-head">
+        <button type="button" className="ui-fold-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => prefs.setFilter(`fold.${id}`, !open)}>
+          <Icon name={open ? "chevronDown" : "chevronRight"} size={16} />
+          <span><h2>{title}</h2>{description && open && <p>{description}</p>}</span>
+        </button>
+        {!open && summary && <div className="ui-fold-summary">{summary}</div>}
+        {open && actions && <div className="ui-card-actions">{actions}</div>}
+      </header>
+      {open && <div id={bodyId} className="ui-card-body">{children}</div>}
+    </section>
+  );
 }
 /** Label/value pairs (member summary, action preview, flag detail). */
 export function KeyValue({ items, cols = 2 }: { items: [ReactNode, ReactNode][]; cols?: 1 | 2 | 3 }) {
@@ -372,7 +421,33 @@ export function Segmented<V extends string | number>({ value, onChange, options,
     </div>
   );
 }
-/** The standard period filter (7/14/30/90 days). */
+/**
+ * ADMIN-5 common period (D-621): presets 오늘·어제·7·30·90일 or 직접(KST dates). One value shared by every data
+ * screen via `usePeriod()`. Native date inputs hold calendar dates, so no browser time zone is involved.
+ */
+export function PeriodPicker({ value, onChange }: { value: Period; onChange: (p: Period) => void }) {
+  const [draft, setDraft] = useState({ from: value.from, to: value.to });
+  useEffect(() => setDraft({ from: value.from, to: value.to }), [value.from, value.to]);
+  const pick = (p: Preset) => onChange(p === "custom" ? { preset: "custom", from: value.from, to: value.to } : presetRange(p));
+  const apply = (next: { from: string; to: string }) => {
+    setDraft(next);
+    const n = normalize(next.from, next.to);
+    if (n && (n.from !== value.from || n.to !== value.to || value.preset !== "custom")) onChange(n);
+  };
+  return (
+    <div className="ui-period">
+      <Segmented label="기간" value={value.preset} onChange={pick} options={PRESETS} />
+      {value.preset === "custom" ? (
+        <span className="ui-period-range">
+          <input type="date" className="ui-input" aria-label="시작일(KST)" value={draft.from} max={draft.to} onChange={(e) => apply({ ...draft, from: e.target.value })} />
+          <span aria-hidden>~</span>
+          <input type="date" className="ui-input" aria-label="종료일(KST)" value={draft.to} min={draft.from} onChange={(e) => apply({ ...draft, to: e.target.value })} />
+        </span>
+      ) : <span className="ui-period-label num" aria-live="polite">{periodLabel(value)}</span>}
+    </div>
+  );
+}
+/** The older per-screen period filter (7/14/30/90 days) — new screens use PeriodPicker. */
 export function PeriodFilter({ value, onChange, options = [7, 14, 30, 90] }: { value: number; onChange: (d: number) => void; options?: number[] }) {
   return <Segmented label="기간" value={value} onChange={onChange} options={options.map((d) => ({ value: d, label: `${d}일` }))} />;
 }
@@ -566,7 +641,7 @@ export function Tooltip({ content, children }: { content: ReactNode; children: R
   const only = Children.only(children) as ReactElement<Record<string, unknown>>;
   return (
     <span className="ui-tip-anchor" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
-      {cloneElement(only, { "aria-describedby": open ? id : undefined })}
+      {cloneElement(only, { "aria-describedby": open ? id : undefined, ...(only.props.className === "ui-infotip" ? { "aria-expanded": open } : {}) })}
       {open && <span role="tooltip" id={id} className="ui-tip">{content}</span>}
     </span>
   );

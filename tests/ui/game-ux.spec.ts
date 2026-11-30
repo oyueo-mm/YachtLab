@@ -1,7 +1,8 @@
 import { test, expect } from "@playwright/test";
-import { scoreCategory, startAI, startLocal, withMotion } from "./helpers";
+import { scoreCategory, startAI, startLocal, withMotion, dicePortrait } from "./helpers";
 
 test("모바일은 한 사람씩 보는 점수표에서 탭 한 번으로 기록한다", async ({ page }) => {
+  await dicePortrait(page); // MOBILE-3: checks the 주사위 크게 layout
   await page.setViewportSize({ width: 390, height: 790 });
   await page.goto("#play");
   const open = page.getByRole("button", { name: "점수판 열기" });
@@ -42,6 +43,7 @@ test("매우 어려움은 실제 Win DP v4-D Worker 정책으로 다음 차례�
 });
 
 test("로컬 모바일 점수표는 두 플레이어를 전환해 확인한다", async ({ page }) => {
+  await dicePortrait(page); // MOBILE-3: checks the 주사위 크게 layout
   await page.setViewportSize({ width: 375, height: 760 });
   await startLocal(page, { count: 2 });
   await expect(page.getByLabel("플레이어 1 이름")).toHaveCount(0); // names are set before the game
@@ -116,6 +118,7 @@ test("AI의 실제 굴림에도 같은 주사위 애니메이션이 나타난다
 });
 
 test("모바일에서는 중복 점수판을 없애고 상단 게임 도구를 한 줄로 정렬한다", async ({ page }) => {
+  await dicePortrait(page); // MOBILE-3: checks the 주사위 크게 layout
   await page.setViewportSize({ width: 390, height: 790 });
   await page.goto("#play");
   await expect(page.locator(".page-play .game-grid>.scoreboard")).toBeHidden();
@@ -134,6 +137,7 @@ test("모바일에서는 중복 점수판을 없애고 상단 게임 도구를 �
 });
 
 test("PC 게임 화면: 위쪽 점수 요약·라운드 칸 없이 오른쪽 점수판이 라운드·차례를 보여 주고, 휴대폰은 요약·라운드를 그대로 둔다", async ({ page }) => {
+  await dicePortrait(page); // MOBILE-3: checks the 주사위 크게 layout
   await page.setViewportSize({ width: 1366, height: 768 });
   await startAI(page, { algorithm: "Greedy" });
   await expect(page.locator(".score-summary")).toBeHidden();

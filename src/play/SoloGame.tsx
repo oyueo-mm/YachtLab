@@ -227,7 +227,7 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
             <SynergyFx dice={look.dice} board={look.board} level={Math.min(look.diceLv ?? 1, look.boardLv ?? 1)} host={boardRef} />
             <div className="board-top">
               <span className="turn-indicator"><i />{state.done ? "경기 종료" : "1인 플레이"}</span>
-              <span>굴림 <b>{state.rolls}</b> / 3</span>
+              <span><span className="board-round">라운드 {Math.min(12, state.round)}/12 · </span>굴림 <b>{state.rolls}</b> / 3</span>
             </div>
             <DiceArea key={record.current.metadata.id} state={state} colors={diceLookOf(look)} material={diceMaterialOf(look)} card={state.cards[0]} interactive={canAct} animate={active} rollEvent={rollEvent} onToggle={toggle} onOrder={(ids) => act({ type: "order", ids })} />
             <div className="roll-area">

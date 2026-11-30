@@ -1,0 +1,87 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "MOBILE-3",
+  "goal": "NEXT-4 TRACK A: 모바일 세로 경기 화면 전면 재설계. 점수판 전체(12칸+보너스+총점)와 주사위를 한 화면에, 굴리기·빠른 기록은 엄지 영역 고정, 점수 기록 1탭. 1~2인(1인·AI·로컬 2인·온라인 1:1·관전). 3인 이상은 MULTI-UX",
+  "cycle": "NEXT-4",
+  "track": "MOBILE",
+  "status": "review",
+  "thread": "Redesign mobile portrait game screen",
+  "branch": "claude/project-thread-lt75b9",
+  "prs": [],
+  "head": "bcc3628",
+  "last_success_step": "PR 생성, 독립 검증 요청",
+  "tests": [
+    {
+      "name": "tests/ui/portrait-sheet.spec.ts (14: 6개 폰 크기, 1탭 기록, 로컬 2인, 1인, 설정 전환, 이전 값, 회전, 태블릿, 요트)",
+      "result": "pass",
+      "sha": "e4a7ead",
+      "note": "mobile+desktop 프로젝트"
+    },
+    {
+      "name": "관련 UI 14개 파일(mobile-play·zero-picks·game-shell·game-ux·responsive·redesign·a2-solo·landscape·landscape-mobile2·ui1·multi·effects·game-fx·onboarding)+game-flow",
+      "result": "pass",
+      "sha": "e4a7ead",
+      "note": "남은 실패 onboarding:17·redesign:4·game-flow:502는 main(b0aa68e) 로컬 dev 서버에서도 동일 실패(환경)"
+    },
+    {
+      "name": "npm test (vitest)",
+      "result": "pass",
+      "sha": "e4a7ead",
+      "note": "1535 중 1532 통과, 3 skipped"
+    },
+    {
+      "name": "npm run build",
+      "result": "pass",
+      "sha": "e4a7ead"
+    },
+    {
+      "name": "실기기",
+      "result": "not_run",
+      "note": "클라우드 환경에 실기기 없음"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "CI ci-result",
+    "독립 검증(NEXT-2 화면 PR 독립 검증 스레드)",
+    "병합(병합 전담 스레드)·Pages 배포",
+    "실기기 확인"
+  ],
+  "decisions": [
+    {
+      "what": "세로 기본 배치를 '점수판 함께'로 바꾸고 설정은 점수판 함께/주사위 크게 2개. 컴팩트는 흡수해 삭제, 저장값 basic·compact는 새 기본으로 읽음",
+      "why": "컴팩트는 점수판 시작만 올린 부분 해결(12칸 동시 확인 불가). 같은 목적 설정 중복 금지. 이전 배치는 선호·실기기 문제 대비 대안으로 유지",
+      "ref": "D-506"
+    },
+    {
+      "what": "분할 점수판(상단+보너스|하단+총점)을 위에, 보드가 화면 바닥까지 채우고 3D 트레이는 남는 높이(최소 150px, 짧은 화면 96px). 굴리기·빠른 기록은 아래 고정",
+      "why": "가로 분할 점수판(D-360) 재사용으로 14행이 약 270~320px. 굴리기는 굴림당 최대 3회+킵 탭이 많아 엄지 영역이 이득, 점수 기록은 턴당 1회. 점수판 높이가 턴·주사위와 무관해 버튼 이동 0",
+      "ref": "D-507"
+    },
+    {
+      "what": "점수 요약 줄·점수 기록 버튼·첫 판 안내 제거(점수판 머리글·총점 행·보드 윗줄 '차례·라운드·굴림'으로 통합), 도구 줄은 보드 아래, AI 안내 문구는 트레이 위 겹침",
+      "why": "점수판이 항상 보여 중복. AI 안내가 흐름에 있으면 AI 차례에 굴리기 버튼이 밀림(테스트로 확인 후 수정)",
+      "ref": "D-508"
+    },
+    {
+      "what": "점수 열 폭 42px(≥380), 38px(<380), 36px(<340). 2인 점수판은 340px 미만에서 족보 도움말 아이콘 숨김. 범위는 폰 세로(≤760px)·1~2인, 태블릿·가로·3인 이상 불변. 가로 분할 규칙은 가로 미디어 쿼리 밖으로 꺼내지 않고 portrait.css에 복제",
+      "why": "'스몰 스트레이트'가 2줄 안에 들어가는 최소 폭. 가로 규칙의 미디어 쿼리를 넓히면 '주사위 크게'·1인 화면이 2열 격자로 깨져(측정으로 확인) 복제가 안전",
+      "ref": "D-509"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "NEXT-4 TRACK A (OWNER 지시문 2026-11-30 05:41Z, D-149·D-220 위임)",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "CI ci-result",
+    "독립 검증 반영"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-30T06:42:12Z"
+}
