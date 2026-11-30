@@ -8,10 +8,11 @@
   "thread": "Track the master roadmap in the repo",
   "branch": "claude/project-thread-uz6mri",
   "prs": [
-    264
+    264,
+    273
   ],
   "head": null,
-  "last_success_step": "OWNER 추가 결정(BRAND-1·처리방침 선공개·아동 계정·DAILY_SECRET 확인) 로드맵 반영",
+  "last_success_step": "ADDENDUM-1·BAL-HYBRID·공식 문의 이메일 반영",
   "tests": [
     {
       "name": "node scripts/context/task-state.mjs check",
@@ -42,6 +43,10 @@
     {
       "what": "BRAND-1을 DOMAIN-1의 선행 작업으로, 보호자 동의·아동 제한 계정을 GUARDIAN-1 장기 후보(P3)로 추가",
       "why": "OWNER 결정 2026-11-30 07:07 UTC"
+    },
+    {
+      "what": "ADDENDUM-1을 §11로 추가(BUG-OFFLINE-PROGRESS·ANALYTICS-1/2·ADMIN-5~7·OFFLINE-ACHIEVE·BAL-HYBRID·BAL-REFUND), ANALYTICS-1 1단계를 기존 통계 정확성(P0)으로 재정의, D-600~D-639 예약",
+      "why": "OWNER 결정 2026-11-30 07:15 UTC, 총괄 배정 범위(충돌 없음 확인)"
     }
   ],
   "approvals": [
@@ -58,5 +63,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T07:08:08Z"
+  "updated_at": "2026-11-30T07:17:10Z"
 }
