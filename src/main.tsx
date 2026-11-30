@@ -19,7 +19,6 @@ import "./onboarding.css";
 import "./table-v4.css";
 import "./mobile-2026-11.css";
 import "./mobile-a4.css";
-import "./mobile-compact.css";
 import "./ui/ui1-common.css";
 // NEXT-2 FX-2: in-match emote / chat sizes and the Lv.2–3 bubble and nickname effects.
 import "./cosmetics-fx2.css";
@@ -31,11 +30,15 @@ import "./ui/landscape.css";
 import "./ui/landscape-sheet.css";
 import "./ui/landscape-shell.css";
 import "./ui/landscape-pages.css";
+import "./ui/portrait.css";
 // MULTI-UX: the 3+ seat table (scoped to .online-multi / .multi-local-game); last so it wins over the older layers.
 import "./play/multi-table.css";
 import { captureAttribution } from "./analytics/attribution";
 import { registerVisit } from "./play/tutorial-progress";
 import { watchInstall } from "./pwa/install";
+import { setOptOutSource, startPlayStats } from "./analytics/play-stats";
+import { getSettings } from "./settings";
+import { onlineServerUrl, serverFeatures } from "./online/client";
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { updateViaCache: "none" }).catch(() => undefined);
@@ -47,6 +50,12 @@ watchInstall();
 registerVisit();
 // Campaign links: remember first/latest utm_* on this device and tidy the address bar (D-065).
 captureAttribution();
+// ANALYTICS-2 (D-614): anonymous counters, only while the server's PLAY_STATS flag is on and the player has not opted out.
+setOptOutSource(() => !getSettings().usageStats);
+{
+  const statsServer = onlineServerUrl();
+  if (statsServer) void serverFeatures(statsServer).then((f) => startPlayStats(statsServer, f.playStats === true), () => startPlayStats(statsServer, false));
+}
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <App />

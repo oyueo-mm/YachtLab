@@ -4,4 +4,4 @@
 
 @AGENTS.md
 
-빠른 진입: [CONTEXT.md](CONTEXT.md) → [STATUS](docs/context/STATUS.md) → [POLICIES](docs/context/POLICIES.md) → [LESSONS](docs/context/LESSONS.md). 이어받는 작업은 `node scripts/context/task-state.mjs remote`.
+빠른 진입: [CONTEXT.md](CONTEXT.md) → [STATUS](docs/context/STATUS.md) → [POLICIES](docs/context/POLICIES.md) → [LESSONS](docs/context/LESSONS.md). AI 모델·Effort 배정과 사용량 규칙은 AGENTS.md §7과 [AI-RESOURCE-POLICY](docs/operations/AI-RESOURCE-POLICY.md)를 **반드시** 따른다(기본 Sonnet, 작업 기록 `model_assignment` 확인). 이어받는 작업은 `node scripts/context/task-state.mjs remote`. 개발 생산성·지속적 배포(검증 완료 즉시 병합, 위험도별 검증, 통합 PR은 예외)는 AGENTS.md §8과 [DEVELOPMENT-DELIVERY-POLICY](docs/operations/DEVELOPMENT-DELIVERY-POLICY.md)(DEVOPS-5)를 **반드시** 따르고, 시작·재개는 `task-state.mjs resume <ID>`로 §7·§8을 함께 복원한다.

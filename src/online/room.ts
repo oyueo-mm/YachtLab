@@ -32,7 +32,7 @@ import { allowSocial, canSend, newSocialBucket, socialRetryMs, type SocialBucket
 import { NICKNAME_MAX_GRAPHEMES, graphemes, validateNickname } from "../identity/nickname";
 import { RULES_ID, type MatchRecord } from "../identity/records";
 import { GUEST_LOOK, sanitizeLook, sendableIds, type PublicLook } from "../economy/live/catalog";
-import { matchStats } from "../economy/live/rewards";
+import { guestTag, matchStats } from "../economy/live/rewards";
 import { SERVER_AI_LEVEL, serverAiMove } from "./server-ai";
 import type { MatchKind } from "../economy/live/config";
 
@@ -1291,12 +1291,26 @@ export class OnlineRoom {
           opponent:
             this.record.ai?.playerId === other.playerId
               ? { name: other.name, kind: "ai", score: totals[other.playerId] ?? 0, aiLevel: this.record.ai.level }
-              : { name: others.length > 1 ? `${other.name} 외 ${others.length - 1}명` : other.name, kind: ids[other.playerId] ? "member" : "guest", score: totals[other.playerId] ?? 0, ...(ids[other.playerId] && others.length === 1 ? { userId: ids[other.playerId].userId } : {}), ...(!ids[p.playerId] && !ids[other.playerId] && guestIds[other.playerId] && others.length === 1 ? { guestId: guestIds[other.playerId] } : {}) },
+              : { name: others.length > 1 ? `${other.name} 외 ${others.length - 1}명` : other.name, kind: ids[other.playerId] ? "member" : "guest", score: totals[other.playerId] ?? 0, ...(ids[other.playerId] && others.length === 1 ? { userId: ids[other.playerId].userId } : {}), ...(!ids[p.playerId] && !ids[other.playerId] && guestIds[other.playerId] && others.length === 1 ? { guestId: guestIds[other.playerId] } : {}), ...(ids[p.playerId] && !ids[other.playerId] && guestIds[other.playerId] && others.length === 1 ? { guestTag: guestTag(guestIds[other.playerId]) } : {}) },
           ...(this.record.ai ? { aiLevel: this.record.ai.level } : {}),
           kind: this.kind,
           stats: matchStats(state.log, p.playerId, others.length === 1 ? other.playerId : null, state.winners),
           ...(review ? { review } : {}),
-          ...(state.players.length > 2 ? { field: { players: state.players.length, rank, mode: state.mode === "simultaneous" ? "simultaneous" : "turns" } } : {}),
+          ...(state.players.length > 2
+            ? { field: { players: state.players.length, rank, mode: state.mode === "simultaneous" ? "simultaneous" : "turns", co: {
+                users: others.flatMap((q) => (ids[q.playerId] ? [ids[q.playerId].userId] : [])),
+                guests: others.flatMap((q) => (!ids[q.playerId] && guestIds[q.playerId] ? [guestTag(guestIds[q.playerId])] : [])),
+                anon: others.filter((q) => !ids[q.playerId] && !guestIds[q.playerId]).length,
+                completed: (() => {
+                  const done = others.filter((q) => Object.keys(q.card).length >= 12);
+                  return {
+                    users: done.flatMap((q) => (ids[q.playerId] ? [ids[q.playerId].userId] : [])),
+                    guests: done.flatMap((q) => (!ids[q.playerId] && guestIds[q.playerId] ? [guestTag(guestIds[q.playerId])] : [])),
+                    anon: done.filter((q) => !ids[q.playerId] && !guestIds[q.playerId]).length,
+                  };
+                })(),
+              } } }
+            : {}),
         },
       });
     }

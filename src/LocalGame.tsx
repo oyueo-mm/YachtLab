@@ -40,6 +40,8 @@ import { diceLookOf, diceMaterialOf, useBoardTheme } from "./play/Looks";
 import { onlineServerUrl } from "./online/client";
 import { leaveNote, leaveTicket, noTicketOutcome, offlineRewardsOn, outcomeText, peekTicket, submitOfflineGame, takeTicket, type HeldTicket, type OfflineOutcome } from "./offline/rewards";
 import { useTicketLifecycle } from "./offline/use-ticket";
+import { trackFinish } from "./analytics/play-stats";
+import { usePlayStats } from "./analytics/use-play-stats";
 
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const asPlayers = (names: string[]) => names.map((name) => ({ type: "human" as const, name }));
@@ -93,6 +95,8 @@ export default function LocalGame({
   const inProgress = state.actions > 0 && !state.done;
   useEffect(() => onProgress?.(inProgress), [inProgress]);
   useEffect(() => () => onProgress?.(false), []);
+  const statInfo = { mode: "local" as const, players: state.cards.length };
+  usePlayStats(statInfo, inProgress, state.done);
 
   useEffect(() => {
     const rail = railRef.current;
@@ -122,6 +126,8 @@ export default function LocalGame({
           players: names.map((name, i) => ({ name: name.slice(0, 80) || `플레이어 ${i + 1}`, score: totals[i] ?? 0 })),
           winners: totals.flatMap((t, i) => (t === Math.max(...totals) ? [i] : [])),
         });
+        // ANALYTICS-2: anonymous counters only (no-op while statistics are off); one shared device, so no win/loss
+        trackFinish({ ...statInfo, outcome: "-", startedAt: Date.parse(next.metadata.createdAt) || Date.now(), cards: next.finalState.cards, scores: totals, rolls: next.actions.filter((a) => a.type === "roll").length });
         const held = ticket.current;
         ticket.current = null;
         if (held) {
@@ -228,7 +234,7 @@ export default function LocalGame({
               ))}
             </div>
           )}
-          <section className={"game-board throw-tray " + (state.rolls === 0 ? "multi-dice-ready" : "") + (canAct && nearYacht(state.dice, state.rolls, state.cards[state.player]) ? " yacht-near" : "") + theme.className} style={theme.style} ref={boardRef} aria-label="사람 vs 사람 게임 보드" {...gesture}>
+          <section className={"game-board throw-tray " + (showGuide ? "first-game " : "") + (state.rolls === 0 ? "multi-dice-ready" : "") + (canAct && nearYacht(state.dice, state.rolls, state.cards[state.player]) ? " yacht-near" : "") + theme.className} style={theme.style} ref={boardRef} aria-label="사람 vs 사람 게임 보드" {...gesture}>
             <Celebrate value={celebration} />
             <ZeroScoreToast notice={zeroNotice} onDone={clearZero} />
             <BonusMoments scope={String(state.seed)} players={state.cards.map((c, i) => ({ id: "s" + i, name: names[i], card: c, mine: false, look }))} />

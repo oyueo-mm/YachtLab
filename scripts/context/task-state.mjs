@@ -8,7 +8,9 @@
  *
  *   node scripts/context/task-state.mjs check [dir]          validate every record (CI, no network)
  *   node scripts/context/task-state.mjs list [dir]           table of records on the current checkout
+ *   node scripts/context/task-state.mjs models [dir]         model/effort assignment counts (DEVOPS-4, estimate)
  *   node scripts/context/task-state.mjs remote [--json]      records on every origin branch (needs `git fetch`)
+ *   node scripts/context/task-state.mjs resume <ID> [--json] start/resume checklist for one task (DEVOPS-4 model + DEVOPS-5 delivery)
  *
  * The remote view reports, per task: the newest record across branches, whether the recorded HEAD is still
  * on the branch, how many commits landed after the record was written, and duplicate active claims.
@@ -24,6 +26,17 @@ export const STATUSES = ["planned", "in_progress", "blocked", "review", "done", 
 export const ACTIVE = new Set(["planned", "in_progress", "blocked", "review"]);
 export const APPROVAL_STATES = ["not_needed", "pending", "approved", "rejected"];
 export const TEST_RESULTS = ["pass", "fail", "skipped", "not_run"];
+export const MODEL_TIERS = ["opus-high", "opus-xhigh", "opus-medium", "sonnet-medium", "sonnet-low", "haiku-low"];
+export const MODEL_VERIFIED = ["confirmed", "unverifiable", "mismatch"];
+export const USAGE_STATES = ["ok", "warning", "limit", "unknown"];
+export const RISK_LEVELS = ["low", "medium", "high"];
+// DEVOPS-5 (optional, compatible with v1): delivery record. See docs/operations/DEVELOPMENT-DELIVERY-POLICY.md.
+export const PRIORITIES = ["P0", "P1", "P2", "P3"];
+export const VERIFY_STATES = ["not_needed", "pending", "passed", "failed"];
+export const MERGE_STATES = ["not_applicable", "waiting", "ready", "auto_merge", "merged"];
+export const DEPLOY_PATHS = ["none", "pages", "worker-auto", "worker-manual"];
+export const DEPLOY_STATES = ["not_applicable", "pending", "blocked", "deployed"];
+export const LIVE_CHECKS = ["not_applicable", "not_run", "pass", "fail"];
 const ID = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*$/;
 const SHA = /^[0-9a-f]{7,40}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z$/;
@@ -67,9 +80,77 @@ export function validate(record, file = null, now = Date.now()) {
   if (r.status === "done" && Array.isArray(r.remaining) && r.remaining.length) p.push('status "done" but remaining is not empty');
   if (r.status === "blocked" && !(Array.isArray(r.approvals) && r.approvals.some((a) => a?.state === "pending")) && !isStr(r.blocked_by))
     p.push('status "blocked" needs blocked_by or a pending approval');
+  // DEVOPS-4 (optional, compatible with v1): model assignment record. See docs/operations/AI-RESOURCE-POLICY.md.
+  if (r.model_assignment !== undefined) {
+    const a = r.model_assignment;
+    if (!a || typeof a !== "object" || Array.isArray(a)) p.push("model_assignment must be an object");
+    else {
+      if (!MODEL_TIERS.includes(a.tier)) p.push(`model_assignment.tier must be one of ${MODEL_TIERS.join(", ")}`);
+      if (!isStr(a.model)) p.push("model_assignment.model is required (e.g. claude-sonnet-5-5)");
+      if (!isStr(a.effort)) p.push("model_assignment.effort is required");
+      if (!isStr(a.rationale)) p.push("model_assignment.rationale is required");
+      if (!MODEL_VERIFIED.includes(a.verified)) p.push(`model_assignment.verified must be one of ${MODEL_VERIFIED.join(", ")}`);
+      if (a.risk !== undefined && !RISK_LEVELS.includes(a.risk)) p.push(`model_assignment.risk must be one of ${RISK_LEVELS.join(", ")}`);
+      if (a.usage_state !== undefined && !USAGE_STATES.includes(a.usage_state)) p.push(`model_assignment.usage_state must be one of ${USAGE_STATES.join(", ")}`);
+      if (a.escalations !== undefined && (!Array.isArray(a.escalations) || !a.escalations.every((e) => e && isStr(e.from) && isStr(e.to) && isStr(e.why)))) p.push("model_assignment.escalations needs {from, to, why}");
+    }
+  }
+  if (r.delivery !== undefined) validateDelivery(r.delivery, p);
   const text = JSON.stringify(r);
   for (const re of PRIVATE) if (re.test(text)) { p.push(`looks like private material (${re.source.slice(0, 24)}…): records are public`); break; }
   return p;
+}
+
+/** DEVOPS-5 delivery record: priority, risk, verification, merge, deploy, integration reason, checkpoint. */
+function validateDelivery(d, p) {
+  if (!d || typeof d !== "object" || Array.isArray(d)) return void p.push("delivery must be an object");
+  if (!PRIORITIES.includes(d.priority)) p.push(`delivery.priority must be one of ${PRIORITIES.join(", ")}`);
+  if (!RISK_LEVELS.includes(d.risk)) p.push(`delivery.risk must be one of ${RISK_LEVELS.join(", ")}`);
+  const v = d.verification;
+  if (!v || !VERIFY_STATES.includes(v.status) || !isStr(v.scope)) p.push(`delivery.verification needs scope and status (${VERIFY_STATES.join("|")})`);
+  else {
+    if (v.sha != null && !SHA.test(v.sha)) p.push("delivery.verification.sha must be a commit SHA");
+    if (v.status === "passed" && !v.sha) p.push("delivery.verification.sha is required when status is passed (a result counts for one commit only)");
+    if (d.risk && d.risk !== "low" && v.status === "not_needed") p.push("delivery.verification cannot be not_needed for medium/high risk");
+  }
+  const m = d.merge;
+  if (!m || !MERGE_STATES.includes(m.state)) p.push(`delivery.merge.state must be one of ${MERGE_STATES.join(", ")}`);
+  else {
+    if (m.state === "waiting" && !isStr(m.blocked_by)) p.push("delivery.merge.blocked_by is required while merge is waiting (record the concrete blocker)");
+    if (m.since != null && !ISO.test(m.since)) p.push("delivery.merge.since must be an ISO UTC time");
+  }
+  const dp = d.deploy;
+  if (!dp || !DEPLOY_PATHS.includes(dp.path) || !DEPLOY_STATES.includes(dp.state)) p.push("delivery.deploy needs path and state");
+  else {
+    if (dp.state === "blocked" && !isStr(dp.blocked_by)) p.push("delivery.deploy.blocked_by is required while deploy is blocked");
+    if (dp.live_check !== undefined && !LIVE_CHECKS.includes(dp.live_check)) p.push(`delivery.deploy.live_check must be one of ${LIVE_CHECKS.join(", ")}`);
+    if (dp.live_check === "pass" && dp.state !== "deployed") p.push("delivery.deploy.live_check cannot pass before the deploy succeeded (deploy and live check are recorded separately)");
+  }
+  const i = d.integration;
+  if (i !== undefined && (!i || typeof i.bundled !== "boolean" || (i.bundled && !isStr(i.reason)))) p.push("delivery.integration needs bundled and, when bundled, the reason (D-672)");
+  if (d.checkpoint !== undefined && !isStr(d.checkpoint)) p.push("delivery.checkpoint must be a non-empty string");
+}
+
+/**
+ * Start/resume checklist for one task (DEVOPS-4 model restore + DEVOPS-5 delivery restore in one step).
+ * Pure: returns { items: [{key, value, missing}], missing: [...] }.
+ */
+export function resumeChecklist(record, all = []) {
+  const r = record, a = r.model_assignment, d = r.delivery;
+  const dep = (r.depends_on ?? []).map((id) => `${id}:${all.find((x) => x.id === id)?.status ?? "unknown"}`);
+  const items = [
+    ["작업 ID·우선순위", `${r.id} ${d?.priority ?? ""}`.trim(), !d?.priority],
+    ["선행 작업", dep.join(", ") || "없음", false],
+    ["실제 변경 위험도", d?.risk ?? a?.risk ?? "", !(d?.risk ?? a?.risk)],
+    ["모델·Effort(DEVOPS-4)", a ? `${a.model} ${a.effort} (${a.tier}, ${a.verified})` : "", !a],
+    ["검증 범위", d?.verification ? `${d.verification.scope} → ${d.verification.status}${d.verification.sha ? ` @${d.verification.sha.slice(0, 7)}` : ""}` : "", !d?.verification],
+    ["병합 조건·상태", d?.merge ? `${d.merge.state}${d.merge.blocked_by ? ` — ${d.merge.blocked_by}` : ""}` : "", !d?.merge],
+    ["자동·수동 배포", d?.deploy ? `${d.deploy.path} ${d.deploy.state}${d.deploy.blocked_by ? ` — ${d.deploy.blocked_by}` : ""} / 실서비스 검사 ${d.deploy.live_check ?? "미기록"}` : "", !d?.deploy],
+    ["현재 차단 요소", r.blocked_by ?? d?.merge?.blocked_by ?? d?.deploy?.blocked_by ?? "없음", false],
+    ["마지막 체크포인트", d?.checkpoint ?? r.last_success_step ?? "", !(d?.checkpoint ?? r.last_success_step)],
+    ["다음 단계", r.next_steps?.[0] ?? "", !r.next_steps?.length],
+  ].map(([key, value, missing]) => ({ key, value, missing }));
+  return { id: r.id, status: r.status, items, missing: items.filter((i) => i.missing).map((i) => i.key) };
 }
 
 export function readDir(dir) {
@@ -144,6 +225,14 @@ export function collectRemote(cwd = process.cwd(), remote = "origin") {
   return sources;
 }
 
+/** Counts model assignments over records (estimate from records, not measured usage). */
+export function modelStats(records) {
+  const withA = records.filter((r) => r?.model_assignment);
+  const by = (k) => withA.reduce((m, r) => ((m[r.model_assignment[k]] = (m[r.model_assignment[k]] ?? 0) + 1), m), {});
+  const escalated = withA.filter((r) => r.model_assignment.escalations?.length).length;
+  return { tasks: records.length, with_assignment: withA.length, by_tier: by("tier"), by_effort: by("effort"), by_verified: by("verified"), escalated, escalation_rate: withA.length ? +(escalated / withA.length).toFixed(3) : null };
+}
+
 function table(rows) {
   const head = "| 작업 | 상태 | 브랜치 | PR | HEAD | 갱신 | 다음 단계 |\n|---|---|---|---|---|---|---|";
   const esc = (s) => String(s ?? "").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
@@ -161,9 +250,24 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   } else if (cmd === "list") {
     const rows = readDir(dir).filter((e) => e.record).map(({ record: r }) => ({ ...r, next: r.next_steps?.[0] ?? "" }));
     console.log(table(rows));
+  } else if (cmd === "models") {
+    console.log(JSON.stringify(modelStats(readDir(dir).filter((e) => e.record).map((e) => e.record)), null, 2));
+  } else if (cmd === "resume") {
+    const id = rest.find((a) => !a.startsWith("--"));
+    const all = readDir(TASK_DIR).filter((e) => e.record).map((e) => e.record);
+    const rec = all.find((x) => x.id === id);
+    if (!rec) { console.error(`no record ${id} in ${TASK_DIR} (checked out branch). Use \`remote\` to find it on another branch.`); process.exit(1); }
+    const out = resumeChecklist(rec, all);
+    if (rest.includes("--json")) console.log(JSON.stringify(out, null, 2));
+    else {
+      console.log(`# ${out.id} (${out.status}) — 시작·재개 확인 (AGENTS.md §7·§8)`);
+      for (const i of out.items) console.log(`${i.missing ? "✗" : "✓"} ${i.key}: ${i.value || "미기록"}`);
+      console.log(out.missing.length ? `\n채울 항목: ${out.missing.join(", ")}. 실제 실행 모델은 get_session으로 확인한다.` : "\n모두 기록됨. 실제 실행 모델은 get_session으로 확인한다.");
+      console.log("정책: docs/operations/DEVELOPMENT-DELIVERY-POLICY.md · docs/operations/AI-RESOURCE-POLICY.md");
+    }
   } else if (cmd === "remote") {
     const view = mergeView(collectRemote());
     if (rest.includes("--json")) console.log(JSON.stringify(view, null, 2));
     else { console.log(table(view.tasks)); if (view.warnings.length) console.log("\n경고:\n- " + view.warnings.join("\n- ")); }
-  } else { console.error("usage: task-state.mjs check|list|remote [dir] [--json]"); process.exit(2); }
+  } else { console.error("usage: task-state.mjs check|list|models|resume <ID>|remote [dir] [--json]"); process.exit(2); }
 }

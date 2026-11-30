@@ -21,7 +21,13 @@
 
 > CONTEXT.md에 쌓여 있던 기능별 진입 안내를 그대로 옮겼다(2026-11-28, NEXT1-CONTEXT). 최신 항목이 위에 있다.
 
+> **출시 법률·운영 정책(LEGAL-1, 2026-11-30)** → [LEGAL-1-REQUIREMENTS](../legal/LEGAL-1-REQUIREMENTS.md) · [정책 초안](../legal/drafts/README.md) (D-555~D-559). 의무·조건부 의무·권장·전문가 확인 구분, 수익화 게이트. 처리방침은 미공개(OWNER 결정 P1~P4 대기).
+
+> **오프라인·게스트 이용 통계(ANALYTICS-2, 2026-11-30, 꺼짐)** → [ANALYTICS-2-PLAY-STATS](../analytics/ANALYTICS-2-PLAY-STATS.md) (D-610~D-620). 기기에서 합계로만 접어 보내는 클라이언트 보고 통계, 식별자 없음, 90일 보관, 활성화는 LEGAL-1·OWNER 승인 후.
+
 > **모바일 공통 레이아웃 기반·가로 모드(MOBILE-LAND, 2026-11-29)** → [MOBILE-LAYOUT](../ui/MOBILE-LAYOUT.md) (D-249~D-251). 브레이크포인트·안전 여백·높이 토큰, 회전 시 다시 마운트 금지.
+
+> **모바일 세로 경기 화면(MOBILE-3, 2026-11-30)** → [MOBILE-PORTRAIT-OPTIONS §5](./MOBILE-PORTRAIT-OPTIONS.md) (D-506~D-509). 기본 "점수판 함께": 분할 점수판+보드 바닥 고정, 1~2인만(3인 이상은 MULTI-UX). 스타일 `src/ui/portrait.css`.
 
 > **관리자 페이지·사용자 제안·운영 보상(ADMIN-1/FEEDBACK-1, 2026-11-28)** → [ADMIN-FEEDBACK](../admin/ADMIN-FEEDBACK.md) (D-107~D-111). 쓰기·게시판 기본 꺼짐, SEC-1 검증 전 활성 금지.
 > **관리자 통계 정확성(ANALYTICS-1, 2026-11-30)** → [ANALYTICS-1-STATS-ACCURACY](../admin/ANALYTICS-1-STATS-ACCURACY.md) (D-605~D-609). 카운터 즉시 기록·KST 일 합산·원장 대조(소급)·누락 경로 수정.
@@ -30,6 +36,8 @@
 
 > **제품 방향·백로그·병렬 트랙·아이디어 보관(2026-11-28)** → [PRODUCT-PLAN](./PRODUCT-PLAN.md) · [PRODUCT-BACKLOG](./PRODUCT-BACKLOG.md) · [PARALLEL-PLAN](./PARALLEL-PLAN.md) · [IDEAS](./IDEAS.md). 게임 UI/UX 품질(UI-1): [UI-1 기록](./UI-1-GAME-UX-2026-11-28.md) (D-129, 임시).
 >
+> **독립 도메인·호스팅 이전(DOMAIN-1·INFRA-1, 2026-11-30, 조사·설계)** → [DOMAIN-INFRA-1](../operations/DOMAIN-INFRA-1.md) (D-550~D-554), 브랜드 비교 [BRAND-1](../operations/BRAND-1.md). 추천 yachtlab.app + Cloudflare Workers 정적 자산, 구매·이전은 OWNER 승인 대기.
+
 > **온라인 요트다이스 제품 개편** → [브랜드, 메뉴, 검색 및 배포 인수인계](./ONLINE-YACHT-PRODUCT.md).
 >
 > **주사위 재질·움직임 반응·사운드·미리보기 인터페이스(FX-1, 2026-11-28)**: 재질 11종(렌더러와 충돌음 공용 표), 둥근 모서리·음각 눈·반사, Lv.2 움직임 반응 발광, 라운드로빈 충돌음, 보드 Lv.1 재질, 재질 단계(저사양), 상점·경기 공용 `FxPreview` → [FX1-DICE-BOARD-SOUND](./FX1-DICE-BOARD-SOUND-2026-11-28.md), [UI-2 연동](./FX1-PREVIEW-INTEGRATION.md) (D-134~D-137 (임시 번호, INT-1 통합 시 최종 번호 부여)).
@@ -136,6 +144,7 @@
 - 연구용: [확률 탐색](../../src/research-guided-mcts.ts), [QR-DQN 파일럿](../../training/qr_dqn_choice.py)
 - 원래 연구 문서: [DP](../../training/dp/README.md), [경쟁형 v1](../COMPETITIVE-RESEARCH.md), [경쟁형 v2 및 연구 파일럿](../INTEGRATED-RESEARCH.md)
 - 실제 워크플로: [배포](../../.github/workflows/deploy.yml), [리그](../../.github/workflows/integrated-research.yml), [대규모 확증](../../.github/workflows/confirm-v2.yml)
+- AI 모델·Effort 배정·사용량 정책(DEVOPS-4): [AI-RESOURCE-POLICY](../operations/AI-RESOURCE-POLICY.md)
 
 ## 문서 정확성 규칙
 

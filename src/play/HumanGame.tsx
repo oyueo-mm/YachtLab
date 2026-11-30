@@ -28,6 +28,8 @@ import MobileScoreSheet, { MobileScoreButton } from "../MobileScoreSheet";
 import { saveReplay } from "../replay-storage";
 import { saveLocalRecord } from "../identity/local";
 import { session } from "../identity/account-client";
+import { trackFinish } from "../analytics/play-stats";
+import { usePlayStats } from "../analytics/use-play-stats";
 import { onlineServerUrl } from "../online/client";
 import { aiRecordNote, leaveNote, leaveTicket, noTicketOutcome, offlineRewardsOn, outcomeText, peekTicket, submitOfflineGame, takeTicket, type HeldTicket, type OfflineOutcome } from "../offline/rewards";
 import { useTicketLifecycle } from "../offline/use-ticket";
@@ -112,6 +114,8 @@ export default function HumanGame({
   const record = useRef(newReplay(state, seatPlayers(humanSeat), "요트 대국", 2));
   /** Start of the current game (for this device's match record). */
   const startedAt = useRef(Date.now());
+  const statTier = aiTier(algorithm);
+  const statInfo = { mode: "ai" as const, players: 2, ai: statTier ? aiTiers.indexOf(statTier) : null };
   const stateRef = useRef(state);
   stateRef.current = state;
   const [aiTurn, setAiTurn] = useState(0),
@@ -158,6 +162,8 @@ export default function HumanGame({
         opponent: { name: aiName, kind: "ai", score: theirs, aiLevel: isPublicLevel ? difficultyLabel(algorithm as Algorithm) : algorithm },
         aiLevel: isPublicLevel ? difficultyLabel(algorithm as Algorithm) : algorithm,
       });
+      // ANALYTICS-2: anonymous counters only (no-op while statistics are off)
+      trackFinish({ ...statInfo, outcome: mine > theirs ? "win" : mine < theirs ? "loss" : "draw", startedAt: startedAt.current, cards: [next.cards[humanSeat]], scores: [mine], rolls: updated.frames.filter((f) => f.action?.type === "roll").length });
       const held = ticket.current;
       ticket.current = null;
       if (held) {
@@ -204,6 +210,7 @@ export default function HumanGame({
   const inProgress = state.actions > 0 && !state.done;
   useEffect(() => onProgress?.(inProgress), [inProgress]);
   useEffect(() => () => onProgress?.(false), []);
+  usePlayStats(statInfo, inProgress, state.done);
   // Leaving the game: no record moment (or its timer) outlives this screen.
   useEffect(() => clearScoreFx, []);
   /** Same setup, brand-new game: new seed, new replay, seats re-drawn when the first player is random. */
@@ -309,7 +316,7 @@ export default function HumanGame({
             </div>
             <BonusChip card={state.cards[humanSeat]} />
           </div>
-          <section className={"game-board throw-tray" + (state.rolls === 0 ? " dice-ready" : "") + (can && nearYacht(state.dice, state.rolls, state.cards[humanSeat]) ? " yacht-near" : "") + theme.className} style={theme.style} ref={boardRef} aria-label="게임 보드" {...gesture}>
+          <section className={"game-board throw-tray" + (showGuide ? " first-game" : "") + (state.rolls === 0 ? " dice-ready" : "") + (can && nearYacht(state.dice, state.rolls, state.cards[humanSeat]) ? " yacht-near" : "") + theme.className} style={theme.style} ref={boardRef} aria-label="게임 보드" {...gesture}>
             <Celebrate value={celebration} />
             <ZeroScoreToast notice={zeroNotice} onDone={clearZero} />
             <BonusMoments scope={String(state.seed ?? 0)} players={state.cards.map((c, i) => ({ id: "s" + i, name: labels[i], card: c, mine: i === humanSeat, look: i === humanSeat ? look : null }))} />
@@ -321,7 +328,7 @@ export default function HumanGame({
                 {state.done ? "경기 종료" : mine ? "나의 차례" : "AI의 차례"}
               </span>
               <span>
-                굴림 <b>{state.rolls}</b> / 3
+                <span className="board-round">라운드 {Math.min(12, state.round)}/12 · </span>굴림 <b>{state.rolls}</b> / 3
               </span>
             </div>
             <DiceArea
@@ -347,6 +354,7 @@ export default function HumanGame({
                 {state.rolls === 0 ? "주사위 굴리기" : "다시 굴리기"}
                 <span>{3 - state.rolls}회 남음</span>
               </button>
+              <FirstTurnGuide rolls={state.rolls} active={showGuide && mine && !state.done} busy={rolling} />
               <p>{!showGuide && !state.done && mine && !rolling && state.rolls === 3 ? "점수 칸을 선택하세요" : ""}</p>
               <QuickPicks values={state.dice.map((d) => d.value)} card={state.cards[humanSeat]} rolls={state.rolls} canScore={can} onScore={recordScore} />
             </div>
@@ -384,7 +392,6 @@ export default function HumanGame({
             )}
           </section>
           <MobileScoreButton onClick={() => setMobileScoreOpen(true)} rolls={rolling ? 0 : state.rolls} canScore={can} yacht={yachtReady} />
-          <FirstTurnGuide rolls={state.rolls} active={showGuide && mine && !state.done} busy={rolling} />
           {mobileScoreOpen && (
             <MobileScoreSheet onClose={() => setMobileScoreOpen(false)}>
               <MobileQuickScore cards={state.cards} dice={state.dice} rolls={rolling ? 0 : state.rolls} current={state.player} labels={labels} canScore={can} onScore={recordScore} />

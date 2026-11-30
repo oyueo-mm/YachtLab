@@ -71,3 +71,15 @@ export function entries(o: Record<string, number> | null | undefined, sort: "lab
   const list = Object.entries(o).map(([label, value]) => ({ label, value }));
   return sort === "value" ? list.sort((a, b) => b.value - a.value) : list.sort((a, b) => a.label.localeCompare(b.label, "ko", { numeric: true }));
 }
+
+/**
+ * ADMIN-5 (D-624): drop leading "pre" days shared by every series so a window that is mostly 집계 전 does not draw a
+ * wide hatched band. Keeps at least `min` days (the band stays visible, just short) and reports how many were cut.
+ */
+export function trimPre(series: Point[][], min = 7): { series: Point[][]; cut: number } {
+  const n = series[0]?.length ?? 0;
+  let first = n;
+  for (const s of series) { const i = s.findIndex((p) => p.state !== "pre"); if (i >= 0) first = Math.min(first, i); }
+  const cut = Math.max(0, Math.min(first, n - min));
+  return { series: series.map((s) => s.slice(cut)), cut };
+}

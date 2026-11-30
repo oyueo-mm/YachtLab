@@ -12,7 +12,7 @@ import { OfflineTickets, submitOffline, type OfflineSubmission } from "./offline
 import type { OfflineDifficulty, OfflineMode } from "../../src/economy/live/offline";
 import { RewardGrants, type GrantRecord } from "./grants";
 import { RetentionStore, type DailyContentActivity } from "./retention";
-import type { RewardInput } from "../../src/economy/live/rewards";
+import { guestTag, type RewardInput } from "../../src/economy/live/rewards";
 import { ECONOMY } from "../../src/economy/live/config";
 import { itemById } from "../../src/economy/live/catalog";
 
@@ -50,6 +50,8 @@ import { handleDailyRoute, type DailyBoardApi, type DailyUserApi } from "./daily
 import { activityFor, reportCompletion, type DailyContentSink } from "./daily-activity";
 import { dailyAdminRoutes } from "./daily-admin";
 import { boardName, type BoardEntry, type Visibility } from "../../src/daily/ranking";
+import { FOLD_DELAY_MS, PURGE_EVERY_MS, PlayStatsCore, type StatsSql } from "./play-stats";
+import { STAT_LIMITS, type StatMetric } from "../../src/analytics/play-stats-contract";
 import { DAILY_RULES, closesAt, dayPhase, isDailyDate } from "../../src/daily/calendar";
 import type { PuzzleResult } from "../../src/daily/puzzles/types";
 
@@ -172,6 +174,10 @@ export interface Env extends ConfigVars {
   TEST_OIDC_ISSUER?: string;
   /** Local tests only: echoed by /healthz so a test talks to its own server process. */
   TEST_INSTANCE?: string;
+  /** ANALYTICS-2 (D-610~D-619): one global object — anonymous client-reported daily counters (worker/src/play-stats.ts). */
+  STATS?: DurableObjectNamespace<PlayStats>;
+  /** ANALYTICS-2: "on" accepts POST /api/stats and reports `playStats` in /api/features. Off (default) until LEGAL-1 + OWNER approval (D-614). */
+  PLAY_STATS?: string;
 }
 
 const MAX_BODY = 1024;
@@ -1446,6 +1452,13 @@ export class UserStore extends DurableObject<Env> implements UserApi {
   async seat(): Promise<{ nickname: string | null; look: PublicLook | null }> {
     return { nickname: this.store.profile()?.nickname ?? null, look: this.econ.look() };
   }
+  /** EA-1: tags of the guest keys linked to this account (absorbed wallet, imported device records). */
+  private ownGuestTags(): string[] {
+    const ids = new Set(this.store.guests());
+    const absorbed = this.econ.absorbedGuest();
+    if (absorbed) ids.add(absorbed);
+    return [...ids].map(guestTag);
+  }
   /** From a room: a server-verified result (idempotent by matchId). */
   async recordMatch(record: MatchRecord) {
     const p = this.store.profile();
@@ -1456,7 +1469,12 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     this.econSql().transaction(() => this.store.recordMatch(record, () => {
       if (!p || !this.economyOn) return undefined;
       this.welcome(now);
-      const input: RewardInput = { matchId: record.recordId, kind: record.kind ?? "friend", outcome: record.outcome, endReason: record.endReason, score: record.score, card: record.card, opponentUserId: record.opponent.userId, stats: record.stats, ...(record.field ? { field: { players: record.field.players, rank: record.field.rank } } : { opponentScore: record.opponent.score }), endedAt: record.endedAt };
+      // EA-1: a guest seat is capped by its key tag; one of this account's own linked guest keys is self-play
+      const tag = record.opponent.guestTag;
+      const own = this.ownGuestTags();
+      const co = record.field?.co;
+      const selfPlay = (!!tag && own.includes(tag)) || record.opponent.userId === p.userId || !!co?.guests.some((g) => own.includes(g)) || !!co?.users.includes(p.userId); // the second: a linked guest's own match forwarded to this account
+      const input: RewardInput = { matchId: record.recordId, kind: record.kind ?? "friend", outcome: record.outcome, endReason: record.endReason, score: record.score, card: record.card, opponentUserId: record.opponent.userId, ...(tag ? { opponentGuest: tag } : {}), ...(record.opponent.kind === "guest" && !record.field ? { vsGuest: true } : {}), ...(selfPlay ? { selfPlay } : {}), stats: record.stats, ...(record.field ? { field: { players: record.field.players, rank: record.field.rank }, ...(co ? { co } : {}) } : { opponentScore: record.opponent.score }), endedAt: record.endedAt };
       settlement.current = this.econ.applyMatch(p.userId, p.createdAt, input, now);
       const receipt = settlement.current.receipt;
       // C5-CORE: activity streak + weekly best streak, same transaction (server-verified records only)
@@ -1470,7 +1488,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
           settlement.retention = paid;
         }
       }
-      return receipt.quests.length || receipt.grants.length ? receipt : undefined;
+      return receipt.quests.length || receipt.grants.length || receipt.limit ? receipt : undefined;
     }));
     const result = settlement.current;
     if (result) {
@@ -1919,6 +1937,41 @@ export class SuggestionBoard extends DurableObject<Env> {
   }
 }
 
+/* --------------------------------------------------------------- play statistics --------------------------------------------------------------- */
+
+/**
+ * ANALYTICS-2 (D-610~D-619): anonymous client-reported daily counters, one object for the service
+ * (`idFromName("stats")`). Counters only — no account, guest, device or IP in any row (worker/src/play-stats.ts).
+ * A daily alarm deletes rows older than 90 days even when nothing is being sent.
+ */
+export class PlayStats extends DurableObject<Env> {
+  private core: PlayStatsCore;
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    const sql = ctx.storage.sql;
+    this.core = new PlayStatsCore({
+      exec: (q: string, ...p: unknown[]) => sql.exec(q, ...(p as SqlStorageValue[])) as unknown as { toArray(): never[] },
+      transaction: <T>(fn: () => T) => ctx.storage.transactionSync(fn),
+    } as StatsSql);
+    ctx.blockConcurrencyWhile(async () => this.core.init());
+  }
+  async ingest(batch: unknown, country: string | null, client: string) {
+    const result = this.core.ingest(batch, Date.now(), country, client);
+    if (result?.status === "counted" && (await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + FOLD_DELAY_MS);
+    return result;
+  }
+  async summary(from: string, to: string, metrics: StatMetric[] | null) {
+    return this.core.summary(from, to, metrics, Date.now());
+  }
+  /** Folds queued batches (and purges daily); keeps a daily alarm while anything is stored, so old rows age out unattended. */
+  async alarm() {
+    const now = Date.now();
+    while (this.core.fold(now).batches > 0);
+    this.core.purge(now);
+    if (this.core.hasData()) await this.ctx.storage.setAlarm(now + PURGE_EVERY_MS);
+  }
+}
+
 /* ------------------------------------------------------------------ hub ------------------------------------------------------------------ */
 
 /**
@@ -2232,6 +2285,9 @@ export default {
       // What this server offers (the page hides what is not available).
       if (url.pathname === "/api/features" && request.method === "GET")
         return json(200, { quickMatch: true, publicSpectate: true, signIn: !!auth, createSettings: true, defaultTurnTimeoutMs: config.turnTimeoutMs, backgroundMatch: true, activity: true, friendPublicSpectate: true, lobbyWatch: true, social: !!auth, socialV2: !!auth && env.SOCIAL_V2 === "on", serverAi: !!auth && env.SERVER_AI !== "off", economy: !!auth && env.ECONOMY === "on", daily: dailyOn,
+          // ANALYTICS-2 (D-614): anonymous counters for members and guests alike; off until LEGAL-1 + OWNER approval.
+          // Its own line so the release guard of the payout-flag line below stays untouched.
+          playStats: env.PLAY_STATS === "on" && !!env.STATS,
           // INT-1 entry flags (src/shell/entries.ts): every member feature is hidden unless its own variable is "on".
           retention: !!auth && env.ECONOMY === "on" && env.RETENTION === "on", guestWallet: !!auth && env.ECONOMY === "on" && env.GUEST_WALLET === "on", offlineRewards: !!auth && env.ECONOMY === "on" && env.OFFLINE_REWARDS === "on", feedback: !!auth && env.FEEDBACK_BOARD === "on", mailbox: !!auth && env.MAILBOX === "on", notices: env.NOTICES === "on" }, allowed, "public, max-age=60");
       if (url.pathname === "/api/activity" && request.method === "GET") {
@@ -2241,6 +2297,25 @@ export default {
         const ttl = config.activityCacheMs / 2;
         if (!isolateActivity || Date.now() - isolateActivity.at >= ttl) isolateActivity = { at: Date.now(), value: await hub().activity() };
         return json(200, isolateActivity.value, allowed, `public, max-age=${Math.max(1, Math.round(config.activityCacheMs / 1000))}`);
+      }
+      // ANALYTICS-2 (D-613~D-615): one batch of anonymous daily counters. No session, no guest key, no identifier is
+      // read or stored; the edge country is counted once per visit batch. Off = 404 STATS_OFF (the client clears its queue).
+      if (url.pathname === "/api/stats" && request.method === "POST") {
+        if (env.PLAY_STATS !== "on" || !env.STATS) return fail(404, "STATS_OFF", "통계 수집이 꺼져 있습니다.", allowed);
+        const statsClient = await clientKey(request);
+        if (isolateLimited("stats:" + statsClient, 6)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.", allowed);
+        let body: unknown;
+        try {
+          body = await readJsonObject(request, STAT_LIMITS.bodyBytes);
+        } catch {
+          return fail(400, "INVALID_STATS", "통계 형식이 올바르지 않습니다.", allowed);
+        }
+        const country = (request as unknown as { cf?: { country?: unknown } }).cf?.country;
+        const result = await env.STATS.get(env.STATS.idFromName("stats")).ingest(body, typeof country === "string" ? country : null, statsClient);
+        if (!result) return fail(400, "INVALID_STATS", "통계 형식이 올바르지 않습니다.", allowed);
+        // the object's global limits (per client and service-wide, memory only); the device keeps its batch and retries later
+        if (result.status === "limited") return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.", allowed);
+        return json(200, { ok: true, status: result.status }, allowed);
       }
       // Public spectating list: cheap, cached briefly; no tokens, no keys, no account ids in it.
       if (url.pathname === "/api/spectate/rooms" && request.method === "GET") {

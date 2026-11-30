@@ -76,12 +76,17 @@ async function playOut(clients: Client[]) {
     else await current.cmd({ type: "score", category: [...current.view!.legal!.scores].sort((x, y) => y.points - x.points)[0].category });
   }
 }
-/** Earn coins the way a player does: finished quick matches against guests (server-verified rewards). */
+/** Earn coins the way a player does: finished quick matches against rival members (server-verified rewards). */
+const rivals = new Map<number, string>();
 async function earn(session: string, target: number) {
   for (let i = 0; i < 60; i++) {
     const coins = (await call(session, "/api/me/economy")).body.snapshot.wallet.coins as number;
     if (coins >= target) return coins;
-    const [x, y] = await Promise.all([queue(session, "검증", 100 + i), queue(null, "손님" + i, 300 + i)]);
+    // EA-1: guest opponents are rewarded 5 times a day and the matchmaker pairs the same two members only once,
+    // so every earning match uses a new rival member
+    const rival = rivals.get(i) ?? (await fakeLogin(worker.url, idp, "verify-rival-" + i, ORIGIN, `10.7.${Math.floor(i / 200)}.${i % 200 + 1}`));
+    rivals.set(i, rival);
+    const [x, y] = await Promise.all([queue(session, "검증", 100 + i), queue(rival, "상대" + i, 300 + i)]);
     const cx = new Client(worker.url, x.code);
     const cy = new Client(worker.url, y.code);
     await cx.hello(x.token);

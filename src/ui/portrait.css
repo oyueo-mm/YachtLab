@@ -1,0 +1,601 @@
+/* ==========================================================================
+   MOBILE-3 (D-506~D-509): phone portrait game screen — "점수판 함께" (default).
+
+   Before (MOBILE-2 basic): the tray filled the screen and the score sheet lived behind a "점수 기록"
+   button (AI·local·online) or below the fold (1인 플레이, 3 rows visible at 390×844). Players switched
+   their phones to "desktop site" mostly to see the whole sheet next to the dice.
+
+   Here, on 1–2 player sheets:
+     - the sheet sits on top in two halves side by side (upper + bonus | lower + total; the same table,
+       row groups and rules as the landscape split sheet, src/ui/landscape-sheet.css), so all 12
+       categories, the bonus and both totals are on screen with the dice, and a score is one tap on
+       its cell (no sheet to open first);
+     - the board fills the rest of the screen down to the bottom edge, so the roll button and the
+       quick picks sit in the thumb zone and do not move between turns (the sheet height does not
+       depend on the dice or the turn); the 3D tray takes whatever height is left;
+     - the score strip, the "점수 기록" button and the first-turn hint are folded into the sheet header,
+       the total row and the board's top line (they repeated what the sheet now shows);
+     - secondary tools (기보·재대결·설정 변경, room code, 관전, 기권) follow below the board.
+
+   3+ players (.online-multi, local data-players ≥ 3) are MULTI-UX's layout and are excluded here.
+   Opt-out: 설정 > 화면 > 세로 화면 배치 > 주사위 크게 (html[data-portrait-layout="dice"], the MOBILE-2 layout).
+   CSS only — rotating or switching the setting mid-game never re-mounts the match.
+   ========================================================================== */
+
+.board-round {
+  display: none;
+}
+
+@media (max-width: 760px) and (orientation: portrait) {
+  /* main padding: narrow side gutters, the board reaches the bottom edge (safe area kept) */
+  :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .main:has(.game-grid > .scoreboard:not(.multi-scoreboard), .game-grid > .multi-scores > .scoreboard:is([data-players="1"], [data-players="2"])):not(:has(.online-multi)) {
+    padding: 8px max(8px, var(--safe-right, 0px)) calc(8px + var(--safe-bottom, 0px)) max(8px, var(--safe-left, 0px));
+  }
+
+  /* A 1–2 player game grid. */
+  :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid:is(
+      :has(> .scoreboard:not(.multi-scoreboard)),
+      :has(> .multi-scores > .scoreboard:is([data-players="1"], [data-players="2"]))
+    ):not(.online-multi) {
+    --pt-gap: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-gap);
+    /* main: 8px top + 8px bottom padding */
+    min-height: calc(var(--content-height, 100dvh) - 16px - var(--safe-bottom, 0px) - var(--pt-after, 0px));
+    margin: 0;
+
+    & > .game-left {
+      display: contents;
+    }
+
+    /* ---- 1. the sheet ----
+       Two halves side by side: the landscape split-sheet rules (src/ui/landscape-sheet.css, D-360), repeated
+       here because they sit behind a landscape media query and must stay off in the 주사위 크게 layout.
+       Keep the two copies in step. */
+    & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard) {
+      --split-cols: 2;
+      overflow-x: hidden;
+      container-type: inline-size;
+      & .score-title {
+        min-height: 0;
+        height: 24px;
+        padding: 0 12px;
+      }
+      & .score-title h2 {
+        font-size: 14px;
+      }
+      & .multi-score-scroll {
+        overflow: visible;
+      }
+      & .ui1-scroll-hint {
+        display: none;
+      }
+      & table {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        column-gap: 8px;
+        align-items: start;
+        width: 100%;
+        min-width: 0;
+        padding: 0 6px;
+        box-sizing: border-box;
+      }
+      & colgroup {
+        display: none;
+      }
+      & :is(thead, tbody) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) repeat(var(--split-cols), var(--split-col));
+        min-width: 0;
+      }
+      & thead {
+        grid-column: 1;
+        grid-row: 1;
+      }
+      & tbody.score-upper {
+        grid-column: 1;
+        grid-row: 2;
+      }
+      & tbody.score-lower {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+      }
+      & tr {
+        display: contents;
+      }
+      /* "상단" / "하단" are the halves' header labels now. */
+      & .section-row {
+        display: none;
+      }
+      & .score-head-full {
+        display: none;
+      }
+      & .score-head-half {
+        display: inline;
+      }
+      & tr.score-half-head {
+        display: contents;
+      }
+      & :is(th, td) {
+        position: static;
+        display: flex;
+        align-items: center;
+        box-sizing: border-box;
+        width: auto;
+        min-width: 0;
+        max-width: none;
+        height: var(--split-row);
+        padding: 0 4px;
+        border-bottom: 1px solid var(--line);
+      }
+      & td {
+        justify-content: center;
+      }
+      & :is(thead th, .score-half-head td) {
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 2px;
+        height: 38px;
+        padding: 0 2px 4px;
+        border-bottom: 2px solid var(--line);
+        font-size: 12px;
+        line-height: 1.15;
+        text-align: center;
+      }
+      & :is(thead th:first-child, .score-half-head td:first-child) {
+        align-items: flex-start;
+        padding-left: 6px;
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 700;
+      }
+      & :is(thead th, .score-half-head td) :is(.score-col-name, .col-name) {
+        display: block;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 12px;
+      }
+      & .score-half-head td.current {
+        border-bottom-color: var(--red, #d7352f);
+        color: var(--red-deep, #b3261e);
+      }
+      /* Seat colours (online 1:1): the lower header follows the same tone as the top one. */
+      &.toned .score-half-head td[class*="tone-"] .score-col-name {
+        color: var(--tone);
+      }
+      &.toned .score-half-head td.current[class*="tone-"] {
+        border-bottom-color: var(--tone);
+        color: var(--tone);
+      }
+      & thead th .turn-badge {
+        font-size: 10px;
+        padding: 0 5px;
+        line-height: 15px;
+      }
+      & thead .col-meta {
+        font-size: 10px;
+      }
+      /* Category names wrap to two lines instead of "…"; the help icon stays beside them. */
+      & tbody th {
+        padding-left: 6px;
+        text-align: left;
+      }
+      & tbody th .category-cell {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        width: 100%;
+        min-width: 0;
+      }
+      & tbody th .category-label {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: visible;
+        font-size: 12.5px;
+        line-height: 1.15;
+        white-space: normal;
+        text-overflow: clip;
+        overflow-wrap: break-word;
+      }
+      & tbody th .ui1-cat-name {
+        overflow: visible;
+        white-space: normal;
+        text-overflow: clip;
+      }
+      & tbody th :is(.category-icon, .category-pattern) {
+        display: none;
+      }
+      & tbody th .category-help {
+        flex: none;
+      }
+      & :is(.score-option, .fixed-score) {
+        min-height: min(34px, calc(var(--split-row) - 2px));
+      }
+      & .score-option {
+        width: 100%;
+        max-width: 48px;
+        min-width: 0;
+        padding: 0;
+      }
+      /* Bonus: "12 / 63" and a thin bar in one compact cell. */
+      & .bonus-row :is(th, td) {
+        height: 44px;
+      }
+      & .bonus-row th small {
+        display: none;
+      }
+      & .bonus-row td .bonus-progress {
+        width: 100%;
+        min-width: 0;
+        font-size: 11px;
+      }
+      & .bonus-row td .bonus-progress :is(strong, small) {
+        display: block;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: clip;
+      }
+      & .bonus-row td .bonus-progress small {
+        font-size: 10px;
+        letter-spacing: -0.3px;
+      }
+      & .total-row :is(th, td) {
+        height: 44px;
+        border-bottom: 0;
+        font-weight: 750;
+      }
+      & .total-row th {
+        gap: 4px;
+      }
+      &.multi-scoreboard .total-row th {
+        color: var(--ink);
+      }
+      & .score-confirm-bar {
+        position: sticky;
+        bottom: 0;
+      }
+    }
+    & .multi-scores > .scoreboard[data-players="1"] {
+      --split-cols: 1;
+    }
+
+    /* sizes */
+    & > :is(.scoreboard, .multi-scores) {
+      order: 0;
+      display: block;
+      align-self: stretch;
+      width: auto;
+      max-width: none;
+      margin: 0;
+      position: static;
+    }
+    & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard).scoreboard.scoreboard.scoreboard.scoreboard {
+      /* rows share the height: 32px on 568px phones, 40px from ~800px of content height */
+      --split-row: clamp(30px, calc(var(--content-height, 100dvh) * 0.043), 38px);
+      --pt-col: 42px;
+      margin: 0;
+      border-radius: 14px;
+    }
+    & > .multi-scores > .scoreboard[data-players="1"].scoreboard.scoreboard.scoreboard.scoreboard {
+      --pt-col: 52px;
+    }
+    /* The round moves to the board's top line (AI, local, 1인); online 1:1 keeps the sheet title for it. */
+    & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard) .score-title {
+      display: none;
+    }
+    &.online-game > .scoreboard .score-title {
+      display: flex;
+      height: 22px;
+    }
+    & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard) :is(table, thead, tbody) {
+      /* set on the table too: the landscape sheet's @container rule sets its own --split-col there */
+      --split-col: var(--pt-col, 42px);
+    }
+    & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard) table {
+      padding: 0 4px;
+      column-gap: 6px;
+    }
+    /* Names in the column header wrap to two short lines instead of "AI · …" / "플레이…". */
+    & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard) :is(thead th, .score-half-head td) {
+      height: 40px;
+    }
+    & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard) :is(thead th, .score-half-head td):not(:first-child) :is(.score-col-name, .col-name) {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      overflow: hidden;
+      white-space: normal;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+      text-overflow: clip;
+      font-size: 11px;
+      line-height: 1.15;
+    }
+    /* Score buttons fill their cell (≥ 36×30 on 320px phones, 42×38 at 390×844). */
+    & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard) tbody td {
+      padding: 0 1px;
+    }
+    & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard) tbody :is(.score-option, .fixed-score) {
+      width: 100%;
+      max-width: none;
+      min-height: calc(var(--split-row) - 4px);
+    }
+    & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard) thead th .turn-badge {
+      display: none;
+    }
+    & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard) tbody th .category-label {
+      font-size: 12.5px;
+      word-break: keep-all;
+    }
+    & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard) tbody th .category-help svg {
+      width: 14px;
+      height: 14px;
+    }
+    & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard) :is(.bonus-row, .total-row) :is(th, td) {
+      height: calc(var(--split-row) + 2px);
+    }
+    /* "n / 63" and the bar stay; "n점 남음" does not fit a two-player column. */
+    & :is(.game-grid > .scoreboard:not(.multi-scoreboard), .multi-scores > .scoreboard[data-players="2"]) .bonus-row td .bonus-progress small {
+      display: none;
+    }
+    & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard) .bonus-row th .category-label svg {
+      display: none;
+    }
+
+    /* ---- 2. the board: status line, tray (flex), roll button and picks at the bottom ---- */
+    & > .game-left > .game-board {
+      order: 2;
+      flex: 1 0 0; /* height comes from the screen, not from what is in the tray */
+      display: flex;
+      flex-direction: column;
+      align-self: stretch;
+      width: auto;
+      min-height: 0;
+      margin: 0;
+      padding: 6px 10px 10px;
+    }
+    /* The board reserves the tray's minimum (status line + roll button + picks ≈ 180px on top), and the
+       trays shrink into it: a second tray element that appears only while the AI rolls (the 2.5D row next
+       to the 3D table) must not grow the board and push the roll button down. */
+    & > .game-left > .game-board {
+      min-height: calc(var(--pt-tray-min, 150px) + 180px);
+      overflow: clip; /* never scrolled by focus or scrollIntoView, which nudged the roll button by a few px */
+    }
+    & > .game-left > .game-board > :is(.physical-dice, .dice-row, .dice-themed),
+    & > .game-left > .game-board > .dice-themed > .dice-row /* when .dice-themed is display: contents */ {
+      flex: 1 1 0;
+      height: auto;
+      min-height: 0;
+      max-height: 340px;
+      margin: 0 0 6px;
+    }
+    & > .game-left > .game-board > .roll-area {
+      flex: none;
+      margin-top: auto;
+    }
+    & > .game-left > .game-board > .board-top {
+      position: static;
+      align-self: stretch;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: auto;
+      flex: none;
+      height: 22px;
+      margin: 0 0 4px;
+      padding: 0 2px;
+      overflow: visible;
+      clip-path: none;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    & > .game-left > .game-board > .board-top > .board-rolls {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+    }
+    & .board-round {
+      display: inline;
+    }
+    /* AI captions ("AI가 …를 기록했어요", thinking) float over the top of the tray instead of pushing the
+       roll button up during the AI's turn. */
+    & > .game-left > .game-board > :is(.ai-action-status, .thinking) {
+      position: absolute;
+      top: 32px;
+      left: 12px;
+      right: 12px;
+      z-index: 4;
+      margin: 0;
+      text-align: center;
+    }
+    /* Online 1:1: the seat chips are the board's top line already (and take its height from the tray). */
+    &.online-game > .game-left > .game-board > .board-top {
+      display: none;
+    }
+    &.online-game {
+      --pt-tray-min: var(--pt-tray-online, 120px);
+      /* the chat/emote bar hangs under the seat chips at the board's top: keep the dice clear of it */
+      & > .game-left > .game-board > :is(.physical-dice, .dice-row, .dice-themed),
+      & > .game-left > .game-board > .dice-themed > .dice-row {
+        margin-top: var(--pt-feed-gap, 48px); /* the band emotes and chat bubbles hang in: 44px + 8 for a 30px emote */
+      }
+    }
+
+    /* ---- 3. everything else follows the board ---- */
+    & > .game-left > * {
+      order: 3;
+    }
+    & > .game-left > .game-tools {
+      margin: 2px 0 0;
+    }
+    /* Folded into the sheet header / total row and the board's top line. */
+    & > .game-left > :is(.score-summary:not(.solo-summary), .multi-player-strip, .mobile-score-button) {
+      display: none;
+    }
+    /* P1 (owner feedback): nothing the screen already says is repeated in the board: the turn label, round and
+       roll count (the roll button says "N회 남음", the sheet column marks the turn), the "pick a cell" line and the AI
+       action caption is gone (the combo strip is a score effect, "생각 중" and the model-prep line with its cancel button are
+       loading cues: they stay), so the tray and the kept-dice slots get the height. */
+    & > .game-left > .game-board > .board-top {
+      display: none;
+    }
+    & > .game-left > .game-board > .roll-area > p:not(.first-turn-guide, .kbd-pick, .online-turn-line) {
+      display: none;
+    }
+    & > .game-left > .game-board > .ai-action-status:not(:has(button)) {
+      display: none;
+    }
+    /* The first-game guide (ONBOARDING, first game only) has its own band on top of the tray for the whole first
+       game, so it never covers the dice or the kept-dice slots and nothing moves when it comes and goes. */
+    & > .game-left > .game-board.first-game > :is(.physical-dice, .dice-row, .dice-themed),
+    & > .game-left > .game-board.first-game > .dice-themed > .dice-row {
+      margin-top: 36px;
+    }
+    & > .game-left > .game-board > .roll-area > .first-turn-guide {
+      position: absolute;
+      top: 8px;
+      left: 14px;
+      right: 14px;
+      z-index: 4;
+      max-width: none;
+      margin: 0;
+      padding: 0;
+      background: none;
+      color: rgb(255 255 255 / 78%);
+      font-size: 12px;
+      line-height: 1.3;
+      text-align: center;
+      pointer-events: none;
+    }
+  }
+
+  /* 1인 플레이: the summary (score · personal best · tools) becomes one slim line above the sheet. */
+  :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.solo-grid.solo-grid:has(> .multi-scores > .scoreboard[data-players="1"]) {
+    & > .game-left > .solo-summary {
+      order: -1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 30px;
+      margin: 0;
+      padding: 0 2px;
+      border: 0;
+    }
+    & > .game-left > .solo-summary > div {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      min-height: 0;
+      padding: 0 6px 0 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+    }
+    & > .game-left > .solo-summary > .tone-me > span {
+      font-size: 11px;
+    }
+    & > .game-left > .solo-summary strong {
+      font-size: 17px;
+      line-height: 1.1;
+    }
+    /* round and upper bonus are on the board line and in the sheet */
+    & > .game-left > .solo-summary > :is(.round, .bonus-chip) {
+      display: none;
+    }
+    & > .game-left > .solo-summary > .solo-tools {
+      margin: 0 0 0 auto;
+      gap: 4px;
+    }
+  }
+
+  /* Local 2 players: the tool row above the grid moves below the board. */
+  :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .multi-local-game:has(> .game-grid > .multi-scores > .scoreboard[data-players="2"]) {
+    --pt-after: 46px; /* the tool row (40px + 6px) stays on the first screen */
+    display: flex;
+    flex-direction: column;
+
+    & > .game-grid {
+      order: 1;
+    }
+    & > :not(.game-grid) {
+      order: 2;
+    }
+    & > .game-tools {
+      margin: 6px 0 0;
+    }
+  }
+}
+
+/* Short screens (iPhone SE class, browser bars shown): a smaller tray minimum keeps the roll button and the
+   quick picks on the first screen. */
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 700px) {
+  :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid {
+    --pt-tray-min: 96px;
+    --pt-tray-online: 80px;
+    --pt-feed-gap: 12px;
+  }
+}
+
+/* Narrower phones: slimmer score columns (≥ 36px wide, ≥ 32px tall) so category names keep two lines.
+   Below 340px with two players the help icons go so that "스몰 스트레이트" still fits in two lines
+   (help stays in the 주사위 크게 layout, on PC and in landscape). */
+@media (max-width: 379px) and (orientation: portrait) {
+  :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid:is(
+      :has(> .scoreboard:not(.multi-scoreboard)),
+      :has(> .multi-scores > .scoreboard:is([data-players="1"], [data-players="2"]))
+    ):not(.online-multi) {
+    & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard).scoreboard.scoreboard.scoreboard.scoreboard {
+      --pt-col: 38px;
+    }
+    & > .multi-scores > .scoreboard[data-players="1"].scoreboard.scoreboard.scoreboard.scoreboard {
+      --pt-col: 48px;
+    }
+    & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard) tbody th .category-label {
+      font-size: 11.5px;
+      letter-spacing: -0.2px;
+    }
+    & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard) tbody th {
+      padding-left: 4px;
+      padding-right: 2px;
+    }
+    & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard) tbody th .category-help svg {
+      width: 13px;
+      height: 13px;
+    }
+    & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard) :is(thead th, .score-half-head td):not(:first-child) :is(.score-col-name, .col-name) {
+      font-size: 10.5px;
+      letter-spacing: -0.3px;
+    }
+  }
+}
+@media (max-width: 339px) and (orientation: portrait) {
+  :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid:is(
+      :has(> .scoreboard:not(.multi-scoreboard)),
+      :has(> .multi-scores > .scoreboard:is([data-players="1"], [data-players="2"]))
+    ):not(.online-multi) {
+    & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard).scoreboard.scoreboard.scoreboard.scoreboard {
+      --pt-col: 36px;
+    }
+    & :is(.game-grid > .scoreboard:not(.multi-scoreboard), .multi-scores > .scoreboard[data-players="2"]) tbody th .category-help {
+      display: none;
+    }
+  }
+}
+
+/* 주사위 크게 layout: the guide sits in the roll area for every game type now; a fixed two-line box keeps the quick
+   picks below it from moving when its text changes between rolls. */
+@media (max-width: 760px) and (orientation: portrait) {
+  :root:root[data-portrait-layout="dice"] .app-shell.shell-game .game-board > .roll-area > .first-turn-guide {
+    box-sizing: border-box;
+    height: 56px;
+    overflow: hidden;
+  }
+}

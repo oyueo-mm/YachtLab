@@ -289,7 +289,9 @@ export class EconomyStore {
         const previous = before[period].find((quest) => quest.id === slot.id)?.progress ?? 0;
         return slot.progress > previous ? [{ ...slot, previous }] : [];
       });
+      const limit = (["friend-cap", "same-opponent-cap", "guest-opponent-cap", "self-play"] as const).find((x) => x === result.reason);
       const receipt: MatchReceipt = {
+        ...(limit ? { limit } : {}),
         before: { coins: r.coins, gems: r.gems },
         after: posted.wallet,
         quests: [...questChanges("daily"), ...questChanges("weekly")],

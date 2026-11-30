@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { devices, expect, test, type Page } from "@playwright/test";
 import { startOnlineServer } from "../../server/online/server";
-import { nick, scoreCategory, startAI } from "./helpers";
+import { nick, scoreCategory, startAI, dicePortrait } from "./helpers";
 import { returningVisitorState } from "./visitor";
 
 /**
@@ -69,6 +69,7 @@ test("가로 휴대폰: 하단 매칭 표시줄이 있으면 그만큼 보드를
 });
 
 test("회전: 진행 중인 경기·주사위·점수가 그대로이고 화면을 다시 만들지 않는다", async ({ page }, testInfo) => {
+  await dicePortrait(page); // MOBILE-3: checks the 주사위 크게 layout
   test.skip(testInfo.project.name !== "mobile", "휴대폰 회전");
   test.setTimeout(90_000);
   const errors: string[] = [];

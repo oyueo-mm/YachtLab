@@ -42,5 +42,6 @@
 | `metrics` | `{owner_questions, manual_interventions}` | OWNER 질문 수·수동 개입 수(4-H 평가 지표) |
 | `updated_at` | ISO UTC, 예 `2026-11-28T21:00:00Z` | 실제 기록 시각. 10분 넘게 미래면 검사 실패(remote가 가장 늦은 기록을 고르기 때문) |
 | `blocked_by` | 문자열(선택) | |
+| `model_assignment` | 선택(DEVOPS-4) `{tier, model, effort, rationale, verified, risk?, usage_state?, escalations?[{from,to,why}]}` | 모델 배정. `tier`: opus-high·opus-xhigh·opus-medium·sonnet-medium·sonnet-low·haiku-low. `verified`: confirmed / unverifiable / mismatch(실행 모델을 `get_session`으로 대조). 재개·압축 뒤 먼저 확인. 집계: `task-state.mjs models`(추정) |
 
 예시: [NEXT1-CONTEXT.json](./NEXT1-CONTEXT.json).

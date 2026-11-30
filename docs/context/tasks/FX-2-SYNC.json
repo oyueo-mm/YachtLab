@@ -4,20 +4,22 @@
   "goal": "간헐 실패 fx-record-sync.spec:194(풀 하우스 연출 0건) 원인 수정: 상대의 굴림과 기록이 한 화면 갱신에 겹치면 굴림 연출이 빠짐",
   "cycle": "NEXT-3",
   "track": "FX-2",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Fix dice vanishing and weak bounces",
   "branch": "claude/project-thread-imdf13",
-  "prs": [],
-  "head": null,
-  "last_success_step": "원인 확인(프로덕션 빌드 로컬 6회 중 2회 재현, 계측), 수정·결정적 재현 시험 통과",
+  "prs": [
+    276
+  ],
+  "head": "a5e4dcf",
+  "last_success_step": "#276 독립 검증(fx-record-sync 40/40)·CI 통과·main 병합(11-30 10:11Z). 실기기는 미검증",
   "tests": [
     {
       "name": "fx2-combos.spec 온라인: 상대의 굴림·기록 소켓 메시지를 한 작업에 몰아 전달 → full:25 한 번(수정 전 0/2, 수정 후 3/3)",
       "result": "pass"
     },
     {
-      "name": "fx-record-sync.spec:194 프로덕션 빌드 반복",
-      "result": "not_run"
+      "name": "fx-record-sync.spec:194 프로덕션 빌드 12회 반복 통과, 검증 스레드 8회 40/40",
+      "result": "pass"
     },
     {
       "name": "실기기",
@@ -27,12 +29,7 @@
   "depends_on": [
     "FX-2-COMBOS"
   ],
-  "remaining": [
-    "관련 시험 반복",
-    "PR CI",
-    "UI 독립 검증",
-    "병합"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "온라인 굴림 연출은 서버 diceRolled 이벤트에서 받은 눈·굴림 번호·굴린 사람 점수판(그 뒤 기록한 칸 제외)으로 판단(ThrowAt)",
@@ -52,11 +49,11 @@
   ],
   "approvals": [],
   "next_steps": [
-    "PR → CI → UI 검증 → 병합 스레드"
+    "실기기 체감은 미검증(실기기 점검 때)"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T07:12:13Z"
+  "updated_at": "2026-11-30T10:12:12Z"
 }
