@@ -10,8 +10,8 @@
   "prs": [
     269
   ],
-  "head": "c6e56b79",
-  "last_success_step": "실측·실험·결함 삽입 완료, 적용안 구현과 시험 통과",
+  "head": "833220f3",
+  "last_success_step": "#269 병합(07:28Z), 첫 main 재사용 실행 3.6분·Pages·Worker 성공. 후속: 리뷰 정확도 단위 시험",
   "tests": [
     {
       "name": "tests/ci-shard-impact.test.ts + ci-context-flow + ci-classify",
@@ -43,15 +43,23 @@
       "result": "pass",
       "sha": "408ce9fa",
       "note": "14.2분: build 3.7 + 샤드 최장 10.3. 재사용 아티팩트 ci-full-tree-6d915165 생성 확인"
+    },
+    {
+      "name": "main 재사용 run 46374038111",
+      "result": "pass",
+      "note": "reuse=true(PR run 46372699141), 3.6분, Pages d39ec8e, Worker 자동 배포 46374523109 성공"
+    },
+    {
+      "name": "tests/review-quality-accuracy.test.ts",
+      "result": "pass",
+      "sha": "833220f3",
+      "note": "3/3, M1 변이(허용오차 0.1→1.5)에서 2건 실패 확인"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "PR CI ci-result",
-    "독립 검증",
-    "병합(병합 전담 스레드)",
-    "병합 후 첫 main 재사용·PR 실행 시간 확인",
-    "DECISIONS.md D-580~D-583 기록(병합 후)"
+    "리뷰 정확도 단위 시험 PR 검증·병합",
+    "DECISIONS.md D-580·582·583 기록(로드맵 스레드)"
   ],
   "decisions": [
     {
@@ -91,12 +99,11 @@
     }
   ],
   "next_steps": [
-    "PR CI 확인 후 독립 검증 요청",
-    "병합 후 실측 시간 대조"
+    "후속 PR 검증·병합"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T06:49:22Z"
+  "updated_at": "2026-11-30T07:35:46Z"
 }
