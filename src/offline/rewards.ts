@@ -309,7 +309,9 @@ export function flushOffline(server: string | null): Promise<void> {
       if (r.ok) {
         const grants = ((r.data as { grants?: { coins?: number; gems?: number }[] }).grants ?? []);
         const coins = grants.reduce((a, g) => a + (g.coins ?? 0), 0), gems = grants.reduce((a, g) => a + (g.gems ?? 0), 0);
-        drop((r.data as { reason?: string }).reason === "ok" || coins || gems ? { status: "paid", coins, gems } : { status: "capped" });
+        const reason = (r.data as { reason?: string }).reason;
+        // D-602: a ticket the wallet already counted ("duplicate") is not a capped day
+        drop(reason === "duplicate" && !coins && !gems ? { status: "rejected", message: DUPLICATE_TEXT } : reason === "ok" || coins || gems ? { status: "paid", coins, gems } : { status: "capped" });
         paid = true;
         continue;
       }
@@ -346,15 +348,30 @@ async function post(server: string, path: string, owner: string, body: Record<st
   return { ok: res.ok && !!data, status: res.status, code: data?.error?.code, message: data?.error?.message, data };
 }
 
-/** The line under a finished game's result. */
+/**
+ * The line under a finished game's result. BUG-OFFLINE-PROGRESS (D-602): it also says what the server-checked game
+ * moved besides coins (play-count quests, play days, "matches played" achievements) and why a game without a ticket
+ * moved none of them.
+ */
 export function outcomeText(o: OfflineOutcome | null): string {
   if (!o) return "";
-  if (o.status === "paid") return `오프라인 경기 보상 +${o.coins}코인${o.gems ? ` +${o.gems}보석` : ""}이 반영됐어요.`;
-  if (o.status === "capped") return "오늘 오프라인 경기 보상은 모두 받았어요. 경기 기록은 저장됐어요.";
-  if (o.status === "queued") return "온라인에 연결되면 이 경기 보상이 반영돼요.";
+  if (o.status === "paid") return `오프라인 경기 보상 +${o.coins}코인${o.gems ? ` +${o.gems}보석` : ""}이 반영됐어요. 경기 수 퀘스트와 경기 완료 업적도 함께 올랐어요.`;
+  if (o.status === "capped") return "오늘 오프라인 경기 보상은 모두 받았어요. 경기 수 퀘스트 진행과 경기 기록은 반영됐어요.";
+  if (o.status === "queued") return "온라인에 연결되면 이 경기 보상과 경기 수 퀘스트·업적 진행이 반영돼요.";
   if (o.status === "none")
     return o.reason === "spent"
-      ? "이 경기는 보상 티켓 없이 시작해서 오프라인 보상 대상이 아니에요. 지금 쓸 수 있는 티켓이 없어요(중간에 그만두거나 다시 시작한 경기도 티켓을 1장 써요). 티켓은 온라인에 연결돼 있을 때 하루 최대 " + OFFLINE.ticketsPerDay + "장까지 받아요."
-      : "이 경기는 오프라인 보상 대상이 아니에요. 온라인에 한 번 연결된 뒤 시작한 경기부터 보상을 받을 수 있어요.";
+      ? "보상 티켓 없이 시작한 경기라 코인·퀘스트·업적에는 반영되지 않았어요. 지금 쓸 수 있는 티켓이 없어요(중간에 그만두거나 다시 시작한 경기도 티켓을 1장 써요). 티켓은 온라인에 연결돼 있을 때 하루 최대 " + OFFLINE.ticketsPerDay + "장까지 받아요."
+      : "이 경기는 코인·퀘스트·업적에 반영되지 않아요. 온라인에 한 번 연결된 뒤 시작한 경기부터 반영돼요.";
   return o.message;
+}
+
+/**
+ * BUG-OFFLINE-PROGRESS (D-602): the personal-record line of a finished offline AI game. The win/loss is saved on this
+ * device at once (and reaches a signed-in account by the record sync); win, score and hand quests and achievements
+ * are not moved by offline games under the current policy (the dice seed is known before play), which the line says
+ * instead of leaving a "1승" quest silently unchanged.
+ */
+export function aiRecordNote(outcome: "win" | "loss" | "draw", signedIn: boolean, rewards: boolean): string {
+  const saved = `${outcome === "win" ? "승리" : outcome === "loss" ? "패배" : "무승부"}가 개인 전적에 저장됐어요${signedIn ? "(계정에도 자동 저장)" : ""}.`;
+  return rewards ? `${saved} 승리·점수·족보 퀘스트와 업적은 온라인 경기에서만 올라가요.` : saved;
 }

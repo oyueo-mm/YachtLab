@@ -5,6 +5,8 @@ import { itemById } from "../../economy/live/catalog";
 import type { Snapshot } from "../../identity/economy-client";
 import { session } from "../../identity/account-client";
 import { localRecords } from "../../identity/local";
+import type { MatchRecord } from "../../identity/records";
+import { useServerRecords } from "../../match-result/account-refresh";
 import { saveServerPins, serverPins } from "../../identity/friends-client";
 import { achievementIcon, achievementTone } from "../../engagement/achievement-icons";
 import {
@@ -62,7 +64,7 @@ function Card({ u, counters, fresh, pinned, onPin }: { u: Unit; counters: Record
   const next = u.stages.find((s) => !s.done) ?? u.stages[u.stages.length - 1];
   const state = u.complete ? "done" : u.locked ? "locked" : "progress";
   const title = u.locked ? "???" : u.title;
-  const goal = u.locked ? "숨겨진 업적 · 달성하면 공개돼요" : u.verify === "device" && !u.complete ? (u.series ? `이 기기 기록 · 다음 단계 · ${next.def.label}` : "이 기기 기록 · 보상 없음") : u.complete ? (u.series ? "모든 단계 달성" : "달성 완료") : u.series ? `다음 단계 · ${next.def.label}` : null;
+  const goal = u.locked ? "숨겨진 업적 · 달성하면 공개돼요" : u.verify === "device" && !u.complete ? (u.series ? `기기 기록 · 다음 단계 · ${next.def.label}` : "기기 기록 · 보상 없음") : u.complete ? (u.series ? "모든 단계 달성" : "달성 완료") : u.series ? `다음 단계 · ${next.def.label}` : null;
   const best = next.def.key === "best";
   // Rewards: the next step while working on it; everything received once the card is finished.
   const shown = u.complete ? u.stages.map((s) => s.def) : [next.def];
@@ -112,7 +114,25 @@ function Card({ u, counters, fresh, pinned, onPin }: { u: Unit; counters: Record
 
 export function AchievementsPanel({ snap, server }: { snap: Snapshot; server: string | null }) {
   // All 140: server achievements from the snapshot, plus this device's offline AI records (shown only, never paid).
-  const [device] = useState(() => deviceCounters(localRecords()));
+  // BUG-OFFLINE-PROGRESS (D-601): this device's games (updated as games end) joined by record id with the device games
+  // already on the account (other devices, synced earlier), so an AI win counts once wherever it was played.
+  const [local, setLocal] = useState(localRecords);
+  const [serverList, setServerList] = useState<{ owner: string; records: MatchRecord[] } | null>(null);
+  useEffect(() => {
+    const changed = () => setLocal(localRecords());
+    window.addEventListener("yachtlab-records", changed);
+    window.addEventListener("yachtlab-session", changed);
+    return () => {
+      window.removeEventListener("yachtlab-records", changed);
+      window.removeEventListener("yachtlab-session", changed);
+    };
+  }, []);
+  const account = session();
+  useServerRecords(account ? server : null, (owner, records) => setServerList({ owner, records }));
+  const device = useMemo(() => {
+    const mine = serverList && serverList.owner === account ? serverList.records : [];
+    return deviceCounters([...new Map([...mine, ...local].map((r) => [r.recordId, r])).values()]);
+  }, [serverList, account, local]);
   const earned = useMemo(() => [...snap.state.achievements, ...deviceEarned(device)], [snap.state.achievements, device]);
   const counters = useMemo(() => ({ ...snap.state.counters, ...device }), [snap.state.counters, device]);
   const groups = GROUPS_V2;
@@ -196,7 +216,7 @@ export function AchievementsPanel({ snap, server }: { snap: Snapshot; server: st
           ))}
         </ul>
       )}
-      <p className="econ-note">빠른 대전·친구 대전·서버 AI 대전을 끝까지 마친 경기로 집계해요. 오프라인 경기는 완료 횟수만 세고, 난이도별 AI 승리는 이 기기 기록으로만 보여 줘요(보상 없음). 업적 진행은 하루 {ECONOMY.daily.achievementMatches}경기까지 반영돼요.</p>
+      <p className="econ-note">빠른 대전·친구 대전·서버 AI 대전을 끝까지 마친 경기로 집계해요. 오프라인 경기는 완료 횟수만 세고, 난이도별 AI 승리는 기기 기록으로 보여 줘요(보상 없음, 로그인하면 계정에 저장된 다른 기기 기록도 합쳐요). 승리·점수·족보 업적은 서버가 확인한 온라인 경기만 반영돼요. 업적 진행은 하루 {ECONOMY.daily.achievementMatches}경기까지 반영돼요.</p>
     </div>
   );
 }
