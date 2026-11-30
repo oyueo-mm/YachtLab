@@ -37,6 +37,16 @@
       "sha": "9c6a9a3"
     },
     {
+      "name": "yachtlab.app 구매 전 조회: RDAP 미등록, DNS·웹 없음 (Actions run 46439928422, 읽기 전용 후 삭제)",
+      "result": "pass",
+      "sha": "08a34ba"
+    },
+    {
+      "name": "웹 아카이브 사용 이력·KIPRIS 선행상표 조회",
+      "result": "not_run",
+      "sha": "08a34ba"
+    },
+    {
       "name": "yachtdicelab.* 구매 전 조회: RDAP·WHOIS 미등록, DNS·웹 없음 (Actions run 46539268772, 읽기 전용 후 삭제)",
       "result": "pass",
       "sha": "4998c04"
