@@ -1,9 +1,9 @@
 import { BODY_LIMITS, readJsonObject } from "../limits";
 import type { PrivateProfile } from "../account";
 import type { SessionUser } from "../accounts-api";
-import { ADMIN_REWARD_POLICY_AR1 } from "../grants";
-import { ACTION_KINDS, GRANT_CAPS, SINGLE_OPERATOR, can, permissionsOf, type ActionKind, type AdminSettings, type Permission, type Role } from "./roles";
-import { cleanText, type DeliverResult, type InboxItem, type RewardPayload, type SanctionPayload, type SuggestionRewardPayload } from "./store";
+import { adminRewardPolicy } from "../grants";
+import { ACTION_KINDS, CONFIRM_ISSUANCE_AT, GRANT_CAPS, can, permissionsOf, type ActionKind, type AdminSettings, type Permission, type Role } from "./roles";
+import { CODE_NO_END, cleanText, type DeliverResult, type InboxItem, type RewardPayload, type SanctionPayload, type SuggestionRewardPayload } from "./store";
 import { economyStats, itemStats, matchStats, matchingStats, questStats, systemStats, type DayCounters } from "./stats";
 import type { InboxView } from "./member";
 import { CHALLENGE_MS, PasskeyError, b64u, clientChallenge, sameHash, verifyAssertion, verifyRegistration, type AssertionInput, type RegistrationInput } from "./passkey";
@@ -110,7 +110,7 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
   const path = url.pathname;
   const method = request.method;
   const notFound = () => reply(404, { error: { code: "NOT_FOUND", message: "없는 주소입니다." } });
-  const fail = (status: number, code: string, message: string) => reply(status, { error: { code, message } });
+  const fail = (status: number, code: string, message: string, extra?: Record<string, unknown>) => reply(status, { error: { code, message, ...extra } });
   const now = b.now();
   if (!b.settings.accounts.size) return notFound();
   /** D-353: verify an assertion against this account's passkeys and its one-time login challenge. */
@@ -437,7 +437,10 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
       if (path === "/api/admin/actions") {
         // any role that drafts or approves actions may list them
         if (!(["approve", "rewards.write", "codes.write", "sanctions.write", "suggestions.write"] as Permission[]).some((p) => can(role, p))) return deny("approve");
-        return reply(200, { actions: await b.admin.op("actions", url.searchParams.get("status") || null, page(url)) });
+        // ADMIN-3: the console shows exactly the confirmation the server will demand (no client-side copy of the rule)
+        // (one call: the payload is used here and not sent to the console, verification L-B)
+        const rows = await b.admin.op<{ kind: ActionKind; status: string; payload: unknown; preview: unknown }[]>("actions", url.searchParams.get("status") || null, page(url));
+        return reply(200, { actions: rows.map(({ payload, ...r }) => ({ ...r, issuance: r.status === "pending" ? issuanceConfirmation({ kind: r.kind, payload, preview: r.preview }) : null, confirmSanction: r.status === "pending" ? sanctionConfirmation({ kind: r.kind, payload }) : null })) });
       }
       if (path === "/api/admin/suggestions") {
         const denied = need("reports.read"); if (denied) return denied;
@@ -479,13 +482,15 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
       if (!checked.ok) return fail(400, checked.code, checked.message);
       const preview = await b.admin.op<{ recipients: number }>("previewReward", checked.payload, now);
       if (!preview.recipients) return fail(400, "NO_RECIPIENTS", "지급 대상이 없어요.");
-      // AR-1: one account ≤ 2,000 coins · 100 gems; a segment / everyone ≤ 300 · 10 per account (D-335)
-      if (b.settings.rewardPolicy === ADMIN_REWARD_POLICY_AR1.version) {
-        const cap = checked.payload.target.type === "users" ? ADMIN_REWARD_POLICY_AR1.perGrant.operator : ADMIN_REWARD_POLICY_AR1.massGift;
-        if (checked.payload.coins > cap.coins || checked.payload.gems > cap.gems) return fail(400, "LIMIT", `지급 정책(AR-1) 1인당 한도(코인 ${cap.coins}, 보석 ${cap.gems})를 넘어요.`);
+      // per-account cap of the configured policy: AR-2 = the technical cap only (ADMIN-3); AR-1 keeps its amounts
+      const rp = adminRewardPolicy(b.settings.rewardPolicy);
+      if (rp) {
+        const cap = checked.payload.target.type === "users" ? rp.perGrant.operator : rp.massGift;
+        if (checked.payload.coins > cap.coins || checked.payload.gems > cap.gems) return fail(400, "LIMIT", `지급 정책(${rp.version}) 1인당 상한(코인 ${cap.coins.toLocaleString()}, 보석 ${cap.gems.toLocaleString()})을 넘어요.`);
       }
-      const payload = { ...checked.payload, policyVersion: b.settings.rewardPolicy! };
-      return draft("reward.campaign", payload, { ...preview, policyVersion: payload.policyVersion }, checked.payload.target.type);
+      // ADMIN-3: the confirmed recipient count bounds the delivery (a segment that grows after the draft pays no more than confirmed)
+      const payload = { ...checked.payload, policyVersion: b.settings.rewardPolicy!, recipientCap: preview.recipients };
+      return draft("reward.campaign", payload, { ...preview, policyVersion: payload.policyVersion, bulk: isBulkReward(payload) }, checked.payload.target.type);
     }
     const rw = /^\/api\/admin\/rewards\/(rw_[a-z0-9]{16,20})\/(cancel|retry)$/.exec(path);
     if (rw) {
@@ -511,8 +516,8 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
       const stale = fresh(); if (stale) return stale;
       const made = await audited<{ ok: true; id: string; code: string } | { ok: false; code: string; message: string }>("createCode", [input, actor, now], "code.create", "draft");
       if (!made.ok) return fail(400, made.code, made.message);
-      const c = await b.admin.op("code", made.id);
-      return draft("code.activate", { codeId: made.id, policyVersion: b.settings.rewardPolicy }, { ...(c as object), policyVersion: b.settings.rewardPolicy }, made.id);
+      const c = await b.admin.op<{ coins: number; gems: number; max_total: number; per_account: number }>("code", made.id);
+      return draft("code.activate", { codeId: made.id, policyVersion: b.settings.rewardPolicy }, { ...c, policyVersion: b.settings.rewardPolicy, issuance: codeIssuance(c, await b.admin.op<number>("memberCount").catch(() => null)) }, made.id);
     }
     const deact = /^\/api\/admin\/codes\/(cd_[a-z0-9]{16})\/deactivate$/.exec(path);
     if (deact) {
@@ -605,13 +610,17 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
       const coins = Number(input.coins ?? 0), gems = Number(input.gems ?? 0);
       // Amounts are not fixed yet (docs §4: set after the economy owner's study); the safety caps still apply.
       if (!Number.isInteger(coins) || !Number.isInteger(gems) || coins < 0 || gems < 0 || coins + gems === 0 || coins > GRANT_CAPS.suggestion.coins || gems > GRANT_CAPS.suggestion.gems) return fail(400, "INVALID", "감사 보상량을 확인해 주세요.");
-      if (b.settings.rewardPolicy === ADMIN_REWARD_POLICY_AR1.version && (coins > ADMIN_REWARD_POLICY_AR1.perGrant.suggestion.coins || gems > ADMIN_REWARD_POLICY_AR1.perGrant.suggestion.gems))
-        return fail(400, "LIMIT", `채택 보상은 정책(AR-1)상 코인 ${ADMIN_REWARD_POLICY_AR1.perGrant.suggestion.coins}, 보석 ${ADMIN_REWARD_POLICY_AR1.perGrant.suggestion.gems}까지예요.`);
+      const sp = adminRewardPolicy(b.settings.rewardPolicy);
+      if (sp && (coins > sp.perGrant.suggestion.coins || gems > sp.perGrant.suggestion.gems))
+        return fail(400, "LIMIT", `채택 보상은 정책(${sp.version})상 코인 ${sp.perGrant.suggestion.coins.toLocaleString()}, 보석 ${sp.perGrant.suggestion.gems.toLocaleString()}까지예요.`);
       // SEC-1 2차 ADM-5: reserve on the board first (conditional), then draft, then record the action id
       const token = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
       const t = await b.board.op<{ ok: true; userId: string; title: string } | { ok: false; code: string; message: string }>("reserveReward", sgr[1], token, now);
       if (!t.ok) return fail(400, t.code, t.message);
-      const payload: SuggestionRewardPayload = { suggestionId: sgr[1], userId: t.userId, coins, gems, reason: cleanText(input.reason, 300) || "제안 채택 감사 보상", policyVersion: b.settings.rewardPolicy! };
+      // ADMIN-3: claim deadline chosen by the operator (default 30 days, explicit "none" = no expiry)
+      const exp = input.expiresAt === "none" ? null : input.expiresAt === undefined || input.expiresAt === null || input.expiresAt === "" ? now + 30 * 86_400_000 : Number(input.expiresAt);
+      if (exp !== null && (!Number.isFinite(exp) || exp < now + 3600_000 || exp > CODE_NO_END)) return fail(400, "INVALID", "수령 만료는 1시간 뒤 이후로 정하거나 무기한을 선택해 주세요.");
+      const payload: SuggestionRewardPayload = { suggestionId: sgr[1], userId: t.userId, coins, gems, reason: cleanText(input.reason, 300) || "제안 채택 감사 보상", policyVersion: b.settings.rewardPolicy!, expiresAt: exp };
       let res: Response;
       try {
         res = await draft("suggestion.reward", payload, { ...payload, title: t.title }, t.userId);
@@ -638,6 +647,25 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
       let self = false;
       if (verb === "approve") {
         const a = await b.admin.op<{ kind: ActionKind; created_by: string; created_at: number; payload: unknown; preview: unknown; status: string } | null>("action", id);
+        // ADMIN-3: a bulk grant or a code with a large / unlimited total needs the total issuance typed back
+        // a bulk campaign drafted before ADMIN-3 has no confirmed recipient count or total check: draft it again (PR #239 L-1)
+        if (a && a.status === "pending" && a.kind === "reward.campaign" && (a.payload as RewardPayload).target.type !== "users" && (a.payload as RewardPayload).recipientCap === undefined) {
+          await audit("action.approve", "refused", id, { code: "REDRAFT" });
+          return fail(409, "REDRAFT", "이전 규칙으로 만든 대량 지급 초안이에요. 취소하고 다시 작성해 주세요(총 발행량 확인 필요).");
+        }
+        // ADMIN-3 (OWNER 00:21Z): a permanent sanction needs its kind typed back, in both approval modes
+        const typed = a && a.status === "pending" ? sanctionConfirmation(a) : null;
+        if (typed && String(input.confirmSanction ?? "").trim() !== typed) {
+          await audit("action.approve", "refused", id, { code: "CONFIRM_SANCTION" });
+          return fail(400, "CONFIRM_SANCTION", `무기한 정지예요. 확인을 위해 "${typed}"을 입력해 주세요(해제는 제재 목록에서 언제든 가능).`, { confirmSanction: typed });
+        }
+        const issuance = a && a.status === "pending" ? issuanceConfirmation(a) : null;
+        if (issuance && !issuanceMatches(issuance, input.confirmIssuance)) {
+          await audit("action.approve", "refused", id, { code: "CONFIRM_ISSUANCE" });
+          return fail(400, "CONFIRM_ISSUANCE", issuance.unlimited
+            ? `전체 사용 횟수가 무제한인 코드예요. 확인을 위해 "무제한"을 입력해 주세요(계정당 코인 ${issuance.coinsEach}, 보석 ${issuance.gemsEach} × ${issuance.perAccount}회).`
+            : `총 발행량을 확인해 주세요: 코인 ${issuance.coins.toLocaleString()}, 보석 ${issuance.gems.toLocaleString()}. 같은 숫자를 입력해야 승인돼요.`, { issuance });
+        }
         if (a && a.status === "pending" && a.created_by === actor) {
           if (b.settings.approval !== "single-operator") {
             await audit("action.approve", "refused", id, { code: "SECOND_APPROVER" });
@@ -655,7 +683,7 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
       // ADM-2: the decision and its audit row in one transaction of the admin index (a refusal is logged as failed)
       type Decided = { ok: true } | { ok: false; code: string; message: string };
       const decided = self
-        ? await audited<Decided>("decideSelf", [id, actor, now, SINGLE_OPERATOR.perDay], "action.approve", "ok", id, { approval: "self-approved" })
+        ? await audited<Decided>("decideSelf", [id, actor, now, Number.POSITIVE_INFINITY], "action.approve", "ok", id, { approval: "self-approved" })
         : await audited<Decided>("decide", [id, actor, verb === "approve" ? "approved" : verb === "reject" ? "rejected" : "cancelled", now, false], "action." + verb, "ok", id);
       if (!decided.ok && decided.code === "SELF_BUDGET") return fail(429, "SELF_BUDGET", decided.message);
       if (!decided.ok) return fail(409, decided.code, decided.message);
@@ -685,16 +713,64 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
 
 /** Single-operator self-approval rules; null = allowed. */
 export function singleOperatorRefusal(a: { kind: ActionKind; created_at: number; payload: unknown; preview?: unknown }, reauthAt: number | null, now: number): { code: string; message: string } | null {
-  if (now - a.created_at < SINGLE_OPERATOR.cooldownMs) return { code: "COOLDOWN", message: `본인 초안은 작성 ${SINGLE_OPERATOR.cooldownMs / 60_000}분 뒤에 승인할 수 있어요.` };
-  if (reauthAt === null || reauthAt <= a.created_at) return { code: "REAUTH_AFTER_DRAFT", message: "초안을 만든 뒤 Google로 다시 인증해야 본인 승인할 수 있어요." };
-  const p = a.payload as Record<string, any>;
-  if (a.kind === "reward.campaign" && (p.target?.type !== "users" || (p.target.userIds?.length ?? 0) > SINGLE_OPERATOR.rewardMaxRecipients))
-    return { code: "SCOPE", message: `본인 승인 지급은 개별 회원 ${SINGLE_OPERATOR.rewardMaxRecipients}명 이하만 가능해요. 조건·전체 지급은 두 번째 관리자가 필요해요.` };
-  if (a.kind === "sanction.apply" && (p.kind === "restrict" || p.kind === "suspend") && (p.days === null || p.days > SINGLE_OPERATOR.sanctionMaxDays))
-    return { code: "SCOPE", message: `본인 승인 제재는 ${SINGLE_OPERATOR.sanctionMaxDays}일 이하만 가능해요(무기한 정지는 두 번째 관리자).` };
-  if (a.kind === "code.activate" && Number((a.preview as { max_total?: number } | undefined)?.max_total ?? Infinity) > SINGLE_OPERATOR.codeMaxTotal)
-    return { code: "SCOPE", message: `본인 승인 코드는 전체 ${SINGLE_OPERATOR.codeMaxTotal}회 이하만 가능해요.` };
+  // ADMIN-3: no waiting time; one's own draft needs a passkey re-check made after it (a session alone cannot draft and approve)
+  void now;
+  if (reauthAt === null || reauthAt <= a.created_at) return { code: "REAUTH_AFTER_DRAFT", message: "초안을 만든 뒤 패스키로 다시 확인해야 본인 승인할 수 있어요(\"패스키 재인증\")." };
+  // ADMIN-3: any grant, code or sanction (also over 30 days or permanent, OWNER 00:21Z) may be self-approved;
+  // large issuance and permanent sanctions need their typed confirmation
   return null;
+}
+
+/** ADMIN-3: the text a permanent sanction's approval must type back, or null. */
+export const PERMANENT_SANCTION_TEXT = "무기한 정지";
+export function sanctionConfirmation(a: { kind: ActionKind; payload: unknown }): string | null {
+  const p = (a.payload ?? {}) as Record<string, any>;
+  return a.kind === "sanction.apply" && p.kind === "suspend" && (p.days === null || p.days === undefined) ? PERMANENT_SANCTION_TEXT : null;
+}
+
+/** ADMIN-3: a bulk reward = a segment / everyone, or more than CONFIRM_ISSUANCE_AT.recipients named accounts. */
+export function isBulkReward(p: { target: { type: string; userIds?: string[] } }) {
+  return p.target.type !== "users" || (p.target.userIds?.length ?? 0) > CONFIRM_ISSUANCE_AT.recipients;
+}
+const large = (coins: number, gems: number) => coins > CONFIRM_ISSUANCE_AT.coins || gems > CONFIRM_ISSUANCE_AT.gems;
+export type Issuance = { coins: number; gems: number; unlimited: boolean; coinsEach: number; gemsEach: number; perAccount: number | null; maxTotal: number | null; memberBound: { coins: number; gems: number } | null };
+/**
+ * What one code can issue at most: total uses × amount, or unlimited (max_total 0; then the bound from today's
+ * member count is shown). per_account 0 = unlimited per account (only allowed with a finite total).
+ */
+export function codeIssuance(c: { coins: number; gems: number; max_total: number; per_account: number }, members: number | null): Issuance {
+  const unlimited = c.max_total === 0;
+  const memberBound = members === null || !unlimited ? null : { coins: members * c.per_account * c.coins, gems: members * c.per_account * c.gems };
+  return { unlimited, coins: unlimited ? 0 : c.max_total * c.coins, gems: unlimited ? 0 : c.max_total * c.gems, coinsEach: c.coins, gemsEach: c.gems, perAccount: c.per_account === 0 ? null : c.per_account, maxTotal: unlimited ? null : c.max_total, memberBound };
+}
+/**
+ * ADMIN-3: the total-issuance confirmation an approval needs (coins and gems typed back, or "무제한" for an
+ * unlimited code), or null when the action id is enough. It replaces the removed uniform amount limits as the
+ * typo guard for anything bulk, unlimited or larger than usual (CONFIRM_ISSUANCE_AT).
+ */
+export function issuanceConfirmation(a: { kind: ActionKind; payload: unknown; preview?: unknown }): Issuance | null {
+  const pv = (a.preview ?? {}) as Record<string, any>;
+  if (a.kind === "reward.campaign") {
+    const p = a.payload as RewardPayload;
+    if (!isBulkReward(p) && !large(p.coins, p.gems)) return null;
+    return { coins: Number(pv.totalCoins ?? 0), gems: Number(pv.totalGems ?? 0), unlimited: false, coinsEach: p.coins, gemsEach: p.gems, perAccount: 1, maxTotal: Number(pv.recipients ?? 0), memberBound: null };
+  }
+  if (a.kind === "suggestion.reward") {
+    const p = a.payload as SuggestionRewardPayload;
+    return large(p.coins, p.gems) ? { coins: p.coins, gems: p.gems, unlimited: false, coinsEach: p.coins, gemsEach: p.gems, perAccount: 1, maxTotal: 1, memberBound: null } : null;
+  }
+  if (a.kind === "code.activate") {
+    const max = Number(pv.max_total ?? 0), per = Number(pv.per_account ?? 1);
+    // drafts from before ADMIN-3 have no issuance in the preview: derive it from the stored row
+    const iss: Issuance = pv.issuance ?? codeIssuance({ coins: Number(pv.coins ?? 0), gems: Number(pv.gems ?? 0), max_total: max, per_account: per }, null);
+    return iss.unlimited || max > CONFIRM_ISSUANCE_AT.codeUses || per === 0 || large(iss.coinsEach, iss.gemsEach) ? iss : null;
+  }
+  return null;
+}
+export function issuanceMatches(need: Issuance, given: unknown): boolean {
+  if (need.unlimited) return typeof given === "string" && given.trim() === "무제한";
+  const g = (given ?? {}) as Record<string, unknown>;
+  return Number(g.coins) === need.coins && Number(g.gems) === need.gems;
 }
 
 async function liftSanction(b: AdminBackends, id: string, by: string, reason: string, now: number, a: { role: string; client?: string; action: string }): Promise<{ ok: true } | { ok: false; code: string; message: string }> {
@@ -759,7 +835,7 @@ async function execute(b: AdminBackends, actionId: string, by: string, now: numb
       result = { sanctionId: id, until };
     } else if (a.kind === "suggestion.reward") {
       const p = a.payload as SuggestionRewardPayload;
-      const sent = await b.user(p.userId).deliver?.({ id: "sug:" + p.suggestionId, kind: "suggestion", title: "제안 채택 감사 보상", body: p.reason, coins: p.coins, gems: p.gems, expiresAt: now + 30 * 86_400_000, ...(p.policyVersion ? { grant: { approver, policyVersion: p.policyVersion } } : {}) });
+      const sent = await b.user(p.userId).deliver?.({ id: "sug:" + p.suggestionId, kind: "suggestion", title: "제안 채택 감사 보상", body: p.reason, coins: p.coins, gems: p.gems, expiresAt: p.expiresAt === undefined ? now + 30 * 86_400_000 : p.expiresAt, ...(p.policyVersion ? { grant: { approver, policyVersion: p.policyVersion } } : {}) });
       if (sent !== "ok") throw Error("account not found");
       result = { delivered: p.userId };
     } else throw Error("unknown action");

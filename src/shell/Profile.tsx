@@ -19,6 +19,8 @@ import { Achievements, CollectionProgress, EquippedLooks, PinnedAchievements, Re
 import { useSoloRecords } from "../play/SoloGame";
 import { useScrollMemory } from "./scroll-memory";
 
+/** The admin-only Worker origin's console (same rule as AdminMoved). */
+const adminHref = (server: string | null) => (server && /^https?:\/\//.test(server) ? server.replace(/\/+$/, "") + "/admin/" : null);
 const date = (t: number) => new Date(t).toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" });
 
 /**
@@ -264,6 +266,15 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
               </button>
             </div>
       </section>}
+      {/* ADMIN-3: only for accounts the server confirms as administrators; opens the admin-only origin (D-451),
+          where sign-in, the admin passkey and permissions are checked again. Nothing admin runs on this site. */}
+      {signedIn && account?.admin === true && adminHref(server) && (
+        <section className="profile-admin-entry" aria-label="관리자">
+          <button type="button" className="secondary" onClick={() => location.assign(adminHref(server)!)}>
+            <ShieldCheck size={15} /> 관리자 모드
+          </button>
+        </section>
+      )}
       <ConfirmDialog
         open={!!confirm}
         title={confirm?.title ?? ""}

@@ -70,8 +70,32 @@ export const ADMIN_REWARD_POLICY_AR1 = {
   },
   windowMs: 30 * 86_400_000,
 } as const;
-type Ar1Source = keyof typeof ADMIN_REWARD_POLICY_AR1.monthly;
-const isAr1 = (s: GrantSource): s is Ar1Source => s in ADMIN_REWARD_POLICY_AR1.monthly;
+/**
+ * Technical safety cap of one admin grant to one account (ADMIN-3): an input-sanity and overflow bound, not an
+ * economic limit (a campaign total, 100,000 recipients × 100,000,000, stays inside Number.MAX_SAFE_INTEGER). Balances
+ * are bounded separately by BALANCE_MAX; typos are caught by the total-issuance confirmation.
+ */
+export const ADMIN_TECH_CAP = { coins: 100_000_000, gems: 10_000_000, items: 3 } as const;
+/** Technical cap of one wallet (coins or gems): sums stay exact far below 2^53 ≈ 9.007e15 (ADMIN-3 verification L-A). */
+export const BALANCE_MAX = 1_000_000_000_000_000;
+/**
+ * AR-2 (ADMIN-3, OWNER 2026-11-29T23:36Z and 23:55Z: "경제 정책상 획일적인 제한은 폐지"): the operator decides
+ * amounts, audiences and how often. No per-grant economic cap, no 30-day totals; what stays is the technical cap
+ * above. Grants already issued under AR-1 (codes, campaigns) keep the AR-1 rules (chosen by policyVersion).
+ */
+export const ADMIN_REWARD_POLICY_AR2 = {
+  version: "AR-2",
+  perGrant: { operator: ADMIN_TECH_CAP, "redeem-code": ADMIN_TECH_CAP, suggestion: ADMIN_TECH_CAP },
+  massGift: { coins: ADMIN_TECH_CAP.coins, gems: ADMIN_TECH_CAP.gems },
+  monthly: null,
+  windowMs: ADMIN_REWARD_POLICY_AR1.windowMs,
+} as const;
+export type AdminRewardPolicy = typeof ADMIN_REWARD_POLICY_AR1 | typeof ADMIN_REWARD_POLICY_AR2;
+export const ADMIN_REWARD_POLICIES: Readonly<Record<string, AdminRewardPolicy>> = { [ADMIN_REWARD_POLICY_AR1.version]: ADMIN_REWARD_POLICY_AR1, [ADMIN_REWARD_POLICY_AR2.version]: ADMIN_REWARD_POLICY_AR2 };
+/** The admin reward policy for a version string, or null (unknown versions pay nothing under a policy). */
+export const adminRewardPolicy = (version: string | null | undefined): AdminRewardPolicy | null => (version && Object.hasOwn(ADMIN_REWARD_POLICIES, version) ? ADMIN_REWARD_POLICIES[version] : null);
+type PolicySource = keyof typeof ADMIN_REWARD_POLICY_AR1.monthly;
+const isPolicySource = (s: GrantSource): s is PolicySource => s in ADMIN_REWARD_POLICY_AR1.monthly;
 
 /** Per-request ceilings (tool-error bounds, not the policy). */
 export const GRANT_LIMITS: Record<GrantSource, { coins: number; gems: number; items: number }> = {
@@ -81,9 +105,10 @@ export const GRANT_LIMITS: Record<GrantSource, { coins: number; gems: number; it
   "activity-streak": { coins: 1000, gems: 30, items: 1 },
   "weekly-streak": { coins: 100, gems: 5, items: 0 },
   return: { coins: 300, gems: 10, items: 0 },
-  operator: { coins: 5000, gems: 200, items: 3 },
-  "redeem-code": { coins: 1000, gems: 50, items: 1 },
-  suggestion: { coins: 2000, gems: 100, items: 1 },
+  // ADMIN-3: the admin sources are bounded by the technical cap; amounts are the operator's (AR-1 rows keep AR-1)
+  operator: ADMIN_TECH_CAP,
+  "redeem-code": ADMIN_TECH_CAP,
+  suggestion: ADMIN_TECH_CAP,
   compensation: { coins: 10000, gems: 600, items: 3 },
   event: { coins: 1000, gems: 50, items: 1 },
 };
@@ -208,6 +233,8 @@ export class RewardGrants {
   /** Ledger + balance + items through the single writer (inside the caller's transaction). */
   private credit(rec: GrantRecord, now: number): { ledgerId: string | null; skipped: string[] } {
     const ledgerId = `g:${rec.txId}`;
+    const bal = this.econ.balance();
+    if (bal.coins + rec.coins > BALANCE_MAX || bal.gems + rec.gems > BALANCE_MAX) throw new Error("balance over the technical cap");
     const r = this.econ.grantCredit(rec.userId, { id: ledgerId, kind: rec.source, coins: rec.coins, gems: rec.gems, label: rec.label, config: rec.policyVersion }, rec.items, now);
     if (!r) throw Error("ledger row exists without its grant");
     return { ledgerId: rec.coins || rec.gems ? ledgerId : null, skipped: r.skipped };
@@ -229,17 +256,22 @@ export class RewardGrants {
         return { ok: true, duplicate: true, record: toRecord(existing), wallet: this.econ.balance() };
       }
       if (!this.enabled.has(req.source)) return fail("SOURCE_DISABLED", "아직 지급하지 않는 보상이에요.");
-      // AR-1 amounts apply to grants issued under that policy (admin drafts carry ADMIN_REWARD_POLICY as policyVersion)
-      if (isAr1(req.source) && req.policyVersion === ADMIN_REWARD_POLICY_AR1.version) {
-        const one = ADMIN_REWARD_POLICY_AR1.perGrant[req.source];
-        if (req.coins > one.coins || req.gems > one.gems || (req.items ?? []).length > one.items) return fail("LIMIT", "지급 정책(AR-1)의 1회 한도를 넘었어요.");
-        const m = ADMIN_REWARD_POLICY_AR1.monthly[req.source];
+      // AR-1 / AR-2 amounts apply to grants issued under that policy (admin drafts carry ADMIN_REWARD_POLICY as policyVersion)
+      const policy = isPolicySource(req.source) ? adminRewardPolicy(req.policyVersion) : null;
+      if (policy && isPolicySource(req.source)) {
+        const one = policy.perGrant[req.source];
+        if (req.coins > one.coins || req.gems > one.gems || (req.items ?? []).length > one.items) return fail("LIMIT", `지급 정책(${policy.version})의 1회 한도를 넘었어요.`);
+        const m = policy.monthly?.[req.source];
+        if (m) {
         const used = this.sql
-          .exec<{ coins: number | null; gems: number | null; n: number }>("SELECT sum(coins) AS coins, sum(gems) AS gems, count(*) AS n FROM grant_tx WHERE user_id = ? AND source = ? AND status != 'revoked' AND created_at > ?", userId, req.source, now - ADMIN_REWARD_POLICY_AR1.windowMs)
+          .exec<{ coins: number | null; gems: number | null; n: number }>("SELECT sum(coins) AS coins, sum(gems) AS gems, count(*) AS n FROM grant_tx WHERE user_id = ? AND source = ? AND status != 'revoked' AND created_at > ?", userId, req.source, now - policy.windowMs)
           .toArray()[0];
-        if ((used?.n ?? 0) + 1 > m.grants || (used?.coins ?? 0) + req.coins > m.coins || (used?.gems ?? 0) + req.gems > m.gems) return fail("MONTHLY_LIMIT", "이 계정의 30일 지급 한도(AR-1)를 넘었어요.");
+        if ((used?.n ?? 0) + 1 > m.grants || (used?.coins ?? 0) + req.coins > m.coins || (used?.gems ?? 0) + req.gems > m.gems) return fail("MONTHLY_LIMIT", `이 계정의 30일 지급 한도(${policy.version})를 넘었어요.`);
+        }
       }
       if (!this.econ.hasEconomy()) return fail("NO_ECONOMY", "재화 기능을 아직 사용하지 않은 계정이에요.");
+      const bal = this.econ.balance();
+      if (bal.coins + req.coins > BALANCE_MAX || bal.gems + req.gems > BALANCE_MAX) return fail("LIMIT", "이 계정의 잔액 기술 상한을 넘어요.");
       if (req.delivery === "inbox" && req.expiresAt != null && req.expiresAt <= now) return fail("EXPIRED", "이미 만료된 보상이에요.");
       const rec: GrantRecord = {
         txId: req.txId, source: req.source, userId, coins: req.coins, gems: req.gems, items: [...(req.items ?? [])], policyVersion: req.policyVersion, label: req.label,
