@@ -22,7 +22,8 @@
     "LEGAL-1"
   ],
   "remaining": [
-    "OWNER: 질의 Q-A·Q-B·Q-C 발송, 사업자등록·제작업 등록·상표 출원·세무 상담",
+    "OWNER: 게임위 질의(Q3) 회신 대기(2026-12-01 제출 완료). 구청(Q4)·문체부(Q2) 질의는 보류, 추가 조사 뒤 필요할 때만",
+    "OWNER: 사업자등록은 게임위 회신 뒤, 상표 출원·세무 상담",
     "공개 전 원문 대조(law.go.kr 접속 거부로 B 등급)"
   ],
   "decisions": [
@@ -63,13 +64,14 @@
     }
   ],
   "next_steps": [
-    "OWNER 질의 회신을 받으면 등급분류 경로와 일정 확정"
+    "게임위 회신을 받으면 프로젝트 파일 legal/에 저장하고 등급분류 경로·사업자등록 시점을 확정",
+    "Q2·Q4 필요성 재판단"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T14:45:00Z",
+  "updated_at": "2026-11-30T15:10:00Z",
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "claude-sonnet-5-5",
