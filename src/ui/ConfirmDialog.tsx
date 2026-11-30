@@ -77,7 +77,7 @@ export function ConfirmDialog({
 }
 
 /** Small helper: run `action` directly when nothing is at stake, otherwise ask first. */
-export type PendingAction = { title: string; message: string; confirmLabel: string; run: () => void } | null;
+export type PendingAction = { title: string; message: string; confirmLabel: string; run: () => void; /** Extra content under the message (e.g. what finishing a match could still add). */ details?: ReactNode } | null;
 
 /**
  * D-329: what a purchase or upgrade will do, in one glance: the item (icon + name), then labelled rows such as
