@@ -1,7 +1,7 @@
 {
   "schema": "yachtlab-task-v1",
   "id": "ECONOMY-3",
-  "goal": "MASTER-ROADMAP §3 ECONOMY-3·DRAW-2·ECON-SIM·SHOP-3 연구: 보석(다이아) 역할, 뽑기 비용·환급·천장, 가격·강화비·점수 연동·라이트·시작 지원 패키지를 분·시간·일 시간축과 19개 유형으로 비교해 추천 정책 패키지 1개와 대안을 정량 근거와 함께 OWNER에게 제출. 운영 값 변경·활성화 없음",
+  "goal": "MASTER-ROADMAP §3 ECONOMY-3·DRAW-2·ECON-SIM·SHOP-3 연구: 보석(다이아) 역할, 뽑기 비용·환급·천장, 가격·강화비·점수 연동·라이트·시작 지원 패키지를 분·시간·일 시간축과 19개 유형으로 비교해 추천 정책 패키지 1개와 대안을 정량 근거와 함께 OWNER에게 제출. 운영 값 변경·활성화 없음 → OWNER가 BAL-HYBRID 채택(2026-11-30), @4 구현을 같은 PR에 올림. 병합·활성화는 BUG-ECON-ABUSE 정책 확정·독립 검증과 환급 산출 OWNER 확인 후",
   "cycle": "MASTER-ROADMAP",
   "track": "ECONOMY-3",
   "status": "review",
@@ -26,12 +26,19 @@
     {
       "name": "econ2-sim 재실행 이중 계산 확인(BAL 배포 후, 원본 econ2.json은 @2 결과로 보존, 연구 문서 §2)",
       "result": "pass"
+    },
+    {
+      "name": "tests/economy3-hybrid.test.ts 15건 + 전체 npm test(정책 기록 proposed 반영 후)",
+      "result": "pass"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "OWNER 패키지 결정",
-    "채택 시 구현 트랙(가격·지급 구현 파일 → 정책 승인 기록 + 수동 Worker 배포)"
+    "BUG-ECON-ABUSE 대응 정책 확정·독립 검증(스레드 조율)",
+    "구매자 환급 읽기 전용 산출(30일·전체 기간)과 OWNER 확인",
+    "NEXT-2 독립 검증 스레드의 @4 검증, 정책 승인·수동 배포",
+    "시그니처 보석 상품(SHOP-3 ④) 콘텐츠",
+    "Track G 오프라인 업적·보상 연구"
   ],
   "decisions": [
     {
@@ -83,6 +90,11 @@
       "what": "econ2-sim은 main 가드·내보내기만 추가해 재사용",
       "why": "행동 기록 재생성 비용 절감, econ2 자체 결과 불변",
       "ref": "D-569"
+    },
+    {
+      "what": "@4는 PR #272 초안으로 두고 병합하지 않음, 회원 추가 보상은 member 플래그 opt-in",
+      "why": "정책 게이트가 승인 전 Worker 자동 배포를 막고, BUG-ECON-ABUSE 대응 전 활성화 금지",
+      "ref": "D-562~D-568"
     }
   ],
   "approvals": [
