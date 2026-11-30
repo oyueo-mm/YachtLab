@@ -1296,7 +1296,21 @@ export class OnlineRoom {
           kind: this.kind,
           stats: matchStats(state.log, p.playerId, others.length === 1 ? other.playerId : null, state.winners),
           ...(review ? { review } : {}),
-          ...(state.players.length > 2 ? { field: { players: state.players.length, rank, mode: state.mode === "simultaneous" ? "simultaneous" : "turns" } } : {}),
+          ...(state.players.length > 2
+            ? { field: { players: state.players.length, rank, mode: state.mode === "simultaneous" ? "simultaneous" : "turns", co: {
+                users: others.flatMap((q) => (ids[q.playerId] ? [ids[q.playerId].userId] : [])),
+                guests: others.flatMap((q) => (!ids[q.playerId] && guestIds[q.playerId] ? [guestTag(guestIds[q.playerId])] : [])),
+                anon: others.filter((q) => !ids[q.playerId] && !guestIds[q.playerId]).length,
+                completed: (() => {
+                  const done = others.filter((q) => Object.keys(q.card).length >= 12);
+                  return {
+                    users: done.flatMap((q) => (ids[q.playerId] ? [ids[q.playerId].userId] : [])),
+                    guests: done.flatMap((q) => (!ids[q.playerId] && guestIds[q.playerId] ? [guestTag(guestIds[q.playerId])] : [])),
+                    anon: done.filter((q) => !ids[q.playerId] && !guestIds[q.playerId]).length,
+                  };
+                })(),
+              } } }
+            : {}),
         },
       });
     }
