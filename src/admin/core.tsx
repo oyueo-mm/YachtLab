@@ -32,7 +32,15 @@ export type Ctx = {
   counts: Partial<Record<"actions" | "reports" | "appeals" | "suggestions", { n: number; more: boolean } | null>>;
   /** Whether this administrator sees a screen (same rule as the sidebar). */
   can(menu: string): boolean;
+  /**
+   * Shows (or clears with null) the console-wide "continue after passkey" notice. Used when the automatic prompt could
+   * not finish (cancelled, or a browser such as Safari refused a prompt that was not opened by a click): the operator
+   * can press 계속 — a real click, so the passkey prompt opens — and the SAME frozen request is sent once, unless the
+   * inputs changed or the screen was left. Nothing is sent without that click.
+   */
+  setStepUp(p: StepUpPending | null): void;
 };
+export type StepUpPending = { id: number; message: string; resume(): Promise<void>; cancel(): void };
 export const CtxContext = createContext<Ctx | null>(null);
 export function useCtx(): Ctx {
   const c = useContext(CtxContext);
@@ -101,6 +109,19 @@ export async function stepUpRun<R>(io: { send(): Promise<R>; reauth(): Promise<u
   }
 }
 
+/** The second half of stepUpRun, started by a click (after an automatic prompt could not finish): check, then send once. */
+export async function resumeRun<R>(io: { send(): Promise<R>; reauth(): Promise<unknown>; changed(): boolean; onPrompt?(on: boolean): void }): Promise<ActionResult<R>> {
+  return stepUpRun<R>({ ...io, send: once(io.send) });
+}
+/** First call answers "REAUTH_REQUIRED" without sending; later calls send. Lets resumeRun reuse stepUpRun's rule. */
+function once<R>(send: () => Promise<R>) {
+  let first = true;
+  return () => {
+    if (first) { first = false; return Promise.reject(Object.assign(new Error("step-up"), { code: "REAUTH_REQUIRED" })); }
+    return send();
+  };
+}
+
 type RunOpts<R> = {
   /** Shown as a success toast (string or from the response). Omit for silent success. */
   success?: string | ((r: R) => string);
@@ -123,25 +144,32 @@ export function useAdminAction(watch?: unknown) {
   const mounted = useRef(true);
   const latest = useRef(watch);
   latest.current = watch;
-  useEffect(() => () => void (mounted.current = false), []);
+  const pendingId = useRef(0);
+  const { setStepUp } = ctx;
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      // leaving the screen abandons a waiting step-up: nothing is sent later on its behalf
+      if (pendingId.current) { setStepUp(null); pendingId.current = 0; }
+    };
+  }, [setStepUp]);
 
   const run = useCallback(async <R = any>(path: string, body: unknown, opts: RunOpts<R> = {}): Promise<ActionResult<R>> => {
     if (lock.current) return { ok: false, code: "BUSY", message: "이전 요청을 처리하는 중이에요." };
     lock.current = true;
     setBusy(true);
     setMsg("");
+    if (pendingId.current) { setStepUp(null); pendingId.current = 0; }
     const frozen = JSON.stringify(body ?? {});
     const before = JSON.stringify(latest.current ?? null);
-    try {
-      const r = await stepUpRun<R>({
-        send: () => adminApi<R>(ctx.server, path, JSON.parse(frozen)),
-        reauth: () => ctx.reauth(),
-        changed: () => JSON.stringify(latest.current ?? null) !== before,
-        onPrompt: (on) => mounted.current && setStep(on ? "passkey" : ""),
-      });
+    // unmounted (screen left, 목록 pressed) counts as changed: the frozen request is never sent on a screen that is gone
+    const changed = () => !mounted.current || JSON.stringify(latest.current ?? null) !== before;
+    const send = () => adminApi<R>(ctx.server, path, JSON.parse(frozen));
+    const finish = (r: ActionResult<R>): ActionResult<R> => {
       if (!r.ok) {
         if (mounted.current) setMsg("⚠ " + r.message);
-        if (opts.toastError !== false) toast({ tone: "danger", title: "작업을 완료하지 못했어요", body: r.message });
+        if (opts.toastError !== false && r.code !== "REAUTH_FAILED") toast({ tone: "danger", title: "작업을 완료하지 못했어요", body: r.message });
         return r;
       }
       const text = typeof opts.success === "function" ? opts.success(r.data) : opts.success;
@@ -150,11 +178,41 @@ export function useAdminAction(watch?: unknown) {
       opts.done?.(r.data);
       ctx.bump();
       return r;
+    };
+    try {
+      const r = await stepUpRun<R>({ send, reauth: () => ctx.reauth(), changed, onPrompt: (on) => mounted.current && setStep(on ? "passkey" : "") });
+      if (!r.ok && r.code === "REAUTH_FAILED" && mounted.current) {
+        const id = Date.now();
+        pendingId.current = id;
+        const clear = () => { if (pendingId.current === id) { pendingId.current = 0; setStepUp(null); } };
+        const pending: StepUpPending = {
+          id,
+          message: r.message,
+          cancel: clear,
+          // runs from the operator's click on 계속: one passkey check, then the same request once (or nothing)
+          resume: async () => {
+            if (pendingId.current !== id || lock.current) return;
+            lock.current = true;
+            if (mounted.current) { setBusy(true); setMsg(""); }
+            try {
+              const again = await resumeRun<R>({ send, reauth: () => ctx.reauth(), changed, onPrompt: (on) => mounted.current && setStep(on ? "passkey" : "") });
+              if (again.ok || again.code !== "REAUTH_FAILED") clear();
+              else if (pendingId.current === id) setStepUp({ ...pending, message: again.message });
+              finish(again);
+            } finally {
+              lock.current = false;
+              if (mounted.current) setBusy(false);
+            }
+          },
+        };
+        setStepUp(pending);
+      }
+      return finish(r);
     } finally {
       lock.current = false;
       if (mounted.current) setBusy(false);
     }
-  }, [ctx, toast]);
+  }, [ctx, toast, setStepUp]);
   return { run, busy, msg, setMsg, step };
 }
 

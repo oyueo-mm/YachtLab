@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { completeSignIn, session, signInAvailable, startSignIn } from "./admin-auth";
 import { PasskeyMissing, adminApi, adminPasskeyEnroll, adminPasskeySignIn, adminSession, adminSignIn, adminSignOut, passkeySupported, takeReauthResult, type AdminSession } from "./admin-client";
-import { CtxContext, type Ctx } from "./core";
+import { CtxContext, type Ctx, type StepUpPending } from "./core";
 import { Shell, type Counts } from "./shell/Shell";
 import { menuById, parseRoute, visibleMenus, type Menu } from "./shell/nav";
 import { Button, Callout, Field, TextInput, ToastProvider } from "./ui/components";
@@ -188,20 +188,21 @@ function Signed({ server, admin, setAdmin }: { server: string; admin: AdminSessi
 
   const [reauthBusy, setReauthBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const reauth = useCallback(async () => {
+  // One passkey prompt at a time: the manual button and an automatic step-up share the same in-flight check
+  // (a second WebAuthn get() would cancel the first).
+  const inflight = useRef<Promise<AdminSession> | null>(null);
+  const reauth = useCallback(() => {
+    if (inflight.current) return inflight.current;
     setReauthBusy(true);
-    try {
-      const s = await adminPasskeySignIn(server);
-      setAdmin(s);
-      return s;
-    } finally {
-      setReauthBusy(false);
-    }
+    const p = adminPasskeySignIn(server).then((s) => { setAdmin(s); return s; }).finally(() => { inflight.current = null; setReauthBusy(false); });
+    inflight.current = p;
+    return p;
   }, [server, setAdmin]);
+  const [stepUp, setStepUp] = useState<StepUpPending | null>(null);
   const lost = useCallback(() => setAdmin(null), [setAdmin]);
   const bump = useCallback(() => setTick((t) => t + 1), []);
   const ctx: Ctx = useMemo(() => ({
-    server, admin, reauth, lost, go, bump, counts,
+    server, admin, reauth, lost, go, bump, counts, setStepUp,
     can: (m: string) => items.some((x) => x.id === m),
     refreshSession: async () => { setNotice(""); try { await reauth(); } catch (e) { setNotice((e as Error).message); } },
   }), [server, admin, reauth, lost, go, bump, counts, items]);
@@ -211,6 +212,12 @@ function Signed({ server, admin, setAdmin }: { server: string; admin: AdminSessi
       <Shell admin={admin} menu={menu} onNavigate={(m) => go(m)} counts={counts} reauthBusy={reauthBusy}
         onReauth={() => void ctx.refreshSession()} onSignOut={async () => { await adminSignOut(server); setAdmin(null); }}>
         {notice && <Callout tone="danger" title="패스키 확인을 완료하지 못했어요">{notice}</Callout>}
+        {stepUp && (
+          <Callout key={stepUp.id} tone="warn" title="패스키 확인이 필요해요"
+            action={<div className="ui-row"><Button variant="primary" icon="passkeys" loading={reauthBusy} onClick={() => void stepUp.resume()}>패스키 확인 후 계속</Button><Button variant="ghost" disabled={reauthBusy} onClick={stepUp.cancel}>취소</Button></div>}>
+            {stepUp.message} 계속을 누르면 패스키 확인 뒤 같은 작업을 한 번 실행해요. 입력을 바꿨다면 실행하지 않아요.
+          </Callout>
+        )}
         <Screen key={menu} menu={menu} param={param} ctx={ctx} />
       </Shell>
     </CtxContext.Provider>

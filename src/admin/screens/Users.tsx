@@ -56,7 +56,7 @@ export function Member({ ctx, userId, back }: { ctx: Ctx; userId: string; back: 
 
 export function SanctionForm({ ctx, userId, reportId }: { ctx: Ctx; userId: string; reportId?: string }) {
   const [f, setF] = useState({ kind: "warning", reason: "", days: "7" });
-  const { msg, busy, run } = useAct(ctx, f);
+  const { msg, busy, run } = useAct(ctx, { userId, reportId, f });
   if (!ctx.admin.permissions.includes("sanctions.write")) return null;
   return (
     <form className="adm-form" onSubmit={(e) => { e.preventDefault(); void run("/api/admin/sanctions", { userId, kind: f.kind, reason: f.reason, days: f.kind === "restrict" || f.kind === "suspend" ? (f.days ? Number(f.days) : null) : null, reportId }, (r) => r.actionId ? drafted(r) : "경고를 보냈어요."); }}>

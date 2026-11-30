@@ -198,14 +198,21 @@ export function TimeChart({ title, subtitle, series, kind = "line", unit, height
           ))}
           {[...labels].map((i) => <text key={i} x={xAt(i)} y={height - 8} textAnchor={i === 0 && n > 1 ? "start" : i === n - 1 && n > 1 ? "end" : "middle"} className="ui-tick num">{shortDay(s[0].points[i].key)}</text>)}
           {hover !== null && <line x1={xAt(hover)} x2={xAt(hover)} y1={PAD.t} y2={PAD.t + ih} className="ui-crosshair" />}
-          {kind === "line" && s.map((x) => {
+          {kind === "line" && s.map((x, xi) => {
+            // identical lines (e.g. DAU = WAU = MAU in the first days) would hide each other: draw each group member as
+            // interleaved dashes so every colour stays visible (the tooltip and table still list each value)
+            const sig = (t: TimeSeries) => t.points.map((p) => (p.state === "pre" ? "p" : String(p.value))).join(",");
+            const group = s.map((t, ti) => [t, ti] as const).filter(([t]) => sig(t) === sig(x)).map(([, ti]) => ti);
+            const k = group.length, j = group.indexOf(xi);
+            const dash = k > 1 ? `6 ${6 * (k - 1)}` : x.dashed ? "5 4" : undefined;
+            const offset = k > 1 ? -6 * j : undefined;
             const segs: string[] = [];
             let cur = "";
             x.points.forEach((p, i) => { if (p.state === "pre" || p.value === null) { if (cur) segs.push(cur); cur = ""; } else cur += `${cur ? "L" : "M"}${xAt(i).toFixed(1)},${yAt(p.value).toFixed(1)}`; });
             if (cur) segs.push(cur);
             return (
               <g key={x.id}>
-                {segs.map((d) => <path key={d} d={d} fill="none" stroke={seriesColor(x.slot)} strokeWidth={2} strokeDasharray={x.dashed ? "5 4" : undefined} strokeLinejoin="round" strokeLinecap="round" />)}
+                {segs.map((d) => <path key={d} d={d} fill="none" stroke={seriesColor(x.slot)} strokeWidth={2} strokeDasharray={dash} strokeDashoffset={offset} strokeLinejoin="round" strokeLinecap={k > 1 ? "butt" : "round"} />)}
                 {x.points.map((p, i) => (p.state !== "pre" && p.value !== null && (measuredN <= 14 || hover === i) ? <circle key={i} cx={xAt(i)} cy={yAt(p.value)} r={hover === i ? 4.5 : 3} fill={seriesColor(x.slot)} stroke="var(--chart-surface)" strokeWidth={2} /> : null))}
               </g>
             );
@@ -390,7 +397,7 @@ export function Meter({ label, used, limit, unit, hint }: { label: string; used:
         {known && <span className={`ui-meter-fill ui-fill-${tone}`} style={{ width: `${Math.min(100, (r ?? 0) * 100)}%` }} />}
       </div>
       <div className="ui-meter-foot">
-        {known ? <Badge tone={tone} icon={tone !== "ok"}>{tone === "danger" ? "한도 임박" : tone === "warn" ? "주의" : "여유"} {pct(r, 0)}</Badge> : null}
+        {known ? <Badge tone={tone} icon={tone !== "ok"}>{tone === "danger" ? "한도 임박 · " : tone === "warn" ? "주의 · " : ""}사용 {pct(r, 0)}</Badge> : null}
         {hint && <span className="ui-muted">{hint}</span>}
       </div>
     </div>

@@ -22,7 +22,7 @@ export function Reports({ ctx }: { ctx: Ctx }) {
 export function ReportDetail({ ctx, id, back }: { ctx: Ctx; id: string; back: () => void }) {
   const { data, error } = useLoad<any>(ctx, `/api/admin/reports/${id}`);
   const [note, setNote] = useState("");
-  const { msg, busy, run } = useAct(ctx, note);
+  const { msg, busy, run } = useAct(ctx, { id, note });
   const r = data?.report;
   return (
     <>
@@ -106,7 +106,7 @@ export function SuggestionAdmin({ ctx, id, back }: { ctx: Ctx; id: string; back:
   const { data, reload } = useLoad<any>(ctx, `/api/admin/suggestions/${id}`);
   const s = data?.suggestion;
   const [f, setF] = useState<{ status: string; answer: string; adoptReason: string; coins: string; gems: string; expiresAt?: string; noExpiry?: boolean } | null>(null);
-  const { msg, busy, run } = useAct(ctx, f);
+  const { msg, busy, run } = useAct(ctx, { id, f });
   useEffect(() => { if (s && !f) setF({ status: s.status, answer: s.answer ?? "", adoptReason: "", coins: "0", gems: "0" }); }, [s, f]);
   const write = ctx.admin.permissions.includes("suggestions.write");
   return (

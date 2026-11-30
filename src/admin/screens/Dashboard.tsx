@@ -80,7 +80,7 @@ export function Dashboard({ ctx }: { ctx: Ctx }) {
             <StatCard label="전체 회원 수" value={null} state="unsupported" hint="계정별 저장소라 전체 합계 없음" />
             <StatCard label="동시 접속자" value={null} state="unsupported" hint="사이트 접속 수는 세지 않음" />
             <StatCard label={`종료 경기 · ${days}일`} value={num(view.matchTotal)} delta={view.matchDelta} state={view.matchTotal === null ? "pre" : "ok"} />
-            <StatCard label="경기 완료율" value={pct(view.completion)} state={view.completion === null ? "insufficient" : "ok"} hint={`최근 ${fetchDays}일 · 정상 종료 / (정상 + 기권), 5경기 미만은 표시 안 함`} />
+            <StatCard label="경기 완료율" value={pct(view.completion)} state={view.completion !== null ? "ok" : view.kinds && view.kinds.some((k) => k.value > 0) ? "insufficient" : "unsupported"} hint={`최근 ${fetchDays}일 · 정상 종료 / (정상 + 기권), 5경기 미만은 표시 안 함`} />
           </StatGrid>
           <div className="adm-dash-row">
             <TimeChart title="활성 회원 추이" subtitle="KST 일 단위 · DAU는 그날, WAU·MAU는 그 주·달 누적" unit="명" kind="line"

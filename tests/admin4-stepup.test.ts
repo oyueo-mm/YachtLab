@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { stepUpRun } from "../src/admin/core";
+import { resumeRun, stepUpRun } from "../src/admin/core";
 import { AdminError } from "../src/admin/admin-client";
 import { csvCell, fromLocalInput, pct, ratio, toLocalInput, num } from "../src/admin/ui/format";
 import { daySeries, seriesState } from "../src/admin/ui/series";
@@ -79,5 +79,23 @@ describe("ADMIN-4 data contract", () => {
     expect(niceTicks(10)).toEqual([0, 5, 10]);
     expect(niceTicks(1234).every(Number.isInteger)).toBe(true);
     expect(niceTicks(1, 4, false)).toEqual([0, 0.25, 0.5, 0.75, 1]);
+  });
+});
+
+describe("resumeRun (click-started continue after a failed automatic prompt)", () => {
+  it("checks the passkey first, then sends once", async () => {
+    const order: string[] = [];
+    const r = await resumeRun({ send: async () => (order.push("send"), 1), reauth: async () => void order.push("reauth"), changed: () => false });
+    expect(r).toEqual({ ok: true, data: 1 });
+    expect(order).toEqual(["reauth", "send"]);
+  });
+  it("sends nothing when the passkey check fails again or the inputs changed", async () => {
+    let sent = 0;
+    const fail = await resumeRun({ send: async () => ++sent, reauth: async () => { throw new Error("NotAllowedError"); }, changed: () => false });
+    expect(fail.ok).toBe(false);
+    expect(!fail.ok && fail.code).toBe("REAUTH_FAILED");
+    const moved = await resumeRun({ send: async () => ++sent, reauth: async () => undefined, changed: () => true });
+    expect(!moved.ok && moved.code).toBe("CHANGED");
+    expect(sent).toBe(0);
   });
 });
