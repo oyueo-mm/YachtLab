@@ -87,8 +87,20 @@ describe("PlayStats core", () => {
     c.purge(t0); // the daily purge stamp is fresh, so this fold is the plain cost
     const before = writes();
     expect(c.fold(t0)).toMatchObject({ batches: 6, keys: 10, dropped: 0 });
-    expect(writes() - before).toBeLessThanOrEqual(10 + 3); // 10 keys + key counter + batch counter + cursor
+    expect(writes() - before).toBeLessThanOrEqual(10 + 4); // 10 keys + key counter + batch counter + cursor + fold budget
     expect(c.summary(day, day, null, t0)!.rows.find((r) => r.key === "score|ai|0")?.n).toBe(18);
+  });
+  it("M-2b: drops days older than the 6-day window and stops folding at the daily write budget", () => {
+    const { c } = core();
+    c.ingest({ id: id(300), days: { [kstDay(t0 - 10 * DAY_MS)]: { "rolls|solo": 4 }, [day]: { "rolls|ai": 1 } } }, t0, null, "a");
+    expect(c.fold(t0)).toMatchObject({ batches: 1, keys: 1 });
+    expect(c.summary(kstDay(t0 - 10 * DAY_MS), day, null, t0)!.rows).toEqual([{ day, key: "rolls|ai", n: 1 }]);
+    const sql = (c as unknown as { sql: { exec(q: string, ...p: unknown[]): unknown } }).sql;
+    sql.exec("INSERT INTO stat_meta (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", "foldWrites:" + day, INTAKE_LIMITS.foldWritesPerDay);
+    c.ingest({ id: id(301), days: { [day]: { "rolls|solo": 1 } } }, t0, null, "b");
+    expect(c.fold(t0).batches).toBe(0);
+    expect(c.pending()).toBe(true);
+    expect(c.fold(t0 + DAY_MS).batches).toBe(1);
   });
   it("rejects malformed bodies", () => {
     expect(core().c.ingest({ id: id(5), days: { [day]: { "x|y": 1 } } }, t0, null)).toBeNull();

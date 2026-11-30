@@ -13,6 +13,9 @@ import { DAY, STAT_LIMITS, dayNumber, kstDay, sanitizeBatch, type StatBatch, typ
  *  - Bounded: distinct keys per day (`stat_meta` counter, no COUNT scans), utm keys per day, batches per day, and per
  *    client / service-wide requests per minute (this object's memory: it is the single global object, so the limit is global
  *    while it is awake; no client key is ever stored).
+ *  - Day window and fold budget (M-2b): a queued batch counts only days up to 6 days before its intake day (older days are
+ *    dropped), and the folds spend at most INTAKE_LIMITS.foldWritesPerDay row writes per KST day, so junk keys across many days
+ *    cannot burn the account's free write allowance; the rest waits for the next day.
  *  - Retention: day rows older than STAT_LIMITS.serverDays (90) days and queued batches older than BATCH_TTL_MS are deleted.
  */
 export interface StatsSql {
@@ -33,6 +36,10 @@ export const INTAKE_LIMITS = {
   utmKeysPerDay: 300,
   /** Queued batches folded in one pass. */
   foldBatch: 2_000,
+  /** A queued batch counts only days within this many days before its intake day (the device queue keeps 14; older days are dropped, M-2b). */
+  dayWindow: 6,
+  /** Row writes the folds may spend per KST day; the rest waits for the next day (PR #275 M-2b). */
+  foldWritesPerDay: 15_000,
 } as const;
 export type IngestResult = { status: "counted" | "duplicate" | "limited"; keys: number };
 export type FoldResult = { batches: number; keys: number; dropped: number };
@@ -106,8 +113,11 @@ export class PlayStatsCore {
   fold(now: number): FoldResult {
     return this.tx(() => {
       const cursor = this.meta("foldedRowid");
+      const budgetKey = "foldWrites:" + kstDay(now);
+      const spent = this.meta(budgetKey);
+      if (spent >= INTAKE_LIMITS.foldWritesPerDay) return { batches: 0, keys: 0, dropped: 0 };
       const rows = this.sql
-        .exec<{ r: number; body: string; country: string }>("SELECT rowid AS r, body, country FROM stat_batches WHERE rowid > ? ORDER BY rowid LIMIT ?", cursor, INTAKE_LIMITS.foldBatch)
+        .exec<{ r: number; body: string; country: string; at: number }>("SELECT rowid AS r, body, country, at FROM stat_batches WHERE rowid > ? ORDER BY rowid LIMIT ?", cursor, INTAKE_LIMITS.foldBatch)
         .toArray();
       if (!rows.length) return { batches: 0, keys: 0, dropped: 0 };
       const sums = new Map<string, Map<string, number>>();
@@ -125,8 +135,9 @@ export class PlayStatsCore {
           continue;
         }
         let visitDay: string | null = null;
+        const oldest = kstDay(Number(row.at) - INTAKE_LIMITS.dayWindow * 86_400_000);
         for (const [day, counts] of Object.entries(days)) {
-          if (!DAY.test(day) || day < keep) continue;
+          if (!DAY.test(day) || day < keep || day < oldest) continue;
           perDay.set(day, (perDay.get(day) ?? 0) + 1);
           for (const [key, n] of Object.entries(counts)) {
             if (!Number.isInteger(n) || n < 1) continue;
@@ -167,6 +178,7 @@ export class PlayStatsCore {
       }
       for (const [d, n] of byIntake) this.setMeta("batches:" + d, this.meta("batches:" + d) + n);
       this.setMeta("foldedRowid", rows[rows.length - 1].r);
+      this.setMeta(budgetKey, spent + keys + 3);
       if (now - this.meta("purgedAt") >= PURGE_EVERY_MS) this.purge(now);
       return { batches: rows.length, keys, dropped };
     });
@@ -191,7 +203,7 @@ export class PlayStatsCore {
       const cursor = this.meta("foldedRowid");
       const days = Number(this.sql.exec<{ c: number }>("SELECT COUNT(*) AS c FROM stat_counts WHERE day < ?", keep).toArray()[0]?.c ?? 0);
       this.sql.exec("DELETE FROM stat_counts WHERE day < ?", keep);
-      this.sql.exec("DELETE FROM stat_meta WHERE (k LIKE 'keys:%' OR k LIKE 'utm:%' OR k LIKE 'batches:%') AND substr(k, instr(k, ':') + 1) < ?", keep);
+      this.sql.exec("DELETE FROM stat_meta WHERE (k LIKE 'keys:%' OR k LIKE 'utm:%' OR k LIKE 'batches:%' OR k LIKE 'foldWrites:%') AND substr(k, instr(k, ':') + 1) < ?", keep);
       // Only folded batches are deleted, and never the newest folded one (rowid < cursor): the highest rowid stays in the
       // table so SQLite never hands out a rowid at or below the cursor again (no AUTOINCREMENT table needed).
       const batches = Number(this.sql.exec<{ c: number }>("SELECT COUNT(*) AS c FROM stat_batches WHERE at < ? AND rowid < ?", now - BATCH_TTL_MS, cursor).toArray()[0]?.c ?? 0);
