@@ -21,6 +21,12 @@
  *    `lift` sensitivity row. Higher rewards are not assumed to raise retention.
  *
  * Seeds: development 6101..6103 (packages were tuned on these), evaluation 6201..6203 (not used for tuning).
+ *
+ * NOTE (ECONOMY-3, 2026-11-30): results/econ2.json was produced when the live code was M3i-W30@2. Since BAL
+ * shipped (@3) the live `applyMatch`/`applyOffline` already pay the daily match bonus, the 4th quest slot and the
+ * ACHIEVE-2 achievements, so re-running this script now counts those twice for BAL-like packages (and KEEP is no
+ * longer the pre-BAL policy). For the post-BAL baseline use scripts/economy/econ3-sim.ts (`liveBase`), which
+ * imports the behaviour log from here.
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { categories, type Card, type Category } from "../../src/engine";
@@ -41,16 +47,16 @@ const arg = (name: string, d: string) => {
 const USERS = Number(arg("users", "80"));
 const SEEDSET = arg("seeds", "both");
 const OUT = arg("out", "docs/economy/results/econ2.json");
-const DAY = 86_400_000;
-const START = Date.parse("2027-01-04T00:00:00+09:00"); // Monday
-const PERIOD = 365;
+export const DAY = 86_400_000;
+export const START = Date.parse("2027-01-04T00:00:00+09:00"); // Monday
+export const PERIOD = 365;
 const CHECKPOINTS = [30, 90, 180, 365] as const;
 
 /* ------------------------------------------------------------- AI ladder ------------------------------------------------------------- */
 const DIFFS = ["Random", "PPO", "Greedy", "Expectimax", "Win DP v4-D"] as const;
 const DIFF_LABEL = ["매우 쉬움", "쉬움", "보통", "어려움", "매우 어려움"];
-type Tier = "beginner" | "casual" | "intermediate" | "strong";
-const LADDER: Record<Tier, number[]> = { beginner: [], casual: [], intermediate: [], strong: [] };
+export type Tier = "beginner" | "casual" | "intermediate" | "strong";
+export const LADDER: Record<Tier, number[]> = { beginner: [], casual: [], intermediate: [], strong: [] };
 for (const a of DIFFS) {
   const f = `docs/economy/results/econ2-ai-ladder-${a.replace(/\s+/g, "-")}.json`;
   const j = existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : null;
@@ -64,20 +70,20 @@ const DIFF_CHOICE: Record<Tier, number[]> = {
   strong: [0.02, 0.08, 0.3, 0.33, 0.27],
 };
 /** Minutes per match incl. setup/queue (assumption). Harder AIs think longer on phones. */
-const MINUTES = { random: 9, friend: 9, ai: 8, offAi: [6, 6.5, 7, 7.5, 8], solo: 6, local: 12 };
+export const MINUTES = { random: 9, friend: 9, ai: 8, offAi: [6, 6.5, 7, 7.5, 8], solo: 6, local: 12 };
 
 /* --------------------------------------------------------------- personas --------------------------------------------------------------- */
-type Mode = "random" | "friend" | "ai" | "offAi" | "solo" | "local";
-type Persona = {
+export type Mode = "random" | "friend" | "ai" | "offAi" | "solo" | "local";
+export type Persona = {
   id: string; label: string; member: boolean; existing: boolean; warmup: number; tier: Tier;
   pActive: (d: number) => number; meanMatches: number; mix: Partial<Record<Mode, number>>;
   /** Picks the offline AI difficulty that pays most per minute (reward-optimizer sensitivity). */
   optimizer?: boolean;
   weight: number;
 };
-const P = (p: Omit<Persona, "weight"> & { weight?: number }): Persona => ({ weight: 0, ...p });
-const always = (x: number) => () => x;
-const PERSONAS: Persona[] = [
+export const P = (p: Omit<Persona, "weight"> & { weight?: number }): Persona => ({ weight: 0, ...p });
+export const always = (x: number) => () => x;
+export const PERSONAS: Persona[] = [
   P({ id: "t15", label: "하루 15~30분(혼합)", member: true, existing: true, warmup: 60, tier: "casual", pActive: always(0.7), meanMatches: 3, mix: { random: 0.45, offAi: 0.35, solo: 0.1, friend: 0.1 }, weight: 0.3 }),
   P({ id: "t60", label: "하루 1시간(혼합)", member: true, existing: true, warmup: 60, tier: "intermediate", pActive: always(0.85), meanMatches: 7, mix: { random: 0.5, offAi: 0.25, friend: 0.1, solo: 0.1, ai: 0.05 }, weight: 0.17 }),
   P({ id: "t120", label: "하루 2시간(혼합)", member: true, existing: true, warmup: 60, tier: "intermediate", pActive: always(0.9), meanMatches: 14, mix: { random: 0.55, offAi: 0.25, friend: 0.1, solo: 0.05, ai: 0.05 }, weight: 0.06 }),
@@ -97,8 +103,8 @@ const PERSONAS: Persona[] = [
 
 /* --------------------------------------------------------------- matches --------------------------------------------------------------- */
 type Mirror = { meanTotal: number; sdTotal: number; events: Record<string, { p: number }>; counts: Record<string, { mean: number }> };
-const mirror = (matchEvents as unknown as { mirror: Record<string, Mirror> }).mirror;
-function sampleOnline(r: Rng, tier: Tier, winRate: number) {
+export const mirror = (matchEvents as unknown as { mirror: Record<string, Mirror> }).mirror;
+export function sampleOnline(r: Rng, tier: Tier, winRate: number) {
   const m = mirror[tier === "strong" ? "strong" : tier];
   const p = (k: string) => m.events[k]?.p ?? 0;
   const card: Card = {};
@@ -123,18 +129,18 @@ function sampleOnline(r: Rng, tier: Tier, winRate: number) {
 }
 
 /** One match of the fixed behaviour log (policy independent). */
-type M = {
+export type M = {
   mode: Mode; endedAt: number; minutes: number;
   /** online: live grants by kind (match coins, achievements, welcome); offline: live achievement grants. */
   liveCoins: number; liveGems: number; liveAchCoins: number; liveAchGems: number; liveQuestCoins: number; liveQuestGems: number;
   countable: boolean; capped: boolean; completed: boolean; win: boolean; diff: number;
   card: Card | null; input: RewardInput | null; reason: string;
 };
-type DayLog = { active: boolean; matches: M[] };
-type Path = { days: DayLog[]; warmMatches: number; warmOnline: number; warmDays: number };
+export type DayLog = { active: boolean; matches: M[] };
+export type Path = { days: DayLog[]; warmMatches: number; warmOnline: number; warmDays: number };
 
 /* ------------------------------------------------------------- packages ------------------------------------------------------------- */
-type OffPolicy = {
+export type OffPolicy = {
   /** Per difficulty (매우 쉬움..매우 어려움): completion coins, win bonus. */
   ai: { complete: number; win: number }[];
   solo: number; local: number; dailyCap: number;
@@ -143,7 +149,7 @@ type OffPolicy = {
   /** Once per account per difficulty, the first win ever (one-time). */
   firstWinEver: number[];
 };
-type DmbPolicy = null | {
+export type DmbPolicy = null | {
   scope: "online" | "all";
   /** Shared count of eligible matches a day; per-match amounts by mode family. */
   matches: number; online: number; offline: number;
@@ -153,7 +159,7 @@ type DmbPolicy = null | {
   offlineMax?: number;
   members: boolean; guests: boolean;
 };
-type QuestPolicy = {
+export type QuestPolicy = {
   mult: number; gemMult: number;
   /** Extra daily / weekly slots (difficulty 1 pools, offline-creditable variants included). */
   extraDaily: { coins: number; gems: number }[]; extraWeekly: { coins: number; gems: number }[];
@@ -163,15 +169,15 @@ type QuestPolicy = {
   offlineFriendly: boolean;
 };
 /** Scales relative to the live achievement formula (gems = 1.5·√E capped 100, coins = gems × 7). */
-type A2Policy = { id: string; coinScale: number; gemScale: number; deviceCurrency: boolean };
-type Package = { id: string; label: string; off: OffPolicy; dmb: DmbPolicy; quest: QuestPolicy; a2: A2Policy; upg: "A" | "B" | "C" | "D" | "E" };
+export type A2Policy = { id: string; coinScale: number; gemScale: number; deviceCurrency: boolean };
+export type Package = { id: string; label: string; off: OffPolicy; dmb: DmbPolicy; quest: QuestPolicy; a2: A2Policy; upg: "A" | "B" | "C" | "D" | "E" };
 
 const flat = (c: number, w: number) => Array.from({ length: 5 }, () => ({ complete: c, win: w }));
 const OFF_LIVE: OffPolicy = { ai: flat(4, 1), solo: 3, local: 3, dailyCap: 10, firstWinDaily: [0, 0, 0, 0, 0], firstWinEver: [0, 0, 0, 0, 0] };
 const Q_LIVE: QuestPolicy = { mult: 1, gemMult: 1, extraDaily: [], extraWeekly: [], dailyBonusAt: null, weeklyBonusAt: null, offlineFriendly: false };
 const A2_NONE: A2Policy = { id: "A2-0", coinScale: 0, gemScale: 0, deviceCurrency: false };
 
-const KEEP: Package = { id: "KEEP", label: "현행 유지", off: OFF_LIVE, dmb: null, quest: Q_LIVE, a2: A2_NONE, upg: "A" };
+export const KEEP: Package = { id: "KEEP", label: "현행 유지", off: OFF_LIVE, dmb: null, quest: Q_LIVE, a2: A2_NONE, upg: "A" };
 const CONS: Package = {
   id: "CONS", label: "보수적 상향",
   off: { ...OFF_LIVE, ai: [{ complete: 4, win: 1 }, { complete: 4, win: 1 }, { complete: 4, win: 2 }, { complete: 4, win: 3 }, { complete: 4, win: 4 }], firstWinEver: [0, 10, 20, 40, 80] },
@@ -179,7 +185,7 @@ const CONS: Package = {
   quest: { ...Q_LIVE, offlineFriendly: true },
   a2: { id: "A2-S", coinScale: 0.5, gemScale: 0.25, deviceCurrency: false }, upg: "B",
 };
-const BAL: Package = {
+export const BAL: Package = {
   id: "BAL", label: "균형 상향",
   off: { ...OFF_LIVE, ai: [{ complete: 4, win: 1 }, { complete: 4, win: 1 }, { complete: 4, win: 2 }, { complete: 4, win: 3 }, { complete: 4, win: 3 }], solo: 3, local: 4, firstWinDaily: [0, 0, 4, 8, 12], firstWinEver: [0, 20, 50, 100, 200] },
   dmb: { scope: "all", matches: 5, online: 4, offline: 2, completion: 15, members: true, guests: true },
@@ -242,7 +248,7 @@ type A2Def = { id: string; cls: "any" | "online" | "offline" | "economy" | "devi
 //   device  — device records, no currency
 const ACH2_FILE = "docs/economy/results/achieve2-design.json";
 const ANY_KEYS = new Set(["match", "days", "dailyQuests", "weeklyAll"]);
-const A2_SET: A2Def[] = (JSON.parse(readFileSync(ACH2_FILE, "utf8")).achievements as { id: string; key: string; verify: string; E: number; coins: number; gems: number }[]).map((x) => ({
+export const A2_SET: A2Def[] = (JSON.parse(readFileSync(ACH2_FILE, "utf8")).achievements as { id: string; key: string; verify: string; E: number; coins: number; gems: number }[]).map((x) => ({
   id: x.id, E: x.E, coins: x.coins, gems: x.gems,
   cls: x.verify === "device" ? "device" : x.verify === "offline" ? "offline" : x.verify === "economy" ? "economy" : ANY_KEYS.has(x.key) ? "any" : "online",
 }));
@@ -252,7 +258,7 @@ const a2Reward = (a: A2Def, p: A2Policy) => {
   return { coins: Math.round(a.coins * p.coinScale), gems: Math.round(a.gems * p.gemScale) };
 };
 /* ------------------------------------------------------------- upgrade support (FX-2 §5.5) ------------------------------------------------------------- */
-const SELLABLE = ITEMS.filter((i) => !i.retired && i.tier !== "basic" && i.tier !== "special" && !i.season);
+export const SELLABLE = ITEMS.filter((i) => !i.retired && i.tier !== "basic" && i.tier !== "special" && !i.season);
 // FX-2 §5.5 options as defined by the in-match cosmetics thread (2026-11-29 14:50Z, main 7402a36).
 // B epic+: bubble.gold · C rare+: + cloud/check/dots/christmas + 4 rare names · D common+: + 5 common bubbles
 // E selective (FX recommendation): gold, cloud, dots, christmas — flat-colour names stay Lv.1.
@@ -269,7 +275,7 @@ const upgSet = (opt: Package["upg"]) => UPG_IDS[opt].map((id) => ITEMS.find((i) 
 const newUpgradeCost = (i: ItemDef) => [...UPGRADE_COINS[i.tier as keyof typeof UPGRADE_COINS]];
 
 /* ------------------------------------------------------------- behaviour log ------------------------------------------------------------- */
-function buildPath(persona: Persona, seed: number, idx: number, lift = 1): Path {
+export function buildPath(persona: Persona, seed: number, idx: number, lift = 1): Path {
   const r = mulberry32(hashSeed(seed, persona.id, idx, "path"));
   const userId = `sim-${persona.id}-${idx}`;
   const winRate = Math.max(0.36, Math.min(0.64, 0.5 + 0.05 * normal(r) + (persona.tier === "beginner" ? -0.06 : persona.tier === "strong" ? 0.06 : 0)));
@@ -316,11 +322,13 @@ function buildPath(persona: Persona, seed: number, idx: number, lift = 1): Path 
         t += m.minutes * 60_000;
         m.endedAt = t;
         if (!abandoned) {
-          const res = applyOffline(state, { matchId: `${d}-${k}`, mode: mode === "offAi" ? "ai" : (mode as OfflineMode), won: m.win, endedAt: t }, { userId });
+          const res = applyOffline(state, { matchId: `${d}-${k}`, mode: mode === "offAi" ? "ai" : (mode as OfflineMode), won: m.win, endedAt: t, ...(diff >= 0 ? { difficulty: diff as 0 | 1 | 2 | 3 | 4 } : {}) }, { userId });
           state = res.state;
           for (const g of res.grants) {
             if (g.kind === "achievement") [m.liveAchCoins, m.liveAchGems] = [m.liveAchCoins + g.coins, m.liveAchGems + g.gems];
             else if (g.kind === "quest" || g.kind === "quest-bonus") [m.liveQuestCoins, m.liveQuestGems] = [m.liveQuestCoins + g.coins, m.liveQuestGems + g.gems];
+            // live offline match coins (OFF-O3 + daily match bonus); econ2's overlay recomputes offline coins and ignores these (econ3 uses them)
+            else [m.liveCoins, m.liveGems] = [m.liveCoins + g.coins, m.liveGems + g.gems];
           }
           m.capped = res.reason === "offline-cap";
         } else m.countable = false;
@@ -385,19 +393,29 @@ const ANY_QUESTS: Record<string, QuestDef[]> = {
 type Slot = { def: QuestDef; progress: number; done: boolean; coins: number; gems: number };
 const creditable = (def: QuestDef, offlineShare: number) => def.metric === "play" || def.metric === "days" || offlineShare < 0.5;
 
-type Result = {
+export type Result = {
   coins: number[]; gems: number[]; // per period day
   bySource: Record<string, number>; gemsBySource: Record<string, number>;
   minutes: number; matches: number; activeDays: number; maxDayCoins: number;
   retroCoins: number; retroGems: number; ledgerRows: number;
+  /** econ3: every grant as [period day, cumulative play minutes, coins, gems, source index] (only when TRACE.on). */
+  trace?: number[][];
 };
+/** econ3-sim switches this on to record a per-grant timeline (play minutes vs calendar days). */
+export const TRACE = { on: false, sources: [] as string[] };
 
-function overlay(persona: Persona, path: Path, pkg: Package, seed: number, idx: number): Result {
+export function overlay(persona: Persona, path: Path, pkg: Package, seed: number, idx: number): Result {
   const r = mulberry32(hashSeed(seed, persona.id, idx, "overlay"));
   const W = persona.warmup;
   const res: Result = { coins: new Array(PERIOD).fill(0), gems: new Array(PERIOD).fill(0), bySource: {}, gemsBySource: {}, minutes: 0, matches: 0, activeDays: 0, maxDayCoins: 0, retroCoins: 0, retroGems: 0, ledgerRows: 0 };
-  const add = (d: number, src: string, c: number, g = 0) => {
+  if (TRACE.on) res.trace = [];
+  const add = (d: number, src: string, c: number, g = 0, mins = res.minutes) => {
     if (d < 0 || (!c && !g)) return;
+    if (res.trace) {
+      let k = TRACE.sources.indexOf(src);
+      if (k < 0) k = TRACE.sources.push(src) - 1;
+      res.trace.push([d, mins, c, g, k]);
+    }
     res.coins[d] += c; res.gems[d] += g;
     res.bySource[src] = (res.bySource[src] ?? 0) + c;
     res.gemsBySource[src] = (res.gemsBySource[src] ?? 0) + g;
@@ -587,13 +605,13 @@ function overlay(persona: Persona, path: Path, pkg: Package, seed: number, idx: 
   // welcome (members only, new accounts): granted by the live store at first economy use
   if (persona.member && !persona.existing) {
     const first = path.days.findIndex((l, i) => i >= W && l.active);
-    if (first >= 0) add(first - W, "welcome", ECONOMY.newUser.coins, ECONOMY.newUser.gems);
+    if (first >= 0) add(first - W, "welcome", ECONOMY.newUser.coins, ECONOMY.newUser.gems, 0);
   }
   return res;
 }
 
 /* ------------------------------------------------------------- spending ------------------------------------------------------------- */
-const POOL: Record<DrawTier, ItemDef[]> = Object.fromEntries((["common", "rare", "epic", "legendary", "mythic"] as const).map((t) => [t, drawItems("standard", t)])) as Record<DrawTier, ItemDef[]>;
+export const POOL: Record<DrawTier, ItemDef[]> = Object.fromEntries((["common", "rare", "epic", "legendary", "mythic"] as const).map((t) => [t, drawItems("standard", t)])) as Record<DrawTier, ItemDef[]>;
 const TIER_W: Record<string, number> = { common: 4, rare: 3, epic: 2, legendary: 1, mythic: 0.5 };
 function wishlist(seed: number, idx: number, persona: string): ItemDef[] {
   const r = mulberry32(hashSeed(seed, persona, idx, "wish"));
@@ -655,6 +673,8 @@ function spend(res: Result, wish: ItemDef[], type: "buyer" | "drawer" | "upgrade
 }
 
 /* ------------------------------------------------------------- run ------------------------------------------------------------- */
+if (process.argv[1]?.endsWith("econ2-sim.ts")) main();
+function main() {
 const seeds = SEEDSET === "dev" ? [6101, 6102, 6103] : SEEDSET === "eval" ? [6201, 6202, 6203] : [6101, 6102, 6103, 6201, 6202, 6203];
 const RUNS = [...PACKAGES, ...VARIANTS];
 const TIER_PRICE = [300, 1000, 3000, 10000, 25000];
@@ -792,3 +812,4 @@ out.abuse = Object.fromEntries([...PACKAGES, ...VARIANTS].map((pkg) => {
 mkdirSync("docs/economy/results", { recursive: true });
 writeFileSync(OUT, JSON.stringify(round(out), null, 1) + "\n");
 console.log(`wrote ${OUT} in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+}
