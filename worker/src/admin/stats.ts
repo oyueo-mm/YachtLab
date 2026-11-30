@@ -68,8 +68,20 @@ export function matchingStats(days: DayCounters[], now: { waiting?: number; wait
 export function economyStats(days: DayCounters[]) {
   const s = sum(days, () => true);
   const spendKnown = has(days, "spend.");
+  const adminKnown = has(days, "grant.operator") || has(days, "grant.suggestion");
   return {
-    issued: { coins: s["econ.coins"] ?? 0, gems: s["econ.gems"] ?? 0, welcomeGrants: s["econ.welcome"] ?? 0, adminCoins: has(days, "grant.admin.") ? s["grant.admin.coins"] ?? 0 : null, adminGems: has(days, "grant.admin.") ? s["grant.admin.gems"] ?? 0 : null },
+    // ANALYTICS-1 (D-606): operator payouts are counted under their grant source (operator · suggestion), redeem codes
+    // under redeem-code — the old "grant.admin" key was never written, so these showed "집계 전" forever.
+    issued: {
+      coins: s["econ.coins"] ?? 0, gems: s["econ.gems"] ?? 0, welcomeGrants: s["econ.welcome"] ?? 0,
+      adminCoins: adminKnown ? (s["grant.operator.coins"] ?? 0) + (s["grant.suggestion.coins"] ?? 0) : null,
+      adminGems: adminKnown ? (s["grant.operator.gems"] ?? 0) + (s["grant.suggestion.gems"] ?? 0) : null,
+      redeemCoins: has(days, "grant.redeem-code") ? s["grant.redeem-code.coins"] ?? 0 : null,
+      redeemGems: has(days, "grant.redeem-code") ? s["grant.redeem-code.gems"] ?? 0 : null,
+      offlineCoins: has(days, "offline.econ.") ? s["offline.econ.coins"] ?? 0 : null,
+      guestCoins: has(days, "guest.econ.") ? s["guest.econ.coins"] ?? 0 : null,
+      guestGems: has(days, "guest.econ.") ? s["guest.econ.gems"] ?? 0 : null,
+    },
     spent: spendKnown ? { coins: s["spend.coins"] ?? 0, gems: s["spend.gems"] ?? 0 } : null,
     spentSince: firstSeen(days, "spend."),
     daily: days.map((d) => ({ day: d.day, coinsIssued: n(d["econ.coins"]), gemsIssued: n(d["econ.gems"]), coinsSpent: d["spend.coins"] === undefined ? null : n(d["spend.coins"]) })),
@@ -78,6 +90,8 @@ export function economyStats(days: DayCounters[]) {
     maxCoinsOneAccountOneDay: Math.max(0, ...days.map((d) => n(d["econ.maxCoinsOneAccount"]))),
     ledgerProblems: has(days, "ledger.problem") ? s["ledger.problem"] ?? 0 : null,
     notes: [
+      "발행·소비는 서버 카운터 합계 · 원장 대조를 실행하면 계정 원장 기준 값과 차이를 함께 보여 줌",
+      "게스트 지갑 발행은 회원 발행과 따로 집계(게스트 → 계정 연결은 이동이라 발행 아님)",
       "보유 잔액 분포는 그날 처음 보상을 받은 회원의 잔액 구간(하루 1회) 표본이며 전체 회원 분포가 아님",
       "원장 이상은 관리자가 회원 상세를 열 때 그 계정의 원장 재합산 결과로 집계",
     ],
@@ -125,5 +139,104 @@ export function systemStats(days: DayCounters[]) {
     daily: has(days, "worker.error") ? perDay(days, ["worker.error"]) : null,
     cleanup: strip(sum(days, (k) => k.startsWith("account.cleanup.")), "account.cleanup."),
     missing: ["전체 요청량·CPU·지연(Cloudflare 대시보드의 Workers 분석에서 확인)"],
+  };
+}
+
+/* ------------------------------------------------------------ ANALYTICS-1 (D-605–D-607) ------------------------------------------------------------ */
+
+/** How a match ended, per kind (counter `end.<kind>.<reason>`, from ANALYTICS-1 on; null before). */
+export function endStats(days: DayCounters[]) {
+  if (!has(days, "end.")) return null;
+  const s = strip(sum(days, (k) => k.startsWith("end.")), "end.");
+  const byKind: Record<string, Record<string, number>> = {};
+  for (const [k, v] of Object.entries(s)) {
+    const [kind, reason] = k.split(".");
+    (byKind[kind] ??= {})[reason] = v;
+  }
+  const playersByKind: Record<string, Record<string, number>> = {};
+  for (const [k, v] of Object.entries(strip(sum(days, (k) => /^players\.[a-z]+\./.test(k)), "players."))) {
+    const [kind, n] = k.split(".");
+    (playersByKind[kind] ??= {})[n] = v;
+  }
+  return { since: firstSeen(days, "end."), byKind, playersByKind };
+}
+
+/** What the day rows of a range are based on (exact KST hours, the partial first day, or old UTC day rows). */
+export function quality(days: DayCounters[], rangeDays: number) {
+  const basis = (b: string) => days.filter((d) => d.basis === b).length;
+  const exact = basis("kst"), partial = basis("kst-partial"), utc = basis("utc");
+  return {
+    exactDays: exact, partialDays: partial, utcDays: utc,
+    // days of the range with no row at all: before any counter (집계 전) or an old UTC day without events
+    unknownDays: Math.max(0, rangeDays - exact - partial - utc),
+    basis: exact + partial === 0 ? (utc ? "utc" : "none") : utc || partial ? "mixed" : "kst",
+  };
+}
+
+/** A few totals of a range, for the previous-period comparison. */
+export function summary(days: DayCounters[]) {
+  const s = sum(days, () => true);
+  const pick = (prefix: string) => Object.entries(s).filter(([k]) => k.startsWith(prefix)).reduce((a, [, v]) => a + v, 0);
+  return {
+    days: days.length,
+    matches: pick("finished."),
+    completed: Object.entries(s).filter(([k]) => /^finished\.[a-z]+\.completed$/.test(k)).reduce((a, [, v]) => a + v, 0),
+    queue: s["queue.join"] ?? 0,
+    coinsIssued: s["econ.coins"] ?? 0,
+    gemsIssued: s["econ.gems"] ?? 0,
+    coinsSpent: has(days, "spend.") ? s["spend.coins"] ?? 0 : null,
+    gemsSpent: has(days, "spend.") ? s["spend.gems"] ?? 0 : null,
+    quests: s["quest.done"] ?? 0,
+    achievements: s["achievement.unlock"] ?? 0,
+    purchases: pick("buy."),
+    draws: s["shop.draw"] ?? 0,
+    upgrades: s["upgrade"] ?? 0,
+  };
+}
+
+type LedgerRow = { day: string; kind: string; n: number; ci: number; co: number; gi: number; go: number };
+export type LedgerReport = { finishedAt: number; startedAt: number; total: number; accounts: number; absent: number; failed: number; firstDay: string | null; rows: LedgerRow[] } | null;
+
+/**
+ * Totals from the last ledger reconciliation (the accounts' own ledgers, D-607). Exact for the accounts in the index
+ * at scan time and for days up to the scan; deleted accounts and accounts never indexed are not in it.
+ */
+export function ledgerStats(r: LedgerReport) {
+  if (!r) return null;
+  const byKind: Record<string, { n: number; coinsIn: number; coinsOut: number; gemsIn: number; gemsOut: number }> = {};
+  const byDay = new Map<string, { day: string; coinsIn: number; coinsOut: number; gemsIn: number; gemsOut: number }>();
+  for (const x of r.rows) {
+    const k = (byKind[x.kind] ??= { n: 0, coinsIn: 0, coinsOut: 0, gemsIn: 0, gemsOut: 0 });
+    k.n += x.n; k.coinsIn += x.ci; k.coinsOut += x.co; k.gemsIn += x.gi; k.gemsOut += x.go;
+    const d = byDay.get(x.day) ?? { day: x.day, coinsIn: 0, coinsOut: 0, gemsIn: 0, gemsOut: 0 };
+    d.coinsIn += x.ci; d.coinsOut += x.co; d.gemsIn += x.gi; d.gemsOut += x.go;
+    byDay.set(x.day, d);
+  }
+  const kinds = Object.values(byKind);
+  const t = (f: (k: (typeof kinds)[number]) => number) => kinds.reduce((a, k) => a + f(k), 0);
+  return {
+    finishedAt: r.finishedAt, startedAt: r.startedAt, indexed: r.total, accounts: r.accounts, absent: r.absent, failed: r.failed, firstDay: r.firstDay,
+    totals: { coinsIn: t((k) => k.coinsIn), coinsOut: t((k) => k.coinsOut), gemsIn: t((k) => k.gemsIn), gemsOut: t((k) => k.gemsOut) },
+    byKind,
+    daily: [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day)),
+    notes: [
+      "계정 원장(지급·차감 기록 전체) 재합산 · 마지막 대조 시점까지만 반영",
+      "대조 시점에 회원 색인에 있던 계정만 포함(탈퇴 계정·색인 전 미활동 계정 제외)",
+      "게스트 지갑 발행은 포함하지 않음(계정으로 옮긴 금액은 '게스트 연결'로 포함)",
+    ],
+  };
+}
+
+type PayoutDay = { day: string; n: number; coins: number; gems: number };
+/** Operator payouts from the admin records (D-606): mailbox deliveries made and redeem codes used, per KST day. */
+export function payoutStats(r: { since: string | null; sent: PayoutDay[]; redeemed: PayoutDay[]; pendingDeliveries: number } | null, days: DayCounters[]) {
+  if (!r) return null;
+  const tot = (l: PayoutDay[]) => l.reduce((a, x) => ({ n: a.n + x.n, coins: a.coins + x.coins, gems: a.gems + x.gems }), { n: 0, coins: 0, gems: 0 });
+  const s = sum(days, (k) => k.startsWith("grant.admin") || k.startsWith("grant.redeem") || k.startsWith("grant.code"));
+  return {
+    since: r.since,
+    sent: tot(r.sent), redeemed: tot(r.redeemed), pendingDeliveries: r.pendingDeliveries,
+    claimed: has(days, "grant.admin") ? { n: s["grant.admin"] ?? 0, coins: s["grant.admin.coins"] ?? 0, gems: s["grant.admin.gems"] ?? 0 } : null,
+    daily: { sent: r.sent, redeemed: r.redeemed },
   };
 }

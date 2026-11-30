@@ -1594,6 +1594,10 @@ export class OnlineRoom {
     if (!same) this.broadcastPresence();
   }
 
+  /** ANALYTICS-1: players (people, not the server AI) with an open socket now — for the operator's concurrent count. */
+  connectedPeople(): number {
+    return new Set([...this.connections].map((c) => c.playerId).filter((id): id is string => !!id && id !== this.record.ai?.playerId)).size;
+  }
   private onlinePlayers() {
     const ids = [...this.connections].map((c) => c.playerId).filter((id): id is string => !!id);
     // The server AI is always "connected".
