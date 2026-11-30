@@ -7,7 +7,7 @@ import { type Replay } from "./replay";
 import LocalGame from "./LocalGame";
 import MyGames from "./MyGames";
 import Tutorial from "./play/Tutorial";
-import { beginFirstGameTutorial, finishTutorial, needsWelcome, type TutorialOutcome } from "./play/tutorial-progress";
+import { beginFirstGameTutorial, finishTutorial, needsWelcome, saveWelcomeInvite, savedWelcomeInvite, type TutorialOutcome } from "./play/tutorial-progress";
 import { LessonPage, WelcomeDialog } from "./play/Onboarding";
 import HumanGame from "./play/HumanGame";
 import SoloGame from "./play/SoloGame";
@@ -128,6 +128,7 @@ export default function App() {
   const [onlineCode, setOnlineCode] = useState<string | null>(roomFromUrl);
   // ONBOARDING-2: a brand-new browser is asked once on its first screen whether it knows the rules.
   const [welcome, setWelcome] = useState(needsWelcome);
+  const welcomeInvite = useRef<string | null>(welcome ? savedWelcomeInvite() : null);
   const [quickIntro, setQuickIntro] = useState<string | null>(null);
   /** ROOM-RECOVERY: the room entered by itself on start, and what to say while it connects. */
   const [resuming, setResuming] = useState<{ code: string; kind: ResumeKind } | null>(null);
@@ -460,9 +461,24 @@ export default function App() {
   // An invite (or any online screen) waits under the welcome: nothing joins, connects or starts a turn timer
   // until the player closes it, and the room code stays in the address and in `onlineCode` for afterwards.
   const onlineHeld = welcomeShown && (page === "online" || page === "online-room");
+  // D-476: the invite the welcome opened over is remembered, so leaving that screen (back to home) while the
+  // welcome is open still ends on the invite's join card when it closes.
+  const screenInvite = page === "online" || page === "online-room" ? onlineCode : null;
+  if (welcomeShown && screenInvite && welcomeInvite.current !== screenInvite) {
+    welcomeInvite.current = screenInvite;
+    saveWelcomeInvite(screenInvite);
+  }
   const closeWelcome = (outcome: TutorialOutcome) => {
     finishTutorial(outcome);
     setWelcome(false);
+    const code = welcomeInvite.current;
+    welcomeInvite.current = null;
+    saveWelcomeInvite(null);
+    const onInvite = (pageRef.current === "online" || pageRef.current === "online-room") && roomFromUrl() === code;
+    if (code && !onInvite) {
+      pushRoute("online", code);
+      enter("online");
+    }
   };
   useBgmScene(sceneOf(page));
   // Online screens need the latest page (server protocol); an old cached page asks for a reload.
@@ -504,7 +520,7 @@ export default function App() {
         }} />}
         {page === "practice" && <Tutorial practiceOnly onExit={() => stepBack(inGameFlow, "home")} />}
         {page === "learn" && <LessonPage onExit={() => stepBack(inGameFlow, "home")} />}
-        {welcomeShown && <WelcomeDialog context={{ invite: page === "online" || page === "online-room" ? onlineCode : null, destination: welcomeDestination(page) }} onFinish={closeWelcome} />}
+        {welcomeShown && <WelcomeDialog context={{ invite: welcomeInvite.current ?? screenInvite, destination: welcomeDestination(page) }} onFinish={closeWelcome} />}
         {(page === "online" || page === "online-room") && !onlineServer && <OnlineSoon navigate={navigate} />}
         {page === "online" && onlineServer && !onlineHeld && (
           <>

@@ -20,9 +20,28 @@ export function registerVisit() {
  * opens first (home, a game, an invite link…). Returning visitors and anyone who already answered, skipped or
  * started the first-game tutorial are never asked. Without storage nothing is shown (no repeat on every load).
  */
+/**
+ * ONBOARDING-2 follow-up (D-475): signs that this browser already played or signed in before the welcome existed
+ * (a visitor marked "new" earlier who only ever played online, so no tutorial answer was stored). Only keys written
+ * by real activity count: an account session, a room seat, a finished game's records or a first recorded score.
+ */
+const PRIOR_ACTIVITY = [
+  "yachtlab.session.v1",
+  "yachtlab.online.seats",
+  "yachtlab.online.rooms",
+  "yachtlab.records.v1",
+  "yachtlab.local-records.v1",
+  "yachtlab.solo-records.v1",
+  "yachtlab.first-score.v1",
+  "yachtlab.quick-matched.v1",
+  "yachtlab.offline.results.v1",
+];
+const meaningful = (value: string | null) => !!value && !/^\s*(\[\s*\]|\{\s*\}|null|0|)\s*$/.test(value);
+
 export function needsWelcome() {
   try {
-    return localStorage.getItem(VISIT) === "new" && !localStorage.getItem(AUTO) && !localStorage.getItem(OUTCOME);
+    return localStorage.getItem(VISIT) === "new" && !localStorage.getItem(AUTO) && !localStorage.getItem(OUTCOME) &&
+      !PRIOR_ACTIVITY.some((key) => meaningful(localStorage.getItem(key)));
   } catch {
     return false;
   }
@@ -63,5 +82,24 @@ export function saveLessonStep(step: number) {
 export function clearLessonStep() {
   try {
     sessionStorage.removeItem(STEP);
+  } catch {}
+}
+
+/** D-476: the invite code the welcome opened over (this tab), kept across a reload or a back to home until it closes. */
+const INVITE = "yachtlab.onboarding-invite.v1";
+
+export function savedWelcomeInvite(): string | null {
+  try {
+    const code = sessionStorage.getItem(INVITE);
+    return code && /^[A-Z2-9]{6}$/.test(code) ? code : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveWelcomeInvite(code: string | null) {
+  try {
+    if (code) sessionStorage.setItem(INVITE, code);
+    else sessionStorage.removeItem(INVITE);
   } catch {}
 }
