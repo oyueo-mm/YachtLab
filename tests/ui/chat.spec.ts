@@ -169,7 +169,7 @@ test("3인 방: 받은 메시지에 보낸 사람 이름이 붙고 모두에게 
   await send(all[1], "축하", "emote", "🎉");
   for (const i of [0, 2]) await expect.poll(() => seen[i].includes("나둘|🎉")).toBe(true);
   await host.getByRole("button", { name: /게임 시작/ }).click();
-  for (const p of all) await expect(p.getByRole("region", { name: "실시간 순위" })).toBeVisible();
+  for (const p of all) await expect(p.locator(".game-board .multi-seat")).toHaveCount(3);
   for (const [i, p] of all.entries()) await send(p, LINES[i], "chat");
   const names = ["가방장", "나둘", "다셋"];
   for (const [i] of all.entries()) for (const [j] of all.entries()) if (i !== j) await expect.poll(() => seen[i].includes(`${names[j]}|${LINES[j]}`)).toBe(true);

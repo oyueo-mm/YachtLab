@@ -39,9 +39,13 @@ async function playRound(p: Page) {
   await expect(async () => {
     const pick = p.getByRole("group", { name: "추천 점수 바로 기록" }).getByRole("button").first();
     if (await pick.isVisible()) await pick.click();
-    else {
-      await p.locator(".score-category-select").first().click();
-      await p.getByRole("button", { name: "점수 기록 확정" }).click();
+    else if (await p.locator(".multi-scores .score-option").first().isVisible()) {
+      // MULTI-UX: one tap records (no select → confirm step)
+      await p.locator(".multi-scores .score-option").first().click();
+    } else {
+      // phones: the score button opens the same sheet as 1:1
+      await p.getByRole("button", { name: "점수판 열기" }).click();
+      await p.locator(".mobile-quick-score .mobile-quick-score-button").first().click();
     }
     await expect(p.locator(".board-top b")).toHaveText("0", { timeout: 1000 });
   }).toPass({ timeout: 15_000 });
@@ -83,26 +87,29 @@ test("4인 동시 진행: 방 인원 설정 → 초대 링크 입장 → 준비 
   await expect(host.locator(".online-tag.ready.on")).toHaveCount(3);
   await host.getByRole("button", { name: /게임 시작/ }).click();
   const all = [host, ...guests];
-  for (const p of all) await expect(p.getByRole("region", { name: "실시간 순위" })).toBeVisible();
+  // MULTI-UX: every player sits on the board (rank and total on the chip); no ranking list under the board
+  for (const p of all) {
+    await expect(p.locator(".game-board .multi-seat")).toHaveCount(4);
+    await expect(p.getByRole("region", { name: "실시간 순위" })).toHaveCount(0);
+  }
   for (let round = 1; round <= 12; round++) {
     // everyone plays the round at the same time
     await Promise.all(all.map((p) => playRound(p)));
     if (round === 5) {
       // a player reloads mid-match: the same seat, the same round
       await guests[1].reload();
-      await expect(guests[1].getByRole("region", { name: "실시간 순위" })).toBeVisible();
+      await expect(guests[1].locator(".game-board .multi-seat")).toHaveCount(4);
     }
   }
-  for (const p of all) await expect(p.getByRole("region", { name: "최종 순위" })).toBeVisible({ timeout: 15_000 });
-  const ranks = await host.locator(".online-standing-list li").count();
-  expect(ranks).toBe(4);
+  // the final ranking is the result panel's
+  for (const p of all) await expect(p.getByRole("list", { name: "최종 순위" })).toBeVisible({ timeout: 15_000 });
+  await expect(host.locator(".a3-standings li")).toHaveCount(4);
   await expect(host.locator(".a3-result h2")).toHaveText(/위|승리/);
   // rematch: two players ask, the host starts with them; the others' seats close
   await guests[0].getByRole("button", { name: "한 번 더 플레이", exact: true }).click();
   await expect(host.getByText(/재대결을 원하는 사람 1명/)).toBeVisible();
   await host.getByRole("button", { name: "지금 시작" }).click();
-  await expect(host.getByRole("region", { name: "실시간 순위" })).toBeVisible();
-  await expect(host.locator(".online-standing-list li")).toHaveCount(2);
+  await expect(host.locator(".game-board .multi-seat")).toHaveCount(2);
   await expect(guests[2].getByText(/방에서 나왔어요|다시 들어갈 수 없어요/)).toBeVisible({ timeout: 10_000 });
 });
 
@@ -167,18 +174,19 @@ test("3인 동시 진행 관전: 모두 허용하면 관전 링크가 생기고,
   await host.getByRole("button", { name: /게임 시작/ }).click();
   const w = await device(browser, false);
   await w.goto(link);
-  await expect(w.getByRole("region", { name: "실시간 순위" })).toBeVisible();
+  await expect(w.locator(".game-board .multi-seat")).toHaveCount(3);
   await expect(w.getByRole("status", { name: "이번 라운드 진행" })).toContainText("0/3명 기록");
   await expect(w.locator(".roll-button")).toHaveCount(0);
   await expect(w.getByRole("button", { name: "채팅·이모티콘" })).toHaveCount(0);
   await playRound(players[1]);
   await expect(w.getByRole("status", { name: "이번 라운드 진행" })).toContainText("1/3명 기록");
   // pick a player → their score sheet
-  await w.getByRole("button", { name: "관셋 점수판 보기" }).click();
+  // pick a player's chip on the board → their score sheet
+  await w.getByRole("button", { name: /^관셋,.*점수판 보기/ }).click();
   await expect(w.locator(".multi-scoreboard h2")).toHaveText("관셋 점수판");
-  await w.getByRole("button", { name: "관둘 점수판 보기" }).click();
+  await w.getByRole("button", { name: /^관둘,.*점수판 보기/ }).click();
   await expect(w.locator(".multi-scoreboard h2")).toHaveText("관둘 점수판");
-  await expect(w.getByRole("button", { name: "관둘 점수판 보기" })).toHaveAttribute("aria-pressed", "true");
+  await expect(w.getByRole("button", { name: /^관둘,.*점수판 보기/ })).toHaveAttribute("aria-pressed", "true");
 });
 
 for (const simultaneous of [false, true]) {

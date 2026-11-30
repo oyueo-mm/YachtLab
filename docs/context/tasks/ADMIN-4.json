@@ -4,7 +4,7 @@
   "goal": "관리자 콘솔 전면 UI/UX 개편: 디자인 시스템(라이트·다크), 공통 컴포넌트·차트, 그룹 사이드바·상단바, 대시보드, 데이터 시각화 규칙(실제 0·집계 전·NaN 금지), KST/UTC 전환, 반응형·접근성, 재인증 자동 이어하기, 승인 대기 요약. 보안 절차·권한·감사·서버 정책 불변",
   "cycle": "NEXT-3",
   "track": "ADMIN",
-  "status": "in_progress",
+  "status": "done",
   "thread": "관리자 콘솔 UI/UX 전면 개편",
   "branch": "claude/project-thread-4eg0r6",
   "prs": [
@@ -12,11 +12,17 @@
     251,
     252,
     253,
-    255
+    255,
+    258
   ],
-  "head": "779c8468",
-  "last_success_step": "4A~4H 통합 완료(#251·#252·#253·#255), kit 어댑터 삭제, 관리자 Playwright 66 pass",
+  "head": "9c6a9a31",
+  "last_success_step": "운영 Worker 배포·실서비스 읽기 전용 확인(번들 index-MdmRNFl3.js = main b0aa68e, CSP 유지, 콘솔 오류 0), 최종 보고서",
   "tests": [
+    {
+      "name": "실서비스 /admin/ 읽기 전용 확인(1440·390, 라이트·다크)",
+      "result": "pass",
+      "sha": "b0aa68ec"
+    },
     {
       "name": "vitest 전체(166 files, 1519 pass, 3 skip; multi20-worker는 병렬 부하로 시간 초과 후 단독 재실행 통과)",
       "result": "pass",
@@ -44,11 +50,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "통합본 최종 독립 검증(UI·보안: CSV 수식 주입, 개인정보 노출, 지급 흐름)",
-    "병합 스레드 인계(수동 Worker 배포, OWNER 승인 1회, D-461)",
-    "ANALYTICS-1 후속: 전체 회원 수·동시 접속자·재방문·탈퇴 지표, 감사 로그 기간 필터"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "D-490 토큰: 흰/회/검 기반, 파랑 강조, 초록·주황·빨강은 상태 전용, 다크 모드는 별도 단계(자동 반전 아님)",
@@ -104,17 +106,17 @@
   "approvals": [
     {
       "item": "관리자 UI(guarded) 수동 Worker 배포",
-      "state": "pending",
-      "ref": "Pages·검증 완료 후 승인 링크(D-461)"
+      "state": "approved",
+      "ref": "병합 스레드 #258 배포"
     }
   ],
   "next_steps": [
-    "통합본 독립 검증 요청",
-    "검증 후 병합 스레드 인계"
+    "OWNER 실기기(iPhone Safari) 패스키 로그인 후 화면 확인",
+    "ANALYTICS-1 후속: 전체 회원 수·동시 접속자·재방문·탈퇴 지표, 감사 로그 기간 필터"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T04:28:00Z"
+  "updated_at": "2026-11-30T05:55:00Z"
 }
