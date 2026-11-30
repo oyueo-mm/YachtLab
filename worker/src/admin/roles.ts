@@ -58,24 +58,24 @@ export function parseAdminAccounts(raw: string | undefined): Map<string, Role> {
 /**
  * Approval policy (D-112):
  *  - "two-person" (DEFAULT): the approver must be a different administrator.
- *  - "single-operator": an owner may approve their OWN draft only under SINGLE_OPERATOR rules — a Google
- *    re-authentication made AFTER the draft, a cooling-off delay, a small blast radius per action kind
- *    and a daily budget; every such approval is marked `self-approved` in the audit log for review.
+ *  - "single-operator": an owner may approve their OWN draft only with a passkey re-check made AFTER the draft
+ *    (and, for grants and codes, the typed total issuance; long sanctions stay two-person); every such approval
+ *    is marked `self-approved` in the audit log for review.
  * The old value "self" is read as "single-operator" (never as unrestricted self-approval).
  */
 export type ApprovalPolicy = "two-person" | "single-operator";
 export const SINGLE_OPERATOR = {
-  cooldownMs: 10 * 60_000,
-  // ADMIN-3: a wider daily budget (was 3); grant and code size no longer limit a self-approval (see BULK)
-  perDay: 10,
+  // ADMIN-3 (OWNER 23:55Z): no waiting time and no daily count; the safeguards are the passkey step-up made after
+  // the draft, the typed total-issuance confirmation, the audit log and the kill switch
   sanctionMaxDays: 30,
 } as const;
 /**
- * ADMIN-3 (OWNER 2026-11-29T23:36Z): sizes from which an approval must type back the total issuance (any
- * approval policy): a grant to more than `recipients` named accounts or to a segment / everyone, a code with
- * more than `codeUses` total uses or an unlimited total ("무제한").
+ * ADMIN-3: when an approval must type back the total issuance (a confirmation trigger, not a limit): a segment /
+ * everyone or more than `recipients` named accounts, a code over `codeUses` total uses, unlimited in total or
+ * per account, or more than `coins` / `gems` to one account (the old AR-1 per-grant amounts: anything larger
+ * than usual gets the explicit re-check that replaces the removed caps).
  */
-export const BULK = { recipients: 20, codeUses: 100 } as const;
+export const CONFIRM_ISSUANCE_AT = { recipients: 20, codeUses: 100, coins: 2000, gems: 100 } as const;
 
 /** Admin settings from Worker vars. Every write path is off unless explicitly enabled. */
 export type AdminSettings = {

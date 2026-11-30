@@ -71,21 +71,21 @@ export const ADMIN_REWARD_POLICY_AR1 = {
   windowMs: 30 * 86_400_000,
 } as const;
 /**
- * AR-2 (ADMIN-3, OWNER 2026-11-29T23:36Z: "운영자의 자율성을 최대한 보장하되 … 기술적 안전 상한 … 유지"): the
- * operator decides amounts and audiences; what stays are technical safety caps. Same per-grant caps as AR-1, a
- * segment / everyone may receive the individual amount (the console demands a total-issuance confirmation for
- * bulk grants), and the 30-day per-account totals are wide safety nets instead of a budget. Grants already
- * issued under AR-1 (codes, campaigns) keep the AR-1 rules: the policy is chosen by the grant's policyVersion.
+ * Technical safety cap of one admin grant to one account (ADMIN-3): an input-sanity and overflow bound, not an
+ * economic limit. 100,000 recipients × 100,000,000 coins stays far inside Number.MAX_SAFE_INTEGER, so no balance,
+ * campaign total or ledger sum can lose precision. Typos are caught by the total-issuance confirmation instead.
+ */
+export const ADMIN_TECH_CAP = { coins: 100_000_000, gems: 10_000_000, items: 3 } as const;
+/**
+ * AR-2 (ADMIN-3, OWNER 2026-11-29T23:36Z and 23:55Z: "경제 정책상 획일적인 제한은 폐지"): the operator decides
+ * amounts, audiences and how often. No per-grant economic cap, no 30-day totals; what stays is the technical cap
+ * above. Grants already issued under AR-1 (codes, campaigns) keep the AR-1 rules (chosen by policyVersion).
  */
 export const ADMIN_REWARD_POLICY_AR2 = {
   version: "AR-2",
-  perGrant: ADMIN_REWARD_POLICY_AR1.perGrant,
-  massGift: { coins: ADMIN_REWARD_POLICY_AR1.perGrant.operator.coins, gems: ADMIN_REWARD_POLICY_AR1.perGrant.operator.gems },
-  monthly: {
-    operator: { coins: 20_000, gems: 1_000, grants: 30 },
-    "redeem-code": { coins: 10_000, gems: 500, grants: 30 },
-    suggestion: ADMIN_REWARD_POLICY_AR1.monthly.suggestion,
-  },
+  perGrant: { operator: ADMIN_TECH_CAP, "redeem-code": ADMIN_TECH_CAP, suggestion: ADMIN_TECH_CAP },
+  massGift: { coins: ADMIN_TECH_CAP.coins, gems: ADMIN_TECH_CAP.gems },
+  monthly: null,
   windowMs: ADMIN_REWARD_POLICY_AR1.windowMs,
 } as const;
 export type AdminRewardPolicy = typeof ADMIN_REWARD_POLICY_AR1 | typeof ADMIN_REWARD_POLICY_AR2;
@@ -103,9 +103,10 @@ export const GRANT_LIMITS: Record<GrantSource, { coins: number; gems: number; it
   "activity-streak": { coins: 1000, gems: 30, items: 1 },
   "weekly-streak": { coins: 100, gems: 5, items: 0 },
   return: { coins: 300, gems: 10, items: 0 },
-  operator: { coins: 5000, gems: 200, items: 3 },
-  "redeem-code": { coins: 1000, gems: 50, items: 1 },
-  suggestion: { coins: 2000, gems: 100, items: 1 },
+  // ADMIN-3: the admin sources are bounded by the technical cap; amounts are the operator's (AR-1 rows keep AR-1)
+  operator: ADMIN_TECH_CAP,
+  "redeem-code": ADMIN_TECH_CAP,
+  suggestion: ADMIN_TECH_CAP,
   compensation: { coins: 10000, gems: 600, items: 3 },
   event: { coins: 1000, gems: 50, items: 1 },
 };
@@ -256,11 +257,13 @@ export class RewardGrants {
       if (policy && isPolicySource(req.source)) {
         const one = policy.perGrant[req.source];
         if (req.coins > one.coins || req.gems > one.gems || (req.items ?? []).length > one.items) return fail("LIMIT", `지급 정책(${policy.version})의 1회 한도를 넘었어요.`);
-        const m = policy.monthly[req.source];
+        const m = policy.monthly?.[req.source];
+        if (m) {
         const used = this.sql
           .exec<{ coins: number | null; gems: number | null; n: number }>("SELECT sum(coins) AS coins, sum(gems) AS gems, count(*) AS n FROM grant_tx WHERE user_id = ? AND source = ? AND status != 'revoked' AND created_at > ?", userId, req.source, now - policy.windowMs)
           .toArray()[0];
-        if ((used?.n ?? 0) + 1 > m.grants || (used?.coins ?? 0) + req.coins > m.coins || (used?.gems ?? 0) + req.gems > m.gems) return fail("MONTHLY_LIMIT", `이 계정의 30일 지급 안전 한도(${policy.version})를 넘었어요.`);
+        if ((used?.n ?? 0) + 1 > m.grants || (used?.coins ?? 0) + req.coins > m.coins || (used?.gems ?? 0) + req.gems > m.gems) return fail("MONTHLY_LIMIT", `이 계정의 30일 지급 한도(${policy.version})를 넘었어요.`);
+        }
       }
       if (!this.econ.hasEconomy()) return fail("NO_ECONOMY", "재화 기능을 아직 사용하지 않은 계정이에요.");
       if (req.delivery === "inbox" && req.expiresAt != null && req.expiresAt <= now) return fail("EXPIRED", "이미 만료된 보상이에요.");

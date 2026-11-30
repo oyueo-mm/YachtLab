@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { handleAdminRoute } from "../worker/src/admin/api";
-import { BULK } from "../worker/src/admin/roles";
-import { ADMIN_LIMITS, AdminCore, DAY_MS, kstDay } from "../worker/src/admin/store";
+import { CONFIRM_ISSUANCE_AT } from "../worker/src/admin/roles";
+import { ADMIN_LIMITS, AdminCore, CODE_NO_END, DAY_MS, kstDay } from "../worker/src/admin/store";
 import { EconomyStore } from "../worker/src/economy";
-import { ADMIN_REWARD_POLICY_AR1, ADMIN_REWARD_POLICY_AR2, GRANT_SOURCES, RewardGrants, adminRewardPolicy, type GrantRequest } from "../worker/src/grants";
+import { ADMIN_REWARD_POLICY_AR1, ADMIN_TECH_CAP, GRANT_SOURCES, RewardGrants, adminRewardPolicy, type GrantRequest } from "../worker/src/grants";
 import { reply, req, sqlite, uid, world } from "./helpers/admin-fakes";
 
 /**
- * ADMIN-3 (OWNER 2026-11-29T23:36Z): the operator decides grant and code sizes, while passkey re-auth, audit,
- * duplicate-grant prevention, technical safety caps and the emergency switches stay. Per-account code uses
- * default to 1; unlimited codes and bulk grants need the total issuance confirmed explicitly.
+ * ADMIN-3 (OWNER 2026-11-29T23:36Z, 23:55Z): uniform economic-policy limits are removed — the operator decides
+ * amounts, audiences, how often, code periods and per-account counts. What stays: passkey re-auth, the typed
+ * total-issuance confirmation, audit, duplicate-grant prevention (txId), the technical cap and the kill switches.
  */
 const A = uid("A"), B = uid("B"), U = uid("U"), W = uid("W");
 const route = async (w: ReturnType<typeof world>, path: string, token: string | null, body?: unknown) => {
@@ -22,6 +22,11 @@ const core = () => {
   return c;
 };
 const join = (c: { activity: AdminCore["activity"] }, id: string, now: number) => c.activity({ userId: id, nickname: "n", createdAt: 0, day: kstDay(now), firstInWeek: true, firstInMonth: true, gapDays: null });
+const use = (c: AdminCore, user: string, code: string, now: number) => {
+  const r = c.redeem(user, 0, code, now);
+  if (r.ok) c.confirmRedeem(user, r.redemptionId, true);
+  return r;
+};
 
 describe("ADMIN-3 · redeem codes", () => {
   const now = Date.UTC(2026, 10, 30, 3);
@@ -31,28 +36,41 @@ describe("ADMIN-3 · redeem codes", () => {
     if (!made.ok) throw Error(JSON.stringify(made));
     expect(c.code(made.id)).toMatchObject({ max_total: 0, per_account: 1 });
     c.setCodeStatus(made.id, "active");
-    for (let i = 0; i < 150; i++) {
-      const r = c.redeem(uid("R" + i), 0, made.code, now);
-      expect(r.ok, String(i)).toBe(true);
-      if (r.ok) c.confirmRedeem(uid("R" + i), r.redemptionId, true);
-    }
+    for (let i = 0; i < 150; i++) expect(use(c, uid("R" + i), made.code, now).ok, String(i)).toBe(true);
     expect(c.redeem(uid("R0"), 0, made.code, now)).toMatchObject({ code: "CODE_USED" });
   });
-  it("a limited code still runs out; totals above the technical cap and per-account above 10 are refused", () => {
+  it("per account: any count, or unlimited with a finite total (which still runs out)", () => {
     const c = core();
-    const made = c.createCode({ title: "한정 쿠폰", coins: 10, endsAt: now + DAY_MS, maxTotal: 1 }, A, now);
-    if (!made.ok) throw Error();
+    const many = c.createCode({ title: "계정당 50회", coins: 1, endsAt: now + DAY_MS, maxTotal: 1000, perAccount: 50 }, A, now);
+    const per = c.createCode({ title: "계정당 무제한", coins: 1, endsAt: now + DAY_MS, maxTotal: 3, perAccount: "unlimited" }, A, now);
+    if (!many.ok || !per.ok) throw Error();
+    expect(c.code(per.id)).toMatchObject({ max_total: 3, per_account: 0 });
+    c.setCodeStatus(many.id, "active");
+    c.setCodeStatus(per.id, "active");
+    for (let i = 0; i < 50; i++) expect(use(c, U, many.code, now).ok, String(i)).toBe(true);
+    expect(c.redeem(U, 0, many.code, now)).toMatchObject({ code: "CODE_USED" });
+    for (let i = 0; i < 3; i++) expect(use(c, U, per.code, now).ok).toBe(true);
+    expect(c.redeem(U, 0, per.code, now)).toMatchObject({ code: "CODE_EXHAUSTED" });
+    // both unlimited would let one account receive without end: refused (technical bound on one code's issuance)
+    expect(c.createCode({ title: "둘 다 무제한", coins: 1, endsAt: now + DAY_MS, maxTotal: "unlimited", perAccount: "unlimited" }, A, now)).toMatchObject({ code: "UNBOUNDED" });
+  });
+  it("no end date: a code without endsAt never expires (the old 90-day limit is gone)", () => {
+    const c = core();
+    const made = c.createCode({ title: "상시 쿠폰", coins: 1, maxTotal: 10 }, A, now);
+    if (!made.ok) throw Error(JSON.stringify(made));
+    expect(c.code(made.id)!.ends_at).toBe(CODE_NO_END);
+    expect(c.createCode({ title: "1년 쿠폰", coins: 1, endsAt: now + 365 * DAY_MS, maxTotal: 10 }, A, now).ok).toBe(true);
     c.setCodeStatus(made.id, "active");
-    const r = c.redeem(U, 0, made.code, now);
-    if (!r.ok) throw Error();
-    c.confirmRedeem(U, r.redemptionId, true);
-    expect(c.redeem(W, 0, made.code, now)).toMatchObject({ code: "CODE_EXHAUSTED" });
+    expect(use(c, U, made.code, now + 5 * 365 * DAY_MS).ok).toBe(true);
+  });
+  it("amounts up to the technical cap; empty or 0 totals and amounts over the cap are refused", () => {
+    const c = core();
+    expect(c.createCode({ title: "큰 쿠폰", coins: 50_000, gems: 5_000, endsAt: now + DAY_MS, maxTotal: 5 }, A, now).ok).toBe(true);
+    expect(c.createCode({ title: "보상 초과", coins: ADMIN_TECH_CAP.coins + 1, endsAt: now + DAY_MS, maxTotal: 5 }, A, now)).toMatchObject({ code: "INVALID" });
     expect(c.createCode({ title: "너무 큼", coins: 1, endsAt: now + DAY_MS, maxTotal: ADMIN_LIMITS.codeMaxTotal + 1 }, A, now)).toMatchObject({ code: "INVALID" });
-    expect(c.createCode({ title: "계정당 많음", coins: 1, endsAt: now + DAY_MS, maxTotal: 5, perAccount: ADMIN_LIMITS.codeMaxPerAccount + 1 }, A, now)).toMatchObject({ code: "INVALID" });
-    expect(c.createCode({ title: "계정당 무제한", coins: 1, endsAt: now + DAY_MS, maxTotal: 5, perAccount: "unlimited" }, A, now)).toMatchObject({ code: "INVALID" });
     // only an explicit "unlimited" is unlimited (verification L-3)
     for (const maxTotal of ["", 0, null, undefined]) expect(c.createCode({ title: "빈 횟수", coins: 1, endsAt: now + DAY_MS, maxTotal }, A, now), String(maxTotal)).toMatchObject({ code: "INVALID" });
-    expect(c.createCode({ title: "보상 초과", coins: ADMIN_REWARD_POLICY_AR2.perGrant["redeem-code"].coins + 1, endsAt: now + DAY_MS, maxTotal: 5 }, A, now)).toMatchObject({ code: "INVALID" });
+    for (const perAccount of [0, -1, 1.5]) expect(c.createCode({ title: "계정 횟수", coins: 1, endsAt: now + DAY_MS, maxTotal: 5, perAccount }, A, now), String(perAccount)).toMatchObject({ code: "INVALID" });
   });
 });
 
@@ -73,7 +91,7 @@ describe("ADMIN-3 · campaigns", () => {
   });
 });
 
-describe("ADMIN-3 · approvals need the total issuance", () => {
+describe("ADMIN-3 · approvals: total issuance typed back for bulk, unlimited and large ones", () => {
   const setup = async (approval?: string) => {
     const w = world({ ADMIN_ACCOUNTS: `${A}:owner,${B}:owner`, ADMIN_WRITES: "on", ADMIN_REWARD_POLICY: "AR-2", ...(approval ? { ADMIN_APPROVAL: approval } : {}) });
     const a = await w.adminLogin(w.account(A).session);
@@ -81,29 +99,41 @@ describe("ADMIN-3 · approvals need the total issuance", () => {
     w.account(U);
     return { w, a: a.token!, b: b.token! };
   };
-  it("two-person: an unlimited code needs \"무제한\" typed back; a small named grant needs only the action id", async () => {
+  const reward = (w: ReturnType<typeof world>, coins: number, target: unknown = { type: "users", userIds: [U] }, gems = 0) => ({ title: "운영 보상", coins, gems, expiresAt: w.clock() + DAY_MS, target });
+  const listed = async (w: ReturnType<typeof world>, t: string, id: string) => (await route(w, "/api/admin/actions?status=pending", t)).body.actions.find((x: any) => x.id === id);
+  it("two-person: an unlimited code needs \"무제한\" typed back; a usual-size named grant needs only the action id", async () => {
     const { w, a, b } = await setup();
     const code = await route(w, "/api/admin/codes", a, { title: "무제한 쿠폰", coins: 5, endsAt: w.clock() + DAY_MS, maxTotal: "unlimited" });
     expect(code.body.preview.issuance).toMatchObject({ unlimited: true, coinsEach: 5, perAccount: 1 });
     const id = code.body.actionId;
+    // the list tells the console exactly which confirmation the server will ask for
+    expect((await listed(w, b, id)).issuance).toMatchObject({ unlimited: true });
     expect((await route(w, `/api/admin/actions/${id}/approve`, b, { confirm: id })).body.error.code).toBe("CONFIRM_ISSUANCE");
     expect((await route(w, `/api/admin/actions/${id}/approve`, b, { confirm: id, confirmIssuance: "무제한아님" })).body.error.code).toBe("CONFIRM_ISSUANCE");
     expect(w.admin.auditLog({ action: "action.approve" }).entries.filter((e) => e.result === "refused")).toHaveLength(2);
     expect((await route(w, `/api/admin/actions/${id}/approve`, b, { confirm: id, confirmIssuance: " 무제한 " })).body.ok).toBe(true);
-    const small = await route(w, "/api/admin/rewards", a, { title: "개별 보상", coins: 2000, gems: 100, expiresAt: w.clock() + DAY_MS, target: { type: "users", userIds: [U] } });
-    expect(small.body.preview.bulk).toBe(false);
+    const small = await route(w, "/api/admin/rewards", a, reward(w, CONFIRM_ISSUANCE_AT.coins, undefined, CONFIRM_ISSUANCE_AT.gems));
+    expect((await listed(w, b, small.body.actionId)).issuance).toBeNull();
     expect((await route(w, `/api/admin/actions/${small.body.actionId}/approve`, b, { confirm: small.body.actionId })).body.ok).toBe(true);
   });
-  it("AR-2: everyone may receive the individual amount, more than 20 named accounts count as bulk", async () => {
+  it("a larger-than-usual grant to one account is allowed and needs its total typed back", async () => {
+    const { w, a, b } = await setup();
+    const big = await route(w, "/api/admin/rewards", a, reward(w, 150_000, undefined, 3_000));
+    expect(big.status, JSON.stringify(big.body)).toBe(201);
+    const id = big.body.actionId;
+    expect((await route(w, `/api/admin/actions/${id}/approve`, b, { confirm: id })).body.error).toMatchObject({ code: "CONFIRM_ISSUANCE", issuance: { coins: 150_000, gems: 3_000 } });
+    expect((await route(w, `/api/admin/actions/${id}/approve`, b, { confirm: id, confirmIssuance: { coins: 150_000, gems: 3_000 } })).body.ok).toBe(true);
+    expect((await route(w, "/api/admin/rewards", a, reward(w, ADMIN_TECH_CAP.coins + 1))).body.error.code).toBe("LIMIT");
+  });
+  it("everyone may receive any amount up to the technical cap; no campaign total cap; more than 20 named accounts count as bulk", async () => {
     const { w, a } = await setup();
-    join(w.admin, U, w.clock());
-    const all = await route(w, "/api/admin/rewards", a, { title: "전체 보상", coins: 2000, gems: 100, expiresAt: w.clock() + DAY_MS, target: { type: "all" } });
+    for (let i = 0; i < 30; i++) join(w.admin, uid("C" + i), w.clock());
+    const all = await route(w, "/api/admin/rewards", a, reward(w, 1_000_000, { type: "all" }));
     expect(all.status, JSON.stringify(all.body)).toBe(201);
-    expect(all.body.preview).toMatchObject({ bulk: true, policyVersion: "AR-2" });
-    expect((await route(w, "/api/admin/rewards", a, { title: "전체 보상", coins: 2001, expiresAt: w.clock() + DAY_MS, target: { type: "all" } })).body.error.code).toBe("LIMIT");
-    const many = Array.from({ length: BULK.recipients + 1 }, (_, i) => uid("M" + i));
+    expect(all.body.preview).toMatchObject({ bulk: true, policyVersion: "AR-2", totalCoins: 30_000_000 });
+    const many = Array.from({ length: CONFIRM_ISSUANCE_AT.recipients + 1 }, (_, i) => uid("M" + i));
     for (const m of many) w.account(m);
-    const named = await route(w, "/api/admin/rewards", a, { title: "다수 보상", coins: 1, expiresAt: w.clock() + DAY_MS, target: { type: "users", userIds: many } });
+    const named = await route(w, "/api/admin/rewards", a, reward(w, 1, { type: "users", userIds: many }));
     expect(named.body.preview.bulk).toBe(true);
   });
   it("a bulk campaign drafted before ADMIN-3 (no confirmed recipient count) must be drafted again (verification L-1)", async () => {
@@ -115,28 +145,21 @@ describe("ADMIN-3 · approvals need the total issuance", () => {
     const r = await route(w, `/api/admin/actions/${id}/approve`, b, { confirm: id, confirmIssuance: { coins: 5, gems: 0 } });
     expect(r.body.error.code).toBe("REDRAFT");
   });
-  it("single-operator: one's own unlimited code also needs \"무제한\" after the cooling-off and re-auth", async () => {
+  it("single-operator: one's own unlimited code needs a passkey check after the draft and \"무제한\" — no waiting time", async () => {
     const w = world({ ADMIN_ACCOUNTS: `${A}:owner`, ADMIN_WRITES: "on", ADMIN_APPROVAL: "single-operator", ADMIN_REWARD_POLICY: "AR-2" });
     const member = w.account(A);
     const a = (await w.adminLogin(member.session)).token!;
-    const code = await route(w, "/api/admin/codes", a, { title: "무제한 쿠폰", coins: 5, endsAt: w.clock() + 2 * DAY_MS, maxTotal: "unlimited" });
+    const code = await route(w, "/api/admin/codes", a, { title: "무제한 쿠폰", coins: 5, maxTotal: "unlimited" });
     const id = code.body.actionId;
-    w.advance(11 * 60_000);
+    expect((await route(w, `/api/admin/actions/${id}/approve`, a, { confirm: id, confirmIssuance: "무제한" })).body.error.code).toBe("REAUTH_AFTER_DRAFT");
+    w.advance(1000);
     const t = (await w.adminLogin(member.session)).token!;
     expect((await route(w, `/api/admin/actions/${id}/approve`, t, { confirm: id })).body.error.code).toBe("CONFIRM_ISSUANCE");
     expect((await route(w, `/api/admin/actions/${id}/approve`, t, { confirm: id, confirmIssuance: "무제한" })).body.ok).toBe(true);
   });
-  it("one campaign's total is capped (technical safety cap)", async () => {
-    const { w, a } = await setup();
-    const n = Math.floor(ADMIN_LIMITS.campaignMaxCoins / 2000) + 1;
-    for (let i = 0; i < n; i++) join(w.admin, uid("C" + i), w.clock());
-    const r = await route(w, "/api/admin/rewards", a, { title: "전체 보상", coins: 2000, expiresAt: w.clock() + DAY_MS, target: { type: "all" } });
-    expect(r.body.error.code).toBe("LIMIT");
-    expect(r.body.error.message).toContain("총량");
-  });
 });
 
-describe("ADMIN-3 · AR-2 grant caps (duplicate prevention unchanged)", () => {
+describe("ADMIN-3 · AR-2 grants: no economic caps, technical cap and duplicate prevention unchanged", () => {
   const T0 = Date.UTC(2026, 10, 30, 3);
   const setup = () => {
     const db = sqlite();
@@ -147,20 +170,22 @@ describe("ADMIN-3 · AR-2 grant caps (duplicate prevention unchanged)", () => {
     grants.init();
     return grants;
   };
-  const op = (n: number, over: Partial<GrantRequest> = {}): GrantRequest => ({ txId: "op:rw_" + String(n).padStart(16, "a"), source: "operator", coins: 2000, gems: 0, policyVersion: "AR-2", label: "운영 선물", actor: "admin:ops1", delivery: "direct", ...over });
-  it("same per-grant cap, 30-day totals widened to 20,000 coins / 30 grants", () => {
+  const op = (n: number, over: Partial<GrantRequest> = {}): GrantRequest => ({ txId: "op:rw_" + String(n).padStart(16, "a"), source: "operator", coins: 100_000, gems: 0, policyVersion: "AR-2", label: "운영 선물", actor: "admin:ops1", delivery: "direct", ...over });
+  it("no per-grant economic cap and no 30-day totals; the technical cap still refuses", () => {
     const g = setup();
-    expect(adminRewardPolicy("AR-2")!.perGrant).toEqual(ADMIN_REWARD_POLICY_AR1.perGrant);
-    expect(g.issue(U, op(1, { coins: 2001 }), T0, { operator: true })).toMatchObject({ code: "LIMIT" });
-    for (let i = 0; i < 10; i++) expect(g.issue(U, op(10 + i), T0 + i, { operator: true }).ok, String(i)).toBe(true);
-    expect(g.issue(U, op(30, { coins: 1 }), T0 + 50, { operator: true })).toMatchObject({ code: "MONTHLY_LIMIT" });
+    expect(adminRewardPolicy("AR-2")!.monthly).toBeNull();
+    for (let i = 0; i < 40; i++) expect(g.issue(U, op(10 + i), T0 + i, { operator: true }).ok, String(i)).toBe(true);
+    expect(g.issue(U, op(60, { coins: ADMIN_TECH_CAP.coins + 1 }), T0 + 60, { operator: true })).toMatchObject({ code: "LIMIT" });
+    expect(g.issue(U, op(61, { source: "redeem-code", txId: "code:cd_" + "a".repeat(16), coins: 5_000, actor: "system" }), T0 + 61).ok).toBe(true);
     // the same txId again is a duplicate, never a second payment
-    expect(g.issue(U, op(10), T0 + 60, { operator: true })).toMatchObject({ ok: true, duplicate: true });
+    expect(g.issue(U, op(10), T0 + 70, { operator: true })).toMatchObject({ ok: true, duplicate: true });
   });
-  it("grants issued under AR-1 (older codes, campaigns) keep the AR-1 totals", () => {
+  it("grants issued under AR-1 (older codes, campaigns) keep the AR-1 amounts and totals", () => {
     const g = setup();
-    for (let i = 0; i < 2; i++) expect(g.issue(U, op(40 + i, { policyVersion: "AR-1" }), T0 + i, { operator: true }).ok).toBe(true);
+    expect(g.issue(U, op(39, { policyVersion: "AR-1", coins: 2001 }), T0, { operator: true })).toMatchObject({ code: "LIMIT" });
+    for (let i = 0; i < 2; i++) expect(g.issue(U, op(40 + i, { policyVersion: "AR-1", coins: 2000 }), T0 + i, { operator: true }).ok).toBe(true);
     expect(g.issue(U, op(50, { policyVersion: "AR-1", coins: 1001 }), T0 + 5, { operator: true })).toMatchObject({ code: "MONTHLY_LIMIT" });
     expect(g.issue(U, op(51, { coins: 1001 }), T0 + 6, { operator: true }).ok).toBe(true);
+    expect(ADMIN_REWARD_POLICY_AR1.perGrant.operator.coins).toBe(2000);
   });
 });

@@ -43,12 +43,12 @@ export const ADMIN_LIMITS = {
   deliveryAttempts: 6,
   auditPage: 100,
   pageSize: 50,
-  codeMaxTotal: 100_000,
-  codeMaxPerAccount: 10,
-  /** ADMIN-3 technical safety caps on one campaign's total issuance (recipients × amount). */
-  campaignMaxCoins: 5_000_000,
-  campaignMaxGems: 250_000,
+  /** ADMIN-3: input-sanity bounds of a finite code count (an operator may also choose "unlimited"). */
+  codeMaxTotal: 1_000_000_000,
+  codeMaxPerAccount: 1_000_000_000,
 } as const;
+/** ADMIN-3: a redeem code without an end date (ends_at is NOT NULL in the schema). */
+export const CODE_NO_END = Number.MAX_SAFE_INTEGER;
 
 export const DAY_MS = 86_400_000;
 export const utcDay = (t: number) => Math.floor(t / DAY_MS);
@@ -737,17 +737,21 @@ export class AdminCore {
     if (this.one("SELECT 1 FROM codes WHERE code = ?", code)) return fail("DUPLICATE", "이미 있는 코드예요.");
     const title = cleanText(r.title, 60);
     const coins = Number(r.coins ?? 0), gems = Number(r.gems ?? 0);
-    const startsAt = Number(r.startsAt ?? now), endsAt = Number(r.endsAt);
+    // ADMIN-3: no end date (null / "" / "none") is allowed; the operator decides the period
+    const startsAt = Number(r.startsAt ?? now), endsAt = r.endsAt === undefined || r.endsAt === null || r.endsAt === "" || r.endsAt === "none" ? CODE_NO_END : Number(r.endsAt);
     // ADMIN-3: maxTotal "unlimited" (stored as 0) = no total limit; perAccount defaults to 1
     // only an explicit "unlimited" means no limit (an empty or 0 total is refused, PR #239 verification L-3)
     const unlimited = r.maxTotal === "unlimited";
-    const maxTotal = unlimited ? 0 : r.maxTotal === "" || r.maxTotal === null || r.maxTotal === undefined ? NaN : Number(r.maxTotal), perAccount = Number(r.perAccount ?? 1);
+    // per account: default 1; "unlimited" (stored as 0) only with a finite total, so one code's issuance stays bounded
+    const perUnlimited = r.perAccount === "unlimited";
+    const maxTotal = unlimited ? 0 : r.maxTotal === "" || r.maxTotal === null || r.maxTotal === undefined ? NaN : Number(r.maxTotal), perAccount = perUnlimited ? 0 : Number(r.perAccount ?? 1);
     const joinedBefore = r.joinedBefore === undefined || r.joinedBefore === null || r.joinedBefore === "" ? null : Number(r.joinedBefore);
     if (title.length < 2) return fail("INVALID", "코드 이름을 입력해 주세요.");
-    if (!Number.isInteger(coins) || !Number.isInteger(gems) || coins < 0 || gems < 0 || coins + gems === 0 || coins > GRANT_CAPS["redeem-code"].coins || gems > GRANT_CAPS["redeem-code"].gems) return fail("INVALID", `보상량이 올바르지 않아요(1회 상한 코인 ${GRANT_CAPS["redeem-code"].coins}·보석 ${GRANT_CAPS["redeem-code"].gems}).`);
-    if (!Number.isFinite(startsAt) || !Number.isFinite(endsAt) || endsAt <= startsAt || endsAt > now + ADMIN_LIMITS.maxExpiryMs) return fail("INVALID", "사용 기간이 올바르지 않아요(최대 90일).");
+    if (!Number.isInteger(coins) || !Number.isInteger(gems) || coins < 0 || gems < 0 || coins + gems === 0 || coins > GRANT_CAPS["redeem-code"].coins || gems > GRANT_CAPS["redeem-code"].gems) return fail("INVALID", `보상량이 올바르지 않아요(기술 상한 코인 ${GRANT_CAPS["redeem-code"].coins.toLocaleString()}·보석 ${GRANT_CAPS["redeem-code"].gems.toLocaleString()}).`);
+    if (!Number.isFinite(startsAt) || !Number.isFinite(endsAt) || endsAt <= startsAt) return fail("INVALID", "사용 기간이 올바르지 않아요(종료는 시작보다 뒤, 비우면 만료 없음).");
     if (!Number.isInteger(maxTotal) || (!unlimited && maxTotal < 1) || maxTotal > ADMIN_LIMITS.codeMaxTotal) return fail("INVALID", `전체 사용 횟수는 1~${ADMIN_LIMITS.codeMaxTotal.toLocaleString()}회 또는 무제한이에요.`);
-    if (!Number.isInteger(perAccount) || perAccount < 1 || perAccount > ADMIN_LIMITS.codeMaxPerAccount) return fail("INVALID", "계정별 사용 횟수가 올바르지 않아요.");
+    if (!Number.isInteger(perAccount) || (!perUnlimited && perAccount < 1) || perAccount > ADMIN_LIMITS.codeMaxPerAccount) return fail("INVALID", "계정별 사용 횟수가 올바르지 않아요.");
+    if (unlimited && perUnlimited) return fail("UNBOUNDED", "전체와 계정별 횟수를 둘 다 무제한으로 할 수는 없어요(한 계정이 끝없이 받을 수 있어요). 둘 중 하나에 숫자를 넣어 주세요.");
     if (joinedBefore !== null && !Number.isFinite(joinedBefore)) return fail("INVALID", "가입일 조건이 올바르지 않아요.");
     const id = "cd_" + crypto.randomUUID().replace(/-/g, "").slice(0, 16);
     this.sql.exec("INSERT INTO codes (id, code, title, coins, gems, starts_at, ends_at, max_total, per_account, joined_before, status, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?)",
@@ -792,7 +796,7 @@ export class AdminCore {
       if (now < c.starts_at || now >= c.ends_at) return fail("CODE_PERIOD", "사용 기간이 아닌 코드예요.");
       if (c.joined_before !== null && accountCreatedAt >= c.joined_before) return fail("CODE_TARGET", "이 계정은 사용할 수 없는 코드예요.");
       const mine = this.one<{ n: number }>("SELECT count(*) AS n FROM redemptions WHERE code_id = ? AND user_id = ?", c.id, userId)?.n ?? 0;
-      if (mine >= c.per_account) return fail("CODE_USED", "이미 사용한 코드예요.");
+      if (c.per_account > 0 && mine >= c.per_account) return fail("CODE_USED", "이미 사용한 코드예요."); // 0 = unlimited per account (ADMIN-3)
       const total = this.one<{ n: number }>("SELECT count(*) AS n FROM redemptions WHERE code_id = ?", c.id)?.n ?? 0;
       if (c.max_total > 0 && total >= c.max_total) return fail("CODE_EXHAUSTED", "모두 사용된 코드예요."); // 0 = unlimited (ADMIN-3)
       // C5 txId rule: code:<codeId> (per account); a code usable more than once per account adds :<n>

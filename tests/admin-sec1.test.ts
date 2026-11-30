@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ADMIN_TECH_CAP } from "../worker/src/grants";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { handleAdminRoute, handleEngagementRoute } from "../worker/src/admin/api";
@@ -208,7 +209,7 @@ describe("SEC-1 · no reward path around the C5 economy ledger", () => {
     const grant = { approver: "u_" + "a".repeat(22), policyVersion: "test-policy" };
     await expect(m.account.deliver({ id, kind: "reward", title: "t", body: "", coins: 9, gems: 1, expiresAt: w.clock() + DAY_MS })).rejects.toThrow(); // no approval record
     await expect(m.account.deliver({ id: "rw_check", kind: "reward", title: "t", body: "", coins: 9, gems: 1, expiresAt: w.clock() + DAY_MS, grant })).rejects.toThrow(); // not a C5 txId
-    await expect(m.account.deliver({ id, kind: "reward", title: "t", body: "", coins: 99_999, gems: 0, expiresAt: w.clock() + DAY_MS, grant })).rejects.toThrow(); // over the C5 cap
+    await expect(m.account.deliver({ id, kind: "reward", title: "t", body: "", coins: ADMIN_TECH_CAP.coins + 1, gems: 0, expiresAt: w.clock() + DAY_MS, grant })).rejects.toThrow(); // over the technical cap (ADMIN-3)
     await m.account.deliver({ id, kind: "reward", title: "t", body: "", coins: 9, gems: 1, expiresAt: w.clock() + DAY_MS, grant });
     await m.account.claim(id);
     await m.account.claim(id);

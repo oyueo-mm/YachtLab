@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { EconomyStore, type EconSql } from "../worker/src/economy";
-import { C5_CORE_SOURCES, GRANT_SOURCES, RewardGrants, validateGrant, type GrantRequest } from "../worker/src/grants";
+import { C5_CORE_SOURCES, GRANT_LIMITS, GRANT_SOURCES, RewardGrants, validateGrant, type GrantRequest } from "../worker/src/grants";
 import { checkCode, hashCode, normalizeCode, type CodeDef } from "../src/economy/retention/codes";
 
 /**
@@ -125,7 +125,7 @@ describe("보상 지급 엔진 (원장 재사용)", () => {
     expect(grants.issue(U, req({ coins: -5 }), T0)).toMatchObject({ code: "AMOUNT" });
     expect(grants.issue(U, req({ coins: 1.5 }), T0)).toMatchObject({ code: "AMOUNT" });
     expect(grants.issue(U, req({ coins: 201 }), T0)).toMatchObject({ code: "LIMIT" });
-    expect(grants.issue(U, req({ txId: "op:big-0001", source: "operator", coins: 5001, actor: "admin:ops1" }), T0, { operator: true })).toMatchObject({ code: "LIMIT" });
+    expect(grants.issue(U, req({ txId: "op:big-0001", source: "operator", coins: GRANT_LIMITS.operator.coins + 1, actor: "admin:ops1" }), T0, { operator: true })).toMatchObject({ code: "LIMIT" });
     expect(grants.issue(U, req({ txId: "sug:item-01", source: "suggestion", coins: 0, items: ["title.300"], actor: "admin:ops1" }), T0, { operator: true })).toMatchObject({ code: "ITEM" });
     expect(grants.issue(U, req({ txId: "bad id!" }), T0)).toMatchObject({ code: "TX_ID" });
     expect(validateGrant(req({ coins: 0, gems: 0 }), { operator: false })).toMatchObject({ code: "EMPTY" });
