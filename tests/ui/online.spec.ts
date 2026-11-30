@@ -371,6 +371,7 @@ for (const kind of ["node", "workers"] as const) {
         // SPECTATE-2: the spectator gets the same result panel with the same game review (neutral: both names),
         // and nothing of the players' own (rewards, rematch, share)
         await expect(w.getByRole("button", { name: "관전 종료" })).toBeVisible();
+        await expect(w.locator(".a3-review-hint")).toHaveText(/두 플레이어의 판단/);
         await expect(w.getByRole("button", { name: /재대결|한 번 더 플레이|공유/ })).toHaveCount(0);
         await w.getByRole("button", { name: "게임 리뷰" }).click();
         const review = w.getByRole("dialog", { name: "게임 리뷰" });
