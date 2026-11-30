@@ -1,0 +1,63 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "BUG-INVITE-UI",
+  "goal": "NEXT-4 TRACK C: 대기실 친구 초대 팝업 표시 오류(제목·닉네임·프로필·상태색) 수정과 초대 편의성 개선, 유사 팝업 점검",
+  "cycle": "NEXT-4",
+  "track": "BUG-INVITE-UI",
+  "status": "in_progress",
+  "thread": "Fix friend invite popup display",
+  "branch": "claude/project-thread-tb7g3o",
+  "prs": [],
+  "head": "fbe20f9",
+  "last_success_step": "구현·단위/UI 시험·빌드 통과, PR 생성 전",
+  "tests": [
+    {
+      "name": "npx vitest run (전체)",
+      "result": "pass",
+      "note": "1,534 통과, 3 skip"
+    },
+    {
+      "name": "npm run build",
+      "result": "pass"
+    },
+    {
+      "name": "tests/ui/friends.spec.ts·a4-friends·soc1-flag (desktop·mobile)",
+      "result": "pass",
+      "note": "6 통과 6 skip(두 기기 시험은 desktop만). 에뮬레이션만"
+    },
+    {
+      "name": "전후 스크린샷 768×1024·1180×820·390×844·320×568",
+      "result": "pass",
+      "note": "/mnt/project-files/bug-invite-ui/, 로컬 Worker+가짜 로그인, 에뮬레이션"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "독립 검증",
+    "병합·배포(Worker 자동)",
+    "실서비스 확인",
+    "실기기 태블릿 확인(OWNER 기기)"
+  ],
+  "decisions": [
+    "D-500 원인: FriendInvite 모달이 .online-room-code(배경 var(--table), color #fff) 안에 렌더되어 흰 모달에 흰 글자 상속. createPortal로 body에 렌더 + 모달 자체 글자색 지정",
+    "D-501 상태색: 접속 중 초록, 경기 중 주황, 오프라인·확인 불가 회색(기존 f.status!=='offline' → 초록 오류 수정). 친구 페이지 목록도 같은 점 사용",
+    "D-502 프로필: GET /api/me/friends?for=invite&room= 에서 profile/profileLv만 반환, 접속 중 우선 최대 24명 look 조회(Workers Free 요청 예산). 실패 시 기본 아이콘",
+    "D-503 참여 중: 같은 요청에서 방 멤버 계정 1회 조회(memberAccountIds), 내가 그 방에 앉아 있을 때만 inRoom 표시. 서버 측 초대 검증은 그대로",
+    "D-504 중복 초대: 유효한 초대(보낸 초대 기록 또는 이번 세션 결과, 10분)·참여 중·친구 아님은 선택 불가, 거절·만료는 다시 초대 가능. 선택 수/빈자리 표시, 결과 문구, 친구 8명 초과 시 닉네임 필터. C-4: <dialog>는 UA CanvasText로 안전, div 대화상자(.modal.opponent-profile, .social-panel)에 글자색 고정"
+  ],
+  "approvals": {
+    "owner_required": false,
+    "note": "Worker 변경은 비보호 파일(friends-api.ts, index.ts 인증 영역 밖) → 자동 배포 계획(worker=auto)"
+  },
+  "next_steps": [
+    "PR 생성·CI",
+    "UI 검증 스레드에 독립 검증 요청",
+    "병합 스레드에 병합 요청",
+    "운영 사이트 확인"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-30T06:00:00Z"
+}
