@@ -3,7 +3,7 @@ import type { PrivateProfile } from "../account";
 import type { SessionUser } from "../accounts-api";
 import { adminRewardPolicy } from "../grants";
 import { ACTION_KINDS, CONFIRM_ISSUANCE_AT, GRANT_CAPS, can, permissionsOf, type ActionKind, type AdminSettings, type Permission, type Role } from "./roles";
-import { cleanText, type DeliverResult, type InboxItem, type RewardPayload, type SanctionPayload, type SuggestionRewardPayload } from "./store";
+import { CODE_NO_END, cleanText, type DeliverResult, type InboxItem, type RewardPayload, type SanctionPayload, type SuggestionRewardPayload } from "./store";
 import { economyStats, itemStats, matchStats, matchingStats, questStats, systemStats, type DayCounters } from "./stats";
 import type { InboxView } from "./member";
 import { CHALLENGE_MS, PasskeyError, b64u, clientChallenge, sameHash, verifyAssertion, verifyRegistration, type AssertionInput, type RegistrationInput } from "./passkey";
@@ -619,7 +619,7 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
       if (!t.ok) return fail(400, t.code, t.message);
       // ADMIN-3: claim deadline chosen by the operator (default 30 days, explicit "none" = no expiry)
       const exp = input.expiresAt === "none" ? null : input.expiresAt === undefined || input.expiresAt === null || input.expiresAt === "" ? now + 30 * 86_400_000 : Number(input.expiresAt);
-      if (exp !== null && (!Number.isFinite(exp) || exp < now + 3600_000)) return fail(400, "INVALID", "수령 만료는 1시간 뒤 이후로 정하거나 무기한을 선택해 주세요.");
+      if (exp !== null && (!Number.isFinite(exp) || exp < now + 3600_000 || exp > CODE_NO_END)) return fail(400, "INVALID", "수령 만료는 1시간 뒤 이후로 정하거나 무기한을 선택해 주세요.");
       const payload: SuggestionRewardPayload = { suggestionId: sgr[1], userId: t.userId, coins, gems, reason: cleanText(input.reason, 300) || "제안 채택 감사 보상", policyVersion: b.settings.rewardPolicy!, expiresAt: exp };
       let res: Response;
       try {
