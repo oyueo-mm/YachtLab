@@ -1,0 +1,29 @@
+# BRAND-2: one-off read-only lookup of yachtdicelab.* candidates. No secrets, no permissions. Removed after use.
+name: domain-rdap-check
+on:
+  push:
+    branches: [claude/project-thread-pr9vi5]
+    paths: [.github/workflows/domain-rdap-check.yml]
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - run: |
+          set +e
+          sudo apt-get install -y -qq whois >/dev/null 2>&1
+          for d in yachtdicelab.app yachtdicelab.com yachtdicelab.net yachtdicelab.io yachtdicelab.kr yachtdicelab.dev yachtdicelab.games yachtdicelab.co yachtdicelab.gg yachtdice-lab.app yachtdicelabs.app dicelab.app yachtdice.app yachtdice.com; do
+            case "$d" in
+              *.gg|*.kr) out=$(timeout 20 whois "$d" 2>&1 | grep -iE 'NOT FOUND|not registered|등록되어 있지 않|Domain Name|Registrar' | head -2 | tr '\n' ' '); echo "ROW $d WHOIS: $out";;
+              *) code=$(curl -s -L -o b.json -w '%{http_code}' --max-time 20 "https://rdap.org/domain/$d")
+                 if [ "$code" = "200" ]; then echo "ROW $d TAKEN $(jq -r '[(.entities[]? | select(.roles|index("registrar")) | .vcardArray[1][]? | select(.[0]=="fn") | .[3]), (.events[]? | select(.eventAction=="registration" or .eventAction=="expiration") | .eventAction+"="+(.eventDate[0:10]))] | join(" ")' b.json 2>/dev/null)";
+                 elif [ "$code" = "404" ] && ! grep -q "No RDAP service" b.json; then echo "ROW $d free(RDAP 404)";
+                 else echo "ROW $d unknown($code)"; fi;;
+            esac
+            sleep 1
+          done
+          echo "DNS yachtdicelab.app NS=[$(dig +short NS yachtdicelab.app)] A=[$(dig +short A yachtdicelab.app)] MX=[$(dig +short MX yachtdicelab.app)]"
+          echo "HTTP yachtdicelab.app: $(curl -s -o /dev/null -m 10 -w '%{http_code}' https://yachtdicelab.app/)"
+          echo "WAYBACK yachtdicelab.app: $(curl -s -m 30 'https://web.archive.org/cdx/search/cdx?url=yachtdicelab.app&limit=3' | head -c 300)"
+          echo "WAYBACK sanity example.com: $(curl -s -m 30 'https://web.archive.org/cdx/search/cdx?url=example.com&limit=1' | head -c 120)"
