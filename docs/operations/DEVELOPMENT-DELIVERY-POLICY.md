@@ -38,7 +38,7 @@ YACHTLAB-VERIFY sha=<40자리 HEAD> risk=<low|medium|high> result=pass blockers=
 | 규칙 집합 `main protection` | PR 필요, 필수 검사 `ci-result`(strict), 승인 0명 | 그대로. 완화·변경 없음 |
 | Actions의 `GITHUB_TOKEN`으로 병합·브랜치 갱신 | 그 토큰이 만든 push는 워크플로를 시작하지 않아 Pages·CI가 멈춘다 | **하지 않음** |
 
-동작: 에이전트가 `node scripts/ci/merge-watch.mjs enable <PR>`로 켠다(충돌·실패·검증 부재가 없고, 남은 대기가 CI·브랜치 갱신뿐일 때만). GitHub가 `ci-result` 성공 즉시 병합한다. `.github/workflows/merge-guard.yml`이 자동 병합이 켜진 PR의 새 push·Draft 전환·라벨 변경마다 같은 규칙을 다시 평가해, 대상 커밋에 검증 기록이 없어졌거나 조건이 깨지면 **자동 병합을 끈다**(끄기만 한다). 검증 없는 커밋이 자동으로 병합되는 틈(자동 병합은 새 push에도 유지됨)을 이 가드가 막는다. 가드는 `pull_request_target`이지만 기준 브랜치의 스크립트만 실행하고 PR 코드는 실행하지 않는다.
+동작: 에이전트가 `node scripts/ci/merge-watch.mjs enable <PR>`로 켠다(충돌·실패·검증 부재가 없고, 남은 대기가 CI·브랜치 갱신뿐일 때만). GitHub가 `ci-result` 성공 즉시 병합한다. `.github/workflows/merge-guard.yml`이 자동 병합이 켜진 PR의 새 push·Draft 전환·라벨 변경마다 같은 규칙을 다시 평가해, 대상 커밋에 검증 기록이 없어졌거나 조건이 깨지면 **자동 병합을 끈다**(끄기만 한다). 검증 없는 커밋이 자동으로 병합되는 틈(자동 병합은 새 push에도 유지됨)을 이 가드가 막는다. 가드는 `pull_request` 작업(저장소는 `pull_request_target`을 금지한다)이며 기준 커밋을 체크아웃해 기준 브랜치의 스크립트만 실행한다. 잔여 위험: 워크플로 파일 자체는 PR에서 오므로 같은 저장소 PR이 가드를 고칠 수 있다. 워크플로 변경은 OWNER가 검토하고 `ci-result`·규칙 집합·검증 기록은 그대로다. 포크 PR은 쓰기 토큰이 없어 가드가 동작하지 않지만 포크 PR은 병합 대상이 아니다.
 
 한계(자동화되지 않는 것): strict 검사 때문에 main이 움직이면 PR이 `behind`가 되어 자동 병합이 멈춘다. `merge-watch.mjs update-branch <PR>`(에이전트 본인 신원)로 갱신하면 CI가 다시 돈다. 예약 작업이 이를 대신하려면 워크플로를 시작하는 토큰이 필요하다(OWNER 선택지 §7). 병합 대기는 `delivery-report.yml`(2시간마다)과 `merge-watch.mjs report`가 구체적 코드와 함께 보고한다.
 

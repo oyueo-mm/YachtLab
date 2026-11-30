@@ -2262,7 +2262,7 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 
 **상태: 적용.**
 
-## D-673. 자동 병합은 GitHub auto-merge(merge 방식)로 하고, `merge-guard.yml`이 조건이 깨지면 자동 병합을 끈다(끄기 전용, PR 코드 미실행). 규칙 집합·필수 검사·승인 수는 바꾸지 않는다. Merge Queue는 개인 소유 저장소라 불가. 병합·브랜치 갱신은 `GITHUB_TOKEN`으로 하지 않는다(그 push는 워크플로를 시작하지 않아 Pages가 멈춤). merge 방식은 D-583 main 재사용이 병합 커밋 부모를 읽기 때문이다.
+## D-673. 자동 병합은 GitHub auto-merge(merge 방식)로 하고, `merge-guard.yml`(`pull_request`, 기준 커밋 체크아웃)이 조건이 깨지면 자동 병합을 끈다(끄기 전용). 규칙 집합·필수 검사·승인 수는 바꾸지 않는다. Merge Queue는 개인 소유 저장소라 불가. 병합·브랜치 갱신은 `GITHUB_TOKEN`으로 하지 않는다(그 push는 워크플로를 시작하지 않아 Pages가 멈춤). merge 방식은 D-583 main 재사용이 병합 커밋 부모를 읽기 때문이다.
 
 **상태: 적용(병합 뒤 첫 실행 확인 예정).** `behind` PR 자동 갱신은 자동화 불가이며 OWNER 선택지는 정책 문서 §7.
 
