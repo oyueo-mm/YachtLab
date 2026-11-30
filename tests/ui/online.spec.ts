@@ -373,8 +373,9 @@ for (const kind of ["node", "workers"] as const) {
         await expect(w.getByRole("button", { name: "관전 종료" })).toBeVisible();
         await expect(w.getByRole("button", { name: /재대결|한 번 더 플레이|공유/ })).toHaveCount(0);
         await w.getByRole("button", { name: "게임 리뷰" }).click();
-        const review = w.getByRole("dialog").filter({ hasText: "민수" }).filter({ hasText: "지민" });
+        const review = w.getByRole("dialog", { name: "게임 리뷰" });
         await expect(review).toBeVisible({ timeout: 20_000 });
+        for (const name of ["민수", "지민"]) await expect(review).toContainText(name);
         await w.keyboard.press("Escape");
         const records = (p: Page) => p.evaluate(() => JSON.parse(localStorage.getItem("yachtlab.records.v1") ?? "[]") as { recordId: string; mode: string; verification: string; score: number }[]);
         const first = await records(a);
