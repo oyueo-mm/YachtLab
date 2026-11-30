@@ -1959,3 +1959,289 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 ## D-462. 풀 하우스 전용 연출은 기록 시점이 아니라 주사위가 착지했을 때 재생한다(D-395 대체). 굴림 결과가 주사위 주인의 열린 칸(0점 기록 포함 기록된 칸 제외)에서 풀 하우스면 3·2 묶음 연출을, 스몰 스트레이트면 별도의 짧은 연출을 한 턴에 같은 조합당 한 번만 보여 준다. 라지 스트레이트가 기록됐고 스몰이 열려 있으면 스몰을 보여 준다. 기록할 때는 공통 점수 이름표만 나온다. 연출은 입력을 막지 않고 효과음 끄기·효과 줄이기 설정을 따른다. (2026-11-30, FX-2, #256)
 
 **상태: 적용(PR).** 독립 검증 통과(#256). D-395의 세기 순서(일반 < 풀 하우스 < 라지 스트레이트 < 보너스·요트·승리)는 유지한다.
+
+<!-- 2026-11-30 MASTER-ROADMAP 스레드: 작업 기록·주제 문서에만 있던 결정을 원문에서 옮겨 적음(원문 우선) -->
+
+## D-309. 결정 번호 D-300~D-309를 DEVOPS-2에 쓴다(D-234~D-299는 다른 트랙 사용). (2026-11-29, DEVOPS-2)
+
+**상태: 적용.** 원문은 `docs/context/tasks/DEVOPS-2.json`, POLICIES §3.**
+
+## D-320. 저장 좌석 확인 API `POST /api/rooms/:code/seat {token, leave?}`를 둔다. 토큰은 본문으로만 보내고 기존 peek/join 속도 제한을 재사용한다. 방 요약으로는 내 좌석인지 알 수 없고 다른 좌석 정보를 드러내지 않아야 하기 때문이다. (2026-11-29, NEXT2-BUG-ROOM)
+
+**상태: 적용(PR #201).** 원문은 `docs/context/tasks/NEXT2-BUG-ROOM.json`.**
+
+## D-321. 경기 중 방치 만료에 기존 설정값 `PLAYING_IDLE_MS`(24시간)를 적용한다. 설정은 있었으나 쓰이지 않았다. 미완료 경기는 기록이 없어 기록 삭제와 무관하다. (2026-11-29, NEXT2-BUG-ROOM)
+
+**상태: 적용(PR #201).** 원문은 `docs/context/tasks/NEXT2-BUG-ROOM.json`.**
+
+## D-322. 5일 넘은 저장 좌석은 서버에 묻지 않고 지운다(방 최대 수명 상한 4일보다 길면 이미 정리된 방). 서버에 묻지 못한 좌석은 추측으로 지우지 않고 남긴다. (2026-11-29, NEXT2-BUG-ROOM)
+
+**상태: 적용(PR #201).** 원문은 `docs/context/tasks/NEXT2-BUG-ROOM.json`.**
+
+## D-323. 참가 중인 방 목록의 나가기는 대기실(좌석 반환)과 종료된 방(bye)만 처리한다. 진행 중 경기는 들어가서 기권한다. 목록 클릭 한 번으로 조용한 기권이 생기지 않게 한다. (2026-11-29, NEXT2-BUG-ROOM)
+
+**상태: 적용(PR #201).** 원문은 `docs/context/tasks/NEXT2-BUG-ROOM.json`.**
+
+## D-324. 정리된 방의 소켓이 두 번 연속 열리지 않으면 HTTP로 좌석을 확인한 뒤 종료한다. 브라우저에서 HTTP 404 업그레이드와 네트워크 끊김이 구분되지 않기 때문이며, 일시적 끊김 복구는 유지한다. (2026-11-29, NEXT2-BUG-ROOM)
+
+**상태: 적용(PR #201).** 원문은 `docs/context/tasks/NEXT2-BUG-ROOM.json`.**
+
+## D-330. 경제 시뮬레이션 규약: 개발·평가 시드를 나누고, 보상 상향에 따른 참여 증가를 가정하지 않으며(잔존 효과 주장 없음), 중앙값·분위·신뢰구간을 보고한다. (2026-11-29, ECON-R)
+
+**상태: 적용(PR #217, OWNER가 BAL 채택 2026-11-29 15:46Z).** 원문은 `docs/economy/ECONOMY-2-RESEARCH.md` §6. 이후 경제 정책은 OWNER가 채택한 BAL-HYBRID(2026-11-30)로 이어진다([MASTER-ROADMAP §11](./MASTER-ROADMAP.md)).**
+
+## D-331. 오프라인 난이도 보상은 모든 주장이 위조라고 보고 가격을 매긴다. 오프라인 제출에는 난이도가 없고 시드를 미리 알 수 있어 증명할 수 없다. (2026-11-29, ECON-R)
+
+**상태: 적용(PR #217, OWNER가 BAL 채택 2026-11-29 15:46Z).** 원문은 `docs/economy/ECONOMY-2-RESEARCH.md` §6. 이후 경제 정책은 OWNER가 채택한 BAL-HYBRID(2026-11-30)로 이어진다([MASTER-ROADMAP §11](./MASTER-ROADMAP.md)).**
+
+## D-332. 오프라인 친화 퀘스트는 쉬움·보통 칸에만 둔다. 어려움 칸까지 열면 스크립트 지갑의 하루 획득이 154에서 228로 는다. (2026-11-29, ECON-R)
+
+**상태: 적용(PR #217, OWNER가 BAL 채택 2026-11-29 15:46Z).** 원문은 `docs/economy/ECONOMY-2-RESEARCH.md` §6. 이후 경제 정책은 OWNER가 채택한 BAL-HYBRID(2026-11-30)로 이어진다([MASTER-ROADMAP §11](./MASTER-ROADMAP.md)).**
+
+## D-333. 일일 경기 보너스 금액은 기존 경기 원장 행에 합쳐 쓴다(활동 사용자당 하루 쓰기 약 +7행 → +2행, Workers Free). (2026-11-29, ECON-R)
+
+**상태: 적용(PR #217, OWNER가 BAL 채택 2026-11-29 15:46Z).** 원문은 `docs/economy/ECONOMY-2-RESEARCH.md` §6. 이후 경제 정책은 OWNER가 채택한 BAL-HYBRID(2026-11-30)로 이어진다([MASTER-ROADMAP §11](./MASTER-ROADMAP.md)).**
+
+## D-334. ECONOMY-2 BAL 패키지를 추천한다(발행 +52%, 스크립트 지갑 0.50배). 재화 발행 구조 변경이라 OWNER 채택 전에는 활성화하지 않고, 세부 금액 ±10%는 채택 범위 안의 밸런스로 본다. (2026-11-29, ECON-R)
+
+**상태: 적용(PR #217, OWNER가 BAL 채택 2026-11-29 15:46Z).** 원문은 `docs/economy/ECONOMY-2-RESEARCH.md` §6. 이후 경제 정책은 OWNER가 채택한 BAL-HYBRID(2026-11-30)로 이어진다([MASTER-ROADMAP §11](./MASTER-ROADMAP.md)).**
+
+## D-335. 업적 보상은 ACHIEVE-2 확정 목록에 패키지 배율을 곱하고, 강화 지원은 FX-2 E안, 운영 지급은 AR-1 상한을 쓴다. (2026-11-29, ECON-R)
+
+**상태: 적용(PR #217, OWNER가 BAL 채택 2026-11-29 15:46Z).** 원문은 `docs/economy/ECONOMY-2-RESEARCH.md` §6. 이후 경제 정책은 OWNER가 채택한 BAL-HYBRID(2026-11-30)로 이어진다([MASTER-ROADMAP §11](./MASTER-ROADMAP.md)).**
+
+## D-340. 아이템 가격·강화 비용은 새 등급을 따른다(아이템별 가격 고정 없음). 등급 기준 가격은 바꾸지 않는다. 위임된 파생 변경이다. (2026-11-29, NEXT2-ITEM)
+
+**상태: 적용(PR #199).** 원문은 `docs/context/tasks/NEXT2-ITEM.json`, `docs/economy/ITEM-TIER-2.md`.**
+
+## D-341. `board.aurora`는 신화 등급이지만 다이아 전용 판매를 유지한다(D-035 '신화 = 코인 또는 다이아'의 예외). 기존 판매 경로를 지키고, 코인 판매를 열면 신화 뽑기 풀에도 들어가기 때문이다. (2026-11-29, NEXT2-ITEM)
+
+**상태: 적용(PR #199).** 원문은 `docs/context/tasks/NEXT2-ITEM.json`, `docs/economy/ITEM-TIER-2.md`.**
+
+## D-342. 뽑기 손별 확률과 비용은 바꾸지 않고 풀 구성만 등급을 따른다(`dice.aurora` 전설 → 신화). 표준 확률 버전은 `odds1-91ec4c33`에서 `odds1-2deb022b`로 바뀐다. (2026-11-29, NEXT2-ITEM)
+
+**상태: 적용(PR #199).** 원문은 `docs/context/tasks/NEXT2-ITEM.json`, `docs/economy/ITEM-TIER-2.md`.**
+
+## D-343. 기존 보유자에게 추가 차감·환급·회수를 하지 않는다. 다음 강화부터 새 비용을 쓴다. (2026-11-29, NEXT2-ITEM)
+
+**상태: 적용(PR #199).** 원문은 `docs/context/tasks/NEXT2-ITEM.json`, `docs/economy/ITEM-TIER-2.md`.**
+
+## D-344. 정책 승인 기록은 바꾸지 않고 자동 배포한다. 카탈로그·가격 코드는 카탈로그 지문으로 기록될 뿐 보호 대상이 아니며 지급 지문은 그대로다(D-219). (2026-11-29, NEXT2-ITEM)
+
+**상태: 적용(PR #199).** 원문은 `docs/context/tasks/NEXT2-ITEM.json`, `docs/economy/ITEM-TIER-2.md`.**
+
+## D-426. 신규 업적 카운터는 계정의 첫 정산·스냅샷 시각(`a2.from`)부터 실시간으로 세고, 그 전 경기는 백필로만 센다. 둘 다 같은 경기 사실과 하루 40경기 상한을 쓴다(이중 집계 없음). (2026-11-29, ACHIEVE-2)
+
+**상태: 적용(ECON-R 묶음 PR #217과 같은 수동 Worker 배포).** 원문은 `docs/economy/ACHIEVE-2-DESIGN.md`.**
+
+## D-427. 백필은 경제 스냅샷 요청마다 300행 한 묶음, 한 트랜잭션으로 한다. 서버 검증 기록과 `a2.from` 이전 원장 행만 소급한다(Workers Free CPU, 서버 증거만). (2026-11-29, ACHIEVE-2)
+
+**상태: 적용(ECON-R 묶음 PR #217과 같은 수동 Worker 배포).** 원문은 `docs/economy/ACHIEVE-2-DESIGN.md`.**
+
+## D-428. 업적 미리보기 플래그를 없애고 항상 140개·8분류를 보여 준다. 기기 기록 업적은 이 기기의 기록으로만 표시하고 보상·대표 지정은 없다. (2026-11-29, ACHIEVE-2)
+
+**상태: 적용(ECON-R 묶음 PR #217과 같은 수동 Worker 배포).** 원문은 `docs/economy/ACHIEVE-2-DESIGN.md`.**
+
+## D-429. 보유 개수·등급·강화·뽑기 횟수 카운터는 서버 인벤토리·뽑기 기록에서 매번 다시 센다. 강화도 즉시 업적을 해제하고, 업적 전용 주사위·보드판은 Lv.1 고정이다. (2026-11-29, ACHIEVE-2)
+
+**상태: 적용(ECON-R 묶음 PR #217과 같은 수동 Worker 배포).** 원문은 `docs/economy/ACHIEVE-2-DESIGN.md`.**
+
+## D-440. 방 좌석의 꾸미기(이모티콘·채팅 문구)는 hello마다, 그리고 새 `look` 클라이언트 메시지(소켓당 1.5초 간격)에서 계정을 다시 읽는다. 경기 중에는 이모티콘·문구만 따라가고 주사위·보드는 그대로 둔다. (2026-11-29, NEXT2-CHAT-EQUIP)
+
+**상태: 적용(PR #224).** 원문은 `docs/context/tasks/NEXT2-CHAT-EQUIP.json`.**
+
+## D-441. 소유권·슬롯 상한 정책은 바꾸지 않는다. 서버는 검증된 장착 정보를 계정에서만 읽고 클라이언트 값은 믿지 않는다. (2026-11-29, NEXT2-CHAT-EQUIP)
+
+**상태: 적용(PR #224).** 원문은 `docs/context/tasks/NEXT2-CHAT-EQUIP.json`.**
+
+## D-442. 게스트 지갑 브라우저는 오프라인 화면용으로 스냅샷 꾸미기를 유지한다(게스트의 장착 문구가 오프라인·1인 화면에서 빠지던 문제). (2026-11-29, NEXT2-CHAT-EQUIP)
+
+**상태: 적용(PR #224).** 원문은 `docs/context/tasks/NEXT2-CHAT-EQUIP.json`.**
+
+## D-445. 재대결은 남은 모든 플레이어가 요청하고 지금 연결돼 있을 때만 시작한다. 끊긴 요청자는 다시 접속하는 순간 시작한다(요청 후 끊긴 좌석이 새 경기에 들어가 IN_MATCH 예약을 만들던 문제). (2026-11-29, NET-RECOVERY)
+
+**상태: 적용(PR #227·#231).** 원문은 `docs/context/tasks/NET-RECOVERY.json`.**
+
+## D-446. '나가기'는 HTTP 좌석 나가기로 서버 확인을 받는다. 확인되지 않으면 leaving으로 표시하고 다음 좌석 확인 때 다시 보내며 자동 복귀에서 뺀다. 재대결이 먼저 시작됐으면 방에 남고 기권 안내를 한다(진행 중 경기를 몰래 기권시키지 않는 NEXT2-BUG-ROOM 원칙 유지). (2026-11-29, NET-RECOVERY)
+
+**상태: 적용(PR #227·#231).** 원문은 `docs/context/tasks/NET-RECOVERY.json`.**
+
+## D-447. 끝난 방 화면을 다른 화면으로 떠나면 내 재대결 요청을 취소하고 그 좌석은 자동 복귀하지 않는다. 새로고침·창 닫기는 일시 끊김으로 보고 요청을 유지한다. (2026-11-29, NET-RECOVERY)
+
+**상태: 적용(PR #227·#231).** 원문은 `docs/context/tasks/NET-RECOVERY.json`.**
+
+## D-448. 재대결 메시지에 경기 id를 붙이고 다른 경기 id는 거절한다. 취소는 쿨다운으로 거절하지 않는다(경기당 40회 상한 유지). (2026-11-29, NET-RECOVERY)
+
+**상태: 적용(PR #227·#231).** 원문은 `docs/context/tasks/NET-RECOVERY.json`.**
+
+## D-449. 자동 복귀는 홈 진입 때 1회, 서버 좌석 확인의 resume(대기실·진행 중 경기·내 재대결 요청이 있는 끝난 방)만 대상으로 한다. 다른 탭이 연 방·초대/관전 링크·로그인 복귀는 제외하고, 여러 개면 고르지 않고 목록을 보인다. (2026-11-29, NET-RECOVERY)
+
+**상태: 적용(PR #227·#231).** 원문은 `docs/context/tasks/NET-RECOVERY.json`.**
+
+## D-452. OWNER의 관리자 전용 Worker 주소 실사용 패스키 시험(2026-11-29 21:52Z) 뒤 관리자 쓰기를 `ADMIN_APPROVAL = "single-operator"`로 켜고 `FEEDBACK_BOARD`·`MAILBOX`·`NOTICES`를 켠다. 각 스위치는 정책 승인 기록에 제안 항목으로 남기고 OWNER의 수동 배포 승인으로 확정한다(D-219). (2026-11-29, ADMIN-2)
+
+**상태: 적용(운영 켜짐, STATUS 기능 플래그).** 원문은 커밋 f80eefa, `docs/operations/policy-approvals.json`.**
+
+## D-470. 환영 안내는 첫 화면 위 모달로 띄우고 아래 화면·주소는 그대로 둔다. 온라인 화면(초대 포함)은 환영이 닫힐 때까지 마운트하지 않는다(초대 방 코드 보존, 튜토리얼 중 입장·턴 타이머 없음). (2026-11-30, ONBOARDING-2)
+
+**상태: 적용(PR #244·#248).** 원문은 `docs/context/tasks/ONBOARDING-2.json`.**
+
+## D-471. 대상은 첫 방문이고 튜토리얼 결과·자동 튜토리얼 기록이 없는 브라우저만이다. 답(experienced/skipped/completed)은 기존 튜토리얼 결과 키에 저장한다. (2026-11-30, ONBOARDING-2)
+
+**상태: 적용(PR #244·#248).** 원문은 `docs/context/tasks/ONBOARDING-2.json`.**
+
+## D-472. 기존 조작 튜토리얼을 lesson 모드로 3단계에 그대로 넣고, 앞뒤에 목표·턴 진행·12족보·고르기 퀴즈 3문제·보너스/승리 페이지를 더한다. (2026-11-30, ONBOARDING-2)
+
+**상태: 적용(PR #244·#248).** 원문은 `docs/context/tasks/ONBOARDING-2.json`.**
+
+## D-473. 관전 링크·튜토리얼/연습 화면·연구실·관리자·로그인 복귀 위에는 환영을 띄우지 않는다. Esc로 닫히지 않고 명시적 선택·건너뛰기로만 닫는다. (2026-11-30, ONBOARDING-2)
+
+**상태: 적용(PR #244·#248).** 원문은 `docs/context/tasks/ONBOARDING-2.json`.**
+
+## D-474. 다시 보기는 `#learn` 페이지(설정 도움말, 규칙 페이지 링크)로 한다. 진행 단계는 sessionStorage에만 저장한다. (2026-11-30, ONBOARDING-2)
+
+**상태: 적용(PR #244·#248).** 원문은 `docs/context/tasks/ONBOARDING-2.json`.**
+
+## D-475. 첫 방문으로 표시됐어도 세션·참가 좌석·방 목록·경기 기록 등 실제 활동 키가 있으면 환영을 생략한다(초대로 온라인만 해 본 기존 방문자 보호). (2026-11-30, ONBOARDING-2)
+
+**상태: 적용(PR #244·#248).** 원문은 `docs/context/tasks/ONBOARDING-2.json`.**
+
+## D-476. 환영이 열린 초대 코드를 탭 sessionStorage에 기억하고, 환영을 닫을 때 그 방 참가 화면이 아니면 `#online?room=CODE`로 이동한다. (2026-11-30, ONBOARDING-2)
+
+**상태: 적용(PR #244·#248).** 원문은 `docs/context/tasks/ONBOARDING-2.json`.**
+
+## D-480. 점수 나는 족보가 없을 때 모바일 빠른 기록 줄에 0점 후보를 점수판 순서로 최대 3개, '추천'이 아닌 '0점 기록 가능한 족보' 그룹·점선 버튼으로 보인다(AI 전략 추천과 구분). (2026-11-30, MOBILE-UX)
+
+**상태: 적용(PR #243).** 원문은 `docs/context/tasks/MOBILE-UX.json`.**
+
+## D-481. 안내 한 줄과 버튼은 기존 56px 높이 안에 배치하고, 가로 휴대폰은 점수판이 옆에 보여 줄을 숨긴다(점수 기록 버튼 위치 변화 0). (2026-11-30, MOBILE-UX)
+
+**상태: 적용(PR #243).** 원문은 `docs/context/tasks/MOBILE-UX.json`.**
+
+## D-482. 가로 휴대폰은 버튼을 계속 숨기고 같은 안내 한 줄을 트레이 위쪽에 겹쳐 표시한다(흐름에 넣으면 굴리기 버튼이 26px 움직여 오입력 위험). 온라인 1:1 타이머 줄은 유지한다. (2026-11-30, MOBILE-UX)
+
+**상태: 적용(PR #243).** 원문은 `docs/context/tasks/MOBILE-UX.json`.**
+
+## D-490. 관리자 디자인 토큰: 흰·회·검 바탕, 파랑 강조, 초록·주황·빨강은 상태 전용, 다크 모드는 별도 단계. 데이터 시리즈는 상태색과 분리된 범주 팔레트를 쓴다. (2026-11-30, ADMIN-4)
+
+**상태: 적용(PR #250, #258 통합 배포).** 원문은 `docs/admin/ADMIN-4-DESIGN-SYSTEM.md`.**
+
+## D-491. 관리자 공통 컴포넌트 계약(`src/admin/ui/components.tsx`)을 두고 화면은 직접 스타일 대신 컴포넌트를 조합한다. (2026-11-30, ADMIN-4)
+
+**상태: 적용(PR #250, #258 통합 배포).** 원문은 `docs/admin/ADMIN-4-DESIGN-SYSTEM.md`.**
+
+## D-492. 관리자 숫자·비율·날짜는 `format.ts`만 쓴다. 분모 0·표본 부족은 '—'로, NaN은 표시하지 않고, CSV 수식 주입을 막는다. (2026-11-30, ADMIN-4)
+
+**상태: 적용(PR #250, #258 통합 배포).** 원문은 `docs/admin/ADMIN-4-DESIGN-SYSTEM.md`.**
+
+## D-493. 관리자 데이터 상태는 실제 0·집계 전(빗금)·이벤트 없음·미지원을 구분한다. 집계 전 구간을 0으로 그리지 않는다. (2026-11-30, ADMIN-4)
+
+**상태: 적용(PR #250, #258 통합 배포).** 원문은 `docs/admin/ADMIN-4-DESIGN-SYSTEM.md`.**
+
+## D-494. 관리자 환경설정(테마·시간대·접힘·즐겨찾기·저장 필터)은 localStorage에만 두고 서버에 저장하지 않는다. (2026-11-30, ADMIN-4)
+
+**상태: 적용(PR #250, #258 통합 배포).** 원문은 `docs/admin/ADMIN-4-DESIGN-SYSTEM.md`.**
+
+## D-495. 관리자 화면 계약: 폴링 없는 `useLoad`, `PageHeader`, 기준 시각을 보이는 `UpdatedAt`. (2026-11-30, ADMIN-4)
+
+**상태: 적용(PR #250, #258 통합 배포).** 원문은 `docs/admin/ADMIN-4-DESIGN-SYSTEM.md`.**
+
+## D-496. 관리자 재인증 자동 이어하기: 서버가 `REAUTH_REQUIRED`·`REAUTH_AFTER_DRAFT`를 돌려줄 때만 패스키 창을 띄우고 같은 본문으로 1회 재전송한다. 인증 중 입력이 바뀌면 자동 실행하지 않고, 실패·취소 시 실행하지 않으며 입력을 보존하고, 중복 제출을 잠근다. 서버 정책은 바뀌지 않는다. (2026-11-30, ADMIN-4)
+
+**상태: 적용(PR #250, #258 통합 배포).** 원문은 `docs/admin/ADMIN-4-DESIGN-SYSTEM.md`.**
+
+## D-497. 관리자 차트는 외부 라이브러리 없이 자체 SVG로 그린다(엄격 CSP·번들 크기·집계 전 구간 표현). (2026-11-30, ADMIN-4)
+
+**상태: 적용(PR #250, #258 통합 배포).** 원문은 `docs/admin/ADMIN-4-DESIGN-SYSTEM.md`.**
+
+## D-498. 관리자 정보 구조는 5개 그룹 사이드바, 좁거나 낮은 화면은 서랍으로 한다. (2026-11-30, ADMIN-4)
+
+**상태: 적용(PR #250, #258 통합 배포).** 원문은 `docs/admin/ADMIN-4-DESIGN-SYSTEM.md`.**
+
+## D-499. 기존 관리자 화면은 `kit.tsx` 어댑터로 먼저 옮기고 트랙별로 컴포넌트 전환한다(기능 회귀 없이 병렬화). (2026-11-30, ADMIN-4)
+
+**상태: 적용(PR #250, #258 통합 배포).** 원문은 `docs/admin/ADMIN-4-DESIGN-SYSTEM.md`.**
+
+## D-500. 관전 화면은 플레이 화면 컴포넌트(`OnlineGame` watchKey·`MultiTable` spectator)를 재사용하고 `OnlineWatch`는 감싸개만 남긴다. (2026-11-30, SPECTATE-2)
+
+**상태: 적용(PR #254·#258, 문구 후속 #260).** 원문은 `docs/context/tasks/SPECTATE-2.json`, `docs/online/SPECTATE-2.md`.**
+
+## D-501. 관전자 자리에는 굴리기 버튼 대신 차례·굴림 상태 문구를 두고, 좌석 칩 프로필 열기·채팅 보내기 창도 관전자에게 보이지 않는다(조작 권한만 제거). (2026-11-30, SPECTATE-2)
+
+**상태: 적용(PR #254·#258, 문구 후속 #260).** 원문은 `docs/context/tasks/SPECTATE-2.json`, `docs/online/SPECTATE-2.md`.**
+
+## D-502. 관전자 게임 리뷰는 기존 리뷰를 관찰자 모드(내 자리 없음, AI 관전 리플레이와 같은 중립 형식)로 만들고, 1:1·경기 종료 후·기기 분석만 한다(별도 리뷰 시스템 없음, Workers 비용 0). (2026-11-30, SPECTATE-2)
+
+**상태: 적용(PR #254·#258, 문구 후속 #260).** 원문은 `docs/context/tasks/SPECTATE-2.json`, `docs/online/SPECTATE-2.md`.**
+
+## D-503. 동시 진행 관전은 주사위 대신 라운드 기록 진행 막대를 보이고, 다인전 관전자는 순위에서 한 명 점수판 선택을 유지한다. 관전 효과음은 순차 진행에서 모든 기록, 동시 진행은 무음. (2026-11-30, SPECTATE-2)
+
+**상태: 적용(PR #254·#258, 문구 후속 #260).** 원문은 `docs/context/tasks/SPECTATE-2.json`, `docs/online/SPECTATE-2.md`.**
+
+## D-504. 관전자 수: 서버가 관전 상태를 다시 보낼 때 관전 소켓에도 관전자 수(숫자만)를 보낸다. 관리자·지급·신뢰 경계 밖이라 일반 Worker 배포다. (2026-11-30, SPECTATE-2)
+
+**상태: 적용(PR #254·#258, 문구 후속 #260).** 원문은 `docs/context/tasks/SPECTATE-2.json`, `docs/online/SPECTATE-2.md`.**
+
+## D-505. 자기 자리가 없는 경기(관전·한 기기 2인·AI 대 AI)의 리뷰는 '내 선택' 대신 '실제 선택'으로 표기한다. (2026-11-30, SPECTATE-2)
+
+**상태: 적용(PR #254·#258, 문구 후속 #260).** 원문은 `docs/context/tasks/SPECTATE-2.json`, `docs/online/SPECTATE-2.md`.**
+
+## D-520. 다인전(온라인 3인 이상·동시 진행, 로컬 3인 이상)은 1:1 테이블 구조를 그대로 쓰고 플레이어를 보드판 안쪽 상단 칩(`TableSeats`)으로 보인다. 좌석 순서는 내 자리 먼저 + 서버 좌석 순서로 고정하고 순위는 칩의 배지·문구로 보인다(OWNER 확정 방향 A+C). (2026-11-30, MULTI-UX)
+
+**상태: 적용(PR #268).** 원문은 `docs/context/tasks/MULTI-UX.json`.**
+
+## D-521. 칩 정보 밀도는 칩 자체 너비(container query, 140px 기준)로 정한다. 9명 이상은 나·현재 차례·1위 칩과 '+N' 칩(전체 순위 펼침)으로 보인다. (2026-11-30, MULTI-UX)
+
+**상태: 적용(PR #268).** 원문은 `docs/context/tasks/MULTI-UX.json`.**
+
+## D-522. 경기 중 하단 실시간 순위표와 별도 프로필·채팅 줄을 없앤다. 최종 순위는 결과창, 관전자의 한 명 점수판 선택은 칩 탭으로 옮긴다. (2026-11-30, MULTI-UX)
+
+**상태: 적용(PR #268).** 원문은 `docs/context/tasks/MULTI-UX.json`.**
+
+## D-523. 말풍선·이모티콘은 발신자 칩 바로 아래에, 칩이 없는 발신자는 '+N' 칩 아래 발신자 표시와 함께 보인다. 보내기 바는 1:1과 같은 위치다. (2026-11-30, MULTI-UX)
+
+**상태: 적용(PR #268).** 원문은 `docs/context/tasks/MULTI-UX.json`.**
+
+## D-524. 온라인 다인전 점수판 탭은 즉시 기록이다(선택→확정 단계 제거). 키보드 미리보기의 Enter 확인은 유지하고, 같은 서버 뷰 버전의 두 번째 기록 전송은 클라이언트에서 막는다. 서버의 차례·족보·버전 검증은 그대로다. (2026-11-30, MULTI-UX)
+
+**상태: 적용(PR #268).** 원문은 `docs/context/tasks/MULTI-UX.json`.**
+
+## D-525. 폰 세로 다인전은 1:1과 같이 '점수 기록' 버튼 + 시트(내 점수 빠른 기록 / 전체 점수표), 태블릿 세로는 보드 아래 전체 점수판을 쓴다. (2026-11-30, MULTI-UX)
+
+**상태: 적용(PR #268).** 원문은 `docs/context/tasks/MULTI-UX.json`.**
+
+## D-526. 로컬 2인은 기존 상단 띠를 유지하고 3인 이상만 `TableSeats`를 쓴다(2인전 회귀 방지). (2026-11-30, MULTI-UX)
+
+**상태: 적용(PR #268).** 원문은 `docs/context/tasks/MULTI-UX.json`.**
+
+## D-580. Playwright를 파일 단위 시간 균형(LPT) 6샤드로 나눈다(`scripts/ci/shard-plan.mjs`, 측정치 `playwright-timings.json`). 모든 spec 파일이 정확히 한 샤드에 들어가는지 scope 작업에서 검사(fail-closed)하고, 측정치 없는 새 파일도 실행하며, 플래너 오류는 샤드 실패로 본다. 8샤드는 1.3분 더 빠르지만 무료 플랜 동시 작업 한도에서 대기열이 늘어 6샤드를 택한다. (2026-11-30, DEVOPS-3)
+
+**상태: 적용(PR #269).** 근거: 같은 커밋 실험(run 46356478296) 최장 샤드 14.7분 → 8.6분, PR 전체 실행 11.5분. 원문은 `docs/operations/DEVOPS-3-CI-PIPELINE.md`.**
+
+## D-581. (철회) unit 시험을 build 작업에 합친다. (2026-11-30, DEVOPS-3)
+
+**상태: 철회.** PR #269 첫 실행에서 브라우저 샤드가 build 작업 전체(Vitest 포함 3.7분)를 기다려 2.7분 늦게 시작했다(`needs`는 작업 단위). unit은 별도 작업으로 되돌렸고 main 재사용 실행에서만 건너뛴다.**
+
+## D-582. Draft PR 빠른 경로: Draft는 `scripts/ci/impact.mjs`가 매핑한 E2E + 스모크 5개 + Vitest 전체만 돌린다. 공통 모듈·미매핑·L4(인증·보안·경제·배포·CI·의존성)는 전체 경로다. Draft의 `ci-result`는 그 시점에도 Draft일 때만 통과하고(API 재확인, 읽기 실패 시 실패), Ready·main·야간·수동은 기존 전체 경로다. 병합 담당은 Ready 전환 뒤 실행의 `ci-result`를 확인한다. (2026-11-30, DEVOPS-3)
+
+**상태: 적용(PR #269).** `classify-changes.mjs`(배포 신뢰 경계)는 바꾸지 않았다. 원문은 `docs/operations/DEVOPS-3-CI-PIPELINE.md`.**
+
+## D-583. main 결과 재사용: PR 실행이 전체 경로로 모두 통과하면 시험한 트리를 `ci-full-tree-<tree>` 아티팩트로 남긴다. main 푸시는 병합된 PR head의 성공한 같은 저장소 deploy.yml PR 실행에 정확히 같은 트리 기록이 있을 때만 Vitest·전체 E2E를 건너뛰고 빌드·스모크 후 배포한다(`scripts/ci/reuse-check.mjs`). 그 밖·오류는 전체 경로, 야간 전체 회귀는 유지한다. (2026-11-30, DEVOPS-3, 총괄 결정 06:31Z)
+
+**상태: 적용(PR #269).** 재사용은 이미 병합 조건인 PR `ci-result`만 믿으므로 같은 트리에 새 신뢰를 더하지 않는다. 러너 이미지 변화는 야간 전체 회귀가 잡는다.**
+
+## D-600. 로그인 상태의 개인 전적은 서버 목록과 이 기기에서 같은 계정으로 둔 경기의 합집합이다(경기 ID 기준 중복 제거, 서버 사본 우선). 다른 계정·게스트·태그 없는 기기 기록은 합치지 않는다. 경기 종료 즉시 반영하면서 공유 기기의 계정 간 격리(D-264)를 지킨다. (2026-11-30, BUG-OFFLINE-PROGRESS)
+
+**상태: 적용(PR #280, main 20c2a90 배포·실서비스 확인).** 원문은 `docs/context/tasks/BUG-OFFLINE-PROGRESS.json`.
+
+## D-601. 업적 화면의 기기 승리 집계는 계정의 기기 기록과 이 기기 기록의 합집합이며 경기 종료·계정 변경 때 다시 계산한다. 다른 기기·재연결·새로고침 뒤에도 같은 경기가 한 번만 집계된다. 보상 없는 표시 전용이라 신뢰 수준은 바뀌지 않는다. (2026-11-30, BUG-OFFLINE-PROGRESS)
+
+**상태: 적용(PR #280, main 20c2a90 배포·실서비스 확인).** 원문은 `docs/context/tasks/BUG-OFFLINE-PROGRESS.json`.
+
+## D-602. 결과창에 개인 전적 저장 줄과, 서버 확인 결과별 퀘스트·업적 반영 여부를 함께 보인다. 승리·점수·족보 퀘스트/업적은 온라인 전용임을 안내하고, `duplicate` 응답은 '이미 반영한 경기'로 표시한다. 정책을 넓히지 않고 오해만 해소한다(오프라인 보상 확대는 TRACK G 연구). (2026-11-30, BUG-OFFLINE-PROGRESS)
+
+**상태: 적용(PR #280, main 20c2a90 배포·실서비스 확인).** 원문은 `docs/context/tasks/BUG-OFFLINE-PROGRESS.json`.
+
+## D-603. 오프라인 보상이 켜져 있으면 퀘스트 카드 중 승리·점수·족보 퀘스트에 '온라인 경기만'을 표시한다. (2026-11-30, BUG-OFFLINE-PROGRESS)
+
+**상태: 적용(PR #280, main 20c2a90 배포·실서비스 확인).** 원문은 `docs/context/tasks/BUG-OFFLINE-PROGRESS.json`.

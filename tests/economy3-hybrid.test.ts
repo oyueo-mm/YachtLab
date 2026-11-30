@@ -249,3 +249,23 @@ describe("@4 가격 변경 중 구매 안전", () => {
     if (!r.ok) expect(r.code).toBe("ODDS_CHANGED");
   });
 });
+
+describe("@4 + EA-1: extras only behind the eligibility gate", () => {
+  it("게스트 상대 경기에는 첫 경기 보너스가 없고 같은 상대 상한 경기에는 어떤 추가 보상도 없다", () => {
+    const vsGuest = applyMatch(newEconState(U, T0), match(1, { vsGuest: true, opponentUserId: undefined }), member);
+    expect(vsGuest.grants.some((g) => g.label.includes("첫 경기 보너스"))).toBe(false);
+    const human = applyMatch(newEconState(U, T0), match(2), member);
+    expect(human.grants.some((g) => g.label.includes("첫 경기 보너스"))).toBe(true);
+    let st: EconState = newEconState(U, T0);
+    for (let i = 0; i < ECONOMY.daily.sameOpponentRewarded; i++) st = applyMatch(st, match(10 + i, { kind: "friend", opponentUserId: "u_same" }), member).state;
+    const capped = applyMatch(st, match(20, { kind: "friend", opponentUserId: "u_same" }), member);
+    expect(capped.reason).toBe("same-opponent-cap");
+    expect(capped.grants.filter((g) => g.kind === "match")).toHaveLength(0);
+  });
+
+  it("자기 대전(연결된 게스트 키)은 보상·추가 보상·진행이 없다", () => {
+    const r = applyMatch(newEconState(U, T0), match(1, { selfPlay: true } as Partial<RewardInput>), member);
+    expect(r.reason).toBe("self-play");
+    expect(r.grants).toHaveLength(0);
+  });
+});

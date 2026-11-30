@@ -121,3 +121,19 @@ export async function openSettings(page: Page) {
   await page.getByRole("button", { name: "프로필 메뉴" }).click();
   await page.locator(".top-profile-panel").getByRole("button", { name: "설정", exact: true }).click();
 }
+
+/**
+ * MOBILE-3 (D-506): phone portrait games default to the "점수판 함께" layout (src/ui/portrait.css). Tests that
+ * check the earlier big-dice layout (the "점수 기록" button and its sheet) opt back into it — it stays a setting.
+ */
+export async function dicePortrait(page: Page) {
+  await page.addInitScript(() => {
+    try {
+      const key = "yachtlab.settings.v1";
+      const current = JSON.parse(localStorage.getItem(key) || "{}");
+      localStorage.setItem(key, JSON.stringify({ ...current, portraitLayout: "dice" }));
+    } catch {
+      // ignore
+    }
+  });
+}

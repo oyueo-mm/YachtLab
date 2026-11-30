@@ -23,6 +23,27 @@
         "date": "2026-11-30",
         "by": "claude",
         "ref": "Proposed by Claude (D-219): OWNER adopted ECONOMY-3 package BAL-HYBRID in message cmsg_012b5mPN1bhJJ1JNbsYDmRxeUrE5Xqg6ztpgEPBFFCJ3DZ (2026-11-30, via coordinator relay; research PR #272, report https://claude.ai/artifact/SsoqKiKhVQLM3wu3giHpxK, D-560~D-569). Live economy M3i-W30@4. Rewards: tier prices are catalog; online match = complete 4 + score/20 (max 12) + win 3 / draw 2 (friend 4 + score, ai 1 + score + win 2), reduced tier only from 60 points, daily match bonus front-loaded 12/8/6/4/2 (offline 6/4/3/2/1) +5/+10, member-only rest bonus 15/day (max 2 days), first three rewarded matches +50, welcome 500. NOT approved for activation: OWNER P0 BUG-ECON-ABUSE (self-play with a member plus a guest account) must get a confirmed and independently verified abuse policy first, and the refund computation needs OWNER confirmation. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint"
+      },
+      {
+        "fingerprint": "308bb0cb1a6c71fadc6b482ddd500422dcc58b28ffa2436ea53dd41cd0f30521",
+        "status": "proposed",
+        "date": "2026-11-30",
+        "by": "claude",
+        "ref": "Proposed by Claude (D-219), BUG-ECON-ABUSE EA-1 (D-640~): adds the anti-abuse eligibility rules (self-play, same-opponent cap for friend matches and guest seats, guest-seat cap, capped matches progress nothing, opponent forfeit is no win) as ECONOMY.abuse switches that are ALL OFF, so amounts and eligibility are unchanged by this entry. Turning any switch on is a new eligibility policy and needs the owner's adoption (docs/economy/ECON-ABUSE-1.md)."
+      },
+      {
+        "fingerprint": "dac80f8370df497c299b6ab63e11a0e6fe7226c07288cab4a87c8e8fbe38a908",
+        "status": "proposed",
+        "date": "2026-11-30",
+        "by": "claude",
+        "ref": "Proposed by Claude (D-219): OWNER adopted the five EA-1 anti-abuse eligibility rules (self-play, same-opponent 3/day for friend matches and guest seats, guest seats 5/day, capped matches progress no quests/achievements/streak, opponent forfeit is no reward win) on 2026-11-30T08:07:21Z, project message cmsg_012b5mPN1bhJJ1JNbsYDmRxeQQddWfquVz5y4GW7gGDjKg (BUG-ECON-ABUSE, docs/economy/ECON-ABUSE-1.md, D-640~). Personal records, review, stats and personal win/loss are unchanged; only reward progress is limited. Counts as approved only once the owner approves a manual release whose review shows this entry."
+      },
+      {
+        "fingerprint": "17bf568f3db25c20519383ada80b02c68b326e37a218d880781dbd3c813475df",
+        "status": "proposed",
+        "date": "2026-11-30",
+        "by": "claude",
+        "ref": "Proposed by Claude (D-219): ECONOMY-3 BAL-HYBRID (M3i-W30@4, OWNER message cmsg_012b5mPN1bhJJ1JNbsYDmRxeUrE5Xqg6ztpgEPBFFCJ3DZ) rebased onto main with the adopted EA-1 anti-abuse rules (BUG-ECON-ABUSE, PR #283). The rest bonus and the first-three-matches bonus are paid only behind the eligibility gate (rewarded && reason ok), and the first-match bonus is not paid for a match against a guest seat. Same amounts as the earlier d48b5fa75726 entry (rewards: complete 4 + score/20 max 12 + win 3 / draw 2, reduced tier from 60 points, front-loaded daily match bonus 12/8/6/4/2 and 6/4/3/2/1, rest bonus 15/day max 2 days, first three rewarded matches +50, welcome 500). NOT approved for activation: OWNER ordered no activation before the EA-1 deploy and live verification are finished. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint"
       }
     ],
     "draw": [

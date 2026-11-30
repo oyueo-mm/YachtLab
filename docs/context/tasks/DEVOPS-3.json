@@ -1,0 +1,119 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DEVOPS-3",
+  "goal": "CI·검증 파이프라인 최적화: 실측 기반 병목 분석, 변경 영향·위험도 기반 검증 설계, 샤드·worker 비교 실험, 결함 삽입으로 누락 위험 평가, 기존 정책 범위 안에서 적용(품질·보안 수준 유지, 무료 환경 유지)",
+  "cycle": "NEXT-3",
+  "track": "DEVOPS",
+  "status": "review",
+  "thread": "Speed up CI and verification pipeline",
+  "branch": "claude/project-thread-fuxk5i",
+  "prs": [
+    269
+  ],
+  "head": "1e00b746",
+  "last_success_step": "a2-online 프레임 시험: 형제 worker 경쟁이 원인임을 확인하고 샤드 마지막 단독 실행으로 수정",
+  "tests": [
+    {
+      "name": "tests/ci-shard-impact.test.ts + ci-context-flow + ci-classify",
+      "result": "pass",
+      "sha": "d37cb575",
+      "note": "42+ 통과(샤드 분할·영향 매핑·deploy.yml 단계 실제 실행)"
+    },
+    {
+      "name": "tsc -b",
+      "result": "pass",
+      "sha": "d37cb575"
+    },
+    {
+      "name": "GitHub 실험 run 46356478296 (c427318): count4/bal4/bal6/bal8 w2, bal4 w3/w4",
+      "result": "pass",
+      "note": "w3·w4만 실패(부하·타이밍 시험). 최장 샤드 14.7/11.5/8.6/7.3분"
+    },
+    {
+      "name": "결함 삽입 7건(로컬, Vitest + 선택 E2E)",
+      "result": "pass",
+      "note": "검출 5/7, 미검출 2건은 저장소 전체에 해당 단언이 없는 시험 공백"
+    },
+    {
+      "name": "PR CI ci-result",
+      "result": "not_run"
+    },
+    {
+      "name": "PR #269 CI run 46367124910 (unit 통합판)",
+      "result": "pass",
+      "sha": "408ce9fa",
+      "note": "14.2분: build 3.7 + 샤드 최장 10.3. 재사용 아티팩트 ci-full-tree-6d915165 생성 확인"
+    },
+    {
+      "name": "main 재사용 run 46374038111",
+      "result": "pass",
+      "note": "reuse=true(PR run 46372699141), 3.6분, Pages d39ec8e, Worker 자동 배포 46374523109 성공"
+    },
+    {
+      "name": "tests/review-quality-accuracy.test.ts",
+      "result": "pass",
+      "sha": "833220f3",
+      "note": "3/3, M1 변이(허용오차 0.1→1.5)에서 2건 실패 확인"
+    },
+    {
+      "name": "a2-online 단독(workers=1) 3회 vs 형제(achievements)와 동시 3회",
+      "result": "pass",
+      "note": "단독 heavy−base +1~2ms, 동시 +4~8ms(로컬), CI 실패 시 +15ms. 실패 로그 2건 모두 a2-online이 샤드 6에서 achievements와 겹침"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "후속 PR CI 확인·독립 검증·병합",
+    "DECISIONS.md D-580·582·583·584 기록(로드맵 스레드)"
+  ],
+  "decisions": [
+    {
+      "what": "Playwright 샤드를 개수 분할 4개에서 측정 시간 균형 6개로(파일 단위 LPT, worker 2 유지)",
+      "why": "같은 커밋 실험: 최장 샤드 14.7→8.6분, Runner +3%. 8샤드는 1.3분 더 빠르나 무료 동시 20작업 한도의 대기열 증가. worker 3·4는 부하 시험 실패",
+      "ref": "D-580"
+    },
+    {
+      "what": "(철회) unit을 build 작업에 통합",
+      "why": "PR #269 실행 46367124910: 브라우저가 build 작업 종료(3.7분)를 기다려 2.7분 늦어짐. 별도 작업 유지, main 재사용 때만 건너뜀",
+      "ref": "D-581"
+    },
+    {
+      "what": "Draft PR만 매핑된 E2E + 스모크 + Vitest 전체, Ready·main·야간은 전체 유지. Draft ci-result는 그 시점 Draft일 때만 통과",
+      "why": "공통 번들이 커서 안전한 TIA 적용은 병합 PR의 8~13%뿐. 병합 판정에 TIA를 쓰지 않으면 누락 위험이 Draft 피드백 지연에 그친다",
+      "ref": "D-582"
+    },
+    {
+      "what": "classify-changes.mjs(배포 신뢰 경계 파일)는 바꾸지 않고 새 스크립트로 구현",
+      "why": "RELEASE_CONTROLS 변경은 다음 Worker 배포를 수동으로 만든다"
+    },
+    {
+      "what": "main 결과 재사용 적용: PR 전체 경로 통과 시 시험한 트리를 아티팩트로 기록, main은 같은 트리일 때만 빌드·스모크 후 배포. 야간 전체 유지",
+      "why": "main 푸시 32/36건이 이미 전체 통과한 같은 트리를 다시 시험. 총괄 결정(06:31Z, 테스트 범위·가역 운영 변경 위임)",
+      "ref": "D-583"
+    },
+    {
+      "what": "프레임 시간 비교 시험(PERF_SPECS)은 같은 샤드 안에서 마지막에 workers=1로 단독 실행. 임계값·재시도 변경 없음",
+      "why": "6샤드 이후 실패한 a2-online은 두 phase 사이 형제 worker 부하가 달랐기 때문. 시험 설계를 ABAB로 바꾸기엔 한 턴 굴림 3회 제한. 다른 실패(상점·채팅·소셜·a2-members·local-live-economy)는 ECONOMY-3·MOBILE-3·EA-1이 해당 영역을 바꾼 PR의 정상 실패로 분류",
+      "ref": "D-584"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "DEVOPS-3 적용(기존 정책 범위, 지시문 2026-11-30 04:49Z)",
+      "state": "not_needed"
+    },
+    {
+      "item": "main 결과 재사용(D-583)",
+      "state": "approved",
+      "ref": "총괄 결정 2026-11-30 06:31Z"
+    }
+  ],
+  "next_steps": [
+    "PR 검증·병합 후 a2-online 통과 추적"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-30T10:17:40Z"
+}

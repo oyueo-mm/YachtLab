@@ -99,3 +99,14 @@
 @media (max-width: 640px) {
   .match-rewards { right: 16px; left: 16px; width: auto; }
 }
+
+.match-reward-limit {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--text-2, inherit);
+  background: var(--surface-2, rgba(128, 128, 128, 0.12));
+}
