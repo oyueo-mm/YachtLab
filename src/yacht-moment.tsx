@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { STRAIGHT_STEP_S, playSfx } from "./sound";
 import { emitFx } from "./fx-bus";
@@ -6,54 +6,12 @@ import { useSettings } from "./settings";
 import { DieIcon } from "./Dice";
 import { isDiceBusy } from "./dice-motion";
 import { useDiceBusy } from "./useDiceBusy";
-import { useScoreFx } from "./score-fx";
+import type { FxEventType } from "./fx-bus";
+import type { Sfx } from "./sound";
+import type { Card, Category } from "./engine";
 
 /** Five dice showing the same face after at least one roll (presentation only; nothing is scored). */
 export const isYachtDice = (dice: readonly { value: number }[], rolls: number) => rolls > 0 && dice.length === 5 && dice.every((d) => d.value === dice[0].value);
-
-type Shown = { key: number; value: number };
-/** Test / diagnostics: every yacht moment shown on this screen. */
-const log = (entry: Shown) => {
-  if (typeof window === "undefined") return;
-  const w = window as unknown as { __yachtlabYacht?: Shown[] };
-  (w.__yachtlabYacht ??= []).push(entry);
-};
-
-/**
- * The moment a throw lands as a yacht: a short flash on the table and a sparkle sound, once per throw
- * (keyed by the roll event, so a refresh, a reconnect or a re-render never replays it). It waits until
- * the dice have visibly stopped, never intercepts input, and never records a score.
- */
-export function YachtFlash({ dice, rolls, rollEvent, soundEnabled = true }: { soundEnabled?: boolean; dice: readonly { value: number }[]; rolls: number; rollEvent: number }) {
-  const busy = useDiceBusy();
-  const shownFor = useRef(rollEvent); // a screen opened on an existing yacht does not flash
-  const [active, setActive] = useState<Shown | null>(null);
-  const yacht = isYachtDice(dice, rolls);
-  useEffect(() => {
-    // The renderer starts motion in a layout effect, after this render read the store.
-    if (!yacht || isDiceBusy() || rollEvent === shownFor.current) return;
-    shownFor.current = rollEvent;
-    const entry = { key: rollEvent, value: dice[0].value };
-    log(entry);
-    setActive(entry);
-    emitFx({ type: "yacht" });
-    if (soundEnabled) playSfx("yachtHit");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [yacht, busy, rollEvent]);
-  useEffect(() => {
-    if (!active) return;
-    const timer = window.setTimeout(() => setActive(null), 1700);
-    return () => window.clearTimeout(timer);
-  }, [active]);
-  if (!active) return null;
-  return (
-    <div key={active.key} className="yacht-flash" role="status" aria-live="polite">
-      <span>
-        <Sparkles size={18} aria-hidden="true" /> 요트!
-      </span>
-    </div>
-  );
-}
 
 /** Whether the yacht row should be highlighted for this player (dice landed, row still open). */
 export function useYachtReady(dice: readonly { value: number }[], rolls: number, open: boolean) {
@@ -68,50 +26,6 @@ export function largeStraightOf(dice: readonly { value: number }[], rolls: numbe
   const ok = values.every((v, i) => i === 0 || v === values[i - 1] + 1);
   return ok ? values : null;
 }
-type StraightShown = { key: number; values: number[] };
-
-/**
- * Large straight moment (D, 2026-11-25): the faces light up one by one in order (1→5 or 2→6) with five
- * rising notes on the same beat — lighter and shorter than the yacht moment (1.1 s vs 1.7 s, no chord
- * tail, no shake). Once per throw (keyed by the roll event: a refresh, reconnect or re-render never
- * replays it), after the dice have stopped; never intercepts input; shown on every screen that shows
- * these dice (both players and spectators). "효과 줄이기" keeps only a still label.
- */
-export function StraightFlash({ dice, rolls, rollEvent, soundEnabled = true }: { soundEnabled?: boolean; dice: readonly { value: number }[]; rolls: number; rollEvent: number }) {
-  const busy = useDiceBusy();
-  const { reducedEffects } = useSettings();
-  const shownFor = useRef(rollEvent);
-  const [active, setActive] = useState<StraightShown | null>(null);
-  const values = largeStraightOf(dice, rolls);
-  useEffect(() => {
-    if (!values || isDiceBusy() || rollEvent === shownFor.current) return;
-    shownFor.current = rollEvent;
-    const entry = { key: rollEvent, values };
-    if (typeof window !== "undefined") ((window as unknown as { __yachtlabStraight?: StraightShown[] }).__yachtlabStraight ??= []).push(entry);
-    setActive(entry);
-    emitFx({ type: "straight" });
-    if (soundEnabled) playSfx("straightHit");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [!!values, busy, rollEvent]);
-  useEffect(() => {
-    if (!active) return;
-    const timer = window.setTimeout(() => setActive(null), STRAIGHT_MS);
-    return () => window.clearTimeout(timer);
-  }, [active]);
-  if (!active) return null;
-  return (
-    <div key={active.key} className={"straight-flash" + (reducedEffects ? " static" : "")} role="status" aria-live="polite">
-      <div className="straight-row" aria-hidden="true">
-        {active.values.map((v, i) => (
-          <span key={v} className="straight-die" style={{ animationDelay: `${i * STRAIGHT_STEP_S}s` }}>
-            <DieIcon value={v} />
-          </span>
-        ))}
-      </div>
-      <span className="straight-label">라지 스트레이트</span>
-    </div>
-  );
-}
 export const STRAIGHT_MS = 1100;
 
 /** The triple and the pair of a full house (null when the faces are not one). */
@@ -125,60 +39,178 @@ export function fullHouseGroups(dice: readonly number[]): { triple: number; pair
   return triple !== undefined && pair !== undefined ? { triple, pair } : null;
 }
 export const FULL_MS = 950;
-type FullShown = { key: number; triple: number; pair: number; points: number };
+
+/** Four dice in a row (1-2-3-4, 2-3-4-5 or 3-4-5-6) after at least one roll; the highest run (presentation only). */
+export function smallStraightOf(dice: readonly { value: number }[], rolls: number): number[] | null {
+  if (rolls === 0 || dice.length !== 5) return null;
+  const has = new Set(dice.map((d) => d.value));
+  for (const start of [3, 2, 1]) if ([0, 1, 2, 3].every((n) => has.has(start + n))) return [0, 1, 2, 3].map((n) => start + n);
+  return null;
+}
+export const SMALL_MS = 750;
 
 /**
- * Full house moment (NEXT-2 §5): only when a full house is actually RECORDED with points (the record
- * snapshot of score-fx — never a possible full house, never a 0-point record, once per record). The
- * triple and the pair come in from both sides and join into one group (0.95 s; lighter than the large
- * straight's 1.1 s and the yacht's 1.7 s), a two-note chord, and the board's own merge reaction
- * ("full" on the fx bus: two sides answer, then the middle). "효과 줄이기": a still label only.
+ * FX-2: the automatic combo moments, strongest first. Each has its own picture, motion and sound, not one
+ * effect at different strengths: yacht (5) a burst over the whole table, large straight (4) five faces
+ * lighting up in order with a rising run, full house (3) the triple and the pair coming in from both sides
+ * and joining with a two-note chord, small straight (2) a short sheen sweeping along four faces with a
+ * quick slide up.
  */
-/** Moments already played (score-fx key), kept across mounts: a remount inside the moment (the stage
- *  switching to the recorder, a layout change) must not play the event, sound and board reaction again. */
-const playedFull = new Map<number, number>();
-export function FullHouseFlash({ soundEnabled = true }: { soundEnabled?: boolean }) {
-  const fx = useScoreFx();
-  const { reducedEffects } = useSettings();
-  const [active, setActive] = useState<FullShown | null>(null);
-  useEffect(() => {
-    if (!fx || fx.category !== "full" || fx.points <= 0) return;
-    const groups = fullHouseGroups(fx.dice);
-    if (!groups) return;
-    const entry = { key: fx.key, ...groups, points: fx.points };
-    const startedAt = playedFull.get(fx.key);
-    if (startedAt !== undefined) {
-      // remounted mid-moment: keep the picture for what is left of it, nothing else
-      if (performance.now() - startedAt < FULL_MS) setActive(entry);
-      return;
+export type ComboKind = "yacht" | "large" | "full" | "small";
+export const COMBO_LEVEL: Record<ComboKind, number> = { yacht: 5, large: 4, full: 3, small: 2 };
+const COMBO_ORDER: readonly ComboKind[] = ["yacht", "large", "full", "small"];
+export type Combo =
+  | { kind: "yacht"; sig: string; value: number }
+  | { kind: "large" | "small"; sig: string; values: number[] }
+  | { kind: "full"; sig: string; triple: number; pair: number };
+
+/**
+ * The combo to show for these dice: the strongest one the dice make whose category is still open on the
+ * owner's sheet (a recorded category never fires; with no sheet everything counts as open). A large straight
+ * is also a small one, and the large wins; with the large recorded, the small is shown if it is open.
+ */
+export function comboOf(dice: readonly { value: number }[], rolls: number, card?: Card | null): Combo | null {
+  const open = (c: Category) => !card || card[c] === undefined;
+  for (const kind of COMBO_ORDER) {
+    if (!open(kind)) continue;
+    if (kind === "yacht" && isYachtDice(dice, rolls)) return { kind, sig: `yacht:${dice[0].value}`, value: dice[0].value };
+    if (kind === "large") {
+      const values = largeStraightOf(dice, rolls);
+      if (values) return { kind, sig: `large:${values[0]}`, values };
     }
-    if (performance.now() - fx.at > 500) return; // a moment announced before this screen mounted
-    playedFull.set(fx.key, performance.now());
-    if (playedFull.size > 16) playedFull.delete(playedFull.keys().next().value!);
-    if (typeof window !== "undefined") ((window as unknown as { __yachtlabFull?: { key: number; triple: number; pair: number; event: string }[] }).__yachtlabFull ??= []).push({ ...groups, key: fx.key, event: fx.event });
-    setActive(entry);
-    emitFx({ type: "full" });
-    if (soundEnabled) playSfx("fullHit");
+    if (kind === "full" && rolls > 0) {
+      const g = fullHouseGroups(dice.map((d) => d.value));
+      if (g) return { kind, sig: `full:${g.triple}${g.pair}`, ...g };
+    }
+    if (kind === "small") {
+      const values = smallStraightOf(dice, rolls);
+      if (values) return { kind, sig: `small:${values[0]}`, values };
+    }
+  }
+  return null;
+}
+
+/**
+ * Combos already shown in this turn (by signature). A re-roll that lands on the same combo again (the same
+ * run, the same triple and pair) is not shown twice; a different or stronger one is. Cleared by the first
+ * throw of a turn. Module-wide so that a remount inside a turn (stage switch, layout change) keeps it.
+ */
+const turnShown = new Set<string>();
+/** The throw being drawn (one table on screen at a time), kept across a remount of the moment layer. */
+let pending: { event: number; at: number; done: boolean; dice: { value: number }[]; rolls: number; card?: Card | null } | null = null;
+const PENDING_MS = 15_000;
+/** Tests: clear between cases on the same page. */
+export const resetComboLedger = () => turnShown.clear();
+
+const MS: Record<ComboKind, number> = { yacht: 1700, large: STRAIGHT_MS, full: FULL_MS, small: SMALL_MS };
+const FX: Record<ComboKind, FxEventType> = { yacht: "yacht", large: "straight", full: "full", small: "small" };
+const SFX: Record<ComboKind, Sfx> = { yacht: "yachtHit", large: "straightHit", full: "fullHit", small: "smallHit" };
+type Active = Combo & { key: number };
+type Logged = { key: number; kind: ComboKind; sig: string };
+const record = (entry: Active) => {
+  if (typeof window === "undefined") return;
+  const w = window as unknown as { __yachtlabCombo?: Logged[]; __yachtlabYacht?: unknown[]; __yachtlabStraight?: unknown[]; __yachtlabFull?: unknown[]; __yachtlabSmall?: unknown[] };
+  (w.__yachtlabCombo ??= []).push({ key: entry.key, kind: entry.kind, sig: entry.sig });
+  if (entry.kind === "yacht") (w.__yachtlabYacht ??= []).push({ key: entry.key, value: entry.value });
+  if (entry.kind === "large") (w.__yachtlabStraight ??= []).push({ key: entry.key, values: entry.values });
+  if (entry.kind === "full") (w.__yachtlabFull ??= []).push({ key: entry.key, triple: entry.triple, pair: entry.pair, event: "landing" });
+  if (entry.kind === "small") (w.__yachtlabSmall ??= []).push({ key: entry.key, values: entry.values });
+};
+
+/**
+ * The combo moment of a throw (FX-2): once the dice have visibly stopped, the strongest open combo plays
+ * once (keyed by the roll event, so a refresh, a reconnect or a re-render never replays it; a screen opened
+ * on dice that already landed does not play). It never intercepts input (pointer-events: none), never
+ * delays a roll, a hold or a record, and ends at once when the next throw starts. Shown on every screen that
+ * shows these dice: both players, every mode, and spectators. "효과 줄이기" / reduced motion keep a still label;
+ * sound follows the sound settings (and the screen's own soundEnabled).
+ */
+export function ComboMoments({ dice, rolls, rollEvent, card, soundEnabled = true }: { dice: readonly { value: number }[]; rolls: number; rollEvent: number; card?: Card | null; soundEnabled?: boolean }) {
+  const busy = useDiceBusy();
+  const { reducedEffects } = useSettings();
+  // A screen opened on dice that already landed plays nothing; a remount while a throw is being drawn (the
+  // table taking over from the 2.5D row, a layout change) still plays that throw's moment once it lands.
+  const shownFor = useRef(pending && pending.event === rollEvent && !pending.done && performance.now() - pending.at < PENDING_MS ? NaN : rollEvent);
+  const mountEvent = useRef(rollEvent);
+  const [active, setActive] = useState<Active | null>(null);
+  // The throw as it was when it started (its faces are decided then, its sheet is the one before it): a fast
+  // player (or the server AI) can record it, and the turn can pass, while it is still being drawn; that must
+  // not hide or change the moment of the throw itself.
+  useLayoutEffect(() => {
+    if (rollEvent === mountEvent.current) return; // the event this screen opened on is not a new throw
+    mountEvent.current = NaN;
+    pending = { event: rollEvent, at: performance.now(), done: false, dice: dice.map((d) => ({ value: d.value })), rolls, card };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fx?.key]);
-  // ends with its time, or at once when the record moment is cleared (a new throw, leaving the game)
+  }, [rollEvent]);
   useEffect(() => {
-    if (active && (!fx || fx.key !== active.key)) setActive(null);
-  }, [fx, active]);
+    if (rollEvent === shownFor.current) return;
+    // a new throw ends the moment at once; the renderer starts motion in a layout effect before this
+    if (isDiceBusy()) return setActive(null);
+    shownFor.current = rollEvent;
+    const at = pending && pending.event === rollEvent && !pending.done ? pending : null;
+    if (!at || at.rolls === 0) return;
+    at.done = true;
+    if (at.rolls === 1) turnShown.clear();
+    const combo = comboOf(at.dice, at.rolls, at.card);
+    if (!combo || turnShown.has(combo.sig)) return setActive(null);
+    turnShown.add(combo.sig);
+    const entry = { ...combo, key: rollEvent } as Active;
+    record(entry);
+    setActive(entry);
+    emitFx({ type: FX[combo.kind] });
+    if (soundEnabled) playSfx(SFX[combo.kind]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busy, rollEvent]);
   useEffect(() => {
     if (!active) return;
-    const timer = window.setTimeout(() => setActive(null), FULL_MS);
+    const timer = window.setTimeout(() => setActive(null), MS[active.kind]);
     return () => window.clearTimeout(timer);
   }, [active]);
   if (!active) return null;
-  return (
-    // The name and points are the score label's (ScoreFxLabel); this is the picture of the two groups joining.
-    <div key={active.key} className={"full-flash" + (reducedEffects ? " static" : "")} aria-hidden="true" data-triple={active.triple} data-pair={active.pair}>
-      <div className="full-row">
-        <span className="full-group triple">{[0, 1, 2].map((i) => <span key={i} className="full-die"><DieIcon value={active.triple} /></span>)}</span>
-        <span className="full-join" />
-        <span className="full-group pair">{[0, 1].map((i) => <span key={i} className="full-die"><DieIcon value={active.pair} /></span>)}</span>
+  const still = reducedEffects ? " static" : "";
+  if (active.kind === "yacht")
+    return (
+      <div key={active.key} className="yacht-flash" role="status" aria-live="polite" data-level={5}>
+        <span>
+          <Sparkles size={18} aria-hidden="true" /> 요트!
+        </span>
       </div>
+    );
+  if (active.kind === "large")
+    return (
+      <div key={active.key} className={"straight-flash" + still} role="status" aria-live="polite" data-level={4}>
+        <div className="straight-row" aria-hidden="true">
+          {active.values.map((v, i) => (
+            <span key={v} className="straight-die" style={{ animationDelay: `${i * STRAIGHT_STEP_S}s` }}>
+              <DieIcon value={v} />
+            </span>
+          ))}
+        </div>
+        <span className="straight-label">라지 스트레이트</span>
+      </div>
+    );
+  if (active.kind === "full")
+    return (
+      <div key={active.key} className={"full-flash" + still} role="status" aria-live="polite" data-level={3} data-triple={active.triple} data-pair={active.pair}>
+        <div className="full-row" aria-hidden="true">
+          <span className="full-group triple">{[0, 1, 2].map((i) => <span key={i} className="full-die"><DieIcon value={active.triple} /></span>)}</span>
+          <span className="full-join" />
+          <span className="full-group pair">{[0, 1].map((i) => <span key={i} className="full-die"><DieIcon value={active.pair} /></span>)}</span>
+        </div>
+        <span className="full-label">풀 하우스</span>
+      </div>
+    );
+  return (
+    <div key={active.key} className={"small-flash" + still} role="status" aria-live="polite" data-level={2}>
+      <div className="small-row" aria-hidden="true">
+        {active.values.map((v) => (
+          <span key={v} className="small-die">
+            <DieIcon value={v} />
+          </span>
+        ))}
+        <span className="small-sheen" />
+      </div>
+      <span className="small-label">스몰 스트레이트</span>
     </div>
   );
 }

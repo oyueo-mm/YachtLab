@@ -1,0 +1,82 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "FX-2-COMBOS",
+  "goal": "족보 자동 연출 확장: 풀 하우스(3단계)·스몰 스트레이트(2단계) 추가, 요트(5)·라지(4)와 함께 한 선택기로(OWNER SPECTATE-2 및 FX-2 지시의 FX-2)",
+  "cycle": "NEXT-3",
+  "track": "FX-2",
+  "status": "in_progress",
+  "thread": "Fix dice vanishing and weak bounces",
+  "branch": "claude/project-thread-imdf13",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현·단위 1510건·UI 연출 시험(PC·휴대폰) 통과",
+  "tests": [
+    {
+      "name": "tests/combo-moments.test.ts (7,776가지 눈 × 엔진 점수 일치, 우선순위, 기록 칸 제외, 서명)",
+      "result": "pass"
+    },
+    {
+      "name": "tests/ui/fx2-combos.spec.ts PC·휴대폰 2회 반복 30건",
+      "result": "pass"
+    },
+    {
+      "name": "fx-full-house·fx-record-sync·game-moments·fx1-preview·dice-after-record·game-fx 등 기존 연출 시험",
+      "result": "pass"
+    },
+    {
+      "name": "실기기 체감·소리, 관전 화면(SPECTATE-2 병합 뒤)",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [
+    "DICE-SOUND-CAP"
+  ],
+  "remaining": [
+    "PR CI",
+    "UI 독립 검증",
+    "병합",
+    "관전 화면 확인(SPECTATE-2)",
+    "실기기 — 미검증"
+  ],
+  "decisions": [
+    {
+      "what": "네 족보를 한 선택기(ComboMoments)로: 가장 높은 열린 족보 하나만, 라지가 스몰보다 우선, 라지 기록 시 스몰",
+      "why": "OWNER 지시의 우선순위·중복 방지를 한 곳에서 보장, 여러 연출이 겹치지 않음",
+      "ref": "docs/ui/FX-2-COMBOS.md"
+    },
+    {
+      "what": "풀 하우스 연출을 기록 시점(D-395)에서 굴림 멈춤 시점으로 이동, 기록 때는 공통 점수 이름표만",
+      "why": "OWNER FX-2가 '굴림 완료 후 자동 연출'을 지시, 같은 그림의 반복 방지. DECISIONS 새 항목 필요(PR에서 DECISIONS.md 수정 금지 → 총괄에 요청)",
+      "ref": "docs/ui/FX-2-COMBOS.md"
+    },
+    {
+      "what": "기록한 칸 판단은 굴림이 시작될 때의 주사위 주인 점수판, 굴림 눈도 시작 시점 값",
+      "why": "상대·AI가 굴림이 그려지는 중에 바로 기록·턴 전환해도 그 굴림의 연출이 사라지지 않음(시험으로 확인)",
+      "ref": "tests/ui/fx2-combos.spec.ts"
+    },
+    {
+      "what": "같은 턴의 같은 조합 서명은 다시 재생하지 않음, 턴 첫 굴림에서 초기화",
+      "why": "'동일 조합에서 불필요한 반복 방지'",
+      "ref": "src/yacht-moment.tsx"
+    },
+    {
+      "what": "스몰: 네 눈 위 빛 훑기 + 바람·틱 소리 + 보드 아래 짧은 훑기, 풀 하우스: 묶음 합류 + 화음 + 기존 보드 반응",
+      "why": "세기만 다른 같은 효과가 아니도록 그림·소리·보드 반응을 모두 다르게",
+      "ref": "docs/ui/FX-2-COMBOS.md"
+    },
+    {
+      "what": "관전 화면(OnlineWatch)은 건드리지 않음",
+      "why": "SPECTATE-2가 OnlineGame·MultiTable을 그대로 쓰는 얇은 래퍼로 바꾸는 중(그쪽 요청). 그 뒤 card 전달 경로를 그대로 탐",
+      "ref": "SPECTATE-2 스레드"
+    }
+  ],
+  "approvals": [],
+  "next_steps": [
+    "PR → CI → UI 검증 스레드 → 병합 스레드"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-30T04:21:56Z"
+}

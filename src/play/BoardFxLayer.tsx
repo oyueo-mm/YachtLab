@@ -184,6 +184,10 @@ export class BoardLayer {
         this.play(this.p.react.full ? g : { ...g, burst: g.burst?.map((b) => ({ ...b, n: Math.max(2, Math.round(b.n / 3)) })), ring: g.ring?.slice(0, 1), sound: undefined }, this.w / 2, this.h / 2);
         break;
       }
+      case "small":
+        // the lightest combo (FX-2): the board's own short sweep only, no grand particles or sound
+        this.scene?.big?.("small");
+        break;
       case "straight":
       case "yacht":
         this.scene?.big?.(e.type);
