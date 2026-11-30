@@ -121,6 +121,8 @@ export function QuestsPage({ server, go, achievements }: { server: string | null
           <span className="quest-title">
             <strong>{def.label}</strong>
             <span className={`quest-diff d${def.difficulty}`}>{DIFFICULTY[def.difficulty]}</span>
+            {/* BUG-OFFLINE-PROGRESS (D-603): offline games move only play-count and play-day quests */}
+            {offline && def.metric !== "play" && def.metric !== "days" && <span className="quest-online" title="오프라인 경기는 반영되지 않아요">온라인 경기만</span>}
           </span>
           <span className="quest-bar" role="progressbar" aria-label={`${def.label} 진행도`} aria-valuemin={0} aria-valuemax={def.count} aria-valuenow={value}>
             <i style={{ width: `${(value / def.count) * 100}%` }} />

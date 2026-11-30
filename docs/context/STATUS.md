@@ -10,14 +10,14 @@
 
 | 항목 | 상태 | 근거 |
 |---|---|---|
-| main | `99b3ca1` (#242 D-461 배포 파이프라인) · 제품 코드 기준 `27c5958`(#241 = #239 ADMIN-3·관리자 진입 버튼) | [커밋](https://github.com/oyueo-mm/YachtLab/commit/99b3ca1) |
-| Pages | `27c5958-mx2ks4w2` 서비스 중 | [run 46333555409](https://github.com/oyueo-mm/YachtLab/actions/runs/46333555409) |
-| Worker | (2026-11-30 01:53 UTC) 수동 배포 `27c5958`, 버전 `c16f93b3-0223-484d-9e73-29dadc0b6aa5` 100%(배포 `b118210c`), 롤백 대상 `78cea4c6`(00:29 UTC 관리자 활성화 배포 `9353e52`) | [run 46335559730](https://github.com/oyueo-mm/YachtLab/actions/runs/46335559730) · [run 46325566862](https://github.com/oyueo-mm/YachtLab/actions/runs/46325566862) |
+| main | `b0aa68e` (#258 = #247 시험 안정화·#254 SPECTATE-2 관전·#256 FX-2 풀 하우스·스몰 스트레이트 착지 연출·#250 ADMIN-4 관리자 콘솔, D-462) | [커밋](https://github.com/oyueo-mm/YachtLab/commit/b0aa68e) |
+| Pages | `b0aa68e-mx2tivc4` 서비스 중 | [run 46358651226](https://github.com/oyueo-mm/YachtLab/actions/runs/46358651226) |
+| Worker | (2026-11-30 05:44 UTC) 수동 배포 `b0aa68e`, 버전 `c0944e7e-1a5e-4328-9afc-a62133d694e7` 100%(배포 `cef851ec`), 롤백 대상 `c16f93b3`(01:53 UTC ADMIN-3 배포 `27c5958`). 라이브 검사 통과 | [run 46360816920](https://github.com/oyueo-mm/YachtLab/actions/runs/46360816920) · [live check 46361659814](https://github.com/oyueo-mm/YachtLab/actions/runs/46361659814) |
 | 공개 사이트 검증 | 배포 후 실서비스 검사 통과(서버·게스트 보상·공개 사이트 2인 대전, 02:00 UTC) | [run 46337513468](https://github.com/oyueo-mm/YachtLab/actions/runs/46337513468) |
 | Worker 배포 방식 | 일반 변경은 자동(D-300~D-307). 신뢰 경계·관리자·지급 코드는 OWNER 승인 수동 배포. 대시보드에서 만든 활성 버전(시크릿 변경) 뒤에는 쓰기 전 바인딩 확인(D-460). 승인 요청은 공개 Pages가 그 커밋을 서비스한 뒤에만(D-461) | D-460 · D-461 · [LESSONS L-13](./LESSONS.md) |
 | 요금제 | Workers Free, 유료 결제 꺼짐 | [INT-1-WORKERS-FREE](../operations/INT-1-WORKERS-FREE.md) |
 
-### 기능 플래그 (`worker/wrangler.toml` `[vars]`, 운영 = main `27c5958`)
+### 기능 플래그 (`worker/wrangler.toml` `[vars]`, 운영 = main `b0aa68e`)
 
 - **켜짐:** `ECONOMY`, `DICE_DRAW`(하루 횟수 제한 없음, #234), `SOCIAL_V2`, `RETENTION`, `GUEST_WALLET`, `OFFLINE_REWARDS`, `ADMIN_WRITES`(`ADMIN_APPROVAL = "single-operator"`), `FEEDBACK_BOARD`, `MAILBOX`, `NOTICES`
 - **꺼짐:** `DAILY`, `DAILY_RANKING`
@@ -26,7 +26,11 @@
 
 운영 값이 의심되면 문서보다 `verify-worker-production-read.yml`(읽기 전용)의 결과를 우선한다.
 
-## 2. 진행 중인 개발 사이클: NEXT-1 (2026-11-28 시작)
+## 2. 진행 중인 개발 사이클
+
+> **2026-11-30부터 OWNER 위임 [MASTER-ROADMAP](./MASTER-ROADMAP.md)이 전체 작업 목록·우선순위·의존성의 기준이다.** 아래 NEXT-1 표는 지난 사이클 기록이며, 개별 작업 상태는 작업 상태 기록이 원본이다.
+
+### NEXT-1 (2026-11-28 시작, 지난 사이클)
 
 OWNER 계획 "NEXT-1 — 제품 개선·게스트 경제·신규 기능 활성화·개발 자동화"(Phase 1~4)를 총괄 Claude가 트랙별 스레드로 나눠 실행한다. 원문은 비공개 프로젝트 채팅에 있고, 저장소에는 요약과 결과만 남긴다.
 

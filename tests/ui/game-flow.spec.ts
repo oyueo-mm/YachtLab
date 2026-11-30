@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { SEEDS, fixSeed, scoreCategory, startAI, startLocal, withMotion, openSettings } from "./helpers";
+import { MAX_THROW_HITS } from "../../src/sound";
 
 type DebugRoll = { mode: string; token: number; targets: Record<string, number>; finals?: Record<string, number>; endedAt?: number };
 const lastRoll = (page: Page) => page.evaluate(() => (window as unknown as { __yachtlabDice?: { last: DebugRoll } }).__yachtlabDice?.last ?? null);
@@ -59,7 +60,7 @@ test("AI 설정: 미구현 13칸 규칙은 선택할 수 없고 고급 설정의
 
 test("사람 설정: 인원·이름(빈 값·중복 처리)·무작위 순서가 실제 게임·기보와 일치한다", async ({ page }) => {
   await startLocal(page, { count: 3, names: ["민수", "", "민수"], order: "무작위" });
-  const chips = await page.locator(".multi-player-chip span").allTextContents();
+  const chips = await page.locator(".game-board .multi-seat .player-name").allTextContents();
   expect([...chips].sort()).toEqual(["민수", "민수 (2)", "플레이어 2"].sort());
   await expect(page.locator(".turn-indicator")).toContainText(chips[0] + "의 차례");
   await page.getByRole("button", { name: "주사위 굴리기" }).click();
@@ -85,7 +86,8 @@ test("사람 설정: 뒤로 가기와 인원 변경 후에도 입력값이 유�
   await page.getByLabel("참가 인원 직접 입력").fill("12");
   await expect(page.locator(".name-scroll input")).toHaveCount(12);
   await page.getByRole("button", { name: "게임 시작" }).click();
-  await expect(page.locator(".multi-player-chip")).toHaveCount(12);
+  // 12 players: the board shows the player on turn and the leader, the others behind "+10" (MULTI-UX)
+  await expect(page.getByRole("button", { name: /나머지 10명 · 전체 순위 보기/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -110,7 +112,7 @@ test("기존 직접 주소 #play / #pvp 는 저장된 설정으로 바로 게임
   await startLocal(page, { count: 3 });
   await page.goto("#home");
   await page.goto("#pvp");
-  await expect(page.locator(".multi-player-chip")).toHaveCount(3);
+  await expect(page.locator(".game-board .multi-seat")).toHaveCount(3);
   await page.goto("#play");
   await expect(page.getByRole("button", { name: "주사위 굴리기" })).toBeEnabled();
 });
@@ -347,7 +349,8 @@ test("3D 효과음은 실제 충돌에서 재생되고 개수가 제한되며 �
   expect(names.at(-1)).toBe("settle");
   const impacts = entries.filter((e) => e.name === "impact");
   expect(impacts.length).toBeGreaterThan(0);
-  expect(impacts.length).toBeLessThanOrEqual(14);
+  // the product cap per throw (impact + clack); the count itself depends on the physics run and frame timing
+  expect(entries.filter((e) => e.name === "impact" || e.name === "clack").length).toBeLessThanOrEqual(MAX_THROW_HITS);
   expect(impacts.every((e) => e.delay === 0)).toBe(true); // played live at the rendered collision frame
   await clickDie(page, 0);
   await settled(page);
@@ -371,10 +374,10 @@ test("3D 효과음은 실제 충돌과 착지 뒤 라지 스트레이트 순서�
   expect(names.filter((name) => name === "settle" || name === "straightHit")).toEqual(["settle", "straightHit"]);
   expect(entries.at(-1)!.at).toBeGreaterThanOrEqual(entries.at(-2)!.at);
   expect(entries.at(-1)!.played).toBe(true);
-  expect(names.filter((name) => name === "impact" || name === "clack").length).toBeLessThanOrEqual(16);
   const impacts = entries.filter((e) => e.name === "impact");
   expect(impacts.length).toBeGreaterThan(0);
-  expect(impacts.length).toBeLessThanOrEqual(14);
+  // the product cap per throw (impact + clack); the count itself depends on the physics run and frame timing
+  expect(entries.filter((e) => e.name === "impact" || e.name === "clack").length).toBeLessThanOrEqual(MAX_THROW_HITS);
   expect(impacts.every((e) => e.delay === 0)).toBe(true); // played live at the rendered collision frame
   await clickDie(page, 0);
   await settled(page);

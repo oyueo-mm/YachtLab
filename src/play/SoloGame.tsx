@@ -29,6 +29,8 @@ import { announceScore, clearScoreFx } from "../score-fx";
 import { FirstTurnGuide, hasRecordedFirstScore, markFirstScoreRecorded } from "./Tutorial";
 import { RULES_ID } from "../identity/records";
 import { newSoloRecordId, saveSoloRecord, soloRecords } from "../solo/storage";
+import { trackFinish } from "../analytics/play-stats";
+import { usePlayStats } from "../analytics/use-play-stats";
 import { previousBest, soloStats, type SoloRecord } from "../solo/records";
 import { syncSoloRecords } from "../solo/sync";
 import { equippedBoard, useOwnLook } from "./own-look";
@@ -63,6 +65,8 @@ export const useSoloRecords = () => useSyncExternalStore(subscribeRecords, readR
  * (multi-engine with one seat), same dice, scoring, review and equipped looks as every other mode.
  * Records are this browser's ("client-reported"): personal bests only, no ranking or rewards.
  */
+const SOLO_STATS = { mode: "solo" as const, players: 1 };
+
 export default function SoloGame({ name, server, onLeave, onProgress, onRecords }: { name: string; server: string | null; onLeave: () => void; onProgress?: (inProgress: boolean) => void; onRecords?: () => void }) {
   // OFFLINE-I: a server ticket seeds the game when one is at hand (verified and paid after the game, never before)
   const ticket = useRef<HeldTicket | null>(null);
@@ -92,6 +96,7 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
   const inProgress = state.actions > 0 && !state.done;
   useEffect(() => onProgress?.(inProgress), [inProgress]);
   useEffect(() => () => onProgress?.(false), []);
+  usePlayStats(SOLO_STATS, inProgress, state.done);
   useEffect(() => void syncSoloRecords(server), [server]);
 
   const finish = (replay: MultiReplay) => {
@@ -101,6 +106,8 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
       startedAt: startedAt.current, endedAt: Date.now(), score: total(replay.finalState.cards[0]), card: { ...replay.finalState.cards[0] }, replayId: replay.metadata.id,
     };
     saveSoloRecord(saved);
+    // ANALYTICS-2: anonymous counters only (no-op while statistics are off)
+    trackFinish({ ...SOLO_STATS, outcome: "-", startedAt: startedAt.current, cards: [replay.finalState.cards[0]], scores: [saved.score], rolls: replay.actions.filter((a) => a.type === "roll").length });
     setResult({ record: saved, before });
     void saveMultiReplay(replay).catch((e) => setError("기보 자동 저장 실패: " + (e instanceof Error ? e.message : String(e))));
     void syncSoloRecords(server);
@@ -220,9 +227,9 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
             <SynergyFx dice={look.dice} board={look.board} level={Math.min(look.diceLv ?? 1, look.boardLv ?? 1)} host={boardRef} />
             <div className="board-top">
               <span className="turn-indicator"><i />{state.done ? "경기 종료" : "1인 플레이"}</span>
-              <span>굴림 <b>{state.rolls}</b> / 3</span>
+              <span><span className="board-round">라운드 {Math.min(12, state.round)}/12 · </span>굴림 <b>{state.rolls}</b> / 3</span>
             </div>
-            <DiceArea key={record.current.metadata.id} state={state} colors={diceLookOf(look)} material={diceMaterialOf(look)} interactive={canAct} animate={active} rollEvent={rollEvent} onToggle={toggle} onOrder={(ids) => act({ type: "order", ids })} />
+            <DiceArea key={record.current.metadata.id} state={state} colors={diceLookOf(look)} material={diceMaterialOf(look)} card={state.cards[0]} interactive={canAct} animate={active} rollEvent={rollEvent} onToggle={toggle} onOrder={(ids) => act({ type: "order", ids })} />
             <div className="roll-area">
               <button className="primary roll-button" disabled={!canAct || state.rolls >= 3} onClick={() => act({ type: "roll" })}>
                 <Dices size={20} />

@@ -12,7 +12,7 @@ import { OfflineTickets, submitOffline, type OfflineSubmission } from "./offline
 import type { OfflineDifficulty, OfflineMode } from "../../src/economy/live/offline";
 import { RewardGrants, type GrantRecord } from "./grants";
 import { RetentionStore, type DailyContentActivity } from "./retention";
-import type { RewardInput } from "../../src/economy/live/rewards";
+import { guestTag, type RewardInput } from "../../src/economy/live/rewards";
 import { ECONOMY } from "../../src/economy/live/config";
 import { itemById } from "../../src/economy/live/catalog";
 
@@ -50,6 +50,8 @@ import { handleDailyRoute, type DailyBoardApi, type DailyUserApi } from "./daily
 import { activityFor, reportCompletion, type DailyContentSink } from "./daily-activity";
 import { dailyAdminRoutes } from "./daily-admin";
 import { boardName, type BoardEntry, type Visibility } from "../../src/daily/ranking";
+import { FOLD_DELAY_MS, PURGE_EVERY_MS, PlayStatsCore, type StatsSql } from "./play-stats";
+import { STAT_LIMITS, type StatMetric } from "../../src/analytics/play-stats-contract";
 import { DAILY_RULES, closesAt, dayPhase, isDailyDate } from "../../src/daily/calendar";
 import type { PuzzleResult } from "../../src/daily/puzzles/types";
 
@@ -172,6 +174,10 @@ export interface Env extends ConfigVars {
   TEST_OIDC_ISSUER?: string;
   /** Local tests only: echoed by /healthz so a test talks to its own server process. */
   TEST_INSTANCE?: string;
+  /** ANALYTICS-2 (D-610~D-619): one global object — anonymous client-reported daily counters (worker/src/play-stats.ts). */
+  STATS?: DurableObjectNamespace<PlayStats>;
+  /** ANALYTICS-2: "on" accepts POST /api/stats and reports `playStats` in /api/features. Off (default) until LEGAL-1 + OWNER approval (D-614). */
+  PLAY_STATS?: string;
 }
 
 const MAX_BODY = 1024;
@@ -238,14 +244,9 @@ export class YachtRoom extends DurableObject<Env> {
         if (env.SOCIAL_V2 === "on") await env.FRIENDS.get(env.FRIENDS.idFromName("index")).setPlaying(userIds, room).catch(() => undefined);
         await Promise.all(userIds.map((id) => env.USERS.get(env.USERS.idFromName(id)).setPlaying(room).catch(() => undefined)));
       },
+      // ANALYTICS-1 (D-606): one call; the hub counts each match id once (a reloaded room may report it again)
       finished: async (info) => {
-        const hub = env.HUB.get(env.HUB.idFromName("hub"));
-        await hub.count(`finished.${info.kind}.${info.completed ? "completed" : "forfeit"}`);
-        if (info.players) await hub.count(`players.${Math.min(20, info.players)}`);
-        if (info.completed) {
-          await hub.completed(info.matchId, info.at);
-          await hub.count(`duration.${info.kind}.totalSec`, Math.round(info.durationMs / 1000));
-        }
+        await env.HUB.get(env.HUB.idFromName("hub")).finished(info);
       },
     });
     // Keep-alive pings are answered by the runtime without waking the object (no duration, no request).
@@ -581,6 +582,15 @@ export class RoomDirectory extends DurableObject<Env> {
 /** What the page sees of a grant (no user id, no fingerprint). */
 const publicGrant = (g: GrantRecord) => ({ txId: g.txId, source: g.source, coins: g.coins, gems: g.gems, items: g.items, label: g.label, status: g.status, createdAt: g.createdAt, expiresAt: g.expiresAt });
 /** Operations counters of C5 grants (no ids): count and coins / gems per source. */
+/** ANALYTICS-1 (D-606): coins / gems / quests / achievements paid by a verified offline game (was: only the count of games). */
+function offlineIssueCounts(grants: readonly { kind: string; coins: number; gems: number; key: string }[]): [string, number][] {
+  const coins = grants.reduce((a, g) => a + g.coins, 0), gems = grants.reduce((a, g) => a + g.gems, 0);
+  return ([
+    ["econ.coins", coins], ["econ.gems", gems], ["offline.econ.coins", coins], ["offline.econ.gems", gems],
+    ["quest.done", grants.filter((g) => g.kind === "quest").length],
+    ["achievement.unlock", grants.filter((g) => g.kind === "achievement").length],
+  ] as [string, number][]).filter(([, n]) => n > 0);
+}
 function grantCounts(grants: readonly GrantRecord[]): [string, number][] {
   const out = new Map<string, number>();
   const add = (k: string, n: number) => n > 0 && out.set(k, (out.get(k) ?? 0) + n);
@@ -884,15 +894,18 @@ export class UserStore extends DurableObject<Env> implements UserApi {
   private welcome(now: number) {
     const p = this.store.profile();
     if (!p || !this.economyOn) return [];
-    return this.econ.welcome(p.userId, now, this.rejoinBlockedUntil());
+    const g = this.econ.welcome(p.userId, now, this.rejoinBlockedUntil());
+    // ANALYTICS-1 (D-606): the new-member grant is paid by whichever call comes first (economy read, a match,
+    // a purchase …); it was counted only on the economy read and its coins never reached econ.coins.
+    if (g.length) this.ctx.waitUntil(this.hub().countMany([["econ.welcome", 1], ["grant.welcome", 1], ["econ.coins", g.reduce((a, x) => a + x.coins, 0)], ["econ.gems", g.reduce((a, x) => a + x.gems, 0)], ["grant.welcome.coins", g.reduce((a, x) => a + x.coins, 0)], ["grant.welcome.gems", g.reduce((a, x) => a + x.gems, 0)]].filter(([, n]) => (n as number) > 0) as [string, number][]).catch(() => undefined));
+    return g;
   }
   /** Economy snapshot (grants the new-member reward on first use). */
   async economy(ledgerLimit?: number) {
     if (!this.economyOn) return { ok: false as const, code: "ECONOMY_OFF", message: "재화 기능은 아직 준비 중이에요." };
     const p = this.store.profile();
     if (!p) return { ok: false as const, code: "NO_ACCOUNT", message: "계정을 찾을 수 없어요." };
-    const g = this.welcome(Date.now());
-    if (g.length) await this.hub().count("econ.welcome").catch(() => undefined);
+    this.welcome(Date.now());
     // ACHIEVE-2 (D-421): one backfill batch per snapshot read until this account's stored records are counted
     if (this.econ.hasEconomy()) this.econ.a2Backfill(p.userId, Date.now());
     return { ok: true as const, snapshot: this.econ.snapshot(p.userId, Date.now(), ledgerLimit) };
@@ -945,7 +958,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     const t = new OfflineTickets(this.econSql());
     t.init();
     const r = submitOffline(this.econSql(), t, this.econ, p.userId, sub, Date.now());
-    if (r.ok) await this.hub().count(`offline.${r.reason}`).catch(() => undefined);
+    if (r.ok) await this.hub().countMany([[`offline.${r.reason}`, 1], ...offlineIssueCounts(r.grants)]).catch(() => undefined);
     return r;
   }
   /** BUG-SEED (D-310): void tickets of this account whose game was abandoned on the device (never paid). */
@@ -965,6 +978,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     if (this.member.standing(Date.now()).suspended) return { ok: false as const, code: "SUSPENDED", message: SUSPENDED_MESSAGE };
     this.welcome(Date.now());
     const r = this.econ.applyOffline(p.userId, { matchId: v.ticketId, mode: v.mode, won: v.won, endedAt: v.endedAt, difficulty: v.difficulty }, Date.now());
+    await this.hub().countMany(offlineIssueCounts(r.grants)).catch(() => undefined);
     return { ok: true as const, ticketId: v.ticketId, reason: r.reason, grants: r.grants, wallet: r.wallet };
   }
   /** Which guest wallet this account absorbed (null = none, also for a deleted account). */
@@ -1159,6 +1173,11 @@ export class UserStore extends DurableObject<Env> implements UserApi {
       .finally(() => (this.activitySending = false)));
   }
   /* ------------------------------------------------------------- ADMIN-1 (admin console RPC) ------------------------------------------------------------- */
+  /** ANALYTICS-1 (D-607): ledger totals by KST day and kind for the operator's ledger reconciliation (null = no account). */
+  async ledgerSummary() {
+    if (!this.store.profile()) return null;
+    return this.econ.ledgerSummary();
+  }
   async adminView() {
     const account = this.store.adminSummary();
     if (!account) return null;
@@ -1232,7 +1251,11 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     const now = Date.now();
     this.welcome(now);
     const r = claimAdminItem(c, id, now);
-    return r.ok ? { ...r, snapshot: this.econ.snapshot(c.userId, now) } : r;
+    // ANALYTICS-1 (D-606): this compatibility route credited without counting (the C5 claim route counts)
+    if (r.ok && r.fresh) await this.hub().countMany(grantCounts([r.fresh])).catch(() => undefined);
+    if (!r.ok) return r;
+    const { fresh: _f, ...out } = r;
+    return { ...out, snapshot: this.econ.snapshot(c.userId, now) };
   }
   /** Redeem code: a direct C5 grant keyed by the redemption id (`code:<id>[:<n>]`) — a retry never credits twice. */
   async redeemGrant(item: InboxItem) {
@@ -1241,7 +1264,11 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     if (!this.economyOn) return { ok: false as const, code: "ECONOMY_OFF", message: "재화 기능은 아직 준비 중이에요." };
     const now = Date.now();
     this.welcome(now);
-    return redeemAdminItem(c, item, now);
+    const r = redeemAdminItem(c, item, now);
+    if (r.ok && r.fresh) await this.hub().countMany(grantCounts([r.fresh])).catch(() => undefined);
+    if (!r.ok) return r;
+    const { fresh: _f, ...out } = r;
+    return out;
   }
   async me() {
     return this.store.profile();
@@ -1425,6 +1452,13 @@ export class UserStore extends DurableObject<Env> implements UserApi {
   async seat(): Promise<{ nickname: string | null; look: PublicLook | null }> {
     return { nickname: this.store.profile()?.nickname ?? null, look: this.econ.look() };
   }
+  /** EA-1: tags of the guest keys linked to this account (absorbed wallet, imported device records). */
+  private ownGuestTags(): string[] {
+    const ids = new Set(this.store.guests());
+    const absorbed = this.econ.absorbedGuest();
+    if (absorbed) ids.add(absorbed);
+    return [...ids].map(guestTag);
+  }
   /** From a room: a server-verified result (idempotent by matchId). */
   async recordMatch(record: MatchRecord) {
     const p = this.store.profile();
@@ -1435,7 +1469,12 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     this.econSql().transaction(() => this.store.recordMatch(record, () => {
       if (!p || !this.economyOn) return undefined;
       this.welcome(now);
-      const input: RewardInput = { matchId: record.recordId, kind: record.kind ?? "friend", outcome: record.outcome, endReason: record.endReason, score: record.score, card: record.card, opponentUserId: record.opponent.userId, stats: record.stats, ...(record.field ? { field: { players: record.field.players, rank: record.field.rank } } : { opponentScore: record.opponent.score }), endedAt: record.endedAt };
+      // EA-1: a guest seat is capped by its key tag; one of this account's own linked guest keys is self-play
+      const tag = record.opponent.guestTag;
+      const own = this.ownGuestTags();
+      const co = record.field?.co;
+      const selfPlay = (!!tag && own.includes(tag)) || record.opponent.userId === p.userId || !!co?.guests.some((g) => own.includes(g)) || !!co?.users.includes(p.userId); // the second: a linked guest's own match forwarded to this account
+      const input: RewardInput = { matchId: record.recordId, kind: record.kind ?? "friend", outcome: record.outcome, endReason: record.endReason, score: record.score, card: record.card, opponentUserId: record.opponent.userId, ...(tag ? { opponentGuest: tag } : {}), ...(record.opponent.kind === "guest" && !record.field ? { vsGuest: true } : {}), ...(selfPlay ? { selfPlay } : {}), stats: record.stats, ...(record.field ? { field: { players: record.field.players, rank: record.field.rank }, ...(co ? { co } : {}) } : { opponentScore: record.opponent.score }), endedAt: record.endedAt };
       settlement.current = this.econ.applyMatch(p.userId, p.createdAt, input, now);
       const receipt = settlement.current.receipt;
       // C5-CORE: activity streak + weekly best streak, same transaction (server-verified records only)
@@ -1449,7 +1488,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
           settlement.retention = paid;
         }
       }
-      return receipt.quests.length || receipt.grants.length ? receipt : undefined;
+      return receipt.quests.length || receipt.grants.length || receipt.limit ? receipt : undefined;
     }));
     const result = settlement.current;
     if (result) {
@@ -1833,7 +1872,7 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
 /* ------------------------------------------------------------- admin (ADMIN-1) ------------------------------------------------------------- */
 
 /** Allowlisted AdminCore methods callable over RPC (one generic method keeps the shell thin). */
-const ADMIN_OPS = new Set(["audited", "createSession", "checkSession", "endSession", "endSessionsOf", "audit", "auditLog", "activity", "activityBatch", "signup", "carriedSanctions", "deleted", "purgeRetention", "createReauth", "consumeReauth", "pkChallenge", "pkTakeChallenge", "pkList", "pkEnrollUsed", "pkAdd", "pkUsed", "pkRevoke", "useSelfApproval", "nicknameChanged", "activityReport", "searchMembers", "draft", "action", "actions", "decide", "decideSelf", "finishAction", "beginExecution", "finishExecution", "checkReward", "previewReward", "scheduleCampaign", "campaigns", "cancelCampaign", "retryFailed", "createCode", "code", "codes", "memberCount", "setCodeStatus", "redemptions", "redeem", "confirmRedeem", "saveNotice", "endNotice", "notices", "createReport", "reports", "report", "updateReport", "checkSanction", "recordSanction", "sanctions", "liftSanction", "liftSynced", "voidSanction", "createAppeal", "appeals", "answerAppeal"]);
+const ADMIN_OPS = new Set(["audited", "createSession", "checkSession", "endSession", "endSessionsOf", "audit", "auditLog", "activity", "activityBatch", "signup", "carriedSanctions", "deleted", "purgeRetention", "createReauth", "consumeReauth", "pkChallenge", "pkTakeChallenge", "pkList", "pkEnrollUsed", "pkAdd", "pkUsed", "pkRevoke", "useSelfApproval", "nicknameChanged", "activityReport", "activityRange", "searchMembers", "draft", "action", "actions", "decide", "decideSelf", "finishAction", "beginExecution", "finishExecution", "checkReward", "previewReward", "scheduleCampaign", "campaigns", "cancelCampaign", "retryFailed", "createCode", "code", "codes", "memberCount", "setCodeStatus", "redemptions", "redeem", "confirmRedeem", "saveNotice", "endNotice", "notices", "createReport", "reports", "report", "updateReport", "checkSanction", "recordSanction", "sanctions", "liftSanction", "liftSynced", "voidSanction", "createAppeal", "appeals", "answerAppeal", "ledgerScanStart", "ledgerScanState", "ledgerScanNext", "ledgerScanAdd", "ledgerScanFinish", "ledgerReport", "payoutReport"]);
 
 /**
  * ADMIN-1: one object for the service (`idFromName("admin")`). Only the Worker and account objects
@@ -1895,6 +1934,41 @@ export class SuggestionBoard extends DurableObject<Env> {
   async op(name: string, ...args: unknown[]): Promise<any> {
     if (!BOARD_OPS.has(name)) throw Error("unknown op");
     return (this.core as unknown as Record<string, (...a: unknown[]) => unknown>)[name](...args);
+  }
+}
+
+/* --------------------------------------------------------------- play statistics --------------------------------------------------------------- */
+
+/**
+ * ANALYTICS-2 (D-610~D-619): anonymous client-reported daily counters, one object for the service
+ * (`idFromName("stats")`). Counters only — no account, guest, device or IP in any row (worker/src/play-stats.ts).
+ * A daily alarm deletes rows older than 90 days even when nothing is being sent.
+ */
+export class PlayStats extends DurableObject<Env> {
+  private core: PlayStatsCore;
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    const sql = ctx.storage.sql;
+    this.core = new PlayStatsCore({
+      exec: (q: string, ...p: unknown[]) => sql.exec(q, ...(p as SqlStorageValue[])) as unknown as { toArray(): never[] },
+      transaction: <T>(fn: () => T) => ctx.storage.transactionSync(fn),
+    } as StatsSql);
+    ctx.blockConcurrencyWhile(async () => this.core.init());
+  }
+  async ingest(batch: unknown, country: string | null, client: string) {
+    const result = this.core.ingest(batch, Date.now(), country, client);
+    if (result?.status === "counted" && (await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + FOLD_DELAY_MS);
+    return result;
+  }
+  async summary(from: string, to: string, metrics: StatMetric[] | null) {
+    return this.core.summary(from, to, metrics, Date.now());
+  }
+  /** Folds queued batches (and purges daily); keeps a daily alarm while anything is stored, so old rows age out unattended. */
+  async alarm() {
+    const now = Date.now();
+    while (this.core.fold(now).batches > 0);
+    this.core.purge(now);
+    if (this.core.hasData()) await this.ctx.storage.setAlarm(now + PURGE_EVERY_MS);
   }
 }
 
@@ -2034,11 +2108,20 @@ export class MatchHub extends DurableObject<Env> {
   async count(name: string, n = 1) {
     this.core.count(name, n);
   }
+  async countMany(entries: [string, number][]) {
+    if (Array.isArray(entries)) this.core.countMany(entries.filter((e): e is [string, number] => Array.isArray(e) && typeof e[0] === "string" && typeof e[1] === "number"));
+  }
   async peak(name: string, value: number) {
     this.core.peak(name, value);
   }
+  async finished(info: Parameters<HubCore["finished"]>[0]) {
+    return this.core.finished(info);
+  }
   async report(days: number) {
     return this.core.report(days);
+  }
+  async reportRange(fromDay: number, toDay: number) {
+    return this.core.reportRange(fromDay, toDay);
   }
 }
 
@@ -2202,6 +2285,9 @@ export default {
       // What this server offers (the page hides what is not available).
       if (url.pathname === "/api/features" && request.method === "GET")
         return json(200, { quickMatch: true, publicSpectate: true, signIn: !!auth, createSettings: true, defaultTurnTimeoutMs: config.turnTimeoutMs, backgroundMatch: true, activity: true, friendPublicSpectate: true, lobbyWatch: true, social: !!auth, socialV2: !!auth && env.SOCIAL_V2 === "on", serverAi: !!auth && env.SERVER_AI !== "off", economy: !!auth && env.ECONOMY === "on", daily: dailyOn,
+          // ANALYTICS-2 (D-614): anonymous counters for members and guests alike; off until LEGAL-1 + OWNER approval.
+          // Its own line so the release guard of the payout-flag line below stays untouched.
+          playStats: env.PLAY_STATS === "on" && !!env.STATS,
           // INT-1 entry flags (src/shell/entries.ts): every member feature is hidden unless its own variable is "on".
           retention: !!auth && env.ECONOMY === "on" && env.RETENTION === "on", guestWallet: !!auth && env.ECONOMY === "on" && env.GUEST_WALLET === "on", offlineRewards: !!auth && env.ECONOMY === "on" && env.OFFLINE_REWARDS === "on", feedback: !!auth && env.FEEDBACK_BOARD === "on", mailbox: !!auth && env.MAILBOX === "on", notices: env.NOTICES === "on" }, allowed, "public, max-age=60");
       if (url.pathname === "/api/activity" && request.method === "GET") {
@@ -2211,6 +2297,25 @@ export default {
         const ttl = config.activityCacheMs / 2;
         if (!isolateActivity || Date.now() - isolateActivity.at >= ttl) isolateActivity = { at: Date.now(), value: await hub().activity() };
         return json(200, isolateActivity.value, allowed, `public, max-age=${Math.max(1, Math.round(config.activityCacheMs / 1000))}`);
+      }
+      // ANALYTICS-2 (D-613~D-615): one batch of anonymous daily counters. No session, no guest key, no identifier is
+      // read or stored; the edge country is counted once per visit batch. Off = 404 STATS_OFF (the client clears its queue).
+      if (url.pathname === "/api/stats" && request.method === "POST") {
+        if (env.PLAY_STATS !== "on" || !env.STATS) return fail(404, "STATS_OFF", "통계 수집이 꺼져 있습니다.", allowed);
+        const statsClient = await clientKey(request);
+        if (isolateLimited("stats:" + statsClient, 6)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.", allowed);
+        let body: unknown;
+        try {
+          body = await readJsonObject(request, STAT_LIMITS.bodyBytes);
+        } catch {
+          return fail(400, "INVALID_STATS", "통계 형식이 올바르지 않습니다.", allowed);
+        }
+        const country = (request as unknown as { cf?: { country?: unknown } }).cf?.country;
+        const result = await env.STATS.get(env.STATS.idFromName("stats")).ingest(body, typeof country === "string" ? country : null, statsClient);
+        if (!result) return fail(400, "INVALID_STATS", "통계 형식이 올바르지 않습니다.", allowed);
+        // the object's global limits (per client and service-wide, memory only); the device keeps its batch and retries later
+        if (result.status === "limited") return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.", allowed);
+        return json(200, { ok: true, status: result.status }, allowed);
       }
       // Public spectating list: cheap, cached briefly; no tokens, no keys, no account ids in it.
       if (url.pathname === "/api/spectate/rooms" && request.method === "GET") {
@@ -2234,6 +2339,7 @@ export default {
         user: (id) => env.USERS.get(env.USERS.idFromName(id)) as unknown as AdminUserApi,
         sessionUser: (r) => (auth ? sessionUser(r, backends) : Promise.resolve(null)),
         hubReport: (d) => hub().report(d) as never,
+        hubRange: (from, to) => hub().reportRange(from, to) as never,
         usage: () => directory.usage(),
         liveActivity: () => hub().activity(),
         flags: { signIn: !!auth, economy: env.ECONOMY === "on", diceDraw: env.DICE_DRAW === "on", serverAi: env.SERVER_AI !== "off", adminWrites: env.ADMIN_WRITES === "on", approval: adminSettings(env).approval /* SEC-1 2차 ADM-8: the policy the router applies */, feedback: env.FEEDBACK_BOARD === "on", attachments: false, friendResidueCleanup: env.FRIEND_RESIDUE_CLEANUP ?? "off" },
@@ -2383,6 +2489,10 @@ export default {
           sharesRoom: async (room, a, b) => {
             const c = normalizeCode(room);
             return c ? roomStub(c).sharesRoom(a, b) : false;
+          },
+          roomMembers: async (room) => {
+            const c = normalizeCode(room);
+            return c ? roomStub(c).memberAccountIds() : [];
           },
         };
         // SEC-15 (C4 B-31) / SEC-1: oversized declared bodies are refused before reading, and bodies without a

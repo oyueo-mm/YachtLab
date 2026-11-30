@@ -183,13 +183,16 @@ export type TableChat = ReturnType<typeof useTableChat>;
  * the dice or the roll button. Multi-player tables show who sent it. Bubble styles and emote levels
  * come from the sender's server-validated look; other players' effects follow "상대 아이템 효과".
  */
-export function TableFeed({ chat, names, looks, me, from, avatars = false, resolve = socialItem }: {
-  chat: TableChat; names: Record<string, string>; looks: Record<string, PublicLook>; me: string | null; from?: string; avatars?: boolean; resolve?: ResolveItem;
+export function TableFeed({ chat, names, looks, me, from, fromAny, avatars = false, resolve = socialItem }: {
+  chat: TableChat; names: Record<string, string>; looks: Record<string, PublicLook>; me: string | null; from?: string;
+  /** MULTI-UX: the bubbles of several senders on one anchor (players without their own chip), always with the sender. */
+  fromAny?: string[]; avatars?: boolean; resolve?: ResolveItem;
 }) {
+  const anchored = !!from || !!fromAny;
   const { reducedEffects, opponentFx } = useSettings();
   return (
-    <div className={from ? "table-feed anchored-feed" : "table-feed"} aria-live="polite" aria-label="채팅 메시지">
-      {chat.feed.filter((entry) => (!from || entry.from === from) && (!chat.hideOthers || entry.from === me)).map((e) => {
+    <div className={anchored ? "table-feed anchored-feed" + (fromAny ? " grouped-feed" : "") : "table-feed"} aria-live="polite" aria-label="채팅 메시지">
+      {chat.feed.filter((entry) => (!from || entry.from === from) && (!fromAny || fromAny.includes(entry.from)) && (!chat.hideOthers || entry.from === me)).map((e) => {
         const item = resolve(e.id);
         if (!item) return null;
         const mine = e.from === me;
@@ -210,7 +213,7 @@ export function TableFeed({ chat, names, looks, me, from, avatars = false, resol
           />
         );
       })}
-      {!from && chat.hideOthers && (
+      {!anchored && chat.hideOthers && (
         <span className="feed-hidden">
           <EyeOff size={13} /> 다른 사람 메시지 숨김
         </span>

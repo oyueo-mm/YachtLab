@@ -1,0 +1,59 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "FX-2-SYNC",
+  "goal": "간헐 실패 fx-record-sync.spec:194(풀 하우스 연출 0건) 원인 수정: 상대의 굴림과 기록이 한 화면 갱신에 겹치면 굴림 연출이 빠짐",
+  "cycle": "NEXT-3",
+  "track": "FX-2",
+  "status": "done",
+  "thread": "Fix dice vanishing and weak bounces",
+  "branch": "claude/project-thread-imdf13",
+  "prs": [
+    276
+  ],
+  "head": "a5e4dcf",
+  "last_success_step": "#276 독립 검증(fx-record-sync 40/40)·CI 통과·main 병합(11-30 10:11Z). 실기기는 미검증",
+  "tests": [
+    {
+      "name": "fx2-combos.spec 온라인: 상대의 굴림·기록 소켓 메시지를 한 작업에 몰아 전달 → full:25 한 번(수정 전 0/2, 수정 후 3/3)",
+      "result": "pass"
+    },
+    {
+      "name": "fx-record-sync.spec:194 프로덕션 빌드 12회 반복 통과, 검증 스레드 8회 40/40",
+      "result": "pass"
+    },
+    {
+      "name": "실기기",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [
+    "FX-2-COMBOS"
+  ],
+  "remaining": [],
+  "decisions": [
+    {
+      "what": "온라인 굴림 연출은 서버 diceRolled 이벤트에서 받은 눈·굴림 번호·굴린 사람 점수판(그 뒤 기록한 칸 제외)으로 판단(ThrowAt)",
+      "why": "메인 스레드가 바쁠 때(3D 테이블 준비 등) 굴림과 기록이 한 렌더에 합쳐지면 화면은 이미 굴림 0·다음 차례라 연출이 빠졌다(계측으로 확인: 첫 렌더가 rolls=0)",
+      "ref": "src/play/OnlineGame.tsx"
+    },
+    {
+      "what": "연출 층이 굴림을 시작하는 렌더에 처음 마운트돼도 아직 재생하지 않은 이벤트 굴림이면 재생",
+      "why": "계측에서 같은 렌더 마운트로 연출이 빠진 경우도 확인",
+      "ref": "src/yacht-moment.tsx"
+    },
+    {
+      "what": "합쳐진 경우 3D 굴림은 그리지 않는다(기존 동작, 표는 기록 연출 눈을 보여 줌), 연출은 한 번 재생",
+      "why": "범위 밖 변경 최소화, 기록 스냅샷과 충돌 방지",
+      "ref": "src/PhysicalDice.tsx"
+    }
+  ],
+  "approvals": [],
+  "next_steps": [
+    "실기기 체감은 미검증(실기기 점검 때)"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-30T10:12:12Z"
+}

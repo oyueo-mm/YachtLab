@@ -1,0 +1,101 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "SPECTATE-2",
+  "goal": "관전 화면을 플레이 화면과 같은 공통 경기 화면 컴포넌트로 통일(조작만 제거), 이모티콘·말풍선 가림 수정, 관전 결과창 공통화와 관전자 게임 리뷰(기존 리뷰 재사용·중립 이름)",
+  "cycle": "NEXT-3",
+  "track": "SPECTATE",
+  "status": "review",
+  "thread": "Make spectating match the play screen",
+  "branch": "claude/project-thread-lun5bx",
+  "prs": [
+    254,
+    258
+  ],
+  "head": "ea09b38c",
+  "last_success_step": "#254가 #258로 병합(main b0aa68e), Pages b0aa68e-mx2tivc4·Worker c0944e7e 운영. 실서비스 관전 확인 통과(05:55Z): 좌석 칩·조작 없음·관전자 수 2명→1명·말풍선 헤더 아래·12라운드·관찰자 결과창·게임 리뷰(두 이름)·관전자 기기 기록 없음",
+  "tests": [
+    {
+      "name": "npm test (vitest), main 병합 후",
+      "result": "pass",
+      "sha": "ea09b38c",
+      "note": "1505 passed, 3 skipped"
+    },
+    {
+      "name": "npm test (vitest)",
+      "result": "pass",
+      "sha": "19fb628a",
+      "note": "1502 passed, 3 skipped (tests/spectate-review.test.ts 포함)"
+    },
+    {
+      "name": "online.spec·multi-online·quick-match·ui1·next2-social·game-moments (Playwright, Node·Workers 백엔드)",
+      "result": "pass",
+      "sha": "19fb628a",
+      "note": "관전·통합(관전자 리뷰)·3인 관전 결과 포함"
+    },
+    {
+      "name": "onboarding-2.spec '튜토리얼 다시 실행'",
+      "result": "fail",
+      "sha": "19fb628a",
+      "note": "main 1d657a1에서도 같은 로컬 실패(dev 서버의 guide/ 페이지). 무관"
+    },
+    {
+      "name": "review.spec:49 (로컬 dev)",
+      "result": "fail",
+      "sha": "ea09b38c",
+      "note": "main c4273187에서도 같은 로컬 실패(빌드 자산 경로 가로채기). CI preview에서는 통과"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D-500",
+      "what": "관전 = OnlineGame(watchKey)·MultiTable(spectator) 재사용. OnlineWatch는 감싸개만 남김",
+      "why": "OWNER: 공통 컴포넌트, 중복 구현 지양"
+    },
+    {
+      "id": "D-501",
+      "what": "관전자 자리의 굴리기 버튼은 그리지 않고 같은 자리에 차례·굴림 상태 문구를 둔다. 좌석 칩 프로필 열기·채팅 보내기 창도 관전자에게 없음",
+      "why": "조작 권한만 제거. 비활성 버튼은 누를 수 있는 것처럼 보이고, 프로필 카드의 친구 요청 등은 참가자 기능"
+    },
+    {
+      "id": "D-502",
+      "what": "관전자 리뷰는 fromOnline(observer)로 me 없이 생성(AI 관전 리플레이와 같은 중립 형식), 1:1·경기 종료 후만, 기기 분석",
+      "why": "OWNER 추가 요구, 별도 리뷰 시스템 금지, Workers 비용 0"
+    },
+    {
+      "id": "D-503",
+      "what": "동시 진행 관전은 주사위 대신 라운드 기록 진행 막대, 다인전 관전자는 순위에서 한 명 점수판 선택 유지. 관전 효과음은 순차 진행에서 모든 기록, 동시 진행은 무음",
+      "why": "공유 주사위가 없는 모드, 기존 관전 기능 보존"
+    },
+    {
+      "id": "D-504",
+      "what": "관전자 수: 서버가 관전 상태를 다시 보낼 때 관전 소켓에도 { t: watchers, spectators } (숫자만, 키 없음)를 보낸다",
+      "why": "OWNER 요구 '관전 인원 유지'. 기존에는 관전자 화면의 인원이 처음 값에 멈춰 있었음(검증 Low 2). room.ts 변경은 관리자·지급·신뢰 경계 밖이라 일반 Worker 배포"
+    },
+    {
+      "id": "D-505",
+      "what": "리뷰에서 자기 자리가 없는 경기(관전·한 기기 2인·AI 대 AI)는 '내 선택' 대신 '실제 선택'",
+      "why": "OWNER: 관전자는 '나' 대신 중립 표기 (검증 Low 1)"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "SPECTATE-2 기능과 추가 요구(OWNER 지시 2026-11-30 03:29Z·03:37Z 채택, D-149로 개발~배포 위임). 서버·Worker 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "후속 PR 검증·병합 후 status done"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-30T05:58:00Z",
+  "depends_on": [],
+  "remaining": [
+    "후속 PR: 관전 결과창 리뷰 안내 문구 중립화('나의 판단' → '두 플레이어의 판단') 검증·병합"
+  ],
+  "notes": [
+    "FX-2(족보 자동 연출, 별도 스레드): DiceArea card 속성은 OnlineGame·MultiTable 호출에 붙으면 관전에도 적용됨"
+  ]
+}

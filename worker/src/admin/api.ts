@@ -4,7 +4,7 @@ import type { SessionUser } from "../accounts-api";
 import { adminRewardPolicy } from "../grants";
 import { ACTION_KINDS, CONFIRM_ISSUANCE_AT, GRANT_CAPS, can, permissionsOf, type ActionKind, type AdminSettings, type Permission, type Role } from "./roles";
 import { CODE_NO_END, cleanText, type DeliverResult, type InboxItem, type RewardPayload, type SanctionPayload, type SuggestionRewardPayload } from "./store";
-import { economyStats, itemStats, matchStats, matchingStats, questStats, systemStats, type DayCounters } from "./stats";
+import { economyStats, endStats, itemStats, ledgerStats, matchStats, matchingStats, payoutStats, quality, questStats, summary, systemStats, type DayCounters, type LedgerReport } from "./stats";
 import type { InboxView } from "./member";
 import { CHALLENGE_MS, PasskeyError, b64u, clientChallenge, sameHash, verifyAssertion, verifyRegistration, type AssertionInput, type RegistrationInput } from "./passkey";
 import { sha256 as sha256Text } from "../oidc";
@@ -38,6 +38,8 @@ export interface BoardApi {
 export interface AdminUserApi {
   me(): Promise<PrivateProfile | null>;
   adminView?(): Promise<unknown | null>;
+  /** ANALYTICS-1: ledger folded by KST day and kind (read only). */
+  ledgerSummary?(): Promise<{ d: number; kind: string; n: number; ci: number; co: number; gi: number; go: number }[] | null>;
   adminRecord?(matchId: string): Promise<unknown | null>;
   deliver?(item: InboxItem): Promise<DeliverResult>;
   revokeItem?(id: string, actor?: string): Promise<boolean>;
@@ -79,6 +81,8 @@ export type AdminBackends = {
   user(id: string): AdminUserApi;
   sessionUser(request: Request): Promise<SessionUser | null>;
   hubReport(days: number): Promise<{ days: DayCounters[]; now?: { waiting?: number; publicRooms?: number; activeRandom?: number; waitMsToday?: { n: number; p50: number | null; p90: number | null } } }>;
+  /** ANALYTICS-1: counters of KST days `from`..`to` (day numbers); absent on older backends (then `hubReport` is used). */
+  hubRange?(from: number, to: number): Promise<{ days: DayCounters[]; hourlySince?: string; generatedAt?: number }>;
   usage(): Promise<unknown>;
   liveActivity(): Promise<unknown>;
   flags: Record<string, unknown>;
@@ -101,6 +105,31 @@ type Reply = (status: number, body: unknown) => Response;
 const readJson = (request: Request, max: number = BODY_LIMITS.admin): Promise<Record<string, unknown>> => readJsonObject(request, max);
 const bearer = (request: Request) => (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
 const days = (url: URL, def = 14) => Math.max(1, Math.min(120, Math.floor(Number(url.searchParams.get("days") ?? def)) || def));
+/**
+ * ANALYTICS-1 (D-605): the period of a statistics request in KST days. `from`/`to` (YYYY-MM-DD, KST dates, at most 400
+ * days, not after today) win over `days` (the last N days including today). The previous period is the same length
+ * right before it.
+ */
+const KST_MS = 9 * 3_600_000, DAY = 86_400_000;
+export const kstToday = (now: number) => Math.floor((now + KST_MS) / DAY);
+const isoDate = (d: number) => new Date(d * DAY).toISOString().slice(0, 10);
+const parseDate = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v + "T00:00:00Z")) ? Math.floor(Date.parse(v + "T00:00:00Z") / DAY) : null);
+export function statsRange(url: URL, now: number, def = 30) {
+  const today = kstToday(now);
+  let from = parseDate(url.searchParams.get("from")), to = parseDate(url.searchParams.get("to"));
+  if (from === null || to === null) {
+    const n = Math.max(1, Math.min(400, Math.floor(Number(url.searchParams.get("days") ?? def)) || def));
+    to = today;
+    from = today - n + 1;
+  }
+  to = Math.min(to, today);
+  if (from > to) from = to;
+  from = Math.max(from, to - 399);
+  const len = to - from + 1;
+  return { from, to, len, prevFrom: from - len, prevTo: from - 1, today };
+}
+const LEDGER_SCAN_PAGE = 20;
+const LEDGER_SCAN_JOIN_MS = 15 * 60_000;
 const page = (url: URL) => Math.max(0, Math.floor(Number(url.searchParams.get("page") ?? 0)) || 0);
 const USER = /^u_[A-Za-z0-9_-]{22}$/;
 
@@ -353,20 +382,104 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
   }
 
   try {
+    /*
+     * ANALYTICS-1 (D-607): ledger reconciliation, one page per call (the console calls until done). Reads each indexed
+     * account's ledger totals (read only) and stores sums by KST day and kind in the admin object — no per-account
+     * rows, no change to any account, so it is allowed with ADMIN_WRITES off. One audit row when a scan starts / ends.
+     */
+    if (method === "POST" && path === "/api/admin/stats/ledger-scan") {
+      const denied = need("stats.read"); if (denied) return denied;
+      if (await b.limited("admin-ledger-scan:" + actor, 60)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
+      const input = await readJson(request);
+      type Scan = { job: string; total: number; accounts: number; absent: number; failed: number; startedAt: number; finishedAt: number | null } | null;
+      let job = typeof input.job === "string" && /^ls_[a-f0-9]{16}$/.test(input.job) ? input.job : null;
+      if (input.restart === true || !job) {
+        // a scan someone else started a moment ago is joined, not reset (a viewer's click must not restart the owner's run)
+        const running = await b.admin.op<Scan>("ledgerScanState");
+        if (running && running.finishedAt === null && now - running.startedAt < LEDGER_SCAN_JOIN_MS) job = running.job;
+        else {
+          const st = await b.admin.op<Scan>("ledgerScanStart", actor, now);
+          job = st!.job;
+          await audit("stats.ledgerScan", "started", "", { indexed: st!.total });
+        }
+      }
+      const ids = await b.admin.op<string[] | null>("ledgerScanNext", job, LEDGER_SCAN_PAGE);
+      if (ids === null) return fail(409, "SCAN_STALE", "다른 대조가 시작됐거나 이미 끝났어요. 처음부터 다시 실행해 주세요.");
+      if (!ids.length) {
+        await b.admin.op("ledgerScanFinish", job, now);
+        const st = await b.admin.op<Scan>("ledgerScanState");
+        await audit("stats.ledgerScan", "ok", "", { indexed: st?.total, accounts: st?.accounts, absent: st?.absent, failed: st?.failed });
+        return reply(200, { done: true, scan: st });
+      }
+      const got = await Promise.all(ids.map((id) => Promise.resolve(b.user(id).ledgerSummary?.()).then((r) => ({ ok: true as const, r }), () => ({ ok: false as const, r: null }))));
+      const rows: { d: number; kind: string; n: number; ci: number; co: number; gi: number; go: number }[] = [];
+      const counted = { accounts: 0, absent: 0, failed: 0 };
+      const int = (v: unknown) => (typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : null);
+      for (const g of got) {
+        if (!g.ok || (g.r !== null && !Array.isArray(g.r))) { counted.failed++; continue; }
+        if (g.r === null || g.r === undefined) { counted.absent++; continue; }
+        const clean = g.r.slice(0, 5000).map((x) => ({ d: int(x?.d), kind: typeof x?.kind === "string" ? x.kind.slice(0, 40) : null, n: int(x?.n), ci: int(x?.ci), co: int(x?.co), gi: int(x?.gi), go: int(x?.go) }));
+        if (clean.some((x) => Object.values(x).some((v) => v === null))) { counted.failed++; continue; }
+        rows.push(...(clean as typeof rows));
+        counted.accounts++;
+      }
+      if (!(await b.admin.op<boolean>("ledgerScanAdd", job, ids[ids.length - 1], rows, counted))) return fail(409, "SCAN_STALE", "다른 대조가 시작됐거나 이미 끝났어요. 처음부터 다시 실행해 주세요.");
+      return reply(200, { done: false, job, scan: await b.admin.op("ledgerScanState") });
+    }
     /* -------------------------------------------------------------- read-only -------------------------------------------------------------- */
     if (method === "GET") {
       if (path === "/api/admin/overview") {
         const denied = need("stats.read"); if (denied) return denied;
-        const d = days(url, 30);
-        const [activity, hub, usage, live] = await Promise.all([b.admin.op<{ days: { dau: number }[] }>("activityReport", d, now), b.hubReport(d), b.usage(), b.liveActivity().catch(() => null)]);
-        return reply(200, { activity, live, usage, matches: matchStats(hub.days), matching: matchingStats(hub.days, hub.now ?? null), hubNow: hub.now ?? null, flags: b.flags, concurrentVisitors: null });
+        // ANALYTICS-1: with from/to (or days) the counters are KST days; the activity window still covers both periods
+        const r = statsRange(url, now, 30);
+        const ranged = !!b.hubRange && (url.searchParams.has("from") || url.searchParams.has("tz"));
+        const [activity, hub, usage, live, nowHub] = await Promise.all([
+          ranged ? b.admin.op<{ days: { dau: number }[] }>("activityRange", r.from, r.to) : b.admin.op<{ days: { dau: number }[] }>("activityReport", days(url, 30), now),
+          ranged ? b.hubRange!(r.from, r.to) : b.hubReport(days(url, 30)),
+          b.usage(), b.liveActivity().catch(() => null), ranged ? b.hubReport(1).catch(() => null) : Promise.resolve(null)]);
+        const hubNow = (hub as { now?: unknown }).now ?? nowHub?.now ?? null;
+        const l = live as { playersInRooms?: number | null; spectators?: number | null } | null;
+        const waiting = (hubNow as { waiting?: number } | null)?.waiting;
+        // people connected to the game server now: players in rooms + spectators + quick-match queue (not site visitors)
+        const concurrent = l && typeof l.playersInRooms === "number" && typeof l.spectators === "number" && typeof waiting === "number" ? { total: l.playersInRooms + l.spectators + waiting, players: l.playersInRooms, spectators: l.spectators, waiting } : null;
+        return reply(200, {
+          activity, live, usage, matches: matchStats(hub.days), matching: matchingStats(hub.days, (hubNow as never) ?? null), hubNow, flags: b.flags,
+          concurrentVisitors: null, concurrent, generatedAt: now,
+          ...(ranged ? { range: { from: isoDate(r.from), to: isoDate(r.to), days: r.len, timezone: "Asia/Seoul" }, quality: quality(hub.days, r.len) } : {}),
+        });
       }
       if (path === "/api/admin/stats") {
         const denied = need("stats.read"); if (denied) return denied;
-        const d = days(url, 30);
-        const [hub, activity] = await Promise.all([b.hubReport(d), b.admin.op<{ days: { dau: number }[] }>("activityReport", d, now)]);
-        const dau = activity.days.reduce((a, x) => a + x.dau, 0);
-        return reply(200, { days: d, from: hub.days[0]?.day ?? null, matches: matchStats(hub.days), matching: matchingStats(hub.days, hub.now ?? null), economy: economyStats(hub.days), items: itemStats(hub.days), quests: questStats(hub.days, dau || null), system: systemStats(hub.days) });
+        const r = statsRange(url, now, 30);
+        const ranged = !!b.hubRange;
+        const [hub, prevHub, activity, ledger, payouts] = await Promise.all([
+          ranged ? b.hubRange!(r.from, r.to) : b.hubReport(r.len),
+          ranged ? b.hubRange!(r.prevFrom, r.prevTo).catch(() => null) : Promise.resolve(null),
+          b.admin.op<{ days: { dau: number }[]; indexedMembers?: number }>("activityRange", r.prevFrom, r.to).catch(() => b.admin.op<{ days: { dau: number }[]; indexedMembers?: number }>("activityReport", r.len, now)),
+          b.admin.op<LedgerReport>("ledgerReport", r.prevFrom, r.to).catch(() => null),
+          b.admin.op<Parameters<typeof payoutStats>[0]>("payoutReport", r.from, r.to).catch(() => null),
+        ]);
+        const inRange = (day: string) => day >= isoDate(r.from) && day <= isoDate(r.to);
+        const actDays = activity.days as ({ day: string; dau: number; signups?: number; deleted?: number })[];
+        const cur = actDays.filter((x) => inRange(x.day)), prev = actDays.filter((x) => !inRange(x.day));
+        const dau = cur.reduce((a, x) => a + x.dau, 0);
+        const act = (l: typeof cur) => ({ dauSum: l.reduce((a, x) => a + x.dau, 0), signups: l.reduce((a, x) => a + (x.signups ?? 0), 0), deleted: l.reduce((a, x) => a + (x.deleted ?? 0), 0), days: l.length });
+        const pick = (rep: LedgerReport, lo: number, hi: number): LedgerReport => (rep ? { ...rep, rows: rep.rows.filter((x) => x.day >= isoDate(lo) && x.day <= isoDate(hi)) } : null);
+        return reply(200, {
+          days: r.len, from: hub.days[0]?.day ?? null,
+          range: { from: isoDate(r.from), to: isoDate(r.to), days: r.len, timezone: ranged ? "Asia/Seoul" : "UTC" },
+          previous: { from: isoDate(r.prevFrom), to: isoDate(r.prevTo) },
+          generatedAt: now, hourlySince: (hub as { hourlySince?: string }).hourlySince ?? null, quality: quality(hub.days, r.len),
+          matches: matchStats(hub.days), ends: endStats(hub.days), matching: matchingStats(hub.days, (hub as { now?: never }).now ?? null), economy: economyStats(hub.days), items: itemStats(hub.days), quests: questStats(hub.days, dau || null), system: systemStats(hub.days),
+          members: { indexed: (activity as { indexedMembers?: number }).indexedMembers ?? null, current: act(cur), previous: act(prev) },
+          totals: { current: summary(hub.days), previous: prevHub ? { ...summary(prevHub.days), quality: quality(prevHub.days, r.len) } : null },
+          ledger: ledgerStats(pick(ledger, r.from, r.to)), ledgerPrevious: ledgerStats(pick(ledger, r.prevFrom, r.prevTo)),
+          payouts: payoutStats(payouts, hub.days),
+        });
+      }
+      if (path === "/api/admin/stats/ledger-scan") {
+        const denied = need("stats.read"); if (denied) return denied;
+        return reply(200, { scan: await b.admin.op("ledgerScanState") });
       }
       if (path === "/api/admin/system") {
         const denied = need("stats.read"); if (denied) return denied;

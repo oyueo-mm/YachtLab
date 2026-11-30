@@ -137,7 +137,8 @@ test("공개 사이트: 온라인 주사위 선택 반응 시간(내 화면·3D�
     await me.screenshot({ path: test.info().outputPath(`after-taps-${phone ? "phone" : "desktop"}.png`) });
     // leave the turn: score the first open option
     const mobile = (me.viewportSize()?.width ?? 1024) <= 760;
-    if (mobile) {
+    // MOBILE-3 (D-506): the default "sheet" layout keeps the score sheet on screen; only the "dice" layout hides it behind this button.
+    if (mobile && (await me.getByRole("button", { name: "점수판 열기" }).count()) > 0) {
       await me.getByRole("button", { name: "점수판 열기" }).click();
       await me.getByRole("dialog", { name: "점수판" }).locator(".score-option").first().click();
     } else await me.locator(".score-option").first().click();

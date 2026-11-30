@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { scoreCategory, withMotion } from "./helpers";
+import { scoreCategory, withMotion, dicePortrait } from "./helpers";
 
 /** ONBOARDING-2: a new browser answers "처음이에요" on its first screen; the lesson's third page is the guided turn. */
 async function startFirstLesson(page: Page) {
@@ -138,7 +138,8 @@ test("첫 실제 경기의 안내와 기록 버튼은 점수를 기록하면 사
   await expect(page.getByText(/주사위를 눌러 킵할 수 있어요/)).toHaveCount(0);
   await expect(page.locator('.game-grid .scoreboard [data-category="choice"] .fixed-score')).toHaveCount(1);
   await expect(page.locator(".game-feedback")).toHaveCount(0);
-  if ((page.viewportSize()?.width ?? 1024) <= 760) {
+  // phone "주사위 크게" layout: the sheet opens from its button; elsewhere (and in the default phone layout, MOBILE-3) it is on screen
+  if (await page.getByRole("button", { name: "점수판 열기" }).isVisible()) {
     await page.getByRole("button", { name: "점수판 열기" }).click();
     const dialog = page.getByRole("dialog", { name: "점수판" });
     await dialog.getByRole("button", { name: "나", exact: true }).click();
@@ -153,6 +154,7 @@ test("첫 실제 경기의 안내와 기록 버튼은 점수를 기록하면 사
 });
 
 test("휴대폰 점수표는 기본 한 열과 터치 영역을 유지하는 두 열을 비교할 수 있다", async ({ page }) => {
+  await dicePortrait(page); // MOBILE-3: checks the 주사위 크게 layout
   test.skip((page.viewportSize()?.width ?? 1024) > 760, "모바일 점수 시트 비교");
   await page.goto("#play");
   await page.getByRole("button", { name: "주사위 굴리기" }).click();
