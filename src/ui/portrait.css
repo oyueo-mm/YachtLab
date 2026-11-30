@@ -442,14 +442,15 @@
     }
     /* P1 (owner feedback): nothing the screen already says is repeated in the board: the turn label, round and
        roll count (the roll button says "N회 남음", the sheet column marks the turn), the "pick a cell" line and the AI
-       captions are gone (the combo strip is a score effect, it stays), so the tray and the kept-dice slots get the height. */
+       action caption is gone (the combo strip is a score effect, "생각 중" and the model-prep line with its cancel button are
+       loading cues: they stay), so the tray and the kept-dice slots get the height. */
     & > .game-left > .game-board > .board-top {
       display: none;
     }
     & > .game-left > .game-board > .roll-area > p:not(.first-turn-guide, .kbd-pick, .online-turn-line) {
       display: none;
     }
-    & > .game-left > .game-board > :is(.ai-action-status, .thinking) {
+    & > .game-left > .game-board > .ai-action-status:not(:has(button)) {
       display: none;
     }
     /* The first-game guide (ONBOARDING, first game only) has its own band on top of the tray for the whole first
