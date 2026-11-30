@@ -65,8 +65,10 @@ test("데스크톱 AI 대전: 보드와 점수판이 같은 줄에서 시작하�
   await expect(page.locator(".page-play .scoreboard thead th.current")).toHaveCount(1);
 });
 
-test("모바일 로컬 다인전은 차례·굴림 정보를 그대로 표시", async ({ page }) => {
+test("모바일 로컬 2인: 보드에 차례·굴림 문구를 반복하지 않고 점수판 열과 굴리기 버튼이 차례를 알린다(MOBILE-3 후속 P1)", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await startLocal(page, { count: 2 });
-  await expect(page.locator(".page-pvp .board-top")).toBeVisible();
+  await expect(page.locator(".page-pvp .board-top")).toBeHidden();
+  await expect(page.locator(".page-pvp .game-grid .scoreboard thead")).toContainText("1");
+  await expect(page.getByRole("button", { name: "주사위 굴리기" })).toContainText("3회 남음");
 });
