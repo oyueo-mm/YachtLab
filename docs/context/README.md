@@ -26,6 +26,7 @@
 > **모바일 세로 경기 화면(MOBILE-3, 2026-11-30)** → [MOBILE-PORTRAIT-OPTIONS §5](./MOBILE-PORTRAIT-OPTIONS.md) (D-506~D-509). 기본 "점수판 함께": 분할 점수판+보드 바닥 고정, 1~2인만(3인 이상은 MULTI-UX). 스타일 `src/ui/portrait.css`.
 
 > **관리자 페이지·사용자 제안·운영 보상(ADMIN-1/FEEDBACK-1, 2026-11-28)** → [ADMIN-FEEDBACK](../admin/ADMIN-FEEDBACK.md) (D-107~D-111). 쓰기·게시판 기본 꺼짐, SEC-1 검증 전 활성 금지.
+> **관리자 통계 정확성(ANALYTICS-1, 2026-11-30)** → [ANALYTICS-1-STATS-ACCURACY](../admin/ANALYTICS-1-STATS-ACCURACY.md) (D-605~D-609). 카운터 즉시 기록·KST 일 합산·원장 대조(소급)·누락 경로 수정.
 
 > **오늘의 요트·오늘의 전략 퍼즐·일일 랭킹(LIVE-1, 운영 비공개)** → [DAILY-LIVE-1](./DAILY-LIVE-1.md) (D-117~D-122).
 

@@ -27,8 +27,9 @@ import { useHumanTurn } from "../human-turn";
 import MobileScoreSheet, { MobileScoreButton } from "../MobileScoreSheet";
 import { saveReplay } from "../replay-storage";
 import { saveLocalRecord } from "../identity/local";
+import { session } from "../identity/account-client";
 import { onlineServerUrl } from "../online/client";
-import { leaveNote, leaveTicket, noTicketOutcome, offlineRewardsOn, outcomeText, peekTicket, submitOfflineGame, takeTicket, type HeldTicket, type OfflineOutcome } from "../offline/rewards";
+import { aiRecordNote, leaveNote, leaveTicket, noTicketOutcome, offlineRewardsOn, outcomeText, peekTicket, submitOfflineGame, takeTicket, type HeldTicket, type OfflineOutcome } from "../offline/rewards";
 import { useTicketLifecycle } from "../offline/use-ticket";
 import { RULES_ID } from "../identity/records";
 import { newSeed, errorText, Thinking, ErrorMessage, DecisionView } from "../ui/common";
@@ -358,7 +359,12 @@ export default function HumanGame({
               <BrandMark /> {modelStatus} <button type="button" className="secondary" onClick={() => skipTrial.current?.()}>준비 취소</button>
             </p>}
             {busy && !modelStatus && <Thinking />}
-            {state.done && offline && <p className="offline-reward" role="status">{outcomeText(offline)}</p>}
+            {state.done && (
+              <p className="offline-reward" role="status">
+                {aiRecordNote(state.winner === "draw" ? "draw" : state.winner === humanSeat ? "win" : "loss", !!session(), !!offline || offlineRewardsOn())}
+                {offline && <><br />{outcomeText(offline)}</>}
+              </p>
+            )}
             {state.done && resultInput && (
               <MatchResultPanel key={"result-" + record.current.metadata.id} waiting={!!celebration} input={resultInput}
                 {...(state.winner === humanSeat ? winEffect(look, record.current.metadata.id) : null)}

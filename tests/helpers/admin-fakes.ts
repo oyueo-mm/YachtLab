@@ -73,6 +73,10 @@ export class FakeAccount implements AdminUserApi {
   async adminView() {
     return { account: this.store.adminSummary(), ledger: this.econ.verify(), standing: this.member.standing(this.clock()), inbox: this.member.inbox(this.clock()) };
   }
+  /** ANALYTICS-1: same as UserStore.ledgerSummary. */
+  async ledgerSummary() {
+    return this.store.profile() ? this.econ.ledgerSummary() : null;
+  }
   async adminRecord(id: string) {
     return this.store.adminRecord(id);
   }

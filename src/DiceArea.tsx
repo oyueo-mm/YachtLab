@@ -10,7 +10,7 @@ import { diceRenderer, useSettings, type DiceRenderer } from "./settings";
 import { endScoreFx, getScoreFx, useScoreFx, type ScoreFx } from "./score-fx";
 import { beginDiceMotion } from "./dice-motion";
 import { DieIcon } from "./Dice";
-import { ComboMoments } from "./yacht-moment";
+import { ComboMoments, type ThrowAt } from "./yacht-moment";
 import { diceMaterialSpec } from "./dice3d/dice-material";
 
 const TABLE_TIMEOUT_MS = 12_000;
@@ -41,6 +41,8 @@ type Props = {
   moments?: boolean;
   /** Score sheet of the player whose dice these are: a recorded category plays no moment (none given: all open). */
   card?: Card | null;
+  /** The throw as its own event described it (online), for the combo moment; see ComboMoments. */
+  throwAt?: ThrowAt | null;
 };
 
 /**
@@ -126,7 +128,7 @@ export function DiceArea({ forceRenderer, onRendererReady, colors = null, materi
       <>
         <PhysicalDice key={renderer} rateAt={rateAt} colors={colors} material={material} soundEnabled={soundEnabled} module={mod} quality={renderer} state={state} holdOrder={holdOrder} adaptive={!forceRenderer && settings.diceQuality === "auto"} interactive={!!props.interactive} focusDie={props.focusDie} rollEvent={props.rollEvent ?? 0} onToggle={props.onToggle} onOrder={props.onOrder} onShiftHold={onShiftHold} onReady={tableReady} onFailure={() => setFailed(true)} />
         <ScoreFxLabel fx={fx} />
-        {props.animate && moments && <ComboMoments soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} card={props.card} />}
+        {props.animate && moments && <ComboMoments soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} card={props.card} throwAt={props.throwAt} />}
       </>
     );
   // Fallback row: plain 2.5D (or none) — the old 3D overlay is not used in games anymore.
@@ -142,7 +144,7 @@ export function DiceArea({ forceRenderer, onRendererReady, colors = null, materi
       <ScoreFxFallback fx={fx} reduced={renderer === "none"} />
       {renderer !== "none" && colors?.fx && (colors.fxLevel ?? 1) >= 3 && <Dice25Fx itemId={colors.fx} soundEnabled={soundEnabled} />}
       <ScoreFxLabel fx={fx} />
-      {props.animate && moments && <ComboMoments soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} card={props.card} />}
+      {props.animate && moments && <ComboMoments soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} card={props.card} throwAt={props.throwAt} />}
     </>
   );
 }
