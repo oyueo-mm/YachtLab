@@ -22,7 +22,7 @@ const B = ECONOMY.dailyMatchBonus;
 const quiet = (s: EconState): EconState => ({ ...s, daily: s.daily.map((q) => ({ ...q, done: true })), weekly: s.weekly.map((q) => ({ ...q, done: true })), dailyAll: true, weeklyAll: true });
 
 describe("일일 경기 보너스 (D-333)", () => {
-  it("첫 5경기는 경기 행에 온라인 +4를 합치고, 5번째에 완료 보너스 한 번(dmb:<day>), 6번째부터 없음", () => {
+  it("첫 5경기는 경기 행에 순번별 온라인 보너스(@4: 12·8·6·4·2)를 합치고, 5번째에 완료 보너스 한 번(dmb:<day>), 6번째부터 없음", () => {
     let s = quiet(newEconState(U, T0));
     const rows: number[] = [];
     const extra: string[] = [];
@@ -32,12 +32,13 @@ describe("일일 경기 보너스 (D-333)", () => {
       rows.push(r.grants.find((g) => g.key === "m:m_" + i)!.coins);
       extra.push(...r.grants.filter((g) => g.kind === "daily-bonus").map((g) => g.key));
     }
-    expect(rows).toEqual([...Array(5).fill(10 + B.online), 10, 10]);
+    // 150 points, loss: 4 + 7 (score part)
+    expect(rows).toEqual([...B.online.map((x) => 11 + x), 11, 11]);
     expect(extra).toEqual([`dmb:${s.day}`]);
     expect(s.dmb).toEqual({ day: s.day, count: B.matches, paid: true });
   });
 
-  it("오프라인은 +2, 온라인과 같은 하루 5경기를 나눠 쓰고, 다음 날 다시 시작", () => {
+  it("오프라인은 순번별 오프라인 금액, 온라인과 같은 하루 5경기를 나눠 쓰고, 다음 날 다시 시작", () => {
     let s = quiet(newEconState(U, T0));
     s = applyMatch(s, match(1), old).state;
     s = applyMatch(s, match(2), old).state;
@@ -46,12 +47,12 @@ describe("일일 경기 보너스 (D-333)", () => {
       const r = applyOffline(s, { matchId: "t_" + i, mode: "solo", won: false, endedAt: T0 + 10_000 + i }, { userId: U });
       s = r.state;
       got.push(r.grants.find((g) => g.key === "o:t_" + i)!.coins);
-      if (i === 2) expect(r.grants.find((g) => g.kind === "daily-bonus")).toMatchObject({ coins: B.completion, gems: 0 });
+      if (i === 2) expect(r.grants.find((g) => g.kind === "daily-bonus")).toMatchObject({ coins: B.completion.offline, gems: 0 }); // 5th = offline
     }
     const c = OFFLINE.match.solo.complete;
-    expect(got).toEqual([c + B.offline, c + B.offline, c + B.offline, c]);
+    expect(got).toEqual([c + B.offline[2], c + B.offline[3], c + B.offline[4], c]);
     const tomorrow = applyMatch(quiet(s), match(9, { endedAt: T0 + DAY }), old);
-    expect(tomorrow.grants.find((g) => g.key === "m:m_9")!.coins).toBe(10 + B.online);
+    expect(tomorrow.grants.find((g) => g.key === "m:m_9")!.coins).toBe(11 + B.online[0]);
     expect(tomorrow.state.dmb).toMatchObject({ count: 1, paid: false });
   });
 
@@ -75,7 +76,8 @@ describe("일일 경기 보너스 (D-333)", () => {
     void again;
     const snap = econ.snapshot(U, T0 + 2, 50);
     expect(snap.ledger.filter((l) => l.id === "o:t_once")).toHaveLength(1);
-    expect(econ.balance().coins - before).toBe(OFFLINE.match.solo.complete + B.offline + questCoins(snap.ledger));
+    // a member account's first rewarded match also carries the first-matches bonus (@4, D-564)
+    expect(econ.balance().coins - before).toBe(OFFLINE.match.solo.complete + B.offline[0] + ECONOMY.firstMatches[0] + questCoins(snap.ledger));
     expect(econ.verify().ok).toBe(true);
   });
 });
@@ -122,7 +124,7 @@ describe("OFF-O3 난이도 보상 (D-331)", () => {
     let s = quiet(newEconState(U, T0));
     const r = ai(s, "t_a", 4);
     s = r.state;
-    expect(r.grants.find((g) => g.key === "o:t_a")!.coins).toBe(OFFLINE.match.ai.complete + OFFLINE.aiWin[4] + B.offline);
+    expect(r.grants.find((g) => g.key === "o:t_a")!.coins).toBe(OFFLINE.match.ai.complete + OFFLINE.aiWin[4] + B.offline[0]);
     expect(r.grants.find((g) => g.key === `ofd:${s.day}:4`)!.coins).toBe(OFFLINE.firstWinDaily[4]);
     expect(r.grants.find((g) => g.key === "ofe:4")!.coins).toBe(OFFLINE.firstWinEver[4]);
     const r2 = ai(s, "t_b", 4);
@@ -136,11 +138,11 @@ describe("OFF-O3 난이도 보상 (D-331)", () => {
   it("난이도 없음(이전 기기)·1인·로컬은 매우 쉬움으로, 패배는 승리 보상 없음", () => {
     const s = quiet(newEconState(U, T0));
     const none = ai(s, "t_n", undefined);
-    expect(none.grants.find((g) => g.key === "o:t_n")!.coins).toBe(OFFLINE.match.ai.complete + OFFLINE.aiWin[0] + B.offline);
+    expect(none.grants.find((g) => g.key === "o:t_n")!.coins).toBe(OFFLINE.match.ai.complete + OFFLINE.aiWin[0] + B.offline[0]);
     expect(none.grants.filter((g) => g.kind === "event")).toEqual([]);
     const lost = ai(s, "t_l", 4, false);
     expect(lost.grants.filter((g) => g.kind === "event")).toEqual([]);
-    expect(lost.grants.find((g) => g.key === "o:t_l")!.coins).toBe(OFFLINE.match.ai.complete + B.offline);
+    expect(lost.grants.find((g) => g.key === "o:t_l")!.coins).toBe(OFFLINE.match.ai.complete + B.offline[0]);
     const solo = applyOffline(s, { matchId: "t_s", mode: "solo", won: true, endedAt: T0, difficulty: 4 }, { userId: U });
     expect(solo.grants.filter((g) => g.kind === "event")).toEqual([]);
   });
@@ -243,7 +245,7 @@ describe("퀘스트 탭 오늘의 경기 보너스 카드", () => {
     const mid = html({ ...s, dmb: { day: s.day, count: 2, paid: false } });
     expect(mid).toContain(`2/${B.matches}판`);
     expect(mid).toContain(`aria-valuenow="2"`);
-    expect(mid).toContain(`온라인 +${B.online}`);
+    expect(mid).toContain(`온라인 +${B.online[2]}`);
     expect(mid).not.toContain("받음");
     expect(html({ ...s, dmb: { day: s.day - 1, count: 5, paid: true } })).toContain(`0/${B.matches}판`);
     expect(html({ ...s, dmb: { day: s.day, count: 5, paid: true } })).toContain("받음");

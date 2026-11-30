@@ -36,7 +36,8 @@ import { ITEMS, priceOf, upgradeCost, type ItemDef } from "../../src/economy/liv
 import { UPGRADE_COINS } from "../../src/economy/live/config";
 import { ECONOMY, QUESTS, economyDay, economyWeek, type MatchKind, type QuestDef } from "../../src/economy/live/config";
 import { OFFLINE, type OfflineMode } from "../../src/economy/live/offline";
-import { DRAW_COST, DUPLICATE_COINS, HANDS, drawHand, drawItems, type DrawTier } from "../../src/economy/live/draw";
+import { DRAW_COST, HANDS, drawHand, drawItems, type DrawTier } from "../../src/economy/live/draw";
+const DUPLICATE_COINS = 25; // research baseline (@3 flat refund); live @4 refunds by tier
 import { applyMatch, applyOffline, newEconState, type RewardInput } from "../../src/economy/live/rewards";
 import { APPROVED_POLICY, applyWeeklyStreak, claimAttendance, dailyPlayEligible, markActiveDay, newRetentionState, type RetentionState } from "../../src/economy/retention/policy";
 

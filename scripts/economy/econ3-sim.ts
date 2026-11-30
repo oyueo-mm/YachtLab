@@ -23,7 +23,9 @@ import { hashSeed, mulberry32, normal, type Rng } from "../../src/economy/rng";
 import { ITEMS, priceOf, upgradeCost, type ItemDef } from "../../src/economy/live/catalog";
 import { TIER_PRICES } from "../../src/economy/live/config";
 import { ECONOMY } from "../../src/economy/live/config";
-import { DRAW_COST, DUPLICATE_COINS, HANDS, drawHand, drawItems, type DrawTier } from "../../src/economy/live/draw";
+import { DRAW_COST, HANDS, drawHand, drawItems, type DrawTier } from "../../src/economy/live/draw";
+/** The flat duplicate refund of the study baseline (M3i-W30@3; @4 pays by tier, D-566). */
+const DUPLICATE_COINS = 25;
 import { COLLECTIONS, collectionItems } from "../../src/economy/live/collections";
 import { APPROVED_POLICY, applyWeeklyStreak, claimAttendance, dailyPlayEligible, markActiveDay, newRetentionState } from "../../src/economy/retention/policy";
 import { DAY, PERIOD, P, PERSONAS, START, TRACE, buildPath, mirror, type M, type Path, type Persona, type Tier } from "./econ2-sim";
@@ -71,28 +73,30 @@ const MINUTES_GRID = [1, 5, 10, 15, 30, 60, 120, 180, 300, 600] as const;
 const DAYS_GRID = [1, 2, 3, 5, 7, 10, 14, 21, 28, 30, 42, 56, 60, 90, 120, 180, 270, 365] as const;
 
 /* ------------------------------------------------------------------ earn-side candidates ------------------------------------------------------------------ */
-type ScoreRule = { id: string; label: string; online: (s: number, win: boolean, kind: string) => number; base: Record<string, number> };
+export type ScoreRule = { id: string; label: string; online: (s: number, win: boolean, kind: string, draw?: boolean) => number; base: Record<string, number> };
 // Returns the COMPLETION+WIN coins of a full-reward match under the rule; the delta against BAL is applied.
-const BAL_MATCH = (kind: string, win: boolean, draw: boolean) => {
-  const m = ECONOMY.match[kind as keyof typeof ECONOMY.match];
+/** Per-match coins of the study baseline M3i-W30@3 (frozen: the live table changed with @4, D-563). */
+export const BAL3_MATCH = { random: { complete: 10, win: 3, draw: 2 }, friend: { complete: 10, win: 0, draw: 0 }, ai: { complete: 7, win: 2, draw: 0 } } as const;
+export const BAL_MATCH = (kind: string, win: boolean, draw: boolean) => {
+  const m = BAL3_MATCH[kind as keyof typeof BAL3_MATCH];
   return m.complete + (win ? m.win : draw ? m.draw : 0);
 };
-const SCORE_RULES: ScoreRule[] = [
+export const SCORE_RULES: ScoreRule[] = [
   { id: "SC0", label: "현행 고정(완료 10·승리 3)", base: {}, online: (_s, w, k) => BAL_MATCH(k, w, false) },
-  { id: "SC-PROP", label: "점수 정비례(점수/15, 승리 +3)", base: {}, online: (s, w, k) => Math.round(s / 15) + (w ? ECONOMY.match[k as "random"].win : 0) },
+  { id: "SC-PROP", label: "점수 정비례(점수/15, 승리 +3)", base: {}, online: (s, w, k) => Math.round(s / 15) + (w ? BAL3_MATCH[k as "random"].win : 0) },
   { id: "SC-LIN", label: "현행 + (점수−100)/20, 최대 +8", base: {}, online: (s, w, k) => BAL_MATCH(k, w, false) + Math.min(8, Math.floor(Math.max(0, s - 100) / 20)) },
   { id: "SC-STEP", label: "현행 + 구간형(120·160·200·240점 → +2·4·6·8)", base: {}, online: (s, w, k) => BAL_MATCH(k, w, false) + (s >= 240 ? 8 : s >= 200 ? 6 : s >= 160 ? 4 : s >= 120 ? 2 : 0) },
   { id: "SC-SQRT", label: "현행 + 0.8·√(점수−90), 최대 +10(체감형)", base: {}, online: (s, w, k) => BAL_MATCH(k, w, false) + Math.min(10, Math.round(0.8 * Math.sqrt(Math.max(0, s - 90)))) },
-  { id: "SC-MIX12", label: "완료 4 + 점수 20점당 1(최대 12) + 승리 3", base: {}, online: (s, w, k) => (BAL_MATCH(k, false, false) - 6) + Math.min(12, Math.floor(s / 20)) + (w ? ECONOMY.match[k as "random"].win : 0) },
-  { id: "SC-MIX10", label: "완료 5 + 점수 25점당 1(최대 10) + 승리 3", base: {}, online: (s, w, k) => (BAL_MATCH(k, false, false) - 5) + Math.min(10, Math.floor(s / 25)) + (w ? ECONOMY.match[k as "random"].win : 0) },
+  { id: "SC-MIX12", label: "완료 4 + 점수 20점당 1(최대 12) + 승리 3", base: {}, online: (s, w, k, d) => (BAL_MATCH(k, false, false) - 6) + Math.min(12, Math.floor(s / 20)) + (w ? BAL3_MATCH[k as "random"].win : d ? BAL3_MATCH[k as "random"].draw : 0) },
+  { id: "SC-MIX10", label: "완료 5 + 점수 25점당 1(최대 10) + 승리 3", base: {}, online: (s, w, k) => (BAL_MATCH(k, false, false) - 5) + Math.min(10, Math.floor(s / 25)) + (w ? BAL3_MATCH[k as "random"].win : 0) },
 ];
 /** DMB amounts by position 1..5 (BAL = flat 4 online / 2 offline, +15 at the 5th). */
-type Dmb = { on: number[]; off: number[]; completionOn: number; completionOff: number };
-const DMB_BAL: Dmb = { on: [4, 4, 4, 4, 4], off: [2, 2, 2, 2, 2], completionOn: 15, completionOff: 15 };
-const DMB_FRONT: Dmb = { on: [12, 8, 6, 4, 2], off: [6, 4, 3, 2, 1], completionOn: 5, completionOff: 10 };
-type Earn = { id: string; label: string; score: string; dmb: Dmb; rest: number; restMaxDays: number; welcomeExtra: number; milestones: number[]; starter: boolean };
-const E_BAL: Earn = { id: "BAL", label: "현행(BAL)", score: "SC0", dmb: DMB_BAL, rest: 0, restMaxDays: 0, welcomeExtra: 0, milestones: [], starter: false };
-const EARNS: Earn[] = [
+export type Dmb = { on: number[]; off: number[]; completionOn: number; completionOff: number };
+export const DMB_BAL: Dmb = { on: [4, 4, 4, 4, 4], off: [2, 2, 2, 2, 2], completionOn: 15, completionOff: 15 };
+export const DMB_FRONT: Dmb = { on: [12, 8, 6, 4, 2], off: [6, 4, 3, 2, 1], completionOn: 5, completionOff: 10 };
+export type Earn = { id: string; label: string; score: string; dmb: Dmb; rest: number; restMaxDays: number; welcomeExtra: number; milestones: number[]; starter: boolean };
+export const E_BAL: Earn = { id: "BAL", label: "현행(BAL)", score: "SC0", dmb: DMB_BAL, rest: 0, restMaxDays: 0, welcomeExtra: 0, milestones: [], starter: false };
+export const EARNS: Earn[] = [
   E_BAL,
   ...SCORE_RULES.filter((r) => r.id !== "SC0").map((r) => ({ ...E_BAL, id: r.id, label: r.label, score: r.id })),
   { ...E_BAL, id: "L-FRONT", label: "일일 경기 보너스 앞당김(온 12·8·6·4·2 +5 / 오프 6·4·3·2·1 +10)", dmb: DMB_FRONT },
@@ -111,8 +115,8 @@ const EARNS: Earn[] = [
 /* ------------------------------------------------------------------ spend-side candidates ------------------------------------------------------------------ */
 type TierId = "common" | "rare" | "epic" | "legendary" | "mythic";
 const TIERS: TierId[] = ["common", "rare", "epic", "legendary", "mythic"];
-type PriceTable = { id: string; label: string; coins: Record<TierId, number> };
-const PRICE_TABLES: PriceTable[] = [
+export type PriceTable = { id: string; label: string; coins: Record<TierId, number> };
+export const PRICE_TABLES: PriceTable[] = [
   { id: "P-CUR", label: "현행 300·1,000·3,000·10,000·25,000", coins: { common: 300, rare: 1000, epic: 3000, legendary: 10000, mythic: 25000 } },
   { id: "P-A", label: "A 완만 300·900·2,500·7,500·18,000", coins: { common: 300, rare: 900, epic: 2500, legendary: 7500, mythic: 18000 } },
   { id: "P-B", label: "B 균형 압축 300·800·2,000·5,000·10,000", coins: { common: 300, rare: 800, epic: 2000, legendary: 5000, mythic: 10000 } },
@@ -120,16 +124,16 @@ const PRICE_TABLES: PriceTable[] = [
   // R: reverse-designed from the §2.9 targets for a 15–30 minute player (see report): constant ×2.5 steps
   { id: "P-R", label: "R 목표 역산 250·700·1,800·4,500·11,000", coins: { common: 250, rare: 700, epic: 1800, legendary: 4500, mythic: 11000 } },
 ];
-type UpgradeRule = { id: string; label: string; ratio: (t: TierId) => [number, number] };
-const UPGRADE_RULES: UpgradeRule[] = [
+export type UpgradeRule = { id: string; label: string; ratio: (t: TierId) => [number, number] };
+export const UPGRADE_RULES: UpgradeRule[] = [
   { id: "U-CUR", label: "현행 구매가의 50%·100%", ratio: () => [0.5, 1] },
   { id: "U-30", label: "30%·60%", ratio: () => [0.3, 0.6] },
   { id: "U-20", label: "20%·40%", ratio: () => [0.2, 0.4] },
   { id: "U-TIER", label: "등급별 차등(일반·고급 30·60, 영웅 40·80, 전설·신화 50·100)", ratio: (t) => (t === "common" || t === "rare" ? [0.3, 0.6] : t === "epic" ? [0.4, 0.8] : [0.5, 1]) },
   { id: "U-GROW", label: "구매 접근성↑·강화 장기 목표(40%·100%)", ratio: () => [0.4, 1] },
 ];
-type DrawRule = { id: string; label: string; cost: number; refund: (t: TierId) => number; dupProtect: TierId[] };
-const DRAW_RULES: DrawRule[] = [
+export type DrawRule = { id: string; label: string; cost: number; refund: (t: TierId) => number; dupProtect: TierId[] };
+export const DRAW_RULES: DrawRule[] = [
   { id: "D-CUR", label: "현행 250·중복 25(10%)", cost: DRAW_COST, refund: () => DUPLICATE_COINS, dupProtect: [] },
   { id: "D-200-20", label: "200·중복 40(20%)", cost: 200, refund: () => 40, dupProtect: [] },
   { id: "D-150-30", label: "150·중복 45(30%)", cost: 150, refund: () => 45, dupProtect: [] },
@@ -275,7 +279,7 @@ function earn(persona: Persona, path: Path, base: { trace?: number[][] }, e: Ear
         const kind = m.input.kind;
         const win = m.input.outcome === "win" && m.completed;
         const s = m.completed ? scoreFor(r, persona.tier, m.input.outcome) : 0;
-        const now = m.completed ? rule.online(s, win, kind) : BAL_MATCH(kind, false, false);
+        const now = m.completed ? rule.online(s, win, kind, m.input.outcome === "draw") : BAL_MATCH(kind, false, false);
         const before = BAL_MATCH(kind, win, m.input.outcome === "draw" && m.completed);
         push(pd, cum, now - before, 0, "scoreDelta");
       }
@@ -416,6 +420,15 @@ function spend(dl: Daily, w: Wants, pt: PriceTable, ur: UpgradeRule, dr: DrawRul
 }
 
 /* ------------------------------------------------------------------ run ------------------------------------------------------------------ */
+/** The research run (only when executed directly; tests import the rule tables above). */
+export function main() {
+  if ((ECONOMY.version as string) !== "M3i-W30@3" && !process.argv.includes("--allow-live")) {
+    // The baseline (liveBase) replays the LIVE reward code and prices. The published results were made on
+    // M3i-W30@3 (= BAL); after the BAL-HYBRID release (@4) the live code already contains the candidate, so a
+    // rerun would stack it twice. Reproduce on the research commit (docs/economy/ECONOMY-3-RESEARCH.md §15).
+    console.error(`econ3-sim: live economy is ${ECONOMY.version}, the study baseline is M3i-W30@3. Check out the research commit to reproduce (or pass --allow-live for a run on the live policy as its own baseline).`);
+    process.exit(2);
+  }
 const seeds = SEEDSET === "dev" ? [6301, 6302, 6303] : SEEDSET === "eval" ? [6401, 6402, 6403] : [6301, 6302, 6303, 6401, 6402, 6403];
 const pt = (id: string) => PRICE_TABLES.find((p) => p.id === id)!;
 const ur = (id: string) => UPGRADE_RULES.find((p) => p.id === id)!;
@@ -675,3 +688,6 @@ out.protection = protectionStudy();
 mkdirSync("docs/economy/results", { recursive: true });
 writeFileSync(OUT, JSON.stringify(round(out)) + "\n"); // compact: the file is large
 console.log(`wrote ${OUT} in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+
+}
+if (process.argv[1]?.endsWith("econ3-sim.ts")) main();

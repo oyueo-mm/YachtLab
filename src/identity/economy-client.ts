@@ -24,6 +24,8 @@ export type Snapshot = {
   look: PublicLook;
   state: { day: number; week: number; daily: QuestSlot[]; weekly: QuestSlot[]; dailyAll: boolean; weeklyAll: boolean; rerolls: number; weeklyRerolls?: number; rewarded: number; counters: Record<string, number>; achievements: string[]; streak: number; dmb?: { day: number; count: number; paid: boolean } };
   ledger: { id: string; at: number; kind: string; coins: number; gems: number; coinsAfter: number; gemsAfter: number; label: string }[];
+  /** M3i-W30@4 starter pick used (absent on older Workers: no starter pick offered). */
+  starterUsed?: boolean;
 };
 export class EconomyError extends Error {
   constructor(readonly code: string, message: string) {
@@ -116,6 +118,8 @@ export type Quote = { expectedPrice?: number; expectedLevel?: number; configVers
 const quoteBody = (q: Quote = {}) => Object.fromEntries(Object.entries(q).filter(([, v]) => v !== undefined && v !== null));
 export const buy = (server: string, itemId: string, currency: "coins" | "gems", quote?: Quote) => once((requestId) => call<{ snapshot: Snapshot }>(server, "/api/me/shop/buy", { itemId, currency, requestId, ...quoteBody(quote) })).then((r) => r.snapshot);
 export const upgrade = (server: string, itemId: string, quote?: Quote) => once((requestId) => call<{ snapshot: Snapshot }>(server, "/api/me/shop/upgrade", { itemId, requestId, ...quoteBody(quote) })).then((r) => r.snapshot);
+/** M3i-W30@4 starter pick (members only): one free common/rare dice or board, once per account. */
+export const claimStarter = (server: string, itemId: string) => call<{ snapshot: Snapshot }>(server, "/api/me/shop/starter", { itemId }).then((r) => r.snapshot);
 export const buySlot = (server: string, kind: "emote" | "chat", currency: "coins" | "gems", quote?: Quote) => once((requestId) => call<{ snapshot: Snapshot }>(server, "/api/me/shop/slot", { kind, currency, requestId, ...quoteBody(quote) })).then((r) => r.snapshot);
 /** `keepalive` lets a save sent while the tab is closing still reach the server (small body, well under 64 KB). */
 export const saveLoadout = (server: string, loadout: Loadout, init: { keepalive?: boolean } = {}) => call<{ snapshot: Snapshot }>(server, "/api/me/loadout", { loadout }, init).then((r) => r.snapshot);

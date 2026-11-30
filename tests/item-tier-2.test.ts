@@ -24,11 +24,12 @@ const ITEM_2: Record<string, [string, string, string]> = {
 
 /** Expected list prices after the change: [coins, gems, Lv.1→2, Lv.2→3] (null = not sold that way). */
 const PRICES: Record<string, (number | null)[]> = {
-  "dice.aurora": [25000, 1200, 12000, 25000],
-  "dice.abyss": [25000, 1200, 12000, 25000],
-  "dice.sakura": [10000, 600, 5000, 10000],
-  "board.aurora": [null, 1080, 10800, 22500],
-  "board.sakura": [9000, 540, 4500, 9000],
+  // M3i-W30@4 (D-562/D-565): tier price R, GEM-15, tiered upgrade ratios
+  "dice.aurora": [11000, 730, 5500, 11000],
+  "dice.abyss": [11000, 730, 5500, 11000],
+  "dice.sakura": [4500, 300, 2250, 4500],
+  "board.aurora": [null, 657, 4950, 9900],
+  "board.sakura": [4050, 270, 2025, 4050],
 };
 
 function sql(): EconSql & { db: DatabaseSync } {
@@ -98,8 +99,8 @@ describe("ITEM-2 등급 조정 (주사위·보드판 5종)", () => {
     for (const id of ["board.aurora", "dice.abyss", "dice.sakura", "board.sakura"]) expect([...mythic, ...legendary], id).not.toContain(id);
     expect([legendary.length, mythic.length]).toEqual([28, 12]);
     expect(DRAW_COST).toBe(250);
-    expect(drawOdds("standard").version).toBe("odds1-9d4862ca");
-    expect(drawOdds("christmas-2026").version).toBe("odds1-e56bc6b5");
+    expect(drawOdds("standard").version).toBe("odds1-f6239b05"); // @4 tiered duplicate refund (D-566)
+    expect(drawOdds("christmas-2026").version).toBe("odds1-005b3fa4");
   });
 
   it("신화는 코인·보석 선택(D-035)이 원칙이고, 기존 보석 전용 한정인 보드판 오로라만 예외로 판매 수단을 유지한다", () => {
@@ -125,12 +126,12 @@ describe("ITEM-2 등급 조정 (주사위·보드판 5종)", () => {
     expect(before.inventory).toContainEqual({ id: "board.aurora", at: 0, via: "gems", level: 1 });
     expect(before.loadout).toMatchObject({ dice: "dice.aurora", board: "board.aurora" });
 
-    const aurora = store.upgrade(U, "dice.aurora", "item2-up-aurora", T0, { expectedPrice: 12000 });
+    const aurora = store.upgrade(U, "dice.aurora", "item2-up-aurora", T0, { expectedPrice: 5500 });
     expect(aurora.ok).toBe(true);
-    const sakura = store.upgrade(U, "dice.sakura", "item2-up-sakura", T0, { expectedPrice: 10000 });
+    const sakura = store.upgrade(U, "dice.sakura", "item2-up-sakura", T0, { expectedPrice: 4500 });
     expect(sakura.ok).toBe(true);
     const after = store.snapshot(U, T0);
-    expect(after.wallet).toEqual({ coins: 100000 - 12000 - 10000 + achCoins(after), gems: 5000 + achGems(after) });
+    expect(after.wallet).toEqual({ coins: 100000 - 5500 - 4500 + achCoins(after), gems: 5000 + achGems(after) });
     expect(after.loadout).toMatchObject({ dice: "dice.aurora", board: "board.aurora" });
     // The old (legendary) upgrade price is refused without a charge.
     const stale = store.upgrade(U, "board.aurora", "item2-up-board-stale", T0, { expectedPrice: 4500 });

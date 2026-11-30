@@ -65,10 +65,11 @@ export type PriceBand = "all" | "low" | "mid" | "high" | "top";
 /** Coin bands (gem-only items use their coin-equivalent tier list price via the gem band). */
 export const PRICE_BANDS: readonly { value: PriceBand; label: string; min: number; max: number }[] = [
   { value: "all", label: "모든 가격대", min: 0, max: Infinity },
-  { value: "low", label: "1,000코인 미만", min: 0, max: 1000 },
-  { value: "mid", label: "1,000~4,999코인", min: 1000, max: 5000 },
-  { value: "high", label: "5,000~14,999코인", min: 5000, max: 15000 },
-  { value: "top", label: "15,000코인 이상", min: 15000, max: Infinity },
+  // M3i-W30@4 price list R (250 · 700 · 1,800 · 4,500 · 11,000)
+  { value: "low", label: "500코인 미만", min: 0, max: 500 },
+  { value: "mid", label: "500~1,999코인", min: 500, max: 2000 },
+  { value: "high", label: "2,000~7,999코인", min: 2000, max: 8000 },
+  { value: "top", label: "8,000코인 이상", min: 8000, max: Infinity },
 ];
 export type OwnFilter = "all" | "owned" | "unowned";
 

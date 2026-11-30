@@ -327,9 +327,9 @@ describe("policy gate (D-143)", () => {
     expect(await policySnapshot(same)).toEqual(base);
     // a match reward, a draw price, a grant limit, a retention amount and the daily approval each change their group only
     const changes: [string, string, string, string][] = [
-      ["rewards", "src/economy/live/config.ts", "random: { complete: 10, win: 3, draw: 2 }", "random: { complete: 10, win: 4, draw: 2 }"],
+      ["rewards", "src/economy/live/config.ts", "random: { complete: 4, win: 3, draw: 2 }", "random: { complete: 4, win: 4, draw: 2 }"],
       ["draw", "src/economy/live/draw.ts", "export const DRAW_COST = 250;", "export const DRAW_COST = 200;"],
-      ["catalog", "src/economy/live/config.ts", "  rare: { coins: 1000, gems: 120 },", "  rare: { coins: 900, gems: 120 },"],
+      ["catalog", "src/economy/live/config.ts", "  rare: { coins: 700, gems: 45 },", "  rare: { coins: 650, gems: 45 },"],
       ["rewards", "src/economy/live/rewards.ts", "if (input.score >= 200) add(\"t200\");", "if (input.score >= 180) add(\"t200\");"], // (also a guarded file)
       ["grants", "worker/src/grants.ts", "attendance: { coins: 200, gems: 10, items: 0 },", "attendance: { coins: 300, gems: 10, items: 0 },"],
       ["daily", "src/daily/contract.ts", "export const DAILY_REWARDS_APPROVED = false;", "export const DAILY_REWARDS_APPROVED = true;"],

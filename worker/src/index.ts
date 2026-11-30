@@ -979,6 +979,9 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     const tier = itemById(itemId)?.tier ?? "unknown";
     return this.econAction("buy", (u, n) => this.econ.buy(u, itemId, currency, requestId, n, quote), () => [`buy.${tier}.${currency === "gems" ? "gems" : "coins"}`, ...(itemById(itemId) ? [`item.${itemById(itemId)!.id}`] : [])]);
   }
+  async claimStarter(itemId: unknown) {
+    return this.econAction("starter", (u, n) => this.econ.claimStarter(u, itemId, n), () => ["shop.starter"]);
+  }
   async upgrade(itemId: unknown, requestId: string, quote: Quote = {}) {
     return this.econAction("upgrade", (u, n) => this.econ.upgrade(u, itemId, requestId, n, quote), () => {
       const level = itemById(itemId) ? this.econ.owned().get(itemById(itemId)!.id) : undefined;

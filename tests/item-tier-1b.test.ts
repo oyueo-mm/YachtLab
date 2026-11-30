@@ -104,15 +104,15 @@ describe("ITEM-1B 등급 재조정", () => {
 
   it("가격·강화비는 새 등급 기본값을 따르고 개별 가격 덮어쓰기는 없다", () => {
     for (const id of Object.keys(ITEM_1B)) expect(itemById(id)!.price, id).toBeUndefined();
-    expect([priceOf(itemById("dice.gold")!, "coins"), priceOf(itemById("dice.gold")!, "gems")]).toEqual([10000, 600]);
-    expect([priceOf(itemById("dice.lava")!, "coins"), priceOf(itemById("dice.lava")!, "gems")]).toEqual([25000, 1200]);
-    expect([upgradeCost(itemById("dice.lava")!, 1), upgradeCost(itemById("dice.lava")!, 2)]).toEqual([12000, 25000]);
-    expect(priceOf(itemById("board.gold_table")!, "coins")).toBe(9000);
-    expect(priceOf(itemById("board.space")!, "coins")).toBe(22500);
-    expect(priceOf(itemById("emote.sleepy")!, "coins")).toBe(7500);
-    expect(priceOf(itemById("emote.laugh")!, "coins")).toBe(750);
-    expect(priceOf(itemById("emote.sparkles")!, "coins")).toBe(225);
-    expect(priceOf(itemById("emote.question")!, "coins")).toBe(2250);
+    expect([priceOf(itemById("dice.gold")!, "coins"), priceOf(itemById("dice.gold")!, "gems")]).toEqual([4500, 300]); // M3i-W30@4 price list R / GEM-15
+    expect([priceOf(itemById("dice.lava")!, "coins"), priceOf(itemById("dice.lava")!, "gems")]).toEqual([11000, 730]);
+    expect([upgradeCost(itemById("dice.lava")!, 1), upgradeCost(itemById("dice.lava")!, 2)]).toEqual([5500, 11000]);
+    expect(priceOf(itemById("board.gold_table")!, "coins")).toBe(4050);
+    expect(priceOf(itemById("board.space")!, "coins")).toBe(9900);
+    expect(priceOf(itemById("emote.sleepy")!, "coins")).toBe(3375);
+    expect(priceOf(itemById("emote.laugh")!, "coins")).toBe(525);
+    expect(priceOf(itemById("emote.sparkles")!, "coins")).toBe(185);
+    expect(priceOf(itemById("emote.question")!, "coins")).toBe(1350);
   });
 
   it("뽑기 풀은 새 등급을 따르고 판매 준비 중(drawExcluded) 상품은 계속 제외된다", () => {
@@ -149,12 +149,12 @@ describe("ITEM-1B 등급 재조정", () => {
     const lava = store.upgrade(U, "dice.lava", "item1b-up-lava", T0);
     expect(lava.ok).toBe(true);
     if (lava.ok) {
-      expect(lava.snapshot.wallet.coins).toBe(100000 - 12000 + achCoins(lava.snapshot));
+      expect(lava.snapshot.wallet.coins).toBe(100000 - 5500 + achCoins(lava.snapshot));
       expect(lava.snapshot.inventory).toContainEqual(expect.objectContaining({ id: "dice.lava", level: 2 }));
     }
     const sleepy = store.upgrade(U, "emote.sleepy", "item1b-up-sleepy", T0);
     expect(sleepy.ok).toBe(true);
-    if (sleepy.ok) expect(sleepy.snapshot.wallet.coins).toBe(100000 - 12000 - 7500 + achCoins(sleepy.snapshot));
+    if (sleepy.ok) expect(sleepy.snapshot.wallet.coins).toBe(100000 - 5500 - 3375 + achCoins(sleepy.snapshot));
     expect(store.upgrade(U, "dice.gold", "item1b-up-gold", T0).ok).toBe(false); // already max
   });
 });

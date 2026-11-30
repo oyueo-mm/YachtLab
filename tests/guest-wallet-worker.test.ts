@@ -5,6 +5,7 @@ import { b64url } from "../worker/src/oidc";
 import { authConfig } from "../worker/src/accounts-api";
 import { Client, closeAllClients } from "./helpers/online-client";
 import { ITEMS, priceOf } from "../src/economy/live/catalog";
+import { ECONOMY } from "../src/economy/live/config";
 import { available, type Action } from "../src/engine";
 import { createGameFor, transitionMulti } from "../src/multi-engine";
 import { startLocalWorker, type LocalWorker } from "./helpers/wrangler";
@@ -204,7 +205,7 @@ describe("게스트 지갑 통합 시나리오 (wrangler dev, GUEST_WALLET=on)",
     expect(accountCoins).toBe(before.wallet.coins - priceOf(cheap, "coins")!);
     // the account's own one-time welcome comes when its economy opens, once (GW-P3: the guest never had one)
     const opened = await call(alice.session, "/api/me/economy");
-    expect(opened.body.snapshot.wallet.coins).toBe(accountCoins + 200);
+    expect(opened.body.snapshot.wallet.coins).toBe(accountCoins + ECONOMY.newUser.coins);
     expect(opened.body.snapshot.ledger.filter((l: { kind: string }) => l.kind === "welcome")).toHaveLength(1);
     const accountAfterWelcome = opened.body.snapshot.wallet.coins;
     expect(moved.body.snapshot.inventory.map((x: { id: string }) => x.id)).toContain(cheap.id);

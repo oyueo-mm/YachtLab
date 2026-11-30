@@ -3,9 +3,16 @@ import { ITEMS } from "./catalog";
 import { SEASONS, seasonActive, type SeasonId } from "./seasons";
 
 export const DRAW_COST = 250;
-export const DUPLICATE_COINS = 25;
+/**
+ * Coins paid back when the drawn item is already owned. M3i-W30@4 (D-566, OWNER adopted 2026-11-30): by the drawn
+ * item's tier; cost, hands, tiers and pools are unchanged. Was a flat 25 until then.
+ */
+export const DUPLICATE_COINS_BY_TIER = { common: 25, rare: 50, epic: 100, legendary: 250, mythic: 500 } as const;
+export const duplicateCoins = (tier: DrawTier): number => DUPLICATE_COINS_BY_TIER[tier];
 /** The per-day limit that existed until 2026-11-29. Only used to recognise Workers released before it was removed. */
 export const LEGACY_DRAW_DAILY_LIMIT = 5;
+/** The flat duplicate refund until M3i-W30@4 (only for recognising the legacy odds table). */
+export const LEGACY_DUPLICATE_COINS = 25;
 export const DRAW_COMBINATIONS = 6 ** 5;
 
 export const HANDS = {
@@ -89,7 +96,8 @@ export type DrawOdds = {
   version: string;
   pool: DrawPool;
   cost: number;
-  duplicateCoins: number;
+  /** Per tier (@4); a flat number only in the legacy table. */
+  duplicateCoins: Readonly<Record<DrawTier, number>> | number;
   /** Only in the legacy table (Workers before the limit was removed). */
   dailyLimit?: number;
   combinations: number;
@@ -116,7 +124,8 @@ export function drawOdds(pool: DrawPool, legacyDailyLimit?: number): DrawOdds {
     combos: (Object.keys(HANDS) as DrawHand[]).filter((hand) => HANDS[hand].tier === tier).reduce((sum, hand) => sum + counts[hand], 0),
     items: drawItems(pool, tier).map((item) => item.id).sort(),
   }));
-  const body = { pool, cost: DRAW_COST, duplicateCoins: DUPLICATE_COINS, ...(legacyDailyLimit === undefined ? {} : { dailyLimit: legacyDailyLimit }), combinations: DRAW_COMBINATIONS, tiers };
+  // the legacy table (Workers before the limit was removed) had the flat 25-coin refund
+  const body = { pool, cost: DRAW_COST, duplicateCoins: legacyDailyLimit === undefined ? DUPLICATE_COINS_BY_TIER : LEGACY_DUPLICATE_COINS, ...(legacyDailyLimit === undefined ? {} : { dailyLimit: legacyDailyLimit }), combinations: DRAW_COMBINATIONS, tiers };
   const odds: DrawOdds = { version: `odds1-${fnvHex(JSON.stringify({ ...body, hands: Object.entries(HANDS).map(([hand, h]) => [hand, h.tier, counts[hand as DrawHand]]) }))}`, ...body };
   oddsCache.set(key, odds);
   return odds;

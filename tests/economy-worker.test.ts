@@ -236,12 +236,13 @@ describe("경제 통합 시나리오 (wrangler dev + 가짜 로컬 로그인)", 
     const e0 = await call(a.session, "/api/me/economy");
     expect((await fetch(worker.url + "/api/me/shop/draw", { headers: { origin: ORIGIN } })).status).toBe(401);
     expect((await call(a.session, "/api/me/shop/draw")).body.draw).toMatchObject({ history: [] });
-    expect((await call(a.session, "/api/me/shop/draw", { pool: "standard", requestId: "not-enough-coins" })).status).toBe(402);
+    // @4: the 500-coin welcome already covers one draw, so the insufficient-coins refusal (402) is covered by the
+    // store tests (tests/economy-live.test.ts, INSUFFICIENT after the coins run out) instead of here.
     const fullReroll = { index: "all", period: "weekly", expected: e0.body.snapshot.state.week };
     const replacements = await Promise.all([call(a.session, "/api/me/quests/reroll", fullReroll), call(a.session, "/api/me/quests/reroll", fullReroll)]);
     expect(replacements.map((result) => result.status).sort()).toEqual([200, 400]);
-    expect(e0.body.snapshot.wallet).toEqual({ coins: 200, gems: 20 });
-    expect((await call(a.session, "/api/me/economy")).body.snapshot.wallet).toEqual({ coins: 200, gems: 20 });
+    expect(e0.body.snapshot.wallet).toEqual({ coins: ECONOMY.newUser.coins, gems: ECONOMY.newUser.gems });
+    expect((await call(a.session, "/api/me/economy")).body.snapshot.wallet).toEqual({ coins: ECONOMY.newUser.coins, gems: ECONOMY.newUser.gems });
 
     // quick match between the two members. A member's seat always shows the account nickname, whatever
     // name the page sends (D-045: one nickname, edited on the profile page).
@@ -264,8 +265,11 @@ describe("경제 통합 시나리오 (wrangler dev + 가짜 로컬 로그인)", 
     expect(recA).toMatchObject({ kind: "random", verification: "server-verified", recordId: ca.view!.matchId });
     const ea = (await call(a.session, "/api/me/economy")).body.snapshot;
     const matchRow = ea.ledger.find((l: { id: string }) => l.id === "m:" + ca.view!.matchId);
-    // 10 completion (+3 win / +2 draw) + 5 new-member boost + 4 daily match bonus (BAL, first 5 of the day)
-    expect([19, 21, 22]).toContain(matchRow.coins);
+    // @4: 4 fixed + 1 per 20 points (≤ 12) + 3 win / 2 draw + 5 new-member boost + 12 daily match bonus (1st of the day)
+    // + 50 first-match bonus (a member's first rewarded match ever)
+    const m = ECONOMY.match.random;
+    const outcomeCoins = recA.outcome === "win" ? m.win : recA.outcome === "draw" ? m.draw : 0;
+    expect(matchRow.coins).toBe(m.complete + Math.min(ECONOMY.scoreCoins.max, Math.floor(recA.score / ECONOMY.scoreCoins.per)) + outcomeCoins + ECONOMY.newUser.boostPerMatch + ECONOMY.dailyMatchBonus.online[0] + ECONOMY.firstMatches[0]);
     expect(ea.state.counters.match).toBe(1);
     const receiptPath = `/api/me/records/${ca.view!.matchId}/reward`;
     const receipt = await call(a.session, receiptPath);
@@ -347,10 +351,11 @@ describe("경제 통합 시나리오 (wrangler dev + 가짜 로컬 로그인)", 
     expect(cai.view!.status).toBe("finished");
     await new Promise((r) => setTimeout(r, 800));
     const aiRow = (await call(a.session, "/api/me/economy")).body.snapshot.ledger.find((l: { id: string }) => l.id === "m:" + cai.view!.matchId);
-    // after 10 rewarded matches today the flat 11th–30th amount applies (3), otherwise 7 (+2 win) + 5 boost;
-    // BAL: within the first 5 rewarded matches of the day the daily match bonus (+4 online) is in the same row
-    const dmb = ECONOMY.dailyMatchBonus.online;
-    expect([3, 12, 14, 12 + dmb, 14 + dmb]).toContain(aiRow.coins);
+    // after 10 rewarded matches today the flat 11th–30th amount applies (3), otherwise (@4) 1 + score part (≤ 12)
+    // (+2 win) + 5 boost, within the first 5 rewarded matches of the day the daily match bonus is in the same row, and
+    // among Alice's first 3 rewarded matches ever the first-match bonus (+50)
+    const dmb = Math.max(...ECONOMY.dailyMatchBonus.online);
+    expect(aiRow.coins === 3 || (aiRow.coins >= 1 + 5 && aiRow.coins <= 1 + ECONOMY.scoreCoins.max + 2 + 5 + dmb + Math.max(...ECONOMY.firstMatches)), String(aiRow.coins)).toBe(true);
     expect((await (await fetch(worker.url + "/api/admin/ledger/" + a.userId, { headers: { authorization: "Bearer " + ADMIN } })).json()).ok).toBe(true);
 
     // delete and sign in again: everything is gone and there is no second new-member grant

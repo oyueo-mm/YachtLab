@@ -56,20 +56,38 @@ export const ECONOMY = {
    * docs/economy/ECONOMY-2-RESEARCH.md D-330~D-335): quests ×1.1 (rounded to 5), a 4th daily slot,
    * the daily bonus after 3 slots, mode-agnostic quests in the easy/normal pools, the daily match bonus.
    */
-  version: "M3i-W30@3",
+  /**
+   * @4 (ECONOMY-3 BAL-HYBRID, OWNER adopted 2026-11-30, project message cmsg_012b5mPN1bhJJ1JNbsYDmRxeUrE5Xqg6ztpgEPBFFCJ3DZ,
+   * docs/economy/ECONOMY-3-RESEARCH.md D-560~D-569): tier prices R and GEM-15 gem prices (TIER_PRICES), tiered upgrade
+   * ratios (UPGRADE_COINS), score-linked online match coins (`scoreCoins`), the reduced tier only from 60 points, the
+   * front-loaded daily match bonus, the members' rest bonus, a 500-coin welcome, +50 on each of a member's first 3
+   * rewarded matches, a one-time starter pick (`starterPick`) and tiered duplicate refunds (draw.ts).
+   */
+  version: "M3i-W30@4",
   model: "M3i-W30",
-  /** Per-match coins by mode (completed matches of signed-in players only). */
+  /**
+   * Per-match coins by mode (completed matches of signed-in players only). @4: `complete` is the fixed part; a
+   * completed match adds `scoreCoins` for the player's own server-computed score (D-563, SC-MIX12).
+   */
   match: {
-    random: { complete: 10, win: 3, draw: 2 },
-    friend: { complete: 10, win: 0, draw: 0 },
-    ai: { complete: 7, win: 2, draw: 0 },
+    random: { complete: 4, win: 3, draw: 2 },
+    friend: { complete: 4, win: 0, draw: 0 },
+    ai: { complete: 1, win: 2, draw: 0 },
   } satisfies Record<MatchKind, { complete: number; win: number; draw: number }>,
+  /**
+   * @4 score-linked part of a full-reward online match: 1 coin per `per` points of the player's own score, at most
+   * `max`. An opponent's forfeit (no final score) pays `forfeit` instead, so it pays what it paid before @4. Offline
+   * scores are client claims and never pay (D-331).
+   */
+  scoreCoins: { per: 20, max: 12, forfeit: 6 },
   daily: {
     /** 1st..10th rewarded match of the day: full reward (+ boosts). */
     fullMatches: 10,
     /** 11th..30th: a flat amount per match (win/draw bonuses and boosts do not apply). */
     reducedUntil: 30,
     reducedCoins: 3,
+    /** @4 (D-563): a completed match pays the reduced tier only with at least this score (score dumping). */
+    reducedMinScore: 60,
     /** Friend matches: at most this many rewarded per day (they still count toward the shared order). */
     friendRewarded: 10,
     /** Random matches against the same signed-in opponent: at most this many rewarded per day. */
@@ -81,7 +99,19 @@ export const ECONOMY = {
   },
   /** An opponent's forfeit still pays completion (no win bonus) once I have filled this many categories. */
   forfeitCompletionMinCategories: 6,
-  newUser: { coins: 200, gems: 20, boostDays: 7, boostPerMatch: 5 },
+  newUser: { coins: 500, gems: 20, boostDays: 7, boostPerMatch: 5 },
+  /** @4 (D-564): a member's first rewarded matches ever (achievement counter `match` below this length) pay these extra coins. */
+  firstMatches: [50, 50, 50] as readonly number[],
+  /**
+   * @4 (D-564) rest bonus for members: `perDay` coins for each day without play since the last play day (at most
+   * `maxDays`), added to the first rewarded match of the day. Never more than a player who played every day got.
+   */
+  restBonus: { perDay: 15, maxDays: 2 },
+  /**
+   * @4 (D-564) starter pick: once per member account (new and existing; never a guest wallet) one free item of these
+   * tiers and categories, chosen by the player (ledger `starter`).
+   */
+  starterPick: { tiers: ["common", "rare"] as readonly TierId[], categories: ["dice", "board"] as readonly string[] },
   quests: {
     /** Daily slots by position: easy, normal, hard, and (@3) a second normal slot. */
     dailySlots: [0, 1, 2, 1] as const,
@@ -101,7 +131,14 @@ export const ECONOMY = {
    * row — and the `matches`-th pays `completion` once (ledger `dmb:<day>`). Eligible: an online match that used
    * a daily position (not over a friend / same-opponent cap), or an offline match inside the offline daily cap.
    */
-  dailyMatchBonus: { matches: 5, online: 4, offline: 2, completion: 15 },
+  dailyMatchBonus: {
+    matches: 5,
+    /** @4 (D-564, L-FRONT): by position 1..5 of the day, front-loaded for players with 1–2 matches a day. */
+    online: [12, 8, 6, 4, 2] as readonly number[],
+    offline: [6, 4, 3, 2, 1] as readonly number[],
+    /** Paid with the 5th eligible match, by that match's kind. */
+    completion: { online: 5, offline: 10 },
+  },
   /**
    * ACHIEVE-2 (OWNER adopted BAL): the new achievements' list amounts (live formula, scale 1·1) are multiplied by
    * this when granted. The 38 live achievements keep their amounts.
@@ -224,19 +261,23 @@ export const TIERS: readonly { id: TierId; label: string }[] = [
 /** Default list prices per tier (an item may override). Special-tier prices are decided per item. */
 export const TIER_PRICES: Record<Exclude<TierId, "special">, { coins: number; gems: number }> = {
   basic: { coins: 0, gems: 0 },
-  common: { coins: 300, gems: 40 },
-  rare: { coins: 1000, gems: 120 },
-  epic: { coins: 3000, gems: 300 },
-  legendary: { coins: 10000, gems: 600 },
-  mythic: { coins: 25000, gems: 1200 },
+  // @4 (D-562 price R, D-565 GEM-15: gems = coins / 15, rounded to a clean number)
+  common: { coins: 250, gems: 15 },
+  rare: { coins: 700, gems: 45 },
+  epic: { coins: 1800, gems: 120 },
+  legendary: { coins: 4500, gems: 300 },
+  mythic: { coins: 11000, gems: 730 },
 };
-/** Upgrade cost in coins (always coins, also for items bought with gems): Lv1→2, Lv2→3 (ratio 1 : 0.5 : 1). */
+/**
+ * Upgrade cost in coins (always coins, also for items bought with gems): Lv1→2, Lv2→3. @4 (D-562, U-TIER): common and
+ * rare 30% / 60% of the tier price, epic 40% / 80%, legendary and mythic 50% / 100%.
+ */
 export const UPGRADE_COINS: Record<Exclude<TierId, "special" | "basic">, [number, number]> = {
-  common: [150, 300],
-  rare: [500, 1000],
-  epic: [1500, 3000],
-  legendary: [5000, 10000],
-  mythic: [12000, 25000],
+  common: [75, 150],
+  rare: [210, 420],
+  epic: [720, 1440],
+  legendary: [2250, 4500],
+  mythic: [5500, 11000],
 };
 export const MAX_LEVEL = 3;
 /** Equip slots: base and max per kind; the price of the n-th extra slot (coins or gems, buyer's choice). */

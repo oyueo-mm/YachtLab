@@ -154,8 +154,10 @@ describe("티켓·보상", () => {
     const snap = econ.snapshot(U, T0 + 200, 200);
     expect(snap.state.rewarded).toBe(0); // online order untouched
     const matchCoins = snap.ledger.filter((l) => l.id.startsWith("o:")).reduce((a, l) => a + l.coins, 0);
-    // OFF-O3: the difficulty win bonus is at most max(aiWin); the daily match bonus adds +2 to the first 5 (D-333)
-    expect(matchCoins).toBeLessThanOrEqual(OFFLINE.dailyCap * (OFFLINE.match.ai.complete + Math.max(...OFFLINE.aiWin)) + ECONOMY.dailyMatchBonus.matches * ECONOMY.dailyMatchBonus.offline);
+    // OFF-O3: the difficulty win bonus is at most max(aiWin); the daily match bonus adds its offline amounts to the first 5 (D-333, @4 front-loaded)
+    // and a member's first 3 matches ever carry the first-matches bonus (@4, D-564)
+    const sum = (a: readonly number[]) => a.reduce((x, y) => x + y, 0);
+    expect(matchCoins).toBeLessThanOrEqual(OFFLINE.dailyCap * (OFFLINE.match.ai.complete + Math.max(...OFFLINE.aiWin)) + sum(ECONOMY.dailyMatchBonus.offline) + sum(ECONOMY.firstMatches));
     // only play-count / play-day quests advance
     for (const quest of snap.state.daily) {
       const metricPlay = ["play", "days"].includes(QUESTS.find((d) => d.id === quest.id)?.metric ?? "");
