@@ -17,7 +17,7 @@ import type { OnlineEvent } from "../online/protocol";
 import { FirstTurnGuide, hasRecordedFirstScore, markFirstScoreRecorded } from "./Tutorial";
 import { beatDeviceScore, behindAfterNine, nearYacht, ScoreTotal } from "../ui/GameMoments";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Copy, Crown, Dices, Flag, LogOut, Play, RotateCcw, Share2, UserRound, Wifi, WifiOff, X } from "lucide-react";
+import { Copy, Crown, Dices, Eye, Flag, Home, LogOut, Play, RotateCcw, Share2, UserRound, Wifi, WifiOff, X } from "lucide-react";
 import type { Category, Game } from "../engine";
 import { useGameShortcuts } from "../ui/shortcuts";
 import { useBgmScene } from "../audio/useBgm";
@@ -36,7 +36,7 @@ import { useYachtReady } from "../yacht-moment";
 import { BonusChip, QuickPicks } from "../QuickPicks";
 import { playSfx } from "../sound";
 import { useSettings } from "../settings";
-import { OnlineConnection, flagSeat, forgetSeat, inviteLink, leaveSeat, savedSeat, seatState, watchLink, type ConnectionStatus } from "../online/client";
+import { OnlineConnection, flagSeat, forgetSeat, inviteLink, leaveSeat, savedSeat, seatState, setRoomInUrl, watchLink, type ConnectionStatus } from "../online/client";
 import { RESUME_LABEL, announceRoom, type ResumeKind } from "../online/resume";
 import type { OnlineAction } from "../online/protocol";
 import type { PlayerView } from "../online/server-engine";
@@ -96,8 +96,15 @@ function recordOnDevice(view: PlayerView, me: string) {
   });
 }
 
-export default function OnlineGame({ server, code, quickIntro = false, resuming, onEntered, entryTimeoutMs, onLeave, onProgress, onFinished }: { server: string; code: string; quickIntro?: boolean; /** ROOM-RECOVERY: entered by itself on start (what to say while connecting). */ resuming?: ResumeKind; onEntered?: () => void; entryTimeoutMs?: number; onFinished?: (matchId: string) => void; onLeave: (message?: string, destination?: "home") => void; onProgress?: (inProgress: boolean) => void }) {
-  const seat = useMemo(() => savedSeat(code), [code]);
+export default function OnlineGame({ server, code, watchKey, quickIntro = false, resuming, onEntered, entryTimeoutMs, onLeave, onProgress, onFinished }: { server: string; code: string; /** SPECTATE-2: a read-only spectator socket (watch link / public list) on the same match screen. */ watchKey?: string; quickIntro?: boolean; /** ROOM-RECOVERY: entered by itself on start (what to say while connecting). */ resuming?: ResumeKind; onEntered?: () => void; entryTimeoutMs?: number; onFinished?: (matchId: string) => void; onLeave: (message?: string, destination?: "home") => void; onProgress?: (inProgress: boolean) => void }) {
+  /**
+   * SPECTATE-2: spectating is this same screen with every match control removed — no seat, no dock, no roll
+   * button, no score options, no rematch/resign/room settings. The server ignores game messages from a
+   * spectator socket anyway (room.ts dispatch → SPECTATOR); hiding them here is presentation only.
+   */
+  const watching = watchKey !== undefined;
+  const seat = useMemo(() => (watching ? null : savedSeat(code)), [code, watching]);
+  const [watchers, setWatchers] = useState(0);
   const [view, setView] = useState<PlayerView | null>(null);
   const [status, setStatus] = useState<ConnectionStatus>("connecting");
   const [online, setOnline] = useState<string[]>([]);
@@ -154,7 +161,7 @@ export default function OnlineGame({ server, code, quickIntro = false, resuming,
   const [profileOf, setProfileOf] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!seat) {
+    if (!seat && !watching) {
       onLeave("이 브라우저에는 이 방의 참가 정보가 없어요. 초대 코드로 다시 입장해 주세요.");
       return;
     }
@@ -163,7 +170,7 @@ export default function OnlineGame({ server, code, quickIntro = false, resuming,
       () => onLeave("경기 연결을 확인하지 못했어요. 다시 연결할 수 있어요."),
       entryTimeoutMs,
     );
-    const c = new OnlineConnection(server, code, seat.token, {
+    const c = new OnlineConnection(server, code, seat ? seat.token : { watchKey: watchKey! }, {
       onView(next, live, hold) {
         const prev = viewRef.current;
         if (prev?.matchId !== next.matchId) reviewEvents.current.clear();
@@ -282,6 +289,7 @@ export default function OnlineGame({ server, code, quickIntro = false, resuming,
       },
       onSaid: chat.received,
       onSpectate: setSpectate,
+      onWatching: setWatchers,
       onMembers: setMembers,
       onLooks: setLooks,
       onKind: (_kind, ai) => setAiSeat(ai?.playerId ?? null),
@@ -307,6 +315,7 @@ export default function OnlineGame({ server, code, quickIntro = false, resuming,
         }
       },
       onFatal: (message, reason) => {
+        if (!seat) return onLeave(message);
         // ADDENDUM-3: "나가기" is being confirmed and the server already closed the seat: that IS the confirmation.
         if (leavingRef.current && reason === "left") {
           forgetSeat(code);
@@ -322,8 +331,8 @@ export default function OnlineGame({ server, code, quickIntro = false, resuming,
     conn.current = c;
     c.start();
     // ROOM-RECOVERY: entering the room clears "parked"; other tabs see this room is open here (no double auto-entry).
-    flagSeat(code, seat.token, { parked: false });
-    const silence = announceRoom(code);
+    if (seat) flagSeat(code, seat.token, { parked: false });
+    const silence = seat ? announceRoom(code) : () => {};
     return () => {
       window.clearTimeout(entryTimeout);
       silence();
@@ -332,7 +341,7 @@ export default function OnlineGame({ server, code, quickIntro = false, resuming,
       // closed tab never gets here: that is a disconnect, and the request waits for me (the server starts nothing
       // until I am back).
       const last = viewRef.current;
-      if (!leavingRef.current && last?.status === "finished" && last.you) {
+      if (seat && !leavingRef.current && last?.status === "finished" && last.you) {
         if (rematchRef.current?.requests.includes(last.you.playerId)) c.rematch("cancel", last.matchId);
         flagSeat(code, seat.token, { parked: true });
       }
@@ -341,7 +350,7 @@ export default function OnlineGame({ server, code, quickIntro = false, resuming,
       clearScoreFx(); // leaving: no moment (or its timer) outlives the game screen
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [server, code]);
+  }, [server, code, watchKey]);
 
   useEffect(() => {
     if (!yachtFx) return;
@@ -397,6 +406,21 @@ export default function OnlineGame({ server, code, quickIntro = false, resuming,
   const boardRef = useRef<HTMLElement | null>(null);
   const nameMap = Object.fromEntries(players.map((p) => [p.playerId, p.name]));
   const say = (id: string) => conn.current?.say(id) ?? false;
+  /** SPECTATE-2: leaving a watched match drops the watch link from the address (a reload must not re-enter). */
+  const leaveWatch = () => {
+    setRoomInUrl(null);
+    const url = new URL(location.href);
+    url.searchParams.delete("watch");
+    url.searchParams.delete("k");
+    history.replaceState(history.state, "", url.toString());
+    onLeave();
+  };
+  /** The header chip: the room code for seats, "관전 중 · N명" for spectators (who never learn the invite code). */
+  const roomChip = watching ? (
+    <span className="online-code-chip watch-chip">
+      <Eye size={14} /> 관전 중{watchers > 0 ? ` · ${watchers}명` : ""}
+    </span>
+  ) : undefined;
   // BUG-CHAT-EQUIP: equipping in the inventory while this room stays open (background match) reaches the room
   // without a reconnect — the server re-reads the account's loadout and sends the new look to everyone.
   const ownWorn = useOwnLook();
@@ -490,7 +514,10 @@ export default function OnlineGame({ server, code, quickIntro = false, resuming,
   // first = shared win, any other place = the calm "finished" sound).
   const myRank = view?.standings?.find((x) => x.playerId === me?.playerId)?.rank;
   const soundOutcome = !finished ? null : players.length > 2 ? (myRank === 1 ? (winners.length > 1 ? "winShared" : "win") : "lose") : outcome;
-  const celebration = useGameSounds(players.length > 2 ? [players[meIndex]?.card ?? {}] : game.cards, finished, soundOutcome, syncKey);
+  // Spectators (SPECTATE-2) hear every record on a sequential table, like the dice they watch; a simultaneous
+  // round has no shared dice, so it stays quiet there.
+  const soundCards = watching ? (view?.mode === "simultaneous" ? [] : players.map((p) => p.card)) : players.length > 2 ? [players[meIndex]?.card ?? {}] : game.cards;
+  const celebration = useGameSounds(soundCards, finished, soundOutcome, syncKey);
   // H-A3-1: after a seated player's match ends, re-read the account (wallet, quests, records) once the server
   // receipt settles, so a rematch in the same room shows the server's balance without going home.
   useAccountRefreshAfterMatch(server, view?.matchId ?? null, finished && !!me);
@@ -505,11 +532,11 @@ export default function OnlineGame({ server, code, quickIntro = false, resuming,
   const zeroToast = <ZeroScoreToast notice={zeroNotice} onDone={clearZero} />;
 
 
-  if (!seat) return null;
+  if (!seat && !watching) return null;
   if (!view)
     return (
       <p className="online-connecting" role="status">
-        <BrandMark /> {status === "reconnecting" ? "서버에 다시 연결하는 중이에요…" : resuming ? RESUME_LABEL[resuming] : "방에 연결하는 중이에요…"}
+        <BrandMark /> {status === "reconnecting" ? "서버에 다시 연결하는 중이에요…" : resuming ? RESUME_LABEL[resuming] : watching ? "경기에 연결하는 중이에요…" : "방에 연결하는 중이에요…"}
       </p>
     );
 
@@ -531,6 +558,15 @@ export default function OnlineGame({ server, code, quickIntro = false, resuming,
       <p className="online-banner watching" role="status" data-lobby-watch>
         이번 경기는 관전 중이에요. {view.status === "finished" ? (isRoomHost ? "‘대기실로 모으기’를 누르면 모두 다음 경기의 참가·관전을 다시 골라요." : "방장이 대기실로 모으면 다음 경기에 참가할 수 있어요.") : "점수와 보상은 참가자에게만 기록돼요."}
       </p>
+    ) : watching ? (
+      (() => {
+        const gone = view.status === "playing" ? players.filter((p) => p.playerId !== aiSeat && !online.includes(p.playerId)) : [];
+        return gone.length ? (
+          <p className="online-banner" role="status">
+            <WifiOff size={15} /> {gone.map((p) => p.name).join(", ")} 님의 연결이 끊어졌어요. 다시 들어오면 이어서 진행돼요.
+          </p>
+        ) : null;
+      })()
     ) : opponent && view.status === "playing" && !online.includes(opponent.playerId) ? (
       <p className="online-banner" role="status">
         <WifiOff size={15} /> {opponent.name} 님의 연결이 끊어졌어요. 다시 들어오면 이어서 진행돼요.
@@ -538,6 +574,22 @@ export default function OnlineGame({ server, code, quickIntro = false, resuming,
     ) : null;
 
   /* ---------------------------------------------------------------- lobby ---------------------------------------------------------------- */
+  if (view.status === "lobby" && watching)
+    return (
+      <section className="setup online-entry" aria-labelledby="watch-title">
+        <div className="setup-head">
+          <h1 id="watch-title">관전</h1>
+        </div>
+        <div className="setup-body">
+          <p className="watch-turn" role="status">
+            <Eye size={14} /> 관전 중{watchers > 0 ? ` · ${watchers}명` : ""} · 경기가 곧 시작돼요
+          </p>
+          <button type="button" className="primary" onClick={leaveWatch}>
+            <Home size={15} /> 관전 종료
+          </button>
+        </div>
+      </section>
+    );
   if (view.status === "lobby") {
     const link = inviteLink(code);
     const canShare = typeof navigator.share === "function";
@@ -644,8 +696,10 @@ export default function OnlineGame({ server, code, quickIntro = false, resuming,
     );
   }
 
-  const reviewSource = view.status === "finished" && view.players.length === 2 && view.you
-    ? fromOnline(view, [...reviewEvents.current.values()], looks) : undefined;
+  // SPECTATE-2: spectators (no seat) review the same public event log with the same ReviewPage, neutrally
+  // (both players by name). Only after the match ends; analysis runs on this device (no server cost).
+  const reviewSource = view.status === "finished" && view.players.length === 2 && (view.you || watching)
+    ? fromOnline(view, [...reviewEvents.current.values()], looks, !view.you) : undefined;
   const reviewButton = reviewSource && typeof reviewSource !== "string"
     ? <ReviewLauncher source={() => reviewSource} /> : undefined;
   /**
@@ -674,7 +728,13 @@ export default function OnlineGame({ server, code, quickIntro = false, resuming,
     if (held) flagSeat(code, held.token, { leaving: true, parked: true });
     onLeave("방 나가기를 서버에서 확인하지 못했어요. 연결되면 자동으로 다시 정리할게요.", "home");
   };
-  const toolGroups = (
+  const toolGroups = watching ? (
+    <div className="online-tool-group online-room-tools">
+      <button type="button" className="text-button" onClick={leaveWatch}>
+        <Home size={15} /> 나가기
+      </button>
+    </div>
+  ) : (
     <>
             {/* Room settings (chat and emotes are in the bar under the board). */}
             <div className="online-tool-group online-room-tools">
@@ -721,13 +781,15 @@ export default function OnlineGame({ server, code, quickIntro = false, resuming,
           social={
             <>
               {feed}
-              {dock}
+              {!watching && dock}
             </>
           }
+          spectator={watching}
+          chip={roomChip}
           status={status}
           review={reviewButton}
           reward={finished && me && <MatchRewardSummary key={view.matchId} server={server} matchId={view.matchId} />}
-          result={finished ? resultFromOnline(view, [...reviewEvents.current.values()], me?.playerId ?? null) : undefined}
+          result={finished ? resultFromOnline(view, [...reviewEvents.current.values()], me?.playerId ?? null, watching ? { spectator: true } : {}) : undefined}
           visible={screenVisible}
           effect={winnerFxLook && winnerFxItem ? <FxBurst fx={winnerFxLook} level={winnerFxItem.fxLv} seed={view.matchId} /> : undefined}
           effectSound={!!winnerFxItem && winnerFxItem.fxLv >= 3}
@@ -740,7 +802,7 @@ export default function OnlineGame({ server, code, quickIntro = false, resuming,
           can={can}
           canRoll={canRoll}
           remaining={remaining}
-          showGuide={showGuide && status === "online" && !rolling}
+          showGuide={!watching && showGuide && status === "online" && !rolling}
           milestones={milestones}
           celebration={celebration}
           error={<ErrorMessage message={error} />}
@@ -752,7 +814,7 @@ export default function OnlineGame({ server, code, quickIntro = false, resuming,
           selectedScore={keys.picked}
           onSelectScore={keys.setPicked}
           onRematch={(op) => conn.current?.rematch(op, view.matchId)}
-          onHome={leaveFinishedMatch}
+          onHome={watching ? leaveWatch : leaveFinishedMatch}
         />
         <ConfirmDialog
           open={!!confirm}
@@ -773,11 +835,13 @@ export default function OnlineGame({ server, code, quickIntro = false, resuming,
       <div className="game-grid online-game table-v4">
         <div className="game-left">
           <div className="game-tools online-tools">
-            <span className="online-code-chip">
-              {status === "online" ? <Wifi size={14} /> : <WifiOff size={14} />} 방 {code}
-            </span>
+            {roomChip ?? (
+              <span className="online-code-chip">
+                {status === "online" ? <Wifi size={14} /> : <WifiOff size={14} />} 방 {code}
+              </span>
+            )}
             {toolGroups}
-            {finished && opponent && members[opponent.playerId] && (
+            {!watching && finished && opponent && members[opponent.playerId] && (
               <button type="button" className="text-button" onClick={() => setProfileOf(opponent.playerId)}>
                 <UserRound size={15} /> {opponent.name} 님 프로필
               </button>
@@ -814,10 +878,10 @@ export default function OnlineGame({ server, code, quickIntro = false, resuming,
               online={online}
               aiSeat={aiSeat}
               feed={(id) => <TableFeed chat={chat} names={nameMap} looks={looks} me={me?.playerId ?? null} from={id} />}
-              onProfile={setProfileOf}
+              onProfile={watching ? undefined : setProfileOf}
             />
             {banner && <div className="board-banner">{banner}</div>}
-            <div className="table-chat board-dock">{dock}</div>
+            {!watching && <div className="table-chat board-dock">{dock}</div>}
             <div className="board-top">
               <span className="turn-indicator">
                 <i />
@@ -829,6 +893,15 @@ export default function OnlineGame({ server, code, quickIntro = false, resuming,
             </div>
             {/* The dice show the theme of the player whose turn it is — the same on both screens. */}
             <DiceArea state={game} colors={diceLookOf(looks[diceOwner], diceOwner === me?.playerId || settings.opponentFx)} material={diceMaterialOf(looks[diceOwner])} interactive={can && rolls > 0 && rolls < 3} animate rollEvent={rollEvent} onToggle={toggle} holdOrder={rolls > 0 ? keep : []} />
+            {watching ? (
+              <div className="roll-area">
+                {/* SPECTATE-2: the roll button's place shows whose turn it is — nothing to press. */}
+                <p className="watch-turn" role="status">
+                  {finished ? "경기가 끝났어요" : `${players[turnIndex]?.name ?? ""} 님의 차례 · 굴림 ${rolls}/3`}
+                </p>
+                <p className="online-turn-line">{remaining !== null && <span className="turn-timer">남은 시간 {clock(remaining)}</span>}</p>
+              </div>
+            ) : (
             <div className="roll-area">
               <button className={"primary roll-button" + (myTurn ? "" : " waiting")} disabled={!canRoll} onClick={roll}>
                 <Dices size={20} />
@@ -842,6 +915,7 @@ export default function OnlineGame({ server, code, quickIntro = false, resuming,
               </p>
               <QuickPicks values={game.dice.map((d) => d.value)} card={players[meIndex]?.card ?? {}} rolls={rolls} canScore={can} onScore={record} />
             </div>
+            )}
             {finished && (
               // UI-1: the online 1:1 result uses the shared A3 result panel (same layout as AI / local / solo).
               // Rewards stay with MatchRewardSummary (server receipt only); nothing is shown before it settles.
@@ -852,7 +926,7 @@ export default function OnlineGame({ server, code, quickIntro = false, resuming,
                 sound={me ? "accent" : "off"}
                 effect={winnerFxLook && winnerFxItem ? <FxBurst fx={winnerFxLook} level={winnerFxItem.fxLv} seed={view.matchId} /> : undefined}
                 effectSound={!!winnerFxItem && winnerFxItem.fxLv >= 3}
-                actions={!me ? { onHome: leaveFinishedMatch, homeLabel: "나가기" } : {
+                actions={watching ? { reviewSlot: reviewButton ?? <ReviewUnavailable reason={typeof reviewSource === "string" ? reviewSource : undefined} />, onHome: leaveWatch, homeLabel: "관전 종료" } : !me ? { onHome: leaveFinishedMatch, homeLabel: "나가기" } : {
                   rematchSlot: <RematchControls rematch={rematch} me={me?.playerId ?? ""} opponentName={opponent?.name ?? "상대"} opponentOnline={!opponent || online.includes(opponent.playerId)} onOp={(op) => conn.current?.rematch(op, view.matchId)} />,
                   reviewSlot: reviewButton ?? <ReviewUnavailable />,
                   shareSlot: me && opponent ? <ShareResultButton facts={{
@@ -864,7 +938,11 @@ export default function OnlineGame({ server, code, quickIntro = false, resuming,
                   onHome: leaveFinishedMatch,
                   homeLabel: "나가기",
                 }}>
-                <p className="online-final" aria-label="최종 점수 (나 : 상대)">{players[meIndex]?.total ?? 0} : {opponent?.total ?? 0}</p>
+                {!watching ? (
+                  <p className="online-final" aria-label="최종 점수 (나 : 상대)">{players[meIndex]?.total ?? 0} : {opponent?.total ?? 0}</p>
+                ) : series && series.games > 1 ? (
+                  <p className="online-series">이 방에서 {series.games}경기째예요. 재대결이 시작되면 이어서 볼 수 있어요.</p>
+                ) : null}
                 {series && series.games > 1 && me && opponent && (
                   <p className="online-series">
                     이 방 전적 {series.wins[me.playerId] ?? 0}승 {series.wins[opponent.playerId] ?? 0}패{series.draws ? ` ${series.draws}무` : ""}
@@ -882,7 +960,7 @@ export default function OnlineGame({ server, code, quickIntro = false, resuming,
           )}
           <ErrorMessage message={error} />
         </div>
-        <Scoreboard state={game} labels={scoreLabels} tones={[toneOf(0, meIndex === 0 && !!me, meIndex), toneOf(1, meIndex === 1 && !!me, meIndex)]} order={me ? [meIndex, (1 - meIndex) as 0 | 1] : undefined} round={game.round} selectPlayer={meIndex} select={can ? record : undefined}
+        <Scoreboard state={game} labels={scoreLabels} tones={me ? [toneOf(0, meIndex === 0, meIndex), toneOf(1, meIndex === 1, meIndex)] : ["me", "opp"]} order={me ? [meIndex, (1 - meIndex) as 0 | 1] : undefined} round={game.round} selectPlayer={meIndex} select={can ? record : undefined}
           selected={keys.picked} onConfirm={keys.picked ? () => record(keys.picked!) : undefined} onClear={() => keys.setPicked(null)} />
       </div>
       {profileSeat && (

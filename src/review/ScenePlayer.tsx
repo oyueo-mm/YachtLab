@@ -194,7 +194,7 @@ export function ScenePlayer({ match, seats, byIndex, actions, mode, waiting, sta
       <div className="review-dice-line">{game.dice.map((die) => <DieIcon key={die.id} value={die.value} />)}</div>
     </> : <div className="review-scene-body" data-review-anchor="choices">
       <div className={"review-choices" + (same ? " same" : "")}>
-        <ChoiceCard label={same ? "내 선택 · AI 추천" : "내 선택"} kind="actual" choice={step.action} position={step.before}
+        <ChoiceCard label={(match.me === undefined && !solo ? "실제 선택" : "내 선택") + (same ? " · AI 추천" : "")} kind="actual" choice={step.action} position={step.before}
           after={step.afterRoll} value={detail && evaluation?.state === "assessed" ? evaluation.actualValue : undefined} solo={solo} same={same} />
         {!same && (recommendation ? <ChoiceCard label="AI 추천" kind="suggested" choice={recommendation} position={step.before}
           value={detail && evaluation?.state === "assessed" ? evaluation.bestValue : undefined} solo={solo} />

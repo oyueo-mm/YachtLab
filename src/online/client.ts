@@ -738,6 +738,9 @@ export class OnlineConnection {
       case "error":
         this.events.onNotice?.(msg.code, msg.message, { id: msg.id, retryMs: msg.retryMs });
         return;
+      case "watchers":
+        this.events.onWatching?.(msg.spectators);
+        return;
       default:
         return;
     }

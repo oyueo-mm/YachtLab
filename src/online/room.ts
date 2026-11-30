@@ -1044,6 +1044,12 @@ export class OnlineRoom {
 
   private broadcastSpectate() {
     for (const c of this.connections) if (c.playerId) c.send({ t: "spectate", spectate: this.spectateFor(c.playerId) });
+    // SPECTATE-2: spectators see the same live count as the players (only the number — never a key).
+    const watchers = this.spectators();
+    if (watchers.length) {
+      const msg = { t: "watchers", spectators: watchers.length } as const;
+      for (const c of watchers) c.send(msg);
+    }
   }
 
   /** Close spectator sockets that are no longer allowed (range narrowed, key replaced). */

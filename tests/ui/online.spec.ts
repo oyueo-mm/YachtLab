@@ -310,6 +310,19 @@ for (const kind of ["node", "workers"] as const) {
         await expect(w.locator(".roll-button")).toHaveCount(0);
         await expect(w.locator(".score-option")).toHaveCount(0);
         await expect(w.getByRole("button", { name: "채팅·이모티콘" })).toHaveCount(0);
+        await expect(w.getByRole("button", { name: "기권" })).toHaveCount(0);
+        // SPECTATE-2: the players' own table — seat chips on the board (names, turn), not a separate layout
+        await expect(w.locator(".table-v4 .game-board .seat-bar .seat-chip")).toHaveCount(2);
+        await expect(w.locator(".seat-chip.selected")).toHaveCount(1);
+        // a player's emote shows under that player's chip on the board, below the app header
+        await a.getByRole("button", { name: "채팅·이모티콘" }).click();
+        await a.getByRole("group", { name: "이모티콘 보내기" }).getByRole("button").first().click();
+        const bubble = w.locator(".game-board .seat-chip .table-feed .feed-msg").first();
+        await expect(bubble).toBeVisible();
+        const header = await w.locator("header.shell-top").boundingBox();
+        const bubbleBox = await bubble.boundingBox();
+        if (header && bubbleBox) expect(bubbleBox.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
+        await a.keyboard.press("Escape");
         await a.locator(".roll-button").click();
         await expect(w.locator(".board-top b")).toHaveText("1");
         const dice = async (p: Page) => p.locator(".die-button").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")!.split(", ")[1]).sort());
@@ -355,6 +368,15 @@ for (const kind of ["node", "workers"] as const) {
         }
         for (const p of [a, b]) await expect(p.locator(".a3-result")).toBeVisible();
         await expect(w.locator(".a3-result")).toBeVisible();
+        // SPECTATE-2: the spectator gets the same result panel with the same game review (neutral: both names),
+        // and nothing of the players' own (rewards, rematch, share)
+        await expect(w.getByRole("button", { name: "관전 종료" })).toBeVisible();
+        await expect(w.getByRole("button", { name: /재대결|한 번 더 플레이|공유/ })).toHaveCount(0);
+        await w.getByRole("button", { name: "게임 리뷰" }).click();
+        const review = w.getByRole("dialog", { name: "게임 리뷰" });
+        await expect(review).toBeVisible({ timeout: 20_000 });
+        for (const name of ["민수", "지민"]) await expect(review).toContainText(name);
+        await w.keyboard.press("Escape");
         const records = (p: Page) => p.evaluate(() => JSON.parse(localStorage.getItem("yachtlab.records.v1") ?? "[]") as { recordId: string; mode: string; verification: string; score: number }[]);
         const first = await records(a);
         expect(first).toHaveLength(1);

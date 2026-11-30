@@ -509,7 +509,9 @@ test.describe("online (local Worker): A3 results for 3+ players and spectators",
       await expect(seen.locator("h2")).toHaveText("결과방장 승리");
       await expect(seen.getByRole("listitem")).toHaveCount(3);
       await expect(seen.locator("li.you")).toHaveCount(0);
-      for (const name of [/한 번 더 플레이|재대결/, /리뷰/, /결과 공유/, /친구 추가/]) await expect(seen.getByRole("button", { name })).toHaveCount(0);
+      for (const name of [/한 번 더 플레이|재대결/, /결과 공유/, /친구 추가/]) await expect(seen.getByRole("button", { name })).toHaveCount(0);
+      // SPECTATE-2: the same review slot as the players — 3+ players have no review yet, said plainly
+      await expect(seen.getByRole("button", { name: /리뷰 기록 없음 · 다인전 게임 리뷰는 아직 지원하지 않아요/ })).toBeDisabled();
       await expect(seen.getByText(/코인|보석|보상/)).toHaveCount(0);
       await expect(seen.getByRole("button", { name: "관전 종료" })).toBeVisible();
       await shot(watcher, "after-result-multi3-spectator");

@@ -6,8 +6,13 @@ import type { Position, ReviewMatch, Situation } from "./model";
 
 export const missingOnlineReview = "이 경기에는 양쪽의 전체 굴림과 점수 기록이 저장되지 않았어요.";
 
-export function fromOnline(view: PlayerView, history: readonly OnlineEvent[], looks?: Record<string, PublicLook>, includeRollContext = false): ReviewMatch | string {
-  if (view.status !== "finished" || !view.you) return "완료한 본인 경기에서 리뷰할 수 있어요.";
+/**
+ * `observer` (SPECTATE-2): a spectator's review of the same public event log — no seat is "mine", so the
+ * match has no `me` and the review names both players (the same neutral view as an AI-vs-AI replay).
+ */
+export function fromOnline(view: PlayerView, history: readonly OnlineEvent[], looks?: Record<string, PublicLook>, includeRollContext = false, observer = false): ReviewMatch | string {
+  if (view.status !== "finished") return "경기가 끝나면 리뷰할 수 있어요.";
+  if (!view.you && !observer) return "완료한 본인 경기에서 리뷰할 수 있어요.";
   if (view.players.length !== 2) return "1:1 경기를 분석할 수 있어요.";
   const ordered = [...history].sort((a, b) => a.seq - b.seq);
   if (ordered[0]?.type !== "matchCreated" || ordered.at(-1)?.type !== "matchFinished" ||
@@ -70,5 +75,5 @@ export function fromOnline(view: PlayerView, history: readonly OnlineEvent[], lo
   if (!steps.length && !unpairedFirstRolls.length) return "분석할 확정 행동이 없어요.";
   return { id: view.matchId, players: [view.players[0].name, view.players[1].name], scores: [view.players[0].total, view.players[1].total],
     ...(looks ? { looks: [looks[playerIds[0]], looks[playerIds[1]]] } : {}), winners: view.winners.map((winner) => winner === playerIds[0] ? 0 : 1),
-    me: view.you.playerId === playerIds[0] ? 0 : 1, steps, ...(unpairedFirstRolls.length ? { unpairedFirstRolls } : {}) };
+    ...(view.you ? { me: view.you.playerId === playerIds[0] ? 0 as const : 1 as const } : {}), steps, ...(unpairedFirstRolls.length ? { unpairedFirstRolls } : {}) };
 }
