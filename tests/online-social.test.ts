@@ -287,6 +287,11 @@ describe("실시간 관전 (읽기 전용)", () => {
     expect(text).not.toContain("ABCDEF");
     expect(text).not.toContain('"by"'); // no command ids of the players
     expect(a.last("spectate")!.spectate.spectators).toBe(1);
+    // SPECTATE-2: a second spectator — the first one's count follows (number only, no key)
+    const w2 = await watcher(room, state.key!);
+    expect(w2.last("watching")!.spectators).toBe(2);
+    expect(w.last("watchers")).toEqual({ t: "watchers", spectators: 2 });
+    expect(a.last("spectate")!.spectate.spectators).toBe(2);
     // live updates: roll + hold order
     await cmd(a, { type: "roll", keep: [] });
     expect(w.last("view")!.view.turn!.rolls).toBe(1);
