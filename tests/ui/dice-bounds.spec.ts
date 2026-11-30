@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { SEEDS, fixSeed, withMotion } from "./helpers";
+import { SEEDS, fixSeed, scoreCategory, withMotion } from "./helpers";
 import { returningVisitorState } from "./visitor";
 
 /**
@@ -13,6 +13,8 @@ const bounds = (page: Page) => page.evaluate(() => (window as unknown as { __yac
 const landedAt = (page: Page) => page.evaluate(() => (window as unknown as { __yachtlabDice?: { last?: { endedAt?: number } } }).__yachtlabDice?.last?.endedAt ?? 0);
 
 async function expectInside(page: Page, what: string) {
+  // dice in flight are in transit: the bounds are for dice at rest
+  await expect.poll(async () => (await table(page)).some((d) => d.flying), { timeout: 10_000, message: `${what}: 굴림이 끝나야 한다` }).toBe(false);
   const b = await bounds(page);
   const dice = await table(page);
   expect(b, what).not.toBeNull();
@@ -26,15 +28,17 @@ async function expectInside(page: Page, what: string) {
   }
 }
 
-for (const [from, to] of [
-  [915, 780],
-  [915, 700],
-  [780, 640],
+// Getting taller in flight is the harmful direction (the tray is simulated for a wide table, then shrinks);
+// each pair throws six times in three turns, alternating, so both directions and several landings are checked.
+for (const [low, high] of [
+  [780, 915],
+  [700, 915],
+  [640, 780],
 ] as const)
-  test(`폰 화면 높이가 ${from}→${to} px로 변해도(주소창·키보드) 던지는 중이든 멈춘 뒤든 주사위는 판 안에 있다`, async ({ browser }, info) => {
+  test(`폰 화면 높이가 ${low}↔${high} px로 던지는 중에 바뀌어도(주소창·키보드) 멈춘 뒤 주사위는 판 안에 있다`, async ({ browser }, info) => {
     test.skip(info.project.name === "mobile", "PC 프로젝트에서 폰 크기로 확인");
-    test.setTimeout(60_000);
-    const ctx = await browser.newContext({ viewport: { width: 412, height: from }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, baseURL: "http://127.0.0.1:5173/YachtLab/", storageState: returningVisitorState() });
+    test.setTimeout(90_000);
+    const ctx = await browser.newContext({ viewport: { width: 412, height: high }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, baseURL: "http://127.0.0.1:5173/YachtLab/", storageState: returningVisitorState() });
     const page = await ctx.newPage();
     try {
       await fixSeed(page, SEEDS.large);
@@ -42,14 +46,18 @@ for (const [from, to] of [
       await page.goto("#play");
       await expect(page.locator(".physical-dice[data-ready=true]")).toBeVisible({ timeout: 20_000 });
       const roll = page.getByRole("button", { name: /주사위 굴리기|다시 굴리기/ });
-      for (let k = 0; k < 2; k++) {
+      let height: number = high;
+      for (let k = 0; k < 6; k++) {
         const before = await landedAt(page);
+        await expect(roll).toBeEnabled({ timeout: 10_000 });
         await roll.click();
         await page.waitForTimeout(250); // in flight
-        await page.setViewportSize({ width: 412, height: k === 0 ? to : from });
+        height = height === high ? low : high;
+        await page.setViewportSize({ width: 412, height });
         await expect.poll(() => landedAt(page), { timeout: 15_000 }).not.toBe(before);
         await page.waitForTimeout(400);
-        await expectInside(page, `굴림 ${k + 1} 뒤`);
+        await expectInside(page, `굴림 ${k + 1} 뒤(${height}px)`);
+        if (k % 2 === 1) await scoreCategory(page); // two throws per turn, then a new turn
       }
     } finally {
       await ctx.close();

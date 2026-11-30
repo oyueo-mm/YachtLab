@@ -126,8 +126,11 @@ export function PhysicalDice({
         h = el.clientHeight;
       // A short table (a phone with little room left under the score sheet) gets smaller dice, never none:
       // refusing to measure left the table unready and the roll button locked until the load timeout.
+      // Dice keep a 34 px touch target whenever a tray of about 3 die edges fits; only a table shorter than
+      // that (~150 px) shrinks them, down to 22 px.
       if (w < 120 || h < 72) return;
-      const size = Math.floor(Math.max(22, Math.min(112, w / 6.2, h / (MIN_TRAY + HOLD_UNITS))));
+      const minSize = Math.min(34, Math.max(22, Math.floor(h / (3 + HOLD_UNITS))));
+      const size = Math.floor(Math.max(minSize, Math.min(112, w / 6.2, h / (MIN_TRAY + HOLD_UNITS))));
       setDims({ w, h, size, W: w / size, trayH: h / size - HOLD_UNITS });
     };
     measure();
