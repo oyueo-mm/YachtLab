@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { completeSignIn, session, signInAvailable, startSignIn } from "./admin-auth";
 import { PasskeyMissing, adminApi, adminPasskeyEnroll, adminPasskeySignIn, adminSession, adminSignIn, adminSignOut, passkeySupported, takeReauthResult, type AdminSession } from "./admin-client";
-import { CtxContext, type Ctx, type StepUpPending } from "./core";
+import { CtxContext, STEP_UP_RESUME_MS, type Ctx, type StepUpPending } from "./core";
 import { Shell, type Counts } from "./shell/Shell";
 import { menuById, parseRoute, visibleMenus, type Menu } from "./shell/nav";
 import { Button, Callout, Field, TextInput, ToastProvider } from "./ui/components";
@@ -200,7 +200,7 @@ function Signed({ server, admin, setAdmin }: { server: string; admin: AdminSessi
   // a waiting "continue after passkey" expires after 10 minutes (the operator presses the action again instead)
   useEffect(() => {
     if (!stepUp) return;
-    const t = setTimeout(() => stepUp.cancel(), Math.max(0, stepUp.id + 10 * 60_000 - Date.now()));
+    const t = setTimeout(() => stepUp.cancel(), Math.max(0, stepUp.id + STEP_UP_RESUME_MS - Date.now()));
     return () => clearTimeout(t);
   }, [stepUp]);
   const lost = useCallback(() => setAdmin(null), [setAdmin]);

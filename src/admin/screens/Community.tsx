@@ -257,7 +257,7 @@ function AppealDetail({ ctx, a, onClose, onDone }: { ctx: Ctx; a: Appeal; onClos
   const zone = useZone();
   const [answer, setAnswer] = useState(a.answer ?? "");
   const [ask, setAsk] = useState<"accepted" | "rejected" | null>(null);
-  const act = useAdminAction({ answer, ask });
+  const act = useAdminAction({ id: a.id, answer, ask });
   const write = ctx.admin.permissions.includes("reports.write");
   const canLift = ctx.admin.permissions.includes("sanctions.write");
   const final = a.status === "accepted" || a.status === "rejected";

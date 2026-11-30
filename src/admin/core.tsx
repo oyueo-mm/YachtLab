@@ -50,6 +50,8 @@ export function useCtx(): Ctx {
 
 /** Server codes that mean "prove the passkey again, then the same request may succeed". */
 export const STEP_UP_CODES = new Set(["REAUTH_REQUIRED", "REAUTH_AFTER_DRAFT"]);
+/** How long a "패스키 확인 후 계속" notice stays usable. */
+export const STEP_UP_RESUME_MS = 10 * 60_000;
 
 export type Load<T> = { data: T | null; error: string; loading: boolean; at: number | null; reload(): void };
 /** GET loader: no polling; reload() on demand. Keeps the last data while reloading (no flash). */
@@ -192,6 +194,8 @@ export function useAdminAction(watch?: unknown) {
           // runs from the operator's click on 계속: one passkey check, then the same request once (or nothing)
           resume: async () => {
             if (pendingId.current !== id || lock.current) return;
+            // same limit as the console's timer, checked here too (a sleeping tab can wake before the timer fires)
+            if (Date.now() - id > STEP_UP_RESUME_MS) { clear(); if (mounted.current) setMsg("⚠ 패스키 확인 안내가 만료되어 실행하지 않았어요. 작업 버튼을 다시 눌러 주세요."); return; }
             lock.current = true;
             if (mounted.current) { setBusy(true); setMsg(""); }
             try {
