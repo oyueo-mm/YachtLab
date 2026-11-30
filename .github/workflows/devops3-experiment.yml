@@ -1,0 +1,86 @@
+name: DEVOPS-3 CI experiment (research branch only)
+# Temporary research workflow (DEVOPS-3). Runs only on pushes to the research branch, never on main or PRs.
+# Compares shard strategies and worker counts on the same commit. Removed before the branch is proposed.
+on:
+  push:
+    branches: [claude/project-thread-fuxk5i]
+    paths: [.github/workflows/devops3-experiment.yml]
+permissions:
+  contents: read
+concurrency:
+  group: devops3-experiment
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with: { name: dist-exp, path: dist, retention-days: 1 }
+  run:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      # Four runners at a time so the experiment never takes the free plan's concurrent-job slots from PR CI.
+      max-parallel: 4
+      matrix:
+        include:
+          - { cfg: count4-w2, n: 4, i: 1, w: 2, how: count }
+          - { cfg: count4-w2, n: 4, i: 2, w: 2, how: count }
+          - { cfg: count4-w2, n: 4, i: 3, w: 2, how: count }
+          - { cfg: count4-w2, n: 4, i: 4, w: 2, how: count }
+          - { cfg: bal4-w2, n: 4, i: 1, w: 2, how: bal }
+          - { cfg: bal4-w2, n: 4, i: 2, w: 2, how: bal }
+          - { cfg: bal4-w2, n: 4, i: 3, w: 2, how: bal }
+          - { cfg: bal4-w2, n: 4, i: 4, w: 2, how: bal }
+          - { cfg: bal4-w3, n: 4, i: 1, w: 3, how: bal }
+          - { cfg: bal4-w3, n: 4, i: 2, w: 3, how: bal }
+          - { cfg: bal4-w3, n: 4, i: 3, w: 3, how: bal }
+          - { cfg: bal4-w3, n: 4, i: 4, w: 3, how: bal }
+          - { cfg: bal6-w2, n: 6, i: 1, w: 2, how: bal }
+          - { cfg: bal6-w2, n: 6, i: 2, w: 2, how: bal }
+          - { cfg: bal6-w2, n: 6, i: 3, w: 2, how: bal }
+          - { cfg: bal6-w2, n: 6, i: 4, w: 2, how: bal }
+          - { cfg: bal6-w2, n: 6, i: 5, w: 2, how: bal }
+          - { cfg: bal6-w2, n: 6, i: 6, w: 2, how: bal }
+          - { cfg: bal8-w2, n: 8, i: 1, w: 2, how: bal }
+          - { cfg: bal8-w2, n: 8, i: 2, w: 2, how: bal }
+          - { cfg: bal8-w2, n: 8, i: 3, w: 2, how: bal }
+          - { cfg: bal8-w2, n: 8, i: 4, w: 2, how: bal }
+          - { cfg: bal8-w2, n: 8, i: 5, w: 2, how: bal }
+          - { cfg: bal8-w2, n: 8, i: 6, w: 2, how: bal }
+          - { cfg: bal8-w2, n: 8, i: 7, w: 2, how: bal }
+          - { cfg: bal8-w2, n: 8, i: 8, w: 2, how: bal }
+          - { cfg: bal4-w4, n: 4, i: 1, w: 4, how: bal }
+          - { cfg: bal4-w4, n: 4, i: 2, w: 4, how: bal }
+          - { cfg: bal4-w4, n: 4, i: 3, w: 4, how: bal }
+          - { cfg: bal4-w4, n: 4, i: 4, w: 4, how: bal }
+    name: ${{ matrix.cfg }} ${{ matrix.i }}/${{ matrix.n }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { name: dist-exp, path: dist }
+      - name: Install headless Chromium
+        run: npx playwright install --only-shell chromium
+      - name: Browser checks
+        run: |
+          nproc
+          npm run preview -- --port 5173 > /tmp/vite.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5173/YachtLab/ > /dev/null && break; sleep 1; done
+          if [ "${{ matrix.how }}" = "count" ]; then
+            npx playwright test --shard=${{ matrix.i }}/${{ matrix.n }} --workers=${{ matrix.w }}
+          else
+            node scripts/ci/shard-plan.mjs --check ${{ matrix.n }}
+            mapfile -t files < <(node scripts/ci/shard-plan.mjs ${{ matrix.i }} ${{ matrix.n }})
+            npx playwright test "${files[@]}" --workers=${{ matrix.w }}
+          fi

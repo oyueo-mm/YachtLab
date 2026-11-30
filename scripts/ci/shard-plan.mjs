@@ -1,0 +1,97 @@
+#!/usr/bin/env node
+/**
+ * Duration-balanced Playwright shards (DEVOPS-3, D-490).
+ *
+ * `playwright --shard=i/N` splits by test count, skipped tests included, so with desktop-only and mobile-only
+ * tests the slowest shard took twice the fastest (15.5 vs 7.7 min, 2026-11-30). This assigns whole spec files to
+ * shards by measured time (longest first, onto the lightest shard), so every shard ends at about the same time.
+ *
+ * Fail-closed coverage: every tests/ui/*.spec.ts file is assigned to exactly one shard. A file without a timing
+ * gets the median and still runs; the timings only change balance, never what runs. `--check` asserts the
+ * partition for all shards (CI runs it before the browser jobs).
+ *
+ * Usage: node scripts/ci/shard-plan.mjs <index 1..N> <N>   → prints the shard's files, one per line
+ *        node scripts/ci/shard-plan.mjs --check <N>         → exits 1 unless the shards partition all spec files
+ *        node scripts/ci/shard-plan.mjs --refresh <log...>  → rewrites the timings from Playwright list-reporter logs
+ */
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const TIMINGS = join(root, "scripts/ci/playwright-timings.json");
+
+export function specFiles(dir = join(root, "tests/ui")) {
+  return readdirSync(dir).filter((f) => f.endsWith(".spec.ts")).sort();
+}
+
+export function readTimings(path = TIMINGS) {
+  try {
+    return JSON.parse(readFileSync(path, "utf8")).files ?? {};
+  } catch {
+    return {};
+  }
+}
+
+/** Longest-processing-time-first assignment. Deterministic for the same inputs. */
+export function plan(files, timings, shards) {
+  if (!Number.isInteger(shards) || shards < 1) throw new Error(`bad shard count: ${shards}`);
+  const known = files.map((f) => timings[f]).filter((s) => Number.isFinite(s)).sort((a, b) => a - b);
+  const fallback = known.length ? known[Math.floor(known.length / 2)] : 1;
+  const cost = (f) => (Number.isFinite(timings[f]) ? Math.max(timings[f], 1) : fallback);
+  const order = [...files].sort((a, b) => cost(b) - cost(a) || a.localeCompare(b));
+  const bins = Array.from({ length: shards }, () => ({ total: 0, files: [] }));
+  for (const f of order) {
+    let best = 0;
+    for (let i = 1; i < shards; i++) if (bins[i].total < bins[best].total) best = i;
+    bins[best].files.push(f);
+    bins[best].total += cost(f);
+  }
+  return bins.map((b) => ({ total: b.total, files: b.files.sort() }));
+}
+
+/** Throws unless the bins hold every file exactly once and nothing else. */
+export function assertPartition(files, bins) {
+  const seen = new Map();
+  for (const b of bins) for (const f of b.files) seen.set(f, (seen.get(f) ?? 0) + 1);
+  const missing = files.filter((f) => !seen.has(f));
+  const twice = [...seen].filter(([, n]) => n !== 1).map(([f]) => f);
+  const extra = [...seen.keys()].filter((f) => !files.includes(f));
+  if (missing.length || twice.length || extra.length || bins.some((b) => b.files.length === 0 && files.length >= bins.length))
+    throw new Error(`shard plan is not a partition: missing=${missing} duplicated=${twice} unknown=${extra}`);
+}
+
+export function parseListLog(text) {
+  const out = {};
+  for (const line of text.split("\n")) {
+    const m = line.match(/[✓✘]\s+\d+\s+\[[\w-]+\] › tests\/ui\/([^:]+):\d+:\d+ › .* \((\d+(?:\.\d+)?)(ms|s|m)\)\s*$/);
+    if (m) out[m[1]] = (out[m[1]] ?? 0) + (m[3] === "ms" ? +m[2] / 1000 : m[3] === "m" ? +m[2] * 60 : +m[2]);
+  }
+  return out;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const [a, b, ...rest] = process.argv.slice(2);
+  const files = specFiles();
+  if (a === "--refresh") {
+    const runs = [b, ...rest].filter(Boolean).map((p) => parseListLog(readFileSync(p, "utf8")));
+    const merged = {};
+    for (const f of files) {
+      const xs = runs.map((r) => r[f]).filter((s) => s !== undefined).sort((x, y) => x - y);
+      if (xs.length) merged[f] = Math.round(xs[Math.floor(xs.length / 2)]);
+    }
+    const doc = JSON.parse(readFileSync(TIMINGS, "utf8"));
+    writeFileSync(TIMINGS, JSON.stringify({ ...doc, files: merged }, null, 1) + "\n");
+  } else if (a === "--check") {
+    const n = Number(b);
+    const bins = plan(files, readTimings(), n);
+    assertPartition(files, bins);
+    for (const [i, bin] of bins.entries()) console.log(`shard ${i + 1}/${n}: ${bin.files.length} files, ~${Math.round(bin.total)} s`);
+  } else {
+    const i = Number(a), n = Number(b);
+    if (!Number.isInteger(i) || i < 1 || i > n) throw new Error(`bad shard index: ${a}/${b}`);
+    const bins = plan(files, readTimings(), n);
+    assertPartition(files, bins);
+    console.log(bins[i - 1].files.map((f) => `tests/ui/${f}`).join("\n"));
+  }
+}
