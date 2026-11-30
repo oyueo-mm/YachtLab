@@ -21,6 +21,8 @@
 
 > CONTEXT.md에 쌓여 있던 기능별 진입 안내를 그대로 옮겼다(2026-11-28, NEXT1-CONTEXT). 최신 항목이 위에 있다.
 
+> **영리 전환(1인 개인사업자) 법률·행정 조사(LEGAL-2, 2026-11-30)** → [LEGAL-2-COMMERCIAL](../legal/LEGAL-2-COMMERCIAL.md). 사업자등록·제작업 등록·등급분류·통신판매업·광고/결제·세무·상표, OWNER 직접 처리 목록.
+
 > **출시 법률·운영 정책(LEGAL-1, 2026-11-30)** → [LEGAL-1-REQUIREMENTS](../legal/LEGAL-1-REQUIREMENTS.md) · [정책 초안](../legal/drafts/README.md) (D-555~D-559). 의무·조건부 의무·권장·전문가 확인 구분, 수익화 게이트. 처리방침은 미공개(OWNER 결정 P1~P4 대기).
 
 > **오프라인·게스트 이용 통계(ANALYTICS-2, 2026-11-30, 꺼짐)** → [ANALYTICS-2-PLAY-STATS](../analytics/ANALYTICS-2-PLAY-STATS.md) (D-610~D-620). 기기에서 합계로만 접어 보내는 클라이언트 보고 통계, 식별자 없음, 90일 보관, 활성화는 LEGAL-1·OWNER 승인 후.
@@ -58,6 +60,7 @@
 > **AI 승률 연구(Win DP v5, 정확 PMF·정확 2인 종반)** → [V5-APEX-RESEARCH](./V5-APEX-RESEARCH.md) (연구 브랜치, 기본 AI 불변, D-V5-1). 확증: v5-R vs Win DP v2 **50.626%**(100k, 99% CI 50.372–50.879), vs v3 50.479%, vs DP Expert 51.223%.
 > **AI 승률 연구(Win DP v6, 정책군 롤아웃·전 구간 BR·WASM)** → [V6-APEX-RESEARCH](./V6-APEX-RESEARCH.md) (연구 브랜치, 기본 AI 불변, D-V6-1). **v6-P가 v5-R과의 직접 대결에서 50.131%(9511, 10만 경기)·50.209%(9512 재현)로 작지만 유의하게 우위**(공통 상대 v2 이득은 미확정). 실행 최적화: WASM PMF 생성기(TS와 비트 동일, 브라우저 워커 8.1 s), 로더 RSS 677→379 MB, Float32 결정 손실 0.
 > **AI 승률 연구(Win DP v7, 상대 반응 정지가치)** → [V7-APEX-RESEARCH](./V7-APEX-RESEARCH.md) (연구 브랜치, 기본 AI 불변, D-V7-1). v7-I1RO vs v6-P: 9531 50.091%(Holm 미달)·재현 9541 50.136%(유의).
+> **다인전(3·4인) AI 연구** → [AI-MULTI-1](./AI-MULTI-1.md) (연구 브랜치, 제품 AI 불변, D-570~573).
 > **AI 연구 현황(2026-11-26): 잠정 종료** — 매우 어려움 v4-D 유지, v5-R·I2RO1 교체 보류(D-V7-6). 최종 후보 I2RO1은 v4-D 대비 확증(50.55%), v5-R과는 대국상 동등. → [V7-APEX-RESEARCH](./V7-APEX-RESEARCH.md) §9–11, [V7-PRODUCT-HANDOFF](./V7-PRODUCT-HANDOFF.md).
 > **AI 제품 통합(v5-R·WASM 은행·분석 API v6)** → [V6-INTEGRATION-HANDOFF](./V6-INTEGRATION-HANDOFF.md).
 >

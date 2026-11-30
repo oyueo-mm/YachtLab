@@ -1,0 +1,63 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "AI-MULTI-1",
+  "goal": "3·4인전 AI 후보 비교·권고 및 REVIEW-MULTI-1 재사용 정리(연구, 제품 AI 불변)",
+  "cycle": "MASTER-ROADMAP",
+  "track": "AI-MULTI-1",
+  "status": "review",
+  "thread": "Research 3- and 4-player AI",
+  "branch": "claude/project-thread-g6gv55",
+  "prs": [],
+  "head": null,
+  "last_success_step": "홀드아웃 시드 5700 전체 평가 완료, 문서 작성",
+  "tests": [
+    {
+      "name": "C 하네스 DP 일치(제품 dpDecision 5,400결정 중 8 불일치, 모두 small straight 동점)",
+      "result": "pass"
+    },
+    {
+      "name": "PMF 은행 DP 표 sha256 일치·질량 오차 2.7e-15",
+      "result": "pass"
+    },
+    {
+      "name": "JS 경량 구현 vs C 68,040결정 중 68 불일치(0.1%, 동점)",
+      "result": "pass"
+    },
+    {
+      "name": "모바일 실기기·브라우저 실측",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "last3 모바일 이식 설계",
+    "REVIEW-MULTI-1 구현",
+    "사람 상대 모델"
+  ],
+  "decisions": [
+    {
+      "what": "다인전 후보는 DP Expert 기본 유지, last3(≤3칸 rwin, 2.9MB)을 모바일 1순위, rwin은 서버·고사양",
+      "why": "홀드아웃 +0.88~1.39%p, 은행 크기 대비",
+      "ref": "docs/context/AI-MULTI-1.md"
+    },
+    {
+      "what": "가우시안 경량판·2턴 탐색 폐기",
+      "why": "이득 소멸/무의미",
+      "ref": "docs/context/AI-MULTI-1.md"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "연구 전용, 제품 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR 병합 후 총괄이 AI-MULTI-2/REVIEW-MULTI-1에 연결"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-30T07:20:00Z"
+}
