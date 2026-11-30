@@ -475,9 +475,17 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
     mySelection.current = { keep: next, v: view?.version ?? -1 };
     conn.current?.hold(next, ++holdSent.current);
   };
+  /** MULTI-UX: one record per server view — a double tap (or a tap and a key) sends once. The server still
+   *  validates the turn, the category and the version (STALE_VERSION) of every command. */
+  const scoredAt = useRef(-1);
   const record = (category: Category) => {
     if (!can || !legal?.scores.some((option) => option.category === category)) return;
-    void send({ type: "score", category });
+    if (view && scoredAt.current === view.version) return;
+    if (view) scoredAt.current = view.version;
+    void send({ type: "score", category }).then((ack) => {
+      // refused or not sent (offline): the same view may record again
+      if (!ack?.ok) scoredAt.current = -1;
+    });
     setMobileScoreOpen(false);
   };
   const remaining = deadline !== null && playing ? deadline - now : null;
@@ -778,12 +786,11 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
           me={me?.playerId ?? ""}
           online={online}
           looks={looks}
-          social={
-            <>
-              {feed}
-              {!watching && dock}
-            </>
-          }
+          feed={(id) => <TableFeed chat={chat} names={nameMap} looks={looks} me={me?.playerId ?? null} from={id} />}
+          groupFeed={(ids) => <TableFeed chat={chat} names={nameMap} looks={looks} me={me?.playerId ?? null} fromAny={ids} avatars />}
+          dock={watching ? undefined : dock}
+          onProfile={watching ? undefined : setProfileOf}
+          yachtReady={yachtReady}
           spectator={watching}
           chip={roomChip}
           status={status}
@@ -816,6 +823,10 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
           onRematch={(op) => conn.current?.rematch(op, view.matchId)}
           onHome={watching ? leaveWatch : leaveFinishedMatch}
         />
+        {profileSeat && (
+          <PlayerCard server={server} seat={profileSeat} room={code} onClose={closeProfile}
+            turn={{ mine: myTurn, name: players[turnIndex]?.name ?? "상대", remaining, finished }} />
+        )}
         <ConfirmDialog
           open={!!confirm}
           title={confirm?.title ?? ""}

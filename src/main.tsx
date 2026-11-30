@@ -31,6 +31,8 @@ import "./ui/landscape-sheet.css";
 import "./ui/landscape-shell.css";
 import "./ui/landscape-pages.css";
 import "./ui/portrait.css";
+// MULTI-UX: the 3+ seat table (scoped to .online-multi / .multi-local-game); last so it wins over the older layers.
+import "./play/multi-table.css";
 import { captureAttribution } from "./analytics/attribution";
 import { registerVisit } from "./play/tutorial-progress";
 import { watchInstall } from "./pwa/install";

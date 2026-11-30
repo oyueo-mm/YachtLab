@@ -483,7 +483,7 @@ test.describe("online (local Worker): A3 results for 3+ players and spectators",
       await host.getByRole("button", { name: /게임 시작/ }).click();
       const watcher = await open();
       await watcher.goto(link);
-      await expect(watcher.getByRole("region", { name: "실시간 순위" })).toBeVisible();
+      await expect(watcher.locator(".game-board .multi-seat")).toHaveCount(3);
       // two players resign: the host wins the 3-player match
       for (const g of guests) {
         await g.getByRole("button", { name: "기권", exact: true }).click();

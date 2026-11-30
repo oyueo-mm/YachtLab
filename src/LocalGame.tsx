@@ -14,6 +14,7 @@ import { Dices, History, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { DiceArea } from "./DiceArea";
 import "./play/multi-compact.css";
 import { MultiScoreboard, MultiStandings } from "./MultiScoreboard";
+import { TableSeats } from "./play/TableSeats";
 import { createMultiGame, multiStandings, type MultiGame } from "./multi-engine";
 import { appendMultiAction, newMultiReplay, type MultiReplay } from "./multi-replay";
 import MultiReplayViewer from "./MultiReplayViewer";
@@ -214,23 +215,36 @@ export default function LocalGame({
       </div>
       <div className={"game-grid multi-game-grid " + (count <= 4 ? "multi-small" : count <= 8 ? "multi-medium" : "multi-wide")} style={{ "--np": count } as React.CSSProperties}>
         <div className="game-left">
-          <div className="multi-player-strip" aria-label="참가자 점수 요약" ref={railRef}>
-            {state.cards.map((card, i) => (
-              <div key={i} className={"multi-player-chip " + (!state.done && state.player === i ? "selected" : "")}>
-                <span title={names[i]}>{names[i]}</span>
-                <strong>
-                  <ScoreTotal value={total(card)} />
-                  <small>점</small>
-                </strong>
-              </div>
-            ))}
-          </div>
+          {count === 2 && (
+            <div className="multi-player-strip" aria-label="참가자 점수 요약" ref={railRef}>
+              {state.cards.map((card, i) => (
+                <div key={i} className={"multi-player-chip " + (!state.done && state.player === i ? "selected" : "")}>
+                  <span title={names[i]}>{names[i]}</span>
+                  <strong>
+                    <ScoreTotal value={total(card)} />
+                    <small>점</small>
+                  </strong>
+                </div>
+              ))}
+            </div>
+          )}
           <section className={"game-board throw-tray " + (state.rolls === 0 ? "multi-dice-ready" : "") + (canAct && nearYacht(state.dice, state.rolls, state.cards[state.player]) ? " yacht-near" : "") + theme.className} style={theme.style} ref={boardRef} aria-label="사람 vs 사람 게임 보드" {...gesture}>
             <Celebrate value={celebration} />
             <ZeroScoreToast notice={zeroNotice} onDone={clearZero} />
             <BonusMoments scope={String(state.seed)} players={state.cards.map((c, i) => ({ id: "s" + i, name: names[i], card: c, mine: false, look }))} />
             <BoardFx itemId={look.board} level={look.boardLv ?? 1} host={boardRef} />
             <SynergyFx dice={look.dice} board={look.board} level={Math.min(look.diceLv ?? 1, look.boardLv ?? 1)} host={boardRef} />
+            {/* MULTI-UX: 3+ players sit on the board's top edge, as online (fixed seat order, rank on the chip). */}
+            {count > 2 && (
+              <TableSeats
+                players={state.cards.map((card, i) => ({ playerId: "s" + i, name: names[i], total: total(card), card }))}
+                me={null}
+                turn={state.done ? null : "s" + state.player}
+                finished={state.done}
+                looks={{}}
+                standings={<MultiStandings state={state} labels={names} />}
+              />
+            )}
             <div className="board-top">
               <span className="turn-indicator">
                 <i />
@@ -280,7 +294,6 @@ export default function LocalGame({
               {error}
             </p>
           )}
-          {state.done && count < 9 && <MultiStandings state={state} labels={names} />}
         </div>
         <div className="multi-scores">
           {count >= 9 && (
@@ -294,7 +307,6 @@ export default function LocalGame({
             </div>
           )}
           <MultiScoreboard state={state} labels={names} compact focused={count >= 9 && !allScores} select={canAct ? recordScore : undefined} />
-          {count >= 9 && <MultiStandings state={state} labels={names} />}
         </div>
       </div>
       {viewReplay && <MultiReplayViewer replay={viewReplay} onClose={() => setViewReplay(null)} />}
