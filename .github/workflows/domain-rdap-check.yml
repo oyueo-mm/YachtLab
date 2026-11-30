@@ -12,6 +12,8 @@ jobs:
     steps:
       - name: RDAP lookups (404 = not registered)
         run: |
+          set +e
+          sudo apt-get install -y -qq whois >/dev/null 2>&1
           for d in yachtlab.com yachtlab.app yachtlab.gg yachtlab.io yachtlab.net yachtlab.games yachtlab.dev yachtlab.co \
                    onlineyacht.com onlineyacht.app onlineyacht.gg onlineyacht.net \
                    yachtdice.com yachtdice.app yachtdice.gg yachtdice.io yachtdice.games yachtdice.net \
@@ -21,8 +23,11 @@ jobs:
               info=$(jq -r '[(.entities[]? | select(.roles|index("registrar")) | .vcardArray[1][]? | select(.[0]=="fn") | .[3]), (.events[]? | select(.eventAction=="registration" or .eventAction=="expiration") | .eventAction+"="+(.eventDate[0:10]))] | join(" ")' body.json 2>/dev/null)
               echo "RESULT $d REGISTERED $info"
             else
-              echo "RESULT $d HTTP_$code"
+              echo "RESULT $d HTTP_$code $(head -c 160 body.json | tr -d '\n')"
             fi
             sleep 2
           done
-          for d in yachtlab.kr onlineyacht.kr yachtdice.kr; do echo "WHOIS $d"; whois -h whois.kr "$d" 2>/dev/null | grep -iE "domain name|registrant|expiration|등록|no match|not found|above domain" | head -5 || true; done
+          for d in yachtlab.gg onlineyacht.gg yachtdice.gg yachtlab.io yachtlab.app yachtlab.co yachtlab.games yachtlab.kr onlineyacht.kr yachtdice.kr yachtlab.com; do
+            echo "WHOIS $d: $(timeout 20 whois "$d" 2>&1 | grep -iE 'domain name|^domain:|registrar:|registry expiry|expir|not found|no match|no entries|no data|available|등록되어 있지 않|status' | head -4 | tr '\n' ' ')"
+            sleep 2
+          done
