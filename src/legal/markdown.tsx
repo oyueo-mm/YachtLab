@@ -15,8 +15,12 @@ export const FIELD = /\{\{operator\.([a-zA-Z]+)\}\}/g;
 
 const SAFE_HREF = /^(#[a-z-]+|\/YachtLab\/[\w\-./#]*|mailto:[^\s"'<>]+|https:\/\/[^\s"'<>]+)$/;
 
+/** HTML comments hold internal drafting notes ({{…}} and [[…]] examples included): they are never shown or counted. */
+export const stripComments = (text: string) => text.replace(/<!--[\s\S]*?-->/g, "");
+
 /** Unresolved items of one text: missing operator fields and "확인 필요" markers. */
-export function unresolved(text: string, values: Values): string[] {
+export function unresolved(source: string, values: Values): string[] {
+  const text = stripComments(source);
   const out: string[] = [];
   for (const m of text.matchAll(FIELD)) if (!values[m[1]]) out.push(`operator.${m[1]}`);
   for (const m of text.matchAll(PENDING)) out.push(m[1].trim());
@@ -52,7 +56,7 @@ const cells = (row: string) => row.trim().replace(/^\||\|$/g, "").split("|").map
 
 /** Render the Markdown subset to React elements (text only — never `dangerouslySetInnerHTML`). */
 export function renderMarkdown(source: string, values: Values): ReactNode[] {
-  const lines = source.replace(/\r\n/g, "\n").split("\n");
+  const lines = stripComments(source).replace(/\r\n/g, "\n").split("\n");
   const out: ReactNode[] = [];
   let i = 0;
   let n = 0;

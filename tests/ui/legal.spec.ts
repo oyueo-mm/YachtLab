@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openSettings } from "./helpers";
 
 /**
  * C4.3 policy pages. CI's test build is made with LEGAL_PREVIEW=1 (and the dev server always shows
@@ -39,7 +40,7 @@ test("정책 초안은 검토 배너와 확인 필요 표시를 보이고, 운�
 
 test("설정과 프로필에서도 정책 링크로 이동한다", async ({ page }) => {
   await page.goto("./");
-  await page.getByRole("button", { name: "설정", exact: true }).click();
+  await openSettings(page);
   const dialog = page.getByRole("dialog", { name: "설정" });
   await dialog.getByRole("link", { name: "이용약관" }).click();
   await expect(dialog).toHaveCount(0);

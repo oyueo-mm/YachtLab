@@ -32,6 +32,9 @@ describe("정책 문서 렌더러", () => {
     expect(html("메일 {{operator.contactEmail}}", { contactEmail: "a@b.c" })).toContain("a@b.c");
     expect(html("[[확인 필요: 보존 기간]]")).toContain('data-pending="보존 기간"');
     expect(unresolved("{{operator.contactEmail}} [[확인 필요: 기간]]", { contactEmail: null })).toEqual(["operator.contactEmail", "기간"]);
+    // Drafting notes in HTML comments are neither shown nor counted.
+    expect(html("<!-- 메모 {{operator.x}} -->\n\n본문")).not.toContain("메모");
+    expect(unresolved("<!-- {{operator.x}} [[확인 필요: 메모]]\n 더 -->본문", {})).toEqual([]);
   });
 });
 
