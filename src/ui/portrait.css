@@ -340,6 +340,10 @@
     & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard) :is(.bonus-row, .total-row) :is(th, td) {
       height: calc(var(--split-row) + 2px);
     }
+    /* "n / 63" and the bar stay; "n점 남음" does not fit a two-player column. */
+    & :is(.game-grid > .scoreboard:not(.multi-scoreboard), .multi-scores > .scoreboard[data-players="2"]) .bonus-row td .bonus-progress small {
+      display: none;
+    }
     & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard) .bonus-row th .category-label svg {
       display: none;
     }
