@@ -326,6 +326,7 @@ export default function HumanGame({
             <DiceArea
               key={"dice-" + record.current.metadata.id}
               state={state}
+              card={state.cards[diceSeat]}
               colors={diceSeat === humanSeat ? diceLookOf(look) : null}
               material={diceSeat === humanSeat ? diceMaterialOf(look) : undefined}
               interactive={can}

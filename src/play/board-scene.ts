@@ -30,7 +30,7 @@ export type Scene = {
   /** Lv.3 reaction at (x, y); `s` = strength 0.25 … 1.3 (≈ impact speed / 14). */
   hit(x: number, y: number, s: number, kind: HitKind): void;
   /** Big moments (large straight / yacht / win): the scene answers across the board. */
-  big?(kind: "straight" | "full" | "bonus" | "yacht" | "win"): void;
+  big?(kind: "straight" | "full" | "small" | "bonus" | "yacht" | "win"): void;
   roll?(): void;
   /** Board level in force (set by the layer). */
   level?: number;
@@ -78,12 +78,18 @@ abstract class Base implements Scene {
     this.react(x, y, s, kind);
   }
   protected abstract react(x: number, y: number, s: number, kind: HitKind): void;
-  big(kind: "straight" | "full" | "bonus" | "yacht" | "win") {
+  big(kind: "straight" | "full" | "small" | "bonus" | "yacht" | "win") {
     if (kind === "bonus") {
       // Upper bonus (FX-2 §5.1): six answers climbing the board, one per upper row (aces → sixes),
       // then a last one at the top — each board in its own reaction.
       for (let i = 0; i < 6; i++) setTimeout(() => this.react(this.w * (0.3 + 0.08 * i), this.h * (0.85 - 0.12 * i), 0.55 + 0.08 * i, "land"), i * 90);
       setTimeout(() => this.react(this.w * 0.5, this.h * 0.18, 1.1, "land"), 620);
+      return;
+    }
+    if (kind === "small") {
+      // Small straight (FX-2, level 2): a short, low sweep of four answers along the bottom edge — the
+      // lightest combo reaction (no centre flare).
+      for (let i = 0; i < 4; i++) setTimeout(() => this.react(this.w * (0.22 + 0.19 * i), this.h * 0.72, 0.45, "land"), i * 70);
       return;
     }
     if (kind === "full") {
@@ -1447,9 +1453,9 @@ class Volcano extends Base {
   private flow(pts: number[], s: number, delay = 0) {
     for (let i = 0; i < pts.length; i += 2) setTimeout(() => (this.add("heat", pts[i], pts[i + 1], 1.2, s), this.nearVeins(pts[i], pts[i + 1], s * 0.6)), delay + i * 35);
   }
-  big(kind: "straight" | "full" | "bonus" | "yacht" | "win") {
+  big(kind: "straight" | "full" | "small" | "bonus" | "yacht" | "win") {
     const { w, h } = this;
-    if (this.level < 3) return super.big(kind);
+    if (this.level < 3 || kind === "small") return super.big(kind);
     if (kind === "straight") {
       // a lava river crossing the board left to right
       const pts: number[] = [];

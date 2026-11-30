@@ -131,7 +131,7 @@ export default function DailyGame({ driver, initial, name, onFinished, onExit }:
               <span className="turn-indicator"><i />{view.done ? "도전 종료" : status === "expired" ? "시간 종료" : "오늘의 요트"}</span>
               <span>굴림 <b>{rolls}</b> / 3</span>
             </div>
-            <DiceArea state={game} interactive={canAct && !hidden && view.rolls < 3} animate={playing} rollEvent={rollEvent} onToggle={toggle} />
+            <DiceArea state={game} card={view.card} interactive={canAct && !hidden && view.rolls < 3} animate={playing} rollEvent={rollEvent} onToggle={toggle} />
             <div className="roll-area">
               <button className="primary roll-button" disabled={!canAct || (!hidden && (view.rolls >= 3 || held === 31))} onClick={() => void roll()}>
                 <Dices size={20} />
