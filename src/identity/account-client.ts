@@ -17,6 +17,8 @@ const LOGIN_STATE_KEY = "yachtlab.login.state";
 const AGE14_KEY = "yachtlab.age14.v1";
 export const AGE14_PROMPT = "회원 가입·로그인은 만 14세 이상만 할 수 있어요.\n만 14세 이상이면 [확인]을 눌러 주세요. 만 14세 미만이면 로그인 없이 게임을 즐길 수 있어요.\n(확인 여부만 이 브라우저에 저장하고 나이나 생년월일은 받지 않아요)";
 
+export const AGE14_DECLINED = "만 14세 미만은 로그인할 수 없어요. 로그인하지 않아도 모든 게임을 할 수 있어요.";
+
 /** AGE-GATE-1: true when the player confirmed (now or earlier) being 14 or older. Declining stores nothing. */
 export function confirmAge14(ask: (message: string) => boolean = (m) => globalThis.confirm?.(m) ?? false, storage: Pick<Storage, "getItem" | "setItem"> | null = (() => { try { return localStorage; } catch { return null; } })()): boolean {
   try {
@@ -99,7 +101,11 @@ export function signInAvailable(server: string | null): Promise<boolean> {
 }
 
 export async function startSignIn(server: string) {
-  if (!confirmAge14()) return; // under-14 (or declined): stay a guest, nothing is sent
+  if (!confirmAge14()) {
+    // under-14 (or declined): stay a guest, nothing is sent. Say so instead of doing nothing.
+    globalThis.alert?.(AGE14_DECLINED);
+    return;
+  }
   const state = b64url(crypto.getRandomValues(new Uint8Array(24)));
   try {
     sessionStorage.setItem(LOGIN_STATE_KEY, state);
