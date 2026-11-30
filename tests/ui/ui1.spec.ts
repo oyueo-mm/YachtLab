@@ -1,6 +1,6 @@
 import { expect, test, devices, type Page } from "@playwright/test";
 import { returningVisitorState } from "./visitor";
-import { nick, scoreCategory, startAI, startLocal } from "./helpers";
+import { nick, scoreCategory, startAI, startLocal, dicePortrait } from "./helpers";
 import { startLocalWorker, type LocalWorker } from "../helpers/wrangler";
 
 /**
@@ -41,6 +41,7 @@ async function sheetIsUsable(page: Page, scope: string) {
 
 test.describe("N-player score sheet", () => {
   for (const count of [2, 4, 8, 20]) test(`로컬 ${count}인: 모든 폭에서 점수 버튼이 족보 이름과 겹치지 않고 현재 차례 열이 보인다`, async ({ page }, info) => {
+    await dicePortrait(page); // MOBILE-3: checks the 주사위 크게 layout
     test.setTimeout(120_000);
     const mobile = info.project.name === "mobile";
     await startLocal(page, { count, names: ["가람", "아주아주긴닉네임플레이어입니다"].slice(0, count) });

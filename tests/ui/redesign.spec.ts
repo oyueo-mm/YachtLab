@@ -153,6 +153,7 @@ test("모션 감소 설정에서는 실제 완성된 턴을 정적으로 표시"
 test("점수판 아이콘은 실제 눈 조합이고 작은 화면에서도 겹치지 않음", async ({
   page,
 }) => {
+  await dicePortrait(page); // MOBILE-3: checks the 주사위 크게 layout
   await page.goto("#play");
   const mobile=(page.viewportSize()?.width??1440)<=760;
   if(mobile)await page.getByRole("button",{name:"점수판 열기"}).click();

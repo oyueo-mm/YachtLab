@@ -65,7 +65,7 @@ test("세로 AI 대전: 점수판 칸을 한 번 누르면 바로 기록되고 �
   const row = page.locator(".game-grid .scoreboard tr[data-category='choice']");
   // only my column offers a score; the AI column has none
   await expect(row.locator(".score-option")).toHaveCount(1);
-  await row.locator(".score-option").tap();
+  await row.locator(".score-option").click();
   await expect(row.locator(".score-option")).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "주사위 굴리기" })).toBeDisabled();
@@ -81,7 +81,7 @@ test("세로 로컬 2인: 두 사람 열이 모두 보이고 현재 차례만 �
   await expect(sheet.locator("thead")).toContainText("나래");
   await page.getByRole("button", { name: "주사위 굴리기" }).click();
   await expect(sheet.locator("tr[data-category='choice'] .score-option")).toHaveCount(1);
-  await sheet.locator("tr[data-category='choice'] .score-option").tap();
+  await sheet.locator("tr[data-category='choice'] .score-option").click();
   await expect(page.locator(".board-top")).toContainText("나래");
   const { tools, roll, vh } = await page.evaluate(() => ({
     tools: document.querySelector(".multi-local-game > .game-tools")!.getBoundingClientRect().toJSON(),
