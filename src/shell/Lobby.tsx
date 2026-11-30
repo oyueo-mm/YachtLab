@@ -6,6 +6,7 @@ import type { Snapshot } from "../identity/economy-client";
 import { rememberOnlineTab } from "../play/OnlineEntry";
 import { DieIcon } from "../Dice";
 import type { Route } from "../routes";
+import { LegalNav } from "../legal/LegalNav";
 import { useServerFeatures, visibleEntries } from "./entries";
 import { HomeActivity } from "./HomeActivity";
 
@@ -68,6 +69,7 @@ export function Lobby({ navigate, server = null, signedIn = false, match, snapsh
         <a className="lobby-guide" href={`${import.meta.env.BASE_URL}guide/`}> <BookOpen size={17} aria-hidden="true" /> 규칙</a>
         <a href={`${import.meta.env.BASE_URL}faq/`}>자주 묻는 질문</a>
       </nav>
+      <LegalNav className="lobby-legal" />
     </section>
   );
 }
