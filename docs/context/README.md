@@ -83,7 +83,7 @@
 
 **퀘스트 화면·지갑 내역(NEXT-1 §6·§7):** [QUEST-WALLET](../ui/QUEST-WALLET.md) · 결정 D-273~D-276.
 
-**제품(게임·온라인·계정) 작업:** [제품 개발 현황 2026-11-24](./PRODUCT-2026-11-24.md) · [온라인 소셜·계정 설계](../online/SOCIAL-AND-ACCOUNTS.md) · [기기 기록 자동 동기화](../online/RECORD-SYNC.md) · [모바일 성능·UI (PR A)](../ui/PHASE-A-2026-11.md) · 결정 D-025~D-028.
+**제품(게임·온라인·계정) 작업:** [제품 개발 현황 2026-11-24](./PRODUCT-2026-11-24.md) · [온라인 소셜·계정 설계](../online/SOCIAL-AND-ACCOUNTS.md) · [기기 기록 자동 동기화](../online/RECORD-SYNC.md) · [모바일 성능·UI (PR A)](../ui/PHASE-A-2026-11.md) · [재굴림 물리 개선 DICE-PHYSICS-2](../ui/DICE-PHYSICS-2.md) · 결정 D-025~D-028.
 
 **[Win DP v5 연구 — 정확 정책 PMF·정확 2인 종반·PMF 롤아웃 (2026-11-25)](./V5-APEX-RESEARCH.md)** — 전 상태 정확 DP Expert PMF 은행, 정확 expectiminimax 종반, v5-R(Apex 주 후보) 확증 대국. 연구 브랜치, 기본 AI 불변.
 

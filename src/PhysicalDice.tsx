@@ -415,7 +415,8 @@ export function PhysicalDice({
     const inputKey = mod.throwKey(input);
     // diagnostics: was the prepared physics usable, still being computed, or for other poses?
     const prep = ready?.key === inputKey ? "hit" : pendingKey.current === inputKey ? "pending" : ready ? "stale" : "none";
-    const result = mod.simulateThrow(input, ready);
+    // not prepared in time: simulate now with at most one extra motion-quality run (DICE-PHYSICS-2)
+    const result = mod.simulateThrow({ ...input, qualityTries: 1 }, ready);
     for (const d of moving) tray.current.delete(d.id);
     setFlying(new Set(moving.map((d) => d.id)));
     const rate = mod.playRate();

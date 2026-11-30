@@ -18,8 +18,9 @@ const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
 const median = (a: number[]) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
 
 describe("5th pass: impulse throws", () => {
-  it("is the default and plays in real time (no fast-forward)", () => {
-    expect(DEFAULT_PROFILE).toBe("impulse");
+  it("plays in real time (no fast-forward); its 6th-pass successor is the default", () => {
+    expect(DEFAULT_PROFILE).toBe("impulse2");
+    expect(playRate("impulse2")).toBe(1);
     expect(playRate("impulse")).toBe(1);
     expect(playRate("vigorous")).toBe(1.25);
   });

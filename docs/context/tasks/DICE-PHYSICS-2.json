@@ -1,0 +1,75 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DICE-PHYSICS-2",
+  "goal": "재굴림 주사위가 약하게 튀었다 내려앉는 현상 원인 실험·개선(NEXT-2 ADDENDUM-2 §4)",
+  "cycle": "NEXT-2",
+  "track": "DICE-PHYSICS-2",
+  "status": "in_progress",
+  "thread": "Fix dice vanishing and weak bounces",
+  "branch": "claude/project-thread-imdf13",
+  "prs": [
+    237
+  ],
+  "head": "3144388",
+  "last_success_step": "300판×6보드 시뮬레이션 비교, impulse2 채택, 전후 브라우저 녹화(에뮬레이션), 단위 시험 통과",
+  "tests": [
+    {
+      "name": "tests/dice-physics-2.test.ts (3개 판, 재굴림 약한 비율 감소·제자리 튐·눈 일치·결정성)",
+      "result": "pass"
+    },
+    {
+      "name": "tests/a1-dice-board.test.ts·tests/dice3d-physics.test.ts",
+      "result": "pass"
+    },
+    {
+      "name": "scripts/dice-physics/experiment.ts --games 300 (프로필 6종)",
+      "result": "pass"
+    },
+    {
+      "name": "scripts/dice-physics/record-compare.spec.ts (PC·휴대폰 × 시드 2 × 전후, 24회 굴림 눈 일치)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "DICE-RECOVERY",
+    "DICE-AFTER-RECORD"
+  ],
+  "remaining": [
+    "전체 단위·UI 회귀",
+    "PR CI",
+    "독립 검증",
+    "병합·Pages 배포",
+    "실기기 체감·지연 확인 — 미검증"
+  ],
+  "decisions": [
+    {
+      "what": "D안(조준 재굴림 + 움직임 품질 선정, 판 크기 비례) 채택, 새 프로필 impulse2로 추가하고 기존 프로필 보존",
+      "why": "재굴림 약한 주사위 25.8%→6.6%(B 14.3%, C 13.7%), 제자리 튐 0.9%→0.0%, 판 이탈 0, 연출 시간 평균 +2%",
+      "ref": "docs/ui/DICE-PHYSICS-2.md"
+    },
+    {
+      "what": "품질 추가 시뮬레이션은 최대 4회, 사전 계산이 준비되지 않은 즉시 굴림에서는 1회",
+      "why": "무제한 재시도 금지, 메인 스레드 지연 억제(에뮬레이션 최악 169 ms vs 전 110 ms)",
+      "ref": "docs/ui/DICE-PHYSICS-2.md"
+    },
+    {
+      "what": "vigorous로 되돌리지 않음",
+      "why": "A1에서 강한 던짐 연출로 바꾼 결정 유지, 약한 움직임만 개선이 목표",
+      "ref": "docs/ui/DICE-3D.md §8"
+    },
+    {
+      "what": "게임 난수·서버 결과·시드·AI·점수 무변경, 비교 영상은 프로젝트 파일에만",
+      "why": "지시 금지 사항, 대용량 바이너리",
+      "ref": "coordinator"
+    }
+  ],
+  "approvals": [],
+  "next_steps": [
+    "PR → CI → 독립 검증 → 병합 스레드 병합"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-29T23:27:49Z"
+}
