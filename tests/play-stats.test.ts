@@ -102,6 +102,16 @@ describe("PlayStats core", () => {
     expect(c.pending()).toBe(true);
     expect(c.fold(t0 + DAY_MS).batches).toBe(1);
   });
+  it("M-2b: one fold never writes past the daily budget", () => {
+    const { c } = core();
+    const sql = (c as unknown as { sql: { exec(q: string, ...p: unknown[]): unknown } }).sql;
+    sql.exec("INSERT INTO stat_meta (k, v) VALUES (?, ?)", "foldWrites:" + day, INTAKE_LIMITS.foldWritesPerDay - 6);
+    const keys = Object.fromEntries(["0", "25", "50", "75", "100", "125", "150", "175"].map((b) => ["score|ai|" + b, 1]));
+    c.ingest({ id: id(310), days: { [day]: keys } }, t0, null, "a");
+    const r = c.fold(t0);
+    expect(r.keys).toBeLessThanOrEqual(3);
+    expect(r.dropped).toBeGreaterThanOrEqual(5);
+  });
   it("rejects malformed bodies", () => {
     expect(core().c.ingest({ id: id(5), days: { [day]: { "x|y": 1 } } }, t0, null)).toBeNull();
     expect(core().c.ingest("nope", t0, null)).toBeNull();

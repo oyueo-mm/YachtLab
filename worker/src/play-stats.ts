@@ -154,6 +154,11 @@ export class PlayStatsCore {
           utm = this.meta("utm:" + day);
         const before = { used, utm };
         for (const [key, n] of counts) {
+          // the budget is checked per write, not only before the fold: a flood of new keys cannot overshoot it (M-2b)
+          if (spent + keys + 3 >= INTAKE_LIMITS.foldWritesPerDay) {
+            dropped++;
+            continue;
+          }
           const exists = this.sql.exec("SELECT 1 FROM stat_counts WHERE day = ? AND key = ?", day, key).toArray().length > 0;
           if (!exists) {
             const isUtm = key.startsWith("utm|");
