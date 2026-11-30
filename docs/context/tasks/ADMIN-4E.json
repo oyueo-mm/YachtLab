@@ -1,0 +1,31 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ADMIN-4E",
+  "goal": "ADMIN-4 4E 트랙: 사용자 관리(검색·상세 서랍·같은 닉네임 구분·보상 지급 바로가기)와 보상 관리(대상 검색·다중 선택·직접 입력·서버 미리보기·알림함 미리보기·지급 이력 상태/상세) 화면 개편. 서버 검증·AR-2·총 발행량 재입력·패스키 재인증·감사 로그·중복 지급 방지 불변",
+  "cycle": "NEXT-3",
+  "track": "ADMIN",
+  "status": "in_review",
+  "thread": "Improve admin user and reward screens",
+  "branch": "claude/project-thread-iyjmz3",
+  "prs": [],
+  "head": "",
+  "last_success_step": "Users.tsx·Rewards.tsx 재작성, tsc·admin-ui-bundle·admin4-stepup 통과, Playwright admin-people 8개×PC·모바일 통과",
+  "tests": [
+    { "name": "tsc --noEmit", "result": "pass", "sha": "worktree" },
+    { "name": "vitest admin4-stepup·admin-worker·admin-followup·admin-ui-bundle", "result": "pass", "sha": "worktree" },
+    { "name": "Playwright admin-people(신규)·admin-feedback·admin-passkey·admin-origin desktop+mobile (게임 페이지 dev 서버가 필요한 2개 시나리오는 로컬 미실행)", "result": "pass", "sha": "worktree" }
+  ],
+  "depends_on": ["ADMIN-4"],
+  "remaining": ["독립 검증(보안: 보상 쓰기 경로, UI)", "통합 PR #250 병합·수동 Worker 배포는 리드·병합 스레드"],
+  "decisions": [
+    { "what": "지급 초안 버튼은 현재 화면 요청과 정확히 같은 본문의 서버 미리보기가 있을 때만 활성, 미리보기 뒤 입력이 바뀌면 다시 미리보기", "why": "클라이언트 추정치는 보조, 대상·총량은 서버가 최종(OWNER §9)", "ref": "src/admin/screens/Rewards.tsx" },
+    { "what": "회원 상세는 #/users/u_… 주소의 서랍 패널, 탭(개요·경기·재화·제재·알림함)", "why": "목록 맥락 유지 + 새로고침·뒤로 가기 보존", "ref": "src/admin/screens/Users.tsx" },
+    { "what": "상세 → 보상 지급은 메모리 내 인계(rewardHandoff), 저장소·주소에 회원 ID를 남기지 않음", "why": "core·셸 수정 없이 4E 파일만으로 구현, 개인정보 최소화", "ref": "src/admin/screens/Users.tsx" },
+    { "what": "받지 않은 보상 회수 버튼을 회원 알림함 탭에 추가(기존 API, 확인 대화상자 + useAdminAction)", "why": "지급 중단 안내가 회원별 회수를 가리키지만 화면이 없었음", "ref": "worker/src/admin/api.ts revoke" },
+    { "what": "지급 이력 검색·상태 필터는 현재 페이지(50건) 안에서만", "why": "새 API·무제한 조회 금지", "ref": "src/admin/screens/Rewards.tsx" }
+  ],
+  "approvals": [],
+  "next_steps": ["PR 생성(base claude/project-thread-4eg0r6), 리드·코디네이터에 알림"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-11-30T04:10:00Z"
+}
