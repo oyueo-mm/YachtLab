@@ -7,14 +7,14 @@
   "status": "in_progress",
   "thread": "관리자 콘솔 UI/UX 전면 개편",
   "branch": "claude/project-thread-4eg0r6",
-  "prs": [],
-  "head": "",
+  "prs": [250],
+  "head": "af461a54",
   "last_success_step": "4A·4B 기반(토큰·컴포넌트·차트·셸·대시보드·재인증 실행기·승인 요약) 구현, 관리자 Playwright 32/32·단위 테스트·tsc 통과",
   "tests": [
-    { "name": "vitest 전체(162 files, 1511 pass, 3 skip)", "result": "pass", "sha": "worktree" },
-    { "name": "Playwright admin-feedback·admin-passkey·admin-origin desktop+mobile 32 pass", "result": "pass", "sha": "worktree" },
-    { "name": "vitest admin4-stepup·admin-ui-bundle", "result": "pass", "sha": "worktree" },
-    { "name": "tsc --noEmit", "result": "pass", "sha": "worktree" }
+    { "name": "vitest 전체(162 files, 1511 pass, 3 skip)", "result": "pass", "sha": "af461a54" },
+    { "name": "Playwright admin-feedback·admin-passkey·admin-origin desktop+mobile 32 pass", "result": "pass", "sha": "af461a54" },
+    { "name": "vitest admin4-stepup·admin-ui-bundle", "result": "pass", "sha": "af461a54" },
+    { "name": "tsc --noEmit", "result": "pass", "sha": "af461a54" }
   ],
   "depends_on": [],
   "remaining": [
