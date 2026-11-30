@@ -5,6 +5,7 @@
  * Read-only except `ghWrite`, which the callers use for the few documented writes (update-branch, auto-merge).
  */
 import { execFileSync } from "node:child_process";
+import { TRUSTED, parseVerification, findVerification, samePrChange } from "./verification.mjs";
 
 export function ghGet(path, { maxPages = 1 } = {}) {
   const out = [];
@@ -35,10 +36,38 @@ export async function loadPr(repo, n) {
     await new Promise((r) => setTimeout(r, 2500));
     pr = ghGet(`repos/${repo}/pulls/${n}`);
   }
-  const files = ghGet(`repos/${repo}/pulls/${n}/files`, { maxPages: 3 });
+  const files = ghGet(`repos/${repo}/pulls/${n}/files`, { maxPages: 30 });
   const checkRuns = ghGet(`repos/${repo}/commits/${pr.head.sha}/check-runs?filter=latest`, { maxPages: 1 }).check_runs ?? [];
   const comments = ghGet(`repos/${repo}/issues/${n}/comments`, { maxPages: 3 });
   const events = ghGet(`repos/${repo}/issues/${n}/events`, { maxPages: 2 });
   const ready = events.filter((e) => e.event === "ready_for_review").map((e) => e.created_at).sort().pop() ?? null;
-  return { pr, files, checkRuns, comments, readyForReviewAt: ready };
+  return { pr, files, checkRuns, comments, readyForReviewAt: ready, inherited: inheritedRecord(repo, pr, comments) };
+}
+
+/**
+ * D-677: the newest trusted record for an earlier head of this PR, when the later head only merged main in.
+ * Requires: the current head is ahead of the recorded one (a descendant), and the PR's own diff against main
+ * (three-dot compare, hunk headers ignored) is identical at both heads, with fully readable patches. Any error,
+ * truncation or difference returns null (no inheritance).
+ */
+export function inheritedRecord(repo, pr, comments) {
+  const head = pr.head.sha;
+  const older = (comments ?? [])
+    .filter((c) => TRUSTED.has(c.author_association))
+    .map((c) => ({ v: parseVerification(c.body), at: c.created_at }))
+    .filter((x) => x.v && x.v.sha !== head && x.v.result === "pass")
+    .sort((a, b) => String(b.at).localeCompare(String(a.at)))[0];
+  if (!older || findVerification(comments, head).current) return null;
+  try {
+    const between = ghGet(`repos/${repo}/compare/${older.v.sha}...${head}`);
+    if (between.status !== "ahead") return null;
+    const base = pr.base.ref;
+    const then = ghGet(`repos/${repo}/compare/${base}...${older.v.sha}`);
+    const now = ghGet(`repos/${repo}/compare/${base}...${head}`);
+    const complete = (c) => Array.isArray(c.files) && c.files.length < 300; // the compare API truncates large diffs
+    if (!samePrChange(then.files, now.files, { complete: complete(then) && complete(now) })) return null;
+    return { ...older.v, at: older.at };
+  } catch {
+    return null;
+  }
 }
