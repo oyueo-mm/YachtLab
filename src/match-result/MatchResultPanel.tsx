@@ -169,7 +169,7 @@ export function MatchResultPanel({ input, actions, avatars = {}, waiting = false
         )}
         {children}
         <Rewards view={rewards} />
-        {reviewable(actions) && <p className="a3-review-hint"><Search size={14} aria-hidden="true" /> 나의 판단과 주사위 운을 AI 분석으로 확인해 보세요.</p>}
+        {reviewable(actions) && <p className="a3-review-hint"><Search size={14} aria-hidden="true" /> {input.spectator ? "두 플레이어의 판단과 주사위 운을 AI 분석으로 확인해 보세요." : "나의 판단과 주사위 운을 AI 분석으로 확인해 보세요."}</p>}
         <div className="a3-actions">
           {actions.rematchSlot ?? (actions.onRematch && <button type="button" className="primary" onClick={actions.onRematch}><RotateCcw size={16} aria-hidden="true" /> {actions.rematchLabel ?? "재대결"}</button>)}
           {actions.reviewSlot ?? (actions.onReview && <button type="button" className="secondary" onClick={actions.onReview}><Search size={16} aria-hidden="true" /> 게임 리뷰</button>)}
