@@ -20,59 +20,17 @@
  * Usage: node scripts/ci/merge-readiness.mjs <pr number> [--repo owner/name] [--json]
  */
 import { classifyRisk, RISKS } from "./pr-risk.mjs";
+import { TRUSTED, parseVerification, findVerification, samePrChange, changeFingerprint, VERIFY_LINE } from "./verification.mjs";
+export { TRUSTED, parseVerification, findVerification, samePrChange, changeFingerprint, VERIFY_LINE };
 import { GUARDED, RELEASE_CONTROLS, LEDGER_PATH, WRANGLER } from "./worker-release-plan.mjs";
 
-export const TRUSTED = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
-export const HOLD_LABELS = new Set(["do-not-merge", "hold", "blocked", "needs-owner", "wip"]);
-export const VERIFY_LINE = /^YACHTLAB-VERIFY\s+((?:[a-z_]+=\S+\s*)+)$/m;
 /** Merge commits only: main reuse (D-583) reads the merge commit's PR parents, so squash/rebase would defeat it. */
 export const MERGE_METHOD = "merge";
 /** Waiting codes that auto-merge itself resolves (CI, branch update): the PR may be queued for auto-merge before they clear. */
 export const SELF_RESOLVING = new Set(["ci-missing", "ci-running", "ci-stale-quick", "behind", "mergeable-unknown"]);
 
-export function parseVerification(body) {
-  const m = VERIFY_LINE.exec(String(body ?? ""));
-  if (!m) return null;
-  const kv = Object.fromEntries(m[1].trim().split(/\s+/).map((p) => p.split(/=(.*)/s).slice(0, 2)));
-  if (!/^[0-9a-f]{40}$/.test(kv.sha ?? "") || !RISKS.includes(kv.risk) || !/^\d+$/.test(kv.blockers ?? "")) return null;
-  return { sha: kv.sha, risk: kv.risk, result: kv.result, blockers: Number(kv.blockers), scope: kv.scope ?? "" };
-}
-
-/** Latest valid record for exactly this head from trusted authors (others and stale heads are reported, not used). */
-export function findVerification(comments, headSha) {
-  const records = [];
-  for (const c of comments ?? []) {
-    if (!TRUSTED.has(c.author_association)) continue;
-    const v = parseVerification(c.body);
-    if (v) records.push({ ...v, at: c.created_at, url: c.html_url ?? null });
-  }
-  const forHead = records.filter((r) => r.sha === headSha).sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  return { current: forHead[0] ?? null, stale: records.filter((r) => r.sha !== headSha).length };
-}
-
+export const HOLD_LABELS = new Set(["do-not-merge", "hold", "blocked", "needs-owner", "wip"]);
 const rank = (r) => RISKS.indexOf(r);
-
-/** Added/removed lines per file with hunk headers dropped (line numbers move when main changes above the PR's hunks). */
-export function changeFingerprint(files) {
-  const out = new Map();
-  for (const f of files ?? []) {
-    if (typeof f.patch !== "string") return null; // unreadable diff ⇒ cannot compare
-    out.set(f.filename, `${f.status ?? ""}\n${f.patch.split("\n").filter((l) => /^[+-]/.test(l)).join("\n")}`);
-  }
-  return out;
-}
-
-/**
- * True when the PR's own change (its diff against its merge base) is identical at two heads: the later head only
- * brought main in. Anything unreadable, truncated or different is false (do not inherit when unsure).
- */
-export function samePrChange(filesThen, filesNow, { complete = true } = {}) {
-  if (!complete) return false;
-  const a = changeFingerprint(filesThen), b = changeFingerprint(filesNow);
-  if (!a || !b || a.size === 0 || a.size !== b.size) return false;
-  for (const [k, v] of a) if (b.get(k) !== v) return false;
-  return true;
-}
 
 /**
  * @param {object} i

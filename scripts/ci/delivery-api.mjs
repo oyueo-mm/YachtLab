@@ -5,7 +5,7 @@
  * Read-only except `ghWrite`, which the callers use for the few documented writes (update-branch, auto-merge).
  */
 import { execFileSync } from "node:child_process";
-import { TRUSTED, parseVerification, findVerification, samePrChange } from "./merge-readiness.mjs";
+import { TRUSTED, parseVerification, findVerification, samePrChange } from "./verification.mjs";
 
 export function ghGet(path, { maxPages = 1 } = {}) {
   const out = [];
