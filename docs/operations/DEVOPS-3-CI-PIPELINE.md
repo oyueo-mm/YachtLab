@@ -64,10 +64,10 @@
 ## 4. 적용한 구조 (이 PR)
 
 1. **시간 균형 6샤드**(`scripts/ci/shard-plan.mjs`, D-580): 파일 단위 LPT 배치, 측정치는 `scripts/ci/playwright-timings.json`. 모든 spec 파일이 정확히 한 샤드에 들어가는지 scope 작업에서 검사(fail-closed), 측정치 없는 새 파일은 중앙값으로 실행. 플래너 오류는 샤드 실패.
-2. **unit을 build 작업에 통합**(D-581): 업로드 뒤 실행해 브라우저 샤드 시작 시점은 같고 작업 1개·`npm ci` 1회가 준다.
+2. ~~unit을 build 작업에 통합~~(D-581, 철회): PR #269 첫 실행에서 브라우저 샤드가 build 작업 전체(Vitest 포함 3.7분)를 기다려 2.7분 늦어졌다(`needs`는 작업 단위). unit은 별도 작업으로 되돌렸고, main 재사용 실행에서만 건너뛴다.
 3. **Draft 빠른 경로**(D-582): 위 3절. Ready·main·야간·수동은 기존 전체 경로(`classify-changes.mjs`는 그대로 — 배포 신뢰 경계 파일이라 건드리지 않음).
 
-예상: 전체 회귀 시작 → `ci-result` ≈ 10~11분(현재 중앙값 15.9분), 매핑된 Draft ≈ 4~5분(Vitest 3분이 하한). 브랜치 보호·`ci-result` 이름·fail-closed·배포 승인·Worker 안전장치·패스키는 바꾸지 않았다.
+예상: 전체 회귀 시작 → `ci-result` ≈ 10~11분(현재 중앙값 15.9분, PR #269 실측은 PR 실행 결과로 갱신), 매핑된 Draft ≈ 4~5분(Vitest 3분이 하한). 브랜치 보호·`ci-result` 이름·fail-closed·배포 승인·Worker 안전장치·패스키는 바꾸지 않았다.
 
 4. **main 결과 재사용**(D-583, 총괄 결정 2026-11-30 06:31Z): PR 실행이 전체 경로로 모두 통과하면 `ci-result`가 시험한 트리(병합 커밋의 트리)를 `ci-full-tree-<트리>` 아티팩트로 남긴다. main 푸시는 병합된 PR head의 성공한 같은 저장소 deploy.yml PR 실행에 **정확히 같은 트리**의 아티팩트가 있을 때만(`scripts/ci/reuse-check.mjs`) Vitest·전체 E2E를 건너뛰고 빌드·스모크 5개 뒤 배포한다. 병합 커밋이 아님·API 오류·포크·다른 워크플로·아티팩트 없음은 모두 전체 경로. 야간 전체 회귀 유지. 실측상 main 푸시 36건 중 32건 해당, 배포 지연 ~16분 → ~4분, Runner 약 −13%. 신뢰 수준: PR의 `ci-result`가 이미 병합 조건이므로 같은 트리에 대해 새로운 신뢰를 더하지 않는다.
 

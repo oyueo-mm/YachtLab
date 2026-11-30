@@ -10,7 +10,7 @@
   "prs": [
     269
   ],
-  "head": "10a5e4f6",
+  "head": "c6e56b79",
   "last_success_step": "실측·실험·결함 삽입 완료, 적용안 구현과 시험 통과",
   "tests": [
     {
@@ -37,6 +37,12 @@
     {
       "name": "PR CI ci-result",
       "result": "not_run"
+    },
+    {
+      "name": "PR #269 CI run 46367124910 (unit 통합판)",
+      "result": "pass",
+      "sha": "408ce9fa",
+      "note": "14.2분: build 3.7 + 샤드 최장 10.3. 재사용 아티팩트 ci-full-tree-6d915165 생성 확인"
     }
   ],
   "depends_on": [],
@@ -54,8 +60,8 @@
       "ref": "D-580"
     },
     {
-      "what": "unit 작업을 build 작업의 업로드 뒤 단계로 통합",
-      "why": "브라우저 시작 시점 그대로, 작업 1개·npm ci 1회 감소(대기열 슬롯)",
+      "what": "(철회) unit을 build 작업에 통합",
+      "why": "PR #269 실행 46367124910: 브라우저가 build 작업 종료(3.7분)를 기다려 2.7분 늦어짐. 별도 작업 유지, main 재사용 때만 건너뜀",
       "ref": "D-581"
     },
     {
@@ -92,5 +98,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T06:32:54Z"
+  "updated_at": "2026-11-30T06:49:22Z"
 }
