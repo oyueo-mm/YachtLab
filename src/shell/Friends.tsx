@@ -505,7 +505,7 @@ const LOCKED: InviteMark["kind"][] = ["in-room", "pending", "recent", "accepted"
 /**
  * Waiting room (J): invite friends directly (members). Online friends first; several at once (up to the
  * free seats). The room code / link stay for guests. Results per friend come from the server.
- * BUG-INVITE-UI (D-500–D-504): the dialog is portalled to <body> — inside the dark room-code card it inherited
+ * BUG-INVITE-UI (D-590–D-594): the dialog is portalled to <body> — inside the dark room-code card it inherited
  * white text (title and nicknames vanished on the white dialog). It shows each friend's profile picture, a
  * status colour per status (unknown is grey, never green), who already sits in the room, invites still valid
  * (no duplicate), and the outcome of every invite (sent / failed / declined / expired).

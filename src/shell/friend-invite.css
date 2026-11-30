@@ -1,5 +1,5 @@
 /*
- * BUG-INVITE-UI (D-500–D-504): waiting-room friend invite dialog.
+ * BUG-INVITE-UI (D-590–D-594): waiting-room friend invite dialog.
  * The dialog is portalled to <body>, and still sets its own text colour, so no page container (the dark room-code
  * card set `color: #fff`) can paint its title and nicknames white on white again.
  */
