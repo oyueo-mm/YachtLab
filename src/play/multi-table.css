@@ -294,3 +294,29 @@
   /* round · rolls · timer: a quiet line between the chips and the dice (the bottom holds the quick picks) */
   .app-shell .online-multi.table-v4 .game-board > .board-top { position: static; align-self: center; max-width: 100%; margin: 2px 0 0; font-size: 11px; }
 }
+
+/* ------------------------------------------------- MULTI-ENGAGEMENT: personal goal chip + resign summary ------------------------------------------------- */
+/* one small chip above the round line (bottom-right); a phone keeps it in the flow under the chips, like the round line */
+.app-shell .online-multi.table-v4 .game-board > .goal-chip { position: absolute; z-index: 5; right: 14px; bottom: 34px; max-width: 46%; font-size: 12px; }
+.app-shell .goal-chip > button {
+  display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-height: 28px; padding: 2px 9px;
+  border: 1px solid rgba(255, 212, 121, 0.45); border-radius: 999px; background: rgba(20, 20, 20, 0.62); color: #ffe3a3;
+  font: inherit; font-weight: 650; cursor: pointer;
+}
+.app-shell .goal-chip > button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-shell .goal-chip > button b { font-size: 11px; opacity: 0.8; }
+.app-shell .goal-chip > ul {
+  position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 6; width: max-content; min-width: 190px; max-width: min(280px, 80vw); margin: 0; padding: 8px 12px; list-style: none;
+  border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 12px; background: rgba(24, 24, 24, 0.94); color: #f2f2f2; font-size: 13px; line-height: 1.5;
+}
+.app-shell .goal-chip > ul li + li { margin-top: 3px; }
+.resign-details { margin: 8px 0 14px; font-size: 13px; line-height: 1.5; text-align: left; }
+.resign-details p { margin: 0; }
+.resign-details .resign-progress { display: flex; align-items: center; gap: 5px; font-weight: 700; }
+.resign-details ul { margin: 6px 0 0; padding: 0 0 0 18px; }
+.resign-details .resign-note { margin-top: 6px; font-size: 12px; opacity: 0.75; }
+@media (max-width: 760px) {
+  /* an overlay, never in the flow: the roll button and dice stay where they are with or without a goal */
+  .app-shell .online-multi.table-v4 .game-board > .goal-chip { right: 8px; bottom: auto; top: 86px; max-width: 62%; }
+  .app-shell .goal-chip > ul { top: calc(100% + 6px); bottom: auto; }
+}
