@@ -22,7 +22,7 @@ const MIN_TRAY = 4.3;
 const MOVE_MS = 260;
 
 type DebugWindow = Window & {
-  __yachtlabDice?: { last: DebugRoll; history: DebugRoll[]; table?: () => unknown };
+  __yachtlabDice?: { last: DebugRoll; history: DebugRoll[]; table?: () => unknown; renderNow?: () => void; bounds?: () => { W: number; trayH: number } | null };
 };
 const record = (info: DebugRoll) => {
   const w = window as DebugWindow;
@@ -124,8 +124,13 @@ export function PhysicalDice({
     const measure = () => {
       const w = el.clientWidth,
         h = el.clientHeight;
-      if (w < 120 || h < 160) return;
-      const size = Math.floor(Math.max(34, Math.min(112, w / 6.2, h / (MIN_TRAY + HOLD_UNITS))));
+      // A short table (a phone with little room left under the score sheet) gets smaller dice, never none:
+      // refusing to measure left the table unready and the roll button locked until the load timeout.
+      // Dice keep a 34 px touch target whenever a tray of about 3 die edges fits; only a table shorter than
+      // that (~150 px) shrinks them, down to 22 px.
+      if (w < 120 || h < 72) return;
+      const minSize = Math.min(34, Math.max(22, Math.floor(h / (3 + HOLD_UNITS))));
+      const size = Math.floor(Math.max(minSize, Math.min(112, w / 6.2, h / (MIN_TRAY + HOLD_UNITS))));
       setDims({ w, h, size, W: w / size, trayH: h / size - HOLD_UNITS });
     };
     measure();
@@ -162,6 +167,8 @@ export function PhysicalDice({
   };
   /** Nearest floor spot near (x, z) that does not touch another resting die. */
   const freeSpot = (x: number, z: number, skip: number): { x: number; z: number } => {
+    // the tray as it is now: a throw that lands after the screen changed size runs with older render values
+    const dims = dimsRef.current;
     if (!dims) return { x, z };
     const others = [...tray.current.entries()].filter(([id]) => id !== skip).map(([, p]) => p);
     const ok = (px: number, pz: number) => px >= 0.65 && px <= dims.W - 0.65 && pz >= 0.65 && pz <= dims.trayH - 0.65 && others.every((o) => Math.hypot(o.x - px, o.z - pz) >= 1.15);
@@ -459,8 +466,13 @@ export function PhysicalDice({
         for (const tr of result.tracks) {
           const f = tr.frames;
           const pose: Pose = { x: f[last], y: 0.5, z: f[last + 2], quat: [f[last + 3], f[last + 4], f[last + 5], f[last + 6]] };
-          if (f[last + 1] > 0.62) {
-            // Rare: a die came to rest on another one. Slide it down to free floor (top face unchanged).
+          // The screen may have changed size while the throw was in flight (address bar, keyboard): the throw
+          // was simulated for the old tray, so a die can come to rest past the new tray's edge.
+          const d = dimsRef.current;
+          const outside = !!d && (pose.x < 0.65 || pose.x > d.W - 0.65 || pose.z < 0.65 || pose.z > d.trayH - 0.65);
+          if (f[last + 1] > 0.62 || outside) {
+            // Rare: a die came to rest on another one (or past the tray's edge). Slide it to free floor
+            // inside the tray (top face unchanged).
             const spot = freeSpot(pose.x, pose.z, tr.id);
             const to = { ...pose, ...spot };
             tray.current.set(tr.id, to);
@@ -571,6 +583,8 @@ export function PhysicalDice({
   useEffect(() => {
     const w = window as DebugWindow;
     w.__yachtlabDice ??= { last: { mode: "none", token: 0, targets: {} }, history: [] };
+    w.__yachtlabDice.renderNow = () => table.current?.renderNow();
+    w.__yachtlabDice.bounds = () => (dimsRef.current ? { W: dimsRef.current.W, trayH: dimsRef.current.trayH } : null);
     w.__yachtlabDice.table = () =>
       stateRef.current.dice.map((d) => {
         const p = table.current?.pose(d.id);

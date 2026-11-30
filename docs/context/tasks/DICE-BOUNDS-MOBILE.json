@@ -1,0 +1,73 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DICE-BOUNDS-MOBILE",
+  "goal": "주사위 안정화·모바일 경계: (1) 통합 CI에서 간헐 실패한 dice-after-record AI 첫 굴림 화면 표시 시험 원인 수정, (2) MOBILE-3 후속 실기기 P0 — 주사위 칸이 비고 굴리기 버튼 잠김 / 주사위가 판 경계를 벗어나거나 보관 슬롯에서 잘림(주사위 쪽)",
+  "cycle": "NEXT-3",
+  "track": "MOBILE-3",
+  "status": "in_progress",
+  "thread": "Fix dice vanishing and weak bounces",
+  "branch": "claude/project-thread-imdf13",
+  "prs": [
+    296
+  ],
+  "head": null,
+  "last_success_step": "재현·수정·시험(폰 크기 6종), 레이아웃 스레드와 분담 합의",
+  "tests": [
+    {
+      "name": "dice-after-record.spec 전체 15건 통과",
+      "result": "pass"
+    },
+    {
+      "name": "dice-bounds.spec(폰 360×740·360×640·412×780·86px, 던지는 중 높이 변경 3종): 수정 전 재현 실패, 수정 후 통과",
+      "result": "pass"
+    },
+    {
+      "name": "npm test 1,614 + 주사위·게임 흐름·모바일 관련 UI 290건",
+      "result": "pass"
+    },
+    {
+      "name": "실기기(안드로이드)",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [
+    "FX-2-SYNC"
+  ],
+  "remaining": [
+    "PR CI",
+    "독립 검증",
+    "병합·배포",
+    "실기기 확인 — 미검증"
+  ],
+  "decisions": [
+    {
+      "what": "AI 첫 굴림 표시 검사를 스크린샷 대신, 같은 작업 안에서 표를 즉시 그린 뒤(renderNow 진단 훅) 상태와 픽셀을 함께 읽는 방식으로",
+      "why": "느린 러너에서 스크린샷이 AI의 다음 행동(재굴림·기록 후 표 비우기)보다 늦어 상태 읽기와 다른 장면을 찍음(캡처 지연 1.2 s 모사로 확인). 검사는 완화하지 않음",
+      "ref": "tests/ui/dice-after-record.spec.ts"
+    },
+    {
+      "what": "PhysicalDice 측정 하한을 높이 160→72 px, 주사위 최소 변 34→22 px로: 칸이 낮으면 주사위가 작아질 뿐 3D 판은 항상 준비됨",
+      "why": "세로 화면 레이아웃(portrait.css, flex 1 1 0)이 360×740에서 주사위 칸을 154 px만 남겨 160 미만이라 판이 영원히 준비 안 됨 → 굴리기 버튼이 12초 잠기고 칸이 빈 화면(실기기 P0 재현)",
+      "ref": "src/PhysicalDice.tsx"
+    },
+    {
+      "what": "굴림이 날아가는 동안 화면 크기가 바뀌면(주소창·키보드) 착지 주사위를 현재 트레이 안으로 옮김(freeSpot이 현재 크기 ref 사용)",
+      "why": "던짐은 옛 트레이 크기로 시뮬레이션돼 새 트레이 가장자리 밖에 멈출 수 있었음(시험으로 재현: x 7.66 > W−0.5)",
+      "ref": "src/PhysicalDice.tsx"
+    },
+    {
+      "what": "레이아웃(주사위 칸 최소 높이 확보, 안내 문구가 보관 슬롯을 가리는 문제)은 모바일 세로 화면 스레드(PR #297)가 CSS로, 주사위 쪽은 이 스레드",
+      "why": "역할 분담, 파일 충돌 방지",
+      "ref": "PR #297"
+    }
+  ],
+  "approvals": [],
+  "next_steps": [
+    "PR → CI → 독립 검증 → 병합 → 배포(병합 스레드)"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-30T13:24:00Z"
+}

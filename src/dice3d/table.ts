@@ -590,6 +590,11 @@ export class DiceTable {
     }
   }
 
+  /** Diagnostics / tests: draws the scene as it is now, at once (a canvas is only readable in the task that drew it). */
+  renderNow() {
+    if (!this.disposed) this.renderer.render(this.scene, this.camera);
+  }
+
   requestRender() {
     if (this.queued || this.disposed) return;
     this.queued = requestAnimationFrame(() => {
