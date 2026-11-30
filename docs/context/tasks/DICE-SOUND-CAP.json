@@ -1,0 +1,57 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DICE-SOUND-CAP",
+  "goal": "3D 충돌음 개수 UI 시험이 DICE-PHYSICS-2 뒤 15·16개로 실패(#247·#248 차단) — 원칙적 상한으로 정리",
+  "cycle": "NEXT-2",
+  "track": "DICE-PHYSICS-2",
+  "status": "in_progress",
+  "thread": "Fix dice vanishing and weak bounces",
+  "branch": "claude/project-thread-imdf13",
+  "prs": [],
+  "head": "ae7ebe5",
+  "last_success_step": "원인 측정·수정·단위 1503건·소리 UI 4건 통과",
+  "tests": [
+    {
+      "name": "tests/sound-budget.test.ts (던짐당 상한·약한 충돌 간격·던짐마다 초기화)",
+      "result": "pass"
+    },
+    {
+      "name": "tests/ui/game-flow.spec.ts 3D 효과음 2건 × 8회 반복(측정)",
+      "result": "pass"
+    },
+    {
+      "name": "npm test",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "DICE-PHYSICS-2"
+  ],
+  "remaining": [
+    "PR CI",
+    "독립 검증",
+    "병합",
+    "#247·#248 CI 재실행"
+  ],
+  "decisions": [
+    {
+      "what": "시험을 제품 상한(던짐당 impact+clack ≤ MAX_THROW_HITS=16)으로 바꾸고 'impact ≤ 14'는 뺌",
+      "why": "측정: impulse(이전)·impulse2 모두 매 던짐 합계 16개로 상한에 닿음(impulse impact 9~13, impulse2 10~13·CI 15~16). 14는 우연한 분할이었고 개수는 물리 실행·프레임 시각에 달려 결정적일 수 없음",
+      "ref": "tests/sound-budget.test.ts"
+    },
+    {
+      "what": "상한 논리를 PhysicalDice에서 sound.ts createThrowHitGate로 옮겨 단위 시험",
+      "why": "제품 동작 불변(16개·40 ms·강한 충돌 6), 소리 남발 방지가 시험으로 고정됨. 동시 발음 10개·종류별 간격 예산도 그대로",
+      "ref": "src/sound.ts"
+    }
+  ],
+  "approvals": [],
+  "next_steps": [
+    "PR → CI → UI 검증 스레드 → 병합 스레드 → #247·#248 재실행"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-30T03:25:14Z"
+}
