@@ -115,7 +115,7 @@ export function sampleOnline(r: Rng, tier: Tier, winRate: number) {
   card.sixes = r() < p("sixesMax") ? 30 : 18;
   const allHit = !!(card.full && card.small && card.large && card.four && card.yacht);
   const pAll = p("fullScored") * p("smallScored") * p("largeScored") * p("fourScored") * p("yachtScored");
-  card.ones = allHit && r() < Math.min(1, p("noZero") / Math.max(1e-9, pAll)) ? 1 : 0;
+  (card as Record<string, number>).ones = allHit && r() < Math.min(1, p("noZero") / Math.max(1e-9, pAll)) ? 1 : 0;
   const score = Math.max(40, Math.min(323, Math.round(m.meanTotal + m.sdTotal * normal(r))));
   const u = r(), dp = p("draw");
   const outcome: RewardInput["outcome"] = u < dp ? "draw" : u < dp + (1 - dp) * winRate ? "win" : "loss";
