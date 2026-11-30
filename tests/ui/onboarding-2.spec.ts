@@ -185,6 +185,63 @@ test.describe("신규 브라우저 초대 링크 (필수 회귀)", () => {
   });
 });
 
+test.describe("ONBOARDING-2 후속 (D-475·D-476)", () => {
+  test("환영 중 홈으로 돌아갔다가 건너뛰어도 초대받은 방 참가 화면으로 돌아온다", async ({ page, browser, baseURL }) => {
+    const { code } = await hostRoom(page);
+    const { context, guest } = await freshGuest(browser, baseURL, page);
+    try {
+      await guest.goto(entry() + "#home");
+      await expect(welcome(guest)).toBeVisible();
+      await guest.goto(`${entry()}&room=${code}#online`);
+      await expect(welcome(guest).getByText(`초대받은 방 ${code}`)).toBeVisible();
+      await guest.goBack();
+      await expect(guest).toHaveURL(/#home$/);
+      await expect(guest).not.toHaveURL(/room=/);
+      // Still remembered on the home screen (same tab), and the way out leads back to that invite.
+      await expect(welcome(guest).getByText(`초대받은 방 ${code}`)).toBeVisible();
+      await welcome(guest).getByRole("button", { name: /처음이에요/ }).click();
+      await welcome(guest).getByRole("button", { name: /건너뛰고 방으로/ }).click();
+      await expect(welcome(guest)).toHaveCount(0);
+      await expect(guest).toHaveURL(new RegExp(`room=${code}#online$`));
+      await guest.getByRole("button", { name: "입장하기", exact: true }).click();
+      await expect(guest.getByRole("heading", { name: "대기실" })).toBeVisible();
+      await expect(guest).toHaveURL(new RegExp(`room=${code}#online-room`));
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("이전 방문 기록(로그인·참가한 방·경기 기록)이 있는 브라우저는 환영을 띄우지 않는다", async ({ browser, baseURL }) => {
+    for (const [key, value, shown] of [
+      ["yachtlab.session.v1", JSON.stringify({ id: "acct" }), false],
+      ["yachtlab.online.seats", JSON.stringify({ ABCDEF: { code: "ABCDEF" } }), false],
+      ["yachtlab.records.v1", JSON.stringify([{ id: 1 }]), false],
+      // An empty list is not activity: a new visitor still gets the welcome.
+      ["yachtlab.online.seats", "{}", true],
+    ] as const) {
+      const context = await browser.newContext({ storageState: { cookies: [], origins: [] }, baseURL, reducedMotion: "reduce" });
+      try {
+        const guest = await context.newPage();
+        await guest.addInitScript(([k, v]) => {
+          if (sessionStorage.getItem("seeded")) return;
+          sessionStorage.setItem("seeded", "1");
+          localStorage.setItem("yachtlab.visited.v1", "new");
+          localStorage.setItem(k, v);
+        }, [key, value]);
+        await guest.goto("#home");
+        await expect(guest.locator(".main")).toBeVisible();
+        if (shown) await expect(welcome(guest)).toBeVisible();
+        else {
+          await guest.waitForTimeout(300);
+          await expect(welcome(guest)).toHaveCount(0);
+        }
+      } finally {
+        await context.close();
+      }
+    }
+  });
+});
+
 test.describe("최초 방문 환영과 규칙 다시 보기", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 

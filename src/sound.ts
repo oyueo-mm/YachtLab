@@ -655,6 +655,25 @@ export function createVoiceBudget(maxVoices = MAX_VOICES) {
     return true;
   };
 }
+/**
+ * Per throw: at most MAX_THROW_HITS collision sounds (floor/wall "impact" + die-on-die "clack" together),
+ * and a weak hit within MIN_HIT_GAP_MS of the previous one is dropped (a hard hit still sounds). How many
+ * contacts a throw has depends on the physics run and on frame timing, so this cap is the contract, not
+ * a typical count.
+ */
+export const MAX_THROW_HITS = 16;
+export const MIN_HIT_GAP_MS = 40;
+export const HARD_HIT = 6;
+export function createThrowHitGate(maxHits = MAX_THROW_HITS) {
+  let lastHit = -Infinity,
+    hits = 0;
+  return (now: number, strength: number): boolean => {
+    if (hits >= maxHits || (now - lastHit < MIN_HIT_GAP_MS && strength < HARD_HIT)) return false;
+    lastHit = now;
+    hits++;
+    return true;
+  };
+}
 /** Per-context: a new context's clock starts again at 0 (see context()). */
 let budget = createVoiceBudget();
 const admit = (audio: BaseAudioContext, name: Sfx, start: number, length: number, k: number) => budget(name, audio.currentTime, start, length, k);
