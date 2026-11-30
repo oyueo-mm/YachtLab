@@ -21,7 +21,12 @@ const steps = [
   { kind: "score", text: "헥사 24점을 누르면 점수판에 바로 기록돼요." },
 ] as const;
 
-export default function Tutorial({ onExit, practiceOnly = false }: { onExit: () => void; practiceOnly?: boolean }) {
+/**
+ * The guided first turn (roll, keep, release, re-roll, score). `lesson` embeds it as one page of the rules
+ * lesson (src/play/Onboarding.tsx): no own heading or skip, and finishing hands over to the next page.
+ * Nothing here is recorded: the game is a local engine object that never reaches records, stats or the economy.
+ */
+export default function Tutorial({ onExit, practiceOnly = false, lesson = false }: { onExit: () => void; practiceOnly?: boolean; lesson?: boolean }) {
   const [practice, setPractice] = useState(() => ({ game: createGame(1), step: 0 }));
   const { game, step } = practice;
   const instruction = steps[step];
@@ -76,19 +81,20 @@ export default function Tutorial({ onExit, practiceOnly = false }: { onExit: () 
   }
 
   return (
-    <section className="tutorial guided-tutorial" aria-label={practiceOnly ? "한 차례 연습하기" : "튜토리얼"}>
-      <header className="tutorial-heading">
+    <section className={`tutorial guided-tutorial${lesson ? " lesson-practice" : ""}`} aria-label={lesson ? "조작 연습" : practiceOnly ? "한 차례 연습하기" : "튜토리얼"}>
+      {!lesson && <header className="tutorial-heading">
         <h1>{practiceOnly ? "한 차례 연습하기" : "첫 차례 튜토리얼"}</h1>
         {!completed && <button type="button" className="secondary" onClick={() => {
           if (!practiceOnly) finishTutorial("skipped");
           onExit();
         }}>{practiceOnly ? "나가기" : "건너뛰기"}</button>}
-      </header>
+      </header>}
       {completed ? (
         <div className="tutorial-result">
           <p className="game-feedback" role="status"><Check size={16} aria-hidden="true" /> 헥사 {game.cards[0].sixes}점 기록 완료</p>
-          {!practiceOnly && <TutorialRules />}
-          <button type="button" className="primary" onClick={onExit}>{practiceOnly ? "오프라인 대전으로" : "계속하기"}</button>
+          {lesson && <p>같은 눈을 모으려고 킵하고, 마지막에 가장 좋은 칸을 골라 기록했어요.</p>}
+          {!practiceOnly && !lesson && <TutorialRules />}
+          <button type="button" className="primary" onClick={onExit}>{lesson ? "다음" : practiceOnly ? "오프라인 대전으로" : "계속하기"}</button>
         </div>
       ) : (
         <div className="guided-board">
@@ -109,7 +115,7 @@ export default function Tutorial({ onExit, practiceOnly = false }: { onExit: () 
                 if (busy || !scoreTurn || category !== "sixes") return;
                 advance(transition(game, { type: "score", category }));
                 playSfx("score");
-                if (!practiceOnly) finishTutorial("completed");
+                if (!practiceOnly && !lesson) finishTutorial("completed");
               }} />
             </div>
           </section>

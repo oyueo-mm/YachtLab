@@ -338,3 +338,74 @@
 .tutorial-example-score { color: var(--red-deep); white-space: nowrap; }
 .tutorial-bonus-example { display: flex; flex-wrap: wrap; gap: 8px; padding-block: 10px; font-size: 13px; }
 .tutorial-bonus-example strong { flex-basis: 100%; }
+
+/* ---------- ONBOARDING-2: first-visit welcome and rules lesson (src/play/Onboarding.tsx) ---------- */
+dialog.onboarding-dialog {
+  width: min(calc(100vw - 16px), 760px);
+  max-width: none;
+  max-height: calc(100dvh - 16px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--ink);
+  overflow: hidden;
+}
+dialog.onboarding-dialog::backdrop { background: #211817b3; }
+.onboarding-route { width: min(100%, 760px); margin-inline: auto; border: 1px solid var(--line); border-radius: 18px; background: #fff; overflow: hidden; }
+.onboarding {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: calc(100dvh - 16px);
+  padding: 14px clamp(14px, 3vw, 22px) calc(12px + var(--safe-bottom, 0px));
+}
+.onboarding-route .onboarding { max-height: none; }
+.onboarding-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.onboarding-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: clamp(17px, 3.6vw, 22px); }
+.onboarding-skip { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; white-space: nowrap; }
+.onboarding-invite { margin: 0; padding: 8px 12px; border-radius: 10px; background: #fff4e8; font-size: 14px; }
+.onboarding-steps { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.onboarding-steps li { flex: 1; height: 5px; border-radius: 3px; background: var(--line); }
+.onboarding-steps li[data-state="done"] { background: #f2a46b; }
+.onboarding-steps li[data-state="current"] { background: var(--red); }
+.onboarding-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.onboarding-page { display: grid; gap: 10px; align-content: start; }
+.onboarding-page h3 { margin: 0; font-size: 18px; }
+.onboarding-page p { margin: 0; line-height: 1.55; }
+.onboarding-lead { font-size: 17px; }
+.onboarding-note { color: var(--muted); font-size: 14px; }
+.onboarding-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.onboarding-choice { display: grid; justify-items: start; justify-content: stretch; gap: 4px; min-height: 96px; padding: 14px 16px; text-align: left; border-radius: 14px; }
+.onboarding-choice strong { font-size: 18px; }
+.onboarding-choice span { font-size: 14px; font-weight: 400; opacity: .9; }
+.onboarding-facts { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.onboarding-facts li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--soft); line-height: 1.5; }
+.onboarding-facts svg { flex: none; margin-top: 2px; }
+.onboarding-flow { display: grid; gap: 8px; margin: 0; padding-left: 1.4em; }
+.onboarding-flow li { line-height: 1.5; }
+.onboarding-flow b { margin-right: 6px; }
+.onboarding .tutorial { width: 100%; gap: 10px; }
+.onboarding .tutorial-rules { padding: 0; border: 0; }
+.onboarding-quiz-dice { justify-self: start; }
+.onboarding-quiz-dice .die-icon { width: 40px; color: var(--ink); }
+.onboarding-quiz-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.onboarding-quiz-options button { display: flex; justify-content: space-between; gap: 8px; min-height: 48px; }
+.onboarding-quiz-options button[data-state="best"] { border-color: #2f8f4e; background: #e8f6ec; color: #17562c; }
+.onboarding-quiz-options button[data-state="wrong"] { border-color: var(--red); background: #fdecec; }
+.onboarding-quiz-result.wrong { color: var(--red-deep); }
+.onboarding-quiz > .primary { justify-self: start; }
+.onboarding-nav { display: flex; justify-content: space-between; gap: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+.onboarding-nav button { min-height: 44px; }
+.onboarding-nav .primary { display: inline-flex; align-items: center; gap: 6px; }
+@media (orientation: landscape) and (max-height: 520px) {
+  dialog.onboarding-dialog { width: min(calc(100vw - 16px), 900px); max-height: calc(100dvh - 8px); }
+  .onboarding { max-height: calc(100dvh - 8px); gap: 6px; padding-block: 8px; }
+  .onboarding-choice { min-height: 72px; }
+  /* the practice board side by side: dice on the left, instruction · roll · score on the right */
+  .onboarding .guided-tutorial .guided-board { width: 100%; }
+  .onboarding .guided-tutorial .game-board { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; gap: 8px 14px; padding: 10px 14px; }
+  .onboarding .guided-tutorial .guided-dice { grid-row: span 3; }
+  .onboarding .guided-tutorial .guided-instruction { min-height: 0; }
+}
