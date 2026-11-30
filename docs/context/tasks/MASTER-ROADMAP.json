@@ -12,7 +12,7 @@
     273
   ],
   "head": null,
-  "last_success_step": "ADDENDUM-1·BAL-HYBRID·공식 문의 이메일 반영",
+  "last_success_step": "밀린 결정 67건(D-309~D-583)을 원문에서 DECISIONS.md에 옮기고 POLICIES 색인 갱신",
   "tests": [
     {
       "name": "node scripts/context/task-state.mjs check",
@@ -21,7 +21,7 @@
   ],
   "depends_on": [],
   "remaining": [
-    "OWNER 추가 결정 반영 PR 병합(병합 전담 스레드)"
+    "결정 기록 PR 병합(병합 전담 스레드)"
   ],
   "decisions": [
     {
@@ -47,6 +47,10 @@
     {
       "what": "ADDENDUM-1을 §11로 추가(BUG-OFFLINE-PROGRESS·ANALYTICS-1/2·ADMIN-5~7·OFFLINE-ACHIEVE·BAL-HYBRID·BAL-REFUND), ANALYTICS-1 1단계를 기존 통계 정확성(P0)으로 재정의, D-600~D-639 예약",
       "why": "OWNER 결정 2026-11-30 07:15 UTC, 총괄 배정 범위(충돌 없음 확인)"
+    },
+    {
+      "what": "작업 기록·주제 문서에만 있던 결정(D-309, D-320~D-324, D-330~D-335, D-340~D-344, D-426~D-429, D-440~D-442, D-445~D-449, D-452, D-470~D-476, D-480~D-482, D-490~D-505, D-520~D-526, D-580~D-583)을 DECISIONS.md에 덧붙임. D-581은 철회로 표기",
+      "why": "총괄 요청, 병합된 PR의 결정만 '적용'으로 기록(각 PR 병합 상태 API 확인)"
     }
   ],
   "approvals": [
@@ -63,5 +67,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T07:17:10Z"
+  "updated_at": "2026-11-30T07:37:51Z"
 }
