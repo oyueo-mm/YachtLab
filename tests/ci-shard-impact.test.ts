@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 // @ts-expect-error plain ESM script without types
-import { assertPartition, parseListLog, plan, readTimings, selected, specFiles } from "../scripts/ci/shard-plan.mjs";
+import { assertPartition, parseListLog, PERF_SPECS, plan, readTimings, selected, specFiles } from "../scripts/ci/shard-plan.mjs";
 // @ts-expect-error plain ESM script without types
 import { impact, SMOKE } from "../scripts/ci/impact.mjs";
 // @ts-expect-error plain ESM script without types
@@ -164,6 +164,18 @@ describe("deploy.yml fast-lane steps (the real step text, executed)", () => {
     expect(ciResult({ LANE: "reuse", BROWSER: "failure" })).toBe(1);
     expect(ciResult({ LANE: "reuse", BUILD: "skipped" })).toBe(1);
   });
+  it("frame-time specs run last and alone in their shard, and every spec still runs exactly once", () => {
+    const all = specFiles();
+    const perfNames = new Set(PERF_SPECS);
+    expect(PERF_SPECS.every((f: string) => all.includes(f))).toBe(true);
+    const seen: string[] = [];
+    for (let i = 1; i <= 6; i++) {
+      const bins = plan(all, readTimings(), 6)[i - 1].files as string[];
+      seen.push(...bins);
+      expect(bins.filter((f) => perfNames.has(f)).length).toBeLessThanOrEqual(PERF_SPECS.length);
+    }
+    expect(seen.sort()).toEqual([...all].sort());
+  });
   it("browser shard step: runs exactly its planned files, fails closed when the planner fails", () => {
     const bin = mkdtempSync(join(tmpdir(), "yl-bin-"));
     const calls = join(bin, "calls");
@@ -179,8 +191,10 @@ describe("deploy.yml fast-lane steps (the real step text, executed)", () => {
     for (let i = 1; i <= 6; i++) {
       const r = shard({ SHARD: String(i) });
       expect(r.status).toBe(0);
-      expect(r.pw).toHaveLength(1);
-      seen.push(...r.pw[0].split(" ").filter((a) => a.startsWith("tests/ui/")));
+      expect(r.pw.length).toBeGreaterThanOrEqual(1);
+      expect(r.pw.length).toBeLessThanOrEqual(2);
+      if (r.pw.length === 2) expect(r.pw[1]).toMatch(/--project=desktop --workers=1$/); // frame-time specs: last, alone
+      for (const line of r.pw) seen.push(...line.split(" ").filter((a) => a.startsWith("tests/ui/")));
     }
     expect(seen.sort()).toEqual(specFiles().map((f: string) => `tests/ui/${f}`).sort());
     expect(shard({ SHARD: "7" }).status).not.toBe(0); // planner error ⇒ step fails, never "nothing to run"
