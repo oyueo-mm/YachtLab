@@ -15,6 +15,7 @@
 | 알고 싶은 것 | 문서 |
 |---|---|
 | 지금 운영 중인 버전·플래그·진행 중인 사이클·차단 항목 | [STATUS](docs/context/STATUS.md) |
+| 전체 로드맵(작업별 목표·상태·우선순위·의존성·담당·승인 필요 여부) | [MASTER-ROADMAP](docs/context/MASTER-ROADMAP.md) |
 | 작업별 브랜치·HEAD·테스트·다음 단계(재개용) | [작업 상태 기록](docs/context/tasks/README.md) · `node scripts/context/task-state.mjs remote` |
 | 지금 효력 있는 정책 / 대체·폐기된 정책 | [POLICIES](docs/context/POLICIES.md) (원문·이력: [DECISIONS](docs/context/DECISIONS.md)) |
 | 반복된 실패와 재발 방지 | [LESSONS](docs/context/LESSONS.md) |
