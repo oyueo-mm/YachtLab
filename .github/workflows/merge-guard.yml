@@ -1,0 +1,42 @@
+name: Merge guard
+# DEVOPS-5 (D-672): auto-merge must never merge a head commit that nobody verified. GitHub keeps auto-merge enabled
+# when a new commit is pushed, so this job re-checks the PR on every push, label change and draft conversion and turns
+# auto-merge OFF when the rules in scripts/ci/merge-readiness.mjs no longer hold (new head without a matching
+# YACHTLAB-VERIFY record, hold label, draft, conflict, failed ci-result). It only ever disables auto-merge: it merges
+# nothing and changes no branch (a push or merge made with GITHUB_TOKEN would not start workflows).
+# The repository forbids the privileged PR trigger (tests/ci-context-flow.test.ts), so this is a plain pull_request job. It
+# checks out the BASE commit and runs the base branch's scripts; the PR's comments and diff are read as data through
+# the API. The workflow file itself comes from the PR (residual risk: a same-repo PR could edit the guard; the owner
+# reviews workflow changes, and the required ci-result, ruleset and verification records are unchanged).
+on:
+  pull_request:
+    types: [synchronize, converted_to_draft, labeled, unlabeled, reopened]
+permissions: {}
+concurrency:
+  group: merge-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  guard:
+    # Nothing to guard unless auto-merge is on.
+    if: github.event.pull_request.auto_merge != null
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+      checks: read
+      issues: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Disable auto-merge when the PR no longer qualifies
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: node scripts/ci/merge-watch.mjs guard "$PR"

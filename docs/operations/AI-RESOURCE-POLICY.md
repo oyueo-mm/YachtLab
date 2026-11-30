@@ -1,6 +1,6 @@
 # AI 자원 관리 영구 정책 (DEVOPS-4, D-650~)
 
-OWNER 지시(2026-11-30). 사용량 초기화·컨텍스트 압축·새 스레드·스레드 재개·총괄 교체 뒤에도 항상 적용한다. 핵심 규칙은 [AGENTS.md](../../AGENTS.md) §7, 현행 색인은 [POLICIES](../context/POLICIES.md). 이 문서는 상세만 둔다.
+OWNER 지시(2026-11-30). 사용량 초기화·컨텍스트 압축·새 스레드·스레드 재개·총괄 교체 뒤에도 항상 적용한다. 핵심 규칙은 [AGENTS.md](../../AGENTS.md) §7(개발 생산성·배포는 §8, [DEVELOPMENT-DELIVERY-POLICY](./DEVELOPMENT-DELIVERY-POLICY.md)), 현행 색인은 [POLICIES](../context/POLICIES.md). 이 문서는 상세만 둔다.
 
 ## 1. 모델·Effort 배정
 

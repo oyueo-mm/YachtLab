@@ -214,7 +214,7 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
           </div>
           </div>
           <section
-            className={"game-board throw-tray" + (state.rolls === 0 ? " dice-ready" : "") + (canAct && nearYacht(state.dice, state.rolls, card) ? " yacht-near" : "") + theme.className}
+            className={"game-board throw-tray" + (showGuide ? " first-game" : "") + (state.rolls === 0 ? " dice-ready" : "") + (canAct && nearYacht(state.dice, state.rolls, card) ? " yacht-near" : "") + theme.className}
             style={theme.style}
             ref={boardRef}
             aria-label="1인 플레이 게임 보드"

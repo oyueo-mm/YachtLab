@@ -20,6 +20,7 @@
 | 보안 상세 비공개 | D-098 | 수정 전 발견 사항의 상세·재현 자료는 공개 저장소에 싣지 않는다 |
 | 작업 상태 기록 | D-147 | 작업당 `docs/context/tasks/<ID>.json`, CI가 검사 |
 | AI 자원 관리(모델·Effort 배정, 사용량) | **D-650** | 기본 모델 Sonnet, 등급표(Opus High+ / Opus Medium / Sonnet Medium·Low / Haiku Low)를 스레드 생성마다 명시. 작업 기록 `model_assignment`로 재개 시 복원, 실행 모델은 확인하거나 `unverifiable`로 기록. 실행 중 모델은 총괄이 못 바꿈. 사용량 구간 규칙은 확인 가능할 때만, 유료 API는 OWNER 승인. 상세 [AI-RESOURCE-POLICY](../operations/AI-RESOURCE-POLICY.md), AGENTS §7 |
+| 개발 생산성·지속적 배포 | **D-670~D-675** | 검증 완료 PR은 즉시 병합(통합 PR은 예외, 사유 기록), 위험도(low/medium/high)별 검증, 독립 검증 기록은 대상 커밋 SHA 기준 PR 댓글, GitHub auto-merge(merge 방식)+`merge-guard`, Worker 수동 승인 대기는 Pages를 막지 않음, 병합·배포 대기 사유 기록, 시작·재개 복원(`task-state resume`), 지표는 GitHub 사실만. 상세 [DEVELOPMENT-DELIVERY-POLICY](../operations/DEVELOPMENT-DELIVERY-POLICY.md), AGENTS §8 |
 | 결정 번호 | D-148 | 트랙별 예약 범위(§3) |
 | 출시 전 단계의 법률 검토 범위 | **D-234** | 정식 출시·수익화 전 제품 완성도 단계. 기본 처리방침·개인정보 삭제·계정 보안 등 지금 필요한 보호 조치는 유지하고, 개발 역량은 모바일 UI/UX·버그·연출·상점·경제·신규 기능·개발 자동화에 둔다. 의무가 확인되지 않은 법률 항목은 "미확정 법률 검토 항목"으로 기록만 하고 선제 구현하지 않는다(예: 접속 로그 3개월 보존 → 장기 IP 수집 기능 없음). 수익화·결제·사업 운영 법률 검토는 그 기능의 도입 준비 단계에서 한다. 불확실한 사항을 임의로 확정하거나 준수 완료로 보고하지 않으며, 법률 검토를 이유로 관련 없는 개발을 지연하지 않는다 |
 
@@ -132,5 +133,6 @@
 | | | D-640~D-649 | BUG-ECON-ABUSE |
 | | | D-650~D-654 | DEVOPS-4 |
 | | | D-660~D-669 | ECON-MULTI (친구 다인전 인원별 보상 연구) |
+| | | D-670~D-679 | DEVOPS-5 (개발 생산성·지속적 배포) |
 
 이미 범위 밖 번호로 PR을 낸 경우, main과 충돌하면 자기 트랙 범위로 옮긴다. 비밀 정보가 필요한 결정은 공개 요약만 남긴다(D-098).
