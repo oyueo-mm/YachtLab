@@ -57,7 +57,7 @@ export type RewardInput = {
   /** ACHIEVE-2: the (single) opponent's final score; absent for matches with more than two players. */
   opponentScore?: number;
   /** ACHIEVE-2: matches with more than two players (from the server record). */
-  field?: { players: number; rank: number };
+  field?: { players: number; rank: number; mode?: "turns" | "simultaneous"; completed?: number; guests?: number };
   endedAt: number;
 };
 export type QuestSlot = { id: string; progress: number; done: boolean };
@@ -97,6 +97,8 @@ export type EconState = {
   dmb?: { day: number; count: number; paid: boolean };
   /** M3i-W30@4 rest bonus: the KST day it was last paid (once a day at most). */
   restDay?: number;
+  /** ECON-MULTI-1: coins of the multiplayer bonus paid on this economy day (`perDayMax`). */
+  multiPaid?: { day: number; coins: number };
   /**
    * ACHIEVE-2 (D-420/D-421): set the first time the new counters are kept. `from`: matches that ended before it are
    * counted only by the one-time backfill of stored server records (worker/src/economy.ts), later ones only live.
@@ -269,6 +271,30 @@ function memberExtras(state: EconState, member: boolean, allowFirst = true): { s
   const first = allowFirst ? ECONOMY.firstMatches[state.counters.match ?? 0] ?? 0 : 0;
   return { state, rest, first };
 }
+/**
+ * ECON-MULTI-1: eligible players of a 3+ player match, or null when the record cannot prove it. Me included; guests
+ * count `guestWeight` each, at most `guestMax` of them.
+ */
+export function multiEligible(field: NonNullable<RewardInput["field"]> | undefined): number | null {
+  const m = ECONOMY.multi;
+  if (!m.on || !field || field.players < 3 || typeof field.completed !== "number") return null;
+  const done = Math.max(0, Math.min(field.players, Math.floor(field.completed)));
+  const guests = Math.max(0, Math.min(done, Math.floor(field.guests ?? 0)));
+  const n = done - guests + Math.floor(Math.min(m.guestMax, guests) * m.guestWeight);
+  return n >= 3 ? n : null;
+}
+/** ECON-MULTI-1 coins before the daily cap: the player-count table plus the rank pool, at most `perMatchMax`. */
+export function multiBonus(field: NonNullable<RewardInput["field"]>): number {
+  const m = ECONOMY.multi;
+  const n = multiEligible(field);
+  if (n === null) return 0;
+  const mode = field.mode === "simultaneous" ? "simultaneous" : "turns";
+  const table = m.table[mode].reduce((b, [from, v]) => (n >= from ? v : b), 0);
+  const rank = Math.max(1, Math.min(n, Math.floor(field.rank)));
+  const rp = m.rankPool;
+  const pool = Math.round(rp[mode] * Math.min(1, (n - rp.rampFrom) / (rp.rampTo - rp.rampFrom)) * (rp.floor + ((1 - rp.floor) * (n - rank)) / (n - 1)));
+  return Math.min(m.perMatchMax, table + pool);
+}
 function withExtras(grants: Grant[], key: string, rest: number, first: number, fallbackLabel: string) {
   if (rest > 0) withBonus(grants, key, rest, fallbackLabel, "휴식 보너스");
   if (first > 0) withBonus(grants, key, first, fallbackLabel, "첫 경기 보너스");
@@ -355,6 +381,18 @@ export function applyMatch(prev: EconState, input: RewardInput, account: { userI
       const ex = memberExtras(state, account.member === true, !guestOpp);
       state = ex.state;
       withExtras(grants, `m:${input.matchId}`, ex.rest, ex.first, label);
+    }
+    // ECON-MULTI-1: multiplayer bonus, only for a completed friend match in the full-reward tier of a rewarded match
+    if (completed && input.kind === "friend" && input.field && position <= ECONOMY.daily.fullMatches && reason === "ok") {
+      const want = multiBonus(input.field);
+      if (want > 0) {
+        const used = state.multiPaid?.day === state.day ? state.multiPaid.coins : 0;
+        const pay = Math.max(0, Math.min(want, ECONOMY.multi.perDayMax - used));
+        if (pay > 0) {
+          state = { ...state, multiPaid: { day: state.day, coins: used + pay } };
+          withBonus(grants, `m:${input.matchId}`, pay, label, "다인전 보너스");
+        }
+      }
     }
   }
 
@@ -574,6 +612,8 @@ export function a2MatchFacts(input: Pick<RewardInput, "kind" | "outcome" | "scor
   }
   if (input.field && input.field.players >= 3) {
     inc("multi");
+    if (input.field.players >= 5) inc("multi5");
+    if (input.field.players >= 10) inc("multi10");
     if (input.field.rank === 1) inc("multiWin");
   }
   const opponent = input.kind !== "ai" && input.opponentUserId && !input.opponentUserId.startsWith("guest:") ? input.opponentUserId : null;

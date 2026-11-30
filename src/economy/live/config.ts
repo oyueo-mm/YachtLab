@@ -140,6 +140,24 @@ export const ECONOMY = {
    */
   restBonus: { perDay: 15, maxDays: 2 },
   /**
+   * @4 ECON-MULTI-1 (OWNER approved 2026-11-30T11:13Z, D-660~669, docs/economy/ECON-MULTI-RESEARCH.md): extra coins of a
+   * completed friend match with 3+ players, on top of completion + score coins. Counted by ELIGIBLE players, never by
+   * seats: the server record carries `field.completed` (fresh players who finished, me included) and `field.guests`
+   * (guest seats among them); without `completed` nothing is paid (the room cannot prove who is eligible). Guests count
+   * `guestWeight` each, at most `guestMax` of them. Paid only in the full-reward tier of a rewarded match (EA-1 gate),
+   * at most `perMatchMax` a match and `perDayMax` a day. `table` = [from this many eligible players, coins]; the rank
+   * pool grows from `rampFrom` to `rampTo` players and the last place keeps `floor` of it.
+   */
+  multi: {
+    on: true as boolean,
+    guestWeight: 0.5,
+    guestMax: 4,
+    table: { turns: [[3, 3], [5, 7], [9, 12], [15, 18]], simultaneous: [[3, 3], [5, 5], [9, 7], [15, 9]] } as Record<"turns" | "simultaneous", [number, number][]>,
+    rankPool: { turns: 6, simultaneous: 3, floor: 0.5, rampFrom: 2, rampTo: 10 },
+    perMatchMax: 24,
+    perDayMax: 40,
+  },
+  /**
    * @4 (D-564) starter pick: once per member account (new and existing; never a guest wallet) one free item of these
    * tiers and categories, chosen by the player (ledger `starter`).
    */
