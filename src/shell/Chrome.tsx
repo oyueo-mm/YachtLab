@@ -164,6 +164,8 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
         )}
         <section className="settings-group" aria-labelledby="settings-help">
           <h3 id="settings-help">도움말</h3>
+          {/* ONBOARDING-2: the rules lesson (goal, turn, keep, 12 categories, bonus, winning) with a practice turn. */}
+          <button type="button" className="text-button" onClick={() => { onClose(); location.hash = "learn"; }}>규칙 배우기 다시 보기</button>
           {!coarse && <button type="button" className="text-button" onClick={() => { onClose(); openShortcutHelp(); }}>단축키 모두 보기</button>}
           {inGame && <>
             <p className="settings-note settings-game-note">규칙·난이도·인원은 게임 화면의 ‘설정 변경’에서 바꿀 수 있어요.</p>
