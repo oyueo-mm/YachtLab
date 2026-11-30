@@ -48,7 +48,10 @@ export type MatchRecord = {
   /** Server records only: roll-level facts from the room's own event log (achievements). */
   stats?: { firstRollYachts: number; firstRollLarge: number; finalRoundYacht: boolean; yachtFaces: number[]; comeback30: boolean };
   /** Server records of matches with more than two players: how many played, my final rank, the mode. */
-  field?: { players: number; rank: number; mode: "turns" | "simultaneous" };
+  field?: { players: number; rank: number; mode: "turns" | "simultaneous";
+    /** EA-2 (3–20 players): the other seats for the reward rules only — signed-in user ids, opaque guest-key tags, and
+     *  guest seats without a proven key. Never part of a response (stripped by the account store). */
+    co?: { users: string[]; guests: string[]; anon: number } };
   /** Private presentation data attached by the server at settlement. */
   reward?: MatchReceipt;
   /** Two-seat analysis trace, captured only when the authoritative server finishes the match. */

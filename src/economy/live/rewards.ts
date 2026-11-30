@@ -58,6 +58,8 @@ export type RewardInput = {
   opponentScore?: number;
   /** ACHIEVE-2: matches with more than two players (from the server record). */
   field?: { players: number; rank: number };
+  /** EA-2: the other seats of a 3–20 player match (see MatchRecord.field.co); drives the same-opponent and guest caps. */
+  co?: { users: string[]; guests: string[]; anon: number };
   endedAt: number;
 };
 export type QuestSlot = { id: string; progress: number; done: boolean };
@@ -278,11 +280,16 @@ export function applyMatch(prev: EconState, input: RewardInput, account: { userI
   let rewarded = true;
   let reason = "ok";
   if (input.kind === "friend" && state.friend >= ECONOMY.daily.friendRewarded) [rewarded, reason] = [false, "friend-cap"];
-  const guestOpp = ECONOMY.abuse.guestSeatCap && input.kind !== "ai" && (!!input.vsGuest || !!input.opponentGuest || !!input.opponentUserId?.startsWith("guest:"));
+  // EA-2: in a 3–20 player match every other seat is a co-player; the match is capped only when ALL named co-players
+  // are already "stale" (3 rewarded matches today), so a room with one fresh player still pays
+  const co = input.kind !== "ai" ? input.co : undefined;
+  const coKeys = co ? [...co.users, ...co.guests.map((g) => `guest:${g}`)] : [];
+  const guestOpp = ECONOMY.abuse.guestSeatCap && input.kind !== "ai" && (co ? co.users.length === 0 && co.guests.length + co.anon > 0 : !!input.vsGuest || !!input.opponentGuest || !!input.opponentUserId?.startsWith("guest:"));
   const opp = ECONOMY.abuse.friendSameOpponent
     ? input.kind === "ai" ? undefined : input.opponentUserId ?? (input.opponentGuest ? `guest:${input.opponentGuest}` : undefined)
     : input.kind === "random" ? input.opponentUserId : undefined;
-  if (rewarded && opp && (state.opp[opp] ?? 0) >= ECONOMY.daily.sameOpponentRewarded) [rewarded, reason] = [false, "same-opponent-cap"];
+  const oppKeys = co ? (ECONOMY.abuse.friendSameOpponent ? coKeys : []) : opp ? [opp] : [];
+  if (rewarded && oppKeys.length && oppKeys.every((k) => (state.opp[k] ?? 0) >= ECONOMY.daily.sameOpponentRewarded)) [rewarded, reason] = [false, "same-opponent-cap"];
   if (rewarded && guestOpp && (state.guestOpp ?? 0) >= ECONOMY.daily.guestOpponentRewarded) [rewarded, reason] = [false, "guest-opponent-cap"];
   // EA-1: a capped match (friend / same opponent / guest seats) progresses nothing either — quests and achievements
   // would otherwise turn unlimited repeat matches against one's own second seat into rewards
@@ -290,7 +297,7 @@ export function applyMatch(prev: EconState, input: RewardInput, account: { userI
   let position: number | null = null;
   if (rewarded) {
     position = state.rewarded + 1;
-    state = { ...state, rewarded: position, friend: state.friend + (input.kind === "friend" ? 1 : 0), opp: opp ? { ...state.opp, [opp]: (state.opp[opp] ?? 0) + 1 } : state.opp, guestOpp: (state.guestOpp ?? 0) + (guestOpp ? 1 : 0) };
+    state = { ...state, rewarded: position, friend: state.friend + (input.kind === "friend" ? 1 : 0), opp: oppKeys.length ? { ...state.opp, ...Object.fromEntries(oppKeys.map((k) => [k, (state.opp[k] ?? 0) + 1])) } : state.opp, guestOpp: (state.guestOpp ?? 0) + (guestOpp ? 1 : 0) };
     const mode = ECONOMY.match[input.kind];
     let coins = 0;
     if (position <= ECONOMY.daily.fullMatches) {

@@ -399,8 +399,11 @@ export class AccountStore {
       .map((r) => {
         const rec = JSON.parse(r.data) as MatchRecord;
         // EA-1 (verification L-1): the opponent guest-key tag is a reward-rule input, never part of a response
-        if (rec.opponent && "guestTag" in rec.opponent) { const { guestTag: _tag, ...opponent } = rec.opponent; return { ...rec, opponent }; }
-        return rec;
+        let out = rec;
+        if (out.opponent && "guestTag" in out.opponent) { const { guestTag: _tag, ...opponent } = out.opponent; out = { ...out, opponent }; }
+        // EA-2: the co-player lists are reward-rule input only
+        if (out.field && "co" in out.field) { const { co: _co, ...field } = out.field; out = { ...out, field }; }
+        return out;
       });
   }
 

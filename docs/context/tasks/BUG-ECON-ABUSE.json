@@ -11,7 +11,7 @@
     283
   ],
   "head": null,
-  "last_success_step": "OWNER 승인 반영: 스위치 5개 ON, 결과창 사유 안내(receipt.limit), 연결 게스트 전달 경기 자기 대전 판정, 정책 승인 proposed 항목 갱신, 전체 vitest 통과",
+  "last_success_step": "EA-1 PR #283 병합. EA-2(3~20인전 확대) 구현·테스트 중",
   "tests": [
     {
       "name": "vitest 경제·게스트 지갑·리텐션 10개 파일 + econ-abuse-ea1",
@@ -25,10 +25,10 @@
   ],
   "depends_on": [],
   "remaining": [
-    "독립 검증(추가 어뷰징 항목·BAL-HYBRID 우회)",
-    "수동 Worker 배포 후 운영 검증",
+    "EA-2 독립 검증·병합·수동 Worker 배포",
+    "EA-1 배포 후 운영 검증",
     "경기 시작 전 남은 보상 경기 수 표시(후속)",
-    "운영 데이터 확보 후 3경기·5경기 한도 영향 분석"
+    "운영 데이터로 3경기·5경기 영향 분석"
   ],
   "decisions": [
     {
@@ -52,6 +52,11 @@
       "item": "수동 Worker 배포 승인 클릭",
       "state": "pending",
       "ref": "worker-production-approval (독립 검증 후 병합 스레드)"
+    },
+    {
+      "item": "EA-1 규칙을 3~20인전에 확대",
+      "state": "approved",
+      "ref": "OWNER 2026-11-30T11:13:19Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe1hSvhM29xhesLmjBBLE93z"
     }
   ],
   "next_steps": [
@@ -63,5 +68,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T08:14:27Z"
+  "updated_at": "2026-11-30T11:14:59Z"
 }

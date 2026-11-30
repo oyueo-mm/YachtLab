@@ -80,4 +80,27 @@ describe("EA-1 어뷰징 적격성 (스위치 모두 켬)", () => {
     expect(guestTag("g_abc")).toBe(guestTag("g_abc"));
     expect(guestTag("g_abc")).not.toContain("abc");
   });
+
+  it("EA-2 다인전: 모든 이름 있는 상대가 이미 3경기면 보상·진행 없음, 새 상대가 한 명이라도 있으면 지급", () => {
+    const users = ["u_" + "e".repeat(22), "u_" + "f".repeat(22), "u_" + "g".repeat(22)];
+    const room = (i: number, co: { users: string[]; guests: string[]; anon: number }) => m(i, { kind: "friend", co, field: { players: 4, rank: 2 }, opponentScore: undefined });
+    const same = play(Array.from({ length: 5 }, (_, i) => room(i, { users, guests: [], anon: 0 })));
+    expect(same.out.map((o) => o.reason)).toEqual(["ok", "ok", "ok", "same-opponent-cap", "same-opponent-cap"]);
+    expect(same.s.counters.match).toBe(3);
+    const fresh = play([...Array.from({ length: 3 }, (_, i) => room(i, { users, guests: [], anon: 0 })), room(9, { users: [users[0], "u_" + "h".repeat(22), users[2]], guests: [], anon: 0 })]);
+    expect(fresh.out.at(-1)!.reason).toBe("ok");
+  });
+  it("EA-2 다인전: 게스트 좌석만 있는 방은 게스트 합계 5/일, 회원이 섞이면 해당 없음", () => {
+    const room = (i: number, co: { users: string[]; guests: string[]; anon: number }) => m(i, { kind: "friend", co, field: { players: 4, rank: 1 } });
+    const guestsOnly = play(Array.from({ length: 8 }, (_, i) => room(i, { users: [], guests: [guestTag("g_a" + i), guestTag("g_b" + i)], anon: 1 })));
+    expect(guestsOnly.out.filter((o) => o.reason === "ok")).toHaveLength(ECONOMY.daily.guestOpponentRewarded);
+    expect(guestsOnly.out.at(-1)!.reason).toBe("guest-opponent-cap");
+    const mixed = play(Array.from({ length: 8 }, (_, i) => room(i, { users: ["u_" + String(i).repeat(22)], guests: [guestTag("g_c" + i)], anon: 0 })));
+    expect(mixed.out.every((o) => o.reason === "ok")).toBe(true);
+  });
+  it("EA-2 다인전: 자기 대전(selfPlay)은 다인전에서도 아무것도 지급하지 않는다", () => {
+    const { out } = play([m(1, { kind: "friend", selfPlay: true, co: { users: ["u_" + "e".repeat(22)], guests: [guestTag("g_own")], anon: 0 }, field: { players: 3, rank: 1 } })]);
+    expect(out[0].reason).toBe("self-play");
+    expect(out[0].grants).toEqual([]);
+  });
 });
