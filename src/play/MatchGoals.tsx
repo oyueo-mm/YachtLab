@@ -28,11 +28,11 @@ export function GoalChip({ me, players, profile, active }: { me: string; players
   const first = goals[0];
   return (
     <div className="goal-chip" ref={ref} data-goal-chip>
-      <button type="button" aria-expanded={open} aria-label={`내 목표 ${goals.length}개 보기`} onClick={() => setOpen((v) => !v)}>
+      <button type="button" {...(goals.length > 1 ? { "aria-expanded": open } : {})} aria-label={goals.length > 1 ? `내 목표 ${goals.length}개 보기` : `내 목표: ${first.label}`} onClick={() => goals.length > 1 && setOpen((v) => !v)}>
         <Target size={13} aria-hidden="true" /> <span>{first.label}</span>
         {goals.length > 1 && <b>+{goals.length - 1}</b>}
       </button>
-      {open && (
+      {open && goals.length > 1 && (
         <ul role="list" aria-label="이번 경기 내 목표">
           {goals.map((g) => (
             <li key={g.id}>{g.label}</li>

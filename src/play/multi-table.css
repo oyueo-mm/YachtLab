@@ -316,6 +316,7 @@
 .resign-details ul { margin: 6px 0 0; padding: 0 0 0 18px; }
 .resign-details .resign-note { margin-top: 6px; font-size: 12px; opacity: 0.75; }
 @media (max-width: 760px) {
-  .app-shell .online-multi.table-v4 .game-board > .goal-chip { position: static; align-self: center; max-width: 100%; margin: 4px 0 0; }
-  .app-shell .goal-chip > ul { position: static; margin-top: 6px; }
+  /* an overlay, never in the flow: the roll button and dice stay where they are with or without a goal */
+  .app-shell .online-multi.table-v4 .game-board > .goal-chip { right: 8px; bottom: auto; top: 86px; max-width: 62%; }
+  .app-shell .goal-chip > ul { top: calc(100% + 6px); bottom: auto; }
 }
