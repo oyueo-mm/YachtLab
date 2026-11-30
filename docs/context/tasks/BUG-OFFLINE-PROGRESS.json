@@ -7,8 +7,8 @@
   "status": "review",
   "thread": "Fix offline AI wins not counting",
   "branch": "claude/project-thread-a9uzwj",
-  "prs": [],
-  "head": "",
+  "prs": [280],
+  "head": "9d0cdd6",
   "last_success_step": "구현, 전체 단위·Workers 시험(1,546건)·빌드·관련 브라우저 시험 74건 통과",
   "findings": [
     "로그인 상태의 프로필·내 기록은 서버 목록이 오면 기기 목록을 통째로 대체(Profile.tsx `signedIn && remote ? remote : local`, MatchHistory 동일). 방금 끝난 경기, 동기화 대기·재시도 중·거부된 경기가 승패 통계에서 빠짐",
