@@ -1,7 +1,7 @@
 {
   "schema": "yachtlab-task-v1",
   "id": "DOMAIN-1",
-  "goal": "MASTER-ROADMAP DOMAIN-1·INFRA-1: 독립 도메인 후보·가격·업체 비교와 호스팅 이전·롤백 설계(조사·설계만, 구매·DNS·운영 변경 없음)",
+  "goal": "MASTER-ROADMAP DOMAIN-1·INFRA-1: 독립 도메인 후보·가격·업체 비교와 호스팅 이전·롤백 설계(조사·설계만, 구매·DNS·운영 변경 없음) + BRAND-1 브랜드 이름 45개 비교",
   "cycle": "MASTER-ROADMAP",
   "track": "DOMAIN-1",
   "status": "review",
@@ -30,13 +30,18 @@
       "name": "실제 도메인·운영 이전",
       "result": "not_run",
       "sha": "9c6a9a3"
+    },
+    {
+      "name": "BRAND-1 후보 45개 x .com/.app/.gg/.io 조회 (Actions run 46371408956)",
+      "result": "pass",
+      "sha": "9c6a9a3"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "OWNER 도메인 구매 승인(D-554 §8)",
-    "P1 코드 준비 PR(SITE 상수화, /api/move 이사 흐름, 사이트 Worker)",
-    "DECISIONS.md에 D-550–554 추가(총괄 통합 때)"
+    "OWNER 최종 브랜드 확인과 도메인 구매",
+    "KIPRIS·WIPO 정식 상표 검색(OWNER 또는 변리사)",
+    "P1 코드 준비 PR"
   ],
   "decisions": [
     {
@@ -63,6 +68,11 @@
       "what": "RDAP 조회는 일회성 읽기 전용 Actions 워크플로로 실행 후 삭제",
       "why": "클라우드 세션은 RDAP·DNS 차단",
       "ref": "-"
+    },
+    {
+      "what": "BRAND-1: YachtLab + yachtlab.app 확정 추천, 차선 Pentaroll",
+      "why": "45개 중 확실히 앞서는 대안 없음. YachtLab은 AI·리뷰 확장성과 기존 자산, Pentaroll은 .com 가능·검색 혼동 없음",
+      "ref": "D-550 보완"
     }
   ],
   "approvals": [
@@ -95,5 +105,5 @@
     "owner_questions": 1,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T06:20:26Z"
+  "updated_at": "2026-11-30T07:13:06Z"
 }
