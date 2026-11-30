@@ -13,7 +13,13 @@
  * ONLY (environment, space-separated tests/ui/… paths) restricts the plan to those files (draft fast lane, D-581);
  * a listed path that is not a spec file stops the plan (exit 1) rather than being dropped.
  *
- * Usage: node scripts/ci/shard-plan.mjs <index 1..N> <N>   → prints the shard's files, one per line (may be empty)
+ * Frame-time comparisons (PERF_SPECS) are only meaningful when the machine does nothing else: with two workers the
+ * sibling worker's browser and Worker startup landed in the "with" phase of a2-online and doubled its frame time
+ * (21 → 37 ms in CI, 21 → 26 ms locally with a sibling, +1 ms alone). They are still assigned to a shard like every
+ * other spec, but run last in that shard, alone (one worker).
+ *
+ * Usage: node scripts/ci/shard-plan.mjs <index 1..N> <N>          → the shard's parallel specs, one per line (may be empty)
+ *        node scripts/ci/shard-plan.mjs --perf <index 1..N> <N>   → the shard's frame-time specs, to run alone afterwards
  *        node scripts/ci/shard-plan.mjs --check <N>         → exits 1 unless the shards partition all spec files
  *        node scripts/ci/shard-plan.mjs --refresh <log...>  → rewrites the timings from Playwright list-reporter logs
  *          (logs of runs sharded by this planner, where each file runs whole in one shard; median per file)
@@ -26,6 +32,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const TIMINGS = join(root, "scripts/ci/playwright-timings.json");
 
 /** Every file Playwright's default testMatch would pick up under tests/ui (subfolders included), relative paths. */
+/** Specs that compare frame times and must run alone (see the header). */
+export const PERF_SPECS = ["a2-online.spec.ts"];
+
 export function specFiles(dir = join(root, "tests/ui")) {
   return readdirSync(dir, { recursive: true })
     .map((f) => String(f).split("\\").join("/"))
@@ -88,7 +97,9 @@ export function parseListLog(text) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const [a, b, ...rest] = process.argv.slice(2);
+  let [a, b, ...rest] = process.argv.slice(2);
+  const perf = a === "--perf";
+  if (perf) [a, b] = [b, rest[0]];
   const files = selected(specFiles(), process.env.ONLY);
   if (a === "--refresh") {
     const runs = [b, ...rest].filter(Boolean).map((p) => parseListLog(readFileSync(p, "utf8")));
@@ -109,6 +120,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (!Number.isInteger(i) || i < 1 || i > n) throw new Error(`bad shard index: ${a}/${b}`);
     const bins = plan(files, readTimings(), n);
     assertPartition(files, bins);
-    if (bins[i - 1].files.length) console.log(bins[i - 1].files.map((f) => `tests/ui/${f}`).join("\n"));
+    const mine = bins[i - 1].files.filter((f) => PERF_SPECS.includes(f) === perf);
+    if (mine.length) console.log(mine.map((f) => `tests/ui/${f}`).join("\n"));
   }
 }

@@ -225,13 +225,25 @@ jobs:
             # A failing planner fails this step (the assignment is checked by bash -e); an empty shard is only allowed
             # in the fast lane, where a short ONLY list can leave a shard without files.
             list=$(node scripts/ci/shard-plan.mjs "$SHARD" "$SHARDS")
-            if [ -z "$list" ]; then
+            perf=$(node scripts/ci/shard-plan.mjs --perf "$SHARD" "$SHARDS")
+            if [ -z "$list$perf" ]; then
               if [ "$LANE" = "quick" ] || [ "$LANE" = "reuse" ]; then echo "$LANE lane: no spec files for this shard"; exit 0; fi
               echo "::error::shard $SHARD/$SHARDS has no spec files"; exit 1
             fi
-            mapfile -t files <<< "$list"
-            echo "lane=$LANE shard $SHARD/$SHARDS: ${#files[@]} files"
-            npx playwright test "${files[@]}" --workers=2
+            rc=0
+            if [ -n "$list" ]; then
+              mapfile -t files <<< "$list"
+              echo "lane=$LANE shard $SHARD/$SHARDS: ${#files[@]} files"
+              npx playwright test "${files[@]}" --workers=2 || rc=$?
+            fi
+            # DEVOPS-3: frame-time comparisons run last and alone (one worker, desktop project): a sibling worker's load
+            # in one of their two phases made a2-online fail. Run even if the above failed, so one run shows everything.
+            if [ -n "$perf" ]; then
+              mapfile -t pfiles <<< "$perf"
+              echo "perf (alone): ${pfiles[*]}"
+              npx playwright test "${pfiles[@]}" --project=desktop --workers=1 || rc=$?
+            fi
+            exit "$rc"
           fi
       - uses: actions/upload-artifact@v4
         if: failure()
