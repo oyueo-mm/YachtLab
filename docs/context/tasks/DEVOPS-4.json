@@ -7,7 +7,7 @@
   "status": "in_progress",
   "thread": "Make AI model policy permanent",
   "branch": "claude/project-thread-866x7y",
-  "prs": [],
+  "prs": [285],
   "head": null,
   "last_success_step": "정책 문서·task-state 확장 작성, 시험 전",
   "tests": [],
