@@ -892,7 +892,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
               </span>
             </div>
             {/* The dice show the theme of the player whose turn it is — the same on both screens. */}
-            <DiceArea state={game} card={players.find((x) => x.playerId === diceOwner)?.card} colors={diceLookOf(looks[diceOwner], diceOwner === me?.playerId || settings.opponentFx)} material={diceMaterialOf(looks[diceOwner])} interactive={can && rolls > 0 && rolls < 3} animate rollEvent={rollEvent} onToggle={toggle} holdOrder={rolls > 0 ? keep : []} />
+            <DiceArea state={game} card={players[turnIndex]?.card} colors={diceLookOf(looks[diceOwner], diceOwner === me?.playerId || settings.opponentFx)} material={diceMaterialOf(looks[diceOwner])} interactive={can && rolls > 0 && rolls < 3} animate rollEvent={rollEvent} onToggle={toggle} holdOrder={rolls > 0 ? keep : []} />
             {watching ? (
               <div className="roll-area">
                 {/* SPECTATE-2: the roll button's place shows whose turn it is — nothing to press. */}
