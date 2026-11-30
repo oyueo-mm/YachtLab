@@ -18,10 +18,10 @@
     "서버가 reason=duplicate로 응답하면 클라이언트가 '오늘 보상 모두 받음'으로 잘못 표시"
   ],
   "tests": [
-    { "name": "npm test (전체, workerd 통합 포함)", "result": "pass", "sha": "working-tree" },
-    { "name": "npm run build", "result": "pass", "sha": "working-tree" },
-    { "name": "tests/offline-progress.test.ts (기록 통합·계정 격리·기기 승리 업적·서버 경로 퀘스트·결과 문구)", "result": "pass", "sha": "working-tree" },
-    { "name": "Playwright achievements·profile·a4-profile·profile-next1·a3-rematch-records·offline-seed (desktop+mobile 74건, vite preview)", "result": "pass", "sha": "working-tree" }
+    { "name": "npm test (전체, workerd 통합 포함)", "result": "pass", "sha": "eff429d" },
+    { "name": "npm run build", "result": "pass", "sha": "eff429d" },
+    { "name": "tests/offline-progress.test.ts (기록 통합·계정 격리·기기 승리 업적·서버 경로 퀘스트·결과 문구)", "result": "pass", "sha": "eff429d" },
+    { "name": "Playwright achievements·profile·a4-profile·profile-next1·a3-rematch-records·offline-seed (desktop+mobile 74건, vite preview)", "result": "pass", "sha": "eff429d" }
   ],
   "depends_on": [],
   "remaining": ["PR CI(ci-result)", "독립 검증(NEXT-2 독립 검증 스레드)", "병합·Pages 배포(클라이언트만 변경, Worker 배포 없음)", "실서비스 확인"],
