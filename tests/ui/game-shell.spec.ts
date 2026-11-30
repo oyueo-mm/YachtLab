@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { pickOption, openSettings } from "./helpers";
+import { pickOption, openSettings, dicePortrait } from "./helpers";
 import { SEEDS, fixSeed, withMotion } from "./helpers";
 
 const isMobile = (page: Page) => (page.viewportSize()?.width ?? 1440) <= 760;
@@ -142,7 +142,7 @@ test("설정: 음소거·음량·애니메이션 품질·모션 간단히가 브
   await expect(page.getByRole("switch", { name: "효과음", exact: true })).not.toBeChecked();
   await page.getByRole("button", { name: "설정 닫기" }).click();
   await page.reload();
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("yachtlab.settings.v1")!))).toEqual({ muted: false, sfx: false, volume: 0.3, bgm: true, bgmVolume: 0.3, fxQuality: "auto", shortcuts: true, reducedEffects: true, diceQuality: "2.5d", opponentFx: true, portraitLayout: "basic", usageStats: true });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("yachtlab.settings.v1")!))).toEqual({ muted: false, sfx: false, volume: 0.3, bgm: true, bgmVolume: 0.3, fxQuality: "auto", shortcuts: true, reducedEffects: true, diceQuality: "2.5d", opponentFx: true, portraitLayout: "sheet", usageStats: true });
   await openSettings(page);
   await expect(page.getByRole("switch", { name: "효과음" })).not.toBeChecked();
   await expect(page.getByRole("slider", { name: "효과음 음량" })).toHaveValue("30");
@@ -317,6 +317,7 @@ test("트레이를 옆으로 쓸어 던지면 굴리고, 주사위에서 시작�
 });
 
 test("족보 설명: PC는 이름에 호버, 키보드 포커스·Esc, 모바일은 연한 아이콘 터치(점수 기록과 분리)", async ({ page }) => {
+  await dicePortrait(page); // MOBILE-3: checks the 주사위 크게 layout
   await page.goto("#play");
   const tooltip = page.getByRole("tooltip");
   if (!isMobile(page)) {
@@ -362,6 +363,7 @@ test("족보 설명: PC는 이름에 호버, 키보드 포커스·Esc, 모바일
 });
 
 test("족보 설명 아이콘은 이름 길이와 상관없이 이름 바로 뒤 같은 간격에 놓인다", async ({ page }) => {
+  await dicePortrait(page); // MOBILE-3: checks the 주사위 크게 layout
   await page.goto("#play");
   let scope = page.locator(".scoreboard");
   if (isMobile(page)) {
@@ -385,6 +387,7 @@ test("족보 설명 아이콘은 이름 길이와 상관없이 이름 바로 뒤
 });
 
 test("족보 툴팁은 로컬 대전 점수판에서도 같은 내용으로 열린다", async ({ page }) => {
+  await dicePortrait(page); // MOBILE-3: checks the 주사위 크게 layout
   await page.goto("#pvp");
   if (isMobile(page)) {
     await page.getByRole("button", { name: "점수판 열기" }).click();
