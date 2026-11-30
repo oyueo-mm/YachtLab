@@ -230,4 +230,41 @@ test.describe("온라인", () => {
     expect((await combos(page)).map((c) => c.sig), "the same 1-2-3-4 again in the same turn").toEqual(["small:1"]);
     expect((await fxTypes(page)).filter((t) => t === "small")).toHaveLength(1);
   });
+  test("내 풀 하우스 기록 연출 중에 상대가 풀 하우스를 굴리면, 상대 점수판 기준으로(상대 칸은 비었음) 연출이 나온다", async ({ browser }, info) => {
+    test.skip(info.project.name === "mobile", "소켓 상대 + PC 3D 화면 한 개");
+    test.setTimeout(90_000);
+    const created = await api(server.url, "/api/rooms", { name: "상대" });
+    const code = created.body.code as string;
+    const host = new Client(server.url, code);
+    await host.hello(created.body.token);
+    const page = await seat(browser, code);
+    await expect(page.getByRole("list", { name: "참가자" })).toContainText("손님");
+    expect((await host.cmd({ type: "start" })).ok).toBe(true);
+    await expect(page.locator(".game-board")).toBeVisible();
+    await page.waitForFunction(() => !!(window as unknown as { __yachtlabDice?: { table?: unknown } }).__yachtlabDice?.table, null, { timeout: 15_000 });
+    await expect.poll(() => host.view?.turn?.playerId ?? "", { timeout: 15_000 }).not.toBe("");
+    if (host.view!.turn!.playerId === host.view!.you!.playerId) {
+      nextDice.push(1, 1, 2, 4, 6);
+      await landing(page, async () => {
+        expect((await host.cmd({ type: "roll", keep: [] })).ok).toBe(true);
+        expect((await host.cmd({ type: "score", category: "aces" })).ok).toBe(true);
+      });
+      await page.waitForTimeout(1600);
+    }
+
+    // my full house, recorded; the opponent throws its own full house while my record moment is still on
+    const roll = page.locator(".roll-button");
+    await expect(roll).toBeEnabled({ timeout: 15_000 });
+    nextDice.push(3, 3, 3, 5, 5);
+    await landing(page, () => roll.click());
+    await page.waitForTimeout(1600); // my landing moment is over
+    await clearLogs(page);
+    await scoreCategory(page, "full");
+    await expect.poll(() => host.view?.turn?.playerId, { timeout: 15_000 }).toBe(host.view!.you!.playerId);
+    const mine = (host.view!.players as { playerId: string }[]).find((x) => x.playerId !== host.view!.you!.playerId)!.playerId;
+    expect(await page.locator(".game-board").getAttribute("data-stage"), "my record moment is still on").toBe(mine);
+    nextDice.push(2, 2, 2, 6, 6);
+    await landing(page, async () => expect((await host.cmd({ type: "roll", keep: [] })).ok).toBe(true));
+    await expect.poll(async () => (await combos(page)).map((c) => c.sig), { message: "the opponent's full row is open" }).toEqual(["full:26"]);
+  });
 });

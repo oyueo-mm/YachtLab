@@ -7,9 +7,11 @@
   "status": "in_progress",
   "thread": "Fix dice vanishing and weak bounces",
   "branch": "claude/project-thread-imdf13",
-  "prs": [],
+  "prs": [
+    256
+  ],
   "head": null,
-  "last_success_step": "구현·단위 1510건·UI 연출 시험(PC·휴대폰) 통과",
+  "last_success_step": "#256 병합, 관전 확인(검증 스레드 main 9c6a9a3), 검증 Medium(1:1 기록 연출 중 굴림의 점수판) 수정·재현 시험 통과",
   "tests": [
     {
       "name": "tests/combo-moments.test.ts (7,776가지 눈 × 엔진 점수 일치, 우선순위, 기록 칸 제외, 서명)",
@@ -24,7 +26,11 @@
       "result": "pass"
     },
     {
-      "name": "실기기 체감·소리, 관전 화면(SPECTATE-2 병합 뒤)",
+      "name": "fx2-combos.spec 온라인: 내 풀 하우스 기록 연출 중 상대가 풀 하우스 굴림 → 상대 점수판 기준 연출(수정 전 0/3, 수정 후 3/3)",
+      "result": "pass"
+    },
+    {
+      "name": "실기기 체감·소리",
       "result": "not_run"
     }
   ],
@@ -32,10 +38,9 @@
     "DICE-SOUND-CAP"
   ],
   "remaining": [
-    "PR CI",
+    "후속 PR CI",
     "UI 독립 검증",
     "병합",
-    "관전 화면 확인(SPECTATE-2)",
     "실기기 — 미검증"
   ],
   "decisions": [
@@ -68,15 +73,20 @@
       "what": "관전 화면(OnlineWatch)은 건드리지 않음",
       "why": "SPECTATE-2가 OnlineGame·MultiTable을 그대로 쓰는 얇은 래퍼로 바꾸는 중(그쪽 요청). 그 뒤 card 전달 경로를 그대로 탐",
       "ref": "SPECTATE-2 스레드"
+    },
+    {
+      "what": "온라인 1:1 DiceArea card를 기록 연출 주인(diceOwner)이 아니라 턴 플레이어(view.turn.playerId) 점수판에서",
+      "why": "기록 연출(최대 1.45초) 중 다음 플레이어가 굴리면 앞 사람 점수판으로 기록 칸을 판단하던 문제(UI 검증 Medium). 주사위 모양은 그대로 diceOwner",
+      "ref": "src/play/OnlineGame.tsx"
     }
   ],
   "approvals": [],
   "next_steps": [
-    "PR → CI → UI 검증 스레드 → 병합 스레드"
+    "후속 PR → CI → UI 검증 스레드 → 병합 스레드 → done"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T04:21:56Z"
+  "updated_at": "2026-11-30T06:12:36Z"
 }
