@@ -137,3 +137,15 @@ export async function dicePortrait(page: Page) {
     }
   });
 }
+
+/**
+ * Sets the page's wall clock to a chosen day (it keeps running from there: a frozen Date breaks code that measures elapsed time, e.g. the shop's still-image batching). The shop shows period-limited items by the clock
+ * (src/economy/live/seasons.ts), so tests that count catalog items must not depend on the day CI runs: the Christmas
+ * season (2026-12-01 KST) made them fail the moment it started. `BEFORE_SEASONS` is a day with no season on sale or
+ * announced within the "판매 예정" lead; `DURING_CHRISTMAS` is inside the 2026 Christmas sale.
+ */
+export const BEFORE_SEASONS = "2026-11-10T12:00:00+09:00";
+export const DURING_CHRISTMAS = "2026-12-10T12:00:00+09:00";
+export async function fixClock(page: Page, iso: string) {
+  await page.clock.setSystemTime(new Date(iso));
+}
