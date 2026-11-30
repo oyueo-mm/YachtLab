@@ -453,8 +453,28 @@ static int exact_dp_table(int argc, char **argv) {
   printf("}\n"); return 0;
 }
 
+/* Light (mobile) asset: variance of the DP Expert future score, Float32 LE [mask*64+u]. */
+static int export_var(int argc, char **argv) {
+  load(argv[2]); float *v = malloc(sizeof(float) * NS); for (int s = 0; s < NS; s++) v[s] = (float)VAR[s];
+  FILE *f = fopen(argv[3], "wb"); fwrite(v, sizeof(float), NS, f); fclose(f); return 0;
+}
+
+/* decide <table> <util 0=win 1=share 2=rank 3=mix> <gauss 0/1> mask u total [mask u total]... : rank-aware turn plan. */
+static int decide(int argc, char **argv) {
+  load(argv[2]); int util = atoi(argv[3]), gauss = atoi(argv[4]); Pl P[MAXP]; int N = 0;
+  for (int i = 5; i + 2 < argc && N < MAXP; i += 3) P[N++] = (Pl){atoi(argv[i]), atoi(argv[i + 1]), atoi(argv[i + 2])};
+  double G[SMAX], leaf[252 * 12]; Turn T; build_G(util, P, N, 0, gauss, G); rank_leaf(&P[0], G, gauss, leaf); solve_turn(leaf, P[0].mask, &T);
+  printf("{\"value\":%.12f,\"cat\":[", turn_value(&T));
+  for (int d = 0; d < 252; d++) printf("%s%d", d ? "," : "", T.cat[d]);
+  printf("],\"p1\":["); for (int d = 0; d < 252; d++) printf("%s%d", d ? "," : "", T.p1[d]);
+  printf("],\"p2\":["); for (int d = 0; d < 252; d++) printf("%s%d", d ? "," : "", T.p2[d]);
+  printf("]}\n"); return 0;
+}
+
 int main(int argc, char **argv) {
   kernel_init();
+  if (argc >= 8 && !strcmp(argv[1], "decide")) return decide(argc, argv);
+  if (argc >= 4 && !strcmp(argv[1], "export-var")) return export_var(argc, argv);
   if (argc >= 3 && !strcmp(argv[1], "build")) return build(argv[2]);
   if (argc >= 3 && !strcmp(argv[1], "sim")) return sim(argc, argv);
   if (argc >= 5 && !strcmp(argv[1], "policy")) return policy_dump(argc, argv);
