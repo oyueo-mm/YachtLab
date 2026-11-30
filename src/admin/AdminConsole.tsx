@@ -7,7 +7,6 @@ import { menuById, parseRoute, visibleMenus, type Menu } from "./shell/nav";
 import { Button, Callout, Field, TextInput, ToastProvider } from "./ui/components";
 import { Icon } from "./ui/icons";
 import { PrefsContext, usePrefsState } from "./ui/prefs";
-import { setKitZone } from "./screens/kit";
 import { Dashboard } from "./screens/Dashboard";
 import { Stats } from "./screens/Stats";
 import { System } from "./screens/System";
@@ -42,7 +41,6 @@ export function reauthErrorText(reason: string) {
 
 export default function AdminConsole({ server }: { server: string | null }) {
   const prefs = usePrefsState();
-  setKitZone(prefs.zone);
   return (
     <PrefsContext.Provider value={prefs}>
       <ToastProvider>
