@@ -171,6 +171,7 @@
 .ui-filterbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-2) var(--sp-3); align-items: center; margin-bottom: var(--sp-3); }
 .ui-filterbar-main, .ui-filterbar-end { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; min-width: 0; }
 .ui-filterbar-main { flex: 1 1 auto; }
+.ui-filterbar .ui-tabs { min-width: 0; max-width: 100%; overflow-x: auto; }
 .ui-filterbar .ui-select { min-width: 140px; }
 
 /* ---------- table ---------- */
