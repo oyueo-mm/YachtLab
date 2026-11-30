@@ -7,7 +7,9 @@
   "status": "in_progress",
   "thread": "Fix friend invite popup display",
   "branch": "claude/project-thread-tb7g3o",
-  "prs": [],
+  "prs": [
+    262
+  ],
   "head": "fbe20f9",
   "last_success_step": "구현·단위/UI 시험·빌드 통과, PR 생성 전",
   "tests": [
@@ -39,16 +41,44 @@
     "실기기 태블릿 확인(OWNER 기기)"
   ],
   "decisions": [
-    "D-500 원인: FriendInvite 모달이 .online-room-code(배경 var(--table), color #fff) 안에 렌더되어 흰 모달에 흰 글자 상속. createPortal로 body에 렌더 + 모달 자체 글자색 지정",
-    "D-501 상태색: 접속 중 초록, 경기 중 주황, 오프라인·확인 불가 회색(기존 f.status!=='offline' → 초록 오류 수정). 친구 페이지 목록도 같은 점 사용",
-    "D-502 프로필: GET /api/me/friends?for=invite&room= 에서 profile/profileLv만 반환, 접속 중 우선 최대 24명 look 조회(Workers Free 요청 예산). 실패 시 기본 아이콘",
-    "D-503 참여 중: 같은 요청에서 방 멤버 계정 1회 조회(memberAccountIds), 내가 그 방에 앉아 있을 때만 inRoom 표시. 서버 측 초대 검증은 그대로",
-    "D-504 중복 초대: 유효한 초대(보낸 초대 기록 또는 이번 세션 결과, 10분)·참여 중·친구 아님은 선택 불가, 거절·만료는 다시 초대 가능. 선택 수/빈자리 표시, 결과 문구, 친구 8명 초과 시 닉네임 필터. C-4: <dialog>는 UA CanvasText로 안전, div 대화상자(.modal.opponent-profile, .social-panel)에 글자색 고정"
+    {
+      "what": "모달을 createPortal로 body에 렌더하고 글자색 지정",
+      "why": "FriendInvite가 .online-room-code(color #fff) 안에 렌더되어 흰 모달에 흰 글자 상속(재현됨)",
+      "ref": "D-500"
+    },
+    {
+      "what": "상태색: 접속 중 초록, 경기 중 주황, 오프라인·확인 불가 회색. 친구 페이지 목록도 동일",
+      "why": "기존 status!=='offline'이면 초록이라 확인 불가가 초록으로 표시",
+      "ref": "D-501"
+    },
+    {
+      "what": "GET /api/me/friends?for=invite에서 profile/profileLv만, 접속 중 우선 최대 24명 look 조회",
+      "why": "실제 프로필 표시 요구, Workers Free 요청 예산, 다른 장착 정보 비노출",
+      "ref": "D-502"
+    },
+    {
+      "what": "같은 요청에서 방 멤버 1회 조회, 내가 앉은 방일 때만 inRoom",
+      "why": "참여 중 친구 제외 요구, 남의 방 멤버 비공개",
+      "ref": "D-503"
+    },
+    {
+      "what": "유효 초대·참여 중·친구 아님은 선택 불가, 거절·만료는 재초대 가능, 선택 수·결과 표시, 8명 초과 시 필터. div 대화상자(.modal.opponent-profile, .social-panel)에 글자색 고정",
+      "why": "중복 초대 방지·좌석 제한·결과 구분 요구, C-4 유사 오류 예방(<dialog>는 UA CanvasText로 안전)",
+      "ref": "D-504"
+    }
   ],
-  "approvals": {
-    "owner_required": false,
-    "note": "Worker 변경은 비보호 파일(friends-api.ts, index.ts 인증 영역 밖) → 자동 배포 계획(worker=auto)"
-  },
+  "approvals": [
+    {
+      "item": "구현·병합·배포(채택 기능의 버그 수정)",
+      "state": "approved",
+      "ref": "D-149·D-220, NEXT-4 지시문"
+    },
+    {
+      "item": "Worker 배포",
+      "state": "approved",
+      "ref": "worker-release-plan worker=auto (보호 파일 변경 없음)"
+    }
+  ],
   "next_steps": [
     "PR 생성·CI",
     "UI 검증 스레드에 독립 검증 요청",
