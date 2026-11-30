@@ -13,6 +13,25 @@ import type { MatchRecord } from "./records";
  */
 const SESSION_KEY = "yachtlab.session.v1";
 const LOGIN_STATE_KEY = "yachtlab.login.state";
+/** AGE-GATE-1 (LEGAL-1 §8-2, OWNER A안): this browser confirmed "만 14세 이상" once. A flag only — no birth date or age is stored or sent. */
+const AGE14_KEY = "yachtlab.age14.v1";
+export const AGE14_PROMPT = "회원 가입·로그인은 만 14세 이상만 할 수 있어요.\n만 14세 이상이면 [확인]을 눌러 주세요. 만 14세 미만이면 로그인 없이 게임을 즐길 수 있어요.\n(확인 여부만 이 브라우저에 저장하고 나이나 생년월일은 받지 않아요)";
+
+/** AGE-GATE-1: true when the player confirmed (now or earlier) being 14 or older. Declining stores nothing. */
+export function confirmAge14(ask: (message: string) => boolean = (m) => globalThis.confirm?.(m) ?? false, storage: Pick<Storage, "getItem" | "setItem"> | null = (() => { try { return localStorage; } catch { return null; } })()): boolean {
+  try {
+    if (storage?.getItem(AGE14_KEY) === "1") return true;
+  } catch {
+    /* storage blocked: ask every time */
+  }
+  if (!ask(AGE14_PROMPT)) return false;
+  try {
+    storage?.setItem(AGE14_KEY, "1");
+  } catch {
+    /* ignore */
+  }
+  return true;
+}
 
 export type Profile = { userId: string; provider: string; nickname: string | null; createdAt: number; /** ADMIN-3: the server lists this account as an administrator (only shows the admin-origin link). */ admin?: boolean };
 export type PublicProfile = { userId: string; nickname: string; joinedAt: number; online: { games: number; wins: number; losses: number; draws: number; best: number | null; average: number | null }; /** SOC-1: showcase achievement ids the viewer may see (newer Worker only). */ pins?: string[] };
@@ -80,6 +99,7 @@ export function signInAvailable(server: string | null): Promise<boolean> {
 }
 
 export async function startSignIn(server: string) {
+  if (!confirmAge14()) return; // under-14 (or declined): stay a guest, nothing is sent
   const state = b64url(crypto.getRandomValues(new Uint8Array(24)));
   try {
     sessionStorage.setItem(LOGIN_STATE_KEY, state);
