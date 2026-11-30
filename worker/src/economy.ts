@@ -437,7 +437,7 @@ export class EconomyStore {
         cursor = { ...cursor, n: cursor.n + 1 };
         const folded = foldA2(counters, seen, a2MatchFacts({
           kind: rec.kind, outcome: rec.outcome, endReason: rec.endReason, score: rec.score, card: rec.card, stats: rec.stats,
-          opponentUserId: rec.opponent?.userId, ...(rec.field ? { field: { players: rec.field.players, rank: rec.field.rank } } : { opponentScore: rec.opponent?.score }),
+          opponentUserId: rec.opponent?.userId, ...(rec.field ? { field: { players: rec.field.players, rank: rec.field.rank, ...(rec.field.mode ? { mode: rec.field.mode } : {}) }, ...(rec.field.co ? { co: rec.field.co } : {}) } : { opponentScore: rec.opponent?.score }),
         }));
         counters = folded.counters;
         seen = folded.seen;

@@ -286,6 +286,8 @@ export function multiEligible(field: RewardInput["field"], co: RewardInput["co"]
   const cap = ECONOMY.daily.sameOpponentRewarded;
   const members = done.users.filter((u) => (opp[u] ?? 0) < cap).length;
   const guests = done.guests.filter((g) => (opp[`guest:${g}`] ?? 0) < cap).length + done.anon;
+  // a room of only guest seats (one member + free keys) proves nothing: at least one other registered player must have finished
+  if (members < 1) return null;
   const n = 1 + members + Math.floor(Math.min(m.guestMax, guests) * m.guestWeight);
   return n >= 3 ? n : null;
 }
@@ -579,7 +581,7 @@ export function startA2(state: EconState, now: number): EconState {
  * ACHIEVE-2 counters of one countable server-verified match (pure; shared by live settlement and the backfill so both
  * count the same thing). `add`: increments; `max`: running maxima; `opponent`: a signed-in opponent to remember.
  */
-export function a2MatchFacts(input: Pick<RewardInput, "kind" | "outcome" | "score" | "card" | "stats" | "opponentScore" | "field" | "opponentUserId" | "endReason">): { add: Record<string, number>; max: Record<string, number>; opponent: string | null } {
+export function a2MatchFacts(input: Pick<RewardInput, "kind" | "outcome" | "score" | "card" | "stats" | "opponentScore" | "field" | "co" | "opponentUserId" | "endReason">): { add: Record<string, number>; max: Record<string, number>; opponent: string | null } {
   const add: Record<string, number> = {};
   const max: Record<string, number> = {};
   const inc = (k: string, n = 1) => n > 0 && (add[k] = (add[k] ?? 0) + n);
@@ -623,10 +625,12 @@ export function a2MatchFacts(input: Pick<RewardInput, "kind" | "outcome" | "scor
     max.aiBest = input.score;
     if (win && margin !== null && margin >= 100) inc("aiWinBy100");
   }
-  if (input.field && input.field.players >= 3) {
+  // only a finished match whose other seats provably finished too counts (seat count alone is not proof)
+  const eligible = completed && input.field ? multiEligible(input.field, input.co, {}) : null;
+  if (input.field && eligible !== null) {
     inc("multi");
-    if (input.field.players >= 5) inc("multi5");
-    if (input.field.players >= 10) inc("multi10");
+    if (eligible >= 5) inc("multi5");
+    if (eligible >= 10) inc("multi10");
     if (input.field.rank === 1) inc("multiWin");
   }
   const opponent = input.kind !== "ai" && input.opponentUserId && !input.opponentUserId.startsWith("guest:") ? input.opponentUserId : null;
