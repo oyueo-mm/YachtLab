@@ -2,7 +2,7 @@ import type { DiceMaterial } from "./sound-packs";
 import type { DiceLook } from "./dice3d/dice-look";
 import { lazy, Suspense, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { nextHoldOrder, shiftHoldOrder } from "./hold-order";
-import type { Game } from "./engine";
+import type { Card, Game } from "./engine";
 import { Dice } from "./Dice";
 import { PhysicalDice } from "./PhysicalDice";
 import { diceTableModule, loadDiceTable, type DiceTableModule } from "./dice3d-loader";
@@ -10,7 +10,7 @@ import { diceRenderer, useSettings, type DiceRenderer } from "./settings";
 import { endScoreFx, getScoreFx, useScoreFx, type ScoreFx } from "./score-fx";
 import { beginDiceMotion } from "./dice-motion";
 import { DieIcon } from "./Dice";
-import { FullHouseFlash, StraightFlash, YachtFlash } from "./yacht-moment";
+import { ComboMoments, type ThrowAt } from "./yacht-moment";
 import { diceMaterialSpec } from "./dice3d/dice-material";
 
 const TABLE_TIMEOUT_MS = 12_000;
@@ -37,8 +37,12 @@ type Props = {
   colors?: (DiceLook & { face: string; pip: string; edge: string }) | null;
   /** 3D only: playback speed over a throw (draw slow motion). Timing only, the landing is unchanged. */
   rateAt?: (progress: number) => number;
-  /** Game moments (요트 / 라지 스트레이트 flash). Off where the screen has its own reveal (draw). */
+  /** Game moments (FX-2: 요트 / 라지·스몰 스트레이트 / 풀 하우스). Off where the screen has its own reveal (draw). */
   moments?: boolean;
+  /** Score sheet of the player whose dice these are: a recorded category plays no moment (none given: all open). */
+  card?: Card | null;
+  /** The throw as its own event described it (online), for the combo moment; see ComboMoments. */
+  throwAt?: ThrowAt | null;
 };
 
 /**
@@ -124,9 +128,7 @@ export function DiceArea({ forceRenderer, onRendererReady, colors = null, materi
       <>
         <PhysicalDice key={renderer} rateAt={rateAt} colors={colors} material={material} soundEnabled={soundEnabled} module={mod} quality={renderer} state={state} holdOrder={holdOrder} adaptive={!forceRenderer && settings.diceQuality === "auto"} interactive={!!props.interactive} focusDie={props.focusDie} rollEvent={props.rollEvent ?? 0} onToggle={props.onToggle} onOrder={props.onOrder} onShiftHold={onShiftHold} onReady={tableReady} onFailure={() => setFailed(true)} />
         <ScoreFxLabel fx={fx} />
-        {props.animate && moments && <YachtFlash soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} />}
-        {props.animate && moments && <StraightFlash soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} />}
-        {props.animate && moments && <FullHouseFlash soundEnabled={soundEnabled} />}
+        {props.animate && moments && <ComboMoments soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} card={props.card} throwAt={props.throwAt} />}
       </>
     );
   // Fallback row: plain 2.5D (or none) — the old 3D overlay is not used in games anymore.
@@ -142,9 +144,7 @@ export function DiceArea({ forceRenderer, onRendererReady, colors = null, materi
       <ScoreFxFallback fx={fx} reduced={renderer === "none"} />
       {renderer !== "none" && colors?.fx && (colors.fxLevel ?? 1) >= 3 && <Dice25Fx itemId={colors.fx} soundEnabled={soundEnabled} />}
       <ScoreFxLabel fx={fx} />
-      {props.animate && moments && <YachtFlash soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} />}
-      {props.animate && moments && <StraightFlash soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} />}
-        {props.animate && moments && <FullHouseFlash soundEnabled={soundEnabled} />}
+      {props.animate && moments && <ComboMoments soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} card={props.card} throwAt={props.throwAt} />}
     </>
   );
 }

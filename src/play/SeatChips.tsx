@@ -31,13 +31,17 @@ export function SeatChips({ players, me, turn, finished, looks, online, aiSeat, 
   const box = useRef<HTMLDivElement>(null);
   useFeedRoom(box);
   const meIndex = Math.max(0, players.findIndex((p) => p.playerId === me));
+  // SPECTATE-2: no seat on this screen (spectator) — the first seat takes the left (red) place and the second the
+  // right (blue) one, exactly as the players' tables are laid out; nothing is labelled "나".
+  const observer = !players.some((p) => p.playerId === me);
   // My seat first (left), whatever the server's seat order is; data-seat keeps the server index.
   const order = players.map((p, i) => ({ p, i })).sort((a, b) => (a.p.playerId === me ? -1 : b.p.playerId === me ? 1 : a.i - b.i));
   return (
     <div className="score-summary seat-bar" ref={box}>
       {order.map(({ p, i }) => {
         const mine = p.playerId === me;
-        const tone = toneOf(i, mine, meIndex);
+        const left = mine || (observer && i === 0);
+        const tone = toneOf(i, left, meIndex);
         const current = !finished && turn === p.playerId;
         const away = online && !online.includes(p.playerId) && p.playerId !== aiSeat;
         const label = `${p.name}${mine ? " (나)" : ""}, ${p.total}점${current ? ", 차례" : ""}${onProfile ? " · 프로필 보기" : ""}`;
@@ -57,7 +61,7 @@ export function SeatChips({ players, me, turn, finished, looks, online, aiSeat, 
           </>
         );
         return (
-          <div key={p.playerId} className={`social-seat seat-chip tone-${tone}${current ? " selected" : ""}${away ? " away" : ""}`} data-seat={i} data-role={mine ? "human" : "opponent"} data-tone={tone}>
+          <div key={p.playerId} className={`social-seat seat-chip tone-${tone}${current ? " selected" : ""}${away ? " away" : ""}`} data-seat={i} data-role={left ? "human" : "opponent"} data-observer={observer || undefined} data-tone={tone}>
             {onProfile ? (
               <button type="button" className="seat-chip-main" aria-haspopup="dialog" aria-label={label} onClick={() => onProfile(p.playerId)}>
                 {inner}

@@ -1,6 +1,6 @@
 import { expect, test, devices, type Page } from "@playwright/test";
 import { returningVisitorState } from "./visitor";
-import { nick, scoreCategory, startAI, startLocal } from "./helpers";
+import { nick, scoreCategory, startAI, startLocal, dicePortrait } from "./helpers";
 import { startLocalWorker, type LocalWorker } from "../helpers/wrangler";
 
 /**
@@ -41,6 +41,7 @@ async function sheetIsUsable(page: Page, scope: string) {
 
 test.describe("N-player score sheet", () => {
   for (const count of [2, 4, 8, 20]) test(`로컬 ${count}인: 모든 폭에서 점수 버튼이 족보 이름과 겹치지 않고 현재 차례 열이 보인다`, async ({ page }, info) => {
+    await dicePortrait(page); // MOBILE-3: checks the 주사위 크게 layout
     test.setTimeout(120_000);
     const mobile = info.project.name === "mobile";
     await startLocal(page, { count, names: ["가람", "아주아주긴닉네임플레이어입니다"].slice(0, count) });
@@ -369,6 +370,9 @@ test.describe("online (local Worker): mobile quick-match status bar", () => {
       await start.click();
       const popup = page.getByRole("complementary", { name: "빠른 대전 상태" });
       await expect(popup.getByRole("status")).toHaveText(/상대를 찾는 중/);
+      // Freeze the page clock: only runFor moves the timer below (install() alone lets real time flow,
+      // and slow CI steps pushed the rotated check to 0:40+).
+      await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
       await page.clock.runFor(2_000);
       await expect(popup.getByRole("timer", { name: "매칭 경과 시간" })).toHaveText(/0:0[1-9]/);
       // collapsed by default: status, time, cancel and the details toggle only
@@ -412,6 +416,7 @@ test.describe("online (local Worker): mobile quick-match status bar", () => {
       await page.setViewportSize({ width: vp.height, height: vp.width });
       await page.clock.runFor(1_000);
       await expect(popup.getByRole("timer", { name: "매칭 경과 시간" })).toHaveText(/0:3[2-9]/);
+      await page.clock.resume();
       fit = await layout(page);
       expect(fit.out).toEqual([]);
       expect(fit.pageScroll).toBeLessThanOrEqual(0);
@@ -478,7 +483,7 @@ test.describe("online (local Worker): A3 results for 3+ players and spectators",
       await host.getByRole("button", { name: /게임 시작/ }).click();
       const watcher = await open();
       await watcher.goto(link);
-      await expect(watcher.getByRole("region", { name: "실시간 순위" })).toBeVisible();
+      await expect(watcher.locator(".game-board .multi-seat")).toHaveCount(3);
       // two players resign: the host wins the 3-player match
       for (const g of guests) {
         await g.getByRole("button", { name: "기권", exact: true }).click();
@@ -505,7 +510,9 @@ test.describe("online (local Worker): A3 results for 3+ players and spectators",
       await expect(seen.locator("h2")).toHaveText("결과방장 승리");
       await expect(seen.getByRole("listitem")).toHaveCount(3);
       await expect(seen.locator("li.you")).toHaveCount(0);
-      for (const name of [/한 번 더 플레이|재대결/, /리뷰/, /결과 공유/, /친구 추가/]) await expect(seen.getByRole("button", { name })).toHaveCount(0);
+      for (const name of [/한 번 더 플레이|재대결/, /결과 공유/, /친구 추가/]) await expect(seen.getByRole("button", { name })).toHaveCount(0);
+      // SPECTATE-2: the same review slot as the players — 3+ players have no review yet, said plainly
+      await expect(seen.getByRole("button", { name: /리뷰 기록 없음 · 다인전 게임 리뷰는 아직 지원하지 않아요/ })).toBeDisabled();
       await expect(seen.getByText(/코인|보석|보상/)).toHaveCount(0);
       await expect(seen.getByRole("button", { name: "관전 종료" })).toBeVisible();
       await shot(watcher, "after-result-multi3-spectator");

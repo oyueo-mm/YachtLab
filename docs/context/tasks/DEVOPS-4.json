@@ -1,0 +1,34 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DEVOPS-4",
+  "goal": "AI 에이전트 모델·Effort 배정과 사용량 관리를 영구 정책으로 저장소에 반영하고 작업 기록으로 재개 시 복원한다",
+  "cycle": "DEVOPS",
+  "track": "DEVOPS-4",
+  "status": "in_progress",
+  "thread": "Make AI model policy permanent",
+  "branch": "claude/project-thread-866x7y",
+  "prs": [285],
+  "head": null,
+  "last_success_step": "정책 문서·task-state 확장 작성, 시험 전",
+  "tests": [],
+  "depends_on": [],
+  "remaining": ["PR 생성·CI", "병합 전담 스레드로 병합"],
+  "decisions": [
+    { "what": "model_assignment를 yachtlab-task-v1의 선택 필드로 추가(스키마 버전 유지)", "why": "기존 기록 35개를 고치지 않고 호환 유지" },
+    { "what": ".claude/settings.json에 model sonnet, effortLevel medium", "why": "새 claude 프로세스에 적용됨을 실측. 클라우드 스레드 세션 자체에 적용되는지는 미확인" }
+  ],
+  "approvals": [{ "item": "없음(문서·도구)", "state": "not_needed" }],
+  "next_steps": ["PR 열기 후 병합 전담 스레드에 인계"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "risk": "low",
+    "rationale": "문서·도구 변경, 가벼운 검증으로 충분",
+    "verified": "confirmed",
+    "usage_state": "warning",
+    "escalations": []
+  },
+  "updated_at": "2026-11-30T08:05:00Z"
+}

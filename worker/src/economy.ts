@@ -233,6 +233,20 @@ export class EconomyStore {
     return this.row() !== null;
   }
 
+  /**
+   * ANALYTICS-1 (D-607): this account's ledger folded by KST day and row kind — counts and signed sums only (no ids,
+   * labels or balances), read only. The ledger is never pruned, so this is the exact issuance / spending history.
+   */
+  ledgerSummary(): { d: number; kind: string; n: number; ci: number; co: number; gi: number; go: number }[] {
+    if (this.row() === null) return [];
+    return this.sql.exec<{ d: number; kind: string; n: number; ci: number; co: number; gi: number; go: number }>(
+      "SELECT (at + 32400000) / 86400000 AS d, kind, count(*) AS n, " +
+      "sum(CASE WHEN coins > 0 THEN coins ELSE 0 END) AS ci, sum(CASE WHEN coins < 0 THEN -coins ELSE 0 END) AS co, " +
+      "sum(CASE WHEN gems > 0 THEN gems ELSE 0 END) AS gi, sum(CASE WHEN gems < 0 THEN -gems ELSE 0 END) AS go " +
+      "FROM ledger GROUP BY d, kind",
+    ).toArray().map((r) => ({ d: Number(r.d), kind: String(r.kind).slice(0, 40), n: Number(r.n), ci: Number(r.ci), co: Number(r.co), gi: Number(r.gi), go: Number(r.go) }));
+  }
+
   /** Items granted by achievements (never purchasable). */
   private grantItems(grants: Grant[], now: number) {
     for (const g of grants) if (g.item && itemById(g.item)) this.sql.exec("INSERT OR IGNORE INTO inventory (item_id, level, via, at) VALUES (?, 1, 'achievement', ?)", g.item, now);
@@ -275,7 +289,9 @@ export class EconomyStore {
         const previous = before[period].find((quest) => quest.id === slot.id)?.progress ?? 0;
         return slot.progress > previous ? [{ ...slot, previous }] : [];
       });
+      const limit = (["friend-cap", "same-opponent-cap", "guest-opponent-cap", "self-play"] as const).find((x) => x === result.reason);
       const receipt: MatchReceipt = {
+        ...(limit ? { limit } : {}),
         before: { coins: r.coins, gems: r.gems },
         after: posted.wallet,
         quests: [...questChanges("daily"), ...questChanges("weekly")],

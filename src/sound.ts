@@ -34,6 +34,8 @@ export type Sfx =
   /** A large straight just came up: five rising notes, in step with the dice lighting up (softer and shorter than the yacht). */
   | "straightHit"
   | "fullHit"
+  /** FX-2: a small straight just came up — a short airy swish sliding up into one soft tick (the lightest combo, no notes run, no chord). */
+  | "smallHit"
   /** Upper-section bonus (+35): a coin clink and a rising three-note chime. */
   | "bonusHit"
   /** Multi-player: first place shared with others. */
@@ -171,6 +173,7 @@ const busOf = (name: Sfx): SfxBus => {
     case "yachtHit":
     case "straightHit":
     case "fullHit":
+    case "smallHit":
     case "bonusHit":
     case "achievement":
     case "win":
@@ -652,6 +655,25 @@ export function createVoiceBudget(maxVoices = MAX_VOICES) {
       last.set(name, { at: start, k });
     }
     ends.push(start + length);
+    return true;
+  };
+}
+/**
+ * Per throw: at most MAX_THROW_HITS collision sounds (floor/wall "impact" + die-on-die "clack" together),
+ * and a weak hit within MIN_HIT_GAP_MS of the previous one is dropped (a hard hit still sounds). How many
+ * contacts a throw has depends on the physics run and on frame timing, so this cap is the contract, not
+ * a typical count.
+ */
+export const MAX_THROW_HITS = 16;
+export const MIN_HIT_GAP_MS = 40;
+export const HARD_HIT = 6;
+export function createThrowHitGate(maxHits = MAX_THROW_HITS) {
+  let lastHit = -Infinity,
+    hits = 0;
+  return (now: number, strength: number): boolean => {
+    if (hits >= maxHits || (now - lastHit < MIN_HIT_GAP_MS && strength < HARD_HIT)) return false;
+    lastHit = now;
+    hits++;
     return true;
   };
 }
@@ -1253,6 +1275,11 @@ function dispatch(audio: BaseAudioContext, rawOut: AudioNode, name: Sfx, options
       tone(audio, out, t, 392, 0.14, 0.1, "triangle");
       tone(audio, out, t + 0.12, 523.25, 0.14, 0.1, "triangle");
       [392, 523.25, 659.25].forEach((f) => tone(audio, out, t + 0.3, f, 0.32, 0.06, "sine"));
+      break;
+    case "smallHit": // small straight (FX-2, level 2): a quick airy swish that slides up, then one soft high tick — no melody, no chord
+      burst(audio, out, t, 0.16, 0.035, "bandpass", 1800, 5200, 1.4);
+      tone(audio, out, t, 698.46, 0.16, 0.06, "sine", 1046.5);
+      tone(audio, out, t + 0.17, 1568, 0.12, 0.045, "triangle");
       break;
     case "straightHit": // large straight: five quick rising notes (in step with the dice glow), no chord tail
       [523.25, 587.33, 659.25, 783.99, 880].forEach((f, i) => tone(audio, out, t + i * STRAIGHT_STEP_S, f, 0.16, 0.12, "triangle"));

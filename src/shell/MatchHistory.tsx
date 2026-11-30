@@ -3,6 +3,7 @@ import { useServerRecords } from "../match-result/account-refresh";
 import { session } from "../identity/account-client";
 import { localRecords } from "../identity/local";
 import { computeStats, type MatchRecord, type RecordMode } from "../identity/records";
+import { mergeAccountRecords } from "../identity/account-records";
 import ReviewLauncher from "../review/ReviewLauncher";
 import { matchRecordReview } from "../review/record-review";
 import { endReasonText, reviewable } from "./profile-matches";
@@ -47,7 +48,9 @@ export default function MatchHistory({ server }: { server: string | null }) {
   useServerRecords(owner ? server : null, (account, records) => setRemote({ owner: account, records }));
   const signedIn = !!owner;
   useScrollMemory("records", true, !signedIn || !server || remote?.owner === owner);
-  const records = remote && remote.owner === owner ? remote.records : local;
+  // BUG-OFFLINE-PROGRESS (D-600): the account list plus this account's device games not on the server yet.
+  const account = owner ? owner.split(".")[1] ?? null : null;
+  const records = useMemo(() => mergeAccountRecords(remote && remote.owner === owner ? remote.records : null, local, account), [remote, owner, local, account]);
   const recoveryRecords = useMemo(() => [...new Map([...records, ...local].map((record) => [record.recordId, record])).values()], [records, local]);
   const filtered = useMemo(() => mode === "all" ? records : records.filter((r) => r.mode === mode), [mode, records]);
   const stats = useMemo(() => computeStats(filtered), [filtered]);

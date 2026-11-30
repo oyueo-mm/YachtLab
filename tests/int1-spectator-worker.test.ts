@@ -181,7 +181,9 @@ describe("INT-1 · UI-2가 보내는 C5 견적 필드 (wrangler dev)", () => {
     const target = Math.min(...ITEMS.filter((i) => (i.rev ?? 1) === 1 && !i.retired && priceOf(i, "coins") && upgradeCost(i, 1)).map((i) => priceOf(i, "coins")! + upgradeCost(i, 1)!));
     for (let game = 1; game <= 12 && (await call(m.session, "/api/me/economy")).body.snapshot.wallet.coins < target; game++) {
       const room = await call(m.session, "/api/rooms", { name: "견적", maxPlayers: 2 });
-      const jn = await call(n.session, `/api/rooms/${room.body.code}/join`, { name: "상대" });
+      // EA-1: at most 3 rewarded matches a day against the same opponent, so the rival changes every 3 games
+      const rival = game <= 3 ? n : await login("int1-quote-rival-" + Math.ceil(game / 3));
+      const jn = await call(rival.session, `/api/rooms/${room.body.code}/join`, { name: "상대" });
       const p1 = new Client(worker.url, room.body.code), p2 = new Client(worker.url, room.body.code);
       await p1.hello(room.body.token);
       await p2.hello(jn.body.token);

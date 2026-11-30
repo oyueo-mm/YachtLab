@@ -1,0 +1,23 @@
+/* ADMIN-4 screen-specific layout (only what the shared components do not cover). */
+.adm-actions { display: grid; gap: var(--sp-4); }
+.adm-action-head { display: grid; gap: 6px; padding: var(--sp-4) var(--sp-4) 0; }
+.adm-action-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.adm-action-title h2 { margin: 0; font-size: var(--fs-lg); }
+.adm-action-meta { display: flex; flex-wrap: wrap; gap: 4px var(--sp-4); align-items: center; color: var(--text-3); font-size: var(--fs-xs); }
+.adm-action-meta code { color: var(--text-2); }
+.adm-raw summary { cursor: pointer; font-size: var(--fs-sm); color: var(--text-3); }
+.adm-raw[open] summary { margin-bottom: var(--sp-2); }
+.adm-approve { display: grid; gap: var(--sp-3); padding: var(--sp-4); border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--border); }
+.adm-approve .ui-field { max-width: 420px; }
+.adm-issuance-box { display: grid; gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--r-md); background: var(--warn-soft); border: 1px solid var(--warn-line); }
+.adm-issuance-box p { margin: 0; font-size: var(--fs-sm); }
+.adm-dash-row { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); }
+.adm-todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.adm-todo li button { width: 100%; display: flex; align-items: center; gap: var(--sp-3); padding: 10px 8px; border: 0; background: none; border-radius: var(--r-md); cursor: pointer; text-align: left; color: var(--text); }
+.adm-todo li button:hover { background: var(--surface-2); }
+.adm-todo li button > span:first-of-type { flex: 1; }
+.adm-todo li .ui-icon:first-child { color: var(--text-3); }
+/* ADMIN-5 dashboard: "지금 할 일" row is short; the queue list is tighter */
+.adm-dash-now { align-items: start; }
+.adm-dash-now .adm-todo li button { padding: 7px 8px; }
+.adm-dash-row { grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); }

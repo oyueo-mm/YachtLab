@@ -28,6 +28,8 @@ const SINGLE: [string, () => void][] = [
   ["멈춤", () => playSfx("settle", { intensity: 0.5 })],
   ["요트 달성", () => playSfx("yachtHit")],
   ["라지 스트레이트", () => playSfx("straightHit")],
+  ["풀 하우스", () => playSfx("fullHit")],
+  ["스몰 스트레이트", () => playSfx("smallHit")],
   ["상대 입장", () => playSfx("join")],
 ];
 

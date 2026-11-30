@@ -103,7 +103,7 @@ export class HubCore {
   private pairing = new Map<string, { waiter: Waiter; socket: HostSocket; check?: { id: string; received?: boolean; resolve: (ready: boolean) => void } }>();
   private detached = new Map<string, Waiter>();
   private recovering = new Map<string, Promise<MatchResult>>();
-  private rooms = new Map<string, { kind: MatchKind; status: string; spectators: number; public: boolean }>();
+  private rooms = new Map<string, { kind: MatchKind; status: string; spectators: number; public: boolean; people?: number }>();
   private publicList = new Map<string, PublicEntry & { at: number }>();
   private gone = new WeakSet<HostSocket>();
   /** Operations counters per economy-free UTC day: memory, flushed to one SQLite row per day. */
@@ -128,6 +128,16 @@ export class HubCore {
     this.deps.sql.exec("CREATE TABLE IF NOT EXISTS completed_matches (id TEXT PRIMARY KEY, day INTEGER NOT NULL)");
     this.deps.sql.exec("CREATE INDEX IF NOT EXISTS completed_matches_day ON completed_matches (day)");
     this.deps.sql.exec("CREATE TABLE IF NOT EXISTS metrics (day INTEGER PRIMARY KEY, data TEXT NOT NULL)");
+    // ANALYTICS-1 (D-605): write-through hourly counters. The day rows above live in memory for up to
+    // `metricsFlushMs` and are lost when the object is evicted or a new version is deployed before the alarm;
+    // these rows are written with the event, so any calendar day (KST or UTC) can be summed exactly.
+    this.deps.sql.exec("CREATE TABLE IF NOT EXISTS metric_hours (hour INTEGER NOT NULL, name TEXT NOT NULL, value INTEGER NOT NULL, PRIMARY KEY (hour, name)) WITHOUT ROWID");
+    this.deps.sql.exec("CREATE TABLE IF NOT EXISTS metric_peaks (kday INTEGER NOT NULL, name TEXT NOT NULL, value INTEGER NOT NULL, PRIMARY KEY (kday, name)) WITHOUT ROWID");
+    this.deps.sql.exec("CREATE TABLE IF NOT EXISTS metric_meta (k TEXT PRIMARY KEY, v INTEGER NOT NULL)");
+    // first hour whose events are all in metric_hours (the deployment hour itself is partial)
+    this.deps.sql.exec("INSERT OR IGNORE INTO metric_meta (k, v) VALUES ('hours_since', ?)", hourOf(this.deps.now()) + 1);
+    // ANALYTICS-1: a finished match is counted once, even when its room object reloads and reports it again
+    this.deps.sql.exec("CREATE TABLE IF NOT EXISTS counted_matches (id TEXT PRIMARY KEY, at INTEGER NOT NULL)");
   }
 
   /* ------------------------------------------------------------- queue ------------------------------------------------------------- */
@@ -586,7 +596,7 @@ export class HubCore {
     return out.sort((x, y) => Number(x.spectators >= x.max) - Number(y.spectators >= y.max) || y.round - x.round).slice(0, 30);
   }
 
-  observeRoom(code: string, info: { kind: MatchKind; status: string; spectators: number; public: boolean } | null) {
+  observeRoom(code: string, info: { kind: MatchKind; status: string; spectators: number; public: boolean; people?: number } | null) {
     if (info) this.rooms.set(code, info);
     else this.rooms.delete(code);
   }
@@ -611,9 +621,12 @@ export class HubCore {
     const playing = { random: 0, friend: 0, ai: 0 };
     let spectators = 0;
     let privatePlaying = 0;
+    // ANALYTICS-1: people connected to a room (players with an open socket; rooms of an older version report none)
+    let inRooms = 0, peopleKnown = true;
     for (const code of liveCodes) {
       const room = this.rooms.get(code);
       if (!room) continue;
+      if (typeof room.people === "number") inRooms += room.people; else peopleKnown = false;
       if (room.status === "playing") {
         playing[room.kind]++;
         if (!room.public) privatePlaying++;
@@ -626,6 +639,7 @@ export class HubCore {
       asOf: this.deps.now(), timezone: "UTC", waiting: this.waiting(), activeUsers: null, yachtsToday: yachtsToday ?? 0,
       playing: complete ? playing : null, spectators: complete ? spectators : null,
       privatePlaying: complete ? privatePlaying : null, completedToday: completedToday ?? 0,
+      playersInRooms: complete && peopleKnown ? inRooms : null,
     };
   }
 
@@ -640,15 +654,46 @@ export class HubCore {
     m[name] = (m[name] ?? 0) + n;
     this.metrics.set(day, m);
     this.markDirty();
+    if (!validMetric(name) || !Number.isFinite(n) || n <= 0) return;
+    const v = Math.round(n);
+    this.deps.sql.exec("INSERT INTO metric_hours (hour, name, value) VALUES (?, ?, ?) ON CONFLICT(hour, name) DO UPDATE SET value = value + excluded.value", hourOf(this.deps.now()), name, v);
+  }
+  /** Several counters of one event in one call (one RPC from the account object instead of one per key). */
+  countMany(entries: [string, number][]) {
+    for (const [name, n] of entries.slice(0, 200)) this.count(name, n);
   }
   /** Keep the max of a value (e.g. biggest daily coin issuance of one account). */
   peak(name: string, value: number) {
+    if (validMetric(name) && Number.isFinite(value)) this.deps.sql.exec("INSERT INTO metric_peaks (kday, name, value) VALUES (?, ?, ?) ON CONFLICT(kday, name) DO UPDATE SET value = max(value, excluded.value)", kstDayOf(this.deps.now()), name, Math.floor(value));
     const day = this.today();
     const m = this.metrics.get(day) ?? this.loadDay(day);
     if ((m[name] ?? 0) >= value) return;
     m[name] = value;
     this.metrics.set(day, m);
     this.markDirty();
+  }
+  /**
+   * ANALYTICS-1 (D-606): one finished match, counted once by match id (a reloaded room reports it again).
+   * `end` is how it ended: completed, or the first forfeit's reason (resign · left · timeout).
+   */
+  finished(info: { matchId: string; at: number; kind: string; completed: boolean; end?: string; durationMs: number; players?: number }) {
+    if (typeof info.matchId !== "string" || !info.matchId || info.matchId.length > 100) return false;
+    if (this.deps.sql.exec("SELECT 1 FROM counted_matches WHERE id = ?", info.matchId).toArray().length) return false;
+    this.deps.sql.exec("INSERT INTO counted_matches (id, at) VALUES (?, ?)", info.matchId, this.deps.now());
+    const kind = ["random", "friend", "ai"].includes(info.kind) ? info.kind : "other";
+    const end = info.completed ? "completed" : ["resign", "left", "timeout"].includes(info.end ?? "") ? info.end! : "forfeit";
+    this.count(`finished.${kind}.${info.completed ? "completed" : "forfeit"}`);
+    this.count(`end.${kind}.${end}`);
+    if (info.players) {
+      const p = Math.max(1, Math.min(20, Math.floor(info.players)));
+      this.count(`players.${p}`);
+      this.count(`players.${kind}.${p}`);
+    }
+    if (info.completed) {
+      this.completed(info.matchId, info.at);
+      this.count(`duration.${kind}.totalSec`, Math.round(Math.max(0, info.durationMs) / 1000));
+    }
+    return true;
   }
   private sample(name: string, value: number) {
     const day = this.today();
@@ -685,7 +730,61 @@ export class HubCore {
     this.deps.sql.exec("DELETE FROM yacht_events WHERE day < ?", this.today() - 1);
     this.deps.sql.exec("DELETE FROM completed_matches WHERE day < ?", this.today() - 1);
     this.deps.sql.exec("DELETE FROM metrics WHERE day < ?", this.today() - 120);
+    this.deps.sql.exec("DELETE FROM metric_hours WHERE hour < ?", hourOf(this.deps.now()) - METRIC_KEEP_DAYS * 24);
+    this.deps.sql.exec("DELETE FROM metric_peaks WHERE kday < ?", kstDayOf(this.deps.now()) - METRIC_KEEP_DAYS);
+    this.deps.sql.exec("DELETE FROM counted_matches WHERE at < ?", this.deps.now() - 3 * 86_400_000);
     this.dirty = false;
+  }
+  /**
+   * First hour from which the hourly rows are complete. It starts at the deployment hour and moves FORWARD past any
+   * UTC day in which the old day rows hold more events than the hourly rows — i.e. a rolled-back version (which only
+   * writes day rows) ran in between, or events predate the deployment. Such days are shown from the day rows
+   * ("UTC 일 기준") instead of as exact. Persisted day rows lag behind, so this can only miss a gap, never invent one.
+   */
+  private exactSince(): number {
+    const q = this.deps.sql;
+    let since = q.exec<{ v: number }>("SELECT v FROM metric_meta WHERE k = 'hours_since'").toArray()[0]?.v ?? hourOf(this.deps.now()) + 1;
+    const from = Math.floor(since / 24) - 1;
+    const legacy = q.exec<{ day: number; data: string }>("SELECT day, data FROM metrics WHERE day >= ? ORDER BY day", from).toArray();
+    for (const r of legacy) {
+      let total = 0;
+      try { for (const [k, v] of Object.entries(JSON.parse(r.data) as Counters)) if (k !== "econ.maxCoinsOneAccount" && typeof v === "number") total += v; } catch { continue; }
+      const hourly = q.exec<{ v: number | null }>("SELECT sum(value) AS v FROM metric_hours WHERE hour >= ? AND hour < ?", r.day * 24, (r.day + 1) * 24).toArray()[0]?.v ?? 0;
+      if (total > Number(hourly) && (r.day + 1) * 24 > since) since = (r.day + 1) * 24;
+    }
+    if (since !== (q.exec<{ v: number }>("SELECT v FROM metric_meta WHERE k = 'hours_since'").toArray()[0]?.v ?? since)) q.exec("UPDATE metric_meta SET v = ? WHERE k = 'hours_since'", since);
+    return since;
+  }
+  /**
+   * ANALYTICS-1 (D-605): counters of KST days `fromDay`..`toDay` (day numbers, `kstDayOf`). A day on or after the
+   * first complete hourly day is exact (`basis: "kst"`, a missing key is a real 0). The day the hourly rows started
+   * is `"kst-partial"` (events before the deployment hour are missing). Earlier days come from the old UTC day
+   * rows with the SAME date label (`basis: "utc"`, only days that had an event) — never shifted or split.
+   */
+  reportRange(fromDay: number, toDay: number) {
+    this.flush();
+    const since = this.exactSince();
+    // KST day of the first complete hour: the hour 15:00 UTC starts a KST day
+    const partialDay = Math.floor((since + 9) / 24);
+    const firstExact = (since + 9) % 24 === 0 ? partialDay : partialDay + 1;
+    const out = new Map<number, Record<string, number | string>>();
+    const hourFrom = Math.max(fromDay, partialDay) * 24 - 9;
+    const hourTo = (toDay + 1) * 24 - 9;
+    if (toDay >= partialDay) {
+      for (let d = Math.max(fromDay, partialDay); d <= toDay; d++) out.set(d, { day: isoDay(d), basis: d < firstExact ? "kst-partial" : "kst" });
+      const rows = this.deps.sql.exec<{ d: number; name: string; v: number }>(
+        "SELECT (hour + 9) / 24 AS d, name, sum(value) AS v FROM metric_hours WHERE hour >= ? AND hour < ? GROUP BY d, name", hourFrom, hourTo).toArray();
+      for (const r of rows) { const day = out.get(Number(r.d)); if (day) day[r.name] = Number(r.v); }
+      const peaks = this.deps.sql.exec<{ kday: number; name: string; value: number }>("SELECT kday, name, value FROM metric_peaks WHERE kday >= ? AND kday <= ?", fromDay, toDay).toArray();
+      for (const r of peaks) { const day = out.get(Number(r.kday)); if (day) day[r.name] = Number(r.value); }
+    }
+    if (fromDay < partialDay) {
+      const legacy = this.deps.sql.exec<{ day: number; data: string }>("SELECT day, data FROM metrics WHERE day >= ? AND day < ? ORDER BY day", fromDay, Math.min(partialDay, toDay + 1)).toArray();
+      for (const r of legacy) {
+        try { out.set(r.day, { ...(JSON.parse(r.data) as Counters), day: isoDay(r.day), basis: "utc" }); } catch { /* unreadable row: left out (집계 실패) */ }
+      }
+    }
+    return { timezone: "Asia/Seoul", hourlySince: isoDay(firstExact), generatedAt: this.deps.now(), days: [...out.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v) };
   }
   /** Operations view for the administrator (never public). */
   report(days = 14) {
@@ -701,5 +800,12 @@ export class HubCore {
     };
   }
 }
+
+/** ANALYTICS-1: counters of hourly rows; KST = UTC+9 without daylight saving. */
+const METRIC_KEEP_DAYS = 400;
+const hourOf = (t: number) => Math.floor(t / 3_600_000);
+export const kstDayOf = (t: number) => Math.floor((t + 9 * 3_600_000) / 86_400_000);
+const isoDay = (d: number) => new Date(d * 86_400_000).toISOString().slice(0, 10);
+const validMetric = (name: unknown): name is string => typeof name === "string" && name.length > 0 && name.length <= 80;
 
 const avoidKey = (a: string, b: string) => (a < b ? a + "|" + b : b + "|" + a);

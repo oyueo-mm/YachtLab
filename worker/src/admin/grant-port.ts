@@ -1,7 +1,7 @@
 import { GRANT_CAPS } from "./roles";
 import type { InboxItem } from "./store";
 import type { MemberOps } from "./member";
-import type { GrantRequest, RewardGrants } from "../grants";
+import type { GrantRecord, GrantRequest, RewardGrants } from "../grants";
 
 /**
  * ADMIN-1 → C5 RewardGrants (#140, docs/economy/c5/REWARD-GRANT-CONTRACT.md) adapter — WIRED by INT-1.
@@ -117,19 +117,19 @@ export function deliverAdminItem(c: AdminGrantContext, item: InboxItem, now: num
 }
 
 /** `/api/me/mailbox/:id/claim` (compatibility) = C5 claim of the same txId. Never credits twice. */
-export function claimAdminItem(c: AdminGrantContext, id: string, now: number): { ok: true; coins: number; gems: number } | { ok: false; code: string; message: string } {
+export function claimAdminItem(c: AdminGrantContext, id: string, now: number): { ok: true; coins: number; gems: number; /** ANALYTICS-1: the newly credited record (for counters). */ fresh?: GrantRecord } | { ok: false; code: string; message: string } {
   if (!c.rewardsOn) return RETENTION_OFF;
   if (!ADMIN_INBOX_ID.test(id)) return { ok: false, code: "NOT_FOUND", message: "받을 보상을 찾을 수 없어요." };
   const r = c.grants.claim(id, now);
   if (!r.ok) return r;
-  return r.duplicate ? { ok: false, code: "CLAIMED", message: "이미 받은 보상이에요." } : { ok: true, coins: r.record.coins, gems: r.record.gems };
+  return r.duplicate ? { ok: false, code: "CLAIMED", message: "이미 받은 보상이에요." } : { ok: true, coins: r.record.coins, gems: r.record.gems, fresh: r.record };
 }
 
 /**
  * Redeem code: a direct C5 grant keyed `code:<codeId>[:<n>]` (one per account per use). A retry of the
  * same reservation is the same txId, so it is reported as done without crediting again.
  */
-export function redeemAdminItem(c: AdminGrantContext, item: InboxItem, now: number): { ok: true; coins: number; gems: number } | { ok: false; code: string; message: string } {
+export function redeemAdminItem(c: AdminGrantContext, item: InboxItem, now: number): { ok: true; coins: number; gems: number; fresh?: GrantRecord } | { ok: false; code: string; message: string } {
   if (!c.rewardsOn) return RETENTION_OFF;
   if (!item.grant) return { ok: false, code: "APPROVAL_MISSING", message: "승인 기록이 없는 코드예요." };
   let request: GrantRequest;
@@ -139,7 +139,7 @@ export function redeemAdminItem(c: AdminGrantContext, item: InboxItem, now: numb
     return { ok: false, code: "INVALID_GRANT", message: "코드 보상을 확인할 수 없어요." };
   }
   const r = c.grants.issue(c.userId, request, now, { operator: true });
-  return r.ok ? { ok: true, coins: r.record.coins, gems: r.record.gems } : r;
+  return r.ok ? { ok: true, coins: r.record.coins, gems: r.record.gems, ...(r.duplicate ? {} : { fresh: r.record }) } : r;
 }
 
 /**

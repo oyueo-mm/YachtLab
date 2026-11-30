@@ -20,6 +20,7 @@ import { asRoute, mailboxAvailable, useServerFeatures, visibleEntries, type Entr
 import { useMailboxBadge } from "../engagement/mailbox-client";
 import { Bell, CalendarCheck, Download, Inbox, Lightbulb, Sun } from "lucide-react";
 import { requestInstall } from "../pwa/install";
+import { resumePlayStats, setServerEnabled } from "../analytics/play-stats";
 import { useInstallOffer } from "../pwa/InstallGuide";
 
 export function FullscreenToggle() {
@@ -125,9 +126,9 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
           <Row title="모션 간단히" note="짧고 가벼운 2.5D 연출, 움직이는 배경 정지">
             <Switch label="모션 간단히" checked={settings.reducedEffects} onChange={(v) => updateSettings({ reducedEffects: v })} />
           </Row>
-          <Row title="세로 화면 배치" note="폰 세로: 컴팩트는 주사위와 점수판을 한 화면에 더 많이 보여 줘요. 게임 중에 바꿔도 경기는 그대로예요">
+          <Row title="세로 화면 배치" note="폰 세로 경기 화면: 점수판 함께는 점수판 전체와 주사위를 한 화면에, 주사위 크게는 점수판을 버튼으로 열어요. 게임 중에 바꿔도 경기는 그대로예요">
             <Segmented label="세로 화면 배치" value={settings.portraitLayout} onChange={(v) => updateSettings({ portraitLayout: v })}
-              options={[{ value: "basic", label: "기본" }, { value: "compact", label: "컴팩트" }]} />
+              options={[{ value: "sheet", label: "점수판 함께" }, { value: "dice", label: "주사위 크게" }]} />
           </Row>
           <Row title="상대 아이템 효과" note="상대가 장착한 애니메이션·효과음">
             <Switch label="상대 아이템 효과" checked={settings.opponentFx} onChange={(v) => updateSettings({ opponentFx: v })} />
@@ -143,6 +144,12 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
                     : "3D 물리 주사위(고화질)를 사용 중이에요."
                   : "3D 물리 주사위(성능 우선)를 사용 중이에요."}
           </p>
+        </section>
+        <section className="settings-group" aria-labelledby="settings-privacy">
+          <h3 id="settings-privacy">개인정보</h3>
+          <Row title="이용 통계 보내기" note="경기 수·모드·점수 구간 같은 합계만 보내요(국가는 서버가 나라 단위로만 셈). 이름·기기 식별자·정확한 위치는 보내지 않아요. 끄면 이 기기에 모아 둔 통계도 지워요">
+            <Switch label="이용 통계 보내기" checked={settings.usageStats} onChange={(v) => { updateSettings({ usageStats: v }); if (!v) setServerEnabled(false); else void resumePlayStats(); }} />
+          </Row>
         </section>
         {!coarse && (
           <section className="settings-group" aria-labelledby="settings-keys">

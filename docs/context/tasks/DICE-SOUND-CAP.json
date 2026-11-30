@@ -1,0 +1,63 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DICE-SOUND-CAP",
+  "goal": "3D 충돌음 개수 UI 시험이 DICE-PHYSICS-2 뒤 15·16개로 실패(#247·#248 차단) — 원칙적 상한으로 정리 + AI 재현 시험의 눈 불일치 실패(dice-after-record:99) 원인 확인",
+  "cycle": "NEXT-2",
+  "track": "DICE-PHYSICS-2",
+  "status": "done",
+  "thread": "Fix dice vanishing and weak bounces",
+  "branch": "claude/project-thread-imdf13",
+  "prs": [
+    249
+  ],
+  "head": "5984358",
+  "last_success_step": "PR #249 독립 검증(2회) 통과·CI 통과·main 병합(11-30 04:15Z)",
+  "tests": [
+    {
+      "name": "tests/sound-budget.test.ts (던짐당 상한·약한 충돌 간격·던짐마다 초기화)",
+      "result": "pass"
+    },
+    {
+      "name": "tests/ui/game-flow.spec.ts 3D 효과음 2건 × 8회 반복(측정)",
+      "result": "pass"
+    },
+    {
+      "name": "npm test",
+      "result": "pass"
+    },
+    {
+      "name": "tests/ui/dice-after-record.spec.ts AI·온라인 3회 반복 + 매 프레임 눈 일치(신규), 로컬 CPU 4·6배 감속 프로브",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "DICE-PHYSICS-2"
+  ],
+  "remaining": [],
+  "decisions": [
+    {
+      "what": "시험을 제품 상한(던짐당 impact+clack ≤ MAX_THROW_HITS=16)으로 바꾸고 'impact ≤ 14'는 뺌",
+      "why": "측정: impulse(이전)·impulse2 모두 매 던짐 합계 16개로 상한에 닿음(impulse impact 9~13, impulse2 10~13·CI 15~16). 14는 우연한 분할이었고 개수는 물리 실행·프레임 시각에 달려 결정적일 수 없음",
+      "ref": "tests/sound-budget.test.ts"
+    },
+    {
+      "what": "상한 논리를 PhysicalDice에서 sound.ts createThrowHitGate로 옮겨 단위 시험",
+      "why": "제품 동작 불변(16개·40 ms·강한 충돌 6), 소리 남발 방지가 시험으로 고정됨. 동시 발음 10개·종류별 간격 예산도 그대로",
+      "ref": "src/sound.ts"
+    },
+    {
+      "what": "dice-after-record:99 실패는 제품 버그가 아님: AI가 다음 굴림을 시작한 첫 프레임(주사위가 아직 바닥에 있는 출발 자세)에 새 값을 읽은 것. 진단에 던짐 중 표시(flying)를 더하고 시험은 그 주사위만 제외, 매 프레임 검사 시험 추가",
+      "why": "감속 4·6배 프로브: y<0.55 기준 불일치는 모두 2~3프레임(29~56 ms)이고 flying 기준으로는 0건 — 멈춘 주사위의 윗면은 항상 값과 같음",
+      "ref": "tests/ui/dice-after-record.spec.ts"
+    }
+  ],
+  "approvals": [],
+  "next_steps": [
+    "#247·#248은 새 CI 실행이 필요(병합 스레드)"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-30T04:21:56Z"
+}

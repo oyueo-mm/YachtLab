@@ -1,0 +1,81 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ADMIN-4H",
+  "goal": "ADMIN-4 트랙 4H: 시스템 상태·감사 로그 화면을 디자인 시스템으로 이관(기능 상태 표시 전용, 사용량·한도, 감사 필터·상세·CSV)",
+  "cycle": "NEXT-3",
+  "track": "ADMIN",
+  "status": "done",
+  "thread": "Improve admin system and audit screens",
+  "branch": "claude/project-thread-ro97ej",
+  "prs": [
+    252
+  ],
+  "head": "5fb70b9a",
+  "last_success_step": "구현·tsc·관리자 UI 번들 재생성·Playwright admin-system-audit 12/12, admin 콘솔 spec 회귀 통과",
+  "tests": [
+    {
+      "name": "tsc -b",
+      "result": "pass",
+      "sha": "5fb70b9a"
+    },
+    {
+      "name": "Playwright admin-system-audit desktop+mobile 12",
+      "result": "pass",
+      "sha": "5fb70b9a"
+    },
+    {
+      "name": "Playwright admin-feedback·admin-passkey·admin-origin (콘솔 부분) (게임 사이트(:5173) 필요한 2개 테스트는 로컬 dev 서버 미실행으로 미확인, CI에서 확인)",
+      "result": "pass",
+      "sha": "5fb70b9a"
+    },
+    {
+      "name": "vitest admin4-stepup",
+      "result": "pass",
+      "sha": "5fb70b9a"
+    }
+  ],
+  "depends_on": [
+    "ADMIN-4"
+  ],
+  "remaining": [],
+  "decisions": [
+    {
+      "what": "감사 로그 기간 필터는 서버에 시각 조건이 없어 만들지 않고 ANALYTICS-1 후보로 표시",
+      "why": "서버 감사 API에 시각 조건이 없음",
+      "ref": "ADMIN-4H"
+    },
+    {
+      "what": "결과·텍스트 필터는 현재 페이지 50건 안에서만, 화면에 그 사실을 명시",
+      "why": "추가 요청 없이 첫 페이지만 조회(전체 조회 금지)",
+      "ref": "ADMIN-4H"
+    },
+    {
+      "what": "관리자 ID 필터는 회원 ID라 localStorage에 저장하지 않음(D-494), 작업 종류·결과만 저장",
+      "why": "회원 ID는 개인 식별 정보",
+      "ref": "ADMIN-4H"
+    },
+    {
+      "what": "CSV는 화면에 보이는 기록만(추가 요청 없음), ui/format toCsv 사용(수식 접두 ')",
+      "why": "수식 주입 방지·추가 조회 없음",
+      "ref": "ADMIN-4H"
+    },
+    {
+      "what": "AuditTable·AuditDetail을 Audit.tsx로 옮기고 System이 재사용(최근 관리 이벤트)",
+      "why": "중복 제거",
+      "ref": "ADMIN-4H"
+    }
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "approvals": [
+    {
+      "item": "ADMIN-4 통합 배포",
+      "state": "not_needed",
+      "ref": "OWNER ADMIN-4 지시(11-30 03:11Z)"
+    }
+  ],
+  "next_steps": [],
+  "updated_at": "2026-11-30T05:55:00Z"
+}

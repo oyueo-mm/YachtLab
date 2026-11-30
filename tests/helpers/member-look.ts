@@ -44,9 +44,14 @@ async function playOut(clients: Client[]) {
 }
 
 let seq = 0;
-async function earnOne(worker: LocalWorker, session: string, name: string) {
+/**
+ * EA-1: guest seats are rewarded 5 times a day and the matchmaker pairs the same two members only once, so earning
+ * many matches needs a new opponent each time: `rival(i)` returns the session of the i-th rival member.
+ */
+export type RivalSource = (index: number) => Promise<string>;
+async function earnOne(worker: LocalWorker, session: string, name: string, rivalSession: string) {
   const n = ++seq;
-  const [a, b] = await Promise.all([queue(worker, session, name, n), queue(worker, null, "손님" + n, n + 1000)]);
+  const [a, b] = await Promise.all([queue(worker, session, name, n), queue(worker, rivalSession, "상대" + n, n + 1000)]);
   const ca = new Client(worker.url, a.code);
   const cb = new Client(worker.url, b.code);
   await ca.hello(a.token);
@@ -58,13 +63,13 @@ async function earnOne(worker: LocalWorker, session: string, name: string) {
 }
 
 export type Wish = { dice?: string; board?: string; diceLv?: number; boardLv?: number };
-export async function seedMember(worker: LocalWorker, session: string, name: string, wish: Wish) {
+export async function seedMember(worker: LocalWorker, session: string, name: string, wish: Wish, rival: RivalSource) {
   const ids = [wish.dice, wish.board].filter((x): x is string => !!x);
   const need = ids.reduce((sum, id) => sum + (priceOf(itemById(id)!, "coins") ?? 0), 0);
   for (let i = 0; i < 60; i++) {
     const coins = (await apiCall(worker, session, "/api/me/economy")).body.snapshot.wallet.coins as number;
     if (coins >= need) break;
-    await earnOne(worker, session, name);
+    await earnOne(worker, session, name, await rival(i));
   }
   for (const id of ids) {
     const r = await apiCall(worker, session, "/api/me/shop/buy", { itemId: id, currency: "coins", requestId: "seed-" + id.replace(/[^a-z0-9]/gi, "") + "-" + Math.random().toString(36).slice(2, 10) });

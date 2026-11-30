@@ -8,6 +8,7 @@
 | 문서 | 내용 |
 |---|---|
 | [STATUS](./STATUS.md) | 현재 운영 버전·기능 플래그·진행 중인 사이클·차단 항목 (현재 사실만) |
+| [MASTER-ROADMAP](./MASTER-ROADMAP.md) | 전체 개발·연구·출시 준비 로드맵, 작업별 상태·우선순위·의존성·승인 필요 여부 |
 | [POLICIES](./POLICIES.md) | 지금 효력이 있는 결정의 분야별 색인, 대체·폐기된 결정, 결정 번호 규칙 |
 | [LESSONS](./LESSONS.md) | 반복된 실패와 재발 방지 지침 |
 | [작업 상태 기록](./tasks/README.md) | 작업별 JSON 상태(브랜치·HEAD·테스트·다음 단계), 재개 절차 |
@@ -20,9 +21,14 @@
 
 > CONTEXT.md에 쌓여 있던 기능별 진입 안내를 그대로 옮겼다(2026-11-28, NEXT1-CONTEXT). 최신 항목이 위에 있다.
 
+> **오프라인·게스트 이용 통계(ANALYTICS-2, 2026-11-30, 꺼짐)** → [ANALYTICS-2-PLAY-STATS](../analytics/ANALYTICS-2-PLAY-STATS.md) (D-610~D-620). 기기에서 합계로만 접어 보내는 클라이언트 보고 통계, 식별자 없음, 90일 보관, 활성화는 LEGAL-1·OWNER 승인 후.
+
 > **모바일 공통 레이아웃 기반·가로 모드(MOBILE-LAND, 2026-11-29)** → [MOBILE-LAYOUT](../ui/MOBILE-LAYOUT.md) (D-249~D-251). 브레이크포인트·안전 여백·높이 토큰, 회전 시 다시 마운트 금지.
 
+> **모바일 세로 경기 화면(MOBILE-3, 2026-11-30)** → [MOBILE-PORTRAIT-OPTIONS §5](./MOBILE-PORTRAIT-OPTIONS.md) (D-506~D-509). 기본 "점수판 함께": 분할 점수판+보드 바닥 고정, 1~2인만(3인 이상은 MULTI-UX). 스타일 `src/ui/portrait.css`.
+
 > **관리자 페이지·사용자 제안·운영 보상(ADMIN-1/FEEDBACK-1, 2026-11-28)** → [ADMIN-FEEDBACK](../admin/ADMIN-FEEDBACK.md) (D-107~D-111). 쓰기·게시판 기본 꺼짐, SEC-1 검증 전 활성 금지.
+> **관리자 통계 정확성(ANALYTICS-1, 2026-11-30)** → [ANALYTICS-1-STATS-ACCURACY](../admin/ANALYTICS-1-STATS-ACCURACY.md) (D-605~D-609). 카운터 즉시 기록·KST 일 합산·원장 대조(소급)·누락 경로 수정.
 
 > **오늘의 요트·오늘의 전략 퍼즐·일일 랭킹(LIVE-1, 운영 비공개)** → [DAILY-LIVE-1](./DAILY-LIVE-1.md) (D-117~D-122).
 
@@ -59,7 +65,7 @@
 >
 > **온라인 친구 다인전(2~20명, 동시 진행)** → [MULTIPLAYER](../online/MULTIPLAYER.md)(D-044).
 >
-> **빠른 대전·관전방·서버 AI 대전** → [MATCHMAKING](../online/MATCHMAKING.md)·[SERVER-AI-MATCH](../online/SERVER-AI-MATCH.md)(D-038·D-039).
+> **빠른 대전·관전방·서버 AI 대전** → [MATCHMAKING](../online/MATCHMAKING.md)·[SERVER-AI-MATCH](../online/SERVER-AI-MATCH.md)(D-038·D-039). 관전 화면은 플레이 화면과 같은 컴포넌트(관전 결과·게임 리뷰 포함) → [SPECTATE-2](../online/SPECTATE-2.md)(D-500~D-505).
 >
 > **게임·온라인·계정 기능을 개발한다면** 먼저 [제품 개발 현황](./PRODUCT-2026-11-24.md)을 읽으세요(제품 Phase 1~10, 완료/미검증/외부 설정 필요, 배포 기록).
 > **게임 리뷰** → [AI-REVIEW](./AI-REVIEW.md) · [C2-GAME-REVIEW](./C2-GAME-REVIEW.md) — 모델 비교, 첫 굴림·재굴림 운, 기보 연결, A5 데이터 계약.
@@ -85,7 +91,7 @@
 
 **퀘스트 화면·지갑 내역(NEXT-1 §6·§7):** [QUEST-WALLET](../ui/QUEST-WALLET.md) · 결정 D-273~D-276.
 
-**제품(게임·온라인·계정) 작업:** [제품 개발 현황 2026-11-24](./PRODUCT-2026-11-24.md) · [온라인 소셜·계정 설계](../online/SOCIAL-AND-ACCOUNTS.md) · [기기 기록 자동 동기화](../online/RECORD-SYNC.md) · [모바일 성능·UI (PR A)](../ui/PHASE-A-2026-11.md) · [재굴림 물리 개선 DICE-PHYSICS-2](../ui/DICE-PHYSICS-2.md) · 결정 D-025~D-028.
+**제품(게임·온라인·계정) 작업:** [제품 개발 현황 2026-11-24](./PRODUCT-2026-11-24.md) · [온라인 소셜·계정 설계](../online/SOCIAL-AND-ACCOUNTS.md) · [기기 기록 자동 동기화](../online/RECORD-SYNC.md) · [모바일 성능·UI (PR A)](../ui/PHASE-A-2026-11.md) · [재굴림 물리 개선 DICE-PHYSICS-2](../ui/DICE-PHYSICS-2.md) · [족보 자동 연출 FX-2](../ui/FX-2-COMBOS.md) · 결정 D-025~D-028.
 
 **[Win DP v5 연구 — 정확 정책 PMF·정확 2인 종반·PMF 롤아웃 (2026-11-25)](./V5-APEX-RESEARCH.md)** — 전 상태 정확 DP Expert PMF 은행, 정확 expectiminimax 종반, v5-R(Apex 주 후보) 확증 대국. 연구 브랜치, 기본 AI 불변.
 
@@ -136,6 +142,7 @@
 - 연구용: [확률 탐색](../../src/research-guided-mcts.ts), [QR-DQN 파일럿](../../training/qr_dqn_choice.py)
 - 원래 연구 문서: [DP](../../training/dp/README.md), [경쟁형 v1](../COMPETITIVE-RESEARCH.md), [경쟁형 v2 및 연구 파일럿](../INTEGRATED-RESEARCH.md)
 - 실제 워크플로: [배포](../../.github/workflows/deploy.yml), [리그](../../.github/workflows/integrated-research.yml), [대규모 확증](../../.github/workflows/confirm-v2.yml)
+- AI 모델·Effort 배정·사용량 정책(DEVOPS-4): [AI-RESOURCE-POLICY](../operations/AI-RESOURCE-POLICY.md)
 
 ## 문서 정확성 규칙
 

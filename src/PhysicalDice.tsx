@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import { arrayMove } from "@dnd-kit/sortable";
 import type { Game } from "./engine";
 import { beginDiceMotion, isDiceBusy, takeThrowDirection } from "./dice-motion";
-import { playSfx } from "./sound";
+import { createThrowHitGate, playSfx } from "./sound";
 import { surfaceAt } from "./play/surface";
 import { emitFx } from "./fx-bus";
 import { getScoreFx, useScoreFx } from "./score-fx";
@@ -88,7 +88,13 @@ export function PhysicalDice({
   const tray = useRef(new Map<number, Pose>());
   const parked = useRef(new Map<number, Pose>());
   const [dims, setDims] = useState<{ w: number; h: number; size: number; W: number; trayH: number } | null>(null);
-  const [flying, setFlying] = useState<ReadonlySet<number>>(new Set());
+  const [flying, setFlyingState] = useState<ReadonlySet<number>>(new Set());
+  /** Dice of the throw in flight right now (diagnostics read it between renders). */
+  const flyingNow = useRef<ReadonlySet<number>>(new Set());
+  const setFlying = (ids: ReadonlySet<number>) => {
+    flyingNow.current = ids;
+    setFlyingState(ids);
+  };
   const [, setTick] = useState(0);
   const refresh = () => setTick((n) => n + 1);
   const handledRoll = useRef(rollEvent);
@@ -426,9 +432,8 @@ export function PhysicalDice({
     const rollAccent = colors?.fxLevel === 3 && !reducedEffects ? mod.landSoundOf(colors.fx) : null;
     if (rollAccent && fxBudget() > 0) sound("diceFxRoll", { land: rollAccent, delay: 0.03, intensity: 0.8 });
     const surface = surfaceAt(root.current);
-    let lastHit = -Infinity,
-      hits = 0,
-      firstFrameAt = 0;
+    const admitHit = createThrowHitGate();
+    let firstFrameAt = 0;
     const cancel = t.play(result, {
       rate,
       rateAt,
@@ -438,10 +443,7 @@ export function PhysicalDice({
       onRoll: (level) => sound("roll", { material, surface, intensity: level, pan: 0 }),
       onImpact: ({ strength, kind, x }) => {
         // Sound follows the rendered collision: louder and heavier for harder hits, dice knock drier.
-        const now = performance.now();
-        if (hits >= 16 || (now - lastHit < 40 && strength < 6)) return;
-        lastHit = now;
-        hits++;
+        if (!admitHit(performance.now(), strength)) return;
         const intensity = Math.min(1, 0.1 + strength / 9) * (kind === "wall" ? 0.65 : 1);
         sound(kind === "die" ? "clack" : "impact", { material, surface: kind === "floor" ? surface : undefined, intensity, pan: (x - 0.5) * 1.2 });
       },
@@ -572,7 +574,8 @@ export function PhysicalDice({
     w.__yachtlabDice.table = () =>
       stateRef.current.dice.map((d) => {
         const p = table.current?.pose(d.id);
-        return p ? { id: d.id, value: d.value, held: d.held, x: p.x, y: p.y, z: p.z, top: mod.topFace(p.quat).value, zone: p.z > (dims?.trayH ?? 0) ? "hold" : "tray" } : { id: d.id, value: d.value, held: d.held, hidden: true };
+        // flying: part of the throw being drawn (its top face is not the result until it lands)
+        return p ? { id: d.id, value: d.value, held: d.held, x: p.x, y: p.y, z: p.z, top: mod.topFace(p.quat).value, zone: p.z > (dims?.trayH ?? 0) ? "hold" : "tray", flying: flyingNow.current.has(d.id) } : { id: d.id, value: d.value, held: d.held, hidden: true };
       });
   });
 
