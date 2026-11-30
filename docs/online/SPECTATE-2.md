@@ -13,13 +13,13 @@ OWNER 지시(2026-11-30 03:29 UTC, 추가 03:37 UTC): 관전 화면을 별도 �
 ## 결과창과 게임 리뷰
 
 - 관전 결과창은 플레이어와 같은 `MatchResultPanel`(관찰자 형태: 승자 강조·순위·최종 점수·경기 시간·꾸미기, 개인 승패·보상 없음)이다. 다인전 관전 결과도 관찰자 형태(`spectator`)로 맞췄다.
-- 게임 리뷰: 1:1 경기가 끝나면 관전자도 같은 `ReviewLauncher`/`ReviewPage`와 분석 엔진으로 리뷰를 연다. 입력은 관전자가 받은 공개 이벤트 기록(`viewFor(state, null)`, 비공개 `by` 필드 제외)이고, `fromOnline(…, observer)`가 `me` 없이 두 플레이어 이름으로 만든다(AI 대전 관전 리플레이와 같은 중립 형식). 분석은 기기에서 돌아 서버 비용이 없다.
+- 게임 리뷰: 1:1 경기가 끝나면 관전자도 같은 `ReviewLauncher`/`ReviewPage`와 분석 엔진으로 리뷰를 연다. 입력은 관전자가 받은 공개 이벤트 기록(`viewFor(state, null)`, 비공개 `by` 필드 제외)이고, `fromOnline(…, observer)`가 `me` 없이 두 플레이어 이름으로 만든다(AI 대전 관전 리플레이와 같은 중립 형식). 자기 자리가 없는 리뷰는 '내 선택' 대신 '실제 선택'으로 표기한다(D-505). 분석은 기기에서 돌아 서버 비용이 없다.
 - 기록 확보: 관전 소켓은 처음 접속·새로고침 때 `since=0`으로 전체 기록을 받고, 재접속은 이어 받은 기록을 화면이 모은다. 기록이 끊기면(시작·종료 이벤트 누락, 번호 공백) 기존 문구로 "리뷰 기록 없음"을 보인다. 다인전은 "다인전 게임 리뷰는 아직 지원하지 않아요". 경기 중에는 리뷰가 없다.
 - 관전자에게는 보상·전적·퀘스트가 없다: 기기 기록(`recordOnDevice`)·계정 새로고침·보상 요약은 좌석(`view.you`)이 있을 때만, 서버 지급은 원래 좌석 기준이다.
 
 ## 서버 권한
 
-서버는 관전 소켓의 `ping`·`watch` 외 모든 메시지를 `SPECTATOR` 오류로 거부한다(`src/online/room.ts` dispatch). 이번 작업은 서버를 바꾸지 않았고, `tests/online-social.test.ts`의 관전자 거부 시험에 hold·look·return·bye·score·resign 메시지를 더했다. 이벤트 전송량은 그대로다(관전자는 원래 같은 view·hold·said·looks 메시지를 받았다).
+서버는 관전 소켓의 `ping`·`watch` 외 모든 메시지를 `SPECTATOR` 오류로 거부한다(`src/online/room.ts` dispatch). 서버 변경은 관전자 수 갱신 하나다: 관전 상태를 다시 보낼 때 관전 소켓에도 `{ t: "watchers", spectators }`(숫자만)를 보내 관전자 화면의 "관전 중 · N명"이 실시간으로 바뀐다(D-504). 조작 거부는 그대로이고, `tests/online-social.test.ts`의 관전자 거부 시험에 hold·look·return·bye·score·resign 메시지를 더했다. 이벤트 전송량은 그대로다(관전자는 원래 같은 view·hold·said·looks 메시지를 받았다).
 
 ## 검증
 

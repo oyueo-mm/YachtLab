@@ -7,10 +7,18 @@
   "status": "review",
   "thread": "Make spectating match the play screen",
   "branch": "claude/project-thread-lun5bx",
-  "prs": [],
+  "prs": [
+    254
+  ],
   "head": "19fb628a",
-  "last_success_step": "구현·시험·스크린샷 완료, PR 생성",
+  "last_success_step": "독립 검증 통과(d407ae7e), 경미 사항 반영(실제 선택 표기·관전자 수 실시간), main 병합",
   "tests": [
+    {
+      "name": "npm test (vitest), main 병합 후",
+      "result": "pass",
+      "sha": "merge",
+      "note": "1505 passed, 3 skipped"
+    },
     {
       "name": "npm test (vitest)",
       "result": "pass",
@@ -28,6 +36,12 @@
       "result": "fail",
       "sha": "19fb628a",
       "note": "main 1d657a1에서도 같은 로컬 실패(dev 서버의 guide/ 페이지). 무관"
+    },
+    {
+      "name": "review.spec:49 (로컬 dev)",
+      "result": "fail",
+      "sha": "merge",
+      "note": "main c4273187에서도 같은 로컬 실패(빌드 자산 경로 가로채기). CI preview에서는 통과"
     }
   ],
   "decisions": [
@@ -50,6 +64,16 @@
       "id": "D-503",
       "what": "동시 진행 관전은 주사위 대신 라운드 기록 진행 막대, 다인전 관전자는 순위에서 한 명 점수판 선택 유지. 관전 효과음은 순차 진행에서 모든 기록, 동시 진행은 무음",
       "why": "공유 주사위가 없는 모드, 기존 관전 기능 보존"
+    },
+    {
+      "id": "D-504",
+      "what": "관전자 수: 서버가 관전 상태를 다시 보낼 때 관전 소켓에도 { t: watchers, spectators } (숫자만, 키 없음)를 보낸다",
+      "why": "OWNER 요구 '관전 인원 유지'. 기존에는 관전자 화면의 인원이 처음 값에 멈춰 있었음(검증 Low 2). room.ts 변경은 관리자·지급·신뢰 경계 밖이라 일반 Worker 배포"
+    },
+    {
+      "id": "D-505",
+      "what": "리뷰에서 자기 자리가 없는 경기(관전·한 기기 2인·AI 대 AI)는 '내 선택' 대신 '실제 선택'",
+      "why": "OWNER: 관전자는 '나' 대신 중립 표기 (검증 Low 1)"
     }
   ],
   "approvals": [
@@ -68,7 +92,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T04:12:00Z",
+  "updated_at": "2026-11-30T04:56:00Z",
   "depends_on": [],
   "remaining": [
     "독립 검증",
