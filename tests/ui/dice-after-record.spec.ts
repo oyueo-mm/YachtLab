@@ -10,7 +10,7 @@ import { returningVisitorState } from "./visitor";
  * Headless Chromium + SwiftShader (3D table), not a real device. Checked on the screen (bright die
  * pixels in the canvas), not only in the diagnostics state.
  */
-type Drawn = { id: number; value: number; held: boolean; top?: number; y?: number; hidden?: boolean };
+type Drawn = { id: number; value: number; held: boolean; top?: number; y?: number; hidden?: boolean; flying?: boolean };
 const drawn = (page: Page) => page.evaluate(() => (window as unknown as { __yachtlabDice?: { table?: () => Drawn[] } }).__yachtlabDice?.table?.() ?? []);
 
 /** Share of bright (die-face) pixels in a screenshot of the 3D table. */
@@ -55,20 +55,20 @@ async function expectDrawn(page: Page, what: string) {
 /**
  * The AI's first throw after my record moment, sampled as soon as it lands: the AI goes on by itself
  * (re-roll or record, then the dice fade), so waiting longer would sample a later state. The screen
- * and the state are read back to back; the faces are compared only while no die has started moving.
+ * and the state are read back to back; the faces are compared for every die not in a throw in flight.
  */
 async function expectAiThrowDrawn(page: Page, act: () => Promise<unknown>, what: string) {
   const before = await landedAt(page);
   await act();
   await expect.poll(() => landedAt(page), { timeout: 20_000 }).not.toBe(before);
-  const landed = await landedAt(page);
   const dice = await drawn(page);
   const bright = await brightShare(page);
   expect(dice.length, `${what}: ${JSON.stringify(dice)}`).toBe(5);
   expect(dice.filter((d) => d.hidden), `${what}: ${JSON.stringify(dice)}`).toEqual([]);
   expect(bright, `${what}: 화면에 주사위가 보여야 한다`).toBeGreaterThan(0.01);
-  const still = (await landedAt(page)) === landed && dice.every((d) => d.held || (d.y ?? 0) < 0.55);
-  if (still) for (const d of dice) expect(d.top, `${what}: ${JSON.stringify(dice)}`).toBe(d.value);
+  // The AI may already be throwing again (its next throw's first frames start from these resting poses,
+  // still on the floor): only dice that are not part of a throw in flight must show their value.
+  for (const d of dice) if (!d.flying) expect(d.top, `${what}: ${JSON.stringify(dice)}`).toBe(d.value);
 }
 
 const records = [
@@ -127,6 +127,33 @@ test.afterEach(async () => {
 });
 test.afterAll(async () => {
   await server?.close();
+});
+
+test("AI 대전 여러 라운드: 던져지는 중이 아닌 주사위의 윗면은 매 프레임 값과 같다(AI의 다음 굴림 첫 프레임 포함)", async ({ page }, info) => {
+  test.skip(info.project.name === "mobile", "PC 3D 화면 한 개");
+  test.setTimeout(90_000);
+  await withMotion(page, "3d");
+  await startAI(page, { first: "내가 먼저" });
+  await expect(page.locator(".dice-table-stage canvas")).toBeVisible({ timeout: 15_000 });
+  // every animation frame: a die at rest (not part of the throw being drawn) must show its value
+  await page.evaluate(() => {
+    const w = window as unknown as { __faceMismatch: string[]; __yachtlabDice?: { table?: () => Drawn[] } };
+    w.__faceMismatch = [];
+    const tick = () => {
+      const bad = (w.__yachtlabDice?.table?.() ?? []).filter((d) => !d.hidden && !d.flying && d.top !== d.value);
+      if (bad.length && w.__faceMismatch.length < 5) w.__faceMismatch.push(JSON.stringify(bad));
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  const rollBtn = page.locator(".roll-button");
+  for (let round = 0; round < 4; round++) {
+    await expect(rollBtn).toBeEnabled({ timeout: 30_000 });
+    await throwAndSettle(page, () => rollBtn.click());
+    await page.locator(".scoreboard .score-option").first().click();
+  }
+  await expect(rollBtn).toBeEnabled({ timeout: 30_000 });
+  expect(await page.evaluate(() => (window as unknown as { __faceMismatch: string[] }).__faceMismatch)).toEqual([]);
 });
 
 test("온라인: 상대의 기록 연출 뒤 내 첫 굴림의 주사위 5개와 선택 버튼이 보이고, 내 기록 연출 뒤 상대 첫 굴림도 보인다(여러 턴)", async ({ browser }, info) => {
