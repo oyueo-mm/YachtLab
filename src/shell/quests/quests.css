@@ -99,3 +99,6 @@
 .quest-dmb.complete .quest-bar i { background: #1d6b3b; }
 .quest-dmb-note { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--muted); font-size: 12px; line-height: 1.45; }
 .quest-dmb.complete .quest-bonus-state { color: #1d6b3b; }
+
+/* BUG-OFFLINE-PROGRESS (D-603): win / score / hand quests count online games only */
+.quest-card .quest-online { width: auto; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line, rgba(0, 0, 0, 0.14)); color: var(--muted, inherit); font-size: 11px; white-space: nowrap; }

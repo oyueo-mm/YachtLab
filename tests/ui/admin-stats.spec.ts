@@ -12,7 +12,8 @@ import { adminNav } from "./admin-nav";
 const SERVER = "http://127.0.0.1:8799";
 const SESSION = "s1.u_AAAAAAAAAAAAAAAAAAAAAA." + "x".repeat(43);
 const ADMIN = "a1." + "y".repeat(43);
-const utcDay = (offset: number) => new Date(Date.now() - offset * 86_400_000).toISOString().slice(0, 10);
+// ANALYTICS-1: day rows are KST days (hourly counters summed into KST days)
+const utcDay = (offset: number) => new Date(Date.now() + 9 * 3_600_000 - offset * 86_400_000).toISOString().slice(0, 10);
 
 function statsReply(empty: boolean) {
   const days: DayCounters[] = empty ? [] : [
@@ -22,7 +23,8 @@ function statsReply(empty: boolean) {
       "quest.done": 5, "quest.allDaily": 1, "quest.id.d.play1": 5, "achievement.unlock": 1 },
     { day: utcDay(0), "finished.random.completed": 2, "queue.join": 2, "match.random": 1, "econ.coins": 300, "spend.coins": 150, "spend.gems": 0, "quest.done": 0 },
   ];
-  return { days: 30, from: days[0]?.day ?? null, matches: matchStats(days), matching: matchingStats(days, { waiting: 0, waitMsToday: { n: 2, p50: 4000, p90: 9000 } }), economy: economyStats(days), items: itemStats(days), quests: questStats(days, empty ? null : 4) };
+  const range = { from: utcDay(29), to: utcDay(0), days: 30, timezone: "Asia/Seoul" };
+  return { days: 30, range, generatedAt: Date.now(), hourlySince: utcDay(1), quality: { exactDays: days.length, partialDays: 0, utcDays: 0, unknownDays: 30 - days.length, basis: days.length ? "kst" : "none" }, ledger: null, from: days[0]?.day ?? null, matches: matchStats(days), matching: matchingStats(days, { waiting: 0, waitMsToday: { n: 2, p50: 4000, p90: 9000 } }), economy: economyStats(days), items: itemStats(days), quests: questStats(days, empty ? null : 4) };
 }
 
 async function mock(page: Page, empty = false) {
@@ -44,7 +46,7 @@ async function mock(page: Page, empty = false) {
 
 const SCREENS: [string, string][] = [["경기 통계", "일별 종료 경기"], ["매칭 통계", "시간대별 매칭 수요"], ["경제 통계", "일별 코인 발행 · 소비"], ["상품 통계", "상품별 구매 순위"], ["퀘스트·업적", "퀘스트별 완료"]];
 
-test("admin stats: five screens, UTC day basis, 집계 전 before the first day, no NaN, no overflow", async ({ page }) => {
+test("admin stats: five screens, KST day basis, 집계 전 before the first day, no NaN, no overflow", async ({ page }) => {
   await mock(page);
   await page.goto(SERVER + "/admin/");
   await page.getByRole("button", { name: "관리자 세션 시작" }).click();
@@ -52,7 +54,7 @@ test("admin stats: five screens, UTC day basis, 집계 전 before the first day,
   for (const [menu, chart] of SCREENS) {
     await adminNav(page, menu);
     await expect(page.getByRole("heading", { name: chart })).toBeVisible();
-    await expect(page.getByText(/UTC 일 단위/).first()).toBeVisible();
+    await expect(page.getByText(/KST 일 단위/).first()).toBeVisible();
     const text = await page.locator("main").innerText();
     expect(text).not.toMatch(/NaN|Infinity|undefined/);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -69,6 +71,10 @@ test("admin stats: five screens, UTC day basis, 집계 전 before the first day,
   await expect(page.locator(".ui-stat", { hasText: "오늘 대기 p50" })).toContainText("표본 부족");
   await adminNav(page, "경제 통계");
   await expect(page.locator(".ui-stat", { hasText: "코인 소비" }).first()).toContainText("150");
+  // ANALYTICS-1: the ledger reconciliation has not run → its card says so (not zeros)
+  await expect(page.getByText(/아직 실행한 적 없음/)).toBeVisible();
+  // KST period presets
+  await expect(page.getByRole("radiogroup", { name: "기간(KST)" })).toBeVisible();
 });
 
 test("admin stats: a window with no stored day shows 집계 전, not zeros", async ({ page }) => {

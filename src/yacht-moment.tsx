@@ -125,23 +125,41 @@ const record = (entry: Active) => {
  * shows these dice: both players, every mode, and spectators. "효과 줄이기" / reduced motion keep a still label;
  * sound follows the sound settings (and the screen's own soundEnabled).
  */
-export function ComboMoments({ dice, rolls, rollEvent, card, soundEnabled = true }: { dice: readonly { value: number }[]; rolls: number; rollEvent: number; card?: Card | null; soundEnabled?: boolean }) {
+/**
+ * A throw as its own event described it (online: the server's diceRolled event). The screen can draw that
+ * throw in the same render as what came after it (a record, the next turn) when both arrive before a frame;
+ * this keeps the throw's own faces, roll number and sheet. `at` (performance.now) tells one throw from
+ * another across screens.
+ */
+export type ThrowAt = { event: number; at: number; dice: readonly number[]; rolls: number; card?: Card | null };
+const freshThrow = (t: ThrowAt | null | undefined, rollEvent: number): t is ThrowAt => !!t && t.event === rollEvent && performance.now() - t.at < PENDING_MS;
+
+export function ComboMoments({ dice, rolls, rollEvent, card, throwAt, soundEnabled = true }: { dice: readonly { value: number }[]; rolls: number; rollEvent: number; card?: Card | null; throwAt?: ThrowAt | null; soundEnabled?: boolean }) {
   const busy = useDiceBusy();
   const { reducedEffects } = useSettings();
   // A screen opened on dice that already landed plays nothing; a remount while a throw is being drawn (the
   // table taking over from the 2.5D row, a layout change) still plays that throw's moment once it lands.
-  const shownFor = useRef(pending && pending.event === rollEvent && !pending.done && performance.now() - pending.at < PENDING_MS ? NaN : rollEvent);
+  // A throw described by its event that this screen has not played yet also counts (the moment layer can
+  // mount in the very render that starts the throw).
+  const unplayed = (pending && pending.event === rollEvent && !pending.done && performance.now() - pending.at < PENDING_MS) || (freshThrow(throwAt, rollEvent) && !(pending && pending.at === throwAt.at && pending.done));
+  const shownFor = useRef(unplayed ? NaN : rollEvent);
   const mountEvent = useRef(rollEvent);
   const [active, setActive] = useState<Active | null>(null);
   // The throw as it was when it started (its faces are decided then, its sheet is the one before it): a fast
   // player (or the server AI) can record it, and the turn can pass, while it is still being drawn; that must
   // not hide or change the moment of the throw itself.
   useLayoutEffect(() => {
+    if (freshThrow(throwAt, rollEvent)) {
+      // the throw's own event: its faces, roll number and sheet, whatever this render already shows after it
+      mountEvent.current = NaN;
+      if (pending?.at !== throwAt.at) pending = { event: rollEvent, at: throwAt.at, done: false, dice: throwAt.dice.map((value) => ({ value })), rolls: throwAt.rolls, card: throwAt.card };
+      return;
+    }
     if (rollEvent === mountEvent.current) return; // the event this screen opened on is not a new throw
     mountEvent.current = NaN;
     pending = { event: rollEvent, at: performance.now(), done: false, dice: dice.map((d) => ({ value: d.value })), rolls, card };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rollEvent]);
+  }, [rollEvent, throwAt]);
   useEffect(() => {
     if (rollEvent === shownFor.current) return;
     // a new throw ends the moment at once; the renderer starts motion in a layout effect before this

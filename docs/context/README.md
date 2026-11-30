@@ -24,6 +24,7 @@
 > **모바일 공통 레이아웃 기반·가로 모드(MOBILE-LAND, 2026-11-29)** → [MOBILE-LAYOUT](../ui/MOBILE-LAYOUT.md) (D-249~D-251). 브레이크포인트·안전 여백·높이 토큰, 회전 시 다시 마운트 금지.
 
 > **관리자 페이지·사용자 제안·운영 보상(ADMIN-1/FEEDBACK-1, 2026-11-28)** → [ADMIN-FEEDBACK](../admin/ADMIN-FEEDBACK.md) (D-107~D-111). 쓰기·게시판 기본 꺼짐, SEC-1 검증 전 활성 금지.
+> **관리자 통계 정확성(ANALYTICS-1, 2026-11-30)** → [ANALYTICS-1-STATS-ACCURACY](../admin/ANALYTICS-1-STATS-ACCURACY.md) (D-605~D-609). 카운터 즉시 기록·KST 일 합산·원장 대조(소급)·누락 경로 수정.
 
 > **오늘의 요트·오늘의 전략 퍼즐·일일 랭킹(LIVE-1, 운영 비공개)** → [DAILY-LIVE-1](./DAILY-LIVE-1.md) (D-117~D-122).
 

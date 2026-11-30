@@ -187,6 +187,89 @@ export class AdminCore {
     if (!sanctionCols.includes("lift_attempts")) s("ALTER TABLE sanctions ADD COLUMN lift_attempts INTEGER");
     s("CREATE TABLE IF NOT EXISTS appeals (id TEXT PRIMARY KEY, sanction_id TEXT NOT NULL, user_id TEXT NOT NULL, text TEXT NOT NULL, status TEXT NOT NULL, answer TEXT NOT NULL DEFAULT '', answered_by TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
     s("CREATE INDEX IF NOT EXISTS appeals_status ON appeals (status, created_at)");
+    // ANALYTICS-1 (D-607): ledger reconciliation — totals only (KST day × ledger kind), never per account
+    s("CREATE TABLE IF NOT EXISTS stats_ledger_scan (id INTEGER PRIMARY KEY CHECK (id = 1), job TEXT NOT NULL, cursor TEXT NOT NULL, total INTEGER NOT NULL, accounts INTEGER NOT NULL, absent INTEGER NOT NULL, failed INTEGER NOT NULL, started_at INTEGER NOT NULL, by_actor TEXT NOT NULL, finished_at INTEGER)");
+    s("CREATE TABLE IF NOT EXISTS stats_ledger_stage (d INTEGER NOT NULL, kind TEXT NOT NULL, n INTEGER NOT NULL, ci INTEGER NOT NULL, co INTEGER NOT NULL, gi INTEGER NOT NULL, go INTEGER NOT NULL, PRIMARY KEY (d, kind)) WITHOUT ROWID");
+    s("CREATE TABLE IF NOT EXISTS stats_ledger_rollup (d INTEGER NOT NULL, kind TEXT NOT NULL, n INTEGER NOT NULL, ci INTEGER NOT NULL, co INTEGER NOT NULL, gi INTEGER NOT NULL, go INTEGER NOT NULL, PRIMARY KEY (d, kind)) WITHOUT ROWID");
+    s("CREATE TABLE IF NOT EXISTS stats_ledger_rollup_meta (id INTEGER PRIMARY KEY CHECK (id = 1), finished_at INTEGER NOT NULL, started_at INTEGER NOT NULL, total INTEGER NOT NULL, accounts INTEGER NOT NULL, absent INTEGER NOT NULL, failed INTEGER NOT NULL)");
+  }
+
+  /* ----------------------------------------------------- ledger reconciliation (ANALYTICS-1) ----------------------------------------------------- */
+
+  /**
+   * D-607: the operator walks the member index in pages; each account folds its own ledger (`ledgerSummary`) and the
+   * totals are added here into a staging table, then swapped in one transaction. Only aggregates are stored, so a
+   * deleted account leaves no trace; the result is "accounts in the index at scan time". Read-only for accounts.
+   */
+  ledgerScanStart(actor: string, now: number) {
+    const job = "ls_" + crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+    const total = this.memberCount();
+    this.tx(() => {
+      this.sql.exec("DELETE FROM stats_ledger_stage");
+      this.sql.exec("INSERT INTO stats_ledger_scan (id, job, cursor, total, accounts, absent, failed, started_at, by_actor, finished_at) VALUES (1, ?, '', ?, 0, 0, 0, ?, ?, NULL) ON CONFLICT(id) DO UPDATE SET job = excluded.job, cursor = '', total = excluded.total, accounts = 0, absent = 0, failed = 0, started_at = excluded.started_at, by_actor = excluded.by_actor, finished_at = NULL", job, total, now, actor);
+    });
+    return this.ledgerScanState();
+  }
+  ledgerScanState() {
+    const r = this.one<{ job: string; cursor: string; total: number; accounts: number; absent: number; failed: number; started_at: number; finished_at: number | null }>("SELECT job, cursor, total, accounts, absent, failed, started_at, finished_at FROM stats_ledger_scan WHERE id = 1");
+    return r ? { job: r.job, cursor: r.cursor, total: r.total, accounts: r.accounts, absent: r.absent, failed: r.failed, startedAt: r.started_at, finishedAt: r.finished_at } : null;
+  }
+  /** Next account ids of a running scan (null = not this job / already finished). */
+  ledgerScanNext(job: string, limit: number): string[] | null {
+    const st = this.ledgerScanState();
+    if (!st || st.job !== job || st.finishedAt !== null) return null;
+    return this.all<{ user_id: string }>("SELECT user_id FROM members WHERE user_id > ? ORDER BY user_id LIMIT ?", st.cursor, Math.max(1, Math.min(50, limit))).map((r) => r.user_id);
+  }
+  /** Adds one page of summaries (already validated by the caller) and moves the cursor; false = stale job. */
+  ledgerScanAdd(job: string, lastId: string, rows: { d: number; kind: string; n: number; ci: number; co: number; gi: number; go: number }[], counted: { accounts: number; absent: number; failed: number }) {
+    return this.tx(() => {
+      const st = this.ledgerScanState();
+      if (!st || st.job !== job || st.finishedAt !== null || !(lastId > st.cursor)) return false;
+      for (const r of rows) {
+        this.sql.exec("INSERT INTO stats_ledger_stage (d, kind, n, ci, co, gi, go) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(d, kind) DO UPDATE SET n = n + excluded.n, ci = ci + excluded.ci, co = co + excluded.co, gi = gi + excluded.gi, go = go + excluded.go", r.d, r.kind, r.n, r.ci, r.co, r.gi, r.go);
+      }
+      this.sql.exec("UPDATE stats_ledger_scan SET cursor = ?, accounts = accounts + ?, absent = absent + ?, failed = failed + ? WHERE id = 1", lastId, counted.accounts, counted.absent, counted.failed);
+      return true;
+    });
+  }
+  /** Swaps the staged totals in (one transaction). */
+  ledgerScanFinish(job: string, now: number) {
+    return this.tx(() => {
+      const st = this.ledgerScanState();
+      if (!st || st.job !== job || st.finishedAt !== null) return false;
+      this.sql.exec("DELETE FROM stats_ledger_rollup");
+      this.sql.exec("INSERT INTO stats_ledger_rollup (d, kind, n, ci, co, gi, go) SELECT d, kind, n, ci, co, gi, go FROM stats_ledger_stage");
+      this.sql.exec("DELETE FROM stats_ledger_stage");
+      this.sql.exec("INSERT INTO stats_ledger_rollup_meta (id, finished_at, started_at, total, accounts, absent, failed) VALUES (1, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET finished_at = excluded.finished_at, started_at = excluded.started_at, total = excluded.total, accounts = excluded.accounts, absent = excluded.absent, failed = excluded.failed", now, st.startedAt, st.total, st.accounts, st.absent, st.failed);
+      this.sql.exec("UPDATE stats_ledger_scan SET finished_at = ? WHERE id = 1", now);
+      return true;
+    });
+  }
+  /**
+   * ANALYTICS-1 (D-606): operator payouts of KST days `from`..`to` from the admin records themselves — mailbox
+   * deliveries made (지급) and redeem codes used (교환). Claims (수령) are counted by the accounts (grant.admin.*).
+   * Rows past the payout retention (RETENTION.payoutRecordMs) are gone; `since` says from when the records exist.
+   */
+  payoutReport(from: number, to: number) {
+    const lo = from * DAY_MS - KST_OFFSET_MS, hi = (to + 1) * DAY_MS - KST_OFFSET_MS;
+    const sent = this.all<{ d: number; n: number; coins: number; gems: number }>(
+      "SELECT (d.at + ?) / ? AS d, count(*) AS n, sum(coalesce(json_extract(c.payload, '$.coins'), 0)) AS coins, sum(coalesce(json_extract(c.payload, '$.gems'), 0)) AS gems FROM deliveries d JOIN campaigns c ON c.id = d.campaign_id WHERE d.status = 'done' AND d.at >= ? AND d.at < ? GROUP BY 1",
+      KST_OFFSET_MS, DAY_MS, lo, hi);
+    const redeemed = this.all<{ d: number; n: number; coins: number; gems: number }>(
+      "SELECT (r.at + ?) / ? AS d, count(*) AS n, sum(k.coins) AS coins, sum(k.gems) AS gems FROM redemptions r JOIN codes k ON k.id = r.code_id WHERE r.status = 'done' AND r.at >= ? AND r.at < ? GROUP BY 1",
+      KST_OFFSET_MS, DAY_MS, lo, hi);
+    const pending = this.one<{ n: number }>("SELECT count(*) AS n FROM deliveries WHERE status IN ('pending', 'failed')")?.n ?? 0;
+    const first = this.one<{ at: number | null }>("SELECT min(at) AS at FROM (SELECT min(at) AS at FROM deliveries WHERE at IS NOT NULL UNION ALL SELECT min(at) FROM redemptions)")?.at ?? null;
+    const day = (r: { d: number; n: number; coins: number; gems: number }) => ({ day: iso(Number(r.d)), n: Number(r.n), coins: Number(r.coins ?? 0), gems: Number(r.gems ?? 0) });
+    return { since: first === null ? null : iso(kstDay(first)), sent: sent.map(day), redeemed: redeemed.map(day), pendingDeliveries: pending };
+  }
+  /** Last finished reconciliation for KST days `from`..`to` (day numbers); null = never run. */
+  ledgerReport(from: number, to: number) {
+    const meta = this.one<{ finished_at: number; started_at: number; total: number; accounts: number; absent: number; failed: number }>("SELECT finished_at, started_at, total, accounts, absent, failed FROM stats_ledger_rollup_meta WHERE id = 1");
+    if (!meta) return null;
+    const rows = this.all<{ d: number; kind: string; n: number; ci: number; co: number; gi: number; go: number }>("SELECT d, kind, n, ci, co, gi, go FROM stats_ledger_rollup WHERE d >= ? AND d <= ? ORDER BY d", from, to);
+    const first = this.one<{ d: number | null }>("SELECT min(d) AS d FROM stats_ledger_rollup")?.d ?? null;
+    return { finishedAt: meta.finished_at, startedAt: meta.started_at, total: meta.total, accounts: meta.accounts, absent: meta.absent, failed: meta.failed, firstDay: first === null ? null : iso(first), rows: rows.map((r) => ({ ...r, day: iso(r.d) })) };
   }
 
   /* ------------------------------------------------------------ admin sessions ------------------------------------------------------------ */
@@ -463,7 +546,11 @@ export class AdminCore {
 
   activityReport(days: number, now: number) {
     const today = kstDay(now);
-    const from = today - Math.max(1, Math.min(120, days)) + 1;
+    return this.activityRange(today - Math.max(1, Math.min(120, days)) + 1, today);
+  }
+  /** ANALYTICS-1: the same report for KST days `from`..`to` (day numbers, at most 400 days). */
+  activityRange(from: number, today: number) {
+    from = Math.max(from, today - 399);
     const rows = this.all<{ day: number; data: string }>("SELECT day, data FROM activity_days WHERE day >= ? ORDER BY day", from - 31);
     const byDay = new Map(rows.map((r) => [r.day, JSON.parse(r.data) as Record<string, number>]));
     const list = [] as { day: string; dau: number; wau: number; mau: number; signups: number; deleted: number; returns: Record<string, number> }[];

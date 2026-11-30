@@ -63,7 +63,7 @@ test("admin console: dashboard, members and writes-off banner", async ({ page })
   await page.getByRole("button", { name: "관리자 세션 시작" }).click();
   await expect(page.getByRole("heading", { name: "서비스 개요" })).toBeVisible();
   await expect(page.locator(".ui-stat", { hasText: "동시 접속자" })).toContainText("미집계");
-  await expect(page.locator(".ui-stat", { hasText: "색인된 회원" })).toContainText("3");
+  await expect(page.locator(".ui-stat", { hasText: "회원 수(색인)" })).toContainText("3");
   await expect(page.locator(".ui-stat", { hasText: "진행 중 경기" })).toContainText("1");
   await expect(page.getByRole("img", { name: /활성 회원 추이/ })).toBeVisible();
   await adminNav(page, "사용자 관리");
