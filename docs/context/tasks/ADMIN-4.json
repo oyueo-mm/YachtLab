@@ -1,0 +1,51 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ADMIN-4",
+  "goal": "관리자 콘솔 전면 UI/UX 개편: 디자인 시스템(라이트·다크), 공통 컴포넌트·차트, 그룹 사이드바·상단바, 대시보드, 데이터 시각화 규칙(실제 0·집계 전·NaN 금지), KST/UTC 전환, 반응형·접근성, 재인증 자동 이어하기, 승인 대기 요약. 보안 절차·권한·감사·서버 정책 불변",
+  "cycle": "NEXT-3",
+  "track": "ADMIN",
+  "status": "in_progress",
+  "thread": "관리자 콘솔 UI/UX 전면 개편",
+  "branch": "claude/project-thread-4eg0r6",
+  "prs": [],
+  "head": "",
+  "last_success_step": "4A·4B 기반(토큰·컴포넌트·차트·셸·대시보드·재인증 실행기·승인 요약) 구현, 관리자 Playwright 32/32·단위 테스트·tsc 통과",
+  "tests": [
+    { "name": "vitest 전체(162 files, 1511 pass, 3 skip)", "result": "pass", "sha": "worktree" },
+    { "name": "Playwright admin-feedback·admin-passkey·admin-origin desktop+mobile 32 pass", "result": "pass", "sha": "worktree" },
+    { "name": "vitest admin4-stepup·admin-ui-bundle", "result": "pass", "sha": "worktree" },
+    { "name": "tsc --noEmit", "result": "pass", "sha": "worktree" }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "4C·4D 통계 화면(회원 활동·경기·매칭·경제·아이템·퀘스트) 디자인 시스템 이관",
+    "4E 사용자·보상 화면, 4F·4G 코드·공지·커뮤니티 화면, 4H 시스템·감사 화면",
+    "독립 검증(보안: 재인증 실행기, UI)",
+    "병합 스레드 인계(수동 Worker 배포, OWNER 승인 1회, D-461)",
+    "ANALYTICS-1 후속: 전체 회원 수·동시 접속자·재방문율 등 미집계 지표(가짜 값 금지)"
+  ],
+  "decisions": [
+    { "what": "D-490 토큰: 흰/회/검 기반, 파랑 강조, 초록·주황·빨강은 상태 전용, 다크 모드는 별도 단계(자동 반전 아님)", "why": "OWNER §3. 데이터 시리즈는 검증된 범주 팔레트로 상태색과 분리", "ref": "docs/admin/ADMIN-4-DESIGN-SYSTEM.md" },
+    { "what": "D-491 공통 컴포넌트 계약(src/admin/ui/components.tsx), 화면은 직접 스타일 대신 컴포넌트 조합", "why": "트랙 병렬 작업의 충돌·불일치 방지", "ref": "docs/admin/ADMIN-4-DESIGN-SYSTEM.md" },
+    { "what": "D-492 서식: 숫자·비율·날짜는 format.ts만 사용, 분모 0·표본 부족은 null(—), NaN 표시 금지, CSV 수식 주입 방지", "why": "OWNER §8", "ref": "docs/admin/ADMIN-4-DESIGN-SYSTEM.md" },
+    { "what": "D-493 데이터 상태: 실제 0(ok)·집계 전(pre, 빗금)·이벤트 없음(none=0)·미지원(unsupported) 구분", "why": "집계 전 구간을 0으로 그리지 않음(OWNER §8)", "ref": "docs/admin/ADMIN-4-DESIGN-SYSTEM.md" },
+    { "what": "D-494 환경설정(테마·시간대·접힘·즐겨찾기·저장 필터)은 localStorage, 서버 저장 없음", "why": "Workers Free·개인 편의 기능", "ref": "docs/admin/ADMIN-4-DESIGN-SYSTEM.md" },
+    { "what": "D-495 화면 계약: useLoad(폴링 없음)·PageHeader·UpdatedAt(기준 시각·일 단위 표기)", "why": "과도한 폴링 금지", "ref": "docs/admin/ADMIN-4-DESIGN-SYSTEM.md" },
+    { "what": "D-496 재인증 자동 이어하기: stepUpRun/useAdminAction이 REAUTH_REQUIRED·REAUTH_AFTER_DRAFT에서만 패스키 창을 띄우고 같은 본문으로 1회 재전송, 인증 중 입력 변경 시 자동 실행 안 함, 실패·취소 시 실행 안 함·입력 보존, 중복 제출 잠금", "why": "OWNER 03:18Z 추가 지시. 판단 기준은 서버 응답 코드뿐이라 서버 정책 불변", "ref": "docs/admin/ADMIN-4-DESIGN-SYSTEM.md" },
+    { "what": "D-497 차트는 자체 SVG(외부 라이브러리 없음)", "why": "CSP style-src 'self'·번들 크기·집계 전 구간 표현 제어", "ref": "docs/admin/ADMIN-4-DESIGN-SYSTEM.md" },
+    { "what": "D-498 정보 구조: 5개 그룹 사이드바, 좁은·낮은 화면은 서랍", "why": "OWNER §5", "ref": "docs/admin/ADMIN-4-DESIGN-SYSTEM.md" },
+    { "what": "D-499 이관: 기존 화면은 kit.tsx 어댑터로 먼저 옮기고 트랙별로 컴포넌트 전환", "why": "한 번에 전부 바꾸지 않고 기능 회귀 없이 병렬화", "ref": "docs/admin/ADMIN-4-DESIGN-SYSTEM.md" }
+  ],
+  "approvals": [
+    { "item": "관리자 UI(guarded) 수동 Worker 배포", "state": "pending", "ref": "Pages·검증 완료 후 승인 링크(D-461)" }
+  ],
+  "next_steps": [
+    "기반 PR 생성, 4C~4H 트랙 분배",
+    "보안·UI 독립 검증 요청"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-30T03:49:00Z"
+}
