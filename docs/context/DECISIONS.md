@@ -2249,3 +2249,27 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 ## D-650. AI 자원 관리는 영구 정책이다: 기본 모델은 Sonnet이고, 등급표(Opus High~Extra High / Opus Medium / Sonnet Medium·Low / Haiku Low)를 총괄이 스레드를 만들 때마다 명시한다. 모델·Effort 배정은 대화 지시로 두지 않고 프로젝트 지침 §11, AGENTS.md §7, `docs/operations/AI-RESOURCE-POLICY.md`, 작업 기록 `model_assignment`에 중복 저장해 사용량 초기화·재개·압축 뒤에도 복원한다. (2026-11-30, DEVOPS-4)
 
 **상태: 적용(PR #285).** 실행 모델은 `get_session`으로 확인하고, 확인하지 못하면 `unverifiable`로 기록한다(적용되지 않는 설정을 적용된 것처럼 보고하지 않는다). 실행 중인 스레드의 모델은 총괄이 바꿀 수 없고, 사용량 구간 규칙은 확인 가능한 신호가 있을 때만 적용한다. 추가 유료 API·별도 과금은 OWNER 승인 대상이다. 재발 방지: [LESSONS L-14](./LESSONS.md). 상세: [AI-RESOURCE-POLICY](../operations/AI-RESOURCE-POLICY.md).
+
+## D-670. 개발 생산성·지속적 배포는 영구 정책이다(DEVOPS-5): 병렬 개발 → 위험도별 검증 → 검증 완료 즉시 병합 → 가능한 한 자동 배포 → 실서비스 검증. 제품 작업의 완료는 운영 반영·검증까지이고 배포 성공과 운영 검증 성공은 따로 기록한다. DEVOPS-3(CI)·DEVOPS-4(AI 자원)·DEVOPS-5를 한 운영 체계로 본다. (OWNER 지시 2026-11-30 12:47Z, 메시지 cmsg_012b5mPN1bhJJ1JNbsYDmRxe3mTLhhY9EyRBbs3a3mmk2k)
+
+**상태: 적용(DEVOPS-5 PR).** 저장 위치: AGENTS §8, CLAUDE.md, POLICIES §0, `docs/operations/DEVELOPMENT-DELIVERY-POLICY.md`, 프로젝트 지침 §12(총괄 반영).
+
+## D-671. 위험도는 변경 내용으로 정한다(`scripts/ci/pr-risk.mjs`): low(문서·스타일·주석·시험)는 필수 CI만, medium은 CI + 대상 커밋의 독립 검증 기록, high(인증·권한·관리자 쓰기·개인정보·재화·경제·어뷰징·결제·서버 권위 상태·마이그레이션·배포 신뢰 경계)는 CI + 충분한 독립 검증 + 기존 수동 승인. 읽을 수 없는 차이·모르는 경로는 low가 아니다. 검증 수준을 낮추는 것이 아니라 위험과 무관한 검증을 줄이는 것이 목적이다.
+
+**상태: 적용.** 한계(용어 기반 줄 판별)는 정책 문서 §1.
+
+## D-672. 병합 적격은 기계가 확인한다(`merge-readiness.mjs`): 열림·Draft 아님·보류 라벨 없음·충돌 없음·현재 HEAD의 `ci-result` 성공(마지막 Ready 뒤 시작분)·위험도에 맞는 `YACHTLAB-VERIFY sha=<HEAD> …` 기록(OWNER·MEMBER·COLLABORATOR 댓글, 새 커밋이면 무효, `blockers=0`). 확인할 수 없으면 병합하지 않는다. 통합 PR은 직접 의존·실질 충돌·호환성·데이터 무결성·수동 Worker 승인 묶음이 실익일 때만 쓰고 `delivery.integration.reason`에 사유를 남긴다.
+
+**상태: 적용.**
+
+## D-673. 자동 병합은 GitHub auto-merge(merge 방식)로 하고, `merge-guard.yml`이 조건이 깨지면 자동 병합을 끈다(끄기 전용, PR 코드 미실행). 규칙 집합·필수 검사·승인 수는 바꾸지 않는다. Merge Queue는 개인 소유 저장소라 불가. 병합·브랜치 갱신은 `GITHUB_TOKEN`으로 하지 않는다(그 push는 워크플로를 시작하지 않아 Pages가 멈춤). merge 방식은 D-583 main 재사용이 병합 커밋 부모를 읽기 때문이다.
+
+**상태: 적용(병합 뒤 첫 실행 확인 예정).** `behind` PR 자동 갱신은 자동화 불가이며 OWNER 선택지는 정책 문서 §7.
+
+## D-674. 병합·배포 대기에는 구체적 차단 코드를 작업 기록(`delivery.merge.blocked_by`, `delivery.deploy.blocked_by`)에 남긴다. `delivery-report.yml`이 2시간마다 병합 가능해진 뒤 30분 넘게 대기한 PR을 코드와 함께 보고한다. Pages와 Worker 배포는 이미 분리돼 있으며(Worker 수동 승인 대기가 Pages를 막지 않음) 배포 워크플로는 바꾸지 않았다.
+
+**상태: 적용.**
+
+## D-675. 작업 시작·재개는 `task-state.mjs resume <ID>`로 DEVOPS-4(모델)와 DEVOPS-5(우선순위·위험도·검증 범위·병합 조건·배포 경로·차단·체크포인트·다음 단계)를 함께 복원한다. 작업 기록에 선택 필드 `delivery`를 추가한다(v1 호환). 생산성 지표는 GitHub 사실만으로 `delivery-metrics.mjs`가 재고, 잴 수 없는 항목은 미측정으로 표시하며 PR·커밋 수는 지표가 아니다.
+
+**상태: 적용.**
