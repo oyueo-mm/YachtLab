@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Duration-balanced Playwright shards (DEVOPS-3, D-490).
+ * Duration-balanced Playwright shards (DEVOPS-3, D-580).
  *
  * `playwright --shard=i/N` splits by test count, skipped tests included, so with desktop-only and mobile-only
  * tests the slowest shard took twice the fastest (15.5 vs 7.7 min, 2026-11-30). This assigns whole spec files to
@@ -10,7 +10,10 @@
  * gets the median and still runs; the timings only change balance, never what runs. `--check` asserts the
  * partition for all shards (CI runs it before the browser jobs).
  *
- * Usage: node scripts/ci/shard-plan.mjs <index 1..N> <N>   → prints the shard's files, one per line
+ * ONLY (environment, space-separated tests/ui/… paths) restricts the plan to those files (draft fast lane, D-581);
+ * a listed path that is not a spec file stops the plan (exit 1) rather than being dropped.
+ *
+ * Usage: node scripts/ci/shard-plan.mjs <index 1..N> <N>   → prints the shard's files, one per line (may be empty)
  *        node scripts/ci/shard-plan.mjs --check <N>         → exits 1 unless the shards partition all spec files
  *        node scripts/ci/shard-plan.mjs --refresh <log...>  → rewrites the timings from Playwright list-reporter logs
  */
@@ -21,8 +24,21 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const TIMINGS = join(root, "scripts/ci/playwright-timings.json");
 
+/** Every file Playwright's default testMatch would pick up under tests/ui (subfolders included), relative paths. */
 export function specFiles(dir = join(root, "tests/ui")) {
-  return readdirSync(dir).filter((f) => f.endsWith(".spec.ts")).sort();
+  return readdirSync(dir, { recursive: true })
+    .map((f) => String(f).split("\\").join("/"))
+    .filter((f) => /\.(spec|test)\.[cm]?[jt]sx?$/.test(f) && !f.split("/").includes("node_modules"))
+    .sort();
+}
+
+/** The ONLY subset of `all` (unset or blank = all). Throws on a path that is not one of the spec files. */
+export function selected(all, only) {
+  if (!only || !only.trim()) return all;
+  const want = [...new Set(only.trim().split(/\s+/).map((p) => p.replace(/^tests\/ui\//, "")))];
+  const unknown = want.filter((f) => !all.includes(f));
+  if (unknown.length) throw new Error(`ONLY lists files that are not spec files: ${unknown.join(" ")}`);
+  return all.filter((f) => want.includes(f));
 }
 
 export function readTimings(path = TIMINGS) {
@@ -57,7 +73,7 @@ export function assertPartition(files, bins) {
   const missing = files.filter((f) => !seen.has(f));
   const twice = [...seen].filter(([, n]) => n !== 1).map(([f]) => f);
   const extra = [...seen.keys()].filter((f) => !files.includes(f));
-  if (missing.length || twice.length || extra.length || bins.some((b) => b.files.length === 0 && files.length >= bins.length))
+  if (missing.length || twice.length || extra.length || bins.some((b) => b.files.length === 0 && files.length >= bins.length * 2))
     throw new Error(`shard plan is not a partition: missing=${missing} duplicated=${twice} unknown=${extra}`);
 }
 
@@ -72,7 +88,7 @@ export function parseListLog(text) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [a, b, ...rest] = process.argv.slice(2);
-  const files = specFiles();
+  const files = selected(specFiles(), process.env.ONLY);
   if (a === "--refresh") {
     const runs = [b, ...rest].filter(Boolean).map((p) => parseListLog(readFileSync(p, "utf8")));
     const merged = {};
@@ -92,6 +108,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (!Number.isInteger(i) || i < 1 || i > n) throw new Error(`bad shard index: ${a}/${b}`);
     const bins = plan(files, readTimings(), n);
     assertPartition(files, bins);
-    console.log(bins[i - 1].files.map((f) => `tests/ui/${f}`).join("\n"));
+    if (bins[i - 1].files.length) console.log(bins[i - 1].files.map((f) => `tests/ui/${f}`).join("\n"));
   }
 }

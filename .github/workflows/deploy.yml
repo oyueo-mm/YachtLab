@@ -1,15 +1,23 @@
 name: Test and deploy YachtLab
 # D-061 (2026-11-26): the 23–26 minute single job is split into
 #   scope  → what changed (docs | seo | full; unknown ⇒ full)
-#   unit   → Vitest                                    ┐ in parallel
+#   unit   → Vitest (inside the build job since DEVOPS-3) ┐
 #   build  → type check + test build + Pages build     ┘
-#   browser→ Playwright in 4 shards (desktop + mobile projects spread over the shards)
+#   browser→ Playwright in 6 shards (desktop + mobile projects; spec files balanced by measured time)
 #   deploy → only when every required job passed (never on a failed or skipped check)
 # A nightly run always takes the full path as a regression guard.
+# DEVOPS-3 (D-580~D-583, 2026-11-30):
+#   - shards are balanced by measured spec time (scripts/ci/shard-plan.mjs), not by test count; every spec file is
+#     still assigned to exactly one shard (checked before the browser jobs run).
+#   - Vitest runs inside the build job after the test build is uploaded (one runner slot and one npm ci fewer).
+#   - draft PRs take a fast lane: Vitest + build + the browser specs mapped to the change (scripts/ci/impact.mjs).
+#     Unknown, shared or level-4 changes still run everything. Marking the PR ready for review starts the full
+#     suite, and a draft's ci-result fails once the PR is no longer a draft, so a merge always follows a full run.
 on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
     inputs:
       full:
@@ -26,13 +34,16 @@ concurrency:
   group: pages-${{ github.ref }}-${{ github.event_name == 'schedule' && 'nightly' || 'ci' }}
   cancel-in-progress: true
 env:
-  SHARDS: 4
+  SHARDS: 6
 jobs:
   scope:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       mode: ${{ steps.classify.outputs.mode }}
+      # quick = a draft PR's fast lane; full = every other run (ready PRs, main, nightly, manual).
+      lane: ${{ steps.lane.outputs.lane }}
+      specs: ${{ steps.lane.outputs.specs }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -69,10 +80,33 @@ jobs:
           git diff --no-renames --name-only -z "$BASE" "$HEAD" > /tmp/changed-paths 2>/dev/null || : > /tmp/changed-paths
           node scripts/ci/classify-changes.mjs /tmp/changed-paths >> "$GITHUB_OUTPUT"
           tail -n1 "$GITHUB_OUTPUT"
+      # D-581: only an open draft PR may take the fast lane, and only for a change impact.mjs can map. Anything
+      # else (including an error here) is the full lane.
+      - id: lane
+        env:
+          DRAFT: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
+          MODE: ${{ steps.classify.outputs.mode }}
+        run: |
+          lane=full; specs=""
+          if [ "$DRAFT" = "true" ] && [ "$MODE" = "full" ]; then
+            if out=$(node scripts/ci/impact.mjs /tmp/changed-paths); then
+              echo "$out"
+              q=$(printf '%s\n' "$out" | sed -n 's/^quick=//p')
+              if [ -n "$q" ] && [ "$q" != "all" ]; then lane=quick; specs="$q"; fi
+            fi
+          fi
+          echo "lane=$lane" >> "$GITHUB_OUTPUT"
+          echo "specs=$specs" >> "$GITHUB_OUTPUT"
+          echo "lane=$lane ${specs:+specs: $specs}"
+      - name: Shard plan covers every spec file
+        if: steps.classify.outputs.mode != 'docs'
+        env:
+          ONLY: ${{ steps.lane.outputs.specs }}
+        run: node scripts/ci/shard-plan.mjs --check "$SHARDS"
 
-  unit:
+  build:
     needs: scope
-    if: needs.scope.outputs.mode == 'full'
+    if: needs.scope.outputs.mode != 'docs'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -82,22 +116,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm test
-
-  build:
-    needs: scope
-    if: needs.scope.outputs.mode != 'docs'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
       # D-067: generated search pages, sitemap and its content-based lastmod ledger are committed and current.
-      # (The unit job, which also checks this, is skipped for seo-only changes.)
+      # (The unit tests below, which also check this, are skipped for seo-only changes.)
       - name: Sitemap and lastmod are up to date
         run: node scripts/seo/build-pages.mjs --check
       # Tests run against a build without a server address, so both states stay covered:
@@ -108,6 +128,11 @@ jobs:
           name: dist-test
           path: dist
           retention-days: 2
+      # D-061 unit job, folded in here after the upload so the browser shards start as before (DEVOPS-3).
+      # Skipped for seo-only changes, as the separate job was.
+      - name: Unit tests (Vitest)
+        if: needs.scope.outputs.mode == 'full'
+        run: npm test
       # The site published to Pages connects to the deployed online Worker.
       - name: Production build (online server)
         env:
@@ -140,7 +165,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -160,6 +185,8 @@ jobs:
         env:
           MODE: ${{ needs.scope.outputs.mode }}
           SHARD: ${{ matrix.shard }}
+          ONLY: ${{ needs.scope.outputs.specs }}
+          LANE: ${{ needs.scope.outputs.lane }}
         run: |
           npm run preview -- --port 5173 > /tmp/yachtlab-vite.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5173/YachtLab/ > /dev/null && break; sleep 1; done
@@ -167,7 +194,17 @@ jobs:
             # Static search pages only: SEO and offline-page (PWA) checks, desktop + mobile, on shard 1.
             if [ "$SHARD" = "1" ]; then npx playwright test tests/ui/seo.spec.ts tests/ui/pwa.spec.ts --workers=2; else echo "seo change: nothing for this shard"; fi
           else
-            npx playwright test --shard="$SHARD/$SHARDS" --workers=2
+            # D-580: this shard's spec files (balanced by measured time; ONLY = a draft's mapped specs).
+            # A failing planner fails this step (the assignment is checked by bash -e); an empty shard is only allowed
+            # in the fast lane, where a short ONLY list can leave a shard without files.
+            list=$(node scripts/ci/shard-plan.mjs "$SHARD" "$SHARDS")
+            if [ -z "$list" ]; then
+              if [ "$LANE" = "quick" ]; then echo "fast lane: no mapped spec files for this shard"; exit 0; fi
+              echo "::error::shard $SHARD/$SHARDS has no spec files"; exit 1
+            fi
+            mapfile -t files <<< "$list"
+            echo "lane=$LANE shard $SHARD/$SHARDS: ${#files[@]} files"
+            npx playwright test "${files[@]}" --workers=2
           fi
       - uses: actions/upload-artifact@v4
         if: failure()
@@ -177,25 +214,37 @@ jobs:
 
   # One stable check name for branch protection: passes only if every required job passed.
   ci-result:
-    needs: [scope, unit, build, browser]
+    needs: [scope, build, browser]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 2
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - env:
           MODE: ${{ needs.scope.outputs.mode }}
+          LANE: ${{ needs.scope.outputs.lane }}
           SCOPE: ${{ needs.scope.result }}
-          UNIT: ${{ needs.unit.result }}
           BUILD: ${{ needs.build.result }}
           BROWSER: ${{ needs.browser.result }}
+          PR_URL: ${{ github.event.pull_request.url }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          echo "mode=$MODE scope=$SCOPE unit=$UNIT build=$BUILD browser=$BROWSER"
+          echo "mode=$MODE lane=$LANE scope=$SCOPE build(+unit)=$BUILD browser=$BROWSER"
           [ "$SCOPE" = "success" ] || exit 1
           case "$MODE" in
             docs) exit 0 ;;
-            seo) [ "$BUILD" = "success" ] && [ "$BROWSER" = "success" ] ;;
-            *) [ "$UNIT" = "success" ] && [ "$BUILD" = "success" ] && [ "$BROWSER" = "success" ] ;;
+            seo) [ "$BUILD" = "success" ] && [ "$BROWSER" = "success" ] || exit 1 ;;
+            *) [ "$BUILD" = "success" ] && [ "$BROWSER" = "success" ] || exit 1 ;;
           esac
+          [ "$LANE" = "full" ] && exit 0
+          # D-581: a fast-lane result is only good while the PR is still a draft. If it was marked ready (a full run is
+          # starting) or the state cannot be read, fail: the ready PR's own full run gives its ci-result.
+          [ "$LANE" = "quick" ] || exit 1
+          draft=$(curl -fsS --max-time 20 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$PR_URL" | jq -r '.draft' || echo unknown)
+          echo "PR draft now: $draft"
+          [ "$draft" = "true" ]
 
   deploy:
     needs: [scope, ci-result]
