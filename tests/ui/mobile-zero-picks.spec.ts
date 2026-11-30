@@ -84,10 +84,51 @@ test("휴대폰 오프라인 다인전 390×844: 같은 0점 후보 줄(AI·온�
   expect(Math.round((await zero(page).boundingBox())!.height)).toBe(56);
 });
 
-test("가로 휴대폰 844×390: 점수판이 옆에 보이므로 빠른 기록 줄은 그대로 숨김", async ({ page }) => {
-  await page.setViewportSize({ width: 844, height: 390 });
-  await fixSeed(page, SEED);
-  await page.goto("#solo");
-  await roll(page).click();
-  await expect(page.locator(".roll-area .quick-picks")).toBeHidden();
-});
+for (const size of [
+  { width: 844, height: 390 },
+  { width: 568, height: 320 },
+])
+  test(`가로 휴대폰 ${size.width}×${size.height}: 버튼 없이 안내 한 줄만(0점 칸은 옆 점수판에서), 굴리기 버튼 위치 고정`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await fixSeed(page, SEED);
+    await page.goto("#solo");
+    const place = () => page.evaluate(() => document.querySelector(".roll-area .roll-button")!.getBoundingClientRect().top);
+    // Score from the sheet (landscape shows it beside the board) until a roll leaves nothing that scores.
+    let rolls = 0;
+    let top = 0;
+    for (let turn = 0; turn < 12 && !rolls; turn++) {
+      for (let r = 1; r <= 3; r++) {
+        top = await place();
+        await roll(page).click();
+        await expect(page.locator(".roll-area .quick-picks:not(.quick-picks-empty)")).toHaveCount(1);
+        if (await page.locator(".roll-area .quick-picks-zero").count()) {
+          rolls = r;
+          break;
+        }
+      }
+      if (!rolls) {
+        // highest positive cell on the sheet = the first scoring quick pick
+        const best = await page.locator(".roll-area .quick-picks .quick-pick").first().getAttribute("aria-label");
+        const name = best!.replace(/ \d+점 기록$/, "");
+        await page.locator(".solo-scores tr[data-category]").filter({ hasText: name }).locator(".score-option").first().click();
+        await expect(page.locator(".roll-area .quick-picks-empty")).toHaveCount(1);
+      }
+    }
+    expect(rolls).toBeGreaterThan(0);
+    // The note sits under the roll button: nothing above it moved.
+    expect(Math.abs((await place()) - top)).toBeLessThanOrEqual(1);
+    const hint = page.locator(".roll-area .quick-picks-hint");
+    await expect(hint).toBeVisible();
+    await expect(hint).toHaveText(rolls < 3 ? /다시 굴리거나 0점 기록/ : /빈 족보에 0점 기록/);
+    await expect(page.locator(".roll-area .quick-picks-zero .quick-pick").first()).toBeHidden();
+    const box = (await hint.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+    const text = await hint.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }));
+    expect(text.sw).toBeLessThanOrEqual(text.cw + 1);
+    for (let r = rolls; r < 3; r++) await roll(page).click();
+    if (await page.locator(".roll-area .quick-picks-zero").count()) {
+      await expect(hint).toHaveText(/빈 족보에 0점 기록/);
+      await expect(page.locator(".roll-area > p", { hasText: "점수 칸을 선택하세요" })).toBeHidden();
+    }
+    await page.screenshot({ path: test.info().outputPath(`zero-land-${size.width}.png`) });
+  });
