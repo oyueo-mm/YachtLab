@@ -1,0 +1,57 @@
+name: Delivery report
+# DEVOPS-5 (D-674, D-675): read-only. Lists open PRs that wait longer than they should after they became mergeable
+# (with the concrete blocker codes) and, weekly or on demand, the delivery metrics. It writes only to the job summary
+# and an artifact; it needs no secrets and no AI. Counting is by GitHub facts; what GitHub does not record is "미측정".
+on:
+  schedule:
+    - cron: "23 */2 * * *"
+    - cron: "41 0 * * 1"
+  workflow_dispatch:
+    inputs:
+      stale_min:
+        description: "Report PRs mergeable for longer than this many minutes"
+        default: "30"
+      metrics:
+        description: "Also collect delivery metrics"
+        type: boolean
+        default: true
+permissions: {}
+concurrency:
+  group: delivery-report
+  cancel-in-progress: false
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+      issues: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Open PRs waiting after they became mergeable
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          STALE_MIN: ${{ inputs.stale_min || '30' }}
+        run: node scripts/ci/merge-watch.mjs report --stale-min "$STALE_MIN"
+      - name: Delivery metrics
+        if: github.event_name == 'workflow_dispatch' && inputs.metrics || github.event.schedule == '41 0 * * 1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          node scripts/ci/delivery-metrics.mjs --limit 40 --out "$RUNNER_TEMP/delivery-metrics.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.metrics || github.event.schedule == '41 0 * * 1'
+        with:
+          name: delivery-metrics
+          path: ${{ runner.temp }}/delivery-metrics.json
+          retention-days: 90

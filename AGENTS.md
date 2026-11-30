@@ -77,3 +77,16 @@
 - 모든 스레드는 시작·재개·압축 뒤에 작업 기록의 `model_assignment`를 확인·갱신한다. 실제 실행 모델은 확인하고(`get_session`), 못 하면 `unverifiable`로 적는다. 지원되지 않는 설정을 적용된 것처럼 보고하지 않는다.
 - 부족하면 근거를 남기고 상향, 끝나면 하향한다. 실행 중 스레드의 모델은 총괄이 바꿀 수 없다.
 - 사용량은 확인 가능할 때만 구간 규칙을 적용하고, 반복 폴링하지 않는다. 추가 유료 API·과금은 OWNER 승인 없이 도입하지 않는다.
+
+## 8. 개발 생산성·지속적 배포 (DEVOPS-5, 영구)
+
+사용량 초기화·압축·새 스레드·재개·총괄 교체 뒤에도 §7과 함께 적용한다. 상세는 [DEVELOPMENT-DELIVERY-POLICY](docs/operations/DEVELOPMENT-DELIVERY-POLICY.md).
+
+- 병렬 개발 → 위험도에 맞는 검증 → **검증 완료 즉시 병합**(다른 작업·통합 PR을 기다리지 않음) → 가능한 한 자동 배포 → 실서비스 검증. 제품 작업의 완료는 운영 반영·검증까지다. 배포 성공과 운영 검증 성공은 따로 기록한다.
+- 위험도는 변경 내용으로 정한다(`scripts/ci/pr-risk.mjs`): low는 CI만, medium·high는 대상 커밋에 대한 독립 검증 기록(PR 댓글 `YACHTLAB-VERIFY sha=… risk=… result=pass blockers=0`)이 필요하다. 병합 적격은 `node scripts/ci/merge-readiness.mjs <PR>`, 자동 병합은 `merge-watch.mjs enable <PR>`(merge 방식, `merge-guard.yml`이 조건이 깨지면 끈다). 확인할 수 없으면 병합하지 않는다.
+- 통합 PR은 기본이 아니다. 직접 의존·실질 충돌·호환성·데이터 무결성·수동 Worker 승인 묶음이 실익일 때만 쓰고 사유를 `delivery.integration.reason`에 남긴다.
+- 긴급 버그(진행 불가·주사위 소실·온라인·점수·재접속·버튼 조작 불가·로그인·재화 오류·보안·어뷰징)는 다른 작업을 기다리지 않는다. 일반 UI는 합리적 초기안을 빨리 배포하고 피드백으로 개선한다.
+- 병합·배포 대기에는 구체적 차단 사유(코드)를 `delivery.merge.blocked_by`·`delivery.deploy.blocked_by`에 적고, 풀리면 즉시 다음 단계로 간다.
+- 시작·재개 때 `node scripts/context/task-state.mjs resume <ID>`로 우선순위·위험도·모델(§7)·검증 범위·병합 조건·배포 경로·차단·체크포인트·다음 단계를 복원한다.
+- 지표는 스크립트로 잰다(`delivery-metrics.mjs`, `delivery-report.yml`). 잴 수 없는 항목은 미측정이다. PR·커밋 수는 생산성 지표가 아니다.
+- 필수 CI·독립 검증·브랜치 보호·수동 Worker 승인·비상 정지·잠금·롤백·Workers Free 한도는 우회하지 않는다. 자동화되지 않은 것을 자동화된 것처럼 보고하지 않는다.
