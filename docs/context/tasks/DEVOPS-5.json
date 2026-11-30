@@ -7,9 +7,9 @@
   "status": "in_progress",
   "thread": "Ship verified work without waiting",
   "branch": "claude/project-thread-ngka83",
-  "prs": [],
+  "prs": [299],
   "head": null,
-  "last_success_step": "스크립트·워크플로·정책 문서 작성, 시험 전",
+  "last_success_step": "PR #299 생성",
   "tests": [],
   "depends_on": ["DEVOPS-4", "DEVOPS-3"],
   "remaining": ["시험·CI", "PR 병합 뒤 merge-guard·delivery-report 첫 실행 확인", "OWNER 선택지(behind PR 자동 갱신 토큰) 보고"],
@@ -19,7 +19,7 @@
     { "what": "deploy.yml·Worker 제어 파일은 수정하지 않음", "why": "수정하면 수동 Worker 승인이 필요해져 이 작업의 목적과 충돌, Pages와 Worker는 이미 분리돼 있음" }
   ],
   "approvals": [{ "item": "병합 전 새 권한 없음. behind PR 자동 갱신 토큰(선택)은 OWNER 선택", "state": "not_needed" }],
-  "next_steps": ["PR 열기, CI 통과 확인, 병합 전담에 인계"],
+  "next_steps": ["CI 통과 확인, 독립 검증 기록 후 병합 전담에 인계"],
   "metrics": { "owner_questions": 0, "manual_interventions": 0 },
   "model_assignment": {
     "tier": "sonnet-medium", "model": "claude-sonnet-5-5", "effort": "medium", "risk": "medium",
