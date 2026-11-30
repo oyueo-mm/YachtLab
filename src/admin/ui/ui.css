@@ -335,7 +335,7 @@ pre.ui-pre { font-family: var(--mono); font-size: var(--fs-xs); }
 .ui-stats-dense.ui-stats-fill { grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr)); }
 @media (max-width: 767px) {
   .ui-stats-fill:not(.ui-stats-dense) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ui-stats-dense.ui-stats-fill { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: var(--sp-2); }
+  .ui-stats-dense.ui-stats-fill { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
   .ui-stats-dense .ui-stat, .ui-stats-dense .ui-stat-btn { padding: var(--sp-2) var(--sp-3); }
 }
 /* small secondary tiles: let the label wrap instead of running under the help button */

@@ -12,6 +12,7 @@ import type { MultiGame } from "../multi-engine";
 import "./multi-compact.css";
 import { MultiScoreboard } from "../MultiScoreboard";
 import { DiceArea } from "../DiceArea";
+import type { ThrowAt } from "../yacht-moment";
 import type { PlayerView } from "../online/server-engine";
 import type { LobbyState, RematchState } from "../online/wire";
 import { ROUND_LIMITS, TURN_LIMITS } from "../online/wire";
@@ -241,6 +242,7 @@ export function MultiTable(p: {
   keep: number[];
   rolls: number;
   rollEvent: number;
+  throwAt?: ThrowAt | null;
   can: boolean;
   canRoll: boolean;
   remaining: number | null;
@@ -384,7 +386,7 @@ export function MultiTable(p: {
               <p>{finished ? "경기가 끝났어요" : `이번 라운드 ${recorded}/${activeCount}명 기록 완료`}</p>
             </div>
           ) : (
-          <DiceArea state={game} card={players[turnIndex]?.card} colors={diceLookOf(stage.look, stage.showFx)} material={diceMaterialOf(stage.look)} interactive={p.can && p.rolls > 0 && p.rolls < 3} animate rollEvent={p.rollEvent} onToggle={p.onToggle} holdOrder={p.rolls > 0 ? p.keep : []} />
+          <DiceArea state={game} card={players[turnIndex]?.card} colors={diceLookOf(stage.look, stage.showFx)} material={diceMaterialOf(stage.look)} interactive={p.can && p.rolls > 0 && p.rolls < 3} animate rollEvent={p.rollEvent} throwAt={p.throwAt} onToggle={p.onToggle} holdOrder={p.rolls > 0 ? p.keep : []} />
           )}
           {p.spectator ? (
             <div className="roll-area">
@@ -427,7 +429,7 @@ export function MultiTable(p: {
         {sheetOpen && (
           <MobileScoreSheet onClose={() => setSheetOpen(false)}>
             <Segmented label="점수판 보기 방식" className="ui1-sheet-switch" value={sheetView} onChange={setSheetView}
-              options={[{ value: "quick", label: observer ? "현재 차례" : "내 점수" }, { value: "table", label: "전체 점수표" }]} />
+              options={[{ value: "quick", label: observer ? (simultaneous ? "플레이어별" : "현재 차례") : "내 점수" }, { value: "table", label: "전체 점수표" }]} />
             {sheetView === "quick"
               ? <MobileQuickScore cards={game.cards} dice={game.dice} rolls={p.rolls} current={pickedIndex >= 0 ? pickedIndex : turnIndex} labels={labels} canScore={p.can} onScore={(c) => { p.onScore(c); setSheetOpen(false); }} />
               : sheet({ focused: false })}

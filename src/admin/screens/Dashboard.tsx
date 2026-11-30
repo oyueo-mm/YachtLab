@@ -1,11 +1,10 @@
 import { useMemo } from "react";
 import { useCtx, useLoad, type Ctx } from "../core";
 import { Meter, TimeChart, Donut } from "../ui/charts";
-import { Button, Card, CollapsibleCard, Count, ErrorState, Grid, Loading, MissingMetrics, PageHeader, PeriodPicker, StatCard, StatGrid, UpdatedAt } from "../ui/components";
+import { Button, Card, CollapsibleCard, Count, ErrorState, Grid, Loading, PageHeader, PeriodPicker, StatCard, StatGrid, UpdatedAt } from "../ui/components";
 import { Icon } from "../ui/icons";
 import { delta, num, pct, ratio, relative } from "../ui/format";
 import { useZone } from "../ui/prefs";
-import { dayKey } from "../ui/format";
 import { addDays, inRange, kstToday, MAX_DAYS, periodLabel, periodQuery, previous, spanDays, usePeriod } from "../ui/period";
 import { daySeries, firstDay, measuredDays, sumPoints, trimPre, type Point } from "../ui/series";
 import { menuById, type Badge, type Menu } from "../shell/nav";
@@ -19,6 +18,8 @@ type Overview = {
   matches?: { total: number; daily: { day: string; value: number }[]; byKind: Record<string, { completed: number; forfeit: number; total: number }> };
   matching?: { requests: number; successRate: number | null; waitingNow: number | null };
   hubNow?: { waiting?: number } | null;
+  /** ANALYTICS-1: people connected to the game server now (players in rooms + spectators + queue). */
+  concurrent?: { total: number; players: number; spectators: number; waiting: number } | null;
 };
 const KIND: Record<string, string> = { random: "무작위 매칭", friend: "친구 대전", ai: "AI 대전" };
 /** Trend charts always show at least this many days (a 1-day window would otherwise draw a single point). */
@@ -36,7 +37,7 @@ export function Dashboard({ ctx }: { ctx: Ctx }) {
   const trendFrom = span >= TREND_MIN ? period.from : addDays(period.to, -(TREND_MIN - 1));
   // cover the window, its comparison window and the trend window, all ending today (KST)
   const fetchDays = Math.min(MAX_DAYS, spanDays([previous(period).from, trendFrom].sort()[0], kstToday()));
-  const query = periodQuery(period, true).replace(/^days=\d+/, `days=${fetchDays}`);
+  const query = periodQuery(period, true).replace(/^days=\d+/, `days=${fetchDays}`) + "&tz=kst";
   const { data, error, loading, at, reload } = useLoad<Overview>(ctx, `/api/admin/overview?${query}`);
   const zone = useZone();
   const a = data?.activity;
@@ -45,36 +46,26 @@ export function Dashboard({ ctx }: { ctx: Ctx }) {
     type K = "dau" | "wau" | "mau" | "signups";
     const all = (k: K) => daySeries(fetchDays, "kst", a.days ?? [], (r) => r[k], a.since);
     const prevR = previous(period), trendR = { from: trendFrom, to: period.to };
-    // MatchHub counters are UTC days: the same-length UTC window (ending at today's UTC day at the latest) so that between
-    // 00:00 and 09:00 KST "오늘"/"7일" are not one day short; a custom range keeps its dates, read as UTC days
-    const utcToday = dayKey(Date.now(), "utc");
-    const uTo = period.to < utcToday ? period.to : utcToday;
-    const utcR = { from: period.preset === "custom" ? (period.from > uTo ? uTo : period.from) : addDays(uTo, -(span - 1)), to: uTo };
-    const utcPrev = previous({ ...period, ...utcR });
-    const utcTrend = { from: trendFrom > uTo ? addDays(uTo, -(TREND_MIN - 1)) : addDays(uTo, -(spanDays(trendFrom, period.to) - 1)), to: uTo };
     const hubDays = data.matches?.daily ?? [];
-    const hub = daySeries(fetchDays, "utc", hubDays, (r) => r.value, firstDay(hubDays));
+    const hub = daySeries(fetchDays, "kst", hubDays, (r) => r.value, firstDay(hubDays));
     const series = { dau: all("dau"), wau: all("wau"), mau: all("mau"), sign: all("signups") };
     const cur = (p: Point[]) => inRange(p, period), prev = (p: Point[]) => inRange(p, prevR);
     const comparable = (p: Point[]) => p.length === span && measuredDays(p) === span;
-    const uSpan = spanDays(utcR.from, utcR.to);
-    const comparableUtc = (p: Point[]) => p.length === uSpan && measuredDays(p) === uSpan;
     const avg = (p: Point[]) => { const m = measuredDays(p); const s = sumPoints(p); return m && s !== null ? s / m : null; };
     const last = (p: Point[]) => { const x = cur(p).at(-1); return !x || x.state === "pre" ? null : x.value; };
-    const dauCur = cur(series.dau), dauPrev = prev(series.dau), signCur = cur(series.sign), signPrev = prev(series.sign), mCur = inRange(hub, utcR), mPrev = inRange(hub, utcPrev);
+    const dauCur = cur(series.dau), dauPrev = prev(series.dau), signCur = cur(series.sign), signPrev = prev(series.sign), mCur = cur(hub), mPrev = prev(hub);
     const kinds = Object.entries(data.matches?.byKind ?? {});
     const done = kinds.reduce((x, [, k]) => x + k.completed, 0), total = kinds.reduce((x, [, k]) => x + k.total, 0);
     const active = trimPre([inRange(series.dau, trendR), inRange(series.wau, trendR), inRange(series.mau, trendR)]);
     const sign = trimPre([inRange(series.sign, trendR)]);
-    const matches = trimPre([inRange(hub, utcTrend)]);
+    const matches = trimPre([inRange(hub, trendR)]);
     return {
       active, sign, matches,
       dauAvg: avg(dauCur), dauLast: last(series.dau), single: span === 1,
       wau: last(series.wau), mau: last(series.mau),
       signups: sumPoints(signCur), signDelta: comparable(signPrev) ? delta(sumPoints(signCur), sumPoints(signPrev)) : null,
       dauDelta: comparable(dauPrev) ? delta(avg(dauCur), avg(dauPrev)) : null,
-      matchRange: periodLabel({ ...period, ...utcR, preset: "custom" }),
-      matchTotal: sumPoints(mCur), matchDelta: comparableUtc(mPrev) ? delta(sumPoints(mCur), sumPoints(mPrev)) : null,
+      matchTotal: sumPoints(mCur), matchDelta: comparable(mPrev) ? delta(sumPoints(mCur), sumPoints(mPrev)) : null,
       measured: measuredDays(dauCur),
       completion: ratio(done, total, 5),
       kinds: data.matches ? kinds.map(([k, v]) => ({ label: KIND[k] ?? k, value: v.total })) : null,
@@ -88,7 +79,7 @@ export function Dashboard({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <PageHeader title="서비스 개요" description="핵심 지표와 지금 처리할 일. 집계하지 않는 값은 추정하지 않아요."
-        meta={<UpdatedAt at={at} basis={a?.since ? `회원 활동 ${a.since}부터(KST 일 단위) · 경기·매칭 UTC 일 단위` : "회원 활동 집계 시작 전"} />}
+        meta={<UpdatedAt at={at} basis={a?.since ? `회원 활동 ${a.since}부터 집계 · 모두 KST 일 단위(시간 단위 집계 이전 날짜는 기존 UTC 일 기록)` : "회원 활동 집계 시작 전"} />}
         actions={<><PeriodPicker value={period} onChange={setPeriod} /><Button icon="refresh" loading={loading && !!data} onClick={reload}>새로고침</Button></>} />
       {error && !data ? <ErrorState message={error} onRetry={reload} /> : !view || !data ? <Loading rows={6} /> : (
         <>
@@ -100,25 +91,23 @@ export function Dashboard({ ctx }: { ctx: Ctx }) {
             <StatCard primary icon="user" label="신규 가입" value={num(view.signups)} state={view.signups === null ? "pre" : "ok"} delta={view.signDelta}
               hint={view.signDelta !== null ? "이전 기간 대비" : label} help="이전 기간 대비는 이전 기간이 모두 집계됐을 때만 표시해요." onOpen={open("users")} openLabel="사용자 관리 열기" />
             <StatCard primary icon="match" label="종료 경기" value={num(view.matchTotal)} state={view.matchTotal === null ? "pre" : "ok"} delta={view.matchDelta}
-              hint={view.matchDelta !== null ? "이전 기간 대비(UTC 일)" : `${view.matchRange} · UTC 일`} help="온라인 경기 서버 카운터(UTC 일 단위)로 센 종료 경기." onOpen={open("matches")} openLabel="경기 통계 열기" />
+              hint={view.matchDelta !== null ? "이전 기간 대비" : label} help="온라인 경기 서버 카운터(KST 일 단위, 시간 단위 집계 이전 날짜는 기존 UTC 일 기록)로 센 종료 경기." onOpen={open("matches")} openLabel="경기 통계 열기" />
             <StatCard primary icon="success" label="경기 완료율" value={pct(view.completion)}
               state={view.completion !== null ? "ok" : view.kinds && view.kinds.some((k) => k.value > 0) ? "insufficient" : "unsupported"}
-              hint={`최근 ${fetchDays}일(UTC)`} help="정상 종료 / (정상 종료 + 기권). 5경기 미만이면 표본 부족으로 표시해요. 조회 범위 전체 기준이에요." onOpen={open("matches")} openLabel="경기 통계 열기" />
+              hint={`최근 ${fetchDays}일`} help="정상 종료 / (정상 종료 + 기권). 5경기 미만이면 표본 부족으로 표시해요. 조회 범위 전체 기준이에요." onOpen={open("matches")} openLabel="경기 통계 열기" />
           </StatGrid>
           <StatGrid dense fill>
             <StatCard label="진행 중 경기" icon="match" value={num(view.playing)} state={view.playing === null ? "unsupported" : "ok"} help="지금 진행 중인 온라인 방" onOpen={open("matches")} openLabel="경기 통계 열기" />
             <StatCard label="매칭 대기" icon="matching" value={num(data.hubNow?.waiting)} state={data.hubNow?.waiting === undefined ? "unsupported" : "ok"} help="지금 매칭 대기열 인원" onOpen={open("matching")} openLabel="매칭 통계 열기" />
             <StatCard label="WAU" value={num(view.wau)} state={view.wau === null ? "pre" : "ok"} help="기간 마지막 날이 속한 주(KST)의 활동 회원" />
             <StatCard label="MAU" value={num(view.mau)} state={view.mau === null ? "pre" : "ok"} help="기간 마지막 날이 속한 달(KST)의 활동 회원" />
-            <StatCard label="색인된 회원" value={num(a?.indexedMembers)} help="집계 시작 이후 활동한 계정 수(전체 회원 수와 다름)" />
+            <StatCard label="회원 수(색인)" value={num(a?.indexedMembers)} help="활동 집계가 시작된 뒤 한 번이라도 활동한 계정 · 탈퇴 제외 · 그 전 가입 후 미활동 계정은 빠짐" />
+            <StatCard label="동시 접속자" icon="users" value={num(data.concurrent?.total)} state={data.concurrent ? "ok" : "unsupported"}
+              help={data.concurrent ? `게임 서버 연결 기준 · 경기방 ${num(data.concurrent.players)} · 관전 ${num(data.concurrent.spectators)} · 매칭 대기 ${num(data.concurrent.waiting)} (메뉴만 보는 방문자는 제외)` : "방 정보가 아직 다 모이지 않았어요(배포 직후)"} />
           </StatGrid>
-          <MissingMetrics items={[
-            { label: "전체 회원 수", reason: "계정별 저장소라 전체 합계를 아직 세지 않아요(ANALYTICS-1)." },
-            { label: "동시 접속자", reason: "사이트 접속 수는 아직 세지 않아요(ANALYTICS-1)." },
-          ]} />
           <div className="adm-dash-row adm-dash-now">
             <Queues />
-            <CollapsibleCard id="dash.usage" title="서버 사용량" description="오늘(UTC) 사용량과 한도"
+            <CollapsibleCard id="dash.usage" title="서버 사용량" description="오늘(UTC 0시 초기화) 사용량과 한도"
               summary={data.usage ? <span className="num">방 {num(data.usage.roomsToday)}/{num(data.usage.dailyRoomLimit)} · AI {num(data.usage.aiRoomsToday)}/{num(data.usage.dailyAiLimit)} · 활성 {num(data.usage.liveRooms)}/{num(data.usage.maxRooms)}</span> : "미집계"}>
               <div className="ui-stack ui-gap-3">
                 <Meter label="방 생성" used={data.usage?.roomsToday} limit={data.usage?.dailyRoomLimit} unit="개" />
@@ -133,8 +122,8 @@ export function Dashboard({ ctx }: { ctx: Ctx }) {
             <TimeChart title="신규 가입" subtitle={["KST 일 단위", cutNote(view.sign.cut)].filter(Boolean).join(" · ")} unit="명" kind="bar" height={170} series={[{ id: "s", name: "신규 가입", points: view.sign.series[0] }]} csvName="신규가입" />
           </div>
           <div className="adm-dash-row">
-            <TimeChart title="일별 종료 경기" subtitle={["UTC 일 단위(경기 서버 카운터)", cutNote(view.matches.cut)].filter(Boolean).join(" · ")} unit="경기" kind="bar" height={170} series={[{ id: "m", name: "종료 경기", points: view.matches.series[0] }]} csvName="일별경기" />
-            <Donut title="경기 유형" subtitle={`최근 ${fetchDays}일(UTC) 서버 카운터 합계`} unit="경기" items={view.kinds} csvName="경기유형" />
+            <TimeChart title="일별 종료 경기" subtitle={["KST 일 단위(경기 서버 카운터)", cutNote(view.matches.cut)].filter(Boolean).join(" · ")} unit="경기" kind="bar" height={170} series={[{ id: "m", name: "종료 경기", points: view.matches.series[0] }]} csvName="일별경기" />
+            <Donut title="경기 유형" subtitle={`최근 ${fetchDays}일 서버 카운터 합계`} unit="경기" items={view.kinds} csvName="경기유형" />
           </div>
           {ctx.admin.permissions.includes("audit.read") && <RecentEvents ctx={ctx} zone={zone} />}
         </>
