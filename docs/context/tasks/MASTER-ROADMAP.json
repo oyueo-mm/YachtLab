@@ -7,9 +7,12 @@
   "status": "review",
   "thread": "Track the master roadmap in the repo",
   "branch": "claude/project-thread-uz6mri",
-  "prs": [],
+  "prs": [
+    264,
+    273
+  ],
   "head": null,
-  "last_success_step": "로드맵 문서 작성, CONTEXT·허브·STATUS·POLICIES 연결, 작업 상태 검사 통과",
+  "last_success_step": "ADDENDUM-1·BAL-HYBRID·공식 문의 이메일 반영",
   "tests": [
     {
       "name": "node scripts/context/task-state.mjs check",
@@ -18,7 +21,7 @@
   ],
   "depends_on": [],
   "remaining": [
-    "문서 PR 병합(병합 전담 스레드)"
+    "OWNER 추가 결정 반영 PR 병합(병합 전담 스레드)"
   ],
   "decisions": [
     {
@@ -36,6 +39,14 @@
     {
       "what": "총괄 배정 범위 중 겹치는 것을 옮김: DEVOPS-3 490–499→580–589, BUG-INVITE-UI 500–504→590–594, MOBILE-3 505–519→506–519",
       "why": "D-490~D-499는 ADMIN-4, D-500~D-505는 SPECTATE-2가 main 문서에서 이미 사용 중"
+    },
+    {
+      "what": "BRAND-1을 DOMAIN-1의 선행 작업으로, 보호자 동의·아동 제한 계정을 GUARDIAN-1 장기 후보(P3)로 추가",
+      "why": "OWNER 결정 2026-11-30 07:07 UTC"
+    },
+    {
+      "what": "ADDENDUM-1을 §11로 추가(BUG-OFFLINE-PROGRESS·ANALYTICS-1/2·ADMIN-5~7·OFFLINE-ACHIEVE·BAL-HYBRID·BAL-REFUND), ANALYTICS-1 1단계를 기존 통계 정확성(P0)으로 재정의, D-600~D-639 예약",
+      "why": "OWNER 결정 2026-11-30 07:15 UTC, 총괄 배정 범위(충돌 없음 확인)"
     }
   ],
   "approvals": [
@@ -52,5 +63,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T06:15:10Z"
+  "updated_at": "2026-11-30T07:17:10Z"
 }
