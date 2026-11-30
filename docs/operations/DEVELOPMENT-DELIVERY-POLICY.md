@@ -48,6 +48,7 @@ YACHTLAB-VERIFY sha=<40자리 HEAD> risk=<low|medium|high> result=pass blockers=
 
 - Pages(프론트)는 `deploy.yml`의 main 푸시에서, Worker는 그 성공 뒤 `deploy-online-worker-auto.yml`에서 따로 배포된다. **Worker 수동 승인 대기는 Pages 배포를 막지 않는다**(이미 분리). 실측: 최근 병합 Pages 반영 중앙값 3.2분.
 - 따라서 "경제·보안 승인 대기가 일반 프론트 배포를 막는" 문제의 실제 원인은 배포 경로가 아니라 **병합 단계의 묶음 관행**이었다. 통합 PR을 기본으로 하지 않고(§5) 개별 병합하면 해소된다. Worker 수동 승인은 main 커밋에서 시작된 워크플로의 `worker-production-approval`에서만 가능하다(D-143·D-145). 이는 유지한다.
+- **보호 입력 PR(수동 Worker 승인 필요)의 처리(D-676):** 보호 입력 변경이 main에 들어가면 수동 배포가 성공할 때까지 이후의 일반 Worker 변경도 자동 배포가 멈춘다(D-102 잠금, 안전장치는 유지). 줄이는 방법은 대기 시간을 줄이는 것이다. ① `merge-readiness`가 PR마다 `manualWorkerRelease`를 표시하고 `merge-watch report`가 목록과 경고를 낸다. ② 보호 PR은 병합 전에 승인 가능한 상태(검증 완료, 충돌 없음)로 만들어 두고 병합한다. ③ 병합 직후 Pages 반영을 확인하고(`wait-pages`) 곧바로 수동 배포를 dispatch해 승인 링크를 OWNER에게 한 번 전달한다(승인 링크는 배포 가능한 상태에서만, OWNER 11-30 규칙). ④ 대기 중인 보호 PR이 여럿이면 한 번의 승인으로 묶는 것이 이 정책이 허용하는 통합 사유다(`delivery.integration.reason`: 수동 Worker 승인 묶음). ⑤ 일반 Worker 변경 PR은 보호 PR 병합 전에 먼저 병합해 자동 배포를 마치게 한다. 보호 규칙 완화·자동 승인은 하지 않는다.
 - 프론트가 새 Worker API를 전제하면 Worker가 먼저 나가야 한다. 이런 PR은 작업 기록 `delivery.deploy`에 순서를 적고(`blocked_by: Worker 릴리스 대기`), 프론트는 기능 플래그 뒤로 둔다.
 - 오래된 빌드 덮어쓰기: `deploy.yml`의 `concurrency`(같은 ref는 새 푸시가 이전 실행을 취소)와 Worker 쪽 `yachtlab-online-worker-deploy` 직렬화·D-145 대조가 이미 있다. 이번에 배포 워크플로는 바꾸지 않았다(`deploy.yml`·Worker 제어 파일 변경은 수동 Worker 승인을 부른다). 추가 점검(배포 직전 main 끝 커밋 확인)은 필요하면 별도 작업으로 한다.
 - 관측(원인 미확인): 2026-11-30 10:14Z 이후 Worker 자동 실행이 연속 `failure`다. 가드된 변경으로 멈춘 것으로 보이나 실행 요약으로 확인한 것은 아니다.

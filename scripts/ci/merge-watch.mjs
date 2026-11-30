@@ -54,8 +54,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const open = ghGet(`repos/${repo}/pulls?state=open`, { maxPages: 2 });
     const results = [];
     for (const p of open) { const r = evaluate(await loadPr(repo, p.number)); r.autoMerge = p.auto_merge != null; r.title = p.title; results.push(r); }
-    const lines = ["### 병합 대기 점검 (DEVOPS-5)", "", "| PR | 상태 | 위험도 | 사유 | 자동 병합 |", "|---|---|---|---|---|"];
-    for (const r of results) lines.push(`| #${r.number} ${String(r.title).slice(0, 48).replace(/\|/g, "/")} | ${r.state} | ${r.risk} | ${[...r.blockers, ...r.waiting].map((x) => x.code).join(", ") || "—"} | ${r.autoMerge ? "켜짐" : "—"} |`);
+    const lines = ["### 병합 대기 점검 (DEVOPS-5)", "", "| PR | 상태 | 위험도 | 사유 | 자동 병합 | Worker 수동 |", "|---|---|---|---|---|---|"];
+    for (const r of results) lines.push(`| #${r.number} ${String(r.title).slice(0, 48).replace(/\|/g, "/")} | ${r.state} | ${r.risk} | ${[...r.blockers, ...r.waiting].map((x) => x.code).join(", ") || "—"} | ${r.autoMerge ? "켜짐" : "—"} | ${r.manualWorkerRelease ? "필요" : "—"} |`);
+    const guarded = results.filter((r) => r.manualWorkerRelease && r.state !== "blocked");
+    if (guarded.length) lines.push("", `**보호 입력 PR(병합 뒤 수동 Worker 승인 필요): ${guarded.map((r) => "#" + r.number).join(", ")}.** 병합하면 승인 전까지 이후의 Worker 변경 자동 배포가 모두 멈춘다. 병합 직후 Pages 반영을 확인하고 곧바로 수동 배포 승인을 요청한다(여러 개면 한 번에 묶어 승인, D-676).`);
     const stale = longWaits(results, Date.now(), staleMin);
     lines.push("", stale.length ? `**${staleMin}분 넘게 대기:** ${stale.map((s) => `#${s.number} (${s.minutes}분, ${s.reasons.join("/") || "병합 가능"})`).join(", ")}` : `${staleMin}분 넘게 병합 가능한 채 대기한 PR 없음`);
     console.log(lines.join("\n"));

@@ -20,6 +20,7 @@
  * Usage: node scripts/ci/merge-readiness.mjs <pr number> [--repo owner/name] [--json]
  */
 import { classifyRisk, RISKS } from "./pr-risk.mjs";
+import { GUARDED, RELEASE_CONTROLS, LEDGER_PATH, WRANGLER } from "./worker-release-plan.mjs";
 
 export const TRUSTED = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
 export const HOLD_LABELS = new Set(["do-not-merge", "hold", "blocked", "needs-owner", "wip"]);
@@ -98,7 +99,8 @@ export function evaluate({ pr, files, checkRuns, comments, readyForReviewAt = nu
   }
 
   const touched = (files ?? []).map((f) => f.filename);
-  const manualWorkerRelease = touched.includes("docs/operations/policy-approvals.json") || touched.some((f) => /^scripts\/ci\/(auto-deploy-online-worker|deploy-online-worker|worker-release-plan|worker-release-lock|policy-gate|policy-trust|policy-approval|worker-artifact|worker-public-checks|release-review|release-controls|wait-pages|workers-plan|classify-changes)\.mjs$|^\.github\/workflows\/(deploy-online-worker-auto|deploy-online-worker|policy-approval)\.yml$/.test(f));
+  // Conservative path-level superset of what worker-release-plan.mjs guards (it decides for real after the merge).
+  const manualWorkerRelease = touched.some((f) => GUARDED.some((re) => re.test(f)) || RELEASE_CONTROLS.includes(f) || f === LEDGER_PATH || f === WRANGLER);
   const state = blockers.length ? "blocked" : waiting.length ? "waiting" : "ready";
   // When the PR became mergeable on its own merits: the later of the verification record and the green ci-result.
   const marks = [verification.record?.at, ci?.status === "completed" && ci.conclusion === "success" ? ci.completed_at : null].filter(Boolean);

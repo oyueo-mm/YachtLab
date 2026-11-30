@@ -90,6 +90,11 @@ describe("merge-readiness", () => {
     const r = run({ readyForReviewAt: "2026-11-30T10:05:00Z" });
     expect(r.waiting.map((w: any) => w.code)).toContain("ci-stale-quick");
   });
+  it("flags guarded worker files for a manual release", () => {
+    const r = run({ files: [{ filename: "worker/src/economy.ts", patch: "+a" }], comments: [{ ...verify(), body: verify().body.replace("risk=medium", "risk=high") }] });
+    expect(r.manualWorkerRelease).toBe(true);
+    expect(run().manualWorkerRelease).toBe(false);
+  });
   it("flags manual Worker release inputs without blocking the merge", () => {
     const r = run({ files: [{ filename: "docs/operations/policy-approvals.json", patch: "+a" }], comments: [{ ...verify(), body: verify().body.replace("risk=medium", "risk=high") }] });
     expect(r.manualWorkerRelease).toBe(true);
