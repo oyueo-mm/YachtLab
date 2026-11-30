@@ -4,7 +4,7 @@
   "goal": "ADMIN-4F·4G: 교환 코드·공지사항·신고·제재·이의제기·사용자 제안 화면을 ADMIN-4 디자인 시스템으로 개편(OWNER 지시 §10–12). 서버 규칙·승인 절차 불변",
   "cycle": "NEXT-3",
   "track": "ADMIN",
-  "status": "in_review",
+  "status": "review",
   "thread": "Improve admin codes, notices and community screens",
   "branch": "claude/project-thread-262z4x",
   "prs": [],
