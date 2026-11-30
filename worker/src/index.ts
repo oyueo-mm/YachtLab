@@ -50,6 +50,8 @@ import { handleDailyRoute, type DailyBoardApi, type DailyUserApi } from "./daily
 import { activityFor, reportCompletion, type DailyContentSink } from "./daily-activity";
 import { dailyAdminRoutes } from "./daily-admin";
 import { boardName, type BoardEntry, type Visibility } from "../../src/daily/ranking";
+import { PURGE_EVERY_MS, PlayStatsCore, oldestKept, type StatsSql } from "./play-stats";
+import { STAT_LIMITS, kstDay, type StatMetric } from "../../src/analytics/play-stats-contract";
 import { DAILY_RULES, closesAt, dayPhase, isDailyDate } from "../../src/daily/calendar";
 import type { PuzzleResult } from "../../src/daily/puzzles/types";
 
@@ -172,6 +174,10 @@ export interface Env extends ConfigVars {
   TEST_OIDC_ISSUER?: string;
   /** Local tests only: echoed by /healthz so a test talks to its own server process. */
   TEST_INSTANCE?: string;
+  /** ANALYTICS-2 (D-610~D-619): one global object — anonymous client-reported daily counters (worker/src/play-stats.ts). */
+  STATS?: DurableObjectNamespace<PlayStats>;
+  /** ANALYTICS-2: "on" accepts POST /api/stats and reports `playStats` in /api/features. Off (default) until LEGAL-1 + OWNER approval (D-614). */
+  PLAY_STATS?: string;
 }
 
 const MAX_BODY = 1024;
@@ -1898,6 +1904,39 @@ export class SuggestionBoard extends DurableObject<Env> {
   }
 }
 
+/* --------------------------------------------------------------- play statistics --------------------------------------------------------------- */
+
+/**
+ * ANALYTICS-2 (D-610~D-619): anonymous client-reported daily counters, one object for the service
+ * (`idFromName("stats")`). Counters only — no account, guest, device or IP in any row (worker/src/play-stats.ts).
+ * A daily alarm deletes rows older than 90 days even when nothing is being sent.
+ */
+export class PlayStats extends DurableObject<Env> {
+  private core: PlayStatsCore;
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    const sql = ctx.storage.sql;
+    this.core = new PlayStatsCore({
+      exec: (q: string, ...p: unknown[]) => sql.exec(q, ...(p as SqlStorageValue[])) as unknown as { toArray(): never[] },
+      transaction: <T>(fn: () => T) => ctx.storage.transactionSync(fn),
+    } as StatsSql);
+    ctx.blockConcurrencyWhile(async () => this.core.init());
+  }
+  async ingest(batch: unknown, country: string | null) {
+    const result = this.core.ingest(batch, Date.now(), country);
+    if (result && (await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + PURGE_EVERY_MS);
+    return result;
+  }
+  async summary(from: string, to: string, metrics: StatMetric[] | null) {
+    return this.core.summary(from, to, metrics, Date.now());
+  }
+  async alarm() {
+    this.core.purge(Date.now());
+    const left = this.core.summary(oldestKept(Date.now()), kstDay(Date.now() + 86_400_000), null, Date.now());
+    if (left?.rows.length) await this.ctx.storage.setAlarm(Date.now() + PURGE_EVERY_MS);
+  }
+}
+
 /* ------------------------------------------------------------------ hub ------------------------------------------------------------------ */
 
 /**
@@ -2203,7 +2242,9 @@ export default {
       if (url.pathname === "/api/features" && request.method === "GET")
         return json(200, { quickMatch: true, publicSpectate: true, signIn: !!auth, createSettings: true, defaultTurnTimeoutMs: config.turnTimeoutMs, backgroundMatch: true, activity: true, friendPublicSpectate: true, lobbyWatch: true, social: !!auth, socialV2: !!auth && env.SOCIAL_V2 === "on", serverAi: !!auth && env.SERVER_AI !== "off", economy: !!auth && env.ECONOMY === "on", daily: dailyOn,
           // INT-1 entry flags (src/shell/entries.ts): every member feature is hidden unless its own variable is "on".
-          retention: !!auth && env.ECONOMY === "on" && env.RETENTION === "on", guestWallet: !!auth && env.ECONOMY === "on" && env.GUEST_WALLET === "on", offlineRewards: !!auth && env.ECONOMY === "on" && env.OFFLINE_REWARDS === "on", feedback: !!auth && env.FEEDBACK_BOARD === "on", mailbox: !!auth && env.MAILBOX === "on", notices: env.NOTICES === "on" }, allowed, "public, max-age=60");
+          retention: !!auth && env.ECONOMY === "on" && env.RETENTION === "on", guestWallet: !!auth && env.ECONOMY === "on" && env.GUEST_WALLET === "on", offlineRewards: !!auth && env.ECONOMY === "on" && env.OFFLINE_REWARDS === "on", feedback: !!auth && env.FEEDBACK_BOARD === "on", mailbox: !!auth && env.MAILBOX === "on", notices: env.NOTICES === "on",
+          // ANALYTICS-2 (D-614): anonymous counters for members and guests alike; off until LEGAL-1 + OWNER approval
+          playStats: env.PLAY_STATS === "on" && !!env.STATS }, allowed, "public, max-age=60");
       if (url.pathname === "/api/activity" && request.method === "GET") {
         if (isolateLimited("activity:" + (await clientKey(request)), 15)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.", allowed);
         // PR118-02: one hub call (the hub caches the directory lookup), and this isolate reuses the
@@ -2211,6 +2252,22 @@ export default {
         const ttl = config.activityCacheMs / 2;
         if (!isolateActivity || Date.now() - isolateActivity.at >= ttl) isolateActivity = { at: Date.now(), value: await hub().activity() };
         return json(200, isolateActivity.value, allowed, `public, max-age=${Math.max(1, Math.round(config.activityCacheMs / 1000))}`);
+      }
+      // ANALYTICS-2 (D-613~D-615): one batch of anonymous daily counters. No session, no guest key, no identifier is
+      // read or stored; the edge country is counted once per visit batch. Off = 404 STATS_OFF (the client clears its queue).
+      if (url.pathname === "/api/stats" && request.method === "POST") {
+        if (env.PLAY_STATS !== "on" || !env.STATS) return fail(404, "STATS_OFF", "통계 수집이 꺼져 있습니다.", allowed);
+        if (isolateLimited("stats:" + (await clientKey(request)), 6)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.", allowed);
+        let body: unknown;
+        try {
+          body = await readJsonObject(request, STAT_LIMITS.bodyBytes);
+        } catch {
+          return fail(400, "INVALID_STATS", "통계 형식이 올바르지 않습니다.", allowed);
+        }
+        const country = (request as unknown as { cf?: { country?: unknown } }).cf?.country;
+        const result = await env.STATS.get(env.STATS.idFromName("stats")).ingest(body, typeof country === "string" ? country : null);
+        if (!result) return fail(400, "INVALID_STATS", "통계 형식이 올바르지 않습니다.", allowed);
+        return json(200, { ok: true, status: result.status }, allowed);
       }
       // Public spectating list: cheap, cached briefly; no tokens, no keys, no account ids in it.
       if (url.pathname === "/api/spectate/rooms" && request.method === "GET") {

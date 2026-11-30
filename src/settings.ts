@@ -24,6 +24,8 @@ export type Settings = {
   opponentFx: boolean;
   /** MOBILE-2: phone portrait game screen. "basic" is the roomy default; "compact" fits dice and scoreboard on one screen. */
   portraitLayout: PortraitLayout;
+  /** ANALYTICS-2 (D-616): send anonymous usage statistics (counters only) when the service collects them. Off = "이용 통계 보내지 않기". */
+  usageStats: boolean;
 };
 export type PortraitLayout = "basic" | "compact";
 export const portraitLayouts: readonly PortraitLayout[] = ["basic", "compact"];
@@ -33,7 +35,7 @@ export type DiceQuality = "auto" | "3d-high" | "3d" | "2.5d";
 export const diceQualities: readonly DiceQuality[] = ["auto", "3d-high", "3d", "2.5d"];
 
 export const SETTINGS_KEY = "yachtlab.settings.v1";
-export const defaultSettings: Settings = { muted: false, sfx: true, volume: 0.7, bgm: true, bgmVolume: 0.3, fxQuality: "auto", shortcuts: true, reducedEffects: false, diceQuality: "auto", opponentFx: true, portraitLayout: "basic" };
+export const defaultSettings: Settings = { muted: false, sfx: true, volume: 0.7, bgm: true, bgmVolume: 0.3, fxQuality: "auto", shortcuts: true, reducedEffects: false, diceQuality: "auto", opponentFx: true, portraitLayout: "basic", usageStats: true };
 
 function sanitize(raw: unknown): Settings {
   const value = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
@@ -51,6 +53,7 @@ function sanitize(raw: unknown): Settings {
     diceQuality: diceQualities.includes(value.diceQuality as DiceQuality) ? (value.diceQuality as DiceQuality) : defaultSettings.diceQuality,
     opponentFx: typeof value.opponentFx === "boolean" ? value.opponentFx : defaultSettings.opponentFx,
     portraitLayout: portraitLayouts.includes(value.portraitLayout as PortraitLayout) ? (value.portraitLayout as PortraitLayout) : defaultSettings.portraitLayout,
+    usageStats: bool(value.usageStats, defaultSettings.usageStats),
   };
 }
 
