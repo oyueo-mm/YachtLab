@@ -1,0 +1,111 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "MULTI-UX",
+  "goal": "NEXT-4 Track B: 3인 이상 경기 화면을 1:1 테이블과 같은 체계로 개편(A+C 결합: 보드판 내부 상단 플레이어 칩), 하단 순위표 제거, 발신자 칩 아래 말풍선, 한 번 터치 점수 기록",
+  "cycle": "NEXT-4",
+  "track": "MULTI-UX",
+  "status": "review",
+  "thread": "Redesign multiplayer match UI",
+  "branch": "claude/project-thread-93k98p",
+  "prs": [
+    268
+  ],
+  "head": "e928fd58",
+  "last_success_step": "PR #268 생성, UI 독립 검증 요청",
+  "tests": [
+    {
+      "name": "npm test (vitest)",
+      "result": "pass",
+      "sha": "e928fd58",
+      "note": "1537 passed, 3 skipped (tests/multi-ux.test.ts 포함)"
+    },
+    {
+      "name": "Playwright multi·game-flow·pvp (desktop+mobile)",
+      "result": "pass",
+      "sha": "e928fd58",
+      "note": "53 passed. game-flow '주사위 실험실' 2건은 main에서도 같은 로컬 실패(무관)"
+    },
+    {
+      "name": "Playwright multi-online·chat·a2-members·ui1·table-v4·next2-social (desktop, 로컬 Worker)",
+      "result": "pass",
+      "sha": "e928fd58",
+      "note": "38 passed"
+    },
+    {
+      "name": "Playwright landscape·landscape-mobile2·responsive·game-fx·room-recovery·ghost-rooms (desktop+mobile)",
+      "result": "pass",
+      "sha": "e928fd58",
+      "note": "94 passed"
+    },
+    {
+      "name": "npm run build",
+      "result": "pass",
+      "sha": "e928fd58"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D-520",
+      "what": "다인전(온라인 3인 이상·동시 진행, 로컬 3인 이상)은 1:1 테이블(table-v4) 구조를 그대로 쓰고 플레이어를 보드판 내부 상단 칩(TableSeats)으로 표시. 좌석 순서는 내 자리 먼저 + 서버 좌석 순서로 고정, 순위는 칩의 배지·문구",
+      "why": "OWNER 확정 방향 A+C. 점수·순위가 바뀌어도 칩이 움직이지 않게"
+    },
+    {
+      "id": "D-521",
+      "what": "정보 밀도는 칩 자체 너비(container query, 140px 기준)로 결정: 넓으면 한 줄(아바타·이름·'나·n위·차례'·총점), 좁으면 아바타(순위 배지)+이름/총점 두 줄. 9명 이상은 나·현재 차례·1위 칩 + '+N' 칩(전체 순위 펼침)",
+      "why": "인원별 고정 구간보다 실제 화면 폭에 맞음(폰 4인·데스크톱 8인 모두 같은 규칙)"
+    },
+    {
+      "id": "D-522",
+      "what": "경기 중 하단 실시간 순위표와 별도 프로필·채팅 줄 제거. 최종 순위는 결과창(A3), 관전자의 한 명 점수판 선택은 칩 탭으로 이동",
+      "why": "B-5·B-8, 중복 정보 제거"
+    },
+    {
+      "id": "D-523",
+      "what": "말풍선·이모티콘은 발신자 칩 바로 아래(TableFeed from), 9명 이상에서 칩이 없는 발신자는 '+N' 칩 아래에 발신자 표시와 함께(TableFeed fromAny). 보내기 바는 1:1처럼 보드 위(데스크톱 왼쪽 아래, 폰은 오른쪽 위 버튼)",
+      "why": "B-6, 1:1 컴포넌트 재사용"
+    },
+    {
+      "id": "D-524",
+      "what": "온라인 다인전 점수판 탭 = 즉시 기록(선택→확정 단계 제거). 키보드 ↑/↓ 미리보기의 Enter 확인은 1:1과 같이 유지. 같은 서버 뷰 버전에서 두 번째 기록 전송은 클라이언트에서 막고(거절·미전송 시 해제), 서버의 차례·족보·버전 검증은 그대로",
+      "why": "B-7. 시간 지연 가드는 1:1 점수판에도 없어 추가하지 않음(차례 아닐 때 비활성, 서버 STALE_VERSION)"
+    },
+    {
+      "id": "D-525",
+      "what": "폰 세로 다인전은 1:1과 같이 인라인 점수판 대신 '점수 기록' 버튼 + 시트(내 점수 빠른 기록 / 전체 점수표). 태블릿 세로는 보드 아래 전체 점수판, 보드 높이 축소",
+      "why": "보드 중심, 스크롤 최소화, 1:1과 같은 조작"
+    },
+    {
+      "id": "D-526",
+      "what": "로컬 2인은 기존 상단 띠 유지, 3인 이상만 TableSeats",
+      "why": "B-4 2인전 회귀 방지"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "NEXT-4 Track B(OWNER 2026-11-30 05:41Z 지시, D-149로 개발~배포 위임). 서버·Worker·경제 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR 생성",
+    "UI 독립 검증(NEXT-2 화면 PR 독립 검증 스레드)",
+    "병합 스레드로 병합",
+    "Pages 반영 후 실서비스 3인 경기 확인"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-30T06:30:00Z",
+  "depends_on": [],
+  "remaining": [
+    "독립 검증",
+    "병합·배포",
+    "실서비스 확인",
+    "실기기(폰 4인 칩 이름 가독성) 확인"
+  ],
+  "notes": [
+    "MOBILE-3(모바일 세로) 스레드와 분담: 3인 이상 화면·TableSeats·TableFeed·multi-table.css·MultiScoreboard 로직은 MULTI-UX, 1~2인 세로 골격·portrait.css는 MOBILE-3. 세로 CSS는 .online-multi/.multi-local-game를 제외",
+    "src/play/multi-table.css는 main.tsx에서 마지막에 불러옴(셀렉터는 다인 화면으로 한정)"
+  ]
+}

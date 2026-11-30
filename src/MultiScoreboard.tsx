@@ -155,7 +155,7 @@ export function MultiScoreboard({
                   type="button"
                   className="score-option"
                   aria-pressed={selected === category}
-                  aria-label={names[category] + " " + score(state.dice.map((d) => d.value), category) + (onConfirm ? "점 선택" : "점 기록")}
+                  aria-label={names[category] + " " + score(state.dice.map((d) => d.value), category) + "점 기록"}
                   onClick={() => select?.(category)}
                 >
                   {score(state.dice.map((d) => d.value), category)}

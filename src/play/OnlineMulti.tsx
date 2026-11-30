@@ -1,4 +1,3 @@
-import { useSettings } from "../settings";
 import { BonusMoments } from "../bonus-moment";
 import { useMomentOwner } from "../score-fx";
 import { MatchResultPanel } from "../match-result/MatchResultPanel";
@@ -24,6 +23,10 @@ import { Celebrate } from "../ui/Celebrate";
 import type { Celebration } from "../game-feel";
 import { QuickPicks } from "../QuickPicks";
 import { BrandMark } from "../ui/BrandLoading";
+import { TableSeats, type SeatState } from "./TableSeats";
+import MobileScoreSheet, { MobileScoreButton } from "../MobileScoreSheet";
+import MobileQuickScore from "../MobileQuickScore";
+import { Segmented } from "../ui/kit";
 
 type ViewPlayer = PlayerView["players"][number];
 const secs = (ms: number | null) => (ms === null ? "없음" : `${ms / 1000}초`);
@@ -206,9 +209,12 @@ export function OnlineStandings({ view, me, online, looks, final = false, select
 }
 
 /**
- * The table of a match with more than two players, or any simultaneous match: my dice (or the
- * current player's, turn by turn), live ranking, the adaptive score sheet (all players up to 8, one
- * player at a time above), final ranking and rematch.
+ * The table of a match with more than two players, or any simultaneous match (MULTI-UX, NEXT-4 Track B):
+ * the 1:1 table (`table-v4`) with every player as a compact chip INSIDE the board's top edge (TableSeats:
+ * rank, total, turn / round progress, connection, chat bubbles under the sender), the emote/chat dock on
+ * the board, the shared score sheet beside it (one tap records, as on the 1:1 sheet) and, on phones, the
+ * same "점수 기록" button + sheet as 1:1. The whole ranking is on the chips (≤ 8 players) or one tap away
+ * (9+); the final ranking is the result panel's.
  */
 export function MultiTable(p: {
   view: PlayerView;
@@ -216,7 +222,12 @@ export function MultiTable(p: {
   me: string;
   online: string[];
   looks: Record<string, PublicLook>;
-  social: React.ReactNode;
+  /** Bubbles of one sender (under that player's chip). */
+  feed: (playerId: string) => React.ReactNode;
+  /** Bubbles of several senders on one anchor (9+ players: those without a chip). */
+  groupFeed?: (playerIds: string[]) => React.ReactNode;
+  /** Emote / preset chat send bar (players only). */
+  dock?: React.ReactNode;
   status: "connecting" | "online" | "reconnecting" | "closed";
   tools: React.ReactNode;
   review?: React.ReactNode;
@@ -244,24 +255,27 @@ export function MultiTable(p: {
   onToggle: (id: number) => void;
   onRoll: () => void;
   onScore: (c: Category) => void;
+  /** Keyboard preview (↑/↓ then Enter) — taps record at once. */
   selectedScore: Category | null;
   onSelectScore: (c: Category | null) => void;
   onRematch: (op: "request" | "cancel" | "start") => void;
   onHome: () => void;
+  /** A player's card (seats only). */
+  onProfile?: (playerId: string) => void;
   /** 0-point record notice of any player (NEXT-2 §6). */
   zero?: React.ReactNode;
   /** SPECTATE-2: a read-only spectator socket — the same table without any match control. */
   spectator?: boolean;
   /** Replaces the room-code chip (spectators see "관전 중 · N명" instead). */
   chip?: React.ReactNode;
+  /** Phone "점수판 보기" button + sheet (same as 1:1). */
+  yachtReady?: boolean;
 }) {
-  const { opponentFx } = useSettings();
   const { view } = p;
   const players = view.players;
   const meIndex = Math.max(0, players.findIndex((x) => x.playerId === p.me));
   const simultaneous = view.mode === "simultaneous";
   const turnIndex = simultaneous ? meIndex : Math.max(0, players.findIndex((x) => x.playerId === view.turn?.playerId));
-  const dicePlayer = simultaneous ? p.me : view.turn?.playerId ?? "";
   // Sequential: the table (board, dice skin, fx) follows the player on turn on every screen.
   // Simultaneous: everyone plays their own board, so each screen shows its own look.
   // A record moment keeps the recorder's table until it ends (NEXT-2 §7).
@@ -272,7 +286,9 @@ export function MultiTable(p: {
   const boardRef = useRef<HTMLElement | null>(null);
   const finished = view.status === "finished";
   const [all, setAll] = useState(true);
-  /** Observers (no seat) can open one player's score sheet from the ranking; a second tap returns to all. */
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetView, setSheetView] = useState<"quick" | "table">("quick");
+  /** Observers (no seat) open one player's score sheet from that player's chip; a second tap returns to all. */
   const [picked, setPicked] = useState<string | null>(null);
   const pickedIndex = picked ? players.findIndex((x) => x.playerId === picked) : -1;
   const game: MultiGame = { dice: p.dice, order: [0, 1, 2, 3, 4], cards: players.map((x) => x.card), player: turnIndex, round: view.round || 12, rolls: p.rolls, done: finished, winners: [], seed: 0, rng: [], actions: view.version };
@@ -287,8 +303,36 @@ export function MultiTable(p: {
   const turnName = players[turnIndex]?.name ?? "";
   const timer = p.remaining !== null && view.status === "playing" ? `${Math.floor(Math.max(0, p.remaining) / 60000)}:${String(Math.ceil(Math.max(0, p.remaining) / 1000) % 60).padStart(2, "0")}` : null;
   const mine = rematchMine(p.rematch, p.me);
+  const playing = view.status === "playing";
+  const seatState = (id: string): SeatState => {
+    const x = players.find((y) => y.playerId === id);
+    if (!x) return null;
+    if (x.status !== "active") return { kind: "out" };
+    if (!playing) return null;
+    if (simultaneous) return view.progress?.[id] ? { kind: "playing", rolls: view.progress[id].rolls } : { kind: "recorded" };
+    return view.turn?.playerId === id ? { kind: "turn" } : null;
+  };
+  const timeLeft = !simultaneous && playing && p.remaining !== null && view.turnTimeoutMs ? p.remaining / view.turnTimeoutMs : null;
+  const pickSheet = (id: string) => setPicked((cur) => (cur === id ? null : id));
+  // One tap records (the same as the 1:1 sheet); the keyboard preview (↑/↓) keeps its Enter step.
+  const sheet = (sheetProps: { focused?: boolean } = {}) => (
+    <MultiScoreboard
+      state={pickedIndex >= 0 ? { ...game, player: pickedIndex } : game}
+      labels={labels}
+      compact
+      focused={sheetProps.focused ?? (pickedIndex >= 0 || (players.length > 8 && !all))}
+      pinned={observer ? undefined : meIndex}
+      select={p.can ? p.onScore : undefined}
+      selected={p.can ? p.selectedScore : null}
+      onConfirm={p.can && p.selectedScore ? () => {
+        if (p.selectedScore) p.onScore(p.selectedScore);
+        p.onSelectScore(null);
+      } : undefined}
+      onClear={() => p.onSelectScore(null)}
+    />
+  );
   return (
-    <div className="game-grid online-game online-multi" style={{ "--np": players.length } as React.CSSProperties}>
+    <div className="game-grid online-game table-v4 online-multi" data-players={players.length} style={{ "--np": players.length } as React.CSSProperties}>
       <div className="game-left">
         <div className="game-tools online-tools">
           {p.chip ?? (
@@ -297,11 +341,6 @@ export function MultiTable(p: {
             </span>
           )}
           {p.tools}
-        </div>
-        {p.banner}
-        <div className="table-chat multi-profile-chat">
-          {!observer && <PlayerTag name={players[meIndex]?.name ?? "나"} look={p.looks[p.me]} me compact />}
-          {p.social}
         </div>
         <section
           className={"game-board throw-tray" + (p.canRoll && nearYacht(game.dice, p.rolls, players[meIndex]?.card) ? " yacht-near" : "") + (p.rolls === 0 ? " dice-ready" : "") + theme.className}
@@ -313,13 +352,29 @@ export function MultiTable(p: {
           <Celebrate value={p.celebration} />
           {p.zero}
           <BonusMoments scope={view.matchId} players={players.map((x) => ({ id: x.playerId, name: x.name, card: x.card, mine: x.playerId === p.me, look: p.looks[x.playerId] }))} />
+          <TableSeats
+            players={players}
+            me={observer ? null : p.me}
+            turn={!simultaneous && playing ? view.turn?.playerId ?? null : null}
+            finished={finished}
+            looks={p.looks}
+            online={p.online}
+            stateOf={seatState}
+            feed={p.feed}
+            hiddenFeed={p.groupFeed}
+            timeLeft={timeLeft}
+            {...(observer ? { onPick: pickSheet, picked, pickLabel: "점수판 보기" } : p.onProfile ? { onPick: p.onProfile } : {})}
+            standings={<OnlineStandings view={view} me={observer ? "" : p.me} online={p.online} looks={p.looks} {...(observer ? { selected: picked, onSelect: pickSheet } : {})} />}
+          />
+          {p.banner && <div className="board-banner">{p.banner}</div>}
+          {p.dock && <div className="table-chat board-dock">{p.dock}</div>}
           <div className="board-top">
             <span className="turn-indicator">
               <i />
               {finished ? "경기 종료" : iAmOut ? "기권했어요 · 관전 중" : observer && simultaneous ? `${Math.min(12, view.round)}라운드 · ${recorded}/${activeCount}명 기록` : simultaneous ? (myTurn ? `${view.round}라운드 · 나의 주사위` : `${view.round}라운드 · 다른 사람을 기다리는 중`) : myTurn ? "나의 차례" : `${turnName}의 차례`}
             </span>
             <span>
-              굴림 <b>{p.rolls}</b> / 3{timer && <span className="turn-timer"> · 남은 시간 {timer}</span>}
+              {Math.min(12, view.round || 12)}/12 · 굴림 <b>{p.rolls}</b> / 3{timer && <span className="turn-timer"> · {timer}</span>}
             </span>
           </div>
           {observer && simultaneous ? (
@@ -370,8 +425,17 @@ export function MultiTable(p: {
             </MatchResultPanel>
           )}
         </section>
+        <MobileScoreButton onClick={() => setSheetOpen(true)} rolls={p.rolls} canScore={p.can} yacht={!!p.yachtReady} />
+        {sheetOpen && (
+          <MobileScoreSheet onClose={() => setSheetOpen(false)}>
+            <Segmented label="점수판 보기 방식" className="ui1-sheet-switch" value={sheetView} onChange={setSheetView}
+              options={[{ value: "quick", label: observer ? (simultaneous ? "플레이어별" : "현재 차례") : "내 점수" }, { value: "table", label: "전체 점수표" }]} />
+            {sheetView === "quick"
+              ? <MobileQuickScore cards={game.cards} dice={game.dice} rolls={p.rolls} current={pickedIndex >= 0 ? pickedIndex : turnIndex} labels={labels} canScore={p.can} onScore={(c) => { p.onScore(c); setSheetOpen(false); }} />
+              : sheet({ focused: false })}
+          </MobileScoreSheet>
+        )}
         {p.error}
-        <OnlineStandings view={view} me={p.me} online={p.online} looks={p.looks} final={finished} {...(observer ? { selected: picked, onSelect: (id: string) => setPicked((cur) => (cur === id ? null : id)) } : {})} />
       </div>
       <div className="multi-scores online-multi-scores">
         {players.length > 8 && (
@@ -384,20 +448,7 @@ export function MultiTable(p: {
             </button>
           </div>
         )}
-        <MultiScoreboard
-          state={pickedIndex >= 0 ? { ...game, player: pickedIndex } : game}
-          labels={labels}
-          compact
-          focused={pickedIndex >= 0 || (players.length > 8 && !all)}
-          pinned={meIndex}
-          select={p.can ? p.onSelectScore : undefined}
-          selected={p.can ? p.selectedScore : null}
-          onConfirm={() => {
-            if (p.selectedScore) p.onScore(p.selectedScore);
-            p.onSelectScore(null);
-          }}
-          onClear={() => p.onSelectScore(null)}
-        />
+        {sheet()}
       </div>
     </div>
   );

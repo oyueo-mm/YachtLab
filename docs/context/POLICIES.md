@@ -116,5 +116,10 @@
 | | | D-570~D-579 | AI-MULTI-1 |
 | | | D-580~D-589 | DEVOPS-3 |
 | | | D-590~D-594 | BUG-INVITE-UI |
+| | | D-600~D-604 | BUG-OFFLINE-PROGRESS |
+| | | D-605~D-609 | ANALYTICS-1 |
+| | | D-610~D-619 | ANALYTICS-2 |
+| | | D-620~D-629 | ADMIN-5 |
+| | | D-630~D-639 | ADMIN-6·ADMIN-7 |
 
 이미 범위 밖 번호로 PR을 낸 경우, main과 충돌하면 자기 트랙 범위로 옮긴다. 비밀 정보가 필요한 결정은 공개 요약만 남긴다(D-098).
