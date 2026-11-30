@@ -422,6 +422,11 @@
     }
     &.online-game {
       --pt-tray-min: var(--pt-tray-online, 120px);
+      /* the chat/emote bar hangs under the seat chips at the board's top: keep the dice clear of it */
+      & > .game-left > .game-board > :is(.physical-dice, .dice-row, .dice-themed),
+      & > .game-left > .game-board > .dice-themed > .dice-row {
+        margin-top: var(--pt-feed-gap, 48px); /* the band emotes and chat bubbles hang in: 44px + 8 for a 30px emote */
+      }
     }
 
     /* ---- 3. everything else follows the board ---- */
@@ -526,6 +531,7 @@
   :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid {
     --pt-tray-min: 96px;
     --pt-tray-online: 80px;
+    --pt-feed-gap: 12px;
   }
 }
 
