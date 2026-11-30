@@ -1,0 +1,82 @@
+#!/usr/bin/env node
+/**
+ * Merge queue helper for agents and the scheduled report (DEVOPS-5, D-671~D-674).
+ *
+ *   report [--stale-min N]   every open PR: ready / waiting / blocked with concrete codes, plus PRs that have waited
+ *                            longer than N minutes (default 30) since they became mergeable on their own merits
+ *   enable <pr>              turn on GitHub auto-merge (merge commit) once the PR has no blocker and only
+ *                            self-resolving waits (CI running, branch behind). Needs a current verification record
+ *                            when the risk class asks for one. Nothing is merged by this script itself.
+ *   update-branch <pr>       merge main into the PR branch with the caller's own identity so CI re-runs (a push made
+ *                            with the Actions GITHUB_TOKEN does not start workflows, so the scheduled job never does this)
+ *   guard <pr>               (used by merge-guard.yml) disable auto-merge when the PR no longer meets the rules
+ *
+ * Repository: --repo owner/name, else $GITHUB_REPOSITORY, else oyueo-mm/YachtLab.
+ */
+import { evaluate, SELF_RESOLVING, MERGE_METHOD } from "./merge-readiness.mjs";
+import { ghGet, ghWrite, loadPr } from "./delivery-api.mjs";
+import { execFileSync } from "node:child_process";
+import { appendFileSync } from "node:fs";
+
+/** PRs that were mergeable on their own merits for longer than `staleMin` and still are not merged, with the reason. */
+export function longWaits(results, now = Date.now(), staleMin = 30) {
+  return results
+    .filter((r) => r.since && (now - Date.parse(r.since)) / 60000 >= staleMin)
+    .map((r) => ({ number: r.number, minutes: Math.round((now - Date.parse(r.since)) / 60000), state: r.state, reasons: [...r.blockers, ...r.waiting].map((x) => x.code), autoMerge: r.autoMerge === true }));
+}
+
+export function canEnable(r) {
+  return r.blockers.length === 0 && r.waiting.every((w) => SELF_RESOLVING.has(w.code));
+}
+
+function enableAutoMerge(repo, n) {
+  try { ghWrite("PUT", `repos/${repo}/pulls/${n}/ccr/auto_merge`, { merge_method: MERGE_METHOD }); return "rest"; }
+  catch {
+    const id = ghGet(`repos/${repo}/pulls/${n}`).node_id;
+    execFileSync("gh", ["api", "graphql", "-f", `query=mutation($id:ID!){enablePullRequestAutoMerge(input:{pullRequestId:$id,mergeMethod:MERGE}){clientMutationId}}`, "-f", `id=${id}`], { encoding: "utf8" });
+    return "graphql";
+  }
+}
+
+function disableAutoMerge(repo, n) {
+  const id = ghGet(`repos/${repo}/pulls/${n}`).node_id;
+  execFileSync("gh", ["api", "graphql", "-f", `query=mutation($id:ID!){disablePullRequestAutoMerge(input:{pullRequestId:$id}){clientMutationId}}`, "-f", `id=${id}`], { encoding: "utf8" });
+}
+
+const args = process.argv.slice(2);
+const cmd = args[0];
+const repo = args.includes("--repo") ? args[args.indexOf("--repo") + 1] : process.env.GITHUB_REPOSITORY ?? "oyueo-mm/YachtLab";
+const num = Number(args.find((a, i) => i > 0 && /^\d+$/.test(a) && args[i - 1] !== "--stale-min"));
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  if (cmd === "report") {
+    const staleMin = args.includes("--stale-min") ? Number(args[args.indexOf("--stale-min") + 1]) : 30;
+    const open = ghGet(`repos/${repo}/pulls?state=open`, { maxPages: 2 });
+    const results = [];
+    for (const p of open) { const r = evaluate(await loadPr(repo, p.number)); r.autoMerge = p.auto_merge != null; r.title = p.title; results.push(r); }
+    const lines = ["### 병합 대기 점검 (DEVOPS-5)", "", "| PR | 상태 | 위험도 | 사유 | 자동 병합 | Worker 수동 |", "|---|---|---|---|---|---|"];
+    for (const r of results) lines.push(`| #${r.number} ${String(r.title).slice(0, 48).replace(/\|/g, "/")} | ${r.state} | ${r.risk} | ${[...r.blockers, ...r.waiting].map((x) => x.code).join(", ") || "—"} | ${r.autoMerge ? "켜짐" : "—"} | ${r.manualWorkerRelease ? "필요" : "—"} |`);
+    const guarded = results.filter((r) => r.manualWorkerRelease && r.state !== "blocked");
+    if (guarded.length) lines.push("", `**보호 입력 PR(병합 뒤 수동 Worker 승인 필요): ${guarded.map((r) => "#" + r.number).join(", ")}.** 병합하면 승인 전까지 이후의 Worker 변경 자동 배포가 모두 멈춘다. 병합 직후 Pages 반영을 확인하고 곧바로 수동 배포 승인을 요청한다(여러 개면 한 번에 묶어 승인, D-676).`);
+    const stale = longWaits(results, Date.now(), staleMin);
+    lines.push("", stale.length ? `**${staleMin}분 넘게 대기:** ${stale.map((s) => `#${s.number} (${s.minutes}분, ${s.reasons.join("/") || "병합 가능"})`).join(", ")}` : `${staleMin}분 넘게 병합 가능한 채 대기한 PR 없음`);
+    console.log(lines.join("\n"));
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
+    for (const s of stale) console.log(`::warning::PR #${s.number} ${s.minutes}분째 병합 대기(${s.reasons.join(", ") || "병합 가능"})`);
+  } else if (cmd === "enable" && num) {
+    const r = evaluate(await loadPr(repo, num));
+    if (!canEnable(r)) { console.error(`#${num} not eligible: ${[...r.blockers, ...r.waiting].map((x) => `${x.code}(${x.text})`).join("; ")}`); process.exit(1); }
+    console.log(`#${num} auto-merge on via ${enableAutoMerge(repo, num)} (risk=${r.risk}, head=${r.head.slice(0, 7)}, waiting=${r.waiting.map((w) => w.code).join(",") || "none"})`);
+  } else if (cmd === "update-branch" && num) {
+    const pr = ghGet(`repos/${repo}/pulls/${num}`);
+    ghWrite("PUT", `repos/${repo}/pulls/${num}/update-branch`, { expected_head_sha: pr.head.sha });
+    console.log(`#${num} branch update requested from ${pr.head.sha.slice(0, 7)}; CI starts on the new head`);
+  } else if (cmd === "guard" && num) {
+    const pr = ghGet(`repos/${repo}/pulls/${num}`);
+    if (!pr.auto_merge) { console.log(`#${num}: auto-merge is off, nothing to guard`); process.exit(0); }
+    const r = evaluate(await loadPr(repo, num));
+    if (canEnable(r)) { console.log(`#${num}: still eligible for auto-merge (risk=${r.risk})`); process.exit(0); }
+    disableAutoMerge(repo, num);
+    console.log(`#${num}: auto-merge disabled: ${[...r.blockers, ...r.waiting].map((x) => `${x.code}: ${x.text}`).join("; ")}`);
+  } else { console.error("usage: merge-watch.mjs report [--stale-min N] | enable <pr> | update-branch <pr> | guard <pr> [--repo owner/name]"); process.exit(2); }
+}

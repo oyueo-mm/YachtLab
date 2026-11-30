@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { DEFAULT_LOADOUT, publicLook } from "../../src/economy/live/catalog";
-import { pickOption } from "./helpers";
+import { BEFORE_SEASONS, DURING_CHRISTMAS, fixClock, pickOption } from "./helpers";
 import { drawOdds } from "../../src/economy/live/draw";
 import { formatChance, oddsView } from "../../src/shell/draw/odds-view";
 
@@ -73,6 +73,7 @@ test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드
 });
 
 test("상점: 둘러보기(추천·테마·신상품 레일)와 카테고리 전체 그리드 분리, 검색·가격대·정렬·필터 초기화", async ({ page }) => {
+  await fixClock(page, BEFORE_SEASONS); // no season on sale: the lists below are the launch catalog
   await page.goto("#shop");
   for (const name of ["에디터 추천", "테마 컬렉션", "신상품"]) await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "에디터 추천", exact: true })).toContainText("이용량이나 개인 데이터 없이");
@@ -287,7 +288,21 @@ test("반응형: 320~1920px에서 가로 넘침 없이 상점·인벤토리·뽑
   }
 });
 
+test("크리스마스 기간 한정: 12월 1일(KST)부터 신상품·주사위 목록에 dice.christmas가 나오고, 시즌 전에는 나오지 않는다", async ({ page }) => {
+  await fixClock(page, DURING_CHRISTMAS);
+  await page.goto("#shop");
+  await page.getByRole("tab", { name: /^주사위/ }).click();
+  await expect(page.locator('.shop-grid-full [data-item="dice.christmas"]')).toBeVisible();
+  const before = await page.context().newPage();
+  await fixClock(before, BEFORE_SEASONS);
+  await before.goto("#shop");
+  await before.getByRole("tab", { name: /^주사위/ }).click();
+  await expect(before.locator('.shop-grid-full [data-item="dice.christmas"]')).toHaveCount(0);
+  await before.close();
+});
+
 test("카드 썸네일: 비동기 정지 이미지 공급자(FX-1 loadDiceThumbnail 자리)는 화면 안 카드만 요청하고, 그 전까지 2D 썸네일을 유지한다", async ({ page }) => {
+  await fixClock(page, BEFORE_SEASONS);
   await page.goto("#shop");
   await page.getByRole("tab", { name: /^주사위/ }).click();
   // 2D first; after INT-1 the real FX-1 still provider (src/shell/shop/fx1-stills.ts) may already have replaced it

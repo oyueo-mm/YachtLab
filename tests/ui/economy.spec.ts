@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { DEFAULT_LOADOUT, publicLook } from "../../src/economy/live/catalog";
-import { pickOption } from "./helpers";
+import { BEFORE_SEASONS, fixClock, pickOption } from "./helpers";
 
 /**
  * Shop / inventory / quests / achievements pages. The server is replaced by `page.route` with a small
@@ -109,6 +109,7 @@ test("비회원도 상점을 둘러보고 미리보기하며, 구매를 누를 �
 });
 
 test("상점: 가로 상품 목록·상품군 탭·등급/가격 필터·업적 전용 표시, 상세에서 미리보기 후 확인을 거쳐 구매(요청 ID)", async ({ page }) => {
+  await fixClock(page, BEFORE_SEASONS); // counts the launch catalog: the Christmas season (12-01 KST) adds a card
   const acc = await open(page, "shop");
   await expect(page.getByTestId("coins")).toHaveText("1,500");
   await expect(page.getByRole("tab", { name: "둘러보기" })).toHaveAttribute("aria-selected", "true");

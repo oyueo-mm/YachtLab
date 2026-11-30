@@ -21,6 +21,10 @@
 
 > CONTEXT.md에 쌓여 있던 기능별 진입 안내를 그대로 옮겼다(2026-11-28, NEXT1-CONTEXT). 최신 항목이 위에 있다.
 
+> **영리 전환(1인 개인사업자) 법률·행정 조사(LEGAL-2, 2026-11-30)** → [LEGAL-2-COMMERCIAL](../legal/LEGAL-2-COMMERCIAL.md). 사업자등록·제작업 등록·등급분류·통신판매업·광고/결제·세무·상표, OWNER 직접 처리 목록.
+
+> **출시 법률·운영 정책(LEGAL-1, 2026-11-30)** → [LEGAL-1-REQUIREMENTS](../legal/LEGAL-1-REQUIREMENTS.md) · [정책 초안](../legal/drafts/README.md) (D-555~D-559). 의무·조건부 의무·권장·전문가 확인 구분, 수익화 게이트. 처리방침은 미공개(OWNER 결정 P1~P4 대기).
+
 > **오프라인·게스트 이용 통계(ANALYTICS-2, 2026-11-30, 꺼짐)** → [ANALYTICS-2-PLAY-STATS](../analytics/ANALYTICS-2-PLAY-STATS.md) (D-610~D-620). 기기에서 합계로만 접어 보내는 클라이언트 보고 통계, 식별자 없음, 90일 보관, 활성화는 LEGAL-1·OWNER 승인 후.
 
 > **모바일 공통 레이아웃 기반·가로 모드(MOBILE-LAND, 2026-11-29)** → [MOBILE-LAYOUT](../ui/MOBILE-LAYOUT.md) (D-249~D-251). 브레이크포인트·안전 여백·높이 토큰, 회전 시 다시 마운트 금지.
@@ -34,6 +38,8 @@
 
 > **제품 방향·백로그·병렬 트랙·아이디어 보관(2026-11-28)** → [PRODUCT-PLAN](./PRODUCT-PLAN.md) · [PRODUCT-BACKLOG](./PRODUCT-BACKLOG.md) · [PARALLEL-PLAN](./PARALLEL-PLAN.md) · [IDEAS](./IDEAS.md). 게임 UI/UX 품질(UI-1): [UI-1 기록](./UI-1-GAME-UX-2026-11-28.md) (D-129, 임시).
 >
+> **독립 도메인·호스팅 이전(DOMAIN-1·INFRA-1, 2026-11-30, 조사·설계)** → [DOMAIN-INFRA-1](../operations/DOMAIN-INFRA-1.md) (D-550~D-554), 브랜드 비교 [BRAND-1](../operations/BRAND-1.md). 추천 yachtlab.app + Cloudflare Workers 정적 자산, 구매·이전은 OWNER 승인 대기.
+
 > **온라인 요트다이스 제품 개편** → [브랜드, 메뉴, 검색 및 배포 인수인계](./ONLINE-YACHT-PRODUCT.md).
 >
 > **주사위 재질·움직임 반응·사운드·미리보기 인터페이스(FX-1, 2026-11-28)**: 재질 11종(렌더러와 충돌음 공용 표), 둥근 모서리·음각 눈·반사, Lv.2 움직임 반응 발광, 라운드로빈 충돌음, 보드 Lv.1 재질, 재질 단계(저사양), 상점·경기 공용 `FxPreview` → [FX1-DICE-BOARD-SOUND](./FX1-DICE-BOARD-SOUND-2026-11-28.md), [UI-2 연동](./FX1-PREVIEW-INTEGRATION.md) (D-134~D-137 (임시 번호, INT-1 통합 시 최종 번호 부여)).
@@ -54,6 +60,7 @@
 > **AI 승률 연구(Win DP v5, 정확 PMF·정확 2인 종반)** → [V5-APEX-RESEARCH](./V5-APEX-RESEARCH.md) (연구 브랜치, 기본 AI 불변, D-V5-1). 확증: v5-R vs Win DP v2 **50.626%**(100k, 99% CI 50.372–50.879), vs v3 50.479%, vs DP Expert 51.223%.
 > **AI 승률 연구(Win DP v6, 정책군 롤아웃·전 구간 BR·WASM)** → [V6-APEX-RESEARCH](./V6-APEX-RESEARCH.md) (연구 브랜치, 기본 AI 불변, D-V6-1). **v6-P가 v5-R과의 직접 대결에서 50.131%(9511, 10만 경기)·50.209%(9512 재현)로 작지만 유의하게 우위**(공통 상대 v2 이득은 미확정). 실행 최적화: WASM PMF 생성기(TS와 비트 동일, 브라우저 워커 8.1 s), 로더 RSS 677→379 MB, Float32 결정 손실 0.
 > **AI 승률 연구(Win DP v7, 상대 반응 정지가치)** → [V7-APEX-RESEARCH](./V7-APEX-RESEARCH.md) (연구 브랜치, 기본 AI 불변, D-V7-1). v7-I1RO vs v6-P: 9531 50.091%(Holm 미달)·재현 9541 50.136%(유의).
+> **다인전(3·4인) AI 연구** → [AI-MULTI-1](./AI-MULTI-1.md) (연구 브랜치, 제품 AI 불변, D-570~573).
 > **AI 연구 현황(2026-11-26): 잠정 종료** — 매우 어려움 v4-D 유지, v5-R·I2RO1 교체 보류(D-V7-6). 최종 후보 I2RO1은 v4-D 대비 확증(50.55%), v5-R과는 대국상 동등. → [V7-APEX-RESEARCH](./V7-APEX-RESEARCH.md) §9–11, [V7-PRODUCT-HANDOFF](./V7-PRODUCT-HANDOFF.md).
 > **AI 제품 통합(v5-R·WASM 은행·분석 API v6)** → [V6-INTEGRATION-HANDOFF](./V6-INTEGRATION-HANDOFF.md).
 >

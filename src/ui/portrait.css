@@ -276,7 +276,7 @@
     }
     & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard).scoreboard.scoreboard.scoreboard.scoreboard {
       /* rows share the height: 32px on 568px phones, 40px from ~800px of content height */
-      --split-row: clamp(32px, calc(var(--content-height, 100dvh) * 0.05), 40px);
+      --split-row: clamp(30px, calc(var(--content-height, 100dvh) * 0.043), 38px);
       --pt-col: 42px;
       margin: 0;
       border-radius: 14px;
@@ -440,31 +440,40 @@
     & > .game-left > :is(.score-summary:not(.solo-summary), .multi-player-strip, .mobile-score-button) {
       display: none;
     }
-    /* The first-game guide (ONBOARDING, first real game only) floats just above the roll button, in the
-       tray's empty band under the dice, so it is on the first screen and its coming and going never moves
-       the board or the roll button. It does not take taps (the dice under it stay tappable).
-       1인·로컬 render it inside .roll-area; AI 대전 renders it after the board, so it is placed from the grid's
-       bottom: tools 40 + 2 margin, gap 6, board padding 10, roll-area 124 + 4 margin, + 6 above the button. */
-    position: relative;
-    & > .game-left > .first-turn-guide,
+    /* P1 (owner feedback): nothing the screen already says is repeated in the board: the turn label, round and
+       roll count (the roll button says "N회 남음", the sheet column marks the turn), the "pick a cell" line and the AI
+       action caption is gone (the combo strip is a score effect, "생각 중" and the model-prep line with its cancel button are
+       loading cues: they stay), so the tray and the kept-dice slots get the height. */
+    & > .game-left > .game-board > .board-top {
+      display: none;
+    }
+    & > .game-left > .game-board > .roll-area > p:not(.first-turn-guide, .kbd-pick, .online-turn-line) {
+      display: none;
+    }
+    & > .game-left > .game-board > .ai-action-status:not(:has(button)) {
+      display: none;
+    }
+    /* The first-game guide (ONBOARDING, first game only) has its own band on top of the tray for the whole first
+       game, so it never covers the dice or the kept-dice slots and nothing moves when it comes and goes. */
+    & > .game-left > .game-board.first-game > :is(.physical-dice, .dice-row, .dice-themed),
+    & > .game-left > .game-board.first-game > .dice-themed > .dice-row {
+      margin-top: 36px;
+    }
     & > .game-left > .game-board > .roll-area > .first-turn-guide {
       position: absolute;
-      left: 22px;
-      right: 22px;
-      bottom: 192px;
+      top: 8px;
+      left: 14px;
+      right: 14px;
       z-index: 4;
       max-width: none;
       margin: 0;
-      padding: 5px 10px;
+      padding: 0;
+      background: none;
+      color: rgb(255 255 255 / 78%);
       font-size: 12px;
       line-height: 1.3;
       text-align: center;
       pointer-events: none;
-    }
-    & > .game-left > .game-board > .roll-area > .first-turn-guide {
-      left: 12px;
-      right: 12px;
-      bottom: 144px; /* from the board: padding 10 + roll-area 124 + 4 margin, + 6 */
     }
   }
 
@@ -475,7 +484,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      min-height: 36px;
+      min-height: 30px;
       margin: 0;
       padding: 0 2px;
       border: 0;
@@ -578,5 +587,15 @@
     & :is(.game-grid > .scoreboard:not(.multi-scoreboard), .multi-scores > .scoreboard[data-players="2"]) tbody th .category-help {
       display: none;
     }
+  }
+}
+
+/* 주사위 크게 layout: the guide sits in the roll area for every game type now; a fixed two-line box keeps the quick
+   picks below it from moving when its text changes between rolls. */
+@media (max-width: 760px) and (orientation: portrait) {
+  :root:root[data-portrait-layout="dice"] .app-shell.shell-game .game-board > .roll-area > .first-turn-guide {
+    box-sizing: border-box;
+    height: 56px;
+    overflow: hidden;
   }
 }
