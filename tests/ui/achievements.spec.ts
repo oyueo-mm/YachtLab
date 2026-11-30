@@ -128,12 +128,12 @@ for (const vp of [{ w: 320, h: 568 }, { w: 390, h: 844 }, { w: 844, h: 390 }, { 
 test("업적 140개: 새 8분류·숨김 유지·기기 기록 표시와 보상 안내", async ({ page }) => {
   await open(page);
   const panel = page.getByRole("tabpanel", { name: "업적" });
-  await expect(panel.getByText("이 기기 기록으로만 보여 줘요(보상 없음)")).toBeVisible();
+  await expect(panel.getByText("난이도별 AI 승리는 기기 기록으로 보여 줘요(보상 없음", { exact: false })).toBeVisible();
   await expect(panel.getByText(`달성 ${EARNED.length} / 140`)).toBeVisible();
   const chips = panel.getByRole("group", { name: "업적 카테고리" }).getByRole("button");
   await expect(chips).toHaveText([/^전체/, /^누적 플레이/, /^AI 도전/, /^전략·실력/, /^주사위·행운/, /^온라인·친선/, /^수집·강화/, /^꾸준한 활동/, /^숨김/]);
   await chips.filter({ hasText: "AI 도전" }).click();
-  await expect(panel.locator('.ach-card[data-verify="device"]').first()).toContainText("이 기기 기록");
+  await expect(panel.locator('.ach-card[data-verify="device"]').first()).toContainText("기기 기록");
   await chips.filter({ hasText: "숨김" }).click();
   await expect(panel.locator('.ach-card[data-state="locked"]')).toHaveCount(9); // 10 hidden, x.300 earned
 });

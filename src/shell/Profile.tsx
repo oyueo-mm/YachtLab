@@ -4,6 +4,7 @@ import { ChevronLeft, LogIn, LogOut, Pencil, Settings, ShieldCheck, SlidersHoriz
 import { openSettings } from "./settings-open";
 import { validateNickname } from "../identity/nickname";
 import { computeStats, type MatchRecord } from "../identity/records";
+import { mergeAccountRecords, pendingCount } from "../identity/account-records";
 import { guest, importedIds, localRecords, markImported } from "../identity/local";
 import { deleteAccount, importRecords, me, serverRecords, session, setNickname as saveRemoteNickname, signInAvailable, signOut, startSignIn, type Profile as AccountProfile } from "../identity/account-client";
 import { saveName } from "../online/client";
@@ -80,7 +81,10 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
   const localName = useNickname();
   const nickname = account?.nickname ?? localName;
   const shownName = nickname || "이름 없음";
-  const records = signedIn && remote ? remote : local;
+  // BUG-OFFLINE-PROGRESS (D-600): the account list plus this account's device games the server has not listed yet.
+  const owner = signedIn ? session()?.split(".")[1] ?? null : null;
+  const records = useMemo(() => mergeAccountRecords(signedIn ? remote : null, local, owner), [signedIn, remote, local, owner]);
+  const unsynced = signedIn ? pendingCount(remote, records) : 0;
   const stats = useMemo(() => computeStats(records), [records]);
   const firstPlay = signedIn && account ? account.createdAt : Math.min(g.createdAt, ...local.map((r) => r.startedAt));
   // Device records not yet in the account list (legacy replays are matched against both).
@@ -187,7 +191,7 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
 
 
       {!accountSettings && <div className="profile-grid">
-        <VersusSummary stats={stats} records={records} server={signedIn && !!remote} />
+        <VersusSummary stats={stats} records={records} server={signedIn && !!remote} pending={unsynced} />
         <RecentMatches records={records} solo={solo} server={server} signedIn={signedIn} recovery={recovery} />
         <SoloRecordsSection server={server} />
         <EquippedLooks look={snapshot?.look ?? GUEST_LOOK} signedIn={signedIn} />
