@@ -16,6 +16,7 @@
  * Usage: node scripts/ci/shard-plan.mjs <index 1..N> <N>   → prints the shard's files, one per line (may be empty)
  *        node scripts/ci/shard-plan.mjs --check <N>         → exits 1 unless the shards partition all spec files
  *        node scripts/ci/shard-plan.mjs --refresh <log...>  → rewrites the timings from Playwright list-reporter logs
+ *          (logs of runs sharded by this planner, where each file runs whole in one shard; median per file)
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
