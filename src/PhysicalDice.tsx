@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import { arrayMove } from "@dnd-kit/sortable";
 import type { Game } from "./engine";
 import { beginDiceMotion, isDiceBusy, takeThrowDirection } from "./dice-motion";
-import { playSfx } from "./sound";
+import { createThrowHitGate, playSfx } from "./sound";
 import { surfaceAt } from "./play/surface";
 import { emitFx } from "./fx-bus";
 import { getScoreFx, useScoreFx } from "./score-fx";
@@ -426,9 +426,8 @@ export function PhysicalDice({
     const rollAccent = colors?.fxLevel === 3 && !reducedEffects ? mod.landSoundOf(colors.fx) : null;
     if (rollAccent && fxBudget() > 0) sound("diceFxRoll", { land: rollAccent, delay: 0.03, intensity: 0.8 });
     const surface = surfaceAt(root.current);
-    let lastHit = -Infinity,
-      hits = 0,
-      firstFrameAt = 0;
+    const admitHit = createThrowHitGate();
+    let firstFrameAt = 0;
     const cancel = t.play(result, {
       rate,
       rateAt,
@@ -438,10 +437,7 @@ export function PhysicalDice({
       onRoll: (level) => sound("roll", { material, surface, intensity: level, pan: 0 }),
       onImpact: ({ strength, kind, x }) => {
         // Sound follows the rendered collision: louder and heavier for harder hits, dice knock drier.
-        const now = performance.now();
-        if (hits >= 16 || (now - lastHit < 40 && strength < 6)) return;
-        lastHit = now;
-        hits++;
+        if (!admitHit(performance.now(), strength)) return;
         const intensity = Math.min(1, 0.1 + strength / 9) * (kind === "wall" ? 0.65 : 1);
         sound(kind === "die" ? "clack" : "impact", { material, surface: kind === "floor" ? surface : undefined, intensity, pan: (x - 0.5) * 1.2 });
       },

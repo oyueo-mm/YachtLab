@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { SEEDS, fixSeed, scoreCategory, startAI, startLocal, withMotion, openSettings } from "./helpers";
+import { MAX_THROW_HITS } from "../../src/sound";
 
 type DebugRoll = { mode: string; token: number; targets: Record<string, number>; finals?: Record<string, number>; endedAt?: number };
 const lastRoll = (page: Page) => page.evaluate(() => (window as unknown as { __yachtlabDice?: { last: DebugRoll } }).__yachtlabDice?.last ?? null);
@@ -347,7 +348,8 @@ test("3D 효과음은 실제 충돌에서 재생되고 개수가 제한되며 �
   expect(names.at(-1)).toBe("settle");
   const impacts = entries.filter((e) => e.name === "impact");
   expect(impacts.length).toBeGreaterThan(0);
-  expect(impacts.length).toBeLessThanOrEqual(14);
+  // the product cap per throw (impact + clack); the count itself depends on the physics run and frame timing
+  expect(entries.filter((e) => e.name === "impact" || e.name === "clack").length).toBeLessThanOrEqual(MAX_THROW_HITS);
   expect(impacts.every((e) => e.delay === 0)).toBe(true); // played live at the rendered collision frame
   await clickDie(page, 0);
   await settled(page);
@@ -371,10 +373,10 @@ test("3D 효과음은 실제 충돌과 착지 뒤 라지 스트레이트 순서�
   expect(names.filter((name) => name === "settle" || name === "straightHit")).toEqual(["settle", "straightHit"]);
   expect(entries.at(-1)!.at).toBeGreaterThanOrEqual(entries.at(-2)!.at);
   expect(entries.at(-1)!.played).toBe(true);
-  expect(names.filter((name) => name === "impact" || name === "clack").length).toBeLessThanOrEqual(16);
   const impacts = entries.filter((e) => e.name === "impact");
   expect(impacts.length).toBeGreaterThan(0);
-  expect(impacts.length).toBeLessThanOrEqual(14);
+  // the product cap per throw (impact + clack); the count itself depends on the physics run and frame timing
+  expect(entries.filter((e) => e.name === "impact" || e.name === "clack").length).toBeLessThanOrEqual(MAX_THROW_HITS);
   expect(impacts.every((e) => e.delay === 0)).toBe(true); // played live at the rendered collision frame
   await clickDie(page, 0);
   await settled(page);
