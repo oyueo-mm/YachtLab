@@ -4,14 +4,15 @@
   "goal": "족보 자동 연출 확장: 풀 하우스(3단계)·스몰 스트레이트(2단계) 추가, 요트(5)·라지(4)와 함께 한 선택기로(OWNER SPECTATE-2 및 FX-2 지시의 FX-2)",
   "cycle": "NEXT-3",
   "track": "FX-2",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Fix dice vanishing and weak bounces",
   "branch": "claude/project-thread-imdf13",
   "prs": [
-    256
+    256,
+    265
   ],
-  "head": null,
-  "last_success_step": "#256 병합, 관전 확인(검증 스레드 main 9c6a9a3), 검증 Medium(1:1 기록 연출 중 굴림의 점수판) 수정·재현 시험 통과",
+  "head": "da499df",
+  "last_success_step": "#256·#265 독립 검증(관전 포함)·CI 통과·main 병합(11-30 06:38Z). 실기기는 미검증",
   "tests": [
     {
       "name": "tests/combo-moments.test.ts (7,776가지 눈 × 엔진 점수 일치, 우선순위, 기록 칸 제외, 서명)",
@@ -37,12 +38,7 @@
   "depends_on": [
     "DICE-SOUND-CAP"
   ],
-  "remaining": [
-    "후속 PR CI",
-    "UI 독립 검증",
-    "병합",
-    "실기기 — 미검증"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "네 족보를 한 선택기(ComboMoments)로: 가장 높은 열린 족보 하나만, 라지가 스몰보다 우선, 라지 기록 시 스몰",
@@ -82,11 +78,12 @@
   ],
   "approvals": [],
   "next_steps": [
-    "후속 PR → CI → UI 검증 스레드 → 병합 스레드 → done"
+    "실기기 체감·소리는 미검증(실기기 점검 때)",
+    "굴림·기록이 한 화면 갱신에 겹칠 때의 연출 누락은 FX-2-SYNC에서"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T06:12:36Z"
+  "updated_at": "2026-11-30T07:12:13Z"
 }

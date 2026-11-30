@@ -32,7 +32,7 @@ import { useGameSounds, useThrowGesture } from "../game-feel";
 import { useDiceBusy } from "../useDiceBusy";
 import { announceScore, clearScoreFx, useMomentOwner } from "../score-fx";
 import { toggleHoldOrder } from "../hold-order";
-import { useYachtReady } from "../yacht-moment";
+import { useYachtReady, type ThrowAt } from "../yacht-moment";
 import { BonusChip, QuickPicks } from "../QuickPicks";
 import { playSfx } from "../sound";
 import { useSettings } from "../settings";
@@ -123,6 +123,9 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
   const [milestones, setMilestones] = useState({ best: false, comeback: false });
   const wasBehind = useRef(false);
   const [rollEvent, setRollEvent] = useState(0);
+  /** The latest throw as its event described it (faces, roll number, the roller's sheet before it). */
+  const [throwAt, setThrowAt] = useState<ThrowAt | null>(null);
+  const rollCount = useRef(0);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [showGuide, setShowGuide] = useState(() => !hasRecordedFirstScore());
@@ -217,6 +220,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
         if (!live) setSyncKey((n) => n + 1);
         let rolled = false;
         let kept: number[] | null = null;
+        let lastRoll: Extract<OnlineEvent, { type: "diceRolled" }> | null = null;
         if (live && prev) {
           for (const e of next.events) {
             if (e.seq < prev.version) continue;
@@ -229,6 +233,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
             if (e.type === "diceRolled" && mine) {
               rolled = true;
               kept = e.kept;
+              lastRoll = e;
             } else if (e.type === "categoryScored" && ((e.category === "yacht" && e.points === 50) || (e.category === "large" && e.points > 0)) && looksRef.current[e.playerId]?.fxLv && (looksRef.current[e.playerId]?.fxLv ?? 1) >= 2 && looksRef.current[e.playerId]?.fx !== "fx.none") {
               // Lv.2 special effects also play on that player's yacht (every screen, once per event).
               const lk = looksRef.current[e.playerId];
@@ -271,7 +276,16 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
         setView(next);
         const remainingMs = next.mode === "simultaneous" ? next.roundRemainingMs : next.turn?.remainingMs;
         setDeadline(remainingMs != null ? Date.now() + remainingMs : null);
-        if (rolled) setRollEvent((n) => n + 1);
+        if (rolled && lastRoll) {
+          // This view may already hold what came after the throw (its record, the next turn): the moment of
+          // the throw is judged on the roller's sheet without the rows recorded after it.
+          const roll = lastRoll;
+          const card = { ...(next.players.find((p) => p.playerId === roll.playerId)?.card ?? {}) };
+          for (const e of next.events) if (e.seq > roll.seq && e.type === "categoryScored" && e.playerId === roll.playerId) delete card[e.category];
+          const event = ++rollCount.current;
+          setThrowAt({ event, at: performance.now(), dice: roll.dice, rolls: roll.roll, card });
+          setRollEvent(event);
+        }
       },
       onHold(hold) {
         const view = viewRef.current;
@@ -799,6 +813,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
           keep={keep}
           rolls={rolls}
           rollEvent={rollEvent}
+          throwAt={throwAt}
           can={can}
           canRoll={canRoll}
           remaining={remaining}
@@ -892,7 +907,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
               </span>
             </div>
             {/* The dice show the theme of the player whose turn it is — the same on both screens. */}
-            <DiceArea state={game} card={players[turnIndex]?.card} colors={diceLookOf(looks[diceOwner], diceOwner === me?.playerId || settings.opponentFx)} material={diceMaterialOf(looks[diceOwner])} interactive={can && rolls > 0 && rolls < 3} animate rollEvent={rollEvent} onToggle={toggle} holdOrder={rolls > 0 ? keep : []} />
+            <DiceArea state={game} card={players[turnIndex]?.card} throwAt={throwAt} colors={diceLookOf(looks[diceOwner], diceOwner === me?.playerId || settings.opponentFx)} material={diceMaterialOf(looks[diceOwner])} interactive={can && rolls > 0 && rolls < 3} animate rollEvent={rollEvent} onToggle={toggle} holdOrder={rolls > 0 ? keep : []} />
             {watching ? (
               <div className="roll-area">
                 {/* SPECTATE-2: the roll button's place shows whose turn it is — nothing to press. */}

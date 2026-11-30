@@ -163,11 +163,40 @@ test.describe("온라인", () => {
   test.afterAll(async () => {
     await server?.close();
   });
-  async function seat(browser: Browser, code: string): Promise<Page> {
+  async function seat(browser: Browser, code: string, holdable = false): Promise<Page> {
     const ctx = await browser.newContext({ storageState: returningVisitorState(), viewport: { width: 1366, height: 900 }, baseURL: ORIGIN + "/YachtLab/", reducedMotion: "no-preference" });
     contexts.push(ctx);
     const page = await ctx.newPage();
     await watchMoments(page);
+    // A slow screen in a bottle: while __holdWs is on, socket messages wait and are then delivered together in
+    // one task (as when the main thread is busy, e.g. building the 3D table, and both arrive before a frame).
+    if (holdable)
+      await page.addInitScript(() => {
+        const w = window as unknown as { __holdWs: boolean; __heldWs: string[]; __heldRun: (() => void)[]; __releaseWs: () => void };
+        w.__holdWs = false;
+        w.__heldWs = [];
+        w.__heldRun = [];
+        w.__releaseWs = () => {
+          w.__holdWs = false;
+          w.__heldWs = [];
+          for (const run of w.__heldRun.splice(0)) run();
+        };
+        const desc = Object.getOwnPropertyDescriptor(WebSocket.prototype, "onmessage")!;
+        Object.defineProperty(WebSocket.prototype, "onmessage", {
+          configurable: true,
+          get() {
+            return desc.get!.call(this);
+          },
+          set(fn: ((e: MessageEvent) => void) | null) {
+            const ws = this as WebSocket;
+            desc.set!.call(ws, fn && ((e: MessageEvent) => {
+              if (!w.__holdWs) return fn.call(ws, e);
+              w.__heldWs.push(String(e.data));
+              w.__heldRun.push(() => fn.call(ws, e));
+            }));
+          },
+        });
+      });
     await page.goto(`?online-server=${encodeURIComponent(server.url)}&room=${code}#online`);
     await nick(page, "손님");
     await page.getByRole("button", { name: "입장하기" }).click();
@@ -266,5 +295,49 @@ test.describe("온라인", () => {
     nextDice.push(2, 2, 2, 6, 6);
     await landing(page, async () => expect((await host.cmd({ type: "roll", keep: [] })).ok).toBe(true));
     await expect.poll(async () => (await combos(page)).map((c) => c.sig), { message: "the opponent's full row is open" }).toEqual(["full:26"]);
+  });
+  test("상대의 굴림과 기록이 한 화면 갱신에 함께 도착해도(3D 테이블을 띄우는 중인 느린 화면) 그 굴림의 연출은 상대의 기록 전 점수판 기준으로 한 번", async ({ browser }, info) => {
+    test.skip(info.project.name === "mobile", "소켓 상대 + PC 3D 화면 한 개");
+    test.setTimeout(90_000);
+    const created = await api(server.url, "/api/rooms", { name: "상대" });
+    const code = created.body.code as string;
+    const host = new Client(server.url, code);
+    await host.hello(created.body.token);
+    const page = await seat(browser, code, true);
+    await expect(page.getByRole("list", { name: "참가자" })).toContainText("손님");
+    expect((await host.cmd({ type: "start" })).ok).toBe(true);
+    await expect(page.locator(".game-board")).toBeVisible();
+    await page.waitForFunction(() => !!(window as unknown as { __yachtlabDice?: { table?: unknown } }).__yachtlabDice?.table, null, { timeout: 15_000 });
+    await expect.poll(() => host.view?.turn?.playerId ?? "", { timeout: 15_000 }).not.toBe("");
+    if (host.view!.turn!.playerId === host.view!.you!.playerId) {
+      nextDice.push(1, 1, 2, 4, 6);
+      await landing(page, async () => {
+        expect((await host.cmd({ type: "roll", keep: [] })).ok).toBe(true);
+        expect((await host.cmd({ type: "score", category: "aces" })).ok).toBe(true);
+      });
+      await page.waitForTimeout(1600);
+    }
+    // my full house is recorded: on my sheet the row is closed, on the opponent's it is open
+    const roll = page.locator(".roll-button");
+    await expect(roll).toBeEnabled({ timeout: 15_000 });
+    nextDice.push(4, 4, 4, 1, 1);
+    await landing(page, () => roll.click());
+    await page.waitForTimeout(1600);
+    await scoreCategory(page, "full");
+    await expect.poll(() => host.view?.turn?.playerId, { timeout: 15_000 }).toBe(host.view!.you!.playerId);
+    await page.waitForTimeout(1800);
+    await clearLogs(page);
+    // the opponent rolls a full house and records it at once; my screen takes both updates in one task
+    await page.evaluate(() => ((window as unknown as { __holdWs: boolean }).__holdWs = true));
+    nextDice.push(2, 2, 2, 5, 5);
+    expect((await host.cmd({ type: "roll", keep: [] })).ok).toBe(true);
+    expect((await host.cmd({ type: "score", category: "full" })).ok).toBe(true);
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __heldWs: string[] }).__heldWs.filter((m) => m.includes("categoryScored")).length)).toBeGreaterThan(0);
+    await page.evaluate(() => (window as unknown as { __releaseWs: () => void }).__releaseWs());
+    // the table is already back at roll 0 with the record's faces (no throw to draw): the moment still plays once
+    await expect.poll(async () => (await combos(page)).map((c) => c.sig), { message: "the opponent's throw, on the opponent's sheet before its record" }).toEqual(["full:25"]);
+    await page.waitForTimeout(1500);
+    expect((await combos(page)).map((c) => c.sig)).toEqual(["full:25"]);
+    expect((await fxTypes(page)).filter((t) => t === "full")).toHaveLength(1);
   });
 });
