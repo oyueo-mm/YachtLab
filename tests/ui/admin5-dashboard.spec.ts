@@ -99,3 +99,24 @@ test("admin5: folded card stays folded and shows a one-line summary", async ({ p
   await reload(page);
   await expect(page.getByRole("button", { name: "서버 사용량" })).toHaveAttribute("aria-expanded", "false");
 });
+
+test("admin5: UTC match counters use a same-length UTC window between 00:00 and 09:00 KST", async ({ page }) => {
+  // 2026-11-30 18:00Z = 2026-12-01 03:00 KST: KST today is one day ahead of the last UTC counter day
+  await page.clock.setFixedTime(new Date("2026-11-30T18:00:00Z"));
+  await mock(page);
+  await page.route(SERVER + "/api/admin/overview*", (route) => {
+    const days: DayCounters[] = Array.from({ length: 16 }, (_, i) => ({ day: new Date(Date.parse("2026-11-30") - (15 - i) * 86_400_000).toISOString().slice(0, 10), "finished.random.completed": 2 }));
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ activity: { timezone: "Asia/Seoul", since: "2026-11-01", indexedMembers: 1, days: [] }, live: null, usage: null, matches: matchStats(days), matching: matchingStats(days, { waiting: 0 }), hubNow: { waiting: 0 } }) });
+  });
+  await page.goto(SERVER + "/admin/");
+  await page.getByRole("button", { name: "관리자 세션 시작" }).click();
+  await expect(page.getByRole("heading", { name: "서비스 개요" })).toBeVisible();
+  await page.getByRole("radio", { name: "7일" }).click();
+  // 7 UTC days x 2 games, compared with the 7 UTC days before
+  const tile = page.locator(".ui-stat-primary", { hasText: "종료 경기" });
+  await expect(tile).toContainText("14");
+  await expect(tile).toContainText("이전 기간 대비");
+  await page.getByRole("radio", { name: "오늘" }).click();
+  await expect(tile).toContainText("2");
+  await expect(tile).not.toContainText("집계 시작 전");
+});

@@ -641,7 +641,7 @@ export function Tooltip({ content, children }: { content: ReactNode; children: R
   const only = Children.only(children) as ReactElement<Record<string, unknown>>;
   return (
     <span className="ui-tip-anchor" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
-      {cloneElement(only, { "aria-describedby": open ? id : undefined })}
+      {cloneElement(only, { "aria-describedby": open ? id : undefined, ...(only.props.className === "ui-infotip" ? { "aria-expanded": open } : {}) })}
       {open && <span role="tooltip" id={id} className="ui-tip">{content}</span>}
     </span>
   );

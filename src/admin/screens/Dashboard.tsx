@@ -5,6 +5,7 @@ import { Button, Card, CollapsibleCard, Count, ErrorState, Grid, Loading, Missin
 import { Icon } from "../ui/icons";
 import { delta, num, pct, ratio, relative } from "../ui/format";
 import { useZone } from "../ui/prefs";
+import { dayKey } from "../ui/format";
 import { addDays, inRange, kstToday, MAX_DAYS, periodLabel, periodQuery, previous, spanDays, usePeriod } from "../ui/period";
 import { daySeries, firstDay, measuredDays, sumPoints, trimPre, type Point } from "../ui/series";
 import { menuById, type Badge, type Menu } from "../shell/nav";
@@ -44,26 +45,36 @@ export function Dashboard({ ctx }: { ctx: Ctx }) {
     type K = "dau" | "wau" | "mau" | "signups";
     const all = (k: K) => daySeries(fetchDays, "kst", a.days ?? [], (r) => r[k], a.since);
     const prevR = previous(period), trendR = { from: trendFrom, to: period.to };
+    // MatchHub counters are UTC days: the same-length UTC window (ending at today's UTC day at the latest) so that between
+    // 00:00 and 09:00 KST "오늘"/"7일" are not one day short; a custom range keeps its dates, read as UTC days
+    const utcToday = dayKey(Date.now(), "utc");
+    const uTo = period.to < utcToday ? period.to : utcToday;
+    const utcR = { from: period.preset === "custom" ? (period.from > uTo ? uTo : period.from) : addDays(uTo, -(span - 1)), to: uTo };
+    const utcPrev = previous({ ...period, ...utcR });
+    const utcTrend = { from: trendFrom > uTo ? addDays(uTo, -(TREND_MIN - 1)) : addDays(uTo, -(spanDays(trendFrom, period.to) - 1)), to: uTo };
     const hubDays = data.matches?.daily ?? [];
     const hub = daySeries(fetchDays, "utc", hubDays, (r) => r.value, firstDay(hubDays));
     const series = { dau: all("dau"), wau: all("wau"), mau: all("mau"), sign: all("signups") };
     const cur = (p: Point[]) => inRange(p, period), prev = (p: Point[]) => inRange(p, prevR);
     const comparable = (p: Point[]) => p.length === span && measuredDays(p) === span;
+    const uSpan = spanDays(utcR.from, utcR.to);
+    const comparableUtc = (p: Point[]) => p.length === uSpan && measuredDays(p) === uSpan;
     const avg = (p: Point[]) => { const m = measuredDays(p); const s = sumPoints(p); return m && s !== null ? s / m : null; };
     const last = (p: Point[]) => { const x = cur(p).at(-1); return !x || x.state === "pre" ? null : x.value; };
-    const dauCur = cur(series.dau), dauPrev = prev(series.dau), signCur = cur(series.sign), signPrev = prev(series.sign), mCur = cur(hub), mPrev = prev(hub);
+    const dauCur = cur(series.dau), dauPrev = prev(series.dau), signCur = cur(series.sign), signPrev = prev(series.sign), mCur = inRange(hub, utcR), mPrev = inRange(hub, utcPrev);
     const kinds = Object.entries(data.matches?.byKind ?? {});
     const done = kinds.reduce((x, [, k]) => x + k.completed, 0), total = kinds.reduce((x, [, k]) => x + k.total, 0);
     const active = trimPre([inRange(series.dau, trendR), inRange(series.wau, trendR), inRange(series.mau, trendR)]);
     const sign = trimPre([inRange(series.sign, trendR)]);
-    const matches = trimPre([inRange(hub, trendR)]);
+    const matches = trimPre([inRange(hub, utcTrend)]);
     return {
       active, sign, matches,
       dauAvg: avg(dauCur), dauLast: last(series.dau), single: span === 1,
       wau: last(series.wau), mau: last(series.mau),
       signups: sumPoints(signCur), signDelta: comparable(signPrev) ? delta(sumPoints(signCur), sumPoints(signPrev)) : null,
       dauDelta: comparable(dauPrev) ? delta(avg(dauCur), avg(dauPrev)) : null,
-      matchTotal: sumPoints(mCur), matchDelta: comparable(mPrev) ? delta(sumPoints(mCur), sumPoints(mPrev)) : null,
+      matchRange: periodLabel({ ...period, ...utcR, preset: "custom" }),
+      matchTotal: sumPoints(mCur), matchDelta: comparableUtc(mPrev) ? delta(sumPoints(mCur), sumPoints(mPrev)) : null,
       measured: measuredDays(dauCur),
       completion: ratio(done, total, 5),
       kinds: data.matches ? kinds.map(([k, v]) => ({ label: KIND[k] ?? k, value: v.total })) : null,
@@ -89,7 +100,7 @@ export function Dashboard({ ctx }: { ctx: Ctx }) {
             <StatCard primary icon="user" label="신규 가입" value={num(view.signups)} state={view.signups === null ? "pre" : "ok"} delta={view.signDelta}
               hint={view.signDelta !== null ? "이전 기간 대비" : label} help="이전 기간 대비는 이전 기간이 모두 집계됐을 때만 표시해요." onOpen={open("users")} openLabel="사용자 관리 열기" />
             <StatCard primary icon="match" label="종료 경기" value={num(view.matchTotal)} state={view.matchTotal === null ? "pre" : "ok"} delta={view.matchDelta}
-              hint={view.matchDelta !== null ? "이전 기간 대비" : `${label} · UTC`} help="온라인 경기 서버 카운터(UTC 일 단위)로 센 종료 경기." onOpen={open("matches")} openLabel="경기 통계 열기" />
+              hint={view.matchDelta !== null ? "이전 기간 대비(UTC 일)" : `${view.matchRange} · UTC 일`} help="온라인 경기 서버 카운터(UTC 일 단위)로 센 종료 경기." onOpen={open("matches")} openLabel="경기 통계 열기" />
             <StatCard primary icon="success" label="경기 완료율" value={pct(view.completion)}
               state={view.completion !== null ? "ok" : view.kinds && view.kinds.some((k) => k.value > 0) ? "insufficient" : "unsupported"}
               hint={`최근 ${fetchDays}일(UTC)`} help="정상 종료 / (정상 종료 + 기권). 5경기 미만이면 표본 부족으로 표시해요. 조회 범위 전체 기준이에요." onOpen={open("matches")} openLabel="경기 통계 열기" />
