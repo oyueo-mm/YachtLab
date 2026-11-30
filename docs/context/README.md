@@ -21,7 +21,7 @@
 
 > CONTEXT.md에 쌓여 있던 기능별 진입 안내를 그대로 옮겼다(2026-11-28, NEXT1-CONTEXT). 최신 항목이 위에 있다.
 
-> **오프라인·게스트 이용 통계(ANALYTICS-2, 2026-11-30, 꺼짐)** → [ANALYTICS-2-PLAY-STATS](../analytics/ANALYTICS-2-PLAY-STATS.md) (D-610~D-618). 기기에서 합계로만 접어 보내는 클라이언트 보고 통계, 식별자 없음, 90일 보관, 활성화는 LEGAL-1·OWNER 승인 후.
+> **오프라인·게스트 이용 통계(ANALYTICS-2, 2026-11-30, 꺼짐)** → [ANALYTICS-2-PLAY-STATS](../analytics/ANALYTICS-2-PLAY-STATS.md) (D-610~D-619). 기기에서 합계로만 접어 보내는 클라이언트 보고 통계, 식별자 없음, 90일 보관, 활성화는 LEGAL-1·OWNER 승인 후.
 
 > **모바일 공통 레이아웃 기반·가로 모드(MOBILE-LAND, 2026-11-29)** → [MOBILE-LAYOUT](../ui/MOBILE-LAYOUT.md) (D-249~D-251). 브레이크포인트·안전 여백·높이 토큰, 회전 시 다시 마운트 금지.
 

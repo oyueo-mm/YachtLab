@@ -9,7 +9,7 @@
   "branch": "claude/project-thread-aab2ks",
   "prs": [],
   "head": "8ee976ca",
-  "last_success_step": "계약·기기 큐·PlayStats DO·/api/stats·설정 거부 스위치·1인/AI/로컬 연결 구현, vitest 전체·build 통과",
+  "last_success_step": "검증 M-1~M-3·Low 반영, main 병합",
   "tests": [
     {
       "name": "npx vitest run (전체)",
@@ -81,6 +81,11 @@
       "what": "새 SQLite DO PlayStats(v7) 1개에 저장",
       "why": "핫 객체(MatchHub)·관리자 파일을 건드리지 않고 자동 배포(D-144)",
       "ref": "D-618"
+    },
+    {
+      "what": "수신은 배치를 한 행으로 대기열에 넣고 10분마다 합산, 날짜별 키는 meta 카운터, utm은 닫힌 목록과 하루 300키, DO 메모리 전역 속도 제한, 2일 지난 미전송 배치 폐기",
+      "why": "독립 검증 M-1(utm 자유 문자열)·M-2(Workers Free 행 쓰기 100k/일, COUNT 스캔)",
+      "ref": "D-619"
     }
   ],
   "approvals": [
