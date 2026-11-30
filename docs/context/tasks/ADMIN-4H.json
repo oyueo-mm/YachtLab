@@ -4,7 +4,7 @@
   "goal": "ADMIN-4 트랙 4H: 시스템 상태·감사 로그 화면을 디자인 시스템으로 이관(기능 상태 표시 전용, 사용량·한도, 감사 필터·상세·CSV)",
   "cycle": "NEXT-3",
   "track": "ADMIN",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Improve admin system and audit screens",
   "branch": "claude/project-thread-ro97ej",
   "prs": [
@@ -37,9 +37,7 @@
   "depends_on": [
     "ADMIN-4"
   ],
-  "remaining": [
-    "통합본 검증(ADMIN-4)"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "감사 로그 기간 필터는 서버에 시각 조건이 없어 만들지 않고 ANALYTICS-1 후보로 표시",
@@ -78,8 +76,6 @@
       "ref": "OWNER ADMIN-4 지시(11-30 03:11Z)"
     }
   ],
-  "next_steps": [
-    "ADMIN-4 통합본 독립 검증에 포함"
-  ],
-  "updated_at": "2026-11-30T04:02:00Z"
+  "next_steps": [],
+  "updated_at": "2026-11-30T05:55:00Z"
 }
