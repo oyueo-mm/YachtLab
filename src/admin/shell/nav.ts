@@ -1,0 +1,45 @@
+/**
+ * ADMIN-4 information architecture (D-498): five groups, every existing screen kept. `perm` is the server
+ * permission that makes the menu useful (the server still checks every call); `badge` names a countable queue.
+ */
+import type { IconName } from "../ui/icons";
+
+export type Menu = "dashboard" | "users" | "matches" | "matching" | "economy" | "items" | "quests" | "rewards" | "codes" | "notices" | "reports" | "appeals" | "suggestions" | "system" | "actions" | "audit" | "passkeys";
+export type Badge = "actions" | "reports" | "appeals" | "suggestions";
+export type MenuItem = { id: Menu; label: string; group: GroupId; icon: IconName; perm: string; description: string; keywords?: string; badge?: Badge; writes?: boolean };
+export type GroupId = "overview" | "analytics" | "operations" | "community" | "system";
+export const GROUPS: { id: GroupId; label: string }[] = [
+  { id: "overview", label: "서비스 현황" },
+  { id: "analytics", label: "데이터 분석" },
+  { id: "operations", label: "서비스 운영" },
+  { id: "community", label: "커뮤니티 관리" },
+  { id: "system", label: "시스템 및 보안" },
+];
+export const MENUS: MenuItem[] = [
+  { id: "dashboard", label: "서비스 개요", group: "overview", icon: "dashboard", perm: "stats.read", description: "회원 활동, 경기, 매칭, 서버 사용량과 처리할 운영 업무를 한눈에 봐요.", keywords: "대시보드 DAU MAU KPI" },
+  { id: "users", label: "사용자 관리", group: "overview", icon: "users", perm: "users.read", description: "회원을 찾고 계정 상태, 전적, 재화, 제재 이력을 확인해요.", keywords: "회원 닉네임 계정" },
+  { id: "matches", label: "경기 통계", group: "analytics", icon: "match", perm: "stats.read", description: "종료된 경기 수, 유형, 완료·기권 비율과 참가 인원.", keywords: "게임 기권" },
+  { id: "matching", label: "매칭 통계", group: "analytics", icon: "matching", perm: "stats.read", description: "매칭 요청, 성사·취소율, 대기 시간과 시간대별 수요.", keywords: "대기 큐" },
+  { id: "economy", label: "경제 통계", group: "analytics", icon: "economy", perm: "stats.read", description: "코인·보석 발행과 소비, 보상 출처, 원장 점검.", keywords: "코인 보석 재화" },
+  { id: "items", label: "상품 통계", group: "analytics", icon: "items", perm: "stats.read", description: "상품 구매 순위, 등급별 구매, 강화와 뽑기.", keywords: "상점 뽑기 강화" },
+  { id: "quests", label: "퀘스트·업적", group: "analytics", icon: "quests", perm: "stats.read", description: "퀘스트 완료와 업적 달성 현황.", keywords: "미션" },
+  { id: "rewards", label: "보상 관리", group: "operations", icon: "rewards", perm: "rewards.write", description: "회원 알림함으로 보상을 보내는 지급 초안을 만들고 이력을 확인해요.", keywords: "지급 선물 캠페인", writes: true },
+  { id: "codes", label: "교환 코드", group: "operations", icon: "codes", perm: "codes.write", description: "교환 코드를 만들고 사용 현황을 관리해요.", keywords: "쿠폰 리딤", writes: true },
+  { id: "notices", label: "공지사항", group: "operations", icon: "notices", perm: "notices.write", description: "회원 화면에 나가는 공지를 작성하고 게시 기간을 관리해요.", keywords: "알림 점검 이벤트", writes: true },
+  { id: "reports", label: "신고·제재", group: "community", icon: "reports", perm: "reports.read", description: "접수된 신고를 검토하고 제재를 처리해요.", keywords: "신고 제재 정지", badge: "reports", writes: true },
+  { id: "appeals", label: "이의제기", group: "community", icon: "appeals", perm: "reports.read", description: "제재에 대한 회원의 이의제기를 검토해요.", badge: "appeals", writes: true },
+  { id: "suggestions", label: "사용자 제안", group: "community", icon: "suggestions", perm: "reports.read", description: "건의 게시판의 제안과 제보를 분류하고 답변해요.", keywords: "건의 피드백 버그", badge: "suggestions", writes: true },
+  { id: "system", label: "시스템 상태", group: "system", icon: "system", perm: "stats.read", description: "기능 상태, 서버 사용량과 한도, 오류와 최근 관리 이벤트.", keywords: "플래그 한도 오류" },
+  { id: "actions", label: "승인 대기", group: "system", icon: "actions", perm: "approve", description: "초안으로 만들어진 지급·코드·제재를 검토하고 승인해요.", keywords: "승인 결재", badge: "actions", writes: true },
+  { id: "audit", label: "감사 로그", group: "system", icon: "audit", perm: "audit.read", description: "관리자 로그인, 조회, 쓰기, 권한 거부 기록(삭제 불가).", keywords: "로그 기록" },
+  { id: "passkeys", label: "내 패스키", group: "system", icon: "passkeys", perm: "", description: "관리자 세션에 쓰는 패스키를 관리해요.", keywords: "보안 인증" },
+];
+export const menuById = (id: string) => MENUS.find((m) => m.id === id);
+export function visibleMenus(perms: string[]) {
+  return MENUS.filter((m) => m.perm === "" || perms.includes(m.perm) || (m.id === "actions" && perms.some((p) => p.endsWith(".write"))));
+}
+/** "#/users" or "#/users/u_…" → [menu, param]. Anything else (sign-in hashes) → null. */
+export function parseRoute(hash: string): [Menu, string | undefined] | null {
+  const m = /^#\/([a-z]+)(?:\/([A-Za-z0-9_-]{1,64}))?$/.exec(hash);
+  return m && menuById(m[1]) ? [m[1] as Menu, m[2]] : null;
+}

@@ -1,0 +1,37 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ADMIN-4FG",
+  "goal": "ADMIN-4F·4G: 교환 코드·공지사항·신고·제재·이의제기·사용자 제안 화면을 ADMIN-4 디자인 시스템으로 개편(OWNER 지시 §10–12). 서버 규칙·승인 절차 불변",
+  "cycle": "NEXT-3",
+  "track": "ADMIN",
+  "status": "review",
+  "thread": "Improve admin codes, notices and community screens",
+  "branch": "claude/project-thread-262z4x",
+  "prs": [],
+  "head": "2243b7e",
+  "last_success_step": "화면 3개 개편, 단위 시험·화면 시험(desktop+mobile 10건)·tsc 통과",
+  "tests": [
+    { "name": "vitest admin4-content(11)·admin4-stepup·admin-ui-bundle", "result": "pass", "sha": "2243b7e" },
+    { "name": "Playwright admin4-content desktop+mobile 10 pass", "result": "pass", "sha": "2243b7e" },
+    { "name": "Playwright admin-feedback·admin-passkey·admin-origin 관리자 화면 시험(게임 사이트 dev 서버가 필요한 2건 제외)", "result": "pass", "sha": "2243b7e" },
+    { "name": "tsc --noEmit", "result": "pass", "sha": "2243b7e" }
+  ],
+  "depends_on": ["ADMIN-4"],
+  "remaining": [
+    "UI·보안 독립 검증",
+    "통합 브랜치(claude/project-thread-4eg0r6) 병합 후 ui.generated.ts 재생성"
+  ],
+  "decisions": [
+    { "what": "코드 상태는 서버 status + 기간·사용 횟수로 화면에서 계산(초안·예약·사용 중·소진·만료·비활성)", "why": "서버 API 변경 없이 운영자가 실제 사용 가능 여부를 바로 파악", "ref": "src/admin/screens/Codes.tsx" },
+    { "what": "전체·계정별 무제한 동시 선택은 제출 전 경고+버튼 비활성, 서버 UNBOUNDED 검사는 그대로", "why": "OWNER §10 정책 위반 조합 사전 안내", "ref": "src/admin/screens/Codes.tsx" },
+    { "what": "발행 가능량 미리보기와 '승인 때 총 발행량 입력' 안내는 CONFIRM_ISSUANCE_AT의 화면용 사본(참고값), 최종 판단은 서버", "why": "클라이언트 미리보기는 보조 정보(§9·§10)", "ref": "src/admin/screens/Codes.tsx" },
+    { "what": "공지 게시·게시 종료·게시 중 공지를 초안으로 내리기는 확인 대화상자, 새 초안 저장은 확인 없음", "why": "회원에게 보이는 상태 변경만 확인(§11)", "ref": "src/admin/screens/Notices.tsx" },
+    { "what": "신고·제재 화면에 기존 GET /api/admin/sanctions로 제재 이력 보기 추가(읽기 전용), 해제는 사용자 관리에 그대로", "why": "§12 제재 이력·장기/무기한 상태 표현, 새 API·새 쓰기 흐름 없음", "ref": "src/admin/screens/Community.tsx" },
+    { "what": "신고 검색은 현재 페이지 안에서만(서버 검색 없음), 제안 검색은 기존 서버 q 사용", "why": "비용 큰 전체 탐색 금지(§15)", "ref": "src/admin/screens/Community.tsx" },
+    { "what": "화면별 ADMIN_WRITES 꺼짐 안내는 셸 배너와 중복이라 넣지 않음", "why": "같은 문구 두 번 표시 방지", "ref": "src/admin/shell" }
+  ],
+  "approvals": [],
+  "next_steps": ["PR(base claude/project-thread-4eg0r6) 생성", "리드·코디네이터에 검증 요청"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-11-30T04:20:00Z"
+}
