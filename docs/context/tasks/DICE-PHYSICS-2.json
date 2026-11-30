@@ -4,14 +4,14 @@
   "goal": "재굴림 주사위가 약하게 튀었다 내려앉는 현상 원인 실험·개선(NEXT-2 ADDENDUM-2 §4)",
   "cycle": "NEXT-2",
   "track": "DICE-PHYSICS-2",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Fix dice vanishing and weak bounces",
   "branch": "claude/project-thread-imdf13",
   "prs": [
     237
   ],
-  "head": "3144388",
-  "last_success_step": "300판×6보드 시뮬레이션 비교, impulse2 채택, 전후 브라우저 녹화(에뮬레이션), 단위 시험 통과",
+  "head": "edf00a3",
+  "last_success_step": "PR #237 독립 검증 통과(120판 재현 25.7%→6.6%)·CI 통과·main 병합(11-30 00:52Z)",
   "tests": [
     {
       "name": "tests/dice-physics-2.test.ts (3개 판, 재굴림 약한 비율 감소·제자리 튐·눈 일치·결정성)",
@@ -28,19 +28,17 @@
     {
       "name": "scripts/dice-physics/record-compare.spec.ts (PC·휴대폰 × 시드 2 × 전후, 24회 굴림 눈 일치)",
       "result": "pass"
+    },
+    {
+      "name": "실기기 체감·지연 확인",
+      "result": "not_run"
     }
   ],
   "depends_on": [
     "DICE-RECOVERY",
     "DICE-AFTER-RECORD"
   ],
-  "remaining": [
-    "전체 단위·UI 회귀",
-    "PR CI",
-    "독립 검증",
-    "병합·Pages 배포",
-    "실기기 체감·지연 확인 — 미검증"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "D안(조준 재굴림 + 움직임 품질 선정, 판 크기 비례) 채택, 새 프로필 impulse2로 추가하고 기존 프로필 보존",
@@ -61,15 +59,20 @@
       "what": "게임 난수·서버 결과·시드·AI·점수 무변경, 비교 영상은 프로젝트 파일에만",
       "why": "지시 금지 사항, 대용량 바이너리",
       "ref": "coordinator"
+    },
+    {
+      "what": "검증 Low 2건 기록: 품질 선정 기준이 '약한 주사위' 지표와 같아 일부 자기충족적(독립 지표 p5 이동·회전도 개선), 즉시 탭 경로 최악 +23%(Node 130→159 ms)",
+      "why": "차단 아님, 실기기 확인 때 함께 볼 항목",
+      "ref": "verify-next2-ui/PR237-verification.md(프로젝트 파일)"
     }
   ],
   "approvals": [],
   "next_steps": [
-    "PR → CI → 독립 검증 → 병합 스레드 병합"
+    "실기기 체감·지연은 OWNER 실기기 점검표 항목 — 미검증"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T23:27:49Z"
+  "updated_at": "2026-11-30T00:52:39Z"
 }
