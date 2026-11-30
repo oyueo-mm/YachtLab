@@ -49,6 +49,8 @@ export const ADMIN_LIMITS = {
 } as const;
 /** ADMIN-3: a redeem code without an end date (ends_at is NOT NULL in the schema). */
 export const CODE_NO_END = Number.MAX_SAFE_INTEGER;
+/** ADMIN-3: technical bound of one code's total issuance (exact integer arithmetic, typed confirmation). */
+export const CODE_ISSUANCE_MAX = 1_000_000_000_000_000;
 
 export const DAY_MS = 86_400_000;
 export const utcDay = (t: number) => Math.floor(t / DAY_MS);
@@ -529,9 +531,9 @@ export class AdminCore {
     return r ? { ...r, payload: JSON.parse(r.payload) as unknown, preview: JSON.parse(r.preview) as unknown, result: r.result ? (JSON.parse(r.result) as unknown) : null } : null;
   }
   actions(status: string | null, page = 0) {
-    return this.all<{ id: string; kind: string; status: string; preview: string; created_by: string; created_at: number; decided_by: string | null; decided_at: number | null; result: string | null }>(
-      "SELECT id, kind, status, preview, created_by, created_at, decided_by, decided_at, result FROM actions WHERE (? IS NULL OR status = ?) ORDER BY created_at DESC LIMIT ? OFFSET ?", status, status, ADMIN_LIMITS.pageSize, page * ADMIN_LIMITS.pageSize,
-    ).map((r) => ({ ...r, preview: JSON.parse(r.preview) as unknown, result: r.result ? (JSON.parse(r.result) as unknown) : null }));
+    return this.all<{ id: string; kind: string; status: string; preview: string; payload: string; created_by: string; created_at: number; decided_by: string | null; decided_at: number | null; result: string | null }>(
+      "SELECT id, kind, status, preview, payload, created_by, created_at, decided_by, decided_at, result FROM actions WHERE (? IS NULL OR status = ?) ORDER BY created_at DESC LIMIT ? OFFSET ?", status, status, ADMIN_LIMITS.pageSize, page * ADMIN_LIMITS.pageSize,
+    ).map((r) => ({ ...r, preview: JSON.parse(r.preview) as unknown, payload: JSON.parse(r.payload) as unknown, result: r.result ? (JSON.parse(r.result) as unknown) : null }));
   }
   /** pending → approved (by an approver; the creator only when self-approval is configured) or rejected/cancelled. */
   /** Single-operator policy: count one self-approval against today's (KST) budget; false = budget spent. */
@@ -751,6 +753,9 @@ export class AdminCore {
     if (!Number.isFinite(startsAt) || !Number.isFinite(endsAt) || endsAt <= startsAt) return fail("INVALID", "사용 기간이 올바르지 않아요(종료는 시작보다 뒤, 비우면 만료 없음).");
     if (!Number.isInteger(maxTotal) || (!unlimited && maxTotal < 1) || maxTotal > ADMIN_LIMITS.codeMaxTotal) return fail("INVALID", `전체 사용 횟수는 1~${ADMIN_LIMITS.codeMaxTotal.toLocaleString()}회 또는 무제한이에요.`);
     if (!Number.isInteger(perAccount) || (!perUnlimited && perAccount < 1) || perAccount > ADMIN_LIMITS.codeMaxPerAccount) return fail("INVALID", "계정별 사용 횟수가 올바르지 않아요.");
+    // one code's issuance (finite total, or per account when the total is unlimited) stays exact: ≤ 1e15 (verification L-A)
+    const uses = unlimited ? perAccount : maxTotal;
+    if (!(unlimited && perUnlimited) && (uses * coins > CODE_ISSUANCE_MAX || uses * gems > CODE_ISSUANCE_MAX)) return fail("INVALID", `한 코드의 총 발행량(횟수 × 보상)은 코인·보석 각각 ${CODE_ISSUANCE_MAX.toLocaleString()}까지예요(기술 상한).`);
     if (unlimited && perUnlimited) return fail("UNBOUNDED", "전체와 계정별 횟수를 둘 다 무제한으로 할 수는 없어요(한 계정이 끝없이 받을 수 있어요). 둘 중 하나에 숫자를 넣어 주세요.");
     if (joinedBefore !== null && !Number.isFinite(joinedBefore)) return fail("INVALID", "가입일 조건이 올바르지 않아요.");
     const id = "cd_" + crypto.randomUUID().replace(/-/g, "").slice(0, 16);

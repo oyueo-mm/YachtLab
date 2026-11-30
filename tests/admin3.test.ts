@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { handleAdminRoute } from "../worker/src/admin/api";
 import { CONFIRM_ISSUANCE_AT } from "../worker/src/admin/roles";
-import { ADMIN_LIMITS, AdminCore, CODE_NO_END, DAY_MS, kstDay } from "../worker/src/admin/store";
+import { ADMIN_LIMITS, AdminCore, CODE_ISSUANCE_MAX, CODE_NO_END, DAY_MS, kstDay } from "../worker/src/admin/store";
 import { EconomyStore } from "../worker/src/economy";
-import { ADMIN_REWARD_POLICY_AR1, ADMIN_TECH_CAP, GRANT_SOURCES, RewardGrants, adminRewardPolicy, type GrantRequest } from "../worker/src/grants";
+import { ADMIN_REWARD_POLICY_AR1, ADMIN_TECH_CAP, BALANCE_MAX, GRANT_SOURCES, RewardGrants, adminRewardPolicy, type GrantRequest } from "../worker/src/grants";
 import { reply, req, sqlite, uid, world } from "./helpers/admin-fakes";
 
 /**
@@ -70,6 +70,10 @@ describe("ADMIN-3 · redeem codes", () => {
     expect(c.createCode({ title: "너무 큼", coins: 1, endsAt: now + DAY_MS, maxTotal: ADMIN_LIMITS.codeMaxTotal + 1 }, A, now)).toMatchObject({ code: "INVALID" });
     // only an explicit "unlimited" is unlimited (verification L-3)
     for (const maxTotal of ["", 0, null, undefined]) expect(c.createCode({ title: "빈 횟수", coins: 1, endsAt: now + DAY_MS, maxTotal }, A, now), String(maxTotal)).toMatchObject({ code: "INVALID" });
+    // one code's issuance stays exact (verification L-A): finite total × amount, or per-account × amount when unlimited
+    expect(c.createCode({ title: "총량 초과", coins: ADMIN_TECH_CAP.coins, endsAt: now + DAY_MS, maxTotal: ADMIN_LIMITS.codeMaxTotal }, A, now)).toMatchObject({ code: "INVALID" });
+    expect(c.createCode({ title: "계정 총량 초과", coins: ADMIN_TECH_CAP.coins, endsAt: now + DAY_MS, maxTotal: "unlimited", perAccount: ADMIN_LIMITS.codeMaxPerAccount }, A, now)).toMatchObject({ code: "INVALID" });
+    expect(c.createCode({ title: "총량 경계", coins: ADMIN_TECH_CAP.coins, endsAt: now + DAY_MS, maxTotal: CODE_ISSUANCE_MAX / ADMIN_TECH_CAP.coins }, A, now).ok).toBe(true);
     for (const perAccount of [0, -1, 1.5]) expect(c.createCode({ title: "계정 횟수", coins: 1, endsAt: now + DAY_MS, maxTotal: 5, perAccount }, A, now), String(perAccount)).toMatchObject({ code: "INVALID" });
   });
 });
@@ -107,7 +111,9 @@ describe("ADMIN-3 · approvals: total issuance typed back for bulk, unlimited an
     expect(code.body.preview.issuance).toMatchObject({ unlimited: true, coinsEach: 5, perAccount: 1 });
     const id = code.body.actionId;
     // the list tells the console exactly which confirmation the server will ask for
-    expect((await listed(w, b, id)).issuance).toMatchObject({ unlimited: true });
+    const row = await listed(w, b, id);
+    expect(row.issuance).toMatchObject({ unlimited: true });
+    expect(row).not.toHaveProperty("payload"); // used on the server only (verification L-B)
     expect((await route(w, `/api/admin/actions/${id}/approve`, b, { confirm: id })).body.error.code).toBe("CONFIRM_ISSUANCE");
     expect((await route(w, `/api/admin/actions/${id}/approve`, b, { confirm: id, confirmIssuance: "무제한아님" })).body.error.code).toBe("CONFIRM_ISSUANCE");
     expect(w.admin.auditLog({ action: "action.approve" }).entries.filter((e) => e.result === "refused")).toHaveLength(2);
@@ -177,6 +183,11 @@ describe("ADMIN-3 · AR-2 grants: no economic caps, technical cap and duplicate 
     for (let i = 0; i < 40; i++) expect(g.issue(U, op(10 + i), T0 + i, { operator: true }).ok, String(i)).toBe(true);
     expect(g.issue(U, op(60, { coins: ADMIN_TECH_CAP.coins + 1 }), T0 + 60, { operator: true })).toMatchObject({ code: "LIMIT" });
     expect(g.issue(U, op(61, { source: "redeem-code", txId: "code:cd_" + "a".repeat(16), coins: 5_000, actor: "system" }), T0 + 61).ok).toBe(true);
+    // a wallet never passes the technical balance cap (exact integers, verification L-A)
+    const near = setup();
+    (near as unknown as { econ: { balance: () => { coins: number; gems: number } } }).econ.balance = () => ({ coins: BALANCE_MAX - 10, gems: 0 });
+    expect(near.issue(U, op(80, { coins: 11 }), T0, { operator: true })).toMatchObject({ code: "LIMIT" });
+    expect(near.issue(U, op(81, { coins: 10 }), T0, { operator: true }).ok).toBe(true);
     // the same txId again is a duplicate, never a second payment
     expect(g.issue(U, op(10), T0 + 70, { operator: true })).toMatchObject({ ok: true, duplicate: true });
   });

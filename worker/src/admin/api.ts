@@ -438,13 +438,9 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
         // any role that drafts or approves actions may list them
         if (!(["approve", "rewards.write", "codes.write", "sanctions.write", "suggestions.write"] as Permission[]).some((p) => can(role, p))) return deny("approve");
         // ADMIN-3: the console shows exactly the confirmation the server will demand (no client-side copy of the rule)
-        const rows = await b.admin.op<{ id: string; status: string }[]>("actions", url.searchParams.get("status") || null, page(url));
-        const actions = await Promise.all(rows.map(async (r) => {
-          if (r.status !== "pending") return { ...r, issuance: null };
-          const a = await b.admin.op<{ kind: ActionKind; payload: unknown; preview: unknown } | null>("action", r.id);
-          return { ...r, issuance: a ? issuanceConfirmation(a) : null };
-        }));
-        return reply(200, { actions });
+        // (one call: the payload is used here and not sent to the console, verification L-B)
+        const rows = await b.admin.op<{ kind: ActionKind; status: string; payload: unknown; preview: unknown }[]>("actions", url.searchParams.get("status") || null, page(url));
+        return reply(200, { actions: rows.map(({ payload, ...r }) => ({ ...r, issuance: r.status === "pending" ? issuanceConfirmation({ kind: r.kind, payload, preview: r.preview }) : null })) });
       }
       if (path === "/api/admin/suggestions") {
         const denied = need("reports.read"); if (denied) return denied;

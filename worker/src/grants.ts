@@ -72,10 +72,12 @@ export const ADMIN_REWARD_POLICY_AR1 = {
 } as const;
 /**
  * Technical safety cap of one admin grant to one account (ADMIN-3): an input-sanity and overflow bound, not an
- * economic limit. 100,000 recipients × 100,000,000 coins stays far inside Number.MAX_SAFE_INTEGER, so no balance,
- * campaign total or ledger sum can lose precision. Typos are caught by the total-issuance confirmation instead.
+ * economic limit (a campaign total, 100,000 recipients × 100,000,000, stays inside Number.MAX_SAFE_INTEGER). Balances
+ * are bounded separately by BALANCE_MAX; typos are caught by the total-issuance confirmation.
  */
 export const ADMIN_TECH_CAP = { coins: 100_000_000, gems: 10_000_000, items: 3 } as const;
+/** Technical cap of one wallet (coins or gems): sums stay exact far below 2^53 ≈ 9.007e15 (ADMIN-3 verification L-A). */
+export const BALANCE_MAX = 1_000_000_000_000_000;
 /**
  * AR-2 (ADMIN-3, OWNER 2026-11-29T23:36Z and 23:55Z: "경제 정책상 획일적인 제한은 폐지"): the operator decides
  * amounts, audiences and how often. No per-grant economic cap, no 30-day totals; what stays is the technical cap
@@ -231,6 +233,8 @@ export class RewardGrants {
   /** Ledger + balance + items through the single writer (inside the caller's transaction). */
   private credit(rec: GrantRecord, now: number): { ledgerId: string | null; skipped: string[] } {
     const ledgerId = `g:${rec.txId}`;
+    const bal = this.econ.balance();
+    if (bal.coins + rec.coins > BALANCE_MAX || bal.gems + rec.gems > BALANCE_MAX) throw new Error("balance over the technical cap");
     const r = this.econ.grantCredit(rec.userId, { id: ledgerId, kind: rec.source, coins: rec.coins, gems: rec.gems, label: rec.label, config: rec.policyVersion }, rec.items, now);
     if (!r) throw Error("ledger row exists without its grant");
     return { ledgerId: rec.coins || rec.gems ? ledgerId : null, skipped: r.skipped };
@@ -266,6 +270,8 @@ export class RewardGrants {
         }
       }
       if (!this.econ.hasEconomy()) return fail("NO_ECONOMY", "재화 기능을 아직 사용하지 않은 계정이에요.");
+      const bal = this.econ.balance();
+      if (bal.coins + req.coins > BALANCE_MAX || bal.gems + req.gems > BALANCE_MAX) return fail("LIMIT", "이 계정의 잔액 기술 상한을 넘어요.");
       if (req.delivery === "inbox" && req.expiresAt != null && req.expiresAt <= now) return fail("EXPIRED", "이미 만료된 보상이에요.");
       const rec: GrantRecord = {
         txId: req.txId, source: req.source, userId, coins: req.coins, gems: req.gems, items: [...(req.items ?? [])], policyVersion: req.policyVersion, label: req.label,
