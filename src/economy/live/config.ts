@@ -72,12 +72,44 @@ export const ECONOMY = {
     reducedCoins: 3,
     /** Friend matches: at most this many rewarded per day (they still count toward the shared order). */
     friendRewarded: 10,
-    /** Random matches against the same signed-in opponent: at most this many rewarded per day. */
+    /**
+     * Matches against the same opponent: at most this many rewarded per day. EA-1 (BUG-ECON-ABUSE): random AND friend,
+     * members and guest seats (a guest seat is told apart by an opaque tag of its proven guest key).
+     */
     sameOpponentRewarded: 3,
+    /**
+     * EA-1: matches against ANY guest seat (random + friend): at most this many rewarded per day. A guest key costs
+     * nothing to make, so a per-guest cap alone is bypassed by opening a new private window.
+     */
+    guestOpponentRewarded: 5,
     /** Achievement counters take at most this many matches per day (quests and stats are not capped). */
     achievementMatches: 40,
     /** Server AI matches a player may START per day (abort-to-reroll fishing is bounded by starts). */
     aiStarts: 30,
+  },
+  /**
+   * EA-1 anti-abuse eligibility (docs/economy/ECON-ABUSE-1.md). A match that is not rewarded because of the friend,
+   * same-opponent or guest-opponent cap, or that is self-play against the account's own linked guest key, also does
+   * not progress quests, achievements, the win streak or play days. An opponent forfeit counts as a played match but
+   * not as a win for quests, achievements and the streak (the coin rule already pays no win bonus for it).
+   */
+  antiAbuse: "EA-1" as const,
+  /**
+   * EA-1 switches. Each one is a NEW eligibility rule, so all are OFF until the OWNER adopts them (BUG-ECON-ABUSE);
+   * with every switch off the rules are exactly the pre-EA-1 ones. `selfPlay` and the `friendSameOpponent` /
+   * `guestSeatCap` extensions limit coins; `cappedProgress` and `forfeitNoWin` limit quests / achievements / streaks.
+   */
+  abuse: {
+    /** A match against a guest key linked to the same account grants and counts nothing. */
+    selfPlay: false as boolean,
+    /** The same-opponent daily cap also covers friend matches and guest seats (by key tag). */
+    friendSameOpponent: false as boolean,
+    /** All guest seats together: at most `guestOpponentRewarded` rewarded matches a day. */
+    guestSeatCap: false as boolean,
+    /** A match not rewarded because of a friend / same-opponent / guest cap progresses no quest, achievement or streak. */
+    cappedProgress: false as boolean,
+    /** An opponent's forfeit is not a win for win quests, win achievements and the win streak. */
+    forfeitNoWin: false as boolean,
   },
   /** An opponent's forfeit still pays completion (no win bonus) once I have filled this many categories. */
   forfeitCompletionMinCategories: 6,

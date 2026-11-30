@@ -16,6 +16,13 @@
         "date": "2026-11-29",
         "by": "claude",
         "ref": "Proposed by Claude (D-219): Owner adopted ECONOMY-2 package BAL (\"균형 상향 (추천)\") on decision card cmsg_012b5mPN1bhJJ1JNbsYDmRxe6vzmsZ7r1ZJBLGdaoW5vNw, 2026-11-29T15:46:17Z, for the package report https://claude.ai/artifact/QckQJVkP5yxVPWZCgsF9Bh (research commit 7bade60, docs/economy/ECONOMY-2-RESEARCH.md; D-330~335, D-220). Live economy M3i-W30@3 (4 daily quest slots, bonus at 3, hard daily 35, new play/days quests, daily match bonus 5 matches +4 online / +2 offline + 15 completion folded into the match rows, achievementsV2Scale coins x1 / gems x0.5) and offline OFF-O3@1 (difficulty win bonus 1/1/2/3/3, first win of the day 0/0/4/8/12, first win ever 0/20/50/100/200, local complete 4, cap 10 a day). Also includes ACHIEVE-2 (D-415~D-429, PR #213 design): 102 new achievements, 93 of them paid by the server at that scale (66 server-verified, 19 economy state, 8 verified offline counts coins only; 9 device records never pay) with 18 achievement-only items, and a one-time backfill that counts only stored server-verified records, weekly-bonus and verified-offline ledger rows from before the counters started (40 matches a KST day, ledger ids a:<id> so nothing pays twice). Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint"
+      },
+      {
+        "fingerprint": "308bb0cb1a6c71fadc6b482ddd500422dcc58b28ffa2436ea53dd41cd0f30521",
+        "status": "proposed",
+        "date": "2026-11-30",
+        "by": "claude",
+        "ref": "Proposed by Claude (D-219), BUG-ECON-ABUSE EA-1 (D-640~): adds the anti-abuse eligibility rules (self-play, same-opponent cap for friend matches and guest seats, guest-seat cap, capped matches progress nothing, opponent forfeit is no win) as ECONOMY.abuse switches that are ALL OFF, so amounts and eligibility are unchanged by this entry. Turning any switch on is a new eligibility policy and needs the owner's adoption (docs/economy/ECON-ABUSE-1.md)."
       }
     ],
     "draw": [

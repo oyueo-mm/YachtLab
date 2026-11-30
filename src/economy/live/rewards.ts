@@ -7,12 +7,15 @@
  *  1. Trust: only `server/server-verified` records with a known kind (random / friend / ai).
  *  2. Countable: completed (12 rounds), or the opponent forfeited after I filled ≥ 6 categories.
  *     My own resign/timeout: nothing (no coins, quests or achievements; a random win streak ends).
- *  3. Mode caps (before the shared order): friend ≤ 10 rewarded per day; random vs the same signed-in
- *     opponent ≤ 3 rewarded per day. A capped match is not "rewarded" and does not use a daily position.
+ *  3. Mode caps (before the shared order): friend ≤ 10 rewarded per day; random or friend vs the same opponent
+ *     (member, or guest seat by its key tag) ≤ 3 rewarded per day; vs any guest seat ≤ 5 rewarded per day (EA-1).
+ *     A capped match is not "rewarded", does not use a daily position and (EA-1) progresses nothing.
+ *     Self-play against the account's own linked guest key: nothing (EA-1).
  *  4. Daily position k (shared by all modes, KST day): k ≤ 10 → mode reward (complete + win/draw bonus;
  *     completion only after an opponent forfeit) + new-user boost (+5, first 7 days) + active event
  *     per-match bonus; 11 ≤ k ≤ 30 → flat 3; k ≥ 31 → 0.
- *  5. Quests progress on every countable match (also beyond the coin cap). Achievement counters take
+ *  5. Quests progress on every rewarded-or-daily-capped countable match (also beyond the coin cap; EA-1: not on a
+ *     mode-capped one). An opponent forfeit is a played match but not a win (EA-1). Achievement counters take
  *     at most 40 countable matches per day. Records and statistics are never capped.
  */
 import { OFFLINE, type OfflineDifficulty, type OfflineMode } from "./offline";
@@ -44,6 +47,12 @@ export type RewardInput = {
   score: number;
   card: Card;
   opponentUserId?: string;
+  /** EA-1: opaque tag (`guestTag`) of the opponent guest seat's proven guest key, for the same-opponent / guest caps. */
+  opponentGuest?: string;
+  /** EA-1: the (single) opponent is a guest seat, with or without a proven guest key (the guest-seat cap). */
+  vsGuest?: boolean;
+  /** EA-1: the opponent guest seat is a guest key linked to this account (self-play): nothing is granted or counted. */
+  selfPlay?: boolean;
   stats?: MatchStats;
   /** ACHIEVE-2: the (single) opponent's final score; absent for matches with more than two players. */
   opponentScore?: number;
@@ -59,6 +68,8 @@ export type EconState = {
   friend: number;
   achMatches: number;
   opp: Record<string, number>;
+  /** EA-1: rewarded matches against guest seats today. */
+  guestOpp?: number;
   aiStarts: number;
   /** Daily quests of `day`. */
   daily: QuestSlot[];
@@ -98,6 +109,12 @@ export type Grant = { key: string; kind: "match" | "quest" | "quest-bonus" | "ac
 /* --------------------------------------------------------------- quests --------------------------------------------------------------- */
 
 /** FNV-1a 32-bit: a stable, cheap hash for deterministic quest picks (not security relevant). */
+/**
+ * EA-1: an opaque, stable tag of a guest key for the reward caps (64 bits from two FNV-1a passes). Member records keep
+ * the tag, never the guest id itself; equal tags mean the same guest key for the cap and self-play checks.
+ */
+export const guestTag = (guestId: string) => `gt_${fnv(guestId).toString(36)}${fnv(`ea1:${guestId}`).toString(36)}`;
+
 function fnv(text: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
@@ -163,7 +180,7 @@ export function rollover(state: EconState, userId: string, now: number): EconSta
   const day = economyDay(now);
   const week = economyWeek(now);
   let s = state;
-  if (s.day !== day) s = { ...s, day, rewarded: 0, friend: 0, achMatches: 0, opp: {}, aiStarts: 0, daily: pickQuests(userId, "daily", day), rerolls: 0, dailyAll: false };
+  if (s.day !== day) s = { ...s, day, rewarded: 0, friend: 0, achMatches: 0, opp: {}, guestOpp: 0, aiStarts: 0, daily: pickQuests(userId, "daily", day), rerolls: 0, dailyAll: false };
   if (s.week !== week) s = { ...s, week, weekly: pickQuests(userId, "weekly", week), weeklyAll: false, weeklyRerolls: 0, weekDays: [] };
   return s;
 }
@@ -253,17 +270,27 @@ export function applyMatch(prev: EconState, input: RewardInput, account: { userI
   if (input.kind === "random" && (ownForfeit || !countable)) state = { ...state, streak: 0 };
   if (!countable) return { state, grants, countable: false, rewarded: false, position: null, reason: ownForfeit ? "own-forfeit" : "too-short" };
 
-  const win = input.outcome === "win";
+  // EA-1: self-play against this account's own linked guest key grants and counts nothing (the record is kept)
+  if (ECONOMY.abuse.selfPlay && input.selfPlay && input.kind !== "ai") return { state, grants, countable: true, rewarded: false, position: null, reason: "self-play" };
+  // EA-1: an opponent forfeit is a played match, not a win, for quests / achievements / the streak
+  const win = input.outcome === "win" && (completed || !ECONOMY.abuse.forfeitNoWin);
   /* coins */
   let rewarded = true;
   let reason = "ok";
   if (input.kind === "friend" && state.friend >= ECONOMY.daily.friendRewarded) [rewarded, reason] = [false, "friend-cap"];
-  const opp = input.kind === "random" ? input.opponentUserId : undefined;
+  const guestOpp = ECONOMY.abuse.guestSeatCap && input.kind !== "ai" && (!!input.vsGuest || !!input.opponentGuest || !!input.opponentUserId?.startsWith("guest:"));
+  const opp = ECONOMY.abuse.friendSameOpponent
+    ? input.kind === "ai" ? undefined : input.opponentUserId ?? (input.opponentGuest ? `guest:${input.opponentGuest}` : undefined)
+    : input.kind === "random" ? input.opponentUserId : undefined;
   if (rewarded && opp && (state.opp[opp] ?? 0) >= ECONOMY.daily.sameOpponentRewarded) [rewarded, reason] = [false, "same-opponent-cap"];
+  if (rewarded && guestOpp && (state.guestOpp ?? 0) >= ECONOMY.daily.guestOpponentRewarded) [rewarded, reason] = [false, "guest-opponent-cap"];
+  // EA-1: a capped match (friend / same opponent / guest seats) progresses nothing either — quests and achievements
+  // would otherwise turn unlimited repeat matches against one's own second seat into rewards
+  if (!rewarded && ECONOMY.abuse.cappedProgress) return { state, grants, countable: true, rewarded: false, position: null, reason };
   let position: number | null = null;
   if (rewarded) {
     position = state.rewarded + 1;
-    state = { ...state, rewarded: position, friend: state.friend + (input.kind === "friend" ? 1 : 0), opp: opp ? { ...state.opp, [opp]: (state.opp[opp] ?? 0) + 1 } : state.opp };
+    state = { ...state, rewarded: position, friend: state.friend + (input.kind === "friend" ? 1 : 0), opp: opp ? { ...state.opp, [opp]: (state.opp[opp] ?? 0) + 1 } : state.opp, guestOpp: (state.guestOpp ?? 0) + (guestOpp ? 1 : 0) };
     const mode = ECONOMY.match[input.kind];
     let coins = 0;
     if (position <= ECONOMY.daily.fullMatches) {
@@ -322,7 +349,7 @@ export function applyMatch(prev: EconState, input: RewardInput, account: { userI
   if (newDay) c.days = (c.days ?? 0) + 1;
   if (dailyQuestCompleted) c.dailyQuests = (c.dailyQuests ?? 0) + 1;
   let streak = state.streak;
-  if (input.kind === "random") streak = win ? streak + 1 : 0;
+  if (input.kind === "random") streak = win ? streak + 1 : completed || !ECONOMY.abuse.forfeitNoWin ? 0 : streak;
   c.streak = Math.max(c.streak ?? 0, streak);
   if (state.achMatches < ECONOMY.daily.achievementMatches) {
     const add = (k: string, n = 1) => (c[k] = (c[k] ?? 0) + n);
@@ -462,8 +489,9 @@ export function a2MatchFacts(input: Pick<RewardInput, "kind" | "outcome" | "scor
   const add: Record<string, number> = {};
   const max: Record<string, number> = {};
   const inc = (k: string, n = 1) => n > 0 && (add[k] = (add[k] ?? 0) + n);
-  const win = input.outcome === "win";
   const completed = input.endReason === "completed";
+  // EA-1 (switch `forfeitNoWin`): an opponent forfeit is not a win for the counters
+  const win = input.outcome === "win" && (completed || !ECONOMY.abuse.forfeitNoWin);
   const card = input.card;
   const upper = UPPER.reduce((s, c) => s + (card[c] ?? 0), 0);
   if (upper >= 63) inc("upperBonus");

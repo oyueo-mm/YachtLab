@@ -1,0 +1,81 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { ECONOMY } from "../src/economy/live/config";
+import { applyMatch, guestTag, newEconState, type RewardInput } from "../src/economy/live/rewards";
+import { categories, type Card } from "../src/engine";
+
+/** BUG-ECON-ABUSE EA-1: capped / self-play matches progress nothing; guest seats are capped by key tag. */
+const U = "u_" + "x".repeat(22);
+const T0 = Date.UTC(2026, 10, 24, 3, 0, 0);
+const full: Card = Object.fromEntries(categories.map((c) => [c, 10])) as Card;
+const acct = { userId: U, createdAt: T0 - 30 * 86_400_000 };
+const m = (n: number, over: Partial<RewardInput> = {}): RewardInput => ({ matchId: "m_" + n, kind: "friend", outcome: "win", endReason: "completed", score: 150, card: full, endedAt: T0 + n * 1000, ...over });
+const play = (inputs: RewardInput[]) => {
+  let s = newEconState(U, T0);
+  const out = inputs.map((i) => { const r = applyMatch(s, i, acct); s = r.state; return r; });
+  return { s, out };
+};
+
+const saved = { ...ECONOMY.abuse };
+const setAll = (v: boolean) => { for (const k of Object.keys(ECONOMY.abuse)) (ECONOMY.abuse as Record<string, boolean>)[k] = v; };
+
+describe("EA-1 스위치가 꺼져 있으면 기존 규칙 그대로", () => {
+  it("기본값은 모두 꺼짐이고, 캡 경기도 퀘스트가 진행되며 친구전은 같은 상대 캡이 없다", () => {
+    expect(Object.values(saved).every((v) => v === false)).toBe(true);
+    const { s, out } = play(Array.from({ length: 6 }, (_, i) => m(i, { opponentUserId: "u_" + "b".repeat(22) })));
+    expect(out.every((o) => o.reason === "ok")).toBe(true);
+    const capped = play(Array.from({ length: ECONOMY.daily.friendRewarded + 2 }, (_, i) => m(i)));
+    expect(capped.out.at(-1)!.reason).toBe("friend-cap");
+    expect(capped.s.counters.match).toBe(ECONOMY.daily.friendRewarded + 2);
+    expect(s.counters.match).toBe(6);
+  });
+});
+
+describe("EA-1 어뷰징 적격성 (스위치 모두 켬)", () => {
+  beforeAll(() => setAll(true));
+  afterAll(() => Object.assign(ECONOMY.abuse as Record<string, boolean>, saved));
+  it("friend cap 이후 경기는 퀘스트·업적 카운터를 올리지 않는다", () => {
+    const { s, out } = play(Array.from({ length: ECONOMY.daily.friendRewarded + 6 }, (_, i) => m(i, { opponentUserId: "u_" + String(i).padStart(22, "a") })));
+    expect(out.at(-1)!.reason).toBe("friend-cap");
+    expect(out.at(-1)!.grants).toEqual([]);
+    expect(s.counters.match).toBe(ECONOMY.daily.friendRewarded);
+  });
+  it("같은 상대 반복(친구전 포함)은 하루 3회까지만 보상·진행", () => {
+    const { s, out } = play(Array.from({ length: 8 }, (_, i) => m(i, { opponentUserId: "u_" + "b".repeat(22) })));
+    expect(out.map((o) => o.reason)).toEqual(["ok", "ok", "ok", "same-opponent-cap", "same-opponent-cap", "same-opponent-cap", "same-opponent-cap", "same-opponent-cap"]);
+    expect(s.counters.match).toBe(3);
+  });
+  it("게스트 좌석은 키 태그로 상대 캡이 걸리고, 새 게스트 키를 계속 만들어도 게스트 전체 캡에서 멈춘다", () => {
+    const sameGuest = play(Array.from({ length: 6 }, (_, i) => m(i, { opponentGuest: guestTag("g_" + "A".repeat(22)), vsGuest: true })));
+    expect(sameGuest.out.map((o) => o.reason).filter((r) => r === "same-opponent-cap")).toHaveLength(3);
+    const fresh = play(Array.from({ length: 9 }, (_, i) => m(i, { opponentGuest: guestTag("g_" + String(i).repeat(22)), vsGuest: true })));
+    expect(fresh.out.filter((o) => o.reason === "ok")).toHaveLength(ECONOMY.daily.guestOpponentRewarded);
+    expect(fresh.out.at(-1)!.reason).toBe("guest-opponent-cap");
+    expect(fresh.s.counters.match).toBe(ECONOMY.daily.guestOpponentRewarded);
+  });
+  it("태그 없는 게스트 상대(vsGuest)도 게스트 전체 캡을 쓴다", () => {
+    const { out } = play(Array.from({ length: 7 }, (_, i) => m(i, { kind: "random", vsGuest: true })));
+    expect(out.filter((o) => o.reason === "ok")).toHaveLength(ECONOMY.daily.guestOpponentRewarded);
+  });
+  it("자기 게스트 키와의 대전은 아무것도 지급·집계하지 않는다", () => {
+    const { s, out } = play([m(1, { selfPlay: true, opponentGuest: guestTag("g_" + "Z".repeat(22)), vsGuest: true })]);
+    expect(out[0].reason).toBe("self-play");
+    expect(out[0].grants).toEqual([]);
+    expect(s.counters.match ?? 0).toBe(0);
+    expect(s.rewarded).toBe(0);
+    expect(s.daily.every((q) => q.progress === 0)).toBe(true);
+  });
+  it("상대 기권 승리는 승리 퀘스트·업적·연승에 쓰이지 않는다", () => {
+    const { s } = play([m(1, { kind: "random", endReason: "resign", outcome: "win", opponentUserId: "u_" + "c".repeat(22), card: { ...full, yacht: 0, small: 0, large: 0, full: 0 } })]);
+    expect(s.counters.win ?? 0).toBe(0);
+    expect(s.streak).toBe(0);
+  });
+  it("정상 경기·AI 경기는 영향이 없다", () => {
+    const { out } = play([m(1, { kind: "random", opponentUserId: "u_" + "d".repeat(22) }), m(2, { kind: "ai" })]);
+    expect(out.map((o) => o.reason)).toEqual(["ok", "ok"]);
+    expect(out[0].grants.length).toBeGreaterThan(0);
+  });
+  it("guestTag는 안정적이고 id를 드러내지 않는다", () => {
+    expect(guestTag("g_abc")).toBe(guestTag("g_abc"));
+    expect(guestTag("g_abc")).not.toContain("abc");
+  });
+});

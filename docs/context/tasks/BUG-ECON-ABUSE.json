@@ -1,0 +1,16 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "BUG-ECON-ABUSE",
+  "goal": "게스트 자기 대전 및 경제 어뷰징 대응(P0): 원인 조사, 적격성 규칙(스위치 OFF), 정책 후보 비교, BAL-HYBRID·관리자 지표 연계",
+  "cycle": "NEXT-3",
+  "track": "ECON-ABUSE",
+  "status": "in_progress",
+  "thread": "Stop self-play reward abuse",
+  "branch": "claude/project-thread-o75wcc",
+  "prs": [],
+  "last_success_step": "원인 조사, EA-1 코드(스위치 모두 OFF)·테스트·정책 게이트 proposed 항목·ECON-ABUSE-1.md",
+  "tests": [{ "name": "vitest 경제·게스트 지갑·리텐션 10개 파일", "result": "pass", "note": "123 통과 + EA-1 9" }, { "name": "tsc root/worker, policy-gate", "result": "pass" }],
+  "decisions": ["D-640 새 적격성 규칙은 스위치 OFF로 두고 OWNER 채택 후 활성화", "D-641 게스트 좌석은 불투명 키 태그로만 식별, IP·기기 단독 판정 안 함"],
+  "remaining": ["운영 원장 읽기 전용 분석(자격 증명 필요)", "독립 검증", "OWNER 정책 채택"],
+  "owner_questions": 0
+}
