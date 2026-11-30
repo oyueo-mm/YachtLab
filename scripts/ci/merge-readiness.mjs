@@ -52,6 +52,28 @@ export function findVerification(comments, headSha) {
 
 const rank = (r) => RISKS.indexOf(r);
 
+/** Added/removed lines per file with hunk headers dropped (line numbers move when main changes above the PR's hunks). */
+export function changeFingerprint(files) {
+  const out = new Map();
+  for (const f of files ?? []) {
+    if (typeof f.patch !== "string") return null; // unreadable diff ⇒ cannot compare
+    out.set(f.filename, `${f.status ?? ""}\n${f.patch.split("\n").filter((l) => /^[+-]/.test(l)).join("\n")}`);
+  }
+  return out;
+}
+
+/**
+ * True when the PR's own change (its diff against its merge base) is identical at two heads: the later head only
+ * brought main in. Anything unreadable, truncated or different is false (do not inherit when unsure).
+ */
+export function samePrChange(filesThen, filesNow, { complete = true } = {}) {
+  if (!complete) return false;
+  const a = changeFingerprint(filesThen), b = changeFingerprint(filesNow);
+  if (!a || !b || a.size === 0 || a.size !== b.size) return false;
+  for (const [k, v] of a) if (b.get(k) !== v) return false;
+  return true;
+}
+
 /**
  * @param {object} i
  * @param {object} i.pr            GitHub PR object (REST)
@@ -61,7 +83,7 @@ const rank = (r) => RISKS.indexOf(r);
  * @param {string|null} i.readyForReviewAt  time of the latest ready_for_review event (null = never a draft)
  * @param {{ci?: boolean}} [i.options]
  */
-export function evaluate({ pr, files, checkRuns, comments, readyForReviewAt = null }) {
+export function evaluate({ pr, files, checkRuns, comments, readyForReviewAt = null, inherited = null }) {
   const blockers = [];
   const waiting = [];
   const add = (list, code, text) => list.push({ code, text });
@@ -90,6 +112,9 @@ export function evaluate({ pr, files, checkRuns, comments, readyForReviewAt = nu
   else if (readyForReviewAt && Date.parse(ci.started_at ?? 0) < Date.parse(readyForReviewAt) - 5000) add(waiting, "ci-stale-quick", "ci-result가 Ready 전 빠른 경로 결과: 전체 경로 결과를 기다림");
 
   const v = findVerification(comments, head);
+  // A record for an earlier head carries over only when the caller proved the PR's own change is unchanged (see
+  // samePrChange / delivery-api.inheritedRecord): the later commits only merged main in.
+  if (!v.current && inherited) { v.current = { ...inherited, inheritedFrom: inherited.sha }; v.stale = Math.max(0, v.stale - 1); }
   let verification = { required: risk.risk !== "low", record: v.current, staleRecords: v.stale };
   if (risk.risk !== "low") {
     if (!v.current) add(waiting, v.stale ? "verification-stale" : "verification-missing", v.stale ? "독립 검증 기록이 이전 커밋 기준(새 커밋 뒤 재검증 필요)" : `독립 검증 기록 없음(위험도 ${risk.risk})`);

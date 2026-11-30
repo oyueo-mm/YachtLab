@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error plain ESM scripts without types
 import { classifyRisk, changedLines } from "../scripts/ci/pr-risk.mjs";
 // @ts-expect-error plain ESM scripts without types
-import { evaluate, parseVerification, findVerification } from "../scripts/ci/merge-readiness.mjs";
+import { evaluate, parseVerification, findVerification, samePrChange } from "../scripts/ci/merge-readiness.mjs";
 // @ts-expect-error plain ESM scripts without types
 import { longWaits, canEnable } from "../scripts/ci/merge-watch.mjs";
 // @ts-expect-error plain ESM scripts without types
@@ -71,6 +71,20 @@ describe("merge-readiness", () => {
     const r = run({ pr: pr({ changed_files: 450 }), files: [{ filename: "docs/a.md" }], comments: [] });
     expect(r.risk).toBe("high");
     expect(r.waiting.map((w: any) => w.code)).toContain("verification-missing");
+  });
+  it("inherits a record only when the PR's own change is identical (main merged in)", () => {
+    const then = [{ filename: "src/a.ts", status: "modified", patch: "@@ -1,2 +1,3 @@\n x\n+const a = 1;" }];
+    const moved = [{ filename: "src/a.ts", status: "modified", patch: "@@ -40,2 +41,3 @@\n x\n+const a = 1;" }];
+    const changed = [{ filename: "src/a.ts", status: "modified", patch: "@@ -1,2 +1,3 @@\n x\n+const a = 2;" }];
+    expect(samePrChange(then, moved)).toBe(true);
+    expect(samePrChange(then, changed)).toBe(false);
+    expect(samePrChange(then, [...moved, { filename: "src/b.ts", patch: "+x" }])).toBe(false);
+    expect(samePrChange(then, moved, { complete: false })).toBe(false);
+    expect(samePrChange([{ filename: "a" }], [{ filename: "a" }])).toBe(false);
+    expect(samePrChange([], [])).toBe(false);
+    const rec = { sha: "b".repeat(40), risk: "medium", result: "pass", blockers: 0, scope: "ui", at: "2026-11-30T10:20:00Z" };
+    expect(run({ comments: [], inherited: rec }).state).toBe("ready");
+    expect(run({ comments: [], inherited: null }).waiting.map((w: any) => w.code)).toContain("verification-missing");
   });
   it("low risk needs CI only", () => {
     const r = run({ files: [{ filename: "docs/a.md" }], comments: [] });
