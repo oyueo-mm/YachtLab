@@ -141,7 +141,7 @@ describe("deploy.yml fast-lane steps (the real step text, executed)", () => {
   const ciResult = (env: Record<string, string>, draft?: boolean) => {
     const pr = join(dir, "pr.json");
     writeFileSync(pr, draft === undefined ? "not json" : JSON.stringify({ draft }));
-    return run(stepScript("  ci-result:"), { SCOPE: "success", BUILD: "success", BROWSER: "success", MODE: "full", LANE: "full", PR_URL: `file://${pr}`, GH_TOKEN: "x", ...env }).status;
+    return run(stepScript("  ci-result:"), { SCOPE: "success", UNIT: "success", BUILD: "success", BROWSER: "success", MODE: "full", LANE: "full", PR_URL: `file://${pr}`, GH_TOKEN: "x", ...env }).status;
   };
   it("ci-result: full lane needs build and browser; a quick result counts only while the PR is still a draft", () => {
     expect(ciResult({})).toBe(0);
@@ -155,6 +155,12 @@ describe("deploy.yml fast-lane steps (the real step text, executed)", () => {
     expect(ciResult({ LANE: "" }, true)).toBe(1);
     expect(ciResult({ LANE: "quick", BROWSER: "failure" }, true)).toBe(1);
     expect(ciResult({ LANE: "reuse" })).toBe(0);
+    expect(ciResult({ LANE: "reuse", UNIT: "skipped" })).toBe(0);
+    expect(ciResult({ UNIT: "skipped" })).toBe(1);
+    expect(ciResult({ UNIT: "failure" })).toBe(1);
+    expect(ciResult({ LANE: "reuse", UNIT: "failure" })).toBe(1);
+    expect(ciResult({ LANE: "quick", UNIT: "skipped" }, true)).toBe(1);
+    expect(ciResult({ MODE: "seo", UNIT: "skipped" })).toBe(0);
     expect(ciResult({ LANE: "reuse", BROWSER: "failure" })).toBe(1);
     expect(ciResult({ LANE: "reuse", BUILD: "skipped" })).toBe(1);
   });

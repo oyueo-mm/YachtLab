@@ -1,7 +1,7 @@
 name: Test and deploy YachtLab
 # D-061 (2026-11-26): the 23–26 minute single job is split into
 #   scope  → what changed (docs | seo | full; unknown ⇒ full)
-#   unit   → Vitest (inside the build job since DEVOPS-3) ┐
+#   unit   → Vitest                                    ┐ in parallel
 #   build  → type check + test build + Pages build     ┘
 #   browser→ Playwright in 6 shards (desktop + mobile projects; spec files balanced by measured time)
 #   deploy → only when every required job passed (never on a failed or skipped check)
@@ -9,7 +9,6 @@ name: Test and deploy YachtLab
 # DEVOPS-3 (D-580~D-583, 2026-11-30):
 #   - shards are balanced by measured spec time (scripts/ci/shard-plan.mjs), not by test count; every spec file is
 #     still assigned to exactly one shard (checked before the browser jobs run).
-#   - Vitest runs inside the build job after the test build is uploaded (one runner slot and one npm ci fewer).
 #   - draft PRs take a fast lane: Vitest + build + the browser specs mapped to the change (scripts/ci/impact.mjs).
 #     Unknown, shared or level-4 changes still run everything. Marking the PR ready for review starts the full
 #     suite, and a draft's ci-result fails once the PR is no longer a draft, so a merge always follows a full run.
@@ -121,9 +120,11 @@ jobs:
           ONLY: ${{ steps.lane.outputs.specs }}
         run: node scripts/ci/shard-plan.mjs --check "$SHARDS"
 
-  build:
+  # Kept as its own job (DEVOPS-3 tried it inside build: the shards then waited for Vitest, +2.7 min).
+  # D-583: skipped on a main reuse run — the same tree passed it in the PR run.
+  unit:
     needs: scope
-    if: needs.scope.outputs.mode != 'docs'
+    if: needs.scope.outputs.mode == 'full' && needs.scope.outputs.lane != 'reuse'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -133,8 +134,22 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm test
+
+  build:
+    needs: scope
+    if: needs.scope.outputs.mode != 'docs'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
       # D-067: generated search pages, sitemap and its content-based lastmod ledger are committed and current.
-      # (The unit tests below, which also check this, are skipped for seo-only changes.)
+      # (The unit job, which also checks this, is skipped for seo-only changes.)
       - name: Sitemap and lastmod are up to date
         run: node scripts/seo/build-pages.mjs --check
       # Tests run against a build without a server address, so both states stay covered:
@@ -145,11 +160,6 @@ jobs:
           name: dist-test
           path: dist
           retention-days: 2
-      # D-061 unit job, folded in here after the upload so the browser shards start as before (DEVOPS-3).
-      # Skipped for seo-only changes, as the separate job was.
-      - name: Unit tests (Vitest)
-        if: needs.scope.outputs.mode == 'full' && needs.scope.outputs.lane != 'reuse'
-        run: npm test
       # The site published to Pages connects to the deployed online Worker.
       - name: Production build (online server)
         env:
@@ -231,7 +241,7 @@ jobs:
 
   # One stable check name for branch protection: passes only if every required job passed.
   ci-result:
-    needs: [scope, build, browser]
+    needs: [scope, unit, build, browser]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 2
@@ -243,17 +253,20 @@ jobs:
           MODE: ${{ needs.scope.outputs.mode }}
           LANE: ${{ needs.scope.outputs.lane }}
           SCOPE: ${{ needs.scope.result }}
+          UNIT: ${{ needs.unit.result }}
           BUILD: ${{ needs.build.result }}
           BROWSER: ${{ needs.browser.result }}
           PR_URL: ${{ github.event.pull_request.url }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          echo "mode=$MODE lane=$LANE scope=$SCOPE build(+unit)=$BUILD browser=$BROWSER"
+          echo "mode=$MODE lane=$LANE scope=$SCOPE unit=$UNIT build=$BUILD browser=$BROWSER"
           [ "$SCOPE" = "success" ] || exit 1
           case "$MODE" in
             docs) exit 0 ;;
             seo) [ "$BUILD" = "success" ] && [ "$BROWSER" = "success" ] || exit 1 ;;
-            *) [ "$BUILD" = "success" ] && [ "$BROWSER" = "success" ] || exit 1 ;;
+            *) [ "$BUILD" = "success" ] && [ "$BROWSER" = "success" ] || exit 1
+               # Vitest is required on every full-mode run except a main reuse run (skipped there by design).
+               [ "$UNIT" = "success" ] || { [ "$LANE" = "reuse" ] && [ "$UNIT" = "skipped" ]; } || exit 1 ;;
           esac
           [ "$LANE" = "full" ] && exit 0
           # D-583: main reuse — the same tree passed the full suite in a PR run; here it built and passed the smoke specs.
