@@ -4,12 +4,14 @@
   "goal": "관리자 콘솔 정보 구조·공간 정리(ADDENDUM-1 TRACK D): KPI 배치·밀도, 빈 공간·긴 스크롤 감소, 데이터 없는 차트 축소·접기, 툴팁, 주요·보조 위계, 공통 기간 필터, KPI 클릭 이동, 운영 목적 6그룹 메뉴. ADMIN-4 디자인 시스템·보안 불변",
   "cycle": "ADDENDUM-1",
   "track": "ADMIN",
-  "status": "review",
+  "status": "done",
   "thread": "Tidy admin dashboard layout",
   "branch": "claude/project-thread-u0aije",
-  "prs": [],
+  "prs": [
+    277
+  ],
   "head": "d30f3d3c",
-  "last_success_step": "main(#278 ANALYTICS-1) 병합·충돌 해소: 동시 접속자 실측 타일, KST 일 단위, 390px 보조 타일 2열",
+  "last_success_step": "main(#278 ANALYTICS-1) 병합·충돌 해소: 동시 접속자 실측 타일, KST 일 단위, 390px 보조 타일 2열 (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [
     {
       "name": "vitest admin5-period·admin4-stepup",
@@ -28,10 +30,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "UI 독립 재검증(병합 후)",
-    "병합·관리자 UI Worker 배포(#278과 한 번의 수동 배포)"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "D-620 계층형+컴팩트 배치 채택",
@@ -72,17 +71,16 @@
   "approvals": [
     {
       "item": "관리자 UI(worker/src/admin/ui.generated.ts) Worker 배포",
-      "state": "pending",
-      "ref": "기존 관리자 UI 배포 절차(수동 승인) 준수"
+      "state": "approved",
+      "ref": "수동 Worker 배포 run 46406565346(2d809fb, #292에 #277·#278 포함)"
     }
   ],
   "next_steps": [
-    "UI 독립 검증 스레드에 검증 요청",
-    "병합 스레드에 병합·배포 인계(ANALYTICS-1과 묶어 배포 1회 권장)"
+    "없음(완료)"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T07:40:00Z"
+  "updated_at": "2026-11-30T23:07:12Z"
 }

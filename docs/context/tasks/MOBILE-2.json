@@ -4,14 +4,14 @@
   "goal": "NEXT-2 추가 범위 MOBILE-2: 모바일 가로 모드 전면 최적화(게임 화면 보드|점수판, 컴팩트 헤더·겹침, 회전 상태 유지, 공통 가로 기반, 프로필·상점·인벤토리·상세·나머지 화면) + NEXT-2 추가 §2.1·§3(게임 화면 정렬, 2인전 나→상대 고정 순서, 이모티콘·채팅 버튼 크기)",
   "cycle": "NEXT-2",
   "track": "MOBILE-2",
-  "status": "in_progress",
+  "status": "done",
   "thread": "모바일 가로 모드 게임 화면 최적화",
   "branch": "claude/project-thread-p1yd4v",
   "prs": [
     207
   ],
   "head": "7a25daa",
-  "last_success_step": "PR #207 병합(게임 화면). PR 2 생성: 프로필·인벤토리·상점·뽑기 가로 배치, 온라인 굴리기 버튼·타이머 고정, 최근 행동 안내 줄 제거, 검증 Low 1건 수정",
+  "last_success_step": "PR #207 병합(게임 화면). PR 2 생성: 프로필·인벤토리·상점·뽑기 가로 배치, 온라인 굴리기 버튼·타이머 고정, 최근 행동 안내 줄 제거, 검증 Low 1건 수정 (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [
     {
       "name": "tests/ui/landscape-mobile2.spec.ts (2단 점수판, 세로·PC 유지, 게임 중 헤더, 3D 회전 20회, 하단 머리글 좌석 색, 1인·AI·로컬 최근 행동 줄 없음)",
@@ -43,11 +43,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "PR 2 CI·독립 검증·병합",
-    "실제 기기 확인(에뮬레이션만 수행)",
-    "3인 이상 로컬 가로 2단 점수판(후속 후보, 현재 main과 동일)"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "점수판을 상단(+보너스)·하단(+총점) 두 tbody로 나누고 가로에서 좌우 2단으로 배치",
@@ -102,11 +98,11 @@
   ],
   "approvals": [],
   "next_steps": [
-    "PR 2 CI 확인 → 독립 검증 요청 → 병합 스레드"
+    "실기기 확인은 DEVICE-CHECK-1에서 관리: 가로 모드 실기기"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T16:25:00Z"
+  "updated_at": "2026-11-30T23:07:12Z"
 }

@@ -8,7 +8,8 @@
   "thread": "오프라인 기록 계정 자동 동기화",
   "branch": "claude/project-thread-051awd",
   "prs": [
-    182
+    182,
+    197
   ],
   "head": "dcbc91c",
   "last_success_step": "#182 병합(main dcbc91c), Pages 배포 run 46257140829, Worker f9e8e007 배포(main 12934cd, 수동 run 46264530165, 13:01Z)",
@@ -39,8 +40,7 @@
   ],
   "remaining": [
     "운영 안정화 뒤 수동 기록 연결 버튼 제거 PR",
-    "처리방침(#126) 확정 때 로컬 대전 참가자 표시 이름 항목 확인",
-    "로그인 계정으로 운영 실사용 확인(두 기기 열람·기보 리뷰)"
+    "처리방침(#126) 확정 때 로컬 대전 참가자 표시 이름 항목 확인"
   ],
   "decisions": [
     {
@@ -97,11 +97,19 @@
     }
   ],
   "next_steps": [
-    "수동 기록 연결 버튼 제거(안정화 확인 후 별도 PR)"
+    "로그인 계정 실사용 확인(DEVICE-CHECK-1) 결과를 받은 뒤 수동 연결 버튼 제거 PR"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T13:10:00Z"
+  "updated_at": "2026-11-30T23:07:55Z",
+  "wait": {
+    "kind": "dependency",
+    "detail": "두 기기 로그인 실사용 확인이 끝난 뒤 수동 기록 연결 버튼을 제거",
+    "on": [
+      "DEVICE-CHECK-1"
+    ],
+    "since": "2026-11-30T23:07:55Z"
+  }
 }

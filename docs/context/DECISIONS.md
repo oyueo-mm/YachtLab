@@ -2322,3 +2322,7 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 ## D-684. 청소년 연령 서술은 "만 18세 미만(문체부 안내 기준)"으로 정정하고 중소기업 제외 가능성은 문체부 질의(Q2)로 확인한다. (2026-11-30, LEGAL-2)
 
 **상태: 적용(문서).** LEGAL-1 §8-2의 "만 19세 미만"을 정정했다.
+
+## D-678. 병합·배포·승인 상태가 바뀌면 관련 작업 기록과 스레드 상태를 같은 날 맞추고, 대기 사유를 외부 회신·CI·의존 작업·OWNER 조작으로 구분해 기록한다. OWNER에게는 OWNER 조작 대기만 총괄이 취합해 한 번에 보고한다. (2026-11-30, DEVOPS-5 후속)
+
+**상태: 적용.** 작업 기록에 선택 필드 `wait`(`external_reply` `ci` `dependency` `user_action`)를 두고(`user_action`은 OWNER가 할 최소 조작 `action` 필수, 끝난 작업은 `wait` 금지), `task-state.mjs waiting`이 종류별로 모아 보이며 `reconcile`이 "연결 PR이 모두 병합됐는데 아직 진행 중인" 기록을 찾는다. 절차는 [DEVELOPMENT-DELIVERY-POLICY §10](../operations/DEVELOPMENT-DELIVERY-POLICY.md). 실기기 확인은 기능 기록에서 떼어 `DEVICE-CHECK-1` 하나로 관리한다. 근거: 2026-11-30 "내 응답 대기 중" 스레드 7개가 이미 처리된 승인 요청(EA-1·EA-2 수동 배포 11:08Z·12:09Z, #278 배포 포함)과 외부 회신 대기(게임위 질의)로 남아 있었고, 작업 기록 약 45개가 PR 병합 뒤에도 진행 중으로 남아 있었다. 보안·배포 승인 정책은 바꾸지 않는다.

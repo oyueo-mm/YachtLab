@@ -4,14 +4,14 @@
   "goal": "프로필을 기록과 성취 중심으로 개편(NEXT-1 추가 §4): 전적 숫자 가독성, 최근 경기 유형·종료 사유·리뷰/결과 상세, 대표 업적, 테마 컬렉션 시각화, 계정 관리 분리, 리뷰 복귀 위치 복원",
   "cycle": "NEXT-1",
   "track": "PROFILE",
-  "status": "review",
+  "status": "done",
   "thread": "프로필을 기록과 성취 중심으로 개편",
   "branch": "claude/project-thread-ipz2m9",
   "prs": [
     186
   ],
   "head": "995c4e6",
-  "last_success_step": "CI 실패(위치 복원) 원인 수정과 독립 검증 M-1~3·L-1~2 반영, 운영 빌드로 프로필 Playwright 34건 통과",
+  "last_success_step": "CI 실패(위치 복원) 원인 수정과 독립 검증 M-1~3·L-1~2 반영, 운영 빌드로 프로필 Playwright 34건 통과 (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [
     {
       "name": "vitest 전체(1210 통과, 3 건너뜀)",
@@ -39,12 +39,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "PR 생성 후 CI(ci-result) 통과",
-    "독립 검증 스레드 검증",
-    "업적 트랙 PR #181과 achievement-icons.tsx 충돌 시 #181 버전 채택, 업적 화면 선택기 병합 후 프로필의 접힌 선택기 제거",
-    "병합 동결 해제 후 병합, Pages 배포와 운영 화면 확인"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "최근 경기에 유형·종료 사유·리뷰 또는 결과 상세, 대표 업적 머리 표시, 테마 컬렉션 그림 카드",
@@ -74,13 +69,11 @@
     }
   ],
   "next_steps": [
-    "CI 재확인",
-    "독립 검증 재확인",
-    "main 반영 후 병합"
+    "없음(완료)"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T09:38:48Z"
+  "updated_at": "2026-11-30T23:07:12Z"
 }
