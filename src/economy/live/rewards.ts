@@ -57,7 +57,9 @@ export type RewardInput = {
   /** ACHIEVE-2: the (single) opponent's final score; absent for matches with more than two players. */
   opponentScore?: number;
   /** ACHIEVE-2: matches with more than two players (from the server record). */
-  field?: { players: number; rank: number; mode?: "turns" | "simultaneous"; completed?: number; guests?: number };
+  field?: { players: number; rank: number; mode?: "turns" | "simultaneous" };
+  /** EA-2: the other seats of a 3–20 player match (see MatchRecord.field.co); drives the same-opponent and guest caps. */
+  co?: { users: string[]; guests: string[]; anon: number; completed?: { users: string[]; guests: string[]; anon: number } };
   endedAt: number;
 };
 export type QuestSlot = { id: string; progress: number; done: boolean };
@@ -272,21 +274,25 @@ function memberExtras(state: EconState, member: boolean, allowFirst = true): { s
   return { state, rest, first };
 }
 /**
- * ECON-MULTI-1: eligible players of a 3+ player match, or null when the record cannot prove it. Me included; guests
- * count `guestWeight` each, at most `guestMax` of them.
+ * ECON-MULTI-1 (+ EA-2): eligible players of a 3+ player match, or null when the record cannot prove it. Me included;
+ * the other seats must have FINISHED (`co.completed`) and be fresh (fewer than the same-opponent cap of rewarded
+ * matches with me today, judged on `opp` BEFORE this match is counted); guests count `guestWeight` each, at most
+ * `guestMax` of them (anonymous guest seats are always fresh, a free key proves nothing).
  */
-export function multiEligible(field: NonNullable<RewardInput["field"]> | undefined): number | null {
+export function multiEligible(field: RewardInput["field"], co: RewardInput["co"], opp: Readonly<Record<string, number>>): number | null {
   const m = ECONOMY.multi;
-  if (!m.on || !field || field.players < 3 || typeof field.completed !== "number") return null;
-  const done = Math.max(0, Math.min(field.players, Math.floor(field.completed)));
-  const guests = Math.max(0, Math.min(done, Math.floor(field.guests ?? 0)));
-  const n = done - guests + Math.floor(Math.min(m.guestMax, guests) * m.guestWeight);
+  const done = co?.completed;
+  if (!m.on || !field || field.players < 3 || !done) return null;
+  const cap = ECONOMY.daily.sameOpponentRewarded;
+  const members = done.users.filter((u) => (opp[u] ?? 0) < cap).length;
+  const guests = done.guests.filter((g) => (opp[`guest:${g}`] ?? 0) < cap).length + done.anon;
+  const n = 1 + members + Math.floor(Math.min(m.guestMax, guests) * m.guestWeight);
   return n >= 3 ? n : null;
 }
 /** ECON-MULTI-1 coins before the daily cap: the player-count table plus the rank pool, at most `perMatchMax`. */
-export function multiBonus(field: NonNullable<RewardInput["field"]>): number {
+export function multiBonus(field: NonNullable<RewardInput["field"]>, co: RewardInput["co"], opp: Readonly<Record<string, number>>): number {
   const m = ECONOMY.multi;
-  const n = multiEligible(field);
+  const n = multiEligible(field, co, opp);
   if (n === null) return 0;
   const mode = field.mode === "simultaneous" ? "simultaneous" : "turns";
   const table = m.table[mode].reduce((b, [from, v]) => (n >= from ? v : b), 0);
@@ -334,11 +340,19 @@ export function applyMatch(prev: EconState, input: RewardInput, account: { userI
   let rewarded = true;
   let reason = "ok";
   if (input.kind === "friend" && state.friend >= ECONOMY.daily.friendRewarded) [rewarded, reason] = [false, "friend-cap"];
-  const guestOpp = ECONOMY.abuse.guestSeatCap && input.kind !== "ai" && (!!input.vsGuest || !!input.opponentGuest || !!input.opponentUserId?.startsWith("guest:"));
+  // EA-2: in a 3–20 player match every other seat is a co-player; the match is capped only when ALL named co-players
+  // are already "stale" (3 rewarded matches today), so a room with one fresh player still pays
+  const co = input.kind !== "ai" ? input.co : undefined;
+  const coKeys = co ? [...co.users, ...co.guests.map((g) => `guest:${g}`)] : [];
+  const guestOpp = ECONOMY.abuse.guestSeatCap && input.kind !== "ai" && (co ? co.users.length === 0 && co.guests.length + co.anon > 0 : !!input.vsGuest || !!input.opponentGuest || !!input.opponentUserId?.startsWith("guest:"));
   const opp = ECONOMY.abuse.friendSameOpponent
     ? input.kind === "ai" ? undefined : input.opponentUserId ?? (input.opponentGuest ? `guest:${input.opponentGuest}` : undefined)
     : input.kind === "random" ? input.opponentUserId : undefined;
-  if (rewarded && opp && (state.opp[opp] ?? 0) >= ECONOMY.daily.sameOpponentRewarded) [rewarded, reason] = [false, "same-opponent-cap"];
+  const oppKeys = co ? (ECONOMY.abuse.friendSameOpponent ? coKeys : []) : opp ? [opp] : [];
+  // freshness is judged on signed-in co-players when there are any: a guest key costs nothing, so a fresh guest seat
+  // must not make a room of stale members pay again (verification M-2); guest-only rooms judge the guest tags
+  const freshnessKeys = co && co.users.length ? co.users : oppKeys;
+  if (rewarded && oppKeys.length && freshnessKeys.every((k) => (state.opp[k] ?? 0) >= ECONOMY.daily.sameOpponentRewarded)) [rewarded, reason] = [false, "same-opponent-cap"];
   if (rewarded && guestOpp && (state.guestOpp ?? 0) >= ECONOMY.daily.guestOpponentRewarded) [rewarded, reason] = [false, "guest-opponent-cap"];
   // EA-1: a capped match (friend / same opponent / guest seats) progresses nothing either — quests and achievements
   // would otherwise turn unlimited repeat matches against one's own second seat into rewards
@@ -346,7 +360,9 @@ export function applyMatch(prev: EconState, input: RewardInput, account: { userI
   let position: number | null = null;
   if (rewarded) {
     position = state.rewarded + 1;
-    state = { ...state, rewarded: position, friend: state.friend + (input.kind === "friend" ? 1 : 0), opp: opp ? { ...state.opp, [opp]: (state.opp[opp] ?? 0) + 1 } : state.opp, guestOpp: (state.guestOpp ?? 0) + (guestOpp ? 1 : 0) };
+    // ECON-MULTI-1: judged on the opponent counters as they were BEFORE this match is counted
+    const multiWant = completed && input.kind === "friend" && input.field ? multiBonus(input.field, input.co, state.opp) : 0;
+    state = { ...state, rewarded: position, friend: state.friend + (input.kind === "friend" ? 1 : 0), opp: oppKeys.length ? { ...state.opp, ...Object.fromEntries(oppKeys.map((k) => [k, (state.opp[k] ?? 0) + 1])) } : state.opp, guestOpp: (state.guestOpp ?? 0) + (guestOpp ? 1 : 0) };
     const mode = ECONOMY.match[input.kind];
     let coins = 0;
     if (position <= ECONOMY.daily.fullMatches) {
@@ -383,15 +399,12 @@ export function applyMatch(prev: EconState, input: RewardInput, account: { userI
       withExtras(grants, `m:${input.matchId}`, ex.rest, ex.first, label);
     }
     // ECON-MULTI-1: multiplayer bonus, only for a completed friend match in the full-reward tier of a rewarded match
-    if (completed && input.kind === "friend" && input.field && position <= ECONOMY.daily.fullMatches && reason === "ok") {
-      const want = multiBonus(input.field);
-      if (want > 0) {
-        const used = state.multiPaid?.day === state.day ? state.multiPaid.coins : 0;
-        const pay = Math.max(0, Math.min(want, ECONOMY.multi.perDayMax - used));
-        if (pay > 0) {
-          state = { ...state, multiPaid: { day: state.day, coins: used + pay } };
-          withBonus(grants, `m:${input.matchId}`, pay, label, "다인전 보너스");
-        }
+    if (multiWant > 0 && position <= ECONOMY.daily.fullMatches && reason === "ok") {
+      const used = state.multiPaid?.day === state.day ? state.multiPaid.coins : 0;
+      const pay = Math.max(0, Math.min(multiWant, ECONOMY.multi.perDayMax - used));
+      if (pay > 0) {
+        state = { ...state, multiPaid: { day: state.day, coins: used + pay } };
+        withBonus(grants, `m:${input.matchId}`, pay, label, "다인전 보너스");
       }
     }
   }

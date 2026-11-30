@@ -6,13 +6,13 @@
   "track": "CONTEXT",
   "status": "in_progress",
   "thread": "Track the master roadmap in the repo",
-  "branch": "claude/project-thread-uz6mri",
+  "branch": "claude/project-thread-uz6mri-d650",
   "prs": [
     264,
     273
   ],
   "head": null,
-  "last_success_step": "BUG-OFFLINE-PROGRESS 완료 반영, D-600~D-603 기록, 로드맵 DEVOPS-3·ANALYTICS 후속 갱신",
+  "last_success_step": "D-650(DEVOPS-4) 기록, POLICIES §3에 D-640~D-649·D-660~D-669 반영",
   "tests": [
     {
       "name": "node scripts/context/task-state.mjs check",
@@ -21,7 +21,6 @@
   ],
   "depends_on": [],
   "remaining": [
-    "D-650(DEVOPS-4, PR #285 병합 뒤) DECISIONS.md 기록",
     "문서 PR 병합(병합 전담 스레드)"
   ],
   "decisions": [
@@ -54,8 +53,8 @@
       "why": "총괄 요청, 병합된 PR의 결정만 '적용'으로 기록(각 PR 병합 상태 API 확인)"
     },
     {
-      "what": "ECON-MULTI 행 추가, D-660~D-669 예약(POLICIES §3는 D-650 기록 PR에서 D-640~D-649·D-650~D-654와 함께)",
-      "why": "총괄 지시 2026-11-30 10:29 UTC; #285와 POLICIES 같은 줄 충돌을 피함"
+      "what": "ECON-MULTI 행(D-660~D-669)을 이 PR에서 다시 추가",
+      "why": "#289 병합이 이전 HEAD로 들어가 82e7720 커밋이 main에 없음"
     }
   ],
   "approvals": [
@@ -72,5 +71,12 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T10:30:11Z"
+  "updated_at": "2026-11-30T10:48:03Z",
+  "model_assignment": {
+    "tier": "sonnet-low",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "rationale": "문서 기록·색인 갱신 위주의 반복 작업(AI-RESOURCE-POLICY 등급표: Sonnet Low 해당, 실행 Effort는 세션 설정 medium)",
+    "verified": "confirmed"
+  }
 }

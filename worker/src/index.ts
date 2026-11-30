@@ -1474,8 +1474,10 @@ export class UserStore extends DurableObject<Env> implements UserApi {
       this.welcome(now);
       // EA-1: a guest seat is capped by its key tag; one of this account's own linked guest keys is self-play
       const tag = record.opponent.guestTag;
-      const selfPlay = (!!tag && this.ownGuestTags().includes(tag)) || record.opponent.userId === p.userId; // the second: a linked guest's own match forwarded to this account
-      const input: RewardInput = { matchId: record.recordId, kind: record.kind ?? "friend", outcome: record.outcome, endReason: record.endReason, score: record.score, card: record.card, opponentUserId: record.opponent.userId, ...(tag ? { opponentGuest: tag } : {}), ...(record.opponent.kind === "guest" && !record.field ? { vsGuest: true } : {}), ...(selfPlay ? { selfPlay } : {}), stats: record.stats, ...(record.field ? { field: { players: record.field.players, rank: record.field.rank, mode: record.field.mode, ...(record.field.completed !== undefined ? { completed: record.field.completed, guests: record.field.guests ?? 0 } : {}) } } : { opponentScore: record.opponent.score }), endedAt: record.endedAt };
+      const own = this.ownGuestTags();
+      const co = record.field?.co;
+      const selfPlay = (!!tag && own.includes(tag)) || record.opponent.userId === p.userId || !!co?.guests.some((g) => own.includes(g)) || !!co?.users.includes(p.userId); // the second: a linked guest's own match forwarded to this account
+      const input: RewardInput = { matchId: record.recordId, kind: record.kind ?? "friend", outcome: record.outcome, endReason: record.endReason, score: record.score, card: record.card, opponentUserId: record.opponent.userId, ...(tag ? { opponentGuest: tag } : {}), ...(record.opponent.kind === "guest" && !record.field ? { vsGuest: true } : {}), ...(selfPlay ? { selfPlay } : {}), stats: record.stats, ...(record.field ? { field: { players: record.field.players, rank: record.field.rank, mode: record.field.mode }, ...(co ? { co } : {}) } : { opponentScore: record.opponent.score }), endedAt: record.endedAt };
       settlement.current = this.econ.applyMatch(p.userId, p.createdAt, input, now);
       const receipt = settlement.current.receipt;
       // C5-CORE: activity streak + weekly best streak, same transaction (server-verified records only)

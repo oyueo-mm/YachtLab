@@ -142,8 +142,9 @@ export const ECONOMY = {
   /**
    * @4 ECON-MULTI-1 (OWNER approved 2026-11-30T11:13Z, D-660~669, docs/economy/ECON-MULTI-RESEARCH.md): extra coins of a
    * completed friend match with 3+ players, on top of completion + score coins. Counted by ELIGIBLE players, never by
-   * seats: the server record carries `field.completed` (fresh players who finished, me included) and `field.guests`
-   * (guest seats among them); without `completed` nothing is paid (the room cannot prove who is eligible). Guests count
+   * seats: the server record carries `field.co.completed` (EA-2: the other seats that finished all 12 rounds); an eligible
+   * seat is fresh (under the same-opponent cap with me today). Without `co.completed` nothing is paid (the room cannot
+   * prove who is eligible). Guests count
    * `guestWeight` each, at most `guestMax` of them. Paid only in the full-reward tier of a rewarded match (EA-1 gate),
    * at most `perMatchMax` a match and `perDayMax` a day. `table` = [from this many eligible players, coins]; the rank
    * pool grows from `rampFrom` to `rampTo` players and the last place keeps `floor` of it.

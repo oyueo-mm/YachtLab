@@ -271,9 +271,12 @@ describe("@4 + EA-1: extras only behind the eligibility gate", () => {
   });
 });
 
-describe("ECON-MULTI-1 다인전 보상 (승인 2026-11-30)", () => {
+describe("ECON-MULTI-1 다인전 보상 (승인 2026-11-30, EA-2 co.completed)", () => {
   const reco = FNS.find((f) => f.id === "MODE-T+RANKF")!;
-  const room = (over: Partial<NonNullable<RewardInput["field"]>> & { players: number; rank: number }) => ({ mode: "turns" as const, completed: over.players, guests: 0, ...over });
+  type Co = NonNullable<RewardInput["co"]>;
+  /** n eligible players = me + (n - 1) finished members */
+  const members = (k: number): Co => { const users = Array.from({ length: k }, (_, i) => "u_m" + i); return { users, guests: [], anon: 0, completed: { users, guests: [], anon: 0 } }; };
+  const mixed = (m: number, g: number, anon = 0): Co => { const users = Array.from({ length: m }, (_, i) => "u_m" + i), guests = Array.from({ length: g }, (_, i) => "t" + i); return { users, guests, anon, completed: { users, guests, anon } }; };
 
   it("운영 함수 = 시뮬레이터 추천안(MODE-T+RANKF), 3~20명·전 순위·두 진행 방식", () => {
     for (const mode of ["turns", "simultaneous"] as const)
@@ -281,55 +284,60 @@ describe("ECON-MULTI-1 다인전 보상 (승인 2026-11-30)", () => {
         for (let rank = 1; rank <= n; rank++) {
           const sm: Mode = mode === "turns" ? "seq" : "sim";
           const expected = Math.min(24, reco.bonus(n, sm) + reco.rank!(n, rank, sm));
-          expect(multiBonus(room({ players: n, rank, mode })), `${mode} n${n} r${rank}`).toBe(expected);
+          expect(multiBonus({ players: n, rank, mode }, members(n - 1), {}), `${mode} n${n} r${rank}`).toBe(expected);
         }
   });
 
-  it("2인은 보너스 없음, completed가 없으면 지급하지 않음, 꼴찌도 순위 풀의 절반 이상", () => {
-    expect(multiBonus({ players: 2, rank: 1, mode: "turns", completed: 2 })).toBe(0);
-    expect(multiBonus({ players: 8, rank: 1, mode: "turns" })).toBe(0);
-    expect(multiEligible({ players: 8, rank: 1 })).toBeNull();
-    const top = multiBonus(room({ players: 20, rank: 1 })), last = multiBonus(room({ players: 20, rank: 20 }));
+  it("2인은 보너스 없음, co.completed가 없으면 지급하지 않음, 꼴찌도 순위 풀의 대부분", () => {
+    expect(multiBonus({ players: 2, rank: 1, mode: "turns" }, members(1), {})).toBe(0);
+    expect(multiBonus({ players: 8, rank: 1, mode: "turns" }, { users: ["a", "b"], guests: [], anon: 0 }, {})).toBe(0);
+    expect(multiEligible({ players: 8, rank: 1 }, undefined, {})).toBeNull();
+    const top = multiBonus({ players: 20, rank: 1, mode: "turns" }, members(19), {}), last = multiBonus({ players: 20, rank: 20, mode: "turns" }, members(19), {});
     expect(top).toBe(24);
-    expect(last).toBeGreaterThanOrEqual(top - 3); // the last place keeps most of the pool
+    expect(last).toBeGreaterThanOrEqual(top - 3);
   });
 
-  it("적격 인원: 마친 사람만, 게스트는 0.5명·최대 4명", () => {
-    expect(multiEligible({ players: 10, rank: 1, completed: 6, guests: 0 })).toBe(6);
-    expect(multiEligible({ players: 10, rank: 1, completed: 10, guests: 4 })).toBe(6 + 2);
-    expect(multiEligible({ players: 10, rank: 1, completed: 10, guests: 9 })).toBe(1 + 2); // only 4 guests count, 1 member left
-    expect(multiEligible({ players: 20, rank: 1, completed: 20, guests: 19 })).toBe(1 + 2); // 1 member + 4 guests × 0.5
+  it("적격 인원: 마친 좌석만, 오늘 같은 상대 3경기 미만, 게스트 0.5명·최대 4명", () => {
+    const F = { players: 10, rank: 1 };
+    expect(multiEligible(F, { users: ["a", "b", "c", "d", "e"], guests: [], anon: 0, completed: { users: ["a", "b"], guests: [], anon: 0 } }, {})).toBe(3); // 3 others left early
+    expect(multiEligible(F, mixed(5, 4), {})).toBe(1 + 5 + 2);
+    expect(multiEligible(F, mixed(1, 9), {})).toBe(1 + 1 + 2); // only 4 guests count
+    expect(multiEligible(F, mixed(1, 0, 6), {})).toBe(1 + 1 + 2); // anonymous guest seats count the same way
+    expect(multiEligible(F, mixed(4, 0), { u_m0: 3, u_m1: 5 })).toBe(1 + 2); // two members already stale today
+    expect(multiEligible(F, mixed(0, 4), { "guest:t0": 3, "guest:t1": 3 })).toBeNull(); // 2 fresh guests = 1 → 2 players
   });
 
-  it("경기에서 지급: 친구 3명 이상 완료 경기의 행에 합산, 하루 40코인 상한, 일일 위치 안에서만", () => {
+  it("경기에서 지급: 친구 3명 이상 완료 경기의 행에 합산, 하루 40코인 상한, 같은 상대가 오래된 경우 줄어듦", () => {
     let st: EconState = newEconState(U, T0);
-    const f = { players: 8, rank: 1, mode: "simultaneous" as const, completed: 8, guests: 0 };
-    const none = applyMatch(st, match(1, { kind: "friend", opponentUserId: undefined, field: { players: 8, rank: 1, mode: "simultaneous" } }), old);
+    const base = { kind: "friend" as const, opponentUserId: undefined };
+    const field = { players: 8, rank: 1, mode: "simultaneous" as const };
+    const none = applyMatch(st, match(1, { ...base, field }), old);
     expect(none.grants.find((g) => g.key === "m:h_1")!.label).not.toContain("다인전 보너스");
-    const one = applyMatch(st, match(2, { kind: "friend", opponentUserId: undefined, field: f }), old);
-    const want = multiBonus(f);
+    const one = applyMatch(st, match(2, { ...base, field, co: members(7) }), old);
+    const want = multiBonus(field, members(7), {});
     expect(want).toBeGreaterThan(0);
     expect(one.grants.find((g) => g.key === "m:h_2")!.label).toContain(`다인전 보너스 +${want}`);
-    const random = applyMatch(st, match(3, { kind: "random", field: f }), old);
+    const random = applyMatch(st, match(3, { kind: "random", field, co: members(7) }), old);
     expect(random.grants.some((g) => g.label.includes("다인전 보너스"))).toBe(false);
-    // the daily cap: keep paying until 40 are used, then nothing more
     let paid = 0;
     for (let i = 0; i < 9; i++) {
-      const r = applyMatch(st, match(30 + i, { kind: "friend", opponentUserId: undefined, field: f }), old);
+      // a different set of friends every room, so the same-opponent cap never bites
+      const co = mixed(7, 0); co.users = co.users.map((u) => u + "_" + i); co.completed!.users = co.users;
+      const r = applyMatch(st, match(30 + i, { ...base, field, co }), old);
       st = r.state;
-      const g = r.grants.find((x) => x.key === `m:h_${30 + i}`);
-      const m = /다인전 보너스 \+(\d+)/.exec(g?.label ?? "");
+      const m = /다인전 보너스 \+(\d+)/.exec(r.grants.find((x) => x.key === `m:h_${30 + i}`)?.label ?? "");
       paid += m ? Number(m[1]) : 0;
     }
     expect(paid).toBe(ECONOMY.multi.perDayMax);
-  });
-
-  it("보상 적격이 아닌 경기(같은 상대 상한)에는 다인전 보너스도 없음", () => {
-    let st: EconState = newEconState(U, T0);
-    const f = { players: 6, rank: 2, mode: "turns" as const, completed: 6, guests: 0 };
-    for (let i = 0; i < ECONOMY.daily.sameOpponentRewarded; i++) st = applyMatch(st, match(50 + i, { kind: "friend", opponentUserId: "u_same", field: f }), old).state;
-    const capped = applyMatch(st, match(60, { kind: "friend", opponentUserId: "u_same", field: f }), old);
-    expect(capped.reason).toBe("same-opponent-cap");
-    expect(capped.grants.some((g) => g.label.includes("다인전 보너스"))).toBe(false);
+    // the same seven friends again and again: after 3 rooms every one of them is stale, the bonus shrinks to nothing
+    let s2: EconState = newEconState(U, T0);
+    const labels: boolean[] = [];
+    for (let i = 0; i < 4; i++) {
+      const r = applyMatch(s2, match(70 + i, { ...base, field, co: members(7) }), old);
+      s2 = r.state;
+      labels.push(!!r.grants.find((x) => x.key === `m:h_${70 + i}`)?.label.includes("다인전 보너스"));
+    }
+    expect(labels.slice(0, 3)).toEqual([true, true, true]);
+    expect(labels[3]).toBe(false); // same-opponent cap reached: not rewarded at all
   });
 });
