@@ -2,7 +2,7 @@
 
 > OWNER 위임 지시 "YachtLab MASTER-ROADMAP"(2026-11-30 06:09 UTC, 비공개 프로젝트 채팅)의 저장소 기록이다. 원문은 저장소에 없고 요약과 상태만 둔다.
 > **총괄 스레드가 이 표를 관리한다.** 작업을 시작·완료하거나 상태가 바뀌면 해당 행만 고친다. 세부 진행(브랜치 HEAD·테스트·다음 단계)의 원본은 [작업 상태 기록](./tasks/README.md)이고, 운영 사실은 [STATUS](./STATUS.md)가 우선한다.
-> 결정 번호([POLICIES §3](./POLICIES.md#3-결정-번호-규칙-d-148)): 로드맵·총괄 D-540~D-549 · DEVOPS-3 D-580~D-589 · BUG-INVITE-UI D-590~D-594 · MOBILE-3 D-506~D-519 · MULTI-UX D-520~D-534 · DOMAIN-1·INFRA-1 D-550~D-554 · LEGAL-1 D-555~D-559 · 경제 연구 D-560~D-569 · AI-MULTI-1 D-570~D-579 · BUG-OFFLINE-PROGRESS D-600~D-604 · ANALYTICS-1 D-605~D-609 · ANALYTICS-2 D-610~D-619 · ADMIN-5 D-620~D-629 · ADMIN-6·7 D-630~D-639. (D-490~D-499 ADMIN-4, D-500~D-505 SPECTATE-2가 이미 사용 중.) 새 트랙 범위는 총괄이 배정한다.
+> 결정 번호([POLICIES §3](./POLICIES.md#3-결정-번호-규칙-d-148)): 로드맵·총괄 D-540~D-549 · DEVOPS-3 D-580~D-589 · DEVOPS-5 D-670~D-679 · BUG-INVITE-UI D-590~D-594 · MOBILE-3 D-506~D-519 · MULTI-UX D-520~D-534 · DOMAIN-1·INFRA-1 D-550~D-554 · LEGAL-1 D-555~D-559 · 경제 연구 D-560~D-569 · AI-MULTI-1 D-570~D-579 · BUG-OFFLINE-PROGRESS D-600~D-604 · ANALYTICS-1 D-605~D-609 · ANALYTICS-2 D-610~D-619 · ADMIN-5 D-620~D-629 · ADMIN-6·7 D-630~D-639. (D-490~D-499 ADMIN-4, D-500~D-505 SPECTATE-2가 이미 사용 중.) 새 트랙 범위는 총괄이 배정한다.
 
 기준: **2026-11-30 07:10 UTC** (OWNER 추가 결정 07:07 UTC "BRAND-1 및 출시 준비"·07:15 UTC "ADDENDUM-1·BAL-HYBRID" 반영) · main `946b1d9`
 
@@ -30,6 +30,7 @@
 | FX-2 | 풀 하우스·스몰 스트레이트 자동 연출 | ✅ 본체 / 🔄 후속 | P0 | — | `tasks/FX-2-COMBOS` · #256(#258) | 배포 완료(D-462, 착지 시 재생) | 관전 화면 연출 타이밍 수정 진행 | ○ |
 | BUG-INVITE-UI | 대기실 친구 초대 팝업 오류 | 🔄 | P0 | — | `tasks/BUG-INVITE-UI` · #262 → #263 | 통합 PR #263 병합 진행 | 병합 후 Pages 배포·실서비스 확인 | ○ |
 | DEVOPS-4 | AI 자원 관리 영구 정책(모델·Effort 배정, 사용량, 재개 복원) | 🔄 | P0 | — | `tasks/DEVOPS-4` · DEVOPS-4 스레드 | 프로젝트 지침 §11·기본 Sonnet 적용 완료(총괄), 저장소 반영 PR 진행(D-650~654) | 병합 뒤 OWNER가 바꿀 기존 Opus 스레드 목록 정리 | ○ |
+| DEVOPS-5 | 개발 생산성·지속적 배포 영구 정책(위험도별 검증, 검증 완료 즉시 병합, 자동 병합 가드, 병합 대기 보고, 지표, 재개 복원) | 🔄 | P0 | DEVOPS-3·4 | `tasks/DEVOPS-5` · "Ship verified work without waiting" 스레드 | D-670~D-675, 정책 `operations/DEVELOPMENT-DELIVERY-POLICY.md`(PR 진행) | 병합 뒤 merge-guard·delivery-report 첫 실행 확인, OWNER 선택지(behind PR 자동 갱신) | ○ |
 | DEVOPS-3 | CI/CD·검증 파이프라인 최적화(전체 CI 반복·CI 취소·중복 검증 축소) | ✅ | P0 | — | DEVOPS-3 스레드 | PR #269 병합(D-580·D-582·D-583, D-581 철회): 시간 균형 6샤드·Draft 빠른 경로·main 결과 재사용. 보고서 `docs/operations/DEVOPS-3-CI-PIPELINE.md` | 검증·적용 후 결과를 §14 정책으로 이 문서·POLICIES에 반영 | ○ (보호 장치 변경은 ●) |
 | MOBILE-3 | 모바일 세로 UI/UX 전면 최적화 | 🔄 | P0 | DEVOPS-3와 병합 순서 조율 | MOBILE-3 스레드 | 진행 중(사전 캡처 `mobile-3/`) | — | ○ |
 | MULTI-UX | A+C 결합형 다인전 UI/UX 전면 개편 | 🔄 | P0 | MOBILE-3와 파일 충돌 조율 | MULTI-UX 스레드 | 진행 중 | REVIEW-MULTI-1 화면 재사용 지점 정리 | ○ |
