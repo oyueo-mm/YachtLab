@@ -1,0 +1,31 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "MOBILE-UX",
+  "goal": "모바일 빠른 기록 줄: 양수 점수 족보가 없으면 빈 칸 대신 아직 기록하지 않은 0점 족보 최대 3개와 재굴림/0점 기록 안내 표시. 자동 기록 없음, 350ms 오입력 방지·56px 높이 유지, 전 모드 공통",
+  "cycle": "NEXT-3",
+  "track": "MOBILE",
+  "status": "review",
+  "thread": "Show zero-score options on mobile",
+  "branch": "claude/project-thread-wwto8v",
+  "prs": [],
+  "head": "80c5257e",
+  "last_success_step": "구현·단위·화면 시험 통과, PR 준비",
+  "tests": [
+    { "name": "tests/quick-picks.test.ts (규칙·안내·마크업)", "result": "pass", "sha": "80c5257e", "note": "9/9" },
+    { "name": "tests/ui/mobile-zero-picks.spec.ts (1인 390×844·320×568, 오프라인 다인전 390×844, 가로 844×390)", "result": "pass", "sha": "80c5257e", "note": "4/4 desktop 프로젝트. AI 대전 390×844도 로컬에서 1회 통과(52s라 CI 시험에서는 다인전으로 대체)" },
+    { "name": "mobile-play·landscape·landscape-mobile2·game-flow (desktop+mobile)", "result": "pass", "sha": "80c5257e", "note": "67 passed, 9 skipped. 실패 2개(주사위 실험실 3D/2.5D 비교)는 main 27c5958에서도 같은 로컬 실패 — 무관" },
+    { "name": "npm test (vitest)", "result": "pass", "sha": "80c5257e", "note": "1495 passed, 3 skipped" },
+    { "name": "tsc -b", "result": "pass", "sha": "80c5257e" },
+    { "name": "실기기", "result": "not_run", "note": "클라우드 환경에 실기기 없음" }
+  ],
+  "depends_on": [],
+  "remaining": ["CI ci-result", "독립 검증", "병합(병합 전담 스레드)·Pages 배포"],
+  "decisions": [
+    { "what": "0점 후보는 점수판 순서로 최대 3개, '추천'이 아닌 '0점 기록 가능한 족보' 그룹·점선 버튼으로 구분. 양수 후보와 섞지 않음", "why": "OWNER 요구: AI 전략 추천과 단순 기록 가능 후보 혼동 금지. 손실 최소 칸을 고르면 전략 추천처럼 보임", "ref": "D-480" },
+    { "what": "안내 한 줄(14px)+버튼(40px)+간격 2px = 기존 56px 안에 배치, p 대신 span(기존 .roll-area p 여백 규칙 회피). 가로 휴대폰은 점수판이 옆에 보여 줄 숨김 유지", "why": "레이아웃 높이·버튼 위치 유지(점수 기록 버튼 이동 0px 확인), 320px에서도 한 줄", "ref": "D-481" }
+  ],
+  "approvals": ["OWNER 지시문(2026-11-30 01:15Z)이 기능 채택 — 개발~배포 위임(D-149)"],
+  "next_steps": ["PR 생성", "총괄에 독립 검증 요청"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-11-30T01:45:00Z"
+}
