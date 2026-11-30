@@ -2,9 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { SEEDS, fixSeed, scoreCategory, withMotion } from "./helpers";
 
 /**
- * NEXT-2 §5: the full house moment fires only on a RECORDED full house with points (the record snapshot),
- * once per record, with the record's triple and pair; the board answers with its own "full" reaction.
- * The shop board detail previews it with the same component, and every press replays it.
+ * FX-2 (replaces NEXT-2 §5's record-only trigger): the full house moment plays when a throw lands on a full
+ * house (tests/ui/fx2-combos.spec.ts); a 0-point full house record has none. The shop board detail previews
+ * it with the same component (a real throw landing on full-house faces), and every press replays it.
  * Headless Chromium + SwiftShader, not a real device.
  */
 type Full = { key: number; triple: number; pair: number; event: string };
@@ -22,34 +22,6 @@ async function open(page: Page, seed: number) {
   await page.waitForTimeout(350);
 }
 const faces = (page: Page) => page.evaluate(() => (window as unknown as { __yachtlabDice: { table: () => { value: number }[] } }).__yachtlabDice.table().map((d) => d.value));
-
-test("풀 하우스를 기록하면 기록 당시의 3개·2개 묶음이 합쳐지는 전용 연출이 한 번, 보드도 반응한다", async ({ page }) => {
-  await open(page, SEEDS.full);
-  const values = await faces(page);
-  await scoreCategory(page, "full");
-  await expect(page.locator(".full-flash")).toBeVisible();
-  await expect(page.locator(".score-fx-label")).toContainText("풀 하우스");
-  const list = await fulls(page);
-  expect(list).toHaveLength(1);
-  const count = (v: number) => values.filter((x) => x === v).length;
-  expect(count(list[0].triple)).toBe(3);
-  expect(count(list[0].pair)).toBe(2);
-  await expect(page.locator(".full-flash")).toHaveAttribute("data-triple", String(list[0].triple));
-  expect(await fxTypes(page)).toContain("full");
-  expect(await sounds(page)).toContain("fullHit");
-  // short (0.95 s, lighter than the straight) and not replayed by re-renders
-  await expect(page.locator(".full-flash")).toHaveCount(0, { timeout: 1500 });
-  await page.waitForTimeout(600);
-  expect(await fulls(page)).toHaveLength(1);
-});
-
-test("풀 하우스가 가능한 상태에서 다른 칸을 기록하거나, 풀 하우스에 0점을 기록하면 연출이 없다", async ({ page }) => {
-  await open(page, SEEDS.full);
-  await scoreCategory(page, "choice");
-  await page.waitForTimeout(900);
-  expect(await fulls(page)).toHaveLength(0);
-  await expect(page.locator(".full-flash")).toHaveCount(0);
-});
 
 test("풀 하우스 0점 기록에는 성공 연출이 없다", async ({ page }) => {
   await open(page, SEEDS.none);

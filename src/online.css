@@ -663,9 +663,6 @@
   .social-toggle-label {
     font-size: 12px;
   }
-  .page-spectate .game-left > .score-summary {
-    order: -1;
-  }
 }
 /* Phones: the chat / spectate panels open as a bottom sheet in thumb reach, never off-screen. */
 @media (max-width: 760px) {

@@ -222,7 +222,7 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
               <span className="turn-indicator"><i />{state.done ? "경기 종료" : "1인 플레이"}</span>
               <span>굴림 <b>{state.rolls}</b> / 3</span>
             </div>
-            <DiceArea key={record.current.metadata.id} state={state} colors={diceLookOf(look)} material={diceMaterialOf(look)} interactive={canAct} animate={active} rollEvent={rollEvent} onToggle={toggle} onOrder={(ids) => act({ type: "order", ids })} />
+            <DiceArea key={record.current.metadata.id} state={state} colors={diceLookOf(look)} material={diceMaterialOf(look)} card={state.cards[0]} interactive={canAct} animate={active} rollEvent={rollEvent} onToggle={toggle} onOrder={(ids) => act({ type: "order", ids })} />
             <div className="roll-area">
               <button className="primary roll-button" disabled={!canAct || state.rolls >= 3} onClick={() => act({ type: "roll" })}>
                 <Dices size={20} />

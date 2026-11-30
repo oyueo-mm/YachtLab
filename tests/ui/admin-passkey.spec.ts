@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { serveAdminUi } from "../../worker/src/admin/origin";
 import { ADMIN_UI } from "../../worker/src/admin/ui.generated";
+import { adminNav } from "./admin-nav";
 
 /**
  * ADMIN-2 (D-353/354): the admin passkey screens against a MOCKED server. The browser's WebAuthn prompt
@@ -47,17 +48,15 @@ async function mock(page: Page, state: { enrolled: boolean; cancel?: boolean }) 
     if (p === "/api/admin/passkey/enroll-options") return body?.code === "k".repeat(30) ? json(200, { publicKey: creation, resets: 0 }) : json(403, { error: { code: "ENROLL_CODE", message: "등록 코드가 맞지 않아요." } });
     if (p === "/api/admin/passkey/enroll") { state.enrolled = true; return json(200, { ok: true, revoked: 0 }); }
     if (p === "/api/admin/passkeys") return json(200, { passkeys: [{ id: "Y3JlZDE", name: "내 휴대폰", alg: "ES256", createdAt: Date.now(), lastUsed: Date.now() }], enrollOpen: true });
+    if (p === "/api/admin/audit") return json(200, { entries: [], next: null });
     if (p === "/api/admin/overview") return json(200, { activity: { days: [] }, live: null, usage: {}, flags: {}, concurrentVisitors: null });
     return json(404, { error: { code: "NOT_FOUND", message: "없는 주소입니다." } });
   });
   return calls;
 }
-const open = async (page: Page, info: { project: { name: string } }, label: string, id: string) => {
-  if (info.project.name === "mobile") await page.locator(".adm-mobile-menu select").selectOption(id);
-  else await page.getByRole("button", { name: label, exact: true }).click();
-};
+const open = async (page: Page, label: string) => adminNav(page, label);
 
-test("first passkey: wrong code is refused, the right code enrolls and signs in", async ({ page }, info) => {
+test("first passkey: wrong code is refused, the right code enrolls and signs in", async ({ page }) => {
   const calls = await mock(page, { enrolled: false });
   await page.goto(SERVER + "/admin/");
   await page.getByRole("button", { name: "관리자 세션 시작" }).click();
@@ -68,7 +67,7 @@ test("first passkey: wrong code is refused, the right code enrolls and signs in"
   await page.getByLabel("등록 코드").fill("k".repeat(30));
   await page.getByLabel("기기 이름").fill("내 휴대폰");
   await page.getByRole("button", { name: "이 기기에 패스키 등록" }).click();
-  await expect(page.getByRole("heading", { name: "서비스 대시보드" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "서비스 개요" })).toBeVisible();
   const enrolled = calls.find((c) => c.path === "/api/admin/passkey/enroll")!;
   expect(enrolled.body).toMatchObject({ name: "내 휴대폰", credential: { id: "cred1", clientDataJSON: "Y2Q", attestationObject: "YW8" } });
   // the code goes only to the two enrollment routes
@@ -77,10 +76,11 @@ test("first passkey: wrong code is refused, the right code enrolls and signs in"
   expect(session.body.passkey).toEqual({ id: "cred1", type: "public-key", clientDataJSON: "Y2Q", authenticatorData: "YWQ", signature: "c2c" });
   const pk = await page.evaluate(() => (window as unknown as { __pk: [string, any][] }).__pk.map(([k, o]) => [k, o.userVerification ?? o.authenticatorSelection?.userVerification, o.challenge.byteLength]));
   expect(pk).toEqual([["create", "required", 32], ["get", "required", 32]]);
-  await open(page, info, "내 패스키", "passkeys");
+  await open(page, "내 패스키");
   await expect(page.getByRole("cell", { name: "내 휴대폰" })).toBeVisible();
   await expect(page.getByRole("button", { name: "삭제" })).toBeDisabled(); // the last passkey stays
-  await expect(page.locator(".adm-side-foot").getByRole("button", { name: "패스키 재인증" })).toBeAttached();
+  if (await page.getByRole("button", { name: "메뉴 열기" }).isVisible()) await page.getByRole("button", { name: "메뉴 열기" }).click();
+  await expect(page.locator(".adm-side-foot").getByRole("button", { name: "패스키 재인증" })).toBeVisible();
 });
 
 test("a cancelled passkey prompt is a readable error, not a session", async ({ page }) => {
@@ -88,7 +88,7 @@ test("a cancelled passkey prompt is a readable error, not a session", async ({ p
   await page.goto(SERVER + "/admin/");
   await page.getByRole("button", { name: "관리자 세션 시작" }).click();
   await expect(page.getByRole("alert")).toContainText("패스키 확인을 취소했거나 시간이 지났어요");
-  await expect(page.getByRole("heading", { name: "서비스 대시보드" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "서비스 개요" })).toHaveCount(0);
 });
 
 test("the game site's #admin only links to the admin-only address (no console, no admin API call)", async ({ page }) => {

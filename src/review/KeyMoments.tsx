@@ -59,7 +59,7 @@ function MomentBody({ card, match, seat, unit, open, lead = false, more }: {
     ? <span className="review-moment-line"><b>{card.round}라운드</b> {card.roll?.kind === "first" ? "첫 굴림" : "재굴림"}
       <span className="review-dice-line small" aria-label={"주사위 " + card.roll?.dice.join(", ")}>{card.roll?.dice.map((eye, i) => <DieIcon key={i} value={eye} aria-hidden="true" />)}</span></span>
     : <>
-      <span className="review-moment-line"><b>{card.round}라운드</b> <span className="review-moment-tag mine">내 선택</span> {card.choice}</span>
+      <span className="review-moment-line"><b>{card.round}라운드</b> <span className="review-moment-tag mine">{match.me === undefined && !match.solo ? "실제 선택" : "내 선택"}</span> {card.choice}</span>
       {card.recommended && <span className="review-moment-line suggest"><span className="review-moment-tag ai">AI 추천</span> {card.recommended}</span>}
     </>;
   const go = () => target !== null && open(target);

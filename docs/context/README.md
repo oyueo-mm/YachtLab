@@ -57,7 +57,7 @@
 >
 > **온라인 친구 다인전(2~20명, 동시 진행)** → [MULTIPLAYER](../online/MULTIPLAYER.md)(D-044).
 >
-> **빠른 대전·관전방·서버 AI 대전** → [MATCHMAKING](../online/MATCHMAKING.md)·[SERVER-AI-MATCH](../online/SERVER-AI-MATCH.md)(D-038·D-039).
+> **빠른 대전·관전방·서버 AI 대전** → [MATCHMAKING](../online/MATCHMAKING.md)·[SERVER-AI-MATCH](../online/SERVER-AI-MATCH.md)(D-038·D-039). 관전 화면은 플레이 화면과 같은 컴포넌트(관전 결과·게임 리뷰 포함) → [SPECTATE-2](../online/SPECTATE-2.md)(D-500~D-505).
 >
 > **게임·온라인·계정 기능을 개발한다면** 먼저 [제품 개발 현황](./PRODUCT-2026-11-24.md)을 읽으세요(제품 Phase 1~10, 완료/미검증/외부 설정 필요, 배포 기록).
 > **게임 리뷰** → [AI-REVIEW](./AI-REVIEW.md) · [C2-GAME-REVIEW](./C2-GAME-REVIEW.md) — 모델 비교, 첫 굴림·재굴림 운, 기보 연결, A5 데이터 계약.
@@ -83,7 +83,7 @@
 
 **퀘스트 화면·지갑 내역(NEXT-1 §6·§7):** [QUEST-WALLET](../ui/QUEST-WALLET.md) · 결정 D-273~D-276.
 
-**제품(게임·온라인·계정) 작업:** [제품 개발 현황 2026-11-24](./PRODUCT-2026-11-24.md) · [온라인 소셜·계정 설계](../online/SOCIAL-AND-ACCOUNTS.md) · [기기 기록 자동 동기화](../online/RECORD-SYNC.md) · [모바일 성능·UI (PR A)](../ui/PHASE-A-2026-11.md) · [재굴림 물리 개선 DICE-PHYSICS-2](../ui/DICE-PHYSICS-2.md) · 결정 D-025~D-028.
+**제품(게임·온라인·계정) 작업:** [제품 개발 현황 2026-11-24](./PRODUCT-2026-11-24.md) · [온라인 소셜·계정 설계](../online/SOCIAL-AND-ACCOUNTS.md) · [기기 기록 자동 동기화](../online/RECORD-SYNC.md) · [모바일 성능·UI (PR A)](../ui/PHASE-A-2026-11.md) · [재굴림 물리 개선 DICE-PHYSICS-2](../ui/DICE-PHYSICS-2.md) · [족보 자동 연출 FX-2](../ui/FX-2-COMBOS.md) · 결정 D-025~D-028.
 
 **[Win DP v5 연구 — 정확 정책 PMF·정확 2인 종반·PMF 롤아웃 (2026-11-25)](./V5-APEX-RESEARCH.md)** — 전 상태 정확 DP Expert PMF 은행, 정확 expectiminimax 종반, v5-R(Apex 주 후보) 확증 대국. 연구 브랜치, 기본 AI 불변.
 

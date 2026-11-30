@@ -3,6 +3,7 @@ import { handleAdminRoute } from "../../worker/src/admin/api";
 import { isAdminSurface, sameOriginRequest, serveAdminUi } from "../../worker/src/admin/origin";
 import { ADMIN_UI } from "../../worker/src/admin/ui.generated";
 import { reply, uid, world } from "../helpers/admin-fakes";
+import { adminNav } from "./admin-nav";
 
 /**
  * D-451 / D-353 in a real browser, isolated: the admin page exactly as the Worker serves it (the compiled
@@ -67,17 +68,18 @@ test("admin page on its own origin: enroll, sign in, add and remove a passkey wi
   await page.getByLabel("등록 코드").fill(CODE);
   await page.getByLabel("기기 이름").fill("가상 인증기 1");
   await page.getByRole("button", { name: "이 기기에 패스키 등록" }).click();
-  await expect(page.getByRole("heading", { name: "서비스 대시보드" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "서비스 개요" })).toBeVisible();
   expect(w.admin.pkList(OWNER).map((k) => k.name)).toEqual(["가상 인증기 1"]);
 
-  await page.getByRole("button", { name: "내 패스키", exact: true }).click();
+  await adminNav(page, "내 패스키");
   await page.getByLabel("새 기기 이름").fill("가상 인증기 2");
   await page.getByLabel("새 기기 이름").press("Tab");
   await page.getByRole("button", { name: "이 기기에 패스키 추가" }).click();
-  await expect(page.getByRole("status")).toContainText("패스키를 추가했어요");
+  await expect(page.getByRole("status").filter({ hasText: "패스키를 추가했어요" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "가상 인증기 2" })).toBeVisible();
   await page.getByRole("row", { name: /가상 인증기 1/ }).getByRole("button", { name: "삭제" }).click();
-  await expect(page.getByRole("status")).toContainText("패스키를 삭제했어요");
+  await page.getByRole("dialog", { name: "패스키 삭제" }).getByRole("button", { name: "삭제" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "패스키를 삭제했어요" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "가상 인증기 1" })).toHaveCount(0);
 
   const log = (w.admin.auditLog({ action: "passkey" }).entries as { action: string; result: string }[]).map((e) => `${e.action}:${e.result}`).reverse();

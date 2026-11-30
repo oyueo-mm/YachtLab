@@ -620,7 +620,8 @@
 }
 @media (max-width: 760px) {
   /* My chip: "나" + ring + left side identify me; the opponent keeps the name. */
-  .table-v4 .seat-chip[data-role="human"] .player-name {
+  /* SPECTATE-2: a spectator's left seat is not "me" (data-observer) and keeps its name. */
+  .table-v4 .seat-chip[data-role="human"]:not([data-observer]) .player-name {
     display: none !important;
   }
 }

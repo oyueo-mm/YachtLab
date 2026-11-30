@@ -66,7 +66,13 @@ export type FxPreviewProps = {
 };
 
 const randomFaces = () => Array.from({ length: 5 }, () => 1 + Math.floor(Math.random() * 6));
-const MOMENT_FACES: Record<Exclude<FxMoment, "win" | "full" | "bonus">, () => number[]> = {
+const MOMENT_FACES: Record<Exclude<FxMoment, "win" | "bonus">, () => number[]> = {
+  // FX-2: the full house moment plays when the dice land on it, as in a match (ComboMoments in DiceArea)
+  full: () => {
+    const triple = 1 + Math.floor(Math.random() * 6);
+    const pair = 1 + ((triple + Math.floor(Math.random() * 5)) % 6);
+    return [triple, pair, triple, pair, triple].sort(() => Math.random() - 0.5);
+  },
   yacht: () => Array(5).fill(1 + Math.floor(Math.random() * 6)),
   straight: () => {
     const start = Math.random() < 0.5 ? 1 : 2;
@@ -92,9 +98,7 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
   const theme = boardTheme(boardItem, bLv, motionLevel(settings) === "full");
   const synergy = synergyOf(diceId ?? undefined, boardId ?? undefined);
 
-  const fullTimer = useRef(0);
   const [bonusReplay, setBonusReplay] = useState(0);
-  useEffect(() => () => window.clearTimeout(fullTimer.current), []);
   const throwWith = (faces?: number[], fresh = false) => {
     unlockAudio();
     setDice((prev) => {
@@ -118,23 +122,7 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
         setBonusReplay((n) => n + 1);
         return;
       }
-      if (kind === "full") {
-        // Full house is a RECORD moment (NEXT-2 §5): a real throw lands on full-house faces, then the
-        // record moment plays as in a match (FullHouseFlash, score label, board reaction). Every press replays.
-        const triple = 1 + Math.floor(Math.random() * 6);
-        const pair = 1 + ((triple + Math.floor(Math.random() * 5)) % 6);
-        const faces = [triple, pair, triple, pair, triple].sort(() => Math.random() - 0.5);
-        throwWith(faces, true);
-        window.clearTimeout(fullTimer.current);
-        const started = performance.now();
-        const wait = () => {
-          if (isDiceBusy() && performance.now() - started < 5000) return void (fullTimer.current = window.setTimeout(wait, 80));
-          announceScore(faces.map((value, id) => ({ id, value })), "full");
-        };
-        fullTimer.current = window.setTimeout(wait, 120);
-        return;
-      }
-      throwWith(MOMENT_FACES[kind]());
+      throwWith(MOMENT_FACES[kind](), true); // a fresh first throw: every press plays the moment again
     },
     playSound: (kind) => {
       unlockAudio();

@@ -4,14 +4,14 @@
   "goal": "3D 충돌음 개수 UI 시험이 DICE-PHYSICS-2 뒤 15·16개로 실패(#247·#248 차단) — 원칙적 상한으로 정리 + AI 재현 시험의 눈 불일치 실패(dice-after-record:99) 원인 확인",
   "cycle": "NEXT-2",
   "track": "DICE-PHYSICS-2",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Fix dice vanishing and weak bounces",
   "branch": "claude/project-thread-imdf13",
   "prs": [
     249
   ],
-  "head": "06c333b",
-  "last_success_step": "원인 측정·수정·단위 1503건·소리 UI 4건 통과",
+  "head": "5984358",
+  "last_success_step": "PR #249 독립 검증(2회) 통과·CI 통과·main 병합(11-30 04:15Z)",
   "tests": [
     {
       "name": "tests/sound-budget.test.ts (던짐당 상한·약한 충돌 간격·던짐마다 초기화)",
@@ -33,12 +33,7 @@
   "depends_on": [
     "DICE-PHYSICS-2"
   ],
-  "remaining": [
-    "PR CI",
-    "독립 검증",
-    "병합",
-    "#247·#248 CI 재실행"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "시험을 제품 상한(던짐당 impact+clack ≤ MAX_THROW_HITS=16)으로 바꾸고 'impact ≤ 14'는 뺌",
@@ -58,11 +53,11 @@
   ],
   "approvals": [],
   "next_steps": [
-    "PR → CI → UI 검증 스레드 → 병합 스레드 → #247·#248 재실행"
+    "#247·#248은 새 CI 실행이 필요(병합 스레드)"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T03:57:18Z"
+  "updated_at": "2026-11-30T04:21:56Z"
 }

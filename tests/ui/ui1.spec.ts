@@ -369,6 +369,9 @@ test.describe("online (local Worker): mobile quick-match status bar", () => {
       await start.click();
       const popup = page.getByRole("complementary", { name: "빠른 대전 상태" });
       await expect(popup.getByRole("status")).toHaveText(/상대를 찾는 중/);
+      // Freeze the page clock: only runFor moves the timer below (install() alone lets real time flow,
+      // and slow CI steps pushed the rotated check to 0:40+).
+      await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
       await page.clock.runFor(2_000);
       await expect(popup.getByRole("timer", { name: "매칭 경과 시간" })).toHaveText(/0:0[1-9]/);
       // collapsed by default: status, time, cancel and the details toggle only
@@ -412,6 +415,7 @@ test.describe("online (local Worker): mobile quick-match status bar", () => {
       await page.setViewportSize({ width: vp.height, height: vp.width });
       await page.clock.runFor(1_000);
       await expect(popup.getByRole("timer", { name: "매칭 경과 시간" })).toHaveText(/0:3[2-9]/);
+      await page.clock.resume();
       fit = await layout(page);
       expect(fit.out).toEqual([]);
       expect(fit.pageScroll).toBeLessThanOrEqual(0);
@@ -505,7 +509,9 @@ test.describe("online (local Worker): A3 results for 3+ players and spectators",
       await expect(seen.locator("h2")).toHaveText("결과방장 승리");
       await expect(seen.getByRole("listitem")).toHaveCount(3);
       await expect(seen.locator("li.you")).toHaveCount(0);
-      for (const name of [/한 번 더 플레이|재대결/, /리뷰/, /결과 공유/, /친구 추가/]) await expect(seen.getByRole("button", { name })).toHaveCount(0);
+      for (const name of [/한 번 더 플레이|재대결/, /결과 공유/, /친구 추가/]) await expect(seen.getByRole("button", { name })).toHaveCount(0);
+      // SPECTATE-2: the same review slot as the players — 3+ players have no review yet, said plainly
+      await expect(seen.getByRole("button", { name: /리뷰 기록 없음 · 다인전 게임 리뷰는 아직 지원하지 않아요/ })).toBeDisabled();
       await expect(seen.getByText(/코인|보석|보상/)).toHaveCount(0);
       await expect(seen.getByRole("button", { name: "관전 종료" })).toBeVisible();
       await shot(watcher, "after-result-multi3-spectator");
