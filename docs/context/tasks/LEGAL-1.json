@@ -7,7 +7,7 @@
   "status": "review",
   "thread": "Research launch legal requirements",
   "branch": "claude/project-thread-do6p7i",
-  "prs": [],
+  "prs": [267],
   "head": null,
   "last_success_step": "요건 지도(docs/legal/LEGAL-1-REQUIREMENTS.md)와 정책 초안 4종(docs/legal/drafts/) 작성",
   "tests": [
@@ -36,5 +36,5 @@
     "OWNER 결정 P1~P4 받은 뒤 #126 정책 화면을 main으로 이식"
   ],
   "metrics": { "owner_questions": 1, "manual_interventions": 0 },
-  "updated_at": "2026-11-30T06:18:00Z"
+  "updated_at": "2026-11-30T06:18:47Z"
 }
