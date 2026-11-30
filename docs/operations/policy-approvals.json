@@ -23,6 +23,13 @@
         "date": "2026-11-30",
         "by": "claude",
         "ref": "Proposed by Claude (D-219), BUG-ECON-ABUSE EA-1 (D-640~): adds the anti-abuse eligibility rules (self-play, same-opponent cap for friend matches and guest seats, guest-seat cap, capped matches progress nothing, opponent forfeit is no win) as ECONOMY.abuse switches that are ALL OFF, so amounts and eligibility are unchanged by this entry. Turning any switch on is a new eligibility policy and needs the owner's adoption (docs/economy/ECON-ABUSE-1.md)."
+      },
+      {
+        "fingerprint": "dac80f8370df497c299b6ab63e11a0e6fe7226c07288cab4a87c8e8fbe38a908",
+        "status": "proposed",
+        "date": "2026-11-30",
+        "by": "claude",
+        "ref": "Proposed by Claude (D-219): OWNER adopted the five EA-1 anti-abuse eligibility rules (self-play, same-opponent 3/day for friend matches and guest seats, guest seats 5/day, capped matches progress no quests/achievements/streak, opponent forfeit is no reward win) on 2026-11-30T08:07:21Z, project message cmsg_012b5mPN1bhJJ1JNbsYDmRxeQQddWfquVz5y4GW7gGDjKg (BUG-ECON-ABUSE, docs/economy/ECON-ABUSE-1.md, D-640~). Personal records, review, stats and personal win/loss are unchanged; only reward progress is limited. Counts as approved only once the owner approves a manual release whose review shows this entry."
       }
     ],
     "draw": [

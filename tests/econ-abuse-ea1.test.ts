@@ -16,12 +16,14 @@ const play = (inputs: RewardInput[]) => {
 };
 
 const saved = { ...ECONOMY.abuse };
+it("OWNER 채택(2026-11-30)으로 기본값은 모두 켜짐", () => expect(Object.values(saved).every((v) => v === true)).toBe(true));
 const setAll = (v: boolean) => { for (const k of Object.keys(ECONOMY.abuse)) (ECONOMY.abuse as Record<string, boolean>)[k] = v; };
 
 describe("EA-1 스위치가 꺼져 있으면 기존 규칙 그대로", () => {
-  it("기본값은 모두 꺼짐이고, 캡 경기도 퀘스트가 진행되며 친구전은 같은 상대 캡이 없다", () => {
-    expect(Object.values(saved).every((v) => v === false)).toBe(true);
-    const { s, out } = play(Array.from({ length: 6 }, (_, i) => m(i, { opponentUserId: "u_" + "b".repeat(22) })));
+  beforeAll(() => setAll(false));
+  afterAll(() => Object.assign(ECONOMY.abuse as Record<string, boolean>, saved));
+  it("스위치를 끄면 기존 규칙과 같고, 캡 경기도 퀘스트가 진행되며 친구전은 같은 상대 캡이 없다", () => {
+        const { s, out } = play(Array.from({ length: 6 }, (_, i) => m(i, { opponentUserId: "u_" + "b".repeat(22) })));
     expect(out.every((o) => o.reason === "ok")).toBe(true);
     const capped = play(Array.from({ length: ECONOMY.daily.friendRewarded + 2 }, (_, i) => m(i)));
     expect(capped.out.at(-1)!.reason).toBe("friend-cap");

@@ -95,21 +95,21 @@ export const ECONOMY = {
    */
   antiAbuse: "EA-1" as const,
   /**
-   * EA-1 switches. Each one is a NEW eligibility rule, so all are OFF until the OWNER adopts them (BUG-ECON-ABUSE);
+   * EA-1 switches, ON since the OWNER adopted them (2026-11-30T08:07Z, BUG-ECON-ABUSE);
    * with every switch off the rules are exactly the pre-EA-1 ones. `selfPlay` and the `friendSameOpponent` /
    * `guestSeatCap` extensions limit coins; `cappedProgress` and `forfeitNoWin` limit quests / achievements / streaks.
    */
   abuse: {
     /** A match against a guest key linked to the same account grants and counts nothing. */
-    selfPlay: false as boolean,
+    selfPlay: true as boolean,
     /** The same-opponent daily cap also covers friend matches and guest seats (by key tag). */
-    friendSameOpponent: false as boolean,
+    friendSameOpponent: true as boolean,
     /** All guest seats together: at most `guestOpponentRewarded` rewarded matches a day. */
-    guestSeatCap: false as boolean,
+    guestSeatCap: true as boolean,
     /** A match not rewarded because of a friend / same-opponent / guest cap progresses no quest, achievement or streak. */
-    cappedProgress: false as boolean,
+    cappedProgress: true as boolean,
     /** An opponent's forfeit is not a win for win quests, win achievements and the win streak. */
-    forfeitNoWin: false as boolean,
+    forfeitNoWin: true as boolean,
   },
   /** An opponent's forfeit still pays completion (no win bonus) once I have filled this many categories. */
   forfeitCompletionMinCategories: 6,

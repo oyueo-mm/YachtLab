@@ -1444,7 +1444,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
       this.welcome(now);
       // EA-1: a guest seat is capped by its key tag; one of this account's own linked guest keys is self-play
       const tag = record.opponent.guestTag;
-      const selfPlay = !!tag && this.ownGuestTags().includes(tag);
+      const selfPlay = (!!tag && this.ownGuestTags().includes(tag)) || record.opponent.userId === p.userId; // the second: a linked guest's own match forwarded to this account
       const input: RewardInput = { matchId: record.recordId, kind: record.kind ?? "friend", outcome: record.outcome, endReason: record.endReason, score: record.score, card: record.card, opponentUserId: record.opponent.userId, ...(tag ? { opponentGuest: tag } : {}), ...(record.opponent.kind === "guest" && !record.field ? { vsGuest: true } : {}), ...(selfPlay ? { selfPlay } : {}), stats: record.stats, ...(record.field ? { field: { players: record.field.players, rank: record.field.rank } } : { opponentScore: record.opponent.score }), endedAt: record.endedAt };
       settlement.current = this.econ.applyMatch(p.userId, p.createdAt, input, now);
       const receipt = settlement.current.receipt;
@@ -1459,7 +1459,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
           settlement.retention = paid;
         }
       }
-      return receipt.quests.length || receipt.grants.length ? receipt : undefined;
+      return receipt.quests.length || receipt.grants.length || receipt.limit ? receipt : undefined;
     }));
     const result = settlement.current;
     if (result) {
