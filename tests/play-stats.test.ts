@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { kstDay, sanitizeBatch, scoreBucket, statKey, validKey, STAT_LIMITS } from "../src/analytics/play-stats-contract";
-import { PlayStatsCore, oldestKept } from "../worker/src/play-stats";
+import { kstDay, sanitizeBatch, scoreBucket, statKey, utmPart, validKey, STAT_LIMITS, UTM_MEDIUMS } from "../src/analytics/play-stats-contract";
+import { INTAKE_LIMITS, PlayStatsCore, oldestKept, type StatsSql } from "../worker/src/play-stats";
 import { sqlite } from "./helpers/admin-fakes";
 
 /**
@@ -20,7 +20,14 @@ describe("contract", () => {
     expect(validKey("game.finish|ai|2|3|win")).toBe(false);
     expect(validKey("visit.country|KR")).toBe(false); // server-only metric
     expect(validKey("utm|kakao|post")).toBe(true);
-    expect(validKey("utm|Kakao Talk|post")).toBe(false);
+    // M-1: campaign values are closed lists — a phone number, an IP or a name never becomes a key
+    expect(validKey("utm|01012345678|none")).toBe(false);
+    expect(validKey("utm|192.168.0.1|none")).toBe(false);
+    expect(validKey("utm|hong.gildong|kakao")).toBe(false);
+    expect(utmPart("01012345678")).toBe("other");
+    expect(utmPart("Twitter")).toBe("x");
+    expect(utmPart("(none)")).toBe("none");
+    expect(utmPart("Post", UTM_MEDIUMS)).toBe("post");
   });
   it("buckets scores by 25 and uses KST days", () => {
     expect(scoreBucket(0)).toBe("0");
@@ -42,17 +49,27 @@ describe("contract", () => {
 
 describe("PlayStats core", () => {
   const core = () => {
-    const c = new PlayStatsCore(sqlite());
+    const db = sqlite();
+    let writes = 0;
+    const counted = {
+      exec: (q: string, ...p: unknown[]) => {
+        if (!/^\s*select/i.test(q) && !/^\s*create/i.test(q)) writes++;
+        return db.exec(q, ...p);
+      },
+      transaction: <T,>(fn: () => T) => db.transaction(fn),
+    };
+    const c = new PlayStatsCore(counted as unknown as StatsSql);
     c.init();
-    return c;
+    return { c, writes: () => writes };
   };
   const day = kstDay(t0);
-  it("counts a batch once, adds the edge country once per visit batch and stores no identifier", () => {
-    const c = core();
+  it("queues a batch as one write, counts it once, adds the edge country once per visit batch, stores no identifier", () => {
+    const { c, writes } = core();
     const batch = { id: id(3), days: { [day]: { "visit|guest|new|0|phone|ko": 1, "game.finish|ai|2|4|loss|guest": 2 } } };
-    expect(c.ingest(batch, t0, "KR")).toEqual({ status: "counted", keys: 3, dropped: 0 });
-    expect(c.ingest(batch, t0 + 1000, "KR")).toEqual({ status: "duplicate", keys: 0, dropped: 0 });
-    c.ingest({ id: id(4), days: { [day]: { "game.finish|ai|2|4|loss|guest": 1 } } }, t0, "JP");
+    expect(c.ingest(batch, t0, "KR", "k1")).toEqual({ status: "counted", keys: 2 });
+    expect(writes()).toBe(1);
+    expect(c.ingest(batch, t0 + 1000, "KR", "k1")).toEqual({ status: "duplicate", keys: 0 });
+    c.ingest({ id: id(4), days: { [day]: { "game.finish|ai|2|4|loss|guest": 1 } } }, t0, "JP", "k2");
     const rows = c.summary(day, day, null, t0)!.rows;
     expect(rows).toEqual([
       { day, key: "game.finish|ai|2|4|loss|guest", n: 3 },
@@ -62,23 +79,53 @@ describe("PlayStats core", () => {
     expect(c.summary(day, day, ["visit"], t0)!.rows).toHaveLength(1);
     expect(c.summary(day, day, null, t0)!.trust).toBe("client-reported");
   });
+  it("M-2: the fold writes each distinct key once, however many batches repeat it", () => {
+    const { c, writes } = core();
+    const keys = Object.fromEntries(["0", "25", "50", "75", "100", "125", "150", "175", "200", "225"].map((b) => ["score|ai|" + b, 3]));
+    for (let i = 0; i < 6; i++) c.ingest({ id: id(100 + i), days: { [day]: keys } }, t0, null, "k" + i);
+    expect(writes()).toBe(6);
+    c.purge(t0); // the daily purge stamp is fresh, so this fold is the plain cost
+    const before = writes();
+    expect(c.fold(t0)).toMatchObject({ batches: 6, keys: 10, dropped: 0 });
+    expect(writes() - before).toBeLessThanOrEqual(10 + 3); // 10 keys + key counter + batch counter + cursor
+    expect(c.summary(day, day, null, t0)!.rows.find((r) => r.key === "score|ai|0")?.n).toBe(18);
+  });
   it("rejects malformed bodies", () => {
-    expect(core().ingest({ id: id(5), days: { [day]: { "x|y": 1 } } }, t0, null)).toBeNull();
-    expect(core().ingest("nope", t0, null)).toBeNull();
+    expect(core().c.ingest({ id: id(5), days: { [day]: { "x|y": 1 } } }, t0, null)).toBeNull();
+    expect(core().c.ingest("nope", t0, null)).toBeNull();
   });
-  it("caps distinct keys per day but keeps counting existing keys", () => {
-    const c = core();
+  it("limits requests per client and per minute in memory", () => {
+    const { c } = core();
+    const b = (n: number) => ({ id: id(200 + n), days: { [day]: { "rolls|solo": 1 } } });
+    for (let i = 0; i < INTAKE_LIMITS.perClientMinute; i++) expect(c.ingest(b(i), t0, null, "same")?.status).toBe("counted");
+    expect(c.ingest(b(99), t0, null, "same")?.status).toBe("limited");
+    expect(c.ingest(b(98), t0 + 60_000, null, "same")?.status).toBe("counted");
+  });
+  it("caps distinct keys per day (meta counter, no scans) and utm keys separately, existing keys still count", () => {
+    const { c } = core();
     const sql = (c as unknown as { sql: { exec(q: string, ...p: unknown[]): unknown } }).sql;
-    for (let i = 0; i < STAT_LIMITS.serverKeysPerDay; i++) sql.exec("INSERT INTO stat_counts (day, key, n) VALUES (?, ?, 1)", day, "junk" + i);
-    expect(c.ingest({ id: id(6), days: { [day]: { "rolls|solo": 5 } } }, t0, null)).toEqual({ status: "counted", keys: 0, dropped: 1 });
+    sql.exec("INSERT INTO stat_meta (k, v) VALUES (?, ?)", "keys:" + day, STAT_LIMITS.serverKeysPerDay);
+    sql.exec("INSERT INTO stat_counts (day, key, n) VALUES (?, 'rolls|ai', 1)", day);
+    c.ingest({ id: id(6), days: { [day]: { "rolls|solo": 5, "rolls|ai": 2 } } }, t0, null, "a");
+    expect(c.fold(t0)).toMatchObject({ batches: 1, keys: 1, dropped: 1 });
+    const { c: c2 } = core();
+    const sql2 = (c2 as unknown as { sql: { exec(q: string, ...p: unknown[]): unknown } }).sql;
+    sql2.exec("INSERT INTO stat_meta (k, v) VALUES (?, ?)", "utm:" + day, INTAKE_LIMITS.utmKeysPerDay);
+    c2.ingest({ id: id(7), days: { [day]: { "utm|kakao|post": 1, "rolls|solo": 1 } } }, t0, null, "a");
+    expect(c2.fold(t0)).toMatchObject({ keys: 1, dropped: 1 });
   });
-  it("deletes rows older than 90 days and batch ids older than 3 days", () => {
-    const c = core();
+  it("deletes rows older than 90 days and folded batches older than 3 days (keeping the newest row id)", () => {
+    const { c } = core();
     c.ingest({ id: id(7), days: { [day]: { "rolls|solo": 5 } } }, t0, null);
+    c.ingest({ id: id(8), days: { [day]: { "rolls|ai": 5 } } }, t0, null);
+    c.fold(t0);
     const later = t0 + 90 * DAY_MS;
     expect(oldestKept(later) > day).toBe(true);
-    expect(c.purge(later)).toEqual({ days: 1, batches: 1 });
+    expect(c.purge(later)).toEqual({ days: 2, batches: 1 });
     expect(c.summary(day, day, null, later)!.rows).toEqual([]);
+    // a batch after the purge still gets a row id above the cursor and is folded
+    c.ingest({ id: id(9), days: { [kstDay(later)]: { "rolls|solo": 1 } } }, later, null);
+    expect(c.summary(kstDay(later), kstDay(later), null, later)!.rows).toEqual([{ day: kstDay(later), key: "rolls|solo", n: 1 }]);
   });
 });
 
@@ -129,6 +176,14 @@ describe("device queue", () => {
     expect(await m.flushStats("https://w.example", { now: t0 + 80_000, fetcher, force: true })).toBe("sent");
     expect(bodies[2].id).not.toBe(bodies[0].id);
     expect(bodies[2].days[kstDay(t0)]).toEqual({ "feature|rematch|guest": 1 });
+  });
+  it("drops a frozen batch older than 2 days instead of risking a double count", async () => {
+    const m = await load();
+    m.setServerEnabled(true);
+    m.trackFeature("signup", t0);
+    const fail = (async () => new Response("{}", { status: 503 })) as unknown as typeof fetch;
+    expect(await m.flushStats("https://w.example", { now: t0, fetcher: fail, force: true })).toBe("failed");
+    expect(await m.flushStats("https://w.example", { now: t0 + 3 * DAY_MS, fetcher: fail, force: true })).toBe("empty");
   });
   it("stops and clears when the server answers 404 (flag off)", async () => {
     const m = await load();

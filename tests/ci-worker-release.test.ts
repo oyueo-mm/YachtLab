@@ -15,6 +15,10 @@ import { GROUPS, LEDGER, POLICY_VARS, canonical, checkPolicy, ledgerProblems, po
 // @ts-expect-error plain ESM script without types
 import { redact } from "../scripts/ci/sync-wiki.mjs";
 
+// Next free migration tags of the real config (a new Durable Object class in main must not break these cases).
+const lastTag = Math.max(...[...readFileSync(new URL("../worker/wrangler.toml", import.meta.url), "utf8").matchAll(/^tag = "v(\d+)"$/gm)].map((m) => Number(m[1])));
+const T1 = `v${lastTag + 1}`, T2 = `v${lastTag + 2}`;
+
 /** CI-1.2 (D-100): automatic Worker release decisions. No network, no Cloudflare. */
 const ROOT = resolve(import.meta.dirname, "..");
 const SCRIPT = join(ROOT, "scripts/ci/auto-deploy-online-worker.mjs");
@@ -216,13 +220,13 @@ describe("Worker config change classification (D-143)", () => {
   });
   it("keeps bindings, migrations and other settings on the manual path", () => {
     for (const [from, to] of [
-      ['tag = "v6"', 'tag = "v8"'],
+      ['tag = "v6"', `tag = "${T1}"`],
       ['new_sqlite_classes = ["DailyBoard"]', 'new_sqlite_classes = ["DailyBoard", "X"]'],
       ['name = "HUB"', 'name = "HUB2"'],
       ['compatibility_date = "2026-11-01"', 'compatibility_date = "2026-12-01"'],
       ['workers_dev = true', 'workers_dev = false'],
       ['invocation_logs = false', 'invocation_logs = true'],
-      ['[vars]', '[[migrations]]\ntag = "v8"\ndeleted_classes = ["FriendIndex"]\n\n[vars]'],
+      ['[vars]', `[[migrations]]\ntag = "${T1}"\ndeleted_classes = ["FriendIndex"]\n\n[vars]`],
       ['[vars]', '[[r2_buckets]]\nbinding = "B"\nbucket_name = "b"\n\n[vars]'],
     ]) expect(edit(from, to).kind, from).toBe("guarded");
   });
@@ -231,30 +235,30 @@ describe("Worker config change classification (D-143)", () => {
     const migration = (tag: string, line: string) => `[[migrations]]\ntag = "${tag}"\n${line}\n\n`;
     const add = (...tables: string[]) => configChange(real, real.replace("[vars]", tables.join("") + "[vars]"));
     it("releases a new SQLite class with its new binding automatically, and reports it", () => {
-      expect(add(binding("SEASON", "SeasonBoard"), migration("v8", 'new_sqlite_classes = ["SeasonBoard"]'))).toEqual({ kind: "migration", vars: [], migrations: ["v8: SeasonBoard"] });
-      const withBindings = real.replace('[[durable_objects.bindings]]\nname = "ROOMS"', binding("A", "ClassA") + binding("B", "ClassB") + '[[durable_objects.bindings]]\nname = "ROOMS"').replace("[vars]", migration("v8", 'new_sqlite_classes = ["ClassA"]') + migration("v9", 'new_sqlite_classes = ["ClassB"]') + "[vars]");
-      expect(configChange(real, withBindings)).toMatchObject({ kind: "migration", migrations: ["v8: ClassA", "v9: ClassB"] });
-      expect(configChange(real, real.replace("[vars]", binding("S", "S1") + migration("v8", 'new_sqlite_classes = ["S1"]') + "[vars]").replace('SOCIAL_V2 = "off"', 'SOCIAL_V2 = "on"'))).toEqual({ kind: "migration", vars: ["SOCIAL_V2"], migrations: ["v8: S1"] });
+      expect(add(binding("SEASON", "SeasonBoard"), migration(T1, 'new_sqlite_classes = ["SeasonBoard"]'))).toEqual({ kind: "migration", vars: [], migrations: [`${T1}: SeasonBoard`] });
+      const withBindings = real.replace('[[durable_objects.bindings]]\nname = "ROOMS"', binding("A", "ClassA") + binding("B", "ClassB") + '[[durable_objects.bindings]]\nname = "ROOMS"').replace("[vars]", migration(T1, 'new_sqlite_classes = ["ClassA"]') + migration(T2, 'new_sqlite_classes = ["ClassB"]') + "[vars]");
+      expect(configChange(real, withBindings)).toMatchObject({ kind: "migration", migrations: [`${T1}: ClassA`, `${T2}: ClassB`] });
+      expect(configChange(real, real.replace("[vars]", binding("S", "S1") + migration(T1, 'new_sqlite_classes = ["S1"]') + "[vars]").replace('SOCIAL_V2 = "off"', 'SOCIAL_V2 = "on"'))).toEqual({ kind: "migration", vars: ["SOCIAL_V2"], migrations: [`${T1}: S1`] });
       // never together with a security variable or an odd value (D-219: a new plain variable is fine)
-      expect(configChange(real, real.replace("[vars]", binding("S", "S1") + migration("v8", 'new_sqlite_classes = ["S1"]') + "[vars]").replace('ADMIN_APPROVAL = "single-operator"', 'ADMIN_APPROVAL = "one"')).kind).toBe("guarded");
-      expect(configChange(real, real.replace("[vars]", binding("S", "S1") + migration("v8", 'new_sqlite_classes = ["S1"]') + "[vars]").replace('SOCIAL_V2 = "off"', 'SOCIAL_V2 = "off"\nNEW_THING = "1 2"')).kind).toBe("guarded");
+      expect(configChange(real, real.replace("[vars]", binding("S", "S1") + migration(T1, 'new_sqlite_classes = ["S1"]') + "[vars]").replace('ADMIN_APPROVAL = "single-operator"', 'ADMIN_APPROVAL = "one"')).kind).toBe("guarded");
+      expect(configChange(real, real.replace("[vars]", binding("S", "S1") + migration(T1, 'new_sqlite_classes = ["S1"]') + "[vars]").replace('SOCIAL_V2 = "off"', 'SOCIAL_V2 = "off"\nNEW_THING = "1 2"')).kind).toBe("guarded");
     });
     it("keeps destructive, moving, KV-backed, edited or unmatched changes manual", () => {
       const cases: [string, string[]][] = [
-        ["delete", [migration("v8", 'deleted_classes = ["FriendIndex"]')]],
-        ["rename", [binding("F2", "Friends2"), migration("v8", 'renamed_classes = [{ from = "FriendIndex", to = "Friends2" }]')]],
-        ["transfer", [binding("T", "T1"), migration("v8", 'transferred_classes = [{ from = "X", from_script = "other", to = "T1" }]')]],
-        ["kv-backed", [binding("K", "K1"), migration("v8", 'new_classes = ["K1"]')]],
-        ["no binding", [migration("v8", 'new_sqlite_classes = ["Lonely"]')]],
+        ["delete", [migration(T1, 'deleted_classes = ["FriendIndex"]')]],
+        ["rename", [binding("F2", "Friends2"), migration(T1, 'renamed_classes = [{ from = "FriendIndex", to = "Friends2" }]')]],
+        ["transfer", [binding("T", "T1"), migration(T1, 'transferred_classes = [{ from = "X", from_script = "other", to = "T1" }]')]],
+        ["kv-backed", [binding("K", "K1"), migration(T1, 'new_classes = ["K1"]')]],
+        ["no binding", [migration(T1, 'new_sqlite_classes = ["Lonely"]')]],
         ["binding only", [binding("EXTRA", "MatchHub")]],
-        ["binding to another class", [binding("S", "Other"), migration("v8", 'new_sqlite_classes = ["S1"]')]],
+        ["binding to another class", [binding("S", "Other"), migration(T1, 'new_sqlite_classes = ["S1"]')]],
         ["reused tag", [binding("S", "S1"), migration("v6", 'new_sqlite_classes = ["S1"]')]],
-        ["existing class", [binding("S", "MatchHub"), migration("v8", 'new_sqlite_classes = ["MatchHub"]')]],
-        ["duplicate binding name", [binding("HUB", "S1"), migration("v8", 'new_sqlite_classes = ["S1"]')]],
-        ["extra key", [binding("S", "S1"), '[[migrations]]\ntag = "v8"\nnew_sqlite_classes = ["S1"]\ndeleted_classes = ["FriendIndex"]\n\n']],
+        ["existing class", [binding("S", "MatchHub"), migration(T1, 'new_sqlite_classes = ["MatchHub"]')]],
+        ["duplicate binding name", [binding("HUB", "S1"), migration(T1, 'new_sqlite_classes = ["S1"]')]],
+        ["extra key", [binding("S", "S1"), `[[migrations]]\ntag = "${T1}"\nnew_sqlite_classes = ["S1"]\ndeleted_classes = ["FriendIndex"]\n\n`]],
         ["exports", [binding("S", "S1"), '[exports]\nS1 = "created"\n\n']],
         // M-4: a new binding may not take a variable's, a secret's or a secret-like name
-        ...["ADMIN_ACCOUNTS", "AUTH_SECRET", "ECONOMY", "SOCIAL_V2", "MY_TOKEN", "NEW_ORIGIN", "lower"].map((n): [string, string[]] => [`binding ${n}`, [binding(n, "S1"), migration("v8", 'new_sqlite_classes = ["S1"]')]]),
+        ...["ADMIN_ACCOUNTS", "AUTH_SECRET", "ECONOMY", "SOCIAL_V2", "MY_TOKEN", "NEW_ORIGIN", "lower"].map((n): [string, string[]] => [`binding ${n}`, [binding(n, "S1"), migration(T1, 'new_sqlite_classes = ["S1"]')]]),
       ];
       for (const [name, tables] of cases) expect(add(...tables).kind, name).toBe("guarded");
       const early = real.replace('[[migrations]]\ntag = "v1"', migration("v0", 'new_sqlite_classes = ["S1"]') + '[[migrations]]\ntag = "v1"').replace("[vars]", binding("S", "S1") + "[vars]");

@@ -37,8 +37,15 @@ export const STAT_FEATURES = [
 export const STAT_STEPS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
 /** Two-letter country (from the server's edge, never from the client) or "--". */
 const COUNTRY = /^(?:[A-Z]{2}|--)$/;
-/** UTM source/medium after normalisation (attribution.ts keeps up to 80 chars; the stats key keeps 24). */
-const UTM = /^[a-z0-9_.-]{1,24}$/;
+/**
+ * UTM source/medium as CLOSED lists (PR #275 verification M-1): a campaign value from a shared link can carry anything
+ * (a phone number, an address, a name), so the statistics keep only known channels; everything else is "other".
+ */
+export const UTM_SOURCES = [
+  "google", "naver", "daum", "bing", "kakao", "instagram", "facebook", "x", "threads", "youtube", "tiktok", "discord", "reddit",
+  "everytime", "dcinside", "band", "blog", "cafe", "community", "email", "qr", "friend", "invite", "other", "none",
+] as const;
+export const UTM_MEDIUMS = ["cpc", "ad", "social", "post", "invite", "referral", "email", "qr", "organic", "video", "other", "none"] as const;
 
 /**
  * Metric → its dimensions, in key order. A key is `metric|d1|d2…`; anything that does not match exactly is refused
@@ -62,7 +69,7 @@ export const STAT_METRICS = {
   feature: [STAT_FEATURES, STAT_WHO],
   "tutorial.step": [STAT_STEPS],
   /** First-touch campaign of a NEW visitor (attribution.ts). */
-  utm: [UTM, UTM],
+  utm: [UTM_SOURCES, UTM_MEDIUMS],
 } as const satisfies Record<string, readonly (readonly string[] | RegExp)[]>;
 export type StatMetric = keyof typeof STAT_METRICS;
 /** Keys the client may send (visit.country is server-only). */
@@ -127,9 +134,13 @@ export function langBucket(lang: string | undefined): (typeof STAT_LANGS)[number
 export function deviceBucket(width: number): (typeof STAT_DEVICES)[number] {
   return width < 600 ? "phone" : width < 1024 ? "tablet" : "desktop";
 }
-export function utmPart(v: string | undefined): string {
-  const s = (v ?? "").toLowerCase().replace(/[^a-z0-9_.-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24);
-  return s || "none";
+/** Maps a stored campaign value onto the closed list ("twitter" → "x"; unknown → "other"; empty / "(none)" → "none"). */
+export function utmPart(v: string | undefined, list: readonly string[] = UTM_SOURCES): string {
+  const s = (v ?? "").trim().toLowerCase();
+  if (!s || s === "(none)") return "none";
+  const alias: Record<string, string> = { twitter: "x", "t.co": "x", ig: "instagram", fb: "facebook", yt: "youtube", kakaotalk: "kakao", "paid": "cpc", sns: "social" };
+  const v2 = alias[s] ?? s;
+  return list.includes(v2) ? v2 : "other";
 }
 
 /** Upper limit of one counter in one batch. */

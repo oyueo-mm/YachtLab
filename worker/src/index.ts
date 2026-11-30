@@ -50,8 +50,8 @@ import { handleDailyRoute, type DailyBoardApi, type DailyUserApi } from "./daily
 import { activityFor, reportCompletion, type DailyContentSink } from "./daily-activity";
 import { dailyAdminRoutes } from "./daily-admin";
 import { boardName, type BoardEntry, type Visibility } from "../../src/daily/ranking";
-import { PURGE_EVERY_MS, PlayStatsCore, oldestKept, type StatsSql } from "./play-stats";
-import { STAT_LIMITS, kstDay, type StatMetric } from "../../src/analytics/play-stats-contract";
+import { FOLD_DELAY_MS, PURGE_EVERY_MS, PlayStatsCore, type StatsSql } from "./play-stats";
+import { STAT_LIMITS, type StatMetric } from "../../src/analytics/play-stats-contract";
 import { DAILY_RULES, closesAt, dayPhase, isDailyDate } from "../../src/daily/calendar";
 import type { PuzzleResult } from "../../src/daily/puzzles/types";
 
@@ -1922,18 +1922,20 @@ export class PlayStats extends DurableObject<Env> {
     } as StatsSql);
     ctx.blockConcurrencyWhile(async () => this.core.init());
   }
-  async ingest(batch: unknown, country: string | null) {
-    const result = this.core.ingest(batch, Date.now(), country);
-    if (result && (await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + PURGE_EVERY_MS);
+  async ingest(batch: unknown, country: string | null, client: string) {
+    const result = this.core.ingest(batch, Date.now(), country, client);
+    if (result?.status === "counted" && (await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + FOLD_DELAY_MS);
     return result;
   }
   async summary(from: string, to: string, metrics: StatMetric[] | null) {
     return this.core.summary(from, to, metrics, Date.now());
   }
+  /** Folds queued batches (and purges daily); keeps a daily alarm while anything is stored, so old rows age out unattended. */
   async alarm() {
-    this.core.purge(Date.now());
-    const left = this.core.summary(oldestKept(Date.now()), kstDay(Date.now() + 86_400_000), null, Date.now());
-    if (left?.rows.length) await this.ctx.storage.setAlarm(Date.now() + PURGE_EVERY_MS);
+    const now = Date.now();
+    while (this.core.fold(now).batches > 0);
+    this.core.purge(now);
+    if (this.core.hasData()) await this.ctx.storage.setAlarm(now + PURGE_EVERY_MS);
   }
 }
 
@@ -2258,7 +2260,8 @@ export default {
       // read or stored; the edge country is counted once per visit batch. Off = 404 STATS_OFF (the client clears its queue).
       if (url.pathname === "/api/stats" && request.method === "POST") {
         if (env.PLAY_STATS !== "on" || !env.STATS) return fail(404, "STATS_OFF", "통계 수집이 꺼져 있습니다.", allowed);
-        if (isolateLimited("stats:" + (await clientKey(request)), 6)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.", allowed);
+        const statsClient = await clientKey(request);
+        if (isolateLimited("stats:" + statsClient, 6)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.", allowed);
         let body: unknown;
         try {
           body = await readJsonObject(request, STAT_LIMITS.bodyBytes);
@@ -2266,8 +2269,10 @@ export default {
           return fail(400, "INVALID_STATS", "통계 형식이 올바르지 않습니다.", allowed);
         }
         const country = (request as unknown as { cf?: { country?: unknown } }).cf?.country;
-        const result = await env.STATS.get(env.STATS.idFromName("stats")).ingest(body, typeof country === "string" ? country : null);
+        const result = await env.STATS.get(env.STATS.idFromName("stats")).ingest(body, typeof country === "string" ? country : null, statsClient);
         if (!result) return fail(400, "INVALID_STATS", "통계 형식이 올바르지 않습니다.", allowed);
+        // the object's global limits (per client and service-wide, memory only); the device keeps its batch and retries later
+        if (result.status === "limited") return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.", allowed);
         return json(200, { ok: true, status: result.status }, allowed);
       }
       // Public spectating list: cheap, cached briefly; no tokens, no keys, no account ids in it.

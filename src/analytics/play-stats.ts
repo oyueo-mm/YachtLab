@@ -3,7 +3,7 @@ import { session } from "../identity/account-client";
 import { readAttribution } from "./attribution";
 import {
   CLIENT_METRICS, STAT_LIMITS, dayNumber, deviceBucket, durationBucket, keyCap, kstDay, langBucket, playersBucket, sanitizeBatch, scoreBucket, sinceBucket,
-  statKey, utmPart, validKey, type StatBatch, type StatMode, type STAT_FEATURES, type STAT_OUTCOMES,
+  statKey, utmPart, validKey, UTM_MEDIUMS, type StatBatch, type StatMode, type STAT_FEATURES, type STAT_OUTCOMES,
 } from "./play-stats-contract";
 
 /**
@@ -23,6 +23,8 @@ const KEY = "yachtlab.playstats.v1";
 const FLUSH_GAP_MS = 5 * 60_000;
 /** Even a forced flush (page hidden, back online) waits this long after the previous one. */
 const FORCE_GAP_MS = 30_000;
+/** A frozen batch older than this is dropped (server keeps batch ids 3 days; D-615). */
+const INFLIGHT_MAX_MS = 2 * 86_400_000;
 type Counts = Record<string, Record<string, number>>;
 type State = {
   /** Server said on (time of the last answer); null = off / unknown → record nothing. */
@@ -34,9 +36,11 @@ type State = {
   pending: Counts;
   /** The batch being sent: frozen counters + id, kept until the server accepts it. */
   inflight: StatBatch | null;
+  /** When the frozen batch was made: after INFLIGHT_MAX_MS it is dropped unsent (the server forgets batch ids after 3 days, so a later retry could count twice). */
+  inflightAt: number;
   lastFlush: number;
 };
-const empty = (): State => ({ enabled: false, first: null, lastVisit: null, pending: {}, inflight: null, lastFlush: 0 });
+const empty = (): State => ({ enabled: false, first: null, lastVisit: null, pending: {}, inflight: null, inflightAt: 0, lastFlush: 0 });
 
 function read(): State {
   try {
@@ -48,7 +52,7 @@ function read(): State {
       for (const [k, v] of Object.entries(counts)) if (validKey(k) && Number.isInteger(v) && v > 0) (pending[day] ??= {})[k] = Math.min(v, keyCap(k));
     }
     const inflight = raw.inflight ? sanitizeBatch(raw.inflight, Date.now()) : null;
-    return { enabled: raw.enabled === true, first: typeof raw.first === "string" ? raw.first : null, lastVisit: typeof raw.lastVisit === "string" ? raw.lastVisit : null, pending, inflight, lastFlush: Number(raw.lastFlush) || 0 };
+    return { enabled: raw.enabled === true, first: typeof raw.first === "string" ? raw.first : null, lastVisit: typeof raw.lastVisit === "string" ? raw.lastVisit : null, pending, inflight, inflightAt: Number(raw.inflightAt) || 0, lastFlush: Number(raw.lastFlush) || 0 };
   } catch {
     return empty();
   }
@@ -114,7 +118,7 @@ export function trackVisit(now = Date.now()) {
   count(statKey("visit", who(), isNew ? "new" : "return", sinceBucket(dayNumber(day) - dayNumber(first)), deviceBucket(width), langBucket(lang)), 1, now);
   if (isNew) {
     const touch = readAttribution().first;
-    if (touch) count(statKey("utm", utmPart(touch.source), utmPart(touch.medium)), 1, now);
+    if (touch) count(statKey("utm", utmPart(touch.source), utmPart(touch.medium, UTM_MEDIUMS)), 1, now);
   }
 }
 
@@ -178,10 +182,11 @@ export async function flushStats(server: string | null, opts: { force?: boolean;
     s.pending = prune(s.pending, now);
     if (!Object.keys(s.pending).length) return "empty";
     s.inflight = { id: newBatchId(), days: s.pending };
+    s.inflightAt = now;
     s.pending = {};
   } else {
     // an old frozen batch may have aged out of the server window: keep only its sendable days
-    const fresh = prune(s.inflight.days, now);
+    const fresh = now - s.inflightAt > INFLIGHT_MAX_MS ? {} : prune(s.inflight.days, now);
     if (!Object.keys(fresh).length) s.inflight = null;
     else s.inflight.days = fresh;
     if (!s.inflight) {
@@ -211,10 +216,19 @@ export async function flushStats(server: string | null, opts: { force?: boolean;
   }
 }
 
-/** App start: listen for the page being hidden / the network coming back, and flush now and then. */
+let statsServer: string | null = null;
+let serverOn = false;
+
+/**
+ * App start: remember the server's answer, and (with a server) listen for the page being hidden / the network coming
+ * back and flush now and then. The listeners stay installed even while off — each flush returns "off" at once — so
+ * turning "이용 통계 보내기" back on (resumePlayStats) works without restarting the app.
+ */
 export function startPlayStats(server: string | null, enabled: boolean): () => void {
+  statsServer = server;
+  serverOn = enabled;
   setServerEnabled(enabled);
-  if (!enabled || !server) return () => {};
+  if (!server) return () => {};
   trackVisit();
   const hidden = () => {
     if (document.visibilityState === "hidden") void flushStats(server, { force: true, keepalive: true });
@@ -229,6 +243,12 @@ export function startPlayStats(server: string | null, enabled: boolean): () => v
     window.removeEventListener("online", online);
     window.clearInterval(timer);
   };
+}
+
+/** The settings switch was turned back on: resume with the server's last answer (no restart needed). */
+export function resumePlayStats() {
+  setServerEnabled(serverOn);
+  if (serverOn) trackVisit();
 }
 
 export const PLAY_STATS_METRICS = CLIENT_METRICS;
