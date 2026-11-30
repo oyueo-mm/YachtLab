@@ -177,7 +177,7 @@ export function claimAttendance(state: RetentionState, policy: AttendancePolicy,
  * second account must not complete my daily play).
  */
 export function dailyPlayEligible(input: Pick<RewardInput, "endReason">, outcome: Pick<MatchOutcome, "countable" | "reason">) {
-  return input.endReason === "completed" && outcome.countable && outcome.reason !== "friend-cap" && outcome.reason !== "same-opponent-cap";
+  return input.endReason === "completed" && outcome.countable && outcome.reason !== "friend-cap" && outcome.reason !== "same-opponent-cap" && outcome.reason !== "guest-opponent-cap" && outcome.reason !== "self-play";
 }
 
 export function applyDailyPlay(state: RetentionState, policy: DailyPlayPolicy, eligible: boolean, endedAt: number): Step {

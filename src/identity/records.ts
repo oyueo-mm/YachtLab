@@ -23,7 +23,9 @@ export type Outcome = "win" | "loss" | "draw";
 export type EndReason = "completed" | "resign" | "timeout" | "left";
 export type Opponent = { name: string; kind: "ai" | "guest" | "member"; score: number; userId?: string; aiLevel?: string;
   /** GUEST-I server records: the opponent guest seat's guest id (same-opponent reward cap); never shown. */
-  guestId?: string };
+  guestId?: string;
+  /** EA-1 server records of a member vs a guest seat: an opaque tag of that seat's guest key (caps, self-play); never shown. */
+  guestTag?: string };
 
 export type MatchRecord = {
   recordId: string;
