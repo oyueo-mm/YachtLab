@@ -23,7 +23,7 @@ const pct = (v: number | null) => (v === null ? "—" : `${Math.round(v * 1000) 
 const date = (t: number) => new Date(t).toLocaleDateString("ko-KR", { year: "2-digit", month: "numeric", day: "numeric" });
 const outcomeText = { win: "승", loss: "패", draw: "무" } as const;
 
-export function VersusSummary({ stats, records, server }: { stats: Stats; records: MatchRecord[]; server: boolean }) {
+export function VersusSummary({ stats, records, server, pending = 0 }: { stats: Stats; records: MatchRecord[]; server: boolean; pending?: number }) {
   const verified = records.filter((r) => r.verification === "server-verified").length;
   const distribution = useMemo(() => SOLO_BUCKETS.map((b) => ({ label: b.label, count: records.filter((r) => r.score >= b.from && r.score <= b.to).length })), [records]);
   return (
@@ -52,7 +52,7 @@ export function VersusSummary({ stats, records, server }: { stats: Stats; record
             <div><dt>요트 달성</dt><dd>{stats.yachts}<small>경기</small></dd></div>
             <div><dt>상단 보너스</dt><dd>{pct(stats.games ? stats.bonuses / stats.games : null)}<small>%</small></dd></div>
           </dl>
-          <p className="profile-fine">승률은 무승부를 0.5승으로 계산해요. {server ? `서버가 기록한 온라인 경기 ${verified}개와 기기에서 기록한 경기 ${stats.games - verified}개를 합친 값이에요.` : "이 기기에서 기록한 경기예요."}</p>
+          <p className="profile-fine">승률은 무승부를 0.5승으로 계산해요. {server ? `서버가 기록한 온라인 경기 ${verified}개와 기기에서 기록한 경기 ${stats.games - verified}개를 합친 값이에요.${pending ? ` 이 중 ${pending}개는 이 기기에만 있고 계정에 곧 저장돼요.` : ""}` : "이 기기에서 기록한 경기예요."}</p>
           <div className="profile-split">
             <div>
               <h3>최근 점수</h3>

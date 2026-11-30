@@ -1,0 +1,132 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ANALYTICS-2",
+  "goal": "ADDENDUM-1 TRACK C: 오프라인·게스트 포함 모드별 이용 통계를 집계형(개인별 로그 없음)으로 수집하는 구조. 플래그 OFF, LEGAL-1·OWNER 승인 후 활성화",
+  "cycle": "MASTER-ROADMAP ADDENDUM-1",
+  "track": "ANALYTICS-2",
+  "status": "in_progress",
+  "thread": "Collect offline and guest play stats",
+  "branch": "claude/project-thread-aab2ks",
+  "prs": [],
+  "head": "8ee976ca",
+  "last_success_step": "검증 M-1~M-3·Low 반영, main 병합",
+  "tests": [
+    {
+      "name": "npx vitest run (전체)",
+      "result": "pass",
+      "note": "ci-worker-release 테스트의 가상 마이그레이션 태그를 v8/v9로 올린 뒤 재실행 통과"
+    },
+    {
+      "name": "tests/play-stats.test.ts",
+      "result": "pass",
+      "note": "11개: 키 어휘, 배치 거부, 배치 ID 중복, 국가 서버 추가, 날짜당 키 상한, 90일 삭제, 14일 기기 창, 거부, 같은 ID 재시도, 404 중지"
+    },
+    {
+      "name": "npm run build",
+      "result": "pass"
+    },
+    {
+      "name": "worker-release-plan configChange",
+      "result": "pass",
+      "note": "kind=migration (v7: PlayStats, PLAY_STATS 추가) → 자동 배포 분류"
+    },
+    {
+      "name": "worker-release-plan origin/main..HEAD",
+      "result": "pass",
+      "note": "worker=auto (v7 PlayStats 추가형, PLAY_STATS 새 일반 변수, 보호 줄 미변경)"
+    }
+  ],
+  "decisions": [
+    {
+      "what": "ANALYTICS-2는 클라이언트 보고 집계 전용, 서버 검증 경기 집계는 ANALYTICS-1",
+      "why": "두 트랙 중복 방지, 신뢰 수준 분리",
+      "ref": "D-610"
+    },
+    {
+      "what": "이벤트 로그 대신 기기에서 (KST 날짜, 닫힌 어휘 키) 합계로 접어 전송, 식별자 없음",
+      "why": "LEGAL-1: 게스트별 행동 기록 없이 합계 단위로만",
+      "ref": "D-611"
+    },
+    {
+      "what": "모든 행은 client-reported, 랭킹·재화·퀘스트·업적 근거 금지",
+      "why": "클라이언트 값은 위조 가능",
+      "ref": "D-612"
+    },
+    {
+      "what": "키·배치 엄격 검증(하나라도 틀리면 배치 전체 거부), 배치 300키·키당 200·서버 날짜당 4,000키",
+      "why": "쓰레기 키로 저장 공간·비용 증가 방지",
+      "ref": "D-613"
+    },
+    {
+      "what": "PLAY_STATS 기본 off, 서버 플래그 + 사용자 미거부일 때만 기기 기록. 활성화는 LEGAL-1 처리방침 + OWNER 승인 뒤 별도 PR",
+      "why": "개인정보 수집 범위 확대는 OWNER 승인 대상",
+      "ref": "D-614"
+    },
+    {
+      "what": "배치 ID를 정해 같은 ID로 재시도, 서버가 3일 기억. 400 폐기, 404 기기 통계 삭제",
+      "why": "오프라인·응답 유실 시 중복 집계 방지",
+      "ref": "D-615"
+    },
+    {
+      "what": "설정 '이용 통계 보내기'(기본 켬, 끄면 기기 통계 삭제)",
+      "why": "LEGAL-1 §9 거부 수단",
+      "ref": "D-616"
+    },
+    {
+      "what": "서버 일별 행 90일, 기기 대기 14일. 국가는 서버 엣지 값을 방문 배치당 1회, IP·UA 원문 미보관",
+      "why": "LEGAL-1 §9 보관 기준",
+      "ref": "D-617"
+    },
+    {
+      "what": "새 SQLite DO PlayStats(v7) 1개에 저장",
+      "why": "핫 객체(MatchHub)·관리자 파일을 건드리지 않고 자동 배포(D-144)",
+      "ref": "D-618"
+    },
+    {
+      "what": "수신은 배치를 한 행으로 대기열에 넣고 10분마다 합산, 날짜별 키는 meta 카운터, utm은 닫힌 목록과 하루 300키, DO 메모리 전역 속도 제한, 2일 지난 미전송 배치 폐기",
+      "why": "독립 검증 M-1(utm 자유 문자열)·M-2(Workers Free 행 쓰기 100k/일, COUNT 스캔)",
+      "ref": "D-619"
+    },
+    {
+      "what": "서버는 접수일 기준 6일 이전 날짜를 버리고 합산 쓰기를 KST 하루 15,000회로 제한, 임시 배치 3일 보관은 처리방침에 적는다",
+      "why": "재검증 M-2b(키 공간 4,176×16일 합산 쓰기 6만 회)·L-6",
+      "ref": "D-620"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "TRACK C 설계·플래그 OFF 구현",
+      "state": "approved",
+      "ref": "OWNER ADDENDUM-1 2026-11-30 07:15Z"
+    },
+    {
+      "item": "PLAY_STATS 활성화(수집 시작)",
+      "state": "pending",
+      "ref": "D-614, LEGAL-1 PR #267 §9"
+    }
+  ],
+  "next_steps": [
+    "PR CI 확인",
+    "독립 검증 요청",
+    "feature 호출 지점 후속 PR",
+    "LEGAL-1 처리방침 반영 후 활성화 승인 요청"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "depends_on": [
+    "LEGAL-1",
+    "ANALYTICS-1"
+  ],
+  "remaining": [
+    "feature·tutorial.step 호출 지점 연결",
+    "관리자 화면 연결(ANALYTICS-1)",
+    "활성화 PR"
+  ],
+  "updated_at": "2026-11-30T07:28:00Z",
+  "blockers": [
+    "활성화: LEGAL-1 처리방침 이용 통계 항목(PR #267 §9) + OWNER 수집 범위 승인",
+    "관리자 화면 연결은 ANALYTICS-1 담당"
+  ]
+}

@@ -8,6 +8,7 @@
  *
  *   node scripts/context/task-state.mjs check [dir]          validate every record (CI, no network)
  *   node scripts/context/task-state.mjs list [dir]           table of records on the current checkout
+ *   node scripts/context/task-state.mjs models [dir]         model/effort assignment counts (DEVOPS-4, estimate)
  *   node scripts/context/task-state.mjs remote [--json]      records on every origin branch (needs `git fetch`)
  *
  * The remote view reports, per task: the newest record across branches, whether the recorded HEAD is still
@@ -24,6 +25,10 @@ export const STATUSES = ["planned", "in_progress", "blocked", "review", "done", 
 export const ACTIVE = new Set(["planned", "in_progress", "blocked", "review"]);
 export const APPROVAL_STATES = ["not_needed", "pending", "approved", "rejected"];
 export const TEST_RESULTS = ["pass", "fail", "skipped", "not_run"];
+export const MODEL_TIERS = ["opus-high", "opus-xhigh", "opus-medium", "sonnet-medium", "sonnet-low", "haiku-low"];
+export const MODEL_VERIFIED = ["confirmed", "unverifiable", "mismatch"];
+export const USAGE_STATES = ["ok", "warning", "limit", "unknown"];
+export const RISK_LEVELS = ["low", "medium", "high"];
 const ID = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*$/;
 const SHA = /^[0-9a-f]{7,40}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z$/;
@@ -67,6 +72,21 @@ export function validate(record, file = null, now = Date.now()) {
   if (r.status === "done" && Array.isArray(r.remaining) && r.remaining.length) p.push('status "done" but remaining is not empty');
   if (r.status === "blocked" && !(Array.isArray(r.approvals) && r.approvals.some((a) => a?.state === "pending")) && !isStr(r.blocked_by))
     p.push('status "blocked" needs blocked_by or a pending approval');
+  // DEVOPS-4 (optional, compatible with v1): model assignment record. See docs/operations/AI-RESOURCE-POLICY.md.
+  if (r.model_assignment !== undefined) {
+    const a = r.model_assignment;
+    if (!a || typeof a !== "object" || Array.isArray(a)) p.push("model_assignment must be an object");
+    else {
+      if (!MODEL_TIERS.includes(a.tier)) p.push(`model_assignment.tier must be one of ${MODEL_TIERS.join(", ")}`);
+      if (!isStr(a.model)) p.push("model_assignment.model is required (e.g. claude-sonnet-5-5)");
+      if (!isStr(a.effort)) p.push("model_assignment.effort is required");
+      if (!isStr(a.rationale)) p.push("model_assignment.rationale is required");
+      if (!MODEL_VERIFIED.includes(a.verified)) p.push(`model_assignment.verified must be one of ${MODEL_VERIFIED.join(", ")}`);
+      if (a.risk !== undefined && !RISK_LEVELS.includes(a.risk)) p.push(`model_assignment.risk must be one of ${RISK_LEVELS.join(", ")}`);
+      if (a.usage_state !== undefined && !USAGE_STATES.includes(a.usage_state)) p.push(`model_assignment.usage_state must be one of ${USAGE_STATES.join(", ")}`);
+      if (a.escalations !== undefined && (!Array.isArray(a.escalations) || !a.escalations.every((e) => e && isStr(e.from) && isStr(e.to) && isStr(e.why)))) p.push("model_assignment.escalations needs {from, to, why}");
+    }
+  }
   const text = JSON.stringify(r);
   for (const re of PRIVATE) if (re.test(text)) { p.push(`looks like private material (${re.source.slice(0, 24)}…): records are public`); break; }
   return p;
@@ -144,6 +164,14 @@ export function collectRemote(cwd = process.cwd(), remote = "origin") {
   return sources;
 }
 
+/** Counts model assignments over records (estimate from records, not measured usage). */
+export function modelStats(records) {
+  const withA = records.filter((r) => r?.model_assignment);
+  const by = (k) => withA.reduce((m, r) => ((m[r.model_assignment[k]] = (m[r.model_assignment[k]] ?? 0) + 1), m), {});
+  const escalated = withA.filter((r) => r.model_assignment.escalations?.length).length;
+  return { tasks: records.length, with_assignment: withA.length, by_tier: by("tier"), by_effort: by("effort"), by_verified: by("verified"), escalated, escalation_rate: withA.length ? +(escalated / withA.length).toFixed(3) : null };
+}
+
 function table(rows) {
   const head = "| 작업 | 상태 | 브랜치 | PR | HEAD | 갱신 | 다음 단계 |\n|---|---|---|---|---|---|---|";
   const esc = (s) => String(s ?? "").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
@@ -161,9 +189,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   } else if (cmd === "list") {
     const rows = readDir(dir).filter((e) => e.record).map(({ record: r }) => ({ ...r, next: r.next_steps?.[0] ?? "" }));
     console.log(table(rows));
+  } else if (cmd === "models") {
+    console.log(JSON.stringify(modelStats(readDir(dir).filter((e) => e.record).map((e) => e.record)), null, 2));
   } else if (cmd === "remote") {
     const view = mergeView(collectRemote());
     if (rest.includes("--json")) console.log(JSON.stringify(view, null, 2));
     else { console.log(table(view.tasks)); if (view.warnings.length) console.log("\n경고:\n- " + view.warnings.join("\n- ")); }
-  } else { console.error("usage: task-state.mjs check|list|remote [dir] [--json]"); process.exit(2); }
+  } else { console.error("usage: task-state.mjs check|list|models|remote [dir] [--json]"); process.exit(2); }
 }

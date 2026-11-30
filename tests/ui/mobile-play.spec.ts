@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { startAI, startLocal } from "./helpers";
+import { startAI, startLocal, dicePortrait } from "./helpers";
 
 test("모바일 AI: 점수 요약(위) → 주사위판 → 점수 기록 → 보조 메뉴 순서", async ({ page }) => {
+  await dicePortrait(page); // MOBILE-3: checks the 주사위 크게 layout
   await page.setViewportSize({ width: 390, height: 844 });
   await startAI(page, { first: "내가 먼저" });
   const bounds = await page.evaluate(() => {
@@ -29,6 +30,7 @@ for (const size of [
   { width: 430, height: 932 },
 ])
   test(`휴대폰 ${size.width}×${size.height}: 점수·굴리기·추천 점수·점수 기록이 스크롤 없이 한 화면에, 굴린 뒤에도 버튼 위치 고정`, async ({ page }) => {
+    await dicePortrait(page); // MOBILE-3: checks the 주사위 크게 layout
     await page.setViewportSize(size);
     await startAI(page, { first: "내가 먼저" });
     const place = () =>

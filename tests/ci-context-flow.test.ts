@@ -161,7 +161,8 @@ describe("deploy.yml scope step for a manual run on the automation branch (the r
   function scopeScript() {
     const text = read(".github/workflows/deploy.yml");
     const after = text.slice(text.indexOf("id: classify"));
-    const block = after.slice(after.indexOf("run: |\n") + 8, after.indexOf("\n\n  unit:"));
+    const start = after.indexOf("run: |\n") + 8;
+    const block = after.slice(start, after.indexOf("\n      - ", start)); // up to the next step of the scope job
     return block.split("\n").map((l) => l.replace(/^ {10}/, "")).join("\n");
   }
   function scope(changed: string[], env: Record<string, string>) {

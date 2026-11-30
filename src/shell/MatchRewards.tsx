@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Coins, Gem, Trophy, X } from "lucide-react";
 import { QUESTS } from "../economy/live/config";
-import type { MatchReceipt } from "../economy/live/receipt";
+import { REWARD_LIMIT_NOTE, type MatchReceipt } from "../economy/live/receipt";
 import { AccountError, matchReward, session } from "../identity/account-client";
 import { combineReceipts, markWalletShown, type PendingNotice } from "../match-result/reward-notices";
 import { AchievementGrantIcon, useAchievementChime } from "../engagement/AchievementUnlock";
@@ -58,7 +58,7 @@ export function MatchRewardSummary({ server, matchId }: { server: string; matchI
   if (!receipt) return null;
   const coins = receipt.after.coins - receipt.before.coins;
   const gems = receipt.after.gems - receipt.before.gems;
-  if (!(coins > 0 || gems > 0)) return null;
+  if (!(coins > 0 || gems > 0)) return receipt.limit ? <p className="match-reward-limit" role="note">{REWARD_LIMIT_NOTE[receipt.limit]}</p> : null;
   markWalletShown(matchId);
   return <section className="match-reward-wallet" aria-label="이번 경기 보상">
     {coins > 0 && <span><Coins size={16} aria-hidden="true" /> +{coins.toLocaleString()}코인</span>}

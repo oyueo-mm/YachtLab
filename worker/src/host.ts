@@ -71,7 +71,7 @@ export type HostEvents = {
   /** A quick match finished (its players may queue again). */
   matchEnded?: (code: string) => Promise<void> | void;
   /** Operations counters for a finished match (mode, completed or not, duration). No player data. */
-  finished?: (info: { matchId: string; at: number; kind: MatchKind; completed: boolean; durationMs: number; members: number; players?: number }) => Promise<void> | void;
+  finished?: (info: { matchId: string; at: number; kind: MatchKind; completed: boolean; /** ANALYTICS-1: "completed" or the first forfeit reason. */ end?: string; durationMs: number; members: number; players?: number }) => Promise<void> | void;
   yachts?: (matchId: string, events: { seq: number; at: number }[]) => Promise<void> | void;
   activity?: (code: string, info: { kind: MatchKind; status: OnlineMatchState["status"]; spectators: number; public: boolean } | null) => Promise<void> | void;
 };
@@ -314,7 +314,7 @@ export class RoomHost {
         this.yachtCursor = this.yachtCursor === current ? prior : { matchId: "", size: 0 };
       });
     }
-    const info = { kind: room.kind, status: room.match.status, spectators: room.spectateState().spectators, public: room.publicSpectating() };
+    const info = { kind: room.kind, status: room.match.status, spectators: room.spectateState().spectators, public: room.publicSpectating(), people: room.connectedPeople() };
     const activitySignature = JSON.stringify(info);
     if (this.events.activity && activitySignature !== this.activitySignature) {
       this.activitySignature = activitySignature;
@@ -331,8 +331,10 @@ export class RoomHost {
       const log = room.match.log;
       const started = log.find((e) => e.type === "matchStarted")?.at ?? log[0]?.at ?? 0;
       const end = log[log.length - 1]?.at ?? started;
-      const completed = !log.some((e) => e.type === "playerForfeited");
-      await Promise.resolve(this.events.finished({ matchId: room.match.matchId, at: end, kind: room.kind, completed, durationMs: Math.max(0, end - started), members: Object.keys(room.members()).length, players: room.match.players.length })).catch(() => undefined);
+      const forfeit = log.find((e) => e.type === "playerForfeited");
+      const completed = !forfeit;
+      const endReason = forfeit && forfeit.type === "playerForfeited" ? forfeit.reason : "completed";
+      await Promise.resolve(this.events.finished({ matchId: room.match.matchId, at: end, kind: room.kind, completed, end: endReason, durationMs: Math.max(0, end - started), members: Object.keys(room.members()).length, players: room.match.players.length })).catch(() => undefined);
     }
     if (room.match.status !== this.lastStatus) {
       const before = this.lastStatus;
@@ -525,7 +527,8 @@ export class RoomHost {
     this.gone.add(ws);
     if (!this.room || this.deleted) return;
     this.room.disconnect(conn);
-    if (conn.spectator) await this.publishIfChanged();
+    // ANALYTICS-1: a player leaving changes the connected-people count too (sent only when the signature changed)
+    if (conn.spectator || conn.playerId) await this.publishIfChanged();
     if (conn.playerId) {
       this.syncPresence();
       for (const s of this.open()) this.remember(s);

@@ -1,0 +1,72 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "BUG-ECON-ABUSE",
+  "goal": "게스트 자기 대전 및 경제 어뷰징 대응(P0): 원인 조사, 적격성 규칙(스위치 OFF), 정책 후보 비교, BAL-HYBRID·관리자 지표 연계",
+  "cycle": "NEXT-3",
+  "track": "ECON-ABUSE",
+  "status": "in_progress",
+  "thread": "Stop self-play reward abuse",
+  "branch": "claude/project-thread-o75wcc",
+  "prs": [
+    283
+  ],
+  "head": null,
+  "last_success_step": "EA-1 PR #283 병합. EA-2(3~20인전 확대) 구현·테스트 중",
+  "tests": [
+    {
+      "name": "vitest 경제·게스트 지갑·리텐션 10개 파일 + econ-abuse-ea1",
+      "result": "pass",
+      "note": "123 + 9 통과"
+    },
+    {
+      "name": "tsc root/worker, policy-gate",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "EA-2 독립 검증·병합·수동 Worker 배포",
+    "EA-1 배포 후 운영 검증",
+    "경기 시작 전 남은 보상 경기 수 표시(후속)",
+    "운영 데이터로 3경기·5경기 영향 분석"
+  ],
+  "decisions": [
+    {
+      "what": "새 적격성 규칙은 ECONOMY.abuse 스위치 OFF로 두고 OWNER 채택 후 활성화",
+      "why": "기존 승인 정책을 바꾸는 신규 적격성 정책이라 OWNER 승인 대상",
+      "ref": "D-640"
+    },
+    {
+      "what": "게스트 좌석은 키의 불투명 태그로만 식별, IP·기기 단독 판정과 자동 제재 안 함",
+      "why": "가족·같은 망 이용자 보호, 불필요한 개인정보 수집 금지",
+      "ref": "D-641"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "EA-1 규칙 5개 활성화",
+      "state": "approved",
+      "ref": "OWNER 2026-11-30T08:07:21Z cmsg_012b5mPN1bhJJ1JNbsYDmRxeQQddWfquVz5y4GW7gGDjKg"
+    },
+    {
+      "item": "수동 Worker 배포 승인 클릭",
+      "state": "pending",
+      "ref": "worker-production-approval (독립 검증 후 병합 스레드)"
+    },
+    {
+      "item": "EA-1 규칙을 3~20인전에 확대",
+      "state": "approved",
+      "ref": "OWNER 2026-11-30T11:13:19Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe1hSvhM29xhesLmjBBLE93z"
+    }
+  ],
+  "next_steps": [
+    "PR #283 검증 결과 반영",
+    "OWNER 채택 시 스위치 ON + 정책 승인 기록",
+    "ADMIN-6/7 후속으로 계정 단위 조회 설계 전달"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-30T11:14:59Z"
+}

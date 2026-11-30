@@ -2,13 +2,14 @@ import { returningVisitorState } from "./visitor";
 import { expect, test, devices, type Browser, type Page } from "@playwright/test";
 import { startOnlineServer, type RunningOnlineServer } from "../../server/online/server";
 import type { DiceSource } from "../../src/online/dice-source";
-import { SEEDS, fixSeed, nick, openSettings } from "./helpers";
+import { SEEDS, fixSeed, nick, openSettings, dicePortrait } from "./helpers";
 
 /** Sound requests on this page (names), as logged by src/sound.ts. */
 const sounds = (page: Page) => page.evaluate(() => ((window as unknown as { __yachtlabSound?: { log: { name: string }[] } }).__yachtlabSound?.log ?? []).map((e) => e.name));
 const yachts = (page: Page) => page.evaluate(() => ((window as unknown as { __yachtlabYacht?: unknown[] }).__yachtlabYacht ?? []).length);
 
 test("요트가 나오면 점수 칸 선택 전에도 자동으로 강조하고(한 번만), 점수는 자동 기록하지 않는다", async ({ page }) => {
+  await dicePortrait(page); // MOBILE-3: checks the 주사위 크게 layout
   await fixSeed(page, SEEDS.yacht);
   await page.goto("#play");
   await page.getByRole("button", { name: "주사위 굴리기" }).click();

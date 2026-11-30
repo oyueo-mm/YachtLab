@@ -1,3 +1,4 @@
+import { dicePortrait } from "./helpers";
 import { test, expect } from "@playwright/test";
 import { demoTiming as T } from "../../src/demo-timing";
 test("연구실 AI 시연은 굴림·고정·재굴림·점수 기록 후 다음 턴으로 반복", async ({
@@ -152,6 +153,7 @@ test("모션 감소 설정에서는 실제 완성된 턴을 정적으로 표시"
 test("점수판 아이콘은 실제 눈 조합이고 작은 화면에서도 겹치지 않음", async ({
   page,
 }) => {
+  await dicePortrait(page); // MOBILE-3: checks the 주사위 크게 layout
   await page.goto("#play");
   const mobile=(page.viewportSize()?.width??1440)<=760;
   if(mobile)await page.getByRole("button",{name:"점수판 열기"}).click();
@@ -237,6 +239,7 @@ test("모든 메뉴의 흰 배경과 무채색·레드 팔레트, 차트 구분"
 });
 
 test("320px 화면에서도 홈·점수판·분석실이 잘리지 않음", async ({ page }) => {
+  await dicePortrait(page); // MOBILE-3: checks the 주사위 크게 layout
   await page.setViewportSize({ width: 320, height: 740 });
   for (const route of ["home", "online", "play-setup", "pvp-setup", "play", "pvp", "records", "lab", "analysis", "watch", "dice-lab", "economy-lab"]) {
     await page.goto(`#${route}`);

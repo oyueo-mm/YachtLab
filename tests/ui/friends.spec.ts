@@ -78,6 +78,7 @@ test("친구: 코드로 요청 → 홈 알림 → 수락 → 접속 상태 → �
   const picker = a.getByRole("dialog", { name: "친구 초대" });
   // BUG-INVITE-UI: the dialog is readable (dark ink on the white dialog, not the room card's white text)
   await expect(picker.getByRole("heading", { name: "친구 초대" })).toBeVisible();
+  await expect(picker.locator(".friend-name strong")).toBeVisible(); // the list loads after the dialog opens
   const ink = await picker.evaluate((el) => [getComputedStyle(el.querySelector("h2")!).color, getComputedStyle(el.querySelector(".friend-name strong")!).color, getComputedStyle(el).backgroundColor]);
   expect(ink[0]).not.toBe(ink[2]);
   expect(ink[1]).not.toBe("rgb(255, 255, 255)");

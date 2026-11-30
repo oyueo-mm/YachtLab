@@ -396,7 +396,15 @@ export class AccountStore {
     return this.sql
       .exec<{ data: string }>("SELECT data FROM matches ORDER BY ended_at DESC LIMIT ?", Math.max(1, Math.min(1000, limit)))
       .toArray()
-      .map((r) => JSON.parse(r.data) as MatchRecord);
+      .map((r) => {
+        const rec = JSON.parse(r.data) as MatchRecord;
+        // EA-1 (verification L-1): the opponent guest-key tag is a reward-rule input, never part of a response
+        let out = rec;
+        if (out.opponent && "guestTag" in out.opponent) { const { guestTag: _tag, ...opponent } = out.opponent; out = { ...out, opponent }; }
+        // EA-2: the co-player lists are reward-rule input only
+        if (out.field && "co" in out.field) { const { co: _co, ...field } = out.field; out = { ...out, field }; }
+        return out;
+      });
   }
 
   matchReward(recordId: string): { receipt: MatchReceipt | null } | null {

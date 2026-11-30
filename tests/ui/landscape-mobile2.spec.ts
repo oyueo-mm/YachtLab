@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { scoreCategory, startAI, startLocal, withMotion } from "./helpers";
+import { scoreCategory, startAI, startLocal, withMotion, dicePortrait } from "./helpers";
 
 /**
  * MOBILE-2 (D-360·D-361·D-362): landscape game screens show the whole score sheet (two halves side by
@@ -63,6 +63,7 @@ test("가로: 점수판이 상단|하단 두 칸으로 놓여 12족보·보너�
 });
 
 test("세로·좁은 가로·PC는 기존 한 줄 점수판을 유지한다", async ({ page }, testInfo) => {
+  await dicePortrait(page); // MOBILE-3: checks the 주사위 크게 layout
   test.skip(testInfo.project.name !== "mobile", "휴대폰 배치");
   await page.setViewportSize({ width: 568, height: 320 });
   await startAI(page, { first: "내가 먼저" });
