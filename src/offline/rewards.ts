@@ -66,6 +66,8 @@ const TAB = (() => {
 })();
 const DAY = 86_400_000;
 const DUPLICATE_TEXT = "이 경기의 티켓은 이미 다른 경기에 쓰였어요. 이번 경기는 보상 없이 기록만 저장됐어요.";
+/** D-602 (verification L-2): the server already counted this very game (a retried or raced send) — not a lost reward. */
+const ALREADY_TEXT = "이미 반영된 경기예요. 경기 기록은 저장됐어요.";
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -311,13 +313,13 @@ export function flushOffline(server: string | null): Promise<void> {
         const coins = grants.reduce((a, g) => a + (g.coins ?? 0), 0), gems = grants.reduce((a, g) => a + (g.gems ?? 0), 0);
         const reason = (r.data as { reason?: string }).reason;
         // D-602: a ticket the wallet already counted ("duplicate") is not a capped day
-        drop(reason === "duplicate" && !coins && !gems ? { status: "rejected", message: DUPLICATE_TEXT } : reason === "ok" || coins || gems ? { status: "paid", coins, gems } : { status: "capped" });
+        drop(reason === "duplicate" && !coins && !gems ? { status: "rejected", message: ALREADY_TEXT } : reason === "ok" || coins || gems ? { status: "paid", coins, gems } : { status: "capped" });
         paid = true;
         continue;
       }
       // kept: busy, merging, rate limited, flags off for now, a server error
       if (r.status === 429 || r.status >= 500 || r.code === "GUEST_MERGING" || r.code === "OFFLINE_OFF" || r.code === "UNAUTHENTICATED") continue;
-      drop({ status: "rejected", message: r.code === "DUPLICATE" ? DUPLICATE_TEXT : r.message || "이 경기는 보상을 받을 수 없어요." });
+      drop({ status: "rejected", message: r.code === "DUPLICATE" ? ALREADY_TEXT : r.message || "이 경기는 보상을 받을 수 없어요." });
     }
     const keys = Object.keys(results);
     for (const k of keys.slice(0, Math.max(0, keys.length - 50))) delete results[k];
@@ -355,7 +357,7 @@ async function post(server: string, path: string, owner: string, body: Record<st
  */
 export function outcomeText(o: OfflineOutcome | null): string {
   if (!o) return "";
-  if (o.status === "paid") return `오프라인 경기 보상 +${o.coins}코인${o.gems ? ` +${o.gems}보석` : ""}이 반영됐어요. 경기 수 퀘스트와 경기 완료 업적도 함께 올랐어요.`;
+  if (o.status === "paid") return `오프라인 경기 보상 +${o.coins}코인${o.gems ? ` +${o.gems}보석` : ""}이 반영됐어요. 경기 수 퀘스트와 경기 완료 업적(하루 반영 한도 안)도 함께 올랐어요.`;
   if (o.status === "capped") return "오늘 오프라인 경기 보상은 모두 받았어요. 경기 수 퀘스트 진행과 경기 기록은 반영됐어요.";
   if (o.status === "queued") return "온라인에 연결되면 이 경기 보상과 경기 수 퀘스트·업적 진행이 반영돼요.";
   if (o.status === "none")
