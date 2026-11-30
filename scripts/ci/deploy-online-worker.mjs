@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
-import { deployedCommit } from "./worker-release-plan.mjs";
+import { deployedCommit, parseConfig } from "./worker-release-plan.mjs";
 import { PAGES_URL, WORKER_URL, pagesMatches, publicChecks } from "./worker-public-checks.mjs";
 
 class ReleaseError extends Error {}
@@ -57,6 +57,42 @@ async function activeDeployment() {
     throw new ReleaseError("Expected one valid Cloudflare Worker version serving 100% of traffic.");
   }
   return { id: deployment.id, version: version.version_id, message: deployment.annotations?.["workers/message"], trigger: deployment.annotations?.["workers/triggered_by"], created_on: deployment.created_on };
+}
+
+/**
+ * D-460: the active version was made in the Cloudflare dashboard (an OWNER secret change), not by this pipeline.
+ * `wrangler deploy --strict` then diffs the dashboard config against wrangler.toml and refuses ANY changed value as
+ * "destructive", so a reviewed release that changes an existing [vars] value could never be written (run 46321578378,
+ * outcome not-written: ADMIN_WRITES and four flags off → on). Only additions passed (the 1ffccbe release).
+ * Instead of --strict, this release checks the active version's bindings itself, read-only, before any write: every
+ * binding must be a secret (kept by Cloudflare, value never read), a plain variable declared in the reviewed [vars]
+ * (its reviewed value replaces the dashboard one), or a Durable Object binding with the same name and class as in
+ * wrangler.toml. Anything else — a variable added only in the dashboard (for example a secret saved as Text), another
+ * binding type, a changed Durable Object — stops the release before the write. Names only; values are never printed.
+ * @returns {Promise<string[]>} the unexpected bindings as `type:name` (empty = safe to deploy without --strict)
+ */
+async function dashboardDrift(version) {
+  const url = `https://api.cloudflare.com/client/v4/accounts/${account}/workers/scripts/${worker}/versions/${version}`;
+  const response = await getJson(url, "the active version's bindings", { Authorization: `Bearer ${token}` });
+  const bindings = response?.result?.resources?.bindings;
+  if (!response?.success || !Array.isArray(bindings)) throw new ReleaseError("Could not read the active version's bindings.");
+  let config = null;
+  try {
+    config = parseConfig(readFileSync("worker/wrangler.toml", "utf8"));
+  } catch {
+    config = null;
+  }
+  if (!config) throw new ReleaseError("Could not read worker/wrangler.toml strictly.");
+  const objects = new Map([...config.outside.matchAll(/^\[\[durable_objects\.bindings\]\]\nname = "([A-Za-z0-9_]+)"\nclass_name = "([A-Za-z0-9_]+)"$/gm)].map((m) => [m[1], m[2]]));
+  const safeName = (n) => (typeof n === "string" && /^[A-Za-z0-9_]{1,64}$/.test(n) ? n : "?");
+  const unexpected = [];
+  for (const b of bindings) {
+    if (b?.type === "secret_text" && typeof b.name === "string") continue;
+    if (b?.type === "plain_text" && config.vars.has(b.name)) continue;
+    if (b?.type === "durable_object_namespace" && objects.get(b.name) === b.class_name && (!b.script_name || b.script_name === worker)) continue;
+    unexpected.push(`${safeName(b?.type)}:${safeName(b?.name)}`);
+  }
+  return unexpected;
 }
 
 const git = (...args) => spawnSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 60_000 });
@@ -230,6 +266,18 @@ try {
     process.exit(0);
   }
 
+  // D-460: a dashboard-made active version (not this pipeline's annotation, not a rollback) is checked here instead of
+  // by wrangler's --strict, which would refuse every changed [vars] value. Stops before the write on anything else.
+  const dashboard = before.trigger !== "rollback" && !deployedCommit(before.message);
+  if (dashboard) {
+    const drift = await dashboardDrift(before.version);
+    if (drift.length) {
+      throw new ReleaseError(`The active version has bindings that are not in the reviewed wrangler.toml (made in the dashboard): ${drift.join(", ")}. Remove them in Cloudflare (a secret must be type Secret, not Text), then release again.`);
+    }
+    record.dashboardChecked = true;
+    console.log("The active version was made in the Cloudflare dashboard: its bindings are only secrets, reviewed [vars] and the reviewed Durable Objects (D-460). Deploying without --strict.");
+  }
+
   // D-219: mark the write BEFORE it starts (synchronously; if this fails nothing is written). The workflows' "Stopped
   // before any write" step runs only without this mark, and only that step makes a failed run non-evidence.
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, "wrote=true\n");
@@ -243,7 +291,7 @@ try {
   let deploy, after;
   for (let attempt = 1; ; attempt++) {
     deploy = spawnSync("node_modules/.bin/wrangler", [
-      "deploy", bundle, "--no-bundle", "--config", "worker/wrangler.toml", "--keep-vars", "--strict", "--message", message,
+      "deploy", bundle, "--no-bundle", "--config", "worker/wrangler.toml", "--keep-vars", ...(dashboard ? [] : ["--strict"]), "--message", message,
     ], {
       // Wrangler can print resolved variable values or upstream errors. Retain only verified metadata below.
       stdio: "ignore",
