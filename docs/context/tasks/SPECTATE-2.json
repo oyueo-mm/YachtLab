@@ -1,0 +1,81 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "SPECTATE-2",
+  "goal": "관전 화면을 플레이 화면과 같은 공통 경기 화면 컴포넌트로 통일(조작만 제거), 이모티콘·말풍선 가림 수정, 관전 결과창 공통화와 관전자 게임 리뷰(기존 리뷰 재사용·중립 이름)",
+  "cycle": "NEXT-3",
+  "track": "SPECTATE",
+  "status": "review",
+  "thread": "Make spectating match the play screen",
+  "branch": "claude/project-thread-lun5bx",
+  "prs": [],
+  "head": "19fb628a",
+  "last_success_step": "구현·시험·스크린샷 완료, PR 생성",
+  "tests": [
+    {
+      "name": "npm test (vitest)",
+      "result": "pass",
+      "sha": "19fb628a",
+      "note": "1502 passed, 3 skipped (tests/spectate-review.test.ts 포함)"
+    },
+    {
+      "name": "online.spec·multi-online·quick-match·ui1·next2-social·game-moments (Playwright, Node·Workers 백엔드)",
+      "result": "pass",
+      "sha": "19fb628a",
+      "note": "관전·통합(관전자 리뷰)·3인 관전 결과 포함"
+    },
+    {
+      "name": "onboarding-2.spec '튜토리얼 다시 실행'",
+      "result": "fail",
+      "sha": "19fb628a",
+      "note": "main 1d657a1에서도 같은 로컬 실패(dev 서버의 guide/ 페이지). 무관"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D-500",
+      "what": "관전 = OnlineGame(watchKey)·MultiTable(spectator) 재사용. OnlineWatch는 감싸개만 남김",
+      "why": "OWNER: 공통 컴포넌트, 중복 구현 지양"
+    },
+    {
+      "id": "D-501",
+      "what": "관전자 자리의 굴리기 버튼은 그리지 않고 같은 자리에 차례·굴림 상태 문구를 둔다. 좌석 칩 프로필 열기·채팅 보내기 창도 관전자에게 없음",
+      "why": "조작 권한만 제거. 비활성 버튼은 누를 수 있는 것처럼 보이고, 프로필 카드의 친구 요청 등은 참가자 기능"
+    },
+    {
+      "id": "D-502",
+      "what": "관전자 리뷰는 fromOnline(observer)로 me 없이 생성(AI 관전 리플레이와 같은 중립 형식), 1:1·경기 종료 후만, 기기 분석",
+      "why": "OWNER 추가 요구, 별도 리뷰 시스템 금지, Workers 비용 0"
+    },
+    {
+      "id": "D-503",
+      "what": "동시 진행 관전은 주사위 대신 라운드 기록 진행 막대, 다인전 관전자는 순위에서 한 명 점수판 선택 유지. 관전 효과음은 순차 진행에서 모든 기록, 동시 진행은 무음",
+      "why": "공유 주사위가 없는 모드, 기존 관전 기능 보존"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "SPECTATE-2 기능과 추가 요구(OWNER 지시 2026-11-30 03:29Z·03:37Z 채택, D-149로 개발~배포 위임). 서버·Worker 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR 생성",
+    "총괄에 독립 검증 요청",
+    "병합 스레드로 병합",
+    "Pages 반영 후 실서비스 관전 확인"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-30T04:12:00Z",
+  "depends_on": [],
+  "remaining": [
+    "독립 검증",
+    "병합 스레드로 병합",
+    "Pages 반영 후 실서비스 관전 확인"
+  ],
+  "notes": [
+    "FX-2(족보 자동 연출, 별도 스레드): DiceArea card 속성은 OnlineGame·MultiTable 호출에 붙으면 관전에도 적용됨"
+  ]
+}
