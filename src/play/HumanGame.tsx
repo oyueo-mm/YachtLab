@@ -28,6 +28,8 @@ import MobileScoreSheet, { MobileScoreButton } from "../MobileScoreSheet";
 import { saveReplay } from "../replay-storage";
 import { saveLocalRecord } from "../identity/local";
 import { session } from "../identity/account-client";
+import { trackFinish } from "../analytics/play-stats";
+import { usePlayStats } from "../analytics/use-play-stats";
 import { onlineServerUrl } from "../online/client";
 import { aiRecordNote, leaveNote, leaveTicket, noTicketOutcome, offlineRewardsOn, outcomeText, peekTicket, submitOfflineGame, takeTicket, type HeldTicket, type OfflineOutcome } from "../offline/rewards";
 import { useTicketLifecycle } from "../offline/use-ticket";
@@ -112,6 +114,8 @@ export default function HumanGame({
   const record = useRef(newReplay(state, seatPlayers(humanSeat), "요트 대국", 2));
   /** Start of the current game (for this device's match record). */
   const startedAt = useRef(Date.now());
+  const statTier = aiTier(algorithm);
+  const statInfo = { mode: "ai" as const, players: 2, ai: statTier ? aiTiers.indexOf(statTier) : null };
   const stateRef = useRef(state);
   stateRef.current = state;
   const [aiTurn, setAiTurn] = useState(0),
@@ -158,6 +162,8 @@ export default function HumanGame({
         opponent: { name: aiName, kind: "ai", score: theirs, aiLevel: isPublicLevel ? difficultyLabel(algorithm as Algorithm) : algorithm },
         aiLevel: isPublicLevel ? difficultyLabel(algorithm as Algorithm) : algorithm,
       });
+      // ANALYTICS-2: anonymous counters only (no-op while statistics are off)
+      trackFinish({ ...statInfo, outcome: mine > theirs ? "win" : mine < theirs ? "loss" : "draw", startedAt: startedAt.current, cards: [next.cards[humanSeat]], scores: [mine], rolls: updated.frames.filter((f) => f.action?.type === "roll").length });
       const held = ticket.current;
       ticket.current = null;
       if (held) {
@@ -204,6 +210,7 @@ export default function HumanGame({
   const inProgress = state.actions > 0 && !state.done;
   useEffect(() => onProgress?.(inProgress), [inProgress]);
   useEffect(() => () => onProgress?.(false), []);
+  usePlayStats(statInfo, inProgress, state.done);
   // Leaving the game: no record moment (or its timer) outlives this screen.
   useEffect(() => clearScoreFx, []);
   /** Same setup, brand-new game: new seed, new replay, seats re-drawn when the first player is random. */

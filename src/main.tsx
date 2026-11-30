@@ -36,6 +36,9 @@ import "./play/multi-table.css";
 import { captureAttribution } from "./analytics/attribution";
 import { registerVisit } from "./play/tutorial-progress";
 import { watchInstall } from "./pwa/install";
+import { setOptOutSource, startPlayStats } from "./analytics/play-stats";
+import { getSettings } from "./settings";
+import { onlineServerUrl, serverFeatures } from "./online/client";
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { updateViaCache: "none" }).catch(() => undefined);
@@ -47,6 +50,12 @@ watchInstall();
 registerVisit();
 // Campaign links: remember first/latest utm_* on this device and tidy the address bar (D-065).
 captureAttribution();
+// ANALYTICS-2 (D-614): anonymous counters, only while the server's PLAY_STATS flag is on and the player has not opted out.
+setOptOutSource(() => !getSettings().usageStats);
+{
+  const statsServer = onlineServerUrl();
+  if (statsServer) void serverFeatures(statsServer).then((f) => startPlayStats(statsServer, f.playStats === true), () => startPlayStats(statsServer, false));
+}
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <App />

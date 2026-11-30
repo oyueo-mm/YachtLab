@@ -66,6 +66,12 @@ class_name = "SuggestionBoard"
 name = "DAILY_BOARDS"
 class_name = "DailyBoard"
 
+# ANALYTICS-2 (D-610~D-619): one global object — anonymous client-reported daily counters (no ids, no IPs).
+# Inert while PLAY_STATS is "off". Additive SQLite class + its binding only (D-144: automatic release).
+[[durable_objects.bindings]]
+name = "STATS"
+class_name = "PlayStats"
+
 # Workers Free supports only SQLite-backed Durable Objects.
 [[migrations]]
 tag = "v1"
@@ -93,6 +99,11 @@ new_sqlite_classes = ["AdminHub", "SuggestionBoard"]
 [[migrations]]
 tag = "v6"
 new_sqlite_classes = ["DailyBoard"]
+
+# ANALYTICS-2 (PlayStats) — v7, after LIVE-1's v6.
+[[migrations]]
+tag = "v7"
+new_sqlite_classes = ["PlayStats"]
 
 [vars]
 # Only the GitHub Pages site may call this server (browsers always send Origin).
@@ -142,6 +153,10 @@ NOTICES = "on"
 # challenge). Anything but "on" = off (production main behaviour); block checks stay on regardless.
 # NEXT-1 Phase 3 (D-206): on, after RA-SO-1 (invite join block check) and RA-SO-2 (hidden presence re-sync).
 SOCIAL_V2 = "on"
+# ANALYTICS-2 (D-614): anonymous play statistics (counters only, members and guests). "off" until the privacy policy
+# text and the in-app "이용 통계 보내기" switch are public (LEGAL-1, PR #267 §9) and the OWNER approves the collection.
+# "off" again stops intake at once and tells devices to clear their queues; stored rows are deleted after 90 days.
+PLAY_STATS = "off"
 CREATE_PER_MINUTE = "5"
 JOIN_PER_MINUTE = "30"
 LOBBY_IDLE_MS = "1800000"
