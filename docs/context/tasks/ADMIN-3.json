@@ -10,28 +10,29 @@
   "prs": [
     239
   ],
-  "head": "f7fd6383",
-  "last_success_step": "폐지안 독립 재검증 통과(7d146507), Low L-A·L-B 반영, vitest 전체 통과",
+  "head": "d4bd0cfe",
+  "last_success_step": "OWNER 00:21Z 추가 반영(장기·무기한 제재 본인 승인, 무기한 정지 재확인, 선물 기한 자율·무기한), vitest 전체 통과",
   "tests": [
     {
-      "name": "vitest 전체(161 files, 1474 pass, 3 skip)",
+      "name": "vitest 전체(161 files, 1477 pass, 3 skip)",
       "result": "pass",
-      "sha": "f7fd6383"
+      "sha": "d4bd0cfe"
     },
     {
-      "name": "npm run build·build:admin-ui --check·tsc·policy-gate",
+      "name": "npm run build·build:admin-ui·tsc·policy-gate",
       "result": "pass",
-      "sha": "f7fd6383"
+      "sha": "d4bd0cfe"
     },
     {
-      "name": "독립 재검증(폐지안)",
+      "name": "독립 재검증(폐지안·L-A/L-B)",
       "result": "pass",
-      "sha": "7d146507"
+      "sha": "1b42d756"
     }
   ],
   "depends_on": [],
   "remaining": [
     "트랙 A(운영 배포 복구·실서비스 검증, 병합 스레드) 완료 전 병합·배포 금지(OWNER 23:36Z)",
+    "추가 반영분 독립 재검증",
     "트랙 A 완료 확인 후 병합 스레드 인계(수동 배포: grants.ts·ADMIN_REWARD_POLICY 변경)",
     "(ADMIN-2에서 이월) D-234: 일반 회원 토큰 공유 github.io origin — 미확정 보안 개선 항목"
   ],
@@ -62,13 +63,18 @@
       "ref": "ADMIN-3(제안)"
     },
     {
-      "what": "유지: 30일 초과·무기한 제재는 본인 승인 불가, 알림함 보상 만료 1시간~90일",
-      "why": "경제 정책이 아님(제재·알림함 보관). OWNER 목록 밖이라 그대로 두고 보고",
+      "what": "잔액 기술 상한 1계정 코인·보석 각 1e15, 한 코드 총 발행량 1e15",
+      "why": "정수 정밀도(2^53≈9e15) 보호. 재검증 L-A",
       "ref": "ADMIN-3(제안)"
     },
     {
-      "what": "잔액 기술 상한 1계정 코인·보석 각 1e15, 한 코드 총 발행량 1e15",
-      "why": "정수 정밀도(2^53≈9e15) 보호. 재검증 L-A",
+      "what": "단일 운영자 30일 초과·무기한 제재 본인 승인 허용. 무기한 정지는 두 승인 방식 모두 \"무기한 정지\" 입력(CONFIRM_SANCTION, 감사 refused), 해제 기능 유지",
+      "why": "OWNER 00:21Z 지시",
+      "ref": "ADMIN-3(제안)"
+    },
+    {
+      "what": "미수령 선물(캠페인·채택 보상) 수령 기한 자율: 1시간 뒤 이후 임의 또는 명시적 \"none\"=무기한(빈 값 거부). 채택 보상 기본 30일. 일반 알림함 보관(수령·만료 후 90일)은 유지",
+      "why": "OWNER 00:21Z. 빈 값을 무기한으로 해석하지 않음(L-3 교훈)",
       "ref": "ADMIN-3(제안)"
     }
   ],
@@ -80,12 +86,12 @@
     }
   ],
   "next_steps": [
-    "L-A·L-B 반영분 재확인",
-    "트랙 A 완료 후 병합 스레드 인계"
+    "추가 반영분 독립 재검증",
+    "트랙 A 완료 후 병합 스레드 인계(수동 배포)"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T00:17:31Z"
+  "updated_at": "2026-11-30T00:28:09Z"
 }
