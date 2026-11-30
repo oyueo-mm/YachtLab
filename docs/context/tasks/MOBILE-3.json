@@ -4,7 +4,7 @@
   "goal": "NEXT-4 TRACK A: 모바일 세로 경기 화면 전면 재설계. 점수판 전체(12칸+보너스+총점)와 주사위를 한 화면에, 굴리기·빠른 기록은 엄지 영역 고정, 점수 기록 1탭. 1~2인(1인·AI·로컬 2인·온라인 1:1·관전). 3인 이상은 MULTI-UX",
   "cycle": "NEXT-4",
   "track": "MOBILE",
-  "status": "review",
+  "status": "in_progress",
   "thread": "Redesign mobile portrait game screen",
   "branch": "claude/project-thread-lt75b9",
   "prs": [],
@@ -67,6 +67,11 @@
       "what": "점수 열 폭 42px(≥380), 38px(<380), 36px(<340). 2인 점수판은 340px 미만에서 족보 도움말 아이콘 숨김. 범위는 폰 세로(≤760px)·1~2인, 태블릿·가로·3인 이상 불변. 가로 분할 규칙은 가로 미디어 쿼리 밖으로 꺼내지 않고 portrait.css에 복제",
       "why": "'스몰 스트레이트'가 2줄 안에 들어가는 최소 폭. 가로 규칙의 미디어 쿼리를 넓히면 '주사위 크게'·1인 화면이 2열 격자로 깨져(측정으로 확인) 복제가 안전",
       "ref": "D-509"
+    },
+    {
+      "what": "실기기 후속(P0 1인 플레이 진행 불가 + P1 보드 텍스트 간소화): 세로 '점수판 함께'에서 보드 윗줄(차례·라운드·굴림), '점수 칸을 선택하세요' 줄, AI 설명 문구를 숨기고 첫 게임 안내는 트레이 위 전용 띠로 옮김. 점수판 행 높이 소폭 축소(30~38px)",
+      "why": "첫 게임 안내가 주사위 보관 슬롯을 가렸고 주사위 영역이 160px 미만이면 PhysicalDice가 준비되지 않아 굴리기가 12초간 잠김(주사위 스레드 확인). 텍스트 제거와 행 높이 축소로 주사위 영역 확보(≥740px 높이에서 170px 이상, 안내 없을 때 200px 이상)",
+      "ref": "D-506~519 범위"
     }
   ],
   "approvals": [
@@ -76,12 +81,21 @@
     }
   ],
   "next_steps": [
-    "CI ci-result",
-    "독립 검증 반영"
+    "PR 열기·CI·독립 검증",
+    "주사위 스레드(claude/project-thread-imdf13)의 PhysicalDice 높이 제한 해제와 함께 실기기(안드로이드) 확인"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T06:42:12Z"
+  "updated_at": "2026-11-30T12:57:14Z",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "risk": "low",
+    "rationale": "일반 UI 개발·검증(AGENTS §7 기본). 세션 모델 전환은 /model로 확인했으나 get_session 미확인",
+    "verified": "unverifiable",
+    "escalations": []
+  }
 }
