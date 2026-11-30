@@ -1,0 +1,36 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DEVOPS-3",
+  "goal": "CI·검증 파이프라인 최적화: 실측 기반 병목 분석, 변경 영향·위험도 기반 검증 설계, 샤드·worker 비교 실험, 결함 삽입으로 누락 위험 평가, 기존 정책 범위 안에서 적용(품질·보안 수준 유지, 무료 환경 유지)",
+  "cycle": "NEXT-3",
+  "track": "DEVOPS",
+  "status": "review",
+  "thread": "Speed up CI and verification pipeline",
+  "branch": "claude/project-thread-fuxk5i",
+  "prs": [],
+  "head": "d37cb575",
+  "last_success_step": "실측·실험·결함 삽입 완료, 적용안 구현과 시험 통과",
+  "tests": [
+    { "name": "tests/ci-shard-impact.test.ts + ci-context-flow + ci-classify", "result": "pass", "sha": "d37cb575", "note": "42+ 통과(샤드 분할·영향 매핑·deploy.yml 단계 실제 실행)" },
+    { "name": "tsc -b", "result": "pass", "sha": "d37cb575" },
+    { "name": "GitHub 실험 run 46356478296 (c427318): count4/bal4/bal6/bal8 w2, bal4 w3/w4", "result": "pass", "note": "w3·w4만 실패(부하·타이밍 시험). 최장 샤드 14.7/11.5/8.6/7.3분" },
+    { "name": "결함 삽입 7건(로컬, Vitest + 선택 E2E)", "result": "pass", "note": "검출 5/7, 미검출 2건은 저장소 전체에 해당 단언이 없는 시험 공백" },
+    { "name": "PR CI ci-result", "result": "not_run" }
+  ],
+  "depends_on": [],
+  "remaining": ["PR CI ci-result", "독립 검증", "병합(병합 전담 스레드)", "병합 후 첫 main·PR 실행 시간 확인", "DECISIONS.md D-580~D-582 기록(병합 후)", "main 결과 재사용(D-583 후보) 확인"],
+  "decisions": [
+    { "what": "Playwright 샤드를 개수 분할 4개에서 측정 시간 균형 6개로(파일 단위 LPT, worker 2 유지)", "why": "같은 커밋 실험: 최장 샤드 14.7→8.6분, Runner +3%. 8샤드는 1.3분 더 빠르나 무료 동시 20작업 한도의 대기열 증가. worker 3·4는 부하 시험 실패", "ref": "D-580" },
+    { "what": "unit 작업을 build 작업의 업로드 뒤 단계로 통합", "why": "브라우저 시작 시점 그대로, 작업 1개·npm ci 1회 감소(대기열 슬롯)", "ref": "D-581" },
+    { "what": "Draft PR만 매핑된 E2E + 스모크 + Vitest 전체, Ready·main·야간은 전체 유지. Draft ci-result는 그 시점 Draft일 때만 통과", "why": "공통 번들이 커서 안전한 TIA 적용은 병합 PR의 8~13%뿐. 병합 판정에 TIA를 쓰지 않으면 누락 위험이 Draft 피드백 지연에 그친다", "ref": "D-582" },
+    { "what": "classify-changes.mjs(배포 신뢰 경계 파일)는 바꾸지 않고 새 스크립트로 구현", "why": "RELEASE_CONTROLS 변경은 다음 Worker 배포를 수동으로 만든다" },
+    { "what": "main 결과 재사용은 제안만 하고 적용 보류", "why": "Worker 자동 배포가 믿는 main 시험 통과의 의미가 바뀐다", "ref": "D-583 후보" }
+  ],
+  "approvals": [
+    { "item": "DEVOPS-3 적용(기존 정책 범위, 지시문 2026-11-30 04:49Z)", "state": "not_needed" },
+    { "item": "main 결과 재사용(D-583 후보)", "state": "pending" }
+  ],
+  "next_steps": ["PR CI 확인 후 독립 검증 요청", "병합 후 실측 시간 대조"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-11-30T06:30:07Z"
+}

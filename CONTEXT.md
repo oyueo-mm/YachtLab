@@ -20,7 +20,7 @@
 | 반복된 실패와 재발 방지 | [LESSONS](docs/context/LESSONS.md) |
 | 제품 비전·요구사항·백로그 | [PRODUCT-PLAN](docs/context/PRODUCT-PLAN.md) · [PRODUCT-BACKLOG](docs/context/PRODUCT-BACKLOG.md) · [IDEAS](docs/context/IDEAS.md) · [FUTURE-UPDATES](docs/context/FUTURE-UPDATES.md) |
 | 시스템 아키텍처(온라인·경제·관리자·연출) | [맥락 허브의 주제별 색인](docs/context/README.md#주제별-색인) |
-| 운영·배포 규칙과 런북 | [CI-1.2 Worker 자동 배포](docs/operations/CI-1-2-WORKER-AUTO-DEPLOY.md)(D-143~D-145) · [INT-1 출시 계획·롤백](docs/operations/INT-1-RELEASE-PLAN.md) · [CI-1 맥락 동기화·보호](docs/operations/CI-1-CONTEXT-SYNC-PROTECTION.md) · [정책 승인 기록](docs/operations/policy-approvals.json) |
+| 운영·배포 규칙과 런북 | [CI-1.2 Worker 자동 배포](docs/operations/CI-1-2-WORKER-AUTO-DEPLOY.md)(D-143~D-145) · [DEVOPS-3 CI 구조·측정](docs/operations/DEVOPS-3-CI-PIPELINE.md)(D-580~) · [INT-1 출시 계획·롤백](docs/operations/INT-1-RELEASE-PLAN.md) · [CI-1 맥락 동기화·보호](docs/operations/CI-1-CONTEXT-SYNC-PROTECTION.md) · [정책 승인 기록](docs/operations/policy-approvals.json) |
 | 연구·검증 결과 | [RESULTS](docs/context/RESULTS.md) · [TECHNIQUES](docs/context/TECHNIQUES.md) · [ROADMAP(AI 연구)](docs/context/ROADMAP.md) · 감사 `docs/audits/` |
 | 코드에서 자동 추출한 상태 | [CURRENT_STATE](docs/context/_generated/CURRENT_STATE.md) (수동 편집 금지) |
 | 자동 갱신 범위 | [AUTOMATION](docs/context/AUTOMATION.md) |
