@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_VOICES, createVoiceBudget } from "../src/sound";
+import { HARD_HIT, MAX_THROW_HITS, MIN_HIT_GAP_MS, MAX_VOICES, createThrowHitGate, createVoiceBudget } from "../src/sound";
 
 describe("주사위 충돌음 예산 (겹침·찢어짐 방지)", () => {
   it("같은 종류의 소리는 수 ms 안에 반복되지 않고, 훨씬 강한 충돌만 끼어든다", () => {
@@ -22,5 +22,24 @@ describe("주사위 충돌음 예산 (겹침·찢어짐 방지)", () => {
     expect(admit("impact", 0, 0, 5, 1)).toBe(true);
     expect(admit("join", 0, 0, 1, 1)).toBe(true);
     expect(admit("yachtHit", 0, 0, 1, 1)).toBe(true);
+  });
+  it("한 번 던질 때 충돌음은 충돌이 아무리 많아도 MAX_THROW_HITS개를 넘지 않는다", () => {
+    const admit = createThrowHitGate();
+    let accepted = 0;
+    // 200 hard contacts 50 ms apart (more than any physics run reports)
+    for (let i = 0; i < 200; i++) if (admit(i * 50, 9)) accepted++;
+    expect(accepted).toBe(MAX_THROW_HITS);
+  });
+  it("약한 충돌이 MIN_HIT_GAP_MS 안에 이어지면 빠지고, 강한 충돌은 낀다", () => {
+    const admit = createThrowHitGate();
+    expect(admit(0, 2)).toBe(true);
+    expect(admit(MIN_HIT_GAP_MS - 1, HARD_HIT - 0.1)).toBe(false);
+    expect(admit(MIN_HIT_GAP_MS - 1, HARD_HIT)).toBe(true);
+    expect(admit(MIN_HIT_GAP_MS * 2, 1)).toBe(true);
+  });
+  it("던질 때마다 새 문지기: 이전 굴림의 개수가 이어지지 않는다", () => {
+    const first = createThrowHitGate(2);
+    expect([first(0, 9), first(100, 9), first(200, 9)]).toEqual([true, true, false]);
+    expect(createThrowHitGate(2)(300, 9)).toBe(true);
   });
 });
