@@ -222,7 +222,8 @@ describe("계정 API 흐름 (가짜 Google, 실제 OAuth 아님)", () => {
       claim: async (uid) => (guests.has(gid) ? (guests.get(gid) === uid ? "ok" : "taken") : (guests.set(gid, uid), "ok")),
       release: async (uid) => void (guests.get(gid) === uid && guests.delete(gid)),
     });
-    const backends: AccountBackends = { user, guest, limited: async () => false, fetcher: idp.fetcher, now: () => now };
+    const admins = new Set<string>();
+    const backends: AccountBackends = { user, guest, limited: async () => false, fetcher: idp.fetcher, now: () => now, isAdmin: (u) => admins.has(u) };
     const cfg = authConfig({ GOOGLE_CLIENT_ID: CLIENT_ID, GOOGLE_CLIENT_SECRET: "test-secret", AUTH_SECRET: "k".repeat(40), APP_URL: "https://app.example/YachtLab/" });
     const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
     const call = async (method: string, path: string, opts: { body?: unknown; session?: string; cookie?: string } = {}) => {
@@ -250,8 +251,22 @@ describe("계정 API 흐름 (가짜 Google, 실제 OAuth 아님)", () => {
       expect(ex.status).toBe(200);
       return ((await ex.json()) as { session: string }).session;
     };
-    return { call, signIn, idp, users, advance: (ms: number) => (now += ms) };
+    return { call, signIn, idp, users, admins, advance: (ms: number) => (now += ms) };
   }
+
+  it("ADMIN-3: /api/me says admin only for an account listed by the server, and never for others", async () => {
+    const { call, signIn, admins } = await setup();
+    const member = await signIn("google-sub-member");
+    const op = await signIn("google-sub-admin");
+    admins.add(await userIdFor("google", "google-sub-admin"));
+    const plain = (await (await call("GET", "/api/me", { session: member })).json()) as { profile: Record<string, unknown> };
+    expect(plain.profile).not.toHaveProperty("admin");
+    const adm = (await (await call("GET", "/api/me", { session: op })).json()) as { profile: Record<string, unknown> };
+    expect(adm.profile.admin).toBe(true);
+    // only the flag: no admin token, session or permissions on the game-site API
+    expect(Object.keys(adm).sort()).toEqual(["profile"]);
+    expect(Object.keys(adm.profile).filter((k) => !(k in plain.profile))).toEqual(["admin"]);
+  });
 
   it("로그인→내 정보→닉네임→로그아웃, 위조 세션·다른 브라우저 콜백·state 불일치 거부", async () => {
     const { call, signIn, idp } = await setup();

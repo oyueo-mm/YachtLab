@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { handleAdminRoute } from "../worker/src/admin/api";
-import { SINGLE_OPERATOR, adminSettings } from "../worker/src/admin/roles";
+import { adminSettings } from "../worker/src/admin/roles";
 import { RETENTION } from "../worker/src/admin/store";
 import { cbor, derToRaw, passkeyConfig, verifyAssertion, verifyRegistration } from "../worker/src/admin/passkey";
 import { reply, req, uid, world } from "./helpers/admin-fakes";
@@ -192,9 +192,9 @@ describe("sign-in and re-authentication with the passkey", () => {
     const d = await route(w, "/api/admin/rewards", s.body.token, reward);
     const id = d.body.actionId;
     expect(id).toBeTruthy();
-    expect((await route(w, `/api/admin/actions/${id}/approve`, s.body.token, { confirm: id })).body.error.code).toBe("COOLDOWN");
-    w.advance(SINGLE_OPERATOR.cooldownMs + 1000);
-    expect((await route(w, `/api/admin/actions/${id}/approve`, s.body.token, { confirm: id })).body.error.code).toBe("REAUTH_REQUIRED");
+    // ADMIN-3: no waiting time, but the passkey check must come after the draft
+    expect((await route(w, `/api/admin/actions/${id}/approve`, s.body.token, { confirm: id })).body.error.code).toBe("REAUTH_AFTER_DRAFT");
+    w.advance(1000);
     s = await login(w, a, k);
     const ok = await route(w, `/api/admin/actions/${id}/approve`, s.body.token, { confirm: id });
     expect(ok.body.ok).toBe(true);

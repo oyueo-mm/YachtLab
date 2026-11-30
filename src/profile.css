@@ -452,3 +452,7 @@
   .profile-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .profile-pin-label { font-size: 11px; }
 }
+
+/* ADMIN-3: admin-only origin link at the bottom of the profile (server-confirmed administrators only) */
+.profile-admin-entry { display: flex; justify-content: center; padding: 16px 0 8px; }
+.profile-admin-entry button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; }

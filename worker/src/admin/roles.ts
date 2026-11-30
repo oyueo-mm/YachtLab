@@ -58,19 +58,22 @@ export function parseAdminAccounts(raw: string | undefined): Map<string, Role> {
 /**
  * Approval policy (D-112):
  *  - "two-person" (DEFAULT): the approver must be a different administrator.
- *  - "single-operator": an owner may approve their OWN draft only under SINGLE_OPERATOR rules — a Google
- *    re-authentication made AFTER the draft, a cooling-off delay, a small blast radius per action kind
- *    and a daily budget; every such approval is marked `self-approved` in the audit log for review.
+ *  - "single-operator": an owner may approve their OWN draft only with a passkey re-check made AFTER the draft
+ *    (and the typed total issuance or "무기한 정지" where needed); every such approval
+ *    is marked `self-approved` in the audit log for review.
  * The old value "self" is read as "single-operator" (never as unrestricted self-approval).
  */
 export type ApprovalPolicy = "two-person" | "single-operator";
-export const SINGLE_OPERATOR = {
-  cooldownMs: 10 * 60_000,
-  perDay: 3,
-  rewardMaxRecipients: 20,
-  sanctionMaxDays: 30,
-  codeMaxTotal: 100,
-} as const;
+// ADMIN-3 (OWNER 23:55Z, 00:21Z): single-operator approval has no waiting time, no daily count and no sanction
+// length limit; the safeguards are the passkey step-up made after the draft, the typed confirmations, the audit
+// log, sanction lifting and the kill switch.
+/**
+ * ADMIN-3: when an approval must type back the total issuance (a confirmation trigger, not a limit): a segment /
+ * everyone or more than `recipients` named accounts, a code over `codeUses` total uses, unlimited in total or
+ * per account, or more than `coins` / `gems` to one account (the old AR-1 per-grant amounts: anything larger
+ * than usual gets the explicit re-check that replaces the removed caps).
+ */
+export const CONFIRM_ISSUANCE_AT = { recipients: 20, codeUses: 100, coins: 2000, gems: 100 } as const;
 
 /** Admin settings from Worker vars. Every write path is off unless explicitly enabled. */
 export type AdminSettings = {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { ADMIN_TECH_CAP } from "../worker/src/grants";
 import { handleAdminRoute, type AdminExtensionRoute } from "../worker/src/admin/api";
-import { adminSettings, legacyTokenRoutes, SINGLE_OPERATOR } from "../worker/src/admin/roles";
+import { CONFIRM_ISSUANCE_AT, adminSettings, legacyTokenRoutes } from "../worker/src/admin/roles";
 import { AdminCore, DAY_MS, KST_OFFSET_MS, RETENTION, kstDay, monthOf, weekOf, type ActivityReport } from "../worker/src/admin/store";
 import { MemberOps } from "../worker/src/admin/member";
 import { BoardCore } from "../worker/src/feedback/board";
@@ -93,42 +94,49 @@ describe("2 · single-operator approval policy (two-person stays the default)", 
     const again = (await w.adminLogin(member.session)).token!;
     expect((await route(w, `/api/admin/actions/${d.body.actionId}/approve`, again, { confirm: d.body.actionId })).body.error.code).toBe("SECOND_APPROVER");
   });
-  it("single-operator: cooling-off, re-authentication after the draft, then approval marked self-approved", async () => {
+  it("single-operator (ADMIN-3): no waiting time, but a passkey re-check after the draft, then approval marked self-approved", async () => {
     const { w, member, a } = await setup("single-operator");
     const d = await route(w, "/api/admin/rewards", a, rewardBody(w));
     const id = d.body.actionId;
-    expect((await route(w, `/api/admin/actions/${id}/approve`, a, { confirm: id })).body.error.code).toBe("COOLDOWN");
-    w.advance(SINGLE_OPERATOR.cooldownMs + 1000);
-    expect((await route(w, `/api/admin/actions/${id}/approve`, a, { confirm: id })).body.error.code).toBe("REAUTH_REQUIRED"); // > 10 min since the re-auth
+    expect((await route(w, `/api/admin/actions/${id}/approve`, a, { confirm: id })).body.error.code).toBe("REAUTH_AFTER_DRAFT");
+    w.advance(1000);
     const fresh = (await w.adminLogin(member.session)).token!;
     const ok = await route(w, `/api/admin/actions/${id}/approve`, fresh, { confirm: id });
     expect(ok.body.ok).toBe(true);
     expect(w.admin.auditLog({ action: "action.execute" }).entries[0].detail).toMatchObject({ approval: "self-approved" });
   });
-  it("a re-authentication made BEFORE the draft does not count (cooling-off ≥ freshness window)", async () => {
+  it("a re-authentication made BEFORE the draft does not count", async () => {
     const { w, member } = await setup("single-operator");
     const early = (await w.adminLogin(member.session)).token!;
     w.advance(1000);
     const d = await route(w, "/api/admin/rewards", early, rewardBody(w));
-    w.advance(SINGLE_OPERATOR.cooldownMs);
-    // a ticket whose Google auth_time predates the draft (e.g. replayed from an earlier login) is refused
-    const old = await w.adminLogin(member.session, { authTime: w.clock() - SINGLE_OPERATOR.cooldownMs - 500 });
-    expect((await route(w, `/api/admin/actions/${d.body.actionId}/approve`, old.token!, { confirm: d.body.actionId })).body.error.code).toBe("REAUTH_REQUIRED");
-    expect((await route(w, `/api/admin/actions/${d.body.actionId}/approve`, early, { confirm: d.body.actionId })).body.error.code).toBe("REAUTH_REQUIRED");
+    w.advance(1000);
+    // a ticket whose auth_time predates the draft (e.g. replayed from an earlier login) is refused
+    const old = await w.adminLogin(member.session, { authTime: w.clock() - 1500 });
+    expect((await route(w, `/api/admin/actions/${d.body.actionId}/approve`, old.token!, { confirm: d.body.actionId })).body.error.code).toBe("REAUTH_AFTER_DRAFT");
+    expect((await route(w, `/api/admin/actions/${d.body.actionId}/approve`, early, { confirm: d.body.actionId })).body.error.code).toBe("REAUTH_AFTER_DRAFT");
   });
-  it("blast radius: no segment/all rewards, no long or permanent sanctions, no big codes; daily budget", async () => {
+  it("ADMIN-3: any grant or code size may be self-approved, no daily count; large ones need the total issuance typed back; permanent sanctions need it typed too", async () => {
     const { w, member, a } = await setup("single-operator");
     w.admin.activity({ userId: U, nickname: "u", createdAt: 0, day: kstDay(w.clock()), firstInWeek: true, firstInMonth: true, gapDays: null });
     const seg = await route(w, "/api/admin/rewards", a, rewardBody(w, { type: "all" }));
     const perm = await route(w, "/api/admin/sanctions", a, { userId: U, kind: "suspend", reason: "무기한 정지 시도", days: null });
-    const code = await route(w, "/api/admin/codes", a, { title: "큰 쿠폰", coins: 5, endsAt: w.clock() + DAY_MS, maxTotal: SINGLE_OPERATOR.codeMaxTotal + 1 });
-    const small = await Promise.all([1, 2, 3, 4].map(() => route(w, "/api/admin/rewards", a, rewardBody(w))));
-    w.advance(SINGLE_OPERATOR.cooldownMs + 1000);
+    const code = await route(w, "/api/admin/codes", a, { title: "큰 쿠폰", coins: 5, endsAt: w.clock() + DAY_MS, maxTotal: CONFIRM_ISSUANCE_AT.codeUses + 1 });
+    const small = await Promise.all(Array.from({ length: 12 }, () => route(w, "/api/admin/rewards", a, rewardBody(w))));
+    w.advance(1000);
     const t = (await w.adminLogin(member.session)).token!;
-    for (const d of [seg, perm, code]) expect((await route(w, `/api/admin/actions/${d.body.actionId}/approve`, t, { confirm: d.body.actionId })).body.error.code).toBe("SCOPE");
+    // OWNER 00:21Z: a permanent sanction may be self-approved once "무기한 정지" is typed back
+    expect((await route(w, `/api/admin/actions/${perm.body.actionId}/approve`, t, { confirm: perm.body.actionId })).body.error.code).toBe("CONFIRM_SANCTION");
+    expect((await route(w, `/api/admin/actions/${perm.body.actionId}/approve`, t, { confirm: perm.body.actionId, confirmSanction: "무기한 정지" })).body.ok).toBe(true);
+    // the confirmation is the total: everyone (1 member) × 10 coins; the code 101 × 5 coins
+    const segNo = await route(w, `/api/admin/actions/${seg.body.actionId}/approve`, t, { confirm: seg.body.actionId });
+    expect(segNo.body.error).toMatchObject({ code: "CONFIRM_ISSUANCE", issuance: { coins: 10, gems: 0 } });
+    expect((await route(w, `/api/admin/actions/${seg.body.actionId}/approve`, t, { confirm: seg.body.actionId, confirmIssuance: { coins: 9, gems: 0 } })).body.error.code).toBe("CONFIRM_ISSUANCE");
+    expect((await route(w, `/api/admin/actions/${seg.body.actionId}/approve`, t, { confirm: seg.body.actionId, confirmIssuance: { coins: 10, gems: 0 } })).body.ok).toBe(true);
+    expect((await route(w, `/api/admin/actions/${code.body.actionId}/approve`, t, { confirm: code.body.actionId, confirmIssuance: { coins: 505, gems: 0 } })).body.ok).toBe(true);
     const results = [];
     for (const d of small) results.push((await route(w, `/api/admin/actions/${d.body.actionId}/approve`, t, { confirm: d.body.actionId })).status);
-    expect(results).toEqual([200, 200, 200, 429]);
+    expect(results).toEqual(Array(12).fill(200)); // the old daily budget (3, then 10) is gone
   });
   it('the old value "self" means single-operator rules, never unrestricted self-approval', () => {
     expect(adminSettings({ ADMIN_APPROVAL: "self" }).approval).toBe("single-operator");
@@ -362,7 +370,7 @@ describe("7 · C5 RewardGrants adapter and the amount-policy gate", () => {
     expect(code).toMatchObject({ source: "redeem-code", delivery: "direct" });
     expect(code).not.toHaveProperty("expiresAt");
     for (const id of ["op:rw_0123456789abcdef0123", "sug:sg_0123456789abcdef", "code:cd_0123456789abcdef:2"]) expect(C5_TX_ID.test(id) && sourceOf(id)).toBeTruthy();
-    expect(() => toGrantRequest({ id: "op:rw_0123456789abcdef0123", kind: "reward", title: "x", body: "", coins: 5001, gems: 0, expiresAt: null }, A, POLICY)).toThrow();
+    expect(() => toGrantRequest({ id: "op:rw_0123456789abcdef0123", kind: "reward", title: "x", body: "", coins: ADMIN_TECH_CAP.coins + 1, gems: 0, expiresAt: null }, A, POLICY)).toThrow();
     expect(() => toGrantRequest({ id: "rw_legacy", kind: "reward", title: "x", body: "", coins: 1, gems: 0, expiresAt: null }, A, POLICY)).toThrow();
   });
   it("the store produces those ids (campaign op:, code code:, adoption sug:)", async () => {

@@ -4,15 +4,17 @@
   "goal": "관리자 콘솔을 단일 운영자 환경에서 실제로 쓸 수 있게: Google 회원 로그인 + 관리자 전용 패스키(D-353/354), 관리자 전용 Worker origin(D-451), 단일 운영자 전환 준비, 가로 모드. 쓰기는 꺼진 채 병합",
   "cycle": "NEXT-2",
   "track": "ADMIN",
-  "status": "in_progress",
+  "status": "done",
   "thread": "관리자·건의 기능 활성화 조건 조사",
   "branch": "claude/project-thread-f1v7rg",
   "prs": [
     200,
-    228
+    228,
+    233,
+    235
   ],
-  "head": "f80eefaa",
-  "last_success_step": "운영 패스키 실기 통과(OWNER 21:52Z) → 활성화 PR: ADMIN_WRITES on·single-operator·게시판·알림함·공지 on, 로컬 vitest 전체 통과",
+  "head": "98077eaa",
+  "last_success_step": "활성화 #233·후속 #235(즉시 적용 쓰기 패스키 10분 재확인) 독립 검증 통과·main 병합. 운영 배포·실서비스 검증은 병합 스레드(트랙 A)로 인계",
   "tests": [
     {
       "name": "vitest 전체(153 files, 1434 pass, 3 skip) — origin 분리 포함",
@@ -51,11 +53,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "활성화 PR 독립 검증·병합",
-    "묶음 수동 배포(OWNER 승인 1회) → 공개 플래그·관리자 쓰기 확인",
-    "D-234: 일반 회원 토큰 공유 origin(미확정 보안 개선)"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "관리자 승인 정책은 single-operator(D-112 규칙 그대로)로 전환. 값 변경은 wrangler.toml 담당(병합·배포 스레드)",
@@ -127,16 +125,15 @@
     {
       "item": "ADMIN_WRITES·single-operator·FEEDBACK_BOARD·MAILBOX·NOTICES 활성화",
       "state": "pending",
-      "ref": "OWNER 지시 21:52Z, 수동 배포 승인 클릭으로 확정"
+      "ref": "OWNER 지시 21:52Z, 수동 배포 승인 클릭으로 확정 — 배포는 병합 스레드(트랙 A)"
     }
   ],
   "next_steps": [
-    "독립 검증 요청",
-    "병합 스레드에 묶음 수동 배포 인계"
+    "후속 작업은 ADMIN-3. 운영 배포·실서비스 검증은 병합 스레드 담당(트랙 A)"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T22:02:40Z"
+  "updated_at": "2026-11-29T23:48:40Z"
 }

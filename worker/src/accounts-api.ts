@@ -177,6 +177,11 @@ export type AccountBackends = {
    * null when this account is not an administrator. Never creates an account.
    */
   adminReauth?(userId: string, clientStateHash: string, authTime: number): Promise<string | null>;
+  /**
+   * ADMIN-3 (OWNER 2026-11-30T00:30Z): whether this account is listed in ADMIN_ACCOUNTS — only so the game site
+   * can show a link to the admin-only origin. It grants nothing: no admin session or admin API on this origin.
+   */
+  isAdmin?(userId: string): boolean;
 };
 
 const COOKIE = "__Host-yl_oidc";
@@ -392,7 +397,7 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
   if (!me) return fail(401, "UNAUTHENTICATED", "로그인이 필요해요.");
   if (await b.limited("me:" + me.userId, 120)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
   const user = b.user(me.userId);
-  if (path === "/api/me" && method === "GET") return reply(200, { profile: await user.me() });
+  if (path === "/api/me" && method === "GET") return reply(200, { profile: { ...(await user.me()), ...(b.isAdmin?.(me.userId) ? { admin: true } : {}) } });
   if (path === "/api/me/records" && method === "GET") return reply(200, { records: await user.records(Number(url.searchParams.get("limit") ?? 300) || 300) });
   if (path === "/api/me/solo" && method === "GET" && user.soloRecords) return reply(200, { records: await user.soloRecords(1000) });
   if (path === "/api/me/solo" && method === "POST" && user.importSolo) {
