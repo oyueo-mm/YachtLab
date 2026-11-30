@@ -129,6 +129,7 @@ export function statsRange(url: URL, now: number, def = 30) {
   return { from, to, len, prevFrom: from - len, prevTo: from - 1, today };
 }
 const LEDGER_SCAN_PAGE = 20;
+const LEDGER_SCAN_JOIN_MS = 15 * 60_000;
 const page = (url: URL) => Math.max(0, Math.floor(Number(url.searchParams.get("page") ?? 0)) || 0);
 const USER = /^u_[A-Za-z0-9_-]{22}$/;
 
@@ -393,9 +394,14 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
       type Scan = { job: string; total: number; accounts: number; absent: number; failed: number; startedAt: number; finishedAt: number | null } | null;
       let job = typeof input.job === "string" && /^ls_[a-f0-9]{16}$/.test(input.job) ? input.job : null;
       if (input.restart === true || !job) {
-        const st = await b.admin.op<Scan>("ledgerScanStart", actor, now);
-        job = st!.job;
-        await audit("stats.ledgerScan", "started", "", { indexed: st!.total });
+        // a scan someone else started a moment ago is joined, not reset (a viewer's click must not restart the owner's run)
+        const running = await b.admin.op<Scan>("ledgerScanState");
+        if (running && running.finishedAt === null && now - running.startedAt < LEDGER_SCAN_JOIN_MS) job = running.job;
+        else {
+          const st = await b.admin.op<Scan>("ledgerScanStart", actor, now);
+          job = st!.job;
+          await audit("stats.ledgerScan", "started", "", { indexed: st!.total });
+        }
       }
       const ids = await b.admin.op<string[] | null>("ledgerScanNext", job, LEDGER_SCAN_PAGE);
       if (ids === null) return fail(409, "SCAN_STALE", "다른 대조가 시작됐거나 이미 끝났어요. 처음부터 다시 실행해 주세요.");

@@ -736,6 +736,26 @@ export class HubCore {
     this.dirty = false;
   }
   /**
+   * First hour from which the hourly rows are complete. It starts at the deployment hour and moves FORWARD past any
+   * UTC day in which the old day rows hold more events than the hourly rows — i.e. a rolled-back version (which only
+   * writes day rows) ran in between, or events predate the deployment. Such days are shown from the day rows
+   * ("UTC 일 기준") instead of as exact. Persisted day rows lag behind, so this can only miss a gap, never invent one.
+   */
+  private exactSince(): number {
+    const q = this.deps.sql;
+    let since = q.exec<{ v: number }>("SELECT v FROM metric_meta WHERE k = 'hours_since'").toArray()[0]?.v ?? hourOf(this.deps.now()) + 1;
+    const from = Math.floor(since / 24) - 1;
+    const legacy = q.exec<{ day: number; data: string }>("SELECT day, data FROM metrics WHERE day >= ? ORDER BY day", from).toArray();
+    for (const r of legacy) {
+      let total = 0;
+      try { for (const [k, v] of Object.entries(JSON.parse(r.data) as Counters)) if (k !== "econ.maxCoinsOneAccount" && typeof v === "number") total += v; } catch { continue; }
+      const hourly = q.exec<{ v: number | null }>("SELECT sum(value) AS v FROM metric_hours WHERE hour >= ? AND hour < ?", r.day * 24, (r.day + 1) * 24).toArray()[0]?.v ?? 0;
+      if (total > Number(hourly) && (r.day + 1) * 24 > since) since = (r.day + 1) * 24;
+    }
+    if (since !== (q.exec<{ v: number }>("SELECT v FROM metric_meta WHERE k = 'hours_since'").toArray()[0]?.v ?? since)) q.exec("UPDATE metric_meta SET v = ? WHERE k = 'hours_since'", since);
+    return since;
+  }
+  /**
    * ANALYTICS-1 (D-605): counters of KST days `fromDay`..`toDay` (day numbers, `kstDayOf`). A day on or after the
    * first complete hourly day is exact (`basis: "kst"`, a missing key is a real 0). The day the hourly rows started
    * is `"kst-partial"` (events before the deployment hour are missing). Earlier days come from the old UTC day
@@ -743,7 +763,7 @@ export class HubCore {
    */
   reportRange(fromDay: number, toDay: number) {
     this.flush();
-    const since = this.deps.sql.exec<{ v: number }>("SELECT v FROM metric_meta WHERE k = 'hours_since'").toArray()[0]?.v ?? hourOf(this.deps.now()) + 1;
+    const since = this.exactSince();
     // KST day of the first complete hour: the hour 15:00 UTC starts a KST day
     const partialDay = Math.floor((since + 9) / 24);
     const firstExact = (since + 9) % 24 === 0 ? partialDay : partialDay + 1;

@@ -76,6 +76,21 @@ describe("MatchHub counters (ANALYTICS-1)", () => {
     expect(day).toMatchObject({ "finished.friend.forfeit": 1, "end.friend.timeout": 1, "players.friend.3": 1, "players.3": 1, "finished.random.completed": 1, "end.random.completed": 1, "duration.random.totalSec": 300 });
   });
 
+  it("moves the exact-hours start past a day that a rolled-back version wrote to the day rows only", () => {
+    const h = hubHarness(at("2026-11-29T00:30:00Z"));
+    h.set(at("2026-11-29T05:00:00Z")); h.hub().count("shop.draw", 2);
+    // rollback: the old version only writes the legacy day row for 11-30 (UTC); simulate it directly
+    h.set(at("2026-11-30T05:00:00Z"));
+    (h.hub() as unknown as { deps: { sql: HubSql } }).deps.sql.exec("INSERT INTO metrics (day, data) VALUES (?, ?)", Math.floor(at("2026-11-30T05:00:00Z") / 86_400_000), JSON.stringify({ "shop.draw": 5 }));
+    h.evict(); // redeploy
+    h.set(at("2026-12-01T05:00:00Z")); h.hub().count("shop.draw");
+    const r = h.hub().reportRange(kstDayOf(at("2026-11-29T05:00:00Z")), kstDayOf(at("2026-12-01T05:00:00Z")));
+    const by = Object.fromEntries(r.days.map((d) => [d.day, d]));
+    // 11-30 (gap) is no longer reported as exact hours; it is the legacy day row
+    expect(by["2026-11-30"]?.basis).not.toBe("kst");
+    expect(by["2026-12-01"]?.basis).toBeDefined();
+  });
+
   it("keeps the per-day peak by KST day", () => {
     const h = hubHarness(at("2026-11-29T00:00:00Z"));
     h.set(at("2026-11-30T02:00:00Z"));
@@ -142,13 +157,19 @@ describe("ledger reconciliation (ANALYTICS-1, D-607)", () => {
     expect(w.admin.auditLog({ action: "stats.ledgerScan" }).entries.map((e: any) => e.result).sort()).toEqual(["ok", "started"]);
   });
 
-  it("refuses a stale page after a restart", async () => {
+  it("joins a scan that is already running instead of resetting it, and restarts one that stalled", async () => {
     const w = world({ ADMIN_ACCOUNTS: ADMINS });
     const t = (await w.adminLogin(w.account(A).session)).token!;
+    const v = (await w.adminLogin(w.account(V).session)).token!;
     w.account(U);
     w.admin.activity({ userId: U, nickname: "n", createdAt: w.clock(), day: kstDayOf(w.clock()), gapDays: null, firstInWeek: true, firstInMonth: true } as never);
     const first = await route(w, "/api/admin/stats/ledger-scan", t, { restart: true });
-    await route(w, "/api/admin/stats/ledger-scan", t, { restart: true });
+    const again = await route(w, "/api/admin/stats/ledger-scan", v, { restart: true });
+    expect(again.body.job ?? first.body.job).toBe(first.body.job);
+    // 15+ minutes without finishing: a new run replaces it and the old job id is refused
+    w.advance(16 * 60_000);
+    const fresh = await route(w, "/api/admin/stats/ledger-scan", t, { restart: true });
+    expect(fresh.body.job).not.toBe(first.body.job);
     expect((await route(w, "/api/admin/stats/ledger-scan", t, { job: first.body.job })).status).toBe(409);
   });
 });
