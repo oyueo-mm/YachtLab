@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { FRIEND_LIMITS, FriendIndexStore, FriendStore, Presence, normalizeCode, type FriendSql } from "../worker/src/friends";
-import { handleFriendRoute, sendInvites, type FriendDeps, type FriendUser } from "../worker/src/friends-api";
+import { handleFriendRoute, INVITE_LOOKS, sendInvites, type FriendDeps, type FriendUser } from "../worker/src/friends-api";
 
 /**
  * Friends & invites (I/J): the routes over real per-account SQLite stores (node:sqlite, the same SQL
@@ -215,5 +215,51 @@ describe("접속 상태·초대", () => {
     w.clock.t += 61_000;
     expect((await send())[f]).toBe("not-friend"); // blocking removed the friendship as well
     expect((await w.call("u_f", "GET", "/api/me/inbox")).body.invites).toEqual([]);
+  });
+});
+
+describe("BUG-INVITE-UI: 대기실 친구 초대 목록 (?for=invite)", () => {
+  async function befriend(w: ReturnType<typeof world>, a: string, b: string) {
+    await w.call(a, "POST", "/api/me/friends/request", { code: await w.codeOf(b) });
+    await w.call(b, "POST", "/api/me/friends/accept", { code: await w.codeOf(a) });
+  }
+  it("프로필 그림(profile 필드만)과 내 방에 앉은 친구(inRoom)를 붙이고, 일반 목록·남의 방에는 붙이지 않음", async () => {
+    const w = world();
+    for (const [id, n] of [["u_h", "방장"], ["u_x", "엑스"], ["u_y", "와이"]]) w.add(id, n);
+    await befriend(w, "u_h", "u_x");
+    await befriend(w, "u_h", "u_y");
+    const base = w.deps.user;
+    w.deps.user = (id) => ({ ...base(id), look: async () => (id === "u_x" ? ({ dice: "dice.ruby", board: "board.navy", bubble: "", profile: "profile.cat", profileLv: 2, nameFx: "", nameFxLv: 1, fx: "" } as never) : null) });
+    let members = ["u_h", "u_y"];
+    w.deps.roomMembers = async () => members;
+    const plain = (await w.call("u_h", "GET", "/api/me/friends")).body;
+    expect(plain.friends.every((f: Record<string, unknown>) => !("look" in f) && !("inRoom" in f))).toBe(true);
+    const pick = (await w.call("u_h", "GET", "/api/me/friends?for=invite&room=ABCDEF")).body;
+    const by = Object.fromEntries(pick.friends.map((f: { nickname: string }) => [f.nickname, f]));
+    expect(by["엑스"].look).toEqual({ profile: "profile.cat", profileLv: 2 }); // dice / board etc. are not sent
+    expect(by["엑스"].inRoom).toBeUndefined();
+    expect(by["와이"].inRoom).toBe(true);
+    expect(by["와이"].look).toBeUndefined();
+    expect(JSON.stringify(pick)).not.toMatch(/u_h|u_x|u_y/);
+    // a room I do not sit in reveals nobody
+    members = ["u_y"];
+    const other = (await w.call("u_h", "GET", "/api/me/friends?for=invite&room=ABCDEF")).body;
+    expect(other.friends.some((f: Record<string, unknown>) => f.inRoom)).toBe(false);
+  });
+  it("프로필 그림 조회는 INVITE_LOOKS명까지(접속 중 먼저), 실패해도 목록은 그대로", async () => {
+    const w = world();
+    w.add("u_h", "방장");
+    const n = INVITE_LOOKS + 6;
+    for (let i = 0; i < n; i++) {
+      w.add("u_f" + i, "친구" + i);
+      await befriend(w, "u_h", "u_f" + i);
+    }
+    const base = w.deps.user;
+    let calls = 0;
+    w.deps.user = (id) => ({ ...base(id), look: async () => (calls++, id === "u_f0" ? Promise.reject(new Error("down")) : ({ profile: "profile.cat" } as never)) });
+    const pick = (await w.call("u_h", "GET", "/api/me/friends?for=invite")).body;
+    expect(pick.friends).toHaveLength(n);
+    expect(calls).toBe(INVITE_LOOKS);
+    expect(pick.friends.filter((f: Record<string, unknown>) => f.look).length).toBeLessThanOrEqual(INVITE_LOOKS - 1);
   });
 });

@@ -2384,6 +2384,10 @@ export default {
             const c = normalizeCode(room);
             return c ? roomStub(c).sharesRoom(a, b) : false;
           },
+          roomMembers: async (room) => {
+            const c = normalizeCode(room);
+            return c ? roomStub(c).memberAccountIds() : [];
+          },
         };
         // SEC-15 (C4 B-31) / SEC-1: oversized declared bodies are refused before reading, and bodies without a
         // declared length are read through a byte cap (worker/src/limits.ts) — never buffered whole.

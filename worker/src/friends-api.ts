@@ -1,6 +1,7 @@
 import { FRIEND_LIMITS, normalizeCode, type FriendLists, type Invite, type Peer } from "./friends";
 import { validateNickname } from "../../src/identity/nickname";
 import { DEVICE_ID, SOCIAL_LIMITS, type FriendStatus, type SentInvite, type SocialSettings } from "./social";
+import type { PublicLook } from "../../src/economy/live/catalog";
 
 const USER_ID = /^u_[A-Za-z0-9_-]{22}$/;
 /** Invite ids are server-made UUIDs; anything else is refused before any storage read (SEC-1). */
@@ -38,6 +39,8 @@ export interface FriendUser {
   /** INT-1: ping + inboxCount + invites + sent in one call (absent on test fakes → the separate calls). */
   inboxBeat?(now: number): Promise<{ box: { requests: number; invites: number }; invites: unknown[]; sent: unknown[]; hidden?: boolean }>;
   publicProfile(): Promise<unknown>;
+  /** BUG-INVITE-UI: the validated equipped look (the same one other players see in a match). */
+  look?(): Promise<PublicLook | null>;
   /** SOC-1: SocialStore operations of this account (settings, pins, sent invites). */
   social?<T = unknown>(op: string, ...args: unknown[]): Promise<T>;
   /** SOC-1: pins this viewer may see (visibility, blocks and earned state applied by the account itself). */
@@ -81,6 +84,8 @@ export type FriendDeps = {
   presence?: PresenceApi;
   /** SOC-1: are both accounts seated in this room right now (in-match profile → friend request)? */
   sharesRoom?(room: string, a: string, b: string): Promise<boolean>;
+  /** BUG-INVITE-UI: signed-in member accounts seated in this friend room (empty when it is gone). */
+  roomMembers?(room: string): Promise<string[]>;
   /**
    * INT-1 kill switch (Worker var SOCIAL_V2): false = the SOC-1 v2 features are absent (presence / settings /
    * pins / cancel routes are 404, no `sent`, `settings` or `pins` in replies, no sent-invite records), as on
@@ -91,6 +96,16 @@ export type FriendDeps = {
 /** INT-1: routes that exist only with SOCIAL_V2 on (anything else here was on production main or is a security fix). */
 export const SOCIAL_V2_PATHS = new Set(["/api/me/presence", "/api/me/friends/settings", "/api/me/profile/pins", "/api/me/invites/cancel", "/api/me/friends/challenge"]);
 type Reply = (status: number, body: unknown) => Response;
+
+/**
+ * BUG-INVITE-UI (D-500): the waiting-room invite picker (`GET /api/me/friends?for=invite[&room=CODE]`) also shows
+ * each friend's profile picture and who already sits in my room. Profile pictures are read from at most this many
+ * friends per open (online / playing / unknown first), so a long list costs a bounded number of account calls.
+ */
+export const INVITE_LOOKS = 24;
+const INVITE_ORDER: FriendStatus[] = ["online", "playing", "unknown", "offline"];
+/** Only the profile picture fields of a look (the picker shows nothing else). */
+const profileOnly = (look: PublicLook | null | undefined) => (look?.profile ? { profile: look.profile, ...(look.profileLv ? { profileLv: look.profileLv } : {}) } : null);
 
 /** The caller as a peer (registering a friend code the first time). */
 export async function selfPeer(userId: string, d: FriendDeps): Promise<Peer> {
@@ -137,6 +152,26 @@ export async function friendStatuses(me: string, peers: { userId: string; code: 
       return mutual === null ? "unknown" : mutual ? s : "offline";
     }),
   );
+}
+
+/**
+ * BUG-INVITE-UI: per friend code, the profile picture (bounded, see INVITE_LOOKS) and `inRoom` when that friend
+ * is seated in `room` — only when I am seated there too (a room I am not in reveals nothing). Failures read as
+ * "no picture" / "not in the room": the picker still works, the server checks every invite again anyway.
+ */
+async function inviteExtras(meId: string, peers: { userId: string; code: string }[], statusOf: Map<string, FriendStatus>, room: string | null, d: FriendDeps) {
+  const out = new Map<string, { look?: { profile: string; profileLv?: number }; inRoom?: true }>();
+  const members = room && d.roomMembers ? await d.roomMembers(room).catch(() => [] as string[]) : [];
+  const seated = members.includes(meId) ? new Set(members) : new Set<string>();
+  const rank = (p: { code: string }) => INVITE_ORDER.indexOf(statusOf.get(p.code) ?? "offline");
+  const pick = [...peers].sort((a, b) => rank(a) - rank(b)).slice(0, INVITE_LOOKS);
+  const looks = await Promise.all(pick.map((p) => d.user(p.userId).look?.().catch(() => null) ?? Promise.resolve(null)));
+  pick.forEach((p, i) => {
+    const look = profileOnly(looks[i]);
+    if (look) out.set(p.code, { look });
+  });
+  for (const p of peers) if (seated.has(p.userId)) out.set(p.code, { ...out.get(p.code), inRoom: true });
+  return out;
 }
 
 /**
@@ -233,7 +268,8 @@ export async function handleFriendRoute(request: Request, url: URL, me: { userId
     const st = await friendStatuses(me.userId, known, d);
     const statusOf = new Map(known.map((p, i) => [p.code, st[i]]));
     const settings = v2 && user.social ? await user.social<SocialSettings>("settings").catch(() => null) : null;
-    return reply(200, { me: { code: self.code, nickname: self.nickname, ...(settings ? { settings } : {}) }, friends: lists.friends.map((f) => ({ ...f, status: statusOf.get(f.code) ?? "offline" })), incoming: lists.incoming, outgoing: lists.outgoing, blocked: lists.blocked, ...(d.presence ? { presence: "v2" } : {}) });
+    const extra = url.searchParams.get("for") === "invite" ? await inviteExtras(me.userId, known, statusOf, url.searchParams.get("room"), d) : null;
+    return reply(200, { me: { code: self.code, nickname: self.nickname, ...(settings ? { settings } : {}) }, friends: lists.friends.map((f) => ({ ...f, status: statusOf.get(f.code) ?? "offline", ...(extra?.get(f.code) ?? {}) })), incoming: lists.incoming, outgoing: lists.outgoing, blocked: lists.blocked, ...(d.presence ? { presence: "v2" } : {}) });
   }
   if (path === "/api/me/friends/relation" && method === "GET") {
     const target = url.searchParams.get("userId") ?? "";
