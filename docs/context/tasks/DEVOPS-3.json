@@ -10,8 +10,8 @@
   "prs": [
     269
   ],
-  "head": "833220f3",
-  "last_success_step": "#269 병합(07:28Z), 첫 main 재사용 실행 3.6분·Pages·Worker 성공. 후속: 리뷰 정확도 단위 시험",
+  "head": "1e00b746",
+  "last_success_step": "a2-online 프레임 시험: 형제 worker 경쟁이 원인임을 확인하고 샤드 마지막 단독 실행으로 수정",
   "tests": [
     {
       "name": "tests/ci-shard-impact.test.ts + ci-context-flow + ci-classify",
@@ -54,12 +54,17 @@
       "result": "pass",
       "sha": "833220f3",
       "note": "3/3, M1 변이(허용오차 0.1→1.5)에서 2건 실패 확인"
+    },
+    {
+      "name": "a2-online 단독(workers=1) 3회 vs 형제(achievements)와 동시 3회",
+      "result": "pass",
+      "note": "단독 heavy−base +1~2ms, 동시 +4~8ms(로컬), CI 실패 시 +15ms. 실패 로그 2건 모두 a2-online이 샤드 6에서 achievements와 겹침"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "리뷰 정확도 단위 시험 PR 검증·병합",
-    "DECISIONS.md D-580·582·583 기록(로드맵 스레드)"
+    "후속 PR CI 확인·독립 검증·병합",
+    "DECISIONS.md D-580·582·583·584 기록(로드맵 스레드)"
   ],
   "decisions": [
     {
@@ -85,6 +90,11 @@
       "what": "main 결과 재사용 적용: PR 전체 경로 통과 시 시험한 트리를 아티팩트로 기록, main은 같은 트리일 때만 빌드·스모크 후 배포. 야간 전체 유지",
       "why": "main 푸시 32/36건이 이미 전체 통과한 같은 트리를 다시 시험. 총괄 결정(06:31Z, 테스트 범위·가역 운영 변경 위임)",
       "ref": "D-583"
+    },
+    {
+      "what": "프레임 시간 비교 시험(PERF_SPECS)은 같은 샤드 안에서 마지막에 workers=1로 단독 실행. 임계값·재시도 변경 없음",
+      "why": "6샤드 이후 실패한 a2-online은 두 phase 사이 형제 worker 부하가 달랐기 때문. 시험 설계를 ABAB로 바꾸기엔 한 턴 굴림 3회 제한. 다른 실패(상점·채팅·소셜·a2-members·local-live-economy)는 ECONOMY-3·MOBILE-3·EA-1이 해당 영역을 바꾼 PR의 정상 실패로 분류",
+      "ref": "D-584"
     }
   ],
   "approvals": [
@@ -99,11 +109,11 @@
     }
   ],
   "next_steps": [
-    "후속 PR 검증·병합"
+    "PR 검증·병합 후 a2-online 통과 추적"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T07:35:46Z"
+  "updated_at": "2026-11-30T10:17:40Z"
 }
