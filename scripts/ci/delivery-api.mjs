@@ -35,7 +35,7 @@ export async function loadPr(repo, n) {
     await new Promise((r) => setTimeout(r, 2500));
     pr = ghGet(`repos/${repo}/pulls/${n}`);
   }
-  const files = ghGet(`repos/${repo}/pulls/${n}/files`, { maxPages: 3 });
+  const files = ghGet(`repos/${repo}/pulls/${n}/files`, { maxPages: 30 });
   const checkRuns = ghGet(`repos/${repo}/commits/${pr.head.sha}/check-runs?filter=latest`, { maxPages: 1 }).check_runs ?? [];
   const comments = ghGet(`repos/${repo}/issues/${n}/comments`, { maxPages: 3 });
   const events = ghGet(`repos/${repo}/issues/${n}/events`, { maxPages: 2 });

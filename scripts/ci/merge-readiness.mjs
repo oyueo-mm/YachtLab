@@ -66,6 +66,12 @@ export function evaluate({ pr, files, checkRuns, comments, readyForReviewAt = nu
   const add = (list, code, text) => list.push({ code, text });
   const head = pr.head?.sha;
   const risk = classifyRisk(files);
+  // GitHub lists at most 3000 files (and the loader reads a bounded number of pages): a file list shorter than the
+  // PR's own count means part of the change was never classified, so it can never count as a low or medium PR.
+  if (Number.isInteger(pr.changed_files) && pr.changed_files > (files?.length ?? 0)) {
+    risk.risk = "high";
+    risk.reasons.push(`변경 파일 ${pr.changed_files}개 중 ${files?.length ?? 0}개만 읽음: 분류하지 못한 부분이 있어 높음으로 처리`);
+  }
   const labels = new Set((pr.labels ?? []).map((l) => (typeof l === "string" ? l : l.name)));
 
   if (pr.state !== "open" || pr.merged) add(blockers, "closed", "PR이 열려 있지 않음");

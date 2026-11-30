@@ -67,6 +67,11 @@ describe("merge-readiness", () => {
     expect(run({ comments: [verify().body.includes("x") ? verify() : { ...verify(), body: verify().body.replace("result=pass", "result=fail") }] }).state).toBe("blocked");
     expect(run({ comments: [{ ...verify(), body: verify().body.replace("blockers=0", "blockers=2") }] }).blockers[0].code).toBe("open-blockers");
   });
+  it("a file list shorter than the PR's own count is treated as high", () => {
+    const r = run({ pr: pr({ changed_files: 450 }), files: [{ filename: "docs/a.md" }], comments: [] });
+    expect(r.risk).toBe("high");
+    expect(r.waiting.map((w: any) => w.code)).toContain("verification-missing");
+  });
   it("low risk needs CI only", () => {
     const r = run({ files: [{ filename: "docs/a.md" }], comments: [] });
     expect(r.state).toBe("ready");

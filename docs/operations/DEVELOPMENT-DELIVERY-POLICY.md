@@ -14,7 +14,7 @@ OWNER 지시(2026-11-30). 사용량 초기화·컨텍스트 압축·새 스레�
 | medium | 일반 기능, 게임 UI·연출, 모바일, 일반 서버, 통계·관리자 UI | CI + 대상 커밋에 대한 독립 검증 기록 |
 | high | 인증·권한, 관리자 쓰기, 개인정보, 재화·경제 정책, 어뷰징, 결제·광고, 서버 권위 상태, 마이그레이션·삭제, 배포·CI 신뢰 경계, 의존성 | CI + 충분한 독립 검증(`risk=high`) + 기존 수동 승인 절차 |
 
-판정 규칙: 경로 위험도는 `impact.mjs`(0~4)를 재사용하고, 레벨 4·신뢰 경계 경로(`.github/`, `scripts/ci/`, `policy-approvals.json`, `wrangler.toml`, 의존성)는 high. 서버(`worker/`·`server/`) 변경 줄이 지급·지갑·원장·인증·세션·삭제·마이그레이션 용어를 건드리면 high. 차이를 읽을 수 없거나 모르는 경로는 low가 아니다. 한계: 줄 내용 판별은 용어 기반이라 과대 분류는 있어도 과소 분류를 피하는 쪽으로 기울어 있다. 분류가 틀렸다고 판단되면 검증 담당이 더 높은 위험도로 기록한다(낮추는 기록은 효력 없음).
+판정 규칙: 경로 위험도는 `impact.mjs`(0~4)를 재사용하고, 레벨 4·신뢰 경계 경로(`.github/`, `scripts/ci/`, `policy-approvals.json`, `wrangler.toml`, 의존성)는 high. 서버(`worker/`·`server/`) 변경 줄이 지급·지갑·원장·인증·세션·삭제·마이그레이션 용어를 건드리면 high. 차이를 읽을 수 없거나 모르는 경로는 low가 아니다. 한계: 줄 내용 판별은 용어 기반이라 과대 분류는 있어도 과소 분류를 피하는 쪽으로 기울어 있다. PR의 `changed_files`보다 읽은 파일 목록이 짧으면(대형 PR) 분류하지 못한 부분이 있으므로 high로 본다. 분류가 틀렸다고 판단되면 검증 담당이 더 높은 위험도로 기록한다(낮추는 기록은 효력 없음).
 
 ## 2. 독립 검증 기록과 병합 적격 (scripts/ci/merge-readiness.mjs)
 
@@ -28,6 +28,8 @@ YACHTLAB-VERIFY sha=<40자리 HEAD> risk=<low|medium|high> result=pass blockers=
 - 병합 가능 조건: 열림·Draft 아님·보류 라벨 없음(`do-not-merge`·`hold`·`blocked`·`needs-owner`·`wip`)·충돌 없음·**현재 HEAD의 `ci-result` 성공이며 마지막 Ready 전환 뒤에 시작된 것**(Draft 빠른 경로 결과는 근거가 아님, L-15)·위험도에 맞는 검증 기록. 하나라도 확인할 수 없으면 병합하지 않는다.
 - 결과는 `ready` / `waiting` / `blocked`와 구체적 코드(`behind`, `ci-running`, `verification-missing`, `verification-stale`, `conflict`, …)로 나온다. 이 코드가 작업 기록 `delivery.merge.blocked_by`가 된다.
 - 정책 승인 기록·배포 신뢰 경계 파일을 바꾼 PR은 `manualWorkerRelease: true`로 표시된다. PR 병합은 막지 않고, Worker 수동 승인 대기를 별도 배포 상태로 기록한다(§4).
+
+**검증자 독립성은 관례다.** 구현 스레드와 검증 스레드는 같은 GitHub 신원(`oyueo-mm`)으로 댓글을 쓰므로 기계가 "다른 사람"임을 강제하지 못한다. 검증 기록은 구현 스레드와 **다른 스레드**가 대상 커밋의 코드·CI·재현 시험을 직접 확인한 뒤에만 쓰는 것을 규칙으로 하고, 구현 스레드가 자기 PR에 쓰지 않는다(AGENTS §1). 기록의 `scope`에 확인한 범위를 적는다.
 
 ## 3. 자동 병합 (조사 결과와 구현)
 
