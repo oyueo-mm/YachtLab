@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startLocalWorker, type LocalWorker } from "./helpers/wrangler";
 import { startFakeIdp, type FakeIdp } from "./helpers/fake-idp";
 import { returnUrl } from "../worker/src/accounts-api";
-import { MOVE_MAX_BLOB, MOVE_TTL_MS, saveMove, takeMove } from "../worker/src/move";
+import { DatabaseSync } from "node:sqlite";
+import { MOVE_MAX_BLOB, MOVE_MAX_ROWS, MOVE_PER_CLIENT, MOVE_TTL_MS, migrateMove, saveMove, takeMove } from "../worker/src/move";
 
 /**
  * DOMAIN-2: the Worker side of the move to yachtdicelab.app, in the real Workers runtime (wrangler dev --local):
@@ -66,35 +67,84 @@ describe("/api/move: 일회용 암호문 보관함", () => {
   it("조회·목록용 GET 경로는 없다", async () => {
     for (const path of ["/api/move", "/api/move/take", "/api/move/" + "A".repeat(22)]) expect((await fetch(worker.url + path, { headers: { origin: OLD } })).status).not.toBe(200);
   });
-  it("분당 저장 한도(10회)를 넘으면 429", async () => {
+  it("분당 저장 한도(10회)를 넘으면 429, 한 발신자가 동시에 맡길 수 있는 수(5)를 넘으면 503", async () => {
     const same = { "cf-connecting-ip": "10.9.9.9", origin: OLD, "content-type": "application/json" };
+    const save = async () => fetch(worker.url + "/api/move", { method: "POST", headers: same, body: JSON.stringify({ blob: BLOB }) });
     const codes: number[] = [];
-    for (let i = 0; i < 12; i++) codes.push((await fetch(worker.url + "/api/move", { method: "POST", headers: same, body: JSON.stringify({ blob: BLOB }) })).status);
+    for (let i = 0; i < 12; i++) {
+      const r = await save();
+      codes.push(r.status);
+      if (r.status === 201) await fetch(worker.url + "/api/move/take", { method: "POST", headers: { ...same, "cf-connecting-ip": "10.9.9.10" }, body: JSON.stringify({ id: ((await r.json()) as { id: string }).id }) }); // empty the box again
+    }
     expect(codes.slice(0, 10).every((c) => c === 201)).toBe(true);
     expect(codes.slice(10)).toEqual([429, 429]);
+  });
+  it("한 발신자가 보관함을 채워도 다른 발신자는 계속 맡길 수 있다", async () => {
+    const as = (ip: string) => ({ "cf-connecting-ip": ip, origin: OLD, "content-type": "application/json" });
+    const save = (ip: string) => fetch(worker.url + "/api/move", { method: "POST", headers: as(ip), body: JSON.stringify({ blob: BLOB }) });
+    const flood: number[] = [];
+    for (let i = 0; i < MOVE_PER_CLIENT + 2; i++) flood.push((await save("10.7.7.7")).status);
+    expect(flood.slice(0, MOVE_PER_CLIENT).every((c) => c === 201)).toBe(true);
+    expect(flood.slice(MOVE_PER_CLIENT)).toEqual([503, 503]);
+    expect((await save("10.7.7.8")).status).toBe(201);
   });
 });
 
 describe("보관함 단위 규칙", () => {
-  const rows = new Map<string, { blob: string; expires_at: number }>();
-  const sql = {
-    exec(query: string, ...b: unknown[]) {
-      if (query.startsWith("DELETE FROM move_box WHERE expires_at")) {
-        for (const [k, v] of rows) if (v.expires_at <= (b[0] as number)) rows.delete(k);
-      } else if (query.startsWith("SELECT COUNT")) return { toArray: () => [{ n: rows.size }] };
-      else if (query.startsWith("INSERT")) rows.set(b[0] as string, { blob: b[1] as string, expires_at: b[2] as number });
-      else if (query.startsWith("SELECT blob")) return { toArray: () => (rows.has(b[0] as string) ? [rows.get(b[0] as string)!] : []) };
-      else if (query.startsWith("DELETE FROM move_box WHERE id")) rows.delete(b[0] as string);
-      return { toArray: () => [] };
-    },
-  };
+  /** The same SQL dialect the Durable Object uses, in memory. */
+  function memory() {
+    const db = new DatabaseSync(":memory:");
+    return {
+      db,
+      exec(query: string, ...b: unknown[]) {
+        const stmt = db.prepare(query);
+        const rows = /^\s*(SELECT|PRAGMA)/i.test(query) ? (stmt.all(...(b as never[])) as Record<string, unknown>[]) : (stmt.run(...(b as never[])), []);
+        return { toArray: () => rows };
+      },
+      count: () => Number((db.prepare("SELECT COUNT(*) AS n FROM move_box").get() as { n: number }).n),
+      owned: (c: string) => Number((db.prepare("SELECT COUNT(*) AS n FROM move_box WHERE client = ?").get(c) as { n: number }).n),
+    };
+  }
   it("만료된 암호문은 꺼낼 수 없고, 꺼내면 만료 여부와 상관없이 지워진다", () => {
-    const id = saveMove(sql, BLOB, 1_000)!;
+    const sql = memory();
+    migrateMove(sql);
+    const id = saveMove(sql, BLOB, 1_000, "a")!;
     expect(takeMove(sql, id, 1_000 + MOVE_TTL_MS)).toBeNull();
-    expect(rows.size).toBe(0);
-    const id2 = saveMove(sql, BLOB, 1_000)!;
+    expect(sql.count()).toBe(0);
+    const id2 = saveMove(sql, BLOB, 1_000, "a")!;
     expect(takeMove(sql, id2, 1_000 + MOVE_TTL_MS - 1)).toBe(BLOB);
     expect(takeMove(sql, id2, 1_001)).toBeNull();
+  });
+  it("한 발신자는 동시에 MOVE_PER_CLIENT개까지, 그 뒤는 거절(만료되면 다시 가능)", () => {
+    const sql = memory();
+    migrateMove(sql);
+    for (let i = 0; i < MOVE_PER_CLIENT; i++) expect(saveMove(sql, BLOB, 1_000 + i, "flood")).not.toBeNull();
+    expect(saveMove(sql, BLOB, 2_000, "flood")).toBeNull();
+    expect(saveMove(sql, BLOB, 2_000, "other")).not.toBeNull();
+    expect(saveMove(sql, BLOB, 1_000 + MOVE_TTL_MS + MOVE_PER_CLIENT + 1, "flood")).not.toBeNull();
+  });
+  it("전체가 가득 차면 가장 많이 맡긴 발신자의 가장 오래된 행을 비워 새 발신자를 받는다", () => {
+    const sql = memory();
+    migrateMove(sql);
+    const attackers = Math.ceil(MOVE_MAX_ROWS / MOVE_PER_CLIENT);
+    for (let a = 0; a < attackers; a++) for (let i = 0; i < MOVE_PER_CLIENT; i++) expect(saveMove(sql, BLOB, 1_000 + a * 10 + i, "atk" + a)).not.toBeNull();
+    expect(sql.count()).toBe(MOVE_MAX_ROWS);
+    const legit = saveMove(sql, BLOB, 5_000, "legit");
+    expect(legit).not.toBeNull();
+    expect(sql.count()).toBe(MOVE_MAX_ROWS);
+    expect(takeMove(sql, legit!, 5_001)).toBe(BLOB);
+    expect(Math.max(...Array.from({ length: attackers }, (_, a) => sql.owned("atk" + a)))).toBe(MOVE_PER_CLIENT);
+    // never exceeds the cap however long the flood goes on
+    for (let n = 0; n < 50; n++) saveMove(sql, BLOB, 6_000 + n, "late" + (n % 7));
+    expect(sql.count()).toBeLessThanOrEqual(MOVE_MAX_ROWS);
+  });
+  it("옛 스키마(client 열 없음)에서도 마이그레이션이 한 번만 열을 더하고, 다시 실행해도 안전하다", () => {
+    const sql = memory();
+    sql.db.exec("CREATE TABLE move_box (id TEXT PRIMARY KEY, blob TEXT NOT NULL, expires_at INTEGER NOT NULL)");
+    sql.db.exec("INSERT INTO move_box VALUES ('old', 'x', 99999999999)");
+    migrateMove(sql);
+    migrateMove(sql);
+    expect(sql.owned("")).toBe(1);
   });
 });
 
