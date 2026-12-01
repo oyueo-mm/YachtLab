@@ -1017,7 +1017,7 @@ export const EMOTE_VOICES: Record<string, Voice> = {
   comeback_flame: (a, o, t) => { tone(a, o, t, 82, 0.2, 0.18, "sine", 55); tone(a, o, t + 0.22, 82, 0.2, 0.18, "sine", 55); burst(a, o, t + 0.1, 0.6, 0.12, "bandpass", 400, 2000, 0.7); notes(a, o, t + 0.45, [392, 523, 659], 0.07, 0.2, 0.05, "square"); },
   ghost_die: (a, o, t) => { tone(a, o, t, 220, 0.8, 0.05, "sine", 520); tone(a, o, t + 0.1, 224, 0.8, 0.04, "sine", 530); bell(a, o, t + 0.5, 2093, 0.5, 0.025); },
   hug_die: (a, o, t) => { notes(a, o, t, [392, 494, 587], 0.06, 0.5, 0.04, "sine"); notes(a, o, t + 0.04, [196, 247, 294], 0.06, 0.5, 0.035, "triangle"); },
-  yacht_row: (a, o, t) => { for (let i = 0; i < 5; i++) dieOnDie(a, o, t + i * 0.1 * jitter(0.15), 0.6); notes(a, o, t + 0.55, [523, 659, 784, 1047, 1319], 0.07, 0.3, 0.05, "square"); bell(a, o, t + 0.95, 2093, 0.8, 0.045); },
+  yacht_row: (a, o, t) => { for (let i = 0; i < 5; i++) dieOnDie(a, o, t + i * 0.1 * jitter(0.15), 0.45); notes(a, o, t + 0.55, [523, 659, 784, 1047, 1319], 0.07, 0.3, 0.05, "square"); bell(a, o, t + 0.95, 2093, 0.8, 0.045); },
   golden_six: (a, o, t) => { dieOnTable(a, o, t, 0.6); [1319, 1568, 2093, 2637].forEach((f, i) => bell(a, o, t + 0.12 + i * 0.07, f, 0.7, 0.04)); },
   reversal_bolt: (a, o, t) => { burst(a, o, t, 0.06, 0.2, "highpass", 3000); burst(a, o, t + 0.05, 0.6, 0.14, "lowpass", 700, 70); notes(a, o, t + 0.4, [392, 523, 659, 784], 0.07, 0.22, 0.055, "square"); },
   lucky_halo: (a, o, t) => { [1047, 1319, 1568, 2093].forEach((f, i) => bell(a, o, t + i * 0.09, f, 0.9, 0.035)); tone(a, o, t, 262, 1, 0.025, "sine"); tone(a, o, t, 392, 1, 0.025, "sine"); },
@@ -1110,7 +1110,9 @@ export function onSfxDuck(fn: (at: number, seconds: number) => void) {
  * per category, peaks kept under −8 dBFS at the default 70 %). Without them the quietest emote sounds
  * (e.g. 😏, 😤, clap) were 15 dB under the loudest and got lost under the dice.
  */
-export const LV3_TRIM_DB: Record<string, number> = { smile: 1, clap: 8, thumb: 3, laugh: 8, wow: 1, cry: 6, handshake: 2, fire: 6, dice: -6, sparkles: 3, crown: -1, cool: 5, think: 2, sweat: 8, please: 2, sleepy: 3, yay: 4, fired_up: 8, clover: 2, target: -4, hundred: 1, rocket: 4, whale: 2, bolt: 4, cake: 3, gem: 1, trophy: -1, starlight: 1, angry: 5, rage: -1, question: 6, question2: 4, exclaim: 3, exclaim2: 2, interrobang: 2, smirk: 8, confident: 3, gasp: 7, gift: 2 };
+export const LV3_TRIM_DB: Record<string, number> = { smile: 1, clap: 8, thumb: 3, laugh: 8, wow: 1, cry: 6, handshake: 2, fire: 6, dice: -6, sparkles: 3, crown: -1, cool: 5, think: 2, sweat: 8, please: 2, sleepy: 3, yay: 4, fired_up: 8, clover: 2, target: -4, hundred: 1, rocket: 4, whale: 2, bolt: 4, cake: 3, gem: 1, trophy: -1, starlight: 1, angry: 5, rage: -1, question: 6, question2: 4, exclaim: 3, exclaim2: 2, interrobang: 2, smirk: 8, confident: 3, gasp: 7, gift: 2,
+  // EMOTE-CATALOG-2: the quieter new voices sit near the dice hit; lift them so the typical emote is clearly louder than a die (audio-mix e2e median check)
+  banzai: 4, wink_pose: 4, v_sign: 4, tongue_out: 4, hope_hands: 4, rain_cloud: 4, dizzy_spin: 4, wait_tap: 3, star_struck: 3, jaw_drop: 5, wave_hi: 5, bow_nod: 5, steaming: 5, cold_sweat: 4, glitter_eyes: 3, mull_over: 4 };
 export const EMOTE_TRIM_DB: Partial<Record<EmoteSound, number>> = { pop: 7, clap: 8, fire: 8, rattle: 10, sigh: 4, wave: 5, bolt: 7, rocket: 3, gem: -2 };
 export const LAND_TRIM_DB: Partial<Record<LandSound, number>> = { zap: 12, fire: 8, spark: 6, crack: 12, cosmic: 3, whoosh: 12, thud: -2, fizz: 3, coin: 2, glass: 2, pop: 2, ice: 1 };
 function trimmed(audio: BaseAudioContext, out: AudioNode, db: number | undefined) {
