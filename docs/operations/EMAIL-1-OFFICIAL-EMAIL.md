@@ -8,7 +8,7 @@
 |---|---|---|
 | 수신 | Cloudflare Email Routing: support@ · privacy@ · security@ · contact@ → yachtdicelab@gmail.com 전달 | 무료 |
 | 발신 | Gmail "다른 주소에서 메일 보내기"(Gmail SMTP). Email Routing은 수신 전용이라 SMTP가 없다 | 무료 |
-| 기존 | yachtlab.support@gmail.com 유지(당분간 법률 문서 표기도 유지) | 무료 |
+| 기존 | yachtlab.support@gmail.com 수신함 유지(법률 문서 표기는 #320에서 공식 Gmail로 교체됨) | 무료 |
 
 수신 규칙은 4개 주소만 만들고 catch-all은 끈다(스팸 방지). 별칭 주소는 하나의 Gmail로 모이므로, 어느 주소로 왔는지는 Gmail의 "받는사람" 헤더로 구분한다.
 
@@ -63,8 +63,8 @@ DNS 확인(총괄이 대신 조회 가능하나 이 컨테이너는 DNS가 막�
 ## E. 저장소 쪽 반영
 
 - 이 PR: `public/.well-known/security.txt`(Contact는 공식 Gmail, 별칭 안정 후 security@로 교체). Expires는 2027-12-01이므로 만료 전 갱신.
-- 보류(별칭 수신·발신 검증 후, BRAND·LEGAL 트랙 PR에서): 법률 문서·연락처 화면의 문의 이메일을 `support@yachtdicelab.app`로, 개인정보 보호책임자 연락처를 `privacy@yachtdicelab.app`로 교체. 기존 yachtlab.support@gmail.com은 당분간 병기. 검증 전에는 공개 문서에 별칭을 쓰지 않는다(받지 못하는 주소 공개 방지).
-- 도메인 서빙 전까지 `/.well-known/security.txt`는 GitHub Pages 주소에서 제공된다. RFC 9116상 정식 위치는 신규 도메인 루트이므로 DOMAIN 트랙 이전 때 함께 이동.
+- 법률 문서(#320)는 문의·개인정보 연락처를 공식 Gmail(yachtdicelab@gmail.com)로 교체했다. 별칭(support@·privacy@)로의 추가 교체는 수신·발신 검증 뒤 LEGAL 트랙에서 한다. 검증 전에는 받지 못할 수 있는 별칭을 공개 문서에 쓰지 않는다. 기존 yachtlab.support@gmail.com은 수신함 유지.
+- 도메인 서빙 전까지 `/.well-known/security.txt`는 GitHub Pages 주소에서 제공된다. RFC 9116상 정식 위치는 신규 도메인 루트(`https://yachtdicelab.app/.well-known/security.txt`)이므로 DOMAIN 트랙 이전 때 함께 이동하고, 이동 시 `Canonical:` 줄을 추가한다.
 
 ## 한계·확인 필요
 
