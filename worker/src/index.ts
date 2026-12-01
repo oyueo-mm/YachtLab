@@ -524,8 +524,8 @@ export class RoomDirectory extends DurableObject<Env> {
   }
 
   /** DOMAIN-2 (D-694): park / take an opaque encrypted blob (ten minutes, once). */
-  async moveSave(blob: string): Promise<string | null> {
-    return saveMove(this.sql, blob, Date.now());
+  async moveSave(blob: string, client: string): Promise<string | null> {
+    return saveMove(this.sql, blob, Date.now(), client);
   }
   async moveTake(id: string): Promise<string | null> {
     return takeMove(this.sql, id, Date.now());
@@ -2296,7 +2296,7 @@ export default {
       }
       const blob = typeof input.blob === "string" ? input.blob : "";
       if (!MOVE_BLOB.test(blob) || blob.length > MOVE_MAX_BLOB) return fail(400, "INVALID", "요청이 올바르지 않아요.", allowed);
-      const id = await directory.moveSave(blob);
+      const id = await directory.moveSave(blob, await clientKey(request));
       return id ? json(201, { id, ttlMs: MOVE_TTL_MS }, allowed) : fail(503, "MOVE_BUSY", "지금은 데이터를 옮길 수 없어요. 잠시 후 다시 시도해 주세요.", allowed);
     }
     if (url.pathname === "/healthz") return json(200, { ok: true, ...(env.TEST_INSTANCE ? { instance: env.TEST_INSTANCE } : {}) }, allowed);
