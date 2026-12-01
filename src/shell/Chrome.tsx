@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCountUp } from "../feedback/feedback";
 import { Backpack, Coins, Dices, Gem, Globe, History, ListChecks, LogIn, LogOut, Maximize, Menu, Minimize, Settings, Store, UserRound, UsersRound, X } from "lucide-react";
 import { WalletSheet } from "./wallet/WalletSheet";
 import { diceRenderer, sfxAudible, updateSettings, useSettings, webglAvailable, type DiceQuality, type FxQuality, type Settings as AppSettings } from "../settings";
@@ -347,6 +348,19 @@ function ProfileMenu({ route, server, profile, navigate, openSettings }: { route
   </div>;
 }
 
+/** FEEDBACK-1: a balance that counts up to a server-confirmed gain. Labels and test ids always carry the real value. */
+function BalanceChip({ kind, label, value, Icon, compact }: { kind: "coin" | "gem"; label: string; value: number | undefined; Icon: typeof Coins; compact: Intl.NumberFormat }) {
+  const { shown, gain, key } = useCountUp(value);
+  return (
+    <span className={kind + (gain ? " fb-balance-up" : "")} title={`${label} ${value?.toLocaleString() ?? "–"}`}>
+      <Icon size={15} aria-hidden="true" />
+      <b aria-hidden="true" className="balance-full" data-testid={kind === "coin" ? "coins" : "gems"} data-value={value}>{shown?.toLocaleString() ?? "–"}</b>
+      <b aria-hidden="true" className="balance-compact">{shown === undefined ? "–" : compact.format(shown)}</b>
+      {gain > 0 && <i key={key} className="fb-gain" aria-hidden="true">+{gain.toLocaleString()}</i>}
+    </span>
+  );
+}
+
 export function TopBar({ route, server, profile, navigate, openSettings }: {
   route: Route; server: string | null; profile: HeaderProfile; navigate: (r: Route) => void; openSettings: () => void;
 }) {
@@ -377,12 +391,8 @@ export function TopBar({ route, server, profile, navigate, openSettings }: {
         {(profile.signedIn || profile.guestWallet) && <button type="button" className="top-wallet" aria-haspopup="dialog" aria-expanded={walletOpen}
           aria-label={`${profile.guestWallet ? "게스트 지갑" : "내 지갑"} 열기 · 코인 ${wallet?.coins.toLocaleString() ?? "–"} · 보석 ${wallet?.gems.toLocaleString() ?? "–"}`}
           title="지갑 · 최근 재화 내역" onClick={() => setWalletOpen(true)}>
-          {([{ label: "코인", value: wallet?.coins, Icon: Coins, kind: "coin" }, { label: "보석", value: wallet?.gems, Icon: Gem, kind: "gem" }]).map(({ label, value, Icon, kind }) => (
-            <span key={kind} className={kind} title={`${label} ${value?.toLocaleString() ?? "–"}`}>
-              <Icon size={15} aria-hidden="true" />
-              <b aria-hidden="true" className="balance-full" data-testid={kind === "coin" ? "coins" : "gems"}>{value?.toLocaleString() ?? "–"}</b>
-              <b aria-hidden="true" className="balance-compact">{value === undefined ? "–" : compactBalance.format(value)}</b>
-            </span>
+          {([{ label: "코인", value: wallet?.coins, Icon: Coins, kind: "coin" }, { label: "보석", value: wallet?.gems, Icon: Gem, kind: "gem" }] as const).map(({ label, value, Icon, kind }) => (
+            <BalanceChip key={kind} kind={kind} label={label} value={value} Icon={Icon} compact={compactBalance} />
           ))}
         </button>}
         {/* UI-3 (D-380·D-381): the header gear became 보관함; during a game the gear stays (sound / screen at hand) */}

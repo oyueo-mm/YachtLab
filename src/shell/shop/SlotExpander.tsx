@@ -1,0 +1,84 @@
+import { useState } from "react";
+import { Coins, Gem } from "lucide-react";
+import { ConfirmDialog, ConfirmSummary } from "../../ui/ConfirmDialog";
+import { shopSlotPrice, shopSlotRange } from "../../economy/live/price-sheet";
+
+export type SlotKind = "emote" | "chat";
+const NAME: Record<SlotKind, string> = { emote: "이모티콘", chat: "채팅" };
+const fmt = (n: number) => n.toLocaleString();
+
+/**
+ * INVENTORY-SLOT-1: the one slot-expansion control, used by the shop and by the inventory's 이모티콘·채팅 tabs.
+ * It only presents the existing server price sheet (shopSlotPrice / shopSlotRange); the purchase itself is the
+ * caller's `onBuy`, which sends expectedPrice + configVersion exactly as the shop always did. Nothing here changes
+ * a price or a maximum.
+ */
+export function SlotExpander({ kind, have, wallet, ready, busy, confirm = false, onBuy }: {
+  kind: SlotKind;
+  have: number;
+  wallet: { coins: number; gems: number };
+  /** false until the server snapshot is loaded (prices could be stale) */
+  ready: boolean;
+  busy: boolean;
+  /** ask first (inventory) or buy directly (the shop's established flow) */
+  confirm?: boolean;
+  onBuy: (currency: "coins" | "gems", price: number) => void;
+}) {
+  const [pending, setPending] = useState<{ currency: "coins" | "gems"; price: number } | null>(null);
+  const { max } = shopSlotRange(kind);
+  const coins = shopSlotPrice(kind, have, "coins");
+  const gems = shopSlotPrice(kind, have, "gems");
+  const label = NAME[kind];
+  if (coins === null && gems === null) return <span className="shop-owned">{label} 슬롯 최대 ({have}/{max})</span>;
+  const request = (currency: "coins" | "gems", price: number) => (confirm ? setPending({ currency, price }) : onBuy(currency, price));
+  const balance = pending ? wallet[pending.currency] : 0;
+  const unit = pending?.currency === "coins" ? "코인" : "보석";
+  return (
+    <span className="slot-expander">
+      <span className="slot-change" aria-label={`${label} 슬롯 ${have}개에서 ${have + 1}개로`}>
+        슬롯 <b>{have}</b> → <b>{have + 1}</b> <small>(최대 {max})</small>
+      </span>
+      <span className="shop-buy">
+        {coins !== null && (
+          <button type="button" className="secondary" disabled={busy || !ready || wallet.coins < coins} onClick={() => request("coins", coins)} aria-label={`${label} 슬롯 코인 구매`}>
+            <Coins size={14} aria-hidden="true" /> {fmt(coins)}
+          </button>
+        )}
+        {gems !== null && (
+          <button type="button" className="secondary" disabled={busy || !ready || wallet.gems < gems} onClick={() => request("gems", gems)} aria-label={`${label} 슬롯 보석 구매`}>
+            <Gem size={14} aria-hidden="true" /> {fmt(gems)}
+          </button>
+        )}
+      </span>
+      {confirm && (
+        <ConfirmDialog
+          open={!!pending}
+          title="슬롯을 늘릴까요?"
+          message={pending ? `${label} 슬롯이 ${have}개에서 ${have + 1}개가 돼요. 가격은 서버에서 한 번 더 확인해요.` : ""}
+          confirmLabel="슬롯 늘리기"
+          cancelLabel="취소"
+          confirmDisabled={!pending || busy || balance < (pending?.price ?? 0)}
+          onCancel={() => setPending(null)}
+          onConfirm={() => {
+            const p = pending;
+            setPending(null);
+            if (p) onBuy(p.currency, p.price);
+          }}
+        >
+          {pending && (
+            <ConfirmSummary
+              name={`${label} 슬롯 +1`}
+              rows={[
+                { label: "슬롯 수", value: `${have}개 → ${have + 1}개 (최대 ${max})`, tone: "strong" },
+                { label: `필요 ${unit}`, value: `${unit} ${fmt(pending.price)}` },
+                { label: `보유 ${unit}`, value: fmt(balance) },
+                { label: "구매 후 잔액", value: balance >= pending.price ? `${unit} ${fmt(balance - pending.price)}` : "부족", tone: balance >= pending.price ? undefined : "short" },
+              ]}
+              note={balance < pending.price ? `${unit}이 ${fmt(pending.price - balance)}개 부족해요.` : undefined}
+            />
+          )}
+        </ConfirmDialog>
+      )}
+    </span>
+  );
+}
