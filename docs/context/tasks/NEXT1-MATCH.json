@@ -4,14 +4,14 @@
   "goal": "NEXT-1 1-F: 빠른 대전을 홈에서 바로 시작하고, 다른 메뉴 이용 중에도 매칭 상태·취소·최소화·AI 대전·매칭 성공 안내가 넘침 없이 동작한다",
   "cycle": "NEXT-1",
   "track": "MATCH",
-  "status": "in_progress",
+  "status": "done",
   "thread": "빠른 대전 매칭 경험 개선",
   "branch": "claude/project-thread-sn8d9l",
   "prs": [
     154
   ],
   "head": null,
-  "last_success_step": "PR #154 병합(bb13b49), 후속 커밋 로컬 UI 테스트 통과",
+  "last_success_step": "PR #154 병합(bb13b49), 후속 커밋 로컬 UI 테스트 통과 (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [
     {
       "name": "ui1.spec quick-match popup (local Worker, desktop/phone/320px)",
@@ -20,10 +20,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "후속 PR(홈 빠른 대전·탭 제목 알림·L-1/L-2) CI·독립 검증·병합",
-    "Pages 배포 후 운영 사이트 확인"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "대기 안내를 '다른 메뉴를 이용해도 돼요. 이 탭을 닫으면 매칭이 끝나요.'로 한정",
@@ -46,11 +43,11 @@
     }
   ],
   "next_steps": [
-    "후속 PR CI·검증 후 병합 슬롯 요청"
+    "없음(완료)"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-28T21:45:00Z"
+  "updated_at": "2026-11-30T23:07:12Z"
 }

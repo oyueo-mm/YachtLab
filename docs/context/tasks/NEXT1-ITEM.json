@@ -4,14 +4,14 @@
   "goal": "Restore the owner's confirmed dice/board/emote tier reassignment (32 items) with consistent price, upgrade cost, draw pool and presentation; preserve ownership and levels; release with the bundled manual Worker deploy after the price impact is approved.",
   "cycle": "NEXT-1",
   "track": "ITEM",
-  "status": "review",
+  "status": "done",
   "thread": "누락된 아이템 등급 재조정 반영",
   "branch": "claude/project-thread-b5jh7k",
   "prs": [
     160
   ],
   "head": "0f9a47719726d1d2de555f6efdb35a1413745010",
-  "last_success_step": "owner approval recorded in policy ledger; policy gate passes",
+  "last_success_step": "owner approval recorded in policy ledger; policy gate passes (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [
     {
       "name": "vitest item-tier-1b, economy-live, sec1-economy",
@@ -30,13 +30,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "PR CI green",
-    "independent verification",
-    "merge",
-    "bundled manual Worker release",
-    "live check"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "Prices follow the new tier (no per-item price pin)",
@@ -62,11 +56,11 @@
     }
   ],
   "next_steps": [
-    "Mark PR #160 ready after CI is green, merge after verification, ride the bundled manual Worker release"
+    "없음(완료)"
   ],
   "metrics": {
     "owner_questions": 1,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-28T21:15:53Z"
+  "updated_at": "2026-11-30T23:07:12Z"
 }

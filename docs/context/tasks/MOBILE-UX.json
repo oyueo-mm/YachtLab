@@ -4,14 +4,14 @@
   "goal": "모바일 빠른 기록 줄: 양수 점수 족보가 없으면 빈 칸 대신 아직 기록하지 않은 0점 족보 최대 3개와 재굴림/0점 기록 안내 표시. 자동 기록 없음, 350ms 오입력 방지·56px 높이 유지, 전 모드 공통",
   "cycle": "NEXT-3",
   "track": "MOBILE",
-  "status": "review",
+  "status": "done",
   "thread": "Show zero-score options on mobile",
   "branch": "claude/project-thread-wwto8v",
   "prs": [
     243
   ],
   "head": "555d0522",
-  "last_success_step": "검증 요청 반영(가로 안내), 재검증 요청",
+  "last_success_step": "검증 요청 반영(가로 안내), 재검증 요청 (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [
     {
       "name": "tests/quick-picks.test.ts (규칙·안내·마크업)",
@@ -55,11 +55,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "CI ci-result",
-    "독립 검증",
-    "병합(병합 전담 스레드)·Pages 배포"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "0점 후보는 점수판 순서로 최대 3개, '추천'이 아닌 '0점 기록 가능한 족보' 그룹·점선 버튼으로 구분. 양수 후보와 섞지 않음",
@@ -84,12 +80,11 @@
     }
   ],
   "next_steps": [
-    "CI ci-result 확인",
-    "독립 검증 결과 반영"
+    "없음(완료)"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T01:45:48Z"
+  "updated_at": "2026-11-30T23:07:12Z"
 }

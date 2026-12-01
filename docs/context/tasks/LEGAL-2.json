@@ -80,5 +80,10 @@
     "effort": "medium",
     "rationale": "공개 자료 조사와 문서 정리(AI-RESOURCE-POLICY Sonnet Medium)",
     "verified": "confirmed"
+  },
+  "wait": {
+    "kind": "external_reply",
+    "detail": "게임물관리위원회 질의 회신 대기(제출 완료). 구청·문체부 질의는 보류",
+    "since": "2026-11-30T15:06:00Z"
   }
 }

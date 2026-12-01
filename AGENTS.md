@@ -89,4 +89,5 @@
 - 병합·배포 대기에는 구체적 차단 사유(코드)를 `delivery.merge.blocked_by`·`delivery.deploy.blocked_by`에 적고, 풀리면 즉시 다음 단계로 간다.
 - 시작·재개 때 `node scripts/context/task-state.mjs resume <ID>`로 우선순위·위험도·모델(§7)·검증 범위·병합 조건·배포 경로·차단·체크포인트·다음 단계를 복원한다.
 - 지표는 스크립트로 잰다(`delivery-metrics.mjs`, `delivery-report.yml`). 잴 수 없는 항목은 미측정이다. PR·커밋 수는 생산성 지표가 아니다.
+- **상태 동기화(D-678):** 병합·배포·승인 상태가 바뀌면 관련 작업 기록(`status`·`approvals`)과 스레드를 같은 날 갱신한다. 대기는 `wait.kind`(외부 회신·CI·의존 작업·OWNER 조작)로 구분하고, 이미 승인·완료된 것은 다시 요청하지 않으며, OWNER에게는 OWNER 조작 대기만 총괄이 취합해 한 번에 보고한다(`task-state.mjs waiting`·`reconcile`).
 - 필수 CI·독립 검증·브랜치 보호·수동 Worker 승인·비상 정지·잠금·롤백·Workers Free 한도는 우회하지 않는다. 자동화되지 않은 것을 자동화된 것처럼 보고하지 않는다.

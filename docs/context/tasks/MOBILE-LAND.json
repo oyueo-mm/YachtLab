@@ -4,7 +4,7 @@
   "goal": "모바일 세로·가로 모드를 정식 지원한다: 게임 화면 가로 모드(주사위 보드·점수판 좌우 배치), 게임 리뷰 반응형, 회전 시 경기·주사위·점수·매칭·사운드 상태 유지. 다른 MOBILE 스레드가 쓸 공통 레이아웃 기반(브레이크포인트·safe-area·높이 쿼리)을 먼저 낸다",
   "cycle": "NEXT-1",
   "track": "MOBILE-LAND",
-  "status": "review",
+  "status": "done",
   "thread": "모바일 가로 모드 게임 화면 지원",
   "branch": "claude/project-thread-lehq2i",
   "prs": [
@@ -12,7 +12,7 @@
     187
   ],
   "head": "7a5f4a7",
-  "last_success_step": "#173 병합 dc420f4. #187 독립 검증 통과(M-1 점수판 칸 이름 잘림, L-1 헤더 버튼 44px, L-2 머리 이름 잘림 수정 후 재검증 통과, 에뮬레이션)",
+  "last_success_step": "#173 병합 dc420f4. #187 독립 검증 통과(M-1 점수판 칸 이름 잘림, L-1 헤더 버튼 44px, L-2 머리 이름 잘림 수정 후 재검증 통과, 에뮬레이션) (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [
     {
       "name": "tests/viewport.test.ts",
@@ -44,10 +44,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "#187 CI·병합·Pages 배포 확인",
-    "실제 기기 확인(OWNER 휴대폰)"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "가로 전용 배치는 (orientation: landscape) and (max-height: 520px)로 건다",
@@ -77,12 +74,11 @@
   ],
   "approvals": [],
   "next_steps": [
-    "CI 통과 후 병합(Worker 배포 대기 없음 확인)",
-    "Pages 배포 결과 확인"
+    "실기기 확인은 DEVICE-CHECK-1에서 관리: 가로 모드 휴대폰"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T09:28:29Z"
+  "updated_at": "2026-11-30T23:07:12Z"
 }

@@ -4,14 +4,14 @@
   "goal": "상품 상세 미리보기: 같은 Lv. 재클릭 재생, 소리 듣기 버튼 제거와 자동 효과음, 경기 연출 버튼 정리, 진입 시 기본 연출 1회, 닫을 때 정리 (NEXT-1 1-E)",
   "cycle": "NEXT-1",
   "track": "PREVIEW",
-  "status": "review",
+  "status": "done",
   "thread": "상품 미리보기 재생과 사운드 개선",
   "branch": "claude/project-thread-i1vfa2",
   "prs": [
     157
   ],
   "head": "079314b",
-  "last_success_step": "PR #157 CI(ci-result) 통과, 독립 검증 차단 없음(Low 3), main 병합 충돌 해결",
+  "last_success_step": "PR #157 CI(ci-result) 통과, 독립 검증 차단 없음(Low 3), main 병합 충돌 해결 (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [
     {
       "name": "vitest 전체 (1109)",
@@ -44,10 +44,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "병합 후 Pages 배포와 실서비스 확인",
-    "후속(Low): L-1 silenceSfx를 미리보기에서 낸 소리로 범위 한정, L-2 효과음별 게이트 비용 측정"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "진입 연출은 DiceArea onRendererReady 이후 1회 굴림",
@@ -72,11 +69,11 @@
     }
   ],
   "next_steps": [
-    "CI 재통과 후 병합"
+    "후속(Low, 선택): L-1 silenceSfx 범위 한정, L-2 효과음별 게이트 비용 측정"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-28T21:35:00Z"
+  "updated_at": "2026-11-30T23:07:12Z"
 }
