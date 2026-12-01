@@ -1,0 +1,17 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "SEO-2",
+  "goal": "공식 도메인 검색 최적화: #384 병합·배포, 검색엔진 등록 상태, 키워드 조사, 성과 측정 계획(OWNER 2026-12-02)",
+  "track": "SEO-2",
+  "status": "review",
+  "thread": "Finish search optimization for official domain",
+  "branch": "claude/project-thread-e42onk",
+  "prs": [384],
+  "last_success_step": "#384 갱신·독립 검증 pass(8f412f0, risk=high), robots.txt·SEO-2 문서 작성",
+  "tests": [{"name": "seo-automation·seo-pages 20건, npm run build(canonical 공식 주소)", "result": "pass", "sha": "8f412f0"}],
+  "depends_on": ["BRAND-2"],
+  "remaining": ["#384 CI·병합·배포 후 IndexNow 제출 로그 확인", "OWNER 검색엔진 등록(SEO-DOMAIN-SETUP.md)", "등록 후 색인·노출 실측으로 SEO-2.md 갱신"],
+  "decisions": [{"what": "robots.txt에 Sitemap 줄 추가, 키워드 결과는 가설로 표시", "why": "관리형 robots에 Sitemap 없음, 검색량 실측 불가", "ref": "D-840"}],
+  "approvals": {"owner_actions_pending": ["Search Console", "Bing Webmaster", "네이버 서치어드바이저"]},
+  "metrics": {"owner_questions": 0}
+}
