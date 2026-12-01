@@ -1,3 +1,4 @@
+import { localeTag } from "../../i18n/locale";
 import { useEffect, useMemo, useState } from "react";
 import { Check, Coins, Crown, Gem, Lock, Star } from "lucide-react";
 import { ECONOMY } from "../../economy/live/config";
@@ -29,7 +30,7 @@ const STATUS: readonly { id: StatusFilter; label: string }[] = [
   { id: "done", label: "달성" },
 ];
 
-const num = (n: number) => n.toLocaleString("ko-KR");
+const num = (n: number) => n.toLocaleString(localeTag());
 const stageLabel = (u: Unit, i: number) => {
   const d = u.stages[i].def;
   return d.key === "best" ? `${d.count}점` : d.key === "days" ? `${d.count}일` : d.key === "streak" ? `${d.count}연승` : num(d.count);

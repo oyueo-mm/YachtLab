@@ -149,3 +149,16 @@
 - 영어 번역 단가·일본어 검수 비용: 미측정.
 - 상표·현지 명칭·광고·결제 법률: 확정하지 않음(LEGAL·MONETIZATION 담당).
 - 한국어 `word-break: keep-all` 현행 적용 여부는 코드로 재확인하지 않음.
+
+## 11. 기반 단계(단계 0) 구현 결과 — 채택됨(총괄 결정, 2026-12-01)
+
+화면 문구·동작은 바꾸지 않는다. 포함 범위:
+
+- `src/i18n/` — `Locale`(ko·en·ja), `getLocale/setLocale`, `localeTag()`(ko → `"ko-KR"`), `t(key, params)`(한국어 폴백·`{name}` 보간), `errorText(reply)`, `registerMessages`(지연 로딩용). 사전은 시드 5개뿐이며 기존 화면은 이전하지 않았다.
+- 서식 단일화 — 플레이어 영역의 `"ko-KR"` 리터럴 41곳을 `localeTag()`로 치환(출력 동일). 모듈 최상단에서 만든 `Intl` 객체는 로케일 전환 시 갱신되지 않으므로, 2번째 로케일 출시 전에 함수/메모이제이션으로 바꾼다(단계 1 선행 과제). `"Asia/Seoul"` 시간대는 일일 리셋 규칙과 얽혀 있어 그대로 둔다.
+- 린트 — `scripts/i18n/check-hardcoded-hangul.mjs`: `src`·`worker/src`(관리자·실험실·i18n 제외)의 한글 포함 코드 줄 수를 `hangul-baseline.json`에 동결하고, 파일별로 **늘어나면 실패**한다(`tests/i18n-foundation.test.ts`가 `npm test`에서 실행). 문구를 `t()`로 옮긴 뒤 `--update`로 기준선을 낮춘다.
+- 서버 코드 규약(신규·수정 응답부터 적용):
+  1. 실패 응답은 `{ ok:false, code:"UPPER_SNAKE", message?:string }` — `code`는 안정적 계약이며 필수.
+  2. 클라이언트는 `errorText(reply)`로 표시한다: `err.<CODE>` 사전 → 서버 `message`(한국어 폴백) → `code` 순.
+  3. `message`는 표시 폴백일 뿐 로직 분기에 쓰지 않는다. 새 `code`를 만들면 `src/i18n/messages.ts`의 `err.<CODE>`를 함께 추가한다.
+  4. 저장되는 문구(우편·공지·지급 사유)는 템플릿 ID + 파라미터로 저장한다(기존 한국어 저장분은 폴백, 이전 없음).
