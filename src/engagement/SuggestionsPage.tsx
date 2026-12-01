@@ -52,7 +52,7 @@ export function SuggestionsPage({ server }: { server: string | null }) {
       <header className="eng-head sg-head">
         <div>
           <h1>제안 및 건의</h1>
-          <p>YachtLab을 함께 만들어 주세요. 운영진이 검토해 답변하고, 유용한 제안은 채택해 감사 보상을 드릴 수 있어요(작성만으로는 보상이 없어요).</p>
+          <p>YachtDiceLab을 함께 만들어 주세요. 운영진이 검토해 답변하고, 유용한 제안은 채택해 감사 보상을 드릴 수 있어요(작성만으로는 보상이 없어요).</p>
         </div>
         <div className="sg-actions">
           {session() ? <button className="eng-btn primary" onClick={() => setWriting(true)}>제안 쓰기</button> : signIn && <button className="eng-btn primary" onClick={signIn}>로그인하고 제안하기</button>}

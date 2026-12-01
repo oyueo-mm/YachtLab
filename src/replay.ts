@@ -445,7 +445,7 @@ export function downloadReplay(replay: Replay) {
     ),
     a = document.createElement("a");
   a.href = url;
-  a.download = `YachtLab_${new Date().toLocaleDateString("sv-SE")}_${value.metadata.players[1].name.replace(/[^\w-]/g, "-")}.json`;
+  a.download = `YachtDiceLab_${new Date().toLocaleDateString("sv-SE")}_${value.metadata.players[1].name.replace(/[^\w-]/g, "-")}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

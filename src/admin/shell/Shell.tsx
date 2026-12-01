@@ -92,7 +92,7 @@ export function Shell({ admin, menu, onNavigate, counts, onReauth, reauthBusy, o
     <aside className="adm-side" aria-label="관리 메뉴" data-rail={rail || undefined}>
       <div className="adm-brand">
         <span className="adm-logo" aria-hidden>Y</span>
-        <span className="adm-brand-text"><b>YachtLab</b><small>운영 콘솔</small></span>
+        <span className="adm-brand-text"><b>YachtDiceLab</b><small>운영 콘솔</small></span>
         {narrow ? <IconButton icon="x" label="메뉴 닫기" onClick={() => setDrawer(false)} /> : <IconButton icon={rail ? "chevronsRight" : "chevronsLeft"} label={rail ? "사이드바 펼치기" : "사이드바 접기"} onClick={() => prefs.set({ collapsed: !prefs.collapsed })} />}
       </div>
       {!rail && (

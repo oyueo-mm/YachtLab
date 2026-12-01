@@ -45,7 +45,7 @@ export function Lobby({ navigate, server = null, signedIn = false, match, snapsh
           (display: contents) except on low landscape screens, where they become the two columns. */}
       <div className="home-col home-col-start">
       <header className="lobby-hero">
-        <h1 id="lobby-title">온라인 요트다이스</h1>
+        <h1 id="lobby-title">요트다이스랩</h1>
         <p>야추 다이스로도 불리는 12칸 요트다이스를 PC와 모바일에서 무료로 즐기세요. 친구를 링크로 초대해 온라인 멀티플레이를 하거나, 다섯 난이도의 AI와 1:1로 대전할 수 있어요.</p>
       </header>
       {quick && <QuickCard match={match} />}
