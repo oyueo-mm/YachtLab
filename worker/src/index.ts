@@ -2343,6 +2343,7 @@ export default {
         sessionUser: (r) => (auth ? sessionUser(r, backends) : Promise.resolve(null)),
         hubReport: (d) => hub().report(d) as never,
         hubRange: (from, to) => hub().reportRange(from, to) as never,
+        ...(env.PLAY_STATS === "on" && env.STATS ? { playStats: (from: string, to: string) => env.STATS!.get(env.STATS!.idFromName("stats")).summary(from, to, null) } : {}),
         usage: () => directory.usage(),
         liveActivity: () => hub().activity(),
         flags: { signIn: !!auth, economy: env.ECONOMY === "on", diceDraw: env.DICE_DRAW === "on", serverAi: env.SERVER_AI !== "off", adminWrites: env.ADMIN_WRITES === "on", approval: adminSettings(env).approval /* SEC-1 2차 ADM-8: the policy the router applies */, feedback: env.FEEDBACK_BOARD === "on", attachments: false, friendResidueCleanup: env.FRIEND_RESIDUE_CLEANUP ?? "off" },
