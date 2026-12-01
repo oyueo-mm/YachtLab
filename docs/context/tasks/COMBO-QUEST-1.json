@@ -4,17 +4,23 @@
   "goal": "COMBO-FX-2(기록된 칸도 새 굴림이 족보를 만족하면 연출) + RESULT-QUEST-1(결과 팝업에 이번 경기 퀘스트 이전→현재·증가량·완료 표시)",
   "cycle": "NEXT-3",
   "track": "FX-2",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Show combo effects and quest progress",
   "branch": "claude/project-thread-ukx1d8",
   "prs": [
-    332
+    332,
+    338,
+    344
   ],
   "head": null,
-  "last_success_step": "#332 병합(COMBO-FX-2·퀘스트 표시). 후속: 업적 진행도 영수증 확장 PR",
+  "last_success_step": "#332·#338·#344 병합(2026-12-01). Worker 변경(#338·#344)은 수동 Worker 배포(총괄 묶음 요청)와 실서비스 확인이 남음 — 미확인",
   "tests": [
     {
-      "name": "vitest economy-worker, match-result-a3",
+      "name": "vitest combo-moments, match-result-a3, economy-worker",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright fx2-combos 온라인 3개 PC 15/15, CI browser 전 샤드",
       "result": "pass"
     },
     {
@@ -24,7 +30,8 @@
   ],
   "depends_on": [],
   "remaining": [
-    "업적 진행도 후속 PR: 독립 검증(고위험, 지급 구현 파일 worker/src/economy.ts → 수동 Worker 승인 배포, 총괄이 묶어 요청)"
+    "수동 Worker 배포 후 영수증 achievements 실서비스 확인(총괄)",
+    "실기기 미검증"
   ],
   "decisions": [
     {
@@ -45,11 +52,11 @@
   ],
   "approvals": [],
   "next_steps": [
-    "PR → CI → 고위험 독립 검증 → 병합 → 수동 Worker 배포(총괄) → 실서비스 확인"
+    "배포 후 실서비스 확인"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-01T08:18:06Z"
+  "updated_at": "2026-12-01T13:50:51Z"
 }
