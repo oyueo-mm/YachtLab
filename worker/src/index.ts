@@ -47,7 +47,9 @@ import { MOVE_BLOB, MOVE_ID, MOVE_MAX_BLOB, MOVE_MAX_BODY, MOVE_TTL_MS, migrateM
 import { BoardCore, type BoardSql } from "./feedback/board";
 import { handleGuestBugRoute } from "./feedback/guest-route";
 import { DailyBoardCore, DailyPlayStore, dailyClock, dailySecrets, dayKeyFor, flushPending, entryFrom, rankEligible, verifyState, type DailySql, type BoardKind, type Mode as DailyMode } from "./daily";
-import { handleDailyRoute, type DailyBoardApi, type DailyUserApi } from "./daily-api";
+import { handleDailyRoute, puzzleById, puzzlesOf, type DailyBoardApi, type DailyUserApi, type PuzzleReward } from "./daily-api";
+import { DAILY_CHALLENGE_REWARDS, DAILY_PUZZLE_REWARDS, DAILY_REWARDS_APPROVED, DAILY_REWARD_POLICY } from "../../src/daily/contract";
+import { LEVEL_NAMES, type PuzzleLevel } from "../../src/daily/puzzles/types";
 import { activityFor, reportCompletion, type DailyContentSink } from "./daily-activity";
 import { dailyAdminRoutes } from "./daily-admin";
 import { boardName, type BoardEntry, type Visibility } from "../../src/daily/ranking";
@@ -688,6 +690,8 @@ export class UserStore extends DurableObject<Env> implements UserApi {
         const board = this.dailyBoard(a.date);
         const score = Math.max(0, Math.floor(Number(a.score) || 0));
         const rankingOn = this.env.DAILY_RANKING === "on" && a.ranked;
+        // DAILY-REWARD-1: flat coins for a finished, server-verified free challenge (a throw keeps it pending; the tx id makes the retry safe)
+        this.payDailyChallenge(a.date, a.mode);
         // DAILY-2: with the ranking on, the official result is the "first" row and every finished attempt can raise the "best" row
         if (a.mode === "official") {
           await board.count("completed");
@@ -702,6 +706,17 @@ export class UserStore extends DurableObject<Env> implements UserApi {
         await reportCompletion(this as unknown as Partial<DailyContentSink>, activityFor({ mode: "official", status: "finished", finishedAt: a.finishedAt }, p.userId, a.date, DAILY_RULES, a.score, a.ranked));
       },
     });
+  }
+  /** Flat coins per finished free challenge, once per (account, date, mode). Never for practice or ad attempts. */
+  private payDailyChallenge(date: string, mode: string) {
+    if (!DAILY_REWARDS_APPROVED || !this.retentionOn || !Object.hasOwn(DAILY_CHALLENGE_REWARDS, mode)) return;
+    const p = this.store.profile();
+    if (!p) return;
+    const now = Date.now();
+    if (this.member.standing(now).suspended) return;
+    this.welcome(now);
+    const coins = DAILY_CHALLENGE_REWARDS[mode as keyof typeof DAILY_CHALLENGE_REWARDS];
+    this.grants.issue(p.userId, { txId: `daily-challenge:${date}:${mode}`, source: "daily-content", coins, gems: 0, policyVersion: DAILY_REWARD_POLICY, label: mode === "official" ? "오늘의 도전 완료" : "오늘의 도전 추가 완료", actor: "system", delivery: "direct" }, now);
   }
   async dailyStart(date: string, mode: DailyMode) {
     const p = this.store.profile();
@@ -784,8 +799,41 @@ export class UserStore extends DurableObject<Env> implements UserApi {
   async dailyPuzzleResults(ids: string[]) {
     return this.dailyStore.puzzleResults(ids.slice(0, 10));
   }
-  async dailyAnswer(date: string, result: PuzzleResult) {
-    return this.dailyStore.answerPuzzle(date, result);
+  async dailyAnswer(date: string, result: PuzzleResult): Promise<{ result: PuzzleResult; first: boolean; reward: PuzzleReward | null }> {
+    const stored = this.dailyStore.answerPuzzle(date, result);
+    // DAILY-REWARD-1: only the FIRST answer of a puzzle is graded for the record, so only a correct first answer can pay
+    // (a retry of the same answer re-runs the idempotent grant, so a failed payout heals; a paid one is a duplicate)
+    const reward = stored.result.correct ? this.payDailyPuzzle(date, stored.result.puzzleId) : null;
+    return { ...stored, reward };
+  }
+  /**
+   * First-correct coins per (account, date, level) through the one C5 grant writer: a deterministic tx id makes a retry or a
+   * second correct answer of the same level (an extra / ad attempt) a duplicate, so nothing is paid twice. Re-run puzzles,
+   * suspended accounts and an off economy pay nothing. A failure never loses the answer.
+   */
+  private payDailyPuzzle(date: string, puzzleId: string): PuzzleReward | null {
+    if (!DAILY_REWARDS_APPROVED || !this.retentionOn || puzzleId.startsWith("rerun:")) return null;
+    const p = this.store.profile();
+    const pz = puzzleById(puzzleId);
+    if (!p || !pz) return null;
+    const now = Date.now();
+    if (this.member.standing(now).suspended) return null;
+    const level = pz.level as PuzzleLevel;
+    const pay = (txId: string, coins: number, label: string) => {
+      const r = this.grants.issue(p.userId, { txId, source: "daily-content", coins, gems: 0, policyVersion: DAILY_REWARD_POLICY, label, actor: "system", delivery: "direct" }, now);
+      return r.ok && !r.duplicate ? coins : 0;
+    };
+    try {
+      this.welcome(now);
+      const coins = pay(`daily-puzzle:${date}:${level}`, DAILY_PUZZLE_REWARDS[level], `오늘의 퍼즐 ${LEVEL_NAMES[level]} 정답`);
+      const ids = puzzlesOf(date).map((x) => x.id);
+      const all = ids.length === 3 && !ids.some((i) => i.startsWith("rerun:")) && this.dailyStore.puzzleResults(ids).filter((r) => r.correct).length === 3;
+      const allClear = all ? pay(`daily-puzzle:${date}:all`, DAILY_PUZZLE_REWARDS.allClear, "오늘의 퍼즐 전체 클리어") : 0;
+      return coins || allClear ? { coins, allClear } : null;
+    } catch (e) {
+      console.error("DAILY_PUZZLE_REWARD_FAILED", e instanceof Error ? e.message : String(e));
+      return null;
+    }
   }
   async dailyLog(date: string) {
     return this.dailyStore.log(date, "official");
@@ -2494,6 +2542,7 @@ export default {
         const res = await handleDailyRoute(request, url, {
           secretFor: (date) => (secrets as Extract<typeof secrets, { ok: true }>).secretFor(date),
           ranking: env.DAILY_RANKING === "on",
+          rewards: DAILY_REWARDS_APPROVED && env.ECONOMY === "on" && env.RETENTION === "on",
           now: dailyClock(env),
           me: () => (identity ??= sessionUser(request, backends).then((u) => (u ? { userId: u.userId, suspended: u.suspended } : null))),
           user: (id) => env.USERS.get(env.USERS.idFromName(id)) as unknown as DailyUserApi,
