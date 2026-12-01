@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 // @ts-expect-error plain ESM build script
-import { build } from "../scripts/seo/build-pages.mjs";
+import { build, SITE } from "../scripts/seo/build-pages.mjs";
 // @ts-expect-error plain ESM content module
 import { PAGES } from "../scripts/seo/pages-content.mjs";
 
@@ -17,7 +17,7 @@ describe("static search pages (D-062)", () => {
       expect(title.length).toBeGreaterThan(10);
       expect(titles.has(title)).toBe(false);
       titles.add(title);
-      expect(html).toContain(`<link rel="canonical" href="https://oyueo-mm.github.io/YachtLab/${page.path}">`);
+      expect(html).toContain(`<link rel="canonical" href="${SITE}${page.path}">`);
       expect(html.match(/<h1>/g)?.length).toBe(1);
       expect(html).toMatch(/<meta name="description" content="[^"]{40,}">/);
       expect(() => JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)![1])).not.toThrow();
@@ -25,9 +25,9 @@ describe("static search pages (D-062)", () => {
     }
   });
   it("the home page keeps the Search Console tag, canonical and structured data", () => {
-    const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+    const html = readFileSync(new URL("../index.html", import.meta.url), "utf8").replaceAll("%SITE_URL%", SITE);
     expect(html).toContain('<meta name="google-site-verification" content="wJt-lkmKFMcAXpu9gEUMBhyBrWsPSftS2ig_4ozPeSE" />');
-    expect(html).toContain('<link rel="canonical" href="https://oyueo-mm.github.io/YachtLab/">');
+    expect(html).toContain(`<link rel="canonical" href="${SITE}">`);
     expect(html).toContain("<title>요트다이스랩 | 무료 온라인 요트다이스(야추) AI·친구 대전 · YachtDiceLab</title>");
     expect(html).toContain('"@type":"VideoGame"');
     expect(html).toContain('%BASE_URL%guide/"');
@@ -37,8 +37,8 @@ describe("static search pages (D-062)", () => {
     for (const [lang, path, other] of [["ko", "research/", "./en/"], ["en", "research/en/", "../"]]) {
       const html = readFileSync(new URL(`../public/${path}index.html`, import.meta.url), "utf8");
       expect(html).toContain(`<html lang="${lang}">`);
-      expect(html).toContain('hreflang="ko" href="https://oyueo-mm.github.io/YachtLab/research/"');
-      expect(html).toContain('hreflang="en" href="https://oyueo-mm.github.io/YachtLab/research/en/"');
+      expect(html).toContain(`hreflang="ko" href="${SITE}research/"`);
+      expect(html).toContain(`hreflang="en" href="${SITE}research/en/"`);
       expect(html).toContain(`href="${other}" rel="alternate"`);
       expect([...html.matchAll(/<section id="([^"]+)">/g)].map((match) => match[1])).toEqual([
         "abstract", "background", "related-work", "problem-formulation", "methodology", "model-evolution",

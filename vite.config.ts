@@ -64,9 +64,19 @@ const offlineFiles = (): Plugin => ({
  */
 const SITE_BASE = /^\/(?:[A-Za-z0-9._~-]+\/)*$/.test(process.env.SITE_BASE ?? "") ? (process.env.SITE_BASE as string) : "/YachtLab/";
 
+/**
+ * BRAND-2: the search-facing address in index.html (canonical, og:url, og:image, JSON-LD) is `%SITE_URL%`, filled from
+ * site/site.config.json — the one place the domain name is written (DOMAIN-2 §12). Every build, including the old
+ * GitHub Pages one, names the official address as canonical.
+ */
+function siteUrlInHtml(): Plugin {
+  const { siteUrl } = JSON.parse(readFileSync(new URL("./site/site.config.json", import.meta.url), "utf8")) as { siteUrl: string };
+  return { name: "site-url-in-html", transformIndexHtml: (html) => html.replaceAll("%SITE_URL%", siteUrl) };
+}
+
 export default defineConfig({
   base: SITE_BASE,
-  plugins: [react(), tailwindcss(), versionFile(), offlineFiles()],
+  plugins: [react(), tailwindcss(), versionFile(), offlineFiles(), siteUrlInHtml()],
   // C4.3: draft policy pages are only in dev and in test builds made with LEGAL_PREVIEW=1.
   define: { __BUILD_ID__: JSON.stringify(BUILD_ID), __LEGAL_PREVIEW__: JSON.stringify(process.env.LEGAL_PREVIEW === "1") },
   worker: { format: "es" },
