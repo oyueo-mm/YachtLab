@@ -62,7 +62,7 @@ export function drawDailyCard(canvas: HTMLCanvasElement, input: ShareInput) {
   g.fillText(u >= 63 ? `상단 ${u}점 · 보너스 +35` : `상단 ${u}/63`, W / 2, 960);
   g.fillStyle = "#9a9a9a";
   g.font = font(600, 26);
-  g.fillText(SITE_LABEL + " · 매일 같은 주사위로 겨루는 오늘의 요트", W / 2, 1030);
+  g.fillText(SITE_LABEL + " · YachtDiceLab 오늘의 요트", W / 2, 1030);
 }
 
 export function DailyShareButton({ input }: { input: Omit<ShareInput, "url"> }) {

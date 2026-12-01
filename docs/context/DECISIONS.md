@@ -2374,6 +2374,21 @@ FX-1(`claude/epic-cannon-2h7dfr`, D-104)을 병합하지 않고, 같은 props·�
 ## D-697. 이전에 신규 유료 서비스는 없다(Workers Free 유지). (2026-12-01, DOMAIN-2)
 
 **상태: 적용.** OWNER 운영 원칙에서 파생.
+## D-700. 공식 브랜드는 YachtDiceLab(요트다이스랩), 도메인 yachtdicelab.app, 공식 이메일 yachtdicelab@gmail.com이며 사용자에게 노출되는 YachtLab·Online Yacht·요트랩·온라인 요트다이스 명칭은 교체한다. (2026-12-01, BRAND-2)
+
+**상태: 적용.** OWNER가 2026-12-01에 브랜드를 확정하고 도메인을 구매했다. 화면·SEO 정적 페이지·매니페스트·공유 카드·관리자 콘솔·AI 연구 페이지 문구를 교체했다. "요트다이스"는 게임 종류 이름이라 설명·키워드에는 남긴다. 처리방침·약관 문구는 LEGAL 트랙 소관이라 이 작업에서 바꾸지 않았다.
+
+## D-701. 내부 식별자(저장소 이름, `/YachtLab/` 경로, localStorage·IndexedDB 키, 기보 `format`·`ruleVersion`, `dp-manifest` ruleSet, 모델 이름, 관리자 패스키 RP 이름)는 바꾸지 않는다. (2026-12-01, BRAND-2)
+
+**상태: 적용.** 사용자에게 보이지 않고, 바꾸면 저장 데이터·기보 호환·패스키가 깨지거나 불필요한 마이그레이션이 필요하다. 기보 내려받기 **파일 이름**만 `YachtDiceLab_…`로 바꿨다. 관리자 패스키 `rp.name`·`worker/src/admin/api.ts`는 Worker 수동 승인 대상일 수 있어 도메인 이전 배포와 묶어 처리한다.
+
+## D-702. 로고는 서로 다른 후보 4종을 OWNER가 고르고, 선택 전에는 기존 아이콘을 유지하되 글자 워드마크·공유 이미지는 새 이름으로 임시 교체한다. (2026-12-01, BRAND-2)
+
+**상태: 적용(선택 대기).** 후보는 `/mnt/project-files/brand/`(A 오점 핍, B Y 핍, C 스트레이트, D 기울인 주사위). 선박·돛 도상은 선택 PR에서 제거한다. 기본 파비콘·앱 아이콘(`icons/app-*.png`, `favicon-48.png`, 앱 SVG)도 그때 교체한다.
+
+## D-703. canonical·sitemap·og:url·공유 URL은 DOMAIN 이전 시점까지 현재 주소(GitHub Pages)를 유지한다. (2026-12-01, BRAND-2)
+
+**상태: 적용.** 아직 서비스되지 않는 도메인을 canonical로 걸면 색인이 끊긴다. 이전 때 `scripts/seo/seo-lib.mjs`의 `SITE`와 정적 페이지를 한 번에 갱신하고 옛 주소는 301로 보존한다.
 
 ## D-698. 새 출처는 이전 주소에서 바로 온 이동만 묻지 않고 적용하고, 그 밖의 `#move=` 링크는 사용자 확인 뒤에만 적용한다. (2026-12-01, DOMAIN-2)
 

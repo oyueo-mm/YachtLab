@@ -57,7 +57,7 @@ describe("닉네임 정책", () => {
     expect(validateNickname("👨‍👩‍👧‍👦👍🏽🇰🇷")).toMatchObject({ ok: true }); // 3 user-perceived characters
     expect(validateNickname("👨‍👩‍👧‍👦".repeat(4))).toMatchObject({ ok: false, code: "TOO_LONG" }); // > 48 bytes
     for (const bad of ["", "   ", "​", "a‮b", "a\u0000b", "<b>x</b>", "z" + "́".repeat(6)]) expect(validateNickname(bad).ok).toBe(false);
-    for (const staff of ["운영자", "관리 자", "ADMIN", "YachtLab공식", "GM", "Yacht Lab", "ａｄｍｉｎ"]) expect(validateNickname(staff)).toMatchObject({ ok: false, code: "RESERVED" });
+    for (const staff of ["운영자", "관리 자", "ADMIN", "YachtLab공식", "GM", "Yacht Lab", "yachtdicelab", "요트다이스랩", "ａｄｍｉｎ"]) expect(validateNickname(staff)).toMatchObject({ ok: false, code: "RESERVED" });
     expect(validateNickname("ㅅㅂ")).toMatchObject({ ok: false, code: "BLOCKED" });
     expect(validateNickname("pigment").ok).toBe(true); // "gm" is only refused as a whole name
   });

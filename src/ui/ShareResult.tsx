@@ -95,7 +95,7 @@ export function drawResultCard(canvas: HTMLCanvasElement, facts: ShareFacts, sho
   g.fillText("VS", W / 2, 404);
   g.fillStyle = "#9a9a9a";
   g.font = font(600, 24);
-  g.fillText(SITE_LABEL + " · 무료 온라인 요트다이스", W / 2, 600);
+  g.fillText(SITE_LABEL + " · YachtDiceLab 무료 온라인 요트다이스", W / 2, 600);
 }
 
 export function ShareResultButton({ facts }: { facts: ShareFacts }) {
@@ -119,7 +119,7 @@ function ShareSheet({ facts, onClose }: { facts: ShareFacts; onClose: () => void
     if (!b) return;
     const a = document.createElement("a");
     a.href = URL.createObjectURL(b);
-    a.download = "online-yacht-result.png";
+    a.download = "yachtdicelab-result.png";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     setNote("이미지를 저장했어요.");
@@ -135,7 +135,7 @@ function ShareSheet({ facts, onClose }: { facts: ShareFacts; onClose: () => void
   const text = `요트다이스 ${facts.outcome === "win" ? "승리" : facts.outcome === "lose" ? "패배" : "무승부"} ${facts.me.total} : ${facts.opponent.total}`;
   const share = async () => {
     const b = await blob();
-    const file = b ? new File([b], "online-yacht-result.png", { type: "image/png" }) : null;
+    const file = b ? new File([b], "yachtdicelab-result.png", { type: "image/png" }) : null;
     try {
       if (file && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text, url: SHARE_URL });
       else await navigator.share({ text, url: SHARE_URL });

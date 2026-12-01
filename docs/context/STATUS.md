@@ -6,6 +6,11 @@
 
 기준: **2026-11-30 02:00 UTC** (병합·배포 스레드가 GitHub Actions 실행 기록으로 확인. §2 이하는 갱신 전 내용이 남아 있을 수 있다)
 
+## 0. 브랜드 (OWNER 2026-12-01)
+
+- 공식 브랜드 **YachtDiceLab / 요트다이스랩**, 도메인 yachtdicelab.app 구매 완료(Cloudflare Registrar), 공식 이메일 yachtdicelab@gmail.com. 옛 이름(YachtLab·Online Yacht·요트랩·온라인 요트다이스)은 교체 대상이다. 근거 [D-700~D-703](./DECISIONS.md), 작업 [BRAND-2](./tasks/BRAND-2.json).
+- 화면·메타·매니페스트의 텍스트 명칭은 교체했다. **로고는 후보 4종 제출 후 OWNER 선택 대기**(그때까지 기존 아이콘, 선박 도상은 선택 후 제거). canonical·sitemap·og:url은 DOMAIN 이전 시점까지 현 주소 유지.
+
 ## 1. 운영 중인 제품
 
 | 항목 | 상태 | 근거 |

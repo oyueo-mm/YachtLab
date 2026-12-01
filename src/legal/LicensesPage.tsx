@@ -41,7 +41,7 @@ export default function LicensesPage() {
         <h2>포함된 라이브러리</h2>
         {packages.map((entry) => <Item key={entry.name} entry={entry} />)}
         <h2>이식한 코드</h2>
-        <p>아래 프로젝트의 AI 판단 로직을 YachtLab 규칙에 맞게 고쳐 연구용 AI 상대로 씁니다. 원 저작자의 공식 버전이 아니에요.</p>
+        <p>아래 프로젝트의 AI 판단 로직을 YachtDiceLab 규칙에 맞게 고쳐 연구용 AI 상대로 씁니다. 원 저작자의 공식 버전이 아니에요.</p>
         {ported.map((entry) => <Item key={entry.name} entry={entry} />)}
         <h2>그 밖의 자료</h2>
         <p>배경 음악·효과음은 이 프로젝트에서 직접 만든 합성음이고, 글꼴은 기기에 설치된 시스템 글꼴을 써요. 이모지는 기기의 이모지 글꼴로 표시돼요.</p>

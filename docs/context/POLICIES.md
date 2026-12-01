@@ -125,6 +125,7 @@
 | | | D-690~D-699 | DOMAIN-2 (yachtdicelab.app 이전) |
 | | | D-555~D-559 | LEGAL-1 |
 | | | D-680~D-689 | LEGAL-2 |
+| | | D-700~D-704 | BRAND-2 (YachtDiceLab 브랜드 교체·SEO) |
 | | | D-560~D-569 | 경제 연구(ECONOMY-3·DRAW-2·ECON-SIM·SHOP-3) |
 | | | D-570~D-579 | AI-MULTI-1 |
 | | | D-580~D-589 | DEVOPS-3 |

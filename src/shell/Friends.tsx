@@ -234,7 +234,7 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
     if (!data) return;
     const link = friendLink(data.me.code);
     try {
-      if (navigator.share) await navigator.share({ title: "YachtLab 친구 추가", text: `요트다이스 친구 코드 ${data.me.code}`, url: link });
+      if (navigator.share) await navigator.share({ title: "YachtDiceLab 친구 추가", text: `요트다이스 친구 코드 ${data.me.code}`, url: link });
       else await navigator.clipboard.writeText(link);
       setLinkCopied(true);
       setTimeout(() => setLinkCopied(false), 1500);

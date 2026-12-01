@@ -40,7 +40,7 @@ function skeleton(name: string): string {
 }
 
 /** Staff / official look-alikes (substring match on the skeleton). */
-const RESERVED = ["운영자", "운영진", "운영팀", "관리자", "관리팀", "admin", "administrator", "moderator", "yachtlab", "요트랩", "공식", "official", "staff", "스태프", "개발자", "developer", "system", "시스템", "고객센터", "support"];
+const RESERVED = ["운영자", "운영진", "운영팀", "관리자", "관리팀", "admin", "administrator", "moderator", "yachtlab", "요트랩", "yachtdicelab", "요트다이스랩", "공식", "official", "staff", "스태프", "개발자", "developer", "system", "시스템", "고객센터", "support"];
 /** Exact skeleton matches only (too short for substring matching). */
 const RESERVED_EXACT = ["gm", "mod", "운영", "관리", "dev", "root"];
 /**

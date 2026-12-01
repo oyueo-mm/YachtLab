@@ -115,7 +115,7 @@ export function downloadMultiReplay(replay: MultiReplay) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(checked, null, 2)], { type: "application/json" }));
   const a = document.createElement("a");
   a.href = url;
-  a.download = "YachtLab_Multi_" + new Date().toLocaleDateString("sv-SE") + ".json";
+  a.download = "YachtDiceLab_Multi_" + new Date().toLocaleDateString("sv-SE") + ".json";
   a.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
