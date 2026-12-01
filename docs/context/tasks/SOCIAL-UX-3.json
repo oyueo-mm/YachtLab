@@ -28,9 +28,9 @@
   ],
   "depends_on": [],
   "remaining": [
-    "독립 검증 재요청(대상 SHA 갱신)·CI·병합·배포·실서비스 확인",
+    "후속 PR(D-785) CI·독립 검증·병합·배포·실서비스 확인",
     "카탈로그 PR #378(EmoteFace)·SOCIAL-LATENCY-1(table-chat 분리) 병합 후 리베이스",
-    "#382가 병합되면 이 PR 차이에서 사라짐(--pt-board-extra를 #382가 정의, 트레이 하한 90→72 조정은 이 PR의 online-tray-phone.spec)"
+    "실기기 검증(퀵바 높이·트레이·라벨) 미실시"
   ],
   "decisions": [
     {
@@ -57,6 +57,11 @@
       "what": "폰(세로·가로) 퀵바를 보드 안 슬롯(주사위와 굴리기 사이)으로 이동, --pt-board-extra +3px, 짧은 폰은 4칸",
       "why": "독립 검증 B1: 보드 아래 행은 375×667·320×568 첫 화면 밖",
       "ref": "D-784"
+    },
+    {
+      "what": "퀵바 칸 44px(짧은 폰 40px), 추천 점수 칸 라벨 잘림 수정, 740px 이상 트레이 하한 90→84",
+      "why": "#380 독립 검증 비차단 메모(터치 크기, 375×667 라벨 잘림); 트레이 72px 하한 유지",
+      "ref": "D-785"
     }
   ],
   "model_assignment": {
@@ -70,7 +75,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-01T20:09:36Z",
+  "updated_at": "2026-12-01T21:37:32.000Z",
   "next_steps": [
     "푸시 → CI → 독립 검증 재요청"
   ],
