@@ -4,7 +4,7 @@
 > 작업별 세부 상태(브랜치·HEAD·테스트·다음 단계)는 [작업 상태 기록](./tasks/README.md)이 원본이다. 여기에는 요약만 둔다.
 > 확정 정책은 [POLICIES](./POLICIES.md), 반복 실패와 재발 방지는 [LESSONS](./LESSONS.md).
 
-기준: **2026-11-30 02:00 UTC** (병합·배포 스레드가 GitHub Actions 실행 기록으로 확인. §2 이하는 갱신 전 내용이 남아 있을 수 있다)
+기준: **2026-12-01 08:05 UTC** (병합·배포 스레드가 GitHub Actions 실행 기록과 운영 API로 확인. §1은 이 시각 기준이고 §2 이하는 갱신 전 내용이 남아 있을 수 있다)
 
 ## 0. 브랜드 (OWNER 2026-12-01)
 
@@ -15,17 +15,17 @@
 
 | 항목 | 상태 | 근거 |
 |---|---|---|
-| main | `b0aa68e` (#258 = #247 시험 안정화·#254 SPECTATE-2 관전·#256 FX-2 풀 하우스·스몰 스트레이트 착지 연출·#250 ADMIN-4 관리자 콘솔, D-462) | [커밋](https://github.com/oyueo-mm/YachtLab/commit/b0aa68e) |
-| Pages | `b0aa68e-mx2tivc4` 서비스 중 | [run 46358651226](https://github.com/oyueo-mm/YachtLab/actions/runs/46358651226) |
-| Worker | (2026-11-30 05:44 UTC) 수동 배포 `b0aa68e`, 버전 `c0944e7e-1a5e-4328-9afc-a62133d694e7` 100%(배포 `cef851ec`), 롤백 대상 `c16f93b3`(01:53 UTC ADMIN-3 배포 `27c5958`). 라이브 검사 통과 | [run 46360816920](https://github.com/oyueo-mm/YachtLab/actions/runs/46360816920) · [live check 46361659814](https://github.com/oyueo-mm/YachtLab/actions/runs/46361659814) |
-| 공개 사이트 검증 | 배포 후 실서비스 검사 통과(서버·게스트 보상·공개 사이트 2인 대전, 02:00 UTC) | [run 46337513468](https://github.com/oyueo-mm/YachtLab/actions/runs/46337513468) |
+| main | 병합 즉시 개별 병합 방식(DEVOPS-5). 2026-12-01 08:00 UTC 기준 최신 Worker 배포는 `252f91a`(#323 YachtDiceLab 브랜드·#324 도메인 이전 코드·#310 관리자 읽기 전용 통계 API 포함) | [run 46595146801](https://github.com/oyueo-mm/YachtLab/actions/runs/46595146801) |
+| Pages | main 병합마다 자동 배포(`/version.json`의 build가 병합 커밋). 최신 값은 `https://oyueo-mm.github.io/YachtLab/version.json`으로 확인 | [Pages 배포](https://github.com/oyueo-mm/YachtLab/actions/workflows/ci.yml) |
+| Worker | 수동 배포 `252f91a`(OWNER 승인, deploy 성공). 롤백 기준은 직전 수동 배포 `1c2c62e`. 배포 후 라이브 점검 성공(run 46596535498). `/api/features`: `daily=true`, `playStats=false` | [run 46595146801](https://github.com/oyueo-mm/YachtLab/actions/runs/46595146801) |
+| 공개 사이트 검증 | 배포 후 실서비스 검사 통과(252f91a, 2026-12-01 07:30 UTC 전후) | [run 46596535498](https://github.com/oyueo-mm/YachtLab/actions/runs/46596535498) |
 | Worker 배포 방식 | 일반 변경은 자동(D-300~D-307). 신뢰 경계·관리자·지급 코드는 OWNER 승인 수동 배포. 대시보드에서 만든 활성 버전(시크릿 변경) 뒤에는 쓰기 전 바인딩 확인(D-460). 승인 요청은 공개 Pages가 그 커밋을 서비스한 뒤에만(D-461) | D-460 · D-461 · [LESSONS L-13](./LESSONS.md) |
 | 요금제 | Workers Free, 유료 결제 꺼짐 | [INT-1-WORKERS-FREE](../operations/INT-1-WORKERS-FREE.md) |
 
-### 기능 플래그 (`worker/wrangler.toml` `[vars]`, 운영 = main `b0aa68e`)
+### 기능 플래그 (`worker/wrangler.toml` `[vars]`, 운영 = 수동 배포 `252f91a`)
 
 - **켜짐:** `ECONOMY`, `DICE_DRAW`(하루 횟수 제한 없음, #234), `SOCIAL_V2`, `RETENTION`, `GUEST_WALLET`, `OFFLINE_REWARDS`, `ADMIN_WRITES`(`ADMIN_APPROVAL = "single-operator"`), `FEEDBACK_BOARD`, `MAILBOX`, `NOTICES`
-- **꺼짐:** `DAILY`, `DAILY_RANKING`
+- **꺼짐:** `DAILY_RANKING`, `PLAY_STATS` (`DAILY` 비경쟁 모드는 #311로 켜짐, `/api/features`의 `daily=true` 확인)
 - 관리자 지급 정책 `ADMIN_REWARD_POLICY = "AR-2"`(ADMIN-3, #239). 관리자 2단계 인증은 Google 회원 로그인 + 관리자 패스키(D-353), 관리자 화면은 Worker 주소 `/admin/`(D-451)
 - 정책 승인 기록: [`policy-approvals.json`](../operations/policy-approvals.json)
 
