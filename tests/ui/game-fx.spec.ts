@@ -185,7 +185,7 @@ test("2.5D 대체 모드: 같은 의미의 간소화 연출 (족보를 이루는
   await expect(strip.locator(".die-icon")).toHaveCount(4);
   expect(await strip.locator(".die-icon").evaluateAll((n) => n.map((x) => Number(x.getAttribute("aria-label")!.split(" ").at(-1))))).toEqual([1, 2, 3, 4]);
   await expect(page.locator(".score-fx-label")).toContainText("스몰 스트레이트");
-  await expect(page.getByRole("button", { name: "주사위 굴리기" })).toBeDisabled();
+  await expect(page.locator(".roll-button")).toBeDisabled();
   await expect(strip).toHaveCount(0, { timeout: 3000 });
   await expect(page.getByRole("button", { name: "주사위 굴리기" })).toBeEnabled({ timeout: 15000 });
 });
