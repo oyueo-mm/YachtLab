@@ -456,3 +456,20 @@ test("뽑기 결과 쇼케이스는 작은 모바일 화면에서도 고정 헤�
     return (await art.boundingBox())!.y - header;
   }).toBeGreaterThanOrEqual(0);
 });
+
+test("SHOP-FILTER-2: 둘러보기에서 스크롤한 뒤 등급을 골라도 툴바가 화면에서 튀지 않는다", async ({ page }) => {
+  await fixClock(page, BEFORE_SEASONS);
+  for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 640 }]) {
+    await page.setViewportSize(size);
+    await page.goto("about:blank");
+    await page.goto("#shop");
+    await expect(page.getByRole("region", { name: "에디터 추천", exact: true })).toBeVisible();
+    const toolbarTop = () => page.locator(".shop-toolbar").evaluate((e) => Math.round(e.getBoundingClientRect().top));
+    await page.evaluate(() => { const t = document.querySelector(".shop-toolbar")!; window.scrollTo(0, t.getBoundingClientRect().top + scrollY - 70); });
+    const before = await toolbarTop();
+    await pickOption(page, "등급", "신화");
+    await expect(page.locator(".shop-result-summary")).toBeVisible();
+    const after = await toolbarTop();
+    expect(Math.abs(after - before), `${size.width}px 툴바 이동`).toBeLessThanOrEqual(12);
+  }
+});

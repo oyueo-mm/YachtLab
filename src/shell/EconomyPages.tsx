@@ -514,14 +514,22 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   // SHOP-FILTER-2: the rails above the toolbar (promo carousel) disappear when a filter turns the page into a
   // result list; keep the toolbar where the player's eyes are instead of letting the page jump.
   const toolbar = useRef<HTMLDivElement>(null);
-  const toolbarTop = useRef<{ top: number; browsing: boolean } | null>(null);
+  const toolbarTop = useRef<{ top: number; scrollY: number; browsing: boolean } | null>(null);
+  const page = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const el = toolbar.current;
     if (!el) return;
-    const now = el.getBoundingClientRect().top;
     const before = toolbarTop.current;
-    if (before && before.browsing !== browsing && window.scrollY > 0) window.scrollBy(0, now - before.top);
-    toolbarTop.current = { top: el.getBoundingClientRect().top, browsing };
+    if (before && before.browsing !== browsing && before.scrollY > 0) {
+      // The shorter document has already clamped scrollY (often to 0), so aim from the position recorded
+      // before the switch: keep the toolbar at the same viewport offset, padding the page when it is too short.
+      const docTop = el.getBoundingClientRect().top + window.scrollY;
+      const want = Math.max(0, docTop - before.top);
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (want > max && page.current) page.current.style.minHeight = `${page.current.offsetHeight + (want - max)}px`;
+      window.scrollTo(0, want);
+    } else if (before && before.browsing === browsing && page.current?.style.minHeight && !isFiltered(q) && q.category === null) page.current.style.minHeight = "";
+    toolbarTop.current = { top: el.getBoundingClientRect().top, scrollY: window.scrollY, browsing };
   });
   const detailCount = [q.price, q.band, q.collection, q.own].filter((v) => v !== "all").length;
   const appliedCount = detailCount + (q.tier !== "all" ? 1 : 0);
@@ -582,7 +590,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   const activeCollection = q.collection !== "all" ? COLLECTIONS.find((x) => x.id === q.collection) : null;
   if (!active) return null;
   return (
-    <section className="shop-page" role="tabpanel" aria-label="상품">
+    <section className="shop-page" role="tabpanel" aria-label="상품" ref={page}>
       {guestWallet(server) && <GuestWalletNote server={server} go={go} />}
       {!member && <p className="econ-note shop-guest-note">둘러보기와 미리보기는 로그인 없이 할 수 있어요. 구매·뽑기·강화·장착은 로그인 후 이용할 수 있어요.</p>}
       {browsing && (
