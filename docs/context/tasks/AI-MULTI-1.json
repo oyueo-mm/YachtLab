@@ -52,6 +52,11 @@
       "what": "다인전 AI는 DP Expert 유지, AI-MULTI-2 구현 때만 k=3 롤아웃 옵션 포함, 단독 구현 안 함",
       "why": "이득 +0.9~1.0%p(승률 약 3~4% 상대), 평균 점수 −1.8, 은행 2.9MB가 효율 꼭짓점",
       "ref": "docs/context/AI-MULTI-1.md §9"
+    },
+    {
+      "what": "Last-3(k=3)를 향후 사람·AI 혼합 대전 구현 후보로 확정, 제품 적용 판단과 SOTA 연구 가치 분리 기술, 코드·결과 전부 보존",
+      "why": "OWNER 확인 2026-12-01",
+      "ref": "docs/context/AI-MULTI-1.md §10"
     }
   ],
   "approvals": [
@@ -61,13 +66,14 @@
     }
   ],
   "next_steps": [
-    "PR 병합 후 총괄이 AI-MULTI-2/REVIEW-MULTI-1에 연결"
+    "PR #363 병합",
+    "AI-MULTI-2 구현 시 Last-3(PMF ≤3칸 은행 2.9MB) 이식"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-01T13:17:29Z",
+  "updated_at": "2026-12-01T13:37:37Z",
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "claude-sonnet-5-5",
