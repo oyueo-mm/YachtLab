@@ -33,20 +33,24 @@ export function readFiles(dir = DIR) {
 }
 const numeric = (f) => Number(/D-(\d+)/.exec(f)?.[1] ?? Infinity);
 
+/** `D-0700` and `D-700` are the same decision: numeric ids compare without leading zeros. */
+export const canonicalId = (id) => id.replace(/^D-0+(?=\d)/, "D-");
+
 /** Problems in the decision files and across history + files (empty = valid). Pure. */
 export function checkAll(history, files) {
   const problems = [];
   const seen = new Map();
-  for (const h of history) { if (seen.has(h.id)) problems.push(`${HISTORY}:${h.line}: ${h.id} appears twice in the history (also line ${seen.get(h.id)})`); else seen.set(h.id, h.line); }
+  for (const h of history) { const k = canonicalId(h.id); if (seen.has(k)) problems.push(`${HISTORY}:${h.line}: ${h.id} appears twice in the history (also line ${seen.get(k)})`); else seen.set(k, h.line); }
   const names = new Set();
   for (const f of files) {
     if (!f.heading) { problems.push(`${f.file}: the first line must be "## ${f.name}. <decision>"`); continue; }
     if (f.heading[1] !== f.name) problems.push(`${f.file}: file name says ${f.name} but the heading says ${f.heading[1]}`);
     if (!f.heading[2].trim()) problems.push(`${f.file}: the decision text is empty`);
     if (!/\*\*상태:/.test(f.text)) problems.push(`${f.file}: add a "**상태: …**" line (applied, planned, withdrawn)`);
-    if (names.has(f.name)) problems.push(`${f.file}: duplicate file for ${f.name}`);
-    names.add(f.name);
-    if (seen.has(f.name)) problems.push(`${f.file}: ${f.name} is already in ${HISTORY}:${seen.get(f.name)} (pick the next free number in your track's range, POLICIES §3)`);
+    const key = canonicalId(f.name);
+    if (names.has(key)) problems.push(`${f.file}: duplicate file for ${f.name} (same number as another file, leading zeros ignored)`);
+    names.add(key);
+    if (seen.has(key)) problems.push(`${f.file}: ${f.name} is already in ${HISTORY}:${seen.get(key)} (pick the next free number in your track's range, POLICIES §3)`);
   }
   return problems;
 }
