@@ -136,8 +136,8 @@ test("연출 중에는 굴리기·주사위·점수가 잠기고, 연타해도 �
   await roll(page);
   await scoreCategory(page, "small");
   // While the effect plays, nothing can be rolled or scored again.
-  await expect(page.getByRole("button", { name: "주사위 굴리기" })).toBeDisabled();
-  for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "주사위 굴리기" }).click({ force: true, timeout: 500 }).catch(() => undefined);
+  await expect(page.locator(".roll-button")).toBeDisabled();
+  for (let i = 0; i < 4; i++) await page.locator(".roll-button").click({ force: true, timeout: 500 }).catch(() => undefined);
   await page.locator('.scoreboard [data-category="aces"] .score-option').click({ force: true, timeout: 500 }).catch(() => undefined);
   await expect(page.locator(".score-fx-label")).toHaveCount(0, { timeout: 3000 });
   await expect(page.locator('.scoreboard [data-category="small"] .fixed-score').first()).toHaveText("15");
