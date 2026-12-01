@@ -40,6 +40,11 @@ function account() {
       snap.inventory = [...snap.inventory, { id: body.itemId, level: 1, via: body.currency, at: 2 }];
       return ok();
     }
+    if (url.pathname === "/api/me/shop/slot") {
+      snap.slots = { ...snap.slots, [body.kind]: snap.slots[body.kind] + 1 };
+      snap.wallet = { ...snap.wallet, [body.currency]: snap.wallet[body.currency] - (body.expectedPrice ?? 0) };
+      return ok();
+    }
     if (url.pathname === "/api/me/loadout") {
       snap.loadout = body.loadout;
       return ok();
@@ -214,6 +219,26 @@ test("구 Worker의 보드 강화는 준비 중으로 표시하고, 기존 주�
   await expect(dice.getByText(/민트 Lv\.2 강화 완료/)).toBeVisible();
   await expect(dice.getByText(/보유 Lv\.2/)).toBeVisible();
   expect(attempts).toEqual(["dice.mint", "dice.mint"]);
+});
+
+test("인벤토리(INVENTORY-SLOT-1): 이모티콘 탭에서 슬롯을 바로 늘리고, 확인 창이 전후 슬롯 수와 가격을 보여준다", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const acc = await open(page, "inventory");
+  await page.getByRole("tab", { name: /^이모티콘/ }).click();
+  await expect(page.getByText("이모티콘 장착 4/4")).toBeVisible();
+  await expect(page.locator(".slot-change")).toContainText("4 → 5");
+  await page.getByRole("button", { name: "이모티콘 슬롯 코인 구매" }).click();
+  const dialog = page.getByRole("dialog", { name: "슬롯을 늘릴까요?" });
+  await expect(dialog).toContainText("4개 → 5개");
+  await expect(dialog).toContainText("구매 후 잔액");
+  expect(acc.requests.some((r) => r.path === "/api/me/shop/slot")).toBe(false); // nothing sent before confirming
+  await dialog.getByRole("button", { name: "취소" }).click();
+  await page.getByRole("button", { name: "이모티콘 슬롯 코인 구매" }).click();
+  await dialog.getByRole("button", { name: "슬롯 늘리기" }).click();
+  await expect(page.getByText("이모티콘 장착 4/5")).toBeVisible();
+  expect(acc.requests.filter((r) => r.path === "/api/me/shop/slot")).toHaveLength(1);
+  expect(acc.requests.at(-1)).toMatchObject({ path: "/api/me/shop/slot", kind: "emote", currency: "coins", expectedPrice: expect.any(Number), configVersion: "M3i-W30@1" });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test("인벤토리: 장착 미리보기·상품군 탭·기본 이모티콘 4·채팅 6, 순서 변경은 자동 저장 (저장 버튼 없음)", async ({ page }) => {
