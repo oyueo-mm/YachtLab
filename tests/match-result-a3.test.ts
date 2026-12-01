@@ -137,6 +137,11 @@ describe("A3 rewards are shown only from a settled server receipt", () => {
     expect(v.quests.find((q) => q.id === "d.win1")?.done).toBe(true);
     expect(v.grants).toEqual([{ label: "첫 요트", coins: 70, gems: 10, kind: "achievement" }]);
   });
+  it("RESULT-QUEST-1: 서버 receipt의 퀘스트는 이전 → 현재 진행도와 완료 여부를 그대로 담는다(증가분 = 현재 - 이전)", () => {
+    const v = rewardView({ status: "settled", receipt: { before: { coins: 0, gems: 0 }, after: { coins: 5, gems: 0 }, quests: [{ id: "d.play3", previous: 1, progress: 3, done: true }, { id: "unknown", previous: 0, progress: 1, done: false }], grants: [] } }, quest);
+    if (v.kind !== "settled") throw new Error();
+    expect(v.quests).toEqual([{ id: "d.play3", label: "경기 3회 완료", period: "daily", count: 3, previous: 1, progress: 3, done: true }]);
+  });
   it("modes without rewards show nothing; guests see a sign-in note", () => {
     expect(rewardView({ status: "none", reason: "mode" }, quest).kind).toBe("hidden");
     expect(rewardView({ status: "none", reason: "guest" }, quest).kind).toBe("note");
