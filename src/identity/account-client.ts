@@ -91,13 +91,33 @@ export async function api<T>(server: string, path: string, init: { method?: stri
 }
 
 let configCache: Promise<boolean> | null = null;
-/** Is Google sign-in configured on the server? (false on errors — sign-in simply stays hidden). */
-export function signInAvailable(server: string | null): Promise<boolean> {
+/**
+ * Is Google sign-in configured on the server? A definite answer is cached; a failed lookup (network error, a
+ * certificate or DNS hiccup right after a domain change) is retried a few times and then NOT cached, so the next
+ * screen asks again instead of showing "준비 중" until the page is reloaded. `false` when it could not be asked.
+ */
+export function signInAvailable(server: string | null, wait: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))): Promise<boolean> {
   if (!server) return Promise.resolve(false);
-  configCache ??= api<{ google: boolean }>(server, "/api/auth/config")
-    .then((c) => c.google === true)
-    .catch(() => false);
-  return configCache;
+  if (configCache) return configCache;
+  const ask = async (): Promise<boolean | null> => {
+    for (let i = 0; i < 3; i++) {
+      try {
+        return (await api<{ google: boolean }>(server, "/api/auth/config")).google === true;
+      } catch {
+        if (i < 2) await wait(800 * (i + 1));
+      }
+    }
+    return null;
+  };
+  const pending: Promise<boolean> = ask().then((answer) => {
+    if (answer === null) {
+      if (configCache === pending) configCache = null;
+      return false;
+    }
+    return answer;
+  });
+  configCache = pending;
+  return pending;
 }
 
 export async function startSignIn(server: string) {
