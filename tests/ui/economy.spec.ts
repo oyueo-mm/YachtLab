@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { DEFAULT_LOADOUT, publicLook } from "../../src/economy/live/catalog";
-import { BEFORE_SEASONS, fixClock, pickOption } from "./helpers";
+import { BEFORE_SEASONS, fixClock, pickDetail, pickOption } from "./helpers";
 
 /**
  * Shop / inventory / quests / achievements pages. The server is replaced by `page.route` with a small
@@ -131,10 +131,10 @@ test("상점: 가로 상품 목록·상품군 탭·등급/가격 필터·업적 
   await expect(page.locator('[data-item="dice.royal"] .item-card-price .short').first()).toBeVisible(); // not affordable
   await pickOption(page, "등급", "일반");
   await expect(page.locator(".item-card")).toHaveCount(6);
-  await pickOption(page, "가격", "지금 살 수 있는 것");
+  await pickDetail(page, "가격", "지금 살 수 있는 것");
   await expect(page.locator(".item-card")).toHaveCount(6);
   await pickOption(page, "등급", "전체 등급");
-  await pickOption(page, "가격", "모든 가격");
+  await pickDetail(page, "가격", "모든 가격");
   await page.getByRole("tab", { name: /^칭호/ }).click();
   await expect(page.locator('[data-item="title.300"]')).toContainText("업적 보상");
   await page.getByRole("tab", { name: /^주사위/ }).click();
@@ -239,6 +239,22 @@ test("인벤토리(INVENTORY-SLOT-1): 이모티콘 탭에서 슬롯을 바로 �
   expect(acc.requests.filter((r) => r.path === "/api/me/shop/slot")).toHaveLength(1);
   expect(acc.requests.at(-1)).toMatchObject({ path: "/api/me/shop/slot", kind: "emote", currency: "coins", expectedPrice: expect.any(Number), configVersion: "M3i-W30@1" });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("인벤토리: 장착 이모티콘 순서를 끌어서(키보드 포함) 바꾸면 자동 저장된다", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "키보드 조작");
+  const acc = await open(page, "inventory");
+  await page.getByRole("tab", { name: /^이모티콘/ }).click();
+  const order = page.getByRole("list", { name: "이모티콘 순서" });
+  const grip = order.locator("li").nth(1).getByRole("button", { name: /순서 끌어서 바꾸기/ });
+  await grip.focus();
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(200);
+  await page.keyboard.press("ArrowLeft");
+  await page.waitForTimeout(300);
+  await page.keyboard.press("Space");
+  await expect(page.locator(".loadout-save")).toContainText("저장됨");
+  expect(acc.requests.at(-1)).toMatchObject({ path: "/api/me/loadout", loadout: { emotes: ["emote.party", "emote.smile", "emote.clap", "emote.thumbs_up"] } });
 });
 
 test("인벤토리: 장착 미리보기·상품군 탭·기본 이모티콘 4·채팅 6, 순서 변경은 자동 저장 (저장 버튼 없음)", async ({ page }) => {

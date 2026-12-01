@@ -33,7 +33,8 @@ function sql(): EconSql {
     },
   };
 }
-const store = (env: { ADS_MODE?: string; PAY_MODE?: string } = { ADS_MODE: "mock", PAY_MODE: "mock" }, policy = "AD-LITE") => {
+const LOCAL = "http://127.0.0.1:5173/";
+const store = (env: { ADS_MODE?: string; PAY_MODE?: string; APP_URL?: string } = { ADS_MODE: "mock", PAY_MODE: "mock", APP_URL: LOCAL }, policy = "AD-LITE") => {
   const s = new MonetizationStore(sql(), monetizationFlags(env), { policy, skus: MOCK_SKUS });
   s.init();
   return s;
@@ -48,7 +49,13 @@ describe("flags", () => {
   it("everything is off unless the exact word mock is set", () => {
     expect(monetizationFlags({})).toEqual({ ads: "off", pay: "off" });
     expect(monetizationFlags({ ADS_MODE: "on", PAY_MODE: "live" })).toEqual({ ads: "off", pay: "off" });
-    expect(monetizationFlags({ ADS_MODE: "mock", PAY_MODE: "mock" })).toEqual({ ads: "mock", pay: "mock" });
+    expect(monetizationFlags({ ADS_MODE: "mock", PAY_MODE: "mock", APP_URL: LOCAL })).toEqual({ ads: "mock", pay: "mock" });
+  });
+  it("mock never runs on a deployed Worker: it needs a loopback APP_URL", () => {
+    for (const APP_URL of ["https://oyueo-mm.github.io/YachtLab/", "https://yachtdicelab.app/", "", undefined, "not a url"]) {
+      expect(monetizationFlags({ ADS_MODE: "mock", PAY_MODE: "mock", APP_URL })).toEqual({ ads: "off", pay: "off" });
+    }
+    expect(monetizationFlags({ ADS_MODE: "mock", APP_URL: "http://localhost:5173" }).ads).toBe("mock");
   });
   it("off answers ADS_OFF / PAY_OFF on every method and writes nothing", () => {
     const s = store({});
@@ -56,7 +63,7 @@ describe("flags", () => {
     expect(s.adComplete(U, "x", "y", T0, () => { throw new Error("credited"); })).toMatchObject({ code: "ADS_OFF" });
     expect(s.adStatus(U, T0)).toMatchObject({ code: "ADS_OFF" });
     expect(s.orderCreate(U, MOCK_SKUS[0].id, "req-00000001", T0, { member: true, adultVerified: true })).toMatchObject({ code: "PAY_OFF" });
-    expect(s.orderPaid("o", "r", T0)).toMatchObject({ code: "PAY_OFF" });
+    expect(s.orderPaid("o", "r", 1, T0)).toMatchObject({ code: "PAY_OFF" });
     expect(s.orderRefund("o", T0)).toMatchObject({ code: "PAY_OFF" });
     expect(s.adIssuance(T0)).toEqual({ today: 0, total: 0, views: 0 });
   });
@@ -73,7 +80,7 @@ describe("mock rewarded ads", () => {
     const b = s.adComplete(U, st.session.sessionId, receipt, T0 + 21_000, (c) => credits.push(c));
     expect(a).toEqual({ ok: true, duplicate: false, coins: AD_POLICY_CANDIDATES["AD-LITE"].coinsPerView });
     expect(b).toEqual({ ok: true, duplicate: true, coins: a.ok ? a.coins : 0 });
-    expect(credits).toEqual([{ eventId: `ad:${st.session.sessionId}`, coins: 5, label: "보상형 광고(모의)" }]);
+    expect(credits).toEqual([{ funding: "ad", kind: "ad", eventId: `ad:${st.session.sessionId}`, coins: 5, label: "보상형 광고(모의)" }]);
   });
   it("members only, known placements only", () => {
     const s = store();
@@ -156,9 +163,9 @@ describe("mock cosmetic orders", () => {
     if (!o.ok) throw new Error(o.code);
     expect(o.duplicate).toBe(false);
     expect(o.order).toMatchObject({ status: "created", priceKrw: sku.priceKrw });
-    const p = s.orderPaid(o.order.orderId, mockPaymentReceipt(o.order.orderId), T0 + 1000);
+    const p = s.orderPaid(o.order.orderId, mockPaymentReceipt(o.order.orderId), sku.priceKrw, T0 + 1000);
     expect(p).toMatchObject({ ok: true, duplicate: false, items: [...sku.items] });
-    const again = s.orderPaid(o.order.orderId, mockPaymentReceipt(o.order.orderId), T0 + 2000);
+    const again = s.orderPaid(o.order.orderId, mockPaymentReceipt(o.order.orderId), sku.priceKrw, T0 + 2000);
     expect(again).toMatchObject({ ok: true, duplicate: true });
     expect([...s.ownedItems(U)].sort()).toEqual([...sku.items].sort());
     expect(s.ownedItems(V).size).toBe(0);
@@ -181,27 +188,63 @@ describe("mock cosmetic orders", () => {
     const s = store();
     const o = s.orderCreate(U, sku.id, "req-00000001", T0, adult);
     if (!o.ok) throw new Error(o.code);
-    expect(s.orderPaid(o.order.orderId, "forged", T0)).toMatchObject({ code: "BAD_RECEIPT" });
-    expect(s.orderPaid("ord_none", mockPaymentReceipt("ord_none"), T0)).toMatchObject({ code: "NO_ORDER" });
+    expect(s.orderPaid(o.order.orderId, "forged", sku.priceKrw, T0)).toMatchObject({ code: "BAD_RECEIPT" });
+    expect(s.orderPaid("ord_none", mockPaymentReceipt("ord_none"), 1, T0)).toMatchObject({ code: "NO_ORDER" });
     expect(s.ownedItems(U).size).toBe(0);
   });
   it("a refund takes the items back and a refunded order cannot be paid again", () => {
     const s = store();
     const o = s.orderCreate(U, sku.id, "req-00000001", T0, adult);
     if (!o.ok) throw new Error(o.code);
-    s.orderPaid(o.order.orderId, mockPaymentReceipt(o.order.orderId), T0);
+    s.orderPaid(o.order.orderId, mockPaymentReceipt(o.order.orderId), sku.priceKrw, T0);
     expect(s.orderRefund(o.order.orderId, T0 + 1000)).toMatchObject({ ok: true, duplicate: false, revoked: [...sku.items] });
     expect(s.ownedItems(U).size).toBe(0);
     expect(s.orderRefund(o.order.orderId, T0 + 2000)).toMatchObject({ ok: true, duplicate: true });
-    expect(s.orderPaid(o.order.orderId, mockPaymentReceipt(o.order.orderId), T0 + 3000)).toMatchObject({ code: "REFUNDED" });
+    expect(s.orderPaid(o.order.orderId, mockPaymentReceipt(o.order.orderId), sku.priceKrw, T0 + 3000)).toMatchObject({ code: "REFUNDED" });
     // after a refund the account can buy it again with a new request
     expect(s.orderCreate(U, sku.id, "req-00000002", T0 + 4000, adult)).toMatchObject({ ok: true });
+  });
+  it("a payment with the wrong amount grants nothing", () => {
+    const s = store();
+    const o = s.orderCreate(U, sku.id, "req-00000001", T0, adult);
+    if (!o.ok) throw new Error(o.code);
+    expect(s.orderPaid(o.order.orderId, mockPaymentReceipt(o.order.orderId), 1, T0)).toMatchObject({ code: "AMOUNT_MISMATCH" });
+    expect(s.orderPaid(o.order.orderId, mockPaymentReceipt(o.order.orderId), String(sku.priceKrw), T0)).toMatchObject({ code: "AMOUNT_MISMATCH" });
+    expect(s.ownedItems(U).size).toBe(0);
+    expect(s.orderPaid(o.order.orderId, mockPaymentReceipt(o.order.orderId), sku.priceKrw, T0)).toMatchObject({ ok: true });
+  });
+  it("a second checkout of the same product is blocked while one is open", () => {
+    const s = store();
+    expect(s.orderCreate(U, sku.id, "req-00000001", T0, adult)).toMatchObject({ ok: true });
+    expect(s.orderCreate(U, sku.id, "req-00000002", T0 + 1, adult)).toMatchObject({ code: "ORDER_PENDING" });
+    expect(s.orderCreate(V, sku.id, "req-00000003", T0 + 1, adult)).toMatchObject({ ok: true });
+  });
+  it("a late duplicate payment is marked for refund and never grants twice", () => {
+    const s = store();
+    const a = s.orderCreate(U, sku.id, "req-00000001", T0, adult);
+    if (!a.ok) throw new Error(a.code);
+    s.orderPaid(a.order.orderId, mockPaymentReceipt(a.order.orderId), sku.priceKrw, T0);
+    // an order row that slipped past ORDER_PENDING (e.g. created before the first was paid, by an older build)
+    const db = (s as unknown as { sql: EconSql }).sql;
+    db.exec("INSERT INTO orders (order_id, request_id, user_id, sku, price_krw, status, created_at, updated_at, provider) VALUES ('ord_dup', 'req-dup00001', ?, ?, ?, 'created', ?, ?, 'mock')", U, sku.id, sku.priceKrw, T0, T0);
+    expect(s.orderPaid("ord_dup", mockPaymentReceipt("ord_dup"), sku.priceKrw, T0 + 5)).toMatchObject({ code: "DUPLICATE_PAID" });
+    expect(s.orderPaid("ord_dup", mockPaymentReceipt("ord_dup"), sku.priceKrw, T0 + 6)).toMatchObject({ code: "NEEDS_REFUND" });
+    expect([...s.ownedItems(U)].sort()).toEqual([...sku.items].sort());
+    // refunding the duplicate leaves the original purchase intact
+    expect(s.orderRefund("ord_dup", T0 + 7)).toMatchObject({ ok: true, revoked: [] });
+    expect([...s.ownedItems(U)].sort()).toEqual([...sku.items].sort());
+  });
+  it("the database itself allows one active entitlement per account and item", () => {
+    const s = store();
+    const db = (s as unknown as { sql: EconSql }).sql;
+    db.exec("INSERT INTO entitlements (order_id, item_id, user_id, granted_at) VALUES ('o1', 'mock.dice.aurora', ?, 1)", U);
+    expect(() => db.exec("INSERT INTO entitlements (order_id, item_id, user_id, granted_at) VALUES ('o2', 'mock.dice.aurora', ?, 2)", U)).toThrow();
   });
   it("does not sell what the account already owns", () => {
     const s = store();
     const o = s.orderCreate(U, sku.id, "req-00000001", T0, adult);
     if (!o.ok) throw new Error(o.code);
-    s.orderPaid(o.order.orderId, mockPaymentReceipt(o.order.orderId), T0);
+    s.orderPaid(o.order.orderId, mockPaymentReceipt(o.order.orderId), sku.priceKrw, T0);
     expect(s.orderCreate(U, sku.id, "req-00000002", T0 + 1, adult)).toMatchObject({ code: "ALREADY_OWNED" });
   });
 });
@@ -218,6 +261,10 @@ describe("product list rules (D-681)", () => {
     expect(validateSkus([MOCK_SKUS[0], MOCK_SKUS[0]])).toHaveLength(1);
     const pooled = ITEMS.find((i) => (i.acquisition === "coins" || i.acquisition === "either") && !i.drawExcluded && !i.retired)!;
     expect(drawPoolConflicts([{ id: "x", items: [pooled.id], priceKrw: 1000, mock: true }], ITEMS)).toEqual([pooled.id]);
+  });
+  it("the constructor refuses a product whose item is in the coin draw pool", () => {
+    const pooled = ITEMS.find((i) => (i.acquisition === "coins" || i.acquisition === "either") && !i.drawExcluded && !i.retired)!;
+    expect(() => new MonetizationStore(sql(), monetizationFlags({}), { skus: [{ id: "x", items: [pooled.id], priceKrw: 1000, mock: true }] })).toThrow(/draw pool/);
   });
   it("the constructor refuses an invalid product list", () => {
     expect(() => new MonetizationStore(sql(), monetizationFlags({}), { skus: [{ id: "a", items: [], priceKrw: 1, mock: true }] })).toThrow();
