@@ -41,8 +41,10 @@ for (const [W, H] of [[320, 568], [375, 667], [360, 740], [390, 844], [430, 932]
         const box = (s: string) => document.querySelector(s)?.getBoundingClientRect();
         return { tray: Math.round(box(".game-board .physical-dice")?.height ?? 0), canvas: Math.round(box(".game-board canvas")?.height ?? 0), rollBottom: Math.round(box(".roll-button")?.bottom ?? 9999), sw: document.documentElement.scrollWidth, vw: innerWidth };
       });
-      expect(m.canvas, "3D 테이블(canvas)").toBeGreaterThanOrEqual(72);
-      expect(m.tray).toBeGreaterThanOrEqual(72);
+      // up to 800 px tall phones the roll area is compact (48 px button, 46 px picks): the tray keeps ≥ 90 px there
+      const min = H <= 800 ? 90 : 72;
+      expect(m.canvas, "3D 테이블(canvas)").toBeGreaterThanOrEqual(min);
+      expect(m.tray).toBeGreaterThanOrEqual(min);
       expect(m.rollBottom).toBeLessThanOrEqual(H);
       expect(m.sw).toBeLessThanOrEqual(m.vw);
     } finally {
