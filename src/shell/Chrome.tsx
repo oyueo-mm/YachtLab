@@ -1,3 +1,4 @@
+import { localeTag } from "../i18n/locale";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useCountUp } from "../feedback/feedback";
 import { Backpack, Coins, Dices, Gem, Globe, History, ListChecks, LogIn, LogOut, Maximize, Menu, Minimize, Settings, Store, UserRound, UsersRound, X } from "lucide-react";
@@ -367,7 +368,7 @@ export function TopBar({ route, server, profile, navigate, openSettings }: {
   const info = routes[route];
   const wallet = profile.snapshot?.wallet;
   const shopLinks = [{ route: "shop", title: "상점", Icon: Store }, { route: "inventory", title: "인벤토리", Icon: Backpack }] as const;
-  const compactBalance = new Intl.NumberFormat("ko-KR", { notation: "compact", maximumFractionDigits: 1 });
+  const compactBalance = new Intl.NumberFormat(localeTag(), { notation: "compact", maximumFractionDigits: 1 });
   const [friendsOpen, setFriendsOpen] = useState(false);
   const [walletOpen, setWalletOpen] = useState(false);
   useEffect(() => { setFriendsOpen(false); setWalletOpen(false); }, [route]);

@@ -1,3 +1,4 @@
+import { localeTag } from "../i18n/locale";
 import { useCallback, useEffect, useState } from "react";
 import { api, AccountError, session, signInAvailable, startSignIn } from "../identity/account-client";
 import "./engagement.css";
@@ -15,7 +16,7 @@ const CATEGORY = { feature: "신규 기능 제안", uiux: "UI/UX 개선", bug: "
 const STATUS = { received: "접수", reviewing: "검토 중", adopted: "채택", in_progress: "개발 중", done: "반영 완료", on_hold: "보류", declined: "미채택" } as const;
 type Cat = keyof typeof CATEGORY;
 type Suggestion = { id: string; category: Cat; title: string; body?: string; status: keyof typeof STATUS; votes: number; voted?: boolean; mine?: boolean; author: string; private: boolean; createdAt: number; answer: string | null; answeredAt: number | null; credit?: boolean; repro?: Repro };
-const date = (t: number | null) => (t ? new Date(t).toLocaleDateString("ko-KR") : "");
+const date = (t: number | null) => (t ? new Date(t).toLocaleDateString(localeTag()) : "");
 
 function useSignIn(server: string | null) {
   const [can, setCan] = useState(false);

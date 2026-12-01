@@ -1552,7 +1552,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
           settlement.retention = paid;
         }
       }
-      return receipt.quests.length || receipt.grants.length || receipt.limit ? receipt : undefined;
+      return receipt.quests.length || receipt.grants.length || receipt.achievements?.length || receipt.limit ? receipt : undefined;
     }));
     const result = settlement.current;
     if (result) {
@@ -2300,7 +2300,12 @@ export default {
       return id ? json(201, { id, ttlMs: MOVE_TTL_MS }, allowed) : fail(503, "MOVE_BUSY", "지금은 데이터를 옮길 수 없어요. 잠시 후 다시 시도해 주세요.", allowed);
     }
     if (url.pathname === "/healthz") return json(200, { ok: true, ...(env.TEST_INSTANCE ? { instance: env.TEST_INSTANCE } : {}) }, allowed);
-    if (url.pathname === "/usage" && request.method === "GET") return json(200, await directory.usage(), allowed);
+    // SECURITY-2 P-2: the public operations probe shows only today's room count and the live room count (ops-status,
+    // post-release live check). Limits, the server-AI budget and the capacity are in the admin metrics, not here.
+    if (url.pathname === "/usage" && request.method === "GET") {
+      const { roomsToday, liveRooms } = await directory.usage();
+      return json(200, { roomsToday, liveRooms }, allowed);
+    }
     const roomStub = (code: string) => env.ROOMS.get(env.ROOMS.idFromName(code));
     /** SEC-1 2차 SOC-3 / RA-SO-1: a block (either direction) between this account and any account in the room. Errors = blocked. */
     const blockedInRoom = async (code: string, userId: string) => {

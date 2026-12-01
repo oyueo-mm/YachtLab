@@ -1,0 +1,77 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "SECURITY-2",
+  "goal": "출시 전 종합 보안 감사의 사전 범위 설계: 위협 모델·영역별 점검 항목·감사 단계와 동결 게이트 정리(최종 감사 대상은 주요 기능 통합 뒤 확정)",
+  "cycle": "MASTER-ROADMAP",
+  "track": "SECURITY",
+  "status": "review",
+  "thread": "Scope the pre-launch security audit",
+  "branch": "claude/project-thread-ty208h",
+  "prs": [],
+  "head": null,
+  "last_success_step": "docs/security/AUDIT-PLAN.md 작성(S0 범위 설계), 비공개 사전 메모는 프로젝트 비공개 폴더에 저장",
+  "tests": [
+    {
+      "name": "node scripts/context/task-state.mjs check",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "S2 동결 게이트 충족 시 최종 감사 대상 SHA·범위 확정(총괄 판단): DOMAIN-2 컷오버, ECON-MULTI·BAL-HYBRID, 수익화 포함 여부, APP-1·LANG-1 채택 여부, LEGAL_RELEASED, 다인전 서버 경로, LOAD-1 결과",
+    "S3 영역별 감사 실행(격리 환경만), S4 수정·재검증, S5 잔여 위험 일괄 승인 요청",
+    "감사 착수 때 OWNER 읽기 전용 확인 묶음 1회 요청(Cloudflare·GitHub·운영자 계정 설정)"
+  ],
+  "decisions": [
+    {
+      "what": "전면 재감사 대신 변경분·신규 공격면 중심으로 계획하고, 기존 SEC-1·ADMIN 검증 자산은 대상 SHA가 같을 때만 재사용",
+      "why": "지침 §10(토큰 효율)·§4(변경 범위 집중 검증)"
+    },
+    {
+      "what": "광고·결제는 도입 전 게이트(TM-MONEY)로만 정의하고 실제 활성화는 감사로 대체하지 않음",
+      "why": "MASTER-ROADMAP 승인 열(광고·결제 활성화는 OWNER 승인)"
+    },
+    {
+      "what": "감사 중 발견한 미수정 취약점의 상세는 저장소 밖 비공개 폴더로만 전달",
+      "why": "D-098"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "범위 설계 문서 작성(코드·운영 변경 없음)",
+      "state": "not_needed"
+    },
+    {
+      "item": "위험 수용·외부 침투 시험 등 비용·수용 항목",
+      "state": "pending"
+    }
+  ],
+  "next_steps": [
+    "PR 검토·병합 후 MASTER-ROADMAP SECURITY-2 행 상태를 범위 설계 완료로 갱신",
+    "동결 게이트 항목이 충족되면 총괄이 최종 감사 스레드를 생성(권장: 인증·관리자·경제·결제는 Opus High, 나머지 Sonnet Medium)"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-01T13:04:06Z",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "rationale": "범위 설계·문서 작성(코드 변경 없음). 실행 모델은 get_session으로 미확인이라 세션 설정값을 적음",
+    "verified": "unverifiable"
+  },
+  "wait": {
+    "kind": "dependency",
+    "detail": "S2 동결 게이트(주요 기능 통합) 대기",
+    "since": "2026-12-01T13:04:06Z",
+    "on": [
+      "DOMAIN-2",
+      "ECON-MULTI",
+      "LOAD-1",
+      "APP-1",
+      "LANG-1"
+    ]
+  }
+}
