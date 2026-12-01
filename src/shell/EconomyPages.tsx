@@ -14,7 +14,9 @@ import { INVENTORY_STEPS } from "../ui/feature-guides";
 import { DUPLICATE_COINS_BY_TIER } from "../economy/live/draw";
 import { shopDrawCost, shopPrice, shopSlotPrice, shopSlotRange, shopUpgradeCost } from "../economy/live/price-sheet";
 import { ACHIEVEMENTS, ECONOMY, SLOTS, TIERS, type TierId } from "../economy/live/config";
-import { CATEGORIES, DEFAULT_LOADOUT, ITEMS, SINGLE_SLOTS, itemById, lookAt, publicLook, sellableOn, upgradeSupportedOn, type ItemCategory, type ItemDef, type Loadout } from "../economy/live/catalog";
+import { QUICK_DEFAULT, normalizeQuick } from "../social/quick";
+import { t } from "../i18n";
+import { CATEGORIES, DEFAULT_LOADOUT, ITEMS, SINGLE_SLOTS, itemById, lookAt, publicLook, sellableOn, slotPool, upgradeSupportedOn, type ItemCategory, type ItemDef, type Loadout } from "../economy/live/catalog";
 import { createAutosaver, type Autosaver, type AutosaveStatus } from "./shop/loadout-autosave";
 import { cue } from "../feedback/feedback";
 import { EconomyError, buy, buySlot, claimStarter, economy, guestWallet, saveLoadout, setGuestWallet, signedIn, upgrade, walletReady, type Snapshot } from "../identity/economy-client";
@@ -948,21 +950,22 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
     change((d) => {
       if (!snap) return d;
       if (i.category === "emote" || i.category === "chat") {
+        // QUICK-CHAT-1: emotes and lines share ONE pool of slots and one order (see src/social/quick.ts).
         const key = listKey(i.category);
-        const cap = snap.slots[i.category];
-        const list = d[key];
-        if (list.includes(i.id)) return list.length > 1 ? { ...d, [key]: list.filter((x) => x !== i.id) } : d;
-        return list.length < cap ? { ...d, [key]: [...list, i.id] } : d;
+        const order = normalizeQuick(d.quick, d.emotes, d.chats);
+        if (d[key].includes(i.id)) return order.length > 1 ? { ...d, [key]: d[key].filter((x) => x !== i.id), quick: order.filter((x) => x !== i.id) } : d;
+        return order.length < slotPool(snap.slots) ? { ...d, [key]: [...d[key], i.id], quick: [...order, i.id] } : d;
       }
       const slot = i.category as (typeof SINGLE_SLOTS)[number];
       // a single slot cannot be empty: unequipping returns it to the free default item
       if (d[slot] === i.id) return { ...d, [slot]: DEFAULT_LOADOUT[slot] };
       return { ...d, [slot]: i.id };
     });
-  const reorder = (key: "emotes" | "chats", from: number, to: number) =>
+  const reorder = (from: number, to: number) =>
     change((d) => {
-      if (from === to || to < 0 || to >= d[key].length) return d;
-      return { ...d, [key]: arrayMove([...d[key]], from, to) };
+      const order = normalizeQuick(d.quick, d.emotes, d.chats);
+      if (from === to || to < 0 || to >= order.length) return d;
+      return { ...d, quick: arrayMove([...order], from, to) };
     });
   const shownLevel = (i: ItemDef) => (draft?.levels[i.id] ?? owned.get(i.id) ?? 1);
   const listKind = cat === "emote" || cat === "chat" ? cat : null;
@@ -1054,7 +1057,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                   {(["emote", "chat"] as const).map((kind) => (
                     <li key={kind}>
                       <button type="button" className={"loadout-slot" + (cat === kind ? " active" : "")} onClick={() => focusCategory(kind)} aria-label={`${kind === "emote" ? "이모티콘" : "채팅"} ${draft[listKey(kind)].length}개 — 바꾸기`}>
-                        <span className="loadout-slot-count">{draft[listKey(kind)].length}/{snap.slots[kind]}</span>
+                        <span className="loadout-slot-count">{draft[listKey(kind)].length}</span>
                         <span><small>{kind === "emote" ? "이모티콘" : "채팅"}</small><b>{kind === "emote" ? draft.emotes.map((id) => itemById(id)?.look.text).join(" ") : `${draft.chats.length}개 문구`}</b></span>
                       </button>
                     </li>
@@ -1089,18 +1092,22 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                     <Select label="정렬" value={sort} onChange={setSort} options={[{ value: "recent" as InvSort, label: "최근 획득순" }, { value: "tier-desc" as InvSort, label: "등급 높은순" }, { value: "level" as InvSort, label: "강화 단계순" }, { value: "name" as InvSort, label: "이름순" }]} />
                   </div>
                 </div>
-                {listKind && (
-                  <div className="inv-order-box">
-                    <strong>
-                      {listKind === "emote" ? "이모티콘" : "채팅"} 장착 {draft[listKey(listKind)].length}/{snap.slots[listKind]}
-                    </strong>
-                    <InvOrder label={`${listKind === "emote" ? "이모티콘" : "채팅"} 순서`}
-                      entries={draft[listKey(listKind)].map((id) => ({ id, text: itemById(id)?.look.text ?? "", name: itemById(id)?.name ?? "항목" }))}
-                      onReorder={(from, to) => reorder(listKey(listKind), from, to)} />
-                    <SlotExpander kind={listKind} have={snap.slots[listKind]} wallet={snap.wallet} ready busy={busy} confirm
-                      onBuy={(currency, price) => void act(() => buySlot(server!, listKind, currency, { expectedPrice: price, configVersion: snap.config }), `${listKind === "emote" ? "이모티콘" : "채팅"} 슬롯을 늘렸어요`).then((r) => r && setSaved(r))} />
-                  </div>
-                )}
+                {listKind && (() => {
+                  const order = normalizeQuick(draft.quick, draft.emotes, draft.chats);
+                  const pool = slotPool(snap.slots);
+                  return (
+                    <div className="inv-order-box">
+                      <strong>{t("inv.quick.title")} · {t("inv.quick.count", { n: order.length, max: pool })}</strong>
+                      <small className="inv-order-hint">{t("inv.quick.hint", { n: QUICK_DEFAULT })} {order.length >= pool && t("inv.quick.full")}</small>
+                      <InvOrder label={t("inv.quick.title")} barCount={QUICK_DEFAULT} barLabel={t("inv.quick.bar", { n: QUICK_DEFAULT })} restLabel={t("inv.quick.rest")}
+                        entries={order.map((id) => ({ id, text: itemById(id)?.look.text ?? "", name: itemById(id)?.name ?? "항목", kind: itemById(id)?.category === "emote" ? "emote" as const : "chat" as const }))}
+                        onReorder={reorder} />
+                      <small className="inv-order-hint">{t("inv.quick.pool")}</small>
+                      <SlotExpander kind={listKind} have={snap.slots[listKind]} wallet={snap.wallet} ready busy={busy} confirm
+                        onBuy={(currency, price) => void act(() => buySlot(server!, listKind, currency, { expectedPrice: price, configVersion: snap.config }), `${listKind === "emote" ? "이모티콘" : "채팅"} 슬롯을 늘렸어요`).then((r) => r && setSaved(r))} />
+                    </div>
+                  );
+                })()}
                 {shown.length === 0 ? <p className="econ-note shop-empty">{text || view !== "all" ? "조건에 맞는 보유 상품이 없어요." : "이 상품군에는 아직 가진 상품이 없어요."} <button type="button" className="text-button" onClick={() => go("shop")}>상점에서 찾아보기</button></p> : (
                   <ul className="item-grid" aria-label="보유 아이템">
                     {shown.map((i) => {

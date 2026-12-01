@@ -1,0 +1,67 @@
+/*
+ * SOCIAL-UX-3: unified quick bar + "더보기" popup. Own selectors only (the old .dock-* rules no longer apply);
+ * the bar is its own row under the board (`.quick-row`, never over the roll button, quick score picks or dice) and
+ * the popup opens upward over the board without moving it.
+ */
+.quick-dock { position: relative; container-type: inline-size; container-name: quick; width: 100%; }
+.quick-bar { display: grid; gap: 4px; grid-template-columns: repeat(3, minmax(0, 1fr)) 46px; grid-auto-rows: 36px; }
+.quick-bar .quick-more { grid-column: 4; grid-row: 1 / span 2; }
+.quick-cell, .quick-more {
+  min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0 4px;
+  border: 1px solid rgb(255 255 255 / 16%); border-radius: 12px; background: rgb(32 32 34 / 88%); color: #f2f2f2;
+  font: inherit; font-size: 13px; font-weight: 600; line-height: 1.15; cursor: pointer; touch-action: manipulation;
+  backdrop-filter: blur(4px);
+}
+.quick-cell:hover:enabled, .quick-more:hover:enabled { background: rgb(60 60 64 / 92%); }
+.quick-cell:active:enabled, .quick-more:active:enabled { transform: scale(0.97); }
+.quick-cell:disabled, .quick-more:disabled { opacity: 0.5; cursor: default; }
+.quick-cell:focus-visible, .quick-more:focus-visible { outline: 2px solid #ffb45c; outline-offset: 1px; }
+.quick-glyph { font-size: 22px; line-height: 1; }
+.quick-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
+.quick-more { position: relative; flex-direction: column; gap: 1px; font-size: 11px; }
+.quick-more-count { position: absolute; top: -5px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #d93a3a; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.quick-state { position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); width: max-content; max-width: 100%; margin: 0 auto; padding: 3px 10px; border-radius: 8px; background: rgb(20 20 20 / 92%); color: #d8d8d8; font-size: 12px; text-align: center; pointer-events: none; }
+.quick-state.error { color: #ff9c9c; }
+.quick-popup { position: absolute; z-index: 20; left: 0; right: 0; bottom: calc(100% + 6px); max-height: min(46dvh, 300px); overflow-y: auto; overscroll-behavior: contain; padding: 8px; border: 1px solid rgb(255 255 255 / 16%); border-radius: 14px; background: rgb(28 28 30 / 97%); color: #f2f2f2; box-shadow: 0 10px 30px rgb(0 0 0 / 45%); }
+.quick-popup-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 13px; }
+.quick-popup-head .icon-button { color: #eee; }
+.quick-popup-grid { display: grid; gap: 4px; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 40px; }
+.quick-popup-empty { margin: 4px 0 8px; font-size: 13px; color: #c8c8c8; }
+.quick-popup-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 8px; font-size: 12px; color: #c8c8c8; }
+.quick-popup-foot .text-button { color: #ddd; }
+.quick-popup .chat-history { margin: 6px 0 0; padding-left: 18px; max-height: 120px; overflow: auto; font-size: 12px; }
+.quick-popup .social-hide { display: inline-flex; align-items: center; gap: 6px; color: inherit; }
+
+/* wide board (PC, tablet, landscape): one row, six slots + 더보기 */
+@container quick (min-width: 480px) {
+  .quick-bar { grid-template-columns: repeat(6, minmax(0, 1fr)) 64px; grid-auto-rows: 42px; }
+  .quick-bar .quick-more { grid-column: auto; grid-row: auto; flex-direction: row; gap: 4px; font-size: 12px; }
+  .quick-popup-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+/* Where the bar lives: its own row under the board (never over the roll button, quick score picks or dice). */
+.quick-row { position: relative; z-index: 9; width: 100%; max-width: 620px; margin: 8px auto 0; padding: 0; border: 0; background: transparent; }
+.quick-row > .quick-dock { pointer-events: auto; }
+/* While the popup is open it sits above the match-start intro card (z 12) */
+.quick-row:has(.quick-popup) { z-index: 14; }
+
+/* Short phones and landscape phones (data-compact, QUICK_COMPACT in quick.ts): a single row of 4 slots + 더보기,
+   so the bar stays below the roll button. The other two slots move to the popup (never lost). */
+.quick-dock[data-compact] .quick-bar { grid-template-columns: repeat(4, minmax(0, 1fr)) 52px; grid-auto-rows: 38px; }
+.quick-dock[data-compact] .quick-bar .quick-more { grid-column: auto; grid-row: auto; }
+
+/* Inventory: the one mixed order (first six = in-match bar) */
+.inv-order li.in-bar { outline: 2px solid var(--orange, #f08a24); outline-offset: -2px; border-radius: 10px; }
+.inv-order li.in-rest { opacity: 0.85; }
+.inv-order-legend { display: flex; gap: 12px; margin: 4px 0 0; font-size: 12px; color: var(--muted, #666); }
+.inv-order-legend .legend-bar::before, .inv-order-legend .legend-rest::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 4px; border-radius: 3px; vertical-align: -1px; }
+.inv-order-legend .legend-bar::before { border: 2px solid var(--orange, #f08a24); }
+.inv-order-legend .legend-rest::before { border: 1px solid #aaa; }
+.inv-order-hint { display: block; margin: 2px 0; color: var(--muted, #666); }
+
+/* Reactions drawn over the board never take taps from dice, roll button or score buttons. */
+.anchored-feed, .anchored-feed * { pointer-events: none; }
+
+/* Preview page stage: room for the popup that opens upward */
+.cosm-lab .stage[data-testid="dock-stage"] { min-height: 380px; align-content: end; overflow: visible; }
+.cosm-lab .stage[data-testid="dock-stage"] .table-feed { position: absolute; top: 14px; left: 14px; right: 14px; width: auto; }

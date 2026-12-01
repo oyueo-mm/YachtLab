@@ -915,7 +915,6 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
               onProfile={watching ? undefined : setProfileOf}
             />
             {banner && <div className="board-banner">{banner}</div>}
-            {!watching && <div className="table-chat board-dock">{dock}</div>}
             <div className="board-top">
               <span className="turn-indicator">
                 <i />
@@ -986,6 +985,8 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
               </MatchResultPanel>
             )}
           </section>
+          {/* SOCIAL-UX-3: the quick bar is its own row under the board, so it can never cover the roll button, the quick score picks or the dice. */}
+          {!watching && <div className="table-chat quick-row">{dock}</div>}
           <MobileScoreButton onClick={() => setMobileScoreOpen(true)} rolls={rolling ? 0 : rolls} canScore={can} yacht={yachtReady} />
           {mobileScoreOpen && (
             <MobileScoreSheet onClose={() => setMobileScoreOpen(false)}>

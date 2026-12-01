@@ -2,6 +2,7 @@ import { returningVisitorState } from "./visitor";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { startLocalWorker, type LocalWorker } from "../helpers/wrangler";
 import { fakeLogin, startFakeIdp, type FakeIdp } from "../helpers/fake-idp";
+import { quickSend } from "./helpers";
 
 /**
  * NEXT-2 add-on §1–§2 in a real online match (isolated local Worker + fake sign-in, two members):
@@ -101,15 +102,14 @@ for (const [label, size, touch] of [["태블릿 가로", { width: 1024, height: 
       const targets = r(".game-board .die-button, .roll-button, .game-grid > .scoreboard, .dice-hold-area");
       return { shown: feed.length, covers: feed.some((f) => targets.some((t) => hit(f, t))) };
     });
-    await b.locator(".social-dock .dock-emote").first().click();
+    await b.locator(".quick-cell.is-emote").first().click();
     const emote = a.locator(".anchored-feed .feed-msg.emote .emote-glyph");
     await expect(emote).toBeVisible({ timeout: 8000 });
     await a.waitForTimeout(500);
     expect(parseFloat(await emote.evaluate((n) => getComputedStyle(n).fontSize))).toBeGreaterThanOrEqual(size.width >= 1000 ? 40 : size.height < 450 ? 28 : 30); // short landscape: the band above the dice is the limit
     expect(await clear()).toEqual({ shown: 1, covers: false });
     await b.waitForTimeout(2300); // the server's chat rate limit
-    await b.getByRole("button", { name: "채팅·이모티콘" }).click();
-    await b.getByRole("dialog", { name: "채팅·이모티콘" }).getByRole("button", { name: "화이팅!", exact: true }).click();
+    await quickSend(b, "화이팅!");
     const line = a.locator(".anchored-feed .feed-msg.chat");
     await expect(line).toContainText("화이팅!", { timeout: 8000 });
     await a.waitForTimeout(500);
