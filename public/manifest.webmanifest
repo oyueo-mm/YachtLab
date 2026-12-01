@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "온라인 요트다이스",
-  "short_name": "Online Yacht",
+  "name": "요트다이스랩",
+  "short_name": "YachtDiceLab",
   "lang": "ko",
   "description": "주사위를 굴리고 점수를 기록하는 요트 다이스",
   "start_url": "./#home",

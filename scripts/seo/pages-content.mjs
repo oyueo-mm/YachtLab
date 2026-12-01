@@ -21,7 +21,7 @@ export const PAGES = [
   {
     path: "faq/",
     crumb: "자주 묻는 질문",
-    title: "요트다이스 FAQ | 야추와 Yahtzee 규칙 차이 · Online Yacht",
+    title: "요트다이스 FAQ | 야추와 Yahtzee 규칙 차이 · YachtDiceLab",
     description: "요트다이스 12칸과 미국식 Yahtzee 13칸의 점수 차이를 비교하고, 휴대폰 플레이, 친구 초대, 재접속과 AI 난이도를 확인하세요.",
     jsonld: [{ "@type": "FAQPage", mainEntity: faqItems.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }],
     body: `
@@ -33,7 +33,7 @@ export const PAGES = [
       <h2 id="compare">미국식 Yahtzee와 규칙 비교</h2>
       <table>
         <caption>점수 규칙 비교</caption>
-        <thead><tr><th scope="col">항목</th><th scope="col">Online Yacht (요트다이스·야추)</th><th scope="col">미국식 Yahtzee</th></tr></thead>
+        <thead><tr><th scope="col">항목</th><th scope="col">YachtDiceLab (요트다이스·야추)</th><th scope="col">미국식 Yahtzee</th></tr></thead>
         <tbody>
           <tr><th scope="row">칸 수</th><td>12칸</td><td>13칸 (3 of a kind 포함)</td></tr>
           <tr><th scope="row">상단 보너스</th><td>63점 이상이면 +35</td><td>63점 이상이면 +35</td></tr>
@@ -50,7 +50,7 @@ export const PAGES = [
   {
     path: "ai/",
     crumb: "AI 대전",
-    title: "요트다이스 AI 대전 | 컴퓨터와 무료 1:1 야추 · Online Yacht",
+    title: "요트다이스 AI 대전 | 컴퓨터와 무료 1:1 야추 · YachtDiceLab",
     description: "PC와 휴대폰에서 요트다이스 인공지능과 1:1로 대결하세요. 설치 없이 다섯 단계 난이도를 고르고, 게임 리뷰로 주사위 킵과 점수 선택을 돌아봅니다.",
     body: `
     <article>
@@ -59,7 +59,7 @@ export const PAGES = [
       <p class="cta"><a class="button" href="../#play-setup">AI 대전 설정 열기</a> <a class="button ghost" href="../#practice">한 차례 연습하기</a></p>
       <h2>난이도별 상대</h2>
       <table>
-        <caption>Online Yacht AI 난이도</caption>
+        <caption>YachtDiceLab AI 난이도</caption>
         <thead><tr><th scope="col">난이도</th><th scope="col">AI</th><th scope="col">특징</th></tr></thead>
         <tbody>
           <tr><th scope="row">매우 쉬움</th><td>무작위</td><td>규칙만 지키며 무작위로 고릅니다. 처음 배울 때 좋습니다.</td></tr>
@@ -83,7 +83,7 @@ export const PAGES = [
   {
     path: "multiplayer/",
     crumb: "친구 대전",
-    title: "요트다이스 멀티 | 친구 초대·2~20인 온라인 대전 · Online Yacht",
+    title: "요트다이스 멀티 | 친구 초대·2~20인 온라인 대전 · YachtDiceLab",
     description: "PC와 모바일에서 링크나 코드로 친구를 초대해 무료 요트다이스를 즐기세요. 2~20인 방, 순차·동시 진행, 1:1 빠른 대전과 관전을 지원합니다.",
     body: `
     <article>
@@ -116,7 +116,7 @@ export const PAGES = [
   {
     path: "strategy/",
     crumb: "전략",
-    title: "요트다이스 공략 | 보너스·킵·점수 선택 전략 · Online Yacht",
+    title: "요트다이스 공략 | 보너스·킵·점수 선택 전략 · YachtDiceLab",
     description: "야추에서 상단 보너스 63점을 관리하고, 스트레이트·풀 하우스·요트를 언제 노릴지 사례로 배웁니다. 재굴림별 정확한 확률표도 제공합니다.",
     body: `
     <article>
@@ -172,7 +172,7 @@ export const PAGES = [
   {
     path: "scores/",
     crumb: "족보·점수판",
-    title: "요트다이스 점수판 | 1~8인 야추 점수 계산 · Online Yacht",
+    title: "요트다이스 점수판 | 1~8인 야추 점수 계산 · YachtDiceLab",
     description: "실제 주사위로 야추를 할 때 12칸 점수표를 온라인으로 채우세요. 최대 8명의 상단 보너스, 총점과 공동 1위를 자동으로 계산합니다.",
     jsonld: [{ "@type": "WebApplication", name: "요트다이스 점수판", url: "https://oyueo-mm.github.io/YachtLab/scores/", applicationCategory: "UtilitiesApplication", operatingSystem: "Any", isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" } }],
     body: `
@@ -285,7 +285,7 @@ export const PAGES = [
   {
     path: "probability/",
     crumb: "확률 계산기",
-    title: "요트다이스 확률 계산기 | 야추 족보별 킵 비교 · Online Yacht",
+    title: "요트다이스 확률 계산기 | 야추 족보별 킵 비교 · YachtDiceLab",
     description: "주사위 5개와 남은 재굴림을 입력해 요트, 풀 하우스, 스트레이트 등 야추 족보를 노릴 때의 정확한 확률과 추천 킵을 비교하세요.",
     jsonld: [{ "@type": "WebApplication", name: "요트다이스 확률 계산기", url: "https://oyueo-mm.github.io/YachtLab/probability/", applicationCategory: "UtilitiesApplication", operatingSystem: "Any", isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" } }],
     body: `

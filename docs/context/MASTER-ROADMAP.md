@@ -116,7 +116,7 @@
 |---|---|---|
 | ADMIN-4 실기기 확인 | iPhone Safari에서 관리자 패스키 로그인 후 화면 확인 | ADMIN-4 |
 | 오늘의 요트 활성화 | `DAILY_SECRET` 존재 여부 확인(OWNER 진행 중). 있으면 그대로 두고, 없을 때만 등록(절차 [DAILY-2 §8.3](./DAILY-2.md), 무료) | DAILY-2 |
-| 브랜드·도메인 확정 | BRAND-1 결과 확인 뒤 OWNER가 구매·결제 | BRAND-1·DOMAIN-1 |
+| 브랜드·도메인 확정 | **완료(2026-12-01 OWNER): YachtDiceLab·요트다이스랩, yachtdicelab.app 구매 완료.** 남은 일: 로고 후보 선택, 서비스 연결 | BRAND-2·DOMAIN |
 | 실기기 체감 점검 | 주사위 #226·#232·#237 | DICE-* 작업 기록 |
 | BAL-HYBRID 운영 값 적용 | 독립 검증 뒤 정책 승인 기록 갱신 PR → Worker 수동 배포 승인 클릭(D-143) | BAL-HYBRID |
 | 기존 구매자 차액 환급 실행 | 읽기 전용 산출(대상·계정별 금액·총 발행량, 30일/전체 기간 비교) 확인 뒤 실행 승인 | BAL-REFUND |

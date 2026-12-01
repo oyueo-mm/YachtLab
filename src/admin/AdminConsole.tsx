@@ -119,8 +119,8 @@ function SignIn({ server, canSignIn, error, setError, onAdmin }: { server: strin
   };
   return (
     <Gate>
-      <div className="ui-row ui-nowrap"><span className="adm-logo" aria-hidden>Y</span><b>YachtLab 운영 콘솔</b></div>
-      <h1>YachtLab 관리자</h1>
+      <div className="ui-row ui-nowrap"><span className="adm-logo" aria-hidden>Y</span><b>YachtDiceLab 운영 콘솔</b></div>
+      <h1>YachtDiceLab 관리자</h1>
       <p>관리자 권한은 서버에 등록된 계정에만 있어요. 회원 로그인 후 이 기기의 관리자 패스키(지문·얼굴·PIN)로 한 번 더 확인해야 관리자 세션이 시작돼요(30분 미사용 또는 4시간 후 만료, 승인 등 고위험 작업은 재확인 10분 이내).</p>
       <ol className="adm-gate-steps">
         <li className={member ? "done" : undefined}><Icon name={member ? "success" : "user"} size={18} />Google 회원 로그인{member ? " 완료" : ""}</li>
@@ -164,7 +164,7 @@ function Signed({ server, admin, setAdmin }: { server: string; admin: AdminSessi
     document.getElementById("adm-main")?.focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
   }, []);
-  useEffect(() => { document.title = `${menuById(menu)?.label ?? "관리자"} · YachtLab 관리자`; }, [menu]);
+  useEffect(() => { document.title = `${menuById(menu)?.label ?? "관리자"} · YachtDiceLab 관리자`; }, [menu]);
 
   // queue counts for the sidebar and the dashboard: loaded once, and again after any action (bump) — never polled
   const [tick, setTick] = useState(0);
