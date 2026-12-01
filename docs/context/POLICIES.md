@@ -125,6 +125,7 @@
 | | | D-690~D-699 | DOMAIN-2 (yachtdicelab.app 이전) |
 | | | D-555~D-559 | LEGAL-1 |
 | | | D-680~D-689 | LEGAL-2 |
+| | | D-705~D-709 | MONETIZATION-1 (ADS-1·PAYMENT-1·PASS-1) |
 | | | D-700~D-704 | BRAND-2 (YachtDiceLab 브랜드 교체·SEO) |
 | | | D-560~D-569 | 경제 연구(ECONOMY-3·DRAW-2·ECON-SIM·SHOP-3) |
 | | | D-570~D-579 | AI-MULTI-1 |
@@ -139,5 +140,6 @@
 | | | D-650~D-654 | DEVOPS-4 |
 | | | D-660~D-669 | ECON-MULTI (친구 다인전 인원별 보상 연구) |
 | | | D-670~D-679 | DEVOPS-5 (개발 생산성·지속적 배포) |
+| | | D-710~D-714 | FEEDBACK-1·ATTENDANCE-FX-1 (공통 즉각 반응·출석 연출) |
 
 결정 본문은 D-679부터 `docs/context/decisions/D-<번호>.md` 파일에 쓴다(병렬 PR의 덧붙임 충돌 방지). 이미 범위 밖 번호로 PR을 낸 경우, main과 충돌하면 자기 트랙 범위로 옮긴다. 비밀 정보가 필요한 결정은 공개 요약만 남긴다(D-098).
