@@ -1,0 +1,80 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DAILY-REWARD-1",
+  "goal": "OWNER 개정(12-01 08:17Z): 오늘의 퍼즐 난이도별 1회·차등 보상·전체 클리어 보너스, 오늘의 도전 무료 3회, 광고 추가 도전은 비활성 설계, 결과 화면·메인 현황·연출 개선",
+  "cycle": "NEXT-3",
+  "track": "DAILY",
+  "status": "in_progress",
+  "thread": "Revive daily Yacht and solo records",
+  "branch": "claude/project-thread-waozk5",
+  "prs": [
+    337
+  ],
+  "last_success_step": "서버·경제 구현(퍼즐 첫 정답, 도전 10/5/5) + 승인 기록 proposed + wrangler 시험",
+  "tests": [
+    {
+      "name": "node scripts/economy/daily-reward-sim.mjs",
+      "result": "pass",
+      "note": "클리어율·참여율은 가정값"
+    },
+    {
+      "name": "vitest tests/daily-reward-worker.test.ts (wrangler dev)",
+      "result": "pass"
+    },
+    {
+      "name": "vitest int1-admin-grants·daily-integration·ci-worker-release·reward-grants·retention·daily-worker",
+      "result": "pass"
+    }
+  ],
+  "decisions": [
+    {
+      "what": "퍼즐 보상 10/20/35 + 전체 30 (OWNER 채택 12-01T08:21Z)",
+      "why": "OWNER 메시지 cmsg_012b5mPN1bhJJ1JNbsYDmRxeLD2BVpHmNAxJ8oBLeoTGYG",
+      "ref": "DAILY-REWARD-1"
+    },
+    {
+      "what": "재실행(rerun:) 퍼즐·지난 날·연습은 보상 0",
+      "why": "정답이 이미 공개된 문제의 재제출 보상 방지(OWNER 요구)",
+      "ref": "DAILY-REWARD-1"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "UI PR(결과 화면·메인 현황·연출, #333 재사용)",
+    "관찰 지표 연결",
+    "수동 Worker 승인(총괄 묶음)",
+    "독립 검증"
+  ],
+  "approvals": [
+    {
+      "item": "퍼즐 보상 수치",
+      "state": "approved",
+      "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeLD2BVpHmNAxJ8oBLeoTGYG"
+    },
+    {
+      "item": "수동 Worker 배포(grants·daily 지급 파일 변경)",
+      "state": "pending",
+      "ref": "총괄이 묶어 요청"
+    },
+    {
+      "item": "광고 추가 도전 활성화",
+      "state": "not_needed",
+      "ref": "광고 코드 없음(수익화 승인 전)"
+    },
+    {
+      "item": "오늘의 도전 10/5/5",
+      "state": "approved",
+      "ref": "총괄 채택(OWNER 제시안 cmsg_012b5mPN1bhJJ1JNbsYDmRxeLD2BVpHmNAxJ8oBLeoTGYG)"
+    }
+  ],
+  "next_steps": [
+    "PR 위험도 high: 독립 검증 요청",
+    "UI PR"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-01T08:26:07Z",
+  "head": "9c4e36d5afc8540b1d9500591d44b860af054547"
+}
