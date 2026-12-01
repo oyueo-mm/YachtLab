@@ -2,6 +2,7 @@ import { returningVisitorState } from "./visitor";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { startLocalWorker, type LocalWorker } from "../helpers/wrangler";
 import { fakeLogin, startFakeIdp, type FakeIdp } from "../helpers/fake-idp";
+import { quickSend } from "./helpers";
 
 /**
  * NEXT-2 add-on §1–§2 in a real online match (isolated local Worker + fake sign-in, two members):
@@ -98,13 +99,13 @@ for (const [label, size, touch] of [["태블릿 가로", { width: 1024, height: 
       const r = (q: string) => [...document.querySelectorAll(q)].map((n) => n.getBoundingClientRect()).filter((x) => x.height > 0);
       const hit = (p: DOMRect, q: DOMRect) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom;
       const feed = r(".anchored-feed .feed-msg");
-      // Phone portrait (MOBILE-REGRESSION-1): the band above the tray is 8px so the 3D table keeps its height; the emote may overlap the
+      // Phone portrait (MOBILE-REGRESSION-1) and short landscape phones: the band above the tray is 8px so the 3D table keeps its height; the emote may overlap the
       // top of the tray for its short life as long as it takes no touches (pointer-events: none) and stays off the roll button and the sheet.
-      const phone = innerWidth < 761 && innerHeight > innerWidth;
+      const phone = (innerWidth < 761 && innerHeight > innerWidth) || innerHeight < 450; // short landscape phones too: the quick bar sits in the board there (SOCIAL-UX-3), so the dice are closer to the seat band
       const targets = r(phone ? ".roll-button, .game-grid > .scoreboard, .dice-hold-area" : ".game-board .die-button, .roll-button, .game-grid > .scoreboard, .dice-hold-area");
       return { shown: feed.length, covers: feed.some((f) => targets.some((t) => hit(f, t))) };
     });
-    await b.locator(".social-dock .dock-emote").first().click();
+    await b.locator(".quick-cell.is-emote").first().click();
     const emote = a.locator(".anchored-feed .feed-msg.emote .emote-glyph");
     await expect(emote).toBeVisible({ timeout: 8000 });
     await a.waitForTimeout(500);
@@ -112,8 +113,7 @@ for (const [label, size, touch] of [["태블릿 가로", { width: 1024, height: 
     expect(await clear()).toEqual({ shown: 1, covers: false });
     expect(await a.locator(".anchored-feed").first().evaluate((n) => getComputedStyle(n).pointerEvents)).toBe("none");
     await b.waitForTimeout(2300); // the server's chat rate limit
-    await b.getByRole("button", { name: "채팅·이모티콘" }).click();
-    await b.getByRole("dialog", { name: "채팅·이모티콘" }).getByRole("button", { name: "화이팅!", exact: true }).click();
+    await quickSend(b, "화이팅!");
     const line = a.locator(".anchored-feed .feed-msg.chat");
     await expect(line).toContainText("화이팅!", { timeout: 8000 });
     await a.waitForTimeout(500);

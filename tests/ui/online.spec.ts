@@ -15,7 +15,7 @@ import {
   type RunningOnlineServer,
 } from "../../server/online/server";
 import { startLocalWorker } from "../helpers/wrangler";
-import { scoreCategory, nick } from "./helpers";
+import { scoreCategory, nick, quickSend } from "./helpers";
 
 /**
  * Online play with two separate browser contexts (= two devices with their own storage), against both
@@ -243,17 +243,17 @@ for (const kind of ["node", "workers"] as const) {
         await expect(a.locator(".scoreboard")).toBeVisible();
         // Emote and preset chat after the match: shown live under the board on both screens; hiding the
         // other players' messages works (and the feed says so); free text cannot be typed.
-        await a.getByRole("button", { name: "채팅·이모티콘" }).click();
-        await expect(a.getByRole("dialog", { name: "채팅·이모티콘" }).locator("input[type=text], textarea")).toHaveCount(0);
-        await a.getByRole("dialog", { name: "채팅·이모티콘" }).getByRole("button", { name: "박수" }).click();
+        await a.getByRole("button", { name: /^더보기/ }).click();
+        await expect(a.getByRole("dialog", { name: "더보기", exact: true }).locator("input[type=text], textarea")).toHaveCount(0);
+        await a.keyboard.press("Escape");
+        await quickSend(a, "박수");
         await expect(b.locator(".table-feed .feed-msg:not(.mine) .feed-text")).toHaveText("👏");
         await expect(a.locator(".table-feed .feed-msg.mine .feed-text")).toHaveText("👏");
-        await b.getByRole("button", { name: "채팅·이모티콘" }).click();
+        await b.getByRole("button", { name: /^더보기/ }).click();
         await b.getByLabel("다른 사람 메시지 숨기기").check();
         await b.keyboard.press("Escape");
         await a.waitForTimeout(1600);
-        await a.getByRole("button", { name: "채팅·이모티콘" }).click();
-        await a.getByRole("button", { name: "좋은 경기였어요!" }).click();
+        await quickSend(a, "좋은 경기였어요!");
         await expect(a.locator(".table-feed .feed-msg.mine .feed-text").first()).toHaveText("좋은 경기였어요!");
         await expect(b.locator(".table-feed .feed-msg:not(.mine)")).toHaveCount(0, { timeout: 6000 });
         await expect(b.locator(".feed-hidden")).toBeVisible();
@@ -309,14 +309,13 @@ for (const kind of ["node", "workers"] as const) {
         // read-only: no roll button, no score options, no chat button
         await expect(w.locator(".roll-button")).toHaveCount(0);
         await expect(w.locator(".score-option")).toHaveCount(0);
-        await expect(w.getByRole("button", { name: "채팅·이모티콘" })).toHaveCount(0);
+        await expect(w.getByRole("button", { name: /^더보기/ })).toHaveCount(0);
         await expect(w.getByRole("button", { name: "기권" })).toHaveCount(0);
         // SPECTATE-2: the players' own table — seat chips on the board (names, turn), not a separate layout
         await expect(w.locator(".table-v4 .game-board .seat-bar .seat-chip")).toHaveCount(2);
         await expect(w.locator(".seat-chip.selected")).toHaveCount(1);
         // a player's emote shows under that player's chip on the board, below the app header
-        await a.getByRole("button", { name: "채팅·이모티콘" }).click();
-        await a.getByRole("group", { name: "이모티콘 보내기" }).getByRole("button").first().click();
+        await a.getByRole("group", { name: "빠른 반응" }).getByRole("button").first().click();
         const bubble = w.locator(".game-board .seat-chip .table-feed .feed-msg").first();
         await expect(bubble).toBeVisible();
         const header = await w.locator("header.shell-top").boundingBox();
@@ -355,8 +354,7 @@ for (const kind of ["node", "workers"] as const) {
         const w = await device(browser, "phone");
         await w.goto(link);
         await expect(w.getByText(/관전 중/)).toBeVisible();
-        await a.getByRole("button", { name: "채팅·이모티콘" }).click();
-        await a.getByRole("button", { name: "잘 부탁해요!" }).click();
+        await quickSend(a, "잘 부탁해요!");
         await expect(b.locator(".table-feed .feed-text")).toHaveText("잘 부탁해요!");
         await expect(w.locator(".table-feed .feed-text")).toHaveText("잘 부탁해요!");
         for (let turn = 0; turn < 24; turn++) {

@@ -129,11 +129,13 @@ test.describe("최초 방문과 첫 오프라인 게임", () => {
   });
 });
 
-test("첫 실제 경기의 안내와 기록 버튼은 점수를 기록하면 사라지고 기록된 점수가 남는다", async ({ page }) => {
+test("첫 실제 경기에는 자동 안내가 없고 점수를 기록하면 기록된 점수가 남는다", async ({ page }) => {
   await page.goto("#play");
-  await expect(page.getByText("주사위 굴리기를 눌러 시작하세요.")).toBeVisible();
+  await expect(page.locator(".first-turn-guide")).toHaveCount(0);
+  const rollBefore = await page.locator(".roll-button").boundingBox();
   await page.getByRole("button", { name: "주사위 굴리기" }).click();
-  await expect(page.getByText(/주사위를 눌러 킵할 수 있어요/)).toBeVisible();
+  await expect(page.getByText(/주사위를 눌러 킵할 수 있어요/)).toHaveCount(0);
+  expect(await page.locator(".roll-button").boundingBox()).toEqual(rollBefore);
   await scoreCategory(page, "choice");
   await expect(page.getByText(/주사위를 눌러 킵할 수 있어요/)).toHaveCount(0);
   await expect(page.locator('.game-grid .scoreboard [data-category="choice"] .fixed-score')).toHaveCount(1);
