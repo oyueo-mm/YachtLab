@@ -6,8 +6,8 @@ import DrawPanel from "./DrawPanel";
 import { DrawOddsCard } from "./draw/DrawOddsViews";
 import { SEASONS, seasonActive, seasonUpcoming, remainingText } from "../economy/live/seasons";
 import { COLLECTIONS, collectionProgress, collectionsOf, synergyOf } from "../economy/live/collections";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Backpack, Check, CircleHelp, Coins, Dices, Gem, RotateCcw, Search, Sparkles, Store, Trash2, X } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ArrowDown, ArrowUp, Backpack, Check, CircleHelp, Coins, Dices, Gem, RotateCcw, Search, SlidersHorizontal, Sparkles, Store, Trash2, X } from "lucide-react";
 import { Coach, useCoach, type CoachStep } from "../ui/Coach";
 import { INVENTORY_STEPS } from "../ui/feature-guides";
 import { DUPLICATE_COINS_BY_TIER } from "../economy/live/draw";
@@ -415,6 +415,57 @@ function GuestDraw({ server, go }: { server: string | null; go: Go }) {
   );
 }
 
+/** True on phone-width screens (the detail filters then open as a bottom sheet). */
+function useNarrow() {
+  const query = "(max-width: 760px)";
+  const [narrow, setNarrow] = useState(() => typeof matchMedia === "function" && matchMedia(query).matches);
+  useEffect(() => {
+    if (typeof matchMedia !== "function") return;
+    const m = matchMedia(query);
+    const on = () => setNarrow(m.matches);
+    on();
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return narrow;
+}
+
+/** SHOP-FILTER-2: currency, price band, theme and ownership — the filters people use less than grade and sort. */
+function ShopDetailFilters({ q, set, member }: { q: ShopQuery; set: <K extends keyof ShopQuery>(key: K) => (value: ShopQuery[K]) => void; member: boolean }) {
+  return (
+    <div className="shop-detail-grid" data-select-viewport>
+      <Select label="가격" value={q.price} onChange={set("price")}
+        options={[{ value: "all" as PriceFilter, label: "모든 가격" }, { value: "coins" as PriceFilter, label: "코인으로 구매" }, { value: "gems" as PriceFilter, label: "보석으로 구매" }, ...(member ? [{ value: "afford" as PriceFilter, label: "지금 살 수 있는 것" }] : [])]} />
+      <Select label="가격대" value={q.band} onChange={set("band")} options={PRICE_BANDS.map((b) => ({ value: b.value, label: b.label }))} />
+      <Select label="테마 컬렉션" value={q.collection} onChange={set("collection")}
+        options={[{ value: "all", label: "모든 테마" }, ...COLLECTIONS.map((c) => ({ value: c.id, label: `${c.name} 컬렉션` }))]} />
+      {member && <Select label="보유 상태" value={q.own} onChange={set("own")} options={[{ value: "all" as OwnFilter, label: "보유 무관" }, { value: "unowned" as OwnFilter, label: "미보유만" }, { value: "owned" as OwnFilter, label: "보유만" }]} />}
+    </div>
+  );
+}
+
+/** Phone bottom sheet for the detail filters. Changes apply live (the list behind updates); nothing scrolls or paginates. */
+function ShopFilterSheet({ onClose, count, applied, onReset, children }: { onClose: () => void; count: number; applied: number; onReset: () => void; children: React.ReactNode }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useActivityDialog(dialog);
+  useBackDismiss(onClose);
+  return (
+    <dialog ref={dialog} className="modal shop-filter-sheet" id="shop-detail-filters" aria-label="상세 필터"
+      onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="shop-filter-sheet-head">
+        <h2>상세 필터{applied > 0 && <small> · {applied}개 적용</small>}</h2>
+        <button type="button" className="icon-button" aria-label="닫기" onClick={onClose}><X size={18} /></button>
+      </div>
+      {children}
+      <div className="shop-filter-sheet-foot">
+        <button type="button" className="secondary" disabled={applied === 0} onClick={onReset}>상세 필터 초기화</button>
+        <button type="button" className="primary" onClick={onClose}>{count}개 보기</button>
+      </div>
+    </dialog>
+  );
+}
+
 function ShopPage({ server, go, economyState, active, intent, clearIntent, onIntent }: EconomyProps) {
   const { snap, error, busy, act } = economyState;
   const [q, setQ] = useState<ShopQuery>(EMPTY_QUERY);
@@ -425,6 +476,8 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   const [askLogin, setAskLogin] = useState<string | null>(null);
   const [starter, setStarter] = useState<ItemDef | null>(null);
   const top = useRef<HTMLDivElement>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const narrow = useNarrow();
   const member = walletReady(server);
   const owned = ownedMap(snap);
   const wallet = snap?.wallet ?? { coins: 0, gems: 0 };
@@ -458,6 +511,28 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   const counts = Object.fromEntries(CATEGORIES.map((c) => [c.id, forSale.filter((i) => i.category === c.id).length])) as Record<ItemCategory, number>;
   const results = sortItems(filterItems(forSale, q, ctx), q.sort);
   const browsing = q.category === null && !isFiltered(q);
+  // SHOP-FILTER-2: the rails above the toolbar (promo carousel) disappear when a filter turns the page into a
+  // result list; keep the toolbar where the player's eyes are instead of letting the page jump.
+  const toolbar = useRef<HTMLDivElement>(null);
+  const toolbarTop = useRef<{ top: number; scrollY: number; browsing: boolean } | null>(null);
+  const page = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = toolbar.current;
+    if (!el) return;
+    const before = toolbarTop.current;
+    if (before && before.browsing !== browsing && before.scrollY > 0) {
+      // The shorter document has already clamped scrollY (often to 0), so aim from the position recorded
+      // before the switch: keep the toolbar at the same viewport offset, padding the page when it is too short.
+      const docTop = el.getBoundingClientRect().top + window.scrollY;
+      const want = Math.max(0, docTop - before.top);
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (want > max && page.current) page.current.style.minHeight = `${page.current.offsetHeight + (want - max)}px`;
+      window.scrollTo(0, want);
+    } else if (before && before.browsing === browsing && page.current?.style.minHeight && !isFiltered(q) && q.category === null) page.current.style.minHeight = "";
+    toolbarTop.current = { top: el.getBoundingClientRect().top, scrollY: window.scrollY, browsing };
+  });
+  const detailCount = [q.price, q.band, q.collection, q.own].filter((v) => v !== "all").length;
+  const appliedCount = detailCount + (q.tier !== "all" ? 1 : 0);
   const showTop = () => top.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   const pickCategory = (c: ItemCategory | null) => {
     setQ((current) => ({ ...current, category: c }));
@@ -515,7 +590,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   const activeCollection = q.collection !== "all" ? COLLECTIONS.find((x) => x.id === q.collection) : null;
   if (!active) return null;
   return (
-    <section className="shop-page" role="tabpanel" aria-label="상품">
+    <section className="shop-page" role="tabpanel" aria-label="상품" ref={page}>
       {guestWallet(server) && <GuestWalletNote server={server} go={go} />}
       {!member && <p className="econ-note shop-guest-note">둘러보기와 미리보기는 로그인 없이 할 수 있어요. 구매·뽑기·강화·장착은 로그인 후 이용할 수 있어요.</p>}
       {browsing && (
@@ -533,21 +608,33 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
           <CategoryTabs value={q.category} onChange={pickCategory} counts={counts} all={() => pickCategory(null)} />
         </aside>
         <div className="shop-main">
-          <div className="shop-toolbar">
+          <div className="shop-toolbar" ref={toolbar}>
             <SearchBox value={q.text} onChange={set("text")} label="상품 이름·테마 검색" />
             <div className="econ-filters">
               <Select label="등급" value={q.tier} onChange={set("tier")}
                 options={[{ value: "all" as TierId | "all", label: "전체 등급" }, ...TIERS.filter((t) => t.id !== "basic").map((t) => ({ value: t.id as TierId | "all", label: t.label }))]} />
-              <Select label="가격" value={q.price} onChange={set("price")}
-                options={[{ value: "all" as PriceFilter, label: "모든 가격" }, { value: "coins" as PriceFilter, label: "코인으로 구매" }, { value: "gems" as PriceFilter, label: "보석으로 구매" }, ...(member ? [{ value: "afford" as PriceFilter, label: "지금 살 수 있는 것" }] : [])]} />
-              <Select label="가격대" value={q.band} onChange={set("band")} options={PRICE_BANDS.map((b) => ({ value: b.value, label: b.label }))} />
-              <Select label="테마 컬렉션" value={q.collection} onChange={set("collection")}
-                options={[{ value: "all", label: "모든 테마" }, ...COLLECTIONS.map((c) => ({ value: c.id, label: `${c.name} 컬렉션` }))]} />
-              {member && <Select label="보유 상태" value={q.own} onChange={set("own")} options={[{ value: "all" as OwnFilter, label: "보유 무관" }, { value: "unowned" as OwnFilter, label: "미보유만" }, { value: "owned" as OwnFilter, label: "보유만" }]} />}
               <Select label="정렬" value={q.sort} onChange={set("sort")} options={SORTS} />
+              <button type="button" className={"secondary shop-detail-toggle" + (detailCount ? " has-filters" : "")} aria-expanded={detailOpen} aria-controls="shop-detail-filters" onClick={() => setDetailOpen((v) => !v)}>
+                <SlidersHorizontal size={15} aria-hidden="true" /> 상세 필터{detailCount > 0 && <b className="shop-filter-count" aria-label={`${detailCount}개 적용`}>{detailCount}</b>}
+              </button>
             </div>
             {isFiltered(q) && <button type="button" className="text-button shop-reset" onClick={() => setQ({ ...EMPTY_QUERY, category: q.category, sort: q.sort })}><RotateCcw size={14} aria-hidden="true" /> 필터 초기화</button>}
+            {detailOpen && !narrow && (
+              <div className="shop-detail-panel" id="shop-detail-filters" role="group" aria-label="상세 필터">
+                <ShopDetailFilters q={q} set={set} member={member} />
+              </div>
+            )}
           </div>
+          {detailOpen && narrow && (
+            <ShopFilterSheet onClose={() => setDetailOpen(false)} count={results.length} applied={detailCount} onReset={() => setQ((c) => ({ ...c, price: "all", band: "all", collection: "all", own: "all" }))}>
+              <ShopDetailFilters q={q} set={set} member={member} />
+            </ShopFilterSheet>
+          )}
+          {(isFiltered(q) || q.category) && (
+            <p className="shop-result-summary" role="status" aria-live="polite">
+              검색 결과 <b>{results.length}개</b>{appliedCount > 0 && <> · 필터 {appliedCount}개 적용</>}
+            </p>
+          )}
           {activeCollection && (() => {
             const p = collectionProgress(activeCollection, ownedIds);
             return <p className="collection-banner" style={{ "--col": activeCollection.color } as React.CSSProperties}><b>{activeCollection.name} 컬렉션</b> {member ? `보유 ${p.have}/${p.total}` : `${p.total}개 상품`} · 시너지: {activeCollection.synergy}</p>;

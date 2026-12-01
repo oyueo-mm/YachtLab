@@ -112,6 +112,18 @@ export async function pickOption(scope: Page | import("@playwright/test").Locato
 }
 
 /**
+ * SHOP-FILTER-2: currency, price band, theme and ownership filters live under "상세 필터" (an inline panel on a
+ * desktop, a bottom sheet on a phone). Opens it when needed, picks the option and closes the sheet again.
+ */
+export async function pickDetail(page: Page, label: string, option: string) {
+  const toggle = page.getByRole("button", { name: /^상세 필터/ });
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  await pickOption(page, label, option);
+  const sheet = page.locator("dialog.shop-filter-sheet");
+  if (await sheet.count()) await sheet.getByRole("button", { name: /개 보기$/ }).click();
+}
+
+/**
  * UI-3 (D-381): settings open from the profile menu (the header gear stays only during a game, where it is
  * the quickest way to sound and screen settings).
  */
