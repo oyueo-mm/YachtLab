@@ -16,7 +16,7 @@
   ],
   "depends_on": [],
   "remaining": [
-    "OWNER 선택: 대시보드 어제 사용량(DO 요청·지속 시간·행 쓰기) 캡처 전달",
+    "OWNER 확인 보류(이동 중): 대시보드 어제 사용량 캡처는 나중에 묶어 요청, 그 전까지 수치는 추정으로 표기",
     "실측 후 §5 가정 보정, 하트비트 완화 등 후속 PR 판단"
   ],
   "decisions": [
@@ -30,5 +30,5 @@
     "PR 병합 후 OWNER 대시보드 수치 요청을 총괄이 취합"
   ],
   "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "updated_at": "2026-12-01T13:04:40Z"
+  "updated_at": "2026-12-01T13:13:30Z"
 }
