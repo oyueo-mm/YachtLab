@@ -39,17 +39,38 @@ import type { OfflineSubmission } from "./offline-play";
  * third-party cookies. The only cookie is the short-lived, first-party login-state cookie on the
  * Worker's own origin during the Google redirect.
  */
-export type AuthConfig = { clientId: string; clientSecret: string; secret: string; appUrl: string; provider: OidcProvider } | null;
-export function authConfig(env: { GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; AUTH_SECRET?: string; APP_URL?: string; TEST_OIDC_ISSUER?: string }): AuthConfig {
+export type AuthConfig = { clientId: string; clientSecret: string; secret: string; appUrl: string; provider: OidcProvider; /** DOMAIN-2: origins a sign-in may return to (ALLOWED_ORIGINS). */ origins: string[] } | null;
+
+/**
+ * DOMAIN-2 (D-692): the app address a sign-in returns to. The page may name its own address (`ret`) so a sign-in
+ * started on one origin finishes there (the pending-login state lives in that origin's sessionStorage); the Worker
+ * accepts it only for an origin it already allows, as a plain path (no query, fragment or credentials). Anything else
+ * is ignored and the configured APP_URL is used, so this can never become an open redirect.
+ */
+export function returnUrl(ret: string | null, origins: readonly string[]): string | null {
+  if (!ret || ret.length > 200) return null;
+  try {
+    const u = new URL(ret);
+    if (!origins.includes(u.origin) || u.search || u.hash || u.username || u.password) return null;
+    if (!/^\/(?:[A-Za-z0-9._~-]+\/){0,5}$/.test(u.pathname) || /\/\.{1,2}\//.test(u.pathname)) return null;
+    // the address must already be in its normal form (no dot segments, no encoding tricks)
+    if (ret !== u.origin + u.pathname) return null;
+    return u.origin + u.pathname;
+  } catch {
+    return null;
+  }
+}
+export function authConfig(env: { GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; AUTH_SECRET?: string; APP_URL?: string; TEST_OIDC_ISSUER?: string; ALLOWED_ORIGINS?: string }): AuthConfig {
+  const origins = (env.ALLOWED_ORIGINS ?? "").split(",").map((o) => o.trim()).filter(Boolean);
   const { GOOGLE_CLIENT_ID: id, GOOGLE_CLIENT_SECRET: secret, AUTH_SECRET: key, APP_URL: app } = env;
   if (!id || !secret || !key || key.length < 32 || !app) return null;
   // Local end-to-end tests only: a fake identity provider on this machine. It is honoured only when
   // the app itself is a loopback http address, which a deployed Worker can never have (Google needs https).
   const test = env.TEST_OIDC_ISSUER;
   if (test && /^http:\/\/127\.0\.0\.1:\d+$/.test(test) && /^http:\/\/127\.0\.0\.1:\d+\//.test(app))
-    return { clientId: id, clientSecret: secret, secret: key, appUrl: app, provider: { name: "google", authorizationEndpoint: test + "/auth", tokenEndpoint: test + "/token", jwksUri: test + "/jwks", issuers: [test] } };
+    return { clientId: id, clientSecret: secret, secret: key, appUrl: app, origins, provider: { name: "google", authorizationEndpoint: test + "/auth", tokenEndpoint: test + "/token", jwksUri: test + "/jwks", issuers: [test] } };
   if (!/^https:\/\//.test(app)) return null;
-  return { clientId: id, clientSecret: secret, secret: key, appUrl: app, provider: GOOGLE };
+  return { clientId: id, clientSecret: secret, secret: key, appUrl: app, origins, provider: GOOGLE };
 }
 
 export interface UserApi {
@@ -253,7 +274,9 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
     const purpose = url.searchParams.get("purpose") === "admin" && b.adminReauth ? ("admin" as const) : undefined;
     // D-451: started from the admin-only origin (this Worker's /admin/) → the callback returns there, never to the shared site
     const dest = url.searchParams.get("dest") === "admin" || purpose === "admin" ? ("admin" as const) : undefined;
-    const { url: to, login } = await beginLogin({ provider: cfg.provider, clientId: cfg.clientId, redirectUri, clientStateHash: cs, now: b.now(), purpose, dest });
+    // D-692: finish on the origin that started (validated against ALLOWED_ORIGINS); an admin sign-in always returns to the console.
+    const ret = dest === "admin" ? null : returnUrl(url.searchParams.get("ret"), cfg.origins);
+    const { url: to, login } = await beginLogin({ provider: cfg.provider, clientId: cfg.clientId, redirectUri, clientStateHash: cs, now: b.now(), purpose, dest, ...(ret ? { ret } : {}) });
     return new Response(null, {
       status: 302,
       headers: {
@@ -276,6 +299,7 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
     const state = url.searchParams.get("state") ?? "";
     // Without our own cookie with the same state this callback was not started by this browser (login CSRF).
     if (!login || login.exp < b.now() || login.state !== state) return back("login-error=state");
+    if (login.ret) target = login.ret;
     if (login.dest === "admin") target = url.origin + ADMIN_PATH;
     const err = (reason: string) => back((login.purpose === "admin" ? "admin-reauth-error=" : "login-error=") + reason);
     if (url.searchParams.get("error")) return err("cancelled");

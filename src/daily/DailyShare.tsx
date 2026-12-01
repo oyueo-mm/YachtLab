@@ -3,9 +3,10 @@ import { Download, Link2, Share2, X } from "lucide-react";
 import { ActivityVisible } from "../shell/activity-visible";
 import { categories, names, upper, type Card } from "../engine";
 import { shareSummary, shareText, type ShareInput } from "./share";
+import { SITE_LABEL, SITE_URL } from "../site";
 
 /** Daily result image (canvas, nothing uploaded) and text. No dice faces are shown (share.ts). */
-export const DAILY_SHARE_URL = "https://oyueo-mm.github.io/YachtLab/?utm_source=share&utm_medium=daily_card&utm_campaign=organic#daily";
+export const DAILY_SHARE_URL = SITE_URL + "?utm_source=share&utm_medium=daily_card&utm_campaign=organic#daily";
 /** DAILY-2: the shared link names the day (`daily=YYYY-MM-DD`), so whoever opens it lands on that same challenge. Only the date, nothing personal. */
 export function dailyShareUrl(date: string) {
   return DAILY_SHARE_URL.replace("?", `?daily=${date}&`);
@@ -61,7 +62,7 @@ export function drawDailyCard(canvas: HTMLCanvasElement, input: ShareInput) {
   g.fillText(u >= 63 ? `상단 ${u}점 · 보너스 +35` : `상단 ${u}/63`, W / 2, 960);
   g.fillStyle = "#9a9a9a";
   g.font = font(600, 26);
-  g.fillText("oyueo-mm.github.io/YachtLab · YachtDiceLab 오늘의 요트", W / 2, 1030);
+  g.fillText(SITE_LABEL + " · YachtDiceLab 오늘의 요트", W / 2, 1030);
 }
 
 export function DailyShareButton({ input }: { input: Omit<ShareInput, "url"> }) {

@@ -27,7 +27,7 @@ export function assetsOf({ swJs = "", indexHtml = "" }) {
     const m = swJs.match(new RegExp(`const ${name} = (\\[[^\\]]*\\]);`));
     if (m) for (const f of JSON.parse(m[1])) if (/^assets\//.test(f)) files.add(f);
   }
-  for (const m of indexHtml.matchAll(/(?:src|href)="(?:\/YachtLab\/|\.\/)?(assets\/[^"?#]+)"/g)) files.add(m[1]);
+  for (const m of indexHtml.matchAll(/(?:src|href)="(?:\/YachtLab\/|\.\/|\/)?(assets\/[^"?#]+)"/g)) files.add(m[1]);
   return [...files].sort();
 }
 
