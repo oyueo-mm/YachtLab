@@ -83,6 +83,11 @@
       "what": "사이트 배포 main 참조·1회 제한, 설정 형태 검사, --name 고정",
       "why": "독립 보안 검증 차단 B2(운영 토큰으로 다른 브랜치·다른 Worker 게시 방지)",
       "ref": "D-699"
+    },
+    {
+      "what": "도메인 이름은 site/site.config.json·worker ALLOWED_ORIGINS·대시보드 설정으로 한정하고 교체 절차(§12)를 문서화. MOVE_SOURCES에 새 주소를 미리 넣지 않음(만료 도메인 신뢰 방지)",
+      "why": "OWNER: 2027 갱신 때 .com 전환 가능성, 하드코딩 최소화",
+      "ref": "D-698"
     }
   ],
   "approvals": [
@@ -94,9 +99,30 @@
     {
       "item": "Worker 수동 배포(ALLOWED_ORIGINS·로그인·관리자 호스트)",
       "state": "pending"
+    },
+    {
+      "item": "DNSSEC 켜기",
+      "state": "approved",
+      "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxe8qE9YBnfCWbS4RDuWc4sMT"
+    },
+    {
+      "item": "worker-production 배포 브랜치=main 확인",
+      "state": "approved",
+      "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxe8qE9YBnfCWbS4RDuWc4sMT"
+    },
+    {
+      "item": "Google OAuth 신규 리디렉션 URI·승인 도메인 추가",
+      "state": "approved",
+      "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxe8qE9YBnfCWbS4RDuWc4sMT"
+    },
+    {
+      "item": "클라우드 환경 허용 호스트 3개",
+      "state": "approved",
+      "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxe8qE9YBnfCWbS4RDuWc4sMT"
     }
   ],
   "next_steps": [
+    "DNSSEC 적용·이메일 수신은 이 환경에서 DNS 조회 불가(허용 호스트 추가 뒤에도 사이트 도메인은 아직 미연결로 502) — 사용자 도메인 연결 뒤 HTTP로 확인",
     "OWNER 토큰 권한 확인·빈 Worker 생성 뒤 deploy-site 수동 재실행(새 실행, 같은 실행 재시도 금지)",
     "수동 Worker 배포 승인(run 46589143128, worker-production-approval)",
     "사용자 도메인 연결·www 규칙·Google 콜백 뒤 P3 검증"
@@ -139,7 +165,7 @@
     },
     "checkpoint": "설계 문서 완료"
   },
-  "updated_at": "2026-12-01T06:27:21Z",
+  "updated_at": "2026-12-01T06:30:39Z",
   "wait": {
     "kind": "user_action",
     "detail": "deploy-site 첫 실행(run 46589100132)이 Cloudflare API에서 접근 거부. 기존 WORKER_PRODUCTION_API_TOKEN이 새 Worker 스크립트를 만들 권한이 없을 가능성",
