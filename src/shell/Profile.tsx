@@ -1,3 +1,5 @@
+import { localeTag } from "../i18n/locale";
+import { t } from "../i18n";
 import { useEffect, useMemo, useState } from "react";
 import { useServerRecords } from "../match-result/account-refresh";
 import { ChevronLeft, LogIn, LogOut, Pencil, Settings, ShieldCheck, SlidersHorizontal, Trash2 } from "lucide-react";
@@ -6,7 +8,7 @@ import { validateNickname } from "../identity/nickname";
 import { computeStats, type MatchRecord } from "../identity/records";
 import { mergeAccountRecords, pendingCount } from "../identity/account-records";
 import { guest, importedIds, localRecords, markImported } from "../identity/local";
-import { deleteAccount, importRecords, me, serverRecords, session, setNickname as saveRemoteNickname, signInAvailable, signOut, startSignIn, type Profile as AccountProfile } from "../identity/account-client";
+import { deleteAccount, importRecords, me, serverRecords, session, setNickname as saveRemoteNickname, signInStatus, signOut, startSignIn, type Profile as AccountProfile, type SignInStatus } from "../identity/account-client";
 import { saveName } from "../online/client";
 import { useNickname } from "../identity/display-name";
 import { ProfileAvatar } from "../play/Looks";
@@ -24,7 +26,7 @@ import { useScrollMemory } from "./scroll-memory";
 
 /** The admin-only Worker origin's console (same rule as AdminMoved). */
 const adminHref = (server: string | null) => (server && /^https?:\/\//.test(server) ? server.replace(/\/+$/, "") + "/admin/" : null);
-const date = (t: number) => new Date(t).toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" });
+const date = (t: number) => new Date(t).toLocaleDateString(localeTag(), { year: "numeric", month: "long", day: "numeric" });
 
 /**
  * Profile (Phase 4; PROFILE 2026-11-29, D-267~269): `#profile` is the player's records and achievements;
@@ -36,7 +38,8 @@ const date = (t: number) => new Date(t).toLocaleDateString("ko-KR", { year: "num
 export default function Profile({ server, notice, snapshot, accountSettings = false }: { server: string | null; notice?: string; snapshot: Snapshot | null; accountSettings?: boolean }) {
   const [account, setAccount] = useState<AccountProfile | null>(null);
   const [signedIn, setSignedIn] = useState(() => !!session());
-  const [loginReady, setLoginReady] = useState(false);
+  const [loginStatus, setLoginStatus] = useState<SignInStatus>("off");
+  const loginReady = loginStatus === "ready";
   const [remote, setRemote] = useState<MatchRecord[] | null>(null);
   const [local, setLocal] = useState<MatchRecord[]>(localRecords);
   const [editing, setEditing] = useState(false);
@@ -49,7 +52,7 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
   const inApp = typeof navigator !== "undefined" && /KAKAOTALK|Instagram|FBAN|FBAV|Line\/|NAVER\(inapp|; wv\)/i.test(navigator.userAgent);
 
   useEffect(() => {
-    void signInAvailable(server).then(setLoginReady);
+    void signInStatus(server).then(setLoginStatus);
     const sync = () => setSignedIn(!!session());
     const records = () => setLocal(localRecords());
     window.addEventListener("yachtlab-session", sync);
@@ -234,6 +237,11 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
             </button>
             <p className="profile-fine">Google 계정의 식별자만 사용하고 이메일·이름·사진은 받지 않아요.</p>
             {LEGAL_VISIBLE && <p className="profile-fine profile-legal">로그인 전에 <a href="#terms">이용약관</a>과 <a href="#privacy">개인정보 처리방침</a>을 확인해 주세요.</p>}
+          </>
+        ) : server && loginStatus === "unreachable" ? (
+          <>
+            <p className="profile-note">{t("profile.login.unreachable")}</p>
+            <button type="button" className="secondary" onClick={() => void signInStatus(server).then(setLoginStatus)}>{t("profile.login.retry")}</button>
           </>
         ) : (
           <p className="profile-note">회원 로그인은 준비 중이에요. 지금은 이 기기에만 기록이 저장돼요.</p>

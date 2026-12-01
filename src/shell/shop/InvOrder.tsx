@@ -3,12 +3,12 @@ import { SortableContext, arrayMove, horizontalListSortingStrategy, sortableKeyb
 import { CSS } from "@dnd-kit/utilities";
 import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
 
-export type OrderEntry = { id: string; text: string; name: string };
+export type OrderEntry = { id: string; text: string; name: string; kind?: "emote" | "chat" };
 
-function Chip({ entry, index, last, onMove }: { entry: OrderEntry; index: number; last: boolean; onMove: (step: -1 | 1) => void }) {
+function Chip({ entry, index, last, bar, onMove }: { entry: OrderEntry; index: number; last: boolean; bar: boolean; onMove: (step: -1 | 1) => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: entry.id });
   return (
-    <li ref={setNodeRef} className={isDragging ? "dragging" : undefined} style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 3 : undefined }}>
+    <li ref={setNodeRef} className={(isDragging ? "dragging " : "") + (entry.kind ? "kind-" + entry.kind + " " : "") + (bar ? "in-bar" : "in-rest")} style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 3 : undefined }}>
       <button type="button" className="inv-order-grip" aria-label={`${entry.name} 순서 끌어서 바꾸기 (${index + 1}번째)`} {...attributes} {...listeners}>
         <GripVertical size={14} aria-hidden="true" />
         <span className="inv-order-no" aria-hidden="true">{index + 1}</span>
@@ -29,7 +29,7 @@ function Chip({ entry, index, last, onMove }: { entry: OrderEntry; index: number
  * on the grip), or use the per-item ↑ ↓ buttons. Both end in the same `onReorder`, which the page saves through
  * its existing autosave.
  */
-export function InvOrder({ label, entries, onReorder }: { label: string; entries: OrderEntry[]; onReorder: (from: number, to: number) => void }) {
+export function InvOrder({ label, entries, onReorder, barCount, barLabel, restLabel }: { label: string; entries: OrderEntry[]; onReorder: (from: number, to: number) => void; /** SOCIAL-UX-3: the first `barCount` entries are the in-match quick bar. */ barCount?: number; barLabel?: string; restLabel?: string }) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const ids = entries.map((e) => e.id);
   const end = (event: DragEndEvent) => {
@@ -42,8 +42,11 @@ export function InvOrder({ label, entries, onReorder }: { label: string; entries
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={end}>
       <SortableContext items={ids} strategy={horizontalListSortingStrategy}>
         <ol className="inv-order" aria-label={label}>
-          {entries.map((entry, n) => <Chip key={entry.id} entry={entry} index={n} last={n === entries.length - 1} onMove={(step) => onReorder(n, n + step)} />)}
+          {entries.map((entry, n) => (
+            <Chip key={entry.id} entry={entry} index={n} last={n === entries.length - 1} bar={barCount === undefined || n < barCount} onMove={(step) => onReorder(n, n + step)} />
+          ))}
         </ol>
+        {barCount !== undefined && <p className="inv-order-legend"><span className="legend-bar">{barLabel}</span>{entries.length > barCount && <span className="legend-rest">{restLabel}</span>}</p>}
       </SortableContext>
     </DndContext>
   );
