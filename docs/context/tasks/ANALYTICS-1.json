@@ -8,10 +8,11 @@
   "thread": "Make admin statistics accurate",
   "branch": "claude/project-thread-yqvty2",
   "prs": [
-    278
+    278,
+    282
   ],
   "head": "0259ca42",
-  "last_success_step": "vitest 전체(1 실패 → 테이블 이름 수정 후 해당 파일 통과), Playwright admin-stats·admin-feedback(관리자 화면 22개 통과, 앱 서버가 필요한 2개는 로컬 미기동)",
+  "last_success_step": "#278 병합(10:11Z), 수동 Worker 배포 2d809fb에 포함(11-30 11:08Z run 46406565346)",
   "tests": [
     {
       "name": "vitest 전체 170 files: 1546 pass, 1 fail(admin-sec1 원장 테이블 이름 패턴) → 이름 변경 후 admin-sec1·analytics1-stats 21 pass",
@@ -31,11 +32,8 @@
   ],
   "depends_on": [],
   "remaining": [
-    "PR CI(ci-result)·독립 검증",
-    "ADMIN-5 #277 공통 기간 필터(PeriodPicker)와 합치기(나중에 병합되는 쪽이 맞춤)",
-    "ANALYTICS-2 #275 병합 뒤 PlayStats.summary를 관리자 API에 연결(client-reported 분리)",
-    "배포 뒤 원장 대조 1회 실행·카운터와 차이 확인(실서비스 검증)",
-    "회원 색인 보충(친구 코드 색인 등으로 미색인 계정 찾기) 검토"
+    "배포 뒤 원장 대조 1회 실행·서버 카운터와 차이 해석(관리자 패스키 로그인이 필요해 OWNER 조작)",
+    "회원 색인 보충(친구 코드 색인 등으로 미색인 계정 찾기) 검토(후속)"
   ],
   "decisions": [
     {
@@ -67,17 +65,22 @@
   "approvals": [
     {
       "item": "Worker 배포",
-      "state": "pending",
-      "ref": "worker/src/admin/*·grant-port 변경 → D-143 수동 배포(worker-production-approval). 정책·지급 금액 변경 없음"
+      "state": "approved",
+      "ref": "수동 Worker 배포 run 46406565346(2d809fb)"
     }
   ],
   "next_steps": [
-    "커밋·PR·CI",
-    "독립 검증 요청"
+    "OWNER가 원장 대조를 실행하고 숫자를 알려 주면 차이를 해석해 기록"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T07:45:00Z"
+  "updated_at": "2026-11-30T23:07:55Z",
+  "wait": {
+    "kind": "user_action",
+    "detail": "관리자 화면 경제 통계의 원장 대조는 관리자 세션에서만 실행되어 Claude가 대신할 수 없음",
+    "action": "관리자 화면(패스키 로그인) > 경제 통계에서 \"원장 대조 실행\"을 1회 누르고 표시된 차이 숫자를 알려 주기. DEVICE-CHECK-1의 관리자 화면 확인과 같은 로그인에서 함께 하면 됨",
+    "since": "2026-11-30T11:08:00Z"
+  }
 }

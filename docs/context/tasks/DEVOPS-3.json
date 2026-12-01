@@ -4,14 +4,14 @@
   "goal": "CI·검증 파이프라인 최적화: 실측 기반 병목 분석, 변경 영향·위험도 기반 검증 설계, 샤드·worker 비교 실험, 결함 삽입으로 누락 위험 평가, 기존 정책 범위 안에서 적용(품질·보안 수준 유지, 무료 환경 유지)",
   "cycle": "NEXT-3",
   "track": "DEVOPS",
-  "status": "review",
+  "status": "done",
   "thread": "Speed up CI and verification pipeline",
   "branch": "claude/project-thread-fuxk5i",
   "prs": [
     269
   ],
   "head": "1e00b746",
-  "last_success_step": "a2-online 프레임 시험: 형제 worker 경쟁이 원인임을 확인하고 샤드 마지막 단독 실행으로 수정",
+  "last_success_step": "a2-online 프레임 시험: 형제 worker 경쟁이 원인임을 확인하고 샤드 마지막 단독 실행으로 수정 (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [
     {
       "name": "tests/ci-shard-impact.test.ts + ci-context-flow + ci-classify",
@@ -62,10 +62,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "후속 PR CI 확인·독립 검증·병합",
-    "DECISIONS.md D-580·582·583·584 기록(로드맵 스레드)"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "Playwright 샤드를 개수 분할 4개에서 측정 시간 균형 6개로(파일 단위 LPT, worker 2 유지)",
@@ -109,11 +106,11 @@
     }
   ],
   "next_steps": [
-    "PR 검증·병합 후 a2-online 통과 추적"
+    "없음(완료)"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T10:17:40Z"
+  "updated_at": "2026-11-30T23:07:12Z"
 }

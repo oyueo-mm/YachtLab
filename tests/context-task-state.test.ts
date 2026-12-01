@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 // @ts-expect-error plain ESM script without types
-import { validate, modelStats, checkAll, mergeView, collectRemote, readDir, TASK_DIR } from "../scripts/context/task-state.mjs";
+import { validate, modelStats, checkAll, mergeView, collectRemote, readDir, waitingView, staleCandidates, resumeChecklist, TASK_DIR } from "../scripts/context/task-state.mjs";
 
 /** NEXT-1 4-G (D-147): structured task-state records. No network. */
 const ROOT = resolve(import.meta.dirname, "..");
@@ -122,5 +122,43 @@ describe("task-state records", () => {
     expect(sources[0].ref).toBe("claude/demo");
     expect(sources[0].commitsAfter).toBe(1);
     expect(mergeView(sources).warnings.join()).toMatch(/1 commit\(s\)/);
+  });
+
+  it("DEVOPS-5 wait: kinds, required action/on, and no wait on finished work (D-678)", () => {
+    const w = (wait: unknown, over: Record<string, unknown> = {}) => validate({ ...base(), ...over, wait });
+    expect(w({ kind: "external_reply", detail: "agency reply" })).toEqual([]);
+    expect(w({ kind: "user_action", detail: "admin login", action: "run the ledger check once" })).toEqual([]);
+    expect(w({ kind: "dependency", detail: "after other task", on: ["LEGAL-1"] })).toEqual([]);
+    expect(w(null)).toEqual([]);
+    expect(w({ kind: "user_action", detail: "x" }).join()).toMatch(/wait\.action/);
+    expect(w({ kind: "dependency", detail: "x" }).join()).toMatch(/wait\.on/);
+    expect(w({ kind: "later", detail: "x" }).join()).toMatch(/wait\.kind/);
+    expect(w({ kind: "ci" }).join()).toMatch(/wait\.detail/);
+    expect(w({ kind: "ci", detail: "run", since: "yesterday" }).join()).toMatch(/wait\.since/);
+    expect(w({ kind: "ci", detail: "run" }, { status: "done", remaining: [] }).join()).toMatch(/cannot carry a wait/);
+  });
+
+  it("waiting groups active tasks by kind and flags stale pending approvals on finished work", () => {
+    const a = { ...base(), id: "A-1", wait: { kind: "user_action", detail: "d", action: "act" } };
+    const b = { ...base(), id: "B-1", wait: { kind: "external_reply", detail: "r" } };
+    const c = { ...base(), id: "C-1", status: "blocked", blocked_by: "x" };
+    const d = { ...base(), id: "D-1", status: "done", remaining: [], approvals: [{ item: "deploy click", state: "pending" }] };
+    const v = waitingView([a, b, c, d]);
+    expect(v.groups.user_action.map((x: { id: string }) => x.id)).toEqual(["A-1"]);
+    expect(v.groups.external_reply.map((x: { id: string }) => x.id)).toEqual(["B-1"]);
+    expect(v.blocked_without_wait).toEqual(["C-1"]);
+    expect(v.finished_with_pending_approval).toEqual([{ id: "D-1", items: ["deploy click"] }]);
+    expect(resumeChecklist(a, [a]).items.find((i: { key: string }) => i.key.startsWith("대기"))?.value).toMatch(/user_action/);
+  });
+
+  it("staleCandidates lists active records whose PRs are all merged", () => {
+    const state = (n: number) => ({ 1: "merged", 2: "merged", 3: "open" } as Record<number, string>)[n] ?? "unknown";
+    const recs = [
+      { ...base(), id: "M-1", prs: [1, 2] },
+      { ...base(), id: "M-2", prs: [1, 3] },
+      { ...base(), id: "M-3", prs: [] },
+      { ...base(), id: "M-4", prs: [1], status: "done", remaining: [] },
+    ];
+    expect(staleCandidates(recs, state).map((x: { id: string }) => x.id)).toEqual(["M-1"]);
   });
 });
