@@ -10,7 +10,7 @@
   "prs": [
     337
   ],
-  "last_success_step": "서버·경제 구현(퍼즐 첫 정답, 도전 10/5/5) + 승인 기록 proposed + wrangler 시험",
+  "last_success_step": "#337 병합(서버 지급) → UI PR: 퍼즐 결과·해설·진행·보상 표시, 쉬움/보통/어려움 표기",
   "tests": [
     {
       "name": "node scripts/economy/daily-reward-sim.mjs",
@@ -24,6 +24,11 @@
     {
       "name": "vitest int1-admin-grants·daily-integration·ci-worker-release·reward-grants·retention·daily-worker",
       "result": "pass"
+    },
+    {
+      "name": "playwright tests/ui/daily-reward.spec.ts + daily.spec.ts desktop(데스크톱·360·320 폭)",
+      "result": "pass",
+      "note": "헤드리스 Chromium 에뮬레이션, 실기기 아님. mobile 프로젝트(Pixel 7)는 실행하지 않음"
     }
   ],
   "decisions": [
@@ -40,10 +45,12 @@
   ],
   "depends_on": [],
   "remaining": [
-    "UI PR(결과 화면·메인 현황·연출, #333 재사용)",
     "관찰 지표 연결",
     "수동 Worker 승인(총괄 묶음)",
-    "독립 검증"
+    "독립 검증",
+    "UI PR 독립 검증·병합",
+    "관찰 지표(7·14·30일) 연결",
+    "실기기 확인(OWNER 체크리스트)"
   ],
   "approvals": [
     {
@@ -68,13 +75,13 @@
     }
   ],
   "next_steps": [
-    "PR 위험도 high: 독립 검증 요청",
-    "UI PR"
+    "UI PR 검증 요청",
+    "관찰 지표 후속 PR"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-01T08:26:07Z",
-  "head": "9c4e36d5afc8540b1d9500591d44b860af054547"
+  "updated_at": "2026-12-01T10:08:42Z",
+  "head": "0868653803c4a7e122133de72752ee244db4f08b"
 }
