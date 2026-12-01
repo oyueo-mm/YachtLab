@@ -81,7 +81,7 @@ test("사람 대전의 DP 로딩은 재대결로 취소 가능", async ({ page }
   await page.getByRole("button", { name: "주사위 굴리기" }).click();
   await scoreCategory(page);
   await expect.poll(() => started).toBe(true);
-  await expect(page.locator(".thinking")).toBeVisible();
+  await expect(page.locator(".roll-button.ai-turn")).toContainText(/AI/);
   await page.getByRole("button", { name: "재대결", exact: true }).click();
   await page.getByRole("dialog", { name: "새 경기를 시작할까요?" }).getByRole("button", { name: "재대결" }).click();
   await expect(
