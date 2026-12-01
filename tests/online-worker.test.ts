@@ -219,7 +219,8 @@ describe("Online Phase 3 — Workers + SQLite Durable Objects (wrangler dev, loc
     expect(third.status).toBe(503);
     expect(third.body.error.code).toBe("DAILY_LIMIT");
     const usage = await api(w, "/usage");
-    expect(usage.body).toMatchObject({ roomsToday: 2, dailyRoomLimit: 2, liveRooms: 2 });
+    // SECURITY-2 P-2: the public probe carries only the two counters, never the limits or the server-AI budget
+    expect(usage.body).toEqual({ roomsToday: 2, liveRooms: 2 });
   }, 60_000);
 
   it("방장 이탈 시 승계, 남용 방어: 출처·메시지 크기·생성 속도·메시지 폭주·인증 전 소켓", async () => {
