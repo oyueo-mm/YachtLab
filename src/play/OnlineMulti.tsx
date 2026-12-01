@@ -372,7 +372,6 @@ export function MultiTable(p: {
           />
           {!observer && !finished && <GoalChip me={p.me} players={players} profile={p.goalProfile ?? null} active={playing && !iAmOut} />}
           {p.banner && <div className="board-banner">{p.banner}</div>}
-          {p.dock && <div className="table-chat board-dock">{p.dock}</div>}
           <div className="board-top">
             <span className="turn-indicator">
               <i />
@@ -430,6 +429,7 @@ export function MultiTable(p: {
             </MatchResultPanel>
           )}
         </section>
+        {p.dock && <div className="table-chat quick-row">{p.dock}</div>}
         <MobileScoreButton onClick={() => setSheetOpen(true)} rolls={p.rolls} canScore={p.can} yacht={!!p.yachtReady} />
         {sheetOpen && (
           <MobileScoreSheet onClose={() => setSheetOpen(false)}>

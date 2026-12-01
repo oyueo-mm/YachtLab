@@ -225,7 +225,7 @@ test("인벤토리(INVENTORY-SLOT-1): 이모티콘 탭에서 슬롯을 바로 �
   await page.setViewportSize({ width: 320, height: 640 });
   const acc = await open(page, "inventory");
   await page.getByRole("tab", { name: /^이모티콘/ }).click();
-  await expect(page.getByText("이모티콘 장착 4/4")).toBeVisible();
+  await expect(page.getByText("장착 10/10")).toBeVisible();
   await expect(page.locator(".slot-change")).toContainText("4 → 5");
   await page.getByRole("button", { name: "이모티콘 슬롯 코인 구매" }).click();
   const dialog = page.getByRole("dialog", { name: "슬롯을 늘릴까요?" });
@@ -235,7 +235,7 @@ test("인벤토리(INVENTORY-SLOT-1): 이모티콘 탭에서 슬롯을 바로 �
   await dialog.getByRole("button", { name: "취소" }).click();
   await page.getByRole("button", { name: "이모티콘 슬롯 코인 구매" }).click();
   await dialog.getByRole("button", { name: "슬롯 늘리기" }).click();
-  await expect(page.getByText("이모티콘 장착 4/5")).toBeVisible();
+  await expect(page.getByText("장착 10/11")).toBeVisible();
   expect(acc.requests.filter((r) => r.path === "/api/me/shop/slot")).toHaveLength(1);
   expect(acc.requests.at(-1)).toMatchObject({ path: "/api/me/shop/slot", kind: "emote", currency: "coins", expectedPrice: expect.any(Number), configVersion: "M3i-W30@1" });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -245,49 +245,55 @@ test("인벤토리: 장착 이모티콘 순서를 끌어서(키보드 포함) �
   test.skip(info.project.name !== "desktop", "키보드 조작");
   const acc = await open(page, "inventory");
   await page.getByRole("tab", { name: /^이모티콘/ }).click();
-  const order = page.getByRole("list", { name: "이모티콘 순서" });
-  const grip = order.locator("li").nth(1).getByRole("button", { name: /순서 끌어서 바꾸기/ });
+  const order = page.getByRole("list", { name: "빠른 반응 순서" });
+  // the mixed order is emote, line, emote, line …: the 3rd entry is the second emote (🎉); two steps up puts it first
+  const grip = order.locator("li").nth(2).getByRole("button", { name: /순서 끌어서 바꾸기/ });
   await grip.focus();
   await page.keyboard.press("Space");
   await page.waitForTimeout(200);
   await page.keyboard.press("ArrowLeft");
   await page.waitForTimeout(300);
+  await page.keyboard.press("ArrowLeft");
+  await page.waitForTimeout(300);
   await page.keyboard.press("Space");
   await expect(page.locator(".loadout-save")).toContainText("저장됨");
-  expect(acc.requests.at(-1)).toMatchObject({ path: "/api/me/loadout", loadout: { emotes: ["emote.party", "emote.smile", "emote.clap", "emote.thumbs_up"] } });
+  await expect.poll(() => acc.requests.at(-1)?.loadout?.emotes).toEqual(["emote.party", "emote.smile", "emote.clap", "emote.thumbs_up"]);
+  expect(acc.requests.at(-1)).toMatchObject({ path: "/api/me/loadout" });
 });
 
 test("인벤토리: 장착 미리보기·상품군 탭·기본 이모티콘 4·채팅 6, 순서 변경은 자동 저장 (저장 버튼 없음)", async ({ page }) => {
   const acc = await open(page, "inventory");
   await expect(page.getByRole("region", { name: "장착 미리보기" }).or(page.locator(".loadout-preview"))).toBeVisible();
   await page.getByRole("tab", { name: /^이모티콘/ }).click();
-  await expect(page.getByText("이모티콘 장착 4/4")).toBeVisible();
-  const order = page.getByRole("list", { name: "이모티콘 순서" });
-  await expect(order.locator("li")).toHaveCount(4);
+  await expect(page.getByText("장착 10/10")).toBeVisible();
+  const order = page.getByRole("list", { name: "빠른 반응 순서" });
+  await expect(order.locator("li")).toHaveCount(10);
   await expect(page.getByRole("button", { name: "장착 저장" })).toHaveCount(0);
-  await order.locator("li").nth(1).getByRole("button", { name: "앞으로" }).click();
+  await order.locator("li").nth(2).getByRole("button", { name: /앞으로$/ }).click();
+  await order.locator("li").nth(1).getByRole("button", { name: /앞으로$/ }).click();
   await expect(page.locator(".loadout-save")).toContainText("저장됨");
-  expect(acc.requests.at(-1)).toMatchObject({ path: "/api/me/loadout", loadout: { emotes: ["emote.party", "emote.smile", "emote.clap", "emote.thumbs_up"] } });
+  await expect.poll(() => acc.requests.at(-1)?.loadout?.emotes).toEqual(["emote.party", "emote.smile", "emote.clap", "emote.thumbs_up"]);
+  expect(acc.requests.at(-1)).toMatchObject({ path: "/api/me/loadout" });
   const tabs = page.getByRole("tablist", { name: "상품 관리" });
   await tabs.getByRole("tab", { name: "상품" }).click();
   await tabs.getByRole("tab", { name: "인벤토리" }).click();
   await expect(order.locator("li").first()).toContainText("🎉");
   await page.getByRole("tab", { name: /^채팅/ }).click();
-  await expect(page.getByText("채팅 장착 6/6")).toBeVisible();
+  await expect(page.getByText("장착 10/10")).toBeVisible();
   // a reload shows what the server kept — no success popup was ever shown
   await page.reload();
   await page.getByRole("tab", { name: /^이모티콘/ }).click();
-  await expect(page.getByRole("list", { name: "이모티콘 순서" }).locator("li").first()).toContainText("🎉");
+  await expect(page.getByRole("list", { name: "빠른 반응 순서" }).locator("li").first()).toContainText("🎉");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("인벤토리 자동 저장: 빠르게 여러 번 바꿔도 마지막 선택만 순서대로 저장, 실패하면 서버 상태로 되돌리고 다시 시도", async ({ page }) => {
   const acc = await open(page, "inventory");
   await page.getByRole("tab", { name: /^채팅/ }).click();
-  await expect(page.getByText("채팅 장착 6/6")).toBeVisible();
+  await expect(page.getByText("장착 10/10")).toBeVisible();
   const lines = ["화이팅!", "대단해요!", "감사합니다!"];
   for (const line of lines) await page.getByRole("button", { name: `${line} 해제` }).click();
-  await expect(page.getByText("채팅 장착 3/6")).toBeVisible();
+  await expect(page.getByText("장착 7/10")).toBeVisible();
   await expect(page.locator(".loadout-save")).toContainText("저장됨");
   const saves = acc.requests.filter((r) => r.path === "/api/me/loadout");
   // coalesced: fewer requests than taps, and the last one is the final choice
@@ -306,19 +312,19 @@ test("인벤토리 자동 저장: 빠르게 여러 번 바꿔도 마지막 선�
   await equipped.first().click();
   await expect(page.locator(".inventory-page").getByRole("alert")).toContainText("마지막으로 저장된 장착으로 되돌렸어요");
   await expect(page.locator(".loadout-save")).toContainText("저장하지 못했어요");
-  await expect(page.getByText("채팅 장착 3/6")).toBeVisible();
+  await expect(page.getByText("장착 7/10")).toBeVisible();
   await expect(page.getByRole("button", { name: `${name} 해제` })).toBeVisible();
   refuse = false;
   await page.locator(".loadout-save").getByRole("button", { name: "다시 시도" }).click();
   await expect(page.locator(".loadout-save")).toContainText("저장됨");
-  await expect(page.getByText("채팅 장착 2/6")).toBeVisible();
+  await expect(page.getByText("장착 6/10")).toBeVisible();
   await expect(page.locator(".inventory-page").getByRole("alert")).toHaveCount(0);
 });
 
 test("인벤토리 자동 저장: 늦게 도착한 이전 조회 응답이 방금 저장한 장착을 되돌리지 않는다 (검증 M-1)", async ({ page }) => {
   const acc = await open(page, "inventory");
   await page.getByRole("tab", { name: /^채팅/ }).click();
-  await expect(page.getByText("채팅 장착 6/6")).toBeVisible();
+  await expect(page.getByText("장착 10/10")).toBeVisible();
   // the first save is refused, which makes the page re-read the account; that read answers late with the old state
   let refusals = 1;
   await page.route(SERVER + "/api/me/loadout", (route) => {
@@ -338,9 +344,9 @@ test("인벤토리 자동 저장: 늦게 도착한 이전 조회 응답이 방�
   await expect.poll(() => slow).toBe(1);
   await page.locator(".loadout-save").getByRole("button", { name: "다시 시도" }).click();
   await expect(page.locator(".loadout-save")).toContainText("저장됨");
-  await expect(page.getByText("채팅 장착 5/6")).toBeVisible();
+  await expect(page.getByText("장착 9/10")).toBeVisible();
   await page.waitForTimeout(3000); // the stale read has arrived by now
-  await expect(page.getByText("채팅 장착 5/6")).toBeVisible();
+  await expect(page.getByText("장착 9/10")).toBeVisible();
   await page.getByRole("button", { name: "대단해요! 해제" }).click();
   await expect(page.locator(".loadout-save")).toContainText("저장됨");
   expect(acc.snap.loadout.chats).toHaveLength(4);

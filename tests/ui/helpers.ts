@@ -161,3 +161,15 @@ export const DURING_CHRISTMAS = "2026-12-10T12:00:00+09:00";
 export async function fixClock(page: Page, iso: string) {
   await page.clock.setSystemTime(new Date(iso));
 }
+
+/**
+ * SOCIAL-UX-3: send one reaction through the unified quick bar. A reaction in the bar is one tap; one that is only
+ * equipped (not in the first slots) is two taps through the "더보기" popup, which closes after the send.
+ */
+export async function quickSend(page: Page, label: string, timeout = 2000) {
+  const slot = page.getByRole("group", { name: "빠른 반응" }).getByRole("button", { name: label, exact: true });
+  if (await slot.isVisible()) return slot.click({ timeout });
+  const popup = page.getByRole("dialog", { name: "더보기", exact: true });
+  if (!(await popup.isVisible())) await page.getByRole("button", { name: /^더보기/ }).click({ timeout });
+  await popup.getByRole("button", { name: label, exact: true }).click({ timeout });
+}
