@@ -224,6 +224,17 @@ describe("이사 전체 흐름", () => {
     expect(r).toBe("applied");
   });
 
+  it("이동 직전에 beforeLeave가 한 번 불린다(전체 주소를 리퍼러로 보내기 위함)", async () => {
+    const srv = fakeServer();
+    let n = 0;
+    const l = loc({ hash: "#home" });
+    expect(await runOutbound({ server, target, base: "/YachtLab/", storage: new Mem({ "yachtlab.records.v1": "[1]" }), location: l, fetch: srv.fetcher, beforeLeave: () => void n++ })).toBe("moved");
+    expect(n).toBe(1);
+    const stay = loc({ hash: "#home" });
+    expect(await runOutbound({ server, target, base: "/YachtLab/", storage: new Mem({ "yachtlab.records.v1": "[1]" }), location: stay, fetch: fakeServer({ saveStatus: 503 }).fetcher, beforeLeave: () => void n++ })).toBe("stay");
+    expect(n).toBe(1);
+  });
+
   it("B1: 옛 주소는 남이 준 #move= 링크를 새 주소로 전달하지 않는다", async () => {
     const srv = fakeServer();
     const link = "#move=" + "F".repeat(22) + "." + "g".repeat(43);
@@ -238,7 +249,11 @@ describe("이사 전체 흐름", () => {
 
   it("B1: cameFromOldSite — 옛 출처만 믿고, 리퍼러가 없거나 다른 곳이면 믿지 않는다", () => {
     expect(cameFromOldSite("https://oyueo-mm.github.io/YachtLab/", "https://yachtdicelab.app")).toBe(true);
-    expect(cameFromOldSite("https://oyueo-mm.github.io/", "https://yachtdicelab.app")).toBe(true);
+    expect(cameFromOldSite("https://oyueo-mm.github.io/YachtLab/?room=ABCDEF", "https://yachtdicelab.app")).toBe(true);
+    expect(cameFromOldSite("https://oyueo-mm.github.io/", "https://yachtdicelab.app")).toBe(false); // origin only: ask
+    expect(cameFromOldSite("https://oyueo-mm.github.io/Other/", "https://yachtdicelab.app")).toBe(false); // another repo of the account
+    expect(cameFromOldSite("https://oyueo-mm.github.io/YachtLabEvil/", "https://yachtdicelab.app")).toBe(false);
+    expect(cameFromOldSite("https://oyueo-mm.github.io/YachtLab/../Other/", "https://yachtdicelab.app")).toBe(false);
     expect(cameFromOldSite("", "https://yachtdicelab.app")).toBe(false);
     expect(cameFromOldSite("https://evil.example/", "https://yachtdicelab.app")).toBe(false);
     expect(cameFromOldSite("https://oyueo-mm.github.io.evil.example/", "https://yachtdicelab.app")).toBe(false);

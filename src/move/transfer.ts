@@ -111,6 +111,8 @@ export type OutboundDeps = {
   location: LocationLike;
   fetch: FetchLike;
   now?: () => number;
+  /** Called right before leaving: lets the browser send this page's path as the referrer (see `cameFromOldSite`). */
+  beforeLeave?: () => void;
 };
 
 /** The same page on the new site: the base path is dropped, query and (when nothing moves) hash are kept. */
@@ -138,6 +140,7 @@ export async function runOutbound(d: OutboundDeps): Promise<"moved" | "stay"> {
     const hash = /^#move/.test(d.location.hash) ? "" : d.location.hash;
     const items = collect(d.storage);
     if (!Object.keys(items).length) {
+      d.beforeLeave?.();
       d.location.replace(dest + hash);
       return "moved";
     }
@@ -146,6 +149,7 @@ export async function runOutbound(d: OutboundDeps): Promise<"moved" | "stay"> {
     if (!res.ok) return "stay";
     const id = ((await res.json()) as { id?: unknown }).id;
     if (typeof id !== "string" || !/^[A-Za-z0-9_-]{22}$/.test(id)) return "stay";
+    d.beforeLeave?.();
     d.location.replace(`${dest}#move=${id}.${sealed.key}`);
     return "moved";
   } catch {
@@ -208,17 +212,23 @@ export async function runInbound(d: InboundDeps): Promise<InboundResult> {
   }
 }
 
-/** Origins whose pages may hand data over without asking: the old site addresses. */
-export const MOVE_SOURCES: readonly string[] = ["https://oyueo-mm.github.io"];
+/**
+ * Pages that may hand data over without asking: the old site's own pages, by origin AND path. The old address is a
+ * GitHub "user site" origin shared with every other repository of that account, so the origin alone is not a boundary;
+ * the move build makes the browser send its full address as the referrer (`beforeLeave`), and only addresses under
+ * this path count. A referrer with no path (older builds, stripped by a privacy setting) simply asks the player.
+ */
+export const MOVE_SOURCES: readonly string[] = ["https://oyueo-mm.github.io/YachtLab/"];
 const LOOPBACK = /^https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/;
 
 /** Did this navigation come from the old address? `referrer` is document.referrer (empty when stripped). */
 export function cameFromOldSite(referrer: string, here: string, sources: readonly string[] = MOVE_SOURCES): boolean {
   try {
-    const from = new URL(referrer).origin;
-    if (sources.includes(from)) return true;
+    const u = new URL(referrer);
+    const from = u.origin + u.pathname;
+    if (sources.some((src) => from.startsWith(src))) return true;
     // local development and tests only: loopback to loopback (a deployed site is never on loopback)
-    return LOOPBACK.test(from) && LOOPBACK.test(here) && from !== here;
+    return LOOPBACK.test(u.origin) && LOOPBACK.test(here) && u.origin !== here;
   } catch {
     return false;
   }
