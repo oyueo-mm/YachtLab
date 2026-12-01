@@ -21,6 +21,7 @@
 | 작업 상태 기록 | D-147 | 작업당 `docs/context/tasks/<ID>.json`, CI가 검사 |
 | AI 자원 관리(모델·Effort 배정, 사용량) | **D-650** | 기본 모델 Sonnet, 등급표(Opus High+ / Opus Medium / Sonnet Medium·Low / Haiku Low)를 스레드 생성마다 명시. 작업 기록 `model_assignment`로 재개 시 복원, 실행 모델은 확인하거나 `unverifiable`로 기록. 실행 중 모델은 총괄이 못 바꿈. 사용량 구간 규칙은 확인 가능할 때만, 유료 API는 OWNER 승인. 상세 [AI-RESOURCE-POLICY](../operations/AI-RESOURCE-POLICY.md), AGENTS §7 |
 | 개발 생산성·지속적 배포 | **D-670~D-679** | 검증 완료 PR은 즉시 병합(통합 PR은 예외, 사유 기록), 위험도(low/medium/high)별 검증, 독립 검증 기록은 대상 커밋 SHA 기준 PR 댓글, GitHub auto-merge(merge 방식)+`merge-guard`, Worker 수동 승인 대기는 Pages를 막지 않음, 병합·배포 대기 사유 기록, 시작·재개 복원(`task-state resume`), 지표는 GitHub 사실만. 상세 [DEVELOPMENT-DELIVERY-POLICY](../operations/DEVELOPMENT-DELIVERY-POLICY.md), AGENTS §8 |
+| 처리량·병렬 파이프라인(현재 PR 1개 병합 큐, 문서·기록 묶음, 동시 스레드 게이트, UI 사전 정의, 지표) | **D-830~D-835** | strict main의 직렬 병합이 병목이므로 `merge-watch.mjs plan\|drain`으로 현재 PR만 갱신·병합, 문서·기록 PR은 한 구간에 묶음. 동시 구현 스레드 8개 내외 기본, 큐 ≤3건이면 확장·>6건이면 6개(추정 기반). UI는 구현 전 완료 조건·뷰포트·성능 예산. 상세 [DEVOPS-6-THROUGHPUT](../operations/DEVOPS-6-THROUGHPUT.md) |
 | 상태 동기화(대기 사유 구분) | **D-678** | 병합·배포·승인 상태가 바뀌면 작업 기록·스레드를 같은 날 갱신. 대기는 외부 회신/CI/의존 작업/OWNER 조작으로 구분(`wait`), 끝난 승인은 다시 요청하지 않음, OWNER에게는 OWNER 조작 대기만 취합 보고. [§10](../operations/DEVELOPMENT-DELIVERY-POLICY.md) |
 | 공식 도메인 이전(yachtdicelab.app) | **D-690~D-699** | 사이트=별도 Workers 정적 자산 Worker, API=`api.` 사용자 도메인(같은 Worker), 관리자는 workers.dev 유지, 데이터는 종단 암호화 이사, 기존 주소는 검증 전 폐쇄 금지·이전 뒤에도 이동 빌드로 유지. 상세 [DOMAIN-2-MIGRATION](../operations/DOMAIN-2-MIGRATION.md) |
 | 결정 번호 | D-148 | 트랙별 예약 범위(§3) |
@@ -32,6 +33,9 @@
 - 규칙 12칸 Yacht Dice: D-001. 연구 목표 분리·모델 보존·RNG 누출 금지·승률 비교 방법: D-002~D-006. 규칙 확장 설계: D-012(미구현).
 - AI 레지스트리: D-015. AI 연구 잠정 종료, "매우 어려움" = v4-D 유지: **D-V7-6** (D-V7-5의 I2RO1 채택을 대체). 연구 프로토콜: D-V5-1, D-V6-1, D-V7-1~D-V7-4.
 - 게임 리뷰: D-056, D-084(C2), D-097(A5 화면).
+
+**꾸미기 성능**
+- 꾸미기 추가·변경 PR은 복합 장착 성능을 측정해 싣는다(래칫, 에뮬레이션·실기기 구분): D-776, [COSMETIC-PERF-POLICY](../operations/COSMETIC-PERF-POLICY.md). 장식 레이어는 공유 프레임 시계·트레이 캔버스·부하 예산을 쓴다: D-775.
 
 **온라인·매칭·관전**
 - 서버 권한형 엔진·DO 구조·Workers Free 운영: D-010, D-020~D-022, D-037.
@@ -123,6 +127,7 @@
 | | | D-520~D-534 | MULTI-UX |
 | | | D-550~D-554 | DOMAIN-1·INFRA-1 |
 | | | D-690~D-699 | DOMAIN-2 (yachtdicelab.app 이전) |
+| | | D-715~D-719 | DOMAIN-2 후속 (D-715·D-716 사용) |
 | | | D-555~D-559 | LEGAL-1 |
 | | | D-680~D-689 | LEGAL-2 |
 | | | D-705~D-709 | MONETIZATION-1 (ADS-1·PAYMENT-1·PASS-1) |
@@ -140,7 +145,9 @@
 | | | D-650~D-654 | DEVOPS-4 |
 | | | D-660~D-669 | ECON-MULTI (친구 다인전 인원별 보상 연구) |
 | | | D-670~D-679 | DEVOPS-5 (개발 생산성·지속적 배포) |
+| | | D-830~D-839 | DEVOPS-6 (개발 처리량·병렬 파이프라인) |
 | | | D-760~D-769 | VOLCANO-FX-2 (신화 화산 보드 Lv.1~3 재설계) |
+| | | D-775~D-779 | COSMETIC-PERF-1·VOLCANO-DESIGN-3 (복합 장착 성능·화산 보드 재설계) |
 | | | D-710~D-714 | FEEDBACK-1·ATTENDANCE-FX-1 (공통 즉각 반응·출석 연출) |
 | | | D-710~D-714 | FEEDBACK-1·ATTENDANCE-FX-1 (D-710·D-711 사용)
 

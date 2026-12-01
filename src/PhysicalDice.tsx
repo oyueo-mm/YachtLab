@@ -135,7 +135,10 @@ export function PhysicalDice({
       // that (~150 px) shrinks them, down to 22 px.
       if (w < 120 || h < 72) return;
       const minSize = Math.min(34, Math.max(22, Math.floor(h / (3 + HOLD_UNITS))));
-      const size = Math.floor(Math.max(minSize, Math.min(112, w / 6.2, h / (MIN_TRAY + HOLD_UNITS))));
+      // Phones: the table is height-bound (~280 px under the score sheet), so a tray 3.9 die edges deep (instead of 4.3)
+      // gives bigger dice; five dice still fit two rows deep.
+      const minTray = w <= 520 ? 3.9 : MIN_TRAY;
+      const size = Math.floor(Math.max(minSize, Math.min(112, w / 6.2, h / (minTray + HOLD_UNITS))));
       setDims({ w, h, size, W: w / size, trayH: h / size - HOLD_UNITS });
     };
     measure();

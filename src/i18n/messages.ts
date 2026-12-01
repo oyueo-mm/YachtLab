@@ -1,4 +1,5 @@
 import { DEFAULT_LOCALE, getLocale, type Locale } from "./locale";
+import { quickKo } from "./quick";
 
 /**
  * Message catalogue. Korean is the source of truth: its keys define `MessageKey`, and every other
@@ -9,6 +10,7 @@ import { DEFAULT_LOCALE, getLocale, type Locale } from "./locale";
  * Only a few seed entries exist; existing screens are NOT migrated yet (docs/research/LANG-1.md §6).
  */
 export const ko = {
+  ...quickKo,
   "err.TRY_LATER": "잠시 후 다시 시도해 주세요.",
   "err.ALREADY_CLAIMED": "오늘 출석 보상은 이미 받았어요.",
   "err.RETENTION_OFF": "출석 보상은 아직 준비 중이에요.",
