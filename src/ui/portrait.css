@@ -582,8 +582,19 @@
       grid-template-rows: 12px 32px;
       row-gap: 2px;
     }
+    /* the label (12px) + value (18px) need 37px: with the 6px paddings of the 52px pick they overflowed the 46px box and the label's
+       top was cut off (375×667). Tighter paddings and line boxes fit them. */
     & .quick-pick {
       height: 46px;
+      padding-top: 3px;
+      padding-bottom: 3px;
+      gap: 1px;
+    }
+    & .quick-pick > span {
+      line-height: 14px;
+    }
+    & .quick-pick > strong {
+      line-height: 20px;
     }
     & .quick-pick.zero {
       height: 32px;

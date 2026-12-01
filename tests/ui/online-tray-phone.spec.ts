@@ -42,8 +42,8 @@ for (const [W, H] of [[320, 568], [375, 667], [360, 740], [390, 844], [430, 932]
         return { tray: Math.round(box(".game-board .physical-dice")?.height ?? 0), canvas: Math.round(box(".game-board canvas")?.height ?? 0), rollBottom: Math.round(box(".roll-button")?.bottom ?? 9999), sw: document.documentElement.scrollWidth, vw: innerWidth };
       });
       // The roll area is compact up to 800 px tall (48 px button, 46 px picks, #382), and the quick bar now sits in the board
-      // (SOCIAL-UX-3, D-784, 38 px): the tray keeps the 3D table's 72 px minimum on every phone (76 px at 375×667), ≥ 90 px from 740 px up.
-      const min = H >= 740 ? 90 : 72;
+      // (SOCIAL-UX-3, D-784/D-785, 44 px cells; 40 px on ≤600 px phones): the tray keeps the 3D table's 72 px minimum on every phone (74 px at 375×667, 72 px at 568), ≥ 84 px from 740 px up (89 px at 360×740).
+      const min = H >= 740 ? 84 : 72;
       expect(m.canvas, "3D 테이블(canvas)").toBeGreaterThanOrEqual(min);
       expect(m.tray).toBeGreaterThanOrEqual(min);
       expect(m.rollBottom).toBeLessThanOrEqual(H);
