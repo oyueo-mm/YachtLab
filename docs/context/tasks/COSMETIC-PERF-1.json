@@ -4,12 +4,14 @@
   "goal": "화산 보드판 + 용암 주사위 복합 장착 렉(P0) 측정·최적화, 복합 장착 성능 기준 영구화",
   "cycle": "NEXT-UX",
   "track": "COSMETIC-PERF",
-  "status": "in_progress",
+  "status": "review",
   "thread": "Fix cosmetic lag and redesign volcano board",
   "branch": "claude/project-thread-mw1hzy",
-  "prs": [],
-  "head": null,
-  "last_success_step": "구현·단위·UI 시험 통과, 전후 측정 매트릭스 실행 중",
+  "prs": [
+    370
+  ],
+  "head": "05f2d1d",
+  "last_success_step": "PR #370 생성, 전후 측정 매트릭스(11개 조합) 반영",
   "tests": [
     {
       "name": "vitest tests/cosmetic-perf, a1-dice-board, a2-cosmetics",
@@ -22,7 +24,6 @@
   ],
   "depends_on": [],
   "remaining": [
-    "측정 매트릭스 전후 표를 PR에 반영",
     "PR·독립 검증·병합·배포 후 운영 확인",
     "VOLCANO-DESIGN-3(흑요석 균열 재설계)",
     "실기기(iOS Safari·Android Chrome) 측정은 이 환경에서 불가 — 미측정"
@@ -51,7 +52,7 @@
     }
   ],
   "next_steps": [
-    "PR 생성 후 독립 검증(총괄이 검증 스레드 배정)",
+    "독립 검증(총괄이 검증 스레드 배정) → 병합 스레드 병합",
     "병합·배포 뒤 VOLCANO-DESIGN-3 착수"
   ],
   "metrics": {
@@ -65,5 +66,17 @@
     "rationale": "일반 성능 개선·UI 작업의 기본 모델",
     "verified": "confirmed"
   },
-  "updated_at": "2026-12-01T15:42:00Z"
+  "updated_at": "2026-12-01T16:24:00Z",
+  "delivery": {
+    "merge": {
+      "blocked_by": [
+        "verification-missing"
+      ]
+    },
+    "deploy": {
+      "blocked_by": [
+        "pages-after-merge"
+      ]
+    }
+  }
 }
