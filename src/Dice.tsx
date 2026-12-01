@@ -48,6 +48,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { LockKeyhole } from "lucide-react";
 import type { Game } from "./engine";
+import { useTooltip } from "./ui/Tooltip";
 const pips: Record<number, number[][]> = {
   1: [[50, 50]],
   2: [
@@ -190,6 +191,7 @@ function SortableDie({
     transition,
     isDragging,
   } = useSortable({ id, disabled });
+  const tip = useTooltip(sortable ? "클릭: 고정 · 드래그 또는 Alt + 좌우 방향키: 순서 변경" : "클릭: 고정/해제");
   return (
     <div
       ref={setNodeRef}
@@ -205,6 +207,8 @@ function SortableDie({
         {...attributes}
         {...(sortable ? listeners : {})}
         {...(sortable ? {} : { "aria-disabled": undefined, "aria-roledescription": undefined })}
+        {...tip.props}
+        onPointerDown={(event) => { tip.props.onPointerDown(event); if (sortable) listeners?.onPointerDown?.(event); }}
         onKeyDown={(event) => {
           if (!sortable) return;
           if (
@@ -221,7 +225,6 @@ function SortableDie({
         data-key={id + 1}
         aria-label={`주사위 ${id + 1}, ${value}, ${held ? "고정됨" : "고정 안 됨"}`}
         aria-pressed={held}
-        title={sortable ? "클릭: 고정 · 드래그 또는 Alt + 좌우 방향키: 순서 변경" : "클릭: 고정/해제"}
       >
         <span className="die-stage" aria-hidden={animating || hidden ? true : undefined}>
           <span ref={shadow} className="die-shadow" aria-hidden="true" />
@@ -230,6 +233,7 @@ function SortableDie({
           </span>
         </span>
       </button>
+      {tip.node}
       <span className={`hold-label ${held ? "visible" : ""}`}>
         <LockKeyhole size={11} />
         고정

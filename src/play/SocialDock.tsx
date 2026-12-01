@@ -234,6 +234,9 @@ export function SocialDock({ chat, look = GUEST_LOOK, online, transport, names =
   const [historyOpen, setHistoryOpen] = useState(false);
   const [now, setNow] = useState(Date.now);
   const box = useRef<HTMLDivElement | null>(null);
+  const emoteGroup = useRef<HTMLDivElement | null>(null);
+  const lineGroup = useRef<HTMLDivElement | null>(null);
+  const jump = (el: HTMLElement | null) => el?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   const waiting = chat.waitUntil > now;
   useEffect(() => {
     if (!waiting) return;
@@ -284,14 +287,20 @@ export function SocialDock({ chat, look = GUEST_LOOK, online, transport, names =
               <X size={16} />
             </button>
           </div>
-          <div className="social-emotes" role="group" aria-label="이모티콘">
+          {emotes.length > 0 && lines.length > 0 && (
+            <div className="dock-jump" role="group" aria-label="바로 가기">
+              <button type="button" onClick={() => jump(emoteGroup.current)}>이모티콘 {emotes.length}</button>
+              <button type="button" onClick={() => jump(lineGroup.current)}>채팅 {lines.length}</button>
+            </div>
+          )}
+          <div className="social-emotes" role="group" aria-label="이모티콘" ref={emoteGroup}>
             {emotes.map((i) => (
               <button key={i.id} type="button" aria-label={i.label} title={i.label} disabled={disabled} onClick={() => fire(i.id, true)}>
                 {i.text}
               </button>
             ))}
           </div>
-          <div className="social-lines" role="group" aria-label="프리셋 채팅">
+          <div className="social-lines" role="group" aria-label="프리셋 채팅" ref={lineGroup}>
             {groupByTier(lines).map(([tier, group]) => (
               <section key={tier} className="social-tier" data-tier={tier} aria-label={TIER_NAME[tier] + " 채팅"}>
                 {groupByTier(lines).length > 1 && <h4>{TIER_NAME[tier]}</h4>}

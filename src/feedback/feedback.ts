@@ -91,6 +91,16 @@ export function balanceGain(previous: number | undefined, next: number | undefin
 }
 
 /**
+ * Ids that are done in `next` but were known and not done in `prev` (same id). A first load (no `prev`) and a
+ * re-rolled slot (different id) are not completions, so opening a page never replays old results.
+ */
+export function newlyDone(prev: readonly { id: string; done: boolean }[] | undefined, next: readonly { id: string; done: boolean }[]): string[] {
+  if (!prev) return [];
+  const before = new Map(prev.map((q) => [q.id, q.done]));
+  return next.filter((q) => q.done && before.get(q.id) === false).map((q) => q.id);
+}
+
+/**
  * Animated display value for a number that always comes from a confirmed source (a server snapshot). The
  * real `value` is what accessible labels must use; this only affects the visible digits. Under reduced
  * motion the digits jump straight to the value.
