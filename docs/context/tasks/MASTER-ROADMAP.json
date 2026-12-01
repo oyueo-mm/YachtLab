@@ -57,6 +57,10 @@
     {
       "what": "§0.5 스냅샷으로 최신 분류를 두고 기존 행 보존(D-540)",
       "why": "OWNER 12-01 지시, 정책 기록 삭제 금지"
+    },
+    {
+      "what": "9분류 로드맵 동기화·NEXT-SOCIAL/UX/PUZZLE·SEO-2 트랙 추가(D-541)",
+      "why": "OWNER 12-02 08:39 KST 지시 §9"
     }
   ],
   "approvals": [
@@ -72,7 +76,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-01T12:55:00Z",
+  "updated_at": "2026-12-01T23:55:00Z",
   "model_assignment": {
     "tier": "sonnet-low",
     "model": "claude-sonnet-5-5",
