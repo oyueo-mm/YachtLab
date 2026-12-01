@@ -8,7 +8,7 @@ import { SEEDS, fixSeed, nick, scoreCategory, withMotion } from "./helpers";
 /**
  * FX-2: automatic combo moments when a throw lands — yacht (5), large straight (4), full house (3), small
  * straight (2). Each has its own picture and sound; only the strongest open one plays; a category already
- * recorded never plays; the same combo is not replayed within a turn; the moment never blocks input and
+ * recorded still plays when a new throw makes it (COMBO-FX-2); the same combo is not replayed within a turn; the moment never blocks input and
  * follows the sound / effect settings. Headless Chromium + SwiftShader (3D table), not a real device.
  */
 type Logged = { key: number; kind: string; sig: string };
@@ -213,7 +213,7 @@ test.describe("온라인", () => {
     await page.waitForTimeout(1600); // that record moment is over
   }
 
-  test("상대 굴림: 풀 하우스는 곧바로 기록해도 한 번, 이미 기록한 풀 하우스는 다시 없음, 스몰은 한 번이고 같은 조합으로 다시 굴리면 반복하지 않는다", async ({ browser }, info) => {
+  test("상대 굴림: 풀 하우스는 곧바로 기록해도 한 번, 이미 기록한 풀 하우스도 새 굴림이면 연출, 스몰은 한 번이고 같은 조합으로 다시 굴리면 반복하지 않는다", async ({ browser }, info) => {
     test.skip(info.project.name === "mobile", "소켓 상대 + PC 3D 화면 한 개");
     test.setTimeout(120_000);
     const created = await api(server.url, "/api/rooms", { name: "상대" });
@@ -241,13 +241,13 @@ test.describe("온라인", () => {
     expect((await fxTypes(page)).filter((t) => t === "full")).toHaveLength(1);
     await myPlainTurn(page, host);
 
-    // 2) full house again, but the row is recorded: nothing; then a small straight, then the same small again
+    // 2) full house again with the row already recorded: it still plays (COMBO-FX-2); then a small straight, then the same small again
     await clearLogs(page);
     nextDice.push(2, 2, 2, 6, 6);
     await landing(page, async () => expect((await host.cmd({ type: "roll", keep: [] })).ok).toBe(true));
-    await page.waitForTimeout(600);
-    expect(await combos(page)).toEqual([]);
-    await expect(page.locator(".full-flash")).toHaveCount(0);
+    await expect.poll(async () => (await combos(page)).map((c) => c.sig)).toEqual(["full:26"]);
+    await page.waitForTimeout(1200);
+    await clearLogs(page);
     nextDice.push(1, 2, 3, 4, 6);
     await landing(page, async () => expect((await host.cmd({ type: "roll", keep: [] })).ok).toBe(true));
     await expect.poll(async () => (await combos(page)).map((c) => c.sig)).toEqual(["small:1"]);
