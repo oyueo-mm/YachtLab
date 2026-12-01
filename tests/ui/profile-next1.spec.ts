@@ -128,8 +128,12 @@ test("전체 기록에서 뒤로 오거나 리뷰를 닫으면 프로필 위치�
   await expect(dialog).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(before);
   // a fresh visit from the menu still starts at the top
+  // Wait for the menu page to be shown before going back to the profile: two hash changes in a row on a loaded
+  // runner are delivered together, the app sees a profile -> profile "move" and never scrolls to the top (seen in CI).
   await page.evaluate(() => (location.hash = "#home"));
+  await expect(page.locator("section.profile")).toHaveCount(0);
   await page.evaluate(() => (location.hash = "#profile"));
+  await expect(page.locator("section.profile .profile-grid")).toBeVisible({ timeout: 15_000 });
   await page.waitForTimeout(400);
   expect(await page.evaluate(() => scrollY)).toBeLessThan(5);
 });
