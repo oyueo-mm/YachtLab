@@ -11,7 +11,7 @@ export type Route = "home" | "tutorial" | "practice" | "learn" | "offline" | "on
 export type Shell = "lobby" | "game" | "lab" | "page";
 
 export const routes: Record<Route, { title: string; shell: Shell; tier: "core" | "lab" }> = {
-  home: { title: "온라인 요트다이스", shell: "lobby", tier: "core" },
+  home: { title: "요트다이스랩", shell: "lobby", tier: "core" },
   tutorial: { title: "튜토리얼", shell: "page", tier: "core" },
   practice: { title: "한 차례 연습하기", shell: "page", tier: "core" },
   // ONBOARDING-2: the rules lesson again (rules page and settings link here; the first visit opens it as a dialog).

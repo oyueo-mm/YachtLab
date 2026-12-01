@@ -18,7 +18,7 @@ test.describe("최초 방문과 첫 오프라인 게임", () => {
     await page.route(/\/(?:assets\/index-[^/]+\.js|src\/main\.tsx)$/, (route) => route.abort());
     await page.goto("");
     const shell = page.locator(".initial-shell");
-    await expect(shell.getByRole("heading", { name: "온라인 요트다이스" })).toBeVisible();
+    await expect(shell.getByRole("heading", { name: "요트다이스랩" })).toBeVisible();
     expect(await page.locator("body").evaluate((body) => body.getBoundingClientRect().top)).toBe(0);
     const logoTop = await shell.locator("img").evaluate((logo) => logo.getBoundingClientRect().top / innerHeight);
     expect(logoTop).toBeCloseTo(0.12, 1);
@@ -104,7 +104,7 @@ test.describe("최초 방문과 첫 오프라인 게임", () => {
     await dialog.getByRole("button", { name: /규칙을 알아요/ }).click();
     await expect(page).toHaveURL(/room=ABCDEF#online$/);
     await page.goto("./?utm_source=release-test#home");
-    await expect(page.getByRole("heading", { name: "온라인 요트다이스" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "요트다이스랩" })).toBeVisible();
     await page.reload();
     await expect(dialog).toHaveCount(0);
     await page.goto("#pvp-setup");

@@ -1,5 +1,5 @@
 /**
- * Exact single-turn odds for the 12-category Yacht Dice used by Online Yacht (no Yahtzee bonus/joker).
+ * Exact single-turn odds for the 12-category Yacht Dice used by YachtDiceLab (no Yahtzee bonus/joker).
  * Plain ES module, no dependencies: used by /probability/ and checked by tests/yacht-odds.test.ts
  * against src/engine.ts and brute-force enumeration.
  *
