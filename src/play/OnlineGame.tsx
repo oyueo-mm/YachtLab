@@ -46,7 +46,7 @@ import { ResignDetails } from "./MatchGoals";
 import { useGoalProfile } from "./use-goal-profile";
 import { useTurnAlert } from "./use-turn-alert";
 import { SpectateControl } from "./Social";
-import { SocialDock, TableFeed, useTableChat } from "./SocialDock";
+import { SocialDock, TableFeed, useQuickSlot, useTableChat } from "./SocialDock";
 import { BoardFx, SynergyFx } from "./BoardFx";
 import { PlayerTag, useStageLook, stagePlayer, diceLookOf, diceMaterialOf, toneOf } from "./Looks";
 import { SeatChips } from "./SeatChips";
@@ -445,6 +445,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
     if (status === "online") conn.current?.refreshLook();
   }, [wornKey, status]);
   const feed = <TableFeed chat={chat} names={nameMap} looks={looks} me={me?.playerId ?? null} avatars />;
+  const quickSlot = useQuickSlot();
   const dock = <SocialDock chat={chat} look={myLook} online={status === "online"} transport={say} names={nameMap} me={me?.playerId} />;
   const opponent = players.find((p) => p.playerId !== me?.playerId) ?? null;
   /* ------------------------------------------------- derived game table (hooks stay above early returns) ------------------------------------------------- */
@@ -912,7 +913,6 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
               onProfile={watching ? undefined : setProfileOf}
             />
             {banner && <div className="board-banner">{banner}</div>}
-            {!watching && <div className="table-chat board-dock">{dock}</div>}
             <div className="board-top">
               <span className="turn-indicator">
                 <i />
@@ -924,6 +924,10 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
             </div>
             {/* The dice show the theme of the player whose turn it is — the same on both screens. */}
             <DiceArea state={game} card={players[turnIndex]?.card} throwAt={throwAt} colors={diceLookOf(looks[diceOwner], diceOwner === me?.playerId || settings.opponentFx)} material={diceMaterialOf(looks[diceOwner])} interactive={can && rolls > 0 && rolls < 3} animate rollEvent={rollEvent} onToggle={toggle} holdOrder={rolls > 0 ? keep : []} />
+            {/* SOCIAL-UX-3: phone portrait puts the quick bar here (between the dice and the roll button, CSS shows the slot);
+                everywhere else it is the row under the board. */}
+            {!watching && <div className="quick-slot" ref={quickSlot.ref} />}
+            {!watching && quickSlot.portal(dock)}
             {watching ? (
               <div className="roll-area">
                 {/* SPECTATE-2: the roll button's place shows whose turn it is — nothing to press. */}
@@ -981,6 +985,8 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
               </MatchResultPanel>
             )}
           </section>
+          {/* SOCIAL-UX-3: the quick bar is its own row under the board, so it can never cover the roll button, the quick score picks or the dice. */}
+          {!watching && !quickSlot.inBoard && <div className="table-chat quick-row">{dock}</div>}
           <MobileScoreButton onClick={() => setMobileScoreOpen(true)} rolls={rolling ? 0 : rolls} canScore={can} yacht={yachtReady} />
           {mobileScoreOpen && (
             <MobileScoreSheet onClose={() => setMobileScoreOpen(false)}>

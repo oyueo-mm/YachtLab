@@ -1,0 +1,241 @@
+{
+ "format": "YachtLabReplay",
+ "version": 1,
+ "metadata": {
+  "id": "fixture-replay-0001",
+  "name": "저장한 기보",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "ruleVersion": "YachtLab-12-v1",
+  "players": [
+   {
+    "type": "human",
+    "name": "나"
+   },
+   {
+    "type": "ai",
+    "name": "Greedy",
+    "algorithm": "Greedy"
+   }
+  ]
+ },
+ "initialState": {
+  "dice": [
+   {
+    "id": 0,
+    "value": 1,
+    "held": false
+   },
+   {
+    "id": 1,
+    "value": 1,
+    "held": false
+   },
+   {
+    "id": 2,
+    "value": 1,
+    "held": false
+   },
+   {
+    "id": 3,
+    "value": 1,
+    "held": false
+   },
+   {
+    "id": 4,
+    "value": 1,
+    "held": false
+   }
+  ],
+  "order": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "cards": [
+   {},
+   {}
+  ],
+  "player": 0,
+  "round": 1,
+  "rolls": 0,
+  "done": false,
+  "winner": null,
+  "seed": 824,
+  "rng": [
+   824,
+   824
+  ],
+  "actions": 0
+ },
+ "frames": [
+  {
+   "state": {
+    "dice": [
+     {
+      "id": 0,
+      "value": 1,
+      "held": false
+     },
+     {
+      "id": 1,
+      "value": 1,
+      "held": false
+     },
+     {
+      "id": 2,
+      "value": 1,
+      "held": false
+     },
+     {
+      "id": 3,
+      "value": 1,
+      "held": false
+     },
+     {
+      "id": 4,
+      "value": 1,
+      "held": false
+     }
+    ],
+    "order": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "cards": [
+     {},
+     {}
+    ],
+    "player": 0,
+    "round": 1,
+    "rolls": 0,
+    "done": false,
+    "winner": null,
+    "seed": 824,
+    "rng": [
+     824,
+     824
+    ],
+    "actions": 0
+   },
+   "action": null,
+   "actor": 0,
+   "label": "경기 준비",
+   "actorName": "나"
+  },
+  {
+   "state": {
+    "dice": [
+     {
+      "id": 0,
+      "value": 4,
+      "held": false
+     },
+     {
+      "id": 1,
+      "value": 1,
+      "held": false
+     },
+     {
+      "id": 2,
+      "value": 1,
+      "held": false
+     },
+     {
+      "id": 3,
+      "value": 2,
+      "held": false
+     },
+     {
+      "id": 4,
+      "value": 4,
+      "held": false
+     }
+    ],
+    "order": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "cards": [
+     {},
+     {}
+    ],
+    "player": 0,
+    "round": 1,
+    "rolls": 1,
+    "done": false,
+    "winner": null,
+    "seed": 824,
+    "rng": [
+     2371997787,
+     824
+    ],
+    "actions": 1
+   },
+   "action": {
+    "type": "roll"
+   },
+   "actor": 0,
+   "label": "1번째 굴림",
+   "actorName": "나"
+  }
+ ],
+ "finalState": {
+  "dice": [
+   {
+    "id": 0,
+    "value": 4,
+    "held": false
+   },
+   {
+    "id": 1,
+    "value": 1,
+    "held": false
+   },
+   {
+    "id": 2,
+    "value": 1,
+    "held": false
+   },
+   {
+    "id": 3,
+    "value": 2,
+    "held": false
+   },
+   {
+    "id": 4,
+    "value": 4,
+    "held": false
+   }
+  ],
+  "order": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "cards": [
+   {},
+   {}
+  ],
+  "player": 0,
+  "round": 1,
+  "rolls": 1,
+  "done": false,
+  "winner": null,
+  "seed": 824,
+  "rng": [
+   2371997787,
+   824
+  ],
+  "actions": 1
+ }
+}

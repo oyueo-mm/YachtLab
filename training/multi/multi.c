@@ -203,12 +203,12 @@ static inline double runif(Rng *r) { return (rnext(r) >> 11) * (1.0 / 9007199254
 static int roll_from(int h, Rng *r) { while (h < 210) h = children[h][rface(r)]; return h - 210; }
 
 /* ---------------- policies ---------------- */
-enum { P_DP, P_RWIN, P_RSHARE, P_RRANK, P_GWIN, P_LAST1, P_LAST3, P_NOISY, P_RWIN2T, P_GRANK, P_RMIX, P_NPOL };
-static const char *PNAME[P_NPOL] = {"dp", "rwin", "rshare", "rrank", "gwin", "last1", "last3", "noisy", "rwin2t", "grank", "rmix"};
+enum { P_DP, P_RWIN, P_RSHARE, P_RRANK, P_GWIN, P_LAST1, P_LAST3, P_NOISY, P_RWIN2T, P_GRANK, P_RMIX, P_LASTK, P_NPOL };
+static const char *PNAME[P_NPOL] = {"dp", "rwin", "rshare", "rrank", "gwin", "last1", "last3", "noisy", "rwin2t", "grank", "rmix", "lastk"};
 static int pol_of(const char *s) { for (int i = 0; i < P_NPOL; i++) if (!strcmp(s, PNAME[i])) return i; fprintf(stderr, "unknown policy %s\n", s); exit(1); }
 
 typedef struct { int mask, u, total; } Pl;
-typedef struct { int pol; double tau; int twoTurnOpen; } Cfg;
+typedef struct { int pol; double tau; int twoTurnOpen; int k; } Cfg;
 
 /* Final-score distribution of a player (assumed to continue with DP Expert). gauss: discretised normal. */
 static void final_dist(const Pl *p, int gauss, double *out /* SMAX */) {
@@ -303,6 +303,7 @@ static void take_turn(Pl *me, const Pl *view, int N, int self, const Cfg *cfg, R
   int open = __builtin_popcount(me->mask), pol = cfg->pol;
   if (pol == P_LAST1) pol = open <= 1 ? P_RWIN : P_DP;
   if (pol == P_LAST3) pol = open <= 3 ? P_RWIN : P_DP;
+  if (pol == P_LASTK) pol = open <= cfg->k ? P_RWIN : P_DP;
   double t0 = cost ? now_s() : 0;
   if (pol == P_DP || pol == P_NOISY) dp_leaf(me->mask, me->u, leaf);
   else {
@@ -365,7 +366,7 @@ static void outcome(const int *fin, int N, int seat, double *sole, double *share
 }
 
 static int sim(int argc, char **argv) {
-  int N = 4, mode = 0; long games = 1000; uint64_t base = 1; double tau = 1.5; int twoTurnOpen = 4;
+  int N = 4, mode = 0; long games = 1000; uint64_t base = 1; double tau = 1.5; int twoTurnOpen = 4; int kk = 3;
   const char *cand = "rwin", *opp = "dp", *basePol = "dp", *label = "";
   load(argv[2]);
   for (int i = 3; i < argc; i++) {
@@ -373,7 +374,7 @@ static int sim(int argc, char **argv) {
     if (!strcmp(k, "n")) N = atoi(v); else if (!strcmp(k, "mode")) mode = !strcmp(v, "sim");
     else if (!strcmp(k, "games")) games = atol(v); else if (!strcmp(k, "seed")) base = strtoull(v, 0, 0);
     else if (!strcmp(k, "cand")) cand = v; else if (!strcmp(k, "opp")) opp = v; else if (!strcmp(k, "base")) basePol = v;
-    else if (!strcmp(k, "tau")) tau = atof(v); else if (!strcmp(k, "two")) twoTurnOpen = atoi(v); else if (!strcmp(k, "label")) label = v;
+    else if (!strcmp(k, "tau")) tau = atof(v); else if (!strcmp(k, "two")) twoTurnOpen = atoi(v); else if (!strcmp(k, "k")) kk = atoi(v); else if (!strcmp(k, "label")) label = v;
   }
   if (N < 2 || N > MAXP) { fprintf(stderr, "n out of range\n"); return 1; }
   Agg A = {0}, B = {0}; Diff D = {0}; double seatN[MAXP] = {0}, seatA[MAXP] = {0}, seatB[MAXP] = {0};
@@ -385,7 +386,7 @@ static int sim(int argc, char **argv) {
     for (long g = 0; g < games; g++) {
       int seat = (int)(g % N); uint64_t seed = mix64(base * 0x100000001b3ULL + (uint64_t)g);
       Cfg ca_[MAXP], cb_[MAXP];
-      for (int i = 0; i < N; i++) { ca_[i] = cb_[i] = (Cfg){pol_of(opp), tau, twoTurnOpen}; }
+      for (int i = 0; i < N; i++) { ca_[i] = cb_[i] = (Cfg){pol_of(opp), tau, twoTurnOpen, kk}; }
       ca_[seat].pol = pol_of(cand); cb_[seat].pol = pol_of(basePol);
       int fa[MAXP], fb[MAXP]; play(N, mode, ca_, seed, fa, &ca, seat); play(N, mode, cb_, seed, fb, NULL, -1);
       double x[4], y[4], sh;
@@ -406,8 +407,8 @@ static int sim(int argc, char **argv) {
     }
   }
   const char *mn[4] = {"sole", "credit", "rank", "score"};
-  printf("{\"label\":\"%s\",\"n\":%d,\"mode\":\"%s\",\"candPolicy\":\"%s\",\"basePolicy\":\"%s\",\"opp\":\"%s\",\"tau\":%g,\"two\":%d,\"seed\":%llu,\"games\":%ld,",
-         label, N, mode ? "sim" : "seq", cand, basePol, opp, tau, twoTurnOpen, (unsigned long long)base, games);
+  printf("{\"label\":\"%s\",\"n\":%d,\"mode\":\"%s\",\"candPolicy\":\"%s\",\"basePolicy\":\"%s\",\"opp\":\"%s\",\"tau\":%g,\"two\":%d,\"k\":%d,\"seed\":%llu,\"games\":%ld,",
+         label, N, mode ? "sim" : "seq", cand, basePol, opp, tau, twoTurnOpen, kk, (unsigned long long)base, games);
   Agg *G2[2] = {&A, &B}; const char *gn[2] = {"cand", "baseline"};
   for (int k = 0; k < 2; k++) {
     Agg *g = G2[k]; double n = g->n, mu = g->score / n;

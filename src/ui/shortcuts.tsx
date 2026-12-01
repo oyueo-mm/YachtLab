@@ -2,6 +2,7 @@ import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { categories, names, score, type Category, type Die } from "../engine";
 import { getSettings, updateSettings, useSettings } from "../settings";
 import { unlockAudio } from "../sound";
+import { t } from "../i18n";
 import { ActivityVisible } from "../shell/activity-visible";
 import { Sheet, toast } from "./kit";
 
@@ -211,6 +212,7 @@ export function useReviewShortcuts(r: { prev: () => void; next: () => void; firs
 
 const GROUPS: { title: string; keys: [string, string][] }[] = [
   { title: "게임", keys: [["Space", "주사위 굴리기"], ["1–5", "주사위 고정·해제 (주사위 번호)"], ["A", "모두 고정"], ["D", "모두 해제"], ["↑ ↓", "기록할 족보 고르기"], ["Enter", "고른 족보 기록"], ["Esc", "선택 취소·창 닫기"]] },
+  { title: t("quick.help.title"), keys: [["Shift+1~6", t("quick.help.slot")]] },
   { title: "게임 리뷰", keys: [["← →", "이전·다음 행동"], ["Space", "자동 재생·일시 정지"], ["Home", "첫 행동"], ["End", "마지막 행동"]] },
   { title: "공통", keys: [["M", "전체 음소거"], ["B", "배경 음악 켜기·끄기"], ["F", "전체 화면"], ["?", "단축키 안내"]] },
 ];
