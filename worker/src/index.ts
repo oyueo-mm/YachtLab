@@ -1552,7 +1552,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
           settlement.retention = paid;
         }
       }
-      return receipt.quests.length || receipt.grants.length || receipt.limit ? receipt : undefined;
+      return receipt.quests.length || receipt.grants.length || receipt.achievements?.length || receipt.limit ? receipt : undefined;
     }));
     const result = settlement.current;
     if (result) {
