@@ -4,17 +4,18 @@
   "goal": "OWNER가 확정한 공식 도메인 yachtdicelab.app으로 사이트(Cloudflare Workers 정적 자산)·API(api. 사용자 도메인)를 이전한다. 데이터(손님 키·기기 전적·세션) 무손실, 기존 주소 호환·롤백 유지, 이전 검증 전 기존 주소 폐쇄 금지",
   "cycle": "MASTER-ROADMAP",
   "track": "DOMAIN",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Move to yachtdicelab.app domain",
   "branch": "claude/project-thread-jvc42r",
   "prs": [
     322,
     324,
     348,
-    364
+    364,
+    379
   ],
-  "head": "d40af3f9",
-  "last_success_step": "P3 새 주소 검증 통과(사이트·www·api·CORS·로그인 redirect·이사 예행, OWNER Google 로그인 데이터 그대로 확인). #348 로그인 상태 조회 수정 병합(18:27Z). P-1 수정 #364·전환 P4 PR 진행",
+  "head": "73c70dfb",
+  "last_success_step": "공식 도메인 전환 완료(12-01 20:15Z 병합 #379, Pages 이동 빌드 73c70df·사이트 Worker 73c70df 배포). 실서비스 점검 통과: 새 브라우저가 github.io에서 yachtdicelab.app으로 이동해 손님 키·전적·설정·저장한 기보가 그대로 도착, 옛 주소 데이터 그대로. P-1(#364) 배포됨, 이사 저장·수령 정상",
   "tests": [
     {
       "name": "tsc -b + server + worker 타입 검사",
@@ -59,17 +60,16 @@
     {
       "name": "tests/move-transfer·move-inventory·move-worker 48건, tests/ui/domain-move.spec 5건(실제 IndexedDB 기보 이사 포함)",
       "result": "pass"
+    },
+    {
+      "name": "실서비스 점검: github.io→yachtdicelab.app 이동(손님 키·전적 2건·설정·IndexedDB 기보 1건 일치, 옛 주소 저장소 보존), /version.json·security.txt·sitemap 공식 도메인",
+      "result": "pass"
     }
   ],
   "depends_on": [
     "DOMAIN-1"
   ],
-  "remaining": [
-    "PR #364(P-1 이사 보관함 발신자별 상한) 독립 검증·CI·병합·Worker 자동 배포·실서비스 이사 저장/수령 확인",
-    "P4 전환 PR(이동 빌드·indexable·security.txt Canonical·경로 좁힘 D-715·데이터 보존 §13) 독립 검증·병합·Pages 배포",
-    "전환 후 실서비스 점검(github.io→공식 도메인 이동, 데이터 일치), BRAND에 canonical·sitemap·og:url 신호",
-    "나중: APP_URL 변경은 다음 수동 Worker 배포와 함께, deploy-site 공개 점검의 URL을 site.config.json에서 읽기"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "사이트는 별도 Workers 정적 자산 Worker, API는 api.yachtdicelab.app, 관리자는 workers.dev 유지",
@@ -149,9 +149,8 @@
     }
   ],
   "next_steps": [
-    "#364 검증·병합·배포 확인",
-    "P4 전환 PR 열기·독립 재검증·병합",
-    "전환 후 실서비스 이동 점검과 BRAND 신호"
+    "후속(별도 작업): APP_URL 변경은 다음 수동 Worker 배포와 함께, deploy-site 공개 점검 URL을 site.config.json에서 읽기(고위험 워크플로라 묶어서)",
+    "후속(별도 스레드): BRAND의 canonical·sitemap·og:url 전환, 출시 전 종합 보안 감사"
   ],
   "metrics": {
     "owner_questions": 0,
@@ -171,35 +170,26 @@
     "priority": "P1",
     "risk": "high",
     "verification": {
-      "scope": "PR #324 독립 검증(로그인 ret·/api/move·ADMIN_HOST·이사 모듈·deploy-site)",
+      "scope": "#379 전환 P4(재검증 통과 ba1b1fa9, 기보 이사 B1 해소), #364 P-1, #348 로그인 상태",
       "status": "passed",
-      "sha": "713c2c0c"
+      "sha": "ba1b1fa9"
     },
     "merge": {
-      "state": "waiting",
-      "blocked_by": "verification-pending",
-      "since": "2026-12-01T18:30:00Z"
+      "state": "merged",
+      "blocked_by": null,
+      "since": "2026-12-01T20:15:00Z"
     },
     "deploy": {
-      "path": "worker-auto",
-      "state": "pending",
-      "live_check": "not_run",
-      "blocked_by": "merge-pending:#364,P4-PR"
+      "path": "pages",
+      "state": "deployed",
+      "live_check": "pass",
+      "blocked_by": null
     },
     "integration": {
       "bundled": false
     },
     "checkpoint": "설계 문서 완료"
   },
-  "updated_at": "2026-12-01T18:30:00Z",
-  "wait": {
-    "kind": "dependency",
-    "detail": "독립 검증 기록과 main 갱신 뒤 CI 통과 대기(#364). OWNER 조작 없음",
-    "since": "2026-12-01T18:30:00Z",
-    "on": [
-      "#364",
-      "DOMAIN-2"
-    ]
-  },
+  "updated_at": "2026-12-01T20:30:00Z",
   "blocked_by": null
 }
