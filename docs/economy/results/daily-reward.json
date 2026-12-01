@@ -1,0 +1,680 @@
+{
+ "generatedBy": "scripts/economy/daily-reward-sim.mjs",
+ "assumptions": {
+  "TIER_CLEAR": {
+   "beginner": [
+    0.8,
+    0.45,
+    0.2
+   ],
+   "casual": [
+    0.9,
+    0.6,
+    0.35
+   ],
+   "intermediate": [
+    0.95,
+    0.75,
+    0.5
+   ],
+   "strong": [
+    0.98,
+    0.88,
+    0.7
+   ]
+  },
+  "PART": [
+   0.3,
+   0.6,
+   1
+  ],
+  "CAND": {
+   "R-OWNER": [
+    15,
+    30,
+    50,
+    50
+   ],
+   "R-MID": [
+    10,
+    20,
+    35,
+    30
+   ],
+   "R-LOW": [
+    8,
+    15,
+    25,
+    20
+   ]
+  }
+ },
+ "ceilings": {
+  "R-OWNER": {
+   "maxPerDay": 145,
+   "per1000PlayersAtAllClear": 145000
+  },
+  "R-MID": {
+   "maxPerDay": 95,
+   "per1000PlayersAtAllClear": 95000
+  },
+  "R-LOW": {
+   "maxPerDay": 68,
+   "per1000PlayersAtAllClear": 68000
+  }
+ },
+ "weightedLiftByParticipation": {
+  "R-OWNER": {
+   "1": 0.452,
+   "0.3": 0.136,
+   "0.6": 0.271
+  },
+  "R-MID": {
+   "1": 0.298,
+   "0.3": 0.089,
+   "0.6": 0.179
+  },
+  "R-LOW": {
+   "1": 0.218,
+   "0.3": 0.065,
+   "0.6": 0.131
+  }
+ },
+ "personas": [
+  {
+   "id": "trial",
+   "label": "첫 경기만 체험",
+   "tier": "beginner",
+   "weight": 0.2,
+   "activeDaysPerYear": 1,
+   "baseCoinsYear": 249,
+   "baseCoinsPerActiveDay": 248.5,
+   "lift": {
+    "R-OWNER": {
+     "perParticipatingDay": 44.5,
+     "byParticipation": {
+      "1": 0.179,
+      "0.3": 0.054,
+      "0.6": 0.108
+     }
+    },
+    "R-MID": {
+     "perParticipatingDay": 29.4,
+     "byParticipation": {
+      "1": 0.118,
+      "0.3": 0.036,
+      "0.6": 0.071
+     }
+    },
+    "R-LOW": {
+     "perParticipatingDay": 21.8,
+     "byParticipation": {
+      "1": 0.088,
+      "0.3": 0.026,
+      "0.6": 0.053
+     }
+    }
+   }
+  },
+  {
+   "id": "m5",
+   "label": "하루 5분(1판, 주 4일)",
+   "tier": "beginner",
+   "weight": 0.1,
+   "activeDaysPerYear": 219,
+   "baseCoinsYear": 14010,
+   "baseCoinsPerActiveDay": 64,
+   "lift": {
+    "R-OWNER": {
+     "perParticipatingDay": 44.5,
+     "byParticipation": {
+      "1": 0.696,
+      "0.3": 0.209,
+      "0.6": 0.418
+     }
+    },
+    "R-MID": {
+     "perParticipatingDay": 29.4,
+     "byParticipation": {
+      "1": 0.46,
+      "0.3": 0.138,
+      "0.6": 0.276
+     }
+    },
+    "R-LOW": {
+     "perParticipatingDay": 21.8,
+     "byParticipation": {
+      "1": 0.34,
+      "0.3": 0.102,
+      "0.6": 0.204
+     }
+    }
+   }
+  },
+  {
+   "id": "m10",
+   "label": "하루 10분(1~2판)",
+   "tier": "beginner",
+   "weight": 0.1,
+   "activeDaysPerYear": 255,
+   "baseCoinsYear": 17730,
+   "baseCoinsPerActiveDay": 69.4,
+   "lift": {
+    "R-OWNER": {
+     "perParticipatingDay": 44.5,
+     "byParticipation": {
+      "1": 0.642,
+      "0.3": 0.193,
+      "0.6": 0.385
+     }
+    },
+    "R-MID": {
+     "perParticipatingDay": 29.4,
+     "byParticipation": {
+      "1": 0.424,
+      "0.3": 0.127,
+      "0.6": 0.254
+     }
+    },
+    "R-LOW": {
+     "perParticipatingDay": 21.8,
+     "byParticipation": {
+      "1": 0.314,
+      "0.3": 0.094,
+      "0.6": 0.188
+     }
+    }
+   }
+  },
+  {
+   "id": "m15",
+   "label": "하루 15분(2판)",
+   "tier": "casual",
+   "weight": 0.1,
+   "activeDaysPerYear": 255,
+   "baseCoinsYear": 23800,
+   "baseCoinsPerActiveDay": 93.2,
+   "lift": {
+    "R-OWNER": {
+     "perParticipatingDay": 65.3,
+     "byParticipation": {
+      "1": 0.701,
+      "0.3": 0.21,
+      "0.6": 0.421
+     }
+    },
+    "R-MID": {
+     "perParticipatingDay": 43,
+     "byParticipation": {
+      "1": 0.462,
+      "0.3": 0.139,
+      "0.6": 0.277
+     }
+    },
+    "R-LOW": {
+     "perParticipatingDay": 31.5,
+     "byParticipation": {
+      "1": 0.338,
+      "0.3": 0.101,
+      "0.6": 0.203
+     }
+    }
+   }
+  },
+  {
+   "id": "m20",
+   "label": "하루 20분(2~3판)",
+   "tier": "casual",
+   "weight": 0.08,
+   "activeDaysPerYear": 274,
+   "baseCoinsYear": 29900,
+   "baseCoinsPerActiveDay": 109.2,
+   "lift": {
+    "R-OWNER": {
+     "perParticipatingDay": 65.3,
+     "byParticipation": {
+      "1": 0.598,
+      "0.3": 0.179,
+      "0.6": 0.359
+     }
+    },
+    "R-MID": {
+     "perParticipatingDay": 43,
+     "byParticipation": {
+      "1": 0.394,
+      "0.3": 0.118,
+      "0.6": 0.236
+     }
+    },
+    "R-LOW": {
+     "perParticipatingDay": 31.5,
+     "byParticipation": {
+      "1": 0.288,
+      "0.3": 0.086,
+      "0.6": 0.173
+     }
+    }
+   }
+  },
+  {
+   "id": "m30",
+   "label": "하루 30분(3~4판)",
+   "tier": "casual",
+   "weight": 0.08,
+   "activeDaysPerYear": 274,
+   "baseCoinsYear": 38740,
+   "baseCoinsPerActiveDay": 141.5,
+   "lift": {
+    "R-OWNER": {
+     "perParticipatingDay": 65.3,
+     "byParticipation": {
+      "1": 0.461,
+      "0.3": 0.138,
+      "0.6": 0.277
+     }
+    },
+    "R-MID": {
+     "perParticipatingDay": 43,
+     "byParticipation": {
+      "1": 0.304,
+      "0.3": 0.091,
+      "0.6": 0.182
+     }
+    },
+    "R-LOW": {
+     "perParticipatingDay": 31.5,
+     "byParticipation": {
+      "1": 0.222,
+      "0.3": 0.067,
+      "0.6": 0.133
+     }
+    }
+   }
+  },
+  {
+   "id": "m45",
+   "label": "하루 45분(5판)",
+   "tier": "casual",
+   "weight": 0.05,
+   "activeDaysPerYear": 292,
+   "baseCoinsYear": 56290,
+   "baseCoinsPerActiveDay": 192.8,
+   "lift": {
+    "R-OWNER": {
+     "perParticipatingDay": 65.3,
+     "byParticipation": {
+      "1": 0.339,
+      "0.3": 0.102,
+      "0.6": 0.203
+     }
+    },
+    "R-MID": {
+     "perParticipatingDay": 43,
+     "byParticipation": {
+      "1": 0.223,
+      "0.3": 0.067,
+      "0.6": 0.134
+     }
+    },
+    "R-LOW": {
+     "perParticipatingDay": 31.5,
+     "byParticipation": {
+      "1": 0.163,
+      "0.3": 0.049,
+      "0.6": 0.098
+     }
+    }
+   }
+  },
+  {
+   "id": "m60",
+   "label": "하루 1시간(7판)",
+   "tier": "intermediate",
+   "weight": 0.04,
+   "activeDaysPerYear": 310,
+   "baseCoinsYear": 85600,
+   "baseCoinsPerActiveDay": 275.9,
+   "lift": {
+    "R-OWNER": {
+     "perParticipatingDay": 85.7,
+     "byParticipation": {
+      "1": 0.311,
+      "0.3": 0.093,
+      "0.6": 0.186
+     }
+    },
+    "R-MID": {
+     "perParticipatingDay": 56.4,
+     "byParticipation": {
+      "1": 0.204,
+      "0.3": 0.061,
+      "0.6": 0.123
+     }
+    },
+    "R-LOW": {
+     "perParticipatingDay": 40.9,
+     "byParticipation": {
+      "1": 0.148,
+      "0.3": 0.044,
+      "0.6": 0.089
+     }
+    }
+   }
+  },
+  {
+   "id": "m120",
+   "label": "하루 2시간(14판)",
+   "tier": "intermediate",
+   "weight": 0.02,
+   "activeDaysPerYear": 329,
+   "baseCoinsYear": 124700,
+   "baseCoinsPerActiveDay": 379.6,
+   "lift": {
+    "R-OWNER": {
+     "perParticipatingDay": 85.7,
+     "byParticipation": {
+      "1": 0.226,
+      "0.3": 0.068,
+      "0.6": 0.135
+     }
+    },
+    "R-MID": {
+     "perParticipatingDay": 56.4,
+     "byParticipation": {
+      "1": 0.148,
+      "0.3": 0.045,
+      "0.6": 0.089
+     }
+    },
+    "R-LOW": {
+     "perParticipatingDay": 40.9,
+     "byParticipation": {
+      "1": 0.108,
+      "0.3": 0.032,
+      "0.6": 0.065
+     }
+    }
+   }
+  },
+  {
+   "id": "m240",
+   "label": "하루 4시간 이상(28판)",
+   "tier": "strong",
+   "weight": 0.01,
+   "activeDaysPerYear": 347,
+   "baseCoinsYear": 154800,
+   "baseCoinsPerActiveDay": 446.4,
+   "lift": {
+    "R-OWNER": {
+     "perParticipatingDay": 110.4,
+     "byParticipation": {
+      "1": 0.247,
+      "0.3": 0.074,
+      "0.6": 0.148
+     }
+    },
+    "R-MID": {
+     "perParticipatingDay": 72.5,
+     "byParticipation": {
+      "1": 0.162,
+      "0.3": 0.049,
+      "0.6": 0.097
+     }
+    },
+    "R-LOW": {
+     "perParticipatingDay": 52.3,
+     "byParticipation": {
+      "1": 0.117,
+      "0.3": 0.035,
+      "0.6": 0.07
+     }
+    }
+   }
+  },
+  {
+   "id": "w1",
+   "label": "주 1회(토요일 5판)",
+   "tier": "casual",
+   "weight": 0.05,
+   "activeDaysPerYear": 47,
+   "baseCoinsYear": 9201,
+   "baseCoinsPerActiveDay": 196.6,
+   "lift": {
+    "R-OWNER": {
+     "perParticipatingDay": 65.3,
+     "byParticipation": {
+      "1": 0.332,
+      "0.3": 0.1,
+      "0.6": 0.199
+     }
+    },
+    "R-MID": {
+     "perParticipatingDay": 43,
+     "byParticipation": {
+      "1": 0.219,
+      "0.3": 0.066,
+      "0.6": 0.131
+     }
+    },
+    "R-LOW": {
+     "perParticipatingDay": 31.5,
+     "byParticipation": {
+      "1": 0.16,
+      "0.3": 0.048,
+      "0.6": 0.096
+     }
+    }
+   }
+  },
+  {
+   "id": "w2",
+   "label": "주 2회(수·토 4판)",
+   "tier": "casual",
+   "weight": 0.04,
+   "activeDaysPerYear": 88,
+   "baseCoinsYear": 14270,
+   "baseCoinsPerActiveDay": 161.4,
+   "lift": {
+    "R-OWNER": {
+     "perParticipatingDay": 65.3,
+     "byParticipation": {
+      "1": 0.404,
+      "0.3": 0.121,
+      "0.6": 0.243
+     }
+    },
+    "R-MID": {
+     "perParticipatingDay": 43,
+     "byParticipation": {
+      "1": 0.267,
+      "0.3": 0.08,
+      "0.6": 0.16
+     }
+    },
+    "R-LOW": {
+     "perParticipatingDay": 31.5,
+     "byParticipation": {
+      "1": 0.195,
+      "0.3": 0.058,
+      "0.6": 0.117
+     }
+    }
+   }
+  },
+  {
+   "id": "weekend",
+   "label": "주말만(토·일 6판)",
+   "tier": "casual",
+   "weight": 0.04,
+   "activeDaysPerYear": 94,
+   "baseCoinsYear": 20000,
+   "baseCoinsPerActiveDay": 213.7,
+   "lift": {
+    "R-OWNER": {
+     "perParticipatingDay": 65.3,
+     "byParticipation": {
+      "1": 0.306,
+      "0.3": 0.092,
+      "0.6": 0.183
+     }
+    },
+    "R-MID": {
+     "perParticipatingDay": 43,
+     "byParticipation": {
+      "1": 0.201,
+      "0.3": 0.06,
+      "0.6": 0.121
+     }
+    },
+    "R-LOW": {
+     "perParticipatingDay": 31.5,
+     "byParticipation": {
+      "1": 0.147,
+      "0.3": 0.044,
+      "0.6": 0.088
+     }
+    }
+   }
+  },
+  {
+   "id": "friendN",
+   "label": "친구 대전 중심",
+   "tier": "casual",
+   "weight": 0.03,
+   "activeDaysPerYear": 219,
+   "baseCoinsYear": 45520,
+   "baseCoinsPerActiveDay": 207.9,
+   "lift": {
+    "R-OWNER": {
+     "perParticipatingDay": 65.3,
+     "byParticipation": {
+      "1": 0.314,
+      "0.3": 0.094,
+      "0.6": 0.188
+     }
+    },
+    "R-MID": {
+     "perParticipatingDay": 43,
+     "byParticipation": {
+      "1": 0.207,
+      "0.3": 0.062,
+      "0.6": 0.124
+     }
+    },
+    "R-LOW": {
+     "perParticipatingDay": 31.5,
+     "byParticipation": {
+      "1": 0.151,
+      "0.3": 0.045,
+      "0.6": 0.091
+     }
+    }
+   }
+  },
+  {
+   "id": "offN",
+   "label": "오프라인 중심(AI·1인·로컬)",
+   "tier": "casual",
+   "weight": 0.03,
+   "activeDaysPerYear": 274,
+   "baseCoinsYear": 24290,
+   "baseCoinsPerActiveDay": 88.7,
+   "lift": {
+    "R-OWNER": {
+     "perParticipatingDay": 65.3,
+     "byParticipation": {
+      "1": 0.736,
+      "0.3": 0.221,
+      "0.6": 0.442
+     }
+    },
+    "R-MID": {
+     "perParticipatingDay": 43,
+     "byParticipation": {
+      "1": 0.485,
+      "0.3": 0.145,
+      "0.6": 0.291
+     }
+    },
+    "R-LOW": {
+     "perParticipatingDay": 31.5,
+     "byParticipation": {
+      "1": 0.355,
+      "0.3": 0.106,
+      "0.6": 0.213
+     }
+    }
+   }
+  },
+  {
+   "id": "t15_old",
+   "label": "하루 15~30분(혼합) · 기존 계정",
+   "tier": "casual",
+   "weight": 0.3,
+   "activeDaysPerYear": 255,
+   "baseCoinsYear": 31400,
+   "baseCoinsPerActiveDay": 122.9,
+   "lift": {
+    "R-OWNER": {
+     "perParticipatingDay": 65.3,
+     "byParticipation": {
+      "1": 0.531,
+      "0.3": 0.159,
+      "0.6": 0.319
+     }
+    },
+    "R-MID": {
+     "perParticipatingDay": 43,
+     "byParticipation": {
+      "1": 0.35,
+      "0.3": 0.105,
+      "0.6": 0.21
+     }
+    },
+    "R-LOW": {
+     "perParticipatingDay": 31.5,
+     "byParticipation": {
+      "1": 0.256,
+      "0.3": 0.077,
+      "0.6": 0.154
+     }
+    }
+   }
+  },
+  {
+   "id": "t60_old",
+   "label": "하루 1시간(혼합) · 기존 계정",
+   "tier": "intermediate",
+   "weight": 0.17,
+   "activeDaysPerYear": 310,
+   "baseCoinsYear": 83280,
+   "baseCoinsPerActiveDay": 268.4,
+   "lift": {
+    "R-OWNER": {
+     "perParticipatingDay": 85.7,
+     "byParticipation": {
+      "1": 0.319,
+      "0.3": 0.096,
+      "0.6": 0.191
+     }
+    },
+    "R-MID": {
+     "perParticipatingDay": 56.4,
+     "byParticipation": {
+      "1": 0.21,
+      "0.3": 0.063,
+      "0.6": 0.126
+     }
+    },
+    "R-LOW": {
+     "perParticipatingDay": 40.9,
+     "byParticipation": {
+      "1": 0.152,
+      "0.3": 0.046,
+      "0.6": 0.091
+     }
+    }
+   }
+  }
+ ]
+}
