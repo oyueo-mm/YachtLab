@@ -1,0 +1,34 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "LOAD-1",
+  "goal": "서버 수용량·병목·Workers Free 한계·규모별 운영비 연구(조사·문서만, 운영 변경·유료 가입 없음)",
+  "cycle": "MASTER-ROADMAP",
+  "track": "LOAD-1",
+  "status": "review",
+  "thread": "Research server capacity and costs",
+  "branch": "claude/project-thread-ad9bbo",
+  "prs": [],
+  "head": null,
+  "last_success_step": "로컬 wrangler dev 부하 측정(방 1~200개 완주, 오류 0), 비용 모델 작성",
+  "tests": [
+    { "name": "scripts/load/load-1-local.ts 로컬 부하(1/10/50/100/200 방)", "result": "pass" },
+    { "name": "운영 서버 부하·대시보드 실측", "result": "not_run" }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "OWNER 선택: 대시보드 어제 사용량(DO 요청·지속 시간·행 쓰기) 캡처 전달",
+    "실측 후 §5 가정 보정, 하트비트 완화 등 후속 PR 판단"
+  ],
+  "decisions": [
+    { "what": "코드 최적화는 지금 구현하지 않고 임계 도달 시 착수", "why": "DAU 수백 이하에서 무료 한도 여유, 방 기록 저장·인증 경로는 서버 권위 상태라 고위험", "ref": "-" },
+    { "what": "비용 모델의 DO 지속 시간은 낮음·중간·높음 3가지 범위로 표기", "why": "로컬에서 측정 불가, 가장 불확실", "ref": "-" }
+  ],
+  "approvals": [
+    { "item": "Workers Paid 전환(신규 과금)", "state": "not_needed" }
+  ],
+  "next_steps": [
+    "PR 병합 후 OWNER 대시보드 수치 요청을 총괄이 취합"
+  ],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-12-01T13:04:40Z"
+}
