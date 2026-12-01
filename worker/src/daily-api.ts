@@ -4,7 +4,7 @@ import { toHex } from "../../src/daily/sha256";
 import { boardName, isVisibility, pageParams, withRanks, type BoardEntry, type RankedEntry, type Visibility } from "../../src/daily/ranking";
 import type { BoardKind } from "./daily";
 import { grade, questionOf, type Puzzle, type PuzzleBank, type PuzzleKey, type PuzzleResult } from "../../src/daily/puzzles/types";
-import { DAILY_PUZZLE_REWARDS, type DailyAdminReport } from "../../src/daily/contract";
+import { DAILY_CHALLENGE_REWARDS, DAILY_PUZZLE_REWARDS, type DailyAdminReport } from "../../src/daily/contract";
 import type { AttemptView, DailyError, Mode } from "./daily";
 import { dayKeyFor } from "./daily";
 import bankJson from "../../src/daily/puzzles/bank.json";
@@ -162,7 +162,9 @@ export async function handleDailyRoute(request: Request, url: URL, deps: DailyDe
     const me = await deps.me();
     const flags = await cachedFlags(deps.board(today), today, Date.now());
     const puzzles = puzzlesOf(today).filter((p) => !flags[p.id]).map((p) => ({ id: p.id, level: p.level, kind: p.kind, title: p.title }));
-    const base = { now, date: today, rules: DAILY_RULES, phase: dayPhase(today, now), closesAt: closesAt(today), nextDate: addDays(today, 1), commitment: commitmentOf(key), puzzles, epoch: DAILY_EPOCH, ranking: !!deps.ranking };
+    const base = { now, date: today, rules: DAILY_RULES, phase: dayPhase(today, now), closesAt: closesAt(today), nextDate: addDays(today, 1), commitment: commitmentOf(key), puzzles, epoch: DAILY_EPOCH, ranking: !!deps.ranking,
+      // DAILY-REWARD-1: shown only while payable (display; the account store decides the payout)
+      rewards: { enabled: !!deps.rewards && !puzzlesOf(today).some((p) => p.id.startsWith("rerun:")), ...DAILY_PUZZLE_REWARDS, challenge: DAILY_CHALLENGE_REWARDS } };
     if (!me) return deps.reply(200, { ...base, me: null }, "private, max-age=30");
     const u = deps.user(me.userId);
     if (u.dailyToday) {

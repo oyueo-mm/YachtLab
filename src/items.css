@@ -1547,3 +1547,22 @@
     min-height: 40px;
   }
 }
+
+/* equipped order: drag grip */
+.inv-order li { padding-left: 2px; }
+.inv-order li.dragging { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2); background: #fff; }
+.inv-order-grip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: grab;
+  touch-action: none;
+}
+.inv-order-grip:active { cursor: grabbing; }
+.inv-order-grip svg { color: var(--muted); }

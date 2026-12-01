@@ -49,7 +49,7 @@ import { handleGuestBugRoute } from "./feedback/guest-route";
 import { DailyBoardCore, DailyPlayStore, dailyClock, dailySecrets, dayKeyFor, flushPending, entryFrom, rankEligible, verifyState, type DailySql, type BoardKind, type Mode as DailyMode } from "./daily";
 import { handleDailyRoute, puzzleById, puzzlesOf, type DailyBoardApi, type DailyUserApi, type PuzzleReward } from "./daily-api";
 import { DAILY_CHALLENGE_REWARDS, DAILY_PUZZLE_REWARDS, DAILY_REWARDS_APPROVED, DAILY_REWARD_POLICY } from "../../src/daily/contract";
-import { LEVEL_NAMES, type PuzzleLevel } from "../../src/daily/puzzles/types";
+import { LEVEL_LABELS, type PuzzleLevel } from "../../src/daily/puzzles/types";
 import { activityFor, reportCompletion, type DailyContentSink } from "./daily-activity";
 import { dailyAdminRoutes } from "./daily-admin";
 import { boardName, type BoardEntry, type Visibility } from "../../src/daily/ranking";
@@ -825,7 +825,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     };
     try {
       this.welcome(now);
-      const coins = pay(`daily-puzzle:${date}:${level}`, DAILY_PUZZLE_REWARDS[level], `오늘의 퍼즐 ${LEVEL_NAMES[level]} 정답`);
+      const coins = pay(`daily-puzzle:${date}:${level}`, DAILY_PUZZLE_REWARDS[level], `오늘의 퍼즐 ${LEVEL_LABELS[level]} 정답`);
       const ids = puzzlesOf(date).map((x) => x.id);
       const all = ids.length === 3 && !ids.some((i) => i.startsWith("rerun:")) && this.dailyStore.puzzleResults(ids).filter((r) => r.correct).length === 3;
       const allClear = all ? pay(`daily-puzzle:${date}:all`, DAILY_PUZZLE_REWARDS.allClear, "오늘의 퍼즐 전체 클리어") : 0;
@@ -1552,7 +1552,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
           settlement.retention = paid;
         }
       }
-      return receipt.quests.length || receipt.grants.length || receipt.limit ? receipt : undefined;
+      return receipt.quests.length || receipt.grants.length || receipt.achievements?.length || receipt.limit ? receipt : undefined;
     }));
     const result = settlement.current;
     if (result) {

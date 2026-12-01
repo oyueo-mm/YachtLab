@@ -11,6 +11,7 @@ import { BrandMark } from "../../ui/BrandLoading";
 import { Gate, useEconomy } from "../EconomyPages";
 import { AchievementsPanel } from "../achievements/AchievementsPanel";
 import type { Route } from "../../routes";
+import { cue, newlyDone } from "../../feedback/feedback";
 import "./quests.css";
 
 /**
@@ -106,6 +107,20 @@ export function QuestsPage({ server, go, achievements }: { server: string | null
     setPeriod(id);
     if (achievements) go("quests");
   };
+  // FEEDBACK-1: a quest that turns done while this page is open (server snapshot) gets one reward cue; opening the page never replays.
+  const prevState = useRef<Snapshot["state"] | null>(null);
+  const [justDone, setJustDone] = useState<string[]>([]);
+  useEffect(() => {
+    const before = prevState.current;
+    prevState.current = snap?.state ?? null;
+    if (!snap || !before) return;
+    const ids = [...newlyDone(before.daily, snap.state.daily), ...newlyDone(before.weekly, snap.state.weekly)];
+    if (!ids.length) return;
+    cue("reward");
+    setJustDone(ids);
+    const t = window.setTimeout(() => setJustDone([]), 1200);
+    return () => window.clearTimeout(t);
+  }, [snap]);
   const count = (p: Period) => snap ? `${snap.state[p].filter((q) => q.done).length}/${snap.state[p].length}` : "";
 
   const card = (q: { id: string; progress: number; done: boolean }, i: number, p: Period) => {
@@ -117,7 +132,7 @@ export function QuestsPage({ server, go, achievements }: { server: string | null
     const value = Math.min(q.progress, def.count);
     const canReroll = !q.done && p === "daily" && snap.state.rerolls < ECONOMY.quests.dailyRerolls;
     return (
-      <li key={q.id} className={"quest quest-card" + (q.done ? " done" : "")}>
+      <li key={q.id} className={"quest quest-card" + (q.done ? " done" : "") + (justDone.includes(q.id) ? " fb-reward" : "")}>
         <span className="quest-icon" aria-hidden="true">{q.done ? <Check size={20} /> : <Icon size={20} />}</span>
         <span className="quest-label">
           <span className="quest-title">
