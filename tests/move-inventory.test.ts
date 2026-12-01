@@ -17,6 +17,12 @@ const NOT_MOVED: Record<string, string> = {
 };
 const NOT_MOVED_PREFIX = ["yachtlab.admin."]; // the admin console (kept on its own host) and its sessionStorage
 
+/** IndexedDB databases the app opens: each is moved (with the move's replay parts) or explained here. */
+const IDB_MOVED = ["YachtLabReplays", "YachtLabMultiReplays"];
+const IDB_NOT_MOVED: Record<string, string> = {
+  YachtLabReview: "recomputable analysis cache of finished games; rebuilt on demand, holds no player-authored data",
+};
+
 function walk(dir: string, out: string[] = []) {
   for (const f of readdirSync(dir)) {
     const p = path.join(dir, f);
@@ -53,6 +59,30 @@ describe("브라우저 저장소 키 목록과 이사 대상", () => {
   });
   it("접두사로 붙는 키(계정·소유자별)도 이사 대상 모양이다", () => {
     for (const prefix of ["yachtlab.achievements.seen.", "yachtlab.loadout-presets.v1:", "yachtlab.draw.pending:"]) expect(isMovableKey(prefix + "u_Ab12-cd34"), prefix).toBe(true);
+  });
+});
+
+describe("IndexedDB 데이터베이스와 이사 대상", () => {
+  const opened = new Map<string, string>();
+  for (const file of walk("src")) {
+    const text = readFileSync(file, "utf8");
+    for (const m of text.matchAll(/indexedDB\.open\(\s*(["'`])([A-Za-z0-9_-]+)\1/g)) opened.set(m[2], file);
+  }
+  it("앱이 여는 모든 IndexedDB는 이사하거나 이사하지 않는 이유가 적혀 있다", () => {
+    expect(opened.size).toBeGreaterThanOrEqual(3);
+    const unexplained = [...opened].filter(([name]) => !IDB_MOVED.includes(name) && !(name in IDB_NOT_MOVED)).map(([n, f]) => `${n} (${f})`);
+    expect(unexplained).toEqual([]);
+  });
+  it("이사하는 기보 저장소는 이사 코드의 이름·버전·저장소 정의와 앱 저장소 모듈이 같다", () => {
+    const mover = readFileSync("src/move/replays.ts", "utf8");
+    for (const [name, file] of [["YachtLabReplays", "src/replay-storage.ts"], ["YachtLabMultiReplays", "src/multi-replay-storage.ts"]] as const) {
+      expect(mover).toContain(`"${name}"`);
+      const app = readFileSync(file, "utf8");
+      expect(app).toMatch(new RegExp(`indexedDB\\.open\\(\\s*"${name}",\\s*1\\)`));
+      expect(app).toContain('createObjectStore("replays", { keyPath: "metadata.id" })');
+    }
+    expect(mover).toContain('createObjectStore(STORE, { keyPath: "metadata.id" })');
+    expect(mover).toContain("indexedDB.open(name, 1)");
   });
 });
 

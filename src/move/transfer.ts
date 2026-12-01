@@ -1,4 +1,4 @@
-import { openJson, sealJson } from "./seal";
+import { b64u, openJson, sealJson } from "./seal";
 
 /**
  * DOMAIN-2 (D-694): move this browser's `yachtlab.*` data to the site's new origin.
@@ -25,6 +25,18 @@ const MAX_VALUE = 1_500_000;
 const MAX_TOTAL = 6_000_000;
 const HASH_SHAPE = /^#[A-Za-z0-9_=&.%-]{0,200}$/;
 const MOVE_HASH = /^#move=([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
+const ID_SHAPE = /^[A-Za-z0-9_-]{22}$/;
+
+/**
+ * Saved replays live in IndexedDB (`YachtLabReplays`, `YachtLabMultiReplays`), not in localStorage. They travel in
+ * extra encrypted blobs ("parts") sealed under the same key; the main blob lists the parts' ids. The server keeps
+ * at most 5 blobs per sender (worker/src/move.ts), so at most MAX_PARTS parts + the main blob. A part stays below
+ * PART_BLOB characters so the server (900,000) accepts it; replays that cannot fit make the move stay (never partial).
+ */
+export type ReplayRows = { replays: unknown[]; multi: unknown[] };
+export const MAX_PARTS = 4;
+const PART_BLOB = 850_000;
+type PartRow = { k: "r" | "m"; row: unknown };
 
 /**
  * The sign-in session is deliberately not moved: a link could otherwise plant someone else's session in a browser
@@ -109,7 +121,17 @@ export function applyItems(storage: StorageLike, items: Record<string, unknown>,
     }
   }
   try {
-    if (result.conflicts.length || result.replaced.length) storage.setItem(BACKUP_KEY, JSON.stringify({ at: Date.now(), items: backup, ...(result.replaced.length ? { replaced } : {}) }));
+    if (result.conflicts.length || result.replaced.length) {
+      // A second move into the same browser adds to the backup instead of overwriting the first one's values.
+      let before: { items?: Record<string, string>; replaced?: Record<string, string> } = {};
+      try {
+        before = JSON.parse(storage.getItem(BACKUP_KEY) ?? "{}") ?? {};
+      } catch {
+        before = {};
+      }
+      const mergedReplaced = { ...(before.replaced ?? {}), ...replaced };
+      storage.setItem(BACKUP_KEY, JSON.stringify({ at: Date.now(), items: { ...(before.items ?? {}), ...backup }, ...(Object.keys(mergedReplaced).length ? { replaced: mergedReplaced } : {}) }));
+    }
   } catch {
     /* the backup is best effort */
   }
@@ -146,7 +168,19 @@ export type OutboundDeps = {
   now?: () => number;
   /** Called right before leaving: lets the browser send this page's path as the referrer (see `cameFromOldSite`). */
   beforeLeave?: () => void;
+  /** The saved replays of this browser (IndexedDB). Throwing keeps the player here: a replay that cannot be read must not be left behind unnoticed. */
+  readReplays?: () => Promise<ReplayRows>;
 };
+
+/** Seal replay rows into parts of at most PART_BLOB characters, splitting a part in half until it fits. */
+export async function sealParts(rows: PartRow[], keyText: string): Promise<string[]> {
+  if (!rows.length) return [];
+  const sealed = await sealJson({ v: MOVE_VERSION, rows }, keyText);
+  if (sealed.blob.length <= PART_BLOB) return [sealed.blob];
+  if (rows.length === 1) throw new Error("replay too large");
+  const mid = Math.ceil(rows.length / 2);
+  return [...(await sealParts(rows.slice(0, mid), keyText)), ...(await sealParts(rows.slice(mid), keyText))];
+}
 
 /** The same page on the new site: the base path is dropped, query and (when nothing moves) hash are kept. */
 export function destination(target: string, base: string, loc: Pick<LocationLike, "pathname" | "search">): string {
@@ -173,16 +207,32 @@ export async function runOutbound(d: OutboundDeps): Promise<"moved" | "stay"> {
     const hash = /^#move/.test(d.location.hash) ? "" : d.location.hash;
     const { items, skipped } = collectAll(d.storage);
     if (skipped.length) return "stay"; // part of the data cannot travel: stay where all of it is, never move with a partial copy
-    if (!Object.keys(items).length) {
+    const saved = d.readReplays ? await d.readReplays() : { replays: [], multi: [] };
+    const partRows: PartRow[] = [...saved.replays.map((row) => ({ k: "r" as const, row })), ...saved.multi.map((row) => ({ k: "m" as const, row }))];
+    if (!Object.keys(items).length && !partRows.length) {
       d.beforeLeave?.();
       d.location.replace(dest + hash);
       return "moved";
     }
-    const sealed = await sealJson({ v: MOVE_VERSION, at: (d.now ?? Date.now)(), from: d.location.origin, hash: HASH_SHAPE.test(hash) ? hash : "", items });
-    const res = await call(d.fetch, d.server, "/api/move", { blob: sealed.blob });
-    if (!res.ok) return "stay";
-    const id = ((await res.json()) as { id?: unknown }).id;
-    if (typeof id !== "string" || !/^[A-Za-z0-9_-]{22}$/.test(id)) return "stay";
+    // One key for every blob of this move. Parts are parked first; the main blob names them.
+    const keyText = b64u(crypto.getRandomValues(new Uint8Array(32)));
+    const blobs = await sealParts(partRows, keyText);
+    if (blobs.length > MAX_PARTS) return "stay";
+    const park = async (blob: string): Promise<string | null> => {
+      const res = await call(d.fetch, d.server as string, "/api/move", { blob });
+      if (!res.ok) return null;
+      const id = ((await res.json()) as { id?: unknown }).id;
+      return typeof id === "string" && ID_SHAPE.test(id) ? id : null;
+    };
+    const parts: string[] = [];
+    for (const blob of blobs) {
+      const partId = await park(blob);
+      if (!partId) return "stay";
+      parts.push(partId);
+    }
+    const sealed = await sealJson({ v: MOVE_VERSION, at: (d.now ?? Date.now)(), from: d.location.origin, hash: HASH_SHAPE.test(hash) ? hash : "", items, ...(parts.length ? { parts } : {}) }, keyText);
+    const id = await park(sealed.blob);
+    if (!id) return "stay";
     d.beforeLeave?.();
     d.location.replace(`${dest}#move=${id}.${sealed.key}`);
     return "moved";
@@ -208,6 +258,8 @@ export type InboundDeps = {
   history: HistoryLike;
   fetch: FetchLike;
   now?: () => number;
+  /** Saves handed-over replays into IndexedDB; never replaces a replay this browser already has. */
+  writeReplays?: (rows: ReplayRows) => Promise<{ written: number; same: number; invalid: number }>;
 };
 export type InboundResult = "none" | "applied" | "gone" | "failed" | "declined";
 
@@ -234,8 +286,34 @@ export async function runInbound(d: InboundDeps): Promise<InboundResult> {
     const payload = (await openJson(blob, found.key)) as { v?: unknown; from?: unknown; hash?: unknown; items?: unknown };
     if (payload?.v !== MOVE_VERSION || typeof payload.items !== "object" || payload.items === null || Array.isArray(payload.items)) return "failed";
     const applied = applyItems(d.storage, payload.items as Record<string, unknown>, { preferIncoming: d.trusted && isFreshProfile(d.storage) });
+    // Replays come after the essentials are in place; a part that is gone or damaged is reported, and the old address still has every replay.
+    const rows: ReplayRows = { replays: [], multi: [] };
+    let replaysFailed = false;
+    const partIds = Array.isArray((payload as { parts?: unknown }).parts) ? ((payload as { parts: unknown[] }).parts.filter((x): x is string => typeof x === "string" && ID_SHAPE.test(x)).slice(0, MAX_PARTS)) : [];
+    for (const partId of partIds) {
+      try {
+        const got = await call(d.fetch, d.server, "/api/move/take", { id: partId });
+        const partBlob = got.ok ? ((await got.json()) as { blob?: unknown }).blob : null;
+        if (typeof partBlob !== "string") throw new Error("part gone");
+        const part = (await openJson(partBlob, found.key)) as { v?: unknown; rows?: unknown };
+        if (part?.v !== MOVE_VERSION || !Array.isArray(part.rows)) throw new Error("bad part");
+        for (const r of part.rows as PartRow[]) (r?.k === "m" ? rows.multi : rows.replays).push(r?.row);
+      } catch {
+        replaysFailed = true;
+      }
+    }
+    let replaysWritten = 0;
+    if ((rows.replays.length || rows.multi.length) && d.writeReplays) {
+      try {
+        const w = await d.writeReplays(rows);
+        replaysWritten = w.written;
+        if (w.invalid) replaysFailed = true;
+      } catch {
+        replaysFailed = true;
+      }
+    }
     try {
-      d.storage.setItem(MOVED_KEY, JSON.stringify({ at: (d.now ?? Date.now)(), from: typeof payload.from === "string" ? payload.from.slice(0, 100) : "", written: applied.written, replaced: applied.replaced.length, conflicts: applied.conflicts.length, failed: applied.failed }));
+      d.storage.setItem(MOVED_KEY, JSON.stringify({ at: (d.now ?? Date.now)(), from: typeof payload.from === "string" ? payload.from.slice(0, 100) : "", written: applied.written, replaced: applied.replaced.length, conflicts: applied.conflicts.length, failed: applied.failed, replays: replaysWritten, ...(replaysFailed ? { replaysFailed: true } : {}) }));
     } catch {
       /* the note is best effort */
     }

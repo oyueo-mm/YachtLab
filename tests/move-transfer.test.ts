@@ -314,3 +314,105 @@ describe("이사 전체 흐름", () => {
     expect(srv.log).toEqual(["/version.json"]); // nothing was parked
   });
 });
+
+describe("저장한 기보(IndexedDB)의 이사", () => {
+  const server = "https://api.yachtdicelab.app";
+  const target = "https://yachtdicelab.app/";
+  const rowsOf = (n: number, pad = 0) => Array.from({ length: n }, (_, i) => ({ metadata: { id: `r${i}`, name: "기보 " + i }, pad: "p".repeat(pad) }));
+  const inboundOf = async (srv: ReturnType<typeof fakeServer>, to: URL, storage: Mem, write: (rows: { replays: unknown[]; multi: unknown[] }) => Promise<{ written: number; same: number; invalid: number }>) =>
+    runInbound({ trusted: true, confirm: async () => false, server, storage, location: { pathname: to.pathname, search: to.search, hash: to.hash }, history: { state: null, replaceState: () => undefined }, fetch: srv.fetcher, writeReplays: write });
+
+  it("기보와 다인전 기보가 암호화된 부분으로 함께 옮겨지고 새 출처에서 저장된다", async () => {
+    const srv = fakeServer();
+    const old = new Mem({ "yachtlab.guest.v1": "OLD" });
+    const from = loc();
+    const outcome = await runOutbound({ server, target, base: "/YachtLab/", storage: old, location: from, fetch: srv.fetcher, readReplays: async () => ({ replays: rowsOf(3), multi: [{ metadata: { id: "m1" } }] }) });
+    expect(outcome).toBe("moved");
+    expect(srv.log.filter((p) => p === "/api/move")).toHaveLength(2); // one part + the main blob
+    expect([...srv.parked.values()].join("")).not.toContain("기보");
+    const got: { replays: unknown[]; multi: unknown[] }[] = [];
+    const fresh = new Mem();
+    expect(await inboundOf(srv, new URL(from.replaced!), fresh, async (rows) => (got.push(rows), { written: 4, same: 0, invalid: 0 }))).toBe("applied");
+    expect(got[0].replays).toEqual(rowsOf(3));
+    expect(got[0].multi).toEqual([{ metadata: { id: "m1" } }]);
+    expect(fresh.getItem("yachtlab.guest.v1")).toBe("OLD");
+    expect(JSON.parse(fresh.getItem(MOVED_KEY)!)).toMatchObject({ replays: 4 });
+    expect(srv.parked.size).toBe(0); // everything taken once
+  });
+
+  it("localStorage 항목이 없고 기보만 있어도 이사한다", async () => {
+    const srv = fakeServer();
+    const from = loc();
+    expect(await runOutbound({ server, target, base: "/YachtLab/", storage: new Mem(), location: from, fetch: srv.fetcher, readReplays: async () => ({ replays: rowsOf(1), multi: [] }) })).toBe("moved");
+    expect(from.replaced).toContain("#move=");
+  });
+
+  it("너무 크면 여러 부분으로 나눠 같은 키로 올리고, 모두 도착한다", async () => {
+    const srv = fakeServer();
+    // incompressible filler, so each part really is large
+    const noise = () => Array.from({ length: 120_000 }, () => Math.random().toString(36).slice(2, 8)).join("");
+    const rows = Array.from({ length: 4 }, (_, i) => ({ metadata: { id: "big" + i }, noise: noise() }));
+    const from = loc();
+    expect(await runOutbound({ server, target, base: "/YachtLab/", storage: new Mem({ "yachtlab.guest.v1": "g" }), location: from, fetch: srv.fetcher, readReplays: async () => ({ replays: rows, multi: [] }) })).toBe("moved");
+    expect(srv.log.filter((p) => p === "/api/move").length).toBeGreaterThan(2);
+    for (const blob of srv.parked.values()) expect(blob.length).toBeLessThanOrEqual(900_000);
+    let received: unknown[] = [];
+    await inboundOf(srv, new URL(from.replaced!), new Mem(), async (r) => ((received = r.replays), { written: r.replays.length, same: 0, invalid: 0 }));
+    expect(received).toEqual(rows);
+  });
+
+  it("부분 복사 금지: 기보를 읽지 못하거나, 한 부분이라도 올리지 못하거나, 한 기보가 너무 크면 이동하지 않는다", async () => {
+    for (const mode of ["read-error", "save-fail", "too-large"] as const) {
+      const srv = fakeServer({ saveStatus: mode === "save-fail" ? 503 : undefined });
+      const noise = Array.from({ length: 400_000 }, () => Math.random().toString(36).slice(2, 8)).join("");
+      const l = loc();
+      const outcome = await runOutbound({
+        server, target, base: "/YachtLab/", storage: new Mem({ "yachtlab.guest.v1": "g" }), location: l, fetch: srv.fetcher,
+        readReplays: async () => {
+          if (mode === "read-error") throw new Error("IDB blocked");
+          return { replays: mode === "too-large" ? [{ metadata: { id: "huge" }, noise }] : rowsOf(1), multi: [] };
+        },
+      });
+      expect(outcome, mode).toBe("stay");
+      expect(l.replaced, mode).toBeNull();
+    }
+  });
+
+  it("한 부분이 사라지거나 저장에 실패해도 필수 데이터는 적용되고 실패가 기록된다", async () => {
+    const srv = fakeServer();
+    const from = loc();
+    await runOutbound({ server, target, base: "/YachtLab/", storage: new Mem({ "yachtlab.guest.v1": "OLD" }), location: from, fetch: srv.fetcher, readReplays: async () => ({ replays: rowsOf(2), multi: [] }) });
+    const partId = [...srv.parked.keys()][0];
+    srv.parked.delete(partId); // the part is gone (expired)
+    const fresh = new Mem();
+    expect(await inboundOf(srv, new URL(from.replaced!), fresh, async () => ({ written: 0, same: 0, invalid: 0 }))).toBe("applied");
+    expect(fresh.getItem("yachtlab.guest.v1")).toBe("OLD");
+    expect(JSON.parse(fresh.getItem(MOVED_KEY)!)).toMatchObject({ replaysFailed: true });
+  });
+
+  it("기보 쓰기가 던져도 이사 자체는 끝나고(옛 주소에 기보가 남아 있음) 실패가 기록된다", async () => {
+    const srv = fakeServer();
+    const from = loc();
+    await runOutbound({ server, target, base: "/YachtLab/", storage: new Mem({ "yachtlab.guest.v1": "OLD" }), location: from, fetch: srv.fetcher, readReplays: async () => ({ replays: rowsOf(1), multi: [] }) });
+    const fresh = new Mem();
+    expect(await inboundOf(srv, new URL(from.replaced!), fresh, async () => { throw new Error("quota"); })).toBe("applied");
+    expect(JSON.parse(fresh.getItem(MOVED_KEY)!)).toMatchObject({ replays: 0, replaysFailed: true });
+  });
+
+  it("두 번째 이사도 첫 백업을 지우지 않고 합친다", () => {
+    const store = new Mem({ "yachtlab.settings.v1": "NEW", "yachtlab.guest.v1": "NEW-G" });
+    applyItems(store, { "yachtlab.settings.v1": "OLD1" });
+    applyItems(store, { "yachtlab.guest.v1": "OLD2" }, { preferIncoming: true });
+    const backup = JSON.parse(store.getItem(BACKUP_KEY)!);
+    expect(backup.items).toEqual({ "yachtlab.settings.v1": "OLD1" });
+    expect(backup.replaced).toEqual({ "yachtlab.guest.v1": "NEW-G" });
+    applyItems(store, { "yachtlab.settings.v1": "OLD3" });
+    expect(JSON.parse(store.getItem(BACKUP_KEY)!).replaced).toEqual({ "yachtlab.guest.v1": "NEW-G" }); // the first move's replaced value survives
+  });
+
+  it("기보가 없으면 예전과 같이 한 덩어리만 올린다", async () => {
+    const srv = fakeServer();
+    await runOutbound({ server, target, base: "/YachtLab/", storage: new Mem({ "yachtlab.guest.v1": "g" }), location: loc(), fetch: srv.fetcher, readReplays: async () => ({ replays: [], multi: [] }) });
+    expect(srv.log.filter((p) => p === "/api/move")).toHaveLength(1);
+  });
+});

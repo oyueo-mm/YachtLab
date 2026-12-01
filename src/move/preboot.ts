@@ -1,5 +1,6 @@
 import { onlineServerUrl } from "../online/client";
 import { askToImport } from "./prompt";
+import { readReplayRows, writeReplayRows } from "./replays";
 import { cameFromOldSite, parseMoveHash, runInbound, runOutbound, type FetchLike } from "./transfer";
 
 /**
@@ -23,12 +24,12 @@ export async function preboot(): Promise<void> {
   const fetcher = ((input, init) => fetch(input, init as RequestInit)) as FetchLike;
   try {
     if (parseMoveHash(location.hash)) {
-      await runInbound({ trusted: cameFromOldSite(document.referrer, location.origin), confirm: askToImport, server: onlineServerUrl(), storage: localStorage, location, history, fetch: fetcher });
+      await runInbound({ trusted: cameFromOldSite(document.referrer, location.origin), confirm: askToImport, server: onlineServerUrl(), storage: localStorage, location, history, fetch: fetcher, writeReplays: writeReplayRows });
       return;
     }
     const target = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_MOVE_TARGET;
     if (!target || !/^https:\/\//.test(target) || new URLSearchParams(location.search).has("nomove")) return;
-    const outcome = await runOutbound({ server: onlineServerUrl(), target, base: import.meta.env.BASE_URL, storage: localStorage, location, fetch: fetcher, beforeLeave: sendFullReferrer });
+    const outcome = await runOutbound({ server: onlineServerUrl(), target, base: import.meta.env.BASE_URL, storage: localStorage, location, fetch: fetcher, beforeLeave: sendFullReferrer, readReplays: readReplayRows });
     // The browser is leaving this page: keep the app from starting (and from creating data) in the meantime.
     // If the navigation does not happen (blocked), the app still starts after a few seconds.
     if (outcome === "moved") await new Promise<void>((resolve) => setTimeout(resolve, 5000));

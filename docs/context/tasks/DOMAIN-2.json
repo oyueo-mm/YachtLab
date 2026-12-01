@@ -55,6 +55,10 @@
     {
       "name": "사이트 Worker 공개 점검(deploy-site run 46632412986 Public check, workers.dev 새 빌드 제공)",
       "result": "pass"
+    },
+    {
+      "name": "tests/move-transfer·move-inventory·move-worker 48건, tests/ui/domain-move.spec 5건(실제 IndexedDB 기보 이사 포함)",
+      "result": "pass"
     }
   ],
   "depends_on": [
@@ -98,7 +102,7 @@
       "ref": "D-698"
     },
     {
-      "what": "이동 신뢰를 /YachtLab/ 경로까지로 좁히고, 부분 복사 금지·빈 새 출처 교체(백업 보관)·저장소 키 인벤토리 시험",
+      "what": "이동 신뢰를 /YachtLab/ 경로까지로 좁히고, 부분 복사 금지·빈 새 출처 교체(백업 보관)·저장소 키 인벤토리 시험 + 저장한 기보(IndexedDB) 이사 부분 방식(검증 B1), 두 번째 이사 백업 합치기",
       "why": "OWNER 최우선: 전적·재화·아이템·강화·퀘스트·업적 무유실 + 검증 권고",
       "ref": "D-715"
     },
