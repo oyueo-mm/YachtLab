@@ -48,14 +48,18 @@ const hasStreams = () => typeof CompressionStream !== "undefined" && typeof Deco
 
 export type Sealed = { blob: string; key: string };
 
-/** Encrypt a JSON value. `blob` goes to the server, `key` stays in the redirect fragment. */
-export async function sealJson(value: unknown): Promise<Sealed> {
+/**
+ * Encrypt a JSON value. `blob` goes to the server, `key` stays in the redirect fragment. A move that needs several
+ * blobs (saved replays) seals them all under one key (`keyText`), each with its own random nonce.
+ */
+export async function sealJson(value: unknown, keyText?: string): Promise<Sealed> {
   const raw = new TextEncoder().encode(JSON.stringify(value));
   const packed = hasStreams() ? await pipe(raw, new CompressionStream("gzip"), MAX_PLAIN) : null;
   const body = new Uint8Array(1 + (packed ?? raw).length);
   body[0] = packed ? 1 : 0;
   body.set(packed ?? raw, 1);
-  const rawKey = crypto.getRandomValues(new Uint8Array(32));
+  const rawKey = keyText ? unb64u(keyText) : crypto.getRandomValues(new Uint8Array(32));
+  if (rawKey.length !== 32) throw new Error("bad key");
   const key = await crypto.subtle.importKey("raw", rawKey as BufferSource, "AES-GCM", false, ["encrypt"]);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv as BufferSource, additionalData: AAD as BufferSource }, key, body as BufferSource));
