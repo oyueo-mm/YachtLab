@@ -1,4 +1,5 @@
 import { localeTag } from "../i18n/locale";
+import { t } from "../i18n";
 import { useEffect, useMemo, useState } from "react";
 import { useServerRecords } from "../match-result/account-refresh";
 import { ChevronLeft, LogIn, LogOut, Pencil, Settings, ShieldCheck, SlidersHorizontal, Trash2 } from "lucide-react";
@@ -239,8 +240,8 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
           </>
         ) : server && loginStatus === "unreachable" ? (
           <>
-            <p className="profile-note">로그인 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요. 게임은 그대로 할 수 있어요.</p>
-            <button type="button" className="secondary" onClick={() => void signInStatus(server).then(setLoginStatus)}>다시 시도</button>
+            <p className="profile-note">{t("profile.login.unreachable")}</p>
+            <button type="button" className="secondary" onClick={() => void signInStatus(server).then(setLoginStatus)}>{t("profile.login.retry")}</button>
           </>
         ) : (
           <p className="profile-note">회원 로그인은 준비 중이에요. 지금은 이 기기에만 기록이 저장돼요.</p>
