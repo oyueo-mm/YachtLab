@@ -76,7 +76,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-01T23:55:00Z",
+  "updated_at": "2026-12-01T23:41:41Z",
   "model_assignment": {
     "tier": "sonnet-low",
     "model": "claude-sonnet-5-5",
