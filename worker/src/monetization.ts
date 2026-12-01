@@ -3,7 +3,7 @@ import { AD_POLICY_CANDIDATES, RECOMMENDED_AD_POLICY, validateSkus, type AdPlace
 import type { EconSql } from "./economy";
 
 /**
- * MONETIZATION-1 test environment: a MOCK rewarded-ad flow and a MOCK cosmetic-order flow (D-700~D-709).
+ * MONETIZATION-1 test environment: a MOCK rewarded-ad flow and a MOCK cosmetic-order flow (D-705~D-709).
  *
  * This module is not wired into `index.ts` and no wrangler variable enables it: with `ADS_MODE` / `PAY_MODE`
  * unset (the production state) every method answers `ADS_OFF` / `PAY_OFF` and touches nothing. "mock" is the

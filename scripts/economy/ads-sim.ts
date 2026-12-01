@@ -1,5 +1,5 @@
 /**
- * ADS-1 (MONETIZATION-1, D-700~D-709) — rewarded-ad coin issuance study. Research only: nothing here grants or
+ * ADS-1 (MONETIZATION-1, D-705~D-709) — rewarded-ad coin issuance study. Research only: nothing here grants or
  * changes a live value, and `src/monetization/config.ts` candidates are proposals (`approved: false`).
  *
  *   npx tsx scripts/economy/ads-sim.ts [--out docs/economy/results/ads.json]

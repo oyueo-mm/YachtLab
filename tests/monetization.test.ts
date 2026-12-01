@@ -5,7 +5,7 @@ import { AD_POLICY_CANDIDATES, MOCK_SKUS, drawPoolConflicts, monetizationFlags, 
 import { MonetizationStore, mockAdReceipt, mockPaymentReceipt, type AdCredit } from "../worker/src/monetization";
 import type { EconSql } from "../worker/src/economy";
 
-/** MONETIZATION-1 (D-700~D-709): mock rewarded ads and mock cosmetic orders. Node + node:sqlite, no network, no SDK. */
+/** MONETIZATION-1 (D-705~D-709): mock rewarded ads and mock cosmetic orders. Node + node:sqlite, no network, no SDK. */
 const U = "u_" + "a".repeat(22);
 const V = "u_" + "b".repeat(22);
 const T0 = Date.UTC(2026, 11, 1, 3, 0, 0); // 12:00 KST
