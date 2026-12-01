@@ -7,19 +7,32 @@
   "status": "in_progress",
   "thread": "Fix mobile online match regressions",
   "branch": "claude/project-thread-a12c8f",
-  "prs": [],
+  "prs": [
+    376
+  ],
   "head": null,
-  "last_success_step": "에뮬레이션에서 온라인 1:1 폰 세로의 주사위 트레이 붕괴(20~58px) 재현·원인 확인·수정·시험 추가",
+  "last_success_step": "PR #376 병합. 재대결·퀵매치 모바일 점검 문제 없음. 후속(주사위 확대, D-811) 구현·시험 중",
   "tests": [
-    { "name": "online-tray-phone.spec: 수정 전 320×568·375×667·360×740 실패, 수정 후 5개 크기 통과", "result": "pass" },
-    { "name": "online-stability·chat·quick-match·multi-online·online·dice-bounds·next2-social(데스크톱 프로젝트)", "result": "pass" },
-    { "name": "portrait-sheet·mobile-play·online-entry·rematch-mobile(모바일 프로젝트)", "result": "pass" },
-    { "name": "실기기", "result": "not_run" }
+    {
+      "name": "online-tray-phone.spec: 수정 전 320×568·375×667·360×740 실패, 수정 후 5개 크기 통과",
+      "result": "pass"
+    },
+    {
+      "name": "online-stability·chat·quick-match·multi-online·online·dice-bounds·next2-social(데스크톱 프로젝트)",
+      "result": "pass"
+    },
+    {
+      "name": "portrait-sheet·mobile-play·online-entry·rematch-mobile(모바일 프로젝트)",
+      "result": "pass"
+    },
+    {
+      "name": "실기기",
+      "result": "not_run"
+    }
   ],
   "depends_on": [],
   "remaining": [
     "PR #368(MOBILE-PLAY-4)이 첫 턴 안내 문구가 좌석 칩과 겹치는 문제를 제거(온라인 1:1 트레이 높이는 고치지 않음)",
-    "온라인 재대결·퀵매치 모바일 흐름의 추가 점검",
     "실기기(iOS Safari·Android Chrome) 확인은 OWNER 점검표"
   ],
   "decisions": [
@@ -32,11 +45,21 @@
       "what": "next2-social 휴대폰 세로 시험을 '주사위를 가리지 않음'에서 '터치를 막지 않음 + 굴리기·점수판을 가리지 않음'으로 바꿈",
       "why": "OWNER 지침상 이모티콘이 보드를 잠깐 침범하는 것은 허용, 보드 축소는 금지",
       "ref": "tests/ui/next2-social.spec.ts"
+    },
+    {
+      "what": "온라인 1:1 폰 세로 높이 800px 이하에서 굴리기 영역 압축(150→128px)으로 트레이 22px 확보, --pt-board-extra 훅 추가",
+      "why": "독립 검증 메모: 320~375폭 주사위가 22px로 작음 → 트레이 74→96px. D-811",
+      "ref": "src/ui/portrait.css"
     }
   ],
   "approvals": [],
-  "next_steps": ["PR → CI(ci-result) → 독립 검증(medium) → 병합 → Pages 배포 → 실서비스 확인"],
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "next_steps": [
+    "PR → CI(ci-result) → 독립 검증(medium) → 병합 → Pages 배포 → 실서비스 확인"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "claude-sonnet-5-5",
@@ -44,5 +67,5 @@
     "rationale": "원인이 CSS 레이아웃으로 좁혀진 일반 버그 수정(DEVOPS-4). 총괄 권장 Opus High는 이 세션에서 적용되지 않음",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-01T18:07:30Z"
+  "updated_at": "2026-12-01T19:52:01Z"
 }

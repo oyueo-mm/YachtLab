@@ -431,7 +431,8 @@
          quick picks (150) + paddings (≈ 26), not the 180px of the AI board, so the board keeps room for the tray minimum on top of them.
          Without this the tray shrank to 20–60px on 667–740px phones: no 3D table, clipped 2.5D dice. */
       & > .game-left > .game-board {
-        min-height: calc(var(--pt-tray-min) + var(--pt-feed-gap, 48px) + 226px);
+        /* --pt-board-extra: height of anything else a thread puts in the board column (e.g. an in-board quick bar) */
+        min-height: calc(var(--pt-tray-min) + var(--pt-feed-gap, 48px) + var(--pt-board-fixed, 226px) + var(--pt-board-extra, 0px));
       }
     }
 
@@ -545,7 +546,7 @@
 @media (max-width: 760px) and (orientation: portrait) and (max-height: 700px) {
   :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid {
     --pt-tray-min: 96px;
-    --pt-tray-online: 76px;
+    --pt-tray-online: 94px;
     --pt-feed-gap: 4px;
   }
 }
@@ -557,6 +558,40 @@
   :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid {
     --pt-tray-online: 96px;
     --pt-feed-gap: 8px;
+  }
+}
+
+/* MOBILE-REGRESSION-1 (follow-up): online 1:1 on phones up to 800px tall — a 48px roll button, 46px quick picks and a one-line turn
+   clock (the roll area is 128px instead of 150px) give the dice tray 22px more: the 3D table keeps well over its 72px minimum and the
+   dice are bigger. Touch targets stay ≥ 44px. */
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 800px) {
+  :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid {
+    --pt-board-fixed: 208px;
+  }
+  :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .online-game.game-grid > .game-left > .game-board > .roll-area {
+    & .roll-button {
+      min-height: 48px;
+      padding-top: 8px;
+      padding-bottom: 8px;
+    }
+    & .quick-picks.quick-picks {
+      height: 46px;
+      margin-top: 6px;
+    }
+    & .quick-picks.quick-picks-zero {
+      grid-template-rows: 12px 32px;
+      row-gap: 2px;
+    }
+    & .quick-pick {
+      height: 46px;
+    }
+    & .quick-pick.zero {
+      height: 32px;
+    }
+    & .online-turn-line {
+      margin-top: 0;
+      line-height: 1.2;
+    }
   }
 }
 
