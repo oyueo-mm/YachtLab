@@ -1,3 +1,4 @@
+import { localeTag } from "./i18n/locale";
 import { observe, actionMask } from "./ppo";
 import { categories, type Game } from "./engine";
 import type { Decision } from "./ai";
@@ -96,7 +97,7 @@ export function distilledDecision(state: Game, name: DistilledName): Decision {
   const common = {
     value: probabilities[action],
     candidates,
-    note: `${name === "Distilled Policy" ? "DP 교사 모방학습" : "모방학습 초기화 + 실제 보상 PPO"} ${model.steps.toLocaleString("ko-KR")}${name === "Distilled Policy" ? "회 업데이트" : " 환경 스텝 체크포인트"} · 마스킹 후 정책 확률`,
+    note: `${name === "Distilled Policy" ? "DP 교사 모방학습" : "모방학습 초기화 + 실제 보상 PPO"} ${model.steps.toLocaleString(localeTag())}${name === "Distilled Policy" ? "회 업데이트" : " 환경 스텝 체크포인트"} · 마스킹 후 정책 확률`,
   };
   return action >= 32
     ? { type: "score", category: categories[action - 32], ...common }

@@ -1,3 +1,4 @@
+import { localeTag } from "./i18n/locale";
 import { researchToolsEnabled } from "./routes";
 import ReviewLauncher from "./review/ReviewLauncher";
 import { fromReplay } from "./review/sources";
@@ -280,7 +281,7 @@ export default function ReplayViewer({
                 {r.finalState.done ? "종료" : "진행 중"}
               </span>
               <time>
-                {new Date(r.metadata.createdAt).toLocaleString("ko-KR")}
+                {new Date(r.metadata.createdAt).toLocaleString(localeTag())}
               </time>
               <button className="text-button" onClick={() => open(r)}>
                 열기
