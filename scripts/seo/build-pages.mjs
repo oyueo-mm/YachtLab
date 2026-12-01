@@ -72,7 +72,7 @@ export function render(page) {
 </head>
 <body>
   <header class="site-top"><div class="top">
-    <a class="brand" href="${up}"><img src="${up}icons/online-yacht-wordmark.svg" alt="${english ? "YachtDiceLab home" : "YachtDiceLab 홈"}" width="180" height="32"></a>
+    <a class="brand" href="${up}"><img src="${up}icons/yachtdicelab-wordmark.svg" alt="${english ? "YachtDiceLab home" : "YachtDiceLab 홈"}" width="180" height="32"></a>
     <a class="play" href="${up}#online">${english ? "Play the game (Korean)" : "지금 플레이"}</a>
   </div>
   <nav class="site-nav" aria-label="${english ? "Site" : "사이트"}">${nav}</nav></header>

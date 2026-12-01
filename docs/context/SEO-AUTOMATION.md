@@ -30,7 +30,7 @@
 
 ## 페이지 리소스 3개 로딩 실패 조사
 
-- 2026-11-26 운영 홈을 Googlebot 스마트폰 UA로 렌더링하면 하위 리소스는 4개(`assets/index-*.css`, `assets/index-*.js`, `icons/online-yacht.svg`, `version.json`)이며 모두 200·올바른 MIME이었다. 검색 페이지 7개도 `site/page.css`, 워드마크 SVG, `tools/yacht-odds.js` 모두 200. 호스트 robots.txt는 404(전부 허용)라 차단도 아니었다.
+- 2026-11-26 운영 홈을 Googlebot 스마트폰 UA로 렌더링하면 하위 리소스는 4개(`assets/index-*.css`, `assets/index-*.js`, `icons/yachtdicelab.svg`, `version.json`)이며 모두 200·올바른 MIME이었다. 검색 페이지 7개도 `site/page.css`, 워드마크 SVG, `tools/yacht-odds.js` 모두 200. 호스트 robots.txt는 404(전부 허용)라 차단도 아니었다.
 - 원인으로 확인된 구조: 빌드 ID가 번들에 들어가 **빌드마다 엔트리 JS 이름이 바뀌고**, Pages는 배포마다 사이트 전체를 교체한다. 실제로 직전 빌드의 `assets/index-DHq3sfe1.js`는 현재 404다. Google은 HTML 수집과 렌더링을 따로 하므로, 수집 뒤 하루 여러 번 있는 배포가 끼면 이전 HTML이 가리키는 CSS/JS가 404가 된다. Search Console의 실패 3개는 홈의 해시 자산(CSS·JS)과 함께 이런 시점 차이나, 공유 호스트 `github.io`에서 흔한 Google 측 가져오기 한도("기타 오류")로 설명된다. 특정 실패 시각과 URL은 Search Console 화면에서만 볼 수 있어 공개 응답으로 확정하지는 못했다.
 - 조치: `retain-assets.mjs`가 운영 `asset-history.json`·`sw.js`·`index.html`을 읽어 최근 14일(최소 3세대, 최대 30세대) 배포의 해시 자산을 새 빌드에 복사한다(한 세대 약 4 MB, 대부분 이름이 같아 중복 없음). 실패해도 경고만 하고 배포를 막지 않는다. 열린 탭이 이전 빌드의 지연 로딩 청크를 요청할 때의 404도 함께 줄인다. 검색 콘텐츠는 원래 정적 HTML에 있어 렌더링 리소스 실패가 색인 본문에 미치는 영향은 작다.
 - 확인 방법: 배포 후 Search Console URL 검사 → 실제 URL 테스트 → 페이지 리소스에서 실패 수를 다시 본다.

@@ -12,7 +12,7 @@ export function BrandMark({ radar = false }: { radar?: boolean }) {
   return (
     <span className={`brand-motion${radar ? " brand-radar" : ""}`}
       data-motion={visible && motionLevel(settings) === "full" ? "on" : "off"} aria-hidden="true">
-      <img src={`${import.meta.env.BASE_URL}icons/online-yacht.svg`} width="30" height="30" alt="" />
+      <img src={`${import.meta.env.BASE_URL}icons/yachtdicelab.svg`} width="30" height="30" alt="" />
     </span>
   );
 }
