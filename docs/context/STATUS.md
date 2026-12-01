@@ -11,6 +11,12 @@
 - 공식 브랜드 **YachtDiceLab / 요트다이스랩**, 도메인 yachtdicelab.app 구매 완료(Cloudflare Registrar), 공식 이메일 yachtdicelab@gmail.com. 옛 이름(YachtLab·Online Yacht·요트랩·온라인 요트다이스)은 교체 대상이다. 근거 [D-700~D-703](./DECISIONS.md), 작업 [BRAND-2](./tasks/BRAND-2.json).
 - 화면·메타·매니페스트의 텍스트 명칭은 교체했다. **로고는 D-5B로 확정·적용**([D-704](./decisions/D-704.md), 선박 도상 제거). canonical·sitemap·og:url은 DOMAIN 이전 시점까지 현 주소 유지.
 
+## 0.5 동기화 요약 (2026-12-01 12:50 UTC, main `88b7a07`)
+
+- 트랙별 분류와 다음 작업은 [MASTER-ROADMAP §0.5](./MASTER-ROADMAP.md)가 원본이다. 12-01 병합: #331~#350. 열린 PR(검증·병합 대기): #351(퍼즐 지표·관리자 통계, 병합 뒤 수동 Worker 배포), #348(로그인 가능 여부 조회 재시도), #346(수익화 모의 주문 만료·취소), #344·#336·#328·#318·#313·#301.
+- 오늘의 퍼즐 실지급 확인은 OWNER의 다음 정상 도전으로 미룸(운영 데이터 초기화 없음, [§0.6](./MASTER-ROADMAP.md)).
+- 외부 회신 대기: 게임물관리위원회 질의(LEGAL-2). 도메인 설정은 OWNER 완료(DOMAIN-2는 #348 병합만 남음). OWNER 조작 대기: #351 수동 Worker 승인 1회, 원장 대조 1회, 실기기 점검.
+
 ## 1. 운영 중인 제품
 
 | 항목 | 상태 | 근거 |

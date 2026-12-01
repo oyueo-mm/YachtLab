@@ -31,6 +31,11 @@ describe("FEEDBACK-1 shared cues", () => {
     expect(countValue(100, 160, 99999)).toBe(160);
     expect(easeOut(2)).toBe(1);
   });
+  it("never produces NaN from missing or invalid values", () => {
+    expect(countValue(Number.NaN, 160, 100)).toBe(160);
+    expect(balanceGain(Number.NaN, 5)).toBe(0);
+    expect(balanceGain(5, Number.POSITIVE_INFINITY)).toBe(0);
+  });
   it("only a confirmed increase from a known value animates", () => {
     expect(balanceGain(undefined, 50)).toBe(0); // first load
     expect(balanceGain(50, undefined)).toBe(0);

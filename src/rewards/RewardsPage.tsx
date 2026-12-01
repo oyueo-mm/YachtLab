@@ -1,3 +1,4 @@
+import { localeTag } from "../i18n/locale";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, Coins, Gem, Gift } from "lucide-react";
 import { EconomyError, claimAttendance, rewards, signedIn, type RewardsStatus, type RewardsView } from "../identity/economy-client";
@@ -14,7 +15,7 @@ import "./rewards.css";
  * economy page classes and adds no shared-shell or shop changes (menu entry: UI-1 / INT-1).
  */
 type Go = (r: Route) => void;
-const fmt = (n: number) => n.toLocaleString("ko-KR");
+const fmt = (n: number) => n.toLocaleString(localeTag());
 const reward = (coins: number, gems: number) => [coins ? `${fmt(coins)}코인` : "", gems ? `보석 ${gems}` : ""].filter(Boolean).join(" · ");
 
 export default function RewardsPage({ server, go }: { server: string | null; go: Go }) {
