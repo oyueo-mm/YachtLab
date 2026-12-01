@@ -24,6 +24,11 @@ describe("static search pages (D-062)", () => {
       expect(html).toContain(page.lang === "en" ? "independent of Hasbro" : "공식 제품이 아니며");
     }
   });
+  it("no public page or index.html still names the old github.io address (D-720)", () => {
+    for (const page of PAGES) expect(readFileSync(new URL(`../public/${page.path}index.html`, import.meta.url), "utf8")).not.toContain("oyueo-mm.github.io");
+    expect(readFileSync(new URL("../index.html", import.meta.url), "utf8")).not.toContain("oyueo-mm.github.io");
+    expect(readFileSync(new URL("../public/sitemap.xml", import.meta.url), "utf8")).not.toContain("oyueo-mm.github.io");
+  });
   it("the home page keeps the Search Console tag, canonical and structured data", () => {
     const html = readFileSync(new URL("../index.html", import.meta.url), "utf8").replaceAll("%SITE_URL%", SITE);
     expect(html).toContain('<meta name="google-site-verification" content="wJt-lkmKFMcAXpu9gEUMBhyBrWsPSftS2ig_4ozPeSE" />');
