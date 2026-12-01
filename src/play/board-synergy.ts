@@ -5,7 +5,8 @@ import { playSfx } from "../sound";
 import { rectCache } from "./rect-cache";
 import type { LandSound } from "../dice3d/dice-fx";
 import { glowSprite, rng } from "./board-scene";
-import { fxTierParams, onFxTier } from "../fx-quality";
+import { addFxLoad, fxTierParams, onFxTier } from "../fx-quality";
+import { TrayCanvas, type TrayPainter } from "./tray-canvas";
 
 /**
  * Theme synergy (A1 rework, 2026-11-27): a die and a board of the same collection equipped together.
@@ -30,74 +31,50 @@ const MARK_STEP: Record<SynergyKind, number> = { lightning: 0, meadow: 9, bloom:
 const LINK_LIFE = 3.6;
 const COLOR: Record<SynergyKind, string> = { lightning: "#a9c6ff", meadow: "#b7e07c", bloom: "#ff8fb0", sakura: "#ffc4d6", forest: "#8cc152", abyss: "#5ff5e4", lava: "#ff7a2a", frost: "#dff6ff", cosmos: "#d9c8ff", aurora: "#7dffcb" };
 
-export class SynergyLayer {
-  private canvas: HTMLCanvasElement;
-  private g: CanvasRenderingContext2D | null;
+export class SynergyLayer implements TrayPainter {
+  /** Draws only while a path, link or particle is alive (nothing idle). */
+  readonly ambient = false;
   private fx: FxCanvas;
   private paths = new Map<number, Pt[]>();
   private marks: Mark[] = [];
   private rest: { x: number; y: number; at: number; id: number }[] = [];
   private flare = 0;
-  private raf = 0;
   private w = 1;
   private h = 1;
-  private ratio = 1;
-  private ro: ResizeObserver;
   private off: () => void;
   private lastSound = 0;
-  private visible = true;
-  private io: IntersectionObserver | null = null;
   private r = rng(5);
-  private onVis = () => this.wake();
   private rect: ReturnType<typeof rectCache>;
+  private lease: ReturnType<typeof TrayCanvas.acquire>;
+  private host: TrayCanvas;
 
   constructor(private tray: HTMLElement, private kind: SynergyKind, private power: number, budget: number, private sound: () => boolean) {
-    this.canvas = document.createElement("canvas");
-    this.canvas.className = "board-fx-canvas board-synergy-canvas";
-    this.canvas.setAttribute("aria-hidden", "true");
-    this.canvas.dataset.synergy = kind;
-    this.g = this.canvas.getContext("2d");
-    tray.prepend(this.canvas);
     this.rect = rectCache(tray);
     this.fx = new FxCanvas(null);
     this.fx.budget = budget;
-    this.layout();
-    this.ro = new ResizeObserver(() => this.layout());
-    this.ro.observe(tray);
-    if (typeof IntersectionObserver !== "undefined") {
-      this.io = new IntersectionObserver((en) => {
-        this.visible = en.some((x) => x.isIntersecting);
-        this.wake();
-      });
-      this.io.observe(tray);
-    }
-    document.addEventListener("visibilitychange", this.onVis);
-    const offFx = onFx((e) => this.on(e));
-    const offTier = onFxTier(() => this.applyTier(true));
-    this.off = () => (offFx(), offTier());
     this.baseBudget = budget;
-    this.applyTier(false);
+    // drawn after (over) the board's own scene, in the same canvas
+    this.lease = TrayCanvas.acquire(tray, this, 1, { className: "board-synergy-canvas", data: ["synergy", kind], budget });
+    this.host = this.lease.host;
+    const offFx = onFx((e) => this.on(e));
+    const offTier = onFxTier(() => this.applyTier());
+    const offLoad = addFxLoad(1);
+    this.off = () => (offFx(), offTier(), offLoad());
+    this.applyTier();
   }
 
   private baseBudget = 1;
-  private applyTier(relayout: boolean) {
+  private applyTier() {
     const q = fxTierParams();
     this.fx.budget = this.baseBudget * q.particles;
     this.fx.glow = q.glow;
-    if (relayout) this.layout();
   }
 
-  private layout() {
+  layout(w: number, h: number) {
     this.rect?.reset();
-    const r = this.tray.getBoundingClientRect();
-    this.w = Math.max(1, r.width);
-    this.h = Math.max(1, r.height);
-    this.ratio = Math.min(fxTierParams().canvas, window.devicePixelRatio || 1);
-    this.canvas.width = Math.round(this.w * this.ratio);
-    this.canvas.height = Math.round(this.h * this.ratio);
-    this.canvas.style.width = this.w + "px";
-    this.canvas.style.height = this.h + "px";
-    this.fx.layout(this.w, this.h);
+    this.w = w;
+    this.h = h;
+    this.fx.layout(w, h);
   }
 
   private local(e: FxEvent) {
@@ -108,26 +85,26 @@ export class SynergyLayer {
   }
 
   private on(e: FxEvent) {
-    if (!this.visible || document.hidden || this.fx.budget <= 0) return;
+    if (!this.host.isVisible || document.hidden || this.fx.budget <= 0) return;
     const now = performance.now();
     if (e.type === "roll") {
-      this.holdUntil = now + 40; // the dice's first frames first (see BoardFxLayer ROLL_PRIORITY_MS)
+      this.host.hold(); // the dice's first frames first
       this.rest = [];
       this.paths.clear();
       if (this.kind === "sakura") this.fx.emit({ shape: "petal", colors: ["#ffc4d6", "#ffe3ea"], n: 6 * this.power, speed: [120, 200], life: [0.8, 1.2], size: [2.5, 4], spin: 6, drag: 0.6 }, -8, this.h * 0.6);
-      return this.wake();
+      return this.host.wake();
     }
     if (e.type === "straight" || e.type === "yacht" || e.type === "win") {
       this.flare = 1;
       for (const p of this.rest) this.restBurst(p.x, p.y, true);
-      return this.wake();
+      return this.host.wake();
     }
     const p = this.local(e);
     if (!p) return;
     const id = e.id ?? -1;
     if (e.type === "trail") {
       this.extend(id, p.x, p.y, now);
-      return this.wake();
+      return this.host.wake();
     }
     if (e.type !== "land") return;
     // 2.5D sends no path: write a short one from the player's edge to where the die stops.
@@ -140,7 +117,7 @@ export class SynergyLayer {
       this.lastSound = now;
       playSfx("boardFx", { land: SOUND[this.kind], intensity: 0.45 });
     }
-    this.wake();
+    this.host.wake();
   }
 
   /** Add a point to a die's path and drop theme marks along the travelled distance. */
@@ -186,39 +163,19 @@ export class SynergyLayer {
     this.fx.emit({ size: [2, 4], ...spec, n }, x, y);
   }
 
-  private running() {
-    return this.visible && !document.hidden && !this.disposed;
-  }
-  private wake() {
-    if (!this.raf && this.running()) this.raf = requestAnimationFrame(this.tick);
-  }
-  private busy(now: number) {
+  busy(now: number) {
     const life = PATH_LIFE[this.kind] * 1000;
     return this.fx.busy || this.flare > 0 || this.rest.some((p) => now - p.at < LINK_LIFE * 1000) || this.marks.some((m) => now - m.t < life) || [...this.paths.values()].some((p) => p.length && now - p[p.length - 1].t < life);
   }
 
-  private last = 0;
-  private holdUntil = 0;
-  private tick = (now: number) => {
-    this.raf = 0;
-    if (!this.running()) return;
-    if (now < this.holdUntil) {
-      this.raf = requestAnimationFrame(this.tick);
-      return;
-    }
-    const g = this.g;
-    if (!g) return;
-    g.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
-    g.clearRect(0, 0, this.w, this.h);
+  paint(g: CanvasRenderingContext2D, now: number, dt: number) {
     if (!this.busy(now)) {
-      // nothing to draw: the canvas stays cleared and the loop stops until the next event
+      // nothing to draw: the shared canvas is cleared and its loop stops until the next event
       this.paths.clear();
       this.marks = [];
       return;
     }
-    this.raf = requestAnimationFrame(this.tick);
-    const dt = this.last ? Math.min(0.05, (now - this.last) / 1000) : 0.016;
-    this.last = now;
+    dt = Math.min(0.05, dt);
     this.flare = Math.max(0, this.flare - dt * 0.6);
     const life = PATH_LIFE[this.kind] * 1000;
     this.marks = this.marks.filter((m) => now - m.t < life);
@@ -234,9 +191,7 @@ export class SynergyLayer {
     g.globalAlpha = 1;
     g.globalCompositeOperation = "source-over";
     this.fx.drawInto(g, now);
-    g.globalAlpha = 1;
-    g.globalCompositeOperation = "source-over";
-  };
+  }
 
   /** The path itself, written in the theme's material (newest part brightest). */
   private drawPath(g: CanvasRenderingContext2D, pts: Pt[], now: number, life: number) {
@@ -526,17 +481,10 @@ export class SynergyLayer {
     }
   }
 
-  private disposed = false;
   dispose() {
-    this.disposed = true;
-    cancelAnimationFrame(this.raf);
-    this.raf = 0;
     this.off();
-    document.removeEventListener("visibilitychange", this.onVis);
-    this.ro.disconnect();
     this.rect.dispose();
-    this.io?.disconnect();
     this.fx.dispose();
-    this.canvas.remove();
+    this.lease.release();
   }
 }

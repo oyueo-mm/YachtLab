@@ -60,13 +60,13 @@ test("빠른 대전: 두 기기가 자동으로 매칭되어 경기 화면으로
     await expect(page.locator(".roll-button")).toBeVisible();
   }));
   // the "A VS B" intro card must never sit on top of the chat sheet's emotes (opened while the card is still showing)
-  await b.getByRole("button", { name: "채팅·이모티콘", exact: true }).click();
-  const sheet = b.getByRole("dialog", { name: "채팅·이모티콘" });
+  await b.getByRole("button", { name: /^더보기/ }).click();
+  const sheet = b.getByRole("dialog", { name: "더보기", exact: true });
   await expect(sheet).toBeVisible();
   // the intro card has pointer-events: none (elementFromPoint ignores it), so compare paint order: the open sheet's
   // send bar must be stacked above the card
   const z = await b.evaluate(() => {
-    const dock = document.querySelector<HTMLElement>(".board-dock");
+    const dock = document.querySelector<HTMLElement>(".quick-popup")?.closest<HTMLElement>(".quick-row, .quick-slot") ?? null; // the bar lives in the row under the board or, on phones, in the board's slot
     const intro = document.querySelector<HTMLElement>(".quick-match-intro");
     return { dock: Number(dock ? getComputedStyle(dock).zIndex : NaN), intro: intro ? Number(getComputedStyle(intro).zIndex) : null };
   });
@@ -75,13 +75,13 @@ test("빠른 대전: 두 기기가 자동으로 매칭되어 경기 화면으로
   await expect(a.locator(".score-summary")).toContainText("민수");
   await expect(a.locator(".score-summary")).toContainText("지민");
   // PC tool row: chat + emotes next to the board, spectate and resign grouped apart, all visible
-  for (const name of ["채팅·이모티콘", "관전 설정"]) await expect(a.getByRole("button", { name, exact: true })).toBeVisible();
+  for (const name of ["더보기", "관전 설정"]) await expect(a.getByRole("button", { name, exact: true })).toBeVisible();
   await expect(a.getByRole("button", { name: "기권" })).toBeVisible();
-  await expect(a.getByRole("group", { name: "이모티콘 보내기" }).locator(".dock-emote")).toHaveCount(4);
+  await expect(a.getByRole("group", { name: "빠른 반응" }).locator(".quick-cell")).toHaveCount(6);
   // phone: the Phase 3 row (chat / spectate / resign), emotes inside the panel
-  for (const name of ["채팅·이모티콘", "관전 설정"]) await expect(b.getByRole("button", { name, exact: true })).toBeVisible();
+  for (const name of ["더보기", "관전 설정"]) await expect(b.getByRole("button", { name, exact: true })).toBeVisible();
   // a quick emote shows on the other screen
-  await a.getByRole("group", { name: "이모티콘 보내기" }).getByRole("button", { name: "박수" }).click();
+  await a.getByRole("group", { name: "빠른 반응" }).getByRole("button", { name: "박수" }).click();
   await expect(b.locator(".table-feed .feed-msg.emote .feed-text")).toHaveText("👏");
   // public spectating list → watch
   const w = await device(browser, "desktop");
@@ -127,7 +127,7 @@ test("PC 폭별로 방 번호·채팅·이모티콘·관전·기권 버튼이 �
       expect(box!.y + box!.height).toBeLessThanOrEqual(900);
     };
     await expect(a.locator(".online-code-chip")).toBeVisible();
-    for (const name of ["채팅·이모티콘", "관전 설정", "기권"]) await inView(name);
+    for (const name of ["더보기", "관전 설정", "기권"]) await inView(name);
     await a.context().close();
     await b.context().close();
   }

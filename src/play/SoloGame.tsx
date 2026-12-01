@@ -26,7 +26,7 @@ import { Celebrate } from "../ui/Celebrate";
 import { ConfirmDialog, type PendingAction } from "../ui/ConfirmDialog";
 import { useDiceBusy } from "../useDiceBusy";
 import { announceScore, clearScoreFx } from "../score-fx";
-import { FirstTurnGuide, hasRecordedFirstScore, markFirstScoreRecorded } from "./Tutorial";
+import { markFirstScoreRecorded } from "./Tutorial";
 import { RULES_ID } from "../identity/records";
 import { newSoloRecordId, saveSoloRecord, soloRecords } from "../solo/storage";
 import { trackFinish } from "../analytics/play-stats";
@@ -75,7 +75,6 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
   const [error, setError] = useState("");
   const [viewReplay, setViewReplay] = useState<MultiReplay | null>(null);
   const [mobileScoreOpen, setMobileScoreOpen] = useState(false);
-  const [showGuide, setShowGuide] = useState(() => !hasRecordedFirstScore());
   const [rollEvent, setRollEvent] = useState(0);
   const [pending, setPending] = useState<PendingAction>(null);
   const [result, setResult] = useState<{ record: SoloRecord; before: number | null } | null>(null);
@@ -159,7 +158,6 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
     if (!canAct || !state.rolls || card[category] !== undefined) return;
     act({ type: "score", category });
     markFirstScoreRecorded();
-    setShowGuide(false);
     setMobileScoreOpen(false);
   };
   const newBest = !!result && result.before !== null && result.record.score > result.before;
@@ -214,7 +212,7 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
           </div>
           </div>
           <section
-            className={"game-board throw-tray" + (showGuide ? " first-game" : "") + (state.rolls === 0 ? " dice-ready" : "") + (canAct && nearYacht(state.dice, state.rolls, card) ? " yacht-near" : "") + theme.className}
+            className={"game-board throw-tray" + (state.rolls === 0 ? " dice-ready" : "") + (canAct && nearYacht(state.dice, state.rolls, card) ? " yacht-near" : "") + theme.className}
             style={theme.style}
             ref={boardRef}
             aria-label="1인 플레이 게임 보드"
@@ -236,8 +234,7 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
                 {state.rolls === 0 ? "주사위 굴리기" : "다시 굴리기"}
                 <span>{3 - state.rolls}회 남음</span>
               </button>
-              <FirstTurnGuide rolls={state.rolls} active={showGuide && active} busy={rolling} />
-              {!showGuide && !state.done && !rolling && state.rolls === 3 && <p>점수 칸을 선택하세요</p>}
+              {!state.done && !rolling && state.rolls === 3 && <p>점수 칸을 선택하세요</p>}
               <QuickPicks values={state.dice.map((d) => d.value)} card={card} rolls={state.rolls} canScore={canAct && !state.done} onScore={recordScore} />
               {keys.label && <p className="kbd-pick" role="status">{keys.label}</p>}
             </div>

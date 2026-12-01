@@ -3,5 +3,6 @@
   "apiUrl": "https://api.yachtdicelab.app",
   "legacyUrl": "https://oyueo-mm.github.io/YachtLab/",
   "legacyOrigin": "https://oyueo-mm.github.io",
-  "indexable": false
+  "indexable": true,
+  "moveLegacy": true
 }

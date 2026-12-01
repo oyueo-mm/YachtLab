@@ -3,7 +3,6 @@ import { useMomentOwner } from "../score-fx";
 import { MatchResultPanel } from "../match-result/MatchResultPanel";
 import { ReviewUnavailable } from "../match-result/ReviewUnavailable";
 import type { ResultInput } from "../match-result/model";
-import { FirstTurnGuide } from "./Tutorial";
 import { nearYacht, ScoreTotal } from "../ui/GameMoments";
 import { useRef, useState } from "react";
 import { Check, Crown, Dices, Flag, Play, RotateCcw, Timer, Wifi, WifiOff } from "lucide-react";
@@ -250,7 +249,6 @@ export function MultiTable(p: {
   can: boolean;
   canRoll: boolean;
   remaining: number | null;
-  showGuide: boolean;
   milestones: { best: boolean; comeback: boolean };
   celebration: Celebration;
   error: React.ReactNode;
@@ -372,7 +370,6 @@ export function MultiTable(p: {
           />
           {!observer && !finished && <GoalChip me={p.me} players={players} profile={p.goalProfile ?? null} active={playing && !iAmOut} />}
           {p.banner && <div className="board-banner">{p.banner}</div>}
-          {p.dock && <div className="table-chat board-dock">{p.dock}</div>}
           <div className="board-top">
             <span className="turn-indicator">
               <i />
@@ -406,8 +403,7 @@ export function MultiTable(p: {
               {finished ? "경기 종료" : myTurn ? (p.rolls === 0 ? "주사위 굴리기" : "다시 굴리기") : waiting ? "이번 라운드 기록 완료" : iAmOut ? "기권함" : `${turnName} 님의 차례`}
               {myTurn && <span>{3 - p.rolls}회 남음</span>}
             </button>
-            <FirstTurnGuide rolls={p.rolls} active={p.showGuide && myTurn} busy={false} />
-            <p className="online-turn-line">{waiting ? `아직 기록하지 않은 ${Object.keys(view.progress ?? {}).length}명을 기다리고 있어요.` : myTurn && !p.showGuide && p.rolls === 3 ? "점수 칸을 선택하세요" : ""}</p>
+            <p className="online-turn-line">{waiting ? `아직 기록하지 않은 ${Object.keys(view.progress ?? {}).length}명을 기다리고 있어요.` : ""}</p>
             <QuickPicks values={p.dice.map((d) => d.value)} card={players[meIndex]?.card ?? {}} rolls={p.rolls} canScore={p.can} onScore={p.onScore} />
           </div>
           )}
@@ -430,6 +426,7 @@ export function MultiTable(p: {
             </MatchResultPanel>
           )}
         </section>
+        {p.dock && <div className="table-chat quick-row">{p.dock}</div>}
         <MobileScoreButton onClick={() => setSheetOpen(true)} rolls={p.rolls} canScore={p.can} yacht={!!p.yachtReady} />
         {sheetOpen && (
           <MobileScoreSheet onClose={() => setSheetOpen(false)}>
