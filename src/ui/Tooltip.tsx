@@ -20,11 +20,13 @@ export type TooltipOptions = {
   touch?: "none" | "longpress";
   /** preferred side; flips when it does not fit */
   side?: "top" | "bottom";
+  /** also expose the text as a visually hidden aria-describedby description (default). Off where the control already shows the same words. */
+  describe?: boolean;
 };
 
 type Anchor = { left: number; top: number; width: number; height: number };
 
-export function useTooltip(text: string | null | undefined, { delay = 450, touch = "none", side = "top" }: TooltipOptions = {}) {
+export function useTooltip(text: string | null | undefined, { delay = 450, touch = "none", side = "top", describe = true }: TooltipOptions = {}) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
@@ -63,7 +65,7 @@ export function useTooltip(text: string | null | undefined, { delay = 450, touch
   useEffect(() => { if (!text) hide(); }, [text, hide]);
 
   const props = {
-    "aria-describedby": text ? id : undefined,
+    "aria-describedby": text && describe ? id : undefined,
     onPointerEnter: (e: ReactPointerEvent<HTMLElement>) => {
       if (!text || e.pointerType === "touch") return;
       const el = e.currentTarget;
@@ -102,7 +104,7 @@ export function useTooltip(text: string | null | undefined, { delay = 450, touch
   };
   const node: ReactNode = text ? (
     <>
-      <span id={id} className="sr-only">{text}</span>
+      {describe && <span id={id} className="sr-only">{text}</span>}
       {open && anchor && <TooltipBubble text={text} anchor={anchor} side={side} host={target.current?.closest("dialog") ?? document.body} />}
     </>
   ) : null;

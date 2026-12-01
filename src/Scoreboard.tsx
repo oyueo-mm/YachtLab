@@ -128,7 +128,7 @@ export function Scoreboard({
                 className={(state.player === i && !state.done ? "current" : "") + (tones ? " tone-" + tones[i] : "")}
                 aria-current={state.player === i && !state.done ? "true" : undefined}
               >
-                <Tooltip text={labels[i]}><span className="score-col-name">{labels[i]}</span></Tooltip>
+                <Tooltip text={labels[i]} describe={false}><span className="score-col-name">{labels[i]}</span></Tooltip>
                 {state.player === i && !state.done && <span className="turn-badge">차례</span>}
               </th>
             ))}
