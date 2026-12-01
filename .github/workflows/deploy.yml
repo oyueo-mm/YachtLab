@@ -165,17 +165,12 @@ jobs:
           path: dist
           retention-days: 2
       # The site published to Pages connects to the deployed online Worker.
-      # DOMAIN-2 (D-696): once site/site.config.json says `moveLegacy`, this (old) address becomes a "move build": before
-      # the app starts it hands the browser's saved data to the official address (end-to-end encrypted, src/move) and
-      # goes there. Rollback = set `moveLegacy` to false and let this job publish again; the old data was never deleted.
       - name: Production build (online server)
         env:
           VITE_ONLINE_SERVER_URL: https://yachtlab-online.hoho96385210.workers.dev
         run: |
-          target=$(node -p "const c = require('./site/site.config.json'); c.moveLegacy === true ? c.siteUrl : ''")
-          VITE_MOVE_TARGET="$target" npx vite build --outDir dist-pages --emptyOutDir
+          npx vite build --outDir dist-pages --emptyOutDir
           grep -rqF "$VITE_ONLINE_SERVER_URL" dist-pages/assets
-          if [ -n "$target" ]; then grep -rqF "${target%/}" dist-pages/assets || { echo "move target missing from the Pages build"; exit 1; }; fi
       # C4.3: unreleased policy drafts must not be published (src/legal/release.ts LEGAL_RELEASED).
       - name: No unreleased policy drafts in the Pages build
         run: |
