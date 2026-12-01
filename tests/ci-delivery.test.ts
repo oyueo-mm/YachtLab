@@ -6,6 +6,10 @@ import { evaluate, parseVerification, findVerification, samePrChange, pickInheri
 // @ts-expect-error plain ESM scripts without types
 import { longWaits, canEnable } from "../scripts/ci/merge-watch.mjs";
 // @ts-expect-error plain ESM scripts without types
+import { planQueue, primaryCause, fileOverlap, isLight, estimateDrainMinutes } from "../scripts/ci/merge-queue.mjs";
+// @ts-expect-error plain ESM scripts without types
+import { mapPool } from "../scripts/ci/delivery-api.mjs";
+// @ts-expect-error plain ESM scripts without types
 import { summarize, quantile } from "../scripts/ci/delivery-metrics.mjs";
 // @ts-expect-error plain ESM scripts without types
 import { validate, resumeChecklist } from "../scripts/context/task-state.mjs";
@@ -180,5 +184,118 @@ describe("long waits, metrics, delivery record", () => {
   it("resume lists what is missing", () => {
     expect(resumeChecklist(rec(ok()) as never).missing).toEqual(["모델·Effort(DEVOPS-4)"]);
     expect(resumeChecklist(rec(undefined) as never).missing).toContain("병합 조건·상태");
+  });
+});
+
+/** DEVOPS-6 (D-830~D-833): wait causes, one-current-PR merge queue, file overlap, parallel loader, new metrics. No network. */
+const R = (number: number, o: Record<string, any> = {}) => ({
+  number, title: `pr${number}`, risk: "medium", state: "waiting", blockers: [], waiting: [{ code: "behind" }], manualWorkerRelease: false, since: `2026-12-01T10:0${number % 10}:00Z`, ...o,
+});
+const w = (...codes: string[]) => codes.map((code) => ({ code }));
+
+describe("merge queue plan", () => {
+  it("names who must act: author, verifier, hold, or nobody", () => {
+    expect(primaryCause(R(1, { blockers: w("conflict"), waiting: w("verification-stale") })).cause).toBe("fix");
+    expect(primaryCause(R(1, { waiting: w("behind", "verification-missing") })).cause).toBe("verify");
+    expect(primaryCause(R(1, { blockers: w("draft") })).cause).toBe("hold");
+    expect(primaryCause(R(1, { waiting: w("behind") })).cause).toBe("update");
+    expect(primaryCause(R(1, { waiting: w("ci-running") })).cause).toBe("ci");
+    expect(primaryCause(R(1, { waiting: [], state: "ready" })).cause).toBe("ready");
+    expect(primaryCause(R(1, { automation: true })).cause).toBe("hold");
+  });
+  it("keeps exactly one PR current and does not displace one whose CI is already running", () => {
+    const plan = planQueue([R(1), R(2, { waiting: w("ci-running") }), R(3)], { 1: ["src/a.ts"], 2: ["src/b.ts"], 3: ["src/c.ts"] });
+    expect(plan.head).toBe(2);
+    expect(plan.mode).toBe("heavy-in-flight");
+    expect(plan.queue.map((q: any) => [q.number, q.action])).toEqual([[2, "wait-ci"], [1, "hold"], [3, "hold"]]);
+  });
+  it("sends docs and task records through together before the next code PR, oldest first", () => {
+    const docs = { risk: "low" };
+    const plan = planQueue([R(5), R(6, docs), R(4, { ...docs, since: "2026-12-01T09:00:00Z" })], { 4: ["docs/a.md"], 5: ["src/a.ts"], 6: ["docs/context/tasks/X.json"] });
+    expect(plan.mode).toBe("light-slot");
+    expect(plan.queue.map((q: any) => q.number)).toEqual([4, 6, 5]);
+    expect(plan.queue[0].action).toBe("update-branch");
+  });
+  it("updates only the head; the rest are held so a merge does not waste their CI", () => {
+    const plan = planQueue([R(1), R(2)], { 1: ["a"], 2: ["b"] });
+    expect(plan.queue.filter((q: any) => q.action === "update-branch")).toHaveLength(1);
+  });
+  it("puts manual Worker release PRs last and never automates them", () => {
+    const plan = planQueue([R(1, { manualWorkerRelease: true, since: "2026-12-01T08:00:00Z" }), R(2)], { 1: ["worker/src/economy.ts"], 2: ["src/a.ts"] });
+    expect(plan.queue.map((q: any) => q.number)).toEqual([2, 1]);
+    const only = planQueue([R(1, { manualWorkerRelease: true })], { 1: ["worker/src/economy.ts"] });
+    expect(only.queue[0].action).toBe("manual-worker-gate");
+  });
+  it("leaves PRs that need a verifier, an author, a person or a generator out of the queue", () => {
+    const plan = planQueue(
+      [R(1, { waiting: w("behind", "verification-missing") }), R(2, { blockers: w("conflict"), waiting: [] }), R(3, { blockers: w("draft"), waiting: [] }), R(4, { automation: true }), R(5)],
+      {},
+    );
+    expect(plan.queue.map((q: any) => q.number)).toEqual([5]);
+    expect(plan.attention.map((a: any) => [a.number, a.cause])).toEqual([[2, "fix"], [3, "hold"], [4, "hold"], [1, "verify"]]);
+  });
+  it("an up-to-date ready PR gets auto-merge, and an empty queue has no head", () => {
+    expect(planQueue([R(1, { state: "ready", waiting: [] })], {}).queue[0].action).toBe("enable-auto-merge");
+    expect(planQueue([R(1, { state: "ready", waiting: [], autoMerge: true })], {}).queue[0].action).toBe("wait-auto-merge");
+    expect(planQueue([], {}).head).toBeNull();
+  });
+  it("finds files several PRs change and flags a clash with the current PR", () => {
+    const o = fileOverlap({ 1: ["a", "x"], 2: ["a", "y"], 3: ["a", "x"] });
+    expect(o.hot).toEqual([{ file: "a", prs: [1, 2, 3] }]);
+    expect(o.pairs[0]).toEqual({ a: 1, b: 3, files: ["a", "x"] });
+    const plan = planQueue([R(1, { waiting: w("ci-running") }), R(2)], { 1: ["a"], 2: ["a", "b"] });
+    expect(plan.queue[1].clashWithHead).toEqual(["a"]);
+  });
+  it("light means low risk and documentation only", () => {
+    expect(isLight({ risk: "low" }, ["docs/a.md", "README.md"])).toBe(true);
+    expect(isLight({ risk: "low" }, ["src/a.css"])).toBe(false);
+    expect(isLight({ risk: "medium" }, ["docs/a.md"])).toBe(false);
+    expect(isLight({ risk: "low" }, [])).toBe(false);
+    expect(estimateDrainMinutes([{ light: true }, { light: false }])).toBe(15);
+  });
+});
+
+describe("parallel loader", () => {
+  it("runs at most `limit` at once and keeps the input order", async () => {
+    let live = 0, peak = 0;
+    const out = await mapPool([1, 2, 3, 4, 5, 6, 7], 3, async (n: number) => {
+      live += 1; peak = Math.max(peak, live);
+      await new Promise((r) => setTimeout(r, 5));
+      live -= 1;
+      return n * 2;
+    });
+    expect(out).toEqual([2, 4, 6, 8, 10, 12, 14]);
+    expect(peak).toBe(3);
+  });
+});
+
+describe("DEVOPS-6 metrics", () => {
+  const base = { number: 1, title: "docs: x", created_at: "2026-12-01T10:00:00Z", merged_at: "2026-12-01T11:00:00Z", merge_commit_sha: "m", head_sha: SHA };
+  it("measures verification wait, mechanical wait, update rounds, rework and CI waste; unknowns stay null", () => {
+    const s = summarize({
+      prs: [{
+        ...base,
+        checkRuns: [ci({ completed_at: "2026-12-01T10:40:00Z" })],
+        comments: [{ ...verify(), created_at: "2026-12-01T10:20:00Z" }],
+        commits: [{ message: "feat", date: "2026-12-01T10:05:00Z" }, { message: "Merge branch 'main' into x", date: "2026-12-01T10:30:00Z" }, { message: "Merge branch 'main' into x", date: "2026-12-01T10:50:00Z" }, { message: "fix more", date: "2026-12-01T10:55:00Z" }],
+      }],
+      mainRuns: [], workerRuns: [],
+      prRuns: [
+        { head_sha: "a", status: "completed", conclusion: "cancelled", run_started_at: "2026-12-01T10:00:00Z", updated_at: "2026-12-01T10:05:00Z" },
+        { head_sha: "a", status: "completed", conclusion: "success", run_started_at: "2026-12-01T10:05:00Z", updated_at: "2026-12-01T10:17:00Z" },
+      ],
+    });
+    expect(s.created_to_verify_min.p50).toBe(20);
+    expect(s.ci_green_to_merge_min.p50).toBe(20);
+    expect(s.update_rounds).toMatchObject({ p50: 2, two_or_more: 1 });
+    expect(s.rework).toEqual({ prs_with_commits_after_verify: 1, of: 1, estimate: true });
+    expect(s.light_share).toBe(1);
+    expect(s.ci_waste).toMatchObject({ runs: 2, cancelled_share: 0.5, cancelled_wall_min: 5, reruns_same_head: 1 });
+  });
+  it("older callers without commits or runs still work", () => {
+    const s = summarize({ prs: [{ ...base, checkRuns: [], comments: [] }], mainRuns: [], workerRuns: [] });
+    expect(s.update_rounds.n).toBe(0);
+    expect(s.ci_waste).toBeNull();
+    expect(s.created_to_verify_min.n).toBe(0);
   });
 });

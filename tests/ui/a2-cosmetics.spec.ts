@@ -97,21 +97,22 @@ test("모바일: 미리보기 페이지가 가로로 넘치지 않고 채팅 버
   expect(small).toBe(0);
 });
 
-test("채팅 선택창: 등급별로 묶여 있고, 보내면 의미에 맞는 움직임으로 표시된다(미리보기 전송 없음)", async ({ page }) => {
+test("더보기 팝업: 보내면 의미에 맞는 움직임으로 표시된다(등급 묶음 없음, 미리보기 전송 없음)", async ({ page }) => {
   await withMotion(page);
   await open(page);
   const stage = page.getByTestId("dock-stage");
-  await stage.getByRole("button", { name: "채팅·이모티콘" }).click();
-  const sheet = stage.getByRole("dialog", { name: "채팅·이모티콘" });
+  await stage.getByRole("button", { name: /^더보기/ }).click();
+  const sheet = stage.getByRole("dialog", { name: "더보기", exact: true });
   await expect(sheet).toBeVisible();
-  await expect(sheet.locator(".social-tier")).toHaveCount(6);
-  expect(await sheet.locator(".social-tier-lines button").evaluateAll((b) => b.filter((x) => x.getBoundingClientRect().height < 44).length)).toBe(0);
+  await expect(sheet.locator(".social-tier")).toHaveCount(0); // SOCIAL-UX-3: no rarity groups in the match
+  expect(await sheet.locator(".quick-popup-grid button").evaluateAll((b) => b.filter((x) => x.getBoundingClientRect().height < 36).length)).toBe(0);
   await sheet.getByRole("button", { name: "대박!", exact: true }).click();
+  await expect(sheet).toHaveCount(0); // a send closes the popup
   const msg = stage.locator(".table-feed .feed-msg.chat");
   await expect(msg).toHaveText(/대박!/);
   await expect(msg).toHaveClass(/chat-m-shout/);
   await expect(msg).toHaveClass(/chat-t-legendary/);
-  await expect(stage.locator(".dock-state")).not.toContainText("보내지 못했어요");
+  await expect(stage.locator(".quick-state.error")).toHaveCount(0);
 });
 
 test("상단 보너스: 63점 도달 때 BONUS! +35점이 한 번만 나오고, 진행률이 강조되며, 다시 렌더링해도 반복하지 않고 입력을 막지 않는다", async ({ page }) => {
