@@ -27,6 +27,6 @@
   "approvals": [],
   "next_steps": ["PR → CI → 독립 검증 → 병합"],
   "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "model_assignment": { "tier": "sonnet-medium", "rationale": "일반 버그 수정·시험(DEVOPS-4)", "verified": "unverifiable" },
+  "model_assignment": { "tier": "sonnet-medium", "model": "claude-sonnet-5-5", "effort": "medium", "rationale": "일반 버그 수정·시험(DEVOPS-4)", "verified": "unverifiable" },
   "updated_at": "2026-12-01T07:54:38Z"
 }
