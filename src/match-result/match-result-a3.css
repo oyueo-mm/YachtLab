@@ -62,9 +62,15 @@
 .a3-wallet small { flex-basis: 100%; font-weight: 400; color: var(--muted, #6b6b6b); }
 .a3-done, .a3-progress { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
 .a3-done li { display: flex; align-items: center; gap: 5px; }
-.a3-progress li { display: grid; grid-template-columns: minmax(0, 1fr) 80px auto; gap: 8px; align-items: center; }
-.a3-bar { height: 6px; border-radius: 3px; background: #e2e2e2; overflow: hidden; }
-.a3-bar i { display: block; height: 100%; background: var(--a3-accent); }
+.a3-progress li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(56px, 96px) auto; gap: 4px 8px; align-items: center; }
+.a3-progress .a3-q-name { overflow-wrap: anywhere; }
+.a3-progress .a3-q-name small { opacity: .7; margin-right: 2px; }
+.a3-progress .a3-q-num b { color: var(--a3-accent); margin-left: 2px; }
+.a3-progress .a3-q-done { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 4px; font-weight: 700; }
+.a3-bar { position: relative; height: 6px; border-radius: 3px; background: #e2e2e2; overflow: hidden; }
+.a3-bar i { position: absolute; top: 0; bottom: 0; display: block; }
+.a3-bar .a3-bar-prev { left: 0; background: var(--a3-accent); opacity: .45; }
+.a3-bar .a3-bar-gain { background: var(--a3-accent); }
 .a3-reward-note { margin: 0; font-size: 13px; color: var(--muted, #6b6b6b); }
 .a3-reward-note[data-tone="warn"] { color: #9a3b00; }
 
