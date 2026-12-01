@@ -11,7 +11,7 @@
     321
   ],
   "head": null,
-  "last_success_step": "#321 병합, 독립 검증 Low 5건 보강 후속 PR 생성",
+  "last_success_step": "#339 검증 N-1·N-2 보강 구현(후속 PR 대기), 시험 30건",
   "tests": [
     {
       "name": "npx vitest run tests/monetization.test.ts (26건), tsc -b, tsc -p worker/tsconfig.json",
@@ -43,6 +43,10 @@
     {
       "what": "D-708 모의 환경 루프백 한정·금액 대조·중복 주문 차단",
       "why": "#321 독립 검증 Low 5건"
+    },
+    {
+      "what": "D-709 미결제 주문 만료·취소, 묶음 일부 보유 거부",
+      "why": "#339 독립 검증 N-1·N-2"
     }
   ],
   "approvals": [
@@ -60,7 +64,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-01T08:43:31Z",
+  "updated_at": "2026-12-01T08:47:02Z",
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "claude-sonnet-5-5",
