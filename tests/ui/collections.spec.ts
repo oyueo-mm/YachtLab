@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { withMotion } from "./helpers";
+import { pickDetail, withMotion } from "./helpers";
 
 /** Theme collections, synergy and the 2.5D fallback effects (2026-11-27). */
 async function ownLook(page: Page, look: Record<string, unknown>, settings: Record<string, unknown> = {}) {
@@ -15,8 +15,7 @@ async function ownLook(page: Page, look: Record<string, unknown>, settings: Reco
 test("상점: 테마 컬렉션으로 모아 보고, 새 상품은 서버가 열기 전까지 '판매 준비 중'이며 조합 미리보기에 시너지가 켜진다", async ({ page }) => {
   await withMotion(page);
   await page.goto("#shop");
-  await page.getByRole("combobox", { name: "테마 컬렉션" }).click();
-  await page.getByRole("option", { name: "번개 컬렉션" }).click();
+  await pickDetail(page, "테마 컬렉션", "번개 컬렉션");
   await expect(page.locator(".collection-banner")).toContainText("번개 컬렉션");
   await expect(page.locator('[data-item="dice.thunder"]')).toBeVisible();
   await expect(page.locator('[data-item="board.storm"]')).toBeVisible();
