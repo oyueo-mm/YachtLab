@@ -48,7 +48,7 @@ import { BoardCore, type BoardSql } from "./feedback/board";
 import { handleGuestBugRoute } from "./feedback/guest-route";
 import { DailyBoardCore, DailyPlayStore, dailyClock, dailySecrets, dayKeyFor, flushPending, entryFrom, rankEligible, verifyState, type DailySql, type BoardKind, type Mode as DailyMode } from "./daily";
 import { handleDailyRoute, puzzleById, puzzlesOf, type DailyBoardApi, type DailyUserApi, type PuzzleReward } from "./daily-api";
-import { DAILY_CHALLENGE_REWARD, DAILY_PUZZLE_REWARDS, DAILY_REWARDS_APPROVED, DAILY_REWARD_POLICY } from "../../src/daily/contract";
+import { DAILY_CHALLENGE_REWARDS, DAILY_PUZZLE_REWARDS, DAILY_REWARDS_APPROVED, DAILY_REWARD_POLICY } from "../../src/daily/contract";
 import { LEVEL_NAMES, type PuzzleLevel } from "../../src/daily/puzzles/types";
 import { activityFor, reportCompletion, type DailyContentSink } from "./daily-activity";
 import { dailyAdminRoutes } from "./daily-admin";
@@ -690,6 +690,8 @@ export class UserStore extends DurableObject<Env> implements UserApi {
         const board = this.dailyBoard(a.date);
         const score = Math.max(0, Math.floor(Number(a.score) || 0));
         const rankingOn = this.env.DAILY_RANKING === "on" && a.ranked;
+        // DAILY-REWARD-1: flat coins for a finished, server-verified free challenge (a throw keeps it pending; the tx id makes the retry safe)
+        this.payDailyChallenge(a.date, a.mode);
         // DAILY-2: with the ranking on, the official result is the "first" row and every finished attempt can raise the "best" row
         if (a.mode === "official") {
           await board.count("completed");
@@ -704,6 +706,17 @@ export class UserStore extends DurableObject<Env> implements UserApi {
         await reportCompletion(this as unknown as Partial<DailyContentSink>, activityFor({ mode: "official", status: "finished", finishedAt: a.finishedAt }, p.userId, a.date, DAILY_RULES, a.score, a.ranked));
       },
     });
+  }
+  /** Flat coins per finished free challenge, once per (account, date, mode). Never for practice or ad attempts. */
+  private payDailyChallenge(date: string, mode: string) {
+    if (!DAILY_REWARDS_APPROVED || !this.retentionOn || !Object.hasOwn(DAILY_CHALLENGE_REWARDS, mode)) return;
+    const p = this.store.profile();
+    if (!p) return;
+    const now = Date.now();
+    if (this.member.standing(now).suspended) return;
+    this.welcome(now);
+    const coins = DAILY_CHALLENGE_REWARDS[mode as keyof typeof DAILY_CHALLENGE_REWARDS];
+    this.grants.issue(p.userId, { txId: `daily-challenge:${date}:${mode}`, source: "daily-content", coins, gems: 0, policyVersion: DAILY_REWARD_POLICY, label: mode === "official" ? "오늘의 도전 완료" : "오늘의 도전 추가 완료", actor: "system", delivery: "direct" }, now);
   }
   async dailyStart(date: string, mode: DailyMode) {
     const p = this.store.profile();
@@ -1154,14 +1167,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     // INT-1: a suspended account earns no activity day (the daily API also refuses its writes)
     if (this.member.standing(now).suspended) return [];
     this.welcome(now);
-    const grants = this.retention.onDailyContent(p.userId, activity, now).map(publicGrant);
-    // DAILY-REWARD-1: a finished official challenge pays a flat coin once per KST date (score does not matter, D-141)
-    if (DAILY_REWARDS_APPROVED && activity.date && isDailyDate(activity.date) && activity.kind === "daily.official.completed") {
-      // a throw keeps the attempt pending; the deterministic tx id makes the retry safe
-      const r = this.grants.issue(p.userId, { txId: `daily-official:${activity.date}`, source: "daily-content", coins: DAILY_CHALLENGE_REWARD, gems: 0, policyVersion: DAILY_REWARD_POLICY, label: "오늘의 도전 완료", actor: "system", delivery: "direct" }, now);
-      if (r.ok && !r.duplicate) grants.push(publicGrant(r.record));
-    }
-    return grants;
+    return this.retention.onDailyContent(p.userId, activity, now).map(publicGrant);
   }
   /** Count a server AI match start against this account's daily limit. */
   async startAi() {

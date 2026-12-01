@@ -10,7 +10,7 @@
   "prs": [
     337
   ],
-  "last_success_step": "서버·경제 구현(퍼즐 첫 정답 지급, 공식 도전 10코인) + 정책 승인 기록 proposed + 시험",
+  "last_success_step": "서버·경제 구현(퍼즐 첫 정답, 도전 10/5/5) + 승인 기록 proposed + wrangler 시험",
   "tests": [
     {
       "name": "node scripts/economy/daily-reward-sim.mjs",
@@ -40,7 +40,6 @@
   ],
   "depends_on": [],
   "remaining": [
-    "오늘의 도전 10/5/5(B) OWNER 결정 후 구현",
     "UI PR(결과 화면·메인 현황·연출, #333 재사용)",
     "관찰 지표 연결",
     "수동 Worker 승인(총괄 묶음)",
@@ -58,14 +57,14 @@
       "ref": "총괄이 묶어 요청"
     },
     {
-      "item": "오늘의 도전 10/5/5",
-      "state": "pending",
-      "ref": "시뮬레이션 요약 후 OWNER"
-    },
-    {
       "item": "광고 추가 도전 활성화",
       "state": "not_needed",
       "ref": "광고 코드 없음(수익화 승인 전)"
+    },
+    {
+      "item": "오늘의 도전 10/5/5",
+      "state": "approved",
+      "ref": "총괄 채택(OWNER 제시안 cmsg_012b5mPN1bhJJ1JNbsYDmRxeLD2BVpHmNAxJ8oBLeoTGYG)"
     }
   ],
   "next_steps": [

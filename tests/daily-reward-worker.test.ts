@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startLocalWorker, type LocalWorker } from "./helpers/wrangler";
 import { fakeLogin, startFakeIdp, type FakeIdp } from "./helpers/fake-idp";
-import { categories } from "../src/engine";
+import { categories, score } from "../src/engine";
 import { dayStart } from "../src/daily/calendar";
-import { DAILY_PUZZLE_REWARDS } from "../src/daily/contract";
+import { DAILY_CHALLENGE_REWARDS, DAILY_PUZZLE_REWARDS } from "../src/daily/contract";
 
 /**
  * DAILY-REWARD-1 in the real Workers runtime (wrangler dev --local, ECONOMY + RETENTION on): first-correct puzzle coins per
@@ -19,7 +19,7 @@ const base = { ALLOWED_ORIGINS: ORIGIN, CREATE_PER_MINUTE: "500", JOIN_PER_MINUT
 beforeAll(async () => {
   idp = await startFakeIdp();
   const v = { ...base, TEST_OIDC_ISSUER: idp.issuer, DAILY: "on", DAILY_SECRET: SECRET, DAILY_TEST_OFFSET_MS: String(OFFSET) };
-  [on, off] = await Promise.all([startLocalWorker({ ...v, RETENTION: "on" }), startLocalWorker({ ...v, RETENTION: "off" })]);
+  [on, off] = await Promise.all([startLocalWorker({ ...v, RETENTION: "on", DAILY_RANKING: "on" }), startLocalWorker({ ...v, RETENTION: "off" })]);
 }, 180_000);
 afterAll(async () => {
   await Promise.all([on?.stop(), off?.stop()]);
@@ -98,5 +98,35 @@ describe("DAILY-REWARD-1 오늘의 퍼즐 보상", () => {
     const r = await call(off, s, "/api/daily/puzzles/answer", { date: DATE, puzzleId: q.id, answer: anyAnswer(q) });
     expect(r.status).toBe(200);
     expect(r.body.reward ?? null).toBeNull();
+  }, 240_000);
+
+  it("무료 도전 완료마다 10·5·5코인을 한 번씩만, 연습은 0", async () => {
+    const s = await fakeLogin(on.url, idp, "reward-challenge", ORIGIN, "198.51.100.36");
+    const start = await coins(on, s);
+    const play = async (mode: "official" | "practice" | "extra1" | "extra2") => {
+      let r = await call(on, s, "/api/daily/start", { date: DATE, mode });
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      let v = r.body.attempt.state;
+      while (!v.done) {
+        const open = categories.filter((c) => v.card[c] === undefined);
+        const c = open.reduce((b, x) => (score(v.dice, x) > score(v.dice, b) ? x : b), open[0]);
+        r = await call(on, s, "/api/daily/play", { date: DATE, mode, seq: v.seq, step: { t: "score", c } });
+        expect(r.status).toBe(200);
+        v = r.body.attempt.state;
+      }
+    };
+    await play("official");
+    await call(on, s, "/api/daily/today"); // later calls retry the after-completion steps
+    expect((await coins(on, s)) - start).toBe(DAILY_CHALLENGE_REWARDS.official);
+    await play("practice");
+    await call(on, s, "/api/daily/today");
+    expect((await coins(on, s)) - start).toBe(DAILY_CHALLENGE_REWARDS.official); // practice pays nothing
+    await play("extra1");
+    await play("extra2");
+    await call(on, s, "/api/daily/today");
+    const total = DAILY_CHALLENGE_REWARDS.official + DAILY_CHALLENGE_REWARDS.extra1 + DAILY_CHALLENGE_REWARDS.extra2;
+    expect((await coins(on, s)) - start).toBe(total);
+    await call(on, s, "/api/daily/today");
+    expect((await coins(on, s)) - start).toBe(total);
   }, 240_000);
 });

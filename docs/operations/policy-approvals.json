@@ -103,7 +103,7 @@
         "status": "proposed",
         "date": "2026-12-01",
         "by": "claude",
-        "ref": "Proposed by Claude (D-219): DAILY-REWARD-1. Owner adopted the daily puzzle rewards (easy 10 / normal 20 / hard 35 coins, all-clear +30, max 95 per day) on 2026-12-01T08:21:42Z (message cmsg_012b5mPN1bhJJ1JNbsYDmRxeLD2BVpHmNAxJ8oBLeoTGYG) after delegating the amounts to the simulation optimum on 2026-12-01T08:20:23Z (cmsg_012b5mPN1bhJJ1JNbsYDmRxe92ycqQHckMKQdifznpuvvB); research docs/economy/DAILY-REWARD-1-RESEARCH.md. Counts as approved only once the owner approves a manual release whose review shows this entry. Adds the `daily-content` grant source (only the Worker's daily puzzle / challenge paths issue it)."
+        "ref": "Proposed by Claude (D-219): DAILY-REWARD-1. Owner adopted the daily puzzle rewards (easy 10 / normal 20 / hard 35 coins, all-clear +30, max 95 per day) on 2026-12-01T08:21:42Z (message cmsg_012b5mPN1bhJJ1JNbsYDmRxeLD2BVpHmNAxJ8oBLeoTGYG) after delegating the amounts to the simulation optimum on 2026-12-01T08:20:23Z (cmsg_012b5mPN1bhJJ1JNbsYDmRxe92ycqQHckMKQdifznpuvvB); research docs/economy/DAILY-REWARD-1-RESEARCH.md. The daily challenge coins are 10 / 5 / 5 for the official and the two extra free challenges (max 20 per day); the owner proposed this alternative himself on 2026-12-01T08:21:42Z in the same message and the coordinator adopted it. Counts as approved only once the owner approves a manual release whose review shows this entry. Adds the `daily-content` grant source (only the Worker's daily puzzle / challenge paths issue it)."
       }
     ],
     "retention": [
@@ -124,11 +124,11 @@
         "ref": "Baseline: LIVE-1 daily content without rewards (D-141 non-competitive, NO_DAILY_REWARDS, main 303ced3)"
       },
       {
-        "fingerprint": "f037609a05e4d9b4200420f0fd85f7b038f54f63f1f0c8608a54bca48fb81390",
+        "fingerprint": "8669b7d69d2c563803be63f90135a84d16f853f01c57ad926e3df453645fa9c8",
         "status": "proposed",
         "date": "2026-12-01",
         "by": "claude",
-        "ref": "Proposed by Claude (D-219): DAILY-REWARD-1. Owner adopted the daily puzzle rewards (easy 10 / normal 20 / hard 35 coins, all-clear +30, max 95 per day) on 2026-12-01T08:21:42Z (message cmsg_012b5mPN1bhJJ1JNbsYDmRxeLD2BVpHmNAxJ8oBLeoTGYG) after delegating the amounts to the simulation optimum on 2026-12-01T08:20:23Z (cmsg_012b5mPN1bhJJ1JNbsYDmRxe92ycqQHckMKQdifznpuvvB); research docs/economy/DAILY-REWARD-1-RESEARCH.md. Counts as approved only once the owner approves a manual release whose review shows this entry. Contract: DAILY_REWARDS_APPROVED = true, DAILY_PUZZLE_REWARDS, DAILY_CHALLENGE_REWARD."
+        "ref": "Proposed by Claude (D-219): DAILY-REWARD-1. Owner adopted the daily puzzle rewards (easy 10 / normal 20 / hard 35 coins, all-clear +30, max 95 per day) on 2026-12-01T08:21:42Z (message cmsg_012b5mPN1bhJJ1JNbsYDmRxeLD2BVpHmNAxJ8oBLeoTGYG) after delegating the amounts to the simulation optimum on 2026-12-01T08:20:23Z (cmsg_012b5mPN1bhJJ1JNbsYDmRxe92ycqQHckMKQdifznpuvvB); research docs/economy/DAILY-REWARD-1-RESEARCH.md. The daily challenge coins are 10 / 5 / 5 for the official and the two extra free challenges (max 20 per day); the owner proposed this alternative himself on 2026-12-01T08:21:42Z in the same message and the coordinator adopted it. Counts as approved only once the owner approves a manual release whose review shows this entry. Contract: DAILY_REWARDS_APPROVED = true, DAILY_PUZZLE_REWARDS, DAILY_CHALLENGE_REWARDS."
       }
     ],
     "economy": [

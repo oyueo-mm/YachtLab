@@ -126,7 +126,7 @@ describe("C5 dailyContentDone 연동점", () => {
     expect(await reportCompletion(sink, kinds[2])).toBe("skipped");
     expect(await reportCompletion(sink, kinds[0])).toBe("skipped");
     expect(await reportCompletion(sink, kinds[1])).toBe("sent");
-    expect(calls).toEqual([{ kind: "daily.official.completed", at: 1, date: DATE }]); // no score, no ids: only what C5 needs
+    expect(calls).toEqual([{ kind: "daily.official.completed", at: 1 }]); // no score, no ids: only what C5 needs
     expect(await reportCompletion({}, kinds[1])).toBe("skipped"); // C5 not merged yet: no-op
   });
 
