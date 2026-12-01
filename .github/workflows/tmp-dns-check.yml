@@ -1,0 +1,16 @@
+name: tmp-dns-check
+on:
+  push:
+    branches: [claude/project-thread-fjoy7n]
+permissions: {}
+jobs:
+  dig:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          D=yachtdicelab.app
+          for r in 1.1.1.1 8.8.8.8; do echo "## resolver $r"; dig +short TXT $D @$r; echo "-- dmarc"; dig +short TXT _dmarc.$D @$r; done
+          echo "== MX"; dig +short MX $D @1.1.1.1
+          echo "== send subdomain MX/TXT"; for s in send resend._domainkey; do echo "-- $s"; dig +short MX $s.$D @1.1.1.1; dig +short TXT $s.$D @1.1.1.1; dig +short CNAME $s.$D @1.1.1.1; done
+          echo "== cf dkim"; dig +short TXT cf2024-1._domainkey.$D @1.1.1.1 | head -c 60; echo
+          echo "== DS"; dig +short DS $D @8.8.8.8
