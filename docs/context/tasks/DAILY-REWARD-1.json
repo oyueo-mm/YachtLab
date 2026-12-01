@@ -10,7 +10,7 @@
   "prs": [
     337
   ],
-  "last_success_step": "#337 병합(서버 지급) → UI PR: 퍼즐 결과·해설·진행·보상 표시, 쉬움/보통/어려움 표기",
+  "last_success_step": "UI PR #343 생성·검증 대기. 관찰 지표(카운터·관리자 통계) 로컬 구현, #343 병합 뒤 별도 PR",
   "tests": [
     {
       "name": "node scripts/economy/daily-reward-sim.mjs",
@@ -29,6 +29,10 @@
       "name": "playwright tests/ui/daily-reward.spec.ts + daily.spec.ts desktop(데스크톱·360·320 폭)",
       "result": "pass",
       "note": "헤드리스 Chromium 에뮬레이션, 실기기 아님. mobile 프로젝트(Pixel 7)는 실행하지 않음"
+    },
+    {
+      "name": "vitest analytics1-stats·daily-reward-worker",
+      "result": "pass"
     }
   ],
   "decisions": [
@@ -45,11 +49,9 @@
   ],
   "depends_on": [],
   "remaining": [
-    "관찰 지표 연결",
     "수동 Worker 승인(총괄 묶음)",
     "독립 검증",
     "UI PR 독립 검증·병합",
-    "관찰 지표(7·14·30일) 연결",
     "실기기 확인(OWNER 체크리스트)"
   ],
   "approvals": [
@@ -75,13 +77,13 @@
     }
   ],
   "next_steps": [
-    "UI PR 검증 요청",
-    "관찰 지표 후속 PR"
+    "#343 병합 대기(검증 중이라 push 보류)",
+    "관찰 지표 PR 생성"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-01T10:08:42Z",
+  "updated_at": "2026-12-01T10:10:48Z",
   "head": "0868653803c4a7e122133de72752ee244db4f08b"
 }
