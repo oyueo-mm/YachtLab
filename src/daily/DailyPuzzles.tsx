@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Circle, XCircle } from "lucide-react";
 import { DiceArea } from "../DiceArea";
 import { MultiScoreboard } from "../MultiScoreboard";
 import { categories, names, total, upper, type Category } from "../engine";
 import type { MultiGame } from "../multi-engine";
-import { answer as sendAnswer, puzzles as loadPuzzles, signedIn, type PuzzleItem } from "./client";
-import { KIND_NAMES, LEVEL_NAMES, keepKey, scoreKey, type PuzzleLevel } from "./puzzles/types";
+import { answer as sendAnswer, puzzles as loadPuzzles, signedIn, type PuzzleItem, type PuzzleReward, type PuzzleRewards } from "./client";
+import { cue } from "../feedback/feedback";
+import { KIND_NAMES, LEVEL_LABELS, keepKey, scoreKey, type ActionKey, type PuzzleLevel } from "./puzzles/types";
 
 /**
  * 오늘의 전략 퍼즐. The question comes without its answer; the server grades the first answer of a
@@ -16,43 +17,81 @@ const fmtValue = (v: number, unit: string) => (unit === "%" ? (v * 100).toFixed(
 
 export default function DailyPuzzles({ server, date, closed, onBack, onAnswered }: { server: string; date: string; closed: boolean; onBack: () => void; onAnswered?: () => void }) {
   const [items, setItems] = useState<PuzzleItem[] | null>(null);
+  const [rewards, setRewards] = useState<PuzzleRewards | null>(null);
+  const [paid, setPaid] = useState<Record<string, PuzzleReward>>({});
   const [index, setIndex] = useState(0);
   const [error, setError] = useState("");
   useEffect(() => {
-    loadPuzzles(server, date).then((r) => setItems(r.puzzles)).catch((e: Error) => setError(e.message));
+    loadPuzzles(server, date).then((r) => { setItems(r.puzzles); setRewards(r.rewards ?? null); }).catch((e: Error) => setError(e.message));
   }, [server, date]);
   if (error) return <p role="alert" className="error">{error}</p>;
   if (!items) return <p className="econ-note" role="status">퍼즐을 불러오는 중…</p>;
   if (!items.length) return <section className="econ-page daily-page"><p className="econ-note">이 날짜에는 퍼즐이 없어요.</p><button className="secondary" onClick={onBack}>돌아가기</button></section>;
   const item = items[index];
+  const payable = !!rewards?.enabled && !closed;
+  const cleared = items.filter((x) => x.result?.correct).length;
+  const nextIndex = items.findIndex((x, i) => i !== index && !x.result);
   return (
     <section className="econ-page daily-page daily-puzzles" aria-labelledby="daily-puzzle-title">
       <div className="econ-head">
         <h1 id="daily-puzzle-title">{closed ? `지난 퍼즐 ${date}` : "오늘의 전략 퍼즐"}</h1>
         <button className="secondary" onClick={onBack}>돌아가기</button>
       </div>
+      {!closed && <PuzzleProgress items={items} rewards={payable ? rewards : null} cleared={cleared} />}
       <div role="tablist" aria-label="퍼즐 난이도" className="ui-tabs daily-level-tabs">
         {items.map((it, i) => (
           <button key={it.question.id} role="tab" aria-selected={i === index} className={i === index ? "active" : ""} onClick={() => setIndex(i)}>
             {it.result ? (it.result.correct ? <CheckCircle2 size={14} aria-label="정답" /> : <XCircle size={14} aria-label="오답" />) : <Circle size={14} aria-hidden="true" />}
-            {LEVEL_NAMES[it.question.level as PuzzleLevel]}
+            {LEVEL_LABELS[it.question.level as PuzzleLevel]}
+            {payable && <small className="daily-tab-coin">{rewards![it.question.level as PuzzleLevel]}코인</small>}
           </button>
         ))}
       </div>
-      <PuzzleCard key={item.question.id} server={server} date={date} closed={closed} item={item} onAnswered={(next) => {
-        setItems((list) => list && list.map((x, i) => (i === index ? next : x)));
-        onAnswered?.();
-      }} />
+      <PuzzleCard key={item.question.id} server={server} date={date} closed={closed} item={item} rewards={payable ? rewards : null} paid={paid[item.question.id] ?? null}
+        allCleared={items.length > 0 && cleared === items.length} hasNext={nextIndex >= 0} onNext={() => setIndex(nextIndex)} onBack={onBack}
+        onAnswered={(next, reward) => {
+          setItems((list) => list && list.map((x, i) => (i === index ? next : x)));
+          if (reward) setPaid((m) => ({ ...m, [next.question.id]: reward }));
+          onAnswered?.();
+        }} />
     </section>
   );
 }
 
-function PuzzleCard({ server, date, closed, item, onAnswered }: { server: string; date: string; closed: boolean; item: PuzzleItem; onAnswered: (next: PuzzleItem) => void }) {
+/** Free tries (one per level), per-level reward, clear state and the all-clear bonus progress. */
+export function PuzzleProgress({ items, rewards, cleared }: { items: PuzzleItem[]; rewards: PuzzleRewards | null; cleared: number }) {
+  const answered = items.filter((x) => x.result).length;
+  const left = items.length - answered;
+  return (
+    <div className="daily-progress" aria-label="오늘의 퍼즐 현황">
+      <p><strong>무료 도전 {left}회 남음</strong> <span>(난이도마다 하루 1회)</span></p>
+      <ol className="daily-progress-steps">
+        {items.map((it) => (
+          <li key={it.question.id} className={it.result ? (it.result.correct ? "ok" : "no") : ""}>
+            <span>{LEVEL_LABELS[it.question.level as PuzzleLevel]}</span>
+            <b>{it.result ? (it.result.correct ? "클리어" : "오답") : "도전 전"}</b>
+            {rewards && <small>{rewards[it.question.level as PuzzleLevel]}코인</small>}
+          </li>
+        ))}
+      </ol>
+      {rewards && <p className="daily-allclear">전체 클리어 {cleared}/{items.length} · 보너스 +{rewards.allClear}코인{cleared === items.length && items.length ? " 달성" : ""}</p>}
+    </div>
+  );
+}
+
+type CardProps = {
+  server: string; date: string; closed: boolean; item: PuzzleItem; rewards: PuzzleRewards | null; paid: PuzzleReward | null;
+  allCleared: boolean; hasNext: boolean; onNext: () => void; onBack: () => void;
+  onAnswered: (next: PuzzleItem, reward: PuzzleReward | null) => void;
+};
+function PuzzleCard({ server, date, closed, item, rewards, paid, allCleared, hasNext, onNext, onBack, onAnswered }: CardProps) {
   const q = item.question;
   const pos = q.position;
   const [held, setHeld] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const cardRef = useRef<HTMLElement>(null);
+  const resultRef = useRef<HTMLElement>(null);
   const answered = !!item.result && !!item.key;
   const canAnswer = !answered && !busy && (closed || signedIn());
   const submit = async (key: string) => {
@@ -61,7 +100,10 @@ function PuzzleCard({ server, date, closed, item, onAnswered }: { server: string
     setError("");
     try {
       const r = await sendAnswer(server, date, q.id, key);
-      onAnswered({ ...item, result: r.result, key: r.key });
+      // the server has judged: only now do the confirm / reward cues play (FEEDBACK-1 contract)
+      cue(r.result.correct ? "confirm" : "error", cardRef.current);
+      if (r.reward?.coins || r.reward?.allClear) window.setTimeout(() => cue(r.reward?.allClear ? "special" : "reward", resultRef.current), 180);
+      onAnswered({ ...item, result: r.result, key: r.key }, r.reward ?? null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -75,10 +117,10 @@ function PuzzleCard({ server, date, closed, item, onAnswered }: { server: string
   } : null;
   const keptKey = turn ? keepKey(pos.dice.filter((_, i) => held & (1 << i))) : "";
   return (
-    <article className="daily-puzzle-card">
+    <article className="daily-puzzle-card" ref={cardRef}>
       <header>
         <span className="daily-chip">{KIND_NAMES[q.kind]}</span>
-        <span className="daily-chip">{LEVEL_NAMES[q.level]}</span>
+        <span className="daily-chip">{LEVEL_LABELS[q.level]}</span>
         <span className="daily-chip daily-chip-exact">{q.method === "exact" ? "정확 계산" : "확률적 추정"}</span>
       </header>
       <h2>{q.prompt}</h2>
@@ -113,28 +155,103 @@ function PuzzleCard({ server, date, closed, item, onAnswered }: { server: string
       )}
       {!answered && !closed && !signedIn() && <p className="econ-note">오늘의 퍼즐 답과 해설은 로그인하면 볼 수 있어요. 지난 퍼즐은 누구나 풀 수 있어요.</p>}
       {error && <p role="alert" className="error">{error}</p>}
-      {answered && item.key && item.result && <Explanation item={item} />}
+      {answered && item.key && item.result && <PuzzleResult item={item} rewards={rewards} paid={paid} allCleared={allCleared} hasNext={hasNext} onNext={onNext} onBack={onBack} resultRef={resultRef} />}
     </article>
   );
 }
 
-function Explanation({ item }: { item: PuzzleItem }) {
-  const key = item.key!, r = item.result!;
-  const chosen = key.values.find((v) => v.key === r.answer);
-  const expected = key.expected;
+/* ---- result: instant verdict, reward, my vs best value, recommended dice, core strategy first, details folded ---- */
+const PIPS: Record<number, [number, number][]> = {
+  1: [[2, 2]], 2: [[1, 1], [3, 3]], 3: [[1, 1], [2, 2], [3, 3]], 4: [[1, 1], [3, 1], [1, 3], [3, 3]],
+  5: [[1, 1], [3, 1], [2, 2], [1, 3], [3, 3]], 6: [[1, 1], [3, 1], [1, 2], [3, 2], [1, 3], [3, 3]],
+};
+export function MiniDie({ face, size = 30 }: { face: number; size?: number }) {
   return (
-    <section className={"daily-explain " + (r.correct ? "is-correct" : "is-wrong")} aria-label="해설">
-      <h3>{r.correct ? "정답이에요" : "아쉬워요"}</h3>
-      {chosen && !r.correct && <p>고른 행동: {chosen.label} — {fmtValue(chosen.value, key.unit)} (최선보다 {key.unit === "%" ? ((r.loss ?? 0) * 100).toFixed(1) + "%p" : (r.loss ?? 0).toFixed(2) + "점"} 낮음)</p>}
-      <ul>{key.explanation.map((line) => <li key={line}>{line}</li>)}</ul>
-      {item.question.objective !== "probability" && (
+    <svg className="daily-die" width={size} height={size} viewBox="0 0 4 4" role="img" aria-label={`주사위 ${face}`}>
+      <rect x="0.15" y="0.15" width="3.7" height="3.7" rx="0.7" fill="#fff" stroke="currentColor" strokeWidth="0.18" />
+      {(PIPS[face] ?? []).map(([x, y], i) => <circle key={i} cx={x} cy={y} r="0.27" fill="currentColor" />)}
+    </svg>
+  );
+}
+
+/** The action as something a player reads: kept dice as dice icons, a category name, or the answer choice. */
+export function ActionView({ action, label, dice }: { action: ActionKey; label: string; dice?: number[] }) {
+  if (action.startsWith("k:")) {
+    const kept = action.slice(2).split("").map(Number).filter((n) => n >= 1 && n <= 6);
+    const total = dice?.length ?? 5;
+    return (
+      <span className="daily-action">
+        {kept.length ? <span className="daily-action-dice" aria-label={`남길 주사위 ${kept.join(", ")}`}>{kept.map((f, i) => <MiniDie key={i} face={f} />)}</span> : null}
+        <span>{kept.length === 0 ? "모두 다시 굴리기" : kept.length >= total ? "그대로 두기" : `나머지 ${total - kept.length}개 다시 굴리기`}</span>
+      </span>
+    );
+  }
+  return <span className="daily-action">{label}</span>;
+}
+
+const fmtGap = (v: number, unit: string) => (unit === "%" ? (v * 100).toFixed(1) + "%p" : v.toFixed(2) + "점");
+
+function PuzzleResult({ item, rewards, paid, allCleared, hasNext, onNext, onBack, resultRef }: {
+  item: PuzzleItem; rewards: PuzzleRewards | null; paid: PuzzleReward | null; allCleared: boolean; hasNext: boolean; onNext: () => void; onBack: () => void;
+  resultRef: React.RefObject<HTMLElement | null>;
+}) {
+  const key = item.key!, r = item.result!;
+  const q = item.question;
+  const level = q.level as PuzzleLevel;
+  const chosen = key.values.find((v) => v.key === r.answer);
+  const bestVal = key.values[0];
+  const expected = key.expected;
+  const loss = r.loss ?? 0;
+  const coins = (paid?.coins ?? 0) + (paid?.allClear ?? 0);
+  const goalName = q.objective === "win" ? "승리 확률" : q.objective === "probability" ? "확률" : "기대 최종점수";
+  const top = key.values.slice(0, 3);
+  const [showAll, setShowAll] = useState(false);
+  const ratio = bestVal && chosen && bestVal.value > 0 ? Math.max(0.04, Math.min(1, chosen.value / bestVal.value)) : 1;
+  useEffect(() => { resultRef.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" }); }, [resultRef]);
+  const bestDice = q.position?.dice;
+  return (
+    <section ref={resultRef} className={"daily-result " + (r.correct ? "is-correct" : "is-wrong")} aria-label="결과와 해설" aria-live="polite">
+      <div className="daily-verdict">
+        <h3>{r.correct ? "정답이에요!" : "아쉬워요"}</h3>
+        {coins > 0 && <span className="daily-coin" role="status">+{coins}코인{paid?.allClear ? ` (전체 클리어 보너스 +${paid.allClear} 포함)` : ""}</span>}
+        {!coins && rewards && r.correct && <span className="daily-coin is-note">정답 보상 {rewards[level]}코인</span>}
+        {!r.correct && rewards && <span className="daily-coin is-note">이 난이도의 무료 도전은 끝났어요 · 내일 다시</span>}
+      </div>
+      {paid?.allClear ? <p className="daily-allclear is-done">오늘의 퍼즐을 모두 클리어했어요!</p> : null}
+
+      {q.objective !== "probability" && chosen ? (
+        <div className="daily-compare" aria-label="내 선택과 최선 비교">
+          <div><span>내 {goalName}</span><b>{chosen ? fmtValue(chosen.value, key.unit) : "—"}</b><i style={{ width: `${Math.round(ratio * 100)}%` }} className="bar mine" /></div>
+          <div><span>최선 {goalName}</span><b>{bestVal ? fmtValue(bestVal.value, key.unit) : "—"}</b><i style={{ width: "100%" }} className="bar best" /></div>
+          <div><span>최선 대비 손실</span><b className={loss > 0 ? "loss" : ""}>{loss > 0 ? "−" + fmtGap(loss, key.unit) : "없음"}</b></div>
+        </div>
+      ) : null}
+
+      <div className="daily-reco">
+        <h4>{q.objective === "probability" ? "정답" : "추천 행동"}</h4>
+        {key.best.slice(0, 3).map((b) => {
+          const v = key.values.find((x) => x.key === b);
+          return <p key={b}><ActionView action={b} label={v?.label ?? b} dice={bestDice} />{v && q.objective !== "probability" ? <small> · {fmtValue(v.value, key.unit)}</small> : null}</p>;
+        })}
+        {chosen && !r.correct && <p className="daily-mine">내 선택: <ActionView action={chosen.key} label={chosen.label} dice={bestDice} /></p>}
+      </div>
+
+      <div className="daily-core">
+        <h4>핵심 전략</h4>
+        <ul>{key.explanation.slice(0, 2).map((line) => <li key={line}>{line}</li>)}</ul>
+        {key.explanation.length > 2 && (
+          <details><summary>설명 더 보기</summary><ul>{key.explanation.slice(2).map((line) => <li key={line}>{line}</li>)}</ul></details>
+        )}
+      </div>
+
+      {q.objective !== "probability" && (
         <table className="daily-values">
-          <caption>행동별 {item.question.objective === "win" ? "승리 확률" : "기대 최종점수"} (상위 6개)</caption>
-          <thead><tr><th>행동</th><th>{item.question.objective === "win" ? "승리 확률" : "기대점수"}</th>{expected && <th>기대점수</th>}</tr></thead>
+          <caption>행동별 {goalName} {showAll ? "(전체)" : "(상위 3개)"}</caption>
+          <thead><tr><th>행동</th><th>{goalName}</th>{expected && <th>기대점수</th>}</tr></thead>
           <tbody>
-            {key.values.slice(0, 6).map((v) => (
+            {(showAll ? key.values : top).map((v) => (
               <tr key={v.key} className={(key.best.includes(v.key) ? "best " : "") + (v.key === r.answer ? "mine" : "")}>
-                <td>{v.label}{key.best.includes(v.key) ? " ★" : ""}</td>
+                <td><ActionView action={v.key} label={v.label} dice={bestDice} />{key.best.includes(v.key) ? " ★" : ""}{v.key === r.answer ? " (내 선택)" : ""}</td>
                 <td>{fmtValue(v.value, key.unit)}</td>
                 {expected && <td>{fmtValue(expected.find((e) => e.key === v.key)?.value ?? NaN, "점")}</td>}
               </tr>
@@ -142,7 +259,17 @@ function Explanation({ item }: { item: PuzzleItem }) {
           </tbody>
         </table>
       )}
-      <p className="daily-model">계산 방식: {key.model}. ★ 표시는 모두 정답이에요.</p>
+      {q.objective !== "probability" && key.values.length > 3 && <button className="secondary" onClick={() => setShowAll((x) => !x)}>{showAll ? "상위 3개만 보기" : `전체 ${key.values.length}개 비교 펼치기`}</button>}
+
+      <details className="daily-detail">
+        <summary>상세 분석</summary>
+        <p className="daily-model">계산 방식: {key.model}. ★ 표시는 모두 정답이에요. {q.method === "exact" ? "정확 계산" : "확률적 추정"} · {KIND_NAMES[q.kind]}</p>
+      </details>
+
+      <div className="daily-next">
+        {hasNext && <button className="primary" onClick={onNext}>다음 난이도 풀기</button>}
+        {!hasNext && <button className="primary" onClick={onBack}>{allCleared ? "오늘의 도전하러 가기" : "돌아가기"}</button>}
+      </div>
     </section>
   );
 }
