@@ -187,7 +187,7 @@ describe("long waits, metrics, delivery record", () => {
   });
 });
 
-/** DEVOPS-6 (D-715~D-718): wait causes, one-current-PR merge queue, file overlap, parallel loader, new metrics. No network. */
+/** DEVOPS-6 (D-830~D-833): wait causes, one-current-PR merge queue, file overlap, parallel loader, new metrics. No network. */
 const R = (number: number, o: Record<string, any> = {}) => ({
   number, title: `pr${number}`, risk: "medium", state: "waiting", blockers: [], waiting: [{ code: "behind" }], manualWorkerRelease: false, since: `2026-12-01T10:0${number % 10}:00Z`, ...o,
 });

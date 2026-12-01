@@ -1,5 +1,5 @@
 /**
- * Merge queue planning (DEVOPS-6, D-715~D-718). Pure functions, no network: they take what merge-readiness.evaluate
+ * Merge queue planning (DEVOPS-6, D-830~D-833). Pure functions, no network: they take what merge-readiness.evaluate
  * already decided plus each PR's changed file names, and say WHO has to act next and in WHAT ORDER the verified PRs
  * should go through the strict `main` ruleset.
  *

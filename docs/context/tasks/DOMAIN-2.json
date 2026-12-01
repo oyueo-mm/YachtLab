@@ -4,15 +4,18 @@
   "goal": "OWNER가 확정한 공식 도메인 yachtdicelab.app으로 사이트(Cloudflare Workers 정적 자산)·API(api. 사용자 도메인)를 이전한다. 데이터(손님 키·기기 전적·세션) 무손실, 기존 주소 호환·롤백 유지, 이전 검증 전 기존 주소 폐쇄 금지",
   "cycle": "MASTER-ROADMAP",
   "track": "DOMAIN",
-  "status": "blocked",
+  "status": "done",
   "thread": "Move to yachtdicelab.app domain",
   "branch": "claude/project-thread-jvc42r",
   "prs": [
     322,
-    324
+    324,
+    348,
+    364,
+    379
   ],
-  "head": "d40af3f9",
-  "last_success_step": "사이트 Worker 배포 성공(run 46632412986, 공개 점검 통과)·게임 Worker 수동 배포 성공(run 46625345806): /api/move·ret·ADMIN_HOST 운영 반영 확인. 사용자 도메인 연결 대기",
+  "head": "73c70dfb",
+  "last_success_step": "공식 도메인 전환 완료(12-01 20:15Z 병합 #379, Pages 이동 빌드 73c70df·사이트 Worker 73c70df 배포). 실서비스 점검 통과: 새 브라우저가 github.io에서 yachtdicelab.app으로 이동해 손님 키·전적·설정·저장한 기보가 그대로 도착, 옛 주소 데이터 그대로. P-1(#364) 배포됨, 이사 저장·수령 정상",
   "tests": [
     {
       "name": "tsc -b + server + worker 타입 검사",
@@ -53,19 +56,20 @@
     {
       "name": "사이트 Worker 공개 점검(deploy-site run 46632412986 Public check, workers.dev 새 빌드 제공)",
       "result": "pass"
+    },
+    {
+      "name": "tests/move-transfer·move-inventory·move-worker 48건, tests/ui/domain-move.spec 5건(실제 IndexedDB 기보 이사 포함)",
+      "result": "pass"
+    },
+    {
+      "name": "실서비스 점검: github.io→yachtdicelab.app 이동(손님 키·전적 2건·설정·IndexedDB 기보 1건 일치, 옛 주소 저장소 보존), /version.json·security.txt·sitemap 공식 도메인",
+      "result": "pass"
     }
   ],
   "depends_on": [
     "DOMAIN-1"
   ],
-  "remaining": [
-    "PR #324 새 HEAD 독립 재검증(B1·B2)",
-    "PR #324 CI·독립 검증·병합",
-    "수동 Worker 배포 1회(worker-production-approval, OWNER 클릭)",
-    "OWNER: DNSSEC·사용자 도메인 3개·Redirect Rule·Google 콜백·환경 허용 호스트(DOMAIN-2 §8)",
-    "P3 새 주소 실서비스 검증, P4 전환(VITE_MOVE_TARGET 이동 빌드·APP_URL·indexable)",
-    "OWNER 권고 점검: worker-production 환경 배포 브랜치=main"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "사이트는 별도 Workers 정적 자산 Worker, API는 api.yachtdicelab.app, 관리자는 workers.dev 유지",
@@ -96,6 +100,16 @@
       "what": "도메인 이름은 site/site.config.json·worker ALLOWED_ORIGINS·대시보드 설정으로 한정하고 교체 절차(§12)를 문서화. MOVE_SOURCES에 새 주소를 미리 넣지 않음(만료 도메인 신뢰 방지)",
       "why": "OWNER: 2027 갱신 때 .com 전환 가능성, 하드코딩 최소화",
       "ref": "D-698"
+    },
+    {
+      "what": "이동 신뢰를 /YachtLab/ 경로까지로 좁히고, 부분 복사 금지·빈 새 출처 교체(백업 보관)·저장소 키 인벤토리 시험 + 저장한 기보(IndexedDB) 이사 부분 방식(검증 B1), 두 번째 이사 백업 합치기",
+      "why": "OWNER 최우선: 전적·재화·아이템·강화·퀘스트·업적 무유실 + 검증 권고",
+      "ref": "D-715"
+    },
+    {
+      "what": "이사 보관함 발신자별 5건 상한과 공정한 비우기(client 열 가산 마이그레이션)",
+      "why": "보안 사전 점검 P-1(비공개 기록)",
+      "ref": "D-716"
     }
   ],
   "approvals": [
@@ -135,8 +149,8 @@
     }
   ],
   "next_steps": [
-    "OWNER 사용자 도메인 3개·www 규칙 뒤 P3 검증: 사이트·api·CORS·로그인(OWNER 1회)·이사 실서비스 시험",
-    "통과하면 P4 전환(옛 주소 이동 빌드, APP_URL, indexable, security.txt Canonical)"
+    "후속(별도 작업): APP_URL 변경은 다음 수동 Worker 배포와 함께, deploy-site 공개 점검 URL을 site.config.json에서 읽기(고위험 워크플로라 묶어서)",
+    "후속(별도 스레드): BRAND의 canonical·sitemap·og:url 전환, 출시 전 종합 보안 감사"
   ],
   "metrics": {
     "owner_questions": 0,
@@ -156,32 +170,26 @@
     "priority": "P1",
     "risk": "high",
     "verification": {
-      "scope": "PR #324 독립 검증(로그인 ret·/api/move·ADMIN_HOST·이사 모듈·deploy-site)",
+      "scope": "#379 전환 P4(재검증 통과 ba1b1fa9, 기보 이사 B1 해소), #364 P-1, #348 로그인 상태",
       "status": "passed",
-      "sha": "713c2c0c"
+      "sha": "ba1b1fa9"
     },
     "merge": {
       "state": "merged",
       "blocked_by": null,
-      "since": "2026-12-01T06:27:21Z"
+      "since": "2026-12-01T20:15:00Z"
     },
     "deploy": {
-      "path": "worker-manual",
+      "path": "pages",
       "state": "deployed",
-      "live_check": "not_run",
-      "blocked_by": "owner-action:custom-domains"
+      "live_check": "pass",
+      "blocked_by": null
     },
     "integration": {
       "bundled": false
     },
     "checkpoint": "설계 문서 완료"
   },
-  "updated_at": "2026-12-01T11:07:07Z",
-  "wait": {
-    "kind": "user_action",
-    "detail": "사이트 Worker·게임 Worker 모두 운영 반영됨. 사용자 도메인 연결만 남음",
-    "since": "2026-12-01T11:07:07Z",
-    "action": "Cloudflare: yachtdicelab-site에 Custom domain yachtdicelab.app·www.yachtdicelab.app, yachtlab-online에 api.yachtdicelab.app 추가, Redirect Rule www→apex 301"
-  },
-  "blocked_by": "OWNER 사용자 도메인 연결(사이트·www·api)과 www 리디렉션 규칙"
+  "updated_at": "2026-12-01T20:30:00Z",
+  "blocked_by": null
 }

@@ -1,0 +1,83 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "SOCIAL-UX-3",
+  "goal": "SOCIAL-UX-3(채팅·이모티콘 통합 퀵바·더보기·메시지 표시) + QUICK-CHAT-1(인벤토리 혼합 장착·순서·단축키). 완료 기준: ① 경기 화면 퀵바 한 줄 순서에 이모티콘·채팅 혼합, 한 번 탭 전송 ② 더보기 팝업이 보드판을 밀지 않음 ③ 320~430px·짧은 폰·가로 폰에서 퀵바가 화면 안·터치 가능·주사위/굴리기와 겹침 0 ④ 인벤토리 혼합 장착·드래그 순서 자동 저장 ⑤ 기존 구매자 장착 가능 범위 축소 없음(단위 시험) ⑥ 소유권 검증·슬롯 구매·가격·보유 데이터 불변",
+  "cycle": "NEXT-SOCIAL",
+  "track": "SOCIAL",
+  "status": "in_progress",
+  "thread": "Build unified chat and emote quick bar",
+  "branch": "claude/project-thread-5akkm8",
+  "prs": [
+    380
+  ],
+  "head": "547c274",
+  "last_success_step": "독립 검증 B1(짧은 폰 퀵바 첫 화면 밖) 수정: 퀵바를 보드 안 슬롯으로 이동(D-784), #376·#382 합친 상태에서 실측·시험 통과",
+  "tests": [
+    {
+      "name": "vitest 전체(신규 tests/quick-chat.test.ts 포함)",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright(데스크톱 프로젝트, 에뮬레이션): quick-bar 8·online-tray-phone 5·chat·a2-cosmetics·quick-match·portrait-sheet·multi-online·economy·next2-social",
+      "result": "pass"
+    },
+    {
+      "name": "실기기(휴대폰·태블릿)",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "독립 검증 재요청(대상 SHA 갱신)·CI·병합·배포·실서비스 확인",
+    "카탈로그 PR #378(EmoteFace)·SOCIAL-LATENCY-1(table-chat 분리) 병합 후 리베이스",
+    "#382가 병합되면 이 PR 차이에서 사라짐(--pt-board-extra를 #382가 정의, 트레이 하한 90→72 조정은 이 PR의 online-tray-phone.spec)"
+  ],
+  "decisions": [
+    {
+      "what": "이모티콘+채팅 슬롯 합산 풀과 loadout.quick 순서 필드",
+      "why": "기존 구매자 무손실, 자유 혼합 장착",
+      "ref": "D-780"
+    },
+    {
+      "what": "퀵바 배치(보드 아래 별도 행; 세로 폰 3×2, 넓은 화면 6+더보기, 짧은·가로 폰 4+더보기)",
+      "why": "320px 터치·가독성, 모바일 트레이 높이 보존",
+      "ref": "D-781"
+    },
+    {
+      "what": "더보기는 장착 항목만, Shift+1~6 단축키",
+      "why": "서버 소유권·장착 검증, 조작 횟수",
+      "ref": "D-782"
+    },
+    {
+      "what": "메시지 표시는 좌석 칩 오버레이 유지, 입력 통과",
+      "why": "경기판 자리 확보·축소 금지",
+      "ref": "D-783"
+    },
+    {
+      "what": "폰(세로·가로) 퀵바를 보드 안 슬롯(주사위와 굴리기 사이)으로 이동, --pt-board-extra +3px, 짧은 폰은 4칸",
+      "why": "독립 검증 B1: 보드 아래 행은 375×667·320×568 첫 화면 밖",
+      "ref": "D-784"
+    }
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "high",
+    "rationale": "코디네이터 권장 Sonnet High(표준 등급 중 sonnet-medium으로 기록), 서버 검증·UI 통합",
+    "verified": "unverifiable"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-01T20:09:36Z",
+  "next_steps": [
+    "푸시 → CI → 독립 검증 재요청"
+  ],
+  "approvals": [
+    {
+      "item": "장착 검증 규칙 변경(서버 권위 상태). 가격·지급·정책 승인 기록 불변 → 자동 배포 대상 여부는 pr-risk 결과로 확인",
+      "state": "not_needed"
+    }
+  ]
+}

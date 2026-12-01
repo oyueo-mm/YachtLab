@@ -427,6 +427,13 @@
       & > .game-left > .game-board > .dice-themed > .dice-row {
         margin-top: var(--pt-feed-gap, 48px); /* the band emotes and chat bubbles hang in: 44px + 8 for a 30px emote */
       }
+      /* MOBILE-REGRESSION-1: the board's fixed parts here are the seat chips (46) + the roll area with the turn clock and the
+         quick picks (150) + paddings (≈ 26), not the 180px of the AI board, so the board keeps room for the tray minimum on top of them.
+         Without this the tray shrank to 20–60px on 667–740px phones: no 3D table, clipped 2.5D dice. */
+      & > .game-left > .game-board {
+        /* --pt-board-extra: height of anything else a thread puts in the board column (e.g. an in-board quick bar) */
+        min-height: calc(var(--pt-tray-min) + var(--pt-feed-gap, 48px) + var(--pt-board-fixed, 226px) + var(--pt-board-extra, 0px));
+      }
     }
 
     /* ---- 3. everything else follows the board ---- */
@@ -539,8 +546,52 @@
 @media (max-width: 760px) and (orientation: portrait) and (max-height: 700px) {
   :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid {
     --pt-tray-min: 96px;
-    --pt-tray-online: 80px;
-    --pt-feed-gap: 12px;
+    --pt-tray-online: 94px;
+    --pt-feed-gap: 4px;
+  }
+}
+
+/* Mid-height phones (360×740 … 412×915): the 48px band reserved for emotes and chat bubbles above the dice took more than a
+   third of the online tray (58px left at 360×740, no 3D table). Bubbles and emotes now overlap the top of the tray for their
+   short life and never take pointer events (the dice stay tappable), as on the short screens above. */
+@media (max-width: 760px) and (orientation: portrait) and (min-height: 701px) and (max-height: 900px) {
+  :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid {
+    --pt-tray-online: 96px;
+    --pt-feed-gap: 8px;
+  }
+}
+
+/* MOBILE-REGRESSION-1 (follow-up): online 1:1 on phones up to 800px tall — a 48px roll button, 46px quick picks and a one-line turn
+   clock (the roll area is 128px instead of 150px) give the dice tray 22px more: the 3D table keeps well over its 72px minimum and the
+   dice are bigger. Touch targets stay ≥ 44px. */
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 800px) {
+  :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid {
+    --pt-board-fixed: 208px;
+  }
+  :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .online-game.game-grid > .game-left > .game-board > .roll-area {
+    & .roll-button {
+      min-height: 48px;
+      padding-top: 8px;
+      padding-bottom: 8px;
+    }
+    & .quick-picks.quick-picks {
+      height: 46px;
+      margin-top: 6px;
+    }
+    & .quick-picks.quick-picks-zero {
+      grid-template-rows: 12px 32px;
+      row-gap: 2px;
+    }
+    & .quick-pick {
+      height: 46px;
+    }
+    & .quick-pick.zero {
+      height: 32px;
+    }
+    & .online-turn-line {
+      margin-top: 0;
+      line-height: 1.2;
+    }
   }
 }
 

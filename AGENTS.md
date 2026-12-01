@@ -94,7 +94,7 @@
 
 ## 9. 처리량·병렬 파이프라인 (DEVOPS-6, 영구)
 
-§7·§8과 함께 적용한다(초기화·압축·새 스레드·재개·총괄 교체 뒤에도). 상세·근거는 [DEVOPS-6-THROUGHPUT](docs/operations/DEVOPS-6-THROUGHPUT.md), 결정 D-715~D-720.
+§7·§8과 함께 적용한다(초기화·압축·새 스레드·재개·총괄 교체 뒤에도). 상세·근거는 [DEVOPS-6-THROUGHPUT](docs/operations/DEVOPS-6-THROUGHPUT.md), 결정 D-830~D-835.
 
 - 병목은 에이전트 수가 아니라 strict main의 **직렬 병합 단계**(시간당 약 5건)다. 병합 전담은 `node scripts/ci/merge-watch.mjs plan`으로 큐를 보고 `drain --apply --loop 180`(background)으로 **현재 PR 1개만** 갱신·병합한다. 나머지 PR은 갱신하지 않는다(갱신하면 CI가 헛돈다). 수동 Worker 승인 PR은 맨 뒤.
 - 문서·작업 기록만 바꾸는 PR을 건건이 열지 않는다. 같은 스레드의 제품 PR에 문서 커밋으로 넣거나 종료 때 한 PR로 낸다. 제품 코드 PR은 문서 PR을 기다리지 않는다.

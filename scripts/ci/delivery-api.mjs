@@ -25,7 +25,7 @@ export function ghGet(path, { maxPages = 1 } = {}) {
 
 const execFileAsync = promisify(execFile);
 
-/** Same as ghGet but does not block the event loop, so callers can read several PRs at once (DEVOPS-6, D-716). */
+/** Same as ghGet but does not block the event loop, so callers can read several PRs at once (DEVOPS-6, D-831). */
 export async function ghGetAsync(path, { maxPages = 1 } = {}) {
   const out = [];
   for (let page = 1; page <= maxPages; page += 1) {
@@ -61,7 +61,7 @@ export function ghWrite(method, path, fields = {}) {
   return execFileSync("gh", args, { encoding: "utf8" });
 }
 
-/** Everything merge-readiness.evaluate needs for one PR. The independent reads run together (DEVOPS-6, D-716). */
+/** Everything merge-readiness.evaluate needs for one PR. The independent reads run together (DEVOPS-6, D-831). */
 export async function loadPr(repo, n) {
   let pr = await ghGetAsync(`repos/${repo}/pulls/${n}`);
   // GitHub computes mergeability lazily: the first read of a fresh PR can say null.
