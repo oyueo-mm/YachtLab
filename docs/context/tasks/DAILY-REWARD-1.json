@@ -10,18 +10,46 @@
   "prs": [],
   "last_success_step": "보상 시뮬레이션·추천안 문서 작성(docs/economy/DAILY-REWARD-1-RESEARCH.md)",
   "tests": [
-    { "name": "node scripts/economy/daily-reward-sim.mjs", "result": "pass", "note": "클리어율·참여율은 가정값" }
+    {
+      "name": "node scripts/economy/daily-reward-sim.mjs",
+      "result": "pass",
+      "note": "클리어율·참여율은 가정값"
+    }
   ],
   "decisions": [
-    { "what": "보상 수치 추천 10/20/35 + 올클리어 30 (OWNER 후보 15/30/50/50 대비 발행 +18% 대 +27%)", "why": "가벼운 이용자 발행 +39~42% 과다, C5-CORE와 합산 시 +43%", "ref": "DAILY-REWARD-1" }
+    {
+      "what": "보상 수치 추천 10/20/35 + 올클리어 30 (OWNER 후보 15/30/50/50 대비 발행 +18% 대 +27%)",
+      "why": "가벼운 이용자 발행 +39~42% 과다, C5-CORE와 합산 시 +43%",
+      "ref": "DAILY-REWARD-1"
+    }
   ],
-  "depends_on": ["PR #333 FEEDBACK-1 공통 연출 모듈"],
-  "remaining": ["총괄 승인(수치) → 정책 승인 기록 PR", "UI PR", "서버·경제 PR(고위험, 수동 Worker 승인)", "독립 검증"],
+  "depends_on": [],
+  "remaining": [
+    "총괄 승인(수치) → 정책 승인 기록 PR",
+    "UI PR",
+    "서버·경제 PR(고위험, 수동 Worker 승인)",
+    "독립 검증",
+    "PR #333 FEEDBACK-1 공통 연출 모듈 병합 대기"
+  ],
   "approvals": [
-    { "item": "보상 수치·정책 승인 기록", "state": "pending", "ref": "총괄 경유" },
-    { "item": "광고 추가 도전 활성화", "state": "blocked", "ref": "광고 서비스·수익화 승인 전 비활성" }
+    {
+      "item": "보상 수치·정책 승인 기록",
+      "state": "pending",
+      "ref": "총괄 경유"
+    },
+    {
+      "item": "광고 추가 도전 활성화(광고·수익화 승인 전까지 비활성, 지금은 코드 없음)",
+      "state": "not_needed",
+      "ref": "광고 서비스·수익화 승인 전 비활성"
+    }
   ],
-  "next_steps": ["추천안 승인 대기하며 UI PR 선행 구현"],
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "updated_at": "2026-12-01T08:45:00Z"
+  "next_steps": [
+    "추천안 승인 대기하며 UI PR 선행 구현"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-01T08:19:38Z",
+  "head": "e139776053fc8caddeffc1d6a0aa85f0ae846e20"
 }

@@ -4,13 +4,14 @@
   "goal": "NEXT-2 ADDENDUM-2 §1·2·3·5: 오늘의 요트 재활성화 조사·경쟁 방식·결과 공유, SOLO-2 개인 기록 UI, 모바일 세로 후보, 풀 하우스 연출 검증, BACKLOG(SPEED-1·COMPETE-1·STRATEGY-1)·USER-OBSERVATIONS",
   "cycle": "NEXT-2",
   "track": "DAILY",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Revive daily Yacht and solo records",
   "branch": "claude/project-thread-waozk5",
   "prs": [
-    225
+    225,
+    311
   ],
-  "last_success_step": "#225 병합(11-29 20:39Z): 코드는 main, DAILY·DAILY_RANKING 모두 off(운영 /api/features daily=false 확인 11-30)",
+  "last_success_step": "#311 병합·배포(12-01): DAILY=on, DAILY_RANKING=off. 시크릿 등록 확인됨. 후속(랭킹 켜기·연습 3/참가 200)은 DAILY-REWARD-1 이후 별도",
   "tests": [
     {
       "name": "vitest daily-core·solo·full-house-moment",
@@ -69,12 +70,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "독립 검증(서버 보드·추가 도전·공개 범위) 기록 확인 또는 요청",
-    "랭킹 켜짐 UI Playwright·모바일 프로젝트 시험",
-    "DAILY=\"on\"(비경쟁) 활성화 PR — 자동 배포 범위(보상 없음). 배포 뒤 /api/features의 daily가 true면 DAILY_SECRET 등록이 확인됨(false면 시크릿 미등록, fail-closed)",
-    "1주 관찰 뒤 DAILY_RANKING on(연습 3회·참가 상한 200 값 변경 포함)"
-  ],
+  "remaining": [],
   "approvals": [
     {
       "item": "보호 파일·지급 변경 없음",
@@ -88,10 +84,9 @@
     }
   ],
   "head": "5ed9ee0",
-  "updated_at": "2026-11-30T23:07:55Z",
+  "updated_at": "2026-12-01T08:19:38Z",
   "next_steps": [
-    "사용자 조작 없이 독립 검증→DAILY on PR→배포→features.daily 확인",
-    "daily=false로 남을 때만 OWNER에게 DAILY_SECRET 등록(절차 DAILY-2.md §8.3) 요청"
+    "랭킹 켜기·연습 3/참가 200 조정은 관찰 1주 뒤 별도 PR(DAILY-REWARD-1 이후)"
   ],
   "metrics": {
     "owner_questions": 1,
