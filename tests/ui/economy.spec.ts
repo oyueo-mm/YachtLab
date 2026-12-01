@@ -94,7 +94,7 @@ test("비회원도 상점을 둘러보고 미리보기하며, 구매를 누를 �
   await page.route(SERVER + "/api/auth/config", (route) => route.fulfill({ json: { google: true }, headers: { "access-control-allow-origin": "*" } }));
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#shop`);
   await expect(page.getByTestId("coins")).toHaveCount(0);
-  await expect(page.getByText("둘러보기와 미리보기는 로그인 없이")).toBeVisible();
+  await expect(page.getByText("구매·뽑기·강화·장착은 로그인 후 이용할 수 있어요.")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const dice = page.getByRole("region", { name: "주사위" });
   await expect(dice.locator(".item-card").first()).toBeVisible();
