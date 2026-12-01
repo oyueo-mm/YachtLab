@@ -241,6 +241,22 @@ test("인벤토리(INVENTORY-SLOT-1): 이모티콘 탭에서 슬롯을 바로 �
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("인벤토리: 장착 이모티콘 순서를 끌어서(키보드 포함) 바꾸면 자동 저장된다", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "키보드 조작");
+  const acc = await open(page, "inventory");
+  await page.getByRole("tab", { name: /^이모티콘/ }).click();
+  const order = page.getByRole("list", { name: "이모티콘 순서" });
+  const grip = order.locator("li").nth(1).getByRole("button", { name: /순서 끌어서 바꾸기/ });
+  await grip.focus();
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(200);
+  await page.keyboard.press("ArrowLeft");
+  await page.waitForTimeout(300);
+  await page.keyboard.press("Space");
+  await expect(page.locator(".loadout-save")).toContainText("저장됨");
+  expect(acc.requests.at(-1)).toMatchObject({ path: "/api/me/loadout", loadout: { emotes: ["emote.party", "emote.smile", "emote.clap", "emote.thumbs_up"] } });
+});
+
 test("인벤토리: 장착 미리보기·상품군 탭·기본 이모티콘 4·채팅 6, 순서 변경은 자동 저장 (저장 버튼 없음)", async ({ page }) => {
   const acc = await open(page, "inventory");
   await expect(page.getByRole("region", { name: "장착 미리보기" }).or(page.locator(".loadout-preview"))).toBeVisible();
