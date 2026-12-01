@@ -1,0 +1,40 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "INVENTORY-SLOT-1",
+  "goal": "인벤토리 이모티콘·채팅 탭에서 슬롯 확장을 직접 구매(기존 buySlot·가격표 재사용), 확장 전후 슬롯 수·가격 표시, 순서 변경 터치 개선",
+  "cycle": "NEXT-3",
+  "track": "UX-POLISH",
+  "status": "in_progress",
+  "thread": "Polish inventory slots, shop filters, tooltips",
+  "branch": "claude/project-thread-7bh2dd",
+  "prs": [],
+  "head": "",
+  "last_success_step": "SlotExpander 공용 컴포넌트 구현, 인벤토리·상점 Playwright 통과(desktop·mobile, 320px 포함)",
+  "tests": [],
+  "decisions": [],
+  "approvals": [
+    {
+      "item": "OWNER 지시 2026-12-01 07:39Z(D-149 위임). 서버·Worker·가격·최대 슬롯 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR 생성 → ci-result → 독립 검증 → 병합 → Pages 확인"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-01T08:10:00Z",
+  "depends_on": [],
+  "remaining": [],
+  "model_assignment": {
+    "model": "Sonnet",
+    "effort": "medium",
+    "reason": "일반 UI 개발(DEVOPS-4)",
+    "verified": "unverifiable"
+  },
+  "notes": [
+    "최대 슬롯·가격 변경은 하지 않음(별도 제안 대상). 경기 중 모바일 슬롯 탐색 UX는 이번 PR 범위 밖(후속)"
+  ]
+}

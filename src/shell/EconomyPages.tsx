@@ -20,6 +20,7 @@ import { serverFeatures } from "../online/client";
 import { PlayerTag, boardTheme } from "../play/Looks";
 import { DieIcon } from "../Dice";
 import { ConfirmDialog, ConfirmSummary } from "../ui/ConfirmDialog";
+import { SlotExpander } from "./shop/SlotExpander";
 import { BrandMark } from "../ui/BrandLoading";
 import { motionLevel, useSettings } from "../settings";
 import { useNickname } from "../identity/display-name";
@@ -629,25 +630,13 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
           <div className="slot-shop">
             {(["emote", "chat"] as const).map((kind) => {
               const have = snap?.slots[kind] ?? shopSlotRange(kind).base;
-              const c = shopSlotPrice(kind, have, "coins");
-              const g = shopSlotPrice(kind, have, "gems");
               return (
                 <div key={kind} className="slot-row">
                   <span>
                     <strong>{kind === "emote" ? "이모티콘" : "채팅"} 슬롯</strong> {have} / {shopSlotRange(kind).max}
                   </span>
-                  {c === null ? (
-                    <span className="shop-owned">최대</span>
-                  ) : (
-                    <span className="shop-buy">
-                      <button type="button" className="secondary" disabled={busy || !snap || wallet.coins < c} onClick={() => void act(() => buySlot(server!, kind, "coins", { expectedPrice: c, configVersion: snap?.config }))} aria-label={`${kind === "emote" ? "이모티콘" : "채팅"} 슬롯 코인 구매`}>
-                        <Coins size={14} /> {fmt(c)}
-                      </button>
-                      <button type="button" className="secondary" disabled={busy || !snap || wallet.gems < (g ?? Infinity)} onClick={() => void act(() => buySlot(server!, kind, "gems", { expectedPrice: g ?? undefined, configVersion: snap?.config }))} aria-label={`${kind === "emote" ? "이모티콘" : "채팅"} 슬롯 보석 구매`}>
-                        <Gem size={14} /> {g}
-                      </button>
-                    </span>
-                  )}
+                  <SlotExpander kind={kind} have={have} wallet={wallet} ready={!!snap} busy={busy}
+                    onBuy={(currency, price) => void act(() => buySlot(server!, kind, currency, { expectedPrice: price, configVersion: snap?.config }))} />
                 </div>
               );
             })}
@@ -1019,21 +1008,19 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                     <ol className="inv-order" aria-label={`${listKind === "emote" ? "이모티콘" : "채팅"} 순서`}>
                       {draft[listKey(listKind)].map((id, n, list) => (
                         <li key={id}>
+                          <span className="inv-order-no" aria-hidden="true">{n + 1}</span>
                           <span>{itemById(id)?.look.text}</span>
-                          <button type="button" className="icon-button" aria-label="앞으로" disabled={n === 0} onClick={() => move(listKey(listKind), n, -1)}>
+                          <button type="button" className="icon-button" aria-label={`${itemById(id)?.name ?? "항목"} 앞으로`} disabled={n === 0} onClick={() => move(listKey(listKind), n, -1)}>
                             <ArrowUp size={14} />
                           </button>
-                          <button type="button" className="icon-button" aria-label="뒤로" disabled={n === list.length - 1} onClick={() => move(listKey(listKind), n, 1)}>
+                          <button type="button" className="icon-button" aria-label={`${itemById(id)?.name ?? "항목"} 뒤로`} disabled={n === list.length - 1} onClick={() => move(listKey(listKind), n, 1)}>
                             <ArrowDown size={14} />
                           </button>
                         </li>
                       ))}
                     </ol>
-                    {snap.slots[listKind] < shopSlotRange(listKind).max && (
-                      <button type="button" className="text-button" onClick={() => go("shop")}>
-                        슬롯 늘리기 (상점)
-                      </button>
-                    )}
+                    <SlotExpander kind={listKind} have={snap.slots[listKind]} wallet={snap.wallet} ready busy={busy} confirm
+                      onBuy={(currency, price) => void act(() => buySlot(server!, listKind, currency, { expectedPrice: price, configVersion: snap.config }), `${listKind === "emote" ? "이모티콘" : "채팅"} 슬롯을 늘렸어요`).then((r) => r && setSaved(r))} />
                   </div>
                 )}
                 {shown.length === 0 ? <p className="econ-note shop-empty">{text || view !== "all" ? "조건에 맞는 보유 상품이 없어요." : "이 상품군에는 아직 가진 상품이 없어요."} <button type="button" className="text-button" onClick={() => go("shop")}>상점에서 찾아보기</button></p> : (

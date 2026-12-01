@@ -1508,3 +1508,42 @@
   .small-flash * { animation: none !important; }
   .small-flash .small-sheen { display: none; }
 }
+
+/* INVENTORY-SLOT-1: slot expansion inside the inventory tabs, and easier reordering */
+.slot-expander {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.slot-expander .slot-change {
+  font-size: 13px;
+  color: var(--muted);
+}
+.slot-expander .slot-change b {
+  color: inherit;
+  font-weight: 700;
+}
+.slot-expander .shop-buy {
+  display: inline-flex;
+  flex-direction: row;
+  gap: 6px;
+}
+.inv-order-no {
+  min-width: 16px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.inv-order-box .inv-order {
+  margin: 0;
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .inv-order li .icon-button {
+    min-width: 36px;
+    min-height: 36px;
+  }
+  .slot-expander .shop-buy button {
+    min-height: 40px;
+  }
+}
