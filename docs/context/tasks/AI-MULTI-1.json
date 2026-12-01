@@ -69,8 +69,13 @@
   },
   "updated_at": "2026-12-01T13:30:00Z",
   "model_assignment": {
+    "tier": "sonnet-medium",
     "model": "claude-sonnet-5-5",
-    "effort": "unverifiable",
-    "reason": "연구 후속(스윕·문서), 일반 연구 작업"
+    "effort": "medium",
+    "risk": "low",
+    "rationale": "연구 후속(스윕·문서), 제품 코드 변경 없음",
+    "verified": "unverifiable",
+    "usage_state": "ok",
+    "escalations": []
   }
 }
