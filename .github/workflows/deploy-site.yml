@@ -25,12 +25,15 @@ concurrency:
 
 jobs:
   prepare:
+    # Like the manual game Worker release: only code that is on main, and never a re-run. A dispatch from another
+    # branch builds and publishes nothing (B2).
     if: >-
+      github.ref == 'refs/heads/main' && github.run_attempt == '1' && (
       github.event_name == 'workflow_dispatch' || (
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'main' &&
-      github.event.workflow_run.head_repository.full_name == github.repository)
+      github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -50,6 +53,7 @@ jobs:
           RUN_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           if [ "$EVENT" = workflow_dispatch ]; then
+            [ "$GITHUB_REF" = refs/heads/main ] || { echo "Only main can be published."; exit 1; }
             echo "build=true" >> "$GITHUB_OUTPUT"; echo "head=$GITHUB_SHA" >> "$GITHUB_OUTPUT"; exit 0
           fi
           done=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100" --jq '[.jobs[] | select(.name=="deploy" and .conclusion=="success")] | length')
@@ -92,7 +96,7 @@ jobs:
 
   release:
     needs: prepare
-    if: needs.prepare.outputs.build == 'true'
+    if: github.ref == 'refs/heads/main' && github.run_attempt == '1' && needs.prepare.outputs.build == 'true'
     environment: worker-production
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -123,6 +127,11 @@ jobs:
       - name: Install the deploy tool without install scripts
         if: steps.switch.outputs.enabled == 'true'
         run: npm ci --ignore-scripts --no-audit --no-fund
+      # The credentialed job deploys only a static-files Worker named yachtdicelab-site (B2); the name is also passed
+      # explicitly below, so the file cannot redirect the token to another Worker.
+      - name: Check the site Worker config
+        if: steps.switch.outputs.enabled == 'true'
+        run: node scripts/site/check-site-config.mjs site/wrangler.toml
       - uses: actions/download-artifact@v4
         if: steps.switch.outputs.enabled == 'true'
         with:
@@ -144,7 +153,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.WORKER_PRODUCTION_ACCOUNT_ID }}
           HEAD_SHA: ${{ needs.prepare.outputs.head }}
           WRANGLER_SEND_METRICS: "false"
-        run: npx wrangler deploy --config site/wrangler.toml --message "site git:${HEAD_SHA:0:16} r:${GITHUB_RUN_ID}/${GITHUB_RUN_ATTEMPT}"
+        run: npx wrangler deploy --config site/wrangler.toml --name yachtdicelab-site --message "site git:${HEAD_SHA:0:16} r:${GITHUB_RUN_ID}/${GITHUB_RUN_ATTEMPT}"
       # Public check: the new build id is served. The workers.dev address exists from the first deploy; the official
       # domain answers once the OWNER has attached it (warns until then, fails afterwards if it serves another build).
       - name: Public check

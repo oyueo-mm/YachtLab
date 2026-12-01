@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { openJson, sealJson } from "../src/move/seal";
-import { BACKUP_KEY, MOVED_KEY, applyItems, collect, destination, isMovableKey, parseMoveHash, runInbound, runOutbound, type FetchLike, type StorageLike } from "../src/move/transfer";
+import { BACKUP_KEY, MOVED_KEY, applyItems, cameFromOldSite, collect, destination, isMovableKey, parseMoveHash, runInbound, runOutbound, type FetchLike, type StorageLike } from "../src/move/transfer";
 
 /**
  * DOMAIN-2 (D-694): the encrypted hand-over of saved data to the new origin — crypto, key rules, merge rules and
@@ -138,7 +138,7 @@ describe("이사 전체 흐름", () => {
     const to = new URL(from.replaced!);
     const calls: string[] = [];
     const history = { state: null as unknown, replaceState: (_s: unknown, _t: string, url: string) => void calls.push(url) };
-    const result = await runInbound({ server, storage: fresh, location: { pathname: to.pathname, search: to.search, hash: to.hash }, history, fetch: srv.fetcher });
+    const result = await runInbound({ trusted: true, confirm: async () => false, server, storage: fresh, location: { pathname: to.pathname, search: to.search, hash: to.hash }, history, fetch: srv.fetcher });
     expect(result).toBe("applied");
     expect(calls[0]).toBe("/?room=ABCDEF"); // key removed from the address first
     expect(calls[1]).toBe("/?room=ABCDEF#online"); // original route restored
@@ -149,7 +149,7 @@ describe("이사 전체 흐름", () => {
     expect(JSON.parse(fresh.getItem(MOVED_KEY)!).written).toBe(2);
     // second use of the same link: gone, nothing written
     const again = new Mem();
-    expect(await runInbound({ server, storage: again, location: { pathname: to.pathname, search: to.search, hash: to.hash }, history, fetch: srv.fetcher })).toBe("gone");
+    expect(await runInbound({ trusted: true, confirm: async () => false, server, storage: again, location: { pathname: to.pathname, search: to.search, hash: to.hash }, history, fetch: srv.fetcher })).toBe("gone");
     expect(again.length).toBe(0);
   });
 
@@ -190,8 +190,60 @@ describe("이사 전체 흐름", () => {
     srv.parked.set("B".repeat(22), blob);
     const s = new Mem();
     const history = { state: null, replaceState: () => undefined };
-    const r = await runInbound({ server, storage: s, location: { pathname: "/", search: "", hash: "#move=" + "B".repeat(22) + "." + "c".repeat(43) }, history, fetch: srv.fetcher });
+    const r = await runInbound({ trusted: true, confirm: async () => false, server, storage: s, location: { pathname: "/", search: "", hash: "#move=" + "B".repeat(22) + "." + "c".repeat(43) }, history, fetch: srv.fetcher });
     expect(r).toBe("failed");
     expect(s.length).toBe(0);
+  });
+
+  it("B1: 옛 주소에서 온 것이 아닌 링크는 사용자가 허락해야 적용되고, 거절하면 서버에서 받지도 않는다", async () => {
+    const srv = fakeServer();
+    const id = "C".repeat(22);
+    const sealed = await sealJson({ v: 1, at: Date.now(), from: "https://evil.example", hash: "", items: { "yachtlab.guest.v1": "attacker" } });
+    srv.parked.set(id, sealed.blob);
+    const hash = "#move=" + id + "." + sealed.key;
+    const history = { state: null, replaceState: () => undefined };
+    const s1 = new Mem();
+    let asked = 0;
+    const declined = await runInbound({ trusted: false, confirm: async () => (asked++, false), server, storage: s1, location: { pathname: "/", search: "", hash }, history, fetch: srv.fetcher });
+    expect(declined).toBe("declined");
+    expect(asked).toBe(1);
+    expect(s1.length).toBe(0);
+    expect(srv.log).not.toContain("/api/move/take");
+    const s2 = new Mem();
+    const accepted = await runInbound({ trusted: false, confirm: async () => true, server, storage: s2, location: { pathname: "/", search: "", hash }, history, fetch: srv.fetcher });
+    expect(accepted).toBe("applied");
+    expect(s2.getItem("yachtlab.guest.v1")).toBe("attacker");
+  });
+
+  it("B1: 믿는 경로(옛 주소에서 이동)는 묻지 않는다", async () => {
+    const srv = fakeServer();
+    const sealed = await sealJson({ v: 1, at: Date.now(), from: "x", hash: "", items: { "yachtlab.records.v1": "[]" } });
+    srv.parked.set("E".repeat(22), sealed.blob);
+    const s = new Mem();
+    const r = await runInbound({ trusted: true, confirm: async () => { throw new Error("must not ask"); }, server, storage: s, location: { pathname: "/", search: "", hash: "#move=" + "E".repeat(22) + "." + sealed.key }, history: { state: null, replaceState: () => undefined }, fetch: srv.fetcher });
+    expect(r).toBe("applied");
+  });
+
+  it("B1: 옛 주소는 남이 준 #move= 링크를 새 주소로 전달하지 않는다", async () => {
+    const srv = fakeServer();
+    const link = "#move=" + "F".repeat(22) + "." + "g".repeat(43);
+    const empty = loc({ hash: link });
+    expect(await runOutbound({ server, target, base: "/YachtLab/", storage: new Mem(), location: empty, fetch: srv.fetcher })).toBe("moved");
+    expect(empty.replaced).toBe("https://yachtdicelab.app/");
+    const some = loc({ hash: link });
+    expect(await runOutbound({ server, target, base: "/YachtLab/", storage: new Mem({ "yachtlab.records.v1": "[1]" }), location: some, fetch: srv.fetcher })).toBe("moved");
+    expect(some.replaced).toMatch(/^https:\/\/yachtdicelab\.app\/#move=/);
+    expect(some.replaced).not.toContain("F".repeat(22));
+  });
+
+  it("B1: cameFromOldSite — 옛 출처만 믿고, 리퍼러가 없거나 다른 곳이면 믿지 않는다", () => {
+    expect(cameFromOldSite("https://oyueo-mm.github.io/YachtLab/", "https://yachtdicelab.app")).toBe(true);
+    expect(cameFromOldSite("https://oyueo-mm.github.io/", "https://yachtdicelab.app")).toBe(true);
+    expect(cameFromOldSite("", "https://yachtdicelab.app")).toBe(false);
+    expect(cameFromOldSite("https://evil.example/", "https://yachtdicelab.app")).toBe(false);
+    expect(cameFromOldSite("https://oyueo-mm.github.io.evil.example/", "https://yachtdicelab.app")).toBe(false);
+    expect(cameFromOldSite("https://yachtdicelab.app/", "https://yachtdicelab.app")).toBe(false);
+    expect(cameFromOldSite("http://127.0.0.1:5173/", "http://localhost:5173")).toBe(true);
+    expect(cameFromOldSite("http://127.0.0.1:5173/", "https://yachtdicelab.app")).toBe(false);
   });
 });

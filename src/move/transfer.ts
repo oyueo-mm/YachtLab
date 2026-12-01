@@ -134,12 +134,14 @@ export async function runOutbound(d: OutboundDeps): Promise<"moved" | "stay"> {
     const alive = await d.fetch(new URL("version.json", targetUrl).href, { cache: "no-store", ...(typeof AbortSignal !== "undefined" && "timeout" in AbortSignal ? { signal: AbortSignal.timeout(6000) } : {}) });
     if (!alive.ok) return "stay";
     const dest = destination(d.target, d.base, d.location);
+    // This page is never a relay for someone else's `#move=` link (B1): such a fragment is dropped, not forwarded.
+    const hash = /^#move/.test(d.location.hash) ? "" : d.location.hash;
     const items = collect(d.storage);
     if (!Object.keys(items).length) {
-      d.location.replace(dest + d.location.hash);
+      d.location.replace(dest + hash);
       return "moved";
     }
-    const sealed = await sealJson({ v: MOVE_VERSION, at: (d.now ?? Date.now)(), from: d.location.origin, hash: HASH_SHAPE.test(d.location.hash) ? d.location.hash : "", items });
+    const sealed = await sealJson({ v: MOVE_VERSION, at: (d.now ?? Date.now)(), from: d.location.origin, hash: HASH_SHAPE.test(hash) ? hash : "", items });
     const res = await call(d.fetch, d.server, "/api/move", { blob: sealed.blob });
     if (!res.ok) return "stay";
     const id = ((await res.json()) as { id?: unknown }).id;
@@ -154,6 +156,14 @@ export async function runOutbound(d: OutboundDeps): Promise<"moved" | "stay"> {
 /* ---------------------------------------------------------------- in ---------------------------------------------------------------- */
 
 export type InboundDeps = {
+  /**
+   * True when this navigation demonstrably came from the old address (its origin is the page's referrer).
+   * Anything else — a link someone sent, a page with no referrer — is not trusted: the player must say yes first,
+   * because the data includes the guest key, which proves ownership of the guest wallet (B1).
+   */
+  trusted: boolean;
+  /** Ask the player (only called when `trusted` is false). */
+  confirm: () => Promise<boolean>;
   server: string | null;
   storage: StorageLike;
   location: Pick<LocationLike, "pathname" | "search" | "hash">;
@@ -161,7 +171,7 @@ export type InboundDeps = {
   fetch: FetchLike;
   now?: () => number;
 };
-export type InboundResult = "none" | "applied" | "gone" | "failed";
+export type InboundResult = "none" | "applied" | "gone" | "failed" | "declined";
 
 /** Take data handed over by the old origin (`#move=…`). Runs before the app starts, so nothing is created first. */
 export async function runInbound(d: InboundDeps): Promise<InboundResult> {
@@ -177,6 +187,8 @@ export async function runInbound(d: InboundDeps): Promise<InboundResult> {
   clean(); // the key leaves the address bar at once, whatever happens next
   if (!d.server) return "failed";
   try {
+    // Before anything is taken from the server: an untrusted link needs the player's own yes (B1).
+    if (!d.trusted && !(await d.confirm())) return "declined";
     const res = await call(d.fetch, d.server, "/api/move/take", { id: found.id });
     if (!res.ok) return res.status === 404 ? "gone" : "failed";
     const blob = ((await res.json()) as { blob?: unknown }).blob;
@@ -193,5 +205,21 @@ export async function runInbound(d: InboundDeps): Promise<InboundResult> {
     return "applied";
   } catch {
     return "failed";
+  }
+}
+
+/** Origins whose pages may hand data over without asking: the old site addresses. */
+export const MOVE_SOURCES: readonly string[] = ["https://oyueo-mm.github.io"];
+const LOOPBACK = /^https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/;
+
+/** Did this navigation come from the old address? `referrer` is document.referrer (empty when stripped). */
+export function cameFromOldSite(referrer: string, here: string, sources: readonly string[] = MOVE_SOURCES): boolean {
+  try {
+    const from = new URL(referrer).origin;
+    if (sources.includes(from)) return true;
+    // local development and tests only: loopback to loopback (a deployed site is never on loopback)
+    return LOOPBACK.test(from) && LOOPBACK.test(here) && from !== here;
+  } catch {
+    return false;
   }
 }

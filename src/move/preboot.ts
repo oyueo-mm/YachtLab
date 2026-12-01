@@ -1,5 +1,6 @@
 import { onlineServerUrl } from "../online/client";
-import { parseMoveHash, runInbound, runOutbound, type FetchLike } from "./transfer";
+import { askToImport } from "./prompt";
+import { cameFromOldSite, parseMoveHash, runInbound, runOutbound, type FetchLike } from "./transfer";
 
 /**
  * DOMAIN-2: runs before the app starts (main.tsx). With no `#move=` in the address and no VITE_MOVE_TARGET in the
@@ -14,7 +15,7 @@ export async function preboot(): Promise<void> {
   const fetcher = ((input, init) => fetch(input, init as RequestInit)) as FetchLike;
   try {
     if (parseMoveHash(location.hash)) {
-      await runInbound({ server: onlineServerUrl(), storage: localStorage, location, history, fetch: fetcher });
+      await runInbound({ trusted: cameFromOldSite(document.referrer, location.origin), confirm: askToImport, server: onlineServerUrl(), storage: localStorage, location, history, fetch: fetcher });
       return;
     }
     const target = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_MOVE_TARGET;

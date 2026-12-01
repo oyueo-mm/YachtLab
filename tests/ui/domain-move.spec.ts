@@ -31,7 +31,7 @@ test("새 출처가 #move= 데이터를 앱 시작 전에 받아 저장하고 �
   const { id, key } = await park({ "yachtlab.guest.v1": GUEST, "yachtlab.records.v1": '[{"id":"d_1"}]', "yachtlab.session.v1": "s1.u_evil.evil", "yachtlab.admin.v1": "x" });
   const ctx = await fresh(browser);
   const page = await ctx.newPage();
-  await page.goto(open(id, key));
+  await page.goto(open(id, key), { referer: OLD + "/YachtLab/" });
   await expect(page.locator("#root")).not.toBeEmpty();
   await expect.poll(() => page.evaluate(() => localStorage.getItem("yachtlab.moved.v1"))).not.toBeNull();
   const stored = await page.evaluate(() => ({ guest: localStorage.getItem("yachtlab.guest.v1"), records: localStorage.getItem("yachtlab.records.v1"), session: localStorage.getItem("yachtlab.session.v1"), admin: localStorage.getItem("yachtlab.admin.v1"), url: location.href }));
@@ -43,7 +43,7 @@ test("새 출처가 #move= 데이터를 앱 시작 전에 받아 저장하고 �
   expect(stored.url).toContain("#online"); // the page the old origin was on
   // a second click on the same link finds nothing and changes nothing
   const other = await (await fresh(browser)).newPage();
-  await other.goto(open(id, key));
+  await other.goto(open(id, key), { referer: OLD + "/YachtLab/" });
   await expect(other.locator("#root")).not.toBeEmpty();
   expect(await other.evaluate(() => localStorage.getItem("yachtlab.records.v1"))).toBeNull();
   await ctx.close();
@@ -56,7 +56,7 @@ test("이미 데이터가 있는 새 출처는 덮어쓰지 않고 이사 전 �
     if (!localStorage.getItem("yachtlab.settings.v1")) localStorage.setItem("yachtlab.settings.v1", '{"from":"new"}');
   });
   const page = await ctx.newPage();
-  await page.goto(open(id, key));
+  await page.goto(open(id, key), { referer: OLD + "/YachtLab/" });
   await expect.poll(() => page.evaluate(() => localStorage.getItem("yachtlab.moved.v1"))).not.toBeNull();
   expect(await page.evaluate(() => localStorage.getItem("yachtlab.settings.v1"))).toBe('{"from":"new"}');
   expect(await page.evaluate(() => localStorage.getItem("yachtlab.records.v1"))).toBe("[1]");
@@ -68,9 +68,31 @@ test("키가 틀리거나 없는 링크여도 앱은 정상적으로 시작한�
   const { id } = await park({ "yachtlab.records.v1": "[1]" });
   const ctx = await fresh(browser);
   const page = await ctx.newPage();
-  await page.goto(open(id, "z".repeat(43)));
+  await page.goto(open(id, "z".repeat(43)), { referer: OLD + "/YachtLab/" });
   await expect(page.locator("#root")).not.toBeEmpty();
   expect(await page.evaluate(() => localStorage.getItem("yachtlab.records.v1"))).toBeNull();
   expect(page.url()).not.toContain("move=");
   await ctx.close();
+});
+
+test("B1: 옛 주소에서 온 것이 아닌 링크는 묻고, 건너뛰면 아무것도 쓰지 않고, 가져오기를 눌러야 적용된다", async ({ browser }) => {
+  const forged = await park({ "yachtlab.guest.v1": GUEST });
+  const ctx = await fresh(browser);
+  const page = await ctx.newPage();
+  await page.goto(open(forged.id, forged.key)); // no referrer: someone sent this link
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "건너뛰기" }).click();
+  await expect(page.locator("#root")).not.toBeEmpty();
+  expect(await page.evaluate(() => localStorage.getItem("yachtlab.guest.v1"))).not.toBe(GUEST); // not the link's key
+  expect(await page.evaluate(() => localStorage.getItem("yachtlab.moved.v1"))).toBeNull();
+  await ctx.close();
+
+  const again = await park({ "yachtlab.guest.v1": GUEST });
+  const ctx2 = await fresh(browser);
+  const page2 = await ctx2.newPage();
+  await page2.goto(open(again.id, again.key));
+  await page2.getByRole("dialog").getByRole("button", { name: "가져오기" }).click();
+  await expect.poll(() => page2.evaluate(() => localStorage.getItem("yachtlab.guest.v1"))).toBe(GUEST);
+  await ctx2.close();
 });
