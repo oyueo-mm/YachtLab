@@ -1302,35 +1302,49 @@ class Forest extends Base {
 
 class Volcano extends Base {
   /**
-   * FX-2 §5.2 volcano. Lv.1 (CSS only): basalt, faintly glowing cracks, slow heat, a few embers.
-   * Lv.2: lava flows in the veins, embers and ash rise, and the dice stir it — a roll and every collision
-   *       heat the veins near them (dynamic heat), with a local glow, embers and ash (no cracks).
-   * Lv.3: collisions crack the crust; the crack light spreads out from the hit point along the cracks,
-   *       flashes white-hot and cools to dark rock. Big moments are eruptions of their own kind
-   *       (straight = a lava river, full = two flows meeting, bonus = a rising column, yacht = an eruption,
-   *       win = several eruptions and falling ash). Kept under the dice; pips stay on dark rock.
+   * VOLCANO-FX-2. The effects add up, and every level keeps the Lv.1 floor (pitted basalt + the baked crack
+   * network, both in CSS):
+   * Lv.1: basalt, glowing cracks that breathe, a few embers (CSS only, no canvas).
+   * Lv.2: lava flows through those same cracks (a CSS mask sweeping over the crack grain), embers and ash rise,
+   *       and the dice stir it: a roll lights the cracks up, every collision lights the cracks near it
+   *       (dynamic heat: the baked crack tile is drawn under the heat, so only real cracks glow).
+   * Lv.3: collisions also open new cracks that spread out from the hit, flash white-hot and cool to dark rock;
+   *       big moments are eruptions of their own kind (straight = a lava river, full = two flows meeting,
+   *       bonus = a rising column, yacht = an eruption, win = several eruptions and falling ash).
+   * Kept under the dice; pips stay on dark rock.
    */
   lv2Hits = true;
   level = 2;
-  private veins: number[][] = [];
   private sparks: number[][] = [];
   /** ash flakes: x, y, vx, vy, age, life, size */
   private ash: number[][] = [];
-  /** per-vein heat 0 … 1 added by the dice, decaying back to the resting glow */
-  private heat: number[] = [];
   private stir = 0;
-  protected build() {
-    const r = rng(37);
-    this.veins = Array.from({ length: 6 }, () => jagged(r, r() * this.w, r() * this.h, r() * 6.28, 80 + r() * 90, 10, 0.9));
-    this.heat = this.veins.map(() => 0);
+  private flowIn = 0.6;
+  /** the baked crack tile (same bitmap as the CSS floor) and an offscreen layer that is masked by it */
+  private tile: HTMLImageElement | null = null;
+  private lit: HTMLCanvasElement | null = null;
+  private litG: CanvasRenderingContext2D | null = null;
+  private tileWait = 0;
+  private loadTile() {
+    if (this.tile || typeof document === "undefined" || this.tileWait-- > 0) return;
+    this.tileWait = 90; // the grain is baked in idle time after start-up: look again in a moment
+    const m = /url\(["']?([^"')]+)["']?\)/.exec(getComputedStyle(document.documentElement).getPropertyValue("--grain-lava-crack"));
+    if (!m) return;
+    const img = new Image();
+    img.onload = () => (this.tile = img);
+    img.src = m[1];
   }
-  private nearVeins(x: number, y: number, s: number) {
-    const reach = 60 + 60 * s;
-    this.veins.forEach((pts, i) => {
-      let best = Infinity;
-      for (let j = 0; j < pts.length; j += 2) best = Math.min(best, Math.hypot(pts[j] - x, pts[j + 1] - y));
-      if (best < reach) this.heat[i] = Math.min(1, this.heat[i] + s * (1 - best / reach));
-    });
+  private heatLayer(): CanvasRenderingContext2D | null {
+    if (!this.tile) return null;
+    if (!this.lit) {
+      this.lit = document.createElement("canvas");
+      this.litG = this.lit.getContext("2d");
+    }
+    // half resolution: the glow is soft anyway and the mask pass is the costly part on a phone
+    const lw = Math.max(1, Math.round(this.w / 2)), lh = Math.max(1, Math.round(this.h / 2));
+    if (this.lit.width !== lw || this.lit.height !== lh) (this.lit.width = lw), (this.lit.height = lh);
+    this.litG!.setTransform(0.5, 0, 0, 0.5, 0, 0);
+    return this.litG;
   }
   private ember(x: number, y: number, s: number, n: number) {
     for (let i = 0; i < Math.round(n * this.budget); i++) {
@@ -1343,9 +1357,8 @@ class Volcano extends Base {
     if (this.ash.length > 60) this.ash.splice(0, this.ash.length - 60);
   }
   roll() {
-    // a throw stirs the whole bed: every vein warms a little
+    // a throw stirs the whole bed: every crack warms up
     this.stir = 1;
-    this.heat = this.heat.map((v) => Math.min(1, v + 0.25));
   }
   ambient(g: CanvasRenderingContext2D, t: number, dt: number) {
     const { w, h } = this;
@@ -1353,22 +1366,6 @@ class Volcano extends Base {
     g.globalCompositeOperation = "lighter";
     g.lineJoin = "round";
     this.stir = Math.max(0, this.stir - dt * 0.8);
-    this.heat = this.heat.map((v) => Math.max(0, v - dt * 0.35));
-    // lava flowing in the cracks: a moving dash pattern over a dim glow, breathing; hot veins run faster and brighter
-    this.veins.forEach((pts, i) => {
-      const hot = this.heat[i];
-      g.strokeStyle = "#ff6a1a";
-      g.globalAlpha = 0.12 + 0.06 * Math.sin(t * 0.9 + i) + 0.3 * hot;
-      g.lineWidth = 4 + 3 * hot;
-      strokePts(g, pts);
-      g.strokeStyle = hot > 0.5 ? "#ffe2a8" : "#ffb067";
-      g.globalAlpha = 0.45 + 0.4 * hot;
-      g.lineWidth = 1.4 + hot;
-      g.setLineDash([6, 14]);
-      g.lineDashOffset = -t * (18 + 30 * hot) - i * 7;
-      strokePts(g, pts);
-      g.setLineDash([]);
-    });
     soft(g, w / 2, h * 1.05, h * 0.5, "#ff6a1a", 0.08 + 0.04 * Math.sin(t * 0.6) + 0.08 * this.stir, w * 0.6);
     // rising embers and ash from the bottom edge
     if (this.r() < (0.06 + 0.1 * this.stir) * this.budget) this.sparks.push([this.r() * w, h + 2, (this.r() - 0.5) * 20, -30 - 20 * this.r(), 0, 2]);
@@ -1380,12 +1377,49 @@ class Volcano extends Base {
       p[1] += p[3] * dt;
       soft(g, p[0], p[1], 3, "#ffb067", 0.9 * (1 - p[4] / p[5]));
     }
-    // local heat glows where the dice hit (Lv.2 and Lv.3)
+    // lava on the move: now and then a hot bead is born at the top and runs down through the cracks (idle flow)
+    this.flowIn -= dt;
+    if (this.flowIn <= 0) {
+      this.flowIn = (1.1 + this.r() * 1.2) / Math.max(0.4, this.budget);
+      this.add("heat", this.r() * w, this.r() * h * 0.4, 1.8, 0.45);
+      this.things[this.things.length - 1].data = [[0, 24 + 30 * this.r()]]; // drift speed down the board
+    }
+    // dynamic heat (Lv.2 and Lv.3): the cracks near a hit (and every crack after a throw) light up through the baked
+    // crack tile; without the tile (not baked yet) it is a plain glow
+    this.loadTile();
+    const lg = this.heatLayer();
+    let lit = false;
+    if (lg) {
+      lg.globalCompositeOperation = "source-over";
+      lg.clearRect(0, 0, w, h);
+      lg.globalCompositeOperation = "lighter";
+      if (this.stir > 0.02) {
+        lg.globalAlpha = 0.35 * this.stir;
+        lg.fillStyle = "#ff8a3c";
+        lg.fillRect(0, 0, w, h);
+        lit = true;
+      }
+    }
     this.each((d, age, k) => {
       if (d.k !== "heat") return;
       const f = 1 - k;
-      soft(g, d.x, d.y, (22 + 30 * d.s) * (0.7 + 0.3 * f), k < 0.15 ? "#ffe2a8" : "#ff6a1a", 0.5 * f * d.s);
+      if (d.data) d.y += d.data[0][1] * dt;
+      const r = (22 + 30 * d.s) * (0.7 + 0.3 * f);
+      soft(g, d.x, d.y, r, k < 0.15 ? "#ffe2a8" : "#ff6a1a", (d.data ? 0.5 * Math.sin(Math.PI * k) : 0.3 * f) * d.s);
+      if (lg && !d.data) { // idle beads only glow on the main canvas: the crack mask is for reactions
+        lg.globalAlpha = Math.min(0.8, f * d.s);
+        lg.drawImage(glowSprite(k < 0.2 ? "#ffe9c0" : k < 0.55 ? "#ffa04a" : "#ff6a1a"), d.x - r * 2.2, d.y - r * 2.2, r * 4.4, r * 4.4);
+        lit = true;
+      }
     });
+    if (lg && lit) {
+      lg.globalCompositeOperation = "destination-in";
+      lg.globalAlpha = 1;
+      lg.fillStyle = lg.createPattern(this.tile!, "repeat")!;
+      lg.fillRect(0, 0, w, h);
+      g.globalAlpha = 1;
+      g.drawImage(this.lit!, 0, 0, w, h);
+    }
     g.globalCompositeOperation = "source-over";
     this.ash = this.ash.filter((p) => (p[4] += dt) < p[5]);
     g.fillStyle = "#8a7d74";
@@ -1425,8 +1459,7 @@ class Volcano extends Base {
     g.restore();
   }
   protected react(x: number, y: number, s: number, kind: HitKind = "impact") {
-    // Lv.2: the dice stir the lava — the veins near the hit heat up, a glow, embers, a little ash (no cracks)
-    this.nearVeins(x, y, s);
+    // Lv.2: the dice stir the lava — the cracks near the hit light up, a glow, embers, a little ash (no cracks)
     if (kind === "land" || s > 0.35) this.add("heat", x, y, 0.9 + 0.4 * s, Math.min(1, s));
     this.ember(x, y, s, this.level >= 3 ? 4 + 8 * s : 2 + 4 * s);
     if (s > 0.5) this.puff(x, y, 2);
@@ -1447,11 +1480,10 @@ class Volcano extends Base {
     this.add("heat", x, y, 1.6, 1);
     for (let i = 0; i < Math.round((14 + 10 * s) * this.budget); i++) this.sparks.push([x + (this.r() - 0.5) * 10, y, (this.r() - 0.5) * 60, -(140 + 160 * this.r()) * up, 0, 0.7 + 0.5 * this.r()]);
     this.puff(x, y, 6);
-    this.nearVeins(x, y, 1.2);
   }
   /** A flow along a path of points: heat beads following one after another. */
   private flow(pts: number[], s: number, delay = 0) {
-    for (let i = 0; i < pts.length; i += 2) setTimeout(() => (this.add("heat", pts[i], pts[i + 1], 1.2, s), this.nearVeins(pts[i], pts[i + 1], s * 0.6)), delay + i * 35);
+    for (let i = 0; i < pts.length; i += 2) setTimeout(() => this.add("heat", pts[i], pts[i + 1], 1.2, s), delay + i * 35);
   }
   big(kind: "straight" | "full" | "small" | "bonus" | "yacht" | "win") {
     const { w, h } = this;
@@ -1475,18 +1507,19 @@ class Volcano extends Base {
     } else if (kind === "yacht") {
       // the eruption: a big vent in the centre, cracks running to every vein
       this.erupt(w * 0.5, h * 0.55, 1.3);
-      this.heat = this.heat.map(() => 1);
+      this.stir = 1;
     } else {
       // win: several vents one after another, then ash falls across the board
       [[0.22, 0.45], [0.78, 0.4], [0.5, 0.62]].forEach(([fx, fy], i) => setTimeout(() => this.erupt(w * fx, h * fy, 1.1), i * 260));
       setTimeout(() => {
         for (let i = 0; i < Math.round(30 * this.budget); i++) this.ash.push([this.r() * w, -4 - this.r() * 20, (this.r() - 0.5) * 10, 14 + 12 * this.r(), 0, 2.4 + this.r(), 1 + this.r() * 2]);
       }, 700);
-      this.heat = this.heat.map(() => 1);
+      this.stir = 1;
     }
   }
   busy() {
-    return super.busy() || this.sparks.length > 8 || this.ash.length > 12;
+    // the idle lava beads (they carry drift data) are ambient, not a reaction: they do not raise the frame rate
+    return this.things.some((t) => !(t.k === "heat" && t.data)) || this.sparks.length > 8 || this.ash.length > 12;
   }
 }
 
