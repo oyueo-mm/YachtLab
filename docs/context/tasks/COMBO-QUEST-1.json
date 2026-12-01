@@ -1,0 +1,28 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "COMBO-QUEST-1",
+  "goal": "COMBO-FX-2(기록된 칸도 새 굴림이 족보를 만족하면 연출) + RESULT-QUEST-1(결과 팝업에 이번 경기 퀘스트 이전→현재·증가량·완료 표시)",
+  "cycle": "NEXT-3",
+  "track": "FX-2",
+  "status": "in_progress",
+  "thread": "Show combo effects and quest progress",
+  "branch": "claude/project-thread-ukx1d8",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현·단위 시험 통과, UI 시험 실행 중",
+  "tests": [
+    { "name": "tests/combo-moments.test.ts, tests/match-result-a3.test.ts", "result": "pass" },
+    { "name": "Playwright fx2-combos / a3-match-result / match-rewards", "result": "not_run" },
+    { "name": "실기기", "result": "not_run" }
+  ],
+  "depends_on": [],
+  "remaining": ["업적 진행도(미달성)는 서버 receipt에 없음: Worker receipt 확장(수동 승인 배포 대상)이 필요해 별도 후속"],
+  "decisions": [
+    { "what": "comboOf가 점수판을 보지 않는다(기록된 칸이어도 실제 주사위가 조합을 만족하면 연출). 같은 턴 같은 서명 반복 방지와 굴림당 1회 재생은 유지", "why": "OWNER COMBO-FX-2. 점수·보상·퀘스트 판정은 엔진/서버 소관이라 변경 없음", "ref": "src/yacht-moment.tsx" },
+    { "what": "결과 팝업 퀘스트는 서버 receipt(이전→현재, +증가, 완료)만 표시. 진행되지 않은 퀘스트는 receipt에 없어 생략. 지급은 조회만(중복 지급 불가)", "why": "서버 확정값 사용, Worker 변경 없음(자동 배포 가능)", "ref": "src/match-result/MatchResultPanel.tsx" }
+  ],
+  "approvals": [],
+  "next_steps": ["PR → CI → 독립 검증(risk medium 이상) → 병합"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-12-01T07:46:20Z"
+}

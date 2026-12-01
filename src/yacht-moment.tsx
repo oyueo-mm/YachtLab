@@ -8,7 +8,7 @@ import { isDiceBusy } from "./dice-motion";
 import { useDiceBusy } from "./useDiceBusy";
 import type { FxEventType } from "./fx-bus";
 import type { Sfx } from "./sound";
-import type { Card, Category } from "./engine";
+import type { Card } from "./engine";
 
 /** Five dice showing the same face after at least one roll (presentation only; nothing is scored). */
 export const isYachtDice = (dice: readonly { value: number }[], rolls: number) => rolls > 0 && dice.length === 5 && dice.every((d) => d.value === dice[0].value);
@@ -65,14 +65,13 @@ export type Combo =
   | { kind: "full"; sig: string; triple: number; pair: number };
 
 /**
- * The combo to show for these dice: the strongest one the dice make whose category is still open on the
- * owner's sheet (a recorded category never fires; with no sheet everything counts as open). A large straight
- * is also a small one, and the large wins; with the large recorded, the small is shown if it is open.
+ * The combo to show for these dice: the strongest one the dice actually make (COMBO-FX-2). The owner's
+ * sheet no longer matters: a combo whose row is already recorded is still celebrated when a new throw makes
+ * it (scoring, rewards and quests are untouched). A large straight is also a small one, and the large wins.
+ * `card` is kept for callers and ignored.
  */
-export function comboOf(dice: readonly { value: number }[], rolls: number, card?: Card | null): Combo | null {
-  const open = (c: Category) => !card || card[c] === undefined;
+export function comboOf(dice: readonly { value: number }[], rolls: number, _card?: Card | null): Combo | null {
   for (const kind of COMBO_ORDER) {
-    if (!open(kind)) continue;
     if (kind === "yacht" && isYachtDice(dice, rolls)) return { kind, sig: `yacht:${dice[0].value}`, value: dice[0].value };
     if (kind === "large") {
       const values = largeStraightOf(dice, rolls);
