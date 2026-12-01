@@ -8,9 +8,10 @@
   "thread": "Revive daily Yacht and solo records",
   "branch": "claude/project-thread-waozk5",
   "prs": [
-    337
+    337,
+    343
   ],
-  "last_success_step": "UI PR #343 생성·검증 대기. 관찰 지표(카운터·관리자 통계) 로컬 구현, #343 병합 뒤 별도 PR",
+  "last_success_step": "#337 지급 병합, UI는 #343 변경이 main에 반영(bcf2083, 병합 시점엔 high 검증 전, 12-01 12:28Z 사후 검증 통과) → 관찰 지표 PR",
   "tests": [
     {
       "name": "node scripts/economy/daily-reward-sim.mjs",
@@ -84,6 +85,6 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-01T10:10:48Z",
+  "updated_at": "2026-12-01T12:30:34Z",
   "head": "0868653803c4a7e122133de72752ee244db4f08b"
 }
