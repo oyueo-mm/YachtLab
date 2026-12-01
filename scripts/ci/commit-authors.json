@@ -3,7 +3,8 @@
   "emails": [
     "noreply@anthropic.com",
     "noreply@github.com",
-    "41898282+github-actions[bot]@users.noreply.github.com"
+    "41898282+github-actions[bot]@users.noreply.github.com",
+    "49699333+dependabot[bot]@users.noreply.github.com"
   ],
   "emailSha256": [
     "82929b631688428b438ed11740ab72f9170cedccf7e9672857a775aea8759971"

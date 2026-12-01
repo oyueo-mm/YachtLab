@@ -1,3 +1,4 @@
+import { localeTag } from "../i18n/locale";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useBgmScene } from "../audio/useBgm";
 import { ArrowLeft } from "lucide-react";
@@ -170,7 +171,7 @@ function MatchAnalysis({ match, position }: { match: ReviewMatch; position: { cu
         </details>
         {previous.length >= 5 && <details>
           <summary>이 기기의 같은 대진 평균 가치 손실</summary>
-          <ol>{previous.map((entry) => <li key={entry.key}>{new Date(entry.at).toLocaleDateString("ko-KR")} · {entry.meanLoss[focus] === null ? "기록 없음" : fmt(entry.meanLoss[focus]!) + unit}</li>)}</ol>
+          <ol>{previous.map((entry) => <li key={entry.key}>{new Date(entry.at).toLocaleDateString(localeTag())} · {entry.meanLoss[focus] === null ? "기록 없음" : fmt(entry.meanLoss[focus]!) + unit}</li>)}</ol>
         </details>}
         {values && <details className="review-model">
           <summary>기술 정보 · 분석 엔진</summary>
