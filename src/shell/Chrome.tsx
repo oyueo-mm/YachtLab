@@ -376,7 +376,7 @@ export function TopBar({ route, server, profile, navigate, openSettings }: {
       <div className="shell-top-left">
         <Sidebar route={route} navigate={navigate} profile={profile} server={server} />
         <button type="button" className="wordmark" aria-label="홈으로" onClick={() => route !== "home" && navigate("home")}>
-          <img src={`${import.meta.env.BASE_URL}icons/online-yacht.svg`} width="32" height="32" alt="" />
+          <img src={`${import.meta.env.BASE_URL}icons/yachtdicelab.svg`} width="32" height="32" alt="" />
           <span>Yacht<b>Dice</b>Lab</span>
         </button>
       </div>

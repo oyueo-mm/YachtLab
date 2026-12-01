@@ -45,7 +45,7 @@ const offlineFiles = (): Plugin => ({
         if (/^assets\/(?:index|worker|stage|table|physics-worker)-.*\.(?:js|css)$/.test(file)) include(file, assets);
         if (/^assets\/(?:(?:product-worker|review-worker|ReviewPage|EconomyPages)-.*\.(?:js|css)|pmf-.*\.wasm)$/.test(file)) include(file, optional);
       }
-      for (const file of [`ai/${dpManifest.asset}`, "icons/online-yacht.svg", "icons/online-yacht-wordmark.svg",
+      for (const file of [`ai/${dpManifest.asset}`, "icons/yachtdicelab.svg", "icons/yachtdicelab-wordmark.svg",
         "icons/santa-penguin.svg", "icons/rudolph.svg", "icons/harbor-snowman.svg", "guide/index.html"]) include(file, assets);
       for (const file of assets) optional.delete(file);
       const source = readFileSync(new URL("./src/pwa-worker.js", import.meta.url), "utf8");

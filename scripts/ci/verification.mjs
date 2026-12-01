@@ -52,7 +52,7 @@ export function changeFingerprint(files) {
         .filter((l) => l.slice(1).trim() !== "" && !/^"updated_at"\s*:/.test(l.slice(1).trim()))
         .sort();
     }
-    out.set(f.filename, `${f.status ?? ""}\n${lines.join("\n")}`);
+    out.set(f.filename, `${f.status ?? ""}|${f.previous_filename ?? ""}\n${lines.join("\n")}`); // a rename is part of the change
   }
   return out;
 }
