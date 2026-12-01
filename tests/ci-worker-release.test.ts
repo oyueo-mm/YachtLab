@@ -336,7 +336,7 @@ describe("policy gate (D-143)", () => {
       ["catalog", "src/economy/live/config.ts", "  rare: { coins: 700, gems: 45 },", "  rare: { coins: 650, gems: 45 },"],
       ["rewards", "src/economy/live/rewards.ts", "if (input.score >= 200) add(\"t200\");", "if (input.score >= 180) add(\"t200\");"], // (also a guarded file)
       ["grants", "worker/src/grants.ts", "attendance: { coins: 200, gems: 10, items: 0 },", "attendance: { coins: 300, gems: 10, items: 0 },"],
-      ["daily", "src/daily/contract.ts", "export const DAILY_REWARDS_APPROVED = false;", "export const DAILY_REWARDS_APPROVED = true;"],
+      ["daily", "src/daily/contract.ts", "export const DAILY_CHALLENGE_REWARD = 10;", "export const DAILY_CHALLENGE_REWARD = 11;"],
       // D-219: prices are their own (recorded, not gated) group; pricing rules are probed over their whole input domain
       ["catalog", "src/economy/live/catalog.ts", "if (i.retired || i.tier === \"special\" || i.tier === \"basic\") return null;", "if (i.retired || i.tier === \"special\" || i.tier === \"basic\") return null;\n  if (i.category === \"board\" && currency === \"gems\") return 1;"],
       ["catalog", "src/economy/live/catalog.ts", "const amount = UPGRADE_COINS[i.tier][level - 1];", "const amount = UPGRADE_COINS[i.tier][level - 1] / 10;"],

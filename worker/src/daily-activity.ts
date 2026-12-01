@@ -14,7 +14,7 @@ import type { DailyActivity } from "../../src/daily/contract";
  *    submitted only after both the board and this sink accepted it (C5 also counts one active day per day)
  *  - while C5 is not merged the sink is absent and this is a no-op
  */
-export type DailyContentSink = { dailyContentDone(activity: { kind: string; at: number }): Promise<unknown> | unknown };
+export type DailyContentSink = { dailyContentDone(activity: { kind: string; at: number; date?: string }): Promise<unknown> | unknown };
 export type CompletedAttempt = { mode: "official" | "practice"; status: string; finishedAt: number | null };
 
 export function activityFor(a: CompletedAttempt, userId: string, date: string, rules: string, score: number, ranked: boolean): Extract<DailyActivity, { kind: "daily.official.completed" }> | null {
@@ -26,6 +26,6 @@ export function activityFor(a: CompletedAttempt, userId: string, date: string, r
 export async function reportCompletion(sink: Partial<DailyContentSink> | null | undefined, activity: DailyActivity | null): Promise<"sent" | "skipped"> {
   if (!activity || activity.kind !== "daily.official.completed") return "skipped";
   if (!sink || typeof sink.dailyContentDone !== "function") return "skipped";
-  await sink.dailyContentDone({ kind: activity.kind, at: activity.at });
+  await sink.dailyContentDone({ kind: activity.kind, at: activity.at, date: activity.date });
   return "sent";
 }

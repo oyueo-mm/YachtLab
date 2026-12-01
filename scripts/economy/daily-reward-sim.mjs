@@ -35,10 +35,22 @@ for (const p of j.personas) {
   }
   rows.push(out);
 }
+/* ---- 오늘의 도전: 공식 완료 코인(A: 10/0/0) 대 3회 모두 보상(B: 10/5/5). 참여율은 가정: 공식 완료 = PART 비율, 추가1 = 공식 후 50%, 추가2 = 추가1 후 60%. */
+const CHALLENGE = { A: [10, 0, 0], B: [10, 5, 5] };
+const P_EXTRA1 = 0.5, P_EXTRA2 = 0.6, MIN_PER_GAME = 6;
+const challenge = { assumptions: { P_EXTRA1, P_EXTRA2, minutesPerGame: MIN_PER_GAME }, maxPerDay: Object.fromEntries(Object.entries(CHALLENGE).map(([k, v]) => [k, v.reduce((a, b) => a + b, 0)])), coinsPerHour: {}, personas: {}, weightedLift: {} };
+for (const [k, [a, b, c]] of Object.entries(CHALLENGE)) {
+  const perDay = a + b * P_EXTRA1 + c * P_EXTRA1 * P_EXTRA2; // per day the player does the official challenge
+  const games = 1 + P_EXTRA1 + P_EXTRA1 * P_EXTRA2;
+  challenge.coinsPerHour[k] = { officialOnly: +((a / MIN_PER_GAME) * 60).toFixed(0), extraGame: b ? +((b / MIN_PER_GAME) * 60).toFixed(0) : 0, average: +((perDay / (games * MIN_PER_GAME)) * 60).toFixed(0) };
+  challenge.personas[k] = {};
+  for (const r of rows) challenge.personas[k][r.id] = Object.fromEntries(PART.map((sh) => [sh, +((perDay * sh * r.activeDaysPerYear) / r.baseCoinsYear).toFixed(3)]));
+  challenge.weightedLift[k] = Object.fromEntries(PART.map((sh) => [sh, +(rows.reduce((acc, r) => acc + r.weight * challenge.personas[k][r.id][sh], 0) / (rows.reduce((x, r) => x + r.weight, 0) || 1)).toFixed(3)]));
+}
 const wsum = rows.reduce((a, r) => a + r.weight, 0) || 1;
 const weighted = {};
 for (const k of Object.keys(CAND)) weighted[k] = Object.fromEntries(PART.map((s) => [s, +(rows.reduce((a, r) => a + r.weight * r.lift[k].byParticipation[s], 0) / wsum).toFixed(3)]));
 const ceilings = Object.fromEntries(Object.entries(CAND).map(([k, [a, b, c, d]]) => [k, { maxPerDay: a + b + c + d, per1000PlayersAtAllClear: (a + b + c + d) * 1000 }]));
-writeFileSync(OUT, JSON.stringify({ generatedBy: "scripts/economy/daily-reward-sim.mjs", assumptions: { TIER_CLEAR, PART, CAND }, ceilings, weightedLiftByParticipation: weighted, personas: rows }, null, 1) + "\n");
-console.log(JSON.stringify({ ceilings, weighted }, null, 1));
+writeFileSync(OUT, JSON.stringify({ generatedBy: "scripts/economy/daily-reward-sim.mjs", assumptions: { TIER_CLEAR, PART, CAND }, ceilings, weightedLiftByParticipation: weighted, challenge, personas: rows }, null, 1) + "\n");
+console.log(JSON.stringify({ ceilings, weighted, challenge: { maxPerDay: challenge.maxPerDay, coinsPerHour: challenge.coinsPerHour, weightedLift: challenge.weightedLift } }, null, 1));
 for (const r of rows) console.log(r.id.padEnd(8), "base/active day", String(r.baseCoinsPerActiveDay).padStart(6), "OWNER lift@60%:", r.lift["R-OWNER"].byParticipation[0.6], " MID:", r.lift["R-MID"].byParticipation[0.6], " LOW:", r.lift["R-LOW"].byParticipation[0.6]);

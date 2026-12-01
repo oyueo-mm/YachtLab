@@ -27,8 +27,17 @@ export interface DailyRewardHook {
   proposals(activity: DailyActivity): DailyGrantProposal[];
 }
 export const NO_DAILY_REWARDS: DailyRewardHook = { proposals: () => [] };
-/** Flipped only together with an approved 07 contract (docs/context/DAILY-LIVE-1.md §6). */
-export const DAILY_REWARDS_APPROVED = false;
+/**
+ * DAILY-REWARD-1 (OWNER 2026-12-01T08:20Z delegated the amounts to the simulation optimum; docs/economy/DAILY-REWARD-1-RESEARCH.md):
+ * coins for the FIRST correct answer of each daily puzzle level (once per account, date and level, graded by the server),
+ * a bonus when all three are first-correct, and a flat coin for a finished official challenge (score does not matter, D-141).
+ * Paid only through C5 `RewardGrants` (source `daily-content`), only while ECONOMY and RETENTION are on. Re-run puzzles
+ * (`rerun:` ids, answers already shown on an earlier day), past days and practice never pay. Ads / extra attempts pay nothing.
+ */
+export const DAILY_REWARDS_APPROVED = true;
+export const DAILY_PUZZLE_REWARDS = { intro: 10, normal: 20, advanced: 35, allClear: 30 } as const;
+export const DAILY_CHALLENGE_REWARD = 10;
+export const DAILY_REWARD_POLICY = "DAILY-REWARD-1@1";
 
 export type DailyAdminReport = {
   date: string;

@@ -111,7 +111,7 @@ describe("ADMIN-1 AdminExtensionRoute 계약", () => {
 describe("C5 dailyContentDone 연동점", () => {
   it("공식 완료만 활동, 연습·시작·퍼즐은 아님, 코인 지급은 비활성", async () => {
     expect([...ACTIVITY_KINDS]).toEqual(["daily.official.completed"]);
-    expect(DAILY_REWARDS_APPROVED).toBe(false);
+    expect(DAILY_REWARDS_APPROVED).toBe(true); // DAILY-REWARD-1: coins only for puzzle first-correct and a finished official challenge
     const kinds: DailyActivity[] = [
       { kind: "daily.official.started", userId: "u", date: DATE, rules: DAILY_RULES, at: 1 },
       { kind: "daily.official.completed", userId: "u", date: DATE, rules: DAILY_RULES, score: 1, ranked: true, at: 1 },
@@ -126,7 +126,7 @@ describe("C5 dailyContentDone 연동점", () => {
     expect(await reportCompletion(sink, kinds[2])).toBe("skipped");
     expect(await reportCompletion(sink, kinds[0])).toBe("skipped");
     expect(await reportCompletion(sink, kinds[1])).toBe("sent");
-    expect(calls).toEqual([{ kind: "daily.official.completed", at: 1 }]); // no score, no ids: only what C5 needs
+    expect(calls).toEqual([{ kind: "daily.official.completed", at: 1, date: DATE }]); // no score, no ids: only what C5 needs
     expect(await reportCompletion({}, kinds[1])).toBe("skipped"); // C5 not merged yet: no-op
   });
 

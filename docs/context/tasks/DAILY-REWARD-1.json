@@ -7,49 +7,75 @@
   "status": "in_progress",
   "thread": "Revive daily Yacht and solo records",
   "branch": "claude/project-thread-waozk5",
-  "prs": [],
-  "last_success_step": "보상 시뮬레이션·추천안 문서 작성(docs/economy/DAILY-REWARD-1-RESEARCH.md)",
+  "prs": [
+    337
+  ],
+  "last_success_step": "서버·경제 구현(퍼즐 첫 정답 지급, 공식 도전 10코인) + 정책 승인 기록 proposed + 시험",
   "tests": [
     {
       "name": "node scripts/economy/daily-reward-sim.mjs",
       "result": "pass",
       "note": "클리어율·참여율은 가정값"
+    },
+    {
+      "name": "vitest tests/daily-reward-worker.test.ts (wrangler dev)",
+      "result": "pass"
+    },
+    {
+      "name": "vitest int1-admin-grants·daily-integration·ci-worker-release·reward-grants·retention·daily-worker",
+      "result": "pass"
     }
   ],
   "decisions": [
     {
-      "what": "보상 수치 추천 10/20/35 + 올클리어 30 (OWNER 후보 15/30/50/50 대비 발행 +18% 대 +27%)",
-      "why": "가벼운 이용자 발행 +39~42% 과다, C5-CORE와 합산 시 +43%",
+      "what": "퍼즐 보상 10/20/35 + 전체 30 (OWNER 채택 12-01T08:21Z)",
+      "why": "OWNER 메시지 cmsg_012b5mPN1bhJJ1JNbsYDmRxeLD2BVpHmNAxJ8oBLeoTGYG",
+      "ref": "DAILY-REWARD-1"
+    },
+    {
+      "what": "재실행(rerun:) 퍼즐·지난 날·연습은 보상 0",
+      "why": "정답이 이미 공개된 문제의 재제출 보상 방지(OWNER 요구)",
       "ref": "DAILY-REWARD-1"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "총괄 승인(수치) → 정책 승인 기록 PR",
-    "UI PR",
-    "서버·경제 PR(고위험, 수동 Worker 승인)",
-    "독립 검증",
-    "PR #333 FEEDBACK-1 공통 연출 모듈 병합 대기"
+    "오늘의 도전 10/5/5(B) OWNER 결정 후 구현",
+    "UI PR(결과 화면·메인 현황·연출, #333 재사용)",
+    "관찰 지표 연결",
+    "수동 Worker 승인(총괄 묶음)",
+    "독립 검증"
   ],
   "approvals": [
     {
-      "item": "보상 수치·정책 승인 기록",
-      "state": "pending",
-      "ref": "총괄 경유"
+      "item": "퍼즐 보상 수치",
+      "state": "approved",
+      "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeLD2BVpHmNAxJ8oBLeoTGYG"
     },
     {
-      "item": "광고 추가 도전 활성화(광고·수익화 승인 전까지 비활성, 지금은 코드 없음)",
+      "item": "수동 Worker 배포(grants·daily 지급 파일 변경)",
+      "state": "pending",
+      "ref": "총괄이 묶어 요청"
+    },
+    {
+      "item": "오늘의 도전 10/5/5",
+      "state": "pending",
+      "ref": "시뮬레이션 요약 후 OWNER"
+    },
+    {
+      "item": "광고 추가 도전 활성화",
       "state": "not_needed",
-      "ref": "광고 서비스·수익화 승인 전 비활성"
+      "ref": "광고 코드 없음(수익화 승인 전)"
     }
   ],
   "next_steps": [
-    "추천안 승인 대기하며 UI PR 선행 구현"
+    "PR 위험도 high: 독립 검증 요청",
+    "UI PR"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-01T08:19:38Z",
-  "head": "e139776053fc8caddeffc1d6a0aa85f0ae846e20"
+  "updated_at": "2026-12-01T08:26:07Z",
+  "head": "9c4e36d5afc8540b1d9500591d44b860af054547"
 }

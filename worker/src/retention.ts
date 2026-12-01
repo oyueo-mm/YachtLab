@@ -24,6 +24,8 @@ import type { GrantRecord, GrantSource, RewardGrants } from "./grants";
 export type DailyContentActivity = {
   /** LIVE-1 `DailyActivity.kind`. Only the approved kinds count as activity. */
   kind: string;
+  /** DAILY-REWARD-1: the daily date (KST) of the finished official attempt; keys the once-per-day challenge coin. */
+  date?: string;
   /** Server time of the completion. */
   at: number;
 };
