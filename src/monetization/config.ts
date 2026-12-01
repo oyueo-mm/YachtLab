@@ -1,5 +1,5 @@
 /**
- * MONETIZATION-1 test-environment configuration (ADS-1 · PAYMENT-1 · PASS-1 research, D-690~D-699).
+ * MONETIZATION-1 test-environment configuration (ADS-1 · PAYMENT-1 · PASS-1 research, D-700~D-709).
  *
  * Nothing here is live. Every flag defaults to "off" and an unknown value also means "off" (fail closed). The
  * only non-off mode is "mock": a self-contained fake ad provider and fake payment provider used by tests and
