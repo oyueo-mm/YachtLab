@@ -90,6 +90,8 @@ export interface UserApi {
   buy?(itemId: unknown, currency: unknown, requestId: string, quote?: Quote): Promise<EconResult>;
   upgrade?(itemId: unknown, requestId: string, quote?: Quote): Promise<EconResult>;
   buySlot?(kind: unknown, currency: unknown, requestId: string, quote?: Quote): Promise<EconResult>;
+  /** M3i-W30@4 starter pick (members only; guest wallets have no such route). */
+  claimStarter?(itemId: unknown): Promise<EconResult>;
   setLoadout?(loadout: unknown): Promise<EconResult>;
   rerollQuest?(index: number | "all", period?: "daily" | "weekly", expected?: number): Promise<EconResult>;
   drawStatus?(): Promise<EconResult>;
@@ -456,6 +458,10 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
     const input = await body(request, 4096);
     const rid = typeof input.requestId === "string" && REQUEST_ID.test(input.requestId) ? input.requestId : null;
     if (path === "/api/me/loadout") return econ(await user.setLoadout!(input.loadout));
+    if (path === "/api/me/shop/starter") {
+      if (!user.claimStarter) return fail(404, "ECONOMY_OFF", "재화 기능은 아직 준비 중이에요.");
+      return econ(await user.claimStarter(input.itemId));
+    }
     if (path === "/api/me/quests/reroll") {
       if (!user.rerollQuest) return fail(404, "ECONOMY_OFF", "퀘스트 기능은 아직 준비 중이에요.");
       if (input.index === "all") {

@@ -1,4 +1,4 @@
-import { DRAW_COST, DRAW_TIERS, DUPLICATE_COINS, drawItems, enumerateDrawHands } from "../src/economy/live/draw";
+import { DRAW_COST, DRAW_TIERS, DUPLICATE_COINS_BY_TIER, drawItems, enumerateDrawHands } from "../src/economy/live/draw";
 import { SEASONS } from "../src/economy/live/seasons";
 import { describe, expect, it, vi } from "vitest";
 import { DatabaseSync } from "node:sqlite";
@@ -47,16 +47,20 @@ const achCoins = (s: { ledger: { kind: string; coins: number }[] }) => s.ledger.
 const achGems = (s: { ledger: { kind: string; gems: number }[] }) => s.ledger.filter((l) => l.kind === "achievement").reduce((n, l) => n + l.gems, 0);
 
 describe("M3i-W30 경기 보상 계산 순서", () => {
-  it("무작위 대전: 완료 10, 승리 +3, 무승부 +2 / 친구 10(승리 보너스 없음) / AI 완료 7·승리 +2", () => {
+  it("@4 무작위 대전: 완료 4 + 점수 20점당 1(최대 12) + 승리 3·무승부 2 / 친구 4 + 점수 / AI 1 + 점수 + 승리 2", () => {
     const s = newEconState(U, T0);
-    // BAL (M3i-W30@3): the first 5 eligible matches of the day also carry the daily match bonus (+4 online).
-    const B = ECONOMY.dailyMatchBonus.online;
-    expect(coinsOf(applyMatch(s, match(1), old).grants)).toBe(10 + B);
-    expect(coinsOf(applyMatch(s, match(1, { outcome: "win" }), old).grants)).toBe(13 + B);
-    expect(coinsOf(applyMatch(s, match(1, { outcome: "draw" }), old).grants)).toBe(12 + B);
-    expect(coinsOf(applyMatch(s, match(1, { kind: "friend", outcome: "win" }), old).grants)).toBe(10 + B);
-    expect(coinsOf(applyMatch(s, match(1, { kind: "ai", outcome: "win" }), old).grants)).toBe(9 + B);
-    expect(coinsOf(applyMatch(s, match(1, { kind: "ai" }), old).grants)).toBe(7 + B);
+    // M3i-W30@4: the first eligible match of the day also carries the front-loaded daily match bonus (+12 online).
+    const B = ECONOMY.dailyMatchBonus.online[0];
+    expect(B).toBe(12);
+    expect(coinsOf(applyMatch(s, match(1), old).grants)).toBe(4 + 7 + B); // 150 points → 7
+    expect(coinsOf(applyMatch(s, match(1, { outcome: "win" }), old).grants)).toBe(4 + 7 + 3 + B);
+    expect(coinsOf(applyMatch(s, match(1, { outcome: "draw" }), old).grants)).toBe(4 + 7 + 2 + B);
+    expect(coinsOf(applyMatch(s, match(1, { kind: "friend", outcome: "win" }), old).grants)).toBe(4 + 7 + B);
+    expect(coinsOf(applyMatch(s, match(1, { kind: "ai", outcome: "win" }), old).grants)).toBe(1 + 7 + 2 + B);
+    expect(coinsOf(applyMatch(s, match(1, { kind: "ai" }), old).grants)).toBe(1 + 7 + B);
+    // the score part is capped at 12 (240 points and more) and starts at 0
+    expect(coinsOf(applyMatch(s, match(1, { score: 300 }), old).grants)).toBe(4 + 12 + B);
+    expect(coinsOf(applyMatch(s, match(1, { score: 19 }), old).grants)).toBe(4 + 0 + B);
   });
 
   it("하루 1~10번째 정상, 11~30번째 경기당 3(보너스 없음), 31번째부터 0 — 퀘스트는 계속 진행", () => {
@@ -67,7 +71,7 @@ describe("M3i-W30 경기 보상 계산 순서", () => {
       s = r.state;
       got.push(coinsOf(r.grants));
     }
-    expect(got.slice(0, 10)).toEqual([...Array(5).fill(17), ...Array(5).fill(13)]);
+    expect(got.slice(0, 10)).toEqual([26, 22, 20, 18, 16, ...Array(5).fill(14)]);
     expect(got.slice(10, 30)).toEqual(Array(20).fill(3));
     expect(got.slice(30)).toEqual([0, 0]);
     expect(s.daily.find((q) => q.id.startsWith("d.play"))?.done ?? true).toBe(true);
@@ -82,9 +86,9 @@ describe("M3i-W30 경기 보상 계산 순서", () => {
       s = r.state;
       got.push(coinsOf(r.grants));
     }
-    expect(got.slice(0, 10)).toEqual([...Array(5).fill(19), ...Array(5).fill(15)]);
+    expect(got.slice(0, 10)).toEqual([28, 24, 22, 20, 18, ...Array(5).fill(16)]);
     expect(got[10]).toBe(3);
-    expect(coinsOf(applyMatch(newEconState(U, T0), match(1), { userId: U, createdAt: T0 - 8 * 86_400_000 }).grants)).toBe(14);
+    expect(coinsOf(applyMatch(newEconState(U, T0), match(1), { userId: U, createdAt: T0 - 8 * 86_400_000 }).grants)).toBe(23);
   });
 
   it("친구 대전은 하루 10경기까지만 보상하고, 상한을 넘긴 경기는 하루 순번을 쓰지 않는다", () => {
@@ -105,7 +109,7 @@ describe("M3i-W30 경기 보상 계산 순서", () => {
       s = r.state;
       got.push(coinsOf(r.grants));
     }
-    expect(got).toEqual([17, 17, 17, 0, 0]);
+    expect(got).toEqual([26, 22, 20, 0, 0]);
   });
 
   it("본인 기권·시간 초과는 아무 보상도 없고 연승이 끊긴다 / 상대 기권은 6칸 이상 채웠을 때 완료 보상만", () => {
@@ -119,7 +123,8 @@ describe("M3i-W30 경기 보상 계산 순서", () => {
     const shortCard: Card = { aces: 1, deuces: 2 };
     expect(applyMatch(s, match(3, { outcome: "win", endReason: "resign", card: shortCard }), old).grants).toEqual([]);
     const longCard: Card = { aces: 1, deuces: 2, threes: 3, fours: 4, fives: 5, sixes: 6 };
-    expect(coinsOf(applyMatch(s, match(4, { outcome: "win", endReason: "timeout", card: longCard }), old).grants)).toBe(14);
+    // an opponent's forfeit pays the fixed part + the flat score part (no final score), + the 2nd match's bonus
+    expect(coinsOf(applyMatch(s, match(4, { outcome: "win", endReason: "timeout", card: longCard }), old).grants)).toBe(4 + ECONOMY.scoreCoins.forfeit + 8);
   });
 
   it("업적 집계는 하루 40경기까지 (일반 전적은 상한 없음)", () => {
@@ -137,7 +142,7 @@ describe("M3i-W30 경기 보상 계산 순서", () => {
     for (let i = 1; i <= 12; i++) s = applyMatch(s, match(i), old).state;
     const tomorrow = applyMatch(s, match(99, { endedAt: nextDayStart(T0) + 1000 }), old);
     expect(tomorrow.position).toBe(1);
-    expect(coinsOf(tomorrow.grants)).toBe(14);
+    expect(coinsOf(tomorrow.grants)).toBe(11 + 12);
   });
 });
 
@@ -194,18 +199,18 @@ describe("퀘스트·업적", () => {
 });
 
 describe("상품·가격·장착 검증", () => {
-  it("등급 가격표·강화 1:0.5:1·신화 첫 강화 12,000·슬롯 가격", () => {
-    expect(priceOf(itemById("dice.lava")!, "coins")).toBe(25000);
-    expect(priceOf(itemById("dice.lava")!, "gems")).toBe(1200);
-    expect(priceOf(itemById("dice.royal")!, "coins")).toBe(10000); // ITEM-1B: 로열 신화 → 전설
-    expect(priceOf(itemById("dice.royal")!, "gems")).toBe(600);
+  it("@4 등급 가격표(R·GEM-15)·등급별 강화 비율·신화 첫 강화 5,500·슬롯 가격", () => {
+    expect(priceOf(itemById("dice.lava")!, "coins")).toBe(11000);
+    expect(priceOf(itemById("dice.lava")!, "gems")).toBe(730);
+    expect(priceOf(itemById("dice.royal")!, "coins")).toBe(4500); // ITEM-1B: 로열 신화 → 전설
+    expect(priceOf(itemById("dice.royal")!, "gems")).toBe(300);
     expect(priceOf(itemById("dice.ink")!, "gems")).toBeNull(); // coins only
     expect(priceOf(itemById("profile.whale")!, "coins")).toBeNull(); // gems only
     expect(priceOf(itemById("title.300")!, "coins")).toBeNull(); // achievement only
-    expect(upgradeCost(itemById("nameFx.rainbow")!, 1)).toBe(9600);
-    expect(upgradeCost(itemById("nameFx.rainbow")!, 2)).toBe(20000);
+    expect(upgradeCost(itemById("nameFx.rainbow")!, 1)).toBe(4400); // mythic 5,500 × name effect 80%
+    expect(upgradeCost(itemById("nameFx.rainbow")!, 2)).toBe(8800);
     expect(upgradeCost(itemById("nameFx.rainbow")!, 3)).toBeNull();
-    expect(upgradeCost(itemById("emote.fire")!, 1)).toBe(110);
+    expect(upgradeCost(itemById("emote.fire")!, 1)).toBe(55); // common 75 × emote 75%
     expect(upgradeCost(itemById("chat.nice")!, 1)).toBeNull();
     expect([4, 5, 6, 7, 8].map((n) => slotPrice("emote", n, "coins"))).toEqual([500, 1000, 1500, 2500, null]);
     expect(slotPrice("chat", 6, "gems")).toBe(25);
@@ -247,9 +252,9 @@ describe("재화 원장 (계정 저장소, node:sqlite)", () => {
 
   it("가입 보상은 계정당 한 번, 탈퇴 후 30일 안의 재가입에는 없음", () => {
     const { store } = setup();
-    expect(store.welcome(U, now, null).map((g) => [g.coins, g.gems])).toEqual([[200, 20]]);
+    expect(store.welcome(U, now, null).map((g) => [g.coins, g.gems])).toEqual([[500, 20]]);
     expect(store.welcome(U, now + 1000, null)).toEqual([]);
-    expect(store.snapshot(U, now).wallet).toEqual({ coins: 200, gems: 20 });
+    expect(store.snapshot(U, now).wallet).toEqual({ coins: 500, gems: 20 });
     const { store: re } = setup();
     expect(re.welcome(U, now, now + ECONOMY.rejoinWelcomeCooldownMs)).toEqual([]);
     expect(re.snapshot(U, now).wallet).toEqual({ coins: 0, gems: 0 });
@@ -268,7 +273,7 @@ describe("재화 원장 (계정 저장소, node:sqlite)", () => {
     const a = store.buy(U, "dice.mint", "coins", "req-aaaaaaaa", now);
     const b = store.buy(U, "dice.mint", "coins", "req-aaaaaaaa", now); // retry after a lost reply
     expect(a.ok && b.ok && b.duplicate).toBe(true);
-    expect(store.snapshot(U, now).wallet.coins).toBe(w2 - 300);
+    expect(store.snapshot(U, now).wallet.coins).toBe(w2 - 250);
     const v = store.verify();
     expect(v.problems).toEqual([]);
     expect(v.ok).toBe(true);
@@ -294,13 +299,20 @@ describe("재화 원장 (계정 저장소, node:sqlite)", () => {
 
   it("동시 구매: 잔액보다 많은 구매 요청이 몰려도 하나만 성공한다(계정 객체는 직렬 처리)", async () => {
     const { store } = setup();
-    store.welcome(U, now, null); // 200 coins, 20 gems
+    store.welcome(U, now, null); // 500 coins, 20 gems
     for (let i = 0; i < 20; i++) store.applyMatch(U, old.createdAt, match(100 + i, { opponentUserId: "u_o" + i }), now);
     const coins = store.snapshot(U, now).wallet.coins;
+    const achBefore = achCoins(store.snapshot(U, now, 500));
     const results = await Promise.all(["dice.mint", "dice.pastel_pink", "dice.pastel_sky", "dice.pastel_lemon", "dice.pastel_peach"].map((id, i) => Promise.resolve().then(() => store.buy(U, id, "coins", "c" + i + "-xxxxxx", now))));
     const ok = results.filter((r) => r.ok).length;
-    expect(ok).toBe(Math.min(5, Math.floor(coins / 300)));
-    expect(store.snapshot(U, now).wallet.coins).toBe(coins - ok * 300);
+    // serial processing: each request is checked against the balance the previous ones left (an "items owned"
+    // achievement unlocked by a purchase can add coins in between, so count them in)
+    const after = store.snapshot(U, now);
+    const gained = achCoins(store.snapshot(U, now, 500)) - achBefore;
+    expect(ok).toBeGreaterThanOrEqual(Math.min(5, Math.floor(coins / 250)));
+    expect(ok).toBeLessThanOrEqual(Math.min(5, Math.floor((coins + gained) / 250)));
+    expect(after.wallet.coins).toBe(coins - ok * 250 + gained);
+    expect(ok === 5 || after.wallet.coins < 250).toBe(true);
     expect(store.verify().ok).toBe(true);
   });
 
@@ -320,8 +332,8 @@ describe("재화 원장 (계정 저장소, node:sqlite)", () => {
     const { db, store } = setup();
     store.welcome(U, now, null);
     db.exec("UPDATE econ SET gems = 1000, coins = 1000 WHERE id = 1");
-    db.exec("INSERT INTO ledger (event_id, at, kind, coins, gems, coins_after, gems_after, funding, label, config) VALUES ('test-grant', 0, 'test', 1000, 1000, 1200, 1020, 'play', 'test', 'x')"); // keep the ledger consistent with the direct grant above
-    db.exec("UPDATE econ SET gems = 1020, coins = 1200 WHERE id = 1");
+    db.exec("INSERT INTO ledger (event_id, at, kind, coins, gems, coins_after, gems_after, funding, label, config) VALUES ('test-grant', 0, 'test', 1000, 1000, 1500, 1020, 'play', 'test', 'x')"); // keep the ledger consistent with the direct grant above
+    db.exec("UPDATE econ SET gems = 1020, coins = 1500 WHERE id = 1");
     expect(store.buy(U, "emote.fire", "gems", "g1-xxxxxx", now).ok).toBe(true);
     expect(store.upgrade(U, "emote.fire", "u1-xxxxxx", now).ok).toBe(true);
     expect(store.upgrade(U, "emote.fire", "u2-xxxxxx", now).ok).toBe(true);
@@ -329,7 +341,7 @@ describe("재화 원장 (계정 저장소, node:sqlite)", () => {
     expect(r.ok ? "ok" : r.code).toBe("MAX_LEVEL");
     const snap = store.snapshot(U, now);
     expect(snap.inventory.find((i) => i.id === "emote.fire")?.level).toBe(3);
-    expect(snap.wallet).toEqual({ coins: 1200 - 110 - 225 + achCoins(snap), gems: 1020 - 30 + achGems(snap) });
+    expect(snap.wallet).toEqual({ coins: 1500 - 55 - 110 + achCoins(snap), gems: 1020 - 11 + achGems(snap) });
     expect(store.verify().ok).toBe(true);
   });
 
@@ -346,7 +358,7 @@ describe("재화 원장 (계정 저장소, node:sqlite)", () => {
     expect(store.upgrade(U, "board.felt_red", "upgrade-fixture", now)).toMatchObject({ ok: true, duplicate: true });
     const after = store.snapshot(U, now);
     expect(after.inventory[0].level).toBe(2);
-    expect(after.wallet.coins - achCoins(after)).toBe(before.wallet.coins - achCoins(before) - 135);
+    expect(after.wallet.coins - achCoins(after)).toBe(before.wallet.coins - achCoins(before) - 65);
     expect(after.ledger.filter(({ kind }) => kind === "upgrade")).toHaveLength(1);
     expect(store.verify().ok).toBe(true);
   });
@@ -355,7 +367,7 @@ describe("재화 원장 (계정 저장소, node:sqlite)", () => {
     const { store } = setup();
     store.welcome(U, now, null);
     expect(store.setLoadout(U, { ...DEFAULT_LOADOUT, dice: "dice.royal" }, now).ok).toBe(false);
-    expect(store.buy(U, "dice.mint", "gems", "m1-xxxxxx", now).ok).toBe(false); // 20 gems < 40
+    expect(store.buy(U, "dice.royal", "gems", "m1-xxxxxx", now).ok).toBe(false); // 20 gems < 300
     for (let i = 0; i < 10; i++) store.applyMatch(U, old.createdAt, match(200 + i, { outcome: "win", opponentUserId: "u_o" + i }), now);
     expect(store.buy(U, "dice.mint", "coins", "m1-xxxxxx", now).ok).toBe(true);
     expect(store.setLoadout(U, { ...DEFAULT_LOADOUT, dice: "dice.mint", emotes: ["emote.clap", "emote.smile"] }, now).ok).toBe(true);
@@ -393,7 +405,7 @@ describe("아이템 콘텐츠 (H, 2026-11-25)", () => {
         if (n) expect(n, `${cat}/${tier}`).toBeGreaterThanOrEqual(1);
       }
     expect(ITEMS.filter((i) => i.category === "dice" && i.tier === "epic").length).toBeGreaterThanOrEqual(5);
-    const prices: Record<string, [number, number]> = { common: [300, 40], rare: [1000, 120], epic: [3000, 300], legendary: [10000, 600], mythic: [25000, 1200] };
+    const prices: Record<string, [number, number]> = { common: [250, 15], rare: [700, 45], epic: [1800, 120], legendary: [4500, 300], mythic: [11000, 730] };
     for (const i of ITEMS.filter((x) => x.acquisition !== "default" && x.tier !== "special")) {
       const c = priceOf(i, "coins"),
         g = priceOf(i, "gems");
@@ -401,9 +413,9 @@ describe("아이템 콘텐츠 (H, 2026-11-25)", () => {
       if (g !== null) expect(g, i.id).toBeLessThanOrEqual(prices[i.tier][1]);
       expect(c !== null || g !== null, i.id).toBe(true);
     }
-    expect(priceOf(itemById("chat.nice")!, "coins")).toBe(165);
-    expect(priceOf(itemById("chat.best_try")!, "coins")).toBe(3000);
-    expect(priceOf(itemById("emote.fire")!, "coins")).toBe(225);
+    expect(priceOf(itemById("chat.nice")!, "coins")).toBe(135);
+    expect(priceOf(itemById("chat.best_try")!, "coins")).toBe(1800);
+    expect(priceOf(itemById("emote.fire")!, "coins")).toBe(185);
     expect(ITEMS.filter((i) => i.tier === "special" && !i.id.includes(".ach.")).map((i) => i.id).sort()).toEqual(["title.300", "title.310", "title.lucky_star", "title.perfect", "title.streak100", "title.streak30", "title.streak365"]);
     // ACHIEVE-2: 18 achievement-only rewards, never priced and never drawn
     const a2 = ITEMS.filter((i) => i.id.includes(".ach."));
@@ -468,7 +480,7 @@ describe("족보 뽑기와 시즌·전체 교체", () => {
     // Existing accounts have v1 progress, inventory and no draws table.
     db.db.exec("DROP TABLE draws");
     db.db.exec("UPDATE econ SET coins = 2400, gems = 20");
-    db.db.exec("INSERT INTO ledger VALUES ('fixture', 0, 'fixture', 2200, 0, 2400, 20, 'play', 'fixture', 'M3i-W30@1')");
+    db.db.exec("INSERT INTO ledger VALUES ('fixture', 0, 'fixture', 1900, 0, 2400, 20, 'play', 'fixture', 'M3i-W30@1')");
     db.db.exec("INSERT INTO inventory VALUES ('dice.lava', 3, 'coins', 0)");
     const store = new EconomyStore(db);
     store.init();
@@ -490,17 +502,21 @@ describe("족보 뽑기와 시즌·전체 교체", () => {
       expect(a.ok && a.receipt).toMatchObject({ dice: [1, 1, 1, 1, 1], itemId: "dice.christmas", duplicateCoins: 0 });
       expect(store.draw(U, "standard", "season-first", start).ok).toBe(false);
       const duplicate = store.draw(U, "christmas-2026", "season-second", start);
-      expect(duplicate.ok && duplicate.receipt.duplicateCoins).toBe(DUPLICATE_COINS);
+      // @4 (D-566): the refund follows the drawn tier (the mocked roll is a yacht → mythic)
+      expect(duplicate.ok && duplicate.receipt.duplicateCoins).toBe(DUPLICATE_COINS_BY_TIER.mythic);
       // No daily limit: more than 5 draws in one day succeed while coins last; the draw after the coins run out fails.
       const PLAYED = 8;
       for (let i = 2; i < PLAYED; i++) expect(store.draw(U, "christmas-2026", "additional-" + i, start).ok).toBe(true);
       expect(store.drawStatus(start)).not.toHaveProperty("remaining");
       const drawn = store.snapshot(U, start);
-      expect(drawn.wallet.coins - achCoins(drawn)).toBe(2400 - PLAYED * DRAW_COST + (PLAYED - 1) * DUPLICATE_COINS);
+      expect(drawn.wallet.coins - achCoins(drawn)).toBe(2400 - PLAYED * DRAW_COST + (PLAYED - 1) * DUPLICATE_COINS_BY_TIER.mythic);
+      // from here on the dice roll 1·2·3·5·6 (no hand → common, refund 25) so the coins run out
+      let k = 0;
+      rng.mockImplementation((array) => { (array as Uint32Array)[0] = [0, 1, 2, 4, 5, 0][k++ % 6]; return array; });
       let extra = 0;
-      while (store.draw(U, "christmas-2026", "drain-" + extra, start).ok && extra < 60) extra++;
+      while (store.draw(U, "christmas-2026", "drain-" + extra, start).ok && extra < 80) extra++;
       expect(extra).toBeGreaterThan(0);
-      expect(extra).toBeLessThan(60);
+      expect(extra).toBeLessThan(80);
       expect(store.draw(U, "christmas-2026", "no-coins", start)).toMatchObject({ ok: false, code: "INSUFFICIENT" });
       const coinsBefore = store.snapshot(U, start).wallet.coins;
       expect(store.draw(U, "christmas-2026", "additional-2", start)).toMatchObject({ ok: true, duplicate: true });

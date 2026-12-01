@@ -113,9 +113,9 @@ test("로그인 회원: 상점 구매 → 강화 → 뽑기가 실제 Worker(운
   test.setTimeout(300_000);
   const session = await fakeLogin(worker.url, idp, "verify-economy", ORIGIN);
   const e0 = (await call(session, "/api/me/economy")).body.snapshot;
-  expect(e0.wallet).toEqual({ coins: 200, gems: 20 }); // new-member grant, once
-  // 대단해요 (common emote): 225 coins, upgrade Lv.1→2 110 coins; one draw 250 coins
-  await earn(session, 225 + 110 + 250);
+  expect(e0.wallet).toEqual({ coins: 500, gems: 20 }); // new-member grant, once
+  // 대단해요 (common emote): 185 coins, upgrade Lv.1→2 55 coins; one draw 250 coins
+  await earn(session, 185 + 110 + 250);
   const { page } = await device(browser, session);
 
   // 1) purchase in the shop
@@ -125,11 +125,11 @@ test("로그인 회원: 상점 구매 → 강화 → 뽑기가 실제 Worker(운
   await page.getByRole("tab", { name: /^이모티콘/ }).click();
   await page.getByRole("button", { name: "대단해요 자세히", exact: true }).click();
   const detail = page.getByRole("dialog", { name: "대단해요 상세" });
-  await detail.getByRole("button", { name: /^대단해요 코인 225.*구매$/ }).click();
+  await detail.getByRole("button", { name: /^대단해요 코인 185.*구매$/ }).click();
   await page.getByRole("dialog", { name: "구매할까요?" }).getByRole("button", { name: "구매", exact: true }).click();
   await expect(page.locator('[data-item="emote.fire"]').first()).toContainText("보유 중");
   const afterBuy = (await call(session, "/api/me/economy")).body.snapshot;
-  expect(afterBuy.wallet.coins).toBe(start.wallet.coins - 225);
+  expect(afterBuy.wallet.coins).toBe(start.wallet.coins - 185);
   expect(afterBuy.inventory).toEqual(expect.arrayContaining([expect.objectContaining({ id: "emote.fire", level: 1 })]));
   await expect.poll(() => shownCoins(page)).toBe(afterBuy.wallet.coins);
 
@@ -146,10 +146,10 @@ test("로그인 회원: 상점 구매 → 강화 → 뽑기가 실제 Worker(운
   // the upgrade row is exactly the cost; an achievement it unlocks (ACHIEVE-2, e.g. u.lv2.1) is its own a:<id> row
   const seen = new Set(afterBuy.ledger.map((l: { id: string }) => l.id));
   const fresh = afterUp.ledger.filter((l: { id: string }) => !seen.has(l.id));
-  expect(fresh.filter((l: { coins: number }) => l.coins < 0).map((l: { coins: number }) => l.coins)).toEqual([-110]);
+  expect(fresh.filter((l: { coins: number }) => l.coins < 0).map((l: { coins: number }) => l.coins)).toEqual([-55]);
   const achieved = fresh.filter((l: { id: string }) => l.id.startsWith("a:")).reduce((a: number, l: { coins: number }) => a + l.coins, 0);
   expect(fresh.every((l: { id: string; coins: number }) => l.coins < 0 || l.id.startsWith("a:"))).toBe(true);
-  expect(afterUp.wallet.coins).toBe(afterBuy.wallet.coins - 110 + achieved);
+  expect(afterUp.wallet.coins).toBe(afterBuy.wallet.coins - 55 + achieved);
   expect(afterUp.inventory).toEqual(expect.arrayContaining([expect.objectContaining({ id: "emote.fire", level: 2 })]));
   await expect.poll(() => shownCoins(page)).toBe(afterUp.wallet.coins);
   await page.keyboard.press("Escape");
@@ -178,8 +178,8 @@ test("로그인 회원: 상점 구매 → 강화 → 뽑기가 실제 Worker(운
   const rows = (afterDraw.ledger as { id: string; kind: string; coins: number; coinsAfter: number }[]).slice(0, 3);
   const kinds = ["draw", "upgrade", "purchase"];
   const steps = kinds.map((k) => (afterDraw.ledger as typeof rows).find((r) => r.kind === k)!);
-  expect(steps.map((r) => r.coins)).toEqual([-250, -110, -225]);
-  expect(steps.map((r) => r.coinsAfter)).toEqual([afterUp.wallet.coins - 250, afterBuy.wallet.coins - 110, afterBuy.wallet.coins]);
+  expect(steps.map((r) => r.coins)).toEqual([-250, -55, -185]);
+  expect(steps.map((r) => r.coinsAfter)).toEqual([afterUp.wallet.coins - 250, afterBuy.wallet.coins - 55, afterBuy.wallet.coins]);
   expect((afterDraw.ledger as typeof rows).filter((r) => kinds.includes(r.kind))).toHaveLength(3);
   expect(rows[0].coinsAfter).toBe(afterDraw.wallet.coins);
   // a retried purchase request id does not charge twice

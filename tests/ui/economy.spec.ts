@@ -35,7 +35,7 @@ function account() {
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, authorization" } });
     if (url.pathname === "/api/me/economy" || url.pathname === "/api/me/logout") return ok();
     if (url.pathname === "/api/me/shop/buy") {
-      const price = body.itemId === "dice.mint" ? (body.currency === "coins" ? 300 : 40) : 0;
+      const price = body.itemId === "dice.mint" ? (body.currency === "coins" ? 250 : 15) : 0;
       snap.wallet = { ...snap.wallet, [body.currency]: snap.wallet[body.currency] - price };
       snap.inventory = [...snap.inventory, { id: body.itemId, level: 1, via: body.currency, at: 2 }];
       return ok();
@@ -140,12 +140,12 @@ test("상점: 가로 상품 목록·상품군 탭·등급/가격 필터·업적 
   await expect(dialog.getByRole("button", { name: "굴려 보기" })).toBeVisible();
   await dialog.getByRole("button", { name: "굴려 보기" }).click();
   expect(acc.requests.length).toBe(before);
-  await dialog.getByRole("button", { name: "민트 코인 300으로 구매" }).click();
+  await dialog.getByRole("button", { name: "민트 코인 250으로 구매" }).click();
   await expect(page.getByRole("dialog", { name: "구매할까요?" })).toBeVisible();
   await page.getByRole("button", { name: "구매", exact: true }).click();
   await expect(page.locator('[data-item="dice.mint"]')).toContainText("보유 중");
-  await expect(page.getByTestId("coins")).toHaveText("1,200");
-  await expect(page.locator(".top-wallet")).toContainText("1,200");
+  await expect(page.getByTestId("coins")).toHaveText("1,250");
+  await expect(page.locator(".top-wallet")).toContainText("1,250");
   expect(acc.requests.at(-1)).toMatchObject({ path: "/api/me/shop/buy", itemId: "dice.mint", currency: "coins", requestId: expect.stringMatching(/^[A-Za-z0-9_-]{8,}$/) });
   await expect(page.getByRole("button", { name: "이모티콘 슬롯 코인 구매" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

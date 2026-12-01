@@ -131,6 +131,10 @@ const S: Spec[] = [
   { id: "o.opp.30", group: "online", label: "서로 다른 회원 30명과 경기", key: "opponents", count: 30, verify: "server", retro: "records", E: 45 },
   { id: "o.multi.10", group: "online", label: "3인 이상 온라인 대전 10회 완료", key: "multi", count: 10, verify: "server", retro: "records", E: 10 },
   { id: "o.multiwin.10", group: "online", label: "3인 이상 온라인 대전 1위 10회", key: "multiWin", count: 10, verify: "server", retro: "records", E: 35, note: "assumes 3.5 players on average" },
+  // ECON-MULTI-1 (OWNER approved 2026-11-30): rank-independent completion goals (a "finish in the lower half" goal would invite throwing a match)
+  { id: "o.multi.50", group: "online", label: "3인 이상 온라인 대전 50회 완료", key: "multi", count: 50, verify: "server", retro: "records", E: 50 },
+  { id: "o.multi5.25", group: "online", label: "5인 이상 온라인 대전 25회 완료", key: "multi5", count: 25, verify: "server", retro: "records", E: 25 },
+  { id: "o.multi10.5", group: "online", label: "10인 이상 온라인 대전 5회 완료", key: "multi10", count: 5, verify: "server", retro: "records", E: 40, note: "big rooms are rare: weighted like 40 ordinary matches" },
 
   /* 수집·강화 (live: c.items.3/10) — economy state (inventory, ledger, draws): exact */
   { id: "c.items.25", group: "collection", label: "아이템 25개 보유", key: "items", count: 25, verify: "economy", retro: "counter", E: coinsE(cheapest(25)), gems: 20 },

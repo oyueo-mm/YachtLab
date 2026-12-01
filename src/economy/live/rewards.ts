@@ -57,7 +57,7 @@ export type RewardInput = {
   /** ACHIEVE-2: the (single) opponent's final score; absent for matches with more than two players. */
   opponentScore?: number;
   /** ACHIEVE-2: matches with more than two players (from the server record). */
-  field?: { players: number; rank: number };
+  field?: { players: number; rank: number; mode?: "turns" | "simultaneous" };
   /** EA-2: the other seats of a 3–20 player match (see MatchRecord.field.co); drives the same-opponent and guest caps. */
   co?: { users: string[]; guests: string[]; anon: number; completed?: { users: string[]; guests: string[]; anon: number } };
   endedAt: number;
@@ -97,6 +97,10 @@ export type EconState = {
   offlineEverWins?: number;
   /** M3i-W30@3 daily match bonus of `day`: eligible matches so far and whether the completion was paid. */
   dmb?: { day: number; count: number; paid: boolean };
+  /** M3i-W30@4 rest bonus: the KST day it was last paid (once a day at most). */
+  restDay?: number;
+  /** ECON-MULTI-1: coins of the multiplayer bonus paid on this economy day (`perDayMax`). */
+  multiPaid?: { day: number; coins: number };
   /**
    * ACHIEVE-2 (D-420/D-421): set the first time the new counters are kept. `from`: matches that ended before it are
    * counted only by the one-time backfill of stored server records (worker/src/economy.ts), later ones only live.
@@ -239,20 +243,78 @@ function dailyBonus(state: EconState, offline: boolean): { state: EconState; ext
   if (cur.count >= b.matches) return { state, extra: 0, grant: null };
   const next = { day: state.day, count: cur.count + 1, paid: cur.paid };
   let grant: Grant | null = null;
-  if (next.count >= b.matches && !next.paid && b.completion > 0) {
+  const completion = offline ? b.completion.offline : b.completion.online;
+  if (next.count >= b.matches && !next.paid && completion > 0) {
     next.paid = true;
-    grant = { key: `dmb:${state.day}`, kind: "daily-bonus", coins: b.completion, gems: 0, label: `오늘의 경기 ${b.matches}판 완료 보너스` };
+    grant = { key: `dmb:${state.day}`, kind: "daily-bonus", coins: completion, gems: 0, label: `오늘의 경기 ${b.matches}판 완료 보너스` };
   }
-  return { state: { ...state, dmb: next }, extra: offline ? b.offline : b.online, grant };
+  // @4 (L-FRONT): the amount depends on the match's position in the day
+  return { state: { ...state, dmb: next }, extra: (offline ? b.offline : b.online)[cur.count] ?? 0, grant };
+}
+/** Online coins of the score part (@4, D-563): own server-computed score; an opponent's forfeit pays the flat amount. */
+export function scoreCoins(completed: boolean, score: number): number {
+  const sc = ECONOMY.scoreCoins;
+  if (!completed) return sc.forfeit;
+  return Math.min(sc.max, Math.floor(Math.max(0, score) / sc.per));
+}
+/**
+ * @4 (D-564) member extras of a rewarded match, folded into that match's ledger row: the rest bonus on the first
+ * rewarded match of a day after days without play, and the first-matches bonus. Must run BEFORE `lastPlayDay` and the
+ * achievement counters are updated for this match.
+ */
+function memberExtras(state: EconState, member: boolean, allowFirst = true): { state: EconState; rest: number; first: number } {
+  if (!member) return { state, rest: 0, first: 0 };
+  let rest = 0;
+  const r = ECONOMY.restBonus;
+  if (state.restDay !== state.day && state.lastPlayDay >= 0 && state.lastPlayDay < state.day) {
+    rest = Math.min(r.maxDays, state.day - state.lastPlayDay - 1) * r.perDay;
+    if (rest > 0) state = { ...state, restDay: state.day };
+  }
+  const first = allowFirst ? ECONOMY.firstMatches[state.counters.match ?? 0] ?? 0 : 0;
+  return { state, rest, first };
+}
+/**
+ * ECON-MULTI-1 (+ EA-2): eligible players of a 3+ player match, or null when the record cannot prove it. Me included;
+ * the other seats must have FINISHED (`co.completed`) and be fresh (fewer than the same-opponent cap of rewarded
+ * matches with me today, judged on `opp` BEFORE this match is counted); guests count `guestWeight` each, at most
+ * `guestMax` of them (anonymous guest seats are always fresh, a free key proves nothing).
+ */
+export function multiEligible(field: RewardInput["field"], co: RewardInput["co"], opp: Readonly<Record<string, number>>): number | null {
+  const m = ECONOMY.multi;
+  const done = co?.completed;
+  if (!m.on || !field || field.players < 3 || !done) return null;
+  const cap = ECONOMY.daily.sameOpponentRewarded;
+  const members = done.users.filter((u) => (opp[u] ?? 0) < cap).length;
+  const guests = done.guests.filter((g) => (opp[`guest:${g}`] ?? 0) < cap).length + done.anon;
+  // a room of only guest seats (one member + free keys) proves nothing: at least one other registered player must have finished
+  if (members < 1) return null;
+  const n = 1 + members + Math.floor(Math.min(m.guestMax, guests) * m.guestWeight);
+  return n >= 3 ? n : null;
+}
+/** ECON-MULTI-1 coins before the daily cap: the player-count table plus the rank pool, at most `perMatchMax`. */
+export function multiBonus(field: NonNullable<RewardInput["field"]>, co: RewardInput["co"], opp: Readonly<Record<string, number>>): number {
+  const m = ECONOMY.multi;
+  const n = multiEligible(field, co, opp);
+  if (n === null) return 0;
+  const mode = field.mode === "simultaneous" ? "simultaneous" : "turns";
+  const table = m.table[mode].reduce((b, [from, v]) => (n >= from ? v : b), 0);
+  const rank = Math.max(1, Math.min(n, Math.floor(field.rank)));
+  const rp = m.rankPool;
+  const pool = Math.round(rp[mode] * Math.min(1, (n - rp.rampFrom) / (rp.rampTo - rp.rampFrom)) * (rp.floor + ((1 - rp.floor) * (n - rank)) / (n - 1)));
+  return Math.min(m.perMatchMax, table + pool);
+}
+function withExtras(grants: Grant[], key: string, rest: number, first: number, fallbackLabel: string) {
+  if (rest > 0) withBonus(grants, key, rest, fallbackLabel, "휴식 보너스");
+  if (first > 0) withBonus(grants, key, first, fallbackLabel, "첫 경기 보너스");
 }
 /** Add the daily match bonus to the match's own row (D-333: no extra ledger row per match). */
-function withBonus(grants: Grant[], key: string, extra: number, fallbackLabel: string) {
+function withBonus(grants: Grant[], key: string, extra: number, fallbackLabel: string, name = "오늘의 경기") {
   if (extra <= 0) return;
   const g = grants.find((x) => x.key === key);
   if (g) {
     g.coins += extra;
-    g.label += ` · 오늘의 경기 +${extra}`;
-  } else grants.push({ key, kind: "match", coins: extra, gems: 0, label: `${fallbackLabel} · 오늘의 경기 +${extra}` });
+    g.label += ` · ${name} +${extra}`;
+  } else grants.push({ key, kind: "match", coins: extra, gems: 0, label: `${fallbackLabel} · ${name} +${extra}` });
 }
 
 export type MatchOutcome = { state: EconState; grants: Grant[]; countable: boolean; rewarded: boolean; position: number | null; reason: string };
@@ -262,7 +324,7 @@ export type MatchOutcome = { state: EconState; grants: Grant[]; countable: boole
  * whole result durable in one transaction keyed by the match id (a second call is never made for the
  * same match id — the store checks first).
  */
-export function applyMatch(prev: EconState, input: RewardInput, account: { userId: string; createdAt: number }): MatchOutcome {
+export function applyMatch(prev: EconState, input: RewardInput, account: { userId: string; createdAt: number; member?: boolean }): MatchOutcome {
   let state = startA2(rollover(prev, account.userId, input.endedAt), input.endedAt);
   const grants: Grant[] = [];
   const completed = input.endReason === "completed";
@@ -300,15 +362,19 @@ export function applyMatch(prev: EconState, input: RewardInput, account: { userI
   let position: number | null = null;
   if (rewarded) {
     position = state.rewarded + 1;
+    // ECON-MULTI-1: judged on the opponent counters as they were BEFORE this match is counted
+    const multiWant = completed && input.kind === "friend" && input.field ? multiBonus(input.field, input.co, state.opp) : 0;
     state = { ...state, rewarded: position, friend: state.friend + (input.kind === "friend" ? 1 : 0), opp: oppKeys.length ? { ...state.opp, ...Object.fromEntries(oppKeys.map((k) => [k, (state.opp[k] ?? 0) + 1])) } : state.opp, guestOpp: (state.guestOpp ?? 0) + (guestOpp ? 1 : 0) };
     const mode = ECONOMY.match[input.kind];
     let coins = 0;
     if (position <= ECONOMY.daily.fullMatches) {
-      coins = mode.complete + (completed ? (win ? mode.win : input.outcome === "draw" ? mode.draw : 0) : 0);
+      coins = mode.complete + scoreCoins(completed, input.score) + (completed ? (win ? mode.win : input.outcome === "draw" ? mode.draw : 0) : 0);
       if (input.endedAt < account.createdAt + ECONOMY.newUser.boostDays * 86_400_000) coins += ECONOMY.newUser.boostPerMatch;
       for (const ev of ECONOMY.events) if (input.endedAt >= ev.start && input.endedAt < ev.end) coins += ev.perMatch;
-    } else if (position <= ECONOMY.daily.reducedUntil) coins = ECONOMY.daily.reducedCoins;
-    else reason = "daily-cap";
+    } else if (position <= ECONOMY.daily.reducedUntil) {
+      if (completed && input.score < ECONOMY.daily.reducedMinScore) reason = "low-score";
+      else coins = ECONOMY.daily.reducedCoins;
+    } else reason = "daily-cap";
     if (coins > 0) grants.push({ key: `m:${input.matchId}`, kind: "match", coins, gems: 0, label: input.kind === "ai" ? "AI 대전 완료" : input.kind === "friend" ? "친구 대전 완료" : "무작위 대전 완료" });
     // events: completion reward after N rewarded matches inside the window
     for (const ev of ECONOMY.events) {
@@ -322,10 +388,27 @@ export function applyMatch(prev: EconState, input: RewardInput, account: { userI
       state = { ...state, events: { ...state.events, [ev.id]: next } };
     }
     // daily match bonus: a completed match that used a daily position (an opponent forfeit counts too)
+    const label = input.kind === "ai" ? "AI 대전 완료" : input.kind === "friend" ? "친구 대전 완료" : "무작위 대전 완료";
     const dmb = dailyBonus(state, false);
     state = dmb.state;
-    withBonus(grants, `m:${input.matchId}`, dmb.extra, input.kind === "ai" ? "AI 대전 완료" : input.kind === "friend" ? "친구 대전 완료" : "무작위 대전 완료");
+    withBonus(grants, `m:${input.matchId}`, dmb.extra, label);
     if (dmb.grant) grants.push(dmb.grant);
+    // @4 member extras (only on a match inside the paid tiers)
+    if (position <= ECONOMY.daily.reducedUntil && reason === "ok") {
+      // a match against a guest seat never pays the first-match bonus (a free guest key must not farm it, EA-1 §3)
+      const ex = memberExtras(state, account.member === true, !guestOpp);
+      state = ex.state;
+      withExtras(grants, `m:${input.matchId}`, ex.rest, ex.first, label);
+    }
+    // ECON-MULTI-1: multiplayer bonus, only for a completed friend match in the full-reward tier of a rewarded match
+    if (multiWant > 0 && position <= ECONOMY.daily.fullMatches && reason === "ok") {
+      const used = state.multiPaid?.day === state.day ? state.multiPaid.coins : 0;
+      const pay = Math.max(0, Math.min(multiWant, ECONOMY.multi.perDayMax - used));
+      if (pay > 0) {
+        state = { ...state, multiPaid: { day: state.day, coins: used + pay } };
+        withBonus(grants, `m:${input.matchId}`, pay, label, "다인전 보너스");
+      }
+    }
   }
 
   /* quests (also beyond the coin cap) */
@@ -390,7 +473,7 @@ export function applyMatch(prev: EconState, input: RewardInput, account: { userI
   }
   state = { ...state, counters: c, yachtFaceMask: mask, streak };
   const unlocked = unlockAchievements(state);
-  return { state: unlocked.state, grants: [...grants, ...unlocked.grants], countable: true, rewarded: rewarded && position !== null && position <= ECONOMY.daily.reducedUntil, position, reason };
+  return { state: unlocked.state, grants: [...grants, ...unlocked.grants], countable: true, rewarded: rewarded && position !== null && position <= ECONOMY.daily.reducedUntil && reason !== "low-score", position, reason };
 }
 
 /* ------------------------------------------------------------ OFFLINE-I ------------------------------------------------------------ */
@@ -401,7 +484,7 @@ export type OfflineInput = { matchId: string; mode: OfflineMode; won: boolean; e
  * `OFFLINE.dailyCap` a day (online counters untouched). Progress: play-count quests, play days and the
  * "matches played" counter only (ledger key `o:<ticketId>`).
  */
-export function applyOffline(prev: EconState, input: OfflineInput, account: { userId: string }): MatchOutcome {
+export function applyOffline(prev: EconState, input: OfflineInput, account: { userId: string; member?: boolean }): MatchOutcome {
   let state = startA2(rollover(prev, account.userId, input.endedAt), input.endedAt);
   const grants: Grant[] = [];
   const today = state.offline?.day === state.day ? state.offline.count : 0;
@@ -422,6 +505,9 @@ export function applyOffline(prev: EconState, input: OfflineInput, account: { us
     state = dmb.state;
     withBonus(grants, key, dmb.extra, "오프라인 경기 완료");
     if (dmb.grant) grants.push(dmb.grant);
+    const ex = memberExtras(state, account.member === true);
+    state = ex.state;
+    withExtras(grants, key, ex.rest, ex.first, "오프라인 경기 완료");
     if (won) {
       const bit = 1 << d;
       if (OFFLINE.firstWinDaily[d] > 0 && !((state.offlineDayWins ?? 0) & bit)) {
@@ -495,7 +581,7 @@ export function startA2(state: EconState, now: number): EconState {
  * ACHIEVE-2 counters of one countable server-verified match (pure; shared by live settlement and the backfill so both
  * count the same thing). `add`: increments; `max`: running maxima; `opponent`: a signed-in opponent to remember.
  */
-export function a2MatchFacts(input: Pick<RewardInput, "kind" | "outcome" | "score" | "card" | "stats" | "opponentScore" | "field" | "opponentUserId" | "endReason">): { add: Record<string, number>; max: Record<string, number>; opponent: string | null } {
+export function a2MatchFacts(input: Pick<RewardInput, "kind" | "outcome" | "score" | "card" | "stats" | "opponentScore" | "field" | "co" | "opponentUserId" | "endReason">): { add: Record<string, number>; max: Record<string, number>; opponent: string | null } {
   const add: Record<string, number> = {};
   const max: Record<string, number> = {};
   const inc = (k: string, n = 1) => n > 0 && (add[k] = (add[k] ?? 0) + n);
@@ -539,8 +625,12 @@ export function a2MatchFacts(input: Pick<RewardInput, "kind" | "outcome" | "scor
     max.aiBest = input.score;
     if (win && margin !== null && margin >= 100) inc("aiWinBy100");
   }
-  if (input.field && input.field.players >= 3) {
+  // only a finished match whose other seats provably finished too counts (seat count alone is not proof)
+  const eligible = completed && input.field ? multiEligible(input.field, input.co, {}) : null;
+  if (input.field && eligible !== null) {
     inc("multi");
+    if (eligible >= 5) inc("multi5");
+    if (eligible >= 10) inc("multi10");
     if (input.field.rank === 1) inc("multiWin");
   }
   const opponent = input.kind !== "ai" && input.opponentUserId && !input.opponentUserId.startsWith("guest:") ? input.opponentUserId : null;

@@ -1,0 +1,116 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ECONOMY-3",
+  "goal": "MASTER-ROADMAP §3 ECONOMY-3·DRAW-2·ECON-SIM·SHOP-3 연구: 보석(다이아) 역할, 뽑기 비용·환급·천장, 가격·강화비·점수 연동·라이트·시작 지원 패키지를 분·시간·일 시간축과 19개 유형으로 비교해 추천 정책 패키지 1개와 대안을 정량 근거와 함께 OWNER에게 제출. 운영 값 변경·활성화 없음 → OWNER가 BAL-HYBRID 채택(2026-11-30), @4 구현을 같은 PR에 올림. 병합·활성화는 BUG-ECON-ABUSE 정책 확정·독립 검증과 환급 산출 OWNER 확인 후",
+  "cycle": "MASTER-ROADMAP",
+  "track": "ECONOMY-3",
+  "status": "review",
+  "thread": "Research diamond value and draw economy",
+  "branch": "claude/project-thread-rwp32i",
+  "prs": [],
+  "head": null,
+  "last_success_step": "econ3-sim 평가·개발 시드 실행, 연구 문서·표 작성",
+  "tests": [
+    {
+      "name": "econ3-sim 평가 시드 6401–6403 · 개발 시드 6301–6303, 유형당 180명, 19개 유형",
+      "result": "pass"
+    },
+    {
+      "name": "개발·평가 일치(하루 20분 365일 코인 29,670 / 29,900, HYBRID 전설 저축 35 / 35일)",
+      "result": "pass"
+    },
+    {
+      "name": "운영 applyMatch/applyOffline 지급 확인(일일 경기 보너스·dmb 행·4칸 퀘스트·업적 v2 포함)",
+      "result": "pass"
+    },
+    {
+      "name": "econ2-sim 재실행 이중 계산 확인(BAL 배포 후, 원본 econ2.json은 @2 결과로 보존, 연구 문서 §2)",
+      "result": "pass"
+    },
+    {
+      "name": "tests/economy3-hybrid.test.ts 15건 + 전체 npm test(정책 기록 proposed 반영 후)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "BUG-ECON-ABUSE 대응 정책 확정·독립 검증(스레드 조율)",
+    "구매자 환급 읽기 전용 산출(30일·전체 기간)과 OWNER 확인",
+    "NEXT-2 독립 검증 스레드의 @4 검증, 정책 승인·수동 배포",
+    "시그니처 보석 상품(SHOP-3 ④) 콘텐츠",
+    "Track G 오프라인 업적·보상 연구"
+  ],
+  "decisions": [
+    {
+      "what": "기준선은 운영 지급 그대로(liveBase), econ2 BAL 덧씌우기 재사용 금지",
+      "why": "@3 이후 운영 코드가 BAL을 이미 지급해 이중 계산",
+      "ref": "D-560"
+    },
+    {
+      "what": "누적 플레이 시간과 가입 후 경과일 분리, 저축·순서 구매 두 도달 시간 보고",
+      "why": "§2.7·§2.9 요구, BAL 보고서는 저축 기준만",
+      "ref": "D-561"
+    },
+    {
+      "what": "가격 R 250·700·1,800·4,500·11,000 + 등급별 강화 비율 추천",
+      "why": "하루 20분 전설 110→43일(저축), 4시간 유형 카탈로그 5.7년 유지",
+      "ref": "D-562"
+    },
+    {
+      "what": "점수 연동은 온라인 서버 검증 경기만 SC-MIX12",
+      "why": "입문 평균 중립, 패작 하루 총액 93%→64%, 오프라인 점수는 위조 가능",
+      "ref": "D-563"
+    },
+    {
+      "what": "라이트·시작 지원(앞당긴 보너스·휴식 보너스·가입 500·첫 3판·선택권 전 회원 1회)",
+      "why": "하루 5~10분 +18~22%, 4시간 +0.6%, 첫 접속 사용자 90%가 상품 0개",
+      "ref": "D-564"
+    },
+    {
+      "what": "보석 GEM-15·시그니처 라인, 보석 뽑기·교환·새 화폐 없음",
+      "why": "보석이 환율 다른 두 번째 코인, 유료화 시 확률형 상품 위험 회피",
+      "ref": "D-565"
+    },
+    {
+      "what": "뽑기 비용·확률 유지, 등급별 중복 환급, 코인 전용",
+      "why": "비용 인하 시 뽑기가 주 획득 경로(20분 86→133종), 환급만 바꾸면 확률표 불변",
+      "ref": "D-566"
+    },
+    {
+      "what": "기존 구매자: 최근 30일 차액 환급 + 기념 칭호",
+      "why": "계정당 수백~4천 코인 일회성, 전체 환급은 연 획득 1/3",
+      "ref": "D-567"
+    },
+    {
+      "what": "적용 순서 획득 → 가격 → 환급 → 콘텐츠",
+      "why": "단계마다 정책 승인 기록·수동 배포, 가격 인하는 한 번에 확정",
+      "ref": "D-568"
+    },
+    {
+      "what": "econ2-sim은 main 가드·내보내기만 추가해 재사용",
+      "why": "행동 기록 재생성 비용 절감, econ2 자체 결과 불변",
+      "ref": "D-569"
+    },
+    {
+      "what": "@4는 PR #272 초안으로 두고 병합하지 않음, 회원 추가 보상은 member 플래그 opt-in",
+      "why": "정책 게이트가 승인 전 Worker 자동 배포를 막고, BUG-ECON-ABUSE 대응 전 활성화 금지",
+      "ref": "D-562~D-568"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "ECONOMY-3 정책 패키지(가격·지급·보석·뽑기 환급·기존 구매자 환급)",
+      "state": "pending",
+      "ref": "D-220"
+    }
+  ],
+  "next_steps": [
+    "OWNER 결정 카드 응답 대기",
+    "채택 시 구현 트랙에 D-560~D-568 전달"
+  ],
+  "metrics": {
+    "owner_questions": 1,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-30T06:58:17Z"
+}

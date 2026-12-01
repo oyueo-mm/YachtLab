@@ -61,8 +61,14 @@ describe("ACHIEVE-2 match facts", () => {
     expect(ai.add).toMatchObject({ aiPlay: 1, aiWin: 1, aiWinBy100: 1 });
     expect(ai.max.aiBest).toBe(250);
     expect(ai.opponent).toBeNull();
-    const multi = a2MatchFacts({ ...base, kind: "friend", outcome: "win", field: { players: 3, rank: 1 }, opponentUserId: "guest:abc" });
+    const multi = a2MatchFacts({ ...base, kind: "friend", outcome: "win", field: { players: 3, rank: 1 }, co: { users: ["u2", "u3"], guests: [], anon: 0, completed: { users: ["u2", "u3"], guests: [], anon: 0 } }, opponentUserId: "guest:abc" });
     expect(multi.add).toMatchObject({ friend: 1, multi: 1, multiWin: 1 });
+    // seat count alone proves nothing: 10 seats where everyone else left, or only free guest keys, count nothing
+    const ten = { players: 10, rank: 1 };
+    const left = a2MatchFacts({ ...base, kind: "friend", outcome: "win", field: ten, co: { users: [], guests: [], anon: 9, completed: { users: [], guests: [], anon: 0 } } });
+    expect(left.add.multi ?? left.add.multi5 ?? left.add.multi10).toBeUndefined();
+    const keys = a2MatchFacts({ ...base, kind: "friend", outcome: "win", field: ten, co: { users: [], guests: [], anon: 9, completed: { users: [], guests: [], anon: 9 } } });
+    expect(keys.add.multi10).toBeUndefined();
     expect(multi.add.tightWin ?? multi.add.winBy100).toBeUndefined();
     expect(multi.opponent).toBeNull();
   });

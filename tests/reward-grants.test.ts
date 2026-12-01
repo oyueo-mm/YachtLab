@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { EconomyStore, type EconSql } from "../worker/src/economy";
 import { C5_CORE_SOURCES, GRANT_LIMITS, GRANT_SOURCES, RewardGrants, validateGrant, type GrantRequest } from "../worker/src/grants";
 import { checkCode, hashCode, normalizeCode, type CodeDef } from "../src/economy/retention/codes";
+// M3i-W30@4: the welcome grant is 500 coins (was 200); amounts below include it.
 
 /**
  * C5 reward grant engine over real SQLite (node:sqlite, the same SQL as the account Durable Object).
@@ -57,9 +58,9 @@ describe("보상 지급 엔진 (원장 재사용)", () => {
     const { econ, grants } = setup();
     const r = grants.issue(U, req(), T0);
     expect(r.ok && !r.duplicate && r.record.status).toBe("granted");
-    expect(econ.snapshot(U, T0).wallet).toEqual({ coins: 210, gems: 20 });
+    expect(econ.snapshot(U, T0).wallet).toEqual({ coins: 510, gems: 20 });
     const row = econ.snapshot(U, T0).ledger.find((l) => l.id === "g:att:0:1")!;
-    expect(row).toMatchObject({ kind: "attendance", coins: 10, coinsAfter: 210 });
+    expect(row).toMatchObject({ kind: "attendance", coins: 10, coinsAfter: 510 });
     expect(econ.verify().ok).toBe(true);
     expect(grants.verify()).toMatchObject({ ok: true, grants: 1 });
   });
@@ -71,20 +72,20 @@ describe("보상 지급 엔진 (원장 재사용)", () => {
     expect(again.ok && again.duplicate).toBe(true);
     const conflict = grants.issue(U, req({ coins: 20 }), T0 + 6);
     expect(conflict).toMatchObject({ ok: false, code: "TX_CONFLICT" });
-    expect(econ.snapshot(U, T0).wallet.coins).toBe(210);
+    expect(econ.snapshot(U, T0).wallet.coins).toBe(510);
     expect(econ.snapshot(U, T0).ledger.filter((l) => l.id.startsWith("g:"))).toHaveLength(1);
   });
 
   it("실패한 지급은 아무것도 남기지 않고(원자성), 같은 ID로 다시 시도할 수 있다", () => {
     const { db, econ, grants } = setup();
     // An existing ledger row with the grant's id (a corrupt/foreign write) makes credit() throw.
-    db.exec("INSERT INTO ledger (event_id, at, kind, coins, gems, coins_after, gems_after, funding, label, config) VALUES ('g:dp:1:done', 0, 'x', 0, 0, 200, 20, 'play', 'x', 'x')");
+    db.exec("INSERT INTO ledger (event_id, at, kind, coins, gems, coins_after, gems_after, funding, label, config) VALUES ('g:dp:1:done', 0, 'x', 0, 0, 500, 20, 'play', 'x', 'x')");
     expect(() => grants.issue(U, req({ txId: "dp:1:done", source: "daily-play", coins: 15 }), T0)).toThrow();
     expect(grants.has("dp:1:done")).toBe(false);
-    expect(econ.snapshot(U, T0).wallet.coins).toBe(200);
+    expect(econ.snapshot(U, T0).wallet.coins).toBe(500);
     db.exec("DELETE FROM ledger WHERE event_id = 'g:dp:1:done'");
     expect(grants.issue(U, req({ txId: "dp:1:done", source: "daily-play", coins: 15 }), T0).ok).toBe(true);
-    expect(econ.snapshot(U, T0).wallet.coins).toBe(215);
+    expect(econ.snapshot(U, T0).wallet.coins).toBe(515);
     expect(econ.verify().ok && grants.verify().ok).toBe(true);
   });
 
@@ -94,7 +95,7 @@ describe("보상 지급 엔진 (원장 재사용)", () => {
     expect(grants.issue(U, req({ txId: "sug:s-1001", source: "suggestion", coins: 300, gems: 10, ...op }), T0, { operator: true }).ok).toBe(true);
     expect(grants.issue(U, req({ txId: "op:launch-gift", source: "operator", coins: 100, ...op, expiresAt: T0 + 1000 }), T0, { operator: true }).ok).toBe(true);
     expect(grants.issue(U, req({ txId: "op:typo-gift", source: "operator", coins: 50, ...op }), T0, { operator: true }).ok).toBe(true);
-    expect(econ.snapshot(U, T0).wallet.coins).toBe(200);
+    expect(econ.snapshot(U, T0).wallet.coins).toBe(500);
     expect(grants.inbox(T0).map((g) => g.txId)).toEqual(["op:launch-gift", "op:typo-gift", "sug:s-1001"]);
     expect(grants.revoke("op:typo-gift", "admin:ops1", T0).ok).toBe(true);
     expect(grants.claim("op:launch-gift", T0 + 2000)).toMatchObject({ ok: false, code: "EXPIRED" });
@@ -102,7 +103,7 @@ describe("보상 지급 엔진 (원장 재사용)", () => {
     expect(c.ok && c.record.status).toBe("claimed");
     expect(grants.claim("sug:s-1001", T0 + 4000)).toMatchObject({ ok: true, duplicate: true });
     expect(grants.claim("op:typo-gift", T0 + 4000)).toMatchObject({ ok: false, code: "REVOKED" });
-    expect(econ.snapshot(U, T0).wallet).toEqual({ coins: 500, gems: 30 });
+    expect(econ.snapshot(U, T0).wallet).toEqual({ coins: 800, gems: 30 });
     expect(grants.revoke("sug:s-1001", "admin:ops1", T0)).toMatchObject({ ok: false, code: "NOT_REVOCABLE" });
     expect(econ.verify().ok && grants.verify().ok).toBe(true);
   });
@@ -113,7 +114,7 @@ describe("보상 지급 엔진 (원장 재사용)", () => {
       grants.issue(U, req({ txId: `op:camp-${i}`, source: "operator", coins: 10 * i, actor: "admin:ops1", delivery: "inbox", expiresAt: exp }), T0, { operator: true });
     const all = grants.claimAll(T0 + 100);
     expect(all.claimed.map((g) => g.txId)).toEqual(["op:camp-1", "op:camp-3"]);
-    expect(econ.snapshot(U, T0).wallet.coins).toBe(240);
+    expect(econ.snapshot(U, T0).wallet.coins).toBe(540);
     expect(grants.expire(T0 + 100)).toBe(1);
     expect(grants.claimAll(T0 + 200).claimed).toEqual([]);
   });
@@ -154,7 +155,7 @@ describe("보상 지급 엔진 (원장 재사용)", () => {
     const { db, grants } = setup();
     grants.issue(U, req(), T0);
     db.exec("UPDATE grant_tx SET coins = 11 WHERE tx_id = 'att:0:1'");
-    db.exec("INSERT INTO ledger (event_id, at, kind, coins, gems, coins_after, gems_after, funding, label, config) VALUES ('g:ghost-0001', 0, 'operator', 0, 0, 210, 20, 'play', 'x', 'x')");
+    db.exec("INSERT INTO ledger (event_id, at, kind, coins, gems, coins_after, gems_after, funding, label, config) VALUES ('g:ghost-0001', 0, 'operator', 0, 0, 510, 20, 'play', 'x', 'x')");
     const v = grants.verify();
     expect(v.ok).toBe(false);
     expect(v.problems).toEqual(expect.arrayContaining(["ledger row differs for att:0:1", "ledger row g:ghost-0001 has no grant"]));
@@ -164,7 +165,7 @@ describe("보상 지급 엔진 (원장 재사용)", () => {
     const { econ, grants } = setup();
     grants.issue(U, req({ txId: "act:m30", source: "activity-streak", coins: 200, gems: 5 }), T0);
     expect(econ.buy(U, "dice.mint", "coins", "req-buy-00001", T0).ok).toBe(true);
-    expect(econ.snapshot(U, T0).wallet).toEqual({ coins: 100, gems: 25 });
+    expect(econ.snapshot(U, T0).wallet).toEqual({ coins: 450, gems: 25 });
     expect(econ.verify().ok && grants.verify().ok).toBe(true);
   });
 });
@@ -183,7 +184,7 @@ describe("출처 승인 (C5-CORE + AR-1 운영 출처)", () => {
       expect(g.issue(U, req({ txId: `x:${source}`, source, coins: 10 }), T0)).toMatchObject({ code: "SOURCE_DISABLED" });
     for (const source of ["operator", "suggestion", "compensation"] as const)
       expect(g.issue(U, req({ txId: `x:${source}`, source, coins: 10, actor: "admin:ops1" }), T0, { operator: true })).toMatchObject({ code: "SOURCE_DISABLED" });
-    expect(econ.snapshot(U, T0).wallet.coins).toBe(210);
+    expect(econ.snapshot(U, T0).wallet.coins).toBe(510);
     expect(g.history().map((r) => r.txId)).toEqual(["att:0:1"]);
   });
   it("보상함에 남은 항목은 출처가 꺼지면 수령되지 않는다(켜지면 다시 가능)", () => {
@@ -221,7 +222,7 @@ describe("교환 코드", () => {
     if (!c.ok) return;
     expect(grants.issue(U, c.request, T0).ok).toBe(true);
     expect(grants.issue(U, c.request, T0 + 1)).toMatchObject({ ok: true, duplicate: true });
-    expect(econ.snapshot(U, T0).wallet).toEqual({ coins: 300, gems: 25 });
+    expect(econ.snapshot(U, T0).wallet).toEqual({ coins: 600, gems: 25 });
   });
   it("기간·총 수량·가입 시점 조건을 확인한다", async () => {
     expect(checkCode(await def(), T0 - 10, { createdAt: 0 }, 0)).toMatchObject({ code: "NOT_STARTED" });

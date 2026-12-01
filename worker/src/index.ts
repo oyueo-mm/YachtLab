@@ -993,6 +993,9 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     const tier = itemById(itemId)?.tier ?? "unknown";
     return this.econAction("buy", (u, n) => this.econ.buy(u, itemId, currency, requestId, n, quote), () => [`buy.${tier}.${currency === "gems" ? "gems" : "coins"}`, ...(itemById(itemId) ? [`item.${itemById(itemId)!.id}`] : [])]);
   }
+  async claimStarter(itemId: unknown) {
+    return this.econAction("starter", (u, n) => this.econ.claimStarter(u, itemId, n), () => ["shop.starter"]);
+  }
   async upgrade(itemId: unknown, requestId: string, quote: Quote = {}) {
     return this.econAction("upgrade", (u, n) => this.econ.upgrade(u, itemId, requestId, n, quote), () => {
       const level = itemById(itemId) ? this.econ.owned().get(itemById(itemId)!.id) : undefined;
@@ -1474,7 +1477,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
       const own = this.ownGuestTags();
       const co = record.field?.co;
       const selfPlay = (!!tag && own.includes(tag)) || record.opponent.userId === p.userId || !!co?.guests.some((g) => own.includes(g)) || !!co?.users.includes(p.userId); // the second: a linked guest's own match forwarded to this account
-      const input: RewardInput = { matchId: record.recordId, kind: record.kind ?? "friend", outcome: record.outcome, endReason: record.endReason, score: record.score, card: record.card, opponentUserId: record.opponent.userId, ...(tag ? { opponentGuest: tag } : {}), ...(record.opponent.kind === "guest" && !record.field ? { vsGuest: true } : {}), ...(selfPlay ? { selfPlay } : {}), stats: record.stats, ...(record.field ? { field: { players: record.field.players, rank: record.field.rank }, ...(co ? { co } : {}) } : { opponentScore: record.opponent.score }), endedAt: record.endedAt };
+      const input: RewardInput = { matchId: record.recordId, kind: record.kind ?? "friend", outcome: record.outcome, endReason: record.endReason, score: record.score, card: record.card, opponentUserId: record.opponent.userId, ...(tag ? { opponentGuest: tag } : {}), ...(record.opponent.kind === "guest" && !record.field ? { vsGuest: true } : {}), ...(selfPlay ? { selfPlay } : {}), stats: record.stats, ...(record.field ? { field: { players: record.field.players, rank: record.field.rank, mode: record.field.mode }, ...(co ? { co } : {}) } : { opponentScore: record.opponent.score }), endedAt: record.endedAt };
       settlement.current = this.econ.applyMatch(p.userId, p.createdAt, input, now);
       const receipt = settlement.current.receipt;
       // C5-CORE: activity streak + weekly best streak, same transaction (server-verified records only)

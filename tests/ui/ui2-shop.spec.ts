@@ -89,7 +89,7 @@ test("상점: 둘러보기(추천·테마·신상품 레일)와 카테고리 전
   await pickOption(page, "정렬", "가격 낮은순");
   const prices = await page.locator(".shop-grid-full .item-card").evaluateAll((cards) => cards.map((c) => c.getAttribute("data-item")));
   expect(prices[0]).not.toMatch(/royal|gold|hologram/);
-  await pickOption(page, "가격대", "15,000코인 이상");
+  await pickOption(page, "가격대", "8,000코인 이상");
   const top = page.getByRole("list", { name: "주사위 상품" }).locator(".item-card");
   await expect(top.first()).toBeVisible();
   for (const id of await top.evaluateAll((cards) => cards.map((c) => c.getAttribute("data-item")))) expect(["dice.lava", "dice.galaxy", "dice.thunder", "dice.aurora", "dice.abyss"]).toContain(id); // ITEM-1B·ITEM-2: 신화 주사위
@@ -212,7 +212,7 @@ test("뽑기: 독립 화면에 비용·횟수·등급별 확률, 결과 공개�
   await expect(intro).toContainText("250코인");
   await expect(intro).toContainText("횟수 제한 없음");
   await expect(page.locator(".draw-left")).toHaveCount(0);
-  await expect(intro).toContainText("중복 25코인");
+  await expect(intro).toContainText("중복 25~500코인");
   await expect(page.getByRole("list", { name: "등급별 확률" })).toContainText("0.077%"); // mythic = yacht 6/7776
   await page.getByRole("button", { name: "250코인으로 1회 뽑기" }).click();
   await page.getByRole("dialog", { name: "주사위를 굴릴까요?" }).getByRole("button", { name: "뽑기", exact: true }).click();

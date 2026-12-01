@@ -1,5 +1,6 @@
-import { DRAW_COST, DUPLICATE_COINS, HANDS, drawAvailable, drawHand, drawItems, drawOdds, type DrawPool, type DrawReceipt, type DrawStatus } from "../../src/economy/live/draw";
+import { DRAW_COST, duplicateCoins as duplicateRefund, HANDS, drawAvailable, drawHand, drawItems, drawOdds, type DrawPool, type DrawReceipt, type DrawStatus } from "../../src/economy/live/draw";
 import { seasonActive } from "../../src/economy/live/seasons";
+import { starterEligible } from "../../src/economy/live/starter";
 import type { MatchReceipt } from "../../src/economy/live/receipt";
 import type { MatchRecord } from "../../src/identity/records";
 import { ECONOMY, SLOTS, economyDay } from "../../src/economy/live/config";
@@ -48,6 +49,8 @@ export type EconomySnapshot = {
   look: PublicLook;
   state: Pick<EconState, "day" | "week" | "daily" | "weekly" | "dailyAll" | "weeklyAll" | "rerolls" | "weeklyRerolls" | "rewarded" | "counters" | "achievements" | "streak" | "dmb">;
   ledger: LedgerRow[];
+  /** M3i-W30@4 starter pick (D-564): whether this wallet already used it (absent on older Workers). Members only. */
+  starterUsed?: boolean;
 };
 /** GUEST-I: what a guest wallet hands to the account it links to (see worker/src/guest-wallet.ts). */
 export type GuestMergePayload = { coins: number; gems: number; welcomed: boolean; slots: Slots; items: { id: string; level: number; via: string }[]; state: string | null; loadout: string | null };
@@ -272,13 +275,14 @@ export class EconomyStore {
   }
 
   /** A finished server-verified match (the caller already stored the record and skipped duplicates). */
-  applyMatch(userId: string, createdAt: number, input: RewardInput, now: number): MatchEconomyResult {
+  /** `member` (default true): false for a guest wallet (no @4 rest / first-match bonus: those are member extras, D-564). */
+  applyMatch(userId: string, createdAt: number, input: RewardInput, now: number, member = true): MatchEconomyResult {
     return this.sql.transaction(() => {
       this.ensure(userId, now);
       const r = this.row()!;
       const before = loadEconState(r.data, userId, input.endedAt);
       const firstToday = before.lastPlayDay !== economyDay(input.endedAt);
-      const result = applyMatch(before, input, { userId, createdAt });
+      const result = applyMatch(before, input, { userId, createdAt, member });
       this.saveState(result.state, now);
       const posted = this.post(
         result.grants.filter((g) => g.coins || g.gems).map((g) => ({ id: g.key, kind: g.kind, coins: g.coins, gems: g.gems, label: g.label })),
@@ -306,7 +310,7 @@ export class EconomyStore {
   }
 
   /** OFFLINE-I: a verified offline match (the caller already consumed its ticket in the same transaction). */
-  applyOffline(userId: string, input: OfflineInput, now: number): { grants: Grant[]; wallet: Wallet; reason: string } {
+  applyOffline(userId: string, input: OfflineInput, now: number, member = true): { grants: Grant[]; wallet: Wallet; reason: string } {
     return this.sql.transaction(() => {
       this.ensure(userId, now);
       // One offline ticket changes this wallet once, also when two copies race in from different
@@ -317,7 +321,7 @@ export class EconomyStore {
         return { grants: [], wallet: this.balance(), reason: "duplicate" };
       this.remember(key, "offline", now);
       const r = this.row()!;
-      const result = applyOffline(loadEconState(r.data, userId, input.endedAt), input, { userId });
+      const result = applyOffline(loadEconState(r.data, userId, input.endedAt), input, { userId, member });
       this.saveState(result.state, now);
       const posted = this.post(result.grants.filter((g) => g.coins || g.gems).map((g) => ({ id: g.key, kind: g.kind, coins: g.coins, gems: g.gems, label: g.label, config: OFFLINE.version })), now);
       this.grantItems(result.grants, now);
@@ -433,7 +437,7 @@ export class EconomyStore {
         cursor = { ...cursor, n: cursor.n + 1 };
         const folded = foldA2(counters, seen, a2MatchFacts({
           kind: rec.kind, outcome: rec.outcome, endReason: rec.endReason, score: rec.score, card: rec.card, stats: rec.stats,
-          opponentUserId: rec.opponent?.userId, ...(rec.field ? { field: { players: rec.field.players, rank: rec.field.rank } } : { opponentScore: rec.opponent?.score }),
+          opponentUserId: rec.opponent?.userId, ...(rec.field ? { field: { players: rec.field.players, rank: rec.field.rank, ...(rec.field.mode ? { mode: rec.field.mode } : {}) }, ...(rec.field.co ? { co: rec.field.co } : {}) } : { opponentScore: rec.opponent?.score }),
         }));
         counters = folded.counters;
         seen = folded.seen;
@@ -478,6 +482,30 @@ export class EconomyStore {
     });
   }
 
+  /**
+   * M3i-W30@4 starter pick (D-564): one free item of `ECONOMY.starterPick` per member account, chosen by the player.
+   * Ledger row `starter` (0 coins, 0 gems) marks it used, so it is once per account however often it is asked;
+   * the item is stored with `via = starter`. The caller (member account object) never calls it for a guest wallet.
+   */
+  claimStarter(userId: string, itemId: unknown, now: number): { ok: true; duplicate: boolean; snapshot: EconomySnapshot } | Fail {
+    return this.sql.transaction(() => {
+      this.ensure(userId, now);
+      if (this.sql.exec("SELECT 1 FROM ledger WHERE event_id = 'starter'").toArray().length) {
+        // a retried request (lost reply) for the item already picked answers like the first one
+        const picked = this.sql.exec<{ item_id: string }>("SELECT item_id FROM inventory WHERE via = 'starter' LIMIT 1").toArray()[0]?.item_id;
+        if (picked && picked === itemById(itemId)?.id) return { ok: true, duplicate: true, snapshot: this.snapshot(userId, now) } as const;
+        return { ok: false, code: "STARTER_USED", message: "시작 상품은 이미 골랐어요." } as Fail;
+      }
+      const item = starterEligible(itemId);
+      if (!item) return { ok: false, code: "ITEM", message: "시작 상품으로 고를 수 없는 아이템이에요." } as Fail;
+      if (this.owned().has(item.id)) return { ok: false, code: "OWNED", message: "이미 가진 아이템이에요. 다른 상품을 골라 주세요." } as Fail;
+      this.post([{ id: "starter", kind: "starter", coins: 0, gems: 0, label: `시작 상품 · ${item.name}` }], now);
+      this.sql.exec("INSERT INTO inventory (item_id, level, via, at) VALUES (?, 1, 'starter', ?)", item.id, now);
+      this.itemsAchievements(userId, now);
+      return { ok: true, duplicate: false, snapshot: this.snapshot(userId, now) } as const;
+    });
+  }
+
   drawStatus(now: number): DrawStatus {
     return {
       now,
@@ -506,7 +534,7 @@ export class EconomyStore {
       const items = drawItems(pool, HANDS[hand].tier);
       if (!items.length) throw Error("Empty draw pool");
       const item = items[randomBelow(items.length)];
-      const duplicateCoins = this.owned().has(item.id) ? DUPLICATE_COINS : 0;
+      const duplicateCoins = this.owned().has(item.id) ? duplicateRefund(HANDS[hand].tier) : 0;
       const receipt: DrawReceipt = { requestId, at: now, pool, dice, hand, itemId: item.id, cost: DRAW_COST, duplicateCoins };
       this.post([{ id: `draw:${requestId}`, kind: "draw", coins: -DRAW_COST, gems: 0, label: `뽑기 · ${item.name}` },
         ...(duplicateCoins ? [{ id: `draw-duplicate:${requestId}`, kind: "draw-duplicate", coins: duplicateCoins, gems: 0, label: `뽑기 중복 · ${item.name}` }] : []),
@@ -608,6 +636,7 @@ export class EconomyStore {
       loadout,
       look: publicLook(loadout, owned),
       state: { day: state.day, week: state.week, daily: state.daily, weekly: state.weekly, dailyAll: state.dailyAll, weeklyAll: state.weeklyAll, rerolls: state.rerolls, weeklyRerolls: state.weeklyRerolls ?? 0, rewarded: state.rewarded, counters: state.counters, achievements: state.achievements, streak: state.streak, ...(state.dmb ? { dmb: state.dmb } : {}) },
+      starterUsed: this.sql.exec("SELECT 1 FROM ledger WHERE event_id = 'starter'").toArray().length > 0,
       ledger: this.sql
         .exec<{ event_id: string; at: number; kind: string; coins: number; gems: number; coins_after: number; gems_after: number; label: string }>(
           "SELECT event_id, at, kind, coins, gems, coins_after, gems_after, label FROM ledger ORDER BY rowid DESC LIMIT ?",

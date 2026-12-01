@@ -130,10 +130,10 @@ describe("오프라인 보상 클라이언트", () => {
     expect(wallet.econ.balance().coins).toBe(0);
     online = true;
     await m.flushOffline(SERVER);
-    expect(wallet.econ.balance().coins).toBe(OFFLINE.match.solo.complete + ECONOMY.dailyMatchBonus.offline);
+    expect(wallet.econ.balance().coins).toBe(OFFLINE.match.solo.complete + ECONOMY.dailyMatchBonus.offline[0]);
     await m.flushOffline(SERVER); // nothing left to send
     expect(requests.filter((r) => r.path === "/api/play/submit")).toHaveLength(1);
-    expect(wallet.econ.balance().coins).toBe(OFFLINE.match.solo.complete + ECONOMY.dailyMatchBonus.offline);
+    expect(wallet.econ.balance().coins).toBe(OFFLINE.match.solo.complete + ECONOMY.dailyMatchBonus.offline[0]);
   });
 
   it("끝나지 않은 기록·같은 티켓 재전송은 지급되지 않고, 티켓은 로컬에서 다시 나오지 않는다", async () => {

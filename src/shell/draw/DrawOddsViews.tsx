@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ChartNoAxesColumn, History } from "lucide-react";
 import { shopDrawCost } from "../../economy/live/price-sheet";
-import { DUPLICATE_COINS, HANDS, type DrawPool, type DrawReceipt, type DrawTier } from "../../economy/live/draw";
+import { DUPLICATE_COINS_BY_TIER, HANDS, type DrawPool, type DrawReceipt, type DrawTier } from "../../economy/live/draw";
 import { itemById } from "../../economy/live/catalog";
 import { SEASONS, type SeasonId } from "../../economy/live/seasons";
 import { Segmented, Sheet, Tabs } from "../../ui/kit";
@@ -24,7 +24,7 @@ export function DrawOddsCard({ pool }: { pool: DrawPool }) {
       <ul className="draw-facts">
         <li><b>{shopDrawCost()}코인</b><small>1회 비용</small></li>
         <li><b>횟수 제한 없음</b><small>코인이 있는 만큼</small></li>
-        <li><b>중복 {DUPLICATE_COINS}코인</b><small>보유 상품이 나오면</small></li>
+        <li><b>중복 {DUPLICATE_COINS_BY_TIER.common}~{DUPLICATE_COINS_BY_TIER.mythic.toLocaleString("ko-KR")}코인</b><small>보유 상품이 나오면 등급별로</small></li>
       </ul>
       <div className="draw-odds-head">
         <h2 id="draw-odds-title">등급별 확률</h2>

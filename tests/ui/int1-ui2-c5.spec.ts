@@ -37,7 +37,7 @@ test("구매·슬롯·강화·뽑기 요청에 expectedPrice/expectedLevel/confi
   await page.getByRole("button", { name: "민트 자세히", exact: true }).click();
   await page.getByRole("dialog", { name: "민트 상세" }).getByRole("button", { name: /민트 코인 \d+으로 구매/ }).click();
   await page.getByRole("dialog", { name: "구매할까요?" }).getByRole("button", { name: "구매", exact: true }).click();
-  await expect.poll(() => s.bodies.find((b) => b.path === "/api/me/shop/buy")).toMatchObject({ itemId: "dice.mint", currency: "coins", expectedPrice: 300, configVersion: "M3i-W30@1" });
+  await expect.poll(() => s.bodies.find((b) => b.path === "/api/me/shop/buy")).toMatchObject({ itemId: "dice.mint", currency: "coins", expectedPrice: 250, configVersion: "M3i-W30@1" });
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "이모티콘 슬롯 코인 구매" }).click();
   await expect.poll(() => s.bodies.find((b) => b.path === "/api/me/shop/slot")).toMatchObject({ kind: "emote", currency: "coins", expectedPrice: 500, configVersion: "M3i-W30@1" });
