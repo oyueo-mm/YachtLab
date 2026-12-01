@@ -9,7 +9,7 @@ import { assetsOf, pruneHistory } from "../scripts/seo/retain-assets.mjs";
 // @ts-expect-error plain ESM build script
 import { LEDGER_FILE, sitemapSources } from "../scripts/seo/build-pages.mjs";
 
-const SITE = "https://oyueo-mm.github.io/YachtLab/";
+const SITE = lib.SITE; // official address from site/site.config.json
 const config = JSON.parse(readFileSync(new URL("../scripts/seo/indexnow.json", import.meta.url), "utf8"));
 
 const page = (path: string, extra = "", body = "<p>본문</p>") => `<!doctype html><html><head>
@@ -17,14 +17,14 @@ const page = (path: string, extra = "", body = "<p>본문</p>") => `<!doctype ht
 <meta name="description" content="요트다이스 검색 자동화 테스트 페이지의 설명입니다. 사십 글자를 넘기도록 충분히 깁니다.">
 <link rel="canonical" href="${SITE}${path}"><meta property="og:url" content="${SITE}${path}">
 <meta name="google-site-verification" content="${config.googleSiteVerification}" />
-<link rel="stylesheet" href="/YachtLab/site/page.css">${extra}
+<link rel="stylesheet" href="/site/page.css">${extra}
 </head><body><nav>메뉴</nav><main><h1>제목 ${path}</h1>${body}</main><footer>푸터</footer></body></html>`;
 
 describe("content fingerprint and sitemap (D-067)", () => {
   it("ignores navigation, footer, styles and asset names but follows indexed content", () => {
     const base = lib.contentFingerprint(page("faq/"));
     expect(lib.contentFingerprint(page("faq/").replace("메뉴", "새 메뉴").replace("푸터", "새 푸터"))).toBe(base);
-    expect(lib.contentFingerprint(page("faq/").replace("/YachtLab/site/page.css", "/YachtLab/assets/x-123.css"))).toBe(base);
+    expect(lib.contentFingerprint(page("faq/").replace("/site/page.css", "/assets/x-123.css"))).toBe(base);
     expect(lib.contentFingerprint(page("faq/", "", "<p>바뀐 본문</p>"))).not.toBe(base);
     expect(lib.contentFingerprint(page("faq/").replace("<title>", "<title>새 "))).not.toBe(base);
     expect(lib.contentFingerprint(page("faq/", '<meta name="robots" content="noindex">'))).not.toBe(base);
@@ -72,7 +72,7 @@ describe("page checks", () => {
     expect(lib.subresources(html, SITE + "faq/")).toEqual([SITE + "site/page.css", SITE + "tools/a.js"]);
   });
   it("the home page and the 404 page keep their search directives", () => {
-    const home = lib.extractMeta(readFileSync(new URL("../index.html", import.meta.url), "utf8"));
+    const home = lib.extractMeta(readFileSync(new URL("../index.html", import.meta.url), "utf8").replaceAll("%SITE_URL%", SITE));
     expect(home.noindex).toBe(false);
     expect(home.canonical).toBe(SITE);
     expect(home.googleVerification).toBe(config.googleSiteVerification);
@@ -84,7 +84,7 @@ describe("IndexNow key and change detection", () => {
   it("serves a valid key from the project and points the submission at the host root", () => {
     expect(lib.isValidIndexNowKey(config.key)).toBe(true);
     expect(readFileSync(new URL(`../public/${config.key}.txt`, import.meta.url), "utf8")).toBe(config.key);
-    expect(config.keyLocation).toBe(`https://oyueo-mm.github.io/${config.key}.txt`);
+    expect(config.keyLocation).toBe(`https://yachtdicelab.app/${config.key}.txt`);
     expect(config.fallbackKeyLocation).toBe(`${SITE}${config.key}.txt`);
     expect(Object.keys(config.endpoints)).toEqual(["bing", "naver"]);
     // Google is sitemap-only: no Indexing API endpoint is configured.
@@ -140,8 +140,7 @@ describe("IndexNow run against a simulated site", () => {
       const html = { "content-type": "text/html; charset=utf-8" };
       if (url === SITE + "sitemap.xml") return new Response(lib.renderSitemap(paths.map((p) => ({ loc: SITE + p, lastmod: lastmod[p] }))), { headers: { "content-type": "application/xml" } });
       if (url === config.keyLocation || url === config.fallbackKeyLocation) return new Response(config.key, { headers: { "content-type": "text/plain" } });
-      if (url === "https://oyueo-mm.github.io/robots.txt") return new Response(`User-agent: *\nAllow: /\n\nSitemap: ${config.sitemap}\n`);
-      if (url === config.hostRootChecks[0].url) return new Response(config.hostRootChecks[0].contains, { headers: html });
+      if (url === "https://yachtdicelab.app/robots.txt") return new Response(`User-agent: *\nAllow: /\n\nSitemap: ${config.sitemap}\n`);
       if (url === SITE + "site/page.css") return new Response("body{}", { headers: { "content-type": "text/css" } });
       const path = url.slice(SITE.length);
       if (paths.includes(path)) return new Response(page(path, "", bodyByPath[path]), { headers: html });
@@ -162,7 +161,7 @@ describe("IndexNow run against a simulated site", () => {
     const first = await run({ stateDir, log: quiet, summaryFile: join(stateDir, "summary.md") });
     expect(first.ok).toBe(true);
     expect(posts.map((p) => [p.name, p.body.urlList.length])).toEqual([["bing", 8], ["naver", 8]]);
-    expect(posts[0].body).toMatchObject({ host: "oyueo-mm.github.io", key: config.key, keyLocation: config.keyLocation });
+    expect(posts[0].body).toMatchObject({ host: "yachtdicelab.app", key: config.key, keyLocation: config.keyLocation });
 
     posts = site(eight, day1, () => 200);
     await run({ stateDir, log: quiet });
