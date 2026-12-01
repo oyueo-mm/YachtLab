@@ -19,9 +19,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "실기기 FPS 측정(미측정, 후속)"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "레벨 누적, 같은 균열 타일 마스크 열 레이어",
@@ -42,7 +40,7 @@
   },
   "updated_at": "2026-12-01T14:10:00Z",
   "next_steps": [
-    "실기기 FPS 측정(후속)"
+    "(후속, 별도 작업) 실기기 FPS 측정 — 미측정"
   ],
   "approvals": []
 }
