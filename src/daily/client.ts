@@ -14,12 +14,17 @@ export type Today = {
   puzzles: { id: string; level: string; kind: string; title: string }[];
   /** DAILY-2 (C안): rankings and two extra attempts are on. */
   ranking?: boolean;
+  /** DAILY-REWARD-1: coin amounts, shown only when `enabled` (payable now; not for re-run puzzles). */
+  rewards?: PuzzleRewards;
   me: null | { official: AttemptView | null; practice: AttemptView | null; extra1?: AttemptView | null; extra2?: AttemptView | null; practiceLeft: number; puzzleResults: PuzzleResult[]; visibility: Visibility };
 };
 export type History = {
   today: string;
   history: { records: { date: string; status: string; score: number | null; ranked: boolean; finishedAt: number | null; card: Record<string, number> | null }[]; best: { date: string; score: number } | null; played: number; completed: number; average: number | null; puzzles: { answered: number; correct: number; days: string[] }; visibility: Visibility };
 };
+export type PuzzleRewards = { enabled: boolean; intro: number; normal: number; advanced: number; allClear: number; challenge?: { official: number; extra1: number; extra2: number } };
+/** Coins the server paid for THIS answer (null: none, a repeat, or rewards off). */
+export type PuzzleReward = { coins: number; allClear: number };
 export type PuzzleItem = { question: PuzzleQuestion; result: PuzzleResult | null; key: (Omit<PuzzleKey, "best"> & { best: ActionKey[] }) | null };
 
 export class DailyError extends Error {
@@ -51,9 +56,9 @@ export const play = (server: string, date: string, mode: Mode, seq: number, step
 export const attempt = (server: string, date: string, mode: Mode) => call<{ attempt: AttemptView | null }>(server, `/api/daily/attempt?date=${date}&mode=${mode}`);
 export const history = (server: string) => call<History>(server, "/api/daily/history");
 export const reveal = (server: string, date: string) => call<{ date: string; key: string; commitment: string; log: DailyStep[] | null }>(server, `/api/daily/reveal?date=${date}`);
-export const puzzles = (server: string, date: string) => call<{ date: string; closed: boolean; puzzles: PuzzleItem[] }>(server, `/api/daily/puzzles?date=${date}`);
+export const puzzles = (server: string, date: string) => call<{ date: string; closed: boolean; rewards?: PuzzleRewards; puzzles: PuzzleItem[] }>(server, `/api/daily/puzzles?date=${date}`);
 export const answer = (server: string, date: string, puzzleId: string, answer: ActionKey) =>
-  call<{ result: PuzzleResult; first: boolean; recorded: boolean; key: PuzzleItem["key"] }>(server, "/api/daily/puzzles/answer", { date, puzzleId, answer });
+  call<{ result: PuzzleResult; first: boolean; recorded: boolean; key: PuzzleItem["key"]; reward?: PuzzleReward | null }>(server, "/api/daily/puzzles/answer", { date, puzzleId, answer });
 
 export type RankingPage = { date: string; kind: BoardKind; final: boolean; total: number; offset: number; limit: number; entries: RankedEntry[]; me: RankedEntry | null; hiddenCount: number };
 export type FriendsRanking = { date: string; kind: BoardKind; final: boolean; entries: (RankedEntry & { globalRank: number })[]; friends: number };

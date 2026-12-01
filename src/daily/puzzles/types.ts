@@ -8,6 +8,8 @@ import type { Card, Category } from "../../engine";
 export type PuzzleLevel = "intro" | "normal" | "advanced";
 export const LEVELS: readonly PuzzleLevel[] = ["intro", "normal", "advanced"];
 export const LEVEL_NAMES: Record<PuzzleLevel, string> = { intro: "입문", normal: "보통", advanced: "고급" };
+/** What players see (DAILY-REWARD-1): 쉬움·보통·어려움. `LEVEL_NAMES` stays because the shipped bank's titles embed it. */
+export const LEVEL_LABELS: Record<PuzzleLevel, string> = { intro: "쉬움", normal: "보통", advanced: "어려움" };
 
 export type PuzzleKind = "keep" | "reroll" | "category" | "expected" | "win" | "bonus" | "comeback" | "protect" | "replay" | "probability";
 export const KINDS: readonly PuzzleKind[] = ["keep", "reroll", "category", "expected", "win", "bonus", "comeback", "protect", "replay", "probability"];
