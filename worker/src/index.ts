@@ -43,6 +43,7 @@ import { handleAdminRoute, handleEngagementRoute, type AdminBackends, type Admin
 import { ADMIN_SELF_PATHS, isAdminSurface, sameOriginRequest, serveAdminUi } from "./admin/origin";
 import { ADMIN_UI } from "./admin/ui.generated";
 import { passkeyConfig } from "./admin/passkey";
+import { MOVE_BLOB, MOVE_ID, MOVE_MAX_BLOB, MOVE_MAX_BODY, MOVE_TTL_MS, migrateMove, saveMove, sweepMove, takeMove } from "./move";
 import { BoardCore, type BoardSql } from "./feedback/board";
 import { handleGuestBugRoute } from "./feedback/guest-route";
 import { DailyBoardCore, DailyPlayStore, dailyClock, dailySecrets, dayKeyFor, flushPending, entryFrom, rankEligible, verifyState, type DailySql, type BoardKind, type Mode as DailyMode } from "./daily";
@@ -140,6 +141,8 @@ export interface Env extends ConfigVars {
   ADMIN: DurableObjectNamespace<AdminHub>;
   /** FEEDBACK-1: one global object — the service suggestion board. */
   FEEDBACK: DurableObjectNamespace<SuggestionBoard>;
+  /** DOMAIN-2 (D-693): the one host name that serves the admin console (passkeys are bound to it). Unset = any host. */
+  ADMIN_HOST?: string;
   /** ADMIN-1 Worker SECRET: `u_…:role,…` (viewer | support | operator | owner). Unset = no admin console. */
   ADMIN_ACCOUNTS?: string;
   /** "on" allows admin writes (drafts, approvals, execution). Default off. */
@@ -358,6 +361,7 @@ export class RoomDirectory extends DurableObject<Env> {
       this.sql.exec("CREATE TABLE IF NOT EXISTS spectate_ids (sid TEXT PRIMARY KEY, code TEXT NOT NULL)");
       this.sql.exec("CREATE INDEX IF NOT EXISTS spectate_ids_code ON spectate_ids (code)");
       this.sql.exec("CREATE TABLE IF NOT EXISTS match_budget (code TEXT NOT NULL, match_no INTEGER NOT NULL, units INTEGER NOT NULL, PRIMARY KEY(code, match_no))");
+      migrateMove(this.sql); // DOMAIN-2 (D-694): parked encrypted hand-over data, ten minutes
       if ((await ctx.storage.getAlarm()) === null) await ctx.storage.setAlarm(Date.now() + 6 * 3600_000);
     });
   }
@@ -517,6 +521,14 @@ export class RoomDirectory extends DurableObject<Env> {
     return this.limited(key, perMinute);
   }
 
+  /** DOMAIN-2 (D-694): park / take an opaque encrypted blob (ten minutes, once). */
+  async moveSave(blob: string): Promise<string | null> {
+    return saveMove(this.sql, blob, Date.now());
+  }
+  async moveTake(id: string): Promise<string | null> {
+    return takeMove(this.sql, id, Date.now());
+  }
+
   /** A room's spectate id (one row per room that ever allowed spectators; removed with the room). */
   async registerSpectate(code: string, sid: string) {
     if (!this.sql.exec("SELECT 1 FROM rooms WHERE code = ?", code).toArray().length) throw Error("room not found");
@@ -569,6 +581,7 @@ export class RoomDirectory extends DurableObject<Env> {
       this.sql.exec("DELETE FROM match_allocations WHERE code NOT IN (SELECT code FROM rooms)");
       this.sql.exec("DELETE FROM spectate_ids WHERE code NOT IN (SELECT code FROM rooms)");
     });
+    sweepMove(this.sql, now);
     this.sql.exec("DELETE FROM daily WHERE day < ?", Math.floor(now / 86_400_000) - 2);
     this.sql.exec("CREATE TABLE IF NOT EXISTS daily_ai (day INTEGER PRIMARY KEY, rooms INTEGER NOT NULL)");
     this.sql.exec("DELETE FROM daily_ai WHERE day < ?", Math.floor(now / 86_400_000) - 2);
@@ -2197,6 +2210,8 @@ export default {
     // D-451: the admin console and its API answer only their own origin (this Worker), never the shared
     // github.io site — no CORS, same 404 as a missing route, preflights included (worker/src/admin/origin.ts).
     const adminSurface = isAdminSurface(url.pathname);
+    // DOMAIN-2 (D-693): the admin passkey belongs to one host name; the API host (api.<domain>) never serves the console.
+    if (adminSurface && env.ADMIN_HOST && url.host.toLowerCase() !== env.ADMIN_HOST.trim().toLowerCase()) return fail(404, "NOT_FOUND", "없는 주소입니다.", null);
     if (adminSurface && (request.method === "OPTIONS" || !sameOriginRequest(request, url))) return fail(404, "NOT_FOUND", "없는 주소입니다.", null);
     const selfOrigin = origin !== null && origin === url.origin && (adminSurface || ADMIN_SELF_PATHS.has(url.pathname));
     // Browsers always send Origin on cross-origin fetches and WebSocket upgrades: unknown origins are refused.
@@ -2214,6 +2229,28 @@ export default {
       });
     const directory = env.DIRECTORY.get(env.DIRECTORY.idFromName("directory"));
     // TEST_INSTANCE is set only by the local test helper (tells parallel test servers apart).
+    // DOMAIN-2 (D-694): hand a browser's saved data to a new origin as an opaque, encrypted, one-time blob.
+    if (parts[0] === "api" && parts[1] === "move" && request.method === "POST" && (parts.length === 2 || (parts.length === 3 && parts[2] === "take"))) {
+      if (!allowed) return fail(403, "ORIGIN", "허용되지 않은 출처입니다.", null);
+      const taking = parts.length === 3;
+      if (await directory.hit((taking ? "move-take:" : "move:") + (await clientKey(request)), taking ? 30 : 10)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.", allowed);
+      let input: Record<string, unknown>;
+      try {
+        input = await readJsonObject(request, MOVE_MAX_BODY);
+      } catch {
+        return fail(400, "INVALID", "요청이 올바르지 않아요.", allowed);
+      }
+      if (taking) {
+        const id = typeof input.id === "string" && MOVE_ID.test(input.id) ? input.id : null;
+        if (!id) return fail(400, "INVALID", "요청이 올바르지 않아요.", allowed);
+        const blob = await directory.moveTake(id);
+        return blob ? json(200, { blob }, allowed) : fail(404, "MOVE_GONE", "이전할 데이터를 찾을 수 없어요.", allowed);
+      }
+      const blob = typeof input.blob === "string" ? input.blob : "";
+      if (!MOVE_BLOB.test(blob) || blob.length > MOVE_MAX_BLOB) return fail(400, "INVALID", "요청이 올바르지 않아요.", allowed);
+      const id = await directory.moveSave(blob);
+      return id ? json(201, { id, ttlMs: MOVE_TTL_MS }, allowed) : fail(503, "MOVE_BUSY", "지금은 데이터를 옮길 수 없어요. 잠시 후 다시 시도해 주세요.", allowed);
+    }
     if (url.pathname === "/healthz") return json(200, { ok: true, ...(env.TEST_INSTANCE ? { instance: env.TEST_INSTANCE } : {}) }, allowed);
     if (url.pathname === "/usage" && request.method === "GET") return json(200, await directory.usage(), allowed);
     const roomStub = (code: string) => env.ROOMS.get(env.ROOMS.idFromName(code));

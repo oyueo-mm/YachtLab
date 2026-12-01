@@ -1,0 +1,197 @@
+import { describe, expect, it } from "vitest";
+import { openJson, sealJson } from "../src/move/seal";
+import { BACKUP_KEY, MOVED_KEY, applyItems, collect, destination, isMovableKey, parseMoveHash, runInbound, runOutbound, type FetchLike, type StorageLike } from "../src/move/transfer";
+
+/**
+ * DOMAIN-2 (D-694): the encrypted hand-over of saved data to the new origin — crypto, key rules, merge rules and
+ * both directions of the redirect flow, against an in-memory server. No network.
+ */
+class Mem implements StorageLike {
+  private m = new Map<string, string>();
+  constructor(init: Record<string, string> = {}) {
+    for (const [k, v] of Object.entries(init)) this.m.set(k, v);
+  }
+  get length() {
+    return this.m.size;
+  }
+  key(i: number) {
+    return [...this.m.keys()][i] ?? null;
+  }
+  getItem(k: string) {
+    return this.m.get(k) ?? null;
+  }
+  setItem(k: string, v: string) {
+    this.m.set(k, v);
+  }
+  all() {
+    return Object.fromEntries(this.m);
+  }
+}
+
+/** A fake game server: /api/move parks a blob once, /api/move/take hands it out once. */
+function fakeServer(opts: { versionOk?: boolean; saveStatus?: number } = {}) {
+  const parked = new Map<string, string>();
+  const log: string[] = [];
+  const fetcher: FetchLike = async (input, init) => {
+    const url = new URL(input);
+    log.push(url.pathname);
+    if (url.pathname.endsWith("/version.json")) return { ok: opts.versionOk !== false, status: opts.versionOk === false ? 503 : 200, json: async () => ({}) };
+    const body = init?.body ? JSON.parse(init.body) : {};
+    if (url.pathname === "/api/move") {
+      if (opts.saveStatus) return { ok: false, status: opts.saveStatus, json: async () => ({}) };
+      const id = "A".repeat(21) + String(parked.size % 10);
+      parked.set(id, body.blob);
+      return { ok: true, status: 201, json: async () => ({ id }) };
+    }
+    if (url.pathname === "/api/move/take") {
+      const blob = parked.get(body.id);
+      parked.delete(body.id);
+      return blob ? { ok: true, status: 200, json: async () => ({ blob }) } : { ok: false, status: 404, json: async () => ({}) };
+    }
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  return { fetcher, parked, log };
+}
+
+const OLD = { origin: "https://oyueo-mm.github.io", pathname: "/YachtLab/", search: "", hash: "" };
+const loc = (over: Partial<typeof OLD> = {}) => {
+  const state = { ...OLD, ...over, replaced: null as string | null };
+  return Object.assign(state, { replace(url: string) { state.replaced = url; } });
+};
+
+describe("seal: AES-GCM + gzip", () => {
+  it("왕복하고, 서버에 가는 암호문에는 평문이 없으며, 키가 다르면 열리지 않는다", async () => {
+    const value = { v: 1, items: { "yachtlab.guest.v1": "SECRET-GUEST-KEY-12345", big: "x".repeat(50_000) } };
+    const { blob, key } = await sealJson(value);
+    expect(blob).not.toContain("SECRET");
+    expect(atob(blob.replace(/-/g, "+").replace(/_/g, "/").padEnd(blob.length + ((4 - (blob.length % 4)) % 4), "="))).not.toContain("SECRET-GUEST");
+    expect(blob.length).toBeLessThan(5_000); // gzip: 50 KB of repeats shrinks
+    expect(await openJson(blob, key)).toEqual(value);
+    const other = await sealJson({ a: 1 });
+    await expect(openJson(blob, other.key)).rejects.toThrow();
+  });
+  it("암호문이 바뀌면(변조) 열리지 않는다", async () => {
+    const { blob, key } = await sealJson({ a: 1 });
+    const flipped = blob.slice(0, 30) + (blob[30] === "A" ? "B" : "A") + blob.slice(31);
+    await expect(openJson(flipped, key)).rejects.toThrow();
+  });
+});
+
+describe("옮길 키 규칙", () => {
+  it("yachtlab 접두사만, 관리자·로그인 세션·이사 기록은 제외", () => {
+    for (const k of ["yachtlab.guest.v1", "yachtlab.records.v1", "yachtlab-config", "yachtlab.online.seats", "yachtlab.achievements.seen.first"]) expect(isMovableKey(k), k).toBe(true);
+    for (const k of ["yachtlab.session.v1", "yachtlab.admin.v1", "yachtlab.admin.member.v1", "yachtlab.moved.v1", "yachtlab.login.state", "other-site", "yachtlabx", "yachtlab.", "yachtlab.a b"]) expect(isMovableKey(k), k).toBe(false);
+  });
+  it("collect는 같은 출처의 다른 사이트 키(github.io 공유)를 건드리지 않는다", () => {
+    const s = new Mem({ "yachtlab.guest.v1": "g", "yachtlab.session.v1": "s", "someone-else.pref": "x", "yachtlab.admin.v1": "a" });
+    expect(collect(s)).toEqual({ "yachtlab.guest.v1": "g" });
+  });
+});
+
+describe("applyItems: 덮어쓰지 않는다", () => {
+  it("없는 키만 쓰고, 값이 다른 키는 유지한 채 이사 전 값을 백업한다", () => {
+    const s = new Mem({ "yachtlab.settings.v1": "new", "yachtlab.coach.v1": "same" });
+    const r = applyItems(s, { "yachtlab.settings.v1": "old", "yachtlab.coach.v1": "same", "yachtlab.guest.v1": "g", "yachtlab.session.v1": "evil", "yachtlab.admin.x": "evil", other: "evil" });
+    expect(r).toMatchObject({ written: 1, same: 1, conflicts: ["yachtlab.settings.v1"], failed: 0 });
+    expect(s.getItem("yachtlab.settings.v1")).toBe("new");
+    expect(s.getItem("yachtlab.guest.v1")).toBe("g");
+    expect(s.getItem("yachtlab.session.v1")).toBeNull();
+    expect(s.getItem("other")).toBeNull();
+    expect(JSON.parse(s.getItem(BACKUP_KEY)!).items).toEqual({ "yachtlab.settings.v1": "old" });
+  });
+  it("저장소가 쓰기를 거부해도 멈추지 않는다", () => {
+    const s = new Mem();
+    s.setItem = () => { throw new Error("quota"); };
+    expect(applyItems(s, { "yachtlab.guest.v1": "g" })).toMatchObject({ written: 0, failed: 1 });
+  });
+});
+
+describe("주소 계산", () => {
+  it("옛 기본 경로를 떼고 쿼리를 보존한다", () => {
+    expect(destination("https://yachtdicelab.app/", "/YachtLab/", { pathname: "/YachtLab/", search: "?room=ABCDEF" })).toBe("https://yachtdicelab.app/?room=ABCDEF");
+    expect(destination("https://yachtdicelab.app/", "/YachtLab/", { pathname: "/YachtLab/guide/", search: "" })).toBe("https://yachtdicelab.app/guide/");
+  });
+  it("#move= 조각만 인식한다", () => {
+    expect(parseMoveHash("#move=" + "a".repeat(22) + "." + "b".repeat(43))).toEqual({ id: "a".repeat(22), key: "b".repeat(43) });
+    for (const h of ["#online", "#move=short.key", "#move=" + "a".repeat(22) + "." + "b".repeat(42), ""]) expect(parseMoveHash(h)).toBeNull();
+  });
+});
+
+describe("이사 전체 흐름", () => {
+  const server = "https://api.yachtdicelab.app";
+  const target = "https://yachtdicelab.app/";
+
+  it("옛 출처 → 새 출처: 데이터가 옮겨지고 해시가 복원되며 키가 주소창에서 사라지고, 암호문은 1회만 받는다", async () => {
+    const srv = fakeServer();
+    const old = new Mem({ "yachtlab.guest.v1": JSON.stringify({ key: "K".repeat(43), createdAt: 1 }), "yachtlab.records.v1": "[1,2,3]", "yachtlab.session.v1": "s1.u_x.secret", "yachtlab.admin.v1": "x" });
+    const from = loc({ search: "?room=ABCDEF", hash: "#online" });
+    expect(await runOutbound({ server, target, base: "/YachtLab/", storage: old, location: from, fetch: srv.fetcher })).toBe("moved");
+    expect(from.replaced).toMatch(/^https:\/\/yachtdicelab\.app\/\?room=ABCDEF#move=[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}$/);
+    // the server saw ciphertext only
+    const [blob] = [...srv.parked.values()];
+    expect(blob).not.toContain("secret");
+    expect(blob).not.toContain("guest");
+    // 옛 데이터는 그대로
+    expect(old.getItem("yachtlab.records.v1")).toBe("[1,2,3]");
+
+    const fresh = new Mem();
+    const to = new URL(from.replaced!);
+    const calls: string[] = [];
+    const history = { state: null as unknown, replaceState: (_s: unknown, _t: string, url: string) => void calls.push(url) };
+    const result = await runInbound({ server, storage: fresh, location: { pathname: to.pathname, search: to.search, hash: to.hash }, history, fetch: srv.fetcher });
+    expect(result).toBe("applied");
+    expect(calls[0]).toBe("/?room=ABCDEF"); // key removed from the address first
+    expect(calls[1]).toBe("/?room=ABCDEF#online"); // original route restored
+    expect(fresh.getItem("yachtlab.records.v1")).toBe("[1,2,3]");
+    expect(fresh.getItem("yachtlab.guest.v1")).toContain("KKKK");
+    expect(fresh.getItem("yachtlab.session.v1")).toBeNull(); // sign-in is not moved
+    expect(fresh.getItem("yachtlab.admin.v1")).toBeNull();
+    expect(JSON.parse(fresh.getItem(MOVED_KEY)!).written).toBe(2);
+    // second use of the same link: gone, nothing written
+    const again = new Mem();
+    expect(await runInbound({ server, storage: again, location: { pathname: to.pathname, search: to.search, hash: to.hash }, history, fetch: srv.fetcher })).toBe("gone");
+    expect(again.length).toBe(0);
+  });
+
+  it("저장된 데이터가 없으면 서버를 쓰지 않고 해시를 유지한 채 이동한다", async () => {
+    const srv = fakeServer();
+    const from = loc({ hash: "#home" });
+    expect(await runOutbound({ server, target, base: "/YachtLab/", storage: new Mem({ "other-site": "x" }), location: from, fetch: srv.fetcher })).toBe("moved");
+    expect(from.replaced).toBe("https://yachtdicelab.app/#home");
+    expect(srv.log).toEqual(["/version.json"]);
+  });
+
+  it("새 사이트가 응답하지 않거나 서버가 거부하면 이동하지 않는다(옛 앱 계속 사용)", async () => {
+    const data = { "yachtlab.guest.v1": "g" };
+    const a = loc();
+    expect(await runOutbound({ server, target, base: "/YachtLab/", storage: new Mem(data), location: a, fetch: fakeServer({ versionOk: false }).fetcher })).toBe("stay");
+    expect(a.replaced).toBeNull();
+    const b = loc();
+    expect(await runOutbound({ server, target, base: "/YachtLab/", storage: new Mem(data), location: b, fetch: fakeServer({ saveStatus: 503 }).fetcher })).toBe("stay");
+    expect(b.replaced).toBeNull();
+    expect(await runOutbound({ server: null, target, base: "/YachtLab/", storage: new Mem(data), location: loc(), fetch: fakeServer().fetcher })).toBe("stay");
+    const c = loc();
+    expect(await runOutbound({ server, target, base: "/YachtLab/", storage: new Mem(data), location: c, fetch: async () => { throw new Error("offline"); } })).toBe("stay");
+  });
+
+  it("방금 돌아온 로그인(#login=)은 옛 출처에서 끝내도록 이동하지 않는다", async () => {
+    const l = loc({ hash: "#login=u_abc.def" });
+    expect(await runOutbound({ server, target, base: "/YachtLab/", storage: new Mem({ "yachtlab.guest.v1": "g" }), location: l, fetch: fakeServer().fetcher })).toBe("stay");
+  });
+
+  it("이미 새 출처이면 이동하지 않는다", async () => {
+    const l = loc({ origin: "https://yachtdicelab.app", pathname: "/" });
+    expect(await runOutbound({ server, target, base: "/", storage: new Mem({ "yachtlab.guest.v1": "g" }), location: l, fetch: fakeServer().fetcher })).toBe("stay");
+  });
+
+  it("조작된 암호문·잘못된 키는 아무것도 쓰지 않는다", async () => {
+    const srv = fakeServer();
+    const { blob } = await sealJson({ v: 1, items: { "yachtlab.guest.v1": "evil" } });
+    srv.parked.set("B".repeat(22), blob);
+    const s = new Mem();
+    const history = { state: null, replaceState: () => undefined };
+    const r = await runInbound({ server, storage: s, location: { pathname: "/", search: "", hash: "#move=" + "B".repeat(22) + "." + "c".repeat(43) }, history, fetch: srv.fetcher });
+    expect(r).toBe("failed");
+    expect(s.length).toBe(0);
+  });
+});

@@ -1,0 +1,156 @@
+name: Deploy YachtDiceLab site (Cloudflare Workers static assets)
+# DOMAIN-2 (D-690, D-695): after a main push passes "Test and deploy YachtLab" AND that run deployed GitHub Pages
+# (so docs-only pushes, which skip the Pages deploy, skip this too), build the same source for the official domain and
+# publish it as static files of the `yachtdicelab-site` Worker (site/wrangler.toml). The site Worker has no code,
+# bindings or secrets, so this is independent of the game Worker's guarded release path (D-143): it never touches
+# worker/ or its release lock.
+#
+# Same trust split as the game Worker release (SEC-1-04): `prepare` runs the repository's build code and dependency
+# install scripts WITHOUT any Cloudflare credential and hands over one archive plus its SHA-256 as a job output;
+# `release` has the credentials, installs wrangler without install scripts, verifies the hash and deploys. Custom
+# domains are attached by the OWNER in the dashboard (docs/operations/DOMAIN-2-MIGRATION.md §8), so the token needs
+# no zone permission.
+# WORKER_PRODUCTION_DEPLOY_ENABLED is the shared emergency stop: anything but "true" skips the release.
+on:
+  workflow_run:
+    workflows: ["Test and deploy YachtLab"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions: {}
+concurrency:
+  group: yachtdicelab-site-deploy
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: >-
+      github.event_name == 'workflow_dispatch' || (
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      build: ${{ steps.flag.outputs.build }}
+      sha: ${{ steps.pack.outputs.sha }}
+      head: ${{ steps.flag.outputs.head }}
+    steps:
+      - name: Only when the triggering run deployed Pages
+        id: flag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"; echo "head=$GITHUB_SHA" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          done=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100" --jq '[.jobs[] | select(.name=="deploy" and .conclusion=="success")] | length')
+          echo "head=$RUN_SHA" >> "$GITHUB_OUTPUT"
+          if [ "$done" = 1 ]; then echo "build=true" >> "$GITHUB_OUTPUT"; else echo "build=false" >> "$GITHUB_OUTPUT"; printf '### Site deploy\n\n- Skipped: the triggering run did not deploy Pages (docs-only or reused result).\n' >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/checkout@v4
+        if: steps.flag.outputs.build == 'true'
+        with:
+          ref: ${{ steps.flag.outputs.head }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        if: steps.flag.outputs.build == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - if: steps.flag.outputs.build == 'true'
+        run: npm ci
+      - name: Build the site (no Cloudflare credentials)
+        if: steps.flag.outputs.build == 'true'
+        run: node scripts/site/build-site.mjs --out dist-site
+      # D-067: an open tab or a crawler holding the previous page still needs its hashed files (warns only).
+      - name: Retain previous deployments' assets
+        if: steps.flag.outputs.build == 'true'
+        run: node scripts/seo/retain-assets.mjs dist-site --site "$(node -p "require('./site/site.config.json').siteUrl")" || echo "::warning::asset retention skipped"
+      - name: Pack
+        id: pack
+        if: steps.flag.outputs.build == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/site-release"
+          tar -C dist-site -czf "$RUNNER_TEMP/site-release/site.tgz" .
+          echo "sha=$(sha256sum "$RUNNER_TEMP/site-release/site.tgz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          node -p "JSON.parse(require('fs').readFileSync('dist-site/version.json','utf8')).build" > "$RUNNER_TEMP/site-release/build.txt"
+      - uses: actions/upload-artifact@v4
+        if: steps.flag.outputs.build == 'true'
+        with:
+          name: site-release
+          path: ${{ runner.temp }}/site-release
+          retention-days: 3
+          if-no-files-found: error
+
+  release:
+    needs: prepare
+    if: needs.prepare.outputs.build == 'true'
+    environment: worker-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Never retry a release
+        run: |
+          [ "$GITHUB_RUN_ATTEMPT" = 1 ] || { echo 'Re-runs are not allowed: investigate, then start this workflow again from the Actions tab.'; exit 1; }
+      - name: Emergency stop
+        id: switch
+        env:
+          ENABLED: ${{ vars.WORKER_PRODUCTION_DEPLOY_ENABLED }}
+        run: |
+          if [ "$ENABLED" = true ]; then echo "enabled=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "enabled=false" >> "$GITHUB_OUTPUT"
+          printf '### Site deploy\n\n- Skipped: WORKER_PRODUCTION_DEPLOY_ENABLED is not true (emergency stop).\n' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@v4
+        if: steps.switch.outputs.enabled == 'true'
+        with:
+          ref: ${{ needs.prepare.outputs.head }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        if: steps.switch.outputs.enabled == 'true'
+        with:
+          node-version: 24
+      # Wrangler only: no install scripts, no build, no cache restored into the credentialed job.
+      - name: Install the deploy tool without install scripts
+        if: steps.switch.outputs.enabled == 'true'
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        if: steps.switch.outputs.enabled == 'true'
+        with:
+          name: site-release
+          path: ${{ runner.temp }}/site-release
+      - name: Verify and unpack the archive
+        if: steps.switch.outputs.enabled == 'true'
+        env:
+          EXPECTED: ${{ needs.prepare.outputs.sha }}
+        run: |
+          actual=$(sha256sum "$RUNNER_TEMP/site-release/site.tgz" | cut -d' ' -f1)
+          [ "$actual" = "$EXPECTED" ] || { echo "archive hash mismatch"; exit 1; }
+          mkdir dist-site && tar -C dist-site -xzf "$RUNNER_TEMP/site-release/site.tgz"
+          test -f dist-site/index.html && test -f dist-site/version.json
+      - name: Deploy (static assets only)
+        if: steps.switch.outputs.enabled == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.WORKER_PRODUCTION_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.WORKER_PRODUCTION_ACCOUNT_ID }}
+          HEAD_SHA: ${{ needs.prepare.outputs.head }}
+          WRANGLER_SEND_METRICS: "false"
+        run: npx wrangler deploy --config site/wrangler.toml --message "site git:${HEAD_SHA:0:16} r:${GITHUB_RUN_ID}/${GITHUB_RUN_ATTEMPT}"
+      # Public check: the new build id is served. The workers.dev address exists from the first deploy; the official
+      # domain answers once the OWNER has attached it (warns until then, fails afterwards if it serves another build).
+      - name: Public check
+        if: steps.switch.outputs.enabled == 'true'
+        run: |
+          want=$(cat "$RUNNER_TEMP/site-release/build.txt")
+          check() { for i in $(seq 1 12); do got=$(curl -fsS --max-time 15 "$1/version.json?t=$(date +%s)" | jq -r .build 2>/dev/null || true); [ "$got" = "$want" ] && return 0; sleep 10; done; return 1; }
+          check "https://yachtdicelab-site.hoho96385210.workers.dev" || { echo "::error::workers.dev does not serve build $want"; exit 1; }
+          if check "https://yachtdicelab.app"; then echo "official domain serves $want"; else echo "::warning::https://yachtdicelab.app does not serve $want yet (domain not attached or still propagating)"; fi

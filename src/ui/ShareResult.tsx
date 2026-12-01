@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, Link2, Share2 } from "lucide-react";
 import { Sheet } from "./kit";
+import { SITE_LABEL, SITE_URL } from "../site";
 
 /**
  * Match result card for sharing (Phase 8.1, D-064): final score, result, yachts, match type, the brand
@@ -16,7 +17,7 @@ export type ShareFacts = {
   kind: string;
 };
 
-export const SHARE_URL = "https://oyueo-mm.github.io/YachtLab/?utm_source=share&utm_medium=result_card&utm_campaign=organic";
+export const SHARE_URL = SITE_URL + "?utm_source=share&utm_medium=result_card&utm_campaign=organic";
 
 export function drawResultCard(canvas: HTMLCanvasElement, facts: ShareFacts, showNames: boolean) {
   const W = 1200, H = 630;
@@ -94,7 +95,7 @@ export function drawResultCard(canvas: HTMLCanvasElement, facts: ShareFacts, sho
   g.fillText("VS", W / 2, 404);
   g.fillStyle = "#9a9a9a";
   g.font = font(600, 24);
-  g.fillText("oyueo-mm.github.io/YachtLab · 무료 온라인 요트다이스", W / 2, 600);
+  g.fillText(SITE_LABEL + " · 무료 온라인 요트다이스", W / 2, 600);
 }
 
 export function ShareResultButton({ facts }: { facts: ShareFacts }) {

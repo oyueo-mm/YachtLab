@@ -42,22 +42,22 @@ Worker 이름 `yachtlab-online`은 바꾸지 않는다(D-691). 이름을 바꾸�
 
 ## 4. 데이터 이전: 종단 암호화 "이사" 흐름 (D-694)
 
-localStorage는 출처마다 따로라 주소만 바꾸면 손님 지갑 키(`yachtlab.guest.v1`)·기기 전적·설정·세션·좌석 토큰이 새 주소에서 사라진다(회원 계정·재화·인벤토리·전적은 서버에 있어 다시 로그인하면 이어진다. 로그인 식별자는 출처와 무관한 Google `sub` 해시). 한 출처의 저장소는 다른 출처가 읽을 수 없고, 교차 출처 iframe은 저장소 분할(partitioning)로 빈 저장소를 보므로 쓸 수 없다. URL 조각(`#`)에 직접 싣는 방식은 브라우저별 길이 한도가 불확실하다. 그래서:
+localStorage는 출처마다 따로라 주소만 바꾸면 손님 지갑 키(`yachtlab.guest.v1`)·기기 전적·설정·좌석 토큰이 새 주소에서 사라진다(회원 계정·재화·인벤토리·전적은 서버에 있어 다시 로그인하면 이어진다. 로그인 식별자는 출처와 무관한 Google `sub` 해시). 한 출처의 저장소는 다른 출처가 읽을 수 없고, 교차 출처 iframe은 저장소 분할(partitioning)로 빈 저장소를 보므로 쓸 수 없다. URL 조각(`#`)에 직접 싣는 방식은 브라우저별 길이 한도가 불확실하다. 그래서:
 
-1. **옛 출처**(이사 대상 빌드)가 `yachtlab.`·`yachtlab-` 접두사 키를 모은다(`yachtlab.admin.*` 제외). 비어 있으면 그냥 이동.
+1. **옛 출처**(이사 대상 빌드)가 `yachtlab.`·`yachtlab-` 접두사 키를 모은다. **로그인 세션(`yachtlab.session.v1`)·관리자 키(`yachtlab.admin.*`)·이사 기록은 옮기지 않는다.** 같은 출처를 쓰는 다른 사이트(github.io 공유)의 키는 접두사로 걸러진다. 비어 있으면 서버를 쓰지 않고 그냥 이동.
 2. 무작위 256비트 키 `K`로 AES-GCM 암호화(gzip 후), 서버에 **암호문만** 올린다: `POST /api/move` → `{id}`(10분·1회용·최대 약 700 KB). 서버는 평문·`K`를 알 수 없다.
 3. `https://yachtdicelab.app/<경로><쿼리>#move=<id>.<K>`로 `location.replace`. `#` 조각은 어떤 서버에도 전송되지 않는다.
 4. **새 출처**가 부팅 전에 `POST /api/move/take {id}`로 암호문을 받아(즉시 삭제) 복호화하고, 이미 있는 키는 덮어쓰지 않은 채 없는 키만 쓴다. 충돌 키가 있으면 이사 전 값을 `yachtlab.moved.backup.v1`에 보관한다. 주소창에서 `#move=`는 즉시 지우고 원래 해시(`#online` 등)를 복원한다.
-5. **옛 출처의 데이터는 지우지 않는다**(롤백·재시도). 실패하면 옛 출처는 평소처럼 앱을 계속 연다(이사는 "되면 이동, 안 되면 그대로").
+5. 새 출처가 이미 가진 값은 유지하고 이사 전 값은 `yachtlab.moved.backup.v1`에 남긴다(위 4). **옛 출처의 데이터는 지우지 않는다**(롤백·재시도). 실패하면 옛 출처는 평소처럼 앱을 계속 연다(이사는 "되면 이동, 안 되면 그대로").
 
-보안: 서버는 암호문만 10분 보관 후 삭제, 목록·조회 API 없음, 비율 제한, 출처 검사(허용 출처만). 자격 증명(세션·손님 키)을 URL에 싣지 않는다는 기존 원칙(local.ts)을 지킨다. 조각의 `K`는 이미 삭제된 암호문만 풀 수 있다. 개인정보 처리방침 영향: 서버에는 식별 가능한 개인정보가 평문으로 저장되지 않는다.
+보안: 서버는 암호문만 10분 보관 후 삭제, 목록·조회 API 없음, 비율 제한, 출처 검사(허용 출처만). **세션을 옮기지 않는 이유**: `#move=` 링크는 누구나 만들 수 있는 암호문을 가리킬 수 있어(출처 헤더는 비브라우저가 위조 가능), 세션을 옮기면 링크 하나로 남의 계정에 로그인된 상태를 심을 수 있다. 이사 뒤에는 Google 로그인을 한 번 누르면 된다(계정·재화·전적은 서버). 남는 위험은 위조 링크가 새 방문자에게 임의의 손님 키·설정을 심는 것이고, 이미 값이 있는 키는 덮어쓰지 않으며 좌석 토큰·손님 키는 위조한 쪽의 것일 뿐이라 피해자의 데이터가 새지 않는다. 자격 증명(세션·손님 키)을 URL에 싣지 않는다는 기존 원칙(local.ts)을 지킨다. 조각의 `K`는 이미 삭제된 암호문만 풀 수 있다. 개인정보 처리방침 영향: 서버에는 식별 가능한 개인정보가 평문으로 저장되지 않는다.
 
 ## 5. Worker 변경 (고위험·수동 배포 1회)
 
 1. `ALLOWED_ORIGINS`에 새 출처 추가(보호 입력).
 2. 로그인 `ret` 파라미터(허용 출처 + 경로 검증, 봉인 쿠키에 보관, 콜백이 그곳으로 303). `APP_URL`은 `ret`이 없을 때의 기본값으로 남는다. 전환(P4)에서 `APP_URL`을 새 주소로 바꾼다(보호 입력).
 3. `ADMIN_HOST`: 설정돼 있으면 그 호스트가 아닌 곳의 `/admin`·`/api/admin` 요청은 404. (미설정이면 기존 동작.)
-4. `POST /api/move`, `POST /api/move/take`: 기존 `RoomDirectory` Durable Object의 SQLite 테이블에 암호문 1건(만료·1회용). 새 리소스·바인딩·마이그레이션 없음(Workers Free 유지).
+4. `POST /api/move`(저장·분당 10회)·`POST /api/move/take`(꺼내기·분당 30회), `POST /api/move/take`: 기존 `RoomDirectory` Durable Object의 SQLite 테이블에 암호문 1건(만료·1회용). 새 리소스·바인딩·마이그레이션 없음(Workers Free 유지).
 5. `api.yachtdicelab.app` 사용자 도메인은 OWNER가 대시보드에서 연결(§8). `wrangler.toml`에는 선언하지 않는다(토큰에 존 권한을 주지 않기 위해, D-695).
 
 변경은 `release-guard:auth` 블록·보호 변수를 건드리므로 자동 배포가 멈추고 `worker-production-approval` 수동 승인 1회로 배포한다. 코드는 두 출처에 모두 안전하고(추가형) 이전 단계에서 동작이 바뀌지 않는다.
@@ -117,3 +117,17 @@ localStorage는 출처마다 따로라 주소만 바꾸면 손님 지갑 키(`ya
 - D-695 사이트 Worker는 코드 없는 정적 자산이며 별도 워크플로로 배포한다. 사용자 도메인은 대시보드에서 연결해 토큰에 존 권한을 주지 않는다.
 - D-696 기존 주소는 P3 통과 전 폐쇄하지 않고, P4 이후에도 앱 전체를 담은 이동 빌드로 둔다. 새 주소가 불능이면 이동하지 않는다.
 - D-697 Workers Free 유지, 신규 유료 서비스 없음. 위 §8은 모두 0원.
+
+## 11. 구현·검증 상태 (2026-12-01)
+
+| 항목 | 위치 | 검증 |
+|---|---|---|
+| 암호화·이사 모듈 | `src/move/`(seal·transfer·preboot), `src/main.tsx`가 앱 시작 전에 `preboot()` | 단위 `tests/move-transfer.test.ts`(14), 브라우저 `tests/ui/domain-move.spec.ts`(두 출처 localhost·127.0.0.1, 실제 Worker) |
+| 사이트 주소 상수 | `src/site.ts`(`VITE_SITE_URL`, 기본은 옛 주소 → 동작 변경 없음) | 빌드 |
+| 기본 경로 | `vite.config.ts` `SITE_BASE` | `scripts/site/build-site.mjs`가 `/`로 빌드 |
+| Worker | `worker/src/move.ts`, `index.ts`(`/api/move`·`ADMIN_HOST`), `accounts-api.ts`·`oidc.ts`(`ret`), `wrangler.toml`(`ALLOWED_ORIGINS`·`ADMIN_HOST`) | `tests/move-worker.test.ts`(wrangler dev, 실제 런타임), `tests/ci-worker-release.test.ts` |
+| 사이트 Worker | `site/wrangler.toml`, `site/site.config.json` | 로컬 `wrangler dev`: 루트 200·없는 경로 404·`/guide`→`/guide/`·`version.json` CORS·보안 헤더·`noindex` |
+| 배포 | `.github/workflows/deploy-site.yml`(prepare 자격 증명 없음 → release 해시 검증·`wrangler deploy`) | `wrangler deploy --dry-run` 통과, `audit-workflows --strict`. **실제 배포는 병합 뒤 첫 main 실행에서 확인** |
+| 실서비스 검사 | `online-live-check.yml` 입력 `site_url`·`server_url`, `playwright.live.config.ts`(`LIVE_SITE_URL`) | P3에서 새 주소로 실행 |
+
+아직 하지 않은 것(의도): `VITE_MOVE_TARGET`을 켠 이동 빌드 배포(P4), `APP_URL` 변경, `noindex` 해제(`site/site.config.json`의 `indexable`), CSP 헤더(인라인 JSON-LD·스타일 목록 정리 뒤 별도).
