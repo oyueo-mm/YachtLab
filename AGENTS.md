@@ -44,7 +44,7 @@
 |---|---|
 | 작업 진행 상태(ID·브랜치·HEAD·테스트·다음 단계·승인·질문 수) | `docs/context/tasks/<ID>.json` (자기 작업 파일만, 브랜치와 함께 커밋) |
 | 현재 운영 상태·진행 사이클·차단 항목 | [STATUS](docs/context/STATUS.md) (현재 사실만, 과거는 지움) |
-| 결정 | [DECISIONS](docs/context/DECISIONS.md) 끝에 덧붙임, 트랙 예약 번호 사용(D-148). 남의 항목은 고치지 않는다. 바뀐 정책은 새 항목 + [POLICIES](docs/context/POLICIES.md) §2 갱신 |
+| 결정 | **D-679부터 [`docs/context/decisions/D-<번호>.md`](docs/context/decisions/README.md) 한 결정당 한 파일**(이력 D-678까지는 [DECISIONS](docs/context/DECISIONS.md)에 그대로, 더 덧붙이지 않음). 트랙 예약 번호 사용(D-148). 남의 항목은 고치지 않는다. 바뀐 정책은 새 항목 + [POLICIES](docs/context/POLICIES.md) §2 갱신 |
 | 반복된 실패와 재발 방지 | [LESSONS](docs/context/LESSONS.md) |
 | 기능별 설계·검증 결과 | 주제 문서(`docs/context/*`, `docs/online/*`, `docs/economy/*`, `docs/operations/*` 등), 허브 색인에 한 줄 |
 | AI 실험 수치 | [RESULTS](docs/context/RESULTS.md), 후보·우선순위는 TECHNIQUES·ROADMAP |

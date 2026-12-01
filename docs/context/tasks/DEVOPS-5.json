@@ -13,7 +13,7 @@
     306
   ],
   "head": null,
-  "last_success_step": "#299·#300 병합, 시험 시계 고정 수정 포함(#300), fail 우선 승계 보완 PR 생성",
+  "last_success_step": "덧붙임 충돌 구조 개선(D-679): 결정 파일, 승계 비교 완화, union 불가 확인",
   "tests": [],
   "depends_on": [
     "DEVOPS-4",
@@ -45,7 +45,7 @@
     }
   ],
   "next_steps": [
-    "보완 PR 검증 후 병합, merge-guard 첫 실행 확인"
+    "PR 검증·병합, 이후 새 결정은 decisions/ 파일로"
   ],
   "metrics": {
     "owner_questions": 0,
@@ -83,5 +83,5 @@
     },
     "checkpoint": "스크립트·워크플로·문서 작성"
   },
-  "updated_at": "2026-11-30T15:45:00Z"
+  "updated_at": "2026-12-01T06:20:03Z"
 }
