@@ -11,8 +11,8 @@
     322,
     324
   ],
-  "head": "f1e21fea",
-  "last_success_step": "PR #324 병합(보안 재검증 통과). 사이트 Worker 첫 배포가 Cloudflare 토큰 권한 오류로 실패(No access to the specified resource, /workers/scripts/yachtdicelab-site/deployments)",
+  "head": "d40af3f9",
+  "last_success_step": "사이트 Worker 배포 성공(run 46632412986, 공개 점검 통과)·게임 Worker 수동 배포 성공(run 46625345806): /api/move·ret·ADMIN_HOST 운영 반영 확인. 사용자 도메인 연결 대기",
   "tests": [
     {
       "name": "tsc -b + server + worker 타입 검사",
@@ -45,6 +45,14 @@
     {
       "name": "deploy-site 첫 실행(main f1e21fea): prepare 성공·release 실패(토큰 권한)",
       "result": "fail"
+    },
+    {
+      "name": "운영 Worker(workers.dev) 점검: /api/move가 허용 출처 yachtdicelab.app 통과(잘못된 본문은 400), 허용 외 출처 403, /auth/google/start ret 처리, 관리자 workers.dev 200",
+      "result": "pass"
+    },
+    {
+      "name": "사이트 Worker 공개 점검(deploy-site run 46632412986 Public check, workers.dev 새 빌드 제공)",
+      "result": "pass"
     }
   ],
   "depends_on": [
@@ -98,7 +106,7 @@
     },
     {
       "item": "Worker 수동 배포(ALLOWED_ORIGINS·로그인·관리자 호스트)",
-      "state": "pending"
+      "state": "approved"
     },
     {
       "item": "DNSSEC 켜기",
@@ -119,13 +127,16 @@
       "item": "클라우드 환경 허용 호스트 3개",
       "state": "approved",
       "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxe8qE9YBnfCWbS4RDuWc4sMT"
+    },
+    {
+      "item": "사이트 Worker 생성·API 토큰 권한 수정",
+      "state": "approved",
+      "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxe7ssxKrvLTuEF4985cQbSDQ"
     }
   ],
   "next_steps": [
-    "DNSSEC 적용·이메일 수신은 이 환경에서 DNS 조회 불가(허용 호스트 추가 뒤에도 사이트 도메인은 아직 미연결로 502) — 사용자 도메인 연결 뒤 HTTP로 확인",
-    "OWNER 토큰 권한 확인·빈 Worker 생성 뒤 deploy-site 수동 재실행(새 실행, 같은 실행 재시도 금지)",
-    "수동 Worker 배포 승인(run 46589143128, worker-production-approval)",
-    "사용자 도메인 연결·www 규칙·Google 콜백 뒤 P3 검증"
+    "OWNER 사용자 도메인 3개·www 규칙 뒤 P3 검증: 사이트·api·CORS·로그인(OWNER 1회)·이사 실서비스 시험",
+    "통과하면 P4 전환(옛 주소 이동 빌드, APP_URL, indexable, security.txt Canonical)"
   ],
   "metrics": {
     "owner_questions": 0,
@@ -156,20 +167,21 @@
     },
     "deploy": {
       "path": "worker-manual",
-      "state": "pending",
+      "state": "deployed",
       "live_check": "not_run",
-      "blocked_by": "owner-action:cloudflare-token"
+      "blocked_by": "owner-action:custom-domains"
     },
     "integration": {
       "bundled": false
     },
     "checkpoint": "설계 문서 완료"
   },
-  "updated_at": "2026-12-01T06:30:39Z",
+  "updated_at": "2026-12-01T11:07:07Z",
   "wait": {
     "kind": "user_action",
-    "detail": "deploy-site 첫 실행(run 46589100132)이 Cloudflare API에서 접근 거부. 기존 WORKER_PRODUCTION_API_TOKEN이 새 Worker 스크립트를 만들 권한이 없을 가능성",
-    "since": "2026-12-01T06:27:21Z",
-    "action": "Cloudflare 대시보드에서 토큰 권한(Account › Workers Scripts › Edit, 이 계정) 확인, 또는 Workers & Pages에서 이름 yachtdicelab-site인 빈 Worker를 먼저 만들기. 그다음 Actions에서 Deploy YachtDiceLab site를 main으로 수동 실행"
-  }
+    "detail": "사이트 Worker·게임 Worker 모두 운영 반영됨. 사용자 도메인 연결만 남음",
+    "since": "2026-12-01T11:07:07Z",
+    "action": "Cloudflare: yachtdicelab-site에 Custom domain yachtdicelab.app·www.yachtdicelab.app, yachtlab-online에 api.yachtdicelab.app 추가, Redirect Rule www→apex 301"
+  },
+  "blocked_by": "OWNER 사용자 도메인 연결(사이트·www·api)과 www 리디렉션 규칙"
 }
