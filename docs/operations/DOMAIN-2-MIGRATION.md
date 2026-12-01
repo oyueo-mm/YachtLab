@@ -134,3 +134,18 @@ localStorage는 출처마다 따로라 주소만 바꾸면 손님 지갑 키(`ya
 | 실서비스 검사 | `online-live-check.yml` 입력 `site_url`·`server_url`, `playwright.live.config.ts`(`LIVE_SITE_URL`) | P3에서 새 주소로 실행 |
 
 아직 하지 않은 것(의도): `VITE_MOVE_TARGET`을 켠 이동 빌드 배포(P4), `APP_URL` 변경, `noindex` 해제(`site/site.config.json`의 `indexable`), CSP 헤더(인라인 JSON-LD·스타일 목록 정리 뒤 별도).
+
+## 12. 도메인 교체 절차(2027년 `.com` 전환 대비, OWNER 12-01 요청)
+
+공식 도메인 이름은 코드에 흩어 두지 않는다. 지금 이름이 적힌 곳은 아래뿐이고, 교체는 이 목록만 고치면 된다.
+
+| 위치 | 값 | 교체 시 |
+|---|---|---|
+| `site/site.config.json` | `siteUrl`·`apiUrl`(빌드·canonical·sitemap·OG·공유 문구·서버 주소·배포 후 점검이 모두 여기서 읽음), `legacyUrl`·`legacyOrigin`(치환·CORS 대상인 "이전 주소") | 새 값으로 교체. 앱 코드(`src/site.ts`)는 빌드가 주입하는 `VITE_SITE_URL`만 본다 |
+| `worker/wrangler.toml` `ALLOWED_ORIGINS` | 허용 출처 목록 | 새 출처를 **먼저 추가**(옛 출처는 이전 기간 동안 유지). Worker 변수 변경이라 수동 배포 대상 |
+| Cloudflare 대시보드 | 사이트 Worker 사용자 도메인, `api.` 사용자 도메인, www 리디렉션 규칙 | 새 도메인으로 같은 방식으로 추가(옛 도메인은 이전 기간 동안 유지) |
+| Google Cloud 콘솔 | 리디렉션 URI(`<api 호스트>/auth/google/callback`)·승인 도메인 | 새 값 **추가**(옛 값 유지) |
+| `.github/workflows/deploy-site.yml` 공개 점검 단계 | 공식 주소 문자열(점검용) | 새 주소로 교체(다음 워크플로 변경 때 `site.config.json`에서 읽도록 바꿀 예정 — 워크플로 변경은 고위험이라 독립 검증이 필요해 이번엔 문서만) |
+| `online-live-check.yml` 선택지 | 점검 대상 목록(선택 입력이라 설정 파일을 읽지 못함) | 새 주소를 선택지에 추가 |
+
+옛 `.app` 주소에서 새 `.com`으로 데이터를 옮길 때는 §4 흐름을 그대로 쓴다: 옛 `.app` 빌드에 `VITE_MOVE_TARGET=<새 주소>`를 주고, 새 사이트가 믿는 이전 주소 목록 `MOVE_SOURCES`(`src/move/transfer.ts`)에 `.app`을 **그때 추가**한다. 미리 넣지 않는 이유: 도메인이 만료되어 제3자가 `.app`을 사들이면 그 사이트가 "믿는 이전 주소"가 되어 위조 링크 방어(D-698)가 무력해진다. 이전이 끝나면 목록에서 다시 뺀다. 갱신 일정(2027)에는 `.app` 만료일 전에 이전 기간을 끝내고 이 절차를 마친다.

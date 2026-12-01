@@ -4,15 +4,15 @@
   "goal": "OWNER가 확정한 공식 도메인 yachtdicelab.app으로 사이트(Cloudflare Workers 정적 자산)·API(api. 사용자 도메인)를 이전한다. 데이터(손님 키·기기 전적·세션) 무손실, 기존 주소 호환·롤백 유지, 이전 검증 전 기존 주소 폐쇄 금지",
   "cycle": "MASTER-ROADMAP",
   "track": "DOMAIN",
-  "status": "review",
+  "status": "blocked",
   "thread": "Move to yachtdicelab.app domain",
   "branch": "claude/project-thread-jvc42r",
   "prs": [
     322,
     324
   ],
-  "head": "96792234",
-  "last_success_step": "독립 보안 검증 차단 B1·B2 수정(D-698·D-699): 단위·브라우저·워크플로 시험 통과, 새 HEAD 재검증 대기",
+  "head": "f1e21fea",
+  "last_success_step": "PR #324 병합(보안 재검증 통과). 사이트 Worker 첫 배포가 Cloudflare 토큰 권한 오류로 실패(No access to the specified resource, /workers/scripts/yachtdicelab-site/deployments)",
   "tests": [
     {
       "name": "tsc -b + server + worker 타입 검사",
@@ -41,6 +41,10 @@
     {
       "name": "실제 Cloudflare 배포·새 주소 실서비스 검증",
       "result": "not_run"
+    },
+    {
+      "name": "deploy-site 첫 실행(main f1e21fea): prepare 성공·release 실패(토큰 권한)",
+      "result": "fail"
     }
   ],
   "depends_on": [
@@ -79,6 +83,11 @@
       "what": "사이트 배포 main 참조·1회 제한, 설정 형태 검사, --name 고정",
       "why": "독립 보안 검증 차단 B2(운영 토큰으로 다른 브랜치·다른 Worker 게시 방지)",
       "ref": "D-699"
+    },
+    {
+      "what": "도메인 이름은 site/site.config.json·worker ALLOWED_ORIGINS·대시보드 설정으로 한정하고 교체 절차(§12)를 문서화. MOVE_SOURCES에 새 주소를 미리 넣지 않음(만료 도메인 신뢰 방지)",
+      "why": "OWNER: 2027 갱신 때 .com 전환 가능성, 하드코딩 최소화",
+      "ref": "D-698"
     }
   ],
   "approvals": [
@@ -90,12 +99,33 @@
     {
       "item": "Worker 수동 배포(ALLOWED_ORIGINS·로그인·관리자 호스트)",
       "state": "pending"
+    },
+    {
+      "item": "DNSSEC 켜기",
+      "state": "approved",
+      "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxe8qE9YBnfCWbS4RDuWc4sMT"
+    },
+    {
+      "item": "worker-production 배포 브랜치=main 확인",
+      "state": "approved",
+      "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxe8qE9YBnfCWbS4RDuWc4sMT"
+    },
+    {
+      "item": "Google OAuth 신규 리디렉션 URI·승인 도메인 추가",
+      "state": "approved",
+      "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxe8qE9YBnfCWbS4RDuWc4sMT"
+    },
+    {
+      "item": "클라우드 환경 허용 호스트 3개",
+      "state": "approved",
+      "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxe8qE9YBnfCWbS4RDuWc4sMT"
     }
   ],
   "next_steps": [
-    "새 HEAD CI·독립 재검증 확인",
-    "병합 후 deploy-site 첫 실행 확인(workers.dev)",
-    "OWNER 조작 완료 후 P3 검증"
+    "DNSSEC 적용·이메일 수신은 이 환경에서 DNS 조회 불가(허용 호스트 추가 뒤에도 사이트 도메인은 아직 미연결로 502) — 사용자 도메인 연결 뒤 HTTP로 확인",
+    "OWNER 토큰 권한 확인·빈 Worker 생성 뒤 deploy-site 수동 재실행(새 실행, 같은 실행 재시도 금지)",
+    "수동 Worker 배포 승인(run 46589143128, worker-production-approval)",
+    "사용자 도메인 연결·www 규칙·Google 콜백 뒤 P3 검증"
   ],
   "metrics": {
     "owner_questions": 0,
@@ -116,26 +146,30 @@
     "risk": "high",
     "verification": {
       "scope": "PR #324 독립 검증(로그인 ret·/api/move·ADMIN_HOST·이사 모듈·deploy-site)",
-      "status": "pending"
+      "status": "passed",
+      "sha": "713c2c0c"
     },
     "merge": {
-      "state": "waiting",
-      "blocked_by": "verification-pending",
-      "since": "2026-12-01T05:46:51Z"
+      "state": "merged",
+      "blocked_by": null,
+      "since": "2026-12-01T06:27:21Z"
     },
     "deploy": {
       "path": "worker-manual",
       "state": "pending",
-      "live_check": "not_run"
+      "live_check": "not_run",
+      "blocked_by": "owner-action:cloudflare-token"
     },
     "integration": {
       "bundled": false
     },
     "checkpoint": "설계 문서 완료"
   },
-  "updated_at": "2026-12-01T05:46:51Z",
+  "updated_at": "2026-12-01T06:30:39Z",
   "wait": {
-    "kind": "ci",
-    "detail": "PR #324 CI 및 독립 검증(총괄이 검증 스레드 배정). 이후 OWNER 조작 §8"
+    "kind": "user_action",
+    "detail": "deploy-site 첫 실행(run 46589100132)이 Cloudflare API에서 접근 거부. 기존 WORKER_PRODUCTION_API_TOKEN이 새 Worker 스크립트를 만들 권한이 없을 가능성",
+    "since": "2026-12-01T06:27:21Z",
+    "action": "Cloudflare 대시보드에서 토큰 권한(Account › Workers Scripts › Edit, 이 계정) 확인, 또는 Workers & Pages에서 이름 yachtdicelab-site인 빈 Worker를 먼저 만들기. 그다음 Actions에서 Deploy YachtDiceLab site를 main으로 수동 실행"
   }
 }
