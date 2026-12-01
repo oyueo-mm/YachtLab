@@ -111,7 +111,7 @@ test("게스트 PC↔휴대폰: 기본 이모티콘 4·채팅 6 전부 양방향
     const overlap = await p.evaluate(() => {
       const r = (q: string) => document.querySelector(q)!.getBoundingClientRect();
       const hit = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-      const dock = r(".quick-row .quick-bar");
+      const dock = r(".quick-bar");
       return { roll: hit(dock, r(".roll-button")), dice: hit(dock, r(".game-board .physical-dice, .game-board .dice-row")) };
     });
     expect(overlap).toEqual({ roll: false, dice: false });

@@ -66,7 +66,7 @@ test("빠른 대전: 두 기기가 자동으로 매칭되어 경기 화면으로
   // the intro card has pointer-events: none (elementFromPoint ignores it), so compare paint order: the open sheet's
   // send bar must be stacked above the card
   const z = await b.evaluate(() => {
-    const dock = document.querySelector<HTMLElement>(".quick-row");
+    const dock = document.querySelector<HTMLElement>(".quick-popup")?.closest<HTMLElement>(".quick-row, .quick-slot") ?? null; // the bar lives in the row under the board or, on phones, in the board's slot
     const intro = document.querySelector<HTMLElement>(".quick-match-intro");
     return { dock: Number(dock ? getComputedStyle(dock).zIndex : NaN), intro: intro ? Number(getComputedStyle(intro).zIndex) : null };
   });

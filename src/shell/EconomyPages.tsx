@@ -14,7 +14,7 @@ import { INVENTORY_STEPS } from "../ui/feature-guides";
 import { DUPLICATE_COINS_BY_TIER } from "../economy/live/draw";
 import { shopDrawCost, shopPrice, shopSlotPrice, shopSlotRange, shopUpgradeCost } from "../economy/live/price-sheet";
 import { ACHIEVEMENTS, ECONOMY, SLOTS, TIERS, type TierId } from "../economy/live/config";
-import { QUICK_DEFAULT, normalizeQuick } from "../social/quick";
+import { QUICK_DEFAULT, normalizeQuick, splitByKind } from "../social/quick";
 import { t } from "../i18n";
 import { CATEGORIES, DEFAULT_LOADOUT, ITEMS, SINGLE_SLOTS, itemById, lookAt, publicLook, sellableOn, slotPool, upgradeSupportedOn, type ItemCategory, type ItemDef, type Loadout } from "../economy/live/catalog";
 import { createAutosaver, type Autosaver, type AutosaveStatus } from "./shop/loadout-autosave";
@@ -965,7 +965,10 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
     change((d) => {
       const order = normalizeQuick(d.quick, d.emotes, d.chats);
       if (from === to || to < 0 || to >= order.length) return d;
-      return { ...d, quick: arrayMove([...order], from, to) };
+      const moved = arrayMove([...order], from, to);
+      // the per-kind lists (what the server's say check and the public look read) keep following the one order
+      const kinds = splitByKind(moved, (id) => { const c = itemById(id)?.category; return c === "emote" || c === "chat" ? c : null; });
+      return { ...d, quick: moved, emotes: kinds.emotes, chats: kinds.chats };
     });
   const shownLevel = (i: ItemDef) => (draft?.levels[i.id] ?? owned.get(i.id) ?? 1);
   const listKind = cat === "emote" || cat === "chat" ? cat : null;

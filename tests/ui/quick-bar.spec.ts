@@ -115,37 +115,75 @@ test("더보기 팝업은 경기판을 밀지 않고, 항목을 보내면 닫히
   expect(await rect(a, ".game-board")).toEqual(before.board); // nothing moved
 });
 
-for (const [label, size] of [["320x568", { width: 320, height: 568 }], ["375x667 짧은 폰", { width: 375, height: 667 }], ["390x844", { width: 390, height: 844 }], ["430x932", { width: 430, height: 932 }], ["844x390 가로", { width: 844, height: 390 }]] as const) {
-  test(`휴대폰 퀵바: 화면 안에 있고 누르기 쉬우며 경기 조작과 겹치지 않는다 (${label})`, async ({ browser }, info) => {
+for (const [label, size] of [["320x568", { width: 320, height: 568 }], ["375x667 짧은 폰", { width: 375, height: 667 }], ["360x740", { width: 360, height: 740 }], ["390x844", { width: 390, height: 844 }], ["430x932", { width: 430, height: 932 }], ["844x390 가로", { width: 844, height: 390 }]] as const) {
+  test(`휴대폰 퀵바: 첫 화면 안에 있고 누르기 쉬우며 경기 조작과 겹치지 않는다 (${label})`, async ({ browser }, info) => {
     test.skip(info.project.name === "mobile", "두 기기를 한 테스트에서 직접 만든다");
     test.setTimeout(180_000);
+    const portrait = size.height > size.width;
     const { a, b } = await match(browser, size, true);
     await a.waitForTimeout(4500); // the "VS" intro card
-    const m = await a.evaluate(() => {
+    const read = () => a.evaluate(() => {
       const box = (n: Element) => { const r = n.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, r: r.right, b: r.bottom }; };
       const bar = document.querySelector(".quick-bar")!;
       const cells = [...bar.querySelectorAll("button")].map(box);
       const hit = (p: ReturnType<typeof box>, q: ReturnType<typeof box>) => p.x < q.r && q.x < p.r && p.y < q.b && q.y < p.b;
-      const targets = [...document.querySelectorAll(".game-board .die-button, .roll-button, .dice-hold-area")].map(box).filter((x) => x.h > 0);
-      return { cells, covers: cells.some((c) => targets.some((t) => hit(c, t))), sideways: document.documentElement.scrollWidth > innerWidth, vw: innerWidth };
+      const targets = [...document.querySelectorAll(".game-board .die-button, .roll-button, .dice-hold-area, .quick-pick")].map(box).filter((x) => x.h > 0);
+      const board = document.querySelector(".game-board")!;
+      const dice = document.querySelector(".game-board :is(.physical-dice, .dice-row)")?.getBoundingClientRect();
+      const roll = document.querySelector(".roll-button")!.getBoundingClientRect();
+      return {
+        cells, bar: box(bar), covers: cells.some((c) => targets.some((t) => hit(c, t))), sideways: document.documentElement.scrollWidth > innerWidth, vw: innerWidth, vh: innerHeight,
+        inBoard: !!board.querySelector(".quick-bar"), board: box(board), dice: dice ? { y: dice.y, b: dice.bottom, h: dice.height } : null, roll: { y: roll.y, b: roll.bottom },
+        picks: [...document.querySelectorAll(".quick-pick")].map(box), docH: document.documentElement.scrollHeight,
+      };
     });
-    // the bar is its own row under the board: it can never cover the quick score picks, the roll button or the dice
-    const under = await a.evaluate(() => { const board = document.querySelector(".game-board")!.getBoundingClientRect(); const bar = document.querySelector(".quick-bar")!.getBoundingClientRect(); return { inside: !!document.querySelector(".game-board .quick-bar"), gap: bar.top - board.bottom }; });
-    expect(under.inside).toBe(false);
-    expect(under.gap).toBeGreaterThanOrEqual(-1);
+    const m = await read();
     expect(m.covers).toBe(false);
     expect(m.sideways).toBe(false);
+    // the bar is on the FIRST screen (a short phone used to need a scroll to reach it)
+    expect(m.bar.b, "퀵바 하단이 화면 높이 안").toBeLessThanOrEqual(m.vh);
+    expect(m.bar.y).toBeGreaterThanOrEqual(0);
+    expect(m.roll.b, "굴리기 버튼도 화면 안").toBeLessThanOrEqual(m.vh);
+    // phones (portrait and landscape): the bar sits INSIDE the board between the dice and the roll button
+    expect(m.inBoard).toBe(true);
+    expect(m.dice!.b).toBeLessThanOrEqual(m.bar.y + 1);
+    expect(m.bar.b).toBeLessThanOrEqual(m.roll.y + 1);
+    expect(m.dice!.h, "주사위 줄이 잘리지 않음(트레이 72px 기준은 online-tray-phone.spec이 기본 화질로 확인)").toBeGreaterThanOrEqual(58);
     for (const c of m.cells) {
-      expect(c.x).toBeGreaterThanOrEqual(0);
-      expect(c.r).toBeLessThanOrEqual(m.vw + 1);
       expect(c.h).toBeGreaterThanOrEqual(36);
       expect(c.w).toBeGreaterThanOrEqual(44);
     }
-    // one tap on a slot sends; the rest are in 더보기 (nothing lost on a short phone)
+    for (const c of m.cells) {
+      expect(c.x).toBeGreaterThanOrEqual(0);
+      expect(c.r).toBeLessThanOrEqual(m.vw + 1);
+    }
+    // the document does not scroll on the phones whose first screen can hold the whole table (taller ones; 568/667 keep the
+    // secondary tools row below the board, as before this change)
+    if (portrait && size.height >= 844) expect(m.docH).toBeLessThanOrEqual(m.vh);
+    // after a roll the quick score picks are on the first screen too, and the bar still clears them
+    // (the first seat is random: only the player on turn can roll)
+    if (portrait && (await a.locator(".roll-button").isEnabled())) {
+      await a.locator(".roll-button").tap();
+      await expect(a.locator(".quick-pick").first()).toBeVisible({ timeout: 10_000 });
+      await a.waitForTimeout(2500);
+      const after = await read();
+      expect(after.covers).toBe(false);
+      expect(after.picks.length).toBeGreaterThan(0);
+      // (on a 568px phone they were already below the fold before the bar; 667px and taller keep them on the first screen)
+      if (size.height >= 667) for (const p of after.picks) expect(p.b, "빠른 점수 선택이 화면 안").toBeLessThanOrEqual(after.vh + 1);
+      expect(after.roll.b).toBeLessThanOrEqual(after.vh);
+    }
+    // one tap on a slot sends; the rest are in 더보기 (nothing lost on a narrow phone); the popup stays on screen and moves nothing
     await a.locator(".quick-bar .quick-cell").first().tap();
     await expect(b.locator(".table-feed .feed-msg:not(.mine) .feed-text")).toBeVisible({ timeout: 8000 });
     const slots = await a.locator(".quick-bar .quick-cell").count();
+    const before = await rect(a, ".game-board");
     await a.getByRole("button", { name: /^더보기/ }).tap();
+    const pop = await a.locator(".quick-popup").boundingBox();
+    expect(pop!.y).toBeGreaterThanOrEqual(0);
+    expect(pop!.x + pop!.width).toBeLessThanOrEqual(size.width + 1);
+    expect(pop!.y + pop!.height).toBeLessThanOrEqual(size.height + 1);
     expect(slots + (await a.locator(".quick-popup-grid .quick-cell").count())).toBe(10);
+    expect(await rect(a, ".game-board")).toEqual(before);
   });
 }

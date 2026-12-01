@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { EyeOff, MoreHorizontal, X } from "lucide-react";
 import "../social/quick-bar.css";
 import { COMPACT_QUERY, QUICK_COMPACT, QUICK_DEFAULT, QUICK_KEY_COUNT, normalizeQuick, quickKeyIndex, quickSplit } from "../social/quick";
@@ -269,6 +270,7 @@ export function SocialDock({ chat, look = GUEST_LOOK, online, transport, names =
   const [historyOpen, setHistoryOpen] = useState(false);
   const [now, setNow] = useState(Date.now);
   const box = useRef<HTMLDivElement | null>(null);
+  const [popupPos, setPopupPos] = useState<CSSProperties | undefined>(undefined);
   const { shortcuts } = useSettings();
   const waiting = chat.waitUntil > now;
   useEffect(() => {
@@ -286,6 +288,22 @@ export function SocialDock({ chat, look = GUEST_LOOK, online, transport, names =
     return () => {
       document.removeEventListener("pointerdown", close, true);
       document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  // The popup is placed from the bar's own rectangle (position: fixed), so it can open upward over the board even when
+  // the bar sits inside the board (whose overflow is clipped) and never moves or resizes the game.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const r = box.current?.getBoundingClientRect();
+      if (r) setPopupPos({ left: r.left, width: r.width, bottom: Math.max(8, innerHeight - r.top + 6) });
+    };
+    place();
+    addEventListener("resize", place);
+    addEventListener("scroll", place, true);
+    return () => {
+      removeEventListener("resize", place);
+      removeEventListener("scroll", place, true);
     };
   }, [open]);
   const all = quickItems(look, resolve);
@@ -320,7 +338,7 @@ export function SocialDock({ chat, look = GUEST_LOOK, online, transport, names =
       {notice ? <p className={"quick-state" + (chat.feedback?.tone === "error" ? " error" : "")} role="status">{notice}</p>
         : chat.hideOthers ? <p className="quick-state" role="status"><span className="feed-hidden"><EyeOff size={13} aria-hidden="true" /> {t("quick.hiddenOn")}</span></p> : null}
       {open && (
-        <div className="quick-popup" role="dialog" aria-label={t("quick.moreTitle")}>
+        <div className="quick-popup" role="dialog" aria-label={t("quick.moreTitle")} style={popupPos}>
           <div className="quick-popup-head">
             <strong>{t("quick.moreTitle")}</strong>
             <button type="button" className="icon-button" aria-label="닫기" onClick={() => setOpen(false)}>
@@ -348,4 +366,31 @@ export function SocialDock({ chat, look = GUEST_LOOK, online, transport, names =
       )}
     </div>
   );
+}
+
+
+/**
+ * SOCIAL-UX-3: where the quick bar lives. On the phone portrait table ("점수판 함께", 1:1 online) the bar sits INSIDE the
+ * board, between the dice tray and the roll button (`.quick-slot`, shown by CSS only there), so it is on the first screen on
+ * every phone height. Everywhere else it is its own row under the board. CSS decides (the slot's computed display), this hook
+ * only follows it, so a rotation or the 세로 화면 배치 setting moves the bar without touching the match.
+ */
+export function useQuickSlot(): { ref: (el: HTMLElement | null) => void; inBoard: boolean; portal: (dock: ReactNode) => ReactNode } {
+  const [el, setEl] = useState<HTMLElement | null>(null);
+  const [inBoard, setInBoard] = useState(false);
+  useLayoutEffect(() => {
+    if (!el) { setInBoard(false); return; }
+    const check = () => setInBoard(getComputedStyle(el).display !== "none");
+    check();
+    addEventListener("resize", check);
+    addEventListener("orientationchange", check);
+    const mo = new MutationObserver(check);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-portrait-layout"] });
+    return () => {
+      removeEventListener("resize", check);
+      removeEventListener("orientationchange", check);
+      mo.disconnect();
+    };
+  }, [el]);
+  return { ref: setEl, inBoard: inBoard && !!el, portal: (dock) => (inBoard && el ? createPortal(<div className="table-chat quick-in-board">{dock}</div>, el) : null) };
 }
