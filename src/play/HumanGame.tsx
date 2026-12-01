@@ -44,7 +44,7 @@ import { useYachtReady } from "../yacht-moment";
 import { BonusChip, QuickPicks } from "../QuickPicks";
 import { announceScore, clearScoreFx, useMomentOwner } from "../score-fx";
 import { useGameShortcuts } from "../ui/shortcuts";
-import { FirstTurnGuide, hasRecordedFirstScore, markFirstScoreRecorded } from "./Tutorial";
+import { markFirstScoreRecorded } from "./Tutorial";
 import { equippedBoard, useOwnLook } from "./own-look";
 import { BoardFx, SynergyFx } from "./BoardFx";
 import { diceLookOf, diceMaterialOf, useBoardTheme } from "./Looks";
@@ -120,7 +120,6 @@ export default function HumanGame({
   stateRef.current = state;
   const [aiTurn, setAiTurn] = useState(0),
     [caption, setCaption] = useState("");
-  const [showGuide, setShowGuide] = useState(() => !hasRecordedFirstScore());
   const [resultInput, setResultInput] = useState<ResultInput | null>(null);
   const [rollEvent, setRollEvent] = useState(0);
   const [aiPreviewCategory, setAiPreviewCategory] = useState<Category | null>(null);
@@ -256,7 +255,6 @@ export default function HumanGame({
     if (!can || state.rolls === 0 || state.cards[humanSeat][category] !== undefined) return;
     act({ type: "score", category });
     markFirstScoreRecorded();
-    setShowGuide(false);
     setMobileScoreOpen(false);
   };
   const mine = state.player === humanSeat;
@@ -318,7 +316,7 @@ export default function HumanGame({
             </div>
             <BonusChip card={state.cards[humanSeat]} />
           </div>
-          <section className={"game-board throw-tray" + (showGuide ? " first-game" : "") + (state.rolls === 0 ? " dice-ready" : "") + (can && nearYacht(state.dice, state.rolls, state.cards[humanSeat]) ? " yacht-near" : "") + theme.className} style={theme.style} ref={boardRef} aria-label="게임 보드" {...gesture}>
+          <section className={"game-board throw-tray" + (state.rolls === 0 ? " dice-ready" : "") + (can && nearYacht(state.dice, state.rolls, state.cards[humanSeat]) ? " yacht-near" : "") + theme.className} style={theme.style} ref={boardRef} aria-label="게임 보드" {...gesture}>
             <Celebrate value={celebration} />
             <ZeroScoreToast notice={zeroNotice} onDone={clearZero} />
             <BonusMoments scope={String(state.seed ?? 0)} players={state.cards.map((c, i) => ({ id: "s" + i, name: labels[i], card: c, mine: i === humanSeat, look: i === humanSeat ? look : null }))} />
@@ -356,8 +354,7 @@ export default function HumanGame({
                 {aiStatus ?? (state.rolls === 0 ? "주사위 굴리기" : "다시 굴리기")}
                 {!aiStatus && <span>{3 - state.rolls}회 남음</span>}
               </button>
-              <FirstTurnGuide rolls={state.rolls} active={showGuide && mine && !state.done} busy={rolling} />
-              <p>{!showGuide && !state.done && mine && !rolling && state.rolls === 3 ? "점수 칸을 선택하세요" : ""}</p>
+              <p>{!state.done && mine && !rolling && state.rolls === 3 ? "점수 칸을 선택하세요" : ""}</p>
               <QuickPicks values={state.dice.map((d) => d.value)} card={state.cards[humanSeat]} rolls={state.rolls} canScore={can} onScore={recordScore} />
             </div>
             {caption && (

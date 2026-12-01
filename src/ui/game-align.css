@@ -94,11 +94,6 @@
 .app-shell.shell-game .game-board > .roll-area {
   align-self: stretch;
 }
-/* The first-turn hint comes and goes with the turn; it sits last so the timer line and the quick
-   picks under the roll button never move when it appears. */
-.app-shell.shell-game .game-board > .roll-area > .first-turn-guide {
-  order: 3;
-}
 .app-shell.shell-game .game-board .roll-area .roll-button {
   width: min(100%, 340px);
   min-width: 0;

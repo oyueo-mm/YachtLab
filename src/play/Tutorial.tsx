@@ -144,12 +144,3 @@ export function markFirstScoreRecorded() {
     // Keep the requested behavior for the current tab.
   }
 }
-
-export function FirstTurnGuide({ rolls, active, busy }: { rolls: number; active: boolean; busy: boolean }) {
-  if (!active || busy) return null;
-  return (
-    <p className="first-turn-guide" role="status">
-      {rolls === 0 ? "주사위 굴리기를 눌러 시작하세요." : rolls < 3 ? "주사위를 눌러 킵할 수 있어요. 다시 굴리거나 점수가 표시된 버튼을 눌러 바로 기록하세요." : "점수 버튼을 눌러 기록하세요. 점수가 0이어도 빈 칸 하나를 골라야 해요."}
-    </p>
-  );
-}
