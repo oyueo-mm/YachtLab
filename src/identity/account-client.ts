@@ -112,7 +112,10 @@ export async function startSignIn(server: string) {
   } catch {
     throw new AccountError("STORAGE", "이 브라우저에서는 로그인을 시작할 수 없어요(저장소 차단).");
   }
-  location.assign(`${server}/auth/google/start?cs=${await sha256(state)}`);
+  // DOMAIN-2 (D-692): ask to come back to THIS site address (the server only honours origins it allows).
+  const base = (import.meta as { env?: Record<string, string | undefined> }).env?.BASE_URL ?? "/";
+  const ret = encodeURIComponent(location.origin + base);
+  location.assign(`${server}/auth/google/start?cs=${await sha256(state)}&ret=${ret}`);
 }
 
 /**

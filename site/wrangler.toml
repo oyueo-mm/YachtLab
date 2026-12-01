@@ -1,0 +1,17 @@
+# DOMAIN-2 (D-690, D-695): the site Worker for https://yachtdicelab.app — static files only, no code.
+# Workers Free: static asset requests are free and unlimited. The Worker has no bindings, no vars and no secrets.
+#
+# Custom domains (yachtdicelab.app, www.yachtdicelab.app) are attached by the OWNER in the Cloudflare dashboard
+# (Workers & Pages → yachtdicelab-site → Settings → Domains & Routes), so the deploy token needs no zone permission and
+# no route is declared here (a deploy never removes a dashboard-attached domain). docs/operations/DOMAIN-2-MIGRATION.md §8.
+name = "yachtdicelab-site"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+
+[assets]
+# Built by `node scripts/site/build-site.mjs` (never committed).
+directory = "../dist-site"
+# The app routes with the URL hash, so an unknown path is a real 404 (D-552), not the app shell with status 200.
+not_found_handling = "404-page"
+html_handling = "auto-trailing-slash"

@@ -1,0 +1,141 @@
+#!/usr/bin/env node
+/**
+ * DOMAIN-2 (D-695): build the site for the official domain into dist-site/.
+ *
+ *   node scripts/site/build-site.mjs [--out dist-site] [--site-url https://yachtdicelab.app/] [--api-url https://api.yachtdicelab.app]
+ *
+ * The same source as the GitHub Pages build, served from the root of its own origin:
+ *   - Vite runs with SITE_BASE=/, VITE_SITE_URL and VITE_ONLINE_SERVER_URL (the `api.` host).
+ *   - Hand-written pages and generated search files still name the old address; their text is retargeted here
+ *     (canonical, og:url, JSON-LD, sitemap, absolute links). Retiring this step is a goal: once the SEO generator
+ *     emits the new address itself, nothing is left to replace (the script then reports 0 replacements).
+ *   - `_headers` carries the security headers, cache rules and (until site/site.config.json says "indexable": true)
+ *     `X-Robots-Tag: noindex`, so a soft-launched site cannot compete with the old address.
+ * Credentials: none. Nothing here talks to Cloudflare.
+ */
+import { spawnSync } from "node:child_process";
+import { readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+/** Replace the old address in one text. Pure and exported for tests. */
+export function retarget(text, { legacyUrl, legacyOrigin, siteUrl }) {
+  const site = new URL(siteUrl);
+  const legacyHostPath = legacyUrl.replace(/^https:\/\//, "").replace(/\/$/, "");
+  let n = 0;
+  const swap = (re, to) => {
+    text = text.replace(re, () => {
+      n++;
+      return to;
+    });
+  };
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  swap(new RegExp(esc(legacyUrl), "g"), siteUrl);
+  swap(new RegExp(esc(legacyOrigin) + "(?![A-Za-z0-9.-])/?", "g"), site.origin + "/");
+  swap(new RegExp(esc(legacyHostPath), "g"), site.host);
+  // absolute paths of the old base ("/YachtLab/guide/") — never the repository link github.com/oyueo-mm/YachtLab/
+  swap(/(?<=["'(=\s])\/YachtLab\//g, "/");
+  swap(/(?<=["'(=\s])\/YachtLab(?=["')\s])/g, "/");
+  return { text, replaced: n };
+}
+
+export function headersFile({ legacyOrigin, indexable }) {
+  const security = [
+    "  X-Content-Type-Options: nosniff",
+    "  Referrer-Policy: strict-origin-when-cross-origin",
+    "  X-Frame-Options: DENY",
+    "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()",
+    "  Strict-Transport-Security: max-age=31536000; includeSubDomains",
+    ...(indexable ? [] : ["  X-Robots-Tag: noindex, nofollow"]),
+  ];
+  return [
+    "/*",
+    ...security,
+    "",
+    "/assets/*",
+    "  Cache-Control: public, max-age=31536000, immutable",
+    "",
+    "/",
+    "  Cache-Control: no-cache",
+    "",
+    "/index.html",
+    "  Cache-Control: no-cache",
+    "",
+    "/sw.js",
+    "  Cache-Control: no-cache",
+    "",
+    // The old address's "이사" build asks this file whether the new site is up before it moves anyone (D-696).
+    "/version.json",
+    "  Cache-Control: no-store",
+    `  Access-Control-Allow-Origin: ${legacyOrigin}`,
+    "",
+  ].join("\n");
+}
+
+function* walk(dir) {
+  for (const name of readdirSync(dir)) {
+    const full = path.join(dir, name);
+    if (statSync(full).isDirectory()) yield* walk(full);
+    else yield full;
+  }
+}
+
+function main() {
+  const args = process.argv.slice(2);
+  const arg = (name) => {
+    const i = args.indexOf("--" + name);
+    return i >= 0 ? args[i + 1] : undefined;
+  };
+  const cfg = JSON.parse(readFileSync(path.join(ROOT, "site/site.config.json"), "utf8"));
+  const out = path.resolve(ROOT, arg("out") ?? "dist-site");
+  const siteUrl = arg("site-url") ?? cfg.siteUrl;
+  const apiUrl = (arg("api-url") ?? cfg.apiUrl).replace(/\/+$/, "");
+  if (!/^https:\/\/[a-z0-9.-]+\/$/i.test(siteUrl) || !/^https:\/\/[a-z0-9.-]+$/i.test(apiUrl)) throw new Error("site-url must be https://host/ and api-url https://host");
+  const indexable = process.env.SITE_INDEXABLE ? process.env.SITE_INDEXABLE === "1" : cfg.indexable === true;
+
+  rmSync(out, { recursive: true, force: true });
+  const build = spawnSync("npx", ["vite", "build", "--outDir", out, "--emptyOutDir"], {
+    cwd: ROOT,
+    stdio: "inherit",
+    env: { ...process.env, SITE_BASE: "/", VITE_SITE_URL: siteUrl, VITE_ONLINE_SERVER_URL: apiUrl },
+  });
+  if (build.status !== 0) throw new Error("vite build failed");
+
+  let files = 0;
+  let replaced = 0;
+  for (const file of walk(out)) {
+    if (!/\.(?:html|xml|txt|json|webmanifest|svg)$/i.test(file)) continue;
+    const before = readFileSync(file, "utf8");
+    const { text, replaced: n } = retarget(before, { legacyUrl: cfg.legacyUrl, legacyOrigin: cfg.legacyOrigin, siteUrl });
+    if (n) {
+      writeFileSync(file, text);
+      files++;
+      replaced += n;
+    }
+  }
+  writeFileSync(path.join(out, "_headers"), headersFile({ legacyOrigin: cfg.legacyOrigin, indexable }));
+
+  // The server address must be in the app, and the old address must not be left in any page the player or a crawler reads.
+  const left = [];
+  let hasApi = false;
+  for (const file of walk(out)) {
+    if (!/\.(?:html|xml|txt|json|webmanifest|js|css)$/i.test(file)) continue;
+    const text = readFileSync(file, "utf8");
+    if (text.includes(apiUrl)) hasApi = true;
+    if (/\.(?:html|xml|txt|webmanifest)$/i.test(file) && text.includes("oyueo-mm.github.io")) left.push(path.relative(out, file));
+  }
+  console.log(`site build: ${out} — retargeted ${replaced} references in ${files} files, indexable=${indexable}`);
+  if (!hasApi) throw new Error(`the build does not contain the server address ${apiUrl}`);
+  if (left.length) throw new Error("old address still present in: " + left.join(", "));
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  try {
+    main();
+  } catch (error) {
+    console.error(String(error instanceof Error ? error.message : error));
+    process.exit(1);
+  }
+}

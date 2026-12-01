@@ -40,25 +40,29 @@ import { watchInstall } from "./pwa/install";
 import { setOptOutSource, startPlayStats } from "./analytics/play-stats";
 import { getSettings } from "./settings";
 import { onlineServerUrl, serverFeatures } from "./online/client";
+import { preboot } from "./move/preboot";
 
-if (import.meta.env.PROD && "serviceWorker" in navigator) {
-  void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { updateViaCache: "none" }).catch(() => undefined);
-}
+// DOMAIN-2: a handed-over `#move=` is taken, or an old-address build moves away, BEFORE anything below writes to storage.
+void preboot().then(() => {
+  if (import.meta.env.PROD && "serviceWorker" in navigator) {
+    void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { updateViaCache: "none" }).catch(() => undefined);
+  }
 
-// Catch the browser's install offer even if it fires before the first render (MOBILE-PWA).
-watchInstall();
-// Classify the visit before campaign attribution writes its first storage entry.
-registerVisit();
-// Campaign links: remember first/latest utm_* on this device and tidy the address bar (D-065).
-captureAttribution();
-// ANALYTICS-2 (D-614): anonymous counters, only while the server's PLAY_STATS flag is on and the player has not opted out.
-setOptOutSource(() => !getSettings().usageStats);
-{
-  const statsServer = onlineServerUrl();
-  if (statsServer) void serverFeatures(statsServer).then((f) => startPlayStats(statsServer, f.playStats === true), () => startPlayStats(statsServer, false));
-}
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-);
+  // Catch the browser's install offer even if it fires before the first render (MOBILE-PWA).
+  watchInstall();
+  // Classify the visit before campaign attribution writes its first storage entry.
+  registerVisit();
+  // Campaign links: remember first/latest utm_* on this device and tidy the address bar (D-065).
+  captureAttribution();
+  // ANALYTICS-2 (D-614): anonymous counters, only while the server's PLAY_STATS flag is on and the player has not opted out.
+  setOptOutSource(() => !getSettings().usageStats);
+  {
+    const statsServer = onlineServerUrl();
+    if (statsServer) void serverFeatures(statsServer).then((f) => startPlayStats(statsServer, f.playStats === true), () => startPlayStats(statsServer, false));
+  }
+  ReactDOM.createRoot(document.getElementById("root")!).render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>,
+  );
+});

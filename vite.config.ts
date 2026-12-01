@@ -58,8 +58,14 @@ const offlineFiles = (): Plugin => ({
   },
 });
 
+/**
+ * DOMAIN-2: the site build for yachtdicelab.app is served from the root (SITE_BASE=/); every other build keeps the
+ * GitHub Pages path. Only a plain absolute path is accepted.
+ */
+const SITE_BASE = /^\/(?:[A-Za-z0-9._~-]+\/)*$/.test(process.env.SITE_BASE ?? "") ? (process.env.SITE_BASE as string) : "/YachtLab/";
+
 export default defineConfig({
-  base: "/YachtLab/",
+  base: SITE_BASE,
   plugins: [react(), tailwindcss(), versionFile(), offlineFiles()],
   // C4.3: draft policy pages are only in dev and in test builds made with LEGAL_PREVIEW=1.
   define: { __BUILD_ID__: JSON.stringify(BUILD_ID), __LEGAL_PREVIEW__: JSON.stringify(process.env.LEGAL_PREVIEW === "1") },

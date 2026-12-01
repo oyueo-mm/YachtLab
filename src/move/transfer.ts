@@ -1,0 +1,225 @@
+import { openJson, sealJson } from "./seal";
+
+/**
+ * DOMAIN-2 (D-694): move this browser's `yachtlab.*` data to the site's new origin.
+ *
+ * Out (old origin): collect → encrypt → park the ciphertext on the game server → redirect with the key in `#move=`.
+ * In (new origin): read `#move=` before the app starts → take the ciphertext (the server deletes it) → decrypt → write
+ * only the keys that are not there yet. The old origin's data is never deleted, so a failed or repeated move loses
+ * nothing, and a failed move simply leaves the player on the old address, working as before.
+ */
+
+export type StorageLike = Pick<Storage, "length" | "key" | "getItem" | "setItem">;
+export type HistoryLike = { state: unknown; replaceState(state: unknown, title: string, url: string): void };
+export type LocationLike = { origin: string; pathname: string; search: string; hash: string; replace(url: string): void };
+export type FetchLike = (input: string, init?: { method?: string; headers?: Record<string, string>; body?: string; cache?: "no-store"; signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
+
+export const MOVED_KEY = "yachtlab.moved.v1";
+export const BACKUP_KEY = "yachtlab.moved.backup.v1";
+export const MOVE_VERSION = 1;
+/** Keys that are not moved: the admin console's own, the move's own notes, and the sign-in session. */
+const NEVER = /^(?:yachtlab\.admin\.|yachtlab\.moved\.|yachtlab\.session\.v1$|yachtlab\.login\.)/;
+const KEY_SHAPE = /^yachtlab[.-][A-Za-z0-9._:-]{1,120}$/;
+const MAX_ITEMS = 300;
+const MAX_VALUE = 1_500_000;
+const MAX_TOTAL = 6_000_000;
+const HASH_SHAPE = /^#[A-Za-z0-9_=&.%-]{0,200}$/;
+const MOVE_HASH = /^#move=([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
+
+/**
+ * The sign-in session is deliberately not moved: a link could otherwise plant someone else's session in a browser
+ * that opens it. After a move the player taps Google sign-in once; the account, coins and records are on the server.
+ */
+export const isMovableKey = (key: string): boolean => KEY_SHAPE.test(key) && !NEVER.test(key);
+
+export function collect(storage: StorageLike): Record<string, string> {
+  const items: Record<string, string> = {};
+  let total = 0;
+  try {
+    for (let i = 0; i < storage.length; i++) {
+      const key = storage.key(i);
+      if (!key || !isMovableKey(key)) continue;
+      const value = storage.getItem(key);
+      if (value === null || value.length > MAX_VALUE) continue;
+      total += key.length + value.length;
+      if (total > MAX_TOTAL || Object.keys(items).length >= MAX_ITEMS) break;
+      items[key] = value;
+    }
+  } catch {
+    /* storage blocked: nothing to move */
+  }
+  return items;
+}
+
+export type Applied = { written: number; same: number; conflicts: string[]; failed: number };
+/** Write keys that are absent; keep what the new origin already has (it is newer) and remember the old value of a conflict. */
+export function applyItems(storage: StorageLike, items: Record<string, unknown>): Applied {
+  const result: Applied = { written: 0, same: 0, conflicts: [], failed: 0 };
+  const backup: Record<string, string> = {};
+  let count = 0;
+  let total = 0;
+  for (const [key, value] of Object.entries(items)) {
+    if (typeof value !== "string" || !isMovableKey(key) || value.length > MAX_VALUE) continue;
+    if (++count > MAX_ITEMS || (total += key.length + value.length) > MAX_TOTAL) break;
+    try {
+      const have = storage.getItem(key);
+      if (have === null) {
+        storage.setItem(key, value);
+        result.written++;
+      } else if (have === value) result.same++;
+      else {
+        result.conflicts.push(key);
+        backup[key] = value;
+      }
+    } catch {
+      result.failed++;
+    }
+  }
+  try {
+    if (result.conflicts.length) storage.setItem(BACKUP_KEY, JSON.stringify({ at: Date.now(), items: backup }));
+  } catch {
+    /* the backup is best effort */
+  }
+  return result;
+}
+
+export const parseMoveHash = (hash: string): { id: string; key: string } | null => {
+  const m = MOVE_HASH.exec(hash);
+  return m ? { id: m[1], key: m[2] } : null;
+};
+
+const call = async (fetcher: FetchLike, server: string, path: string, body: unknown, ms = 8000) => {
+  const ctl = typeof AbortController === "undefined" ? null : new AbortController();
+  const timer = ctl ? setTimeout(() => ctl.abort(), ms) : null;
+  try {
+    return await fetcher(server + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), cache: "no-store", ...(ctl ? { signal: ctl.signal } : {}) });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+};
+
+/* ---------------------------------------------------------------- out ---------------------------------------------------------------- */
+
+export type OutboundDeps = {
+  /** The game server (CORS allows this origin). */
+  server: string | null;
+  /** Where the site now lives, e.g. `https://yachtdicelab.app/`. */
+  target: string;
+  /** This build's base path, e.g. `/YachtLab/`. */
+  base: string;
+  storage: StorageLike;
+  location: LocationLike;
+  fetch: FetchLike;
+  now?: () => number;
+};
+
+/** The same page on the new site: the base path is dropped, query and (when nothing moves) hash are kept. */
+export function destination(target: string, base: string, loc: Pick<LocationLike, "pathname" | "search">): string {
+  const t = new URL(target);
+  const rest = loc.pathname.startsWith(base) ? loc.pathname.slice(base.length) : "";
+  return t.origin + t.pathname.replace(/\/?$/, "/") + rest + loc.search;
+}
+
+/**
+ * Move to the new address when it is reachable. Returns "moved" after starting the redirect (the page is going
+ * away) or "stay" when this page should simply keep running: unreachable target, server refused, nothing safe to do.
+ */
+export async function runOutbound(d: OutboundDeps): Promise<"moved" | "stay"> {
+  try {
+    const targetUrl = new URL(d.target);
+    if (!d.server || targetUrl.origin === d.location.origin) return "stay";
+    // A sign-in that just came back to this page finishes here (its pending state is in this origin's sessionStorage).
+    if (/^#login(?:-error)?=/.test(d.location.hash)) return "stay";
+    // The new site must answer before anything is parked or sent.
+    const alive = await d.fetch(new URL("version.json", targetUrl).href, { cache: "no-store", ...(typeof AbortSignal !== "undefined" && "timeout" in AbortSignal ? { signal: AbortSignal.timeout(6000) } : {}) });
+    if (!alive.ok) return "stay";
+    const dest = destination(d.target, d.base, d.location);
+    // This page is never a relay for someone else's `#move=` link (B1): such a fragment is dropped, not forwarded.
+    const hash = /^#move/.test(d.location.hash) ? "" : d.location.hash;
+    const items = collect(d.storage);
+    if (!Object.keys(items).length) {
+      d.location.replace(dest + hash);
+      return "moved";
+    }
+    const sealed = await sealJson({ v: MOVE_VERSION, at: (d.now ?? Date.now)(), from: d.location.origin, hash: HASH_SHAPE.test(hash) ? hash : "", items });
+    const res = await call(d.fetch, d.server, "/api/move", { blob: sealed.blob });
+    if (!res.ok) return "stay";
+    const id = ((await res.json()) as { id?: unknown }).id;
+    if (typeof id !== "string" || !/^[A-Za-z0-9_-]{22}$/.test(id)) return "stay";
+    d.location.replace(`${dest}#move=${id}.${sealed.key}`);
+    return "moved";
+  } catch {
+    return "stay";
+  }
+}
+
+/* ---------------------------------------------------------------- in ---------------------------------------------------------------- */
+
+export type InboundDeps = {
+  /**
+   * True when this navigation demonstrably came from the old address (its origin is the page's referrer).
+   * Anything else — a link someone sent, a page with no referrer — is not trusted: the player must say yes first,
+   * because the data includes the guest key, which proves ownership of the guest wallet (B1).
+   */
+  trusted: boolean;
+  /** Ask the player (only called when `trusted` is false). */
+  confirm: () => Promise<boolean>;
+  server: string | null;
+  storage: StorageLike;
+  location: Pick<LocationLike, "pathname" | "search" | "hash">;
+  history: HistoryLike;
+  fetch: FetchLike;
+  now?: () => number;
+};
+export type InboundResult = "none" | "applied" | "gone" | "failed" | "declined";
+
+/** Take data handed over by the old origin (`#move=…`). Runs before the app starts, so nothing is created first. */
+export async function runInbound(d: InboundDeps): Promise<InboundResult> {
+  const found = parseMoveHash(d.location.hash);
+  if (!found) return "none";
+  const clean = (hash = "") => {
+    try {
+      d.history.replaceState(d.history.state, "", d.location.pathname + d.location.search + hash);
+    } catch {
+      /* ignore */
+    }
+  };
+  clean(); // the key leaves the address bar at once, whatever happens next
+  if (!d.server) return "failed";
+  try {
+    // Before anything is taken from the server: an untrusted link needs the player's own yes (B1).
+    if (!d.trusted && !(await d.confirm())) return "declined";
+    const res = await call(d.fetch, d.server, "/api/move/take", { id: found.id });
+    if (!res.ok) return res.status === 404 ? "gone" : "failed";
+    const blob = ((await res.json()) as { blob?: unknown }).blob;
+    if (typeof blob !== "string") return "failed";
+    const payload = (await openJson(blob, found.key)) as { v?: unknown; from?: unknown; hash?: unknown; items?: unknown };
+    if (payload?.v !== MOVE_VERSION || typeof payload.items !== "object" || payload.items === null || Array.isArray(payload.items)) return "failed";
+    const applied = applyItems(d.storage, payload.items as Record<string, unknown>);
+    try {
+      d.storage.setItem(MOVED_KEY, JSON.stringify({ at: (d.now ?? Date.now)(), from: typeof payload.from === "string" ? payload.from.slice(0, 100) : "", written: applied.written, conflicts: applied.conflicts.length, failed: applied.failed }));
+    } catch {
+      /* the note is best effort */
+    }
+    if (typeof payload.hash === "string" && HASH_SHAPE.test(payload.hash) && !/^#(?:move|login)/.test(payload.hash)) clean(payload.hash);
+    return "applied";
+  } catch {
+    return "failed";
+  }
+}
+
+/** Origins whose pages may hand data over without asking: the old site addresses. */
+export const MOVE_SOURCES: readonly string[] = ["https://oyueo-mm.github.io"];
+const LOOPBACK = /^https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/;
+
+/** Did this navigation come from the old address? `referrer` is document.referrer (empty when stripped). */
+export function cameFromOldSite(referrer: string, here: string, sources: readonly string[] = MOVE_SOURCES): boolean {
+  try {
+    const from = new URL(referrer).origin;
+    if (sources.includes(from)) return true;
+    // local development and tests only: loopback to loopback (a deployed site is never on loopback)
+    return LOOPBACK.test(from) && LOOPBACK.test(here) && from !== here;
+  } catch {
+    return false;
+  }
+}

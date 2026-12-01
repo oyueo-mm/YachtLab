@@ -11,6 +11,17 @@ on:
         description: "Also play a two-browser game on https://oyueo-mm.github.io/YachtLab/"
         type: boolean
         default: false
+      # DOMAIN-2 (D-696): check the official domain instead of the GitHub Pages address (P3 of the move).
+      site_url:
+        description: "Public site to play on (default https://oyueo-mm.github.io/YachtLab/; official: https://yachtdicelab.app/)"
+        type: choice
+        options: ["https://oyueo-mm.github.io/YachtLab/", "https://yachtdicelab.app/"]
+        default: "https://oyueo-mm.github.io/YachtLab/"
+      server_url:
+        description: "Game server (default the workers.dev address; official: https://api.yachtdicelab.app)"
+        type: choice
+        options: ["https://yachtlab-online.hoho96385210.workers.dev", "https://api.yachtdicelab.app"]
+        default: "https://yachtlab-online.hoho96385210.workers.dev"
   pull_request:
     types: [labeled]
   # D-305: after every Worker release (automatic or manual) that actually wrote a new deployment
@@ -24,8 +35,10 @@ concurrency:
   group: yachtlab-online-live-check
   cancel-in-progress: false
 env:
-  ONLINE_SERVER: https://yachtlab-online.hoho96385210.workers.dev
-  ONLINE_ORIGIN: https://oyueo-mm.github.io
+  # Only the fixed choices above can reach these (choice inputs); other triggers use the defaults.
+  ONLINE_SERVER: ${{ inputs.server_url || 'https://yachtlab-online.hoho96385210.workers.dev' }}
+  ONLINE_ORIGIN: ${{ inputs.site_url == 'https://yachtdicelab.app/' && 'https://yachtdicelab.app' || 'https://oyueo-mm.github.io' }}
+  LIVE_SITE_URL: ${{ inputs.site_url || 'https://oyueo-mm.github.io/YachtLab/' }}
 jobs:
   # D-305: a release run triggers the check only when its release record says a new deployment went live. Read-only.
   released:
