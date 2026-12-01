@@ -1,0 +1,112 @@
+/*
+ * SCORE-ALIGN: one alignment rule for every number column of the score sheets (2-player, AI, local,
+ * online, solo and the 3+ seat tables): header, "—", recorded score, selectable score, upper-bonus
+ * progress and total all share the same right edge (--num-inset from the column edge) and use tabular
+ * figures, so digits line up row over row. The selectable score keeps its button box; only its digit
+ * moves to the same edge. Presentation only: no game logic.
+ */
+.scoreboard.scoreboard.scoreboard.scoreboard.scoreboard {
+  --num-inset: 8px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 380px) {
+  .scoreboard.scoreboard.scoreboard.scoreboard.scoreboard {
+    --num-inset: 5px;
+  }
+}
+.scoreboard.scoreboard.scoreboard.scoreboard.scoreboard :is(td, thead th:not(:first-child), .score-option, .fixed-score, .empty-score, .bonus-progress, .col-name, .col-meta, .score-col-name) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* number columns: right edge */
+.scoreboard.scoreboard.scoreboard.scoreboard.scoreboard :is(tbody td, .score-half-head td:not(:first-child)) {
+  text-align: right;
+}
+.scoreboard.scoreboard.scoreboard.scoreboard.scoreboard thead th:not(:first-child) {
+  text-align: right;
+  padding-right: var(--num-inset) !important;
+}
+.scoreboard.scoreboard.scoreboard.scoreboard.scoreboard thead th:not(:first-child) :is(.score-col-name, .col-name, .col-meta) {
+  text-align: right;
+}
+.scoreboard.scoreboard.scoreboard.scoreboard.scoreboard :is(.score-half-head td:not(:first-child)) {
+  padding-right: var(--num-inset) !important;
+}
+.scoreboard.scoreboard.scoreboard.scoreboard.scoreboard tbody :is(.fixed-score, .empty-score) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  /* +1px = the selectable score's border, so a recorded digit sits exactly where its button's digit sat */
+  padding-right: calc(var(--num-inset) + 1px) !important;
+  text-align: right;
+}
+.scoreboard.scoreboard.scoreboard.scoreboard.scoreboard tbody .score-option {
+  justify-content: flex-end !important;
+  padding: 0 var(--num-inset) 0 0 !important;
+  text-align: right;
+}
+.scoreboard.scoreboard.scoreboard.scoreboard.scoreboard .total-row td {
+  text-align: right;
+  padding-right: var(--num-inset) !important;
+}
+
+/* upper bonus: "n / 63" and "n점 남음" stay inside their own cell, above the bar, never over the row above */
+.scoreboard.scoreboard.scoreboard.scoreboard.scoreboard .bonus-row td {
+  vertical-align: middle;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  padding-right: var(--num-inset) !important;
+  overflow: hidden;
+}
+.scoreboard.scoreboard.scoreboard.scoreboard.scoreboard .bonus-row td .bonus-progress {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  text-align: right;
+  white-space: nowrap;
+}
+.scoreboard.scoreboard.scoreboard.scoreboard.scoreboard .bonus-row td .bonus-progress :is(strong, small) {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: clip;
+  line-height: 1.2;
+}
+.scoreboard.scoreboard.scoreboard.scoreboard.scoreboard .bonus-row td .bonus-progress .bonus-track {
+  flex: none;
+  align-self: stretch;
+  margin-top: 1px;
+}
+.scoreboard.scoreboard.scoreboard.scoreboard.scoreboard .bonus-row :is(th, td) {
+  height: auto;
+  min-height: 44px;
+}
+/* too narrow for a second line: the digits and the bar are enough */
+.scoreboard.scoreboard.scoreboard.scoreboard.scoreboard:is(.ui1-mid, .ui1-tight, .compact) .bonus-row td .bonus-progress small {
+  display: none;
+}
+
+/* phone sheets lay cells out with flexbox: the same right edge there */
+.scoreboard.scoreboard.scoreboard.scoreboard.scoreboard :is(tbody td, .score-half-head td:not(:first-child)) {
+  justify-content: flex-end !important;
+}
+.scoreboard.scoreboard.scoreboard.scoreboard.scoreboard :is(thead th:not(:first-child), .score-half-head td:not(:first-child)) {
+  align-items: flex-end !important;
+}
+.app-shell .roll-button.ai-turn:disabled {
+  opacity: 0.88;
+}
+
+/* the inset comes from the digit's own box, not the cell, so recorded / selectable / dash / bonus / total agree */
+.scoreboard.scoreboard.scoreboard.scoreboard.scoreboard tr[data-category] td {
+  padding-right: 0 !important;
+}
+.scoreboard.scoreboard.scoreboard.scoreboard.scoreboard tbody .score-option {
+  margin: 0 0 0 auto;
+}

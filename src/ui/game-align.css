@@ -151,3 +151,9 @@
     font-size: 15px;
   }
 }
+
+/* AI's turn: the roll button doubles as the status line. Same size and place; not clickable. */
+.app-shell .roll-button.ai-turn:disabled {
+  cursor: default;
+  font-variant-numeric: tabular-nums;
+}

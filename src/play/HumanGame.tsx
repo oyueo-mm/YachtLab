@@ -34,7 +34,7 @@ import { onlineServerUrl } from "../online/client";
 import { aiRecordNote, leaveNote, leaveTicket, noTicketOutcome, offlineRewardsOn, outcomeText, peekTicket, submitOfflineGame, takeTicket, type HeldTicket, type OfflineOutcome } from "../offline/rewards";
 import { useTicketLifecycle } from "../offline/use-ticket";
 import { RULES_ID } from "../identity/records";
-import { newSeed, errorText, Thinking, ErrorMessage, DecisionView } from "../ui/common";
+import { newSeed, errorText, ErrorMessage, DecisionView } from "../ui/common";
 import { useGameSounds, useThrowGesture } from "../game-feel";
 import { Celebrate } from "../ui/Celebrate";
 import { ConfirmDialog, type PendingAction } from "../ui/ConfirmDialog";
@@ -242,6 +242,8 @@ export default function HumanGame({
   useTicketLifecycle(ticket, state.actions, () => restartRef.current());
   const guarded = (action: Exclude<PendingAction, null>) => (inProgress ? setPending(action) : action.run());
   const can = !suspended && state.player === humanSeat && !state.done && !busy && !rolling;
+  // The AI's turn is shown on the roll button itself (no separate spinner): thinking, throwing, then writing the score.
+  const aiStatus = busy && !state.done ? (rolling ? "AI 굴리는 중…" : aiPreviewCategory !== null || state.player === humanSeat ? "AI 점수 기록 중" : "AI 생각 중…") : null;
   const gesture = useThrowGesture(can && state.rolls < 3, () => act({ type: "roll" }));
   const yachtReady = useYachtReady(state.dice, state.rolls, state.player === humanSeat && !state.done && state.cards[humanSeat].yacht === undefined);
   // The dice keep the recorder's skin while a record moment is on (NEXT-2 §7), then follow the turn.
@@ -349,10 +351,10 @@ export default function HumanGame({
               onOrder={(ids) => act({ type: "order", ids })}
             />
             <div className="roll-area">
-              <button className="primary roll-button" disabled={!can || state.rolls >= 3} onClick={() => act({ type: "roll" })}>
+              <button className={"primary roll-button" + (aiStatus ? " ai-turn" : "")} disabled={!can || state.rolls >= 3} aria-live={aiStatus ? "polite" : undefined} onClick={() => act({ type: "roll" })}>
                 <Dices size={20} />
-                {state.rolls === 0 ? "주사위 굴리기" : "다시 굴리기"}
-                <span>{3 - state.rolls}회 남음</span>
+                {aiStatus ?? (state.rolls === 0 ? "주사위 굴리기" : "다시 굴리기")}
+                {!aiStatus && <span>{3 - state.rolls}회 남음</span>}
               </button>
               <FirstTurnGuide rolls={state.rolls} active={showGuide && mine && !state.done} busy={rolling} />
               <p>{!showGuide && !state.done && mine && !rolling && state.rolls === 3 ? "점수 칸을 선택하세요" : ""}</p>
@@ -366,7 +368,6 @@ export default function HumanGame({
             {modelStatus && <p className="ai-action-status" role="status">
               <BrandMark /> {modelStatus} <button type="button" className="secondary" onClick={() => skipTrial.current?.()}>준비 취소</button>
             </p>}
-            {busy && !modelStatus && <Thinking />}
             {state.done && (
               <p className="offline-reward" role="status">
                 {aiRecordNote(state.winner === "draw" ? "draw" : state.winner === humanSeat ? "win" : "loss", !!session(), !!offline || offlineRewardsOn())}
