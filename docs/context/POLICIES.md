@@ -20,7 +20,7 @@
 | 보안 상세 비공개 | D-098 | 수정 전 발견 사항의 상세·재현 자료는 공개 저장소에 싣지 않는다 |
 | 작업 상태 기록 | D-147 | 작업당 `docs/context/tasks/<ID>.json`, CI가 검사 |
 | AI 자원 관리(모델·Effort 배정, 사용량) | **D-650** | 기본 모델 Sonnet, 등급표(Opus High+ / Opus Medium / Sonnet Medium·Low / Haiku Low)를 스레드 생성마다 명시. 작업 기록 `model_assignment`로 재개 시 복원, 실행 모델은 확인하거나 `unverifiable`로 기록. 실행 중 모델은 총괄이 못 바꿈. 사용량 구간 규칙은 확인 가능할 때만, 유료 API는 OWNER 승인. 상세 [AI-RESOURCE-POLICY](../operations/AI-RESOURCE-POLICY.md), AGENTS §7 |
-| 개발 생산성·지속적 배포 | **D-670~D-675** | 검증 완료 PR은 즉시 병합(통합 PR은 예외, 사유 기록), 위험도(low/medium/high)별 검증, 독립 검증 기록은 대상 커밋 SHA 기준 PR 댓글, GitHub auto-merge(merge 방식)+`merge-guard`, Worker 수동 승인 대기는 Pages를 막지 않음, 병합·배포 대기 사유 기록, 시작·재개 복원(`task-state resume`), 지표는 GitHub 사실만. 상세 [DEVELOPMENT-DELIVERY-POLICY](../operations/DEVELOPMENT-DELIVERY-POLICY.md), AGENTS §8 |
+| 개발 생산성·지속적 배포 | **D-670~D-679** | 검증 완료 PR은 즉시 병합(통합 PR은 예외, 사유 기록), 위험도(low/medium/high)별 검증, 독립 검증 기록은 대상 커밋 SHA 기준 PR 댓글, GitHub auto-merge(merge 방식)+`merge-guard`, Worker 수동 승인 대기는 Pages를 막지 않음, 병합·배포 대기 사유 기록, 시작·재개 복원(`task-state resume`), 지표는 GitHub 사실만. 상세 [DEVELOPMENT-DELIVERY-POLICY](../operations/DEVELOPMENT-DELIVERY-POLICY.md), AGENTS §8 |
 | 상태 동기화(대기 사유 구분) | **D-678** | 병합·배포·승인 상태가 바뀌면 작업 기록·스레드를 같은 날 갱신. 대기는 외부 회신/CI/의존 작업/OWNER 조작으로 구분(`wait`), 끝난 승인은 다시 요청하지 않음, OWNER에게는 OWNER 조작 대기만 취합 보고. [§10](../operations/DEVELOPMENT-DELIVERY-POLICY.md) |
 | 공식 도메인 이전(yachtdicelab.app) | **D-690~D-699** | 사이트=별도 Workers 정적 자산 Worker, API=`api.` 사용자 도메인(같은 Worker), 관리자는 workers.dev 유지, 데이터는 종단 암호화 이사, 기존 주소는 검증 전 폐쇄 금지·이전 뒤에도 이동 빌드로 유지. 상세 [DOMAIN-2-MIGRATION](../operations/DOMAIN-2-MIGRATION.md) |
 | 결정 번호 | D-148 | 트랙별 예약 범위(§3) |
@@ -140,4 +140,4 @@
 | | | D-660~D-669 | ECON-MULTI (친구 다인전 인원별 보상 연구) |
 | | | D-670~D-679 | DEVOPS-5 (개발 생산성·지속적 배포) |
 
-이미 범위 밖 번호로 PR을 낸 경우, main과 충돌하면 자기 트랙 범위로 옮긴다. 비밀 정보가 필요한 결정은 공개 요약만 남긴다(D-098).
+결정 본문은 D-679부터 `docs/context/decisions/D-<번호>.md` 파일에 쓴다(병렬 PR의 덧붙임 충돌 방지). 이미 범위 밖 번호로 PR을 낸 경우, main과 충돌하면 자기 트랙 범위로 옮긴다. 비밀 정보가 필요한 결정은 공개 요약만 남긴다(D-098).
