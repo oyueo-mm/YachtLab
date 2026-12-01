@@ -42,6 +42,13 @@ export const COMBOS = {
   "space-board-lv3": { board: "board.space", boardLv: 3 },
   "deep_sea-board-lv3": { board: "board.deep_sea", boardLv: 3 },
   "lava-dice3+space3": { dice: "dice.lava", diceLv: 3, board: "board.space", boardLv: 3 },
+  // VOLCANO-FX-2: the volcano at each level, next to the other mythic boards at Lv.3
+  "volcano-board-lv1": { board: "board.volcano", boardLv: 1 },
+  "volcano-board-lv2": { board: "board.volcano", boardLv: 2 },
+  "volcano-board-lv3": { board: "board.volcano", boardLv: 3 },
+  "space-board-lv3": { board: "board.space", boardLv: 3 },
+  "aurora-board-lv3": { board: "board.aurora", boardLv: 3 },
+  "deepsea-board-lv3": { board: "board.deep_sea", boardLv: 3 },
   "lava-synergy": { dice: "dice.lava", diceLv: 3, board: "board.volcano", boardLv: 3 },
   "thunder-synergy": { dice: "dice.thunder", diceLv: 3, board: "board.storm", boardLv: 3 },
   "meadow-synergy": { dice: "dice.meadow", diceLv: 3, board: "board.meadow", boardLv: 3 },
