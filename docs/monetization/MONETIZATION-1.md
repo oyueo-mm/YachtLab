@@ -58,7 +58,8 @@
 - **연결하지 않았다.** `index.ts` 라우트·`wrangler.toml` 변수·원장 지급 연결(`economy.ts`는 지급 구현 파일이라 수동 Worker 승인 대상)은 활성화 단계에서 한다. 변수가 없는 운영은 지금과 동일하다.
 - 실 연동 때 바꿀 곳: 영수증 비교 → 광고 SSV 서명·PG 웹훅 서명 검증, `credit` → 원장(`funding='ad'`/`'paid'` 구분 추가), 성인 확인 입력.
 - 활성화 전 보강(독립 검증 Low 5건, 후속 PR): ① 같은 상품 미결제 주문은 1건만(`ORDER_PENDING`), 늦게 결제된 중복은 `needs_refund`로 표시하고 이중 지급 없음, DB에 계정·아이템당 활성 권리 1건 고유 인덱스 ② `mock`은 `APP_URL`이 루프백일 때만 동작(배포 Worker는 변수가 잘못 켜져도 off) ③ 생성자가 상품의 뽑기 풀 포함을 검사해 거부 ④ `orderPaid`가 결제 금액을 주문 가격과 대조(`AMOUNT_MISMATCH`) ⑤ 광고 지급 항목에 `funding: "ad"`·`kind: "ad"`를 실어 원장에서 경기 코인과 분리(`economy.ts` 연결은 활성화 단계).
-- 시험: `tests/monetization.test.ts` 26건.
+- 후속 보강(#339 검증 N-1·N-2): 일부만 보유한 묶음은 `PARTIAL_OWNED`로 주문 생성에서 거부, 미결제 주문은 30분 뒤 `expired`(늦은 결제는 지급 또는 `needs_refund`), `orderCancel`로 구매자가 닫을 수 있음.
+- 시험: `tests/monetization.test.ts` 30건.
 
 ## 7. OWNER 승인·직접 조작(총괄이 취합)
 
