@@ -9,7 +9,7 @@
   "branch": "claude/project-thread-i3s25e",
   "prs": [],
   "head": "40b719a7",
-  "last_success_step": "텍스트 명칭 교체, SEO 생성기 갱신, 로고 후보 4종 제작, 맥락 문서 반영, vitest·빌드 통과",
+  "last_success_step": "#323 병합, 로고 D-5B 적용 PR 작성",
   "tests": [
     {
       "name": "npm test(vitest) — 명칭 관련 2건 수정 후 seo-pages·accounts 통과, tsc·build 통과",
@@ -24,7 +24,6 @@
   ],
   "depends_on": [],
   "remaining": [
-    "OWNER 로고 후보 선택 → 아이콘·파비콘·워드마크 교체, 선박 도상 제거",
     "DOMAIN 이전 시점에 canonical·sitemap·og:url·공유 URL 갱신",
     "관리자 패스키 rp.name 등 Worker 수동 승인 대상 문구는 도메인 이전 배포와 함께",
     "처리방침·약관 문구는 LEGAL 트랙"
@@ -49,7 +48,7 @@
   "approvals": [
     {
       "item": "로고 후보 선택",
-      "state": "pending",
+      "state": "approved",
       "ref": "D-702"
     }
   ],
@@ -61,5 +60,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-01T05:33:01Z"
+  "updated_at": "2026-12-01T06:59:42Z"
 }
