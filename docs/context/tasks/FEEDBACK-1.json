@@ -6,10 +6,12 @@
   "track": "FEEDBACK",
   "status": "review",
   "thread": "Add consistent tap and reward feedback",
-  "branch": "claude/project-thread-lpzvkw",
-  "prs": [],
+  "branch": "claude/project-thread-lpzvkw-2",
+  "prs": [
+    333
+  ],
   "head": null,
-  "last_success_step": "구현·단위 시험·보상 UI 시험 32건 통과",
+  "last_success_step": "PR #333 병합. 후속: useEconomy.act 확정 반응·퀘스트 완료 반응(D-711)",
   "tests": [
     {
       "name": "tsc -b",
@@ -30,8 +32,8 @@
   ],
   "depends_on": [],
   "remaining": [
-    "전체 vitest·build, PR, ci-result, 독립 검증, 병합",
-    "구매·장착·강화·퀘스트·전략 퍼즐 화면에 cue/pulse 연결(화면별 후속 PR)"
+    "후속 PR CI·검증·병합",
+    "오늘의 퍼즐 화면 연결은 daily 재설계 스레드가 모듈(src/feedback)을 사용"
   ],
   "decisions": [
     {
@@ -43,6 +45,11 @@
       "what": "전역 누름 반응은 :where() 낮은 우선순위 CSS(scale)로만 주고 기존 transform을 건드리지 않는다",
       "why": "기존 컴포넌트 스타일과 충돌 방지, 입력 지연 없음",
       "ref": "D-710"
+    },
+    {
+      "what": "경제 동작 확정 반응은 useEconomy.act 한 곳, 퀘스트는 스냅샷 전이로만",
+      "why": "충돌 면적 최소, 서버 확정 뒤에만 성공 연출",
+      "ref": "D-711"
     }
   ],
   "approvals": [
@@ -59,7 +66,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-01T07:46:58Z",
+  "updated_at": "2026-12-01T09:52:12Z",
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "claude-sonnet-5-5",

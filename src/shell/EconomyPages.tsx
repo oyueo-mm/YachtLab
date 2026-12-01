@@ -15,6 +15,7 @@ import { shopDrawCost, shopPrice, shopSlotPrice, shopSlotRange, shopUpgradeCost 
 import { ACHIEVEMENTS, ECONOMY, SLOTS, TIERS, type TierId } from "../economy/live/config";
 import { CATEGORIES, DEFAULT_LOADOUT, ITEMS, SINGLE_SLOTS, itemById, lookAt, publicLook, sellableOn, upgradeSupportedOn, type ItemCategory, type ItemDef, type Loadout } from "../economy/live/catalog";
 import { createAutosaver, type Autosaver, type AutosaveStatus } from "./shop/loadout-autosave";
+import { cue } from "../feedback/feedback";
 import { EconomyError, buy, buySlot, claimStarter, economy, guestWallet, saveLoadout, setGuestWallet, signedIn, upgrade, walletReady, type Snapshot } from "../identity/economy-client";
 import { serverFeatures } from "../online/client";
 import { PlayerTag, boardTheme } from "../play/Looks";
@@ -89,6 +90,7 @@ export function useEconomy(server: string | null) {
     const n = begin();
     try {
       commit(n, await fn());
+      cue("confirm"); // FEEDBACK-1: only after the server answered (a failed request below plays nothing)
       return ok ?? "";
     } catch (e) {
       setError(e instanceof EconomyError ? e.message : String(e));
