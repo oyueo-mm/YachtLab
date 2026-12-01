@@ -6,6 +6,8 @@ import { categories, names, total, upper, type Category } from "../engine";
 import type { MultiGame } from "../multi-engine";
 import { answer as sendAnswer, puzzles as loadPuzzles, signedIn, type PuzzleItem, type PuzzleReward, type PuzzleRewards } from "./client";
 import { cue } from "../feedback/feedback";
+import { PuzzleRewardPopup, type RewardPopupState } from "./PuzzleRewardPopup";
+import { publishBalance } from "./balance";
 import { KIND_NAMES, LEVEL_LABELS, keepKey, scoreKey, type ActionKey, type PuzzleLevel } from "./puzzles/types";
 
 /**
@@ -101,6 +103,12 @@ function PuzzleCard({ server, date, closed, item, rewards, paid, allCleared, has
   const resultRef = useRef<HTMLElement>(null);
   const answered = !!item.result && !!item.key;
   const canAnswer = !answered && !busy && (closed || signedIn());
+  const [popup, setPopup] = useState<RewardPopupState | null>(null);
+  const popupOpen = useRef(false);
+  popupOpen.current = !!popup;
+  // leaving while the popup is open (back button) still brings the top bar to the server's balance
+  useEffect(() => () => { if (popupOpen.current) publishBalance(server); }, [server]);
+  const level = LEVEL_LABELS[q.level as PuzzleLevel];
   const submit = async (key: string) => {
     if (!canAnswer) return;
     setBusy(true);
@@ -109,12 +117,43 @@ function PuzzleCard({ server, date, closed, item, rewards, paid, allCleared, has
       const r = await sendAnswer(server, date, q.id, key);
       // the server has judged: only now do the confirm / reward cues play (FEEDBACK-1 contract)
       cue(r.result.correct ? "confirm" : "error", cardRef.current);
-      if (r.reward?.coins || r.reward?.allClear) window.setTimeout(() => cue(r.reward?.allClear ? "special" : "reward", resultRef.current), 180);
       onAnswered({ ...item, result: r.result, key: r.key }, r.reward ?? null);
+      // The popup follows the server's word: coins only when it reported a grant for THIS answer. A correct first answer
+      // on a paying screen without one is shown as "not confirmed", never as paid. Repeats / reloads (first=false) get none.
+      if (r.result.correct && r.first && rewards) {
+        const coins = r.reward?.coins ?? 0, bonus = r.reward?.allClear ?? 0;
+        if (coins + bonus > 0) {
+          setPopup(bonus > 0 ? { kind: "all", level, coins, bonus } : { kind: "paid", level, coins });
+          window.setTimeout(() => cue(bonus > 0 ? "special" : "reward"), 120);
+        } else setPopup({ kind: "unconfirmed", level, retry: "idle" });
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
+    }
+  };
+  const closePopup = (then?: () => void) => {
+    const was = popup;
+    popupOpen.current = false;
+    setPopup(null);
+    if (was && was.kind !== "unconfirmed") publishBalance(server);
+    then?.();
+  };
+  const retryPayout = async () => {
+    if (!item.result || !popup || popup.kind !== "unconfirmed") return;
+    setPopup({ ...popup, retry: "busy" });
+    try {
+      // the same answer again: the grant is idempotent per (account, date, level), a paid one is never paid twice
+      const r = await sendAnswer(server, date, q.id, item.result.answer);
+      const coins = r.reward?.coins ?? 0, bonus = r.reward?.allClear ?? 0;
+      if (coins + bonus > 0) {
+        onAnswered(item, r.reward ?? null);
+        setPopup(bonus > 0 ? { kind: "all", level, coins, bonus } : { kind: "paid", level, coins });
+        cue(bonus > 0 ? "special" : "reward");
+      } else setPopup({ kind: "unconfirmed", level, retry: "failed" });
+    } catch {
+      setPopup({ kind: "unconfirmed", level, retry: "failed" });
     }
   };
   const turn = q.objective !== "probability" && pos;
@@ -158,6 +197,7 @@ function PuzzleCard({ server, date, closed, item, rewards, paid, allCleared, has
       )}
       {!answered && !closed && !signedIn() && <p className="econ-note">오늘의 퍼즐 답과 해설은 로그인하면 볼 수 있어요. 지난 퍼즐은 누구나 풀 수 있어요.</p>}
       {error && <p role="alert" className="error">{error}</p>}
+      {popup && <PuzzleRewardPopup state={popup} hasNext={hasNext} nextLabel="다음 난이도 풀기" onContinue={() => closePopup()} onNext={() => closePopup(onNext)} onRetry={() => void retryPayout()} />}
       {answered && item.key && item.result && <PuzzleResult item={item} rewards={rewards} paid={paid} allCleared={allCleared} hasNext={hasNext} onNext={onNext} onBack={onBack} resultRef={resultRef} />}
     </article>
   );
