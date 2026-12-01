@@ -90,34 +90,38 @@ export async function api<T>(server: string, path: string, init: { method?: stri
   return data;
 }
 
-let configCache: Promise<boolean> | null = null;
+export type SignInStatus = "ready" | "off" | "unreachable";
+let configCache: Promise<SignInStatus> | null = null;
 /**
- * Is Google sign-in configured on the server? A definite answer is cached; a failed lookup (network error, a
- * certificate or DNS hiccup right after a domain change) is retried a few times and then NOT cached, so the next
- * screen asks again instead of showing "준비 중" until the page is reloaded. `false` when it could not be asked.
+ * Is Google sign-in configured on the server? "ready" / "off" are the server's own answers and are cached. A failed
+ * lookup (network error, a certificate or DNS hiccup right after a domain change, a blocker in the browser) is retried
+ * a few times and then reported as "unreachable" but NOT cached, so the next ask tries again instead of showing
+ * "준비 중" until the page is reloaded.
  */
-export function signInAvailable(server: string | null, wait: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))): Promise<boolean> {
-  if (!server) return Promise.resolve(false);
+export function signInStatus(server: string | null, wait: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))): Promise<SignInStatus> {
+  if (!server) return Promise.resolve("off");
   if (configCache) return configCache;
-  const ask = async (): Promise<boolean | null> => {
+  const ask = async (): Promise<SignInStatus> => {
     for (let i = 0; i < 3; i++) {
       try {
-        return (await api<{ google: boolean }>(server, "/api/auth/config")).google === true;
+        return (await api<{ google: boolean }>(server, "/api/auth/config")).google === true ? "ready" : "off";
       } catch {
         if (i < 2) await wait(800 * (i + 1));
       }
     }
-    return null;
+    return "unreachable";
   };
-  const pending: Promise<boolean> = ask().then((answer) => {
-    if (answer === null) {
-      if (configCache === pending) configCache = null;
-      return false;
-    }
+  const pending: Promise<SignInStatus> = ask().then((answer) => {
+    if (answer === "unreachable" && configCache === pending) configCache = null;
     return answer;
   });
   configCache = pending;
   return pending;
+}
+
+/** Is Google sign-in usable? (false when the server says it is off or could not be asked). */
+export function signInAvailable(server: string | null, wait?: (ms: number) => Promise<void>): Promise<boolean> {
+  return signInStatus(server, wait).then((s) => s === "ready");
 }
 
 export async function startSignIn(server: string) {

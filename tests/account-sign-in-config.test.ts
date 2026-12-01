@@ -55,4 +55,16 @@ describe("signInAvailable", () => {
     const { signInAvailable } = await import("../src/identity/account-client");
     expect(await signInAvailable(null, noWait)).toBe(false);
   });
+
+  it("signInStatus: 끝내 실패하면 unreachable(준비 중 아님)이고 캐시하지 않는다", async () => {
+    globalThis.fetch = (async () => {
+      throw new TypeError("net::ERR_BLOCKED_BY_CLIENT");
+    }) as typeof fetch;
+    const { signInStatus } = await import("../src/identity/account-client");
+    expect(await signInStatus("https://api.example.test", noWait)).toBe("unreachable");
+    globalThis.fetch = (async () => ok(false)) as typeof fetch;
+    expect(await signInStatus("https://api.example.test", noWait)).toBe("off");
+    globalThis.fetch = (async () => ok(true)) as typeof fetch;
+    expect(await signInStatus("https://api.example.test", noWait)).toBe("off"); // a definite answer stays cached
+  });
 });
