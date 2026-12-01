@@ -48,8 +48,16 @@ for (const width of [undefined, 360, 320] as const) {
     await expect(home).toContainText("전체 클리어 0/3 · 보너스 +30코인");
     await page.getByRole("button", { name: "퍼즐 풀기" }).click();
     const progress = page.getByLabel("오늘의 퍼즐 현황");
-    await expect(progress).toContainText("무료 도전 3회 남음");
+    await expect(progress).toContainText("전체 클리어 0/3 · 보너스 +30코인");
     await expect(page.getByRole("tab", { name: /쉬움/ })).toContainText("10코인");
+    await expect(page.getByRole("tab", { name: /보통/ })).toContainText("20코인");
+    await expect(page.getByRole("tab", { name: /어려움/ })).toContainText("35코인");
+    // one compact row: the three levels sit side by side and the old progress card is gone (DAILY-PUZZLE-UX-2)
+    const tabs = await page.getByRole("tab").all();
+    const tops = await Promise.all(tabs.map(async (t) => (await t.boundingBox())!.y));
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+    await expect(page.locator(".daily-progress")).toHaveCount(0);
+    await expect(page.locator(".daily-chip")).toHaveCount(0);
 
     const card = page.locator(".daily-puzzle-card");
     const choice = card.locator(".daily-choices button").first();
@@ -67,7 +75,7 @@ for (const width of [undefined, 360, 320] as const) {
     const correct = (await result.locator(".daily-verdict h3").innerText()).includes("정답");
     if (correct) await expect(result.locator(".daily-coin")).toContainText(/\+10코인/);
     else await expect(result.locator(".daily-coin")).toContainText("무료 도전은 끝났어요");
-    await expect(progress).toContainText("무료 도전 2회 남음");
+    await expect(page.getByRole("tab", { name: /쉬움/ })).toContainText(correct ? "클리어" : "오답");
     await expect(result.getByRole("button", { name: "다음 난이도 풀기" })).toBeVisible();
     // top 3 by default; the full list folds out
     const rows = result.locator(".daily-values tbody tr");
