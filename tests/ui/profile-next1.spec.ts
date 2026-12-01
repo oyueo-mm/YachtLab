@@ -127,6 +127,9 @@ test("전체 기록에서 뒤로 오거나 리뷰를 닫으면 프로필 위치�
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(before);
+  // The app steps the history back over the closed review's entry on the next tick (nav-history.ts); on a loaded
+  // runner that traversal can land after the next hash change. Let it finish before navigating.
+  await expect.poll(() => page.evaluate(() => history.state?.overlay === undefined)).toBe(true);
   // a fresh visit from the menu still starts at the top
   // Wait for the menu page to be shown before going back to the profile: two hash changes in a row on a loaded
   // runner are delivered together, the app sees a profile -> profile "move" and never scrolls to the top (seen in CI).
@@ -135,7 +138,9 @@ test("전체 기록에서 뒤로 오거나 리뷰를 닫으면 프로필 위치�
   await page.evaluate(() => (location.hash = "#profile"));
   await expect(page.locator("section.profile .profile-grid")).toBeVisible({ timeout: 15_000 });
   await page.waitForTimeout(400);
-  expect(await page.evaluate(() => scrollY)).toBeLessThan(5);
+  // On a failure the message carries the scroll memory and history state, which is what the restore decides from.
+  const state = await page.evaluate(() => JSON.stringify({ y: scrollY, idx: history.state?.idx, hash: location.hash, memory: sessionStorage.getItem("yachtlab.scroll-memory.v1") }));
+  expect(await page.evaluate(() => scrollY), `fresh profile visit must start at the top: ${state}`).toBeLessThan(5);
 });
 
 const SIZES = [[320, 568], [360, 740], [390, 844], [430, 932], [568, 320], [844, 390], [768, 1024], [1024, 768], [1440, 900]] as const;

@@ -7,6 +7,7 @@
  */
 import { SOCIAL_ITEMS, socialItem } from "../../social/catalog";
 import { NEW_SOCIAL_SHOP_IDS } from "../../social/catalog-v5";
+import { interleaveQuick, normalizeQuick, splitByKind } from "../../social/quick";
 import { MAX_LEVEL, SLOTS, TIER_PRICES, UPGRADE_COINS, type TierId } from "./config";
 import { bubbleUp, CONTENT_ITEMS, type FxLook } from "./content-items";
 import { ACHIEVEMENT_ITEMS_V2 } from "./achievements-v2";
@@ -263,10 +264,22 @@ export type Loadout = {
   title: string;
   emotes: string[];
   chats: string[];
+  /**
+   * SOCIAL-UX-3: every equipped emote and line in ONE order (quick bar first, "더보기" after). Optional in
+   * stored data (older saves have none); `validateLoadout` always writes it (see src/social/quick.ts).
+   */
+  quick?: string[];
   /** Chosen look level per item (≤ unlocked level). Missing = highest unlocked. */
   levels: Record<string, number>;
 };
 export type Slots = { emote: number; chat: number };
+/**
+ * QUICK-CHAT-1 compatibility rule (D-780): equip capacity is the POOL of the purchased emote and chat slots.
+ * Anything valid under the old per-kind caps is valid in the pool, and each purchased slot (either kind) adds
+ * one place for either kind — so no earlier purchase loses value. Purchases and prices are unchanged.
+ */
+export const slotPool = (slots: Slots) => slots.emote + slots.chat;
+export const SLOT_POOL_MAX = SLOTS.emote.max + SLOTS.chat.max;
 export const DEFAULT_SLOTS: Slots = { emote: SLOTS.emote.base, chat: SLOTS.chat.base };
 export const DEFAULT_LOADOUT: Loadout = {
   dice: "dice.classic",
@@ -280,8 +293,10 @@ export const DEFAULT_LOADOUT: Loadout = {
   // catalog rev 5 are owned by everyone but not equipped by default: the default composition belongs to QUICK-CHAT-1.
   emotes: SOCIAL_ITEMS.filter((s) => s.kind === "emote" && s.acquisition === "default" && !s.rev).map((s) => s.id),
   chats: SOCIAL_ITEMS.filter((s) => s.kind === "chat" && s.acquisition === "default" && !s.rev).map((s) => s.id),
+  quick: undefined,
   levels: {},
 };
+DEFAULT_LOADOUT.quick = interleaveQuick(DEFAULT_LOADOUT.emotes, DEFAULT_LOADOUT.chats);
 export const SINGLE_SLOTS = ["dice", "board", "bubble", "profile", "nameFx", "fx", "title"] as const;
 
 /** Owned item → unlocked level. Default items are always owned at Lv.1. */
@@ -306,9 +321,10 @@ export function validateLoadout(raw: unknown, owned: Owned, slots: Slots): { ok:
     if (!i || i.category !== slot || !has(id)) return { ok: false, message: "보유하지 않은 아이템은 장착할 수 없어요." };
     out[slot] = id;
   }
-  for (const [kind, key, cap] of [["emote", "emotes", slots.emote], ["chat", "chats", slots.chat]] as const) {
+  for (const [kind, key] of [["emote", "emotes"], ["chat", "chats"]] as const) {
     const list = r[key];
-    if (!Array.isArray(list) || list.length > cap) return { ok: false, message: "슬롯 수보다 많이 장착할 수 없어요." };
+    // QUICK-CHAT-1: a list may be longer than its own slot count as long as both together fit the pooled slots.
+    if (!Array.isArray(list) || list.length > slotPool(slots)) return { ok: false, message: "슬롯 수보다 많이 장착할 수 없어요." };
     if (new Set(list).size !== list.length) return { ok: false, message: "같은 아이템을 두 번 장착할 수 없어요." };
     for (const id of list) {
       const s = socialItem(id);
@@ -316,7 +332,9 @@ export function validateLoadout(raw: unknown, owned: Owned, slots: Slots): { ok:
     }
     out[key] = [...(list as string[])];
   }
-  if (out.emotes.length < 1 || out.chats.length < 1) return { ok: false, message: "이모티콘과 채팅은 하나 이상 장착해야 해요." };
+  const total = out.emotes.length + out.chats.length;
+  if (total < 1 || total > slotPool(slots)) return { ok: false, message: total < 1 ? "이모티콘이나 채팅을 하나 이상 장착해야 해요." : "슬롯 수보다 많이 장착할 수 없어요." };
+  out.quick = normalizeQuick(r.quick, out.emotes, out.chats);
   const levels = r.levels ?? {};
   if (typeof levels !== "object" || levels === null || Array.isArray(levels)) return { ok: false, message: "장착 정보가 올바르지 않아요." };
   for (const [id, lv] of Object.entries(levels as Record<string, unknown>)) {
@@ -338,12 +356,22 @@ export function sanitizeLoadout(raw: unknown, owned: Owned, slots: Slots): Loado
     const i = itemById(id);
     if (typeof id === "string" && i && !i.retired && i.category === slot && (isDefaultItem(i) || owned.has(id))) out[slot] = id;
   }
-  const keep = (list: unknown, kind: "emote" | "chat", cap: number, fallback: string[]) => {
-    const ids = Array.isArray(list) ? [...new Set(list.filter((id): id is string => typeof id === "string" && socialItem(id)?.kind === kind && !socialItem(id)!.retired && (socialItem(id)!.acquisition === "default" || owned.has(id))))].slice(0, cap) : [];
-    return ids.length ? ids : fallback;
-  };
-  out.emotes = keep(r.emotes, "emote", slots.emote, DEFAULT_LOADOUT.emotes);
-  out.chats = keep(r.chats, "chat", slots.chat, DEFAULT_LOADOUT.chats);
+  const worn = (list: unknown, kind: "emote" | "chat") =>
+    Array.isArray(list) ? [...new Set(list.filter((id): id is string => typeof id === "string" && socialItem(id)?.kind === kind && !socialItem(id)!.retired && (socialItem(id)!.acquisition === "default" || owned.has(id))))] : [];
+  // Valid items in the saved order, cut to the pooled slots (never more than was bought).
+  const emotes = worn(r.emotes, "emote");
+  const chats = worn(r.chats, "chat");
+  const kept = normalizeQuick(r.quick, emotes, chats).slice(0, slotPool(slots));
+  const split = splitByKind(kept, (id) => socialItem(id)?.kind ?? null);
+  if (split.emotes.length + split.chats.length > 0) {
+    out.emotes = split.emotes;
+    out.chats = split.chats;
+    out.quick = kept;
+  } else {
+    out.emotes = [...DEFAULT_LOADOUT.emotes];
+    out.chats = [...DEFAULT_LOADOUT.chats];
+    out.quick = [...(DEFAULT_LOADOUT.quick ?? [])];
+  }
   return out;
 }
 
@@ -369,6 +397,8 @@ export type PublicLook = {
   /** Equipped emotes with their shown level, and equipped lines (only these can be sent). */
   emotes: { id: string; lv: number }[];
   chats: string[];
+  /** SOCIAL-UX-3: all equipped ids in the owner's quick-bar order (the first slots are the bar). */
+  quick?: string[];
 };
 export function publicLook(loadout: Loadout, owned: Owned): PublicLook {
   const lv = (id: string) => {
@@ -393,6 +423,7 @@ export function publicLook(loadout: Loadout, owned: Owned): PublicLook {
     title: loadout.title,
     emotes: loadout.emotes.map((id) => ({ id, lv: lv(id) })),
     chats: [...loadout.chats],
+    quick: normalizeQuick(loadout.quick, loadout.emotes, loadout.chats),
   };
 }
 export const GUEST_LOOK: PublicLook = publicLook(DEFAULT_LOADOUT, new Map());
@@ -409,10 +440,12 @@ export function sanitizeLook(raw: unknown): PublicLook {
   const emotes = Array.isArray(r.emotes)
     ? r.emotes
         .filter((e): e is { id: string; lv: unknown } => typeof e === "object" && e !== null && socialItem((e as { id: unknown }).id)?.kind === "emote")
-        .slice(0, SLOTS.emote.max)
+        .slice(0, SLOT_POOL_MAX)
         .map((e) => ({ id: e.id, lv: level(e.lv) }))
-    : GUEST_LOOK.emotes;
-  const chats = Array.isArray(r.chats) ? r.chats.filter((id): id is string => socialItem(id)?.kind === "chat").slice(0, SLOTS.chat.max) : GUEST_LOOK.chats;
+    : [];
+  const chats = Array.isArray(r.chats) ? r.chats.filter((id): id is string => socialItem(id)?.kind === "chat").slice(0, SLOT_POOL_MAX) : [];
+  // QUICK-CHAT-1: either list may be empty now (mixed equip); only a look with nothing sendable falls back to the free set.
+  const empty = emotes.length + chats.length === 0;
   return {
     dice: pick("dice", "dice"),
     diceLv: level(r.diceLv),
@@ -427,8 +460,9 @@ export function sanitizeLook(raw: unknown): PublicLook {
     fx: pick("fx", "fx"),
     fxLv: level(r.fxLv),
     title: pick("title", "title"),
-    emotes: emotes.length ? emotes : GUEST_LOOK.emotes,
-    chats: chats.length ? chats : GUEST_LOOK.chats,
+    emotes: empty ? GUEST_LOOK.emotes : emotes,
+    chats: empty ? GUEST_LOOK.chats : chats,
+    quick: normalizeQuick(r.quick, (empty ? GUEST_LOOK.emotes : emotes).map((e) => e.id), empty ? GUEST_LOOK.chats : chats).slice(0, SLOT_POOL_MAX),
   };
 }
 /** Ids a player with this look may send (the server's `say` check). */
