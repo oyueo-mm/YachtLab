@@ -14,6 +14,12 @@ export const ko = {
   "err.RETENTION_OFF": "출석 보상은 아직 준비 중이에요.",
   "err.EMPTY": "연결할 게스트 재화가 없어요.",
   "common.balance.coins": "코인 {n}",
+  "social.send.wait": "{n}초 뒤에 보낼 수 있어요.",
+  "social.send.tooFast": "너무 빨라요. {n}초 뒤에 다시 보내 주세요.",
+  "social.send.refused": "보낼 수 없는 메시지예요.",
+  "social.send.offline": "연결이 끊겨 보내지 못했어요. 다시 연결되면 보내 주세요.",
+  "social.send.lost": "보내지 못했어요. 연결을 확인하고 다시 보내 주세요.",
+  "social.send.reconnected": "연결이 바뀌어 보내지 못한 메시지가 있어요.",
 } as const;
 
 export type MessageKey = keyof typeof ko;

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { seededDiceSource } from "../src/online";
 import { OnlineRoom, ROOM_LIMITS, type RoomConnection, type RoomRecord } from "../src/online/room";
 import type { ServerMessage } from "../src/online/wire";
-import { SOCIAL_ITEMS, allowSocial, canSend, newSocialBucket, socialRetryMs } from "../src/social/catalog";
+import { DEFAULT_CHATS, DEFAULT_EMOTES, SOCIAL_ITEMS, SOCIAL_LIMITS, allowSocial, canSend, newSocialBucket, socialRetryMs } from "../src/social/catalog";
 import { categories } from "../src/engine";
 
 /** Phase 3 social features on the runtime-free room: rematch, preset chat / emotes, leaving. */
@@ -203,24 +203,27 @@ describe("프리셋 채팅·이모티콘", () => {
     expect(JSON.stringify(store.record)).not.toContain("said");
   });
 
-  it("도배 제한: 연속 3개 후 2초당 1개, 같은 항목은 1.5초 안에 반복 불가", async () => {
+  it("도배 제한: 연속 SOCIAL_LIMITS.burst개 후 2초당 1개, 같은 항목은 1.5초 안에 반복 불가 (D-800: 연속 3→5)", async () => {
     const { room, a, b, clock } = await setup();
-    for (const id of ["emote.clap", "emote.smile", "chat.thanks", "chat.great"]) await room.message(a, JSON.stringify({ t: "say", id }));
-    expect(b.all("said")).toHaveLength(3);
+    const ids = [...DEFAULT_EMOTES, ...DEFAULT_CHATS];
+    expect(SOCIAL_LIMITS.burst).toBe(5);
+    expect(ids.length).toBeGreaterThan(SOCIAL_LIMITS.burst + 1);
+    for (const id of ids.slice(0, SOCIAL_LIMITS.burst + 1)) await room.message(a, JSON.stringify({ t: "say", id }));
+    expect(b.all("said")).toHaveLength(SOCIAL_LIMITS.burst);
     // the refusal names the item and says exactly how long to wait (the page shows it, never "sent")
-    expect(a.last("error")).toMatchObject({ code: "SOCIAL_RATE_LIMITED", id: "chat.great", retryMs: 2000 });
+    expect(a.last("error")).toMatchObject({ code: "SOCIAL_RATE_LIMITED", id: ids[SOCIAL_LIMITS.burst], retryMs: 2000 });
     clock.advance(2100);
-    await room.message(a, JSON.stringify({ t: "say", id: "emote.party" }));
-    expect(b.all("said")).toHaveLength(4);
+    await room.message(a, JSON.stringify({ t: "say", id: ids[SOCIAL_LIMITS.burst] }));
+    expect(b.all("said")).toHaveLength(SOCIAL_LIMITS.burst + 1);
     const bucket = newSocialBucket(0);
     expect(allowSocial(bucket, "emote.clap", 0)).toBe(true);
     expect(allowSocial(bucket, "emote.clap", 1000)).toBe(false);
     expect(allowSocial(bucket, "emote.clap", 1600)).toBe(true);
     // the page's prediction (same function) agrees with the server: wait for the same item, then for a token
     const b2 = newSocialBucket(0);
-    for (const id of ["a", "b", "c"]) allowSocial(b2, id, 0);
+    for (let i = 0; i < SOCIAL_LIMITS.burst; i++) allowSocial(b2, "item" + i, 0);
     expect(socialRetryMs(b2, "d", 0)).toBe(2000);
-    expect(socialRetryMs(b2, "c", 1000)).toBe(1000);
+    expect(socialRetryMs(b2, "item" + (SOCIAL_LIMITS.burst - 1), 1000)).toBe(1000);
     const b3 = newSocialBucket(0);
     allowSocial(b3, "x", 0);
     expect(socialRetryMs(b3, "x", 500)).toBe(1000); // same item: 1.5 s gap

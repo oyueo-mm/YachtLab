@@ -1,16 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EyeOff, LoaderCircle, MessageCircle, X } from "lucide-react";
-import { allowSocial, newSocialBucket, socialItem, socialRetryMs, type SocialBucket, type SocialItem } from "../social/catalog";
+import { socialItem, type SocialItem } from "../social/catalog";
+import type { ResolveItem, TableChat } from "../social/table-chat";
 import { GUEST_LOOK, type PublicLook } from "../economy/live/catalog";
 import { PlayerTag, bubbleCssOf } from "./Looks";
-import { getSettings, useSettings } from "../settings";
-import { playChatSfx, playEmoteSfx } from "../sound";
+import { useSettings } from "../settings";
 import { ChatMessage } from "./ChatMessage";
 import { chatMoodOf } from "../chat/chat-mood";
 
 /**
  * Preset chat and emotes (C, 2026-11-25). Root causes of "sent but nobody saw it" that this fixes:
- *  1. The server's anti-spam bucket (burst 3, then one per 2 s, the same item not twice in 1.5 s)
+ *  1. The server's anti-spam bucket (burst 3 then; now 5, then one per 2 s, the same item not twice in 1.5 s)
  *     refused about one message in five at a natural tapping pace, while the page closed the panel and
  *     started a 0.7 s cooldown as if it had been sent; the refusal only appeared as a far-away error
  *     line. Now the page runs the very same bucket (`allowSocial`) before sending, shows how long to
@@ -19,10 +19,7 @@ import { chatMoodOf } from "../chat/chat-mood";
  *  3. "상대 메시지 숨기기" could be left on without any sign. Now the dock shows that it is on.
  * The limits and the ownership check (equipped items only) are unchanged on the server.
  */
-export type Sent = { id: string; key: number };
-type Feedback = { text: string; tone: "info" | "error" } | null;
-export const ECHO_TIMEOUT_MS = 4000;
-
+export { ECHO_TIMEOUT_MS, FEED_MAX, FEED_MS, SLOW_ECHO_MS, useTableChat, type FeedEntry, type ResolveItem, type Sent, type TableChat } from "../social/table-chat";
 
 const TIER_ORDER = ["basic", "common", "rare", "epic", "legendary", "mythic"] as const;
 export const TIER_NAME: Record<string, string> = { basic: "기본", common: "일반", rare: "고급", epic: "영웅", legendary: "전설", mythic: "신화" };
@@ -30,153 +27,6 @@ export const TIER_NAME: Record<string, string> = { basic: "기본", common: "일
 export function groupByTier<T extends { tier: string }>(items: readonly T[]): [string, T[]][] {
   return TIER_ORDER.map((t) => [t, items.filter((i) => i.tier === t)] as [string, T[]]).filter(([, g]) => g.length > 0);
 }
-
-/** Messages shown under the board (latest first), from the server's `said` relay. */
-export type FeedEntry = { key: number; from: string; id: string; at: number };
-export const FEED_MS = 4200;
-export const FEED_MAX = 2;
-
-const HIDE_KEY = "yachtlab.social.hideOpponent";
-const readHidden = () => {
-  try {
-    return localStorage.getItem(HIDE_KEY) === "1";
-  } catch {
-    return false;
-  }
-};
-
-/**
- * Everything about one table's chat: the feed of received messages, the sender with its own copy of
- * the server's rate limit, and the "hide other players' messages" switch.
- */
-export type ResolveItem = (id: unknown) => SocialItem | null;
-export function useTableChat(me: string | null, resolve: ResolveItem = socialItem) {
-  const [feed, setFeed] = useState<FeedEntry[]>([]);
-  const [history, setHistory] = useState<FeedEntry[]>([]);
-  const [hideOthers, setHideState] = useState(readHidden);
-  const [pending, setPending] = useState<Sent | null>(null);
-  const [feedback, setFeedback] = useState<Feedback>(null);
-  const [waitUntil, setWaitUntil] = useState(0);
-  const bucket = useRef<SocialBucket>(newSocialBucket(Date.now()));
-  const seq = useRef(0);
-  const heard = useRef(new Map<string, number>());
-  const hideRef = useRef(hideOthers);
-  hideRef.current = hideOthers;
-  /** Sender's emote level (set by the screen from the server-validated looks) for the Lv.3 sound. */
-  const levelRef = useRef<(from: string, id: string) => number>(() => 1);
-  const meRef = useRef(me);
-  meRef.current = me;
-  const resolveRef = useRef(resolve);
-  resolveRef.current = resolve;
-  const pendingRef = useRef<Sent | null>(null);
-  pendingRef.current = pending;
-  const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
-  const later = (fn: () => void, ms: number) => {
-    const t = setTimeout(() => {
-      timers.current.delete(t);
-      fn();
-    }, ms);
-    timers.current.add(t);
-  };
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-
-  const noticeId = useRef(0);
-  const say = useCallback((text: string, tone: "info" | "error" = "info") => {
-    setFeedback({ text, tone });
-    const key = ++noticeId.current;
-    // Cleared after a moment unless a newer notice replaced it (incoming messages do not matter).
-    later(() => noticeId.current === key && setFeedback(null), 2600);
-  }, []);
-
-  /** A relayed message (`said`): mine confirms my send; others' respect the hide switch. */
-  const received = useCallback((from: string, id: string) => {
-    const item = resolveRef.current(id);
-    if (!item) return;
-    const mine = from === meRef.current;
-    if (mine && pendingRef.current?.id === id) setPending(null);
-    if (!mine && hideRef.current) return;
-    const now = Date.now();
-    const key = ++seq.current;
-    for (const [key, time] of heard.current) if (now - time > 1000) heard.current.delete(key);
-    if ((item.kind === "emote" || item.style !== "default") && (mine || getSettings().opponentFx)) {
-      const messageKey = from + "/" + id;
-      if (!heard.current.has(messageKey)) playEmoteSfx(id, levelRef.current(from, id));
-      heard.current.set(messageKey, now);
-    } else if (item.kind === "chat" && (mine || getSettings().opponentFx) && !getSettings().reducedEffects) {
-      // The line's own accent (mood + tier); independent of the sender's equipped bubble.
-      const messageKey = from + "/" + id;
-      if (!heard.current.has(messageKey)) playChatSfx(chatMoodOf(item.text), item.tier);
-      heard.current.set(messageKey, now);
-    }
-    const entry = { key, from, id, at: now };
-    setFeed((f) => [entry, ...f.filter((e) => e.from !== from)].slice(0, FEED_MAX));
-    setHistory((entries) => [entry, ...entries].slice(0, 20));
-    later(() => setFeed((f) => f.filter((e) => e.key !== key)), FEED_MS);
-  }, []);
-
-  /** The server refused (rate limit / not equipped): never shown as sent. */
-  const refused = useCallback(
-    (code: string, message: string, retryMs?: number) => {
-      setPending(null);
-      if (code === "SOCIAL_RATE_LIMITED") {
-        // Re-align the local copy of the bucket with the server's verdict.
-        bucket.current = { tokens: 0, at: Date.now() };
-        const wait = Math.max(500, retryMs ?? 2000);
-        setWaitUntil(Date.now() + wait);
-        say(`너무 빨라요. ${Math.ceil(wait / 1000)}초 뒤에 다시 보내 주세요.`, "error");
-      } else say(message || "보낼 수 없는 메시지예요.", "error");
-    },
-    [say],
-  );
-
-  /** Try to send; returns false (with a visible reason) when it was not sent. */
-  const send = useCallback(
-    (id: string, transport: (id: string) => boolean) => {
-      const now = Date.now();
-      if (pendingRef.current) return false;
-      const trial = { ...bucket.current };
-      if (!allowSocial(trial, id, now)) {
-        const wait = Math.max(300, socialRetryMs(bucket.current, id, now));
-        setWaitUntil(now + wait);
-        say(`${Math.ceil(wait / 1000)}초 뒤에 보낼 수 있어요.`);
-        return false;
-      }
-      if (!transport(id)) {
-        say("연결이 끊겨 보내지 못했어요. 다시 연결되면 보내 주세요.", "error");
-        return false;
-      }
-      bucket.current = trial;
-      const sent = { id, key: ++seq.current };
-      setPending(sent);
-      later(() => {
-        if (pendingRef.current?.key !== sent.key) return;
-        setPending(null);
-        say("보내지 못했어요. 연결을 확인하고 다시 보내 주세요.", "error");
-      }, ECHO_TIMEOUT_MS);
-      return true;
-    },
-    [say],
-  );
-
-  /** A new socket starts with a fresh server bucket. */
-  const reset = useCallback(() => {
-    bucket.current = newSocialBucket(Date.now());
-    setPending(null);
-    setWaitUntil(0);
-  }, []);
-  const clearFeed = useCallback(() => { setFeed([]); setHistory([]); }, []);
-
-  const setHideOthers = (v: boolean) => {
-    setHideState(v);
-    try {
-      localStorage.setItem(HIDE_KEY, v ? "1" : "0");
-    } catch {
-      /* private mode */
-    }
-  };
-  return { feed, history, received, refused, send, reset, clearFeed, pending, feedback, waitUntil, hideOthers, setHideOthers, levelRef };
-}
-export type TableChat = ReturnType<typeof useTableChat>;
 
 /**
  * Messages under the board: a fixed-height strip (the page never moves when one arrives), never over
