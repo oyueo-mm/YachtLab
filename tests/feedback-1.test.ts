@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { admitCue, balanceGain, countValue, easeOut, FEEDBACK_CLASS, FEEDBACK_SFX, MIN_GAP_MS, type FeedbackKind } from "../src/feedback/feedback";
+import { admitCue, newlyDone, balanceGain, countValue, easeOut, FEEDBACK_CLASS, FEEDBACK_SFX, MIN_GAP_MS, type FeedbackKind } from "../src/feedback/feedback";
 import { stampFor } from "../src/rewards/attendance-fx";
 
 const att = (claimed: number, claimedToday: boolean) => ({ claimedToday, claimed, cycle: 0, total: claimed, rewards: [10, 10, 15, 15, 20, 20, 60].map((coins, i) => ({ coins, gems: i === 6 ? 3 : 0 })), nextResetAt: 0 });
@@ -59,5 +59,16 @@ describe("ATTENDANCE-FX-1 stamp", () => {
     const a = stampFor(att(0, false), att(1, true), [grant(10)])!;
     const b = stampFor(att(1, false), att(2, true), [grant(10)])!;
     expect(a.key).not.toBe(b.key);
+  });
+});
+
+describe("quest completion cue", () => {
+  const q = (id: string, done: boolean) => ({ id, done });
+  it("reports only quests that turned done while known", () => {
+    expect(newlyDone([q("a", false), q("b", true)], [q("a", true), q("b", true)])).toEqual(["a"]);
+  });
+  it("never replays on first load or for a re-rolled (new id) slot", () => {
+    expect(newlyDone(undefined, [q("a", true)])).toEqual([]);
+    expect(newlyDone([q("a", false)], [q("c", true)])).toEqual([]);
   });
 });
