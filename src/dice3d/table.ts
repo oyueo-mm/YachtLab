@@ -2,7 +2,8 @@ import { FxCanvas } from "./fx-canvas";
 import { diceFx, type DiceFxProfile } from "./dice-fx";
 import { emitFx } from "../fx-bus";
 import { fxBudget } from "../settings";
-import { applyPendingFxTier, fxTierParams, reportThrowFrames } from "../fx-quality";
+import { addFxLoad, applyPendingFxTier, fxTierParams, reportThrowFrames } from "../fx-quality";
+import { subscribeClock } from "../fx-clock";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { studioScene } from "./studio-env";
@@ -440,8 +441,14 @@ export class DiceTable {
     this.profile = diceFx(next.fx);
     this.fxLevel = this.profile ? (next.fxLevel ?? 1) : 1;
     this.setAnimation(next.glow ? (next.anim ?? null) : null);
+    // combined-equip budget (fx-quality.ts): particles at Lv.2 (1) / Lv.3 (2) plus the glow animation (1)
+    this.offLoad?.();
+    this.offLoad = null;
+    const weight = (this.profile && this.fxLevel >= 2 ? (this.fxLevel >= 3 ? 2 : 1) : 0) + (this.anim ? 1 : 0);
+    if (weight) this.offLoad = addFxLoad(weight);
     this.requestRender();
   }
+  private offLoad: (() => void) | null = null;
 
   /** Physical layers (clearcoat, iridescence, sheen) only on the high quality and a non-degraded device. */
   private matTier = 0;
@@ -560,6 +567,7 @@ export class DiceTable {
    * caller passes no animation then). Purely cosmetic: no physics, no result.
    */
   private animTimer = 0;
+  private offClock: (() => void) | null = null;
   private anim: DiceColors["anim"] | null = null;
   private visible = true;
   private observer: IntersectionObserver | null = null;
@@ -570,22 +578,29 @@ export class DiceTable {
       this.observer.observe(this.canvas);
     }
     if (anim && !this.animTimer) {
+      // COSMETIC-PERF-1: driven by the shared decorative clock (every 4th frame ≈ 15 fps), so the glow redraw lands
+      // in the same browser frame as the board canvas instead of a separate timer tick of its own
       const start = performance.now();
-      this.animTimer = window.setInterval(() => {
-        if (this.disposed || !this.anim) return;
-        if (document.visibilityState === "hidden" || !this.visible) return;
-        const t = (performance.now() - start) / 1000;
-        const base = GLOW_BASE;
-        const level = this.anim === "pulse" ? base + 0.5 * (0.5 + 0.5 * Math.sin(t * 2.4)) : this.anim === "sparkle" ? base + 0.7 * Math.abs(Math.sin(t * 5.1) * Math.sin(t * 1.7)) : base + 0.35 * (0.5 + 0.5 * Math.sin(t * 1.3));
-        this.ambientGlow = level + (this.glowBase - GLOW_BASE);
-        if (this.anim === "shimmer")
-          for (const mats of this.motionOn ? this.dieMaterials.values() : [this.materials]) mats.forEach((m, i) => m.emissive.offsetHSL(0.004 * (i % 2 ? 1 : -1), 0, 0));
-        this.applyGlow(performance.now());
-        this.requestRender();
-      }, 66);
+      this.animTimer = 1;
+      this.offClock = subscribeClock({
+        want: () => !!this.anim && !this.disposed && this.visible && document.visibilityState !== "hidden",
+        every: () => 4,
+        run: (now) => {
+          const t = (now - start) / 1000;
+          const base = GLOW_BASE;
+          const level = this.anim === "pulse" ? base + 0.5 * (0.5 + 0.5 * Math.sin(t * 2.4)) : this.anim === "sparkle" ? base + 0.7 * Math.abs(Math.sin(t * 5.1) * Math.sin(t * 1.7)) : base + 0.35 * (0.5 + 0.5 * Math.sin(t * 1.3));
+          this.ambientGlow = level + (this.glowBase - GLOW_BASE);
+          if (this.anim === "shimmer")
+            for (const mats of this.motionOn ? this.dieMaterials.values() : [this.materials]) mats.forEach((m, i) => m.emissive.offsetHSL(0.004 * (i % 2 ? 1 : -1), 0, 0));
+          this.applyGlow(performance.now());
+          // a throw in progress draws every frame anyway
+          if (!this.steps.size) this.renderFrameNow();
+        },
+      });
     }
     if (!anim && this.animTimer) {
-      window.clearInterval(this.animTimer);
+      this.offClock?.();
+      this.offClock = null;
       this.animTimer = 0;
     }
   }
@@ -593,6 +608,16 @@ export class DiceTable {
   /** Diagnostics / tests: draws the scene as it is now, at once (a canvas is only readable in the task that drew it). */
   renderNow() {
     if (!this.disposed) this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Draws in the frame that is running now (called from the shared clock; drops a render queued for the next frame). */
+  private renderFrameNow() {
+    if (this.disposed) return;
+    if (this.queued) {
+      cancelAnimationFrame(this.queued);
+      this.queued = 0;
+    }
+    this.renderer.render(this.scene, this.camera);
   }
 
   requestRender() {
@@ -999,7 +1024,11 @@ export class DiceTable {
     this.textures = [];
     this.envTexture?.dispose();
     this.envTexture = null;
-    if (this.animTimer) window.clearInterval(this.animTimer);
+    this.offClock?.();
+    this.offClock = null;
+    this.offLoad?.();
+    this.offLoad = null;
+    this.animTimer = 0;
     this.observer?.disconnect();
     this.blobMaterials.forEach((m) => m.dispose());
     this.blob.dispose();

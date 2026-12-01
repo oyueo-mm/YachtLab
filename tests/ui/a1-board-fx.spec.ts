@@ -104,7 +104,7 @@ test("보드 Lv.3은 실제 충돌 세기를 받은 이벤트에 반응하고, �
   await expect(page.locator(".board-fx-canvas")).toHaveCount(0);
 });
 
-test("시너지는 보드 효과와 별도 캔버스에서 주사위가 지나간 길을 그린다", async ({ page }) => {
+test("시너지는 보드 효과와 같은 캔버스(공유 트레이 캔버스)에서 주사위가 지나간 길을 그린다", async ({ page }) => {
   await withMotion(page, "3d");
   await ownLook(page, { dice: "dice.lava", diceLv: 1, board: "board.volcano", boardLv: 2 });
   await page.goto("#solo");
