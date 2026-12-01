@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { DEFAULT_LOADOUT, publicLook } from "../../src/economy/live/catalog";
-import { BEFORE_SEASONS, fixClock, pickOption } from "./helpers";
+import { BEFORE_SEASONS, fixClock, pickDetail, pickOption } from "./helpers";
 
 /**
  * Shop / inventory / quests / achievements pages. The server is replaced by `page.route` with a small
@@ -131,10 +131,10 @@ test("상점: 가로 상품 목록·상품군 탭·등급/가격 필터·업적 
   await expect(page.locator('[data-item="dice.royal"] .item-card-price .short').first()).toBeVisible(); // not affordable
   await pickOption(page, "등급", "일반");
   await expect(page.locator(".item-card")).toHaveCount(6);
-  await pickOption(page, "가격", "지금 살 수 있는 것");
+  await pickDetail(page, "가격", "지금 살 수 있는 것");
   await expect(page.locator(".item-card")).toHaveCount(6);
   await pickOption(page, "등급", "전체 등급");
-  await pickOption(page, "가격", "모든 가격");
+  await pickDetail(page, "가격", "모든 가격");
   await page.getByRole("tab", { name: /^칭호/ }).click();
   await expect(page.locator('[data-item="title.300"]')).toContainText("업적 보상");
   await page.getByRole("tab", { name: /^주사위/ }).click();

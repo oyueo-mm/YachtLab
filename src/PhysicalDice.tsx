@@ -1,6 +1,7 @@
 import type { DiceMaterial } from "./sound-packs";
 import { fxBudget, useSettings } from "./settings";
 import type { DiceLook } from "./dice3d/face-paint";
+import { Tooltip } from "./ui/Tooltip";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { arrayMove } from "@dnd-kit/sortable";
 import type { Game } from "./engine";
@@ -672,8 +673,8 @@ export function PhysicalDice({
           const t = targets.find((x) => x.id === id);
           const moving = flying.has(id);
           return (
+            <Tooltip key={id} text="클릭: 고정/해제 (고정한 순서대로 아래 칸에 놓여요)">
             <button
-              key={id}
               ref={(el) => {
                 if (el) hitEls.current.set(id, el);
                 else hitEls.current.delete(id);
@@ -687,10 +688,10 @@ export function PhysicalDice({
               disabled={!interactive || busy || !state.rolls || (focusDie !== undefined && id !== focusDie)}
               aria-pressed={d.held}
               aria-label={`주사위 ${id + 1}, ${d.value}, ${d.held ? "고정됨" : "고정 안 됨"}`}
-              title="클릭: 고정/해제 (고정한 순서대로 아래 칸에 놓여요)"
               onClick={(e) => pick(e, id)}
               onKeyDown={(e) => keys(e, id)}
             />
+            </Tooltip>
           );
         })}
     </div>
