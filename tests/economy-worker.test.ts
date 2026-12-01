@@ -280,6 +280,11 @@ describe("경제 통합 시나리오 (wrangler dev + 가짜 로컬 로그인)", 
       grants: expect.arrayContaining([expect.objectContaining({ kind: "match", coins: matchRow.coins })]),
     });
     expect(receipt.body.receipt.quests.every((row: { previous: number; progress: number }) => row.previous < row.progress)).toBe(true);
+    // RESULT-QUEST-1: the first match moved achievement counters (match 0 → 1); none of them is hidden or already unlocked
+    const moved = receipt.body.receipt.achievements as { id: string; previous: number; progress: number; count: number }[];
+    expect(moved.length).toBeGreaterThan(0);
+    expect(moved.every((row) => row.previous < row.progress && row.progress <= row.count && !ea.state.achievements.includes(row.id))).toBe(true);
+    expect(moved.find((row) => row.id === "a.match.10")).toMatchObject({ previous: 0, progress: 1, count: 10 });
     expect((await call(a.session, receiptPath)).body).toEqual(receipt.body);
     expect((await call(a.session, "/api/me/economy")).body.snapshot.wallet).toEqual(ea.wallet);
     expect((await fetch(worker.url + receiptPath, { headers: { origin: ORIGIN } })).status).toBe(401);

@@ -134,3 +134,4 @@
 .a3-zero-toast[data-tone="p6"] { --zero-tone: var(--tone-p6, #d0428a); }
 .a3-zero-toast[data-tone="p7"] { --zero-tone: var(--tone-p7, #4d7c0f); }
 .a3-zero-toast[data-tone="p8"] { --zero-tone: var(--tone-p8, #64748b); }
+.a3-progress .a3-more { display: block; opacity: .75; }
