@@ -24,6 +24,7 @@ OWNER 지시(2026-11-30). 사용량 초기화·컨텍스트 압축·새 스레�
 YACHTLAB-VERIFY sha=<40자리 HEAD> risk=<low|medium|high> result=pass blockers=0 scope=<공백 없는 요약>
 ```
 
+- 승계 비교(D-677·D-679): 코드·스크립트·워크플로·시험은 +/- 줄이 순서까지 같아야 한다. 결정·교훈 문서와 작업 기록 JSON은 충돌 해소가 배치만 바꾼 경우를 허용하기 위해 줄 **집합**이 같으면 된다(순서·빈 줄·`updated_at` 값 무시). 집합이 다르면 승계하지 않는다.
 - 기록은 그 커밋에만 유효하다. 새 커밋이 오면 `sha`가 달라져 자동으로 무효(재검증). **예외(D-677):** 이후 커밋이 main을 병합했을 뿐이면 기록을 승계한다. 조건은 모두 만족해야 한다: 현재 HEAD가 기록 커밋의 후손, PR 고유 변경(main 대비 diff의 +/- 줄, hunk 번호 무시)이 두 HEAD에서 파일 목록과 내용 모두 같음, diff를 완전히 읽을 수 있음(300파일 미만). 하나라도 애매하면 승계하지 않는다. main 쪽 변경과의 조합은 새 HEAD의 `ci-result`가 검증한다. `risk`는 검증자가 대조한 등급이며 PR 위험도보다 낮으면 무효. `blockers`는 미해결 Critical·High·출시 차단 건수(0이어야 함).
 - 병합 가능 조건: 열림·Draft 아님·보류 라벨 없음(`do-not-merge`·`hold`·`blocked`·`needs-owner`·`wip`)·충돌 없음·**현재 HEAD의 `ci-result` 성공이며 마지막 Ready 전환 뒤에 시작된 것**(Draft 빠른 경로 결과는 근거가 아님, L-15)·위험도에 맞는 검증 기록. 하나라도 확인할 수 없으면 병합하지 않는다.
 - 결과는 `ready` / `waiting` / `blocked`와 구체적 코드(`behind`, `ci-running`, `verification-missing`, `verification-stale`, `conflict`, …)로 나온다. 이 코드가 작업 기록 `delivery.merge.blocked_by`가 된다.
