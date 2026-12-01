@@ -95,6 +95,25 @@ describe("merge-readiness", () => {
     expect(pickInheritable([at("2026-11-30T10:00:00Z", A, "pass", 1)], SHA)).toBeNull();
     expect(pickInheritable([at("2026-11-30T10:00:00Z", SHA, "pass")], SHA)).toBeNull();
   });
+  it("placement-only docs may differ in order, blank lines and updated_at; code may not", () => {
+    const dec1 = [{ filename: "docs/context/DECISIONS.md", status: "modified", patch: "@@ -1 +1,4 @@\n+## D-1. a\n+\n+**상태: 적용**\n" }];
+    const dec2 = [{ filename: "docs/context/DECISIONS.md", status: "modified", patch: "@@ -9 +9,4 @@\n+**상태: 적용**\n+## D-1. a\n+\n+\n" }];
+    expect(samePrChange(dec1, dec2)).toBe(true);
+    const dec3 = [{ filename: "docs/context/DECISIONS.md", status: "modified", patch: "+## D-1. b\n+**상태: 적용**" }];
+    expect(samePrChange(dec1, dec3)).toBe(false);
+    const task = (t: string, extra = "") => [{ filename: "docs/context/tasks/X-1.json", status: "modified", patch: `-  "updated_at": "${t}"\n+  "updated_at": "${t}9"\n${extra}` }];
+    expect(samePrChange(task("2026-11-30T10:00:00Z"), task("2026-12-01T10:00:00Z"))).toBe(true);
+    expect(samePrChange(task("a", '+  "status": "done"'), task("b"))).toBe(false);
+    const code1 = [{ filename: "scripts/ci/x.mjs", status: "modified", patch: "+a\n+b" }];
+    const code2 = [{ filename: "scripts/ci/x.mjs", status: "modified", patch: "+b\n+a" }];
+    expect(samePrChange(code1, code2)).toBe(false); // order matters in code
+  });
+  it("a rename counts as a change of the PR's own work", () => {
+    const a = [{ filename: "src/b.ts", status: "renamed", previous_filename: "src/a.ts", patch: "+x" }];
+    const b = [{ filename: "src/b.ts", status: "renamed", previous_filename: "src/c.ts", patch: "+x" }];
+    expect(samePrChange(a, a)).toBe(true);
+    expect(samePrChange(a, b)).toBe(false);
+  });
   it("low risk needs CI only", () => {
     const r = run({ files: [{ filename: "docs/a.md" }], comments: [] });
     expect(r.state).toBe("ready");

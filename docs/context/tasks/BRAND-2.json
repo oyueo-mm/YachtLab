@@ -1,0 +1,64 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "BRAND-2",
+  "goal": "YachtDiceLab 브랜드 교체: 사용자 노출 명칭·SEO 메타·로고 후보·맥락 문서 반영(OWNER 2026-12-01)",
+  "cycle": "MASTER-ROADMAP",
+  "track": "BRAND-2",
+  "status": "review",
+  "thread": "Rebrand to YachtDiceLab",
+  "branch": "claude/project-thread-i3s25e",
+  "prs": [],
+  "head": "40b719a7",
+  "last_success_step": "#323 병합, 로고 D-5B 적용 PR 작성",
+  "tests": [
+    {
+      "name": "npm test(vitest) — 명칭 관련 2건 수정 후 seo-pages·accounts 통과, tsc·build 통과",
+      "result": "pass",
+      "sha": "40b719a7"
+    },
+    {
+      "name": "Playwright UI(seo·app·pwa·onboarding) — 이 환경은 브라우저 버전 불일치로 실행 불가, CI에서 확인",
+      "result": "not_run",
+      "sha": "40b719a7"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "DOMAIN 이전 시점에 canonical·sitemap·og:url·공유 URL 갱신",
+    "관리자 패스키 rp.name 등 Worker 수동 승인 대상 문구는 도메인 이전 배포와 함께",
+    "처리방침·약관 문구는 LEGAL 트랙"
+  ],
+  "decisions": [
+    {
+      "what": "텍스트 명칭 즉시 교체, 로고는 선택 대기",
+      "why": "OWNER 요구: 선택 전 기존 아이콘 유지",
+      "ref": "D-702"
+    },
+    {
+      "what": "내부 식별자·저장 키·기보 형식 유지",
+      "why": "데이터·호환 보존, 불필요한 마이그레이션 금지",
+      "ref": "D-701"
+    },
+    {
+      "what": "canonical·sitemap은 현 주소 유지",
+      "why": "미서비스 도메인 canonical은 색인 단절",
+      "ref": "D-703"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "로고 후보 선택",
+      "state": "approved",
+      "ref": "D-702"
+    }
+  ],
+  "next_steps": [
+    "PR CI와 독립 검증 뒤 병합",
+    "OWNER 선택 후 로고 적용 PR"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-01T06:59:42Z"
+}

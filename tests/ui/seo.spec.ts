@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 const HOME_URL = "https://oyueo-mm.github.io/YachtLab/";
-const HOME_TITLE = "온라인 요트다이스(야추 다이스) | 무료 AI·친구 대전 · Online Yacht";
+const HOME_TITLE = "요트다이스랩 | 무료 온라인 요트다이스(야추) AI·친구 대전 · YachtDiceLab";
 
 test("저장 기록이 없는 첫 방문에서 JS 실행 여부와 관계없이 홈페이지의 검색 정보를 제공한다", async ({ browser, baseURL, request }) => {
   const contexts = await Promise.all([false, true].map((javaScriptEnabled) =>
@@ -20,16 +20,16 @@ test("저장 기록이 없는 첫 방문에서 JS 실행 여부와 관계없이 
     for (const page of [raw, rendered]) {
       await page.goto("./");
       if (page === rendered) await expect(page.locator(".lobby")).toBeVisible();
-      await expect(page.getByRole("heading", { name: "온라인 요트다이스", exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "요트다이스랩", exact: true })).toBeVisible();
       await expect(page.getByRole("region", { name: "튜토리얼" })).toHaveCount(0);
       await expect(page).toHaveTitle(HOME_TITLE);
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", HOME_URL);
-      await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "Online Yacht");
+      await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "YachtDiceLab");
       await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", HOME_URL);
       await expect(page.locator('meta[name="google-site-verification"]')).toHaveAttribute("content", "wJt-lkmKFMcAXpu9gEUMBhyBrWsPSftS2ig_4ozPeSE");
       const graph = JSON.parse(await page.locator('script[type="application/ld+json"]').innerText())["@graph"];
       expect(graph).toEqual(expect.arrayContaining([
-        expect.objectContaining({ "@type": "WebSite", "@id": HOME_URL + "#website", url: HOME_URL, name: "Online Yacht" }),
+        expect.objectContaining({ "@type": "WebSite", "@id": HOME_URL + "#website", url: HOME_URL, name: "YachtDiceLab" }),
         expect.objectContaining({ "@type": "VideoGame", url: HOME_URL, isPartOf: { "@id": HOME_URL + "#website" }, isAccessibleForFree: true }),
       ]));
     }
@@ -63,7 +63,7 @@ test("홈과 가이드는 자바스크립트 없이 열리고 사이트맵의 ca
     const page = await context.newPage();
     const home = await page.goto("./");
     expect(home?.status()).toBe(200);
-    await expect(page.getByRole("heading", { name: "온라인 요트다이스" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "요트다이스랩" })).toBeVisible();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://oyueo-mm.github.io/YachtLab/");
     await page.getByRole("link", { name: "규칙", exact: true }).click();
     await expect(page).toHaveURL(/\/YachtLab\/guide\/$/);

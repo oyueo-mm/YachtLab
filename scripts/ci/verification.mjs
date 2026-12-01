@@ -26,12 +26,33 @@ export function findVerification(comments, headSha) {
   return { current: forHead[0] ?? null, stale: records.filter((r) => r.sha !== headSha).length };
 }
 
+/**
+ * Documentation files whose merge conflicts are placement only: decisions, lessons, one task record each. For these the
+ * comparison ignores the order and blank lines of the added/removed lines and the `updated_at` timestamp, so resolving
+ * an append-at-the-end conflict (or taking the newer timestamp) does not count as a change of the PR's own work. The
+ * SET of added and removed lines must still be identical. Code, workflows, scripts, tests and anything else keep the
+ * exact comparison (D-679).
+ */
+export const PLACEMENT_ONLY = [
+  /^docs\/context\/(DECISIONS|LESSONS)\.md$/,
+  /^docs\/context\/decisions\/D-[A-Za-z0-9-]+\.md$/,
+  /^docs\/context\/tasks\/[A-Z0-9-]+\.json$/,
+];
+const isPlacementOnly = (name) => PLACEMENT_ONLY.some((re) => re.test(name));
+
 /** Added/removed lines per file with hunk headers dropped (line numbers move when main changes above the PR's hunks). */
 export function changeFingerprint(files) {
   const out = new Map();
   for (const f of files ?? []) {
     if (typeof f.patch !== "string") return null; // unreadable diff ⇒ cannot compare
-    out.set(f.filename, `${f.status ?? ""}\n${f.patch.split("\n").filter((l) => /^[+-]/.test(l)).join("\n")}`);
+    let lines = f.patch.split("\n").filter((l) => /^[+-]/.test(l));
+    if (isPlacementOnly(f.filename)) {
+      lines = lines
+        .map((l) => l.replace(/\s+$/, ""))
+        .filter((l) => l.slice(1).trim() !== "" && !/^"updated_at"\s*:/.test(l.slice(1).trim()))
+        .sort();
+    }
+    out.set(f.filename, `${f.status ?? ""}|${f.previous_filename ?? ""}\n${lines.join("\n")}`); // a rename is part of the change
   }
   return out;
 }
