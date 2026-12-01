@@ -63,6 +63,6 @@ OWNER 계획 "NEXT-1 — 제품 개선·게스트 경제·신규 기능 활성�
 | 아이템 등급 재조정 | **OWNER 승인됨(2026-11-28 21:14 UTC, A안 32종).** 가격·강화 비용 조정은 파생 변경으로 위임, 소유권·강화 단계 유지, 추가 차감·환급 없음, 뽑기 확률·비용 유지. ITEM 트랙 진행 | D-220 |
 | 오프라인·게스트 재화 발행(새 발행 구조) | 연구·설계·격리 검증은 자율. 운영 적용은 "재화 발행 구조의 근본 변경"이면 검증 결과와 함께 OWNER 결정 요청 | D-220 |
 | 관리자 기능 | 실제 Google 재인증 검증, 단일 운영자 설정 | D-112 |
-| 도메인 이전(DOMAIN-2) | **공식 도메인 `yachtdicelab.app` 구매 완료(OWNER, 2026-12-01)**, 브랜드 YachtDiceLab. 설계 완료·구현 중. 운영 주소는 아직 GitHub Pages·workers.dev. OWNER 조작(DNSSEC·사용자 도메인 연결·Google 콜백 URI·수동 Worker 배포 승인 1회)은 [DOMAIN-2 §8](../operations/DOMAIN-2-MIGRATION.md) | D-690~D-699 |
+| 도메인 이전(DOMAIN-2) | **공식 도메인 `yachtdicelab.app` 구매 완료(OWNER, 2026-12-01)**, 브랜드 YachtDiceLab. 코드 PR #324 병합(보안 재검증 통과). **차단: 사이트 Worker 첫 배포가 Cloudflare 토큰 권한 오류로 실패**(OWNER가 토큰 권한 확인 또는 빈 Worker `yachtdicelab-site` 생성 필요). 운영 주소는 아직 GitHub Pages·workers.dev. OWNER 조작(DNSSEC 완료 확인 대기·사용자 도메인 연결·Google 콜백 URI·수동 Worker 배포 승인 1회)은 [DOMAIN-2 §8](../operations/DOMAIN-2-MIGRATION.md) | D-690~D-699 |
 | 개인정보 처리방침·보존 기간 | OWNER 승인 | D-113 · #126 |
 | 미확정 법률 검토 항목: 접속 로그 3개월 보존 | 적용 여부 미확인(통신비밀보호법 제15조의2·시행령 제41조). 확인은 제품 개발과 별도로 진행하고, 확인 전에는 장기 IP 수집 기능을 만들지 않는다. NEXT-1 작업을 막지 않는다 | D-234 |
