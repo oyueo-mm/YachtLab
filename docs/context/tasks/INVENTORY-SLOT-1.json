@@ -4,12 +4,14 @@
   "goal": "인벤토리 이모티콘·채팅 탭에서 슬롯 확장을 직접 구매(기존 buySlot·가격표 재사용), 확장 전후 슬롯 수·가격 표시, 순서 변경 터치 개선",
   "cycle": "NEXT-3",
   "track": "UX-POLISH",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Polish inventory slots, shop filters, tooltips",
   "branch": "claude/project-thread-7bh2dd",
-  "prs": [],
-  "head": null,
-  "last_success_step": "SlotExpander 공용 컴포넌트 구현, 인벤토리·상점 Playwright 통과(desktop·mobile, 320px 포함)",
+  "prs": [
+    331
+  ],
+  "head": "a6b73733",
+  "last_success_step": "#331 병합(CI 통과, 독립 검증 NEXT-2 pass). 서버·Worker 변경 없음, Pages 배포는 main 자동",
   "tests": [],
   "decisions": [],
   "approvals": [
@@ -19,13 +21,13 @@
     }
   ],
   "next_steps": [
-    "PR 생성 → ci-result → 독립 검증 → 병합 → Pages 확인"
+    "없음(완료). 경기 중 모바일 슬롯 탐색·장착 순서 변경 개선은 후속"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-01T07:48:11Z",
+  "updated_at": "2026-12-01T09:19:57Z",
   "depends_on": [],
   "remaining": [],
   "model_assignment": {
