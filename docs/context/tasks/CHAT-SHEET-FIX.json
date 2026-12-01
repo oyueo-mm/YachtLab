@@ -4,12 +4,14 @@
   "goal": "320×700 폰의 경기 중 채팅 시트에서 빠른 대전 'A VS B' 소개 카드가 이모티콘 줄을 덮는 문제 수정",
   "cycle": "NEXT-3",
   "track": "UX-POLISH",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Polish inventory slots, shop filters, tooltips",
   "branch": "claude/project-thread-7bh2dd",
-  "prs": [],
+  "prs": [
+    352
+  ],
   "head": null,
-  "last_success_step": "재현(quick-match 320×700) 후 열린 시트의 보내기 막대를 소개 카드 위로 올림, 시험 추가·통과",
+  "last_success_step": "#352 병합(CI 통과). CSS만, Pages 자동 배포",
   "tests": [],
   "decisions": [],
   "approvals": [
@@ -19,13 +21,13 @@
     }
   ],
   "next_steps": [
-    "PR → ci-result → 독립 검증 → 병합"
+    "없음(완료)"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-01T12:50:14Z",
+  "updated_at": "2026-12-01T13:04:08Z",
   "depends_on": [],
   "remaining": [],
   "model_assignment": {
