@@ -6,7 +6,7 @@
 ## 프로젝트
 
 - 무료 온라인 **요트 다이스**(Nintendo-style 12칸, 주사위 5개·최대 3회, 상단 63점 +35점 — 미국식 13칸 Yahtzee와 다름)와 AI 연구실.
-- **공식 브랜드(OWNER 2026-12-01): YachtDiceLab / 요트다이스랩**, 공식 도메인 yachtdicelab.app(Cloudflare Registrar 구매 완료, 아직 서비스 연결 전), 공식 이메일 yachtdicelab@gmail.com. 저장소 이름·`/YachtLab/` 경로·저장 키 등 내부 식별자는 그대로 둔다(D-691).
+- **공식 브랜드(OWNER 2026-12-01): YachtDiceLab / 요트다이스랩**, 공식 도메인 yachtdicelab.app(Cloudflare Registrar 구매 완료, 아직 서비스 연결 전), 공식 이메일 yachtdicelab@gmail.com. 저장소 이름·`/YachtLab/` 경로·저장 키 등 내부 식별자는 그대로 둔다(D-701).
 - 코드 https://github.com/oyueo-mm/YachtLab · 운영 https://oyueo-mm.github.io/YachtLab/
 - 구조: React 19 · Vite · Three.js · cannon-es 클라이언트(GitHub Pages, `/YachtLab/`) + Cloudflare Worker · SQLite Durable Objects 서버(`worker/`, **Workers Free**, 유료 리소스는 OWNER 승인 대상).
 - 역할: OWNER(방향·핵심 정책) · ChatGPT(OWNER와 기획, 지시문은 OWNER가 직접 전달) · 총괄 Claude(실행·자율 결정) · 하위 Claude(개발·연구·감사·검증·통합·운영) · GitHub CI/CD(기계적 검증·배포·상태 기록). Codex는 현재 역할 없음. → [AGENTS §1](AGENTS.md#1-역할-분담-d-146)

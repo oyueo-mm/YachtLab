@@ -33,24 +33,24 @@
     {
       "what": "텍스트 명칭 즉시 교체, 로고는 선택 대기",
       "why": "OWNER 요구: 선택 전 기존 아이콘 유지",
-      "ref": "D-692"
+      "ref": "D-702"
     },
     {
       "what": "내부 식별자·저장 키·기보 형식 유지",
       "why": "데이터·호환 보존, 불필요한 마이그레이션 금지",
-      "ref": "D-691"
+      "ref": "D-701"
     },
     {
       "what": "canonical·sitemap은 현 주소 유지",
       "why": "미서비스 도메인 canonical은 색인 단절",
-      "ref": "D-693"
+      "ref": "D-703"
     }
   ],
   "approvals": [
     {
       "item": "로고 후보 선택",
       "state": "pending",
-      "ref": "D-692"
+      "ref": "D-702"
     }
   ],
   "next_steps": [

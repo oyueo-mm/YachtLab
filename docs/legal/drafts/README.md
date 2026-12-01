@@ -14,7 +14,7 @@
 
 | 값 | 내용 | 근거 |
 |---|---|---|
-| 문의·개인정보 연락처(`contactEmail`) | yachtlab.support@gmail.com (초안 본문에 반영) | OWNER 2026-11-30 07:15Z. 독립 도메인 구매 후 support@·privacy@·security@ 전달 주소 검토 |
+| 문의·개인정보 연락처(`contactEmail`) | yachtdicelab@gmail.com (초안 본문에 반영) | OWNER 2026-12-01 05:22Z 신규 공식 이메일. 이전 yachtlab.support@gmail.com은 당분간 유지하되 처리방침·약관 본문에는 쓰지 않는다. 도메인 메일(support@·privacy@·security@·contact@yachtdicelab.app)은 EMAIL 스레드의 Cloudflare Email Routing 설정과 실제 송수신 검증 뒤에 본문에 추가 |
 | 만 14세 미만 | 가입 제한 + 비회원 플레이 허용 | OWNER 2026-11-30 07:07Z |
 | 보호책임자 표기 | 미정: ① 실명 또는 ② 직책(질의 Q1 회신 후) | LEGAL-1 §8-1 |
 - 공개 절차: P1~P4 결정 → #126 정책 화면 코드를 main 기준으로 다시 만들고 이 초안을 `src/legal/content/`로 옮김 → 값 채움 → 독립 검증 → `LEGAL_RELEASED = true` → 홈·로그인·설정·OAuth 동의 화면 링크.
