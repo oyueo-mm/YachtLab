@@ -243,9 +243,9 @@ function Meta({ summary }: { summary: ResultSummary }) {
 function Rewards({ view }: { view: ReturnType<typeof rewardView> }) {
   if (view.kind === "hidden") return null;
   if (view.kind === "note") return <p className="a3-reward-note" data-tone={view.tone} role="status">{view.text}</p>;
-  const done = view.quests.filter((q) => q.done && q.previous < q.count);
-  const moving = view.quests.filter((q) => !(q.done && q.previous < q.count) && q.progress > q.previous);
-  const nothing = view.coins === 0 && view.gems === 0 && !done.length && !view.grants.length && !moving.length;
+  // RESULT-QUEST-1: every quest this match moved, from the server receipt: before → after, the gain and whether it completed.
+  const moved = view.quests.filter((q) => q.progress > q.previous);
+  const nothing = view.coins === 0 && view.gems === 0 && !view.grants.length && !moved.length;
   return (
     <section className="a3-rewards" aria-label="이번 경기 보상">
       {nothing ? <p className="a3-reward-note" data-tone="info">이번 경기로 지급된 보상이 없어요.</p> : (
@@ -257,22 +257,30 @@ function Rewards({ view }: { view: ReturnType<typeof rewardView> }) {
               <small>잔액 {view.balance.coins.toLocaleString()}코인 · {view.balance.gems.toLocaleString()}보석</small>
             </p>
           )}
-          {(done.length > 0 || view.grants.length > 0) && (
-            <ul className="a3-done" aria-label="완료한 퀘스트와 업적">
-              {done.map((q) => <li key={q.id}><Check size={14} aria-hidden="true" /> {q.period === "daily" ? "일일" : "주간"} 퀘스트 · {q.label}</li>)}
-              {view.grants.map((g) => (
-                <li key={g.label} data-kind={g.kind}>{g.kind === "achievement" ? <AchievementGrantIcon label={g.label} /> : <Award size={14} aria-hidden="true" />} {g.kind === "achievement" ? "업적" : "퀘스트 묶음"} · {g.kind === "achievement" ? g.label.replace(/^업적\s*·\s*/, "") : g.label}{g.coins > 0 ? ` +${g.coins}코인` : ""}{g.gems > 0 ? ` +${g.gems}보석` : ""}</li>
-              ))}
+          {moved.length > 0 && (
+            <ul className="a3-progress" aria-label="이번 경기로 진행된 퀘스트">
+              {moved.map((q) => {
+                const total = Math.max(1, q.count);
+                const from = Math.min(100, (100 * q.previous) / total);
+                const to = Math.min(100, (100 * q.progress) / total);
+                return (
+                  <li key={q.id} data-done={q.done ? "true" : undefined}>
+                    <span className="a3-q-name"><small>{q.period === "daily" ? "일일" : "주간"}</small> {q.label}</span>
+                    <span className="a3-bar" role="progressbar" aria-label={q.label} aria-valuemin={0} aria-valuemax={q.count} aria-valuenow={q.progress}>
+                      <i className="a3-bar-prev" style={{ width: `${from}%` }} />
+                      <i className="a3-bar-gain" style={{ left: `${from}%`, width: `${to - from}%` }} />
+                    </span>
+                    <small className="a3-q-num">{q.previous} → {q.progress}/{q.count} <b>+{q.progress - q.previous}</b></small>
+                    {q.done && <span className="a3-q-done"><Check size={14} aria-hidden="true" /> 완료</span>}
+                  </li>
+                );
+              })}
             </ul>
           )}
-          {moving.length > 0 && (
-            <ul className="a3-progress" aria-label="퀘스트 진행">
-              {moving.map((q) => (
-                <li key={q.id}>
-                  <span>{q.label}</span>
-                  <span className="a3-bar" role="progressbar" aria-label={q.label} aria-valuemin={0} aria-valuemax={q.count} aria-valuenow={q.progress}><i style={{ width: `${Math.min(100, (100 * q.progress) / q.count)}%` }} /></span>
-                  <small>{q.progress}/{q.count}</small>
-                </li>
+          {view.grants.length > 0 && (
+            <ul className="a3-done" aria-label="새로 달성한 업적과 퀘스트 묶음">
+              {view.grants.map((g) => (
+                <li key={g.label} data-kind={g.kind}>{g.kind === "achievement" ? <AchievementGrantIcon label={g.label} /> : <Award size={14} aria-hidden="true" />} {g.kind === "achievement" ? "업적" : "퀘스트 묶음"} · {g.kind === "achievement" ? g.label.replace(/^업적\s*·\s*/, "") : g.label}{g.coins > 0 ? ` +${g.coins}코인` : ""}{g.gems > 0 ? ` +${g.gems}보석` : ""}</li>
               ))}
             </ul>
           )}
