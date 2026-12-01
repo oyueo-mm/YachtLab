@@ -2,7 +2,7 @@ import { returningVisitorState } from "./visitor";
 import { expect, test, devices, type Browser, type Page } from "@playwright/test";
 import { startOnlineServer, type RunningOnlineServer } from "../../server/online/server";
 import type { DiceSource } from "../../src/online/dice-source";
-import { SEEDS, fixSeed, nick, openSettings, dicePortrait } from "./helpers";
+import { SEEDS, fixSeed, nick, openSettings, dicePortrait, quickSend } from "./helpers";
 
 /** Sound requests on this page (names), as logged by src/sound.ts. */
 const sounds = (page: Page) => page.evaluate(() => ((window as unknown as { __yachtlabSound?: { log: { name: string }[] } }).__yachtlabSound?.log ?? []).map((e) => e.name));
@@ -139,10 +139,10 @@ test("온라인: 상대 입장 효과음은 새 입장에만 한 번, 재접속�
     await expect(player.getByRole("img", { name: "박수" }).or(player.locator(".table-feed .feed-text[aria-label=박수]"))).toBeVisible();
     await expect.poll(async () => (await sounds(player)).filter((name) => name === "emote").length).toBe(1);
   }
-  await b.getByRole("button", { name: "채팅·이모티콘" }).click();
+  await b.getByRole("button", { name: /^더보기/ }).click();
   await b.getByLabel("다른 사람 메시지 숨기기").check();
   await b.keyboard.press("Escape");
-  await a.getByRole("button", { name: "좋아요" }).click();
+  await quickSend(a, "좋아요");
   await expect.poll(async () => (await sounds(a)).filter((name) => name === "emote").length).toBe(2);
   expect((await sounds(b)).filter((name) => name === "emote")).toHaveLength(1);
   // the guest refreshes (reconnect): not a new arrival

@@ -7,7 +7,7 @@ import type { ResultInput } from "./match-result/model";
 import { BonusMoments } from "./bonus-moment";
 import ReviewLauncher from "./review/ReviewLauncher";
 import { fromMultiReplay } from "./review/sources";
-import { FirstTurnGuide, hasRecordedFirstScore, markFirstScoreRecorded } from "./play/Tutorial";
+import { markFirstScoreRecorded } from "./play/Tutorial";
 import { nearYacht, ScoreTotal } from "./ui/GameMoments";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Dices, History, RotateCcw, SlidersHorizontal } from "lucide-react";
@@ -77,7 +77,6 @@ export default function LocalGame({
   const [allScores, setAllScores] = useState(true);
   const [mobileScoreOpen, setMobileScoreOpen] = useState(false);
   const [sheetView, setSheetView] = useState<"quick" | "table">("quick");
-  const [showGuide, setShowGuide] = useState(() => !hasRecordedFirstScore());
   const [rollEvent, setRollEvent] = useState(0);
   const [pending, setPending] = useState<PendingAction>(null);
   const railRef = useRef<HTMLDivElement>(null);
@@ -166,7 +165,6 @@ export default function LocalGame({
     if (!canAct || !state.rolls || state.cards[state.player][category] !== undefined) return;
     act({ type: "score", category });
     markFirstScoreRecorded();
-    setShowGuide(false);
     setMobileScoreOpen(false);
   };
   const standings = state.done ? multiStandings(state) : [];
@@ -234,7 +232,7 @@ export default function LocalGame({
               ))}
             </div>
           )}
-          <section className={"game-board throw-tray " + (showGuide ? "first-game " : "") + (state.rolls === 0 ? "multi-dice-ready" : "") + (canAct && nearYacht(state.dice, state.rolls, state.cards[state.player]) ? " yacht-near" : "") + theme.className} style={theme.style} ref={boardRef} aria-label="사람 vs 사람 게임 보드" {...gesture}>
+          <section className={"game-board throw-tray " + (state.rolls === 0 ? "multi-dice-ready" : "") + (canAct && nearYacht(state.dice, state.rolls, state.cards[state.player]) ? " yacht-near" : "") + theme.className} style={theme.style} ref={boardRef} aria-label="사람 vs 사람 게임 보드" {...gesture}>
             <Celebrate value={celebration} />
             <ZeroScoreToast notice={zeroNotice} onDone={clearZero} />
             <BonusMoments scope={String(state.seed)} players={state.cards.map((c, i) => ({ id: "s" + i, name: names[i], card: c, mine: false, look }))} />
@@ -267,8 +265,7 @@ export default function LocalGame({
                 {state.rolls === 0 ? "주사위 굴리기" : "다시 굴리기"}
                 <span>{3 - state.rolls}회 남음</span>
               </button>
-              <FirstTurnGuide rolls={state.rolls} active={showGuide && active} busy={rolling} />
-              {!showGuide && !state.done && !rolling && state.rolls === 3 && <p>점수 칸을 선택하세요</p>}
+              {!state.done && !rolling && state.rolls === 3 && <p>점수 칸을 선택하세요</p>}
               <QuickPicks values={state.dice.map((d) => d.value)} card={state.cards[state.player]} rolls={state.rolls} canScore={canAct && !state.done} onScore={recordScore} />
               {keys.label && <p className="kbd-pick" role="status">{keys.label}</p>}
             </div>

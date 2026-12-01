@@ -1,4 +1,4 @@
-import { openJson, sealJson } from "./seal";
+import { b64u, openJson, sealJson } from "./seal";
 
 /**
  * DOMAIN-2 (D-694): move this browser's `yachtlab.*` data to the site's new origin.
@@ -25,6 +25,18 @@ const MAX_VALUE = 1_500_000;
 const MAX_TOTAL = 6_000_000;
 const HASH_SHAPE = /^#[A-Za-z0-9_=&.%-]{0,200}$/;
 const MOVE_HASH = /^#move=([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
+const ID_SHAPE = /^[A-Za-z0-9_-]{22}$/;
+
+/**
+ * Saved replays live in IndexedDB (`YachtLabReplays`, `YachtLabMultiReplays`), not in localStorage. They travel in
+ * extra encrypted blobs ("parts") sealed under the same key; the main blob lists the parts' ids. The server keeps
+ * at most 5 blobs per sender (worker/src/move.ts), so at most MAX_PARTS parts + the main blob. A part stays below
+ * PART_BLOB characters so the server (900,000) accepts it; replays that cannot fit make the move stay (never partial).
+ */
+export type ReplayRows = { replays: unknown[]; multi: unknown[] };
+export const MAX_PARTS = 4;
+const PART_BLOB = 850_000;
+type PartRow = { k: "r" | "m"; row: unknown };
 
 /**
  * The sign-in session is deliberately not moved: a link could otherwise plant someone else's session in a browser
@@ -32,30 +44,59 @@ const MOVE_HASH = /^#move=([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
  */
 export const isMovableKey = (key: string): boolean => KEY_SHAPE.test(key) && !NEVER.test(key);
 
-export function collect(storage: StorageLike): Record<string, string> {
+/**
+ * Every movable key with its value, plus the keys that could not be included (too large, or past the item/total
+ * limits). A move that would leave any of them behind must not happen (runOutbound stays on the old address).
+ */
+export function collectAll(storage: StorageLike): { items: Record<string, string>; skipped: string[] } {
   const items: Record<string, string> = {};
+  const skipped: string[] = [];
   let total = 0;
   try {
     for (let i = 0; i < storage.length; i++) {
       const key = storage.key(i);
       if (!key || !isMovableKey(key)) continue;
       const value = storage.getItem(key);
-      if (value === null || value.length > MAX_VALUE) continue;
+      if (value === null) continue;
+      if (value.length > MAX_VALUE || total + key.length + value.length > MAX_TOTAL || Object.keys(items).length >= MAX_ITEMS) {
+        skipped.push(key);
+        continue;
+      }
       total += key.length + value.length;
-      if (total > MAX_TOTAL || Object.keys(items).length >= MAX_ITEMS) break;
       items[key] = value;
     }
   } catch {
     /* storage blocked: nothing to move */
   }
-  return items;
+  return { items, skipped };
+}
+export const collect = (storage: StorageLike): Record<string, string> => collectAll(storage).items;
+
+const RECORD_KEYS = ["yachtlab.records.v1", "yachtlab.solo-records.v1", "yachtlab.local-records.v1"];
+/**
+ * A browser that has not recorded any game yet. Its own guest identity and settings were only just created, so when
+ * the old address hands over the player's real ones they win (the replaced values are kept in the backup key);
+ * a browser that already has games keeps what it has.
+ */
+export function isFreshProfile(storage: Pick<StorageLike, "getItem">): boolean {
+  try {
+    return RECORD_KEYS.every((key) => {
+      const raw = storage.getItem(key);
+      if (raw === null || raw === "") return true;
+      const list = JSON.parse(raw) as unknown;
+      return Array.isArray(list) && list.length === 0;
+    });
+  } catch {
+    return false;
+  }
 }
 
-export type Applied = { written: number; same: number; conflicts: string[]; failed: number };
+export type Applied = { written: number; same: number; conflicts: string[]; replaced: string[]; failed: number };
 /** Write keys that are absent; keep what the new origin already has (it is newer) and remember the old value of a conflict. */
-export function applyItems(storage: StorageLike, items: Record<string, unknown>): Applied {
-  const result: Applied = { written: 0, same: 0, conflicts: [], failed: 0 };
+export function applyItems(storage: StorageLike, items: Record<string, unknown>, options: { preferIncoming?: boolean } = {}): Applied {
+  const result: Applied = { written: 0, same: 0, conflicts: [], replaced: [], failed: 0 };
   const backup: Record<string, string> = {};
+  const replaced: Record<string, string> = {};
   let count = 0;
   let total = 0;
   for (const [key, value] of Object.entries(items)) {
@@ -67,7 +108,11 @@ export function applyItems(storage: StorageLike, items: Record<string, unknown>)
         storage.setItem(key, value);
         result.written++;
       } else if (have === value) result.same++;
-      else {
+      else if (options.preferIncoming) {
+        replaced[key] = have; // the fresh browser's own value is kept in the backup, the player's real one is applied
+        storage.setItem(key, value);
+        result.replaced.push(key);
+      } else {
         result.conflicts.push(key);
         backup[key] = value;
       }
@@ -76,7 +121,17 @@ export function applyItems(storage: StorageLike, items: Record<string, unknown>)
     }
   }
   try {
-    if (result.conflicts.length) storage.setItem(BACKUP_KEY, JSON.stringify({ at: Date.now(), items: backup }));
+    if (result.conflicts.length || result.replaced.length) {
+      // A second move into the same browser adds to the backup instead of overwriting the first one's values.
+      let before: { items?: Record<string, string>; replaced?: Record<string, string> } = {};
+      try {
+        before = JSON.parse(storage.getItem(BACKUP_KEY) ?? "{}") ?? {};
+      } catch {
+        before = {};
+      }
+      const mergedReplaced = { ...(before.replaced ?? {}), ...replaced };
+      storage.setItem(BACKUP_KEY, JSON.stringify({ at: Date.now(), items: { ...(before.items ?? {}), ...backup }, ...(Object.keys(mergedReplaced).length ? { replaced: mergedReplaced } : {}) }));
+    }
   } catch {
     /* the backup is best effort */
   }
@@ -111,7 +166,21 @@ export type OutboundDeps = {
   location: LocationLike;
   fetch: FetchLike;
   now?: () => number;
+  /** Called right before leaving: lets the browser send this page's path as the referrer (see `cameFromOldSite`). */
+  beforeLeave?: () => void;
+  /** The saved replays of this browser (IndexedDB). Throwing keeps the player here: a replay that cannot be read must not be left behind unnoticed. */
+  readReplays?: () => Promise<ReplayRows>;
 };
+
+/** Seal replay rows into parts of at most PART_BLOB characters, splitting a part in half until it fits. */
+export async function sealParts(rows: PartRow[], keyText: string): Promise<string[]> {
+  if (!rows.length) return [];
+  const sealed = await sealJson({ v: MOVE_VERSION, rows }, keyText);
+  if (sealed.blob.length <= PART_BLOB) return [sealed.blob];
+  if (rows.length === 1) throw new Error("replay too large");
+  const mid = Math.ceil(rows.length / 2);
+  return [...(await sealParts(rows.slice(0, mid), keyText)), ...(await sealParts(rows.slice(mid), keyText))];
+}
 
 /** The same page on the new site: the base path is dropped, query and (when nothing moves) hash are kept. */
 export function destination(target: string, base: string, loc: Pick<LocationLike, "pathname" | "search">): string {
@@ -136,16 +205,35 @@ export async function runOutbound(d: OutboundDeps): Promise<"moved" | "stay"> {
     const dest = destination(d.target, d.base, d.location);
     // This page is never a relay for someone else's `#move=` link (B1): such a fragment is dropped, not forwarded.
     const hash = /^#move/.test(d.location.hash) ? "" : d.location.hash;
-    const items = collect(d.storage);
-    if (!Object.keys(items).length) {
+    const { items, skipped } = collectAll(d.storage);
+    if (skipped.length) return "stay"; // part of the data cannot travel: stay where all of it is, never move with a partial copy
+    const saved = d.readReplays ? await d.readReplays() : { replays: [], multi: [] };
+    const partRows: PartRow[] = [...saved.replays.map((row) => ({ k: "r" as const, row })), ...saved.multi.map((row) => ({ k: "m" as const, row }))];
+    if (!Object.keys(items).length && !partRows.length) {
+      d.beforeLeave?.();
       d.location.replace(dest + hash);
       return "moved";
     }
-    const sealed = await sealJson({ v: MOVE_VERSION, at: (d.now ?? Date.now)(), from: d.location.origin, hash: HASH_SHAPE.test(hash) ? hash : "", items });
-    const res = await call(d.fetch, d.server, "/api/move", { blob: sealed.blob });
-    if (!res.ok) return "stay";
-    const id = ((await res.json()) as { id?: unknown }).id;
-    if (typeof id !== "string" || !/^[A-Za-z0-9_-]{22}$/.test(id)) return "stay";
+    // One key for every blob of this move. Parts are parked first; the main blob names them.
+    const keyText = b64u(crypto.getRandomValues(new Uint8Array(32)));
+    const blobs = await sealParts(partRows, keyText);
+    if (blobs.length > MAX_PARTS) return "stay";
+    const park = async (blob: string): Promise<string | null> => {
+      const res = await call(d.fetch, d.server as string, "/api/move", { blob });
+      if (!res.ok) return null;
+      const id = ((await res.json()) as { id?: unknown }).id;
+      return typeof id === "string" && ID_SHAPE.test(id) ? id : null;
+    };
+    const parts: string[] = [];
+    for (const blob of blobs) {
+      const partId = await park(blob);
+      if (!partId) return "stay";
+      parts.push(partId);
+    }
+    const sealed = await sealJson({ v: MOVE_VERSION, at: (d.now ?? Date.now)(), from: d.location.origin, hash: HASH_SHAPE.test(hash) ? hash : "", items, ...(parts.length ? { parts } : {}) }, keyText);
+    const id = await park(sealed.blob);
+    if (!id) return "stay";
+    d.beforeLeave?.();
     d.location.replace(`${dest}#move=${id}.${sealed.key}`);
     return "moved";
   } catch {
@@ -170,6 +258,8 @@ export type InboundDeps = {
   history: HistoryLike;
   fetch: FetchLike;
   now?: () => number;
+  /** Saves handed-over replays into IndexedDB; never replaces a replay this browser already has. */
+  writeReplays?: (rows: ReplayRows) => Promise<{ written: number; same: number; invalid: number }>;
 };
 export type InboundResult = "none" | "applied" | "gone" | "failed" | "declined";
 
@@ -195,9 +285,35 @@ export async function runInbound(d: InboundDeps): Promise<InboundResult> {
     if (typeof blob !== "string") return "failed";
     const payload = (await openJson(blob, found.key)) as { v?: unknown; from?: unknown; hash?: unknown; items?: unknown };
     if (payload?.v !== MOVE_VERSION || typeof payload.items !== "object" || payload.items === null || Array.isArray(payload.items)) return "failed";
-    const applied = applyItems(d.storage, payload.items as Record<string, unknown>);
+    const applied = applyItems(d.storage, payload.items as Record<string, unknown>, { preferIncoming: d.trusted && isFreshProfile(d.storage) });
+    // Replays come after the essentials are in place; a part that is gone or damaged is reported, and the old address still has every replay.
+    const rows: ReplayRows = { replays: [], multi: [] };
+    let replaysFailed = false;
+    const partIds = Array.isArray((payload as { parts?: unknown }).parts) ? ((payload as { parts: unknown[] }).parts.filter((x): x is string => typeof x === "string" && ID_SHAPE.test(x)).slice(0, MAX_PARTS)) : [];
+    for (const partId of partIds) {
+      try {
+        const got = await call(d.fetch, d.server, "/api/move/take", { id: partId });
+        const partBlob = got.ok ? ((await got.json()) as { blob?: unknown }).blob : null;
+        if (typeof partBlob !== "string") throw new Error("part gone");
+        const part = (await openJson(partBlob, found.key)) as { v?: unknown; rows?: unknown };
+        if (part?.v !== MOVE_VERSION || !Array.isArray(part.rows)) throw new Error("bad part");
+        for (const r of part.rows as PartRow[]) (r?.k === "m" ? rows.multi : rows.replays).push(r?.row);
+      } catch {
+        replaysFailed = true;
+      }
+    }
+    let replaysWritten = 0;
+    if ((rows.replays.length || rows.multi.length) && d.writeReplays) {
+      try {
+        const w = await d.writeReplays(rows);
+        replaysWritten = w.written;
+        if (w.invalid) replaysFailed = true;
+      } catch {
+        replaysFailed = true;
+      }
+    }
     try {
-      d.storage.setItem(MOVED_KEY, JSON.stringify({ at: (d.now ?? Date.now)(), from: typeof payload.from === "string" ? payload.from.slice(0, 100) : "", written: applied.written, conflicts: applied.conflicts.length, failed: applied.failed }));
+      d.storage.setItem(MOVED_KEY, JSON.stringify({ at: (d.now ?? Date.now)(), from: typeof payload.from === "string" ? payload.from.slice(0, 100) : "", written: applied.written, replaced: applied.replaced.length, conflicts: applied.conflicts.length, failed: applied.failed, replays: replaysWritten, ...(replaysFailed ? { replaysFailed: true } : {}) }));
     } catch {
       /* the note is best effort */
     }
@@ -208,17 +324,23 @@ export async function runInbound(d: InboundDeps): Promise<InboundResult> {
   }
 }
 
-/** Origins whose pages may hand data over without asking: the old site addresses. */
-export const MOVE_SOURCES: readonly string[] = ["https://oyueo-mm.github.io"];
+/**
+ * Pages that may hand data over without asking: the old site's own pages, by origin AND path. The old address is a
+ * GitHub "user site" origin shared with every other repository of that account, so the origin alone is not a boundary;
+ * the move build makes the browser send its full address as the referrer (`beforeLeave`), and only addresses under
+ * this path count. A referrer with no path (older builds, stripped by a privacy setting) simply asks the player.
+ */
+export const MOVE_SOURCES: readonly string[] = ["https://oyueo-mm.github.io/YachtLab/"];
 const LOOPBACK = /^https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/;
 
 /** Did this navigation come from the old address? `referrer` is document.referrer (empty when stripped). */
 export function cameFromOldSite(referrer: string, here: string, sources: readonly string[] = MOVE_SOURCES): boolean {
   try {
-    const from = new URL(referrer).origin;
-    if (sources.includes(from)) return true;
+    const u = new URL(referrer);
+    const from = u.origin + u.pathname;
+    if (sources.some((src) => from.startsWith(src))) return true;
     // local development and tests only: loopback to loopback (a deployed site is never on loopback)
-    return LOOPBACK.test(from) && LOOPBACK.test(here) && from !== here;
+    return LOOPBACK.test(u.origin) && LOOPBACK.test(here) && u.origin !== here;
   } catch {
     return false;
   }

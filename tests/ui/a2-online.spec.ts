@@ -1,7 +1,7 @@
 import { returningVisitorState } from "./visitor";
 import { expect, test, devices, type BrowserContext, type Browser, type Page } from "@playwright/test";
 import { startLocalWorker, type LocalWorker } from "../helpers/wrangler";
-import { nick } from "./helpers";
+import { nick, quickSend } from "./helpers";
 
 /**
  * A2 in the real online game (isolated local Worker, two guests): chat lines get their meaning-based
@@ -42,10 +42,7 @@ test("온라인 대전: 채팅 문구가 의미별 움직임·말풍선 레이�
   for (const p of [pc, phone]) await expect(p.locator(".roll-button")).toBeVisible({ timeout: 15_000 });
 
   // chat: "화이팅!" (cheer). The receiver's seat feed carries the mood class and tier class; the bubble layer is separate.
-  await pc.getByRole("button", { name: "채팅·이모티콘" }).click();
-  const sheet = pc.getByRole("dialog", { name: "채팅·이모티콘" });
-  await expect(sheet.locator(".social-tier").first()).toBeVisible();
-  await sheet.getByRole("button", { name: "화이팅!", exact: true }).click();
+  await quickSend(pc, "화이팅!");
   const received = phone.locator(".anchored-feed .feed-msg.chat").filter({ hasText: "화이팅!" });
   await expect(received).toBeVisible({ timeout: 8000 });
   await expect(received).toHaveClass(/chat-m-cheer/);

@@ -1,3 +1,4 @@
+import { localeTag } from "../../i18n/locale";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Coins, Gem, Store } from "lucide-react";
 import { Sheet } from "../../ui/kit";
@@ -21,8 +22,8 @@ export const isSpend = (row: LedgerRow) => row.coins < 0 || row.gems < 0;
 export function filterLedger(rows: readonly LedgerRow[], filter: LedgerFilter) {
   return filter === "all" ? [...rows] : rows.filter((row) => (filter === "spend" ? isSpend(row) : !isSpend(row) && (row.coins > 0 || row.gems > 0)));
 }
-const signed = (n: number) => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n).toLocaleString("ko-KR");
-const stamp = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+const signed = (n: number) => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n).toLocaleString(localeTag());
+const stamp = new Intl.DateTimeFormat(localeTag(), { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
 /** "11. 29. 17:05" in Korean time (the economy day is KST). */
 export const ledgerTime = (at: number) => (at > 1e11 ? stamp.format(at) : "");
 
@@ -78,12 +79,12 @@ export function WalletSheet({ open, onClose, server, snapshot, guest, navigate }
           <div className="wallet-balance coin">
             <Coins size={22} aria-hidden="true" />
             <span>코인</span>
-            <b data-testid="wallet-coins">{wallet ? wallet.coins.toLocaleString("ko-KR") : "–"}</b>
+            <b data-testid="wallet-coins">{wallet ? wallet.coins.toLocaleString(localeTag()) : "–"}</b>
           </div>
           <div className="wallet-balance gem">
             <Gem size={22} aria-hidden="true" />
             <span>보석</span>
-            <b data-testid="wallet-gems">{wallet ? wallet.gems.toLocaleString("ko-KR") : "–"}</b>
+            <b data-testid="wallet-gems">{wallet ? wallet.gems.toLocaleString(localeTag()) : "–"}</b>
           </div>
         </div>
         {guest && <p className="wallet-guest">이 브라우저에 저장된 게스트 지갑이에요. 마지막 활동 후 180일이 지나면 삭제되니, 로그인해서 계정에 보관하세요.</p>}
@@ -110,7 +111,7 @@ export function WalletSheet({ open, onClose, server, snapshot, guest, navigate }
                     <small>
                       <span className="sr-only">{spend ? "사용" : "획득"} · </span>
                       {ledgerTime(row.at) && <span className="wallet-time">{ledgerTime(row.at)}</span>}
-                      <span className="wallet-after">잔액 {[row.coins !== 0 || row.gems === 0 ? `${row.coinsAfter.toLocaleString("ko-KR")}코인` : "", row.gems !== 0 ? `${row.gemsAfter.toLocaleString("ko-KR")}보석` : ""].filter(Boolean).join(" · ")}</span>
+                      <span className="wallet-after">잔액 {[row.coins !== 0 || row.gems === 0 ? `${row.coinsAfter.toLocaleString(localeTag())}코인` : "", row.gems !== 0 ? `${row.gemsAfter.toLocaleString(localeTag())}보석` : ""].filter(Boolean).join(" · ")}</span>
                     </small>
                   </span>
                   <span className="wallet-amount">

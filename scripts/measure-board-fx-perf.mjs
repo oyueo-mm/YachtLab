@@ -31,6 +31,8 @@ const VIEW = arg("viewport", "desktop");
 const CPU = Number(arg("cpu", 1));
 const ONLY = arg("only", "");
 const OUT = arg("out", "");
+/** Ablation: CSS injected after load (e.g. `.board-fx-canvas{display:none}`) to see what a layer costs. */
+const CSS = arg("css", "");
 /** FX-1: force a dice material tier (0 full · 1 standard · 2 flat) for the whole run; empty = the app decides. */
 const MAT = arg("mattier", "");
 const BASE = `http://127.0.0.1:${PORT}/YachtLab/`;
@@ -42,10 +44,27 @@ export const COMBOS = {
   "space-board-lv3": { board: "board.space", boardLv: 3 },
   "deep_sea-board-lv3": { board: "board.deep_sea", boardLv: 3 },
   "lava-dice3+space3": { dice: "dice.lava", diceLv: 3, board: "board.space", boardLv: 3 },
+  // VOLCANO-FX-2: the volcano at each level, next to the other mythic boards at Lv.3
+  "volcano-board-lv1": { board: "board.volcano", boardLv: 1 },
+  "volcano-board-lv2": { board: "board.volcano", boardLv: 2 },
+  "volcano-board-lv3": { board: "board.volcano", boardLv: 3 },
+  "space-board-lv3": { board: "board.space", boardLv: 3 },
+  "aurora-board-lv3": { board: "board.aurora", boardLv: 3 },
+  "deepsea-board-lv3": { board: "board.deep_sea", boardLv: 3 },
   "lava-synergy": { dice: "dice.lava", diceLv: 3, board: "board.volcano", boardLv: 3 },
   "thunder-synergy": { dice: "dice.thunder", diceLv: 3, board: "board.storm", boardLv: 3 },
   "meadow-synergy": { dice: "dice.meadow", diceLv: 3, board: "board.meadow", boardLv: 3 },
   "sakura-synergy": { dice: "dice.sakura", diceLv: 3, board: "board.sakura", boardLv: 3 },
+  // COSMETIC-PERF-1 (2026-12-01): combined equips — the matrix a single-board probe misses
+  "lava-dice-lv1+volcano-lv1": { dice: "dice.lava", diceLv: 1, board: "board.volcano", boardLv: 1 },
+  "lava-dice-lv2+volcano-lv2": { dice: "dice.lava", diceLv: 2, board: "board.volcano", boardLv: 2 },
+  "lava-dice-lv3-only": { dice: "dice.lava", diceLv: 3 },
+  "ref-pink-dice3+volcano-lv3": { dice: "dice.neon_pink", diceLv: 3, board: "board.volcano", boardLv: 3 },
+  "ref-lava-dice3+felt-lv1": { dice: "dice.lava", diceLv: 3, board: "board.felt", boardLv: 1 },
+  "lava-dice-lv3+volcano-lv3": { dice: "dice.lava", diceLv: 3, board: "board.volcano", boardLv: 3 },
+  "galaxy-dice3+space3": { dice: "dice.galaxy", diceLv: 3, board: "board.space", boardLv: 3 },
+  "aurora-dice3+aurora-board3": { dice: "dice.aurora", diceLv: 3, board: "board.aurora", boardLv: 3 },
+  "abyss-dice3+deepsea3": { dice: "dice.abyss", diceLv: 3, board: "board.deep_sea", boardLv: 3 },
   // FX-1 (2026-11-28): physical dice materials (reflections, clearcoat, iridescence, transparency)
   "gold-lv1": { dice: "dice.gold", diceLv: 1 },
   "hologram-lv3": { dice: "dice.hologram", diceLv: 3 },
@@ -122,6 +141,7 @@ for (const key of keys) {
     await page.goto(BASE + "#solo");
     await page.locator(".game-board .roll-button").waitFor();
     agg.init.push(Date.now() - t0);
+    if (CSS) await page.addStyleTag({ content: CSS });
     await page.waitForTimeout(1500); // lazy chunks, warm-up
     // idle window (no dice moving): ambient board cost
     const m0 = await metrics(cdp);
@@ -168,7 +188,7 @@ for (const key of keys) {
     agg.nodes.push(m2.Nodes);
     agg.canvases.push(await page.evaluate(() => document.querySelectorAll("canvas").length));
     // A1.1 adaptive effect quality: the tier the governor reached (absent before A1.1 = 0)
-    (agg.tier ??= []).push(await page.evaluate(() => window.__yachtlabFxTier?.measured ?? 0));
+    (agg.tier ??= []).push(await page.evaluate(() => Number(document.documentElement.dataset.fxTier ?? 0)));
     await ctx.close();
   }
   const mean = (xs) => r1(xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length));

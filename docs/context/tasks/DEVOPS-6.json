@@ -1,0 +1,99 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DEVOPS-6",
+  "goal": "개발 처리량·병렬 파이프라인 최적화: 직렬 병합 단계를 병목으로 실측하고, 현재 PR 1개 병합 큐(plan·drain)·병렬 점검·문서 PR 묶음·동시 스레드 게이트·UI 사전 정의·확장 지표를 영구 정책으로 반영한다",
+  "cycle": "DEVOPS",
+  "track": "DEVOPS-6",
+  "status": "in_progress",
+  "thread": "Speed up delivery pipeline throughput",
+  "branch": "claude/project-thread-yussgl",
+  "prs": [369],
+  "head": null,
+  "last_success_step": "도구(merge-queue·drain·병렬 로더·지표)와 정책 문서 작성, 전체 단위 시험 1785 통과",
+  "tests": [
+    {
+      "name": "npm test (로컬 전체 단위 시험)",
+      "result": "pass",
+      "detail": "186 files, 1785 passed, 3 skipped"
+    },
+    {
+      "name": "merge-watch plan·delivery-metrics 읽기 전용 실사용",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "DEVOPS-3",
+    "DEVOPS-4",
+    "DEVOPS-5"
+  ],
+  "remaining": [
+    "PR 독립 검증(scripts/ci 변경 = high)·병합",
+    "병합 뒤 drain --apply 첫 실사용 확인(dry run만 시험함)",
+    "병합 3일 뒤 delivery-metrics로 갱신 횟수·ci_green_to_merge 변화 확인, 동시 스레드 임계값 재조정",
+    "총괄: 프로젝트 지침에 docs/operations/DEVOPS-6-THROUGHPUT.md §12 문구 반영"
+  ],
+  "decisions": [
+    {
+      "what": "병합 단계가 병목이므로 현재 PR 1개만 갱신하는 큐(plan·drain)와 문서·기록 PR 구간 묶음을 채택(D-830·D-831)",
+      "why": "strict main + PR 전체 CI 12분으로 처리량 상한 시간당 약 5건, 다른 PR을 갱신하면 CI가 버려진다"
+    },
+    {
+      "what": "동시 구현 스레드 8개 내외 기본, 큐 길이로 6~12 조절(D-832), 관측 기반 추정으로 표시",
+      "why": "통제 실험이 불가능(스레드 수는 총괄이 정하고 사용량 확인 수단 없음). 작성 브랜치 22개 창에서도 병합은 상한이었고 대기만 늘었다"
+    },
+    {
+      "what": "strict 해제·MERGE_BOT_TOKEN·유료 Runner는 시행하지 않고 OWNER 선택지로만 문서화",
+      "why": "보호 완화·새 비밀·비용은 승인 대상. 도구 개선으로 먼저 지표를 본다"
+    },
+    {
+      "what": "classify-changes·deploy.yml·Worker 제어 파일은 수정하지 않음, 문서만 바뀐 main 이동 뒤 재사용 레인은 후보로만 기록",
+      "why": "수동 Worker 승인 유발 방지, 단위 시험 15개 파일이 docs/를 읽어 무관하다고 가정할 수 없음"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "새 토큰·권한·비용·보호 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR 생성 → 독립 검증 요청 → 병합 → 병합 전담에 plan·drain 사용법 전달"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "risk": "high",
+    "rationale": "도구·정책 변경(DEVOPS-4 배정: 일반 개발). 위험도 high는 scripts/ci 변경 때문이며 독립 검증 필요",
+    "verified": "unverifiable",
+    "usage_state": "unknown",
+    "escalations": []
+  },
+  "delivery": {
+    "priority": "P1",
+    "risk": "high",
+    "verification": {
+      "scope": "scripts/ci 변경: plan 순서·drain 안전성·지표 계산·비동기 로더 독립 검증",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "verification-missing",
+      "since": "2026-12-01T15:40:33Z"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "pending",
+      "live_check": "not_run"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "도구·문서 작성, PR 전"
+  },
+  "updated_at": "2026-12-01T15:40:33Z"
+}

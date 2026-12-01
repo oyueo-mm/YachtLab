@@ -502,3 +502,8 @@
 .bonus-lab-sheet { width: 220px; border-radius: 10px; background: #fff; color: var(--ink); }
 .bonus-lab-sheet table { width: 100%; }
 .bonus-lab-sheet th, .bonus-lab-sheet td { padding: 8px 12px; text-align: left; font-size: 13px; }
+
+/* in-match chat sheet: jump between the emote and chat groups without long scrolling (INVENTORY-SLOT follow-up) */
+.social-panel.dock-sheet .dock-jump { position: sticky; top: 34px; z-index: 2; display: flex; gap: 6px; margin: 0 -10px 6px; padding: 4px 10px 6px; background: #fff; }
+.social-panel.dock-sheet .dock-jump button { min-height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 13px; font-weight: 600; }
+.social-panel.dock-sheet .social-emotes, .social-panel.dock-sheet .social-lines { scroll-margin-top: 78px; }

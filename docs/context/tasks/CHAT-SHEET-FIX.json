@@ -1,0 +1,43 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "CHAT-SHEET-FIX",
+  "goal": "320×700 폰의 경기 중 채팅 시트에서 빠른 대전 'A VS B' 소개 카드가 이모티콘 줄을 덮는 문제 수정",
+  "cycle": "NEXT-3",
+  "track": "UX-POLISH",
+  "status": "done",
+  "thread": "Polish inventory slots, shop filters, tooltips",
+  "branch": "claude/project-thread-7bh2dd",
+  "prs": [
+    352
+  ],
+  "head": null,
+  "last_success_step": "#352 병합(CI 통과). CSS만, Pages 자동 배포",
+  "tests": [],
+  "decisions": [],
+  "approvals": [
+    {
+      "item": "OWNER 지시 2026-12-01 07:39Z(D-149 위임). 서버·Worker·가격·최대 슬롯 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "없음(완료)"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-01T13:04:08Z",
+  "depends_on": [],
+  "remaining": [],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 UI 개발(DEVOPS-4)",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "notes": [
+    "CSS만. 소개 카드는 pointer-events 없음이라 쌓임 순서(z-index)로 검증"
+  ]
+}

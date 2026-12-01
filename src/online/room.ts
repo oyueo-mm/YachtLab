@@ -1166,7 +1166,7 @@ export class OnlineRoom {
     if (!fresh) return;
     const next = sanitizeLook(fresh);
     const cur = this.lookOf(playerId);
-    const merged: PublicLook = this.state.status === "playing" ? { ...cur, emotes: next.emotes, chats: next.chats } : next;
+    const merged: PublicLook = this.state.status === "playing" ? { ...cur, emotes: next.emotes, chats: next.chats, quick: next.quick } : next;
     if (JSON.stringify(merged) === JSON.stringify(cur)) return;
     const before = this.record;
     this.record = { ...this.record, looks: { ...(this.record.looks ?? {}), [playerId]: merged } };

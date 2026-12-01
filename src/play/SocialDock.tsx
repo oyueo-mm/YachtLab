@@ -1,5 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { EyeOff, LoaderCircle, MessageCircle, X } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { EyeOff, MoreHorizontal, X } from "lucide-react";
+import "../social/quick-bar.css";
+import { COMPACT_QUERY, QUICK_COMPACT, QUICK_DEFAULT, QUICK_KEY_COUNT, normalizeQuick, quickKeyIndex, quickSplit } from "../social/quick";
+import { t } from "../i18n";
+import { useShortcutLayer } from "../ui/shortcuts";
 import { allowSocial, newSocialBucket, socialItem, socialRetryMs, type SocialBucket, type SocialItem } from "../social/catalog";
 import { GUEST_LOOK, type PublicLook } from "../economy/live/catalog";
 import { PlayerTag, bubbleCssOf } from "./Looks";
@@ -223,9 +228,40 @@ export function TableFeed({ chat, names, looks, me, from, fromAny, avatars = fal
 }
 
 /**
- * The send bar under the board: every equipped emote one tap away, preset chat in a sheet. Only
- * equipped items are offered (the server refuses anything else); disabled while offline.
+ * SOCIAL-UX-3: the unified quick bar. Emotes and preset lines share ONE bar in the owner's saved order (the first
+ * six equipped items), one tap sends. Everything else equipped is in the "더보기" popup that opens upward over the
+ * board (it is absolutely positioned: the table never moves or resizes). No tabs, no rarity groups, no second
+ * "react" button. Only equipped items are offered: the server refuses anything else (ownership never trusted).
  */
+export function quickItems(look: PublicLook, resolve: ResolveItem = socialItem): SocialItem[] {
+  const order = normalizeQuick(look.quick, look.emotes.map((e) => e.id), look.chats);
+  return order.map((id) => resolve(id)).filter((i): i is SocialItem => !!i && !i.retired);
+}
+
+const watchCompact = (fn: () => void) => {
+  const mq = matchMedia(COMPACT_QUERY);
+  mq.addEventListener("change", fn);
+  return () => mq.removeEventListener("change", fn);
+};
+const isCompact = () => matchMedia(COMPACT_QUERY).matches;
+/** One reaction cell. Emotes show the glyph, lines show their text (2 lines at most). */
+function QuickCell({ item, n, disabled, onSend }: { item: SocialItem; n?: number; disabled: boolean; onSend: (id: string) => void }) {
+  const key = n !== undefined && n < QUICK_KEY_COUNT ? `Shift+${n + 1}` : "";
+  return (
+    <button
+      type="button"
+      className={"quick-cell " + (item.kind === "emote" ? "is-emote" : "is-chat")}
+      data-id={item.id}
+      aria-label={item.label}
+      title={key ? t("quick.key", { label: item.label, key }) : item.label}
+      disabled={disabled}
+      onClick={() => onSend(item.id)}
+    >
+      {item.kind === "emote" ? <span className="quick-glyph">{item.text}</span> : <span className="quick-text">{item.text}</span>}
+    </button>
+  );
+}
+
 export function SocialDock({ chat, look = GUEST_LOOK, online, transport, names = {}, me, resolve = socialItem }: {
   chat: TableChat; look?: PublicLook; online: boolean; transport: (id: string) => boolean;
   names?: Record<string, string>; me?: string; /** Preview page only: resolves fixture ids. The game always uses the live catalog. */ resolve?: ResolveItem;
@@ -234,6 +270,8 @@ export function SocialDock({ chat, look = GUEST_LOOK, online, transport, names =
   const [historyOpen, setHistoryOpen] = useState(false);
   const [now, setNow] = useState(Date.now);
   const box = useRef<HTMLDivElement | null>(null);
+  const [popupPos, setPopupPos] = useState<CSSProperties | undefined>(undefined);
+  const { shortcuts } = useSettings();
   const waiting = chat.waitUntil > now;
   useEffect(() => {
     if (!waiting) return;
@@ -252,74 +290,107 @@ export function SocialDock({ chat, look = GUEST_LOOK, online, transport, names =
       document.removeEventListener("keydown", esc);
     };
   }, [open]);
-  const items = (ids: string[]) => ids.map((id) => resolve(id)).filter((i): i is SocialItem => !!i && !i.retired);
-  const emotes = items(look.emotes.map((e) => e.id));
-  const lines = items(look.chats);
+  // The popup is placed from the bar's own rectangle (position: fixed), so it can open upward over the board even when
+  // the bar sits inside the board (whose overflow is clipped) and never moves or resizes the game.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const r = box.current?.getBoundingClientRect();
+      if (r) setPopupPos({ left: r.left, width: r.width, bottom: Math.max(8, innerHeight - r.top + 6) });
+    };
+    place();
+    addEventListener("resize", place);
+    addEventListener("scroll", place, true);
+    return () => {
+      removeEventListener("resize", place);
+      removeEventListener("scroll", place, true);
+    };
+  }, [open]);
+  const all = quickItems(look, resolve);
+  const compact = useSyncExternalStore(watchCompact, isCompact, () => false);
+  const { quick, more } = quickSplit(all, compact ? QUICK_COMPACT : QUICK_DEFAULT);
   const fire = (id: string, closeAfter = false) => {
     if (chat.send(id, transport) && closeAfter) setOpen(false);
   };
   const disabled = !online;
-  const state = !online ? "연결 중…" : chat.pending ? "보내는 중…" : waiting ? `${Math.ceil((chat.waitUntil - now) / 1000)}초 뒤 가능` : "";
+  const quickRef = useRef(all);
+  quickRef.current = all;
+  // PC: Shift+1…Shift+6 send the quick slots (no clash with the game keys: 1–5 hold dice, plain digits only).
+  useShortcutLayer((e) => {
+    const n = quickKeyIndex(e);
+    if (n === null) return false;
+    const item = quickRef.current.slice(0, QUICK_KEY_COUNT)[n];
+    if (item && !e.repeat) fire(item.id);
+    return true;
+  }, online && shortcuts);
+  const state = !online ? t("quick.offline") : waiting ? t("quick.waiting", { s: Math.ceil((chat.waitUntil - now) / 1000) }) : "";
+  const notice = chat.feedback?.text ?? state;
   return (
-    <div className="social-dock" ref={box}>
-      <div className="dock-row" role="group" aria-label="이모티콘 보내기">
-        {emotes.map((i) => (
-          <button key={i.id} type="button" className={"dock-emote" + (chat.pending?.id === i.id ? " sending" : "")} aria-label={i.label} title={i.label} disabled={disabled} onClick={() => fire(i.id)}>
-            {chat.pending?.id === i.id ? <LoaderCircle size={16} className="spin" /> : i.text}
-          </button>
-        ))}
-        <button type="button" className="dock-chat" aria-expanded={open} aria-label="채팅·이모티콘" disabled={disabled} onClick={() => setOpen((v) => !v)}>
-          <MessageCircle size={17} />
-          <span>채팅</span>
+    <div className="quick-dock" ref={box} data-open={open || undefined} data-compact={compact || undefined}>
+      <div className="quick-bar" role="group" aria-label={t("quick.bar")}>
+        {quick.map((i, n) => <QuickCell key={i.id} item={i} n={n} disabled={disabled} onSend={fire} />)}
+        <button type="button" className="quick-more" aria-expanded={open} aria-haspopup="dialog" aria-label={t("quick.more")} title={more.length ? t("quick.moreCount", { n: more.length }) : undefined} disabled={disabled} onClick={() => setOpen((v) => !v)}>
+          <MoreHorizontal size={18} aria-hidden="true" />
+          <span>{t("quick.more")}</span>
+          {more.length > 0 && <b className="quick-more-count" aria-hidden="true">{more.length}</b>}
         </button>
       </div>
-      <p className={"dock-state" + (chat.feedback?.tone === "error" ? " error" : "")} role="status">
-        {chat.feedback?.text ?? (state || (chat.hideOthers && <span className="feed-hidden"><EyeOff size={13} /> 다른 사람 메시지 숨김</span>))}
-      </p>
+      {notice ? <p className={"quick-state" + (chat.feedback?.tone === "error" ? " error" : "")} role="status">{notice}</p>
+        : chat.hideOthers ? <p className="quick-state" role="status"><span className="feed-hidden"><EyeOff size={13} aria-hidden="true" /> {t("quick.hiddenOn")}</span></p> : null}
       {open && (
-        <div className="social-panel dock-sheet" role="dialog" aria-label="채팅·이모티콘">
-          <div className="social-panel-head">
-            <strong>보내기</strong>
+        <div className="quick-popup" role="dialog" aria-label={t("quick.moreTitle")} style={popupPos}>
+          <div className="quick-popup-head">
+            <strong>{t("quick.moreTitle")}</strong>
             <button type="button" className="icon-button" aria-label="닫기" onClick={() => setOpen(false)}>
               <X size={16} />
             </button>
           </div>
-          <div className="social-emotes" role="group" aria-label="이모티콘">
-            {emotes.map((i) => (
-              <button key={i.id} type="button" aria-label={i.label} title={i.label} disabled={disabled} onClick={() => fire(i.id, true)}>
-                {i.text}
-              </button>
-            ))}
+          {more.length > 0 ? (
+            <div className="quick-popup-grid">
+              {more.map((i) => <QuickCell key={i.id} item={i} disabled={disabled} onSend={(id) => fire(id, true)} />)}
+            </div>
+          ) : <p className="quick-popup-empty">{t("quick.moreEmpty")}</p>}
+          <div className="quick-popup-foot">
+            <button type="button" className="text-button" aria-expanded={historyOpen} onClick={() => setHistoryOpen(!historyOpen)}>{t("quick.history")}</button>
+            <label className="social-hide">
+              <input type="checkbox" checked={chat.hideOthers} onChange={(e) => chat.setHideOthers(e.target.checked)} />
+              {t("quick.hide")}
+            </label>
           </div>
-          <div className="social-lines" role="group" aria-label="프리셋 채팅">
-            {groupByTier(lines).map(([tier, group]) => (
-              <section key={tier} className="social-tier" data-tier={tier} aria-label={TIER_NAME[tier] + " 채팅"}>
-                {groupByTier(lines).length > 1 && <h4>{TIER_NAME[tier]}</h4>}
-                <div className="social-tier-lines">
-                  {group.map((i) => (
-                    <button key={i.id} type="button" data-tier={i.tier} data-mood={chatMoodOf(i.text)} disabled={disabled} onClick={() => fire(i.id, true)}>
-                      {i.text}
-                    </button>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-          <p className="dock-sheet-state" role="status">
-            {chat.feedback?.text ?? state}
-          </p>
-          <button type="button" className="text-button" aria-expanded={historyOpen} onClick={() => setHistoryOpen(!historyOpen)}>채팅 기록</button>
-          {historyOpen && <ol className="chat-history" aria-label="채팅 기록">
+          {historyOpen && <ol className="chat-history" aria-label={t("quick.history")}>
             {chat.history.filter((entry) => !chat.hideOthers || entry.from === me).map((entry) => <li key={entry.key}>
               <strong>{entry.from === me ? "나" : names[entry.from]}</strong> {resolve(entry.id)?.text}
             </li>)}
           </ol>}
-          <label className="social-hide">
-            <input type="checkbox" checked={chat.hideOthers} onChange={(e) => chat.setHideOthers(e.target.checked)} />
-            다른 사람 메시지 숨기기
-          </label>
         </div>
       )}
     </div>
   );
+}
+
+
+/**
+ * SOCIAL-UX-3: where the quick bar lives. On the phone portrait table ("점수판 함께", 1:1 online) the bar sits INSIDE the
+ * board, between the dice tray and the roll button (`.quick-slot`, shown by CSS only there), so it is on the first screen on
+ * every phone height. Everywhere else it is its own row under the board. CSS decides (the slot's computed display), this hook
+ * only follows it, so a rotation or the 세로 화면 배치 setting moves the bar without touching the match.
+ */
+export function useQuickSlot(): { ref: (el: HTMLElement | null) => void; inBoard: boolean; portal: (dock: ReactNode) => ReactNode } {
+  const [el, setEl] = useState<HTMLElement | null>(null);
+  const [inBoard, setInBoard] = useState(false);
+  useLayoutEffect(() => {
+    if (!el) { setInBoard(false); return; }
+    const check = () => setInBoard(getComputedStyle(el).display !== "none");
+    check();
+    addEventListener("resize", check);
+    addEventListener("orientationchange", check);
+    const mo = new MutationObserver(check);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-portrait-layout"] });
+    return () => {
+      removeEventListener("resize", check);
+      removeEventListener("orientationchange", check);
+      mo.disconnect();
+    };
+  }, [el]);
+  return { ref: setEl, inBoard: inBoard && !!el, portal: (dock) => (inBoard && el ? createPortal(<div className="table-chat quick-in-board">{dock}</div>, el) : null) };
 }
