@@ -49,7 +49,7 @@ function Reward({ coins, gems }: { coins: number; gems: number }) {
 }
 
 /**
- * M3i-W30@3 daily match bonus (D-333): today's eligible matches out of `matches`, the per-match amounts and the
+ * M3i-W30@3/@4 daily match bonus (D-333, @4 front-loaded D-564): today's eligible matches out of `matches`, the per-match amounts and the
  * completion reward. Shown only when the server runs the same economy version (an older Worker pays none).
  */
 export function DailyMatchBonus({ state }: { state: Snapshot["state"] }) {
@@ -66,7 +66,9 @@ export function DailyMatchBonus({ state }: { state: Snapshot["state"] }) {
         <i style={{ width: `${(n / b.matches) * 100}%` }} />
       </span>
       <p className="quest-dmb-note">
-        오늘 처음 {b.matches}판까지 판마다 온라인 +{b.online}·오프라인 +{b.offline}코인, {b.matches}판을 마치면 +{b.completion}코인을 더 받아요.
+        {n < b.matches
+          ? <>다음 판 온라인 +{b.online[n]}·오프라인 +{b.offline[n]}코인. 첫 판이 가장 많고({b.online.join("·")}), {b.matches}판을 마치면 +{b.completion.online}코인(오프라인으로 마치면 +{b.completion.offline})을 더 받아요.</>
+          : <>오늘의 경기 보너스를 모두 받았어요.</>}
         {cur.paid ? <span className="quest-bonus-state"><Check size={13} aria-hidden="true" /> 받음</span> : null}
       </p>
     </div>

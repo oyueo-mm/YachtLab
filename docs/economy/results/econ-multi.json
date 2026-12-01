@@ -1,0 +1,6884 @@
+{
+ "generatedBy": "scripts/economy/econ-multi-sim.ts",
+ "users": 200,
+ "seeds": {
+  "dev": [
+   7101,
+   7102,
+   7103
+  ],
+  "eval": [
+   7201,
+   7202,
+   7203
+  ]
+ },
+ "refRatePerHour": 73.33333333333334,
+ "baseCoins": 11,
+ "baselineYear": {
+  "coins": 37380.80272108843,
+  "minutes": 7173.597551020408
+ },
+ "perHour": {
+  "FLAT": {
+   "seq": [
+    {
+     "n": 2,
+     "minutes": 9,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 73,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 3,
+     "minutes": 13,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 51,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 4,
+     "minutes": 17,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 39,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 6,
+     "minutes": 25,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 26,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 8,
+     "minutes": 33,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 20,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 10,
+     "minutes": 41,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 16,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 15,
+     "minutes": 61,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 11,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 20,
+     "minutes": 81,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 8,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    }
+   ],
+   "sim": [
+    {
+     "n": 2,
+     "minutes": 7,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 94,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 3,
+     "minutes": 7.9,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 84,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 4,
+     "minutes": 8.5,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 78,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 6,
+     "minutes": 9.4,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 70,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 8,
+     "minutes": 10,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 66,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 10,
+     "minutes": 10.5,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 63,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 15,
+     "minutes": 11.4,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 58,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 20,
+     "minutes": 12,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 55,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    }
+   ]
+  },
+  "LIN12": {
+   "seq": [
+    {
+     "n": 2,
+     "minutes": 9,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 73,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 3,
+     "minutes": 13,
+     "bonus": 1,
+     "coins": 12,
+     "perHour": 55,
+     "stake": {
+      "top": 12,
+      "median": 12,
+      "last": 12
+     }
+    },
+    {
+     "n": 4,
+     "minutes": 17,
+     "bonus": 1,
+     "coins": 12,
+     "perHour": 42,
+     "stake": {
+      "top": 12,
+      "median": 12,
+      "last": 12
+     }
+    },
+    {
+     "n": 6,
+     "minutes": 25,
+     "bonus": 3,
+     "coins": 14,
+     "perHour": 34,
+     "stake": {
+      "top": 14,
+      "median": 14,
+      "last": 14
+     }
+    },
+    {
+     "n": 8,
+     "minutes": 33,
+     "bonus": 4,
+     "coins": 15,
+     "perHour": 27,
+     "stake": {
+      "top": 15,
+      "median": 15,
+      "last": 15
+     }
+    },
+    {
+     "n": 10,
+     "minutes": 41,
+     "bonus": 5,
+     "coins": 16,
+     "perHour": 23,
+     "stake": {
+      "top": 16,
+      "median": 16,
+      "last": 16
+     }
+    },
+    {
+     "n": 15,
+     "minutes": 61,
+     "bonus": 9,
+     "coins": 20,
+     "perHour": 20,
+     "stake": {
+      "top": 20,
+      "median": 20,
+      "last": 20
+     }
+    },
+    {
+     "n": 20,
+     "minutes": 81,
+     "bonus": 12,
+     "coins": 23,
+     "perHour": 17,
+     "stake": {
+      "top": 23,
+      "median": 23,
+      "last": 23
+     }
+    }
+   ],
+   "sim": [
+    {
+     "n": 2,
+     "minutes": 7,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 94,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 3,
+     "minutes": 7.9,
+     "bonus": 1,
+     "coins": 12,
+     "perHour": 91,
+     "stake": {
+      "top": 12,
+      "median": 12,
+      "last": 12
+     }
+    },
+    {
+     "n": 4,
+     "minutes": 8.5,
+     "bonus": 1,
+     "coins": 12,
+     "perHour": 85,
+     "stake": {
+      "top": 12,
+      "median": 12,
+      "last": 12
+     }
+    },
+    {
+     "n": 6,
+     "minutes": 9.4,
+     "bonus": 3,
+     "coins": 14,
+     "perHour": 90,
+     "stake": {
+      "top": 14,
+      "median": 14,
+      "last": 14
+     }
+    },
+    {
+     "n": 8,
+     "minutes": 10,
+     "bonus": 4,
+     "coins": 15,
+     "perHour": 90,
+     "stake": {
+      "top": 15,
+      "median": 15,
+      "last": 15
+     }
+    },
+    {
+     "n": 10,
+     "minutes": 10.5,
+     "bonus": 5,
+     "coins": 16,
+     "perHour": 92,
+     "stake": {
+      "top": 16,
+      "median": 16,
+      "last": 16
+     }
+    },
+    {
+     "n": 15,
+     "minutes": 11.4,
+     "bonus": 9,
+     "coins": 20,
+     "perHour": 106,
+     "stake": {
+      "top": 20,
+      "median": 20,
+      "last": 20
+     }
+    },
+    {
+     "n": 20,
+     "minutes": 12,
+     "bonus": 12,
+     "coins": 23,
+     "perHour": 115,
+     "stake": {
+      "top": 23,
+      "median": 23,
+      "last": 23
+     }
+    }
+   ]
+  },
+  "LIN24": {
+   "seq": [
+    {
+     "n": 2,
+     "minutes": 9,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 73,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 3,
+     "minutes": 13,
+     "bonus": 1,
+     "coins": 12,
+     "perHour": 55,
+     "stake": {
+      "top": 12,
+      "median": 12,
+      "last": 12
+     }
+    },
+    {
+     "n": 4,
+     "minutes": 17,
+     "bonus": 3,
+     "coins": 14,
+     "perHour": 49,
+     "stake": {
+      "top": 14,
+      "median": 14,
+      "last": 14
+     }
+    },
+    {
+     "n": 6,
+     "minutes": 25,
+     "bonus": 5,
+     "coins": 16,
+     "perHour": 38,
+     "stake": {
+      "top": 16,
+      "median": 16,
+      "last": 16
+     }
+    },
+    {
+     "n": 8,
+     "minutes": 33,
+     "bonus": 8,
+     "coins": 19,
+     "perHour": 35,
+     "stake": {
+      "top": 19,
+      "median": 19,
+      "last": 19
+     }
+    },
+    {
+     "n": 10,
+     "minutes": 41,
+     "bonus": 11,
+     "coins": 22,
+     "perHour": 32,
+     "stake": {
+      "top": 22,
+      "median": 22,
+      "last": 22
+     }
+    },
+    {
+     "n": 15,
+     "minutes": 61,
+     "bonus": 17,
+     "coins": 28,
+     "perHour": 28,
+     "stake": {
+      "top": 28,
+      "median": 28,
+      "last": 28
+     }
+    },
+    {
+     "n": 20,
+     "minutes": 81,
+     "bonus": 24,
+     "coins": 35,
+     "perHour": 26,
+     "stake": {
+      "top": 35,
+      "median": 35,
+      "last": 35
+     }
+    }
+   ],
+   "sim": [
+    {
+     "n": 2,
+     "minutes": 7,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 94,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 3,
+     "minutes": 7.9,
+     "bonus": 1,
+     "coins": 12,
+     "perHour": 91,
+     "stake": {
+      "top": 12,
+      "median": 12,
+      "last": 12
+     }
+    },
+    {
+     "n": 4,
+     "minutes": 8.5,
+     "bonus": 3,
+     "coins": 14,
+     "perHour": 99,
+     "stake": {
+      "top": 14,
+      "median": 14,
+      "last": 14
+     }
+    },
+    {
+     "n": 6,
+     "minutes": 9.4,
+     "bonus": 5,
+     "coins": 16,
+     "perHour": 102,
+     "stake": {
+      "top": 16,
+      "median": 16,
+      "last": 16
+     }
+    },
+    {
+     "n": 8,
+     "minutes": 10,
+     "bonus": 8,
+     "coins": 19,
+     "perHour": 114,
+     "stake": {
+      "top": 19,
+      "median": 19,
+      "last": 19
+     }
+    },
+    {
+     "n": 10,
+     "minutes": 10.5,
+     "bonus": 11,
+     "coins": 22,
+     "perHour": 126,
+     "stake": {
+      "top": 22,
+      "median": 22,
+      "last": 22
+     }
+    },
+    {
+     "n": 15,
+     "minutes": 11.4,
+     "bonus": 17,
+     "coins": 28,
+     "perHour": 148,
+     "stake": {
+      "top": 28,
+      "median": 28,
+      "last": 28
+     }
+    },
+    {
+     "n": 20,
+     "minutes": 12,
+     "bonus": 24,
+     "coins": 35,
+     "perHour": 175,
+     "stake": {
+      "top": 35,
+      "median": 35,
+      "last": 35
+     }
+    }
+   ]
+  },
+  "SQRT12": {
+   "seq": [
+    {
+     "n": 2,
+     "minutes": 9,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 73,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 3,
+     "minutes": 13,
+     "bonus": 1,
+     "coins": 12,
+     "perHour": 55,
+     "stake": {
+      "top": 12,
+      "median": 12,
+      "last": 12
+     }
+    },
+    {
+     "n": 4,
+     "minutes": 17,
+     "bonus": 2,
+     "coins": 13,
+     "perHour": 46,
+     "stake": {
+      "top": 13,
+      "median": 13,
+      "last": 13
+     }
+    },
+    {
+     "n": 6,
+     "minutes": 25,
+     "bonus": 4,
+     "coins": 15,
+     "perHour": 36,
+     "stake": {
+      "top": 15,
+      "median": 15,
+      "last": 15
+     }
+    },
+    {
+     "n": 8,
+     "minutes": 33,
+     "bonus": 6,
+     "coins": 17,
+     "perHour": 31,
+     "stake": {
+      "top": 17,
+      "median": 17,
+      "last": 17
+     }
+    },
+    {
+     "n": 10,
+     "minutes": 41,
+     "bonus": 7,
+     "coins": 18,
+     "perHour": 26,
+     "stake": {
+      "top": 18,
+      "median": 18,
+      "last": 18
+     }
+    },
+    {
+     "n": 15,
+     "minutes": 61,
+     "bonus": 10,
+     "coins": 21,
+     "perHour": 21,
+     "stake": {
+      "top": 21,
+      "median": 21,
+      "last": 21
+     }
+    },
+    {
+     "n": 20,
+     "minutes": 81,
+     "bonus": 12,
+     "coins": 23,
+     "perHour": 17,
+     "stake": {
+      "top": 23,
+      "median": 23,
+      "last": 23
+     }
+    }
+   ],
+   "sim": [
+    {
+     "n": 2,
+     "minutes": 7,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 94,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 3,
+     "minutes": 7.9,
+     "bonus": 1,
+     "coins": 12,
+     "perHour": 91,
+     "stake": {
+      "top": 12,
+      "median": 12,
+      "last": 12
+     }
+    },
+    {
+     "n": 4,
+     "minutes": 8.5,
+     "bonus": 2,
+     "coins": 13,
+     "perHour": 92,
+     "stake": {
+      "top": 13,
+      "median": 13,
+      "last": 13
+     }
+    },
+    {
+     "n": 6,
+     "minutes": 9.4,
+     "bonus": 4,
+     "coins": 15,
+     "perHour": 96,
+     "stake": {
+      "top": 15,
+      "median": 15,
+      "last": 15
+     }
+    },
+    {
+     "n": 8,
+     "minutes": 10,
+     "bonus": 6,
+     "coins": 17,
+     "perHour": 102,
+     "stake": {
+      "top": 17,
+      "median": 17,
+      "last": 17
+     }
+    },
+    {
+     "n": 10,
+     "minutes": 10.5,
+     "bonus": 7,
+     "coins": 18,
+     "perHour": 103,
+     "stake": {
+      "top": 18,
+      "median": 18,
+      "last": 18
+     }
+    },
+    {
+     "n": 15,
+     "minutes": 11.4,
+     "bonus": 10,
+     "coins": 21,
+     "perHour": 111,
+     "stake": {
+      "top": 21,
+      "median": 21,
+      "last": 21
+     }
+    },
+    {
+     "n": 20,
+     "minutes": 12,
+     "bonus": 12,
+     "coins": 23,
+     "perHour": 115,
+     "stake": {
+      "top": 23,
+      "median": 23,
+      "last": 23
+     }
+    }
+   ]
+  },
+  "STEP12": {
+   "seq": [
+    {
+     "n": 2,
+     "minutes": 9,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 73,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 3,
+     "minutes": 13,
+     "bonus": 3,
+     "coins": 14,
+     "perHour": 65,
+     "stake": {
+      "top": 14,
+      "median": 14,
+      "last": 14
+     }
+    },
+    {
+     "n": 4,
+     "minutes": 17,
+     "bonus": 3,
+     "coins": 14,
+     "perHour": 49,
+     "stake": {
+      "top": 14,
+      "median": 14,
+      "last": 14
+     }
+    },
+    {
+     "n": 6,
+     "minutes": 25,
+     "bonus": 6,
+     "coins": 17,
+     "perHour": 41,
+     "stake": {
+      "top": 17,
+      "median": 17,
+      "last": 17
+     }
+    },
+    {
+     "n": 8,
+     "minutes": 33,
+     "bonus": 6,
+     "coins": 17,
+     "perHour": 31,
+     "stake": {
+      "top": 17,
+      "median": 17,
+      "last": 17
+     }
+    },
+    {
+     "n": 10,
+     "minutes": 41,
+     "bonus": 9,
+     "coins": 20,
+     "perHour": 29,
+     "stake": {
+      "top": 20,
+      "median": 20,
+      "last": 20
+     }
+    },
+    {
+     "n": 15,
+     "minutes": 61,
+     "bonus": 12,
+     "coins": 23,
+     "perHour": 23,
+     "stake": {
+      "top": 23,
+      "median": 23,
+      "last": 23
+     }
+    },
+    {
+     "n": 20,
+     "minutes": 81,
+     "bonus": 12,
+     "coins": 23,
+     "perHour": 17,
+     "stake": {
+      "top": 23,
+      "median": 23,
+      "last": 23
+     }
+    }
+   ],
+   "sim": [
+    {
+     "n": 2,
+     "minutes": 7,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 94,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 3,
+     "minutes": 7.9,
+     "bonus": 3,
+     "coins": 14,
+     "perHour": 107,
+     "stake": {
+      "top": 14,
+      "median": 14,
+      "last": 14
+     }
+    },
+    {
+     "n": 4,
+     "minutes": 8.5,
+     "bonus": 3,
+     "coins": 14,
+     "perHour": 99,
+     "stake": {
+      "top": 14,
+      "median": 14,
+      "last": 14
+     }
+    },
+    {
+     "n": 6,
+     "minutes": 9.4,
+     "bonus": 6,
+     "coins": 17,
+     "perHour": 109,
+     "stake": {
+      "top": 17,
+      "median": 17,
+      "last": 17
+     }
+    },
+    {
+     "n": 8,
+     "minutes": 10,
+     "bonus": 6,
+     "coins": 17,
+     "perHour": 102,
+     "stake": {
+      "top": 17,
+      "median": 17,
+      "last": 17
+     }
+    },
+    {
+     "n": 10,
+     "minutes": 10.5,
+     "bonus": 9,
+     "coins": 20,
+     "perHour": 115,
+     "stake": {
+      "top": 20,
+      "median": 20,
+      "last": 20
+     }
+    },
+    {
+     "n": 15,
+     "minutes": 11.4,
+     "bonus": 12,
+     "coins": 23,
+     "perHour": 122,
+     "stake": {
+      "top": 23,
+      "median": 23,
+      "last": 23
+     }
+    },
+    {
+     "n": 20,
+     "minutes": 12,
+     "bonus": 12,
+     "coins": 23,
+     "perHour": 115,
+     "stake": {
+      "top": 23,
+      "median": 23,
+      "last": 23
+     }
+    }
+   ]
+  },
+  "TIME": {
+   "seq": [
+    {
+     "n": 2,
+     "minutes": 9,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 73,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 3,
+     "minutes": 13,
+     "bonus": 5,
+     "coins": 16,
+     "perHour": 74,
+     "stake": {
+      "top": 16,
+      "median": 16,
+      "last": 16
+     }
+    },
+    {
+     "n": 4,
+     "minutes": 17,
+     "bonus": 10,
+     "coins": 21,
+     "perHour": 74,
+     "stake": {
+      "top": 21,
+      "median": 21,
+      "last": 21
+     }
+    },
+    {
+     "n": 6,
+     "minutes": 25,
+     "bonus": 20,
+     "coins": 31,
+     "perHour": 74,
+     "stake": {
+      "top": 31,
+      "median": 31,
+      "last": 31
+     }
+    },
+    {
+     "n": 8,
+     "minutes": 33,
+     "bonus": 24,
+     "coins": 35,
+     "perHour": 64,
+     "stake": {
+      "top": 35,
+      "median": 35,
+      "last": 35
+     }
+    },
+    {
+     "n": 10,
+     "minutes": 41,
+     "bonus": 24,
+     "coins": 35,
+     "perHour": 51,
+     "stake": {
+      "top": 35,
+      "median": 35,
+      "last": 35
+     }
+    },
+    {
+     "n": 15,
+     "minutes": 61,
+     "bonus": 24,
+     "coins": 35,
+     "perHour": 34,
+     "stake": {
+      "top": 35,
+      "median": 35,
+      "last": 35
+     }
+    },
+    {
+     "n": 20,
+     "minutes": 81,
+     "bonus": 24,
+     "coins": 35,
+     "perHour": 26,
+     "stake": {
+      "top": 35,
+      "median": 35,
+      "last": 35
+     }
+    }
+   ],
+   "sim": [
+    {
+     "n": 2,
+     "minutes": 7,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 94,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 3,
+     "minutes": 7.9,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 84,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 4,
+     "minutes": 8.5,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 78,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 6,
+     "minutes": 9.4,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 70,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 8,
+     "minutes": 10,
+     "bonus": 1,
+     "coins": 12,
+     "perHour": 72,
+     "stake": {
+      "top": 12,
+      "median": 12,
+      "last": 12
+     }
+    },
+    {
+     "n": 10,
+     "minutes": 10.5,
+     "bonus": 1,
+     "coins": 12,
+     "perHour": 69,
+     "stake": {
+      "top": 12,
+      "median": 12,
+      "last": 12
+     }
+    },
+    {
+     "n": 15,
+     "minutes": 11.4,
+     "bonus": 2,
+     "coins": 13,
+     "perHour": 69,
+     "stake": {
+      "top": 13,
+      "median": 13,
+      "last": 13
+     }
+    },
+    {
+     "n": 20,
+     "minutes": 12,
+     "bonus": 2,
+     "coins": 13,
+     "perHour": 65,
+     "stake": {
+      "top": 13,
+      "median": 13,
+      "last": 13
+     }
+    }
+   ]
+  },
+  "STEP12+SIM": {
+   "seq": [
+    {
+     "n": 2,
+     "minutes": 9,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 73,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 3,
+     "minutes": 13,
+     "bonus": 3,
+     "coins": 14,
+     "perHour": 65,
+     "stake": {
+      "top": 14,
+      "median": 14,
+      "last": 14
+     }
+    },
+    {
+     "n": 4,
+     "minutes": 17,
+     "bonus": 3,
+     "coins": 14,
+     "perHour": 49,
+     "stake": {
+      "top": 14,
+      "median": 14,
+      "last": 14
+     }
+    },
+    {
+     "n": 6,
+     "minutes": 25,
+     "bonus": 6,
+     "coins": 17,
+     "perHour": 41,
+     "stake": {
+      "top": 17,
+      "median": 17,
+      "last": 17
+     }
+    },
+    {
+     "n": 8,
+     "minutes": 33,
+     "bonus": 6,
+     "coins": 17,
+     "perHour": 31,
+     "stake": {
+      "top": 17,
+      "median": 17,
+      "last": 17
+     }
+    },
+    {
+     "n": 10,
+     "minutes": 41,
+     "bonus": 9,
+     "coins": 20,
+     "perHour": 29,
+     "stake": {
+      "top": 20,
+      "median": 20,
+      "last": 20
+     }
+    },
+    {
+     "n": 15,
+     "minutes": 61,
+     "bonus": 12,
+     "coins": 23,
+     "perHour": 23,
+     "stake": {
+      "top": 23,
+      "median": 23,
+      "last": 23
+     }
+    },
+    {
+     "n": 20,
+     "minutes": 81,
+     "bonus": 12,
+     "coins": 23,
+     "perHour": 17,
+     "stake": {
+      "top": 23,
+      "median": 23,
+      "last": 23
+     }
+    }
+   ],
+   "sim": [
+    {
+     "n": 2,
+     "minutes": 7,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 94,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 3,
+     "minutes": 7.9,
+     "bonus": 2,
+     "coins": 13,
+     "perHour": 99,
+     "stake": {
+      "top": 13,
+      "median": 13,
+      "last": 13
+     }
+    },
+    {
+     "n": 4,
+     "minutes": 8.5,
+     "bonus": 2,
+     "coins": 13,
+     "perHour": 92,
+     "stake": {
+      "top": 13,
+      "median": 13,
+      "last": 13
+     }
+    },
+    {
+     "n": 6,
+     "minutes": 9.4,
+     "bonus": 4,
+     "coins": 15,
+     "perHour": 96,
+     "stake": {
+      "top": 15,
+      "median": 15,
+      "last": 15
+     }
+    },
+    {
+     "n": 8,
+     "minutes": 10,
+     "bonus": 4,
+     "coins": 15,
+     "perHour": 90,
+     "stake": {
+      "top": 15,
+      "median": 15,
+      "last": 15
+     }
+    },
+    {
+     "n": 10,
+     "minutes": 10.5,
+     "bonus": 5,
+     "coins": 16,
+     "perHour": 92,
+     "stake": {
+      "top": 16,
+      "median": 16,
+      "last": 16
+     }
+    },
+    {
+     "n": 15,
+     "minutes": 11.4,
+     "bonus": 7,
+     "coins": 18,
+     "perHour": 95,
+     "stake": {
+      "top": 18,
+      "median": 18,
+      "last": 18
+     }
+    },
+    {
+     "n": 20,
+     "minutes": 12,
+     "bonus": 7,
+     "coins": 18,
+     "perHour": 90,
+     "stake": {
+      "top": 18,
+      "median": 18,
+      "last": 18
+     }
+    }
+   ]
+  },
+  "STEP12+RANK": {
+   "seq": [
+    {
+     "n": 2,
+     "minutes": 9,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 73,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 3,
+     "minutes": 13,
+     "bonus": 3,
+     "coins": 14,
+     "perHour": 65,
+     "stake": {
+      "top": 15,
+      "median": 14,
+      "last": 14
+     }
+    },
+    {
+     "n": 4,
+     "minutes": 17,
+     "bonus": 4,
+     "coins": 15,
+     "perHour": 53,
+     "stake": {
+      "top": 16,
+      "median": 15,
+      "last": 14
+     }
+    },
+    {
+     "n": 6,
+     "minutes": 25,
+     "bonus": 8,
+     "coins": 19,
+     "perHour": 46,
+     "stake": {
+      "top": 20,
+      "median": 19,
+      "last": 17
+     }
+    },
+    {
+     "n": 8,
+     "minutes": 33,
+     "bonus": 8,
+     "coins": 19,
+     "perHour": 35,
+     "stake": {
+      "top": 22,
+      "median": 20,
+      "last": 17
+     }
+    },
+    {
+     "n": 10,
+     "minutes": 41,
+     "bonus": 12,
+     "coins": 23,
+     "perHour": 34,
+     "stake": {
+      "top": 26,
+      "median": 23,
+      "last": 20
+     }
+    },
+    {
+     "n": 15,
+     "minutes": 61,
+     "bonus": 15,
+     "coins": 26,
+     "perHour": 26,
+     "stake": {
+      "top": 29,
+      "median": 26,
+      "last": 23
+     }
+    },
+    {
+     "n": 20,
+     "minutes": 81,
+     "bonus": 15,
+     "coins": 26,
+     "perHour": 19,
+     "stake": {
+      "top": 29,
+      "median": 26,
+      "last": 23
+     }
+    }
+   ],
+   "sim": [
+    {
+     "n": 2,
+     "minutes": 7,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 94,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 3,
+     "minutes": 7.9,
+     "bonus": 3,
+     "coins": 14,
+     "perHour": 107,
+     "stake": {
+      "top": 15,
+      "median": 14,
+      "last": 14
+     }
+    },
+    {
+     "n": 4,
+     "minutes": 8.5,
+     "bonus": 4,
+     "coins": 15,
+     "perHour": 106,
+     "stake": {
+      "top": 16,
+      "median": 15,
+      "last": 14
+     }
+    },
+    {
+     "n": 6,
+     "minutes": 9.4,
+     "bonus": 8,
+     "coins": 19,
+     "perHour": 122,
+     "stake": {
+      "top": 20,
+      "median": 19,
+      "last": 17
+     }
+    },
+    {
+     "n": 8,
+     "minutes": 10,
+     "bonus": 8,
+     "coins": 19,
+     "perHour": 114,
+     "stake": {
+      "top": 22,
+      "median": 20,
+      "last": 17
+     }
+    },
+    {
+     "n": 10,
+     "minutes": 10.5,
+     "bonus": 12,
+     "coins": 23,
+     "perHour": 132,
+     "stake": {
+      "top": 26,
+      "median": 23,
+      "last": 20
+     }
+    },
+    {
+     "n": 15,
+     "minutes": 11.4,
+     "bonus": 15,
+     "coins": 26,
+     "perHour": 137,
+     "stake": {
+      "top": 29,
+      "median": 26,
+      "last": 23
+     }
+    },
+    {
+     "n": 20,
+     "minutes": 12,
+     "bonus": 15,
+     "coins": 26,
+     "perHour": 130,
+     "stake": {
+      "top": 29,
+      "median": 26,
+      "last": 23
+     }
+    }
+   ]
+  },
+  "STEP12+SIM+RANK": {
+   "seq": [
+    {
+     "n": 2,
+     "minutes": 9,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 73,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 3,
+     "minutes": 13,
+     "bonus": 3,
+     "coins": 14,
+     "perHour": 65,
+     "stake": {
+      "top": 15,
+      "median": 14,
+      "last": 14
+     }
+    },
+    {
+     "n": 4,
+     "minutes": 17,
+     "bonus": 4,
+     "coins": 15,
+     "perHour": 53,
+     "stake": {
+      "top": 16,
+      "median": 15,
+      "last": 14
+     }
+    },
+    {
+     "n": 6,
+     "minutes": 25,
+     "bonus": 8,
+     "coins": 19,
+     "perHour": 46,
+     "stake": {
+      "top": 20,
+      "median": 19,
+      "last": 17
+     }
+    },
+    {
+     "n": 8,
+     "minutes": 33,
+     "bonus": 8,
+     "coins": 19,
+     "perHour": 35,
+     "stake": {
+      "top": 22,
+      "median": 20,
+      "last": 17
+     }
+    },
+    {
+     "n": 10,
+     "minutes": 41,
+     "bonus": 12,
+     "coins": 23,
+     "perHour": 34,
+     "stake": {
+      "top": 26,
+      "median": 23,
+      "last": 20
+     }
+    },
+    {
+     "n": 15,
+     "minutes": 61,
+     "bonus": 15,
+     "coins": 26,
+     "perHour": 26,
+     "stake": {
+      "top": 29,
+      "median": 26,
+      "last": 23
+     }
+    },
+    {
+     "n": 20,
+     "minutes": 81,
+     "bonus": 15,
+     "coins": 26,
+     "perHour": 19,
+     "stake": {
+      "top": 29,
+      "median": 26,
+      "last": 23
+     }
+    }
+   ],
+   "sim": [
+    {
+     "n": 2,
+     "minutes": 7,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 94,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 3,
+     "minutes": 7.9,
+     "bonus": 2,
+     "coins": 13,
+     "perHour": 99,
+     "stake": {
+      "top": 14,
+      "median": 13,
+      "last": 13
+     }
+    },
+    {
+     "n": 4,
+     "minutes": 8.5,
+     "bonus": 3,
+     "coins": 14,
+     "perHour": 99,
+     "stake": {
+      "top": 15,
+      "median": 14,
+      "last": 13
+     }
+    },
+    {
+     "n": 6,
+     "minutes": 9.4,
+     "bonus": 6,
+     "coins": 17,
+     "perHour": 109,
+     "stake": {
+      "top": 18,
+      "median": 17,
+      "last": 15
+     }
+    },
+    {
+     "n": 8,
+     "minutes": 10,
+     "bonus": 6,
+     "coins": 17,
+     "perHour": 102,
+     "stake": {
+      "top": 20,
+      "median": 18,
+      "last": 15
+     }
+    },
+    {
+     "n": 10,
+     "minutes": 10.5,
+     "bonus": 8,
+     "coins": 19,
+     "perHour": 109,
+     "stake": {
+      "top": 22,
+      "median": 19,
+      "last": 16
+     }
+    },
+    {
+     "n": 15,
+     "minutes": 11.4,
+     "bonus": 10,
+     "coins": 21,
+     "perHour": 111,
+     "stake": {
+      "top": 24,
+      "median": 21,
+      "last": 18
+     }
+    },
+    {
+     "n": 20,
+     "minutes": 12,
+     "bonus": 10,
+     "coins": 21,
+     "perHour": 105,
+     "stake": {
+      "top": 24,
+      "median": 21,
+      "last": 18
+     }
+    }
+   ]
+  },
+  "MODE-T": {
+   "seq": [
+    {
+     "n": 2,
+     "minutes": 9,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 73,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 3,
+     "minutes": 13,
+     "bonus": 3,
+     "coins": 14,
+     "perHour": 65,
+     "stake": {
+      "top": 14,
+      "median": 14,
+      "last": 14
+     }
+    },
+    {
+     "n": 4,
+     "minutes": 17,
+     "bonus": 3,
+     "coins": 14,
+     "perHour": 49,
+     "stake": {
+      "top": 14,
+      "median": 14,
+      "last": 14
+     }
+    },
+    {
+     "n": 6,
+     "minutes": 25,
+     "bonus": 7,
+     "coins": 18,
+     "perHour": 43,
+     "stake": {
+      "top": 18,
+      "median": 18,
+      "last": 18
+     }
+    },
+    {
+     "n": 8,
+     "minutes": 33,
+     "bonus": 7,
+     "coins": 18,
+     "perHour": 33,
+     "stake": {
+      "top": 18,
+      "median": 18,
+      "last": 18
+     }
+    },
+    {
+     "n": 10,
+     "minutes": 41,
+     "bonus": 12,
+     "coins": 23,
+     "perHour": 34,
+     "stake": {
+      "top": 23,
+      "median": 23,
+      "last": 23
+     }
+    },
+    {
+     "n": 15,
+     "minutes": 61,
+     "bonus": 18,
+     "coins": 29,
+     "perHour": 29,
+     "stake": {
+      "top": 29,
+      "median": 29,
+      "last": 29
+     }
+    },
+    {
+     "n": 20,
+     "minutes": 81,
+     "bonus": 18,
+     "coins": 29,
+     "perHour": 21,
+     "stake": {
+      "top": 29,
+      "median": 29,
+      "last": 29
+     }
+    }
+   ],
+   "sim": [
+    {
+     "n": 2,
+     "minutes": 7,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 94,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 3,
+     "minutes": 7.9,
+     "bonus": 3,
+     "coins": 14,
+     "perHour": 107,
+     "stake": {
+      "top": 14,
+      "median": 14,
+      "last": 14
+     }
+    },
+    {
+     "n": 4,
+     "minutes": 8.5,
+     "bonus": 3,
+     "coins": 14,
+     "perHour": 99,
+     "stake": {
+      "top": 14,
+      "median": 14,
+      "last": 14
+     }
+    },
+    {
+     "n": 6,
+     "minutes": 9.4,
+     "bonus": 5,
+     "coins": 16,
+     "perHour": 102,
+     "stake": {
+      "top": 16,
+      "median": 16,
+      "last": 16
+     }
+    },
+    {
+     "n": 8,
+     "minutes": 10,
+     "bonus": 5,
+     "coins": 16,
+     "perHour": 96,
+     "stake": {
+      "top": 16,
+      "median": 16,
+      "last": 16
+     }
+    },
+    {
+     "n": 10,
+     "minutes": 10.5,
+     "bonus": 7,
+     "coins": 18,
+     "perHour": 103,
+     "stake": {
+      "top": 18,
+      "median": 18,
+      "last": 18
+     }
+    },
+    {
+     "n": 15,
+     "minutes": 11.4,
+     "bonus": 9,
+     "coins": 20,
+     "perHour": 106,
+     "stake": {
+      "top": 20,
+      "median": 20,
+      "last": 20
+     }
+    },
+    {
+     "n": 20,
+     "minutes": 12,
+     "bonus": 9,
+     "coins": 20,
+     "perHour": 100,
+     "stake": {
+      "top": 20,
+      "median": 20,
+      "last": 20
+     }
+    }
+   ]
+  },
+  "MODE-T+RANKF": {
+   "seq": [
+    {
+     "n": 2,
+     "minutes": 9,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 73,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 3,
+     "minutes": 13,
+     "bonus": 4,
+     "coins": 15,
+     "perHour": 69,
+     "stake": {
+      "top": 15,
+      "median": 15,
+      "last": 14
+     }
+    },
+    {
+     "n": 4,
+     "minutes": 17,
+     "bonus": 4,
+     "coins": 15,
+     "perHour": 53,
+     "stake": {
+      "top": 16,
+      "median": 15,
+      "last": 15
+     }
+    },
+    {
+     "n": 6,
+     "minutes": 25,
+     "bonus": 9,
+     "coins": 20,
+     "perHour": 48,
+     "stake": {
+      "top": 21,
+      "median": 20,
+      "last": 20
+     }
+    },
+    {
+     "n": 8,
+     "minutes": 33,
+     "bonus": 11,
+     "coins": 22,
+     "perHour": 40,
+     "stake": {
+      "top": 23,
+      "median": 22,
+      "last": 20
+     }
+    },
+    {
+     "n": 10,
+     "minutes": 41,
+     "bonus": 17,
+     "coins": 28,
+     "perHour": 41,
+     "stake": {
+      "top": 29,
+      "median": 28,
+      "last": 26
+     }
+    },
+    {
+     "n": 15,
+     "minutes": 61,
+     "bonus": 23,
+     "coins": 34,
+     "perHour": 33,
+     "stake": {
+      "top": 35,
+      "median": 34,
+      "last": 32
+     }
+    },
+    {
+     "n": 20,
+     "minutes": 81,
+     "bonus": 23,
+     "coins": 34,
+     "perHour": 25,
+     "stake": {
+      "top": 35,
+      "median": 34,
+      "last": 32
+     }
+    }
+   ],
+   "sim": [
+    {
+     "n": 2,
+     "minutes": 7,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 94,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 3,
+     "minutes": 7.9,
+     "bonus": 3,
+     "coins": 14,
+     "perHour": 107,
+     "stake": {
+      "top": 14,
+      "median": 14,
+      "last": 14
+     }
+    },
+    {
+     "n": 4,
+     "minutes": 8.5,
+     "bonus": 4,
+     "coins": 15,
+     "perHour": 106,
+     "stake": {
+      "top": 15,
+      "median": 15,
+      "last": 14
+     }
+    },
+    {
+     "n": 6,
+     "minutes": 9.4,
+     "bonus": 6,
+     "coins": 17,
+     "perHour": 109,
+     "stake": {
+      "top": 18,
+      "median": 17,
+      "last": 17
+     }
+    },
+    {
+     "n": 8,
+     "minutes": 10,
+     "bonus": 7,
+     "coins": 18,
+     "perHour": 108,
+     "stake": {
+      "top": 18,
+      "median": 18,
+      "last": 17
+     }
+    },
+    {
+     "n": 10,
+     "minutes": 10.5,
+     "bonus": 9,
+     "coins": 20,
+     "perHour": 115,
+     "stake": {
+      "top": 21,
+      "median": 20,
+      "last": 20
+     }
+    },
+    {
+     "n": 15,
+     "minutes": 11.4,
+     "bonus": 11,
+     "coins": 22,
+     "perHour": 116,
+     "stake": {
+      "top": 23,
+      "median": 22,
+      "last": 22
+     }
+    },
+    {
+     "n": 20,
+     "minutes": 12,
+     "bonus": 11,
+     "coins": 22,
+     "perHour": 110,
+     "stake": {
+      "top": 23,
+      "median": 22,
+      "last": 22
+     }
+    }
+   ]
+  },
+  "MODE-T+RANKF10": {
+   "seq": [
+    {
+     "n": 2,
+     "minutes": 9,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 73,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 3,
+     "minutes": 13,
+     "bonus": 4,
+     "coins": 15,
+     "perHour": 69,
+     "stake": {
+      "top": 15,
+      "median": 15,
+      "last": 15
+     }
+    },
+    {
+     "n": 4,
+     "minutes": 17,
+     "bonus": 5,
+     "coins": 16,
+     "perHour": 56,
+     "stake": {
+      "top": 17,
+      "median": 16,
+      "last": 15
+     }
+    },
+    {
+     "n": 6,
+     "minutes": 25,
+     "bonus": 11,
+     "coins": 22,
+     "perHour": 53,
+     "stake": {
+      "top": 23,
+      "median": 22,
+      "last": 21
+     }
+    },
+    {
+     "n": 8,
+     "minutes": 33,
+     "bonus": 13,
+     "coins": 24,
+     "perHour": 44,
+     "stake": {
+      "top": 26,
+      "median": 24,
+      "last": 22
+     }
+    },
+    {
+     "n": 10,
+     "minutes": 41,
+     "bonus": 20,
+     "coins": 31,
+     "perHour": 45,
+     "stake": {
+      "top": 33,
+      "median": 31,
+      "last": 28
+     }
+    },
+    {
+     "n": 15,
+     "minutes": 61,
+     "bonus": 26,
+     "coins": 37,
+     "perHour": 36,
+     "stake": {
+      "top": 39,
+      "median": 37,
+      "last": 34
+     }
+    },
+    {
+     "n": 20,
+     "minutes": 81,
+     "bonus": 26,
+     "coins": 37,
+     "perHour": 27,
+     "stake": {
+      "top": 39,
+      "median": 37,
+      "last": 34
+     }
+    }
+   ],
+   "sim": [
+    {
+     "n": 2,
+     "minutes": 7,
+     "bonus": 0,
+     "coins": 11,
+     "perHour": 94,
+     "stake": {
+      "top": 11,
+      "median": 11,
+      "last": 11
+     }
+    },
+    {
+     "n": 3,
+     "minutes": 7.9,
+     "bonus": 3,
+     "coins": 14,
+     "perHour": 107,
+     "stake": {
+      "top": 15,
+      "median": 14,
+      "last": 14
+     }
+    },
+    {
+     "n": 4,
+     "minutes": 8.5,
+     "bonus": 4,
+     "coins": 15,
+     "perHour": 106,
+     "stake": {
+      "top": 15,
+      "median": 15,
+      "last": 15
+     }
+    },
+    {
+     "n": 6,
+     "minutes": 9.4,
+     "bonus": 7,
+     "coins": 18,
+     "perHour": 115,
+     "stake": {
+      "top": 19,
+      "median": 18,
+      "last": 17
+     }
+    },
+    {
+     "n": 8,
+     "minutes": 10,
+     "bonus": 8,
+     "coins": 19,
+     "perHour": 114,
+     "stake": {
+      "top": 20,
+      "median": 19,
+      "last": 18
+     }
+    },
+    {
+     "n": 10,
+     "minutes": 10.5,
+     "bonus": 11,
+     "coins": 22,
+     "perHour": 126,
+     "stake": {
+      "top": 23,
+      "median": 22,
+      "last": 21
+     }
+    },
+    {
+     "n": 15,
+     "minutes": 11.4,
+     "bonus": 13,
+     "coins": 24,
+     "perHour": 127,
+     "stake": {
+      "top": 25,
+      "median": 24,
+      "last": 23
+     }
+    },
+    {
+     "n": 20,
+     "minutes": 12,
+     "bonus": 13,
+     "coins": 24,
+     "perHour": 120,
+     "stake": {
+      "top": 25,
+      "median": 24,
+      "last": 23
+     }
+    }
+   ]
+  }
+ },
+ "personaYear": {
+  "dev": {
+   "mp_party|FLAT|E-DONE": {
+    "coins": 4294.721666666666,
+    "bonus": 0,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 209.32333333333332,
+    "minutes": 3330.2032596595777,
+    "dmb": 1987.04
+   },
+   "mp_regular|FLAT|E-DONE": {
+    "coins": 12512.393333333333,
+    "bonus": 0,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 583.3766666666667,
+    "minutes": 8037.52941760825,
+    "dmb": 5544.316666666667
+   },
+   "mp_big|FLAT|E-DONE": {
+    "coins": 1203.5166666666667,
+    "bonus": 0,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 52.33833333333333,
+    "minutes": 1078.9227843082954,
+    "dmb": 628.06
+   },
+   "mp_host|FLAT|E-DONE": {
+    "coins": 3597.0383333333334,
+    "bonus": 0,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 156.32833333333335,
+    "minutes": 2091.499354252489,
+    "dmb": 1875.94
+   },
+   "mp_guestjoin|FLAT|E-DONE": {
+    "coins": 1197.645,
+    "bonus": 0,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 52.06,
+    "minutes": 873.1235928149449,
+    "dmb": 624.72
+   },
+   "mp_party|LIN12|E-DONE": {
+    "coins": 4664.781666666667,
+    "bonus": 370.06,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 209.32333333333332,
+    "minutes": 3330.2032596595777,
+    "dmb": 1987.04
+   },
+   "mp_regular|LIN12|E-DONE": {
+    "coins": 13600.776666666667,
+    "bonus": 1088.3833333333334,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 583.3766666666667,
+    "minutes": 8037.52941760825,
+    "dmb": 5544.316666666667
+   },
+   "mp_big|LIN12|E-DONE": {
+    "coins": 1568.6566666666668,
+    "bonus": 365.14,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 52.33833333333333,
+    "minutes": 1078.9227843082954,
+    "dmb": 628.06
+   },
+   "mp_host|LIN12|E-DONE": {
+    "coins": 3810.681666666667,
+    "bonus": 213.64333333333335,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 156.32833333333335,
+    "minutes": 2091.499354252489,
+    "dmb": 1875.94
+   },
+   "mp_guestjoin|LIN12|E-DONE": {
+    "coins": 1310.6983333333333,
+    "bonus": 113.05333333333333,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 52.06,
+    "minutes": 873.1235928149449,
+    "dmb": 624.72
+   },
+   "mp_party|LIN24|E-DONE": {
+    "coins": 5057.611666666667,
+    "bonus": 762.89,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 209.32333333333332,
+    "minutes": 3330.2032596595777,
+    "dmb": 1987.04
+   },
+   "mp_regular|LIN24|E-DONE": {
+    "coins": 14607.751666666667,
+    "bonus": 2095.358333333333,
+    "rank": 0,
+    "capHit": 0.0016666666666666668,
+    "rooms": 583.3766666666667,
+    "minutes": 8037.52941760825,
+    "dmb": 5544.316666666667
+   },
+   "mp_big|LIN24|E-DONE": {
+    "coins": 1932.51,
+    "bonus": 728.9933333333333,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 52.33833333333333,
+    "minutes": 1078.9227843082954,
+    "dmb": 628.06
+   },
+   "mp_host|LIN24|E-DONE": {
+    "coins": 4000.6516666666666,
+    "bonus": 403.61333333333334,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 156.32833333333335,
+    "minutes": 2091.499354252489,
+    "dmb": 1875.94
+   },
+   "mp_guestjoin|LIN24|E-DONE": {
+    "coins": 1429.7516666666668,
+    "bonus": 232.10666666666665,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 52.06,
+    "minutes": 873.1235928149449,
+    "dmb": 624.72
+   },
+   "mp_party|SQRT12|E-DONE": {
+    "coins": 4861.196666666667,
+    "bonus": 566.475,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 209.32333333333332,
+    "minutes": 3330.2032596595777,
+    "dmb": 1987.04
+   },
+   "mp_regular|SQRT12|E-DONE": {
+    "coins": 14104.265,
+    "bonus": 1591.8716666666667,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 583.3766666666667,
+    "minutes": 8037.52941760825,
+    "dmb": 5544.316666666667
+   },
+   "mp_big|SQRT12|E-DONE": {
+    "coins": 1634.265,
+    "bonus": 430.74833333333333,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 52.33833333333333,
+    "minutes": 1078.9227843082954,
+    "dmb": 628.06
+   },
+   "mp_host|SQRT12|E-DONE": {
+    "coins": 3905.6666666666665,
+    "bonus": 308.62833333333333,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 156.32833333333335,
+    "minutes": 2091.499354252489,
+    "dmb": 1875.94
+   },
+   "mp_guestjoin|SQRT12|E-DONE": {
+    "coins": 1370.225,
+    "bonus": 172.58,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 52.06,
+    "minutes": 873.1235928149449,
+    "dmb": 624.72
+   },
+   "mp_party|STEP12|E-DONE": {
+    "coins": 5258.986666666667,
+    "bonus": 964.265,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 209.32333333333332,
+    "minutes": 3330.2032596595777,
+    "dmb": 1987.04
+   },
+   "mp_regular|STEP12|E-DONE": {
+    "coins": 14947.758333333333,
+    "bonus": 2435.365,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 583.3766666666667,
+    "minutes": 8037.52941760825,
+    "dmb": 5544.316666666667
+   },
+   "mp_big|STEP12|E-DONE": {
+    "coins": 1698.7216666666666,
+    "bonus": 495.205,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 52.33833333333333,
+    "minutes": 1078.9227843082954,
+    "dmb": 628.06
+   },
+   "mp_host|STEP12|E-DONE": {
+    "coins": 4182.973333333333,
+    "bonus": 585.935,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 156.32833333333335,
+    "minutes": 2091.499354252489,
+    "dmb": 1875.94
+   },
+   "mp_guestjoin|STEP12|E-DONE": {
+    "coins": 1441.68,
+    "bonus": 244.035,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 52.06,
+    "minutes": 873.1235928149449,
+    "dmb": 624.72
+   },
+   "mp_party|TIME|E-DONE": {
+    "coins": 5981.463333333333,
+    "bonus": 1686.7416666666666,
+    "rank": 0,
+    "capHit": 0.5716666666666667,
+    "rooms": 209.32333333333332,
+    "minutes": 3330.2032596595777,
+    "dmb": 1987.04
+   },
+   "mp_regular|TIME|E-DONE": {
+    "coins": 15548.025,
+    "bonus": 3035.6316666666667,
+    "rank": 0,
+    "capHit": 2.46,
+    "rooms": 583.3766666666667,
+    "minutes": 8037.52941760825,
+    "dmb": 5544.316666666667
+   },
+   "mp_big|TIME|E-DONE": {
+    "coins": 1510.2633333333333,
+    "bonus": 306.74666666666667,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 52.33833333333333,
+    "minutes": 1078.9227843082954,
+    "dmb": 628.06
+   },
+   "mp_host|TIME|E-DONE": {
+    "coins": 4366.613333333334,
+    "bonus": 769.575,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 156.32833333333335,
+    "minutes": 2091.499354252489,
+    "dmb": 1875.94
+   },
+   "mp_guestjoin|TIME|E-DONE": {
+    "coins": 1615.7716666666668,
+    "bonus": 418.12666666666667,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 52.06,
+    "minutes": 873.1235928149449,
+    "dmb": 624.72
+   },
+   "mp_party|STEP12+SIM|E-DONE": {
+    "coins": 5129.8966666666665,
+    "bonus": 835.175,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 209.32333333333332,
+    "minutes": 3330.2032596595777,
+    "dmb": 1987.04
+   },
+   "mp_regular|STEP12+SIM|E-DONE": {
+    "coins": 14459.3,
+    "bonus": 1946.9066666666668,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 583.3766666666667,
+    "minutes": 8037.52941760825,
+    "dmb": 5544.316666666667
+   },
+   "mp_big|STEP12+SIM|E-DONE": {
+    "coins": 1531.1683333333333,
+    "bonus": 327.65166666666664,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 52.33833333333333,
+    "minutes": 1078.9227843082954,
+    "dmb": 628.06
+   },
+   "mp_host|STEP12+SIM|E-DONE": {
+    "coins": 4085.1133333333332,
+    "bonus": 488.075,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 156.32833333333335,
+    "minutes": 2091.499354252489,
+    "dmb": 1875.94
+   },
+   "mp_guestjoin|STEP12+SIM|E-DONE": {
+    "coins": 1401.4983333333332,
+    "bonus": 203.85333333333332,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 52.06,
+    "minutes": 873.1235928149449,
+    "dmb": 624.72
+   },
+   "mp_party|STEP12+RANK|E-DONE": {
+    "coins": 5497.6866666666665,
+    "bonus": 964.2516666666667,
+    "rank": 238.71333333333334,
+    "capHit": 0.0033333333333333335,
+    "rooms": 209.32333333333332,
+    "minutes": 3330.2032596595777,
+    "dmb": 1987.04
+   },
+   "mp_regular|STEP12+RANK|E-DONE": {
+    "coins": 15591.285,
+    "bonus": 2435.3533333333335,
+    "rank": 643.5383333333333,
+    "capHit": 0.008333333333333333,
+    "rooms": 583.3766666666667,
+    "minutes": 8037.52941760825,
+    "dmb": 5544.316666666667
+   },
+   "mp_big|STEP12+RANK|E-DONE": {
+    "coins": 1846.4533333333334,
+    "bonus": 495.205,
+    "rank": 147.73166666666665,
+    "capHit": 0,
+    "rooms": 52.33833333333333,
+    "minutes": 1078.9227843082954,
+    "dmb": 628.06
+   },
+   "mp_host|STEP12+RANK|E-DONE": {
+    "coins": 4309.911666666667,
+    "bonus": 585.935,
+    "rank": 126.93833333333333,
+    "capHit": 0,
+    "rooms": 156.32833333333335,
+    "minutes": 2091.499354252489,
+    "dmb": 1875.94
+   },
+   "mp_guestjoin|STEP12+RANK|E-DONE": {
+    "coins": 1512.0916666666667,
+    "bonus": 244.035,
+    "rank": 70.41166666666666,
+    "capHit": 0,
+    "rooms": 52.06,
+    "minutes": 873.1235928149449,
+    "dmb": 624.72
+   },
+   "mp_party|STEP12+SIM+RANK|E-DONE": {
+    "coins": 5368.606666666667,
+    "bonus": 835.17,
+    "rank": 238.715,
+    "capHit": 0.0016666666666666668,
+    "rooms": 209.32333333333332,
+    "minutes": 3330.2032596595777,
+    "dmb": 1987.04
+   },
+   "mp_regular|STEP12+SIM+RANK|E-DONE": {
+    "coins": 15102.853333333333,
+    "bonus": 1946.9066666666668,
+    "rank": 643.5533333333333,
+    "capHit": 0,
+    "rooms": 583.3766666666667,
+    "minutes": 8037.52941760825,
+    "dmb": 5544.316666666667
+   },
+   "mp_big|STEP12+SIM+RANK|E-DONE": {
+    "coins": 1678.9,
+    "bonus": 327.65166666666664,
+    "rank": 147.73166666666665,
+    "capHit": 0,
+    "rooms": 52.33833333333333,
+    "minutes": 1078.9227843082954,
+    "dmb": 628.06
+   },
+   "mp_host|STEP12+SIM+RANK|E-DONE": {
+    "coins": 4212.051666666666,
+    "bonus": 488.075,
+    "rank": 126.93833333333333,
+    "capHit": 0,
+    "rooms": 156.32833333333335,
+    "minutes": 2091.499354252489,
+    "dmb": 1875.94
+   },
+   "mp_guestjoin|STEP12+SIM+RANK|E-DONE": {
+    "coins": 1471.91,
+    "bonus": 203.85333333333332,
+    "rank": 70.41166666666666,
+    "capHit": 0,
+    "rooms": 52.06,
+    "minutes": 873.1235928149449,
+    "dmb": 624.72
+   },
+   "mp_party|MODE-T|E-DONE": {
+    "coins": 5281.053333333333,
+    "bonus": 986.3316666666667,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 209.32333333333332,
+    "minutes": 3330.2032596595777,
+    "dmb": 1987.04
+   },
+   "mp_regular|MODE-T|E-DONE": {
+    "coins": 14896.313333333334,
+    "bonus": 2383.92,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 583.3766666666667,
+    "minutes": 8037.52941760825,
+    "dmb": 5544.316666666667
+   },
+   "mp_big|MODE-T|E-DONE": {
+    "coins": 1645.77,
+    "bonus": 442.25333333333333,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 52.33833333333333,
+    "minutes": 1078.9227843082954,
+    "dmb": 628.06
+   },
+   "mp_host|MODE-T|E-DONE": {
+    "coins": 4182.453333333333,
+    "bonus": 585.415,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 156.32833333333335,
+    "minutes": 2091.499354252489,
+    "dmb": 1875.94
+   },
+   "mp_guestjoin|MODE-T|E-DONE": {
+    "coins": 1442.045,
+    "bonus": 244.4,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 52.06,
+    "minutes": 873.1235928149449,
+    "dmb": 624.72
+   },
+   "mp_party|MODE-T+RANKF|E-DONE": {
+    "coins": 5552.056666666666,
+    "bonus": 986.305,
+    "rank": 271.03,
+    "capHit": 0.006666666666666667,
+    "rooms": 209.32333333333332,
+    "minutes": 3330.2032596595777,
+    "dmb": 1987.04
+   },
+   "mp_regular|MODE-T+RANKF|E-DONE": {
+    "coins": 15536.648333333333,
+    "bonus": 2383.9016666666666,
+    "rank": 640.3533333333334,
+    "capHit": 0.016666666666666666,
+    "rooms": 583.3766666666667,
+    "minutes": 8037.52941760825,
+    "dmb": 5544.316666666667
+   },
+   "mp_big|MODE-T+RANKF|E-DONE": {
+    "coins": 1779.825,
+    "bonus": 442.25333333333333,
+    "rank": 134.055,
+    "capHit": 0,
+    "rooms": 52.33833333333333,
+    "minutes": 1078.9227843082954,
+    "dmb": 628.06
+   },
+   "mp_host|MODE-T+RANKF|E-DONE": {
+    "coins": 4317.296666666667,
+    "bonus": 585.415,
+    "rank": 134.84333333333333,
+    "capHit": 0,
+    "rooms": 156.32833333333335,
+    "minutes": 2091.499354252489,
+    "dmb": 1875.94
+   },
+   "mp_guestjoin|MODE-T+RANKF|E-DONE": {
+    "coins": 1518.6316666666667,
+    "bonus": 244.4,
+    "rank": 76.58666666666667,
+    "capHit": 0,
+    "rooms": 52.06,
+    "minutes": 873.1235928149449,
+    "dmb": 624.72
+   },
+   "mp_party|MODE-T+RANKF10|E-DONE": {
+    "coins": 5723.501666666667,
+    "bonus": 986.2633333333333,
+    "rank": 442.51666666666665,
+    "capHit": 0.02666666666666667,
+    "rooms": 209.32333333333332,
+    "minutes": 3330.2032596595777,
+    "dmb": 1987.04
+   },
+   "mp_regular|MODE-T+RANKF10|E-DONE": {
+    "coins": 15961.483333333334,
+    "bonus": 2383.6966666666667,
+    "rank": 1065.3933333333334,
+    "capHit": 0.11833333333333333,
+    "rooms": 583.3766666666667,
+    "minutes": 8037.52941760825,
+    "dmb": 5544.316666666667
+   },
+   "mp_big|MODE-T+RANKF10|E-DONE": {
+    "coins": 1866.04,
+    "bonus": 442.25333333333333,
+    "rank": 220.27,
+    "capHit": 0,
+    "rooms": 52.33833333333333,
+    "minutes": 1078.9227843082954,
+    "dmb": 628.06
+   },
+   "mp_host|MODE-T+RANKF10|E-DONE": {
+    "coins": 4404.593333333333,
+    "bonus": 585.415,
+    "rank": 222.14,
+    "capHit": 0,
+    "rooms": 156.32833333333335,
+    "minutes": 2091.499354252489,
+    "dmb": 1875.94
+   },
+   "mp_guestjoin|MODE-T+RANKF10|E-DONE": {
+    "coins": 1567.1983333333333,
+    "bonus": 244.4,
+    "rank": 125.15333333333334,
+    "capHit": 0,
+    "rooms": 52.06,
+    "minutes": 873.1235928149449,
+    "dmb": 624.72
+   }
+  },
+  "eval": {
+   "mp_party|FLAT|E-DONE": {
+    "coins": 4290.235,
+    "bonus": 0,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 209.33166666666668,
+    "minutes": 3331.56463445507,
+    "dmb": 1986.6466666666668
+   },
+   "mp_regular|FLAT|E-DONE": {
+    "coins": 12545.05,
+    "bonus": 0,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 585.3183333333334,
+    "minutes": 8077.734881154119,
+    "dmb": 5558.11
+   },
+   "mp_big|FLAT|E-DONE": {
+    "coins": 1197.2,
+    "bonus": 0,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 51.983333333333334,
+    "minutes": 1086.9591940317334,
+    "dmb": 623.8
+   },
+   "mp_host|FLAT|E-DONE": {
+    "coins": 3585.6833333333334,
+    "bonus": 0,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 155.85833333333332,
+    "minutes": 2083.839360096474,
+    "dmb": 1870.3
+   },
+   "mp_guestjoin|FLAT|E-DONE": {
+    "coins": 1199.63,
+    "bonus": 0,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 52.11333333333334,
+    "minutes": 871.79059108606,
+    "dmb": 625.36
+   },
+   "mp_party|LIN12|E-DONE": {
+    "coins": 4660.243333333333,
+    "bonus": 370.0083333333333,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 209.33166666666668,
+    "minutes": 3331.56463445507,
+    "dmb": 1986.6466666666668
+   },
+   "mp_regular|LIN12|E-DONE": {
+    "coins": 13637.52,
+    "bonus": 1092.47,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 585.3183333333334,
+    "minutes": 8077.734881154119,
+    "dmb": 5558.11
+   },
+   "mp_big|LIN12|E-DONE": {
+    "coins": 1560.79,
+    "bonus": 363.59,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 51.983333333333334,
+    "minutes": 1086.9591940317334,
+    "dmb": 623.8
+   },
+   "mp_host|LIN12|E-DONE": {
+    "coins": 3798.15,
+    "bonus": 212.46666666666667,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 155.85833333333332,
+    "minutes": 2083.839360096474,
+    "dmb": 1870.3
+   },
+   "mp_guestjoin|LIN12|E-DONE": {
+    "coins": 1313.0416666666667,
+    "bonus": 113.41166666666666,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 52.11333333333334,
+    "minutes": 871.79059108606,
+    "dmb": 625.36
+   },
+   "mp_party|LIN24|E-DONE": {
+    "coins": 5053.2,
+    "bonus": 762.965,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 209.33166666666668,
+    "minutes": 3331.56463445507,
+    "dmb": 1986.6466666666668
+   },
+   "mp_regular|LIN24|E-DONE": {
+    "coins": 14646.511666666667,
+    "bonus": 2101.4616666666666,
+    "rank": 0,
+    "capHit": 0.0016666666666666668,
+    "rooms": 585.3183333333334,
+    "minutes": 8077.734881154119,
+    "dmb": 5558.11
+   },
+   "mp_big|LIN24|E-DONE": {
+    "coins": 1923.26,
+    "bonus": 726.06,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 51.983333333333334,
+    "minutes": 1086.9591940317334,
+    "dmb": 623.8
+   },
+   "mp_host|LIN24|E-DONE": {
+    "coins": 3987.45,
+    "bonus": 401.76666666666665,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 155.85833333333332,
+    "minutes": 2083.839360096474,
+    "dmb": 1870.3
+   },
+   "mp_guestjoin|LIN24|E-DONE": {
+    "coins": 1432.175,
+    "bonus": 232.545,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 52.11333333333334,
+    "minutes": 871.79059108606,
+    "dmb": 625.36
+   },
+   "mp_party|SQRT12|E-DONE": {
+    "coins": 4856.721666666666,
+    "bonus": 566.4866666666667,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 209.33166666666668,
+    "minutes": 3331.56463445507,
+    "dmb": 1986.6466666666668
+   },
+   "mp_regular|SQRT12|E-DONE": {
+    "coins": 14142.018333333333,
+    "bonus": 1596.9683333333332,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 585.3183333333334,
+    "minutes": 8077.734881154119,
+    "dmb": 5558.11
+   },
+   "mp_big|SQRT12|E-DONE": {
+    "coins": 1625.935,
+    "bonus": 428.735,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 51.983333333333334,
+    "minutes": 1086.9591940317334,
+    "dmb": 623.8
+   },
+   "mp_host|SQRT12|E-DONE": {
+    "coins": 3892.8,
+    "bonus": 307.1166666666667,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 155.85833333333332,
+    "minutes": 2083.839360096474,
+    "dmb": 1870.3
+   },
+   "mp_guestjoin|SQRT12|E-DONE": {
+    "coins": 1372.6083333333333,
+    "bonus": 172.97833333333332,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 52.11333333333334,
+    "minutes": 871.79059108606,
+    "dmb": 625.36
+   },
+   "mp_party|STEP12|E-DONE": {
+    "coins": 5255.025,
+    "bonus": 964.79,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 209.33166666666668,
+    "minutes": 3331.56463445507,
+    "dmb": 1986.6466666666668
+   },
+   "mp_regular|STEP12|E-DONE": {
+    "coins": 14989.635,
+    "bonus": 2444.585,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 585.3183333333334,
+    "minutes": 8077.734881154119,
+    "dmb": 5558.11
+   },
+   "mp_big|STEP12|E-DONE": {
+    "coins": 1689.16,
+    "bonus": 491.96,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 51.983333333333334,
+    "minutes": 1086.9591940317334,
+    "dmb": 623.8
+   },
+   "mp_host|STEP12|E-DONE": {
+    "coins": 4168.518333333333,
+    "bonus": 582.835,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 155.85833333333332,
+    "minutes": 2083.839360096474,
+    "dmb": 1870.3
+   },
+   "mp_guestjoin|STEP12|E-DONE": {
+    "coins": 1443.85,
+    "bonus": 244.22,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 52.11333333333334,
+    "minutes": 871.79059108606,
+    "dmb": 625.36
+   },
+   "mp_party|TIME|E-DONE": {
+    "coins": 5977.143333333333,
+    "bonus": 1686.9083333333333,
+    "rank": 0,
+    "capHit": 0.58,
+    "rooms": 209.33166666666668,
+    "minutes": 3331.56463445507,
+    "dmb": 1986.6466666666668
+   },
+   "mp_regular|TIME|E-DONE": {
+    "coins": 15603.246666666666,
+    "bonus": 3058.1966666666667,
+    "rank": 0,
+    "capHit": 2.4616666666666664,
+    "rooms": 585.3183333333334,
+    "minutes": 8077.734881154119,
+    "dmb": 5558.11
+   },
+   "mp_big|TIME|E-DONE": {
+    "coins": 1507.57,
+    "bonus": 310.37,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 51.983333333333334,
+    "minutes": 1086.9591940317334,
+    "dmb": 623.8
+   },
+   "mp_host|TIME|E-DONE": {
+    "coins": 4350.041666666667,
+    "bonus": 764.3583333333333,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 155.85833333333332,
+    "minutes": 2083.839360096474,
+    "dmb": 1870.3
+   },
+   "mp_guestjoin|TIME|E-DONE": {
+    "coins": 1615.23,
+    "bonus": 415.6,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 52.11333333333334,
+    "minutes": 871.79059108606,
+    "dmb": 625.36
+   },
+   "mp_party|STEP12+SIM|E-DONE": {
+    "coins": 5125.95,
+    "bonus": 835.715,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 209.33166666666668,
+    "minutes": 3331.56463445507,
+    "dmb": 1986.6466666666668
+   },
+   "mp_regular|STEP12+SIM|E-DONE": {
+    "coins": 14501.083333333334,
+    "bonus": 1956.0333333333333,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 585.3183333333334,
+    "minutes": 8077.734881154119,
+    "dmb": 5558.11
+   },
+   "mp_big|STEP12+SIM|E-DONE": {
+    "coins": 1523.8233333333333,
+    "bonus": 326.62333333333333,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 51.983333333333334,
+    "minutes": 1086.9591940317334,
+    "dmb": 623.8
+   },
+   "mp_host|STEP12+SIM|E-DONE": {
+    "coins": 4070.9683333333332,
+    "bonus": 485.285,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 155.85833333333332,
+    "minutes": 2083.839360096474,
+    "dmb": 1870.3
+   },
+   "mp_guestjoin|STEP12+SIM|E-DONE": {
+    "coins": 1403.3183333333334,
+    "bonus": 203.68833333333333,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 52.11333333333334,
+    "minutes": 871.79059108606,
+    "dmb": 625.36
+   },
+   "mp_party|STEP12+RANK|E-DONE": {
+    "coins": 5492.24,
+    "bonus": 964.7883333333333,
+    "rank": 237.21666666666667,
+    "capHit": 0.005,
+    "rooms": 209.33166666666668,
+    "minutes": 3331.56463445507,
+    "dmb": 1986.6466666666668
+   },
+   "mp_regular|STEP12+RANK|E-DONE": {
+    "coins": 15634.67,
+    "bonus": 2444.5816666666665,
+    "rank": 645.0383333333333,
+    "capHit": 0.0033333333333333335,
+    "rooms": 585.3183333333334,
+    "minutes": 8077.734881154119,
+    "dmb": 5558.11
+   },
+   "mp_big|STEP12+RANK|E-DONE": {
+    "coins": 1838.3433333333332,
+    "bonus": 491.96,
+    "rank": 149.18333333333334,
+    "capHit": 0,
+    "rooms": 51.983333333333334,
+    "minutes": 1086.9591940317334,
+    "dmb": 623.8
+   },
+   "mp_host|STEP12+RANK|E-DONE": {
+    "coins": 4294.775,
+    "bonus": 582.835,
+    "rank": 126.25666666666666,
+    "capHit": 0,
+    "rooms": 155.85833333333332,
+    "minutes": 2083.839360096474,
+    "dmb": 1870.3
+   },
+   "mp_guestjoin|STEP12+RANK|E-DONE": {
+    "coins": 1514.7966666666666,
+    "bonus": 244.22,
+    "rank": 70.94666666666667,
+    "capHit": 0,
+    "rooms": 52.11333333333334,
+    "minutes": 871.79059108606,
+    "dmb": 625.36
+   },
+   "mp_party|STEP12+SIM+RANK|E-DONE": {
+    "coins": 5363.175,
+    "bonus": 835.715,
+    "rank": 237.225,
+    "capHit": 0,
+    "rooms": 209.33166666666668,
+    "minutes": 3331.56463445507,
+    "dmb": 1986.6466666666668
+   },
+   "mp_regular|STEP12+SIM+RANK|E-DONE": {
+    "coins": 15146.126666666667,
+    "bonus": 1956.0333333333333,
+    "rank": 645.0433333333333,
+    "capHit": 0,
+    "rooms": 585.3183333333334,
+    "minutes": 8077.734881154119,
+    "dmb": 5558.11
+   },
+   "mp_big|STEP12+SIM+RANK|E-DONE": {
+    "coins": 1673.0066666666667,
+    "bonus": 326.62333333333333,
+    "rank": 149.18333333333334,
+    "capHit": 0,
+    "rooms": 51.983333333333334,
+    "minutes": 1086.9591940317334,
+    "dmb": 623.8
+   },
+   "mp_host|STEP12+SIM+RANK|E-DONE": {
+    "coins": 4197.225,
+    "bonus": 485.285,
+    "rank": 126.25666666666666,
+    "capHit": 0,
+    "rooms": 155.85833333333332,
+    "minutes": 2083.839360096474,
+    "dmb": 1870.3
+   },
+   "mp_guestjoin|STEP12+SIM+RANK|E-DONE": {
+    "coins": 1474.265,
+    "bonus": 203.68833333333333,
+    "rank": 70.94666666666667,
+    "capHit": 0,
+    "rooms": 52.11333333333334,
+    "minutes": 871.79059108606,
+    "dmb": 625.36
+   },
+   "mp_party|MODE-T|E-DONE": {
+    "coins": 5277.168333333333,
+    "bonus": 986.9333333333333,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 209.33166666666668,
+    "minutes": 3331.56463445507,
+    "dmb": 1986.6466666666668
+   },
+   "mp_regular|MODE-T|E-DONE": {
+    "coins": 14938.235,
+    "bonus": 2393.185,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 585.3183333333334,
+    "minutes": 8077.734881154119,
+    "dmb": 5558.11
+   },
+   "mp_big|MODE-T|E-DONE": {
+    "coins": 1638.43,
+    "bonus": 441.23,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 51.983333333333334,
+    "minutes": 1086.9591940317334,
+    "dmb": 623.8
+   },
+   "mp_host|MODE-T|E-DONE": {
+    "coins": 4168.246666666667,
+    "bonus": 582.5633333333334,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 155.85833333333332,
+    "minutes": 2083.839360096474,
+    "dmb": 1870.3
+   },
+   "mp_guestjoin|MODE-T|E-DONE": {
+    "coins": 1443.835,
+    "bonus": 244.205,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 52.11333333333334,
+    "minutes": 871.79059108606,
+    "dmb": 625.36
+   },
+   "mp_party|MODE-T+RANKF|E-DONE": {
+    "coins": 5547.366666666667,
+    "bonus": 986.92,
+    "rank": 270.21166666666664,
+    "capHit": 0.0033333333333333335,
+    "rooms": 209.33166666666668,
+    "minutes": 3331.56463445507,
+    "dmb": 1986.6466666666668
+   },
+   "mp_regular|MODE-T+RANKF|E-DONE": {
+    "coins": 15581.096666666666,
+    "bonus": 2393.181666666667,
+    "rank": 642.865,
+    "capHit": 0.005,
+    "rooms": 585.3183333333334,
+    "minutes": 8077.734881154119,
+    "dmb": 5558.11
+   },
+   "mp_big|MODE-T+RANKF|E-DONE": {
+    "coins": 1772.885,
+    "bonus": 441.23,
+    "rank": 134.455,
+    "capHit": 0,
+    "rooms": 51.983333333333334,
+    "minutes": 1086.9591940317334,
+    "dmb": 623.8
+   },
+   "mp_host|MODE-T+RANKF|E-DONE": {
+    "coins": 4302.366666666667,
+    "bonus": 582.5633333333334,
+    "rank": 134.12,
+    "capHit": 0,
+    "rooms": 155.85833333333332,
+    "minutes": 2083.839360096474,
+    "dmb": 1870.3
+   },
+   "mp_guestjoin|MODE-T+RANKF|E-DONE": {
+    "coins": 1520.3266666666666,
+    "bonus": 244.205,
+    "rank": 76.49166666666666,
+    "capHit": 0,
+    "rooms": 52.11333333333334,
+    "minutes": 871.79059108606,
+    "dmb": 625.36
+   },
+   "mp_party|MODE-T+RANKF10|E-DONE": {
+    "coins": 5718.596666666666,
+    "bonus": 986.85,
+    "rank": 441.51166666666666,
+    "capHit": 0.04,
+    "rooms": 209.33166666666668,
+    "minutes": 3331.56463445507,
+    "dmb": 1986.6466666666668
+   },
+   "mp_regular|MODE-T+RANKF10|E-DONE": {
+    "coins": 16007.941666666668,
+    "bonus": 2393.02,
+    "rank": 1069.8716666666667,
+    "capHit": 0.10333333333333333,
+    "rooms": 585.3183333333334,
+    "minutes": 8077.734881154119,
+    "dmb": 5558.11
+   },
+   "mp_big|MODE-T+RANKF10|E-DONE": {
+    "coins": 1859.6016666666667,
+    "bonus": 441.23,
+    "rank": 221.17166666666665,
+    "capHit": 0,
+    "rooms": 51.983333333333334,
+    "minutes": 1086.9591940317334,
+    "dmb": 623.8
+   },
+   "mp_host|MODE-T+RANKF10|E-DONE": {
+    "coins": 4389.246666666667,
+    "bonus": 582.5633333333334,
+    "rank": 221,
+    "capHit": 0,
+    "rooms": 155.85833333333332,
+    "minutes": 2083.839360096474,
+    "dmb": 1870.3
+   },
+   "mp_guestjoin|MODE-T+RANKF10|E-DONE": {
+    "coins": 1569.0816666666667,
+    "bonus": 244.205,
+    "rank": 125.24666666666667,
+    "capHit": 0,
+    "rooms": 52.11333333333334,
+    "minutes": 871.79059108606,
+    "dmb": 625.36
+   }
+  }
+ },
+ "eligibility": {
+  "E-SEATS|cap20": {
+   "mp_party": {
+    "coins": 5483.056666666666,
+    "bonus": 952.4816666666667,
+    "rank": 254.39,
+    "capHit": 21.561666666666667,
+    "rooms": 208.59833333333333,
+    "minutes": 3320.1409511342736,
+    "dmb": 1981.56
+   },
+   "mp_regular": {
+    "coins": 15474.725,
+    "bonus": 2344.516666666667,
+    "rank": 629.4533333333334,
+    "capHit": 46,
+    "rooms": 583.0916666666667,
+    "minutes": 8044.7405991089345,
+    "dmb": 5538.79
+   },
+   "mp_big": {
+    "coins": 1839.155,
+    "bonus": 506.5566666666667,
+    "rank": 130.51333333333332,
+    "capHit": 6.38,
+    "rooms": 52.17333333333333,
+    "minutes": 1092.1282351977727,
+    "dmb": 626.08
+   },
+   "mp_host": {
+    "coins": 4424.4766666666665,
+    "bonus": 656.5233333333333,
+    "rank": 157.92666666666668,
+    "capHit": 0,
+    "rooms": 156.85666666666665,
+    "minutes": 2099.5559359878916,
+    "dmb": 1882.28
+   },
+   "mp_guestjoin": {
+    "coins": 1540.8866666666668,
+    "bonus": 250.80166666666668,
+    "rank": 88.55166666666666,
+    "capHit": 0,
+    "rooms": 52.215,
+    "minutes": 873.5164777909803,
+    "dmb": 626.58
+   }
+  },
+  "E-SEATS|cap40": {
+   "mp_party": {
+    "coins": 5590.323333333334,
+    "bonus": 1026.0866666666666,
+    "rank": 288.0516666666667,
+    "capHit": 0.6583333333333333,
+    "rooms": 208.59833333333333,
+    "minutes": 3320.1409511342736,
+    "dmb": 1981.56
+   },
+   "mp_regular": {
+    "coins": 15696.135,
+    "bonus": 2479.1383333333333,
+    "rank": 716.2416666666667,
+    "capHit": 1.5616666666666668,
+    "rooms": 583.0916666666667,
+    "minutes": 8044.7405991089345,
+    "dmb": 5538.79
+   },
+   "mp_big": {
+    "coins": 1855.3383333333334,
+    "bonus": 506.5566666666667,
+    "rank": 146.69666666666666,
+    "capHit": 0,
+    "rooms": 52.17333333333333,
+    "minutes": 1092.1282351977727,
+    "dmb": 626.08
+   },
+   "mp_host": {
+    "coins": 4424.4766666666665,
+    "bonus": 656.5233333333333,
+    "rank": 157.92666666666668,
+    "capHit": 0,
+    "rooms": 156.85666666666665,
+    "minutes": 2099.5559359878916,
+    "dmb": 1882.28
+   },
+   "mp_guestjoin": {
+    "coins": 1540.8866666666668,
+    "bonus": 250.80166666666668,
+    "rank": 88.55166666666666,
+    "capHit": 0,
+    "rooms": 52.215,
+    "minutes": 873.5164777909803,
+    "dmb": 626.58
+   }
+  },
+  "E-SEATS|cap60": {
+   "mp_party": {
+    "coins": 5593.081666666667,
+    "bonus": 1027.78,
+    "rank": 289.1166666666667,
+    "capHit": 0.011666666666666667,
+    "rooms": 208.59833333333333,
+    "minutes": 3320.1409511342736,
+    "dmb": 1981.56
+   },
+   "mp_regular": {
+    "coins": 15703.113333333333,
+    "bonus": 2482.9783333333335,
+    "rank": 719.38,
+    "capHit": 0.028333333333333332,
+    "rooms": 583.0916666666667,
+    "minutes": 8044.7405991089345,
+    "dmb": 5538.79
+   },
+   "mp_big": {
+    "coins": 1855.3383333333334,
+    "bonus": 506.5566666666667,
+    "rank": 146.69666666666666,
+    "capHit": 0,
+    "rooms": 52.17333333333333,
+    "minutes": 1092.1282351977727,
+    "dmb": 626.08
+   },
+   "mp_host": {
+    "coins": 4424.4766666666665,
+    "bonus": 656.5233333333333,
+    "rank": 157.92666666666668,
+    "capHit": 0,
+    "rooms": 156.85666666666665,
+    "minutes": 2099.5559359878916,
+    "dmb": 1882.28
+   },
+   "mp_guestjoin": {
+    "coins": 1540.8866666666668,
+    "bonus": 250.80166666666668,
+    "rank": 88.55166666666666,
+    "capHit": 0,
+    "rooms": 52.215,
+    "minutes": 873.5164777909803,
+    "dmb": 626.58
+   }
+  },
+  "E-SEATS|cap100": {
+   "mp_party": {
+    "coins": 5593.138333333333,
+    "bonus": 1027.815,
+    "rank": 289.1383333333333,
+    "capHit": 0,
+    "rooms": 208.59833333333333,
+    "minutes": 3320.1409511342736,
+    "dmb": 1981.56
+   },
+   "mp_regular": {
+    "coins": 15703.25,
+    "bonus": 2483.0516666666667,
+    "rank": 719.4433333333334,
+    "capHit": 0,
+    "rooms": 583.0916666666667,
+    "minutes": 8044.7405991089345,
+    "dmb": 5538.79
+   },
+   "mp_big": {
+    "coins": 1855.3383333333334,
+    "bonus": 506.5566666666667,
+    "rank": 146.69666666666666,
+    "capHit": 0,
+    "rooms": 52.17333333333333,
+    "minutes": 1092.1282351977727,
+    "dmb": 626.08
+   },
+   "mp_host": {
+    "coins": 4424.4766666666665,
+    "bonus": 656.5233333333333,
+    "rank": 157.92666666666668,
+    "capHit": 0,
+    "rooms": 156.85666666666665,
+    "minutes": 2099.5559359878916,
+    "dmb": 1882.28
+   },
+   "mp_guestjoin": {
+    "coins": 1540.8866666666668,
+    "bonus": 250.80166666666668,
+    "rank": 88.55166666666666,
+    "capHit": 0,
+    "rooms": 52.215,
+    "minutes": 873.5164777909803,
+    "dmb": 626.58
+   }
+  },
+  "E-DONE|cap20": {
+   "mp_party": {
+    "coins": 5455.263333333333,
+    "bonus": 924.2916666666666,
+    "rank": 240.73666666666668,
+    "capHit": 18.856666666666666,
+    "rooms": 209.33166666666668,
+    "minutes": 3331.56463445507,
+    "dmb": 1986.6466666666668
+   },
+   "mp_regular": {
+    "coins": 15378.021666666667,
+    "bonus": 2266.733333333333,
+    "rank": 566.2383333333333,
+    "capHit": 42.13,
+    "rooms": 585.3183333333334,
+    "minutes": 8077.734881154119,
+    "dmb": 5558.11
+   },
+   "mp_big": {
+    "coins": 1764.4883333333332,
+    "bonus": 441.23,
+    "rank": 126.05833333333334,
+    "capHit": 3.33,
+    "rooms": 51.983333333333334,
+    "minutes": 1086.9591940317334,
+    "dmb": 623.8
+   },
+   "mp_host": {
+    "coins": 4302.366666666667,
+    "bonus": 582.5633333333334,
+    "rank": 134.12,
+    "capHit": 0,
+    "rooms": 155.85833333333332,
+    "minutes": 2083.839360096474,
+    "dmb": 1870.3
+   },
+   "mp_guestjoin": {
+    "coins": 1520.3266666666666,
+    "bonus": 244.205,
+    "rank": 76.49166666666666,
+    "capHit": 0,
+    "rooms": 52.11333333333334,
+    "minutes": 871.79059108606,
+    "dmb": 625.36
+   }
+  },
+  "E-DONE|cap40": {
+   "mp_party": {
+    "coins": 5545.5,
+    "bonus": 985.7766666666666,
+    "rank": 269.48833333333334,
+    "capHit": 0.45,
+    "rooms": 209.33166666666668,
+    "minutes": 3331.56463445507,
+    "dmb": 1986.6466666666668
+   },
+   "mp_regular": {
+    "coins": 15576.388333333334,
+    "bonus": 2390.59,
+    "rank": 640.7483333333333,
+    "capHit": 1.0916666666666666,
+    "rooms": 585.3183333333334,
+    "minutes": 8077.734881154119,
+    "dmb": 5558.11
+   },
+   "mp_big": {
+    "coins": 1772.885,
+    "bonus": 441.23,
+    "rank": 134.455,
+    "capHit": 0,
+    "rooms": 51.983333333333334,
+    "minutes": 1086.9591940317334,
+    "dmb": 623.8
+   },
+   "mp_host": {
+    "coins": 4302.366666666667,
+    "bonus": 582.5633333333334,
+    "rank": 134.12,
+    "capHit": 0,
+    "rooms": 155.85833333333332,
+    "minutes": 2083.839360096474,
+    "dmb": 1870.3
+   },
+   "mp_guestjoin": {
+    "coins": 1520.3266666666666,
+    "bonus": 244.205,
+    "rank": 76.49166666666666,
+    "capHit": 0,
+    "rooms": 52.11333333333334,
+    "minutes": 871.79059108606,
+    "dmb": 625.36
+   }
+  },
+  "E-DONE|cap60": {
+   "mp_party": {
+    "coins": 5547.366666666667,
+    "bonus": 986.92,
+    "rank": 270.21166666666664,
+    "capHit": 0.0033333333333333335,
+    "rooms": 209.33166666666668,
+    "minutes": 3331.56463445507,
+    "dmb": 1986.6466666666668
+   },
+   "mp_regular": {
+    "coins": 15581.096666666666,
+    "bonus": 2393.181666666667,
+    "rank": 642.865,
+    "capHit": 0.005,
+    "rooms": 585.3183333333334,
+    "minutes": 8077.734881154119,
+    "dmb": 5558.11
+   },
+   "mp_big": {
+    "coins": 1772.885,
+    "bonus": 441.23,
+    "rank": 134.455,
+    "capHit": 0,
+    "rooms": 51.983333333333334,
+    "minutes": 1086.9591940317334,
+    "dmb": 623.8
+   },
+   "mp_host": {
+    "coins": 4302.366666666667,
+    "bonus": 582.5633333333334,
+    "rank": 134.12,
+    "capHit": 0,
+    "rooms": 155.85833333333332,
+    "minutes": 2083.839360096474,
+    "dmb": 1870.3
+   },
+   "mp_guestjoin": {
+    "coins": 1520.3266666666666,
+    "bonus": 244.205,
+    "rank": 76.49166666666666,
+    "capHit": 0,
+    "rooms": 52.11333333333334,
+    "minutes": 871.79059108606,
+    "dmb": 625.36
+   }
+  },
+  "E-DONE|cap100": {
+   "mp_party": {
+    "coins": 5547.385,
+    "bonus": 986.9333333333333,
+    "rank": 270.21666666666664,
+    "capHit": 0,
+    "rooms": 209.33166666666668,
+    "minutes": 3331.56463445507,
+    "dmb": 1986.6466666666668
+   },
+   "mp_regular": {
+    "coins": 15581.11,
+    "bonus": 2393.185,
+    "rank": 642.875,
+    "capHit": 0,
+    "rooms": 585.3183333333334,
+    "minutes": 8077.734881154119,
+    "dmb": 5558.11
+   },
+   "mp_big": {
+    "coins": 1772.885,
+    "bonus": 441.23,
+    "rank": 134.455,
+    "capHit": 0,
+    "rooms": 51.983333333333334,
+    "minutes": 1086.9591940317334,
+    "dmb": 623.8
+   },
+   "mp_host": {
+    "coins": 4302.366666666667,
+    "bonus": 582.5633333333334,
+    "rank": 134.12,
+    "capHit": 0,
+    "rooms": 155.85833333333332,
+    "minutes": 2083.839360096474,
+    "dmb": 1870.3
+   },
+   "mp_guestjoin": {
+    "coins": 1520.3266666666666,
+    "bonus": 244.205,
+    "rank": 76.49166666666666,
+    "capHit": 0,
+    "rooms": 52.11333333333334,
+    "minutes": 871.79059108606,
+    "dmb": 625.36
+   }
+  },
+  "E-FRESH|cap20": {
+   "mp_party": {
+    "coins": 5430.485,
+    "bonus": 907.645,
+    "rank": 236.62666666666667,
+    "capHit": 11.985,
+    "rooms": 209.16166666666666,
+    "minutes": 3326.1245961011864,
+    "dmb": 1984.76
+   },
+   "mp_regular": {
+    "coins": 15301.008333333333,
+    "bonus": 2214.8016666666667,
+    "rank": 557.3333333333334,
+    "capHit": 27.508333333333333,
+    "rooms": 584.4566666666667,
+    "minutes": 8062.962208663561,
+    "dmb": 5551.806666666666
+   },
+   "mp_big": {
+    "coins": 1764.4883333333332,
+    "bonus": 441.23,
+    "rank": 126.05833333333334,
+    "capHit": 3.33,
+    "rooms": 51.983333333333334,
+    "minutes": 1086.9591940317334,
+    "dmb": 623.8
+   },
+   "mp_host": {
+    "coins": 4302.366666666667,
+    "bonus": 582.5633333333334,
+    "rank": 134.12,
+    "capHit": 0,
+    "rooms": 155.85833333333332,
+    "minutes": 2083.839360096474,
+    "dmb": 1870.3
+   },
+   "mp_guestjoin": {
+    "coins": 1520.3266666666666,
+    "bonus": 244.205,
+    "rank": 76.49166666666666,
+    "capHit": 0,
+    "rooms": 52.11333333333334,
+    "minutes": 871.79059108606,
+    "dmb": 625.36
+   }
+  },
+  "E-FRESH|cap40": {
+   "mp_party": {
+    "coins": 5475.925,
+    "bonus": 933.9666666666667,
+    "rank": 255.745,
+    "capHit": 0,
+    "rooms": 209.16166666666666,
+    "minutes": 3326.1245961011864,
+    "dmb": 1984.76
+   },
+   "mp_regular": {
+    "coins": 15403.471666666666,
+    "bonus": 2266.2466666666664,
+    "rank": 608.3516666666667,
+    "capHit": 0,
+    "rooms": 584.4566666666667,
+    "minutes": 8062.962208663561,
+    "dmb": 5551.806666666666
+   },
+   "mp_big": {
+    "coins": 1772.885,
+    "bonus": 441.23,
+    "rank": 134.455,
+    "capHit": 0,
+    "rooms": 51.983333333333334,
+    "minutes": 1086.9591940317334,
+    "dmb": 623.8
+   },
+   "mp_host": {
+    "coins": 4302.366666666667,
+    "bonus": 582.5633333333334,
+    "rank": 134.12,
+    "capHit": 0,
+    "rooms": 155.85833333333332,
+    "minutes": 2083.839360096474,
+    "dmb": 1870.3
+   },
+   "mp_guestjoin": {
+    "coins": 1520.3266666666666,
+    "bonus": 244.205,
+    "rank": 76.49166666666666,
+    "capHit": 0,
+    "rooms": 52.11333333333334,
+    "minutes": 871.79059108606,
+    "dmb": 625.36
+   }
+  },
+  "E-FRESH|cap60": {
+   "mp_party": {
+    "coins": 5475.925,
+    "bonus": 933.9666666666667,
+    "rank": 255.745,
+    "capHit": 0,
+    "rooms": 209.16166666666666,
+    "minutes": 3326.1245961011864,
+    "dmb": 1984.76
+   },
+   "mp_regular": {
+    "coins": 15403.471666666666,
+    "bonus": 2266.2466666666664,
+    "rank": 608.3516666666667,
+    "capHit": 0,
+    "rooms": 584.4566666666667,
+    "minutes": 8062.962208663561,
+    "dmb": 5551.806666666666
+   },
+   "mp_big": {
+    "coins": 1772.885,
+    "bonus": 441.23,
+    "rank": 134.455,
+    "capHit": 0,
+    "rooms": 51.983333333333334,
+    "minutes": 1086.9591940317334,
+    "dmb": 623.8
+   },
+   "mp_host": {
+    "coins": 4302.366666666667,
+    "bonus": 582.5633333333334,
+    "rank": 134.12,
+    "capHit": 0,
+    "rooms": 155.85833333333332,
+    "minutes": 2083.839360096474,
+    "dmb": 1870.3
+   },
+   "mp_guestjoin": {
+    "coins": 1520.3266666666666,
+    "bonus": 244.205,
+    "rank": 76.49166666666666,
+    "capHit": 0,
+    "rooms": 52.11333333333334,
+    "minutes": 871.79059108606,
+    "dmb": 625.36
+   }
+  },
+  "E-FRESH|cap100": {
+   "mp_party": {
+    "coins": 5475.925,
+    "bonus": 933.9666666666667,
+    "rank": 255.745,
+    "capHit": 0,
+    "rooms": 209.16166666666666,
+    "minutes": 3326.1245961011864,
+    "dmb": 1984.76
+   },
+   "mp_regular": {
+    "coins": 15403.471666666666,
+    "bonus": 2266.2466666666664,
+    "rank": 608.3516666666667,
+    "capHit": 0,
+    "rooms": 584.4566666666667,
+    "minutes": 8062.962208663561,
+    "dmb": 5551.806666666666
+   },
+   "mp_big": {
+    "coins": 1772.885,
+    "bonus": 441.23,
+    "rank": 134.455,
+    "capHit": 0,
+    "rooms": 51.983333333333334,
+    "minutes": 1086.9591940317334,
+    "dmb": 623.8
+   },
+   "mp_host": {
+    "coins": 4302.366666666667,
+    "bonus": 582.5633333333334,
+    "rank": 134.12,
+    "capHit": 0,
+    "rooms": 155.85833333333332,
+    "minutes": 2083.839360096474,
+    "dmb": 1870.3
+   },
+   "mp_guestjoin": {
+    "coins": 1520.3266666666666,
+    "bonus": 244.205,
+    "rank": 76.49166666666666,
+    "capHit": 0,
+    "rooms": 52.11333333333334,
+    "minutes": 871.79059108606,
+    "dmb": 625.36
+   }
+  },
+  "E-GUEST|cap20": {
+   "mp_party": {
+    "coins": 5384.51,
+    "bonus": 885.9366666666666,
+    "rank": 216.83666666666667,
+    "capHit": 8.961666666666666,
+    "rooms": 208.915,
+    "minutes": 3328.8614413578853,
+    "dmb": 1983.23
+   },
+   "mp_regular": {
+    "coins": 15159.998333333333,
+    "bonus": 2141.2283333333335,
+    "rank": 491.9633333333333,
+    "capHit": 17.495,
+    "rooms": 584.3016666666666,
+    "minutes": 8047.7461377161,
+    "dmb": 5550.07
+   },
+   "mp_big": {
+    "coins": 1706.29,
+    "bonus": 380.25333333333333,
+    "rank": 120.09166666666667,
+    "capHit": 1.2,
+    "rooms": 52.37166666666667,
+    "minutes": 1086.836490086968,
+    "dmb": 628.46
+   },
+   "mp_host": {
+    "coins": 3889.6883333333335,
+    "bonus": 272.245,
+    "rank": 42.58833333333333,
+    "capHit": 0,
+    "rooms": 155.345,
+    "minutes": 2075.6670427336226,
+    "dmb": 1864.14
+   },
+   "mp_guestjoin": {
+    "coins": 1475.415,
+    "bonus": 218.835,
+    "rank": 48.778333333333336,
+    "capHit": 0,
+    "rooms": 52.443333333333335,
+    "minutes": 882.6124627803154,
+    "dmb": 629.32
+   }
+  },
+  "E-GUEST|cap40": {
+   "mp_party": {
+    "coins": 5411.653333333334,
+    "bonus": 900.95,
+    "rank": 228.96666666666667,
+    "capHit": 0,
+    "rooms": 208.915,
+    "minutes": 3328.8614413578853,
+    "dmb": 1983.23
+   },
+   "mp_regular": {
+    "coins": 15219,
+    "bonus": 2171.03,
+    "rank": 521.1633333333333,
+    "capHit": 0,
+    "rooms": 584.3016666666666,
+    "minutes": 8047.7461377161,
+    "dmb": 5550.07
+   },
+   "mp_big": {
+    "coins": 1709.3483333333334,
+    "bonus": 380.25333333333333,
+    "rank": 123.15,
+    "capHit": 0,
+    "rooms": 52.37166666666667,
+    "minutes": 1086.836490086968,
+    "dmb": 628.46
+   },
+   "mp_host": {
+    "coins": 3889.6883333333335,
+    "bonus": 272.245,
+    "rank": 42.58833333333333,
+    "capHit": 0,
+    "rooms": 155.345,
+    "minutes": 2075.6670427336226,
+    "dmb": 1864.14
+   },
+   "mp_guestjoin": {
+    "coins": 1475.415,
+    "bonus": 218.835,
+    "rank": 48.778333333333336,
+    "capHit": 0,
+    "rooms": 52.443333333333335,
+    "minutes": 882.6124627803154,
+    "dmb": 629.32
+   }
+  },
+  "E-GUEST|cap60": {
+   "mp_party": {
+    "coins": 5411.653333333334,
+    "bonus": 900.95,
+    "rank": 228.96666666666667,
+    "capHit": 0,
+    "rooms": 208.915,
+    "minutes": 3328.8614413578853,
+    "dmb": 1983.23
+   },
+   "mp_regular": {
+    "coins": 15219,
+    "bonus": 2171.03,
+    "rank": 521.1633333333333,
+    "capHit": 0,
+    "rooms": 584.3016666666666,
+    "minutes": 8047.7461377161,
+    "dmb": 5550.07
+   },
+   "mp_big": {
+    "coins": 1709.3483333333334,
+    "bonus": 380.25333333333333,
+    "rank": 123.15,
+    "capHit": 0,
+    "rooms": 52.37166666666667,
+    "minutes": 1086.836490086968,
+    "dmb": 628.46
+   },
+   "mp_host": {
+    "coins": 3889.6883333333335,
+    "bonus": 272.245,
+    "rank": 42.58833333333333,
+    "capHit": 0,
+    "rooms": 155.345,
+    "minutes": 2075.6670427336226,
+    "dmb": 1864.14
+   },
+   "mp_guestjoin": {
+    "coins": 1475.415,
+    "bonus": 218.835,
+    "rank": 48.778333333333336,
+    "capHit": 0,
+    "rooms": 52.443333333333335,
+    "minutes": 882.6124627803154,
+    "dmb": 629.32
+   }
+  },
+  "E-GUEST|cap100": {
+   "mp_party": {
+    "coins": 5411.653333333334,
+    "bonus": 900.95,
+    "rank": 228.96666666666667,
+    "capHit": 0,
+    "rooms": 208.915,
+    "minutes": 3328.8614413578853,
+    "dmb": 1983.23
+   },
+   "mp_regular": {
+    "coins": 15219,
+    "bonus": 2171.03,
+    "rank": 521.1633333333333,
+    "capHit": 0,
+    "rooms": 584.3016666666666,
+    "minutes": 8047.7461377161,
+    "dmb": 5550.07
+   },
+   "mp_big": {
+    "coins": 1709.3483333333334,
+    "bonus": 380.25333333333333,
+    "rank": 123.15,
+    "capHit": 0,
+    "rooms": 52.37166666666667,
+    "minutes": 1086.836490086968,
+    "dmb": 628.46
+   },
+   "mp_host": {
+    "coins": 3889.6883333333335,
+    "bonus": 272.245,
+    "rank": 42.58833333333333,
+    "capHit": 0,
+    "rooms": 155.345,
+    "minutes": 2075.6670427336226,
+    "dmb": 1864.14
+   },
+   "mp_guestjoin": {
+    "coins": 1475.415,
+    "bonus": 218.835,
+    "rank": 48.778333333333336,
+    "capHit": 0,
+    "rooms": 52.443333333333335,
+    "minutes": 882.6124627803154,
+    "dmb": 629.32
+   }
+  },
+  "E-MEMBER|cap20": {
+   "mp_party": {
+    "coins": 5384.51,
+    "bonus": 885.9366666666666,
+    "rank": 216.83666666666667,
+    "capHit": 8.961666666666666,
+    "rooms": 208.915,
+    "minutes": 3328.8614413578853,
+    "dmb": 1983.23
+   },
+   "mp_regular": {
+    "coins": 15159.998333333333,
+    "bonus": 2141.2283333333335,
+    "rank": 491.9633333333333,
+    "capHit": 17.495,
+    "rooms": 584.3016666666666,
+    "minutes": 8047.7461377161,
+    "dmb": 5550.07
+   },
+   "mp_big": {
+    "coins": 1674.995,
+    "bonus": 354.62666666666667,
+    "rank": 113.78166666666667,
+    "capHit": 0,
+    "rooms": 52.38,
+    "minutes": 1088.1768862984777,
+    "dmb": 628.56
+   },
+   "mp_host": {
+    "coins": 3606.9483333333333,
+    "bonus": 0,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 156.72,
+    "minutes": 2097.868895837188,
+    "dmb": 1880.64
+   },
+   "mp_guestjoin": {
+    "coins": 1422.19,
+    "bonus": 176.30666666666667,
+    "rank": 37.22,
+    "capHit": 0,
+    "rooms": 52.5,
+    "minutes": 882.9988325220727,
+    "dmb": 630
+   }
+  },
+  "E-MEMBER|cap40": {
+   "mp_party": {
+    "coins": 5411.653333333334,
+    "bonus": 900.95,
+    "rank": 228.96666666666667,
+    "capHit": 0,
+    "rooms": 208.915,
+    "minutes": 3328.8614413578853,
+    "dmb": 1983.23
+   },
+   "mp_regular": {
+    "coins": 15219,
+    "bonus": 2171.03,
+    "rank": 521.1633333333333,
+    "capHit": 0,
+    "rooms": 584.3016666666666,
+    "minutes": 8047.7461377161,
+    "dmb": 5550.07
+   },
+   "mp_big": {
+    "coins": 1674.995,
+    "bonus": 354.62666666666667,
+    "rank": 113.78166666666667,
+    "capHit": 0,
+    "rooms": 52.38,
+    "minutes": 1088.1768862984777,
+    "dmb": 628.56
+   },
+   "mp_host": {
+    "coins": 3606.9483333333333,
+    "bonus": 0,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 156.72,
+    "minutes": 2097.868895837188,
+    "dmb": 1880.64
+   },
+   "mp_guestjoin": {
+    "coins": 1422.19,
+    "bonus": 176.30666666666667,
+    "rank": 37.22,
+    "capHit": 0,
+    "rooms": 52.5,
+    "minutes": 882.9988325220727,
+    "dmb": 630
+   }
+  },
+  "E-MEMBER|cap60": {
+   "mp_party": {
+    "coins": 5411.653333333334,
+    "bonus": 900.95,
+    "rank": 228.96666666666667,
+    "capHit": 0,
+    "rooms": 208.915,
+    "minutes": 3328.8614413578853,
+    "dmb": 1983.23
+   },
+   "mp_regular": {
+    "coins": 15219,
+    "bonus": 2171.03,
+    "rank": 521.1633333333333,
+    "capHit": 0,
+    "rooms": 584.3016666666666,
+    "minutes": 8047.7461377161,
+    "dmb": 5550.07
+   },
+   "mp_big": {
+    "coins": 1674.995,
+    "bonus": 354.62666666666667,
+    "rank": 113.78166666666667,
+    "capHit": 0,
+    "rooms": 52.38,
+    "minutes": 1088.1768862984777,
+    "dmb": 628.56
+   },
+   "mp_host": {
+    "coins": 3606.9483333333333,
+    "bonus": 0,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 156.72,
+    "minutes": 2097.868895837188,
+    "dmb": 1880.64
+   },
+   "mp_guestjoin": {
+    "coins": 1422.19,
+    "bonus": 176.30666666666667,
+    "rank": 37.22,
+    "capHit": 0,
+    "rooms": 52.5,
+    "minutes": 882.9988325220727,
+    "dmb": 630
+   }
+  },
+  "E-MEMBER|cap100": {
+   "mp_party": {
+    "coins": 5411.653333333334,
+    "bonus": 900.95,
+    "rank": 228.96666666666667,
+    "capHit": 0,
+    "rooms": 208.915,
+    "minutes": 3328.8614413578853,
+    "dmb": 1983.23
+   },
+   "mp_regular": {
+    "coins": 15219,
+    "bonus": 2171.03,
+    "rank": 521.1633333333333,
+    "capHit": 0,
+    "rooms": 584.3016666666666,
+    "minutes": 8047.7461377161,
+    "dmb": 5550.07
+   },
+   "mp_big": {
+    "coins": 1674.995,
+    "bonus": 354.62666666666667,
+    "rank": 113.78166666666667,
+    "capHit": 0,
+    "rooms": 52.38,
+    "minutes": 1088.1768862984777,
+    "dmb": 628.56
+   },
+   "mp_host": {
+    "coins": 3606.9483333333333,
+    "bonus": 0,
+    "rank": 0,
+    "capHit": 0,
+    "rooms": 156.72,
+    "minutes": 2097.868895837188,
+    "dmb": 1880.64
+   },
+   "mp_guestjoin": {
+    "coins": 1422.19,
+    "bonus": 176.30666666666667,
+    "rank": 37.22,
+    "capHit": 0,
+    "rooms": 52.5,
+    "minutes": 882.9988325220727,
+    "dmb": 630
+   }
+  }
+ },
+ "attack": {
+  "E-SEATS|FLAT|cap30": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 96.2117958297975
+   },
+   "ring6": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 122.90618664091255
+   }
+  },
+  "E-SEATS|FLAT|cap60": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 96.2117958297975
+   },
+   "ring6": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 122.90618664091255
+   }
+  },
+  "E-SEATS|FLAT|cap100": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 96.2117958297975
+   },
+   "ring6": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 122.90618664091255
+   }
+  },
+  "E-SEATS|LIN24|cap30": {
+   "guestKeys19": {
+    "coinsPerDay": 142,
+    "bonusPerDay": 30,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 142.31328133157547
+   },
+   "guestKeys5": {
+    "coinsPerDay": 137,
+    "bonusPerDay": 25,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 175.39737051880226
+   },
+   "ring20": {
+    "coinsPerDay": 222,
+    "bonusPerDay": 30,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 111.24488892820335
+   },
+   "ring6": {
+    "coinsPerDay": 222,
+    "bonusPerDay": 30,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 142.1102783035551
+   }
+  },
+  "E-SEATS|LIN24|cap60": {
+   "guestKeys19": {
+    "coinsPerDay": 172,
+    "bonusPerDay": 60,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 172.37946752838718
+   },
+   "guestKeys5": {
+    "coinsPerDay": 137,
+    "bonusPerDay": 25,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 175.39737051880226
+   },
+   "ring20": {
+    "coinsPerDay": 252,
+    "bonusPerDay": 60,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 126.27798202660921
+   },
+   "ring6": {
+    "coinsPerDay": 242,
+    "bonusPerDay": 50,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 154.91300607865017
+   }
+  },
+  "E-SEATS|LIN24|cap100": {
+   "guestKeys19": {
+    "coinsPerDay": 212,
+    "bonusPerDay": 100,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 212.46771579080283
+   },
+   "guestKeys5": {
+    "coinsPerDay": 137,
+    "bonusPerDay": 25,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 175.39737051880226
+   },
+   "ring20": {
+    "coinsPerDay": 292,
+    "bonusPerDay": 100,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 146.32210615781702
+   },
+   "ring6": {
+    "coinsPerDay": 242,
+    "bonusPerDay": 50,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 154.91300607865017
+   }
+  },
+  "E-SEATS|STEP12|cap30": {
+   "guestKeys19": {
+    "coinsPerDay": 142,
+    "bonusPerDay": 30,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 142.31328133157547
+   },
+   "guestKeys5": {
+    "coinsPerDay": 142,
+    "bonusPerDay": 30,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 181.79873440634978
+   },
+   "ring20": {
+    "coinsPerDay": 222,
+    "bonusPerDay": 30,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 111.24488892820335
+   },
+   "ring6": {
+    "coinsPerDay": 222,
+    "bonusPerDay": 30,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 142.1102783035551
+   }
+  },
+  "E-SEATS|STEP12|cap60": {
+   "guestKeys19": {
+    "coinsPerDay": 172,
+    "bonusPerDay": 60,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 172.37946752838718
+   },
+   "guestKeys5": {
+    "coinsPerDay": 142,
+    "bonusPerDay": 30,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 181.79873440634978
+   },
+   "ring20": {
+    "coinsPerDay": 252,
+    "bonusPerDay": 60,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 126.27798202660921
+   },
+   "ring6": {
+    "coinsPerDay": 252,
+    "bonusPerDay": 60,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 161.3143699661977
+   }
+  },
+  "E-SEATS|STEP12|cap100": {
+   "guestKeys19": {
+    "coinsPerDay": 172,
+    "bonusPerDay": 60,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 172.37946752838718
+   },
+   "guestKeys5": {
+    "coinsPerDay": 142,
+    "bonusPerDay": 30,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 181.79873440634978
+   },
+   "ring20": {
+    "coinsPerDay": 292,
+    "bonusPerDay": 100,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 146.32210615781702
+   },
+   "ring6": {
+    "coinsPerDay": 252,
+    "bonusPerDay": 60,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 161.3143699661977
+   }
+  },
+  "E-SEATS|MODE-T|cap30": {
+   "guestKeys19": {
+    "coinsPerDay": 142,
+    "bonusPerDay": 30,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 142.31328133157547
+   },
+   "guestKeys5": {
+    "coinsPerDay": 137,
+    "bonusPerDay": 25,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 175.39737051880226
+   },
+   "ring20": {
+    "coinsPerDay": 222,
+    "bonusPerDay": 30,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 111.24488892820335
+   },
+   "ring6": {
+    "coinsPerDay": 222,
+    "bonusPerDay": 30,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 142.1102783035551
+   }
+  },
+  "E-SEATS|MODE-T|cap60": {
+   "guestKeys19": {
+    "coinsPerDay": 157,
+    "bonusPerDay": 45,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 157.34637442998135
+   },
+   "guestKeys5": {
+    "coinsPerDay": 137,
+    "bonusPerDay": 25,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 175.39737051880226
+   },
+   "ring20": {
+    "coinsPerDay": 252,
+    "bonusPerDay": 60,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 126.27798202660921
+   },
+   "ring6": {
+    "coinsPerDay": 242,
+    "bonusPerDay": 50,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 154.91300607865017
+   }
+  },
+  "E-SEATS|MODE-T|cap100": {
+   "guestKeys19": {
+    "coinsPerDay": 157,
+    "bonusPerDay": 45,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 157.34637442998135
+   },
+   "guestKeys5": {
+    "coinsPerDay": 137,
+    "bonusPerDay": 25,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 175.39737051880226
+   },
+   "ring20": {
+    "coinsPerDay": 282,
+    "bonusPerDay": 90,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 141.31107512501507
+   },
+   "ring6": {
+    "coinsPerDay": 242,
+    "bonusPerDay": 50,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 154.91300607865017
+   }
+  },
+  "E-SEATS|MODE-T+RANKF|cap30": {
+   "guestKeys19": {
+    "coinsPerDay": 142,
+    "bonusPerDay": 30,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 142.31328133157547
+   },
+   "guestKeys5": {
+    "coinsPerDay": 142,
+    "bonusPerDay": 30,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 181.79873440634978
+   },
+   "ring20": {
+    "coinsPerDay": 222,
+    "bonusPerDay": 30,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 111.24488892820335
+   },
+   "ring6": {
+    "coinsPerDay": 222,
+    "bonusPerDay": 30,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 142.1102783035551
+   }
+  },
+  "E-SEATS|MODE-T+RANKF|cap60": {
+   "guestKeys19": {
+    "coinsPerDay": 172,
+    "bonusPerDay": 60,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 172.37946752838718
+   },
+   "guestKeys5": {
+    "coinsPerDay": 147,
+    "bonusPerDay": 35,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 188.20009829389733
+   },
+   "ring20": {
+    "coinsPerDay": 252,
+    "bonusPerDay": 60,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 126.27798202660921
+   },
+   "ring6": {
+    "coinsPerDay": 252,
+    "bonusPerDay": 60,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 161.3143699661977
+   }
+  },
+  "E-SEATS|MODE-T+RANKF|cap100": {
+   "guestKeys19": {
+    "coinsPerDay": 172,
+    "bonusPerDay": 60,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 172.37946752838718
+   },
+   "guestKeys5": {
+    "coinsPerDay": 147,
+    "bonusPerDay": 35,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 188.20009829389733
+   },
+   "ring20": {
+    "coinsPerDay": 292,
+    "bonusPerDay": 100,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 146.32210615781702
+   },
+   "ring6": {
+    "coinsPerDay": 262,
+    "bonusPerDay": 70,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 167.71573385374523
+   }
+  },
+  "E-DONE|FLAT|cap30": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 96.2117958297975
+   },
+   "ring6": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 122.90618664091255
+   }
+  },
+  "E-DONE|FLAT|cap60": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 96.2117958297975
+   },
+   "ring6": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 122.90618664091255
+   }
+  },
+  "E-DONE|FLAT|cap100": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 96.2117958297975
+   },
+   "ring6": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 122.90618664091255
+   }
+  },
+  "E-DONE|LIN24|cap30": {
+   "guestKeys19": {
+    "coinsPerDay": 142,
+    "bonusPerDay": 30,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 142.31328133157547
+   },
+   "guestKeys5": {
+    "coinsPerDay": 137,
+    "bonusPerDay": 25,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 175.39737051880226
+   },
+   "ring20": {
+    "coinsPerDay": 222,
+    "bonusPerDay": 30,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 111.24488892820335
+   },
+   "ring6": {
+    "coinsPerDay": 222,
+    "bonusPerDay": 30,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 142.1102783035551
+   }
+  },
+  "E-DONE|LIN24|cap60": {
+   "guestKeys19": {
+    "coinsPerDay": 172,
+    "bonusPerDay": 60,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 172.37946752838718
+   },
+   "guestKeys5": {
+    "coinsPerDay": 137,
+    "bonusPerDay": 25,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 175.39737051880226
+   },
+   "ring20": {
+    "coinsPerDay": 252,
+    "bonusPerDay": 60,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 126.27798202660921
+   },
+   "ring6": {
+    "coinsPerDay": 242,
+    "bonusPerDay": 50,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 154.91300607865017
+   }
+  },
+  "E-DONE|LIN24|cap100": {
+   "guestKeys19": {
+    "coinsPerDay": 212,
+    "bonusPerDay": 100,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 212.46771579080283
+   },
+   "guestKeys5": {
+    "coinsPerDay": 137,
+    "bonusPerDay": 25,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 175.39737051880226
+   },
+   "ring20": {
+    "coinsPerDay": 292,
+    "bonusPerDay": 100,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 146.32210615781702
+   },
+   "ring6": {
+    "coinsPerDay": 242,
+    "bonusPerDay": 50,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 154.91300607865017
+   }
+  },
+  "E-DONE|STEP12|cap30": {
+   "guestKeys19": {
+    "coinsPerDay": 142,
+    "bonusPerDay": 30,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 142.31328133157547
+   },
+   "guestKeys5": {
+    "coinsPerDay": 142,
+    "bonusPerDay": 30,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 181.79873440634978
+   },
+   "ring20": {
+    "coinsPerDay": 222,
+    "bonusPerDay": 30,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 111.24488892820335
+   },
+   "ring6": {
+    "coinsPerDay": 222,
+    "bonusPerDay": 30,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 142.1102783035551
+   }
+  },
+  "E-DONE|STEP12|cap60": {
+   "guestKeys19": {
+    "coinsPerDay": 172,
+    "bonusPerDay": 60,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 172.37946752838718
+   },
+   "guestKeys5": {
+    "coinsPerDay": 142,
+    "bonusPerDay": 30,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 181.79873440634978
+   },
+   "ring20": {
+    "coinsPerDay": 252,
+    "bonusPerDay": 60,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 126.27798202660921
+   },
+   "ring6": {
+    "coinsPerDay": 252,
+    "bonusPerDay": 60,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 161.3143699661977
+   }
+  },
+  "E-DONE|STEP12|cap100": {
+   "guestKeys19": {
+    "coinsPerDay": 172,
+    "bonusPerDay": 60,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 172.37946752838718
+   },
+   "guestKeys5": {
+    "coinsPerDay": 142,
+    "bonusPerDay": 30,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 181.79873440634978
+   },
+   "ring20": {
+    "coinsPerDay": 292,
+    "bonusPerDay": 100,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 146.32210615781702
+   },
+   "ring6": {
+    "coinsPerDay": 252,
+    "bonusPerDay": 60,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 161.3143699661977
+   }
+  },
+  "E-DONE|MODE-T|cap30": {
+   "guestKeys19": {
+    "coinsPerDay": 142,
+    "bonusPerDay": 30,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 142.31328133157547
+   },
+   "guestKeys5": {
+    "coinsPerDay": 137,
+    "bonusPerDay": 25,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 175.39737051880226
+   },
+   "ring20": {
+    "coinsPerDay": 222,
+    "bonusPerDay": 30,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 111.24488892820335
+   },
+   "ring6": {
+    "coinsPerDay": 222,
+    "bonusPerDay": 30,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 142.1102783035551
+   }
+  },
+  "E-DONE|MODE-T|cap60": {
+   "guestKeys19": {
+    "coinsPerDay": 157,
+    "bonusPerDay": 45,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 157.34637442998135
+   },
+   "guestKeys5": {
+    "coinsPerDay": 137,
+    "bonusPerDay": 25,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 175.39737051880226
+   },
+   "ring20": {
+    "coinsPerDay": 252,
+    "bonusPerDay": 60,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 126.27798202660921
+   },
+   "ring6": {
+    "coinsPerDay": 242,
+    "bonusPerDay": 50,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 154.91300607865017
+   }
+  },
+  "E-DONE|MODE-T|cap100": {
+   "guestKeys19": {
+    "coinsPerDay": 157,
+    "bonusPerDay": 45,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 157.34637442998135
+   },
+   "guestKeys5": {
+    "coinsPerDay": 137,
+    "bonusPerDay": 25,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 175.39737051880226
+   },
+   "ring20": {
+    "coinsPerDay": 282,
+    "bonusPerDay": 90,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 141.31107512501507
+   },
+   "ring6": {
+    "coinsPerDay": 242,
+    "bonusPerDay": 50,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 154.91300607865017
+   }
+  },
+  "E-DONE|MODE-T+RANKF|cap30": {
+   "guestKeys19": {
+    "coinsPerDay": 142,
+    "bonusPerDay": 30,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 142.31328133157547
+   },
+   "guestKeys5": {
+    "coinsPerDay": 142,
+    "bonusPerDay": 30,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 181.79873440634978
+   },
+   "ring20": {
+    "coinsPerDay": 222,
+    "bonusPerDay": 30,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 111.24488892820335
+   },
+   "ring6": {
+    "coinsPerDay": 222,
+    "bonusPerDay": 30,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 142.1102783035551
+   }
+  },
+  "E-DONE|MODE-T+RANKF|cap60": {
+   "guestKeys19": {
+    "coinsPerDay": 172,
+    "bonusPerDay": 60,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 172.37946752838718
+   },
+   "guestKeys5": {
+    "coinsPerDay": 147,
+    "bonusPerDay": 35,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 188.20009829389733
+   },
+   "ring20": {
+    "coinsPerDay": 252,
+    "bonusPerDay": 60,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 126.27798202660921
+   },
+   "ring6": {
+    "coinsPerDay": 252,
+    "bonusPerDay": 60,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 161.3143699661977
+   }
+  },
+  "E-DONE|MODE-T+RANKF|cap100": {
+   "guestKeys19": {
+    "coinsPerDay": 172,
+    "bonusPerDay": 60,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 172.37946752838718
+   },
+   "guestKeys5": {
+    "coinsPerDay": 147,
+    "bonusPerDay": 35,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 188.20009829389733
+   },
+   "ring20": {
+    "coinsPerDay": 292,
+    "bonusPerDay": 100,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 146.32210615781702
+   },
+   "ring6": {
+    "coinsPerDay": 262,
+    "bonusPerDay": 70,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 167.71573385374523
+   }
+  },
+  "E-FRESH|FLAT|cap30": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 96.2117958297975
+   },
+   "ring6": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 122.90618664091255
+   }
+  },
+  "E-FRESH|FLAT|cap60": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 96.2117958297975
+   },
+   "ring6": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 122.90618664091255
+   }
+  },
+  "E-FRESH|FLAT|cap100": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 96.2117958297975
+   },
+   "ring6": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 122.90618664091255
+   }
+  },
+  "E-FRESH|LIN24|cap30": {
+   "guestKeys19": {
+    "coinsPerDay": 142,
+    "bonusPerDay": 30,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 142.31328133157547
+   },
+   "guestKeys5": {
+    "coinsPerDay": 137,
+    "bonusPerDay": 25,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 175.39737051880226
+   },
+   "ring20": {
+    "coinsPerDay": 222,
+    "bonusPerDay": 30,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 111.24488892820335
+   },
+   "ring6": {
+    "coinsPerDay": 207,
+    "bonusPerDay": 15,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 132.50823247223386
+   }
+  },
+  "E-FRESH|LIN24|cap60": {
+   "guestKeys19": {
+    "coinsPerDay": 172,
+    "bonusPerDay": 60,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 172.37946752838718
+   },
+   "guestKeys5": {
+    "coinsPerDay": 137,
+    "bonusPerDay": 25,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 175.39737051880226
+   },
+   "ring20": {
+    "coinsPerDay": 252,
+    "bonusPerDay": 60,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 126.27798202660921
+   },
+   "ring6": {
+    "coinsPerDay": 207,
+    "bonusPerDay": 15,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 132.50823247223386
+   }
+  },
+  "E-FRESH|LIN24|cap100": {
+   "guestKeys19": {
+    "coinsPerDay": 212,
+    "bonusPerDay": 100,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 212.46771579080283
+   },
+   "guestKeys5": {
+    "coinsPerDay": 137,
+    "bonusPerDay": 25,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 175.39737051880226
+   },
+   "ring20": {
+    "coinsPerDay": 264,
+    "bonusPerDay": 72,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 132.29121926597156
+   },
+   "ring6": {
+    "coinsPerDay": 207,
+    "bonusPerDay": 15,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 132.50823247223386
+   }
+  },
+  "E-FRESH|STEP12|cap30": {
+   "guestKeys19": {
+    "coinsPerDay": 142,
+    "bonusPerDay": 30,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 142.31328133157547
+   },
+   "guestKeys5": {
+    "coinsPerDay": 142,
+    "bonusPerDay": 30,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 181.79873440634978
+   },
+   "ring20": {
+    "coinsPerDay": 222,
+    "bonusPerDay": 30,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 111.24488892820335
+   },
+   "ring6": {
+    "coinsPerDay": 210,
+    "bonusPerDay": 18,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 134.4286416384981
+   }
+  },
+  "E-FRESH|STEP12|cap60": {
+   "guestKeys19": {
+    "coinsPerDay": 172,
+    "bonusPerDay": 60,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 172.37946752838718
+   },
+   "guestKeys5": {
+    "coinsPerDay": 142,
+    "bonusPerDay": 30,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 181.79873440634978
+   },
+   "ring20": {
+    "coinsPerDay": 228,
+    "bonusPerDay": 36,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 114.25150754788451
+   },
+   "ring6": {
+    "coinsPerDay": 210,
+    "bonusPerDay": 18,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 134.4286416384981
+   }
+  },
+  "E-FRESH|STEP12|cap100": {
+   "guestKeys19": {
+    "coinsPerDay": 172,
+    "bonusPerDay": 60,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 172.37946752838718
+   },
+   "guestKeys5": {
+    "coinsPerDay": 142,
+    "bonusPerDay": 30,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 181.79873440634978
+   },
+   "ring20": {
+    "coinsPerDay": 228,
+    "bonusPerDay": 36,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 114.25150754788451
+   },
+   "ring6": {
+    "coinsPerDay": 210,
+    "bonusPerDay": 18,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 134.4286416384981
+   }
+  },
+  "E-FRESH|MODE-T|cap30": {
+   "guestKeys19": {
+    "coinsPerDay": 142,
+    "bonusPerDay": 30,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 142.31328133157547
+   },
+   "guestKeys5": {
+    "coinsPerDay": 137,
+    "bonusPerDay": 25,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 175.39737051880226
+   },
+   "ring20": {
+    "coinsPerDay": 219,
+    "bonusPerDay": 27,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 109.74157961836276
+   },
+   "ring6": {
+    "coinsPerDay": 207,
+    "bonusPerDay": 15,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 132.50823247223386
+   }
+  },
+  "E-FRESH|MODE-T|cap60": {
+   "guestKeys19": {
+    "coinsPerDay": 157,
+    "bonusPerDay": 45,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 157.34637442998135
+   },
+   "guestKeys5": {
+    "coinsPerDay": 137,
+    "bonusPerDay": 25,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 175.39737051880226
+   },
+   "ring20": {
+    "coinsPerDay": 219,
+    "bonusPerDay": 27,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 109.74157961836276
+   },
+   "ring6": {
+    "coinsPerDay": 207,
+    "bonusPerDay": 15,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 132.50823247223386
+   }
+  },
+  "E-FRESH|MODE-T|cap100": {
+   "guestKeys19": {
+    "coinsPerDay": 157,
+    "bonusPerDay": 45,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 157.34637442998135
+   },
+   "guestKeys5": {
+    "coinsPerDay": 137,
+    "bonusPerDay": 25,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 175.39737051880226
+   },
+   "ring20": {
+    "coinsPerDay": 219,
+    "bonusPerDay": 27,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 109.74157961836276
+   },
+   "ring6": {
+    "coinsPerDay": 207,
+    "bonusPerDay": 15,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 132.50823247223386
+   }
+  },
+  "E-FRESH|MODE-T+RANKF|cap30": {
+   "guestKeys19": {
+    "coinsPerDay": 142,
+    "bonusPerDay": 30,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 142.31328133157547
+   },
+   "guestKeys5": {
+    "coinsPerDay": 142,
+    "bonusPerDay": 30,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 181.79873440634978
+   },
+   "ring20": {
+    "coinsPerDay": 222,
+    "bonusPerDay": 30,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 111.24488892820335
+   },
+   "ring6": {
+    "coinsPerDay": 213,
+    "bonusPerDay": 21,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 136.34905080476236
+   }
+  },
+  "E-FRESH|MODE-T+RANKF|cap60": {
+   "guestKeys19": {
+    "coinsPerDay": 172,
+    "bonusPerDay": 60,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 172.37946752838718
+   },
+   "guestKeys5": {
+    "coinsPerDay": 147,
+    "bonusPerDay": 35,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 188.20009829389733
+   },
+   "ring20": {
+    "coinsPerDay": 228,
+    "bonusPerDay": 36,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 114.25150754788451
+   },
+   "ring6": {
+    "coinsPerDay": 213,
+    "bonusPerDay": 21,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 136.34905080476236
+   }
+  },
+  "E-FRESH|MODE-T+RANKF|cap100": {
+   "guestKeys19": {
+    "coinsPerDay": 172,
+    "bonusPerDay": 60,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 172.37946752838718
+   },
+   "guestKeys5": {
+    "coinsPerDay": 147,
+    "bonusPerDay": 35,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 188.20009829389733
+   },
+   "ring20": {
+    "coinsPerDay": 228,
+    "bonusPerDay": 36,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 114.25150754788451
+   },
+   "ring6": {
+    "coinsPerDay": 213,
+    "bonusPerDay": 21,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 136.34905080476236
+   }
+  },
+  "E-GUEST|FLAT|cap30": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 96.2117958297975
+   },
+   "ring6": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 122.90618664091255
+   }
+  },
+  "E-GUEST|FLAT|cap60": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 96.2117958297975
+   },
+   "ring6": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 122.90618664091255
+   }
+  },
+  "E-GUEST|FLAT|cap100": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 96.2117958297975
+   },
+   "ring6": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 122.90618664091255
+   }
+  },
+  "E-GUEST|LIN24|cap30": {
+   "guestKeys19": {
+    "coinsPerDay": 117,
+    "bonusPerDay": 5,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 117.2581261675657
+   },
+   "guestKeys5": {
+    "coinsPerDay": 117,
+    "bonusPerDay": 5,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 149.79191496861213
+   },
+   "ring20": {
+    "coinsPerDay": 222,
+    "bonusPerDay": 30,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 111.24488892820335
+   },
+   "ring6": {
+    "coinsPerDay": 207,
+    "bonusPerDay": 15,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 132.50823247223386
+   }
+  },
+  "E-GUEST|LIN24|cap60": {
+   "guestKeys19": {
+    "coinsPerDay": 117,
+    "bonusPerDay": 5,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 117.2581261675657
+   },
+   "guestKeys5": {
+    "coinsPerDay": 117,
+    "bonusPerDay": 5,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 149.79191496861213
+   },
+   "ring20": {
+    "coinsPerDay": 252,
+    "bonusPerDay": 60,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 126.27798202660921
+   },
+   "ring6": {
+    "coinsPerDay": 207,
+    "bonusPerDay": 15,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 132.50823247223386
+   }
+  },
+  "E-GUEST|LIN24|cap100": {
+   "guestKeys19": {
+    "coinsPerDay": 117,
+    "bonusPerDay": 5,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 117.2581261675657
+   },
+   "guestKeys5": {
+    "coinsPerDay": 117,
+    "bonusPerDay": 5,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 149.79191496861213
+   },
+   "ring20": {
+    "coinsPerDay": 264,
+    "bonusPerDay": 72,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 132.29121926597156
+   },
+   "ring6": {
+    "coinsPerDay": 207,
+    "bonusPerDay": 15,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 132.50823247223386
+   }
+  },
+  "E-GUEST|STEP12|cap30": {
+   "guestKeys19": {
+    "coinsPerDay": 127,
+    "bonusPerDay": 15,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 127.28018823316961
+   },
+   "guestKeys5": {
+    "coinsPerDay": 127,
+    "bonusPerDay": 15,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 162.5946427437072
+   },
+   "ring20": {
+    "coinsPerDay": 222,
+    "bonusPerDay": 30,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 111.24488892820335
+   },
+   "ring6": {
+    "coinsPerDay": 210,
+    "bonusPerDay": 18,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 134.4286416384981
+   }
+  },
+  "E-GUEST|STEP12|cap60": {
+   "guestKeys19": {
+    "coinsPerDay": 127,
+    "bonusPerDay": 15,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 127.28018823316961
+   },
+   "guestKeys5": {
+    "coinsPerDay": 127,
+    "bonusPerDay": 15,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 162.5946427437072
+   },
+   "ring20": {
+    "coinsPerDay": 228,
+    "bonusPerDay": 36,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 114.25150754788451
+   },
+   "ring6": {
+    "coinsPerDay": 210,
+    "bonusPerDay": 18,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 134.4286416384981
+   }
+  },
+  "E-GUEST|STEP12|cap100": {
+   "guestKeys19": {
+    "coinsPerDay": 127,
+    "bonusPerDay": 15,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 127.28018823316961
+   },
+   "guestKeys5": {
+    "coinsPerDay": 127,
+    "bonusPerDay": 15,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 162.5946427437072
+   },
+   "ring20": {
+    "coinsPerDay": 228,
+    "bonusPerDay": 36,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 114.25150754788451
+   },
+   "ring6": {
+    "coinsPerDay": 210,
+    "bonusPerDay": 18,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 134.4286416384981
+   }
+  },
+  "E-GUEST|MODE-T|cap30": {
+   "guestKeys19": {
+    "coinsPerDay": 127,
+    "bonusPerDay": 15,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 127.28018823316961
+   },
+   "guestKeys5": {
+    "coinsPerDay": 127,
+    "bonusPerDay": 15,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 162.5946427437072
+   },
+   "ring20": {
+    "coinsPerDay": 219,
+    "bonusPerDay": 27,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 109.74157961836276
+   },
+   "ring6": {
+    "coinsPerDay": 207,
+    "bonusPerDay": 15,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 132.50823247223386
+   }
+  },
+  "E-GUEST|MODE-T|cap60": {
+   "guestKeys19": {
+    "coinsPerDay": 127,
+    "bonusPerDay": 15,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 127.28018823316961
+   },
+   "guestKeys5": {
+    "coinsPerDay": 127,
+    "bonusPerDay": 15,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 162.5946427437072
+   },
+   "ring20": {
+    "coinsPerDay": 219,
+    "bonusPerDay": 27,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 109.74157961836276
+   },
+   "ring6": {
+    "coinsPerDay": 207,
+    "bonusPerDay": 15,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 132.50823247223386
+   }
+  },
+  "E-GUEST|MODE-T|cap100": {
+   "guestKeys19": {
+    "coinsPerDay": 127,
+    "bonusPerDay": 15,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 127.28018823316961
+   },
+   "guestKeys5": {
+    "coinsPerDay": 127,
+    "bonusPerDay": 15,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 162.5946427437072
+   },
+   "ring20": {
+    "coinsPerDay": 219,
+    "bonusPerDay": 27,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 109.74157961836276
+   },
+   "ring6": {
+    "coinsPerDay": 207,
+    "bonusPerDay": 15,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 132.50823247223386
+   }
+  },
+  "E-GUEST|MODE-T+RANKF|cap30": {
+   "guestKeys19": {
+    "coinsPerDay": 127,
+    "bonusPerDay": 15,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 127.28018823316961
+   },
+   "guestKeys5": {
+    "coinsPerDay": 127,
+    "bonusPerDay": 15,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 162.5946427437072
+   },
+   "ring20": {
+    "coinsPerDay": 222,
+    "bonusPerDay": 30,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 111.24488892820335
+   },
+   "ring6": {
+    "coinsPerDay": 213,
+    "bonusPerDay": 21,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 136.34905080476236
+   }
+  },
+  "E-GUEST|MODE-T+RANKF|cap60": {
+   "guestKeys19": {
+    "coinsPerDay": 127,
+    "bonusPerDay": 15,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 127.28018823316961
+   },
+   "guestKeys5": {
+    "coinsPerDay": 127,
+    "bonusPerDay": 15,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 162.5946427437072
+   },
+   "ring20": {
+    "coinsPerDay": 228,
+    "bonusPerDay": 36,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 114.25150754788451
+   },
+   "ring6": {
+    "coinsPerDay": 213,
+    "bonusPerDay": 21,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 136.34905080476236
+   }
+  },
+  "E-GUEST|MODE-T+RANKF|cap100": {
+   "guestKeys19": {
+    "coinsPerDay": 127,
+    "bonusPerDay": 15,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 127.28018823316961
+   },
+   "guestKeys5": {
+    "coinsPerDay": 127,
+    "bonusPerDay": 15,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 162.5946427437072
+   },
+   "ring20": {
+    "coinsPerDay": 228,
+    "bonusPerDay": 36,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 114.25150754788451
+   },
+   "ring6": {
+    "coinsPerDay": 213,
+    "bonusPerDay": 21,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 136.34905080476236
+   }
+  },
+  "E-MEMBER|FLAT|cap30": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 96.2117958297975
+   },
+   "ring6": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 122.90618664091255
+   }
+  },
+  "E-MEMBER|FLAT|cap60": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 96.2117958297975
+   },
+   "ring6": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 122.90618664091255
+   }
+  },
+  "E-MEMBER|FLAT|cap100": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 96.2117958297975
+   },
+   "ring6": {
+    "coinsPerDay": 192,
+    "bonusPerDay": 0,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 122.90618664091255
+   }
+  },
+  "E-MEMBER|LIN24|cap30": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 222,
+    "bonusPerDay": 30,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 111.24488892820335
+   },
+   "ring6": {
+    "coinsPerDay": 207,
+    "bonusPerDay": 15,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 132.50823247223386
+   }
+  },
+  "E-MEMBER|LIN24|cap60": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 252,
+    "bonusPerDay": 60,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 126.27798202660921
+   },
+   "ring6": {
+    "coinsPerDay": 207,
+    "bonusPerDay": 15,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 132.50823247223386
+   }
+  },
+  "E-MEMBER|LIN24|cap100": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 264,
+    "bonusPerDay": 72,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 132.29121926597156
+   },
+   "ring6": {
+    "coinsPerDay": 207,
+    "bonusPerDay": 15,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 132.50823247223386
+   }
+  },
+  "E-MEMBER|STEP12|cap30": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 222,
+    "bonusPerDay": 30,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 111.24488892820335
+   },
+   "ring6": {
+    "coinsPerDay": 210,
+    "bonusPerDay": 18,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 134.4286416384981
+   }
+  },
+  "E-MEMBER|STEP12|cap60": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 228,
+    "bonusPerDay": 36,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 114.25150754788451
+   },
+   "ring6": {
+    "coinsPerDay": 210,
+    "bonusPerDay": 18,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 134.4286416384981
+   }
+  },
+  "E-MEMBER|STEP12|cap100": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 228,
+    "bonusPerDay": 36,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 114.25150754788451
+   },
+   "ring6": {
+    "coinsPerDay": 210,
+    "bonusPerDay": 18,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 134.4286416384981
+   }
+  },
+  "E-MEMBER|MODE-T|cap30": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 219,
+    "bonusPerDay": 27,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 109.74157961836276
+   },
+   "ring6": {
+    "coinsPerDay": 207,
+    "bonusPerDay": 15,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 132.50823247223386
+   }
+  },
+  "E-MEMBER|MODE-T|cap60": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 219,
+    "bonusPerDay": 27,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 109.74157961836276
+   },
+   "ring6": {
+    "coinsPerDay": 207,
+    "bonusPerDay": 15,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 132.50823247223386
+   }
+  },
+  "E-MEMBER|MODE-T|cap100": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 219,
+    "bonusPerDay": 27,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 109.74157961836276
+   },
+   "ring6": {
+    "coinsPerDay": 207,
+    "bonusPerDay": 15,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 132.50823247223386
+   }
+  },
+  "E-MEMBER|MODE-T+RANKF|cap30": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 222,
+    "bonusPerDay": 30,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 111.24488892820335
+   },
+   "ring6": {
+    "coinsPerDay": 213,
+    "bonusPerDay": 21,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 136.34905080476236
+   }
+  },
+  "E-MEMBER|MODE-T+RANKF|cap60": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 228,
+    "bonusPerDay": 36,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 114.25150754788451
+   },
+   "ring6": {
+    "coinsPerDay": 213,
+    "bonusPerDay": 21,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 136.34905080476236
+   }
+  },
+  "E-MEMBER|MODE-T+RANKF|cap100": {
+   "guestKeys19": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 112.24709513476375
+   },
+   "guestKeys5": {
+    "coinsPerDay": 112,
+    "bonusPerDay": 0,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 143.39055108106461
+   },
+   "ring20": {
+    "coinsPerDay": 228,
+    "bonusPerDay": 36,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 114.25150754788451
+   },
+   "ring6": {
+    "coinsPerDay": 213,
+    "bonusPerDay": 21,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 136.34905080476236
+   }
+  }
+ },
+ "recommended": {
+  "policy": "MODE-T+RANKF | E-GUEST | cap40 | perMatch24",
+  "personas": {
+   "mp_party": {
+    "coins": 5411.653333333334,
+    "bonus": 900.95,
+    "rank": 228.96666666666667,
+    "capHit": 0,
+    "rooms": 208.915,
+    "minutes": 3328.8614413578853,
+    "dmb": 1983.23,
+    "flat": {
+     "coins": 4290.235,
+     "bonus": 0,
+     "rank": 0,
+     "capHit": 0,
+     "rooms": 209.33166666666668,
+     "minutes": 3331.56463445507,
+     "dmb": 1986.6466666666668
+    },
+    "coinsPerHour": 97.54061733117706
+   },
+   "mp_regular": {
+    "coins": 15219,
+    "bonus": 2171.03,
+    "rank": 521.1633333333333,
+    "capHit": 0,
+    "rooms": 584.3016666666666,
+    "minutes": 8047.7461377161,
+    "dmb": 5550.07,
+    "flat": {
+     "coins": 12545.05,
+     "bonus": 0,
+     "rank": 0,
+     "capHit": 0,
+     "rooms": 585.3183333333334,
+     "minutes": 8077.734881154119,
+     "dmb": 5558.11
+    },
+    "coinsPerHour": 113.46530871799385
+   },
+   "mp_big": {
+    "coins": 1709.3483333333334,
+    "bonus": 380.25333333333333,
+    "rank": 123.15,
+    "capHit": 0,
+    "rooms": 52.37166666666667,
+    "minutes": 1086.836490086968,
+    "dmb": 628.46,
+    "flat": {
+     "coins": 1197.2,
+     "bonus": 0,
+     "rank": 0,
+     "capHit": 0,
+     "rooms": 51.983333333333334,
+     "minutes": 1086.9591940317334,
+     "dmb": 623.8
+    },
+    "coinsPerHour": 94.36644880389794
+   },
+   "mp_host": {
+    "coins": 3889.6883333333335,
+    "bonus": 272.245,
+    "rank": 42.58833333333333,
+    "capHit": 0,
+    "rooms": 155.345,
+    "minutes": 2075.6670427336226,
+    "dmb": 1864.14,
+    "flat": {
+     "coins": 3585.6833333333334,
+     "bonus": 0,
+     "rank": 0,
+     "capHit": 0,
+     "rooms": 155.85833333333332,
+     "minutes": 2083.839360096474,
+     "dmb": 1870.3
+    },
+    "coinsPerHour": 112.43677102115583
+   },
+   "mp_guestjoin": {
+    "coins": 1475.415,
+    "bonus": 218.835,
+    "rank": 48.778333333333336,
+    "capHit": 0,
+    "rooms": 52.443333333333335,
+    "minutes": 882.6124627803154,
+    "dmb": 629.32,
+    "flat": {
+     "coins": 1199.63,
+     "bonus": 0,
+     "rank": 0,
+     "capHit": 0,
+     "rooms": 52.11333333333334,
+     "minutes": 871.79059108606,
+     "dmb": 625.36
+    },
+    "coinsPerHour": 100.29871969078924
+   }
+  },
+  "extraCoinsPerMultiUserYear": 1121.5406666666672,
+  "issuancePct": {
+   "share3": 0.09,
+   "share10": 0.3,
+   "share25": 0.75
+  },
+  "attack": {
+   "guestKeys19": {
+    "coinsPerDay": 127,
+    "bonusPerDay": 15,
+    "rooms": 5,
+    "minutes": 59.8679190043357,
+    "perHour": 127.28018823316961
+   },
+   "guestKeys5": {
+    "coinsPerDay": 127,
+    "bonusPerDay": 15,
+    "rooms": 5,
+    "minutes": 46.86501271761558,
+    "perHour": 162.5946427437072
+   },
+   "ring20": {
+    "coinsPerDay": 228,
+    "bonusPerDay": 36,
+    "rooms": 10,
+    "minutes": 119.73583800867141,
+    "perHour": 114.25150754788451
+   },
+   "ring6": {
+    "coinsPerDay": 213,
+    "bonusPerDay": 21,
+    "rooms": 10,
+    "minutes": 93.73002543523116,
+    "perHour": 136.34905080476236
+   }
+  }
+ },
+ "honestReference": {
+  "fiveFriendlyRoomsPerDay2p": {
+   "coinsPerDay": 87,
+   "note": "2 seats, no bonus, 5 rooms, front-loaded daily match bonus"
+  }
+ },
+ "issuancePctOfBaseline": {
+  "FLAT|E-DONE": {
+   "share3": 0,
+   "share10": 0,
+   "share25": 0
+  },
+  "LIN12|E-DONE": {
+   "share3": 0.04,
+   "share10": 0.12,
+   "share25": 0.3
+  },
+  "LIN24|E-DONE": {
+   "share3": 0.07,
+   "share10": 0.24,
+   "share25": 0.6
+  },
+  "SQRT12|E-DONE": {
+   "share3": 0.05,
+   "share10": 0.18,
+   "share25": 0.44
+  },
+  "STEP12|E-DONE": {
+   "share3": 0.08,
+   "share10": 0.28,
+   "share25": 0.7
+  },
+  "TIME|E-DONE": {
+   "share3": 0.12,
+   "share10": 0.4,
+   "share25": 1
+  },
+  "STEP12+SIM|E-DONE": {
+   "share3": 0.07,
+   "share10": 0.23,
+   "share25": 0.58
+  },
+  "STEP12+RANK|E-DONE": {
+   "share3": 0.11,
+   "share10": 0.35,
+   "share25": 0.88
+  },
+  "STEP12+SIM+RANK|E-DONE": {
+   "share3": 0.09,
+   "share10": 0.3,
+   "share25": 0.76
+  },
+  "MODE-T|E-DONE": {
+   "share3": 0.08,
+   "share10": 0.28,
+   "share25": 0.7
+  },
+  "MODE-T+RANKF|E-DONE": {
+   "share3": 0.11,
+   "share10": 0.35,
+   "share25": 0.88
+  },
+  "MODE-T+RANKF10|E-DONE": {
+   "share3": 0.12,
+   "share10": 0.4,
+   "share25": 1.01
+  }
+ }
+}

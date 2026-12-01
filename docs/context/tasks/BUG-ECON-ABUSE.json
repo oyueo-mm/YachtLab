@@ -8,10 +8,13 @@
   "thread": "Stop self-play reward abuse",
   "branch": "claude/project-thread-o75wcc",
   "prs": [
-    283
+    283,
+    292,
+    294,
+    295
   ],
   "head": null,
-  "last_success_step": "EA-1 PR #283 병합. EA-2(3~20인전 확대) 구현·테스트 중",
+  "last_success_step": "EA-1(#283)·EA-2(#294) 병합, 수동 Worker 배포 2회 완료(2d809fb 11-30 11:08Z run 46406565346, 01e7066 12:09Z run 46415901715), 이후 라이브 검사 성공(run 46456341936)",
   "tests": [
     {
       "name": "vitest 경제·게스트 지갑·리텐션 10개 파일 + econ-abuse-ea1",
@@ -25,10 +28,10 @@
   ],
   "depends_on": [],
   "remaining": [
-    "EA-2 독립 검증·병합·수동 Worker 배포",
-    "EA-1 배포 후 운영 검증",
+    "EA-1·EA-2 운영 검증(규칙별 판정이 운영에서 동작하는지 읽기 전용 확인)",
     "경기 시작 전 남은 보상 경기 수 표시(후속)",
-    "운영 데이터로 3경기·5경기 영향 분석"
+    "운영 데이터로 3경기·5경기 영향 분석",
+    "ECONOMY-3 스레드에 EA 배포 완료 통지(#272 BAL-HYBRID 병합·활성화는 OWNER 승인 완료, 재승인 요청 금지)"
   ],
   "decisions": [
     {
@@ -50,8 +53,8 @@
     },
     {
       "item": "수동 Worker 배포 승인 클릭",
-      "state": "pending",
-      "ref": "worker-production-approval (독립 검증 후 병합 스레드)"
+      "state": "approved",
+      "ref": "OWNER 승인 수동 배포 run 46406565346(EA-1)·46415901715(EA-2). 다시 요청하지 않는다"
     },
     {
       "item": "EA-1 규칙을 3~20인전에 확대",
@@ -60,13 +63,13 @@
     }
   ],
   "next_steps": [
-    "PR #283 검증 결과 반영",
-    "OWNER 채택 시 스위치 ON + 정책 승인 기록",
-    "ADMIN-6/7 후속으로 계정 단위 조회 설계 전달"
+    "EA 운영 검증을 사용자 조작 없이 진행하고 결과를 기록",
+    "ECONOMY-3 스레드에 배포 완료 알림"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T11:14:59Z"
+  "updated_at": "2026-11-30T23:07:55Z",
+  "wait": null
 }

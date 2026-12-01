@@ -4,14 +4,14 @@
   "goal": "REVIEW-2 §8·§9·§11: 게임 리뷰 6단계 인터랙티브 튜토리얼(유형별 최초 1회, 차이 안내, 사용법 다시 보기, 로컬 저장), 분석 용어 도움말(호버·클릭·터치), 경기 종료 화면 리뷰 안내 문구",
   "cycle": "REVIEW-2",
   "track": "REV-EDU",
-  "status": "review",
+  "status": "done",
   "thread": "리뷰 튜토리얼과 용어 도움말",
   "branch": "claude/project-thread-jizar9",
   "prs": [
     191
   ],
   "head": "48c1f687",
-  "last_success_step": "REV-QA 조건부 통과 후 Medium 2건·Low 1건 수정, main 병합, 재시험 통과",
+  "last_success_step": "REV-QA 조건부 통과 후 Medium 2건·Low 1건 수정, main 병합, 재시험 통과 (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [
     {
       "name": "QA 수정 후 review-tour·review·review-a5·onboarding-shop Playwright(빌드본, desktop+mobile) 20건",
@@ -43,12 +43,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "CI 통과",
-    "REV-QA 재검증",
-    "REV-UI #189 병합 후 앵커·TermHelp·사용법 버튼 위치 맞추기",
-    "병합 후 Pages 배포 확인"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "기존 Coach 엔진 확장(모달 안 실행, 범위 키, 스크롤 영역, 배치, 포커스 복원, 체험 단계)",
@@ -88,11 +83,11 @@
     }
   ],
   "next_steps": [
-    "PR 생성, 독립 검증 스레드에 PR 번호·HEAD 전달"
+    "없음(완료)"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T10:10:00Z"
+  "updated_at": "2026-11-30T23:07:12Z"
 }

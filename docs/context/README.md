@@ -22,6 +22,7 @@
 > CONTEXT.md에 쌓여 있던 기능별 진입 안내를 그대로 옮겼다(2026-11-28, NEXT1-CONTEXT). 최신 항목이 위에 있다.
 
 > **영리 전환(1인 개인사업자) 법률·행정 조사(LEGAL-2, 2026-11-30)** → [LEGAL-2-COMMERCIAL](../legal/LEGAL-2-COMMERCIAL.md). 사업자등록·제작업 등록·등급분류·통신판매업·광고/결제·세무·상표, OWNER 직접 처리 목록.
+> **처리방침 확인 필요 항목 전수 점검(2026-11-30)** → [PRIVACY-AUDIT](../legal/PRIVACY-AUDIT.md). 해소한 항목과 남은 항목, 공개에 필요한 OWNER 최종 확인 목록.
 
 > **출시 법률·운영 정책(LEGAL-1, 2026-11-30)** → [LEGAL-1-REQUIREMENTS](../legal/LEGAL-1-REQUIREMENTS.md) · [정책 초안](../legal/drafts/README.md) (D-555~D-559). 의무·조건부 의무·권장·전문가 확인 구분, 수익화 게이트. 처리방침은 미공개(OWNER 결정 P1~P4 대기).
 
@@ -90,7 +91,7 @@
 
 **오늘의 요트·전략 퍼즐·일일 랭킹 (LIVE-1, 운영 비공개):** [DAILY-LIVE-1](./DAILY-LIVE-1.md) · 결정 D-117~D-122.
 
-**경제(재화·퀘스트·업적·가격) 연구:** [경제 연구 보고서](../economy/ECONOMY-RESEARCH.md) · [1차 결과](../economy/RESULTS-GENERATED.md) · [2차 추가 검증](../economy/FOLLOWUP-GENERATED.md) · [온라인 매칭·관전방 계획](../online/MATCHMAKING-SPECTATE-PLAN.md) · [저장 쓰기·AI 대전 보안](../online/STORAGE-AND-AI-MATCH-SECURITY.md) · 결정 D-029~D-037. 지급 확대 패키지 비교(NEXT-2): [ECONOMY-2 연구](../economy/ECONOMY-2-RESEARCH.md)(D-330~D-335, OWNER 채택 대기).
+**경제(재화·퀘스트·업적·가격) 연구:** [경제 연구 보고서](../economy/ECONOMY-RESEARCH.md) · [1차 결과](../economy/RESULTS-GENERATED.md) · [2차 추가 검증](../economy/FOLLOWUP-GENERATED.md) · [온라인 매칭·관전방 계획](../online/MATCHMAKING-SPECTATE-PLAN.md) · [저장 쓰기·AI 대전 보안](../online/STORAGE-AND-AI-MATCH-SECURITY.md) · 결정 D-029~D-037. 지급 확대 패키지 비교(NEXT-2): [ECONOMY-2 연구](../economy/ECONOMY-2-RESEARCH.md)(D-330~D-335, 2026-11-29 BAL 채택·운영). 보석 역할·뽑기·가격·목표 도달 시간(MASTER-ROADMAP ECONOMY-3·DRAW-2·ECON-SIM·SHOP-3): [ECONOMY-3 연구](../economy/ECONOMY-3-RESEARCH.md) · [표](../economy/ECONOMY-3-TABLES.md)(D-560~D-569, OWNER 결정 대기).
 
 **제품 방향·백로그·병렬 트랙(2026-11-28):** [PRODUCT-PLAN](./PRODUCT-PLAN.md) · [PRODUCT-BACKLOG](./PRODUCT-BACKLOG.md) · [PARALLEL-PLAN](./PARALLEL-PLAN.md) · [아이디어 인덱스](./IDEAS.md) · [향후 출시 후보](./FUTURE-UPDATES.md) · [UI-1 게임 UI/UX](./UI-1-GAME-UX-2026-11-28.md) · 결정 D-129(임시, INT-1 확정).
 

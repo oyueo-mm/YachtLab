@@ -14,40 +14,40 @@
  },
  "summary": {
   "liveCount": 38,
-  "newCount": 102,
-  "total": 140,
+  "newCount": 105,
+  "total": 143,
   "byGroup": {
    "play": 13,
    "ai": 20,
    "skill": 14,
    "luck": 7,
-   "online": 13,
+   "online": 16,
    "collection": 18,
    "activity": 11,
    "hidden": 6
   },
   "byVerify": {
-   "server": 66,
+   "server": 69,
    "economy": 19,
    "offline": 8,
    "device": 9
   },
   "allNew": {
-   "coins": 12268,
-   "gems": 1958
+   "coins": 12464,
+   "gems": 1986
   },
   "reachWithin": {
    "100": {
-    "coins": 2264,
-    "gems": 329
+    "coins": 2460,
+    "gems": 357
    },
    "500": {
-    "coins": 4981,
-    "gems": 756
+    "coins": 5177,
+    "gems": 784
    },
    "2190 (1 yr × 6/day)": {
-    "coins": 7494,
-    "gems": 1226
+    "coins": 7690,
+    "gems": 1254
    }
   }
  },
@@ -870,6 +870,43 @@
    "coins": 63
   },
   {
+   "id": "o.multi.50",
+   "group": "online",
+   "label": "3인 이상 온라인 대전 50회 완료",
+   "key": "multi",
+   "count": 50,
+   "verify": "server",
+   "retro": "records",
+   "E": 50,
+   "gems": 11,
+   "coins": 77
+  },
+  {
+   "id": "o.multi5.25",
+   "group": "online",
+   "label": "5인 이상 온라인 대전 25회 완료",
+   "key": "multi5",
+   "count": 25,
+   "verify": "server",
+   "retro": "records",
+   "E": 25,
+   "gems": 8,
+   "coins": 56
+  },
+  {
+   "id": "o.multi10.5",
+   "group": "online",
+   "label": "10인 이상 온라인 대전 5회 완료",
+   "key": "multi10",
+   "count": 5,
+   "verify": "server",
+   "retro": "records",
+   "E": 40,
+   "note": "big rooms are rare: weighted like 40 ordinary matches",
+   "gems": 9,
+   "coins": 63
+  },
+  {
    "id": "c.items.25",
    "group": "collection",
    "label": "아이템 25개 보유",
@@ -877,7 +914,7 @@
    "count": 25,
    "verify": "economy",
    "retro": "counter",
-   "E": 239,
+   "E": 196,
    "gems": 20,
    "coins": 140
   },
@@ -889,7 +926,7 @@
    "count": 50,
    "verify": "economy",
    "retro": "counter",
-   "E": 555,
+   "E": 456,
    "gems": 40,
    "coins": 280
   },
@@ -901,7 +938,7 @@
    "count": 100,
    "verify": "economy",
    "retro": "counter",
-   "E": 2236,
+   "E": 1656,
    "gems": 60,
    "item": "title.ach.collector",
    "coins": 420
@@ -975,7 +1012,7 @@
    "count": 10,
    "verify": "economy",
    "retro": "inventory",
-   "E": 328,
+   "E": 244,
    "gems": 15,
    "coins": 105
   },
@@ -987,7 +1024,7 @@
    "count": 5,
    "verify": "economy",
    "retro": "inventory",
-   "E": 112,
+   "E": 87,
    "gems": 10,
    "coins": 70
   },
@@ -999,7 +1036,7 @@
    "count": 20,
    "verify": "economy",
    "retro": "inventory",
-   "E": 433,
+   "E": 325,
    "gems": 25,
    "coins": 175
   },
@@ -1023,7 +1060,7 @@
    "count": 1,
    "verify": "economy",
    "retro": "inventory",
-   "E": 19,
+   "E": 14,
    "gems": 5,
    "coins": 35
   },
@@ -1035,7 +1072,7 @@
    "count": 10,
    "verify": "economy",
    "retro": "inventory",
-   "E": 190,
+   "E": 136,
    "gems": 15,
    "coins": 105
   },
@@ -1047,7 +1084,7 @@
    "count": 1,
    "verify": "economy",
    "retro": "inventory",
-   "E": 32,
+   "E": 20,
    "gems": 10,
    "coins": 70
   },
@@ -1059,7 +1096,7 @@
    "count": 10,
    "verify": "economy",
    "retro": "inventory",
-   "E": 317,
+   "E": 198,
    "gems": 25,
    "item": "title.ach.upgrader",
    "coins": 175

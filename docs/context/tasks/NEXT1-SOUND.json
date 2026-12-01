@@ -4,14 +4,14 @@
   "goal": "일부 사용자(특히 iPhone·인앱 브라우저·Android 첫 탭)에게 게임 사운드가 나지 않는 문제 수정",
   "cycle": "NEXT-1",
   "track": "SOUND",
-  "status": "review",
+  "status": "done",
   "thread": "일부 사용자 게임 사운드 미재생 수정",
   "branch": "claude/project-thread-hlblki",
   "prs": [
     167
   ],
   "head": "f7a8e53",
-  "last_success_step": "독립 검증 M-1·M-2 반영",
+  "last_success_step": "독립 검증 M-1·M-2 반영 (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [
     {
       "name": "tests/ui/sound-unlock.spec.ts (desktop·mobile, --autoplay-policy=user-gesture-required)",
@@ -34,13 +34,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "CI",
-    "독립 검증",
-    "병합·Pages 배포",
-    "공개 사이트 확인",
-    "실기기 확인(OWNER 또는 QA)"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "터치 활성화 이벤트로 잠금 해제, running 외 모든 상태 재개, 화면 복귀 재개",
@@ -55,13 +49,11 @@
   ],
   "approvals": [],
   "next_steps": [
-    "CI ci-result",
-    "독립 검증(총괄 경유)",
-    "병합·Pages 배포·공개 사이트 확인"
+    "실기기 확인은 DEVICE-CHECK-1에서 관리: 효과음 재생"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-28T23:00:00Z"
+  "updated_at": "2026-11-30T23:07:12Z"
 }

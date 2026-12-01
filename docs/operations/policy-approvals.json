@@ -18,6 +18,13 @@
         "ref": "Proposed by Claude (D-219): Owner adopted ECONOMY-2 package BAL (\"균형 상향 (추천)\") on decision card cmsg_012b5mPN1bhJJ1JNbsYDmRxe6vzmsZ7r1ZJBLGdaoW5vNw, 2026-11-29T15:46:17Z, for the package report https://claude.ai/artifact/QckQJVkP5yxVPWZCgsF9Bh (research commit 7bade60, docs/economy/ECONOMY-2-RESEARCH.md; D-330~335, D-220). Live economy M3i-W30@3 (4 daily quest slots, bonus at 3, hard daily 35, new play/days quests, daily match bonus 5 matches +4 online / +2 offline + 15 completion folded into the match rows, achievementsV2Scale coins x1 / gems x0.5) and offline OFF-O3@1 (difficulty win bonus 1/1/2/3/3, first win of the day 0/0/4/8/12, first win ever 0/20/50/100/200, local complete 4, cap 10 a day). Also includes ACHIEVE-2 (D-415~D-429, PR #213 design): 102 new achievements, 93 of them paid by the server at that scale (66 server-verified, 19 economy state, 8 verified offline counts coins only; 9 device records never pay) with 18 achievement-only items, and a one-time backfill that counts only stored server-verified records, weekly-bonus and verified-offline ledger rows from before the counters started (40 matches a KST day, ledger ids a:<id> so nothing pays twice). Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint"
       },
       {
+        "fingerprint": "d48b5fa75726c9e41268c2be37efb74c0faa03ce3ee83f05b7d3af3d2c198553",
+        "status": "proposed",
+        "date": "2026-11-30",
+        "by": "claude",
+        "ref": "Proposed by Claude (D-219): OWNER adopted ECONOMY-3 package BAL-HYBRID in message cmsg_012b5mPN1bhJJ1JNbsYDmRxeUrE5Xqg6ztpgEPBFFCJ3DZ (2026-11-30, via coordinator relay; research PR #272, report https://claude.ai/artifact/SsoqKiKhVQLM3wu3giHpxK, D-560~D-569). Live economy M3i-W30@4. Rewards: tier prices are catalog; online match = complete 4 + score/20 (max 12) + win 3 / draw 2 (friend 4 + score, ai 1 + score + win 2), reduced tier only from 60 points, daily match bonus front-loaded 12/8/6/4/2 (offline 6/4/3/2/1) +5/+10, member-only rest bonus 15/day (max 2 days), first three rewarded matches +50, welcome 500. NOT approved for activation: OWNER P0 BUG-ECON-ABUSE (self-play with a member plus a guest account) must get a confirmed and independently verified abuse policy first, and the refund computation needs OWNER confirmation. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint"
+      },
+      {
         "fingerprint": "308bb0cb1a6c71fadc6b482ddd500422dcc58b28ffa2436ea53dd41cd0f30521",
         "status": "proposed",
         "date": "2026-11-30",
@@ -30,6 +37,20 @@
         "date": "2026-11-30",
         "by": "claude",
         "ref": "Proposed by Claude (D-219): OWNER adopted the five EA-1 anti-abuse eligibility rules (self-play, same-opponent 3/day for friend matches and guest seats, guest seats 5/day, capped matches progress no quests/achievements/streak, opponent forfeit is no reward win) on 2026-11-30T08:07:21Z, project message cmsg_012b5mPN1bhJJ1JNbsYDmRxeQQddWfquVz5y4GW7gGDjKg (BUG-ECON-ABUSE, docs/economy/ECON-ABUSE-1.md, D-640~). Personal records, review, stats and personal win/loss are unchanged; only reward progress is limited. Counts as approved only once the owner approves a manual release whose review shows this entry."
+      },
+      {
+        "fingerprint": "17bf568f3db25c20519383ada80b02c68b326e37a218d880781dbd3c813475df",
+        "status": "proposed",
+        "date": "2026-11-30",
+        "by": "claude",
+        "ref": "Proposed by Claude (D-219): ECONOMY-3 BAL-HYBRID (M3i-W30@4, OWNER message cmsg_012b5mPN1bhJJ1JNbsYDmRxeUrE5Xqg6ztpgEPBFFCJ3DZ) rebased onto main with the adopted EA-1 anti-abuse rules (BUG-ECON-ABUSE, PR #283). The rest bonus and the first-three-matches bonus are paid only behind the eligibility gate (rewarded && reason ok), and the first-match bonus is not paid for a match against a guest seat. Same amounts as the earlier d48b5fa75726 entry (rewards: complete 4 + score/20 max 12 + win 3 / draw 2, reduced tier from 60 points, front-loaded daily match bonus 12/8/6/4/2 and 6/4/3/2/1, rest bonus 15/day max 2 days, first three rewarded matches +50, welcome 500). NOT approved for activation: OWNER ordered no activation before the EA-1 deploy and live verification are finished. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint"
+      },
+      {
+        "fingerprint": "918c1149e5514cccc71c143e604fbe5c5a5dfad5b1d9485d740430211f9c42c0",
+        "status": "proposed",
+        "date": "2026-11-30",
+        "by": "claude",
+        "ref": "Proposed by Claude (D-219): OWNER approved ECON-MULTI-1 (2026-11-30T11:13Z, message cmsg_012b5mPN1bhJJ1JNbsYDmRxe1hSvhM29xhesLmjBBLE93z; research docs/economy/ECON-MULTI-RESEARCH.md, D-660~669) on top of BAL-HYBRID @4 (cmsg_012b5mPN1bhJJ1JNbsYDmRxeUrE5Xqg6ztpgEPBFFCJ3DZ) and EA-1. Adds, for completed friend matches with 3 or more players: bonus by eligible players (turns +3/+7/+12/+18 at 3/5/9/15, simultaneous +3/+5/+7/+9), rank pool (turns 6, simultaneous 3, last place keeps 50%), at most 24 a match and 40 a day, paid only behind the eligibility gate and only when the server record proves the eligible count (field.completed). Adds three rank-independent completion achievements (o.multi.50 77c/11g, o.multi5.25 56c/8g, o.multi10.5 63c/9g). Pays nothing until the EA-1 extension to 3~20 player matches (tagging) is independently verified and deployed. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint"
       }
     ],
     "draw": [
@@ -46,6 +67,13 @@
         "date": "2026-11-29",
         "by": "claude",
         "ref": "Proposed by Claude (D-219): owner request to remove the 5-per-day draw limit (project message cmsg_012b5mPN1bhJJ1JNbsYDmRxeJ76hvEpFmS7xGwSYZ7wJaL, 2026-11-29T21:59:54Z). Standard and season pools; cost 250, odds, duplicate 25 and season windows unchanged; idempotency, quote checks and the per-user rate limit unchanged. Evidence: scripts/economy/draw-unlimited.ts (docs/economy/results/draw-unlimited.json). Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint"
+      },
+      {
+        "fingerprint": "91d7db0336ace625b7eb90d956918fda196eb151e470da0801e220c06aafc15c",
+        "status": "proposed",
+        "date": "2026-11-30",
+        "by": "claude",
+        "ref": "Proposed by Claude (D-219): OWNER adopted ECONOMY-3 package BAL-HYBRID in message cmsg_012b5mPN1bhJJ1JNbsYDmRxeUrE5Xqg6ztpgEPBFFCJ3DZ (2026-11-30, via coordinator relay; research PR #272, report https://claude.ai/artifact/SsoqKiKhVQLM3wu3giHpxK, D-560~D-569). Live economy M3i-W30@4. Draw: cost 250 and odds unchanged; duplicate refund by tier 25/50/100/250/500 (odds version includes it). No gem draw, no exchange, no new currency. NOT approved for activation: OWNER P0 BUG-ECON-ABUSE (self-play with a member plus a guest account) must get a confirmed and independently verified abuse policy first, and the refund computation needs OWNER confirmation. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint"
       }
     ],
     "grants": [

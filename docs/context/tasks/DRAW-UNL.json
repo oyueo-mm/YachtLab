@@ -4,12 +4,14 @@
   "goal": "뽑기 하루 5회 제한 폐지(일반·시즌 뽑기, 비용·확률·중복 보상·시즌 기간 유지), 경제·Workers Free 영향 검증",
   "cycle": "NEXT-2",
   "track": "ECON-R",
-  "status": "in_progress",
+  "status": "done",
   "thread": "뽑기 하루 횟수 제한 없애기",
   "branch": "claude/project-thread-k83l1j",
-  "prs": [],
+  "prs": [
+    234
+  ],
   "head": null,
-  "last_success_step": "구현·시험(npm test 1,462개 통과), policy-gate draw 제안 항목",
+  "last_success_step": "구현·시험(npm test 1,462개 통과), policy-gate draw 제안 항목 (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [
     {
       "name": "npm test 전체",
@@ -25,11 +27,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "독립 검증",
-    "병합 스레드 병합",
-    "OWNER 승인 수동 Worker 배포(관리자 활성화 배포와 묶음)"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "구 Worker 확률표 버전(하루 한도 포함)을 화면이 알아보고 그 버전과 남은 횟수를 그대로 쓴다",
@@ -40,17 +38,16 @@
   "approvals": [
     {
       "item": "뽑기 하루 제한 폐지(draw 지문)",
-      "state": "pending",
-      "ref": "D-219"
+      "state": "approved",
+      "ref": "수동 Worker 배포 run 46360816920(b0aa68e, OWNER 승인) 이후 운영 반영"
     }
   ],
   "next_steps": [
-    "PR 생성",
-    "총괄에 독립 검증 요청"
+    "없음(완료)"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T22:28:57Z"
+  "updated_at": "2026-11-30T23:07:12Z"
 }

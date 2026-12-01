@@ -4,14 +4,14 @@
   "goal": "NEXT-2 §6: 업적 약 140개로 확장(설계·검증 등급·보상안·전용 아이템·소급 분석), MOBILE-2 §4 업적 가로 배치, ECONOMY-2 BAL 채택 후 지급 연결(ECON-R 묶음과 한 번의 수동 Worker 배포)",
   "cycle": "NEXT-2",
   "track": "ACHIEVE",
-  "status": "in_progress",
+  "status": "done",
   "thread": "업적 140개 규모로 확장",
   "branch": "claude/project-thread-f0z6b6",
   "prs": [
     213
   ],
   "head": "0ca4d2f",
-  "last_success_step": "2단계 지급 연결 구현(ECON-R 브랜치 c92849b 위), vitest 전체·build·정책 게이트·업적/상점 Playwright 통과, ECON-R 묶음 PR에 합칠 준비",
+  "last_success_step": "2단계 지급 연결 구현(ECON-R 브랜치 c92849b 위), vitest 전체·build·정책 게이트·업적/상점 Playwright 통과, ECON-R 묶음 PR에 합칠 준비 (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [
     {
       "name": "npx vitest run (전체)",
@@ -46,13 +46,7 @@
   "depends_on": [
     "ECON-R"
   ],
-  "remaining": [
-    "ECON-R가 이 브랜치를 묶음 PR에 합침",
-    "PR CI ci-result",
-    "독립 검증(총괄에 요청, ECON-R 묶음과 함께)",
-    "병합(검증 완료 PR 병합·배포 마무리 스레드)",
-    "ECONOMY-2와 같은 수동 Worker 배포(OWNER 승인 클릭)"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "140개(기존 38 + 신규 102), §6.1 분류 수 그대로, 기존 ID·조건·보상 불변",
@@ -143,17 +137,16 @@
     },
     {
       "item": "수동 Worker 배포 승인 클릭",
-      "state": "pending",
-      "ref": "worker-production-approval (ECON-R 묶음과 함께)"
+      "state": "approved",
+      "ref": "worker-production-approval (ECON-R 묶음과 함께) — 2026-11-30 정리: 수동 Worker 배포 성공(최근 run 46415901715)과 운영 /api/features·wrangler [vars]로 반영 상태 확인"
     }
   ],
   "next_steps": [
-    "ECON-R 스레드에 브랜치·HEAD 전달",
-    "ECON-R 묶음 PR 검증 결과 반영"
+    "없음(완료)"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T16:55:00Z"
+  "updated_at": "2026-11-30T23:08:07Z"
 }

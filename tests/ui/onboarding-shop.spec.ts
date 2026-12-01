@@ -37,7 +37,7 @@ test("뽑기 첫 방문: 비용·확률·중복·결과를 설명하고 건너�
   await page.locator(".coach-card").getByRole("button", { name: /다음/ }).click();
   await expect(page.getByRole("dialog", { name: /뽑기 안내 2\/4/ })).toContainText("7,776");
   await page.locator(".coach-card").getByRole("button", { name: /다음/ }).click();
-  await expect(page.getByRole("dialog", { name: /뽑기 안내 3\/4/ })).toContainText("25코인");
+  await expect(page.getByRole("dialog", { name: /뽑기 안내 3\/4/ })).toContainText("일반 25 · 고급 50");
   await page.locator(".coach-card").getByRole("button", { name: "건너뛰기", exact: true }).click();
   await expect(page.locator(".coach")).toHaveCount(0);
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("yachtlab.coach.v1") ?? "{}"));

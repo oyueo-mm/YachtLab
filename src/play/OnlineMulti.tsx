@@ -24,6 +24,8 @@ import type { Celebration } from "../game-feel";
 import { QuickPicks } from "../QuickPicks";
 import { BrandMark } from "../ui/BrandLoading";
 import { TableSeats, type SeatState } from "./TableSeats";
+import { GoalChip } from "./MatchGoals";
+import type { GoalProfile } from "./match-goals";
 import MobileScoreSheet, { MobileScoreButton } from "../MobileScoreSheet";
 import MobileQuickScore from "../MobileQuickScore";
 import { Segmented } from "../ui/kit";
@@ -230,6 +232,8 @@ export function MultiTable(p: {
   dock?: React.ReactNode;
   status: "connecting" | "online" | "reconnecting" | "closed";
   tools: React.ReactNode;
+  /** MULTI-ENGAGEMENT: the player's economy snapshot (null: signed out / unknown → no reward-looking lines). */
+  goalProfile?: GoalProfile | null;
   review?: React.ReactNode;
   reward?: React.ReactNode;
   /** A3 result input built from the public event log (fromOnline). */
@@ -366,6 +370,7 @@ export function MultiTable(p: {
             {...(observer ? { onPick: pickSheet, picked, pickLabel: "점수판 보기" } : p.onProfile ? { onPick: p.onProfile } : {})}
             standings={<OnlineStandings view={view} me={observer ? "" : p.me} online={p.online} looks={p.looks} {...(observer ? { selected: picked, onSelect: pickSheet } : {})} />}
           />
+          {!observer && !finished && <GoalChip me={p.me} players={players} profile={p.goalProfile ?? null} active={playing && !iAmOut} />}
           {p.banner && <div className="board-banner">{p.banner}</div>}
           {p.dock && <div className="table-chat board-dock">{p.dock}</div>}
           <div className="board-top">

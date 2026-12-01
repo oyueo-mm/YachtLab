@@ -152,8 +152,9 @@ describe("SEC-10 뽑기 확률표 버전", () => {
     expect(odds.cost).toBe(DRAW_COST);
   });
   it("현재 확률표 버전 고정 — 확률·풀·비용이 바뀌면 이 값과 공지·승인 절차를 함께 갱신해야 한다", () => {
-    expect(drawOdds("standard").version).toBe("odds1-9d4862ca"); // 하루 횟수 제한 제거(2026-11-29; 확률·풀·비용 불변, 해시 본문에서 dailyLimit 제외; 이전 odds1-2deb022b, ITEM-2 등급 조정)
-    expect(drawOdds("christmas-2026").version).toBe("odds1-e56bc6b5");
+    // M3i-W30@4 등급별 중복 환급(2026-11-30, D-566; 확률·풀·비용 불변; 이전 odds1-9d4862ca·odds1-e56bc6b5 = 하루 횟수 제한 제거, 그 전 odds1-2deb022b)
+    expect(drawOdds("standard").version).toBe("odds1-f6239b05");
+    expect(drawOdds("christmas-2026").version).toBe("odds1-005b3fa4");
   });
   it("서버 상태는 자기 확률표 버전을 알려 주고, 다른 버전으로 뽑으면 ODDS_CHANGED·차감 없음", () => {
     const { econ } = rich();

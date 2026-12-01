@@ -8,7 +8,9 @@
   "thread": "Make admin statistics accurate",
   "branch": "claude/project-thread-yqvty2",
   "prs": [
-    278
+    278,
+    282,
+    310
   ],
   "head": "0259ca42",
   "last_success_step": "#278 병합·수동 배포(2d809fb). 후속 브랜치: GET /api/admin/stats/play 추가, vitest analytics1-stats 10 pass, tsc 통과",
@@ -66,19 +68,26 @@
   "approvals": [
     {
       "item": "Worker 배포",
-      "state": "pending",
-      "ref": "worker/src/admin/*·grant-port 변경 → D-143 수동 배포(worker-production-approval). 정책·지급 금액 변경 없음"
+      "state": "approved",
+      "ref": "수동 Worker 배포 run 46406565346(2d809fb)"
     }
   ],
   "next_steps": [
-    "후속 PR 생성",
-    "독립 검증 요청"
+    "main 병합 후 CI",
+    "독립 검증(보안 검증 스레드)",
+    "수동 배포 묶음 포함"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T23:15:00Z",
+  "updated_at": "2026-12-01T01:25:44Z",
+  "wait": {
+    "kind": "user_action",
+    "detail": "관리자 화면 경제 통계의 원장 대조는 관리자 세션에서만 실행되어 Claude가 대신할 수 없음",
+    "action": "관리자 화면(패스키 로그인) > 경제 통계에서 \"원장 대조 실행\"을 1회 누르고 표시된 차이 숫자를 알려 주기. DEVICE-CHECK-1의 관리자 화면 확인과 같은 로그인에서 함께 하면 됨",
+    "since": "2026-11-30T11:08:00Z"
+  },
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "claude-sonnet-5-5",
@@ -99,7 +108,7 @@
     "merge": {
       "state": "waiting",
       "blocked_by": "verification-missing",
-      "since": "2026-11-30T23:15:00Z"
+      "since": "2026-12-01T01:25:44Z"
     },
     "deploy": {
       "path": "worker-manual",

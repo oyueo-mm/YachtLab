@@ -196,7 +196,7 @@ test("주사위: 굴리는 중에는 입력을 받지 않아 다른 주사위로
   await page.clock.pauseAt(new Date(start.getTime() + 1000));
   await page.getByRole("button", { name: "주사위 굴리기" }).click();
   await expect(page.locator(".die-button").first()).toBeDisabled();
-  await expect(page.getByRole("button", { name: "다시 굴리기" })).toBeDisabled();
+  await expect(page.locator(".roll-button")).toBeDisabled();
   for (const index of [0, 3]) {
     const box = (await page.locator(".die-button").nth(index).boundingBox())!;
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);

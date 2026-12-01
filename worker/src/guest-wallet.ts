@@ -111,8 +111,8 @@ export class GuestWalletStore {
       const w = this.open(now);
       this.sql.exec("INSERT INTO guest_matches (match_id, at) VALUES (?, ?)", record.recordId, now);
       this.touch(now);
-      const input: RewardInput = { matchId: record.recordId, kind, outcome: record.outcome, endReason: record.endReason, score: record.score, card: record.card, opponentUserId: record.opponent.userId ?? (record.opponent.guestId ? "guest:" + record.opponent.guestId : undefined), ...(record.opponent.kind === "guest" && !record.field ? { vsGuest: true } : {}), stats: record.stats, ...(record.field ? { field: { players: record.field.players, rank: record.field.rank }, ...(record.field.co ? { co: record.field.co } : {}) } : { opponentScore: record.opponent.score }), endedAt: record.endedAt };
-      const result = this.econ.applyMatch(this.guestId, w.createdAt, input, now);
+      const input: RewardInput = { matchId: record.recordId, kind, outcome: record.outcome, endReason: record.endReason, score: record.score, card: record.card, opponentUserId: record.opponent.userId ?? (record.opponent.guestId ? "guest:" + record.opponent.guestId : undefined), ...(record.opponent.kind === "guest" && !record.field ? { vsGuest: true } : {}), stats: record.stats, ...(record.field ? { field: { players: record.field.players, rank: record.field.rank, mode: record.field.mode }, ...(record.field.co ? { co: record.field.co } : {}) } : { opponentScore: record.opponent.score }), endedAt: record.endedAt };
+      const result = this.econ.applyMatch(this.guestId, w.createdAt, input, now, false);
       // the one-time welcome comes with the first countable match (a forfeited first match gets none)
       const countable = result.reason !== "own-forfeit" && result.reason !== "too-short";
       const welcome = GUEST_WALLET_POLICY.welcomeOnGuest && countable ? this.econ.welcome(this.guestId, now, null) : [];
@@ -149,7 +149,7 @@ export class GuestWalletStore {
     return this.sql.transaction((): OfflineResult => {
       const w = this.info();
       if (!w || w.state !== "open") return { ok: false, code: "GUEST_LINKED", message: "이 기기의 게스트 재화는 계정으로 옮겨졌어요. 로그인해서 이용해 주세요." };
-      const r = submitOffline(this.sql, this.tickets, this.econ, this.guestId, sub, now);
+      const r = submitOffline(this.sql, this.tickets, this.econ, this.guestId, sub, now, false);
       if (r.ok) {
         this.touch(now);
         // the same one-time welcome as an online first match (never twice: ledger id `welcome`)

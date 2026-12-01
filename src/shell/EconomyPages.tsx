@@ -10,12 +10,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Backpack, Check, CircleHelp, Coins, Dices, Gem, RotateCcw, Search, Sparkles, Store, Trash2, X } from "lucide-react";
 import { Coach, useCoach, type CoachStep } from "../ui/Coach";
 import { INVENTORY_STEPS } from "../ui/feature-guides";
-import { DUPLICATE_COINS } from "../economy/live/draw";
+import { DUPLICATE_COINS_BY_TIER } from "../economy/live/draw";
 import { shopDrawCost, shopPrice, shopSlotPrice, shopSlotRange, shopUpgradeCost } from "../economy/live/price-sheet";
 import { ACHIEVEMENTS, ECONOMY, SLOTS, TIERS, type TierId } from "../economy/live/config";
 import { CATEGORIES, DEFAULT_LOADOUT, ITEMS, SINGLE_SLOTS, itemById, lookAt, publicLook, sellableOn, upgradeSupportedOn, type ItemCategory, type ItemDef, type Loadout } from "../economy/live/catalog";
 import { createAutosaver, type Autosaver, type AutosaveStatus } from "./shop/loadout-autosave";
-import { EconomyError, buy, buySlot, economy, guestWallet, saveLoadout, setGuestWallet, signedIn, upgrade, walletReady, type Snapshot } from "../identity/economy-client";
+import { EconomyError, buy, buySlot, claimStarter, economy, guestWallet, saveLoadout, setGuestWallet, signedIn, upgrade, walletReady, type Snapshot } from "../identity/economy-client";
 import { serverFeatures } from "../online/client";
 import { PlayerTag, boardTheme } from "../play/Looks";
 import { DieIcon } from "../Dice";
@@ -27,6 +27,7 @@ import { DiceFace, ItemStage, ItemThumb, LevelTabs, categoryLabel, tierLabel } f
 import { PromoCarousel } from "./shop/PromoCarousel";
 import { EDITOR_PICKS, EMPTY_QUERY, PRICE_BANDS, SORTS, filterItems, isFiltered, matchesText, newItems, promoSlides, sortItems, themeProgress, type OwnFilter, type PriceFilter, type ShopQuery } from "./shop/curation";
 import { MAX_PRESETS, accountOf, applyPreset, loadPresets, storePresets, type Preset } from "./shop/presets";
+import { starterChoices } from "../economy/live/starter";
 import "./shop/shop.css";
 import type { Route } from "../routes";
 import "./shop-browse.css";
@@ -357,7 +358,7 @@ const SHOP_STEPS = (member: boolean): CoachStep[] => [
 const DRAW_STEPS = (member: boolean): CoachStep[] => [
   { target: member ? ".draw-controls" : ".draw-odds", title: "비용과 횟수", body: `한 번에 ${shopDrawCost()}코인이고 하루 횟수 제한은 없어요. 뽑기 전에 확인 창이 한 번 더 나와요.` },
   { target: ".draw-odds", title: "족보로 정해지는 등급과 확률", body: "주사위 5개를 한 번 굴린 족보가 등급을 정해요. 7,776가지 경우를 모두 세어 계산한 등급별 확률은 여기 그래프로, 족보별·상품별 확률과 판정 순서는 ‘확률 상세’에서 볼 수 있어요." },
-  { target: member ? ".draw-panel .econ-note" : ".draw-odds", title: "중복 상품", body: `이미 가진 상품이 나오면 ${DUPLICATE_COINS}코인으로 돌려받아요. 같은 상품을 두 개 가질 수는 없어요.` },
+  { target: member ? ".draw-panel .econ-note" : ".draw-odds", title: "중복 상품", body: `이미 가진 상품이 나오면 등급에 따라 코인으로 돌려받아요(일반 ${DUPLICATE_COINS_BY_TIER.common} · 고급 ${DUPLICATE_COINS_BY_TIER.rare} · 영웅 ${DUPLICATE_COINS_BY_TIER.epic} · 전설 ${DUPLICATE_COINS_BY_TIER.legendary} · 신화 ${DUPLICATE_COINS_BY_TIER.mythic}). 같은 상품을 두 개 가질 수는 없어요.` },
   { target: member ? ".draw-panel .stage-board" : ".draw-odds", title: "결과 확인", body: "주사위가 멈추면 받은 상품과 족보가 표시되고 ‘기록’ 버튼의 최근 뽑기 기록에 남아요. 서버가 결과를 정하고, 화면 연출은 결과를 보여 줄 뿐이에요." },
 ];
 
@@ -421,6 +422,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   const [confirm, setConfirm] = useState<{ item: ItemDef; currency: "coins" | "gems"; amount: number } | null>(null);
   const [notice, setNotice] = useState("");
   const [askLogin, setAskLogin] = useState<string | null>(null);
+  const [starter, setStarter] = useState<ItemDef | null>(null);
   const top = useRef<HTMLDivElement>(null);
   const member = walletReady(server);
   const owned = ownedMap(snap);
@@ -498,6 +500,14 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
     <ItemCard key={item.id} item={item} owned={owned.has(item.id)} level={owned.get(item.id) ?? 1} equipped={owned.has(item.id) && wears(snap?.loadout, item)}
       badge={owned.has(item.id) ? "보유 중" : undefined} price={priceLine(item)} preparing={item.acquisition !== "achievement" && preparing(item)} onOpen={() => setOpen(item)} />
   );
+  // M3i-W30@4 starter pick: members only (never a guest wallet), offered while the server says it is unused
+  const starterOpen = member && !guestWallet(server) && snap?.starterUsed === false;
+  const starterList = starterOpen ? starterChoices().filter((i) => !owned.has(i.id) && !preparing(i)) : [];
+  const takeStarter = async (i: ItemDef) => {
+    setStarter(null);
+    const r = await act(() => claimStarter(server!, i.id), `${i.name}을(를) 시작 상품으로 받았어요. 인벤토리에서 장착할 수 있어요.`);
+    if (r) setNotice(r);
+  };
   const picks = sortItems(forSale.filter((i) => EDITOR_PICKS.includes(i.id)), "recommended");
   const fresh = newItems(forSale);
   const ownedIds = new Set(owned.keys());
@@ -545,6 +555,18 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
           {notice && !open && <p className="econ-ok" role="status">{notice}</p>}
           {error && !open && <p className="error-message" role="alert">{error}</p>}
           {browsing ? <>
+            {starterList.length > 0 && (
+              <section className="shop-section shop-feature shop-starter" aria-labelledby="shop-section-starter">
+                <h2 id="shop-section-starter">시작 상품 하나 고르기</h2>
+                <p className="econ-note shop-section-note">일반·고급 주사위나 보드판 중 하나를 무료로 받을 수 있어요. 계정마다 한 번만 고를 수 있어요.</p>
+                <ShopRail label="시작 상품">
+                  {starterList.map((item) => (
+                    <ItemCard key={item.id} item={item} owned={false} level={1} badge="무료 선택" onOpen={() => setOpen(item)}
+                      action={<button type="button" className="secondary" disabled={busy} onClick={() => setStarter(item)} aria-label={`${item.name} 시작 상품으로 받기`}>받기</button>} />
+                  ))}
+                </ShopRail>
+              </section>
+            )}
             <section className="shop-section shop-feature" id="shop-picks" aria-labelledby="shop-section-picks">
               <h2 id="shop-section-picks">에디터 추천</h2>
               <p className="econ-note shop-section-note">이용량이나 개인 데이터 없이 직접 고른 편집 목록이에요.</p>
@@ -691,6 +713,18 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
           }}
         </ItemDetail>
       )}
+      <ConfirmDialog
+        open={active && !!starter}
+        title="시작 상품으로 받을까요?"
+        message="시작 상품은 계정마다 한 번만 고를 수 있어요. 받은 뒤에는 바꿀 수 없어요."
+        confirmLabel="받기"
+        cancelLabel="다시 고르기"
+        confirmDisabled={!starter || busy}
+        onCancel={() => setStarter(null)}
+        onConfirm={() => { if (starter) void takeStarter(starter); }}
+      >
+        {starter && <ConfirmSummary preview={<ItemThumb item={starter} level={1} size={52} />} name={starter.name} sub={`${categoryLabel(starter.category)} · ${tierLabel(starter.tier)}`} rows={[]} />}
+      </ConfirmDialog>
       <ConfirmDialog
         open={active && !!confirm}
         title="구매할까요?"

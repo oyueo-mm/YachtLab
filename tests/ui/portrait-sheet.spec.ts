@@ -68,7 +68,7 @@ test("세로 AI 대전: 점수판 칸을 한 번 누르면 바로 기록되고 �
   await row.locator(".score-option").click();
   await expect(row.locator(".score-option")).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "주사위 굴리기" })).toBeDisabled();
+  await expect(page.locator(".roll-button")).toBeDisabled();
   // the AI's turn does not move the roll button either
   expect((await layout(page)).roll.top).toBe(before.roll.top);
 });
@@ -169,4 +169,26 @@ test("짧은 화면(375×667): 내 차례·AI 차례(2.5D 주사위 줄이 잠�
   for (let i = 0; i < 40; i++) { seen.add(await top()); await page.waitForTimeout(100); }
   expect([...seen]).toHaveLength(1);
   expect((await layout(page)).roll.bottom).toBeLessThanOrEqual(667);
+});
+
+test("AI 차례: 굴리기 버튼이 상태를 보여 주고(생각·굴림·기록) 잠기며 크기·위치가 같고, 내 차례에 문구가 복원된다", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await fixSeed(page, 20);
+  await startAI(page, { first: "내가 먼저" });
+  const roll = page.locator(".roll-button");
+  const box0 = await roll.boundingBox();
+  await expect(roll).toContainText("주사위 굴리기");
+  await expect(roll).toContainText("회 남음");
+  await roll.click();
+  await page.locator(".game-grid .scoreboard tr[data-category='choice'] .score-option").click();
+  await expect(roll).toContainText(/AI (생각 중…|굴리는 중…|점수 기록 중)/);
+  await expect(roll).toBeDisabled();
+  await expect(roll).not.toContainText("회 남음");
+  await expect(page.getByText("AI가 계산하고 있습니다")).toHaveCount(0);
+  const box1 = await roll.boundingBox();
+  expect(box1!.y).toBeCloseTo(box0!.y, 0);
+  expect(box1!.width).toBeCloseTo(box0!.width, 0);
+  expect(box1!.height).toBeCloseTo(box0!.height, 0);
+  await expect(roll).toContainText("주사위 굴리기", { timeout: 20000 });
+  await expect(roll).toContainText("3회 남음");
 });

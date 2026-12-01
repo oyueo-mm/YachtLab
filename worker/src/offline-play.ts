@@ -141,11 +141,11 @@ function parseAction(raw: unknown): Action | null {
 
 export type OfflineResult = { ok: true; ticketId: string; reason: string; grants: Grant[]; wallet: Wallet } | { ok: false; code: string; message: string };
 /** Ticket check + replay + reward in ONE transaction of the wallet's object (member account or guest wallet). */
-export function submitOffline(sql: EconSql, tickets: OfflineTickets, econ: EconomyStore, ownerId: string, sub: OfflineSubmission, now: number): OfflineResult {
+export function submitOffline(sql: EconSql, tickets: OfflineTickets, econ: EconomyStore, ownerId: string, sub: OfflineSubmission, now: number, member = true): OfflineResult {
   return sql.transaction((): OfflineResult => {
     const v = tickets.verifyAndUse(sub, now);
     if (!v.ok) return v;
-    const r = econ.applyOffline(ownerId, { matchId: v.ticketId, mode: v.mode, won: v.won, endedAt: v.endedAt, difficulty: v.difficulty }, now);
+    const r = econ.applyOffline(ownerId, { matchId: v.ticketId, mode: v.mode, won: v.won, endedAt: v.endedAt, difficulty: v.difficulty }, now, member);
     return { ok: true, ticketId: v.ticketId, reason: r.reason, grants: r.grants, wallet: r.wallet };
   });
 }
