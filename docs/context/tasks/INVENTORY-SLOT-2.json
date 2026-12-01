@@ -1,0 +1,43 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "INVENTORY-SLOT-2",
+  "goal": "장착 이모티콘·채팅 순서를 끌어서(키보드 포함) 변경하고, 경기 중 채팅 시트에 이모티콘/채팅 바로 가기 칩을 추가(INVENTORY-SLOT-1 후속)",
+  "cycle": "NEXT-3",
+  "track": "UX-POLISH",
+  "status": "done",
+  "thread": "Polish inventory slots, shop filters, tooltips",
+  "branch": "claude/project-thread-7bh2dd",
+  "prs": [
+    350
+  ],
+  "head": null,
+  "last_success_step": "#350 병합(CI 통과, 독립 검증 pass). 프런트만, Pages 자동 배포",
+  "tests": [],
+  "decisions": [],
+  "approvals": [
+    {
+      "item": "OWNER 지시 2026-12-01 07:39Z(D-149 위임). 서버·Worker·가격·최대 슬롯 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "없음(완료)"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-01T12:50:14Z",
+  "depends_on": [],
+  "remaining": [],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 UI 개발(DEVOPS-4)",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "notes": [
+    "서버·가격·최대 슬롯 변경 없음. 슬롯 최대·가격 변경 제안은 별도 경제 검토 필요(미제안)"
+  ]
+}

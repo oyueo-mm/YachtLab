@@ -77,3 +77,45 @@
 
 .daily-shared { border: 1px solid var(--line, #3a3a3a); border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; display: grid; gap: 8px; }
 .daily-shared p { margin: 0; }
+
+/* DAILY-REWARD-1: puzzle progress, instant verdict, reward, comparison, dice icons */
+.daily-tab-coin { opacity: 0.75; font-size: 11px; margin-left: 2px; }
+.daily-progress { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 8px; }
+.daily-progress p { margin: 0; }
+.daily-progress p span { color: var(--muted); font-size: 12px; }
+.daily-progress-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.daily-progress-steps li { background: var(--soft); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.daily-progress-steps li.ok { background: color-mix(in srgb, #2f7d4f 14%, #fff); }
+.daily-progress-steps li.no { background: color-mix(in srgb, var(--red) 10%, #fff); }
+.daily-progress-steps small { color: var(--muted); }
+.daily-allclear { font-weight: 650; }
+.daily-allclear.is-done { color: #2f7d4f; margin: 0; }
+.daily-result { border-radius: 12px; padding: 14px; background: var(--soft); display: flex; flex-direction: column; gap: 12px; }
+.daily-result h3, .daily-result h4 { margin: 0; }
+.daily-result.is-correct h3 { color: #2f7d4f; font-size: 22px; }
+.daily-result.is-wrong h3 { color: var(--red-deep); font-size: 22px; }
+.daily-verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.daily-coin { font-weight: 800; color: #9a4f05; background: #fff7e6; border: 1px solid #f0dfb5; border-radius: 999px; padding: 2px 10px; }
+.daily-coin.is-note { font-weight: 600; color: var(--muted); background: transparent; border-color: var(--line); }
+.daily-compare { display: grid; gap: 6px; }
+.daily-compare > div { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; }
+.daily-compare span { color: var(--muted); font-size: 13px; }
+.daily-compare b { font-variant-numeric: tabular-nums; }
+.daily-compare b.loss { color: var(--red-deep); }
+.daily-compare .bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; display: block; }
+.daily-compare .bar.mine { background: var(--red); }
+.daily-compare .bar.best { background: #2f7d4f; }
+.daily-reco p { margin: 4px 0; }
+.daily-reco small { color: var(--muted); }
+.daily-action { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.daily-action-dice { display: inline-flex; gap: 4px; color: var(--ink); }
+.daily-core ul { margin: 4px 0 0; padding-left: 18px; }
+.daily-detail summary, .daily-core summary { cursor: pointer; font-weight: 650; }
+.daily-next { display: flex; flex-wrap: wrap; gap: 8px; }
+.daily-values .daily-die { vertical-align: middle; }
+@media (max-width: 560px) {
+  .daily-progress-steps { grid-template-columns: 1fr; }
+  .daily-progress-steps li { flex-direction: row; justify-content: space-between; align-items: center; }
+  .daily-next button { flex: 1 1 100%; min-height: 48px; }
+  .daily-values { font-size: 12px; }
+}
