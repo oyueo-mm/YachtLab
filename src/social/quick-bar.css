@@ -79,7 +79,8 @@
     --pt-feed-gap: 2px;
     /* the board's own height budget (portrait.css, #376/#382) gets the bar's 38px back minus what is trimmed below (padding 6+10→4+6,
        seat chips 4→2, tray 6→3), so the dice tray keeps the height those PRs secured and the board still ends inside the screen */
-    --pt-board-extra: 3px;
+    --quick-cell-h: 44px;
+    --pt-board-extra: 11px;
     & > .game-left > .game-board { padding: 4px 10px 6px; }
     & > .game-left > .game-board > .quick-slot { display: block; flex: none; align-self: stretch; width: 100%; margin: 2px 0 0; position: relative; z-index: var(--quick-slot-z, 6); }
     & > .game-left > .game-board > :is(.physical-dice, .dice-row, .dice-themed), & > .game-left > .game-board > .dice-themed > .dice-row { margin-bottom: 3px; }
@@ -88,8 +89,24 @@
     & > .game-left > .game-board > .roll-area { margin-bottom: 0; }
   }
 }
-.quick-in-board .quick-bar { grid-auto-rows: 36px; }
-.quick-in-board .quick-dock .quick-bar { grid-auto-rows: 36px; }
+.quick-in-board .quick-bar { grid-auto-rows: var(--quick-cell-h, 36px); }
+.quick-in-board .quick-dock .quick-bar { grid-auto-rows: var(--quick-cell-h, 36px); }
+
+/* SOCIAL-UX-3 follow-up: the cells are 44px high (touch size) where the board can afford it. The extra height goes through
+   --pt-board-extra, so the dice tray keeps the height it had with the 36px cells (76px at 375×667, #382's online-tray-phone spec is the
+   guard). 601–700px phones (iPhone SE/8 class, 667): the tray gives 2px back (74px, minimum 72) so the board still ends on the screen;
+   ≤600px (568, 320×568): 40px cells and the tray gives the 4px (72px = the 3D table's minimum), the roll button stays inside the screen. */
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 700px) {
+  :root:root:root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid.game-grid.online-game:not(.online-multi) {
+    --pt-board-extra: 9px;
+  }
+}
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 600px) {
+  :root:root:root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid.game-grid.online-game:not(.online-multi) {
+    --quick-cell-h: 40px;
+    --pt-board-extra: 3px;
+  }
+}
 
 /* 568px-high phones (iPhone SE class): the sheet gives back 6px more (its title row and the name header row) so the roll button
    still ends inside the first screen with the bar above it. Score cells and their tap size are unchanged. */

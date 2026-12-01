@@ -149,8 +149,10 @@ for (const [label, size] of [["320x568", { width: 320, height: 568 }], ["375x667
     expect(m.dice!.b).toBeLessThanOrEqual(m.bar.y + 1);
     expect(m.bar.b).toBeLessThanOrEqual(m.roll.y + 1);
     expect(m.dice!.h, "주사위 줄이 잘리지 않음(트레이 72px 기준은 online-tray-phone.spec이 기본 화질로 확인)").toBeGreaterThanOrEqual(58);
+    // touch size: 44px high cells on portrait phones from 601px up, 40px on the shortest (568px) ones, 36px in landscape (D-785)
+    const minH = !portrait ? 36 : size.height > 600 ? 43.5 : 39.5;
     for (const c of m.cells) {
-      expect(c.h).toBeGreaterThanOrEqual(36);
+      expect(c.h).toBeGreaterThanOrEqual(minH);
       expect(c.w).toBeGreaterThanOrEqual(44);
     }
     for (const c of m.cells) {
@@ -169,6 +171,12 @@ for (const [label, size] of [["320x568", { width: 320, height: 568 }], ["375x667
       const after = await read();
       expect(after.covers).toBe(false);
       expect(after.picks.length).toBeGreaterThan(0);
+      // the label and the value sit inside the pick (the label's top was cut off at 375×667)
+      const clipped = await a.evaluate(() => [...document.querySelectorAll(".quick-pick:not(.zero)")].filter((p) => {
+        const r = p.getBoundingClientRect(), l = p.querySelector("span")!.getBoundingClientRect(), v = p.querySelector("strong")!.getBoundingClientRect();
+        return l.top < r.top + 1 || v.bottom > r.bottom - 1;
+      }).length);
+      expect(clipped, "추천 점수 칸의 라벨·점수가 칸 안에 들어옴").toBe(0);
       // (on a 568px phone they were already below the fold before the bar; 667px and taller keep them on the first screen)
       if (size.height >= 667) for (const p of after.picks) expect(p.b, "빠른 점수 선택이 화면 안").toBeLessThanOrEqual(after.vh + 1);
       expect(after.roll.b).toBeLessThanOrEqual(after.vh);
