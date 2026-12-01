@@ -5,7 +5,9 @@
  * The tier is a structural boundary only (lab screens live in src/lab and load lazily) so they
  * could become an optional plan later. No payment, subscription or access control exists.
  */
-export type Route = "home" | "tutorial" | "practice" | "learn" | "offline" | "online" | "online-room" | "spectate" | "play-setup" | "pvp-setup" | "play" | "pvp" | "solo" | "records" | "profile" | "account" | "shop" | "draw" | "inventory" | "quests" | "achievements" | "rewards" | "friends" | "suggestions" | "mailbox" | "admin" | "daily" | "lab" | "watch" | "tournament" | "analysis" | "dice-lab" | "economy-lab" | "cosmetics-lab";
+import { LEGAL_VISIBLE, POLICY_ROUTES } from "./legal/release";
+
+export type Route = "home" | "tutorial" | "practice" | "learn" | "offline" | "online" | "online-room" | "spectate" | "play-setup" | "pvp-setup" | "play" | "pvp" | "solo" | "records" | "profile" | "account" | "shop" | "draw" | "inventory" | "quests" | "achievements" | "rewards" | "friends" | "suggestions" | "mailbox" | "admin" | "daily" | "lab" | "watch" | "tournament" | "analysis" | "dice-lab" | "economy-lab" | "cosmetics-lab" | "privacy" | "terms" | "policy" | "contact" | "licenses";
 export type Shell = "lobby" | "game" | "lab" | "page";
 
 export const routes: Record<Route, { title: string; shell: Shell; tier: "core" | "lab" }> = {
@@ -34,6 +36,11 @@ export const routes: Record<Route, { title: string; shell: Shell; tier: "core" |
   achievements: { title: "업적", shell: "page", tier: "core" },
   rewards: { title: "출석·보상", shell: "page", tier: "core" },
   friends: { title: "친구", shell: "page", tier: "core" },
+  privacy: { title: "개인정보 처리방침", shell: "page", tier: "core" },
+  terms: { title: "이용약관", shell: "page", tier: "core" },
+  policy: { title: "운영 정책", shell: "page", tier: "core" },
+  contact: { title: "문의·개인정보 권리 행사", shell: "page", tier: "core" },
+  licenses: { title: "오픈소스 라이선스", shell: "page", tier: "core" },
   // FEEDBACK-1: reachable by link (#suggestions, #mailbox); menu entries are added by the shell owner.
   suggestions: { title: "제안 및 건의", shell: "page", tier: "core" },
   mailbox: { title: "보관함", shell: "page", tier: "core" },
@@ -56,6 +63,8 @@ export const labTools = ["watch", "tournament", "analysis", "dice-lab", "economy
 export const isRoute = (value: string): value is Route => Object.prototype.hasOwnProperty.call(routes, value);
 export const currentRoute = (): Route => {
   const id = location.hash.slice(1);
+  // Draft policy pages do not exist in a production build until the operator releases them.
+  if ((POLICY_ROUTES as readonly string[]).includes(id) && !LEGAL_VISIBLE) return "home";
   // D-316: the old offline chooser (#offline) duplicated the home mode cards; old links open home.
   if (id === "offline") return "home";
   if (id !== "tutorial" && isRoute(id)) return id;

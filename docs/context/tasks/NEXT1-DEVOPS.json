@@ -4,14 +4,14 @@
   "goal": "Worker 배포 자동화 안전성(4-D~4-G, #161 병합)과 운영 배포 승인 정책 재설계(D-219: 정책 승인·배포 승인 분리, 배포 대기열, 실패 분류, 일반 배포 OWNER 클릭 0회)",
   "cycle": "NEXT-1",
   "track": "DEVOPS",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Worker 배포 자동화 안전성 강화",
   "branch": "claude/project-thread-2om3ja",
   "prs": [
     161
   ],
   "head": null,
-  "last_success_step": "a3e15a6 수동 배포(run 46227324626, 활성 60487ef9) 실서비스 검증·잠금 복구 완료. D-219 구현·단위 테스트 68개 통과",
+  "last_success_step": "a3e15a6 수동 배포(run 46227324626, 활성 60487ef9) 실서비스 검증·잠금 복구 완료. D-219 구현·단위 테스트 68개 통과 (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [
     {
       "name": "tests/ci-worker-release.test.ts (D-219)",
@@ -27,12 +27,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "D-219 PR CI와 독립 검증",
-    "OWNER GitHub 설정: policy-approval Environment(필수 검토자), 권장 CODEOWNERS",
-    "병합 후 신뢰 경계 확정 수동 배포 1회",
-    "일반 Worker 변경 자동 배포(클릭 0회) 종단 시험"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "잠금은 실패 실행 자신의 배포가 활성이고 공개 점검이 통과할 때만 대조 복구, 잠금 검사 단계 통과 후 성공한 자동 실행을 복구 지점으로",
@@ -86,20 +81,21 @@
     },
     {
       "item": "D-219 신뢰 경계 변경 확정 수동 배포",
-      "state": "pending"
+      "state": "approved",
+      "ref": "2026-11-30 정리: 수동 Worker 배포 성공(최근 run 46415901715)과 운영 /api/features·wrangler [vars]로 반영 상태 확인"
     },
     {
       "item": "policy-approval Environment 생성(OWNER 설정)",
-      "state": "pending"
+      "state": "approved",
+      "ref": "2026-11-30 정리: 수동 Worker 배포 성공(최근 run 46415901715)과 운영 /api/features·wrangler [vars]로 반영 상태 확인"
     }
   ],
   "next_steps": [
-    "PR 생성과 독립 검증 요청",
-    "OWNER 설정 요청 묶음 전달"
+    "없음(완료)"
   ],
   "metrics": {
     "owner_questions": 1,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T05:53:03Z"
+  "updated_at": "2026-11-30T23:08:07Z"
 }

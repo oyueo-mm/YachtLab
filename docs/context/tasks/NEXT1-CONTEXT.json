@@ -4,14 +4,14 @@
   "goal": "맥락 문서 재정비(4-A), 역할 분담 확정(4-B), 구조화된 작업 상태 기록(4-G 일부)",
   "cycle": "NEXT-1",
   "track": "CONTEXT",
-  "status": "review",
+  "status": "done",
   "thread": "맥락 문서와 역할 분담 정리",
   "branch": "claude/project-thread-p90tbx",
   "prs": [
     155
   ],
   "head": "8646338",
-  "last_success_step": "main 624f743 병합(DECISIONS 덧붙이기 충돌 해결), 로컬 검사 통과",
+  "last_success_step": "main 624f743 병합(DECISIONS 덧붙이기 충돌 해결), 로컬 검사 통과 (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [
     {
       "name": "task-state 단위 테스트",
@@ -28,10 +28,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "PR #155 CI(ci-result)와 독립 검증 후 병합",
-    "프로젝트 지침·메모리 변경안 총괄 반영"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "기존 문서를 옮기지 않고 현행 문서 4개(STATUS·POLICIES·LESSONS·tasks)를 추가, 과거 문서에는 머리말만",
@@ -65,11 +62,11 @@
     }
   ],
   "next_steps": [
-    "CI·독립 검증 확인 후 병합"
+    "없음(완료)"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-28T21:55:00Z"
+  "updated_at": "2026-11-30T23:07:12Z"
 }

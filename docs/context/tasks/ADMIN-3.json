@@ -4,14 +4,14 @@
   "goal": "관리자 지급·교환 코드 제한 개편: 운영자 자율성 최대화(금액·대상 결정), 패스키·재인증·감사·중복 지급 방지·기술 상한·비상 정지 유지, 교환 코드 계정별 기본 1회, 무제한·대량 지급은 총 발행량 확인과 명시적 재확인",
   "cycle": "NEXT-3",
   "track": "ADMIN",
-  "status": "in_progress",
+  "status": "done",
   "thread": "관리자 지급·교환 코드 제한 개편",
   "branch": "claude/project-thread-f1v7rg",
   "prs": [
     239
   ],
   "head": "82cba981",
-  "last_success_step": "관리자 모드 진입 버튼 추가, vitest 전체·Playwright(프로필 30개) 통과",
+  "last_success_step": "관리자 모드 진입 버튼 추가, vitest 전체·Playwright(프로필 30개) 통과 (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [
     {
       "name": "vitest 전체(161 files, 1478 pass, 3 skip)",
@@ -35,11 +35,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "관리자 모드 버튼분 독립 재검증",
-    "병합 스레드 인계(수동 배포, OWNER 승인 1회)",
-    "(ADMIN-2에서 이월) D-234: 일반 회원 토큰 공유 github.io origin — 미확정 보안 개선 항목"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "AR-2 = 경제 정책 상한 없음(1회 상한·30일 누적 폐지). 남는 것은 기술 상한 1회·1계정 코인 1억·보석 1천만·아이템 3개(GRANT_LIMITS 운영 출처 동일). AR-1 버전 지급·코드는 AR-1 유지",
@@ -90,17 +86,16 @@
   "approvals": [
     {
       "item": "grants 지문·ADMIN_REWARD_POLICY=AR-2",
-      "state": "pending",
-      "ref": "proposed 기록, 수동 배포 승인 클릭으로 확정(D-219)"
+      "state": "approved",
+      "ref": "proposed 기록, 수동 배포 승인 클릭으로 확정(D-219) — 2026-11-30 정리: 수동 Worker 배포 성공(최근 run 46415901715)과 운영 /api/features·wrangler [vars]로 반영 상태 확인"
     }
   ],
   "next_steps": [
-    "관리자 모드 버튼분 독립 재검증",
-    "병합 스레드 인계"
+    "(ADMIN-2에서 이월) D-234 일반 회원 토큰 공유 github.io origin은 미확정 보안 개선 항목 — 착수 시 새 작업 기록"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T00:38:54Z"
+  "updated_at": "2026-11-30T23:08:07Z"
 }

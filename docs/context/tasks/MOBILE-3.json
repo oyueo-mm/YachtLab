@@ -4,12 +4,15 @@
   "goal": "NEXT-4 TRACK A: 모바일 세로 경기 화면 전면 재설계. 점수판 전체(12칸+보너스+총점)와 주사위를 한 화면에, 굴리기·빠른 기록은 엄지 영역 고정, 점수 기록 1탭. 1~2인(1인·AI·로컬 2인·온라인 1:1·관전). 3인 이상은 MULTI-UX",
   "cycle": "NEXT-4",
   "track": "MOBILE",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Redesign mobile portrait game screen",
   "branch": "claude/project-thread-lt75b9",
-  "prs": [],
+  "prs": [
+    270,
+    297
+  ],
   "head": "bcc3628",
-  "last_success_step": "PR 생성, 독립 검증 요청",
+  "last_success_step": "PR 생성, 독립 검증 요청 (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [
     {
       "name": "tests/ui/portrait-sheet.spec.ts (14: 6개 폰 크기, 1탭 기록, 로컬 2인, 1인, 설정 전환, 이전 값, 회전, 태블릿, 요트)",
@@ -41,12 +44,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "CI ci-result",
-    "독립 검증(NEXT-2 화면 PR 독립 검증 스레드)",
-    "병합(병합 전담 스레드)·Pages 배포",
-    "실기기 확인"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "세로 기본 배치를 '점수판 함께'로 바꾸고 설정은 점수판 함께/주사위 크게 2개. 컴팩트는 흡수해 삭제, 저장값 basic·compact는 새 기본으로 읽음",
@@ -81,14 +79,13 @@
     }
   ],
   "next_steps": [
-    "PR 열기·CI·독립 검증",
-    "주사위 스레드(claude/project-thread-imdf13)의 PhysicalDice 높이 제한 해제와 함께 실기기(안드로이드) 확인"
+    "실기기 확인은 DEVICE-CHECK-1에서 관리: 세로 경기 화면(안드로이드)"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T12:57:14Z",
+  "updated_at": "2026-11-30T23:07:12Z",
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "claude-sonnet-5-5",
