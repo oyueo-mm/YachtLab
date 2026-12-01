@@ -44,6 +44,7 @@ test("빠른 대전: 두 기기가 자동으로 매칭되어 경기 화면으로
   test.setTimeout(120_000);
   const a = await device(browser, "desktop");
   const b = await device(browser, "phone");
+  await b.setViewportSize({ width: 320, height: 700 });
   await quick(a, "민수", true);
   await expect(a.getByText("상대를 찾는 중이에요")).toBeVisible();
   await expect(a.getByRole("timer", { name: "매칭 경과 시간" })).toHaveText(/0:0[1-9]/);
@@ -58,6 +59,19 @@ test("빠른 대전: 두 기기가 자동으로 매칭되어 경기 화면으로
     await expect(intro).toContainText("VS");
     await expect(page.locator(".roll-button")).toBeVisible();
   }));
+  // the "A VS B" intro card must never sit on top of the chat sheet's emotes (opened while the card is still showing)
+  await b.getByRole("button", { name: "채팅·이모티콘", exact: true }).click();
+  const sheet = b.getByRole("dialog", { name: "채팅·이모티콘" });
+  await expect(sheet).toBeVisible();
+  // the intro card has pointer-events: none (elementFromPoint ignores it), so compare paint order: the open sheet's
+  // send bar must be stacked above the card
+  const z = await b.evaluate(() => {
+    const dock = document.querySelector<HTMLElement>(".board-dock");
+    const intro = document.querySelector<HTMLElement>(".quick-match-intro");
+    return { dock: Number(dock ? getComputedStyle(dock).zIndex : NaN), intro: intro ? Number(getComputedStyle(intro).zIndex) : null };
+  });
+  if (z.intro !== null) expect(z.dock).toBeGreaterThan(z.intro);
+  await sheet.getByRole("button", { name: "닫기" }).click();
   await expect(a.locator(".score-summary")).toContainText("민수");
   await expect(a.locator(".score-summary")).toContainText("지민");
   // PC tool row: chat + emotes next to the board, spectate and resign grouped apart, all visible
