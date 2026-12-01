@@ -1,4 +1,5 @@
 import { expect, test, type Browser } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import { sealJson } from "../../src/move/seal";
 import { startLocalWorker, type LocalWorker } from "../helpers/wrangler";
 
@@ -23,6 +24,18 @@ async function park(items: Record<string, string>, hash = "#online") {
   const res = await fetch(worker.url + "/api/move", { method: "POST", headers: { origin: OLD, "content-type": "application/json" }, body: JSON.stringify({ blob: sealed.blob }) });
   expect(res.status).toBe(201);
   return { id: ((await res.json()) as { id: string }).id, key: sealed.key };
+}
+/** A replay-bearing hand-over: replays travel in sealed "parts" under the same key; the main blob lists them. */
+async function parkWithReplays(items: Record<string, string>, replays: unknown[], multi: unknown[]) {
+  const post = async (blob: string) => {
+    const res = await fetch(worker.url + "/api/move", { method: "POST", headers: { origin: OLD, "content-type": "application/json" }, body: JSON.stringify({ blob }) });
+    expect(res.status).toBe(201);
+    return ((await res.json()) as { id: string }).id;
+  };
+  const first = await sealJson({ v: 1, rows: [...replays.map((row) => ({ k: "r", row })), ...multi.map((row) => ({ k: "m", row }))] });
+  const partId = await post(first.blob);
+  const main = await sealJson({ v: 1, at: Date.now(), from: OLD, hash: "", items, parts: [partId] }, first.key);
+  return { id: await post(main.blob), key: main.key };
 }
 const fresh = (browser: Browser) => browser.newContext({ storageState: { cookies: [], origins: [] }, reducedMotion: "reduce" });
 const open = (id: string, key: string, extra = "") => `${NEW}/YachtLab/?online-server=${encodeURIComponent(worker.url)}${extra}#move=${id}.${key}`;
@@ -53,14 +66,18 @@ test("이미 데이터가 있는 새 출처는 덮어쓰지 않고 이사 전 �
   const { id, key } = await park({ "yachtlab.settings.v1": '{"from":"old"}', "yachtlab.records.v1": "[1]" });
   const ctx = await fresh(browser);
   await ctx.addInitScript(() => {
-    if (!localStorage.getItem("yachtlab.settings.v1")) localStorage.setItem("yachtlab.settings.v1", '{"from":"new"}');
+    // a browser that already has games (so it is not a "fresh profile", which the old address's identity replaces)
+    if (!localStorage.getItem("yachtlab.settings.v1")) {
+      localStorage.setItem("yachtlab.settings.v1", '{"from":"new"}');
+      localStorage.setItem("yachtlab.records.v1", '[{"id":"new_1"}]');
+    }
   });
   const page = await ctx.newPage();
   await page.goto(open(id, key), { referer: OLD + "/YachtLab/" });
   await expect.poll(() => page.evaluate(() => localStorage.getItem("yachtlab.moved.v1"))).not.toBeNull();
   expect(await page.evaluate(() => localStorage.getItem("yachtlab.settings.v1"))).toBe('{"from":"new"}');
-  expect(await page.evaluate(() => localStorage.getItem("yachtlab.records.v1"))).toBe("[1]");
-  expect(JSON.parse((await page.evaluate(() => localStorage.getItem("yachtlab.moved.backup.v1")))!).items).toEqual({ "yachtlab.settings.v1": '{"from":"old"}' });
+  expect(await page.evaluate(() => localStorage.getItem("yachtlab.records.v1"))).toBe('[{"id":"new_1"}]'); // kept, the old list is in the backup
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem("yachtlab.moved.backup.v1")))!).items).toEqual({ "yachtlab.settings.v1": '{"from":"old"}', "yachtlab.records.v1": "[1]" });
   await ctx.close();
 });
 
@@ -95,4 +112,38 @@ test("B1: 옛 주소에서 온 것이 아닌 링크는 묻고, 건너뛰면 아�
   await page2.getByRole("dialog").getByRole("button", { name: "가져오기" }).click();
   await expect.poll(() => page2.evaluate(() => localStorage.getItem("yachtlab.guest.v1"))).toBe(GUEST);
   await ctx2.close();
+});
+
+test("저장한 기보가 새 출처의 IndexedDB로 옮겨지고, 이미 있는 기보는 덮어쓰지 않는다", async ({ browser }) => {
+  const base = JSON.parse(readFileSync("tests/fixtures/saved-replay.json", "utf8")) as { metadata: { id: string; name: string } };
+  const a = { ...base, metadata: { ...base.metadata, id: "fixture-replay-A", name: "옛 주소 기보 A" } };
+  const b = { ...base, metadata: { ...base.metadata, id: "fixture-replay-B", name: "옛 주소 기보 B" } };
+  const { id, key } = await parkWithReplays({ "yachtlab.guest.v1": GUEST }, [a, b], []);
+  const ctx = await fresh(browser);
+  // the new origin already has a replay with the same id as A, under a different name
+  await ctx.addInitScript((seed) => {
+    if (sessionStorage.getItem("seeded")) return;
+    sessionStorage.setItem("seeded", "1");
+    const open = indexedDB.open("YachtLabReplays", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("replays", { keyPath: "metadata.id" });
+    open.onsuccess = () => open.result.transaction("replays", "readwrite").objectStore("replays").put(seed);
+  }, { ...a, metadata: { ...a.metadata, name: "새 주소에 이미 있던 기보" } });
+  const page = await ctx.newPage();
+  await page.goto(open(id, key), { referer: OLD + "/YachtLab/" });
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("yachtlab.moved.v1"))).not.toBeNull();
+  const note = JSON.parse((await page.evaluate(() => localStorage.getItem("yachtlab.moved.v1")))!);
+  expect(note, JSON.stringify(note)).not.toHaveProperty("replaysFailed");
+  const names = await page.evaluate(
+    () =>
+      new Promise<string[]>((resolve, reject) => {
+        const req = indexedDB.open("YachtLabReplays", 1);
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const all = req.result.transaction("replays", "readonly").objectStore("replays").getAll();
+          all.onsuccess = () => resolve((all.result as { metadata: { name: string } }[]).map((r) => r.metadata.name).sort());
+        };
+      }),
+  );
+  expect(names).toEqual(["새 주소에 이미 있던 기보", "옛 주소 기보 B"]);
+  await ctx.close();
 });

@@ -123,6 +123,7 @@
 | | | D-520~D-534 | MULTI-UX |
 | | | D-550~D-554 | DOMAIN-1·INFRA-1 |
 | | | D-690~D-699 | DOMAIN-2 (yachtdicelab.app 이전) |
+| | | D-715~D-719 | DOMAIN-2 후속 (D-715·D-716 사용) |
 | | | D-555~D-559 | LEGAL-1 |
 | | | D-680~D-689 | LEGAL-2 |
 | | | D-705~D-709 | MONETIZATION-1 (ADS-1·PAYMENT-1·PASS-1) |
