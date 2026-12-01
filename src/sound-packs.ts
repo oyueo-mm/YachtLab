@@ -41,6 +41,10 @@ const emoteSounds: Record<string, EmoteSound> = {
   dice: "rattle", target: "rattle", rocket: "rocket", whale: "wave",
   rainbow: "chime", clover: "chime", cake: "chime", thumbs_up: "chime",
   sleepy: "sigh", cry: "sigh", sweat: "sigh", think: "sigh", please: "sigh",
+  // 2026-12 emotes (Lv.1/Lv.2 sound; Lv.3 uses its own voice in sound.ts)
+  pensive: "sigh", sigh_puff: "sigh", teary: "sigh", mull_over: "sigh", rain_cloud: "sigh", knocked_out: "sigh",
+  banzai: "party", standing_ovation: "clap", bow_nod: "clap", gold_medal: "party", champion_crown: "party", yacht_row: "rattle", golden_six: "rattle", dice_galaxy: "gem", star_struck: "gem", glitter_eyes: "gem", lucky_halo: "chime", heart_die: "chime", hug_die: "chime", wave_hi: "chime", wink_pose: "chime", v_sign: "chime", hope_hands: "chime",
+  comeback_flame: "fire", challenge_flame: "fire", magma_die: "fire", reversal_bolt: "bolt", head_pop: "bolt", yacht_voyage: "wave",
 };
 
 export const emoteSound = (id: string): EmoteSound => emoteSounds[id.slice("emote.".length)] ?? "pop";

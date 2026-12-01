@@ -30,7 +30,7 @@ import { motionLevel, useSettings } from "../settings";
 import { useNickname } from "../identity/display-name";
 import { DiceFace, ItemStage, ItemThumb, LevelTabs, categoryLabel, tierLabel } from "./ItemViews";
 import { PromoCarousel } from "./shop/PromoCarousel";
-import { EDITOR_PICKS, EMPTY_QUERY, PRICE_BANDS, SORTS, filterItems, isFiltered, matchesText, newItems, promoSlides, sortItems, themeProgress, type OwnFilter, type PriceFilter, type ShopQuery } from "./shop/curation";
+import { EDITOR_PICKS, EMPTY_QUERY, PRICE_BANDS, SORTS, filterItems, isFiltered, matchesText, newRail, promoSlides, sortItems, themeProgress, type OwnFilter, type PriceFilter, type ShopQuery } from "./shop/curation";
 import { MAX_PRESETS, accountOf, applyPreset, loadPresets, storePresets, type Preset } from "./shop/presets";
 import { starterChoices } from "../economy/live/starter";
 import "./shop/shop.css";
@@ -590,7 +590,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
     if (r) setNotice(r);
   };
   const picks = sortItems(forSale.filter((i) => EDITOR_PICKS.includes(i.id)), "recommended");
-  const fresh = newItems(forSale);
+  const fresh = newRail(forSale);
   const ownedIds = new Set(owned.keys());
   const activeCollection = q.collection !== "all" ? COLLECTIONS.find((x) => x.id === q.collection) : null;
   if (!active) return null;

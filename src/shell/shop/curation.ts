@@ -159,6 +159,27 @@ export const newItems = (items: readonly ItemDef[]) => {
   return rev > 1 ? items.filter((i) => purchasable(i) && (i.rev ?? 1) === rev) : [];
 };
 
+/** The 신상품 rail shows at most this many cards (a catalog revision can add dozens of items, e.g. rev 5's 92). */
+export const NEW_RAIL_LIMIT = 24;
+/**
+ * The 신상품 rail: every item of the newest revision when there are few, otherwise a showcase of
+ * `NEW_RAIL_LIMIT` — the rarest first, two emotes (they carry the artwork) to one line, so the rail shows the
+ * range instead of 92 near-identical chat bubbles. The full set stays one tap away with "신상품순".
+ */
+export function newRail(items: readonly ItemDef[]): ItemDef[] {
+  const all = newItems(items);
+  if (all.length <= NEW_RAIL_LIMIT) return all;
+  const byTier = (a: ItemDef, b: ItemDef) => tierRank(b.tier) - tierRank(a.tier);
+  const emotes = all.filter((i) => i.category === "emote").sort(byTier);
+  const rest = all.filter((i) => i.category !== "emote").sort(byTier);
+  const out: ItemDef[] = [];
+  for (let n = 0; out.length < NEW_RAIL_LIMIT && (emotes.length > 0 || rest.length > 0); n++) {
+    const next = n % 3 === 2 ? rest.shift() ?? emotes.shift() : emotes.shift() ?? rest.shift();
+    if (next) out.push(next);
+  }
+  return out;
+}
+
 /** Collection progress over owned ids (default items never belong to a collection). */
 export function themeProgress(owned: ReadonlySet<string>): { collection: Collection; have: number; total: number }[] {
   return COLLECTIONS.map((c) => {

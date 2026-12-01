@@ -3,6 +3,7 @@ import { EyeOff, LoaderCircle, MessageCircle, X } from "lucide-react";
 import { allowSocial, newSocialBucket, socialItem, socialRetryMs, type SocialBucket, type SocialItem } from "../social/catalog";
 import { GUEST_LOOK, type PublicLook } from "../economy/live/catalog";
 import { PlayerTag, bubbleCssOf } from "./Looks";
+import { EmoteFace } from "./EmoteGlyph";
 import { getSettings, useSettings } from "../settings";
 import { playChatSfx, playEmoteSfx } from "../sound";
 import { ChatMessage } from "./ChatMessage";
@@ -268,7 +269,7 @@ export function SocialDock({ chat, look = GUEST_LOOK, online, transport, names =
       <div className="dock-row" role="group" aria-label="이모티콘 보내기">
         {emotes.map((i) => (
           <button key={i.id} type="button" className={"dock-emote" + (chat.pending?.id === i.id ? " sending" : "")} aria-label={i.label} title={i.label} disabled={disabled} onClick={() => fire(i.id)}>
-            {chat.pending?.id === i.id ? <LoaderCircle size={16} className="spin" /> : i.text}
+            {chat.pending?.id === i.id ? <LoaderCircle size={16} className="spin" /> : <EmoteFace id={i.id} text={i.text} />}
           </button>
         ))}
         <button type="button" className="dock-chat" aria-expanded={open} aria-label="채팅·이모티콘" disabled={disabled} onClick={() => setOpen((v) => !v)}>
@@ -296,7 +297,7 @@ export function SocialDock({ chat, look = GUEST_LOOK, online, transport, names =
           <div className="social-emotes" role="group" aria-label="이모티콘" ref={emoteGroup}>
             {emotes.map((i) => (
               <button key={i.id} type="button" aria-label={i.label} title={i.label} disabled={disabled} onClick={() => fire(i.id, true)}>
-                {i.text}
+                <EmoteFace id={i.id} text={i.text} />
               </button>
             ))}
           </div>

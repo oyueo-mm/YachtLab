@@ -1,4 +1,5 @@
 import { DEFAULT_LOCALE, getLocale, type Locale } from "./locale";
+import { socialKo } from "./social-ko";
 
 /**
  * Message catalogue. Korean is the source of truth: its keys define `MessageKey`, and every other
@@ -14,6 +15,7 @@ export const ko = {
   "err.RETENTION_OFF": "출석 보상은 아직 준비 중이에요.",
   "err.EMPTY": "연결할 게스트 재화가 없어요.",
   "common.balance.coins": "코인 {n}",
+  ...socialKo,
 } as const;
 
 export type MessageKey = keyof typeof ko;

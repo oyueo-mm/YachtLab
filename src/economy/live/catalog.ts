@@ -6,6 +6,7 @@
  * (same principle as D-014/D-017). Dice themes keep pips high-contrast (readability check in tests).
  */
 import { SOCIAL_ITEMS, socialItem } from "../../social/catalog";
+import { NEW_SOCIAL_SHOP_IDS } from "../../social/catalog-v5";
 import { MAX_LEVEL, SLOTS, TIER_PRICES, UPGRADE_COINS, type TierId } from "./config";
 import { bubbleUp, CONTENT_ITEMS, type FxLook } from "./content-items";
 import { ACHIEVEMENT_ITEMS_V2 } from "./achievements-v2";
@@ -76,7 +77,7 @@ export type ItemDef = {
   drawExcluded?: true;
 };
 /** The newest catalog revision in this build (a server snapshot reports the one it sells). */
-export const CATALOG_REV = 4;
+export const CATALOG_REV = 5;
 /** Can this server sell the item yet? Older servers report no revision (= 1). */
 export const sellableOn = (item: ItemDef, serverRev: number | undefined) => (item.rev ?? 1) <= (serverRev ?? 1);
 export const upgradeSupportedOn = (item: ItemDef, serverRev: number | undefined) =>
@@ -95,6 +96,9 @@ const social: ItemDef[] = SOCIAL_ITEMS.map((s) => ({
   ...(s.kind === "emote" && s.acquisition !== "default" ? { levels: EMOTE_LEVEL_TEXT[s.id] ? ["기본 이모티콘", ...EMOTE_LEVEL_TEXT[s.id]] : EMOTE_LEVELS } : {}),
   look: { text: s.text },
   ...(s.retired ? { retired: true } : {}),
+  // CHAT-CATALOG-2 (rev 5): the new shop items are shop-only, like the nature collection — draw pools and odds stay as they were
+  ...(s.rev ? { rev: s.rev } : {}),
+  ...(NEW_SOCIAL_SHOP_IDS.has(s.id) ? { drawExcluded: true as const } : {}),
   ...(s.season ? { season: s.season, family: "크리스마스" } : {}),
 }));
 
@@ -272,8 +276,10 @@ export const DEFAULT_LOADOUT: Loadout = {
   nameFx: "nameFx.none",
   fx: "fx.none",
   title: "title.none",
-  emotes: SOCIAL_ITEMS.filter((s) => s.kind === "emote" && s.acquisition === "default").map((s) => s.id),
-  chats: SOCIAL_ITEMS.filter((s) => s.kind === "chat" && s.acquisition === "default").map((s) => s.id),
+  // D-790: the default equip stays the original 4 emotes + 6 lines (it must fit the base slots). The three free items of
+  // catalog rev 5 are owned by everyone but not equipped by default: the default composition belongs to QUICK-CHAT-1.
+  emotes: SOCIAL_ITEMS.filter((s) => s.kind === "emote" && s.acquisition === "default" && !s.rev).map((s) => s.id),
+  chats: SOCIAL_ITEMS.filter((s) => s.kind === "chat" && s.acquisition === "default" && !s.rev).map((s) => s.id),
   levels: {},
 };
 export const SINGLE_SLOTS = ["dice", "board", "bubble", "profile", "nameFx", "fx", "title"] as const;
