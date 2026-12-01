@@ -281,7 +281,7 @@ function RedeemCard({ enabled, busy, onRedeem }: { enabled: boolean; busy: boole
           placeholder={enabled ? "코드 입력" : "준비 중이에요"} disabled={!enabled || busy} onChange={(e) => setCode(e.target.value)} />
         <button type="submit" className="eng-btn" disabled={!enabled || busy || !code.trim()}>사용</button>
       </form>
-      <p className="eng-muted">코드는 계정당 한 번만 쓸 수 있어요. 받은 보상은 바로 지갑에 들어가요.</p>
+      <p className="eng-muted">코드는 계정당 한 번만 쓸 수 있어요.</p>
     </section>
   );
 }

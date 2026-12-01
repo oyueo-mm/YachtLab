@@ -353,18 +353,18 @@ type EconomyProps = { server: string | null; go: Go; economyState: EconomyState;
 
 /** Shop tour: currency, preview, upgrade levels, collections, buying and equipping. Looks only. */
 const SHOP_STEPS = (member: boolean): CoachStep[] => [
-  { target: member ? ".top-wallet" : ".shop-guest-note", title: "코인과 보석", body: "코인은 경기·퀘스트·업적으로, 보석은 업적과 주간 보상 등으로 모아요. 현금 결제는 없어요." + (member ? "" : " 둘러보기와 미리보기는 로그인 없이 할 수 있어요.") },
-  { target: ".shop-page .item-card", title: "상품 미리보기", body: "카드를 누르면 실제 게임과 같은 화면으로 굴려 보고 들어 볼 수 있어요. 미리보기는 아무것도 사지 않아요." },
-  { target: ".shop-page .item-card .lv-chip", title: "강화 단계 비교", body: "Lv.1→Lv.2→Lv.3으로 연출이 커져요. 상세 화면의 단계 탭으로 미리 비교하고, 강화는 원할 때만 코인으로 해요." },
+  { target: member ? ".top-wallet" : ".shop-guest-note", title: "코인과 보석", body: "코인은 경기·퀘스트·업적으로, 보석은 업적과 주간 보상 등으로 모아요." },
+  { target: ".shop-page .item-card", title: "상품 미리보기", body: "카드를 누르면 실제 게임과 같은 화면으로 굴려 보고 들어 볼 수 있어요." },
+  { target: ".shop-page .item-card .lv-chip", title: "강화 단계 비교", body: "Lv.1→Lv.2→Lv.3으로 연출이 커져요." },
   { target: ".econ-filters", title: "검색·필터·테마", body: "이름으로 찾고 등급·가격·테마·보유 여부로 좁혀 볼 수 있어요. 같은 테마의 주사위와 보드판을 함께 장착하면 시너지 연출이 켜져요." },
-  { target: '.items-hub [role="tab"]:nth-child(3)', title: "구매 뒤 장착", body: "구매는 확인을 한 번 더 눌러야 진행돼요. 산 상품은 인벤토리에서 장착하고, 강화한 상품은 보여 줄 단계를 고를 수 있어요." },
+  { target: '.items-hub [role="tab"]:nth-child(3)', title: "구매 뒤 장착", body: "산 상품은 인벤토리에서 장착하고, 강화한 상품은 보여 줄 단계를 고를 수 있어요." },
 ];
 /** Draw tour: cost, odds, duplicates, result. It explains; it never encourages repeated draws. */
 const DRAW_STEPS = (member: boolean): CoachStep[] => [
-  { target: member ? ".draw-controls" : ".draw-odds", title: "비용과 횟수", body: `한 번에 ${shopDrawCost()}코인이고 하루 횟수 제한은 없어요. 뽑기 전에 확인 창이 한 번 더 나와요.` },
+  { target: member ? ".draw-controls" : ".draw-odds", title: "비용과 횟수", body: `한 번에 ${shopDrawCost()}코인이에요.` },
   { target: ".draw-odds", title: "족보로 정해지는 등급과 확률", body: "주사위 5개를 한 번 굴린 족보가 등급을 정해요. 7,776가지 경우를 모두 세어 계산한 등급별 확률은 여기 그래프로, 족보별·상품별 확률과 판정 순서는 ‘확률 상세’에서 볼 수 있어요." },
   { target: member ? ".draw-panel .econ-note" : ".draw-odds", title: "중복 상품", body: `이미 가진 상품이 나오면 등급에 따라 코인으로 돌려받아요(일반 ${DUPLICATE_COINS_BY_TIER.common} · 고급 ${DUPLICATE_COINS_BY_TIER.rare} · 영웅 ${DUPLICATE_COINS_BY_TIER.epic} · 전설 ${DUPLICATE_COINS_BY_TIER.legendary} · 신화 ${DUPLICATE_COINS_BY_TIER.mythic}). 같은 상품을 두 개 가질 수는 없어요.` },
-  { target: member ? ".draw-panel .stage-board" : ".draw-odds", title: "결과 확인", body: "주사위가 멈추면 받은 상품과 족보가 표시되고 ‘기록’ 버튼의 최근 뽑기 기록에 남아요. 서버가 결과를 정하고, 화면 연출은 결과를 보여 줄 뿐이에요." },
+  { target: member ? ".draw-panel .stage-board" : ".draw-odds", title: "결과 확인", body: "주사위가 멈추면 받은 상품과 족보가 표시되고 ‘기록’ 버튼의 최근 뽑기 기록에 남아요." },
 ];
 
 const HUB_TITLE = { shop: "상점", draw: "뽑기", inventory: "인벤토리" } as const;
@@ -596,7 +596,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   return (
     <section className="shop-page" role="tabpanel" aria-label="상품" ref={page}>
       {guestWallet(server) && <GuestWalletNote server={server} go={go} />}
-      {!member && <p className="econ-note shop-guest-note">둘러보기와 미리보기는 로그인 없이 할 수 있어요. 구매·뽑기·강화·장착은 로그인 후 이용할 수 있어요.</p>}
+      {!member && <p className="econ-note shop-guest-note">구매·뽑기·강화·장착은 로그인 후 이용할 수 있어요.</p>}
       {browsing && (
         <PromoCarousel slides={promoSlides()} unavailable={(id) => { const i = itemById(id); return !i || preparing(i); }}
           onCollection={(c) => {
@@ -661,12 +661,10 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
             )}
             <section className="shop-section shop-feature" id="shop-picks" aria-labelledby="shop-section-picks">
               <h2 id="shop-section-picks">에디터 추천</h2>
-              <p className="econ-note shop-section-note">이용량이나 개인 데이터 없이 직접 고른 편집 목록이에요.</p>
               <ShopRail label="에디터 추천">{picks.map(card)}</ShopRail>
             </section>
             <section className="shop-section shop-feature" aria-labelledby="shop-section-themes">
               <h2 id="shop-section-themes">테마 컬렉션</h2>
-              <p className="econ-note shop-section-note">같은 테마의 주사위와 보드판을 함께 장착하면 시너지 연출이 켜져요.</p>
               <ShopRail label="테마 컬렉션">
                 {COLLECTIONS.map((c) => {
                   const p = collectionProgress(c, ownedIds);
@@ -738,7 +736,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
       {askLogin && <LoginPrompt server={server} action={askLogin} resume={resumeState(open)} go={go} onClose={() => setAskLogin(null)} />}
       {active && open && (
         <ItemDetail item={open} initialLevel={owned.get(open.id) ?? 1} now={now} onClose={() => { setOpen(null); setNotice(""); }}
-          status={!member ? "로그인하지 않아도 미리보기는 모두 볼 수 있어요." : owned.has(open.id) ? <><Check size={14} aria-hidden="true" /> 보유 중 · Lv.{owned.get(open.id)}{wears(snap?.loadout, open) ? " · 지금 장착 중" : " · 장착하지 않음"}</> : "아직 보유하지 않은 상품이에요."}>
+          status={!member ? undefined : owned.has(open.id) ? <><Check size={14} aria-hidden="true" /> 보유 중 · Lv.{owned.get(open.id)}{wears(snap?.loadout, open) ? " · 지금 장착 중" : " · 장착하지 않음"}</> : "아직 보유하지 않은 상품이에요."}>
           {() => {
             const i = open;
             if (owned.has(i.id))
@@ -756,7 +754,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
               );
             if (i.acquisition === "achievement") return <span className="shop-owned">업적으로만 얻을 수 있어요</span>;
             if (i.season && !seasonActive(i.season, now)) return <span className="shop-owned">{seasonUpcoming(i.season, now) ? `판매 예정 · ${saleDate.format(SEASONS[i.season].start)}부터 (한국 시간)` : "판매 기간이 끝났어요."}</span>;
-            if (preparing(i)) return <span className="shop-owned">판매 준비 중이에요. 서버가 새 상품을 열면 바로 살 수 있어요. 미리보기는 지금도 볼 수 있어요.</span>;
+            if (preparing(i)) return <span className="shop-owned">판매 준비 중이에요.</span>;
             const c = shopPrice(i, "coins"),
               g = shopPrice(i, "gems");
             // A refused purchase (e.g. 409 PRICE_CHANGED / POLICY_CHANGED after a price update) is shown here,
@@ -787,7 +785,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
                   setOpen(null);
                   showTop();
                 }}>같은 등급 상품 보기</button>
-                {((c !== null && wallet.coins < c) || c === null) && (g === null || wallet.gems < g) && <small className="item-short">재화가 부족해요. 미리보기는 그대로 볼 수 있어요.</small>}
+                {((c !== null && wallet.coins < c) || c === null) && (g === null || wallet.gems < g) && <small className="item-short">재화가 부족해요.</small>}
               </>
             );
           }}
@@ -808,7 +806,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
       <ConfirmDialog
         open={active && !!confirm}
         title="구매할까요?"
-        message={confirm ? `${confirm.currency === "coins" ? "코인" : "보석"} ${fmt(confirm.amount)}개를 써요. 가격은 서버에서 한 번 더 확인해요.` : ""}
+        message={confirm ? `${confirm.currency === "coins" ? "코인" : "보석"} ${fmt(confirm.amount)}개를 써요.` : ""}
         confirmLabel="구매"
         cancelLabel="취소"
         confirmDisabled={!confirm || busy || wallet[confirm.currency] < confirm.amount}
@@ -1129,7 +1127,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
             <div className="inv-panels">
               <section className="inv-presets" aria-labelledby="inv-presets-title">
                 <h2 id="inv-presets-title">장착 프리셋 <small>이 기기에만 저장 · 계정 동기화 없음</small></h2>
-                {presets.length === 0 ? <p className="econ-note">지금 장착 조합을 이름을 붙여 저장해 두고 한 번에 불러올 수 있어요. 불러올 때 지금 가진 상품과 슬롯으로 다시 확인해요.</p> : (
+                {presets.length === 0 ? <p className="econ-note">지금 장착 조합을 이름을 붙여 저장해 두고 한 번에 불러올 수 있어요.</p> : (
                   <ul className="preset-list">
                     {presets.map((p) => {
                       const pd = itemById(p.loadout.dice), pb = itemById(p.loadout.board);
@@ -1162,7 +1160,6 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                     </li>
                   ))}
                 </ul>
-                <p className="econ-note">진행도는 표시만 해요. 컬렉션 완성 보상은 없어요.</p>
               </section>
             </div>
           </>
@@ -1192,7 +1189,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                   </button>
                 )}
                 {cost !== null && (!upgradeSupported ? (
-                  <p className="item-short" role="status">현재 서버에서는 이 단계의 강화를 준비 중이에요. 외형은 미리 볼 수 있어요.</p>
+                  <p className="item-short" role="status">현재 서버에서는 이 단계의 강화를 준비 중이에요.</p>
                 ) : (
                   <button type="button" className="secondary" disabled={busy || snap.wallet.coins < cost} onClick={() => {
                     setSaved("");

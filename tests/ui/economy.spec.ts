@@ -166,7 +166,7 @@ test("상점: 강화형 상품은 사기 전에 Lv.1~3 차이를 미리 보고, 
   // The chosen level's words show once, under the Lv. tabs (MOBILE-SHOP, D-240).
   await expect(dialog.getByRole("tab", { name: /^Lv\.3/ })).toHaveAttribute("aria-selected", "true");
   await expect(dialog.getByRole("tabpanel")).toContainText("황금빛 파동");
-  await expect(dialog.getByText("재화가 부족해요. 미리보기는 그대로 볼 수 있어요.")).toBeVisible();
+  await expect(dialog.getByText("재화가 부족해요.")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: /^닉네임 효과/ }).click();
   await page.getByRole("button", { name: "오로라 자세히", exact: true }).click();
@@ -421,7 +421,7 @@ test("상단 코인·보석을 누르면 지갑에서 잔액·최근 내역·획
   const all = sheet.getByRole("list", { name: "전체 내역" });
   await expect(all.getByRole("listitem")).toHaveCount(45);
   await expect(all).toContainText("일일 퀘스트 14");
-  await expect(sheet.getByText("내역 45건 · 시각은 한국 시간이에요.")).toBeVisible();
+  await expect(sheet.getByText("내역 45건")).toBeVisible();
   expect(asked).toContain("?ledger=200");
   expect(await sheet.evaluate((d) => d.scrollWidth <= d.clientWidth + 1)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

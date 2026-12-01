@@ -1,0 +1,25 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "COPY-CLEANUP-1",
+  "goal": "상점·인벤토리·뽑기·설정·프로필·보관함·출석·오늘의 요트 등 일반 화면의 불필요한 안내 문구를 정리하고 남은 여백을 다듬으며, 문구 정책(D-770)을 영구 기록한다",
+  "cycle": "NEXT-UX",
+  "track": "COPY",
+  "status": "in_progress",
+  "thread": "Remove unnecessary UI copy",
+  "branch": "claude/project-thread-o9hpfg",
+  "prs": [],
+  "head": null,
+  "last_success_step": "1차 문구 정리·D-770·AGENTS §9·POLICIES 기록",
+  "tests": [],
+  "depends_on": [],
+  "remaining": ["tsc·vitest 실행", "PR·CI·독립 검증·병합·배포", "실서비스 확인과 전후 스크린샷(360px·PC)"],
+  "decisions": [
+    { "what": "경기 화면 레이아웃은 MOBILE-PLAY-4 스레드, 화산·꾸미기 렌더링은 성능 스레드 소관으로 제외", "why": "파일 충돌 방지", "ref": "D-770" },
+    { "what": "문구 정책을 D-770·AGENTS §9로 영구화", "why": "OWNER 지시 COPY-STYLE-1", "ref": "D-770" }
+  ],
+  "model_assignment": { "tier": "sonnet-medium", "model": "sonnet", "effort": "medium", "rationale": "일반 UI 문구 정리", "verified": "unverifiable" },
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-12-01T14:55:37Z",
+  "next_steps": ["검증 실행", "PR 생성"],
+  "approvals": []
+}

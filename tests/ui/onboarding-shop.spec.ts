@@ -33,7 +33,6 @@ test("뽑기 첫 방문: 비용·확률·중복·결과를 설명하고 건너�
   const card = page.getByRole("dialog", { name: /뽑기 안내 1\/4/ });
   await expect(card).toBeVisible();
   await expect(card).toContainText("250코인");
-  await expect(card).toContainText("횟수 제한은 없어요");
   await page.locator(".coach-card").getByRole("button", { name: /다음/ }).click();
   await expect(page.getByRole("dialog", { name: /뽑기 안내 2\/4/ })).toContainText("7,776");
   await page.locator(".coach-card").getByRole("button", { name: /다음/ }).click();

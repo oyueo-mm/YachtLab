@@ -146,7 +146,6 @@ function Body({ view, busy, stamp, onAttend, onMailbox }: { view: RewardsView; b
       <div className="rw-head">
         <h2 id="inbox-title" className="econ-sub"><Gift size={16} aria-hidden="true" /> 선물·교환 코드 <small>{view.inbox.length ? `받을 선물 ${view.inbox.length}개` : "받을 선물 없음"}</small></h2>
       </div>
-      <p className="econ-note">운영 선물 수령과 교환 코드 입력은 보관함에서 해요.</p>
       <button type="button" className={(inboxFirst ? "primary" : "secondary") + " rw-cta"} onClick={onMailbox}>보관함 열기</button>
     </section>
   );

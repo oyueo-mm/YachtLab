@@ -23,7 +23,6 @@ export function DrawOddsCard({ pool }: { pool: DrawPool }) {
     <section className="draw-intro draw-odds" aria-labelledby="draw-odds-title">
       <ul className="draw-facts">
         <li><b>{shopDrawCost()}코인</b><small>1회 비용</small></li>
-        <li><b>횟수 제한 없음</b><small>코인이 있는 만큼</small></li>
         <li><b>중복 {DUPLICATE_COINS_BY_TIER.common}~{DUPLICATE_COINS_BY_TIER.mythic.toLocaleString("ko-KR")}코인</b><small>보유 상품이 나오면 등급별로</small></li>
       </ul>
       <div className="draw-odds-head">
