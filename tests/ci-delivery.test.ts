@@ -108,6 +108,12 @@ describe("merge-readiness", () => {
     const code2 = [{ filename: "scripts/ci/x.mjs", status: "modified", patch: "+b\n+a" }];
     expect(samePrChange(code1, code2)).toBe(false); // order matters in code
   });
+  it("a rename counts as a change of the PR's own work", () => {
+    const a = [{ filename: "src/b.ts", status: "renamed", previous_filename: "src/a.ts", patch: "+x" }];
+    const b = [{ filename: "src/b.ts", status: "renamed", previous_filename: "src/c.ts", patch: "+x" }];
+    expect(samePrChange(a, a)).toBe(true);
+    expect(samePrChange(a, b)).toBe(false);
+  });
   it("low risk needs CI only", () => {
     const r = run({ files: [{ filename: "docs/a.md" }], comments: [] });
     expect(r.state).toBe("ready");
