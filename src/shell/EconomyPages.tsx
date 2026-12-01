@@ -21,6 +21,7 @@ import { PlayerTag, boardTheme } from "../play/Looks";
 import { DieIcon } from "../Dice";
 import { ConfirmDialog, ConfirmSummary } from "../ui/ConfirmDialog";
 import { SlotExpander } from "./shop/SlotExpander";
+import { InvOrder, arrayMove } from "./shop/InvOrder";
 import { BrandMark } from "../ui/BrandLoading";
 import { Tooltip } from "../ui/Tooltip";
 import { motionLevel, useSettings } from "../settings";
@@ -955,13 +956,10 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
       if (d[slot] === i.id) return { ...d, [slot]: DEFAULT_LOADOUT[slot] };
       return { ...d, [slot]: i.id };
     });
-  const move = (key: "emotes" | "chats", i: number, step: -1 | 1) =>
+  const reorder = (key: "emotes" | "chats", from: number, to: number) =>
     change((d) => {
-      const list = [...d[key]];
-      const j = i + step;
-      if (j < 0 || j >= list.length) return d;
-      [list[i], list[j]] = [list[j], list[i]];
-      return { ...d, [key]: list };
+      if (from === to || to < 0 || to >= d[key].length) return d;
+      return { ...d, [key]: arrayMove([...d[key]], from, to) };
     });
   const shownLevel = (i: ItemDef) => (draft?.levels[i.id] ?? owned.get(i.id) ?? 1);
   const listKind = cat === "emote" || cat === "chat" ? cat : null;
@@ -1093,20 +1091,9 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                     <strong>
                       {listKind === "emote" ? "이모티콘" : "채팅"} 장착 {draft[listKey(listKind)].length}/{snap.slots[listKind]}
                     </strong>
-                    <ol className="inv-order" aria-label={`${listKind === "emote" ? "이모티콘" : "채팅"} 순서`}>
-                      {draft[listKey(listKind)].map((id, n, list) => (
-                        <li key={id}>
-                          <span className="inv-order-no" aria-hidden="true">{n + 1}</span>
-                          <span>{itemById(id)?.look.text}</span>
-                          <button type="button" className="icon-button" aria-label={`${itemById(id)?.name ?? "항목"} 앞으로`} disabled={n === 0} onClick={() => move(listKey(listKind), n, -1)}>
-                            <ArrowUp size={14} />
-                          </button>
-                          <button type="button" className="icon-button" aria-label={`${itemById(id)?.name ?? "항목"} 뒤로`} disabled={n === list.length - 1} onClick={() => move(listKey(listKind), n, 1)}>
-                            <ArrowDown size={14} />
-                          </button>
-                        </li>
-                      ))}
-                    </ol>
+                    <InvOrder label={`${listKind === "emote" ? "이모티콘" : "채팅"} 순서`}
+                      entries={draft[listKey(listKind)].map((id) => ({ id, text: itemById(id)?.look.text ?? "", name: itemById(id)?.name ?? "항목" }))}
+                      onReorder={(from, to) => reorder(listKey(listKind), from, to)} />
                     <SlotExpander kind={listKind} have={snap.slots[listKind]} wallet={snap.wallet} ready busy={busy} confirm
                       onBuy={(currency, price) => void act(() => buySlot(server!, listKind, currency, { expectedPrice: price, configVersion: snap.config }), `${listKind === "emote" ? "이모티콘" : "채팅"} 슬롯을 늘렸어요`).then((r) => r && setSaved(r))} />
                   </div>
