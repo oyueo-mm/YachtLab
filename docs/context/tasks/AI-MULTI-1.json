@@ -4,12 +4,12 @@
   "goal": "3·4인전 AI 후보 비교·권고 및 REVIEW-MULTI-1 재사용 정리(연구, 제품 AI 불변)",
   "cycle": "MASTER-ROADMAP",
   "track": "AI-MULTI-1",
-  "status": "review",
+  "status": "done",
   "thread": "Research 3- and 4-player AI",
   "branch": "claude/project-thread-g6gv55",
   "prs": [],
   "head": null,
-  "last_success_step": "홀드아웃 시드 5700 전체 평가 완료, 문서 작성",
+  "last_success_step": "last-k 스윕 개발 시드 21 + 홀드아웃 5800 확증, 문서 갱신(§9)",
   "tests": [
     {
       "name": "C 하네스 DP 일치(제품 dpDecision 5,400결정 중 8 불일치, 모두 small straight 동점)",
@@ -26,12 +26,15 @@
     {
       "name": "모바일 실기기·브라우저 실측",
       "result": "not_run"
+    },
+    {
+      "name": "last-k 스윕 홀드아웃 5800 (k=3·4·5·6·12, 3·4인 각 200,000판)",
+      "result": "pass"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "last3 모바일 이식 설계",
-    "REVIEW-MULTI-1 구현",
+    "AI-MULTI-2 구현 시 k=3 옵션 포함 여부 결정",
     "사람 상대 모델"
   ],
   "decisions": [
@@ -44,6 +47,11 @@
       "what": "가우시안 경량판·2턴 탐색 폐기",
       "why": "이득 소멸/무의미",
       "ref": "docs/context/AI-MULTI-1.md"
+    },
+    {
+      "what": "다인전 AI는 DP Expert 유지, AI-MULTI-2 구현 때만 k=3 롤아웃 옵션 포함, 단독 구현 안 함",
+      "why": "이득 +0.9~1.0%p(승률 약 3~4% 상대), 평균 점수 −1.8, 은행 2.9MB가 효율 꼭짓점",
+      "ref": "docs/context/AI-MULTI-1.md §9"
     }
   ],
   "approvals": [
@@ -59,5 +67,10 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T07:20:00Z"
+  "updated_at": "2026-12-01T13:30:00Z",
+  "model_assignment": {
+    "model": "claude-sonnet-5-5",
+    "effort": "unverifiable",
+    "reason": "연구 후속(스윕·문서), 일반 연구 작업"
+  }
 }
