@@ -1,3 +1,4 @@
+import { localeTag } from "../i18n/locale";
 import type { SoloStats } from "../solo/records";
 
 const fmt = (v: number | null, digits = 1) => (v === null ? "—" : v.toFixed(digits));
@@ -18,7 +19,7 @@ export function Trend({ points, best }: { points: SoloStats["recent"]; best: num
         <g key={i} className="solo-trend-dot">
           <circle cx={x(i)} cy={y(p.score)} r={10} className="hit" />
           <circle cx={x(i)} cy={y(p.score)} r={4} />
-          <title>{new Date(p.at).toLocaleDateString("ko-KR")} · {p.score}점</title>
+          <title>{new Date(p.at).toLocaleDateString(localeTag())} · {p.score}점</title>
         </g>
       ))}
     </svg>

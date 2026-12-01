@@ -4,12 +4,14 @@
   "goal": "장착 이모티콘·채팅 순서를 끌어서(키보드 포함) 변경하고, 경기 중 채팅 시트에 이모티콘/채팅 바로 가기 칩을 추가(INVENTORY-SLOT-1 후속)",
   "cycle": "NEXT-3",
   "track": "UX-POLISH",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Polish inventory slots, shop filters, tooltips",
   "branch": "claude/project-thread-7bh2dd",
-  "prs": [],
+  "prs": [
+    350
+  ],
   "head": null,
-  "last_success_step": "InvOrder(dnd-kit) 구현, economy·chat·next2-social·a2-cosmetics Playwright 통과",
+  "last_success_step": "#350 병합(CI 통과, 독립 검증 pass). 프런트만, Pages 자동 배포",
   "tests": [],
   "decisions": [],
   "approvals": [
@@ -19,13 +21,13 @@
     }
   ],
   "next_steps": [
-    "PR → ci-result → 독립 검증 → 병합 → Pages 확인"
+    "없음(완료)"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-01T12:20:51Z",
+  "updated_at": "2026-12-01T12:50:14Z",
   "depends_on": [],
   "remaining": [],
   "model_assignment": {

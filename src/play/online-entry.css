@@ -53,6 +53,12 @@
   animation: quick-intro 1.9s ease both;
 }
 
+/* While the chat/emote sheet is open its send bar sits above the intro card (z 12), so the "A VS B" card cannot cover the emotes
+   when the sheet is opened during the 1.9 s intro on a small phone. */
+.app-shell .table-v4 .game-board > .board-dock:has(.dock-sheet) {
+  z-index: 14;
+}
+
 .quick-match-intro > strong {
   color: var(--red-deep);
 }
