@@ -4,7 +4,7 @@
   "goal": "출시 법률·운영 정책 요건을 의무·조건부 의무·권장·전문가 확인으로 정리하고, 현재 기능에 맞춘 처리방침·이용약관·운영 정책 초안을 만든다(공개는 OWNER 승인)",
   "cycle": "MASTER-ROADMAP",
   "track": "LEGAL",
-  "status": "review",
+  "status": "in_progress",
   "thread": "Research launch legal requirements",
   "branch": "claude/project-thread-do6p7i",
   "prs": [
@@ -20,12 +20,10 @@
   ],
   "depends_on": [],
   "remaining": [
-    "OWNER: 보호책임자 표기 ①실명/②직책(Q1 회신 후) 선택, 질의 Q1·Q2 발송",
+    "AGE-GATE-1 구현과 #126 정책 화면 이식(공식 문의 이메일과 보호책임자 표기가 확정되어 착수 가능)",
     "ANALYTICS-2 활성화 PR에 §9-2 처리방침 문구·거부 스위치 포함되는지 검증",
-    "AGE-GATE-1 구현과 #126 정책 화면 이식(이메일 수령 후)",
     "공개 전 원문 대조(§6) — 이 환경에서 law.go.kr 접속 거부",
-    "구현 차이 G1·G2",
-    "DECISIONS.md에 D-555~D-559 덧붙이기(병합 담당)"
+    "구현 차이 G1·G2"
   ],
   "decisions": [
     {
@@ -77,15 +75,22 @@
     },
     {
       "item": "보호책임자 표기·연락처(P2·P3)와 최종 공개",
-      "state": "pending"
+      "state": "approved",
+      "ref": "D-681(실명+직책+문의 이메일), 공식 문의 이메일은 OWNER 지정. 처리방침 최종 공개 승인은 별도"
+    },
+    {
+      "item": "처리방침 최종 공개",
+      "state": "pending",
+      "ref": "법률 문서 공개는 OWNER 승인 대상. 정책 화면 이식 PR이 준비되면 한 번에 요청"
     }
   ],
   "next_steps": [
-    "OWNER 이메일·표기 선택을 받으면 AGE-GATE-1과 정책 화면 이식 PR"
+    "AGE-GATE-1과 정책 화면 이식 PR(대기 없이 진행)"
   ],
   "metrics": {
     "owner_questions": 1,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T07:17:07Z"
+  "updated_at": "2026-11-30T23:07:55Z",
+  "wait": null
 }

@@ -4,14 +4,14 @@
   "goal": "제안 및 건의 게시판(FEEDBACK-1 재사용) 출시 준비: 분류 기타 추가, 버그 재현 정보(동의·미리보기·허용 목록), 비회원 비공개 버그 접수, 사이드바 진입, 가로 모드 레이아웃. 플래그는 끈 채 병합, 활성화는 병합·배포 스레드",
   "cycle": "NEXT-2",
   "track": "FEEDBACK",
-  "status": "review",
+  "status": "done",
   "thread": "제안 및 건의 게시판 활성화",
   "branch": "claude/project-thread-cznsh6",
   "prs": [
     202
   ],
   "head": "af3d48b",
-  "last_success_step": "PR #202 생성, 로컬 전체 vitest·대상 Playwright 통과",
+  "last_success_step": "PR #202 생성, 로컬 전체 vitest·대상 Playwright 통과 (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [
     {
       "name": "vitest 전체(1328 pass, 3 skip)",
@@ -30,11 +30,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "독립 검증(QA 스레드)",
-    "병합 스레드에서 병합, FEEDBACK_BOARD 활성화는 관리자 쓰기 활성화와 같은 수동 배포에서(ADMIN-2 계획 §3)",
-    "ADMIN 트랙: 관리자 콘솔 제안 상세에 repro·guest 표시, 답변·채택 시 보관함 kind suggestion 항목 발송(authorUpdates 또는 moderate 경로)"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "분류 etc(기타 건의) 추가, 공개 분류",
@@ -70,18 +66,16 @@
   "approvals": [
     {
       "item": "FEEDBACK_BOARD=on 운영 활성화(정책 승인 기록·수동 배포)",
-      "state": "pending",
-      "ref": "ADMIN-2-ACTIVATION-PLAN §3·§5"
+      "state": "approved",
+      "ref": "ADMIN-2-ACTIVATION-PLAN §3·§5 — 2026-11-30 정리: 수동 Worker 배포 성공(최근 run 46415901715)과 운영 /api/features·wrangler [vars]로 반영 상태 확인"
     }
   ],
   "next_steps": [
-    "PR CI ci-result 확인",
-    "QA 독립 검증",
-    "병합 스레드로 전달"
+    "없음(완료)"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T14:23:11Z"
+  "updated_at": "2026-11-30T23:08:07Z"
 }

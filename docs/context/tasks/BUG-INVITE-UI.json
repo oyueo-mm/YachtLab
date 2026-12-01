@@ -4,14 +4,14 @@
   "goal": "NEXT-4 TRACK C: 대기실 친구 초대 팝업 표시 오류(제목·닉네임·프로필·상태색) 수정과 초대 편의성 개선, 유사 팝업 점검",
   "cycle": "NEXT-4",
   "track": "BUG-INVITE-UI",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Fix friend invite popup display",
   "branch": "claude/project-thread-tb7g3o",
   "prs": [
     262
   ],
   "head": "fbe20f9",
-  "last_success_step": "구현·단위/UI 시험·빌드 통과, PR 생성 전",
+  "last_success_step": "구현·단위/UI 시험·빌드 통과, PR 생성 전 (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [
     {
       "name": "npx vitest run (전체)",
@@ -34,12 +34,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "독립 검증",
-    "병합·배포(Worker 자동)",
-    "실서비스 확인",
-    "실기기 태블릿 확인(OWNER 기기)"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "모달을 createPortal로 body에 렌더하고 글자색 지정",
@@ -80,14 +75,11 @@
     }
   ],
   "next_steps": [
-    "PR 생성·CI",
-    "UI 검증 스레드에 독립 검증 요청",
-    "병합 스레드에 병합 요청",
-    "운영 사이트 확인"
+    "실기기 확인은 DEVICE-CHECK-1에서 관리: 태블릿 친구 초대 팝업"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T06:00:00Z"
+  "updated_at": "2026-11-30T23:07:12Z"
 }

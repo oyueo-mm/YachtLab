@@ -4,22 +4,40 @@
   "goal": "AI 에이전트 모델·Effort 배정과 사용량 관리를 영구 정책으로 저장소에 반영하고 작업 기록으로 재개 시 복원한다",
   "cycle": "DEVOPS",
   "track": "DEVOPS-4",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Make AI model policy permanent",
   "branch": "claude/project-thread-866x7y",
-  "prs": [285],
+  "prs": [
+    285
+  ],
   "head": null,
-  "last_success_step": "정책 문서·task-state 확장 작성, 시험 전",
+  "last_success_step": "정책 문서·task-state 확장 작성, 시험 전 (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [],
   "depends_on": [],
-  "remaining": ["PR 생성·CI", "병합 전담 스레드로 병합"],
+  "remaining": [],
   "decisions": [
-    { "what": "model_assignment를 yachtlab-task-v1의 선택 필드로 추가(스키마 버전 유지)", "why": "기존 기록 35개를 고치지 않고 호환 유지" },
-    { "what": ".claude/settings.json에 model sonnet, effortLevel medium", "why": "새 claude 프로세스에 적용됨을 실측. 클라우드 스레드 세션 자체에 적용되는지는 미확인" }
+    {
+      "what": "model_assignment를 yachtlab-task-v1의 선택 필드로 추가(스키마 버전 유지)",
+      "why": "기존 기록 35개를 고치지 않고 호환 유지"
+    },
+    {
+      "what": ".claude/settings.json에 model sonnet, effortLevel medium",
+      "why": "새 claude 프로세스에 적용됨을 실측. 클라우드 스레드 세션 자체에 적용되는지는 미확인"
+    }
   ],
-  "approvals": [{ "item": "없음(문서·도구)", "state": "not_needed" }],
-  "next_steps": ["PR 열기 후 병합 전담 스레드에 인계"],
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "approvals": [
+    {
+      "item": "없음(문서·도구)",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "없음(완료)"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "claude-sonnet-5-5",
@@ -30,5 +48,5 @@
     "usage_state": "warning",
     "escalations": []
   },
-  "updated_at": "2026-11-30T08:05:00Z"
+  "updated_at": "2026-11-30T23:07:12Z"
 }

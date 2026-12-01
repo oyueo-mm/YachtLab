@@ -7,8 +7,10 @@
   "status": "in_progress",
   "thread": "Revive daily Yacht and solo records",
   "branch": "claude/project-thread-waozk5",
-  "prs": [],
-  "last_success_step": "OWNER A안: C안(추가 도전 2회·첫 도전/최고 기록 보드, DAILY_RANKING 플래그)·세로 컴팩트 옵션 구현, vitest·wrangler 로컬 worker 시험 통과",
+  "prs": [
+    225
+  ],
+  "last_success_step": "#225 병합(11-29 20:39Z): 코드는 main, DAILY·DAILY_RANKING 모두 off(운영 /api/features daily=false 확인 11-30)",
   "tests": [
     {
       "name": "vitest daily-core·solo·full-house-moment",
@@ -68,25 +70,32 @@
   ],
   "depends_on": [],
   "remaining": [
-    "PR CI ci-result",
-    "독립 검증(서버 보드·추가 도전·공개 범위)",
-    "OWNER: DAILY_SECRET·ADMIN_ACCOUNTS 등록 후 DAILY on, 이어서 DAILY_RANKING on",
-    "랭킹 켜짐 UI Playwright·모바일 프로젝트 시험"
+    "독립 검증(서버 보드·추가 도전·공개 범위) 기록 확인 또는 요청",
+    "랭킹 켜짐 UI Playwright·모바일 프로젝트 시험",
+    "DAILY=\"on\"(비경쟁) 활성화 PR — 자동 배포 범위(보상 없음). 배포 뒤 /api/features의 daily가 true면 DAILY_SECRET 등록이 확인됨(false면 시크릿 미등록, fail-closed)",
+    "1주 관찰 뒤 DAILY_RANKING on(연습 3회·참가 상한 200 값 변경 포함)"
   ],
   "approvals": [
     {
       "item": "보호 파일·지급 변경 없음",
       "state": "not_needed",
       "ref": "D-149"
+    },
+    {
+      "item": "DAILY_SECRET 등록 여부",
+      "state": "pending",
+      "ref": "OWNER가 존재 확인한다고 기록됨(프로젝트 메모리). DAILY=off인 지금은 외부에서 확인할 수 없어 DAILY=on 배포 뒤 features.daily로 판정. 있으면 그대로 두고 재등록·교체 금지"
     }
   ],
   "head": "5ed9ee0",
-  "updated_at": "2026-11-29T19:40:26Z",
+  "updated_at": "2026-11-30T23:07:55Z",
   "next_steps": [
-    "OWNER 결정 카드 응답 후 S1 활성화 또는 S2 구현"
+    "사용자 조작 없이 독립 검증→DAILY on PR→배포→features.daily 확인",
+    "daily=false로 남을 때만 OWNER에게 DAILY_SECRET 등록(절차 DAILY-2.md §8.3) 요청"
   ],
   "metrics": {
     "owner_questions": 1,
     "manual_interventions": 0
-  }
+  },
+  "wait": null
 }
