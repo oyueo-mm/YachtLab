@@ -1282,8 +1282,16 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
 /* FX-1: marble / ice / volcano draw their own veins, frost and cracks in the Lv.2/Lv.3 scenes (A1, board-scene.ts):
    the grain is the Lv.1 surface only, so the two networks never overlap with different shapes. */
 .bd-marble.bd-lv2, .bd-marble.bd-lv3, .bd-ice.bd-lv2, .bd-ice.bd-lv3 { --board-grain: none; }
-/* FX-2 §5.2: the volcano keeps its basalt at Lv.2/3 (the scene draws its own lava cracks over it) */
-.bd-volcano.bd-lv2, .bd-volcano.bd-lv3 { --board-grain: var(--grain-lava-rock); }
+/* VOLCANO-FX-2: the effects add up. Lv.2/3 keep the whole Lv.1 floor (basalt + the baked crack network). The cracks
+   glow and breathe (opacity only: it stays on the compositor), lava runs through them and the scene lights the cracks
+   near the dice (the same tile, see Volcano in board-scene.ts). */
+.bd-volcano.bd-lv2:not(.bd-static) .dice-tray-area::after,
+.bd-volcano.bd-lv3:not(.bd-static) .dice-tray-area::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: var(--grain-lava-crack);
+  animation: volcano-crack-glow 6s ease-in-out infinite;
+}
+@keyframes volcano-crack-glow { 0%, 100% { opacity: .2; } 50% { opacity: .85; } }
 /* Lv.1 (CSS only, no canvas): the cracks breathe with heat and a few embers drift up from the bottom. */
 .bd-volcano:not(.bd-lv2):not(.bd-lv3):not(.bd-static) :is(.dice-tray-area, .dice-row)::before {
   background: radial-gradient(ellipse 60% 40% at 50% 115%, #ff6a1a55, transparent 70%), radial-gradient(ellipse at var(--light-x, 50%) 10%, var(--board-light), transparent 70%);
@@ -1301,4 +1309,5 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
 }
 @keyframes volcano-breathe { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 @keyframes volcano-embers { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: .85; } 100% { transform: translateY(-85%); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .bd-volcano .dice-tray-area::after { animation: none !important; display: none; } }
+@media (prefers-reduced-motion: reduce) { .bd-volcano .dice-tray-area::after { animation: none !important; }
+  .bd-volcano:is(.bd-lv2, .bd-lv3) .dice-tray-area::after { opacity: .5; } .bd-volcano:not(.bd-lv2):not(.bd-lv3) .dice-tray-area::after { display: none; } }

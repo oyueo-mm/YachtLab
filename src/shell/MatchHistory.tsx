@@ -1,3 +1,4 @@
+import { localeTag } from "../i18n/locale";
 import { useEffect, useMemo, useState } from "react";
 import { useServerRecords } from "../match-result/account-refresh";
 import { session } from "../identity/account-client";
@@ -168,7 +169,7 @@ export default function MatchHistory({ server }: { server: string | null }) {
                   <span className="profile-recent-vs">
                     {r.mode === "ai" ? aiDisplayName(r.aiLevel ?? r.opponent.aiLevel) : r.opponent.kind === "ai" || r.opponent.name === legacyServerAiName ? aiSeatName(r.opponent.name) : r.opponent.name}
                     <small>
-                      {r.mode === "online" ? "온라인" : "AI"} · {new Date(r.endedAt).toLocaleDateString("ko-KR")}
+                      {r.mode === "online" ? "온라인" : "AI"} · {new Date(r.endedAt).toLocaleDateString(localeTag())}
                       {r.verification === "server-verified" ? " · 서버 확인" : " · 기기 기록"}
                       {endReasonText(r) ? " · " + endReasonText(r) : ""}
                     </small>

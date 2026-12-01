@@ -1,3 +1,4 @@
+import { localeTag } from "../i18n/locale";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Bot, Clock, Medal, Trophy, X } from "lucide-react";
@@ -107,7 +108,7 @@ export function PlayerCard({ server, seat, room, turn, onClose }: { server: stri
               {badge && <em className={"player-card-badge" + (seat.role === "ai" ? " ai" : "")}>{seat.role === "ai" && <Bot size={12} aria-hidden="true" />}{badge}</em>}
             </p>
             {title && <span className={"player-title" + (titleItem?.look.css ? " " + titleItem.look.css : "")} data-title={titleItem?.id}>{title}</span>}
-            {profile && <p className="player-card-since">{new Date(profile.joinedAt).toLocaleDateString("ko-KR", { year: "numeric", month: "long" })} 가입</p>}
+            {profile && <p className="player-card-since">{new Date(profile.joinedAt).toLocaleDateString(localeTag(), { year: "numeric", month: "long" })} 가입</p>}
           </div>
           <button type="button" className="player-card-x" aria-label="프로필 닫기" onClick={onClose}>
             <X size={18} aria-hidden="true" />
