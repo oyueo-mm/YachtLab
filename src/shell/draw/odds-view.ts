@@ -1,3 +1,4 @@
+import { localeTag } from "../../i18n/locale";
 import { itemById } from "../../economy/live/catalog";
 import { HANDS, drawOdds, enumerateDrawHands, type DrawHand, type DrawPool, type DrawTier } from "../../economy/live/draw";
 
@@ -48,8 +49,8 @@ export function oddsView(pool: DrawPool): OddsView {
 }
 
 const FLOOR = 0.0001; // percent
-const wide = new Intl.NumberFormat("ko-KR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const narrow = new Intl.NumberFormat("ko-KR", { maximumSignificantDigits: 2 });
+const wide = new Intl.NumberFormat(localeTag(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const narrow = new Intl.NumberFormat(localeTag(), { maximumSignificantDigits: 2 });
 /**
  * A probability (0–1) as a percentage a player can read: one decimal from 1%, two significant digits
  * below it. A chance above zero is never written as "0%": two significant digits keep it visible, and

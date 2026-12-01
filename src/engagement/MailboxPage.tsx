@@ -1,3 +1,4 @@
+import { localeTag } from "../i18n/locale";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Bell, CheckCheck, ChevronRight, Gift, Megaphone, Ticket } from "lucide-react";
 import { api, session, signInAvailable, startSignIn } from "../identity/account-client";
@@ -28,9 +29,9 @@ const TAB_KEY = "yachtlab.mailbox-tab.v1";
 const NOTICE_KIND: Record<string, string> = { notice: "공지", maintenance: "점검", update: "업데이트", event: "이벤트" };
 const MESSAGE_KIND: Record<string, string> = { sanction: "계정 안내", suggestion: "제안 채택", "suggestion-update": "제안 답변", notice: "운영 메시지", reward: "선물 안내" };
 const DAY = 86_400_000;
-const fmt = (n: number) => n.toLocaleString("ko-KR");
+const fmt = (n: number) => n.toLocaleString(localeTag());
 const amount = (coins: number, gems: number) => [coins ? `${fmt(coins)}코인` : "", gems ? `보석 ${fmt(gems)}` : ""].filter(Boolean).join(" · ");
-const day = (t: number | null) => (t ? new Date(t).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" }) : "");
+const day = (t: number | null) => (t ? new Date(t).toLocaleDateString(localeTag(), { timeZone: "Asia/Seoul" }) : "");
 
 type Entry =
   | { type: "gift"; key: string; at: number; gift: RewardGrantView; message?: MailItem }

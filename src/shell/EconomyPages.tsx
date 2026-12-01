@@ -1,3 +1,4 @@
+import { localeTag } from "../i18n/locale";
 import { useBackDismiss } from "./nav-history";
 import { useActivityDialog } from "./activity-visible";
 import { Select } from "../ui/kit";
@@ -205,7 +206,7 @@ export function LoginPrompt({ server, action, resume, onClose, go }: { server: s
 
 const ownedMap = (snap: Snapshot | null) => new Map((snap?.inventory ?? []).map((i) => [i.id, i.level]));
 const fmt = (n: number) => n.toLocaleString();
-const saleDate = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul" });
+const saleDate = new Intl.DateTimeFormat(localeTag(), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul" });
 type Owned = ReadonlyMap<string, number>;
 const isOwned = (i: ItemDef, owned: Owned) => i.acquisition === "default" || owned.has(i.id);
 const listKey = (c: ItemCategory) => (c === "emote" ? "emotes" : "chats") as "emotes" | "chats";

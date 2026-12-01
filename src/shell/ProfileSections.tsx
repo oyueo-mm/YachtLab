@@ -1,3 +1,4 @@
+import { localeTag } from "../i18n/locale";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Award, Check, ChevronRight, Dices, Flame, LayoutGrid, Medal, Pin, Sparkles, Trophy, X } from "lucide-react";
 import { ITEMS, itemById, type ItemCategory, type PublicLook } from "../economy/live/catalog";
@@ -20,7 +21,7 @@ import { buildFeed, endReasonText, KIND_LABEL, opponentText, recordKind, reviewa
  * a figure that was never recorded is shown as "—" / an empty state, never estimated.
  */
 const pct = (v: number | null) => (v === null ? "—" : `${Math.round(v * 1000) / 10}`);
-const date = (t: number) => new Date(t).toLocaleDateString("ko-KR", { year: "2-digit", month: "numeric", day: "numeric" });
+const date = (t: number) => new Date(t).toLocaleDateString(localeTag(), { year: "2-digit", month: "numeric", day: "numeric" });
 const outcomeText = { win: "승", loss: "패", draw: "무" } as const;
 
 export function VersusSummary({ stats, records, server, pending = 0 }: { stats: Stats; records: MatchRecord[]; server: boolean; pending?: number }) {
@@ -69,7 +70,7 @@ export function VersusSummary({ stats, records, server, pending = 0 }: { stats: 
   );
 }
 
-const time = (t: number) => new Date(t).toLocaleString("ko-KR", { year: "2-digit", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+const time = (t: number) => new Date(t).toLocaleString(localeTag(), { year: "2-digit", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
 /** The score sheet of a finished game, for rows without a game review (and as quick facts for any row). */
 function ResultDetail({ card, score, opponentScore, facts }: { card: Card; score: number; opponentScore?: number; facts: string[] }) {

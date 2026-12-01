@@ -1,3 +1,4 @@
+import { localeTag } from "../../i18n/locale";
 import { useState } from "react";
 import { ChartNoAxesColumn, History } from "lucide-react";
 import { shopDrawCost } from "../../economy/live/price-sheet";
@@ -9,7 +10,7 @@ import { categoryLabel, tierLabel } from "../ItemViews";
 import { formatChance, oddsView } from "./odds-view";
 
 const poolName = (pool: DrawPool) => pool === "standard" ? "일반 뽑기" : SEASONS[pool as SeasonId].name;
-const when = new Intl.DateTimeFormat("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Seoul" });
+const when = new Intl.DateTimeFormat(localeTag(), { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Seoul" });
 
 /**
  * The draw's main facts: cost, duplicate rule and a bar chart of the chance of each tier. The bar
@@ -23,7 +24,7 @@ export function DrawOddsCard({ pool }: { pool: DrawPool }) {
     <section className="draw-intro draw-odds" aria-labelledby="draw-odds-title">
       <ul className="draw-facts">
         <li><b>{shopDrawCost()}코인</b><small>1회 비용</small></li>
-        <li><b>중복 {DUPLICATE_COINS_BY_TIER.common}~{DUPLICATE_COINS_BY_TIER.mythic.toLocaleString("ko-KR")}코인</b><small>보유 상품이 나오면 등급별로</small></li>
+        <li><b>중복 {DUPLICATE_COINS_BY_TIER.common}~{DUPLICATE_COINS_BY_TIER.mythic.toLocaleString(localeTag())}코인</b><small>보유 상품이 나오면 등급별로</small></li>
       </ul>
       <div className="draw-odds-head">
         <h2 id="draw-odds-title">등급별 확률</h2>
@@ -74,10 +75,10 @@ export function DrawOddsSheet({ pool, open, onClose }: { pool: DrawPool; open: b
         <table className="draw-odds-table draw-hands-table">
           <thead><tr><th scope="col">판정 순서</th><th scope="col">족보</th><th scope="col">등급</th><th scope="col">확률</th><th scope="col">경우의 수</th></tr></thead>
           <tbody>{view.hands.map((h, i) => (
-            <tr key={h.hand} data-hand={h.hand}><td>{i + 1}</td><th scope="row">{h.title}</th><td><span className={"tier-chip tier-" + h.tier}>{tierLabel(h.tier)}</span></td><td>{formatChance(h.chance)}<small className="draw-combos-inline">{h.combos.toLocaleString("ko-KR")}/{view.combinations.toLocaleString("ko-KR")}</small></td><td className="draw-combos">{h.combos.toLocaleString("ko-KR")}/{view.combinations.toLocaleString("ko-KR")}</td></tr>
+            <tr key={h.hand} data-hand={h.hand}><td>{i + 1}</td><th scope="row">{h.title}</th><td><span className={"tier-chip tier-" + h.tier}>{tierLabel(h.tier)}</span></td><td>{formatChance(h.chance)}<small className="draw-combos-inline">{h.combos.toLocaleString(localeTag())}/{view.combinations.toLocaleString(localeTag())}</small></td><td className="draw-combos">{h.combos.toLocaleString(localeTag())}/{view.combinations.toLocaleString(localeTag())}</td></tr>
           ))}</tbody>
         </table>
-        <p className="draw-odds-note">위에서부터 먼저 맞는 족보 한 가지만 인정해요. 예를 들어 요트는 포카드·풀 하우스로 세지 않아요. 확률은 주사위 5개로 나올 수 있는 {view.combinations.toLocaleString("ko-KR")}가지 경우를 모두 세어 계산했어요.</p>
+        <p className="draw-odds-note">위에서부터 먼저 맞는 족보 한 가지만 인정해요. 예를 들어 요트는 포카드·풀 하우스로 세지 않아요. 확률은 주사위 5개로 나올 수 있는 {view.combinations.toLocaleString(localeTag())}가지 경우를 모두 세어 계산했어요.</p>
       </div>}
       <p className="draw-odds-version">확률표 {view.version}</p>
     </Sheet>
