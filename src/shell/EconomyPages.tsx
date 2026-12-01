@@ -22,6 +22,7 @@ import { DieIcon } from "../Dice";
 import { ConfirmDialog, ConfirmSummary } from "../ui/ConfirmDialog";
 import { SlotExpander } from "./shop/SlotExpander";
 import { BrandMark } from "../ui/BrandLoading";
+import { Tooltip } from "../ui/Tooltip";
 import { motionLevel, useSettings } from "../settings";
 import { useNickname } from "../identity/display-name";
 import { DiceFace, ItemStage, ItemThumb, LevelTabs, categoryLabel, tierLabel } from "./ItemViews";
@@ -1122,10 +1123,12 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                               {isEquipped(i) ? (listKind ? "해제" : "장착 중") : "장착"}
                             </button>
                             {up.cost !== null && up.supported && (
-                              <button type="button" className="item-up secondary" disabled={busy || snap.wallet.coins < up.cost} title={`Lv.${up.have + 1} 강화 · ${fmt(up.cost)}코인`}
+                              <Tooltip text={`Lv.${up.have + 1} 강화 · ${fmt(up.cost)}코인`}>
+                              <button type="button" className="item-up secondary" disabled={busy || snap.wallet.coins < up.cost}
                                 aria-label={`${i.name} 목록에서 Lv.${up.have + 1}로 강화, ${fmt(up.cost)}코인`} onClick={() => { setSaved(""); setConfirmUp({ item: i, cost: up.cost!, to: up.have + 1 }); }}>
                                 <Sparkles size={13} aria-hidden="true" /> {fmt(up.cost)}
                               </button>
+                              </Tooltip>
                             )}
                           </span>} />
                       );
