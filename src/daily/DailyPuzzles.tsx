@@ -218,13 +218,13 @@ export function MiniDie({ face, size = 30 }: { face: number; size?: number }) {
 }
 
 /** The action as something a player reads: kept dice as dice icons, a category name, or the answer choice. */
-export function ActionView({ action, label, dice }: { action: ActionKey; label: string; dice?: number[] }) {
+export function ActionView({ action, label, dice, small = false }: { action: ActionKey; label: string; dice?: number[]; small?: boolean }) {
   if (action.startsWith("k:")) {
     const kept = action.slice(2).split("").map(Number).filter((n) => n >= 1 && n <= 6);
     const total = dice?.length ?? 5;
     return (
       <span className="daily-action">
-        {kept.length ? <span className="daily-action-dice" aria-label={`남길 주사위 ${kept.join(", ")}`}>{kept.map((f, i) => <MiniDie key={i} face={f} />)}</span> : null}
+        {kept.length ? <span className="daily-action-dice" aria-label={`남길 주사위 ${kept.join(", ")}`}>{kept.map((f, i) => <MiniDie key={i} face={f} size={small ? 20 : 30} />)}</span> : null}
         <span>{kept.length === 0 ? "모두 다시 굴리기" : kept.length >= total ? "그대로 두기" : `나머지 ${total - kept.length}개 다시 굴리기`}</span>
       </span>
     );
@@ -232,7 +232,14 @@ export function ActionView({ action, label, dice }: { action: ActionKey; label: 
   return <span className="daily-action">{label}</span>;
 }
 
-const fmtGap = (v: number, unit: string) => (unit === "%" ? (v * 100).toFixed(1) + "%p" : v.toFixed(2) + "점");
+/** Values as shown: points to 2 decimals, probabilities to 0.1 %. Gaps are the difference of the SHOWN values, so the numbers on screen always add up. */
+const shown = (v: number, unit: string) => (unit === "%" ? Math.round(v * 1000) / 10 : Math.round(v * 100) / 100);
+const fmtGapOf = (best: number, mine: number, unit: string) => {
+  const gap = shown(best, unit) - shown(mine, unit);
+  const rounded = unit === "%" ? Math.round(gap * 10) / 10 : Math.round(gap * 100) / 100;
+  if (rounded > 0) return "−" + (unit === "%" ? rounded.toFixed(1) + "%p" : rounded.toFixed(2) + "점");
+  return best - mine > 1e-9 ? (unit === "%" ? "0.1%p 미만" : "0.01점 미만") : "없음";
+};
 
 function PuzzleResult({ item, rewards, paid, allCleared, hasNext, onNext, onBack, resultRef }: {
   item: PuzzleItem; rewards: PuzzleRewards | null; paid: PuzzleReward | null; allCleared: boolean; hasNext: boolean; onNext: () => void; onBack: () => void;
@@ -240,44 +247,53 @@ function PuzzleResult({ item, rewards, paid, allCleared, hasNext, onNext, onBack
 }) {
   const key = item.key!, r = item.result!;
   const q = item.question;
-  const level = q.level as PuzzleLevel;
+  const probability = q.objective === "probability";
   const chosen = key.values.find((v) => v.key === r.answer);
   const bestVal = key.values[0];
   const expected = key.expected;
-  const loss = r.loss ?? 0;
   const coins = (paid?.coins ?? 0) + (paid?.allClear ?? 0);
-  const goalName = q.objective === "win" ? "승리 확률" : q.objective === "probability" ? "확률" : "기대 최종점수";
-  const top = key.values.slice(0, 3);
+  const goalName = q.objective === "win" ? "승리 확률" : probability ? "확률" : "기대 최종점수";
   const [showAll, setShowAll] = useState(false);
-  const ratio = bestVal && chosen && bestVal.value > 0 ? Math.max(0.04, Math.min(1, chosen.value / bestVal.value)) : 1;
   useEffect(() => { resultRef.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" }); }, [resultRef]);
   const bestDice = q.position?.dice;
+  // top 3, plus my choice when it ranks lower, so the comparison always contains it
+  const top = key.values.slice(0, 3);
+  const rows = showAll ? key.values : chosen && !top.some((v) => v.key === chosen.key) ? [...top, chosen] : top;
+  const best = key.best.slice(0, 3).map((b) => key.values.find((x) => x.key === b)).filter((v): v is NonNullable<typeof v> => !!v);
   return (
     <section ref={resultRef} className={"daily-result " + (r.correct ? "is-correct" : "is-wrong")} aria-label="결과와 해설" aria-live="polite">
       <div className="daily-verdict">
         <h3>{r.correct ? "정답이에요!" : "아쉬워요"}</h3>
-        {coins > 0 && <span className="daily-coin" role="status">+{coins}코인{paid?.allClear ? ` (전체 클리어 보너스 +${paid.allClear} 포함)` : ""}</span>}
-        {!coins && rewards && r.correct && <span className="daily-coin is-note">정답 보상 {rewards[level]}코인</span>}
-        {!r.correct && rewards && <span className="daily-coin is-note">이 난이도의 무료 도전은 끝났어요 · 내일 다시</span>}
+        {coins > 0 && <span className="daily-coin" role="status">+{coins}코인</span>}
+        {!r.correct && rewards && <span className="daily-coin is-note">이 난이도는 내일 다시 도전할 수 있어요</span>}
       </div>
-      {paid?.allClear ? <p className="daily-allclear is-done">오늘의 퍼즐을 모두 클리어했어요!</p> : null}
 
-      {q.objective !== "probability" && chosen ? (
-        <div className="daily-compare" aria-label="내 선택과 최선 비교">
-          <div><span>내 {goalName}</span><b>{chosen ? fmtValue(chosen.value, key.unit) : "—"}</b><i style={{ width: `${Math.round(ratio * 100)}%` }} className="bar mine" /></div>
-          <div><span>최선 {goalName}</span><b>{bestVal ? fmtValue(bestVal.value, key.unit) : "—"}</b><i style={{ width: "100%" }} className="bar best" /></div>
-          <div><span>최선 대비 손실</span><b className={loss > 0 ? "loss" : ""}>{loss > 0 ? "−" + fmtGap(loss, key.unit) : "없음"}</b></div>
-        </div>
-      ) : null}
-
-      <div className="daily-reco">
-        <h4>{q.objective === "probability" ? "정답" : "추천 행동"}</h4>
-        {key.best.slice(0, 3).map((b) => {
-          const v = key.values.find((x) => x.key === b);
-          return <p key={b}><ActionView action={b} label={v?.label ?? b} dice={bestDice} />{v && q.objective !== "probability" ? <small> · {fmtValue(v.value, key.unit)}</small> : null}</p>;
-        })}
-        {chosen && !r.correct && <p className="daily-mine">내 선택: <ActionView action={chosen.key} label={chosen.label} dice={bestDice} /></p>}
-      </div>
+      {/* one summary: a correct answer is stated once; a wrong one shows mine, the best and the loss */}
+      <dl className="daily-summary" aria-label="내 선택과 최선 비교">
+        {r.correct ? (
+          <div className="is-same">
+            <dt>내 선택 · 최선</dt>
+            <dd>{chosen ? <ActionView action={chosen.key} label={chosen.label} dice={bestDice} /> : null}{!probability && chosen ? <b>{fmtValue(chosen.value, key.unit)}</b> : null}</dd>
+          </div>
+        ) : (
+          <>
+            <div>
+              <dt>내 선택</dt>
+              <dd>{chosen ? <ActionView action={chosen.key} label={chosen.label} dice={bestDice} /> : "—"}{!probability && chosen ? <b>{fmtValue(chosen.value, key.unit)}</b> : null}</dd>
+            </div>
+            {best.map((v) => (
+              <div key={v.key} className="is-best">
+                <dt>{probability ? "정답" : "최선"}</dt>
+                <dd><ActionView action={v.key} label={v.label} dice={bestDice} />{!probability ? <b>{fmtValue(v.value, key.unit)}</b> : null}</dd>
+              </div>
+            ))}
+            {!probability && chosen && bestVal && (
+              <div className="is-loss"><dt>{goalName} 손실</dt><dd><b className="loss">{fmtGapOf(bestVal.value, chosen.value, key.unit)}</b></dd></div>
+            )}
+          </>
+        )}
+        {paid?.allClear ? <div className="is-allclear"><dt>전체 클리어</dt><dd><b>오늘의 퍼즐을 모두 풀었어요</b></dd></div> : null}
+      </dl>
 
       <div className="daily-core">
         <h4>핵심 전략</h4>
@@ -287,26 +303,33 @@ function PuzzleResult({ item, rewards, paid, allCleared, hasNext, onNext, onBack
         )}
       </div>
 
-      {q.objective !== "probability" && (
-        <table className="daily-values">
-          <caption>행동별 {goalName} {showAll ? "(전체)" : "(상위 3개)"}</caption>
-          <thead><tr><th>행동</th><th>{goalName}</th>{expected && <th>기대점수</th>}</tr></thead>
-          <tbody>
-            {(showAll ? key.values : top).map((v) => (
-              <tr key={v.key} className={(key.best.includes(v.key) ? "best " : "") + (v.key === r.answer ? "mine" : "")}>
-                <td><ActionView action={v.key} label={v.label} dice={bestDice} />{key.best.includes(v.key) ? " ★" : ""}{v.key === r.answer ? " (내 선택)" : ""}</td>
-                <td>{fmtValue(v.value, key.unit)}</td>
-                {expected && <td>{fmtValue(expected.find((e) => e.key === v.key)?.value ?? NaN, "점")}</td>}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {!probability && (
+        <div className="daily-values-wrap">
+          <h4>행동별 {goalName} <small>{showAll ? `전체 ${key.values.length}개` : "상위 3개"}</small></h4>
+          <ol className="daily-values" aria-label={`행동별 ${goalName}`}>
+            {rows.map((v) => {
+              const isBest = key.best.includes(v.key);
+              const isMine = v.key === r.answer;
+              const exp = expected && q.objective === "win" ? expected.find((e) => e.key === v.key)?.value : undefined;
+              return (
+                <li key={v.key} className={(isBest ? "best " : "") + (isMine ? "mine" : "")}>
+                  <span className="daily-values-action"><ActionView action={v.key} label={v.label} dice={bestDice} small />{isBest ? <i className="tag best">최선</i> : null}{isMine ? <i className="tag mine">내 선택</i> : null}</span>
+                  <span className="daily-values-num">
+                    <b>{fmtValue(v.value, key.unit)}</b>
+                    {!isBest && bestVal ? <small className="loss">{fmtGapOf(bestVal.value, v.value, key.unit)}</small> : null}
+                    {exp !== undefined ? <small>기대 {fmtValue(exp, "점")}</small> : null}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          {key.values.length > 3 && <button className="secondary" onClick={() => setShowAll((x) => !x)}>{showAll ? "상위 3개만 보기" : `전체 ${key.values.length}개 비교 펼치기`}</button>}
+        </div>
       )}
-      {q.objective !== "probability" && key.values.length > 3 && <button className="secondary" onClick={() => setShowAll((x) => !x)}>{showAll ? "상위 3개만 보기" : `전체 ${key.values.length}개 비교 펼치기`}</button>}
 
       <details className="daily-detail">
         <summary>상세 분석</summary>
-        <p className="daily-model">계산 방식: {key.model}. ★ 표시는 모두 정답이에요. {q.method === "exact" ? "정확 계산" : "확률적 추정"} · {KIND_NAMES[q.kind]}</p>
+        <p className="daily-model">계산 방식: {key.model}. {q.method === "exact" ? "정확 계산" : "확률적 추정"} · {KIND_NAMES[q.kind]}</p>
       </details>
 
       <div className="daily-next">
