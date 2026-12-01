@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { openJson, sealJson } from "../src/move/seal";
-import { BACKUP_KEY, MOVED_KEY, applyItems, cameFromOldSite, collect, destination, isMovableKey, parseMoveHash, runInbound, runOutbound, type FetchLike, type StorageLike } from "../src/move/transfer";
+import { BACKUP_KEY, MOVED_KEY, applyItems, cameFromOldSite, collect, collectAll, isFreshProfile, destination, isMovableKey, parseMoveHash, runInbound, runOutbound, type FetchLike, type StorageLike } from "../src/move/transfer";
 
 /**
  * DOMAIN-2 (D-694): the encrypted hand-over of saved data to the new origin — crypto, key rules, merge rules and
@@ -260,5 +260,57 @@ describe("이사 전체 흐름", () => {
     expect(cameFromOldSite("https://yachtdicelab.app/", "https://yachtdicelab.app")).toBe(false);
     expect(cameFromOldSite("http://127.0.0.1:5173/", "http://localhost:5173")).toBe(true);
     expect(cameFromOldSite("http://127.0.0.1:5173/", "https://yachtdicelab.app")).toBe(false);
+  });
+
+  it("데이터 보존: 새 주소에서 먼저 만들어진 빈 손님 정체성은 옛 주소의 실제 지갑 키로 교체되고, 교체된 값은 백업에 남는다", async () => {
+    const srv = fakeServer();
+    const oldGuest = JSON.stringify({ key: "O".repeat(43), createdAt: 1_700_000_000_000 });
+    const newGuest = JSON.stringify({ key: "N".repeat(43), createdAt: 1_796_000_000_000 });
+    const old = new Mem({ "yachtlab.guest.v1": oldGuest, "yachtlab.records.v1": '[{"recordId":"d_1"}]', "yachtlab.settings.v1": '{"sound":false}' });
+    const from = loc();
+    expect(await runOutbound({ server, target, base: "/YachtLab/", storage: old, location: from, fetch: srv.fetcher })).toBe("moved");
+    const to = new URL(from.replaced!);
+    const fresh = new Mem({ "yachtlab.guest.v1": newGuest, "yachtlab.settings.v1": '{"sound":true}', "yachtlab.visited.v1": "1" });
+    expect(isFreshProfile(fresh)).toBe(true);
+    const r = await runInbound({ trusted: true, confirm: async () => false, server, storage: fresh, location: { pathname: to.pathname, search: to.search, hash: to.hash }, history: { state: null, replaceState: () => undefined }, fetch: srv.fetcher });
+    expect(r).toBe("applied");
+    expect(fresh.getItem("yachtlab.guest.v1")).toBe(oldGuest);
+    expect(fresh.getItem("yachtlab.settings.v1")).toBe('{"sound":false}');
+    expect(fresh.getItem("yachtlab.visited.v1")).toBe("1");
+    const backup = JSON.parse(fresh.getItem(BACKUP_KEY)!);
+    expect(backup.replaced["yachtlab.guest.v1"]).toBe(newGuest);
+    expect(backup.replaced["yachtlab.settings.v1"]).toBe('{"sound":true}');
+  });
+
+  it("데이터 보존: 새 주소에 이미 기록이 있으면 덮어쓰지 않고, 옛 값을 백업에 보관한다", async () => {
+    const srv = fakeServer();
+    const old = new Mem({ "yachtlab.guest.v1": "OLD", "yachtlab.records.v1": '[{"recordId":"d_1"}]' });
+    const from = loc();
+    await runOutbound({ server, target, base: "/YachtLab/", storage: old, location: from, fetch: srv.fetcher });
+    const to = new URL(from.replaced!);
+    const played = new Mem({ "yachtlab.guest.v1": "NEW", "yachtlab.records.v1": '[{"recordId":"d_9"}]' });
+    expect(isFreshProfile(played)).toBe(false);
+    await runInbound({ trusted: true, confirm: async () => false, server, storage: played, location: { pathname: to.pathname, search: to.search, hash: to.hash }, history: { state: null, replaceState: () => undefined }, fetch: srv.fetcher });
+    expect(played.getItem("yachtlab.guest.v1")).toBe("NEW");
+    expect(JSON.parse(played.getItem(BACKUP_KEY)!).items["yachtlab.guest.v1"]).toBe("OLD");
+  });
+
+  it("데이터 보존: 확인을 거친 비신뢰 링크는 빈 브라우저라도 기존 값을 교체하지 않는다", async () => {
+    const srv = fakeServer();
+    const sealed = await sealJson({ v: 1, at: Date.now(), from: "x", hash: "", items: { "yachtlab.guest.v1": "FROM-LINK" } });
+    srv.parked.set("H".repeat(22), sealed.blob);
+    const mine = new Mem({ "yachtlab.guest.v1": "MINE" });
+    await runInbound({ trusted: false, confirm: async () => true, server, storage: mine, location: { pathname: "/", search: "", hash: "#move=" + "H".repeat(22) + "." + sealed.key }, history: { state: null, replaceState: () => undefined }, fetch: srv.fetcher });
+    expect(mine.getItem("yachtlab.guest.v1")).toBe("MINE");
+  });
+
+  it("데이터 보존: 일부를 실을 수 없으면(너무 큰 값 등) 이동하지 않고 옛 주소에 남는다(부분 복사 금지)", async () => {
+    const srv = fakeServer();
+    const big = new Mem({ "yachtlab.guest.v1": "g", "yachtlab.records.v1": "x".repeat(1_600_000) });
+    expect(collectAll(big).skipped).toEqual(["yachtlab.records.v1"]);
+    const l = loc();
+    expect(await runOutbound({ server, target, base: "/YachtLab/", storage: big, location: l, fetch: srv.fetcher })).toBe("stay");
+    expect(l.replaced).toBeNull();
+    expect(srv.log).toEqual(["/version.json"]); // nothing was parked
   });
 });

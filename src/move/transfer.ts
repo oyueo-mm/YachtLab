@@ -32,30 +32,59 @@ const MOVE_HASH = /^#move=([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
  */
 export const isMovableKey = (key: string): boolean => KEY_SHAPE.test(key) && !NEVER.test(key);
 
-export function collect(storage: StorageLike): Record<string, string> {
+/**
+ * Every movable key with its value, plus the keys that could not be included (too large, or past the item/total
+ * limits). A move that would leave any of them behind must not happen (runOutbound stays on the old address).
+ */
+export function collectAll(storage: StorageLike): { items: Record<string, string>; skipped: string[] } {
   const items: Record<string, string> = {};
+  const skipped: string[] = [];
   let total = 0;
   try {
     for (let i = 0; i < storage.length; i++) {
       const key = storage.key(i);
       if (!key || !isMovableKey(key)) continue;
       const value = storage.getItem(key);
-      if (value === null || value.length > MAX_VALUE) continue;
+      if (value === null) continue;
+      if (value.length > MAX_VALUE || total + key.length + value.length > MAX_TOTAL || Object.keys(items).length >= MAX_ITEMS) {
+        skipped.push(key);
+        continue;
+      }
       total += key.length + value.length;
-      if (total > MAX_TOTAL || Object.keys(items).length >= MAX_ITEMS) break;
       items[key] = value;
     }
   } catch {
     /* storage blocked: nothing to move */
   }
-  return items;
+  return { items, skipped };
+}
+export const collect = (storage: StorageLike): Record<string, string> => collectAll(storage).items;
+
+const RECORD_KEYS = ["yachtlab.records.v1", "yachtlab.solo-records.v1", "yachtlab.local-records.v1"];
+/**
+ * A browser that has not recorded any game yet. Its own guest identity and settings were only just created, so when
+ * the old address hands over the player's real ones they win (the replaced values are kept in the backup key);
+ * a browser that already has games keeps what it has.
+ */
+export function isFreshProfile(storage: Pick<StorageLike, "getItem">): boolean {
+  try {
+    return RECORD_KEYS.every((key) => {
+      const raw = storage.getItem(key);
+      if (raw === null || raw === "") return true;
+      const list = JSON.parse(raw) as unknown;
+      return Array.isArray(list) && list.length === 0;
+    });
+  } catch {
+    return false;
+  }
 }
 
-export type Applied = { written: number; same: number; conflicts: string[]; failed: number };
+export type Applied = { written: number; same: number; conflicts: string[]; replaced: string[]; failed: number };
 /** Write keys that are absent; keep what the new origin already has (it is newer) and remember the old value of a conflict. */
-export function applyItems(storage: StorageLike, items: Record<string, unknown>): Applied {
-  const result: Applied = { written: 0, same: 0, conflicts: [], failed: 0 };
+export function applyItems(storage: StorageLike, items: Record<string, unknown>, options: { preferIncoming?: boolean } = {}): Applied {
+  const result: Applied = { written: 0, same: 0, conflicts: [], replaced: [], failed: 0 };
   const backup: Record<string, string> = {};
+  const replaced: Record<string, string> = {};
   let count = 0;
   let total = 0;
   for (const [key, value] of Object.entries(items)) {
@@ -67,7 +96,11 @@ export function applyItems(storage: StorageLike, items: Record<string, unknown>)
         storage.setItem(key, value);
         result.written++;
       } else if (have === value) result.same++;
-      else {
+      else if (options.preferIncoming) {
+        replaced[key] = have; // the fresh browser's own value is kept in the backup, the player's real one is applied
+        storage.setItem(key, value);
+        result.replaced.push(key);
+      } else {
         result.conflicts.push(key);
         backup[key] = value;
       }
@@ -76,7 +109,7 @@ export function applyItems(storage: StorageLike, items: Record<string, unknown>)
     }
   }
   try {
-    if (result.conflicts.length) storage.setItem(BACKUP_KEY, JSON.stringify({ at: Date.now(), items: backup }));
+    if (result.conflicts.length || result.replaced.length) storage.setItem(BACKUP_KEY, JSON.stringify({ at: Date.now(), items: backup, ...(result.replaced.length ? { replaced } : {}) }));
   } catch {
     /* the backup is best effort */
   }
@@ -138,7 +171,8 @@ export async function runOutbound(d: OutboundDeps): Promise<"moved" | "stay"> {
     const dest = destination(d.target, d.base, d.location);
     // This page is never a relay for someone else's `#move=` link (B1): such a fragment is dropped, not forwarded.
     const hash = /^#move/.test(d.location.hash) ? "" : d.location.hash;
-    const items = collect(d.storage);
+    const { items, skipped } = collectAll(d.storage);
+    if (skipped.length) return "stay"; // part of the data cannot travel: stay where all of it is, never move with a partial copy
     if (!Object.keys(items).length) {
       d.beforeLeave?.();
       d.location.replace(dest + hash);
@@ -199,9 +233,9 @@ export async function runInbound(d: InboundDeps): Promise<InboundResult> {
     if (typeof blob !== "string") return "failed";
     const payload = (await openJson(blob, found.key)) as { v?: unknown; from?: unknown; hash?: unknown; items?: unknown };
     if (payload?.v !== MOVE_VERSION || typeof payload.items !== "object" || payload.items === null || Array.isArray(payload.items)) return "failed";
-    const applied = applyItems(d.storage, payload.items as Record<string, unknown>);
+    const applied = applyItems(d.storage, payload.items as Record<string, unknown>, { preferIncoming: d.trusted && isFreshProfile(d.storage) });
     try {
-      d.storage.setItem(MOVED_KEY, JSON.stringify({ at: (d.now ?? Date.now)(), from: typeof payload.from === "string" ? payload.from.slice(0, 100) : "", written: applied.written, conflicts: applied.conflicts.length, failed: applied.failed }));
+      d.storage.setItem(MOVED_KEY, JSON.stringify({ at: (d.now ?? Date.now)(), from: typeof payload.from === "string" ? payload.from.slice(0, 100) : "", written: applied.written, replaced: applied.replaced.length, conflicts: applied.conflicts.length, failed: applied.failed }));
     } catch {
       /* the note is best effort */
     }
