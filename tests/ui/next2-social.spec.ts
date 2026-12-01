@@ -99,9 +99,9 @@ for (const [label, size, touch] of [["태블릿 가로", { width: 1024, height: 
       const r = (q: string) => [...document.querySelectorAll(q)].map((n) => n.getBoundingClientRect()).filter((x) => x.height > 0);
       const hit = (p: DOMRect, q: DOMRect) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom;
       const feed = r(".anchored-feed .feed-msg");
-      // Phone portrait (MOBILE-REGRESSION-1): the band above the tray is 8px so the 3D table keeps its height; the emote may overlap the
+      // Phone portrait (MOBILE-REGRESSION-1) and short landscape phones: the band above the tray is 8px so the 3D table keeps its height; the emote may overlap the
       // top of the tray for its short life as long as it takes no touches (pointer-events: none) and stays off the roll button and the sheet.
-      const phone = innerWidth < 761 && innerHeight > innerWidth;
+      const phone = (innerWidth < 761 && innerHeight > innerWidth) || innerHeight < 450; // short landscape phones too: the quick bar sits in the board there (SOCIAL-UX-3), so the dice are closer to the seat band
       const targets = r(phone ? ".roll-button, .game-grid > .scoreboard, .dice-hold-area" : ".game-board .die-button, .roll-button, .game-grid > .scoreboard, .dice-hold-area");
       return { shown: feed.length, covers: feed.some((f) => targets.some((t) => hit(f, t))) };
     });

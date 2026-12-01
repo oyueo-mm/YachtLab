@@ -67,9 +67,9 @@
 /* ---- Phone portrait, 1:1 online ("점수판 함께"): the bar lives INSIDE the board, between the dice and the roll button ----
    The board's fixed parts here (seat chips, roll button, turn clock, quick picks) already filled a 667px phone down to the
    bottom edge, so a bar added as another row pushed the quick picks (and on 568px phones the bar itself) off the first screen.
-   The bar takes 38px; the board gives it back by trimming its own paddings and gaps (a 48px roll button, 52px quick picks,
-   tighter seat chips and gaps) and keeps the 74px dice tray #376 secured (its online-tray-phone spec is the guard). Nothing in the
-   score sheet's cells changes. SocialDock.useQuickSlot follows this slot's display, so the bar moves out again (to the row
+   The bar takes 38px; the board gives part of it back by trimming its own paddings and gaps, and the rest goes through
+   --pt-board-extra (portrait.css) into the board's minimum height, so the dice tray keeps the height #376/#382 secured (their
+   online-tray-phone spec is the guard). Nothing in the score sheet's cells changes. SocialDock.useQuickSlot follows this slot's display, so the bar moves out again (to the row
    under the board) on every other layout. */
 .quick-slot { display: none; }
 /* while the popup is open the slot sits above the match-start intro card (z 12), like the row under the board does */
@@ -77,20 +77,15 @@
 @media (max-width: 760px) and (orientation: portrait) {
   :root:root:root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid.game-grid.online-game:not(.online-multi) {
     --pt-feed-gap: 2px;
-    & > .game-left > .game-board {
-      padding: 4px 10px 6px;
-      /* tray minimum + feed gap + the board's fixed parts (the fixed parts after the trims above, bar slot included) */
-      min-height: calc(var(--pt-tray-min) + var(--pt-feed-gap) + 233px);
-    }
+    /* the board's own height budget (portrait.css, #376/#382) gets the bar's 38px back minus what is trimmed below (padding 6+10→4+6,
+       seat chips 4→2, tray 6→3), so the dice tray keeps the height those PRs secured and the board still ends inside the screen */
+    --pt-board-extra: 3px;
+    & > .game-left > .game-board { padding: 4px 10px 6px; }
     & > .game-left > .game-board > .quick-slot { display: block; flex: none; align-self: stretch; width: 100%; margin: 2px 0 0; position: relative; z-index: var(--quick-slot-z, 6); }
     & > .game-left > .game-board > :is(.physical-dice, .dice-row, .dice-themed), & > .game-left > .game-board > .dice-themed > .dice-row { margin-bottom: 3px; }
     & > .game-left > .game-board > .quick-slot .quick-in-board { margin: 0; }
     & > .game-left > .game-board > .score-summary { margin-bottom: 2px; }
     & > .game-left > .game-board > .roll-area { margin-bottom: 0; }
-    & > .game-left > .game-board > .roll-area > .roll-button { padding-block: 8px; min-height: 0; height: 48px; }
-    & > .game-left > .game-board > .roll-area > .quick-picks { margin-top: 4px; height: 52px; }
-    & > .game-left > .game-board > .roll-area > .quick-picks .quick-pick { height: 52px; }
-    & > .game-left > .game-board > .roll-area > .quick-picks.quick-picks-zero { grid-template-rows: 14px 36px; }
   }
 }
 .quick-in-board .quick-bar { grid-auto-rows: 36px; }

@@ -12,9 +12,9 @@
 export const QUICK_DEFAULT = 6;
 /** Quick slots on short / landscape phones (one row); the other two go to "더보기". */
 export const QUICK_COMPACT = 4;
-/** Where the bar shows 4 slots in one row (the other two go to "더보기"): phones narrower than 375px (a 6-slot row would
- *  make cells narrower than 44px) and landscape phones. Wider phones, short ones included, keep all 6 in one row. */
-export const COMPACT_QUERY = "(max-width: 374px), (max-height: 560px)";
+/** Where the bar shows 4 slots in one row (the other two go to "더보기"): phones narrower than 375px, short phones
+ *  (≤ 700px tall: one low row, big cells) and landscape phones. Taller, wider phones keep all 6 in one row. */
+export const COMPACT_QUERY = "(max-width: 374px), (max-height: 700px) and (max-width: 760px), (max-height: 560px)";
 export const QUICK_KEY_COUNT = 6;
 
 /**
