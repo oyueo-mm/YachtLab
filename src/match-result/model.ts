@@ -381,6 +381,8 @@ export type RewardView =
       gems: number;
       balance: { coins: number; gems: number };
       quests: { id: string; label: string; period: "daily" | "weekly"; previous: number; progress: number; count: number; done: boolean }[];
+      /** Achievements moved (not unlocked) by this match, from the server receipt. */
+      achievements: { id: string; label: string; previous: number; progress: number; count: number }[];
       grants: { label: string; coins: number; gems: number; kind: "achievement" | "quest-bonus" }[];
     };
 
@@ -405,7 +407,7 @@ export function rewardView(state: RewardState | undefined, quest: QuestLookup): 
       });
       // M3i-W30@3: the daily match bonus completion is shown like a quest bonus
       const grants = r.grants.flatMap((g) => (g.kind === "achievement" || g.kind === "quest-bonus" || g.kind === "daily-bonus" ? [{ label: g.label, coins: g.coins, gems: g.gems, kind: (g.kind === "achievement" ? "achievement" : "quest-bonus") as "achievement" | "quest-bonus" }] : []));
-      return { kind: "settled", coins: Math.max(0, r.after.coins - r.before.coins), gems: Math.max(0, r.after.gems - r.before.gems), balance: { ...r.after }, quests, grants };
+      return { kind: "settled", coins: Math.max(0, r.after.coins - r.before.coins), gems: Math.max(0, r.after.gems - r.before.gems), balance: { ...r.after }, quests, achievements: (r.achievements ?? []).filter((a) => a.progress > a.previous && a.count > 0), grants };
     }
   }
 }

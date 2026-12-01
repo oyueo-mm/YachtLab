@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, Coins, Gem, Gift } from "lucide-react";
 import { EconomyError, claimAttendance, rewards, signedIn, type RewardsStatus, type RewardsView } from "../identity/economy-client";
 import { itemById } from "../economy/live/catalog";
 import { BrandMark } from "../ui/BrandLoading";
+import { cue } from "../feedback/feedback";
+import { stampFor, type Stamp } from "./attendance-fx";
 import type { Route } from "../routes";
 import "./rewards.css";
 
@@ -21,6 +23,7 @@ export default function RewardsPage({ server, go }: { server: string | null; go:
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [stamp, setStamp] = useState<Stamp | null>(null);
 
   const load = useCallback(async () => {
     if (!server || !signedIn()) return;
@@ -71,7 +74,16 @@ export default function RewardsPage({ server, go }: { server: string | null; go:
           {error && <p className="error-message" role="alert">{error}</p>}
           {notice && <p className="econ-note rewards-notice" role="status">{notice}</p>}
           {!view ? <p className="econ-note" role="status"><BrandMark /> 불러오는 중…</p> : <Body view={view} busy={busy}
-            onAttend={() => void act(() => claimAttendance(server), got)}
+            stamp={stamp}
+            onAttend={() => {
+              const before = view.status.attendance;
+              void act(() => claimAttendance(server), (next) => {
+                // The stamp and the reward cue appear only once the server's answer is in (never on the tap itself).
+                const s = stampFor(before, next.status.attendance, next.granted ?? []);
+                if (s) setStamp(s);
+                return got(next);
+              });
+            }}
             onMailbox={() => go("mailbox")} />}
         </>
       )}
@@ -94,7 +106,7 @@ function Chip({ on, children }: { on?: boolean; children: ReactNode }) {
   return <span className={"rw-chip" + (on ? " on" : "")}>{children}</span>;
 }
 
-function Body({ view, busy, onAttend, onMailbox }: { view: RewardsView; busy: boolean; onAttend: () => void; onMailbox: () => void }) {
+function Body({ view, busy, stamp, onAttend, onMailbox }: { view: RewardsView; busy: boolean; stamp: Stamp | null; onAttend: () => void; onMailbox: () => void }) {
   const { attendance: att, activity: act, weeklyStreak: ws } = view.status;
   const nextIdx = act.milestones.findIndex((m) => !m.paid);
   const nextAct = nextIdx >= 0 ? act.milestones[nextIdx] : undefined;
@@ -105,6 +117,14 @@ function Body({ view, busy, onAttend, onMailbox }: { view: RewardsView; busy: bo
   const nextTier = ws.tiers.find((t) => !t.paid);
   const today = att.rewards[att.claimed];
   const inboxFirst = view.inbox.length > 0;
+  // Sound + ring on the stamped cell, once per confirmed claim (the key changes per claim).
+  const cell = useRef<HTMLLIElement | null>(null);
+  const cued = useRef(0);
+  useEffect(() => {
+    if (!stamp || cued.current === stamp.key) return;
+    cued.current = stamp.key;
+    cue(stamp.special ? "special" : "reward", cell.current);
+  }, [stamp]);
 
   const milestone = (m: RewardsStatus["activity"]["milestones"][number]) => {
     const title = m.title ? itemById(m.title)?.name : null;
@@ -145,7 +165,9 @@ function Body({ view, busy, onAttend, onMailbox }: { view: RewardsView; busy: bo
               const done = i < att.claimed || (att.claimedToday && att.claimed === 0 && att.cycle > 0);
               const next = !att.claimedToday && i === att.claimed;
               return (
-                <li key={i} className={"att-cell" + (done ? " done" : "") + (next ? " next" : "")} aria-current={next ? "step" : undefined}>
+                <li key={i} ref={stamp?.index === i ? cell : undefined}
+                  className={"att-cell" + (done ? " done" : "") + (next ? " next" : "") + (stamp?.index === i ? (stamp.special ? " att-stamped att-special" : " att-stamped") : "") + (i === att.rewards.length - 1 ? " att-last" : "")}
+                  aria-current={next ? "step" : undefined}>
                   <span className="att-day">{i + 1}일차</span>
                   <span className="att-amount"><Coins size={13} aria-hidden="true" /> {r.coins}{r.gems ? <> <Gem size={13} aria-hidden="true" /> {r.gems}</> : null}</span>
                   {done && <Check size={14} aria-label="받음" />}
@@ -153,6 +175,9 @@ function Body({ view, busy, onAttend, onMailbox }: { view: RewardsView; busy: bo
               );
             })}
           </ol>
+          {stamp && <p key={stamp.key} className={"att-reveal" + (stamp.special ? " special" : "")} role="status">
+            <Coins size={15} aria-hidden="true" /> +{fmt(stamp.coins)}{stamp.gems ? <> <Gem size={15} aria-hidden="true" /> +{stamp.gems}</> : null}{stamp.special ? " · 7일 보상!" : ""}
+          </p>}
           <button type="button" className="primary rw-cta" disabled={busy || att.claimedToday} onClick={onAttend}>
             {att.claimedToday ? "오늘 출석 완료" : `오늘 출석 받기 · ${reward(today?.coins ?? 0, today?.gems ?? 0)}`}
           </button>

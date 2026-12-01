@@ -3,7 +3,7 @@ import { seasonActive } from "../../src/economy/live/seasons";
 import { starterEligible } from "../../src/economy/live/starter";
 import type { MatchReceipt } from "../../src/economy/live/receipt";
 import type { MatchRecord } from "../../src/identity/records";
-import { ECONOMY, SLOTS, economyDay } from "../../src/economy/live/config";
+import { ACHIEVEMENTS, ECONOMY, SLOTS, economyDay } from "../../src/economy/live/config";
 import { CATALOG_REV, DEFAULT_LOADOUT, DEFAULT_SLOTS, isDefaultItem, itemById, priceOf, publicLook, sanitizeLoadout, slotPrice, upgradeCost, validateLoadout, type Loadout, type PublicLook, type Slots } from "../../src/economy/live/catalog";
 import { OFFLINE } from "../../src/economy/live/offline";
 import { buildPriceSheet, type PriceSheet } from "../../src/economy/live/price-sheet";
@@ -293,12 +293,20 @@ export class EconomyStore {
         const previous = before[period].find((quest) => quest.id === slot.id)?.progress ?? 0;
         return slot.progress > previous ? [{ ...slot, previous }] : [];
       });
+      const have = new Set(before.achievements);
+      const achievements = ACHIEVEMENTS.flatMap((a) => {
+        if (a.hidden || have.has(a.id) || result.state.achievements.includes(a.id)) return [];
+        const previous = Math.min(a.count, before.counters[a.key] ?? 0);
+        const progress = Math.min(a.count, result.state.counters[a.key] ?? 0);
+        return progress > previous ? [{ id: a.id, label: a.label, previous, progress, count: a.count }] : [];
+      });
       const limit = (["friend-cap", "same-opponent-cap", "guest-opponent-cap", "self-play"] as const).find((x) => x === result.reason);
       const receipt: MatchReceipt = {
         ...(limit ? { limit } : {}),
         before: { coins: r.coins, gems: r.gems },
         after: posted.wallet,
         quests: [...questChanges("daily"), ...questChanges("weekly")],
+        ...(achievements.length ? { achievements } : {}),
         grants: [
           ...posted.applied.map(({ kind, label, coins, gems }) => ({ kind, label, coins, gems })),
           ...result.grants.filter((grant) => grant.kind === "achievement" && !grant.coins && !grant.gems)

@@ -20,6 +20,7 @@ import "./table-v4.css";
 import "./mobile-2026-11.css";
 import "./mobile-a4.css";
 import "./ui/ui1-common.css";
+import "./feedback/feedback.css";
 // NEXT-2 FX-2: in-match emote / chat sizes and the Lv.2–3 bubble and nickname effects.
 import "./cosmetics-fx2.css";
 // MOBILE-HOME: home layout (loaded last so it wins over the earlier lobby passes).
