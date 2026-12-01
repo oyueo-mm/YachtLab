@@ -77,6 +77,7 @@ export const COUNT_MS = 700;
 export const easeOut = (t: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
 /** Value shown `elapsedMs` into a count from `from` to `to`; always an integer, always ends exactly on `to`. */
 export function countValue(from: number, to: number, elapsedMs: number, durationMs = COUNT_MS): number {
+  if (!Number.isFinite(from) || !Number.isFinite(to)) return to; // never show NaN: fall straight to the confirmed value
   if (durationMs <= 0 || elapsedMs >= durationMs) return to;
   return Math.round(from + (to - from) * easeOut(elapsedMs / durationMs));
 }
@@ -86,7 +87,7 @@ export function countValue(from: number, to: number, elapsedMs: number, duration
  * load (previous undefined), a decrease (purchase) and no change just show the number.
  */
 export function balanceGain(previous: number | undefined, next: number | undefined): number {
-  if (previous === undefined || next === undefined) return 0;
+  if (previous === undefined || next === undefined || !Number.isFinite(previous) || !Number.isFinite(next)) return 0;
   return next > previous ? next - previous : 0;
 }
 
@@ -95,7 +96,8 @@ export function balanceGain(previous: number | undefined, next: number | undefin
  * real `value` is what accessible labels must use; this only affects the visible digits. Under reduced
  * motion the digits jump straight to the value.
  */
-export function useCountUp(value: number | undefined): { shown: number | undefined; gain: number; key: number } {
+export function useCountUp(input: number | undefined): { shown: number | undefined; gain: number; key: number } {
+  const value = typeof input === "number" && Number.isFinite(input) ? input : undefined; // a missing/invalid balance shows "–", never NaN
   const [shown, setShown] = useState(value);
   const [gain, setGain] = useState(0);
   const [key, setKey] = useState(0);
