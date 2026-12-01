@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error plain ESM scripts without types
 import { classifyRisk, changedLines } from "../scripts/ci/pr-risk.mjs";
 // @ts-expect-error plain ESM scripts without types
-import { evaluate, parseVerification, findVerification, samePrChange } from "../scripts/ci/merge-readiness.mjs";
+import { evaluate, parseVerification, findVerification, samePrChange, pickInheritable } from "../scripts/ci/merge-readiness.mjs";
 // @ts-expect-error plain ESM scripts without types
 import { longWaits, canEnable } from "../scripts/ci/merge-watch.mjs";
 // @ts-expect-error plain ESM scripts without types
@@ -85,6 +85,15 @@ describe("merge-readiness", () => {
     const rec = { sha: "b".repeat(40), risk: "medium", result: "pass", blockers: 0, scope: "ui", at: "2026-11-30T10:20:00Z" };
     expect(run({ comments: [], inherited: rec }).state).toBe("ready");
     expect(run({ comments: [], inherited: null }).waiting.map((w: any) => w.code)).toContain("verification-missing");
+  });
+  it("a later fail record wins over an older pass when inheriting", () => {
+    const at = (t: string, sha: string, result: string, blockers = 0) => ({ author_association: "OWNER", created_at: t, body: `YACHTLAB-VERIFY sha=${sha} risk=medium result=${result} blockers=${blockers}` });
+    const A = "b".repeat(40), B = "c".repeat(40);
+    expect(pickInheritable([at("2026-11-30T10:00:00Z", A, "pass")], SHA)?.sha).toBe(A);
+    expect(pickInheritable([at("2026-11-30T10:00:00Z", A, "pass"), at("2026-11-30T11:00:00Z", A, "fail")], SHA)).toBeNull();
+    expect(pickInheritable([at("2026-11-30T10:00:00Z", A, "pass"), at("2026-11-30T11:00:00Z", B, "fail")], SHA)).toBeNull();
+    expect(pickInheritable([at("2026-11-30T10:00:00Z", A, "pass", 1)], SHA)).toBeNull();
+    expect(pickInheritable([at("2026-11-30T10:00:00Z", SHA, "pass")], SHA)).toBeNull();
   });
   it("low risk needs CI only", () => {
     const r = run({ files: [{ filename: "docs/a.md" }], comments: [] });

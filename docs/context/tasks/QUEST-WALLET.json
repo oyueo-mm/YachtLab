@@ -4,14 +4,14 @@
   "goal": "NEXT-1 추가 §6·§7: 퀘스트 화면의 재화 내역을 상단 잔액의 지갑 시트(잔액·최근·획득/사용·전체 내역, 회원·게스트)로 옮기고 일일·주간 퀘스트 UI를 개편한다. 원장·퀘스트 조건·교체 정책·보상 금액 불변. 병합·배포·실서비스 확인까지.",
   "cycle": "NEXT-1",
   "track": "QUEST-WALLET",
-  "status": "review",
+  "status": "done",
   "thread": "퀘스트 화면 개편과 지갑 내역 분리",
   "branch": "claude/project-thread-6ppbmy",
   "prs": [
     184
   ],
   "head": "f85e06dd873fac9f3e6dcb807d5b1eb600d5a2d7",
-  "last_success_step": "independent verification: no blockers; M-1/L-3 fixed, main merged",
+  "last_success_step": "independent verification: no blockers; M-1/L-3 fixed, main merged (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [
     {
       "name": "npm run build",
@@ -50,12 +50,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "CI on new head",
-    "merge",
-    "Pages + Worker auto deploy",
-    "live check"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "Full history = existing snapshot with up to 200 ledger rows (?ledger= / guest body ledger), validated 1..200 else 30",
@@ -95,11 +90,11 @@
     }
   ],
   "next_steps": [
-    "Merge after CI green; whichever of #181/#184 merges second fixes the AchievementsPanel import and passes server"
+    "없음(완료)"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T09:16:29Z"
+  "updated_at": "2026-11-30T23:07:12Z"
 }

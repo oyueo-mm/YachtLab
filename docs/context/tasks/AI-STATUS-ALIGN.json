@@ -1,0 +1,66 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "AI-STATUS-ALIGN",
+  "goal": "안드로이드 실기기 후속 UI: (1) AI 차례 상태를 굴리기 버튼에 표시(A안), 보드 안 스피너 문구 제거 (2) 점수판 숫자 정렬 통일",
+  "cycle": "NEXT-4",
+  "track": "MOBILE-3",
+  "status": "done",
+  "thread": "Show AI turn status on roll button",
+  "branch": "claude/project-thread-rc2hir",
+  "prs": [
+    314
+  ],
+  "head": null,
+  "last_success_step": "PR #314 병합·Pages 배포·실서비스 확인 완료(총괄 확인)",
+  "tests": [
+    {
+      "name": "portrait-sheet.spec 16건(AI 차례 버튼 상태·잠금·크기 고정·복원 신규 1건)",
+      "result": "pass"
+    },
+    {
+      "name": "game-flow·game-shell·mobile-play·v04·a3-match-result·quick-match (desktop+mobile) 99건",
+      "result": "pass"
+    },
+    {
+      "name": "game-flow:503 주사위 실험실 3D (main에서도 실패하는 기존 항목)",
+      "result": "skipped"
+    },
+    {
+      "name": "실기기(안드로이드)",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [],
+  "decisions": [
+    {
+      "what": "AI 문구는 실제 상태에서 도출: 주사위 굴림 중=AI 굴리는 중…, 점수 미리보기/차례 넘김 직후=AI 점수 기록 중, 그 외 AI 처리 중=AI 생각 중…",
+      "why": "게임 상태와 문구 일치, 별도 상태 추가 없이 기존 busy·useDiceBusy·미리보기 값 사용",
+      "ref": "src/play/HumanGame.tsx"
+    },
+    {
+      "what": "점수판 정렬은 새 레이어 src/ui/score-align.css(오른쪽 끝 공통, tabular-nums, 보너스 셀 안쪽 배치)로 두고 기존 레이아웃 파일은 건드리지 않음",
+      "why": "폰 flex 셀과 데스크톱 표 셀이 달라 기존 규칙을 고치면 충돌 위험, !important는 기존 높은 특이도 규칙을 이기기 위한 것",
+      "ref": "src/ui/score-align.css"
+    }
+  ],
+  "approvals": [],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 UI 개발(DEVOPS-4)",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "updated_at": "2026-12-01T00:55:00Z",
+  "next_steps": [
+    "PR CI",
+    "독립 검증",
+    "병합·배포",
+    "실서비스 확인"
+  ]
+}

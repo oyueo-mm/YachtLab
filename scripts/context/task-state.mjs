@@ -11,6 +11,8 @@
  *   node scripts/context/task-state.mjs models [dir]         model/effort assignment counts (DEVOPS-4, estimate)
  *   node scripts/context/task-state.mjs remote [--json]      records on every origin branch (needs `git fetch`)
  *   node scripts/context/task-state.mjs resume <ID> [--json] start/resume checklist for one task (DEVOPS-4 model + DEVOPS-5 delivery)
+ *   node scripts/context/task-state.mjs waiting [--json]     what each active task waits for, by kind; user_action items are the only ones the lead reports to the OWNER (DEVOPS-5 상태 동기화)
+ *   node scripts/context/task-state.mjs reconcile [--json]   active records whose PRs are all merged (needs `gh`); the record is stale until updated
  *
  * The remote view reports, per task: the newest record across branches, whether the recorded HEAD is still
  * on the branch, how many commits landed after the record was written, and duplicate active claims.
@@ -37,6 +39,8 @@ export const MERGE_STATES = ["not_applicable", "waiting", "ready", "auto_merge",
 export const DEPLOY_PATHS = ["none", "pages", "worker-auto", "worker-manual"];
 export const DEPLOY_STATES = ["not_applicable", "pending", "blocked", "deployed"];
 export const LIVE_CHECKS = ["not_applicable", "not_run", "pass", "fail"];
+// DEVOPS-5 상태 동기화: what an active task is waiting for. Only user_action needs the OWNER.
+export const WAIT_KINDS = ["external_reply", "ci", "dependency", "user_action"];
 const ID = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*$/;
 const SHA = /^[0-9a-f]{7,40}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z$/;
@@ -96,9 +100,22 @@ export function validate(record, file = null, now = Date.now()) {
     }
   }
   if (r.delivery !== undefined) validateDelivery(r.delivery, p);
+  if (r.wait !== undefined && r.wait !== null) validateWait(r, p);
   const text = JSON.stringify(r);
   for (const re of PRIVATE) if (re.test(text)) { p.push(`looks like private material (${re.source.slice(0, 24)}…): records are public`); break; }
   return p;
+}
+
+/** DEVOPS-5 wait record: why an active task is not moving. `done`/`abandoned` tasks have no wait. */
+function validateWait(r, p) {
+  const w = r.wait;
+  if (!w || typeof w !== "object" || Array.isArray(w)) return void p.push("wait must be an object or null");
+  if (!WAIT_KINDS.includes(w.kind)) p.push(`wait.kind must be one of ${WAIT_KINDS.join(", ")}`);
+  if (!isStr(w.detail)) p.push("wait.detail is required (the concrete thing waited for)");
+  if (w.since != null && !(isStr(w.since) && ISO.test(w.since))) p.push("wait.since must be an ISO UTC time");
+  if (w.kind === "user_action" && !isStr(w.action)) p.push("wait.action is required for user_action (the minimal operation the OWNER performs)");
+  if (w.kind === "dependency" && !strList(w.on ?? null)) p.push("wait.on must list the task ids or PRs waited on");
+  if (r.status === "done" || r.status === "abandoned") p.push(`status "${r.status}" cannot carry a wait (finished work waits for nothing; track the open follow-up as its own task)`);
 }
 
 /** DEVOPS-5 delivery record: priority, risk, verification, merge, deploy, integration reason, checkpoint. */
@@ -146,11 +163,44 @@ export function resumeChecklist(record, all = []) {
     ["검증 범위", d?.verification ? `${d.verification.scope} → ${d.verification.status}${d.verification.sha ? ` @${d.verification.sha.slice(0, 7)}` : ""}` : "", !d?.verification],
     ["병합 조건·상태", d?.merge ? `${d.merge.state}${d.merge.blocked_by ? ` — ${d.merge.blocked_by}` : ""}` : "", !d?.merge],
     ["자동·수동 배포", d?.deploy ? `${d.deploy.path} ${d.deploy.state}${d.deploy.blocked_by ? ` — ${d.deploy.blocked_by}` : ""} / 실서비스 검사 ${d.deploy.live_check ?? "미기록"}` : "", !d?.deploy],
+    ["대기 사유(wait)", r.wait ? `${r.wait.kind} — ${r.wait.detail}${r.wait.action ? ` (OWNER: ${r.wait.action})` : ""}` : "없음", false],
     ["현재 차단 요소", r.blocked_by ?? d?.merge?.blocked_by ?? d?.deploy?.blocked_by ?? "없음", false],
     ["마지막 체크포인트", d?.checkpoint ?? r.last_success_step ?? "", !(d?.checkpoint ?? r.last_success_step)],
     ["다음 단계", r.next_steps?.[0] ?? "", !r.next_steps?.length],
   ].map(([key, value, missing]) => ({ key, value, missing }));
   return { id: r.id, status: r.status, items, missing: items.filter((i) => i.missing).map((i) => i.key) };
+}
+
+/** Active records grouped by what they wait for. Pure. Approvals still `pending` on finished work are reported as stale. */
+export function waitingView(records) {
+  const groups = Object.fromEntries(WAIT_KINDS.map((k) => [k, []]));
+  const noReason = [], stalePending = [];
+  for (const r of records) {
+    if (!r) continue;
+    if (ACTIVE.has(r.status)) {
+      if (r.wait) groups[r.wait.kind]?.push({ id: r.id, thread: r.thread, detail: r.wait.detail, action: r.wait.action ?? null, since: r.wait.since ?? null });
+      else if (r.status === "blocked") noReason.push(r.id);
+    } else if (Array.isArray(r.approvals)) {
+      const pend = r.approvals.filter((a) => a?.state === "pending").map((a) => a.item);
+      if (pend.length) stalePending.push({ id: r.id, items: pend });
+    }
+  }
+  return { groups, blocked_without_wait: noReason, finished_with_pending_approval: stalePending };
+}
+
+/**
+ * Active records whose PRs are all merged. `prState(n)` returns "merged" | "open" | "closed" | "unknown".
+ * Merged PRs alone do not prove the work is finished (real-device checks, OWNER steps), so this only lists candidates:
+ * the owner updates the record to done, or records what is still open as `wait`/`remaining`.
+ */
+export function staleCandidates(records, prState) {
+  const out = [];
+  for (const r of records) {
+    if (!r || !ACTIVE.has(r.status) || !Array.isArray(r.prs) || !r.prs.length) continue;
+    const states = r.prs.map((n) => prState(n));
+    if (states.every((s) => s === "merged")) out.push({ id: r.id, status: r.status, prs: r.prs, has_wait: Boolean(r.wait), remaining: r.remaining?.length ?? 0 });
+  }
+  return out;
 }
 
 export function readDir(dir) {
@@ -265,9 +315,36 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       console.log(out.missing.length ? `\n채울 항목: ${out.missing.join(", ")}. 실제 실행 모델은 get_session으로 확인한다.` : "\n모두 기록됨. 실제 실행 모델은 get_session으로 확인한다.");
       console.log("정책: docs/operations/DEVELOPMENT-DELIVERY-POLICY.md · docs/operations/AI-RESOURCE-POLICY.md");
     }
+  } else if (cmd === "waiting") {
+    const view = waitingView(readDir(dir).filter((e) => e.record).map((e) => e.record));
+    if (rest.includes("--json")) console.log(JSON.stringify(view, null, 2));
+    else {
+      const label = { external_reply: "외부 회신 대기", ci: "CI 대기", dependency: "의존 작업 대기", user_action: "OWNER 조작 대기" };
+      for (const k of WAIT_KINDS) {
+        console.log(`## ${label[k]} (${view.groups[k].length})`);
+        for (const w of view.groups[k]) console.log(`- ${w.id}: ${w.detail}${w.action ? ` → OWNER: ${w.action}` : ""}${w.since ? ` (${w.since})` : ""}`);
+      }
+      if (view.blocked_without_wait.length) console.log(`\n사유 없는 blocked: ${view.blocked_without_wait.join(", ")}`);
+      if (view.finished_with_pending_approval.length) console.log(`\n끝난 작업의 미해소 승인(정리 필요): ${view.finished_with_pending_approval.map((x) => x.id).join(", ")}`);
+    }
+  } else if (cmd === "reconcile") {
+    const repo = process.env.GITHUB_REPOSITORY ?? "oyueo-mm/YachtLab";
+    const cache = new Map();
+    const prState = (n) => {
+      if (!cache.has(n)) {
+        try {
+          const o = JSON.parse(execFileSync("gh", ["api", `repos/${repo}/pulls/${n}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }));
+          cache.set(n, o.merged_at ? "merged" : o.state);
+        } catch { cache.set(n, "unknown"); }
+      }
+      return cache.get(n);
+    };
+    const list = staleCandidates(readDir(dir).filter((e) => e.record).map((e) => e.record), prState);
+    if (rest.includes("--json")) console.log(JSON.stringify(list, null, 2));
+    else console.log(list.length ? list.map((c) => `- ${c.id} (${c.status}): PR ${c.prs.map((n) => "#" + n).join(" ")} 모두 병합 — 완료 처리하거나 남은 일을 wait·remaining에 적는다`).join("\n") : "STALE_NONE");
   } else if (cmd === "remote") {
     const view = mergeView(collectRemote());
     if (rest.includes("--json")) console.log(JSON.stringify(view, null, 2));
     else { console.log(table(view.tasks)); if (view.warnings.length) console.log("\n경고:\n- " + view.warnings.join("\n- ")); }
-  } else { console.error("usage: task-state.mjs check|list|models|resume <ID>|remote [dir] [--json]"); process.exit(2); }
+  } else { console.error("usage: task-state.mjs check|list|models|resume <ID>|waiting|reconcile|remote [dir] [--json]"); process.exit(2); }
 }

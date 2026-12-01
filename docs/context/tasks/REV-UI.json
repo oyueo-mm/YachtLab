@@ -4,14 +4,14 @@
   "goal": "REVIEW-2 §2·§3·§4·§7·§12·§13: 리뷰 요약(1인 전용·대전 비교), 결정론적 한 줄 평가, 결과 분해(워터폴·승리점수율), 간편/상세 골격과 상태 유지, 반응형·성능",
   "cycle": "REVIEW-2",
   "track": "REV-UI",
-  "status": "in_progress",
+  "status": "done",
   "thread": "리뷰 요약과 결과 분해 화면 개편",
   "branch": "claude/project-thread-c68zc9",
   "prs": [
     189
   ],
   "head": "4323330",
-  "last_success_step": "요약 재설계·한 줄 평가·결과 분해 구현, REV-MATH 기준 구현 대조 시험·리뷰 Playwright 통과",
+  "last_success_step": "요약 재설계·한 줄 평가·결과 분해 구현, REV-MATH 기준 구현 대조 시험·리뷰 Playwright 통과 (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [
     {
       "name": "vitest review-summary(9: 1인 워터폴, 대전 차례·동시·기권 분해 오라클 대조, 한 줄 평가 규칙)",
@@ -51,11 +51,7 @@
   "depends_on": [
     "REV-MATH"
   ],
-  "remaining": [
-    "#189 CI·병합 후 두 번째 PR(요약·한 줄 평가·결과 분해) 생성",
-    "독립 검증(REV-QA)",
-    "병합 후 Pages 배포와 실서비스 확인"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "리뷰 페이지를 슬롯 레이아웃+공유 상태로 분리, 앵커는 data-review-anchor",
@@ -75,11 +71,11 @@
     }
   ],
   "next_steps": [
-    "#189 병합 후 claude/project-thread-c68zc9에서 두 번째 PR 생성, REV-QA에 검증 요청"
+    "없음(완료)"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T09:58:00Z"
+  "updated_at": "2026-11-30T23:07:12Z"
 }

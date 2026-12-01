@@ -4,14 +4,14 @@
   "goal": "NEXT-1 MOBILE 5: 휴대폰에서는 빠른 대전 상태를 작은 하단 표시줄로 보이고 선택하면 상세를 펼친다. 대기시간·취소·AI 대전·백그라운드 안내 유지, PC 플로팅 팝업 유지, 주요 버튼을 가리지 않는다",
   "cycle": "NEXT-1",
   "track": "MOBILE-MATCH",
-  "status": "in_progress",
+  "status": "done",
   "thread": "모바일 매칭 상태 표시줄로 변경",
   "branch": "claude/project-thread-avbfui",
   "prs": [
     176
   ],
   "head": null,
-  "last_success_step": "독립 검증 M-1(시트가 AI 대전 화면을 덮음) 수정, 표시줄 검사 4개 재통과",
+  "last_success_step": "독립 검증 M-1(시트가 AI 대전 화면을 덮음) 수정, 표시줄 검사 4개 재통과 (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [
     {
       "name": "npm test (vitest)",
@@ -30,11 +30,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "재검증(M-1)",
-    "568x320 가로 게임 화면 트레이 보정(L-1)은 가로 모드 스레드 배치 PR에서 --match-bar-space 반영",
-    "병합(동결 해제 후) · Pages 배포"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "휴대폰 판정은 MOBILE-LAYOUT 공통 쿼리(phone 또는 short landscape)",
@@ -62,11 +58,11 @@
     }
   ],
   "next_steps": [
-    "PR 생성 후 CI·독립 검증 요청"
+    "없음(완료)"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T06:40:00Z"
+  "updated_at": "2026-11-30T23:07:12Z"
 }

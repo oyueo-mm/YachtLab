@@ -197,7 +197,7 @@ describe("Worker config change classification (D-143)", () => {
     expect(configChange(real, real.replace("# Workers Free supports", "# Workers Free (still) supports") + "\n# trailing note\n")).toEqual({ kind: "same", vars: [], migrations: [] });
   });
   it("allows allow-listed flags and bounded limits to change or appear", () => {
-    expect(edit('DAILY = "off"', 'DAILY = "on"')).toEqual({ kind: "vars", vars: ["DAILY"], migrations: [] });
+    expect(edit('DAILY_RANKING = "off"', 'DAILY_RANKING = "on"')).toEqual({ kind: "vars", vars: ["DAILY_RANKING"], migrations: [] });
     expect(edit('NOTICES = "on"', 'NOTICES = "on"\nRETENTION = "on"')).toEqual({ kind: "vars", vars: ["RETENTION"], migrations: [] });
     expect(edit('MAX_ROOMS = "50"', 'MAX_ROOMS = "80"')).toEqual({ kind: "vars", vars: ["MAX_ROOMS"], migrations: [] });
   });
@@ -275,7 +275,7 @@ describe("Worker config change classification (D-143)", () => {
       expect(edit('SOCIAL_V2 = "off"', `SOCIAL_V2 = "off"\n${name} = "x"`), name).toMatchObject({ kind: "guarded" });
     }
     // a flag change bundled with a security change is still manual
-    expect(configChange(real, real.replace('DAILY = "off"', 'DAILY = "on"').replace('ADMIN_APPROVAL = "single-operator"', 'ADMIN_APPROVAL = "x"'))).toMatchObject({ kind: "guarded", vars: ["ADMIN_APPROVAL", "DAILY"] });
+    expect(configChange(real, real.replace('DAILY_RANKING = "off"', 'DAILY_RANKING = "on"').replace('ADMIN_APPROVAL = "single-operator"', 'ADMIN_APPROVAL = "x"'))).toMatchObject({ kind: "guarded", vars: ["ADMIN_APPROVAL", "DAILY_RANKING"] });
   });
   it("fails closed on anything it cannot read strictly", () => {
     for (const [from, to] of [

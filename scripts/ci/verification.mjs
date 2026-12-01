@@ -47,3 +47,20 @@ export function samePrChange(filesThen, filesNow, { complete = true } = {}) {
   for (const [k, v] of a) if (b.get(k) !== v) return false;
   return true;
 }
+
+/**
+ * The record a later head may inherit: the NEWEST trusted record for any other commit, and only if it is a pass with
+ * no open blockers. A later fail (or blocked) record for any earlier commit wins over an older pass, so a PR that
+ * failed verification once is never carried over by a main merge. Null when unsure.
+ */
+export function pickInheritable(comments, headSha) {
+  const records = [];
+  for (const c of comments ?? []) {
+    if (!TRUSTED.has(c.author_association)) continue;
+    const v = parseVerification(c.body);
+    if (v) records.push({ ...v, at: c.created_at });
+  }
+  if (records.some((r) => r.sha === headSha)) return null; // the head has its own record
+  const newest = records.sort((a, b) => String(b.at).localeCompare(String(a.at)))[0];
+  return newest && newest.result === "pass" && newest.blockers === 0 ? newest : null;
+}

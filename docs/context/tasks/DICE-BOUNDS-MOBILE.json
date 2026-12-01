@@ -4,14 +4,14 @@
   "goal": "주사위 안정화·모바일 경계: (1) 통합 CI에서 간헐 실패한 dice-after-record AI 첫 굴림 화면 표시 시험 원인 수정, (2) MOBILE-3 후속 실기기 P0 — 주사위 칸이 비고 굴리기 버튼 잠김 / 주사위가 판 경계를 벗어나거나 보관 슬롯에서 잘림(주사위 쪽)",
   "cycle": "NEXT-3",
   "track": "MOBILE-3",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Fix dice vanishing and weak bounces",
   "branch": "claude/project-thread-imdf13",
   "prs": [
     296
   ],
-  "head": null,
-  "last_success_step": "재현·수정·시험(폰 크기 6종), 레이아웃 스레드와 분담 합의",
+  "head": "dbe004ce970e5f0d51b93c6c5ca9388a522106c6",
+  "last_success_step": "PR #296 독립 검증·CI·병합 완료. 실기기(안드로이드) 확인은 미검증(tests에 not_run으로 남김)",
   "tests": [
     {
       "name": "dice-after-record.spec 전체 15건 통과",
@@ -33,12 +33,7 @@
   "depends_on": [
     "FX-2-SYNC"
   ],
-  "remaining": [
-    "PR CI",
-    "독립 검증",
-    "병합·배포",
-    "실기기 확인 — 미검증"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "AI 첫 굴림 표시 검사를 스크린샷 대신, 같은 작업 안에서 표를 즉시 그린 뒤(renderNow 진단 훅) 상태와 픽셀을 함께 읽는 방식으로",
@@ -69,5 +64,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T13:24:00Z"
+  "updated_at": "2026-11-30T15:54:13Z"
 }

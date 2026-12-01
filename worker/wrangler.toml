@@ -120,11 +120,11 @@ ECONOMY = "on"
 # C5-CORE retention rewards (attendance ATT-150, activity streak ACT-REST1, weekly best streak WS-15-30-50; D-104).
 # Owner approved the real payout start on 2026-11-28 (D-205). "off" stops these grants at once (balances kept).
 RETENTION = "on"
-# LIVE-1 오늘의 요트 / 오늘의 퍼즐: "off" until the operator sets the DAILY_SECRET Worker secret (>= 32 chars)
+# LIVE-1 오늘의 요트 / 오늘의 퍼즐: "on" = non-competitive (DAILY-2). Without the DAILY_SECRET Worker secret (>= 32 chars) it stays off (fail closed)
 # and turns it on (docs/context/DAILY-LIVE-1.md). Off = every /api/daily route answers 404 DAILY_OFF.
 # DAILY_SECRET / DAILY_SECRET_PREVIOUS are Worker SECRETS (never here); DAILY_SECRET_FROM is set only
 # while rotating (dated rotation, see docs §2.5).
-DAILY = "off"
+DAILY = "on"
 # DAILY-2 (C안): "on" adds the first/best rankings and two extra attempts to 오늘의 요트. Needs DAILY = "on". Off = non-competitive (D-141).
 DAILY_RANKING = "off"
 DAILY_PARTICIPANT_LIMIT = "500"
