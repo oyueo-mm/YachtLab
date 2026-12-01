@@ -68,15 +68,25 @@
   },
   "updated_at": "2026-12-01T16:24:00Z",
   "delivery": {
+    "priority": "P0",
+    "risk": "medium",
+    "verification": {
+      "scope": "PR #370 복합 장착 성능·정리 독립 검증",
+      "status": "pending"
+    },
     "merge": {
-      "blocked_by": [
-        "verification-missing"
-      ]
+      "state": "waiting",
+      "blocked_by": "verification-missing",
+      "since": "2026-12-01T16:24:00Z"
     },
     "deploy": {
-      "blocked_by": [
-        "pages-after-merge"
-      ]
-    }
+      "path": "pages",
+      "state": "pending",
+      "live_check": "not_run"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "PR 생성, 측정 반영"
   }
 }
