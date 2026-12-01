@@ -1,3 +1,4 @@
+import { localeTag } from "../i18n/locale";
 import { Select } from "../ui/kit";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Coins } from "lucide-react";
@@ -21,7 +22,7 @@ import "./draw/draw-stage.css";
 
 /** `cost`: the draw cost shown when the player confirmed (PRICE-SNAP: quoted as is, never re-read at send time). */
 type Pending = { pool: DrawPool; requestId: string; cost?: number };
-const format = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul" });
+const format = new Intl.DateTimeFormat(localeTag(), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul" });
 const order = [0, 1, 2, 3, 4];
 /** "이번 접속 동안 묻지 않기" in the confirm dialog (this tab only; a new visit asks again). */
 const NO_CONFIRM_KEY = "yachtlab.draw.noConfirm";
