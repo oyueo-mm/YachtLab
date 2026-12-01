@@ -1,3 +1,4 @@
+import { localeTag } from "../i18n/locale";
 import { useEffect, useMemo, useState } from "react";
 import { useServerRecords } from "../match-result/account-refresh";
 import { ChevronLeft, LogIn, LogOut, Pencil, Settings, ShieldCheck, SlidersHorizontal, Trash2 } from "lucide-react";
@@ -24,7 +25,7 @@ import { useScrollMemory } from "./scroll-memory";
 
 /** The admin-only Worker origin's console (same rule as AdminMoved). */
 const adminHref = (server: string | null) => (server && /^https?:\/\//.test(server) ? server.replace(/\/+$/, "") + "/admin/" : null);
-const date = (t: number) => new Date(t).toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" });
+const date = (t: number) => new Date(t).toLocaleDateString(localeTag(), { year: "numeric", month: "long", day: "numeric" });
 
 /**
  * Profile (Phase 4; PROFILE 2026-11-29, D-267~269): `#profile` is the player's records and achievements;

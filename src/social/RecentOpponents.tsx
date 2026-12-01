@@ -1,3 +1,4 @@
+import { localeTag } from "../i18n/locale";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { serverRecords } from "../identity/account-client";
 import { FriendRequestButton } from "./FriendRequestButton";
@@ -44,7 +45,7 @@ export function RecentOpponents({ server }: { server: string }) {
     return () => window.clearTimeout(t);
   }, [list, shown]);
   if (!list || list.length === 0) return null;
-  const date = (t: number) => new Date(t).toLocaleDateString("ko-KR", { month: "long", day: "numeric" });
+  const date = (t: number) => new Date(t).toLocaleDateString(localeTag(), { month: "long", day: "numeric" });
   return (
     <>
       <h2 className="econ-sub">최근 대전 상대</h2>
