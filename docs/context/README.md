@@ -22,6 +22,7 @@
 > CONTEXT.md에 쌓여 있던 기능별 진입 안내를 그대로 옮겼다(2026-11-28, NEXT1-CONTEXT). 최신 항목이 위에 있다.
 
 > **영리 전환(1인 개인사업자) 법률·행정 조사(LEGAL-2, 2026-11-30)** → [LEGAL-2-COMMERCIAL](../legal/LEGAL-2-COMMERCIAL.md). 사업자등록·제작업 등록·등급분류·통신판매업·광고/결제·세무·상표, OWNER 직접 처리 목록.
+> **처리방침 확인 필요 항목 전수 점검(2026-11-30)** → [PRIVACY-AUDIT](../legal/PRIVACY-AUDIT.md). 해소한 항목과 남은 항목, 공개에 필요한 OWNER 최종 확인 목록.
 
 > **출시 법률·운영 정책(LEGAL-1, 2026-11-30)** → [LEGAL-1-REQUIREMENTS](../legal/LEGAL-1-REQUIREMENTS.md) · [정책 초안](../legal/drafts/README.md) (D-555~D-559). 의무·조건부 의무·권장·전문가 확인 구분, 수익화 게이트. 처리방침은 미공개(OWNER 결정 P1~P4 대기).
 
