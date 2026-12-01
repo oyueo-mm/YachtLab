@@ -20,6 +20,8 @@ export const ko = {
   "social.send.offline": "연결이 끊겨 보내지 못했어요. 다시 연결되면 보내 주세요.",
   "social.send.lost": "보내지 못했어요. 연결을 확인하고 다시 보내 주세요.",
   "social.send.reconnected": "연결이 바뀌어 보내지 못한 메시지가 있어요.",
+  "profile.login.unreachable": "로그인 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요. 게임은 그대로 할 수 있어요.",
+  "profile.login.retry": "다시 시도",
 } as const;
 
 export type MessageKey = keyof typeof ko;
