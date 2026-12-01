@@ -43,10 +43,11 @@ export const GRANT_SOURCES: readonly GrantSource[] = ["attendance", "daily-play"
 /** Approved policy C5-CORE (2026-11-28): the automatic retention sources. */
 export const C5_CORE_SOURCES: ReadonlySet<GrantSource> = new Set(["attendance", "activity-streak", "weekly-streak"]);
 /**
- * Sources that may pay once the Worker turns retention on: C5-CORE plus the three operator sources of AR-1
+ * Sources that may pay once the Worker turns retention on: C5-CORE, `daily-content` (DAILY-REWARD-1: only the Worker's daily
+ * puzzle / challenge paths issue it) plus the three operator sources of AR-1
  * (ECONOMY-2 BAL). Admin payouts still need ADMIN_WRITES and ADMIN_REWARD_POLICY (no draft or code without them).
  */
-export const APPROVED_SOURCES: ReadonlySet<GrantSource> = new Set([...C5_CORE_SOURCES, "operator", "redeem-code", "suggestion"]);
+export const APPROVED_SOURCES: ReadonlySet<GrantSource> = new Set([...C5_CORE_SOURCES, "operator", "redeem-code", "suggestion", "daily-content"]);
 
 /**
  * AR-1 (ECONOMY-2 BAL, OWNER adopted 2026-11-29, decision cmsg_012b5mPN1bhJJ1JNbsYDmRxe6vzmsZ7r1ZJBLGdaoW5vNw;
