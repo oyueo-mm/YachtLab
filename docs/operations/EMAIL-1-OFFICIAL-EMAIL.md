@@ -82,3 +82,10 @@ DNS 확인(총괄이 대신 조회 가능하나 이 컨테이너는 DNS가 막�
 - Cloudflare 자체 발신 기능(Email Service/Workers 발신)은 유료 요금제 전제로 보여 사용하지 않는다(요금 확인 전 도입 금지).
 - Gmail 앱 비밀번호 방식은 Google 정책 변경으로 막힐 수 있다. 그 경우 발신 2단계로 전환.
 - 이 문서의 Cloudflare·Gmail UI 명칭은 문서 조사 기준이며 실제 화면과 다를 수 있다.
+
+## 현재 상태(2026-12-01)
+
+- 수신: 완료(OWNER 8/8, 2차 전부 받은편지함).
+- DNS(Actions 조회): NS Cloudflare, DNSSEC DS 상위 존재, MX 3개, 루트 SPF TXT 1개(`include:_spf.mx.cloudflare.net ~all`), `_dmarc` = `v=DMARC1; p=none;`(rua 없음), Cloudflare DKIM·Resend DKIM(`resend._domainkey`)과 `send` 서브도메인 SPF·MX 존재.
+- 발신: Resend 도메인 인증·API 키 완료. 메일 앱 SMTP 연결과 정렬 검증은 **OWNER 조작 대기**. 그때까지 고객 답장은 공식 Gmail.
+- 선택: `_dmarc`에 `rua=mailto:yachtdicelab@gmail.com`을 더하면 집계 리포트를 받는다(필수 아님).
