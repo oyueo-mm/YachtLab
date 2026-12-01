@@ -22,6 +22,12 @@ describe("decision records", () => {
     expect(checkAll(history, [file("D-677", "## D-677. again\n\n**상태: 적용.**")]).join()).toMatch(/already in/);
     expect(checkAll(history, [file("D-679", "no heading")]).join()).toMatch(/first line/);
   });
+  it("treats leading zeros as the same number", () => {
+    expect(checkAll([{ id: "D-700", line: 1, title: "" }], [file("D-0700", "## D-0700. t\n\n**상태: 적용.**")]).join()).toMatch(/already in/);
+    expect(checkAll([], [file("D-0700", "## D-0700. t\n\n**상태: 적용.**"), file("D-700", "## D-700. t\n\n**상태: 적용.**")]).join()).toMatch(/duplicate file/);
+    expect(checkAll([{ id: "D-0700", line: 1, title: "" }, { id: "D-700", line: 5, title: "" }], []).join()).toMatch(/twice/);
+    expect(checkAll([{ id: "D-V7-6", line: 1, title: "" }, { id: "D-V7-5", line: 2, title: "" }], [])).toEqual([]);
+  });
   it("flags a number written twice in the history", () => {
     expect(checkAll([{ id: "D-1", line: 1, title: "" }, { id: "D-1", line: 9, title: "" }], []).join()).toMatch(/twice/);
   });
