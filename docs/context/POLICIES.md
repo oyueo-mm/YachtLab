@@ -34,7 +34,7 @@
 - 게임 리뷰: D-056, D-084(C2), D-097(A5 화면).
 
 **꾸미기 성능**
-- 꾸미기 추가·변경 PR은 복합 장착 성능을 측정해 싣는다(래칫, 에뮬레이션·실기기 구분): D-771, [COSMETIC-PERF-POLICY](../operations/COSMETIC-PERF-POLICY.md). 장식 레이어는 공유 프레임 시계·트레이 캔버스·부하 예산을 쓴다: D-770.
+- 꾸미기 추가·변경 PR은 복합 장착 성능을 측정해 싣는다(래칫, 에뮬레이션·실기기 구분): D-776, [COSMETIC-PERF-POLICY](../operations/COSMETIC-PERF-POLICY.md). 장식 레이어는 공유 프레임 시계·트레이 캔버스·부하 예산을 쓴다: D-775.
 
 **온라인·매칭·관전**
 - 서버 권한형 엔진·DO 구조·Workers Free 운영: D-010, D-020~D-022, D-037.
@@ -144,7 +144,7 @@
 | | | D-660~D-669 | ECON-MULTI (친구 다인전 인원별 보상 연구) |
 | | | D-670~D-679 | DEVOPS-5 (개발 생산성·지속적 배포) |
 | | | D-760~D-769 | VOLCANO-FX-2 (신화 화산 보드 Lv.1~3 재설계) |
-| | | D-770~D-779 | COSMETIC-PERF-1·VOLCANO-DESIGN-3 (복합 장착 성능·화산 보드 재설계) |
+| | | D-775~D-779 | COSMETIC-PERF-1·VOLCANO-DESIGN-3 (복합 장착 성능·화산 보드 재설계) |
 | | | D-710~D-714 | FEEDBACK-1·ATTENDANCE-FX-1 (공통 즉각 반응·출석 연출) |
 | | | D-710~D-714 | FEEDBACK-1·ATTENDANCE-FX-1 (D-710·D-711 사용)
 
