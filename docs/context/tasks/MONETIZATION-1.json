@@ -7,9 +7,11 @@
   "status": "review",
   "thread": "Prepare rewarded ads and cosmetic sales",
   "branch": "claude/project-thread-eu82k5",
-  "prs": [],
+  "prs": [
+    321
+  ],
   "head": null,
-  "last_success_step": "독립 검증 Low 5건 보강 구현(후속 PR 준비), 시험 26건",
+  "last_success_step": "#321 병합, 독립 검증 Low 5건 보강 후속 PR 생성",
   "tests": [
     {
       "name": "npx vitest run tests/monetization.test.ts (26건), tsc -b, tsc -p worker/tsconfig.json",
@@ -37,6 +39,10 @@
     {
       "what": "D-707 돈은 꾸미기 아이템만",
       "why": "D-681·D-683 코드 고정"
+    },
+    {
+      "what": "D-708 모의 환경 루프백 한정·금액 대조·중복 주문 차단",
+      "why": "#321 독립 검증 Low 5건"
     }
   ],
   "approvals": [
@@ -54,7 +60,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-01T05:43:19Z",
+  "updated_at": "2026-12-01T08:43:31Z",
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "claude-sonnet-5-5",
@@ -67,7 +73,7 @@
     "on": [
       "MONETIZATION-1"
     ],
-    "detail": "PR 독립 검증과 OWNER 승인 묶음 대기",
-    "since": "2026-12-01T05:27:46Z"
+    "detail": "후속 PR 독립 검증·병합과 OWNER 승인 묶음 대기",
+    "since": "2026-12-01T08:43:31Z"
   }
 }
