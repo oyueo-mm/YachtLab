@@ -1,0 +1,53 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DEVICE-CHECK-1",
+  "goal": "실기기·실계정으로만 확인할 수 있는 항목을 기능별 작업 기록에서 분리해 한 곳에서 관리한다(완료된 개발 작업이 사용자 응답 대기로 남지 않게 한다)",
+  "cycle": "NEXT-3",
+  "track": "DEVICE",
+  "status": "blocked",
+  "thread": "Reconcile stale thread statuses",
+  "branch": null,
+  "prs": [],
+  "head": null,
+  "last_success_step": "2026-11-30 기능별 기록의 실기기 항목을 이 기록으로 이관, 개발은 완료·배포됨",
+  "tests": [],
+  "depends_on": [],
+  "remaining": [
+    "관리자 콘솔(iPhone Safari): 패스키 로그인 후 새 화면 확인(ADMIN-4)",
+    "세로 경기 화면(안드로이드): 점수판과 주사위가 한 화면에 보이는지, 주사위 튕김(MOBILE-3·DICE-BOUNDS-MOBILE)",
+    "가로 모드 휴대폰(MOBILE-2·MOBILE-LAND)",
+    "태블릿 친구 초대 팝업(BUG-INVITE-UI)",
+    "폰 4인전 칩 이름 가독성(MULTI-UX)",
+    "설치 버튼·PWA(MOBILE-PWA), 출석·보상 화면(MOBILE-REWARD), 효과음 재생(NEXT1-SOUND)",
+    "같은 계정으로 두 기기에서 한 판 끝낸 뒤 다른 기기 기록·리뷰 표시(REC-SYNC)"
+  ],
+  "decisions": [
+    {
+      "what": "실기기 항목은 기능별 기록에서 떼어 이 기록 하나로 관리",
+      "why": "개발·배포가 끝난 작업이 실기기 확인 때문에 계속 응답 대기로 보이는 것을 막는다",
+      "ref": "D-678"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "실기기 확인(OWNER 기기)",
+      "state": "pending",
+      "ref": "OWNER만 가능한 조작"
+    }
+  ],
+  "next_steps": [
+    "OWNER가 확인할 때 실패한 항목 번호만 알려 주면 해당 기능 작업을 새로 연다"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-11-30T23:07:55Z",
+  "blocked_by": "OWNER 실기기 확인",
+  "wait": {
+    "kind": "user_action",
+    "detail": "실기기·실계정이 필요한 항목은 Claude가 대신할 수 없음",
+    "action": "휴대폰·태블릿에서 위 항목을 한 번씩 확인하고 이상이 있는 항목만 알려 주기(급하지 않음, 서비스는 정상 운영 중)",
+    "since": "2026-11-30T23:07:55Z"
+  }
+}

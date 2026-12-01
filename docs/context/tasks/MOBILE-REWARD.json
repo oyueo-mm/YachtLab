@@ -4,14 +4,14 @@
   "goal": "출석·연속 활동·주간 연승·보상함·교환 코드 화면(#rewards)을 모바일 세로·가로에 맞게 개선. 진행 상황과 수령 가능한 보상 강조, 긴 설명·먼 미래 보상 접기. 보상 금액·경제 정책 변경 없음",
   "cycle": "NEXT-1",
   "track": "MOBILE",
-  "status": "review",
+  "status": "done",
   "thread": "모바일 출석·보상 화면 개선",
   "branch": "claude/project-thread-dixufb",
   "prs": [
     175
   ],
   "head": "5095d85",
-  "last_success_step": "독립 검증 통과(b4625c6, 출시 차단 없음)",
+  "last_success_step": "독립 검증 통과(b4625c6, 출시 차단 없음) (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [
     {
       "name": "tests/ui/rewards-mobile.spec.ts + rewards.spec.ts (desktop·mobile, 320·375·390·430 세로, 568×320·667×375·844×390 가로, 820 태블릿, 1440 PC)",
@@ -43,11 +43,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "CI ci-result",
-    "병합(동결 해제 후)·Pages 배포",
-    "실기기 확인"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "받을 것 먼저 배치, 연속 활동은 다음 이정표 2개만, 전체 목록과 규칙은 details로 접기",
@@ -62,12 +58,11 @@
   ],
   "approvals": [],
   "next_steps": [
-    "동결 해제 알림 후 병합",
-    "Pages 배포 확인"
+    "실기기 확인은 DEVICE-CHECK-1에서 관리: 출석·보상 화면"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T06:21:00Z"
+  "updated_at": "2026-11-30T23:07:12Z"
 }

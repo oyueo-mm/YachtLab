@@ -111,12 +111,12 @@
     }
   ],
   "next_steps": [
-    "OWNER 실기기(iPhone Safari) 패스키 로그인 후 화면 확인",
-    "ANALYTICS-1 후속: 전체 회원 수·동시 접속자·재방문·탈퇴 지표, 감사 로그 기간 필터"
+    "실기기(iPhone Safari) 패스키 로그인 확인은 DEVICE-CHECK-1에서 관리",
+    "ANALYTICS-1 후속: 전체 회원 수·동시 접속자·재방문·탈퇴 지표(ADMIN-5·ANALYTICS-1에서 반영됨), 감사 로그 기간 필터"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-30T05:55:00Z"
+  "updated_at": "2026-11-30T23:07:55Z"
 }
