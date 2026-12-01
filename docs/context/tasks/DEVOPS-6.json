@@ -7,7 +7,7 @@
   "status": "in_progress",
   "thread": "Speed up delivery pipeline throughput",
   "branch": "claude/project-thread-yussgl",
-  "prs": [],
+  "prs": [369],
   "head": null,
   "last_success_step": "도구(merge-queue·drain·병렬 로더·지표)와 정책 문서 작성, 전체 단위 시험 1785 통과",
   "tests": [
