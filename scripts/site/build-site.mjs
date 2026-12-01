@@ -14,6 +14,7 @@
  * Credentials: none. Nothing here talks to Cloudflare.
  */
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,8 +42,43 @@ export function retarget(text, { legacyUrl, legacyOrigin, siteUrl }) {
   return { text, replaced: n };
 }
 
-export function headersFile({ legacyOrigin, indexable }) {
+/** CSP source hashes of the page's own inline scripts (JSON-LD data blocks are not scripts and need none). */
+export function inlineScriptHashes(html) {
+  const out = [];
+  for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    if (/\bsrc\s*=/i.test(m[1]) || /type\s*=\s*["']application\/ld\+json["']/i.test(m[1]) || !m[2].trim()) continue;
+    out.push("'sha256-" + createHash("sha256").update(m[2]).digest("base64") + "'");
+  }
+  return out;
+}
+
+/**
+ * SECURITY-2 P-7 (SEC-1-06): the Content-Security-Policy of the site, sent as REPORT-ONLY first. Nothing is blocked and there
+ * is no report endpoint (no collection, no personal data); violations show in the browser console and in
+ * `scripts/site/csp-probe.mjs`. It becomes enforcing in a later PR after a clean probe and a live check.
+ * `style-src` keeps 'unsafe-inline' because the app sets inline styles (React `style=` attributes and one <style> block).
+ */
+export function cspReportOnly({ apiUrl, legacyOrigin, scriptHashes = [] }) {
+  const api = new URL(apiUrl);
+  return [
+    "default-src 'self'",
+    `script-src 'self' ${scriptHashes.join(" ")}`.trim(),
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "media-src 'self' blob: data:",
+    "worker-src 'self' blob:",
+    `connect-src 'self' https://${api.host} wss://${api.host} ${legacyOrigin}`,
+    "object-src 'none'",
+    "base-uri 'self'",
+    "frame-ancestors 'none'",
+    "form-action 'self'",
+  ].join("; ");
+}
+
+export function headersFile({ legacyOrigin, indexable, csp }) {
   const security = [
+    ...(csp ? [`  Content-Security-Policy-Report-Only: ${csp}`] : []),
     "  X-Content-Type-Options: nosniff",
     "  Referrer-Policy: strict-origin-when-cross-origin",
     "  X-Frame-Options: DENY",
@@ -115,7 +151,10 @@ function main() {
       replaced += n;
     }
   }
-  writeFileSync(path.join(out, "_headers"), headersFile({ legacyOrigin: cfg.legacyOrigin, indexable }));
+  const scriptHashes = new Set();
+  for (const file of walk(out)) if (/\.html$/i.test(file)) for (const h of inlineScriptHashes(readFileSync(file, "utf8"))) scriptHashes.add(h);
+  const csp = cspReportOnly({ apiUrl, legacyOrigin: cfg.legacyOrigin, scriptHashes: [...scriptHashes].sort() });
+  writeFileSync(path.join(out, "_headers"), headersFile({ legacyOrigin: cfg.legacyOrigin, indexable, csp }));
 
   // The server address must be in the app, and the old address must not be left in any page the player or a crawler reads.
   const left = [];
