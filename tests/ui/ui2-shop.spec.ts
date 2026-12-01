@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { DEFAULT_LOADOUT, publicLook } from "../../src/economy/live/catalog";
-import { BEFORE_SEASONS, DURING_CHRISTMAS, fixClock, pickOption } from "./helpers";
+import { BEFORE_SEASONS, DURING_CHRISTMAS, fixClock, pickDetail, pickOption } from "./helpers";
 import { drawOdds } from "../../src/economy/live/draw";
 import { formatChance, oddsView } from "../../src/shell/draw/odds-view";
 
@@ -72,6 +72,27 @@ test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드
   await expect(promo).toHaveCount(0); // results view: no carousel
 });
 
+test("SHOP-FILTER-2: 등급·정렬은 기본 줄, 나머지는 상세 필터. 적용 수·결과 수·초기화", async ({ page }) => {
+  await fixClock(page, BEFORE_SEASONS);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("#shop");
+  const toolbar = page.locator(".shop-toolbar");
+  await expect(toolbar.getByRole("combobox", { name: "등급", exact: true })).toBeVisible();
+  await expect(toolbar.getByRole("combobox", { name: "정렬", exact: true })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "가격대", exact: true })).toHaveCount(0); // folded away until asked for
+  await page.getByRole("tab", { name: /^주사위/ }).click();
+  await expect(page.locator(".shop-result-summary")).toContainText("검색 결과");
+  await pickDetail(page, "가격대", "8,000코인 이상");
+  await expect(page.getByRole("button", { name: /^상세 필터/ })).toContainText("1");
+  await pickOption(page, "등급", "신화");
+  await expect(page.locator(".shop-result-summary")).toContainText("필터 2개 적용");
+  const count = await page.locator(".shop-grid-full .item-card").count();
+  await expect(page.locator(".shop-result-summary b")).toHaveText(`${count}개`);
+  expect(await noOverflow(page)).toBe(true);
+  await page.getByRole("button", { name: "필터 초기화" }).click();
+  await expect(page.locator(".shop-result-summary")).not.toContainText("필터 2개");
+});
+
 test("상점: 둘러보기(추천·테마·신상품 레일)와 카테고리 전체 그리드 분리, 검색·가격대·정렬·필터 초기화", async ({ page }) => {
   await fixClock(page, BEFORE_SEASONS); // no season on sale: the lists below are the launch catalog
   await page.goto("#shop");
@@ -89,12 +110,12 @@ test("상점: 둘러보기(추천·테마·신상품 레일)와 카테고리 전
   await pickOption(page, "정렬", "가격 낮은순");
   const prices = await page.locator(".shop-grid-full .item-card").evaluateAll((cards) => cards.map((c) => c.getAttribute("data-item")));
   expect(prices[0]).not.toMatch(/royal|gold|hologram/);
-  await pickOption(page, "가격대", "8,000코인 이상");
+  await pickDetail(page, "가격대", "8,000코인 이상");
   const top = page.getByRole("list", { name: "주사위 상품" }).locator(".item-card");
   await expect(top.first()).toBeVisible();
   for (const id of await top.evaluateAll((cards) => cards.map((c) => c.getAttribute("data-item")))) expect(["dice.lava", "dice.galaxy", "dice.thunder", "dice.aurora", "dice.abyss"]).toContain(id); // ITEM-1B·ITEM-2: 신화 주사위
   await pickOption(page, "정렬", "신상품순");
-  await pickOption(page, "가격대", "모든 가격대");
+  await pickDetail(page, "가격대", "모든 가격대");
   await expect(page.locator(".shop-grid-full .item-card").first()).toHaveAttribute("data-item", /dice\.(thunder|meadow|flower|sakura|abyss)/);
   expect(await noOverflow(page)).toBe(true);
 });
@@ -112,7 +133,7 @@ test("상점 카테고리 사이드바: 9개 상품군 전체 지원, 방향키 
     await expect(page.getByRole("list", { name: label + " 상품" }).locator(".item-card").first()).toBeVisible();
   }
   await nav.getByRole("tab", { name: /^주사위/ }).click();
-  await pickOption(page, "보유 상태", "보유만");
+  await pickDetail(page, "보유 상태", "보유만");
   await expect(page.locator(".shop-grid-full .item-card")).toHaveCount(1);
   await expect(page.locator('[data-item="dice.mint"]')).toContainText("장착 중");
   await page.getByRole("button", { name: "민트 자세히", exact: true }).click();
