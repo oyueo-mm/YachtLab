@@ -1,0 +1,32 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DICE-STABILITY-2",
+  "goal": "주사위 굴림 종료 후 위치·각도가 갑자기 바뀌는 현상의 재현과 근본 원인 수정(난수·결과·판정·AI 불변)",
+  "cycle": "NEXT-3",
+  "track": "OWNER-QUALITY-1",
+  "status": "in_progress",
+  "thread": "Stop dice jumping after rolls",
+  "branch": "claude/project-thread-yqt132",
+  "prs": [],
+  "head": null,
+  "last_success_step": "원인 재현·수정·시험(dice-stability·dice-bounds·dice-after-record 20건 통과). PR 전",
+  "tests": [
+    { "name": "dice-stability.spec: 수정 전 재현 실패(착지 11ms 뒤 도약), 수정 후 통과", "result": "pass" },
+    { "name": "dice-bounds·dice-after-record·dice-stability 데스크톱 프로젝트 20건", "result": "pass" },
+    { "name": "실기기", "result": "not_run" }
+  ],
+  "depends_on": [],
+  "remaining": ["독립 검증(YACHTLAB-VERIFY)", "병합·배포", "실서비스 확인"],
+  "decisions": [
+    {
+      "what": "착지 보정의 '경계 밖' 기준을 0.65에서 물리가 허용하는 0.5로 바꾸고, 트레이 안의 주사위는 레이아웃 재측정 때도 그대로 둠",
+      "why": "물리는 벽에서 중심 0.5~0.71에 멈출 수 있는데 착지 코드는 0.65 미만이면 '밖'으로 보고 freeSpot으로 0.25 높이 도약 슬라이드를 걸어, 정지 직후 주사위가 튀었음. 같은 0.65 재스냅이 재측정 때도 있었음",
+      "ref": "src/PhysicalDice.tsx"
+    }
+  ],
+  "approvals": [],
+  "next_steps": ["PR → CI → 독립 검증 → 병합"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "model_assignment": { "tier": "sonnet-medium", "model": "claude-sonnet-5-5", "effort": "medium", "rationale": "일반 버그 수정·시험(DEVOPS-4)", "verified": "unverifiable" },
+  "updated_at": "2026-12-01T07:54:38Z"
+}

@@ -32,6 +32,10 @@ const record = (info: DebugRoll) => {
   if (w.__yachtlabDice.history.length > 50) w.__yachtlabDice.history.shift();
 };
 
+/** Resting dice are valid anywhere the physics can leave them: the centre at least half an edge from a wall. */
+const REST_EDGE = 0.5 - 1e-3;
+const insideTray = (p: { x: number; z: number }, d: { W: number; trayH: number }) => p.x >= REST_EDGE && p.x <= d.W - REST_EDGE && p.z >= REST_EDGE && p.z <= d.trayH - REST_EDGE;
+
 /**
  * 3D dice that stay where they land.
  *  - Tray: dice are thrown with real rigid-body physics and keep their final position and rotation.
@@ -223,8 +227,11 @@ export function PhysicalDice({
     };
     table.current.layout(dims.w, dims.h, dims.size);
     for (const [id, p] of tray.current) {
-      const fixed = { ...p, ...freeSpot(Math.min(p.x, dims.W - 0.65), Math.min(p.z, dims.trayH - 0.65), id) };
-      tray.current.set(id, fixed);
+      // DICE-STABILITY-2: a die that rests inside the tray stays exactly where it is; only one left past the
+      // new edge (the tray shrank) is moved back in. Re-snapping every die to the 0.65 margin made dice
+      // resting 0.5–0.65 from a wall jump whenever the table was measured again.
+      if (insideTray(p, dims)) continue;
+      tray.current.set(id, { ...p, ...freeSpot(Math.min(p.x, dims.W - 0.65), Math.min(p.z, dims.trayH - 0.65), id) });
     }
     table.current.setPoses(poses());
     if (firstLayout) onReady?.();
@@ -469,7 +476,9 @@ export function PhysicalDice({
           // The screen may have changed size while the throw was in flight (address bar, keyboard): the throw
           // was simulated for the old tray, so a die can come to rest past the new tray's edge.
           const d = dimsRef.current;
-          const outside = !!d && (pose.x < 0.65 || pose.x > d.W - 0.65 || pose.z < 0.65 || pose.z > d.trayH - 0.65);
+          // The physics keeps a die's centre at least half an edge (0.5) from a wall, and a turned die can rest
+          // anywhere from 0.5 to 0.71 away: that is a valid rest, not a reason to slide it (it hopped after stopping).
+          const outside = !!d && !insideTray(pose, d);
           if (f[last + 1] > 0.62 || outside) {
             // Rare: a die came to rest on another one (or past the tray's edge). Slide it to free floor
             // inside the tray (top face unchanged).
