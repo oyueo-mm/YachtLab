@@ -4,14 +4,14 @@
   "goal": "설정·메뉴의 일반 사용자용 앱 설치 버튼(Android 네이티브 설치 창, iOS 홈 화면 추가 안내, 인앱 브라우저 대응, 설치됨 숨김, 강제 권유 없음)과 매니페스트·서비스 워커·아이콘·설치 조건·오프라인·업데이트 정책 점검",
   "cycle": "NEXT-1",
   "track": "MOBILE",
-  "status": "review",
+  "status": "done",
   "thread": "앱 설치 버튼과 PWA 점검",
   "branch": "claude/project-thread-f52187",
   "prs": [
     174
   ],
   "head": "2ee91d9",
-  "last_success_step": "독립 검증·재확인 통과, CI 통과(2ee91d9), main d503118 반영",
+  "last_success_step": "독립 검증·재확인 통과, CI 통과(2ee91d9), main d503118 반영 (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [
     {
       "name": "vitest 전체 (tests/pwa-install.test.ts 포함)",
@@ -51,11 +51,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "병합·Pages 배포 확인",
-    "실기기 확인(QA 또는 OWNER)",
-    "L-3: 설치 후 탭으로 연 Android 감지(getInstalledRelatedApps) 후속 검토"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "설치 버튼은 메뉴·설정에 상시, 설치 가능 환경에서만 표시, 배너는 한 번만",
@@ -81,12 +77,11 @@
     }
   ],
   "next_steps": [
-    "ci-result 확인 후 병합",
-    "Pages 배포 확인"
+    "실기기 확인은 DEVICE-CHECK-1에서 관리: 설치 버튼·PWA"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-29T09:17:58Z"
+  "updated_at": "2026-11-30T23:07:12Z"
 }

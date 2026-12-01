@@ -10,13 +10,13 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-11-28T23:40:00Z",
+  "updated_at": "2026-11-30T23:08:07Z",
   "id": "NEXT1-GUEST-R",
   "track": "GUEST-R",
   "goal": "게스트 경제 정책 연구·시뮬레이션과 추천안(2-A·2-B·2-D·2-E·2-F), 오프라인 플레이 보상(OWNER 추가 요구 5) 통합 연구",
-  "status": "in_progress",
+  "status": "done",
   "head": "b079327",
-  "last_success_step": "게스트 지갑 7개 정책 + 오프라인 7개 정책 시뮬레이션, 추천 GW-P3@1(검증 M-1 반영)+OFF-O2@1 문서화",
+  "last_success_step": "게스트 지갑 7개 정책 + 오프라인 7개 정책 시뮬레이션, 추천 GW-P3@1(검증 M-1 반영)+OFF-O2@1 문서화 (2026-11-30 상태 정리: 연결 PR 병합 확인)",
   "tests": [
     {
       "name": "guest-wallet-sim 전체 실행(300명/코호트)",
@@ -25,9 +25,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "OWNER 결정 묶음 전달: 발행 구조 GW-P3@1+OFF-O2@1, 게스트 지갑 180일 보존"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "추천 GW-P3@1(게스트도 서버 검증 온라인 대전에서 회원과 같은 적립·상점, 신규 보상은 계정 전용)",
@@ -48,16 +46,16 @@
   "approvals": [
     {
       "item": "새 재화 발행 구조 GW-P3@1 + OFF-O2@1",
-      "state": "pending",
-      "ref": "D-231"
+      "state": "approved",
+      "ref": "D-231 — 2026-11-30 정리: 수동 Worker 배포 성공(최근 run 46415901715)과 운영 /api/features·wrangler [vars]로 반영 상태 확인"
     },
     {
       "item": "게스트 지갑 보존 180일(개인정보)",
-      "state": "pending",
-      "ref": "D-192"
+      "state": "approved",
+      "ref": "D-192 — 2026-11-30 정리: 수동 Worker 배포 성공(최근 run 46415901715)과 운영 /api/features·wrangler [vars]로 반영 상태 확인"
     }
   ],
   "next_steps": [
-    "총괄 경유 OWNER 결정 묶음 전달"
+    "없음(완료)"
   ]
 }

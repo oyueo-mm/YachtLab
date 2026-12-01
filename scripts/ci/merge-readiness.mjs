@@ -20,8 +20,8 @@
  * Usage: node scripts/ci/merge-readiness.mjs <pr number> [--repo owner/name] [--json]
  */
 import { classifyRisk, RISKS } from "./pr-risk.mjs";
-import { TRUSTED, parseVerification, findVerification, samePrChange, changeFingerprint, VERIFY_LINE } from "./verification.mjs";
-export { TRUSTED, parseVerification, findVerification, samePrChange, changeFingerprint, VERIFY_LINE };
+import { TRUSTED, parseVerification, findVerification, samePrChange, changeFingerprint, VERIFY_LINE, pickInheritable } from "./verification.mjs";
+export { TRUSTED, parseVerification, findVerification, samePrChange, changeFingerprint, VERIFY_LINE, pickInheritable };
 import { GUARDED, RELEASE_CONTROLS, LEDGER_PATH, WRANGLER } from "./worker-release-plan.mjs";
 
 /** Merge commits only: main reuse (D-583) reads the merge commit's PR parents, so squash/rebase would defeat it. */

@@ -5,7 +5,7 @@
  * Read-only except `ghWrite`, which the callers use for the few documented writes (update-branch, auto-merge).
  */
 import { execFileSync } from "node:child_process";
-import { TRUSTED, parseVerification, findVerification, samePrChange } from "./verification.mjs";
+import { pickInheritable, samePrChange } from "./verification.mjs";
 
 export function ghGet(path, { maxPages = 1 } = {}) {
   const out = [];
@@ -52,21 +52,17 @@ export async function loadPr(repo, n) {
  */
 export function inheritedRecord(repo, pr, comments) {
   const head = pr.head.sha;
-  const older = (comments ?? [])
-    .filter((c) => TRUSTED.has(c.author_association))
-    .map((c) => ({ v: parseVerification(c.body), at: c.created_at }))
-    .filter((x) => x.v && x.v.sha !== head && x.v.result === "pass")
-    .sort((a, b) => String(b.at).localeCompare(String(a.at)))[0];
-  if (!older || findVerification(comments, head).current) return null;
+  const older = pickInheritable(comments, head);
+  if (!older) return null;
   try {
-    const between = ghGet(`repos/${repo}/compare/${older.v.sha}...${head}`);
+    const between = ghGet(`repos/${repo}/compare/${older.sha}...${head}`);
     if (between.status !== "ahead") return null;
     const base = pr.base.ref;
-    const then = ghGet(`repos/${repo}/compare/${base}...${older.v.sha}`);
+    const then = ghGet(`repos/${repo}/compare/${base}...${older.sha}`);
     const now = ghGet(`repos/${repo}/compare/${base}...${head}`);
     const complete = (c) => Array.isArray(c.files) && c.files.length < 300; // the compare API truncates large diffs
     if (!samePrChange(then.files, now.files, { complete: complete(then) && complete(now) })) return null;
-    return { ...older.v, at: older.at };
+    return { ...older };
   } catch {
     return null;
   }
