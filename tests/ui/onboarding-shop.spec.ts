@@ -15,7 +15,7 @@ test("상점 첫 방문: 실제 화면을 가리키는 짧은 안내, 끝까지 
     await page.locator(".coach-card").getByRole("button", { name: /다음/ }).click();
     await expect(page.getByRole("dialog", { name: new RegExp(`상점 안내 ${i}/5`) })).toBeVisible();
   }
-  await expect(page.getByRole("dialog", { name: /상점 안내 5\/5/ })).toContainText("확인을 한 번 더");
+  await expect(page.getByRole("dialog", { name: /상점 안내 5\/5/ })).toContainText("인벤토리에서 장착");
   await page.locator(".coach-card").getByRole("button", { name: "확인" }).click();
   await expect(page.locator(".coach")).toHaveCount(0);
   expect(requests).toEqual([]); // the tour never buys, upgrades or draws
