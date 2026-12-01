@@ -30,7 +30,10 @@ export const mockAdReceipt = (sessionId: string) => `mock-receipt:${sessionId}`;
 /** The mock payment provider's proof that a payment succeeded. */
 export const mockPaymentReceipt = (orderId: string) => `mock-paid:${orderId}`;
 
-export type OrderRow = { orderId: string; requestId: string; userId: string; sku: string; priceKrw: number; status: "created" | "fulfilled" | "refunded" | "needs_refund"; createdAt: number; updatedAt: number };
+/** How long an unpaid order stays open: about a payment-window length. Later payments are still honoured (see orderPaid). */
+export const ORDER_TTL_MS = 30 * 60_000;
+
+export type OrderRow = { orderId: string; requestId: string; userId: string; sku: string; priceKrw: number; status: "created" | "fulfilled" | "refunded" | "needs_refund" | "expired" | "cancelled"; createdAt: number; updatedAt: number };
 
 function rand(prefix: string) {
   const bytes = new Uint8Array(12);
@@ -160,8 +163,12 @@ export class MonetizationStore {
     return this.sql.transaction(() => {
       const existing = this.orderByRequest(requestId);
       if (existing) return existing.userId === userId && existing.sku === sku.id ? { ok: true as const, duplicate: true, order: existing } : fail("REQUEST_REUSED", "requestId was used for another order");
-      if (sku.items.every((id) => this.ownedItems(userId).has(id))) return fail("ALREADY_OWNED", "you already own this");
-      // one unpaid order per account and product: a second checkout of the same product could be paid twice
+      const owned = this.ownedItems(userId);
+      if (sku.items.every((id) => owned.has(id))) return fail("ALREADY_OWNED", "you already own this");
+      // a bundle with part of it owned would be refunded at payment: refuse it up front
+      if (sku.items.some((id) => owned.has(id))) return fail("PARTIAL_OWNED", "you already own part of this bundle");
+      // an unpaid order older than the payment window is closed; a younger one blocks a second checkout
+      this.sql.exec("UPDATE orders SET status = 'expired', updated_at = ? WHERE user_id = ? AND sku = ? AND status = 'created' AND created_at <= ?", now, userId, sku.id, now - ORDER_TTL_MS);
       const open = this.sql.exec("SELECT * FROM orders WHERE user_id = ? AND sku = ? AND status = 'created'", userId, sku.id).toArray()[0];
       if (open) return fail("ORDER_PENDING", "finish or cancel the open order for this product first");
       const orderId = rand("ord_");
@@ -185,6 +192,7 @@ export class MonetizationStore {
       if (paidKrw !== order.priceKrw) return fail("AMOUNT_MISMATCH", "the paid amount does not match the order price");
       if (order.status === "fulfilled") return { ok: true as const, duplicate: true, order, items: this.grantedItems(orderId) };
       if (order.status === "refunded") return fail("REFUNDED", "this order was refunded");
+      // expired and cancelled orders still take a late payment: the money arrived, so grant or mark for refund below
       if (order.status === "needs_refund") return fail("NEEDS_REFUND", "this payment duplicates something already owned and must be refunded");
       const sku = this.skus.get(order.sku);
       if (!sku) return fail("NO_SKU", "product no longer sold");
@@ -196,6 +204,20 @@ export class MonetizationStore {
       for (const id of sku.items) this.sql.exec("INSERT OR IGNORE INTO entitlements (order_id, item_id, user_id, granted_at) VALUES (?, ?, ?, ?)", orderId, id, order.userId, now);
       this.sql.exec("UPDATE orders SET status = 'fulfilled', updated_at = ? WHERE order_id = ?", now, orderId);
       return { ok: true as const, duplicate: false, order: this.orderById(orderId)!, items: [...sku.items] };
+    });
+  }
+
+  /** The buyer closes an unpaid order (checkout abandoned). A paid or closed order is left as it is. */
+  orderCancel(userId: string, orderId: unknown, now: number): { ok: true; cancelled: boolean } | Fail {
+    const off = this.payOff();
+    if (off) return off;
+    if (typeof orderId !== "string") return fail("BAD_REQUEST", "order is required");
+    return this.sql.transaction(() => {
+      const order = this.orderById(orderId);
+      if (!order || order.userId !== userId) return fail("NO_ORDER", "no such order");
+      if (order.status !== "created" && order.status !== "expired") return { ok: true as const, cancelled: false };
+      this.sql.exec("UPDATE orders SET status = 'cancelled', updated_at = ? WHERE order_id = ?", now, orderId);
+      return { ok: true as const, cancelled: true };
     });
   }
 
