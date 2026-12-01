@@ -111,7 +111,7 @@ describe("ADMIN-1 AdminExtensionRoute 계약", () => {
 describe("C5 dailyContentDone 연동점", () => {
   it("공식 완료만 활동, 연습·시작·퍼즐은 아님, 코인 지급은 비활성", async () => {
     expect([...ACTIVITY_KINDS]).toEqual(["daily.official.completed"]);
-    expect(DAILY_REWARDS_APPROVED).toBe(false);
+    expect(DAILY_REWARDS_APPROVED).toBe(true); // DAILY-REWARD-1: coins only for puzzle first-correct and a finished official challenge
     const kinds: DailyActivity[] = [
       { kind: "daily.official.started", userId: "u", date: DATE, rules: DAILY_RULES, at: 1 },
       { kind: "daily.official.completed", userId: "u", date: DATE, rules: DAILY_RULES, score: 1, ranked: true, at: 1 },

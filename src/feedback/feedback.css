@@ -1,0 +1,32 @@
+/* FEEDBACK-1: shared press / confirm / reward motion. Short, transform- and opacity-only, never blocks input.
+   Zero-specificity :where() so any existing component style wins. Reduced motion removes all of it. */
+:where(button:not(:disabled), [role="button"], .fb-press) {
+  transition: scale 90ms ease-out;
+}
+:where(button.primary, button.secondary, button.icon-button, .fb-press, .mode-card, .ui-tabs button, .ui-segmented button):active:not(:disabled) {
+  scale: 0.97;
+}
+
+@keyframes fb-select { 0% { scale: 1; } 40% { scale: 1.06; } 100% { scale: 1; } }
+@keyframes fb-confirm { 0% { scale: 1; } 35% { scale: 1.05; } 100% { scale: 1; } }
+@keyframes fb-error { 0%, 100% { translate: 0 0; } 25% { translate: -4px 0; } 75% { translate: 4px 0; } }
+@keyframes fb-reward-ring { 0% { box-shadow: 0 0 0 0 rgba(255, 140, 40, 0.45); } 100% { box-shadow: 0 0 0 10px rgba(255, 140, 40, 0); } }
+@keyframes fb-special-ring { 0% { box-shadow: 0 0 0 0 rgba(255, 140, 40, 0.6), 0 0 0 0 rgba(255, 200, 80, 0.5); } 100% { box-shadow: 0 0 0 12px rgba(255, 140, 40, 0), 0 0 0 22px rgba(255, 200, 80, 0); } }
+@keyframes fb-gain { 0% { opacity: 0; translate: 0 6px; } 20% { opacity: 1; translate: 0 0; } 80% { opacity: 1; translate: 0 -4px; } 100% { opacity: 0; translate: 0 -8px; } }
+
+.fb-select { animation: fb-select 160ms ease-out; }
+.fb-confirm { animation: fb-confirm 220ms ease-out; }
+.fb-error { animation: fb-error 220ms linear; }
+.fb-reward { animation: fb-reward-ring 600ms ease-out; }
+.fb-special { animation: fb-special-ring 900ms ease-out; }
+
+/* "+N" chip next to a balance that just rose (value comes from the server snapshot) */
+.top-wallet > span { position: relative; }
+.fb-gain { position: absolute; top: 100%; right: 0; z-index: 3; white-space: nowrap; border: 1px solid #f0dfb5; padding: 0 5px; border-radius: 8px; background: #fff7e6; color: #9a4f05; font-size: 11px; font-weight: 700; line-height: 16px; pointer-events: none; animation: fb-gain 1400ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  :where(button:not(:disabled), [role="button"], .fb-press) { transition: none; }
+  :where(button.primary, button.secondary, button.icon-button, .fb-press, .mode-card, .ui-tabs button, .ui-segmented button):active:not(:disabled) { scale: 1; }
+  .fb-select, .fb-confirm, .fb-error, .fb-reward, .fb-special { animation: none; }
+  .fb-gain { animation: none; opacity: 1; }
+}

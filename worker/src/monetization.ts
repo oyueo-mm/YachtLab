@@ -1,5 +1,6 @@
 import { economyDay } from "../../src/economy/live/config";
-import { AD_POLICY_CANDIDATES, RECOMMENDED_AD_POLICY, validateSkus, type AdPlacement, type AdPolicy, type MonetizationFlags, type Sku } from "../../src/monetization/config";
+import { ITEMS } from "../../src/economy/live/catalog";
+import { AD_POLICY_CANDIDATES, RECOMMENDED_AD_POLICY, drawPoolConflicts, validateSkus, type AdPlacement, type AdPolicy, type MonetizationFlags, type Sku } from "../../src/monetization/config";
 import type { EconSql } from "./economy";
 
 /**
@@ -20,7 +21,8 @@ const fail = (code: string, message: string): Fail => ({ ok: false, code, messag
 
 export type AdSession = { sessionId: string; placement: AdPlacement; startedAt: number; expiresAt: number; minWatchMs: number };
 /** What the integration writes to the economy ledger: coins only, one idempotent event per session. */
-export type AdCredit = { eventId: string; coins: number; label: string };
+/** `funding: "ad"` keeps ad coins apart from play coins in the ledger (the integration must store it, not "play"). */
+export type AdCredit = { eventId: string; coins: number; label: string; funding: "ad"; kind: "ad" };
 export type AdStatus = { day: number; viewsToday: number; viewsLeft: number; nextViewAt: number; policy: string };
 
 /** The mock provider's proof of a finished view. A real network sends a signed server-side callback instead. */
@@ -28,7 +30,7 @@ export const mockAdReceipt = (sessionId: string) => `mock-receipt:${sessionId}`;
 /** The mock payment provider's proof that a payment succeeded. */
 export const mockPaymentReceipt = (orderId: string) => `mock-paid:${orderId}`;
 
-export type OrderRow = { orderId: string; requestId: string; userId: string; sku: string; priceKrw: number; status: "created" | "paid" | "fulfilled" | "refunded"; createdAt: number; updatedAt: number };
+export type OrderRow = { orderId: string; requestId: string; userId: string; sku: string; priceKrw: number; status: "created" | "fulfilled" | "refunded" | "needs_refund"; createdAt: number; updatedAt: number };
 
 function rand(prefix: string) {
   const bytes = new Uint8Array(12);
@@ -40,11 +42,13 @@ export class MonetizationStore {
   private readonly policy: AdPolicy;
   private readonly skus: Map<string, Sku>;
 
-  constructor(private readonly sql: EconSql, private readonly flags: MonetizationFlags, opts: { policy?: string | AdPolicy; skus?: readonly Sku[] } = {}) {
+  constructor(private readonly sql: EconSql, private readonly flags: MonetizationFlags, opts: { policy?: string | AdPolicy; skus?: readonly Sku[]; catalog?: Parameters<typeof drawPoolConflicts>[1] } = {}) {
     this.policy = typeof opts.policy === "object" ? opts.policy : AD_POLICY_CANDIDATES[opts.policy ?? RECOMMENDED_AD_POLICY];
     const skus = opts.skus ?? [];
     const problems = validateSkus(skus);
     if (problems.length) throw new Error(`invalid skus: ${problems.join("; ")}`);
+    const pooled = drawPoolConflicts(skus, opts.catalog ?? ITEMS);
+    if (pooled.length) throw new Error(`paid items are in the coin draw pool: ${pooled.join(", ")}`);
     this.skus = new Map(skus.map((s) => [s.id, s]));
   }
 
@@ -54,6 +58,8 @@ export class MonetizationStore {
     x("CREATE INDEX IF NOT EXISTS ad_views_user ON ad_views (user_id, day, status)");
     x("CREATE TABLE IF NOT EXISTS orders (order_id TEXT PRIMARY KEY, request_id TEXT NOT NULL UNIQUE, user_id TEXT NOT NULL, sku TEXT NOT NULL, price_krw INTEGER NOT NULL, status TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, provider TEXT NOT NULL)");
     x("CREATE TABLE IF NOT EXISTS entitlements (order_id TEXT NOT NULL, item_id TEXT NOT NULL, user_id TEXT NOT NULL, granted_at INTEGER NOT NULL, revoked_at INTEGER, PRIMARY KEY (order_id, item_id))");
+    // one active entitlement per account and item, whatever the order flow does
+    x("CREATE UNIQUE INDEX IF NOT EXISTS entitlements_active ON entitlements (user_id, item_id) WHERE revoked_at IS NULL");
   }
 
   /* -------------------------------------------------------------------------------------------- ads */
@@ -118,7 +124,7 @@ export class MonetizationStore {
       const day = economyDay(now);
       const done = this.sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM ad_views WHERE user_id = ? AND day = ? AND status = 'done'", userId, day).toArray()[0].n;
       if (done >= this.policy.dailyViews) return fail("DAILY_CAP", "today's rewarded views are used up");
-      credit({ eventId: `ad:${sessionId}`, coins: this.policy.coinsPerView, label: "보상형 광고(모의)" });
+      credit({ eventId: `ad:${sessionId}`, coins: this.policy.coinsPerView, label: "보상형 광고(모의)", funding: "ad", kind: "ad" });
       this.sql.exec("UPDATE ad_views SET status = 'done', completed_at = ?, coins = ?, day = ? WHERE session_id = ?", now, this.policy.coinsPerView, day, sessionId);
       return { ok: true as const, duplicate: false, coins: this.policy.coinsPerView };
     });
@@ -154,7 +160,10 @@ export class MonetizationStore {
     return this.sql.transaction(() => {
       const existing = this.orderByRequest(requestId);
       if (existing) return existing.userId === userId && existing.sku === sku.id ? { ok: true as const, duplicate: true, order: existing } : fail("REQUEST_REUSED", "requestId was used for another order");
-      if (this.ownedItems(userId).size && sku.items.every((id) => this.ownedItems(userId).has(id))) return fail("ALREADY_OWNED", "you already own this");
+      if (sku.items.every((id) => this.ownedItems(userId).has(id))) return fail("ALREADY_OWNED", "you already own this");
+      // one unpaid order per account and product: a second checkout of the same product could be paid twice
+      const open = this.sql.exec("SELECT * FROM orders WHERE user_id = ? AND sku = ? AND status = 'created'", userId, sku.id).toArray()[0];
+      if (open) return fail("ORDER_PENDING", "finish or cancel the open order for this product first");
       const orderId = rand("ord_");
       this.sql.exec("INSERT INTO orders (order_id, request_id, user_id, sku, price_krw, status, created_at, updated_at, provider) VALUES (?, ?, ?, ?, ?, 'created', ?, ?, 'mock')", orderId, requestId, userId, sku.id, sku.priceKrw, now, now);
       return { ok: true as const, duplicate: false, order: this.orderById(orderId)! };
@@ -165,7 +174,7 @@ export class MonetizationStore {
    * The mock "payment succeeded" callback. Grants the items exactly once; a replay changes nothing. A real gateway
    * calls a signed webhook here; the check for that signature replaces `mockPaymentReceipt`.
    */
-  orderPaid(orderId: unknown, receipt: unknown, now: number): { ok: true; duplicate: boolean; order: OrderRow; items: string[] } | Fail {
+  orderPaid(orderId: unknown, receipt: unknown, paidKrw: unknown, now: number): { ok: true; duplicate: boolean; order: OrderRow; items: string[] } | Fail {
     const off = this.payOff();
     if (off) return off;
     if (typeof orderId !== "string" || typeof receipt !== "string") return fail("BAD_REQUEST", "order and receipt are required");
@@ -173,10 +182,17 @@ export class MonetizationStore {
       const order = this.orderById(orderId);
       if (!order) return fail("NO_ORDER", "no such order");
       if (receipt !== mockPaymentReceipt(orderId)) return fail("BAD_RECEIPT", "the provider proof does not match");
+      if (paidKrw !== order.priceKrw) return fail("AMOUNT_MISMATCH", "the paid amount does not match the order price");
       if (order.status === "fulfilled") return { ok: true as const, duplicate: true, order, items: this.grantedItems(orderId) };
       if (order.status === "refunded") return fail("REFUNDED", "this order was refunded");
+      if (order.status === "needs_refund") return fail("NEEDS_REFUND", "this payment duplicates something already owned and must be refunded");
       const sku = this.skus.get(order.sku);
       if (!sku) return fail("NO_SKU", "product no longer sold");
+      // money arrived for something the account already owns (a second checkout paid late): keep the order for a refund
+      if (sku.items.some((id) => this.ownedItems(order.userId).has(id))) {
+        this.sql.exec("UPDATE orders SET status = 'needs_refund', updated_at = ? WHERE order_id = ?", now, orderId);
+        return fail("DUPLICATE_PAID", "already owned: the payment is marked for refund");
+      }
       for (const id of sku.items) this.sql.exec("INSERT OR IGNORE INTO entitlements (order_id, item_id, user_id, granted_at) VALUES (?, ?, ?, ?)", orderId, id, order.userId, now);
       this.sql.exec("UPDATE orders SET status = 'fulfilled', updated_at = ? WHERE order_id = ?", now, orderId);
       return { ok: true as const, duplicate: false, order: this.orderById(orderId)!, items: [...sku.items] };

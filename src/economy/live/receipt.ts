@@ -4,6 +4,8 @@ export type MatchReceipt = {
   after: { coins: number; gems: number };
   quests: { id: string; previous: number; progress: number; done: boolean }[];
   grants: { kind: string; label: string; coins: number; gems: number }[];
+  /** RESULT-QUEST-1: achievements this match moved but did not unlock (hidden ones never appear). Optional: older receipts have none. */
+  achievements?: { id: string; label: string; previous: number; progress: number; count: number }[];
   /** EA-1: why this match granted nothing (a daily reward limit); the match record itself is unaffected. */
   limit?: "friend-cap" | "same-opponent-cap" | "guest-opponent-cap" | "self-play";
 };
