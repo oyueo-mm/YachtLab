@@ -10,12 +10,14 @@ import { quickKo } from "./quick";
  * Only a few seed entries exist; existing screens are NOT migrated yet (docs/research/LANG-1.md §6).
  */
 export const ko = {
+  ...quickKo,
   "err.TRY_LATER": "잠시 후 다시 시도해 주세요.",
   "err.ALREADY_CLAIMED": "오늘 출석 보상은 이미 받았어요.",
   "err.RETENTION_OFF": "출석 보상은 아직 준비 중이에요.",
   "err.EMPTY": "연결할 게스트 재화가 없어요.",
   "common.balance.coins": "코인 {n}",
-  ...quickKo,
+  "profile.login.unreachable": "로그인 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요. 게임은 그대로 할 수 있어요.",
+  "profile.login.retry": "다시 시도",
 } as const;
 
 export type MessageKey = keyof typeof ko;
