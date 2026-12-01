@@ -115,3 +115,7 @@ node scripts/context/task-state.mjs reconcile    # PR이 모두 병합됐는데 
 ```
 
 `reconcile`은 후보만 보여 준다. 병합만으로 끝이 아닌 일(실기기 확인, OWNER 조작, 플래그 활성화)은 `wait`나 `remaining`에 적고, 정말 끝났으면 `done`으로 바꾼다. 어느 쪽도 승인 절차·보호 장치를 우회하지 않는다.
+
+## 11. 처리량 확장(DEVOPS-6, D-715~D-720)
+
+§3의 "strict 때문에 behind가 된다"는 한계의 운영 방법을 [DEVOPS-6-THROUGHPUT](./DEVOPS-6-THROUGHPUT.md)가 정한다: `merge-watch.mjs plan`(원인 분류·큐·겹침), `drain`(현재 PR 1개만 갱신·자동 병합), 문서·기록 PR 묶음, 동시 스레드 게이트, UI 사전 정의, 확장 지표. §7의 OWNER 선택지(`MERGE_BOT_TOKEN`·strict 해제)는 그대로 OWNER 선택이며 이번에 시행하지 않았다.
