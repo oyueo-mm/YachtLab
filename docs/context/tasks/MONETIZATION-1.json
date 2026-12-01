@@ -1,0 +1,73 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "MONETIZATION-1",
+  "goal": "보상형 광고·꾸미기 판매·시즌 패스 연구·설계와 플래그 OFF 모의 테스트 환경(실제 SDK·PG·활성화 없음), 발행량 시뮬레이션",
+  "cycle": "MASTER-ROADMAP",
+  "track": "MONETIZATION",
+  "status": "review",
+  "thread": "Prepare rewarded ads and cosmetic sales",
+  "branch": "claude/project-thread-eu82k5",
+  "prs": [],
+  "head": null,
+  "last_success_step": "모의 광고·주문 저장소, 테스트 20건, ads-sim, 설계 문서 작성",
+  "tests": [
+    {
+      "name": "npx vitest run tests/monetization.test.ts (20건), tsc -b, tsc -p worker/tsconfig.json",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "LEGAL-2",
+    "ECON-SIM"
+  ],
+  "remaining": [
+    "OWNER 승인: 광고 보상 값(추천 AD-LITE)·성인 확인 방식·광고 네트워크·PG 선정·가격·활성화",
+    "실 연동: index.ts 라우트·원장 funding 구분(economy.ts, 수동 Worker 승인)·SSV/웹훅 서명 검증",
+    "SEASON-1 선행 뒤 PASS-1 구현"
+  ],
+  "decisions": [
+    {
+      "what": "D-690 모의 환경까지만, mock 외 값은 off",
+      "why": "법적 요건·외부 심사 전 활성화 금지"
+    },
+    {
+      "what": "D-691 AD-LITE 추천",
+      "why": "발행 +2.3~9.1%, 경기 보상 대체 방지"
+    },
+    {
+      "what": "D-692 돈은 꾸미기 아이템만",
+      "why": "D-681·D-683 코드 고정"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "광고 보상 값·활성화·PG·성인 확인 방식",
+      "state": "pending",
+      "ref": "docs/monetization/MONETIZATION-1.md §7"
+    }
+  ],
+  "next_steps": [
+    "PR 병합(위험도 high 가능: 지급 관련 신규 파일) 독립 검증 요청",
+    "OWNER 승인 묶음 취합 보고"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-01T05:27:46Z",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "rationale": "일반 구현·연구 문서",
+    "verified": "unverifiable"
+  },
+  "wait": {
+    "kind": "dependency",
+    "on": [
+      "MONETIZATION-1"
+    ],
+    "detail": "PR 독립 검증과 OWNER 승인 묶음 대기",
+    "since": "2026-12-01T05:27:46Z"
+  }
+}

@@ -1,0 +1,819 @@
+{
+ "generatedBy": "scripts/economy/ads-sim.ts",
+ "baseline": "BAL-HYBRID M3i-W30@4, econ3.json evaluation seeds",
+ "assumptions": {
+  "activeDays": {
+   "trial": 1,
+   "m5": 219,
+   "m10": 256,
+   "m15": 256,
+   "m20": 274,
+   "m30": 274,
+   "m45": 292,
+   "m60": 310,
+   "m120": 329,
+   "m240": 347,
+   "w1": 47,
+   "w2": 88,
+   "weekend": 94,
+   "friendN": 219,
+   "offN": 274,
+   "guest": 0
+  },
+  "watchRates": {
+   "typical": 0.25,
+   "maximiser": 1
+  },
+  "ecpmKrw": [
+   2000,
+   5000,
+   10000
+  ],
+  "note": "scenario inputs, not live data"
+ },
+ "policies": {
+  "AD-LITE": {
+   "policy": {
+    "id": "AD-LITE",
+    "approved": false,
+    "coinsPerView": 5,
+    "dailyViews": 3,
+    "cooldownMs": 300000,
+    "minWatchMs": 15000,
+    "sessionTtlMs": 600000,
+    "placements": [
+     "shop_free_coins",
+     "result_bonus"
+    ]
+   },
+   "maxCoinsPerDay": 15,
+   "drawsPerDayAtMax": 0.1,
+   "populationIssuanceShiftPct": {
+    "typical": 2.3,
+    "maximiser": 9.1
+   },
+   "farmer365": {
+    "coinsYear": 5475,
+    "vsM20BaselinePct": 16,
+    "drawsYear": 21.9
+   },
+   "multiAccount10": {
+    "coinsDayAllAccounts": 150,
+    "note": "ad coins need a signed-in member each; the ECON-ABUSE-1 gates (one Google account per member, match-based rewards) are unchanged and not a defence here: this is capped per account only"
+   },
+   "revenuePer1000ActiveDaysKrw": {
+    "2000": 1500,
+    "5000": 3750,
+    "10000": 7500
+   },
+   "perPersona": {
+    "trial": {
+     "typical": {
+      "viewsYear": 1,
+      "adCoinsYear": 4,
+      "baselineCoinsYear": 608,
+      "sharePct": 0.6
+     },
+     "maximiser": {
+      "viewsYear": 3,
+      "adCoinsYear": 15,
+      "baselineCoinsYear": 608,
+      "sharePct": 2.5
+     }
+    },
+    "m5": {
+     "typical": {
+      "viewsYear": 164,
+      "adCoinsYear": 821,
+      "baselineCoinsYear": 17500,
+      "sharePct": 4.7
+     },
+     "maximiser": {
+      "viewsYear": 657,
+      "adCoinsYear": 3285,
+      "baselineCoinsYear": 17500,
+      "sharePct": 18.8
+     }
+    },
+    "m10": {
+     "typical": {
+      "viewsYear": 192,
+      "adCoinsYear": 960,
+      "baselineCoinsYear": 21240,
+      "sharePct": 4.5
+     },
+     "maximiser": {
+      "viewsYear": 768,
+      "adCoinsYear": 3840,
+      "baselineCoinsYear": 21240,
+      "sharePct": 18.1
+     }
+    },
+    "m15": {
+     "typical": {
+      "viewsYear": 192,
+      "adCoinsYear": 960,
+      "baselineCoinsYear": 27940,
+      "sharePct": 3.4
+     },
+     "maximiser": {
+      "viewsYear": 768,
+      "adCoinsYear": 3840,
+      "baselineCoinsYear": 27940,
+      "sharePct": 13.7
+     }
+    },
+    "m20": {
+     "typical": {
+      "viewsYear": 206,
+      "adCoinsYear": 1028,
+      "baselineCoinsYear": 34210,
+      "sharePct": 3
+     },
+     "maximiser": {
+      "viewsYear": 822,
+      "adCoinsYear": 4110,
+      "baselineCoinsYear": 34210,
+      "sharePct": 12
+     }
+    },
+    "m30": {
+     "typical": {
+      "viewsYear": 206,
+      "adCoinsYear": 1028,
+      "baselineCoinsYear": 43090,
+      "sharePct": 2.4
+     },
+     "maximiser": {
+      "viewsYear": 822,
+      "adCoinsYear": 4110,
+      "baselineCoinsYear": 43090,
+      "sharePct": 9.5
+     }
+    },
+    "m45": {
+     "typical": {
+      "viewsYear": 219,
+      "adCoinsYear": 1095,
+      "baselineCoinsYear": 60250,
+      "sharePct": 1.8
+     },
+     "maximiser": {
+      "viewsYear": 876,
+      "adCoinsYear": 4380,
+      "baselineCoinsYear": 60250,
+      "sharePct": 7.3
+     }
+    },
+    "m60": {
+     "typical": {
+      "viewsYear": 233,
+      "adCoinsYear": 1163,
+      "baselineCoinsYear": 90490,
+      "sharePct": 1.3
+     },
+     "maximiser": {
+      "viewsYear": 930,
+      "adCoinsYear": 4650,
+      "baselineCoinsYear": 90490,
+      "sharePct": 5.1
+     }
+    },
+    "m120": {
+     "typical": {
+      "viewsYear": 247,
+      "adCoinsYear": 1234,
+      "baselineCoinsYear": 131400,
+      "sharePct": 0.9
+     },
+     "maximiser": {
+      "viewsYear": 987,
+      "adCoinsYear": 4935,
+      "baselineCoinsYear": 131400,
+      "sharePct": 3.8
+     }
+    },
+    "m240": {
+     "typical": {
+      "viewsYear": 260,
+      "adCoinsYear": 1301,
+      "baselineCoinsYear": 165900,
+      "sharePct": 0.8
+     },
+     "maximiser": {
+      "viewsYear": 1041,
+      "adCoinsYear": 5205,
+      "baselineCoinsYear": 165900,
+      "sharePct": 3.1
+     }
+    },
+    "w1": {
+     "typical": {
+      "viewsYear": 35,
+      "adCoinsYear": 176,
+      "baselineCoinsYear": 11420,
+      "sharePct": 1.5
+     },
+     "maximiser": {
+      "viewsYear": 141,
+      "adCoinsYear": 705,
+      "baselineCoinsYear": 11420,
+      "sharePct": 6.2
+     }
+    },
+    "w2": {
+     "typical": {
+      "viewsYear": 66,
+      "adCoinsYear": 330,
+      "baselineCoinsYear": 18160,
+      "sharePct": 1.8
+     },
+     "maximiser": {
+      "viewsYear": 264,
+      "adCoinsYear": 1320,
+      "baselineCoinsYear": 18160,
+      "sharePct": 7.3
+     }
+    },
+    "weekend": {
+     "typical": {
+      "viewsYear": 71,
+      "adCoinsYear": 353,
+      "baselineCoinsYear": 22670,
+      "sharePct": 1.6
+     },
+     "maximiser": {
+      "viewsYear": 282,
+      "adCoinsYear": 1410,
+      "baselineCoinsYear": 22670,
+      "sharePct": 6.2
+     }
+    },
+    "friendN": {
+     "typical": {
+      "viewsYear": 164,
+      "adCoinsYear": 821,
+      "baselineCoinsYear": 50790,
+      "sharePct": 1.6
+     },
+     "maximiser": {
+      "viewsYear": 657,
+      "adCoinsYear": 3285,
+      "baselineCoinsYear": 50790,
+      "sharePct": 6.5
+     }
+    },
+    "offN": {
+     "typical": {
+      "viewsYear": 206,
+      "adCoinsYear": 1028,
+      "baselineCoinsYear": 27370,
+      "sharePct": 3.8
+     },
+     "maximiser": {
+      "viewsYear": 822,
+      "adCoinsYear": 4110,
+      "baselineCoinsYear": 27370,
+      "sharePct": 15
+     }
+    },
+    "guest": {
+     "typical": {
+      "viewsYear": 0,
+      "adCoinsYear": 0,
+      "baselineCoinsYear": 28340,
+      "sharePct": 0
+     },
+     "maximiser": {
+      "viewsYear": 0,
+      "adCoinsYear": 0,
+      "baselineCoinsYear": 28340,
+      "sharePct": 0
+     }
+    }
+   }
+  },
+  "AD-MID": {
+   "policy": {
+    "id": "AD-MID",
+    "approved": false,
+    "coinsPerView": 10,
+    "dailyViews": 3,
+    "cooldownMs": 300000,
+    "minWatchMs": 15000,
+    "sessionTtlMs": 600000,
+    "placements": [
+     "shop_free_coins",
+     "result_bonus"
+    ]
+   },
+   "maxCoinsPerDay": 30,
+   "drawsPerDayAtMax": 0.1,
+   "populationIssuanceShiftPct": {
+    "typical": 4.6,
+    "maximiser": 18.3
+   },
+   "farmer365": {
+    "coinsYear": 10950,
+    "vsM20BaselinePct": 32,
+    "drawsYear": 43.8
+   },
+   "multiAccount10": {
+    "coinsDayAllAccounts": 300,
+    "note": "ad coins need a signed-in member each; the ECON-ABUSE-1 gates (one Google account per member, match-based rewards) are unchanged and not a defence here: this is capped per account only"
+   },
+   "revenuePer1000ActiveDaysKrw": {
+    "2000": 1500,
+    "5000": 3750,
+    "10000": 7500
+   },
+   "perPersona": {
+    "trial": {
+     "typical": {
+      "viewsYear": 1,
+      "adCoinsYear": 8,
+      "baselineCoinsYear": 608,
+      "sharePct": 1.2
+     },
+     "maximiser": {
+      "viewsYear": 3,
+      "adCoinsYear": 30,
+      "baselineCoinsYear": 608,
+      "sharePct": 4.9
+     }
+    },
+    "m5": {
+     "typical": {
+      "viewsYear": 164,
+      "adCoinsYear": 1643,
+      "baselineCoinsYear": 17500,
+      "sharePct": 9.4
+     },
+     "maximiser": {
+      "viewsYear": 657,
+      "adCoinsYear": 6570,
+      "baselineCoinsYear": 17500,
+      "sharePct": 37.5
+     }
+    },
+    "m10": {
+     "typical": {
+      "viewsYear": 192,
+      "adCoinsYear": 1920,
+      "baselineCoinsYear": 21240,
+      "sharePct": 9
+     },
+     "maximiser": {
+      "viewsYear": 768,
+      "adCoinsYear": 7680,
+      "baselineCoinsYear": 21240,
+      "sharePct": 36.2
+     }
+    },
+    "m15": {
+     "typical": {
+      "viewsYear": 192,
+      "adCoinsYear": 1920,
+      "baselineCoinsYear": 27940,
+      "sharePct": 6.9
+     },
+     "maximiser": {
+      "viewsYear": 768,
+      "adCoinsYear": 7680,
+      "baselineCoinsYear": 27940,
+      "sharePct": 27.5
+     }
+    },
+    "m20": {
+     "typical": {
+      "viewsYear": 206,
+      "adCoinsYear": 2055,
+      "baselineCoinsYear": 34210,
+      "sharePct": 6
+     },
+     "maximiser": {
+      "viewsYear": 822,
+      "adCoinsYear": 8220,
+      "baselineCoinsYear": 34210,
+      "sharePct": 24
+     }
+    },
+    "m30": {
+     "typical": {
+      "viewsYear": 206,
+      "adCoinsYear": 2055,
+      "baselineCoinsYear": 43090,
+      "sharePct": 4.8
+     },
+     "maximiser": {
+      "viewsYear": 822,
+      "adCoinsYear": 8220,
+      "baselineCoinsYear": 43090,
+      "sharePct": 19.1
+     }
+    },
+    "m45": {
+     "typical": {
+      "viewsYear": 219,
+      "adCoinsYear": 2190,
+      "baselineCoinsYear": 60250,
+      "sharePct": 3.6
+     },
+     "maximiser": {
+      "viewsYear": 876,
+      "adCoinsYear": 8760,
+      "baselineCoinsYear": 60250,
+      "sharePct": 14.5
+     }
+    },
+    "m60": {
+     "typical": {
+      "viewsYear": 233,
+      "adCoinsYear": 2325,
+      "baselineCoinsYear": 90490,
+      "sharePct": 2.6
+     },
+     "maximiser": {
+      "viewsYear": 930,
+      "adCoinsYear": 9300,
+      "baselineCoinsYear": 90490,
+      "sharePct": 10.3
+     }
+    },
+    "m120": {
+     "typical": {
+      "viewsYear": 247,
+      "adCoinsYear": 2468,
+      "baselineCoinsYear": 131400,
+      "sharePct": 1.9
+     },
+     "maximiser": {
+      "viewsYear": 987,
+      "adCoinsYear": 9870,
+      "baselineCoinsYear": 131400,
+      "sharePct": 7.5
+     }
+    },
+    "m240": {
+     "typical": {
+      "viewsYear": 260,
+      "adCoinsYear": 2603,
+      "baselineCoinsYear": 165900,
+      "sharePct": 1.6
+     },
+     "maximiser": {
+      "viewsYear": 1041,
+      "adCoinsYear": 10410,
+      "baselineCoinsYear": 165900,
+      "sharePct": 6.3
+     }
+    },
+    "w1": {
+     "typical": {
+      "viewsYear": 35,
+      "adCoinsYear": 353,
+      "baselineCoinsYear": 11420,
+      "sharePct": 3.1
+     },
+     "maximiser": {
+      "viewsYear": 141,
+      "adCoinsYear": 1410,
+      "baselineCoinsYear": 11420,
+      "sharePct": 12.3
+     }
+    },
+    "w2": {
+     "typical": {
+      "viewsYear": 66,
+      "adCoinsYear": 660,
+      "baselineCoinsYear": 18160,
+      "sharePct": 3.6
+     },
+     "maximiser": {
+      "viewsYear": 264,
+      "adCoinsYear": 2640,
+      "baselineCoinsYear": 18160,
+      "sharePct": 14.5
+     }
+    },
+    "weekend": {
+     "typical": {
+      "viewsYear": 71,
+      "adCoinsYear": 705,
+      "baselineCoinsYear": 22670,
+      "sharePct": 3.1
+     },
+     "maximiser": {
+      "viewsYear": 282,
+      "adCoinsYear": 2820,
+      "baselineCoinsYear": 22670,
+      "sharePct": 12.4
+     }
+    },
+    "friendN": {
+     "typical": {
+      "viewsYear": 164,
+      "adCoinsYear": 1643,
+      "baselineCoinsYear": 50790,
+      "sharePct": 3.2
+     },
+     "maximiser": {
+      "viewsYear": 657,
+      "adCoinsYear": 6570,
+      "baselineCoinsYear": 50790,
+      "sharePct": 12.9
+     }
+    },
+    "offN": {
+     "typical": {
+      "viewsYear": 206,
+      "adCoinsYear": 2055,
+      "baselineCoinsYear": 27370,
+      "sharePct": 7.5
+     },
+     "maximiser": {
+      "viewsYear": 822,
+      "adCoinsYear": 8220,
+      "baselineCoinsYear": 27370,
+      "sharePct": 30
+     }
+    },
+    "guest": {
+     "typical": {
+      "viewsYear": 0,
+      "adCoinsYear": 0,
+      "baselineCoinsYear": 28340,
+      "sharePct": 0
+     },
+     "maximiser": {
+      "viewsYear": 0,
+      "adCoinsYear": 0,
+      "baselineCoinsYear": 28340,
+      "sharePct": 0
+     }
+    }
+   }
+  },
+  "AD-HEAVY": {
+   "policy": {
+    "id": "AD-HEAVY",
+    "approved": false,
+    "coinsPerView": 20,
+    "dailyViews": 5,
+    "cooldownMs": 180000,
+    "minWatchMs": 15000,
+    "sessionTtlMs": 600000,
+    "placements": [
+     "shop_free_coins",
+     "result_bonus"
+    ]
+   },
+   "maxCoinsPerDay": 100,
+   "drawsPerDayAtMax": 0.4,
+   "populationIssuanceShiftPct": {
+    "typical": 15.2,
+    "maximiser": 61
+   },
+   "farmer365": {
+    "coinsYear": 36500,
+    "vsM20BaselinePct": 106.7,
+    "drawsYear": 146
+   },
+   "multiAccount10": {
+    "coinsDayAllAccounts": 1000,
+    "note": "ad coins need a signed-in member each; the ECON-ABUSE-1 gates (one Google account per member, match-based rewards) are unchanged and not a defence here: this is capped per account only"
+   },
+   "revenuePer1000ActiveDaysKrw": {
+    "2000": 2500,
+    "5000": 6250,
+    "10000": 12500
+   },
+   "perPersona": {
+    "trial": {
+     "typical": {
+      "viewsYear": 1,
+      "adCoinsYear": 25,
+      "baselineCoinsYear": 608,
+      "sharePct": 4.1
+     },
+     "maximiser": {
+      "viewsYear": 5,
+      "adCoinsYear": 100,
+      "baselineCoinsYear": 608,
+      "sharePct": 16.5
+     }
+    },
+    "m5": {
+     "typical": {
+      "viewsYear": 274,
+      "adCoinsYear": 5475,
+      "baselineCoinsYear": 17500,
+      "sharePct": 31.3
+     },
+     "maximiser": {
+      "viewsYear": 1095,
+      "adCoinsYear": 21900,
+      "baselineCoinsYear": 17500,
+      "sharePct": 125.1
+     }
+    },
+    "m10": {
+     "typical": {
+      "viewsYear": 320,
+      "adCoinsYear": 6400,
+      "baselineCoinsYear": 21240,
+      "sharePct": 30.1
+     },
+     "maximiser": {
+      "viewsYear": 1280,
+      "adCoinsYear": 25600,
+      "baselineCoinsYear": 21240,
+      "sharePct": 120.5
+     }
+    },
+    "m15": {
+     "typical": {
+      "viewsYear": 320,
+      "adCoinsYear": 6400,
+      "baselineCoinsYear": 27940,
+      "sharePct": 22.9
+     },
+     "maximiser": {
+      "viewsYear": 1280,
+      "adCoinsYear": 25600,
+      "baselineCoinsYear": 27940,
+      "sharePct": 91.6
+     }
+    },
+    "m20": {
+     "typical": {
+      "viewsYear": 343,
+      "adCoinsYear": 6850,
+      "baselineCoinsYear": 34210,
+      "sharePct": 20
+     },
+     "maximiser": {
+      "viewsYear": 1370,
+      "adCoinsYear": 27400,
+      "baselineCoinsYear": 34210,
+      "sharePct": 80.1
+     }
+    },
+    "m30": {
+     "typical": {
+      "viewsYear": 343,
+      "adCoinsYear": 6850,
+      "baselineCoinsYear": 43090,
+      "sharePct": 15.9
+     },
+     "maximiser": {
+      "viewsYear": 1370,
+      "adCoinsYear": 27400,
+      "baselineCoinsYear": 43090,
+      "sharePct": 63.6
+     }
+    },
+    "m45": {
+     "typical": {
+      "viewsYear": 365,
+      "adCoinsYear": 7300,
+      "baselineCoinsYear": 60250,
+      "sharePct": 12.1
+     },
+     "maximiser": {
+      "viewsYear": 1460,
+      "adCoinsYear": 29200,
+      "baselineCoinsYear": 60250,
+      "sharePct": 48.5
+     }
+    },
+    "m60": {
+     "typical": {
+      "viewsYear": 388,
+      "adCoinsYear": 7750,
+      "baselineCoinsYear": 90490,
+      "sharePct": 8.6
+     },
+     "maximiser": {
+      "viewsYear": 1550,
+      "adCoinsYear": 31000,
+      "baselineCoinsYear": 90490,
+      "sharePct": 34.3
+     }
+    },
+    "m120": {
+     "typical": {
+      "viewsYear": 411,
+      "adCoinsYear": 8225,
+      "baselineCoinsYear": 131400,
+      "sharePct": 6.3
+     },
+     "maximiser": {
+      "viewsYear": 1645,
+      "adCoinsYear": 32900,
+      "baselineCoinsYear": 131400,
+      "sharePct": 25
+     }
+    },
+    "m240": {
+     "typical": {
+      "viewsYear": 434,
+      "adCoinsYear": 8675,
+      "baselineCoinsYear": 165900,
+      "sharePct": 5.2
+     },
+     "maximiser": {
+      "viewsYear": 1735,
+      "adCoinsYear": 34700,
+      "baselineCoinsYear": 165900,
+      "sharePct": 20.9
+     }
+    },
+    "w1": {
+     "typical": {
+      "viewsYear": 59,
+      "adCoinsYear": 1175,
+      "baselineCoinsYear": 11420,
+      "sharePct": 10.3
+     },
+     "maximiser": {
+      "viewsYear": 235,
+      "adCoinsYear": 4700,
+      "baselineCoinsYear": 11420,
+      "sharePct": 41.2
+     }
+    },
+    "w2": {
+     "typical": {
+      "viewsYear": 110,
+      "adCoinsYear": 2200,
+      "baselineCoinsYear": 18160,
+      "sharePct": 12.1
+     },
+     "maximiser": {
+      "viewsYear": 440,
+      "adCoinsYear": 8800,
+      "baselineCoinsYear": 18160,
+      "sharePct": 48.5
+     }
+    },
+    "weekend": {
+     "typical": {
+      "viewsYear": 118,
+      "adCoinsYear": 2350,
+      "baselineCoinsYear": 22670,
+      "sharePct": 10.4
+     },
+     "maximiser": {
+      "viewsYear": 470,
+      "adCoinsYear": 9400,
+      "baselineCoinsYear": 22670,
+      "sharePct": 41.5
+     }
+    },
+    "friendN": {
+     "typical": {
+      "viewsYear": 274,
+      "adCoinsYear": 5475,
+      "baselineCoinsYear": 50790,
+      "sharePct": 10.8
+     },
+     "maximiser": {
+      "viewsYear": 1095,
+      "adCoinsYear": 21900,
+      "baselineCoinsYear": 50790,
+      "sharePct": 43.1
+     }
+    },
+    "offN": {
+     "typical": {
+      "viewsYear": 343,
+      "adCoinsYear": 6850,
+      "baselineCoinsYear": 27370,
+      "sharePct": 25
+     },
+     "maximiser": {
+      "viewsYear": 1370,
+      "adCoinsYear": 27400,
+      "baselineCoinsYear": 27370,
+      "sharePct": 100.1
+     }
+    },
+    "guest": {
+     "typical": {
+      "viewsYear": 0,
+      "adCoinsYear": 0,
+      "baselineCoinsYear": 28340,
+      "sharePct": 0
+     },
+     "maximiser": {
+      "viewsYear": 0,
+      "adCoinsYear": 0,
+      "baselineCoinsYear": 28340,
+      "sharePct": 0
+     }
+    }
+   }
+  }
+ }
+}
