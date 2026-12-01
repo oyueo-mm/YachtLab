@@ -6,6 +6,7 @@ import { CategoryIcon, BonusProgress } from "./Scoreboard";
 import { CategoryHelp } from "./CategoryHelp";
 import { multiStandings, type MultiGame } from "./multi-engine";
 import { sheetLayout, type SheetLayout } from "./ui/sheet-layout";
+import { Tooltip } from "./ui/Tooltip";
 import "./ui/scoreboard-ui1.css";
 
 /** Width of the scroll area, measured so the sheet can decide between "all columns fit" and "pin + scroll". */
@@ -93,8 +94,8 @@ export function MultiScoreboard({
             <tr>
               <th scope="col"><span className="score-head-full">카테고리</span><span className="score-head-half" aria-hidden="true">상단</span></th>
               {indices.map((i) => (
-                <th scope="col" className={[turnOf(i) ? "current" : "", layout.scroll && i === layout.pinned ? "ui1-pinned" : ""].filter(Boolean).join(" ") || undefined} key={i} title={labels[i]} data-seat={i}>
-                  <span className="col-name">{labels[i]}</span>
+                <th scope="col" className={[turnOf(i) ? "current" : "", layout.scroll && i === layout.pinned ? "ui1-pinned" : ""].filter(Boolean).join(" ") || undefined} key={i} data-seat={i}>
+                  <Tooltip text={labels[i]} describe={false}><span className="col-name">{labels[i]}</span></Tooltip>
                   {rankOf && <span className="col-meta">{rankOf.get(i)}위{turnOf(i) ? <b className="ui1-turn-badge"> · 차례</b> : ""}</span>}
                 </th>
               ))}

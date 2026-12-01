@@ -263,7 +263,7 @@ for (const players of [2, 3, 4]) {
         const scroller = sb.querySelector(".multi-score-scroll") as HTMLElement | null;
         const rows = sb.querySelectorAll("tr[data-category]").length;
         const total = sb.querySelector(".total-row")!.getBoundingClientRect();
-        const names = [...sb.querySelectorAll("thead th .col-name")].map((n) => ({ text: n.textContent, clipped: (n as HTMLElement).scrollWidth > (n as HTMLElement).clientWidth, title: n.parentElement?.getAttribute("title") }));
+        const names = [...sb.querySelectorAll("thead th .col-name")].map((n) => ({ text: n.textContent, clipped: (n as HTMLElement).scrollWidth > (n as HTMLElement).clientWidth }));
         return {
           vw: innerWidth, vh: innerHeight, left: r.left, right: r.right, top: r.top + scrollY, totalBottom: total.bottom + scrollY,
           headsInside: heads.every((h) => h.left >= r.left - 1 && h.right <= r.right + 1 && h.width > 30),
@@ -281,7 +281,12 @@ for (const players of [2, 3, 4]) {
       expect(m.docX).toBeLessThanOrEqual(1);
       expect(m.top).toBeLessThan(100); // the sheet starts at the content top
       expect(m.totalBottom).toBeLessThanOrEqual(m.vh); // page coordinates: the total row is on screen without scrolling
-      for (const n of m.names) expect(n.title).toBe(n.text); // full name stays readable (tooltip) when ellipsized
+      // full name stays readable (designed tooltip, TOOLTIP-2) when ellipsized
+      for (const [i, n] of m.names.entries()) {
+        await p.mouse.move(0, 0);
+        await p.locator(".scoreboard thead th .col-name").nth(i).hover();
+        await expect(p.locator(".ui-tip")).toHaveText(n.text!);
+      }
     }
     if (players === 4) await pages[0].screenshot({ path: "docs/ui/a2-2026-11/after/online-4p-scoreboard-1280x720.png" });
     if (players === 4) await pages[3].screenshot({ path: "docs/ui/a2-2026-11/after/online-4p-scoreboard-1366x768.png" });
