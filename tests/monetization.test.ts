@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { ITEMS } from "../src/economy/live/catalog";
 import { AD_POLICY_CANDIDATES, MOCK_SKUS, drawPoolConflicts, monetizationFlags, validateSkus } from "../src/monetization/config";
-import { MonetizationStore, mockAdReceipt, mockPaymentReceipt, type AdCredit } from "../worker/src/monetization";
+import { MonetizationStore, ORDER_TTL_MS, mockAdReceipt, mockPaymentReceipt, type AdCredit } from "../worker/src/monetization";
 import type { EconSql } from "../worker/src/economy";
 
 /** MONETIZATION-1 (D-705~D-709): mock rewarded ads and mock cosmetic orders. Node + node:sqlite, no network, no SDK. */
@@ -239,6 +239,44 @@ describe("mock cosmetic orders", () => {
     const db = (s as unknown as { sql: EconSql }).sql;
     db.exec("INSERT INTO entitlements (order_id, item_id, user_id, granted_at) VALUES ('o1', 'mock.dice.aurora', ?, 1)", U);
     expect(() => db.exec("INSERT INTO entitlements (order_id, item_id, user_id, granted_at) VALUES ('o2', 'mock.dice.aurora', ?, 2)", U)).toThrow();
+  });
+  it("a bundle with part of it owned is refused at checkout, not at payment", () => {
+    const s = store();
+    const db = (s as unknown as { sql: EconSql }).sql;
+    db.exec("INSERT INTO entitlements (order_id, item_id, user_id, granted_at) VALUES ('o1', 'mock.dice.night', ?, 1)", U);
+    expect(s.orderCreate(U, sku.id, "req-00000001", T0, adult)).toMatchObject({ code: "PARTIAL_OWNED" });
+    expect(s.orderCreate(V, sku.id, "req-00000002", T0, adult)).toMatchObject({ ok: true });
+  });
+  it("an unpaid order expires after the payment window and a new checkout works", () => {
+    const s = store();
+    const a = s.orderCreate(U, sku.id, "req-00000001", T0, adult);
+    if (!a.ok) throw new Error(a.code);
+    expect(s.orderCreate(U, sku.id, "req-00000002", T0 + ORDER_TTL_MS - 1, adult)).toMatchObject({ code: "ORDER_PENDING" });
+    const b = s.orderCreate(U, sku.id, "req-00000002", T0 + ORDER_TTL_MS, adult);
+    expect(b).toMatchObject({ ok: true, duplicate: false });
+    // the expired order's late payment is still honoured once, and the newer one then becomes a duplicate
+    expect(s.orderPaid(a.order.orderId, mockPaymentReceipt(a.order.orderId), sku.priceKrw, T0 + ORDER_TTL_MS + 5)).toMatchObject({ ok: true, duplicate: false });
+    if (!b.ok) throw new Error(b.code);
+    expect(s.orderPaid(b.order.orderId, mockPaymentReceipt(b.order.orderId), sku.priceKrw, T0 + ORDER_TTL_MS + 6)).toMatchObject({ code: "DUPLICATE_PAID" });
+    expect([...s.ownedItems(U)].sort()).toEqual([...sku.items].sort());
+  });
+  it("a buyer can cancel an unpaid order; a late payment of it still grants once", () => {
+    const s = store();
+    const a = s.orderCreate(U, sku.id, "req-00000001", T0, adult);
+    if (!a.ok) throw new Error(a.code);
+    expect(s.orderCancel(V, a.order.orderId, T0 + 1)).toMatchObject({ code: "NO_ORDER" });
+    expect(s.orderCancel(U, a.order.orderId, T0 + 1)).toEqual({ ok: true, cancelled: true });
+    expect(s.orderCancel(U, a.order.orderId, T0 + 2)).toEqual({ ok: true, cancelled: false });
+    expect(s.orderCreate(U, sku.id, "req-00000002", T0 + 3, adult)).toMatchObject({ ok: true });
+    expect(s.orderPaid(a.order.orderId, mockPaymentReceipt(a.order.orderId), sku.priceKrw, T0 + 4)).toMatchObject({ ok: true, duplicate: false });
+  });
+  it("a paid order cannot be cancelled", () => {
+    const s = store();
+    const a = s.orderCreate(U, sku.id, "req-00000001", T0, adult);
+    if (!a.ok) throw new Error(a.code);
+    s.orderPaid(a.order.orderId, mockPaymentReceipt(a.order.orderId), sku.priceKrw, T0);
+    expect(s.orderCancel(U, a.order.orderId, T0 + 1)).toEqual({ ok: true, cancelled: false });
+    expect(s.ownedItems(U).size).toBe(sku.items.length);
   });
   it("does not sell what the account already owns", () => {
     const s = store();

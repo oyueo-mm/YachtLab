@@ -1,11 +1,12 @@
+import { localeTag } from "./i18n/locale";
 import research from "./research-summary.json";
 export default function ResearchResults() {
   return (
     <details className="panel research-results">
       <summary>DP 정책 증류 · 실제 학습과 평가 결과</summary>
       <p>
-        학습 상태 {research.trainingStates.toLocaleString("ko-KR")}개 · 검증{" "}
-        {research.validationStates.toLocaleString("ko-KR")}개 · {research.width}
+        학습 상태 {research.trainingStates.toLocaleString(localeTag())}개 · 검증{" "}
+        {research.validationStates.toLocaleString(localeTag())}개 · {research.width}
         ×{research.width} 신경망
       </p>
       <p>
@@ -14,16 +15,16 @@ export default function ResearchResults() {
         {research.regret.toFixed(3)}점
       </p>
       <p>
-        모방학습 체크포인트 {research.gradientUpdates.toLocaleString("ko-KR")}회
-        업데이트. PPO 추가 학습 {research.ppoSteps.toLocaleString("ko-KR")}스텝
+        모방학습 체크포인트 {research.gradientUpdates.toLocaleString(localeTag())}회
+        업데이트. PPO 추가 학습 {research.ppoSteps.toLocaleString(localeTag())}스텝
         중 검증 점수로 선택한 체크포인트는{" "}
-        {research.ppoCheckpointSteps.toLocaleString("ko-KR")}스텝입니다.
+        {research.ppoCheckpointSteps.toLocaleString(localeTag())}스텝입니다.
       </p>
       <div className="table-scroll">
         <table>
           <caption>
             새로운 미사용 시드 · 각{" "}
-            {research.gamesPerAlgorithm.toLocaleString("ko-KR")}경기
+            {research.gamesPerAlgorithm.toLocaleString(localeTag())}경기
           </caption>
           <thead>
             <tr>

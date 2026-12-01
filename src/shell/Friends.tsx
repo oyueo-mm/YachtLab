@@ -1,3 +1,4 @@
+import { localeTag } from "../i18n/locale";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { ProfileAvatar } from "../play/Looks";
@@ -458,7 +459,7 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
           <div className="modal opponent-profile" role="dialog" aria-label="친구 프로필" onClick={(e) => e.stopPropagation()}>
             <h2>{profile.nickname}</h2>
             <p className="profile-fine">
-              {profile.code} · {new Date(profile.joinedAt).toLocaleDateString("ko-KR", { year: "numeric", month: "long" })} 가입 · 서버가 확인한 온라인 경기 기준
+              {profile.code} · {new Date(profile.joinedAt).toLocaleDateString(localeTag(), { year: "numeric", month: "long" })} 가입 · 서버가 확인한 온라인 경기 기준
             </p>
             <p>
               {profile.online.games}경기 · {profile.online.wins}승 {profile.online.losses}패{profile.online.draws ? ` ${profile.online.draws}무` : ""}

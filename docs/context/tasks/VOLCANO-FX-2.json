@@ -1,0 +1,47 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "VOLCANO-FX-2",
+  "goal": "신화 화산 보드 Lv.1~3 시각 재설계(바닥 질감 유지·효과 누적, 플레이·미리보기 일치)",
+  "cycle": "NEXT-4",
+  "track": "VOLCANO",
+  "status": "in_progress",
+  "thread": "Redesign mythic volcano board effects",
+  "branch": "claude/project-thread-m03j4h",
+  "prs": [],
+  "head": "2fdba529",
+  "last_success_step": "구현·폰 에뮬레이션 측정·스크린샷 확인, vitest(a1·item-fx) 통과",
+  "tests": [
+    {
+      "name": "vitest a1-dice-board, item-fx",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR·CI·독립 검증·병합·배포 후 실서비스 확인"
+  ],
+  "decisions": [
+    {
+      "what": "레벨 누적, 같은 균열 타일 마스크 열 레이어",
+      "why": "질감 후퇴·균열망 어긋남 해소",
+      "ref": "D-760"
+    }
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "rationale": "일반 UI/연출 개발",
+    "verified": "unverifiable"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-01T08:20:00Z",
+  "next_steps": [
+    "PR 생성·CI·독립 검증",
+    "병합·배포 후 실서비스 확인"
+  ],
+  "approvals": []
+}
