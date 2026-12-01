@@ -67,8 +67,8 @@ async function playThrough(w: LocalWorker, s: string, mode: "official" | "practi
 }
 
 describe("오늘의 요트 (wrangler dev + 가짜 로컬 로그인)", () => {
-  it("플래그는 기본으로 꺼져 있다 (wrangler.toml)", () => {
-    expect(readFileSync("worker/wrangler.toml", "utf8")).toMatch(/^DAILY = "off"$/m);
+  it("순위(DAILY_RANKING)는 기본으로 꺼져 있다 (wrangler.toml, 비경쟁 활성화 DAILY-2)", () => {
+    expect(readFileSync("worker/wrangler.toml", "utf8")).toMatch(/^DAILY_RANKING = "off"$/m);
   });
 
   it("SEC-1 2차 DLY-2: 같은 날 탈퇴·재가입해도 공식 도전을 다시 시작할 수 없다(본 주사위로 재도전 불가)", async () => {
