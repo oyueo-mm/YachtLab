@@ -17,6 +17,7 @@ import {
 import { DieIcon } from "./Dice";
 import { CategoryHelp } from "./CategoryHelp";
 import type { PlayerTone } from "./play/Looks";
+import { Tooltip } from "./ui/Tooltip";
 export function BonusProgress({ card }: { card: Card }) {
   const points = upper(card), remaining = Math.max(0, 63 - points), achieved = bonus(card) > 0, finished = categories.slice(0, 6).every((c) => card[c] !== undefined);
   // The cell and its bar light up for a moment when this card earns the bonus while the sheet is open.
@@ -125,10 +126,9 @@ export function Scoreboard({
                 scope="col"
                 key={i}
                 className={(state.player === i && !state.done ? "current" : "") + (tones ? " tone-" + tones[i] : "")}
-                title={labels[i]}
                 aria-current={state.player === i && !state.done ? "true" : undefined}
               >
-                <span className="score-col-name">{labels[i]}</span>
+                <Tooltip text={labels[i]}><span className="score-col-name">{labels[i]}</span></Tooltip>
                 {state.player === i && !state.done && <span className="turn-badge">차례</span>}
               </th>
             ))}
