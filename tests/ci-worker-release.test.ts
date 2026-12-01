@@ -268,7 +268,7 @@ describe("Worker config change classification (D-143)", () => {
     });
   });
   it("keeps security variables, anything secret-like and data-deleting switches on the manual path", () => {
-    expect(edit('ALLOWED_ORIGINS = "https://oyueo-mm.github.io"', 'ALLOWED_ORIGINS = "https://oyueo-mm.github.io,https://evil.example"')).toMatchObject({ kind: "guarded" });
+    expect(edit('ALLOWED_ORIGINS = "https://oyueo-mm.github.io,https://yachtdicelab.app"', 'ALLOWED_ORIGINS = "https://oyueo-mm.github.io,https://yachtdicelab.app,https://evil.example"')).toMatchObject({ kind: "guarded" });
     expect(edit('APP_URL = "https://oyueo-mm.github.io/YachtLab/"', 'APP_URL = "https://evil.example/"')).toMatchObject({ kind: "guarded" });
     expect(edit('ADMIN_APPROVAL = "single-operator"', 'ADMIN_APPROVAL = "single"')).toMatchObject({ kind: "guarded" });
     for (const name of ["DAILY_SECRET_FROM", "AUTH_SECRET", "ADMIN_ACCOUNTS", "CF_API_TOKEN", "SIGNING_KEY", "GOOGLE_CLIENT_ID_URL", "GOOGLE_CLIENT_ID", "FRIEND_RESIDUE_CLEANUP", "ACCOUNT_PURGE", "MATCH_DELETE", "ADMIN_REAUTH"]) {

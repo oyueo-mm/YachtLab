@@ -86,12 +86,12 @@ export async function unseal<T>(sealed: string | null | undefined, secret: strin
 /** OIDC `claims` request for the admin re-authentication (Google: auth_time only when requested). */
 export const ADMIN_REAUTH_CLAIMS = JSON.stringify({ id_token: { auth_time: { essential: true } } });
 /** `dest: "admin"` (D-451): the sign-in started on the admin-only origin (the Worker's own /admin/) and returns there. */
-export type LoginState = { state: string; nonce: string; verifier: string; cs: string; exp: number; purpose?: "admin"; startedAt?: number; dest?: "admin" };
+export type LoginState = { state: string; nonce: string; verifier: string; cs: string; exp: number; purpose?: "admin"; startedAt?: number; dest?: "admin"; ret?: string };
 export const LOGIN_TTL_MS = 10 * 60_000;
 
 /** Build the authorization redirect and the state to remember (in the sealed cookie). */
-export async function beginLogin(opts: { provider: OidcProvider; clientId: string; redirectUri: string; clientStateHash: string; now: number; purpose?: "admin"; dest?: "admin" }) {
-  const login: LoginState = { state: randomToken(), nonce: randomToken(), verifier: randomToken(48), cs: opts.clientStateHash, exp: opts.now + LOGIN_TTL_MS, ...(opts.purpose ? { purpose: opts.purpose, startedAt: opts.now } : {}), ...(opts.dest ? { dest: opts.dest } : {}) };
+export async function beginLogin(opts: { provider: OidcProvider; clientId: string; redirectUri: string; clientStateHash: string; now: number; purpose?: "admin"; dest?: "admin"; ret?: string }) {
+  const login: LoginState = { state: randomToken(), nonce: randomToken(), verifier: randomToken(48), cs: opts.clientStateHash, exp: opts.now + LOGIN_TTL_MS, ...(opts.purpose ? { purpose: opts.purpose, startedAt: opts.now } : {}), ...(opts.dest ? { dest: opts.dest } : {}), ...(opts.ret ? { ret: opts.ret } : {}) };
   const challenge = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(login.verifier))));
   const url = new URL(opts.provider.authorizationEndpoint);
   url.search = new URLSearchParams({
