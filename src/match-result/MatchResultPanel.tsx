@@ -245,7 +245,10 @@ function Rewards({ view }: { view: ReturnType<typeof rewardView> }) {
   if (view.kind === "note") return <p className="a3-reward-note" data-tone={view.tone} role="status">{view.text}</p>;
   // RESULT-QUEST-1: every quest this match moved, from the server receipt: before → after, the gain and whether it completed.
   const moved = view.quests.filter((q) => q.progress > q.previous);
-  const nothing = view.coins === 0 && view.gems === 0 && !view.grants.length && !moved.length;
+  // Achievements closest to unlocking first; a few rows are enough on a phone.
+  const achieved = [...view.achievements].sort((a, b) => b.progress / b.count - a.progress / a.count);
+  const shownAch = achieved.slice(0, 3);
+  const nothing = view.coins === 0 && view.gems === 0 && !view.grants.length && !moved.length && !achieved.length;
   return (
     <section className="a3-rewards" aria-label="이번 경기 보상">
       {nothing ? <p className="a3-reward-note" data-tone="info">이번 경기로 지급된 보상이 없어요.</p> : (
@@ -275,6 +278,21 @@ function Rewards({ view }: { view: ReturnType<typeof rewardView> }) {
                   </li>
                 );
               })}
+            </ul>
+          )}
+          {shownAch.length > 0 && (
+            <ul className="a3-progress a3-ach" aria-label="이번 경기로 진행된 업적">
+              {shownAch.map((a) => (
+                <li key={a.id}>
+                  <span className="a3-q-name"><small>업적</small> {a.label}</span>
+                  <span className="a3-bar" role="progressbar" aria-label={a.label} aria-valuemin={0} aria-valuemax={a.count} aria-valuenow={a.progress}>
+                    <i className="a3-bar-prev" style={{ width: `${Math.min(100, (100 * a.previous) / a.count)}%` }} />
+                    <i className="a3-bar-gain" style={{ left: `${Math.min(100, (100 * a.previous) / a.count)}%`, width: `${Math.min(100, (100 * a.progress) / a.count) - Math.min(100, (100 * a.previous) / a.count)}%` }} />
+                  </span>
+                  <small className="a3-q-num">{a.previous} → {a.progress}/{a.count} <b>+{a.progress - a.previous}</b></small>
+                </li>
+              ))}
+              {achieved.length > shownAch.length && <li className="a3-more"><small>외 업적 {achieved.length - shownAch.length}개도 진행됐어요</small></li>}
             </ul>
           )}
           {view.grants.length > 0 && (

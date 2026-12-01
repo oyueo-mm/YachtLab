@@ -4,7 +4,7 @@ import { toHex } from "../../src/daily/sha256";
 import { boardName, isVisibility, pageParams, withRanks, type BoardEntry, type RankedEntry, type Visibility } from "../../src/daily/ranking";
 import type { BoardKind } from "./daily";
 import { grade, questionOf, type Puzzle, type PuzzleBank, type PuzzleKey, type PuzzleResult } from "../../src/daily/puzzles/types";
-import { NO_DAILY_REWARDS, type DailyAdminReport } from "../../src/daily/contract";
+import { DAILY_PUZZLE_REWARDS, type DailyAdminReport } from "../../src/daily/contract";
 import type { AttemptView, DailyError, Mode } from "./daily";
 import { dayKeyFor } from "./daily";
 import bankJson from "../../src/daily/puzzles/bank.json";
@@ -39,7 +39,7 @@ export type DailyUserApi = {
   dailyHidden(): Promise<string[]>;
   dailyFriendIds(): Promise<string[]>;
   dailyPuzzleResults(ids: string[]): Promise<PuzzleResult[]>;
-  dailyAnswer(date: string, result: PuzzleResult): Promise<{ result: PuzzleResult; first: boolean }>;
+  dailyAnswer(date: string, result: PuzzleResult): Promise<{ result: PuzzleResult; first: boolean; reward?: PuzzleReward | null }>;
   dailyLog(date: string): Promise<unknown>;
   dailyPracticeLeft(date: string): Promise<number>;
   /** SEC-1 2차 INT-5: the five reads of GET /api/daily/today in one call (optional for test fakes). */
@@ -58,6 +58,8 @@ async function cachedFlags(board: DailyBoardApi, date: string, now: number) {
 }
 /** Admin writes clear this isolate's copy at once (other isolates follow within FLAGS_CACHE_MS). */
 export const forgetDailyFlags = (date: string) => void flagCache.delete(date);
+/** DAILY-REWARD-1: coins paid for a first-correct puzzle answer (and the all-clear bonus when it completed the set). */
+export type PuzzleReward = { coins: number; allClear: number };
 export type DailyBoardApi = {
   page(offset: number, limit: number, kind?: BoardKind): Promise<{ total: number; entries: (BoardEntry & { rank: number })[] }>;
   entriesFor(ids: string[], kind?: BoardKind): Promise<(BoardEntry & { rank: number })[]>;
@@ -74,6 +76,8 @@ export type DailyDeps = {
   now(): number;
   /** DAILY-2 (C안): `DAILY_RANKING="on"` — rankings and extra attempts. Off = D-141 behaviour (410 RANKING_REMOVED). */
   ranking?: boolean;
+  /** DAILY-REWARD-1: puzzle coins are payable now (approved policy, ECONOMY and RETENTION on). Display only; the account store decides the payout. */
+  rewards?: boolean;
   /** `suspended`: INT-1 — a suspended account may read but never play, answer or change settings (no C5 activity). */
   me(): Promise<{ userId: string; suspended?: boolean } | null>;
   user(id: string): DailyUserApi;
@@ -220,6 +224,8 @@ export async function handleDailyRoute(request: Request, url: URL, deps: DailyDe
     const closed = dayPhase(date, now) === "closed";
     return deps.reply(200, {
       date, closed,
+      // DAILY-REWARD-1: amounts are shown only while they can be paid, and never for closed days or re-runs
+      rewards: { enabled: !!deps.rewards && !closed && !list.some((p) => p.id.startsWith("rerun:")), ...DAILY_PUZZLE_REWARDS },
       puzzles: list.map((p) => {
         const result = results.find((r) => r.puzzleId === p.id) ?? null;
         return { question: questionOf(p), result, key: result || closed ? keyView(p.key) : null };
@@ -244,8 +250,7 @@ export async function handleDailyRoute(request: Request, url: URL, deps: DailyDe
     if (deps.limited("daily:" + viewer.userId, 150)) return fail(deps, 429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
     const stored = await deps.user(viewer.userId).dailyAnswer(date, { puzzleId: p.id, answer: input.answer, ...g, at: now });
     if (stored.first) await deps.board(date).puzzleAnswered(p.id, stored.result.correct).catch(() => undefined);
-    void NO_DAILY_REWARDS; // 07 contract: no grant for puzzles (DAILY_REWARDS_APPROVED = false)
-    return deps.reply(200, { result: stored.result, first: stored.first, recorded: true, key: keyView(p.key) });
+    return deps.reply(200, { result: stored.result, first: stored.first, recorded: true, key: keyView(p.key), reward: stored.reward ?? null });
   }
 
   // Everything below needs a member.

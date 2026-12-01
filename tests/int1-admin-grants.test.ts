@@ -32,7 +32,7 @@ const gLedger = (w: ReturnType<typeof world>, m: { account: { econ: any; userId:
 describe("INT-1 · a grant gate without the admin sources keeps admin payouts off", () => {
   it("C5-CORE is the automatic retention sources; AR-1 (ECONOMY-2 BAL) adds exactly the three operator sources", () => {
     expect([...C5_CORE_SOURCES].sort()).toEqual(["activity-streak", "attendance", "weekly-streak"]);
-    expect([...APPROVED_SOURCES].sort()).toEqual(["activity-streak", "attendance", "operator", "redeem-code", "suggestion", "weekly-streak"]);
+    expect([...APPROVED_SOURCES].sort()).toEqual(["activity-streak", "attendance", "daily-content", "operator", "redeem-code", "suggestion", "weekly-streak"]);
   });
 
   it("an approved admin reward is refused by C5-CORE (SOURCE_DISABLED): nothing reaches the mailbox, inbox or ledger", async () => {

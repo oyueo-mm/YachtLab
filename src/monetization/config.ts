@@ -19,9 +19,24 @@ export type MonetizationFlags = {
   pay: MonetizationMode;
 };
 
-/** Reads `ADS_MODE` / `PAY_MODE`. Anything but the exact string "mock" is "off" (so "live" is not accepted yet). */
-export function monetizationFlags(env: { ADS_MODE?: string; PAY_MODE?: string }): MonetizationFlags {
-  return { ads: env.ADS_MODE === "mock" ? "mock" : "off", pay: env.PAY_MODE === "mock" ? "mock" : "off" };
+/** True for http(s) URLs whose host is a loopback address (local development and tests only). */
+export function isLoopbackUrl(url: string | undefined): boolean {
+  try {
+    const host = new URL(url ?? "").hostname;
+    return host === "localhost" || host === "127.0.0.1" || host === "[::1]";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Reads `ADS_MODE` / `PAY_MODE`. Anything but the exact string "mock" is "off" (so "live" is not accepted yet).
+ * "mock" also needs a loopback `APP_URL`: the mock provider's proofs are guessable, so a deployed Worker
+ * (APP_URL = the public site) stays off even if a variable is set by mistake (same rule as the fake sign-in provider).
+ */
+export function monetizationFlags(env: { ADS_MODE?: string; PAY_MODE?: string; APP_URL?: string }): MonetizationFlags {
+  const local = isLoopbackUrl(env.APP_URL);
+  return { ads: local && env.ADS_MODE === "mock" ? "mock" : "off", pay: local && env.PAY_MODE === "mock" ? "mock" : "off" };
 }
 
 /* ----------------------------------------------------------------------------------------------- ads */

@@ -1,0 +1,41 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "SHOP-FILTER-2",
+  "goal": "PC 상점 검색·필터 정렬/여백 개선: 등급·정렬은 기본 줄, 재화·가격대·테마·보유는 상세 필터(모바일 하단 시트), 적용 수·결과 수·초기화, 필터 변경 시 스크롤 이동 방지",
+  "cycle": "NEXT-3",
+  "track": "UX-POLISH",
+  "status": "in_progress",
+  "thread": "Polish inventory slots, shop filters, tooltips",
+  "branch": "claude/project-thread-7bh2dd",
+  "prs": [],
+  "head": null,
+  "last_success_step": "상세 필터·시트 구현, ui2-shop/economy/landscape Playwright 통과",
+  "tests": [],
+  "decisions": [],
+  "approvals": [
+    {
+      "item": "OWNER 지시 2026-12-01 07:39Z(D-149 위임). 서버·Worker·가격·최대 슬롯 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR 생성 → ci-result → 독립 검증 → 병합 → Pages 확인"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-01T07:54:03Z",
+  "depends_on": [],
+  "remaining": [],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 UI 개발(DEVOPS-4)",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "notes": [
+    "서버·가격·규칙 변경 없음. 필터 상태는 기존 ShopQuery 그대로(페이지네이션 없음)"
+  ]
+}
