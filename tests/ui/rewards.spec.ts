@@ -79,6 +79,9 @@ test("출석·연속 활동·주간 연승·보상함을 서버 값으로 보여
   await page.getByRole("button", { name: /오늘 출석 받기 · 15코인/ }).click();
   await expect(page.getByRole("status").filter({ hasText: "15코인을(를) 받았어요." })).toBeVisible();
   await expect(page.getByRole("button", { name: "오늘 출석 완료" })).toBeDisabled();
+  // ATTENDANCE-FX-1: after the server confirmed, the claimed cell is stamped and the reward line shows the server's amount
+  await expect(cells.nth(2)).toHaveClass(/att-stamped/);
+  await expect(page.locator(".att-reveal")).toContainText("+15");
   expect(s.requests.filter((r) => r.path === "/api/me/rewards/attendance")).toHaveLength(1);
   // no amount is ever sent by the page
   expect(JSON.stringify(s.requests)).not.toMatch(/coins|gems/);
