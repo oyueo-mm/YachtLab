@@ -358,7 +358,7 @@
       width: auto;
       min-height: 0;
       margin: 0;
-      padding: 6px 10px 10px;
+      padding: 4px 8px 8px;
     }
     /* The board reserves the tray's minimum (status line + roll button + picks ≈ 180px on top), and the
        trays shrink into it: a second tray element that appears only while the AI rolls (the 2.5D row next
@@ -372,8 +372,8 @@
       flex: 1 1 0;
       height: auto;
       min-height: 0;
-      max-height: 340px;
-      margin: 0 0 6px;
+      max-height: 420px;
+      margin: 0 0 4px;
     }
     & > .game-left > .game-board > .roll-area {
       flex: none;
@@ -447,33 +447,11 @@
     & > .game-left > .game-board > .board-top {
       display: none;
     }
-    & > .game-left > .game-board > .roll-area > p:not(.first-turn-guide, .kbd-pick, .online-turn-line) {
+    & > .game-left > .game-board > .roll-area > p:not(.kbd-pick, .online-turn-line) {
       display: none;
     }
     & > .game-left > .game-board > .ai-action-status:not(:has(button)) {
       display: none;
-    }
-    /* The first-game guide (ONBOARDING, first game only) has its own band on top of the tray for the whole first
-       game, so it never covers the dice or the kept-dice slots and nothing moves when it comes and goes. */
-    & > .game-left > .game-board.first-game > :is(.physical-dice, .dice-row, .dice-themed),
-    & > .game-left > .game-board.first-game > .dice-themed > .dice-row {
-      margin-top: 36px;
-    }
-    & > .game-left > .game-board > .roll-area > .first-turn-guide {
-      position: absolute;
-      top: 8px;
-      left: 14px;
-      right: 14px;
-      z-index: 4;
-      max-width: none;
-      margin: 0;
-      padding: 0;
-      background: none;
-      color: rgb(255 255 255 / 78%);
-      font-size: 12px;
-      line-height: 1.3;
-      text-align: center;
-      pointer-events: none;
     }
   }
 
@@ -590,12 +568,3 @@
   }
 }
 
-/* 주사위 크게 layout: the guide sits in the roll area for every game type now; a fixed two-line box keeps the quick
-   picks below it from moving when its text changes between rolls. */
-@media (max-width: 760px) and (orientation: portrait) {
-  :root:root[data-portrait-layout="dice"] .app-shell.shell-game .game-board > .roll-area > .first-turn-guide {
-    box-sizing: border-box;
-    height: 56px;
-    overflow: hidden;
-  }
-}

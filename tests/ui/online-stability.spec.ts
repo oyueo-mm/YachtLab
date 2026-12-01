@@ -46,7 +46,7 @@ for (const [W, H] of [[844, 390], [1280, 900], [390, 844], [768, 1024]])
             if (!x || !x.width) return null;
             return [Math.round(x.left), Math.round(x.top), Math.round(x.width), Math.round(x.height)].join(",");
           };
-          // The board may grow at the bottom when the first-turn hint shows under the controls.
+          // Board position only (the first-turn hint is gone).
           const board = document.querySelector(".game-board")!.getBoundingClientRect();
           return {
             roll: r(".game-board .roll-button"),

@@ -14,7 +14,7 @@ import ReviewLauncher from "../review/ReviewLauncher";
 import { rememberOnlineReview } from "../review/online-history";
 import { fromOnline } from "../review/sources";
 import type { OnlineEvent } from "../online/protocol";
-import { FirstTurnGuide, hasRecordedFirstScore, markFirstScoreRecorded } from "./Tutorial";
+import { hasRecordedFirstScore, markFirstScoreRecorded } from "./Tutorial";
 import { beatDeviceScore, behindAfterNine, nearYacht, ScoreTotal } from "../ui/GameMoments";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Copy, Crown, Dices, Eye, Flag, Home, LogOut, Play, RotateCcw, Share2, UserRound, Wifi, WifiOff, X } from "lucide-react";
@@ -131,7 +131,6 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
   const rollCount = useRef(0);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const [showGuide, setShowGuide] = useState(() => !hasRecordedFirstScore());
   const [copied, setCopied] = useState<"code" | "link" | null>(null);
   const lastCopy = useRef(0);
   const [intro, setIntro] = useState(quickIntro);
@@ -229,7 +228,6 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
             if (e.seq < prev.version) continue;
             if (e.type === "categoryScored" && e.playerId === me && !e.auto && !hasRecordedFirstScore()) {
               markFirstScoreRecorded();
-              setShowGuide(false);
             }
             // Simultaneous rounds: only my own dice move on my table (others play their own dice).
             const mine = !simultaneous || ("playerId" in e && e.playerId === me);
@@ -831,7 +829,6 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
           can={can}
           canRoll={canRoll}
           remaining={remaining}
-          showGuide={!watching && showGuide && status === "online" && !rolling}
           milestones={milestones}
           celebration={celebration}
           error={<ErrorMessage message={error} />}
@@ -942,10 +939,8 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
                 {myTurn ? (rolls === 0 ? "주사위 굴리기" : "다시 굴리기") : finished ? "경기 종료" : `${players[turnIndex]?.name ?? "상대"} 님의 차례`}
                 {myTurn && <span>{3 - rolls}회 남음</span>}
               </button>
-              <FirstTurnGuide rolls={rolls} active={showGuide && myTurn && status === "online"} busy={rolling} />
               <p className="online-turn-line">
                 {remaining !== null && <span className="turn-timer">남은 시간 {clock(remaining)}</span>}
-                {myTurn && !rolling && !showGuide && rolls === 3 ? " 점수 칸을 선택하세요" : ""}
               </p>
               <QuickPicks values={game.dice.map((d) => d.value)} card={players[meIndex]?.card ?? {}} rolls={rolls} canScore={can} onScore={record} />
             </div>

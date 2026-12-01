@@ -129,7 +129,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  :root:root .app-shell.shell-game .game-grid .roll-area:has(.quick-picks-zero) > p:not(.first-turn-guide, .kbd-pick, .online-turn-line) {
+  :root:root .app-shell.shell-game .game-grid .roll-area:has(.quick-picks-zero) > p:not(.kbd-pick, .online-turn-line) {
     display: none;
   }
   /* The sheet's header shows the players, totals and whose turn it is; strips above the tray would
@@ -254,11 +254,6 @@
   :root:root .app-shell.shell-game .table-v4 .roll-area .online-turn-line {
     margin-top: 2px;
   }
-  /* The two-line first-turn hint does not fit beside the seat bar, timer and dock; the roll button,
-     the sheet's highlighted buttons and the help icons say the same. */
-  :root:root .app-shell.shell-game .table-v4 .roll-area .first-turn-guide {
-    display: none;
-  }
   /* Chat · emotes: a panel over the board column, never under the header or past the bottom. */
   :root:root .app-shell .table-v4 .board-dock .social-panel.dock-sheet {
     position: fixed;
@@ -275,12 +270,6 @@
   }
   :root:root .app-shell.shell-game .game-board > .roll-area p:empty {
     display: none;
-  }
-  /* First-turn hint under the roll button: one compact line (it goes away after the first score). */
-  :root:root .app-shell.shell-game .roll-area .first-turn-guide {
-    margin-top: 4px;
-    padding: 3px 8px;
-    font-size: 12px;
   }
   :root:root .app-shell .roll-button {
     min-height: var(--touch-min);
