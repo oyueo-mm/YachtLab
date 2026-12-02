@@ -86,11 +86,13 @@ export async function assertScenario(r: ScenarioResult, testInfo: TestInfo) {
     const all = [...r.states.flatMap((x) => x.violations.map((v) => `[${x.state}] ${formatViolations([v])}`)), ...r.shift.map((v) => `[turn] ${formatViolations([v])}`)];
     console.log(`VQA ${key}\n  ${[...new Set(all)].join("\n  ") || "(clean)"}`);
   }
-  if (process.env.VQA_RECORD_DIR) {
-    await mkdir(process.env.VQA_RECORD_DIR, { recursive: true });
-    await writeFile(join(process.env.VQA_RECORD_DIR, `${key.replace(/[^\w.-]+/g, "_")}.json`), JSON.stringify({ key, rules: r.rules }));
-    return;
-  }
+  // What fired is always written next to the results (CI uploads test-results/**/*.json as the run's evidence), because fonts and
+  // rendering differ between machines: known-issues.json is recorded from a CI run (`known-issues.mjs <downloaded evidence>`), not
+  // from a laptop. With VQA_RECORD_DIR the run only records and asserts nothing.
+  const recordDir = process.env.VQA_RECORD_DIR ?? "test-results/vqa-records";
+  await mkdir(recordDir, { recursive: true });
+  await writeFile(join(recordDir, `${key.replace(/[^\w.-]+/g, "_")}.json`), JSON.stringify({ key, rules: r.rules }));
+  if (process.env.VQA_RECORD_DIR) return;
   const detail = [...r.states.flatMap((x) => x.violations.filter((v) => v.severity === "fail" && j.unexpected.includes(v.rule)).map((v) => ({ state: x.state, v }))), ...r.shift.filter((v) => j.unexpected.includes(v.rule)).map((v) => ({ state: "turn", v }))]
     .map(({ state, v }) => `[${state}] ${formatViolations([v])}`)
     .join("\n");

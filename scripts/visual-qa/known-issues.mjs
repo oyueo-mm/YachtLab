@@ -4,12 +4,13 @@
  *
  *   VQA_RECORD_DIR=/tmp/vqa npx playwright test tests/ui/visual-qa.spec.ts --project=desktop   # records what fires, asserts nothing
  *   node scripts/visual-qa/known-issues.mjs /tmp/vqa            # prints the change (dry run)
+ *   gh run download <run> --pattern 'visual-qa-evidence-*' --dir /tmp/ev && node scripts/visual-qa/known-issues.mjs /tmp/ev   # from a CI run: fonts/rendering differ from a laptop, so record the list there
  *   node scripts/visual-qa/known-issues.mjs /tmp/vqa --write    # applies a change that only REMOVES rules (a fix landed)
  *   node scripts/visual-qa/known-issues.mjs /tmp/vqa --write --allow-add --owner <rule>=<track> …   # a new known defect (say why in the PR)
  *
  * The list is a ratchet (tests/ui/layout/known.ts): it may only shrink. Adding needs --allow-add and an owner per new rule.
  */
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -38,7 +39,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const dir = args.find((a) => !a.startsWith("--") && !a.includes("="));
   const owners = Object.fromEntries(args.filter((a) => /^[\w-]+=/.test(a)).map((a) => a.split(/=(.*)/s).slice(0, 2)));
-  const records = readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")));
+  // `dir` may be a flat record folder (VQA_RECORD_DIR) or a downloaded CI evidence tree (visual-qa-evidence-N/…/vqa-records/*.json)
+  const files = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f)) : f.endsWith(".json") ? [join(d, f)] : []));
+  const records = files(dir).flatMap((f) => { try { const j = JSON.parse(readFileSync(f, "utf8")); return typeof j?.key === "string" && Array.isArray(j.rules) ? [j] : []; } catch { return []; } });
+  if (!records.length) { console.error(`no scenario records under ${dir}`); process.exit(1); }
   const known = JSON.parse(readFileSync(FILE, "utf8"));
   let result;
   try { result = merge(known, records, { allowAdd: args.includes("--allow-add"), owners }); } catch (e) { console.error(e.message); process.exit(1); }
