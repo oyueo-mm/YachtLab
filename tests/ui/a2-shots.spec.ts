@@ -58,7 +58,7 @@ test("채팅 선택창 스크린샷", async ({ page }, info) => {
   await page.goto("?lab=1#cosmetics-lab");
   const stage = page.getByTestId("dock-stage");
   await stage.scrollIntoViewIfNeeded();
-  await stage.getByRole("button", { name: "채팅·이모티콘" }).click();
+  await stage.getByRole("button", { name: /^더보기/ }).click();
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${OUT}${info.project.name}-chat-picker.png` });
   await stage.getByRole("button", { name: "대박!", exact: true }).click();

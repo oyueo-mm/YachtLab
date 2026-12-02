@@ -32,7 +32,7 @@ export type FxTierParams = {
 };
 export const FX_TIERS: readonly FxTierParams[] = [
   { envMs: 32, reactMs: 15, particles: 1, trailMs: 32, canvas: 1.25, glow: true, linkDetail: 1 },
-  { envMs: 48, reactMs: 32, particles: 0.7, trailMs: 48, canvas: 1, glow: true, linkDetail: 0.6 },
+  { envMs: 66, reactMs: 32, particles: 0.7, trailMs: 48, canvas: 1, glow: true, linkDetail: 0.6 },
   { envMs: 66, reactMs: 32, particles: 0.45, trailMs: 64, canvas: 0.8, glow: false, linkDetail: 0.35 },
 ];
 
@@ -79,6 +79,50 @@ if (typeof window !== "undefined") {
   active = wanted();
   mirrorTier();
   subscribeSettings(() => applyPendingFxTier()); // a settings change is the user's choice: apply at once
+}
+
+/**
+ * Combined-equip budget (COSMETIC-PERF-1, 2026-12-01). Each decorative layer that is alive adds its weight:
+ * board scene 1 (Lv.3: 2), theme synergy 1, dice particles 1 (Lv.3: 2), dice motion glow 1. One cosmetic is cheap
+ * enough on its own; volcano Lv.3 + lava dice Lv.3 + their synergy add up to 6 and made a mid-range phone lag
+ * for the first throws, before the measured governor above had seen two slow throws. On a modest device
+ * (touch screen, ≤ 4 cores or ≤ 4 GB) a heavy stack therefore STARTS one or two tiers down; the governor can still
+ * move it back up after 5 smooth throws. "효과 품질: 높음" still wins.
+ */
+export const LOAD_TIER_1 = 4;
+export const LOAD_TIER_2 = 6;
+/** The tier a stack of this weight starts at on a modest device (pure; tests). */
+export function loadFloor(total: number, modest: boolean): FxTier {
+  if (!modest) return 0;
+  return total >= LOAD_TIER_2 ? 2 : total >= LOAD_TIER_1 ? 1 : 0;
+}
+export function modestDevice(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const n = navigator as Navigator & { deviceMemory?: number };
+  const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+  return coarse || (n.hardwareConcurrency ?? 8) <= 4 || (n.deviceMemory ?? 8) <= 4;
+}
+const loads = new Set<{ w: number }>();
+let seeded: FxTier = 0;
+export const fxLoad = () => [...loads].reduce((a, l) => a + l.w, 0);
+/** A decorative layer came alive; call the returned function when it goes away. */
+export function addFxLoad(weight: number): () => void {
+  const l = { w: weight };
+  loads.add(l);
+  const floor = loadFloor(fxLoad(), modestDevice());
+  if (floor > seeded) {
+    seeded = floor;
+    if (floor > measured) {
+      measured = floor;
+      try {
+        sessionStorage.setItem(KEY, String(measured));
+      } catch {
+        /* private mode */
+      }
+      applyPendingFxTier(); // the layers are just being built: no animation to disturb
+    }
+  }
+  return () => void loads.delete(l);
 }
 
 /** Pure decision (tests): next measured tier and the streak counters after one throw. */

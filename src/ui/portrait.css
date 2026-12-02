@@ -314,6 +314,7 @@
       word-break: keep-all;
       overflow-wrap: anywhere;
       text-overflow: clip;
+      text-wrap: balance; /* longer names split evenly ("플레이어 / 12") instead of a full first line and a stray second one */
       font-size: 11px;
       line-height: 1.15;
     }
@@ -358,7 +359,7 @@
       width: auto;
       min-height: 0;
       margin: 0;
-      padding: 6px 10px 10px;
+      padding: 4px 8px 8px;
     }
     /* The board reserves the tray's minimum (status line + roll button + picks ≈ 180px on top), and the
        trays shrink into it: a second tray element that appears only while the AI rolls (the 2.5D row next
@@ -372,8 +373,8 @@
       flex: 1 1 0;
       height: auto;
       min-height: 0;
-      max-height: 340px;
-      margin: 0 0 6px;
+      max-height: 420px;
+      margin: 0 0 4px;
     }
     & > .game-left > .game-board > .roll-area {
       flex: none;
@@ -427,6 +428,144 @@
       & > .game-left > .game-board > .dice-themed > .dice-row {
         margin-top: var(--pt-feed-gap, 48px); /* the band emotes and chat bubbles hang in: 44px + 8 for a 30px emote */
       }
+      /* MOBILE-REGRESSION-1: the board's fixed parts here are the seat chips (46) + the roll area with the turn clock and the
+         quick picks (150) + paddings (≈ 26), not the 180px of the AI board, so the board keeps room for the tray minimum on top of them.
+         Without this the tray shrank to 20–60px on 667–740px phones: no 3D table, clipped 2.5D dice. */
+      /* MOBILE-REGRESSION-2 (follow-up): ONE action row. The roll button (left) and the quick picks (right) share a single row of
+         --pt-roll-h instead of stacking (button 48 + gap 6 + picks 46 + a reserved blank row before the first roll): the row never
+         changes height, nothing moves when picks appear or the turn changes, and the ≈ 58px the stack took go to the dice tray.
+         The turn clock and "N회 남음" sit inside the button's cell; "남은 시간" stays in the DOM for screen readers. Before a roll
+         the picks cell shows a one-line note instead of an empty hole. */
+      & > .game-left > .game-board > .roll-area:has(> .roll-button) {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(104px, 38%) minmax(0, 1fr);
+        grid-template-rows: var(--pt-roll-h, 54px);
+        column-gap: 6px;
+        align-items: stretch;
+        margin-bottom: 0;
+        & > .roll-button {
+          grid-area: 1 / 1;
+          min-width: 0;
+          min-height: 0;
+          height: 100%;
+          margin: 0;
+          padding: 3px 6px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 0;
+          font-size: 13px;
+          line-height: 1.15;
+          text-align: center;
+          word-break: keep-all;
+          overflow: hidden;
+          & > svg {
+            display: none;
+          }
+          & > span {
+            align-self: flex-start;
+            margin: 0;
+            padding: 0 0 0 9px;
+            border: 0;
+            font-size: 11px;
+            font-weight: 600;
+            opacity: 0.9;
+          }
+          &.waiting {
+            font-size: 12px;
+          }
+        }
+        & > .online-turn-line {
+          grid-area: 1 / 1;
+          align-self: end;
+          justify-self: end;
+          margin: 0;
+          padding: 0 7px 3px 0;
+          font-size: 10.5px;
+          line-height: 1;
+          font-weight: 700;
+          color: rgb(255 255 255 / 85%);
+          pointer-events: none;
+          z-index: 1;
+          & .turn-timer-label {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+          }
+        }
+        & > .quick-picks {
+          grid-area: 1 / 2;
+          box-sizing: border-box;
+          height: 100%;
+          margin: 0;
+          min-width: 0;
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          grid-template-rows: 1fr;
+          column-gap: 4px;
+          &.quick-picks-zero {
+            grid-template-rows: 12px minmax(0, 1fr);
+            row-gap: 2px;
+          }
+          &.quick-picks-empty {
+            place-items: center;
+            &::before {
+              content: "굴리면 추천 점수가 여기에 떠요";
+              grid-column: 1 / -1;
+              font-size: 11px;
+              color: rgb(255 255 255 / 45%);
+              text-align: center;
+              word-break: keep-all;
+            }
+          }
+          & .quick-picks-hint {
+            font-size: 10px;
+            line-height: 12px;
+            letter-spacing: -0.3px;
+          }
+          & .quick-pick {
+            height: 100%;
+            min-width: 0;
+            min-height: 0;
+            padding: 2px;
+            gap: 0;
+            justify-content: center;
+            & > span {
+              font-size: 10.5px;
+              line-height: 12px;
+              letter-spacing: -0.3px;
+              text-align: center;
+              word-break: keep-all;
+              overflow-wrap: anywhere;
+              max-height: 24px;
+              overflow: hidden;
+            }
+            & > strong {
+              font-size: 17px;
+              line-height: 20px;
+            }
+            &.zero {
+              flex-direction: column;
+              padding: 1px 2px;
+              & > strong {
+                font-size: 14px;
+                line-height: 16px;
+              }
+            }
+          }
+        }
+        &:has(> .roll-button.waiting) > .quick-picks-empty::before {
+          content: "";
+        }
+      }
+      & > .game-left > .game-board {
+        /* --pt-board-extra: height of anything else a thread puts in the board column (e.g. an in-board quick bar) */
+        min-height: calc(var(--pt-tray-min) + var(--pt-feed-gap, 48px) + var(--pt-board-fixed, 148px) + var(--pt-board-extra, 0px));
+      }
     }
 
     /* ---- 3. everything else follows the board ---- */
@@ -447,33 +586,11 @@
     & > .game-left > .game-board > .board-top {
       display: none;
     }
-    & > .game-left > .game-board > .roll-area > p:not(.first-turn-guide, .kbd-pick, .online-turn-line) {
+    & > .game-left > .game-board > .roll-area > p:not(.kbd-pick, .online-turn-line) {
       display: none;
     }
     & > .game-left > .game-board > .ai-action-status:not(:has(button)) {
       display: none;
-    }
-    /* The first-game guide (ONBOARDING, first game only) has its own band on top of the tray for the whole first
-       game, so it never covers the dice or the kept-dice slots and nothing moves when it comes and goes. */
-    & > .game-left > .game-board.first-game > :is(.physical-dice, .dice-row, .dice-themed),
-    & > .game-left > .game-board.first-game > .dice-themed > .dice-row {
-      margin-top: 36px;
-    }
-    & > .game-left > .game-board > .roll-area > .first-turn-guide {
-      position: absolute;
-      top: 8px;
-      left: 14px;
-      right: 14px;
-      z-index: 4;
-      max-width: none;
-      margin: 0;
-      padding: 0;
-      background: none;
-      color: rgb(255 255 255 / 78%);
-      font-size: 12px;
-      line-height: 1.3;
-      text-align: center;
-      pointer-events: none;
     }
   }
 
@@ -539,8 +656,37 @@
 @media (max-width: 760px) and (orientation: portrait) and (max-height: 700px) {
   :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid {
     --pt-tray-min: 96px;
-    --pt-tray-online: 80px;
-    --pt-feed-gap: 12px;
+    --pt-tray-online: 152px;
+    --pt-feed-gap: 4px;
+  }
+}
+
+/* Mid-height phones (360×740 … 412×915): the 48px band reserved for emotes and chat bubbles above the dice took more than a
+   third of the online tray (58px left at 360×740, no 3D table). Bubbles and emotes now overlap the top of the tray for their
+   short life and never take pointer events (the dice stay tappable), as on the short screens above. */
+@media (max-width: 760px) and (orientation: portrait) and (min-height: 701px) and (max-height: 900px) {
+  :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid {
+    --pt-tray-online: 96px;
+    --pt-feed-gap: 8px;
+  }
+}
+
+/* MOBILE-REGRESSION-1 (follow-up): online 1:1 on phones up to 800px tall — a 48px roll button, 46px quick picks and a one-line turn
+   clock (the roll area is 128px instead of 150px) give the dice tray 22px more: the 3D table keeps well over its 72px minimum and the
+   dice are bigger. Touch targets stay ≥ 44px. */
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 800px) {
+  :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid {
+    --pt-board-fixed: 146px;
+    --pt-roll-h: 48px;
+  }
+}
+
+/* MOBILE-REGRESSION-2: 320×568-class phones keep the 3D table's own minimum (72px) so the roll button stays on the first screen;
+   taller short phones (375×667) get the 94px tray the budget below now really delivers. */
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 600px) {
+  :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid {
+    --pt-tray-online: 74px;
+    --pt-board-fixed: 148px;
   }
 }
 
@@ -590,12 +736,3 @@
   }
 }
 
-/* 주사위 크게 layout: the guide sits in the roll area for every game type now; a fixed two-line box keeps the quick
-   picks below it from moving when its text changes between rolls. */
-@media (max-width: 760px) and (orientation: portrait) {
-  :root:root[data-portrait-layout="dice"] .app-shell.shell-game .game-board > .roll-area > .first-turn-guide {
-    box-sizing: border-box;
-    height: 56px;
-    overflow: hidden;
-  }
-}

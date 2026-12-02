@@ -2,7 +2,10 @@ import { useEffect, useRef } from "react";
 import { emoteFx } from "../emote-fx";
 import { fxBudget } from "../settings";
 import { socialItem } from "../social/catalog";
+import { DieArt } from "../emote-art/die-art";
+import { emoteArt } from "../emote-art/specs";
 import "../emote-fx.css";
+import "../emote-art/die-art.css";
 
 /**
  * One emote as shown in a chat bubble or a preview: its own motion at Lv.2+, particles at Lv.3. The
@@ -13,6 +16,7 @@ import "../emote-fx.css";
 export function EmoteGlyph({ id, text, level, effects = true, still = false }: { id: string; text: string; level: number; effects?: boolean; still?: boolean }) {
   const ref = useRef<HTMLSpanElement | null>(null);
   const fx = emoteFx(id);
+  const art = emoteArt(id);
   // The four free emotes cannot be upgraded: they always show their own motion (Lv.2 look).
   const free = socialItem(id)?.acquisition === "default";
   const lv = effects ? Math.max(free ? 2 : 1, Math.min(3, level)) : 1;
@@ -56,7 +60,16 @@ export function EmoteGlyph({ id, text, level, effects = true, still = false }: {
   }, [id, lv, fx, still]);
   return (
     <span ref={ref} className={"emote-glyph lv" + lv + (still ? " still" : "")} data-anim={lv >= 2 ? fx?.anim : undefined}>
-      {text}
+      {art ? <DieArt spec={art.spec} scene={art.scene} /> : text}
     </span>
   );
+}
+
+/**
+ * A static emote picture for buttons and lists (quick bar, pickers): the YachtDiceLab artwork when the emote has
+ * its own, otherwise the emoji. It never animates and starts no particles.
+ */
+export function EmoteFace({ id, text }: { id: string; text: string }) {
+  const art = emoteArt(id);
+  return art ? <DieArt spec={art.spec} scene={art.scene} /> : <>{text}</>;
 }

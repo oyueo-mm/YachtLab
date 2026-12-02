@@ -31,8 +31,9 @@ test("주사위 상세: 들어오면 한 번 굴러 소재 소리가 나고, 같
   // Two quick clicks are one replay (no stacked throws).
   await page.waitForTimeout(1500);
   const mid = await count(page, "throw");
-  await lv1.click();
-  await lv1.click();
+  // Both clicks inside one task: the app counts clicks closer than 300 ms once, and two separate Playwright clicks
+  // can land further apart than that on a loaded runner (seen in CI as two replays, 4 throws instead of 3).
+  await lv1.evaluate((el) => { (el as HTMLElement).click(); (el as HTMLElement).click(); });
   await page.waitForTimeout(1200);
   expect(await count(page, "throw")).toBe(mid + 1);
   await page.keyboard.press("Escape");

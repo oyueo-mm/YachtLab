@@ -129,7 +129,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  :root:root .app-shell.shell-game .game-grid .roll-area:has(.quick-picks-zero) > p:not(.first-turn-guide, .kbd-pick, .online-turn-line) {
+  :root:root .app-shell.shell-game .game-grid .roll-area:has(.quick-picks-zero) > p:not(.kbd-pick, .online-turn-line) {
     display: none;
   }
   /* The sheet's header shows the players, totals and whose turn it is; strips above the tray would
@@ -238,6 +238,12 @@
   :root:root .app-shell.shell-game .table-v4 .game-board {
     padding-bottom: 60px;
   }
+  /* MOBILE-REGRESSION-2: online 1:1 keeps its quick bar inside the board (quick-bar.css `.quick-slot`, a row of its own), so the 60px
+     that kept room for a bar over the tray's bottom edge was 50px of empty board under the turn clock (and pushed the page 100px
+     past a 360px-high screen). Only the multi table (3+ seats, its own dock) keeps it. */
+  :root:root .app-shell.shell-game .table-v4:not(.online-multi) .game-board {
+    padding-bottom: 10px;
+  }
   /* Online 1:1 seat bar: one slim row (avatar, name, turn, score); the sheet header repeats it. */
   :root:root .app-shell.shell-game .table-v4 .game-board > .seat-bar {
     flex: none;
@@ -254,10 +260,29 @@
   :root:root .app-shell.shell-game .table-v4 .roll-area .online-turn-line {
     margin-top: 2px;
   }
-  /* The two-line first-turn hint does not fit beside the seat bar, timer and dock; the roll button,
-     the sheet's highlighted buttons and the help icons say the same. */
-  :root:root .app-shell.shell-game .table-v4 .roll-area .first-turn-guide {
-    display: none;
+  /* MOBILE-REGRESSION-2: the turn clock sits on the roll button's right edge (same as portrait.css), not in a line under it. */
+  :root:root .app-shell.shell-game .table-v4:not(.online-multi) .game-board > .roll-area:has(> .roll-button) {
+    position: relative;
+    & > .online-turn-line {
+      position: absolute;
+      top: 0;
+      right: 12px;
+      height: var(--touch-min);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: rgb(255 255 255 / 80%);
+      pointer-events: none;
+      & .turn-timer-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+    }
   }
   /* Chat · emotes: a panel over the board column, never under the header or past the bottom. */
   :root:root .app-shell .table-v4 .board-dock .social-panel.dock-sheet {
@@ -275,12 +300,6 @@
   }
   :root:root .app-shell.shell-game .game-board > .roll-area p:empty {
     display: none;
-  }
-  /* First-turn hint under the roll button: one compact line (it goes away after the first score). */
-  :root:root .app-shell.shell-game .roll-area .first-turn-guide {
-    margin-top: 4px;
-    padding: 3px 8px;
-    font-size: 12px;
   }
   :root:root .app-shell .roll-button {
     min-height: var(--touch-min);

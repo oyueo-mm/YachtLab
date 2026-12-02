@@ -9,13 +9,13 @@
 ## 0. 브랜드 (OWNER 2026-12-01)
 
 - 공식 브랜드 **YachtDiceLab / 요트다이스랩**, 도메인 yachtdicelab.app 구매 완료(Cloudflare Registrar), 공식 이메일 yachtdicelab@gmail.com. 옛 이름(YachtLab·Online Yacht·요트랩·온라인 요트다이스)은 교체 대상이다. 근거 [D-700~D-703](./DECISIONS.md), 작업 [BRAND-2](./tasks/BRAND-2.json).
-- 화면·메타·매니페스트의 텍스트 명칭은 교체했다. **로고는 D-5B로 확정·적용**([D-704](./decisions/D-704.md), 선박 도상 제거). canonical·sitemap·og:url은 DOMAIN 이전 시점까지 현 주소 유지.
+- 화면·메타·매니페스트의 텍스트 명칭은 교체했다. **로고는 D-5B로 확정·적용**([D-704](./decisions/D-704.md), 선박 도상 제거). canonical·sitemap·og:url·JSON-LD·IndexNow는 공식 주소 `https://yachtdicelab.app/`로 전환([D-720](./decisions/D-720.md), 주소는 `site/site.config.json` 한 곳). 검색엔진 등록은 OWNER 조작([절차](../operations/SEO-DOMAIN-SETUP.md)).
 
 ## 0.5 동기화 요약 (2026-12-01 12:50 UTC, main `88b7a07`)
 
 - 트랙별 분류와 다음 작업은 [MASTER-ROADMAP §0.5](./MASTER-ROADMAP.md)가 원본이다. 12-01 병합: #331~#350. 열린 PR(검증·병합 대기): #351(퍼즐 지표·관리자 통계, 병합 뒤 수동 Worker 배포), #348(로그인 가능 여부 조회 재시도), #346(수익화 모의 주문 만료·취소), #344·#336·#328·#318·#313·#301.
 - 오늘의 퍼즐 실지급 확인은 OWNER의 다음 정상 도전으로 미룸(운영 데이터 초기화 없음, [§0.6](./MASTER-ROADMAP.md)).
-- 외부 회신 대기: 게임물관리위원회 질의(LEGAL-2). 도메인 설정은 OWNER 완료(DOMAIN-2는 #348 병합만 남음). OWNER 조작 대기: #351 수동 Worker 승인 1회, 원장 대조 1회, 실기기 점검.
+- 외부 회신 대기: 게임물관리위원회 질의(LEGAL-2). 도메인 전환 완료(DOMAIN-2, 후속 정리만 남음). OWNER 조작 대기: #351 수동 Worker 승인 1회, 원장 대조 1회, 실기기 점검.
 
 ## 1. 운영 중인 제품
 
@@ -69,6 +69,6 @@ OWNER 계획 "NEXT-1 — 제품 개선·게스트 경제·신규 기능 활성�
 | 아이템 등급 재조정 | **OWNER 승인됨(2026-11-28 21:14 UTC, A안 32종).** 가격·강화 비용 조정은 파생 변경으로 위임, 소유권·강화 단계 유지, 추가 차감·환급 없음, 뽑기 확률·비용 유지. ITEM 트랙 진행 | D-220 |
 | 오프라인·게스트 재화 발행(새 발행 구조) | 연구·설계·격리 검증은 자율. 운영 적용은 "재화 발행 구조의 근본 변경"이면 검증 결과와 함께 OWNER 결정 요청 | D-220 |
 | 관리자 기능 | 실제 Google 재인증 검증, 단일 운영자 설정 | D-112 |
-| 도메인 이전(DOMAIN-2) | **공식 도메인 `yachtdicelab.app` 구매 완료(OWNER, 2026-12-01)**, 브랜드 YachtDiceLab. 코드 PR #324 병합(보안 재검증 통과). 사이트 Worker·게임 Worker(/api/move·로그인 ret·ADMIN_HOST) 운영 반영 완료. **남은 OWNER 조작: 사용자 도메인 연결**. 운영 주소는 아직 GitHub Pages·workers.dev. OWNER 조작(DNSSEC 완료 확인 대기·사용자 도메인 연결·Google 콜백 URI·수동 Worker 배포 승인 1회)은 [DOMAIN-2 §8](../operations/DOMAIN-2-MIGRATION.md) | D-690~D-699 |
+| 도메인 이전(DOMAIN-2) | **공식 도메인 `yachtdicelab.app` 전환 완료(2026-12-01 20:15Z, #379)**. 옛 주소(github.io)는 이동 빌드로 새 주소로 보내고 손님 키·전적·설정·저장한 기보를 암호화해 옮기며 옛 저장소는 지우지 않는다. 실서비스 점검 통과(새 브라우저 이동·데이터 일치). 보관함 점유 수정(#364)·로그인 상태 조회 수정(#348) 배포. 롤백: `site/site.config.json`의 `moveLegacy`를 false로 하고 Pages 재배포. 남은 것: APP_URL·공개 점검 URL 정리(다음 수동 Worker 배포), 출시 전 종합 보안 감사. 데이터 인벤토리는 [DOMAIN-2 §13](../operations/DOMAIN-2-MIGRATION.md) | D-690~D-699, D-715~D-716 |
 | 개인정보 처리방침·보존 기간 | OWNER 승인 | D-113 · #126 |
 | 미확정 법률 검토 항목: 접속 로그 3개월 보존 | 적용 여부 미확인(통신비밀보호법 제15조의2·시행령 제41조). 확인은 제품 개발과 별도로 진행하고, 확인 전에는 장기 IP 수집 기능을 만들지 않는다. NEXT-1 작업을 막지 않는다 | D-234 |

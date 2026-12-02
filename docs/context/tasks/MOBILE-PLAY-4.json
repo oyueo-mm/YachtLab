@@ -1,0 +1,64 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "MOBILE-PLAY-4",
+  "goal": "NEXT-UX §3·§6: 모바일 경기 화면 굴림 공간·주사위 확대 + 일반 경기 FirstTurnGuide 제거(레이아웃 이동 방지)",
+  "cycle": "NEXT-UX",
+  "track": "MOBILE",
+  "status": "done",
+  "thread": "Enlarge mobile dice play area",
+  "branch": "claude/project-thread-xrug2q",
+  "prs": [
+    368
+  ],
+  "head": null,
+  "last_success_step": "PR #368 병합",
+  "tests": [
+    {
+      "name": "portrait-sheet·onboarding·dice-bounds·online-stability·multi-online (mobile+desktop)",
+      "result": "pass",
+      "note": "에뮬레이션; 실기기 미측정"
+    },
+    {
+      "name": "실기기(iOS Safari·Android Chrome)",
+      "result": "not_run",
+      "note": "클라우드 환경에 실기기 없음"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [],
+  "decisions": [
+    {
+      "what": "FirstTurnGuide와 first-game 클래스·CSS 삭제, 온라인 '점수 칸을 선택하세요' 줄 삭제",
+      "why": "안내가 나타났다 사라지며 보드 높이·타이머가 움직임. 독립 튜토리얼은 유지",
+      "ref": "MOBILE-PLAY-4"
+    },
+    {
+      "what": "폰(≤520px) 3D 트레이 최소 깊이 4.3→3.9 주사위 변, 보드 패딩 축소, 트레이 상한 340→420px",
+      "why": "트레이가 높이 제약이라 주사위 크기가 높이에 비례",
+      "ref": "MOBILE-PLAY-4"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "NEXT-4 TRACK A (OWNER 지시문 2026-11-30 05:41Z, D-149·D-220 위임)",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "실기기 확인은 DEVICE-CHECK-1"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-01T15:10:57Z",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "risk": "low",
+    "rationale": "일반 UI 개발·검증(AGENTS §7 기본). 세션 모델 전환은 /model로 확인했으나 get_session 미확인",
+    "verified": "unverifiable",
+    "escalations": []
+  }
+}

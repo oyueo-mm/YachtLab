@@ -38,12 +38,15 @@ export type Scene = {
   lv2Hits?: boolean;
   /** True while a Lv.3 reaction is still animating (the layer then draws at full rate). */
   busy(): boolean;
+  /** The scene's "the whole bed is stirred" state is shown by a CSS layer (compositor), not by the canvas: the layer sets this. */
+  onStir?: () => void;
 };
 type Thing = { x: number; y: number; t0: number; life: number; s: number; k: string; seed: number; data?: number[][] };
 
 /* ------------------------------------------------------------------ helpers ------------------------------------------------------------------ */
 
 import { glowSprite } from "../dice3d/fx-canvas";
+import { volcanoBake } from "./volcano-bake";
 export { glowSprite };
 function soft(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, alpha: number, rx = r) {
   if (alpha <= 0.003 || r <= 0) return;
@@ -147,6 +150,16 @@ function jagged(r: () => number, x: number, y: number, a: number, len: number, s
     pts.push(px, py);
   }
   return pts;
+}
+/** Stroke several polylines in one call (one path, one stroke) — a stroke per line costs a raster pass each. */
+function strokeAll(g: CanvasRenderingContext2D, lines: number[][], upto = 1) {
+  g.beginPath();
+  for (const pts of lines) {
+    const n = Math.max(2, Math.floor((pts.length / 2) * upto));
+    g.moveTo(pts[0], pts[1]);
+    for (let i = 1; i < n; i++) g.lineTo(pts[i * 2], pts[i * 2 + 1]);
+  }
+  g.stroke();
 }
 function strokePts(g: CanvasRenderingContext2D, pts: number[], upto = 1) {
   const n = Math.max(2, Math.floor((pts.length / 2) * upto));
@@ -1320,63 +1333,74 @@ class Volcano extends Base {
   private ash: number[][] = [];
   private stir = 0;
   private flowIn = 0.6;
-  /** the baked crack tile (same bitmap as the CSS floor) and an offscreen layer that is masked by it */
-  private tile: HTMLImageElement | null = null;
+  /** An offscreen layer (low resolution) where a heat is drawn, masked by the baked cracks, then blitted. */
   private lit: HTMLCanvasElement | null = null;
   private litG: CanvasRenderingContext2D | null = null;
-  private tileWait = 0;
-  private loadTile() {
-    if (this.tile || typeof document === "undefined" || this.tileWait-- > 0) return;
-    this.tileWait = 90; // the grain is baked in idle time after start-up: look again in a moment
-    const m = /url\(["']?([^"')]+)["']?\)/.exec(getComputedStyle(document.documentElement).getPropertyValue("--grain-lava-crack"));
-    if (!m) return;
-    const img = new Image();
-    img.onload = () => (this.tile = img);
-    img.src = m[1];
-  }
-  private heatLayer(): CanvasRenderingContext2D | null {
-    if (!this.tile) return null;
+  private litK = 0.5;
+  /** The baked crack mask (volcano-bake.ts: same bitmap as the CSS floor, stretched with `cover` over the tray). */
+  private heatLayer(): { g: CanvasRenderingContext2D; mask: HTMLCanvasElement; s: number; ox: number; oy: number } | null {
+    const bake = volcanoBake();
+    if (!bake) return null;
     if (!this.lit) {
       this.lit = document.createElement("canvas");
       this.litG = this.lit.getContext("2d");
     }
-    // half resolution: the glow is soft anyway and the mask pass is the costly part on a phone
-    const lw = Math.max(1, Math.round(this.w / 2)), lh = Math.max(1, Math.round(this.h / 2));
-    if (this.lit.width !== lw || this.lit.height !== lh) (this.lit.width = lw), (this.lit.height = lh);
-    this.litG!.setTransform(0.5, 0, 0, 0.5, 0, 0);
-    return this.litG;
+    // low resolution: the glow is soft anyway and the mask pass is the costly part on a phone
+    const k = this.quality.glow ? 0.5 : 0.34;
+    const lw = Math.max(1, Math.round(this.w * k)), lh = Math.max(1, Math.round(this.h * k));
+    if (this.lit.width !== lw || this.lit.height !== lh) {
+      this.lit.width = lw;
+      this.lit.height = lh;
+    }
+    this.litK = k;
+    this.litG!.setTransform(k, 0, 0, k, 0, 0);
+    const s = Math.max(this.w, this.h) / bake.size; // CSS `background-size: cover` on a square bitmap, centred
+    return { g: this.litG!, mask: bake.mask, s, ox: (this.w - bake.size * s) / 2, oy: (this.h - bake.size * s) / 2 };
   }
   private ember(x: number, y: number, s: number, n: number) {
-    for (let i = 0; i < Math.round(n * this.budget); i++) {
+    for (let i = 0; i < Math.round(n * this.budget * this.quality.particles); i++) {
       const a = this.r() * 6.28, v = 30 + 70 * s * this.r();
       this.sparks.push([x, y, Math.cos(a) * v, -50 - 90 * s * this.r(), 0, 0.5 + 0.4 * this.r()]);
     }
   }
   private puff(x: number, y: number, n: number) {
-    for (let i = 0; i < Math.round(n * this.budget); i++) this.ash.push([x + (this.r() - 0.5) * 20, y, (this.r() - 0.5) * 14, -14 - 16 * this.r(), 0, 1.6 + this.r(), 1 + this.r() * 1.6]);
+    for (let i = 0; i < Math.round(n * this.budget * this.quality.particles); i++) this.ash.push([x + (this.r() - 0.5) * 20, y, (this.r() - 0.5) * 14, -14 - 16 * this.r(), 0, 1.6 + this.r(), 1 + this.r() * 1.6]);
     if (this.ash.length > 60) this.ash.splice(0, this.ash.length - 60);
   }
   roll() {
     // a throw stirs the whole bed: every crack warms up
     this.stir = 1;
+    this.onStir?.();
   }
+  onStir?: () => void;
   ambient(g: CanvasRenderingContext2D, t: number, dt: number) {
     const { w, h } = this;
     g.save();
     g.globalCompositeOperation = "lighter";
     g.lineJoin = "round";
     this.stir = Math.max(0, this.stir - dt * 0.8);
-    soft(g, w / 2, h * 1.05, h * 0.5, "#ff6a1a", 0.08 + 0.04 * Math.sin(t * 0.6) + 0.08 * this.stir, w * 0.6);
+    // (the heat under the bed and the "whole bed stirred" glow are CSS layers: a full-width blend per frame was the
+    // single costliest op of this scene — see .bd-volcano in items-content.css)
     // rising embers and ash from the bottom edge
     if (this.r() < (0.06 + 0.1 * this.stir) * this.budget) this.sparks.push([this.r() * w, h + 2, (this.r() - 0.5) * 20, -30 - 20 * this.r(), 0, 2]);
     if (this.r() < 0.03 * this.budget) this.puff(this.r() * w, h + 4, 1);
     this.sparks = this.sparks.filter((p) => (p[4] += dt) < p[5]);
+    // embers: tiny, so three alpha bands each drawn as ONE path (was one soft sprite blit per ember)
+    const bands: (Path2D | null)[] = [null, null, null];
     for (const p of this.sparks) {
       p[3] += (p[5] < 1 ? 220 : -4) * dt;
       p[0] += p[2] * dt;
       p[1] += p[3] * dt;
-      soft(g, p[0], p[1], 3, "#ffb067", 0.9 * (1 - p[4] / p[5]));
+      const b = Math.min(2, Math.floor(((p[4] / p[5]) * 3)));
+      const path = (bands[b] ??= new Path2D());
+      path.rect(p[0] - 1.6, p[1] - 1.6, 3.2, 3.2);
     }
+    g.fillStyle = "#ffb067";
+    bands.forEach((path, b) => {
+      if (!path) return;
+      g.globalAlpha = [0.9, 0.55, 0.22][b];
+      g.fill(path);
+    });
     // lava on the move: now and then a hot bead is born at the top and runs down through the cracks (idle flow)
     this.flowIn -= dt;
     if (this.flowIn <= 0) {
@@ -1385,50 +1409,50 @@ class Volcano extends Base {
       this.things[this.things.length - 1].data = [[0, 24 + 30 * this.r()]]; // drift speed down the board
     }
     // dynamic heat (Lv.2 and Lv.3): the cracks near a hit (and every crack after a throw) light up through the baked
-    // crack tile; without the tile (not baked yet) it is a plain glow
-    this.loadTile();
-    const lg = this.heatLayer();
-    let lit = false;
-    if (lg) {
-      lg.globalCompositeOperation = "source-over";
-      lg.clearRect(0, 0, w, h);
-      lg.globalCompositeOperation = "lighter";
-      if (this.stir > 0.02) {
-        lg.globalAlpha = 0.35 * this.stir;
-        lg.fillStyle = "#ff8a3c";
-        lg.fillRect(0, 0, w, h);
-        lit = true;
-      }
-    }
+    // crack tile; without the tile (not baked yet) it is a plain glow. Only the part of the layer a heat covers is
+    // cleared, masked and blitted (it used to be the whole tray, three passes, every frame of a throw).
+    const hl = this.things.some((d) => d.k === "heat" && !d.data) ? this.heatLayer() : null;
     this.each((d, age, k) => {
       if (d.k !== "heat") return;
       const f = 1 - k;
       if (d.data) d.y += d.data[0][1] * dt;
       const r = (22 + 30 * d.s) * (0.7 + 0.3 * f);
       soft(g, d.x, d.y, r, k < 0.15 ? "#ffe2a8" : "#ff6a1a", (d.data ? 0.5 * Math.sin(Math.PI * k) : 0.3 * f) * d.s);
-      if (lg && !d.data) { // idle beads only glow on the main canvas: the crack mask is for reactions
+      if (hl && !d.data) { // idle beads only glow on the main canvas: the crack mask is for reactions
+        const lg = hl.g;
+        const R = r * 2.2;
+        const x0 = Math.max(0, d.x - R), y0 = Math.max(0, d.y - R), x1 = Math.min(w, d.x + R), y1 = Math.min(h, d.y + R);
+        if (x1 <= x0 || y1 <= y0) return;
+        lg.globalCompositeOperation = "source-over";
+        lg.clearRect(x0, y0, x1 - x0, y1 - y0);
+        lg.globalCompositeOperation = "lighter";
         lg.globalAlpha = Math.min(0.8, f * d.s);
-        lg.drawImage(glowSprite(k < 0.2 ? "#ffe9c0" : k < 0.55 ? "#ffa04a" : "#ff6a1a"), d.x - r * 2.2, d.y - r * 2.2, r * 4.4, r * 4.4);
-        lit = true;
+        lg.drawImage(glowSprite(k < 0.2 ? "#ffe9c0" : k < 0.55 ? "#ffa04a" : "#ff6a1a"), d.x - R, d.y - R, R * 2, R * 2);
+        lg.globalCompositeOperation = "destination-in";
+        lg.globalAlpha = 1;
+        lg.drawImage(hl.mask, (x0 - hl.ox) / hl.s, (y0 - hl.oy) / hl.s, (x1 - x0) / hl.s, (y1 - y0) / hl.s, x0, y0, x1 - x0, y1 - y0);
+        g.globalAlpha = 1;
+        const k2 = this.litK;
+        g.drawImage(this.lit!, x0 * k2, y0 * k2, (x1 - x0) * k2, (y1 - y0) * k2, x0, y0, x1 - x0, y1 - y0);
       }
     });
-    if (lg && lit) {
-      lg.globalCompositeOperation = "destination-in";
-      lg.globalAlpha = 1;
-      lg.fillStyle = lg.createPattern(this.tile!, "repeat")!;
-      lg.fillRect(0, 0, w, h);
-      g.globalAlpha = 1;
-      g.drawImage(this.lit!, 0, 0, w, h);
-    }
     g.globalCompositeOperation = "source-over";
     this.ash = this.ash.filter((p) => (p[4] += dt) < p[5]);
-    g.fillStyle = "#8a7d74";
+    // ash flakes: three alpha bands, one path each
+    const ashBands: (Path2D | null)[] = [null, null, null];
     for (const p of this.ash) {
       p[0] += (p[2] + Math.sin(t * 2 + p[6] * 5) * 6) * dt;
       p[1] += p[3] * dt;
-      g.globalAlpha = 0.45 * Math.sin(Math.PI * (p[4] / p[5]));
-      g.fillRect(p[0], p[1], p[6], p[6]);
+      const fade = Math.sin(Math.PI * (p[4] / p[5]));
+      const b = fade > 0.66 ? 0 : fade > 0.33 ? 1 : 2;
+      (ashBands[b] ??= new Path2D()).rect(p[0], p[1], p[6], p[6]);
     }
+    g.fillStyle = "#8a7d74";
+    ashBands.forEach((path, b) => {
+      if (!path) return;
+      g.globalAlpha = [0.4, 0.25, 0.1][b];
+      g.fill(path);
+    });
     g.globalCompositeOperation = "lighter";
     // Lv.3: crack networks — light spreads out from the hit along the cracks, flashes white-hot, then cools to dark rock
     this.each((d, age, k) => {
@@ -1436,17 +1460,17 @@ class Volcano extends Base {
       const heat = Math.max(0, 1 - k * 1.25);
       const color = heat > 0.75 ? "#ffe2a8" : heat > 0.4 ? "#ffb067" : heat > 0 ? "#ff6a1a" : "#3a1d14";
       const reveal = Math.min(1, age / (d.k === "erupt" ? 0.5 : 0.3));
-      if (heat > 0 && this.quality.glow) {
+      if (heat > 0.35 && this.quality.glow) {
         g.strokeStyle = "#ff6a1a";
         g.lineWidth = 5 * heat + 1;
         g.globalAlpha = 0.25 * heat;
-        for (const pts of d.data!) strokePts(g, pts, reveal);
+        strokeAll(g, d.data!, reveal);
       }
       g.globalCompositeOperation = heat > 0 ? "lighter" : "source-over";
       g.strokeStyle = color;
       g.lineWidth = 1.2 + heat * 1.6;
       g.globalAlpha = heat > 0 ? 0.9 : 0.5 * (1 - k) * 4;
-      for (const pts of d.data!) strokePts(g, pts, reveal);
+      strokeAll(g, d.data!, reveal);
       g.globalCompositeOperation = "lighter";
       // the spreading front: a bright bead at the tip of each crack while it opens
       if (reveal < 1) for (const pts of d.data!) {
@@ -1460,7 +1484,12 @@ class Volcano extends Base {
   }
   protected react(x: number, y: number, s: number, kind: HitKind = "impact") {
     // Lv.2: the dice stir the lava — the cracks near the hit light up, a glow, embers, a little ash (no cracks)
-    if (kind === "land" || s > 0.35) this.add("heat", x, y, 0.9 + 0.4 * s, Math.min(1, s));
+    if (kind === "land" || s > 0.35) {
+      // at most 6 live reaction heats (each is a blit + a mask pass); the oldest gives way
+      const live = this.things.filter((t) => t.k === "heat" && !t.data);
+      if (live.length >= 6) this.things.splice(this.things.indexOf(live[0]), 1);
+      this.add("heat", x, y, 0.9 + 0.4 * s, Math.min(1, s));
+    }
     this.ember(x, y, s, this.level >= 3 ? 4 + 8 * s : 2 + 4 * s);
     if (s > 0.5) this.puff(x, y, 2);
     if (this.level < 3) return;
@@ -1478,7 +1507,7 @@ class Volcano extends Base {
     const n = 6 + Math.round(3 * s);
     this.add("erupt", x, y, 3, s, Array.from({ length: n }, (_, i) => jagged(r, x, y, (i / n) * 6.28 + r() * 0.4, 30 + 50 * s, 8, 0.8)));
     this.add("heat", x, y, 1.6, 1);
-    for (let i = 0; i < Math.round((14 + 10 * s) * this.budget); i++) this.sparks.push([x + (this.r() - 0.5) * 10, y, (this.r() - 0.5) * 60, -(140 + 160 * this.r()) * up, 0, 0.7 + 0.5 * this.r()]);
+    for (let i = 0; i < Math.round((14 + 10 * s) * this.budget * this.quality.particles); i++) this.sparks.push([x + (this.r() - 0.5) * 10, y, (this.r() - 0.5) * 60, -(140 + 160 * this.r()) * up, 0, 0.7 + 0.5 * this.r()]);
     this.puff(x, y, 6);
   }
   /** A flow along a path of points: heat beads following one after another. */
@@ -1508,6 +1537,7 @@ class Volcano extends Base {
       // the eruption: a big vent in the centre, cracks running to every vein
       this.erupt(w * 0.5, h * 0.55, 1.3);
       this.stir = 1;
+      this.onStir?.();
     } else {
       // win: several vents one after another, then ash falls across the board
       [[0.22, 0.45], [0.78, 0.4], [0.5, 0.62]].forEach(([fx, fy], i) => setTimeout(() => this.erupt(w * fx, h * fy, 1.1), i * 260));
@@ -1515,6 +1545,7 @@ class Volcano extends Base {
         for (let i = 0; i < Math.round(30 * this.budget); i++) this.ash.push([this.r() * w, -4 - this.r() * 20, (this.r() - 0.5) * 10, 14 + 12 * this.r(), 0, 2.4 + this.r(), 1 + this.r() * 2]);
       }, 700);
       this.stir = 1;
+      this.onStir?.();
     }
   }
   busy() {

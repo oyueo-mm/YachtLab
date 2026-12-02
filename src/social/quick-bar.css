@@ -1,0 +1,147 @@
+/*
+ * SOCIAL-UX-3: unified quick bar + "더보기" popup. Own selectors only (the old .dock-* rules no longer apply);
+ * the bar is its own row under the board (`.quick-row`, never over the roll button, quick score picks or dice) and
+ * the popup opens upward over the board without moving it.
+ */
+.quick-dock { position: relative; container-type: inline-size; container-name: quick; width: 100%; }
+.quick-bar { display: grid; gap: 4px; grid-template-columns: repeat(6, minmax(0, 1fr)) 52px; grid-auto-rows: 38px; }
+.quick-cell, .quick-more {
+  min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0 4px;
+  border: 1px solid rgb(255 255 255 / 16%); border-radius: 12px; background: rgb(32 32 34 / 88%); color: #f2f2f2;
+  font: inherit; font-size: 13px; font-weight: 600; line-height: 1.15; cursor: pointer; touch-action: manipulation;
+  backdrop-filter: blur(4px);
+}
+.quick-cell:hover:enabled, .quick-more:hover:enabled { background: rgb(60 60 64 / 92%); }
+.quick-cell:active:enabled, .quick-more:active:enabled { transform: scale(0.97); }
+.quick-cell:disabled, .quick-more:disabled { opacity: 0.5; cursor: default; }
+.quick-cell:focus-visible, .quick-more:focus-visible { outline: 2px solid #ffb45c; outline-offset: 1px; }
+.quick-glyph { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 26px; font-size: 22px; line-height: 1; }
+.quick-glyph > * { max-width: 100%; max-height: 100%; }
+/* QUICK-BAR-UX-2: a line is drawn on one line when it fits, otherwise on two lines broken only at spaces; SocialDock sets the one font
+   size of the row (11–13px) from the cell's measured width, so nothing breaks inside a word and no "!" lands alone on a line. */
+.quick-text { display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 100%; text-align: center; line-height: 1.15; }
+.quick-line { display: block; max-width: 100%; white-space: nowrap; }
+/* an abbreviation (a short form, or cut with …): dotted underline, like <abbr>; the full text is the button's name and tooltip */
+.quick-text[data-short] .quick-line { text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.quick-cell { padding: 0 2px; }
+.quick-more { position: relative; flex-direction: column; gap: 1px; font-size: 11px; }
+/* the count sits INSIDE the cell's top-right corner (it used to hang over the border and the board's edge) */
+.quick-more-count { position: absolute; top: 2px; right: 2px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; background: #d93a3a; color: #fff; font-size: 10px; font-weight: 700; line-height: 14px; text-align: center; box-sizing: border-box; }
+.quick-state { position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); width: max-content; max-width: 100%; margin: 0 auto; padding: 3px 10px; border-radius: 8px; background: rgb(20 20 20 / 92%); color: #d8d8d8; font-size: 12px; text-align: center; pointer-events: none; }
+.quick-state.error { color: #ff9c9c; }
+.quick-popup { position: fixed; z-index: 60; left: 8px; right: 8px; bottom: 90px; /* the exact place comes from the bar's rectangle (SocialDock) */ max-height: min(46dvh, 300px); overflow-y: auto; overscroll-behavior: contain; padding: 8px; border: 1px solid rgb(255 255 255 / 16%); border-radius: 14px; background: rgb(28 28 30 / 97%); color: #f2f2f2; box-shadow: 0 10px 30px rgb(0 0 0 / 45%); }
+.quick-popup-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 13px; }
+.quick-popup-head .icon-button { color: #eee; }
+.quick-popup-grid { display: grid; gap: 4px; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 40px; }
+.quick-popup-empty { margin: 4px 0 8px; font-size: 13px; color: #c8c8c8; }
+.quick-popup-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 8px; font-size: 12px; color: #c8c8c8; }
+.quick-popup-foot .text-button { color: #ddd; }
+.quick-popup .chat-history { margin: 6px 0 0; padding-left: 18px; max-height: 120px; overflow: auto; font-size: 12px; }
+.quick-popup .social-hide { display: inline-flex; align-items: center; gap: 6px; color: inherit; }
+
+/* wide board (PC, tablet, landscape): one row, six slots + 더보기 */
+@container quick (min-width: 480px) {
+  .quick-bar { grid-template-columns: repeat(6, minmax(0, 1fr)) 64px; grid-auto-rows: 42px; }
+  .quick-bar .quick-more { flex-direction: row; gap: 4px; font-size: 12px; }
+  .quick-popup-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+/* Where the bar lives: its own row under the board (never over the roll button, quick score picks or dice). */
+.quick-row { position: relative; z-index: 9; width: 100%; max-width: 620px; margin: 8px auto 0; padding: 0; border: 0; background: transparent; }
+.quick-row > .quick-dock { pointer-events: auto; }
+/* While the popup is open it sits above the match-start intro card (z 12) */
+.quick-row:has(.quick-popup) { z-index: 14; }
+
+/* Narrow phones (< 375px) and landscape phones (data-compact, COMPACT_QUERY in quick.ts): one row of 4 slots + 더보기, so
+   cells stay at least 44px wide. The other two slots move to the popup (never lost). */
+.quick-dock[data-compact] .quick-bar { grid-template-columns: repeat(4, minmax(0, 1fr)) 52px; grid-auto-rows: 38px; }
+
+/* Inventory: the one mixed order (first six = in-match bar) */
+.inv-order li.in-bar { outline: 2px solid var(--orange, #f08a24); outline-offset: -2px; border-radius: 10px; }
+.inv-order li.in-rest { opacity: 0.85; }
+.inv-order-legend { display: flex; gap: 12px; margin: 4px 0 0; font-size: 12px; color: var(--muted, #666); }
+.inv-order-legend .legend-bar::before, .inv-order-legend .legend-rest::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 4px; border-radius: 3px; vertical-align: -1px; }
+.inv-order-legend .legend-bar::before { border: 2px solid var(--orange, #f08a24); }
+.inv-order-legend .legend-rest::before { border: 1px solid #aaa; }
+.inv-order-hint { display: block; margin: 2px 0; color: var(--muted, #666); }
+
+/* Reactions drawn over the board never take taps from dice, roll button or score buttons. */
+.anchored-feed, .anchored-feed * { pointer-events: none; }
+
+/* Preview page stage: room for the popup that opens upward */
+.cosm-lab .stage[data-testid="dock-stage"] { min-height: 380px; align-content: end; overflow: visible; }
+.cosm-lab .stage[data-testid="dock-stage"] .table-feed { position: absolute; top: 14px; left: 14px; right: 14px; width: auto; }
+
+/* ---- Phone portrait, 1:1 online ("점수판 함께"): the bar lives INSIDE the board, between the dice and the roll button ----
+   The board's fixed parts here (seat chips, roll button, turn clock, quick picks) already filled a 667px phone down to the
+   bottom edge, so a bar added as another row pushed the quick picks (and on 568px phones the bar itself) off the first screen.
+   The bar takes 38px; the board gives part of it back by trimming its own paddings and gaps, and the rest goes through
+   --pt-board-extra (portrait.css) into the board's minimum height, so the dice tray keeps the height #376/#382 secured (their
+   online-tray-phone spec is the guard). Nothing in the score sheet's cells changes. SocialDock.useQuickSlot follows this slot's display, so the bar moves out again (to the row
+   under the board) on every other layout. */
+.quick-slot { display: none; }
+/* while the popup is open the slot sits above the match-start intro card (z 12), like the row under the board does */
+.quick-slot:has(.quick-popup) { --quick-slot-z: 14; }
+@media (max-width: 760px) and (orientation: portrait) {
+  :root:root:root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid.game-grid.online-game:not(.online-multi) {
+    --pt-feed-gap: 2px;
+    /* the board's own height budget (portrait.css, #376/#382) gets the bar's 38px back minus what is trimmed below (padding 6+10→4+6,
+       seat chips 4→2, tray 6→3), so the dice tray keeps the height those PRs secured and the board still ends inside the screen */
+    --quick-cell-h: 44px;
+    --pt-board-extra: 11px;
+    & > .game-left > .game-board { padding: 4px 10px 6px; }
+    & > .game-left > .game-board > .quick-slot { display: block; flex: none; align-self: stretch; width: 100%; margin: 2px 0 0; position: relative; z-index: var(--quick-slot-z, 6); }
+    & > .game-left > .game-board > :is(.physical-dice, .dice-row, .dice-themed), & > .game-left > .game-board > .dice-themed > .dice-row { margin-bottom: 3px; }
+    & > .game-left > .game-board > .quick-slot .quick-in-board { margin: 0; }
+    & > .game-left > .game-board > .score-summary { margin-bottom: 2px; }
+    & > .game-left > .game-board > .roll-area { margin-bottom: 0; }
+  }
+}
+.quick-in-board .quick-bar { grid-auto-rows: var(--quick-cell-h, 36px); }
+.quick-in-board .quick-dock .quick-bar { grid-auto-rows: var(--quick-cell-h, 36px); }
+
+/* SOCIAL-UX-3 follow-up: the cells are 44px high (touch size) where the board can afford it. The extra height goes through
+   --pt-board-extra, so the dice tray keeps the height it had with the 36px cells (76px at 375×667, #382's online-tray-phone spec is the
+   guard). 601–700px phones (iPhone SE/8 class, 667): the tray gives 2px back (74px, minimum 72) so the board still ends on the screen;
+   ≤600px (568, 320×568): 40px cells and the tray gives the 4px (72px = the 3D table's minimum), the roll button stays inside the screen. */
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 700px) {
+  :root:root:root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid.game-grid.online-game:not(.online-multi) {
+    --pt-board-extra: 9px;
+  }
+}
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 600px) {
+  :root:root:root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid.game-grid.online-game:not(.online-multi) {
+    --quick-cell-h: 40px;
+    --pt-board-extra: 3px;
+  }
+}
+
+/* 568px-high phones (iPhone SE class): the sheet gives back 6px more (its title row and the name header row) so the roll button
+   still ends inside the first screen with the bar above it. Score cells and their tap size are unchanged. */
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 600px) {
+  :root:root:root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid.game-grid.online-game:not(.online-multi) > .scoreboard {
+    --split-row: 28px;
+    & .score-title { height: 18px; }
+    & :is(thead th, .score-half-head td) { height: 36px; }
+  }
+}
+/* Six cells on a phone (a bar 330px wide or more, QUICK_NARROW_MAX): the cells are ≈ 46px wide, so 더보기 is a 44px column (still a touch
+   target), the gaps are 2px and the cells' side paddings 1px, which gives the line ≈ 43px (375px phone) to 53px (412px) of text width.
+   The 4-cell bar (narrow or short phones, landscape) keeps a 46px 더보기 column and wider cells. (QUICK-BAR-UX-2) */
+@container quick (max-width: 479px) {
+  .quick-in-board .quick-dock:not([data-compact]) .quick-bar { gap: 2px; grid-template-columns: repeat(6, minmax(0, 1fr)) 44px; }
+  .quick-in-board .quick-dock:not([data-compact]) .quick-cell { padding: 0 1px; }
+  .quick-in-board .quick-dock[data-compact] .quick-bar { gap: 3px; grid-template-columns: repeat(4, minmax(0, 1fr)) 46px; }
+}
+
+/* Landscape phones (≤ 560px high): the board fills the screen's height, so a row under it would sit below the fold. The bar goes
+   inside the board too (between the dice and the roll button); the dice tray is the flexible part and gives the 41px. */
+@media (orientation: landscape) and (max-height: 560px) {
+  :root:root .app-shell.shell-game .game-grid.online-game:not(.online-multi) > .game-left > .game-board > .quick-slot {
+    display: block; flex: none; align-self: stretch; width: 100%; margin: 3px 0 2px; position: relative; z-index: var(--quick-slot-z, 6);
+  }
+}
+
+/* Test environment (?lab=1#cosmetics-lab): every live line and emote in the real bar at the width a match gives it */
+.quick-audit { display: grid; gap: 6px; margin-top: 8px; }
+.quick-audit-dock { width: var(--audit-w, 337px); max-width: 100%; padding: 6px 0; border-radius: 12px; background: #16171b; }

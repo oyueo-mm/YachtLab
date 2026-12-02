@@ -2,7 +2,7 @@ import { returningVisitorState } from "./visitor";
 import { expect, test, devices, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { startLocalWorker, type LocalWorker } from "../helpers/wrangler";
 import { fakeLogin, startFakeIdp, type FakeIdp } from "../helpers/fake-idp";
-import { nick } from "./helpers";
+import { nick, quickSend } from "./helpers";
 
 /**
  * Preset chat & emotes in real browsers (C, 2026-11-25) against the local Worker (wrangler dev) with a
@@ -61,26 +61,15 @@ async function watchFeed(p: Page) {
 }
 
 /** Send one item the way a person would: tap, and if the bar says to wait, wait and tap again. */
-async function send(p: Page, label: string, kind: "emote" | "chat", text = label) {
+async function send(p: Page, label: string, _kind: "emote" | "chat", text = label) {
   try {
     await expect(async () => {
-      const quick = p.getByRole("group", { name: "이모티콘 보내기" }).getByRole("button", { name: label, exact: true });
-      // PC: emotes are one tap on the board; phones open the sheet (two taps).
-      if (kind === "emote" && (await quick.isVisible())) await quick.click({ timeout: 2000 });
-      else if (kind === "emote") {
-        const sheet = p.getByRole("dialog", { name: "채팅·이모티콘" });
-        if (!(await sheet.isVisible())) await p.getByRole("button", { name: "채팅·이모티콘" }).click({ timeout: 2000 });
-        await sheet.getByRole("group", { name: "이모티콘" }).getByRole("button", { name: label, exact: true }).click({ timeout: 2000 });
-      } else {
-        const sheet = p.getByRole("dialog", { name: "채팅·이모티콘" });
-        if (!(await sheet.isVisible())) await p.getByRole("button", { name: "채팅·이모티콘" }).click({ timeout: 2000 });
-        await sheet.getByRole("button", { name: label, exact: true }).click({ timeout: 2000 });
-      }
+      await quickSend(p, label);
       // sent = the server echoed exactly this item into my own feed
       await expect(p.locator(".table-feed .feed-msg.mine .feed-text").first()).toHaveText(text, { timeout: 1500 });
     }).toPass({ timeout: 20_000, intervals: [400, 800, 1200] });
   } catch (e) {
-    console.log("send failed", label, "state:", await p.locator(".dock-state").textContent().catch(() => "?"), "feed:", await p.locator(".table-feed").innerText().catch(() => "?"));
+    console.log("send failed", label, "state:", await p.locator(".quick-state").textContent().catch(() => "?"), "feed:", await p.locator(".table-feed").innerText().catch(() => "?"));
     throw e;
   }
   await p.waitForTimeout(150);
@@ -122,23 +111,23 @@ test("게스트 PC↔휴대폰: 기본 이모티콘 4·채팅 6 전부 양방향
     const overlap = await p.evaluate(() => {
       const r = (q: string) => document.querySelector(q)!.getBoundingClientRect();
       const hit = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-      const dock = r(".board-dock .dock-row");
+      const dock = r(".quick-bar");
       return { roll: hit(dock, r(".roll-button")), dice: hit(dock, r(".game-board .physical-dice, .game-board .dice-row")) };
     });
     expect(overlap).toEqual({ roll: false, dice: false });
   }
 
   // fast taps: the bar says how long to wait and does not send (the server would refuse it)
-  await expect(pc.locator(".dock-state")).not.toContainText("초 뒤");
+  await expect(pc.locator(".quick-state")).toHaveCount(0);
   const frames: string[] = [];
   pc.on("websocket", (ws) => ws.on("framesent", (f) => frames.push(String(f.payload))));
-  const bar = pc.getByRole("group", { name: "이모티콘 보내기" });
+  const bar = pc.getByRole("group", { name: "빠른 반응" });
   await bar.getByRole("button", { name: "박수" }).click();
   await bar.getByRole("button", { name: "박수" }).click();
-  await expect(pc.locator(".dock-state")).toContainText(/초 뒤|보내는 중/);
+  await expect(pc.locator(".quick-state")).toContainText(/초 뒤/);
   // offline: every button is disabled and the bar says it is reconnecting (nothing pretends to be sent)
   await pc.context().setOffline(true);
-  await expect(pc.getByRole("button", { name: "채팅·이모티콘" })).toBeDisabled({ timeout: 15_000 });
+  await expect(pc.getByRole("button", { name: /^더보기/ })).toBeDisabled({ timeout: 15_000 });
   await expect(bar.getByRole("button", { name: "미소" })).toBeDisabled();
   await pc.context().setOffline(false);
   await expect(bar.getByRole("button", { name: "미소" })).toBeEnabled({ timeout: 20_000 });
@@ -196,7 +185,9 @@ test("회원: 인벤토리에서 저장한 장착(일부만)이 경기의 보내
   await g.getByRole("button", { name: "빠른 대전 시작" }).click();
   for (const p of [m, g]) await expect(p.locator(".roll-button")).toBeVisible({ timeout: 15_000 });
   // exactly the saved emotes are offered
-  await expect(m.getByRole("group", { name: "이모티콘 보내기" }).getByRole("button")).toHaveText(["🎉", "👏", "채팅"]);
+  // QUICK-CHAT-1: one mixed bar, default order kept after unequipping, emotes and lines mixed, then "더보기"
+  // (QUICK-BAR-UX-2: a line's drawn text may lose its trailing "!" to fit the cell; its name is always the full text)
+  await expect.poll(() => m.getByRole("group", { name: "빠른 반응" }).getByRole("button").evaluateAll((b) => b.map((x) => (x.classList.contains("is-chat") ? x.getAttribute("aria-label") : x.textContent?.trim())))).toEqual(["안녕하세요!", "🎉", "👏", "좋은 경기였어요!", "더보기"]);
   const seen = await watchFeed(g);
   const member = (await m.locator(".online-nick, .player-name").first().textContent()) ?? "";
   void member;
@@ -208,8 +199,8 @@ test("회원: 인벤토리에서 저장한 장착(일부만)이 경기의 보내
     await send(m, line, "chat");
     await expect.poll(() => seen.some((x) => x.endsWith("|" + line))).toBe(true);
   }
-  await m.getByRole("button", { name: "채팅·이모티콘" }).click();
-  await expect(m.getByRole("dialog", { name: "채팅·이모티콘" }).getByRole("group", { name: "프리셋 채팅" }).getByRole("button")).toHaveText(["안녕하세요!", "좋은 경기였어요!"]);
+  await m.getByRole("button", { name: /^더보기/ }).click();
+  await expect(m.getByRole("dialog", { name: "더보기", exact: true })).toContainText("더보기에 둘 반응이 없어요");
   // the guest has the default set and its messages reach the member
   const seenM = await watchFeed(m);
   await send(g, "감사합니다!", "chat");

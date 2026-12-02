@@ -1,0 +1,67 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "MOBILE-REGRESSION-1",
+  "goal": "모바일 온라인 대전 회귀 조사(주사위 위치·크기·표시·굴림·선택, 화면 배치, 채팅 팝업, 턴 전환)와 재현된 문제의 수정",
+  "cycle": "NEXT-SOCIAL",
+  "track": "OWNER-QUALITY-1",
+  "status": "done",
+  "thread": "Fix mobile online match regressions",
+  "branch": "claude/project-thread-a12c8f",
+  "prs": [
+    376,
+    382
+  ],
+  "head": "187fbd566f868269a89ad8c55bdae26209e89979",
+  "last_success_step": "#376·#382 병합, Pages·사이트·Worker 배포 성공, 배포된 CSS에 규칙 포함 확인(yachtdicelab.app). 레이아웃은 에뮬레이션만, 실기기 미확인 | 이월: OWNER 실기기 점검표(온라인 1:1 폰 세로 375×667·360×740급), 첫 턴 안내 겹침은 #368 담당",
+  "tests": [
+    {
+      "name": "online-tray-phone.spec: 수정 전 320×568·375×667·360×740 실패, 수정 후 5개 크기 통과",
+      "result": "pass"
+    },
+    {
+      "name": "online-stability·chat·quick-match·multi-online·online·dice-bounds·next2-social(데스크톱 프로젝트)",
+      "result": "pass"
+    },
+    {
+      "name": "portrait-sheet·mobile-play·online-entry·rematch-mobile(모바일 프로젝트)",
+      "result": "pass"
+    },
+    {
+      "name": "실기기",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [],
+  "decisions": [
+    {
+      "what": "온라인 1:1 폰 세로의 보드 최소 높이를 온라인 구성(좌석 칩·굴리기 영역)에 맞추고 이모티콘 띠를 줄인다",
+      "why": "트레이가 20~58px로 줄어 3D 테이블이 만들어지지 않음. D-810",
+      "ref": "src/ui/portrait.css"
+    },
+    {
+      "what": "next2-social 휴대폰 세로 시험을 '주사위를 가리지 않음'에서 '터치를 막지 않음 + 굴리기·점수판을 가리지 않음'으로 바꿈",
+      "why": "OWNER 지침상 이모티콘이 보드를 잠깐 침범하는 것은 허용, 보드 축소는 금지",
+      "ref": "tests/ui/next2-social.spec.ts"
+    },
+    {
+      "what": "온라인 1:1 폰 세로 높이 800px 이하에서 굴리기 영역 압축(150→128px)으로 트레이 22px 확보, --pt-board-extra 훅 추가",
+      "why": "독립 검증 메모: 320~375폭 주사위가 22px로 작음 → 트레이 74→96px. D-811",
+      "ref": "src/ui/portrait.css"
+    }
+  ],
+  "approvals": [],
+  "next_steps": [],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "rationale": "원인이 CSS 레이아웃으로 좁혀진 일반 버그 수정(DEVOPS-4). 총괄 권장 Opus High는 이 세션에서 적용되지 않음",
+    "verified": "unverifiable"
+  },
+  "updated_at": "2026-12-02T03:54:39Z"
+}

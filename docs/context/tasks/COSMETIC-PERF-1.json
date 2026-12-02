@@ -1,0 +1,88 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "COSMETIC-PERF-1",
+  "goal": "화산 보드판 + 용암 주사위 복합 장착 렉(P0) 측정·최적화, 복합 장착 성능 기준 영구화",
+  "cycle": "NEXT-UX",
+  "track": "COSMETIC-PERF",
+  "status": "done",
+  "thread": "Fix cosmetic lag and redesign volcano board",
+  "branch": "claude/project-thread-mw1hzy",
+  "prs": [
+    370
+  ],
+  "head": "f59880c",
+  "last_success_step": "PR #370 병합(ec0623a), Pages 배포 성공(6d0eafe 이후 라이브에서 동작 확인)",
+  "tests": [
+    {
+      "name": "vitest tests/cosmetic-perf, a1-dice-board, a2-cosmetics",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright a1-board-fx·collections·cosmetic-perf (desktop+mobile)",
+      "result": "pass"
+    },
+    {
+      "name": "독립 검증 YACHTLAB-VERIFY f59880c risk=medium pass",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [],
+  "decisions": [
+    {
+      "what": "보드 장면·시너지·3D 광택을 프레임 시계 하나와 트레이 캔버스 하나로 통합",
+      "why": "각자 다른 시점에 프레임을 만들어 합성 횟수가 합으로 늘었음",
+      "ref": "D-775"
+    },
+    {
+      "what": "복합 장착 부하 합이 크면 보통 사양 기기에서 품질 한 단계 낮춰 시작",
+      "why": "측정 거버너는 느린 굴림 2회 뒤에야 반응해 첫 굴림이 버벅임",
+      "ref": "D-775"
+    },
+    {
+      "what": "복합 장착 성능 기준을 영구 정책으로 기록(래칫)",
+      "why": "OWNER 요구, 절대값은 기계마다 달라 상대 판정",
+      "ref": "D-776"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "경제·소유권·단계·가격·등급 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "rationale": "일반 성능 개선·UI 작업의 기본 모델",
+    "verified": "confirmed"
+  },
+  "updated_at": "2026-12-02T01:19:43Z",
+  "delivery": {
+    "priority": "P0",
+    "risk": "medium",
+    "verification": {
+      "scope": "PR #370 복합 장착 성능·정리 독립 검증",
+      "status": "passed",
+      "sha": "f59880c347af599b20a42bbe73c3b7b21a31b12a"
+    },
+    "merge": {
+      "state": "merged"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "deployed",
+      "live_check": "pass"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "배포·라이브 검사 완료"
+  }
+}

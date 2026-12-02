@@ -165,10 +165,12 @@
   --board-edge: #7f9d6c; --board-slot: #a9dd672a; --board-light: #d9f5a84d; --board-accent: #eaff9e;
 }
 .bd-volcano {
-  /* FX-1: a crack network in cooled basalt (was straight rays from one point); FX-2 §5.2: pitted basalt grain under it */
-  --board-grain: var(--grain-lava-crack), var(--grain-lava-rock);
-  --board-surface: radial-gradient(ellipse at 50% 120%, #ff6a1a55, transparent 55%), linear-gradient(160deg, #3a1d14, #24100a 55%, #140806);
-  --board-edge: #a3583a; --board-slot: #ff6a1a26; --board-light: #ff9a3c4d; --board-accent: #ffb067;
+  /* VOLCANO-DESIGN-3: black obsidian broken into plates, lava in the cracks. The floor is ONE pre-rendered bitmap
+     (--volcano-rock, src/play/volcano-render.ts, baked once and cached) stretched with `cover`: nothing repeats.
+     Until it is ready the board shows this plain gradient. The frame, the keep slots and the dice-row share the palette. */
+  --board-surface: radial-gradient(ellipse at 50% 120%, #ff6a1a40, transparent 55%), linear-gradient(160deg, #1d1210, #120a09 55%, #0a0505);
+  --board-frame: linear-gradient(180deg, #1c0f0b, #0c0605 70%);
+  --board-edge: #a8501f; --board-slot: #ff6a1a1f; --board-light: #ff9a3c26; --board-accent: #ffb067;
 }
 .bd-deepsea {
   --board-surface: repeating-radial-gradient(ellipse at 63% -18%, #68dbdd26 0 1px, transparent 3px 19px),
@@ -1282,21 +1284,28 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
 /* FX-1: marble / ice / volcano draw their own veins, frost and cracks in the Lv.2/Lv.3 scenes (A1, board-scene.ts):
    the grain is the Lv.1 surface only, so the two networks never overlap with different shapes. */
 .bd-marble.bd-lv2, .bd-marble.bd-lv3, .bd-ice.bd-lv2, .bd-ice.bd-lv3 { --board-grain: none; }
-/* VOLCANO-FX-2: the effects add up. Lv.2/3 keep the whole Lv.1 floor (basalt + the baked crack network). The cracks
-   glow and breathe (opacity only: it stays on the compositor), lava runs through them and the scene lights the cracks
-   near the dice (the same tile, see Volcano in board-scene.ts). */
-.bd-volcano.bd-lv2:not(.bd-static) .dice-tray-area::after,
-.bd-volcano.bd-lv3:not(.bd-static) .dice-tray-area::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
-  background: var(--grain-lava-crack);
-  animation: volcano-crack-glow 6s ease-in-out infinite;
+/* VOLCANO-DESIGN-3: every level keeps the same floor; the effects add up (Lv.1 → Lv.2 → Lv.3).
+   Floor (all levels, also static / thumbnails): the baked rock, with the lava glow (--volcano-hot) laid over it.
+   Lv.1  the cracks breathe (opacity only, stepped: it stays on the compositor) and a few embers rise (CSS).
+   Lv.2  + the scene (canvas): lava beads run through the cracks, embers and ash, and a throw / collision heats the cracks
+         it touches (the baked --volcano-hot alpha is the mask, see Volcano in board-scene.ts).
+   Lv.3  + the collisions open new cracks, big moments erupt.
+   The heat under the bed and "a throw stirs the whole bed" ([data-stir], BoardLayer.stir) are CSS layers too. */
+.bd-volcano .dice-tray-area, .bd-volcano .dice-row, .bd-volcano.board-sample {
+  background: var(--volcano-rock, none) center / cover no-repeat, var(--board-surface), var(--board-color) !important;
 }
-@keyframes volcano-crack-glow { 0%, 100% { opacity: .2; } 50% { opacity: .85; } }
-/* Lv.1 (CSS only, no canvas): the cracks breathe with heat and a few embers drift up from the bottom. */
-.bd-volcano:not(.bd-lv2):not(.bd-lv3):not(.bd-static) :is(.dice-tray-area, .dice-row)::before {
-  background: radial-gradient(ellipse 60% 40% at 50% 115%, #ff6a1a55, transparent 70%), radial-gradient(ellipse at var(--light-x, 50%) 10%, var(--board-light), transparent 70%);
-  animation: volcano-breathe 5.5s ease-in-out infinite;
+.bd-volcano :is(.dice-tray-area, .dice-row)::before {
+  inset: 0;
+  background: var(--volcano-hot, none) center / cover no-repeat,
+    radial-gradient(ellipse 120% 52% at 50% 118%, #ff6a1a4d, transparent 72%),
+    radial-gradient(ellipse at var(--light-x, 50%) 10%, var(--board-light), transparent 70%);
+  opacity: .62;
 }
+.bd-volcano:not(.bd-static) :is(.dice-tray-area, .dice-row)::before { animation: volcano-breathe 7s steps(28, end) infinite; }
+@keyframes volcano-breathe { 0%, 100% { opacity: .38; } 50% { opacity: .85; } }
+.bd-volcano:not(.bd-static) :is(.dice-tray-area, .dice-row)[data-stir]::before { animation: volcano-stir 1.25s ease-out 1; }
+@keyframes volcano-stir { 0% { opacity: .62; } 18% { opacity: 1; } 100% { opacity: .38; } }
+/* Lv.1 only (no canvas): a few embers drift up from the bottom. */
 .bd-volcano:not(.bd-lv2):not(.bd-lv3):not(.bd-static) .dice-tray-area::after {
   content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
   background:
@@ -1307,7 +1316,16 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
   animation: volcano-embers 7s linear infinite;
   opacity: .8;
 }
-@keyframes volcano-breathe { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 @keyframes volcano-embers { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: .85; } 100% { transform: translateY(-85%); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .bd-volcano .dice-tray-area::after { animation: none !important; }
-  .bd-volcano:is(.bd-lv2, .bd-lv3) .dice-tray-area::after { opacity: .5; } .bd-volcano:not(.bd-lv2):not(.bd-lv3) .dice-tray-area::after { display: none; } }
+/* frame, hold area and keep slots: the same obsidian, a lava seam along the edges */
+.bd-volcano .dice-hold-area {
+  background: linear-gradient(180deg, #0009, #0003 40%, #0006), var(--volcano-rock, none) 50% 100% / cover no-repeat, var(--board-frame);
+  border-color: var(--board-edge);
+  box-shadow: inset 0 1px 0 #ff6a1a40, inset 0 -8px 18px #0008;
+}
+.bd-volcano .hold-slot {
+  background: radial-gradient(ellipse 90% 60% at 50% 115%, #ff6a1a2e, transparent 70%), linear-gradient(180deg, #050303, #0e0706);
+  border: 1px solid #8a3d1c;
+  box-shadow: inset 0 3px 8px #000d, inset 0 -1px 0 #ff6a1a50, 0 0 9px #ff6a1a1c;
+}
+@media (prefers-reduced-motion: reduce) { .bd-volcano .dice-tray-area::after { animation: none !important; display: none; } }

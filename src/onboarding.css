@@ -84,20 +84,6 @@
   color: var(--muted);
 }
 
-.first-turn-guide {
-  padding: 8px 12px;
-  color: var(--ink);
-  background: #f5f3f2;
-  border-radius: 9px;
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-.roll-area .first-turn-guide {
-  max-width: 38ch;
-  color: var(--ink);
-  margin: 8px auto 0;
-}
 
 @media (min-width: 761px) {
   .tutorial-grid:has(.tutorial-score) {
@@ -190,15 +176,6 @@
   display: none;
 }
 
-.game-left > .first-turn-guide {
-  margin-top: 8px;
-}
-
-@media (max-width: 760px) {
-  .page-play .game-left > .first-turn-guide {
-    order: 2;
-  }
-}
 
 .mobile-quick-row .mobile-quick-score-button {
   width: auto;
