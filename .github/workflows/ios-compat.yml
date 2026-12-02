@@ -1,0 +1,32 @@
+name: iOS compat (WebKit)
+on:
+  pull_request:
+    paths:
+      - src/sound.ts
+      - src/audio/**
+      - src/settings.ts
+      - tests/ui-ios/**
+      - playwright.ios.config.ts
+      - .github/workflows/ios-compat.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  webkit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - name: WebKit iPhone emulation (not a real-device check)
+        run: npx playwright test -c playwright.ios.config.ts
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: ios-compat-failures
+          path: test-results
