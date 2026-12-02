@@ -1,0 +1,57 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "EMOTE-SYMBOL-1",
+  "goal": "EMOTE-SYMBOL-1: 물음표·느낌표 5종을 빨강 통일 자체 SVG 기호로 교체(쌍은 밀착), Lv.2/Lv.3 맥락 모션·박에 맞춘 파티클·효과음. 완료 기준: ① 상품 ID·소유권·희귀도·강화·가격 불변 ② 작은 퀵바에서도 식별 ③ 정지 썸네일·모션 감소·낮은 효과 지원 ④ 추가 캔버스·루프 없음 ⑤ vitest·tsc 통과",
+  "cycle": "SOCIAL-REFINE",
+  "track": "EMOTE",
+  "status": "in_progress",
+  "thread": "Animate emotes by context",
+  "branch": "claude/project-thread-jshp6o",
+  "prs": [],
+  "head": null,
+  "last_success_step": "기호 SVG·모션·시험 구현, 로컬 시각 확인(밝은·어두운 배경, 5크기, Lv.3 프레임)",
+  "tests": [
+    {
+      "name": "vitest 신규 tests/emote-symbol-1.test.ts + social-catalog-2·item-fx·a2-cosmetics",
+      "result": "pass"
+    },
+    {
+      "name": "실기기(갤럭시 S21 등)",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR·CI·독립 검증·병합·배포",
+    "일반 이모지(웃음·박수 등) 맥락 모션 정리(EMOTE-MOTION-2 후속 PR)",
+    "다이 이모티콘 모션은 시안 확정 후 프로토타입만"
+  ],
+  "decisions": [
+    {
+      "what": "5종을 SVG 기호로 교체, 다이 도안과 분리(SYMBOL_ART)",
+      "why": "기기별 색·간격 차이 제거, 기존 ID·소유 불변",
+      "ref": "D-870"
+    }
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "high",
+    "rationale": "코디네이터 권장 Sonnet High, SVG·CSS 모션 구현",
+    "verified": "unverifiable"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-02T01:45:00.000Z",
+  "next_steps": [
+    "PR 생성 → CI → 독립 검증 → 병합"
+  ],
+  "approvals": [
+    {
+      "item": "가격·지급·정책 승인 기록 불변(판매 목록·카탈로그 개정 없음)",
+      "state": "not_needed"
+    }
+  ]
+}
