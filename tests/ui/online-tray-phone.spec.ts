@@ -208,7 +208,6 @@ for (const [W, H] of [[375, 667], [360, 740]])
         await b.waitForTimeout(3000);
         const m = await measure(b);
         const dressed = await b.evaluate(() => ({ fx: document.querySelectorAll(".board-fx-canvas").length, synergy: document.querySelector(".game-board")?.getAttribute("data-synergy") ?? "", board: document.querySelector(".game-board")?.className ?? "" }));
-        console.log(`COMBO ${W}x${H} ${board}+${dice} tray ${m.tray} canvas ${m.canvas} surface ${m.surface} empty ${m.empty}`);
         // the dressing really reached the table (an animated board layer exists), otherwise the comparison proves nothing
         expect(dressed.fx, "보드 효과 레이어").toBeGreaterThan(0);
         // the default-look numbers of the same phone (see the first test): 375×667 → 150, 360×740 → 169
