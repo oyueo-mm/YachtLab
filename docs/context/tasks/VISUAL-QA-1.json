@@ -9,7 +9,7 @@
   "branch": "claude/project-thread-ako6cx",
   "prs": [],
   "head": null,
-  "last_success_step": "코어 시험 19/19 통과(#406+main 병합 트리), 단위 시험 통과, 전체 매트릭스 123건 실측 기록→known-issues 확정",
+  "last_success_step": "main(#406·#398·#400 포함) 병합본에서 전체 매트릭스 재기록(134건)→known-issues 확정, 코어 19/19 통과, score-unreachable 규칙 추가",
   "tests": [
     {
       "name": "vitest tests/layout-rules, tests/ci-visual-qa-plan",
@@ -26,7 +26,7 @@
   ],
   "depends_on": [],
   "remaining": [
-    "#406 병합 뒤 PR 공개(known-issues가 #406 수정을 전제) · 기록은 #398 반영 전이라 나머지 뷰포트 항목은 CI 매트릭스로 재확인",
+    "PR 독립 검증·병합. 온라인 3·4인 가로 폰의 score-unreachable는 별도 스레드 배정 필요(coordinator에 보고함)",
     "PR·CI·독립 검증",
     "MOBILE-REGRESSION-2·S21·퀵바 스레드에 known-issues 항목 삭제 규약 안내",
     "후속: 퍼즐·경기 종료/재대결 팝업 상태·온라인 동시 진행·꾸미기 보드 조합 시나리오"

@@ -82,23 +82,43 @@ async function hasPicks(p: Page) {
   return p.getByRole("group", { name: "추천 점수 바로 기록" }).getByRole("button").first().isVisible().catch(() => false);
 }
 
+/** Thrown when, after a roll, the screen offers no control to record a score at all (a player could not play on). */
+export class ScoreUnreachable extends Error {
+  constructor() { super("no visible control to record a score after the roll"); }
+}
+
+/** Is there something to tap to record a score: the quick picks, a score cell, or the score-sheet button? */
+export async function scoreReachable(p: Page) {
+  return p.evaluate(() => {
+    const shown = (e: Element) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none"; };
+    return [...document.querySelectorAll(".quick-picks button, .score-option, .mobile-score-button")].some(shown);
+  });
+}
+
 /** Roll once, then wait until a score can be recorded: the quick picks on a phone, the score table elsewhere. */
 async function rollOnly(p: Page) {
   const roll = p.locator(".game-board .roll-button");
   await expect(roll).toBeEnabled({ timeout: 20_000 });
   await roll.click();
+  // Best effort: on a short landscape screen the online 3–4 player table keeps both the picks and the score table hidden
+  // (`.online-multi-scores` is display:none there), so there is nothing to wait for. That is measured as it is, not a harness error.
   await expect(async () => {
     expect((await hasPicks(p)) || (await p.locator(".score-option").first().isVisible())).toBe(true);
-  }).toPass({ timeout: 15_000 });
+  }).toPass({ timeout: 6_000 }).catch(() => undefined);
   await p.waitForTimeout(450);
 }
 
 /** Record one score after a roll (a fresh suggestion ignores taps for 350 ms: retry until the roll button is locked again). */
 async function recordScore(p: Page) {
   const roll = p.locator(".game-board .roll-button");
+  if (!(await scoreReachable(p))) throw new ScoreUnreachable();
+  let clicked = false;
   await expect(async () => {
+    // a click that already scored hands the turn over at once (local play): nothing is left to record, so the retry ends
+    if (clicked && !(await hasPicks(p)) && (await p.locator(".score-option").count()) === 0) return;
     if (await hasPicks(p)) await p.getByRole("group", { name: "추천 점수 바로 기록" }).getByRole("button").first().click({ timeout: 1000 });
     else await p.locator(".score-option").first().click({ timeout: 1000 });
+    clicked = true;
     await expect(roll).toBeDisabled({ timeout: 1500 });
   }).toPass({ timeout: 15_000 });
 }

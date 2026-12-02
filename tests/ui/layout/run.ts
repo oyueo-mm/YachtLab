@@ -4,7 +4,7 @@ import { expect, type Browser, type Page, type TestInfo } from "@playwright/test
 import { attachEvidence, collectLayout } from "./measure";
 import { judge, KNOWN, ownerOf, scenarioKey } from "./known";
 import { anchorsOf, budgetFor, canvasSyncViolations, evaluateLayout, formatViolations, turnShift, type LayoutSnapshot, type Violation } from "./rules";
-import { openScenario, type Mode, type Scenario, type Viewport } from "./scenarios";
+import { openScenario, ScoreUnreachable, scoreReachable, type Mode, type Scenario, type Viewport } from "./scenarios";
 
 export type StateName = "opponent" | "myIdle" | "myRolled" | "morePopup";
 export type StateResult = { state: StateName; snapshot: LayoutSnapshot; violations: Violation[] };
@@ -12,6 +12,8 @@ export type ScenarioResult = { mode: Mode; viewport: string; states: StateResult
 
 /** Boards that scroll on a phone (3–4 players) need not keep the roll button on the first screen. */
 const ROLL_ON_FIRST_SCREEN: Record<Mode, boolean> = { "solo-ai": true, "local-2": true, "local-4": false, "online-1v1": true, "online-3p": false, "online-4p": false, spectate: false };
+
+const UNREACHABLE: Violation = { rule: "score-unreachable", severity: "fail", message: "after the first roll nothing on screen records a score (no quick picks, score cell or score-sheet button is visible)" };
 
 export const settle = async (page: Page) => {
   await page.waitForTimeout(600);
@@ -38,17 +40,22 @@ export function sequenceOf(mode: Mode, withPopup: boolean): StateName[] {
 export async function measureScenario(browser: Browser, mode: Mode, vp: Viewport, testInfo: TestInfo, opts: { popup?: boolean; keep?: boolean; longNames?: boolean; visual?: (page: Page, name: string) => Promise<void> } = {}): Promise<ScenarioResult> {
   const s = await openScenario(browser, mode, vp, { longNames: opts.longNames });
   const states: StateResult[] = [];
+  let blocked = false;
   try {
     for (const state of sequenceOf(mode, opts.popup ?? false)) {
       await enter(s, state);
       await settle(s.page);
       const snapshot = await collectLayout(s.page);
       const violations = evaluateLayout(snapshot, budgetFor(vp.w, vp.h), { rollOnFirstScreen: ROLL_ON_FIRST_SCREEN[mode], judgeEmpty: state === "myRolled" || mode === "spectate" });
+      if (state === "myRolled" && !(await scoreReachable(s.page))) violations.push(UNREACHABLE);
       states.push({ state, snapshot, violations });
       if (opts.keep || violations.some((v) => v.severity === "fail")) await attachEvidence(s.page, testInfo, `${mode}-${vp.name}-${states.length}-${state}`, snapshot, violations);
       if (opts.visual) await opts.visual(s.page, `${mode}-${vp.name}-${state}`);
       if (state === "morePopup") await s.page.keyboard.press("Escape");
     }
+  } catch (error) {
+    if (!(error instanceof ScoreUnreachable)) throw error;
+    blocked = true; // the table cannot be played on from here: what was measured so far is the result
   } finally {
     await s.close();
   }
@@ -61,6 +68,7 @@ export async function measureScenario(browser: Browser, mode: Mode, vp: Viewport
     if (r.max > budget.turnShiftMax) shift.push({ rule: "turn-shift", severity: "fail", message: `layout moves by ${Math.round(r.max)} px between "${turn[0].state}" and "${turn[i].state}" (${r.worst}): ${r.detail.join("; ")}` });
   }
   const rules = new Set<string>();
+  if (blocked) rules.add(UNREACHABLE.rule);
   for (const st of states) for (const v of st.violations) if (v.severity === "fail") rules.add(v.rule);
   for (const v of shift) rules.add(v.rule);
   return { mode, viewport: vp.name, states, shift, rules: [...rules].sort() };
