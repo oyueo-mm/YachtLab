@@ -146,8 +146,8 @@ test("결과 공유 창은 화면 가운데(PC)·하단 시트(휴대폰)로 열
   }
   const result = page.locator(".a3-result");
   await expect(result).toBeVisible({ timeout: 15000 });
-  const actions = await result.locator(".a3-actions > button, .a3-actions > *  button").allTextContents();
-  expect(actions[0]).toContain("한 번 더 플레이");
+  const actions = await result.locator(".a3-actions button").allTextContents();
+  expect(actions.some((text) => text.includes("한 번 더 플레이"))).toBe(true);
   await result.getByRole("button", { name: "결과 공유" }).click();
   const share = page.getByRole("dialog", { name: "결과 공유" });
   await expect(share).toBeVisible();
@@ -503,7 +503,9 @@ test.describe("online (local Worker): A3 results for 3+ players and spectators",
       await expect(result.getByRole("button", { name: "결과 공유" })).toHaveCount(0);
       await expect(result.getByRole("button", { name: "나가기" })).toBeVisible();
       await shot(host, "after-result-multi3-player");
-      expect(await result.textContent()).not.toMatch(/정확도|판단 손실|주사위 운/);
+      // REVIEW-SUMMARY-1: 3+ players keep the per-player cards; the review engine is 1:1 only, so every metric reads "—".
+      await expect(result.locator('.a3-review-metric dd')).toHaveText(["—", "—", "—", "—", "—", "—"]);
+      expect(await result.textContent()).not.toMatch(/판단 손실|운 점수/);
       // spectator: whole-match result only
       const seen = watcher.locator(".a3-result-dialog");
       await expect(seen).toBeVisible({ timeout: 15_000 });

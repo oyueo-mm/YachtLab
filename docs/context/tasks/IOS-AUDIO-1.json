@@ -1,0 +1,40 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "IOS-AUDIO-1",
+  "goal": "iPhone에서 소리가 나지 않는 문제 조사·수정: 첫 탭 활성화, 중단·복귀, 무음 스위치 구분, WebKit 회귀 시험. 실기기 확인 전에는 해결 확정 금지",
+  "cycle": "IOS-COMPAT-1",
+  "track": "IOS-AUDIO",
+  "status": "in_progress",
+  "thread": "Fix missing sound on iPhone",
+  "branch": "claude/project-thread-ltkzp7",
+  "prs": [],
+  "head": null,
+  "last_success_step": "코드 조사·보강 구현, 크로미움 sound-unlock 시험 실행 중",
+  "tests": [],
+  "depends_on": [],
+  "remaining": [
+    "PR·CI·독립 검증",
+    "실제 iPhone 확인(OWNER 묶음)"
+  ],
+  "decisions": [
+    {
+      "what": "D-226·D-227이 이미 적용돼 있어 새 구조 대신 재생 정체 복구·구형 iOS 라우팅·prime 재시도만 보강",
+      "why": "실기기 재현 없이 구조를 바꾸면 PC·Android 회귀 위험",
+      "ref": "D-957"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR 생성",
+    "CI ios-compat(WebKit) 결과 확인"
+  ],
+  "metrics": {
+    "owner_questions": 0, "manual_interventions": 0
+  },
+  "updated_at": "2026-12-02T15:10:00Z"
+}
