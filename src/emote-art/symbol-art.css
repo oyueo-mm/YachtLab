@@ -1,0 +1,126 @@
+/* EMOTE-SYMBOL-1 / EMOTE-MOTION-2 / EMOTE-LEVEL-2: motion of the five mark emotes (src/emote-art/symbol-art.tsx).
+   Lv.1  the mark, still (it only pops in).
+   Lv.2  its own action: ? ponders (leans, dot hops), ! drops in and slams (squash, rebound), pairs answer each other.
+   Lv.3  the same timeline plus its extra beats: ripple at the dot, tick marks / impact lines, a follow-through
+         wobble. Particles and sound (emote-fx.ts) are timed to the impact beat.
+   Transforms only (no filters, no layout), the SVG stays static; the same gates as the die artwork stop it
+   (still thumbnails, reduced motion, low effects). */
+.dl.sy { --dl-it: 2; }
+.emote-sample .dl.sy { --dl-it: infinite; }
+.sy [class^="sy-"] { transform-box: fill-box; transform-origin: 50% 50%; }
+.sy .sy-fx3 { opacity: 0; }
+
+/* the wrapper's own scale pop-in is replaced by the mark's entrance (an anticipation + drop below) */
+.emote-glyph.sym:is(.lv2, .lv3) { animation: none; }
+
+.emote-glyph:is(.lv2, .lv3) .sy :is(.sy-a, .sy-b, .sy-dot, .sy-bar, .sy-hook, .sy-ring, .sy-shock, .sy-tick) {
+  animation-iteration-count: var(--dl-it);
+  animation-timing-function: ease-in-out;
+  animation-fill-mode: none;
+}
+
+/* ? — lean left, lean right, settle; the dot hops and lands with a squash */
+.emote-glyph:is(.lv2, .lv3) .sy .sy-a { animation-duration: 1.2s; }
+.emote-glyph:is(.lv2, .lv3) .sy .sy-b { animation-duration: 1.2s; animation-delay: .42s; }
+.emote-glyph:is(.lv2, .lv3) .sy:is([data-sy="question"], [data-sy="double_question"], [data-sy="interrobang"]) .sy-a { animation-name: sy-ponder; transform-origin: 50% 88%; }
+@keyframes sy-ponder {
+  0%, 100% { transform: none; }
+  12% { transform: rotate(3deg) translateY(1px); }
+  32% { transform: rotate(-11deg) translateY(-1px); }
+  56% { transform: rotate(9deg); }
+  74% { transform: rotate(-3deg); }
+}
+.emote-glyph:is(.lv2, .lv3) .sy:is([data-sy="question"], [data-sy="double_question"]) .sy-b { animation-name: sy-ponder; transform-origin: 50% 88%; }
+.emote-glyph:is(.lv2, .lv3) .sy:is([data-sy="question"], [data-sy="double_question"], [data-sy="interrobang"]) .sy-a .sy-dot { animation-name: sy-hop; animation-duration: 1.2s; }
+.emote-glyph:is(.lv2, .lv3) .sy[data-sy="double_question"] .sy-b .sy-dot { animation-name: sy-hop; animation-duration: 1.2s; animation-delay: .42s; }
+@keyframes sy-hop {
+  0%, 20%, 100% { transform: none; }
+  34% { transform: translateY(-5px) scale(.92, 1.12); }
+  50% { transform: translateY(0) scale(1.22, .78); }
+  62% { transform: scale(.96, 1.06); }
+  72% { transform: none; }
+}
+
+/* ! — anticipation, rise, slam with squash, rebound, settle */
+.emote-glyph:is(.lv2, .lv3) .sy:is([data-sy="exclaim"], [data-sy="double_exclaim"]) .sy-a,
+.emote-glyph:is(.lv2, .lv3) .sy[data-sy="double_exclaim"] .sy-b { animation-name: sy-slam; animation-duration: 1.2s; transform-origin: 50% 100%; }
+.emote-glyph:is(.lv2, .lv3) .sy[data-sy="double_exclaim"] .sy-b { animation-delay: .26s; }
+.emote-glyph:is(.lv2, .lv3) .sy[data-sy="interrobang"] .sy-b { animation-name: sy-slam; animation-duration: 1.2s; animation-delay: .52s; transform-origin: 50% 100%; }
+@keyframes sy-slam {
+  0%, 100% { transform: none; }
+  10% { transform: translateY(2px) scale(1.06, .92); }
+  26% { transform: translateY(-15px) scale(.92, 1.14); }
+  40% { transform: translateY(0) scale(1.16, .8); }
+  54% { transform: translateY(-3px) scale(.97, 1.06); }
+  68% { transform: none; }
+}
+.emote-glyph:is(.lv2, .lv3) .sy .sy-b .sy-dot,
+.emote-glyph:is(.lv2, .lv3) .sy:is([data-sy="exclaim"], [data-sy="double_exclaim"]) .sy-a .sy-dot { animation-name: sy-dotpop; animation-duration: 1.2s; }
+.emote-glyph:is(.lv2, .lv3) .sy[data-sy="double_exclaim"] .sy-b .sy-dot { animation-delay: .26s; }
+.emote-glyph:is(.lv2, .lv3) .sy[data-sy="interrobang"] .sy-b .sy-dot { animation-delay: .52s; }
+.emote-glyph:is(.lv2, .lv3) .sy[data-sy="double_question"] .sy-b .sy-dot { animation-name: sy-hop; }
+@keyframes sy-dotpop {
+  0%, 36%, 100% { transform: none; }
+  42% { transform: scale(1.35); }
+  56% { transform: scale(.94); }
+  68% { transform: none; }
+}
+
+/* Lv.3 extras — hidden until Lv.3, then one beat each, timed to the impact (≈ .48 s) or the dot's landing (≈ .6 s) */
+.emote-glyph.lv3 .sy .sy-fx3 { opacity: 1; }
+.emote-glyph.lv3 .sy .sy-fx3 > * { opacity: 0; }
+.emote-glyph.lv3 .sy .sy-ring { animation-name: sy-ring; animation-duration: 1.2s; transform-origin: 50% 50%; }
+@keyframes sy-ring {
+  0%, 38% { opacity: 0; transform: scale(.4); }
+  44% { opacity: .85; transform: scale(.6); }
+  74%, 100% { opacity: 0; transform: scale(2.1); }
+}
+.emote-glyph.lv3 .sy[data-sy="question"] .sy-ring,
+.emote-glyph.lv3 .sy[data-sy="double_question"] .sy-ring { animation-delay: .1s; }
+.emote-glyph.lv3 .sy[data-sy="double_question"] .sy-ring { animation-delay: .52s; }
+.emote-glyph.lv3 .sy[data-sy="interrobang"] .sy-ring { animation-delay: .52s; }
+.emote-glyph.lv3 .sy[data-sy="double_exclaim"] .sy-ring { animation-delay: .26s; }
+.emote-glyph.lv3 .sy .sy-shock { animation-name: sy-shock; animation-duration: 1.2s; }
+.emote-glyph.lv3 .sy[data-sy="double_exclaim"] .sy-shock { animation-delay: .13s; }
+.emote-glyph.lv3 .sy[data-sy="interrobang"] .sy-shock { animation-delay: .52s; }
+@keyframes sy-shock {
+  0%, 36% { opacity: 0; transform: scale(.7); }
+  42% { opacity: 1; transform: scale(1); }
+  66%, 100% { opacity: 0; transform: scale(1.18); }
+}
+.emote-glyph.lv3 .sy .sy-tick { animation-name: sy-tick; animation-duration: 1.2s; }
+@keyframes sy-tick {
+  0%, 24%, 100% { opacity: 0; transform: rotate(0); }
+  34%, 60% { opacity: 1; transform: rotate(-8deg); }
+  46% { transform: rotate(8deg); }
+}
+/* Lv.3 follow-through: the bar keeps a small tremble after the slam */
+.emote-glyph.lv3 .sy .sy-bar { animation-name: sy-shiver; animation-duration: 1.2s; transform-origin: 50% 100%; }
+.emote-glyph.lv3 .sy[data-sy="double_exclaim"] .sy-b .sy-bar { animation-delay: .26s; }
+.emote-glyph.lv3 .sy[data-sy="interrobang"] .sy-b .sy-bar { animation-delay: .52s; }
+@keyframes sy-shiver {
+  0%, 44%, 100% { transform: none; }
+  50% { transform: rotate(-4deg); }
+  58% { transform: rotate(3.5deg); }
+  66% { transform: rotate(-2deg); }
+  74% { transform: rotate(1deg); }
+  82% { transform: none; }
+}
+/* Lv.3 follow-through of the question: the hook swings once more as the dot lands */
+.emote-glyph.lv3 .sy .sy-hook { animation-name: sy-curl; animation-duration: 1.2s; transform-origin: 50% 90%; }
+.emote-glyph.lv3 .sy[data-sy="double_question"] .sy-b .sy-hook { animation-delay: .42s; }
+@keyframes sy-curl {
+  0%, 50%, 100% { transform: none; }
+  62% { transform: rotate(5deg) scaleY(.96); }
+  78% { transform: rotate(-3deg); }
+  90% { transform: none; }
+}
+
+/* gates — same as the die artwork: still thumbnails wait for hover, then reduced motion / low effects / static previews */
+.emote-glyph.still:not(:is(.item-card-button:is(:hover, :focus-visible), button:is(:hover, :focus-visible) > .item-thumb, .item-thumb:hover) .emote-glyph) .sy *,
+[data-preview-motion="static"] .emote-glyph.still .sy *,
+.item-thumb.offscreen .emote-glyph.still .sy * { animation: none !important; }
+@media (hover: none) { .emote-glyph.still .sy * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .sy * { animation: none !important; } .sy .sy-fx3 { display: none; } }
+[data-fx-reduced] .sy *, [data-fx-tier="2"] .sy * { animation: none !important; }
+[data-fx-reduced] .sy .sy-fx3, [data-fx-tier="2"] .sy .sy-fx3 { display: none; }
