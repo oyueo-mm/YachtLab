@@ -68,20 +68,6 @@
   "online-1v1|phone-360x640": [
    "roll-off-screen"
   ],
-  "online-3p|s21-360x800": [
-   "control-overlap",
-   "touch-size"
-  ],
-  "online-3p|tablet-1024x768": [
-   "touch-size"
-  ],
-  "online-4p|land-844x390": [
-   "control-overlap",
-   "touch-size"
-  ],
-  "online-4p|phone-390x844": [
-   "touch-size"
-  ],
   "solo-ai+long|desktop-1440x900": [
    "turn-shift"
   ],
