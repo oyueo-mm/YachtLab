@@ -54,6 +54,8 @@
 >
 > **채팅·이모티콘 정리(SOCIAL-CATALOG-3, 2026-12-02): 이모티콘 13·채팅 23 판매 종료, `discontinued`≠`retired`, 소유자 보호, 뽑기 풀 불변·제외는 OWNER 결정** → [SOCIAL-CATALOG-3](../economy/SOCIAL-CATALOG-3.md) (D-880~D-884).
 >
+> **판매 종료 상품 뽑기 풀 제외(GACHA-POOL-2, 2026-12-02): 일반 뽑기 190→154종, 등급 확률·250코인·환급 불변, 상품당 확률 +9~40%, 승인 대기** → [GACHA-POOL-2](../economy/GACHA-POOL-2.md) (D-1010~D-1013).
+>
 > **게임 완성도·꾸미기 개편(주사위 30·보드 20·이모티콘 41 강화 연출, 설정 시트, 자체 작곡 BGM, 키보드 단축키, 규칙·FAQ 개편)** → [POLISH-2026-11-26](./POLISH-2026-11-26.md) (D-068~D-073).
 >
 > **검색엔진 등록·수집 자동화(IndexNow Bing·네이버, 콘텐츠 lastmod, 배포 후 검증)** → [SEO-AUTOMATION](./SEO-AUTOMATION.md) (D-067).

@@ -1,0 +1,101 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "GACHA-POOL-2",
+  "goal": "판매 종료(discontinued) 상품을 일반 뽑기 풀에서 제외하는 방안의 경제 검증과, 정당하면 PR 준비(250코인·등급 확률·중복 환급 유지). 확률 정책 변경이므로 활성화는 OWNER 승인 후.",
+  "cycle": "NEXT-UX",
+  "track": "GACHA-POOL",
+  "status": "in_progress",
+  "thread": "Remove discontinued items from gacha pool",
+  "branch": "claude/project-thread-km6lmw",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현·단위 시험·Playwright(승인 대기 중 확률표 호환) 통과, 경제 분석·결정 D-1010~D-1013 작성",
+  "tests": [
+    {
+      "name": "vitest 전체 (gacha-pool-2 17건 포함)",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright ui2-shop 뽑기 6건 + economy/mobile-shop 뽑기 16건",
+      "result": "pass"
+    },
+    {
+      "name": "독립 경제 검증",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [
+    "SOCIAL-CATALOG-3"
+  ],
+  "remaining": [
+    "독립 경제 검증(확률표·환급·정책 지문)",
+    "PR #405 병합 뒤 이 PR의 기준 브랜치를 main으로 전환",
+    "OWNER 승인 시 수동 Worker 묶음에 포함, 배포 뒤 확률표 버전 odds1-6b746886 실서비스 확인"
+  ],
+  "decisions": [
+    {
+      "what": "판매 종료 상품은 모든 뽑기 풀에서 제외(190→154종)",
+      "why": "신규 이용자가 판매 종료 상품을 계속 얻는 모순 제거, 경제 균형 불변",
+      "ref": "D-1010"
+    },
+    {
+      "what": "승인 대기 중 Pages 선배포에도 이전 확률표를 인식해 뽑기 유지",
+      "why": "수동 Worker 승인 지연 동안 전 이용자의 뽑기 차단 방지",
+      "ref": "D-1011"
+    },
+    {
+      "what": "컬렉션·수집 현황 분모에서 미보유 판매 종료 상품 제외",
+      "why": "신규 이용자의 100% 불가 해소",
+      "ref": "D-1012"
+    },
+    {
+      "what": "신규 다이 등 새 소셜 상품은 상점 전용 유지 추천",
+      "why": "풀 확률 재변경 방지",
+      "ref": "D-1013"
+    }
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "rationale": "총괄 지정 없음, 기본 Sonnet. 경제 검증은 별도 독립 스레드",
+    "verified": "confirmed"
+  },
+  "delivery": {
+    "priority": "P2",
+    "risk": "high",
+    "integration": {
+      "bundled": true,
+      "reason": "수동 Worker 승인 묶음(정책 기록 draw 항목 변경, #405 위에 쌓음)"
+    },
+    "verification": {
+      "scope": "경제(확률표·환급·정책 지문)·UI(승인 대기 호환)",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "independent-verification"
+    },
+    "deploy": {
+      "path": "worker-manual",
+      "state": "blocked",
+      "blocked_by": "owner-approval"
+    }
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-02T17:30:00Z",
+  "next_steps": [
+    "PR 생성·CI·독립 경제 검증",
+    "OWNER 승인 대기(수동 Worker 묶음)"
+  ],
+  "approvals": [
+    {
+      "item": "뽑기 풀 확률 변경(판매 종료 상품 제외)",
+      "state": "pending",
+      "ref": "OWNER 지시 12-02 §4: 확률 정책 변경은 승인 절차 적용"
+    }
+  ]
+}
