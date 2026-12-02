@@ -35,10 +35,16 @@
 @keyframes e-thumb { 0%, 100% { transform: translateY(0) rotate(0); } 35% { transform: translateY(-9px) rotate(-14deg); } 55% { transform: translateY(-4px) rotate(4deg); } }
 .emote-glyph[data-anim="laugh"] { animation-name: e-laugh; animation-duration: .5s !important; animation-iteration-count: 5 !important; }
 @keyframes e-laugh { 0%, 100% { transform: rotate(-9deg) translateY(0); } 50% { transform: rotate(9deg) translateY(-3px); } }
-.emote-glyph[data-anim="gape"] { animation-name: e-gape; }
-@keyframes e-gape { 0%, 100% { transform: scale(1); } 25% { transform: scaleY(1.22) scaleX(.9) translateY(-4px); } 45% { transform: scaleY(1.14) scaleX(.94); } }
-.emote-glyph[data-anim="sob"] { animation-name: e-sob; animation-duration: .32s !important; animation-iteration-count: 7 !important; }
-@keyframes e-sob { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(2px) scaleY(.94); } }
+/* EMOTE-MOTION-2: anticipation (inhale) → stretch up in shock → hold → recoil. Lv.3 freezes longer and leans back. */
+.emote-glyph[data-anim="gape"] { animation-name: e-gape; transform-origin: 50% 90%; }
+@keyframes e-gape { 0%, 100% { transform: none; } 12% { transform: scale(.93, .95) translateY(2px); } 28% { transform: scale(.9, 1.26) translateY(-5px); } 55% { transform: scale(.92, 1.2) translateY(-4px); } 68% { transform: scale(1.05, .95); } 82% { transform: scale(.99, 1.02); } }
+.emote-glyph.lv3[data-anim="gape"] { animation-name: e-gape3; }
+@keyframes e-gape3 { 0%, 100% { transform: none; } 12% { transform: scale(.93, .95) translateY(2px); } 26% { transform: scale(.9, 1.28) translateY(-6px) rotate(-5deg); } 70% { transform: scale(.92, 1.22) translateY(-5px) rotate(-4deg); } 82% { transform: scale(1.07, .93) rotate(1deg); } 92% { transform: scale(.99, 1.02); } }
+/* head sinks slowly, two quick hitches, a shaky rise */
+.emote-glyph[data-anim="sob"] { animation-name: e-sob; animation-duration: 1.4s !important; animation-iteration-count: 3 !important; transform-origin: 50% 90%; }
+@keyframes e-sob { 0%, 100% { transform: none; } 38% { transform: translateY(3px) rotate(-5deg); } 48% { transform: translateY(1px) rotate(-5deg); } 54% { transform: translateY(4px) rotate(-6deg); } 62% { transform: translateY(2px) rotate(-5deg); } 68% { transform: translateY(4px) rotate(-6deg); } 86% { transform: translateY(0) rotate(-1deg); } }
+.emote-glyph.lv3[data-anim="sob"] { animation-name: e-sob3; }
+@keyframes e-sob3 { 0%, 100% { transform: none; } 30% { transform: translateY(4px) rotate(-7deg); } 40% { transform: translateY(1px) rotate(-7deg); } 46% { transform: translateY(5px) rotate(-8deg); } 54% { transform: translateY(1px) rotate(-7deg); } 60% { transform: translateY(5px) rotate(-8deg); } 68% { transform: translateY(2px) rotate(-7deg); } 90% { transform: none; } }
 .emote-glyph[data-anim="handshake"] { animation-name: e-handshake; animation-duration: .36s !important; animation-iteration-count: 5 !important; }
 @keyframes e-handshake { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(4px) rotate(4deg); } }
 .emote-glyph[data-anim="flicker"] { animation-name: e-flicker; animation-duration: .6s !important; animation-iteration-count: 4 !important; transform-origin: 50% 100%; }
@@ -61,8 +67,9 @@
 @keyframes e-doze { 0%, 100% { transform: rotate(0) translateY(0); } 50% { transform: rotate(-10deg) translateY(2px); } }
 .emote-glyph[data-anim="hop"] { animation-name: e-hop; }
 @keyframes e-hop { 0%, 100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(-14px) rotate(-180deg); } 55% { transform: translateY(0) rotate(-360deg); } 65% { transform: scaleY(.88); } }
-.emote-glyph[data-anim="huff"] { animation-name: e-huff; animation-duration: .7s !important; animation-iteration-count: 3 !important; }
-@keyframes e-huff { 0%, 100% { transform: scaleX(1); } 30% { transform: scaleX(1.16) scaleY(.94); } 45% { transform: scaleX(.96); } }
+/* inhale → snort forward with a head-down tilt → back; three snorts, the last one bigger at Lv.3 */
+.emote-glyph[data-anim="huff"] { animation-name: e-huff; animation-duration: .8s !important; animation-iteration-count: 3 !important; transform-origin: 50% 80%; }
+@keyframes e-huff { 0%, 100% { transform: none; } 22% { transform: scale(.95, 1.05) translateY(1px); } 42% { transform: translateX(3px) rotate(6deg) scale(1.1, .94); } 62% { transform: translateX(1px) rotate(2deg) scale(1.02); } }
 .emote-glyph[data-anim="pinwheel"] { animation-name: e-pinwheel; animation-timing-function: cubic-bezier(.2, .8, .3, 1) !important; }
 @keyframes e-pinwheel { from { transform: rotate(0); } to { transform: rotate(360deg); } }
 .emote-glyph[data-anim="bullseye"] { animation-name: e-bullseye; }
@@ -85,8 +92,9 @@
 @keyframes e-raise { 0%, 100% { transform: translateY(0); } 35%, 65% { transform: translateY(-10px) rotate(-4deg); filter: brightness(1.25); } }
 .emote-glyph[data-anim="starpulse"] { animation-name: e-starpulse; }
 @keyframes e-starpulse { 0%, 100% { transform: rotate(0); filter: drop-shadow(0 0 0 #ffd43b); } 50% { transform: rotate(72deg); filter: drop-shadow(0 0 8px #ffd43b); } }
-.emote-glyph[data-anim="tremble"] { animation-name: e-tremble; animation-duration: .16s !important; animation-iteration-count: 9 !important; }
-@keyframes e-tremble { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(1.5px); } }
+/* anger builds: held breath, then a tremble that grows, then a release */
+.emote-glyph[data-anim="tremble"] { animation-name: e-tremble; animation-duration: 1.2s !important; animation-iteration-count: 2 !important; }
+@keyframes e-tremble { 0%, 100% { transform: none; } 10% { transform: scale(.97); } 20% { transform: translateX(-1px) scale(.97); } 28% { transform: translateX(1px) scale(.97); } 36% { transform: translateX(-1.5px) scale(.98); } 44% { transform: translateX(1.5px) scale(.98); } 52% { transform: translateX(-2px) rotate(-1deg) scale(1); } 60% { transform: translateX(2px) rotate(1deg) scale(1.02); } 74% { transform: scale(1.05) translateY(-1px); } 88% { transform: none; } }
 .emote-glyph[data-anim="rage"] { animation-name: e-rage; animation-duration: .12s !important; animation-iteration-count: 12 !important; }
 @keyframes e-rage { 0%, 100% { transform: translate(0, 0) scale(1.06); filter: saturate(1.4); } 25% { transform: translate(-2px, 1px) scale(1.06); } 75% { transform: translate(2px, -1px) scale(1.06); } }
 .emote-glyph[data-anim="query"] { animation-name: e-query; }
@@ -103,8 +111,11 @@
 @keyframes e-smirk { 0%, 100% { transform: translateX(0) rotate(0); } 40%, 70% { transform: translateX(4px) rotate(8deg); } }
 .emote-glyph[data-anim="swagger"] { animation-name: e-swagger; }
 @keyframes e-swagger { 0%, 100% { transform: rotate(0) translateY(0); } 30% { transform: rotate(-8deg) translateY(-4px); } 60% { transform: rotate(6deg) translateY(-2px); } }
-.emote-glyph[data-anim="gasp"] { animation-name: e-gasp; }
-@keyframes e-gasp { 0%, 100% { transform: scale(1); } 15% { transform: scale(.8); } 30% { transform: scale(1.2) translateY(-4px); } 45% { transform: scale(1); } }
+/* sharp intake (lean back) → recoil up → frozen → settle */
+.emote-glyph[data-anim="gasp"] { animation-name: e-gasp; transform-origin: 50% 90%; }
+@keyframes e-gasp { 0%, 100% { transform: none; } 10% { transform: rotate(-7deg) translateY(1px) scale(.95); } 22% { transform: translateY(-7px) rotate(5deg) scale(1.1, .96); } 36%, 62% { transform: translateY(-4px) rotate(3deg) scale(1.04); } 78% { transform: rotate(-2deg); } }
+.emote-glyph.lv3[data-anim="gasp"] { animation-name: e-gasp3; }
+@keyframes e-gasp3 { 0%, 100% { transform: none; } 8% { transform: rotate(-9deg) translateY(2px) scale(.93); } 20% { transform: translateY(-9px) rotate(6deg) scale(1.14, .94); } 30% { transform: translateY(-5px) rotate(-3deg); } 40% { transform: translateY(-7px) rotate(3deg); } 62% { transform: translateY(-5px) rotate(2deg); } 80% { transform: rotate(-2deg); } }
 .emote-glyph[data-anim="gift"] { animation-name: e-gift; }
 @keyframes e-gift { 0%, 100% { transform: rotate(0) translateY(0); } 10% { transform: rotate(-10deg); } 20% { transform: rotate(10deg); } 30% { transform: rotate(-6deg); } 50% { transform: translateY(-12px) scale(1.1); } 62% { transform: translateY(0); } }
 
