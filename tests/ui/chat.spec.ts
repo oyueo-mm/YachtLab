@@ -186,7 +186,8 @@ test("회원: 인벤토리에서 저장한 장착(일부만)이 경기의 보내
   for (const p of [m, g]) await expect(p.locator(".roll-button")).toBeVisible({ timeout: 15_000 });
   // exactly the saved emotes are offered
   // QUICK-CHAT-1: one mixed bar, default order kept after unequipping, emotes and lines mixed, then "더보기"
-  await expect(m.getByRole("group", { name: "빠른 반응" }).getByRole("button")).toHaveText(["안녕하세요!", "🎉", "👏", "좋은 경기였어요!", "더보기"]);
+  // (QUICK-BAR-UX-2: a line's drawn text may lose its trailing "!" to fit the cell; its name is always the full text)
+  await expect.poll(() => m.getByRole("group", { name: "빠른 반응" }).getByRole("button").evaluateAll((b) => b.map((x) => (x.classList.contains("is-chat") ? x.getAttribute("aria-label") : x.textContent?.trim())))).toEqual(["안녕하세요!", "🎉", "👏", "좋은 경기였어요!", "더보기"]);
   const seen = await watchFeed(g);
   const member = (await m.locator(".online-nick, .player-name").first().textContent()) ?? "";
   void member;

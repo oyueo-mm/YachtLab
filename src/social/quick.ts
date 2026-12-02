@@ -12,9 +12,13 @@
 export const QUICK_DEFAULT = 6;
 /** Quick slots on short / landscape phones (one row); the other two go to "더보기". */
 export const QUICK_COMPACT = 4;
-/** Where the bar shows 4 slots in one row (the other two go to "더보기"): phones narrower than 375px, short phones
- *  (≤ 700px tall: one low row, big cells) and landscape phones. Taller, wider phones keep all 6 in one row. */
-export const COMPACT_QUERY = "(max-width: 374px), (max-height: 700px) and (max-width: 760px), (max-height: 560px)";
+/** Short phones (≤ 700px tall: one low row, big cells) and landscape phones show 4 slots in one row (the other two go to
+ *  "더보기"). The width test is separate (QUICK_NARROW_MAX). */
+export const COMPACT_QUERY = "(max-height: 700px) and (max-width: 760px), (max-height: 560px)";
+/** Narrow phones (360px and below: a bar under 330px wide) show 4 slots + "더보기"; every wider phone keeps all 6 slots (OWNER: six
+ *  slots first). Six cells there are narrow (inner ≈ 42px at 375px): lines use hand-written short forms and a smaller font
+ *  (quick-label.ts, i18n/quick-short.ts), the full text stays in the button's name and tooltip. */
+export const QUICK_NARROW_MAX = 330;
 export const QUICK_KEY_COUNT = 6;
 
 /**
