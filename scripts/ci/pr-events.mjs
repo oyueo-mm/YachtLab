@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Event-only PR watcher (TOKEN-EFFICIENCY-1, D-901). A plain program, no model calls.
+ * Event-only PR watcher (TOKEN-EFFICIENCY-1, D-921). A plain program, no model calls.
  *
  *   node scripts/ci/pr-events.mjs watch [--loop SEC] [--max-minutes M] [--agent-only] [--repo owner/name]
  *   node scripts/ci/pr-events.mjs once  [--agent-only]

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Token usage report from Claude Code session transcripts (TOKEN-EFFICIENCY-1, D-900).
+ * Token usage report from Claude Code session transcripts (TOKEN-EFFICIENCY-1, D-920).
  *
  *   node scripts/context/token-usage.mjs <file-or-dir>... [--json] [--top N]
  *

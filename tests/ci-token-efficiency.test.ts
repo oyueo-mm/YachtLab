@@ -6,7 +6,7 @@ import { extractFailures, summarizeChecks } from "../scripts/ci/ci-digest.mjs";
 // @ts-expect-error plain ESM scripts without types
 import { summarizeTranscript, mergeSummaries } from "../scripts/context/token-usage.mjs";
 
-/** TOKEN-EFFICIENCY-1 (D-900~D-902): event-only watcher, failure-only CI digest, transcript token report. No network. */
+/** TOKEN-EFFICIENCY-1 (D-920~D-922): event-only watcher, failure-only CI digest, transcript token report. No network. */
 const pr = (n: number, o: Record<string, unknown> = {}) => ({ number: n, head: "abcdef1234", title: `PR ${n}`, blockers: [], waiting: [], autoMerge: false, ...o });
 
 describe("pr-events", () => {

@@ -116,7 +116,7 @@
 - **에뮬레이션과 실기기를 따로 보고한다.** 에뮬레이션 수치를 실기기 확인으로 쓰지 않는다.
 - 사용자가 보고한 화면 회귀는 재현 뒤 **자동 시험으로 고정**한다(`tests/ui/online-tray-phone.spec.ts` 등).
 
-## 11. 토큰 효율 (TOKEN-EFFICIENCY-1, D-900, 영구)
+## 11. 토큰 효율 (TOKEN-EFFICIENCY-1, D-920, 영구)
 
 §7~§9와 함께 적용한다. 상세는 [TOKEN-EFFICIENCY-1](docs/operations/TOKEN-EFFICIENCY-1.md). 비용은 호출 수 × 컨텍스트 크기이므로 둘을 줄인다. 품질·검증·안전장치는 줄이지 않는다.
 

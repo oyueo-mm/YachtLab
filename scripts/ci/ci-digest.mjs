@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Compact, failure-only CI summary for a PR or run (TOKEN-EFFICIENCY-1, D-902).
+ * Compact, failure-only CI summary for a PR or run (TOKEN-EFFICIENCY-1, D-922).
  *
  *   node scripts/ci/ci-digest.mjs <PR number> [--lines N] [--repo owner/name]
  *

@@ -9,7 +9,7 @@
   "branch": "claude/project-thread-gaqylm",
   "prs": [],
   "head": null,
-  "last_success_step": "pr-events·ci-digest·token-usage 도구, 시험 추가, 정책 문서·결정 D-900 작성",
+  "last_success_step": "pr-events·ci-digest·token-usage 도구, 시험 추가, 정책 문서·결정 D-920 작성",
   "tests": [
     {
       "name": "vitest tests/ci-token-efficiency.test.ts + ci-delivery.test.ts",
@@ -33,7 +33,7 @@
   ],
   "decisions": [
     {
-      "what": "자동 병합 Actions를 새로 만들지 않고 기존 drain(모델 없음)+merge-guard를 유지, 관찰만 모델 밖으로(D-900)",
+      "what": "자동 병합 Actions를 새로 만들지 않고 기존 drain(모델 없음)+merge-guard를 유지, 관찰만 모델 밖으로(D-920)",
       "why": "update-branch는 GITHUB_TOKEN으로 CI를 시작하지 못하고 토큰 발급은 OWNER 승인 대상; 기존 도구가 이미 쓰기 단계를 모델 없이 수행"
     },
     {
