@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Coins, PartyPopper } from "lucide-react";
 import { countValue } from "../feedback/feedback";
+import { t } from "../i18n";
 import { motionLevel } from "../settings";
 
 /**
@@ -37,8 +38,8 @@ function useCount(to: number, animate: boolean) {
   return shown;
 }
 
-export function PuzzleRewardPopup({ state, hasNext, nextLabel, onContinue, onNext, onRetry }: {
-  state: RewardPopupState; hasNext: boolean; nextLabel: string; onContinue: () => void; onNext: () => void; onRetry: () => void;
+export function PuzzleRewardPopup({ state, hasNext, onContinue, onNext, onRetry }: {
+  state: RewardPopupState; hasNext: boolean; onContinue: () => void; onNext: () => void; onRetry: () => void;
 }) {
   const motion = motionLevel();
   const total = state.kind === "paid" ? state.coins : state.kind === "all" ? state.coins + state.bonus : 0;
@@ -69,7 +70,7 @@ export function PuzzleRewardPopup({ state, hasNext, nextLabel, onContinue, onNex
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const confirmed = state.kind !== "unconfirmed";
-  const title = state.kind === "all" ? "오늘의 퍼즐 전체 클리어!" : "정답이에요!";
+  const title = state.kind === "all" ? t("daily.reward.allClear") : t("daily.reward.correct");
   return createPortal(
     <div className="daily-reward-layer" data-motion={motion} role="presentation">
       <div className={"daily-reward-pop" + (state.kind === "all" ? " is-all" : "")} role="dialog" aria-modal="true" aria-labelledby="daily-reward-title" aria-describedby="daily-reward-body">
@@ -78,23 +79,23 @@ export function PuzzleRewardPopup({ state, hasNext, nextLabel, onContinue, onNex
         <div id="daily-reward-body" className="daily-reward-body">
           {confirmed ? (
             <>
-              <p className="daily-reward-coins" aria-label={`${total}코인 획득`}>
+              <p className="daily-reward-coins" aria-label={t("daily.reward.coinsLabel", { n: total })}>
                 <Coins size={22} aria-hidden="true" />
-                <span aria-hidden="true">+{shown}코인</span>
+                <span aria-hidden="true">{t("daily.reward.coins", { n: shown })}</span>
                 {motion === "full" && <i className="daily-reward-burst" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((n) => <b key={n} style={{ "--n": n } as React.CSSProperties} />)}</i>}
               </p>
-              {state.kind === "all" && <p className="daily-reward-split">{state.level} {state.coins}코인 + 전체 클리어 보너스 {state.bonus}코인</p>}
+              {state.kind === "all" && <p className="daily-reward-split">{t("daily.reward.split", { level: state.level, coins: state.coins, bonus: state.bonus })}</p>}
             </>
           ) : (
             <p className="daily-reward-unconfirmed" role="status">
-              {state.retry === "failed" ? "아직 코인 지급을 확인하지 못했어요. 잠시 뒤 다시 확인해 보세요." : "코인 지급을 확인하지 못했어요."}
+              {state.retry === "failed" ? t("daily.reward.unconfirmedAgain") : t("daily.reward.unconfirmed")}
             </p>
           )}
         </div>
         <div className="daily-reward-actions">
-          {state.kind === "unconfirmed" && <button type="button" className="secondary" disabled={state.retry === "busy"} onClick={onRetry}>{state.retry === "busy" ? "확인 중…" : "지급 다시 확인"}</button>}
-          {hasNext && confirmed && <button type="button" className="secondary" onClick={onNext}>{nextLabel}</button>}
-          <button type="button" className="primary" ref={primary} onClick={onContinue}>계속하기</button>
+          {state.kind === "unconfirmed" && <button type="button" className="secondary" disabled={state.retry === "busy"} onClick={onRetry}>{state.retry === "busy" ? t("daily.reward.retrying") : t("daily.reward.retry")}</button>}
+          {hasNext && confirmed && <button type="button" className="secondary" onClick={onNext}>{t("daily.reward.next")}</button>}
+          <button type="button" className="primary" ref={primary} onClick={onContinue}>{t("daily.reward.continue")}</button>
         </div>
       </div>
     </div>,

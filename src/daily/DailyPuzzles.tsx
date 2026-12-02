@@ -197,7 +197,7 @@ function PuzzleCard({ server, date, closed, item, rewards, paid, allCleared, has
       )}
       {!answered && !closed && !signedIn() && <p className="econ-note">오늘의 퍼즐 답과 해설은 로그인하면 볼 수 있어요. 지난 퍼즐은 누구나 풀 수 있어요.</p>}
       {error && <p role="alert" className="error">{error}</p>}
-      {popup && <PuzzleRewardPopup state={popup} hasNext={hasNext} nextLabel="다음 난이도 풀기" onContinue={() => closePopup()} onNext={() => closePopup(onNext)} onRetry={() => void retryPayout()} />}
+      {popup && <PuzzleRewardPopup state={popup} hasNext={hasNext} onContinue={() => closePopup()} onNext={() => closePopup(onNext)} onRetry={() => void retryPayout()} />}
       {answered && item.key && item.result && <PuzzleResult item={item} rewards={rewards} paid={paid} allCleared={allCleared} hasNext={hasNext} onNext={onNext} onBack={onBack} resultRef={resultRef} />}
     </article>
   );
