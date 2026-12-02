@@ -1,0 +1,88 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "EXPLAIN-2",
+  "goal": "NEXT-PUZZLE §6·§7: 퍼즐 해설을 정답 재서술에서 계산으로 뒷받침되는 '왜'로 확장할 수 있는지 연구하고(여섯 접근 비교·실패 기록·유료 LLM 없음), 공통 전략 분석 엔진 프로토타입과 분석 패스(PASS-1 INSIGHT)의 서버 권한 설계를 문서·시험으로 남긴다. 제품 노출·결제·활성화·DP/AI 모델 변경 없음",
+  "cycle": "NEXT-PUZZLE",
+  "track": "EXPLAIN-2",
+  "status": "review",
+  "thread": "Research deep strategy explanations and premium pass",
+  "branch": "claude/project-thread-2xy9sc",
+  "prs": [],
+  "head": null,
+  "last_success_step": "연구 실행(은행 254문제·자연 위치 300·모의 20,000판 대조)과 시험 14건 통과, 문서 작성 완료. PR 전",
+  "tests": [
+    {
+      "name": "tests/strategy-engine.test.ts + tests/strategy-insight-access.test.ts (14건)",
+      "result": "pass"
+    },
+    {
+      "name": "tsc --noEmit -p tsconfig.json",
+      "result": "pass"
+    },
+    {
+      "name": "scripts/strategy/run-research.ts --mc 20000 --sample 60 --natural 300",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR CI(ci-result)와 독립 검증",
+    "G5 사람 이해도 시험(OWNER 시험자 구성)",
+    "OWNER: 분석 패스 상품 범주 확장(D-822) 확인",
+    "DAILY-PUZZLE-PVP-1 종반 풀이가 나오면 1:1 해설 연구"
+  ],
+  "decisions": [
+    {
+      "what": "공통 전략 분석 엔진 src/strategy 신설, 회계/반사실 주장 구분, 유료 LLM 없음",
+      "why": "계산으로 뒷받침되는 주장만 만들고 상관을 인과처럼 말하지 않기 위해. 출하 DP 표와 1e-12 일치",
+      "ref": "D-820"
+    },
+    {
+      "what": "사람 이해도 시험 전 제품 노출·유료 포함 보류",
+      "why": "기술 게이트는 통과했지만 이해·도움 여부는 측정하지 않음",
+      "ref": "D-821"
+    },
+    {
+      "what": "분석 패스는 시즌 꾸미기 패스와 별개의 읽기 전용 상품 후보, 범주 확장은 OWNER 확인 항목",
+      "why": "MONETIZATION-1 §2 '꾸미기만 판매'의 확장이므로",
+      "ref": "D-822"
+    },
+    {
+      "what": "서버 권한은 결정 함수+서버 전용 사전 계산 번들+종류 이름만 담은 맛보기, 경기 리뷰 심화는 클라이언트 잠금 불가로 기록",
+      "why": "엔진·DP 표가 공개 정적 파일",
+      "ref": "D-823"
+    },
+    {
+      "what": "경기 중 유료 추천 금지, 연습 퍼즐 경제 분리, 일일 보상·횟수 불변",
+      "why": "OWNER 지시와 D-681(P2W 금지)",
+      "ref": "D-824"
+    },
+    {
+      "what": "결정 번호 D-820~D-829를 이 트랙으로 예약(POLICIES §3에 추가)",
+      "why": "기존 범위와 겹치지 않는 빈 구간. 다른 NEXT-PUZZLE 스레드와 겹치면 총괄이 조정"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "분석 패스 상품 범주 확장(D-822)",
+      "state": "pending",
+      "ref": "OWNER 확인 대기, 활성화·가격·결제는 별도"
+    }
+  ],
+  "next_steps": [
+    "PR 생성 후 CI·독립 검증 요청",
+    "병합 후 OWNER 확인 항목(D-822, G5 시험)을 총괄이 취합"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "연구·프로토타입이지만 기존 엔진 재사용과 시험 중심의 일반 개발 범위(총괄 지정 없음, 기본 Sonnet)",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "unverifiable"
+  },
+  "updated_at": "2026-12-02T00:06:53Z"
+}
