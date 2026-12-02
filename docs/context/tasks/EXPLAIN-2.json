@@ -7,9 +7,11 @@
   "status": "review",
   "thread": "Research deep strategy explanations and premium pass",
   "branch": "claude/project-thread-2xy9sc",
-  "prs": [],
+  "prs": [
+    394
+  ],
   "head": null,
-  "last_success_step": "연구 실행(은행 254문제·자연 위치 300·모의 20,000판 대조)과 시험 14건 통과, 문서 작성 완료. PR 전",
+  "last_success_step": "PR #394 생성(연구 실행·시험 14건 통과). CI·독립 검증 대기",
   "tests": [
     {
       "name": "tests/strategy-engine.test.ts + tests/strategy-insight-access.test.ts (14건)",
@@ -84,5 +86,6 @@
     "model": "claude-sonnet-5-5",
     "effort": "unverifiable"
   },
-  "updated_at": "2026-12-02T00:06:53Z"
+  "updated_at": "2026-12-02T00:07:33Z",
+  "wait": null
 }
