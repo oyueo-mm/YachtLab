@@ -1,5 +1,6 @@
 import { DEFAULT_LOCALE, getLocale, type Locale } from "./locale";
 import { dailyKo } from "./daily";
+import { reviewSummaryKo } from "./review-summary";
 import { socialKo } from "./social-ko";
 import { quickKo } from "./quick";
 import { drawKo } from "./draw";
@@ -16,6 +17,7 @@ import { shareKo } from "./share";
 export const ko = {
   ...quickKo,
   ...dailyKo,
+  ...reviewSummaryKo,
   ...drawKo,
   ...shareKo,
   "err.TRY_LATER": "잠시 후 다시 시도해 주세요.",
