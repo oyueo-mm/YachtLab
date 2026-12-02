@@ -11,24 +11,57 @@
   "head": null,
   "last_success_step": "구현·미리보기 시험 36건·tsc 통과",
   "tests": [
-    { "name": "tests/ui-preview 36건(카드 크기·축 정렬, 320/모바일/PC, 분석 중·값 없음, 공유 시트)", "result": "pass" },
-    { "name": "tests/ui a3-match-result·online·ui1(상세 리뷰 보기·리뷰 공유 문구 갱신) 전체 흐름", "result": "not_run" },
-    { "name": "실기기(공유 시트·클립보드)", "result": "not_run" }
+    {
+      "name": "tests/ui-preview 36건(카드 크기·축 정렬, 320/모바일/PC, 분석 중·값 없음, 공유 시트)",
+      "result": "pass"
+    },
+    {
+      "name": "tests/ui a3-match-result·online·ui1(상세 리뷰 보기·리뷰 공유 문구 갱신) 전체 흐름",
+      "result": "not_run"
+    },
+    {
+      "name": "실기기(공유 시트·클립보드)",
+      "result": "not_run"
+    }
   ],
-  "depends_on": ["SHARE-FIX-1(공통 공유 기반 병합 후 리뷰 공유를 그 기반으로 옮김)"],
+  "depends_on": [],
   "remaining": [
     "3~4인 온라인(OnlineMulti)은 리뷰 엔진이 1:1 전용이라 카드 수치가 '—'",
     "§11 지표(리뷰 열람률·공유율·생성 성공/실패)는 ANALYTICS-3(#415) 병합 후 연결",
-    "공통 공유 기반(SHARE-FIX-1) 병합 후 ReviewShare를 재사용으로 정리"
+    "공통 공유 기반(SHARE-FIX-1) 병합 후 ReviewShare를 재사용으로 정리",
+    "SHARE-FIX-1(공통 공유 기반) 병합 후 ReviewShare 정리"
   ],
   "decisions": [
-    { "what": "분석은 팝업이 열릴 때 이 기기에서 자동 실행(lazy 로드), 서버 비용 없음. 재대결·나가기는 분석과 무관하게 즉시 사용", "why": "OWNER 지시: 모든 참가자 수치 무료 표시, 계산 중에도 재대결·나가기 가능", "ref": "src/match-result/ResultReviewAnalyzer.tsx" },
-    { "what": "값이 없으면 '—', 계산 중이면 '분석 중'. 임의 수치 없음. 단위·자릿수는 리뷰 화면과 동일(%p/점, 정확도 .1, 운 signed .2)", "why": "기존 리뷰 엔진 값·단위 그대로", "ref": "src/match-result/MatchResultPanel.tsx" },
-    { "what": "공유 이미지는 가로 1200x630, 두 수치+브랜드·주소만. 이미지 저장 항상, 복사·네이티브 공유는 기능 감지 시에만", "why": "미지원 환경에서 지원하는 것처럼 표시하지 않음", "ref": "src/review/share/" },
-    { "what": "기존 결과 공유(결과 카드)는 유지하고 보조 행으로 이동, 무료 횟수·패스 광고 표시 없음", "why": "OWNER 지시", "ref": "src/match-result/MatchResultPanel.tsx" }
+    {
+      "what": "분석은 팝업이 열릴 때 이 기기에서 자동 실행(lazy 로드), 서버 비용 없음. 재대결·나가기는 분석과 무관하게 즉시 사용",
+      "why": "OWNER 지시: 모든 참가자 수치 무료 표시, 계산 중에도 재대결·나가기 가능",
+      "ref": "src/match-result/ResultReviewAnalyzer.tsx"
+    },
+    {
+      "what": "값이 없으면 '—', 계산 중이면 '분석 중'. 임의 수치 없음. 단위·자릿수는 리뷰 화면과 동일(%p/점, 정확도 .1, 운 signed .2)",
+      "why": "기존 리뷰 엔진 값·단위 그대로",
+      "ref": "src/match-result/MatchResultPanel.tsx"
+    },
+    {
+      "what": "공유 이미지는 가로 1200x630, 두 수치+브랜드·주소만. 이미지 저장 항상, 복사·네이티브 공유는 기능 감지 시에만",
+      "why": "미지원 환경에서 지원하는 것처럼 표시하지 않음",
+      "ref": "src/review/share/"
+    },
+    {
+      "what": "기존 결과 공유(결과 카드)는 유지하고 보조 행으로 이동, 무료 횟수·패스 광고 표시 없음",
+      "why": "OWNER 지시",
+      "ref": "src/match-result/MatchResultPanel.tsx"
+    }
   ],
   "approvals": [],
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "model_assignment": { "model": "sonnet", "effort": "medium", "verified": "unverifiable", "reason": "일반 UI 구현" },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 UI 구현",
+    "verified": "unverifiable"
+  },
   "updated": "2026-12-02T13:00:00Z"
 }
