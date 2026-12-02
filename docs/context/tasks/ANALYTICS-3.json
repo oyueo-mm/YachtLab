@@ -1,0 +1,82 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ANALYTICS-3",
+  "goal": "통합 제품·사용자 행동 분석: 기존 ANALYTICS-1·2 감사, 레지스트리·저장 설계, 화면·세션·환경·성능 집계 지표 추가(플래그 OFF), 개별 행동 분석은 BEHAVIOR_LOG로 분리·설계만",
+  "cycle": "ANALYTICS-3",
+  "track": "ANALYTICS-3",
+  "status": "in_progress",
+  "thread": "Build product analytics system",
+  "branch": "claude/project-thread-2574gx",
+  "prs": [],
+  "head": null,
+  "last_success_step": "A·B 설계 문서, C 집계 지표 구현·시험 통과(로컬)",
+  "approvals": [
+    {
+      "item": "집계형 확장·플래그 OFF 구현",
+      "state": "approved",
+      "ref": "OWNER 12-02 05:27Z ANALYTICS-3 지시"
+    },
+    {
+      "item": "PLAY_STATS 활성화·BEHAVIOR_LOG 활성화",
+      "state": "pending",
+      "ref": "D-614, D-901"
+    }
+  ],
+  "next_steps": [
+    "PR 후 독립 검증(개인정보·보안·정확도)",
+    "D·F·G 단계는 관리자 화면 쪽(DEV-DASHBOARD-1)과 조율"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "depends_on": [
+    "ANALYTICS-1",
+    "ANALYTICS-2",
+    "LEGAL-1"
+  ],
+  "remaining": [
+    "D 상품·오류 이벤트 호출 지점",
+    "F 퍼널·경로·코호트 화면",
+    "G 버전 기록(Worker 변경)",
+    "H 독립 검증",
+    "DAU 5,000+ 전송 간격·표본"
+  ],
+  "updated_at": "2026-12-02T05:35:04Z",
+  "blockers": [
+    "활성화: LEGAL-1 처리방침 + OWNER 수집 범위 승인"
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "조정자 권장은 감사·설계 Opus Medium 후 구현 Sonnet Medium이나 스레드 모델을 바꿀 수 없어 Sonnet Medium으로 진행",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "decisions": [
+    {
+      "what": "ANALYTICS-2 파이프라인에 어휘만 추가",
+      "why": "중복 체계 금지, 집계 정책 유지",
+      "ref": "D-900"
+    },
+    {
+      "what": "개별 행동 분석 BEHAVIOR_LOG 분리·설계만",
+      "why": "법률·동의 준비 전 수집 금지",
+      "ref": "D-901"
+    }
+  ],
+  "tests": [
+    {
+      "name": "vitest tests/analytics3-screens.test.ts tests/play-stats.test.ts",
+      "result": "pass"
+    }
+  ],
+  "wait": {
+    "kind": "dependency",
+    "detail": "활성화만 LEGAL-1·OWNER 승인 대기",
+    "on": [
+      "LEGAL-1"
+    ],
+    "since": "2026-12-02T05:35:04Z"
+  }
+}
