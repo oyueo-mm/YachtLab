@@ -1,3 +1,5 @@
+// TEST-LAB-1: first, so a lab seat page has its own storage before any other module is evaluated.
+import { labBoot } from "./testlab/boot";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
@@ -43,6 +45,21 @@ import { getSettings } from "./settings";
 import { onlineServerUrl, serverFeatures } from "./online/client";
 import { preboot } from "./move/preboot";
 
+if (labBoot) {
+  // TEST-LAB-1: a lab seat page is only the game: no old-address move, service worker, install offer, campaign
+  // attribution or statistics (none of them belongs to a test seat). A failed storage isolation starts nothing.
+  ReactDOM.createRoot(document.getElementById("root")!).render(
+    labBoot.failure ? (
+      <p role="alert" style={{ padding: 16 }}>
+        이 브라우저는 연구실 참가자 화면의 저장소 분리를 지원하지 않아요. ({labBoot.failure})
+      </p>
+    ) : (
+      <React.StrictMode>
+        <App />
+      </React.StrictMode>
+    ),
+  );
+} else
 // DOMAIN-2: a handed-over `#move=` is taken, or an old-address build moves away, BEFORE anything below writes to storage.
 void preboot().then(() => {
   if (import.meta.env.PROD && "serviceWorker" in navigator) {
