@@ -4,14 +4,15 @@
   "goal": "NEXT-PUZZLE §2·§3·§4: 전략 퍼즐 풀이 화면 컴팩트화, 정답 팝업·보상 연출(서버 지급 확인 후), 결과·분석 화면 개선. 보상 원장·정책 불변",
   "cycle": "NEXT-PUZZLE",
   "track": "DAILY",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Redesign daily puzzle screens and reward popup",
   "branch": "claude/project-thread-5in162",
   "prs": [
     393,
-    395
+    395,
+    401
   ],
-  "last_success_step": "PR 1 #393·PR 2 #395 병합. PR 3(결과 화면) 열림",
+  "last_success_step": "PR 1 #393·PR 2 #395·PR 3 #401 병합, Pages·Worker 자동 배포 성공(b5686ab)",
   "tests": [
     {
       "name": "tsc -b",
@@ -28,11 +29,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "PR 3 CI·독립 검증·병합",
-    "실서비스 확인(퍼즐 화면·팝업)",
-    "실기기 확인(OWNER 체크리스트)"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "분할 배포: 풀이 화면 → 정답 팝업 → 결과 화면, 각각 독립 병합",
@@ -52,14 +49,13 @@
     }
   ],
   "next_steps": [
-    "PR 3 CI·독립 검증·병합",
-    "병합 후 실서비스 확인"
+    "OWNER 실기기 확인 묶음에 퍼즐 화면·정답 팝업·결과 화면 포함"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-02T01:28:00Z",
+  "updated_at": "2026-12-02T10:09:36Z",
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "claude-sonnet-5-5",
@@ -74,22 +70,23 @@
     "priority": "P1",
     "risk": "medium",
     "verification": {
-      "scope": "결과 화면: 요약 1블록, 상위 3+내 선택 목록, 점/%p 표기",
-      "status": "pending"
+      "scope": "결과 화면: 요약 1블록, 상위 3+내 선택 목록, 점/%p 표기 (검증 기록은 cd12361 기준, 이후 head는 main 병합만 추가)",
+      "status": "passed",
+      "sha": "cd123618e3281accf9979a00c80a2ad762f835de"
     },
     "merge": {
-      "state": "waiting",
-      "blocked_by": "verification-missing"
+      "state": "merged",
+      "blocked_by": null
     },
     "deploy": {
       "path": "pages",
-      "state": "pending",
+      "state": "deployed",
       "live_check": "not_run"
     },
     "integration": {
       "bundled": false
     },
-    "checkpoint": "#395 병합 완료, PR 3 열림"
+    "checkpoint": "#401 병합·배포 완료. 운영 번들(index-PU-wmwgJ, DailyPage-Eo4HgCIJ)에 새 퍼즐 화면·팝업·결과 마커만 확인, 로그인이 필요한 풀이·지급 경로는 실행하지 않음. 실기기 확인과 실제 코인 지급 확인(10/20/35, 전체 30)은 OWNER의 다음 정상 도전 때"
   },
   "head": null
 }
