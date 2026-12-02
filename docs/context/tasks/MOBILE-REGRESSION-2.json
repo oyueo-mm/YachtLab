@@ -1,0 +1,82 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "MOBILE-REGRESSION-2",
+  "goal": "온라인 1:1 폰 화면의 주사위 굴리기 영역(트레이)이 보드에 비해 작고 하단 빈 공간·가로 낭비가 있는 문제의 높이 배분 재설계(OWNER 실기기 보고)",
+  "cycle": "NEXT-SOCIAL",
+  "track": "OWNER-QUALITY-1",
+  "status": "in_progress",
+  "thread": "Fix mobile online match regressions",
+  "branch": "claude/mobile-regress-2",
+  "prs": [],
+  "head": null,
+  "last_success_step": "후속(D-852) 구현·시험 통과, #406 병합 대기 후 푸시",
+  "tests": [
+    {
+      "name": "online-tray-phone.spec: 320×568·375×667·360×740·390×844·430×932 (트레이 몫·빈 공간·턴 전환 무이동·회전 canvas)",
+      "result": "pass"
+    },
+    {
+      "name": "꾸미기 조합 6종(화산+용암·황금 테이블+실버·폭풍+번개 × 375×667·360×740)",
+      "result": "pass"
+    },
+    {
+      "name": "online-stability·multi-online·online·next2-social·quick-bar·dice-bounds·quick-match·chat·mobile-zero-picks·mobile-play(데스크톱)",
+      "result": "pass"
+    },
+    {
+      "name": "portrait-sheet·mobile-play·landscape*·quick-bar·dice-bounds(모바일 프로젝트)",
+      "result": "pass"
+    },
+    {
+      "name": "실기기",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [
+    "MOBILE-REGRESSION-1"
+  ],
+  "remaining": [
+    "독립 검증(medium)",
+    "병합·Pages 배포",
+    "배포 CSS 실서비스 확인",
+    "실기기(iOS Safari·Android Chrome) OWNER 점검표"
+  ],
+  "decisions": [
+    {
+      "what": "턴 시계를 굴리기 버튼 오른쪽 끝에 겹쳐 22px를 트레이에 준다, --pt-board-fixed를 실제 합계로 바로잡는다, ≤600px 높이는 트레이 72px",
+      "why": "트레이가 보드의 24~49%뿐, 하단 빈 공간. D-850",
+      "ref": "src/ui/portrait.css"
+    },
+    {
+      "what": "가로 모드 .table-v4 하단 padding 60→10px",
+      "why": "낡은 독 자리가 보드 하단 ≈61px 공백과 페이지 넘침을 만듦. D-850",
+      "ref": "src/ui/landscape.css"
+    },
+    {
+      "what": "UI 품질 영구 원칙을 AGENTS §10·POLICIES에 반영",
+      "why": "OWNER 지시 §7. D-851",
+      "ref": "AGENTS.md"
+    },
+    {
+      "what": "굴리기 버튼과 추천 점수를 한 줄로 합쳐 트레이에 ≈58px를 돌려준다(굴리는 면 375×667 60→102px)",
+      "why": "OWNER 실기기 불만 '실제 굴림 영역이 지나치게 작다'. D-852",
+      "ref": "src/ui/portrait.css"
+    }
+  ],
+  "approvals": [],
+  "next_steps": [
+    "PR → CI(ci-result) → 독립 검증(medium) → 병합 → Pages 배포 → 실서비스 확인"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "rationale": "CSS 높이 배분 조정과 시험 강화. 총괄 권장 Opus High는 이 세션에서 변경할 수 없음",
+    "verified": "unverifiable"
+  },
+  "updated_at": "2026-12-02T02:59:52Z"
+}

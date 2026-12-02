@@ -1,0 +1,54 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "AI-BOARD-SWITCH",
+  "goal": "NEXT-UX §7: AI 차례에는 기본 보드판·효과, 내 차례에는 장착 보드판 복원",
+  "cycle": "NEXT-UX",
+  "track": "MOBILE",
+  "status": "in_progress",
+  "thread": "Enlarge mobile dice play area",
+  "branch": "claude/project-thread-xrug2q",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현·로컬 UI 시험 통과, PR 전",
+  "tests": [
+    {
+      "name": "ai-board-switch·a1-board-fx·portrait-sheet (mobile+desktop)",
+      "result": "pass",
+      "note": "에뮬레이션; 실기기 미측정"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR·독립 검증·병합"
+  ],
+  "decisions": [
+    {
+      "what": "HumanGame에서 diceSeat 기준으로 보드 테마·BoardFx·SynergyFx를 내 차례만 장착값, 그 외 GUEST_LOOK(경기 종료 시 내 것)",
+      "why": "주사위는 이미 같은 규칙. 기록 연출 중에는 기록한 사람의 테이블 유지",
+      "ref": "AI-BOARD-SWITCH"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "NEXT-4 TRACK A (OWNER 지시문 2026-11-30 05:41Z, D-149·D-220 위임)",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR 후 YACHTLAB-VERIFY"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-01T23:24:53Z",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "risk": "low",
+    "rationale": "일반 UI 개발·검증(AGENTS §7 기본). 세션 모델 전환은 /model로 확인했으나 get_session 미확인",
+    "verified": "unverifiable",
+    "escalations": []
+  }
+}
