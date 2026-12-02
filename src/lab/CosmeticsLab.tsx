@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ITEMS, lookAt, publicLook, DEFAULT_LOADOUT, type ItemCategory, type ItemDef } from "../economy/live/catalog";
 import { SOCIAL_ITEMS } from "../social/catalog";
+import { QUICK_NARROW_MAX } from "../social/quick";
 import { FIXTURE_CHATS, fixtureLine, type FixtureLine } from "../chat/a2-fixture";
 import { EmoteFace } from "../play/EmoteGlyph";
 import { ChatMessage } from "../play/ChatMessage";
@@ -38,11 +39,11 @@ function Picker({ items, value, onChange, label }: { items: ItemDef[]; value: st
 
 /**
  * QUICK-BAR-UX-2 (test environment): every live chat line and emote in the real quick bar (SocialDock), at the width the bar has in
- * a match (phone 375px → 337px inside the board). Phones show 4 cells per row, a bar of 480px or more shows 6. Nothing is sent.
+ * a match (phone 375px → 337px inside the board). A bar under 330px (a 360px phone or narrower) shows 4 cells per row, a wider one 6. Nothing is sent.
  */
 function QuickBarAudit({ chat }: { chat: ReturnType<typeof useTableChat> }) {
   const [width, setWidth] = useState(337);
-  const per = width >= 480 ? 6 : 4;
+  const per = width >= QUICK_NARROW_MAX ? 6 : 4;
   const live = (kind: string) => SOCIAL_ITEMS.filter((i) => i.kind === kind && !i.retired);
   const groups = useMemo(() => {
     const chunk = <T,>(a: T[]) => Array.from({ length: Math.ceil(a.length / per) }, (_, i) => a.slice(i * per, i * per + per));

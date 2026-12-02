@@ -3,8 +3,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExter
 import { createPortal } from "react-dom";
 import { EyeOff, MoreHorizontal, X } from "lucide-react";
 import "../social/quick-bar.css";
-import { COMPACT_QUERY, QUICK_COMPACT, QUICK_DEFAULT, QUICK_KEY_COUNT, QUICK_WIDE_MIN, normalizeQuick, quickKeyIndex, quickSplit } from "../social/quick";
+import { COMPACT_QUERY, QUICK_COMPACT, QUICK_DEFAULT, QUICK_KEY_COUNT, QUICK_NARROW_MAX, normalizeQuick, quickKeyIndex, quickSplit } from "../social/quick";
 import { layoutLabels, type QuickLabel } from "../social/quick-label";
+import { quickShort } from "../i18n/quick-short";
 import { t } from "../i18n";
 import { useShortcutLayer } from "../ui/shortcuts";
 import { allowSocial, newSocialBucket, socialItem, socialRetryMs, type SocialBucket, type SocialItem } from "../social/catalog";
@@ -262,7 +263,7 @@ function QuickCell({ item, n, disabled, onSend, label, font }: { item: SocialIte
       onClick={() => onSend(item.id)}
     >
       {item.kind === "emote" ? <span className="quick-glyph"><EmoteFace id={item.id} text={item.text} /></span> : (
-        <span className="quick-text" style={font ? { fontSize: font } : undefined} data-short={label?.shortened || undefined} data-lines={lines.length}>
+        <span className="quick-text" style={font ? { fontSize: font } : undefined} data-short={label?.shortened || undefined} data-cut={label?.truncated || undefined} data-lines={lines.length}>
           {lines.map((l, i) => <span key={i} className="quick-line">{l}</span>)}
         </span>
       )}
@@ -353,7 +354,7 @@ export function SocialDock({ chat, look = GUEST_LOOK, online, transport, names =
   const all = quickItems(look, resolve);
   const shortScreen = useSyncExternalStore(watchCompact, isCompact, () => false);
   const dockW = useWidth(box);
-  const compact = shortScreen || (dockW > 0 && dockW < QUICK_WIDE_MIN);
+  const compact = shortScreen || (dockW > 0 && dockW < QUICK_NARROW_MAX);
   const { quick, more } = quickSplit(all, compact ? QUICK_COMPACT : QUICK_DEFAULT);
   const barRef = useRef<HTMLDivElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
@@ -362,7 +363,7 @@ export function SocialDock({ chat, look = GUEST_LOOK, online, transport, names =
   // one font size per row; the popup's wider cells get their own
   const lay = (items: SocialItem[], inner: number) => {
     const chats = items.filter((i) => i.kind === "chat");
-    const { font, labels } = layoutLabels(chats.map((c) => c.text), inner);
+    const { font, labels } = layoutLabels(chats.map((c) => c.text), inner, chats.map((c) => quickShort[c.id]));
     return { font: inner > 0 ? font : undefined, byId: new Map(chats.map((c, i) => [c.id, labels[i]])) };
   };
   const barLay = lay(quick, barInner);

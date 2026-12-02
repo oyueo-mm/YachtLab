@@ -21,6 +21,8 @@
    size of the row (11–13px) from the cell's measured width, so nothing breaks inside a word and no "!" lands alone on a line. */
 .quick-text { display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 100%; text-align: center; line-height: 1.15; }
 .quick-line { display: block; max-width: 100%; white-space: nowrap; }
+/* an abbreviation (a short form, or cut with …): dotted underline, like <abbr>; the full text is the button's name and tooltip */
+.quick-text[data-short] .quick-line { text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 2px; }
 .quick-cell { padding: 0 2px; }
 .quick-more { position: relative; flex-direction: column; gap: 1px; font-size: 11px; }
 /* the count sits INSIDE the cell's top-right corner (it used to hang over the border and the board's edge) */
@@ -123,9 +125,12 @@
     & :is(thead th, .score-half-head td) { height: 36px; }
   }
 }
-/* the 4-cell bar of a phone (every phone's bar is under 480px wide, QUICK_WIDE_MIN): 더보기 is a 46px column (still a 44px+ touch target),
-   the cells get the rest and the lines more room (QUICK-BAR-UX-2) */
+/* Six cells on a phone (a bar 330px wide or more, QUICK_NARROW_MAX): the cells are ≈ 46px wide, so 더보기 is a 44px column (still a touch
+   target), the gaps are 2px and the cells' side paddings 1px, which gives the line ≈ 43px (375px phone) to 53px (412px) of text width.
+   The 4-cell bar (narrow or short phones, landscape) keeps a 46px 더보기 column and wider cells. (QUICK-BAR-UX-2) */
 @container quick (max-width: 479px) {
+  .quick-in-board .quick-dock:not([data-compact]) .quick-bar { gap: 2px; grid-template-columns: repeat(6, minmax(0, 1fr)) 44px; }
+  .quick-in-board .quick-dock:not([data-compact]) .quick-cell { padding: 0 1px; }
   .quick-in-board .quick-dock[data-compact] .quick-bar { gap: 3px; grid-template-columns: repeat(4, minmax(0, 1fr)) 46px; }
 }
 

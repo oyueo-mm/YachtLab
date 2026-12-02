@@ -11,10 +11,9 @@
  */
 export const LABEL_FONT_MAX = 13;
 export const LABEL_FONT_MIN = 11;
-/** Cells narrower than this (320px phones) may go down to LABEL_FONT_FLOOR so fewer lines have to be shortened. */
-export const NARROW_INNER = 58;
-export const LABEL_FONT_FLOOR = 10;
-export const minFontFor = (inner: number) => (inner < NARROW_INNER ? LABEL_FONT_FLOOR : LABEL_FONT_MIN);
+/** Narrow cells (six cells on a 375px phone: inner ≈ 42px) may go below 11px so six slots stay readable: 11px from 58px, 10px from 50px, else 9.5px. */
+export const LABEL_FONT_FLOOR = 9.5;
+export const minFontFor = (inner: number) => (inner >= 58 ? LABEL_FONT_MIN : inner >= 50 ? 10 : LABEL_FONT_FLOOR);
 export const LABEL_FONT_STEP = 0.5;
 /** A cell holds at most this many lines of text (the bar's 40–44px cells hold two lines of ≤ 13px at 1.15 line height). */
 export const LABEL_MAX_LINES = 2;
@@ -22,8 +21,10 @@ export const LABEL_MAX_LINES = 2;
 export type QuickLabel = {
   /** Lines to draw (each one is drawn with `white-space: nowrap`). */
   lines: string[];
-  /** The text was cut short with "…" (the full text is in the accessible name and tooltip). */
+  /** The drawn text is an abbreviation (a hand-written short form, or cut with "…"); the full text is in the accessible name and tooltip. */
   shortened: boolean;
+  /** Cut off with "…" (no short form fitted either). */
+  truncated?: boolean;
 };
 
 /** The line as written, spaces normalised. */
@@ -129,30 +130,33 @@ export function shorten(text: string, inner: number, font = minFontFor(inner)): 
 }
 
 /**
- * Layout for a whole bar: one font size for every line (the smallest any of them needs); a line that fits at no size is shortened.
+ * Layout for a whole bar: one font size for every line (the smallest any of them needs). A line that does not fit uses its
+ * hand-written short form (`shorts`, same index), and only when that does not fit either is it cut with "…".
  * `inner` is the cell's content width in px (0 = not measured yet: the plain text on one line at the middle size).
  */
-export function layoutLabels(texts: readonly string[], inner: number): { font: number; labels: QuickLabel[] } {
+export function layoutLabels(texts: readonly string[], inner: number, shorts: readonly (string | undefined)[] = []): { font: number; labels: QuickLabel[] } {
   if (!(inner > 0)) return { font: 12, labels: texts.map((x) => ({ lines: [plain(x)], shortened: false })) };
   let font = LABEL_FONT_MAX;
-  const fits = texts.map((x) => fitLabel(x, inner));
-  for (const f of fits) if (f) font = Math.min(font, f.font);
   const labels = texts.map((x, i): QuickLabel => {
-    const f = fits[i];
-    if (f) return { lines: f.lines, shortened: false };
+    const f = fitLabel(x, inner);
+    if (f) { font = Math.min(font, f.font); return { lines: f.lines, shortened: false }; }
+    const sh = shorts[i];
+    const g = sh ? fitLabel(sh, inner) : null;
+    if (g) { font = Math.min(font, g.font); return { lines: g.lines, shortened: true }; }
     font = Math.min(font, minFontFor(inner));
-    return { lines: shorten(x, inner), shortened: true };
+    return { lines: shorten(sh ?? x, inner), shortened: true, truncated: true };
   });
   return { font, labels };
 }
 
 /** How a set of lines lays out in cells of this inner width (used by the tests and the decision record's numbers). */
-export function displayLabelStats(texts: readonly string[], inner: number): { oneLine: number; twoLines: number; shortened: number } {
-  const out = { oneLine: 0, twoLines: 0, shortened: 0 };
-  for (const x of texts) {
-    const f = fitLabel(x, inner);
-    if (!f) out.shortened++;
-    else if (f.lines.length === 1) out.oneLine++;
+export function displayLabelStats(texts: readonly string[], inner: number, shorts: readonly (string | undefined)[] = []): { oneLine: number; twoLines: number; abbreviated: number; truncated: number } {
+  const out = { oneLine: 0, twoLines: 0, abbreviated: 0, truncated: 0 };
+  const { labels } = layoutLabels(texts, inner, shorts);
+  for (const l of labels) {
+    if (l.truncated) out.truncated++;
+    else if (l.shortened) out.abbreviated++;
+    else if (l.lines.length === 1) out.oneLine++;
     else out.twoLines++;
   }
   return out;

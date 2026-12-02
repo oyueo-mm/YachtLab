@@ -17,7 +17,7 @@ export const quickKo = {
   "inv.quick.count": "장착 {n}/{max}",
   "inv.quick.bar": "경기 중 빠른 반응 {n}칸",
   "inv.quick.rest": "더보기",
-  "inv.quick.hint": "앞의 {n}개가 경기 화면의 빠른 반응이에요(휴대폰은 앞의 4개, 나머지는 더보기). 끌어서 순서를 바꾸면 바로 저장돼요.",
+  "inv.quick.hint": "앞의 {n}개가 경기 화면의 빠른 반응이에요(360px 이하 폰은 앞의 4개, 나머지는 더보기). 끌어서 순서를 바꾸면 바로 저장돼요.",
   "inv.quick.pool": "슬롯은 이모티콘·채팅이 함께 써요.",
   "inv.quick.full": "슬롯이 가득 찼어요. 하나를 해제하거나 슬롯을 늘려 보세요.",
   "inv.quick.last": "하나 이상은 장착해야 해요.",
