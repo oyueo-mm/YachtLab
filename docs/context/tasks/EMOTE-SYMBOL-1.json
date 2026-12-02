@@ -30,7 +30,7 @@
     {
       "what": "5종을 SVG 기호로 교체, 다이 도안과 분리(SYMBOL_ART)",
       "why": "기기별 색·간격 차이 제거, 기존 ID·소유 불변",
-      "ref": "D-860"
+      "ref": "D-870"
     }
   ],
   "model_assignment": {
