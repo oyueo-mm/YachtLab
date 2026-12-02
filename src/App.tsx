@@ -33,6 +33,7 @@ import { syncAccountNickname } from "./identity/display-name";
 import { FriendsPage, InviteToasts, refreshInbox, startInbox } from "./shell/Friends";
 import { onlineServerUrl, roomFromUrl, setRoomInUrl, watchFromUrl, watchLink } from "./online/client";
 import { findResume, type ResumeKind } from "./online/resume";
+import { setRouteSource, trackScreen } from "./analytics/screen-stats";
 import { currentRoute, researchToolsEnabled, routes, type Route } from "./routes";
 import { useProfileEconomy } from "./shell/profile-economy";
 import { LabNav, SettingsDialog, TopBar } from "./shell/Chrome";
@@ -118,6 +119,13 @@ export default function App() {
   const [page, setPage] = useState<Route>(currentRoute),
     [replay, setReplay] = useState<Match | null>(null),
     [settingsOpen, setSettingsOpen] = useState(false);
+  // ANALYTICS-3: screen counters (a closed route list; no-op while statistics are off).
+  const pageNow = useRef(page);
+  pageNow.current = page;
+  useEffect(() => {
+    setRouteSource(() => pageNow.current);
+    trackScreen(page);
+  }, [page]);
   const [arenaSource, setArenaSource] = useState<{ replay: Replay; index: number } | null>(null),
     [analysisSource, setAnalysisSource] = useState<AnalysisSource | null>(null);
   // Game configs are fixed when a game starts (setup "게임 시작" or a #play / #pvp deep link),

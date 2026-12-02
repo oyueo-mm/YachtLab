@@ -14,7 +14,7 @@
  */
 import { HANDS, DRAW_TIERS, type DrawHand, type DrawTier } from "../../economy/live/draw";
 
-export type DrawPhase = "idle" | "charge" | "throw" | "reveal" | "result";
+export type DrawPhase = "idle" | "charge" | "grab" | "throw" | "reveal" | "result";
 
 export type TierShow = {
   /** 0 (일반) … 4 (신화). */
