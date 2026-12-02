@@ -11,4 +11,9 @@ export const dailyKo = {
   "daily.reward.retrying": "확인 중…",
   "daily.reward.next": "다음 난이도 풀기",
   "daily.reward.continue": "계속하기",
+  "daily.value.points": "{n}점",
+  "daily.gap.points": "−{n}점",
+  "daily.gap.none": "없음",
+  "daily.gap.belowPoints": "0.01점 미만",
+  "daily.gap.belowPct": "0.1%p 미만",
 } as const;

@@ -202,7 +202,7 @@
 @keyframes draw-art { from { opacity: 0; transform: scale(.6) rotate(-12deg); } }
 @media (prefers-reduced-motion: reduce) { .draw-result.reveal, .draw-result.reveal .draw-result-art { animation: none; } }
 .draw-intro { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; }
-.draw-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.draw-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .draw-facts li { display: grid; gap: 2px; padding: 8px 10px; border-radius: 12px; background: var(--soft); }
 .draw-facts b { font-size: 15px; }
 .draw-facts small { color: var(--muted); font-size: 12px; }
