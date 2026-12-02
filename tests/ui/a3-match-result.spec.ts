@@ -49,7 +49,9 @@ test("로컬 2인 대역전승: 실제 기보로 판정, 0점 팝업, 닫기·�
   await expect(dialog.getByRole("list", { name: "경기 하이라이트" })).toContainText("8라운드 50점 차를 뒤집었어요");
   await expect(dialog.getByRole("list", { name: "최종 순위" }).getByRole("listitem")).toHaveCount(2);
   await expect(dialog.locator("li.winner")).toContainText("60");
-  await expect(dialog).not.toContainText(/정확도|실수|운 점수/);
+  // REVIEW-SUMMARY-1: 카드마다 판단 정확도·주사위 운 칸이 있고(값은 분석이 끝나면 채워짐), 실수·운 점수 같은 다른 지표는 없다.
+  await expect(dialog.locator(".a3-standings li .a3-review-metric")).toHaveCount(4);
+  await expect(dialog).not.toContainText(/실수|운 점수/);
   // 로컬은 보상이 없는 모드: 보상 칸 없음
   await expect(dialog.locator(".a3-rewards, .a3-reward-note")).toHaveCount(0);
   expect(await noHorizontalScroll(page)).toBe(true);

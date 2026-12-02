@@ -271,12 +271,12 @@ export default function LocalGame({
             </div>
             {state.done && offline && <p className="offline-reward" role="status">{outcomeText(offline)}</p>}
             {state.done && resultInput && (
-              <MatchResultPanel key={record.current!.metadata.id} waiting={!!celebration} input={resultInput}
+              <MatchResultPanel key={record.current!.metadata.id} waiting={!!celebration} input={resultInput} review={count === 2 ? () => fromMultiReplay(record.current!) : undefined}
                 {...(state.winners.length === 1 ? winEffect(look, record.current!.metadata.id) : null)}
                 actions={{
                   onRematch: restart,
                   rematchLabel: "한 번 더 플레이",
-                  reviewSlot: count === 2 ? <ReviewLauncher source={() => fromMultiReplay(record.current!)} /> : undefined,
+                  reviewSlot: count === 2 ? <ReviewLauncher source={() => fromMultiReplay(record.current!)} label="상세 리뷰 보기" /> : undefined,
                   onHome: onLeave,
                   homeLabel: "나가기",
                 }} />
