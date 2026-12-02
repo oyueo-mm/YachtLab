@@ -71,10 +71,14 @@ export async function collectLayout(page: Page, options: CollectOptions = {}): P
       // --- controls (everything tappable that is shown and reaches the screen)
       const zoneOf = (e: Element) =>
         e.closest("dialog, [role=dialog]") ? "dialog" : e.closest("header") ? "header" : e.closest(".game-tools") ? "tools" : e.closest(".physical-dice") ? "dice" : e.closest(".game-board") ? "board" : "page";
+      // A page that is scrolled slides its content under the sticky header: what lies (even partly) behind the header is scrolled away, not
+      // "covered" (the player scrolls it back), so it is not judged. At scrollY 0 nothing may sit under the header.
+      const headerBottom = headerEl && window.scrollY > 0 ? headerEl.getBoundingClientRect().bottom : 0;
       const controls = Array.from(document.querySelectorAll("button, a[href], [role=button], [role=tab], input:not([type=hidden]), select, summary"))
         .filter(isShown)
         .filter((e) => {
           const r = e.getBoundingClientRect();
+          if (headerBottom > 0 && !e.closest("header, dialog, [role=dialog]") && r.top < headerBottom - 0.5) return false;
           return r.right > 0 && r.left < vw && !e.closest("[aria-hidden=true], [inert]"); // an off-canvas drawer is not on the screen
         })
         .map((e) => {
