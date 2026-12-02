@@ -85,8 +85,16 @@ function SeatChip({ slot, name, monitor, active, onPick }: { slot: number; name:
 
 export default function TestLab({ onExit }: { onExit?: () => void }) {
   const server = labServerUrl();
-  const [key, setKey] = useState(() => sessionStorage.getItem(KEY_STORE) ?? localStorage.getItem(KEY_STORE) ?? "");
-  const [remember, setRemember] = useState(() => localStorage.getItem(KEY_STORE) !== null);
+  // The key lives in this tab's sessionStorage only (never localStorage: this page is on the production origin). An older
+  // "remember" copy from an earlier build is removed.
+  const [key, setKey] = useState(() => {
+    try {
+      localStorage.removeItem(KEY_STORE);
+    } catch {
+      /* storage unavailable */
+    }
+    return sessionStorage.getItem(KEY_STORE) ?? "";
+  });
   const [auth, setAuth] = useState<LabAuth | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -142,7 +150,7 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
     if (!server || !session?.code) return;
     for (const seat of session.seats) {
       if (!seat.seat || monitors.current.has(seat.slot)) continue;
-      const m = new SeatMonitor(server, session.code, seat.seat.token, seat.slot, note);
+      const m = new SeatMonitor(server, session.code, seat.seat.token, seat.slot, note, key.trim());
       monitors.current.set(seat.slot, m);
       m.start();
     }
@@ -157,8 +165,6 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
     try {
       setAuth(await labAuth(server, key.trim()));
       sessionStorage.setItem(KEY_STORE, key.trim());
-      if (remember) localStorage.setItem(KEY_STORE, key.trim());
-      else localStorage.removeItem(KEY_STORE);
       void refresh(key.trim());
     } catch (e) {
       setAuth(null);
@@ -362,9 +368,7 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
                 연구실 키
                 <input type="password" autoComplete="current-password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Worker 비밀 값 LAB_KEY" />
               </label>
-              <label className="tl-check">
-                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> 이 기기에 기억하기
-              </label>
+              <p className="tl-note">키는 이 탭에만 두고 탭을 닫으면 사라져요. 비밀번호 관리자로 채우면 편해요.</p>
               <button type="submit" className="primary" disabled={busy || key.trim().length < 8}>{busy ? "확인 중…" : "연결"}</button>
               {error && <p role="alert" className="tl-error">{error}</p>}
             </form>
