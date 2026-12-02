@@ -52,7 +52,7 @@ export function BoardSplitter() {
   const api = useRef<{
     down: (e: ReactPointerEvent<HTMLDivElement>) => void;
     move: (e: ReactPointerEvent<HTMLDivElement>) => void;
-    up: (e: ReactPointerEvent<HTMLDivElement>) => void;
+    up: (e: ReactPointerEvent<HTMLDivElement>, cancelled?: boolean) => void;
     key: (e: KeyboardEvent<HTMLDivElement>) => void;
     reset: () => void;
   } | null>(null);
@@ -221,6 +221,8 @@ export function BoardSplitter() {
     const reset = () => {
       if (!mode) return;
       forgetSplit(key());
+      wanted = null; // a size still waiting for the dice to land must not come back after the reset
+      savePending = false;
       grid.style.removeProperty(VAR[mode]);
       narrowest = 0;
       schedule();
@@ -251,13 +253,14 @@ export function BoardSplitter() {
         if (!drag.moved) return;
         apply(mode === "v" ? rowAfterDrag(drag.startValue, d, drag.slack) : mode === "stack" ? clamp(drag.startValue + d, TRAY_MIN, trayMax()) : sheetWidthAfterDrag(drag.startValue, d, sideBounds()));
       },
-      up(e) {
+      up(e, cancelled = false) {
         if (!drag || drag.id !== e.pointerId) return;
         const moved = drag.moved;
         drag = null;
         delete document.documentElement.dataset.bsDrag;
         setDragging(false);
         if (moved) return saveSoon();
+        if (cancelled) return; // a cancelled touch is not a tap
         const now = performance.now();
         if (now - lastTap < DOUBLE_MS) {
           lastTap = 0;
@@ -339,7 +342,7 @@ export function BoardSplitter() {
       onPointerDown={(e) => api.current?.down(e)}
       onPointerMove={(e) => api.current?.move(e)}
       onPointerUp={(e) => api.current?.up(e)}
-      onPointerCancel={(e) => api.current?.up(e)}
+      onPointerCancel={(e) => api.current?.up(e, true)}
       onDoubleClick={() => api.current?.reset()}
       onKeyDown={(e) => api.current?.key(e)}
     >

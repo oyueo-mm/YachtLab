@@ -276,7 +276,7 @@
     }
     & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard).scoreboard.scoreboard.scoreboard.scoreboard {
       /* rows share the height: 30px on 568px phones, 39px at 844px. BOARD-SPACE-3: the default (C) gives the sheet about a third of what the
-         recommended-score row freed (+3px per row); the splitter (BoardSplitter) overrides it through --bs-row (28–48px). */
+         recommended-score row freed (+3px per row); the splitter (BoardSplitter) overrides it through --bs-row (28–46px). */
       --split-row: var(--bs-row, clamp(30px, calc(var(--content-height, 100dvh) * var(--pt-row-k, 0.047)), var(--pt-row-max, 41px)));
       --pt-col: 42px;
       margin: 0;
