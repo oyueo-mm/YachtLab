@@ -1,0 +1,78 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "GACHA-FUN-2",
+  "goal": "뽑기 B안(직접 주사위 던지기) 운영 적용: 잡고 던지는 방향·속도·가속이 기존 사전 시뮬레이션 물리에 반영, 약·강 차이, 충돌음 세기 연동, 한계값 보정, PC 마우스·모바일 터치, 간편 뽑기 유지, 10회는 던지기 한 번, 건너뛰기·움직임 줄이기, 서버 결과=최종 눈, 가격·확률·환급 불변, 이중 결제·지급 없음. 완료 조건: 시험·독립 검증(경제+UI)·병합·배포·운영 확인.",
+  "cycle": "NEXT-UX",
+  "track": "GACHA-FUN",
+  "status": "in_progress",
+  "thread": "Make gacha draws more exciting",
+  "branch": "claude/project-thread-5914oe",
+  "prs": [
+    410
+  ],
+  "head": null,
+  "last_success_step": "던지기 구현·단위 시험 1876건·던지기 브라우저 시험 9건(PC·모바일 마우스·터치) 통과, 시제품 보존",
+  "tests": [
+    {
+      "name": "vitest 전체 (GACHA-FUN-2 단위 10건 포함)",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright economy 던지기·움직임 줄이기 (desktop+mobile)",
+      "result": "pass"
+    },
+    {
+      "name": "독립 검증(경제·UI)",
+      "result": "not_run"
+    },
+    {
+      "name": "실기기(S21 등) 성능·소리",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [
+    "GACHA-FUN-1"
+  ],
+  "remaining": [
+    "PR #410 병합 뒤 이 변경을 새 PR로 열기, CI, 독립 검증, 병합·배포·운영 확인",
+    "실기기 손맛·소리·성능은 OWNER 실기기 점검에 묶음"
+  ],
+  "decisions": [
+    {
+      "what": "라이브 물리 월드 대신 킨매틱 손 + 놓을 때 한 번 사전 시뮬레이션",
+      "why": "모바일 비용 증가 없이 기존 엔진 재사용",
+      "ref": "D-870"
+    },
+    {
+      "what": "던지기 전에는 저장한 요청을 지우지 않는다",
+      "why": "새로고침·단절 뒤에도 같은 ID로 한 번만 지급",
+      "ref": "D-871"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "경제 수치·확률·가격 변경 없음",
+      "state": "not_needed"
+    },
+    {
+      "item": "B안 운영 적용",
+      "state": "approved",
+      "ref": "OWNER 12-02 03:22 KST"
+    }
+  ],
+  "next_steps": [
+    "#410 병합 대기 → 새 브랜치에서 PR → 독립 검증"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "unverifiable",
+    "rationale": "일반 UI·물리 연결 구현 기본 모델",
+    "verified": "unverifiable"
+  },
+  "updated_at": "2026-12-02T03:50:00Z"
+}

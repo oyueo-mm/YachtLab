@@ -43,6 +43,8 @@ type Props = {
   card?: Card | null;
   /** The throw as its own event described it (online), for the combo moment; see ComboMoments. */
   throwAt?: ThrowAt | null;
+  /** GACHA-FUN-2 (3D only): the dice wait to be grabbed and thrown by hand; see PhysicalDice. */
+  hand?: { label: string; onReady?: () => void; onThrow: () => void } | null;
 };
 
 /**
@@ -57,7 +59,7 @@ function Dice25Fx(props: { itemId: string; soundEnabled: boolean }) {
   return <Suspense fallback={null}><Dice25FxLayer {...props} /></Suspense>;
 }
 
-export function DiceArea({ forceRenderer, onRendererReady, colors = null, material, soundEnabled = true, rateAt, moments = true, ...props }: Props) {
+export function DiceArea({ forceRenderer, onRendererReady, colors = null, material, soundEnabled = true, rateAt, moments = true, hand = null, ...props }: Props) {
   const settings = useSettings();
   const renderer = forceRenderer ?? diceRenderer(settings);
   const want3d = !!props.animate && (renderer === "3d" || renderer === "3d-high");
@@ -126,7 +128,7 @@ export function DiceArea({ forceRenderer, onRendererReady, colors = null, materi
   if (physical)
     return (
       <>
-        <PhysicalDice key={renderer} rateAt={rateAt} colors={colors} material={material} soundEnabled={soundEnabled} module={mod} quality={renderer} state={state} holdOrder={holdOrder} adaptive={!forceRenderer && settings.diceQuality === "auto"} interactive={!!props.interactive} focusDie={props.focusDie} rollEvent={props.rollEvent ?? 0} onToggle={props.onToggle} onOrder={props.onOrder} onShiftHold={onShiftHold} onReady={tableReady} onFailure={() => setFailed(true)} />
+        <PhysicalDice key={renderer} rateAt={rateAt} hand={hand} colors={colors} material={material} soundEnabled={soundEnabled} module={mod} quality={renderer} state={state} holdOrder={holdOrder} adaptive={!forceRenderer && settings.diceQuality === "auto"} interactive={!!props.interactive} focusDie={props.focusDie} rollEvent={props.rollEvent ?? 0} onToggle={props.onToggle} onOrder={props.onOrder} onShiftHold={onShiftHold} onReady={tableReady} onFailure={() => setFailed(true)} />
         <ScoreFxLabel fx={fx} />
         {props.animate && moments && <ComboMoments soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} card={props.card} throwAt={props.throwAt} />}
       </>

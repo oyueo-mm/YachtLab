@@ -2,7 +2,7 @@ import type { DiceMaterial } from "./sound-packs";
 import { fxBudget, useSettings } from "./settings";
 import type { DiceLook } from "./dice3d/face-paint";
 import { Tooltip } from "./ui/Tooltip";
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { arrayMove } from "@dnd-kit/sortable";
 import type { Game } from "./engine";
 import { beginDiceMotion, isDiceBusy, takeThrowDirection } from "./dice-motion";
@@ -11,7 +11,8 @@ import { surfaceAt } from "./play/surface";
 import { emitFx } from "./fx-bus";
 import { getScoreFx, useScoreFx } from "./score-fx";
 import type { DiceTableModule } from "./dice3d-loader";
-import type { PreparedThrow } from "./dice3d/physics";
+import type { Launch, PreparedThrow } from "./dice3d/physics";
+import { HAND_RELEASE_WAIT_MS, handClusterTargets, handReleaseLaunch, type HandSample } from "./dice3d/hand-throw";
 import type { DebugRoll } from "./Dice";
 
 type Pose = { x: number; y: number; z: number; quat: [number, number, number, number] };
@@ -63,7 +64,14 @@ export function PhysicalDice({
   material = "plastic",
   soundEnabled = true,
   rateAt,
+  hand = null,
 }: {
+  /**
+   * GACHA-FUN-2: the player throws these dice by hand (grab, move, release). While set, the dice wait in a pile and
+   * follow the pointer; the release becomes the physics' launch. `onThrow` fires once the throw is prepared; the
+   * caller then bumps `rollEvent` like for any other throw. Absent: the usual throw from where the dice lie.
+   */
+  hand?: { label: string; onReady?: () => void; onThrow: () => void } | null;
   /** Optional playback speed over a throw (0..1 of its frames → multiplier). Timing only: same frames. */
   rateAt?: (progress: number) => number;
   material?: DiceMaterial;
@@ -121,6 +129,10 @@ export function PhysicalDice({
   /** Counts throws started on this table: older turns' clears and callbacks compare against it. */
   const throwGen = useRef(0);
   const fxNow = useScoreFx();
+  /** The release of a hand throw waiting to become the next throw (consumed by the roll effect). */
+  const launchRef = useRef<{ launch: Record<number, Launch>; starts: Record<number, { x: number; z: number; quat: Pose["quat"] }>; direction: -1 | 1 } | null>(null);
+  const handPointer = useRef<{ id: number; hist: HandSample[] } | null>(null);
+  const handLive = useRef(false);
 
   // Size: dice scale with the board; the tray is at least ~4.7 die edges deep for clean physics.
   useLayoutEffect(() => {
@@ -331,13 +343,15 @@ export function PhysicalDice({
   }, [fxNow]);
 
   /** Physics input for throwing every die that is not held, from where it is drawn now. */
-  const throwInput = (direction: -1 | 1, seed: number) => {
+  const throwInput = (direction: -1 | 1, seed: number, withLaunch = false) => {
     const t = table.current,
       d = dimsRef.current;
     if (!t || !d) return null;
     const moving = stateRef.current.dice.filter((x) => !x.held);
     const starts: Record<number, { x: number; z: number; quat: Pose["quat"] }> = {};
-    for (const die of moving) {
+    const byHand = withLaunch ? launchRef.current : null;
+    if (byHand) Object.assign(starts, byHand.starts);
+    else for (const die of moving) {
       // Where the die is drawn right now (a slide that has not finished yet still counts).
       const p = t.pose(die.id) ?? tray.current.get(die.id);
       if (p) starts[die.id] = { x: p.x, z: p.z, quat: p.quat };
@@ -345,11 +359,13 @@ export function PhysicalDice({
     return {
       width: d.W,
       height: d.trayH,
-      direction,
+      direction: byHand?.direction ?? direction,
       seed,
       landing: "free" as const,
-      maxAttempts: 14,
+      // a hand throw waits for this at release: fewer retries (the engine's tip-over correction finishes any die left on an edge)
+      maxAttempts: byHand ? 4 : 14,
       starts,
+      ...(byHand ? { launch: byHand.launch } : {}),
       dice: moving.map((die) => ({ id: die.id, value: die.value, held: false, x: starts[die.id]?.x ?? d.W / 2, z: starts[die.id]?.z ?? d.trayH / 2 })),
     };
   };
@@ -362,7 +378,7 @@ export function PhysicalDice({
   const lastHeldKey = useRef("");
   const heldKey = state.dice.map((d) => (d.held ? 1 : 0)).join("");
   useEffect(() => {
-    if (!dims || flying.size || state.rolls >= 3 || state.dice.every((d) => d.held)) return;
+    if (!dims || flying.size || state.rolls >= 3 || state.dice.every((d) => d.held) || hand) return;
     const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
     const offThread = mod.offThreadPhysics();
     const run = () => {
@@ -400,7 +416,7 @@ export function PhysicalDice({
       if (idle) w.cancelIdleCallback?.(idle);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dims, flying.size, state.rolls, heldKey, rollEvent, holdOrder.join()]);
+  }, [dims, flying.size, state.rolls, heldKey, rollEvent, holdOrder.join(), !!hand]);
 
   // Throw: only the dice that are not held, starting from where they lie (or from the tray edge).
   useLayoutEffect(() => {
@@ -429,7 +445,9 @@ export function PhysicalDice({
     const moving = state.dice.filter((d) => !d.held);
     prevHeld.current = new Map(state.dice.map((d) => [d.id, d.held]));
     if (!moving.length) return;
-    const input = throwInput(takeThrowDirection(rollEvent), (Math.imul(rollEvent, 2654435761) ^ crypto.getRandomValues(new Uint32Array(1))[0]) >>> 0);
+    const thrownByHand = !!launchRef.current;
+    const input = throwInput(takeThrowDirection(rollEvent), (Math.imul(rollEvent, 2654435761) ^ crypto.getRandomValues(new Uint32Array(1))[0]) >>> 0, thrownByHand);
+    launchRef.current = null;
     if (!input) return;
     const targets = Object.fromEntries(moving.map((d) => [d.id, d.value]));
     const effectStart = performance.now();
@@ -462,7 +480,8 @@ export function PhysicalDice({
       onImpact: ({ strength, kind, x }) => {
         // Sound follows the rendered collision: louder and heavier for harder hits, dice knock drier.
         if (!admitHit(performance.now(), strength)) return;
-        const intensity = Math.min(1, 0.1 + strength / 9) * (kind === "wall" ? 0.65 : 1);
+        // a hand throw spans soft drops to hard throws: its loudness follows the real strength over a wider range
+        const intensity = (thrownByHand ? Math.min(1, 0.06 + strength / 34) : Math.min(1, 0.1 + strength / 9)) * (kind === "wall" ? 0.65 : 1);
         sound(kind === "die" ? "clack" : "impact", { material, surface: kind === "floor" ? surface : undefined, intensity, pan: (x - 0.5) * 1.2 });
       },
       onDone: () => land(),
@@ -538,6 +557,165 @@ export function PhysicalDice({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rollEvent]);
+
+
+  // GACHA-FUN-2: the hand. The dice wait in a pile, follow the pointer while grabbed and fly from the release.
+  const handState = useRef<{ pos: Map<number, { x: number; y: number; z: number }>; quat: Map<number, Pose["quat"]>; pointer: { x: number; z: number } | null; frozen: boolean } | null>(null);
+  const handRef = useRef(hand);
+  handRef.current = hand;
+  const handOn = !!hand;
+  useEffect(() => {
+    const t = table.current,
+      d = dims;
+    if (!handOn || !t || !d) return;
+    const ids = stateRef.current.dice.filter((x) => !x.held).map((x) => x.id);
+    const rest = handClusterTargets(ids.length, d.W, d.trayH, null);
+    const st = { pos: new Map<number, { x: number; y: number; z: number }>(), quat: new Map<number, Pose["quat"]>(), pointer: null as { x: number; z: number } | null, frozen: false };
+    const rand = () => {
+      const u = Math.random(), v = Math.random() * 2 * Math.PI, w = Math.random() * 2 * Math.PI;
+      return [Math.sqrt(1 - u) * Math.sin(v), Math.sqrt(1 - u) * Math.cos(v), Math.sqrt(u) * Math.sin(w), Math.sqrt(u) * Math.cos(w)] as Pose["quat"];
+    };
+    ids.forEach((id, i) => {
+      const p = t.pose(id);
+      st.pos.set(id, p ? { x: p.x, y: p.y, z: p.z } : { ...rest[i] });
+      st.quat.set(id, p?.quat ?? rand());
+      tray.current.delete(id);
+    });
+    handState.current = st;
+    handLive.current = true;
+    const base = new Map(st.quat);
+    let last = performance.now(),
+      raf = 0,
+      spin = 0;
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+      if (st.frozen) return;
+      const goals = handClusterTargets(ids.length, d.W, d.trayH, st.pointer);
+      const a = 1 - Math.exp(-(st.pointer ? 24 : 9) * dt);
+      let moved = false;
+      ids.forEach((id, i) => {
+        const p = st.pos.get(id)!,
+          g = goals[i];
+        const dx = (g.x - p.x) * a,
+          dy = (g.y - p.y) * a,
+          dz = (g.z - p.z) * a;
+        if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) > 2e-4) moved = true;
+        p.x += dx;
+        p.y += dy;
+        p.z += dz;
+      });
+      // carried dice turn slowly in the hand (the faces in hand mean nothing: the throw relabels them)
+      if (st.pointer) {
+        spin += dt * 2.2;
+        moved = true;
+      }
+      if (!moved) return;
+      const map = new Map<number, Pose>();
+      ids.forEach((id, i) => {
+        const p = st.pos.get(id)!,
+          b = base.get(id)!;
+        const yaw = spin + i,
+          sy = Math.sin(yaw / 2),
+          cy = Math.cos(yaw / 2);
+        // yaw about the vertical axis, then the die's own base turn
+        const q: Pose["quat"] = [cy * b[0] + sy * b[2], cy * b[1] + sy * b[3], cy * b[2] - sy * b[0], cy * b[3] - sy * b[1]];
+        st.quat.set(id, q);
+        map.set(id, { x: p.x, y: p.y, z: p.z, quat: q });
+      });
+      t.setPoses(map);
+    };
+    raf = requestAnimationFrame(tick);
+    const cancelGrab = () => {
+      handPointer.current = null;
+      st.pointer = null;
+    };
+    const onHide = () => { if (document.hidden) cancelGrab(); };
+    window.addEventListener("blur", cancelGrab);
+    document.addEventListener("visibilitychange", onHide);
+    // Wake the physics worker now (module load + first run), so the release itself does not pay for it.
+    if (mod.offThreadPhysics()) {
+      const warm = handClusterTargets(ids.length, d.W, d.trayH, null);
+      const launch = Object.fromEntries(ids.map((id, i) => [id, { x: warm[i].x, y: 1, z: warm[i].z, vx: 0, vy: 1, vz: -3 }]));
+      void mod.prepareOffThread({ width: d.W, height: d.trayH, direction: 1, seed: 1, landing: "free", maxAttempts: 1, launch, dice: ids.map((id, i) => ({ id, value: 1, held: false, x: warm[i].x, z: warm[i].z })) });
+    }
+    handRef.current?.onReady?.();
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("blur", cancelGrab);
+      document.removeEventListener("visibilitychange", onHide);
+      handLive.current = false;
+      handPointer.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handOn, dims?.W, dims?.trayH, dims?.size]);
+  const toTray = (e: { clientX: number; clientY: number }) => {
+    const box = root.current?.getBoundingClientRect(),
+      d = dimsRef.current;
+    return box && d ? { x: (e.clientX - box.left) / d.size, z: (e.clientY - box.top) / d.size } : null;
+  };
+  const grabDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const st = handState.current,
+      at = toTray(e);
+    if (!st || !at || st.frozen || handPointer.current || (e.pointerType === "mouse" && e.button !== 0)) return;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* the gesture still works while the pointer stays on the table */ }
+    handPointer.current = { id: e.pointerId, hist: [{ t: performance.now(), ...at }] };
+    st.pointer = at;
+    sound("hold");
+  };
+  const grabMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const st = handState.current,
+      hp = handPointer.current,
+      at = toTray(e);
+    if (!st || !hp || hp.id !== e.pointerId || !at) return;
+    // coalesced samples keep a fast flick measurable on 60 Hz screens
+    hp.hist.push({ t: performance.now(), ...at });
+    if (hp.hist.length > 16) hp.hist.shift();
+    st.pointer = at;
+  };
+  const grabCancel = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const st = handState.current;
+    if (handPointer.current?.id !== e.pointerId) return;
+    handPointer.current = null;
+    if (st) st.pointer = null;
+  };
+  const grabUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const st = handState.current,
+      hp = handPointer.current,
+      d = dimsRef.current;
+    if (!st || !hp || hp.id !== e.pointerId || !d || st.frozen) return;
+    const at = toTray(e);
+    const now = performance.now();
+    if (at) hp.hist.push({ t: now, ...at });
+    handPointer.current = null;
+    st.frozen = true;
+    const dice = [...st.pos].map(([id, p]) => ({ id, ...p }));
+    const { launch, direction } = handReleaseLaunch(dice, hp.hist, now, d.W, d.trayH);
+    const starts: Record<number, { x: number; z: number; quat: Pose["quat"] }> = {};
+    for (const die of dice) starts[die.id] = { x: die.x, z: die.z, quat: st.quat.get(die.id)! };
+    launchRef.current = { launch, starts, direction };
+    // The physics of this release is prepared off the main thread first, so the throw starts without a stall.
+    let fired = false;
+    const go = () => {
+      if (fired) return;
+      fired = true;
+      window.clearTimeout(timer);
+      handRef.current?.onThrow();
+    };
+    const timer = window.setTimeout(go, HAND_RELEASE_WAIT_MS);
+    const input = throwInput(direction, crypto.getRandomValues(new Uint32Array(1))[0], true);
+    if (!input || !input.dice.length) return go();
+    if (mod.offThreadPhysics())
+      void mod.prepareOffThread(input).then((p) => {
+        if (p && launchRef.current) prepared.current = p;
+        go();
+      });
+    else {
+      prepared.current = mod.prepareThrow(input);
+      go();
+    }
+  };
 
   // Hold / release: the die travels between the tray and its shelf slot (yaw only, top face kept).
   useEffect(() => {
@@ -670,7 +848,11 @@ export function PhysicalDice({
           })}
       </div>
       <div className="dice-table-stage" />
-      {dims &&
+      {hand && dims && (
+        <div className="dice-hand-layer" role="application" aria-label={hand.label} data-grab={handPointer.current ? "1" : undefined} style={{ height: dims.trayH * dims.size }}
+          onPointerDown={grabDown} onPointerMove={grabMove} onPointerUp={grabUp} onPointerCancel={grabCancel} onLostPointerCapture={grabCancel} onClick={(e) => e.stopPropagation()} />
+      )}
+      {dims && !hand &&
         state.order.map((id) => {
           const d = state.dice.find((x) => x.id === id)!;
           const t = targets.find((x) => x.id === id);

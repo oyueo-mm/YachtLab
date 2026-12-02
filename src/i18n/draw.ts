@@ -20,4 +20,10 @@ export const drawKo = {
   "draw.batch.refund": "중복 환급 {coins}코인",
   "draw.batch.best": "최고 등급",
   "draw.batch.ok": "확인",
+  "draw.throw.go": "{cost}코인으로 던져서 1회 뽑기",
+  "draw.throw.go10": "{cost}코인으로 던져서 10회 뽑기",
+  "draw.quick.tag": "간편",
+  "draw.grab.hint": "주사위를 잡고 던져 보세요 · 방향도 세기도 마음대로",
+  "draw.grab.aria": "주사위 던지기. 눌러서 끌다가 놓으면 그 방향과 세기로 던져요. 키보드로는 자동으로 던지기 버튼을 쓰세요.",
+  "draw.grab.auto": "자동으로 던지기",
 } as const;
