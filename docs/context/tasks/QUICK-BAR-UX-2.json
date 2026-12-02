@@ -1,0 +1,60 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "QUICK-BAR-UX-2",
+  "goal": "QUICK-BAR-UX-2(통합 퀵바 후속, OWNER MOBILE-FIX 지시 §3). 완료 기준: ① 짧은 채팅 문구는 한 줄(공백에서만 줄바꿈, 구두점 단독 줄 없음) ② 긴 문구는 표시만 …로 축약하고 전송 문구와 구분(이름·툴팁은 전체 문구) ③ 채팅·이모티콘 크기·정렬 통일(한 바에 한 글자 크기) ④ 더보기 크기·배지 정리 ⑤ 퀵바 높이 불변(44/40/36) ⑥ 채팅·이모티콘 전부 폭별 측정 ⑦ 기존 통합 장착·순서·슬롯 가치·단축키 보존",
+  "cycle": "NEXT-SOCIAL",
+  "track": "SOCIAL",
+  "status": "in_progress",
+  "thread": "Improve quick bar labels and badge",
+  "branch": "claude/project-thread-5akkm8",
+  "prs": [],
+  "head": null,
+  "last_success_step": "문구 배치 알고리즘·실제 퀵바 전체 검증 시험(폭 6종)·이모티콘 크기 통일 구현",
+  "tests": [
+    {
+      "name": "vitest quick-label 7개",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright quick-labels 7개(에뮬레이션)",
+      "result": "pass"
+    },
+    {
+      "name": "실기기",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR·CI·독립 검증·병합·배포·운영 확인",
+    "닉네임 줄바꿈(점수판 열 머리)은 MOBILE-REGRESSION-2(portrait.css 소유)와 조율 필요"
+  ],
+  "decisions": [
+    {
+      "what": "6칸 유지(375~430px 폰), 4칸은 360px 이하·짧은 화면·가로; 칸이 좁으면 손으로 쓴 줄인 표시(점선 밑줄)와 9.5~13px 글자",
+      "why": "OWNER '기본 6슬롯 우선 유지'; 6칸 칸 안쪽 폭 43~53px에서 5글자 낱말 한 줄 불가",
+      "ref": "D-786"
+    }
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "high",
+    "rationale": "코디네이터 권장 Sonnet, UI 일반 구현",
+    "verified": "unverifiable"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-02T01:33:59.000Z",
+  "next_steps": [
+    "회귀 시험 통과 확인 → 결정 문서 → 푸시·PR"
+  ],
+  "approvals": [
+    {
+      "item": "표시 전용 UI 변경. 서버 검증·가격·지급 불변",
+      "state": "not_needed"
+    }
+  ]
+}
