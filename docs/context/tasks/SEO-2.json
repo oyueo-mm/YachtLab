@@ -7,9 +7,12 @@
   "thread": "Finish search optimization for official domain",
   "branch": "claude/project-thread-e42onk",
   "prs": [
-    384
+    384,
+    392,
+    402,
+    407
   ],
-  "last_success_step": "#384 갱신·독립 검증 pass(8f412f0, risk=high), robots.txt·SEO-2 문서 작성",
+  "last_success_step": "#384·#402·#407 병합·운영 확인, OWNER 3개 검색엔진 인증·사이트맵 제출 완료 기록",
   "tests": [
     {
       "name": "seo-automation·seo-pages 20건, npm run build(canonical 공식 주소)",
@@ -29,8 +32,8 @@
   ],
   "approvals": [
     {
-      "item": "검색엔진 등록(Search Console·Bing·네이버)",
-      "state": "pending"
+      "item": "검색엔진 등록(Google·Bing·네이버)",
+      "state": "approved"
     }
   ],
   "metrics": {
@@ -38,16 +41,14 @@
     "manual_interventions": 0
   },
   "cycle": "MASTER-ROADMAP",
-  "updated_at": "2026-12-01T23:45:17Z",
+  "updated_at": "2026-12-02T03:01:06Z",
   "head": null,
   "next_steps": [
-    "#384 CI·병합·배포 후 IndexNow 제출 로그 확인",
-    "OWNER 검색엔진 등록(SEO-DOMAIN-SETUP.md)",
-    "등록 후 색인·노출 실측으로 SEO-2.md 갱신"
+    "#392 독립 검증·병합",
+    "색인·노출 실측(Search Console·Bing·네이버 리포트) 후 SEO-2.md 갱신"
   ],
   "remaining": [
-    "#384 CI·병합·배포 후 IndexNow 제출 로그 확인",
-    "OWNER 검색엔진 등록(SEO-DOMAIN-SETUP.md)",
-    "등록 후 색인·노출 실측으로 SEO-2.md 갱신"
+    "#392 독립 검증·병합",
+    "색인·노출 실측(Search Console·Bing·네이버 리포트) 후 SEO-2.md 갱신"
   ]
 }
