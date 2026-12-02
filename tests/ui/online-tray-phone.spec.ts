@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { startOnlineServer } from "../../server/online/server";
-import { nick, scoreCategory } from "./helpers";
+import { nick, scoreCategory, withMotion } from "./helpers";
 import { returningVisitorState } from "./visitor";
 
 /**
@@ -17,7 +17,8 @@ const measure = (page: Page) =>
     const r = (s: string) => document.querySelector(s)?.getBoundingClientRect();
     const board = r(".game-board");
     const tray = r(".game-board .physical-dice");
-    const canvas = r(".game-board canvas");
+    const canvas = r(".game-board .dice-table-canvas"); // the dice table (a board skin adds its own, shorter, canvas)
+    const surface = r(".game-board .dice-tray-area");
     const roll = r(".roll-button");
     let low = 0;
     document.querySelectorAll(".game-board *").forEach((e) => {
@@ -28,6 +29,7 @@ const measure = (page: Page) =>
       tray: Math.round(tray?.height ?? 0),
       trayTop: Math.round(tray?.top ?? 0),
       canvas: Math.round(canvas?.height ?? 0),
+      surface: Math.round(surface?.height ?? 0),
       share: board && tray ? tray.height / board.height : 0,
       empty: board ? Math.round(board.bottom - low) : 999,
       rollTop: Math.round(roll?.top ?? 0),
@@ -112,3 +114,77 @@ for (const [W, H, minTray, minShare] of PORTRAIT)
       await server.close();
     }
   });
+
+/**
+ * Cosmetic combinations (the OWNER asked for volcano / lava / metal): a board skin and a dice skin are backgrounds, shadows and
+ * absolutely placed canvases, so the tray, the roll area and the empty space must equal those of the default look. The server's
+ * "looks" messages are rewritten in the guest's page so its table is dressed like a member's with that equipment (Lv.3, full 3D).
+ */
+const COMBOS: [string, string][] = [
+  ["board.volcano", "dice.lava"],
+  ["board.gold_table", "dice.silver"],
+  ["board.storm", "dice.thunder"],
+];
+for (const [W, H] of [[375, 667], [360, 740]])
+  for (const [board, dice] of COMBOS)
+    test(`온라인 1:1 ${W}×${H}: ${board}+${dice} 꾸미기 조합에서도 트레이·빈 공간이 기본 외형과 같다`, async ({ browser }, testInfo) => {
+      test.skip(testInfo.project.name === "mobile", "두 브라우저 컨텍스트를 직접 만든다");
+      test.setTimeout(120_000);
+      const server = await startOnlineServer({ port: 0, dataDir: await mkdtemp(join(tmpdir(), "yl-")), allowedOrigins: ["http://127.0.0.1:5173"], turnTimeoutMs: 120_000 });
+      const entry = (room?: string) => `?online-server=${encodeURIComponent(server.url)}${room ? `&room=${room}` : ""}#online`;
+      const make = async (w: number, h: number) =>
+        (await browser.newContext({ storageState: returningVisitorState(), viewport: { width: w, height: h }, isMobile: w < 1100, hasTouch: true, baseURL: "http://127.0.0.1:5173/YachtLab/", reducedMotion: "no-preference" })).newPage();
+      try {
+        const a = await make(1280, 900);
+        const b = await make(W, H);
+        await withMotion(b, "3d"); // full 3D table and board effects: the heaviest the layout will see
+        await b.addInitScript(
+          ([bd, dc]) => {
+            const desc = Object.getOwnPropertyDescriptor(MessageEvent.prototype, "data")!;
+            Object.defineProperty(MessageEvent.prototype, "data", {
+              get() {
+                const raw = desc.get!.call(this);
+                if (typeof raw !== "string" || !raw.includes('"looks"')) return raw;
+                try {
+                  const msg = JSON.parse(raw);
+                  if (!msg.looks || typeof msg.looks !== "object") return raw;
+                  for (const id of Object.keys(msg.looks)) Object.assign(msg.looks[id], { board: bd, boardLv: 3, dice: dc, diceLv: 3 });
+                  return JSON.stringify(msg);
+                } catch {
+                  return raw;
+                }
+              },
+            });
+          },
+          [board, dice],
+        );
+        await a.goto(entry());
+        const friend = a.getByRole("tab", { name: "친구 대전" });
+        await expect(a.getByRole("button", { name: "방 만들기" }).or(friend)).toBeVisible();
+        if (await friend.count()) await friend.click();
+        await nick(a, "민수");
+        await a.getByRole("button", { name: "방 만들기" }).click();
+        await expect(a.getByRole("heading", { name: "대기실" })).toBeVisible();
+        const code = (await a.getByLabel("초대 코드").textContent())!.trim();
+        await b.goto(entry(code));
+        await nick(b, "지민");
+        await b.getByRole("button", { name: "입장하기" }).click();
+        await expect(a.getByRole("list", { name: "참가자" })).toContainText("지민");
+        await a.getByRole("button", { name: "게임 시작" }).click();
+        await expect(b.locator(".online-turn-line .turn-timer")).toBeVisible();
+        await b.waitForTimeout(3000);
+        const m = await measure(b);
+        const dressed = await b.evaluate(() => ({ fx: document.querySelectorAll(".board-fx-canvas").length, synergy: document.querySelector(".game-board")?.getAttribute("data-synergy") ?? "", board: document.querySelector(".game-board")?.className ?? "" }));
+        console.log(`COMBO ${W}x${H} ${board}+${dice} tray ${m.tray} canvas ${m.canvas} surface ${m.surface} empty ${m.empty}`);
+        // the dressing really reached the table (an animated board layer exists), otherwise the comparison proves nothing
+        expect(dressed.fx, "보드 효과 레이어").toBeGreaterThan(0);
+        // the default-look numbers of the same phone (see the first test): 375×667 → 92, 360×740 → 111
+        expect(m.tray, "트레이").toBe(H === 667 ? 92 : 111);
+        expect(m.canvas).toBe(m.tray);
+        expect(m.empty).toBeLessThanOrEqual(14);
+        expect(m.rollBottom).toBeLessThanOrEqual(H);
+        expect(m.sw).toBeLessThanOrEqual(m.vw);
+      } finally {
+        await server.close();
+      }
+    });
