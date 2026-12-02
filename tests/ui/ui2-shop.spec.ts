@@ -428,7 +428,9 @@ test("뽑기 연출 (NEXT-1 1-A): 섞기 → 등급 사다리 → 공개 → 상
   await expect(board).toHaveAttribute("data-phase", /charge|throw/);
   await expect(page.getByRole("dialog", { name: "주사위를 굴릴까요?" })).toBeHidden();
   await expect(board).toHaveAttribute("data-phase", "throw", { timeout: 25_000 });
-  await page.getByRole("button", { name: "연출 건너뛰기" }).click();
+  // Skip by pressing the stage: the "연출 건너뛰기" button only exists while the show runs and detaches when the phase
+  // moves on, so waiting for it to be stable raced the show on loaded CI runners (the stage press does the same skip).
+  await board.click({ position: { x: 24, y: 24 } });
   await expect(showcase).toContainText("민트");
   await expect(showcase).toContainText("이미 보유 · 25코인으로 지급");
   await expect(showcase).toHaveClass(/duplicate/);
