@@ -1,6 +1,6 @@
 import { localeTag } from "../i18n/locale";
 import { useCallback, useEffect, useState } from "react";
-import { api, AccountError, session, signInAvailable, startSignIn } from "../identity/account-client";
+import { api, AccountError, session, signInAvailable, startSignInOrGuide } from "../identity/account-client";
 import "./engagement.css";
 import "./suggestions.css";
 import { MODES, PAGES, REPRO_LABEL, cleanErrorCode, collectRepro, type Repro } from "./repro";
@@ -21,7 +21,7 @@ const date = (t: number | null) => (t ? new Date(t).toLocaleDateString(localeTag
 function useSignIn(server: string | null) {
   const [can, setCan] = useState(false);
   useEffect(() => void signInAvailable(server).then(setCan), [server]);
-  return can && server ? () => void startSignIn(server) : null;
+  return can && server ? () => void startSignInOrGuide(server) : null;
 }
 
 export function SuggestionsPage({ server }: { server: string | null }) {
