@@ -1,4 +1,5 @@
 import type { SeasonId } from "../economy/live/seasons";
+import { NEW_SOCIAL_ITEMS } from "./catalog-v5";
 /**
  * Preset chat lines and emotes (Phase 3, online social). Free text is never sent: a client may only
  * send one of these ids, and the server checks it against this table before relaying it.
@@ -12,6 +13,8 @@ import type { SeasonId } from "../economy/live/seasons";
  */
 export type SocialKind = "chat" | "emote";
 export type SocialTier = "basic" | "common" | "rare" | "epic" | "legendary" | "mythic";
+/** What a line or an emote is for (CHAT-CATALOG-2): chats and emotes are planned together by feeling. */
+export type Emotion = "hope" | "joy" | "regret" | "shock" | "anger" | "think" | "confidence" | "tension" | "praise" | "fun" | "friend" | "comeback" | "yacht" | "wait" | "end" | "basic";
 export type SocialItem = {
   id: string;
   kind: SocialKind;
@@ -25,6 +28,10 @@ export type SocialItem = {
   style: "default" | "spark" | "impact";
   season?: SeasonId;
   retired?: boolean;
+  /** CHAT-CATALOG-2 (optional): the feeling it expresses, the i18n key of its text, the catalog revision that introduced it. */
+  emotion?: Emotion;
+  textKey?: string;
+  rev?: number;
 };
 
 const chat = (id: string, text: string, tier: SocialTier = "basic"): SocialItem => ({ id: "chat." + id, kind: "chat", text, label: text, tier, acquisition: tier === "basic" ? "default" : "shop", style: "default" });
@@ -121,6 +128,8 @@ export const SOCIAL_ITEMS: readonly SocialItem[] = [
   emote("gasp", "😲", "깜짝 놀람", "rare"),
   { ...chat("christmas_greetings", "메리 크리스마스!", "common"), season: "christmas-2026" },
   { ...emote("christmas_gift", "🎁", "선물 상자", "rare"), season: "christmas-2026", style: "spark" },
+  // CHAT-CATALOG-2 (catalog rev 5): 3 free items + 92 shop items, defined in catalog-v5.ts
+  ...NEW_SOCIAL_ITEMS,
 
 ];
 
