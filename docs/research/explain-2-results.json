@@ -1,0 +1,356 @@
+{
+ "generatedFrom": {
+  "bank": "2026-12-01",
+  "dpSha256": "cf1c1a4d65c00705b37331abda22e7bc3cb64099ab12e5f8c00595d5fa97f452",
+  "puzzles": 254,
+  "nonTurnPuzzlesSkipped": 28
+ },
+ "coverage": {
+  "all": {
+   "3-distribution": 0.531,
+   "4-counterfactual": 0.413,
+   "5-attribution": 0.803,
+   "union(3+4+5)": 0.909,
+   "union without 'spread' (decision-relevant only)": 0.894
+  },
+  "expected": {
+   "n": 189,
+   "informative": 0.905,
+   "twoOrMore": 0.688
+  },
+  "win": {
+   "n": 65,
+   "informative": 0.923
+  },
+  "byClaimKind": {
+   "expected": {
+    "spread": 41,
+    "reach": 70,
+    "counterfactual": 60,
+    "cell": 26,
+    "accounting": 141,
+    "bonus": 75
+   },
+   "win": {
+    "need": 65,
+    "win-tradeoff": 57,
+    "switch-point": 45
+   }
+  },
+  "byOpenCategories": {
+   "1-3": 0.856,
+   "4-6": 0.915,
+   "7-9": 0.966,
+   "10-12": 0.942
+  },
+  "byLevel": {
+   "intro": 0.94,
+   "normal": 0.929,
+   "advanced": 0.859
+  }
+ },
+ "unexplained": {
+  "count": 23,
+  "examples": [
+   {
+    "id": "2026-12-01-normal",
+    "objective": "expected",
+    "kind": "reroll",
+    "open": 10,
+    "rejected": {
+     "accounting": "no single category explains enough of the gap",
+     "bonus": "bonus probabilities nearly equal",
+     "spread": "standard deviations nearly equal",
+     "reach": "no target differs by ≥ 8%p",
+     "counterfactual": "no single cell closure changes the decision"
+    }
+   },
+   {
+    "id": "2026-12-02-advanced",
+    "objective": "expected",
+    "kind": "bonus",
+    "open": 5,
+    "rejected": {
+     "accounting": "no trade-off between immediate and future value",
+     "bonus": "bonus probabilities nearly equal",
+     "spread": "standard deviations nearly equal",
+     "cell": "upper cell: recording also moves the bonus, see the bonus claim",
+     "counterfactual": "no single cell closure changes the decision"
+    }
+   },
+   {
+    "id": "2026-12-03-intro",
+    "objective": "expected",
+    "kind": "category",
+    "open": 4,
+    "rejected": {
+     "accounting": "no trade-off between immediate and future value",
+     "bonus": "bonus probabilities nearly equal",
+     "spread": "standard deviations nearly equal",
+     "cell": "cell not worth more than the recorded points",
+     "counterfactual": "no single cell closure changes the decision"
+    }
+   },
+   {
+    "id": "2026-12-14-normal",
+    "objective": "expected",
+    "kind": "keep",
+    "open": 7,
+    "rejected": {
+     "accounting": "no single category explains enough of the gap",
+     "bonus": "bonus probabilities nearly equal",
+     "spread": "standard deviations nearly equal",
+     "reach": "no target differs by ≥ 8%p",
+     "counterfactual": "no single cell closure changes the decision"
+    }
+   },
+   {
+    "id": "2026-12-15-advanced",
+    "objective": "win",
+    "kind": "win",
+    "open": 2,
+    "rejected": {
+     "win-tradeoff": "means and spreads nearly equal",
+     "switch-point": "answer stable for opponent total ±25"
+    }
+   },
+   {
+    "id": "2026-12-20-intro",
+    "objective": "expected",
+    "kind": "category",
+    "open": 3,
+    "rejected": {
+     "accounting": "no trade-off between immediate and future value",
+     "bonus": "bonus probabilities nearly equal",
+     "spread": "standard deviations nearly equal",
+     "cell": "upper cell: recording also moves the bonus, see the bonus claim",
+     "counterfactual": "no single cell closure changes the decision"
+    }
+   },
+   {
+    "id": "2026-12-27-intro",
+    "objective": "expected",
+    "kind": "replay",
+    "open": 10,
+    "rejected": {
+     "accounting": "no trade-off between immediate and future value",
+     "bonus": "bonus probabilities nearly equal",
+     "spread": "standard deviations nearly equal",
+     "cell": "cell not worth more than the recorded points",
+     "counterfactual": "no single cell closure changes the decision"
+    }
+   },
+   {
+    "id": "2026-12-27-advanced",
+    "objective": "expected",
+    "kind": "keep",
+    "open": 4,
+    "rejected": {
+     "accounting": "no single category explains enough of the gap",
+     "bonus": "bonus probabilities nearly equal",
+     "spread": "standard deviations nearly equal",
+     "reach": "no target differs by ≥ 8%p",
+     "counterfactual": "no single cell closure changes the decision"
+    }
+   }
+  ]
+ },
+ "rejectedReasons": {
+  "accounting: no singl# cat#gory #xplains #nough of th# gap": 24,
+  "bonus: bonus probabiliti#s n#arly #qual": 102,
+  "counterfactual: bonus is not d#cisiv#": 30,
+  "spread: standard d#viations n#arly #qual": 148,
+  "reach: no targ#t diff#rs by ≥ #%p": 37,
+  "counterfactual: no singl# c#ll closur# chang#s th# d#cision": 151,
+  "accounting: no trad#off b#tw#n imm#diat# and futur# valu#": 24,
+  "switch-point: answ#r stabl# for oppon#nt total ±#": 20,
+  "cell: upp#r c#ll: r#cording also mov#s th# bonus, s# th# bonus claim": 45,
+  "cell: c#ll not worth mor# than th# r#cord#d points": 16,
+  "win-tradeoff: m#ans and spr#ads n#arly #qual": 28
+ },
+ "monteCarlo": {
+  "sims": 20000,
+  "positions": 60,
+  "mean": {
+   "n": 119,
+   "maxAbsZ": 2.11,
+   "over3": 0,
+   "over4": 0
+  },
+  "sd": {
+   "n": 119,
+   "maxAbsZ": 2.51,
+   "over3": 0,
+   "over4": 0
+  },
+  "pBonus": {
+   "n": 111,
+   "maxAbsZ": 2.18,
+   "over3": 0,
+   "over4": 0
+  },
+  "reach": {
+   "n": 209,
+   "maxAbsZ": 3.05,
+   "over3": 1,
+   "over4": 0
+  },
+  "pmfKsMax": 0.0098,
+  "pmfKsBound99": 0.0115,
+  "pmfChecked": 90
+ },
+ "ruleOfThumb": {
+  "shippedBank": {
+   "greedy-last-roll": {
+    "fired": 82,
+    "actionOptimal": 0.512
+   },
+   "keep-most-common": {
+    "fired": 107,
+    "actionOptimal": 0.626
+   },
+   "yacht-from-four": {
+    "fired": 14,
+    "actionOptimal": 1
+   },
+   "bonus-reason": {
+    "fired": 109,
+    "actionOptimal": 1,
+    "statedReasonHolds": 0.183
+   }
+  },
+  "naturalPositions": {
+   "greedy-last-roll": {
+    "fired": 93,
+    "actionOptimal": 0.344
+   },
+   "keep-most-common": {
+    "fired": 207,
+    "actionOptimal": 0.507
+   },
+   "yacht-from-four": {
+    "fired": 0,
+    "actionOptimal": null
+   },
+   "bonus-reason": {
+    "fired": 151,
+    "actionOptimal": 1,
+    "statedReasonHolds": 0.212
+   }
+  }
+ },
+ "naturalPositions": {
+  "n": 300,
+  "anyClaim": 0.92,
+  "coreClaim": 0.877,
+  "byRollsLeft": {
+   "0": 0.903,
+   "1": 0.893,
+   "2": 0.832
+  },
+  "byOpen": {
+   "1-3": {
+    "n": 74,
+    "core": 0.689
+   },
+   "4-6": {
+    "n": 83,
+    "core": 0.964
+   },
+   "7-9": {
+    "n": 73,
+    "core": 0.89
+   },
+   "10-12": {
+    "n": 70,
+    "core": 0.957
+   }
+  },
+  "claimShare": {
+   "accounting": 0.677,
+   "bonus": 0.243,
+   "spread": 0.16,
+   "reach": 0.263,
+   "counterfactual": 0.41,
+   "cell": 0.153
+  }
+ },
+ "noBonusModelMonteCarlo": {
+  "n": 20,
+  "maxAbsZ": 2.2,
+  "over4": 0
+ },
+ "tieBreakRobustness": {
+  "positions": 40,
+  "maxMeanDiff": 5.68e-14,
+  "maxSdDiff": 0.0085,
+  "maxBonusDiff": 0,
+  "maxReachDiff": 0.0123,
+  "changedBeyond1pp": 2
+ },
+ "insightBundle": {
+  "puzzles": 254,
+  "bytesJson": 130506,
+  "bytesPerPuzzle": 514
+ },
+ "unexplainedBreakdown": {
+  "expected, 4+ open cells": 9,
+  "win, ≤3 open cells": 5,
+  "expected, ≤3 open cells": 9
+ },
+ "timing": {
+  "allPuzzlesSeconds": 34.5,
+  "medianMs": 1,
+  "p95Ms": 166,
+  "maxMs": 12405
+ },
+ "samples": {
+  "expected|keep": {
+   "id": "2026-12-01-intro",
+   "texts": [
+    "최종 점수의 흔들림(표준편차)은 “5·5·5·5 고정” 뒤 18.9점, “5·5·5 고정” 뒤 9.0점이에요. 정답 쪽이 점수 폭이 더 넓어요(평균 차이는 6.9점).",
+    "기록하기 직전의 주사위가 요트를 이룰 확률은 “5·5·5·5 고정” 뒤 16.7%, “5·5·5 고정” 뒤 2.8%예요.",
+    "만약 요트 칸이 이미 0점으로 닫혀 있었다면 최선은 “모두 다시 굴리기”로 바뀌어요. 이 선택은 그 칸이 비어 있다는 점에 달려 있어요."
+   ]
+  },
+  "expected|category": {
+   "id": "2026-12-01-advanced",
+   "texts": [
+    "최종 점수의 흔들림(표준편차)은 “요트 기록” 뒤 14.5점, “듀스 (2) 기록” 뒤 17.8점이에요. 정답 쪽이 더 안정적이에요(평균 차이는 0.8점).",
+    "요트 칸은 남겨 두면 평균 8.0점을 더 벌어 주는 칸인데, 지금은 0점뿐이에요. 그래도 “듀스 (2) 기록”보다 낫다는 계산이에요."
+   ]
+  },
+  "expected|bonus": {
+   "id": "2026-12-19-normal",
+   "texts": [
+    "지금 얻는 점수는 “포커 기록”이 앞서요(“펜타 (5) 기록” 20.0점, “포커 기록” 23.0점). 하지만 남는 칸의 기대점수는 “펜타 (5) 기록”이 앞서요(“펜타 (5) 기록” 뒤 56.2점, “포커 기록” 뒤 46.2점). 합치면 “펜타 (5) 기록”이 7.1점 앞서요.",
+    "상단 보너스(63점 이상 +35)를 받을 확률은 “펜타 (5) 기록” 뒤 99.3%, “포커 기록” 뒤 63.7%예요(+35.6%p).",
+    "최종 점수의 흔들림(표준편차)은 “펜타 (5) 기록” 뒤 18.1점, “포커 기록” 뒤 24.5점이에요. 정답 쪽이 더 안정적이에요(평균 차이는 7.1점).",
+    "만약 상단 보너스가 없다면 최선은 “포커 기록”으로 바뀌어요. 이 선택은 상단 보너스 기대에 달려 있어요."
+   ]
+  },
+  "win|win": {
+   "id": "2026-12-02-normal",
+   "texts": [
+    "이기려면 남은 3칸에서 53점 이상이 필요해요(52점이면 무승부, 남은 칸의 이론상 최대 145점).",
+    "“6 고정” 뒤 이길 확률은 73.4%, “1·6 고정” 뒤는 70.9%예요. 평균 최종점수는 163.5점 대 162.4점, 흔들림(표준편차)은 20.8점 대 21.4점예요."
+   ]
+  },
+  "win|comeback": {
+   "id": "2026-12-06-normal",
+   "texts": [
+    "이기려면 남은 3칸에서 31점 이상이 필요해요(30점이면 무승부, 남은 칸의 이론상 최대 100점).",
+    "“풀 하우스 기록” 뒤 이길 확률은 42.3%, “듀스 (2) 기록” 뒤는 27.9%예요. 평균 최종점수는 121.7점 대 122.3점, 흔들림(표준편차)은 15.1점 대 17.5점예요. 평균은 낮아도 상대 점수를 넘길 가능성이 더 높은 쪽을 고르는 것이 승리 확률 최대화예요.",
+    "상대 점수가 136점이 아니라 134점이었다면 최선이 “듀스 (2) 기록”으로 바뀌어요."
+   ]
+  },
+  "win|protect": {
+   "id": "2026-12-03-normal",
+   "texts": [
+    "이기려면 남은 3칸에서 28점 이상이 필요해요(27점이면 무승부, 남은 칸의 이론상 최대 120점).",
+    "평균 점수만 보면 “포커 기록”이 좋아 보여요(이후 승리 확률 최대화로 이어 가도 평균 91.3점). 하지만 이길 확률은 41.5%로, 정답보다 4.1%p 낮아요.",
+    "상대 점수가 99점이 아니라 102점이었다면 최선이 “포커 기록”으로 바뀌어요."
+   ]
+  }
+ }
+}
