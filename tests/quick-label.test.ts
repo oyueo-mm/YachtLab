@@ -63,6 +63,16 @@ describe("QUICK-BAR-UX-2 quick-bar line layout", () => {
       for (const l of labels) expect(l.lines.length).toBeLessThanOrEqual(2);
     }
   });
+  it("a line that would be drawn below 10.5px as written uses its bigger short form (412px phone, inner ≈ 48px)", () => {
+    const { font, labels } = layoutLabels(["안녕하세요!", "화이팅!", "대단해요!"], 48, ["반가워요", undefined, "대단해"]);
+    expect(labels.map((l) => l.lines.join(" "))).toEqual(["반가워요", "화이팅!", "대단해요"]);
+    expect(labels.map((l) => l.shortened)).toEqual([true, false, false]);
+    expect(font).toBeGreaterThanOrEqual(10.5);
+    // wide enough: as written
+    const wide = layoutLabels(["안녕하세요!"], 70, ["반가워요"]).labels[0];
+    expect(wide.lines[0].startsWith("안녕하세요")).toBe(true);
+    expect(wide.shortened).toBe(false);
+  });
   it("short forms: only live lines, at most two words of at most four syllables, never the same as the full text", () => {
     const live = new Map(SOCIAL_ITEMS.filter((i) => i.kind === "chat" && !i.retired).map((i) => [i.id, i.text]));
     for (const [id, short] of Object.entries(quickShort)) {
