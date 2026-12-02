@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { BonusMoments } from "../bonus-moment";
 import { Dices, History, RotateCcw, Trophy } from "lucide-react";
@@ -245,7 +246,7 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
                 actions={{
                   onRematch: restart,
                   rematchLabel: "바로 다시 도전",
-                  reviewSlot: <ReviewLauncher source={() => fromSoloReplay(record.current!)} label="상세 리뷰 보기" />,
+                  reviewSlot: <ReviewLauncher source={() => fromSoloReplay(record.current!)} label={t("review.detailOpen")} />,
                   extra: onRecords && <button className="secondary" onClick={onRecords}>내 기록</button>,
                   onHome: onLeave,
                   homeLabel: "나가기",

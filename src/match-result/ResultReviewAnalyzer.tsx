@@ -13,7 +13,7 @@ export default function ResultReviewAnalyzer({ match, children }: { match: Revie
     if (status.state === "preparing" || status.state === "analyzing") return PENDING_REVIEW;
     if (status.state !== "complete") return NO_REVIEW;
     const seats = match.solo ? [0] : [0, 1];
-    return { state: "ready", unit: match.solo ? "점" : "%p",
+    return { state: "ready", unit: match.solo ? "pt" : "%p",
       seats: seats.map((seat) => ({ accuracy: status.report.players[seat]?.totals.accuracy ?? null, luck: status.report.players[seat]?.totals.luck ?? null })) };
   }, [status, match.solo]);
   return <>{children(stats)}</>;

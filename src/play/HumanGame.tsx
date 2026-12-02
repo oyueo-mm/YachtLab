@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { BrandMark } from "../ui/BrandLoading";
 import { BonusMoments } from "../bonus-moment";
 import { MatchResultPanel } from "../match-result/MatchResultPanel";
@@ -390,7 +391,7 @@ export default function HumanGame({
                 actions={{
                   onRematch: restart,
                   rematchLabel: "한 번 더 플레이",
-                  reviewSlot: <ReviewLauncher source={() => fromReplay(record.current)} label="상세 리뷰 보기" />,
+                  reviewSlot: <ReviewLauncher source={() => fromReplay(record.current)} label={t("review.detailOpen")} />,
                   shareSlot: <ShareResultButton facts={{
                     outcome: state.winner === "draw" ? "draw" : state.winner === humanSeat ? "win" : "lose",
                     me: { name: config.humanName, total: total(state.cards[humanSeat]), yachts: state.cards[humanSeat].yacht === 50 ? 1 : 0 },

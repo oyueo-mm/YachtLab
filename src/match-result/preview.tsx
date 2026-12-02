@@ -25,7 +25,7 @@ function sampleStats(state: string | null, seats: number, solo: boolean): Review
   if (state === "none") return { state: "none", seats: [], unit: "%p" };
   if (state !== "ready") return undefined;
   const values = [{ accuracy: 92.4, luck: 12.5 }, { accuracy: 78.1, luck: -50 }, { accuracy: 100, luck: 0 }, { accuracy: 64.9, luck: -3.21 }];
-  return { state: "ready", unit: solo ? "점" : "%p", seats: Array.from({ length: seats }, (_, i) => values[i % values.length]) };
+  return { state: "ready", unit: solo ? "pt" : "%p", seats: Array.from({ length: seats }, (_, i) => values[i % values.length]) };
 }
 
 function Preview() {

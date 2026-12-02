@@ -1,5 +1,7 @@
 import { SITE_LABEL } from "../../site";
 import { signed } from "../view-model";
+import { t } from "../../i18n";
+import { unitText, type ScoreUnit } from "../../match-result/result-review";
 
 /**
  * REVIEW-SHARE-1: the minimal review image. Two numbers only (판단 정확도 · 주사위 운), the brand and the address.
@@ -11,7 +13,7 @@ export type ReviewShareFacts = {
   accuracy: number;
   luck: number;
   /** "%p" for a match, "점" for a one-player game (same unit as the review screen). */
-  unit: "%p" | "점";
+  unit: ScoreUnit;
 };
 
 export const SHARE_CARD_SIZE = { width: 1200, height: 630 } as const;
@@ -37,8 +39,8 @@ export function drawReviewCard(canvas: HTMLCanvasElement, facts: ReviewShareFact
 
   const luckColor = facts.luck > 0 ? "#ffd166" : facts.luck < 0 ? "#7fb2ff" : "#e8e8e8";
   const columns: { x: number; label: string; value: string; unit: string; color: string }[] = [
-    { x: W * 0.27, label: "판단 정확도", value: formatAccuracy(facts.accuracy), unit: "/100", color: "#ffffff" },
-    { x: W * 0.73, label: "주사위 운", value: formatLuck(facts.luck, "").replace("-", "−"), unit: facts.unit, color: luckColor },
+    { x: W * 0.27, label: t("review.accuracy"), value: formatAccuracy(facts.accuracy), unit: "/100", color: "#ffffff" },
+    { x: W * 0.73, label: t("review.luck"), value: formatLuck(facts.luck, "").replace("-", "−"), unit: unitText(facts.unit), color: luckColor },
   ];
   g.textAlign = "center";
   g.textBaseline = "alphabetic";

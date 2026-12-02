@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { BrandMark } from "../ui/BrandLoading";
 import { PlayerCard, type CardSeat } from "../social/PlayerCard";
 import { BonusMoments } from "../bonus-moment";
@@ -727,7 +728,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
   const reviewSource = view.status === "finished" && view.players.length === 2 && (view.you || watching)
     ? fromOnline(view, [...reviewEvents.current.values()], looks, !view.you) : undefined;
   const reviewButton = reviewSource && typeof reviewSource !== "string"
-    ? <ReviewLauncher source={() => reviewSource} label="상세 리뷰 보기" /> : undefined;
+    ? <ReviewLauncher source={() => reviewSource} label={t("review.detailOpen")} /> : undefined;
   /**
    * BUG-REMATCH (ADDENDUM-3): "나가기" gives the seat up and waits for the server to say so (HTTP seat leave), so a
    * pending rematch request is withdrawn for sure — the old socket `bye` was dropped silently while reconnecting.

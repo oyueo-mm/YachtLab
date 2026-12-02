@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { MatchResultPanel } from "./match-result/MatchResultPanel";
 import { ZeroScoreToast } from "./match-result/ZeroScoreToast";
 import { useZeroScoreNotice } from "./match-result/useZeroScore";
@@ -276,7 +277,7 @@ export default function LocalGame({
                 actions={{
                   onRematch: restart,
                   rematchLabel: "한 번 더 플레이",
-                  reviewSlot: count === 2 ? <ReviewLauncher source={() => fromMultiReplay(record.current!)} label="상세 리뷰 보기" /> : undefined,
+                  reviewSlot: count === 2 ? <ReviewLauncher source={() => fromMultiReplay(record.current!)} label={t("review.detailOpen")} /> : undefined,
                   onHome: onLeave,
                   homeLabel: "나가기",
                 }} />

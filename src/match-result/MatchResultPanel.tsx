@@ -14,7 +14,8 @@ import { forfeitLabel, rewardView, summarize, type Highlight, type QuestLookup, 
 import { playResultSounds, resultSoundPlan } from "./result-sfx";
 import { AchievementGrantIcon, useAchievementChime } from "../engagement/AchievementUnlock";
 import { ReviewUnavailable } from "./ReviewUnavailable";
-import { NO_REVIEW, PENDING_REVIEW, type ReviewStats } from "./result-review";
+import { NO_REVIEW, PENDING_REVIEW, unitText, type ReviewStats } from "./result-review";
+import { t } from "../i18n";
 import { ReviewShareButton, shareFactsOf } from "../review/share/ReviewShare";
 import type { ReviewSource } from "../review/sources";
 const ResultReviewAnalyzer = lazy(() => import("./ResultReviewAnalyzer"));
@@ -211,11 +212,11 @@ function ReviewActions({ actions, input, stats }: { actions: ResultActions; inpu
   const slot = actions.reviewSlot;
   const hasReview = !!actions.onReview || (!!slot && !(isValidElement(slot) && slot.type === ReviewUnavailable));
   const you = input.seats.length === 1 ? 0 : input.seats.findIndex((seat) => seat.you);
-  const facts = stats.state === "ready" && you >= 0 ? shareFactsOf(stats.seats[you], stats.unit === "점") : null;
+  const facts = stats.state === "ready" && you >= 0 ? shareFactsOf(stats.seats[you], stats.unit === "pt") : null;
   const reviewRow = hasReview || slot;
   return <>
     {(reviewRow || (hasReview && !input.spectator && you >= 0)) && <div className="a3-actions a3-review-actions">
-      {slot ?? (actions.onReview && <button type="button" className="secondary" onClick={actions.onReview}><Search size={16} aria-hidden="true" /> 상세 리뷰 보기</button>)}
+      {slot ?? (actions.onReview && <button type="button" className="secondary" onClick={actions.onReview}><Search size={16} aria-hidden="true" /> {t("review.detailOpen")}</button>)}
       {hasReview && !input.spectator && you >= 0 && <ReviewShareButton facts={facts} />}
     </div>}
     <div className="a3-actions a3-main-actions">
@@ -254,7 +255,7 @@ const fmtLuck = (value: number, unit: string) => signed(value) + unit;
 function Standings({ summary, avatars, animate, solo, stats, order }: { summary: ResultSummary; avatars: Record<string, ReactNode>; animate: boolean; solo: boolean; stats: ReviewStats; order: string[] }) {
   const rows = summary.standings;
   const shared = (rank: number) => rows.filter((r) => r.rank === rank).length > 1;
-  const missing = stats.state === "pending" ? "분석 중" : "—";
+  const missing = stats.state === "pending" ? t("review.pending") : "—";
   return (
     <ol className={"a3-standings" + (solo ? " solo" : rows.length > 2 ? " multi" : " duel") + (rows.length > 8 ? " many" : "")} aria-label={solo ? "최종 점수" : "최종 순위"}>
       {rows.map((row) => {
@@ -276,12 +277,12 @@ function Standings({ summary, avatars, animate, solo, stats, order }: { summary:
             <Score value={row.total} animate={animate && row.you} />
             <dl className="a3-review-metrics">
               <div className="a3-review-metric" data-metric="accuracy">
-                <dt>판단 정확도</dt>
+                <dt>{t("review.accuracy")}</dt>
                 <dd>{accuracy === null ? <span className="a3-review-missing">{missing}</span> : fmtAccuracy(accuracy)}</dd>
               </div>
               <div className="a3-review-metric" data-metric="luck">
-                <dt>주사위 운</dt>
-                <dd className={luck === null ? undefined : luck > 0 ? "luck-plus" : luck < 0 ? "luck-minus" : undefined}>{luck === null ? <span className="a3-review-missing">{missing}</span> : fmtLuck(luck, stats.unit)}</dd>
+                <dt>{t("review.luck")}</dt>
+                <dd className={luck === null ? undefined : luck > 0 ? "luck-plus" : luck < 0 ? "luck-minus" : undefined}>{luck === null ? <span className="a3-review-missing">{missing}</span> : fmtLuck(luck, unitText(stats.unit))}</dd>
               </div>
             </dl>
           </li>
