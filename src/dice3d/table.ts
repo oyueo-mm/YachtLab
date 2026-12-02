@@ -165,6 +165,9 @@ export const landSoundOf = (id?: string) => diceFx(id)?.sound ?? null;
 /** Emission level of glowing pips (they are masked, so this no longer tints the whole die). */
 // GLOW_BASE: see die-materials.ts
 
+/** The focus outline is this much larger than the die (edge ≈ 1): about 3 px at a phone's die size. */
+const FOCUS_OUTLINE_SCALE = 1.14;
+
 export class DiceTable {
   readonly canvas: HTMLCanvasElement;
   private renderer: THREE.WebGLRenderer;
@@ -300,12 +303,44 @@ export class DiceTable {
     this.requestRender();
   };
 
+  /**
+   * TUTORIAL-DICE-FIX: the guided tutorial marks the die to touch on the die itself. The outline is a slightly larger
+   * back-face copy of that die's mesh (a child of it), so it follows the die's real position, rotation and size in every
+   * frame and every layout; there is no separate screen coordinate to drift away from the die.
+   */
+  private focusId: number | null = null;
+  private focusOutline: THREE.Mesh | null = null;
+  setFocus(id: number | null) {
+    if (this.disposed || id === this.focusId) return;
+    if (this.focusOutline) {
+      this.focusOutline.parent?.remove(this.focusOutline);
+      (this.focusOutline.material as THREE.Material).dispose();
+      this.focusOutline = null;
+    }
+    this.focusId = id;
+    if (id !== null) this.attachFocus(id);
+    this.requestRender();
+  }
+  private attachFocus(id: number) {
+    const m = this.meshes.get(id);
+    if (!m || this.focusId !== id) return;
+    const outline = new THREE.Mesh(this.geometry, new THREE.MeshBasicMaterial({ color: 0xff846e, side: THREE.BackSide }));
+    outline.scale.setScalar(FOCUS_OUTLINE_SCALE);
+    outline.raycast = () => {};
+    m.add(outline);
+    this.focusOutline = outline;
+  }
+  /** Diagnostics / tests: id of the die that carries the outline, if it is drawn. */
+  get focusedDie() {
+    return this.focusOutline ? this.focusId : null;
+  }
   private mesh(id: number) {
     let m = this.meshes.get(id);
     if (!m) {
       m = new THREE.Mesh(this.geometry, this.materialsFor(id));
       this.scene.add(m);
       this.meshes.set(id, m);
+      if (this.focusId === id && !this.focusOutline) this.attachFocus(id);
       const material = new THREE.MeshBasicMaterial({ map: this.blob, transparent: true, depthWrite: false });
       this.blobMaterials.push(material);
       const b = new THREE.Mesh(this.blobGeometry, material);
@@ -1015,6 +1050,8 @@ export class DiceTable {
     if (this.queued) cancelAnimationFrame(this.queued);
     this.renderer.dispose();
     this.renderer.forceContextLoss?.();
+    (this.focusOutline?.material as THREE.Material | undefined)?.dispose();
+    this.focusOutline = null;
     this.geometry.dispose();
     this.blobGeometry.dispose();
     this.materials.forEach((m) => m.dispose());

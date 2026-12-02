@@ -300,7 +300,9 @@
   min-height: 0;
   width: 100%;
 }
-.guided-dice .die-hit:not(:disabled) { border: 2px solid #ff846e; outline-offset: 0; }
+/* TUTORIAL-DICE-FIX: on the 3D table the die to touch is outlined in the scene (DiceTable.setFocus), not by this box. */
+.guided-dice .die-hit:not(:disabled) { border: 0; outline: 0; }
+.guided-dice .die-hit:not(:disabled):focus-visible { outline: 3px solid #ff846e; outline-offset: 2px; }
 .tutorial-rules { width: 100%; min-width: 0; padding: 0; border: 0; }
 .tutorial-rules h2 { font-size: 18px; margin-bottom: 6px; }
 .tutorial-rules details { border-top: 1px solid var(--line); }
