@@ -3,7 +3,7 @@
  * 연결: 1인(SoloGame)·사람 vs AI(HumanGame)·로컬 다인전(LocalGame). 온라인 화면은 C3 병합 후
  * (docs/context/A3-MATCH-RESULT-2026-11-27.md §8).
  */
-import { isValidElement, lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { isValidElement, useEffect, useId, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
 import { Award, Check, Clock, Coins, Flame, Gem, Home, Medal, RotateCcw, Search, Share2, Sparkles, TrendingUp, Trophy, UserPlus, X, Zap } from "lucide-react";
 import { QUESTS } from "../economy/live/config";
 import { motionLevel, type MotionLevel } from "../settings";
@@ -18,7 +18,8 @@ import { NO_REVIEW, PENDING_REVIEW, unitText, type ReviewStats } from "./result-
 import { t } from "../i18n";
 import { ReviewShareButton, shareFactsOf } from "../review/share/ReviewShare";
 import type { ReviewSource } from "../review/sources";
-const ResultReviewAnalyzer = lazy(() => import("./ResultReviewAnalyzer"));
+import type { ReviewMatch } from "../review/model";
+type Analyzer = ComponentType<{ match: ReviewMatch; onStats: (stats: ReviewStats) => void }>;
 import "./match-result-a3.css";
 
 export type ResultActions = {
@@ -128,6 +129,15 @@ export function MatchResultPanel({ input, actions, avatars = {}, waiting = false
   // The analysis reports into state instead of wrapping the card tree, so the popup's own state (e.g. an open share sheet)
   // is never remounted when the numbers arrive.
   const [analysed, setAnalysed] = useState<ReviewStats | undefined>();
+  // The analysis code loads on demand. A failed load (e.g. offline) leaves the numbers at "—" and never breaks the popup.
+  const [Analyzer, setAnalyzer] = useState<Analyzer | null>(null);
+  const wantAnalysis = !reviewStats && !!reviewSource && typeof reviewSource !== "string";
+  useEffect(() => {
+    if (!wantAnalysis) return;
+    let alive = true;
+    import("./ResultReviewAnalyzer").then((module) => { if (alive) setAnalyzer(() => module.default); }, () => { if (alive) setAnalysed(NO_REVIEW); });
+    return () => { alive = false; };
+  }, [wantAnalysis]);
   const stats: ReviewStats = reviewStats ?? (!review || typeof reviewSource === "string" ? NO_REVIEW : analysed ?? PENDING_REVIEW);
   const tone = summary.outcome.tone;
   // 결과 음악은 기존 MatchResult와 같은 장면(승리/그 외), 같은 우선순위.
@@ -178,7 +188,7 @@ export function MatchResultPanel({ input, actions, avatars = {}, waiting = false
         <button type="button" className="icon-button a3-result-close" aria-label="결과 닫기" onClick={() => setOpened(false)}><X size={20} aria-hidden="true" /></button>
         {opened && effect}
         {opened && !effect && level !== "none" && tone === "win" && <Burst grand={summary.drama === "grand-comeback" || summary.drama === "comeback"} lite={level === "lite"} />}
-        {!reviewStats && reviewSource && typeof reviewSource !== "string" && <Suspense fallback={null}><ResultReviewAnalyzer match={reviewSource} onStats={setAnalysed} /></Suspense>}
+        {wantAnalysis && Analyzer && reviewSource && typeof reviewSource !== "string" && <Analyzer match={reviewSource} onStats={setAnalysed} />}
         <ResultHeader id={id} summary={summary} />
         <Standings summary={summary} avatars={avatars} animate={opened && level !== "none"} solo={input.seats.length === 1} stats={stats} order={input.seats.map((seat) => seat.id)} />
         <Meta summary={summary} />
