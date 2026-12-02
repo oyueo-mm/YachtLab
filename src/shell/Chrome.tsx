@@ -136,6 +136,10 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
             <Segmented label="세로 화면 배치" value={settings.portraitLayout} onChange={(v) => updateSettings({ portraitLayout: v })}
               options={[{ value: "sheet", label: "점수판 함께" }, { value: "dice", label: "주사위 크게" }]} />
           </Row>
+          <Row title={t("settings.aiReactions.title")} note={t("settings.aiReactions.note")}>
+            <Segmented label={t("settings.aiReactions.title")} value={settings.aiReactions} onChange={(v) => updateSettings({ aiReactions: v })}
+              options={[{ value: "off", label: t("settings.aiReactions.off") }, { value: "few", label: t("settings.aiReactions.few") }, { value: "normal", label: t("settings.aiReactions.normal") }]} />
+          </Row>
           <Row title="상대 아이템 효과" note="상대가 장착한 애니메이션·효과음">
             <Switch label="상대 아이템 효과" checked={settings.opponentFx} onChange={(v) => updateSettings({ opponentFx: v })} />
           </Row>

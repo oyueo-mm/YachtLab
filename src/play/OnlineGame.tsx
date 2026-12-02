@@ -37,6 +37,8 @@ import { useYachtReady, type ThrowAt } from "../yacht-moment";
 import { BonusChip, QuickPicks } from "../QuickPicks";
 import { playSfx } from "../sound";
 import { useSettings } from "../settings";
+import { useAiReactions } from "../ai-social/useAiReactions";
+import { OnlineReactionFeed } from "../ai-social/online-events";
 import { OnlineConnection, flagSeat, forgetSeat, inviteLink, leaveSeat, savedSeat, seatState, setRoomInUrl, watchLink, type ConnectionStatus } from "../online/client";
 import { RESUME_LABEL, announceRoom, type ResumeKind } from "../online/resume";
 import type { OnlineAction } from "../online/protocol";
@@ -159,6 +161,21 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
   looksRef.current = looks;
   const [yachtFx, setYachtFx] = useState<{ fx: FxLook; level: number; seed: string; kind: FxKind } | null>(null);
   const [aiSeat, setAiSeat] = useState<string | null>(null);
+  // AI-SOCIAL-1: the server AI's preset reactions (settings → AI 반응, off by default). Client-side display only, shown as the AI's.
+  const aiSeatIndex = view?.players.find((p) => p.playerId === aiSeat)?.seat ?? 1;
+  const aiReact = useAiReactions(aiSeatIndex, !!aiSeat && !watchKey);
+  const aiFeed = useRef<{ matchId: string; feed: OnlineReactionFeed } | null>(null);
+  useEffect(() => {
+    if (!aiSeat || watchKey || !view) return;
+    if (aiFeed.current?.matchId !== view.matchId) {
+      const feed = new OnlineReactionFeed();
+      aiFeed.current = { matchId: view.matchId, feed };
+      feed.prime(view);
+      if (view.status === "playing") { aiReact.reset(); aiReact.feed({ t: "start" }); }
+      return;
+    }
+    for (const ev of aiFeed.current.feed.ingest(view)) aiReact.feed(ev);
+  }, [view, aiSeat]); // eslint-disable-line react-hooks/exhaustive-deps
   const [lobby, setLobby] = useState<LobbyState | null>(null);
   const settings = useSettings();
   const settingsRef = useRef(settings);
@@ -913,6 +930,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
               feed={(id) => <TableFeed chat={chat} names={nameMap} looks={looks} me={me?.playerId ?? null} from={id} />}
               onProfile={watching ? undefined : setProfileOf}
             />
+            {aiSeat && aiReact.node}
             {banner && <div className="board-banner">{banner}</div>}
             <div className="board-top">
               <span className="turn-indicator">
