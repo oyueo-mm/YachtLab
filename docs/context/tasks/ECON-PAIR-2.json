@@ -21,7 +21,7 @@
     "ANALYTICS-3에서 동일 상대 경기 수·한도 도달 빈도 지표 추가"
   ],
   "decisions": [
-    { "what": "다인전 보너스 새 상대 기준은 3 유지(ECONOMY.multi.freshBelow 분리)", "why": "승인된 ECON-MULTI-1 금액·링 공격 방어를 암묵 변경하지 않기 위해", "ref": "D-950" }
+    { "what": "다인전 보너스 새 상대 기준은 3 유지(ECONOMY.multi.freshBelow 분리)", "why": "승인된 ECON-MULTI-1 금액·링 공격 방어를 암묵 변경하지 않기 위해", "ref": "D-990" }
   ],
   "approvals": [
     { "item": "같은 상대 한도 10 활성화(수동 Worker 배포)", "state": "pending", "ref": "OWNER 2026-12-02 cmsg_012b5mPN1bhJJ1JNbsYDmRxeNecUhto1v73KTc7t5zzf2G: 검증 결과 보고 후 승인 절차 적용" }

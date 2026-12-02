@@ -1,6 +1,6 @@
 # ECON-PAIR-2 — 같은 상대 하루 보상 한도 3 → 10
 
-OWNER 요청(2026-12-02, cmsg_012b5mPN1bhJJ1JNbsYDmRxeNecUhto1v73KTc7t5zzf2G §3): 같은 친구와 3경기 넘게 두면 보상이 막혀 불편하다. 추천값 10을 검증하고, 경제 정책 변경 승인 절차를 적용한다. 결정 [D-950](../context/decisions/D-950.md).
+OWNER 요청(2026-12-02, cmsg_012b5mPN1bhJJ1JNbsYDmRxeNecUhto1v73KTc7t5zzf2G §3): 같은 친구와 3경기 넘게 두면 보상이 막혀 불편하다. 추천값 10을 검증하고, 경제 정책 변경 승인 절차를 적용한다. 결정 [D-990](../context/decisions/D-990.md).
 
 ## 바뀐 것
 
