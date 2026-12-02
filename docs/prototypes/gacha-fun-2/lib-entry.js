@@ -1,0 +1,3 @@
+import * as CANNON from "cannon-es";
+import { WebGLRenderer, Scene, PerspectiveCamera, Mesh, Group, BoxGeometry, CylinderGeometry, CircleGeometry, PlaneGeometry, TorusGeometry, MeshStandardMaterial, MeshBasicMaterial, CanvasTexture, HemisphereLight, DirectionalLight, Vector3, Quaternion, Raycaster, Plane, Color, DoubleSide, SRGBColorSpace, Fog, AmbientLight } from "three";
+window.YL = { CANNON, THREE: { WebGLRenderer, Scene, PerspectiveCamera, Mesh, Group, BoxGeometry, CylinderGeometry, CircleGeometry, PlaneGeometry, TorusGeometry, MeshStandardMaterial, MeshBasicMaterial, CanvasTexture, HemisphereLight, DirectionalLight, Vector3, Quaternion, Raycaster, Plane, Color, DoubleSide, SRGBColorSpace, Fog, AmbientLight } };

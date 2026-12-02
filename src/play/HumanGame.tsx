@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { BrandMark } from "../ui/BrandLoading";
 import { BonusMoments } from "../bonus-moment";
 import { MatchResultPanel } from "../match-result/MatchResultPanel";
@@ -385,12 +386,12 @@ export default function HumanGame({
               </p>
             )}
             {state.done && resultInput && (
-              <MatchResultPanel key={"result-" + record.current.metadata.id} waiting={!!celebration} input={resultInput}
+              <MatchResultPanel key={"result-" + record.current.metadata.id} waiting={!!celebration} input={resultInput} review={() => fromReplay(record.current)}
                 {...(state.winner === humanSeat ? winEffect(look, record.current.metadata.id) : null)}
                 actions={{
                   onRematch: restart,
                   rematchLabel: "한 번 더 플레이",
-                  reviewSlot: <ReviewLauncher source={() => fromReplay(record.current)} />,
+                  reviewSlot: <ReviewLauncher source={() => fromReplay(record.current)} label={t("review.detailOpen")} />,
                   shareSlot: <ShareResultButton facts={{
                     outcome: state.winner === "draw" ? "draw" : state.winner === humanSeat ? "win" : "lose",
                     me: { name: config.humanName, total: total(state.cards[humanSeat]), yachts: state.cards[humanSeat].yacht === 50 ? 1 : 0 },
