@@ -4,6 +4,7 @@
  */
 import type { CSSProperties } from "react";
 import { Coins, RotateCcw, Sparkles } from "lucide-react";
+import { t } from "../../i18n";
 import { DieIcon } from "../../Dice";
 import type { ItemDef } from "../../economy/live/catalog";
 import { DRAW_TIERS, HANDS, type DrawReceipt, type DrawTier } from "../../economy/live/draw";
@@ -106,6 +107,8 @@ export function DrawShowcase({ receipt, item, compact, canRepeat, repeatLabel, o
       <span className="draw-result-art">
         <ItemThumb item={item} size={compact ? 72 : 128} />
         {!duplicate && !compact && <span className="draw-new-badge"><Sparkles size={12} aria-hidden="true" /> NEW</span>}
+        {duplicate && !compact && <span className="draw-dup-stamp">{t("draw.dup.stamp")}</span>}
+        {duplicate && !compact && animate && <span className="draw-coin-fly" aria-hidden="true">{Array.from({ length: 3 + DRAW_TIERS.indexOf(tier) }, (_, i) => <i key={i} style={{ "--i": i } as CSSProperties} />)}</span>}
       </span>
       <div className="draw-result-body">
         <span className={"draw-result-tag" + (duplicate ? " dup" : "")}>

@@ -78,6 +78,17 @@ export function labHeaders(base: string): Record<string, string> {
   }
 }
 
+/** The lab key as a WebSocket query (`?lk=…`): browsers cannot set headers on a socket. Only to the lab server, only in a seat page. */
+export function labSocketQuery(base: string): string {
+  if (!labSlot() || base !== labServerUrl()) return "";
+  try {
+    const key = window.parent.__ylLabHost?.key();
+    return key ? "?lk=" + encodeURIComponent(key) : "";
+  } catch {
+    return "";
+  }
+}
+
 /** The console's fault settings for this seat page (read on every socket open / send). */
 export function labFaults(): LabFaults | undefined {
   const s = labSlot();
