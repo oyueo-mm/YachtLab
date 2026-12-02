@@ -1,0 +1,281 @@
+{
+ "owners": {
+  "turn-shift": "MOBILE-REGRESSION-2",
+  "touch-size": "MOBILE-REGRESSION-2",
+  "name-wrap": "QUICK-BAR-UX-2",
+  "control-overlap": "VISUAL-QA-1-followup",
+  "covered": "VISUAL-QA-1-followup",
+  "roll-off-screen": "MOBILE-REGRESSION-2"
+ },
+ "scenarios": {
+  "local-2|land-568x320": [
+   "control-overlap"
+  ],
+  "local-2|land-740x360": [
+   "turn-shift"
+  ],
+  "local-2|land-844x390": [
+   "turn-shift"
+  ],
+  "local-2|phone-320x568": [
+   "name-wrap"
+  ],
+  "local-2|phone-360x640": [
+   "name-wrap"
+  ],
+  "local-2|phone-360x860": [
+   "name-wrap"
+  ],
+  "local-2|phone-375x667": [
+   "name-wrap"
+  ],
+  "local-2|phone-390x844": [
+   "name-wrap"
+  ],
+  "local-2|phone-412x915": [
+   "name-wrap"
+  ],
+  "local-2|phone-430x932": [
+   "name-wrap"
+  ],
+  "local-2|s21-340x740": [
+   "name-wrap"
+  ],
+  "local-2|s21-360x690": [
+   "name-wrap"
+  ],
+  "local-2|s21-360x800": [
+   "name-wrap"
+  ],
+  "local-4|land-568x320": [
+   "control-overlap"
+  ],
+  "local-4|land-740x360": [
+   "control-overlap"
+  ],
+  "online-1v1+long|phone-320x568": [
+   "name-wrap",
+   "touch-size"
+  ],
+  "online-1v1+long|phone-390x844": [
+   "name-wrap"
+  ],
+  "online-1v1+long|s21-360x800": [
+   "name-wrap"
+  ],
+  "online-1v1|desktop-1280x720": [
+   "control-overlap",
+   "covered"
+  ],
+  "online-1v1|phone-320x568": [
+   "touch-size"
+  ],
+  "online-1v1|phone-360x640": [
+   "roll-off-screen"
+  ],
+  "online-3p|desktop-1280x720": [
+   "control-overlap",
+   "covered",
+   "touch-size"
+  ],
+  "online-3p|desktop-1440x900": [
+   "touch-size"
+  ],
+  "online-3p|land-568x320": [
+   "control-overlap",
+   "covered",
+   "touch-size"
+  ],
+  "online-3p|land-740x360": [
+   "control-overlap",
+   "covered",
+   "touch-size"
+  ],
+  "online-3p|land-844x390": [
+   "control-overlap",
+   "touch-size"
+  ],
+  "online-3p|phone-320x568": [
+   "control-overlap",
+   "covered",
+   "touch-size"
+  ],
+  "online-3p|phone-360x640": [
+   "control-overlap",
+   "covered",
+   "touch-size"
+  ],
+  "online-3p|phone-360x860": [
+   "touch-size"
+  ],
+  "online-3p|phone-375x667": [
+   "control-overlap",
+   "covered",
+   "touch-size"
+  ],
+  "online-3p|phone-390x844": [
+   "touch-size"
+  ],
+  "online-3p|phone-412x915": [
+   "touch-size"
+  ],
+  "online-3p|phone-430x932": [
+   "touch-size"
+  ],
+  "online-3p|s21-340x740": [
+   "control-overlap",
+   "covered",
+   "touch-size"
+  ],
+  "online-3p|s21-360x690": [
+   "control-overlap",
+   "covered",
+   "touch-size"
+  ],
+  "online-3p|s21-360x800": [
+   "control-overlap",
+   "touch-size"
+  ],
+  "online-3p|tablet-1024x768": [
+   "touch-size"
+  ],
+  "online-3p|tablet-768x1024": [
+   "touch-size"
+  ],
+  "online-4p|desktop-1280x720": [
+   "control-overlap",
+   "covered",
+   "touch-size"
+  ],
+  "online-4p|desktop-1440x900": [
+   "touch-size"
+  ],
+  "online-4p|land-568x320": [
+   "control-overlap",
+   "covered",
+   "touch-size"
+  ],
+  "online-4p|land-740x360": [
+   "control-overlap",
+   "covered",
+   "touch-size"
+  ],
+  "online-4p|land-844x390": [
+   "control-overlap",
+   "touch-size"
+  ],
+  "online-4p|phone-320x568": [
+   "control-overlap",
+   "covered",
+   "touch-size"
+  ],
+  "online-4p|phone-360x640": [
+   "control-overlap",
+   "covered",
+   "touch-size"
+  ],
+  "online-4p|phone-360x860": [
+   "touch-size"
+  ],
+  "online-4p|phone-375x667": [
+   "control-overlap",
+   "covered",
+   "touch-size"
+  ],
+  "online-4p|phone-390x844": [
+   "touch-size"
+  ],
+  "online-4p|phone-412x915": [
+   "touch-size"
+  ],
+  "online-4p|phone-430x932": [
+   "touch-size"
+  ],
+  "online-4p|s21-340x740": [
+   "control-overlap",
+   "covered",
+   "touch-size"
+  ],
+  "online-4p|s21-360x690": [
+   "control-overlap",
+   "covered",
+   "touch-size"
+  ],
+  "online-4p|s21-360x800": [
+   "control-overlap",
+   "touch-size"
+  ],
+  "online-4p|tablet-1024x768": [
+   "touch-size"
+  ],
+  "online-4p|tablet-768x1024": [
+   "touch-size"
+  ],
+  "solo-ai+long|desktop-1440x900": [
+   "turn-shift"
+  ],
+  "solo-ai+long|land-844x390": [
+   "turn-shift"
+  ],
+  "solo-ai+long|phone-320x568": [
+   "name-wrap"
+  ],
+  "solo-ai+long|phone-390x844": [
+   "name-wrap"
+  ],
+  "solo-ai+long|s21-360x800": [
+   "name-wrap"
+  ],
+  "solo-ai|desktop-1280x720": [
+   "turn-shift"
+  ],
+  "solo-ai|desktop-1440x900": [
+   "turn-shift"
+  ],
+  "solo-ai|land-568x320": [
+   "turn-shift"
+  ],
+  "solo-ai|land-740x360": [
+   "turn-shift"
+  ],
+  "solo-ai|land-844x390": [
+   "turn-shift"
+  ],
+  "solo-ai|phone-320x568": [
+   "name-wrap"
+  ],
+  "solo-ai|phone-360x640": [
+   "name-wrap"
+  ],
+  "solo-ai|phone-360x860": [
+   "name-wrap"
+  ],
+  "solo-ai|phone-375x667": [
+   "name-wrap"
+  ],
+  "solo-ai|phone-390x844": [
+   "name-wrap"
+  ],
+  "solo-ai|phone-412x915": [
+   "name-wrap"
+  ],
+  "solo-ai|phone-430x932": [
+   "name-wrap"
+  ],
+  "solo-ai|s21-340x740": [
+   "name-wrap"
+  ],
+  "solo-ai|s21-360x690": [
+   "name-wrap"
+  ],
+  "solo-ai|s21-360x800": [
+   "name-wrap"
+  ],
+  "solo-ai|tablet-1024x768": [
+   "turn-shift"
+  ],
+  "solo-ai|tablet-768x1024": [
+   "turn-shift"
+  ]
+ }
+}

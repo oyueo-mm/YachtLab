@@ -103,7 +103,11 @@ describe("IndexNow key and change detection", () => {
       [SITE + "faq/"]: submitted[SITE + "faq/"],
       [SITE + "old/"]: "2026-11-20",
     });
-    expect(p).toEqual({ added: [SITE + "new/"], changed: [SITE], removed: [SITE + "old/"], urls: [SITE + "new/", SITE, SITE + "old/"] });
+    expect(p).toEqual({ added: [SITE + "new/"], changed: [SITE], removed: [SITE + "old/"], foreign: [], urls: [SITE + "new/", SITE, SITE + "old/"] });
+    // URLs recorded for an old host are not submitted as removed (IndexNow 422) but are forgotten
+    const moved = lib.pendingUrls(current, { ...submitted, "https://old.example/x/": "2026-01-01" });
+    expect(moved.removed).toEqual([]);
+    expect(moved.foreign).toEqual(["https://old.example/x/"]);
     expect(lib.pendingUrls(current, submitted).urls).toEqual([]);
     expect(lib.pendingUrls(current, submitted, { all: true }).urls).toHaveLength(3);
   });

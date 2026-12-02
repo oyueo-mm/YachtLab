@@ -1,0 +1,174 @@
+name: Visual QA matrix
+# VISUAL-QA-1 (D-855~, docs/operations/UI-QUALITY-POLICY.md §4): the full layout matrix — every viewport × mode, popups, long
+# nicknames, screenshot comparison against the last main baseline. The per-PR browser run (deploy.yml) already holds the core layout
+# checks; this is the separate stage for everything wider, so CI time does not grow with each combination.
+#
+#   pull_request  a PR that touches layout code runs only the slice scripts/ci/visual-qa-plan.mjs picks (one job, no shards)
+#   schedule      nightly (03:37 KST) the whole matrix on main in 4 shards; also refreshes the screenshot baseline
+#   dispatch      by hand, optionally a slice (modes / classes / viewports)
+#
+# It is NOT part of ci-result: the independent verifier reads this run for a layout-risk PR (UI-QUALITY-POLICY §5). Nothing here
+# writes to the repository, reads a secret or touches a deploy; screenshot baselines travel as workflow artifacts only.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "src/**/*.css"
+      - "src/play/**"
+      - "src/ui/**"
+      - "src/online/**"
+      - "src/social/**"
+      - "src/shell/**"
+      - "src/dice3d/**"
+      - "src/*.tsx"
+      - "tests/ui/layout/**"
+      - "tests/visual-qa/**"
+      - "scripts/ci/visual-qa-plan.mjs"
+      - ".github/workflows/visual-qa-matrix.yml"
+  schedule:
+    - cron: "37 18 * * *"
+  workflow_dispatch:
+    inputs:
+      modes:
+        description: "Modes, comma separated (empty = all): solo-ai, local-2, local-4, online-1v1, online-3p, online-4p, spectate"
+        default: ""
+      classes:
+        description: "Screen classes, comma separated (empty = all): phone-portrait, phone-landscape, tablet, desktop"
+        default: ""
+      viewports:
+        description: "Viewport names, comma separated (empty = all), e.g. s21-360x800,phone-320x568"
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: visual-qa-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+jobs:
+  plan:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      scope: ${{ steps.plan.outputs.scope }}
+      modes: ${{ steps.plan.outputs.modes }}
+      classes: ${{ steps.plan.outputs.classes }}
+      viewports: ${{ steps.plan.outputs.viewports }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          IN_MODES: ${{ inputs.modes }}
+          IN_CLASSES: ${{ inputs.classes }}
+          IN_VIEWPORTS: ${{ inputs.viewports }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "pull_request" ]; then
+            git diff --name-only -z "$BASE...$HEAD" > /tmp/changed
+            node scripts/ci/visual-qa-plan.mjs /tmp/changed | tee /tmp/plan
+            # only the three fixed-vocabulary lines reach the output file (reasons carry file names: log only)
+            grep -E '^(scope|modes|classes)=[a-z0-9,-]*$' /tmp/plan >> "$GITHUB_OUTPUT"
+            echo "viewports=" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT" = "workflow_dispatch" ]; then
+            # inputs are user text: only the fixed vocabulary of modes, classes and viewport names gets through
+            clean() { printf '%s' "$1" | tr -cd 'a-z0-9,x-'; }
+            m=$(clean "$IN_MODES"); c=$(clean "$IN_CLASSES"); v=$(clean "$IN_VIEWPORTS")
+            if [ -z "$m$c$v" ]; then scope=full; else scope=slice; fi
+            { echo "scope=$scope"; echo "modes=$m"; echo "classes=$c"; echo "viewports=$v"; } >> "$GITHUB_OUTPUT"
+          else
+            { echo "scope=full"; echo "modes="; echo "classes="; echo "viewports="; } >> "$GITHUB_OUTPUT"
+          fi
+  matrix:
+    needs: plan
+    if: needs.plan.outputs.scope != 'none'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read # the last main baseline (screenshots) is a workflow artifact
+    strategy:
+      fail-fast: false
+      matrix:
+        # nightly/full: 4 shards of the whole matrix; a slice (a PR's or a manual one) is small enough for one job
+        shard: [1, 2, 3, 4]
+    env:
+      SCOPE: ${{ needs.plan.outputs.scope }}
+    steps:
+      - name: Slice runs use one shard
+        if: needs.plan.outputs.scope == 'slice' && matrix.shard != 1
+        run: |
+          echo "slice run - shard ${{ matrix.shard }} has nothing to do"
+          echo "SKIP=1" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        if: env.SKIP != '1'
+      - uses: actions/setup-node@v4
+        if: env.SKIP != '1'
+        with:
+          node-version: 24
+          cache: npm
+      - if: env.SKIP != '1'
+        run: npm ci
+      - name: Test build (as the browser checks of deploy.yml)
+        if: env.SKIP != '1'
+        run: npm run build
+        env:
+          LEGAL_PREVIEW: "1"
+      - name: Install headless Chromium
+        if: env.SKIP != '1'
+        timeout-minutes: 5
+        run: npx playwright install --only-shell chromium
+      - name: Last main baseline (screenshots; best effort)
+        if: env.SKIP != '1' && github.event_name != 'schedule'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh api "repos/${{ github.repository }}/actions/workflows/visual-qa-matrix.yml/runs?branch=main&event=schedule&status=success&per_page=1" --jq '.workflow_runs[0].id')
+          [ -n "$run" ] && [ "$run" != "null" ] || { echo "no baseline run yet"; exit 0; }
+          mkdir -p vqa-baseline
+          gh run download "$run" --repo "${{ github.repository }}" --pattern 'vqa-baseline-*' --dir vqa-baseline.tmp || exit 0
+          find vqa-baseline.tmp -name '*.png' -exec cp {} vqa-baseline/ \;
+          ls vqa-baseline | wc -l
+      - name: Layout matrix
+        if: env.SKIP != '1'
+        env:
+          CI: "1"
+          VQA_MODES: ${{ needs.plan.outputs.modes }}
+          VQA_CLASSES: ${{ needs.plan.outputs.classes }}
+          VQA_VIEWPORTS: ${{ needs.plan.outputs.viewports }}
+          VQA_BASELINE_DIR: vqa-baseline
+          VQA_WORKERS: "2"
+          EVENT: ${{ github.event_name }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          mkdir -p vqa-baseline
+          npm run preview -- --port 5173 > /tmp/yachtlab-vite.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5173/YachtLab/ > /dev/null && break; sleep 1; done
+          args=(-c playwright.visual-qa.config.ts)
+          # the nightly main run (re)writes the screenshot baseline; every other run compares and only annotates
+          [ "$EVENT" = "schedule" ] && args+=(--update-snapshots)
+          if [ "$SCOPE" = "full" ]; then args+=(--shard="$SHARD/4"); fi
+          npx playwright test "${args[@]}"
+      - name: Summary
+        if: always() && env.SKIP != '1'
+        run: node scripts/visual-qa/report.mjs test-results/visual-qa-report.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always() && env.SKIP != '1'
+        with:
+          name: visual-qa-evidence-${{ matrix.shard }}
+          path: |
+            test-results/**/*.png
+            test-results/**/*.json
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name == 'schedule' && env.SKIP != '1'
+        with:
+          name: vqa-baseline-${{ matrix.shard }}
+          path: vqa-baseline/*.png
+          retention-days: 14
+          if-no-files-found: ignore

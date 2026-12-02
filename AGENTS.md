@@ -59,6 +59,7 @@
 - CI: `npm ci`, `npm test`, `npm run build`, Playwright. 필수 체크는 `ci-result`. 실제로 실행하지 않은 시험을 통과로 보고하지 않는다.
 - 검증 담당은 구현 보고서만 믿지 않고 대상 SHA의 실제 코드·CI·재현 시험으로 확인한다.
 - 꾸미기 상품을 추가하거나 효과를 바꾸면 복합 장착(시너지 짝·가장 무거운 기존 조합 포함) 성능을 측정해 PR에 싣는다. 기준·도구는 [COSMETIC-PERF-POLICY](docs/operations/COSMETIC-PERF-POLICY.md)(D-776). 에뮬레이션과 실기기를 따로 보고한다.
+- UI 품질 검증 도구(VISUAL-QA-1, D-855~D-858): 화면을 바꾸는 PR은 레이아웃 지표 시험(`tests/ui/visual-qa*.spec.ts`, 넓게는 `visual-qa-matrix.yml`)을 통과해야 한다. 고치는 PR은 `tests/ui/layout/known-issues.json`의 해당 항목을 지운다. 예산(`rules.ts`) 완화는 근거와 전후 측정값을 PR에 적는다. 원칙은 UI 품질 영구 원칙(AGENTS §10, D-851), 상세는 [UI-QUALITY-POLICY](docs/operations/UI-QUALITY-POLICY.md).
 - 실서비스 경로(온라인 진입·결과 화면)를 바꾸면 `scripts/online-live-check.ts`도 같이 고친다(LESSONS L-02).
 - 커밋 신원은 세션 기본값(`Claude <noreply@anthropic.com>`)을 쓴다. `git config user.*`를 설정하지 않는다(worktree는 `.git/config`를 공유한다). 임시 저장소에는 `git -c user.email=…`이나 `GIT_AUTHOR_*`를 그 명령에만 준다. push 전 `node scripts/ci/check-commit-authors.mjs origin/main..HEAD`. PR CI가 허용 목록 밖 이메일을 막는다(D-228, LESSONS L-10).
 
@@ -103,3 +104,23 @@
 - 구현 스레드는 PR 뒤 유휴하지 않고 파일이 겹치지 않는 다음 작업을 한다. 독립 검증은 Ready(전체 CI 시작)와 동시에 시작한다. 시작 때 변경 파일·선행 작업을 정해 같은 파일을 3개 이상 PR이 바꾸지 않게 한다.
 - UI/UX 작업은 구현 전에 변경 목표·완료 조건·조작 흐름·상태별 화면·모바일 뷰포트·성능 예산을 적고, 검증은 완료 조건을 실제 화면으로 대조한다.
 - 지표는 `delivery-metrics.mjs`로 잰다. 측정하지 못한 값과 추정은 그렇게 표시한다. strict 해제·새 토큰·유료 Runner·보호 완화는 OWNER 승인 없이 하지 않는다.
+
+## 10. UI 품질 영구 원칙 (D-851, OWNER 12-02)
+
+화면을 바꾸는 모든 작업에 적용한다(초기화·압축·새 스레드·재개·총괄 교체 뒤에도).
+
+- 화면 품질은 **기능 + 시각 품질**이다. 최소 크기·클릭 가능 여부만 통과하고 비율·여백·균형이 나쁘면 완료가 아니다.
+- 공간을 효율적으로 쓴다. 핵심 영역(예: 주사위 트레이)의 몫을 쓰고, 빈 공간이 남으면 그 영역에 돌려준다. 보드 높이만 키우는 것은 해결이 아니다.
+- 작은 화면(320×568~375×667)과 가로 모드를 항상 함께 본다. 회전 뒤 canvas·레이아웃이 다시 계산되는지 확인한다.
+- 여러 변경이 같은 공간을 쓰면(보드 열의 퀵바·트레이·굴리기 영역 등) **통합 뒤에 다시 잰다.** 개별 PR 통과가 합쳐진 화면의 통과가 아니다. 공유 공간을 바꾸는 PR은 통합 배치 시험(트레이 몫·빈 공간·턴 전환 이동·회전)을 함께 갱신한다. 계약: 보드 열에 부품을 더하면 `--pt-board-extra`에 그 높이를 지정한다(D-811).
+- **에뮬레이션과 실기기를 따로 보고한다.** 에뮬레이션 수치를 실기기 확인으로 쓰지 않는다.
+- 사용자가 보고한 화면 회귀는 재현 뒤 **자동 시험으로 고정**한다(`tests/ui/online-tray-phone.spec.ts` 등).
+
+## 11. 토큰 효율 (TOKEN-EFFICIENCY-1, D-920, 영구)
+
+§7~§9와 함께 적용한다. 상세는 [TOKEN-EFFICIENCY-1](docs/operations/TOKEN-EFFICIENCY-1.md). 비용은 호출 수 × 컨텍스트 크기이므로 둘을 줄인다. 품질·검증·안전장치는 줄이지 않는다.
+
+- 기다리면서 조회하지 않는다. CI·검증·병합 대기는 PR 구독이나 `node scripts/ci/pr-events.mjs watch --agent-only`(Monitor)로 이벤트를 받고 턴을 끝낸다.
+- 성공 로그를 읽지 않는다. CI는 `node scripts/ci/ci-digest.mjs <PR>`(실패 항목만), 큐는 `merge-watch.mjs plan`.
+- 문서·코드는 작업에 필요한 구간만 읽는다. 컨텍스트가 매우 커진 장기 스레드는 작업 기록에 상태를 남기고 인계한다.
+- 측정은 `node scripts/context/token-usage.mjs <transcript>`로 하고, 측정할 수 없는 값(프로젝트·스레드별 누적)은 미측정으로 적는다.
