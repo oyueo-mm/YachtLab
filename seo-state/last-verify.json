@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-02T05:38:06.142Z",
+  "checkedAt": "2026-12-02T06:11:00.229Z",
   "base": "https://yachtdicelab.app/",
   "entries": [
     {
@@ -154,14 +154,12 @@
     "https://yachtdicelab.app/manifest.webmanifest": 200,
     "https://yachtdicelab.app/icons/apple-touch-icon.png": 200,
     "https://yachtdicelab.app/assets/index-nMZgT2QO.css": 200,
-    "https://yachtdicelab.app/assets/index-CFD7Meqk.js": 200,
+    "https://yachtdicelab.app/assets/index-B-5YbNkF.js": 200,
     "https://yachtdicelab.app/icons/yachtdicelab.svg": 200,
     "https://yachtdicelab.app/site/page.css": 200,
     "https://yachtdicelab.app/icons/yachtdicelab-wordmark.svg": 200,
     "https://yachtdicelab.app/site/research.css": 200
   },
   "errors": [],
-  "warnings": [
-    "host robots.txt does not list the sitemap"
-  ]
+  "warnings": []
 }
