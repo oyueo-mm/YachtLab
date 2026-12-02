@@ -3,6 +3,7 @@ import { Copy, Download, Share2 } from "lucide-react";
 import { t } from "../../i18n";
 import { unitText } from "../../match-result/result-review";
 import { Sheet } from "../../ui/kit";
+import { trackFeature } from "../../analytics/play-stats";
 import { SITE_URL } from "../../site";
 import { cardToBlob, drawReviewCard, formatAccuracy, formatLuck, reviewShareFileName, type ReviewShareFacts } from "./review-card";
 
@@ -25,7 +26,10 @@ function ReviewShareSheet({ facts, onClose }: { facts: ReviewShareFacts; onClose
   const canvas = useRef<HTMLCanvasElement>(null);
   const [note, setNote] = useState("");
   useEffect(() => {
-    if (canvas.current) drawReviewCard(canvas.current, facts);
+    if (!canvas.current) return;
+    drawReviewCard(canvas.current, facts);
+    // Aggregate counters only: whether the share image could be made (never its numbers).
+    void cardToBlob(canvas.current).then((image) => trackFeature(image ? "review.share" : "review.share.fail"), () => trackFeature("review.share.fail"));
   }, [facts]);
   const blob = () => canvas.current ? cardToBlob(canvas.current) : Promise.resolve(null);
   const fail = () => setNote(t("review.share.makeFailed"));

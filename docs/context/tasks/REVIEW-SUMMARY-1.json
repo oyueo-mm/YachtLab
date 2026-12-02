@@ -27,9 +27,9 @@
   "depends_on": [],
   "remaining": [
     "3~4인 온라인(OnlineMulti)은 리뷰 엔진이 1:1 전용이라 카드 수치가 '—'",
-    "§11 지표(리뷰 열람률·공유율·생성 성공/실패)는 ANALYTICS-3(#415) 병합 후 연결",
     "공통 공유 기반(SHARE-FIX-1) 병합 후 ReviewShare를 재사용으로 정리",
-    "SHARE-FIX-1(공통 공유 기반) 병합 후 ReviewShare 정리"
+    "SHARE-FIX-1(공통 공유 기반) 병합 후 ReviewShare 정리",
+    "§11 집계: review.open(상세 리뷰 열기)·review.share·review.share.fail 연결(PLAY_STATS 플래그 OFF라 수집은 켜기 전까지 없음). 팝업 노출·튜토리얼 등 나머지는 해당 작업"
   ],
   "decisions": [
     {
@@ -65,7 +65,7 @@
     "model": "claude-sonnet-5-5",
     "effort": "medium"
   },
-  "updated_at": "2026-12-02T12:14:33Z",
+  "updated_at": "2026-12-02T13:22:41Z",
   "next_steps": [
     "PR CI와 독립 검증 뒤 병합",
     "SHARE-FIX-1 병합 후 ReviewShare 정리",
