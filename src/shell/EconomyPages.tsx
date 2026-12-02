@@ -16,7 +16,7 @@ import { shopDrawCost, shopPrice, shopSlotPrice, shopSlotRange, shopUpgradeCost 
 import { ACHIEVEMENTS, ECONOMY, SLOTS, TIERS, type TierId } from "../economy/live/config";
 import { QUICK_DEFAULT, normalizeQuick, splitByKind } from "../social/quick";
 import { t } from "../i18n";
-import { CATEGORIES, DEFAULT_LOADOUT, ITEMS, SINGLE_SLOTS, itemById, lookAt, publicLook, sellableOn, slotPool, upgradeSupportedOn, type ItemCategory, type ItemDef, type Loadout } from "../economy/live/catalog";
+import { CATEGORIES, DEFAULT_LOADOUT, ITEMS, SINGLE_SLOTS, isOnSale, itemById, lookAt, publicLook, sellableOn, slotPool, upgradeSupportedOn, type ItemCategory, type ItemDef, type Loadout } from "../economy/live/catalog";
 import { createAutosaver, type Autosaver, type AutosaveStatus } from "./shop/loadout-autosave";
 import { cue } from "../feedback/feedback";
 import { EconomyError, buy, buySlot, claimStarter, economy, guestWallet, saveLoadout, setGuestWallet, signedIn, upgrade, walletReady, type Snapshot } from "../identity/economy-client";
@@ -490,8 +490,8 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   const wallet = snap?.wallet ?? { coins: 0, gems: 0 };
   // Guests see the catalogue too (seasons by this device's clock until the server's time is known).
   const now = snap?.serverTime ?? Date.now();
-  const forSale = useMemo(() => ITEMS.filter((i) => !i.retired && i.acquisition !== "default" && (!i.season || seasonActive(i.season, now))), [now]);
-  const upcoming = ITEMS.filter((i) => !i.retired && i.season && seasonUpcoming(i.season, now));
+  const forSale = useMemo(() => ITEMS.filter((i) => isOnSale(i) && i.acquisition !== "default" && (!i.season || seasonActive(i.season, now))), [now]);
+  const upcoming = ITEMS.filter((i) => isOnSale(i) && i.season && seasonUpcoming(i.season, now));
   // Items of a newer catalog revision than the server's: preview only until the server sells them.
   const preparing = (i: ItemDef) => !sellableOn(i, snap?.catalogRev);
   // Back from sign-in: the same tab, filters, item and scroll position — never an automatic purchase.

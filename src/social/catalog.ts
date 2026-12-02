@@ -5,7 +5,10 @@ import { NEW_SOCIAL_ITEMS } from "./catalog-v5";
  * send one of these ids, and the server checks it against this table before relaying it.
  *
  * Ids are stable forever (they are referenced by inventories, loadouts and purchases): never rename or
- * reuse an id; retire an item with `retired: true` instead.
+ * reuse an id. Two different end states exist (SOCIAL-CATALOG-3, D-820):
+ *  - `discontinued`: no longer SOLD (not in the shop, not buyable). Owners keep it: it stays sendable, equippable,
+ *    upgradable and in the inventory, and it stays in whatever draw pool it was already in.
+ *  - `retired`: UNUSABLE for everybody (not sendable, not equippable). Kept for ids that must stop working.
  *
  * Phase 6 (shop): the free default set is 4 emotes + 6 lines (`acquisition: "default"`). The other
  * Phase 3 items keep their ids and meaning and became shop items (common tier). Prices and upgrade
@@ -28,6 +31,8 @@ export type SocialItem = {
   style: "default" | "spark" | "impact";
   season?: SeasonId;
   retired?: boolean;
+  /** Off sale (D-820): see the file header. Never blocks sending, equipping or upgrading by owners. */
+  discontinued?: boolean;
   /** CHAT-CATALOG-2 (optional): the feeling it expresses, the i18n key of its text, the catalog revision that introduced it. */
   emotion?: Emotion;
   textKey?: string;
@@ -37,7 +42,7 @@ export type SocialItem = {
 const chat = (id: string, text: string, tier: SocialTier = "basic"): SocialItem => ({ id: "chat." + id, kind: "chat", text, label: text, tier, acquisition: tier === "basic" ? "default" : "shop", style: "default" });
 const emote = (id: string, text: string, label: string, tier: SocialTier = "basic"): SocialItem => ({ id: "emote." + id, kind: "emote", text, label, tier, acquisition: tier === "basic" ? "default" : "shop", style: "default" });
 
-export const SOCIAL_ITEMS: readonly SocialItem[] = [
+const RAW_SOCIAL_ITEMS: readonly SocialItem[] = [
   // default chat (6), in the default equip order
   chat("hello", "안녕하세요!"),
   chat("fighting", "화이팅!"),
@@ -132,6 +137,21 @@ export const SOCIAL_ITEMS: readonly SocialItem[] = [
   ...NEW_SOCIAL_ITEMS,
 
 ];
+
+/**
+ * SOCIAL-CATALOG-3 (D-820, OWNER 2026-12-02): items taken off sale. Ids stay in the catalog forever; owners keep
+ * ownership, levels, loadouts and sending. The draw pools are NOT changed by this list (D-822).
+ */
+export const DISCONTINUED_EMOTE_IDS: readonly string[] = [
+  "sparkles", "dice", "crown", "target", "hundred", "rocket", "rainbow", "whale", "bolt", "cake", "gem", "starlight", "trophy",
+].map((k) => "emote." + k);
+export const DISCONTINUED_CHAT_IDS: readonly string[] = [
+  "still_chance", "comeback", "lucky_skill", "planned", "too_easy", "this_time", "lucky_day", "dice_help", "calm", "not_over",
+  "best_try", "brace", "try_again", "not_yet", "keep_playing", "turnaround", "my_dice", "the_yacht", "learn", "fun_game",
+  "nice_roll", "legend_game", "see_you",
+].map((k) => "chat." + k);
+const DISCONTINUED = new Set([...DISCONTINUED_EMOTE_IDS, ...DISCONTINUED_CHAT_IDS]);
+export const SOCIAL_ITEMS: readonly SocialItem[] = RAW_SOCIAL_ITEMS.map((i) => (DISCONTINUED.has(i.id) ? { ...i, discontinued: true } : i));
 
 const byId = new Map(SOCIAL_ITEMS.map((item) => [item.id, item]));
 export const socialItem = (id: unknown): SocialItem | null => (typeof id === "string" ? byId.get(id) ?? null : null);
