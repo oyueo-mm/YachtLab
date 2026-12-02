@@ -1,0 +1,75 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "PASS-INSIGHT-1",
+  "goal": "분석 패스·주 3회 무료 상세 리뷰의 권한·차감·보안·비용 설계 문서와 기본 꺼짐 서버 장부(미연결). 실제 제한·결제·가격·활성화 없음",
+  "cycle": "MASTER-ROADMAP",
+  "track": "MONETIZATION",
+  "status": "review",
+  "thread": "Design insight pass and free review limits",
+  "branch": "claude/project-thread-y8bovh",
+  "prs": [],
+  "head": null,
+  "last_success_step": "설계 문서·결정 D-950~D-956·장부 구현, 시험 16건 통과",
+  "tests": [
+    {
+      "name": "npx vitest run tests/review-quota.test.ts (16건), tsc -p worker/tsconfig.json, tsc -p tsconfig.json",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "EXPLAIN-2",
+    "MONETIZATION-1"
+  ],
+  "remaining": [
+    "OWNER: 한도 경계·베타 안내 문구·시점·가격·구독 방식·전환 혜택 승인, 법률(LEGAL-2) 검토",
+    "통합 구현(라우트·계정 DO RPC·클라이언트 open/commit/release·오프라인 대기 목록·게스트 로컬 카운터·관리자 화면)은 수동 Worker 승인 묶음과 함께",
+    "shadow 측정 여부 결정과 수동 Worker 승인 1회",
+    "EXPLAIN-2 G5(사람 이해도 시험)"
+  ],
+  "decisions": [
+    {
+      "what": "D-950 서버 장부로 한도 집행, 편의 한도임을 숨기지 않음",
+      "why": "공개 클라이언트 계산·공개 DP 표, Workers Free 10 ms 한도 대비 1판 약 120~240 ms"
+    },
+    {
+      "what": "D-951 예약→확정 2단계, 환급 주 3건",
+      "why": "실패 무차감과 허위 실패 반복 방지 양립"
+    },
+    {
+      "what": "D-954 off→shadow(선택)→선공지→결제와 동시 on",
+      "why": "OWNER: 결제 준비 전 기존 무료 차단 금지"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "실제 이용 제한·구독·가격·활성화",
+      "state": "pending"
+    },
+    {
+      "item": "REVIEW_QUOTA 변수(수동 Worker 승인)",
+      "state": "not_needed"
+    }
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-02T12:11:08Z",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "rationale": "권한·보안·경제 설계, 코디네이터 지정 스레드",
+    "verified": "unverifiable"
+  },
+  "wait": {
+    "kind": "user_action",
+    "detail": "한도 경계·안내·가격·활성화는 OWNER 승인과 법률·수익화 검토 대기",
+    "since": "2026-12-02T12:11:08Z",
+    "action": "한도 경계·베타 안내·가격·구독 방식·시작 시점 승인(법률 검토 뒤)"
+  },
+  "next_steps": [
+    "PR 독립 검증(위험도 low: 미연결 코드·문서)·병합",
+    "OWNER 승인 묶음에 한도 경계·가격·시점 결정 포함"
+  ]
+}
