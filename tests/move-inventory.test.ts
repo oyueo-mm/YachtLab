@@ -12,6 +12,7 @@ import { applyItems, collectAll, isMovableKey, type StorageLike } from "../src/m
 const NOT_MOVED: Record<string, string> = {
   "yachtlab.session.v1": "sign-in session: a link must never plant a session; one Google sign-in after the move (account data is on the server)",
   "yachtlab.login.state": "sign-in handshake state, lives in sessionStorage and is only valid for one redirect",
+  "yachtlab.login.pending": "sign-in handshake state copy in localStorage (IOS-AUTH-1), valid for ten minutes and removed on first use",
   "yachtlab.moved.v1": "the move's own note",
   "yachtlab.moved.backup.v1": "the move's own backup",
 };
