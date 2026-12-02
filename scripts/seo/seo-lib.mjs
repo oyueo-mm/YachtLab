@@ -4,10 +4,15 @@
  * Plain ESM without dependencies so it runs in Vitest, in the build scripts and in GitHub Actions.
  */
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 
-export const SITE = "https://oyueo-mm.github.io/YachtLab/";
-export const HOST = "oyueo-mm.github.io";
+// The official address comes from site/site.config.json (DOMAIN-2 §12): the one place the domain name is written.
+const SITE_CONFIG = JSON.parse(readFileSync(new URL("../../site/site.config.json", import.meta.url), "utf8"));
+export const SITE = SITE_CONFIG.siteUrl;
+export const HOST = new URL(SITE).host;
 export const HOST_ROOT = `https://${HOST}/`;
+/** The previous GitHub Pages address (now a move build). Only the asset-retention step still reads it. */
+export const LEGACY_SITE = SITE_CONFIG.legacyUrl;
 
 const decode = (s) =>
   String(s)
