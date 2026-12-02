@@ -18,6 +18,8 @@ type Pose = { x: number; y: number; z: number; quat: [number, number, number, nu
 type Table = InstanceType<DiceTableModule["DiceTable"]>;
 /** Height of the hold shelf below the tray, in die edges. */
 const HOLD_UNITS = 1.45;
+/** The invisible tap target of a die is never smaller than this (px): on the smallest trays the drawn die is 22 px (below WCAG 2.5.8's 24 px); the target is transparent, so the picture does not change. */
+const DIE_HIT_MIN = 24;
 /** Smallest tray depth (die edges) that still gives the physics room to roll. */
 const MIN_TRAY = 4.3;
 const MOVE_MS = 260;
@@ -687,7 +689,7 @@ export function PhysicalDice({
               data-die-id={id}
               data-key={id + 1}
               data-zone={d.held ? "hold" : "tray"}
-              style={t ? { transform: `translate3d(${t.cx - dims.size / 2}px, ${t.cy - dims.size / 2}px, 0)`, width: dims.size, height: dims.size } : { display: "none" }}
+              style={t ? { transform: `translate3d(${t.cx - Math.max(dims.size, DIE_HIT_MIN) / 2}px, ${t.cy - Math.max(dims.size, DIE_HIT_MIN) / 2}px, 0)`, width: Math.max(dims.size, DIE_HIT_MIN), height: Math.max(dims.size, DIE_HIT_MIN) } : { display: "none" }}
               disabled={!interactive || busy || !state.rolls || (focusDie !== undefined && id !== focusDie)}
               aria-pressed={d.held}
               aria-label={`주사위 ${id + 1}, ${d.value}, ${d.held ? "고정됨" : "고정 안 됨"}`}

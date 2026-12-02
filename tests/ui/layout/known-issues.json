@@ -1,7 +1,5 @@
 {
  "owners": {
-  "turn-shift": "MOBILE-REGRESSION-2",
-  "touch-size": "MOBILE-REGRESSION-2",
   "name-wrap": "QUICK-BAR-UX-2",
   "control-overlap": "VISUAL-QA-1-followup",
   "roll-off-screen": "MOBILE-REGRESSION-2"
@@ -9,12 +7,6 @@
  "scenarios": {
   "local-2|land-568x320": [
    "control-overlap"
-  ],
-  "local-2|land-740x360": [
-   "turn-shift"
-  ],
-  "local-2|land-844x390": [
-   "turn-shift"
   ],
   "local-2|phone-320x568": [
    "name-wrap"
@@ -53,8 +45,7 @@
    "control-overlap"
   ],
   "online-1v1+long|phone-320x568": [
-   "name-wrap",
-   "touch-size"
+   "name-wrap"
   ],
   "online-1v1+long|phone-390x844": [
    "name-wrap"
@@ -62,17 +53,8 @@
   "online-1v1+long|s21-360x800": [
    "name-wrap"
   ],
-  "online-1v1|phone-320x568": [
-   "touch-size"
-  ],
   "online-1v1|phone-360x640": [
    "roll-off-screen"
-  ],
-  "solo-ai+long|desktop-1440x900": [
-   "turn-shift"
-  ],
-  "solo-ai+long|land-844x390": [
-   "turn-shift"
   ],
   "solo-ai+long|phone-320x568": [
    "name-wrap"
@@ -82,21 +64,6 @@
   ],
   "solo-ai+long|s21-360x800": [
    "name-wrap"
-  ],
-  "solo-ai|desktop-1280x720": [
-   "turn-shift"
-  ],
-  "solo-ai|desktop-1440x900": [
-   "turn-shift"
-  ],
-  "solo-ai|land-568x320": [
-   "turn-shift"
-  ],
-  "solo-ai|land-740x360": [
-   "turn-shift"
-  ],
-  "solo-ai|land-844x390": [
-   "turn-shift"
   ],
   "solo-ai|phone-320x568": [
    "name-wrap"
@@ -127,12 +94,6 @@
   ],
   "solo-ai|s21-360x800": [
    "name-wrap"
-  ],
-  "solo-ai|tablet-1024x768": [
-   "turn-shift"
-  ],
-  "solo-ai|tablet-768x1024": [
-   "turn-shift"
   ]
  }
 }
