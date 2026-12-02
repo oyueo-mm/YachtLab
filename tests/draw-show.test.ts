@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DRAW_TIERS, HANDS, drawHand, type DrawHand } from "../src/economy/live/draw";
-import { burstParticles, handDice, handTier, revealCues, revealLength, slowRate, tierShow } from "../src/shell/draw/draw-show";
+import { SKIP_STAMP_MS, batchSummary, burstParticles, flipCues, flipDelay, handDice, handTier, hapticPattern, revealCues, revealLength, skipShow, slowRate, tierShow } from "../src/shell/draw/draw-show";
 
 describe("draw show (NEXT-1 1-A): presentation only", () => {
   it("climbs the ladder exactly to the hand's tier, one step per tier", () => {
@@ -46,5 +46,37 @@ describe("draw show (NEXT-1 1-A): presentation only", () => {
   it("lays particles out deterministically", () => {
     expect(burstParticles(12, 7)).toEqual(burstParticles(12, 7));
     expect(burstParticles(12, 7)).not.toEqual(burstParticles(12, 8));
+  });
+});
+
+describe("draw show: skip stamp, haptics and 10-draw summary (GACHA-FUN-1)", () => {
+  it("shrinks every tier to a short stamp when skipped, never to nothing", () => {
+    for (const tier of DRAW_TIERS) {
+      const show = skipShow(tierShow(tier));
+      expect(show.hush).toBe(0);
+      expect(show.reveal).toBe(SKIP_STAMP_MS);
+      expect(show.rank).toBe(tierShow(tier).rank);
+      expect(show.burst).toBe(tierShow(tier).burst);
+    }
+  });
+  it("vibrates harder for higher tiers and not at all for common", () => {
+    expect(hapticPattern("common")).toEqual([]);
+    const total = DRAW_TIERS.map((t) => hapticPattern(t).reduce((a, b) => a + b, 0));
+    for (let i = 2; i < total.length; i++) expect(total[i]).toBeGreaterThan(total[i - 1]);
+  });
+  it("lets a rarer card linger longer and keeps a common flip to a single quick sound", () => {
+    for (let i = 1; i < DRAW_TIERS.length; i++) expect(flipDelay(DRAW_TIERS[i])).toBeGreaterThan(flipDelay(DRAW_TIERS[i - 1]));
+    expect(flipCues("common", false)).toHaveLength(1);
+    expect(flipCues("legendary", true).some((c) => c.sfx === "fxCoin")).toBe(true);
+  });
+  it("summarises ten receipts without changing a single number", () => {
+    const hands: DrawHand[] = ["none", "pair", "twoPair", "four", "none", "yacht", "pair", "triple", "none", "yacht"];
+    const receipts = hands.map((hand, i) => ({ hand, duplicateCoins: i % 2 ? 0 : { common: 25, rare: 50, epic: 100, legendary: 250, mythic: 500 }[HANDS[hand].tier] }));
+    const summary = batchSummary(receipts);
+    expect(summary.byTier).toEqual([5, 2, 0, 1, 2]);
+    expect(summary.fresh + summary.duplicates).toBe(10);
+    expect(summary.refund).toBe(receipts.reduce((sum, r) => sum + r.duplicateCoins, 0));
+    expect(summary.bestRank).toBe(4);
+    expect(summary.bestIndex).toBe(5);
   });
 });

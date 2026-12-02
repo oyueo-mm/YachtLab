@@ -3,11 +3,11 @@ import { returningVisitorState } from "../ui/visitor";
 import { nick, scoreCategory } from "../ui/helpers";
 
 /**
- * Two separate browsers (desktop + phone) play a full online game on the public GitHub Pages site,
- * which connects to the deployed Worker by itself (no ?online-server parameter).
+ * Two separate browsers (desktop + phone) play a full online game on the public site (the official
+ * domain; the old GitHub Pages address now moves players there), which connects to the deployed Worker by itself (no ?online-server parameter).
  */
 // DOMAIN-2: the same game on the official domain when LIVE_SITE_URL is set (playwright.live.config.ts).
-const SITE_URL = process.env.LIVE_SITE_URL || "https://oyueo-mm.github.io/YachtLab/";
+const SITE_URL = process.env.LIVE_SITE_URL || "https://yachtdicelab.app/";
 const SITE_ORIGIN = new URL(SITE_URL).origin;
 async function device(browser: Browser, kind: "desktop" | "phone") {
   // A returning visitor (no first-visit tours), like the CI two-browser test (tests/ui/online.spec.ts).

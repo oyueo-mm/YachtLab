@@ -73,6 +73,11 @@
     display: flex;
     flex-direction: column;
   }
+  /* The grid is as wide as the row, not as wide as its content: with auto side margins the left column followed the roll button's label
+     ("주사위 굴리기 3회 남음" ↔ "다시 굴리기 2회 남음") and the whole table moved 17 px when the first roll was made. */
+  :root:root .app-shell.shell-game .multi-local-game > .game-grid {
+    width: 100%;
+  }
   :root:root .app-shell.shell-game .multi-local-game > .multi-game-tools {
     order: 2;
     margin: 8px 0 0;
@@ -238,6 +243,12 @@
   :root:root .app-shell.shell-game .table-v4 .game-board {
     padding-bottom: 60px;
   }
+  /* MOBILE-REGRESSION-2: online 1:1 keeps its quick bar inside the board (quick-bar.css `.quick-slot`, a row of its own), so the 60px
+     that kept room for a bar over the tray's bottom edge was 50px of empty board under the turn clock (and pushed the page 100px
+     past a 360px-high screen). Only the multi table (3+ seats, its own dock) keeps it. */
+  :root:root .app-shell.shell-game .table-v4:not(.online-multi) .game-board {
+    padding-bottom: 10px;
+  }
   /* Online 1:1 seat bar: one slim row (avatar, name, turn, score); the sheet header repeats it. */
   :root:root .app-shell.shell-game .table-v4 .game-board > .seat-bar {
     flex: none;
@@ -253,6 +264,30 @@
   }
   :root:root .app-shell.shell-game .table-v4 .roll-area .online-turn-line {
     margin-top: 2px;
+  }
+  /* MOBILE-REGRESSION-2: the turn clock sits on the roll button's right edge (same as portrait.css), not in a line under it. */
+  :root:root .app-shell.shell-game .table-v4:not(.online-multi) .game-board > .roll-area:has(> .roll-button) {
+    position: relative;
+    & > .online-turn-line {
+      position: absolute;
+      top: 0;
+      right: 12px;
+      height: var(--touch-min);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: rgb(255 255 255 / 80%);
+      pointer-events: none;
+      & .turn-timer-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+    }
   }
   /* Chat · emotes: a panel over the board column, never under the header or past the bottom. */
   :root:root .app-shell .table-v4 .board-dock .social-panel.dock-sheet {

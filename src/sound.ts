@@ -2,6 +2,7 @@ import type { LandSound } from "./dice3d/dice-fx";
 import { socialItem } from "./social/catalog";
 import { dieSounds, emoteSound, type DiceMaterial, type EmoteSound } from "./sound-packs";
 import { bgmAudible, getSettings, sfxAudible, subscribeSettings } from "./settings";
+import { makeDieCVoices } from "./emote-art/die-c/voices";
 
 /**
  * Sound effects synthesized at runtime with the Web Audio API.
@@ -896,6 +897,12 @@ function landVoice(audio: BaseAudioContext, out: AudioNode, t: number, kind: Lan
 }
 
 export function playEmoteSfx(id: string, level = 1) {
+  // The Die emotes in the original C style (DIE-DESIGN-2): one sequence per level, timed to the acting.
+  const dieC = `${id.slice("emote.".length)}.${Math.max(1, Math.min(3, Math.round(level)))}`;
+  if (DIE_C_VOICES[dieC]) {
+    playSfx("emoteLv3", { voice: dieC });
+    return;
+  }
   if (level >= 3 && EMOTE_VOICES[id.slice("emote.".length)]) {
     playSfx("emoteLv3", { voice: id.slice("emote.".length) });
     return;
@@ -976,11 +983,12 @@ export const EMOTE_VOICES: Record<string, Voice> = {
   starlight: (a, o, t) => { for (let i = 0; i < 9; i++) bell(a, o, t + i * 0.05, 1568 * Math.pow(2, (i % 5) / 12 * 3), 0.4, 0.025); },
   angry: (a, o, t) => { syllable(a, o, t, 160, 0.25, 0.1, 500); burst(a, o, t + 0.1, 0.2, 0.05, "highpass", 4000); },
   rage: (a, o, t) => { syllable(a, o, t, 140, 0.35, 0.13, 450); burst(a, o, t + 0.1, 0.4, 0.08, "highpass", 4000, 8000); tone(a, o, t, 70, 0.4, 0.08, "sawtooth", 60); },
-  question: (a, o, t) => { tone(a, o, t, 440, 0.18, 0.07, "triangle", 660); },
-  question2: (a, o, t) => { tone(a, o, t, 440, 0.15, 0.06, "triangle", 660); tone(a, o, t + 0.18, 520, 0.18, 0.06, "triangle", 820); },
-  exclaim: (a, o, t) => { tone(a, o, t, 880, 0.12, 0.07, "square"); },
-  exclaim2: (a, o, t) => { tone(a, o, t, 880, 0.08, 0.06, "square"); tone(a, o, t + 0.11, 1175, 0.12, 0.06, "square"); },
-  interrobang: (a, o, t) => { tone(a, o, t, 440, 0.14, 0.06, "triangle", 760); tone(a, o, t + 0.16, 1047, 0.12, 0.06, "square"); },
+  // EMOTE-MOTION-2: the sounds follow the motion (src/emote-art/symbol-art.css): ? leans, then its dot lands (≈ 0.58 s); ! lands at ≈ 0.46 s
+  question: (a, o, t) => { tone(a, o, t, 440, 0.18, 0.07, "triangle", 660); tone(a, o, t + 0.58, 740, 0.09, 0.04, "sine", 560); },
+  question2: (a, o, t) => { tone(a, o, t, 440, 0.15, 0.06, "triangle", 660); tone(a, o, t + 0.42, 520, 0.18, 0.06, "triangle", 820); tone(a, o, t + 0.58, 740, 0.08, 0.035, "sine", 560); tone(a, o, t + 1.0, 780, 0.08, 0.035, "sine", 590); },
+  exclaim: (a, o, t) => { tone(a, o, t + 0.1, 1320, 0.14, 0.03, "sine", 700); tone(a, o, t + 0.46, 880, 0.12, 0.07, "square"); burst(a, o, t + 0.46, 0.05, 0.06, "lowpass", 900); },
+  exclaim2: (a, o, t) => { tone(a, o, t + 0.1, 1320, 0.14, 0.03, "sine", 700); tone(a, o, t + 0.46, 880, 0.08, 0.06, "square"); tone(a, o, t + 0.72, 1175, 0.12, 0.06, "square"); },
+  interrobang: (a, o, t) => { tone(a, o, t, 440, 0.14, 0.06, "triangle", 760); tone(a, o, t + 0.62, 1320, 0.14, 0.03, "sine", 700); tone(a, o, t + 0.98, 1047, 0.12, 0.06, "square"); },
   smirk: (a, o, t) => { syllable(a, o, t, 260, 0.1, 0.07, 700); syllable(a, o, t + 0.12, 240, 0.14, 0.05, 600); },
   confident: (a, o, t) => { notes(a, o, t, [392, 494, 587], 0.07, 0.14, 0.05, "triangle"); tone(a, o, t + 0.22, 784, 0.3, 0.04, "sine"); },
   gasp: (a, o, t) => { burst(a, o, t, 0.16, 0.1, "bandpass", 1800, 2600, 1.2); tone(a, o, t, 600, 0.12, 0.04, "sine", 900); },
@@ -1026,6 +1034,9 @@ export const EMOTE_VOICES: Record<string, Voice> = {
   dice_galaxy: (a, o, t) => { tone(a, o, t, 110, 1.4, 0.05, "sine", 220); for (let i = 0; i < 10; i++) bell(a, o, t + i * 0.07, 1568 * Math.pow(2, (i % 6) / 12 * 3), 0.5, 0.022); dieOnDie(a, o, t + 0.5, 0.4); },
   champion_crown: (a, o, t) => { notes(a, o, t, [392, 523, 659, 784], 0.1, 0.24, 0.06, "square"); [523, 659, 784, 1047].forEach((f) => tone(a, o, t + 0.45, f, 0.8, 0.03, "triangle")); for (let i = 0; i < 6; i++) burst(a, o, t + 0.5 + i * 0.1, 0.1, 0.08, "highpass", 3000 + i * 500); },
 };
+
+/** DIE-DESIGN-2: the 14 Die emotes' per-level sound sequences (src/emote-art/die-c/voices.ts), keyed "<slug>.<level>". */
+export const DIE_C_VOICES = makeDieCVoices({ tone, burst, bell, notes, syllable, dieOnDie });
 
 /**
  * Render one effect offline through the same buses and limiter as the live mix (measurement and tests:
@@ -1178,6 +1189,7 @@ function dispatch(audio: BaseAudioContext, rawOut: AudioNode, name: Sfx, options
   if (name === "emoteLv3") {
     if (!admit("emote", t, 0.6, k)) return;
     const v = options.voice ?? "";
+    if (DIE_C_VOICES[v]) return DIE_C_VOICES[v](audio, out, t);
     return EMOTE_VOICES[v]?.(audio, trimmed(audio, out, LV3_TRIM_DB[v]), t);
   }
   if (name === "chat") {

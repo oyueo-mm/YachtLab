@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { BrandMark } from "../ui/BrandLoading";
 import { PlayerCard, type CardSeat } from "../social/PlayerCard";
 import { BonusMoments } from "../bonus-moment";
@@ -727,7 +728,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
   const reviewSource = view.status === "finished" && view.players.length === 2 && (view.you || watching)
     ? fromOnline(view, [...reviewEvents.current.values()], looks, !view.you) : undefined;
   const reviewButton = reviewSource && typeof reviewSource !== "string"
-    ? <ReviewLauncher source={() => reviewSource} /> : undefined;
+    ? <ReviewLauncher source={() => reviewSource} label={t("review.detailOpen")} /> : undefined;
   /**
    * BUG-REMATCH (ADDENDUM-3): "나가기" gives the seat up and waits for the server to say so (HTTP seat leave), so a
    * pending rematch request is withdrawn for sure — the old socket `bye` was dropped silently while reconnecting.
@@ -944,7 +945,12 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
                 {myTurn && <span>{3 - rolls}회 남음</span>}
               </button>
               <p className="online-turn-line">
-                {remaining !== null && <span className="turn-timer">남은 시간 {clock(remaining)}</span>}
+                {remaining !== null && (
+                  <span className="turn-timer">
+                    <span className="turn-timer-label">남은 시간 </span>
+                    {clock(remaining)}
+                  </span>
+                )}
               </p>
               <QuickPicks values={game.dice.map((d) => d.value)} card={players[meIndex]?.card ?? {}} rolls={rolls} canScore={can} onScore={record} />
             </div>
@@ -954,6 +960,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
               // Rewards stay with MatchRewardSummary (server receipt only); nothing is shown before it settles.
               <MatchResultPanel key={view.matchId} className="online-result" waiting={!!celebration || !!yachtFx} visible={screenVisible}
                 invitation={!!rematch?.requests.some((id) => id !== me?.playerId)}
+                review={() => typeof reviewSource === "string" ? undefined : reviewSource}
                 // No seat (SOC-1 #143 lets room members watch a match): the observer view — no own result, rewards or actions.
                 input={resultFromOnline(view, [...reviewEvents.current.values()], me?.playerId ?? null, { spectator: !me })}
                 sound={me ? "accent" : "off"}

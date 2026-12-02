@@ -1,6 +1,7 @@
 {
   "siteUrl": "https://yachtdicelab.app/",
   "apiUrl": "https://api.yachtdicelab.app",
+  "labUrl": "https://yachtlab-lab.hoho96385210.workers.dev",
   "legacyUrl": "https://oyueo-mm.github.io/YachtLab/",
   "legacyOrigin": "https://oyueo-mm.github.io",
   "indexable": true,

@@ -11,7 +11,7 @@
     370
   ],
   "head": "f59880c",
-  "last_success_step": "PR #370 병합(ec0623a). Pages 배포·운영 확인은 후속 기록",
+  "last_success_step": "PR #370 병합(ec0623a), Pages 배포 성공(6d0eafe 이후 라이브에서 동작 확인)",
   "tests": [
     {
       "name": "vitest tests/cosmetic-perf, a1-dice-board, a2-cosmetics",
@@ -51,9 +51,7 @@
       "state": "not_needed"
     }
   ],
-  "next_steps": [
-    "운영 배포 확인 뒤 라이브 검사 기록(VOLCANO-DESIGN-3 작업 기록에서 이어서 확인)"
-  ],
+  "next_steps": [],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
@@ -65,7 +63,7 @@
     "rationale": "일반 성능 개선·UI 작업의 기본 모델",
     "verified": "confirmed"
   },
-  "updated_at": "2026-12-01T23:14:11Z",
+  "updated_at": "2026-12-02T01:19:43Z",
   "delivery": {
     "priority": "P0",
     "risk": "medium",
@@ -79,12 +77,12 @@
     },
     "deploy": {
       "path": "pages",
-      "state": "pending",
-      "live_check": "not_run"
+      "state": "deployed",
+      "live_check": "pass"
     },
     "integration": {
       "bundled": false
     },
-    "checkpoint": "병합 완료, 배포·운영 확인 대기"
+    "checkpoint": "배포·라이브 검사 완료"
   }
 }

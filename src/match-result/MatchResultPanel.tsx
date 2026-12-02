@@ -3,16 +3,23 @@
  * 연결: 1인(SoloGame)·사람 vs AI(HumanGame)·로컬 다인전(LocalGame). 온라인 화면은 C3 병합 후
  * (docs/context/A3-MATCH-RESULT-2026-11-27.md §8).
  */
-import { isValidElement, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { isValidElement, useEffect, useId, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
 import { Award, Check, Clock, Coins, Flame, Gem, Home, Medal, RotateCcw, Search, Share2, Sparkles, TrendingUp, Trophy, UserPlus, X, Zap } from "lucide-react";
 import { QUESTS } from "../economy/live/config";
 import { motionLevel, type MotionLevel } from "../settings";
 import { useScoreFx } from "../score-fx";
 import { useBgmScene } from "../audio/useBgm";
+import { signed } from "../review/view-model";
 import { forfeitLabel, rewardView, summarize, type Highlight, type QuestLookup, type ResultInput, type ResultSummary } from "./model";
 import { playResultSounds, resultSoundPlan } from "./result-sfx";
 import { AchievementGrantIcon, useAchievementChime } from "../engagement/AchievementUnlock";
 import { ReviewUnavailable } from "./ReviewUnavailable";
+import { NO_REVIEW, PENDING_REVIEW, unitText, type ReviewStats } from "./result-review";
+import { t } from "../i18n";
+import { ReviewShareButton, shareFactsOf } from "../review/share/ReviewShare";
+import type { ReviewSource } from "../review/sources";
+import type { ReviewMatch } from "../review/model";
+type Analyzer = ComponentType<{ match: ReviewMatch; onStats: (stats: ReviewStats) => void }>;
 import "./match-result-a3.css";
 
 export type ResultActions = {
@@ -59,6 +66,13 @@ export type MatchResultPanelProps = {
   className?: string;
   /** 상대가 재대결을 요청했을 때 다시 열기 버튼에 알린다(온라인 1:1). */
   invitation?: boolean;
+  /**
+   * REVIEW-SUMMARY-1: 분석할 수 있는 경기 기록(리뷰 화면과 같은 원본). 있으면 결과가 열릴 때 이 기기에서 분석해
+   * 플레이어 카드에 판단 정확도·주사위 운을 채운다. 없거나 분석할 수 없으면(예: 3인 이상) "—"로 둔다.
+   */
+  review?: () => ReviewSource | undefined;
+  /** 미리보기·시험용: 분석 대신 이 값을 쓴다. */
+  reviewStats?: ReviewStats;
 };
 
 const questFromConfig: QuestLookup = (id) => {
@@ -97,7 +111,7 @@ function useCountUp(target: number, enabled: boolean, ms = 900) {
   return value;
 }
 
-export function MatchResultPanel({ input, actions, avatars = {}, waiting = false, sound = "accent", motion, questLookup = questFromConfig, effect, effectSound = false, visible = true, children, className = "", invitation = false }: MatchResultPanelProps) {
+export function MatchResultPanel({ input, actions, avatars = {}, waiting = false, sound = "accent", motion, questLookup = questFromConfig, effect, effectSound = false, visible = true, children, className = "", invitation = false, review, reviewStats }: MatchResultPanelProps) {
   const id = useId();
   const summary = useMemo(() => summarize(input), [input]);
   const rewards = useMemo(() => rewardView(input.rewards, questLookup), [input.rewards, questLookup]);
@@ -108,6 +122,23 @@ export function MatchResultPanel({ input, actions, avatars = {}, waiting = false
   const level = motion ?? motionLevel();
   const played = useRef(false);
   const fx = useScoreFx();
+  // REVIEW-SUMMARY-1: read the record once, when the popup first shows, so the analysis keeps one stable input.
+  const reviewRecord = useRef<ReviewSource | undefined>(undefined);
+  if (reviewRecord.current === undefined && shown && visible && review && !reviewStats) reviewRecord.current = review() ?? "";
+  const reviewSource = reviewRecord.current;
+  // The analysis reports into state instead of wrapping the card tree, so the popup's own state (e.g. an open share sheet)
+  // is never remounted when the numbers arrive.
+  const [analysed, setAnalysed] = useState<ReviewStats | undefined>();
+  // The analysis code loads on demand. A failed load (e.g. offline) leaves the numbers at "—" and never breaks the popup.
+  const [Analyzer, setAnalyzer] = useState<Analyzer | null>(null);
+  const wantAnalysis = !reviewStats && !!reviewSource && typeof reviewSource !== "string";
+  useEffect(() => {
+    if (!wantAnalysis) return;
+    let alive = true;
+    import("./ResultReviewAnalyzer").then((module) => { if (alive) setAnalyzer(() => module.default); }, () => { if (alive) setAnalysed(NO_REVIEW); });
+    return () => { alive = false; };
+  }, [wantAnalysis]);
+  const stats: ReviewStats = reviewStats ?? (!review || typeof reviewSource === "string" ? NO_REVIEW : analysed ?? PENDING_REVIEW);
   const tone = summary.outcome.tone;
   // 결과 음악은 기존 MatchResult와 같은 장면(승리/그 외), 같은 우선순위.
   useBgmScene(shown ? (tone === "win" ? "win" : "lose") : null, 3);
@@ -157,8 +188,9 @@ export function MatchResultPanel({ input, actions, avatars = {}, waiting = false
         <button type="button" className="icon-button a3-result-close" aria-label="결과 닫기" onClick={() => setOpened(false)}><X size={20} aria-hidden="true" /></button>
         {opened && effect}
         {opened && !effect && level !== "none" && tone === "win" && <Burst grand={summary.drama === "grand-comeback" || summary.drama === "comeback"} lite={level === "lite"} />}
+        {wantAnalysis && Analyzer && reviewSource && typeof reviewSource !== "string" && <Analyzer match={reviewSource} onStats={setAnalysed} />}
         <ResultHeader id={id} summary={summary} />
-        <Standings summary={summary} avatars={avatars} animate={opened && level !== "none"} solo={input.seats.length === 1} />
+        <Standings summary={summary} avatars={avatars} animate={opened && level !== "none"} solo={input.seats.length === 1} stats={stats} order={input.seats.map((seat) => seat.id)} />
         <Meta summary={summary} />
         {summary.highlights.length > 0 && (
           <ul className="a3-highlights" aria-label="경기 하이라이트">
@@ -169,32 +201,38 @@ export function MatchResultPanel({ input, actions, avatars = {}, waiting = false
         )}
         {children}
         <Rewards view={rewards} />
-        {reviewable(actions) && <p className="a3-review-hint"><Search size={14} aria-hidden="true" /> {input.spectator ? "두 플레이어의 판단과 주사위 운을 AI 분석으로 확인해 보세요." : "나의 판단과 주사위 운을 AI 분석으로 확인해 보세요."}</p>}
-        <div className="a3-actions">
-          {actions.rematchSlot ?? (actions.onRematch && <button type="button" className="primary" onClick={actions.onRematch}><RotateCcw size={16} aria-hidden="true" /> {actions.rematchLabel ?? "재대결"}</button>)}
-          {actions.reviewSlot ?? (actions.onReview && <button type="button" className="secondary" onClick={actions.onReview}><Search size={16} aria-hidden="true" /> 게임 리뷰</button>)}
-          {actions.addFriend && (
-            <button type="button" className="secondary" disabled={actions.addFriend.sent} onClick={actions.addFriend.onClick} aria-label={actions.addFriend.sent ? `${actions.addFriend.name} 님에게 친구 요청 보냄` : `${actions.addFriend.name} 님 친구 추가`}>
-              {actions.addFriend.sent ? <Check size={16} aria-hidden="true" /> : <UserPlus size={16} aria-hidden="true" />} {actions.addFriend.sent ? "요청 보냄" : "친구 추가"}
-            </button>
-          )}
-          {actions.shareSlot ?? (actions.onShare && <button type="button" className="secondary" onClick={actions.onShare}><Share2 size={16} aria-hidden="true" /> 공유</button>)}
-          {actions.extra}
-          {actions.onHome && <button type="button" className="secondary" onClick={actions.onHome}><Home size={16} aria-hidden="true" /> {actions.homeLabel ?? "홈으로"}</button>}
-        </div>
+        <ReviewActions actions={actions} input={input} stats={stats} />
       </section>
     </dialog>
   </>;
 }
 
-/**
- * REVIEW-2 §11: one short line that says what 게임 리뷰 is, only when a review can actually open here
- * (not for the disabled "리뷰 기록 없음" slot). The analysis still runs only after the button is pressed.
- */
-function reviewable(actions: ResultActions) {
-  if (actions.onReview) return true;
+/** 상세 리뷰 보기 · 리뷰 공유 on one row, 재대결 · 나가기 below; the rarely used extras (친구 추가, 결과 공유, 모드 버튼) last. */
+function ReviewActions({ actions, input, stats }: { actions: ResultActions; input: ResultInput; stats: ReviewStats }) {
   const slot = actions.reviewSlot;
-  return !!slot && !(isValidElement(slot) && slot.type === ReviewUnavailable);
+  const hasReview = !!actions.onReview || (!!slot && !(isValidElement(slot) && slot.type === ReviewUnavailable));
+  const you = input.seats.length === 1 ? 0 : input.seats.findIndex((seat) => seat.you);
+  const facts = stats.state === "ready" && you >= 0 ? shareFactsOf(stats.seats[you], stats.unit === "pt") : null;
+  const reviewRow = hasReview || slot;
+  return <>
+    {(reviewRow || (hasReview && !input.spectator && you >= 0)) && <div className="a3-actions a3-review-actions">
+      {slot ?? (actions.onReview && <button type="button" className="secondary" onClick={actions.onReview}><Search size={16} aria-hidden="true" /> {t("review.detailOpen")}</button>)}
+      {hasReview && !input.spectator && you >= 0 && <ReviewShareButton facts={facts} />}
+    </div>}
+    <div className="a3-actions a3-main-actions">
+      {actions.rematchSlot ?? (actions.onRematch && <button type="button" className="primary" onClick={actions.onRematch}><RotateCcw size={16} aria-hidden="true" /> {actions.rematchLabel ?? "재대결"}</button>)}
+      {actions.onHome && <button type="button" className="secondary" onClick={actions.onHome}><Home size={16} aria-hidden="true" /> {actions.homeLabel ?? "홈으로"}</button>}
+    </div>
+    {(actions.addFriend || actions.shareSlot || actions.onShare || actions.extra) && <div className="a3-actions a3-more-actions">
+      {actions.addFriend && (
+        <button type="button" className="secondary" disabled={actions.addFriend.sent} onClick={actions.addFriend.onClick} aria-label={actions.addFriend.sent ? `${actions.addFriend.name} 님에게 친구 요청 보냄` : `${actions.addFriend.name} 님 친구 추가`}>
+          {actions.addFriend.sent ? <Check size={16} aria-hidden="true" /> : <UserPlus size={16} aria-hidden="true" />} {actions.addFriend.sent ? "요청 보냄" : "친구 추가"}
+        </button>
+      )}
+      {actions.shareSlot ?? (actions.onShare && <button type="button" className="secondary" onClick={actions.onShare}><Share2 size={16} aria-hidden="true" /> 결과 공유</button>)}
+      {actions.extra}
+    </div>}
+  </>;
 }
 
 function ResultHeader({ id, summary }: { id: string; summary: ResultSummary }) {
@@ -210,23 +248,46 @@ function ResultHeader({ id, summary }: { id: string; summary: ResultSummary }) {
   );
 }
 
-function Standings({ summary, avatars, animate, solo }: { summary: ResultSummary; avatars: Record<string, ReactNode>; animate: boolean; solo: boolean }) {
+const fmtAccuracy = (value: number) => value.toFixed(1);
+const fmtLuck = (value: number, unit: string) => signed(value) + unit;
+
+/** One independent card per player: same size, same inner rows, every number centred on the card's axis. */
+function Standings({ summary, avatars, animate, solo, stats, order }: { summary: ResultSummary; avatars: Record<string, ReactNode>; animate: boolean; solo: boolean; stats: ReviewStats; order: string[] }) {
   const rows = summary.standings;
   const shared = (rank: number) => rows.filter((r) => r.rank === rank).length > 1;
+  const missing = stats.state === "pending" ? t("review.pending") : "—";
   return (
-    <ol className={"a3-standings" + (solo ? " solo" : rows.length > 2 ? " field" : " duel") + (rows.length > 8 ? " many" : "")} aria-label={solo ? "최종 점수" : "최종 순위"}>
-      {rows.map((row) => (
-        <li key={row.seat.id} className={(row.you ? "you " : "") + (row.winner ? "winner " : "") + (row.seat.forfeited ? "forfeited" : "")}>
-          {!solo && <span className="a3-rank" aria-label={`${shared(row.rank) ? "공동 " : ""}${row.rank}위`}>{row.rank}</span>}
-          <span className="a3-avatar" aria-hidden="true">{avatars[row.seat.id] ?? <i>{[...row.seat.name][0] ?? "?"}</i>}</span>
-          <span className="a3-name">
-            <b>{row.seat.name}{row.you && <small className="a3-you"> · 나</small>}</b>
-            {row.seat.title && <small className="a3-title">{row.seat.title}</small>}
-            {row.seat.forfeited && <small className="a3-forfeit" data-reason={row.seat.forfeited}>{forfeitLabel(row.seat.forfeited)}</small>}
-          </span>
-          <Score value={row.total} animate={animate && row.you} />
-        </li>
-      ))}
+    <ol className={"a3-standings" + (solo ? " solo" : rows.length > 2 ? " multi" : " duel") + (rows.length > 8 ? " many" : "")} aria-label={solo ? "최종 점수" : "최종 순위"}>
+      {rows.map((row) => {
+        const index = order.indexOf(row.seat.id);
+        const seatStats = stats.state === "ready" ? stats.seats[index] : undefined;
+        const accuracy = seatStats?.accuracy ?? null;
+        const luck = seatStats?.luck ?? null;
+        return (
+          <li key={row.seat.id} className={(row.you ? "you " : "") + (row.winner ? "winner " : "") + (row.seat.forfeited ? "forfeited" : "")}>
+            <span className="a3-card-head">
+              {!solo && <span className="a3-rank" aria-label={`${shared(row.rank) ? "공동 " : ""}${row.rank}위`}>{row.rank}</span>}
+              <span className="a3-avatar" aria-hidden="true">{avatars[row.seat.id] ?? <i>{[...row.seat.name][0] ?? "?"}</i>}</span>
+            </span>
+            <span className="a3-name">
+              <b>{row.seat.name}{row.you && <small className="a3-you"> · 나</small>}</b>
+              {row.seat.title && <small className="a3-title">{row.seat.title}</small>}
+              {row.seat.forfeited && <small className="a3-forfeit" data-reason={row.seat.forfeited}>{forfeitLabel(row.seat.forfeited)}</small>}
+            </span>
+            <Score value={row.total} animate={animate && row.you} />
+            <dl className="a3-review-metrics">
+              <div className="a3-review-metric" data-metric="accuracy">
+                <dt>{t("review.accuracy")}</dt>
+                <dd>{accuracy === null ? <span className="a3-review-missing">{missing}</span> : fmtAccuracy(accuracy)}</dd>
+              </div>
+              <div className="a3-review-metric" data-metric="luck">
+                <dt>{t("review.luck")}</dt>
+                <dd className={luck === null ? undefined : luck > 0 ? "luck-plus" : luck < 0 ? "luck-minus" : undefined}>{luck === null ? <span className="a3-review-missing">{missing}</span> : fmtLuck(luck, unitText(stats.unit))}</dd>
+              </div>
+            </dl>
+          </li>
+        );
+      })}
     </ol>
   );
 }

@@ -14,7 +14,7 @@
  */
 import { HANDS, DRAW_TIERS, type DrawHand, type DrawTier } from "../../economy/live/draw";
 
-export type DrawPhase = "idle" | "charge" | "throw" | "reveal" | "result";
+export type DrawPhase = "idle" | "charge" | "grab" | "throw" | "reveal" | "result";
 
 export type TierShow = {
   /** 0 (일반) … 4 (신화). */
@@ -42,7 +42,7 @@ export type TierShow = {
 };
 
 const SHOWS: Record<DrawTier, Omit<TierShow, "rank" | "ladder">> = {
-  common: { slowFinish: 0, hush: 0, reveal: 520, particles: 8, push: 1, shake: 0, dim: 0, burst: "puff" },
+  common: { slowFinish: 0, hush: 0, reveal: 380, particles: 8, push: 1, shake: 0, dim: 0, burst: "puff" },
   rare: { slowFinish: 0.15, hush: 0, reveal: 760, particles: 14, push: 1.02, shake: 0, dim: 0.1, burst: "ring" },
   epic: { slowFinish: 0.35, hush: 0, reveal: 1000, particles: 22, push: 1.04, shake: 2, dim: 0.25, burst: "sigil" },
   legendary: { slowFinish: 0.5, hush: 0, reveal: 1350, particles: 30, push: 1.06, shake: 4, dim: 0.45, burst: "rays" },
@@ -158,3 +158,38 @@ export function burstParticles(count: number, seed: number): Particle[] {
 
 /** Total length of the show after the dice settled (hush + reveal); used for the skip and tests. */
 export const revealLength = (tier: DrawTier) => SHOWS[tier].hush + SHOWS[tier].reveal;
+
+/** Skipping the throw keeps a short tier stamp (no hush, few particles) so the tier moment is not lost (GACHA-FUN-1). */
+export const SKIP_STAMP_MS = 320;
+export const skipShow = (show: TierShow): TierShow => ({ ...show, hush: 0, reveal: SKIP_STAMP_MS, particles: Math.min(show.particles, 10), push: 1, shake: 0 });
+
+/** Vibration (ms pattern) for the reveal; none for common. Only used when motion is on and the device supports it. */
+export function hapticPattern(tier: DrawTier): number[] {
+  switch (tier) {
+    case "common": return [];
+    case "rare": return [20];
+    case "epic": return [30, 40, 30];
+    case "legendary": return [60, 40, 80];
+    case "mythic": return [100, 50, 150, 50, 250];
+  }
+}
+
+/** 10-draw: how long each card stays before the next one flips (a rarer card lingers). */
+const FLIP_DELAY: Record<DrawTier, number> = { common: 150, rare: 280, epic: 480, legendary: 760, mythic: 1200 };
+export const flipDelay = (tier: DrawTier) => FLIP_DELAY[tier];
+/** Compact cues for one card flip: a common card gets only the first (quick) sound, a duplicate adds the coin. */
+export const flipCues = (tier: DrawTier, duplicate: boolean): DrawCue[] => (tier === "common" ? revealCues(tier, duplicate).slice(0, 1) : revealCues(tier, duplicate));
+
+export type BatchSummary = { byTier: number[]; fresh: number; duplicates: number; refund: number; bestIndex: number; bestRank: number };
+/** Counts of a 10-draw. The best card is the highest tier; of equal tiers the first one drawn. */
+export function batchSummary(receipts: readonly { hand: DrawHand; duplicateCoins: number }[]): BatchSummary {
+  const byTier = DRAW_TIERS.map(() => 0);
+  let fresh = 0, refund = 0, bestIndex = 0, bestRank = -1;
+  receipts.forEach((receipt, i) => {
+    const rank = tierRank(handTier(receipt.hand));
+    byTier[rank]++;
+    if (receipt.duplicateCoins > 0) refund += receipt.duplicateCoins; else fresh++;
+    if (rank > bestRank) { bestRank = rank; bestIndex = i; }
+  });
+  return { byTier, fresh, duplicates: receipts.length - fresh, refund, bestIndex, bestRank: Math.max(0, bestRank) };
+}
