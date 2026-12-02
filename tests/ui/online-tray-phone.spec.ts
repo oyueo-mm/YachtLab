@@ -39,15 +39,15 @@ const measure = (page: Page) =>
     };
   });
 
-// [width, height, min tray px, min tray share of the board]
-const PORTRAIT: [number, number, number, number][] = [
-  [320, 568, 72, 0.24],
-  [375, 667, 90, 0.28],
-  [360, 740, 100, 0.32],
-  [390, 844, 150, 0.4],
-  [430, 932, 160, 0.42],
+// [width, height, min tray px, min tray share of the board, min rolling surface px (the board-skin surface above the keep shelf)]
+const PORTRAIT: [number, number, number, number, number][] = [
+  [320, 568, 72, 0.3, 40],
+  [375, 667, 140, 0.44, 95],
+  [360, 740, 160, 0.49, 112],
+  [390, 844, 230, 0.56, 170],
+  [430, 932, 290, 0.62, 215],
 ];
-for (const [W, H, minTray, minShare] of PORTRAIT)
+for (const [W, H, minTray, minShare, minSurface] of PORTRAIT)
   test(`온라인 1:1 ${W}×${H}: 트레이 비율·빈 공간·턴 전환·회전`, async ({ browser }, testInfo) => {
     test.skip(testInfo.project.name === "mobile", "두 브라우저 컨텍스트를 직접 만든다");
     test.setTimeout(120_000);
@@ -80,9 +80,10 @@ for (const [W, H, minTray, minShare] of PORTRAIT)
       // (MOBILE-REGRESSION-2), so the tray keeps ≥ 72 px on 568 px phones and a quarter to half of the board above that.
       expect(opp.canvas, "3D 테이블(canvas)").toBeGreaterThanOrEqual(72);
       expect(opp.tray).toBeGreaterThanOrEqual(minTray);
+      expect(opp.surface, "굴리는 면(.dice-tray-area)").toBeGreaterThanOrEqual(minSurface);
       expect(opp.share, "트레이가 보드에서 차지하는 비율").toBeGreaterThanOrEqual(minShare);
       expect(opp.empty, "보드 콘텐츠 아래 빈 공간(px)").toBeLessThanOrEqual(14);
-      expect(opp.rollBottom).toBeLessThanOrEqual(H);
+      expect(opp.rollBottom, "굴리기·추천 점수 줄이 첫 화면 안").toBeLessThanOrEqual(H);
       expect(opp.sw).toBeLessThanOrEqual(opp.vw);
 
       // my turn: nothing moves when the turn changes
@@ -97,9 +98,40 @@ for (const [W, H, minTray, minShare] of PORTRAIT)
       expect(Math.abs(mine.rollTop - opp.rollTop)).toBeLessThanOrEqual(1);
       expect(mine.empty).toBeLessThanOrEqual(14);
 
+      // my roll: the recommended scores appear beside the roll button in the same row — nothing moves, nothing overlaps, targets stay ≥ 40px
+      await b.locator(".roll-button").click();
+      await expect(b.locator(".roll-area .quick-pick").first()).toBeVisible({ timeout: 15_000 });
+      await b.waitForTimeout(1800);
+      const rolled = await measure(b);
+      expect(rolled.tray).toBe(opp.tray);
+      expect(Math.abs(rolled.trayTop - opp.trayTop)).toBeLessThanOrEqual(1);
+      expect(Math.abs(rolled.rollTop - opp.rollTop)).toBeLessThanOrEqual(1);
+      expect(rolled.rollBottom).toBeLessThanOrEqual(H);
+      const row = await b.evaluate(() => {
+        const r = (e: Element) => e.getBoundingClientRect();
+        const btn = r(document.querySelector(".roll-area .roll-button")!);
+        const area = r(document.querySelector(".roll-area")!);
+        return {
+          btnRight: Math.round(btn.right),
+          btnW: Math.round(btn.width),
+          picks: [...document.querySelectorAll(".roll-area .quick-pick")].map((e) => ({ l: Math.round(r(e).left), rt: Math.round(r(e).right), t: Math.round(r(e).top), b: Math.round(r(e).bottom), h: Math.round(r(e).height), w: Math.round(r(e).width) })),
+          area: { l: Math.round(area.left), r: Math.round(area.right), t: Math.round(area.top), b: Math.round(area.bottom) },
+        };
+      });
+      expect(row.btnW, "굴리기 버튼 너비").toBeGreaterThanOrEqual(100);
+      for (const p of row.picks) {
+        expect(p.l, "추천 점수가 굴리기 버튼과 겹치지 않음").toBeGreaterThanOrEqual(row.btnRight);
+        expect(p.rt).toBeLessThanOrEqual(row.area.r + 1);
+        expect(p.t).toBeGreaterThanOrEqual(row.area.t - 1);
+        expect(p.b).toBeLessThanOrEqual(row.area.b + 1);
+        expect(p.h, "추천 점수 터치 높이").toBeGreaterThanOrEqual(44);
+        expect(p.w, "추천 점수 터치 너비").toBeGreaterThanOrEqual(44);
+      }
+
       // rotation: landscape uses the width (two columns), the canvas follows the tray, and portrait comes back unchanged
       await b.setViewportSize({ width: H, height: W });
       await b.waitForTimeout(1500);
+      await expect.poll(async () => (await measure(b)).canvas, { timeout: 10_000 }).toBeGreaterThanOrEqual(100);
       const land = await measure(b);
       expect(land.canvas, "가로 canvas").toBeGreaterThanOrEqual(100);
       expect(Math.abs(land.canvas - land.tray), "canvas가 트레이를 따라 다시 계산됨").toBeLessThanOrEqual(2);
@@ -107,8 +139,9 @@ for (const [W, H, minTray, minShare] of PORTRAIT)
       expect(land.sw).toBeLessThanOrEqual(land.vw);
       await b.setViewportSize({ width: W, height: H });
       await b.waitForTimeout(1500);
+      // the table is measured again after the resize (a loaded machine may take a moment): wait for it instead of a fixed pause
+      await expect.poll(async () => (await measure(b)).tray, { timeout: 10_000 }).toBe(opp.tray);
       const back = await measure(b);
-      expect(back.tray).toBe(opp.tray);
       expect(Math.abs(back.canvas - back.tray)).toBeLessThanOrEqual(2);
     } finally {
       await server.close();
@@ -178,8 +211,9 @@ for (const [W, H] of [[375, 667], [360, 740]])
         console.log(`COMBO ${W}x${H} ${board}+${dice} tray ${m.tray} canvas ${m.canvas} surface ${m.surface} empty ${m.empty}`);
         // the dressing really reached the table (an animated board layer exists), otherwise the comparison proves nothing
         expect(dressed.fx, "보드 효과 레이어").toBeGreaterThan(0);
-        // the default-look numbers of the same phone (see the first test): 375×667 → 92, 360×740 → 111
-        expect(m.tray, "트레이").toBe(H === 667 ? 92 : 111);
+        // the default-look numbers of the same phone (see the first test): 375×667 → 150, 360×740 → 169
+        expect(m.tray, "트레이").toBe(H === 667 ? 150 : 169);
+        expect(m.surface, "굴리는 면").toBe(H === 667 ? 102 : 120);
         expect(m.canvas).toBe(m.tray);
         expect(m.empty).toBeLessThanOrEqual(14);
         expect(m.rollBottom).toBeLessThanOrEqual(H);
