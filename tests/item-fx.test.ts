@@ -3,7 +3,8 @@ import { ITEMS, lookAt } from "../src/economy/live/catalog";
 import { DICE_FX } from "../src/dice3d/dice-fx";
 import { BOARD_FX } from "../src/board-fx";
 import { EMOTE_FX, EMOTE_LEVEL_TEXT } from "../src/emote-fx";
-import { EMOTE_VOICES } from "../src/sound";
+import { EMOTE_VOICES, DIE_C_VOICES } from "../src/sound";
+import { DIE_C_SERIES2_IDS } from "../src/emote-art/die-c/play";
 import { BOARD_FX_TEXT, DICE_FX_TEXT } from "../src/fx-texts";
 
 // ACHIEVE-2 achievement-only rewards (rev 3) are fixed Lv.1 items, not part of the upgradable shop line.
@@ -47,12 +48,19 @@ describe("cosmetic upgrade effects (2026-11-26)", () => {
     }
   });
   it("every emote has a distinct motion; upgradable ones have Lv.3 voices and level texts", () => {
+    // DIE-DESIGN-3: the series-2 Die emotes draw and voice themselves (die-c timelines + DIE_C_VOICES), no particle profile
+    const own = new Set(DIE_C_SERIES2_IDS.map((s) => "emote." + s));
     const emotes = ITEMS.filter((i) => i.category === "emote");
     for (const e of emotes) {
-      expect(EMOTE_FX[e.id], e.id).toBeTruthy();
-      expect(EMOTE_VOICES[EMOTE_FX[e.id].voice], e.id).toBeTypeOf("function");
+      if (own.has(e.id)) {
+        for (const l of [1, 2, 3]) expect(DIE_C_VOICES[`${e.id.slice(6)}.${l}`], `${e.id} Lv${l}`).toBeTypeOf("function");
+      } else {
+        expect(EMOTE_FX[e.id], e.id).toBeTruthy();
+        expect(EMOTE_VOICES[EMOTE_FX[e.id].voice], e.id).toBeTypeOf("function");
+      }
       if (e.maxLevel === 3) expect(EMOTE_LEVEL_TEXT[e.id], e.id).toBeTruthy();
     }
-    expect(new Set(emotes.map((e) => EMOTE_FX[e.id].anim)).size).toBe(emotes.length);
+    const classic = emotes.filter((e) => !own.has(e.id));
+    expect(new Set(classic.map((e) => EMOTE_FX[e.id].anim)).size).toBe(classic.length);
   });
 });

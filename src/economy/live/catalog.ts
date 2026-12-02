@@ -7,6 +7,7 @@
  */
 import { SOCIAL_ITEMS, socialItem } from "../../social/catalog";
 import { NEW_SOCIAL_SHOP_IDS } from "../../social/catalog-v5";
+import { DIE_SERIES2_SHOP_IDS } from "../../social/catalog-v6";
 import { interleaveQuick, normalizeQuick, splitByKind } from "../../social/quick";
 import { MAX_LEVEL, SLOTS, TIER_PRICES, UPGRADE_COINS, type TierId } from "./config";
 import { bubbleUp, CONTENT_ITEMS, type FxLook } from "./content-items";
@@ -80,7 +81,7 @@ export type ItemDef = {
   drawExcluded?: true;
 };
 /** The newest catalog revision in this build (a server snapshot reports the one it sells). */
-export const CATALOG_REV = 5;
+export const CATALOG_REV = 6;
 /** Can this server sell the item yet? Older servers report no revision (= 1). */
 export const sellableOn = (item: ItemDef, serverRev: number | undefined) => (item.rev ?? 1) <= (serverRev ?? 1);
 export const upgradeSupportedOn = (item: ItemDef, serverRev: number | undefined) =>
@@ -102,7 +103,7 @@ const social: ItemDef[] = SOCIAL_ITEMS.map((s) => ({
   ...(s.discontinued ? { discontinued: true as const } : {}),
   // CHAT-CATALOG-2 (rev 5): the new shop items are shop-only, like the nature collection — draw pools and odds stay as they were
   ...(s.rev ? { rev: s.rev } : {}),
-  ...(NEW_SOCIAL_SHOP_IDS.has(s.id) ? { drawExcluded: true as const } : {}),
+  ...(NEW_SOCIAL_SHOP_IDS.has(s.id) || DIE_SERIES2_SHOP_IDS.has(s.id) ? { drawExcluded: true as const } : {}),
   ...(s.season ? { season: s.season, family: "크리스마스" } : {}),
 }));
 

@@ -46,6 +46,7 @@
 > **주사위 재질·움직임 반응·사운드·미리보기 인터페이스(FX-1, 2026-11-28)**: 재질 11종(렌더러와 충돌음 공용 표), 둥근 모서리·음각 눈·반사, Lv.2 움직임 반응 발광, 라운드로빈 충돌음, 보드 Lv.1 재질, 재질 단계(저사양), 상점·경기 공용 `FxPreview` → [FX1-DICE-BOARD-SOUND](./FX1-DICE-BOARD-SOUND-2026-11-28.md), [UI-2 연동](./FX1-PREVIEW-INTEGRATION.md) (D-134~D-137 (임시 번호, INT-1 통합 시 최종 번호 부여)).
 
 > **앱 설치(PWA) 접근성·점검(MOBILE-PWA, 2026-11-29)**: 메뉴·설정의 앱 설치 버튼, 환경별(Android·iOS·인앱 브라우저) 안내, 매니페스트·서비스 워커·업데이트 점검 → [MOBILE-PWA](../ui/MOBILE-PWA.md) (D-246~D-248).
+> **iPhone 로그인 호환(IOS-AUTH-1, 2026-12-02)**: 임베디드 브라우저 안내·돌아온 탭 상태 복구·실패 원인 코드, WebKit 시험, 실기기 확인 목록 → [IOS-COMPAT](../operations/IOS-COMPAT.md) (D-1000~D-1002).
 
 > **상점·뽑기·인벤토리 개편(UI-2, 2026-11-28): 캐러셀·사이드바·검색/필터·2열 상세·프리셋·컬렉션 진행도, FX-1 FxPreview 연동 계획** → [UI-2-SHOP-INVENTORY](./UI-2-SHOP-INVENTORY.md) (D-130~D-133).
 >

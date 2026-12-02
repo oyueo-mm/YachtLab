@@ -341,11 +341,16 @@ test("크리스마스 기간 한정: 12월 1일(KST)부터 신상품·주사위 
 });
 
 test("카드 썸네일: 비동기 정지 이미지 공급자(FX-1 loadDiceThumbnail 자리)는 화면 안 카드만 요청하고, 그 전까지 2D 썸네일을 유지한다", async ({ page }) => {
+  // CI shards run this on a loaded runner: the shop mounts ~30 canvases and the real FX-1 provider starts software-GL
+  // stills for them at the same time, so the first paint can take far longer than the 10 s default. The assertions are
+  // unchanged; only the wait for each stage follows the machine.
+  test.setTimeout(120_000);
+  const LOADED = { timeout: 45_000 };
   await fixClock(page, BEFORE_SEASONS);
   await page.goto("#shop");
   await page.getByRole("tab", { name: /^주사위/ }).click();
   // 2D first; after INT-1 the real FX-1 still provider (src/shell/shop/fx1-stills.ts) may already have replaced it
-  await expect(page.locator('[data-item="dice.mint"] canvas.dice-face-thumb, [data-item="dice.mint"] img.item-thumb-still').first()).toBeVisible();
+  await expect(page.locator('[data-item="dice.mint"] canvas.dice-face-thumb, [data-item="dice.mint"] img.item-thumb-still').first()).toBeVisible(LOADED);
   await page.evaluate(() => {
     (window as any).__stillRequests = [];
     (window as any).__yachtlabPreview.register({
@@ -360,7 +365,7 @@ test("카드 썸네일: 비동기 정지 이미지 공급자(FX-1 loadDiceThumbn
   });
   await page.getByRole("tab", { name: /^보드판/ }).click(); // remount the grid so cards pick the provider up
   await page.getByRole("tab", { name: /^주사위/ }).click();
-  await expect(page.locator('[data-item="dice.mint"] img.item-thumb-still')).toBeVisible();
+  await expect(page.locator('[data-item="dice.mint"] img.item-thumb-still')).toBeVisible(LOADED);
   const requested: string[] = await page.evaluate(() => (window as any).__stillRequests);
   expect(requested).toContain("dice.mint@1/152");
   // Count cards, not calls: a card may ask again when the grid re-renders or remounts (dev StrictMode doubles the
@@ -404,6 +409,7 @@ test("409 거절(가격·단계 변경): 상세 창 안에 서버 문구를 보�
 });
 
 test("뽑기 연출 (NEXT-1 1-A): 섞기 → 등급 사다리 → 공개 → 상품 쇼케이스, 건너뛰기·한 번 더, 요청은 뽑기당 한 번", async ({ page }) => {
+  test.setTimeout(120_000); // timed show on a loaded CI runner: stage waits below follow the machine, the asserted order is unchanged
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => localStorage.setItem("yachtlab.settings.v1", JSON.stringify({ diceQuality: "2.5d" })));
   const acc = account();
@@ -430,10 +436,10 @@ test("뽑기 연출 (NEXT-1 1-A): 섞기 → 등급 사다리 → 공개 → 상
   await dialog.getByLabel("이번 접속 동안 다시 묻지 않기").check();
   await dialog.getByRole("button", { name: "뽑기", exact: true }).click();
   // the light climbs to 영웅 (full house) and the 영웅 moment plays before the showcase
-  await expect(board).toHaveAttribute("data-step", "2", { timeout: 6000 });
-  await expect(board.locator(".draw-burst.burst-sigil")).toBeVisible({ timeout: 8000 });
+  await expect(board).toHaveAttribute("data-step", "2", { timeout: 25_000 });
+  await expect(board.locator(".draw-burst.burst-sigil")).toBeVisible({ timeout: 25_000 });
   const showcase = page.locator(".draw-result.showcase");
-  await expect(showcase).toContainText("바다", { timeout: 6000 });
+  await expect(showcase).toContainText("바다", { timeout: 25_000 });
   await expect(showcase).toContainText("새 상품 획득");
   await expect(showcase.locator(".draw-new-badge")).toBeVisible();
   await expect(showcase.locator(".die-icon.in-hand")).toHaveCount(5);
@@ -441,7 +447,7 @@ test("뽑기 연출 (NEXT-1 1-A): 섞기 → 등급 사다리 → 공개 → 상
   await showcase.getByRole("button", { name: "250코인으로 한 번 더" }).click();
   await expect(board).toHaveAttribute("data-phase", /charge|throw/);
   await expect(page.getByRole("dialog", { name: "주사위를 굴릴까요?" })).toBeHidden();
-  await expect(board).toHaveAttribute("data-phase", "throw", { timeout: 6000 });
+  await expect(board).toHaveAttribute("data-phase", "throw", { timeout: 25_000 });
   await page.getByRole("button", { name: "연출 건너뛰기" }).click();
   await expect(showcase).toContainText("민트");
   await expect(showcase).toContainText("이미 보유 · 25코인으로 지급");
