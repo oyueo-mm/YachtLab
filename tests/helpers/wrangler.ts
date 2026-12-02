@@ -24,7 +24,7 @@ export async function freePort(): Promise<number> {
   });
 }
 
-export async function startLocalWorker(vars: Record<string, string> = {}, options: { persistDir?: string; port?: number } = {}): Promise<LocalWorker> {
+export async function startLocalWorker(vars: Record<string, string> = {}, options: { persistDir?: string; port?: number; /** Another Worker config (TEST-LAB: "worker/wrangler.lab.toml"). Default: the production Worker. */ config?: string } = {}): Promise<LocalWorker> {
   let port = options.port ?? (await freePort());
   const persistDir = options.persistDir ?? (await mkdtemp(join(tmpdir(), "yachtlab-worker-")));
   let url = `http://127.0.0.1:${port}`;
@@ -36,7 +36,7 @@ export async function startLocalWorker(vars: Record<string, string> = {}, option
   const instance = "i" + Math.random().toString(36).slice(2);
 
   const launchOnce = async () => {
-    const args = ["dev", "--config", join(ROOT, "worker/wrangler.toml"), "--local", "--ip", "127.0.0.1", "--port", String(port), "--persist-to", persistDir, "--show-interactive-dev-session=false", "--log-level", "warn"];
+    const args = ["dev", "--config", join(ROOT, options.config ?? "worker/wrangler.toml"), "--local", "--ip", "127.0.0.1", "--port", String(port), "--persist-to", persistDir, "--show-interactive-dev-session=false", "--log-level", "warn"];
     // Production wrangler.toml only allows the Pages origin; local tests use the preview origin.
     // ADMIN_HOST (D-693) names the production host; locally the console is on 127.0.0.1, so it is empty unless a test sets it.
     const all = { ALLOWED_ORIGINS: "http://127.0.0.1:5173,http://localhost:5173", MAX_ROOMS: "200", ADMIN_HOST: "", ...vars, TEST_INSTANCE: instance };

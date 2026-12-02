@@ -127,7 +127,7 @@ export function WalletSheet({ open, onClose, server, snapshot, guest, navigate }
         {snap && !full && <button type="button" className="secondary wallet-more" disabled={loading} onClick={() => void loadAll()}>
           {loading ? "불러오는 중…" : "전체 내역 보기"}
         </button>}
-        {full && <p className="wallet-foot">{full.length >= LEDGER_HISTORY ? `가장 최근 ${LEDGER_HISTORY}건까지 보여요.` : `내역 ${full.length}건`} · 시각은 한국 시간이에요.</p>}
+        {full && <p className="wallet-foot">{full.length >= LEDGER_HISTORY ? `가장 최근 ${LEDGER_HISTORY}건까지 보여요.` : `내역 ${full.length}건`}</p>}
         <button type="button" className="text-button wallet-shop" onClick={() => go("shop")}><Store size={16} aria-hidden="true" /> 상점 가기</button>
       </div>}
     </Sheet>
