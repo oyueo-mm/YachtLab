@@ -7,8 +7,10 @@
   "status": "in_progress",
   "thread": "Redesign daily puzzle screens and reward popup",
   "branch": "claude/project-thread-5in162",
-  "prs": [],
-  "last_success_step": "PR 1(풀이 화면) 구현: tsc, vitest daily 32, Playwright daily-reward·daily desktop/mobile 통과, 전후 높이 측정",
+  "prs": [
+    393
+  ],
+  "last_success_step": "PR 1 #393 병합. PR 2(정답 팝업) 열림, PR 3(결과 화면)은 로컬 완료",
   "tests": [
     {
       "name": "tsc -b",
@@ -26,10 +28,9 @@
   ],
   "depends_on": [],
   "remaining": [
-    "PR 1 CI·독립 검증·병합",
-    "PR 2 정답 팝업·연출",
-    "PR 3 결과 화면",
-    "독립 검증 요청(총괄 경유)"
+    "PR 2 CI·독립 검증·병합",
+    "PR 3 결과 화면 올림·병합",
+    "실기기 확인(OWNER 체크리스트)"
   ],
   "decisions": [
     {
@@ -50,14 +51,14 @@
     }
   ],
   "next_steps": [
-    "PR 1 병합 대기",
-    "정답 팝업 구현"
+    "PR 2 CI·독립 검증·병합",
+    "병합 뒤 PR 3"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-01T23:55:00Z",
+  "updated_at": "2026-12-02T00:30:00Z",
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "claude-sonnet-5-5",
@@ -70,9 +71,9 @@
   },
   "delivery": {
     "priority": "P1",
-    "risk": "low",
+    "risk": "medium",
     "verification": {
-      "scope": "퍼즐 화면 전후 높이·가로 넘침, 점수판 상태 모양",
+      "scope": "정답 팝업: 서버 지급 확인 뒤에만 표시, 지급 미확인 구분, 재접속 무반복, 잔액 반영, 모션 감소",
       "status": "pending"
     },
     "merge": {
@@ -87,7 +88,7 @@
     "integration": {
       "bundled": false
     },
-    "checkpoint": "PR 1 열기 직전"
+    "checkpoint": "#393 병합 완료, PR 2 열기"
   },
   "head": null
 }

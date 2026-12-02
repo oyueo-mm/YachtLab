@@ -60,12 +60,21 @@ for (const width of [undefined, 360, 320] as const) {
     await expect(page.locator(".daily-chip")).toHaveCount(0);
 
     const card = page.locator(".daily-puzzle-card");
+    const coins = page.getByTestId("coins").first();
+    const before = Number(await coins.getAttribute("data-value"));
     const choice = card.locator(".daily-choices button").first();
     if (await choice.count()) await choice.click();
     else await card.locator(".score-option").first().click();
 
+    // a correct first answer opens the reward popup (DAILY-PUZZLE-REWARD-FX); close it to read the result
+    const popup = page.getByRole("dialog", { name: /정답이에요/ });
     const result = card.getByRole("region", { name: /결과와 해설/ });
     await expect(result).toBeVisible();
+    if (await popup.waitFor({ timeout: 1500 }).then(() => true, () => false)) {
+      await popup.getByRole("button", { name: "계속하기" }).click();
+      await expect(popup).toHaveCount(0);
+      await expect(coins).toHaveAttribute("data-value", String(before + 10));
+    } else await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(result.locator(".daily-verdict h3")).toHaveText(/정답이에요!|아쉬워요/);
     if (!(await result.locator(".daily-reco h4").innerText()).includes("정답")) await expect(result.getByLabel("내 선택과 최선 비교")).toContainText("최선 대비 손실");
     await expect(result.locator(".daily-reco")).toContainText(/추천 행동|정답/);
@@ -92,3 +101,73 @@ for (const width of [undefined, 360, 320] as const) {
     if (width) for (const b of await page.locator(".daily-next button, .daily-level-tabs button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(36);
   });
 }
+
+/** The reward popup: only after the server paid, with the real coins, the top bar follows, and a reload never replays it. */
+for (const mode of ["motion", "reduced"] as const) {
+  test(`정답 팝업: 서버 지급 확인 뒤 한 번만, 잔액 반영 (${mode === "reduced" ? "모션 감소" : "기본"})`, async ({ browser }, testInfo) => {
+    test.setTimeout(120_000);
+    const session = await fakeLogin(worker.url, idp, `reward-popup-${mode}-${testInfo.project.name}`, ORIGIN);
+    const page = await visitor(browser, session, 390);
+    if (mode === "motion") await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto(at("daily"));
+    await page.getByRole("button", { name: "퍼즐 풀기" }).click();
+    const card = page.locator(".daily-puzzle-card");
+    await card.waitFor();
+    const right = card.locator(".daily-choices button", { hasText: "8.3%" });
+    test.skip((await right.count()) === 0, "문제 은행이 바뀌어 쉬움 문제의 정답 선택지를 찾지 못함");
+    const coins = page.getByTestId("coins").first();
+    const before = Number(await coins.getAttribute("data-value"));
+    await right.click();
+    const popup = page.getByRole("dialog", { name: "정답이에요!" });
+    await expect(popup).toBeVisible();
+    await expect(popup).toContainText("+10코인");
+    await expect(popup.getByRole("button", { name: "계속하기" })).toBeFocused();
+    if (mode === "reduced") expect(await popup.evaluate((e) => getComputedStyle(e).animationName)).toBe("none");
+    // nothing is paid on screen before the server says so: the balance is still the old one while the popup is open
+    await expect(coins).toHaveAttribute("data-value", String(before));
+    await popup.getByRole("button", { name: "다음 난이도 풀기" }).waitFor();
+    await page.keyboard.press("Escape");
+    await expect(popup).toHaveCount(0);
+    await expect(coins).toHaveAttribute("data-value", String(before + 10));
+    await expect(card.getByRole("region", { name: /결과와 해설/ })).toBeVisible();
+    expect(await overflow(page)).toBeLessThanOrEqual(1);
+    // reload and revisit: the saved result shows, the popup does not come back
+    await page.reload();
+    await page.getByRole("button", { name: "퍼즐 풀기" }).click();
+    await expect(page.locator(".daily-puzzle-card").getByRole("region", { name: /결과와 해설/ })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByTestId("coins").first()).toHaveAttribute("data-value", String(before + 10));
+  });
+}
+
+/** Popup copy follows what the server reported: no grant → "not confirmed" (never coins), retry shows the grant; all-clear lists the bonus. */
+test("정답 팝업: 지급 미확인·재확인·전체 클리어 표시", async ({ browser }, testInfo) => {
+  test.setTimeout(120_000);
+  const session = await fakeLogin(worker.url, idp, `reward-popup-states-${testInfo.project.name}`, ORIGIN);
+  const page = await visitor(browser, session, 390);
+  await page.goto(at("daily"));
+  await page.getByRole("button", { name: "퍼즐 풀기" }).click();
+  const card = page.locator(".daily-puzzle-card");
+  await card.waitFor();
+  const right = card.locator(".daily-choices button", { hasText: "8.3%" });
+  test.skip((await right.count()) === 0, "문제 은행이 바뀌어 쉬움 문제의 정답 선택지를 찾지 못함");
+  // 1st response: judged correct but no grant reported; 2nd (the re-check): an all-clear grant
+  let calls = 0;
+  await page.route("**/api/daily/puzzles/answer", async (route) => {
+    const res = await route.fetch();
+    const body = await res.json();
+    calls += 1;
+    body.reward = calls === 1 ? null : { coins: 10, allClear: 30 };
+    await route.fulfill({ response: res, json: body });
+  });
+  await right.click();
+  const popup = page.getByRole("dialog", { name: "정답이에요!" });
+  await expect(popup).toContainText("코인 지급을 확인하지 못했어요");
+  await expect(popup).not.toContainText("+");
+  await popup.getByRole("button", { name: "지급 다시 확인" }).click();
+  const all = page.getByRole("dialog", { name: "오늘의 퍼즐 전체 클리어!" });
+  await expect(all).toContainText("+40코인");
+  await expect(all).toContainText("전체 클리어 보너스 30코인");
+  await all.getByRole("button", { name: "계속하기" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
