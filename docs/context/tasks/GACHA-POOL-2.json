@@ -1,7 +1,7 @@
 {
   "schema": "yachtlab-task-v1",
   "id": "GACHA-POOL-2",
-  "goal": "판매 종료(discontinued) 상품을 일반 뽑기 풀에서 제외하는 방안의 경제 검증과, 정당하면 PR 준비(250코인·등급 확률·중복 환급 유지). 확률 정책 변경이므로 활성화는 OWNER 승인 후.",
+  "goal": "판매 종료 이모티콘을 일반·시즌 뽑기 풀에서 제외(OWNER 최종 Allowlist 2026-12-02 반영, 채팅 정책 유지). 250코인·등급 확률·중복 환급 유지, 활성화는 Worker 수동 승인 뒤.",
   "cycle": "NEXT-UX",
   "track": "GACHA-POOL",
   "status": "in_progress",
@@ -9,23 +9,24 @@
   "branch": "claude/project-thread-km6lmw",
   "prs": [],
   "head": null,
-  "last_success_step": "구현·단위 시험·Playwright(승인 대기 중 확률표 호환) 통과, 경제 분석·결정 D-1060~D-1063 작성",
+  "last_success_step": "최종 목록(카탈로그 스레드 #445 브랜치) 병합, 경제 수치 전면 재계산, 시험 갱신",
   "tests": [
     {
-      "name": "vitest 전체 (gacha-pool-2 17건 포함)",
+      "name": "vitest 전체",
       "result": "pass"
     },
     {
-      "name": "Playwright ui2-shop 뽑기 6건 + economy/mobile-shop 뽑기 16건",
+      "name": "Playwright ui2-shop 뽑기",
       "result": "pass"
     },
     {
-      "name": "독립 경제 검증",
+      "name": "독립 경제 재검증",
       "result": "not_run"
     }
   ],
   "depends_on": [
-    "SOCIAL-CATALOG-3"
+    "SOCIAL-CATALOG-3",
+    "SOCIAL-CATALOG-FINAL"
   ],
   "remaining": [
     "독립 경제 검증(확률표·환급·정책 지문)",
@@ -34,8 +35,8 @@
   ],
   "decisions": [
     {
-      "what": "판매 종료 상품은 모든 뽑기 풀에서 제외(190→154종)",
-      "why": "신규 이용자가 판매 종료 상품을 계속 얻는 모순 제거, 경제 균형 불변",
+      "what": "판매 종료 이모티콘은 일반·시즌 뽑기 풀에서 제외(일반 190→174, 시즌 10→9), 채팅 정책 유지",
+      "why": "OWNER 최종 Allowlist 승인(cmsg_012b5mPN1bhJJ1JNbsYDmRxeEneUnUmgu7GaAbM9m8G1mz §5), 경제 균형 불변",
       "ref": "D-1060"
     },
     {
@@ -44,8 +45,8 @@
       "ref": "D-1061"
     },
     {
-      "what": "컬렉션·수집 현황 분모에서 미보유 판매 종료 상품 제외",
-      "why": "신규 이용자의 100% 불가 해소",
+      "what": "컬렉션 분모 보정은 카탈로그 작업(SOCIAL-CATALOG-FINAL) 구현을 따름",
+      "why": "중복 구현 방지",
       "ref": "D-1062"
     },
     {
@@ -69,7 +70,7 @@
       "reason": "수동 Worker 승인 묶음(정책 기록 draw 항목 변경, #405 위에 쌓음)"
     },
     "verification": {
-      "scope": "경제(확률표·환급·정책 지문)·UI(승인 대기 호환)",
+      "scope": "경제(확률표·환급·정책 지문)·UI(승인 대기 호환)·시즌 풀",
       "status": "pending"
     },
     "merge": {
@@ -86,16 +87,21 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-02T17:30:00Z",
+  "updated_at": "2026-12-02T23:12:23Z",
   "next_steps": [
     "PR 생성·CI·독립 경제 검증",
     "OWNER 승인 대기(수동 Worker 묶음)"
   ],
   "approvals": [
     {
-      "item": "뽑기 풀 확률 변경(판매 종료 상품 제외)",
+      "item": "뽑기 풀 방향(판매 종료 이모티콘 제외)",
+      "state": "approved",
+      "ref": "OWNER 12-02 22:57Z cmsg_012b5mPN1bhJJ1JNbsYDmRxeEneUnUmgu7GaAbM9m8G1mz"
+    },
+    {
+      "item": "Worker 수동 승인(정책 지문 draw 0c339db4c61a)",
       "state": "pending",
-      "ref": "OWNER 지시 12-02 §4: 확률 정책 변경은 승인 절차 적용"
+      "ref": "수동 Worker 묶음"
     }
   ]
 }

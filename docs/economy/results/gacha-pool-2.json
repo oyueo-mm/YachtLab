@@ -492,14 +492,14 @@
   ]
  },
  "obtainability": {
-  "note": "items = non-default, non-retired catalog entries; discontinued ones can only be owned by players who already have them",
+  "note": "items = non-default, non-retired catalog entries; discontinued ones can only be owned by players who already have them (draw pools exclude discontinued emotes only; discontinued chat lines are still drawn)",
   "items": {
-   "all": 339,
-   "newPlayerCanGet": 274
+   "all": 351,
+   "newPlayerCanGet": 286
   },
   "emotes": {
-   "all": 75,
-   "newPlayerCanGet": 33
+   "all": 87,
+   "newPlayerCanGet": 45
   },
   "dice": {
    "all": 36,
@@ -510,8 +510,8 @@
    "newPlayerCanGet": 27
   },
   "legendary": {
-   "all": 41,
-   "newPlayerCanGet": 31
+   "all": 43,
+   "newPlayerCanGet": 33
   },
   "mythic": {
    "all": 21,

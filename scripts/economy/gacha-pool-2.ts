@@ -1,5 +1,5 @@
 /**
- * GACHA-POOL-2 (OWNER directive 2026-12-02 §4): effect of taking discontinued items out of the draw pools.
+ * GACHA-POOL-2 (OWNER directive 2026-12-02 §4, final emote allowlist 22:57Z): effect of taking discontinued EMOTES out of the standard and season draw pools (chat policy unchanged).
  * Unchanged by the change: hand odds (6^5 enumeration), tier odds, 250 coins a draw, the duplicate refunds 25/50/100/250/500.
  * Changed: the number of items in a tier, hence the chance of each remaining item.
  *
@@ -108,7 +108,7 @@ import { ITEMS } from "../../src/economy/live/catalog";
   const obtainable = live.filter((i) => !i.discontinued);
   const by = (f: (i: ItemDef) => boolean) => ({ all: live.filter(f).length, newPlayerCanGet: obtainable.filter(f).length });
   out.obtainability = {
-    note: "items = non-default, non-retired catalog entries; discontinued ones can only be owned by players who already have them",
+    note: "items = non-default, non-retired catalog entries; discontinued ones can only be owned by players who already have them (draw pools exclude discontinued emotes only; discontinued chat lines are still drawn)",
     items: by(() => true), emotes: by((i) => i.category === "emote"), dice: by((i) => i.category === "dice"), boards: by((i) => i.category === "board"),
     legendary: by((i) => i.tier === "legendary"), mythic: by((i) => i.tier === "mythic"),
     achievementTargets: { "c.items.100": 100, "c.emote.20": 20, "c.dice.10": 10, "c.board.5": 5, "c.legend.5": 5, "c.mythic.3": 3 },
