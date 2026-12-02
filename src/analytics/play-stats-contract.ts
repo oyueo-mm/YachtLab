@@ -57,6 +57,26 @@ export const STAT_BROWSERS = ["chrome", "safari", "firefox", "edge", "samsung", 
 /** Web Vitals measured on the device and reduced to Google's good / needs-improvement / poor bands. */
 export const STAT_VITALS = ["lcp", "cls", "ttfb"] as const;
 export const STAT_RATINGS = ["good", "ni", "poor"] as const;
+/**
+ * ANALYTICS-3 §11 (D-904): feature-thread vocabularies. The engine's 12 categories + the upper bonus (the single source
+ * of names is src/engine.ts; a test pins the two lists together).
+ */
+export const STAT_CATEGORIES = ["aces", "deuces", "threes", "fours", "fives", "sixes", "choice", "four", "full", "small", "large", "yacht", "upperBonus"] as const;
+/** Where a help card / tutorial is used. */
+export const STAT_HELP_WHERE = ["tutorial", "category-learn", "game", "daily", "puzzle", "review"] as const;
+export const STAT_TUTORIAL_EVENTS = ["start", "finish", "skip", "exit", "resume"] as const;
+/** Tutorial step number (0–19) or "-" when the event has no step. */
+export const STAT_TUTORIAL_STEPS = [...Array.from({ length: 20 }, (_, i) => String(i)), "-"] as const;
+export const STAT_ENTRY = ["menu", "invite", "first-run", "settings"] as const;
+export const STAT_FIRST_GAME = ["start", "finish"] as const;
+export const STAT_PAIR_COUNTS = ["1", "2", "3", "4-5", "6-9", "10+"] as const;
+export const STAT_LIMITS_HIT = ["pair", "friend-total", "guest"] as const;
+export const STAT_REVIEW_WHERE = ["result", "history", "daily"] as const;
+export const STAT_REVIEW_OUTCOME = ["ok", "quota", "fail"] as const;
+export const STAT_SHARE_KINDS = ["result", "review"] as const;
+export const STAT_SHARE_ACTIONS = ["native", "copy", "png", "link"] as const;
+export const STAT_SHARE_OUTCOMES = ["ok", "fail", "cancel", "unsupported"] as const;
+export const STAT_PASS_ACTIONS = ["shown", "click", "dismiss"] as const;
 /** Two-letter country (from the server's edge, never from the client) or "--". */
 const COUNTRY = /^(?:[A-Z]{2}|--)$/;
 /**
@@ -101,6 +121,26 @@ export const STAT_METRICS = {
   session: [STAT_WHO, STAT_SESSION_DURS, STAT_SESSION_PAGES],
   "session.entry": [STAT_ROUTES],
   "session.exit": [STAT_ROUTES],
+  /** Tutorial funnel: event × step; entry route once per start; step time is foreground time of one step. */
+  tutorial: [STAT_TUTORIAL_EVENTS, STAT_TUTORIAL_STEPS],
+  "tutorial.entry": [STAT_ENTRY],
+  "tutorial.time": [STAT_TUTORIAL_STEPS, STAT_SCREEN_TIMES],
+  /** First game after finishing the tutorial: started / finished (mode counted by game.*). */
+  "tutorial.firstgame": [STAT_FIRST_GAME],
+  /** Category help opened (hover / tap / key) and a wrong category chosen in a learning step. */
+  "help.open": [STAT_CATEGORIES, STAT_HELP_WHERE],
+  "learn.wrong": [STAT_CATEGORIES, STAT_HELP_WHERE],
+  /** Games played in a row-of-the-day against the same opponent (bucket) — reported by the client for friend games. */
+  "pair.games": [STAT_PAIR_COUNTS],
+  /** A reward limit was reached (the server's ledger is the truth; this is the client's view of the notice). */
+  "pair.limit": [STAT_LIMITS_HIT],
+  /** Detailed review opened (outcome: ok / free quota used up / analysis failed). */
+  "review.detail": [STAT_REVIEW_WHERE, STAT_REVIEW_OUTCOME],
+  /** Share attempts and image generation. */
+  share: [STAT_SHARE_KINDS, STAT_SHARE_ACTIONS, STAT_SHARE_OUTCOMES],
+  "share.render": [STAT_SHARE_KINDS, ["ok", "fail"]],
+  /** Analysis-pass notice: shown only after a quota-exhausted request, then clicked or dismissed. */
+  "pass.prompt": [STAT_PASS_ACTIONS],
   /** One per visit: installed app or browser tab, orientation, coarse OS and browser family (never the UA string). */
   env: [STAT_DISPLAY, STAT_ORIENT, STAT_OS, STAT_BROWSERS],
   /** One per Web Vital per visit, only the band. */
@@ -172,6 +212,9 @@ export function sessionDurBucket(ms: number): (typeof STAT_SESSION_DURS)[number]
 }
 export function sessionPagesBucket(n: number): (typeof STAT_SESSION_PAGES)[number] {
   return n <= 1 ? "1" : n <= 3 ? "2-3" : n <= 7 ? "4-7" : "8+";
+}
+export function pairBucket(n: number): (typeof STAT_PAIR_COUNTS)[number] {
+  return n <= 1 ? "1" : n === 2 ? "2" : n === 3 ? "3" : n <= 5 ? "4-5" : n <= 9 ? "6-9" : "10+";
 }
 export function routeBucket(route: string): StatRoute | null {
   return (STAT_ROUTES as readonly string[]).includes(route) ? (route as StatRoute) : null;

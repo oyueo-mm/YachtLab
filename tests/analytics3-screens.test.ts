@@ -3,6 +3,8 @@ import {
   STAT_ROUTES, browserBucket, osBucket, sanitizeBatch, screenTimeBucket, sessionDurBucket, sessionPagesBucket, validKey, vitalRating, kstDay,
 } from "../src/analytics/play-stats-contract";
 import { routes } from "../src/routes";
+import { categories } from "../src/engine";
+import { STAT_CATEGORIES, pairBucket } from "../src/analytics/play-stats-contract";
 
 /**
  * ANALYTICS-3 (D-900~D-919): screens, sessions, environment and vitals are counters in the ANALYTICS-2 pipeline.
@@ -105,5 +107,40 @@ describe("screen and session counters", () => {
     p = pending();
     expect(p["session|guest|30s-2m|2-3"]).toBe(1); // the second session (1 screen) is a different key, the first is not re-counted
     expect(Object.entries(p).filter(([k]) => k.startsWith("session|")).reduce((a, [, n]) => a + n, 0)).toBe(2);
+  });
+});
+
+describe("§11 feature counters (D-904)", () => {
+  beforeEach(() => {
+    store.clear();
+    vi.resetModules();
+  });
+  it("pins the category vocabulary to the engine", () => {
+    expect([...STAT_CATEGORIES].filter((c) => c !== "upperBonus")).toEqual([...categories]);
+    expect(pairBucket(3)).toBe("3");
+    expect(pairBucket(12)).toBe("10+");
+  });
+  it("accepts only closed values and records nothing while off", async () => {
+    const m = await import("../src/analytics/play-stats");
+    m.setOptOutSource(() => false);
+    m.setServerEnabled(false);
+    m.trackShare("review", "png", "ok", t0);
+    expect(store.get("yachtlab.playstats.v1")).toBeUndefined();
+    m.setServerEnabled(true);
+    m.trackTutorial("start", null, t0);
+    m.trackTutorial("exit", 4, t0);
+    m.trackTutorialStepTime(4, 45_000, t0);
+    m.trackHelp("full", "tutorial", t0);
+    m.trackLearnWrong("yacht", "category-learn", t0);
+    m.trackReviewDetail("result", "quota", t0);
+    m.trackShare("review", "native", "cancel", t0);
+    m.trackShareRender("result", false, t0);
+    m.trackPassPrompt("shown", t0);
+    m.trackPairLimit("pair", t0);
+    m.trackPairGames(4, t0);
+    const p = pending();
+    expect(p).toMatchObject({ "tutorial|start|-": 1, "tutorial|exit|4": 1, "tutorial.time|4|30-60s": 1, "help.open|full|tutorial": 1, "learn.wrong|yacht|category-learn": 1, "review.detail|result|quota": 1, "share|review|native|cancel": 1, "share.render|result|fail": 1, "pass.prompt|shown": 1, "pair.limit|pair": 1, "pair.games|4-5": 1 });
+    expect(validKey("share|review|instagram|ok")).toBe(false);
+    expect(validKey("help.open|full|game?x=1")).toBe(false);
   });
 });

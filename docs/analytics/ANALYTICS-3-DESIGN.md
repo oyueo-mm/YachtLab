@@ -75,6 +75,26 @@ A/B·업데이트 전후 비교용. 새 지표 `build|<빌드 해시 8자>`를 �
 - 구조(안): 회원 계정 DO 안(계정별 SQLite)에 상세 로그를 두면 탈퇴 시 계정 삭제와 함께 파기되고 90일 보존·재식별 위험도 계정 경계로 한정된다. 게스트는 연결하지 않는다(기기 지문·게스트↔실명 연결 금지). 회원 상세 화면은 관리자 조회·내보내기 권한 + 감사 기록(`stats.read` 패턴) 필요.
 - 소수 집단 재식별 방지: 모든 집계 화면에서 분모 <N(제안 5)이면 값을 숨김.
 
+## 6-1. 기능 스레드용 카운터 키 (OWNER 12-02 §11, D-904)
+
+호출 함수는 `src/analytics/play-stats.ts`(`track*`). 모두 닫힌 어휘, 꺼져 있으면 무동작, 이름·ID·방 코드·상대 신원 없음. 서버가 따로 세는 항목은 서버 기록(ANALYTICS-1·원장)이 기준이고 클라이언트 키는 보조다.
+
+| OWNER 지표 | 키 / 함수 | 붙이는 쪽 |
+|---|---|---|
+| 튜토리얼 시작·완료·이탈·건너뜀·재개 | `tutorial|start/finish/skip/exit/resume|단계` · `trackTutorial` | ONBOARDING-3 |
+| 시작 경로(메뉴·초대·첫 실행·설정) | `tutorial.entry|…` · `trackTutorialEntry` | ONBOARDING-3 |
+| 단계별 소요 시간(전경 시간 구간) | `tutorial.time|단계|구간` · `trackTutorialStepTime` | ONBOARDING-3 |
+| 튜토리얼 후 첫 경기 시작·완료 | `tutorial.firstgame|start/finish` · `trackFirstGame`(튜토리얼 완료 표시를 기기에 두고 첫 경기 한 번만) | ONBOARDING-3 |
+| 족보 도움말 이용 | `help.open|족보|위치` · `trackHelp` | CATEGORY-HELP-2 |
+| 학습 중 잘못된 선택 | `learn.wrong|족보|위치` · `trackLearnWrong` | CATEGORY-LEARN-1 |
+| 동일 상대 경기 횟수 | `pair.games|1·2·3·4-5·6-9·10+` · `trackPairGames`(상대 신원 없이 그날 횟수 구간만) | ECON-PAIR-2 |
+| 보상 한도 도달 | `pair.limit|pair/friend-total/guest` · `trackPairLimit`. 정확한 수치는 서버 원장 | ECON-PAIR-2 |
+| 상세 리뷰 열람률·무료 소진 | `review.detail|result/history/daily|ok/quota/fail` · `trackReviewDetail`. 열람률 = ok ÷ `game.finish`, 소진율 = quota ÷ 요청 | REVIEW-SUMMARY-1·PASS-INSIGHT-1 |
+| 결과·리뷰 공유율, 성공·실패 | `share|result/review|native/copy/png/link|ok/fail/cancel/unsupported` · `trackShare`, 이미지 생성 `share.render` · `trackShareRender` | SHARE-FIX-1·REVIEW-SHARE-1 |
+| 분석 패스 안내 클릭 | `pass.prompt|shown/click/dismiss` · `trackPassPrompt`(소진 뒤 직접 요청한 경우에만 노출). 구독 전환은 결제 서버 기록이 기준 | PASS-INSIGHT-1 |
+
+규칙: 새 값이 필요하면 `play-stats-contract.ts` 목록에 *추가*한다(이름 변경 금지, D-902). 족보 목록은 엔진 `categories`와 시험으로 묶여 있다. 개인별 추적은 하지 않는다(§6, `BEHAVIOR_LOG`).
+
 ## 7. 남은 일 (D~H)
 
 | 단계 | 내용 | 차단·의존 |
