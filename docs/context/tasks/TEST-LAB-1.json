@@ -7,7 +7,7 @@
   "status": "review",
   "thread": "Build online multiplayer test lab",
   "branch": "claude/project-thread-cmdh8b",
-  "prs": [],
+  "prs": [403],
   "head": null,
   "last_success_step": "Lab Worker·좌석 격리·콘솔·자동 참가자·진단 구현, 로컬 Playwright 7건·vitest 8건·전체 vitest 통과(i18n 기준선 조정 후 재확인 필요)",
   "tests": [
