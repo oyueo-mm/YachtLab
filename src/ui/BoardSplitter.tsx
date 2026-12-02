@@ -19,6 +19,7 @@ import {
   type SplitMode,
 } from "./board-split";
 import "./board-split.css";
+import { t } from "../i18n";
 
 /**
  * BOARD-SPACE-3: the grey handle between the score sheet and the dice board. Render it as the last child of `.game-grid`.
@@ -133,11 +134,11 @@ export function BoardSplitter() {
         const row = currentRow();
         const max = Math.min(ROW_MAX, row + slack() / SHEET_ROWS);
         const mid = (s.bottom + b.top) / 2;
-        next = { mode, x: b.left - gr.left, y: mid - gr.top - 13, w: b.width, h: 26, pillX: b.width / 2, pillY: 13, pct: percentOf(row, ROW_MIN, max), text: `점수판 ${percentOf(row, ROW_MIN, max)}%` };
+        next = { mode, x: b.left - gr.left, y: mid - gr.top - 13, w: b.width, h: 26, pillX: b.width / 2, pillY: 13, pct: percentOf(row, ROW_MIN, max), text: t("split.sheet", { pct: percentOf(row, ROW_MIN, max) }) };
       } else if (mode === "stack") {
-        const t = tray();
-        const pct = percentOf(t, TRAY_MIN, trayMax());
-        next = { mode, x: b.left - gr.left, y: (b.bottom + s.top) / 2 - gr.top - 13, w: b.width, h: 26, pillX: b.width / 2, pillY: 13, pct, text: `주사위 판 ${pct}%` };
+        const trayH = tray();
+        const pct = percentOf(trayH, TRAY_MIN, trayMax());
+        next = { mode, x: b.left - gr.left, y: (b.bottom + s.top) / 2 - gr.top - 13, w: b.width, h: 26, pillX: b.width / 2, pillY: 13, pct, text: t("split.board", { pct }) };
       } else {
         const { min, max } = sideBounds();
         const mid = (b.right + s.left) / 2;
@@ -145,7 +146,7 @@ export function BoardSplitter() {
         const bottom = Math.min(b.bottom, s.bottom, innerHeight);
         next = {
           mode, x: mid - gr.left - 13, y: top - gr.top, w: 26, h: Math.max(60, bottom - top),
-          pillX: 13, pillY: Math.max(30, (bottom - top) / 2), pct: percentOf(s.width, min, max), text: `점수판 ${percentOf(s.width, min, max)}%`,
+          pillX: 13, pillY: Math.max(30, (bottom - top) / 2), pct: percentOf(s.width, min, max), text: t("split.sheet", { pct: percentOf(s.width, min, max) }),
         };
       }
       setGeo((old) => (old && old.mode === next.mode && Math.abs(old.x - next.x) < 0.5 && Math.abs(old.y - next.y) < 0.5 && Math.abs(old.w - next.w) < 0.5 && Math.abs(old.h - next.h) < 0.5 && old.pct === next.pct ? old : next));
@@ -328,12 +329,12 @@ export function BoardSplitter() {
       role="separator"
       tabIndex={g ? 0 : -1}
       aria-orientation={g?.mode === "side" ? "vertical" : "horizontal"}
-      aria-label="점수판과 주사위 판 크기 조절"
+      aria-label={t("split.label")}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={g?.pct ?? 0}
       aria-valuetext={g?.text}
-      title="끌어서 크기 조절 · 두 번 누르면 기본 크기"
+      title={t("split.title")}
       style={g ? { left: g.x, top: g.y, width: g.w, height: g.h } : undefined}
       onPointerDown={(e) => api.current?.down(e)}
       onPointerMove={(e) => api.current?.move(e)}

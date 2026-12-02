@@ -138,9 +138,9 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
             <Segmented label="세로 화면 배치" value={settings.portraitLayout} onChange={(v) => updateSettings({ portraitLayout: v })}
               options={[{ value: "sheet", label: "점수판 함께" }, { value: "dice", label: "주사위 크게" }]} />
           </Row>
-          <Row title="점수판·주사위 판 크기" note="경기 화면의 회색 손잡이를 끌어 조절해요. 손잡이를 두 번 누르거나 여기서 기본 크기로 되돌려요">
+          <Row title={t("split.reset.title")} note={t("split.reset.note")}>
             <button type="button" className="secondary" onClick={() => { resetAllSplits(); setSplitReset(true); }}>
-              {splitReset ? "기본 크기로 되돌렸어요" : "기본 크기로"}
+              {splitReset ? t("split.reset.done") : t("split.reset.button")}
             </button>
           </Row>
           <Row title="상대 아이템 효과" note="상대가 장착한 애니메이션·효과음">
