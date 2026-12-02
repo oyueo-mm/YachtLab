@@ -4,27 +4,26 @@
   "goal": "온라인 1:1 폰 화면의 주사위 굴리기 영역(트레이)이 보드에 비해 작고 하단 빈 공간·가로 낭비가 있는 문제의 높이 배분 재설계(OWNER 실기기 보고)",
   "cycle": "NEXT-SOCIAL",
   "track": "OWNER-QUALITY-1",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Fix mobile online match regressions",
   "branch": "claude/mobile-regress-2",
-  "prs": [],
+  "prs": [
+    406,
+    412
+  ],
   "head": null,
-  "last_success_step": "후속(D-852) 구현·시험 통과, #406 병합 대기 후 푸시",
+  "last_success_step": "#406·#412 병합, 배포 CSS(yachtdicelab.app) 새 규칙 확인. 실기기 미확인",
   "tests": [
     {
-      "name": "online-tray-phone.spec: 320×568·375×667·360×740·390×844·430×932 (트레이 몫·빈 공간·턴 전환 무이동·회전 canvas)",
+      "name": "online-tray-phone.spec: 5개 크기(트레이 몫·굴리는 면·빈 공간·턴 전환/굴림 무이동·추천 점수 겹침·≥44px·회전 canvas) + 꾸미기 조합 6종",
       "result": "pass"
     },
     {
-      "name": "꾸미기 조합 6종(화산+용암·황금 테이블+실버·폭풍+번개 × 375×667·360×740)",
+      "name": "관련 데스크톱·모바일 시험 묶음, CI ci-result(#406·#412)",
       "result": "pass"
     },
     {
-      "name": "online-stability·multi-online·online·next2-social·quick-bar·dice-bounds·quick-match·chat·mobile-zero-picks·mobile-play(데스크톱)",
-      "result": "pass"
-    },
-    {
-      "name": "portrait-sheet·mobile-play·landscape*·quick-bar·dice-bounds(모바일 프로젝트)",
+      "name": "배포 후 정적 확인: yachtdicelab.app CSS에 새 규칙(minmax(104px,38%), --pt-board-fixed 146/148)",
       "result": "pass"
     },
     {
@@ -35,12 +34,7 @@
   "depends_on": [
     "MOBILE-REGRESSION-1"
   ],
-  "remaining": [
-    "독립 검증(medium)",
-    "병합·Pages 배포",
-    "배포 CSS 실서비스 확인",
-    "실기기(iOS Safari·Android Chrome) OWNER 점검표"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "턴 시계를 굴리기 버튼 오른쪽 끝에 겹쳐 22px를 트레이에 준다, --pt-board-fixed를 실제 합계로 바로잡는다, ≤600px 높이는 트레이 72px",
@@ -65,7 +59,8 @@
   ],
   "approvals": [],
   "next_steps": [
-    "PR → CI(ci-result) → 독립 검증(medium) → 병합 → Pages 배포 → 실서비스 확인"
+    "실기기(iOS Safari·Android Chrome) 세로·가로·회전·꾸미기 조합은 OWNER 점검표",
+    "VISUAL-QA known-issues(turn-shift·touch-size) 항목은 해당 PR이 main에 들어오면 지움"
   ],
   "metrics": {
     "owner_questions": 0,
@@ -78,5 +73,5 @@
     "rationale": "CSS 높이 배분 조정과 시험 강화. 총괄 권장 Opus High는 이 세션에서 변경할 수 없음",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-02T02:59:52Z"
+  "updated_at": "2026-12-02T03:54:39Z"
 }
