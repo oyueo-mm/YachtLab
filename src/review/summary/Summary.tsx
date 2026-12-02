@@ -3,6 +3,7 @@ import { grades } from "../quality";
 import type { ReviewMatch } from "../model";
 import type { ReviewAnalysisStatus, ReviewReport, ReviewTotals } from "../report";
 import { TermHelp } from "../edu/TermHelp";
+import { ReviewShareButton, shareFactsOf } from "../share/ReviewShare";
 import { goodGrades, gradeCounts, gradeOrder, metricHelp, mistakeGrades, signed, type Grade, type SeatInfo } from "../view-model";
 import { verdict } from "./verdict";
 import "./summary.css";
@@ -34,6 +35,7 @@ export function Summary({ match, seats, report, status }: { match: ReviewMatch; 
     <p className="review-outcome">{outcome}</p>
     {ordered.map((info) => <PlayerSummary key={info.seat} info={info} match={match} totals={report?.players[info.seat]?.totals}
       counts={report ? gradeCounts(report, info.seat) : undefined} pending={pending} result={result(info.seat)} primary={info.seat === primary} scale={scale} />)}
+    {(match.solo || match.me !== undefined) && <div className="review-share-row"><ReviewShareButton facts={shareFactsOf(report?.players[primary]?.totals, !!match.solo)} /></div>}
     <p className="review-help">판단 정확도: {metricHelp.accuracy} 주사위 운: {metricHelp.luck(!!match.solo)}</p>
   </section>;
 }

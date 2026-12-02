@@ -100,16 +100,18 @@ test("사람 vs AI: 결과 창, 기본음 1회, 리뷰 진입, 재대결·새로
   await expect(dialog.getByRole("heading", { level: 2 })).toHaveText(/^(승리|패배|무승부)$/);
   await expect(dialog.getByRole("list", { name: "최종 순위" }).getByRole("listitem")).toHaveCount(2);
   await expect(dialog.locator("li.you")).toBeVisible();
-  for (const name of ["한 번 더 플레이", "게임 리뷰", "나가기"]) await expect(dialog.getByRole("button", { name })).toBeVisible();
-  await expect(dialog.getByRole("button", { name: /공유/ })).toBeVisible();
+  for (const name of ["한 번 더 플레이", "상세 리뷰 보기", "리뷰 공유", "결과 공유", "나가기"]) await expect(dialog.getByRole("button", { name })).toBeVisible();
+  // REVIEW-SUMMARY-1: 모든 카드에 판단 정확도·주사위 운이 있고 카드 크기가 같다(분석이 끝날 때까지 "분석 중").
+  await expect(dialog.locator(".a3-standings li .a3-review-metric")).toHaveCount(4);
+  await expect(dialog.getByText(/무료 리뷰|남은 횟수|패스/)).toHaveCount(0);
   // 승패 기본음은 경기 종료 때 한 번만(결과 창이 같은 소리를 다시 내지 않음). 다시 열어도 소리 없음.
   const outcomeSounds = () => page.evaluate(() => (window as unknown as { __yachtlabSound: { log: { name: string }[] } }).__yachtlabSound.log.filter((e) => ["win", "lose", "draw", "winShared"].includes(e.name)).length);
   expect(await outcomeSounds()).toBe(1);
   await dialog.getByRole("button", { name: "결과 닫기" }).click();
   await page.getByRole("button", { name: "경기 결과", exact: true }).click();
   expect(await outcomeSounds()).toBe(1);
-  // 게임 리뷰 진입 (자동 분석 없이 버튼으로만)
-  await dialog.getByRole("button", { name: "게임 리뷰" }).click();
+  // 상세 리뷰 진입
+  await dialog.getByRole("button", { name: "상세 리뷰 보기" }).click();
   await expect(page.locator("dialog.review-page")).toBeVisible({ timeout: 20_000 });
   await page.keyboard.press("Escape");
   // 재대결: 결과 창·하이라이트가 남지 않음
@@ -146,5 +148,5 @@ test("장착한 승리 효과가 기본 축하 조각보다 우선한다 (1인 �
   await expect(page.locator(".a3-result-dialog")).toHaveAttribute("data-effect", "item");
   await expect(dialog.locator(".a3-burst")).toHaveCount(0);
   await expect(dialog.getByRole("button", { name: "바로 다시 도전" })).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "게임 리뷰" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "상세 리뷰 보기" })).toBeVisible();
 });

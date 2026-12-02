@@ -146,8 +146,8 @@ test("결과 공유 창은 화면 가운데(PC)·하단 시트(휴대폰)로 열
   }
   const result = page.locator(".a3-result");
   await expect(result).toBeVisible({ timeout: 15000 });
-  const actions = await result.locator(".a3-actions > button, .a3-actions > *  button").allTextContents();
-  expect(actions[0]).toContain("한 번 더 플레이");
+  const actions = await result.locator(".a3-actions button").allTextContents();
+  expect(actions.some((text) => text.includes("한 번 더 플레이"))).toBe(true);
   await result.getByRole("button", { name: "결과 공유" }).click();
   const share = page.getByRole("dialog", { name: "결과 공유" });
   await expect(share).toBeVisible();

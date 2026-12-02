@@ -240,12 +240,12 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
             </div>
 {state.done && offline && <p className="offline-reward" role="status">{outcomeText(offline)}</p>}
             {state.done && result && resultInput && (
-              <MatchResultPanel key={result.record.recordId} waiting={!!celebration} input={resultInput}
+              <MatchResultPanel key={result.record.recordId} waiting={!!celebration} input={resultInput} review={() => fromSoloReplay(record.current!)}
                 {...(newBest || firstRecord ? winEffect(look, result.record.recordId) : null)}
                 actions={{
                   onRematch: restart,
                   rematchLabel: "바로 다시 도전",
-                  reviewSlot: <ReviewLauncher source={() => fromSoloReplay(record.current!)} />,
+                  reviewSlot: <ReviewLauncher source={() => fromSoloReplay(record.current!)} label="상세 리뷰 보기" />,
                   extra: onRecords && <button className="secondary" onClick={onRecords}>내 기록</button>,
                   onHome: onLeave,
                   homeLabel: "나가기",
