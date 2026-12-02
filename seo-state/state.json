@@ -50,7 +50,7 @@
         "count": 10
       },
       "lastFailure": {
-        "at": "2026-12-02T00:27:27.063Z",
+        "at": "2026-12-02T00:39:55.574Z",
         "status": 422
       }
     },
@@ -105,5 +105,5 @@
     }
   },
   "sitemap": "https://yachtdicelab.app/sitemap.xml",
-  "updatedAt": "2026-12-02T00:27:27.063Z"
+  "updatedAt": "2026-12-02T00:39:55.574Z"
 }
