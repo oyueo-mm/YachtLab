@@ -14,7 +14,7 @@ describe("UI-2 shop curation (editorial only, existing catalog)", () => {
       const item = itemById(id);
       expect(item, id).not.toBeNull();
       expect(item!.retired).toBeFalsy();
-      expect(item!.discontinued).toBeFalsy(); // D-820: the shop never promotes an off-sale item
+      expect(item!.discontinued).toBeFalsy(); // D-880: the shop never promotes an off-sale item
       expect(item!.season).toBeUndefined();
     }
     const slides = promoSlides();
@@ -36,7 +36,7 @@ describe("UI-2 shop curation (editorial only, existing catalog)", () => {
     const lava = filterItems(forSale, { ...EMPTY_QUERY, collection: "lava" }, ctx).map((i) => i.id).sort();
     expect(lava).toEqual(["board.volcano", "dice.lava", "emote.fire"].sort());
     expect(filterItems(forSale, { ...EMPTY_QUERY, text: "번개" }, ctx).map((i) => i.id)).toEqual(expect.arrayContaining(["dice.thunder", "board.storm"]));
-    expect(filterItems(forSale, { ...EMPTY_QUERY, text: "번개" }, ctx).map((i) => i.id)).not.toContain("emote.bolt"); // D-820: off sale
+    expect(filterItems(forSale, { ...EMPTY_QUERY, text: "번개" }, ctx).map((i) => i.id)).not.toContain("emote.bolt"); // D-880: off sale
     expect(matchesText(itemById("board.storm")!, "번 개")).toBe(true); // collection name, spaces ignored
     const owned = { ...ctx, owned: new Map([["dice.mint", 1]]) };
     expect(filterItems(forSale, { ...EMPTY_QUERY, own: "owned" }, owned).map((i) => i.id)).toEqual(["dice.mint"]);
@@ -59,7 +59,7 @@ describe("UI-2 shop curation (editorial only, existing catalog)", () => {
     const rec = sortItems(forSale, "recommended").map((i) => i.id);
     expect(rec.slice(0, EDITOR_PICKS.length)).toEqual(EDITOR_PICKS.filter((id) => forSale.some((i) => i.id === id)));
     const fresh = sortItems(forSale, "new");
-    expect(fresh[0].rev).toBe(5); // CHAT-CATALOG-2: the newest revision is the 92 new chat lines and emotes (67 still on sale after D-824)
+    expect(fresh[0].rev).toBe(5); // CHAT-CATALOG-2: the newest revision is the 92 new chat lines and emotes (67 still on sale after D-884)
     const asc = sortItems(forSale, "price-asc").map(sortPrice);
     expect(asc).toEqual([...asc].sort((a, b) => a - b));
     const desc = sortItems(forSale.filter((i) => sortPrice(i) !== Infinity), "price-desc").map(sortPrice);
@@ -70,7 +70,7 @@ describe("UI-2 shop curation (editorial only, existing catalog)", () => {
     const rail = newRail(forSale);
     expect(rail).toHaveLength(24); // the rail is a showcase of the 67 on-sale ones, rarest first, mostly emotes
     expect(rail.every((i) => i.rev === 5)).toBe(true);
-    expect(rail.filter((i) => i.category === "emote")).toHaveLength(13); // every die emote still on sale (D-824) is in the showcase
+    expect(rail.filter((i) => i.category === "emote")).toHaveLength(13); // every die emote still on sale (D-884) is in the showcase
     expect(rail[0].tier).toBe("mythic");
     expect(forSale.filter((i) => i.rev === 2)).toHaveLength(11); // the 2026-11-27 nature collection is still revision 2
   });

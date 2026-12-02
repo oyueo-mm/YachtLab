@@ -69,7 +69,7 @@ export type ItemDef = {
   /** Special tier sub-kind (structure only; names and final items are not decided). */
   specialKind?: "achievement" | "symbolic-purchase";
   retired?: boolean;
-  /** Off sale (D-820): hidden from the shop and not buyable. Owners keep it (equip, send, upgrade); draw pools are unchanged. */
+  /** Off sale (D-880): hidden from the shop and not buyable. Owners keep it (equip, send, upgrade); draw pools are unchanged. */
   discontinued?: true;
   season?: SeasonId;
   /** Catalog revision that introduced the item (absent = 1, the launch catalog). */
@@ -215,7 +215,7 @@ export function lookAt(item: ItemDef | null | undefined, level = 1): ItemLook {
 const byId = new Map(ITEMS.map((i) => [i.id, i]));
 export const itemById = (id: unknown): ItemDef | null => (typeof id === "string" ? byId.get(id) ?? null : null);
 export const isDefaultItem = (i: ItemDef) => i.acquisition === "default";
-/** Still sold in the shop (D-820). Retired and discontinued items are not; owners are unaffected by either flag here. */
+/** Still sold in the shop (D-880). Retired and discontinued items are not; owners are unaffected by either flag here. */
 export const isOnSale = (i: ItemDef) => !i.retired && !i.discontinued;
 export const DEFAULT_ITEM_IDS = ITEMS.filter((i) => isDefaultItem(i) && !i.retired).map((i) => i.id);
 

@@ -8,9 +8,9 @@ import { DISCONTINUED_CHAT_IDS, DISCONTINUED_DIE_EMOTE_IDS, DISCONTINUED_EMOTE_I
 import { EconomyStore, type EconSql } from "../worker/src/economy";
 
 /**
- * SOCIAL-CATALOG-3 (D-820..D-824): the OWNER's keep / retire lists for the existing chat lines and emotes (2026-12-02).
+ * SOCIAL-CATALOG-3 (D-880..D-884): the OWNER's keep / retire lists for the existing chat lines and emotes (2026-12-02).
  * "Off sale" (`discontinued`) is NOT "unusable" (`retired`): owners keep use, level, equip and sending; only the shop and
- * new direct purchases are closed. Draw pools are unchanged (D-822, an OWNER decision).
+ * new direct purchases are closed. Draw pools are unchanged (D-882, an OWNER decision).
  */
 const KEEP_EMOTES = [
   "smile", "party", "clap", "thumbs_up", "laugh", "wow", "cry", "handshake", "fire", "cool", "think", "sweat", "please", "clover",
@@ -21,7 +21,7 @@ const KEEP_CHATS = [
   "hello", "fighting", "great", "thanks", "gg", "good_luck", "nice", "so_close", "congrats", "wait", "rematch", "almost", "nervous",
   "lucky", "good_pick", "yacht_chance", "bonus_get", "go_straight", "it_worked", "christmas_greetings",
 ].map((k) => "chat." + k);
-const OFF = [...DISCONTINUED_EMOTE_IDS, ...DISCONTINUED_CHAT_IDS]; // legacy lists (D-821); the die emotes are checked on their own
+const OFF = [...DISCONTINUED_EMOTE_IDS, ...DISCONTINUED_CHAT_IDS]; // legacy lists (D-881); the die emotes are checked on their own
 const legacy = SOCIAL_ITEMS.filter((s) => !s.rev); // everything before CHAT-CATALOG-2 (rev 5)
 
 function sql(): EconSql & { db: DatabaseSync } {
@@ -67,7 +67,7 @@ describe("the lists", () => {
     for (const s of SOCIAL_ITEMS.filter((x) => x.acquisition === "default")) expect(s.discontinued).toBeFalsy();
     for (const id of OFF) expect(itemById(id), id).not.toBeNull();
   });
-  it("the die character (D-824): 25 of the 39 rev-5 emotes go off sale, the 14 the OWNER kept stay on sale", () => {
+  it("the die character (D-884): 25 of the 39 rev-5 emotes go off sale, the 14 the OWNER kept stay on sale", () => {
     const KEEP_DIE = ["pensive", "hope_hands", "banzai", "sigh_puff", "teary", "tongue_out", "jaw_drop", "cold_sweat", "head_pop", "magma_die", "ghost_die", "yacht_row", "reversal_bolt", "champion_crown"].map((k) => "emote." + k);
     expect(DISCONTINUED_DIE_EMOTE_IDS).toHaveLength(25);
     const dieEmotes = SOCIAL_ITEMS.filter((s) => s.rev && s.kind === "emote").map((s) => s.id).sort();
@@ -159,7 +159,7 @@ describe("the shop and the Worker", () => {
   });
 });
 
-describe("draw pools are unchanged by this task (D-822)", () => {
+describe("draw pools are unchanged by this task (D-882)", () => {
   it("every off-sale item that was drawable still is, in the same tier", () => {
     const pooled = OFF.map((id) => itemById(id)!).filter((i) => (i.acquisition === "either" || i.acquisition === "coins") && !i.drawExcluded && !i.season);
     expect(pooled.length).toBeGreaterThan(0);

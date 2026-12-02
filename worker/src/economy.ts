@@ -471,7 +471,7 @@ export class EconomyStore {
       if (seen === "reused") return REUSED;
       if (seen === "duplicate") return { ok: true, duplicate: true, snapshot: this.snapshot(userId, now) } as const;
       const item = itemById(itemId);
-      // D-820: an off-sale item (`discontinued`) refuses only a NEW purchase; owners keep use, level and upgrades.
+      // D-880: an off-sale item (`discontinued`) refuses only a NEW purchase; owners keep use, level and upgrades.
       if (!item || item.retired || item.discontinued || (item.season && !seasonActive(item.season, now))) return { ok: false, code: "ITEM", message: "판매하지 않는 아이템이에요." } as Fail;
       if (item.acquisition === "achievement") return { ok: false, code: "NOT_FOR_SALE", message: "업적으로만 얻을 수 있는 아이템이에요." } as Fail;
       if (isDefaultItem(item)) return { ok: false, code: "OWNED", message: "기본으로 가진 아이템이에요." } as Fail;

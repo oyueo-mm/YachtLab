@@ -5,7 +5,7 @@ import { NEW_SOCIAL_ITEMS } from "./catalog-v5";
  * send one of these ids, and the server checks it against this table before relaying it.
  *
  * Ids are stable forever (they are referenced by inventories, loadouts and purchases): never rename or
- * reuse an id. Two different end states exist (SOCIAL-CATALOG-3, D-820):
+ * reuse an id. Two different end states exist (SOCIAL-CATALOG-3, D-880):
  *  - `discontinued`: no longer SOLD (not in the shop, not buyable). Owners keep it: it stays sendable, equippable,
  *    upgradable and in the inventory, and it stays in whatever draw pool it was already in.
  *  - `retired`: UNUSABLE for everybody (not sendable, not equippable). Kept for ids that must stop working.
@@ -31,7 +31,7 @@ export type SocialItem = {
   style: "default" | "spark" | "impact";
   season?: SeasonId;
   retired?: boolean;
-  /** Off sale (D-820): see the file header. Never blocks sending, equipping or upgrading by owners. */
+  /** Off sale (D-880): see the file header. Never blocks sending, equipping or upgrading by owners. */
   discontinued?: boolean;
   /** CHAT-CATALOG-2 (optional): the feeling it expresses, the i18n key of its text, the catalog revision that introduced it. */
   emotion?: Emotion;
@@ -139,8 +139,8 @@ const RAW_SOCIAL_ITEMS: readonly SocialItem[] = [
 ];
 
 /**
- * SOCIAL-CATALOG-3 (D-820, OWNER 2026-12-02): items taken off sale. Ids stay in the catalog forever; owners keep
- * ownership, levels, loadouts and sending. The draw pools are NOT changed by this list (D-822).
+ * SOCIAL-CATALOG-3 (D-880, OWNER 2026-12-02): items taken off sale. Ids stay in the catalog forever; owners keep
+ * ownership, levels, loadouts and sending. The draw pools are NOT changed by this list (D-882).
  */
 export const DISCONTINUED_EMOTE_IDS: readonly string[] = [
   "sparkles", "dice", "crown", "target", "hundred", "rocket", "rainbow", "whale", "bolt", "cake", "gem", "starlight", "trophy",
@@ -151,7 +151,7 @@ export const DISCONTINUED_CHAT_IDS: readonly string[] = [
   "nice_roll", "legend_game", "see_you",
 ].map((k) => "chat." + k);
 /**
- * The 25 die-character emotes (CHAT-CATALOG-2, catalog rev 5) that leave sale (D-824, OWNER 2026-12-02: the 14 kept are
+ * The 25 die-character emotes (CHAT-CATALOG-2, catalog rev 5) that leave sale (D-884, OWNER 2026-12-02: the 14 kept are
  * 시무룩, 두 손 모아, 만세!, 한숨, 울먹, 메롱, 턱 빠짐, 식은땀, 머리 펑!, 부글부글, 영혼 이탈, 요트!, 대역전, 챔피언).
  * They were never in a draw pool (shop only), so this does not touch any odds.
  */
