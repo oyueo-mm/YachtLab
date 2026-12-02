@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * DEV-DASHBOARD-1 (D-900): one machine-readable snapshot of the repository's EXISTING development records, read by the
+ * DEV-DASHBOARD-1 (D-930): one machine-readable snapshot of the repository's EXISTING development records, read by the
  * admin console's 개발 현황 screens. It adds no status system of its own: every value is copied or derived by a stated
  * rule from
  *   docs/context/tasks/*.json          task records (docs/context/tasks/README.md)

@@ -11,7 +11,7 @@ export type Menu = "dev" | "owner" | "roadmap" | "deploy" | "quality" | "dashboa
 export type Badge = "actions" | "reports" | "appeals" | "suggestions";
 export type MenuItem = { id: Menu; label: string; group: GroupId; icon: IconName; perm: string; description: string; keywords?: string; badge?: Badge; writes?: boolean };
 export type GroupId = "dashboard" | "people" | "game" | "economy" | "operations" | "devops" | "system";
-/** DEV-DASHBOARD-1 (D-901): three sections above the groups — 서비스 운영 · 개발 및 품질 관리 · 시스템 관리. */
+/** DEV-DASHBOARD-1 (D-931): three sections above the groups — 서비스 운영 · 개발 및 품질 관리 · 시스템 관리. */
 export const SECTIONS: { label: string; groups: GroupId[] }[] = [
   { label: "서비스 운영", groups: ["dashboard", "people", "game", "economy", "operations"] },
   { label: "개발 및 품질 관리", groups: ["devops"] },

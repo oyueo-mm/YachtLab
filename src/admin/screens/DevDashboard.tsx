@@ -7,7 +7,7 @@ import {
 import { relative } from "../ui/format";
 
 /**
- * DEV-DASHBOARD-1 (D-900~D-909, docs/admin/DEV-DASHBOARD-1.md). Read-only. Two server responses:
+ * DEV-DASHBOARD-1 (D-930~D-939, docs/admin/DEV-DASHBOARD-1.md). Read-only. Two server responses:
  *   /api/admin/dev/snapshot  the repository's own task records, MASTER-ROADMAP and decisions (scripts/dev/dev-snapshot.mjs)
  *   /api/admin/dev/live      GitHub: PRs, CI, deploy workflow runs, runs waiting for approval, published build ids
  * Nothing here is estimated: a value neither source states is shown as "미기록"/"미확인", never as a percentage or an

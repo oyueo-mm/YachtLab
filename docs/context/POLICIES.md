@@ -130,7 +130,7 @@
 | | | D-690~D-699 | DOMAIN-2 (yachtdicelab.app 이전) |
 | | | D-715~D-719 | DOMAIN-2 후속 (D-715·D-716 사용) |
 | | | D-850~D-854 | MOBILE-REGRESSION-2 (D-850·D-851 사용) |
-| | | D-900~D-909 | DEV-DASHBOARD-1 (D-900 사용) |
+| | | D-930~D-939 | DEV-DASHBOARD-1 (D-930 사용) |
 | | | D-555~D-559 | LEGAL-1 |
 | | | D-680~D-689 | LEGAL-2 |
 | | | D-705~D-709 | MONETIZATION-1 (ADS-1·PAYMENT-1·PASS-1) |

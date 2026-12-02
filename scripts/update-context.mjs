@@ -115,7 +115,7 @@ const textLines = [
 const outputs = [
   ["docs/context/_generated/CURRENT_STATE.md", textLines.join("\n")],
   ["docs/context/_generated/manifest.json", JSON.stringify(manifest, null, 2) + "\n"],
-  // DEV-DASHBOARD-1 (D-900): the admin console's development snapshot, derived from the records above (no clock)
+  // DEV-DASHBOARD-1 (D-930): the admin console's development snapshot, derived from the records above (no clock)
   ["docs/context/_generated/dev-snapshot.json", JSON.stringify(buildSnapshot(root), null, 1) + "\n"],
 ];
 for (const [filename, content] of outputs) {

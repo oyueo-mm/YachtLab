@@ -5,7 +5,7 @@ import { buildSnapshot, stageOf, ownerTodos, parseRoadmap, ownerCategory } from 
 import { devDashboardRoutes, resetDevCache, WF, type DevDeps } from "../worker/src/admin/dev-dashboard";
 import { MENUS, GROUPS, SECTIONS } from "../src/admin/shell/nav";
 
-/** DEV-DASHBOARD-1 (D-900): the snapshot only restates records, the Worker routes are GET-only and leak no credential. */
+/** DEV-DASHBOARD-1 (D-930): the snapshot only restates records, the Worker routes are GET-only and leak no credential. */
 const ROOT = resolve(import.meta.dirname, "..");
 
 describe("snapshot (scripts/dev/dev-snapshot.mjs)", () => {

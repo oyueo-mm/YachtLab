@@ -1,7 +1,7 @@
 import type { AdminExtensionRoute } from "./api";
 
 /**
- * DEV-DASHBOARD-1 (D-900~D-909): read-only development status for the admin console (docs/admin/DEV-DASHBOARD-1.md).
+ * DEV-DASHBOARD-1 (D-930~D-939): read-only development status for the admin console (docs/admin/DEV-DASHBOARD-1.md).
  *
  * Two sources, nothing else:
  *   1. the committed snapshot docs/context/_generated/dev-snapshot.json (derived from the repository's task records,

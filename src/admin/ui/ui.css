@@ -341,7 +341,7 @@ pre.ui-pre { font-family: var(--mono); font-size: var(--fs-xs); }
 /* small secondary tiles: let the label wrap instead of running under the help button */
 .ui-stats-dense .ui-stat-label span { white-space: normal; overflow: visible; line-height: 1.25; }
 
-/* DEV-DASHBOARD-1 (D-900): development status screens — layout only, colours/spacing come from the ADMIN-4 tokens */
+/* DEV-DASHBOARD-1 (D-930): development status screens — layout only, colours/spacing come from the ADMIN-4 tokens */
 .dev-task { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .dev-prs { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .dev-pipe { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--sp-2, 8px); }

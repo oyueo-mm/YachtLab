@@ -16,7 +16,7 @@
   ],
   "depends_on": [],
   "remaining": ["PR 독립 검증(서버 보안)", "수동 Worker 승인 묶음 병합", "선택: DEV_GITHUB_TOKEN 설정", "QUALITY-LAB·TEST-LAB 화면 생기면 연결"],
-  "decisions": [{ "what": "D-900~D-903", "why": "기존 자료 재사용, 읽기 전용, 토큰 선택", "ref": "docs/admin/DEV-DASHBOARD-1.md" }],
+  "decisions": [{ "what": "D-930~D-933", "why": "기존 자료 재사용, 읽기 전용, 토큰 선택", "ref": "docs/admin/DEV-DASHBOARD-1.md" }],
   "approvals": [{ "item": "관리자 코드 수동 Worker 배포", "state": "pending" }],
   "next_steps": ["PR 후 YACHTLAB-VERIFY"],
   "metrics": { "owner_questions": 0, "manual_interventions": 0 },
