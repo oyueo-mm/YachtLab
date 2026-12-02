@@ -1,6 +1,6 @@
 name: iOS compat (WebKit)
 # IOS-COMPAT-1 (D-1002): iPhone compatibility specs in a real WebKit engine (playwright.ios.config.ts):
-# sound (tests/ui-ios) and the Google sign-in redirect flow (tests/ios). Emulation only; not a real-device check
+# sound and the Google sign-in redirect flow (tests/ios). Emulation only; not a real-device check
 # (docs/operations/IOS-COMPAT.md). Not part of ci-result: the per-PR run is path-filtered, the nightly run watches the rest.
 on:
   pull_request:
@@ -17,7 +17,6 @@ on:
       - src/engagement/SuggestionsPage.tsx
       - worker/src/accounts-api.ts
       - worker/src/oidc.ts
-      - tests/ui-ios/**
       - tests/ios/**
       - playwright.ios.config.ts
       - .github/workflows/ios-compat.yml

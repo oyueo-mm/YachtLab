@@ -7,8 +7,8 @@ import { returningVisitorState } from "./tests/ui/visitor";
  * the silent switch, call interruptions, iCloud Private Relay, content blockers, the home-screen app container and
  * an installed Google app only exist on a phone (docs/operations/IOS-COMPAT.md).
  *
- *   tests/ui-ios  IOS-AUDIO-1 (sound)                projects audio-iphone, audio-iphone-se
- *   tests/ios     IOS-AUTH-1 (Google sign-in flow)   projects login-iphone, login-iphone-se-landscape
+ *   tests/ios/ios-audio.spec.ts  IOS-AUDIO-1 (sound)                projects audio-iphone, audio-iphone-se
+ *   tests/ios/ios-login.spec.ts  IOS-AUTH-1 (Google sign-in flow)   projects login-iphone, login-iphone-se-landscape
  *
  *   npx playwright test -c playwright.ios.config.ts                       (needs: npx playwright install webkit)
  *   IOS_ENGINE=chromium npx playwright test -c playwright.ios.config.ts   (logic check on Chromium with the iPhone profiles; for sandboxes without WebKit)
@@ -28,10 +28,10 @@ export default defineConfig({
     launchOptions: chromium && process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
   },
   projects: [
-    { name: "audio-iphone", testDir: "./tests/ui-ios", use: { ...devices["iPhone 14"], ...engine } },
-    { name: "audio-iphone-se", testDir: "./tests/ui-ios", use: { ...devices["iPhone SE"], ...engine } },
+    { name: "audio-iphone", testDir: "./tests/ios", testMatch: /ios-audio\.spec\.ts/, use: { ...devices["iPhone 14"], ...engine } },
+    { name: "audio-iphone-se", testDir: "./tests/ios", testMatch: /ios-audio\.spec\.ts/, use: { ...devices["iPhone SE"], ...engine } },
     // sign-in: returning visitor (no welcome dialog), no dice motion
-    { name: "login-iphone", testDir: "./tests/ios", use: { ...devices["iPhone 15"], ...engine, storageState: returningVisitorState("http://127.0.0.1:5181"), contextOptions: { reducedMotion: "reduce" } } },
-    { name: "login-iphone-se-landscape", testDir: "./tests/ios", use: { ...devices["iPhone SE landscape"], ...engine, storageState: returningVisitorState("http://127.0.0.1:5181"), contextOptions: { reducedMotion: "reduce" } } },
+    { name: "login-iphone", testDir: "./tests/ios", testMatch: /ios-login\.spec\.ts/, use: { ...devices["iPhone 15"], ...engine, storageState: returningVisitorState("http://127.0.0.1:5181"), contextOptions: { reducedMotion: "reduce" } } },
+    { name: "login-iphone-se-landscape", testDir: "./tests/ios", testMatch: /ios-login\.spec\.ts/, use: { ...devices["iPhone SE landscape"], ...engine, storageState: returningVisitorState("http://127.0.0.1:5181"), contextOptions: { reducedMotion: "reduce" } } },
   ],
 });
