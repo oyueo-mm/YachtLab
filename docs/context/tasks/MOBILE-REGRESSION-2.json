@@ -4,7 +4,7 @@
   "goal": "온라인 1:1 폰 화면의 주사위 굴리기 영역(트레이)이 보드에 비해 작고 하단 빈 공간·가로 낭비가 있는 문제의 높이 배분 재설계(OWNER 실기기 보고)",
   "cycle": "NEXT-SOCIAL",
   "track": "OWNER-QUALITY-1",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Fix mobile online match regressions",
   "branch": "claude/mobile-regress-2",
   "prs": [
@@ -13,7 +13,7 @@
     413
   ],
   "head": null,
-  "last_success_step": "P0 score-unreachable(3·4인 가로 폰 점수 기록 수단 없음) 수정·시험 통과, PR #413 위에 얹음",
+  "last_success_step": "VISUAL-QA 후속 2: turn-shift 11·주사위 탭 영역 수정, known-issues 13건 삭제",
   "tests": [
     {
       "name": "multi-landscape-score.spec: 3인 568×320·4인 740×360 가로(점수판 화면 안·탭 기록, 수정 전 실패), 4인 375×667 세로 유지; quick-bar·multi-online·online-stability·landscape*·portrait-sheet",
@@ -39,10 +39,7 @@
   "depends_on": [
     "MOBILE-REGRESSION-1"
   ],
-  "remaining": [
-    "#413 독립 검증(medium)·긴급 병합",
-    "VISUAL-QA #414에서 known-issues `score-unreachable` 시나리오 제거"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "턴 시계를 굴리기 버튼 오른쪽 끝에 겹쳐 22px를 트레이에 준다, --pt-board-fixed를 실제 합계로 바로잡는다, ≤600px 높이는 트레이 72px",
@@ -68,12 +65,22 @@
       "what": "multi-table.css 폰 블록을 세로 또는 높이 521px 이상으로 제한해 가로 폰은 landscape.css 2열 점수판을 쓴다",
       "why": "3·4인 가로 폰에서 점수 기록 수단이 없음(VISUAL-QA P0). D-853",
       "ref": "src/play/multi-table.css"
+    },
+    {
+      "what": "목표 칩을 라운드 줄 행(세로)·보드 하단 모서리(가로)로 옮기고 32px로, 측정은 sticky 헤더 밑으로 스크롤된 컨트롤을 판정에서 제외",
+      "why": "VISUAL-QA 후속(control-overlap·covered·touch-size). D-854",
+      "ref": "src/play/multi-table.css"
+    },
+    {
+      "what": "솔로 AI 자막을 트레이 위 오버레이로, 로컬 가로 격자는 전체 폭으로, 주사위 탭 영역 최소 24px",
+      "why": "VISUAL-QA 남은 turn-shift 11·touch-size 2 정리. D-854 추가",
+      "ref": "src/styles.css, src/ui/landscape.css, src/PhysicalDice.tsx"
     }
   ],
   "approvals": [],
   "next_steps": [
     "실기기(iOS Safari·Android Chrome) 세로·가로·회전·꾸미기 조합은 OWNER 점검표",
-    "VISUAL-QA known-issues(turn-shift·touch-size) 항목은 해당 PR이 main에 들어오면 지움"
+    "known-issues 남은 name-wrap(2인 시트 열 폭 구조)·roll-off-screen(1:1 360×640)은 별도 작업"
   ],
   "metrics": {
     "owner_questions": 0,
@@ -86,5 +93,5 @@
     "rationale": "CSS 높이 배분 조정과 시험 강화. 총괄 권장 Opus High는 이 세션에서 변경할 수 없음",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-02T04:39:45Z"
+  "updated_at": "2026-12-02T08:45:00Z"
 }

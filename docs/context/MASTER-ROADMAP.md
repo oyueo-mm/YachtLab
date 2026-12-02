@@ -31,8 +31,8 @@
 | NEXT-PUZZLE: 심층 해설 연구(DAILY-PUZZLE-EXPLAIN-2) | ⑦ | P2 | Opus High | PVP-1과 병렬 | 미착수 | 방법 6종 비교, 실패 사례 기록, 품질 미달이면 노출하지 않음, 공통 분석 엔진 설계, 유료 LLM 미사용 |
 | NEXT-PUZZLE: 프리미엄 상품화 설계(PASS-1) | ⑦ | P2 | Opus Medium | EXPLAIN-2, MONETIZATION-1 | 미착수 | 연구·설계·프로토타입만, 서버 권한 검증 경로 설계, 결제·가격·활성화 없음 |
 | NEXT-PUZZLE: 보상 지급 확인(DAILY-REWARD-1) | ⑨ | P1 | Sonnet Low | #351 | #337 운영 배포 완료. 난이도별 10/20/35·전체 30 실지급은 **미검증** | OWNER 다음 정상 도전 뒤 원장 대조(초기화 금지). #351은 열림, 병합 뒤 수동 Worker 승인 |
-| SEO-2: 공식 도메인 SEO 전환 | ② | P0 | Sonnet Medium | DOMAIN-2 ✔ | #384(BRAND-2 SEO) 열림. 도메인 전환은 완료(#348·#364·#379) | canonical·sitemap·robots·JSON-LD·og 일관, IndexNow 신규 호스트 제출, 이전 데이터 이사 경로 유지, 관리자·개인정보 페이지 noindex |
-| SEO-2: 검색엔진 등록·키워드·성과 측정 | ⑨ | P1 | Sonnet Medium | #384·#402 병합 | 진행 중. Google·Bing 인증·사이트맵 제출 완료(OWNER 12-02), 네이버는 태그 배포 후 OWNER 소유권 확인 대기. 색인·순위는 미확인 | Google·네이버·Bing 상태 확인 후 OWNER 로그인·소유권 인증만 한 번에 요청. 기술 SEO 완료·제출·색인·순위를 분리 보고 |
+| SEO-2: 공식 도메인 SEO 전환 | ② | P0 | Sonnet Medium | DOMAIN-2 ✔ | #384 병합. 도메인 전환은 완료(#348·#364·#379) | canonical·sitemap·robots·JSON-LD·og 일관, IndexNow 신규 호스트 제출, 이전 데이터 이사 경로 유지, 관리자·개인정보 페이지 noindex |
+| SEO-2: 검색엔진 등록·키워드·성과 측정 | ⑨ | P1 | Sonnet Medium | #384·#402 병합 | 진행 중. Google·Bing·네이버 소유권 인증·사이트맵 제출 완료(OWNER 12-02, 구글·네이버는 홈 색인·수집 요청까지). 색인·노출·순위는 미관측, 추적 계속 | Google·네이버·Bing 상태 확인 후 OWNER 로그인·소유권 인증만 한 번에 요청. 기술 SEO 완료·제출·색인·순위를 분리 보고 |
 
 ### 0.5.2 기존 트랙 (보정)
 

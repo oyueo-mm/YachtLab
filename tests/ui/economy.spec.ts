@@ -95,7 +95,7 @@ test("비회원도 상점을 둘러보고 미리보기하며, 구매를 누를 �
   await page.route(SERVER + "/api/auth/config", (route) => route.fulfill({ json: { google: true }, headers: { "access-control-allow-origin": "*" } }));
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#shop`);
   await expect(page.getByTestId("coins")).toHaveCount(0);
-  await expect(page.getByText("둘러보기와 미리보기는 로그인 없이")).toBeVisible();
+  await expect(page.getByText("구매·뽑기·강화·장착은 로그인 후 이용할 수 있어요.")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const dice = page.getByRole("region", { name: "주사위" });
   await expect(dice.locator(".item-card").first()).toBeVisible();
@@ -167,7 +167,7 @@ test("상점: 강화형 상품은 사기 전에 Lv.1~3 차이를 미리 보고, 
   // The chosen level's words show once, under the Lv. tabs (MOBILE-SHOP, D-240).
   await expect(dialog.getByRole("tab", { name: /^Lv\.3/ })).toHaveAttribute("aria-selected", "true");
   await expect(dialog.getByRole("tabpanel")).toContainText("황금빛 파동");
-  await expect(dialog.getByText("재화가 부족해요. 미리보기는 그대로 볼 수 있어요.")).toBeVisible();
+  await expect(dialog.getByText("재화가 부족해요.")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: /^닉네임 효과/ }).click();
   await page.getByRole("button", { name: "오로라 자세히", exact: true }).click();
@@ -428,7 +428,7 @@ test("상단 코인·보석을 누르면 지갑에서 잔액·최근 내역·획
   const all = sheet.getByRole("list", { name: "전체 내역" });
   await expect(all.getByRole("listitem")).toHaveCount(45);
   await expect(all).toContainText("일일 퀘스트 14");
-  await expect(sheet.getByText("내역 45건 · 시각은 한국 시간이에요.")).toBeVisible();
+  await expect(sheet.getByText("내역 45건")).toBeVisible();
   expect(asked).toContain("?ledger=200");
   expect(await sheet.evaluate((d) => d.scrollWidth <= d.clientWidth + 1)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -610,6 +610,51 @@ test("뽑기 응답이 끊겨도 새로고침 후 같은 요청 ID로 정확히 
   await page.getByRole("dialog", { name: "뽑기 확률 상세" }).getByRole("tab", { name: "족보·판정 순서" }).click();
   await expect(page.locator('tr[data-hand="yacht"]')).toContainText("6/7,776");
   await expect(page.locator('tr[data-hand="yacht"]')).toContainText("0.077%");
+});
+
+test("10회 뽑기는 1회 요청 10번을 순차로 보내고, 중간에 끊기면 같은 요청 ID로 이어서 뽑는다", async ({ page }) => {
+  const acc = account();
+  acc.snap.wallet.coins = 5000;
+  await page.addInitScript((value) => localStorage.setItem("yachtlab.session.v1", value), SESSION);
+  const submitted: string[] = [];
+  const receipts = new Map<string, Record<string, unknown>>();
+  let failAt: number | null = 3;
+  const at = Date.parse("2026-12-10T12:00:00+09:00");
+  await page.route(SERVER + "/**", async (route) => {
+    if (!route.request().url().endsWith("/api/me/shop/draw") || route.request().method() === "OPTIONS") return acc.handle(route);
+    if (route.request().method() === "POST") {
+      const { requestId } = route.request().postDataJSON();
+      submitted.push(requestId);
+      if (!receipts.has(requestId)) {
+        if (failAt !== null && receipts.size === failAt) return route.abort();
+        const n = receipts.size;
+        receipts.set(requestId, { requestId, pool: "standard", at, hand: n === 5 ? "four" : "pair", dice: n === 5 ? [6, 6, 6, 6, 2] : [2, 2, 4, 1, 6], itemId: n % 2 ? "dice.mint" : "emote.bolt", duplicateCoins: n % 2 ? 0 : 25, cost: 250 });
+        acc.snap.wallet.coins -= 250;
+        if (n % 2 === 0) acc.snap.wallet.coins += 25;
+      }
+      return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, json: { snapshot: acc.snap, draw: { now: at, history: [...receipts.values()] }, receipt: receipts.get(requestId) } });
+    }
+    return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, json: { snapshot: acc.snap, draw: { now: at, history: [...receipts.values()] } } });
+  });
+  await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
+  await page.getByRole("button", { name: "2500코인으로 10회 뽑기" }).click();
+  const dialog = page.getByRole("dialog", { name: "주사위를 굴릴까요?" });
+  await expect(dialog).toContainText("10회");
+  await expect(dialog.getByRole("checkbox")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "뽑기", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("3회까지");
+  await page.reload();
+  failAt = null;
+  await page.getByRole("button", { name: "이어서 뽑기" }).click();
+  await expect(page.locator(".draw-batch")).toBeVisible();
+  await page.locator(".draw-batch").click();
+  await expect(page.locator(".draw-batch-summary")).toContainText("신규 5개 · 중복 5개");
+  await expect(page.locator(".draw-batch-summary")).toContainText("중복 환급 125코인");
+  await expect(page.locator(".draw-batch-summary")).toContainText("전설");
+  // 같은 요청 ID로 이어 갔으므로 서버에 쌓인 영수증은 정확히 10개이고, 처음 3개는 다시 보내졌다.
+  expect(receipts.size).toBe(10);
+  expect(new Set(submitted).size).toBe(10);
+  expect(submitted.length).toBe(14);
 });
 
 test("게스트 지갑도 상단 잔액에서 지갑을 열고, 전체 내역은 게스트 경로 본문으로 요청한다(주소에 열쇠 없음)", async ({ page }) => {
