@@ -8,9 +8,10 @@
   "thread": "Redesign daily puzzle screens and reward popup",
   "branch": "claude/project-thread-5in162",
   "prs": [
-    393
+    393,
+    395
   ],
-  "last_success_step": "PR 1 #393 병합. PR 2(정답 팝업) 열림, PR 3(결과 화면)은 로컬 완료",
+  "last_success_step": "PR 1 #393·PR 2 #395 병합. PR 3(결과 화면) 열림",
   "tests": [
     {
       "name": "tsc -b",
@@ -28,8 +29,8 @@
   ],
   "depends_on": [],
   "remaining": [
-    "PR 2 CI·독립 검증·병합",
-    "PR 3 결과 화면 올림·병합",
+    "PR 3 CI·독립 검증·병합",
+    "실서비스 확인(퍼즐 화면·팝업)",
     "실기기 확인(OWNER 체크리스트)"
   ],
   "decisions": [
@@ -51,14 +52,14 @@
     }
   ],
   "next_steps": [
-    "PR 2 CI·독립 검증·병합",
-    "병합 뒤 PR 3"
+    "PR 3 CI·독립 검증·병합",
+    "병합 후 실서비스 확인"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-02T00:30:00Z",
+  "updated_at": "2026-12-02T01:28:00Z",
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "claude-sonnet-5-5",
@@ -73,12 +74,12 @@
     "priority": "P1",
     "risk": "medium",
     "verification": {
-      "scope": "정답 팝업: 서버 지급 확인 뒤에만 표시, 지급 미확인 구분, 재접속 무반복, 잔액 반영, 모션 감소",
+      "scope": "결과 화면: 요약 1블록, 상위 3+내 선택 목록, 점/%p 표기",
       "status": "pending"
     },
     "merge": {
       "state": "waiting",
-      "blocked_by": "pr-not-opened"
+      "blocked_by": "verification-missing"
     },
     "deploy": {
       "path": "pages",
@@ -88,7 +89,7 @@
     "integration": {
       "bundled": false
     },
-    "checkpoint": "#393 병합 완료, PR 2 열기"
+    "checkpoint": "#395 병합 완료, PR 3 열림"
   },
   "head": null
 }
