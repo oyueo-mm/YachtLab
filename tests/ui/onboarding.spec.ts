@@ -96,6 +96,28 @@ test.describe("최초 방문과 첫 오프라인 게임", () => {
     expect(result).toBe("3d");
   });
 
+  test("TUTORIAL-DICE-FIX: 눌러야 할 주사위는 장면 안의 실제 주사위에 강조되고 별도 좌표 상자는 그리지 않는다", async ({ page }) => {
+    await withMotion(page, "3d");
+    // the stored quality setting would mark a returning visitor, so mark this browser as new explicitly
+    await page.addInitScript(() => localStorage.setItem("yachtlab.visited.v1", "new"));
+    const { guide } = await startFirstLesson(page);
+    const board = guide.locator(".guided-dice");
+    const focused = () => page.evaluate(() => (window as unknown as { __yachtlabDice: { focused?: () => number | null } }).__yachtlabDice?.focused?.() ?? null);
+    await guide.getByRole("button", { name: "주사위 굴리기" }).click();
+    const target = board.locator(".die-hit:not(:disabled)");
+    await expect(target).toHaveCount(1);
+    await expect.poll(focused).toBe(0);
+    // no DOM outline on the hit box: it would be a second, separately positioned marker
+    expect(await target.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("none");
+    expect(await target.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe("0px");
+    await target.click();
+    await expect.poll(focused).toBe(1); // follows the next die in the sequence, held or not
+    await expect(board.locator('.die-hit[data-die-id="1"]')).toBeEnabled();
+    await board.locator('.die-hit[data-die-id="1"]').click();
+    await expect(board.locator('.die-hit[data-die-id="1"]')).toBeEnabled(); // release step (held die on the shelf)
+    await expect.poll(focused).toBe(1);
+  });
+
   test("초대 URL을 유지한 채 환영을 보여 주고, 답한 뒤에는 첫 게임 튜토리얼을 다시 띄우지 않는다", async ({ page }) => {
     await page.goto("?room=ABCDEF&utm_source=release-test#online");
     const dialog = page.locator("dialog.onboarding-dialog");

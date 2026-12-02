@@ -25,7 +25,7 @@ const MIN_TRAY = 4.3;
 const MOVE_MS = 260;
 
 type DebugWindow = Window & {
-  __yachtlabDice?: { last: DebugRoll; history: DebugRoll[]; table?: () => unknown; renderNow?: () => void; bounds?: () => { W: number; trayH: number } | null };
+  __yachtlabDice?: { last: DebugRoll; history: DebugRoll[]; table?: () => unknown; renderNow?: () => void; bounds?: () => { W: number; trayH: number } | null; focused?: () => number | null };
 };
 const record = (info: DebugRoll) => {
   const w = window as DebugWindow;
@@ -200,6 +200,11 @@ export function PhysicalDice({
     }
     return map;
   };
+
+  // TUTORIAL-DICE-FIX: the die to touch is outlined in the scene itself (it follows the die's real pose).
+  useEffect(() => {
+    table.current?.setFocus(focusDie ?? null);
+  }, [focusDie, dims]);
 
   // Create / lay out the WebGL table.
   useLayoutEffect(() => {
@@ -599,6 +604,7 @@ export function PhysicalDice({
     const w = window as DebugWindow;
     w.__yachtlabDice ??= { last: { mode: "none", token: 0, targets: {} }, history: [] };
     w.__yachtlabDice.renderNow = () => table.current?.renderNow();
+    w.__yachtlabDice.focused = () => table.current?.focusedDie ?? null;
     w.__yachtlabDice.bounds = () => (dimsRef.current ? { W: dimsRef.current.W, trayH: dimsRef.current.trayH } : null);
     w.__yachtlabDice.table = () =>
       stateRef.current.dice.map((d) => {
