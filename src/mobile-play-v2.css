@@ -3,9 +3,8 @@
  * Mobile-first instead of a shrunk desktop:
  *  - A compact score strip (me · opponent · round · upper bonus) sits ABOVE the dice. It used to be
  *    below the score button and fell off-screen on short phones (320×568, 360×640).
- *  - The tray takes the height that is left, so tray + roll + quick picks + "점수 기록" fit in one screen
+ *  - The tray takes the height that is left, so tray + roll + "점수 기록" fit in one screen
  *    from 568 px tall upwards: the thumb reaches every action without scrolling.
- *  - The quick-pick row keeps its height when empty (no jump under the finger after a roll).
  * Desktop/tablet layouts are untouched.
  */
 .bonus-chip {
@@ -73,52 +72,9 @@
     color: #2f8a4a;
   }
 
-  /* Tray height = what is left of the screen (top bar, strip, roll, picks, score button), within limits. */
+  /* Tray height = what is left of the screen (top bar, strip, roll, score button), within limits (BOARD-SPACE-3: the quick-pick row is gone, +64px). */
   .app-shell.shell-game :is(.page-play, .page-online-room) .game-board > .physical-dice {
-    height: clamp(196px, calc(100dvh - 404px - env(safe-area-inset-bottom) - var(--match-bar-space, 0px)), 390px);
-  }
-  /* Keep the quick-pick row's height even when it has nothing to show. */
-  .app-shell.shell-game .roll-area .quick-picks.quick-picks-empty {
-    display: block;
-  }
-  .app-shell.shell-game .roll-area .quick-picks {
-    box-sizing: border-box;
-    height: 56px;
-    margin-top: 8px;
-  }
-  .app-shell.shell-game .roll-area .quick-pick {
-    height: 56px;
-    min-height: 0;
-  }
-  /* MOBILE-UX: nothing scores — a one-line note and 0-point picks share the same 56px (14 + 2 + 40). */
-  .app-shell.shell-game .roll-area .quick-picks.quick-picks-zero {
-    grid-template-rows: 14px 40px;
-    row-gap: 2px;
-  }
-  .app-shell.shell-game .roll-area .quick-picks-hint {
-    display: block;
-    grid-column: 1 / -1;
-    min-width: 0;
-    margin: 0;
-    overflow: hidden;
-    color: #cfcfcf;
-    font-size: 11px;
-    line-height: 14px;
-    text-align: center;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .app-shell.shell-game .roll-area .quick-pick.zero {
-    flex-direction: row;
-    gap: 6px;
-    height: 40px;
-    padding: 4px 8px;
-    border-style: dashed;
-    background: #2c2c2c;
-  }
-  .app-shell.shell-game .roll-area .quick-pick.zero > strong {
-    font-size: 15px;
-    color: #9a9a9a;
+    height: clamp(196px, calc(100dvh - 340px - env(safe-area-inset-bottom) - var(--match-bar-space, 0px)), 450px);
   }
   :is(.page-play, .page-online-room) .game-left > .mobile-score-button {
     margin-top: 8px;
@@ -126,12 +82,20 @@
 }
 @media (max-width: 360px) {
   .app-shell.shell-game :is(.page-play, .page-online-room) .game-board > .physical-dice {
-    height: clamp(180px, calc(100dvh - 396px - env(safe-area-inset-bottom) - var(--match-bar-space, 0px)), 330px);
+    height: clamp(180px, calc(100dvh - 332px - env(safe-area-inset-bottom) - var(--match-bar-space, 0px)), 390px);
   }
   :is(.page-play, .page-online-room) .score-summary > div {
     padding: 3px 7px;
   }
   .bonus-chip > span {
     display: none;
+  }
+}
+
+/* BOARD-SPACE-3: local 3–4 players (no docked sheet on a portrait phone): the tray takes the height the quick-pick row used to use, as in
+   the online rooms; never below the 300px the matte layer already gave it. */
+@media (max-width: 760px) and (min-height: 700px) and (orientation: portrait) {
+  .app-shell.shell-game .page-pvp .game-board > .physical-dice {
+    height: clamp(300px, calc(100dvh - 340px - env(safe-area-inset-bottom) - var(--match-bar-space, 0px)), 450px);
   }
 }
