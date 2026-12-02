@@ -1,3 +1,5 @@
+> **갱신(OWNER 최종 승인, D-1070)**: 이모티콘은 Allowlist(유지 50종)로 확정되어 아래 §1.2의 이모티콘 후보는 **폐기**한다. 후보였던 아쉬움·깜짝 놀람·부탁·머쓱·의욕·졸림은 유지, 행운은 판매 종료. 채팅 §1.1·§2는 그대로 유효. 최종 분류는 §4.
+
 # SOCIAL-CATALOG-4 · CHAT-CATALOG-3 — 남은 채팅·이모티콘 평가와 신규 채팅
 
 OWNER 지시(NEXT-UX·NEXT-SOCIAL 통합 §3·§5, 12-02). 코드 변경 없음, **제안서**다. 적용은 OWNER 승인과 다이 신규 시리즈 스레드의 카탈로그 파일 변경 병합 뒤.
@@ -89,3 +91,22 @@ OWNER 후보 10개를 현재 상품과 비교했다.
 1. §1 추가 판매 종료 후보 21종 확정(A 10종 즉시, B 11종은 GACHA-POOL-2와 함께). 한 줄씩 빼도 된다.
 2. §2 신규 채팅 3종 문구·등급 확인(추천 그대로 진행해도 됨).
 3. 사용량 집계 도입 여부: 도입하면 다음 정리부터 수치 기반으로 판단할 수 있다.
+
+## 4. SOCIAL-CATALOG-FINAL: 이모티콘 최종 분류 (D-1070)
+
+기준: 상품 ID. 시험(`tests/social-catalog-3.test.ts`)이 전체 이모티콘 92종이 유지 50 또는 판매 종료 42로 빠짐없이 나뉘는지 확인한다.
+
+| 분류 | 수 | ID |
+|---|---|---|
+| 유지: 다이 원본 C안 | 14 | pensive, hope_hands, banzai, sigh_puff, teary, tongue_out, jaw_drop, cold_sweat, head_pop, magma_die, ghost_die, yacht_row, reversal_bolt, champion_crown |
+| 유지: 신규 다이(PR #449) | 12 | burst_laugh 빵 터짐, smug_grin 씩 웃음, doze_off 졸려, peek_out 몰래 보기, protest 억울해, blank 현타, side_eye 수상한데?, crash_flat 망했다, wail 오열, flip_back 이게 되네?, dice_frenzy 주사위 폭주, luck_burst 행운 폭발 |
+| 유지: 무료 일반 | 4 | smile, party, clap, thumbs_up |
+| 유지: 유료 일반 | 15 | laugh, wow, cry, cool, think, sweat, please, sleepy, yay, fired_up, angry, rage, smirk, confident, gasp |
+| 유지: 기호 | 5 | question, double_question, exclaim, double_exclaim, interrobang |
+| 판매 종료: 일반 | 17 | starlight, handshake(좋은 경기), fire(대단해요), dice, sparkles, crown, clover(행운), target, hundred, rocket, rainbow, whale, bolt, cake, gem, trophy, christmas_gift(선물 상자) |
+| 판매 종료: 구형 다이 | 25 | D-884 목록 그대로 |
+
+- 지시문과 카탈로그의 ID·이름 차이: 없음(이름 50종 모두 ID에 일대일로 대응). "대단해요(불꽃 이모티콘)"는 `emote.fire`, 같은 이름의 채팅 `chat.great`(무료)와 다른 상품이며 건드리지 않았다. "좋은 경기"는 `emote.handshake`이고 채팅 `chat.gg`와 다르다. "행운"은 `emote.clover`(채팅 `chat.lucky` "운이 좋았어요!"와 무관).
+- 이모티콘 판매 중(상점): 50종(무료 기본 5 포함: 시무룩은 무료 기본). 신규 상점 목록은 #449 기준 개정 6의 12종.
+- 컬렉션: 판매 종료 상품은 보유자에게만 분모에 들어간다(`collectionItems(c, owned)`), 프로필 카테고리 분모도 같은 규칙. 따라서 번개(번개 이모티콘)·초원(행운)·심해(고래)·용암(대단해요)은 신규 이용자에게 이모티콘 없이 100%가 된다.
+- 뽑기 풀: 이 PR은 풀을 바꾸지 않는다(확률표 불변). 판매 종료 이모티콘 17종 중 풀에 있는 상품의 제외는 GACHA-POOL-2(#448)가 `discontinued` 플래그를 읽어 처리한다. 시즌(크리스마스) 풀의 선물 상자는 판매 종료 대상이라 해당 풀 희귀 등급이 1종이 된다(#448에서 계산).

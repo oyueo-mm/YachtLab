@@ -1,7 +1,7 @@
 {
   "schema": "yachtlab-task-v1",
   "id": "SOCIAL-CATALOG-4",
-  "goal": "남은 채팅·이모티콘 추가 정리 후보표와 신규 채팅(CHAT-CATALOG-3) 후보 검토",
+  "goal": "이모티콘 Allowlist(유지 50) 최종 반영(SOCIAL-CATALOG-FINAL), 남은 채팅 후보표·신규 채팅 검토",
   "cycle": "NEXT-SOCIAL",
   "track": "SOCIAL",
   "status": "in_progress",
@@ -9,13 +9,27 @@
   "branch": "claude/project-thread-fukhvh",
   "prs": [],
   "head": null,
-  "last_success_step": "제안 문서 docs/economy/SOCIAL-CATALOG-4.md 작성(코드 변경 없음)",
-  "tests": [],
-  "depends_on": ["SOCIAL-CATALOG-3"],
+  "last_success_step": "판매 종료 17+25종 반영, 컬렉션 분모 수정, 전체 vitest 2022 통과·tsc 통과",
+  "tests": [
+    {
+      "name": "vitest 전체",
+      "result": "pass"
+    },
+    {
+      "name": "tsc -b",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "SOCIAL-CATALOG-3",
+    "DIE-DESIGN-3",
+    "GACHA-POOL-2"
+  ],
   "remaining": [
-    "OWNER의 추가 판매 종료 목록·신규 채팅 확인",
-    "다이 신규 시리즈 카탈로그 PR 병합 뒤 신규 채팅 3종 구현",
-    "풀 O 상품은 GACHA-POOL-2 결과와 함께 처리"
+    "PR 병합 순서: #405 → #449 → #445(이 브랜치) → #448",
+    "독립 경제 검증·Worker 수동 승인 묶음",
+    "신규 채팅 3종 구현(보류)",
+    "UI 시험(모바일·PC 상점·보관함)은 CI에서 확인"
   ],
   "decisions": [
     {
@@ -27,6 +41,11 @@
       "what": "신규 채팅 후보 10개 중 3개만 채택",
       "why": "나머지 7개는 기존 상품과 의미·문구 중복",
       "ref": "SOCIAL-CATALOG-4 §2"
+    },
+    {
+      "what": "이모티콘 Allowlist 50종, 나머지 판매 종료",
+      "why": "OWNER 최종 승인(SOCIAL-CATALOG-FINAL)",
+      "ref": "D-1070"
     }
   ],
   "model_assignment": {
@@ -40,7 +59,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-02T17:10:02Z",
+  "updated_at": "2026-12-02T23:06:03Z",
   "next_steps": [
     "PR 생성 후 OWNER 확인 대기"
   ],
