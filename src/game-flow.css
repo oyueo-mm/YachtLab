@@ -720,3 +720,6 @@
     display: none;
   }
 }
+
+/* AI-SOCIAL-1 prototype: the AI's reaction floats over the board corner; it never shifts layout or blocks input. */
+.ai-react-bubble { position: absolute; top: 8px; right: 8px; z-index: 6; pointer-events: none; max-width: 70%; }

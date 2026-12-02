@@ -16,8 +16,17 @@ describe("SECURITY-2 P-7: site CSP (report-only)", () => {
     expect(csp).not.toMatch(/script-src[^;]*unsafe-(inline|eval)/);
     expect(csp).toContain("connect-src 'self' https://api.yachtdicelab.app wss://api.yachtdicelab.app https://oyueo-mm.github.io");
     expect(csp).toContain("object-src 'none'");
-    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("frame-ancestors 'self'");
     expect(csp).toContain("base-uri 'self'");
+  });
+
+  it("TEST-LAB: only the lab host is added to connect-src when given; the headers allow framing by the same origin only", () => {
+    const csp = cspReportOnly({ apiUrl: "https://api.yachtdicelab.app", legacyOrigin: "https://oyueo-mm.github.io", labUrl: "https://yachtlab-lab.example.workers.dev" });
+    expect(csp).toContain("https://oyueo-mm.github.io https://yachtlab-lab.example.workers.dev wss://yachtlab-lab.example.workers.dev;");
+    expect(cspReportOnly({ apiUrl: "https://api.yachtdicelab.app", legacyOrigin: "https://oyueo-mm.github.io" })).not.toContain("yachtlab-lab");
+    const headers = headersFile({ legacyOrigin: "https://oyueo-mm.github.io", indexable: true, csp });
+    expect(headers).toContain("X-Frame-Options: SAMEORIGIN");
+    expect(headers).not.toContain("X-Frame-Options: DENY");
   });
 
   it("is sent as Content-Security-Policy-Report-Only in the site _headers, and is absent when not given", () => {
