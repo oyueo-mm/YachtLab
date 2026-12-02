@@ -11,7 +11,7 @@
     404
   ],
   "head": null,
-  "last_success_step": "#404 병합(기호 5종). 일반 이모지 전체 글리프 모션 1차 PR 준비",
+  "last_success_step": "#404 병합. #425에 유지 이모지 전체 모션(Lv.3 변형 포함) 추가",
   "tests": [
     {
       "name": "vitest 전체 + tsc + vite build (PR #404 CI 통과)",
@@ -28,9 +28,8 @@
   ],
   "depends_on": [],
   "remaining": [
-    "모션 1차 PR 검증·병합",
-    "나머지 유지 이모지 모션(웃음·박수·좋아요·불 등)",
-    "다이 이모티콘 연기는 DIE-DESIGN-2 스레드"
+    "#425 CI·병합",
+    "실기기(S21) 확인 미실시"
   ],
   "decisions": [
     {
@@ -55,7 +54,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-02T10:18:33.000Z",
+  "updated_at": "2026-12-02T10:20:21.000Z",
   "next_steps": [
     "PR 생성 → CI → 독립 검증 → 병합"
   ],
