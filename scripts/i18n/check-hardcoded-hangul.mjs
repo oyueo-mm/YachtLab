@@ -8,7 +8,9 @@ import { fileURLToPath } from "node:url";
 
 const root = join(fileURLToPath(import.meta.url), "..", "..", "..");
 const baselineFile = join(root, "scripts/i18n/hangul-baseline.json");
-const SKIP = [/^src\/admin\//, /^src\/lab\//, /^src\/i18n\//, /^worker\/src\/admin\//, /\.generated\.ts$/, /\.d\.ts$/];
+// src/strategy: offline research engine whose Korean sentence templates are generated on the server side and never bundled
+// into the client (EXPLAIN-2). Before any of it is shown to players, the templates move to per-language template sets.
+const SKIP = [/^src\/strategy\//, /^src\/admin\//, /^src\/lab\//, /^src\/i18n\//, /^worker\/src\/admin\//, /\.generated\.ts$/, /\.d\.ts$/];
 const HANGUL = /[가-힣]/;
 
 function walk(dir, out = []) {
