@@ -233,11 +233,10 @@ test("뽑기: 독립 화면에 비용·횟수·등급별 확률, 결과 공개�
   await expect(page.locator(".draw-left")).toHaveCount(0);
   await expect(intro).toContainText("중복 25~500코인");
   await expect(page.getByRole("list", { name: "등급별 확률" })).toContainText("0.077%"); // mythic = yacht 6/7776
-  await page.getByRole("button", { name: "250코인으로 1회 뽑기" }).click();
-  await page.getByRole("dialog", { name: "주사위를 굴릴까요?" }).getByRole("button", { name: "뽑기", exact: true }).click();
+  await page.getByRole("button", { name: "250코인으로 뽑기" }).click();
   const result = page.locator(".draw-result");
   await expect(result).toContainText("민트");
-  await expect(result).toContainText("이미 보유 · 25코인으로 지급");
+  await expect(result).toContainText("이미 보유 · 25코인 환급");
   await expect(result).toHaveClass(/duplicate/);
   expect(await noOverflow(page)).toBe(true);
 });
@@ -388,7 +387,7 @@ test("409 거절(가격·단계 변경): 상세 창 안에 서버 문구를 보�
   await expect(page.locator('[data-item="dice.thunder"]')).toContainText("Lv.1/3");
 });
 
-test("뽑기 연출 (NEXT-1 1-A): 섞기 → 등급 사다리 → 공개 → 상품 쇼케이스, 건너뛰기·한 번 더, 요청은 뽑기당 한 번", async ({ page }) => {
+test("뽑기 연출 (GACHA-UX-3): 섞기 → 던지기 → 족보 확인 → 등급 공개 → 상품 쇼케이스, 건너뛰기·한 번 더, 요청은 뽑기당 한 번", async ({ page }) => {
   test.setTimeout(120_000); // timed show on a loaded CI runner: stage waits below follow the machine, the asserted order is unchanged
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => localStorage.setItem("yachtlab.settings.v1", JSON.stringify({ diceQuality: "2.5d" })));
@@ -411,26 +410,30 @@ test("뽑기 연출 (NEXT-1 1-A): 섞기 → 등급 사다리 → 공개 → 상
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
   const board = page.locator(".draw-board");
   await expect(board.locator(".draw-idle")).toBeVisible(); // never an empty dark table
-  await page.getByRole("button", { name: "250코인으로 1회 뽑기" }).click();
-  const dialog = page.getByRole("dialog", { name: "주사위를 굴릴까요?" });
-  await dialog.getByLabel("이번 접속 동안 다시 묻지 않기").check();
-  await dialog.getByRole("button", { name: "뽑기", exact: true }).click();
-  // the light climbs to 영웅 (full house) and the 영웅 moment plays before the showcase
-  await expect(board).toHaveAttribute("data-step", "2", { timeout: 25_000 });
+  await page.getByRole("button", { name: "250코인으로 뽑기" }).click();
+  // nothing about the result is shown while the dice move (no tier colour, no hand name)
+  await expect(board).toHaveAttribute("data-phase", /charge|throw/);
+  expect(await board.getAttribute("data-tier")).toBeNull();
+  await expect(page.locator(".draw-combo")).toHaveCount(0);
+  // the dice stopped: the hand is named with its tier, then the 영웅 moment plays before the showcase
+  await expect(board).toHaveAttribute("data-phase", "combo", { timeout: 25_000 });
+  await expect(page.locator(".draw-combo")).toContainText("풀 하우스");
+  await expect(page.locator(".draw-combo")).toContainText("영웅 등급");
+  await expect(board).toHaveAttribute("data-tier", "epic");
   await expect(board.locator(".draw-burst.burst-sigil")).toBeVisible({ timeout: 25_000 });
   const showcase = page.locator(".draw-result.showcase");
   await expect(showcase).toContainText("바다", { timeout: 25_000 });
   await expect(showcase).toContainText("새 상품 획득");
   await expect(showcase.locator(".draw-new-badge")).toBeVisible();
   await expect(showcase.locator(".die-icon.in-hand")).toHaveCount(5);
-  // one more, without the confirm (chosen above), then skip the show
+  // one more (a single draw never asks first), then skip the show
   await showcase.getByRole("button", { name: "250코인으로 한 번 더" }).click();
   await expect(board).toHaveAttribute("data-phase", /charge|throw/);
-  await expect(page.getByRole("dialog", { name: "주사위를 굴릴까요?" })).toBeHidden();
+  await expect(page.getByRole("dialog")).toBeHidden();
   await expect(board).toHaveAttribute("data-phase", "throw", { timeout: 25_000 });
   await page.getByRole("button", { name: "연출 건너뛰기" }).click();
   await expect(showcase).toContainText("민트");
-  await expect(showcase).toContainText("이미 보유 · 25코인으로 지급");
+  await expect(showcase).toContainText("이미 보유 · 25코인 환급");
   await expect(showcase).toHaveClass(/duplicate/);
   await expect(showcase.locator(".die-icon.in-hand")).toHaveCount(2);
   await showcase.getByRole("button", { name: "확인" }).click();
@@ -452,10 +455,9 @@ test("뽑기 결과 쇼케이스는 작은 모바일 화면에서도 고정 헤�
     return route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { snapshot: acc.snap, draw: { now: at, remaining: 4, history: [] }, ...(receipt ? { receipt } : {}) } });
   });
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
-  const go = page.getByRole("button", { name: "250코인으로 1회 뽑기" });
+  const go = page.getByRole("button", { name: "250코인으로 뽑기" });
   await go.scrollIntoViewIfNeeded();
   await go.click();
-  await page.getByRole("dialog", { name: "주사위를 굴릴까요?" }).getByRole("button", { name: "뽑기", exact: true }).click();
   const art = page.locator(".draw-result.showcase .draw-result-art");
   await expect(art).toBeVisible();
   await expect.poll(async () => {
