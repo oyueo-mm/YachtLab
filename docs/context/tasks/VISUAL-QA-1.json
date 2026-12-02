@@ -7,8 +7,10 @@
   "status": "in_progress",
   "thread": "Add automated visual quality checks",
   "branch": "claude/project-thread-ako6cx",
-  "prs": [],
-  "head": null,
+  "prs": [
+    414
+  ],
+  "head": "3f4328024974a2322edc49f6a4c6caa5f680c2b8",
   "last_success_step": "main(#406·#398·#400 포함) 병합본에서 전체 매트릭스 재기록(134건)→known-issues 확정, 코어 19/19 통과, score-unreachable 규칙 추가",
   "tests": [
     {
