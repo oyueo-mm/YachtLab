@@ -28,7 +28,7 @@
   ],
   "depends_on": [],
   "remaining": [
-    "PR 독립 검증·병합. 온라인 3·4인 가로 폰의 score-unreachable는 별도 스레드 배정 필요(coordinator에 보고함)",
+    "PR 독립 검증·병합. #413이 온라인 3·4인 가로 점수 기록 불가(score-unreachable)를 고쳐 목록에서 지움; #412 병합 뒤 turn-shift·touch-size 재확인",
     "PR·CI·독립 검증",
     "MOBILE-REGRESSION-2·S21·퀵바 스레드에 known-issues 항목 삭제 규약 안내",
     "후속: 퍼즐·경기 종료/재대결 팝업 상태·온라인 동시 진행·꾸미기 보드 조합 시나리오"

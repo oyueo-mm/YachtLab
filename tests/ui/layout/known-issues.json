@@ -5,7 +5,6 @@
   "name-wrap": "QUICK-BAR-UX-2",
   "control-overlap": "VISUAL-QA-1-followup",
   "covered": "VISUAL-QA-1-followup",
-  "score-unreachable": "UNASSIGNED-P0",
   "roll-off-screen": "MOBILE-REGRESSION-2"
  },
  "scenarios": {
@@ -85,16 +84,12 @@
   "online-3p|land-568x320": [
    "control-overlap",
    "covered",
-   "score-unreachable",
-   "touch-size",
-   "turn-shift"
+   "touch-size"
   ],
   "online-3p|land-740x360": [
    "control-overlap",
    "covered",
-   "score-unreachable",
-   "touch-size",
-   "turn-shift"
+   "touch-size"
   ],
   "online-3p|land-844x390": [
    "control-overlap",
@@ -122,7 +117,6 @@
    "touch-size"
   ],
   "online-3p|phone-412x915": [
-   "control-overlap",
    "touch-size"
   ],
   "online-3p|phone-430x932": [
@@ -139,6 +133,7 @@
    "touch-size"
   ],
   "online-3p|s21-360x800": [
+   "control-overlap",
    "touch-size"
   ],
   "online-3p|tablet-1024x768": [
@@ -158,16 +153,12 @@
   "online-4p|land-568x320": [
    "control-overlap",
    "covered",
-   "score-unreachable",
-   "touch-size",
-   "turn-shift"
+   "touch-size"
   ],
   "online-4p|land-740x360": [
    "control-overlap",
    "covered",
-   "score-unreachable",
-   "touch-size",
-   "turn-shift"
+   "touch-size"
   ],
   "online-4p|land-844x390": [
    "control-overlap",
@@ -198,7 +189,6 @@
    "touch-size"
   ],
   "online-4p|phone-430x932": [
-   "control-overlap",
    "touch-size"
   ],
   "online-4p|s21-340x740": [
