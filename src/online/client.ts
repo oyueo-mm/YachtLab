@@ -7,6 +7,7 @@ import type { PlayerView } from "./server-engine";
 import type { AiSeat, ApiError, HoldState, JoinResponse, LobbyState, RematchOp, RematchState, RoomSummary, SeatCheck, SeriesSummary, ServerMessage, SpectateState } from "./wire";
 import type { PublicLook } from "../economy/live/catalog";
 import type { MatchKind } from "../economy/live/config";
+import { labHeaders, labServerUrl, labSlot } from "../testlab/mode";
 
 /**
  * Browser side of YachtLab Online (Phase 2): server address, saved seats, HTTP calls and a
@@ -23,6 +24,8 @@ const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost"]);
  * parameter may point at a loopback address only, so a link can never send players to a foreign server.
  */
 export function onlineServerUrl(): string | null {
+  // TEST-LAB-1: a lab seat page talks to the lab server only, whatever this build is configured for.
+  if (labSlot()) return labServerUrl();
   if (typeof location !== "undefined") {
     const q = new URLSearchParams(location.search).get("online-server");
     if (q) {
@@ -195,7 +198,7 @@ async function call<T>(base: string, path: string, body?: unknown): Promise<T> {
     res = await fetch(base + path, {
       method: body === undefined ? "GET" : "POST",
       // A signed-in player's seat is linked to the account (the server verifies the session itself).
-      headers: body === undefined ? undefined : { "content-type": "application/json", ...authHeader() },
+      headers: body === undefined ? (Object.keys(labHeaders(base)).length ? labHeaders(base) : undefined) : { "content-type": "application/json", ...authHeader(), ...labHeaders(base) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
