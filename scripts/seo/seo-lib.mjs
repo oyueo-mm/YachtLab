@@ -154,8 +154,13 @@ export function pendingUrls(current, submitted = {}, { all = false } = {}) {
     if (previous === undefined) added.push(loc);
     else if (all || typeof previous === "string" || previous.lastmod !== lastmod || previous.fingerprint !== fingerprint) changed.push(loc);
   }
-  const removed = Object.keys(submitted).filter((loc) => !live.has(loc));
-  return { added, changed, removed, urls: [...added, ...changed, ...removed] };
+  // IndexNow only accepts URLs of the verified host: entries recorded for a previous host (e.g. github.io before the
+  // move to the official domain) are never submitted as "removed" (Bing answered 422); they are dropped from state.
+  const hosts = new Set(current.map((page) => new URL(page.loc).host));
+  const gone = Object.keys(submitted).filter((loc) => !live.has(loc));
+  const removed = gone.filter((loc) => hosts.has(new URL(loc).host));
+  const foreign = gone.filter((loc) => !hosts.has(new URL(loc).host));
+  return { added, changed, removed, foreign, urls: [...added, ...changed, ...removed] };
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
