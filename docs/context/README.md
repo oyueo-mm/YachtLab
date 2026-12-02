@@ -50,6 +50,7 @@
 > **상점·뽑기·인벤토리 개편(UI-2, 2026-11-28): 캐러셀·사이드바·검색/필터·2열 상세·프리셋·컬렉션 진행도, FX-1 FxPreview 연동 계획** → [UI-2-SHOP-INVENTORY](./UI-2-SHOP-INVENTORY.md) (D-130~D-133).
 >
 > **콘텐츠 확장(2026-11-27): 1인 플레이·개인 기록, 게임 프로필, 테마 컬렉션 10종·신규 11종·시너지, 기간 한정, 상점·뽑기 안내, 오디오 믹스, 모바일** → [COLLECTIONS-2026-11-27](./COLLECTIONS-2026-11-27.md), [연승 검토](./STREAK-REVIEW-2026-11-27.md), [오디오 믹스](../audio/MIX.md) (D-074~D-078). 워커 수동 배포 전에는 1인 기록 계정 보관·신규 상품 판매가 대기 상태.
+> **채팅·이모티콘 확장(NEXT-SOCIAL, 2026-12-01): 채팅 54·이모티콘 38 상점 전용 개정 5, 무료 3종, 다이 캐릭터 SVG 아트** → [SOCIAL-CATALOG-2](../economy/SOCIAL-CATALOG-2.md) (D-790~D-794).
 >
 > **게임 완성도·꾸미기 개편(주사위 30·보드 20·이모티콘 41 강화 연출, 설정 시트, 자체 작곡 BGM, 키보드 단축키, 규칙·FAQ 개편)** → [POLISH-2026-11-26](./POLISH-2026-11-26.md) (D-068~D-073).
 >
@@ -149,6 +150,8 @@
 - 원래 연구 문서: [DP](../../training/dp/README.md), [경쟁형 v1](../COMPETITIVE-RESEARCH.md), [경쟁형 v2 및 연구 파일럿](../INTEGRATED-RESEARCH.md)
 - 실제 워크플로: [배포](../../.github/workflows/deploy.yml), [리그](../../.github/workflows/integrated-research.yml), [대규모 확증](../../.github/workflows/confirm-v2.yml)
 - AI 모델·Effort 배정·사용량 정책(DEVOPS-4): [AI-RESOURCE-POLICY](../operations/AI-RESOURCE-POLICY.md)
+- 전략 퍼즐 화면·정답 연출·결과 화면 개편(PUZZLE-UX-2): [PUZZLE-UX-2](../operations/PUZZLE-UX-2.md)
+- UI 품질 영구 정책·레이아웃 자동 검증(VISUAL-QA-1): [UI-QUALITY-POLICY](../operations/UI-QUALITY-POLICY.md)
 
 ## 문서 정확성 규칙
 

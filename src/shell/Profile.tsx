@@ -17,6 +17,7 @@ import { ConfirmDialog, type PendingAction } from "../ui/ConfirmDialog";
 import { GUEST_LOOK, itemById } from "../economy/live/catalog";
 import { SoloRecordsSection } from "../play/SoloRecordsSection";
 import { LEGAL_VISIBLE } from "../legal/release";
+import { adminConsoleUrl } from "../admin/admin-url";
 import { LegalNav } from "../legal/LegalNav";
 import { saveServerPins, serverPins } from "../identity/friends-client";
 import { useSocialV2 } from "./entries";
@@ -25,7 +26,7 @@ import { useSoloRecords } from "../play/SoloGame";
 import { useScrollMemory } from "./scroll-memory";
 
 /** The admin-only Worker origin's console (same rule as AdminMoved). */
-const adminHref = (server: string | null) => (server && /^https?:\/\//.test(server) ? server.replace(/\/+$/, "") + "/admin/" : null);
+const adminHref = adminConsoleUrl;
 const date = (t: number) => new Date(t).toLocaleDateString(localeTag(), { year: "numeric", month: "long", day: "numeric" });
 
 /**

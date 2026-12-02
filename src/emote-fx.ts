@@ -1,4 +1,5 @@
 import type { Emitter } from "./dice3d/dice-fx";
+import { EMOTE_FX_V5, EMOTE_LEVEL_TEXT_V5 } from "./emote-fx-v5";
 
 /**
  * Emote animations and effects (2026-11-26): one design per emote, meaning first.
@@ -59,10 +60,12 @@ export const EMOTE_FX: Record<string, EmoteFx> = {
   "emote.christmas_gift": { anim: "gift", voice: "gift", burst: [p("chip", ["#e03131", "#2f9e44", "#ffd43b", "#ffffff"], 14, { speed: [60, 130], gravity: 170, spin: 9 }), p("star", ["#ffd43b"], 4, { glow: true })] },
 };
 
+Object.assign(EMOTE_FX, EMOTE_FX_V5);
 export const emoteFx = (id: string): EmoteFx | null => EMOTE_FX[id] ?? null;
 
 /** What Lv.2 / Lv.3 add, per emote (shop level comparison). */
 export const EMOTE_LEVEL_TEXT: Record<string, [string, string]> = {
+  ...EMOTE_LEVEL_TEXT_V5,
   "emote.smile": ["고개를 갸웃하며 웃어요", "작은 하트와 맑은 두 음"],
   "emote.party": ["폭죽을 터뜨리듯 기울여요", "색종이가 터지고 팡파르"],
   "emote.clap": ["손뼉을 여러 번 쳐요", "박수 소리와 반짝임"],

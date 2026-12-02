@@ -1,0 +1,51 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "MOBILE-S21-1",
+  "goal": "갤럭시 S21(CSS 360×800, DPR 3)에서 상단 내비게이션이 잘리는 문제 수정. 완료 조건: ① 360×800에서 헤더 8개 컨트롤 전부 겹침·잘림 없이 표시 ② 320~430px × 글자 1~1.6배에서 겹침·화면 밖 없음, 접힌 바로가기는 메뉴에서 도달 ③ 회전·글자 크기 변경 뒤 재계산 ④ 터치 높이 44px·헤더 54px 유지. 뷰포트: 320/340/360/375/390/412/430(세로), 740×300·800×360(가로).",
+  "cycle": "NEXT-UX",
+  "track": "MOBILE-FIX",
+  "status": "review",
+  "thread": "Fix Galaxy S21 navigation cutoff",
+  "branch": "claude/project-thread-c9q8pa",
+  "prs": [],
+  "head": null,
+  "last_success_step": "헤더 측정 재현(320px에서 지갑 14px·친구와 겹침, 360px 여유 0), useHeaderFit 구현, 시험 추가, 기존 헤더·메뉴 시험 156건 통과",
+  "tests": [
+    { "name": "Playwright header-fit (desktop, 5건)", "result": "pass" },
+    { "name": "Playwright economy·game-shell·landscape-mobile2·ui1·mobile-home·back-nav (desktop+mobile 176건 중 156 통과·20 건너뜀)", "result": "pass" },
+    { "name": "tsc --noEmit", "result": "pass" }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR·CI·독립 검증·병합·배포·운영 확인",
+    "실기기 확인(Android Chrome·삼성 인터넷·설치형 PWA, 주소창 표시·숨김, 글자 크기·화면 크기 설정) — 이 환경에서 불가, 미검증"
+  ],
+  "decisions": [
+    { "what": "폭별 @media 대신 실제 배치를 재서 헤더 바로가기를 접는다(data-fit 0~3)", "why": "글꼴 배율·화면 크기 설정마다 임계값이 달라 재발한다", "ref": "D-860" },
+    { "what": "메뉴에 상점 그룹(상점·인벤토리)을 항상 둔다", "why": "접힌 바로가기의 대체 경로", "ref": "D-861" }
+  ],
+  "approvals": [
+    { "item": "경제·권한·개인정보 변경 없음", "state": "not_needed" }
+  ],
+  "next_steps": [
+    "PR 열기 → CI → 독립 검증(별도 스레드) → 병합 전담 스레드가 병합·배포"
+  ],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "unverifiable",
+    "rationale": "일반 UI 수정 기본 모델(총괄 지정 Sonnet High 권장, 실제 Effort는 확인하지 못함)",
+    "verified": "unverifiable"
+  },
+  "updated_at": "2026-12-02T01:18:31Z",
+  "delivery": {
+    "priority": "P0",
+    "risk": "medium",
+    "verification": { "scope": "헤더 레이아웃·메뉴 항목 변경 독립 검증(360×800 및 좁은 폭·글자 확대)", "status": "pending" },
+    "merge": { "state": "waiting", "blocked_by": "verification-missing", "since": "2026-12-02T01:18:31Z" },
+    "deploy": { "path": "pages", "state": "pending", "live_check": "not_run" },
+    "integration": { "bundled": false },
+    "checkpoint": "구현·시험 완료, PR 대기"
+  }
+}
