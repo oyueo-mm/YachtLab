@@ -6,7 +6,7 @@ import type { DieSpec, SceneId } from "./die-art";
  * rare = a character design with a simple prop, epic = a stronger prop and its own motion, legendary =
  * original designs with effects, mythic = a whole scene.
  */
-export type EmoteArtDef = { spec?: DieSpec; scene?: SceneId };
+export type EmoteArtDef = { spec?: DieSpec; scene?: SceneId; /** DIE-DESIGN-2: the emote is drawn by the original-C character engine (src/emote-art/die-c) instead of a die spec. */ dieC?: string };
 
 export const EMOTE_ART: Record<string, EmoteArtDef> = {
   // free
@@ -55,4 +55,10 @@ export const EMOTE_ART: Record<string, EmoteArtDef> = {
   "emote.dice_galaxy": { scene: "dice_galaxy" },
   "emote.champion_crown": { spec: { body: "gold", eyes: "happy", mouth: "grin", extras: ["crown", "trophyMini", "fireworks", "twinkles"], motion: "dl-hop" } },
 };
-export const emoteArt = (id: string): EmoteArtDef | null => EMOTE_ART[id] ?? null;
+/** DIE-DESIGN-2: these 14 are drawn and acted in the original C style; the entries above stay as the fallback (ids, tiers, levels unchanged). */
+import { isDieC } from "./die-c/play";
+export const emoteArt = (id: string): EmoteArtDef | null => {
+  const slug = id.startsWith("emote.") ? id.slice(6) : "";
+  if (slug && isDieC(slug)) return { dieC: slug };
+  return EMOTE_ART[id] ?? null;
+};

@@ -291,6 +291,8 @@ test.describe("online (local Worker): quick-match popup", () => {
       await page.clock.runFor(31_000);
       const ai = popup.getByRole("button", { name: "기다리는 동안 AI 대전" });
       await expect(ai).toBeVisible();
+      // The panel re-clamps itself through a ResizeObserver after the AI offer makes it taller; wait for that instead of racing it.
+      await expect.poll(() => popup.evaluate((panel) => innerHeight - panel.getBoundingClientRect().bottom), { timeout: 5000 }).toBeGreaterThanOrEqual(7.5);
       await shot(page, `after-match-popup-overflow-${kind}`);
       const fit = await popup.evaluate((panel) => {
         const p = panel.getBoundingClientRect();

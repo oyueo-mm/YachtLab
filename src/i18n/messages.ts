@@ -3,6 +3,7 @@ import { dailyKo } from "./daily";
 import { socialKo } from "./social-ko";
 import { quickKo } from "./quick";
 import { sendKo } from "./send-ko";
+import { drawKo } from "./draw";
 
 /**
  * Message catalogue. Korean is the source of truth: its keys define `MessageKey`, and every other
@@ -15,6 +16,7 @@ import { sendKo } from "./send-ko";
 export const ko = {
   ...quickKo,
   ...dailyKo,
+  ...drawKo,
   "err.TRY_LATER": "잠시 후 다시 시도해 주세요.",
   "err.ALREADY_CLAIMED": "오늘 출석 보상은 이미 받았어요.",
   "err.RETENTION_OFF": "출석 보상은 아직 준비 중이에요.",

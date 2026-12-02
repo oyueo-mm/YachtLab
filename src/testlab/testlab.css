@@ -1,0 +1,47 @@
+/* TEST-LAB-1: the 온라인 테스트 연구실 console. Mobile first; the stage is a full-viewport layer. */
+.tl { max-width: 720px; margin: 0 auto; padding: 16px; display: grid; gap: 12px; }
+.tl-note, .tl-usage { color: var(--muted, #6b7280); font-size: 0.9rem; margin: 0; }
+.tl-error { color: #b91c1c; margin: 0; }
+.tl-card { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--line, #d8dde6); border-radius: 12px; background: var(--panel, #fff); }
+.tl-card label, .tl-card fieldset { display: grid; gap: 6px; border: 0; padding: 0; margin: 0; }
+.tl-card input:not([type="checkbox"]), .tl-card select { min-height: 44px; padding: 0 10px; font: inherit; border-radius: 8px; border: 1px solid var(--line, #c7cdd8); background: inherit; color: inherit; }
+.tl-check { display: flex !important; align-items: center; gap: 8px; }
+.tl-seg { display: flex; gap: 6px; }
+.tl-seg button { flex: 1; min-height: 44px; border-radius: 8px; border: 1px solid var(--line, #c7cdd8); background: transparent; color: inherit; font: inherit; }
+.tl-seg button.on { background: var(--accent, #2563eb); color: #fff; border-color: transparent; }
+.tl-seats { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tl-seats li { display: grid; grid-template-columns: auto 1fr 1fr; gap: 6px; align-items: center; }
+.tl-rooms { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.tl-card button { min-height: 44px; border-radius: 8px; font: inherit; }
+.tl-card .danger, .tl-menu .danger, .tl-fab .danger { color: #b91c1c; }
+
+.tl[data-phase="stage"] { position: fixed; inset: 0; z-index: 70; max-width: none; padding: 0; gap: 0; background: var(--bg, #0f172a); }
+.tl-stage { display: grid; grid-template-rows: auto 1fr; height: 100%; min-height: 0; position: relative; }
+.tl-stage[data-bare="true"] { grid-template-rows: 1fr; }
+.tl-bar { display: flex; gap: 6px; align-items: center; padding: 4px 6px; background: var(--panel, #fff); border-bottom: 1px solid var(--line, #d8dde6); }
+.tl-chips { display: flex; gap: 6px; overflow-x: auto; flex: 1; scrollbar-width: none; }
+.tl-chip { flex: 0 0 auto; display: grid; grid-template-columns: auto 1fr; column-gap: 6px; align-items: center; min-height: 44px; max-width: 46vw; padding: 2px 8px; border-radius: 8px; border: 1px solid var(--line, #c7cdd8); background: transparent; color: inherit; font: inherit; text-align: left; }
+.tl-chip[data-active="true"] { border-color: var(--accent, #2563eb); box-shadow: inset 0 0 0 1px var(--accent, #2563eb); }
+.tl-chip[data-turn="true"] .tl-chip-no { background: #16a34a; color: #fff; }
+.tl-chip-no { grid-row: span 2; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: var(--line, #e5e7eb); }
+.tl-chip-name { font-weight: 600; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-chip-state { font-size: 0.72rem; color: var(--muted, #6b7280); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-more { width: 44px; min-height: 44px; border-radius: 8px; border: 1px solid var(--line, #c7cdd8); background: transparent; color: inherit; font-size: 1.3rem; }
+.tl-menu, .tl-fab { position: absolute; z-index: 5; top: 52px; right: 6px; width: min(340px, calc(100vw - 12px)); max-height: calc(100% - 60px); overflow: auto; display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: var(--panel, #fff); color: inherit; border: 1px solid var(--line, #d8dde6); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3); }
+.tl-fab { top: 6px; }
+.tl-menu label, .tl-fab label { display: grid; gap: 4px; }
+.tl-menu select, .tl-fab select { min-height: 40px; }
+.tl-menu button, .tl-fab button:not(.tl-chip) { min-height: 40px; border-radius: 8px; border: 1px solid var(--line, #c7cdd8); background: transparent; color: inherit; font: inherit; }
+.tl-row { display: flex; gap: 6px; }
+.tl-row button { flex: 1; }
+.tl-code { margin: 0; font-size: 0.9rem; }
+.tl-frames { position: relative; min-height: 0; overflow: auto; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; }
+.tl-cell { position: relative; display: none; flex: 1 1 100%; min-height: 0; height: 100%; background: #000; }
+.tl-cell[data-active="true"] { display: block; }
+.tl-cell iframe { width: 100%; height: 100%; border: 0; background: var(--bg, #fff); display: block; }
+.tl-cell-tag { position: absolute; left: 6px; top: 6px; padding: 1px 6px; border-radius: 6px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 0.75rem; pointer-events: none; }
+/* a fixed device size: the page inside sees exactly that CSS viewport (its media queries answer to it) */
+.tl-stage:not([data-size="fit"]) .tl-cell { flex: 0 0 auto; }
+.tl-stage[data-split="true"] .tl-cell { flex: 1 1 280px; }
+.tl-stage[data-split="true"]:not([data-size="fit"]) .tl-cell { flex: 0 0 auto; }
+.tl-report { width: 100%; min-height: 120px; max-height: 40vh; font: 0.7rem/1.3 ui-monospace, monospace; border-radius: 8px; border: 1px solid var(--line, #c7cdd8); background: inherit; color: inherit; padding: 6px; }
