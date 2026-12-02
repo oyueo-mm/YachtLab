@@ -59,6 +59,7 @@
 - CI: `npm ci`, `npm test`, `npm run build`, Playwright. 필수 체크는 `ci-result`. 실제로 실행하지 않은 시험을 통과로 보고하지 않는다.
 - 검증 담당은 구현 보고서만 믿지 않고 대상 SHA의 실제 코드·CI·재현 시험으로 확인한다.
 - 꾸미기 상품을 추가하거나 효과를 바꾸면 복합 장착(시너지 짝·가장 무거운 기존 조합 포함) 성능을 측정해 PR에 싣는다. 기준·도구는 [COSMETIC-PERF-POLICY](docs/operations/COSMETIC-PERF-POLICY.md)(D-776). 에뮬레이션과 실기기를 따로 보고한다.
+- UI 품질 검증 도구(VISUAL-QA-1, D-855~D-858): 화면을 바꾸는 PR은 레이아웃 지표 시험(`tests/ui/visual-qa*.spec.ts`, 넓게는 `visual-qa-matrix.yml`)을 통과해야 한다. 고치는 PR은 `tests/ui/layout/known-issues.json`의 해당 항목을 지운다. 예산(`rules.ts`) 완화는 근거와 전후 측정값을 PR에 적는다. 원칙은 UI 품질 영구 원칙(AGENTS §10, D-851), 상세는 [UI-QUALITY-POLICY](docs/operations/UI-QUALITY-POLICY.md).
 - 실서비스 경로(온라인 진입·결과 화면)를 바꾸면 `scripts/online-live-check.ts`도 같이 고친다(LESSONS L-02).
 - 커밋 신원은 세션 기본값(`Claude <noreply@anthropic.com>`)을 쓴다. `git config user.*`를 설정하지 않는다(worktree는 `.git/config`를 공유한다). 임시 저장소에는 `git -c user.email=…`이나 `GIT_AUTHOR_*`를 그 명령에만 준다. push 전 `node scripts/ci/check-commit-authors.mjs origin/main..HEAD`. PR CI가 허용 목록 밖 이메일을 막는다(D-228, LESSONS L-10).
 
