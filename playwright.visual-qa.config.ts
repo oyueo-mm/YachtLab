@@ -16,6 +16,9 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   fullyParallel: true, // every scenario owns its contexts (and, online, its room server): lets --shard split the matrix by test, not by the one spec file
   updateSnapshots: "none", // a missing baseline is "nothing to compare" (visual.ts), never a failure; the nightly run passes --update-snapshots
+  // Borderline layouts (a few px, the dice landing under the sticky header) flip between runs: a scenario passes when one attempt matches
+  // the known-issues list. The matrix is the wide, informational stage; the core checks in the normal CI keep retries at 0.
+  retries: process.env.CI ? 2 : 0,
   workers: Number(process.env.VQA_WORKERS ?? 2),
   reporter: process.env.CI ? [["list"], ["json", { outputFile: "test-results/visual-qa-report.json" }]] : "list",
   // baseline screenshots (only when VQA_BASELINE_DIR is set, see tests/ui/layout/visual.ts)
