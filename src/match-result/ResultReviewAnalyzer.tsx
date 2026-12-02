@@ -1,13 +1,13 @@
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo } from "react";
 import type { ReviewMatch } from "../review/model";
 import { useReviewAnalysis } from "../review/useAnalysis";
 import { NO_REVIEW, PENDING_REVIEW, type ReviewStats } from "./result-review";
 
 /**
  * Runs the review analysis on this device (no server cost) as soon as the popup opens and hands the per-seat numbers
- * to its children. Loaded lazily so the analysis code stays out of the main bundle until a match ends.
+ * to the popup. Loaded lazily so the analysis code stays out of the main bundle until a match ends.
  */
-export default function ResultReviewAnalyzer({ match, children }: { match: ReviewMatch; children: (stats: ReviewStats) => ReactNode }) {
+export default function ResultReviewAnalyzer({ match, onStats }: { match: ReviewMatch; onStats: (stats: ReviewStats) => void }) {
   const { status } = useReviewAnalysis(match);
   const stats = useMemo<ReviewStats>(() => {
     if (status.state === "preparing" || status.state === "analyzing") return PENDING_REVIEW;
@@ -16,5 +16,6 @@ export default function ResultReviewAnalyzer({ match, children }: { match: Revie
     return { state: "ready", unit: match.solo ? "pt" : "%p",
       seats: seats.map((seat) => ({ accuracy: status.report.players[seat]?.totals.accuracy ?? null, luck: status.report.players[seat]?.totals.luck ?? null })) };
   }, [status, match.solo]);
-  return <>{children(stats)}</>;
+  useEffect(() => onStats(stats), [stats, onStats]);
+  return null;
 }

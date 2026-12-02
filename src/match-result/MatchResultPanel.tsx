@@ -125,6 +125,10 @@ export function MatchResultPanel({ input, actions, avatars = {}, waiting = false
   const reviewRecord = useRef<ReviewSource | undefined>(undefined);
   if (reviewRecord.current === undefined && shown && visible && review && !reviewStats) reviewRecord.current = review() ?? "";
   const reviewSource = reviewRecord.current;
+  // The analysis reports into state instead of wrapping the card tree, so the popup's own state (e.g. an open share sheet)
+  // is never remounted when the numbers arrive.
+  const [analysed, setAnalysed] = useState<ReviewStats | undefined>();
+  const stats: ReviewStats = reviewStats ?? (!review || typeof reviewSource === "string" ? NO_REVIEW : analysed ?? PENDING_REVIEW);
   const tone = summary.outcome.tone;
   // 결과 음악은 기존 MatchResult와 같은 장면(승리/그 외), 같은 우선순위.
   useBgmScene(shown ? (tone === "win" ? "win" : "lose") : null, 3);
@@ -174,9 +178,8 @@ export function MatchResultPanel({ input, actions, avatars = {}, waiting = false
         <button type="button" className="icon-button a3-result-close" aria-label="결과 닫기" onClick={() => setOpened(false)}><X size={20} aria-hidden="true" /></button>
         {opened && effect}
         {opened && !effect && level !== "none" && tone === "win" && <Burst grand={summary.drama === "grand-comeback" || summary.drama === "comeback"} lite={level === "lite"} />}
+        {!reviewStats && reviewSource && typeof reviewSource !== "string" && <Suspense fallback={null}><ResultReviewAnalyzer match={reviewSource} onStats={setAnalysed} /></Suspense>}
         <ResultHeader id={id} summary={summary} />
-        <ReviewCards source={reviewSource} expected={!!review} stats={reviewStats}>
-          {(stats) => <>
         <Standings summary={summary} avatars={avatars} animate={opened && level !== "none"} solo={input.seats.length === 1} stats={stats} order={input.seats.map((seat) => seat.id)} />
         <Meta summary={summary} />
         {summary.highlights.length > 0 && (
@@ -189,22 +192,9 @@ export function MatchResultPanel({ input, actions, avatars = {}, waiting = false
         {children}
         <Rewards view={rewards} />
         <ReviewActions actions={actions} input={input} stats={stats} />
-          </>}
-        </ReviewCards>
       </section>
     </dialog>
   </>;
-}
-
-/**
- * REVIEW-SUMMARY-1: loads the analysis for the popup (lazily, on this device) and passes the per-seat numbers down.
- * Without an analysable record (or a match of 3+) the numbers stay "—"; nothing is estimated here.
- */
-function ReviewCards({ source, expected, stats, children }: { source?: ReviewSource; expected: boolean; stats?: ReviewStats; children: (stats: ReviewStats) => ReactNode }) {
-  if (stats) return <>{children(stats)}</>;
-  if (!expected || typeof source === "string") return <>{children(NO_REVIEW)}</>;
-  if (!source) return <>{children(PENDING_REVIEW)}</>;
-  return <Suspense fallback={<>{children(PENDING_REVIEW)}</>}><ResultReviewAnalyzer match={source}>{children}</ResultReviewAnalyzer></Suspense>;
 }
 
 /** 상세 리뷰 보기 · 리뷰 공유 on one row, 재대결 · 나가기 below; the rarely used extras (친구 추가, 결과 공유, 모드 버튼) last. */
