@@ -1,0 +1,100 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "VISUAL-QA-1",
+  "goal": "UI 품질 자동 검증 강화: 레이아웃 지표(트레이 점유율·빈 블록·내비 잘림·가로 스크롤·가려짐·겹침·터치 크기·줄바꿈·턴 이동·회전 캔버스) 코어 시험 + 17뷰포트×7모드 별도 매트릭스 + 경로/위험도 선택 + UI 품질 영구 정책",
+  "cycle": "NEXT-UX",
+  "track": "VISUAL-QA",
+  "status": "in_progress",
+  "thread": "Add automated visual quality checks",
+  "branch": "claude/project-thread-ako6cx",
+  "prs": [
+    414
+  ],
+  "head": "3f4328024974a2322edc49f6a4c6caa5f680c2b8",
+  "last_success_step": "main(#406·#398·#400 포함) 병합본에서 전체 매트릭스 재기록(134건)→known-issues 확정, 코어 19/19 통과, score-unreachable 규칙 추가",
+  "tests": [
+    {
+      "name": "vitest tests/layout-rules, tests/ci-visual-qa-plan",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright tests/ui/visual-qa*.spec.ts (desktop, 2회)",
+      "result": "pass"
+    },
+    {
+      "name": "전체 매트릭스 playwright.visual-qa.config.ts (로컬, #406 기준, 기록 모드)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR 독립 검증·병합. #413이 온라인 3·4인 가로 점수 기록 불가(score-unreachable)를 고쳐 목록에서 지움; #412 병합 뒤 turn-shift·touch-size 재확인",
+    "PR·CI·독립 검증",
+    "MOBILE-REGRESSION-2·S21·퀵바 스레드에 known-issues 항목 삭제 규약 안내",
+    "후속: 퍼즐·경기 종료/재대결 팝업 상태·온라인 동시 진행·꾸미기 보드 조합 시나리오"
+  ],
+  "decisions": [
+    {
+      "what": "공간 점유율·빈 직사각형 지표로 판정(최솟값 아님)",
+      "why": "72px 최솟값 시험을 통과한 회귀가 OWNER 실기기에서 발견됨",
+      "ref": "D-855"
+    },
+    {
+      "what": "코어는 전체 CI, 전체 매트릭스는 별도 워크플로(PR은 경로 조각, 야간 전체)",
+      "why": "조합 수만큼 CI 시간이 늘지 않게",
+      "ref": "D-856"
+    },
+    {
+      "what": "알려진 결함을 양방향 래칫(known-issues.json)으로 관리",
+      "why": "타 트랙 수정 중인 결함으로 CI를 빨갛게 하지 않으면서 예외 목록이 낡지 않게",
+      "ref": "D-857"
+    },
+    {
+      "what": "스크린샷 비교는 정보용, 기준선은 야간 아티팩트",
+      "why": "픽셀 차이는 의도된 변경일 수 있음",
+      "ref": "D-858"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "신규 과금·시크릿·권한·보호 완화 없음(워크플로 읽기 권한만)",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "매트릭스 기록 반영 후 PR 생성, 독립 검증 요청"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "rationale": "일반 UI 검증 도구 개발의 기본 모델",
+    "verified": "confirmed"
+  },
+  "updated_at": "2026-12-02T01:50:00Z",
+  "delivery": {
+    "priority": "P1",
+    "risk": "medium",
+    "verification": {
+      "scope": "레이아웃 검증 도구·워크플로·정책 문서",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "pr-not-opened"
+    },
+    "deploy": {
+      "path": "none",
+      "state": "not_applicable",
+      "live_check": "not_run"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "구현 완료, 매트릭스 기록 후 PR"
+  }
+}

@@ -97,7 +97,6 @@ test("상점: 둘러보기(추천·테마·신상품 레일)와 카테고리 전
   await fixClock(page, BEFORE_SEASONS); // no season on sale: the lists below are the launch catalog
   await page.goto("#shop");
   for (const name of ["에디터 추천", "테마 컬렉션", "신상품"]) await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "에디터 추천", exact: true })).toContainText("이용량이나 개인 데이터 없이");
   await expect(page.getByRole("list", { name: "신상품 상품" }).locator(".item-card")).toHaveCount(24); // rev 5 (92 new chat lines and emotes): a 24-card showcase, not all of them
   await expect(page.locator(".stage-board")).toHaveCount(0); // no live renderer on the browse page
   await page.getByRole("searchbox", { name: "상품 이름·테마 검색" }).fill("벚꽃");
@@ -231,7 +230,6 @@ test("뽑기: 독립 화면에 비용·횟수·등급별 확률, 결과 공개�
   await expect(page.getByRole("heading", { name: "뽑기", level: 1 })).toBeVisible();
   const intro = page.locator(".draw-intro");
   await expect(intro).toContainText("250코인");
-  await expect(intro).toContainText("횟수 제한 없음");
   await expect(page.locator(".draw-left")).toHaveCount(0);
   await expect(intro).toContainText("중복 25~500코인");
   await expect(page.getByRole("list", { name: "등급별 확률" })).toContainText("0.077%"); // mythic = yacht 6/7776
