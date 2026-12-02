@@ -30,7 +30,6 @@
   "remaining": [
     "PR CI(ci-result)와 독립 검증",
     "G5 사람 이해도 시험(OWNER 시험자 구성)",
-    "OWNER: 분석 패스 상품 범주 확장(D-822) 확인",
     "DAILY-PUZZLE-PVP-1 종반 풀이가 나오면 1:1 해설 연구"
   ],
   "decisions": [
@@ -66,14 +65,19 @@
   ],
   "approvals": [
     {
-      "item": "분석 패스 상품 범주 확장(D-822)",
+      "item": "분석 패스 방향(D-822)",
+      "state": "approved",
+      "ref": "OWNER 지시 §7 cmsg_012b5mPN1bhJJ1JNbsYDmRxeHQs4V6jSt8ykH5cJnmA74s"
+    },
+    {
+      "item": "분석 패스 활성화·가격·현금 결제",
       "state": "pending",
-      "ref": "OWNER 확인 대기, 활성화·가격·결제는 별도"
+      "ref": "이번 범위 밖, OWNER 승인 대상"
     }
   ],
   "next_steps": [
-    "PR 생성 후 CI·독립 검증 요청",
-    "병합 후 OWNER 확인 항목(D-822, G5 시험)을 총괄이 취합"
+    "PR CI·독립 검증(총괄이 배정) 후 병합",
+    "G5 사람 이해도 시험 구성은 OWNER 판단"
   ],
   "metrics": {
     "owner_questions": 0,
@@ -86,6 +90,6 @@
     "model": "claude-sonnet-5-5",
     "effort": "unverifiable"
   },
-  "updated_at": "2026-12-02T00:07:33Z",
+  "updated_at": "2026-12-02T00:08:15Z",
   "wait": null
 }
