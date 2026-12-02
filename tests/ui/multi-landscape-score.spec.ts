@@ -116,11 +116,21 @@ test("4인 온라인 방 375×667 세로: 점수 기록 버튼으로 점수판�
     await expect(phone.locator(".multi-scores")).toBeHidden();
     // BOARD-SPACE-3: the quick-pick row is gone; scoring goes through the score sheet (every open category, one tap on a cell).
     await expect(phone.getByRole("group", { name: "추천 점수 바로 기록" })).toHaveCount(0);
+    const others = [host, ...guests.slice(1)];
+    // let the others play until it is the phone's turn (turn order is random), then roll once
     await expect(async () => {
-      if (await phone.locator(".roll-button:enabled").count()) await phone.locator(".roll-button:enabled").click({ timeout: 1000 }).catch(() => undefined);
-      await phone.waitForTimeout(800);
-      await expect(phone.locator(".mobile-score-button")).toBeEnabled({ timeout: 1000 });
-    }).toPass({ timeout: 60_000 });
+      if (await phone.locator(".roll-button").isEnabled()) return;
+      for (const p of others) {
+        if (await p.locator(".roll-button:enabled").count()) {
+          await p.locator(".roll-button:enabled").click({ timeout: 1000 }).catch(() => undefined);
+          await p.waitForTimeout(1800);
+          await p.locator(".multi-scores .score-option").first().click({ timeout: 2000 }).catch(() => undefined);
+        }
+      }
+      await expect(phone.locator(".roll-button")).toBeEnabled({ timeout: 1500 });
+    }).toPass({ timeout: 90_000 });
+    await phone.locator(".roll-button").click();
+    await phone.waitForTimeout(2500);
     await phone.getByRole("button", { name: "점수판 열기" }).click();
     const sheet = phone.getByRole("dialog", { name: "점수판" });
     await expect(sheet.locator(".mobile-quick-score-button")).toHaveCount(12);
