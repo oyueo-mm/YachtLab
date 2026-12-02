@@ -31,7 +31,7 @@
   ],
   "depends_on": [],
   "remaining": [
-    "OWNER: Lab Worker 첫 배포, LAB_KEY 발급(24자 이상), Pages 빌드 VITE_LAB_SERVER_URL 연결(후속 PR LAB-DEPLOY)",
+    "OWNER: GitHub 비밀값 LAB_KEY 저장 → deploy-lab-worker 실행·승인(docs/online/TEST-LAB.md §4)",
     "TEST-LAB-2: 주사위 스크립트 시나리오, 네트워크 결함 주입, 사회·꾸미기 점검, 진단 스크린샷"
   ],
   "decisions": [
@@ -43,6 +43,11 @@
     {
       "what": "D-942 배포 워크플로는 만들지 않고 OWNER 수동 배포 단계만 문서화",
       "why": "기존 worker-production 토큰·승인 재사용은 배포 신뢰 경계 변경, 시크릿 발급은 OWNER 대상"
+    },
+    {
+      "what": "D-945 수동 배포 워크플로 deploy-lab-worker.yml + 사이트 labUrl·SAMEORIGIN 프레임 헤더",
+      "why": "코디네이터: OWNER 조작 최소화(LAB_KEY 비밀값 1개 + 실행·승인). 연구실 iframe이 운영 사이트의 X-Frame-Options DENY에 막히므로 SAMEORIGIN 필요",
+      "ref": "docs/online/TEST-LAB.md"
     }
   ],
   "approvals": [
@@ -75,8 +80,8 @@
   },
   "wait": {
     "kind": "user_action",
-    "detail": "Lab Worker 배포·키 발급은 병합 뒤 OWNER 조작",
-    "action": "docs/online/TEST-LAB.md §4의 1~2단계(wrangler deploy, wrangler secret put LAB_KEY)"
+    "detail": "Lab Worker 첫 배포: 비밀값 LAB_KEY 저장, 워크플로 실행·승인",
+    "action": "worker-production Environment에 LAB_KEY(24자 이상) 저장 → Actions의 Deploy YachtDiceLab test-lab Worker 실행 → 승인"
   },
-  "updated_at": "2026-12-02T06:29:12Z"
+  "updated_at": "2026-12-02T06:35:33Z"
 }
