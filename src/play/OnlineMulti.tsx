@@ -368,7 +368,6 @@ export function MultiTable(p: {
             {...(observer ? { onPick: pickSheet, picked, pickLabel: "점수판 보기" } : p.onProfile ? { onPick: p.onProfile } : {})}
             standings={<OnlineStandings view={view} me={observer ? "" : p.me} online={p.online} looks={p.looks} {...(observer ? { selected: picked, onSelect: pickSheet } : {})} />}
           />
-          {!observer && !finished && <GoalChip me={p.me} players={players} profile={p.goalProfile ?? null} active={playing && !iAmOut} />}
           {p.banner && <div className="board-banner">{p.banner}</div>}
           <div className="board-top">
             <span className="turn-indicator">
@@ -378,6 +377,8 @@ export function MultiTable(p: {
             <span>
               {Math.min(12, view.round || 12)}/12 · 굴림 <b>{p.rolls}</b> / 3{timer && <span className="turn-timer"> · {timer}</span>}
             </span>
+            {/* VISUAL-QA follow-up (D-854): the goal chip lives on the round line's row (a row of its own that never covers the dice) */}
+            {!observer && !finished && <GoalChip me={p.me} players={players} profile={p.goalProfile ?? null} active={playing && !iAmOut} />}
           </div>
           {observer && simultaneous ? (
             // Simultaneous rounds have no shared dice: an observer follows the round's progress instead.
