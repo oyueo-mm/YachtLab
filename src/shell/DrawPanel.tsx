@@ -455,7 +455,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
       {phase === "result" && receipt && <span className="sr-only" role="status">{tierLabel(tier)} 등급 {HANDS[receipt.hand].title}, {won?.name ?? ""} {receipt.duplicateCoins > 0 ? "중복 획득" : "새로 획득"}</span>}
     </div>
     <div className="draw-info-col">
-      <DrawOddsCard pool={pool} />
+      <DrawOddsCard pool={pool} previousPool={shownOdds.previousPool} />
     </div>
     <ConfirmDialog open={confirm} title="주사위를 굴릴까요?" message={confirmCount === BATCH ? t("draw.batch.confirm", { total: confirmCost * BATCH, pool: season?.name ?? "일반 뽑기", cost: confirmCost }) : `${confirmCost}코인을 사용해 ${season?.name ?? "일반 뽑기"}를 1회 진행해요.`}
       confirmLabel="뽑기" cancelLabel="취소" onCancel={() => { setConfirm(false); setAskAgain(false); }}

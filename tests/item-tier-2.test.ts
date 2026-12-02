@@ -97,9 +97,9 @@ describe("ITEM-2 등급 조정 (주사위·보드판 5종)", () => {
     expect(mythic).toContain("dice.aurora");
     expect(legendary).not.toContain("dice.aurora");
     for (const id of ["board.aurora", "dice.abyss", "dice.sakura", "board.sakura"]) expect([...mythic, ...legendary], id).not.toContain(id);
-    expect([legendary.length, mythic.length]).toEqual([28, 12]);
+    expect([legendary.length, mythic.length]).toEqual([21, 11]); // GACHA-POOL-2: 7 legendary and 1 mythic off-sale items left the pool (28 / 12 before)
     expect(DRAW_COST).toBe(250);
-    expect(drawOdds("standard").version).toBe("odds1-f6239b05"); // @4 tiered duplicate refund (D-566)
+    expect(drawOdds("standard").version).toBe("odds1-6b746886"); // GACHA-POOL-2 (D-1010); odds1-f6239b05 before: @4 tiered duplicate refund (D-566)
     expect(drawOdds("christmas-2026").version).toBe("odds1-005b3fa4");
   });
 

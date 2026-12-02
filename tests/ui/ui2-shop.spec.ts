@@ -242,6 +242,26 @@ test("뽑기: 독립 화면에 비용·횟수·등급별 확률, 결과 공개�
   expect(await noOverflow(page)).toBe(true);
 });
 
+test("뽑기 풀 정리(GACHA-POOL-2): Worker 승인 대기 중(이전 확률표 보고)에는 이전 풀의 확률을 보여 주고 뽑기를 막지 않는다", async ({ page }) => {
+  const acc = account();
+  await page.addInitScript((s) => localStorage.setItem("yachtlab.session.v1", s), session("a"));
+  const at = Date.parse("2026-12-10T12:00:00+09:00");
+  const previous = drawOdds("standard", undefined, { includeDiscontinued: true });
+  await page.route(SERVER + "/**", async (route) => {
+    if (!route.request().url().endsWith("/api/me/shop/draw") || route.request().method() === "OPTIONS") return acc.handle(route);
+    return route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { snapshot: acc.snap, draw: { now: at, history: [], odds: { standard: previous.version } } } });
+  });
+  await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
+  const old = oddsView("standard", true);
+  expect(old.tiers.reduce((a, t) => a + t.items.length, 0)).toBeGreaterThan(oddsView("standard").tiers.reduce((a, t) => a + t.items.length, 0));
+  await page.getByRole("button", { name: "확률 상세" }).click();
+  const sheet = page.getByRole("dialog", { name: "뽑기 확률 상세" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator("tbody tr[data-item]")).toHaveCount(old.tiers.flatMap((t) => t.items).length);
+  await expect(sheet).toContainText(previous.version);
+  await expect(page.getByText("서버의 뽑기 확률표가 이 화면과 달라요")).toHaveCount(0);
+});
+
 test("뽑기 확률·기록(DRAW-UI): 기본 화면은 등급 그래프만, 족보·판정 순서·상품별 확률은 상세, 기록은 버튼 (표시값 = drawOdds)", async ({ page }) => {
   const acc = account();
   await page.addInitScript((s) => localStorage.setItem("yachtlab.session.v1", s), session("a"));

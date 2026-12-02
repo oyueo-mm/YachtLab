@@ -17,8 +17,8 @@ const when = new Intl.DateTimeFormat(localeTag(), { month: "numeric", day: "nume
  * length is the real share of all rolls. Hand odds, the judging order and every product's chance live
  * in the detail sheet ("확률 상세") so the main screen stays about the dice and the prize.
  */
-export function DrawOddsCard({ pool }: { pool: DrawPool }) {
-  const view = oddsView(pool);
+export function DrawOddsCard({ pool, previousPool = false }: { pool: DrawPool; previousPool?: boolean }) {
+  const view = oddsView(pool, previousPool);
   const [open, setOpen] = useState(false);
   return (
     <section className="draw-intro draw-odds" aria-labelledby="draw-odds-title">
@@ -42,14 +42,14 @@ export function DrawOddsCard({ pool }: { pool: DrawPool }) {
           </li>
         ))}
       </ul>
-      <DrawOddsSheet pool={pool} open={open} onClose={() => setOpen(false)} />
+      <DrawOddsSheet pool={pool} previousPool={previousPool} open={open} onClose={() => setOpen(false)} />
     </section>
   );
 }
 
 type OddsTab = "items" | "hands";
-export function DrawOddsSheet({ pool, open, onClose }: { pool: DrawPool; open: boolean; onClose: () => void }) {
-  const view = oddsView(pool);
+export function DrawOddsSheet({ pool, previousPool = false, open, onClose }: { pool: DrawPool; previousPool?: boolean; open: boolean; onClose: () => void }) {
+  const view = oddsView(pool, previousPool);
   const [tab, setTab] = useState<OddsTab>("items");
   const [tier, setTier] = useState<DrawTier | "all">("all");
   return (

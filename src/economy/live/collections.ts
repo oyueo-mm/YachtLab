@@ -59,6 +59,8 @@ export function synergyOf(diceId: string | undefined, boardId: string | undefine
   return COLLECTIONS.find((c) => c.dice.includes(diceId) && c.boards.includes(boardId)) ?? null;
 }
 export function collectionProgress(c: Collection, owned: ReadonlySet<string>) {
-  const all = collectionItems(c);
+  // GACHA-POOL-2: an off-sale item can no longer be obtained, so it counts only for players who own it
+  // (a new player can still complete the theme; an owner's progress is unchanged).
+  const all = collectionItems(c).filter((i) => !i.discontinued || owned.has(i.id));
   return { have: all.filter((i) => owned.has(i.id)).length, total: all.length, synergyReady: c.dice.some((d) => owned.has(d)) && c.boards.some((b) => owned.has(b)) };
 }

@@ -353,7 +353,7 @@ export function EquippedLooks({ look, signedIn }: { look: PublicLook; signedIn: 
 export function CollectionProgress({ snapshot }: { snapshot: Snapshot | null }) {
   const owned = new Set(snapshot?.inventory.map((i) => i.id) ?? []);
   const rows = COLLECT.map((cat) => {
-    const all = ITEMS.filter((i) => i.category === cat && i.acquisition !== "default" && !i.retired);
+    const all = ITEMS.filter((i) => i.category === cat && i.acquisition !== "default" && !i.retired && (!i.discontinued || owned.has(i.id)));
     return { cat, total: all.length, have: all.filter((i) => owned.has(i.id)).length };
   });
   const seasonal = ITEMS.filter((i) => i.season && owned.has(i.id));
@@ -361,7 +361,7 @@ export function CollectionProgress({ snapshot }: { snapshot: Snapshot | null }) 
   const upgraded = (snapshot?.inventory ?? []).filter((i) => i.level > 1).length;
   const maxed = (snapshot?.inventory ?? []).filter((i) => { const it = itemById(i.id); return !!it && it.maxLevel > 1 && i.level >= it.maxLevel; }).length;
   // Most collected first; untouched themes last, in the catalogue order.
-  const themes = COLLECTIONS.map((c, i) => ({ c, i, p: collectionProgress(c, owned), items: collectionItems(c) }))
+  const themes = COLLECTIONS.map((c, i) => ({ c, i, p: collectionProgress(c, owned), items: collectionItems(c).filter((it) => !it.discontinued || owned.has(it.id)) }))
     .sort((x, y) => (y.p.total ? y.p.have / y.p.total : 0) - (x.p.total ? x.p.have / x.p.total : 0) || x.i - y.i);
   return (
     <section className="profile-card profile-collection" aria-label="수집 현황">

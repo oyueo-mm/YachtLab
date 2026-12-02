@@ -70,8 +70,22 @@ export function drawAvailable(pool: DrawPool, now: number) {
   return pool === "standard" || seasonActive(pool, now);
 }
 
-export function drawItems(pool: DrawPool, tier: DrawTier) {
+/**
+ * GACHA-POOL-2 (D-1010): the draw pool policy. An item taken off sale (`discontinued`) is no longer drawn: new players can
+ * no longer get it at all and the same-tier items share its probability. Hand odds, tier odds, the 250 price and the
+ * duplicate refunds do not change. Owners keep what they own. Part of the exported policy data on purpose: it
+ * changes the draw policy fingerprint (the Worker release needs the owner's approval, scripts/ci/policy-gate.mjs).
+ */
+export const DRAW_POOL_POLICY = { rev: "GACHA-POOL-2@1", excludeDiscontinued: true } as const;
+
+export type DrawPoolOptions = {
+  /** Only to recognise a Worker released before GACHA-POOL-2 (its pool still contains the discontinued items). */
+  includeDiscontinued?: boolean;
+};
+
+export function drawItems(pool: DrawPool, tier: DrawTier, options: DrawPoolOptions = {}) {
   return ITEMS.filter((item) => item.tier === tier && !item.retired && !item.drawExcluded &&
+    (options.includeDiscontinued || !item.discontinued) &&
     (item.acquisition === "either" || item.acquisition === "coins") &&
     (pool === "standard" ? !item.season : item.season === pool));
 }
@@ -113,8 +127,8 @@ function fnvHex(text: string) {
   }
   return (h >>> 0).toString(16).padStart(8, "0");
 }
-export function drawOdds(pool: DrawPool, legacyDailyLimit?: number): DrawOdds {
-  const key = `${pool}:${legacyDailyLimit ?? ""}`;
+export function drawOdds(pool: DrawPool, legacyDailyLimit?: number, options: DrawPoolOptions = {}): DrawOdds {
+  const key = `${pool}:${legacyDailyLimit ?? ""}:${options.includeDiscontinued ? "all" : ""}`;
   const cached = oddsCache.get(key);
   if (cached) return cached;
   handCounts ??= enumerateDrawHands();
@@ -122,7 +136,7 @@ export function drawOdds(pool: DrawPool, legacyDailyLimit?: number): DrawOdds {
   const tiers = DRAW_TIERS.map((tier) => ({
     tier,
     combos: (Object.keys(HANDS) as DrawHand[]).filter((hand) => HANDS[hand].tier === tier).reduce((sum, hand) => sum + counts[hand], 0),
-    items: drawItems(pool, tier).map((item) => item.id).sort(),
+    items: drawItems(pool, tier, options).map((item) => item.id).sort(),
   }));
   // the legacy table (Workers before the limit was removed) had the flat 25-coin refund
   const body = { pool, cost: DRAW_COST, duplicateCoins: legacyDailyLimit === undefined ? DUPLICATE_COINS_BY_TIER : LEGACY_DUPLICATE_COINS, ...(legacyDailyLimit === undefined ? {} : { dailyLimit: legacyDailyLimit }), combinations: DRAW_COMBINATIONS, tiers };
@@ -136,8 +150,13 @@ export function drawOdds(pool: DrawPool, legacyDailyLimit?: number): DrawOdds {
  * legacy version (its hash includes the limit); the page then sends that version and keeps the old
  * remaining-count display. Any other server (or none reporting) gets the current table.
  */
-export function clientOdds(pool: DrawPool, serverVersion?: string): { version: string; legacy: boolean } {
-  const legacy = drawOdds(pool, LEGACY_DRAW_DAILY_LIMIT).version;
-  if (serverVersion && serverVersion === legacy) return { version: legacy, legacy: true };
-  return { version: drawOdds(pool).version, legacy: false };
+export function clientOdds(pool: DrawPool, serverVersion?: string): { version: string; legacy: boolean; previousPool: boolean } {
+  const legacy = drawOdds(pool, LEGACY_DRAW_DAILY_LIMIT, { includeDiscontinued: true }).version;
+  if (serverVersion && serverVersion === legacy) return { version: legacy, legacy: true, previousPool: false };
+  // GACHA-POOL-2: a Worker that has not been released yet (its manual approval is pending) still draws from the pool that
+  // contains the discontinued items. Show and send exactly that table until it reports the new version, so draws keep working.
+  const current = drawOdds(pool).version;
+  const previous = drawOdds(pool, undefined, { includeDiscontinued: true }).version;
+  if (serverVersion && previous !== current && serverVersion === previous) return { version: previous, legacy: false, previousPool: true };
+  return { version: current, legacy: false, previousPool: false };
 }

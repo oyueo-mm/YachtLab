@@ -74,6 +74,13 @@
         "date": "2026-11-30",
         "by": "claude",
         "ref": "Proposed by Claude (D-219): OWNER adopted ECONOMY-3 package BAL-HYBRID in message cmsg_012b5mPN1bhJJ1JNbsYDmRxeUrE5Xqg6ztpgEPBFFCJ3DZ (2026-11-30, via coordinator relay; research PR #272, report https://claude.ai/artifact/SsoqKiKhVQLM3wu3giHpxK, D-560~D-569). Live economy M3i-W30@4. Draw: cost 250 and odds unchanged; duplicate refund by tier 25/50/100/250/500 (odds version includes it). No gem draw, no exchange, no new currency. NOT approved for activation: OWNER P0 BUG-ECON-ABUSE (self-play with a member plus a guest account) must get a confirmed and independently verified abuse policy first, and the refund computation needs OWNER confirmation. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint"
+      },
+      {
+        "fingerprint": "6876a13fadd66e03562e88629a6f8b02b447636e1c6454b6bcf7dd9bf56629ce",
+        "status": "proposed",
+        "date": "2026-12-02",
+        "by": "claude",
+        "ref": "Proposed by Claude (D-219), NOT approved: GACHA-POOL-2 (OWNER directive 2026-12-02T17:07Z, project message cmsg_012b5mPN1bhJJ1JNbsYDmRxeXqBQ5aH3fA1wq9nQtofcez §4, which orders the check and keeps probability-policy changes behind the owner's approval). Items taken off sale (discontinued) leave the standard draw pool: 190 -> 154 items, tier chances, cost 250 and duplicate refunds 25/50/100/250/500 unchanged, per-item chance +9% to +40% (docs/economy/GACHA-POOL-2.md, docs/economy/results/gacha-pool-2.json). Standard odds odds1-f6239b05 -> odds1-6b746886. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint"
       }
     ],
     "grants": [
