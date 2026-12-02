@@ -1,0 +1,50 @@
+# YachtLab TEST-LAB (TEST-LAB-1) — the isolated online test Worker. Docs: docs/online/TEST-LAB.md.
+# A SEPARATE Worker from the production `yachtlab-online`: its own Durable Object namespace, no account / wallet / admin /
+# hub / statistics bindings at all, and the LAB_KEY secret (never in this file). It runs the production room engine so a
+# test is the real thing; nothing it does can reach an account, a reward or a real user's match.
+name = "yachtlab-lab"
+main = "src/lab/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+
+[observability]
+enabled = true
+redact_query_string = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false
+
+[observability.traces]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "LabRoom"
+
+[[durable_objects.bindings]]
+name = "DIRECTORY"
+class_name = "LabDirectory"
+
+# Workers Free supports only SQLite-backed Durable Objects.
+[[migrations]]
+tag = "lab-v1"
+new_sqlite_classes = ["LabRoom", "LabDirectory"]
+
+[vars]
+# Only the official site may call the lab server from a browser (the console is a page of the site).
+ALLOWED_ORIGINS = "https://yachtdicelab.app"
+# No default turn limit: one person drives several seats (the console and the host can still pick a limit to test timeouts).
+TURN_TIMEOUT_MS = "0"
+# Small caps: the lab shares the account's free daily usage with the production Worker.
+MAX_ROOMS = "6"
+DAILY_ROOM_LIMIT = "60"
+CREATE_PER_MINUTE = "10"
+JOIN_PER_MINUTE = "60"
+# Short lifetimes: a forgotten test room is gone in an hour or three.
+LOBBY_IDLE_MS = "900000"
+FINISHED_IDLE_MS = "900000"
+RESULT_IDLE_MS = "900000"
+PLAYING_IDLE_MS = "3600000"
+ROOM_MAX_AGE_MS = "10800000"
