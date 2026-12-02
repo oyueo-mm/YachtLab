@@ -231,7 +231,7 @@ describe("프리셋 채팅·이모티콘", () => {
     const ids = SOCIAL_ITEMS.map((i) => i.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const item of SOCIAL_ITEMS) {
-      expect(item.id).toMatch(/^(chat|emote)\.[a-z_]+$/);
+      expect(item.id).toMatch(/^(chat|emote)\.[a-z_0-9]+$/);
       expect(item.id.startsWith(item.kind + ".")).toBe(true);
       // Without an equipped set only the free default items can be sent.
       expect(canSend(item.id)).toBe(item.acquisition === "default");
@@ -239,8 +239,8 @@ describe("프리셋 채팅·이모티콘", () => {
     // Phase 3 ids keep their meaning (inventories and old clients refer to them).
     for (const [id, text] of [["chat.hello", "안녕하세요!"], ["chat.nice", "잘했어요!"], ["chat.rematch", "한 판 더?"], ["emote.clap", "👏"], ["emote.fire", "🔥"], ["emote.handshake", "🤝"]])
       expect(SOCIAL_ITEMS.find((i) => i.id === id)?.text).toBe(text);
-    expect(SOCIAL_ITEMS.filter((i) => i.acquisition === "default" && i.kind === "emote").map((i) => i.text)).toEqual(["🙂", "🎉", "👏", "👍"]);
-    expect(SOCIAL_ITEMS.filter((i) => i.acquisition === "default" && i.kind === "chat").map((i) => i.text)).toEqual(["안녕하세요!", "화이팅!", "대단해요!", "감사합니다!", "좋은 경기였어요!", "잘 부탁해요!"]);
+    expect(SOCIAL_ITEMS.filter((i) => i.acquisition === "default" && i.kind === "emote").map((i) => i.text)).toEqual(["🙂", "🎉", "👏", "👍", "😔"]); // + 시무룩 (CHAT-CATALOG-2, D-790)
+    expect(SOCIAL_ITEMS.filter((i) => i.acquisition === "default" && i.kind === "chat").map((i) => i.text)).toEqual(["안녕하세요!", "화이팅!", "대단해요!", "감사합니다!", "좋은 경기였어요!", "잘 부탁해요!", "제발!", "아…"]);
     expect(canSend("chat.nice", new Set(["chat.nice"]))).toBe(true); // equipped shop item
     expect(canSend("chat.hello", new Set())).toBe(false); // not owned
     expect(canSend(42)).toBe(false);

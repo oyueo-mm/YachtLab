@@ -33,7 +33,7 @@ describe("말풍선 강화 지원 확대 (BAL E안)", () => {
   });
 
   it("카탈로그 4판을 파는 서버에서만 강화를 보여 준다(이전 서버에서는 Lv.1 그대로)", () => {
-    expect(CATALOG_REV).toBe(4);
+    expect(CATALOG_REV).toBeGreaterThanOrEqual(4);
     for (const id of ids) {
       const item = itemById(id)!;
       expect(upgradeSupportedOn(item, 3)).toBe(false);

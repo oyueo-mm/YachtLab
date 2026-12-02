@@ -15,6 +15,8 @@ const faqHtml = FAQ_GROUPS.map(([title, items], i) => `<section class="faq-group
         ${items.map(([q, a, link]) => `<details class="qa"><summary>${q}</summary><div><p>${a}</p>${link ? `<p><a href="${link[0]}">${link[1]} →</a></p>` : ""}</div></details>`).join("\n        ")}
       </section>`).join("\n      ");
 
+import { SITE } from "./seo-lib.mjs";
+
 export const PAGES = [
   GUIDE,
   ...researchPages,
@@ -174,7 +176,7 @@ export const PAGES = [
     crumb: "족보·점수판",
     title: "요트다이스 점수판 | 1~8인 야추 점수 계산 · YachtDiceLab",
     description: "실제 주사위로 야추를 할 때 12칸 점수표를 온라인으로 채우세요. 최대 8명의 상단 보너스, 총점과 공동 1위를 자동으로 계산합니다.",
-    jsonld: [{ "@type": "WebApplication", name: "요트다이스 점수판", url: "https://oyueo-mm.github.io/YachtLab/scores/", applicationCategory: "UtilitiesApplication", operatingSystem: "Any", isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" } }],
+    jsonld: [{ "@type": "WebApplication", name: "요트다이스 점수판", url: SITE + "scores/", applicationCategory: "UtilitiesApplication", operatingSystem: "Any", isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" } }],
     body: `
     <article>
       <h1>실제 주사위용 요트다이스 점수판</h1>
@@ -287,7 +289,7 @@ export const PAGES = [
     crumb: "확률 계산기",
     title: "요트다이스 확률 계산기 | 야추 족보별 킵 비교 · YachtDiceLab",
     description: "주사위 5개와 남은 재굴림을 입력해 요트, 풀 하우스, 스트레이트 등 야추 족보를 노릴 때의 정확한 확률과 추천 킵을 비교하세요.",
-    jsonld: [{ "@type": "WebApplication", name: "요트다이스 확률 계산기", url: "https://oyueo-mm.github.io/YachtLab/probability/", applicationCategory: "UtilitiesApplication", operatingSystem: "Any", isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" } }],
+    jsonld: [{ "@type": "WebApplication", name: "요트다이스 확률 계산기", url: SITE + "probability/", applicationCategory: "UtilitiesApplication", operatingSystem: "Any", isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" } }],
     body: `
     <article>
       <h1>요트다이스 족보 확률 계산기</h1>
