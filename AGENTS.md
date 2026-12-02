@@ -115,3 +115,12 @@
 - 여러 변경이 같은 공간을 쓰면(보드 열의 퀵바·트레이·굴리기 영역 등) **통합 뒤에 다시 잰다.** 개별 PR 통과가 합쳐진 화면의 통과가 아니다. 공유 공간을 바꾸는 PR은 통합 배치 시험(트레이 몫·빈 공간·턴 전환 이동·회전)을 함께 갱신한다. 계약: 보드 열에 부품을 더하면 `--pt-board-extra`에 그 높이를 지정한다(D-811).
 - **에뮬레이션과 실기기를 따로 보고한다.** 에뮬레이션 수치를 실기기 확인으로 쓰지 않는다.
 - 사용자가 보고한 화면 회귀는 재현 뒤 **자동 시험으로 고정**한다(`tests/ui/online-tray-phone.spec.ts` 등).
+
+## 11. 토큰 효율 (TOKEN-EFFICIENCY-1, D-900, 영구)
+
+§7~§9와 함께 적용한다. 상세는 [TOKEN-EFFICIENCY-1](docs/operations/TOKEN-EFFICIENCY-1.md). 비용은 호출 수 × 컨텍스트 크기이므로 둘을 줄인다. 품질·검증·안전장치는 줄이지 않는다.
+
+- 기다리면서 조회하지 않는다. CI·검증·병합 대기는 PR 구독이나 `node scripts/ci/pr-events.mjs watch --agent-only`(Monitor)로 이벤트를 받고 턴을 끝낸다.
+- 성공 로그를 읽지 않는다. CI는 `node scripts/ci/ci-digest.mjs <PR>`(실패 항목만), 큐는 `merge-watch.mjs plan`.
+- 문서·코드는 작업에 필요한 구간만 읽는다. 컨텍스트가 매우 커진 장기 스레드는 작업 기록에 상태를 남기고 인계한다.
+- 측정은 `node scripts/context/token-usage.mjs <transcript>`로 하고, 측정할 수 없는 값(프로젝트·스레드별 누적)은 미측정으로 적는다.
