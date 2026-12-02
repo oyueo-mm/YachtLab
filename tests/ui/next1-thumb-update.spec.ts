@@ -21,18 +21,20 @@ test("이모티콘 상품 썸네일: 호버 없이 정적 이미지가 보이고
   await page.mouse.move(0, 0);
   await page.waitForTimeout(600);
   const glyphs = await page.$$eval(".item-card .item-thumb.cat-emote .emote-glyph", (els) =>
-    els.filter((e) => e.getBoundingClientRect().top < innerHeight).map((e) => ({ opacity: Number(getComputedStyle(e).opacity), anim: getComputedStyle(e).animationName, text: e.textContent })),
+    els.filter((e) => e.getBoundingClientRect().top < innerHeight).map((e) => ({ opacity: Number(getComputedStyle(e).opacity), anim: getComputedStyle(e).animationName, text: e.textContent, art: !!e.querySelector("svg") })),
   );
   expect(glyphs.length).toBeGreaterThan(3);
   for (const g of glyphs) {
-    expect(g.text?.trim().length).toBeGreaterThan(0);
+    // Emoji glyphs carry text; the YachtDiceLab die-character art carries an inline SVG instead.
+    expect((g.text?.trim().length ?? 0) > 0 || g.art).toBe(true);
     expect(g.opacity).toBe(1);
     expect(g.anim).toBe("none");
   }
   // No particle canvases in the grid (Lv.3 bursts only run in the detail preview).
   await expect(page.locator(".item-card .emote-fx-canvas")).toHaveCount(0);
   if (!isMobile) {
-    const card = page.locator(".item-card .item-card-button").first();
+    // Lv.1 art emotes stay still on purpose (motion is Lv.2+), so hover the first card that has motion.
+    const card = page.locator(".item-card .item-card-button:has(.emote-glyph[data-anim], .emote-glyph:not(:has(svg)))").first();
     await card.hover();
     await expect.poll(() => card.locator(".emote-glyph").evaluate((e) => getComputedStyle(e).animationName)).not.toBe("none");
   }

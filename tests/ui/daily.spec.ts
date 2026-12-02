@@ -134,7 +134,7 @@ test("공식 도전 12라운드 → 공식 기록·AI 참고 점수·공유(순�
   else await card.locator(".score-option").first().click();
   await expect(card.getByRole("region", { name: "해설" })).toBeVisible();
   await expect(card.getByRole("region", { name: "해설" })).toContainText("정답:");
-  await expect(page.locator(".daily-level-tabs [aria-selected=true] svg[aria-label]")).toHaveCount(1);
+  await expect(page.locator(".daily-level-tabs [aria-selected=true]")).toContainText(/클리어|오답/);
   await noOverflow(); // puzzle explanation table
 });
 

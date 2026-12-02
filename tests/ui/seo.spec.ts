@@ -27,7 +27,8 @@ test("저장 기록이 없는 첫 방문에서 JS 실행 여부와 관계없이 
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", HOME_URL);
       await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "YachtDiceLab");
       await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", HOME_URL);
-      await expect(page.locator('meta[name="google-site-verification"]')).toHaveAttribute("content", "wJt-lkmKFMcAXpu9gEUMBhyBrWsPSftS2ig_4ozPeSE");
+      await expect(page.locator('meta[name="google-site-verification"][content="wJt-lkmKFMcAXpu9gEUMBhyBrWsPSftS2ig_4ozPeSE"]')).toHaveCount(1);
+      await expect(page.locator('meta[name="google-site-verification"][content="VWfBHxYBfZX7SXbbRJgkQUde530KF0-T7AaHnE31nGw"]')).toHaveCount(1);
       const graph = JSON.parse(await page.locator('script[type="application/ld+json"]').innerText())["@graph"];
       expect(graph).toEqual(expect.arrayContaining([
         expect.objectContaining({ "@type": "WebSite", "@id": HOME_URL + "#website", url: HOME_URL, name: "YachtDiceLab" }),

@@ -278,8 +278,11 @@
   /* tablets (portrait): the board does not need the full desktop height — the sheet below comes into view */
   .app-shell .online-multi.table-v4 .game-board { min-height: clamp(360px, 44vh, 480px); }
 }
-/* phones (portrait): like the 1:1 table — board, the score button (sheet), tools; no inline sheet */
-@media (max-width: 760px) {
+/* phones (portrait): like the 1:1 table — board, the score button (sheet), tools; no inline sheet.
+   Not in short landscape (≤ 520px high, landscape.css): there the board and the sheet sit side by side and the sheet is the only way to
+   record (the score button and the quick picks are hidden), but this block turned the grid into one column and hid the sheet, so 3–4
+   player rooms on 568×320 / 740×360 phones had no score control at all (MOBILE-REGRESSION-2, VISUAL-QA-1 `score-unreachable`). */
+@media (max-width: 760px) and (orientation: portrait), (max-width: 760px) and (min-height: 521px) {
   .app-shell .page-online-room .online-multi.table-v4.game-grid { display: flex; flex-direction: column; gap: 10px; }
   .app-shell .page-online-room .online-multi.table-v4.game-grid > .game-left { display: flex; flex-direction: column; }
   .app-shell .page-online-room .online-multi.table-v4.game-grid > .game-left > * { order: 5; }
