@@ -65,4 +65,3 @@ export function drawReviewCard(canvas: HTMLCanvasElement, facts: ReviewShareFact
   g.fillText(`YachtDiceLab · ${SITE_LABEL}`, W / 2, 586);
 }
 
-export const cardToBlob = (canvas: HTMLCanvasElement) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));

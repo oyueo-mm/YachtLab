@@ -1,0 +1,20 @@
+/** SHARE-FIX-1 texts (image share sheet). Merged into `ko`. */
+export const shareKo = {
+  "share.note.saved": "이미지를 저장했어요.",
+  "share.note.copied": "이미지를 복사했어요.",
+  "share.note.manual": "이미지를 길게 눌러 저장하세요.",
+  "share.note.noCopy": "이 브라우저는 이미지 복사를 지원하지 않아요. 이미지 저장을 이용하세요.",
+  "share.note.noShare": "이 브라우저는 이미지 공유를 지원하지 않아요. 이미지를 저장해서 올려 주세요.",
+  "share.note.saveFail": "저장하지 못했어요. 이미지를 길게 눌러 저장해 보세요.",
+  "share.note.fail": "처리하지 못했어요. 이미지 저장을 이용해 주세요.",
+  "share.note.notReady": "이미지를 아직 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.",
+  "share.note.holdToSave": "이미지를 길게 눌러 저장한 뒤 앱에서 올려 주세요.",
+  "share.btn.save": "이미지 저장",
+  "share.btn.share": "이미지 공유",
+  "share.btn.copy": "이미지 복사",
+  "share.btn.link": "링크 복사",
+  "share.btn.text": "문구 복사",
+  "share.linkCopied": "링크를 복사했어요.",
+  "share.textCopied": "결과 문구를 복사했어요.",
+  "share.copyFail": "복사하지 못했어요.",
+} as const;
