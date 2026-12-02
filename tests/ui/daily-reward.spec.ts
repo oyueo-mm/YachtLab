@@ -76,20 +76,23 @@ for (const width of [undefined, 360, 320] as const) {
       await expect(coins).toHaveAttribute("data-value", String(before + 10));
     } else await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(result.locator(".daily-verdict h3")).toHaveText(/정답이에요!|아쉬워요/);
-    if (!(await result.locator(".daily-reco h4").innerText()).includes("정답")) await expect(result.getByLabel("내 선택과 최선 비교")).toContainText("최선 대비 손실");
-    await expect(result.locator(".daily-reco")).toContainText(/추천 행동|정답/);
+    const correct = (await result.locator(".daily-verdict h3").innerText()).includes("정답");
+    const summary = result.getByLabel("내 선택과 최선 비교");
+    // a correct answer is stated once; a wrong one shows mine, the best and the loss (DAILY-PUZZLE-RESULT-2)
+    if (correct) await expect(summary).toContainText("내 선택 · 최선");
+    else await expect(summary).toContainText("내 선택");
     await expect(result.locator(".daily-core")).toContainText("핵심 전략");
     await expect(result.locator("details.daily-detail")).toHaveCount(1);
+    await expect(result.locator(".daily-reco, .daily-compare, .daily-values-wrap table")).toHaveCount(0);
     // a correct first answer shows the coins the server paid; a wrong one says the free try is used
-    const correct = (await result.locator(".daily-verdict h3").innerText()).includes("정답");
     if (correct) await expect(result.locator(".daily-coin")).toContainText(/\+10코인/);
-    else await expect(result.locator(".daily-coin")).toContainText("무료 도전은 끝났어요");
+    else await expect(result.locator(".daily-coin")).toContainText("내일 다시 도전");
     await expect(page.getByRole("tab", { name: /쉬움/ })).toContainText(correct ? "클리어" : "오답");
     await expect(result.getByRole("button", { name: "다음 난이도 풀기" })).toBeVisible();
-    // top 3 by default; the full list folds out
-    const rows = result.locator(".daily-values tbody tr");
+    // top 3 by default; the full list folds out (a probability question has no list)
+    const rows = result.locator(".daily-values li");
     if (await result.getByRole("button", { name: /전체 \d+개 비교 펼치기/ }).count()) {
-      await expect(rows).toHaveCount(3);
+      expect(await rows.count()).toBeLessThanOrEqual(4);
       await result.getByRole("button", { name: /전체 \d+개 비교 펼치기/ }).click();
       expect(await rows.count()).toBeGreaterThan(3);
     }

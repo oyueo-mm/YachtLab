@@ -343,7 +343,10 @@ test("카드 썸네일: 비동기 정지 이미지 공급자(FX-1 loadDiceThumbn
   await expect(page.locator('[data-item="dice.mint"] img.item-thumb-still')).toBeVisible();
   const requested: string[] = await page.evaluate(() => (window as any).__stillRequests);
   expect(requested).toContain("dice.mint@1/152");
-  expect(requested.length).toBeLessThan(34); // only cards near the viewport, not all 34 dice
+  // Count cards, not calls: a card may ask again when the grid re-renders or remounts (dev StrictMode doubles the
+  // effect, a tab switch mounts the grid twice), which made the raw call count flaky (60 calls for 30 cards).
+  const cards = new Set(requested.map((r) => r.split("@")[0]));
+  expect(cards.size).toBeLessThan(34); // only cards near the viewport, not all 34 dice
   await expect(page.locator(".stage-board")).toHaveCount(0); // still no live renderer on the grid
 });
 
