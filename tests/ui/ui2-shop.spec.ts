@@ -98,7 +98,7 @@ test("상점: 둘러보기(추천·테마·신상품 레일)와 카테고리 전
   await page.goto("#shop");
   for (const name of ["에디터 추천", "테마 컬렉션", "신상품"]) await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "에디터 추천", exact: true })).toContainText("이용량이나 개인 데이터 없이");
-  await expect(page.getByRole("list", { name: "신상품 상품" }).locator(".item-card")).toHaveCount(11);
+  await expect(page.getByRole("list", { name: "신상품 상품" }).locator(".item-card")).toHaveCount(24); // rev 5 (92 new chat lines and emotes): a 24-card showcase, not all of them
   await expect(page.locator(".stage-board")).toHaveCount(0); // no live renderer on the browse page
   await page.getByRole("searchbox", { name: "상품 이름·테마 검색" }).fill("벚꽃");
   const results = page.getByRole("list", { name: "검색 결과 상품" });
