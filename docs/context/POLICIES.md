@@ -135,6 +135,7 @@
 | | | D-680~D-689 | LEGAL-2 |
 | | | D-705~D-709 | MONETIZATION-1 (ADS-1·PAYMENT-1·PASS-1) |
 | | | D-700~D-704 | BRAND-2 (YachtDiceLab 브랜드 교체·SEO) |
+| | | D-840~D-844 | SEO-2 (공식 도메인 검색 최적화·키워드·측정) |
 | | | D-720~D-724 | BRAND-2 후속 (검색 신호 공식 주소) |
 | | | D-560~D-569 | 경제 연구(ECONOMY-3·DRAW-2·ECON-SIM·SHOP-3) |
 | | | D-570~D-579 | AI-MULTI-1 |
