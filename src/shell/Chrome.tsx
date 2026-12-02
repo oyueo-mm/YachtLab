@@ -16,6 +16,8 @@ import type { useProfileEconomy } from "./profile-economy";
 import "./navigation.css";
 import "./header-ui1.css";
 import "./header-ui3.css";
+import "./header-fit.css";
+import { useHeaderFit } from "./header-fit";
 import { useInbox } from "./Friends";
 import { LegalNav } from "../legal/LegalNav";
 import { FriendsButton, FriendsPanel } from "./FriendsPanel";
@@ -193,6 +195,8 @@ const groups = [
   // D-316: no offline chooser any more; the AI match is the offline entry the home cards also open first.
   { label: "게임", items: [["online", "온라인 대전", Globe], ["play-setup", "AI 대전", Dices]] },
   { label: "활동", items: [["friends", "친구", UsersRound], ["records", "내 기록", History], ["quests", "퀘스트", ListChecks]] },
+  // MOBILE-S21-1 (D-861): the header icons that step aside on a narrow or enlarged-text phone stay reachable here.
+  { label: "상점", items: [["shop", "상점", Store], ["inventory", "인벤토리", Backpack]] },
 ] as const;
 
 type HeaderProfile = ReturnType<typeof useProfileEconomy>;
@@ -210,7 +214,7 @@ function Sidebar({ route, navigate, profile, server }: { route: Route; navigate:
   const quests = profile.snapshot?.state;
   const installOffer = useInstallOffer();
   const current = route === "online-room" || route === "spectate" ? "online" :
-    route === "play" ? "play-setup" : route === "achievements" ? "quests" : route;
+    route === "play" ? "play-setup" : route === "achievements" ? "quests" : route === "draw" ? "shop" : route;
 
   useLayoutEffect(() => {
     if (!dialog.current?.open) return;
@@ -241,11 +245,11 @@ function Sidebar({ route, navigate, profile, server }: { route: Route; navigate:
   }, [phase, route]);
 
   return <>
-    <button type="button" className="icon-button shell-icon" aria-label="메뉴" aria-controls={id} aria-expanded={phase === "open"} aria-haspopup="dialog" onClick={() => {
+    <button type="button" className="icon-button shell-icon header-menu" aria-label="메뉴" aria-controls={id} aria-expanded={phase === "open"} aria-haspopup="dialog" onClick={() => {
       if (dialog.current?.open) return;
       setPhase("open");
       dialog.current?.showModal();
-    }}><Menu size={20} aria-hidden="true" /></button>
+    }}><Menu size={20} aria-hidden="true" />{alerts > 0 && <b className="header-badge menu-alert-dot" aria-hidden="true" />}</button>
     <dialog id={id} ref={dialog} className="mobile-nav-dialog" data-phase={phase} aria-label="메뉴"
       onAnimationEnd={(event) => { if (event.target === event.currentTarget && phase === "closing") finish(); }}
       onCancel={(event) => { event.preventDefault(); close(); }}
@@ -372,8 +376,9 @@ export function TopBar({ route, server, profile, navigate, openSettings }: {
   const [friendsOpen, setFriendsOpen] = useState(false);
   const [walletOpen, setWalletOpen] = useState(false);
   useEffect(() => { setFriendsOpen(false); setWalletOpen(false); }, [route]);
+  const header = useHeaderFit();
   return (
-    <header className={`shell-top shell-top-${info.shell}`} inert={route === "tutorial"}>
+    <header ref={header} className={`shell-top shell-top-${info.shell}`} inert={route === "tutorial"}>
       <div className="shell-top-left">
         <Sidebar route={route} navigate={navigate} profile={profile} server={server} />
         <button type="button" className="wordmark" aria-label="홈으로" onClick={() => route !== "home" && navigate("home")}>
@@ -383,7 +388,7 @@ export function TopBar({ route, server, profile, navigate, openSettings }: {
       </div>
       <div className="shell-top-right">
         {shopLinks.map(({ route: target, title, Icon }) => (
-          <button type="button" key={target} className="header-shop icon-button shell-icon" aria-label={title}
+          <button type="button" key={target} className="header-shop icon-button shell-icon" data-header-item={target} aria-label={title}
             aria-current={target === route || (target === "shop" && route === "draw") ? "page" : undefined} title={title} onClick={() => target !== route && navigate(target)}>
             <Icon size={19} aria-hidden="true" /><span>{title}</span>
           </button>
