@@ -82,3 +82,5 @@
 .review-duel-ends small { color: var(--muted); }
 .review-waterfall.contributions .review-wf-row.group-opponent .review-wf-label { color: var(--muted); }
 .review-waterfall.contributions .review-wf-row.group-opponent .review-wf-track > i { opacity: .6; }
+/* REVIEW-SHARE-1: 리뷰 공유 버튼(경기 종료 팝업과 같은 기능). */
+.review-share-row { display: flex; justify-content: center; margin: 4px 0; }
