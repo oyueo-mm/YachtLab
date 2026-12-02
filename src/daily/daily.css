@@ -145,9 +145,9 @@
 .daily-result h4 small { color: var(--muted); font-weight: 500; margin-left: 4px; }
 .daily-result.is-correct h3, .daily-result.is-wrong h3 { font-size: 20px; }
 .daily-summary { margin: 0; display: grid; gap: 4px; }
-.daily-summary > div { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 8px; }
+.daily-summary > div { display: grid; grid-template-columns: 56px 1fr; align-items: center; gap: 8px; }
 .daily-summary dt { color: var(--muted); font-size: 13px; }
-.daily-summary dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+.daily-summary dd { margin: 0; display: flex; align-items: center; justify-content: space-between; gap: 4px 10px; min-width: 0; }
 .daily-summary dd b { font-variant-numeric: tabular-nums; }
 .daily-summary .loss, .daily-values .loss { color: var(--red-deep); font-variant-numeric: tabular-nums; }
 .daily-summary .is-same dd, .daily-summary .is-best dd { color: #2f7d4f; }

@@ -8,6 +8,7 @@ import { answer as sendAnswer, puzzles as loadPuzzles, signedIn, type PuzzleItem
 import { cue } from "../feedback/feedback";
 import { PuzzleRewardPopup, type RewardPopupState } from "./PuzzleRewardPopup";
 import { publishBalance } from "./balance";
+import { fmtGapOf, fmtValue } from "./format";
 import { KIND_NAMES, LEVEL_LABELS, keepKey, scoreKey, type ActionKey, type PuzzleLevel } from "./puzzles/types";
 
 /**
@@ -24,7 +25,6 @@ const eyebrow = (q: PuzzleItem["question"]) => {
 };
 /** The reroll button says how many dice stay and how many roll again. */
 const rollLabel = (kept: number) => (kept === 0 ? "모두 다시 굴리기" : kept === 5 ? "굴릴 주사위가 없어요" : `${kept}개 남기고 ${5 - kept}개 굴리기`);
-const fmtValue = (v: number, unit: string) => (unit === "%" ? (v * 100).toFixed(1) + "%" : v.toFixed(2) + "점");
 
 export default function DailyPuzzles({ server, date, closed, onBack, onAnswered }: { server: string; date: string; closed: boolean; onBack: () => void; onAnswered?: () => void }) {
   const [items, setItems] = useState<PuzzleItem[] | null>(null);
@@ -225,21 +225,12 @@ export function ActionView({ action, label, dice, small = false }: { action: Act
     return (
       <span className="daily-action">
         {kept.length ? <span className="daily-action-dice" aria-label={`남길 주사위 ${kept.join(", ")}`}>{kept.map((f, i) => <MiniDie key={i} face={f} size={small ? 20 : 30} />)}</span> : null}
-        <span>{kept.length === 0 ? "모두 다시 굴리기" : kept.length >= total ? "그대로 두기" : `나머지 ${total - kept.length}개 다시 굴리기`}</span>
+        <span>{kept.length === 0 ? (small ? "모두 굴리기" : "모두 다시 굴리기") : kept.length >= total ? "그대로 두기" : small ? `${total - kept.length}개 굴리기` : `나머지 ${total - kept.length}개 다시 굴리기`}</span>
       </span>
     );
   }
   return <span className="daily-action">{label}</span>;
 }
-
-/** Values as shown: points to 2 decimals, probabilities to 0.1 %. Gaps are the difference of the SHOWN values, so the numbers on screen always add up. */
-const shown = (v: number, unit: string) => (unit === "%" ? Math.round(v * 1000) / 10 : Math.round(v * 100) / 100);
-const fmtGapOf = (best: number, mine: number, unit: string) => {
-  const gap = shown(best, unit) - shown(mine, unit);
-  const rounded = unit === "%" ? Math.round(gap * 10) / 10 : Math.round(gap * 100) / 100;
-  if (rounded > 0) return "−" + (unit === "%" ? rounded.toFixed(1) + "%p" : rounded.toFixed(2) + "점");
-  return best - mine > 1e-9 ? (unit === "%" ? "0.1%p 미만" : "0.01점 미만") : "없음";
-};
 
 function PuzzleResult({ item, rewards, paid, allCleared, hasNext, onNext, onBack, resultRef }: {
   item: PuzzleItem; rewards: PuzzleRewards | null; paid: PuzzleReward | null; allCleared: boolean; hasNext: boolean; onNext: () => void; onBack: () => void;
@@ -273,22 +264,22 @@ function PuzzleResult({ item, rewards, paid, allCleared, hasNext, onNext, onBack
         {r.correct ? (
           <div className="is-same">
             <dt>내 선택 · 최선</dt>
-            <dd>{chosen ? <ActionView action={chosen.key} label={chosen.label} dice={bestDice} /> : null}{!probability && chosen ? <b>{fmtValue(chosen.value, key.unit)}</b> : null}</dd>
+            <dd>{chosen ? <ActionView action={chosen.key} label={chosen.label} dice={bestDice} small /> : null}{!probability && chosen ? <b>{fmtValue(chosen.value, key.unit)}</b> : null}</dd>
           </div>
         ) : (
           <>
             <div>
               <dt>내 선택</dt>
-              <dd>{chosen ? <ActionView action={chosen.key} label={chosen.label} dice={bestDice} /> : "—"}{!probability && chosen ? <b>{fmtValue(chosen.value, key.unit)}</b> : null}</dd>
+              <dd>{chosen ? <ActionView action={chosen.key} label={chosen.label} dice={bestDice} small /> : "—"}{!probability && chosen ? <b>{fmtValue(chosen.value, key.unit)}</b> : null}</dd>
             </div>
             {best.map((v) => (
               <div key={v.key} className="is-best">
                 <dt>{probability ? "정답" : "최선"}</dt>
-                <dd><ActionView action={v.key} label={v.label} dice={bestDice} />{!probability ? <b>{fmtValue(v.value, key.unit)}</b> : null}</dd>
+                <dd><ActionView action={v.key} label={v.label} dice={bestDice} small />{!probability ? <b>{fmtValue(v.value, key.unit)}</b> : null}</dd>
               </div>
             ))}
             {!probability && chosen && bestVal && (
-              <div className="is-loss"><dt>{goalName} 손실</dt><dd><b className="loss">{fmtGapOf(bestVal.value, chosen.value, key.unit)}</b></dd></div>
+              <div className="is-loss"><dt>손실</dt><dd><b className="loss">{fmtGapOf(bestVal.value, chosen.value, key.unit)}</b></dd></div>
             )}
           </>
         )}
