@@ -65,7 +65,7 @@
     "model": "claude-sonnet-5-5",
     "effort": "medium"
   },
-  "updated": "2026-12-02T13:00:00Z",
+  "updated_at": "2026-12-02T13:00:00Z",
   "next_steps": [
     "PR CI와 독립 검증 뒤 병합",
     "SHARE-FIX-1 병합 후 ReviewShare 정리",
