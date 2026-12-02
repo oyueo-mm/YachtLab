@@ -162,7 +162,7 @@ test("UTM이 붙은 초대 링크도 방 입장 화면을 열고, 캠페인 값�
 test("사이트맵의 모든 주소에 lastmod가 있고 IndexNow 키 파일이 텍스트로 제공된다", async ({ request }) => {
   const sitemap = await (await request.get("./sitemap.xml")).text();
   const urls = sitemap.match(/<url>[\s\S]*?<\/url>/g) ?? [];
-  expect(urls).toHaveLength(10);
+  expect(urls).toHaveLength(11);
   for (const url of urls) expect(url).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
   const key = "b3678a0369af6c2c422e25516dad7aab";
   const res = await request.get(`./${key}.txt`);
