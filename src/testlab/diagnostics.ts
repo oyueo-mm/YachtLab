@@ -1,4 +1,5 @@
 import type { PlayerView } from "../online/server-engine";
+import type { LabFaults } from "./mode";
 import type { SeatSnapshot, TrailEntry } from "./seat-monitor";
 
 /**
@@ -14,6 +15,8 @@ export type ReportInput = {
   size: string;
   frames: { slot: number; width: number; height: number }[];
   snapshots: { slot: number; snap: SeatSnapshot | null }[];
+  /** Network fault settings per seat at the time of the report. */
+  faults?: ({ slot: number } & LabFaults)[];
   trail: TrailEntry[];
 };
 
@@ -49,6 +52,7 @@ export function buildReport(input: ReportInput) {
       online: snap?.online ?? [],
       game: publicView(snap?.view ?? null),
     })),
+    network: (input.faults ?? []).map((f) => ({ slot: f.slot, latencyMs: f.latencyMs ?? 0, jitterMs: f.jitterMs ?? 0, blocked: !!f.blocked, duplicate: !!f.duplicate })),
     // newest last; "op" entries are the operator's steps (the reproduction steps), the rest is what the seats saw
     steps: input.trail.filter((e) => e.kind === "op").map((e) => `${new Date(e.at).toISOString().slice(11, 23)} ${e.detail}`),
     events: input.trail.filter((e) => e.kind !== "op").slice(-150).map((e) => `${new Date(e.at).toISOString().slice(11, 23)} P${e.slot} ${e.kind} ${e.detail}`),
