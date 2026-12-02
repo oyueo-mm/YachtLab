@@ -145,6 +145,7 @@
 | | | D-600~D-604 | BUG-OFFLINE-PROGRESS |
 | | | D-605~D-609 | ANALYTICS-1 |
 | | | D-610~D-619 | ANALYTICS-2 |
+| | | D-900~D-919 | ANALYTICS-3 (통합 제품 분석, D-900~903 사용) |
 | | | D-620~D-629 | ADMIN-5 |
 | | | D-630~D-639 | ADMIN-6·ADMIN-7 |
 | | | D-640~D-649 | BUG-ECON-ABUSE |
