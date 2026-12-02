@@ -232,7 +232,7 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
           </>
         ) : loginReady && server ? (
           <>
-            <p className="profile-note">로그인하면 기록이 계정에 저장되고 다른 기기에서도 볼 수 있어요. 로그인하지 않아도 모든 게임을 할 수 있어요.</p>
+            <p className="profile-note">로그인하면 기록이 계정에 저장되고 다른 기기에서도 볼 수 있어요.</p>
             <button type="button" className="primary" onClick={() => void startSignIn(server).catch((e) => setMessage(e.message))}>
               <LogIn size={16} /> Google로 로그인
             </button>
@@ -251,9 +251,6 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
       </section>}
 
       {accountSettings && signedIn && <section id="profile-account-settings" tabIndex={-1} className="profile-account" aria-label="계정">
-            <p className="profile-note">
-              <ShieldCheck size={15} /> 온라인 경기 결과는 서버가 직접 기록해요. 다른 기기에서 로그인해도 같은 기록이 보여요.
-            </p>
             {notImported.length > 0 && (
               <button type="button" className="secondary" disabled={busy} onClick={() => void linkLocal()}>
                 이 기기 기록 {notImported.length}개 계정에 연결
