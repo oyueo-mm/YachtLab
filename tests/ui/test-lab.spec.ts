@@ -67,6 +67,15 @@ test("연구실 키가 없거나 틀리면 막히고, 맞으면 설정 화면이
   await expect(page.getByRole("radiogroup", { name: "참가자 수" })).toBeVisible();
 });
 
+test("소켓도 연구실 키가 있어야 열린다(관전 포함): 키 없음·틀림은 401, 맞는 키는 방 확인 단계(없는 방 404)까지 간다", async ({ request }, info) => {
+  test.skip(info.project.name === "mobile", "직접 브라우저 컨텍스트를 만든다");
+  const headers = { origin: "http://127.0.0.1:5173", upgrade: "websocket", connection: "Upgrade", "sec-websocket-version": "13", "sec-websocket-key": "dGhlIHNhbXBsZSBub25jZQ==" };
+  const status = async (query: string) => (await request.get(`${worker.url}/ws/ABC234${query}`, { headers, failOnStatusCode: false })).status();
+  expect(await status("")).toBe(401);
+  expect(await status("?lk=wrong-key-wrong-key-wrong-key-0000")).toBe(401);
+  expect(await status(`?lk=${encodeURIComponent(KEY)}`)).toBe(404);
+});
+
 test("3인 동시 진행: 한 사람이 세 자리를 전환하며 실제 서버 대전을 끝까지 하고, 두 자리는 자동 진행으로 돌린다", async ({ browser }, info) => {
   test.skip(info.project.name === "mobile", "직접 브라우저 컨텍스트를 만든다");
   test.setTimeout(240_000);
