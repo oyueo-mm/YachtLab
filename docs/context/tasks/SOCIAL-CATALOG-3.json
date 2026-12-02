@@ -24,7 +24,7 @@
   "remaining": [
     "PR·CI·독립 경제 검증(Opus High 권장)·병합",
     "Pages 자동 배포, Worker는 수동 승인 1회 후 실서비스 확인",
-    "OWNER 결정: 판매 종료 상품의 뽑기 풀 제외 여부(D-822)",
+    "열린 선택지(차단 아님): 판매 종료 상품의 뽑기 풀 제외는 OWNER가 원할 때 별도 PR(D-822)",
     "신규 채팅(§9)·신규 다이 이모티콘(§5) 최종 목록은 OWNER 승인·다이 재설계 후"
   ],
   "decisions": [
@@ -60,7 +60,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-02T01:37:02Z",
+  "updated_at": "2026-12-02T01:38:33Z",
   "next_steps": [
     "PR 생성·CI·독립 검증",
     "병합 후 Pages 확인, Worker 수동 승인 대기"
