@@ -944,7 +944,12 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
                 {myTurn && <span>{3 - rolls}회 남음</span>}
               </button>
               <p className="online-turn-line">
-                {remaining !== null && <span className="turn-timer">남은 시간 {clock(remaining)}</span>}
+                {remaining !== null && (
+                  <span className="turn-timer">
+                    <span className="turn-timer-label">남은 시간 </span>
+                    {clock(remaining)}
+                  </span>
+                )}
               </p>
               <QuickPicks values={game.dice.map((d) => d.value)} card={players[meIndex]?.card ?? {}} rolls={rolls} canScore={can} onScore={record} />
             </div>

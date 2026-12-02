@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const root = join(fileURLToPath(import.meta.url), "..", "..", "..");
 const baselineFile = join(root, "scripts/i18n/hangul-baseline.json");
-const SKIP = [/^src\/admin\//, /^src\/lab\//, /^src\/i18n\//, /^worker\/src\/admin\//, /\.generated\.ts$/, /\.d\.ts$/];
+const SKIP = [/^src\/admin\//, /^src\/lab\//, /^src\/testlab\//, /^src\/i18n\//, /^worker\/src\/admin\//, /^worker\/src\/lab\//, /\.generated\.ts$/, /\.d\.ts$/];
 const HANGUL = /[가-힣]/;
 
 function walk(dir, out = []) {
