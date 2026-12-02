@@ -91,3 +91,11 @@
     display: none;
   }
 }
+
+/* BOARD-SPACE-3: local 3–4 players (no docked sheet on a portrait phone): the tray takes the height the quick-pick row used to use, as in
+   the online rooms; never below the 300px the matte layer already gave it. */
+@media (max-width: 760px) and (min-height: 700px) and (orientation: portrait) {
+  .app-shell.shell-game .page-pvp .game-board > .physical-dice {
+    height: clamp(300px, calc(100dvh - 340px - env(safe-area-inset-bottom) - var(--match-bar-space, 0px)), 450px);
+  }
+}

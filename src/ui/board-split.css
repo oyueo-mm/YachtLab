@@ -78,3 +78,10 @@ html[data-bs-drag] {
     }
   }
 }
+
+/* Board above the sheet (tablet portrait): the user's tray height replaces the default one; the page scrolls to the sheet. */
+:root:root:root .app-shell.shell-game .game-grid[style*="--bs-tray-h"] .game-board > .physical-dice {
+  flex: none !important;
+  height: var(--bs-tray-h) !important;
+  min-height: 0 !important;
+}

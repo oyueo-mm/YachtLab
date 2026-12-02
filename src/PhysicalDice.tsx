@@ -156,9 +156,30 @@ export function PhysicalDice({
       setDims({ w, h, size, W: w / size, trayH: h / size - HOLD_UNITS });
     };
     measure();
-    const ro = new ResizeObserver(measure);
+    // BOARD-SPACE-3: while the score sheet / board splitter is being dragged the table is measured at most every 70 ms (the canvas
+    // is CSS-stretched in between, the table is laid out again at the end), so a drag does not re-lay-out the 3D table on every pointer event.
+    let trailing = 0;
+    let lastRun = 0;
+    const throttled = () => {
+      if (!document.documentElement.hasAttribute("data-bs-drag")) {
+        window.clearTimeout(trailing);
+        trailing = 0;
+        lastRun = performance.now();
+        return measure();
+      }
+      if (trailing) return;
+      trailing = window.setTimeout(() => {
+        trailing = 0;
+        lastRun = performance.now();
+        measure();
+      }, Math.max(0, 70 - (performance.now() - lastRun)));
+    };
+    const ro = new ResizeObserver(throttled);
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      window.clearTimeout(trailing);
+      ro.disconnect();
+    };
   }, []);
 
   const { reducedEffects } = useSettings();

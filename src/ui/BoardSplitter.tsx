@@ -5,6 +5,8 @@ import {
   SHEET_ROWS,
   SIDE_MAX,
   SIDE_MIN,
+  TRAY_MAX_SHARE,
+  TRAY_MIN,
   SPLIT_RESET_EVENT,
   clamp,
   forgetSplit,
@@ -30,9 +32,9 @@ import "./board-split.css";
 
 type Geo = { mode: SplitMode; x: number; y: number; w: number; h: number; pillX: number; pillY: number; pct: number; text: string };
 
-const VAR: Record<SplitMode, string> = { v: "--bs-row", side: "--bs-sheet-w" };
+const VAR: Record<SplitMode, string> = { v: "--bs-row", side: "--bs-sheet-w", stack: "--bs-tray-h" };
 const DOUBLE_MS = 380;
-const STEP = { v: 1, side: 12 } as const;
+const STEP = { v: 1, side: 12, stack: 12 } as const;
 
 const rectOf = (el: Element | null | undefined) => {
   if (!el) return null;
@@ -61,6 +63,8 @@ export function BoardSplitter() {
     let raf = 0;
     let retry = 0;
     let wanted: number | null = null;
+    /** Save the size once it has really been applied (it may wait for a throw to land). */
+    let savePending = false;
     let live = true;
     let drag: { id: number; start: number; startValue: number; slack: number; moved: boolean } | null = null;
     let lastTap = 0;
@@ -77,6 +81,7 @@ export function BoardSplitter() {
       if (!s || !b) return null;
       if (s.bottom <= b.top + 3) return "v";
       if (s.left >= b.right - 3) return "side";
+      if (s.top >= b.bottom - 3 && boardEl()?.querySelector(".physical-dice")) return "stack";
       return null;
     };
     const key = () => (mode ? layoutOf(mode, { width: innerWidth, height: innerHeight }, multi()) : "");
@@ -97,7 +102,9 @@ export function BoardSplitter() {
       const gap = board && sheet ? Math.max(0, sheet.left - board.right) : 10;
       return { min: Math.max(narrowest, g * SIDE_MIN), max: Math.max(g * SIDE_MIN, Math.min(g * SIDE_MAX, g - gap - 300)) };
     };
-    const value = () => (mode === "v" ? currentRow() : mode === "side" ? (rectOf(sheetEl())?.width ?? 0) : 0);
+    const tray = () => boardEl()?.querySelector(".physical-dice")?.getBoundingClientRect().height ?? 0;
+    const trayMax = () => Math.max(TRAY_MIN, innerHeight * TRAY_MAX_SHARE);
+    const value = () => (mode === "v" ? currentRow() : mode === "side" ? (rectOf(sheetEl())?.width ?? 0) : mode === "stack" ? tray() : 0);
 
     /** Nothing in the sheet is wider than its cell (a sheet squeezed below its content overlaps names and scores). */
     const fits = () => {
@@ -127,6 +134,10 @@ export function BoardSplitter() {
         const max = Math.min(ROW_MAX, row + slack() / SHEET_ROWS);
         const mid = (s.bottom + b.top) / 2;
         next = { mode, x: b.left - gr.left, y: mid - gr.top - 13, w: b.width, h: 26, pillX: b.width / 2, pillY: 13, pct: percentOf(row, ROW_MIN, max), text: `점수판 ${percentOf(row, ROW_MIN, max)}%` };
+      } else if (mode === "stack") {
+        const t = tray();
+        const pct = percentOf(t, TRAY_MIN, trayMax());
+        next = { mode, x: b.left - gr.left, y: (b.bottom + s.top) / 2 - gr.top - 13, w: b.width, h: 26, pillX: b.width / 2, pillY: 13, pct, text: `주사위 판 ${pct}%` };
       } else {
         const { min, max } = sideBounds();
         const mid = (b.right + s.left) / 2;
@@ -166,14 +177,24 @@ export function BoardSplitter() {
           narrowest = Math.max(narrowest, Math.min(w, previous));
         }
         wanted = null;
+        if (savePending) {
+          savePending = false;
+          persist();
+        }
         schedule();
       };
       run();
+    };
+    /** Persist what the user chose, now or as soon as it is applied. */
+    const saveSoon = () => {
+      if (wanted === null) persist();
+      else savePending = true;
     };
 
     /** Re-apply what is saved for this layout (or the default C layout when nothing is saved or the value is not usable). */
     const restore = () => {
       if (!mode) return;
+      if (wanted !== null || drag) return schedule(); // a change of the user's is on its way
       const k = readSplit(key());
       if (k === null) {
         grid.style.removeProperty(VAR[mode]);
@@ -182,7 +203,8 @@ export function BoardSplitter() {
       if (mode === "v") {
         const row = currentRow() || ROW_MIN;
         apply(rowAfterDrag(row, (k * innerHeight - row) * SHEET_ROWS, slack()));
-      } else {
+      } else if (mode === "stack") apply(clamp(k * innerHeight, TRAY_MIN, trayMax()));
+      else {
         const { min, max } = sideBounds();
         apply(clamp(k * grid.getBoundingClientRect().width, min, max));
       }
@@ -191,7 +213,7 @@ export function BoardSplitter() {
     const persist = () => {
       if (!mode) return;
       const v = value();
-      if (mode === "v") writeSplit(key(), v / innerHeight);
+      if (mode === "v" || mode === "stack") writeSplit(key(), v / innerHeight);
       else writeSplit(key(), v / grid.getBoundingClientRect().width);
     };
 
@@ -206,6 +228,7 @@ export function BoardSplitter() {
     const nudge = (steps: number) => {
       if (!mode) return;
       if (mode === "v") apply(rowAfterDrag(currentRow(), steps * SHEET_ROWS * STEP.v, slack()));
+      else if (mode === "stack") apply(clamp(tray() + steps * STEP.stack, TRAY_MIN, trayMax()));
       else {
         const b = sideBounds();
         apply(clamp(value() + steps * STEP.side, b.min, b.max));
@@ -216,16 +239,16 @@ export function BoardSplitter() {
       down(e) {
         if (!mode || (e.pointerType === "mouse" && e.button !== 0)) return;
         e.currentTarget.setPointerCapture?.(e.pointerId);
-        drag = { id: e.pointerId, start: mode === "v" ? e.clientY : e.clientX, startValue: value(), slack: slack(), moved: false };
+        drag = { id: e.pointerId, start: mode === "side" ? e.clientX : e.clientY, startValue: value(), slack: slack(), moved: false };
         document.documentElement.dataset.bsDrag = "1";
         setDragging(true);
       },
       move(e) {
         if (!drag || drag.id !== e.pointerId || !mode) return;
-        const d = (mode === "v" ? e.clientY : e.clientX) - drag.start;
+        const d = (mode === "side" ? e.clientX : e.clientY) - drag.start;
         if (Math.abs(d) > 3) drag.moved = true;
         if (!drag.moved) return;
-        apply(mode === "v" ? rowAfterDrag(drag.startValue, d, drag.slack) : sheetWidthAfterDrag(drag.startValue, d, sideBounds()));
+        apply(mode === "v" ? rowAfterDrag(drag.startValue, d, drag.slack) : mode === "stack" ? clamp(drag.startValue + d, TRAY_MIN, trayMax()) : sheetWidthAfterDrag(drag.startValue, d, sideBounds()));
       },
       up(e) {
         if (!drag || drag.id !== e.pointerId) return;
@@ -233,11 +256,7 @@ export function BoardSplitter() {
         drag = null;
         delete document.documentElement.dataset.bsDrag;
         setDragging(false);
-        if (moved) {
-          const finish = () => (wanted !== null ? setTimeout(finish, 60) : persist());
-          finish();
-          return;
-        }
+        if (moved) return saveSoon();
         const now = performance.now();
         if (now - lastTap < DOUBLE_MS) {
           lastTap = 0;
@@ -246,8 +265,9 @@ export function BoardSplitter() {
       },
       key(e) {
         if (!mode) return;
-        const back = mode === "v" ? "ArrowUp" : "ArrowRight"; // toward the sheet: the sheet gets smaller
-        const fwd = mode === "v" ? "ArrowDown" : "ArrowLeft";
+        const vertical = mode !== "side";
+        const back = vertical ? "ArrowUp" : "ArrowRight"; // v / side: toward the sheet = the sheet gets smaller; stack: up = the tray gets smaller
+        const fwd = vertical ? "ArrowDown" : "ArrowLeft";
         let handled = true;
         if (e.key === back) nudge(e.shiftKey ? -4 : -1);
         else if (e.key === fwd) nudge(e.shiftKey ? 4 : 1);
@@ -257,10 +277,7 @@ export function BoardSplitter() {
         else handled = false;
         if (!handled) return;
         e.preventDefault();
-        if (e.key !== "Enter" && e.key !== " ") {
-          const finish = () => (wanted !== null ? setTimeout(finish, 60) : persist());
-          finish();
-        }
+        if (e.key !== "Enter" && e.key !== " ") saveSoon();
       },
       reset,
     };
@@ -310,7 +327,7 @@ export function BoardSplitter() {
       hidden={!g}
       role="separator"
       tabIndex={g ? 0 : -1}
-      aria-orientation={g?.mode === "v" ? "horizontal" : "vertical"}
+      aria-orientation={g?.mode === "side" ? "vertical" : "horizontal"}
       aria-label="점수판과 주사위 판 크기 조절"
       aria-valuemin={0}
       aria-valuemax={100}

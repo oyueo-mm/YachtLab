@@ -277,7 +277,7 @@
     & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard).scoreboard.scoreboard.scoreboard.scoreboard {
       /* rows share the height: 30px on 568px phones, 39px at 844px. BOARD-SPACE-3: the default (C) gives the sheet about a third of what the
          recommended-score row freed (+3px per row); the splitter (BoardSplitter) overrides it through --bs-row (28–48px). */
-      --split-row: var(--bs-row, clamp(30px, calc(var(--content-height, 100dvh) * 0.047), 41px));
+      --split-row: var(--bs-row, clamp(30px, calc(var(--content-height, 100dvh) * var(--pt-row-k, 0.047)), var(--pt-row-max, 41px)));
       --pt-col: 42px;
       margin: 0;
       border-radius: 14px;
@@ -423,6 +423,9 @@
       display: none;
     }
     &.online-game {
+      /* online 1:1: the quick picks shared the roll button's row, so nothing was freed vertically: the sheet keeps its old default size */
+      --pt-row-k: 0.043;
+      --pt-row-max: 38px;
       --pt-tray-min: var(--pt-tray-online, 120px);
       /* the chat/emote bar hangs under the seat chips at the board's top: keep the dice clear of it */
       & > .game-left > .game-board > :is(.physical-dice, .dice-row, .dice-themed),
@@ -444,6 +447,7 @@
         margin-bottom: 0;
         & > .roll-button {
           grid-area: 1 / 1;
+          width: 100%;
           min-width: 0;
           min-height: 0;
           height: 100%;

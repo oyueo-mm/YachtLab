@@ -11,8 +11,9 @@
  */
 
 /** The layouts a ratio is remembered for (phone portrait, phone landscape, desktop/tablet side by side), each for 1–2 players and for 3+ ("-multi"). */
-export type SplitLayout = "phone-portrait" | "phone-landscape" | "desktop";
-export type SplitMode = "v" | "side";
+export type SplitLayout = "phone-portrait" | "phone-landscape" | "desktop" | "tablet";
+/** v: sheet above the board (phone portrait) · side: sheet beside the board (phone landscape, PC) · stack: board above the sheet (tablet portrait). */
+export type SplitMode = "v" | "side" | "stack";
 
 export const SPLIT_KEY = "yachtlab.board-split.v1";
 
@@ -20,12 +21,15 @@ export const SPLIT_KEY = "yachtlab.board-split.v1";
 export const SHEET_ROWS = 7;
 export const ROW_MIN = 28;
 export const ROW_MAX = 46;
+/** Board above the sheet (tablet portrait): the dice tray's height in px, between these bounds (the page scrolls to the sheet). */
+export const TRAY_MIN = 220;
+export const TRAY_MAX_SHARE = 0.85;
 /** Side by side: the sheet column's width, as a share of the grid. */
 export const SIDE_MIN = 0.22;
 export const SIDE_MAX = 0.55;
 
 export function layoutOf(mode: SplitMode, viewport: { width: number; height: number }, multi: boolean): string {
-  const base: SplitLayout = mode === "v" ? "phone-portrait" : viewport.width > viewport.height && viewport.height <= 520 ? "phone-landscape" : "desktop";
+  const base: SplitLayout = mode === "v" ? "phone-portrait" : mode === "stack" ? "tablet" : viewport.width > viewport.height && viewport.height <= 520 ? "phone-landscape" : "desktop";
   return multi ? base + "-multi" : base;
 }
 
