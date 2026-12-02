@@ -4,14 +4,15 @@
   "goal": "SOCIAL-UX-3(채팅·이모티콘 통합 퀵바·더보기·메시지 표시) + QUICK-CHAT-1(인벤토리 혼합 장착·순서·단축키). 완료 기준: ① 경기 화면 퀵바 한 줄 순서에 이모티콘·채팅 혼합, 한 번 탭 전송 ② 더보기 팝업이 보드판을 밀지 않음 ③ 320~430px·짧은 폰·가로 폰에서 퀵바가 화면 안·터치 가능·주사위/굴리기와 겹침 0 ④ 인벤토리 혼합 장착·드래그 순서 자동 저장 ⑤ 기존 구매자 장착 가능 범위 축소 없음(단위 시험) ⑥ 소유권 검증·슬롯 구매·가격·보유 데이터 불변",
   "cycle": "NEXT-SOCIAL",
   "track": "SOCIAL",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Build unified chat and emote quick bar",
   "branch": "claude/project-thread-5akkm8",
   "prs": [
-    380
+    380,
+    387
   ],
-  "head": "547c274",
-  "last_success_step": "독립 검증 B1(짧은 폰 퀵바 첫 화면 밖) 수정: 퀵바를 보드 안 슬롯으로 이동(D-784), #376·#382 합친 상태에서 실측·시험 통과",
+  "head": "ac865a79",
+  "last_success_step": "#380(12-01 21:29Z)·#387(12-01 22:10Z) 병합, Pages·Worker 배포 성공, 운영(yachtdicelab.app) 퀵바·더보기·추천 점수 라벨 에뮬레이션 확인(375×667·390×844·PC). 인벤토리 혼합 장착·순서 저장은 운영 미확인(게스트 지갑에 이모티콘·채팅 없음, 로그인은 OWNER 인증 필요)",
   "tests": [
     {
       "name": "vitest 전체(신규 tests/quick-chat.test.ts 포함)",
@@ -27,11 +28,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "후속 PR(D-785) CI·독립 검증·병합·배포·실서비스 확인",
-    "카탈로그 PR #378(EmoteFace)·SOCIAL-LATENCY-1(table-chat 분리) 병합 후 리베이스",
-    "실기기 검증(퀵바 높이·트레이·라벨) 미실시"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "이모티콘+채팅 슬롯 합산 풀과 loadout.quick 순서 필드",
@@ -75,9 +72,10 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-01T21:37:32.000Z",
+  "updated_at": "2026-12-02T01:17:40.000Z",
   "next_steps": [
-    "푸시 → CI → 독립 검증 재요청"
+    "실기기 검증은 OWNER 나중 확인 묶음(퀵바 높이·트레이·라벨)에 있음",
+    "후속은 QUICK-BAR-UX-2(작업 기록 QUICK-BAR-UX-2.json)"
   ],
   "approvals": [
     {

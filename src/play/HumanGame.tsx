@@ -46,6 +46,7 @@ import { announceScore, clearScoreFx, useMomentOwner } from "../score-fx";
 import { useGameShortcuts } from "../ui/shortcuts";
 import { markFirstScoreRecorded } from "./Tutorial";
 import { equippedBoard, useOwnLook } from "./own-look";
+import { GUEST_LOOK } from "../economy/live/catalog";
 import { BoardFx, SynergyFx } from "./BoardFx";
 import { diceLookOf, diceMaterialOf, useBoardTheme } from "./Looks";
 
@@ -126,7 +127,6 @@ export default function HumanGame({
   const rolling = useDiceBusy();
   // The player's own equipped dice and board (presentation only; the AI rolls the default dice).
   const look = useOwnLook();
-  const theme = useBoardTheme(equippedBoard(look));
   const boardRef = useRef<HTMLElement | null>(null);
   const commit = (action: Parameters<typeof transition>[1], decision?: Decision) => {
     const before = stateRef.current;
@@ -248,6 +248,10 @@ export default function HumanGame({
   // The dice keep the recorder's skin while a record moment is on (NEXT-2 §7), then follow the turn.
   const momentOwner = useMomentOwner();
   const diceSeat = momentOwner !== null && state.rolls === 0 ? Number(momentOwner) : state.player;
+  // AI-BOARD-SWITCH: the table shows my dice, board and effects on my turn and the default ones on the AI's turn
+  // (the game over screen keeps mine). Same seat rule as the dice, so a record moment keeps its owner's table.
+  const shown = state.done || diceSeat === humanSeat ? look : GUEST_LOOK;
+  const theme = useBoardTheme(equippedBoard(shown));
   const outcome = state.done ? (state.winner === "draw" ? "draw" : state.winner === humanSeat ? "win" : "lose") : null;
   const celebration = useGameSounds(state.cards, state.done, outcome);
   const [zeroNotice, clearZero] = useZeroScoreNotice(state.cards, (seat) => (seat === humanSeat ? { tone: "me" } : { who: labels[seat], tone: "opp" }), record.current.metadata.id);
@@ -320,8 +324,8 @@ export default function HumanGame({
             <Celebrate value={celebration} />
             <ZeroScoreToast notice={zeroNotice} onDone={clearZero} />
             <BonusMoments scope={String(state.seed ?? 0)} players={state.cards.map((c, i) => ({ id: "s" + i, name: labels[i], card: c, mine: i === humanSeat, look: i === humanSeat ? look : null }))} />
-            <BoardFx itemId={look.board} level={look.boardLv ?? 1} host={boardRef} />
-            <SynergyFx dice={state.player === humanSeat ? look.dice : undefined} board={look.board} level={Math.min(look.diceLv ?? 1, look.boardLv ?? 1)} host={boardRef} />
+            <BoardFx itemId={shown.board} level={shown.boardLv ?? 1} host={boardRef} />
+            <SynergyFx dice={shown.dice} board={shown.board} level={Math.min(shown.diceLv ?? 1, shown.boardLv ?? 1)} host={boardRef} />
             <div className="board-top">
               <span className="turn-indicator">
                 <i />
