@@ -431,8 +431,8 @@ test("뽑기 연출 (GACHA-UX-3): 섞기 → 던지기 → 족보 확인 → 등
   await expect(board).toHaveAttribute("data-phase", /charge|throw/);
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(board).toHaveAttribute("data-phase", "throw", { timeout: 25_000 });
-  // Skip by pressing the stage: the skip button only exists while the show runs and detaches when the phase moves on,
-  // so waiting for it to be stable raced the show on loaded CI runners (the stage press is the same skip).
+  // Skip by pressing the stage: the "연출 건너뛰기" button only exists while the show runs and detaches when the phase
+  // moves on, so waiting for it to be stable raced the show on loaded CI runners (the stage press does the same skip).
   await board.click({ position: { x: 24, y: 24 } });
   await expect(showcase).toContainText("민트");
   await expect(showcase).toContainText("이미 보유 · 25코인 환급");
