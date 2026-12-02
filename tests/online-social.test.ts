@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { seededDiceSource } from "../src/online";
 import { OnlineRoom, ROOM_LIMITS, type RoomConnection, type RoomRecord } from "../src/online/room";
 import type { ServerMessage } from "../src/online/wire";
-import { DEFAULT_CHATS, DEFAULT_EMOTES, SOCIAL_ITEMS, SOCIAL_LIMITS, allowSocial, canSend, newSocialBucket, socialRetryMs } from "../src/social/catalog";
+import { GUEST_LOOK, sendableIds } from "../src/economy/live/catalog";
+import { SOCIAL_ITEMS, SOCIAL_LIMITS, allowSocial, canSend, newSocialBucket, socialRetryMs } from "../src/social/catalog";
 import { categories } from "../src/engine";
 
 /** Phase 3 social features on the runtime-free room: rematch, preset chat / emotes, leaving. */
@@ -205,7 +206,8 @@ describe("프리셋 채팅·이모티콘", () => {
 
   it("도배 제한: 연속 SOCIAL_LIMITS.burst개 후 2초당 1개, 같은 항목은 1.5초 안에 반복 불가 (D-800: 연속 3→5)", async () => {
     const { room, a, b, clock } = await setup();
-    const ids = [...DEFAULT_EMOTES, ...DEFAULT_CHATS];
+    // what a guest seat has equipped (the room checks ownership first, then the rate limit)
+    const ids = [...sendableIds(GUEST_LOOK)];
     expect(SOCIAL_LIMITS.burst).toBe(5);
     expect(ids.length).toBeGreaterThan(SOCIAL_LIMITS.burst + 1);
     for (const id of ids.slice(0, SOCIAL_LIMITS.burst + 1)) await room.message(a, JSON.stringify({ t: "say", id }));
