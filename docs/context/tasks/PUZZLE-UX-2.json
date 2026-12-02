@@ -1,0 +1,93 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "PUZZLE-UX-2",
+  "goal": "NEXT-PUZZLE §2·§3·§4: 전략 퍼즐 풀이 화면 컴팩트화, 정답 팝업·보상 연출(서버 지급 확인 후), 결과·분석 화면 개선. 보상 원장·정책 불변",
+  "cycle": "NEXT-PUZZLE",
+  "track": "DAILY",
+  "status": "in_progress",
+  "thread": "Redesign daily puzzle screens and reward popup",
+  "branch": "claude/project-thread-5in162",
+  "prs": [],
+  "last_success_step": "PR 1(풀이 화면) 구현: tsc, vitest daily 32, Playwright daily-reward·daily desktop/mobile 통과, 전후 높이 측정",
+  "tests": [
+    {
+      "name": "tsc -b",
+      "result": "pass"
+    },
+    {
+      "name": "vitest daily-puzzles·daily-core",
+      "result": "pass"
+    },
+    {
+      "name": "playwright daily-reward·daily (desktop, mobile Pixel 7 = daily-reward만)",
+      "result": "pass",
+      "note": "헤드리스 Chromium 에뮬레이션, 실기기 아님"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR 1 CI·독립 검증·병합",
+    "PR 2 정답 팝업·연출",
+    "PR 3 결과 화면",
+    "독립 검증 요청(총괄 경유)"
+  ],
+  "decisions": [
+    {
+      "what": "분할 배포: 풀이 화면 → 정답 팝업 → 결과 화면, 각각 독립 병합",
+      "why": "같은 파일(DailyPuzzles.tsx·daily.css)을 만지지만 변경 영역이 달라 각 PR이 단독으로 가치가 있음",
+      "ref": "PUZZLE-UX-2"
+    },
+    {
+      "what": "문제 문구의 '(기대 최종점수 기준)' 접미사는 문제 은행을 바꾸지 않고 화면에서 떼어 목표 표시로 분리",
+      "why": "은행·커밋 값 변경 없이 클라이언트 표시만으로 목표를 명확히 구분",
+      "ref": "PUZZLE-UX-2"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "보상 정책 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR 1 병합 대기",
+    "정답 팝업 구현"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-01T23:55:00Z",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "risk": "low",
+    "rationale": "UI·CSS·문구 변경. 서버·원장 불변",
+    "verified": "unverifiable",
+    "usage_state": "unknown",
+    "escalations": []
+  },
+  "delivery": {
+    "priority": "P1",
+    "risk": "low",
+    "verification": {
+      "scope": "퍼즐 화면 전후 높이·가로 넘침, 점수판 상태 모양",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "pr-not-opened"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "pending",
+      "live_check": "not_run"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "PR 1 열기 직전"
+  },
+  "head": null
+}
