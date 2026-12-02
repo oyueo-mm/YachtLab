@@ -22,8 +22,8 @@
     "독립 보안 검증(위험도 high)"
   ],
   "decisions": [
-    { "what": "D-840 별도 Lab Worker(RoomHost 재사용) + 격리 좌석 iframe", "why": "허용 목록 방식 분리, 운영 Worker 변경 없음", "ref": "docs/online/TEST-LAB.md" },
-    { "what": "D-842 배포 워크플로는 만들지 않고 OWNER 수동 배포 단계만 문서화", "why": "기존 worker-production 토큰·승인 재사용은 배포 신뢰 경계 변경, 시크릿 발급은 OWNER 대상" }
+    { "what": "D-870 별도 Lab Worker(RoomHost 재사용) + 격리 좌석 iframe", "why": "허용 목록 방식 분리, 운영 Worker 변경 없음", "ref": "docs/online/TEST-LAB.md" },
+    { "what": "D-872 배포 워크플로는 만들지 않고 OWNER 수동 배포 단계만 문서화", "why": "기존 worker-production 토큰·승인 재사용은 배포 신뢰 경계 변경, 시크릿 발급은 OWNER 대상" }
   ],
   "approvals": [
     { "item": "Lab Worker 첫 배포·LAB_KEY 발급", "state": "pending" },
