@@ -34,7 +34,7 @@ import { useDiceBusy } from "../useDiceBusy";
 import { announceScore, clearScoreFx, useMomentOwner } from "../score-fx";
 import { toggleHoldOrder } from "../hold-order";
 import { useYachtReady, type ThrowAt } from "../yacht-moment";
-import { BonusChip, QuickPicks } from "../QuickPicks";
+import { BonusChip } from "../BonusChip";
 import { playSfx } from "../sound";
 import { useSettings } from "../settings";
 import { OnlineConnection, flagSeat, forgetSeat, inviteLink, leaveSeat, savedSeat, seatState, setRoomInUrl, watchLink, type ConnectionStatus } from "../online/client";
@@ -952,7 +952,6 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
                   </span>
                 )}
               </p>
-              <QuickPicks values={game.dice.map((d) => d.value)} card={players[meIndex]?.card ?? {}} rolls={rolls} canScore={can} onScore={record} />
             </div>
             )}
             {finished && (

@@ -43,9 +43,7 @@ async function playRound(f: FrameLocator) {
   await roll.click();
   await expect(f.locator(".board-top b")).toHaveText("1");
   await expect(async () => {
-    const quick = f.getByRole("group", { name: "추천 점수 바로 기록" }).getByRole("button").first();
-    if (await quick.isVisible()) await quick.click();
-    else if (await f.locator(".multi-scores .score-option").first().isVisible()) await f.locator(".multi-scores .score-option").first().click();
+    if (await f.locator(".multi-scores .score-option").first().isVisible()) await f.locator(".multi-scores .score-option").first().click();
     else {
       await f.getByRole("button", { name: "점수판 열기" }).click();
       await f.locator(".mobile-quick-score .mobile-quick-score-button").first().click();

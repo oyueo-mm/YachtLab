@@ -17,7 +17,7 @@ import { appendMultiAction, newMultiReplay, type MultiReplay } from "../multi-re
 import MultiReplayViewer from "../MultiReplayViewer";
 import MobileScoreSheet, { MobileScoreButton } from "../MobileScoreSheet";
 import MobileQuickScore from "../MobileQuickScore";
-import { BonusChip, QuickPicks } from "../QuickPicks";
+import { BonusChip } from "../BonusChip";
 import { useYachtReady } from "../yacht-moment";
 import { saveMultiReplay } from "../multi-replay-storage";
 import { categories, total, upper, type Action, type Category } from "../engine";
@@ -236,7 +236,6 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
                 <span>{3 - state.rolls}회 남음</span>
               </button>
               {!state.done && !rolling && state.rolls === 3 && <p>점수 칸을 선택하세요</p>}
-              <QuickPicks values={state.dice.map((d) => d.value)} card={card} rolls={state.rolls} canScore={canAct && !state.done} onScore={recordScore} />
               {keys.label && <p className="kbd-pick" role="status">{keys.label}</p>}
             </div>
 {state.done && offline && <p className="offline-reward" role="status">{outcomeText(offline)}</p>}

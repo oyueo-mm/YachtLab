@@ -365,7 +365,7 @@
        trays shrink into it: a second tray element that appears only while the AI rolls (the 2.5D row next
        to the 3D table) must not grow the board and push the roll button down. */
     & > .game-left > .game-board {
-      min-height: calc(var(--pt-tray-min, 150px) + 180px);
+      min-height: calc(var(--pt-tray-min, 150px) + 116px);
       overflow: clip; /* never scrolled by focus or scrollIntoView, which nudged the roll button by a few px */
     }
     & > .game-left > .game-board > :is(.physical-dice, .dice-row, .dice-themed),
@@ -431,17 +431,14 @@
       /* MOBILE-REGRESSION-1: the board's fixed parts here are the seat chips (46) + the roll area with the turn clock and the
          quick picks (150) + paddings (≈ 26), not the 180px of the AI board, so the board keeps room for the tray minimum on top of them.
          Without this the tray shrank to 20–60px on 667–740px phones: no 3D table, clipped 2.5D dice. */
-      /* MOBILE-REGRESSION-2 (follow-up): ONE action row. The roll button (left) and the quick picks (right) share a single row of
-         --pt-roll-h instead of stacking (button 48 + gap 6 + picks 46 + a reserved blank row before the first roll): the row never
-         changes height, nothing moves when picks appear or the turn changes, and the ≈ 58px the stack took go to the dice tray.
-         The turn clock and "N회 남음" sit inside the button's cell; "남은 시간" stays in the DOM for screen readers. Before a roll
-         the picks cell shows a one-line note instead of an empty hole. */
+      /* MOBILE-REGRESSION-2 (follow-up): ONE action row of --pt-roll-h that never changes height, so nothing moves when the turn
+         changes. BOARD-SPACE-3: the quick picks that used to share it are gone, the roll button takes the whole row.
+         The turn clock sits on the button's corner; "남은 시간" stays in the DOM for screen readers. */
       & > .game-left > .game-board > .roll-area:has(> .roll-button) {
         position: relative;
         display: grid;
-        grid-template-columns: minmax(104px, 38%) minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr);
         grid-template-rows: var(--pt-roll-h, 54px);
-        column-gap: 6px;
         align-items: stretch;
         margin-bottom: 0;
         & > .roll-button {
@@ -452,29 +449,22 @@
           margin: 0;
           padding: 3px 6px;
           display: flex;
-          flex-direction: column;
+          flex-direction: row;
           align-items: center;
           justify-content: center;
-          gap: 0;
-          font-size: 13px;
+          gap: 10px;
+          font-size: 14px;
           line-height: 1.15;
           text-align: center;
           word-break: keep-all;
           overflow: hidden;
-          & > svg {
-            display: none;
-          }
           & > span {
-            align-self: flex-start;
+            align-self: center;
             margin: 0;
-            padding: 0 0 0 9px;
-            border: 0;
-            font-size: 11px;
-            font-weight: 600;
-            opacity: 0.9;
+            font-size: 12px;
           }
           &.waiting {
-            font-size: 12px;
+            font-size: 13px;
           }
         }
         & > .online-turn-line {
@@ -496,70 +486,6 @@
             overflow: hidden;
             clip-path: inset(50%);
           }
-        }
-        & > .quick-picks {
-          grid-area: 1 / 2;
-          box-sizing: border-box;
-          height: 100%;
-          margin: 0;
-          min-width: 0;
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          grid-template-rows: 1fr;
-          column-gap: 4px;
-          &.quick-picks-zero {
-            grid-template-rows: 12px minmax(0, 1fr);
-            row-gap: 2px;
-          }
-          &.quick-picks-empty {
-            place-items: center;
-            &::before {
-              content: "굴리면 추천 점수가 여기에 떠요";
-              grid-column: 1 / -1;
-              font-size: 11px;
-              color: rgb(255 255 255 / 45%);
-              text-align: center;
-              word-break: keep-all;
-            }
-          }
-          & .quick-picks-hint {
-            font-size: 10px;
-            line-height: 12px;
-            letter-spacing: -0.3px;
-          }
-          & .quick-pick {
-            height: 100%;
-            min-width: 0;
-            min-height: 0;
-            padding: 2px;
-            gap: 0;
-            justify-content: center;
-            & > span {
-              font-size: 10.5px;
-              line-height: 12px;
-              letter-spacing: -0.3px;
-              text-align: center;
-              word-break: keep-all;
-              overflow-wrap: anywhere;
-              max-height: 24px;
-              overflow: hidden;
-            }
-            & > strong {
-              font-size: 17px;
-              line-height: 20px;
-            }
-            &.zero {
-              flex-direction: column;
-              padding: 1px 2px;
-              & > strong {
-                font-size: 14px;
-                line-height: 16px;
-              }
-            }
-          }
-        }
-        &:has(> .roll-button.waiting) > .quick-picks-empty::before {
-          content: "";
         }
       }
       & > .game-left > .game-board {
