@@ -7,9 +7,11 @@
   "status": "in_progress",
   "thread": "Improve quick bar labels and badge",
   "branch": "claude/project-thread-5akkm8",
-  "prs": [],
+  "prs": [
+    400
+  ],
   "head": null,
-  "last_success_step": "문구 배치 알고리즘·실제 퀵바 전체 검증 시험(폭 6종)·이모티콘 크기 통일 구현",
+  "last_success_step": "#400 병합(12-02 03:18Z)·배포 확인, 운영 412×915에서 글자 9.5px 발견 → 후속 수정(D-787)",
   "tests": [
     {
       "name": "vitest quick-label 7개",
@@ -26,14 +28,20 @@
   ],
   "depends_on": [],
   "remaining": [
-    "PR·CI·독립 검증·병합·배포·운영 확인",
-    "닉네임 줄바꿈(점수판 열 머리)은 MOBILE-REGRESSION-2(portrait.css 소유)와 조율 필요"
+    "후속 PR CI·검증·병합·운영 확인",
+    "닉네임 줄바꿈은 MOBILE-REGRESSION-2 소관",
+    "실기기 글꼴·9.5~11px 가독성 확인(OWNER 나중 확인 묶음)"
   ],
   "decisions": [
     {
       "what": "6칸 유지(375~430px 폰), 4칸은 360px 이하·짧은 화면·가로; 칸이 좁으면 손으로 쓴 줄인 표시(점선 밑줄)와 9.5~13px 글자",
       "why": "OWNER '기본 6슬롯 우선 유지'; 6칸 칸 안쪽 폭 43~53px에서 5글자 낱말 한 줄 불가",
       "ref": "D-786"
+    },
+    {
+      "what": "원문이 10.5px 미만이면 더 큰 줄인 표시 사용",
+      "why": "운영 412px에서 기본 칸이 9.5px로 그려짐(바 전체 최소 글자 크기)",
+      "ref": "D-787"
     }
   ],
   "model_assignment": {
@@ -47,7 +55,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-02T01:33:59.000Z",
+  "updated_at": "2026-12-02T03:26:03.000Z",
   "next_steps": [
     "회귀 시험 통과 확인 → 결정 문서 → 푸시·PR"
   ],
