@@ -10,10 +10,9 @@ function Steps({ items }: { items: React.ReactNode[] }) {
   return <ol className="install-steps">{items.map((item, i) => <li key={i}>{item}</li>)}</ol>;
 }
 
-function CopyLink() {
+export function CopyLink({ url = appUrl() }: { url?: string } = {}) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
-    const url = appUrl();
     try {
       await navigator.clipboard.writeText(url);
     } catch {
