@@ -15,9 +15,9 @@
     { "name": "tsc -b", "result": "pass" }
   ],
   "decisions": [
-    { "what": "원본 C안 단일 채택, 시안 혼합 없음", "why": "OWNER 12-02 확정", "ref": "D-880" },
-    { "what": "혼합 12fps, 입자 캔버스 미사용, 감정×단계별 효과음", "why": "OWNER 지시·시제품 비교", "ref": "D-881" },
-    { "what": "상품 ID·소유·강화 단계·가격 불변, 기존 EMOTE_ART는 대체 경로로 보존", "why": "OWNER 지시", "ref": "D-882" }
+    { "what": "원본 C안 단일 채택, 시안 혼합 없음", "why": "OWNER 12-02 확정", "ref": "D-890" },
+    { "what": "혼합 12fps, 입자 캔버스 미사용, 감정×단계별 효과음", "why": "OWNER 지시·시제품 비교", "ref": "D-891" },
+    { "what": "상품 ID·소유·강화 단계·가격 불변, 기존 EMOTE_ART는 대체 경로로 보존", "why": "OWNER 지시", "ref": "D-892" }
   ],
   "depends_on": [],
   "remaining": [
