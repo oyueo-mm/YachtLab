@@ -73,6 +73,7 @@
 > **온라인 친구 다인전(2~20명, 동시 진행)** → [MULTIPLAYER](../online/MULTIPLAYER.md)(D-044).
 >
 > **빠른 대전·관전방·서버 AI 대전** → [MATCHMAKING](../online/MATCHMAKING.md)·[SERVER-AI-MATCH](../online/SERVER-AI-MATCH.md)(D-038·D-039). 관전 화면은 플레이 화면과 같은 컴포넌트(관전 결과·게임 리뷰 포함) → [SPECTATE-2](../online/SPECTATE-2.md)(D-500~D-505).
+> **온라인 테스트 연구실(한 사람이 2~4인 온라인 경기를 PC·모바일에서 재현, 별도 Lab Worker·격리 좌석 페이지)** → [TEST-LAB](../online/TEST-LAB.md)(D-940~D-944). OWNER 배포·키 발급 단계 포함.
 >
 > **게임·온라인·계정 기능을 개발한다면** 먼저 [제품 개발 현황](./PRODUCT-2026-11-24.md)을 읽으세요(제품 Phase 1~10, 완료/미검증/외부 설정 필요, 배포 기록).
 > **게임 리뷰** → [AI-REVIEW](./AI-REVIEW.md) · [C2-GAME-REVIEW](./C2-GAME-REVIEW.md) — 모델 비교, 첫 굴림·재굴림 운, 기보 연결, A5 데이터 계약.
