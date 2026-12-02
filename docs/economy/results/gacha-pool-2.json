@@ -16,8 +16,20 @@
   "mythic": 0.0007716049382716049
  },
  "standard": {
-  "removed": 36,
+  "removed": 16,
   "removedItems": [
+   {
+    "id": "emote.handshake",
+    "name": "좋은 경기",
+    "tier": "common",
+    "listCoins": 185
+   },
+   {
+    "id": "emote.fire",
+    "name": "대단해요",
+    "tier": "common",
+    "listCoins": 185
+   },
    {
     "id": "emote.dice",
     "name": "주사위",
@@ -27,6 +39,12 @@
    {
     "id": "emote.sparkles",
     "name": "반짝",
+    "tier": "common",
+    "listCoins": 185
+   },
+   {
+    "id": "emote.clover",
+    "name": "행운",
     "tier": "common",
     "listCoins": 185
    },
@@ -73,120 +91,6 @@
     "listCoins": 185
    },
    {
-    "id": "chat.learn",
-    "name": "한 수 배웁니다!",
-    "tier": "common",
-    "listCoins": 135
-   },
-   {
-    "id": "chat.still_chance",
-    "name": "아직 기회 있어요!",
-    "tier": "common",
-    "listCoins": 135
-   },
-   {
-    "id": "chat.fun_game",
-    "name": "재밌는 판이네요!",
-    "tier": "common",
-    "listCoins": 135
-   },
-   {
-    "id": "chat.dice_help",
-    "name": "주사위님 도와주세요!",
-    "tier": "common",
-    "listCoins": 135
-   },
-   {
-    "id": "chat.comeback",
-    "name": "역전 가자!",
-    "tier": "common",
-    "listCoins": 135
-   },
-   {
-    "id": "chat.this_time",
-    "name": "이번엔 진짜다!",
-    "tier": "common",
-    "listCoins": 135
-   },
-   {
-    "id": "chat.nice_roll",
-    "name": "멋진 굴림이었어요!",
-    "tier": "common",
-    "listCoins": 135
-   },
-   {
-    "id": "chat.see_you",
-    "name": "모두 즐거웠어요, 또 만나요!",
-    "tier": "common",
-    "listCoins": 135
-   },
-   {
-    "id": "chat.calm",
-    "name": "침착하게 갑시다.",
-    "tier": "rare",
-    "listCoins": 385
-   },
-   {
-    "id": "chat.not_over",
-    "name": "끝날 때까지 몰라요!",
-    "tier": "rare",
-    "listCoins": 385
-   },
-   {
-    "id": "chat.legend_game",
-    "name": "전설의 한 판!",
-    "tier": "rare",
-    "listCoins": 385
-   },
-   {
-    "id": "chat.keep_playing",
-    "name": "아직 안 끝났어.",
-    "tier": "rare",
-    "listCoins": 385
-   },
-   {
-    "id": "chat.turnaround",
-    "name": "역전 간다.",
-    "tier": "rare",
-    "listCoins": 385
-   },
-   {
-    "id": "chat.lucky_day",
-    "name": "오늘 주사위가 저를 좋아하네요!",
-    "tier": "epic",
-    "listCoins": 990
-   },
-   {
-    "id": "chat.best_try",
-    "name": "그게 최선이야?",
-    "tier": "epic",
-    "listCoins": 1800
-   },
-   {
-    "id": "chat.brace",
-    "name": "긴장해.",
-    "tier": "epic",
-    "listCoins": 1800
-   },
-   {
-    "id": "chat.not_yet",
-    "name": "벌써 포기했어?",
-    "tier": "epic",
-    "listCoins": 1800
-   },
-   {
-    "id": "chat.lucky_skill",
-    "name": "운도 실력이야.",
-    "tier": "epic",
-    "listCoins": 1800
-   },
-   {
-    "id": "chat.my_dice",
-    "name": "주사위도 내 편이네.",
-    "tier": "epic",
-    "listCoins": 1800
-   },
-   {
     "id": "emote.crown",
     "name": "왕관",
     "tier": "legendary",
@@ -205,30 +109,6 @@
     "listCoins": 3375
    },
    {
-    "id": "chat.too_easy",
-    "name": "너무 쉬운데?",
-    "tier": "legendary",
-    "listCoins": 4500
-   },
-   {
-    "id": "chat.try_again",
-    "name": "이걸 못 이겨?",
-    "tier": "legendary",
-    "listCoins": 4500
-   },
-   {
-    "id": "chat.planned",
-    "name": "계획대로.",
-    "tier": "legendary",
-    "listCoins": 4500
-   },
-   {
-    "id": "chat.the_yacht",
-    "name": "요트가 뭔지 보여줄게.",
-    "tier": "legendary",
-    "listCoins": 4500
-   },
-   {
     "id": "emote.starlight",
     "name": "별빛",
     "tier": "mythic",
@@ -236,73 +116,73 @@
    }
   ],
   "poolBefore": 190,
-  "poolAfter": 154,
+  "poolAfter": 174,
   "versionBefore": "odds1-f6239b05",
-  "versionAfter": "odds1-6b746886",
+  "versionAfter": "odds1-0c20421c",
   "tiers": [
    {
     "tier": "common",
     "chance": 40.1235,
     "itemsBefore": 59,
-    "itemsAfter": 42,
-    "removed": 17,
+    "itemsAfter": 47,
+    "removed": 12,
     "itemChanceBeforePct": 0.6801,
-    "itemChanceAfterPct": 0.9553,
-    "itemChanceChangePct": 40.5,
+    "itemChanceAfterPct": 0.8537,
+    "itemChanceChangePct": 25.5,
     "completeTierDrawsBefore": 686,
-    "completeTierDrawsAfter": 453,
+    "completeTierDrawsAfter": 520,
     "listAvgBefore": 176,
-    "listAvgAfter": 181,
+    "listAvgAfter": 173,
     "drawCostPerSpecificItemBefore": 36762,
-    "drawCostPerSpecificItemAfter": 26169
+    "drawCostPerSpecificItemAfter": 29285
    },
    {
     "tier": "rare",
     "chance": 38.5802,
     "itemsBefore": 47,
-    "itemsAfter": 42,
-    "removed": 5,
+    "itemsAfter": 47,
+    "removed": 0,
     "itemChanceBeforePct": 0.8209,
-    "itemChanceAfterPct": 0.9186,
-    "itemChanceChangePct": 11.9,
+    "itemChanceAfterPct": 0.8209,
+    "itemChanceChangePct": 0,
     "completeTierDrawsBefore": 541,
-    "completeTierDrawsAfter": 471,
+    "completeTierDrawsAfter": 541,
     "listAvgBefore": 529,
-    "listAvgAfter": 546,
+    "listAvgAfter": 529,
     "drawCostPerSpecificItemBefore": 30456,
-    "drawCostPerSpecificItemAfter": 27216
+    "drawCostPerSpecificItemAfter": 30456
    },
    {
     "tier": "epic",
     "chance": 16.2037,
     "itemsBefore": 44,
-    "itemsAfter": 38,
-    "removed": 6,
+    "itemsAfter": 44,
+    "removed": 0,
     "itemChanceBeforePct": 0.3683,
-    "itemChanceAfterPct": 0.4264,
-    "itemChanceChangePct": 15.8,
+    "itemChanceAfterPct": 0.3683,
+    "itemChanceChangePct": 0,
     "completeTierDrawsBefore": 1187,
-    "completeTierDrawsAfter": 992,
+    "completeTierDrawsAfter": 1187,
     "listAvgBefore": 1516,
-    "listAvgAfter": 1492,
+    "listAvgAfter": 1516,
     "drawCostPerSpecificItemBefore": 67886,
-    "drawCostPerSpecificItemAfter": 58629
+    "drawCostPerSpecificItemAfter": 67886
    },
    {
     "tier": "legendary",
     "chance": 5.0154,
     "itemsBefore": 28,
-    "itemsAfter": 21,
-    "removed": 7,
+    "itemsAfter": 25,
+    "removed": 3,
     "itemChanceBeforePct": 0.1791,
-    "itemChanceAfterPct": 0.2388,
-    "itemChanceChangePct": 33.3,
+    "itemChanceAfterPct": 0.2006,
+    "itemChanceChangePct": 12,
     "completeTierDrawsBefore": 2192,
-    "completeTierDrawsAfter": 1526,
+    "completeTierDrawsAfter": 1902,
     "listAvgBefore": 3897,
-    "listAvgAfter": 3857,
+    "listAvgAfter": 3960,
     "drawCostPerSpecificItemBefore": 139569,
-    "drawCostPerSpecificItemAfter": 104677
+    "drawCostPerSpecificItemAfter": 124615
    },
    {
     "tier": "mythic",
@@ -326,73 +206,73 @@
   "completeWholePoolCoinsBefore": 12065720,
   "completeWholePoolCoinsAfter": 10763232,
   "listValuePerDrawBefore": 723,
-  "listValuePerDrawAfter": 726,
+  "listValuePerDrawAfter": 725,
   "newUser": [
    {
     "draws": 10,
     "distinctBefore": 9.7,
     "poolPctBefore": 5.1,
-    "distinctAfter": 9.6,
-    "poolPctAfter": 6.3,
+    "distinctAfter": 9.7,
+    "poolPctAfter": 5.6,
     "refundNextBefore": 3,
-    "refundNextAfter": 3.59,
+    "refundNextAfter": 3.19,
     "netCostNextBefore": 247,
-    "netCostNextAfter": 246.41
+    "netCostNextAfter": 246.81
    },
    {
     "draws": 30,
     "distinctBefore": 27.3,
     "poolPctBefore": 14.4,
-    "distinctAfter": 26.7,
-    "poolPctAfter": 17.3,
+    "distinctAfter": 27.1,
+    "poolPctAfter": 15.5,
     "refundNextBefore": 8.44,
-    "refundNextAfter": 9.99,
+    "refundNextAfter": 8.93,
     "netCostNextBefore": 241.56,
-    "netCostNextAfter": 240.01
+    "netCostNextAfter": 241.07
    },
    {
     "draws": 100,
     "distinctBefore": 73.8,
     "poolPctBefore": 38.9,
-    "distinctAfter": 69,
-    "poolPctAfter": 44.8,
+    "distinctAfter": 71.6,
+    "poolPctAfter": 41.2,
     "refundNextBefore": 22.85,
-    "refundNextAfter": 26.12,
+    "refundNextAfter": 23.89,
     "netCostNextBefore": 227.15,
-    "netCostNextAfter": 223.88
+    "netCostNextAfter": 226.11
    },
    {
     "draws": 300,
     "distinctBefore": 135.7,
     "poolPctBefore": 71.4,
-    "distinctAfter": 117.4,
-    "poolPctAfter": 76.3,
+    "distinctAfter": 127.4,
+    "poolPctAfter": 73.2,
     "refundNextBefore": 42.47,
-    "refundNextAfter": 45.68,
+    "refundNextAfter": 43.46,
     "netCostNextBefore": 207.53,
-    "netCostNextAfter": 204.32
+    "netCostNextAfter": 206.54
    },
    {
     "draws": 1000,
     "distinctBefore": 172.9,
     "poolPctBefore": 91,
-    "distinctAfter": 141.3,
-    "poolPctAfter": 91.7,
+    "distinctAfter": 159.3,
+    "poolPctAfter": 91.5,
     "refundNextBefore": 55.58,
-    "refundNextAfter": 56.71,
+    "refundNextAfter": 55.99,
     "netCostNextBefore": 194.42,
-    "netCostNextAfter": 193.29
+    "netCostNextAfter": 194.01
    },
    {
     "draws": 3000,
     "distinctBefore": 180,
     "poolPctBefore": 94.7,
-    "distinctAfter": 145.1,
-    "poolPctAfter": 94.2,
+    "distinctAfter": 165,
+    "poolPctAfter": 94.8,
     "refundNextBefore": 58.07,
-    "refundNextAfter": 58.13,
+    "refundNextAfter": 58.11,
     "netCostNextBefore": 191.93,
-    "netCostNextAfter": 191.87
+    "netCostNextAfter": 191.89
    }
   ],
   "ownerOfAllRemovedItems": [
@@ -414,17 +294,24 @@
    {
     "ownedOthersPct": 75,
     "drawsToFinishRemainingBefore": 28514,
-    "drawsToFinishRemainingAfter": 26137
+    "drawsToFinishRemainingAfter": 26138
    }
   ]
  },
  "christmas-2026": {
-  "removed": 0,
-  "removedItems": [],
+  "removed": 1,
+  "removedItems": [
+   {
+    "id": "emote.christmas_gift",
+    "name": "선물 상자",
+    "tier": "rare",
+    "listCoins": 700
+   }
+  ],
   "poolBefore": 10,
-  "poolAfter": 10,
+  "poolAfter": 9,
   "versionBefore": "odds1-005b3fa4",
-  "versionAfter": "odds1-005b3fa4",
+  "versionAfter": "odds1-50f554ef",
   "tiers": [
    {
     "tier": "common",
@@ -446,17 +333,17 @@
     "tier": "rare",
     "chance": 38.5802,
     "itemsBefore": 2,
-    "itemsAfter": 2,
-    "removed": 0,
+    "itemsAfter": 1,
+    "removed": 1,
     "itemChanceBeforePct": 19.2901,
-    "itemChanceAfterPct": 19.2901,
-    "itemChanceChangePct": 0,
+    "itemChanceAfterPct": 38.5802,
+    "itemChanceChangePct": 100,
     "completeTierDrawsBefore": 8,
-    "completeTierDrawsAfter": 8,
+    "completeTierDrawsAfter": 3,
     "listAvgBefore": 595,
-    "listAvgAfter": 595,
+    "listAvgAfter": 490,
     "drawCostPerSpecificItemBefore": 1296,
-    "drawCostPerSpecificItemAfter": 1296
+    "drawCostPerSpecificItemAfter": 648
    },
    {
     "tier": "epic",
@@ -510,38 +397,38 @@
   "completeWholePoolDrawsBefore": 1298,
   "completeWholePoolDrawsAfter": 1298,
   "completeWholePoolCoinsBefore": 324546,
-  "completeWholePoolCoinsAfter": 324546,
+  "completeWholePoolCoinsAfter": 324545,
   "listValuePerDrawBefore": 731,
-  "listValuePerDrawAfter": 731,
+  "listValuePerDrawAfter": 691,
   "newUser": [
    {
     "draws": 10,
     "distinctBefore": 5.6,
     "poolPctBefore": 56.5,
-    "distinctAfter": 5.6,
-    "poolPctAfter": 56.5,
+    "distinctAfter": 4.9,
+    "poolPctAfter": 54.2,
     "refundNextBefore": 36.73,
-    "refundNextAfter": 36.73,
+    "refundNextAfter": 38.84,
     "netCostNextBefore": 213.27,
-    "netCostNextAfter": 213.27
+    "netCostNextAfter": 211.16
    },
    {
     "draws": 30,
     "distinctBefore": 7.9,
     "poolPctBefore": 78.9,
-    "distinctAfter": 7.9,
-    "poolPctAfter": 78.9,
+    "distinctAfter": 6.9,
+    "poolPctAfter": 76.6,
     "refundNextBefore": 50.77,
-    "refundNextAfter": 50.77,
+    "refundNextAfter": 50.8,
     "netCostNextBefore": 199.23,
-    "netCostNextAfter": 199.23
+    "netCostNextAfter": 199.2
    },
    {
     "draws": 100,
     "distinctBefore": 8.9,
     "poolPctBefore": 89.2,
-    "distinctAfter": 8.9,
-    "poolPctAfter": 89.2,
+    "distinctAfter": 7.9,
+    "poolPctAfter": 88,
     "refundNextBefore": 57.1,
     "refundNextAfter": 57.1,
     "netCostNextBefore": 192.9,
@@ -551,8 +438,8 @@
     "draws": 300,
     "distinctBefore": 9.2,
     "poolPctBefore": 92.1,
-    "distinctAfter": 9.2,
-    "poolPctAfter": 92.1,
+    "distinctAfter": 8.2,
+    "poolPctAfter": 91.2,
     "refundNextBefore": 58.14,
     "refundNextAfter": 58.14,
     "netCostNextBefore": 191.86,
@@ -562,8 +449,8 @@
     "draws": 1000,
     "distinctBefore": 9.5,
     "poolPctBefore": 95.4,
-    "distinctAfter": 9.5,
-    "poolPctAfter": 95.4,
+    "distinctAfter": 8.5,
+    "poolPctAfter": 94.9,
     "refundNextBefore": 58.27,
     "refundNextAfter": 58.27,
     "netCostNextBefore": 191.73,
@@ -573,8 +460,8 @@
     "draws": 3000,
     "distinctBefore": 9.9,
     "poolPctBefore": 99,
-    "distinctAfter": 9.9,
-    "poolPctAfter": 99,
+    "distinctAfter": 8.9,
+    "poolPctAfter": 98.9,
     "refundNextBefore": 58.41,
     "refundNextAfter": 58.41,
     "netCostNextBefore": 191.59,
@@ -599,8 +486,8 @@
    },
    {
     "ownedOthersPct": 75,
-    "drawsToFinishRemainingBefore": 44,
-    "drawsToFinishRemainingAfter": 44
+    "drawsToFinishRemainingBefore": 43,
+    "drawsToFinishRemainingAfter": 43
    }
   ]
  },
@@ -608,11 +495,11 @@
   "note": "items = non-default, non-retired catalog entries; discontinued ones can only be owned by players who already have them",
   "items": {
    "all": 339,
-   "newPlayerCanGet": 278
+   "newPlayerCanGet": 274
   },
   "emotes": {
    "all": 75,
-   "newPlayerCanGet": 37
+   "newPlayerCanGet": 33
   },
   "dice": {
    "all": 36,
@@ -642,62 +529,62 @@
  "newSeriesSensitivity": [
   {
    "tier": "common",
-   "itemsAfter": 42,
+   "itemsAfter": 47,
    "chancePctWith": {
-    "+0": 0.9553,
-    "+1": 0.9331,
-    "+3": 0.8916,
-    "+6": 0.8359
+    "+0": 0.8537,
+    "+1": 0.8359,
+    "+3": 0.8025,
+    "+6": 0.757
    },
    "changeVsAfterPct": {
-    "+1": -2.3,
-    "+3": -6.7,
-    "+6": -12.5
+    "+1": -2.1,
+    "+3": -6,
+    "+6": -11.3
    }
   },
   {
    "tier": "rare",
-   "itemsAfter": 42,
+   "itemsAfter": 47,
    "chancePctWith": {
-    "+0": 0.9186,
-    "+1": 0.8972,
-    "+3": 0.8573,
-    "+6": 0.8038
+    "+0": 0.8209,
+    "+1": 0.8038,
+    "+3": 0.7716,
+    "+6": 0.7279
    },
    "changeVsAfterPct": {
-    "+1": -2.3,
-    "+3": -6.7,
-    "+6": -12.5
+    "+1": -2.1,
+    "+3": -6,
+    "+6": -11.3
    }
   },
   {
    "tier": "epic",
-   "itemsAfter": 38,
+   "itemsAfter": 44,
    "chancePctWith": {
-    "+0": 0.4264,
-    "+1": 0.4155,
-    "+3": 0.3952,
-    "+6": 0.3683
+    "+0": 0.3683,
+    "+1": 0.3601,
+    "+3": 0.3448,
+    "+6": 0.3241
    },
    "changeVsAfterPct": {
-    "+1": -2.6,
-    "+3": -7.3,
-    "+6": -13.6
+    "+1": -2.2,
+    "+3": -6.4,
+    "+6": -12
    }
   },
   {
    "tier": "legendary",
-   "itemsAfter": 21,
+   "itemsAfter": 25,
    "chancePctWith": {
-    "+0": 0.2388,
-    "+1": 0.228,
-    "+3": 0.209,
-    "+6": 0.1858
+    "+0": 0.2006,
+    "+1": 0.1929,
+    "+3": 0.1791,
+    "+6": 0.1618
    },
    "changeVsAfterPct": {
-    "+1": -4.5,
-    "+3": -12.5,
-    "+6": -22.2
+    "+1": -3.8,
+    "+3": -10.7,
+    "+6": -19.4
    }
   },
   {
@@ -758,24 +645,24 @@
       "at": {
        "30": {
         "draws": 12,
-        "ownedOfPoolPct": 7.5,
-        "newItems": 11.5,
-        "refundCoins": 21,
-        "netSpentCoins": 2982
+        "ownedOfPoolPct": 6.6,
+        "newItems": 11.6,
+        "refundCoins": 19,
+        "netSpentCoins": 2985
        },
        "90": {
         "draws": 36,
-        "ownedOfPoolPct": 20.6,
-        "newItems": 31.8,
-        "refundCoins": 228,
-        "netSpentCoins": 8896
+        "ownedOfPoolPct": 18.5,
+        "newItems": 32.2,
+        "refundCoins": 196,
+        "netSpentCoins": 8894
        },
        "365": {
-        "draws": 157,
-        "ownedOfPoolPct": 58.7,
-        "newItems": 90.3,
-        "refundCoins": 3193,
-        "netSpentCoins": 35949
+        "draws": 155,
+        "ownedOfPoolPct": 54.5,
+        "newItems": 94.9,
+        "refundCoins": 2887,
+        "netSpentCoins": 35947
        }
       }
      }
@@ -790,25 +677,25 @@
       "label": "before",
       "at": {
        "30": {
-        "draws": 13,
-        "ownedOfPoolPct": 24.1,
-        "newItems": 9.8,
-        "refundCoins": 145,
-        "netSpentCoins": 2991
+        "draws": 12,
+        "ownedOfPoolPct": 14,
+        "newItems": 10.6,
+        "refundCoins": 67,
+        "netSpentCoins": 2968
        },
        "90": {
-        "draws": 38,
-        "ownedOfPoolPct": 33.2,
-        "newItems": 27.1,
-        "refundCoins": 542,
-        "netSpentCoins": 8908
+        "draws": 37,
+        "ownedOfPoolPct": 24.1,
+        "newItems": 29.9,
+        "refundCoins": 307,
+        "netSpentCoins": 8910
        },
        "365": {
-        "draws": 160,
-        "ownedOfPoolPct": 61.6,
-        "newItems": 81,
-        "refundCoins": 4037,
-        "netSpentCoins": 35946
+        "draws": 156,
+        "ownedOfPoolPct": 56,
+        "newItems": 90.3,
+        "refundCoins": 3140,
+        "netSpentCoins": 35954
        }
       }
      },
@@ -817,24 +704,24 @@
       "at": {
        "30": {
         "draws": 12,
-        "ownedOfPoolPct": 7.5,
-        "newItems": 11.5,
-        "refundCoins": 24,
-        "netSpentCoins": 2981
+        "ownedOfPoolPct": 6.6,
+        "newItems": 11.6,
+        "refundCoins": 21,
+        "netSpentCoins": 2983
        },
        "90": {
         "draws": 36,
-        "ownedOfPoolPct": 20.4,
-        "newItems": 31.5,
-        "refundCoins": 218,
-        "netSpentCoins": 8897
+        "ownedOfPoolPct": 18.4,
+        "newItems": 32,
+        "refundCoins": 193,
+        "netSpentCoins": 8891
        },
        "365": {
-        "draws": 156,
-        "ownedOfPoolPct": 58.4,
-        "newItems": 89.9,
-        "refundCoins": 3165,
-        "netSpentCoins": 35949
+        "draws": 155,
+        "ownedOfPoolPct": 54.2,
+        "newItems": 94.3,
+        "refundCoins": 2867,
+        "netSpentCoins": 35948
        }
       }
      }
@@ -876,24 +763,24 @@
       "at": {
        "30": {
         "draws": 30,
-        "ownedOfPoolPct": 17.5,
-        "newItems": 27,
-        "refundCoins": 161,
-        "netSpentCoins": 7442
+        "ownedOfPoolPct": 15.7,
+        "newItems": 27.3,
+        "refundCoins": 139,
+        "netSpentCoins": 7445
        },
        "90": {
         "draws": 94,
-        "ownedOfPoolPct": 43,
-        "newItems": 66.3,
-        "refundCoins": 1320,
-        "netSpentCoins": 22249
+        "ownedOfPoolPct": 39.3,
+        "newItems": 68.5,
+        "refundCoins": 1172,
+        "netSpentCoins": 22259
        },
        "365": {
-        "draws": 419,
-        "ownedOfPoolPct": 82.9,
-        "newItems": 127.6,
-        "refundCoins": 14712,
-        "netSpentCoins": 89992
+        "draws": 415,
+        "ownedOfPoolPct": 80.4,
+        "newItems": 139.9,
+        "refundCoins": 13680,
+        "netSpentCoins": 89995
        }
       }
      }
@@ -908,25 +795,25 @@
       "label": "before",
       "at": {
        "30": {
-        "draws": 32,
-        "ownedOfPoolPct": 31.2,
-        "newItems": 23.2,
-        "refundCoins": 446,
-        "netSpentCoins": 7451
+        "draws": 31,
+        "ownedOfPoolPct": 21.9,
+        "newItems": 25.6,
+        "refundCoins": 238,
+        "netSpentCoins": 7456
        },
        "90": {
-        "draws": 97,
-        "ownedOfPoolPct": 49.7,
-        "newItems": 58.4,
-        "refundCoins": 1990,
-        "netSpentCoins": 22258
+        "draws": 95,
+        "ownedOfPoolPct": 42.5,
+        "newItems": 64.8,
+        "refundCoins": 1387,
+        "netSpentCoins": 22251
        },
        "365": {
-        "draws": 423,
-        "ownedOfPoolPct": 83.2,
-        "newItems": 122,
-        "refundCoins": 15806,
-        "netSpentCoins": 89991
+        "draws": 416,
+        "ownedOfPoolPct": 81,
+        "newItems": 137.8,
+        "refundCoins": 14117,
+        "netSpentCoins": 89992
        }
       }
      },
@@ -935,24 +822,24 @@
       "at": {
        "30": {
         "draws": 30,
-        "ownedOfPoolPct": 17.5,
-        "newItems": 27,
-        "refundCoins": 161,
-        "netSpentCoins": 7447
+        "ownedOfPoolPct": 15.7,
+        "newItems": 27.4,
+        "refundCoins": 136,
+        "netSpentCoins": 7448
        },
        "90": {
         "draws": 94,
-        "ownedOfPoolPct": 43.1,
-        "newItems": 66.3,
-        "refundCoins": 1303,
-        "netSpentCoins": 22256
+        "ownedOfPoolPct": 39.4,
+        "newItems": 68.5,
+        "refundCoins": 1161,
+        "netSpentCoins": 22248
        },
        "365": {
-        "draws": 419,
-        "ownedOfPoolPct": 83,
-        "newItems": 127.8,
-        "refundCoins": 14777,
-        "netSpentCoins": 89992
+        "draws": 415,
+        "ownedOfPoolPct": 80.6,
+        "newItems": 140.2,
+        "refundCoins": 13717,
+        "netSpentCoins": 89990
        }
       }
      }
@@ -994,24 +881,24 @@
       "at": {
        "30": {
         "draws": 43,
-        "ownedOfPoolPct": 23.7,
-        "newItems": 36.5,
-        "refundCoins": 305,
-        "netSpentCoins": 10408
+        "ownedOfPoolPct": 21.2,
+        "newItems": 37,
+        "refundCoins": 273,
+        "netSpentCoins": 10407
        },
        "90": {
-        "draws": 134,
-        "ownedOfPoolPct": 53.8,
-        "newItems": 82.8,
-        "refundCoins": 2472,
-        "netSpentCoins": 31102
+        "draws": 133,
+        "ownedOfPoolPct": 49.8,
+        "newItems": 86.6,
+        "refundCoins": 2219,
+        "netSpentCoins": 31099
        },
        "365": {
-        "draws": 601,
-        "ownedOfPoolPct": 87.7,
-        "newItems": 135.1,
-        "refundCoins": 24251,
-        "netSpentCoins": 125944
+        "draws": 595,
+        "ownedOfPoolPct": 86.4,
+        "newItems": 150.3,
+        "refundCoins": 22761,
+        "netSpentCoins": 125941
        }
       }
      }
@@ -1026,25 +913,25 @@
       "label": "before",
       "at": {
        "30": {
-        "draws": 44,
-        "ownedOfPoolPct": 35.3,
-        "newItems": 31.1,
-        "refundCoins": 700,
-        "netSpentCoins": 10409
+        "draws": 43,
+        "ownedOfPoolPct": 26.5,
+        "newItems": 34.4,
+        "refundCoins": 397,
+        "netSpentCoins": 10414
        },
        "90": {
-        "draws": 138,
-        "ownedOfPoolPct": 57.6,
-        "newItems": 73.5,
-        "refundCoins": 3295,
-        "netSpentCoins": 31099
+        "draws": 134,
+        "ownedOfPoolPct": 51.7,
+        "newItems": 82.2,
+        "refundCoins": 2479,
+        "netSpentCoins": 31101
        },
        "365": {
-        "draws": 604,
-        "ownedOfPoolPct": 88,
-        "newItems": 131.2,
-        "refundCoins": 25098,
-        "netSpentCoins": 125947
+        "draws": 596,
+        "ownedOfPoolPct": 86.8,
+        "newItems": 148.8,
+        "refundCoins": 23108,
+        "netSpentCoins": 125938
        }
       }
      },
@@ -1053,24 +940,24 @@
       "at": {
        "30": {
         "draws": 43,
-        "ownedOfPoolPct": 23.5,
-        "newItems": 36.2,
-        "refundCoins": 309,
-        "netSpentCoins": 10405
+        "ownedOfPoolPct": 21.1,
+        "newItems": 36.8,
+        "refundCoins": 275,
+        "netSpentCoins": 10404
        },
        "90": {
-        "draws": 134,
-        "ownedOfPoolPct": 53.6,
-        "newItems": 82.6,
-        "refundCoins": 2458,
+        "draws": 133,
+        "ownedOfPoolPct": 49.7,
+        "newItems": 86.5,
+        "refundCoins": 2187,
         "netSpentCoins": 31103
        },
        "365": {
-        "draws": 601,
-        "ownedOfPoolPct": 87.9,
-        "newItems": 135.3,
-        "refundCoins": 24200,
-        "netSpentCoins": 125940
+        "draws": 595,
+        "ownedOfPoolPct": 86.4,
+        "newItems": 150.3,
+        "refundCoins": 22755,
+        "netSpentCoins": 125941
        }
       }
      }
@@ -1112,24 +999,24 @@
       "at": {
        "30": {
         "draws": 53,
-        "ownedOfPoolPct": 28.1,
-        "newItems": 43.4,
-        "refundCoins": 459,
-        "netSpentCoins": 12805
+        "ownedOfPoolPct": 25.3,
+        "newItems": 44,
+        "refundCoins": 416,
+        "netSpentCoins": 12803
        },
        "90": {
-        "draws": 167,
-        "ownedOfPoolPct": 60.5,
-        "newItems": 93.1,
-        "refundCoins": 3581,
-        "netSpentCoins": 38244
+        "draws": 166,
+        "ownedOfPoolPct": 56.4,
+        "newItems": 98.2,
+        "refundCoins": 3236,
+        "netSpentCoins": 38249
        },
        "365": {
-        "draws": 749,
-        "ownedOfPoolPct": 89.9,
-        "newItems": 138.4,
-        "refundCoins": 32322,
-        "netSpentCoins": 154944
+        "draws": 742,
+        "ownedOfPoolPct": 89,
+        "newItems": 154.9,
+        "refundCoins": 30606,
+        "netSpentCoins": 154940
        }
       }
      }
@@ -1144,25 +1031,25 @@
       "label": "before",
       "at": {
        "30": {
-        "draws": 55,
-        "ownedOfPoolPct": 38.6,
-        "newItems": 37.3,
-        "refundCoins": 933,
-        "netSpentCoins": 12800
+        "draws": 53,
+        "ownedOfPoolPct": 30.3,
+        "newItems": 41.5,
+        "refundCoins": 559,
+        "netSpentCoins": 12805
        },
        "90": {
-        "draws": 171,
-        "ownedOfPoolPct": 63.1,
-        "newItems": 83.9,
-        "refundCoins": 4465,
-        "netSpentCoins": 38247
+        "draws": 167,
+        "ownedOfPoolPct": 57.9,
+        "newItems": 94,
+        "refundCoins": 3521,
+        "netSpentCoins": 38249
        },
        "365": {
-        "draws": 752,
-        "ownedOfPoolPct": 90.2,
-        "newItems": 135.3,
-        "refundCoins": 33041,
-        "netSpentCoins": 154940
+        "draws": 743,
+        "ownedOfPoolPct": 89.3,
+        "newItems": 153.7,
+        "refundCoins": 30889,
+        "netSpentCoins": 154937
        }
       }
      },
@@ -1171,24 +1058,24 @@
       "at": {
        "30": {
         "draws": 53,
-        "ownedOfPoolPct": 28.2,
-        "newItems": 43.4,
-        "refundCoins": 453,
-        "netSpentCoins": 12808
+        "ownedOfPoolPct": 25.4,
+        "newItems": 44.2,
+        "refundCoins": 401,
+        "netSpentCoins": 12810
        },
        "90": {
-        "draws": 167,
-        "ownedOfPoolPct": 60.7,
-        "newItems": 93.4,
-        "refundCoins": 3511,
-        "netSpentCoins": 38250
+        "draws": 166,
+        "ownedOfPoolPct": 56.4,
+        "newItems": 98.2,
+        "refundCoins": 3207,
+        "netSpentCoins": 38247
        },
        "365": {
-        "draws": 749,
-        "ownedOfPoolPct": 89.9,
-        "newItems": 138.4,
-        "refundCoins": 32258,
-        "netSpentCoins": 154938
+        "draws": 742,
+        "ownedOfPoolPct": 89,
+        "newItems": 154.8,
+        "refundCoins": 30560,
+        "netSpentCoins": 154943
        }
       }
      }
@@ -1230,24 +1117,24 @@
       "at": {
        "30": {
         "draws": 10,
-        "ownedOfPoolPct": 6.2,
-        "newItems": 9.6,
-        "refundCoins": 19,
-        "netSpentCoins": 2482
+        "ownedOfPoolPct": 5.6,
+        "newItems": 9.7,
+        "refundCoins": 15,
+        "netSpentCoins": 2486
        },
        "90": {
         "draws": 29,
-        "ownedOfPoolPct": 16.8,
-        "newItems": 25.9,
-        "refundCoins": 140,
-        "netSpentCoins": 7063
+        "ownedOfPoolPct": 15,
+        "newItems": 26.1,
+        "refundCoins": 121,
+        "netSpentCoins": 7067
        },
        "365": {
-        "draws": 122,
-        "ownedOfPoolPct": 50.8,
-        "newItems": 78.2,
-        "refundCoins": 2050,
-        "netSpentCoins": 28425
+        "draws": 121,
+        "ownedOfPoolPct": 46.8,
+        "newItems": 81.4,
+        "refundCoins": 1830,
+        "netSpentCoins": 28423
        }
       }
      }
@@ -1263,24 +1150,24 @@
       "at": {
        "30": {
         "draws": 10,
-        "ownedOfPoolPct": 23.1,
-        "newItems": 8,
-        "refundCoins": 115,
-        "netSpentCoins": 2426
+        "ownedOfPoolPct": 13.1,
+        "newItems": 8.9,
+        "refundCoins": 47,
+        "netSpentCoins": 2466
        },
        "90": {
-        "draws": 30,
-        "ownedOfPoolPct": 30.5,
-        "newItems": 22,
-        "refundCoins": 417,
-        "netSpentCoins": 7057
+        "draws": 29,
+        "ownedOfPoolPct": 21.2,
+        "newItems": 24.3,
+        "refundCoins": 211,
+        "netSpentCoins": 7076
        },
        "365": {
-        "draws": 125,
-        "ownedOfPoolPct": 55.6,
-        "newItems": 69.6,
-        "refundCoins": 2861,
-        "netSpentCoins": 28422
+        "draws": 122,
+        "ownedOfPoolPct": 49.2,
+        "newItems": 77.4,
+        "refundCoins": 2106,
+        "netSpentCoins": 28429
        }
       }
      },
@@ -1289,24 +1176,24 @@
       "at": {
        "30": {
         "draws": 10,
-        "ownedOfPoolPct": 6.2,
-        "newItems": 9.6,
-        "refundCoins": 18,
-        "netSpentCoins": 2484
+        "ownedOfPoolPct": 5.6,
+        "newItems": 9.7,
+        "refundCoins": 15,
+        "netSpentCoins": 2487
        },
        "90": {
         "draws": 29,
-        "ownedOfPoolPct": 16.8,
-        "newItems": 25.8,
-        "refundCoins": 138,
-        "netSpentCoins": 7068
+        "ownedOfPoolPct": 15,
+        "newItems": 26.1,
+        "refundCoins": 121,
+        "netSpentCoins": 7065
        },
        "365": {
-        "draws": 122,
-        "ownedOfPoolPct": 50.8,
-        "newItems": 78.2,
-        "refundCoins": 2059,
-        "netSpentCoins": 28427
+        "draws": 121,
+        "ownedOfPoolPct": 46.8,
+        "newItems": 81.4,
+        "refundCoins": 1846,
+        "netSpentCoins": 28426
        }
       }
      }

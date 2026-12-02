@@ -12,7 +12,7 @@ import { EconomyStore, type EconSql } from "../worker/src/economy";
 import { DISCONTINUED_CHAT_IDS, DISCONTINUED_DIE_EMOTE_IDS, DISCONTINUED_EMOTE_IDS } from "../src/social/catalog";
 
 /**
- * GACHA-POOL-2 (D-1010..D-1013): off-sale (`discontinued`) items leave the draw pools. Hand odds, tier odds, the 250 coin
+ * GACHA-POOL-2 (D-1060..D-1063): off-sale (`discontinued`) items leave the draw pools. Hand odds, tier odds, the 250 coin
  * price and the duplicate refunds do not change; only the number of items in a tier, hence the chance of each remaining item.
  */
 const POOLS: DrawPool[] = ["standard", ...(Object.keys(SEASONS) as DrawPool[])];

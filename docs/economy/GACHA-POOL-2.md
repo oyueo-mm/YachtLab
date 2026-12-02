@@ -1,6 +1,6 @@
 # GACHA-POOL-2 — 판매 종료 상품을 뽑기 풀에서 제외
 
-OWNER 지시 2026-12-02(NEXT-UX §4). 결정 D-1010~D-1013. 작업 기록 `docs/context/tasks/GACHA-POOL-2.json`. 수치 재현: `npx tsx scripts/economy/gacha-pool-2.ts` → `docs/economy/results/gacha-pool-2.json`.
+OWNER 지시 2026-12-02(NEXT-UX §4). 결정 D-1060~D-1063. 작업 기록 `docs/context/tasks/GACHA-POOL-2.json`. 수치 재현: `npx tsx scripts/economy/gacha-pool-2.ts` → `docs/economy/results/gacha-pool-2.json`.
 
 **상태: 구현·시험 완료, 승인 대기.** 확률 정책 변경이므로 OWNER 승인 전에는 Worker가 배포되지 않는다(정책 기록 `draw` 항목은 `proposed`). Pages만 먼저 반영돼도 뽑기는 막히지 않는다(§5).
 

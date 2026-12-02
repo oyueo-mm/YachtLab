@@ -71,21 +71,24 @@ export function drawAvailable(pool: DrawPool, now: number) {
 }
 
 /**
- * GACHA-POOL-2 (D-1010): the draw pool policy. An item taken off sale (`discontinued`) is no longer drawn: new players can
- * no longer get it at all and the same-tier items share its probability. Hand odds, tier odds, the 250 price and the
- * duplicate refunds do not change. Owners keep what they own. Part of the exported policy data on purpose: it
- * changes the draw policy fingerprint (the Worker release needs the owner's approval, scripts/ci/policy-gate.mjs).
+ * GACHA-POOL-2 (D-1060, OWNER final emote allowlist 2026-12-02): emotes taken off sale (`discontinued`) are no longer drawn,
+ * in the standard and in every season pool. New players can no longer get them at all and the other items of the tier share
+ * their probability. Hand odds, tier odds, the 250 price (2,500 for ten) and the duplicate refunds do not change. Owners keep
+ * what they own. Chat lines are not covered: the draw policy for chat items stays as it was (discontinued chat lines are
+ * still drawn). Part of the exported policy data on purpose: it changes the draw policy fingerprint (the Worker release needs
+ * the owner's approval, scripts/ci/policy-gate.mjs). Adding a category here, or changing it, needs a new `rev`.
  */
-export const DRAW_POOL_POLICY = { rev: "GACHA-POOL-2@1", excludeDiscontinued: true } as const;
+export const DRAW_POOL_POLICY = { rev: "GACHA-POOL-2@2", excludeDiscontinuedCategories: ["emote"] } as const;
+const excludedWhenDiscontinued: readonly string[] = DRAW_POOL_POLICY.excludeDiscontinuedCategories;
 
 export type DrawPoolOptions = {
-  /** Only to recognise a Worker released before GACHA-POOL-2 (its pool still contains the discontinued items). */
+  /** Only to recognise a Worker released before GACHA-POOL-2 (its pool still contains the discontinued emotes). */
   includeDiscontinued?: boolean;
 };
 
 export function drawItems(pool: DrawPool, tier: DrawTier, options: DrawPoolOptions = {}) {
   return ITEMS.filter((item) => item.tier === tier && !item.retired && !item.drawExcluded &&
-    (options.includeDiscontinued || !item.discontinued) &&
+    (options.includeDiscontinued || !(item.discontinued && excludedWhenDiscontinued.includes(item.category))) &&
     (item.acquisition === "either" || item.acquisition === "coins") &&
     (pool === "standard" ? !item.season : item.season === pool));
 }
