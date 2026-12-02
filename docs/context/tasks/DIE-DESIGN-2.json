@@ -77,9 +77,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "실기기(갤럭시 등) 성능·판독은 OWNER 모바일 검증 묶음에서 확인"
-  ],
+  "remaining": [],
   "approvals": [
     {
       "item": "보호 파일·지급·Worker 변경 없음",
