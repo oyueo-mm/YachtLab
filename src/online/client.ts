@@ -7,7 +7,7 @@ import type { PlayerView } from "./server-engine";
 import type { AiSeat, ApiError, HoldState, JoinResponse, LobbyState, RematchOp, RematchState, RoomSummary, SeatCheck, SeriesSummary, ServerMessage, SpectateState } from "./wire";
 import type { PublicLook } from "../economy/live/catalog";
 import type { MatchKind } from "../economy/live/config";
-import { labHeaders, labServerUrl, labSlot } from "../testlab/mode";
+import { labHeaders, labServerUrl, labSlot, labSocketQuery } from "../testlab/mode";
 
 /**
  * Browser side of YachtLab Online (Phase 2): server address, saved seats, HTTP calls and a
@@ -545,6 +545,8 @@ export class OnlineConnection {
     private readonly code: string,
     private readonly token: string | { watchKey: string },
     private readonly events: ConnectionEvents,
+    /** Extra socket address suffix (the lab console's own sockets; a seat page derives it itself). */
+    private readonly socketQuery: () => string = () => labSocketQuery(base),
   ) {}
 
   start() {
@@ -605,7 +607,7 @@ export class OnlineConnection {
 
   private open() {
     if (this.stopped) return;
-    const ws = new WebSocket(this.base.replace(/^http/, "ws") + "/ws/" + this.code);
+    const ws = new WebSocket(this.base.replace(/^http/, "ws") + "/ws/" + this.code + this.socketQuery());
     this.ws = ws;
     let opened = false;
     ws.onopen = () => {

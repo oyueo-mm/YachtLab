@@ -30,7 +30,7 @@ export function GoalChip({ me, players, profile, active }: { me: string; players
     <div className="goal-chip" ref={ref} data-goal-chip>
       <button type="button" {...(goals.length > 1 ? { "aria-expanded": open } : {})} aria-label={goals.length > 1 ? `내 목표 ${goals.length}개 보기` : `내 목표: ${first.label}`} onClick={() => goals.length > 1 && setOpen((v) => !v)}>
         <Target size={13} aria-hidden="true" /> <span>{first.label}</span>
-        {goals.length > 1 && <b>+{goals.length - 1}</b>}
+        {goals.length > 1 && <em className="goal-more">+{goals.length - 1}</em>}
       </button>
       {open && goals.length > 1 && (
         <ul role="list" aria-label="이번 경기 내 목표">
