@@ -61,7 +61,7 @@ async function startFake(): Promise<Fake> {
       const cookie = /(?:^|;\s*)yl_state=([^;]+)/.exec(req.headers.cookie ?? "")?.[1];
       const login = pending.get(state);
       // production: the build knows the server; this local page needs it in the query (the real `ret` never has one)
-      const target = (login?.ret || "http://127.0.0.1:5173/YachtLab/") + "?online-server=" + encodeURIComponent(`http://127.0.0.1:${apiPort}`);
+      const target = (login?.ret || "http://127.0.0.1:5181/YachtLab/") + "?online-server=" + encodeURIComponent(`http://127.0.0.1:${apiPort}`);
       if (!cookie || cookie !== state || !login) {
         hits.callbackWithoutCookie++;
         return void res.writeHead(303, { location: target + "#login-error=state", "cache-control": "no-store" }).end();

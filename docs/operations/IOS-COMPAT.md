@@ -23,7 +23,7 @@ D-1000~D-1002. 실제 iPhone 사용자의 "로그인이 안 된다" 제보를 �
 ## 4. 검증
 
 - 단위: `tests/ios-login.test.ts`(판별 표, 시작·복귀·복구·오류 문구). 로컬 통과.
-- 브라우저: `npx playwright test -c playwright.ios.config.ts`(`tests/ios/`). 프로젝트 `iphone-safari`(iPhone 15)·`iphone-se-landscape`. 서로 다른 사이트(127.0.0.1 ↔ localhost)의 가짜 Worker·Google로 실제 리디렉션 왕복을 시험한다. 이 클라우드는 WebKit 내려받기가 막혀(`cdn.playwright.dev` 차단) 로컬에서는 `IOS_ENGINE=chromium`으로 같은 시험을 Chromium에서 돌려 논리를 확인했고(12 통과), **WebKit 실행은 CI(`ios-compat.yml`)가 한다.** CI 결과가 나오기 전에는 WebKit 통과로 보고하지 않는다.
+- 브라우저: `npx playwright test -c playwright.ios.config.ts`(`tests/ios/`, 개발 서버는 설정이 띄운다). 프로젝트 `login-iphone`(iPhone 15)·`login-iphone-se-landscape`(소리 시험 `tests/ui-ios`는 같은 설정의 `audio-*` 프로젝트). 서로 다른 사이트(127.0.0.1 ↔ localhost)의 가짜 Worker·Google로 실제 리디렉션 왕복을 시험한다. 이 클라우드는 WebKit 내려받기가 막혀(`cdn.playwright.dev` 차단) 로컬에서는 `IOS_ENGINE=chromium`으로 같은 시험을 Chromium에서 돌려 논리를 확인했고(12 통과), **WebKit 실행은 CI(`ios-compat.yml`)가 한다.** CI 결과가 나오기 전에는 WebKit 통과로 보고하지 않는다.
 - 기존 UI 시험(프로필·경제, 모바일 프로젝트) 영향 없음.
 
 ## 5. 실기기 확인 (OWNER, 한 번에)
