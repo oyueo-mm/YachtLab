@@ -150,10 +150,10 @@ test("온라인 경기 중 복기는 숨기고 서버가 종료한 본인 경기
     await lobby.getByRole("button", { name: "게임 시작", exact: true }).click();
     await page.locator(".roll-button").click();
     await scoreCategory(page, "choice");
-    await expect(page.getByRole("button", { name: "게임 리뷰" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "상세 리뷰 보기" })).toHaveCount(0);
     await other.getByRole("button", { name: "기권", exact: true }).click();
     await other.getByRole("dialog").getByRole("button", { name: "기권", exact: true }).click();
-    await page.getByRole("button", { name: "게임 리뷰" }).click();
+    await page.getByRole("button", { name: "상세 리뷰 보기" }).click();
     await expect(page.getByRole("group", { name: "승리점수율 그래프" })).toBeVisible({ timeout: 55_000 });
   } finally {
     await guest.close();
