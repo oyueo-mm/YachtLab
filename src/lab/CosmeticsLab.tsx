@@ -36,6 +36,38 @@ function Picker({ items, value, onChange, label }: { items: ItemDef[]; value: st
   );
 }
 
+/**
+ * QUICK-BAR-UX-2 (test environment): every live chat line and emote in the real quick bar (SocialDock), at the width the bar has in
+ * a match (phone 375px → 337px inside the board). Phones show 4 cells per row, a bar of 480px or more shows 6. Nothing is sent.
+ */
+function QuickBarAudit({ chat }: { chat: ReturnType<typeof useTableChat> }) {
+  const [width, setWidth] = useState(337);
+  const per = width >= 480 ? 6 : 4;
+  const live = (kind: string) => SOCIAL_ITEMS.filter((i) => i.kind === kind && !i.retired);
+  const groups = useMemo(() => {
+    const chunk = <T,>(a: T[]) => Array.from({ length: Math.ceil(a.length / per) }, (_, i) => a.slice(i * per, i * per + per));
+    const mk = (ids: string[]) => ({ ...GUEST_LOOK, quick: ids, chats: ids.filter((i) => i.startsWith("chat.")), emotes: ids.filter((i) => i.startsWith("emote.")).map((id) => ({ id, lv: 1 })) });
+    return [
+      { name: "혼합", look: mk([...live("emote").slice(0, 2), ...live("chat").slice(0, 2), ...live("chat").slice(2, 8)].map((i) => i.id)) },
+      ...chunk(live("chat")).map((c, n) => ({ name: `채팅 ${n + 1}`, look: mk(c.map((i) => i.id)) })),
+      ...chunk(live("emote")).map((c, n) => ({ name: `이모티콘 ${n + 1}`, look: mk(c.map((i) => i.id)) })),
+    ];
+  }, [per]);
+  return (
+    <section aria-label="빠른 반응 전체">
+      <h2>빠른 반응 전체 <small>(실제 퀵바 · 전송 없음)</small></h2>
+      <label>바 너비 <input type="number" min={240} max={900} value={width} data-testid="quick-audit-width" onChange={(e) => setWidth(Number(e.target.value) || 337)} /> px</label>
+      <div className="quick-audit" data-testid="quick-audit" style={{ ["--audit-w" as string]: `${width}px` }}>
+        {groups.map((g) => (
+          <div className="quick-audit-dock quick-in-board" key={g.name + per} data-group={g.name}>
+            <SocialDock chat={chat} look={g.look} online transport={() => true} me="me" />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function CosmeticsLab() {
   const chat = useTableChat("me", resolve);
   const bubbles = useMemo(() => byCat("bubble"), []);
@@ -114,6 +146,8 @@ export default function CosmeticsLab() {
           <SocialDock chat={chat} look={pickerLook} online transport={(id) => { window.setTimeout(() => chat.received("me", id), 80); return true; }} me="me" resolve={resolve} />
         </div>
       </section>
+
+      <QuickBarAudit chat={chat} />
 
       <section aria-label="말풍선">
         <h2>말풍선 <small>(채팅 움직임과 별개로 표면·테두리만)</small></h2>
