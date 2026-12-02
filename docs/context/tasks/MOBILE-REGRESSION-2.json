@@ -9,14 +9,18 @@
   "branch": "claude/mobile-regress-2",
   "prs": [],
   "head": null,
-  "last_success_step": "구현·시험 강화·관련 시험 묶음 통과, PR 생성 단계",
+  "last_success_step": "후속(D-852) 구현·시험 통과, #406 병합 대기 후 푸시",
   "tests": [
     {
       "name": "online-tray-phone.spec: 320×568·375×667·360×740·390×844·430×932 (트레이 몫·빈 공간·턴 전환 무이동·회전 canvas)",
       "result": "pass"
     },
     {
-      "name": "online-stability·multi-online·online·next2-social·quick-bar·dice-bounds·quick-match·chat(데스크톱, 동시 실행 간섭 3건은 단독 재실행 통과)",
+      "name": "꾸미기 조합 6종(화산+용암·황금 테이블+실버·폭풍+번개 × 375×667·360×740)",
+      "result": "pass"
+    },
+    {
+      "name": "online-stability·multi-online·online·next2-social·quick-bar·dice-bounds·quick-match·chat·mobile-zero-picks·mobile-play(데스크톱)",
       "result": "pass"
     },
     {
@@ -52,6 +56,11 @@
       "what": "UI 품질 영구 원칙을 AGENTS §10·POLICIES에 반영",
       "why": "OWNER 지시 §7. D-851",
       "ref": "AGENTS.md"
+    },
+    {
+      "what": "굴리기 버튼과 추천 점수를 한 줄로 합쳐 트레이에 ≈58px를 돌려준다(굴리는 면 375×667 60→102px)",
+      "why": "OWNER 실기기 불만 '실제 굴림 영역이 지나치게 작다'. D-852",
+      "ref": "src/ui/portrait.css"
     }
   ],
   "approvals": [],
@@ -69,5 +78,5 @@
     "rationale": "CSS 높이 배분 조정과 시험 강화. 총괄 권장 Opus High는 이 세션에서 변경할 수 없음",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-02T01:43:05Z"
+  "updated_at": "2026-12-02T02:59:52Z"
 }
