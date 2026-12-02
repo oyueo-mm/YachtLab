@@ -378,3 +378,18 @@ dialog.modal.shop-filter-sheet::backdrop { background: #251c1c88; }
   .shop-toolbar .shop-detail-toggle { grid-column: 1 / -1; width: 100%; }
   .shop-filter-sheet .shop-detail-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- SOCIAL-INVENTORY-2: emote / chat sub-groups, 신규 chip, favorites ---------- */
+.social-groups { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; grid-column: 1 / -1; }
+.social-groups::-webkit-scrollbar { display: none; }
+.social-group { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line, #d0d4dc); background: var(--panel, #fff); color: inherit; font-size: 13px; font-weight: 650; cursor: pointer; touch-action: manipulation; }
+.social-group small { font-size: 11px; opacity: .7; font-weight: 600; }
+.social-group.active { background: var(--red); border-color: var(--red); color: #fff; }
+.social-group.active small { opacity: .9; }
+.lv-chip.new-chip { background: #1971c2; border-color: #1971c2; color: #fff; }
+.shop-subshelf { margin: 10px 2px 2px; font-size: 14px; font-weight: 750; }
+.shop-subshelf small { font-weight: 600; opacity: .65; margin-left: 4px; }
+.item-card { position: relative; }
+.item-fav { position: absolute; top: 4px; right: 4px; width: 36px; height: 36px; display: inline-grid; place-items: center; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--panel, #fff) 82%, transparent); color: #868e96; cursor: pointer; touch-action: manipulation; }
+.item-fav.on { color: #f08c00; }
+.item-fav:focus-visible, .social-group:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }

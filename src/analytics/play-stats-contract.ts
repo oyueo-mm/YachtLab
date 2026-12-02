@@ -57,6 +57,13 @@ export const STAT_BROWSERS = ["chrome", "safari", "firefox", "edge", "samsung", 
 /** Web Vitals measured on the device and reduced to Google's good / needs-improvement / poor bands. */
 export const STAT_VITALS = ["lcp", "cls", "ttfb"] as const;
 export const STAT_RATINGS = ["good", "ni", "poor"] as const;
+/**
+ * SOCIAL-ANALYTICS-1 (D-1013~): an emote or chat-line id from the catalog (`emote.hope_hands`, `chat.once` …). A product id is
+ * public catalog data, not personal data; message text, nicknames and who the message went to are never part of a key.
+ */
+export const SOCIAL_ID = /^(?:emote|chat)\.[a-z0-9_]{1,40}$/;
+export const STAT_SURFACES = ["bar", "more"] as const;
+export const STAT_ONOFF = ["on", "off"] as const;
 /** Two-letter country (from the server's edge, never from the client) or "--". */
 const COUNTRY = /^(?:[A-Z]{2}|--)$/;
 /**
@@ -105,6 +112,12 @@ export const STAT_METRICS = {
   env: [STAT_DISPLAY, STAT_ORIENT, STAT_OS, STAT_BROWSERS],
   /** One per Web Vital per visit, only the band. */
   perf: [STAT_VITALS, STAT_RATINGS],
+  /** SOCIAL-ANALYTICS-1: one per sent emote / line — item id × where it was tapped (quick bar or 더보기) × member/guest. */
+  "social.send": [SOCIAL_ID, STAT_SURFACES, STAT_WHO],
+  /** One per equip / unequip in the inventory (equip rate = on ÷ owners, owners come from the server's inventory counters). */
+  "social.equip": [SOCIAL_ID, STAT_ONOFF],
+  /** One per shop detail opened for an emote / line (preview → purchase conversion divides server-counted purchases by this). */
+  "social.preview": [SOCIAL_ID, STAT_WHO],
 } as const satisfies Record<string, readonly (readonly string[] | RegExp)[]>;
 export type StatMetric = keyof typeof STAT_METRICS;
 /** Keys the client may send (visit.country is server-only). */
