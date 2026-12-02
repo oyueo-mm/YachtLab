@@ -29,17 +29,14 @@ async function device(browser: Browser, phone: boolean) {
   return ctx.newPage();
 }
 
-/** My turn in this round: roll once, then record the best quick pick (or the first open category). */
+/** My turn in this round: roll once, then record the first open category (score sheet cell, or the phone's score sheet). */
 async function playRound(p: Page) {
   const roll = p.locator(".roll-button");
   await expect(roll).toBeEnabled({ timeout: 15_000 });
   await roll.click();
   await expect(p.locator(".board-top b")).toHaveText("1");
-  // A fresh suggestion ignores taps for 350 ms (anti mis-tap, mobile-play): retry until it records.
   await expect(async () => {
-    const pick = p.getByRole("group", { name: "추천 점수 바로 기록" }).getByRole("button").first();
-    if (await pick.isVisible()) await pick.click();
-    else if (await p.locator(".multi-scores .score-option").first().isVisible()) {
+    if (await p.locator(".multi-scores .score-option").first().isVisible()) {
       // MULTI-UX: one tap records (no select → confirm step)
       await p.locator(".multi-scores .score-option").first().click();
     } else {
