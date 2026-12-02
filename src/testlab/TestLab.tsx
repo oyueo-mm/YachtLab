@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import "./testlab.css";
 import { LabApiError, clearLabBrowserData, labAuth, labMakeRoom, labPurge, labRooms, seedSeatStorage, type LabAuth, type LabRoomRow, type LabSeat } from "./lab-api";
-import { LOOK_PRESETS, buildLook, type LookPreset } from "./looks";
+import { BUILD_ID } from "../version";
+import { buildReport } from "./diagnostics";
+import { LOOK_PRESETS, buildLook, seeded, type LookPreset } from "./looks";
 import { labServerUrl, type LabHost } from "./mode";
 import { SeatMonitor, type TrailEntry } from "./seat-monitor";
 
@@ -19,7 +21,7 @@ const MAX_SEATS = 4;
 type Phase = "setup" | "stage";
 type Mode = "turns" | "simultaneous";
 type SeatDef = { name: string; look: LookPreset };
-type Session = { lab: string; code: string | null; seats: { slot: number; name: string; look: LookPreset; seat?: LabSeat }[]; spectators: { slot: number; sid: string; key: string }[]; mode: Mode; createdAt: number };
+type Session = { lab: string; code: string | null; seats: { slot: number; name: string; look: LookPreset; lookSeed: number; seat?: LabSeat }[]; spectators: { slot: number; sid: string; key: string }[]; mode: Mode; createdAt: number };
 type SizeId = "fit" | "p390" | "p360" | "p320" | "l844" | "t768" | "pc";
 const SIZES: { id: SizeId; label: string; w?: number; h?: number }[] = [
   { id: "fit", label: "내 화면 그대로" },
@@ -110,19 +112,22 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
   const frames = useRef(new Map<number, HTMLIFrameElement>());
   const [, bump] = useState(0);
 
+  const note = useCallback((e: TrailEntry) => setTrail((t) => [...t.slice(-399), e]), []);
+  /** An operator step (the reproduction steps of a diagnostics report). */
+  const op = useCallback((detail: string, slot = 0) => note({ at: Date.now(), slot, kind: "op", detail }), [note]);
   // The host object the seat pages read (same origin only): the lab key and their isolation report.
   useEffect(() => {
     const host: LabHost = {
       key: () => keyRef.current,
       report: (slot, state) => setIsolation((cur) => ({ ...cur, [slot]: state.ok ? null : state.reason ?? "storage" })),
+      log: (slot, kind, text) => note({ at: Date.now(), slot, kind, detail: text }),
     };
     window.__ylLabHost = host;
     return () => {
       if (window.__ylLabHost === host) delete window.__ylLabHost;
     };
-  }, []);
+  }, [note]);
 
-  const note = useCallback((e: TrailEntry) => setTrail((t) => [...t.slice(-299), e]), []);
   const trailRef = useRef(trail);
   trailRef.current = trail;
   (window as unknown as { __ylLabTrail?: () => TrailEntry[] }).__ylLabTrail = () => trailRef.current;
@@ -186,10 +191,11 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
       stopMonitors();
       const lab = newLab();
       const picked = defs.slice(0, count);
+      const seeds = picked.map(() => (Math.random() * 2 ** 31) >>> 0);
       let made: Awaited<ReturnType<typeof labMakeRoom>> | null = null;
       if (!manual) {
         made = await labMakeRoom(server, key.trim(), {
-          seats: picked.map((d, i) => ({ name: d.name.trim() || `테스터${i + 1}`, look: buildLook(d.look) })),
+          seats: picked.map((d, i) => ({ name: d.name.trim() || `테스터${i + 1}`, look: buildLook(d.look, seeded(seeds[i])) })),
           maxPlayers: count,
           settings: { mode, timeoutMs: mode === "simultaneous" ? timeoutMs ?? 120_000 : timeoutMs },
         });
@@ -198,11 +204,13 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
         const seat = made?.seats[i];
         const name = d.name.trim() || `테스터${i + 1}`;
         seedSeatStorage(lab, i + 1, { name, seat: made && seat ? { code: made.code, playerId: seat.playerId, token: seat.token } : undefined });
-        return { slot: i + 1, name, look: d.look, seat };
+        return { slot: i + 1, name, look: d.look, lookSeed: seeds[i], seat };
       });
       const next: Session = { lab, code: made?.code ?? null, seats, spectators: [], mode, createdAt: Date.now() };
       write(SESSION_KEY, next);
       setSession(next);
+      setTrail([]);
+      op(`연구실 시작: ${count}명 · ${manual ? "수동 입장" : mode === "simultaneous" ? "동시 진행" : "순차 진행"} · 제한 ${mode === "simultaneous" ? timeoutMs ?? 120_000 : timeoutMs ?? "없음"} · 꾸미기 ${picked.map((d) => d.look).join("/")}`);
       setActive(1);
       setOpened([1]);
       setPhase("stage");
@@ -217,14 +225,17 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
   const purge = async () => {
     if (!server) return;
     setBusy(true);
+    op("연구실 정리");
     try {
       stopMonitors();
-      await labPurge(server, key.trim()).catch(() => undefined);
-      await clearLabBrowserData();
+      // Unmount the seat pages first (they write their own storage while closing), then clear what they left.
       write(SESSION_KEY, null);
       setSession(null);
       setPhase("setup");
       setTrail([]);
+      await new Promise((r) => setTimeout(r, 400));
+      await labPurge(server, key.trim()).catch(() => undefined);
+      await clearLabBrowserData();
       void refresh();
     } finally {
       setBusy(false);
@@ -234,6 +245,7 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
   const addSpectator = async () => {
     const host = monitors.current.get(1);
     if (!session || !host) return;
+    op("관전자 추가(방장이 관전 허용)");
     host.allowSpectators("invite");
     const started = Date.now();
     while (Date.now() - started < 5000) {
@@ -254,6 +266,7 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
   };
 
   const pick = (slot: number) => {
+    op(`P${slot} 화면으로 전환`, slot);
     setActive(slot);
     setOpened((o) => (o.includes(slot) ? o : [...o, slot]));
     setMenu(false);
@@ -278,9 +291,51 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
   };
   const slots = useMemo(() => [...(session?.seats.map((s) => s.slot) ?? []), ...(session?.spectators.map((s) => s.slot) ?? [])], [session]);
   const nameOf = (slot: number) => session?.seats.find((s) => s.slot === slot)?.name ?? `관전자${slot - MAX_SEATS}`;
-  const setAuto = (slot: number, on: boolean) => monitors.current.get(slot)?.setAuto(on);
+  const setAuto = (slot: number, on: boolean) => {
+    op(`P${slot} 자동 진행 ${on ? "켜기" : "끄기"}`, slot);
+    monitors.current.get(slot)?.setAuto(on);
+  };
   const allAuto = (on: boolean, except?: number) => monitors.current.forEach((m, slot) => m.setAuto(on && slot !== except));
-  const reload = (slot: number) => frames.current.get(slot)?.contentWindow?.location.reload();
+  const reload = (slot: number) => {
+    op(`P${slot} 화면 새로고침`, slot);
+    frames.current.get(slot)?.contentWindow?.location.reload();
+  };
+  const [report, setReport] = useState("");
+  const makeReport = () => {
+    const text = JSON.stringify(
+      buildReport({
+        at: Date.now(),
+        build: BUILD_ID,
+        page: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio, orientation: screen.orientation?.type ?? (innerWidth > innerHeight ? "landscape" : "portrait"), userAgent: navigator.userAgent },
+        lab: { server: new URL(server!).host, code: session?.code ?? null, mode: session?.mode ?? "turns", timeoutMs, seats: (session?.seats ?? []).map((s) => ({ slot: s.slot, name: s.name, look: s.look, lookSeed: s.lookSeed })), spectators: (session?.spectators ?? []).map((s) => s.slot) },
+        size: sizeDef.label,
+        frames: [...frames.current.entries()].map(([slot, el]) => ({ slot, width: el.clientWidth, height: el.clientHeight })),
+        snapshots: (session?.seats ?? []).map((s) => ({ slot: s.slot, snap: monitors.current.get(s.slot)?.snapshot ?? null })),
+        trail,
+      }),
+      null,
+      2,
+    );
+    setReport(text);
+    return text;
+  };
+  const copyReport = async () => {
+    const text = makeReport();
+    try {
+      await navigator.clipboard.writeText(text);
+      op("진단 정보 복사");
+    } catch {
+      /* the text box below holds it for a manual copy */
+    }
+  };
+  const downloadReport = () => {
+    const text = makeReport();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+    a.download = `testlab-report-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
 
   if (!server)
     return (
@@ -408,6 +463,11 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
                 <button type="button" onClick={() => reload(active)}>이 화면 새로고침</button>
                 <button type="button" onClick={() => void addSpectator()} disabled={!session?.code}>관전자 추가</button>
               </div>
+              <div className="tl-row">
+                <button type="button" onClick={() => void copyReport()}>진단 복사</button>
+                <button type="button" onClick={downloadReport}>진단 내려받기</button>
+              </div>
+              {report && <textarea className="tl-report" readOnly aria-label="진단 정보" value={report} onFocus={(e) => e.currentTarget.select()} />}
               <div className="tl-row">
                 <button type="button" onClick={() => { setPhase("setup"); setMenu(false); }}>설정으로</button>
                 <button type="button" className="danger" onClick={() => void purge()}>연구실 정리</button>

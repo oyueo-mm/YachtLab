@@ -1,5 +1,5 @@
 // TEST-LAB-1: first, so a lab seat page has its own storage before any other module is evaluated.
-import { labBoot } from "./testlab/boot";
+import { labBoot, labFailureText } from "./testlab/boot";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
@@ -51,7 +51,7 @@ if (labBoot) {
   ReactDOM.createRoot(document.getElementById("root")!).render(
     labBoot.failure ? (
       <p role="alert" style={{ padding: 16 }}>
-        이 브라우저는 연구실 참가자 화면의 저장소 분리를 지원하지 않아요. ({labBoot.failure})
+        {labFailureText(labBoot.failure)}
       </p>
     ) : (
       <React.StrictMode>

@@ -10,7 +10,7 @@ import { LAB_DB_ROOT, labPrefix, labSlot, type LabSlot } from "./mode";
  * console and the app is NOT started (src/main.tsx), so a lab match can never mix into the real user's data.
  */
 
-function prefixed(real: Storage, prefix: string): Storage {
+export function prefixed(real: Storage, prefix: string): Storage {
   const own = () => {
     const keys: string[] = [];
     for (let i = 0; i < real.length; i++) {

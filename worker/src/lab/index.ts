@@ -296,10 +296,11 @@ export default {
     /** null = the request holds the lab key; otherwise the refusal to return. */
     const requireKey = async (): Promise<Response | null> => {
       if (!keyConfigured) return fail(404, "LAB_OFF", "테스트 연구실이 꺼져 있어요.", allowed);
-      // Wrong-key attempts are limited per client before the comparison result is used.
-      if (await directory.hit("key:" + client, 20)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.", allowed);
       const given = request.headers.get(LAB_KEY_HEADER) ?? "";
-      return given && (await sameKey(given, env.LAB_KEY!)) ? null : fail(401, "LAB_KEY", "연구실 키가 맞지 않아요.", allowed);
+      if (given && (await sameKey(given, env.LAB_KEY!))) return null;
+      // Only WRONG keys count against the per-client limit (20 a minute): the holder of the key is never throttled by it.
+      if (await directory.hit("key:" + client, 20)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.", allowed);
+      return fail(401, "LAB_KEY", "연구실 키가 맞지 않아요.", allowed);
     };
 
     try {

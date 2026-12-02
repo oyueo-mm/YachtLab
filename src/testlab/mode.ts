@@ -15,6 +15,8 @@ export type LabHost = {
   key(): string;
   /** A seat page tells the console its isolation worked (or why it did not). */
   report(slot: number, state: { ok: boolean; reason?: string }): void;
+  /** A seat page reports an error it caught (window error / unhandled rejection / console.error) for the diagnostics report. */
+  log?(slot: number, kind: string, text: string): void;
   /** Network fault settings of one seat (TEST-LAB-2); undefined = none. */
   faults?(slot: number): LabFaults | undefined;
 };
