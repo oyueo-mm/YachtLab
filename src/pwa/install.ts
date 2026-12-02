@@ -1,4 +1,7 @@
 import { useSyncExternalStore } from "react";
+import { externalOpenLink, inAppBrowser, type InAppKind } from "./in-app";
+
+export { inAppBrowser, type InAppKind };
 
 /**
  * App install state (MOBILE-PWA, D-246). One module-level store so the home banner, the sidebar and the
@@ -20,7 +23,6 @@ export type InstallPath =
   | "mac-safari" // macOS Safari 17+: File → Add to Dock
   | "none";
 
-export type InAppKind = "kakao" | "line" | "naver" | "other";
 
 export type InstallState = { installed: boolean; path: InstallPath; inApp: InAppKind | null; platform: "ios" | "android" | "desktop" };
 
@@ -49,15 +51,6 @@ function env(): Env {
     touchPoints: navigator.maxTouchPoints ?? 0,
     standalone: displayStandalone || (navigator as Navigator & { standalone?: boolean }).standalone === true,
   };
-}
-
-/** In-app (embedded) browsers cannot install a web app; they need the page opened in a real browser. */
-export function inAppBrowser(ua: string): InAppKind | null {
-  if (/KAKAOTALK/i.test(ua)) return "kakao";
-  if (/\bLine\//i.test(ua)) return "line";
-  if (/NAVER\(inapp|NAVER\//.test(ua)) return "naver";
-  if (/FBAN|FBAV|FB_IAB|Instagram|DaumApps|everytimeApp|Snapchat|BytedanceWebview|musical_ly|Twitter|; wv\)/i.test(ua)) return "other";
-  return null;
 }
 
 /** Pure decision used by the hook and the unit tests. */
@@ -159,15 +152,5 @@ export function appUrl(): string {
 
 /** Deep links that leave an in-app browser. Null when only "copy the link" works. */
 export function externalOpenUrl(kind: InAppKind | null, platform: InstallState["platform"], url = appUrl()): string | null {
-  if (kind === "kakao") return `kakaotalk://web/openExternal?url=${encodeURIComponent(url)}`;
-  if (kind === "line") {
-    const u = new URL(url);
-    u.searchParams.set("openExternalBrowser", "1");
-    return u.href;
-  }
-  if (platform === "android") {
-    const u = new URL(url);
-    return `intent://${u.host}${u.pathname}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url)};end`;
-  }
-  return null;
+  return externalOpenLink(kind, platform, url);
 }
