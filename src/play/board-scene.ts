@@ -46,6 +46,7 @@ type Thing = { x: number; y: number; t0: number; life: number; s: number; k: str
 /* ------------------------------------------------------------------ helpers ------------------------------------------------------------------ */
 
 import { glowSprite } from "../dice3d/fx-canvas";
+import { volcanoBake } from "./volcano-bake";
 export { glowSprite };
 function soft(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, alpha: number, rx = r) {
   if (alpha <= 0.003 || r <= 0) return;
@@ -1332,25 +1333,14 @@ class Volcano extends Base {
   private ash: number[][] = [];
   private stir = 0;
   private flowIn = 0.6;
-  /** the baked crack tile (same bitmap as the CSS floor) and an offscreen layer that is masked by it */
-  private tile: HTMLImageElement | null = null;
+  /** An offscreen layer (low resolution) where a heat is drawn, masked by the baked cracks, then blitted. */
   private lit: HTMLCanvasElement | null = null;
   private litG: CanvasRenderingContext2D | null = null;
-  private tileWait = 0;
-  private loadTile() {
-    if (this.tile || typeof document === "undefined" || this.tileWait-- > 0) return;
-    this.tileWait = 90; // the grain is baked in idle time after start-up: look again in a moment
-    const m = /url\(["']?([^"')]+)["']?\)/.exec(getComputedStyle(document.documentElement).getPropertyValue("--grain-lava-crack"));
-    if (!m) return;
-    const img = new Image();
-    img.onload = () => (this.tile = img);
-    img.src = m[1];
-  }
-  /** The crack tile as a repeating pattern of the heat layer (made once: a pattern is not tied to a frame). */
-  private pat: CanvasPattern | null = null;
   private litK = 0.5;
-  private heatLayer(): CanvasRenderingContext2D | null {
-    if (!this.tile) return null;
+  /** The baked crack mask (volcano-bake.ts: same bitmap as the CSS floor, stretched with `cover` over the tray). */
+  private heatLayer(): { g: CanvasRenderingContext2D; mask: HTMLCanvasElement; s: number; ox: number; oy: number } | null {
+    const bake = volcanoBake();
+    if (!bake) return null;
     if (!this.lit) {
       this.lit = document.createElement("canvas");
       this.litG = this.lit.getContext("2d");
@@ -1361,12 +1351,11 @@ class Volcano extends Base {
     if (this.lit.width !== lw || this.lit.height !== lh) {
       this.lit.width = lw;
       this.lit.height = lh;
-      this.pat = null;
     }
     this.litK = k;
     this.litG!.setTransform(k, 0, 0, k, 0, 0);
-    if (!this.pat) this.pat = this.litG!.createPattern(this.tile, "repeat");
-    return this.litG;
+    const s = Math.max(this.w, this.h) / bake.size; // CSS `background-size: cover` on a square bitmap, centred
+    return { g: this.litG!, mask: bake.mask, s, ox: (this.w - bake.size * s) / 2, oy: (this.h - bake.size * s) / 2 };
   }
   private ember(x: number, y: number, s: number, n: number) {
     for (let i = 0; i < Math.round(n * this.budget * this.quality.particles); i++) {
@@ -1422,15 +1411,15 @@ class Volcano extends Base {
     // dynamic heat (Lv.2 and Lv.3): the cracks near a hit (and every crack after a throw) light up through the baked
     // crack tile; without the tile (not baked yet) it is a plain glow. Only the part of the layer a heat covers is
     // cleared, masked and blitted (it used to be the whole tray, three passes, every frame of a throw).
-    this.loadTile();
-    const lg = this.things.some((d) => d.k === "heat" && !d.data) ? this.heatLayer() : null;
+    const hl = this.things.some((d) => d.k === "heat" && !d.data) ? this.heatLayer() : null;
     this.each((d, age, k) => {
       if (d.k !== "heat") return;
       const f = 1 - k;
       if (d.data) d.y += d.data[0][1] * dt;
       const r = (22 + 30 * d.s) * (0.7 + 0.3 * f);
       soft(g, d.x, d.y, r, k < 0.15 ? "#ffe2a8" : "#ff6a1a", (d.data ? 0.5 * Math.sin(Math.PI * k) : 0.3 * f) * d.s);
-      if (lg && !d.data) { // idle beads only glow on the main canvas: the crack mask is for reactions
+      if (hl && !d.data) { // idle beads only glow on the main canvas: the crack mask is for reactions
+        const lg = hl.g;
         const R = r * 2.2;
         const x0 = Math.max(0, d.x - R), y0 = Math.max(0, d.y - R), x1 = Math.min(w, d.x + R), y1 = Math.min(h, d.y + R);
         if (x1 <= x0 || y1 <= y0) return;
@@ -1441,8 +1430,7 @@ class Volcano extends Base {
         lg.drawImage(glowSprite(k < 0.2 ? "#ffe9c0" : k < 0.55 ? "#ffa04a" : "#ff6a1a"), d.x - R, d.y - R, R * 2, R * 2);
         lg.globalCompositeOperation = "destination-in";
         lg.globalAlpha = 1;
-        lg.fillStyle = this.pat!;
-        lg.fillRect(x0, y0, x1 - x0, y1 - y0);
+        lg.drawImage(hl.mask, (x0 - hl.ox) / hl.s, (y0 - hl.oy) / hl.s, (x1 - x0) / hl.s, (y1 - y0) / hl.s, x0, y0, x1 - x0, y1 - y0);
         g.globalAlpha = 1;
         const k2 = this.litK;
         g.drawImage(this.lit!, x0 * k2, y0 * k2, (x1 - x0) * k2, (y1 - y0) * k2, x0, y0, x1 - x0, y1 - y0);

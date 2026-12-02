@@ -132,6 +132,7 @@
 | | | D-680~D-689 | LEGAL-2 |
 | | | D-705~D-709 | MONETIZATION-1 (ADS-1·PAYMENT-1·PASS-1) |
 | | | D-700~D-704 | BRAND-2 (YachtDiceLab 브랜드 교체·SEO) |
+| | | D-720~D-724 | BRAND-2 후속 (검색 신호 공식 주소) |
 | | | D-560~D-569 | 경제 연구(ECONOMY-3·DRAW-2·ECON-SIM·SHOP-3) |
 | | | D-570~D-579 | AI-MULTI-1 |
 | | | D-580~D-589 | DEVOPS-3 |
@@ -147,7 +148,7 @@
 | | | D-670~D-679 | DEVOPS-5 (개발 생산성·지속적 배포) |
 | | | D-830~D-839 | DEVOPS-6 (개발 처리량·병렬 파이프라인) |
 | | | D-760~D-769 | VOLCANO-FX-2 (신화 화산 보드 Lv.1~3 재설계) |
-| | | D-775~D-779 | COSMETIC-PERF-1·VOLCANO-DESIGN-3 (복합 장착 성능·화산 보드 재설계) |
+| | | D-775~D-779 | COSMETIC-PERF-1·VOLCANO-DESIGN-3 (복합 장착 성능·화산 보드 재설계, D-775·776·777 사용) |
 | | | D-710~D-714 | FEEDBACK-1·ATTENDANCE-FX-1 (공통 즉각 반응·출석 연출) |
 | | | D-710~D-714 | FEEDBACK-1·ATTENDANCE-FX-1 (D-710·D-711 사용)
 

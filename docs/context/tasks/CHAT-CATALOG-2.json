@@ -1,0 +1,72 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "CHAT-CATALOG-2",
+  "goal": "채팅 54종·이모티콘 38종을 감정·상황별로 확장하고 무료 3종을 추가(상점 전용, 경제·확률 불변)",
+  "cycle": "NEXT-SOCIAL",
+  "track": "SOCIAL",
+  "status": "in_progress",
+  "thread": "Expand chat and emote catalog",
+  "branch": "claude/project-thread-ccaxt1",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현·vitest·Playwright 회귀 통과, 문서·결정 D-790~D-794 작성",
+  "tests": [
+    {
+      "name": "vitest 카탈로그 관련",
+      "result": "pass"
+    },
+    {
+      "name": "playwright desktop 채팅·경제·빠른 대전·소셜·꾸미기·온보딩·실Worker 경제 (46건, 1 skipped)",
+      "result": "pass"
+    },
+    {
+      "name": "playwright 기준선 실패 2건(업데이트 알림·카드 썸네일): 변경 무관",
+      "result": "skipped"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "전체 vitest·tsc·한글 검사 확인",
+    "PR·CI·독립 검증·병합·Pages 배포 후 실서비스 확인",
+    "실기기(저사양 폰) 프레임·연타·음량 확인"
+  ],
+  "decisions": [
+    {
+      "what": "신규 항목은 상점 전용, 가격은 기존 표 그대로",
+      "why": "경제·확률 정책 변경 없이 선택지만 확대",
+      "ref": "D-790"
+    },
+    {
+      "what": "DEFAULT_LOADOUT 불변, 무료 3종은 소유만",
+      "why": "기본 슬롯이 가득 차 있고 시험이 구성에 의존. 기본 구성은 QUICK-CHAT-1",
+      "ref": "D-791"
+    },
+    {
+      "what": "자체 SVG 아트, 모션 Lv.2+, 파티클 Lv.3",
+      "why": "정체성·성능 정책",
+      "ref": "D-792"
+    },
+    {
+      "what": "신상품 칸 24개 상한",
+      "why": "신규 92개가 칸을 덮음",
+      "ref": "D-794"
+    }
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "rationale": "일반 기능·UI 개발",
+    "verified": "unverifiable"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-01T00:00:00Z",
+  "next_steps": [
+    "PR 생성·CI·독립 검증",
+    "병합·배포 후 실서비스 확인"
+  ],
+  "approvals": []
+}
