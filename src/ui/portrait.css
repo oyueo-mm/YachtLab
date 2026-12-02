@@ -314,6 +314,7 @@
       word-break: keep-all;
       overflow-wrap: anywhere;
       text-overflow: clip;
+      text-wrap: balance; /* longer names split evenly ("플레이어 / 12") instead of a full first line and a stray second one */
       font-size: 11px;
       line-height: 1.15;
     }
@@ -430,9 +431,36 @@
       /* MOBILE-REGRESSION-1: the board's fixed parts here are the seat chips (46) + the roll area with the turn clock and the
          quick picks (150) + paddings (≈ 26), not the 180px of the AI board, so the board keeps room for the tray minimum on top of them.
          Without this the tray shrank to 20–60px on 667–740px phones: no 3D table, clipped 2.5D dice. */
+      /* MOBILE-REGRESSION-2: the turn clock sits on the roll button's right edge (the button's own row, nothing under it), so the
+         board gives the tray the clock's 22px line. "남은 시간" stays in the DOM for screen readers; the button's label is centred
+         and leaves ≥ 33px at each side down to 320px phones. */
+      --pt-roll-h: 56px;
+      & > .game-left > .game-board > .roll-area:has(> .roll-button) {
+        position: relative;
+        & > .online-turn-line {
+          position: absolute;
+          top: 0;
+          right: 12px;
+          height: var(--pt-roll-h);
+          margin: 0;
+          display: flex;
+          align-items: center;
+          font-size: 12px;
+          font-weight: 700;
+          color: rgb(255 255 255 / 80%);
+          pointer-events: none;
+          & .turn-timer-label {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+          }
+        }
+      }
       & > .game-left > .game-board {
         /* --pt-board-extra: height of anything else a thread puts in the board column (e.g. an in-board quick bar) */
-        min-height: calc(var(--pt-tray-min) + var(--pt-feed-gap, 48px) + var(--pt-board-fixed, 226px) + var(--pt-board-extra, 0px));
+        min-height: calc(var(--pt-tray-min) + var(--pt-feed-gap, 48px) + var(--pt-board-fixed, 204px) + var(--pt-board-extra, 0px));
       }
     }
 
@@ -544,7 +572,8 @@
    dice are bigger. Touch targets stay ≥ 44px. */
 @media (max-width: 760px) and (orientation: portrait) and (max-height: 800px) {
   :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid {
-    --pt-board-fixed: 208px;
+    --pt-board-fixed: 204px;
+    --pt-roll-h: 48px;
   }
   :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .online-game.game-grid > .game-left > .game-board > .roll-area {
     & .roll-button {
@@ -581,6 +610,18 @@
       margin-top: 0;
       line-height: 1.2;
     }
+  }
+}
+
+/* MOBILE-REGRESSION-2: 320×568-class phones keep the 3D table's own minimum (72px) so the roll button stays on the first screen;
+   taller short phones (375×667) get the 94px tray the budget below now really delivers. */
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 600px) {
+  :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid {
+    --pt-tray-online: 76px;
+    --pt-board-fixed: 202px;
+  }
+  :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .online-game.game-grid > .game-left > .game-board > .roll-area .quick-picks.quick-picks {
+    margin-top: 4px;
   }
 }
 
