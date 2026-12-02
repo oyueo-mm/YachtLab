@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import "./testlab.css";
-import { LabApiError, clearLabBrowserData, labAuth, labMakeRoom, labPurge, labRooms, seedSeatStorage, type LabAuth, type LabRoomRow, type LabSeat } from "./lab-api";
+import { LabApiError, clearLabBrowserData, labAuth, labMakeRoom, labPurge, labRooms, labSetDice, seedSeatStorage, type LabAuth, type LabRoomRow, type LabSeat } from "./lab-api";
 import { BUILD_ID } from "../version";
 import { buildReport } from "./diagnostics";
 import { LOOK_PRESETS, buildLook, seeded, type LookPreset } from "./looks";
@@ -40,6 +40,20 @@ const TIMEOUTS: { value: number | null; label: string }[] = [
   { value: 120_000, label: "120초" },
 ];
 
+/** Dice scripts of the console: the faces are used in order, one per die that is rolled (5 dice = one full roll). */
+const DICE_PRESETS: { id: string; label: string; faces: number[] }[] = [
+  { id: "yacht", label: "야추 (6 × 5)", faces: [6, 6, 6, 6, 6] },
+  { id: "ones", label: "전부 1", faces: [1, 1, 1, 1, 1] },
+  { id: "large", label: "라지 스트레이트 (1~5)", faces: [1, 2, 3, 4, 5] },
+  { id: "full", label: "풀하우스 (3 3 5 5 5)", faces: [3, 3, 5, 5, 5] },
+  { id: "four", label: "포 오브 어 카인드 (4 4 4 4 2)", faces: [4, 4, 4, 4, 2] },
+  { id: "random", label: "무작위로 되돌리기", faces: [] },
+];
+/** "1 2 3 4 5", "12345" or "1,2,3" → faces, or null when something is not a die. */
+const parseFaces = (text: string): number[] | null => {
+  const digits = text.replace(/[\s,]+/g, "");
+  return /^[1-6]{0,60}$/.test(digits) ? [...digits].map(Number) : null;
+};
 const newLab = () => crypto.randomUUID().replace(/-/g, "").slice(0, 8);
 const read = <T,>(key: string): T | null => {
   try {
@@ -330,6 +344,22 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
     op(`P${slot} ${hide ? "백그라운드로 보냄" : "백그라운드에서 돌아옴"}`, slot);
     bump((n) => n + 1);
   };
+  const [diceText, setDiceText] = useState("");
+  const [diceNote, setDiceNote] = useState("");
+  const applyDice = async (faces: number[] | null, label: string) => {
+    if (!server || !session?.code) return;
+    if (!faces) {
+      setDiceNote("주사위 눈은 1~6만 쓸 수 있어요(최대 60개).");
+      return;
+    }
+    try {
+      const out = await labSetDice(server, keyRef.current.trim(), session.code, faces);
+      op(`주사위 지정: ${label}${faces.length ? ` [${faces.join("")}]` : ""}`);
+      setDiceNote(faces.length ? `다음 주사위 ${out.queued}개를 순서대로 써요. 다 쓰면 무작위로 돌아와요.` : "무작위로 돌아갔어요.");
+    } catch (e) {
+      setDiceNote(e instanceof LabApiError ? e.message : "주사위를 지정하지 못했어요.");
+    }
+  };
   const [report, setReport] = useState("");
   const makeReport = () => {
     const text = JSON.stringify(
@@ -510,6 +540,20 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
                   <button type="button" onClick={() => dropSeat(active)}>연결 끊기</button>
                   <button type="button" onClick={() => toggleHidden(active)} aria-pressed={hiddenRef.current.has(active)}>{hiddenRef.current.has(active) ? "화면으로 돌아오기" : "백그라운드로 보내기"}</button>
                 </div>
+              </fieldset>
+              <fieldset className="tl-net" disabled={!session?.code}>
+                <legend>주사위 지정</legend>
+                <div className="tl-row">
+                  <select aria-label="주사위 모양" defaultValue="" onChange={(e) => { const p = DICE_PRESETS.find((x) => x.id === e.target.value); if (p) void applyDice(p.faces, p.label); e.target.value = ""; }}>
+                    <option value="">모양 고르기</option>
+                    {DICE_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+                  </select>
+                </div>
+                <div className="tl-row">
+                  <input aria-label="주사위 눈 직접 입력" inputMode="numeric" placeholder="예: 6 6 6 6 6" value={diceText} onChange={(e) => setDiceText(e.target.value)} />
+                  <button type="button" onClick={() => void applyDice(parseFaces(diceText), "직접 입력")}>적용</button>
+                </div>
+                {diceNote && <p className="tl-note" role="status">{diceNote}</p>}
               </fieldset>
               <div className="tl-row">
                 <button type="button" onClick={() => reload(active)}>이 화면 새로고침</button>
