@@ -68,3 +68,36 @@ for (const width of [320, 360, 390, 430]) {
     expect(true).toBe(true);
   });
 }
+
+for (const width of [320, 390, 430]) {
+  test(`정답 팝업 화면 ${width}`, async ({ browser }) => {
+    test.skip(TAG !== "after", "popup exists only after PR 2");
+    test.setTimeout(150_000);
+    mkdirSync(OUT!, { recursive: true });
+    const session = await fakeLogin(worker.url, idp, `shot-popup-${width}`, ORIGIN);
+    const ctx = await browser.newContext({ storageState: returningVisitorState(), ...devices["Pixel 7"], viewport: { width, height: 800 }, reducedMotion: "reduce" });
+    await ctx.addInitScript((x) => localStorage.setItem("yachtlab.session.v1", x), session);
+    contexts.push(ctx);
+    const page = await ctx.newPage();
+    await page.goto(`?online-server=${encodeURIComponent(worker.url)}#daily`);
+    await page.getByRole("button", { name: "퍼즐 풀기" }).click();
+    const card = page.locator(".daily-puzzle-card");
+    await card.waitFor();
+    let calls = 0;
+    await page.route("**/api/daily/puzzles/answer", async (route) => {
+      const res = await route.fetch();
+      const body = await res.json();
+      calls += 1;
+      if (calls === 1) body.reward = null; else if (calls === 2) body.reward = { coins: 10, allClear: 30 };
+      await route.fulfill({ response: res, json: body });
+    });
+    await card.locator(".daily-choices button", { hasText: "8.3%" }).click();
+    await page.getByRole("dialog").waitFor();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${OUT}/popup-unconfirmed-${width}.png` });
+    await page.getByRole("button", { name: "지급 다시 확인" }).click();
+    await page.getByRole("dialog", { name: /전체 클리어/ }).waitFor();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${OUT}/popup-allclear-${width}.png` });
+  });
+}
