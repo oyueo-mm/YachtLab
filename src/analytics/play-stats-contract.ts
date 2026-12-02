@@ -32,7 +32,7 @@ export const STAT_HANDS = ["choice", "four", "full", "small", "large", "yacht", 
 /** Feature use (TRACK C "주요 기능 이용량"); additions go here. */
 export const STAT_FEATURES = [
   "review.open", "replay.open", "rematch", "retry", "tutorial.start", "tutorial.finish", "invite.sent", "invite.opened",
-  "signup", "shop.open", "draw.open", "profile.open", "settings.open", "friends.open", "quests.open", "achievements.open",
+  "signup", "share.share.ok", "share.share.fail", "share.save.ok", "share.save.fail", "share.copy.ok", "share.copy.fail", "shop.open", "draw.open", "profile.open", "settings.open", "friends.open", "quests.open", "achievements.open",
 ] as const;
 export const STAT_STEPS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
 /** Two-letter country (from the server's edge, never from the client) or "--". */

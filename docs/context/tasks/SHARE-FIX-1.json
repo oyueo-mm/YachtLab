@@ -1,0 +1,62 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "SHARE-FIX-1",
+  "goal": "인스타그램에서 경기 결과 공유가 정상적으로 보이지 않는다는 사용자 보고 조사·수정, 재사용 가능한 공통 공유 기반 정리",
+  "cycle": "NEXT-SOCIAL",
+  "track": "SHARE",
+  "status": "in_progress",
+  "thread": "Fix result sharing on Instagram",
+  "branch": "claude/project-thread-y8owzb",
+  "prs": [],
+  "head": null,
+  "last_success_step": "공통 공유 기반 구현·단위 시험",
+  "shared_utility": {
+    "where": [
+      "src/share/image-share.ts (shareCaps, canvasBlob, shareImage, saveImage, copyImage, copyText, shareNote, shareStatName)",
+      "src/share/useCardShare.ts (훅: 미리 PNG 생성·저장/공유/복사·인앱 길게 눌러 저장·집계)"
+    ],
+    "reuse_by": "REVIEW-SHARE-1 (리뷰 공유 카드는 canvas를 그린 뒤 redrawn()만 호출하고 useCardShare를 쓴다)"
+  },
+  "tests": [
+    {
+      "name": "tests/share-image.test.ts",
+      "result": "pass"
+    },
+    {
+      "name": "실기기 인스타그램 앱·삼성 인터넷·iOS Safari",
+      "result": "not_run",
+      "note": "클라우드에 실기기 없음, 에뮬레이션도 인스타그램 인앱 UA 단위 시험만"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "독립 검증(YACHTLAB-VERIFY)",
+    "병합·배포",
+    "실기기에서 인스타그램 인앱·DM 공유 확인(OWNER)"
+  ],
+  "decisions": [
+    {
+      "what": "공통 공유 기반 도입, 미지원 기능 표시 금지",
+      "why": "인앱에서 거짓 저장 안내·텍스트만 공유 등 결함",
+      "ref": "D-950"
+    }
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 UI·공유 기능 수정",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+  },
+  "next_steps": [
+    "독립 검증 요청",
+    "병합 스레드가 병합·배포",
+    "OWNER 실기기 확인"
+  ],
+  "approvals": [],
+  "updated_at": "2026-12-02T12:08:27Z"
+}
