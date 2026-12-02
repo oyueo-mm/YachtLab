@@ -8,6 +8,8 @@ import { validateNickname } from "../identity/nickname";
 import { computeStats, type MatchRecord } from "../identity/records";
 import { mergeAccountRecords, pendingCount } from "../identity/account-records";
 import { guest, importedIds, localRecords, markImported } from "../identity/local";
+import { CopyLink } from "../pwa/InstallGuide";
+import { loginBlock } from "../identity/login-env";
 import { deleteAccount, importRecords, me, serverRecords, session, setNickname as saveRemoteNickname, signInStatus, signOut, startSignIn, type Profile as AccountProfile, type SignInStatus } from "../identity/account-client";
 import { saveName } from "../online/client";
 import { useNickname } from "../identity/display-name";
@@ -49,8 +51,8 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<PendingAction>(null);
   const g = useMemo(guest, []);
-  /** In-app browsers (KakaoTalk, Instagram, Facebook, LINE, NAVER…) — Google refuses OAuth inside them. */
-  const inApp = typeof navigator !== "undefined" && /KAKAOTALK|Instagram|FBAN|FBAV|Line\/|NAVER\(inapp|; wv\)/i.test(navigator.userAgent);
+  /** In-app browsers (KakaoTalk, Instagram, Facebook, LINE, NAVER, any iOS WKWebView…) — Google refuses OAuth inside them (IOS-AUTH-1). */
+  const inApp = useMemo(() => loginBlock(), []);
 
   useEffect(() => {
     void signInStatus(server).then(setLoginStatus);
@@ -223,12 +225,13 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
         <img className="login-brand" src={`${import.meta.env.BASE_URL}icons/yachtdicelab-wordmark.svg`} alt="YachtDiceLab" width="180" height="32" />
         {loginReady && server && inApp ? (
           <>
-            <p className="profile-note">이 앱 안의 브라우저에서는 Google 로그인이 막혀 있어요. Chrome·Safari 같은 기본 브라우저로 열어 로그인해 주세요. 게임은 여기서도 그대로 할 수 있어요.</p>
-            {/KAKAOTALK/i.test(navigator.userAgent) && (
-              <a className="secondary" href={"kakaotalk://web/openExternal?url=" + encodeURIComponent(location.href.split("#")[0] + "#profile")}>
-                기본 브라우저로 열기
+            <p className="profile-note">{inApp.message}</p>
+            {inApp.openUrl && (
+              <a className="secondary" href={inApp.openUrl}>
+                {t("login.openBrowser")}
               </a>
             )}
+            <CopyLink url={location.origin + import.meta.env.BASE_URL + "#profile"} />
           </>
         ) : loginReady && server ? (
           <>
