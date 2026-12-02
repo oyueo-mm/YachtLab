@@ -1,0 +1,58 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ONBOARDING-3",
+  "goal": "튜토리얼을 설명서형에서 직접 플레이형으로 전면 개편(ONBOARDING-3), 모든 족보 체험 학습(CATEGORY-LEARN-1), 주사위 강조 불일치 수정(TUTORIAL-DICE-FIX). 족보 도움말 컴포넌트는 CATEGORY-HELP-2 스레드 것을 재사용",
+  "cycle": "NEXT-3",
+  "track": "ONBOARDING",
+  "status": "in_progress",
+  "thread": "Rebuild tutorial as hands-on play",
+  "branch": "claude/project-thread-ibas8z",
+  "prs": [],
+  "head": null,
+  "last_success_step": "TUTORIAL-DICE-FIX 구현·시험(데스크톱·모바일 에뮬레이션)",
+  "tests": [
+    {
+      "name": "tests/ui/onboarding.spec.ts TUTORIAL-DICE-FIX (desktop·mobile, 에뮬레이션)",
+      "result": "pass"
+    },
+    {
+      "name": "tsc -b",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "ONBOARDING-3 체험형 튜토리얼(실제 주사위·굴리기·점수판 사용, 단계당 행동 1개, 고정 굴림, 힌트, 건너뛰기·이어하기·초대 복귀 유지)",
+    "CATEGORY-LEARN-1 전 족보 체험(에이스~헥사 묶음, 초이스·포커·풀 하우스·스트레이트·요트, 상단 보너스, 자유 연습)",
+    "튜토리얼 집계 지표(시작·완료·이탈·단계 소요·첫 경기 진입)",
+    "실제 신규 사용자 사용성 확인(OWNER 확인 목록)"
+  ],
+  "decisions": [
+    {
+      "what": "3D 주사위 강조를 장면 안 실제 주사위의 윤곽 메시로 그리고 DOM 상자는 판정 전용으로 둔다",
+      "why": "원근 카메라와 기울어진 주사위 때문에 바닥 좌표 상자가 어긋나 보임(수치상 중심은 일치)",
+      "ref": "D-960"
+    }
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-02T12:45:00Z",
+  "next_steps": [
+    "TUTORIAL-DICE-FIX PR 병합 뒤 main에서 체험형 튜토리얼 브랜치 시작"
+  ],
+  "approvals": [
+    {
+      "item": "ONBOARDING-3·CATEGORY-LEARN-1·TUTORIAL-DICE-FIX 기능(OWNER 지시 2026-12-02, Pages 전용)",
+      "state": "approved"
+    }
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "rationale": "일반 UI·시험 개발(총괄 배정 기본값)",
+    "verified": "unverifiable"
+  }
+}
