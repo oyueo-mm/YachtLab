@@ -1,166 +1,167 @@
 {
-  "checkedAt": "2026-12-01T23:17:21.476Z",
-  "base": "https://oyueo-mm.github.io/YachtLab/",
+  "checkedAt": "2026-12-02T00:02:07.054Z",
+  "base": "https://yachtdicelab.app/",
   "entries": [
     {
-      "loc": "https://oyueo-mm.github.io/YachtLab/",
-      "lastmod": "2026-12-01"
+      "loc": "https://yachtdicelab.app/",
+      "lastmod": "2026-12-02"
     },
     {
-      "loc": "https://oyueo-mm.github.io/YachtLab/guide/",
-      "lastmod": "2026-12-01"
+      "loc": "https://yachtdicelab.app/guide/",
+      "lastmod": "2026-12-02"
     },
     {
-      "loc": "https://oyueo-mm.github.io/YachtLab/research/",
-      "lastmod": "2026-12-01"
+      "loc": "https://yachtdicelab.app/research/",
+      "lastmod": "2026-12-02"
     },
     {
-      "loc": "https://oyueo-mm.github.io/YachtLab/research/en/",
-      "lastmod": "2026-12-01"
+      "loc": "https://yachtdicelab.app/research/en/",
+      "lastmod": "2026-12-02"
     },
     {
-      "loc": "https://oyueo-mm.github.io/YachtLab/faq/",
-      "lastmod": "2026-12-01"
+      "loc": "https://yachtdicelab.app/faq/",
+      "lastmod": "2026-12-02"
     },
     {
-      "loc": "https://oyueo-mm.github.io/YachtLab/ai/",
-      "lastmod": "2026-12-01"
+      "loc": "https://yachtdicelab.app/ai/",
+      "lastmod": "2026-12-02"
     },
     {
-      "loc": "https://oyueo-mm.github.io/YachtLab/multiplayer/",
-      "lastmod": "2026-12-01"
+      "loc": "https://yachtdicelab.app/multiplayer/",
+      "lastmod": "2026-12-02"
     },
     {
-      "loc": "https://oyueo-mm.github.io/YachtLab/strategy/",
-      "lastmod": "2026-12-01"
+      "loc": "https://yachtdicelab.app/strategy/",
+      "lastmod": "2026-12-02"
     },
     {
-      "loc": "https://oyueo-mm.github.io/YachtLab/scores/",
-      "lastmod": "2026-12-01"
+      "loc": "https://yachtdicelab.app/scores/",
+      "lastmod": "2026-12-02"
     },
     {
-      "loc": "https://oyueo-mm.github.io/YachtLab/probability/",
-      "lastmod": "2026-12-01"
+      "loc": "https://yachtdicelab.app/probability/",
+      "lastmod": "2026-12-02"
     }
   ],
   "pages": [
     {
-      "loc": "https://oyueo-mm.github.io/YachtLab/",
-      "lastmod": "2026-12-01",
-      "fingerprint": "0f44585384ce70a9",
+      "loc": "https://yachtdicelab.app/",
+      "lastmod": "2026-12-02",
+      "fingerprint": "ec42e56b7f418330",
       "status": 200,
       "title": "요트다이스랩 | 무료 온라인 요트다이스(야추) AI·친구 대전 · YachtDiceLab",
-      "canonical": "https://oyueo-mm.github.io/YachtLab/",
+      "canonical": "https://yachtdicelab.app/",
       "robots": "",
       "problems": []
     },
     {
-      "loc": "https://oyueo-mm.github.io/YachtLab/guide/",
-      "lastmod": "2026-12-01",
-      "fingerprint": "d6b945892fc4d834",
+      "loc": "https://yachtdicelab.app/guide/",
+      "lastmod": "2026-12-02",
+      "fingerprint": "e28f71fb106e21e3",
       "status": 200,
       "title": "요트다이스 룰·족보 | 12칸 점수 계산과 보너스 · YachtDiceLab",
-      "canonical": "https://oyueo-mm.github.io/YachtLab/guide/",
+      "canonical": "https://yachtdicelab.app/guide/",
       "robots": "",
       "problems": []
     },
     {
-      "loc": "https://oyueo-mm.github.io/YachtLab/research/",
-      "lastmod": "2026-12-01",
-      "fingerprint": "d11184efdd5601c8",
+      "loc": "https://yachtdicelab.app/research/",
+      "lastmod": "2026-12-02",
+      "fingerprint": "93b95f4122938353",
       "status": 200,
       "title": "YachtDiceLab 요트다이스 AI 연구 | 대국 벤치마크 v2–v7",
-      "canonical": "https://oyueo-mm.github.io/YachtLab/research/",
+      "canonical": "https://yachtdicelab.app/research/",
       "robots": "",
       "problems": []
     },
     {
-      "loc": "https://oyueo-mm.github.io/YachtLab/research/en/",
-      "lastmod": "2026-12-01",
-      "fingerprint": "0802b416d5457bad",
+      "loc": "https://yachtdicelab.app/research/en/",
+      "lastmod": "2026-12-02",
+      "fingerprint": "1aa4a5a7656994a6",
       "status": 200,
       "title": "YachtDiceLab Yacht Dice AI Research | v2–v7 Benchmarks",
-      "canonical": "https://oyueo-mm.github.io/YachtLab/research/en/",
+      "canonical": "https://yachtdicelab.app/research/en/",
       "robots": "",
       "problems": []
     },
     {
-      "loc": "https://oyueo-mm.github.io/YachtLab/faq/",
-      "lastmod": "2026-12-01",
-      "fingerprint": "fbdd065e6ef5a262",
+      "loc": "https://yachtdicelab.app/faq/",
+      "lastmod": "2026-12-02",
+      "fingerprint": "2e66c3fee1900791",
       "status": 200,
       "title": "요트다이스 FAQ | 야추와 Yahtzee 규칙 차이 · YachtDiceLab",
-      "canonical": "https://oyueo-mm.github.io/YachtLab/faq/",
+      "canonical": "https://yachtdicelab.app/faq/",
       "robots": "",
       "problems": []
     },
     {
-      "loc": "https://oyueo-mm.github.io/YachtLab/ai/",
-      "lastmod": "2026-12-01",
-      "fingerprint": "e99485d7888d5d20",
+      "loc": "https://yachtdicelab.app/ai/",
+      "lastmod": "2026-12-02",
+      "fingerprint": "4d3a221be49f5193",
       "status": 200,
       "title": "요트다이스 AI 대전 | 컴퓨터와 무료 1:1 야추 · YachtDiceLab",
-      "canonical": "https://oyueo-mm.github.io/YachtLab/ai/",
+      "canonical": "https://yachtdicelab.app/ai/",
       "robots": "",
       "problems": []
     },
     {
-      "loc": "https://oyueo-mm.github.io/YachtLab/multiplayer/",
-      "lastmod": "2026-12-01",
-      "fingerprint": "8640430f162d7d5e",
+      "loc": "https://yachtdicelab.app/multiplayer/",
+      "lastmod": "2026-12-02",
+      "fingerprint": "ef67a3c5109e4bb4",
       "status": 200,
       "title": "요트다이스 멀티 | 친구 초대·2~20인 온라인 대전 · YachtDiceLab",
-      "canonical": "https://oyueo-mm.github.io/YachtLab/multiplayer/",
+      "canonical": "https://yachtdicelab.app/multiplayer/",
       "robots": "",
       "problems": []
     },
     {
-      "loc": "https://oyueo-mm.github.io/YachtLab/strategy/",
-      "lastmod": "2026-12-01",
-      "fingerprint": "b3cc13ef348c0777",
+      "loc": "https://yachtdicelab.app/strategy/",
+      "lastmod": "2026-12-02",
+      "fingerprint": "2514077f8841dd9c",
       "status": 200,
       "title": "요트다이스 공략 | 보너스·킵·점수 선택 전략 · YachtDiceLab",
-      "canonical": "https://oyueo-mm.github.io/YachtLab/strategy/",
+      "canonical": "https://yachtdicelab.app/strategy/",
       "robots": "",
       "problems": []
     },
     {
-      "loc": "https://oyueo-mm.github.io/YachtLab/scores/",
-      "lastmod": "2026-12-01",
-      "fingerprint": "989fe3828a83496b",
+      "loc": "https://yachtdicelab.app/scores/",
+      "lastmod": "2026-12-02",
+      "fingerprint": "a5e5cf8e4318528f",
       "status": 200,
       "title": "요트다이스 점수판 | 1~8인 야추 점수 계산 · YachtDiceLab",
-      "canonical": "https://oyueo-mm.github.io/YachtLab/scores/",
+      "canonical": "https://yachtdicelab.app/scores/",
       "robots": "",
       "problems": []
     },
     {
-      "loc": "https://oyueo-mm.github.io/YachtLab/probability/",
-      "lastmod": "2026-12-01",
-      "fingerprint": "a3aa11535f3816ac",
+      "loc": "https://yachtdicelab.app/probability/",
+      "lastmod": "2026-12-02",
+      "fingerprint": "e1c650e6f6ad684b",
       "status": 200,
       "title": "요트다이스 확률 계산기 | 야추 족보별 킵 비교 · YachtDiceLab",
-      "canonical": "https://oyueo-mm.github.io/YachtLab/probability/",
+      "canonical": "https://yachtdicelab.app/probability/",
       "robots": "",
       "problems": []
     }
   ],
   "keys": {
-    "https://oyueo-mm.github.io/b3678a0369af6c2c422e25516dad7aab.txt": true,
-    "https://oyueo-mm.github.io/YachtLab/b3678a0369af6c2c422e25516dad7aab.txt": true
+    "https://yachtdicelab.app/b3678a0369af6c2c422e25516dad7aab.txt": true
   },
   "resources": {
-    "https://oyueo-mm.github.io/YachtLab/icons/favicon-48.png": 200,
-    "https://oyueo-mm.github.io/YachtLab/icons/app-192.png": 200,
-    "https://oyueo-mm.github.io/YachtLab/manifest.webmanifest": 200,
-    "https://oyueo-mm.github.io/YachtLab/icons/apple-touch-icon.png": 200,
-    "https://oyueo-mm.github.io/YachtLab/assets/index-Bi_-CLnx.css": 200,
-    "https://oyueo-mm.github.io/YachtLab/assets/index-C2ASJx7n.js": 200,
-    "https://oyueo-mm.github.io/YachtLab/icons/yachtdicelab.svg": 200,
-    "https://oyueo-mm.github.io/YachtLab/site/page.css": 200,
-    "https://oyueo-mm.github.io/YachtLab/icons/yachtdicelab-wordmark.svg": 200,
-    "https://oyueo-mm.github.io/YachtLab/site/research.css": 200
+    "https://yachtdicelab.app/icons/favicon-48.png": 200,
+    "https://yachtdicelab.app/icons/app-192.png": 200,
+    "https://yachtdicelab.app/manifest.webmanifest": 200,
+    "https://yachtdicelab.app/icons/apple-touch-icon.png": 200,
+    "https://yachtdicelab.app/assets/index-BS5OJXg9.css": 200,
+    "https://yachtdicelab.app/assets/index-BrzTF8er.js": 200,
+    "https://yachtdicelab.app/icons/yachtdicelab.svg": 200,
+    "https://yachtdicelab.app/site/page.css": 200,
+    "https://yachtdicelab.app/icons/yachtdicelab-wordmark.svg": 200,
+    "https://yachtdicelab.app/site/research.css": 200
   },
   "errors": [],
-  "warnings": []
+  "warnings": [
+    "host robots.txt does not list the sitemap"
+  ]
 }

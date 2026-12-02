@@ -48,58 +48,62 @@
         "at": "2026-12-01T07:02:35.143Z",
         "status": 200,
         "count": 10
+      },
+      "lastFailure": {
+        "at": "2026-12-02T00:00:44.481Z",
+        "status": 422
       }
     },
     "naver": {
       "urls": {
-        "https://oyueo-mm.github.io/YachtLab/": {
-          "lastmod": "2026-12-01",
-          "fingerprint": "0f44585384ce70a9"
+        "https://yachtdicelab.app/": {
+          "lastmod": "2026-12-02",
+          "fingerprint": "ec42e56b7f418330"
         },
-        "https://oyueo-mm.github.io/YachtLab/guide/": {
-          "lastmod": "2026-12-01",
-          "fingerprint": "d6b945892fc4d834"
+        "https://yachtdicelab.app/guide/": {
+          "lastmod": "2026-12-02",
+          "fingerprint": "e28f71fb106e21e3"
         },
-        "https://oyueo-mm.github.io/YachtLab/faq/": {
-          "lastmod": "2026-12-01",
-          "fingerprint": "fbdd065e6ef5a262"
+        "https://yachtdicelab.app/research/": {
+          "lastmod": "2026-12-02",
+          "fingerprint": "93b95f4122938353"
         },
-        "https://oyueo-mm.github.io/YachtLab/ai/": {
-          "lastmod": "2026-12-01",
-          "fingerprint": "e99485d7888d5d20"
+        "https://yachtdicelab.app/research/en/": {
+          "lastmod": "2026-12-02",
+          "fingerprint": "1aa4a5a7656994a6"
         },
-        "https://oyueo-mm.github.io/YachtLab/multiplayer/": {
-          "lastmod": "2026-12-01",
-          "fingerprint": "8640430f162d7d5e"
+        "https://yachtdicelab.app/faq/": {
+          "lastmod": "2026-12-02",
+          "fingerprint": "2e66c3fee1900791"
         },
-        "https://oyueo-mm.github.io/YachtLab/strategy/": {
-          "lastmod": "2026-12-01",
-          "fingerprint": "b3cc13ef348c0777"
+        "https://yachtdicelab.app/ai/": {
+          "lastmod": "2026-12-02",
+          "fingerprint": "4d3a221be49f5193"
         },
-        "https://oyueo-mm.github.io/YachtLab/scores/": {
-          "lastmod": "2026-12-01",
-          "fingerprint": "989fe3828a83496b"
+        "https://yachtdicelab.app/multiplayer/": {
+          "lastmod": "2026-12-02",
+          "fingerprint": "ef67a3c5109e4bb4"
         },
-        "https://oyueo-mm.github.io/YachtLab/probability/": {
-          "lastmod": "2026-12-01",
-          "fingerprint": "a3aa11535f3816ac"
+        "https://yachtdicelab.app/strategy/": {
+          "lastmod": "2026-12-02",
+          "fingerprint": "2514077f8841dd9c"
         },
-        "https://oyueo-mm.github.io/YachtLab/research/": {
-          "lastmod": "2026-12-01",
-          "fingerprint": "d11184efdd5601c8"
+        "https://yachtdicelab.app/scores/": {
+          "lastmod": "2026-12-02",
+          "fingerprint": "a5e5cf8e4318528f"
         },
-        "https://oyueo-mm.github.io/YachtLab/research/en/": {
-          "lastmod": "2026-12-01",
-          "fingerprint": "0802b416d5457bad"
+        "https://yachtdicelab.app/probability/": {
+          "lastmod": "2026-12-02",
+          "fingerprint": "e1c650e6f6ad684b"
         }
       },
       "lastSuccess": {
-        "at": "2026-12-01T07:02:35.143Z",
+        "at": "2026-12-02T00:00:44.481Z",
         "status": 200,
-        "count": 10
+        "count": 20
       }
     }
   },
-  "sitemap": "https://oyueo-mm.github.io/YachtLab/sitemap.xml",
-  "updatedAt": "2026-12-01T23:17:18.942Z"
+  "sitemap": "https://yachtdicelab.app/sitemap.xml",
+  "updatedAt": "2026-12-02T00:00:44.481Z"
 }
