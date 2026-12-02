@@ -7,12 +7,18 @@
   "status": "in_progress",
   "thread": "Animate emotes by context",
   "branch": "claude/project-thread-jshp6o",
-  "prs": [],
+  "prs": [
+    404
+  ],
   "head": null,
-  "last_success_step": "기호 SVG·모션·시험 구현, 로컬 시각 확인(밝은·어두운 배경, 5크기, Lv.3 프레임)",
+  "last_success_step": "#404 병합. #425에 유지 이모지 전체 모션(Lv.3 변형 포함) 추가",
   "tests": [
     {
-      "name": "vitest 신규 tests/emote-symbol-1.test.ts + social-catalog-2·item-fx·a2-cosmetics",
+      "name": "vitest 전체 + tsc + vite build (PR #404 CI 통과)",
+      "result": "pass"
+    },
+    {
+      "name": "모션 1차: vite build",
       "result": "pass"
     },
     {
@@ -22,15 +28,19 @@
   ],
   "depends_on": [],
   "remaining": [
-    "PR·CI·독립 검증·병합·배포",
-    "일반 이모지(웃음·박수 등) 맥락 모션 정리(EMOTE-MOTION-2 후속 PR)",
-    "다이 이모티콘 모션은 시안 확정 후 프로토타입만"
+    "#425 CI·병합",
+    "실기기(S21) 확인 미실시"
   ],
   "decisions": [
     {
       "what": "5종을 SVG 기호로 교체, 다이 도안과 분리(SYMBOL_ART)",
       "why": "기기별 색·간격 차이 제거, 기존 ID·소유 불변",
       "ref": "D-870"
+    },
+    {
+      "what": "유니코드 유지 이모지는 전체 글리프 모션에 예비동작·정지·잔동작, Lv.3 별도 변형",
+      "why": "OWNER가 이모지 유지 요청, 부품 연기는 다이 캐릭터에서",
+      "ref": "D-871"
     }
   ],
   "model_assignment": {
@@ -44,7 +54,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-02T01:45:00.000Z",
+  "updated_at": "2026-12-02T10:20:21.000Z",
   "next_steps": [
     "PR 생성 → CI → 독립 검증 → 병합"
   ],
