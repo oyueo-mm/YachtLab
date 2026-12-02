@@ -142,7 +142,7 @@ OWNER가 오늘의 퍼즐 전 난이도를 이미 풀어 오늘은 추가 지급
 | AI-HYBRID-1 | 클라이언트 AI 연산(Web Worker·WASM) + 서버 최소 검증: 서버 권위 주사위, 정책 준수·고의 패배·조작 AI 방지, 결정론적 검증, 비용 비교 | ⏳ | P2 | — | 미배정 | 자산: [SERVER-AI-MATCH](../online/SERVER-AI-MATCH.md), [STORAGE-AND-AI-MATCH-SECURITY](../online/STORAGE-AND-AI-MATCH-SECURITY.md), V5-R 기기 AI | 합법 행동 검사만으로는 불충분. 안전 확인 전 서버 AI 제거 금지 | ○ (보상 경기 적용은 보안 검증 후) |
 | AI-MULTI-1 | 3·4인전 AI(5인+ 제외): DP Expert·다인 승률 DP·Distributional/Rank-aware DP·MC·Expectimax·Max-N·MP-MCTS·Distributional RL·Self-Play·ExIt·Distillation 비교. 목표: 단독/공동 1위·기대 순위·순위 분포·기대 점수·시간·메모리·모바일 | 🔬 | P1 | — | AI-MULTI 연구 스레드 | 자산: 1:1 DP·Win DP([RESULTS](./RESULTS.md), [TECHNIQUES](./TECHNIQUES.md)), 연구 잠정 종료 D-V7-6 | 순차/동시 진행 정보 구조 반영, 동일 조건·충분 표본·독립 평가·신뢰구간. 1:1 AI 무손상, 새 후보는 별도 이름 | ○ |
 | AI-MULTI-2 | 3·4인 사람·AI 혼합 대전(오프라인 우선) | ⏳ | P3 | AI-MULTI-1, (온라인 보상 경기는 AI-HYBRID-1) | 미배정 | 로컬 다인전 출시 | — | ○ |
-| REVIEW-MULTI-1 | 3·4인 리뷰: 참가자별·AI 추천 비교·기대 점수·1위 확률·기대 순위·주요 결정·운/판단 구분·리플레이·관전자 리뷰 | ⏳ | P2 | MULTI-UX, AI-MULTI-1(고급 분석) | 미배정 | 자산: C2·A5 1:1 리뷰, SPECTATE-2 관전자 리뷰, `MultiReplayViewer` | 기존 DP 기본 분석 먼저. 미공개 정보·미래 주사위 사용 금지, 정확/근사 구분, 기기 실행 | ○ |
+| REVIEW-MULTI-1 | 3·4인 리뷰: 참가자별·AI 추천 비교·기대 점수·1위 확률·기대 순위·주요 결정·운/판단 구분·리플레이·관전자 리뷰 | 🔬 연구·프로토타입 완료([MULTI-REVIEW-1](../review/MULTI-REVIEW-1.md), 구현 전) | P2 | MULTI-UX, AI-MULTI-1(고급 분석) | 미배정 | 자산: C2·A5 1:1 리뷰, SPECTATE-2 관전자 리뷰, `MultiReplayViewer` | 기존 DP 기본 분석 먼저. 미공개 정보·미래 주사위 사용 금지, 정확/근사 구분, 기기 실행 | ○ |
 
 ## 8. 경쟁·장기 기능 (지시 §10) — 기존 백로그 대조
 
