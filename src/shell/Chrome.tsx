@@ -1,4 +1,5 @@
 import { localeTag } from "../i18n/locale";
+import { t } from "../i18n";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useCountUp } from "../feedback/feedback";
 import { Backpack, Coins, Dices, Gem, Globe, History, ListChecks, LogIn, LogOut, Maximize, Menu, Minimize, Settings, Store, UserRound, UsersRound, X } from "lucide-react";
@@ -195,9 +196,9 @@ const groups = [
   // D-316: no offline chooser any more; the AI match is the offline entry the home cards also open first.
   { label: "게임", items: [["online", "온라인 대전", Globe], ["play-setup", "AI 대전", Dices]] },
   { label: "활동", items: [["friends", "친구", UsersRound], ["records", "내 기록", History], ["quests", "퀘스트", ListChecks]] },
-  // MOBILE-S21-1 (D-861): the header icons that step aside on a narrow or enlarged-text phone stay reachable here.
-  { label: "상점", items: [["shop", "상점", Store], ["inventory", "인벤토리", Backpack]] },
 ] as const;
+// MOBILE-S21-1 (D-861): the header icons that step aside on a narrow or enlarged-text phone stay reachable here.
+const shopGroup = () => ({ label: t("nav.group.shop"), items: [["shop", t("nav.shop"), Store], ["inventory", t("nav.inventory"), Backpack]] as const });
 
 type HeaderProfile = ReturnType<typeof useProfileEconomy>;
 
@@ -268,7 +269,7 @@ function Sidebar({ route, navigate, profile, server }: { route: Route; navigate:
         <button type="button" className="icon-button" aria-label="메뉴 닫기" autoFocus onClick={() => close()}><X size={20} aria-hidden="true" /></button>
       </div>
       <nav className="mobile-nav-links" aria-label="주요 메뉴">
-        {groups.map(({ label, items }) => <section className="sidebar-group" aria-label={label} key={label}>
+        {[...groups, shopGroup()].map(({ label, items }) => <section className="sidebar-group" aria-label={label} key={label}>
           <h2>{label}</h2>
           {items.map(([item, title, Icon]) => <button type="button" key={item} aria-current={current === item ? "page" : undefined} onClick={() => close(item)}>
             <Icon size={18} aria-hidden="true" />{title}
