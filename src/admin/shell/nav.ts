@@ -7,16 +7,23 @@
  */
 import type { IconName } from "../ui/icons";
 
-export type Menu = "dashboard" | "users" | "matches" | "matching" | "economy" | "items" | "quests" | "rewards" | "codes" | "notices" | "reports" | "appeals" | "suggestions" | "system" | "actions" | "audit" | "passkeys";
+export type Menu = "dev" | "owner" | "roadmap" | "deploy" | "quality" | "dashboard" | "users" | "matches" | "matching" | "economy" | "items" | "quests" | "rewards" | "codes" | "notices" | "reports" | "appeals" | "suggestions" | "system" | "actions" | "audit" | "passkeys";
 export type Badge = "actions" | "reports" | "appeals" | "suggestions";
 export type MenuItem = { id: Menu; label: string; group: GroupId; icon: IconName; perm: string; description: string; keywords?: string; badge?: Badge; writes?: boolean };
-export type GroupId = "dashboard" | "people" | "game" | "economy" | "operations" | "system";
+export type GroupId = "dashboard" | "people" | "game" | "economy" | "operations" | "devops" | "system";
+/** DEV-DASHBOARD-1 (D-901): three sections above the groups — 서비스 운영 · 개발 및 품질 관리 · 시스템 관리. */
+export const SECTIONS: { label: string; groups: GroupId[] }[] = [
+  { label: "서비스 운영", groups: ["dashboard", "people", "game", "economy", "operations"] },
+  { label: "개발 및 품질 관리", groups: ["devops"] },
+  { label: "시스템 관리", groups: ["system"] },
+];
 export const GROUPS: { id: GroupId; label: string }[] = [
   { id: "dashboard", label: "대시보드" },
   { id: "people", label: "사용자 분석" },
   { id: "game", label: "게임 분석" },
   { id: "economy", label: "경제 및 수익" },
   { id: "operations", label: "서비스 운영" },
+  { id: "devops", label: "개발·품질" },
   { id: "system", label: "시스템 및 보안" },
 ];
 export const MENUS: MenuItem[] = [
@@ -33,6 +40,11 @@ export const MENUS: MenuItem[] = [
   { id: "reports", label: "신고·제재", group: "operations", icon: "reports", perm: "reports.read", description: "접수된 신고를 검토하고 제재를 처리해요.", keywords: "신고 제재 정지", badge: "reports", writes: true },
   { id: "appeals", label: "이의제기", group: "operations", icon: "appeals", perm: "reports.read", description: "제재에 대한 회원의 이의제기를 검토해요.", badge: "appeals", writes: true },
   { id: "suggestions", label: "사용자 제안", group: "operations", icon: "suggestions", perm: "reports.read", description: "건의 게시판의 제안과 제보를 분류하고 답변해요.", keywords: "건의 피드백 버그", badge: "suggestions", writes: true },
+  { id: "dev", label: "개발 현황", group: "devops", icon: "dashboard", perm: "stats.read", description: "작업·PR·CI·단계별 진행을 한눈에 봐요(읽기 전용).", keywords: "개발 작업 PR 진행 타임라인" },
+  { id: "owner", label: "OWNER 할 일", group: "devops", icon: "alert", perm: "stats.read", description: "OWNER만 할 수 있는 승인·설정·확인을 한곳에 모아 봐요.", keywords: "승인 할 일 실기기 시크릿" },
+  { id: "roadmap", label: "개발 로드맵", group: "devops", icon: "quests", perm: "stats.read", description: "로드맵, 의존, 결정 기록, 기능별 개발 이력.", keywords: "마일스톤 결정 계획" },
+  { id: "deploy", label: "배포·버전", group: "devops", icon: "rewards", perm: "stats.read", description: "운영 버전과 main의 차이, 배포 이력, 승인 대기, 실패 원인.", keywords: "배포 CI Worker Pages 버전" },
+  { id: "quality", label: "품질 검증", group: "devops", icon: "match", perm: "stats.read", description: "자동 UI 검증 결과, 알려진 결함과 수정 작업.", keywords: "QA 테스트 스크린샷 결함" },
   { id: "system", label: "시스템 상태", group: "system", icon: "system", perm: "stats.read", description: "기능 상태, 서버 사용량과 한도, 오류와 최근 관리 이벤트.", keywords: "플래그 한도 오류" },
   { id: "actions", label: "승인 대기", group: "system", icon: "actions", perm: "approve", description: "초안으로 만들어진 지급·코드·제재를 검토하고 승인해요.", keywords: "승인 결재", badge: "actions", writes: true },
   { id: "audit", label: "감사 로그", group: "system", icon: "audit", perm: "audit.read", description: "관리자 로그인, 조회, 쓰기, 권한 거부 기록(삭제 불가).", keywords: "로그 기록" },
