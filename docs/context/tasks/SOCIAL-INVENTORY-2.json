@@ -1,0 +1,76 @@
+{
+ "schema": "yachtlab-task-v1",
+ "id": "SOCIAL-INVENTORY-2",
+ "goal": "상점·보관함·퀵바 정리(다이 전용 분류·상황별 채팅·신규 구분·즐겨찾기) + SOCIAL-ANALYTICS-1(상품 이용 집계, 꺼짐 유지)",
+ "cycle": "NEXT-SOCIAL",
+ "track": "SOCIAL",
+ "status": "review",
+ "thread": "Organize shop, inventory and quick bar",
+ "branch": "claude/project-thread-1k1u0e",
+ "prs": [],
+ "head": null,
+ "last_success_step": "구현·vitest(social-inventory-2 외 관련 50개)·Playwright 5개(데스크톱 프로젝트) 통과, tsc 통과",
+ "tests": [
+  {
+   "name": "vitest social-inventory-2·shop-curation·play-stats",
+   "result": "pass"
+  },
+  {
+   "name": "Playwright social-inventory-2 (desktop, 에뮬레이션)",
+   "result": "pass"
+  },
+  {
+   "name": "실기기",
+   "result": "not_run"
+  }
+ ],
+ "depends_on": [
+  "SOCIAL-CATALOG-3",
+  "ANALYTICS-3"
+ ],
+ "remaining": [
+  "경기 진행 상황별 사용 빈도(경기 쪽 진행 단계 전달 필요)",
+  "경기 중 미장착 상품 전송(Worker 변경·별도 승인)",
+  "실기기 확인"
+ ],
+ "decisions": [
+  {
+   "what": "분류는 표시 전용 순수 함수, ShopQuery 불변",
+   "why": "#405 curation.ts 충돌 회피, 상품 데이터 불변",
+   "ref": "D-1010"
+  },
+  {
+   "what": "즐겨찾기는 기기 로컬",
+   "why": "서버 비용 없음, 기존 장착 검증 불변",
+   "ref": "D-1011"
+  },
+  {
+   "what": "집계 어휘 3개만 추가, 플래그 OFF 유지",
+   "why": "ANALYTICS-3 구조 재사용·개인정보 정책 유지",
+   "ref": "D-1012"
+  }
+ ],
+ "approvals": [
+  {
+   "item": "PLAY_STATS 활성화(상품 집계 포함)",
+   "state": "pending",
+   "ref": "D-614, D-901 — 처리방침 공개 뒤 별도 스레드"
+  }
+ ],
+ "next_steps": [
+  "PR → ci-result → 독립 검증(medium) → 병합"
+ ],
+ "metrics": {
+  "owner_questions": 0,
+  "manual_interventions": 0
+ },
+ "updated_at": "2026-12-02T17:17:03Z",
+ "blockers": [],
+ "model_assignment": {
+  "tier": "sonnet-medium",
+  "rationale": "일반 UI·시험 작업",
+  "verified": "unverifiable",
+  "model": "claude-sonnet-5-5",
+  "effort": "medium"
+ }
+}
