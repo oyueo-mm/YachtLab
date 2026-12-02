@@ -3,6 +3,7 @@ import { dailyKo } from "./daily";
 import { reviewSummaryKo } from "./review-summary";
 import { socialKo } from "./social-ko";
 import { quickKo } from "./quick";
+import { socialShopKo } from "./social-shop";
 import { drawKo } from "./draw";
 import { shareKo } from "./share";
 import { loginKo } from "./login";
@@ -17,6 +18,7 @@ import { loginKo } from "./login";
  */
 export const ko = {
   ...quickKo,
+  ...socialShopKo,
   ...dailyKo,
   ...reviewSummaryKo,
   ...drawKo,

@@ -10,25 +10,29 @@
 import { ITEMS, type ItemCategory, type ItemDef } from "../../economy/live/catalog";
 import { emoteArt } from "../../emote-art/specs";
 import { socialItem, type Emotion } from "../../social/catalog";
+import { t } from "../../i18n";
 import { newItems } from "./curation";
 
 export type SocialGroup = { id: string; label: string };
-export const GROUP_ALL: SocialGroup = { id: "all", label: "전체" };
-export const GROUP_NEW: SocialGroup = { id: "new", label: "신규" };
+type GroupId = "all" | "new" | "dai" | "emoji" | "greet" | "cheer" | "tense" | "regret" | "comeback" | "play";
+/** Label is read when shown (LANG-1: the text lives in src/i18n/social-shop.ts). */
+const g = (id: GroupId): SocialGroup => ({ id, get label() { return t(`sgroup.${id}` as const); } });
+export const GROUP_ALL = g("all");
+export const GROUP_NEW = g("new");
 
 export const EMOTE_GROUPS: readonly SocialGroup[] = [
   GROUP_ALL, GROUP_NEW,
-  { id: "dai", label: "다이 캐릭터" },
-  { id: "emoji", label: "이모지·기호" },
+  g("dai"),
+  g("emoji"),
 ];
 export const CHAT_GROUPS: readonly SocialGroup[] = [
   GROUP_ALL, GROUP_NEW,
-  { id: "greet", label: "인사·마무리" },
-  { id: "cheer", label: "응원·칭찬" },
-  { id: "tense", label: "기대·긴장" },
-  { id: "regret", label: "아쉬움·당황" },
-  { id: "comeback", label: "역전·요트" },
-  { id: "play", label: "장난·도발" },
+  g("greet"),
+  g("cheer"),
+  g("tense"),
+  g("regret"),
+  g("comeback"),
+  g("play"),
 ];
 
 type ChatGroup = "greet" | "cheer" | "tense" | "regret" | "comeback" | "play";

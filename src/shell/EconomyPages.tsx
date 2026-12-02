@@ -242,13 +242,13 @@ function ItemCard({ item, owned, level, badge, price, equipped, action, onOpen, 
           <span className={"tier-chip tier-" + item.tier}>{tierLabel(item.tier)}</span>
           {item.season && <span className="lv-chip limited">기간 한정</span>}
           {preparing && <span className="lv-chip">준비 중</span>}
-          {fresh && <span className="lv-chip new-chip">신규</span>}
+          {fresh && <span className="lv-chip new-chip">{t("sgroup.new")}</span>}
           {item.maxLevel > 1 && <span className="lv-chip">Lv.{owned ? level : 1}/{item.maxLevel}</span>}
         </span>
         {badge ? <span className="item-card-badge">{badge}</span> : price}
       </button>
       {favorite && (
-        <button type="button" className={"item-fav" + (favorite.on ? " on" : "")} aria-pressed={favorite.on} aria-label={`${item.name} 즐겨찾기${favorite.on ? " 해제" : ""}`} onClick={favorite.toggle}>
+        <button type="button" className={"item-fav" + (favorite.on ? " on" : "")} aria-pressed={favorite.on} aria-label={t(favorite.on ? "inv.favToggleOff" : "inv.favToggle", { name: item.name })} onClick={favorite.toggle}>
           <Star size={15} aria-hidden="true" fill={favorite.on ? "currentColor" : "none"} />
         </button>
       )}
@@ -262,7 +262,7 @@ function GroupChips({ category, value, onChange, counts }: { category: ItemCateg
   const groups = groupsFor(category);
   if (groups.length === 0) return null;
   return (
-    <div className="social-groups" role="group" aria-label={category === "emote" ? "이모티콘 분류" : "채팅 분류"}>
+    <div className="social-groups" role="group" aria-label={t(category === "emote" ? "sgroup.label.emote" : "sgroup.label.chat")}>
       {groups.map((g) => (
         <button key={g.id} type="button" className={"social-group" + (value === g.id ? " active" : "")} aria-pressed={value === g.id} onClick={() => onChange(g.id)}>
           {g.label}<small>{counts[g.id] ?? 0}</small>
@@ -660,7 +660,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
                 <SlidersHorizontal size={15} aria-hidden="true" /> 상세 필터{detailCount > 0 && <b className="shop-filter-count" aria-label={`${detailCount}개 적용`}>{detailCount}</b>}
               </button>
             </div>
-            {isFiltered(q) && <button type="button" className="text-button shop-reset" onClick={() => { setGroup("all"); setQ({ ...EMPTY_QUERY, category: q.category, sort: q.sort }); }}><RotateCcw size={14} aria-hidden="true" /> 필터 초기화</button>}
+            {isFiltered(q) && <button type="button" className="text-button shop-reset" onClick={() => { setGroup("all"); setQ({ ...EMPTY_QUERY, category: q.category, sort: q.sort }); }}><RotateCcw size={14} aria-hidden="true" /> {t("shop.filterReset")}</button>}
             {groupsFor(q.category).length > 0 && <GroupChips category={q.category} value={group} onChange={setGroup} counts={groupTally} />}
             {detailOpen && !narrow && (
               <div className="shop-detail-panel" id="shop-detail-filters" role="group" aria-label="상세 필터">
@@ -737,9 +737,9 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
                 return (
                   <section className="shop-section" aria-labelledby={`shop-section-${id}`} key={id}>
                     <h2 id={`shop-section-${id}`}>{label}</h2>
-                    <button type="button" className="text-button shop-view-all" onClick={() => pickCategory(id)}>{label} 전체 보기</button>
-                    {dai.length > 0 && <><h3 className="shop-subshelf">다이 캐릭터 <small>{dai.length}</small></h3><ShopRail label="다이 캐릭터 이모티콘">{dai.map(card)}</ShopRail></>}
-                    {emoji.length > 0 && <><h3 className="shop-subshelf">이모지·기호 <small>{emoji.length}</small></h3><ShopRail label="이모지·기호 이모티콘">{emoji.map(card)}</ShopRail></>}
+                    <button type="button" className="text-button shop-view-all" onClick={() => pickCategory(id)}>{t("shop.viewAll", { label })}</button>
+                    {dai.length > 0 && <><h3 className="shop-subshelf">{t("sgroup.dai")} <small>{dai.length}</small></h3><ShopRail label={t("sgroup.emoteShelf", { name: t("sgroup.dai") })}>{dai.map(card)}</ShopRail></>}
+                    {emoji.length > 0 && <><h3 className="shop-subshelf">{t("sgroup.emoji")} <small>{emoji.length}</small></h3><ShopRail label={t("sgroup.emoteShelf", { name: t("sgroup.emoji") })}>{emoji.map(card)}</ShopRail></>}
                   </section>
                 );
               }
@@ -1153,7 +1153,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                 <div className="shop-toolbar">
                   <SearchBox value={text} onChange={setText} label="보유 상품 검색" />
                   <div className="econ-filters">
-                    <Select label="보기" value={view} onChange={setView} options={[{ value: "all" as InvView, label: "보유 전체" }, { value: "equipped" as InvView, label: "장착 중" }, { value: "unequipped" as InvView, label: "장착 안 함" }, { value: "upgradable" as InvView, label: "강화 가능" }, { value: "favorite" as InvView, label: "즐겨찾기" }]} />
+                    <Select label="보기" value={view} onChange={setView} options={(["all", "equipped", "unequipped", "upgradable", "favorite"] as const).map((v) => ({ value: v as InvView, label: t(v === "favorite" ? "inv.fav" : `inv.view.${v}` as const) }))} />
                     <Select label="정렬" value={sort} onChange={setSort} options={[{ value: "recent" as InvSort, label: "최근 획득순" }, { value: "tier-desc" as InvSort, label: "등급 높은순" }, { value: "level" as InvSort, label: "강화 단계순" }, { value: "name" as InvSort, label: "이름순" }]} />
                   </div>
                 </div>
@@ -1174,7 +1174,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                     </div>
                   );
                 })()}
-                {shownList.length === 0 ? <p className="econ-note shop-empty">{text || view !== "all" || group !== "all" ? "조건에 맞는 보유 상품이 없어요." : "이 상품군에는 아직 가진 상품이 없어요."} <button type="button" className="text-button" onClick={() => go("shop")}>상점에서 찾아보기</button></p> : (
+                {shownList.length === 0 ? <p className="econ-note shop-empty">{t(text || view !== "all" || group !== "all" ? "inv.noMatch" : "inv.noneInCategory")} <button type="button" className="text-button" onClick={() => go("shop")}>{t("inv.findInShop")}</button></p> : (
                   <ul className="item-grid" aria-label="보유 아이템">
                     {shownList.map((i) => {
                       const up = upgradeInfo(i);
