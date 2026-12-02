@@ -1,0 +1,48 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "SOCIAL-CATALOG-4",
+  "goal": "남은 채팅·이모티콘 추가 정리 후보표와 신규 채팅(CHAT-CATALOG-3) 후보 검토",
+  "cycle": "NEXT-SOCIAL",
+  "track": "SOCIAL",
+  "status": "in_progress",
+  "thread": "Curate chat and emote catalog",
+  "branch": "claude/project-thread-fukhvh",
+  "prs": [],
+  "head": null,
+  "last_success_step": "제안 문서 docs/economy/SOCIAL-CATALOG-4.md 작성(코드 변경 없음)",
+  "tests": [],
+  "depends_on": ["SOCIAL-CATALOG-3"],
+  "remaining": [
+    "OWNER의 추가 판매 종료 목록·신규 채팅 확인",
+    "다이 신규 시리즈 카탈로그 PR 병합 뒤 신규 채팅 3종 구현",
+    "풀 O 상품은 GACHA-POOL-2 결과와 함께 처리"
+  ],
+  "decisions": [
+    {
+      "what": "사용량 자료 없이 정성 평가만 사용, 수치 미기재",
+      "why": "전송 횟수 집계가 없음",
+      "ref": "SOCIAL-CATALOG-4 §0"
+    },
+    {
+      "what": "신규 채팅 후보 10개 중 3개만 채택",
+      "why": "나머지 7개는 기존 상품과 의미·문구 중복",
+      "ref": "SOCIAL-CATALOG-4 §2"
+    }
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "default",
+    "rationale": "문서·분석 작업",
+    "verified": "unverifiable"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-02T17:10:02Z",
+  "next_steps": [
+    "PR 생성 후 OWNER 확인 대기"
+  ],
+  "approvals": []
+}
