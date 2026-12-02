@@ -51,6 +51,13 @@
         "date": "2026-11-30",
         "by": "claude",
         "ref": "Proposed by Claude (D-219): OWNER approved ECON-MULTI-1 (2026-11-30T11:13Z, message cmsg_012b5mPN1bhJJ1JNbsYDmRxe1hSvhM29xhesLmjBBLE93z; research docs/economy/ECON-MULTI-RESEARCH.md, D-660~669) on top of BAL-HYBRID @4 (cmsg_012b5mPN1bhJJ1JNbsYDmRxeUrE5Xqg6ztpgEPBFFCJ3DZ) and EA-1. Adds, for completed friend matches with 3 or more players: bonus by eligible players (turns +3/+7/+12/+18 at 3/5/9/15, simultaneous +3/+5/+7/+9), rank pool (turns 6, simultaneous 3, last place keeps 50%), at most 24 a match and 40 a day, paid only behind the eligibility gate and only when the server record proves the eligible count (field.completed). Adds three rank-independent completion achievements (o.multi.50 77c/11g, o.multi5.25 56c/8g, o.multi10.5 63c/9g). Pays nothing until the EA-1 extension to 3~20 player matches (tagging) is independently verified and deployed. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint"
+      },
+      {
+        "fingerprint": "918c1149e5514cccc71c143e604fbe5c5a5dfad5b1d9485d740430211f9c42c0",
+        "status": "proposed",
+        "date": "2026-12-01",
+        "by": "claude",
+        "ref": "Proposed by Claude (D-219): activation record for ECONOMY-3 BAL-HYBRID (M3i-W30@4, OWNER cmsg_012b5mPN1bhJJ1JNbsYDmRxeUrE5Xqg6ztpgEPBFFCJ3DZ) plus ECON-MULTI-1 (OWNER cmsg_012b5mPN1bhJJ1JNbsYDmRxe1hSvhM29xhesLmjBBLE93z), merged in PR #272 after independent verification (5744bb38). Same policy and fingerprint as the earlier entry of this fingerprint; only the status text changes: the EA-1 and EA-2 anti-abuse rules are deployed and live-checked (runs 46406565346, 46415901715), and the multiplayer bonus counts only players the server record proves finished (co.completed; at least one other finished member; guests weighted 0.5, at most 4). OWNER ordered the activation after that deploy, through the existing release procedure. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint"
       }
     ],
     "draw": [
@@ -74,6 +81,13 @@
         "date": "2026-11-30",
         "by": "claude",
         "ref": "Proposed by Claude (D-219): OWNER adopted ECONOMY-3 package BAL-HYBRID in message cmsg_012b5mPN1bhJJ1JNbsYDmRxeUrE5Xqg6ztpgEPBFFCJ3DZ (2026-11-30, via coordinator relay; research PR #272, report https://claude.ai/artifact/SsoqKiKhVQLM3wu3giHpxK, D-560~D-569). Live economy M3i-W30@4. Draw: cost 250 and odds unchanged; duplicate refund by tier 25/50/100/250/500 (odds version includes it). No gem draw, no exchange, no new currency. NOT approved for activation: OWNER P0 BUG-ECON-ABUSE (self-play with a member plus a guest account) must get a confirmed and independently verified abuse policy first, and the refund computation needs OWNER confirmation. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint"
+      },
+      {
+        "fingerprint": "91d7db0336ace625b7eb90d956918fda196eb151e470da0801e220c06aafc15c",
+        "status": "proposed",
+        "date": "2026-12-01",
+        "by": "claude",
+        "ref": "Proposed by Claude (D-219): activation record for ECONOMY-3 BAL-HYBRID draw policy (M3i-W30@4, OWNER cmsg_012b5mPN1bhJJ1JNbsYDmRxeUrE5Xqg6ztpgEPBFFCJ3DZ), merged in PR #272 after independent verification. Same policy and fingerprint as the earlier entry of this fingerprint: cost 250 and odds unchanged, duplicate refund by tier 25/50/100/250/500, no gem draw, no exchange, no new currency. The EA-1 and EA-2 anti-abuse rules are deployed and live-checked (runs 46406565346, 46415901715). The buyer refund is not part of this entry and is computed read-only and executed only after OWNER confirms the result. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint"
       }
     ],
     "grants": [
