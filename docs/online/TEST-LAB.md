@@ -46,17 +46,19 @@ D안은 운영 Worker 코드·바인딩·변수를 바꾸지 않는다. Worker �
 | 진단에 민감 정보 없음 | 토큰·키 필드 제외, 정규식 검사 시험 |
 | 한도 | `MAX_ROOMS=6`, `DAILY_ROOM_LIMIT=60`, 분당 생성/입장 제한, Workers Free 유지 |
 
-## 4. OWNER 설정 단계 (D-942, 유료·시크릿·권한이므로 OWNER 조작)
+## 4. OWNER 설정 단계 (D-942·D-945, 시크릿·승인은 OWNER 조작)
 
-Lab Worker는 아직 배포되어 있지 않다. 아래 한 번의 설정으로 켠다. 모두 Workers Free이며 추가 비용은 없다.
+Lab Worker는 병합만으로는 켜지지 않는다. 모두 Workers Free이며 추가 비용은 없다. 휴대폰 GitHub 앱·브라우저로 끝낼 수 있다.
 
-1. **배포**: Cloudflare 로그인 상태의 PC에서 저장소 루트로 이동해 `npx wrangler deploy -c worker/wrangler.lab.toml`. 첫 배포가 `lab-v1` 마이그레이션으로 SQLite DO 두 개를 만든다. 주소는 `https://yachtlab-lab.<계정>.workers.dev`(운영 Worker와 같은 workers.dev 하위 도메인).
-2. **연구실 키 발급**: 24자 이상 무작위 문자열을 만들고(`openssl rand -base64 33`) `npx wrangler secret put LAB_KEY -c worker/wrangler.lab.toml`로 저장한다. 키는 저장소·문서·채팅에 적지 않는다. 비밀번호 관리자에 둔다.
-3. **허용 출처**: 기본값은 `https://yachtdicelab.app`. 로컬 개발·시험 출처는 코드에 있는 loopback 규칙이 처리한다.
-4. **사이트 연결**: Pages 빌드에 `VITE_LAB_SERVER_URL=https://yachtlab-lab.<계정>.workers.dev`를 주는 한 줄 변경이 필요하다(공개 주소, 비밀 아님). 이 변경은 배포 워크플로 수정이므로 Worker 주소가 확정된 뒤 후속 PR(LAB-DEPLOY)로 올린다. 그 전에는 콘솔이 "연구실 서버 준비 중"을 보인다.
-5. **사용**: 휴대폰에서 도구 허브 → "온라인 테스트 연구실" → 키 입력 → 인원·모드 선택 → 시작.
+1. **연구실 키 저장(1회)**: 24자 이상 무작위 문자열을 비밀번호 관리자로 만들고, GitHub 저장소 Settings → Environments → `worker-production` → Environment secrets에 이름 `LAB_KEY`로 저장한다. 키는 저장소·문서·채팅에 적지 않는다. (키가 없으면 배포 워크플로가 Cloudflare 쓰기 전에 멈춘다.)
+2. **배포(1회)**: Actions → "Deploy YachtDiceLab test-lab Worker (manual)" → Run workflow(main) → `worker-production-approval`에서 승인. 워크플로는 기존 사이트 배포와 같은 방식(자격 증명 없는 빌드 → 해시 확인 → 배포)으로 `yachtlab-lab` Worker만 배포하고, 같은 키를 Worker 비밀값으로 넣고, 공개 점검(`/api/features`의 `lab: true`)까지 한다. 이름은 `--name yachtlab-lab`으로 고정되고 `scripts/lab/check-lab-config.mjs`가 설정 파일을 검사한다. 비상 정지 변수 `WORKER_PRODUCTION_DEPLOY_ENABLED`가 `true`여야 한다. 기존 `WORKER_PRODUCTION_API_TOKEN`(사이트 Worker도 같은 토큰으로 배포한다)을 쓰며 새 토큰·권한 확대는 없다. 토큰이 새 Worker 생성을 거부하면 그때 OWNER에게 권한 확대를 따로 요청한다.
+3. **사용**: 사이트 배포는 병합 뒤 자동이다(`site/site.config.json`의 `labUrl`이 사이트 빌드의 `VITE_LAB_SERVER_URL`이 된다). 휴대폰에서 도구 허브 → "온라인 테스트 연구실" → 키 입력 → 인원·모드 선택 → 시작. 키는 그 탭에만 둔다.
 
-롤백·정지: Lab Worker 삭제(`wrangler delete -c worker/wrangler.lab.toml`) 또는 `LAB_KEY` 삭제(모든 요청 404). 운영에는 영향이 없다.
+사이트 보안 헤더 변경(D-945): 연구실 콘솔이 같은 출처의 참가자 화면을 iframe으로 띄우므로 사이트의 `X-Frame-Options`를 `DENY`에서 `SAMEORIGIN`으로, CSP(보고 전용)의 `frame-ancestors`를 `'none'`에서 `'self'`로 바꿨다. 다른 출처의 사이트가 이 사이트를 프레임에 넣는 것은 그대로 막힌다.
+
+대체 경로(워크플로를 쓰지 않을 때): `npx wrangler deploy -c worker/wrangler.lab.toml` 후 `npx wrangler secret put LAB_KEY -c worker/wrangler.lab.toml`.
+
+롤백·정지: Lab Worker 삭제(`wrangler delete -c worker/wrangler.lab.toml`), `LAB_KEY` 비밀값 삭제(모든 요청 404), 또는 `site.config.json`에서 `labUrl` 제거. 운영에는 영향이 없다.
 
 ## 5. 시험 (D-943)
 
@@ -68,7 +70,7 @@ Lab Worker는 아직 배포되어 있지 않다. 아래 한 번의 설정으로 
 
 - 저장소 교체는 Chromium에서만 확인했다. WebKit(iOS Safari)은 실제로 시험하지 못했고, 격리 자체 점검이 실패하면 앱이 시작되지 않는 방식(닫힘)으로 막혀 있다. **실기기 확인은 OWNER 체크리스트 항목**이다.
 - 진단에 스크린샷은 아직 없다(TEST-LAB-2). 좌석별 효과음 음소거·혼합도 아직 없다.
-- 운영 사이트에서 콘솔을 쓰려면 위 4단계(후속 PR)가 필요하다.
+- 운영 사이트의 `SAMEORIGIN` 헤더로 참가자 화면이 실제로 열리는지는 배포 뒤 확인해야 한다(로컬 시험에는 이 헤더가 없다). 사이트 응답 헤더 단위 시험은 있다.
 
 ## 7. TEST-LAB-2 계획 (D-944)
 
