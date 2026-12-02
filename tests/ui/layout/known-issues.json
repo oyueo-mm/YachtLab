@@ -63,10 +63,6 @@
   "online-1v1+long|s21-360x800": [
    "name-wrap"
   ],
-  "online-1v1|desktop-1280x720": [
-   "control-overlap",
-   "covered"
-  ],
   "online-1v1|phone-320x568": [
    "touch-size"
   ],
@@ -133,7 +129,6 @@
    "touch-size"
   ],
   "online-3p|s21-360x800": [
-   "control-overlap",
    "touch-size"
   ],
   "online-3p|tablet-1024x768": [
@@ -202,7 +197,6 @@
    "touch-size"
   ],
   "online-4p|s21-360x800": [
-   "control-overlap",
    "touch-size"
   ],
   "online-4p|tablet-1024x768": [
