@@ -12,6 +12,8 @@ import ReviewLauncher from "../review/ReviewLauncher";
 import { fromReplay } from "../review/sources";
 import { nearYacht, ScoreTotal } from "../ui/GameMoments";
 import { useEffect, useRef, useState } from "react";
+import { useAiReactions } from "../ai-social/useAiReactions";
+import { finalScoreEvent, publicEventOf } from "../ai-social/events";
 import { Dices, RotateCcw, ChevronRight, History, SlidersHorizontal } from "lucide-react";
 import { categories, createGame, transition, total, type Category } from "../engine";
 import { type Algorithm, type Decision } from "../ai";
@@ -128,9 +130,13 @@ export default function HumanGame({
   // The player's own equipped dice and board (presentation only; the AI rolls the default dice).
   const look = useOwnLook();
   const boardRef = useRef<HTMLElement | null>(null);
+  const aiReact = useAiReactions(1 - humanSeat);
+  useEffect(() => { aiReact.feed({ t: "start" }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const commit = (action: Parameters<typeof transition>[1], decision?: Decision) => {
     const before = stateRef.current;
     const updated = appendFrame(record.current, action, decision);
+    // AI-SOCIAL-1 (flag off by default): only public table events, never the AI's decision.
+    { const after = updated.finalState; const fin = finalScoreEvent(before, action, after); if (fin) aiReact.feed(fin); aiReact.feed(publicEventOf(before, action, after)); }
     // Presentation only: tell the dice area which dice made this combination (the engine already scored it).
     if (action.type === "score") announceScore(before.dice, action.category, { event: `${record.current.metadata.id}:${record.current.frames.length}`, owner: String(before.player), points: updated.finalState.cards[before.player][action.category] });
     record.current = updated;
@@ -235,6 +241,8 @@ export default function HumanGame({
     setResultInput(null);
     setMobileScoreOpen(false);
     setAiPreviewCategory(null);
+    aiReact.reset();
+    aiReact.feed({ t: "start" });
   };
   const restartRef = useRef(restart);
   restartRef.current = restart;
@@ -324,6 +332,7 @@ export default function HumanGame({
             <Celebrate value={celebration} />
             <ZeroScoreToast notice={zeroNotice} onDone={clearZero} />
             <BonusMoments scope={String(state.seed ?? 0)} players={state.cards.map((c, i) => ({ id: "s" + i, name: labels[i], card: c, mine: i === humanSeat, look: i === humanSeat ? look : null }))} />
+            {aiReact.node}
             <BoardFx itemId={shown.board} level={shown.boardLv ?? 1} host={boardRef} />
             <SynergyFx dice={shown.dice} board={shown.board} level={Math.min(shown.diceLv ?? 1, shown.boardLv ?? 1)} host={boardRef} />
             <div className="board-top">
