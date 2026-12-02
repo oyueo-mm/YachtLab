@@ -150,7 +150,19 @@ export const DISCONTINUED_CHAT_IDS: readonly string[] = [
   "best_try", "brace", "try_again", "not_yet", "keep_playing", "turnaround", "my_dice", "the_yacht", "learn", "fun_game",
   "nice_roll", "legend_game", "see_you",
 ].map((k) => "chat." + k);
-const DISCONTINUED = new Set([...DISCONTINUED_EMOTE_IDS, ...DISCONTINUED_CHAT_IDS]);
+/**
+ * The 25 die-character emotes (CHAT-CATALOG-2, catalog rev 5) that leave sale (D-824, OWNER 2026-12-02: the 14 kept are
+ * 시무룩, 두 손 모아, 만세!, 한숨, 울먹, 메롱, 턱 빠짐, 식은땀, 머리 펑!, 부글부글, 영혼 이탈, 요트!, 대역전, 챔피언).
+ * They were never in a draw pool (shop only), so this does not touch any odds.
+ */
+export const DISCONTINUED_DIE_EMOTE_IDS: readonly string[] = [
+  "glitter_eyes", "heart_die", "wave_hi", "steaming", "mull_over", "wait_tap", "wink_pose",
+  "star_struck", "v_sign", "knocked_out", "rain_cloud", "flex_die", "dizzy_spin", "bow_nod", "siren_alert",
+  "heart_pound", "gold_medal", "standing_ovation", "comeback_flame", "hug_die",
+  "golden_six", "lucky_halo", "challenge_flame",
+  "yacht_voyage", "dice_galaxy",
+].map((k) => "emote." + k);
+const DISCONTINUED = new Set([...DISCONTINUED_EMOTE_IDS, ...DISCONTINUED_CHAT_IDS, ...DISCONTINUED_DIE_EMOTE_IDS]);
 export const SOCIAL_ITEMS: readonly SocialItem[] = RAW_SOCIAL_ITEMS.map((i) => (DISCONTINUED.has(i.id) ? { ...i, discontinued: true } : i));
 
 const byId = new Map(SOCIAL_ITEMS.map((item) => [item.id, item]));

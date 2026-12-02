@@ -4,7 +4,7 @@ import { DEFAULT_LOADOUT, ITEMS, isOnSale, itemById, priceOf, sanitizeLoadout, u
 import { SLOTS } from "../src/economy/live/config";
 import { DRAW_TIERS, drawItems, drawOdds } from "../src/economy/live/draw";
 import { buildPriceSheet } from "../src/economy/live/price-sheet";
-import { DISCONTINUED_CHAT_IDS, DISCONTINUED_EMOTE_IDS, SOCIAL_ITEMS, canSend, socialItem } from "../src/social/catalog";
+import { DISCONTINUED_CHAT_IDS, DISCONTINUED_DIE_EMOTE_IDS, DISCONTINUED_EMOTE_IDS, SOCIAL_ITEMS, canSend, socialItem } from "../src/social/catalog";
 import { EconomyStore, type EconSql } from "../worker/src/economy";
 
 /**
@@ -21,7 +21,7 @@ const KEEP_CHATS = [
   "hello", "fighting", "great", "thanks", "gg", "good_luck", "nice", "so_close", "congrats", "wait", "rematch", "almost", "nervous",
   "lucky", "good_pick", "yacht_chance", "bonus_get", "go_straight", "it_worked", "christmas_greetings",
 ].map((k) => "chat." + k);
-const OFF = [...DISCONTINUED_EMOTE_IDS, ...DISCONTINUED_CHAT_IDS];
+const OFF = [...DISCONTINUED_EMOTE_IDS, ...DISCONTINUED_CHAT_IDS]; // legacy lists (D-821); the die emotes are checked on their own
 const legacy = SOCIAL_ITEMS.filter((s) => !s.rev); // everything before CHAT-CATALOG-2 (rev 5)
 
 function sql(): EconSql & { db: DatabaseSync } {
@@ -67,8 +67,18 @@ describe("the lists", () => {
     for (const s of SOCIAL_ITEMS.filter((x) => x.acquisition === "default")) expect(s.discontinued).toBeFalsy();
     for (const id of OFF) expect(itemById(id), id).not.toBeNull();
   });
-  it("the Die emotes of CHAT-CATALOG-2 and the other new items are untouched (the Die list awaits the redesign)", () => {
-    expect(SOCIAL_ITEMS.filter((s) => s.rev && s.discontinued)).toEqual([]);
+  it("the die character (D-824): 25 of the 39 rev-5 emotes go off sale, the 14 the OWNER kept stay on sale", () => {
+    const KEEP_DIE = ["pensive", "hope_hands", "banzai", "sigh_puff", "teary", "tongue_out", "jaw_drop", "cold_sweat", "head_pop", "magma_die", "ghost_die", "yacht_row", "reversal_bolt", "champion_crown"].map((k) => "emote." + k);
+    expect(DISCONTINUED_DIE_EMOTE_IDS).toHaveLength(25);
+    const dieEmotes = SOCIAL_ITEMS.filter((s) => s.rev && s.kind === "emote").map((s) => s.id).sort();
+    expect([...DISCONTINUED_DIE_EMOTE_IDS, ...KEEP_DIE].sort()).toEqual(dieEmotes);
+    for (const id of DISCONTINUED_DIE_EMOTE_IDS) expect(socialItem(id)?.discontinued, id).toBe(true);
+    for (const id of KEEP_DIE) expect(socialItem(id)?.discontinued, id).toBeFalsy();
+    // shop only: never in a draw pool, so retiring them from sale moves no odds
+    for (const id of DISCONTINUED_DIE_EMOTE_IDS) expect(itemById(id)?.drawExcluded, id).toBe(true);
+  });
+  it("no new chat line (the §9 list is still a recommendation) is touched", () => {
+    expect(SOCIAL_ITEMS.filter((s) => s.rev && s.kind === "chat" && s.discontinued)).toEqual([]);
   });
 });
 

@@ -47,6 +47,11 @@
       "what": "서버 구매 거부 + 편집자 추천 교체",
       "why": "숨김만으로는 API 구매 가능",
       "ref": "D-823"
+    },
+    {
+      "what": "다이 이모티콘 25종 판매 종료(유지 14종 OWNER 확정)",
+      "why": "상점 전용이라 뽑기 확률 영향 없음, 소유자 보존",
+      "ref": "D-824"
     }
   ],
   "model_assignment": {
@@ -60,7 +65,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-02T01:38:33Z",
+  "updated_at": "2026-12-02T02:12:14Z",
   "next_steps": [
     "PR 생성·CI·독립 검증",
     "병합 후 Pages 확인, Worker 수동 승인 대기"
