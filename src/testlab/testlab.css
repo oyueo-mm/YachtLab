@@ -45,3 +45,6 @@
 .tl-stage[data-split="true"] .tl-cell { flex: 1 1 280px; }
 .tl-stage[data-split="true"]:not([data-size="fit"]) .tl-cell { flex: 0 0 auto; }
 .tl-report { width: 100%; min-height: 120px; max-height: 40vh; font: 0.7rem/1.3 ui-monospace, monospace; border-radius: 8px; border: 1px solid var(--line, #c7cdd8); background: inherit; color: inherit; padding: 6px; }
+.tl-net { display: grid; gap: 6px; margin: 0; padding: 8px 10px; border: 1px solid var(--line, #d8dde6); border-radius: 10px; }
+.tl-net legend { padding: 0 4px; font-size: 12px; opacity: 0.8; }
+.tl-net .tl-row label { flex: 1; }

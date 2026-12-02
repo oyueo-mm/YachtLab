@@ -8,15 +8,18 @@
   "thread": "Build online multiplayer test lab",
   "branch": "claude/project-thread-cmdh8b",
   "prs": [
-    403
+    403,
+    419,
+    422,
+    426
   ],
   "head": null,
-  "last_success_step": "#403 병합(main 04343af). 후속: 소켓 키·세션 전용 키(LAB-HARDEN), 배포 워크플로(LAB-DEPLOY), TEST-LAB-2",
+  "last_success_step": "#403·#419·#422·#426 병합. TEST-LAB-2 ① 네트워크 결함 주입 구현·시험 통과(PR 대기)",
   "tests": [
     {
       "name": "tests/ui/test-lab.spec.ts (Playwright, 로컬 Lab Worker, Chromium)",
       "result": "pass",
-      "note": "7건: 키 게이트, 3인 동시 경기 완주, 격리·출처, 수동 생성/입장, 관전자, 412x915, 진단 비밀 제거"
+      "note": "8건→9건: 키 게이트, 소켓 키, 3인 동시 경기 완주, 격리·출처, 수동 생성/입장, 관전자, 412x915, 진단 비밀 제거, 네트워크 결함"
     },
     {
       "name": "tests/test-lab.test.ts (vitest)",
@@ -32,7 +35,7 @@
   "depends_on": [],
   "remaining": [
     "OWNER: GitHub 비밀값 LAB_KEY 저장 → deploy-lab-worker 실행·승인(docs/online/TEST-LAB.md §4)",
-    "TEST-LAB-2: 주사위 스크립트 시나리오, 네트워크 결함 주입, 사회·꾸미기 점검, 진단 스크린샷"
+    "TEST-LAB-2 ②~④"
   ],
   "decisions": [
     {
@@ -48,6 +51,11 @@
       "what": "D-945 수동 배포 워크플로 deploy-lab-worker.yml + 사이트 labUrl·SAMEORIGIN 프레임 헤더",
       "why": "코디네이터: OWNER 조작 최소화(LAB_KEY 비밀값 1개 + 실행·승인). 연구실 iframe이 운영 사이트의 X-Frame-Options DENY에 막히므로 SAMEORIGIN 필요",
       "ref": "docs/online/TEST-LAB.md"
+    },
+    {
+      "what": "D-946 네트워크 결함은 좌석 페이지 WebSocket·fetch 래퍼로 주입",
+      "why": "앱의 실제 재접속 경로로 재현, 앱·Worker 코드 변경 없음",
+      "ref": "docs/context/decisions/D-946.md"
     }
   ],
   "approvals": [
@@ -62,9 +70,10 @@
     }
   ],
   "next_steps": [
-    "LAB-HARDEN PR(소켓 키·세션 전용 키) 검증·병합",
-    "LAB-DEPLOY 수동 배포 워크플로 PR",
-    "TEST-LAB-2"
+    "TEST-LAB-2 ① PR 병합",
+    "TEST-LAB-2 ② 주사위 지정 시나리오",
+    "③ 사회·꾸미기 점검",
+    "④ 진단 스크린샷"
   ],
   "metrics": {
     "owner_questions": 0,
@@ -83,5 +92,5 @@
     "detail": "Lab Worker 첫 배포: 비밀값 LAB_KEY 저장, 워크플로 실행·승인",
     "action": "worker-production Environment에 LAB_KEY(24자 이상) 저장 → Actions의 Deploy YachtDiceLab test-lab Worker 실행 → 승인"
   },
-  "updated_at": "2026-12-02T06:35:33Z"
+  "updated_at": "2026-12-02T12:10:00Z"
 }
