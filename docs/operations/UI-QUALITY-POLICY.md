@@ -81,7 +81,7 @@ OWNER 지시(2026-12-02, MOBILE-FIX & TEST-LAB §6·§7). 영구 개발 기준�
 - 목록에 있는데 더 이상 발생하지 않으면 **실패**("고쳐졌으니 항목을 지우라"). 즉 고치는 PR은 항목을 지워야 하고, 그 순간 그 규칙이 그 시나리오의 하드 게이트가 된다.
 - 목록은 **줄어들기만** 한다. 항목 추가는 소유 트랙(`owners`)과 사유가 필요하고 PR에 적는다.
 - 갱신: `VQA_RECORD_DIR=/tmp/vqa npx playwright test …` 로 기록한 뒤 `node scripts/visual-qa/known-issues.mjs /tmp/vqa --write`(제거만 허용, 추가는 `--allow-add --owner 규칙=트랙`).
-- **기준은 CI 실행이다.** 글꼴·렌더링이 로컬과 달라 몇 px 차이로 위반 여부가 바뀐다(예: 짧은 화면의 `roll-off-screen`, 겹침). 모든 매트릭스 실행이 `test-results/vqa-records/*.json`을 증거 아티팩트(`visual-qa-evidence-N`)에 남기므로, `gh run download <run> --pattern 'visual-qa-evidence-*' --dir /tmp/ev` 후 `node scripts/visual-qa/known-issues.mjs /tmp/ev --write`로 CI 기준을 반영한다. 일부 조각만 돈 실행은 그 조각의 항목만 바꾼다.
+- **기준은 CI 실행이다.** 글꼴·렌더링이 로컬과 달라 몇 px 차이로 위반 여부가 바뀐다(예: 짧은 화면의 `roll-off-screen`, 겹침). 매트릭스 실행은 시나리오마다 `VQA-RECORD {…}` 한 줄을 작업 로그에 남기고 `test-results/vqa-records/*.json`을 증거 아티팩트에도 둔다. 아티팩트 내려받기가 막힌 환경에서는 각 샤드 로그(`gh api repos/<저장소>/actions/jobs/<id>/logs > shard1.log`)를 모아 `node scripts/visual-qa/known-issues.mjs <로그 폴더> --write`로 CI 기준을 반영한다. 일부 조각만 돈 실행은 그 조각의 항목만 바꾼다.
 
 ## 7. 한계와 후속
 

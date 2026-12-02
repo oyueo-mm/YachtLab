@@ -92,6 +92,7 @@ export async function assertScenario(r: ScenarioResult, testInfo: TestInfo) {
   const recordDir = process.env.VQA_RECORD_DIR ?? "test-results/vqa-records";
   await mkdir(recordDir, { recursive: true });
   await writeFile(join(recordDir, `${key.replace(/[^\w.-]+/g, "_")}.json`), JSON.stringify({ key, rules: r.rules }));
+  console.log(`VQA-RECORD ${JSON.stringify({ key, rules: r.rules })}`); // readable from the job log too (artifact downloads can be blocked)
   if (process.env.VQA_RECORD_DIR) return;
   const detail = [...r.states.flatMap((x) => x.violations.filter((v) => v.severity === "fail" && j.unexpected.includes(v.rule)).map((v) => ({ state: x.state, v }))), ...r.shift.filter((v) => j.unexpected.includes(v.rule)).map((v) => ({ state: "turn", v }))]
     .map(({ state, v }) => `[${state}] ${formatViolations([v])}`)

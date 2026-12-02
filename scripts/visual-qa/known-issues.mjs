@@ -39,9 +39,15 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const dir = args.find((a) => !a.startsWith("--") && !a.includes("="));
   const owners = Object.fromEntries(args.filter((a) => /^[\w-]+=/.test(a)).map((a) => a.split(/=(.*)/s).slice(0, 2)));
-  // `dir` may be a flat record folder (VQA_RECORD_DIR) or a downloaded CI evidence tree (visual-qa-evidence-N/…/vqa-records/*.json)
-  const files = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f)) : f.endsWith(".json") ? [join(d, f)] : []));
-  const records = files(dir).flatMap((f) => { try { const j = JSON.parse(readFileSync(f, "utf8")); return typeof j?.key === "string" && Array.isArray(j.rules) ? [j] : []; } catch { return []; } });
+  // `dir` may be a flat record folder (VQA_RECORD_DIR), a downloaded CI evidence tree (…/vqa-records/*.json), or job logs (*.log /
+  // a log file) with `VQA-RECORD {"key":…,"rules":[…]}` lines: `gh api repos/<r>/actions/jobs/<id>/logs > shard1.log`
+  const files = (d) => (statSync(d).isDirectory() ? readdirSync(d).flatMap((f) => files(join(d, f))) : /\.(json|log|txt)$/.test(d) ? [d] : []);
+  const ok = (j) => typeof j?.key === "string" && Array.isArray(j.rules);
+  const records = files(dir).flatMap((f) => {
+    const text = readFileSync(f, "utf8");
+    if (f.endsWith(".json")) { try { const j = JSON.parse(text); return ok(j) ? [j] : []; } catch { return []; } }
+    return [...text.matchAll(/VQA-RECORD (\{.*\})/g)].flatMap((m) => { try { const j = JSON.parse(m[1]); return ok(j) ? [j] : []; } catch { return []; } });
+  });
   if (!records.length) { console.error(`no scenario records under ${dir}`); process.exit(1); }
   const known = JSON.parse(readFileSync(FILE, "utf8"));
   let result;
