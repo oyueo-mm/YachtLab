@@ -14,7 +14,8 @@ export default defineConfig({
   testDir: "./tests/visual-qa",
   timeout: 180_000,
   expect: { timeout: 10_000 },
-  fullyParallel: false,
+  fullyParallel: true, // every scenario owns its contexts (and, online, its room server): lets --shard split the matrix by test, not by the one spec file
+  updateSnapshots: "none", // a missing baseline is "nothing to compare" (visual.ts), never a failure; the nightly run passes --update-snapshots
   workers: Number(process.env.VQA_WORKERS ?? 2),
   reporter: process.env.CI ? [["list"], ["json", { outputFile: "test-results/visual-qa-report.json" }]] : "list",
   // baseline screenshots (only when VQA_BASELINE_DIR is set, see tests/ui/layout/visual.ts)
