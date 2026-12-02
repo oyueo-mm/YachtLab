@@ -97,10 +97,11 @@ test("menu: development group sits under its own section; deploy screen separate
 test("stage filter and search narrow the task list", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, "dev", "개발 현황");
+  await expect(page.locator("tbody tr").first()).toBeVisible();
   const all = await page.locator("tbody tr").count();
   await page.getByLabel("작업 검색").fill("ADMIN-5");
   await expect(page.getByText("조건에 맞는 작업이 없어요.")).toBeVisible(); // ADMIN-5 is done: hidden by the default 진행 중 filter
-  await page.getByRole("combobox", { name: "단계" }).click();
+  await page.getByRole("button", { name: /단계/ }).first().click();
   await page.getByRole("option", { name: "전체" }).click();
   await expect(page.locator("tbody tr").first()).toContainText("ADMIN-5");
   expect(all).toBeGreaterThan(5);
