@@ -1,0 +1,56 @@
+name: YachtLab iOS compatibility (WebKit)
+# IOS-COMPAT-1 (D-1002): iPhone compatibility specs in a real WebKit engine (tests/ios, playwright.ios.config.ts).
+# Emulation only; it is not a real-device check (docs/operations/IOS-COMPAT.md). Not part of ci-result: the
+# per-PR run is path-filtered and reported on its own, the nightly run watches everything else.
+on:
+  pull_request:
+    paths:
+      - src/identity/**
+      - src/pwa/**
+      - src/sound*.ts
+      - src/audio/**
+      - src/i18n/login.ts
+      - src/shell/Profile.tsx
+      - src/shell/EconomyPages.tsx
+      - src/engagement/MailboxPage.tsx
+      - src/engagement/SuggestionsPage.tsx
+      - worker/src/accounts-api.ts
+      - worker/src/oidc.ts
+      - tests/ios/**
+      - playwright.ios.config.ts
+      - .github/workflows/ios-compat.yml
+  schedule:
+    - cron: "37 18 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-compat-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  webkit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: npm run build
+      - name: WebKit browser
+        run: npx playwright install --with-deps webkit
+      - name: iPhone specs in WebKit (sign-in redirect flow, in-app browsers; audio specs live in the same folder)
+        run: |
+          npm run preview -- --port 5173 > /tmp/yachtlab-vite.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5173/YachtLab/ >/dev/null && break; sleep 1; done
+          npx playwright test -c playwright.ios.config.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-compat-results
+          path: |
+            test-results
+          if-no-files-found: ignore
