@@ -1,0 +1,153 @@
+/* YachtDiceLab emote artwork motion (src/emote-art/die-art.tsx). Plays at Lv.2+ only, a few cycles (--dl-it),
+   never in still thumbnails until hovered (same gate as .emote-glyph.still), and stops for reduced motion / low effects. */
+.dl { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.22em; overflow: visible; --dl-it: 4; }
+/* only animated parts get a transform box (an attribute transform on a static part must keep its own origin) */
+.dl [class*="dl-"] { transform-box: fill-box; transform-origin: center; }
+.emote-sample .dl { --dl-it: infinite; }
+
+.emote-glyph:is(.lv2, .lv3) .dl [class*="dl-"] { animation-duration: .7s; animation-iteration-count: var(--dl-it); animation-timing-function: ease-in-out; }
+.emote-glyph:is(.lv2, .lv3) .dl .d2 { animation-delay: .18s; }
+.emote-glyph:is(.lv2, .lv3) .dl .d3 { animation-delay: .36s; }
+
+/* whole-body motions */
+.emote-glyph:is(.lv2, .lv3) .dl-bob { animation-name: dl-bob; }
+@keyframes dl-bob { 50% { transform: translateY(-3px); } }
+.emote-glyph:is(.lv2, .lv3) .dl-hop { animation-name: dl-hop; animation-duration: .6s; }
+@keyframes dl-hop { 0%, 100% { transform: translateY(0) scale(1, 1); } 20% { transform: scale(1.08, .9); } 50% { transform: translateY(-7px) scale(.94, 1.08); } 80% { transform: scale(1.06, .94); } }
+.emote-glyph:is(.lv2, .lv3) .dl-sag { animation-name: dl-sag; animation-duration: 1.2s; --dl-it: 2; }
+@keyframes dl-sag { 50% { transform: translateY(2px) scale(1.03, .93) rotate(-2deg); } }
+.emote-glyph:is(.lv2, .lv3) .dl-beat { animation-name: dl-beat; animation-duration: .5s; --dl-it: 6; }
+@keyframes dl-beat { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.12); } 55% { transform: scale(.97); } 75% { transform: scale(1.06); } }
+.emote-glyph:is(.lv2, .lv3) .dl-quiver { animation-name: dl-quiver; animation-duration: .12s; --dl-it: 14; }
+@keyframes dl-quiver { 25% { transform: translateX(-1.3px); } 75% { transform: translateX(1.3px); } }
+.emote-glyph:is(.lv2, .lv3) .dl-tilt { animation-name: dl-tilt; animation-duration: 1.1s; --dl-it: 2; }
+@keyframes dl-tilt { 35% { transform: rotate(-8deg) translateX(-1px); } 70% { transform: rotate(4deg); } }
+.emote-glyph:is(.lv2, .lv3) .dl-sway { animation-name: dl-sway; animation-duration: .8s; }
+@keyframes dl-sway { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+.emote-glyph:is(.lv2, .lv3) .dl-jolt { animation-name: dl-jolt; animation-duration: .9s; --dl-it: 2; }
+@keyframes dl-jolt { 0%, 100% { transform: none; } 12% { transform: translateY(-6px) scale(.92, 1.14); } 28% { transform: translateX(-2px); } 40% { transform: translateX(2px); } 52% { transform: none; } }
+.emote-glyph:is(.lv2, .lv3) .dl-topple { animation-name: dl-topple; animation-duration: 1.2s; --dl-it: 2; transform-origin: 50% 100%; }
+@keyframes dl-topple { 0%, 100% { transform: none; } 25% { transform: rotate(-12deg); } 45% { transform: rotate(-84deg) translateY(4px); } 52% { transform: rotate(-78deg) translateY(2px); } 80% { transform: rotate(-80deg) translateY(3px); } }
+.emote-glyph:is(.lv2, .lv3) .dl-flexpuff { animation-name: dl-flexpuff; animation-duration: .55s; --dl-it: 5; }
+@keyframes dl-flexpuff { 50% { transform: scale(1.1, 1.06); } }
+.emote-glyph:is(.lv2, .lv3) .dl-spinbody { animation-name: dl-spinbody; animation-duration: 1s; --dl-it: 2; animation-timing-function: cubic-bezier(.3, .6, .4, 1); }
+@keyframes dl-spinbody { to { transform: rotate(360deg); } }
+.emote-glyph:is(.lv2, .lv3) .dl-nod { animation-name: dl-nod; animation-duration: .9s; --dl-it: 3; transform-origin: 50% 90%; }
+@keyframes dl-nod { 40% { transform: translateY(3px) scale(1.04, .92) rotate(3deg); } }
+.emote-glyph:is(.lv2, .lv3) .dl-swell { animation-name: dl-swell; animation-duration: 1.1s; --dl-it: 2; }
+@keyframes dl-swell { 0%, 100% { transform: none; } 55% { transform: scale(1.22); } 62% { transform: scale(.9); } 72% { transform: scale(1.04); } }
+.emote-glyph:is(.lv2, .lv3) .dl-boil { animation-name: dl-boil; animation-duration: .3s; --dl-it: 9; }
+@keyframes dl-boil { 25% { transform: translate(-1px, 1px) scale(1.04); } 75% { transform: translate(1px, -1px) scale(1.07); } }
+.emote-glyph:is(.lv2, .lv3) .dl-rise-up { animation-name: dl-riseup; animation-duration: 1s; --dl-it: 2; }
+@keyframes dl-riseup { 0%, 100% { transform: none; } 50% { transform: translateY(-5px) scale(1.07); } }
+.emote-glyph:is(.lv2, .lv3) .dl-float { animation-name: dl-float; animation-duration: 1.2s; --dl-it: 3; }
+@keyframes dl-float { 50% { transform: translateY(-4px) rotate(2deg); } }
+.emote-glyph:is(.lv2, .lv3) .dl-flip { animation-name: dl-flip; animation-duration: 1.1s; --dl-it: 2; }
+@keyframes dl-flip { 0%, 100% { transform: none; } 40%, 60% { transform: rotate(180deg) scale(1.08); } }
+
+/* props */
+.emote-glyph:is(.lv2, .lv3) .dl-twinkle { animation-name: dl-twinkle; }
+@keyframes dl-twinkle { 0%, 100% { transform: scale(.6) rotate(0); opacity: .55; } 50% { transform: scale(1.25) rotate(25deg); opacity: 1; } }
+.emote-glyph:is(.lv2, .lv3) .dl-pulse { animation-name: dl-pulsep; animation-duration: .6s; }
+@keyframes dl-pulsep { 50% { transform: scale(1.25); } }
+.emote-glyph:is(.lv2, .lv3) .dl-drip { animation-name: dl-drip; animation-duration: .9s; }
+@keyframes dl-drip { 0% { transform: translateY(-2px); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(8px); opacity: 0; } }
+.emote-glyph:is(.lv2, .lv3) .dl-stream { animation-name: dl-stream; animation-duration: .8s; }
+@keyframes dl-stream { 0%, 100% { opacity: .5; transform: scaleY(.86); } 50% { opacity: 1; transform: scaleY(1.06); } }
+.emote-glyph:is(.lv2, .lv3) .dl-rise { animation-name: dl-rise; animation-duration: 1s; }
+@keyframes dl-rise { 0% { transform: translateY(4px) scale(.7); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-10px) scale(1.1); opacity: 0; } }
+.emote-glyph:is(.lv2, .lv3) .dl-fall { animation-name: dl-fall; animation-duration: 1.1s; }
+@keyframes dl-fall { 0% { transform: translateY(-4px) rotate(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(18px) rotate(220deg); opacity: 0; } }
+.emote-glyph:is(.lv2, .lv3) .dl-wave { animation-name: dl-wave; animation-duration: .5s; --dl-it: 6; }
+@keyframes dl-wave { 50% { transform: rotate(18deg) translateY(-2px); } }
+.emote-glyph:is(.lv2, .lv3) .dl-wavehand { animation-name: dl-wavehand; animation-duration: .45s; --dl-it: 6; transform-origin: 50% 100%; }
+@keyframes dl-wavehand { 0%, 100% { transform: rotate(-16deg); } 50% { transform: rotate(18deg); } }
+.emote-glyph:is(.lv2, .lv3) .dl-puff { animation-name: dl-puffc; }
+.emote-glyph:is(.lv2, .lv3) g.dl-puff { animation-duration: 1s; --dl-it: 3; }
+@keyframes dl-puffc { 0% { transform: translate(0, 0) scale(.6); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(5px, 3px) scale(1.4); opacity: 0; } }
+.emote-glyph:is(.lv2, .lv3) .dl-steam { animation-name: dl-steam; animation-duration: .9s; --dl-it: 4; }
+@keyframes dl-steam { 0% { transform: translateY(2px) scale(.6); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-8px) scale(1.3); opacity: 0; } }
+.emote-glyph:is(.lv2, .lv3) .dl-chin { animation-name: dl-chin; animation-duration: 1.1s; --dl-it: 2; }
+@keyframes dl-chin { 50% { transform: translate(-1px, -2px) rotate(-8deg); } }
+.emote-glyph:is(.lv2, .lv3) .dl-hourglass { animation-name: dl-hourglass; animation-duration: 1.6s; --dl-it: 2; }
+@keyframes dl-hourglass { 0%, 70% { transform: rotate(0); } 90%, 100% { transform: rotate(180deg); } }
+.emote-glyph:is(.lv2, .lv3) .dl-sand { animation-name: dl-sand; animation-duration: 1.6s; --dl-it: 2; }
+@keyframes dl-sand { 0% { transform: scaleY(1); } 70% { transform: scaleY(.1); } 100% { transform: scaleY(.1); } }
+.emote-glyph:is(.lv2, .lv3) .dl-tap { animation-name: dl-tap; animation-duration: .5s; --dl-it: 5; }
+.emote-glyph:is(.lv2, .lv3) .dl-tap2 { animation: dl-tap .5s ease-in-out .25s var(--dl-it); }
+@keyframes dl-tap { 50% { transform: translateY(-3px); } }
+.emote-glyph:is(.lv2, .lv3) .dl-shock { animation-name: dl-shock; animation-duration: .5s; --dl-it: 3; }
+@keyframes dl-shock { 0% { transform: scale(.8); opacity: .3; } 50% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); opacity: .6; } }
+.emote-glyph:is(.lv2, .lv3) .dl-orbit { animation-name: dl-orbit; animation-duration: 1.4s; --dl-it: 2; animation-timing-function: linear; transform-box: view-box; transform-origin: 32px 18px; }
+@keyframes dl-orbit { to { transform: rotate(360deg); } }
+.emote-glyph:is(.lv2, .lv3) .dl-cloudbob { animation-name: dl-bob; }
+.emote-glyph:is(.lv2, .lv3) .dl-rain { animation-name: dl-rain; animation-duration: .5s; --dl-it: 6; }
+@keyframes dl-rain { 0% { transform: translateY(-3px); opacity: 0; } 40% { opacity: 1; } 100% { transform: translateY(9px); opacity: 0; } }
+.emote-glyph:is(.lv2, .lv3) .dl-flex { animation-name: dl-flex; animation-duration: .6s; --dl-it: 4; }
+@keyframes dl-flex { 50% { transform: scale(1.18); } }
+.emote-glyph:is(.lv2, .lv3) .dl-siren { animation-name: dl-siren; animation-duration: .35s; --dl-it: 8; }
+.emote-glyph:is(.lv2, .lv3) .dl-siren-rays { animation-name: dl-siren; animation-duration: .35s; --dl-it: 8; }
+@keyframes dl-siren { 0%, 100% { opacity: 1; filter: brightness(1.25); } 50% { opacity: .35; filter: brightness(.8); } }
+.emote-glyph:is(.lv2, .lv3) .dl-piece { animation-name: dl-piece; animation-duration: 1.1s; --dl-it: 2; }
+@keyframes dl-piece { 0%, 50% { transform: translate(0, 0) rotate(0); opacity: 0; } 55% { opacity: 1; } 100% { transform: translate(var(--px, 8px), var(--py, -8px)) rotate(200deg); opacity: 0; } }
+.emote-glyph:is(.lv2, .lv3) .dl-glow { animation-name: dl-glow; animation-duration: .6s; }
+@keyframes dl-glow { 50% { opacity: .35; } }
+.emote-glyph:is(.lv2, .lv3) .dl-ring { animation-name: dl-ring; animation-duration: .8s; --dl-it: 5; }
+@keyframes dl-ring { 0% { transform: scale(.8); opacity: .9; } 100% { transform: scale(1.16); opacity: 0; } }
+.emote-glyph:is(.lv2, .lv3) .dl-medal { animation-name: dl-medal; animation-duration: 1s; --dl-it: 2; transform-origin: 50% 0; }
+@keyframes dl-medal { 0% { transform: translateY(-14px); opacity: 0; } 40% { transform: translateY(2px); opacity: 1; } 55% { transform: rotate(-9deg); } 75% { transform: rotate(7deg); } 100% { transform: none; } }
+.emote-glyph:is(.lv2, .lv3) .dl-clap { animation-name: dl-clap; animation-duration: .3s; --dl-it: 10; }
+@keyframes dl-clap { 50% { transform: scaleX(.6); } }
+.emote-glyph:is(.lv2, .lv3) .dl-fist { animation-name: dl-fist; animation-duration: .5s; --dl-it: 5; transform-origin: 50% 100%; }
+@keyframes dl-fist { 50% { transform: translateY(-4px) rotate(-6deg); } }
+.emote-glyph:is(.lv2, .lv3) .dl-flame { animation-name: dl-flame; animation-duration: .4s; --dl-it: 8; transform-origin: 50% 100%; }
+@keyframes dl-flame { 25% { transform: scale(.92, 1.14) skewX(-5deg); } 60% { transform: scale(1.06, .94) skewX(4deg); } }
+.emote-glyph:is(.lv2, .lv3) .dl-ghosttail { animation-name: dl-ghosttail; animation-duration: .9s; }
+@keyframes dl-ghosttail { 50% { transform: scaleX(.94) translateY(1.5px); } }
+.emote-glyph:is(.lv2, .lv3) .dl-hug { animation-name: dl-hug; animation-duration: .9s; --dl-it: 3; }
+@keyframes dl-hug { 50% { transform: scale(1.08); } }
+.emote-glyph:is(.lv2, .lv3) .dl-halo { animation-name: dl-halo; animation-duration: .9s; }
+@keyframes dl-halo { 50% { transform: scale(1.12) translateY(-1px); filter: drop-shadow(0 0 3px #ffd43b); } }
+.emote-glyph:is(.lv2, .lv3) .dl-wings { animation-name: dl-wings; animation-duration: .6s; --dl-it: 5; }
+@keyframes dl-wings { 50% { transform: scaleX(.8); } }
+.emote-glyph:is(.lv2, .lv3) .dl-bolt { animation-name: dl-bolt; animation-duration: .5s; --dl-it: 4; }
+@keyframes dl-bolt { 0%, 100% { opacity: .95; } 45% { opacity: .25; filter: brightness(1.8); } }
+.emote-glyph:is(.lv2, .lv3) .dl-crown { animation-name: dl-crown; animation-duration: 1s; --dl-it: 2; }
+@keyframes dl-crown { 0% { transform: translateY(-16px); opacity: 0; } 40% { transform: translateY(0); opacity: 1; } 55% { transform: translateY(-3px) rotate(-5deg); } 70%, 100% { transform: none; } }
+.emote-glyph:is(.lv2, .lv3) .dl-trophy { animation-name: dl-trophy; animation-duration: .8s; --dl-it: 3; }
+@keyframes dl-trophy { 50% { transform: translateY(-4px) rotate(-8deg); } }
+.emote-glyph:is(.lv2, .lv3) .dl-burst { animation-name: dl-burst; animation-duration: .8s; --dl-it: 3; }
+@keyframes dl-burst { 0% { transform: scale(.4); opacity: 0; } 40% { opacity: 1; } 100% { transform: scale(1.4); opacity: 0; } }
+.emote-glyph:is(.lv2, .lv3) .dl-rowdie { animation-name: dl-rowdie; animation-duration: .7s; --dl-it: 2; animation-fill-mode: backwards; }
+@keyframes dl-rowdie { 0% { transform: translateY(-16px) rotate(-120deg); opacity: 0; } 55% { transform: translateY(1px) rotate(8deg); opacity: 1; } 100% { transform: none; } }
+.emote-glyph:is(.lv2, .lv3) .dl-goldspin { animation-name: dl-goldspin; animation-duration: 1.4s; --dl-it: 2; }
+@keyframes dl-goldspin { 0% { transform: none; } 50% { transform: scaleX(-1) rotate(12deg); filter: brightness(1.35); } 100% { transform: none; } }
+.emote-glyph:is(.lv2, .lv3) .dl-boat { animation-name: dl-boat; animation-duration: 1.2s; --dl-it: 3; }
+@keyframes dl-boat { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-2px) rotate(3deg); } }
+.emote-glyph:is(.lv2, .lv3) .dl-wave1 { animation-name: dl-wave1; animation-duration: 1.2s; --dl-it: 3; animation-timing-function: linear; }
+.emote-glyph:is(.lv2, .lv3) .dl-wave2 { animation-name: dl-wave2; animation-duration: 1.2s; --dl-it: 3; animation-timing-function: linear; }
+@keyframes dl-wave1 { to { transform: translateX(-12px); } }
+@keyframes dl-wave2 { from { transform: translateX(-12px); } to { transform: translateX(0); } }
+.emote-glyph:is(.lv2, .lv3) .dl-bird { animation-name: dl-bird; animation-duration: 1.4s; --dl-it: 2; }
+@keyframes dl-bird { 50% { transform: translate(5px, -3px); } }
+.emote-glyph:is(.lv2, .lv3) .dl-sun { animation-name: dl-glow; animation-duration: 1.2s; }
+.emote-glyph:is(.lv2, .lv3) .dl-galaxy { animation-name: dl-orbit2; animation-duration: 2.4s; --dl-it: 2; animation-timing-function: linear; transform-box: view-box; transform-origin: 32px 32px; }
+.emote-glyph:is(.lv2, .lv3) .dl-orbitdice { animation-name: dl-orbit2; animation-duration: 2.8s; --dl-it: 2; animation-timing-function: linear; transform-box: view-box; transform-origin: 32px 32px; }
+@keyframes dl-orbit2 { to { transform: rotate(360deg); } }
+.emote-glyph:is(.lv2, .lv3) .dl-tongue { animation-name: dl-tongue; animation-duration: .4s; --dl-it: 6; }
+@keyframes dl-tongue { 50% { transform: translateY(2px); } }
+.emote-glyph:is(.lv2, .lv3) .dl-pray { animation-name: dl-pray; animation-duration: .35s; --dl-it: 8; }
+@keyframes dl-pray { 50% { transform: translateX(-1.4px) rotate(-5deg); } }
+.emote-glyph:is(.lv2, .lv3) .dl-armsup { animation-name: dl-bob; }
+.emote-glyph:is(.lv2, .lv3) .dl-vhand { animation-name: dl-vhand; animation-duration: .6s; --dl-it: 4; }
+@keyframes dl-vhand { 50% { transform: rotate(-12deg) translateY(-2px); } }
+.emote-glyph:is(.lv2, .lv3) .dl-spin { animation-name: dl-orbit2; animation-duration: .8s; --dl-it: 5; animation-timing-function: linear; }
+.emote-glyph:is(.lv2, .lv3) .dl-flicker { animation-name: dl-flame; animation-duration: .3s; --dl-it: 10; }
+
+/* still thumbnails: paused unless the card is hovered or focused, exactly like .emote-glyph.still */
+.emote-glyph.still:not(:is(.item-card-button:is(:hover, :focus-visible), button:is(:hover, :focus-visible) > .item-thumb, .item-thumb:hover) .emote-glyph) .dl *,
+[data-preview-motion="static"] .emote-glyph.still .dl *,
+.item-thumb.offscreen .emote-glyph.still .dl * { animation: none !important; }
+@media (hover: none) { .emote-glyph.still .dl * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .dl * { animation: none !important; } }
+[data-fx-reduced] .dl *, [data-fx-tier="2"] .dl * { animation: none !important; }

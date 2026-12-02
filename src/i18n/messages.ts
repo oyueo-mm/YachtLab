@@ -1,5 +1,6 @@
 import { DEFAULT_LOCALE, getLocale, type Locale } from "./locale";
 import { dailyKo } from "./daily";
+import { socialKo } from "./social-ko";
 import { quickKo } from "./quick";
 
 /**
@@ -18,6 +19,7 @@ export const ko = {
   "err.RETENTION_OFF": "출석 보상은 아직 준비 중이에요.",
   "err.EMPTY": "연결할 게스트 재화가 없어요.",
   "common.balance.coins": "코인 {n}",
+  ...socialKo,
   "profile.login.unreachable": "로그인 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요. 게임은 그대로 할 수 있어요.",
   "profile.login.retry": "다시 시도",
 } as const;
