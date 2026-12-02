@@ -1,3 +1,4 @@
+import { EmoteFace } from "./EmoteGlyph";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { EyeOff, MoreHorizontal, X } from "lucide-react";
@@ -257,7 +258,7 @@ function QuickCell({ item, n, disabled, onSend }: { item: SocialItem; n?: number
       disabled={disabled}
       onClick={() => onSend(item.id)}
     >
-      {item.kind === "emote" ? <span className="quick-glyph">{item.text}</span> : <span className="quick-text">{item.text}</span>}
+      {item.kind === "emote" ? <span className="quick-glyph"><EmoteFace id={item.id} text={item.text} /></span> : <span className="quick-text">{item.text}</span>}
     </button>
   );
 }
@@ -359,7 +360,7 @@ export function SocialDock({ chat, look = GUEST_LOOK, online, transport, names =
           </div>
           {historyOpen && <ol className="chat-history" aria-label={t("quick.history")}>
             {chat.history.filter((entry) => !chat.hideOthers || entry.from === me).map((entry) => <li key={entry.key}>
-              <strong>{entry.from === me ? "나" : names[entry.from]}</strong> {resolve(entry.id)?.text}
+              <strong>{entry.from === me ? "나" : names[entry.from]}</strong> {(() => { const r = resolve(entry.id); return r?.kind === "emote" ? <EmoteFace id={r.id} text={r.text} /> : r?.text; })()}
             </li>)}
           </ol>}
         </div>

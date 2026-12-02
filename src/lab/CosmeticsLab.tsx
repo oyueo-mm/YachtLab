@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ITEMS, lookAt, publicLook, DEFAULT_LOADOUT, type ItemCategory, type ItemDef } from "../economy/live/catalog";
 import { SOCIAL_ITEMS } from "../social/catalog";
 import { FIXTURE_CHATS, fixtureLine, type FixtureLine } from "../chat/a2-fixture";
+import { EmoteFace } from "../play/EmoteGlyph";
 import { ChatMessage } from "../play/ChatMessage";
 import { PlayerTag } from "../play/Looks";
 import { FxBurst, type FxKind } from "../play/FxBurst";
@@ -134,7 +135,7 @@ export default function CosmeticsLab() {
           <div className="table-feed"><ChatMessage key={emoteKey} item={emote} from="친구" bubbleCss={bubbleCss} level={emoteLv} /></div>
         </div>
         <div className="line-buttons">
-          {emotes.map((e) => <button key={e.id} type="button" aria-label={e.label} aria-pressed={e.id === emoteId} onClick={() => { unlockAudio(); setEmoteId(e.id); setEmoteKey((n) => n + 1); if (emoteLv >= 3) playEmoteSfx(e.id, emoteLv); }}>{e.text}</button>)}
+          {emotes.map((e) => <button key={e.id} type="button" aria-label={e.label} aria-pressed={e.id === emoteId} onClick={() => { unlockAudio(); setEmoteId(e.id); setEmoteKey((n) => n + 1); if (emoteLv >= 3) playEmoteSfx(e.id, emoteLv); }}><EmoteFace id={e.id} text={e.text} /></button>)}
         </div>
       </section>
 

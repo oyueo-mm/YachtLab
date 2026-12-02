@@ -36,7 +36,7 @@ describe("서버 가격표 = 서버가 청구하는 가격", () => {
     expect(sheet.slots.chat).toEqual(SLOTS.chat);
     expect(sheet.draw.cost).toBe(DRAW_COST);
     for (const pool of ["standard", ...Object.keys(SEASONS)] as DrawPool[]) expect(sheet.draw.odds?.[pool]).toBe(drawOdds(pool).version);
-    expect(JSON.stringify(sheet).length).toBeLessThan(12_000);
+    expect(JSON.stringify(sheet).length).toBeLessThan(16_000) // 92 shop chat/emote items joined in rev 5 (≈1.3 KB);
   });
 
   it("서버 가격표를 받으면 화면 가격(shop*)이 번들 계산과 같다", () => {
