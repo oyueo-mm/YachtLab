@@ -32,6 +32,7 @@ describe("static search pages (D-062)", () => {
   it("the home page keeps the Search Console tag, canonical and structured data", () => {
     const html = readFileSync(new URL("../index.html", import.meta.url), "utf8").replaceAll("%SITE_URL%", SITE);
     expect(html).toContain('<meta name="google-site-verification" content="wJt-lkmKFMcAXpu9gEUMBhyBrWsPSftS2ig_4ozPeSE" />');
+    expect(html).toContain('<meta name="google-site-verification" content="VWfBHxYBfZX7SXbbRJgkQUde530KF0-T7AaHnE31nGw" />');
     expect(html).toContain(`<link rel="canonical" href="${SITE}">`);
     expect(html).toContain("<title>요트다이스랩 | 무료 온라인 요트다이스(야추) AI·친구 대전 · YachtDiceLab</title>");
     expect(html).toContain('"@type":"VideoGame"');
