@@ -1,0 +1,5 @@
+/* The Die emotes in the original C style (src/emote-art/die-c). The picture is an SVG redrawn at 12 fps by DieCArt; it needs no CSS keyframes. */
+.dc { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.22em; overflow: visible; line-height: 0; }
+.dc > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+/* the glyph wrapper of the other emotes pops in, glows at Lv.3 and runs CSS keyframes; this character acts inside its own frames and keeps one flat art style at every level */
+.emote-glyph.dc-glyph { animation: none !important; filter: none !important; }

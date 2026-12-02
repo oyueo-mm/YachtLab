@@ -7,7 +7,7 @@ import type { SymbolKind } from "./symbol-art";
  * rare = a character design with a simple prop, epic = a stronger prop and its own motion, legendary =
  * original designs with effects, mythic = a whole scene.
  */
-export type EmoteArtDef = { spec?: DieSpec; scene?: SceneId; /** EMOTE-SYMBOL-1: one of the red mark emotes (symbol-art.tsx) instead of a die character. */ symbol?: SymbolKind };
+export type EmoteArtDef = { spec?: DieSpec; scene?: SceneId; /** EMOTE-SYMBOL-1: one of the red mark emotes (symbol-art.tsx) instead of a die character. */ symbol?: SymbolKind; /** DIE-DESIGN-2: the emote is drawn by the original-C character engine (src/emote-art/die-c) instead of a die spec. */ dieC?: string };
 
 export const EMOTE_ART: Record<string, EmoteArtDef> = {
   // free
@@ -64,4 +64,10 @@ export const SYMBOL_ART: Record<string, SymbolKind> = {
   "emote.double_exclaim": "double_exclaim",
   "emote.interrobang": "interrobang",
 };
-export const emoteArt = (id: string): EmoteArtDef | null => EMOTE_ART[id] ?? (SYMBOL_ART[id] ? { symbol: SYMBOL_ART[id] } : null);
+/** DIE-DESIGN-2: these 14 are drawn and acted in the original C style; the entries above stay as the fallback (ids, tiers, levels unchanged). */
+import { isDieC } from "./die-c/play";
+export const emoteArt = (id: string): EmoteArtDef | null => {
+  const slug = id.startsWith("emote.") ? id.slice(6) : "";
+  if (slug && isDieC(slug)) return { dieC: slug };
+  return EMOTE_ART[id] ?? (SYMBOL_ART[id] ? { symbol: SYMBOL_ART[id] } : null);
+};

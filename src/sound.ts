@@ -2,6 +2,7 @@ import type { LandSound } from "./dice3d/dice-fx";
 import { socialItem } from "./social/catalog";
 import { dieSounds, emoteSound, type DiceMaterial, type EmoteSound } from "./sound-packs";
 import { bgmAudible, getSettings, sfxAudible, subscribeSettings } from "./settings";
+import { makeDieCVoices } from "./emote-art/die-c/voices";
 
 /**
  * Sound effects synthesized at runtime with the Web Audio API.
@@ -896,6 +897,12 @@ function landVoice(audio: BaseAudioContext, out: AudioNode, t: number, kind: Lan
 }
 
 export function playEmoteSfx(id: string, level = 1) {
+  // The Die emotes in the original C style (DIE-DESIGN-2): one sequence per level, timed to the acting.
+  const dieC = `${id.slice("emote.".length)}.${Math.max(1, Math.min(3, Math.round(level)))}`;
+  if (DIE_C_VOICES[dieC]) {
+    playSfx("emoteLv3", { voice: dieC });
+    return;
+  }
   if (level >= 3 && EMOTE_VOICES[id.slice("emote.".length)]) {
     playSfx("emoteLv3", { voice: id.slice("emote.".length) });
     return;
@@ -1027,6 +1034,9 @@ export const EMOTE_VOICES: Record<string, Voice> = {
   dice_galaxy: (a, o, t) => { tone(a, o, t, 110, 1.4, 0.05, "sine", 220); for (let i = 0; i < 10; i++) bell(a, o, t + i * 0.07, 1568 * Math.pow(2, (i % 6) / 12 * 3), 0.5, 0.022); dieOnDie(a, o, t + 0.5, 0.4); },
   champion_crown: (a, o, t) => { notes(a, o, t, [392, 523, 659, 784], 0.1, 0.24, 0.06, "square"); [523, 659, 784, 1047].forEach((f) => tone(a, o, t + 0.45, f, 0.8, 0.03, "triangle")); for (let i = 0; i < 6; i++) burst(a, o, t + 0.5 + i * 0.1, 0.1, 0.08, "highpass", 3000 + i * 500); },
 };
+
+/** DIE-DESIGN-2: the 14 Die emotes' per-level sound sequences (src/emote-art/die-c/voices.ts), keyed "<slug>.<level>". */
+export const DIE_C_VOICES = makeDieCVoices({ tone, burst, bell, notes, syllable, dieOnDie });
 
 /**
  * Render one effect offline through the same buses and limiter as the live mix (measurement and tests:
@@ -1179,6 +1189,7 @@ function dispatch(audio: BaseAudioContext, rawOut: AudioNode, name: Sfx, options
   if (name === "emoteLv3") {
     if (!admit("emote", t, 0.6, k)) return;
     const v = options.voice ?? "";
+    if (DIE_C_VOICES[v]) return DIE_C_VOICES[v](audio, out, t);
     return EMOTE_VOICES[v]?.(audio, trimmed(audio, out, LV3_TRIM_DB[v]), t);
   }
   if (name === "chat") {

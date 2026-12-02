@@ -4,6 +4,7 @@ import { fxBudget } from "../settings";
 import { socialItem } from "../social/catalog";
 import { DieArt } from "../emote-art/die-art";
 import { SymbolArt } from "../emote-art/symbol-art";
+import { DieCArt } from "../emote-art/die-c/DieCArt";
 import { emoteArt } from "../emote-art/specs";
 import "../emote-fx.css";
 import "../emote-art/die-art.css";
@@ -30,7 +31,7 @@ export function EmoteGlyph({ id, text, level, effects = true, still = false }: {
   useEffect(() => {
     const host = ref.current;
     const budget = fxBudget();
-    if (!host || still || lv < 3 || !fx?.burst || budget <= 0) return;
+    if (!host || still || lv < 3 || !fx?.burst || budget <= 0 || art?.dieC) return; // the original-C Die draws its own flat effects
     let cancelled = false;
     let stop = () => {};
     // The particle renderer is a small separate chunk, loaded on the first Lv.3 emote.
@@ -66,10 +67,10 @@ export function EmoteGlyph({ id, text, level, effects = true, still = false }: {
       cancelled = true;
       stop();
     };
-  }, [id, lv, fx, still]);
+  }, [id, lv, fx, still, art]);
   return (
-    <span ref={ref} className={"emote-glyph lv" + lv + (still ? " still" : "") + (art?.symbol ? " sym" : "")} data-anim={lv >= 2 && !art?.symbol ? fx?.anim : undefined}>
-      {art ? <ArtFace art={art} /> : text}
+    <span ref={ref} className={"emote-glyph lv" + lv + (still ? " still" : "") + (art?.dieC ? " dc-glyph" : "") + (art?.symbol ? " sym" : "")} data-anim={lv >= 2 && !art?.dieC && !art?.symbol ? fx?.anim : undefined}>
+      {art?.dieC ? <DieCArt slug={art.dieC} level={lv} play={!still} compact={still ? true : undefined} hoverPlay={still} /> : art ? <ArtFace art={art} /> : text}
     </span>
   );
 }
@@ -80,5 +81,6 @@ export function EmoteGlyph({ id, text, level, effects = true, still = false }: {
  */
 export function EmoteFace({ id, text }: { id: string; text: string }) {
   const art = emoteArt(id);
+  if (art?.dieC) return <DieCArt slug={art.dieC} level={1} compact />;
   return art ? <ArtFace art={art} /> : <>{text}</>;
 }
