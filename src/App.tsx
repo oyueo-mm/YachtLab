@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { installBoardGrain } from "./board-grain";
+import { installVolcanoBake } from "./play/volcano-bake";
 import { BrandMark } from "./ui/BrandLoading";
 import { type Match } from "./match";
 import { type AnalysisSource } from "./ReplayViewer";
@@ -381,6 +382,7 @@ export default function App() {
   useEffect(() => {
     installAudioUnlock();
     installBoardGrain();
+    installVolcanoBake();
     installBgm();
     installShortcuts();
     if (diceRenderer().startsWith("3d")) preloadDiceTableWhenIdle();

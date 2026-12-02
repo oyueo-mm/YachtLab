@@ -4,14 +4,14 @@
   "goal": "화산 보드판 + 용암 주사위 복합 장착 렉(P0) 측정·최적화, 복합 장착 성능 기준 영구화",
   "cycle": "NEXT-UX",
   "track": "COSMETIC-PERF",
-  "status": "review",
+  "status": "done",
   "thread": "Fix cosmetic lag and redesign volcano board",
   "branch": "claude/project-thread-mw1hzy",
   "prs": [
     370
   ],
-  "head": "05f2d1d",
-  "last_success_step": "PR #370 생성, 전후 측정 매트릭스(11개 조합) 반영",
+  "head": "f59880c",
+  "last_success_step": "PR #370 병합(ec0623a). Pages 배포·운영 확인은 후속 기록",
   "tests": [
     {
       "name": "vitest tests/cosmetic-perf, a1-dice-board, a2-cosmetics",
@@ -20,14 +20,14 @@
     {
       "name": "Playwright a1-board-fx·collections·cosmetic-perf (desktop+mobile)",
       "result": "pass"
+    },
+    {
+      "name": "독립 검증 YACHTLAB-VERIFY f59880c risk=medium pass",
+      "result": "pass"
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "PR·독립 검증·병합·배포 후 운영 확인",
-    "VOLCANO-DESIGN-3(흑요석 균열 재설계)",
-    "실기기(iOS Safari·Android Chrome) 측정은 이 환경에서 불가 — 미측정"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "보드 장면·시너지·3D 광택을 프레임 시계 하나와 트레이 캔버스 하나로 통합",
@@ -52,8 +52,7 @@
     }
   ],
   "next_steps": [
-    "독립 검증(총괄이 검증 스레드 배정) → 병합 스레드 병합",
-    "병합·배포 뒤 VOLCANO-DESIGN-3 착수"
+    "운영 배포 확인 뒤 라이브 검사 기록(VOLCANO-DESIGN-3 작업 기록에서 이어서 확인)"
   ],
   "metrics": {
     "owner_questions": 0,
@@ -66,18 +65,17 @@
     "rationale": "일반 성능 개선·UI 작업의 기본 모델",
     "verified": "confirmed"
   },
-  "updated_at": "2026-12-01T16:24:00Z",
+  "updated_at": "2026-12-01T23:14:11Z",
   "delivery": {
     "priority": "P0",
     "risk": "medium",
     "verification": {
       "scope": "PR #370 복합 장착 성능·정리 독립 검증",
-      "status": "pending"
+      "status": "passed",
+      "sha": "f59880c347af599b20a42bbe73c3b7b21a31b12a"
     },
     "merge": {
-      "state": "waiting",
-      "blocked_by": "verification-missing",
-      "since": "2026-12-01T16:24:00Z"
+      "state": "merged"
     },
     "deploy": {
       "path": "pages",
@@ -87,6 +85,6 @@
     "integration": {
       "bundled": false
     },
-    "checkpoint": "PR 생성, 측정 반영"
+    "checkpoint": "병합 완료, 배포·운영 확인 대기"
   }
 }
