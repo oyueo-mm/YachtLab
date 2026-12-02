@@ -41,8 +41,10 @@
 
 /* wide board (PC, tablet, landscape): one row, six slots + 더보기 */
 @container quick (min-width: 480px) {
-  .quick-bar { grid-template-columns: repeat(6, minmax(0, 1fr)) 64px; grid-auto-rows: 42px; }
+  .quick-bar { grid-template-columns: repeat(6, minmax(0, 1fr)) 78px; grid-auto-rows: 42px; }
   .quick-bar .quick-more { flex-direction: row; gap: 4px; font-size: 12px; }
+  /* the row layout fills the cell: the label keeps clear of the count badge in the corner */
+  .quick-bar .quick-more { padding-right: 14px; }
   .quick-popup-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 
@@ -51,6 +53,9 @@
 .quick-row > .quick-dock { pointer-events: auto; }
 /* While the popup is open it sits above the match-start intro card (z 12) */
 .quick-row:has(.quick-popup) { z-index: 14; }
+/* QUICK-BAR-UX-2 (D-788): in every layout where the bar is a row of its own it comes right after the board, before the room tools
+   (room code, connection, spectate, resign). The tools were ordered 2/3/5 by the layouts, the bar 5, so the bar ended up last. */
+:root:root:root .app-shell.shell-game .game-grid > .game-left > .quick-row { order: 1; }
 
 /* Narrow phones (< 375px) and landscape phones (data-compact, COMPACT_QUERY in quick.ts): one row of 4 slots + 더보기, so
    cells stay at least 44px wide. The other two slots move to the popup (never lost). */
