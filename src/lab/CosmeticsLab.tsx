@@ -10,6 +10,7 @@ import { groupByTier, SocialDock, TableFeed, TIER_NAME, useTableChat } from "../
 import { GUEST_LOOK } from "../economy/live/catalog";
 import { chatMoodOf } from "../chat/chat-mood";
 import { playEmoteSfx, unlockAudio } from "../sound";
+import { emoteArt } from "../emote-art/specs";
 import { BonusMoments } from "../bonus-moment";
 import { BonusProgress } from "../Scoreboard";
 import type { Card } from "../engine";
@@ -135,7 +136,7 @@ export default function CosmeticsLab() {
           <div className="table-feed"><ChatMessage key={emoteKey} item={emote} from="친구" bubbleCss={bubbleCss} level={emoteLv} /></div>
         </div>
         <div className="line-buttons">
-          {emotes.map((e) => <button key={e.id} type="button" aria-label={e.label} aria-pressed={e.id === emoteId} onClick={() => { unlockAudio(); setEmoteId(e.id); setEmoteKey((n) => n + 1); if (emoteLv >= 3) playEmoteSfx(e.id, emoteLv); }}><EmoteFace id={e.id} text={e.text} /></button>)}
+          {emotes.map((e) => <button key={e.id} type="button" aria-label={e.label} aria-pressed={e.id === emoteId} onClick={() => { unlockAudio(); setEmoteId(e.id); setEmoteKey((n) => n + 1); if (emoteLv >= 3 || emoteArt(e.id)?.dieC) playEmoteSfx(e.id, emoteLv); }}><EmoteFace id={e.id} text={e.text} /></button>)}
         </div>
       </section>
 

@@ -1,0 +1,43 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DIE-DESIGN-2",
+  "goal": "OWNER가 확정한 원본 C 디자인으로 다이 이모티콘 14종(Lv.1~3)을 제작해 상점 미리보기와 실제 경기에서 같은 애니메이션으로 배포한다",
+  "cycle": "NEXT-SOCIAL",
+  "track": "DIE-DESIGN",
+  "status": "in_progress",
+  "thread": "Build Die emotes in original C style",
+  "branch": "claude/project-thread-nhrd3q",
+  "prs": [],
+  "head": null,
+  "last_success_step": "엔진·14×3 타임라인·효과·효과음 구현, 앱 연결, 단위 시험 7건 통과, 타입 검사 통과",
+  "tests": [
+    { "name": "vitest tests/die-c-emotes.test.ts", "result": "pass" },
+    { "name": "tsc -b", "result": "pass" }
+  ],
+  "decisions": [
+    { "what": "원본 C안 단일 채택, 시안 혼합 없음", "why": "OWNER 12-02 확정", "ref": "D-880" },
+    { "what": "혼합 12fps, 입자 캔버스 미사용, 감정×단계별 효과음", "why": "OWNER 지시·시제품 비교", "ref": "D-881" },
+    { "what": "상품 ID·소유·강화 단계·가격 불변, 기존 EMOTE_ART는 대체 경로로 보존", "why": "OWNER 지시", "ref": "D-882" }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "상호작용 미리보기 페이지를 최종 제품 엔진으로 갱신",
+    "28/48/64/96px·다중 동시 전송·모바일 성능 검증",
+    "PR 병합 전 #404·#405와 충돌 확인",
+    "독립 검증, 병합, 배포, 실서비스 확인"
+  ],
+  "approvals": [
+    { "item": "보호 파일·지급·Worker 변경 없음", "state": "not_needed", "ref": "D-149" }
+  ],
+  "next_steps": ["전체 시험 결과 확인 후 PR 생성"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-12-02T02:27:00Z",
+  "wait": null,
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "rationale": "일반 UI·애니메이션 구현",
+    "verified": "unverifiable"
+  }
+}
