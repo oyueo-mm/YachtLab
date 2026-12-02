@@ -42,6 +42,7 @@ import { leaveNote, leaveTicket, noTicketOutcome, offlineRewardsOn, outcomeText,
 import { useTicketLifecycle } from "./offline/use-ticket";
 import { trackFinish } from "./analytics/play-stats";
 import { usePlayStats } from "./analytics/use-play-stats";
+import { BoardSplitter } from "./ui/BoardSplitter";
 
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const asPlayers = (names: string[]) => names.map((name) => ({ type: "human" as const, name }));
@@ -310,6 +311,7 @@ export default function LocalGame({
           )}
           <MultiScoreboard state={state} labels={names} compact focused={count >= 9 && !allScores} select={canAct ? recordScore : undefined} />
         </div>
+        <BoardSplitter />
       </div>
       {viewReplay && <MultiReplayViewer replay={viewReplay} onClose={() => setViewReplay(null)} />}
       <ConfirmDialog

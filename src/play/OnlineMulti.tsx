@@ -27,6 +27,7 @@ import type { GoalProfile } from "./match-goals";
 import MobileScoreSheet, { MobileScoreButton } from "../MobileScoreSheet";
 import MobileQuickScore from "../MobileQuickScore";
 import { Segmented } from "../ui/kit";
+import { BoardSplitter } from "../ui/BoardSplitter";
 
 type ViewPlayer = PlayerView["players"][number];
 const secs = (ms: number | null) => (ms === null ? "없음" : `${ms / 1000}초`);
@@ -451,6 +452,7 @@ export function MultiTable(p: {
         )}
         {sheet()}
       </div>
+      <BoardSplitter />
     </div>
   );
 }

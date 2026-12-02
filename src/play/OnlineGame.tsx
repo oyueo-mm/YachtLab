@@ -59,6 +59,7 @@ import { FriendInvite } from "../shell/Friends";
 import { saveLocalRecord } from "../identity/local";
 import { RULES_ID } from "../identity/records";
 import { publicProfile, type PublicProfile } from "../identity/account-client";
+import { BoardSplitter } from "../ui/BoardSplitter";
 
 /** Every screen shows the dice in the same row order (no local drag reordering online). */
 const ROW = [0, 1, 2, 3, 4];
@@ -1003,6 +1004,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
         </div>
         <Scoreboard state={game} labels={scoreLabels} tones={me ? [toneOf(0, meIndex === 0, meIndex), toneOf(1, meIndex === 1, meIndex)] : ["me", "opp"]} order={me ? [meIndex, (1 - meIndex) as 0 | 1] : undefined} round={game.round} selectPlayer={meIndex} select={can ? record : undefined}
           selected={keys.picked} onConfirm={keys.picked ? () => record(keys.picked!) : undefined} onClear={() => keys.setPicked(null)} />
+        <BoardSplitter />
       </div>
       {profileSeat && (
         <PlayerCard server={server} seat={profileSeat} room={code} onClose={closeProfile}

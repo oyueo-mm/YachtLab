@@ -41,6 +41,7 @@ import { SoloStatsPanel } from "./SoloStats";
 import "./solo.css";
 import { leaveNote, leaveTicket, noTicketOutcome, offlineRewardsOn, outcomeText, peekTicket, submitOfflineGame, takeTicket, type HeldTicket, type OfflineOutcome } from "../offline/rewards";
 import { useTicketLifecycle } from "../offline/use-ticket";
+import { BoardSplitter } from "../ui/BoardSplitter";
 
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 function subscribeRecords(fn: () => void) {
@@ -275,6 +276,7 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
           <MultiScoreboard state={state} labels={[name]} select={canAct ? recordScore : undefined} />
           <SoloStatsPanel stats={stats} compact />
         </div>
+        <BoardSplitter />
       </div>
       {viewReplay && <MultiReplayViewer replay={viewReplay} onClose={() => setViewReplay(null)} />}
       <ConfirmDialog

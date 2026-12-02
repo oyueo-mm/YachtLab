@@ -52,6 +52,7 @@ import { equippedBoard, useOwnLook } from "./own-look";
 import { GUEST_LOOK } from "../economy/live/catalog";
 import { BoardFx, SynergyFx } from "./BoardFx";
 import { diceLookOf, diceMaterialOf, useBoardTheme } from "./Looks";
+import { BoardSplitter } from "../ui/BoardSplitter";
 
 /**
  * Human vs AI. All choices (difficulty, names, who starts, AI pace) come from the setup screen;
@@ -435,6 +436,7 @@ export default function HumanGame({
         </div>
         <Scoreboard state={state} labels={labels} tones={humanSeat === 0 ? ["me", "opp"] : ["opp", "me"]} order={[humanSeat, aiSeat]} round={state.round} selectPlayer={humanSeat} select={can ? recordScore : undefined} previewCategory={aiPreviewCategory}
           selected={keys.picked} onConfirm={keys.picked ? () => recordScore(keys.picked!) : undefined} onClear={() => keys.setPicked(null)} />
+        <BoardSplitter />
       </div>
       {viewReplay && (
         <ReplayViewer
