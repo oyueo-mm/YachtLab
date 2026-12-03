@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { kstDay, sanitizeBatch, scoreBucket, statKey, utmPart, validKey, STAT_LIMITS, UTM_MEDIUMS } from "../src/analytics/play-stats-contract";
+import { idPart, CAMPAIGN_ID, CREATIVE_ID, kstDay, sanitizeBatch, scoreBucket, statKey, utmPart, validKey, STAT_LIMITS, UTM_MEDIUMS } from "../src/analytics/play-stats-contract";
 import { INTAKE_LIMITS, PlayStatsCore, oldestKept, type StatsSql } from "../worker/src/play-stats";
 import { sqlite } from "./helpers/admin-fakes";
 
@@ -232,6 +232,19 @@ describe("device queue", () => {
     expect(d2["cosmetic.preview|dice.classic|guest"]).toBe(1);
     expect(d2["cosmetic.equip|board.volcano|on"]).toBe(1);
     expect(d2["cosmetic.equip|emote.x|on"]).toBeUndefined();
+  });
+  it("keeps only opaque registry codes for campaign and creative (GROWTH-ANALYTICS-2)", () => {
+    expect(idPart("C001", CAMPAIGN_ID)).toBe("c001");
+    expect(idPart("k012", CREATIVE_ID)).toBe("k012");
+    expect(idPart("01012345678", CAMPAIGN_ID)).toBe("other");
+    expect(idPart("hong.gildong@mail.com", CREATIVE_ID)).toBe("other");
+    expect(idPart("organic", CAMPAIGN_ID)).toBe("other");
+    expect(idPart("(none)", CAMPAIGN_ID)).toBe("none");
+    expect(idPart(undefined, CREATIVE_ID)).toBe("none");
+    expect(validKey("utm.cmp|everytime|c001|k002")).toBe(true);
+    expect(validKey("utm.cmp|everytime|summer-sale|k002")).toBe(false);
+    expect(validKey("acq.first_game|none|none")).toBe(true);
+    expect(validKey("acq.first_game|google|c01")).toBe(false);
   });
   it("stops and clears when the server answers 404 (flag off)", async () => {
     const m = await load();
