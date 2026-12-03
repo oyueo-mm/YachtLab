@@ -20,7 +20,6 @@ import { BoardFx } from "./BoardFx";
 import { PlayerTag, useStageLook, stagePlayer, diceLookOf, diceMaterialOf } from "./Looks";
 import { Celebrate } from "../ui/Celebrate";
 import type { Celebration } from "../game-feel";
-import { QuickPicks } from "../QuickPicks";
 import { BrandMark } from "../ui/BrandLoading";
 import { TableSeats, type SeatState } from "./TableSeats";
 import { GoalChip } from "./MatchGoals";
@@ -28,6 +27,7 @@ import type { GoalProfile } from "./match-goals";
 import MobileScoreSheet, { MobileScoreButton } from "../MobileScoreSheet";
 import MobileQuickScore from "../MobileQuickScore";
 import { Segmented } from "../ui/kit";
+import { BoardSplitter } from "../ui/BoardSplitter";
 
 type ViewPlayer = PlayerView["players"][number];
 const secs = (ms: number | null) => (ms === null ? "없음" : `${ms / 1000}초`);
@@ -405,7 +405,6 @@ export function MultiTable(p: {
               {myTurn && <span>{3 - p.rolls}회 남음</span>}
             </button>
             <p className="online-turn-line">{waiting ? `아직 기록하지 않은 ${Object.keys(view.progress ?? {}).length}명을 기다리고 있어요.` : ""}</p>
-            <QuickPicks values={p.dice.map((d) => d.value)} card={players[meIndex]?.card ?? {}} rolls={p.rolls} canScore={p.can} onScore={p.onScore} />
           </div>
           )}
           {finished && p.result && (
@@ -453,6 +452,7 @@ export function MultiTable(p: {
         )}
         {sheet()}
       </div>
+      <BoardSplitter />
     </div>
   );
 }

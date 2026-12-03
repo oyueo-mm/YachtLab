@@ -1,0 +1,99 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "GACHA-UX-3",
+  "goal": "뽑기 화면 UX 개편(메인 버튼 1개·횟수·방식 스위치·비용·잔액)과 GACHA-FUN-3 연출(전용 3D 무대·던지기 손맛·족보 강조·등급별 공개·신규/중복/10회 결과·소리). 가격·확률·환급·서버 결과 불변",
+  "cycle": "NEXT-UX",
+  "track": "GACHA",
+  "status": "in_progress",
+  "thread": "Redesign gacha draw screen and reveal",
+  "branch": "claude/project-thread-2glrec",
+  "prs": [
+    453,
+    455,
+    457
+  ],
+  "head": null,
+  "last_success_step": "#453 병합(독립 검증 pass @996ee47, 이후 main 병합만), #455 시험 안정화 병합, Pages 배포 완료(e7a3df0). #457 진행",
+  "tests": [
+    {
+      "name": "vitest: draw-flow·draw-show·i18n-foundation(전체 2005+ 통과 후 i18n 수정)",
+      "result": "pass"
+    },
+    {
+      "name": "playwright 기존 draw 관련 spec 104건 + landscape-pages 뽑기 + visual-qa 19건",
+      "result": "pass"
+    },
+    {
+      "name": "playwright tests/ui/draw-ux3.spec.ts (데스크톱·모바일 각 7건)",
+      "result": "pass"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D-874",
+      "what": "메인 버튼 1개·횟수·방식 스위치·마지막 방식 기억",
+      "why": "4버튼 혼란 해소, 이중 결제 방지"
+    },
+    {
+      "id": "D-875",
+      "what": "던지기→멈춤→족보 강조→등급→상품 형태 공개, 통합 프로토타입 채택",
+      "why": "인과 이해·손맛·성능 유지"
+    },
+    {
+      "id": "D-876",
+      "what": "10회는 한 번 던지기+전체 결과 요약",
+      "why": "연출 시간·이해 균형"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "OWNER 지시(2026-12-03, D-149 위임). 서버·Worker·가격·확률·환급 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "#457 병합(독립 검증·update-branch)",
+    "OWNER 실기기 확인: 던지기 손맛·소리·iOS·삼성 인터넷·가로 모드"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-02T23:57:32Z",
+  "depends_on": [],
+  "remaining": [
+    "다이 캐릭터 반응(결과 확정 뒤 비차단) 시제품은 다이 이모티콘 스레드와 병합 후 연결",
+    "2.5D 폴백 족보 강조"
+  ],
+  "delivery": {
+    "priority": "P1",
+    "risk": "medium",
+    "verification": {
+      "scope": "UI(뽑기 화면·연출)·경제 불변 독립 검증(chromium 에뮬레이션)",
+      "status": "passed",
+      "sha": "996ee4772ced28827a2f656ce91ed39e1126a724"
+    },
+    "merge": {
+      "state": "merged"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "deployed"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "배포 완료. 실서비스 번들에 새 코드 확인, 로그인 계정 뽑기 실행은 미수행(코인 소모)"
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 UI 개발(DEVOPS-4)",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "notes": [
+    "성능(데스크톱 헤드리스 소프트웨어 GL): 던진 뒤 프레임 평균 17.5~18.0ms·p95 16.8ms로 전후 동일, 던짐→결과 2.5~2.9s → 3.1~3.4s(족보 강조 구간 의도적 추가). 실기기 미측정",
+    "실서비스: https://yachtdicelab.app 번들에서 신규 뽑기 코드 존재만 확인(live_check 미기록). 보고서 https://claude.ai/artifact/KBgXA6ZKFpAiDmUX61pfXG"
+  ]
+}
