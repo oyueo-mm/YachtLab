@@ -189,14 +189,14 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
         <section className="settings-group" aria-labelledby="settings-help">
           <h3 id="settings-help">도움말</h3>
           {/* ONBOARDING-2: the rules lesson (goal, turn, keep, 12 categories, bonus, winning) with a practice turn. */}
-          <button type="button" className="text-button" onClick={() => { onClose(); window.dispatchEvent(new Event(OPEN_SERVICE_INTRO_EVENT)); }}>서비스 소개 다시 보기</button>
-          <button type="button" className="text-button" onClick={() => { onClose(); location.hash = "learn"; }}>규칙 배우기 다시 보기</button>
+          <button type="button" className="text-button" onClick={() => { onClose(); window.dispatchEvent(new Event(OPEN_SERVICE_INTRO_EVENT)); }}>{t("help.intro")}</button>
+          <button type="button" className="text-button" onClick={() => { onClose(); location.hash = "learn"; }}>{t("help.learn")}</button>
           {/* ONBOARDING-3: each page's 사용법 again (the page opens its own guide; nothing is forced on anyone) */}
           {!inGame && <>
-            <p className="settings-note">페이지별 사용법</p>
+            <p className="settings-note">{t("help.pages")}</p>
             <div className="settings-help-guides">
               {HELP_GUIDES.map((guide) => (
-                <button key={guide.id} type="button" className="secondary" onClick={() => { requestGuide(guide.id); onClose(); location.hash = guide.route; }}>{guide.title}</button>
+                <button key={guide.id} type="button" className="secondary" onClick={() => { requestGuide(guide.id); onClose(); location.hash = guide.route; }}>{t(guide.title)}</button>
               ))}
             </div>
           </>}

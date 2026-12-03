@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, CircleHelp, Puzzle, ShieldCheck, Trophy, Users } from "lucide-react";
+import { t } from "../i18n";
 import { useCoach } from "../ui/Coach";
 import "../ui/coach.css";
 import { DailyTutorial } from "./DailyTutorial";
@@ -141,7 +142,7 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
       <div className="econ-head">
         <h1 id="daily-title"><CalendarDays size={22} aria-hidden="true" /> 오늘의 요트</h1>
         {today && <span className="daily-date">{today.date} (한국 시간) · 다음 도전까지 {countdown}</span>}
-        {today && <button type="button" className="text-button items-help" onClick={tour.start}><CircleHelp size={16} aria-hidden="true" /> 사용법</button>}
+        {today && <button type="button" className="text-button items-help" onClick={tour.start}><CircleHelp size={16} aria-hidden="true" /> {t("dt.button")}</button>}
       </div>
       {tour.open && <DailyTutorial rewards={today?.rewards ?? null} ranking={!!today?.ranking} onClose={tour.close} />}
       {error && <p role="alert" className="error">{error}</p>}

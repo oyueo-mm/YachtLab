@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, CalendarDays, Check, Dices, Flag, Globe, Palette, Sparkles, Trophy, User, X } from "lucide-react";
+import { t } from "../i18n";
 import { DieIcon } from "../Dice";
 import { names, score, type Category } from "../engine";
 import Tutorial from "./Tutorial";
@@ -26,19 +27,19 @@ export type LessonContext = { invite: string | null; destination: string; intro?
  * again from the settings help (`ServiceIntroDialog`). Wording stays true whatever the shop pool or reward amounts are.
  */
 const SERVICE_TILES = [
-  { icon: Globe, title: "온라인 대전", text: "친구·다른 이용자와 실시간으로" },
-  { icon: User, title: "혼자 플레이", text: "AI 대전, 1인 플레이, 로컬 대전" },
-  { icon: CalendarDays, title: "오늘의 요트", text: "매일 같은 주사위 도전과 전략 퍼즐" },
-  { icon: Palette, title: "수집과 꾸미기", text: "주사위·보드판을 모으고 꾸며요" },
+  { icon: Globe, key: "online" },
+  { icon: User, key: "solo" },
+  { icon: CalendarDays, key: "daily" },
+  { icon: Palette, key: "collect" },
 ] as const;
 
 export function ServiceTiles() {
   return (
-    <ul className="onboarding-service" aria-label="요트다이스랩에서 할 수 있는 것">
-      {SERVICE_TILES.map(({ icon: Icon, title, text }) => (
-        <li key={title}>
+    <ul className="onboarding-service" aria-label={t("intro.list")}>
+      {SERVICE_TILES.map(({ icon: Icon, key }) => (
+        <li key={key}>
           <Icon size={18} aria-hidden="true" />
-          <span><strong>{title}</strong><small>{text}</small></span>
+          <span><strong>{t(`intro.${key}.title` as "intro.online.title")}</strong><small>{t(`intro.${key}.text` as "intro.online.text")}</small></span>
         </li>
       ))}
     </ul>
@@ -263,8 +264,8 @@ export function ServiceIntroDialog({ onClose }: { onClose: () => void }) {
     <dialog ref={dialog} className="modal onboarding-dialog" aria-labelledby="service-intro-title" onClose={onClose}>
       <div className="onboarding">
         <header className="onboarding-head">
-          <h2 id="service-intro-title"><Sparkles size={18} aria-hidden="true" /> 요트다이스랩 소개</h2>
-          <button type="button" className="text-button onboarding-skip" onClick={() => dialog.current?.close()}><X size={16} aria-hidden="true" /> 닫기</button>
+          <h2 id="service-intro-title"><Sparkles size={18} aria-hidden="true" /> {t("intro.title")}</h2>
+          <button type="button" className="text-button onboarding-skip" onClick={() => dialog.current?.close()}><X size={16} aria-hidden="true" /> {t("intro.close")}</button>
         </header>
         <div className="onboarding-body"><ServiceTiles /></div>
       </div>
