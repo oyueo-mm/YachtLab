@@ -1,14 +1,14 @@
 {
-  "checkedAt": "2026-12-03T02:10:36.174Z",
+  "checkedAt": "2026-12-03T02:31:12.067Z",
   "base": "https://yachtdicelab.app/",
   "entries": [
     {
       "loc": "https://yachtdicelab.app/",
-      "lastmod": "2026-12-02"
+      "lastmod": "2026-12-03"
     },
     {
       "loc": "https://yachtdicelab.app/guide/",
-      "lastmod": "2026-12-02"
+      "lastmod": "2026-12-03"
     },
     {
       "loc": "https://yachtdicelab.app/research/",
@@ -21,6 +21,10 @@
     {
       "loc": "https://yachtdicelab.app/faq/",
       "lastmod": "2026-12-02"
+    },
+    {
+      "loc": "https://yachtdicelab.app/solo/",
+      "lastmod": "2026-12-03"
     },
     {
       "loc": "https://yachtdicelab.app/ai/",
@@ -36,7 +40,7 @@
     },
     {
       "loc": "https://yachtdicelab.app/scores/",
-      "lastmod": "2026-12-02"
+      "lastmod": "2026-12-03"
     },
     {
       "loc": "https://yachtdicelab.app/probability/",
@@ -46,7 +50,7 @@
   "pages": [
     {
       "loc": "https://yachtdicelab.app/",
-      "lastmod": "2026-12-02",
+      "lastmod": "2026-12-03",
       "fingerprint": "ec42e56b7f418330",
       "status": 200,
       "title": "요트다이스랩 | 무료 온라인 요트다이스(야추) AI·친구 대전 · YachtDiceLab",
@@ -56,10 +60,10 @@
     },
     {
       "loc": "https://yachtdicelab.app/guide/",
-      "lastmod": "2026-12-02",
-      "fingerprint": "e28f71fb106e21e3",
+      "lastmod": "2026-12-03",
+      "fingerprint": "5d74aa524484b58b",
       "status": 200,
-      "title": "요트다이스 룰·족보 | 12칸 점수 계산과 보너스 · YachtDiceLab",
+      "title": "요트다이스 규칙·하는 법 | 12칸 족보와 점수 계산 · YachtDiceLab",
       "canonical": "https://yachtdicelab.app/guide/",
       "robots": "",
       "problems": []
@@ -95,6 +99,16 @@
       "problems": []
     },
     {
+      "loc": "https://yachtdicelab.app/solo/",
+      "lastmod": "2026-12-03",
+      "fingerprint": "a2496303e40668d7",
+      "status": 200,
+      "title": "요트다이스 혼자 하기 | 모바일 무료 웹게임 · YachtDiceLab",
+      "canonical": "https://yachtdicelab.app/solo/",
+      "robots": "",
+      "problems": []
+    },
+    {
       "loc": "https://yachtdicelab.app/ai/",
       "lastmod": "2026-12-02",
       "fingerprint": "4d3a221be49f5193",
@@ -126,10 +140,10 @@
     },
     {
       "loc": "https://yachtdicelab.app/scores/",
-      "lastmod": "2026-12-02",
-      "fingerprint": "a5e5cf8e4318528f",
+      "lastmod": "2026-12-03",
+      "fingerprint": "d327dc2310086bb1",
       "status": 200,
-      "title": "요트다이스 점수판 | 1~8인 야추 점수 계산 · YachtDiceLab",
+      "title": "요트다이스 점수표·점수판 | 1~8인 야추 점수 계산 · YachtDiceLab",
       "canonical": "https://yachtdicelab.app/scores/",
       "robots": "",
       "problems": []
@@ -154,7 +168,7 @@
     "https://yachtdicelab.app/manifest.webmanifest": 200,
     "https://yachtdicelab.app/icons/apple-touch-icon.png": 200,
     "https://yachtdicelab.app/assets/index-Qh8B5KRf.css": 200,
-    "https://yachtdicelab.app/assets/index-Bmp8LqiG.js": 200,
+    "https://yachtdicelab.app/assets/index-aVuoqO5a.js": 200,
     "https://yachtdicelab.app/icons/yachtdicelab.svg": 200,
     "https://yachtdicelab.app/site/page.css": 200,
     "https://yachtdicelab.app/icons/yachtdicelab-wordmark.svg": 200,

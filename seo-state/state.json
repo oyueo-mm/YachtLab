@@ -4,12 +4,12 @@
     "bing": {
       "urls": {
         "https://yachtdicelab.app/": {
-          "lastmod": "2026-12-02",
+          "lastmod": "2026-12-03",
           "fingerprint": "ec42e56b7f418330"
         },
         "https://yachtdicelab.app/guide/": {
-          "lastmod": "2026-12-02",
-          "fingerprint": "e28f71fb106e21e3"
+          "lastmod": "2026-12-03",
+          "fingerprint": "5d74aa524484b58b"
         },
         "https://yachtdicelab.app/research/": {
           "lastmod": "2026-12-02",
@@ -36,29 +36,33 @@
           "fingerprint": "2514077f8841dd9c"
         },
         "https://yachtdicelab.app/scores/": {
-          "lastmod": "2026-12-02",
-          "fingerprint": "a5e5cf8e4318528f"
+          "lastmod": "2026-12-03",
+          "fingerprint": "d327dc2310086bb1"
         },
         "https://yachtdicelab.app/probability/": {
           "lastmod": "2026-12-02",
           "fingerprint": "e1c650e6f6ad684b"
+        },
+        "https://yachtdicelab.app/solo/": {
+          "lastmod": "2026-12-03",
+          "fingerprint": "a2496303e40668d7"
         }
       },
       "lastSuccess": {
-        "at": "2026-12-02T02:13:44.114Z",
-        "status": 202,
-        "count": 10
+        "at": "2026-12-03T02:29:49.221Z",
+        "status": 200,
+        "count": 4
       }
     },
     "naver": {
       "urls": {
         "https://yachtdicelab.app/": {
-          "lastmod": "2026-12-02",
+          "lastmod": "2026-12-03",
           "fingerprint": "ec42e56b7f418330"
         },
         "https://yachtdicelab.app/guide/": {
-          "lastmod": "2026-12-02",
-          "fingerprint": "e28f71fb106e21e3"
+          "lastmod": "2026-12-03",
+          "fingerprint": "5d74aa524484b58b"
         },
         "https://yachtdicelab.app/research/": {
           "lastmod": "2026-12-02",
@@ -85,21 +89,25 @@
           "fingerprint": "2514077f8841dd9c"
         },
         "https://yachtdicelab.app/scores/": {
-          "lastmod": "2026-12-02",
-          "fingerprint": "a5e5cf8e4318528f"
+          "lastmod": "2026-12-03",
+          "fingerprint": "d327dc2310086bb1"
         },
         "https://yachtdicelab.app/probability/": {
           "lastmod": "2026-12-02",
           "fingerprint": "e1c650e6f6ad684b"
+        },
+        "https://yachtdicelab.app/solo/": {
+          "lastmod": "2026-12-03",
+          "fingerprint": "a2496303e40668d7"
         }
       },
       "lastSuccess": {
-        "at": "2026-12-02T00:00:44.481Z",
+        "at": "2026-12-03T02:29:49.221Z",
         "status": 200,
-        "count": 20
+        "count": 4
       }
     }
   },
   "sitemap": "https://yachtdicelab.app/sitemap.xml",
-  "updatedAt": "2026-12-03T02:10:34.952Z"
+  "updatedAt": "2026-12-03T02:29:49.221Z"
 }
