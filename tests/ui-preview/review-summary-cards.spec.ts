@@ -45,14 +45,16 @@ test("luck sign is coloured and the free-review count / pass promo never appear"
   for (const name of ["상세 리뷰 보기", "리뷰 공유", "홈으로", "재대결"]) await expect(dialog.getByRole("button", { name })).toBeVisible();
 });
 
-test("pending shows 분석 중 and rematch / leave stay usable; no data shows — instead of numbers", async ({ page }) => {
+test("pending keeps its space but shows nothing, rematch / leave stay usable; no data leaves the metrics out (never — or 분석 중)", async ({ page }) => {
   const dialog = await open(page, "close", "pending");
-  await expect(dialog.locator('[data-metric="accuracy"] dd').first()).toHaveText("분석 중");
+  await expect(dialog.getByText("분석 중")).toHaveCount(0);
+  await expect(dialog.locator('.a3-review-metrics[data-state="pending"]').first()).toBeHidden();
   await expect(dialog.getByRole("button", { name: "재대결" })).toBeEnabled();
   await expect(dialog.getByRole("button", { name: "홈으로" })).toBeEnabled();
   await expect(dialog.getByRole("button", { name: "리뷰 공유" })).toBeDisabled();
   const none = await open(page, "field", "none");
-  await expect(none.locator('[data-metric="luck"] dd').first()).toHaveText("—");
+  await expect(none.locator(".a3-review-metric")).toHaveCount(0);
+  await expect(none.getByText("—", { exact: true })).toHaveCount(0);
 });
 
 test("리뷰 공유 sheet draws only the two numbers and offers PNG save", async ({ page }) => {

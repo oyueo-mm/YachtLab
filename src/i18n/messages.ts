@@ -9,6 +9,7 @@ import { drawKo } from "./draw";
 import { shareKo } from "./share";
 import { loginKo } from "./login";
 import { boardSplitKo } from "./board-split";
+import { onboardingKo } from "./onboarding";
 
 /**
  * Message catalogue. Korean is the source of truth: its keys define `MessageKey`, and every other
@@ -28,6 +29,7 @@ export const ko = {
   ...shareKo,
   ...loginKo,
   ...boardSplitKo,
+  ...onboardingKo,
   "err.TRY_LATER": "잠시 후 다시 시도해 주세요.",
   "err.ALREADY_CLAIMED": "오늘 출석 보상은 이미 받았어요.",
   "err.RETENTION_OFF": "출석 보상은 아직 준비 중이에요.",

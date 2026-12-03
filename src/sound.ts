@@ -111,14 +111,14 @@ export const SURFACES: Record<Surface, SurfaceVoice> = {
 export function surfaceOf(boardId?: string | null): Surface {
   const id = (boardId ?? "").replace(/^board\./, "");
   if (!id || id === "charcoal") return "matte";
-  if (id.startsWith("felt")) return "felt";
-  if (id.startsWith("wood") || id === "sakura" || id === "christmas") return "wood";
+  if (id.startsWith("felt") || id === "cafe") return "felt";
+  if (id.startsWith("wood") || id === "sakura" || id === "christmas" || id === "sea_chart") return "wood";
   if (id.startsWith("leather")) return "leather";
   if (id === "marble" || id === "volcano" || id === "storm") return "stone";
   if (id === "ice") return "ice";
   if (id === "gold_table") return "metal";
   if (id === "ocean" || id === "deep_sea" || id === "navy") return "water";
-  if (id === "desert") return "sand";
+  if (id === "desert" || id === "zen_garden") return "sand";
   if (id === "meadow" || id === "flower_field" || id === "forest") return "grass";
   return "acrylic"; // space, neon, aurora: a smooth synthetic top
 }
@@ -937,6 +937,17 @@ function landVoice(audio: BaseAudioContext, out: AudioNode, t: number, kind: Lan
     case "glass":
       [2093, 3136].forEach((f, i) => bell(audio, out, t + i * 0.04, f, 0.35, 0.03 * k));
       break;
+    case "petal":
+      // a breath of wind over a few soft, high, quiet notes
+      burst(audio, out, t, 0.28, 0.035 * k, "bandpass", 1800, 900, 0.9);
+      [1760, 2349, 2637].forEach((f, i) => tone(audio, out, t + 0.05 + i * 0.06, f, 0.22, 0.014 * k, "sine"));
+      break;
+    case "bubble":
+      // two rising water blips and a faint low swell
+      tone(audio, out, t, 420, 0.09, 0.05 * k, "sine", 900);
+      tone(audio, out, t + 0.07, 560, 0.08, 0.04 * k, "sine", 1200);
+      burst(audio, out, t, 0.25, 0.02 * k, "lowpass", 500, 300);
+      break;
     case "cosmic":
       tone(audio, out, t, 660, 0.6, 0.035 * k, "sine", 1320);
       [1568, 2093, 2637].forEach((f, i) => tone(audio, out, t + 0.08 + i * 0.07, f, 0.3, 0.02 * k, "sine"));
@@ -1176,7 +1187,7 @@ export const LV3_TRIM_DB: Record<string, number> = { smile: 1, clap: 8, thumb: 3
   // EMOTE-CATALOG-2: the quieter new voices sit near the dice hit; lift them so the typical emote is clearly louder than a die (audio-mix e2e median check)
   banzai: 4, wink_pose: 4, v_sign: 4, tongue_out: 4, hope_hands: 4, rain_cloud: 4, dizzy_spin: 4, wait_tap: 3, star_struck: 3, jaw_drop: 5, wave_hi: 5, bow_nod: 5, steaming: 5, cold_sweat: 4, glitter_eyes: 3, mull_over: 4 };
 export const EMOTE_TRIM_DB: Partial<Record<EmoteSound, number>> = { pop: 7, clap: 8, fire: 8, rattle: 10, sigh: 4, wave: 5, bolt: 7, rocket: 3, gem: -2 };
-export const LAND_TRIM_DB: Partial<Record<LandSound, number>> = { zap: 12, fire: 8, spark: 6, crack: 12, cosmic: 3, whoosh: 12, thud: -2, fizz: 3, coin: 2, glass: 2, pop: 2, ice: 1 };
+export const LAND_TRIM_DB: Partial<Record<LandSound, number>> = { zap: 12, fire: 8, spark: 6, crack: 12, cosmic: 3, whoosh: 12, thud: -2, fizz: 3, coin: 2, glass: 2, pop: 2, ice: 1, petal: 6, bubble: 3 };
 function trimmed(audio: BaseAudioContext, out: AudioNode, db: number | undefined) {
   if (!db) return out;
   const g = audio.createGain();

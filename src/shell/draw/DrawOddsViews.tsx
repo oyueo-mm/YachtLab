@@ -19,9 +19,9 @@ const when = new Intl.DateTimeFormat(localeTag(), { month: "numeric", day: "nume
  * length is the real share of all rolls. Hand odds, the judging order and every product's chance live
  * in the detail sheet ("확률 상세") so the main screen stays about the dice and the prize.
  */
-export function DrawOddsCard({ pool, previousPool = false, now }: { pool: DrawPool; previousPool?: boolean; now?: number }) {
+export function DrawOddsCard({ pool, previousPool = false, now }: { pool: DrawPool; previousPool?: boolean | "pool1" | "pool2"; now?: number }) {
   const view = oddsView(pool, previousPool, now);
-  const merged = previousPool || pool !== "standard" ? [] : mergedSeasonsAt(now);
+  const merged = previousPool === true || previousPool === "pool1" || pool !== "standard" ? [] : mergedSeasonsAt(now);
   const [open, setOpen] = useState(false);
   return (
     <section className="draw-intro draw-odds" aria-labelledby="draw-odds-title">
@@ -52,13 +52,13 @@ export function DrawOddsCard({ pool, previousPool = false, now }: { pool: DrawPo
 }
 
 type OddsTab = "items" | "hands";
-export function DrawOddsSheet({ pool, previousPool = false, now, open, onClose }: { pool: DrawPool; previousPool?: boolean; now?: number; open: boolean; onClose: () => void }) {
+export function DrawOddsSheet({ pool, previousPool = false, now, open, onClose }: { pool: DrawPool; previousPool?: boolean | "pool1" | "pool2"; now?: number; open: boolean; onClose: () => void }) {
   const view = oddsView(pool, previousPool, now);
   const [tab, setTab] = useState<OddsTab>("items");
   const [tier, setTier] = useState<DrawTier | "all">("all");
   return (
     <Sheet open={open} onClose={onClose} title="뽑기 확률 상세" className="draw-odds-sheet">
-      <p className="draw-odds-lead">{poolName(pool)} · 주사위 5개를 한 번 굴려 나온 족보가 등급을 정하고, 같은 등급의 상품은 모두 같은 확률이에요.</p>
+      <p className="draw-odds-lead">{poolName(pool)} · 주사위 5개를 한 번 굴려 나온 족보가 등급을 정하고, 같은 등급의 상품은 모두 같은 확률이에요.{!previousPool && " 주사위와 보드판만 나오고, 다른 상품은 상점에서 살 수 있어요."}</p>
       <div className="draw-odds-nav">
         <Tabs label="확률 보기" value={tab} onChange={setTab} className="draw-odds-tabs"
           options={[{ value: "items" as OddsTab, label: "상품별 확률" }, { value: "hands" as OddsTab, label: "족보·판정 순서" }]} />

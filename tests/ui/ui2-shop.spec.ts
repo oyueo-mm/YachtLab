@@ -51,7 +51,7 @@ test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드
   const promo = page.getByRole("region", { name: "추천 컬렉션" });
   await expect(promo).toBeVisible();
   const slides = promo.locator('[aria-roledescription="slide"]');
-  await expect(slides).toHaveCount(11);
+  await expect(slides).toHaveCount(15); // +2 collections (zen, cafe) +2 (arcade, nautical), COLLECTION-2
   await expect(promo).not.toContainText(/할인|세일|%|묶음/);
   const current = () => promo.locator('.promo-dots [aria-current="true"]').getAttribute("aria-label");
   expect(await current()).toMatch(/^1번째/);
@@ -61,6 +61,10 @@ test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드
   expect(await current()).toMatch(/^3번째.*초원/);
   await promo.getByRole("button", { name: /^11번째/ }).click();
   expect(await current()).toMatch(/오로라/);
+  await promo.getByRole("button", { name: /^13번째/ }).click();
+  expect(await current()).toMatch(/디저트 카페/); // COLLECTION-2: 12 = 고요한 정원, 13 = 디저트 카페, 14 = 레트로 아케이드, 15 = 항해 지도
+  await promo.getByRole("button", { name: /^15번째/ }).click();
+  expect(await current()).toMatch(/항해 지도/);
   await promo.getByRole("button", { name: "다음 슬라이드" }).click();
   expect(await current()).toMatch(/^1번째/); // wraps around
   // reduced motion (test default): auto-advance starts paused and says so
@@ -97,7 +101,7 @@ test("상점: 둘러보기(추천·테마·신상품 레일)와 카테고리 전
   await fixClock(page, BEFORE_SEASONS); // no season on sale: the lists below are the launch catalog
   await page.goto("#shop");
   for (const name of ["에디터 추천", "테마 컬렉션", "신상품"]) await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
-  await expect(page.getByRole("list", { name: "신상품 상품" }).locator(".item-card")).toHaveCount(12); // rev 6 (DIE-DESIGN-3): the 12 emotes of the second Die series, all shown
+  await expect(page.getByRole("list", { name: "신상품 상품" }).locator(".item-card")).toHaveCount(12); // rev 8 + rev 7 (COLLECTION-2): the 8 new dice and boards, topped up to 12 with the rev 6 Die emotes
   await expect(page.locator(".stage-board")).toHaveCount(0); // no live renderer on the browse page
   await page.getByRole("searchbox", { name: "상품 이름·테마 검색" }).fill("벚꽃");
   const results = page.getByRole("list", { name: "검색 결과 상품" });
@@ -115,7 +119,7 @@ test("상점: 둘러보기(추천·테마·신상품 레일)와 카테고리 전
   for (const id of await top.evaluateAll((cards) => cards.map((c) => c.getAttribute("data-item")))) expect(["dice.lava", "dice.galaxy", "dice.thunder", "dice.aurora", "dice.abyss"]).toContain(id); // ITEM-1B·ITEM-2: 신화 주사위
   await pickOption(page, "정렬", "신상품순");
   await pickDetail(page, "가격대", "모든 가격대");
-  await expect(page.locator(".shop-grid-full .item-card").first()).toHaveAttribute("data-item", /dice\.(thunder|meadow|flower|sakura|abyss)/);
+  await expect(page.locator(".shop-grid-full .item-card").first()).toHaveAttribute("data-item", /dice\.(thunder|meadow|flower|sakura|abyss|pebble|cookie|pixel_cube|brass_parchment)/);
   expect(await noOverflow(page)).toBe(true);
 });
 
@@ -261,6 +265,38 @@ test("뽑기 풀 정리(GACHA-POOL-2): Worker 승인 대기 중(이전 확률표
   await expect(page.getByText("서버의 뽑기 확률표가 이 화면과 달라요")).toHaveCount(0);
 });
 
+test("뽑기 풀 재편(GACHA-POOL-3): 주사위·보드판만 나오고, 이전(GACHA-POOL-2) 확률표를 보고하는 Worker에는 그 표를 보여 주며 뽑기를 막지 않는다", async ({ page }) => {
+  const acc = account();
+  await page.addInitScript((s) => localStorage.setItem("yachtlab.session.v1", s), session("a"));
+  const at = Date.parse("2026-12-10T12:00:00+09:00");
+  let reported = drawOdds("standard", undefined, { now: at }).version;
+  await page.route(SERVER + "/**", async (route) => {
+    if (!route.request().url().endsWith("/api/me/shop/draw") || route.request().method() === "OPTIONS") return acc.handle(route);
+    return route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { snapshot: acc.snap, draw: { now: at, history: [], odds: { standard: reported } } } });
+  });
+  await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
+  await page.getByRole("button", { name: "확률 상세" }).click();
+  let sheet = page.getByRole("dialog", { name: "뽑기 확률 상세" });
+  const view = oddsView("standard", false, at);
+  const items = view.tiers.flatMap((t) => t.items);
+  expect(items.length).toBe(45);
+  expect(items.every((i) => i.category === "dice" || i.category === "board")).toBe(true);
+  await expect(sheet.locator("tbody tr[data-item]")).toHaveCount(45);
+  await expect(sheet).toContainText("주사위와 보드판만 나오고");
+  await expect(sheet.locator('tr[data-item="emote.sleepy"]')).toHaveCount(0);
+  await expect(sheet.locator('tr[data-item="dice.christmas"]')).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  // a Worker released with GACHA-POOL-2 only still reports that table: shown and sent as it is
+  reported = drawOdds("standard", undefined, { now: at, pool2: true }).version;
+  await page.reload();
+  await page.getByRole("button", { name: "확률 상세" }).click();
+  sheet = page.getByRole("dialog", { name: "뽑기 확률 상세" });
+  await expect(sheet.locator("tbody tr[data-item]")).toHaveCount(oddsView("standard", "pool2", at).tiers.flatMap((t) => t.items).length);
+  await expect(sheet).toContainText(reported);
+  await expect(sheet).not.toContainText("주사위와 보드판만 나오고");
+  await expect(page.getByText("서버의 뽑기 확률표가 이 화면과 달라요")).toHaveCount(0);
+});
+
 test("뽑기 풀 통합(GACHA-POOL-2, D-1064): 크리스마스 상품은 판매 기간 동안 일반 뽑기 하나에 들어 있고, 풀 선택 없이 기간 밖에는 빠진다", async ({ page }) => {
   const acc = account();
   await page.addInitScript((s) => localStorage.setItem("yachtlab.session.v1", s), session("a"));
@@ -273,7 +309,7 @@ test("뽑기 풀 통합(GACHA-POOL-2, D-1064): 크리스마스 상품은 판매 
   await expect(page.getByRole("button", { name: "확률 상세" })).toBeVisible();
   // one pool, one screen: no pool picker
   await expect(page.getByLabel("뽑기 종류")).toHaveCount(0);
-  await expect(page.getByText("크리스마스 컬렉션 상품도 12월 31일까지 이 뽑기에 들어 있어요")).toBeVisible();
+  await expect(page.getByText("크리스마스 컬렉션의 주사위와 보드판도 12월 31일까지 이 뽑기에 들어 있어요")).toBeVisible();
   await page.getByRole("button", { name: "확률 상세" }).click();
   const sheet = page.getByRole("dialog", { name: "뽑기 확률 상세" });
   await expect(sheet.locator('tr[data-item="dice.christmas"]')).toHaveCount(1);
@@ -285,7 +321,7 @@ test("뽑기 풀 통합(GACHA-POOL-2, D-1064): 크리스마스 상품은 판매 
   at = Date.parse("2027-01-05T12:00:00+09:00");
   await page.reload();
   await expect(page.getByRole("button", { name: "확률 상세" })).toBeVisible();
-  await expect(page.getByText("크리스마스 컬렉션 상품도")).toHaveCount(0);
+  await expect(page.getByText("크리스마스 컬렉션의 주사위와 보드판도")).toHaveCount(0);
   await page.getByRole("button", { name: "확률 상세" }).click();
   await expect(page.getByRole("dialog", { name: "뽑기 확률 상세" }).locator('tr[data-item="dice.christmas"]')).toHaveCount(0);
   expect(await noOverflow(page)).toBe(true);

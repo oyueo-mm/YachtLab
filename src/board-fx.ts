@@ -168,11 +168,12 @@ export const BOARD_FX: Record<string, BoardFxProfile> = {
     },
   },
   "board.deep_sea": {
-    lv2: "빛줄기가 내려오고 바다눈과 기포가 떠다녀요", lv3: "부딪힌 자리 주변 플랑크톤이 빛나고 기포가 올라가요",
+    lv2: "빛 그물이 일렁이고 해파리가 떠다니며 물고기 떼가 지나가요", lv3: "부딪힌 자리에서 빛의 물결이 번져 플랑크톤과 해파리가 빛나고 물고기가 흩어졌다 모여요",
+    // the scene (board-art/deep.ts) draws every visual; the profile only carries the accent sounds
     react: {
-      hold: { burst: [e("bubble", ["#a9fff6"], 2, { speed: [5, 15], gravity: -50 })] },
-      grand: { burst: [e("glow", ["#74e7dc", "#a9fff6", "#c6a3ff"], 14, { speed: [20, 70], glow: true, size: [3, 6], life: [1, 1.5] })], ring: [ring("#a9fff6", 120, { width: 2, glow: true, life: 1.3 })], sound: "whoosh" },
-      win: { burst: [e("glow", ["#74e7dc", "#a9fff6", "#c6a3ff"], 26, { speed: [30, 110], glow: true, size: [3, 7], life: [1.3, 2] }), e("bubble", ["#ffffff"], 10, { speed: [20, 60], gravity: -60 })], sound: "whoosh" },
+      land: { sound: "bubble" },
+      grand: { sound: "bubble" },
+      win: { sound: "whoosh" },
     },
   },
   /* ---------------- nature & element collection (2026-11-27) ---------------- */
@@ -202,11 +203,12 @@ export const BOARD_FX: Record<string, BoardFxProfile> = {
     },
   },
   "board.sakura": {
-    lv2: "꽃잎이 흩날리다 바닥에 내려앉아요", lv3: "부딪히면 바닥의 꽃잎이 세기만큼 흩어져요",
+    lv2: "돌풍이 지나가며 꽃잎이 떨어져 쌓이고 꽃가지가 흔들려요", lv3: "부딪힌 자리에서 꽃잎이 소용돌이로 떠오르고 착지한 자리에 꽃이 피어요",
+    // the scene (board-art/sakura.ts) draws every visual; the profile only carries the accent sounds
     react: {
-      hold: { burst: [e("petal", ["#ffe3ea"], 2, { speed: [10, 25], spin: 4 })] },
-      grand: { burst: [e("petal", ["#ffc4d6", "#ffffff", "#ff9fba"], 20, { speed: [60, 160], spin: 7, life: [1, 1.5], drag: 0.4 })], sound: "chime" },
-      win: { burst: [e("petal", ["#ffc4d6", "#ffffff", "#ff9fba"], 34, { speed: [60, 190], spin: 7, gravity: 25, life: [1.4, 2] })], sound: "bell" },
+      land: { sound: "petal" },
+      grand: { sound: "petal" },
+      win: { sound: "bell" },
     },
   },
   "board.forest": {
@@ -217,13 +219,51 @@ export const BOARD_FX: Record<string, BoardFxProfile> = {
       win: { burst: [e("glow", ["#eaff9e", "#fff6b0"], 26, { speed: [30, 120], glow: true, gravity: -25, life: [1.4, 2.2], size: [2, 4] }), e("leaf", ["#6fae6a", "#a9dd67", "#d0b15a"], 12, { speed: [60, 150], spin: 6, gravity: 40 })], sound: "bell" },
     },
   },
+  /* ---------------- COSMETIC-COLLECTION-2 (2026-12-03): 디저트 카페 · 고요한 정원 ---------------- */
+  "board.cafe": {
+    lv2: TEXT["board.cafe"][0], lv3: TEXT["board.cafe"][1],
+    react: {
+      land: { sound: "pop" },
+      hold: { burst: [e("dot", ["#ffffff", "#ffd3de"], 3, { speed: [10, 30], life: [0.3, 0.5], alpha: 0.7 })] },
+      grand: { burst: [e("chip", ["#ff7aa2", "#7ad0ff", "#ffd24d", "#8be28b", "#c79bff"], 14, { speed: [50, 130], spin: 8, gravity: 160, life: [0.7, 1.1] })], ring: [ring("#ffd3de", 80, { width: 2, glow: true, life: 1 })], sound: "chime" },
+      win: { burst: [e("chip", ["#ff7aa2", "#7ad0ff", "#ffd24d", "#8be28b", "#c79bff"], 26, { speed: [60, 170], spin: 9, gravity: 180, life: [0.9, 1.4] }), e("heart", ["#ffb7c9", "#ffffff"], 8, { speed: [30, 90], gravity: -30, life: [1, 1.5] })], sound: "bell" },
+    },
+  },
+  "board.zen_garden": {
+    lv2: TEXT["board.zen_garden"][0], lv3: TEXT["board.zen_garden"][1],
+    react: {
+      land: { sound: "thud" },
+      hold: { ring: [ring("#f2e6bd", 10, { life: 0.45 })] },
+      grand: { ring: [ring("#f2e6bd", 110, { width: 1.6, life: 1.3 }), ring("#d9c98f", 80, { delay: 0.18, width: 1.4, life: 1.2 }), ring("#fff4d0", 50, { delay: 0.34, width: 1.2, life: 1.1 })], burst: [e("petal", ["#ffc4d6", "#ffffff"], 8, { speed: [30, 90], spin: 5, drag: 0.5, life: [1, 1.5] })], sound: "chime" },
+      win: { burst: [e("petal", ["#ffc4d6", "#ffffff", "#ff9fba"], 28, { speed: [50, 150], spin: 6, gravity: 20, life: [1.3, 1.9] })], ring: [ring("#f2e6bd", 150, { width: 1.8, life: 1.5 })], sound: "bell" },
+    },
+  },
   "board.volcano": {
-    lv2: "균열을 따라 용암이 흐르고 불씨가 올라가요", lv3: "부딪힌 자리가 갈라져 하얗게 달아올랐다 식어요",
+    lv2: "균열 속 용암과 아래쪽 용암 강의 지각 조각이 흐름을 타고 흘러요", lv3: "부딪힌 자리에 분화구가 열려 용암 폭탄이 튀고, 강이 솟구쳐 지각이 깨져요",
     react: {
       land: { sound: "fire" },
       hold: { burst: [e("ember", ["#ffb067"], 2, { speed: [15, 30], glow: true })] },
       grand: { burst: [e("flame", ["#ff6a1a", "#ffb067", "#ffe0a8"], 14, { speed: [80, 200], gravity: 220, glow: true, life: [0.6, 1] })], lines: [{ kind: "crack", color: "#ff7a2a", n: 8, length: 90, life: 1.3, width: 1.8, glow: true }], sound: "fire" },
       win: { burst: [e("flame", ["#ff6a1a", "#ffb067", "#ffe0a8"], 24, { speed: [100, 240], gravity: 240, glow: true, life: [0.7, 1.2] }), e("smoke", ["#4a2a20"], 8, { speed: [20, 50], grow: 2.5, alpha: 0.3, size: [8, 12], life: [1, 1.5] })], sound: "fire" },
+    },
+  },
+  /* ---------------- COSMETIC-COLLECTION-2 (catalog rev 7) ---------------- */
+  "board.arcade_screen": {
+    lv2: TEXT["board.arcade_screen"][0], lv3: TEXT["board.arcade_screen"][1],
+    react: {
+      land: { sound: "spark" },
+      hold: { burst: [e("spark", ["#35f0ff"], 2, { speed: [15, 30], glow: true, size: [2, 3] })] },
+      grand: { burst: [e("spark", ["#35f0ff", "#ff2e93", "#ffe36e"], 14, { speed: [80, 200], gravity: 120, glow: true, life: [0.4, 0.7], size: [2, 4] })], ring: [ring("#35f0ff", 110, { square: true, width: 2.5, glow: true, life: 1 })], sound: "spark" },
+      win: { burst: [e("spark", ["#35f0ff", "#ff2e93", "#ffe36e", "#7dff8a"], 26, { speed: [90, 240], gravity: 140, glow: true, life: [0.5, 0.9], size: [2, 4] })], ring: [ring("#ff2e93", 150, { square: true, width: 2.5, glow: true, life: 1.3 })], sound: "coin" },
+    },
+  },
+  "board.sea_chart": {
+    lv2: TEXT["board.sea_chart"][0], lv3: TEXT["board.sea_chart"][1],
+    react: {
+      land: { sound: "whoosh" },
+      hold: { ring: [ring("#2a7080", 10, { glow: false, life: 0.4 })] },
+      grand: { burst: [e("bubble", ["#ffffff", "#bfe0e6"], 8, { speed: [30, 90], gravity: -30, life: [0.6, 1] })], ring: [ring("#2a7080", 110, { width: 2, life: 1.2 })], sound: "whoosh" },
+      win: { burst: [e("star", ["#f2d27a", "#ffffff", "#a33a2a"], 22, { speed: [60, 170], glow: true, life: [1, 1.5] })], ring: [ring("#c9a14a", 150, { width: 2.5, glow: true, life: 1.4 })], sound: "bell" },
     },
   },
 };

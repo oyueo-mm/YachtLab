@@ -11,6 +11,7 @@
  * the die body colour, the pips, physics or results. Particle counts are scaled by the effect budget
  * (settings → 효과 품질, low-end devices, reduced motion = none).
  */
+import { COLLECTION2_KO as C2 } from "../i18n/collection2-ko";
 export type FxShape =
   | "dot" | "glow" | "spark" | "ember" | "flame" | "smoke" | "crystal" | "snow" | "star" | "petal" | "leaf"
   | "heart" | "bubble" | "flake" | "shard" | "prism" | "chip" | "flower" | "glitch" | "drop" | "note" | "cloud";
@@ -38,7 +39,7 @@ export type Emitter = {
 export type Ring = { color: string; width: number; radius: number; life: number; delay?: number; square?: boolean; dashed?: boolean; glow?: boolean; fill?: string };
 export type Lines = { kind: "crack" | "arc" | "ray"; color: string; n: number; length: number; life: number; width?: number; glow?: boolean };
 export type Streak = { colors: string[]; width: number; life: number; glow?: boolean; hue?: boolean };
-export type LandSound = "fizz" | "pop" | "chime" | "ice" | "thud" | "spark" | "zap" | "fire" | "coin" | "whoosh" | "bell" | "glass" | "cosmic" | "crack";
+export type LandSound = "fizz" | "pop" | "chime" | "ice" | "thud" | "spark" | "zap" | "fire" | "coin" | "whoosh" | "bell" | "glass" | "cosmic" | "crack" | "petal" | "bubble";
 export type DiceFxProfile = {
   lv2: string;
   lv3: string;
@@ -310,6 +311,21 @@ export const DICE_FX: Record<string, DiceFxProfile> = {
     impact: { burst: [e("bubble", ["#bff3ff", "#ffffff"], 4, { speed: [20, 50], gravity: -60, size: [1.5, 3.5] })] },
     land: { burst: [e("bubble", ["#bff3ff", "#9ffff4", "#ffffff"], 10, { speed: [20, 60], gravity: -90, life: [0.7, 1.1], size: [1.5, 4] }), e("glow", ["#3fe0d0"], 6, { speed: [20, 50], glow: true, life: [0.6, 0.9] })], ring: [ring("#3fe0d0", 22, { glow: true, life: 0.8 }), ring("#9ffff4", 34, { delay: 0.15, life: 0.9 })] },
     sound: "glass",
+  },
+  /* ---------------- COSMETIC-COLLECTION-2 (2026-12-03): 디저트 카페 · 고요한 정원 ---------------- */
+  "dice.cookie": {
+    lv2: C2.fx["dice.cookie"][0], lv3: C2.fx["dice.cookie"][1],
+    trail: [e("dot", ["#ffffff", "#ffe7d2"], 1, { speed: [4, 12], life: [0.45, 0.7], size: [1.5, 2.6], gravity: 20, alpha: 0.85 }), e("chip", ["#ff7aa2", "#7ad0ff", "#ffd24d", "#8be28b"], 0.4, { speed: [6, 16], spin: 6, gravity: 50, life: [0.4, 0.6], size: [2, 3.2] })],
+    impact: { burst: [e("chip", ["#ff7aa2", "#7ad0ff", "#ffd24d", "#8be28b", "#c79bff"], 4, { speed: [40, 90], spin: 8, gravity: 180, size: [2, 3.4] })] },
+    land: { burst: [e("chip", ["#ff7aa2", "#7ad0ff", "#ffd24d", "#8be28b", "#c79bff"], 10, { speed: [50, 120], spin: 9, gravity: 220, life: [0.5, 0.8], size: [2, 3.8] }), e("smoke", ["#ffffff", "#fff2e4"], 3, { speed: [6, 16], gravity: -40, grow: 2.4, alpha: 0.28, size: [5, 8], life: [0.7, 1.1] })], ring: [ring("#ffd9bf", 24, { width: 1.8, life: 0.6, fill: "rgba(255,217,191,0.10)" })] },
+    sound: "pop",
+  },
+  "dice.pebble": {
+    lv2: C2.fx["dice.pebble"][0], lv3: C2.fx["dice.pebble"][1],
+    trail: [e("dot", ["#c9c6bb", "#a3a196", "#f6f3ea"], 1, { speed: [3, 10], life: [0.4, 0.65], size: [1.6, 2.8], gravity: 60, alpha: 0.8 })],
+    impact: { burst: [e("chip", ["#c9c6bb", "#8d8b80"], 4, { speed: [40, 80], spin: 6, gravity: 200, size: [1.8, 3] })] },
+    land: { burst: [e("chip", ["#c9c6bb", "#a3a196", "#6f8f4d"], 9, { speed: [40, 100], spin: 7, gravity: 240, life: [0.45, 0.7], size: [1.8, 3.4] })], ring: [ring("#eef4f4", 20, { width: 1.5, life: 0.8 }), ring("#cfe0e0", 34, { delay: 0.14, width: 1.2, life: 0.9 })] },
+    sound: "thud",
   },
 };
 

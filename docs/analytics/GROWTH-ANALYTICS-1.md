@@ -85,3 +85,9 @@ UTM이 없는 자연 검색은 앱이 구분할 수 없다. 개인정보 수집�
 - 주 1회 OWNER 또는 관리자가 성능 보고서에서 최근 28일 노출·클릭·평균 순위·상위 쿼리 10개·상위 페이지 10개를 캡처해 `docs/growth/search-console-weekly.md`류 비공개 기록(공개 저장소 금지, 프로젝트 파일)에 남긴다. 자동 수집은 API 토큰이 필요해 OWNER 시크릿 발급 사안이라 하지 않는다.
 - 전환 대응: 같은 주 `visit|new` 합계(PLAY_STATS 활성 후)와 비교해 "색인 → 클릭 → 첫 방문" 대략 비율만 본다. 정확한 귀속은 불가(근사로 표기).
 - 해석 한계: 클릭 수는 Search Console 기준, 방문은 기기 보고 기준이라 서로 일치하지 않는다.
+
+## 10. 추가 키(후속 PR, 전부 PLAY_STATS off)
+
+- `feature|game.first|…`: 이 브라우저의 첫 경기 시작 1회(기기에 불리언 `played`만 저장, 날짜·식별자 없음). 첫 경기 시작률 = `game.first` ÷ `visit|new`(근사: 같은 날 합계 비교).
+- `cosmetic.preview|<dice.*/board.*>|회원/게스트`: 꾸미기 상품 상세 열람. `cosmetic.equip|<id>|on/off`: 상점·인벤토리 장착·해제. 구매·강화는 서버·원장 값을 쓰고 이 키는 노출→구매, 보유→장착 전환의 분모다.
+- 닫힌 어휘(`dice.`·`board.` 카탈로그 id만, 정규식 검증). Worker·wrangler 변경 없음.
