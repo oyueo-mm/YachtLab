@@ -34,11 +34,39 @@ export function markCoachSeen(id: string) {
     /* ignore */
   }
 }
-/** Opens once on the first visit (after `ready`), and on demand with `start()`. */
+/**
+ * ONBOARDING-3 (D-1162): the settings help asks a page's guide to open once the page is on screen. The request is
+ * for that one guide and expires quickly, so a guide whose page could not open (e.g. an inventory guide for a
+ * guest) never pops up later by surprise.
+ */
+const REQUEST = "yachtlab.guide-request.v1";
+const REQUEST_TTL_MS = 15_000;
+export function requestGuide(id: string) {
+  try {
+    sessionStorage.setItem(REQUEST, JSON.stringify({ id, at: Date.now() }));
+  } catch {
+    /* ignore */
+  }
+}
+function takeGuideRequest(id: string): boolean {
+  try {
+    const raw = sessionStorage.getItem(REQUEST);
+    if (!raw) return false;
+    const r = JSON.parse(raw) as { id?: string; at?: number };
+    if (r.id !== id) return false;
+    sessionStorage.removeItem(REQUEST);
+    return typeof r.at === "number" && Date.now() - r.at < REQUEST_TTL_MS;
+  } catch {
+    return false;
+  }
+}
+/** Opens once on the first visit (after `ready`), on a settings-help request, and on demand with `start()`. */
 export function useCoach(id: string, ready: boolean) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    if (!ready || seen()[id]) return;
+    if (!ready) return;
+    const requested = takeGuideRequest(id);
+    if (!requested && seen()[id]) return;
     // A first-visit tour never starts on top of an open modal (e.g. an item detail): it would take the
     // Escape meant for that dialog. It waits until no modal is open.
     const t = window.setInterval(() => {

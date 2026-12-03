@@ -1,3 +1,4 @@
+import { COLLECTION2_KO as C2 } from "./i18n/collection2-ko";
 /**
  * Level descriptions of the dice and board upgrade effects (shop, catalog, server). The effect data
  * itself lives in dice-fx.ts / board-fx.ts and loads with the 3D table or the board layer only.
@@ -38,6 +39,8 @@ export const DICE_FX_TEXT: Record<string, [string, string]> = {
   "dice.meadow": [ "풀잎과 홀씨가 바람을 타고 따라와요", "착지하면 풀잎이 흩어지고 작은 들꽃이 고개를 내밀어요"],
   "dice.flower": [ "작은 꽃송이가 피었다 지며 따라와요", "착지하면 꽃이 활짝 피고 꽃잎이 둥글게 흩날려요"],
   "dice.sakura": [ "벚꽃잎이 회오리치며 따라와요", "착지하면 꽃잎이 소복이 내려앉고 가지 그림자가 일렁여요"],
+  "dice.cookie": C2.fx["dice.cookie"],
+  "dice.pebble": C2.fx["dice.pebble"],
   "dice.abyss": [ "심해의 발광 입자가 은은하게 따라와요", "착지하면 기포가 솟고 발광 물결이 두 겹으로 퍼져요"]
 };
 
@@ -61,12 +64,14 @@ export const BOARD_FX_TEXT: Record<string, [string, string]> = {
   "board.neon": [ "회로를 따라 빛 신호가 흘러요", "부딪힌 자리에서 전자기 파동이 퍼지고 회로 접점이 켜져요"],
   "board.aurora": [ "오로라 빛줄기가 옆으로 물결쳐요", "부딪힌 자리로 오로라가 휘고 무지갯빛 고리가 퍼져요"],
   "board.gold_table": [ "반사광이 지나가며 금빛이 반짝여요", "부딪힌 자리가 녹은 금처럼 출렁여요"],
-  "board.deep_sea": [ "빛줄기가 내려오고 바다눈과 기포가 떠다녀요", "부딪힌 자리 주변 플랑크톤이 빛나고 기포가 올라가요"],
+  "board.deep_sea": [ "빛 그물이 일렁이고 해파리가 떠다니며 물고기 떼가 지나가요", "부딪힌 자리에서 빛의 물결이 번져 플랑크톤과 해파리가 빛나고 물고기가 흩어졌다 모여요"],
   "board.storm": [ "비가 내리고 먹구름 속에서 마른번개가 번쩍여요", "부딪힌 자리에서 세기만큼 번개가 갈라져 방전돼요"],
   "board.meadow": [ "보드 가득한 풀이 바람결에 물결쳐요", "부딪힌 자리의 풀이 눕고 다시 일어나요"],
   "board.flower_field": [ "꽃들이 흔들리고 꽃가루가 날려요", "멈춘 자리에 꽃이 피고 부딪힌 주변 꽃이 흔들려요"],
-  "board.sakura": [ "꽃잎이 흩날리다 바닥에 내려앉아요", "부딪히면 바닥의 꽃잎이 세기만큼 흩어져요"],
+  "board.sakura": [ "돌풍이 지나가며 꽃잎이 떨어져 쌓이고 꽃가지가 흔들려요", "부딪힌 자리에서 꽃잎이 소용돌이로 떠오르고 착지한 자리에 꽃이 피어요"],
   "board.forest": [ "나뭇잎 사이 햇살이 흔들리고 반딧불이가 날아다녀요", "착지한 자리에 새싹이 돋고 빛이 퍼지며 반딧불이가 흩어져요"],
-  "board.volcano": [ "균열을 따라 용암이 흐르고 불씨가 올라가요", "부딪힌 자리가 갈라져 하얗게 달아올랐다 식어요"]
+  "board.cafe": C2.fx["board.cafe"],
+  "board.zen_garden": C2.fx["board.zen_garden"],
+  "board.volcano": [ "균열 속 용암과 아래쪽 용암 강의 지각 조각이 흐름을 타고 흘러요", "부딪힌 자리에 분화구가 열려 용암 폭탄이 튀고, 강이 솟구쳐 지각이 깨져요"]
 };
 
