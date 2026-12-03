@@ -1,11 +1,11 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 146,
-  "active": 66,
+  "tasks": 147,
+  "active": 67,
   "byStage": {
    "done": 75,
-   "dev": 20,
+   "dev": 21,
    "verify": 35,
    "merge": 5,
    "research": 5,
@@ -6855,6 +6855,51 @@
    ]
   },
   {
+   "id": "SOCIAL-SCALE-1",
+   "goal": "경기 중 이모티콘 64~80px·채팅 14~16px를 보드판 컨테이너 크기에 비례해 조절(PC), 모바일 유지",
+   "cycle": "GROWTH",
+   "track": "SOCIAL",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": null,
+   "risk": null,
+   "thread": "Enlarge in-game emotes and chat on PC",
+   "branch": "claude/project-thread-phvo5r",
+   "prs": [],
+   "head": "2bb9c8abfa801af2e0b93f0cad5a09a514670c05",
+   "updatedAt": "2026-12-03T10:39:46Z",
+   "lastStep": "구현·로컬 시험 통과(next2-social, feed-scale)",
+   "nextStep": "PR 생성 후 독립 UI 검증 요청",
+   "remaining": 1,
+   "remainingFirst": [
+    "PR·CI·독립 UI 검증·병합·Pages 배포·실서비스 확인"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "보드 실측(--seat-board-w/h) 기반 연속 스케일, 그림 상자 1.2em 보정"
+   ]
+  },
+  {
    "id": "SOCIAL-UX-3",
    "goal": "SOCIAL-UX-3(채팅·이모티콘 통합 퀵바·더보기·메시지 표시) + QUICK-CHAT-1(인벤토리 혼합 장착·순서·단축키). 완료 기준: ① 경기 화면 퀵바 한 줄 순서에 이모티콘·채팅 혼합, 한 번 탭 전송 ② 더보기 팝업이 보드판을 밀지 않음 ③ 320~430px·짧은 폰·가로 폰에서 퀵바가 화면 안·터치 가능·주사위/굴리기와 겹침 0 ④ 인벤토리 혼합 장착·드래그 순서 자동 저장 ⑤ 기존 구매자 장착 가능 범위 축…",
    "cycle": "NEXT-SOCIAL",
@@ -8988,13 +9033,31 @@
   ]
  },
  "decisions": {
-  "total": 556,
+  "total": 559,
   "latest": [
    {
     "n": 1150,
     "id": "D-1150",
     "title": "전설·신화 보드판 8종을 \"Lv.1 정지 완성 / Lv.2 환경 / Lv.3 새 행동\" 구조로 다시 그린다. 1차는 벚꽃길·심해·화산, 2차 네온·황금 테이블·우주, 3차 오로라·폭풍 번개 (2026-12-03, BOARD-ART-1)",
     "file": "docs/context/decisions/D-1150.md"
+   },
+   {
+    "n": 1142,
+    "id": "D-1142",
+    "title": "이모티콘 그림(die·symbol) 상자는 1.2em이므로 넓은 화면에서 글꼴 크기를 상자/1.2로 맞춰 보이는 그림이 64~80px가 되게 한다. 말풍선 여백·모서리·꼬리·장식은 --chat-size 비례라 함께 커진다(SOCIAL-SCALE-1).",
+    "file": "docs/context/decisions/D-1142.md"
+   },
+   {
+    "n": 1141,
+    "id": "D-1141",
+    "title": "이모티콘·말풍선은 보드를 일부 덮어도 된다(pointer-events: none 유지). 이를 위해 별도 공간을 만들거나 트레이를 줄이지 않고, 넓은 화면에서 빈 공간 상한 --feed-room을 푼다. 퀵바 크기·프로필 기준 표시 위치는 그대로다(SOCIAL-SCALE-1).",
+    "file": "docs/context/decisions/D-1141.md"
+   },
+   {
+    "n": 1140,
+    "id": "D-1140",
+    "title": "경기 중 이모티콘·채팅 말풍선은 넓은 화면(너비 761px 초과·높이 521px 초과)에서 보드판 크기에 비례한다(SOCIAL-SCALE-1). 이모티콘 그림 64~80px(보드 ≤480px 64, 560px 72, ≥640px 80, 연속), 채팅 글자 14~16px(기존 크기보다 작",
+    "file": "docs/context/decisions/D-1140.md"
    },
    {
     "n": 1125,
@@ -9211,24 +9274,6 @@
     "id": "D-941",
     "title": "연구실 격리 규칙: 방은 코드로만 입장(매칭 큐 없음), 합성 lab_<hex> 게스트 ID만 쓰고 운영 인증을 쓰지 않으며, 지급·기록 전달·통계·관리자 이벤트를 연결하지 않는다. 좌석 페이지는 같은 출처 부모가 __ylLabHost를 노출할 때만 좌석 모드가 되고, 저장소(local",
     "file": "docs/context/decisions/D-941.md"
-   },
-   {
-    "n": 940,
-    "id": "D-940",
-    "title": "온라인 테스트 연구실은 운영 Worker를 건드리지 않고 RoomHost 엔진만 재사용하는 별도 Worker(yachtlab-lab, Workers Free)와 격리된 좌석 iframe 페이지로 만든다. 운영 Worker에 경로를 더하는 안, 운영 엔진에 test 표시를 다는 안, 브라",
-    "file": "docs/context/decisions/D-940.md"
-   },
-   {
-    "n": 934,
-    "id": "D-934",
-    "title": "개발 현황 스냅샷은 Context sync PR 대신 dev-snapshot 브랜치로 발행하고, 스냅샷과 GitHub 조회는 따로 실패하게 한다(DEV-DASHBOARD-1 운영 404 수정).",
-    "file": "docs/context/decisions/D-934.md"
-   },
-   {
-    "n": 930,
-    "id": "D-930",
-    "title": "관리자 개발 현황은 기존 작업 기록·로드맵·결정을 읽는 스냅샷과 서버 전용 GitHub 읽기 조회로 만들고 별도 상태 체계를 두지 않는다(DEV-DASHBOARD-1).",
-    "file": "docs/context/decisions/D-930.md"
    }
   ],
   "legacyCount": 431
