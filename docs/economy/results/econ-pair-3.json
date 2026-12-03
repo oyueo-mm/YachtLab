@@ -1,0 +1,150 @@
+{
+  "about": "ECON-PAIR-3: what bounds a day without a same-opponent limit (live applyMatch, 150-point wins, one KST day)",
+  "rows": {
+    "one friend, 8 matches": {
+      "friend10/guest5": {
+        "played": 8,
+        "paid": 8,
+        "coins": 536,
+        "matchCounter": 18,
+        "reasons": {
+          "ok": 8
+        }
+      }
+    },
+    "one friend, 10 matches": {
+      "friend10/guest5": {
+        "played": 10,
+        "paid": 10,
+        "coins": 978,
+        "matchCounter": 20,
+        "reasons": {
+          "ok": 10
+        }
+      }
+    },
+    "one friend, 14 matches": {
+      "friend10/guest5": {
+        "played": 14,
+        "paid": 14,
+        "coins": 1135,
+        "matchCounter": 24,
+        "reasons": {
+          "ok": 14
+        }
+      }
+    },
+    "one friend, 25 matches": {
+      "friend10/guest5": {
+        "played": 25,
+        "paid": 25,
+        "coins": 1451,
+        "matchCounter": 35,
+        "reasons": {
+          "ok": 25
+        }
+      }
+    },
+    "one friend, 40 matches (daily positions end at 30)": {
+      "friend10/guest5": {
+        "played": 40,
+        "paid": 30,
+        "coins": 1543,
+        "matchCounter": 50,
+        "reasons": {
+          "ok": 30,
+          "daily-cap": 10
+        }
+      }
+    },
+    "random rematch x12 (same member)": {
+      "friend10/guest5": {
+        "played": 12,
+        "paid": 10,
+        "coins": 1624,
+        "matchCounter": 20,
+        "reasons": {
+          "ok": 10,
+          "same-opponent-cap": 2
+        }
+      }
+    },
+    "abuse: two own member accounts, 14 matches": {
+      "friend10/guest5": {
+        "played": 14,
+        "paid": 14,
+        "coins": 1135,
+        "matchCounter": 24,
+        "reasons": {
+          "ok": 14
+        }
+      }
+    },
+    "abuse: new guest key every match, 14": {
+      "friend10/guest5": {
+        "played": 14,
+        "paid": 5,
+        "coins": 393,
+        "matchCounter": 15,
+        "reasons": {
+          "ok": 5,
+          "guest-opponent-cap": 9
+        }
+      },
+      "friend10/guest10": {
+        "played": 14,
+        "paid": 10,
+        "coins": 978,
+        "matchCounter": 20,
+        "reasons": {
+          "ok": 10,
+          "guest-opponent-cap": 4
+        }
+      }
+    },
+    "abuse: one guest key repeated, 14": {
+      "friend10/guest5": {
+        "played": 14,
+        "paid": 5,
+        "coins": 393,
+        "matchCounter": 15,
+        "reasons": {
+          "ok": 5,
+          "guest-opponent-cap": 9
+        }
+      },
+      "friend10/guest10": {
+        "played": 14,
+        "paid": 10,
+        "coins": 978,
+        "matchCounter": 20,
+        "reasons": {
+          "ok": 10,
+          "guest-opponent-cap": 4
+        }
+      }
+    },
+    "abuse: self-play (own linked guest key), 14": {
+      "friend10/guest5": {
+        "played": 14,
+        "paid": 0,
+        "coins": 0,
+        "matchCounter": 10,
+        "reasons": {
+          "self-play": 14
+        }
+      }
+    },
+    "4-player room, same three friends, 12 rooms": {
+      "friend10/guest5": {
+        "played": 12,
+        "paid": 12,
+        "coins": 1267,
+        "matchCounter": 22,
+        "reasons": {
+          "ok": 12
+        }
+      }
+    }
+  }
+}

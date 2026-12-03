@@ -7,9 +7,11 @@
   "status": "in_progress",
   "thread": "Speed up match result popup",
   "branch": "claude/project-thread-kjd8u9",
-  "prs": [],
+  "prs": [
+    480
+  ],
   "head": null,
-  "last_success_step": "클라이언트 구현·단위 시험·UI 시험 갱신, 전후 측정(데스크톱 에뮬레이션)",
+  "last_success_step": "#480 병합. 후속: 정산 지연 안내 20초 뒤 자동 정리(검증 Low 지적)",
   "tests": [
     {
       "name": "tests/result-latency.test.ts",
@@ -29,10 +31,7 @@
   ],
   "depends_on": [],
   "remaining": [
-    "영향 UI 시험 확인",
-    "PR",
-    "독립 검증(YACHTLAB-VERIFY)",
-    "병합 전담 스레드에 인계",
+    "후속 PR CI·검증·병합",
     "온라인 실서버 지연 계측(window.__resultLatency)"
   ],
   "decisions": [
@@ -70,7 +69,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-03T10:49:58Z",
+  "updated_at": "2026-12-03T14:09:11Z",
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "claude-sonnet-5-5",

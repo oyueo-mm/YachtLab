@@ -91,13 +91,13 @@ describe("M3i-W30 경기 보상 계산 순서", () => {
     expect(coinsOf(applyMatch(newEconState(U, T0), match(1), { userId: U, createdAt: T0 - 8 * 86_400_000 }).grants)).toBe(23);
   });
 
-  it("친구 대전은 하루 10경기까지만 보상하고, 상한을 넘긴 경기는 하루 순번을 쓰지 않는다", () => {
+  it("친구 대전은 하루 10경기까지 전액, 초과분은 축소 보상(3코인)이며 하루 순번을 쓴다 (ECON-PAIR-3b)", () => {
     let s = newEconState(U, T0);
     for (let i = 1; i <= 12; i++) s = applyMatch(s, match(i, { kind: "friend" }), old).state;
-    expect(s.friend).toBe(10);
-    expect(s.rewarded).toBe(10);
+    expect(s.friend).toBe(12);
+    expect(s.rewarded).toBe(12);
     const next = applyMatch(s, match(13), old);
-    expect(next.position).toBe(11);
+    expect(next.position).toBe(13);
     expect(coinsOf(next.grants)).toBe(3);
   });
 
@@ -448,7 +448,7 @@ describe("족보 뽑기와 시즌·전체 교체", () => {
     const count = enumerateDrawHands();
     expect(count).toEqual({ none: 240, pair: 2880, twoPair: 1800, triple: 1200, small: 960, full: 300, four: 150, large: 240, yacht: 6 });
     expect(Object.values(count).reduce((sum, n) => sum + n, 0)).toBe(7776);
-    for (const pool of ["standard", "christmas-2026"] as const) {
+    for (const pool of ["standard"] as const) { // the Christmas items are merged into the standard pool (GACHA-POOL-2); alone they are only dice/boards (GACHA-POOL-3)
       for (const tier of DRAW_TIERS) {
         const items = drawItems(pool, tier);
         expect(items.length).toBeGreaterThan(0);

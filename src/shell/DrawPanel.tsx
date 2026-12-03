@@ -448,7 +448,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
         legacy={legacyLeft !== null ? <span className="draw-left"><b>{legacyLeft}</b>/{LEGACY_DRAW_DAILY_LIMIT}회 남음 <small>매일 00:00 초기화</small></span> : undefined}
         hint={phase === "grab" ? "주사위를 잡고 끌었다 놓으면 던져져요." : showing ? "화면을 누르면 건너뛸 수 있어요." : count === BATCH ? "던지기는 한 번, 10개의 결과가 한꺼번에 열려요." : method === "throw" ? "누르면 주사위를 집어 들어요." : "던지지 않고 바로 결과를 봐요."}
         extra={<div className="draw-aux">{status && <DrawHistoryButton history={status.history} />}</div>} />
-      <DrawOddsCard pool={pool} previousPool={shownOdds.previousPool} now={status?.now} />
+      <DrawOddsCard pool={pool} previousPool={shownOdds.previous ?? shownOdds.previousPool} now={status?.now} />
     </div>
     <ConfirmDialog open={confirm10} title="10회 뽑기를 진행할까요?" message={t("draw.batch.confirm", { total: batchCost, pool: season?.name ?? "일반 뽑기", cost: unit }) + ` 실행 후 ${(quote.coins - batchCost).toLocaleString("ko-KR")}코인이 남아요.`}
       confirmLabel={`${batchCost.toLocaleString("ko-KR")}코인 사용`} cancelLabel="취소" confirmDisabled={quote.blocked !== null && quote.blocked !== "busy"} onCancel={() => setConfirm10(false)}
