@@ -20,6 +20,8 @@ describe("contract", () => {
     expect(validKey("game.finish|ai|2|3|win")).toBe(false);
     expect(validKey("visit.country|KR")).toBe(false); // server-only metric
     expect(validKey("utm|kakao|post")).toBe(true);
+    expect(validKey("utm|boardlife|post")).toBe(true);
+    expect(utmPart("GeekNews")).toBe("geeknews");
     // M-1: campaign values are closed lists — a phone number, an IP or a name never becomes a key
     expect(validKey("utm|01012345678|none")).toBe(false);
     expect(validKey("utm|192.168.0.1|none")).toBe(false);
