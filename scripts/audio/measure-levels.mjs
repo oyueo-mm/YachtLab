@@ -23,7 +23,7 @@ const result = await page.evaluate(async () => {
   const cases = [
     ["throw", {}], ["impact", { intensity: 1 }], ["impact", { intensity: 0.4 }], ["clack", { intensity: 0.8 }], ["roll", { intensity: 0.7 }], ["settle", {}],
     ["hold", {}], ["score", {}], ["bonus", {}], ["combo", {}],
-    ["straightHit", {}], ["yachtHit", {}], ["yacht", {}], ["grand", {}], ["win", {}], ["lose", {}], ["fxFanfare", {}], ["fxCoin", {}],
+    ["straightHit", {}], ["yachtHit", {}], ["yacht", {}], ["grand", {}], ["win", {}], ["lose", {}], ["fxFanfare", {}], ["fxCoin", {}], ["drawHand", {}], ["drawLegend", {}], ["drawMythic", {}],
     ...["chime", "bell", "pop", "fizz", "ice", "thud", "crack", "spark", "zap", "fire", "coin", "whoosh", "glass", "cosmic"].map((land) => ["diceFx", { land }]),
     ["boardFx", { land: "cosmic" }],
     ...["clap", "party", "fire", "bolt", "gem", "rattle", "rocket", "chime", "wave", "pop", "sigh"].map((emote) => ["emote", { emote, intensity: 0.75 }]),

@@ -51,8 +51,8 @@ test("보드판 상세: Lv.1에서도 들어오면 굴러 표면 소리가 난�
 
 test("이모티콘 상세: 들어오면 효과음과 함께 재생되고, 같은 Lv.을 다시 누르면 다시 재생된다", async ({ page }) => {
   await page.goto("#shop");
-  const dialog = await openItem(page, "이모티콘", "번개");
-  await expect.poll(() => log(page)).toContainEqual(["emote", "bolt"]);
+  const dialog = await openItem(page, "이모티콘", "신남");
+  await expect.poll(() => log(page)).toContainEqual(["emote", "party"]);
   const lv = dialog.getByRole("tab", { name: /^Lv\.1/ });
   if (await lv.count()) {
     const before = await count(page, "emote");

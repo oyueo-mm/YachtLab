@@ -6,15 +6,15 @@
  * "popular" ranking and no personalised recommendation: "추천순" means the order an editor chose, and every
  * screen that shows it says so.
  */
-import { CATEGORIES, ITEMS, type ItemCategory, type ItemDef } from "../../economy/live/catalog";
+import { CATEGORIES, ITEMS, isOnSale, type ItemCategory, type ItemDef } from "../../economy/live/catalog";
 import { shopPrice } from "../../economy/live/price-sheet";
 import { COLLECTIONS, collectionsOf, type Collection } from "../../economy/live/collections";
 import { TIERS, type TierId } from "../../economy/live/config";
 
-/** Editor's picks across product families — existing items only, a mix of price ranges. Order = display order. */
+/** Editor's picks across product families — existing items only (on sale: SOCIAL-CATALOG-3 swapped two off-sale social picks), a mix of price ranges. Order = display order. */
 export const EDITOR_PICKS: readonly string[] = [
   "dice.hologram", "board.deep_sea", "fx.fireworks", "bubble.aurora", "nameFx.neon", "profile.crystal",
-  "emote.starlight", "dice.lava", "board.space", "title.golden_hand", "chat.lucky_day", "dice.mint",
+  "emote.smirk", "dice.lava", "board.space", "title.golden_hand", "chat.yacht_chance", "dice.mint", "emote.champion_crown", "emote.dice_frenzy",
 ];
 
 export type PromoSlide = {
@@ -40,7 +40,7 @@ export function promoSlides(): PromoSlide[] {
     kicker: "테마 컬렉션",
     body: c.synergy,
     color: c.color,
-    items: [...c.dice, ...c.boards, ...c.extras].filter((id) => ITEMS.some((i) => i.id === id && !i.retired)).slice(0, 4),
+    items: [...c.dice, ...c.boards, ...c.extras].filter((id) => ITEMS.some((i) => i.id === id && isOnSale(i))).slice(0, 4),
     collection: c.id,
   }));
   return [

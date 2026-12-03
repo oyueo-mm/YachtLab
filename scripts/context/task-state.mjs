@@ -99,6 +99,9 @@ export function validate(record, file = null, now = Date.now()) {
       if (a.escalations !== undefined && (!Array.isArray(a.escalations) || !a.escalations.every((e) => e && isStr(e.from) && isStr(e.to) && isStr(e.why)))) p.push("model_assignment.escalations needs {from, to, why}");
     }
   }
+  // DEV-DASHBOARD-1 (optional): target date and milestone shown on the admin roadmap. Never inferred, only what a record states.
+  if (r.target_date !== undefined && !(isStr(r.target_date) && /^\d{4}-\d{2}-\d{2}$/.test(r.target_date) && Number.isFinite(Date.parse(r.target_date + "T00:00:00Z")))) p.push("target_date must be YYYY-MM-DD");
+  if (r.milestone !== undefined && !isStr(r.milestone)) p.push("milestone must be a non-empty string");
   if (r.delivery !== undefined) validateDelivery(r.delivery, p);
   if (r.wait !== undefined && r.wait !== null) validateWait(r, p);
   const text = JSON.stringify(r);

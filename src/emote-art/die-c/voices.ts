@@ -15,6 +15,7 @@ export type Kit = {
   syllable: (a: Audio, o: AudioNode, t: number, f: number, len: number, gain: number, vowel?: number) => void;
   dieOnDie: (a: Audio, o: AudioNode, t: number, k: number) => void;
 };
+import { SERIES2_EVENTS, makeSeries2Sounds } from "./series2-voices";
 type Ev = [number, string];
 
 /** Events per emote slug, per level (seconds from the start of the animation). */
@@ -34,6 +35,8 @@ export const DIE_C_EVENTS: Record<string, Record<1 | 2 | 3, Ev[]>> = {
   reversal_bolt: { 1: [[0.1, "growl"]], 2: [[0.2, "sigh"], [0.95, "bolt"], [1.45, "rise"], [1.8, "steam"]], 3: [[0.2, "sigh"], [0.95, "bolt"], [1.45, "rise"], [1.95, "bolt"], [2.25, "rise"], [2.6, "thud"]] },
   champion_crown: { 1: [[0.05, "plink"]], 2: [[0.4, "boing"], [0.75, "clink"], [0.95, "thud"], [1.15, "fanfare"]], 3: [[0.4, "boing"], [0.75, "clink"], [0.95, "thud"], [1.2, "fanfare"], [2.25, "fanfare"], [2.4, "fizz"]] },
 };
+
+Object.assign(DIE_C_EVENTS, SERIES2_EVENTS); // DIE-DESIGN-3
 
 export function makeDieCVoices(k: Kit): Record<string, Voice> {
   const { tone, burst, bell, notes, syllable, dieOnDie } = k;
@@ -75,6 +78,7 @@ export function makeDieCVoices(k: Kit): Record<string, Voice> {
     clink: (a, o, t) => bell(a, o, t, 1568, 0.5, 0.045),
     fanfare: (a, o, t) => { notes(a, o, t, [392, 523, 659, 784], 0.1, 0.24, 0.055, "square"); [523, 659, 784, 1047].forEach((f) => tone(a, o, t + 0.45, f, 0.7, 0.028, "triangle")); },
   };
+  Object.assign(S, makeSeries2Sounds(k));
   const out: Record<string, Voice> = {};
   for (const [slug, lv] of Object.entries(DIE_C_EVENTS)) {
     for (const l of [1, 2, 3] as const) {
