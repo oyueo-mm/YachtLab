@@ -1,4 +1,5 @@
 import { isOnSale, itemById, type ItemDef } from "./catalog";
+import { COLLECTION2_KO as C2 } from "../../i18n/collection2-ko";
 
 /**
  * Theme collections (2026-11-27). A collection links items that share one theme — at least a die and a
@@ -11,7 +12,7 @@ import { isOnSale, itemById, type ItemDef } from "./catalog";
  *  - Completion: owned / total per collection on the profile. Completion rewards are NOT active (an
  *    economy decision for the owner, see docs/context/COLLECTIONS-2026-11-27.md).
  */
-export type SynergyKind = "lightning" | "meadow" | "bloom" | "sakura" | "forest" | "abyss" | "lava" | "frost" | "cosmos" | "aurora";
+export type SynergyKind = "lightning" | "meadow" | "bloom" | "sakura" | "forest" | "abyss" | "lava" | "frost" | "cosmos" | "aurora" | "zen" | "cafe";
 export type Collection = {
   id: string;
   name: string;
@@ -47,6 +48,11 @@ export const COLLECTIONS: readonly Collection[] = [
     synergy: "주사위가 혜성처럼 꼬리를 남기고, 멈춘 주사위들을 별자리가 이어요" },
   { id: "aurora", name: "오로라", kind: "aurora", color: "#7dffcb", dice: ["dice.aurora"], boards: ["board.aurora"], extras: ["bubble.aurora"],
     synergy: "구르는 길을 따라 오로라 띠가 흐르고, 멈춘 주사위 위로 빛의 아치가 걸려요" },
+  // COSMETIC-COLLECTION-2 (2026-12-03, catalog rev 7)
+  { id: "zen", name: C2.collection.zen.name, kind: "zen", color: "#e8d9a0", dice: ["dice.pebble"], boards: ["board.zen_garden"], extras: [],
+    synergy: C2.collection.zen.synergy },
+  { id: "cafe", name: C2.collection.cafe.name, kind: "cafe", color: "#ffb7c9", dice: ["dice.cookie"], boards: ["board.cafe"], extras: [],
+    synergy: C2.collection.cafe.synergy },
 ];
 
 export const collectionById = (id: string) => COLLECTIONS.find((c) => c.id === id) ?? null;

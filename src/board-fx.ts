@@ -217,6 +217,25 @@ export const BOARD_FX: Record<string, BoardFxProfile> = {
       win: { burst: [e("glow", ["#eaff9e", "#fff6b0"], 26, { speed: [30, 120], glow: true, gravity: -25, life: [1.4, 2.2], size: [2, 4] }), e("leaf", ["#6fae6a", "#a9dd67", "#d0b15a"], 12, { speed: [60, 150], spin: 6, gravity: 40 })], sound: "bell" },
     },
   },
+  /* ---------------- COSMETIC-COLLECTION-2 (2026-12-03): 디저트 카페 · 고요한 정원 ---------------- */
+  "board.cafe": {
+    lv2: TEXT["board.cafe"][0], lv3: TEXT["board.cafe"][1],
+    react: {
+      land: { sound: "pop" },
+      hold: { burst: [e("dot", ["#ffffff", "#ffd3de"], 3, { speed: [10, 30], life: [0.3, 0.5], alpha: 0.7 })] },
+      grand: { burst: [e("chip", ["#ff7aa2", "#7ad0ff", "#ffd24d", "#8be28b", "#c79bff"], 14, { speed: [50, 130], spin: 8, gravity: 160, life: [0.7, 1.1] })], ring: [ring("#ffd3de", 80, { width: 2, glow: true, life: 1 })], sound: "chime" },
+      win: { burst: [e("chip", ["#ff7aa2", "#7ad0ff", "#ffd24d", "#8be28b", "#c79bff"], 26, { speed: [60, 170], spin: 9, gravity: 180, life: [0.9, 1.4] }), e("heart", ["#ffb7c9", "#ffffff"], 8, { speed: [30, 90], gravity: -30, life: [1, 1.5] })], sound: "bell" },
+    },
+  },
+  "board.zen_garden": {
+    lv2: TEXT["board.zen_garden"][0], lv3: TEXT["board.zen_garden"][1],
+    react: {
+      land: { sound: "thud" },
+      hold: { ring: [ring("#f2e6bd", 10, { life: 0.45 })] },
+      grand: { ring: [ring("#f2e6bd", 110, { width: 1.6, life: 1.3 }), ring("#d9c98f", 80, { delay: 0.18, width: 1.4, life: 1.2 }), ring("#fff4d0", 50, { delay: 0.34, width: 1.2, life: 1.1 })], burst: [e("petal", ["#ffc4d6", "#ffffff"], 8, { speed: [30, 90], spin: 5, drag: 0.5, life: [1, 1.5] })], sound: "chime" },
+      win: { burst: [e("petal", ["#ffc4d6", "#ffffff", "#ff9fba"], 28, { speed: [50, 150], spin: 6, gravity: 20, life: [1.3, 1.9] })], ring: [ring("#f2e6bd", 150, { width: 1.8, life: 1.5 })], sound: "bell" },
+    },
+  },
   "board.volcano": {
     lv2: "균열을 따라 용암이 흐르고 불씨가 올라가요", lv3: "부딪힌 자리가 갈라져 하얗게 달아올랐다 식어요",
     react: {

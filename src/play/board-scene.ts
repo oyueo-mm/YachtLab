@@ -1556,6 +1556,147 @@ class Volcano extends Base {
 
 /* ------------------------------------------------------------------ registry ------------------------------------------------------------------ */
 
+/* ------------------------------------------- COSMETIC-COLLECTION-2 (2026-12-03) ------------------------------------------- */
+
+/** 가산수 정원: the sand's rake lines breathe, a few petals settle, a bamboo shadow sways; a hit sends raked rings out and scatters petals. */
+class ZenGarden extends Base {
+  private petals: number[][] = [];
+  /** The three stones drawn by `.bd-zen` (fractions of the tray). */
+  private static STONES = [[0.27, 0.58], [0.42, 0.38], [0.74, 0.6]];
+  ambient(g: CanvasRenderingContext2D, t: number, dt: number) {
+    const { w, h } = this;
+    // bamboo shadow swaying in the top-right corner
+    g.strokeStyle = "#2a3a1a";
+    g.lineWidth = 3;
+    g.globalAlpha = 0.14;
+    const sw = Math.sin(t * 0.5) * 3;
+    for (let i = 0; i < 3; i++) {
+      g.beginPath();
+      g.moveTo(w * (0.8 + i * 0.07), -4);
+      g.quadraticCurveTo(w * (0.78 + i * 0.07) + sw, h * 0.14, w * (0.74 + i * 0.07) + sw * 1.6, h * 0.3);
+      g.stroke();
+    }
+    // a still pond ring now and then around a stone
+    const st = ZenGarden.STONES[Math.floor(t / 5) % 3], ph = (t % 5) / 5;
+    if (ph < 0.7) {
+      g.strokeStyle = "#fff4d0";
+      g.lineWidth = 1;
+      for (let i = 0; i < 2; i++) {
+        const k = ph / 0.7 - i * 0.2;
+        if (k <= 0) continue;
+        g.globalAlpha = 0.22 * (1 - k);
+        g.beginPath();
+        g.ellipse(st[0] * w, st[1] * h, 22 + 40 * k, (22 + 40 * k) * 0.72, 0, 0, Math.PI * 2);
+        g.stroke();
+      }
+    }
+    // a petal drifts down every few seconds and rests on the sand
+    if (this.petals.length < Math.round(10 * this.budget) + 3 && this.r() < 0.025 * this.budget + 0.004) this.petals.push([this.r() * w, -6, this.r() * 6, 0, 0]);
+    g.fillStyle = "#ffc4d6";
+    this.petals = this.petals.filter((p) => {
+      p[4] += dt;
+      p[0] += (p[2] > 0 ? 1 : -1) * 6 * dt + p[3] * dt;
+      if (p[1] < h * 0.85 && p[4] < 14) p[1] += (14 + (p[2] % 1) * 8) * dt;
+      p[3] *= Math.exp(-dt * 2);
+      petal(g, p[0], p[1], 2.6, p[2] + p[4] * 0.3, p[4] > 22 ? Math.max(0, 0.8 - (p[4] - 22) / 6) : 0.78);
+      return p[4] < 28;
+    });
+    // raked rings from hits
+    this.each((d, age, k) => {
+      g.strokeStyle = "#5a4a2a";
+      g.lineWidth = 1.1;
+      for (let i = 0; i < 4; i++) {
+        const R = (16 + i * 11) * (0.6 + d.s) * Math.min(1, age * 3.2);
+        g.globalAlpha = 0.5 * (1 - k) * (1 - i * 0.18);
+        g.beginPath();
+        g.ellipse(d.x, d.y, R, R * 0.72, 0, 0, Math.PI * 2);
+        g.stroke();
+      }
+      g.strokeStyle = "#fff4d0";
+      g.globalAlpha = 0.22 * (1 - k);
+      g.beginPath();
+      g.ellipse(d.x, d.y, (20 + 44 * d.s) * Math.min(1, age * 3.2), (20 + 44 * d.s) * 0.72 * Math.min(1, age * 3.2), 0, 0, Math.PI * 2);
+      g.stroke();
+    });
+  }
+  protected react(x: number, y: number, s: number) {
+    this.add("rake", x, y, 1.5, s);
+    for (const p of this.petals) {
+      const dx = p[0] - x, dy = p[1] - y, d = Math.hypot(dx, dy) + 0.1;
+      if (d < 60 + 60 * s) {
+        p[0] += (dx / d) * 24 * s;
+        p[1] += (dy / d) * 14 * s;
+      }
+    }
+    for (let i = 0; i < Math.round(2 + 2 * s); i++) this.petals.push([x, y, this.r() * 6, (this.r() - 0.5) * 120 * s, 12]);
+  }
+  busy() {
+    return super.busy();
+  }
+}
+
+/** 디저트 카페 식탁보: sugar dust falls, steam curls from a cup, the two macarons on the cloth wobble when dice land near them. */
+class CafeCloth extends Base {
+  private sugar: number[][] = [];
+  private wobble = [0, 0];
+  private static MACARONS = [[0.1, 0.18, "#ffb7c9"], [0.9, 0.84, "#bfe5c9"]] as const;
+  ambient(g: CanvasRenderingContext2D, t: number, dt: number) {
+    const { w, h } = this;
+    // steam wisps rising from the lower-left corner
+    for (let i = 0; i < 3; i++) {
+      const k = ((t * 0.18 + i / 3) % 1);
+      soft(g, w * 0.07 + Math.sin(t * 0.9 + i * 2) * 7 * k, h * (0.95 - 0.28 * k), 9 + 14 * k, "#fff6ea", 0.2 * Math.sin(k * Math.PI), 9 + 8 * k);
+    }
+    // sugar dust
+    if (this.sugar.length < Math.round(14 * this.budget) + 4 && this.r() < 0.12 * this.budget + 0.02) this.sugar.push([this.r() * w, -4, 0, 10 + this.r() * 14, 0]);
+    g.fillStyle = "#ffffff";
+    this.sugar = this.sugar.filter((p) => {
+      p[4] += dt;
+      p[0] += (Math.sin(t * 1.2 + p[3]) * 4 + p[2]) * dt;
+      p[1] += p[3] * dt;
+      p[2] *= Math.exp(-dt * 2);
+      g.globalAlpha = 0.5 * (1 - Math.max(0, p[1] / h - 0.8) * 5);
+      g.fillRect(p[0], p[1], 1.6, 1.6);
+      return p[1] < h * 0.98 && p[4] < 20;
+    });
+    // the macarons on the cloth: two shells and a cream filling, a small spring when a die lands near
+    CafeCloth.MACARONS.forEach((m, i) => {
+      this.wobble[i] *= Math.exp(-dt * 3);
+      const wob = Math.sin(t * 22 + i) * this.wobble[i];
+      const x = m[0] * w, y = m[1] * h - Math.abs(wob) * 3;
+      g.globalAlpha = 0.95;
+      g.fillStyle = m[2];
+      g.beginPath();
+      g.ellipse(x, y - 3, 9, 4.6, 0, Math.PI, 0);
+      g.fill();
+      g.beginPath();
+      g.ellipse(x, y + 3, 9, 4.6, 0, 0, Math.PI);
+      g.fill();
+      g.fillStyle = "#fff6ea";
+      g.fillRect(x - 8, y - 1.6, 16, 3.2);
+    });
+    this.each((d, age, k) => {
+      const R = (10 + 26 * d.s) * Math.min(1, age * 5);
+      soft(g, d.x, d.y, R, "#ffffff", 0.3 * (1 - k));
+    });
+  }
+  protected react(x: number, y: number, s: number) {
+    this.add("puff", x, y, 0.5, s);
+    const n = Math.round((6 + 12 * s) * this.budget);
+    for (let i = 0; i < n; i++) {
+      const a = this.r() * 6.28, v = 20 + 70 * s * this.r();
+      this.sugar.push([x, y, Math.cos(a) * v, 20 + Math.sin(a) * v * 0.6 - 40 * s, 14]);
+    }
+    CafeCloth.MACARONS.forEach((m, i) => {
+      const d = Math.hypot(x - m[0] * this.w, y - m[1] * this.h);
+      if (d < 90 + 80 * s) this.wobble[i] = Math.max(this.wobble[i], s);
+    });
+  }
+  busy() {
+    return super.busy() || this.wobble.some((v) => v > 0.02);
+  }
+}
+
 const FACTORY: Record<string, (budget: number) => Scene> = {
   "board.felt": (b) => new Felt(b, "pendant", "#b7f0cf", "#06150d"),
   "board.felt_red": (b) => new Felt(b, "candle", "#ffc4b5", "#1a0606"),
@@ -1583,6 +1724,8 @@ const FACTORY: Record<string, (budget: number) => Scene> = {
   "board.sakura": (b) => new Sakura(b),
   "board.forest": (b) => new Forest(b),
   "board.volcano": (b) => new Volcano(b),
+  "board.cafe": (b) => new CafeCloth(b),
+  "board.zen_garden": (b) => new ZenGarden(b),
 };
 export const SCENE_IDS = Object.keys(FACTORY);
 export const createScene = (boardId: string, budget: number): Scene | null => FACTORY[boardId]?.(budget) ?? null;
