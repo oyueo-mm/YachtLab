@@ -44,6 +44,10 @@ export function deepFloor(W = 640, H = 400, scale = 2) {
     const a = (k / 26) * TAU; g.strokeStyle = "rgba(190,120,255,.35)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 18, y + Math.sin(a) * 12); g.stroke();
     g.fillStyle = "rgba(150,255,240,.7)"; g.beginPath(); g.arc(x + Math.cos(a) * 18, y + Math.sin(a) * 12, 1.2, 0, TAU); g.fill();
   }
+  // light shafts (still: they are part of the floor)
+  g.globalCompositeOperation = "lighter";
+  for (let i = 0; i < 4; i++) { const x = W * (0.1 + i * 0.27); const gr = g.createLinearGradient(x, 0, x - 150, H); gr.addColorStop(0, "rgba(150,255,240,.09)"); gr.addColorStop(1, "rgba(150,255,240,0)"); g.fillStyle = gr; g.beginPath(); g.moveTo(x - 24, 0); g.lineTo(x + 40, 0); g.lineTo(x - 110, H); g.lineTo(x - 210, H); g.fill(); }
+  g.globalCompositeOperation = "source-over";
   const vg = g.createRadialGradient(W / 2, H / 2, H * 0.28, W / 2, H / 2, W * 0.7);
   vg.addColorStop(0, "rgba(2,10,20,0)"); vg.addColorStop(1, "rgba(2,10,20,.72)"); g.fillStyle = vg; g.fillRect(0, 0, W, H);
   return c;
@@ -67,11 +71,48 @@ class Caustics {
     return this.cv;
   }
 }
-function drawFish(g: CanvasRenderingContext2D, x: number, y: number, ang: number, len: number, a: number, glint: number) {
-  g.save(); g.translate(x, y); g.rotate(ang); g.globalAlpha = a;
-  g.fillStyle = "#0d3a4a"; g.beginPath(); g.moveTo(len, 0); g.quadraticCurveTo(len * 0.3, -len * 0.34, -len * 0.5, -len * 0.05); g.lineTo(-len * 0.95, -len * 0.3); g.lineTo(-len * 0.8, 0); g.lineTo(-len * 0.95, len * 0.3); g.lineTo(-len * 0.5, len * 0.05); g.quadraticCurveTo(len * 0.3, len * 0.34, len, 0); g.fill();
-  g.strokeStyle = glint ? `rgba(220,255,255,${0.35 + 0.6 * glint})` : "rgba(130,230,230,.28)"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(len * 0.7, -len * 0.05); g.quadraticCurveTo(0, -len * 0.2, -len * 0.5, -len * 0.02); g.stroke();
-  g.restore(); g.globalAlpha = 1;
+const spriteCache = new Map<string, HTMLCanvasElement>();
+/** Moon-jelly bell with its four rings and fringe, drawn once per colour (the bell is rotated and scaled per frame). */
+function bellSprite(col: string) {
+  let c = spriteCache.get(col);
+  if (c) return c;
+  const S = 120, M = S / 2, R = 44;
+  c = mk(S, S);
+  const g = c.getContext("2d")!;
+  const gr = g.createRadialGradient(M, M, R * 0.1, M, M, R);
+  gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(0.6, col + "22"); gr.addColorStop(1, col + "66");
+  g.fillStyle = gr; g.beginPath(); g.arc(M, M, R, 0, TAU); g.fill();
+  g.strokeStyle = col; g.globalAlpha = 0.6; g.lineWidth = 1.5; g.beginPath(); g.arc(M, M, R, 0, TAU); g.stroke();
+  g.lineWidth = 2.4; g.globalAlpha = 0.8;
+  for (let k = 0; k < 4; k++) { g.beginPath(); g.ellipse(M + Math.cos(k * 1.57 + 0.78) * R * 0.38, M + Math.sin(k * 1.57 + 0.78) * R * 0.38, R * 0.2, R * 0.28, k * 1.57, 0, TAU); g.stroke(); }
+  g.lineWidth = 1; g.globalAlpha = 0.45; g.setLineDash([1.2, 2.2]); g.beginPath(); g.arc(M, M, R + 2.5, 0, TAU); g.stroke();
+  spriteCache.set(col, c);
+  return c;
+}
+let fishSprite: HTMLCanvasElement | null = null;
+const fishSpr = () => {
+  if (fishSprite) return fishSprite;
+  const c = mk(40, 24), g = c.getContext("2d")!, len = 7 * 2, cx = 22, cy = 12;
+  g.translate(cx, cy); g.scale(2, 2);
+  g.fillStyle = "#0d3a4a"; g.beginPath(); g.moveTo(7, 0); g.quadraticCurveTo(2.1, -2.4, -3.5, -0.35); g.lineTo(-6.65, -2.1); g.lineTo(-5.6, 0); g.lineTo(-6.65, 2.1); g.lineTo(-3.5, 0.35); g.quadraticCurveTo(2.1, 2.4, 7, 0); g.fill();
+  g.strokeStyle = "rgba(130,230,230,.3)"; g.lineWidth = 0.5; g.beginPath(); g.moveTo(4.9, -0.35); g.quadraticCurveTo(0, -1.4, -3.5, -0.14); g.stroke();
+  void len;
+  return (fishSprite = c);
+};
+let shaftSprite: HTMLCanvasElement | null = null;
+const shaftSpr = () => {
+  if (shaftSprite) return shaftSprite;
+  const c = mk(256, 256), g = c.getContext("2d")!;
+  const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "rgba(150,255,240,.09)"); gr.addColorStop(1, "rgba(150,255,240,0)");
+  g.fillStyle = gr; g.beginPath(); g.moveTo(80, 0); g.lineTo(160, 0); g.lineTo(60, 256); g.lineTo(0, 256); g.fill();
+  return (shaftSprite = c);
+};
+function drawFish(g: CanvasRenderingContext2D, R: number, x: number, y: number, ang: number, a: number, glint: number) {
+  const cs = Math.cos(ang) * R, sn = Math.sin(ang) * R;
+  g.setTransform(cs, sn, -sn, cs, x * R, y * R);
+  g.globalAlpha = a;
+  g.drawImage(fishSpr(), -22, -12, 40, 24);
+  if (glint > 0.05) { g.globalAlpha = 0.35 + 0.6 * glint; g.strokeStyle = "rgba(220,255,255,1)"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(5, -0.4); g.quadraticCurveTo(0, -1.5, -3.5, -0.15); g.stroke(); }
 }
 
 type Plank = { x: number; y: number; ph: number; g: number; s: number; vx: number; vy: number };
@@ -87,6 +128,7 @@ export class DeepScene implements Scene {
   level = 3;
   lv2Hits = true;
   calmReactions = false;
+  envMs = 66;
   private w = 640; private h = 400; private k = 1; private VW = 640; private VH = 400;
   private r = rng(77);
   private plank: Plank[] = [];
@@ -105,11 +147,11 @@ export class DeepScene implements Scene {
   private bubbleAcc = 0;
   constructor(private budget: number) {
     const r = this.r;
-    this.fish = Array.from({ length: 16 }, (_, i) => ({ ox: -(i % 5) * 13 - r() * 8, oy: (Math.floor(i / 5) - 1) * 14 + (r() - 0.5) * 8, fx: 0, fy: 0, ph: r() * 6, glint: 0 }));
+    this.fish = Array.from({ length: 12 }, (_, i) => ({ ox: -(i % 4) * 13 - r() * 8, oy: (Math.floor(i / 5) - 1) * 14 + (r() - 0.5) * 8, fx: 0, fy: 0, ph: r() * 6, glint: 0 }));
   }
   layout(w: number, h: number) {
     this.w = w; this.h = h; this.k = fit(w, h); this.VW = w / this.k; this.VH = h / this.k;
-    const r = rng(19), n = Math.round(110 * Math.min(1, 0.5 + this.budget / 2));
+    const r = rng(19), n = Math.round(40 * Math.min(1, 0.5 + this.budget / 2));
     this.plank = Array.from({ length: n }, () => ({ x: r() * this.VW, y: r() * this.VH, ph: r() * 6, g: 0, s: 0.6 + r(), vx: 0, vy: 0 }));
     this.jelly = ([[0.19, 0.3, "#7be8ff", 34], [0.73, 0.72, "#c9a0ff", 28], [0.5, 0.52, "#ffb3e6", 22]] as const).map(([fx, fy, col, rad]) => ({ x: fx * this.VW, y: fy * this.VH, vx: (r() - 0.5) * 8, vy: (r() - 0.5) * 8, ph: r() * 6, col, rad, e: 0, h: r() * TAU }));
     const VW = this.VW, VH = this.VH;
@@ -153,20 +195,14 @@ export class DeepScene implements Scene {
   }
   busy() { return this.rings.length > 0 || this.waves.length > 0 || this.bubbles.some((b) => b.life > 2.5) || this.swirl > 0; }
   private drawJelly(g: CanvasRenderingContext2D, j: Jelly, t: number, m: boolean) {
-    const pulse = m ? Math.sin(t * 1.7 + j.ph) : 0.3, R = j.rad * (1 + 0.1 * pulse), a = 0.5 + j.e * 0.5, hx = Math.cos(j.h), hy = Math.sin(j.h);
+    const pulse = m ? Math.sin(t * 1.7 + j.ph) : 0.3, R = j.rad * (1 + 0.1 * pulse), hx = Math.cos(j.h), hy = Math.sin(j.h);
     g.strokeStyle = j.col; g.globalAlpha = 0.22 + 0.4 * j.e; g.lineWidth = 1.1;
-    for (let k = 0; k < 7; k++) {
-      g.beginPath(); const off = (k - 3) * 0.28;
-      for (let s = 0; s <= 10; s++) { const q = s / 10, wob = m ? Math.sin(t * 2 + q * 5 + k + j.ph) * 6 * q : 0; const px = j.x - hx * (R * 0.7 + q * R * 2.2) - hy * (off * R * 0.7 + wob), py = j.y - hy * (R * 0.7 + q * R * 2.2) + hx * (off * R * 0.7 + wob); if (s) g.lineTo(px, py); else g.moveTo(px, py); }
+    for (let k = 0; k < 5; k++) {
+      g.beginPath(); const off = (k - 2) * 0.36;
+      for (let s = 0; s <= 6; s++) { const q = s / 6, wob = m ? Math.sin(t * 2 + q * 5 + k + j.ph) * 6 * q : 0; const px = j.x - hx * (R * 0.7 + q * R * 2.2) - hy * (off * R * 0.7 + wob), py = j.y - hy * (R * 0.7 + q * R * 2.2) + hx * (off * R * 0.7 + wob); if (s) g.lineTo(px, py); else g.moveTo(px, py); }
       g.stroke();
     }
-    g.globalAlpha = 1;
-    const gr = g.createRadialGradient(j.x, j.y, R * 0.1, j.x, j.y, R); gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(0.6, j.col + "22"); gr.addColorStop(1, j.col + "66");
-    g.fillStyle = gr; g.globalAlpha = a; g.beginPath(); g.arc(j.x, j.y, R, 0, TAU); g.fill();
-    g.strokeStyle = j.col; g.globalAlpha = 0.35 + 0.5 * j.e; g.lineWidth = 1.2; g.beginPath(); g.arc(j.x, j.y, R, 0, TAU); g.stroke();
-    for (let k = 0; k < 4; k++) { g.globalAlpha = 0.55 + 0.4 * j.e; g.lineWidth = 2; g.beginPath(); g.ellipse(j.x + Math.cos(j.h + k * 1.57 + 0.78) * R * 0.38, j.y + Math.sin(j.h + k * 1.57 + 0.78) * R * 0.38, R * 0.2, R * 0.28, j.h + k * 1.57, 0, TAU); g.stroke(); }
-    g.lineWidth = 0.8; g.globalAlpha = 0.4;
-    for (let k = 0; k < 36; k++) { const ang = (k / 36) * TAU, L = 3 + (m ? Math.sin(t * 3 + k) * 1.2 : 0); g.beginPath(); g.moveTo(j.x + Math.cos(ang) * R, j.y + Math.sin(ang) * R); g.lineTo(j.x + Math.cos(ang) * (R + L), j.y + Math.sin(ang) * (R + L)); g.stroke(); }
+    g.save(); g.translate(j.x, j.y); g.rotate(j.h); g.globalAlpha = 0.5 + j.e * 0.5; g.drawImage(bellSprite(j.col), -R * 1.36, -R * 1.36, R * 2.72, R * 2.72); g.restore();
     g.globalAlpha = 1;
     if (j.e > 0.05) { g.globalCompositeOperation = "lighter"; blob(g, j.x, j.y, R * 2.4, "rgba(150,255,240,0.6)", j.e * 0.5); g.globalCompositeOperation = "source-over"; }
   }
@@ -174,20 +210,16 @@ export class DeepScene implements Scene {
     const t = now(), m = this.moving(), lv3 = this.level >= 3, VW = this.VW, VH = this.VH, slow = Math.min(dt, 0.05);
     this.q.run();
     g.save(); g.scale(this.k, this.k);
-    // light shafts
-    g.globalCompositeOperation = "lighter";
-    for (let i = 0; i < 4; i++) { const x = VW * (0.1 + i * 0.27) + (m ? Math.sin(t * 0.18 + i * 2) * 26 : 0); const gr = g.createLinearGradient(x, 0, x - 150, VH); gr.addColorStop(0, "rgba(150,255,240,.09)"); gr.addColorStop(1, "rgba(150,255,240,0)"); g.fillStyle = gr; g.beginPath(); g.moveTo(x - 24, 0); g.lineTo(x + 40, 0); g.lineTo(x - 110, VH); g.lineTo(x - 210, VH); g.fill(); }
     // caustics: grid follows the quality tier; refreshed every 3rd paint while moving
-    const dim = Math.max(48, Math.round(96 * this.quality.linkDetail));
+    const dim = Math.max(40, Math.round(64 * this.quality.linkDetail));
     if (!this.cau || this.cauDim !== dim) { this.cau = new Caustics(dim, Math.round(dim * 0.625)); this.cauDim = dim; this.cauCv = null; }
-    if (!this.cauCv || (m && this.cauN % 3 === 0)) this.cauCv = this.cau.frame(m ? t * (1 + this.rings.length * 0.6) : 2, 0.8);
+    if (!this.cauCv || (m && this.cauN % 5 === 0)) this.cauCv = this.cau.frame(m ? t * (1 + this.rings.length * 0.6) : 2, 0.8);
     this.cauN++;
-    g.globalAlpha = m ? 0.55 : 0.5; g.imageSmoothingEnabled = true; g.drawImage(this.cauCv, 0, 0, VW, VH); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+    g.globalAlpha = m ? 0.55 : 0.5; g.imageSmoothingEnabled = true; g.drawImage(this.cauCv, 0, 0, VW, VH); g.globalAlpha = 1;
     // kelp
     g.lineCap = "round"; g.strokeStyle = "rgba(30,90,80,.7)"; g.lineWidth = 3;
     for (const kp of this.kelp) { g.beginPath(); for (let s = 0; s <= 8; s++) { const q = s / 8, sw = (m ? Math.sin(t * 0.9 + kp.ph + q * 2.4) : 0.4) * 14 * q, px = kp.x + sw, py = kp.y + (kp.up ? q : -q) * kp.len; if (s) g.lineTo(px, py); else g.moveTo(px, py); } g.stroke(); }
-    // plankton
-    g.globalCompositeOperation = "lighter";
+    // plankton (source-over: additive blits are several times dearer in a software raster)
     for (const p of this.plank) {
       if (m) {
         const f = Math.exp(-slow * 1.6); p.vx *= f; p.vy *= f;
@@ -196,23 +228,24 @@ export class DeepScene implements Scene {
       }
       p.g = Math.max(0, p.g - slow * 0.9);
       const tw = 0.45 + 0.4 * Math.sin(t * 1.2 + p.ph);
-      blob(g, p.x, p.y, 2 + p.s * 1.5 + p.g * 4.5, p.g > 0.1 ? "rgba(170,255,245,0.9)" : "rgba(110,235,235,0.7)", 0.2 * tw + p.g * 0.55);
+      blob(g, p.x, p.y, 2 + p.s * 1.5 + p.g * 4.5, p.g > 0.1 ? "rgba(170,255,245,0.9)" : "rgba(110,235,235,0.7)", 0.3 * tw + p.g * 0.6);
     }
-    g.globalCompositeOperation = "source-over";
     // jellyfish
     for (const j of this.jelly) {
       if (m) { j.h += Math.sin(t * 0.3 + j.ph) * slow * 0.4; const sp = 5 + 5 * Math.max(0, Math.sin(t * 1.7 + j.ph)); j.vx += (Math.cos(j.h) * sp - j.vx) * slow * 0.8; j.vy += (Math.sin(j.h) * sp - j.vy) * slow * 0.8; j.x += j.vx * slow; j.y += j.vy * slow; if (j.x < 40 || j.x > VW - 40) j.h = Math.PI - j.h; if (j.y < 40 || j.y > VH - 40) j.h = -j.h; j.x = clamp(j.x, 20, VW - 20); j.y = clamp(j.y, 20, VH - 20); j.e = Math.max(0, j.e - slow * 0.5); }
       this.drawJelly(g, j, t, m);
     }
-    // fish school
+    // fish school (sprites: one setTransform + drawImage each)
+    const base = g.getTransform(), R = base.a;
     if (this.swirl > 0) this.swirl = Math.max(0, this.swirl - slow);
     const [lx, ly] = this.leader(t), ahead = m ? (this.swirl > 0 ? t * 1.6 + 1.57 : Math.atan2(Math.cos(t * 0.35) * 14, 42)) : -0.3, ca = Math.cos(ahead), sa = Math.sin(ahead);
     for (const f of this.fish) {
       f.fx *= Math.exp(-slow * 1.2); f.fy *= Math.exp(-slow * 1.2); f.glint = Math.max(0, f.glint - slow * 1.5);
       const wob = m ? Math.sin(t * 3 + f.ph) * 2 : 0, ox = f.ox + wob * 0.3, oy = f.oy + wob;
       const x = lx + ca * ox - sa * oy + f.fx, y = ly + sa * ox + ca * oy + f.fy, flee = Math.hypot(f.fx, f.fy), ang = flee > 20 ? Math.atan2(f.fy, f.fx) : ahead + (m ? Math.sin(t * 3 + f.ph) * 0.12 : 0);
-      if (x > -30 && x < VW + 30 && y > -30 && y < VH + 30) drawFish(g, x, y, ang, 7, 0.9, f.glint);
+      if (x > -30 && x < VW + 30 && y > -30 && y < VH + 30) drawFish(g, R, x, y, ang, 0.9, f.glint);
     }
+    g.setTransform(base); g.globalAlpha = 1;
     // bubbles (vents and landings)
     g.lineWidth = 0.9;
     this.bubbles = this.bubbles.filter((b) => { const a = t - b.t0; if (a < 0) return true; if (a > b.life) return false; b.x += b.vx * slow; b.y += b.vy * slow; g.strokeStyle = `rgba(200,255,250,${0.55 * (1 - a / b.life)})`; g.beginPath(); g.arc(b.x, b.y, b.r + a * 0.8, 0, TAU); g.stroke(); return b.y > -20; });

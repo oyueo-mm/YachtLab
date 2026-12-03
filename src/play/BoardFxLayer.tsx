@@ -196,6 +196,10 @@ export class BoardLayer implements TrayPainter {
     return false;
   }
 
+  get envMs() {
+    return this.scene?.envMs ?? 0;
+  }
+
   busy() {
     return ((this.scene?.busy() ?? false) && !this.scene?.calmReactions) || this.fx.busy;
   }

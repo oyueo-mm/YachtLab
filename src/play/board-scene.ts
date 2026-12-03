@@ -23,6 +23,8 @@ export type Scene = {
   clock: number;
   /** Reactions that move slowly (springs, ripples of light) do not need 60 fps redraws. */
   calmReactions?: boolean;
+  /** Environment-only frame interval override (ms) for slow ambient scenes (66 = 15 fps). */
+  envMs?: number;
   /** Called on (re)layout with the tray size in CSS px. */
   layout(w: number, h: number): void;
   /** Lv.2 environment, every ambient frame. `t` seconds since start, `dt` seconds since last frame. */

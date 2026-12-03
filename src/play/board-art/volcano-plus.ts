@@ -1,6 +1,6 @@
 import type { Scene, HitKind } from "../board-scene";
 import { FX_TIERS, type FxTierParams } from "../../fx-quality";
-import { TAU, blob, clamp, fit, now, rng, Queue } from "./kit";
+import { TAU, blob, clamp, fit, mk, now, rng, Queue } from "./kit";
 
 /**
  * 화산 (board.volcano), BOARD-ART-1: the shipped obsidian floor, crack lava, collision heat and eruptions
@@ -10,7 +10,9 @@ import { TAU, blob, clamp, fit, now, rng, Queue } from "./kit";
  *  Lv.3  a hard hit opens a vent (crater, spurt, lava bombs that cool into dark rock) and surges the river; big combos
  *        break the crust and chain eruptions.
  */
-type Plate = { x: number; y: number; a: number; va: number; pts: number[][]; vx: number; temp: number; sp: number };
+type Plate = { x: number; y: number; a: number; va: number; shape: number; vx: number; temp: number; sp: number };
+type PlateSpr = { cold: HTMLCanvasElement; hot: HTMLCanvasElement; w: number; h: number };
+const RH = 84;
 type Vent = { x: number; y: number; t0: number; s: number; splat?: boolean };
 type Bomb = { x: number; y: number; z: number; vx: number; vy: number; vz: number; t0: number };
 type Surge = { x: number; t0: number; k: number };
@@ -41,15 +43,57 @@ export class VolcanoPlus implements Scene {
     this.w = w; this.h = h; this.k = fit(w, h); this.VW = w / this.k; this.VH = h / this.k;
     this.inner.layout(w, h);
     const r = rng(61);
-    this.plates = Array.from({ length: 26 }, () => this.newPlate(r() * (this.VW + 80) - 40, r));
-    this.blobs = Array.from({ length: 14 }, () => ({ x: r() * this.VW, y: this.VH - 50 + r() * 46, r: 18 + r() * 26, ph: r() * 6 }));
+    this.plates = Array.from({ length: 18 }, () => this.newPlate(r() * (this.VW + 80) - 40, r));
+    this.blobs = Array.from({ length: 8 }, () => ({ x: r() * this.VW, y: this.VH - 50 + r() * 46, r: 18 + r() * 26, ph: r() * 6 }));
   }
   private newPlate(x: number, r: () => number): Plate {
-    const n = 5 + Math.floor(r() * 3), rad = 9 + r() * 15, pts: number[][] = [];
-    for (let k = 0; k < n; k++) { const a = (k / n) * TAU; pts.push([Math.cos(a) * rad * (0.75 + r() * 0.4), Math.sin(a) * rad * 0.62 * (0.75 + r() * 0.4)]); }
-    return { x, y: this.VH - 8 - r() * 46, a: r() * TAU, va: (r() - 0.5) * 0.25, pts, vx: 0, temp: 0, sp: 0.8 + r() * 0.5 };
+    return { x, y: this.VH - 8 - r() * 46, a: r() * TAU, va: (r() - 0.5) * 0.25, shape: Math.floor(r() * 6), vx: 0, temp: 0, sp: 0.8 + r() * 0.5 };
   }
-  private edgeY(x: number, t: number) { return this.VH - 62 + Math.sin(x * 0.021 + 1) * 7 + Math.sin(x * 0.053) * 3 + (this.moving() ? Math.sin(t * 0.8 + x * 0.03) * 1.2 : 0); }
+  private plates_: PlateSpr[] | null = null;
+  /** Six crust-plate shapes, drawn once (cold: dark rock with a glowing seam; hot: the white-hot underside, added on top). */
+  private plateSprites() {
+    if (this.plates_) return this.plates_;
+    const r = rng(91), out: PlateSpr[] = [];
+    for (let i = 0; i < 6; i++) {
+      const n = 5 + Math.floor(r() * 3), rad = 9 + r() * 15, pts: number[][] = [];
+      for (let k = 0; k < n; k++) { const a = (k / n) * TAU; pts.push([Math.cos(a) * rad * (0.75 + r() * 0.4), Math.sin(a) * rad * 0.62 * (0.75 + r() * 0.4)]); }
+      const w = Math.ceil(rad * 2.6), h = Math.ceil(rad * 1.9), S = 2;
+      const mkc = (hot: boolean) => {
+        const c = mk(w * S, h * S), g = c.getContext("2d")!;
+        g.scale(S, S); g.translate(w / 2, h / 2); g.beginPath(); pts.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath();
+        if (hot) { g.fillStyle = "rgb(255,150,40)"; g.fill(); } else { g.fillStyle = "#1b0d0a"; g.fill(); g.strokeStyle = "rgba(255,120,50,.6)"; g.lineWidth = 1.6; g.stroke(); }
+        return c;
+      };
+      out.push({ cold: mkc(false), hot: mkc(true), w, h });
+    }
+    return (this.plates_ = out);
+  }
+  private glowSpr_: HTMLCanvasElement | null = null;
+  private glowSpr() {
+    if (this.glowSpr_) return this.glowSpr_;
+    const c = mk(4, 190), g = c.getContext("2d")!, gl = g.createLinearGradient(0, 0, 0, 190);
+    gl.addColorStop(0, "rgba(255,90,20,0)"); gl.addColorStop(1, "rgba(255,110,30,.34)"); g.fillStyle = gl; g.fillRect(0, 0, 4, 190);
+    return (this.glowSpr_ = c);
+  }
+  private river_: { cv: HTMLCanvasElement; vw: number; vh: number } | null = null;
+  /** The river body (lava gradient, bank, glowing rim) drawn once per tray size. */
+  private riverCv() {
+    if (this.river_ && this.river_.vw === this.VW && this.river_.vh === this.VH) return this.river_.cv;
+    const S = 1.5, w = Math.ceil((this.VW + 10) * S), h = Math.ceil((RH + 5) * S), c = mk(w, h), g = c.getContext("2d")!;
+    g.scale(S, S); g.translate(5, RH - this.VH);
+    g.beginPath(); g.moveTo(-5, this.VH + 5);
+    for (let x = -5; x <= this.VW + 5; x += 8) g.lineTo(x, this.edgeY(x, 0));
+    g.lineTo(this.VW + 5, this.VH + 5); g.closePath();
+    const lg = g.createLinearGradient(0, this.VH - 70, 0, this.VH); lg.addColorStop(0, "#3a0e05"); lg.addColorStop(0.3, "#a82a0a"); lg.addColorStop(0.7, "#ee5a14"); lg.addColorStop(1, "#ff9a3a");
+    g.fillStyle = lg; g.fill();
+    g.strokeStyle = "rgba(255,150,70,.65)"; g.lineWidth = 1.5; g.beginPath();
+    for (let x = -5; x <= this.VW + 5; x += 8) { const y = this.edgeY(x, 0); if (x < -4) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke();
+    g.strokeStyle = "rgba(8,3,3,.85)"; g.lineWidth = 3; g.beginPath();
+    for (let x = -5; x <= this.VW + 5; x += 8) { const y = this.edgeY(x, 0) - 2.5; if (x < -4) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke();
+    this.river_ = { cv: c, vw: this.VW, vh: this.VH };
+    return c;
+  }
+  private edgeY(x: number, t: number) { return this.VH - 62 + Math.sin(x * 0.021 + 1) * 7 + Math.sin(x * 0.053) * 3 + 0 * t; }
   roll() { this.inner.roll?.(); }
   hit(x: number, y: number, s: number, kind: HitKind) {
     if (!this.moving()) return;
@@ -91,31 +135,22 @@ export class VolcanoPlus implements Scene {
     this.inner.clock = this.clock; this.inner.quality = this.quality;
     g.save(); g.scale(this.k, this.k);
     const VW = this.VW, VH = this.VH;
-    // glow thrown on the floor above the river
-    g.globalCompositeOperation = "lighter";
-    const gl = g.createLinearGradient(0, VH - 190, 0, VH), pulse = m ? 0.8 + 0.2 * Math.sin(t * 1.3) : 0.9;
-    gl.addColorStop(0, "rgba(255,90,20,0)"); gl.addColorStop(1, `rgba(255,110,30,${0.34 * pulse})`); g.fillStyle = gl; g.fillRect(0, VH - 190, VW, 190);
-    g.globalCompositeOperation = "source-over";
-    // river body
-    g.save(); g.beginPath(); g.moveTo(-5, VH + 5);
-    for (let x = -5; x <= VW + 5; x += 8) g.lineTo(x, this.edgeY(x, t));
-    g.lineTo(VW + 5, VH + 5); g.closePath();
-    const lg = g.createLinearGradient(0, VH - 70, 0, VH); lg.addColorStop(0, "#3a0e05"); lg.addColorStop(0.3, "#a82a0a"); lg.addColorStop(0.7, "#ee5a14"); lg.addColorStop(1, "#ff9a3a");
-    g.fillStyle = lg; g.fill(); g.clip();
-    g.globalCompositeOperation = "lighter";
-    for (const b of this.blobs) { const kk = m ? 0.5 + 0.5 * Math.sin(t * 0.7 + b.ph) : 0.7, bx = ((b.x + (m ? t * 12 : 0)) % (VW + 80)) - 40; blob(g, bx, b.y, b.r, "rgba(255,190,90,0.8)", 0.22 * kk); }
-    g.globalCompositeOperation = "source-over";
+    // glow thrown on the floor above the river (cached vertical gradient, stretched)
+    const pulse = m ? 0.8 + 0.2 * Math.sin(t * 1.3) : 0.9;
+    g.globalAlpha = pulse; g.drawImage(this.glowSpr(), 0, VH - 190, VW, 190); g.globalAlpha = 1;
+    // river body (cached: lava, bank, rim) + a few moving heat patches + the crust plates
+    const rc = this.riverCv();
+    g.drawImage(rc, -5, VH - RH, VW + 10, RH + 5);
+    for (const b of this.blobs) { const kk = m ? 0.5 + 0.5 * Math.sin(t * 0.7 + b.ph) : 0.7, bx = ((b.x + (m ? t * 12 : 0)) % (VW + 80)) - 40; blob(g, bx, b.y, b.r * 0.8, "rgba(255,190,90,0.8)", 0.2 * kk); }
+    const base = g.getTransform(), R = base.a, spr = this.plateSprites();
     for (const p of this.plates) {
       if (m) { p.vx *= Math.exp(-slow * 1.4); p.x += (13 * p.sp + p.vx) * slow; p.a += p.va * slow; p.va *= Math.exp(-slow * 0.5); p.temp = Math.max(0, p.temp - slow * 0.7); if (p.x > VW + 40) { p.x = -40; p.y = VH - 8 - this.r() * 46; } else if (p.x < -60) p.x = VW + 40; }
-      g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.beginPath(); p.pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath();
-      const hot = p.temp; g.fillStyle = hot > 0.05 ? `rgb(${Math.round(30 + 225 * hot)},${Math.round(14 + 140 * hot)},${Math.round(8 + 30 * hot)})` : "#1b0d0a"; g.fill();
-      g.strokeStyle = `rgba(255,${120 + Math.round(80 * hot)},50,${0.55 + 0.4 * hot})`; g.lineWidth = 1.6; g.stroke(); g.restore();
+      const cs = Math.cos(p.a) * R, sn = Math.sin(p.a) * R, e = spr[p.shape];
+      g.setTransform(cs, sn, -sn, cs, p.x * R, p.y * R);
+      g.drawImage(e.cold, -e.w / 2, -e.h / 2, e.w, e.h);
+      if (p.temp > 0.05) { g.globalCompositeOperation = "lighter"; g.globalAlpha = Math.min(1, p.temp); g.drawImage(e.hot, -e.w / 2, -e.h / 2, e.w, e.h); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; }
     }
-    g.restore();
-    g.strokeStyle = "rgba(255,150,70,.65)"; g.lineWidth = 1.5; g.beginPath();
-    for (let x = -5; x <= VW + 5; x += 8) { const y = this.edgeY(x, t); if (x < 0) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke();
-    g.strokeStyle = "rgba(8,3,3,.85)"; g.lineWidth = 3; g.beginPath();
-    for (let x = -5; x <= VW + 5; x += 8) { const y = this.edgeY(x, t) - 2.5; if (x < 0) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke();
+    g.setTransform(base);
     g.restore();
     // the shipped scene (lava beads, embers, ash, collision heat, cracks), drawn in tray px as before
     if (m) this.inner.ambient(g, t0, dt);

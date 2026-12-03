@@ -22,10 +22,18 @@ function petalPath(g: CanvasRenderingContext2D) {
   g.closePath();
 }
 let sprites: HTMLCanvasElement[] | null = null;
+/** 48 px sprites: the petal with its contact shadow baked in (one drawImage per petal, no per-petal path or gradient). */
 const petalSprites = () =>
   (sprites ??= COLORS.map((c) => {
-    const cv = mk(40, 40), g = cv.getContext("2d")!;
-    g.translate(20, 20);
+    const cv = mk(48, 48), g = cv.getContext("2d")!;
+    g.translate(24, 24);
+    g.save();
+    g.translate(1.4, 1.8);
+    g.scale(8.5, 9.5);
+    g.fillStyle = "rgba(18,5,10,.28)";
+    petalPath(g);
+    g.fill();
+    g.restore();
     g.scale(8.5, 9.5);
     const gr = g.createLinearGradient(0, -1, 0, 1);
     gr.addColorStop(0, c);
@@ -41,15 +49,13 @@ const petalSprites = () =>
     g.stroke();
     return cv;
   }));
-function drawPetal(g: CanvasRenderingContext2D, x: number, y: number, s: number, rot: number, flip: number, a: number, c: number) {
-  g.save();
-  g.translate(x, y);
-  g.rotate(rot);
-  g.scale(1, Math.max(0.15, Math.abs(flip)));
+/** `R`: device pixels per virtual unit. Sets the transform itself; the caller restores it once after the loop. */
+function drawPetal(g: CanvasRenderingContext2D, R: number, x: number, y: number, s: number, rot: number, flip: number, a: number, c: number) {
+  const cs = Math.cos(rot) * R, sn = Math.sin(rot) * R, f = Math.max(0.15, Math.abs(flip));
+  g.setTransform(cs, sn, -sn * f, cs * f, x * R, y * R);
   g.globalAlpha = a;
-  g.drawImage(petalSprites()[c % 4], -s * 1.9, -s * 1.9, s * 3.8, s * 3.8);
-  g.restore();
-  g.globalAlpha = 1;
+  const h = s * 2.3;
+  g.drawImage(petalSprites()[c % 4], -h, -h, h * 2, h * 2);
 }
 function flowerAt(g: CanvasRenderingContext2D, x: number, y: number, s: number, open: number, rot: number, tint: string) {
   g.save();
@@ -145,7 +151,7 @@ export function sakuraFloor(W = 640, H = 400, scale = 2) {
   return c;
 }
 
-type Floor = { x: number; y: number; a: number; s: number; c: number; vx: number; vy: number; v: null | { cx: number; cy: number; r0: number; th0: number; t0: number; dur: number; lift: number } };
+type Floor = { live?: boolean; x: number; y: number; a: number; s: number; c: number; vx: number; vy: number; v: null | { cx: number; cy: number; r0: number; th0: number; t0: number; dur: number; lift: number } };
 type Fall = { x: number; y: number; ph: number; fl: number; s: number; c: number; ty: number; rot: number; fast: number };
 type Bloom = { x: number; y: number; t0: number; life: number; s: number; done?: boolean };
 type Gust = { x0: number; dir: number; speed: number; str: number; t0: number };
@@ -156,13 +162,14 @@ export class SakuraScene implements Scene {
   level = 3;
   lv2Hits = true;
   calmReactions = false;
+  envMs = 66;
   private w = 640; private h = 400; private k = 1; private VW = 640; private VH = 400;
   private r = rng(21);
   private floor: Floor[] = [];
   private fall: Fall[] = [];
   private blooms: Bloom[] = [];
   private gusts: Gust[] = [];
-  private lights = Array.from({ length: 7 }, (_, i) => { const r = rng(40 + i); return { x: r(), y: r(), r: 40 + r() * 50, ph: r() * 6, sp: 0.2 + r() * 0.3 }; });
+  private lights = Array.from({ length: 5 }, (_, i) => { const r = rng(40 + i); return { x: r(), y: r(), r: 30 + r() * 36, ph: r() * 6, sp: 0.2 + r() * 0.3 }; });
   private shake = 0;
   private spawn = 0;
   private q = new Queue();
@@ -176,10 +183,10 @@ export class SakuraScene implements Scene {
   }
   layout(w: number, h: number) {
     this.w = w; this.h = h; this.k = fit(w, h); this.VW = w / this.k; this.VH = h / this.k;
-    const r = rng(7), n = Math.round(150 * Math.min(1, 0.5 + this.budget / 2));
-    this.floor = [];
+    const r = rng(7), n = Math.round(72 * Math.min(1, 0.5 + this.budget / 2));
+    this.floor = []; this.restDirty = true;
     for (let i = 0; i < n; i++) this.floor.push({ x: r() * this.VW, y: r() * this.VH, a: r() * TAU, s: 4.6 + r() * 3, c: Math.floor(r() * 4), vx: 0, vy: 0, v: null });
-    for (let i = 0; i < 30; i++) this.floor.push({ x: r() * this.VW * 0.35, y: this.VH * (0.55 + r() * 0.45), a: r() * TAU, s: 4.4 + r() * 2.6, c: Math.floor(r() * 4), vx: 0, vy: 0, v: null });
+    for (let i = 0; i < 20; i++) this.floor.push({ x: r() * this.VW * 0.35, y: this.VH * (0.55 + r() * 0.45), a: r() * TAU, s: 4.4 + r() * 2.6, c: Math.floor(r() * 4), vx: 0, vy: 0, v: null });
   }
   private moving() { return this.level >= 2; }
   private windAt(x: number, t: number) {
@@ -199,7 +206,7 @@ export class SakuraScene implements Scene {
   }
   private push(x: number, y: number, s: number) {
     const R = 36 + 40 * s;
-    for (const p of this.floor) { const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy); if (d < R && d > 0.1 && !p.v) { const f = (1 - d / R) * 190 * s; p.vx += (dx / d) * f; p.vy += (dy / d) * f * 0.8; } }
+    for (const p of this.floor) { const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy); if (d < R && d > 0.1 && !p.v) { this.wake(p); const f = (1 - d / R) * 190 * s; p.vx += (dx / d) * f; p.vy += (dy / d) * f * 0.8; } }
   }
   big(kind: "straight" | "full" | "small" | "bonus" | "yacht" | "win") {
     if (this.level < 2) return;
@@ -219,9 +226,29 @@ export class SakuraScene implements Scene {
   }
   private whirl(x: number, y: number, s: number) {
     const R = 56 + 60 * Math.min(1.2, s); let n = 0; const t = now();
-    for (const p of this.floor) { const d = Math.hypot(p.x - x, p.y - y); if (d < R && !p.v && n < 40) { n++; p.v = { cx: x, cy: y, r0: d + 4, th0: Math.atan2(p.y - y, p.x - x), t0: t, dur: 0.9 + this.r() * 0.5, lift: 20 + this.r() * 26 }; } }
-    for (let i = n; i < 10; i++) { const a = this.r() * TAU; this.floor.push({ x, y, a, s: 4.4 + this.r() * 2, c: Math.floor(this.r() * 4), vx: 0, vy: 0, v: { cx: x, cy: y, r0: 8, th0: a, t0: t, dur: 1, lift: 30 } }); }
+    for (const p of this.floor) { const d = Math.hypot(p.x - x, p.y - y); if (d < R && !p.v && n < 40) { n++; this.wake(p); p.v = { cx: x, cy: y, r0: d + 4, th0: Math.atan2(p.y - y, p.x - x), t0: t, dur: 0.9 + this.r() * 0.5, lift: 20 + this.r() * 26 }; } }
+    for (let i = n; i < 10; i++) { const a = this.r() * TAU; this.floor.push({ live: true, x, y, a, s: 4.4 + this.r() * 2, c: Math.floor(this.r() * 4), vx: 0, vy: 0, v: { cx: x, cy: y, r0: 8, th0: a, t0: t, dur: 1, lift: 30 } }); }
     if (this.floor.length > 260) this.floor.splice(0, this.floor.length - 260);
+  }
+  /** Resting petals live in a cached bitmap; a petal that starts to move leaves it (the bitmap is rebuilt a few frames later). */
+  private restCv: HTMLCanvasElement | null = null;
+  private restKey = "";
+  private restDirty = true;
+  private frames = 0;
+  private wake(p: Floor) { if (!p.live) { p.live = true; this.restDirty = true; } }
+  private stamp(g: CanvasRenderingContext2D, R: number, p: Floor) { drawPetal(g, R, p.x, p.y, p.s, p.a, 0.72, 0.96, p.c); }
+  private rebuildRest(w: number, h: number, ratio: number) {
+    const key = `${w}x${h}@${ratio}`;
+    if (!this.restCv) this.restCv = mk(w, h);
+    if (key !== this.restKey) { this.restCv.width = w; this.restCv.height = h; this.restKey = key; }
+    const c = this.restCv.getContext("2d")!;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, w, h);
+    const R = ratio * this.k;
+    for (const p of this.floor) if (!p.live && !p.v) this.stamp(c, R, p);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = 1;
+    this.restDirty = false;
   }
   busy() { return this.blooms.length > 0 || this.gusts.length > 0 || this.fall.length > 0 || this.shake > 0 || this.q.pending || this.floor.some((p) => p.v || Math.abs(p.vx) + Math.abs(p.vy) > 2); }
   private strokeLimb(g: CanvasRenderingContext2D, shadow: boolean) {
@@ -234,76 +261,111 @@ export class SakuraScene implements Scene {
     g.lineWidth = 4 * w;
     for (const tw of this.twigs) { g.beginPath(); g.moveTo(tw[0][0], tw[0][1]); tw.slice(1).forEach((p) => g.lineTo(p[0], p[1])); g.stroke(); }
   }
+  /** The branch with its flowers (and, separately, its shadow) drawn once; per frame it is one rotated drawImage. */
+  private branchCv: HTMLCanvasElement | null = null;
+  private shadowCv: HTMLCanvasElement | null = null;
+  private static readonly BW = 300;
+  private static readonly BH = 150;
+  private bakeBranch() {
+    const BW = SakuraScene.BW, BH = SakuraScene.BH, S = 2;
+    const make = (shadow: boolean) => {
+      const cv = mk(BW * S, BH * S), g = cv.getContext("2d")!;
+      g.scale(S, S);
+      g.translate(BW - 36 + 36 - 6, 8); // anchor near the top-right corner of the sprite
+      g.lineCap = "round";
+      if (shadow) {
+        for (const [lw, al] of [[13, 0.07], [6, 0.12]] as const) {
+          g.strokeStyle = `rgba(14,4,9,${al})`; g.lineWidth = lw; this.strokeLimb(g, true);
+          g.fillStyle = `rgba(14,4,9,${al * 0.9})`;
+          for (const f of this.flowers) { g.beginPath(); g.arc(f.x, f.y, f.s * (lw / 26), 0, TAU); g.fill(); }
+        }
+      } else {
+        g.strokeStyle = "#2c1b17"; this.strokeLimb(g, false);
+        for (const f of this.flowers) { if (f.bud) { g.fillStyle = "#ff9fba"; g.beginPath(); g.arc(f.x, f.y, 3.2, 0, TAU); g.fill(); } else flowerAt(g, f.x, f.y, f.s, 1, f.rot, "#fff3f6"); }
+      }
+      return cv;
+    };
+    this.branchCv = make(false);
+    this.shadowCv = make(true);
+  }
   ambient(g: CanvasRenderingContext2D, _t: number, dt: number) {
     const t = now(), m = this.moving();
     this.q.run();
+    const base = g.getTransform(), R = base.a * this.k, VW = this.VW, VH = this.VH, slow = Math.min(dt, 0.05);
+    const keep = (): void => g.setTransform(base);
     g.save();
     g.scale(this.k, this.k);
-    const VW = this.VW, VH = this.VH;
-    g.globalCompositeOperation = "lighter";
-    for (const L of this.lights) { const kk = m ? 0.55 + 0.45 * Math.sin(t * L.sp + L.ph) : 0.7; blob(g, L.x * VW + (m ? Math.sin(t * 0.2 + L.ph) * 14 : 0), L.y * VH, L.r, "rgba(255,205,225,0.6)", 0.11 * kk); }
-    g.globalCompositeOperation = "source-over";
+    for (const L of this.lights) { const kk = m ? 0.55 + 0.45 * Math.sin(t * L.sp + L.ph) : 0.7; blob(g, L.x * VW + (m ? Math.sin(t * 0.2 + L.ph) * 14 : 0), L.y * VH, L.r, "rgba(255,205,225,0.6)", 0.1 * kk); }
     this.gusts = this.gusts.filter((gu) => t - gu.t0 < 3.2);
     const sway = m ? Math.sin(t * 0.7) * 0.022 + Math.sin(t * 1.9) * 0.008 + (this.shake > 0 ? Math.sin(t * 28) * 0.03 * Math.min(1, this.shake) : 0) : 0;
     this.shake = Math.max(0, this.shake - dt * 1.4);
-    // branch shadow
-    for (const [lw, al] of [[13, 0.07], [6, 0.12]] as const) {
-      g.save(); g.translate(VW - 36, 58); g.rotate(sway * 1.4); g.strokeStyle = `rgba(14,4,9,${al})`; g.lineCap = "round"; g.lineWidth = lw;
-      this.strokeLimb(g, true);
-      g.fillStyle = `rgba(14,4,9,${al * 0.9})`;
-      for (const f of this.flowers) { g.beginPath(); g.arc(f.x, f.y, f.s * (lw / 26), 0, TAU); g.fill(); }
-      g.restore();
-    }
-    // petals on the lane
-    const slow = Math.min(dt, 0.05);
+    if (!this.branchCv) this.bakeBranch();
+    const BW = SakuraScene.BW, BH = SakuraScene.BH;
+    // branch shadow on the lane, then (below) the branch itself, both rotated about the corner anchor
+    g.save(); g.translate(VW - 36, 58); g.rotate(sway * 1.4); g.drawImage(this.shadowCv!, -(BW - 6), -8, BW, BH); g.restore();
+    g.restore();
+    // petals on the lane: the resting ones are ONE cached bitmap, only moving petals are drawn one by one
+    const ratio = base.a, cw = Math.ceil(this.w * ratio), ch = Math.ceil(this.h * ratio);
+    this.frames++;
+    if (!this.restCv || this.restKey !== `${cw}x${ch}@${ratio}` || (this.restDirty && this.frames % 3 === 0)) this.rebuildRest(cw, ch, ratio);
+    g.setTransform(base);
+    g.drawImage(this.restCv!, 0, 0, this.w, this.h);
+    const rg = this.restCv!.getContext("2d")!;
     for (const p of this.floor) {
+      if (!p.live && !p.v) {
+        if (!m) continue;
+        const w = this.windAt(p.x, t);
+        if (Math.abs(w) <= 38) continue;
+        this.wake(p);
+      }
       if (p.v) {
+        p.live = true;
         const q = (t - p.v.t0) / p.v.dur;
         if (q >= 1) { const th = p.v.th0 + TAU * 1.1; p.x = p.v.cx + Math.cos(th) * p.v.r0 * 0.9; p.y = p.v.cy + Math.sin(th) * p.v.r0 * 0.63; p.vx = Math.cos(th + 1.57) * 30; p.vy = Math.sin(th + 1.57) * 22; p.v = null; }
-        else { const e = ease(q), th = p.v.th0 + TAU * 1.1 * e, rr = p.v.r0 * (0.9 + 0.5 * Math.sin(q * Math.PI)), lift = Math.sin(q * Math.PI) * p.v.lift; drawPetal(g, p.v.cx + Math.cos(th) * rr, p.v.cy + Math.sin(th) * rr * 0.7 - lift, p.s * (1 + 0.5 * Math.sin(q * Math.PI)), p.a + th * 1.4, Math.cos(q * 14), 0.95, p.c); continue; }
+        else { const e = ease(q), th = p.v.th0 + TAU * 1.1 * e, rr = p.v.r0 * (0.9 + 0.5 * Math.sin(q * Math.PI)), lift = Math.sin(q * Math.PI) * p.v.lift; drawPetal(g, R, p.v.cx + Math.cos(th) * rr, p.v.cy + Math.sin(th) * rr * 0.7 - lift, p.s * (1 + 0.5 * Math.sin(q * Math.PI)), p.a + th * 1.4, Math.cos(q * 14), 0.95, p.c); continue; }
       }
-      if (m) {
-        const w = this.windAt(p.x, t);
-        if (Math.abs(w) > 38) { p.vx += w * 1.9 * slow; p.vy += (Math.sin(p.x * 0.05 + t) * 16 + 10) * slow; p.a += w * 0.012 * slow; }
-        const f = Math.exp(-slow * 3); p.vx *= f; p.vy *= f; p.x += p.vx * slow; p.y += p.vy * slow;
-        if (p.x < -10) p.x = VW + 8; else if (p.x > VW + 10) p.x = -8;
-        p.y = clamp(p.y, -8, VH + 8);
+      const w = this.windAt(p.x, t);
+      if (Math.abs(w) > 38) { p.vx += w * 1.9 * slow; p.vy += (Math.sin(p.x * 0.05 + t) * 16 + 10) * slow; p.a += w * 0.012 * slow; }
+      const f = Math.exp(-slow * 3); p.vx *= f; p.vy *= f; p.x += p.vx * slow; p.y += p.vy * slow;
+      if (p.x < -10) p.x = VW + 8; else if (p.x > VW + 10) p.x = -8;
+      p.y = clamp(p.y, -8, VH + 8);
+      if (Math.abs(p.vx) + Math.abs(p.vy) < 0.6 && Math.abs(w) <= 38) {
+        // settled: stamp it into the resting bitmap where it lies
+        p.vx = p.vy = 0; p.live = false;
+        rg.setTransform(1, 0, 0, 1, 0, 0); this.stamp(rg, R, p); rg.globalAlpha = 1;
+        continue;
       }
-      g.globalAlpha = 0.25; g.fillStyle = "#12050a"; g.beginPath(); g.ellipse(p.x + 1.2, p.y + 1.5, p.s * 0.9, p.s * 0.55, p.a, 0, TAU); g.fill(); g.globalAlpha = 1;
-      drawPetal(g, p.x, p.y, p.s, p.a, 0.7 + 0.15 * Math.sin(p.a * 3), 0.96, p.c);
+      drawPetal(g, R, p.x, p.y, p.s, p.a, 0.72, 0.96, p.c);
     }
+    keep();
+    g.globalAlpha = 1;
+    g.save(); g.scale(this.k, this.k);
     // blossoms opened by landings
     this.blooms = this.blooms.filter((b) => t - b.t0 < b.life);
     for (const b of this.blooms) {
       const a = t - b.t0, op = ease(clamp(a / 0.55, 0, 1)), fade = clamp((b.life - a) / 0.9, 0, 1);
       g.globalAlpha = fade; flowerAt(g, b.x, b.y, b.s * 1.5, op, a * 0.15, "#fff6f8"); g.globalAlpha = 1;
-      if (!b.done && a > b.life - 0.9) { b.done = true; for (let i = 0; i < 6; i++) this.floor.push({ x: b.x, y: b.y, a: this.r() * TAU, s: 4.4 + this.r() * 2, c: Math.floor(this.r() * 4), vx: (this.r() - 0.5) * 140, vy: (this.r() - 0.5) * 100, v: null }); }
+      if (!b.done && a > b.life - 0.9) { b.done = true; for (let i = 0; i < 6; i++) this.floor.push({ live: true, x: b.x, y: b.y, a: this.r() * TAU, s: 4.4 + this.r() * 2, c: Math.floor(this.r() * 4), vx: (this.r() - 0.5) * 140, vy: (this.r() - 0.5) * 100, v: null }); }
     }
-    if (this.floor.length > 260) this.floor.splice(0, this.floor.length - 260);
+    g.restore();
+    if (this.floor.length > 220) { this.floor.splice(0, this.floor.length - 220); this.restDirty = true; }
     // falling petals
     if (m) {
-      const rate = (2.6 + (2 * Math.max(0, -this.windAt(VW * 0.8, t) - 20)) / 20) * Math.min(1, this.budget * this.quality.particles);
+      const rate = (2.2 + (2 * Math.max(0, -this.windAt(VW * 0.8, t) - 20)) / 20) * Math.min(1, this.budget * this.quality.particles);
       this.spawn += slow * rate;
-      while (this.spawn > 1 && this.fall.length < 120) { this.spawn -= 1; this.fall.push(this.newFall(false)); }
+      while (this.spawn > 1 && this.fall.length < 90) { this.spawn -= 1; this.fall.push(this.newFall(false)); }
       this.fall = this.fall.filter((p) => {
         p.ph += slow * 2.1; p.fl += slow * 3.4; const w = this.windAt(p.x, t);
         p.x += (w * 0.9 * p.fast + Math.sin(p.ph) * 18) * slow; p.y += (20 + 12 * Math.abs(Math.sin(p.ph * 0.7)) + 14 * p.fast) * slow; p.rot += Math.sin(p.ph) * slow * 2;
-        if (p.y >= p.ty || p.x < -20) { if (p.x > -10 && this.floor.length < 260) this.floor.push({ x: p.x, y: p.y, a: p.rot, s: p.s, c: p.c, vx: 0, vy: 0, v: null }); return false; }
-        g.globalAlpha = 0.14; g.fillStyle = "#12050a"; g.beginPath(); g.ellipse(p.x + 10, p.y + 16, p.s * 0.7, p.s * 0.4, 0, 0, TAU); g.fill(); g.globalAlpha = 1;
-        drawPetal(g, p.x, p.y, p.s * 1.05, p.rot, Math.cos(p.fl), 0.95, p.c);
+        if (p.y >= p.ty || p.x < -20) { if (p.x > -10 && this.floor.length < 220) { const np: Floor = { x: p.x, y: p.y, a: p.rot, s: p.s, c: p.c, vx: 0, vy: 0, v: null }; this.floor.push(np); const rc = this.restCv?.getContext("2d"); if (rc) { rc.setTransform(1, 0, 0, 1, 0, 0); this.stamp(rc, ratio * this.k, np); rc.globalAlpha = 1; } } return false; }
+        drawPetal(g, R, p.x, p.y, p.s * 1.05, p.rot, Math.cos(p.fl), 0.95, p.c);
         return true;
       });
+      keep();
+      g.globalAlpha = 1;
     }
     // the branch, lit, in the corner
-    g.save(); g.translate(VW - 36, 2); g.rotate(sway);
-    g.strokeStyle = "#2c1b17"; g.lineCap = "round"; this.strokeLimb(g, false);
-    for (const f of this.flowers) {
-      const bob = m ? Math.sin(t * 1.4 + f.ph) * 1.2 : 0;
-      if (f.bud) { g.fillStyle = "#ff9fba"; g.beginPath(); g.arc(f.x, f.y + bob, 3.2, 0, TAU); g.fill(); }
-      else flowerAt(g, f.x, f.y + bob, f.s, 1, f.rot + (m ? Math.sin(t + f.ph) * 0.08 : 0), "#fff3f6");
-    }
-    g.restore();
-    g.restore();
+    g.save(); g.scale(this.k, this.k); g.translate(VW - 36, 2); g.rotate(sway); g.drawImage(this.branchCv!, -(BW - 6), -8, BW, BH); g.restore();
     this.lastPaint = t;
   }
 }
