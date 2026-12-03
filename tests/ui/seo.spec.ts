@@ -81,7 +81,7 @@ test("홈과 가이드는 자바스크립트 없이 열리고 사이트맵의 ca
   }
 });
 
-const SEARCH_PAGES = ["faq/", "solo/", "ai/", "multiplayer/", "strategy/", "scores/", "probability/"];
+const SEARCH_PAGES = ["faq/", "solo/", "ai/", "multiplayer/", "strategy/", "scores/", "probability/", "stats/", "strategy/opening/", "strategy/bonus/", "strategy/order/"];
 
 test("검색용 페이지는 자바스크립트 없이 열리고 canonical·사이트맵·게임 링크를 갖는다", async ({ browser, request, baseURL }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, baseURL, viewport: { width: 360, height: 780 } });
@@ -108,7 +108,8 @@ test("검색용 페이지는 자바스크립트 없이 열리고 canonical·사�
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", HOME_URL + path);
       titles.add(await page.title());
       expect(sitemap).toContain(`<loc>${HOME_URL}${path}</loc>`);
-      await expect(page.locator('a[href="../#online"]').first()).toBeAttached();
+      const up = "../".repeat(path.split("/").filter(Boolean).length);
+      await expect(page.locator(`a[href="${up}#online"]`).first()).toBeAttached();
       expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(360);
     }
     expect(titles.size).toBe(SEARCH_PAGES.length);
@@ -162,7 +163,7 @@ test("UTM이 붙은 초대 링크도 방 입장 화면을 열고, 캠페인 값�
 test("사이트맵의 모든 주소에 lastmod가 있고 IndexNow 키 파일이 텍스트로 제공된다", async ({ request }) => {
   const sitemap = await (await request.get("./sitemap.xml")).text();
   const urls = sitemap.match(/<url>[\s\S]*?<\/url>/g) ?? [];
-  expect(urls).toHaveLength(11);
+  expect(urls).toHaveLength(15);
   for (const url of urls) expect(url).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
   const key = "b3678a0369af6c2c422e25516dad7aab";
   const res = await request.get(`./${key}.txt`);

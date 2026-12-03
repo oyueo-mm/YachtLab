@@ -7,9 +7,12 @@
   "status": "in_progress",
   "thread": "Measure growth and retention metrics",
   "branch": "claude/project-thread-tks01j",
-  "prs": [],
+  "prs": [
+    470,
+    474
+  ],
   "head": null,
-  "last_success_step": "점검 문서·어휘 추가·시험 통과(로컬)",
+  "last_success_step": "#470·#474 병합, GROWTH-ANALYTICS-2 캠페인·소재 코드 집계 구현·시험(로컬)",
   "approvals": [
     {
       "item": "집계형 어휘 추가(플래그 OFF)",
@@ -37,11 +40,9 @@
   ],
   "remaining": [
     "관리자 성장 탭(Worker)",
-    "가입일 코호트 카운터",
-    "첫 경기 키",
-    "꾸미기 장착·미리보기 키"
+    "가입일 코호트 카운터"
   ],
-  "updated_at": "2026-12-03T09:28:58Z",
+  "updated_at": "2026-12-03T13:14:09Z",
   "blockers": [
     "활성화: 처리방침 공개·법적 요건 확인"
   ],
@@ -57,6 +58,11 @@
       "what": "초대 링크에 UTM 부착, 공유 어휘 추가",
       "why": "초대·공유 신규 유입 구분 불가였음",
       "ref": "GROWTH-ANALYTICS-1 §7"
+    },
+    {
+      "what": "캠페인·소재는 등록부 코드(c###·k###)만 집계",
+      "why": "자유 문구 개인정보 위험, 원문 미저장",
+      "ref": "GROWTH-ANALYTICS-2 §3"
     }
   ],
   "tests": [

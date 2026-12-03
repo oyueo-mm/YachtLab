@@ -182,6 +182,10 @@ function useFeedRoom(box: React.RefObject<HTMLDivElement | null>) {
         .map((r) => r.top);
       const top = tops.length ? Math.min(...tops) : board.getBoundingClientRect().bottom;
       bar.style.setProperty("--seat-feed-room", `${Math.max(28, Math.min(120, Math.round(top - bottom - 8)))}px`);
+      // SOCIAL-SCALE-1: the board's own size (not the window's) drives the emote / bubble scale on wide screens (feed-scale.css).
+      const box = board.getBoundingClientRect();
+      bar.style.setProperty("--seat-board-w", `${Math.round(box.width)}px`);
+      bar.style.setProperty("--seat-board-h", `${Math.round(box.height)}px`);
     };
     const schedule = () => (raf ||= requestAnimationFrame(measure));
     const ro = new ResizeObserver(schedule);
