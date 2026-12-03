@@ -1,11 +1,11 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 143,
-  "active": 64,
+  "tasks": 144,
+  "active": 65,
   "byStage": {
    "done": 74,
-   "dev": 20,
+   "dev": 21,
    "verify": 33,
    "merge": 5,
    "research": 5,
@@ -1415,6 +1415,52 @@
     "보드 장면·시너지·3D 광택을 프레임 시계 하나와 트레이 캔버스 하나로 통합",
     "복합 장착 부하 합이 크면 보통 사양 기기에서 품질 한 단계 낮춰 시작",
     "복합 장착 성능 기준을 영구 정책으로 기록(래칫)"
+   ]
+  },
+  {
+   "id": "CUSTOMER-FEEDBACK-1",
+   "goal": "실제 이용자 피드백 6건과 이용자 유형 가설을 항목 구조로 기록하고 담당 트랙에 매핑한다(신규 시스템 없음, 기존 건의 게시판·개발 대시보드 재사용)",
+   "cycle": "GROWTH-2",
+   "track": "GROWTH",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": null,
+   "risk": null,
+   "thread": "Track user feedback and player types",
+   "branch": "claude/project-thread-jblwt1",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-03T10:30:00Z",
+   "lastStep": "docs/context/CUSTOMER-FEEDBACK-1.md 작성",
+   "nextStep": "PR 병합(low 위험, CI만)",
+   "remaining": 2,
+   "remainingFirst": [
+    "PR 병합(low 위험, CI만)",
+    "트랙 스레드 진행에 따라 반영 상태 갱신"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 0,
+    "fail": 0,
+    "total": 0
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "피드백 원본은 기존 건의 게시판·대시보드에 두고 이 문서는 매핑·상태만 유지"
    ]
   },
   {
