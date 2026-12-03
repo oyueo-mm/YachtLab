@@ -15,7 +15,7 @@ import {
   type Game,
 } from "./engine";
 import { DieIcon } from "./Dice";
-import { CategoryHelp } from "./CategoryHelp";
+import { CategoryGuide, CategoryHelp } from "./CategoryHelp";
 import type { PlayerTone } from "./play/Looks";
 import { Tooltip } from "./ui/Tooltip";
 export function BonusProgress({ card }: { card: Card }) {
@@ -120,7 +120,7 @@ export function Scoreboard({
       <table>
         <thead>
           <tr>
-            <th scope="col"><span className="score-head-full">카테고리</span><span className="score-head-half" aria-hidden="true">상단</span></th>
+            <th scope="col"><span className="score-head-full">카테고리</span><span className="score-head-half" aria-hidden="true">상단</span><CategoryGuide /></th>
             {cols.map((i) => (
               <th
                 scope="col"
