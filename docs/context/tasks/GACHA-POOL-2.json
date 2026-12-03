@@ -94,7 +94,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-03T02:06:31Z",
+  "updated_at": "2026-12-03T02:56:00Z",
   "next_steps": [
     "CI·독립 경제 검증",
     "수동 Worker 묶음 승인 링크는 병합 스레드가 제공"
@@ -108,7 +108,7 @@
     {
       "item": "일반·크리스마스 단일 풀·단일 화면 통합",
       "state": "approved",
-      "ref": "OWNER 12-03 01:53Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe5E4QTfvX2fbesnrHEuQvsL §1 (기간 제한·상품 정책 변경 없음 — 승인 묶음에 명시)"
+      "ref": "OWNER 12-03 01:53Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe5E4QTfvX2fbesnrHEuQvsL §1 (기간 제한·상품 정책 변경 없음 — 승인 묶음에 명시) · 12-03 02:53Z cmsg_012b5mPN1bhJJ1JNbsYDmRxeA4AjCD2CuiSfkwepKhp88a: 시즌 판매 기간 유지, 확률 보정·시즌 확정 보상 없음"
     },
     {
       "item": "Worker 수동 승인(정책 지문 draw 23c45590eff5)",
