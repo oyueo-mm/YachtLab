@@ -101,6 +101,19 @@ test("계정 관리는 별도 설정 영역: 프로필에는 없고 #account에 
 test("전체 기록에서 뒤로 오거나 리뷰를 닫으면 프로필 위치가 그대로다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   await open(page);
+  // Diagnostics for an intermittent CI failure (fresh visit restored to the old spot): every popstate with the
+  // history state and time, attached to the failure message below.
+  await page.evaluate(() => {
+    const log: string[] = ((window as unknown as { __nav: string[] }).__nav = []);
+    const t0 = Date.now();
+    const note = (what: string) => log.push(`${Date.now() - t0}ms ${what} idx=${history.state?.idx} ov=${history.state?.overlay} ${location.hash} y=${Math.round(scrollY)}`);
+    addEventListener("popstate", () => note("pop"));
+    addEventListener("hashchange", () => note("hash"));
+    for (const m of ["pushState", "replaceState", "back"] as const) {
+      const orig = history[m].bind(history) as (...a: unknown[]) => void;
+      (history as unknown as Record<string, unknown>)[m] = (...a: unknown[]) => { note(m); orig(...a); };
+    }
+  });
   await expect(recent(page).locator("li").first()).toBeVisible({ timeout: 15_000 });
   const link = recent(page).getByRole("link", { name: /전체 기록/ });
   // a fixed position just above the link (wheel scrolling is smooth and may still be moving when measured)
@@ -140,7 +153,8 @@ test("전체 기록에서 뒤로 오거나 리뷰를 닫으면 프로필 위치�
   await page.waitForTimeout(400);
   // On a failure the message carries the scroll memory and history state, which is what the restore decides from.
   const state = await page.evaluate(() => JSON.stringify({ y: scrollY, idx: history.state?.idx, hash: location.hash, memory: sessionStorage.getItem("yachtlab.scroll-memory.v1") }));
-  expect(await page.evaluate(() => scrollY), `fresh profile visit must start at the top: ${state}`).toBeLessThan(5);
+  const nav = await page.evaluate(() => (window as unknown as { __nav?: string[] }).__nav?.join(" | "));
+  expect(await page.evaluate(() => scrollY), `fresh profile visit must start at the top: ${state} nav=${nav}`).toBeLessThan(5);
 });
 
 const SIZES = [[320, 568], [360, 740], [390, 844], [430, 932], [568, 320], [844, 390], [768, 1024], [1024, 768], [1440, 900]] as const;
