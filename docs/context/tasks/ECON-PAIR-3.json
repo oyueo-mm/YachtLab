@@ -75,7 +75,21 @@
     "PR 후 독립 검증 요청",
     "OWNER 금액 결정 대기"
   ],
-  "approvals": {
-    "owner": "same-opponent 폐지 방향 채택(12-03 §5); 수동 Worker 승인 대기"
-  }
+  "approvals": [
+    {
+      "item": "같은 상대 한도 폐지 방향",
+      "state": "approved",
+      "ref": "OWNER 12-03 cmsg_012b5mPN1bhJJ1JNbsYDmRxe5ZV542n7Dw38rYtcEHRwbP §5"
+    },
+    {
+      "item": "Worker 수동 승인(정책 지문 rewards df83df3e435e)",
+      "state": "pending",
+      "ref": "수동 Worker 묶음"
+    },
+    {
+      "item": "오프라인 보상 금액(REC-B)",
+      "state": "pending",
+      "ref": "OWNER 결정 대기"
+    }
+  ]
 }
