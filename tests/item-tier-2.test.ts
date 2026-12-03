@@ -97,10 +97,9 @@ describe("ITEM-2 등급 조정 (주사위·보드판 5종)", () => {
     expect(mythic).toContain("dice.aurora");
     expect(legendary).not.toContain("dice.aurora");
     for (const id of ["board.aurora", "dice.abyss", "dice.sakura", "board.sakura"]) expect([...mythic, ...legendary], id).not.toContain(id);
-    expect([legendary.length, mythic.length]).toEqual([25, 11]); // GACHA-POOL-2: 3 legendary and 1 mythic off-sale emotes left the pool (28 / 12 before)
+    expect([legendary.length, mythic.length]).toEqual([6, 5]); // GACHA-POOL-3: only dice and boards are drawn (25 / 11 under GACHA-POOL-2, 28 / 12 before)
     expect(DRAW_COST).toBe(250);
-    expect(drawOdds("standard").version).toBe("odds1-0c20421c"); // GACHA-POOL-2 (D-1060); odds1-f6239b05 before: @4 tiered duplicate refund (D-566)
-    expect(drawOdds("christmas-2026").version).toBe("odds1-50f554ef"); // GACHA-POOL-2: 선물 상자 left the rare pool (was odds1-005b3fa4)
+    expect(drawOdds("standard").version).toBe("odds1-54b40018"); // GACHA-POOL-3 (dice and boards only); odds1-0c20421c under GACHA-POOL-2, odds1-f6239b05 before (D-566)
   });
 
   it("신화는 코인·보석 선택(D-035)이 원칙이고, 기존 보석 전용 한정인 보드판 오로라만 예외로 판매 수단을 유지한다", () => {
