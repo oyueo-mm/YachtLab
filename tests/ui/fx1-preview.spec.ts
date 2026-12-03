@@ -70,7 +70,8 @@ test("성능 우선(3d)에서는 물리 재질 레이어를 끄고, 상세 창�
   }
   const gl = await page.evaluate(() => (window as any).__gl);
   expect(gl.created).toBeGreaterThanOrEqual(4);
-  expect(gl.created - gl.lost).toBeLessThanOrEqual(1);
+  // 컨텍스트 해제는 비동기이므로 잠시 기다린다(느린 러너·모바일 에뮬레이션 대응).
+  await expect.poll(() => page.evaluate(() => (window as any).__gl.created - (window as any).__gl.lost), { timeout: 5000 }).toBeLessThanOrEqual(1);
 });
 
 test("소프트웨어 GL(CPU 래스터)에서는 가장 가벼운 재질 단계로 시작하고 움직임 반응을 끈다", async ({ page }) => {

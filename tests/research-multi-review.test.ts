@@ -12,8 +12,8 @@ import { loadDPTable } from "../scripts/research-v5/load-dp";
 import { aiReplayGame, onlineGame } from "./helpers/review-decomposition";
 import { GaussianPmf, LastKPmf } from "../src/research-multi/approx";
 import { Playout, playGame, rng } from "../src/research-multi/sim";
-import { TurnCache, evaluateStep, gradable, summarizeSeat, type PmfSource, type SeatState, type Step } from "../src/research-multi/review";
-import { opponentUtility, standings, type FinalDist } from "../src/research-multi/utility";
+import { TurnCache, evaluateStep, gradable, summarizeSeat, type PmfSource, type SeatState, type Step } from "../src/review/multi/review";
+import { opponentUtility, standings, type FinalDist } from "../src/review/multi/utility";
 import kernel from "../src/dp-kernel.json";
 
 let config: V5Config, source: PmfSource;

@@ -1,4 +1,5 @@
 import type { ReviewInput } from "../review/model";
+import type { MultiReviewMatch } from "../review/multi/model";
 import type { Game } from "../engine";
 import { publicDecisionState } from "./models";
 import type { Request, Response } from "./product-worker";
@@ -31,11 +32,11 @@ function getWorker() {
   return worker;
 }
 
-type Terminal = Extract<Response, { decision: unknown } | { values: unknown }>;
+type Terminal = Extract<Response, { decision: unknown } | { values: unknown } | { multi: unknown }>;
 type Progress = Extract<Response, { phase: unknown } | { completed: unknown }>;
 
 function submit<T extends Terminal>(
-  request: Omit<Extract<Request, { type: "decide" }>, "id"> | Omit<Extract<Request, { type: "review" }>, "id">,
+  request: Omit<Extract<Request, { type: "decide" }>, "id"> | Omit<Extract<Request, { type: "review" }>, "id"> | Omit<Extract<Request, { type: "reviewMulti" }>, "id">,
   progress: (message: Progress) => void,
   signal: AbortSignal,
 ) {
@@ -43,7 +44,7 @@ function submit<T extends Terminal>(
     if (signal.aborted) return reject(signal.reason);
     const id = ++nextId;
     const timer = window.setTimeout(() => {
-      if (request.type === "review") cancelReview(Error("리뷰 분석 시간이 초과됐어요."));
+      if (request.type !== "decide") cancelReview(Error("리뷰 분석 시간이 초과됐어요."));
       else stop(Error("AI 준비 시간이 초과됐어요."));
     }, 45_000);
     const clean = () => {
@@ -86,4 +87,8 @@ export function decideV5(position: Game, phase: (progress: "cache" | "build") =>
 
 export function reviewV5(input: ReviewInput, progress: (message: Progress) => void, signal: AbortSignal) {
   return submit<Extract<Response, { values: unknown }>>({ type: "review", ...input }, progress, signal);
+}
+
+export function reviewMultiV5(match: MultiReviewMatch, progress: (message: Progress) => void, signal: AbortSignal) {
+  return submit<Extract<Response, { multi: unknown }>>({ type: "reviewMulti", match }, progress, signal);
 }

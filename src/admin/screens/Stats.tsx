@@ -50,7 +50,7 @@ type StatsReply = {
     daily: Day<"requests" | "matches">[]; byHour: Record<string, number> | null; byHourSince: string | null; missing: string[];
   };
   economy: {
-    issued: { coins: number; gems: number; welcomeGrants: number; adminCoins: number | null; adminGems: number | null; redeemCoins?: number | null; redeemGems?: number | null; offlineCoins?: number | null; guestCoins?: number | null; guestGems?: number | null };
+    issued: { coins: number; gems: number; welcomeGrants: number; adminCoins: number | null; adminGems: number | null; redeemCoins?: number | null; redeemGems?: number | null; offlineCoins?: number | null; dailyContentCoins?: number | null; guestCoins?: number | null; guestGems?: number | null };
     spent: { coins: number; gems: number } | null; spentSince: string | null;
     daily: Day<"coinsIssued" | "gemsIssued" | "coinsSpent">[];
     rewardSources: Record<string, number>; balanceBuckets: Record<string, number>; maxCoinsOneAccountOneDay: number; ledgerProblems: number | null; notes: string[];
@@ -283,6 +283,7 @@ function Economy({ s, ledger, ledgerPrev, payouts, ctx, onScanned, ...c }: { s: 
         <StatCard label="운영 보상 코인(수령)" value={num(s.issued.adminCoins)} state={s.issued.adminCoins == null ? (pre ? "pre" : "empty") : "ok"} hint="회원이 받은 운영·제안 보상" />
         <StatCard label="운영 보상 보석(수령)" value={num(s.issued.adminGems)} state={s.issued.adminGems == null ? (pre ? "pre" : "empty") : "ok"} />
         <StatCard label="교환 코드 코인" value={num(s.issued.redeemCoins)} state={s.issued.redeemCoins == null ? (pre ? "pre" : "empty") : "ok"} />
+        <StatCard label="일일 퍼즐·도전 코인" value={num(s.issued.dailyContentCoins)} state={s.issued.dailyContentCoins == null ? (pre ? "pre" : "empty") : "ok"} hint="출처 daily-content (퍼즐 첫 정답·무료 도전 완료)" />
         <StatCard label="가입 환영 지급" value={num(s.issued.welcomeGrants)} unit="회" state={pre ? "pre" : "ok"} />
         <StatCard label="게스트 지갑 코인 발행" value={num(s.issued.guestCoins)} state={s.issued.guestCoins == null ? (pre ? "pre" : "empty") : "ok"} hint="회원 발행과 별도" />
         <StatCard label="한 계정 하루 최대 코인" value={num(s.maxCoinsOneAccountOneDay)} state={pre ? "pre" : "ok"} hint="이상 지급 점검용" />

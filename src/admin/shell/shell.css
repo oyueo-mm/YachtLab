@@ -107,3 +107,5 @@
 .adm-enroll { display: grid; gap: var(--sp-3); padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-2); }
 .adm-enroll h2 { margin: 0; font-size: var(--fs-lg); }
 .adm-narrow .adm-side-foot .ui-btn { min-height: 40px; }
+.adm-nav-section { padding: 10px 8px 2px; font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--text-2); letter-spacing: .04em; border-top: 1px solid var(--border, transparent); margin-top: 6px; }
+.adm-nav-group:first-child .adm-nav-section { border-top: 0; margin-top: 0; }

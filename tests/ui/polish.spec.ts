@@ -119,7 +119,8 @@ test("상점 미리보기: 네온 주사위 Lv.3 효과·보드 반응·이모�
   await page.getByRole("button", { name: "신남 자세히", exact: true }).click();
   dialog = page.getByRole("dialog", { name: "신남 상세" });
   await dialog.getByRole("tab", { name: /^Lv\.2/ }).click();
-  await expect(dialog.locator(".stage-feed .emote-glyph")).toHaveAttribute("data-anim", "hop");
+  // 신남은 다이 캐릭터(DIE-EMOTE-UNIFY-1)라 CSS 모션 대신 자체 프레임 연기를 쓴다
+  await expect(dialog.locator(".stage-feed .emote-glyph.dc-glyph svg")).toHaveCount(1);
   await dialog.getByRole("tab", { name: /^Lv\.3/ }).click();
   await expect(dialog.locator(".stage-feed .emote-glyph.lv3")).toHaveCount(1);
   const sounds = () => page.evaluate(() => (window as any).__yachtlabSound.log.map((x: { name: string }) => x.name));

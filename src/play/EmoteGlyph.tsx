@@ -70,7 +70,7 @@ export function EmoteGlyph({ id, text, level, effects = true, still = false }: {
   }, [id, lv, fx, still, art]);
   return (
     <span ref={ref} className={"emote-glyph lv" + lv + (still ? " still" : "") + (art?.dieC ? " dc-glyph" : "") + (art?.symbol ? " sym" : "")} data-anim={lv >= 2 && !art?.dieC && !art?.symbol ? fx?.anim : undefined}>
-      {art?.dieC ? <DieCArt slug={art.dieC} level={lv} play={!still} compact={still ? true : undefined} hoverPlay={still} /> : art ? <ArtFace art={art} /> : text}
+      {art?.dieC ? <><DieCArt slug={art.dieC} level={lv} play={!still} compact={still ? true : undefined} hoverPlay={still} /><span className="sr-only">{text}</span></> : art ? <ArtFace art={art} /> : text}
     </span>
   );
 }
@@ -81,6 +81,7 @@ export function EmoteGlyph({ id, text, level, effects = true, still = false }: {
  */
 export function EmoteFace({ id, text }: { id: string; text: string }) {
   const art = emoteArt(id);
-  if (art?.dieC) return <DieCArt slug={art.dieC} level={1} compact />;
+  // The emoji stays as hidden text (readers, copy, and the contracts that read an emote item's text), the picture is the Die.
+  if (art?.dieC) return <><DieCArt slug={art.dieC} level={1} compact /><span className="sr-only">{text}</span></>;
   return art ? <ArtFace art={art} /> : <>{text}</>;
 }
