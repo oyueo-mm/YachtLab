@@ -14,8 +14,7 @@
  */
 import { CATALOG_REV, ITEMS, priceOf, slotPrice, upgradeCost, type ItemDef } from "./catalog";
 import { ECONOMY, SLOTS } from "./config";
-import { DRAW_COST, drawOdds, type DrawPool } from "./draw";
-import { SEASONS } from "./seasons";
+import { DRAW_COST, drawOdds, separateSeasonPools, type DrawPool } from "./draw";
 
 export type PriceSheet = {
   /** Sheet format. */
@@ -51,7 +50,7 @@ export function buildPriceSheet(): PriceSheet {
     catalogRev: CATALOG_REV,
     items,
     slots: { emote: { ...SLOTS.emote }, chat: { ...SLOTS.chat }, prices: SLOTS.prices.map((p) => ({ coins: p.coins, gems: p.gems })) },
-    draw: { cost: DRAW_COST, odds: Object.fromEntries((["standard", ...Object.keys(SEASONS)] as DrawPool[]).map((p) => [p, drawOdds(p).version])) },
+    draw: { cost: DRAW_COST, odds: Object.fromEntries((["standard", ...separateSeasonPools()] as DrawPool[]).map((p) => [p, drawOdds(p).version])) },
   };
   return built;
 }
