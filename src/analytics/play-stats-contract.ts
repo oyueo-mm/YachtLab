@@ -32,7 +32,7 @@ export const STAT_HANDS = ["choice", "four", "full", "small", "large", "yacht", 
 /** Feature use (TRACK C "주요 기능 이용량"); additions go here. */
 export const STAT_FEATURES = [
   "review.open", "replay.open", "rematch", "retry", "tutorial.start", "tutorial.finish", "invite.sent", "invite.opened",
-  "signup", "share.share.ok", "share.share.fail", "share.save.ok", "share.save.fail", "share.copy.ok", "share.copy.fail", "shop.open", "draw.open", "profile.open", "settings.open", "friends.open", "quests.open", "achievements.open",
+  "signup", "share.share.ok", "share.share.fail", "share.save.ok", "share.save.fail", "share.copy.ok", "share.copy.fail", "shop.open", "draw.open", "profile.open", "settings.open", "friends.open", "quests.open", "achievements.open", "game.first",
 ] as const;
 export const STAT_STEPS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
 /**
@@ -62,6 +62,8 @@ export const STAT_RATINGS = ["good", "ni", "poor"] as const;
  * public catalog data, not personal data; message text, nicknames and who the message went to are never part of a key.
  */
 export const SOCIAL_ID = /^(?:emote|chat)\.[a-z0-9_]{1,40}$/;
+/** GROWTH-ANALYTICS-1: a dice / board product id from the public catalog (no personal data). */
+export const COSMETIC_ID = /^(?:dice|board)\.[a-z0-9_-]{1,40}$/;
 export const STAT_SURFACES = ["bar", "more"] as const;
 export const STAT_ONOFF = ["on", "off"] as const;
 /** Two-letter country (from the server's edge, never from the client) or "--". */
@@ -118,6 +120,10 @@ export const STAT_METRICS = {
   "social.equip": [SOCIAL_ID, STAT_ONOFF],
   /** One per shop detail opened for an emote / line (preview → purchase conversion divides server-counted purchases by this). */
   "social.preview": [SOCIAL_ID, STAT_WHO],
+  /** GROWTH-ANALYTICS-1: one per shop detail opened for a dice / board product (preview → purchase conversion divides server-counted purchases by this). */
+  "cosmetic.preview": [COSMETIC_ID, STAT_WHO],
+  /** One per equip / unequip of a dice / board product in the shop or inventory. */
+  "cosmetic.equip": [COSMETIC_ID, STAT_ONOFF],
 } as const satisfies Record<string, readonly (readonly string[] | RegExp)[]>;
 export type StatMetric = keyof typeof STAT_METRICS;
 /** Keys the client may send (visit.country is server-only). */
