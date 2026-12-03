@@ -32,9 +32,9 @@ export const RULES = [
   // Level 3 — core game engine and online play.
   { domain: "engine", level: 3, path: /^src\/(engine|match|multi-engine|rulesets|human-turn|hold-order|setup)\.ts$/, specs: "all" },
   { domain: "online", level: 3, path: /^(worker\/src\/|server\/|src\/online\/|src\/records-sync\/|src\/play\/(Online\w*|MatchPopup|SeatChips)\.|src\/client\.ts$)/,
-    specs: S("online", "quick-match", "multi-online", "ghost-rooms", "room-recovery", "a2-online", "a2-members", "pvp", "rematch-mobile", "a3-", "chat", "friends", "a4-", "next2-social", "soc1-flag", "dice-sel", "stability", "local-live-economy", "match-rewards") },
+    specs: S("visual-qa", "online", "quick-match", "multi-online", "ghost-rooms", "room-recovery", "a2-online", "a2-members", "pvp", "rematch-mobile", "a3-", "chat", "friends", "a4-", "next2-social", "soc1-flag", "dice-sel", "stability", "local-live-economy", "match-rewards") },
   { domain: "dice", level: 3, path: /^src\/(dice3d\/|Dice\.tsx|DiceArea\.tsx|PhysicalDice\.tsx|dice-motion\.ts|dice3d-loader\.ts|useDiceBusy\.ts)/,
-    specs: S("dice-", "game-flow", "game-ux", "game-fx", "effects", "fx-", "a1-board-fx", "stability", "sound-unlock", "mobile-play", "landscape", "solo", "app") },
+    specs: S("visual-qa", "dice-", "game-flow", "game-ux", "game-fx", "effects", "fx-", "a1-board-fx", "stability", "sound-unlock", "mobile-play", "landscape", "solo", "app") },
   // Level 2 — ordinary features.
   { domain: "review", level: 2, path: /^src\/(review\/|ReplayViewer|MultiReplayViewer|replay|multi-replay|playback)/, specs: S("review", "replay", "preview-replay", "a3-match-result", "profile") },
   { domain: "fx-sound", level: 2, path: /^src\/(audio\/|sound|fx-|score-fx|board-fx|board-grain|bonus-moment|yacht-moment|emote-fx|game-feel|combo|use-just-achieved|fx-preview\/|play\/(BoardFx|FxBurst|SynergyFx|board-|EmoteGlyph))/,
@@ -46,8 +46,8 @@ export const RULES = [
   { domain: "social", level: 2, path: /^src\/(chat\/|social\/|shell\/(Friends|FriendsPanel)|play\/(Social|SocialDock|ChatMessage|Looks|own-look))/, specs: S("chat", "friends", "a4-friends", "next2-social", "soc1-flag", "a2-members") },
   { domain: "engagement", level: 2, path: /^src\/engagement\/|^src\/shell\/achievements\//, specs: S("achievements", "ui3-mailbox", "feedback", "admin-feedback") },
   { domain: "profile", level: 2, path: /^src\/(shell\/(Profile|ProfileSections|MatchHistory|profile-matches|scroll-memory)|MyGames|local-records\/)/, specs: S("profile", "a4-profile", "review") },
-  { domain: "solo-play", level: 2, path: /^src\/(play\/(SoloGame|SoloRecordsSection|SoloStats|HumanGame|surface|rect-cache|tray-attach|solo)|solo\/|LocalGame|Scoreboard|MultiScoreboard|MobileQuickScore|MobileScoreSheet|QuickPicks|CategoryHelp)/,
-    specs: S("solo", "a2-solo", "a2-bonus", "game-", "mobile-play", "mobile-zero", "landscape", "multi", "app", "ui1", "table-v4", "confirm-dialog") },
+  { domain: "solo-play", level: 2, path: /^src\/(play\/(SoloGame|SoloRecordsSection|SoloStats|HumanGame|surface|rect-cache|tray-attach|solo)|solo\/|LocalGame|Scoreboard|MultiScoreboard|MobileQuickScore|MobileScoreSheet|BonusChip|CategoryHelp)/,
+    specs: S("visual-qa", "solo", "a2-solo", "a2-bonus", "game-", "mobile-play", "mobile-zero", "landscape", "multi", "app", "ui1", "table-v4", "confirm-dialog") },
   { domain: "pwa-seo", level: 2, path: /^(src\/pwa\/|public\/)/, specs: S("pwa", "seo", "landscape-pages") },
   // Level 1 — tests and pure style/asset changes keep their own mapping below; anything else under src/ is unmapped.
 ];
@@ -68,6 +68,8 @@ export function impact(paths, specs = readdirSync(join(root, "tests/ui")).filter
   for (const p of list) {
     if ((/^docs\//.test(p) && !/^docs\/operations\/policy-approvals\.json$/.test(p)) || (/\.md$/i.test(p) && !/^(src|public|worker|server)\//.test(p))) continue;
     if (/^tests\/ui\/[\w.-]+\.spec\.ts$/.test(p)) { raise(2); out.domains.add("e2e-test"); if (specs.includes(p.slice(9))) out.quick.add(p.slice(9)); continue; }
+    // VISUAL-QA-1: the layout library behind tests/ui/visual-qa*.spec.ts (measure, rules, scenarios, known issues)
+    if (/^tests\/ui\/layout\//.test(p)) { raise(2); out.domains.add("e2e-layout-lib"); specs.filter((f) => f.startsWith("visual-qa")).forEach((u) => out.quick.add(u)); continue; }
     if (/^tests\/ui\/[\w.-]+\.ts$/.test(p)) { raise(2); out.domains.add("e2e-helper"); const users = helperUsers(p); if (!users.length) out.all = true; users.forEach((u) => out.quick.add(u)); continue; }
     if (/^tests\//.test(p)) { raise(2); out.domains.add("unit-test"); continue; }
     const rule = RULES.find((r) => r.path.test(p));

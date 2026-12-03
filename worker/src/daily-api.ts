@@ -3,11 +3,12 @@ import { commitmentOf } from "../../src/daily/tape";
 import { toHex } from "../../src/daily/sha256";
 import { boardName, isVisibility, pageParams, withRanks, type BoardEntry, type RankedEntry, type Visibility } from "../../src/daily/ranking";
 import type { BoardKind } from "./daily";
-import { grade, questionOf, type Puzzle, type PuzzleBank, type PuzzleKey, type PuzzleResult } from "../../src/daily/puzzles/types";
+import { grade, questionOf, type DuelBank, type Puzzle, type PuzzleBank, type PuzzleKey, type PuzzleResult } from "../../src/daily/puzzles/types";
 import { DAILY_CHALLENGE_REWARDS, DAILY_PUZZLE_REWARDS, type DailyAdminReport } from "../../src/daily/contract";
 import type { AttemptView, DailyError, Mode } from "./daily";
 import { dayKeyFor } from "./daily";
 import bankJson from "../../src/daily/puzzles/bank.json";
+import duelBankJson from "../../src/daily/puzzles/duel-bank.json";
 
 /**
  * 오늘의 요트 / 오늘의 퍼즐 HTTP API (LIVE-1). Behind the `DAILY` flag ("off" in production until the
@@ -29,6 +30,10 @@ import bankJson from "../../src/daily/puzzles/bank.json";
  * one row write on the member's own object.
  */
 export const bank = bankJson as unknown as PuzzleBank;
+/** PVP-1: duel puzzles replace some slots of the main schedule from `duelBank.from` on (the main bank is untouched). */
+export const duelBank = duelBankJson as unknown as DuelBank;
+const scheduleOf = (date: string): string[] | undefined => duelBank.schedule[date] ?? bank.schedule[date];
+const lookup = (id: string): Puzzle | undefined => duelBank.puzzles[id] ?? bank.puzzles[id];
 
 export type DailyUserApi = {
   dailyStart(date: string, mode: Mode): Promise<{ ok: true; attempt: AttemptView; created: boolean } | DailyError>;
@@ -106,20 +111,20 @@ export function rerunSource(date: string): string | null {
 }
 const rerun = (date: string, p: Puzzle): Puzzle => ({ ...p, id: `rerun:${date}:${p.id}`, title: p.title + " · 다시 보는 퍼즐", source: p.source + " (rerun)" });
 export function puzzlesOf(date: string): Puzzle[] {
-  const direct = bank.schedule[date];
-  if (direct) return direct.map((id) => bank.puzzles[id]).filter(Boolean);
+  const direct = scheduleOf(date);
+  if (direct) return direct.map(lookup).filter((p): p is Puzzle => !!p);
   const from = rerunSource(date);
-  return from ? bank.schedule[from].map((id) => rerun(date, bank.puzzles[id])).filter(Boolean) : [];
+  return from ? scheduleOf(from)!.map((id) => rerun(date, lookup(id)!)).filter(Boolean) : [];
 }
 export function puzzleById(id: string): Puzzle | null {
   const m = RERUN.exec(id);
-  if (!m) return bank.puzzles[id] ?? null;
-  const original = bank.puzzles[m[2]];
+  if (!m) return lookup(id) ?? null;
+  const original = lookup(m[2]);
   return original ? rerun(m[1], original) : null;
 }
 /** Days of scheduled (non-re-run) puzzles left after `today` (ops warning below 14). */
 export const puzzleRunway = (today: string) => Math.max(0, daysBetween(today, lastScheduledDate()));
-const keyView = (k: PuzzleKey) => ({ best: k.best, values: k.values, unit: k.unit, explanation: k.explanation, ...(k.expected ? { expected: k.expected } : {}), model: k.model });
+const keyView = (k: PuzzleKey) => ({ best: k.best, values: k.values, unit: k.unit, explanation: k.explanation, ...(k.expected ? { expected: k.expected } : {}), ...(k.duel ? { duel: k.duel } : {}), model: k.model });
 
 /* ---------------------------------------------------------------- ranking cache ---------------------------------------------------------------- */
 const pageCache = new Map<string, { at: number; value: { total: number; entries: (BoardEntry & { rank: number })[] } }>();

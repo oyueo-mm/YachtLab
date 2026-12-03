@@ -7,6 +7,7 @@ import type { PlayerView } from "./server-engine";
 import type { AiSeat, ApiError, HoldState, JoinResponse, LobbyState, RematchOp, RematchState, RoomSummary, SeatCheck, SeriesSummary, ServerMessage, SpectateState } from "./wire";
 import type { PublicLook } from "../economy/live/catalog";
 import type { MatchKind } from "../economy/live/config";
+import { labHeaders, labServerUrl, labSlot, labSocketQuery } from "../testlab/mode";
 
 /**
  * Browser side of YachtLab Online (Phase 2): server address, saved seats, HTTP calls and a
@@ -23,6 +24,8 @@ const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost"]);
  * parameter may point at a loopback address only, so a link can never send players to a foreign server.
  */
 export function onlineServerUrl(): string | null {
+  // TEST-LAB-1: a lab seat page talks to the lab server only, whatever this build is configured for.
+  if (labSlot()) return labServerUrl();
   if (typeof location !== "undefined") {
     const q = new URLSearchParams(location.search).get("online-server");
     if (q) {
@@ -46,6 +49,9 @@ export function inviteLink(code: string): string {
   url.search = "";
   if (server) url.searchParams.set("online-server", server);
   url.searchParams.set("room", code);
+  // GROWTH-ANALYTICS-1: a first visit through an invite is counted as utm|invite|invite (closed vocabulary; attribution.ts strips it from the address bar).
+  url.searchParams.set("utm_source", "invite");
+  url.searchParams.set("utm_medium", "invite");
   url.hash = "online";
   return url.toString();
 }
@@ -195,7 +201,7 @@ async function call<T>(base: string, path: string, body?: unknown): Promise<T> {
     res = await fetch(base + path, {
       method: body === undefined ? "GET" : "POST",
       // A signed-in player's seat is linked to the account (the server verifies the session itself).
-      headers: body === undefined ? undefined : { "content-type": "application/json", ...authHeader() },
+      headers: body === undefined ? (Object.keys(labHeaders(base)).length ? labHeaders(base) : undefined) : { "content-type": "application/json", ...authHeader(), ...labHeaders(base) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
@@ -542,6 +548,8 @@ export class OnlineConnection {
     private readonly code: string,
     private readonly token: string | { watchKey: string },
     private readonly events: ConnectionEvents,
+    /** Extra socket address suffix (the lab console's own sockets; a seat page derives it itself). */
+    private readonly socketQuery: () => string = () => labSocketQuery(base),
   ) {}
 
   start() {
@@ -602,7 +610,7 @@ export class OnlineConnection {
 
   private open() {
     if (this.stopped) return;
-    const ws = new WebSocket(this.base.replace(/^http/, "ws") + "/ws/" + this.code);
+    const ws = new WebSocket(this.base.replace(/^http/, "ws") + "/ws/" + this.code + this.socketQuery());
     this.ws = ws;
     let opened = false;
     ws.onopen = () => {

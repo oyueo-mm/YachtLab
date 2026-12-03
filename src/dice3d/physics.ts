@@ -250,7 +250,34 @@ export type SimInput = {
   qualityTries?: number;
   /** Current resting place of moving dice (re-rolls start from there instead of the tray edge). */
   starts?: Record<number, { x: number; z: number; quat?: Quat }>;
+  /**
+   * GACHA-FUN-2 (direct throw): the player's own release. Per die, where it left the hand (tray units, y = height of
+   * the die's centre) and how fast (dice-edges per second). Clamped here (`clampLaunch`), so no gesture can send a die
+   * out of the tray or make the throw last longer than a normal one. Presentation only: the faces still come from
+   * the values (relabelling), never from the throw.
+   */
+  launch?: Record<number, Launch>;
 };
+export type Launch = { x: number; y: number; z: number; vx: number; vy: number; vz: number };
+/** Fastest horizontal release (dice-edges/s) and steepest lift; a hand cannot exceed them, whatever the pointer did. */
+export const LAUNCH_MAX_SPEED = 17;
+export const LAUNCH_MAX_LIFT = 7;
+/** Slowest release: a die opened out of the hand still drops and rolls a little. */
+export const LAUNCH_MIN_SPEED = 0.6;
+/** One die's launch made safe: finite, inside the tray, not faster/higher than a real throw. */
+export function clampLaunch(l: Launch, W: number, H: number): Launch {
+  const fin = (n: number, d = 0) => (Number.isFinite(n) ? n : d);
+  let vx = fin(l.vx), vz = fin(l.vz);
+  const sp = Math.hypot(vx, vz);
+  if (sp > LAUNCH_MAX_SPEED) { vx *= LAUNCH_MAX_SPEED / sp; vz *= LAUNCH_MAX_SPEED / sp; }
+  return {
+    x: Math.min(W - 0.75, Math.max(0.75, fin(l.x, W / 2))),
+    y: Math.min(4.5, Math.max(0.9, fin(l.y, 1.6))),
+    z: Math.min(H - 0.75, Math.max(0.75, fin(l.z, H / 2))),
+    vx, vz,
+    vy: Math.min(LAUNCH_MAX_LIFT, Math.max(-2, fin(l.vy, 2))),
+  };
+}
 export type Impact = { frame: number; id: number; strength: number; kind: "floor" | "wall" | "die" };
 export type DieTrack = {
   id: number;
@@ -341,10 +368,20 @@ function runOnce(input: SimInput, seed: number): RawRun {
     const crowdK = crowd > 0.5 ? 1.5 : 1;
     const body = new CANNON.Body({ mass: 1, material: dieMat, shape: T.chamfer ? chamferedCube(T.chamfer) : new CANNON.Box(half), linearDamping: T.linDamp * crowdK, angularDamping: T.angDamp * crowdK });
     const start = input.starts?.[d.id];
+    const launch = input.launch?.[d.id] ? clampLaunch(input.launch[d.id], W, H) : null;
     // Every die gets its own strength so they leave the hand at different speeds and spins.
     const power = T.perDie[0] + r() * T.perDie[1] || 1;
     const speed = Math.min(1.4, Math.max(0.55, H / 5.5)) * (crowd > 0.5 ? 0.8 : 1);
-    if (start) {
+    if (launch) {
+      // The player's own throw: leaves the hand where and how it was released. Every die differs a little in
+      // speed and heading (they are not glued together), the strength itself is the player's.
+      const k = 0.88 + r() * 0.24, a = (r() - 0.5) * 0.16;
+      const vx = (launch.vx * Math.cos(a) - launch.vz * Math.sin(a)) * k, vz = (launch.vx * Math.sin(a) + launch.vz * Math.cos(a)) * k;
+      body.position.set(launch.x, launch.y, launch.z);
+      const q = start?.quat ?? randomQuat(r);
+      body.quaternion.set(q[0], q[1], q[2], q[3]);
+      body.velocity.set(vx, launch.vy * (0.9 + r() * 0.2), vz);
+    } else if (start) {
       // Re-roll from where the die lies: scooped up and tossed again inside the tray.
       body.position.set(Math.min(W - 0.6, Math.max(0.6, start.x)), 1.1 + r() * 0.5, Math.min(H - 0.6, Math.max(0.6, start.z)));
       const q = start.quat ?? randomQuat(r);
@@ -397,7 +434,11 @@ function runOnce(input: SimInput, seed: number): RawRun {
       wx = wx * (1 - T.tumble) + v.z * k;
       wz = wz * (1 - T.tumble) - v.x * k;
     }
-    if (T.aim) {
+    if (launch) {
+      // A gentle release barely turns the die, a hard one spins it hard (a soft floor so it is never dead).
+      const sp = Math.hypot(body.velocity.x, body.velocity.z), f = Math.min(1.25, 0.25 + sp / 12);
+      wx *= f; wy *= f; wz *= f;
+    } else if (T.aim) {
       const w = Math.hypot(wx, wy, wz);
       if (w < T.aim.spinMin) {
         const k = T.aim.spinMin / Math.max(1e-3, w);
@@ -502,7 +543,8 @@ const r3 = (n: number) => Math.round(n * 1000) / 1000;
 export function throwKey(input: SimInput): string {
   const dice = input.dice.map((d) => [d.id, d.held ? 1 : 0, r3(d.x), r3(d.z)]);
   const starts = Object.entries(input.starts ?? {}).map(([id, s]) => [id, r3(s.x), r3(s.z), ...(s.quat ?? []).map(r3)]);
-  return JSON.stringify([input.profile ?? DEFAULT_PROFILE, r3(input.width), r3(input.height), input.direction, input.maxAttempts ?? 10, dice, starts]);
+  const launch = Object.entries(input.launch ?? {}).map(([id, l]) => [id, r3(l.x), r3(l.y), r3(l.z), r3(l.vx), r3(l.vy), r3(l.vz)]);
+  return JSON.stringify([input.profile ?? DEFAULT_PROFILE, r3(input.width), r3(input.height), input.direction, input.maxAttempts ?? 10, dice, starts, launch]);
 }
 
 /** Weakest die of a run relative to the profile's motion target (≥ 1 = every die moved enough). */
@@ -517,7 +559,8 @@ function liveliness(run: RawRun, q: NonNullable<ProfileExtra["quality"]>, input:
 function chooseRun(input: SimInput): { run: RawRun; attempts: number } {
   const moving = input.dice.filter((d) => !d.held);
   const attemptsAllowed = input.maxAttempts ?? 10;
-  const quality = THROW_PROFILES[input.profile ?? DEFAULT_PROFILE].quality;
+  // the player's own throw keeps its own strength: no "more lively" substitute
+  const quality = input.launch ? undefined : THROW_PROFILES[input.profile ?? DEFAULT_PROFILE].quality;
   let chosen: RawRun | null = null,
     best: RawRun | null = null,
     bestScore = -Infinity,
@@ -623,7 +666,8 @@ export function simulateThrow(input: SimInput, prepared?: PreparedThrow | null):
     // Re-roll from a resting die: blend from its current pose into the toss, so nothing jumps on frame 0.
     const from = input.starts?.[d.id];
     if (from?.quat) {
-      const p0: Vec3 = [from.x, 0.5, from.z];
+      const lc = input.launch?.[d.id];
+      const p0: Vec3 = lc ? [lc.x, lc.y, lc.z] : [from.x, 0.5, from.z];
       for (let k = 0; k < Math.min(BLEND_FRAMES, visual.length); k++) {
         const t = (k + 1) / (BLEND_FRAMES + 1),
           e = t * t * (3 - 2 * t);

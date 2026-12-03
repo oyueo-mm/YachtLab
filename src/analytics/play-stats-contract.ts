@@ -32,9 +32,38 @@ export const STAT_HANDS = ["choice", "four", "full", "small", "large", "yacht", 
 /** Feature use (TRACK C "주요 기능 이용량"); additions go here. */
 export const STAT_FEATURES = [
   "review.open", "replay.open", "rematch", "retry", "tutorial.start", "tutorial.finish", "invite.sent", "invite.opened",
-  "signup", "shop.open", "draw.open", "profile.open", "settings.open", "friends.open", "quests.open", "achievements.open",
+  "signup", "share.share.ok", "share.share.fail", "share.save.ok", "share.save.fail", "share.copy.ok", "share.copy.fail", "shop.open", "draw.open", "profile.open", "settings.open", "friends.open", "quests.open", "achievements.open",
 ] as const;
 export const STAT_STEPS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
+/**
+ * ANALYTICS-3 (D-900~D-919): screens that may be counted — every route except the admin console and the test labs
+ * (their traffic is excluded, D-903), so admin and lab visits never mix into player statistics.
+ */
+export const STAT_ROUTES = [
+  "home", "tutorial", "practice", "learn", "online", "online-room", "spectate", "play-setup", "pvp-setup", "play", "pvp", "solo", "records",
+  "profile", "account", "shop", "draw", "inventory", "quests", "achievements", "rewards", "friends", "suggestions", "mailbox", "daily", "watch",
+  "tournament", "analysis", "lab", "privacy", "terms", "policy", "contact", "licenses",
+] as const;
+export type StatRoute = (typeof STAT_ROUTES)[number];
+/** Active (foreground) time on one screen visit. */
+export const STAT_SCREEN_TIMES = ["<10s", "10-30s", "30-60s", "1-3m", "3m+"] as const;
+/** Active (foreground) length of a session and the number of screens it showed (1 = no navigation, i.e. bounce). */
+export const STAT_SESSION_DURS = ["<30s", "30s-2m", "2-5m", "5-15m", "15-30m", "30m+"] as const;
+export const STAT_SESSION_PAGES = ["1", "2-3", "4-7", "8+"] as const;
+export const STAT_DISPLAY = ["browser", "pwa"] as const;
+export const STAT_ORIENT = ["portrait", "landscape"] as const;
+export const STAT_OS = ["android", "ios", "windows", "mac", "linux", "other"] as const;
+export const STAT_BROWSERS = ["chrome", "safari", "firefox", "edge", "samsung", "other"] as const;
+/** Web Vitals measured on the device and reduced to Google's good / needs-improvement / poor bands. */
+export const STAT_VITALS = ["lcp", "cls", "ttfb"] as const;
+export const STAT_RATINGS = ["good", "ni", "poor"] as const;
+/**
+ * SOCIAL-ANALYTICS-1 (D-1013~): an emote or chat-line id from the catalog (`emote.hope_hands`, `chat.once` …). A product id is
+ * public catalog data, not personal data; message text, nicknames and who the message went to are never part of a key.
+ */
+export const SOCIAL_ID = /^(?:emote|chat)\.[a-z0-9_]{1,40}$/;
+export const STAT_SURFACES = ["bar", "more"] as const;
+export const STAT_ONOFF = ["on", "off"] as const;
 /** Two-letter country (from the server's edge, never from the client) or "--". */
 const COUNTRY = /^(?:[A-Z]{2}|--)$/;
 /**
@@ -43,9 +72,9 @@ const COUNTRY = /^(?:[A-Z]{2}|--)$/;
  */
 export const UTM_SOURCES = [
   "google", "naver", "daum", "bing", "kakao", "instagram", "facebook", "x", "threads", "youtube", "tiktok", "discord", "reddit",
-  "everytime", "dcinside", "band", "blog", "cafe", "community", "email", "qr", "friend", "invite", "other", "none",
+  "everytime", "dcinside", "boardlife", "geeknews", "band", "blog", "cafe", "community", "email", "qr", "friend", "invite", "share", "other", "none",
 ] as const;
-export const UTM_MEDIUMS = ["cpc", "ad", "social", "post", "invite", "referral", "email", "qr", "organic", "video", "other", "none"] as const;
+export const UTM_MEDIUMS = ["cpc", "ad", "social", "post", "invite", "referral", "email", "qr", "organic", "video", "result_card", "daily_card", "other", "none"] as const;
 
 /**
  * Metric → its dimensions, in key order. A key is `metric|d1|d2…`; anything that does not match exactly is refused
@@ -70,6 +99,25 @@ export const STAT_METRICS = {
   "tutorial.step": [STAT_STEPS],
   /** First-touch campaign of a NEW visitor (attribution.ts). */
   utm: [UTM_SOURCES, UTM_MEDIUMS],
+  /** ANALYTICS-3: one per screen view / per screen-to-screen move (no URL, no query, no room code — a closed route list). */
+  "screen.view": [STAT_ROUTES, STAT_WHO],
+  "screen.flow": [STAT_ROUTES, STAT_ROUTES],
+  /** Foreground time of one screen visit, bucketed. */
+  "screen.time": [STAT_ROUTES, STAT_SCREEN_TIMES],
+  /** One per finished session: foreground length × screens shown. Entry / exit screens are counted separately. */
+  session: [STAT_WHO, STAT_SESSION_DURS, STAT_SESSION_PAGES],
+  "session.entry": [STAT_ROUTES],
+  "session.exit": [STAT_ROUTES],
+  /** One per visit: installed app or browser tab, orientation, coarse OS and browser family (never the UA string). */
+  env: [STAT_DISPLAY, STAT_ORIENT, STAT_OS, STAT_BROWSERS],
+  /** One per Web Vital per visit, only the band. */
+  perf: [STAT_VITALS, STAT_RATINGS],
+  /** SOCIAL-ANALYTICS-1: one per sent emote / line — item id × where it was tapped (quick bar or 더보기) × member/guest. */
+  "social.send": [SOCIAL_ID, STAT_SURFACES, STAT_WHO],
+  /** One per equip / unequip in the inventory (equip rate = on ÷ owners, owners come from the server's inventory counters). */
+  "social.equip": [SOCIAL_ID, STAT_ONOFF],
+  /** One per shop detail opened for an emote / line (preview → purchase conversion divides server-counted purchases by this). */
+  "social.preview": [SOCIAL_ID, STAT_WHO],
 } as const satisfies Record<string, readonly (readonly string[] | RegExp)[]>;
 export type StatMetric = keyof typeof STAT_METRICS;
 /** Keys the client may send (visit.country is server-only). */
@@ -126,6 +174,32 @@ export function scoreBucket(score: number): (typeof STAT_SCORES)[number] {
 }
 export function sinceBucket(days: number): (typeof STAT_SINCE)[number] {
   return days <= 0 ? "0" : days === 1 ? "1" : days < 7 ? "2-6" : days < 14 ? "7-13" : days < 30 ? "14-29" : "30+";
+}
+export function screenTimeBucket(ms: number): (typeof STAT_SCREEN_TIMES)[number] {
+  const s = ms / 1000;
+  return s < 10 ? "<10s" : s < 30 ? "10-30s" : s < 60 ? "30-60s" : s < 180 ? "1-3m" : "3m+";
+}
+export function sessionDurBucket(ms: number): (typeof STAT_SESSION_DURS)[number] {
+  const s = ms / 1000;
+  return s < 30 ? "<30s" : s < 120 ? "30s-2m" : s < 300 ? "2-5m" : s < 900 ? "5-15m" : s < 1800 ? "15-30m" : "30m+";
+}
+export function sessionPagesBucket(n: number): (typeof STAT_SESSION_PAGES)[number] {
+  return n <= 1 ? "1" : n <= 3 ? "2-3" : n <= 7 ? "4-7" : "8+";
+}
+export function routeBucket(route: string): StatRoute | null {
+  return (STAT_ROUTES as readonly string[]).includes(route) ? (route as StatRoute) : null;
+}
+/** Google's published Web Vitals thresholds (good / poor boundaries). */
+export function vitalRating(metric: (typeof STAT_VITALS)[number], v: number): (typeof STAT_RATINGS)[number] {
+  const [good, poor] = metric === "lcp" ? [2500, 4000] : metric === "cls" ? [0.1, 0.25] : [800, 1800];
+  return v <= good ? "good" : v <= poor ? "ni" : "poor";
+}
+/** Coarse OS / browser FAMILY from a user-agent string. The string itself is never kept or sent. */
+export function osBucket(ua: string): (typeof STAT_OS)[number] {
+  return /android/i.test(ua) ? "android" : /iphone|ipad|ipod/i.test(ua) ? "ios" : /windows/i.test(ua) ? "windows" : /mac os|macintosh/i.test(ua) ? "mac" : /linux|cros/i.test(ua) ? "linux" : "other";
+}
+export function browserBucket(ua: string): (typeof STAT_BROWSERS)[number] {
+  return /samsungbrowser/i.test(ua) ? "samsung" : /edg\//i.test(ua) ? "edge" : /firefox|fxios/i.test(ua) ? "firefox" : /chrome|crios/i.test(ua) ? "chrome" : /safari/i.test(ua) ? "safari" : "other";
 }
 export function langBucket(lang: string | undefined): (typeof STAT_LANGS)[number] {
   const p = (lang ?? "").toLowerCase().split("-")[0];

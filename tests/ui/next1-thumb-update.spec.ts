@@ -35,6 +35,8 @@ test("이모티콘 상품 썸네일: 호버 없이 정적 이미지가 보이고
   if (!isMobile) {
     // Lv.1 art emotes stay still on purpose (motion is Lv.2+), so hover the first card that has motion.
     const card = page.locator(".item-card .item-card-button:has(.emote-glyph[data-anim], .emote-glyph:not(:has(svg)))").first();
+    // 다이 캐릭터 그림은 CSS 모션이 없고 자체 재생기를 쓰므로, 그런 카드가 없으면 이 확인은 건너뛴다(DIE-EMOTE-UNIFY-1).
+    if ((await card.count()) === 0) return;
     await card.hover();
     await expect.poll(() => card.locator(".emote-glyph").evaluate((e) => getComputedStyle(e).animationName)).not.toBe("none");
   }

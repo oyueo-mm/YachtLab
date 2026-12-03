@@ -1,4 +1,5 @@
 import { localeTag } from "../i18n/locale";
+import { t } from "../i18n";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useCountUp } from "../feedback/feedback";
 import { Backpack, Coins, Dices, Gem, Globe, History, ListChecks, LogIn, LogOut, Maximize, Menu, Minimize, Settings, Store, UserRound, UsersRound, X } from "lucide-react";
@@ -6,6 +7,7 @@ import { WalletSheet } from "./wallet/WalletSheet";
 import { diceRenderer, sfxAudible, updateSettings, useSettings, webglAvailable, type DiceQuality, type FxQuality, type Settings as AppSettings } from "../settings";
 import { Segmented, Select, Sheet, Slider, Switch } from "../ui/kit";
 import { openShortcutHelp } from "../ui/shortcuts";
+import { resetAllSplits } from "../ui/board-split";
 import { playSfx, unlockAudio } from "../sound";
 import { labTools, routes, type Route } from "../routes";
 import { signOut } from "../identity/account-client";
@@ -16,6 +18,8 @@ import type { useProfileEconomy } from "./profile-economy";
 import "./navigation.css";
 import "./header-ui1.css";
 import "./header-ui3.css";
+import "./header-fit.css";
+import { useHeaderFit } from "./header-fit";
 import { useInbox } from "./Friends";
 import { LegalNav } from "../legal/LegalNav";
 import { FriendsButton, FriendsPanel } from "./FriendsPanel";
@@ -76,6 +80,7 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
   const settings = useSettings();
   const systemReduced = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const canRender3d = !open || webglAvailable();
+  const [splitReset, setSplitReset] = useState(false);
   const renderer = diceRenderer(settings);
   const installOffer = useInstallOffer();
   const coarse = typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches && !window.matchMedia?.("(any-pointer: fine)").matches;
@@ -132,6 +137,11 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
           <Row title="세로 화면 배치" note="폰 세로 경기 화면: 점수판 함께는 점수판 전체와 주사위를 한 화면에, 주사위 크게는 점수판을 버튼으로 열어요. 게임 중에 바꿔도 경기는 그대로예요">
             <Segmented label="세로 화면 배치" value={settings.portraitLayout} onChange={(v) => updateSettings({ portraitLayout: v })}
               options={[{ value: "sheet", label: "점수판 함께" }, { value: "dice", label: "주사위 크게" }]} />
+          </Row>
+          <Row title={t("split.reset.title")} note={t("split.reset.note")}>
+            <button type="button" className="secondary" onClick={() => { resetAllSplits(); setSplitReset(true); }}>
+              {splitReset ? t("split.reset.done") : t("split.reset.button")}
+            </button>
           </Row>
           <Row title="상대 아이템 효과" note="상대가 장착한 애니메이션·효과음">
             <Switch label="상대 아이템 효과" checked={settings.opponentFx} onChange={(v) => updateSettings({ opponentFx: v })} />
@@ -194,6 +204,8 @@ const groups = [
   { label: "게임", items: [["online", "온라인 대전", Globe], ["play-setup", "AI 대전", Dices]] },
   { label: "활동", items: [["friends", "친구", UsersRound], ["records", "내 기록", History], ["quests", "퀘스트", ListChecks]] },
 ] as const;
+// MOBILE-S21-1 (D-861): the header icons that step aside on a narrow or enlarged-text phone stay reachable here.
+const shopGroup = () => ({ label: t("nav.group.shop"), items: [["shop", t("nav.shop"), Store], ["inventory", t("nav.inventory"), Backpack]] as const });
 
 type HeaderProfile = ReturnType<typeof useProfileEconomy>;
 
@@ -210,7 +222,7 @@ function Sidebar({ route, navigate, profile, server }: { route: Route; navigate:
   const quests = profile.snapshot?.state;
   const installOffer = useInstallOffer();
   const current = route === "online-room" || route === "spectate" ? "online" :
-    route === "play" ? "play-setup" : route === "achievements" ? "quests" : route;
+    route === "play" ? "play-setup" : route === "achievements" ? "quests" : route === "draw" ? "shop" : route;
 
   useLayoutEffect(() => {
     if (!dialog.current?.open) return;
@@ -241,11 +253,11 @@ function Sidebar({ route, navigate, profile, server }: { route: Route; navigate:
   }, [phase, route]);
 
   return <>
-    <button type="button" className="icon-button shell-icon" aria-label="메뉴" aria-controls={id} aria-expanded={phase === "open"} aria-haspopup="dialog" onClick={() => {
+    <button type="button" className="icon-button shell-icon header-menu" aria-label="메뉴" aria-controls={id} aria-expanded={phase === "open"} aria-haspopup="dialog" onClick={() => {
       if (dialog.current?.open) return;
       setPhase("open");
       dialog.current?.showModal();
-    }}><Menu size={20} aria-hidden="true" /></button>
+    }}><Menu size={20} aria-hidden="true" />{alerts > 0 && <b className="header-badge menu-alert-dot" aria-hidden="true" />}</button>
     <dialog id={id} ref={dialog} className="mobile-nav-dialog" data-phase={phase} aria-label="메뉴"
       onAnimationEnd={(event) => { if (event.target === event.currentTarget && phase === "closing") finish(); }}
       onCancel={(event) => { event.preventDefault(); close(); }}
@@ -264,7 +276,7 @@ function Sidebar({ route, navigate, profile, server }: { route: Route; navigate:
         <button type="button" className="icon-button" aria-label="메뉴 닫기" autoFocus onClick={() => close()}><X size={20} aria-hidden="true" /></button>
       </div>
       <nav className="mobile-nav-links" aria-label="주요 메뉴">
-        {groups.map(({ label, items }) => <section className="sidebar-group" aria-label={label} key={label}>
+        {[...groups, shopGroup()].map(({ label, items }) => <section className="sidebar-group" aria-label={label} key={label}>
           <h2>{label}</h2>
           {items.map(([item, title, Icon]) => <button type="button" key={item} aria-current={current === item ? "page" : undefined} onClick={() => close(item)}>
             <Icon size={18} aria-hidden="true" />{title}
@@ -372,8 +384,9 @@ export function TopBar({ route, server, profile, navigate, openSettings }: {
   const [friendsOpen, setFriendsOpen] = useState(false);
   const [walletOpen, setWalletOpen] = useState(false);
   useEffect(() => { setFriendsOpen(false); setWalletOpen(false); }, [route]);
+  const header = useHeaderFit();
   return (
-    <header className={`shell-top shell-top-${info.shell}`} inert={route === "tutorial"}>
+    <header ref={header} className={`shell-top shell-top-${info.shell}`} inert={route === "tutorial"}>
       <div className="shell-top-left">
         <Sidebar route={route} navigate={navigate} profile={profile} server={server} />
         <button type="button" className="wordmark" aria-label="홈으로" onClick={() => route !== "home" && navigate("home")}>
@@ -383,7 +396,7 @@ export function TopBar({ route, server, profile, navigate, openSettings }: {
       </div>
       <div className="shell-top-right">
         {shopLinks.map(({ route: target, title, Icon }) => (
-          <button type="button" key={target} className="header-shop icon-button shell-icon" aria-label={title}
+          <button type="button" key={target} className="header-shop icon-button shell-icon" data-header-item={target} aria-label={title}
             aria-current={target === route || (target === "shop" && route === "draw") ? "page" : undefined} title={title} onClick={() => target !== route && navigate(target)}>
             <Icon size={19} aria-hidden="true" /><span>{title}</span>
           </button>

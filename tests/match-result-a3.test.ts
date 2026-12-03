@@ -222,7 +222,7 @@ describe("A3 panel markup", () => {
   const render = (input: ResultInput, actions = {}) => renderToStaticMarkup(createElement(MatchResultPanel, { input, actions, sound: "off", motion: "none" }));
   it("shows scores, profiles, highlights, duration and the verified reward", () => {
     const html = render(scenario("grand"), { onRematch: () => {}, onReview: () => {}, onShare: () => {}, onHome: () => {}, addFriend: { name: "친구A", onClick: () => {} } });
-    for (const text of ["대역전승", "주사위장인", "역전의 명수", "167", "135", "경기 시간 14분 32초", "요트", "라지 스트레이트", "3연승", "+13", "1승", "첫 요트", "재대결", "게임 리뷰", "친구 추가", "공유", "홈으로"]) expect(html).toContain(text);
+    for (const text of ["대역전승", "주사위장인", "역전의 명수", "167", "135", "경기 시간 14분 32초", "요트", "라지 스트레이트", "3연승", "+13", "1승", "첫 요트", "재대결", "상세 리뷰 보기", "친구 추가", "공유", "홈으로"]) expect(html).toContain(text);
   });
   it("buttons appear only when the caller provides them; pending reward shows no amount", () => {
     const html = render(scenario("comeback"));

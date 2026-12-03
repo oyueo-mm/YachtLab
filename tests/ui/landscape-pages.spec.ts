@@ -112,18 +112,18 @@ test("상점: 짧은 가로는 낮은 배너, 검색 아래 한 줄 필터, 더 
   }
 });
 
-test("뽑기: 가로는 무대|확률 두 칸이고 무대와 뽑기 버튼이 한 화면 높이에 들어간다", async ({ page }, info) => {
+test("뽑기: 가로는 무대|설정 두 칸이고 무대와 뽑기 버튼이 한 화면에 들어간다", async ({ page }, info) => {
   test.skip(info.project.name !== "mobile", "가로 배치");
   for (const size of [{ width: 667, height: 375 }, { width: 844, height: 390 }, { width: 932, height: 430 }]) {
     await page.setViewportSize(size);
     await open(page, "draw");
     await expect(page.locator(".draw-board")).toBeVisible();
     const at = `${size.width}×${size.height}`;
-    const [stage, odds, board, buttons] = await Promise.all([rect(page, ".draw-stage-col"), rect(page, ".draw-info-col"), rect(page, ".draw-board"), rect(page, ".draw-buttons")]);
-    expect(odds.left, `${at} 확률은 오른쪽`).toBeGreaterThanOrEqual(stage.right);
-    expect(Math.abs(odds.top - stage.top), at).toBeLessThanOrEqual(1);
-    // The status line under the stage holds a retry button here (no draw status in the mock); 60px covers it.
-    expect(buttons.bottom - board.top, `${at} 무대+뽑기 버튼`).toBeLessThanOrEqual(size.height - 44 + 60);
+    const [stage, info2, main] = await Promise.all([rect(page, ".draw-stage-col"), rect(page, ".draw-info-col"), rect(page, ".draw-main")]);
+    expect(info2.left, `${at} 설정은 오른쪽`).toBeGreaterThanOrEqual(stage.right);
+    expect(Math.abs(info2.top - stage.top), at).toBeLessThanOrEqual(1);
+    // The main button (price on it) is reachable without scrolling: inside the first screen below the 44px header.
+    expect(main.bottom, `${at} 뽑기 버튼`).toBeLessThanOrEqual(size.height);
     expect(await overflow(page), at).toBeLessThanOrEqual(0);
   }
 });

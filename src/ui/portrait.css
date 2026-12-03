@@ -196,7 +196,7 @@
         flex: 1 1 auto;
         min-width: 0;
         overflow: visible;
-        font-size: 12.5px;
+        font-size: clamp(11.5px, calc(var(--split-row) * 0.35), 13px);
         line-height: 1.15;
         white-space: normal;
         text-overflow: clip;
@@ -275,8 +275,9 @@
       position: static;
     }
     & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard).scoreboard.scoreboard.scoreboard.scoreboard {
-      /* rows share the height: 32px on 568px phones, 40px from ~800px of content height */
-      --split-row: clamp(30px, calc(var(--content-height, 100dvh) * 0.043), 38px);
+      /* rows share the height: 30px on 568px phones, 39px at 844px. BOARD-SPACE-3: the default (C) gives the sheet about a third of what the
+         recommended-score row freed (+3px per row); the splitter (BoardSplitter) overrides it through --bs-row (28–46px). */
+      --split-row: var(--bs-row, clamp(30px, calc(var(--content-height, 100dvh) * var(--pt-row-k, 0.047)), var(--pt-row-max, 41px)));
       --pt-col: 42px;
       margin: 0;
       border-radius: 14px;
@@ -314,6 +315,7 @@
       word-break: keep-all;
       overflow-wrap: anywhere;
       text-overflow: clip;
+      text-wrap: balance; /* longer names split evenly ("플레이어 / 12") instead of a full first line and a stray second one */
       font-size: 11px;
       line-height: 1.15;
     }
@@ -330,7 +332,7 @@
       display: none;
     }
     & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard) tbody th .category-label {
-      font-size: 12.5px;
+      font-size: clamp(11.5px, calc(var(--split-row) * 0.35), 13px);
       word-break: keep-all;
     }
     & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard) tbody th .category-help svg {
@@ -364,7 +366,7 @@
        trays shrink into it: a second tray element that appears only while the AI rolls (the 2.5D row next
        to the 3D table) must not grow the board and push the roll button down. */
     & > .game-left > .game-board {
-      min-height: calc(var(--pt-tray-min, 150px) + 180px);
+      min-height: calc(var(--pt-tray-min, 150px) + 116px);
       overflow: clip; /* never scrolled by focus or scrollIntoView, which nudged the roll button by a few px */
     }
     & > .game-left > .game-board > :is(.physical-dice, .dice-row, .dice-themed),
@@ -421,6 +423,9 @@
       display: none;
     }
     &.online-game {
+      /* online 1:1: the quick picks shared the roll button's row, so nothing was freed vertically: the sheet keeps its old default size */
+      --pt-row-k: 0.043;
+      --pt-row-max: 38px;
       --pt-tray-min: var(--pt-tray-online, 120px);
       /* the chat/emote bar hangs under the seat chips at the board's top: keep the dice clear of it */
       & > .game-left > .game-board > :is(.physical-dice, .dice-row, .dice-themed),
@@ -430,9 +435,67 @@
       /* MOBILE-REGRESSION-1: the board's fixed parts here are the seat chips (46) + the roll area with the turn clock and the
          quick picks (150) + paddings (≈ 26), not the 180px of the AI board, so the board keeps room for the tray minimum on top of them.
          Without this the tray shrank to 20–60px on 667–740px phones: no 3D table, clipped 2.5D dice. */
+      /* MOBILE-REGRESSION-2 (follow-up): ONE action row of --pt-roll-h that never changes height, so nothing moves when the turn
+         changes. BOARD-SPACE-3: the quick picks that used to share it are gone, the roll button takes the whole row.
+         The turn clock sits on the button's corner; "남은 시간" stays in the DOM for screen readers. */
+      & > .game-left > .game-board > .roll-area:has(> .roll-button) {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: var(--pt-roll-h, 54px);
+        align-items: stretch;
+        margin-bottom: 0;
+        & > .roll-button {
+          grid-area: 1 / 1;
+          width: 100%;
+          min-width: 0;
+          min-height: 0;
+          height: 100%;
+          margin: 0;
+          padding: 3px 6px;
+          display: flex;
+          flex-direction: row;
+          align-items: center;
+          justify-content: center;
+          gap: 10px;
+          font-size: 14px;
+          line-height: 1.15;
+          text-align: center;
+          word-break: keep-all;
+          overflow: hidden;
+          & > span {
+            align-self: center;
+            margin: 0;
+            font-size: 12px;
+          }
+          &.waiting {
+            font-size: 13px;
+          }
+        }
+        & > .online-turn-line {
+          grid-area: 1 / 1;
+          align-self: end;
+          justify-self: end;
+          margin: 0;
+          padding: 0 7px 3px 0;
+          font-size: 10.5px;
+          line-height: 1;
+          font-weight: 700;
+          color: rgb(255 255 255 / 85%);
+          pointer-events: none;
+          z-index: 1;
+          & .turn-timer-label {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+          }
+        }
+      }
       & > .game-left > .game-board {
         /* --pt-board-extra: height of anything else a thread puts in the board column (e.g. an in-board quick bar) */
-        min-height: calc(var(--pt-tray-min) + var(--pt-feed-gap, 48px) + var(--pt-board-fixed, 226px) + var(--pt-board-extra, 0px));
+        min-height: calc(var(--pt-tray-min) + var(--pt-feed-gap, 48px) + var(--pt-board-fixed, 148px) + var(--pt-board-extra, 0px));
       }
     }
 
@@ -524,7 +587,7 @@
 @media (max-width: 760px) and (orientation: portrait) and (max-height: 700px) {
   :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid {
     --pt-tray-min: 96px;
-    --pt-tray-online: 94px;
+    --pt-tray-online: 152px;
     --pt-feed-gap: 4px;
   }
 }
@@ -544,43 +607,17 @@
    dice are bigger. Touch targets stay ≥ 44px. */
 @media (max-width: 760px) and (orientation: portrait) and (max-height: 800px) {
   :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid {
-    --pt-board-fixed: 208px;
+    --pt-board-fixed: 146px;
+    --pt-roll-h: 48px;
   }
-  :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .online-game.game-grid > .game-left > .game-board > .roll-area {
-    & .roll-button {
-      min-height: 48px;
-      padding-top: 8px;
-      padding-bottom: 8px;
-    }
-    & .quick-picks.quick-picks {
-      height: 46px;
-      margin-top: 6px;
-    }
-    & .quick-picks.quick-picks-zero {
-      grid-template-rows: 12px 32px;
-      row-gap: 2px;
-    }
-    /* the label (12px) + value (18px) need 37px: with the 6px paddings of the 52px pick they overflowed the 46px box and the label's
-       top was cut off (375×667). Tighter paddings and line boxes fit them. */
-    & .quick-pick {
-      height: 46px;
-      padding-top: 3px;
-      padding-bottom: 3px;
-      gap: 1px;
-    }
-    & .quick-pick > span {
-      line-height: 14px;
-    }
-    & .quick-pick > strong {
-      line-height: 20px;
-    }
-    & .quick-pick.zero {
-      height: 32px;
-    }
-    & .online-turn-line {
-      margin-top: 0;
-      line-height: 1.2;
-    }
+}
+
+/* MOBILE-REGRESSION-2: 320×568-class phones keep the 3D table's own minimum (72px) so the roll button stays on the first screen;
+   taller short phones (375×667) get the 94px tray the budget below now really delivers. */
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 600px) {
+  :root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid {
+    --pt-tray-online: 74px;
+    --pt-board-fixed: 148px;
   }
 }
 
@@ -599,7 +636,7 @@
       --pt-col: 48px;
     }
     & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard) tbody th .category-label {
-      font-size: 11.5px;
+      font-size: clamp(11px, calc(var(--split-row) * 0.33), 13px);
       letter-spacing: -0.2px;
     }
     & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard) tbody th {

@@ -4,27 +4,74 @@
 > **총괄 스레드가 이 표를 관리한다.** 작업을 시작·완료하거나 상태가 바뀌면 해당 행만 고친다. 세부 진행(브랜치 HEAD·테스트·다음 단계)의 원본은 [작업 상태 기록](./tasks/README.md)이고, 운영 사실은 [STATUS](./STATUS.md)가 우선한다.
 > 결정 번호([POLICIES §3](./POLICIES.md#3-결정-번호-규칙-d-148)): 로드맵·총괄 D-540~D-549 · DEVOPS-3 D-580~D-589 · DEVOPS-5 D-670~D-679 · BUG-INVITE-UI D-590~D-594 · MOBILE-3 D-506~D-519 · MULTI-UX D-520~D-534 · DOMAIN-1·INFRA-1 D-550~D-554 · LEGAL-1 D-555~D-559 · LEGAL-2 D-680~D-689 · 경제 연구 D-560~D-569 · AI-MULTI-1 D-570~D-579 · BUG-OFFLINE-PROGRESS D-600~D-604 · ANALYTICS-1 D-605~D-609 · ANALYTICS-2 D-610~D-619 · ADMIN-5 D-620~D-629 · ADMIN-6·7 D-630~D-639. (D-490~D-499 ADMIN-4, D-500~D-505 SPECTATE-2가 이미 사용 중.) 새 트랙 범위는 총괄이 배정한다.
 
-기준: **2026-11-30 07:10 UTC**(표) · §0.5 스냅샷 2026-12-01 12:50 UTC (OWNER 추가 결정 07:07 UTC "BRAND-1 및 출시 준비"·07:15 UTC "ADDENDUM-1·BAL-HYBRID" 반영) · main `946b1d9`
+기준: **2026-11-30 07:10 UTC**(표) · §0.5 스냅샷 2026-12-01 23:40 UTC (OWNER 추가 결정 07:07 UTC "BRAND-1 및 출시 준비"·07:15 UTC "ADDENDUM-1·BAL-HYBRID" 반영) · main `ec0623a`
 
-## 0.5 트랙 동기화 스냅샷 (2026-12-01 12:50 UTC, main `88b7a07`)
+## 0.4 GROWTH-1 우선순위 전환 (OWNER 2026-12-03 18:25 KST, 결정 D-542)
 
-> 아래 표가 §2~§11 개별 행보다 **우선하는 최신 분류**다(행의 상태 칸은 11-30 기준이라 낡았을 수 있다). 근거: `task-state.mjs remote`, 열린 PR 목록, Actions 실행 기록. 12-01 병합: #331~#350(주사위 안정화·피드백/출석 연출·콤보 연출·결과 퀘스트·인벤토리 슬롯·상점 필터·툴팁·화산 연출·퍼즐 보상·수익화 보강). 분류: 완료 / 구현 완료·배포 대기 / 검증 중 / 연구 중 / 미착수 / 외부 기관 회신 대기.
+> **§0.5 이하 표보다 우선하는 최신 방향이다.** 핵심 목표는 신규 이용자 확보·재방문·홍보·수익화 준비다. 기존 기능은 안정 유지하되, 이용자 성장·수익화와 직접 연결되지 않는 대규모 신규 개발은 후순위다. 성과 기준은 구현량이 아니라 이용자 증가·재방문·상품 매력도·수익화 준비 진척이다.
+
+| 우선 | 트랙 | 내용 | 비고 |
+|---|---|---|---|
+| P0 | SHOP-PC-1 | PC 상점 상세·목록·보관함 공간 활용 개선 | 일반 UI, 자율 병합·배포 |
+| P1 | COSMETIC-COLLECTION-1 | 주사위·보드판 테마 컬렉션 조사·시안(구현 전 OWNER 비교). BOARD-ART-1·GACHA-ART-4 계속 | 디자인 선택은 OWNER |
+| P1 | GROWTH-SEO-1 | 색인·클릭·첫 경기 전환 분석, 자체 연구 기반 콘텐츠 기획. 등록 작업 반복 금지, 저품질 대량 페이지 금지 | |
+| P1 | MARKETING-1 | 채널 조사·문구·소재·UTM·일정·비용 정리 | 외부 게시·유료 광고는 별도 승인 |
+| P1 | GROWTH-ANALYTICS-1 | DAU/WAU/MAU, 신규, 첫 경기, D1/D7/D30, 모드·유입·상점 지표의 확보 가능 여부 확인(실측과 미측정 구분) | 미승인 개인정보 수집 활성화 금지 |
+| P1 | MONETIZATION-2 | ADS-1·PAYMENT-1·PASS-INSIGHT-1·LEGAL-2 기반. 보상형 광고·꾸미기 직접 판매 → 분석 패스·시즌 패스 순 | 현금 뽑기·강제 전면 광고 보류, 법률·행정 충족 전 활성화 없음 |
+| P3 (후순위) | 성장·수익화와 무관한 대규모 신규 개발 | 예: AI 연구 확장, 신규 대형 모드 | 기존 안정성·버그 수정은 유지 |
+
+독립 작업은 병렬 진행, 기존 작업 중복 개발 금지. 승인 요청은 디자인 선택·법률 정책·실제 금전 지출·필수 운영 승인에 한한다.
+
+## 0.5 트랙 동기화 스냅샷 (2026-12-02 08:40 KST = 12-01 23:40 UTC, main `ec0623a`)
+
+> 아래가 §2~§11 개별 행보다 **우선하는 최신 분류**다(행의 상태 칸은 11-30 기준이라 낡았을 수 있다). 근거: `task-state.mjs remote`, 열린·병합 PR 목록(#331~#389), OWNER 지시(NEXT-SOCIAL 12-02 02:44 KST, NEXT-PUZZLE & SEO 12-02 08:39 KST). **작업 기록 JSON의 `status`는 병합 뒤에도 `in_progress`·`review`로 남은 것이 있어(SOCIAL-UX-3·MOBILE-REGRESSION-1·COMBO-QUEST-1 등) 이 표가 PR 목록 기준으로 보정한 값이다.** 운영 배포·실서비스 검증은 별도 기록이 있는 것만 "완료"로 쓴다.
+> 분류(9종): ① 운영 배포·검증 완료 ② 구현 완료·검증 중 ③ 검증 완료·병합 대기 ④ 병합 완료·배포 대기 ⑤ 개발 진행 중 ⑥ 연구 진행 중 ⑦ 미착수 ⑧ 외부 회신 대기 ⑨ OWNER 조작 대기.
+
+### 0.5.1 2026-12-02 신규·확장 트랙 (우선순위·담당·의존·완료 조건)
+
+| 트랙 | 분류 | 우선 | 모델·Effort(권장) | 의존 | 현재 상태 | 완료 조건 |
+|---|---|---|---|---|---|---|
+| NEXT-SOCIAL: 모바일 회귀·퀵바 | ① 일부 | P0 | Sonnet Medium | — | MOBILE-REGRESSION-1 #376·#382, SOCIAL-UX-3 #380·#387 병합·배포(D-780~785, D-810~811). 실기기 미검증 | 실기기 체크리스트(트레이 높이·퀵바)를 OWNER 묶음에서 확인, 작업 기록 최종 status 정정 |
+| NEXT-SOCIAL: 채팅·이모티콘 카탈로그(CHAT-CATALOG-2) | ② | P1 | Sonnet Medium | #380 병합 | #378 열림(CI·검증 중). 퀵바 EmoteFace 교체와 재정렬 필요 | 검증 기록 `YACHTLAB-VERIFY` → 병합 → Pages 반영 |
+| NEXT-SOCIAL: 전송 속도(SOCIAL-LATENCY-1) | ② | P1 | Sonnet Medium | #380 | #377 열림 | 지연 측정치 PR 기재(추정과 구분), 검증·병합 |
+| NEXT-SOCIAL: AI 감정 표현(AI-SOCIAL-1) | ② | P2 | Sonnet Medium | — | #375 열림, 기본 꺼짐(D-815~819) | 꺼짐 기본값 유지 확인, 검증·병합 |
+| NEXT-UX: AI 차례 보드판 전환 | ② | P1 | Sonnet Medium | — | #389(AI-BOARD-SWITCH) 열림 | 모바일 뷰포트별 캡처 대조, 병합 |
+| NEXT-UX: 화산 보드판 재설계(VOLCANO-DESIGN-3) | ② | P1 | Sonnet Medium | COSMETIC-PERF-1 | #388 열림(흑요석 균열 A안, 정적 배경 사전 렌더) | 복합 장착 성능 측정(COSMETIC-PERF-POLICY) PR 기재, 병합 |
+| NEXT-UX: 꾸미기 성능(COSMETIC-PERF-1) | ④ | P1 | Sonnet Medium | — | #370 병합(12-01 23:13Z). 배포·실기기 성능 미확인 | Pages 반영 확인, 에뮬레이션·실기기 성능 분리 보고 |
+| NEXT-UX: 모바일 주사위 공간(MOBILE-PLAY-4) | ④ | P1 | Sonnet Medium | — | #368 병합 | 실서비스 화면 확인 |
+| NEXT-UX: 문구 정리(COPY-CLEANUP-1) | ② | P3 | Haiku/Sonnet Low | — | #367 열림(D-770) | 병합 충돌 정리 |
+| NEXT-PUZZLE: 퍼즐 UI/UX 전면 개편(DAILY-PUZZLE-UX-2) | ⑦ | P1 | Sonnet Medium | #351 | 12-02 지시, 미착수 | 난이도 한 줄 선택 영역, 풀이·결과 화면 정보 위계 개선, 320폭 가로 스크롤 없음 |
+| NEXT-PUZZLE: 정답 연출(DAILY-PUZZLE-REWARD-FX) | ⑦ | P1 | Sonnet Medium | UX-2 | 미착수 | 서버 확인된 지급만 팝업·효과음 표시, 재조회·새로고침 시 반복 없음, 모션 감소 대응, 보상 정책 불변 |
+| NEXT-PUZZLE: 결과 화면(DAILY-PUZZLE-RESULT-2) | ⑦ | P1 | Sonnet Medium | UX-2 | 미착수 | 정답·오답 요약, 상위 3개 비교와 더보기, 점/%p 구분, 표시 정밀도 일관 |
+| NEXT-PUZZLE: 1:1 대전 퍼즐(DAILY-PUZZLE-PVP-1) | ⑥ 연구 필요 | P1 | Opus High(연구)→Sonnet Medium(구현) | Win DP v4-D, 상대 PMF, 종반 해법 | 미착수 | 후반부 검증 범위부터, 최적 행동이 계산 오차에 흔들리면 보상형 제외, 하루 3개·총보상 유지 |
+| NEXT-PUZZLE: 심층 해설 연구(DAILY-PUZZLE-EXPLAIN-2) | ⑦ | P2 | Opus High | PVP-1과 병렬 | 미착수 | 방법 6종 비교, 실패 사례 기록, 품질 미달이면 노출하지 않음, 공통 분석 엔진 설계, 유료 LLM 미사용 |
+| NEXT-PUZZLE: 프리미엄 상품화 설계(PASS-1) | ⑦ | P2 | Opus Medium | EXPLAIN-2, MONETIZATION-1 | 미착수 | 연구·설계·프로토타입만, 서버 권한 검증 경로 설계, 결제·가격·활성화 없음 |
+| NEXT-PUZZLE: 보상 지급 확인(DAILY-REWARD-1) | ⑨ | P1 | Sonnet Low | #351 | #337 운영 배포 완료. 난이도별 10/20/35·전체 30 실지급은 **미검증** | OWNER 다음 정상 도전 뒤 원장 대조(초기화 금지). #351은 열림, 병합 뒤 수동 Worker 승인 |
+| SEO-2: 공식 도메인 SEO 전환 | ② | P0 | Sonnet Medium | DOMAIN-2 ✔ | #384 병합. 도메인 전환은 완료(#348·#364·#379) | canonical·sitemap·robots·JSON-LD·og 일관, IndexNow 신규 호스트 제출, 이전 데이터 이사 경로 유지, 관리자·개인정보 페이지 noindex |
+| SEO-2: 검색엔진 등록·키워드·성과 측정 | ⑨ | P1 | Sonnet Medium | #384·#402 병합 | 진행 중. Google·Bing·네이버 소유권 인증·사이트맵 제출 완료(OWNER 12-02, 구글·네이버는 홈 색인·수집 요청까지). 색인·노출·순위는 미관측, 추적 계속 | Google·네이버·Bing 상태 확인 후 OWNER 로그인·소유권 인증만 한 번에 요청. 기술 SEO 완료·제출·색인·순위를 분리 보고 |
+
+### 0.5.2 기존 트랙 (보정)
 
 | 트랙 | 분류 | 현재 상태 | 다음 실행 작업 | OWNER 필요 |
 |---|---|---|---|---|
-| 공식 도메인 전환(DOMAIN-2) | 구현 완료·배포 대기 | 코드 #324 병합, 사이트·게임 Worker 운영 반영. 사용자 도메인(사이트·www·api)·www 리디렉션·Google OAuth 설정은 OWNER가 완료했고 새 주소 Google 로그인 확인도 통과. 남은 것은 #348(로그인 조회 재시도) 병합 | #348 독립 검증·병합 → P4 전환(옛 주소 이동·APP_URL·SEO) | 없음 |
-| 출시 전 보안 감사(SECURITY-2) | 미착수 | 기능 동결 전. 개별 변경은 PR마다 독립 검증 중 | 도메인 전환·수익화 모의 완료 뒤 범위 확정 후 전용 스레드 착수 | 없음 |
-| 서버 수용량 연구(LOAD-1) | 미착수 | 로컬 실측·추정 자산(INT-1-WORKERS-FREE)만 | 격리 환경 한정으로 착수(실서비스 부하 시험 금지) | 유료 전환 시에만 |
-| 관리자 통계(ANALYTICS-1·2) | 구현 완료·배포 대기 | #310 병합·운영 반영(`playStats=false`). #351(퍼즐 지표, 관리자 통계 코드)은 CI·독립 검증 중이고 관리자 코드라 병합 뒤 수동 Worker 배포 | #351 검증·병합 → 다음 수동 배포에 포함 → 원장 대조 1회 → PLAY_STATS 켜기 판단 | ● 수동 Worker 승인 클릭, 관리자 화면에서 원장 대조 1회 |
-| 경제 정책 | 완료(운영 반영) + 검증 중 | BAL-HYBRID·다인전 보상 병합·운영 반영, DAILY-REWARD-1 퍼즐 보상(#337, 10/20/35·전체 30) 병합. 퍼즐 실지급 확인은 아래 §0.6 | 관찰 지표(#351) 병합, 다음 정상 도전에서 실지급 확인, BAL-REFUND는 읽기 전용 산출 뒤 | ● BAL-REFUND 환급 실행 승인 |
-| 다인전 AI 연구(AI-MULTI-1) | 연구 중 | 연구 결과 검토 대기(PR 없음) | 결과 채택 판단 후 AI-MULTI-2·REVIEW-MULTI-1 연결 | 없음 |
-| 수익화(MONETIZATION-1) | 구현 완료(모의 전용)·검증 중 | #321·#339 병합(모의 보상형 광고·꾸미기 주문, 플래그 꺼짐). 후속 #346(미결제 주문 만료·취소)은 독립 검증 중 | #346 검증·병합. 실제 광고·결제 연동은 하지 않음 | ● 광고·결제 활성화는 법률·사업자 확정 뒤 별도 승인 |
-| 법률·등급(LEGAL-2) | 외부 기관 회신 대기 | 게임물관리위원회 질의 제출 완료(회신 대기). 처리방침·연령 확인 병합, `LEGAL_RELEASED=false` | 회신 수신 시 등급 경로·사업자등록 시점 확정 | ● 보호책임자 실명 주입·공개 최종 확인 |
-| 홍보(SEO-2·GROWTH-1) | 미착수 | 도메인 이전 완료 뒤 SEO(canonical·sitemap) 전환 필요 | 도메인 P4 이후 SEO-2, 성장 연구는 병렬 착수 가능 | 외부 게시·유료 광고 집행 시 |
-| 글로벌화(LANG-1) | 미착수 | 모바일·다인전 화면 안정화 대기 | 화면 동결 시점에 i18n 키 추출(ko·en·ja) 착수 | 없음 |
-| 앱 출시(APP-1) | 미착수 | PWA만 출시 | 연구·비교만(결제·법률 확정 뒤) | ● 개발자 계정·출시 |
+| 공식 도메인 전환(DOMAIN-2) | ① | #322·#324·#348·#364·#379 병합·운영 반영, 실서비스 점검 #383. 옛 주소는 데이터 이사 뒤 이동 | APP_URL 변경은 다음 수동 Worker 배포와 함께, deploy-site 점검 URL 설정화 | 없음 |
+| 브랜드·SEO(BRAND-2) | ② | 로고 D-5B 적용, SEO는 #384 | SEO-2로 이관 | 없음 |
+| 관리자 통계(ANALYTICS-1·2, ADMIN-5) | ④ | #310 운영 반영(`playStats=false`). #351(퍼즐 지표)은 열림, 관리자 코드라 수동 Worker 배포 | #351 병합 → 수동 배포 → 원장 대조 1회 → PLAY_STATS 켜기 판단 | ● 수동 Worker 승인, 원장 대조 |
+| 경제 정책·BAL-REFUND | ① + ⑨ | BAL-HYBRID·다인전 보상·퍼즐 보상 운영 반영. #318(정책 승인 기록) 열림 | BAL-REFUND는 읽기 전용 산출 뒤 | ● 환급 실행 승인 |
+| AI-MULTI-1 | ⑥ (미채택) | #363 병합: Last-3 = 3·4인 혼합 대전 후보, 실험 코드 보존. 1:1 AI 무변경 | AI-MULTI-2·REVIEW-MULTI-1은 채택 판단 후 | 없음 |
+| AI 클라이언트 연산(AI-HYBRID-1) | ⑦ | 미착수 | 다인전 AI 결과 뒤 | 없음 |
+| 출시 전 보안 감사(SECURITY-2) | ⑥ | S0 #358, P-2·P-7·P-8(#360~362) 병합. 감사 스레드(cmsg_…AWSntT7…)는 NEXT-SOCIAL 주요 PR 병합 뒤 착수 | 동결 게이트(S2) 충족 시 대상 확정 | 없음 |
+| 서버 수용량(LOAD-1) | ① 문서 | #359 병합. 실측은 미완 | Cloudflare Metrics 수치 | ● 대시보드 수치 |
+| 법률·등급(LEGAL-2) | ⑧ | 게임위 질의 12-01 제출, 회신 대기. 처리방침·연령 확인 병합, `LEGAL_RELEASED=false` | 회신 뒤 등급 경로·사업자등록 시점 | ● 실명 주입·공개 최종 확인 |
+| 수익화(MONETIZATION-1) | ④ | #321·#339·#346 병합(모의, 플래그 꺼짐). 실제 광고·결제 없음 | 법률·사업자 확정 뒤 | ● 활성화 승인 |
+| 이메일(EMAIL-1) | ② | #328 열림(발송 결정·무료 옵션 문서) | 병합 또는 정리 | 공식 Gmail 설정 확인 |
+| 성장(GROWTH-1)·앱(APP-1)·다국어(LANG-1) | ① 연구 문서 | #354·#355·#356 병합 | LANG-1은 화면 동결 뒤 en·ja, 실제 번역 없는 페이지를 번역 완료로 표시하지 않음 | 외부 게시·개발자 계정 |
+| 개발 운영(DEVOPS-6) | ④ | #369 병합(plan·drain, 병목 = 직렬 병합 시간당 약 5건) | 효과 확인 뒤 프로젝트 지침 문구 반영 | 없음 |
+| 보안·의존성 | ⑨ | Dependabot #371~#374 열림(vite 8 등 메이저 포함) | 메이저는 개별 검증, 묶음은 CI 후 병합 | 없음 |
+| 경쟁·시즌(COMPETE-1·SEASON-1) | ⑦ | 미착수, DAILY 랭킹 꺼짐(관찰 1주 뒤 별도 PR) | PASS-1·LOAD-1 뒤 | ● 보상 정책 |
+| 앱 출시(APP-1 구현) | ⑦ | PWA만 출시 | 결제·법률 확정 뒤 | ● 개발자 계정·출시 |
 
-이 스냅샷의 자율 결정은 [D-540](./decisions/D-540.md)에 기록했다.
+이 스냅샷의 자율 결정은 [D-540](./decisions/D-540.md)과 [D-541](./decisions/D-541.md)에 기록했다.
 
 ## 0.6 오늘의 퍼즐 실지급 확인 (OWNER 2026-12-01 12:49 UTC)
 
@@ -88,8 +135,8 @@ OWNER가 오늘의 퍼즐 전 난이도를 이미 풀어 오늘은 추가 지급
 
 | ID | 목표 | 상태 | 우선 | 의존 | 담당·PR | 현황·기존 자산 | 다음·미해결 | 승인 |
 |---|---|---|---|---|---|---|---|---|
-| ADS-1 | 보상형 광고 플랫폼·위치·빈도·보상·수익·어뷰징·미성년자/개인정보. 선택형 우선 | 🔬 모의 | P2 | LEGAL-1, ECON-SIM | MONETIZATION-1 | 자산: [ideas/monetization](./ideas/monetization.md), C4 게이트 G-01~G-10  · [MONETIZATION-1](../monetization/MONETIZATION-1.md), 모의 광고 구현(플래그 OFF) | 보상 값(AD-LITE 추천) 승인 대기 | ● |
-| PAYMENT-1 | 결제 플랫폼, 웹/앱 결제 구조, 검증·지급·중복 방지·환불·감사·보안·법적 요건 | ⏳ | P2 | LEGAL-1, INFRA-1 | 미배정 | — | 연구·설계만 | ● |
+| ADS-1 | 보상형 광고 플랫폼·위치·빈도·보상·수익·어뷰징·미성년자/개인정보. 선택형 우선 | 🔬 모의 | P1(준비만) | LEGAL-1, ECON-SIM | MONETIZATION-1 | 자산: [ideas/monetization](./ideas/monetization.md), C4 게이트 G-01~G-10  · [MONETIZATION-1](../monetization/MONETIZATION-1.md), 모의 광고 구현(플래그 OFF) | 보상 값(AD-LITE 추천) 승인 대기 | ● |
+| PAYMENT-1 | 결제 플랫폼, 웹/앱 결제 구조, 검증·지급·중복 방지·환불·감사·보안·법적 요건 | ⏳ | P1(준비만) | LEGAL-1, INFRA-1 | 미배정 | — | 업체 비교: [ADS-PAYMENT-VENDORS](../monetization/ADS-PAYMENT-VENDORS.md) | ● |
 | PASS-1 | 시즌 패스·프리미엄 리뷰·전용 꾸미기, 무료/유료 구분, 구독 vs 일회성 | ⏳ | P2 | ECON-SIM, SEASON-1 | 미배정 | 퀘스트 구조 재사용 후보 | 무료 기능 유료화·공정성 훼손 금지 | ● |
 | MONETIZATION-1 | 수익 모델 종합 비교, 규모별 매출·운영비·수수료·유지율 | ⏳ | P2 | ADS-1·PAYMENT-1·PASS-1·LOAD-1 | 미배정 | — | 종합 추천 | ● |
 
@@ -111,7 +158,7 @@ OWNER가 오늘의 퍼즐 전 난이도를 이미 풀어 오늘은 추가 지급
 | AI-HYBRID-1 | 클라이언트 AI 연산(Web Worker·WASM) + 서버 최소 검증: 서버 권위 주사위, 정책 준수·고의 패배·조작 AI 방지, 결정론적 검증, 비용 비교 | ⏳ | P2 | — | 미배정 | 자산: [SERVER-AI-MATCH](../online/SERVER-AI-MATCH.md), [STORAGE-AND-AI-MATCH-SECURITY](../online/STORAGE-AND-AI-MATCH-SECURITY.md), V5-R 기기 AI | 합법 행동 검사만으로는 불충분. 안전 확인 전 서버 AI 제거 금지 | ○ (보상 경기 적용은 보안 검증 후) |
 | AI-MULTI-1 | 3·4인전 AI(5인+ 제외): DP Expert·다인 승률 DP·Distributional/Rank-aware DP·MC·Expectimax·Max-N·MP-MCTS·Distributional RL·Self-Play·ExIt·Distillation 비교. 목표: 단독/공동 1위·기대 순위·순위 분포·기대 점수·시간·메모리·모바일 | 🔬 | P1 | — | AI-MULTI 연구 스레드 | 자산: 1:1 DP·Win DP([RESULTS](./RESULTS.md), [TECHNIQUES](./TECHNIQUES.md)), 연구 잠정 종료 D-V7-6 | 순차/동시 진행 정보 구조 반영, 동일 조건·충분 표본·독립 평가·신뢰구간. 1:1 AI 무손상, 새 후보는 별도 이름 | ○ |
 | AI-MULTI-2 | 3·4인 사람·AI 혼합 대전(오프라인 우선) | ⏳ | P3 | AI-MULTI-1, (온라인 보상 경기는 AI-HYBRID-1) | 미배정 | 로컬 다인전 출시 | — | ○ |
-| REVIEW-MULTI-1 | 3·4인 리뷰: 참가자별·AI 추천 비교·기대 점수·1위 확률·기대 순위·주요 결정·운/판단 구분·리플레이·관전자 리뷰 | ⏳ | P2 | MULTI-UX, AI-MULTI-1(고급 분석) | 미배정 | 자산: C2·A5 1:1 리뷰, SPECTATE-2 관전자 리뷰, `MultiReplayViewer` | 기존 DP 기본 분석 먼저. 미공개 정보·미래 주사위 사용 금지, 정확/근사 구분, 기기 실행 | ○ |
+| REVIEW-MULTI-1 | 3·4인 리뷰: 참가자별·AI 추천 비교·기대 점수·1위 확률·기대 순위·주요 결정·운/판단 구분·리플레이·관전자 리뷰 | 🔬 연구·프로토타입 완료([MULTI-REVIEW-1](../review/MULTI-REVIEW-1.md), 구현 전) | P2 | MULTI-UX, AI-MULTI-1(고급 분석) | 미배정 | 자산: C2·A5 1:1 리뷰, SPECTATE-2 관전자 리뷰, `MultiReplayViewer` | 기존 DP 기본 분석 먼저. 미공개 정보·미래 주사위 사용 금지, 정확/근사 구분, 기기 실행 | ○ |
 
 ## 8. 경쟁·장기 기능 (지시 §10) — 기존 백로그 대조
 

@@ -1,9 +1,11 @@
+import { adminConsoleUrl } from "./admin-url";
+
 /**
  * D-451: `#admin` on the game site only points to the admin-only address. Nothing here talks to the admin
  * API or holds an admin session: the shared github.io origin cannot reach either (worker/src/admin/origin.ts).
  */
 export default function AdminMoved({ server }: { server: string | null }) {
-  const href = server && /^https?:\/\//.test(server) ? server.replace(/\/+$/, "") + "/admin/" : null;
+  const href = adminConsoleUrl(server);
   return (
     <section className="econ-page" aria-labelledby="admin-moved">
       <h1 id="admin-moved">관리자 화면</h1>

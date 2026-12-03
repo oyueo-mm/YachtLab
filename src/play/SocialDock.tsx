@@ -1,9 +1,11 @@
 import { EmoteFace } from "./EmoteGlyph";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { EyeOff, MoreHorizontal, X } from "lucide-react";
 import "../social/quick-bar.css";
-import { COMPACT_QUERY, QUICK_COMPACT, QUICK_DEFAULT, QUICK_KEY_COUNT, normalizeQuick, quickKeyIndex, quickSplit } from "../social/quick";
+import { COMPACT_QUERY, QUICK_COMPACT, QUICK_DEFAULT, QUICK_KEY_COUNT, QUICK_NARROW_MAX, normalizeQuick, quickKeyIndex, quickSplit } from "../social/quick";
+import { layoutLabels, type QuickLabel } from "../social/quick-label";
+import { quickShort } from "../i18n/quick-short";
 import { t } from "../i18n";
 import { useShortcutLayer } from "../ui/shortcuts";
 import { allowSocial, newSocialBucket, socialItem, socialRetryMs, type SocialBucket, type SocialItem } from "../social/catalog";
@@ -13,6 +15,11 @@ import { getSettings, useSettings } from "../settings";
 import { playChatSfx, playEmoteSfx } from "../sound";
 import { ChatMessage } from "./ChatMessage";
 import { chatMoodOf } from "../chat/chat-mood";
+import { loadFavorites, favoritesFirst } from "../shell/shop/favorites";
+import { accountOf } from "../shell/shop/presets";
+import { session } from "../identity/account-client";
+import { count, who } from "../analytics/play-stats";
+import { statKey } from "../analytics/play-stats-contract";
 
 /**
  * Preset chat and emotes (C, 2026-11-25). Root causes of "sent but nobody saw it" that this fixes:
@@ -245,9 +252,11 @@ const watchCompact = (fn: () => void) => {
   return () => mq.removeEventListener("change", fn);
 };
 const isCompact = () => matchMedia(COMPACT_QUERY).matches;
-/** One reaction cell. Emotes show the glyph, lines show their text (2 lines at most). */
-function QuickCell({ item, n, disabled, onSend }: { item: SocialItem; n?: number; disabled: boolean; onSend: (id: string) => void }) {
+/** One reaction cell. Emotes show the glyph, lines show their text on one line when it fits (QUICK-BAR-UX-2: broken only at spaces,
+ *  one font size for the whole bar, "…" marks a shortened display; the button's name and tooltip are always the full text). */
+function QuickCell({ item, n, disabled, onSend, label, font }: { item: SocialItem; n?: number; disabled: boolean; onSend: (id: string) => void; label?: QuickLabel; font?: number }) {
   const key = n !== undefined && n < QUICK_KEY_COUNT ? `Shift+${n + 1}` : "";
+  const lines = label?.lines ?? [item.text];
   return (
     <button
       type="button"
@@ -258,9 +267,49 @@ function QuickCell({ item, n, disabled, onSend }: { item: SocialItem; n?: number
       disabled={disabled}
       onClick={() => onSend(item.id)}
     >
-      {item.kind === "emote" ? <span className="quick-glyph"><EmoteFace id={item.id} text={item.text} /></span> : <span className="quick-text">{item.text}</span>}
+      {item.kind === "emote" ? <span className="quick-glyph"><EmoteFace id={item.id} text={item.text} /></span> : (
+        <span className="quick-text" style={font ? { fontSize: font } : undefined} data-short={label?.shortened || undefined} data-cut={label?.truncated || undefined} data-lines={lines.length}>
+          {lines.map((l, i) => <span key={i} className="quick-line">{l}</span>)}
+        </span>
+      )}
     </button>
   );
+}
+
+/** Width (px) of an element, kept up to date (0 until measured). */
+function useWidth(root: RefObject<HTMLElement | null>): number {
+  const [w, setW] = useState(0);
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const measure = () => setW(el.getBoundingClientRect().width);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [root]);
+  return w;
+}
+
+/** Content width (px) of the first cell inside `root`, kept up to date while the layout changes (rotation, popup opening). */
+function useCellInner(root: RefObject<HTMLElement | null>, selector: string, on: boolean): number {
+  const [inner, setInner] = useState(0);
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!on || !el) return;
+    const measure = () => {
+      const cell = el.querySelector<HTMLElement>(selector);
+      if (!cell) return;
+      const cs = getComputedStyle(cell);
+      const w = cell.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      setInner((old) => (Math.abs(old - w) < 0.5 ? old : w));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [root, selector, on]);
+  return inner;
 }
 
 export function SocialDock({ chat, look = GUEST_LOOK, online, transport, names = {}, me, resolve = socialItem }: {
@@ -308,10 +357,32 @@ export function SocialDock({ chat, look = GUEST_LOOK, online, transport, names =
     };
   }, [open]);
   const all = quickItems(look, resolve);
-  const compact = useSyncExternalStore(watchCompact, isCompact, () => false);
-  const { quick, more } = quickSplit(all, compact ? QUICK_COMPACT : QUICK_DEFAULT);
+  const shortScreen = useSyncExternalStore(watchCompact, isCompact, () => false);
+  const dockW = useWidth(box);
+  const compact = shortScreen || (dockW > 0 && dockW < QUICK_NARROW_MAX);
+  const split = quickSplit(all, compact ? QUICK_COMPACT : QUICK_DEFAULT);
+  const quick = split.quick;
+  // SOCIAL-INVENTORY-2: in "더보기" the favorites (inventory stars, this device) come first; the bar keeps the saved order
+  const favIds = open ? new Set(loadFavorites(accountOf(session()))) : null;
+  const more = favIds && favIds.size ? favoritesFirst(split.more, favIds) : split.more;
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const gridRef = useRef<HTMLDivElement | null>(null);
+  const barInner = useCellInner(barRef, ".quick-cell", true);
+  const popInner = useCellInner(gridRef, ".quick-cell", open);
+  // one font size per row; the popup's wider cells get their own
+  const lay = (items: SocialItem[], inner: number) => {
+    const chats = items.filter((i) => i.kind === "chat");
+    const { font, labels } = layoutLabels(chats.map((c) => c.text), inner, chats.map((c) => quickShort[c.id]));
+    return { font: inner > 0 ? font : undefined, byId: new Map(chats.map((c, i) => [c.id, labels[i]])) };
+  };
+  const barLay = lay(quick, barInner);
+  const popLay = lay(more, popInner);
   const fire = (id: string, closeAfter = false) => {
-    if (chat.send(id, transport) && closeAfter) setOpen(false);
+    if (chat.send(id, transport)) {
+      // SOCIAL-ANALYTICS-1: one aggregate counter per send (item id + where it was tapped); nothing while statistics are off
+      count(statKey("social.send", id, closeAfter ? "more" : "bar", who()));
+      if (closeAfter) setOpen(false);
+    }
   };
   const disabled = !online;
   const quickRef = useRef(all);
@@ -328,10 +399,10 @@ export function SocialDock({ chat, look = GUEST_LOOK, online, transport, names =
   const notice = chat.feedback?.text ?? state;
   return (
     <div className="quick-dock" ref={box} data-open={open || undefined} data-compact={compact || undefined}>
-      <div className="quick-bar" role="group" aria-label={t("quick.bar")}>
-        {quick.map((i, n) => <QuickCell key={i.id} item={i} n={n} disabled={disabled} onSend={fire} />)}
+      <div className="quick-bar" role="group" aria-label={t("quick.bar")} ref={barRef}>
+        {quick.map((i, n) => <QuickCell key={i.id} item={i} n={n} disabled={disabled} onSend={fire} label={barLay.byId.get(i.id)} font={barLay.font} />)}
         <button type="button" className="quick-more" aria-expanded={open} aria-haspopup="dialog" aria-label={t("quick.more")} title={more.length ? t("quick.moreCount", { n: more.length }) : undefined} disabled={disabled} onClick={() => setOpen((v) => !v)}>
-          <MoreHorizontal size={18} aria-hidden="true" />
+          <MoreHorizontal size={16} aria-hidden="true" />
           <span>{t("quick.more")}</span>
           {more.length > 0 && <b className="quick-more-count" aria-hidden="true">{more.length}</b>}
         </button>
@@ -347,8 +418,8 @@ export function SocialDock({ chat, look = GUEST_LOOK, online, transport, names =
             </button>
           </div>
           {more.length > 0 ? (
-            <div className="quick-popup-grid">
-              {more.map((i) => <QuickCell key={i.id} item={i} disabled={disabled} onSend={(id) => fire(id, true)} />)}
+            <div className="quick-popup-grid" ref={gridRef}>
+              {more.map((i) => <QuickCell key={i.id} item={i} disabled={disabled} onSend={(id) => fire(id, true)} label={popLay.byId.get(i.id)} font={popLay.font} />)}
             </div>
           ) : <p className="quick-popup-empty">{t("quick.moreEmpty")}</p>}
           <div className="quick-popup-foot">

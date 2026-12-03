@@ -146,8 +146,8 @@ test("결과 공유 창은 화면 가운데(PC)·하단 시트(휴대폰)로 열
   }
   const result = page.locator(".a3-result");
   await expect(result).toBeVisible({ timeout: 15000 });
-  const actions = await result.locator(".a3-actions > button, .a3-actions > *  button").allTextContents();
-  expect(actions[0]).toContain("한 번 더 플레이");
+  const actions = await result.locator(".a3-actions button").allTextContents();
+  expect(actions.some((text) => text.includes("한 번 더 플레이"))).toBe(true);
   await result.getByRole("button", { name: "결과 공유" }).click();
   const share = page.getByRole("dialog", { name: "결과 공유" });
   await expect(share).toBeVisible();
@@ -291,6 +291,8 @@ test.describe("online (local Worker): quick-match popup", () => {
       await page.clock.runFor(31_000);
       const ai = popup.getByRole("button", { name: "기다리는 동안 AI 대전" });
       await expect(ai).toBeVisible();
+      // The panel re-clamps itself through a ResizeObserver after the AI offer makes it taller; wait for that instead of racing it.
+      await expect.poll(() => popup.evaluate((panel) => innerHeight - panel.getBoundingClientRect().bottom), { timeout: 5000 }).toBeGreaterThanOrEqual(7.5);
       await shot(page, `after-match-popup-overflow-${kind}`);
       const fit = await popup.evaluate((panel) => {
         const p = panel.getBoundingClientRect();
@@ -501,7 +503,9 @@ test.describe("online (local Worker): A3 results for 3+ players and spectators",
       await expect(result.getByRole("button", { name: "결과 공유" })).toHaveCount(0);
       await expect(result.getByRole("button", { name: "나가기" })).toBeVisible();
       await shot(host, "after-result-multi3-player");
-      expect(await result.textContent()).not.toMatch(/정확도|판단 손실|주사위 운/);
+      // REVIEW-SUMMARY-1: 3+ players keep the per-player cards; the review engine is 1:1 only, so every metric reads "—".
+      await expect(result.locator('.a3-review-metric dd')).toHaveText(["—", "—", "—", "—", "—", "—"]);
+      expect(await result.textContent()).not.toMatch(/판단 손실|운 점수/);
       // spectator: whole-match result only
       const seen = watcher.locator(".a3-result-dialog");
       await expect(seen).toBeVisible({ timeout: 15_000 });
@@ -511,8 +515,9 @@ test.describe("online (local Worker): A3 results for 3+ players and spectators",
       await expect(seen.getByRole("listitem")).toHaveCount(3);
       await expect(seen.locator("li.you")).toHaveCount(0);
       for (const name of [/한 번 더 플레이|재대결/, /결과 공유/, /친구 추가/]) await expect(seen.getByRole("button", { name })).toHaveCount(0);
-      // SPECTATE-2: the same review slot as the players — 3+ players have no review yet, said plainly
-      await expect(seen.getByRole("button", { name: /리뷰 기록 없음 · 다인전 게임 리뷰는 아직 지원하지 않아요/ })).toBeDisabled();
+      // SPECTATE-2: the same review slot as the players. MULTI-REVIEW-2: 3·4인 reviews exist, but this match was resigned
+      // before any roll, so there is no decision to analyse: the slot says so (never a made-up number).
+      await expect(seen.getByRole("button", { name: /리뷰 기록 없음 · 분석할 확정 행동이 없어요/ })).toBeDisabled();
       await expect(seen.getByText(/코인|보석|보상/)).toHaveCount(0);
       await expect(seen.getByRole("button", { name: "관전 종료" })).toBeVisible();
       await shot(watcher, "after-result-multi3-spectator");

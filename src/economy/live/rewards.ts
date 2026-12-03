@@ -275,7 +275,7 @@ function memberExtras(state: EconState, member: boolean, allowFirst = true): { s
 }
 /**
  * ECON-MULTI-1 (+ EA-2): eligible players of a 3+ player match, or null when the record cannot prove it. Me included;
- * the other seats must have FINISHED (`co.completed`) and be fresh (fewer than the same-opponent cap of rewarded
+ * the other seats must have FINISHED (`co.completed`) and be fresh (fewer than `multi.freshBelow` rewarded
  * matches with me today, judged on `opp` BEFORE this match is counted); guests count `guestWeight` each, at most
  * `guestMax` of them (anonymous guest seats are always fresh, a free key proves nothing).
  */
@@ -283,7 +283,7 @@ export function multiEligible(field: RewardInput["field"], co: RewardInput["co"]
   const m = ECONOMY.multi;
   const done = co?.completed;
   if (!m.on || !field || field.players < 3 || !done) return null;
-  const cap = ECONOMY.daily.sameOpponentRewarded;
+  const cap = m.freshBelow;
   const members = done.users.filter((u) => (opp[u] ?? 0) < cap).length;
   const guests = done.guests.filter((g) => (opp[`guest:${g}`] ?? 0) < cap).length + done.anon;
   // a room of only guest seats (one member + free keys) proves nothing: at least one other registered player must have finished

@@ -8,7 +8,7 @@ import { DrawOddsCard } from "./draw/DrawOddsViews";
 import { SEASONS, seasonActive, seasonUpcoming, remainingText } from "../economy/live/seasons";
 import { COLLECTIONS, collectionProgress, collectionsOf, synergyOf } from "../economy/live/collections";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Backpack, Check, CircleHelp, Coins, Dices, Gem, RotateCcw, Search, SlidersHorizontal, Sparkles, Store, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Backpack, Check, CircleHelp, Coins, Dices, Gem, RotateCcw, Star, Search, SlidersHorizontal, Sparkles, Store, Trash2, X } from "lucide-react";
 import { Coach, useCoach, type CoachStep } from "../ui/Coach";
 import { INVENTORY_STEPS } from "../ui/feature-guides";
 import { DUPLICATE_COINS_BY_TIER } from "../economy/live/draw";
@@ -16,7 +16,7 @@ import { shopDrawCost, shopPrice, shopSlotPrice, shopSlotRange, shopUpgradeCost 
 import { ACHIEVEMENTS, ECONOMY, SLOTS, TIERS, type TierId } from "../economy/live/config";
 import { QUICK_DEFAULT, normalizeQuick, splitByKind } from "../social/quick";
 import { t } from "../i18n";
-import { CATEGORIES, DEFAULT_LOADOUT, ITEMS, SINGLE_SLOTS, itemById, lookAt, publicLook, sellableOn, slotPool, upgradeSupportedOn, type ItemCategory, type ItemDef, type Loadout } from "../economy/live/catalog";
+import { CATEGORIES, DEFAULT_LOADOUT, ITEMS, SINGLE_SLOTS, isOnSale, itemById, lookAt, publicLook, sellableOn, slotPool, upgradeSupportedOn, type ItemCategory, type ItemDef, type Loadout } from "../economy/live/catalog";
 import { createAutosaver, type Autosaver, type AutosaveStatus } from "./shop/loadout-autosave";
 import { cue } from "../feedback/feedback";
 import { EconomyError, buy, buySlot, claimStarter, economy, guestWallet, saveLoadout, setGuestWallet, signedIn, upgrade, walletReady, type Snapshot } from "../identity/economy-client";
@@ -33,6 +33,10 @@ import { useNickname } from "../identity/display-name";
 import { DiceFace, ItemStage, ItemThumb, LevelTabs, categoryLabel, tierLabel } from "./ItemViews";
 import { PromoCarousel } from "./shop/PromoCarousel";
 import { EDITOR_PICKS, EMPTY_QUERY, PRICE_BANDS, SORTS, filterItems, isFiltered, matchesText, newRail, promoSlides, sortItems, themeProgress, type OwnFilter, type PriceFilter, type ShopQuery } from "./shop/curation";
+import { count, who } from "../analytics/play-stats";
+import { statKey } from "../analytics/play-stats-contract";
+import { groupCounts, groupsFor, inGroup, isNewItem } from "./shop/social-groups";
+import { favoritesFirst, loadFavorites, storeFavorites, toggleFavorite } from "./shop/favorites";
 import { MAX_PRESETS, accountOf, applyPreset, loadPresets, storePresets, type Preset } from "./shop/presets";
 import { starterChoices } from "../economy/live/starter";
 import "./shop/shop.css";
@@ -224,7 +228,7 @@ function wears(loadout: Loadout | null | undefined, i: ItemDef) {
  * Card in a grid or rail. The look comes first (large static thumbnail — never a renderer); below it only
  * name, tier, level range and price / ownership. Tapping opens the detail with the live preview.
  */
-function ItemCard({ item, owned, level, badge, price, equipped, action, onOpen, preparing = false }: { item: ItemDef; owned: boolean; level: number; badge?: string; price?: React.ReactNode; equipped?: boolean; action?: React.ReactNode; onOpen: () => void; preparing?: boolean }) {
+function ItemCard({ item, owned, level, badge, price, equipped, action, onOpen, preparing = false, fresh = false, favorite }: { item: ItemDef; owned: boolean; level: number; badge?: string; price?: React.ReactNode; equipped?: boolean; action?: React.ReactNode; onOpen: () => void; preparing?: boolean; fresh?: boolean; /** Inventory only: undefined = no star, otherwise the toggle. */ favorite?: { on: boolean; toggle: () => void } }) {
   return (
     <li className={"item-card tier-" + item.tier + (owned ? " owned" : "") + (equipped ? " equipped" : "")} data-item={item.id}>
       <button type="button" className="item-card-button" onClick={onOpen} aria-label={`${item.name} 자세히`}>
@@ -238,12 +242,33 @@ function ItemCard({ item, owned, level, badge, price, equipped, action, onOpen, 
           <span className={"tier-chip tier-" + item.tier}>{tierLabel(item.tier)}</span>
           {item.season && <span className="lv-chip limited">기간 한정</span>}
           {preparing && <span className="lv-chip">준비 중</span>}
+          {fresh && <span className="lv-chip new-chip">{t("sgroup.new")}</span>}
           {item.maxLevel > 1 && <span className="lv-chip">Lv.{owned ? level : 1}/{item.maxLevel}</span>}
         </span>
         {badge ? <span className="item-card-badge">{badge}</span> : price}
       </button>
+      {favorite && (
+        <button type="button" className={"item-fav" + (favorite.on ? " on" : "")} aria-pressed={favorite.on} aria-label={t(favorite.on ? "inv.favToggleOff" : "inv.favToggle", { name: item.name })} onClick={favorite.toggle}>
+          <Star size={15} aria-hidden="true" fill={favorite.on ? "currentColor" : "none"} />
+        </button>
+      )}
       {action}
     </li>
+  );
+}
+
+/** SOCIAL-INVENTORY-2: sub-groups of the emote / chat categories (display-only filters, see shop/social-groups.ts). */
+function GroupChips({ category, value, onChange, counts }: { category: ItemCategory | null; value: string; onChange: (g: string) => void; counts: Record<string, number> }) {
+  const groups = groupsFor(category);
+  if (groups.length === 0) return null;
+  return (
+    <div className="social-groups" role="group" aria-label={t(category === "emote" ? "sgroup.label.emote" : "sgroup.label.chat")}>
+      {groups.map((g) => (
+        <button key={g.id} type="button" className={"social-group" + (value === g.id ? " active" : "")} aria-pressed={value === g.id} onClick={() => onChange(g.id)}>
+          {g.label}<small>{counts[g.id] ?? 0}</small>
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -356,18 +381,18 @@ type EconomyProps = { server: string | null; go: Go; economyState: EconomyState;
 
 /** Shop tour: currency, preview, upgrade levels, collections, buying and equipping. Looks only. */
 const SHOP_STEPS = (member: boolean): CoachStep[] => [
-  { target: member ? ".top-wallet" : ".shop-guest-note", title: "코인과 보석", body: "코인은 경기·퀘스트·업적으로, 보석은 업적과 주간 보상 등으로 모아요. 현금 결제는 없어요." + (member ? "" : " 둘러보기와 미리보기는 로그인 없이 할 수 있어요.") },
-  { target: ".shop-page .item-card", title: "상품 미리보기", body: "카드를 누르면 실제 게임과 같은 화면으로 굴려 보고 들어 볼 수 있어요. 미리보기는 아무것도 사지 않아요." },
-  { target: ".shop-page .item-card .lv-chip", title: "강화 단계 비교", body: "Lv.1→Lv.2→Lv.3으로 연출이 커져요. 상세 화면의 단계 탭으로 미리 비교하고, 강화는 원할 때만 코인으로 해요." },
+  { target: member ? ".top-wallet" : ".shop-guest-note", title: "코인과 보석", body: "코인은 경기·퀘스트·업적으로, 보석은 업적과 주간 보상 등으로 모아요." },
+  { target: ".shop-page .item-card", title: "상품 미리보기", body: "카드를 누르면 실제 게임과 같은 화면으로 굴려 보고 들어 볼 수 있어요." },
+  { target: ".shop-page .item-card .lv-chip", title: "강화 단계 비교", body: "Lv.1→Lv.2→Lv.3으로 연출이 커져요." },
   { target: ".econ-filters", title: "검색·필터·테마", body: "이름으로 찾고 등급·가격·테마·보유 여부로 좁혀 볼 수 있어요. 같은 테마의 주사위와 보드판을 함께 장착하면 시너지 연출이 켜져요." },
-  { target: '.items-hub [role="tab"]:nth-child(3)', title: "구매 뒤 장착", body: "구매는 확인을 한 번 더 눌러야 진행돼요. 산 상품은 인벤토리에서 장착하고, 강화한 상품은 보여 줄 단계를 고를 수 있어요." },
+  { target: '.items-hub [role="tab"]:nth-child(3)', title: "구매 뒤 장착", body: "산 상품은 인벤토리에서 장착하고, 강화한 상품은 보여 줄 단계를 고를 수 있어요." },
 ];
 /** Draw tour: cost, odds, duplicates, result. It explains; it never encourages repeated draws. */
 const DRAW_STEPS = (member: boolean): CoachStep[] => [
-  { target: member ? ".draw-controls" : ".draw-odds", title: "비용과 횟수", body: `한 번에 ${shopDrawCost()}코인이고 하루 횟수 제한은 없어요. 뽑기 전에 확인 창이 한 번 더 나와요.` },
+  { target: member ? ".draw-controls" : ".draw-odds", title: "비용과 횟수", body: `한 번에 ${shopDrawCost()}코인이에요.` },
   { target: ".draw-odds", title: "족보로 정해지는 등급과 확률", body: "주사위 5개를 한 번 굴린 족보가 등급을 정해요. 7,776가지 경우를 모두 세어 계산한 등급별 확률은 여기 그래프로, 족보별·상품별 확률과 판정 순서는 ‘확률 상세’에서 볼 수 있어요." },
   { target: member ? ".draw-panel .econ-note" : ".draw-odds", title: "중복 상품", body: `이미 가진 상품이 나오면 등급에 따라 코인으로 돌려받아요(일반 ${DUPLICATE_COINS_BY_TIER.common} · 고급 ${DUPLICATE_COINS_BY_TIER.rare} · 영웅 ${DUPLICATE_COINS_BY_TIER.epic} · 전설 ${DUPLICATE_COINS_BY_TIER.legendary} · 신화 ${DUPLICATE_COINS_BY_TIER.mythic}). 같은 상품을 두 개 가질 수는 없어요.` },
-  { target: member ? ".draw-panel .stage-board" : ".draw-odds", title: "결과 확인", body: "주사위가 멈추면 받은 상품과 족보가 표시되고 ‘기록’ 버튼의 최근 뽑기 기록에 남아요. 서버가 결과를 정하고, 화면 연출은 결과를 보여 줄 뿐이에요." },
+  { target: member ? ".draw-panel .stage-board" : ".draw-odds", title: "결과 확인", body: "주사위가 멈추면 받은 상품과 족보가 표시되고 ‘기록’ 버튼의 최근 뽑기 기록에 남아요." },
 ];
 
 const HUB_TITLE = { shop: "상점", draw: "뽑기", inventory: "인벤토리" } as const;
@@ -477,7 +502,14 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   const { snap, error, busy, act } = economyState;
   const [q, setQ] = useState<ShopQuery>(EMPTY_QUERY);
   const set = <K extends keyof ShopQuery>(key: K) => (value: ShopQuery[K]) => setQ((current) => ({ ...current, [key]: value }));
+  // SOCIAL-INVENTORY-2: sub-group of the emote / chat category (display-only; reset whenever the category changes)
+  const [group, setGroup] = useState("all");
+  useEffect(() => setGroup("all"), [q.category]);
   const [open, setOpen] = useState<ItemDef | null>(null);
+  // SOCIAL-ANALYTICS-1: one counter when a shop detail of an emote / line is opened (no-op while statistics are off)
+  useEffect(() => {
+    if (active && open && (open.category === "emote" || open.category === "chat")) count(statKey("social.preview", open.id, who()));
+  }, [active, open?.id]);
   const [confirm, setConfirm] = useState<{ item: ItemDef; currency: "coins" | "gems"; amount: number } | null>(null);
   const [notice, setNotice] = useState("");
   const [askLogin, setAskLogin] = useState<string | null>(null);
@@ -490,8 +522,8 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   const wallet = snap?.wallet ?? { coins: 0, gems: 0 };
   // Guests see the catalogue too (seasons by this device's clock until the server's time is known).
   const now = snap?.serverTime ?? Date.now();
-  const forSale = useMemo(() => ITEMS.filter((i) => !i.retired && i.acquisition !== "default" && (!i.season || seasonActive(i.season, now))), [now]);
-  const upcoming = ITEMS.filter((i) => !i.retired && i.season && seasonUpcoming(i.season, now));
+  const forSale = useMemo(() => ITEMS.filter((i) => isOnSale(i) && i.acquisition !== "default" && (!i.season || seasonActive(i.season, now))), [now]);
+  const upcoming = ITEMS.filter((i) => isOnSale(i) && i.season && seasonUpcoming(i.season, now));
   // Items of a newer catalog revision than the server's: preview only until the server sells them.
   const preparing = (i: ItemDef) => !sellableOn(i, snap?.catalogRev);
   // Back from sign-in: the same tab, filters, item and scroll position — never an automatic purchase.
@@ -516,7 +548,9 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   const resumeState = (item: ItemDef | null) => ({ route: "shop" as const, cat: q.category, tier: q.tier, price: q.price, item: item?.id ?? null, scrollY: window.scrollY });
   const ctx = { owned, wallet };
   const counts = Object.fromEntries(CATEGORIES.map((c) => [c.id, forSale.filter((i) => i.category === c.id).length])) as Record<ItemCategory, number>;
-  const results = sortItems(filterItems(forSale, q, ctx), q.sort);
+  const inCategory = filterItems(forSale, { ...q, category: q.category }, ctx);
+  const groupTally = groupCounts(inCategory, q.category);
+  const results = sortItems(inCategory.filter((i) => inGroup(i, group)), q.sort);
   const browsing = q.category === null && !isFiltered(q);
   // SHOP-FILTER-2: the rails above the toolbar (promo carousel) disappear when a filter turns the page into a
   // result list; keep the toolbar where the player's eyes are instead of letting the page jump.
@@ -543,6 +577,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   const showTop = () => top.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   const pickCategory = (c: ItemCategory | null) => {
     setQ((current) => ({ ...current, category: c }));
+    setGroup("all");
     if (window.scrollY > (top.current?.offsetTop ?? 0)) showTop();
   };
   // PRICE-SNAP: quote exactly the amount the confirmation showed. Re-reading the price here could pick up a
@@ -580,7 +615,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
     );
   };
   const card = (item: ItemDef) => (
-    <ItemCard key={item.id} item={item} owned={owned.has(item.id)} level={owned.get(item.id) ?? 1} equipped={owned.has(item.id) && wears(snap?.loadout, item)}
+    <ItemCard key={item.id} item={item} owned={owned.has(item.id)} level={owned.get(item.id) ?? 1} fresh={(item.category === "emote" || item.category === "chat") && isNewItem(item)} equipped={owned.has(item.id) && wears(snap?.loadout, item)}
       badge={owned.has(item.id) ? "보유 중" : undefined} price={priceLine(item)} preparing={item.acquisition !== "achievement" && preparing(item)} onOpen={() => setOpen(item)} />
   );
   // M3i-W30@4 starter pick: members only (never a guest wallet), offered while the server says it is unused
@@ -599,7 +634,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   return (
     <section className="shop-page" role="tabpanel" aria-label="상품" ref={page}>
       {guestWallet(server) && <GuestWalletNote server={server} go={go} />}
-      {!member && <p className="econ-note shop-guest-note">둘러보기와 미리보기는 로그인 없이 할 수 있어요. 구매·뽑기·강화·장착은 로그인 후 이용할 수 있어요.</p>}
+      {!member && <p className="econ-note shop-guest-note">구매·뽑기·강화·장착은 로그인 후 이용할 수 있어요.</p>}
       {browsing && (
         <PromoCarousel slides={promoSlides()} unavailable={(id) => { const i = itemById(id); return !i || preparing(i); }}
           onCollection={(c) => {
@@ -625,7 +660,8 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
                 <SlidersHorizontal size={15} aria-hidden="true" /> 상세 필터{detailCount > 0 && <b className="shop-filter-count" aria-label={`${detailCount}개 적용`}>{detailCount}</b>}
               </button>
             </div>
-            {isFiltered(q) && <button type="button" className="text-button shop-reset" onClick={() => setQ({ ...EMPTY_QUERY, category: q.category, sort: q.sort })}><RotateCcw size={14} aria-hidden="true" /> 필터 초기화</button>}
+            {isFiltered(q) && <button type="button" className="text-button shop-reset" onClick={() => { setGroup("all"); setQ({ ...EMPTY_QUERY, category: q.category, sort: q.sort }); }}><RotateCcw size={14} aria-hidden="true" /> {t("shop.filterReset")}</button>}
+            {groupsFor(q.category).length > 0 && <GroupChips category={q.category} value={group} onChange={setGroup} counts={groupTally} />}
             {detailOpen && !narrow && (
               <div className="shop-detail-panel" id="shop-detail-filters" role="group" aria-label="상세 필터">
                 <ShopDetailFilters q={q} set={set} member={member} />
@@ -664,12 +700,10 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
             )}
             <section className="shop-section shop-feature" id="shop-picks" aria-labelledby="shop-section-picks">
               <h2 id="shop-section-picks">에디터 추천</h2>
-              <p className="econ-note shop-section-note">이용량이나 개인 데이터 없이 직접 고른 편집 목록이에요.</p>
               <ShopRail label="에디터 추천">{picks.map(card)}</ShopRail>
             </section>
             <section className="shop-section shop-feature" aria-labelledby="shop-section-themes">
               <h2 id="shop-section-themes">테마 컬렉션</h2>
-              <p className="econ-note shop-section-note">같은 테마의 주사위와 보드판을 함께 장착하면 시너지 연출이 켜져요.</p>
               <ShopRail label="테마 컬렉션">
                 {COLLECTIONS.map((c) => {
                   const p = collectionProgress(c, ownedIds);
@@ -697,6 +731,18 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
             {CATEGORIES.map(({ id, label }) => {
               const items = sortItems(forSale.filter((i) => i.category === id), q.sort === "recommended" ? "tier-asc" : q.sort);
               if (!items.length) return null;
+              if (id === "emote") {
+                // SOCIAL-INVENTORY-2: the YachtDiceLab character emotes (다이) get their own shelf, apart from plain emoji
+                const dai = items.filter((i) => inGroup(i, "dai")), emoji = items.filter((i) => inGroup(i, "emoji"));
+                return (
+                  <section className="shop-section" aria-labelledby={`shop-section-${id}`} key={id}>
+                    <h2 id={`shop-section-${id}`}>{label}</h2>
+                    <button type="button" className="text-button shop-view-all" onClick={() => pickCategory(id)}>{t("shop.viewAll", { label })}</button>
+                    {dai.length > 0 && <><h3 className="shop-subshelf">{t("sgroup.dai")} <small>{dai.length}</small></h3><ShopRail label={t("sgroup.emoteShelf", { name: t("sgroup.dai") })}>{dai.map(card)}</ShopRail></>}
+                    {emoji.length > 0 && <><h3 className="shop-subshelf">{t("sgroup.emoji")} <small>{emoji.length}</small></h3><ShopRail label={t("sgroup.emoteShelf", { name: t("sgroup.emoji") })}>{emoji.map(card)}</ShopRail></>}
+                  </section>
+                );
+              }
               return (
                 <section className="shop-section" aria-labelledby={`shop-section-${id}`} key={id}>
                   <h2 id={`shop-section-${id}`}>{label}</h2>
@@ -741,7 +787,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
       {askLogin && <LoginPrompt server={server} action={askLogin} resume={resumeState(open)} go={go} onClose={() => setAskLogin(null)} />}
       {active && open && (
         <ItemDetail item={open} initialLevel={owned.get(open.id) ?? 1} now={now} onClose={() => { setOpen(null); setNotice(""); }}
-          status={!member ? "로그인하지 않아도 미리보기는 모두 볼 수 있어요." : owned.has(open.id) ? <><Check size={14} aria-hidden="true" /> 보유 중 · Lv.{owned.get(open.id)}{wears(snap?.loadout, open) ? " · 지금 장착 중" : " · 장착하지 않음"}</> : "아직 보유하지 않은 상품이에요."}>
+          status={!member ? undefined : owned.has(open.id) ? <><Check size={14} aria-hidden="true" /> 보유 중 · Lv.{owned.get(open.id)}{wears(snap?.loadout, open) ? " · 지금 장착 중" : " · 장착하지 않음"}</> : "아직 보유하지 않은 상품이에요."}>
           {() => {
             const i = open;
             if (owned.has(i.id))
@@ -759,7 +805,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
               );
             if (i.acquisition === "achievement") return <span className="shop-owned">업적으로만 얻을 수 있어요</span>;
             if (i.season && !seasonActive(i.season, now)) return <span className="shop-owned">{seasonUpcoming(i.season, now) ? `판매 예정 · ${saleDate.format(SEASONS[i.season].start)}부터 (한국 시간)` : "판매 기간이 끝났어요."}</span>;
-            if (preparing(i)) return <span className="shop-owned">판매 준비 중이에요. 서버가 새 상품을 열면 바로 살 수 있어요. 미리보기는 지금도 볼 수 있어요.</span>;
+            if (preparing(i)) return <span className="shop-owned">판매 준비 중이에요.</span>;
             const c = shopPrice(i, "coins"),
               g = shopPrice(i, "gems");
             // A refused purchase (e.g. 409 PRICE_CHANGED / POLICY_CHANGED after a price update) is shown here,
@@ -790,7 +836,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
                   setOpen(null);
                   showTop();
                 }}>같은 등급 상품 보기</button>
-                {((c !== null && wallet.coins < c) || c === null) && (g === null || wallet.gems < g) && <small className="item-short">재화가 부족해요. 미리보기는 그대로 볼 수 있어요.</small>}
+                {((c !== null && wallet.coins < c) || c === null) && (g === null || wallet.gems < g) && <small className="item-short">재화가 부족해요.</small>}
               </>
             );
           }}
@@ -811,7 +857,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
       <ConfirmDialog
         open={active && !!confirm}
         title="구매할까요?"
-        message={confirm ? `${confirm.currency === "coins" ? "코인" : "보석"} ${fmt(confirm.amount)}개를 써요. 가격은 서버에서 한 번 더 확인해요.` : ""}
+        message={confirm ? `${confirm.currency === "coins" ? "코인" : "보석"} ${fmt(confirm.amount)}개를 써요.` : ""}
         confirmLabel="구매"
         cancelLabel="취소"
         confirmDisabled={!confirm || busy || wallet[confirm.currency] < confirm.amount}
@@ -842,7 +888,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
 /* ---------------------------------------------------------------- inventory ---------------------------------------------------------------- */
 
 type InvSort = "recent" | "tier-desc" | "name" | "level";
-type InvView = "all" | "equipped" | "unequipped" | "upgradable";
+type InvView = "all" | "equipped" | "unequipped" | "upgradable" | "favorite";
 const SLOT_LABEL: Record<(typeof SINGLE_SLOTS)[number], string> = { dice: "주사위", board: "보드판", bubble: "말풍선", profile: "프로필", nameFx: "닉네임 효과", fx: "특수 연출", title: "칭호" };
 
 function InventoryPage({ server, go, economyState, active, intent, clearIntent, onIntent }: EconomyProps) {
@@ -925,8 +971,13 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
   const [text, setText] = useState("");
   const [sort, setSort] = useState<InvSort>("recent");
   const [view, setView] = useState<InvView>("all");
+  const [group, setGroup] = useState("all");
   const name = useNickname();
   const account = accountOf(session());
+  // SOCIAL-INVENTORY-2: favorites live on this device only (no server write)
+  const [favs, setFavs] = useState<string[]>(() => loadFavorites(account));
+  const favSet = useMemo(() => new Set(favs), [favs]);
+  const flipFavorite = (id: string) => setFavs((cur) => { const next = toggleFavorite(cur, id); storeFavorites(account, next); return next; });
   const [presets, setPresets] = useState<Preset[]>(() => loadPresets(account));
   const [presetName, setPresetName] = useState("");
   const [presetNote, setPresetNote] = useState("");
@@ -953,8 +1004,14 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
         // QUICK-CHAT-1: emotes and lines share ONE pool of slots and one order (see src/social/quick.ts).
         const key = listKey(i.category);
         const order = normalizeQuick(d.quick, d.emotes, d.chats);
-        if (d[key].includes(i.id)) return order.length > 1 ? { ...d, [key]: d[key].filter((x) => x !== i.id), quick: order.filter((x) => x !== i.id) } : d;
-        return order.length < slotPool(snap.slots) ? { ...d, [key]: [...d[key], i.id], quick: [...order, i.id] } : d;
+        if (d[key].includes(i.id)) {
+          if (order.length <= 1) return d;
+          count(statKey("social.equip", i.id, "off"));
+          return { ...d, [key]: d[key].filter((x) => x !== i.id), quick: order.filter((x) => x !== i.id) };
+        }
+        if (order.length >= slotPool(snap.slots)) return d;
+        count(statKey("social.equip", i.id, "on"));
+        return { ...d, [key]: [...d[key], i.id], quick: [...order, i.id] };
       }
       const slot = i.category as (typeof SINGLE_SLOTS)[number];
       // a single slot cannot be empty: unequipping returns it to the free default item
@@ -980,12 +1037,17 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
   const tierRank = (i: ItemDef) => TIERS.findIndex((t) => t.id === i.tier);
   const shown = mine
     .filter((i) => i.category === cat && matchesText(i, text))
-    .filter((i) => view === "all" || (view === "equipped" ? isEquipped(i) : view === "unequipped" ? !isEquipped(i) : upgradeInfo(i).cost !== null))
+    .filter((i) => inGroup(i, group))
+    .filter((i) => view === "all" || (view === "equipped" ? isEquipped(i) : view === "unequipped" ? !isEquipped(i) : view === "favorite" ? favSet.has(i.id) : upgradeInfo(i).cost !== null))
     .sort((a, b) => sort === "recent" ? (acquired.get(b.id) ?? 0) - (acquired.get(a.id) ?? 0) || tierRank(b) - tierRank(a)
       : sort === "tier-desc" ? tierRank(b) - tierRank(a) : sort === "level" ? (owned.get(b.id) ?? 1) - (owned.get(a.id) ?? 1) || tierRank(b) - tierRank(a)
       : a.name.localeCompare(b.name, "ko"));
+  // 즐겨찾기 first (stable), on top of whichever order was picked
+  const shownList = favoritesFirst(shown, favSet);
+  const groupTally = groupCounts(mine, cat);
   const focusCategory = (c: ItemCategory) => {
     setCat(c);
+    setGroup("all");
     setView("all");
     setText("");
     requestAnimationFrame(() => grid.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
@@ -1085,16 +1147,17 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
             {saveError && !open && <p className="error-message" role="alert">장착을 저장하지 못해 마지막으로 저장된 장착으로 되돌렸어요. {saveError.message}</p>}
             <div className="inv-layout" ref={grid}>
               <aside className="shop-side inv-side">
-                <CategoryTabs value={cat} onChange={(c) => { setCat(c); setView("all"); }} counts={counts} />
+                <CategoryTabs value={cat} onChange={(c) => { setCat(c); setView("all"); setGroup("all"); }} counts={counts} />
               </aside>
               <div className="inv-main">
                 <div className="shop-toolbar">
                   <SearchBox value={text} onChange={setText} label="보유 상품 검색" />
                   <div className="econ-filters">
-                    <Select label="보기" value={view} onChange={setView} options={[{ value: "all" as InvView, label: "보유 전체" }, { value: "equipped" as InvView, label: "장착 중" }, { value: "unequipped" as InvView, label: "장착 안 함" }, { value: "upgradable" as InvView, label: "강화 가능" }]} />
+                    <Select label="보기" value={view} onChange={setView} options={(["all", "equipped", "unequipped", "upgradable", "favorite"] as const).map((v) => ({ value: v as InvView, label: t(v === "favorite" ? "inv.fav" : `inv.view.${v}` as const) }))} />
                     <Select label="정렬" value={sort} onChange={setSort} options={[{ value: "recent" as InvSort, label: "최근 획득순" }, { value: "tier-desc" as InvSort, label: "등급 높은순" }, { value: "level" as InvSort, label: "강화 단계순" }, { value: "name" as InvSort, label: "이름순" }]} />
                   </div>
                 </div>
+                {groupsFor(cat).length > 0 && <GroupChips category={cat} value={group} onChange={setGroup} counts={groupTally} />}
                 {listKind && (() => {
                   const order = normalizeQuick(draft.quick, draft.emotes, draft.chats);
                   const pool = slotPool(snap.slots);
@@ -1111,12 +1174,13 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                     </div>
                   );
                 })()}
-                {shown.length === 0 ? <p className="econ-note shop-empty">{text || view !== "all" ? "조건에 맞는 보유 상품이 없어요." : "이 상품군에는 아직 가진 상품이 없어요."} <button type="button" className="text-button" onClick={() => go("shop")}>상점에서 찾아보기</button></p> : (
+                {shownList.length === 0 ? <p className="econ-note shop-empty">{t(text || view !== "all" || group !== "all" ? "inv.noMatch" : "inv.noneInCategory")} <button type="button" className="text-button" onClick={() => go("shop")}>{t("inv.findInShop")}</button></p> : (
                   <ul className="item-grid" aria-label="보유 아이템">
-                    {shown.map((i) => {
+                    {shownList.map((i) => {
                       const up = upgradeInfo(i);
                       return (
                         <ItemCard key={i.id} item={i} owned equipped={isEquipped(i)} level={shownLevel(i)} onOpen={() => setOpen(i)}
+                          favorite={listKind ? { on: favSet.has(i.id), toggle: () => flipFavorite(i.id) } : undefined}
                           action={<span className="item-card-actions">
                             <button type="button" className={"item-equip " + (isEquipped(i) ? "primary" : "secondary")}
                               aria-pressed={isEquipped(i)} aria-label={`${i.name} ${isEquipped(i) ? (listKind ? "해제" : "장착됨") : "장착"}`} onClick={() => toggle(i)}>
@@ -1140,7 +1204,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
             <div className="inv-panels">
               <section className="inv-presets" aria-labelledby="inv-presets-title">
                 <h2 id="inv-presets-title">장착 프리셋 <small>이 기기에만 저장 · 계정 동기화 없음</small></h2>
-                {presets.length === 0 ? <p className="econ-note">지금 장착 조합을 이름을 붙여 저장해 두고 한 번에 불러올 수 있어요. 불러올 때 지금 가진 상품과 슬롯으로 다시 확인해요.</p> : (
+                {presets.length === 0 ? <p className="econ-note">지금 장착 조합을 이름을 붙여 저장해 두고 한 번에 불러올 수 있어요.</p> : (
                   <ul className="preset-list">
                     {presets.map((p) => {
                       const pd = itemById(p.loadout.dice), pb = itemById(p.loadout.board);
@@ -1173,7 +1237,6 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                     </li>
                   ))}
                 </ul>
-                <p className="econ-note">진행도는 표시만 해요. 컬렉션 완성 보상은 없어요.</p>
               </section>
             </div>
           </>
@@ -1203,7 +1266,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                   </button>
                 )}
                 {cost !== null && (!upgradeSupported ? (
-                  <p className="item-short" role="status">현재 서버에서는 이 단계의 강화를 준비 중이에요. 외형은 미리 볼 수 있어요.</p>
+                  <p className="item-short" role="status">현재 서버에서는 이 단계의 강화를 준비 중이에요.</p>
                 ) : (
                   <button type="button" className="secondary" disabled={busy || snap.wallet.coins < cost} onClick={() => {
                     setSaved("");
