@@ -72,9 +72,9 @@ const COUNTRY = /^(?:[A-Z]{2}|--)$/;
  */
 export const UTM_SOURCES = [
   "google", "naver", "daum", "bing", "kakao", "instagram", "facebook", "x", "threads", "youtube", "tiktok", "discord", "reddit",
-  "everytime", "dcinside", "band", "blog", "cafe", "community", "email", "qr", "friend", "invite", "other", "none",
+  "everytime", "dcinside", "boardlife", "geeknews", "band", "blog", "cafe", "community", "email", "qr", "friend", "invite", "share", "other", "none",
 ] as const;
-export const UTM_MEDIUMS = ["cpc", "ad", "social", "post", "invite", "referral", "email", "qr", "organic", "video", "other", "none"] as const;
+export const UTM_MEDIUMS = ["cpc", "ad", "social", "post", "invite", "referral", "email", "qr", "organic", "video", "result_card", "daily_card", "other", "none"] as const;
 
 /**
  * Metric → its dimensions, in key order. A key is `metric|d1|d2…`; anything that does not match exactly is refused
