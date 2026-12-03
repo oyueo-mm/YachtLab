@@ -4,12 +4,14 @@
   "goal": "이모티콘 Allowlist(유지 50) 최종 반영(SOCIAL-CATALOG-FINAL), 남은 채팅 후보표·신규 채팅 검토",
   "cycle": "NEXT-SOCIAL",
   "track": "SOCIAL",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Curate chat and emote catalog",
   "branch": "claude/project-thread-fukhvh",
-  "prs": [],
+  "prs": [
+    445
+  ],
   "head": null,
-  "last_success_step": "판매 종료 17+25종 반영, 컬렉션 분모 수정, 전체 vitest 2022 통과·tsc 통과",
+  "last_success_step": "PR #445 병합(이모티콘 유지 50·판매 종료 42, 컬렉션 분모 보정)",
   "tests": [
     {
       "name": "vitest 전체",
@@ -26,10 +28,8 @@
     "GACHA-POOL-2"
   ],
   "remaining": [
-    "PR 병합 순서: #405 → #449 → #445(이 브랜치) → #448",
-    "독립 경제 검증·Worker 수동 승인 묶음",
-    "신규 채팅 3종 구현(보류)",
-    "UI 시험(모바일·PC 상점·보관함)은 CI에서 확인"
+    "후속 제안(미구현): 신규 채팅 3종·채팅 추가 정리 14종은 OWNER 채팅 결정 때까지 보류(SOCIAL-CATALOG-4 §1.1·§2)",
+    "뽑기 풀 제외는 GACHA-POOL-2(#448)"
   ],
   "decisions": [
     {
@@ -59,9 +59,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-02T23:06:03Z",
-  "next_steps": [
-    "PR 생성 후 OWNER 확인 대기"
-  ],
+  "updated_at": "2026-12-03T02:06:51Z",
+  "next_steps": [],
   "approvals": []
 }
