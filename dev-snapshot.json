@@ -985,16 +985,19 @@
    "risk": null,
    "thread": "Upgrade legendary and mythic boards",
    "branch": "claude/project-thread-q3yzxk",
-   "prs": [],
+   "prs": [
+    482,
+    489
+   ],
    "head": "dbde966",
-   "updatedAt": "2026-12-03T06:13:19Z",
+   "updatedAt": "2026-12-03T15:46:15Z",
    "lastStep": "시제품 Artifact 게시, 아트 디렉션 문서 docs/ui/BOARD-ART-1.md 작성",
    "nextStep": "OWNER 선택 수신",
    "remaining": 3,
    "remainingFirst": [
-    "OWNER 테마별 방향 선택",
-    "선택 뒤 구현 PR·UI 독립 검증·병합",
-    "실기기·복합 장착 성능 검증"
+    "2차 PR(네온·황금 테이블·우주) CI·독립 검증·병합",
+    "3차(오로라·폭풍 번개) 구현",
+    "실기기 확인(OWNER 체크리스트)"
    ],
    "dependsOn": [],
    "wait": null,
