@@ -1,14 +1,14 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 150,
-  "active": 70,
+  "tasks": 151,
+  "active": 71,
   "byStage": {
    "done": 75,
+   "research": 6,
    "dev": 22,
    "verify": 37,
    "merge": 5,
-   "research": 5,
    "live": 3,
    "deploy": 2,
    "abandoned": 1
@@ -468,6 +468,66 @@
     "D-621 공통 기간(오늘·어제·7·30·90·직접 KST), days 대체값 병행",
     "D-622 6그룹 메뉴(대시보드·사용자 분석·게임 분석·경제 및 수익·서비스 운영·시스템 및 보안), ID·주소 불변, 빈 메뉴 없음",
     "D-623 KPI 클릭 이동·도움말 툴팁"
+   ]
+  },
+  {
+   "id": "ADMIN-REPORT-1",
+   "goal": "관리자 운영 통계 AI 전달(복사·MD/JSON/CSV, 미리보기, 비교, 0·미수집 구분, 소수 셀 보호). MCP 직접 연동은 조사만",
+   "cycle": "CUSTOMER-FIRST & GROWTH-2",
+   "track": "ADMIN",
+   "status": "in_progress",
+   "stage": "research",
+   "stageBasis": "PR 없음 + 목표 문구(추정)",
+   "priority": "P1",
+   "risk": "medium",
+   "thread": "Export admin stats for AI analysis",
+   "branch": "claude/project-thread-yd7q4z",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-03T10:40:00Z",
+   "lastStep": "서버 보고서 생성기·API·관리자 화면·시험(vitest 8)·문서 완료, PR 대기",
+   "nextStep": "PR CI·독립 검증",
+   "remaining": 2,
+   "remainingFirst": [
+    "PR CI·독립 검증",
+    "수동 Worker 승인 묶음 맨 뒤"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": {
+    "status": "pending",
+    "sha": null
+   },
+   "merge": {
+    "state": "waiting",
+    "blockedBy": "CI·독립 검증"
+   },
+   "deploy": {
+    "path": "worker-manual",
+    "state": "blocked",
+    "liveCheck": null,
+    "blockedBy": "worker-production-approval(관리자 코드, PR 병합 뒤)"
+   },
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "관리자 성장 탭 없이 보고서 홍보·성장 구획으로 합침",
+    "새 수집 없이 기존 카운터·색인·원장 대조·PlayStats 재구성",
+    "소수 셀 최소 5, 비율 분모 최소 20",
+    "직접 MCP 연동은 조사만, 구현 안 함"
    ]
   },
   {
