@@ -34,7 +34,7 @@ const scoreNow = S.opening.filter((o) => o.action !== "reroll").reduce((a, o) =>
 const fullRows = S.opening.map((o) => `<tr><th scope="row">${dots(o.dice)}</th><td>${label(o)}</td><td>${pct(o.prob, 2)}</td></tr>`).join("");
 const ex = (d) => S.opening.find((o) => o.dice === d);
 
-export const optimalPages = [
+const optimalPages = [
   {
     path: "stats/",
     crumb: "최적 플레이 통계",
@@ -124,3 +124,83 @@ export const optimalPages = [
     </article>`,
   },
 ];
+
+// --- second batch: bonus odds and fill order (needs bonusByCount / fillRound from the stats file) ---
+const upperNames = ["aces", "deuces", "threes", "fours", "fives", "sixes"];
+const bonusRows = upperNames.map((c, i) => {
+  const rows = S.bonusByCount[c];
+  const cells = rows.map(([n, b]) => (n >= 200 ? pct(b / n, 0) : "—")).join("</td><td>");
+  return `<tr><th scope="row">${names[c]}</th><td>${cells}</td></tr>`;
+}).join("");
+const roundHead = Array.from({ length: 12 }, (_, i) => `<th scope="col">${i + 1}</th>`).join("");
+const orderRows = Object.entries(S.fillRound).map(([c, arr]) => {
+  const total = arr.reduce((a, b) => a + b, 0) || 1;
+  const mean = arr.reduce((a, n, i) => a + n * (i + 1), 0) / total;
+  return `<tr><th scope="row">${names[c]}</th><td>${mean.toFixed(1)}</td>${arr.map((n) => `<td>${pct(n / S.games, 0)}</td>`).join("")}</tr>`;
+}).join("");
+const meanOf = (c) => S.fillRound[c].reduce((a, n, i) => a + n * (i + 1), 0) / S.games;
+const earliest = Object.entries(S.fillRound).map(([c, arr]) => [c, arr.reduce((a, n, i) => a + n * (i + 1), 0) / S.games]).sort((a, b) => a[1] - b[1]);
+const sixesRow = S.bonusByCount.sixes, acesRow = S.bonusByCount.aces;
+const rate = ([n, b]) => (n ? b / n : 0);
+
+optimalPages.push(
+  {
+    path: "strategy/bonus/",
+    crumb: "상단 보너스 확률",
+    title: "요트다이스 상단 보너스 63점 달성 확률 | 눈별 개수 기준 · YachtDiceLab",
+    ogTitle: "요트다이스 상단 보너스 63점 달성 확률",
+    description: `최선으로 두면 상단 보너스(63점 이상, +35)를 ${pct(S.bonusRate, 0)}의 판에서 얻습니다. 각 눈을 몇 개 적었을 때 보너스 확률이 어떻게 달라지는지 ${won(S.games)}판 시뮬레이션으로 정리했습니다.`,
+    jsonld: [{ "@type": "Article", headline: "요트다이스 상단 보너스 63점 달성 확률", inLanguage: "ko", url: SITE + "strategy/bonus/", datePublished: S.generated, dateModified: S.generated, author: { "@type": "Organization", name: "YachtDiceLab" }, about: "12칸 요트다이스 상단 보너스" }],
+    body: `
+    <article>
+      <h1>요트다이스 상단 보너스, 얼마나 자주 받을까</h1>
+      <p class="lead">상단(에이스~헥사) 합계가 63점 이상이면 35점이 더해집니다. 기대 총점을 최대화하는 정책으로 ${won(S.games)}판을 두면 <strong>${pct(S.bonusRate)}</strong>의 판에서 보너스를 받았고, 상단 평균은 ${f1(S.meanUpper)}점이었습니다. 63점은 평균 상단 점수와 거의 같아서, 보너스는 동전 던지기보다 조금 유리한 정도입니다.</p>
+      <h2>눈별로 몇 개를 적었느냐에 따른 보너스 확률</h2>
+      <table>
+        <caption>해당 눈 칸에 적은 주사위 개수별 최종 보너스 달성 비율</caption>
+        <thead><tr><th scope="col">칸</th><th scope="col">0개</th><th scope="col">1개</th><th scope="col">2개</th><th scope="col">3개</th><th scope="col">4개</th><th scope="col">5개</th></tr></thead>
+        <tbody>${bonusRows}</tbody>
+      </table>
+      <p class="note">표본이 200판 미만인 칸은 —로 표시했습니다. 개수는 최종 점수판에 적힌 값을 눈 값으로 나눈 것입니다.</p>
+      <h2>읽는 법</h2>
+      <ul>
+        <li>헥사를 3개 적은 판의 보너스 비율은 ${pct(rate(sixesRow[3]), 0)}, 4개는 ${pct(rate(sixesRow[4]), 0)}, 2개는 ${pct(rate(sixesRow[2]), 0)}입니다. 큰 눈 칸의 개수가 보너스를 가장 크게 좌우합니다.</li>
+        <li>에이스는 0개일 때 ${pct(rate(acesRow[0]), 0)}, 3개일 때 ${pct(rate(acesRow[3]), 0)}입니다. 에이스가 부진해도 다른 칸이 보충하면 보너스를 받을 수 있습니다. 다만 에이스를 0개로 버린 판은 나머지 눈이 잘 나와 버릴 여유가 있었던 판이라는 선택 효과가 섞여 있으니, 이 표의 비율을 인과가 아닌 함께 나타나는 경향으로 읽으세요.</li>
+        <li>"각 눈 3개씩이면 정확히 63점"이라는 기준은 <a href="../">전략 페이지</a>에서 설명했습니다. 기준보다 앞선 점수가 뒤의 실패 칸을 메울 여유가 됩니다.</li>
+      </ul>
+      <h2>측정 방법</h2>
+      <p><a href="../../stats/">최적 플레이 통계</a>와 같은 ${won(S.games)}판(DP Expert, 12칸 규칙, 공정한 주사위, 시드 ${S.seed})에서 얻은 결과입니다. 사람이 두는 판의 보너스 비율은 이보다 낮을 수 있습니다. 상대를 이기는 것이 목적이면 보너스를 포기하는 선택이 유리할 때도 있습니다.</p>
+      ${play("../../")}
+    </article>`,
+  },
+  {
+    path: "strategy/order/",
+    crumb: "칸 채우는 순서",
+    title: "요트다이스 어떤 칸부터 채울까 | 라운드별 최적 기록 순서 · YachtDiceLab",
+    ogTitle: "요트다이스 어떤 칸부터 채울까 · 라운드별 기록 순서",
+    description: `최선으로 두면 ${names[earliest[0][0]]}은 평균 ${earliest[0][1].toFixed(1)}번째 차례에, ${names[earliest[earliest.length - 1][0]]}은 ${earliest[earliest.length - 1][1].toFixed(1)}번째 차례에 적습니다. 칸별 기록 시점을 ${won(S.games)}판으로 정리했습니다.`,
+    jsonld: [{ "@type": "Article", headline: "요트다이스 어떤 칸부터 채울까: 라운드별 최적 기록 순서", inLanguage: "ko", url: SITE + "strategy/order/", datePublished: S.generated, dateModified: S.generated, author: { "@type": "Organization", name: "YachtDiceLab" }, about: "12칸 요트다이스 기록 순서" }],
+    body: `
+    <article>
+      <h1>요트다이스, 어떤 칸부터 채울까</h1>
+      <p class="lead">12칸을 12번의 차례에 하나씩 채웁니다. 기대 점수를 최대화하는 정책이 몇 번째 차례에 어떤 칸을 적는지 ${won(S.games)}판에서 세었습니다. 평균 기록 시점이 빠른 칸은 먼저 챙기는 칸, 늦은 칸은 마지막까지 남겨 두는 칸입니다.</p>
+      <h2>칸별 기록 시점</h2>
+      <div class="pad-scroll"><table>
+        <caption>각 칸이 몇 번째 차례에 적혔는지의 비율(가로: 차례 1~12)</caption>
+        <thead><tr><th scope="col">칸</th><th scope="col">평균</th>${roundHead}</tr></thead>
+        <tbody>${orderRows}</tbody>
+      </table></div>
+      <h2>요약</h2>
+      <ul>
+        <li>상단 여섯 칸은 평균 ${Math.min(...upperNames.map((c) => meanOf(c))).toFixed(1)}~${Math.max(...upperNames.map((c) => meanOf(c))).toFixed(1)}번째로 서로 비슷하게 중간에 적힙니다. 어느 상단 칸이든 먼저 정해 두기보다 나온 눈에 맞춰 채운다는 뜻입니다.</li>
+        <li>가장 늦게까지 남는 칸 3개: ${earliest.slice(-3).reverse().map(([c, m]) => `${names[c]}(평균 ${m.toFixed(1)}번째)`).join(", ")}. 노리다 실패하면 0점으로 버릴 칸이라 마지막까지 비워 둡니다.</li>
+      </ul>
+      <p>이 표는 평균적인 경향입니다. 실제 판에서는 눈과 이미 채운 칸에 따라 순서가 달라집니다. 첫 차례의 정확한 선택은 <a href="../opening/">첫 굴림 킵 표</a>에, 보너스와의 관계는 <a href="../bonus/">보너스 확률</a>에 있습니다.</p>
+      <h2>측정 방법</h2>
+      <p>DP Expert(상대를 고려하지 않는 단독 기대점수 정책), 12칸 규칙, 공정한 주사위, ${won(S.games)}판, 시드 ${S.seed}. 승리를 목적으로 하는 대국에서는 순서가 달라질 수 있습니다.</p>
+      ${play("../../")}
+    </article>`,
+  },
+);
+
+export { optimalPages };

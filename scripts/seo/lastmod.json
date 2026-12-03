@@ -23,6 +23,14 @@
     "fingerprint": "1ffc217daa00e1ba",
     "lastmod": "2026-12-03"
   },
+  "strategy/bonus/": {
+    "fingerprint": "c726adff6358a293",
+    "lastmod": "2026-12-03"
+  },
+  "strategy/order/": {
+    "fingerprint": "83f9edcbe0311b03",
+    "lastmod": "2026-12-03"
+  },
   "faq/": {
     "fingerprint": "2e66c3fee1900791",
     "lastmod": "2026-12-02"
@@ -40,8 +48,8 @@
     "lastmod": "2026-12-02"
   },
   "strategy/": {
-    "fingerprint": "2514077f8841dd9c",
-    "lastmod": "2026-12-02"
+    "fingerprint": "d474b6492d62d425",
+    "lastmod": "2026-12-03"
   },
   "scores/": {
     "fingerprint": "d327dc2310086bb1",

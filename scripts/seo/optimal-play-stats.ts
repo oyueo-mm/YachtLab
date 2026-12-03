@@ -31,13 +31,15 @@ const catSum = Object.fromEntries(categories.map((c) => [c, 0])) as Record<strin
 const catZero = { ...catSum }, catMax = { ...catSum };
 let bonus = 0, yacht = 0, large = 0, small = 0, upperSum = 0;
 const upperHist = Array(106).fill(0);
+const fillRound = Object.fromEntries(categories.map((c) => [c, Array(12).fill(0)])) as Record<string, number[]>;
+const bonusByCount = Object.fromEntries(categories.slice(0, 6).map((c) => [c, Array.from({ length: 6 }, () => [0, 0])])) as Record<string, number[][]>;
 for (let g = 0; g < games; g++) {
   const card: Card = {};
   for (let turn = 0; turn < 12; turn++) {
     let values = Array.from({ length: 5 }, die), rolls = 1;
     for (;;) {
       const d = dpDecision(state(card, values, rolls));
-      if (d.type === "score") { card[d.category] = score(values, d.category); break; }
+      if (d.type === "score") { card[d.category] = score(values, d.category); fillRound[d.category][turn]++; break; }
       const keep = new Set(d.ids);
       values = values.map((v, i) => (keep.has(i) ? v : die()));
       rolls++;
@@ -48,6 +50,7 @@ for (let g = 0; g < games; g++) {
   upperSum += upper(card);
   upperHist[Math.min(105, upper(card))]++;
   if (upper(card) >= 63) bonus++;
+  categories.slice(0, 6).forEach((c, i) => { const k = card[c]! / (i + 1); bonusByCount[c][k][0]++; if (upper(card) >= 63) bonusByCount[c][k][1]++; });
   for (const c of categories) { catSum[c] += card[c]!; if (card[c] === 0) catZero[c]++; }
   if (card.yacht === 50) yacht++;
   if (card.large === 30) large++;
@@ -78,7 +81,7 @@ const out = {
   generated: "2026-12-03", games, seed: seed0, theoreticalExpected: manifest.initialExpectedScore, dpSha256: manifest.sha256,
   mean, sd, min: totals[0], max: totals[games - 1], p05: q(0.05), p25: q(0.25), median: q(0.5), p75: q(0.75), p95: q(0.95), p99: q(0.99),
   bonusRate: bonus / games, yachtRate: yacht / games, largeRate: large / games, smallRate: small / games, meanUpper: upperSum / games,
-  bins, upperHist,
+  bins, upperHist, fillRound, bonusByCount,
   perCategory: Object.fromEntries(categories.map((c) => [c, { mean: catSum[c] / games, zeroRate: catZero[c] / games }])),
   opening,
 };
