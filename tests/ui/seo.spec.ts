@@ -41,7 +41,7 @@ test("저장 기록이 없는 첫 방문에서 JS 실행 여부와 관계없이 
     expect(expected.intro).toContain("온라인 멀티플레이");
     const shown = await read(rendered);
     expect(shown).toEqual(expected);
-    expect(shown.links).toEqual([["규칙", "/YachtLab/guide/"], ["자주 묻는 질문", "/YachtLab/faq/"]]);
+    expect(shown.links).toEqual([["규칙", "/YachtLab/guide/"], ["혼자 하기", "/YachtLab/solo/"], ["자주 묻는 질문", "/YachtLab/faq/"]]);
     await rendered.getByRole("button", { name: /AI 대전/ }).click();
     await expect(rendered.getByRole("heading", { name: "사람 vs AI" })).toBeVisible();
     await expect(rendered).toHaveTitle(HOME_TITLE);
@@ -81,7 +81,7 @@ test("홈과 가이드는 자바스크립트 없이 열리고 사이트맵의 ca
   }
 });
 
-const SEARCH_PAGES = ["faq/", "ai/", "multiplayer/", "strategy/", "scores/", "probability/"];
+const SEARCH_PAGES = ["faq/", "solo/", "ai/", "multiplayer/", "strategy/", "scores/", "probability/"];
 
 test("검색용 페이지는 자바스크립트 없이 열리고 canonical·사이트맵·게임 링크를 갖는다", async ({ browser, request, baseURL }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, baseURL, viewport: { width: 360, height: 780 } });
