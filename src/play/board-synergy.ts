@@ -24,12 +24,12 @@ import { TrayCanvas, type TrayPainter } from "./tray-canvas";
  */
 type Pt = { x: number; y: number; t: number };
 type Mark = { x: number; y: number; t: number; a: number; seed: number };
-const SOUND: Record<SynergyKind, LandSound> = { lightning: "zap", meadow: "whoosh", bloom: "chime", sakura: "chime", forest: "thud", abyss: "glass", lava: "fire", frost: "ice", cosmos: "cosmic", aurora: "cosmic", zen: "chime", cafe: "pop", arcade: "spark", nautical: "whoosh" };
+const SOUND: Record<SynergyKind, LandSound> = { lightning: "zap", meadow: "whoosh", bloom: "chime", sakura: "chime", forest: "thud", abyss: "glass", lava: "fire", frost: "ice", cosmos: "cosmic", aurora: "cosmic", zen: "chime", cafe: "pop", arcade: "spark", nautical: "whoosh", ink: "whoosh" };
 /** How long the written path stays on the board (s) and how far apart its marks are (px). */
-const PATH_LIFE: Record<SynergyKind, number> = { lightning: 0.7, meadow: 2.6, bloom: 3.2, sakura: 1.6, forest: 3.4, abyss: 2.2, lava: 3.6, frost: 3.6, cosmos: 1.4, aurora: 1.8, zen: 3, cafe: 2.4, arcade: 1.2, nautical: 3.2 };
-const MARK_STEP: Record<SynergyKind, number> = { lightning: 0, meadow: 9, bloom: 22, sakura: 16, forest: 20, abyss: 14, lava: 0, frost: 18, cosmos: 10, aurora: 0, zen: 14, cafe: 18, arcade: 14, nautical: 13 };
+const PATH_LIFE: Record<SynergyKind, number> = { lightning: 0.7, meadow: 2.6, bloom: 3.2, sakura: 1.6, forest: 3.4, abyss: 2.2, lava: 3.6, frost: 3.6, cosmos: 1.4, aurora: 1.8, zen: 3, cafe: 2.4, arcade: 1.2, nautical: 3.2, ink: 2.4 };
+const MARK_STEP: Record<SynergyKind, number> = { lightning: 0, meadow: 9, bloom: 22, sakura: 16, forest: 20, abyss: 14, lava: 0, frost: 18, cosmos: 10, aurora: 0, zen: 14, cafe: 18, arcade: 14, nautical: 13, ink: 16 };
 const LINK_LIFE = 3.6;
-const COLOR: Record<SynergyKind, string> = { lightning: "#a9c6ff", meadow: "#b7e07c", bloom: "#ff8fb0", sakura: "#ffc4d6", forest: "#8cc152", abyss: "#5ff5e4", lava: "#ff7a2a", frost: "#dff6ff", cosmos: "#d9c8ff", aurora: "#7dffcb" , zen: "#e8d9a0", cafe: "#ffb7c9", arcade: "#35f0ff", nautical: "#a33a2a" };
+const COLOR: Record<SynergyKind, string> = { lightning: "#a9c6ff", meadow: "#b7e07c", bloom: "#ff8fb0", sakura: "#ffc4d6", forest: "#8cc152", abyss: "#5ff5e4", lava: "#ff7a2a", frost: "#dff6ff", cosmos: "#d9c8ff", aurora: "#7dffcb" , zen: "#e8d9a0", cafe: "#ffb7c9", arcade: "#35f0ff", nautical: "#a33a2a", ink: "#15120f" };
 
 export class SynergyLayer implements TrayPainter {
   /** Draws only while a path, link or particle is alive (nothing idle). */
@@ -164,6 +164,7 @@ export class SynergyLayer implements TrayPainter {
       cafe: { shape: "chip" as const, colors: ["#ff7aa2", "#7ad0ff", "#ffd24d", "#8be28b", "#c79bff"], speed: [40, 90] as [number, number], life: [0.5, 0.8] as [number, number], spin: 8, gravity: 160 },
       arcade: { shape: "spark" as const, colors: ["#35f0ff", "#ff2e93", "#ffe36e"], speed: [60, 140] as [number, number], glow: true, gravity: 100, life: [0.3, 0.6] as [number, number] },
       nautical: { shape: "bubble" as const, colors: ["#ffffff", "#bfe0e6"], speed: [10, 30] as [number, number], gravity: -40, life: [0.6, 1] as [number, number] },
+      ink: { shape: "glow" as const, colors: ["#15120f", "#55534f"], speed: [10, 36] as [number, number], gravity: 20, life: [0.5, 0.9] as [number, number] },
     }[this.kind];
     if (this.kind === "arcade") {
       // a pixel "+score" and a CRT stripe flash at each stop
@@ -333,6 +334,14 @@ export class SynergyLayer implements TrayPainter {
       g.setLineDash([]);
       return;
     }
+    if (k === "ink") {
+      // a dark brush stroke along the path
+      g.strokeStyle = "#15120f";
+      g.lineWidth = 3;
+      g.lineCap = "round";
+      banded((f) => (g.globalAlpha = 0.5 * f));
+      return;
+    }
     // bloom / sakura: a faint coloured wake under the marks
     g.strokeStyle = COLOR[k];
     g.lineWidth = 2;
@@ -433,6 +442,15 @@ export class SynergyLayer implements TrayPainter {
         g.fillStyle = m.seed % 2 ? "#ff2e93" : "#35f0ff";
         const q = Math.max(2, Math.round(4 * grow));
         g.fillRect(Math.round(m.x / 4) * 4, Math.round(m.y / 4) * 4, q, q);
+        break;
+      }
+      case "ink": {
+        // a small ink dot that bleeds into the paper
+        g.fillStyle = "#15120f";
+        g.globalAlpha = 0.5 * fade;
+        g.beginPath();
+        g.arc(m.x, m.y, 1.6 + 1.8 * grow, 0, Math.PI * 2);
+        g.fill();
         break;
       }
       case "nautical": {
@@ -556,6 +574,20 @@ export class SynergyLayer implements TrayPainter {
           g.setLineDash([]);
           g.fillStyle = "#ff2e93";
           g.fillRect(Math.round(a.x) - 3, Math.round(a.y) - 3, 6, 6);
+          g.globalCompositeOperation = "lighter";
+          break;
+        }
+        case "ink": {
+          // a brush line curves between the resting dice
+          g.globalCompositeOperation = "source-over";
+          g.strokeStyle = "#15120f";
+          g.lineWidth = 2.2;
+          g.lineCap = "round";
+          g.globalAlpha = 0.6 * Math.min(1, fade);
+          g.beginPath();
+          g.moveTo(a.x, a.y);
+          g.quadraticCurveTo(mx, my - 10, bx, by);
+          g.stroke();
           g.globalCompositeOperation = "lighter";
           break;
         }

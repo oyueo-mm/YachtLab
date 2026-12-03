@@ -257,6 +257,15 @@ export const BOARD_FX: Record<string, BoardFxProfile> = {
       win: { burst: [e("spark", ["#35f0ff", "#ff2e93", "#ffe36e", "#7dff8a"], 26, { speed: [90, 240], gravity: 140, glow: true, life: [0.5, 0.9], size: [2, 4] })], ring: [ring("#ff2e93", 150, { square: true, width: 2.5, glow: true, life: 1.3 })], sound: "coin" },
     },
   },
+  "board.ink_landscape": {
+    lv2: TEXT["board.ink_landscape"][0], lv3: TEXT["board.ink_landscape"][1],
+    react: {
+      land: { sound: "whoosh" },
+      hold: { burst: [e("smoke", ["#55534f"], 2, { speed: [4, 10], grow: 1.8, alpha: 0.3, size: [4, 6] })] },
+      grand: { burst: [e("smoke", ["#15120f", "#55534f"], 8, { speed: [20, 60], grow: 2.4, alpha: 0.35, size: [8, 14], life: [0.8, 1.3] })], ring: [ring("#15120f", 110, { width: 2.5, life: 1.2 })], sound: "whoosh" },
+      win: { burst: [e("drop", ["#15120f", "#1d1c1a"], 18, { speed: [60, 160], gravity: 160, size: [2, 4.5], life: [0.6, 1] })], ring: [ring("#c4372a", 150, { width: 2.5, life: 1.4 })], sound: "bell" },
+    },
+  },
   "board.sea_chart": {
     lv2: TEXT["board.sea_chart"][0], lv3: TEXT["board.sea_chart"][1],
     react: {

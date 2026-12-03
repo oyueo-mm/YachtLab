@@ -331,6 +331,42 @@ function paintPattern(g: Ctx, look: DiceLook, value: number, k: number) {
       g.globalAlpha = 1;
       return;
     }
+    case "ink": {
+      // hanji paper with three ranges of ink mountains and a small red seal (COSMETIC-COLLECTION-2)
+      const range = (y0: number, amp: number, seed: number, fill: string, alpha: number) => {
+        const q = rng(seed), ph = [q() * 6, q() * 6, q() * 6];
+        g.beginPath();
+        g.moveTo(0, size);
+        for (let x = 0; x <= size; x += 4 * k) {
+          const u = x / size;
+          g.lineTo(x, y0 - amp * (Math.sin(u * 5 + ph[0]) * 0.5 + Math.sin(u * 11 + ph[1]) * 0.28 + Math.sin(u * 23 + ph[2]) * 0.1));
+        }
+        g.lineTo(size, size);
+        g.closePath();
+        g.globalAlpha = alpha;
+        g.fillStyle = fill;
+        g.fill();
+      };
+      range(size * 0.78, size * 0.22, 11, "#8e8c86", 0.28);
+      range(size * 0.88, size * 0.2, 12, "#55534f", 0.38);
+      range(size * 1.0, size * 0.18, 13, "#1d1c1a", 0.5);
+      g.globalAlpha = 1;
+      g.fillStyle = "#c4372a";
+      g.beginPath();
+      g.roundRect(size * 0.74, size * 0.06, size * 0.17, size * 0.17, 2 * k);
+      g.fill();
+      g.strokeStyle = "#f6dcd6";
+      g.lineWidth = 1.6 * k;
+      g.beginPath();
+      g.moveTo(size * 0.79, size * 0.12);
+      g.lineTo(size * 0.86, size * 0.12);
+      g.moveTo(size * 0.825, size * 0.1);
+      g.lineTo(size * 0.825, size * 0.2);
+      g.moveTo(size * 0.78, size * 0.17);
+      g.lineTo(size * 0.87, size * 0.17);
+      g.stroke();
+      return;
+    }
     case "parchment": {
       // aged vellum: a darker rim, a faint compass rose and rhumb lines, a stain or two
       const vg = g.createRadialGradient(size / 2, size / 2, size * 0.12, size / 2, size / 2, size * 0.75);
@@ -524,6 +560,19 @@ export function paintFace(g: Ctx, value: number, px: number, look: DiceLook) {
       g.fillRect(x * k - q, y * k - q, q * 2, q * 2);
       g.fillStyle = "#ffffff";
       g.fillRect(x * k - q, y * k - q, q * 0.6, q * 0.6);
+      continue;
+    }
+    if (kind === "ink") {
+      // an ink drop: a soft bleed around a dark disc
+      const hg = g.createRadialGradient(x * k, y * k, 4 * k, x * k, y * k, 13 * k);
+      hg.addColorStop(0, "rgba(20,17,15,0.5)");
+      hg.addColorStop(1, "rgba(20,17,15,0)");
+      g.fillStyle = hg;
+      g.fillRect((x - 14) * k, (y - 14) * k, 28 * k, 28 * k);
+      g.fillStyle = look.pip;
+      g.beginPath();
+      g.arc(x * k, y * k, 7 * k, 0, Math.PI * 2);
+      g.fill();
       continue;
     }
     if (kind === "parchment") {

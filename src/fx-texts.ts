@@ -1,4 +1,5 @@
 import { COLLECTION2_KO as C2 } from "./i18n/collection2-ko";
+import { COLLECTION3_KO as C3 } from "./i18n/collection3-ko";
 /**
  * Level descriptions of the dice and board upgrade effects (shop, catalog, server). The effect data
  * itself lives in dice-fx.ts / board-fx.ts and loads with the 3D table or the board layer only.
@@ -41,6 +42,7 @@ export const DICE_FX_TEXT: Record<string, [string, string]> = {
   "dice.sakura": [ "벚꽃잎이 회오리치며 따라와요", "착지하면 꽃잎이 소복이 내려앉고 가지 그림자가 일렁여요"],
   "dice.cookie": C2.fx["dice.cookie"],
   "dice.pebble": C2.fx["dice.pebble"],
+  "dice.ink_hanji": C3.fx["dice.ink_hanji"],
   "dice.abyss": [ "심해의 발광 입자가 은은하게 따라와요", "착지하면 기포가 솟고 발광 물결이 두 겹으로 퍼져요"]
 };
 
@@ -73,6 +75,7 @@ export const BOARD_FX_TEXT: Record<string, [string, string]> = {
   "board.cafe": C2.fx["board.cafe"],
   "board.zen_garden": C2.fx["board.zen_garden"],
   "board.volcano": [ "균열 속 용암과 아래쪽 용암 강의 지각 조각이 흐름을 타고 흘러요", "부딪힌 자리에 분화구가 열려 용암 폭탄이 튀고, 강이 솟구쳐 지각이 깨져요"],
+  "board.ink_landscape": C3.fx["board.ink_landscape"],
   "board.arcade_screen": [ "스캔라인이 흐르고 HI-SCORE가 깜빡여요", "인베이더가 행진하고, 부딪힌 자리에 +점수가 튀며 화면이 번쩍여요"],
   "board.sea_chart": [ "해도 위에 파도 표식이 일렁이고 돛단배가 떠 있어요", "배가 항로를 따라 항해하고 나침반 바늘이 흔들려요. 부딪힌 자리에 물결이 퍼져요"]
 };

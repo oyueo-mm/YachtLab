@@ -1382,3 +1382,27 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
 .bd-seachart { --bonus-c: #c9a14a; }
 .bd-arcade .full-flash { --full-c: #ff2e93; }
 .bd-seachart .full-flash { --full-c: #c9a14a; }
+
+/* COSMETIC-COLLECTION-2 (catalog rev 9): 수묵화 보드판. Lv.1 three ink ranges and a moon outline; Lv.2 adds the red sun, a pine
+   branch and a seal; Lv.3 motion (fog bands, cranes, ink bleeding at a hit) is drawn by board-scene.ts. */
+.bd-ink {
+  --board-surface: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22%3E%3Ccircle cx=%2220%22 cy=%2220%22 r=%2217%22 fill=%22none%22 stroke=%22%231e1c1a%22 stroke-opacity=%22.55%22 stroke-width=%221.6%22/%3E%3C/svg%3E") 74% 26% / auto 20% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 100 L0 96 Q6.2 84 12.5 88 Q18.8 84 25.0 94 Q31.2 82 37.5 86 Q43.8 82 50.0 92 Q56.2 84 62.5 88 Q68.8 84 75.0 95 Q81.2 86 87.5 90 Q93.8 86 100.0 96 L100 100Z%22 fill=%22%231d1c1a%22 fill-opacity=%220.7%22/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat,
+    linear-gradient(180deg, #0000 48%, #efe8d6b8 58%, #0000 70%),
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 100 L0 74 Q6.2 60 12.5 64 Q18.8 60 25.0 72 Q31.2 56 37.5 60 Q43.8 56 50.0 70 Q56.2 62 62.5 66 Q68.8 62 75.0 72 Q81.2 58 87.5 62 Q93.8 58 100.0 74 L100 100Z%22 fill=%22%2355534f%22 fill-opacity=%220.5%22/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat,
+    linear-gradient(180deg, #0000 48%, #efe8d6b8 58%, #0000 70%),
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 100 L0 52 Q6.2 40 12.5 44 Q18.8 40 25.0 50 Q31.2 36 37.5 40 Q43.8 36 50.0 48 Q56.2 38 62.5 42 Q68.8 38 75.0 50 Q81.2 42 87.5 46 Q93.8 42 100.0 52 L100 100Z%22 fill=%22%238e8c86%22 fill-opacity=%220.32%22/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat,
+    radial-gradient(ellipse at 50% 40%, #0000 55%, #8a6a3a1f 100%), linear-gradient(180deg, #f2ecdc, #e9e1cc);
+  --board-edge: #b9b3a2; --board-slot: #1d1c1a1a; --board-light: #fffaf046; --board-accent: #c4372a;
+}
+:is(.bd-ink.bd-lv2, .bd-ink.bd-lv3) {
+  --board-surface: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 20 20%22%3E%3Crect width=%2220%22 height=%2220%22 rx=%222%22 fill=%22%23c4372a%22/%3E%3Cpath d=%22M5 6 H15 M10 4 V16 M4 14 H16%22 stroke=%22%23f6dcd6%22 stroke-width=%221.6%22 fill=%22none%22/%3E%3C/svg%3E") 94% 92% / auto 9% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 60 100%22%3E%3Cg fill=%22none%22 stroke=%22%231d1c1a%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M6 100 Q12 55 26 30%22 stroke-width=%223%22/%3E%3Cpath d=%22M13 70 L34 63 M13 70 L28 78 M16 58 L40 50 M16 58 L32 66 M20 46 L42 38 M20 46 L34 54 M24 36 L46 28%22 stroke-width=%221.8%22/%3E%3C/g%3E%3C/svg%3E") 2% 100% / auto 78% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22%3E%3Ccircle cx=%2220%22 cy=%2220%22 r=%2220%22 fill=%22%23c4372a%22 fill-opacity=%22.12%22/%3E%3Ccircle cx=%2220%22 cy=%2220%22 r=%2213%22 fill=%22%23c4372a%22/%3E%3C/svg%3E") 74% 26% / auto 22% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 100 L0 96 Q6.2 84 12.5 88 Q18.8 84 25.0 94 Q31.2 82 37.5 86 Q43.8 82 50.0 92 Q56.2 84 62.5 88 Q68.8 84 75.0 95 Q81.2 86 87.5 90 Q93.8 86 100.0 96 L100 100Z%22 fill=%22%231d1c1a%22 fill-opacity=%220.7%22/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat,
+    linear-gradient(180deg, #0000 48%, #efe8d6b8 58%, #0000 70%),
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 100 L0 74 Q6.2 60 12.5 64 Q18.8 60 25.0 72 Q31.2 56 37.5 60 Q43.8 56 50.0 70 Q56.2 62 62.5 66 Q68.8 62 75.0 72 Q81.2 58 87.5 62 Q93.8 58 100.0 74 L100 100Z%22 fill=%22%2355534f%22 fill-opacity=%220.5%22/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat,
+    linear-gradient(180deg, #0000 48%, #efe8d6b8 58%, #0000 70%),
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 100 L0 52 Q6.2 40 12.5 44 Q18.8 40 25.0 50 Q31.2 36 37.5 40 Q43.8 36 50.0 48 Q56.2 38 62.5 42 Q68.8 38 75.0 50 Q81.2 42 87.5 46 Q93.8 42 100.0 52 L100 100Z%22 fill=%22%238e8c86%22 fill-opacity=%220.32%22/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat,
+    radial-gradient(ellipse at 50% 40%, #0000 55%, #8a6a3a1f 100%), linear-gradient(180deg, #f2ecdc, #e9e1cc);
+}

@@ -1,0 +1,82 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "COLLECTION-2-INK",
+  "goal": "COSMETIC-COLLECTION-2: 수묵화 주사위·보드판(카탈로그 9판, 판매 전용) 구현",
+  "cycle": "GROWTH-2",
+  "track": "COSMETIC-COLLECTION",
+  "status": "review",
+  "thread": "Build Retro Arcade and Sea Chart items",
+  "branch": "claude/project-thread-7uzk29",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현·단위/UI 시험·스크린샷, 모바일 복합 성능 측정(에뮬레이션) 진행",
+  "tests": [
+    {
+      "name": "vitest 전체",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright collection2-ink·ui2-shop·economy (desktop+mobile)",
+      "result": "pass"
+    },
+    {
+      "name": "복합 장착 성능(에뮬레이션, 실기기 미측정)",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR CI·독립 검증",
+    "실기기 확인(OWNER 점검표)"
+  ],
+  "decisions": [
+    {
+      "what": "주사위·보드판 모두 에픽(Lv.1~3), 판매 전용, 카탈로그 9판",
+      "why": "수묵화는 에픽 시안, 스레드 간 rev 공유 불가",
+      "ref": "thread relay"
+    },
+    {
+      "what": "뽑기 풀에는 넣지 않음",
+      "why": "뽑기 풀 스레드가 #478 병합 뒤 정책 지문과 함께 처리",
+      "ref": "thread relay"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "경제 정책·가격·확률 변경 없음(등급 표 그대로)",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR → ci-result → 독립 검증 → 병합"
+  ],
+  "delivery": {
+    "priority": "P2",
+    "risk": "medium",
+    "verification": {
+      "scope": "독립 검증(medium): 카탈로그·렌더러·성능 표",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "PR 생성 전·CI와 독립 검증 대기"
+    },
+    "deploy": {
+      "path": "worker-auto",
+      "state": "pending"
+    }
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "verified": "unverifiable",
+    "reason": "일반 개발",
+    "effort": "medium",
+    "rationale": "일반 개발(카탈로그·렌더러·시험)"
+  },
+  "updated_at": "2026-12-03T12:00:00Z"
+}
