@@ -165,6 +165,9 @@ export const landSoundOf = (id?: string) => diceFx(id)?.sound ?? null;
 /** Emission level of glowing pips (they are masked, so this no longer tints the whole die). */
 // GLOW_BASE: see die-materials.ts
 
+/** Colour and strength (0..1) of the stage light of a draw result (GACHA-FUN-3). */
+export type StageTone = { color: number; power: number };
+
 export class DiceTable {
   readonly canvas: HTMLCanvasElement;
   private renderer: THREE.WebGLRenderer;
@@ -200,6 +203,10 @@ export class DiceTable {
   private blobs = new Map<number, THREE.Mesh>();
   private light: THREE.DirectionalLight;
   private rim: THREE.DirectionalLight;
+  private fill: THREE.HemisphereLight;
+  /** GACHA-FUN-3: dice shown dimmed while others are emphasised (clones of the die's materials, scaled darker). */
+  private dimmed = new Set<number>();
+  private dimMaterials = new Map<number, THREE.MeshStandardMaterial[]>();
   private blob: THREE.CanvasTexture;
   private blobGeometry = new THREE.PlaneGeometry(1.5, 1.5);
   private blobMaterials: THREE.MeshBasicMaterial[] = [];
@@ -247,7 +254,8 @@ export class DiceTable {
     const stored = storedMaterialTier();
     this.software = softwareGL(this.renderer);
     this.matTier = stored >= 0 ? stored : this.software ? 2 : quality === "3d" ? 1 : 0;
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xa8a8a8, 1.45));
+    this.fill = new THREE.HemisphereLight(0xffffff, 0xa8a8a8, 1.45);
+    this.scene.add(this.fill);
     this.light = new THREE.DirectionalLight(0xffffff, 0.95);
     this.scene.add(this.light, this.light.target);
     // A weak back light from the far side: an edge highlight that separates polished dice from the board.
@@ -499,11 +507,14 @@ export class DiceTable {
     // the six materials (fewer program state changes per frame, as before FX-1).
     for (const mats of this.dieMaterials.values()) mats.forEach((m) => m.dispose());
     this.dieMaterials.clear();
+    for (const mats of this.dimMaterials.values()) mats.forEach((m) => m.dispose());
+    this.dimMaterials.clear();
     for (const [id, mesh] of this.meshes) mesh.material = this.materialsFor(id);
     old.forEach((t) => t.dispose());
     this.energy.clear();
   }
   private materialsFor(id: number) {
+    if (this.dimmed.has(id)) return this.dimmedFor(id);
     if (!this.motionOn) return this.materials;
     let mats = this.dieMaterials.get(id);
     if (!mats) {
@@ -511,6 +522,39 @@ export class DiceTable {
       this.dieMaterials.set(id, mats);
     }
     return mats;
+  }
+  private dimmedFor(id: number) {
+    let mats = this.dimMaterials.get(id);
+    if (!mats) {
+      mats = this.materials.map((m) => {
+        const c = m.clone();
+        c.color.setScalar(0.4);
+        c.emissiveIntensity = 0;
+        return c;
+      });
+      this.dimMaterials.set(id, mats);
+    }
+    return mats;
+  }
+  /**
+   * GACHA-FUN-3: show these dice dimmed (the ones that did not make the hand) so the dice that did stand out.
+   * Pure look: no pose, physics or face changes. `null` / empty restores every die.
+   */
+  setDimmed(ids: Iterable<number> | null) {
+    this.dimmed = new Set(ids ?? []);
+    for (const [id, mesh] of this.meshes) mesh.material = this.materialsFor(id);
+    this.requestRender();
+  }
+  /** GACHA-FUN-3: tint the table's lights for the stage (a result's tier colour); `null` is the neutral table. */
+  setTone(tone: StageTone | null) {
+    const color = tone ? tone.color : 0xffffff;
+    const k = tone ? tone.power : 0;
+    this.light.color.setHex(0xffffff).lerp(new THREE.Color(color), 0.55 * k);
+    this.light.intensity = 0.95 + 0.3 * k;
+    this.rim.color.setHex(0xdfe8ff).lerp(new THREE.Color(color), 0.8 * k);
+    this.rim.intensity = 0.32 + 0.55 * k;
+    this.fill.color.setHex(0xffffff).lerp(new THREE.Color(color), 0.18 * k);
+    this.requestRender();
   }
   /** Material class of the current look (diagnostics / tests). */
   get materialClass() {

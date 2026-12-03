@@ -212,7 +212,7 @@ describe("상품·가격·장착 검증", () => {
     expect(upgradeCost(itemById("nameFx.rainbow")!, 1)).toBe(4400); // mythic 5,500 × name effect 80%
     expect(upgradeCost(itemById("nameFx.rainbow")!, 2)).toBe(8800);
     expect(upgradeCost(itemById("nameFx.rainbow")!, 3)).toBeNull();
-    expect(upgradeCost(itemById("emote.fire")!, 1)).toBe(55); // common 75 × emote 75%
+    expect(upgradeCost(itemById("emote.yay")!, 1)).toBe(55); // common 75 × emote 75%
     expect(upgradeCost(itemById("chat.nice")!, 1)).toBeNull();
     expect([4, 5, 6, 7, 8].map((n) => slotPrice("emote", n, "coins"))).toEqual([500, 1000, 1500, 2500, null]);
     expect(slotPrice("chat", 6, "gems")).toBe(25);
@@ -231,14 +231,14 @@ describe("상품·가격·장착 검증", () => {
   });
 
   it("보유하지 않은 아이템·잠긴 단계·슬롯 초과 장착을 거부하고, 위조된 외형은 기본값으로 정리한다", () => {
-    const owned = new Map([["emote.fire", 1], ["nameFx.glow", 2]]);
-    expect(validateLoadout({ ...DEFAULT_LOADOUT, emotes: [...DEFAULT_LOADOUT.emotes, "emote.fire"] }, owned, DEFAULT_SLOTS).ok).toBe(false); // 5 > 4 slots
-    expect(validateLoadout({ ...DEFAULT_LOADOUT, emotes: ["emote.fire", "emote.smile"] }, owned, DEFAULT_SLOTS).ok).toBe(true);
+    const owned = new Map([["emote.yay", 1], ["nameFx.glow", 2]]);
+    expect(validateLoadout({ ...DEFAULT_LOADOUT, emotes: [...DEFAULT_LOADOUT.emotes, "emote.yay"] }, owned, DEFAULT_SLOTS).ok).toBe(false); // 5 > 4 slots
+    expect(validateLoadout({ ...DEFAULT_LOADOUT, emotes: ["emote.yay", "emote.smile"] }, owned, DEFAULT_SLOTS).ok).toBe(true);
     expect(validateLoadout({ ...DEFAULT_LOADOUT, emotes: ["emote.crown"] }, owned, DEFAULT_SLOTS).ok).toBe(false);
     expect(validateLoadout({ ...DEFAULT_LOADOUT, dice: "dice.royal" }, owned, DEFAULT_SLOTS).ok).toBe(false);
     expect(validateLoadout({ ...DEFAULT_LOADOUT, nameFx: "nameFx.glow", levels: { "nameFx.glow": 3 } }, owned, DEFAULT_SLOTS).ok).toBe(false);
     expect(validateLoadout({ ...DEFAULT_LOADOUT, nameFx: "nameFx.glow", levels: { "nameFx.glow": 2 } }, owned, DEFAULT_SLOTS).ok).toBe(true);
-    expect(validateLoadout({ ...DEFAULT_LOADOUT, dice: "emote.fire" }, owned, DEFAULT_SLOTS).ok).toBe(false);
+    expect(validateLoadout({ ...DEFAULT_LOADOUT, dice: "emote.yay" }, owned, DEFAULT_SLOTS).ok).toBe(false);
     expect(sanitizeLook({ dice: "dice.unknown", emotes: [{ id: "<script>", lv: 9 }] }).dice).toBe("dice.classic");
   });
 });
@@ -336,13 +336,13 @@ describe("재화 원장 (계정 저장소, node:sqlite)", () => {
     db.exec("UPDATE econ SET gems = 1000, coins = 1000 WHERE id = 1");
     db.exec("INSERT INTO ledger (event_id, at, kind, coins, gems, coins_after, gems_after, funding, label, config) VALUES ('test-grant', 0, 'test', 1000, 1000, 1500, 1020, 'play', 'test', 'x')"); // keep the ledger consistent with the direct grant above
     db.exec("UPDATE econ SET gems = 1020, coins = 1500 WHERE id = 1");
-    expect(store.buy(U, "emote.fire", "gems", "g1-xxxxxx", now).ok).toBe(true);
-    expect(store.upgrade(U, "emote.fire", "u1-xxxxxx", now).ok).toBe(true);
-    expect(store.upgrade(U, "emote.fire", "u2-xxxxxx", now).ok).toBe(true);
-    const r = store.upgrade(U, "emote.fire", "u3-xxxxxx", now);
+    expect(store.buy(U, "emote.yay", "gems", "g1-xxxxxx", now).ok).toBe(true);
+    expect(store.upgrade(U, "emote.yay", "u1-xxxxxx", now).ok).toBe(true);
+    expect(store.upgrade(U, "emote.yay", "u2-xxxxxx", now).ok).toBe(true);
+    const r = store.upgrade(U, "emote.yay", "u3-xxxxxx", now);
     expect(r.ok ? "ok" : r.code).toBe("MAX_LEVEL");
     const snap = store.snapshot(U, now);
-    expect(snap.inventory.find((i) => i.id === "emote.fire")?.level).toBe(3);
+    expect(snap.inventory.find((i) => i.id === "emote.yay")?.level).toBe(3);
     expect(snap.wallet).toEqual({ coins: 1500 - 55 - 110 + achCoins(snap), gems: 1020 - 11 + achGems(snap) });
     expect(store.verify().ok).toBe(true);
   });
@@ -397,7 +397,7 @@ describe("아이템 콘텐츠 (H, 2026-11-25)", () => {
     expect(ITEMS.filter((i) => i.rev === 2).length).toBe(11);
     expect(new Set(ITEMS.map((i) => i.id)).size).toBe(ITEMS.length);
     // 기존 상품 ID와 분류는 그대로 사용하며 변경 대상의 새 등급을 확인한다
-    for (const [id, cat, tier] of [["dice.mint", "dice", "common"], ["dice.royal", "dice", "legendary"], ["dice.lava", "dice", "mythic"], ["board.felt", "board", "rare"], ["bubble.gold", "bubble", "epic"], ["profile.whale", "profile", "rare"], ["nameFx.rainbow", "nameFx", "mythic"], ["fx.confetti", "fx", "legendary"], ["title.dicer", "title", "rare"], ["emote.fire", "emote", "common"], ["chat.lucky", "chat", "rare"], ["title.300", "title", "special"]] as const)
+    for (const [id, cat, tier] of [["dice.mint", "dice", "common"], ["dice.royal", "dice", "legendary"], ["dice.lava", "dice", "mythic"], ["board.felt", "board", "rare"], ["bubble.gold", "bubble", "epic"], ["profile.whale", "profile", "rare"], ["nameFx.rainbow", "nameFx", "mythic"], ["fx.confetti", "fx", "legendary"], ["title.dicer", "title", "rare"], ["emote.yay", "emote", "common"], ["chat.lucky", "chat", "rare"], ["title.300", "title", "special"]] as const)
       expect(itemById(id), id).toMatchObject({ category: cat, tier });
   });
   it("같은 등급 안에 여러 디자인, 가격은 상품군에 따라 차등 적용, 특수 등급 신규 판매 없음", () => {
@@ -417,7 +417,7 @@ describe("아이템 콘텐츠 (H, 2026-11-25)", () => {
     }
     expect(priceOf(itemById("chat.nice")!, "coins")).toBe(135);
     expect(priceOf(itemById("chat.best_try")!, "coins")).toBe(1800);
-    expect(priceOf(itemById("emote.fire")!, "coins")).toBe(185);
+    expect(priceOf(itemById("emote.yay")!, "coins")).toBe(185);
     expect(ITEMS.filter((i) => i.tier === "special" && !i.id.includes(".ach.")).map((i) => i.id).sort()).toEqual(["title.300", "title.310", "title.lucky_star", "title.perfect", "title.streak100", "title.streak30", "title.streak365"]);
     // ACHIEVE-2: 18 achievement-only rewards, never priced and never drawn
     const a2 = ITEMS.filter((i) => i.id.includes(".ach."));

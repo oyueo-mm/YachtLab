@@ -12,6 +12,7 @@ import { emitFx } from "./fx-bus";
 import { getScoreFx, useScoreFx } from "./score-fx";
 import type { DiceTableModule } from "./dice3d-loader";
 import type { Launch, PreparedThrow } from "./dice3d/physics";
+import type { StageTone } from "./dice3d/table";
 import { HAND_RELEASE_WAIT_MS, handClusterTargets, handReleaseLaunch, type HandSample } from "./dice3d/hand-throw";
 import type { DebugRoll } from "./Dice";
 
@@ -67,7 +68,16 @@ export function PhysicalDice({
   soundEnabled = true,
   rateAt,
   hand = null,
+  stage = null,
+  noShelf = false,
 }: {
+  /**
+   * GACHA-FUN-3 (draw stage): the light of the stage and the dice that made the hand. `lit` dice get a ring and the
+   * others are dimmed; `tone` tints the table lights. Look only (no pose / face / physics change).
+   */
+  stage?: { tone?: StageTone | null; lit?: readonly number[] | null } | null;
+  /** The draw's table has no hold shelf: the tray takes the whole height. */
+  noShelf?: boolean;
   /**
    * GACHA-FUN-2: the player throws these dice by hand (grab, move, release). While set, the dice wait in a pile and
    * follow the pointer; the release becomes the physics' launch. `onThrow` fires once the throw is prepared; the
@@ -97,6 +107,7 @@ export function PhysicalDice({
   onFailure: () => void;
   onReady?: () => void;
 }) {
+  const HOLD = noShelf ? 0 : HOLD_UNITS;
   const sound = soundEnabled ? playSfx : () => {};
   const root = useRef<HTMLDivElement>(null);
   const table = useRef<Table | null>(null);
@@ -148,17 +159,38 @@ export function PhysicalDice({
       // Dice keep a 34 px touch target whenever a tray of about 3 die edges fits; only a table shorter than
       // that (~150 px) shrinks them, down to 22 px.
       if (w < 120 || h < 72) return;
-      const minSize = Math.min(34, Math.max(22, Math.floor(h / (3 + HOLD_UNITS))));
+      const minSize = Math.min(34, Math.max(22, Math.floor(h / (3 + HOLD))));
       // Phones: the table is height-bound (~280 px under the score sheet), so a tray 3.9 die edges deep (instead of 4.3)
       // gives bigger dice; five dice still fit two rows deep.
       const minTray = w <= 520 ? 3.9 : MIN_TRAY;
-      const size = Math.floor(Math.max(minSize, Math.min(112, w / 6.2, h / (minTray + HOLD_UNITS))));
-      setDims({ w, h, size, W: w / size, trayH: h / size - HOLD_UNITS });
+      const size = Math.floor(Math.max(minSize, Math.min(112, w / 6.2, h / (minTray + HOLD))));
+      setDims({ w, h, size, W: w / size, trayH: h / size - HOLD });
     };
     measure();
-    const ro = new ResizeObserver(measure);
+    // BOARD-SPACE-3: while the score sheet / board splitter is being dragged the table is measured at most every 70 ms (the canvas
+    // is CSS-stretched in between, the table is laid out again at the end), so a drag does not re-lay-out the 3D table on every pointer event.
+    let trailing = 0;
+    let lastRun = 0;
+    const throttled = () => {
+      if (!document.documentElement.hasAttribute("data-bs-drag")) {
+        window.clearTimeout(trailing);
+        trailing = 0;
+        lastRun = performance.now();
+        return measure();
+      }
+      if (trailing) return;
+      trailing = window.setTimeout(() => {
+        trailing = 0;
+        lastRun = performance.now();
+        measure();
+      }, Math.max(0, 70 - (performance.now() - lastRun)));
+    };
+    const ro = new ResizeObserver(throttled);
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      window.clearTimeout(trailing);
+      ro.disconnect();
+    };
   }, []);
 
   const { reducedEffects } = useSettings();
@@ -178,7 +210,7 @@ export function PhysicalDice({
   const slotAt = (i: number) => {
     if (!dims) return { x: 0, z: 0 };
     const gap = Math.min(1.3, (dims.W - 0.4) / 5);
-    return { x: dims.W / 2 + (i - 2) * gap, z: dims.trayH + HOLD_UNITS / 2 };
+    return { x: dims.W / 2 + (i - 2) * gap, z: dims.trayH + HOLD / 2 };
   };
   /** A held die sits in the slot of its selection order. */
   const holdSlot = (id: number) => slotAt(Math.max(0, holdRef.current.indexOf(id)));
@@ -585,6 +617,8 @@ export function PhysicalDice({
     });
     handState.current = st;
     handLive.current = true;
+    // The pile is drawn at once (it used to appear only after the first move: a fresh table showed no dice to grab).
+    t.setPoses(new Map(ids.map((id) => [id, { ...st.pos.get(id)!, quat: st.quat.get(id)! } as Pose])));
     const base = new Map(st.quat);
     let last = performance.now(),
       raf = 0,
@@ -652,6 +686,37 @@ export function PhysicalDice({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handOn, dims?.W, dims?.trayH, dims?.size]);
+  // GACHA-FUN-3: stage light and the dice that made the hand.
+  const stageTone = stage?.tone ?? null;
+  const litKey = stage?.lit ? stage.lit.join(",") : "";
+  const hasLit = !!stage?.lit && stage.lit.length > 0;
+  useEffect(() => {
+    table.current?.setTone(stageTone);
+    return () => table.current?.setTone(null);
+  }, [stageTone?.color, stageTone?.power, !!dims]);
+  const [rings, setRings] = useState<{ id: number; x: number; y: number }[]>([]);
+  useEffect(() => {
+    const t = table.current,
+      d = dims;
+    if (!t || !d || !hasLit) {
+      t?.setDimmed(null);
+      setRings([]);
+      return;
+    }
+    const lit = new Set(stage!.lit);
+    const ids = stateRef.current.dice.map((x) => x.id);
+    t.setDimmed(ids.filter((id) => !lit.has(id)));
+    // where the dice rest now (the tray may still be sliding the last pixels: read the poses a frame later)
+    const raf = requestAnimationFrame(() => {
+      setRings(ids.filter((id) => lit.has(id)).flatMap((id) => { const p = t.pose(id); return p ? [{ id, x: p.x * d.size, y: p.z * d.size }] : []; }));
+    });
+    return () => {
+      cancelAnimationFrame(raf);
+      t.setDimmed(null);
+      setRings([]);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [litKey, hasLit, dims?.size, dims?.W]);
   const toTray = (e: { clientX: number; clientY: number }) => {
     const box = root.current?.getBoundingClientRect(),
       d = dimsRef.current;
@@ -842,7 +907,7 @@ export function PhysicalDice({
   return (
     <div ref={root} className="physical-dice" data-ready={!!dims} data-hold-order={holdOrder.join(",")} onClick={pickGap}>
       <div className="dice-tray-area" style={dims ? { height: dims.trayH * dims.size } : undefined} />
-      <div className="dice-hold-area" style={dims ? { height: HOLD_UNITS * dims.size } : undefined} aria-hidden="true">
+      <div className="dice-hold-area" style={dims ? { height: HOLD * dims.size } : undefined} aria-hidden="true">
         {dims &&
           [0, 1, 2, 3, 4].map((i) => {
             const s = slotAt(i);
@@ -850,6 +915,7 @@ export function PhysicalDice({
           })}
       </div>
       <div className="dice-table-stage" />
+      {dims && rings.length > 0 && <div className="dice-rings" aria-hidden="true">{rings.map((r) => <span key={r.id} className="dice-ring" style={{ left: r.x, top: r.y, width: dims.size * 1.22, height: dims.size * 1.22 }} />)}</div>}
       {hand && dims && (
         <div className="dice-hand-layer" role="application" aria-label={hand.label} data-grab={handPointer.current ? "1" : undefined} style={{ height: dims.trayH * dims.size }}
           onPointerDown={grabDown} onPointerMove={grabMove} onPointerUp={grabUp} onPointerCancel={grabCancel} onLostPointerCapture={grabCancel} onClick={(e) => e.stopPropagation()} />
@@ -860,7 +926,7 @@ export function PhysicalDice({
           const t = targets.find((x) => x.id === id);
           const moving = flying.has(id);
           return (
-            <Tooltip key={id} text="클릭: 고정/해제 (고정한 순서대로 아래 칸에 놓여요)">
+            <Tooltip key={id} text={stage ? null : "클릭: 고정/해제 (고정한 순서대로 아래 칸에 놓여요)"}>
             <button
               ref={(el) => {
                 if (el) hitEls.current.set(id, el);

@@ -98,13 +98,9 @@ async function turnPage(pages: Page[]): Promise<number> {
 }
 async function recordBest(p: Page) {
   await expect(async () => {
-    const pick = p.getByRole("group", { name: "추천 점수 바로 기록" }).getByRole("button").first();
-    if (await pick.isVisible()) await pick.click();
-    else {
-      await p.locator(".score-category-select, .score-option").first().click();
-      const ok = p.getByRole("button", { name: "점수 기록 확정" });
-      if (await ok.isVisible().catch(() => false)) await ok.click();
-    }
+    await p.locator(".score-category-select, .score-option").first().click();
+    const ok = p.getByRole("button", { name: "점수 기록 확정" });
+    if (await ok.isVisible().catch(() => false)) await ok.click();
     await expect(p.locator(".roll-button")).toContainText("님의 차례", { timeout: 2000 }); // recorded → the turn passed
   }).toPass({ timeout: 15_000 });
 }

@@ -80,10 +80,8 @@ test("상점·슬롯·뽑기는 서버 snapshot 가격표를 표시하고 그 �
   await expect.poll(() => requests.find((r) => r.path === "/api/me/shop/slot")).toMatchObject({ kind: "emote", currency: "coins", expectedPrice: SLOT });
 
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
-  await expect(page.getByRole("button", { name: `${DRAW}코인으로 1회 뽑기` })).toBeEnabled();
-  await page.getByRole("button", { name: `${DRAW}코인으로 1회 뽑기` }).click();
-  await expect(page.getByRole("dialog", { name: "주사위를 굴릴까요?" })).toContainText(`${DRAW}코인`);
-  await page.getByRole("button", { name: "뽑기", exact: true }).click();
+  await expect(page.getByRole("button", { name: `${DRAW}코인으로 뽑기` })).toBeEnabled();
+  await page.getByRole("button", { name: `${DRAW}코인으로 뽑기` }).click();
   await expect.poll(() => requests.find((r) => r.path === "/api/me/shop/draw")).toMatchObject({ pool: "standard", expectedPrice: DRAW });
 });
 
@@ -97,7 +95,7 @@ test("가격표가 없는 이전 Worker에는 번들 가격을 표시·견적한
   await page.getByRole("button", { name: "구매", exact: true }).click();
   await expect.poll(() => requests.find((r) => r.path === "/api/me/shop/buy")).toMatchObject({ itemId: "dice.mint", expectedPrice: price });
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
-  await expect(page.getByRole("button", { name: `${DRAW_COST}코인으로 1회 뽑기` })).toBeVisible();
+  await expect(page.getByRole("button", { name: `${DRAW_COST}코인으로 뽑기` })).toBeVisible();
 });
 
 test("확인 창이 열린 사이 새 가격표가 들어와도 확인 창에 보인 가격으로만 견적한다(인벤토리 강화)", async ({ page }) => {

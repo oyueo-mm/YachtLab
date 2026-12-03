@@ -1,0 +1,24 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DEV-DASHBOARD-1",
+  "goal": "관리자 콘솔 개발 현황 통합 대시보드: 작업·OWNER 할 일·로드맵·배포·품질 5화면, 기존 작업 기록·로드맵 재사용, GitHub 읽기 전용 서버 조회",
+  "cycle": "DEV-DASHBOARD",
+  "track": "ADMIN",
+  "status": "review",
+  "thread": "Build admin development dashboard",
+  "branch": "claude/project-thread-y1tv7q",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현·단위 시험·Playwright(5화면×4크기) 통과",
+  "tests": [
+    { "name": "vitest tests/dev-dashboard 12", "result": "pass" },
+    { "name": "Playwright tests/ui/dev-dashboard + admin5-dashboard", "result": "pass" }
+  ],
+  "depends_on": [],
+  "remaining": ["PR 독립 검증(서버 보안)", "수동 Worker 승인 묶음 병합", "선택: DEV_GITHUB_TOKEN 설정", "QUALITY-LAB·TEST-LAB 화면 생기면 연결"],
+  "decisions": [{ "what": "D-930~D-933", "why": "기존 자료 재사용, 읽기 전용, 토큰 선택", "ref": "docs/admin/DEV-DASHBOARD-1.md" }],
+  "approvals": [{ "item": "관리자 코드 수동 Worker 배포", "state": "pending" }],
+  "next_steps": ["PR 후 YACHTLAB-VERIFY"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-12-02T05:55:00Z"
+}
