@@ -1,11 +1,11 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 142,
-  "active": 63,
+  "tasks": 143,
+  "active": 64,
   "byStage": {
    "done": 74,
-   "dev": 19,
+   "dev": 20,
    "verify": 33,
    "merge": 5,
    "research": 5,
@@ -3196,6 +3196,71 @@
     "메인 버튼 1개·횟수·방식 스위치·마지막 방식 기억",
     "던지기→멈춤→족보 강조→등급→상품 형태 공개, 통합 프로토타입 채택",
     "10회는 한 번 던지기+전체 결과 요약"
+   ]
+  },
+  {
+   "id": "GROWTH-ANALYTICS-1",
+   "goal": "성장 지표 확보 가능 여부 점검, 초대·공유 유입 어휘·초대 링크 UTM(플래그 OFF), 관리자 성장 탭 준비안",
+   "cycle": "GROWTH-ANALYTICS-1",
+   "track": "GROWTH-ANALYTICS-1",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": null,
+   "risk": null,
+   "thread": "Measure growth and retention metrics",
+   "branch": "claude/project-thread-tks01j",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-03T09:28:58Z",
+   "lastStep": "점검 문서·어휘 추가·시험 통과(로컬)",
+   "nextStep": "PR 후 CI·독립 검증",
+   "remaining": 4,
+   "remainingFirst": [
+    "관리자 성장 탭(Worker)",
+    "가입일 코호트 카운터",
+    "첫 경기 키"
+   ],
+   "dependsOn": [
+    "ANALYTICS-1",
+    "ANALYTICS-2",
+    "ANALYTICS-3"
+   ],
+   "wait": {
+    "kind": "dependency",
+    "detail": "활성화만 LEGAL-1·OWNER 승인 대기",
+    "action": null,
+    "since": "2026-12-02T05:35:04Z"
+   },
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [
+    {
+     "item": "집계형 어휘 추가(플래그 OFF)",
+     "state": "approved"
+    },
+    {
+     "item": "PLAY_STATS 활성화",
+     "state": "pending"
+    }
+   ],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "초대 링크에 UTM 부착, 공유 어휘 추가"
    ]
   },
   {
@@ -8513,6 +8578,19 @@
    },
    {
     "state": "prep",
+    "category": "decision",
+    "action": "PLAY_STATS 활성화",
+    "detail": "처리방침 공개·PIPC 회신 후",
+    "tasks": [
+     "GROWTH-ANALYTICS-1"
+    ],
+    "sources": [
+     "tasks/GROWTH-ANALYTICS-1.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "prep",
     "category": "legal",
     "action": "처리방침 최종 공개",
     "detail": "법률 문서 공개는 OWNER 승인 대상. 정책 화면 이식 PR이 준비되면 한 번에 요청",
@@ -8680,6 +8758,12 @@
   ],
   "doneRecent": [
    {
+    "task": "GROWTH-ANALYTICS-1",
+    "item": "집계형 어휘 추가(플래그 OFF)",
+    "ref": "OWNER 12-03 GROWTH-1 지시, 12-02 PLAY_STATS 결정",
+    "at": "2026-12-03T09:28:58Z"
+   },
+   {
     "task": "GACHA-POOL-2",
     "item": "일반·크리스마스 단일 풀·단일 화면 통합",
     "ref": "OWNER 12-03 01:53Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe5E4QTfvX2fbesnrHEuQvsL §1 (기간 제한·상품 정책 변경 없음 — 승인 묶음에 명시) · 12-03 02:53Z cmsg_012b5mPN1bhJJ1JNbsYDmRxeA4AjCD2CuiSfkwepKhp88a: 시즌 판매 기간 유지, 확률 보정·시즌 확정 보상 없음",
@@ -8743,12 +8827,6 @@
     "task": "ADMIN-2",
     "item": "ADMIN_PASSKEY_ENROLL 시크릿·실제 패스키 시험",
     "ref": "OWNER 실기 완료 cmsg_012b5mPN1bhJJ1JNbsYDmRxe41BMurEMEG2WhkPThoSr5v",
-    "at": "2026-11-30T23:08:07Z"
-   },
-   {
-    "task": "ADMIN-2",
-    "item": "ADMIN_ACCOUNTS 시크릿·실제 Google 재인증",
-    "ref": "OWNER 조작(총괄이 DEVOPS-2 설정과 묶어 요청) — 2026-11-30 정리: 수동 Worker 배포 성공(최근 run 46415901715)과 운영 /api/features·wrangler [vars]로 반영 상태 확인",
     "at": "2026-11-30T23:08:07Z"
    }
   ]
