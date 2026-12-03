@@ -250,6 +250,34 @@ export const BOARD_FX: Record<string, BoardFxProfile> = {
       win: { burst: [e("flame", ["#ff6a1a", "#ffb067", "#ffe0a8"], 24, { speed: [100, 240], gravity: 240, glow: true, life: [0.7, 1.2] }), e("smoke", ["#4a2a20"], 8, { speed: [20, 50], grow: 2.5, alpha: 0.3, size: [8, 12], life: [1, 1.5] })], sound: "fire" },
     },
   },
+  /* ---------------- COSMETIC-COLLECTION-2 (catalog rev 7) ---------------- */
+  "board.arcade_screen": {
+    lv2: TEXT["board.arcade_screen"][0], lv3: TEXT["board.arcade_screen"][1],
+    react: {
+      land: { sound: "spark" },
+      hold: { burst: [e("spark", ["#35f0ff"], 2, { speed: [15, 30], glow: true, size: [2, 3] })] },
+      grand: { burst: [e("spark", ["#35f0ff", "#ff2e93", "#ffe36e"], 14, { speed: [80, 200], gravity: 120, glow: true, life: [0.4, 0.7], size: [2, 4] })], ring: [ring("#35f0ff", 110, { square: true, width: 2.5, glow: true, life: 1 })], sound: "spark" },
+      win: { burst: [e("spark", ["#35f0ff", "#ff2e93", "#ffe36e", "#7dff8a"], 26, { speed: [90, 240], gravity: 140, glow: true, life: [0.5, 0.9], size: [2, 4] })], ring: [ring("#ff2e93", 150, { square: true, width: 2.5, glow: true, life: 1.3 })], sound: "coin" },
+    },
+  },
+  "board.ink_landscape": {
+    lv2: TEXT["board.ink_landscape"][0], lv3: TEXT["board.ink_landscape"][1],
+    react: {
+      land: { sound: "whoosh" },
+      hold: { burst: [e("smoke", ["#55534f"], 2, { speed: [4, 10], grow: 1.8, alpha: 0.3, size: [4, 6] })] },
+      grand: { burst: [e("smoke", ["#15120f", "#55534f"], 8, { speed: [20, 60], grow: 2.4, alpha: 0.35, size: [8, 14], life: [0.8, 1.3] })], ring: [ring("#15120f", 110, { width: 2.5, life: 1.2 })], sound: "whoosh" },
+      win: { burst: [e("drop", ["#15120f", "#1d1c1a"], 18, { speed: [60, 160], gravity: 160, size: [2, 4.5], life: [0.6, 1] })], ring: [ring("#c4372a", 150, { width: 2.5, life: 1.4 })], sound: "bell" },
+    },
+  },
+  "board.sea_chart": {
+    lv2: TEXT["board.sea_chart"][0], lv3: TEXT["board.sea_chart"][1],
+    react: {
+      land: { sound: "whoosh" },
+      hold: { ring: [ring("#2a7080", 10, { glow: false, life: 0.4 })] },
+      grand: { burst: [e("bubble", ["#ffffff", "#bfe0e6"], 8, { speed: [30, 90], gravity: -30, life: [0.6, 1] })], ring: [ring("#2a7080", 110, { width: 2, life: 1.2 })], sound: "whoosh" },
+      win: { burst: [e("star", ["#f2d27a", "#ffffff", "#a33a2a"], 22, { speed: [60, 170], glow: true, life: [1, 1.5] })], ring: [ring("#c9a14a", 150, { width: 2.5, glow: true, life: 1.4 })], sound: "bell" },
+    },
+  },
 };
 
 export const boardFx = (id: string | undefined | null): BoardFxProfile | null => (id ? BOARD_FX[id] ?? null : null);

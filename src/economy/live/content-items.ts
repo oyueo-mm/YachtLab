@@ -10,6 +10,7 @@
  */
 import type { TierId } from "./config";
 import { COLLECTION2_KO as C2 } from "../../i18n/collection2-ko";
+import { COLLECTION3_KO as C3 } from "../../i18n/collection3-ko";
 import type { DiceLook } from "../../dice3d/dice-look";
 
 export type FxShape = "confetti" | "star" | "heart" | "bubble" | "petal" | "snow" | "leaf" | "note" | "spark" | "coin" | "bolt" | "ribbon" | "galaxy" | "rainbow";
@@ -234,11 +235,11 @@ export const COLLECTION_BOARDS: ContentItem[] = [
 
 /**
  * COSMETIC-COLLECTION-2 (2026-12-03, catalog revision 7): the first two themes of the owner-adopted collection line,
- * 고요한 정원 (돌 주사위 + 가산수 보드) and 디저트 카페 (쿠키 주사위 + 카페 식탁보 보드). Shop only, like the other new
- * collections; all four are upgradable like the rest of the catalog.
+ * 고요한 정원 (돌 주사위 + 가산수 보드) and 디저트 카페 (쿠키 주사위 + 카페 식탁보 보드). Shop first; they joined the draw pool
+ * with GACHA-POOL-3@2 (DRAW_POOL_WAVES in draw.ts); all four are upgradable like the rest of the catalog.
  * Prices and upgrade costs come from the tier tables (no economy change). Every die and board has Lv.2 / Lv.3 effects (dice-fx.ts, board-fx.ts, board-scene.ts).
  */
-const NEW7 = { rev: 7, drawExcluded: true as const };
+const NEW7 = { rev: 7 };
 export const COLLECTION2_DICE: ContentItem[] = [
   D("cookie", "common", C2.name.cookie, C2.family.dessert, { face: "#ffe7d2", pip: "#4a2616", edge: "#e8b898", pattern: "cookie", accent: "#c98a5a", finish: "matte" }, { ...effectsOnly, ...NEW7 }),
   D("pebble", "rare", C2.name.pebble, C2.family.garden, { face: "#66645b", pip: "#f6f3ea", edge: "#8d8b80", pattern: "pebble", accent: "#6f8f4d", finish: "matte" }, { ...effectsOnly, ...NEW7 }),
@@ -248,4 +249,30 @@ export const COLLECTION2_BOARDS: ContentItem[] = [
   B("zen_garden", "epic", C2.name.zen, C2.family.garden, "#8a7d57", "bd-zen", { ...boardUp("bd-zen bd-lv2", "bd-zen bd-lv3"), ...NEW7 }),
 ];
 
-export const CONTENT_ITEMS: ContentItem[] = [...CONTENT_DICE, ...COLLECTION_DICE, ...COLLECTION2_DICE, ...CONTENT_BOARDS, ...COLLECTION_BOARDS, ...COLLECTION2_BOARDS, ...CONTENT_BUBBLES, ...CONTENT_PROFILES, ...CONTENT_NAMEFX, ...CONTENT_FX, ...CONTENT_TITLES];
+/**
+ * COSMETIC-COLLECTION-2 (catalog revision 8): 레트로 아케이드 and 항해 지도. A rare die (no upgrades, like every rare)
+ * and an epic board (Lv.1~3) per theme; prices come from the tier list. Shop first; they joined the draw pool with GACHA-POOL-3@2 (DRAW_POOL_WAVES in draw.ts).
+ */
+const NEW8 = { rev: 8 };
+export const COLLECTION2_ARCADE_NAUT_DICE: ContentItem[] = [
+  D("pixel_cube", "rare", "픽셀 큐브", "아케이드", { face: "#0a0e1f", pip: "#35f0ff", edge: "#4b6bff", pattern: "arcade", accent: "#ff2e93", finish: "matte" }, NEW8),
+  D("brass_parchment", "rare", "황동 리벳 양피지", "항해", { face: "#e6d3a3", pip: "#5a3a12", edge: "#8a6a35", pattern: "parchment", accent: "#7a5420", finish: "satin" }, NEW8),
+];
+export const COLLECTION2_ARCADE_NAUT_BOARDS: ContentItem[] = [
+  B("arcade_screen", "epic", "아케이드 화면", "아케이드", "#07061a", "bd-arcade", { ...boardUp("bd-arcade bd-lv2", "bd-arcade bd-lv3"), ...NEW8 }),
+  B("sea_chart", "epic", "고지도 해도", "항해", "#e6d3a3", "bd-seachart", { ...boardUp("bd-seachart bd-lv2", "bd-seachart bd-lv3"), ...NEW8 }),
+];
+
+/**
+ * COSMETIC-COLLECTION-2 (catalog revision 9): 수묵화. An epic die and an epic board, both Lv.1~3; prices and upgrade costs
+ * come from the tier tables. Shop only until the owner decides about the draw pools.
+ */
+const NEW9 = { rev: 9, drawExcluded: true as const };
+export const COLLECTION2_INK_DICE: ContentItem[] = [
+  D("ink_hanji", "epic", C3.name.hanji, C3.family.ink, { face: "#f6f2e7", pip: "#15120f", edge: "#b9b3a2", pattern: "ink", accent: "#8e8c86", finish: "matte" }, { ...effectsOnly, ...NEW9 }),
+];
+export const COLLECTION2_INK_BOARDS: ContentItem[] = [
+  B("ink_landscape", "epic", C3.name.landscape, C3.family.ink, "#efe8d6", "bd-ink", { ...boardUp("bd-ink bd-lv2", "bd-ink bd-lv3"), ...NEW9 }),
+];
+
+export const CONTENT_ITEMS: ContentItem[] = [...CONTENT_DICE, ...COLLECTION_DICE, ...COLLECTION2_DICE, ...CONTENT_BOARDS, ...COLLECTION_BOARDS, ...COLLECTION2_BOARDS, ...COLLECTION2_ARCADE_NAUT_DICE, ...COLLECTION2_ARCADE_NAUT_BOARDS, ...COLLECTION2_INK_DICE, ...COLLECTION2_INK_BOARDS, ...CONTENT_BUBBLES, ...CONTENT_PROFILES, ...CONTENT_NAMEFX, ...CONTENT_FX, ...CONTENT_TITLES];

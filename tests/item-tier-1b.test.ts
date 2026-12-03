@@ -120,7 +120,9 @@ describe("ITEM-1B 등급 재조정", () => {
     const legendary = drawItems("standard", "legendary").map((i) => i.id);
     expect(mythic).toEqual(expect.arrayContaining(["dice.lava", "dice.galaxy", "board.space"]));
     expect(mythic).not.toEqual(expect.arrayContaining(["dice.gold"]));
-    expect(legendary).toEqual(expect.arrayContaining(["dice.gold", "dice.royal", "dice.hologram", "board.gold_table", "emote.sleepy"]));
+    expect(legendary).toEqual(expect.arrayContaining(["dice.gold", "dice.royal", "dice.hologram", "board.gold_table"]));
+    // GACHA-POOL-3: only dice and boards are drawn; the legendary emote stays in the shop at its (tier) price
+    expect(legendary).not.toContain("emote.sleepy");
     for (const id of ["dice.thunder", "dice.sakura", "board.storm", "board.sakura", "board.volcano"]) {
       expect(itemById(id)!.drawExcluded, id).toBe(true);
       expect([...mythic, ...legendary], id).not.toContain(id);

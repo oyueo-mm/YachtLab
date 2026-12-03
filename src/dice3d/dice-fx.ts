@@ -11,6 +11,7 @@
  * the die body colour, the pips, physics or results. Particle counts are scaled by the effect budget
  * (settings → 효과 품질, low-end devices, reduced motion = none).
  */
+import { COLLECTION3_KO as C3 } from "../i18n/collection3-ko";
 import { COLLECTION2_KO as C2 } from "../i18n/collection2-ko";
 export type FxShape =
   | "dot" | "glow" | "spark" | "ember" | "flame" | "smoke" | "crystal" | "snow" | "star" | "petal" | "leaf"
@@ -326,6 +327,13 @@ export const DICE_FX: Record<string, DiceFxProfile> = {
     impact: { burst: [e("chip", ["#c9c6bb", "#8d8b80"], 4, { speed: [40, 80], spin: 6, gravity: 200, size: [1.8, 3] })] },
     land: { burst: [e("chip", ["#c9c6bb", "#a3a196", "#6f8f4d"], 9, { speed: [40, 100], spin: 7, gravity: 240, life: [0.45, 0.7], size: [1.8, 3.4] })], ring: [ring("#eef4f4", 20, { width: 1.5, life: 0.8 }), ring("#cfe0e0", 34, { delay: 0.14, width: 1.2, life: 0.9 })] },
     sound: "thud",
+  },
+  "dice.ink_hanji": {
+    lv2: C3.fx["dice.ink_hanji"][0], lv3: C3.fx["dice.ink_hanji"][1],
+    trail: [e("smoke", ["#15120f", "#55534f"], 0.7, { speed: [2, 7], life: [0.5, 0.8], size: [3, 6], grow: 1.8, alpha: 0.3 })],
+    impact: { burst: [e("drop", ["#15120f", "#55534f"], 3, { speed: [30, 60], gravity: 160, size: [2, 3.5] })] },
+    land: { burst: [e("drop", ["#15120f", "#1d1c1a", "#55534f"], 8, { speed: [30, 80], gravity: 180, life: [0.4, 0.7], size: [2, 4] }), e("smoke", ["#8e8c86"], 3, { speed: [4, 12], grow: 2.4, alpha: 0.3, size: [6, 10], life: [0.8, 1.2] })], ring: [ring("#15120f", 24, { width: 2.5, life: 0.7 }), ring("#55534f", 38, { delay: 0.12, width: 1.4, life: 0.9 })] },
+    sound: "whoosh",
   },
 };
 

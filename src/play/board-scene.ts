@@ -1262,6 +1262,239 @@ class Volcano extends Base {
   }
 }
 
+/* ======================================================================================================================================= */
+/* retro arcade, sea chart (COSMETIC-COLLECTION-2): CSS carries the static surface; these are the moving parts                            */
+/* ======================================================================================================================================= */
+/** An offscreen sprite drawn once (device-pixel sharp) and blitted per frame: no per-frame path work for static art. */
+function bake(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): HTMLCanvasElement | null {
+  if (typeof document === "undefined") return null; // unit tests (no DOM): the scene still tracks its reactions
+  const dpr = Math.min(2, typeof devicePixelRatio === "number" ? devicePixelRatio : 1);
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w * dpr));
+  c.height = Math.max(1, Math.round(h * dpr));
+  const x = c.getContext("2d");
+  if (!x) return null;
+  x.scale(dpr, dpr);
+  draw(x);
+  return c;
+}
+const INVADER = ["00100000100", "00010001000", "00111111100", "01101110110", "11111111111", "10111111101", "10100000101", "00011011000"];
+class Arcade extends Base {
+  level = 2;
+  private hi: HTMLCanvasElement | null = null;
+  /** [row colour][frame] sprite strips of six invaders. */
+  private strips: (HTMLCanvasElement | null)[][] = [];
+  private px = 2;
+  private flash = 0;
+  protected build() {
+    const { w, h } = this;
+    const px = (this.px = Math.max(2, Math.round(h * 0.012)));
+    const fs = Math.max(11, Math.round(h * 0.045));
+    this.hi = bake(Math.min(w, fs * 11), fs * 1.4, (c) => {
+      c.fillStyle = "#35f0ff";
+      c.font = `700 ${fs}px ui-monospace, monospace`;
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillText("HI-SCORE  128450", Math.min(w, fs * 11) / 2, fs * 0.7);
+    });
+    const gap = h * 0.15, sw = gap * 5 + px * 11;
+    this.strips = ["#7dff8a", "#35f0ff"].map((col) =>
+      [0, 1].map((fr) =>
+        bake(sw, px * 9, (c) => {
+          c.fillStyle = col;
+          for (let i = 0; i < 6; i++) INVADER.forEach((row, y) => { for (let x = 0; x < 11; x++) if (row[x] === "1") c.fillRect(i * gap + x * px, y * px + (fr && y > 5 ? px : 0), px, px); });
+        }),
+      ),
+    );
+  }
+  ambient(g: CanvasRenderingContext2D, t: number, dt: number) {
+    const { w, h } = this;
+    this.flash = Math.max(0, this.flash - dt * 3);
+    // the scanline roll: a soft bright band sliding down the screen
+    const y = ((t * 0.3) % 1) * h;
+    g.globalAlpha = 0.07;
+    g.fillStyle = "#ffffff";
+    g.fillRect(0, y, w, h * 0.08);
+    if (this.hi) {
+      g.globalAlpha = 0.9;
+      g.drawImage(this.hi, w / 2 - this.hi.width / (2 * Math.min(2, devicePixelRatio || 1)), h * 0.04, this.hi.width / Math.min(2, devicePixelRatio || 1), this.hi.height / Math.min(2, devicePixelRatio || 1));
+    }
+    if (this.level >= 3) {
+      // the invaders march sideways and step down their animation frame
+      const dpr = Math.min(2, devicePixelRatio || 1), fr = Math.floor(t * 2) % 2;
+      g.globalAlpha = 0.85;
+      for (let r = 0; r < 2; r++) {
+        const sp = this.strips[r]?.[fr];
+        if (!sp) continue;
+        g.drawImage(sp, ((t * 14) % 60) - 30 + w * 0.14, h * 0.14 + r * h * 0.1, sp.width / dpr, sp.height / dpr);
+      }
+      // now and then the screen flickers pink
+      if (Math.sin(t * 23) > 0.985) this.flash = Math.max(this.flash, 0.12);
+    }
+    if (this.flash > 0) {
+      g.globalAlpha = Math.min(0.25, this.flash);
+      g.fillStyle = "#ff2e93";
+      g.fillRect(0, 0, w, h);
+    }
+    // pixel "+score" pops and a square shock at each hit (Lv.3)
+    this.each((d, age, k) => {
+      if (d.k === "pop") {
+        g.globalAlpha = 1 - k * k;
+        g.fillStyle = "#ffe36e";
+        g.font = `700 ${Math.round(12 + 6 * d.s)}px ui-monospace, monospace`;
+        g.textAlign = "center";
+        g.fillText("+" + (d.seed % 4 ? 50 * (1 + (d.seed % 3)) : 100), d.x, d.y - 8 - age * 26);
+      } else {
+        const r = 6 + age * 120 * (0.6 + 0.5 * d.s);
+        g.strokeStyle = "#35f0ff";
+        g.globalAlpha = 0.7 * (1 - k) * Math.min(1, d.s + 0.3);
+        g.lineWidth = 2;
+        g.strokeRect(Math.round(d.x - r), Math.round(d.y - r * 0.8), Math.round(r * 2), Math.round(r * 1.6));
+      }
+    });
+    g.globalAlpha = 1;
+  }
+  protected react(x: number, y: number, s: number) {
+    this.add("pop", x, y, 0.8, s);
+    this.add("sq", x, y, 0.55, s);
+    if (s > 0.8) this.flash = Math.max(this.flash, 0.2);
+  }
+}
+
+/** The printed route of the sea chart (same curve as the CSS surface: M30 72 Q50 15 78 28 in board percent). */
+const routeAt = (w: number, h: number, u: number) => {
+  const a = (1 - u) * (1 - u), b = 2 * (1 - u) * u, c = u * u;
+  return [a * w * 0.3 + b * w * 0.5 + c * w * 0.78, a * h * 0.72 + b * h * 0.15 + c * h * 0.28];
+};
+class SeaChart extends Base {
+  level = 2;
+  private ship: HTMLCanvasElement | null = null;
+  private dpr = 1;
+  protected build() {
+    this.dpr = Math.min(2, typeof devicePixelRatio === "number" ? devicePixelRatio : 1);
+    this.ship = bake(30, 34, (c) => {
+      c.translate(15, 24);
+      c.fillStyle = "#5a3a12";
+      c.beginPath();
+      c.moveTo(-12, 0); c.lineTo(12, 0); c.lineTo(8, 7); c.lineTo(-8, 7);
+      c.closePath();
+      c.fill();
+      c.fillStyle = "#f6ecd2";
+      c.strokeStyle = "#5a3a12";
+      c.beginPath();
+      c.moveTo(0, -20); c.lineTo(11, -2); c.lineTo(-1, -2);
+      c.closePath(); c.fill(); c.stroke();
+      c.beginPath();
+      c.moveTo(-1, -16); c.lineTo(-9, -2); c.lineTo(-1, -2);
+      c.closePath(); c.fill(); c.stroke();
+    });
+  }
+  ambient(g: CanvasRenderingContext2D, t: number) {
+    const { w, h, dpr } = this;
+    const lv3 = this.level >= 3;
+    const u = lv3 ? (t * 0.07) % 1 : 0.12;
+    const [x, y] = routeAt(w, h, u);
+    const bob = Math.sin(t * 2.2) * 1.2;
+    if (lv3) {
+      // a foam wake behind the ship
+      g.fillStyle = "#ffffff";
+      for (let k = 1; k <= 5; k++) {
+        g.globalAlpha = 0.5 - k * 0.08;
+        g.beginPath();
+        g.arc(x - k * 7, y + 9 + Math.sin(t * 4 + k) * 1.5, 3.5 - k * 0.4, 0, Math.PI * 2);
+        g.fill();
+      }
+      // the compass needle swings
+      g.save();
+      g.translate(w * 0.88, h * 0.82);
+      g.rotate(Math.sin(t * 1.3) * 0.5);
+      g.globalAlpha = 0.95;
+      g.fillStyle = "#a33a2a";
+      g.beginPath();
+      g.moveTo(0, -h * 0.07); g.lineTo(3, 0); g.lineTo(-3, 0);
+      g.closePath();
+      g.fill();
+      g.restore();
+    }
+    if (this.ship) {
+      g.globalAlpha = 1;
+      g.drawImage(this.ship, x - 15, y - 24 + bob, 30, 34);
+    }
+    // Lv.3 hits: ink-blue ripples on the sea
+    this.each((d, age) => drawRipple(g, d, age, "#2a7080", 2, 120, 1.6, 0.7));
+    g.globalAlpha = 1;
+  }
+  protected react(x: number, y: number, s: number) {
+    this.add("rip", x, y, 1.1, s);
+  }
+}
+
+/* 수묵화 (COSMETIC-COLLECTION-2, rev 9): CSS carries the ink-wash surface; fog drifts (Lv.2), cranes cross (Lv.3), hits bleed ink */
+class Ink extends Base {
+  level = 2;
+  private fog: HTMLCanvasElement | null = null;
+  private crane: HTMLCanvasElement | null = null;
+  private dpr = 1;
+  protected build() {
+    const { w, h } = this;
+    this.dpr = Math.min(2, typeof devicePixelRatio === "number" ? devicePixelRatio : 1);
+    this.fog = bake(w * 0.9, h * 0.18, (c) => {
+      const gr = c.createLinearGradient(0, 0, w * 0.9, 0);
+      gr.addColorStop(0, "rgba(239,232,214,0)");
+      gr.addColorStop(0.5, "rgba(239,232,214,.8)");
+      gr.addColorStop(1, "rgba(239,232,214,0)");
+      c.fillStyle = gr;
+      c.beginPath();
+      c.ellipse(w * 0.45, h * 0.09, w * 0.45, h * 0.07, 0, 0, Math.PI * 2);
+      c.fill();
+    });
+    this.crane = bake(26, 14, (c) => {
+      c.strokeStyle = "#1d1c1a";
+      c.lineWidth = 1.8;
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(1, 9); c.quadraticCurveTo(7, 1, 13, 7); c.quadraticCurveTo(19, 1, 25, 9);
+      c.stroke();
+    });
+  }
+  ambient(g: CanvasRenderingContext2D, t: number) {
+    const { w, h, dpr } = this;
+    if (this.fog) {
+      g.globalAlpha = 0.75;
+      g.drawImage(this.fog, ((t * 6) % (w * 1.9)) - w * 0.95, h * 0.5, this.fog.width / dpr, this.fog.height / dpr);
+      if (this.level >= 3) {
+        g.globalAlpha = 0.55;
+        g.drawImage(this.fog, w * 0.9 - ((t * 4) % (w * 1.9)), h * 0.72, this.fog.width / dpr, this.fog.height / dpr);
+      }
+    }
+    if (this.level >= 3 && this.crane) {
+      g.globalAlpha = 0.85;
+      for (let i = 0; i < 4; i++) {
+        const u = (t * 0.035 + i * 0.07) % 1.2;
+        const x = u * (w + 60) - 30, y = h * (0.1 + 0.03 * i) + Math.sin(t * 0.8 + i) * 4;
+        const flap = 0.75 + 0.25 * Math.sin(t * 5 + i * 1.7);
+        g.save();
+        g.translate(x, y);
+        g.scale(1, flap);
+        g.drawImage(this.crane, -13, -7, this.crane.width / dpr, this.crane.height / dpr);
+        g.restore();
+      }
+    }
+    // a hit bleeds ink into the paper: a dark blot that grows and fades, with a few satellites
+    this.each((d, age, k) => {
+      const grow = 1 - Math.pow(1 - Math.min(1, age / 0.5), 2);
+      const r = (10 + 26 * d.s) * grow;
+      soft(g, d.x, d.y, r, "#15120f", 0.55 * (1 - k));
+      const rr = rng(d.seed);
+      for (let i = 0; i < 3; i++) soft(g, d.x + (rr() - 0.5) * r * 2.2, d.y + (rr() - 0.5) * r * 1.6, r * 0.32, "#15120f", 0.4 * (1 - k));
+    });
+    g.globalAlpha = 1;
+  }
+  protected react(x: number, y: number, s: number) {
+    this.add("blot", x, y, 1.3, s);
+  }
+}
+
 /* ------------------------------------------------------------------ registry ------------------------------------------------------------------ */
 
 /* ------------------------------------------- COSMETIC-COLLECTION-2 (2026-12-03) ------------------------------------------- */
@@ -1445,6 +1678,9 @@ const FACTORY: Record<string, (budget: number) => Scene> = {
   "board.volcano": (b) => new VolcanoPlus(new Volcano(b), b),
   "board.cafe": (b) => new CafeCloth(b),
   "board.zen_garden": (b) => new ZenGarden(b),
+  "board.arcade_screen": (b) => new Arcade(b),
+  "board.sea_chart": (b) => new SeaChart(b),
+  "board.ink_landscape": (b) => new Ink(b),
 };
 export const SCENE_IDS = Object.keys(FACTORY);
 export const createScene = (boardId: string, budget: number): Scene | null => FACTORY[boardId]?.(budget) ?? null;
