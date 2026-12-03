@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { BrandMark } from "../ui/BrandLoading";
 import { PlayerCard, type CardSeat } from "../social/PlayerCard";
 import { BonusMoments } from "../bonus-moment";
@@ -33,7 +34,7 @@ import { useDiceBusy } from "../useDiceBusy";
 import { announceScore, clearScoreFx, useMomentOwner } from "../score-fx";
 import { toggleHoldOrder } from "../hold-order";
 import { useYachtReady, type ThrowAt } from "../yacht-moment";
-import { BonusChip, QuickPicks } from "../QuickPicks";
+import { BonusChip } from "../BonusChip";
 import { playSfx } from "../sound";
 import { useSettings } from "../settings";
 import { OnlineConnection, flagSeat, forgetSeat, inviteLink, leaveSeat, savedSeat, seatState, setRoomInUrl, watchLink, type ConnectionStatus } from "../online/client";
@@ -58,6 +59,7 @@ import { FriendInvite } from "../shell/Friends";
 import { saveLocalRecord } from "../identity/local";
 import { RULES_ID } from "../identity/records";
 import { publicProfile, type PublicProfile } from "../identity/account-client";
+import { BoardSplitter } from "../ui/BoardSplitter";
 
 /** Every screen shows the dice in the same row order (no local drag reordering online). */
 const ROW = [0, 1, 2, 3, 4];
@@ -727,7 +729,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
   const reviewSource = view.status === "finished" && view.players.length === 2 && (view.you || watching)
     ? fromOnline(view, [...reviewEvents.current.values()], looks, !view.you) : undefined;
   const reviewButton = reviewSource && typeof reviewSource !== "string"
-    ? <ReviewLauncher source={() => reviewSource} /> : undefined;
+    ? <ReviewLauncher source={() => reviewSource} label={t("review.detailOpen")} /> : undefined;
   /**
    * BUG-REMATCH (ADDENDUM-3): "나가기" gives the seat up and waits for the server to say so (HTTP seat leave), so a
    * pending rematch request is withdrawn for sure — the old socket `bye` was dropped silently while reconnecting.
@@ -951,7 +953,6 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
                   </span>
                 )}
               </p>
-              <QuickPicks values={game.dice.map((d) => d.value)} card={players[meIndex]?.card ?? {}} rolls={rolls} canScore={can} onScore={record} />
             </div>
             )}
             {finished && (
@@ -959,6 +960,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
               // Rewards stay with MatchRewardSummary (server receipt only); nothing is shown before it settles.
               <MatchResultPanel key={view.matchId} className="online-result" waiting={!!celebration || !!yachtFx} visible={screenVisible}
                 invitation={!!rematch?.requests.some((id) => id !== me?.playerId)}
+                review={() => typeof reviewSource === "string" ? undefined : reviewSource}
                 // No seat (SOC-1 #143 lets room members watch a match): the observer view — no own result, rewards or actions.
                 input={resultFromOnline(view, [...reviewEvents.current.values()], me?.playerId ?? null, { spectator: !me })}
                 sound={me ? "accent" : "off"}
@@ -1002,6 +1004,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
         </div>
         <Scoreboard state={game} labels={scoreLabels} tones={me ? [toneOf(0, meIndex === 0, meIndex), toneOf(1, meIndex === 1, meIndex)] : ["me", "opp"]} order={me ? [meIndex, (1 - meIndex) as 0 | 1] : undefined} round={game.round} selectPlayer={meIndex} select={can ? record : undefined}
           selected={keys.picked} onConfirm={keys.picked ? () => record(keys.picked!) : undefined} onClear={() => keys.setPicked(null)} />
+        <BoardSplitter />
       </div>
       {profileSeat && (
         <PlayerCard server={server} seat={profileSeat} room={code} onClose={closeProfile}

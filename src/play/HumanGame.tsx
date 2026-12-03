@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { BrandMark } from "../ui/BrandLoading";
 import { BonusMoments } from "../bonus-moment";
 import { MatchResultPanel } from "../match-result/MatchResultPanel";
@@ -12,6 +13,8 @@ import ReviewLauncher from "../review/ReviewLauncher";
 import { fromReplay } from "../review/sources";
 import { nearYacht, ScoreTotal } from "../ui/GameMoments";
 import { useEffect, useRef, useState } from "react";
+import { useAiReactions } from "../ai-social/useAiReactions";
+import { finalScoreEvent, publicEventOf } from "../ai-social/events";
 import { Dices, RotateCcw, ChevronRight, History, SlidersHorizontal } from "lucide-react";
 import { categories, createGame, transition, total, type Category } from "../engine";
 import { type Algorithm, type Decision } from "../ai";
@@ -41,7 +44,7 @@ import { ConfirmDialog, type PendingAction } from "../ui/ConfirmDialog";
 import { aiSpeedScale, resolveHumanSeat, type AiMatchConfig } from "../setup";
 import { useDiceBusy } from "../useDiceBusy";
 import { useYachtReady } from "../yacht-moment";
-import { BonusChip, QuickPicks } from "../QuickPicks";
+import { BonusChip } from "../BonusChip";
 import { announceScore, clearScoreFx, useMomentOwner } from "../score-fx";
 import { useGameShortcuts } from "../ui/shortcuts";
 import { markFirstScoreRecorded } from "./Tutorial";
@@ -49,6 +52,7 @@ import { equippedBoard, useOwnLook } from "./own-look";
 import { GUEST_LOOK } from "../economy/live/catalog";
 import { BoardFx, SynergyFx } from "./BoardFx";
 import { diceLookOf, diceMaterialOf, useBoardTheme } from "./Looks";
+import { BoardSplitter } from "../ui/BoardSplitter";
 
 /**
  * Human vs AI. All choices (difficulty, names, who starts, AI pace) come from the setup screen;
@@ -128,9 +132,13 @@ export default function HumanGame({
   // The player's own equipped dice and board (presentation only; the AI rolls the default dice).
   const look = useOwnLook();
   const boardRef = useRef<HTMLElement | null>(null);
+  const aiReact = useAiReactions(1 - humanSeat);
+  useEffect(() => { aiReact.feed({ t: "start" }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const commit = (action: Parameters<typeof transition>[1], decision?: Decision) => {
     const before = stateRef.current;
     const updated = appendFrame(record.current, action, decision);
+    // AI-SOCIAL-1 (flag off by default): only public table events, never the AI's decision.
+    { const after = updated.finalState; const fin = finalScoreEvent(before, action, after); if (fin) aiReact.feed(fin); aiReact.feed(publicEventOf(before, action, after)); }
     // Presentation only: tell the dice area which dice made this combination (the engine already scored it).
     if (action.type === "score") announceScore(before.dice, action.category, { event: `${record.current.metadata.id}:${record.current.frames.length}`, owner: String(before.player), points: updated.finalState.cards[before.player][action.category] });
     record.current = updated;
@@ -235,6 +243,8 @@ export default function HumanGame({
     setResultInput(null);
     setMobileScoreOpen(false);
     setAiPreviewCategory(null);
+    aiReact.reset();
+    aiReact.feed({ t: "start" });
   };
   const restartRef = useRef(restart);
   restartRef.current = restart;
@@ -324,6 +334,7 @@ export default function HumanGame({
             <Celebrate value={celebration} />
             <ZeroScoreToast notice={zeroNotice} onDone={clearZero} />
             <BonusMoments scope={String(state.seed ?? 0)} players={state.cards.map((c, i) => ({ id: "s" + i, name: labels[i], card: c, mine: i === humanSeat, look: i === humanSeat ? look : null }))} />
+            {aiReact.node}
             <BoardFx itemId={shown.board} level={shown.boardLv ?? 1} host={boardRef} />
             <SynergyFx dice={shown.dice} board={shown.board} level={Math.min(shown.diceLv ?? 1, shown.boardLv ?? 1)} host={boardRef} />
             <div className="board-top">
@@ -359,7 +370,6 @@ export default function HumanGame({
                 {!aiStatus && <span>{3 - state.rolls}회 남음</span>}
               </button>
               <p>{!state.done && mine && !rolling && state.rolls === 3 ? "점수 칸을 선택하세요" : ""}</p>
-              <QuickPicks values={state.dice.map((d) => d.value)} card={state.cards[humanSeat]} rolls={state.rolls} canScore={can} onScore={recordScore} />
             </div>
             {caption && (
               <p className="ai-action-status" role="status">
@@ -376,12 +386,12 @@ export default function HumanGame({
               </p>
             )}
             {state.done && resultInput && (
-              <MatchResultPanel key={"result-" + record.current.metadata.id} waiting={!!celebration} input={resultInput}
+              <MatchResultPanel key={"result-" + record.current.metadata.id} waiting={!!celebration} input={resultInput} review={() => fromReplay(record.current)}
                 {...(state.winner === humanSeat ? winEffect(look, record.current.metadata.id) : null)}
                 actions={{
                   onRematch: restart,
                   rematchLabel: "한 번 더 플레이",
-                  reviewSlot: <ReviewLauncher source={() => fromReplay(record.current)} />,
+                  reviewSlot: <ReviewLauncher source={() => fromReplay(record.current)} label={t("review.detailOpen")} />,
                   shareSlot: <ShareResultButton facts={{
                     outcome: state.winner === "draw" ? "draw" : state.winner === humanSeat ? "win" : "lose",
                     me: { name: config.humanName, total: total(state.cards[humanSeat]), yachts: state.cards[humanSeat].yacht === 50 ? 1 : 0 },
@@ -426,6 +436,7 @@ export default function HumanGame({
         </div>
         <Scoreboard state={state} labels={labels} tones={humanSeat === 0 ? ["me", "opp"] : ["opp", "me"]} order={[humanSeat, aiSeat]} round={state.round} selectPlayer={humanSeat} select={can ? recordScore : undefined} previewCategory={aiPreviewCategory}
           selected={keys.picked} onConfirm={keys.picked ? () => recordScore(keys.picked!) : undefined} onClear={() => keys.setPicked(null)} />
+        <BoardSplitter />
       </div>
       {viewReplay && (
         <ReplayViewer

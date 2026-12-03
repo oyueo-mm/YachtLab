@@ -43,9 +43,7 @@ async function playRound(f: FrameLocator) {
   await roll.click();
   await expect(f.locator(".board-top b")).toHaveText("1");
   await expect(async () => {
-    const quick = f.getByRole("group", { name: "추천 점수 바로 기록" }).getByRole("button").first();
-    if (await quick.isVisible()) await quick.click();
-    else if (await f.locator(".multi-scores .score-option").first().isVisible()) await f.locator(".multi-scores .score-option").first().click();
+    if (await f.locator(".multi-scores .score-option").first().isVisible()) await f.locator(".multi-scores .score-option").first().click();
     else {
       await f.getByRole("button", { name: "점수판 열기" }).click();
       await f.locator(".mobile-quick-score .mobile-quick-score-button").first().click();
@@ -65,6 +63,15 @@ test("연구실 키가 없거나 틀리면 막히고, 맞으면 설정 화면이
   await page.getByLabel("연구실 키").fill(KEY);
   await page.getByRole("button", { name: "연결", exact: true }).click();
   await expect(page.getByRole("radiogroup", { name: "참가자 수" })).toBeVisible();
+});
+
+test("소켓도 연구실 키가 있어야 열린다(관전 포함): 키 없음·틀림은 401, 맞는 키는 방 확인 단계(없는 방 404)까지 간다", async ({ request }, info) => {
+  test.skip(info.project.name === "mobile", "직접 브라우저 컨텍스트를 만든다");
+  const headers = { origin: "http://127.0.0.1:5173", upgrade: "websocket", connection: "Upgrade", "sec-websocket-version": "13", "sec-websocket-key": "dGhlIHNhbXBsZSBub25jZQ==" };
+  const status = async (query: string) => (await request.get(`${worker.url}/ws/ABC234${query}`, { headers, failOnStatusCode: false })).status();
+  expect(await status("")).toBe(401);
+  expect(await status("?lk=wrong-key-wrong-key-wrong-key-0000")).toBe(401);
+  expect(await status(`?lk=${encodeURIComponent(KEY)}`)).toBe(404);
 });
 
 test("3인 동시 진행: 한 사람이 세 자리를 전환하며 실제 서버 대전을 끝까지 하고, 두 자리는 자동 진행으로 돌린다", async ({ browser }, info) => {
@@ -247,4 +254,55 @@ test("진단 복사: 재현 절차·빌드·화면 크기·공개 게임 상태�
   expect(secrets.length).toBe(2);
   for (const token of secrets) expect(text).not.toContain(token);
   expect(text).not.toContain(KEY);
+});
+
+test("네트워크 결함: 연결 끊기는 재접속하고, 차단은 요청·연결을 막고 풀면 복구하며, 지연은 요청을 늦춘다(진단에 기록)", async ({ browser }, info) => {
+  test.skip(info.project.name === "mobile", "직접 브라우저 컨텍스트를 만든다");
+  test.setTimeout(90_000);
+  const page = await openConsole(browser);
+  await page.getByRole("radio", { name: "2명" }).click();
+  await page.getByRole("button", { name: "방 만들고 시작" }).click();
+  await expect(seat(page, 1).getByRole("button", { name: "게임 시작" })).toBeVisible({ timeout: 20_000 });
+  const frame = page.frames().find((f) => f.parentFrame() && /tl=[a-z0-9]+\.1/.test(f.url()))!;
+  const stats = () => frame.evaluate(() => { const c = window.__ylLabFaultControl!; return { open: c.sockets(), created: c.created() }; });
+  await expect.poll(async () => (await stats()).open).toBe(1);
+  const before = (await stats()).created;
+  await page.getByRole("button", { name: "연구실 도구" }).click();
+
+  // drop: the socket closes and the app opens a new one
+  await page.getByRole("button", { name: "연결 끊기" }).click();
+  await expect.poll(async () => (await stats()).created, { timeout: 15_000 }).toBeGreaterThan(before);
+  await expect.poll(async () => (await stats()).open, { timeout: 15_000 }).toBe(1);
+
+  // block: requests to the lab server fail, new sockets are refused; unblocking recovers the connection
+  const ping = (url: string) => frame.evaluate(async (u) => { try { return (await fetch(u + "/healthz")).status; } catch { return "network"; } }, url);
+  await page.getByLabel("차단(오프라인)").check();
+  expect(await ping(worker.url)).toBe("network");
+  await page.getByRole("button", { name: "연결 끊기" }).click();
+  await page.waitForTimeout(1500);
+  expect((await stats()).open).toBe(0);
+  await page.getByLabel("차단(오프라인)").uncheck();
+  expect(await ping(worker.url)).toBe(200);
+  await expect.poll(async () => (await stats()).open, { timeout: 20_000 }).toBe(1);
+
+  // latency: a request to the lab server takes at least the set delay
+  await page.getByLabel("지연").selectOption("800");
+  const took = await frame.evaluate(async (u) => { const t = performance.now(); await fetch(u + "/healthz"); return performance.now() - t; }, worker.url);
+  expect(took).toBeGreaterThanOrEqual(780);
+  await page.getByLabel("지연").selectOption("0");
+
+  // background: the page really sees itself hidden, and back
+  await page.getByRole("button", { name: "백그라운드로 보내기" }).click();
+  expect(await frame.evaluate(() => document.hidden)).toBe(true);
+  await page.getByRole("button", { name: "화면으로 돌아오기" }).click();
+  expect(await frame.evaluate(() => document.hidden)).toBe(false);
+
+  await page.getByRole("button", { name: "진단 복사" }).click();
+  const report = JSON.parse(await page.getByLabel("진단 정보").inputValue());
+  const steps = report.steps.join("\n");
+  expect(steps).toMatch(/P1 연결 끊기/);
+  expect(steps).toMatch(/P1 네트워크: 차단\(오프라인\)/);
+  expect(steps).toMatch(/P1 네트워크: 지연 800ms/);
+  expect(steps).toMatch(/P1 백그라운드로 보냄/);
+  expect(report.network).toEqual([{ slot: 1, latencyMs: 0, jitterMs: 0, blocked: false, duplicate: false }]);
 });

@@ -20,7 +20,16 @@ export type LabHost = {
   /** Network fault settings of one seat (TEST-LAB-2); undefined = none. */
   faults?(slot: number): LabFaults | undefined;
 };
-export type LabFaults = { latencyMs?: number; jitterMs?: number; blocked?: boolean };
+export type LabFaults = {
+  /** Fixed delay added to every message and request of the lab server connection (both directions). */
+  latencyMs?: number;
+  /** Random extra delay 0..jitterMs on top of the latency (order of messages is kept). */
+  jitterMs?: number;
+  /** Offline: new connections and requests fail, frames on an open connection are silently lost. */
+  blocked?: boolean;
+  /** Every outgoing frame and POST request is sent twice. */
+  duplicate?: boolean;
+};
 declare global {
   interface Window {
     __ylLabHost?: LabHost;
@@ -75,6 +84,17 @@ export function labHeaders(base: string): Record<string, string> {
     return key ? { "x-lab-key": key } : {};
   } catch {
     return {};
+  }
+}
+
+/** The lab key as a WebSocket query (`?lk=…`): browsers cannot set headers on a socket. Only to the lab server, only in a seat page. */
+export function labSocketQuery(base: string): string {
+  if (!labSlot() || base !== labServerUrl()) return "";
+  try {
+    const key = window.parent.__ylLabHost?.key();
+    return key ? "?lk=" + encodeURIComponent(key) : "";
+  } catch {
+    return "";
   }
 }
 

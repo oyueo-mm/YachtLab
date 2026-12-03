@@ -312,12 +312,21 @@ export default {
       if (parts[0] === "ws" && parts.length === 2) {
         if (request.headers.get("Upgrade") !== "websocket") return new Response("expected websocket", { status: 426 });
         if (!allowed) return new Response("forbidden", { status: 403 });
+        // The key is required for every socket, spectators included (a browser cannot set headers on a socket, so it comes as
+        // `?lk=`; it is not forwarded to the room). Wrong keys count against the same limit.
+        if (!keyConfigured) return new Response("not found", { status: 404 });
+        const given = url.searchParams.get("lk") ?? "";
+        if (!given || !(await sameKey(given, env.LAB_KEY!))) {
+          if (given && (await directory.hit("key:" + client, 20))) return new Response("rate limited", { status: 429 });
+          return new Response("forbidden", { status: 401 });
+        }
+        url.searchParams.delete("lk");
         const code = normalizeCode(parts[1]);
         const sid = code ? null : normalizeSpectateId(parts[1]);
         if (!code && !sid) return new Response("not found", { status: 404 });
         const verdict = code ? await directory.check(client, code, "peek") : await directory.resolveSpectate(client, sid!);
         if (!verdict.ok) return new Response(null, { status: verdict.status });
-        return roomStub(code ?? (verdict as unknown as { code: string }).code).fetch(request);
+        return roomStub(code ?? (verdict as unknown as { code: string }).code).fetch(new Request(url.toString(), request));
       }
 
       if (parts[0] === "api" && parts[1] === "lab") {

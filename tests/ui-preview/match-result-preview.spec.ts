@@ -16,7 +16,7 @@ test("grand comeback: title, ribbon, profiles, rewards, actions; fits the viewpo
   await expect(dialog.getByText("경기 시간 14분 32초")).toBeVisible();
   await expect(dialog.getByText("+13코인")).toBeVisible();
   await expect(dialog.getByText(/첫 요트/)).toBeVisible();
-  for (const name of ["재대결", "게임 리뷰", "친구A 님 친구 추가", "공유", "홈으로"]) await expect(dialog.getByRole("button", { name })).toBeVisible();
+  for (const name of ["재대결", "상세 리뷰 보기", "친구A 님 친구 추가", "결과 공유", "홈으로"]) await expect(dialog.getByRole("button", { name })).toBeVisible();
   const box = await dialog.boundingBox();
   const vp = page.viewportSize()!;
   expect(box!.x).toBeGreaterThanOrEqual(0);

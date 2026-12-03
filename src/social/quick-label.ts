@@ -13,6 +13,8 @@ export const LABEL_FONT_MAX = 13;
 export const LABEL_FONT_MIN = 11;
 /** Narrow cells (six cells on a 375px phone: inner ≈ 42px) may go below 11px so six slots stay readable: 11px from 58px, 10px from 50px, else 9.5px. */
 export const LABEL_FONT_FLOOR = 9.5;
+/** A line drawn as written must reach this size; below it, its hand-written short form is used when that is clearly bigger. */
+export const READABLE_FONT = 10.5;
 export const minFontFor = (inner: number) => (inner >= 58 ? LABEL_FONT_MIN : inner >= 50 ? 10 : LABEL_FONT_FLOOR);
 export const LABEL_FONT_STEP = 0.5;
 /** A cell holds at most this many lines of text (the bar's 40–44px cells hold two lines of ≤ 13px at 1.15 line height). */
@@ -130,8 +132,9 @@ export function shorten(text: string, inner: number, font = minFontFor(inner)): 
 }
 
 /**
- * Layout for a whole bar: one font size for every line (the smallest any of them needs). A line that does not fit uses its
- * hand-written short form (`shorts`, same index), and only when that does not fit either is it cut with "…".
+ * Layout for a whole bar: one font size for every line (the smallest any of them needs). A line that does not fit, or would be
+ * drawn below 10.5px, uses its hand-written short form (`shorts`, same index) when that is clearly bigger; only when no short form
+ * fits either is it cut with "…".
  * `inner` is the cell's content width in px (0 = not measured yet: the plain text on one line at the middle size).
  */
 export function layoutLabels(texts: readonly string[], inner: number, shorts: readonly (string | undefined)[] = []): { font: number; labels: QuickLabel[] } {
@@ -139,9 +142,10 @@ export function layoutLabels(texts: readonly string[], inner: number, shorts: re
   let font = LABEL_FONT_MAX;
   const labels = texts.map((x, i): QuickLabel => {
     const f = fitLabel(x, inner);
-    if (f) { font = Math.min(font, f.font); return { lines: f.lines, shortened: false }; }
     const sh = shorts[i];
     const g = sh ? fitLabel(sh, inner) : null;
+    // as written when it reads well (≥ 10.5px) or no clearly bigger short form exists
+    if (f && (f.font >= READABLE_FONT || !g || g.font < f.font + 1)) { font = Math.min(font, f.font); return { lines: f.lines, shortened: false }; }
     if (g) { font = Math.min(font, g.font); return { lines: g.lines, shortened: true }; }
     font = Math.min(font, minFontFor(inner));
     return { lines: shorten(sh ?? x, inner), shortened: true, truncated: true };

@@ -1,9 +1,12 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import { Download, Link2, Share2, X } from "lucide-react";
+import { Copy, Download, Link2, Share2, X } from "lucide-react";
 import { ActivityVisible } from "../shell/activity-visible";
 import { categories, names, upper, type Card } from "../engine";
 import { shareSummary, shareText, type ShareInput } from "./share";
 import { SITE_LABEL, SITE_URL } from "../site";
+import { t } from "../i18n";
+import { copyText } from "../share/image-share";
+import { useCardShare } from "../share/useCardShare";
 
 /** Daily result image (canvas, nothing uploaded) and text. No dice faces are shown (share.ts). */
 export const DAILY_SHARE_URL = SITE_URL + "?utm_source=share&utm_medium=daily_card&utm_campaign=organic#daily";
@@ -77,43 +80,19 @@ function Sheet({ input, onClose }: { input: ShareInput; onClose: () => void }) {
   const visible = useContext(ActivityVisible);
   const dialog = useRef<HTMLDialogElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [note, setNote] = useState("");
+  const text = shareText(input);
+  const s = useCardShare(canvas, { filename: `yacht-daily-${input.date}.png`, text });
+  const { redrawn } = s;
   useEffect(() => {
     if (visible && !dialog.current?.open) dialog.current?.showModal();
     else if (!visible && dialog.current?.open) dialog.current.close();
   }, [visible]);
   useEffect(() => {
     if (canvas.current) drawDailyCard(canvas.current, input);
-  }, [input]);
-  const text = shareText(input);
-  const blob = () => new Promise<Blob | null>((resolve) => canvas.current?.toBlob(resolve, "image/png") ?? resolve(null));
-  const save = async () => {
-    const b = await blob();
-    if (!b) return;
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(b);
-    a.download = `yacht-daily-${input.date}.png`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    setNote("이미지를 저장했어요.");
-  };
+    redrawn();
+  }, [input, redrawn]);
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setNote("결과 문구를 복사했어요.");
-    } catch {
-      setNote("복사하지 못했어요.");
-    }
-  };
-  const share = async () => {
-    const b = await blob();
-    const file = b ? new File([b], `yacht-daily-${input.date}.png`, { type: "image/png" }) : null;
-    try {
-      if (file && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text });
-      else await navigator.share({ text });
-    } catch {
-      /* cancelled */
-    }
+    s.setNote((await copyText(text)) ? t("share.textCopied") : t("share.copyFail"));
   };
   return (
     <dialog ref={dialog} className="modal share-sheet" aria-label="오늘의 요트 결과 공유" onCancel={(e) => { e.preventDefault(); onClose(); }}>
@@ -121,14 +100,16 @@ function Sheet({ input, onClose }: { input: ShareInput; onClose: () => void }) {
         <h2>결과 공유</h2>
         <button type="button" className="icon-button" aria-label="닫기" onClick={onClose}><X size={18} /></button>
       </div>
-      <canvas ref={canvas} className="share-canvas daily-share-canvas" role="img" aria-label={shareSummary(input)} />
+      <canvas ref={canvas} className="share-canvas daily-share-canvas" role="img" aria-label={shareSummary(input)} style={s.imgUrl ? { display: "none" } : undefined} />
+      {s.imgUrl && <img src={s.imgUrl} className="share-canvas daily-share-canvas" alt={shareSummary(input)} />}
       <pre className="daily-share-text">{text}</pre>
       <div className="share-actions">
-        <button type="button" className="primary" onClick={() => void save()}><Download size={16} aria-hidden="true" /> 이미지 저장</button>
-        <button type="button" className="secondary" onClick={() => void copy()}><Link2 size={16} aria-hidden="true" /> 문구 복사</button>
-        {typeof navigator.share === "function" && <button type="button" className="secondary" onClick={() => void share()}><Share2 size={16} aria-hidden="true" /> 공유</button>}
+        {s.caps.download && <button type="button" className="primary" disabled={!s.ready} onClick={s.save}><Download size={16} aria-hidden="true" /> {t("share.btn.save")}</button>}
+        {s.caps.nativeFiles && <button type="button" className="secondary" disabled={!s.ready} onClick={s.share}><Share2 size={16} aria-hidden="true" /> {t("share.btn.share")}</button>}
+        {s.caps.clipboardImage && <button type="button" className="secondary" disabled={!s.ready} onClick={s.copy}><Copy size={16} aria-hidden="true" /> {t("share.btn.copy")}</button>}
+        <button type="button" className="secondary" onClick={() => void copy()}><Link2 size={16} aria-hidden="true" /> {t("share.btn.text")}</button>
       </div>
-      <p className="share-note" role="status">{note}</p>
+      <p className="share-note" role="status">{s.note || (s.caps.download ? "" : t("share.note.holdToSave"))}</p>
     </dialog>
   );
 }

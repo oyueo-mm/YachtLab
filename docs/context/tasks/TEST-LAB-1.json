@@ -4,34 +4,93 @@
   "goal": "한 사람이 2~4인 온라인 경기(로비·준비·시작·순차/동시·관전·다시 하기)를 PC·모바일에서 재현하는 테스트 연구실. 운영 계정·경제·통계와 분리된 별도 Lab Worker(Workers Free)와 격리된 좌석 페이지, 자동 참가자, 진단 복사",
   "cycle": "MOBILE-FIX-TEST-LAB",
   "track": "TEST-LAB",
-  "status": "review",
+  "status": "in_progress",
   "thread": "Build online multiplayer test lab",
   "branch": "claude/project-thread-cmdh8b",
-  "prs": [403],
+  "prs": [
+    403,
+    419,
+    422,
+    426
+  ],
   "head": null,
-  "last_success_step": "Lab Worker·좌석 격리·콘솔·자동 참가자·진단 구현, 로컬 Playwright 7건·vitest 8건·전체 vitest 통과(i18n 기준선 조정 후 재확인 필요)",
+  "last_success_step": "#403·#419·#422·#426 병합. TEST-LAB-2 ① 네트워크 결함 주입 구현·시험 통과(PR 대기)",
   "tests": [
-    { "name": "tests/ui/test-lab.spec.ts (Playwright, 로컬 Lab Worker, Chromium)", "result": "pass", "note": "7건: 키 게이트, 3인 동시 경기 완주, 격리·출처, 수동 생성/입장, 관전자, 412x915, 진단 비밀 제거" },
-    { "name": "tests/test-lab.test.ts (vitest)", "result": "pass", "note": "8건" },
-    { "name": "WebKit(iOS Safari)·실기기 좌석 격리", "result": "not_run", "note": "Chromium만 설치. 격리 자체 점검 실패 시 앱이 시작되지 않음(닫힘)" }
+    {
+      "name": "tests/ui/test-lab.spec.ts (Playwright, 로컬 Lab Worker, Chromium)",
+      "result": "pass",
+      "note": "8건→9건: 키 게이트, 소켓 키, 3인 동시 경기 완주, 격리·출처, 수동 생성/입장, 관전자, 412x915, 진단 비밀 제거, 네트워크 결함"
+    },
+    {
+      "name": "tests/test-lab.test.ts (vitest)",
+      "result": "pass",
+      "note": "8건"
+    },
+    {
+      "name": "WebKit(iOS Safari)·실기기 좌석 격리",
+      "result": "not_run",
+      "note": "Chromium만 설치. 격리 자체 점검 실패 시 앱이 시작되지 않음(닫힘)"
+    }
   ],
   "depends_on": [],
   "remaining": [
-    "OWNER: Lab Worker 첫 배포, LAB_KEY 발급(24자 이상), Pages 빌드 VITE_LAB_SERVER_URL 연결(후속 PR LAB-DEPLOY)",
-    "TEST-LAB-2: 주사위 스크립트 시나리오, 네트워크 결함 주입, 사회·꾸미기 점검, 진단 스크린샷",
-    "독립 보안 검증(위험도 high)"
+    "OWNER: GitHub 비밀값 LAB_KEY 저장 → deploy-lab-worker 실행·승인(docs/online/TEST-LAB.md §4)",
+    "TEST-LAB-2 ②~④"
   ],
   "decisions": [
-    { "what": "D-940 별도 Lab Worker(RoomHost 재사용) + 격리 좌석 iframe", "why": "허용 목록 방식 분리, 운영 Worker 변경 없음", "ref": "docs/online/TEST-LAB.md" },
-    { "what": "D-942 배포 워크플로는 만들지 않고 OWNER 수동 배포 단계만 문서화", "why": "기존 worker-production 토큰·승인 재사용은 배포 신뢰 경계 변경, 시크릿 발급은 OWNER 대상" }
+    {
+      "what": "D-940 별도 Lab Worker(RoomHost 재사용) + 격리 좌석 iframe",
+      "why": "허용 목록 방식 분리, 운영 Worker 변경 없음",
+      "ref": "docs/online/TEST-LAB.md"
+    },
+    {
+      "what": "D-942 배포 워크플로는 만들지 않고 OWNER 수동 배포 단계만 문서화",
+      "why": "기존 worker-production 토큰·승인 재사용은 배포 신뢰 경계 변경, 시크릿 발급은 OWNER 대상"
+    },
+    {
+      "what": "D-945 수동 배포 워크플로 deploy-lab-worker.yml + 사이트 labUrl·SAMEORIGIN 프레임 헤더",
+      "why": "코디네이터: OWNER 조작 최소화(LAB_KEY 비밀값 1개 + 실행·승인). 연구실 iframe이 운영 사이트의 X-Frame-Options DENY에 막히므로 SAMEORIGIN 필요",
+      "ref": "docs/online/TEST-LAB.md"
+    },
+    {
+      "what": "D-946 네트워크 결함은 좌석 페이지 WebSocket·fetch 래퍼로 주입",
+      "why": "앱의 실제 재접속 경로로 재현, 앱·Worker 코드 변경 없음",
+      "ref": "docs/context/decisions/D-946.md"
+    }
   ],
   "approvals": [
-    { "item": "Lab Worker 첫 배포·LAB_KEY 발급", "state": "pending" },
-    { "item": "독립 보안 검증 (risk high)", "state": "pending" }
+    {
+      "item": "Lab Worker 첫 배포·LAB_KEY 발급",
+      "state": "pending"
+    },
+    {
+      "item": "독립 보안 검증 #403 (risk high)",
+      "state": "approved",
+      "ref": "#403 YACHTLAB-VERIFY ef4d9f2"
+    }
   ],
-  "next_steps": ["PR 생성 후 독립 보안 검증 요청", "병합 뒤 OWNER 배포 단계 안내, TEST-LAB-2 착수"],
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "model_assignment": { "tier": "opus-high", "model": "claude-sonnet-5-5", "effort": "high", "rationale": "코디네이터 권장 Opus High였으나 이 스레드는 Sonnet 5.5(high)로 실행됨", "verified": "confirmed", "risk": "high" },
-  "wait": { "kind": "user_action", "detail": "Lab Worker 배포·키 발급은 병합 뒤 OWNER 조작", "action": "docs/online/TEST-LAB.md §4의 1~2단계(wrangler deploy, wrangler secret put LAB_KEY)" },
-  "updated_at": "2026-12-02T01:32:24Z"
+  "next_steps": [
+    "TEST-LAB-2 ① PR 병합",
+    "TEST-LAB-2 ② 주사위 지정 시나리오",
+    "③ 사회·꾸미기 점검",
+    "④ 진단 스크린샷"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "opus-high",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "rationale": "코디네이터 권장 Opus High였으나 이 스레드는 Sonnet 5.5(high)로 실행됨",
+    "verified": "confirmed",
+    "risk": "high"
+  },
+  "wait": {
+    "kind": "user_action",
+    "detail": "Lab Worker 첫 배포: 비밀값 LAB_KEY 저장, 워크플로 실행·승인",
+    "action": "worker-production Environment에 LAB_KEY(24자 이상) 저장 → Actions의 Deploy YachtDiceLab test-lab Worker 실행 → 승인"
+  },
+  "updated_at": "2026-12-02T12:10:00Z"
 }

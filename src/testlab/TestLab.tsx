@@ -4,7 +4,8 @@ import { LabApiError, clearLabBrowserData, labAuth, labMakeRoom, labPurge, labRo
 import { BUILD_ID } from "../version";
 import { buildReport } from "./diagnostics";
 import { LOOK_PRESETS, buildLook, seeded, type LookPreset } from "./looks";
-import { labServerUrl, type LabHost } from "./mode";
+import { labServerUrl, type LabFaults, type LabHost } from "./mode";
+import type { FaultControl } from "./faults";
 import { SeatMonitor, type TrailEntry } from "./seat-monitor";
 
 /**
@@ -85,8 +86,16 @@ function SeatChip({ slot, name, monitor, active, onPick }: { slot: number; name:
 
 export default function TestLab({ onExit }: { onExit?: () => void }) {
   const server = labServerUrl();
-  const [key, setKey] = useState(() => sessionStorage.getItem(KEY_STORE) ?? localStorage.getItem(KEY_STORE) ?? "");
-  const [remember, setRemember] = useState(() => localStorage.getItem(KEY_STORE) !== null);
+  // The key lives in this tab's sessionStorage only (never localStorage: this page is on the production origin). An older
+  // "remember" copy from an earlier build is removed.
+  const [key, setKey] = useState(() => {
+    try {
+      localStorage.removeItem(KEY_STORE);
+    } catch {
+      /* storage unavailable */
+    }
+    return sessionStorage.getItem(KEY_STORE) ?? "";
+  });
   const [auth, setAuth] = useState<LabAuth | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -111,6 +120,9 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
   const monitors = useRef(new Map<number, SeatMonitor>());
   const frames = useRef(new Map<number, HTMLIFrameElement>());
   const [, bump] = useState(0);
+  /** Network fault settings per seat (read by the seat page on every call, src/testlab/faults.ts). */
+  const faultsRef = useRef(new Map<number, LabFaults>());
+  const hiddenRef = useRef(new Set<number>());
 
   const note = useCallback((e: TrailEntry) => setTrail((t) => [...t.slice(-399), e]), []);
   /** An operator step (the reproduction steps of a diagnostics report). */
@@ -121,6 +133,7 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
       key: () => keyRef.current,
       report: (slot, state) => setIsolation((cur) => ({ ...cur, [slot]: state.ok ? null : state.reason ?? "storage" })),
       log: (slot, kind, text) => note({ at: Date.now(), slot, kind, detail: text }),
+      faults: (slot) => faultsRef.current.get(slot),
     };
     window.__ylLabHost = host;
     return () => {
@@ -142,7 +155,7 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
     if (!server || !session?.code) return;
     for (const seat of session.seats) {
       if (!seat.seat || monitors.current.has(seat.slot)) continue;
-      const m = new SeatMonitor(server, session.code, seat.seat.token, seat.slot, note);
+      const m = new SeatMonitor(server, session.code, seat.seat.token, seat.slot, note, key.trim());
       monitors.current.set(seat.slot, m);
       m.start();
     }
@@ -157,8 +170,6 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
     try {
       setAuth(await labAuth(server, key.trim()));
       sessionStorage.setItem(KEY_STORE, key.trim());
-      if (remember) localStorage.setItem(KEY_STORE, key.trim());
-      else localStorage.removeItem(KEY_STORE);
       void refresh(key.trim());
     } catch (e) {
       setAuth(null);
@@ -300,6 +311,25 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
     op(`P${slot} 화면 새로고침`, slot);
     frames.current.get(slot)?.contentWindow?.location.reload();
   };
+  const faultCtl = (slot: number) => (frames.current.get(slot)?.contentWindow as (Window & { __ylLabFaultControl?: FaultControl }) | null | undefined)?.__ylLabFaultControl;
+  const setFault = (slot: number, patch: Partial<LabFaults>, what: string) => {
+    const next = { ...faultsRef.current.get(slot), ...patch };
+    faultsRef.current.set(slot, next);
+    op(`P${slot} 네트워크: ${what}`, slot);
+    bump((n) => n + 1);
+  };
+  const dropSeat = (slot: number) => {
+    const n = faultCtl(slot)?.dropSockets() ?? 0;
+    op(`P${slot} 연결 끊기(소켓 ${n}개)`, slot);
+  };
+  const toggleHidden = (slot: number) => {
+    const hide = !hiddenRef.current.has(slot);
+    if (hide) hiddenRef.current.add(slot);
+    else hiddenRef.current.delete(slot);
+    faultCtl(slot)?.setHidden(hide);
+    op(`P${slot} ${hide ? "백그라운드로 보냄" : "백그라운드에서 돌아옴"}`, slot);
+    bump((n) => n + 1);
+  };
   const [report, setReport] = useState("");
   const makeReport = () => {
     const text = JSON.stringify(
@@ -311,6 +341,7 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
         size: sizeDef.label,
         frames: [...frames.current.entries()].map(([slot, el]) => ({ slot, width: el.clientWidth, height: el.clientHeight })),
         snapshots: (session?.seats ?? []).map((s) => ({ slot: s.slot, snap: monitors.current.get(s.slot)?.snapshot ?? null })),
+        faults: [...faultsRef.current.entries()].map(([slot, f]) => ({ slot, ...f })),
         trail,
       }),
       null,
@@ -362,9 +393,7 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
                 연구실 키
                 <input type="password" autoComplete="current-password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Worker 비밀 값 LAB_KEY" />
               </label>
-              <label className="tl-check">
-                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> 이 기기에 기억하기
-              </label>
+              <p className="tl-note">키는 이 탭에만 두고 탭을 닫으면 사라져요. 비밀번호 관리자로 채우면 편해요.</p>
               <button type="submit" className="primary" disabled={busy || key.trim().length < 8}>{busy ? "확인 중…" : "연결"}</button>
               {error && <p role="alert" className="tl-error">{error}</p>}
             </form>
@@ -459,6 +488,29 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
               </label>
               <label className="tl-check"><input type="checkbox" checked={split} onChange={(e) => setSplit(e.target.checked)} /> 분할 보기(PC)</label>
               <label className="tl-check"><input type="checkbox" checked={bare} onChange={(e) => { setBare(e.target.checked); setMenu(false); }} /> 도구줄 숨기고 전체 화면</label>
+              <fieldset className="tl-net" disabled={!slots.includes(active)}>
+                <legend>P{active} 네트워크</legend>
+                <div className="tl-row">
+                  <label>
+                    지연
+                    <select aria-label="지연" value={faultsRef.current.get(active)?.latencyMs ?? 0} onChange={(e) => setFault(active, { latencyMs: Number(e.target.value) }, `지연 ${e.target.value}ms`)}>
+                      {[0, 200, 800, 2000, 5000].map((v) => <option key={v} value={v}>{v === 0 ? "없음" : `${v}ms`}</option>)}
+                    </select>
+                  </label>
+                  <label>
+                    흔들림
+                    <select aria-label="흔들림" value={faultsRef.current.get(active)?.jitterMs ?? 0} onChange={(e) => setFault(active, { jitterMs: Number(e.target.value) }, `흔들림 ${e.target.value}ms`)}>
+                      {[0, 300, 1000, 3000].map((v) => <option key={v} value={v}>{v === 0 ? "없음" : `0~${v}ms`}</option>)}
+                    </select>
+                  </label>
+                </div>
+                <label className="tl-check"><input type="checkbox" checked={faultsRef.current.get(active)?.blocked ?? false} onChange={(e) => setFault(active, { blocked: e.target.checked }, e.target.checked ? "차단(오프라인)" : "차단 해제")} /> 차단(오프라인)</label>
+                <label className="tl-check"><input type="checkbox" checked={faultsRef.current.get(active)?.duplicate ?? false} onChange={(e) => setFault(active, { duplicate: e.target.checked }, e.target.checked ? "요청 중복 전송 켜기" : "요청 중복 전송 끄기")} /> 요청 중복 전송</label>
+                <div className="tl-row">
+                  <button type="button" onClick={() => dropSeat(active)}>연결 끊기</button>
+                  <button type="button" onClick={() => toggleHidden(active)} aria-pressed={hiddenRef.current.has(active)}>{hiddenRef.current.has(active) ? "화면으로 돌아오기" : "백그라운드로 보내기"}</button>
+                </div>
+              </fieldset>
               <div className="tl-row">
                 <button type="button" onClick={() => reload(active)}>이 화면 새로고침</button>
                 <button type="button" onClick={() => void addSpectator()} disabled={!session?.code}>관전자 추가</button>

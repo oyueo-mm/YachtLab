@@ -12,7 +12,10 @@ import { nick } from "../ui/helpers";
  * plus long main-thread tasks and whether any die is left with a visible focus ring after taps.
  * Figures are GitHub-hosted headless Chromium (SwiftShader), not a real phone.
  */
-const ORIGIN = process.env.DICE_SEL_ORIGIN ?? "https://oyueo-mm.github.io";
+// The origin of the site under test (LIVE_SITE_URL, like playwright.live.config.ts): the returning-visitor storage must be seeded
+// for the SAME origin the page runs on, or the first-visit tours cover the online screen (the old github.io address now moves
+// players to the official domain, so a fixed github.io origin left the page without it).
+const ORIGIN = process.env.DICE_SEL_ORIGIN ?? new URL(process.env.LIVE_SITE_URL || "https://yachtdicelab.app/").origin;
 /** Local dry run only: a loopback Worker (`?online-server=`) instead of the deployed one. */
 const SERVER = process.env.DICE_SEL_SERVER ? `?online-server=${encodeURIComponent(process.env.DICE_SEL_SERVER)}` : "";
 

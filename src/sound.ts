@@ -49,6 +49,10 @@ export type Sfx =
   | "fxBell"
   | "fxWhoosh"
   | "fxFanfare"
+  /** GACHA-UX-3 draw sounds: the hand is complete (a soft double tick), and the dedicated legendary / mythic reveal stings. */
+  | "drawHand"
+  | "drawLegend"
+  | "drawMythic"
   /** Lv.3 dice landing accent (theme from the dice effect profile). */
   | "diceFx"
   /** Lv.3 dice: the theme layer waking up as the dice leave the hand (quieter than the landing accent). */
@@ -186,6 +190,9 @@ const busOf = (name: Sfx): SfxBus => {
     case "fxBell":
     case "fxWhoosh":
     case "fxFanfare":
+    case "drawHand":
+    case "drawLegend":
+    case "drawMythic":
       return "moment";
     default:
       return "ui";
@@ -311,6 +318,7 @@ export function syncAudioSession(settings = getSettings()) {
   const session = (navigator as Navigator & { audioSession?: AudioSessionLike }).audioSession;
   if (!session) return;
   const type = bgmAudible(settings) ? "playback" : "auto";
+  if (type === "auto") syncSilentElement(false);
   try {
     if (session.type !== type) session.type = type;
   } catch {
@@ -321,7 +329,8 @@ export function syncAudioSession(settings = getSettings()) {
 let primed = false;
 /** Older iOS only counts the context as started once a source plays inside the gesture: one silent sample. */
 function prime(audio: AudioContext) {
-  if (primed) return;
+  // Repeated until the context really runs: a first attempt made outside a gesture (pointerdown) does not count.
+  if (primed && audio.state === "running") return;
   primed = true;
   try {
     const src = audio.createBufferSource();
@@ -333,6 +342,35 @@ function prime(audio: AudioContext) {
   }
 }
 
+/**
+ * iOS before 16.4 has no `navigator.audioSession`; the only way to get media routing (sound with the ring
+ * switch on silent) there is an HTML media element that is playing. A silent looping clip is started inside
+ * the gesture while the music is on, and paused again when it is off (same rule as syncAudioSession).
+ */
+const isIos = () => typeof navigator !== "undefined" && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+let silentEl: HTMLAudioElement | null = null;
+const SILENT_WAV = "data:audio/wav;base64,UklGRsQPAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YaAPAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA"; // 0.5 s of real (silent) samples: a zero-length clip ends at once and holds no audio route
+function syncSilentElement(wanted: boolean) {
+  if (typeof document === "undefined" || !isIos() || (navigator as Navigator & { audioSession?: unknown }).audioSession) return;
+  try {
+    if (!wanted) {
+      silentEl?.pause();
+      return;
+    }
+    if (!silentEl) {
+      silentEl = document.createElement("audio");
+      silentEl.src = SILENT_WAV;
+      silentEl.loop = true;
+      silentEl.setAttribute("playsinline", "");
+      silentEl.setAttribute("aria-hidden", "true");
+    }
+    if (silentEl.paused) void silentEl.play().catch(() => undefined);
+  } catch {
+    /* media routing is a best effort */
+  }
+}
+
+let leftPage = false;
 const notifyUnlocked = () => unlockListeners.forEach((fn) => fn());
 
 /**
@@ -346,8 +384,14 @@ export function unlockAudio() {
   if (!sfxAudible(settings) && !bgmAudible(settings)) return;
   const audio = context();
   if (!audio) return;
+  if (bgmAudible(settings)) syncSilentElement(true);
   prime(audio);
-  if (audio.state === "running") notifyUnlocked();
+  if (audio.state === "running" && leftPage && isIos()) {
+    // iOS can keep reporting "running" after a lock or an app switch while nothing is audible any more;
+    // a suspend/resume inside the gesture restarts the output once (D-957).
+    leftPage = false;
+    void audio.suspend().then(() => audio.resume()).then(notifyUnlocked, () => undefined);
+  } else if (audio.state === "running") notifyUnlocked();
   else void audio.resume().then(notifyUnlocked, () => undefined);
 }
 const unlockListeners = new Set<() => void>();
@@ -387,13 +431,16 @@ export function installAudioUnlock() {
   installed = true;
   const unlock = (e: Event) => {
     if (e.type === "keydown" && (e as KeyboardEvent).key === "Escape") return; // Escape is not an activation
-    if (ctx && ctx.state === "running" && primed) return; // cheap path: nothing to do on every tap
+    if (ctx && ctx.state === "running" && primed && !leftPage) return; // cheap path: nothing to do on every tap
     unlockAudio();
   };
   for (const type of UNLOCK_EVENTS) window.addEventListener(type, unlock, { capture: true, passive: true });
   // Switching sound off (or the music) must hand the iOS session back even though no unlock runs then.
   subscribeSettings(() => syncAudioSession());
-  document.addEventListener("visibilitychange", resumeIfAllowed);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) leftPage = isIos();
+    else resumeIfAllowed();
+  });
   window.addEventListener("pageshow", resumeIfAllowed);
   window.addEventListener("focus", resumeIfAllowed);
 }
@@ -983,11 +1030,12 @@ export const EMOTE_VOICES: Record<string, Voice> = {
   starlight: (a, o, t) => { for (let i = 0; i < 9; i++) bell(a, o, t + i * 0.05, 1568 * Math.pow(2, (i % 5) / 12 * 3), 0.4, 0.025); },
   angry: (a, o, t) => { syllable(a, o, t, 160, 0.25, 0.1, 500); burst(a, o, t + 0.1, 0.2, 0.05, "highpass", 4000); },
   rage: (a, o, t) => { syllable(a, o, t, 140, 0.35, 0.13, 450); burst(a, o, t + 0.1, 0.4, 0.08, "highpass", 4000, 8000); tone(a, o, t, 70, 0.4, 0.08, "sawtooth", 60); },
-  question: (a, o, t) => { tone(a, o, t, 440, 0.18, 0.07, "triangle", 660); },
-  question2: (a, o, t) => { tone(a, o, t, 440, 0.15, 0.06, "triangle", 660); tone(a, o, t + 0.18, 520, 0.18, 0.06, "triangle", 820); },
-  exclaim: (a, o, t) => { tone(a, o, t, 880, 0.12, 0.07, "square"); },
-  exclaim2: (a, o, t) => { tone(a, o, t, 880, 0.08, 0.06, "square"); tone(a, o, t + 0.11, 1175, 0.12, 0.06, "square"); },
-  interrobang: (a, o, t) => { tone(a, o, t, 440, 0.14, 0.06, "triangle", 760); tone(a, o, t + 0.16, 1047, 0.12, 0.06, "square"); },
+  // EMOTE-MOTION-2: the sounds follow the motion (src/emote-art/symbol-art.css): ? leans, then its dot lands (≈ 0.58 s); ! lands at ≈ 0.46 s
+  question: (a, o, t) => { tone(a, o, t, 440, 0.18, 0.07, "triangle", 660); tone(a, o, t + 0.58, 740, 0.09, 0.04, "sine", 560); },
+  question2: (a, o, t) => { tone(a, o, t, 440, 0.15, 0.06, "triangle", 660); tone(a, o, t + 0.42, 520, 0.18, 0.06, "triangle", 820); tone(a, o, t + 0.58, 740, 0.08, 0.035, "sine", 560); tone(a, o, t + 1.0, 780, 0.08, 0.035, "sine", 590); },
+  exclaim: (a, o, t) => { tone(a, o, t + 0.1, 1320, 0.14, 0.03, "sine", 700); tone(a, o, t + 0.46, 880, 0.12, 0.07, "square"); burst(a, o, t + 0.46, 0.05, 0.06, "lowpass", 900); },
+  exclaim2: (a, o, t) => { tone(a, o, t + 0.1, 1320, 0.14, 0.03, "sine", 700); tone(a, o, t + 0.46, 880, 0.08, 0.06, "square"); tone(a, o, t + 0.72, 1175, 0.12, 0.06, "square"); },
+  interrobang: (a, o, t) => { tone(a, o, t, 440, 0.14, 0.06, "triangle", 760); tone(a, o, t + 0.62, 1320, 0.14, 0.03, "sine", 700); tone(a, o, t + 0.98, 1047, 0.12, 0.06, "square"); },
   smirk: (a, o, t) => { syllable(a, o, t, 260, 0.1, 0.07, 700); syllable(a, o, t + 0.12, 240, 0.14, 0.05, 600); },
   confident: (a, o, t) => { notes(a, o, t, [392, 494, 587], 0.07, 0.14, 0.05, "triangle"); tone(a, o, t + 0.22, 784, 0.3, 0.04, "sine"); },
   gasp: (a, o, t) => { burst(a, o, t, 0.16, 0.1, "bandpass", 1800, 2600, 1.2); tone(a, o, t, 600, 0.12, 0.04, "sine", 900); },
@@ -1323,6 +1371,25 @@ function dispatch(audio: BaseAudioContext, rawOut: AudioNode, name: Sfx, options
     case "fxFanfare":
       notes(audio, out, t, [523.25, 659.25, 783.99, 1046.5], 0.07, 0.18, 0.1, "square");
       tone(audio, out, t + 0.3, 1046.5, 0.45, 0.06, "triangle");
+      break;
+    case "drawHand": // the dice that make the hand light up: two soft wooden ticks and one warm note
+      burst(audio, out, t, 0.02, 0.07, "bandpass", 1500, 2600, 2);
+      burst(audio, out, t + 0.07, 0.02, 0.06, "bandpass", 1800, 3000, 2);
+      tone(audio, out, t + 0.1, 659.25, 0.22, 0.07, "triangle");
+      break;
+    case "drawLegend": // legendary: a low drum hit, a rising open chord and a bell ring that hangs (own sound, no fanfare squares)
+      tone(audio, out, t, 98, 0.45, 0.2, "sine", 55);
+      burst(audio, out, t, 0.12, 0.08, "lowpass", 400);
+      [392, 587.33, 783.99, 1174.66].forEach((f, i) => tone(audio, out, t + 0.16 + i * 0.06, f, 0.7, 0.06, "triangle"));
+      bell(audio, out, t + 0.5, 1568, 1.2, 0.07);
+      bell(audio, out, t + 0.62, 2093, 1.0, 0.04);
+      break;
+    case "drawMythic": // mythic: a deep boom, a wide slow swell of stacked fifths and a falling-then-rising glass shimmer
+      tone(audio, out, t, 62, 0.9, 0.26, "sine", 36);
+      burst(audio, out, t, 0.3, 0.1, "lowpass", 260);
+      [196, 293.66, 392, 587.33, 783.99, 1174.66].forEach((f, i) => tone(audio, out, t + 0.3 + i * 0.1, f, 1.4, 0.05, i % 2 ? "triangle" : "sine"));
+      [2093, 2637, 3136, 4186].forEach((f, i) => bell(audio, out, t + 0.9 + i * 0.1, f, 1.1, 0.035));
+      for (let i = 0; i < 6; i++) burst(audio, out, t + 0.5 + i * 0.12, 0.04, 0.035, "highpass", 6500);
       break;
     case "fullHit": // full house (NEXT-2 §5): the triple's note and the pair's note meet in one short chord — lighter than the straight
       tone(audio, out, t, 392, 0.14, 0.1, "triangle");
