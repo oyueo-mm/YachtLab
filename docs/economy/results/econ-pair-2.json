@@ -1,0 +1,306 @@
+{
+  "about": "ECON-PAIR-2 same-opponent cap 3 vs 10 (live applyMatch, one KST day, each match a 150-point win)",
+  "rows": {
+    "friend-pair-3-matches": {
+      "cap3": {
+        "played": 3,
+        "paid": 3,
+        "coins": 305,
+        "matchCoins": 59,
+        "gems": 20,
+        "matchCounter": 3,
+        "questProgress": 8,
+        "reasons": {
+          "ok": 3
+        }
+      },
+      "cap10": {
+        "played": 3,
+        "paid": 3,
+        "coins": 305,
+        "matchCoins": 59,
+        "gems": 20,
+        "matchCounter": 3,
+        "questProgress": 8,
+        "reasons": {
+          "ok": 3
+        }
+      }
+    },
+    "friend-pair-5-matches": {
+      "cap3": {
+        "played": 5,
+        "paid": 3,
+        "coins": 305,
+        "matchCoins": 59,
+        "gems": 20,
+        "matchCounter": 3,
+        "questProgress": 8,
+        "reasons": {
+          "ok": 3,
+          "same-opponent-cap": 2
+        }
+      },
+      "cap10": {
+        "played": 5,
+        "paid": 5,
+        "coins": 358,
+        "matchCoins": 87,
+        "gems": 20,
+        "matchCounter": 5,
+        "questProgress": 10,
+        "reasons": {
+          "ok": 5
+        }
+      }
+    },
+    "friend-pair-8-matches": {
+      "cap3": {
+        "played": 8,
+        "paid": 3,
+        "coins": 305,
+        "matchCoins": 59,
+        "gems": 20,
+        "matchCounter": 3,
+        "questProgress": 8,
+        "reasons": {
+          "ok": 3,
+          "same-opponent-cap": 5
+        }
+      },
+      "cap10": {
+        "played": 8,
+        "paid": 8,
+        "coins": 501,
+        "matchCoins": 120,
+        "gems": 23,
+        "matchCounter": 8,
+        "questProgress": 10,
+        "reasons": {
+          "ok": 8
+        }
+      }
+    },
+    "friend-pair-10-matches": {
+      "cap3": {
+        "played": 10,
+        "paid": 3,
+        "coins": 305,
+        "matchCoins": 59,
+        "gems": 20,
+        "matchCounter": 3,
+        "questProgress": 8,
+        "reasons": {
+          "ok": 3,
+          "same-opponent-cap": 7
+        }
+      },
+      "cap10": {
+        "played": 10,
+        "paid": 10,
+        "coins": 978,
+        "matchCoins": 142,
+        "gems": 71,
+        "matchCounter": 10,
+        "questProgress": 10,
+        "reasons": {
+          "ok": 10
+        }
+      }
+    },
+    "friend-pair-14-matches": {
+      "cap3": {
+        "played": 14,
+        "paid": 3,
+        "coins": 305,
+        "matchCoins": 59,
+        "gems": 20,
+        "matchCounter": 3,
+        "questProgress": 8,
+        "reasons": {
+          "ok": 3,
+          "same-opponent-cap": 11
+        }
+      },
+      "cap10": {
+        "played": 14,
+        "paid": 10,
+        "coins": 978,
+        "matchCoins": 142,
+        "gems": 71,
+        "matchCounter": 10,
+        "questProgress": 10,
+        "reasons": {
+          "ok": 10,
+          "friend-cap": 4
+        }
+      }
+    },
+    "random-rematch-12": {
+      "cap3": {
+        "played": 12,
+        "paid": 3,
+        "coins": 370,
+        "matchCoins": 68,
+        "gems": 24,
+        "matchCounter": 3,
+        "questProgress": 8,
+        "reasons": {
+          "ok": 3,
+          "same-opponent-cap": 9
+        }
+      },
+      "cap10": {
+        "played": 12,
+        "paid": 10,
+        "coins": 1624,
+        "matchCoins": 172,
+        "gems": 155,
+        "matchCounter": 10,
+        "questProgress": 10,
+        "reasons": {
+          "ok": 10,
+          "same-opponent-cap": 2
+        }
+      }
+    },
+    "abuse-two-own-accounts-14": {
+      "cap3": {
+        "played": 14,
+        "paid": 3,
+        "coins": 305,
+        "matchCoins": 59,
+        "gems": 20,
+        "matchCounter": 3,
+        "questProgress": 8,
+        "reasons": {
+          "ok": 3,
+          "same-opponent-cap": 11
+        }
+      },
+      "cap10": {
+        "played": 14,
+        "paid": 10,
+        "coins": 978,
+        "matchCoins": 142,
+        "gems": 71,
+        "matchCounter": 10,
+        "questProgress": 10,
+        "reasons": {
+          "ok": 10,
+          "friend-cap": 4
+        }
+      }
+    },
+    "abuse-fresh-guest-keys-14": {
+      "cap3": {
+        "played": 14,
+        "paid": 5,
+        "coins": 358,
+        "matchCoins": 87,
+        "gems": 20,
+        "matchCounter": 5,
+        "questProgress": 10,
+        "reasons": {
+          "ok": 5,
+          "guest-opponent-cap": 9
+        }
+      },
+      "cap10": {
+        "played": 14,
+        "paid": 5,
+        "coins": 358,
+        "matchCoins": 87,
+        "gems": 20,
+        "matchCounter": 5,
+        "questProgress": 10,
+        "reasons": {
+          "ok": 5,
+          "guest-opponent-cap": 9
+        }
+      }
+    },
+    "abuse-one-guest-key-14": {
+      "cap3": {
+        "played": 14,
+        "paid": 3,
+        "coins": 305,
+        "matchCoins": 59,
+        "gems": 20,
+        "matchCounter": 3,
+        "questProgress": 8,
+        "reasons": {
+          "ok": 3,
+          "same-opponent-cap": 11
+        }
+      },
+      "cap10": {
+        "played": 14,
+        "paid": 5,
+        "coins": 358,
+        "matchCoins": 87,
+        "gems": 20,
+        "matchCounter": 5,
+        "questProgress": 10,
+        "reasons": {
+          "ok": 5,
+          "guest-opponent-cap": 9
+        }
+      }
+    },
+    "abuse-self-play-14": {
+      "cap3": {
+        "played": 14,
+        "paid": 0,
+        "coins": 0,
+        "matchCoins": 0,
+        "gems": 0,
+        "matchCounter": 0,
+        "questProgress": 0,
+        "reasons": {
+          "self-play": 14
+        }
+      },
+      "cap10": {
+        "played": 14,
+        "paid": 0,
+        "coins": 0,
+        "matchCoins": 0,
+        "gems": 0,
+        "matchCounter": 0,
+        "questProgress": 0,
+        "reasons": {
+          "self-play": 14
+        }
+      }
+    },
+    "ring-4p-same-three-12": {
+      "cap3": {
+        "played": 12,
+        "paid": 3,
+        "coins": 320,
+        "matchCoins": 74,
+        "gems": 20,
+        "matchCounter": 3,
+        "questProgress": 8,
+        "reasons": {
+          "ok": 3,
+          "same-opponent-cap": 9
+        }
+      },
+      "cap10": {
+        "played": 12,
+        "paid": 10,
+        "coins": 1091,
+        "matchCoins": 157,
+        "gems": 79,
+        "matchCounter": 10,
+        "questProgress": 10,
+        "reasons": {
+          "ok": 10,
+          "friend-cap": 2
+        }
+      }
+    }
+  }
+}

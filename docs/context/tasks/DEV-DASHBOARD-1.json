@@ -1,0 +1,58 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DEV-DASHBOARD-1",
+  "goal": "관리자 콘솔 개발 현황 통합 대시보드: 작업·OWNER 할 일·로드맵·배포·품질 5화면, 기존 작업 기록·로드맵 재사용, GitHub 읽기 전용 서버 조회",
+  "cycle": "DEV-DASHBOARD",
+  "track": "ADMIN",
+  "status": "review",
+  "thread": "Build admin development dashboard",
+  "branch": "claude/project-thread-y1tv7q",
+  "prs": [
+    417
+  ],
+  "head": null,
+  "last_success_step": "PR #417 병합·배포. 운영 404 수정(D-934) 구현·시험 통과, 수정 PR 대기",
+  "tests": [
+    {
+      "name": "vitest tests/dev-dashboard 12",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright tests/ui/dev-dashboard + admin5-dashboard",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "수정 PR 검증·병합·수동 Worker 승인",
+    "dev-snapshot 브랜치 첫 발행 확인",
+    "운영 화면 OWNER 확인",
+    "선택: DEV_GITHUB_TOKEN"
+  ],
+  "decisions": [
+    {
+      "what": "D-930~D-933",
+      "why": "기존 자료 재사용, 읽기 전용, 토큰 선택",
+      "ref": "docs/admin/DEV-DASHBOARD-1.md"
+    },
+    {
+      "what": "D-934 스냅샷을 dev-snapshot 브랜치로 발행, 스냅샷·라이브 독립 실패",
+      "why": "운영 404: Context sync PR 정체로 main에 파일 없음",
+      "ref": "docs/admin/DEV-DASHBOARD-1.md"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "관리자 코드 수동 Worker 배포",
+      "state": "pending"
+    }
+  ],
+  "next_steps": [
+    "PR 후 YACHTLAB-VERIFY"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-03T06:25:00Z"
+}

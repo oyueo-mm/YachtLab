@@ -66,14 +66,49 @@ export function drawPool(input: unknown): DrawPool | null {
   return typeof input === "string" && Object.hasOwn(SEASONS, input) ? input as SeasonId : null;
 }
 
+/**
+ * GACHA-POOL-2 (D-1064): the seasons listed in `DRAW_POOL_POLICY.mergedSeasons` have no pool of their own. Their items are drawn
+ * from the standard pool, only while the season's sale window is open on the server clock (the period limit is unchanged).
+ * Every other season keeps an own, selectable pool.
+ */
+export function mergedSeasonsAt(now: number | undefined): SeasonId[] {
+  if (now === undefined) return [];
+  return (DRAW_POOL_POLICY.mergedSeasons as readonly SeasonId[]).filter((id) => seasonActive(id, now));
+}
+/** Season pools that are drawn separately (the player picks them while they are open). */
+export function separateSeasonPools(): SeasonId[] {
+  return (Object.keys(SEASONS) as SeasonId[]).filter((id) => !(DRAW_POOL_POLICY.mergedSeasons as readonly string[]).includes(id));
+}
 export function drawAvailable(pool: DrawPool, now: number) {
-  return pool === "standard" || seasonActive(pool, now);
+  if (pool === "standard") return true;
+  return !(DRAW_POOL_POLICY.mergedSeasons as readonly string[]).includes(pool) && seasonActive(pool, now);
 }
 
-export function drawItems(pool: DrawPool, tier: DrawTier) {
+/**
+ * GACHA-POOL-2 (D-1060, OWNER final emote allowlist 2026-12-02): emotes taken off sale (`discontinued`) are no longer drawn,
+ * in the standard and in every season pool. New players can no longer get them at all and the other items of the tier share
+ * their probability. Hand odds, tier odds, the 250 price (2,500 for ten) and the duplicate refunds do not change. Owners keep
+ * what they own. Chat lines are not covered: the draw policy for chat items stays as it was (discontinued chat lines are
+ * still drawn). Part of the exported policy data on purpose: it changes the draw policy fingerprint (the Worker release needs
+ * the owner's approval, scripts/ci/policy-gate.mjs). Adding a category here, or changing it, needs a new `rev`.
+ * `mergedSeasons` (D-1064, OWNER 12-03): one draw pool and one screen. The listed seasons' items are drawn from the standard pool
+ * while the season is on sale; the draw tables of the tiers, 250 price and refunds stay.
+ */
+export const DRAW_POOL_POLICY = { rev: "GACHA-POOL-2@3", excludeDiscontinuedCategories: ["emote"], mergedSeasons: ["christmas-2026"] } as const;
+const excludedWhenDiscontinued: readonly string[] = DRAW_POOL_POLICY.excludeDiscontinuedCategories;
+
+export type DrawPoolOptions = {
+  /** Only to recognise a Worker released before GACHA-POOL-2 (its pool still contains the discontinued emotes). */
+  includeDiscontinued?: boolean;
+  /** Server time: the standard pool then also holds the items of the merged seasons that are on sale at `now`. */
+  now?: number;
+};
+
+export function drawItems(pool: DrawPool, tier: DrawTier, options: DrawPoolOptions = {}) {
   return ITEMS.filter((item) => item.tier === tier && !item.retired && !item.drawExcluded &&
+    (options.includeDiscontinued || !(item.discontinued && excludedWhenDiscontinued.includes(item.category))) &&
     (item.acquisition === "either" || item.acquisition === "coins") &&
-    (pool === "standard" ? !item.season : item.season === pool));
+    (pool === "standard" ? !item.season || mergedSeasonsAt(options.now).includes(item.season) : item.season === pool));
 }
 
 export function enumerateDrawHands() {
@@ -113,8 +148,8 @@ function fnvHex(text: string) {
   }
   return (h >>> 0).toString(16).padStart(8, "0");
 }
-export function drawOdds(pool: DrawPool, legacyDailyLimit?: number): DrawOdds {
-  const key = `${pool}:${legacyDailyLimit ?? ""}`;
+export function drawOdds(pool: DrawPool, legacyDailyLimit?: number, options: DrawPoolOptions = {}): DrawOdds {
+  const key = `${pool}:${legacyDailyLimit ?? ""}:${options.includeDiscontinued ? "all" : ""}:${pool === "standard" ? mergedSeasonsAt(options.now).join(",") : ""}`;
   const cached = oddsCache.get(key);
   if (cached) return cached;
   handCounts ??= enumerateDrawHands();
@@ -122,7 +157,7 @@ export function drawOdds(pool: DrawPool, legacyDailyLimit?: number): DrawOdds {
   const tiers = DRAW_TIERS.map((tier) => ({
     tier,
     combos: (Object.keys(HANDS) as DrawHand[]).filter((hand) => HANDS[hand].tier === tier).reduce((sum, hand) => sum + counts[hand], 0),
-    items: drawItems(pool, tier).map((item) => item.id).sort(),
+    items: drawItems(pool, tier, options).map((item) => item.id).sort(),
   }));
   // the legacy table (Workers before the limit was removed) had the flat 25-coin refund
   const body = { pool, cost: DRAW_COST, duplicateCoins: legacyDailyLimit === undefined ? DUPLICATE_COINS_BY_TIER : LEGACY_DUPLICATE_COINS, ...(legacyDailyLimit === undefined ? {} : { dailyLimit: legacyDailyLimit }), combinations: DRAW_COMBINATIONS, tiers };
@@ -136,8 +171,14 @@ export function drawOdds(pool: DrawPool, legacyDailyLimit?: number): DrawOdds {
  * legacy version (its hash includes the limit); the page then sends that version and keeps the old
  * remaining-count display. Any other server (or none reporting) gets the current table.
  */
-export function clientOdds(pool: DrawPool, serverVersion?: string): { version: string; legacy: boolean } {
-  const legacy = drawOdds(pool, LEGACY_DRAW_DAILY_LIMIT).version;
-  if (serverVersion && serverVersion === legacy) return { version: legacy, legacy: true };
-  return { version: drawOdds(pool).version, legacy: false };
+export function clientOdds(pool: DrawPool, serverVersion?: string, now?: number): { version: string; legacy: boolean; previousPool: boolean } {
+  const legacy = drawOdds(pool, LEGACY_DRAW_DAILY_LIMIT, { includeDiscontinued: true }).version;
+  if (serverVersion && serverVersion === legacy) return { version: legacy, legacy: true, previousPool: false };
+  // GACHA-POOL-2: a Worker that has not been released yet (its manual approval is pending) still draws from the pool that
+  // contains the discontinued items. Show and send exactly that table until it reports the new version, so draws keep working.
+  const current = drawOdds(pool, undefined, { now }).version;
+  // (a Worker before GACHA-POOL-2 had no merged season items in the standard pool, whatever the date)
+  const previous = drawOdds(pool, undefined, { includeDiscontinued: true }).version;
+  if (serverVersion && previous !== current && serverVersion === previous) return { version: previous, legacy: false, previousPool: true };
+  return { version: current, legacy: false, previousPool: false };
 }

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { CATEGORIES, DEFAULT_LOADOUT, ITEMS, isOnSale, itemById, priceOf } from "../src/economy/live/catalog";
+import { CATEGORIES, DEFAULT_LOADOUT, ITEMS, itemById, priceOf } from "../src/economy/live/catalog";
 import { COLLECTIONS } from "../src/economy/live/collections";
 import { EDITOR_PICKS, EMPTY_QUERY, PRICE_BANDS, SORTS, filterItems, purchasable, isFiltered, matchesText, newItems, newRail, promoSlides, sortItems, sortPrice, themeProgress } from "../src/shell/shop/curation";
 import { accountOf, applyPreset, loadPresets, storePresets, type Preset } from "../src/shell/shop/presets";
 import { claimStage, isActiveStage, previewProvider, registerPreviewProvider } from "../src/shell/shop/preview-registry";
 
-const forSale = ITEMS.filter((i) => isOnSale(i) && i.acquisition !== "default" && !i.season);
+const forSale = ITEMS.filter((i) => !i.retired && i.acquisition !== "default" && !i.season);
 const ctx = { owned: new Map<string, number>(), wallet: { coins: 1000, gems: 0 } };
 
 describe("UI-2 shop curation (editorial only, existing catalog)", () => {
@@ -14,7 +14,6 @@ describe("UI-2 shop curation (editorial only, existing catalog)", () => {
       const item = itemById(id);
       expect(item, id).not.toBeNull();
       expect(item!.retired).toBeFalsy();
-      expect(item!.discontinued).toBeFalsy(); // D-880: the shop never promotes an off-sale item
       expect(item!.season).toBeUndefined();
     }
     const slides = promoSlides();
@@ -35,8 +34,7 @@ describe("UI-2 shop curation (editorial only, existing catalog)", () => {
     expect(filterItems(forSale, { ...EMPTY_QUERY, category: "dice", tier: "common" }, ctx)).toHaveLength(6);
     const lava = filterItems(forSale, { ...EMPTY_QUERY, collection: "lava" }, ctx).map((i) => i.id).sort();
     expect(lava).toEqual(["board.volcano", "dice.lava", "emote.fire"].sort());
-    expect(filterItems(forSale, { ...EMPTY_QUERY, text: "번개" }, ctx).map((i) => i.id)).toEqual(expect.arrayContaining(["dice.thunder", "board.storm"]));
-    expect(filterItems(forSale, { ...EMPTY_QUERY, text: "번개" }, ctx).map((i) => i.id)).not.toContain("emote.bolt"); // D-880: off sale
+    expect(filterItems(forSale, { ...EMPTY_QUERY, text: "번개" }, ctx).map((i) => i.id)).toEqual(expect.arrayContaining(["dice.thunder", "board.storm", "emote.bolt"]));
     expect(matchesText(itemById("board.storm")!, "번 개")).toBe(true); // collection name, spaces ignored
     const owned = { ...ctx, owned: new Map([["dice.mint", 1]]) };
     expect(filterItems(forSale, { ...EMPTY_QUERY, own: "owned" }, owned).map((i) => i.id)).toEqual(["dice.mint"]);

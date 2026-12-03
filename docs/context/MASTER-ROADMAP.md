@@ -6,6 +6,22 @@
 
 기준: **2026-11-30 07:10 UTC**(표) · §0.5 스냅샷 2026-12-01 23:40 UTC (OWNER 추가 결정 07:07 UTC "BRAND-1 및 출시 준비"·07:15 UTC "ADDENDUM-1·BAL-HYBRID" 반영) · main `ec0623a`
 
+## 0.4 GROWTH-1 우선순위 전환 (OWNER 2026-12-03 18:25 KST, 결정 D-542)
+
+> **§0.5 이하 표보다 우선하는 최신 방향이다.** 핵심 목표는 신규 이용자 확보·재방문·홍보·수익화 준비다. 기존 기능은 안정 유지하되, 이용자 성장·수익화와 직접 연결되지 않는 대규모 신규 개발은 후순위다. 성과 기준은 구현량이 아니라 이용자 증가·재방문·상품 매력도·수익화 준비 진척이다.
+
+| 우선 | 트랙 | 내용 | 비고 |
+|---|---|---|---|
+| P0 | SHOP-PC-1 | PC 상점 상세·목록·보관함 공간 활용 개선 | 일반 UI, 자율 병합·배포 |
+| P1 | COSMETIC-COLLECTION-1 | 주사위·보드판 테마 컬렉션 조사·시안(구현 전 OWNER 비교). BOARD-ART-1·GACHA-ART-4 계속 | 디자인 선택은 OWNER |
+| P1 | GROWTH-SEO-1 | 색인·클릭·첫 경기 전환 분석, 자체 연구 기반 콘텐츠 기획. 등록 작업 반복 금지, 저품질 대량 페이지 금지 | |
+| P1 | MARKETING-1 | 채널 조사·문구·소재·UTM·일정·비용 정리 | 외부 게시·유료 광고는 별도 승인 |
+| P1 | GROWTH-ANALYTICS-1 | DAU/WAU/MAU, 신규, 첫 경기, D1/D7/D30, 모드·유입·상점 지표의 확보 가능 여부 확인(실측과 미측정 구분) | 미승인 개인정보 수집 활성화 금지 |
+| P1 | MONETIZATION-2 | ADS-1·PAYMENT-1·PASS-INSIGHT-1·LEGAL-2 기반. 보상형 광고·꾸미기 직접 판매 → 분석 패스·시즌 패스 순 | 현금 뽑기·강제 전면 광고 보류, 법률·행정 충족 전 활성화 없음 |
+| P3 (후순위) | 성장·수익화와 무관한 대규모 신규 개발 | 예: AI 연구 확장, 신규 대형 모드 | 기존 안정성·버그 수정은 유지 |
+
+독립 작업은 병렬 진행, 기존 작업 중복 개발 금지. 승인 요청은 디자인 선택·법률 정책·실제 금전 지출·필수 운영 승인에 한한다.
+
 ## 0.5 트랙 동기화 스냅샷 (2026-12-02 08:40 KST = 12-01 23:40 UTC, main `ec0623a`)
 
 > 아래가 §2~§11 개별 행보다 **우선하는 최신 분류**다(행의 상태 칸은 11-30 기준이라 낡았을 수 있다). 근거: `task-state.mjs remote`, 열린·병합 PR 목록(#331~#389), OWNER 지시(NEXT-SOCIAL 12-02 02:44 KST, NEXT-PUZZLE & SEO 12-02 08:39 KST). **작업 기록 JSON의 `status`는 병합 뒤에도 `in_progress`·`review`로 남은 것이 있어(SOCIAL-UX-3·MOBILE-REGRESSION-1·COMBO-QUEST-1 등) 이 표가 PR 목록 기준으로 보정한 값이다.** 운영 배포·실서비스 검증은 별도 기록이 있는 것만 "완료"로 쓴다.
@@ -119,8 +135,8 @@ OWNER가 오늘의 퍼즐 전 난이도를 이미 풀어 오늘은 추가 지급
 
 | ID | 목표 | 상태 | 우선 | 의존 | 담당·PR | 현황·기존 자산 | 다음·미해결 | 승인 |
 |---|---|---|---|---|---|---|---|---|
-| ADS-1 | 보상형 광고 플랫폼·위치·빈도·보상·수익·어뷰징·미성년자/개인정보. 선택형 우선 | 🔬 모의 | P2 | LEGAL-1, ECON-SIM | MONETIZATION-1 | 자산: [ideas/monetization](./ideas/monetization.md), C4 게이트 G-01~G-10  · [MONETIZATION-1](../monetization/MONETIZATION-1.md), 모의 광고 구현(플래그 OFF) | 보상 값(AD-LITE 추천) 승인 대기 | ● |
-| PAYMENT-1 | 결제 플랫폼, 웹/앱 결제 구조, 검증·지급·중복 방지·환불·감사·보안·법적 요건 | ⏳ | P2 | LEGAL-1, INFRA-1 | 미배정 | — | 연구·설계만 | ● |
+| ADS-1 | 보상형 광고 플랫폼·위치·빈도·보상·수익·어뷰징·미성년자/개인정보. 선택형 우선 | 🔬 모의 | P1(준비만) | LEGAL-1, ECON-SIM | MONETIZATION-1 | 자산: [ideas/monetization](./ideas/monetization.md), C4 게이트 G-01~G-10  · [MONETIZATION-1](../monetization/MONETIZATION-1.md), 모의 광고 구현(플래그 OFF) | 보상 값(AD-LITE 추천) 승인 대기 | ● |
+| PAYMENT-1 | 결제 플랫폼, 웹/앱 결제 구조, 검증·지급·중복 방지·환불·감사·보안·법적 요건 | ⏳ | P1(준비만) | LEGAL-1, INFRA-1 | 미배정 | — | 업체 비교: [ADS-PAYMENT-VENDORS](../monetization/ADS-PAYMENT-VENDORS.md) | ● |
 | PASS-1 | 시즌 패스·프리미엄 리뷰·전용 꾸미기, 무료/유료 구분, 구독 vs 일회성 | ⏳ | P2 | ECON-SIM, SEASON-1 | 미배정 | 퀘스트 구조 재사용 후보 | 무료 기능 유료화·공정성 훼손 금지 | ● |
 | MONETIZATION-1 | 수익 모델 종합 비교, 규모별 매출·운영비·수수료·유지율 | ⏳ | P2 | ADS-1·PAYMENT-1·PASS-1·LOAD-1 | 미배정 | — | 종합 추천 | ● |
 

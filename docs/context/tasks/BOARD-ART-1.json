@@ -1,0 +1,31 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "BOARD-ART-1",
+  "goal": "전설·신화 보드판 8종 아트 고급화 — 벚꽃길·심해·화산 인터랙티브 시제품(Lv.1~3, 기존 비교)과 나머지 5종 아트 디렉션. OWNER 선택 전 운영 배포 금지",
+  "cycle": "NEXT-UX",
+  "track": "BOARD-ART",
+  "status": "review",
+  "thread": "Upgrade legendary and mythic boards",
+  "branch": "claude/project-thread-q3yzxk",
+  "prs": [],
+  "head": "dbde966",
+  "last_success_step": "시제품 Artifact 게시, 아트 디렉션 문서 docs/ui/BOARD-ART-1.md 작성",
+  "tests": [
+    { "name": "시제품 Playwright 로드·굴리기·큰 순간(데스크톱 Chromium, 3테마×Lv.1~3×신규/기존/비교), 콘솔 오류 0", "result": "pass" }
+  ],
+  "depends_on": [],
+  "remaining": ["OWNER 테마별 방향 선택", "선택 뒤 구현 PR·UI 독립 검증·병합", "실기기·복합 장착 성능 검증"],
+  "decisions": [
+    { "what": "시제품의 '기존'은 저장소의 실제 board-scene.ts·BoardFx 입자·Lv.1 CSS를 번들해 실행", "why": "재현이 아니라 실제 코드로 비교해야 공정함", "ref": "BOARD-ART-1" },
+    { "what": "화산은 기존 구현을 보존하고 용암 강·분화구 등 증분만 추가", "why": "VOLCANO-FX-2/DESIGN-3가 이미 우수해 갈아엎을 이유가 없음(OWNER 지시: 우수한 연출 보존)", "ref": "BOARD-ART-1" },
+    { "what": "상용 게임 레퍼런스 웹 조사는 이번 시제품 단계에서 수행하지 않음", "why": "시제품과 구현 방향 확정이 우선, 선택 뒤 구현 스레드에서 대조", "ref": "BOARD-ART-1" }
+  ],
+  "approvals": [
+    { "item": "새 아트 디렉션 운영 반영", "state": "pending" },
+    { "item": "경제·소유권·단계·가격·확률 변경 없음", "state": "not_needed" }
+  ],
+  "next_steps": ["OWNER 선택 수신", "채택 테마별 구현"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "model_assignment": { "tier": "sonnet-medium", "model": "claude-sonnet-5-5", "effort": "unverified", "rationale": "일반 UI/디자인 시제품", "verified": "unverifiable" },
+  "updated_at": "2026-12-03T06:13:19Z"
+}

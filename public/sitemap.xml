@@ -1,13 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://yachtdicelab.app/</loc><lastmod>2026-12-02</lastmod></url>
-  <url><loc>https://yachtdicelab.app/guide/</loc><lastmod>2026-12-02</lastmod></url>
+  <url><loc>https://yachtdicelab.app/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://yachtdicelab.app/guide/</loc><lastmod>2026-12-03</lastmod></url>
   <url><loc>https://yachtdicelab.app/research/</loc><lastmod>2026-12-02</lastmod></url>
   <url><loc>https://yachtdicelab.app/research/en/</loc><lastmod>2026-12-02</lastmod></url>
+  <url><loc>https://yachtdicelab.app/stats/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://yachtdicelab.app/strategy/opening/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://yachtdicelab.app/strategy/bonus/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://yachtdicelab.app/strategy/order/</loc><lastmod>2026-12-03</lastmod></url>
   <url><loc>https://yachtdicelab.app/faq/</loc><lastmod>2026-12-02</lastmod></url>
+  <url><loc>https://yachtdicelab.app/solo/</loc><lastmod>2026-12-03</lastmod></url>
   <url><loc>https://yachtdicelab.app/ai/</loc><lastmod>2026-12-02</lastmod></url>
   <url><loc>https://yachtdicelab.app/multiplayer/</loc><lastmod>2026-12-02</lastmod></url>
-  <url><loc>https://yachtdicelab.app/strategy/</loc><lastmod>2026-12-02</lastmod></url>
-  <url><loc>https://yachtdicelab.app/scores/</loc><lastmod>2026-12-02</lastmod></url>
+  <url><loc>https://yachtdicelab.app/strategy/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://yachtdicelab.app/scores/</loc><lastmod>2026-12-03</lastmod></url>
   <url><loc>https://yachtdicelab.app/probability/</loc><lastmod>2026-12-02</lastmod></url>
 </urlset>

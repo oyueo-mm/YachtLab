@@ -55,11 +55,14 @@
 >
 > **채팅·이모티콘 정리(SOCIAL-CATALOG-3, 2026-12-02): 이모티콘 13·채팅 23 판매 종료, `discontinued`≠`retired`, 소유자 보호, 뽑기 풀 불변·제외는 OWNER 결정** → [SOCIAL-CATALOG-3](../economy/SOCIAL-CATALOG-3.md) (D-880~D-884).
 >
+> **판매 종료 이모티콘 뽑기 풀 제외(GACHA-POOL-2, 2026-12-02): 일반 뽑기 190→174종·시즌 10→9종, 등급 확률·250코인·환급 불변, 채팅 정책 유지, 승인 대기** → [GACHA-POOL-2](../economy/GACHA-POOL-2.md) (D-1060~D-1063).
+>
 > **게임 완성도·꾸미기 개편(주사위 30·보드 20·이모티콘 41 강화 연출, 설정 시트, 자체 작곡 BGM, 키보드 단축키, 규칙·FAQ 개편)** → [POLISH-2026-11-26](./POLISH-2026-11-26.md) (D-068~D-073).
 >
 > **검색엔진 등록·수집 자동화(IndexNow Bing·네이버, 콘텐츠 lastmod, 배포 후 검증)** → [SEO-AUTOMATION](./SEO-AUTOMATION.md) (D-067).
 > **검색 콘텐츠 및 공개 AI 연구** → [검색어·경쟁 페이지 조사](./SEARCH-INTENT-2026-11-26.md), [한국어 연구 보고서](https://oyueo-mm.github.io/YachtLab/research/), [English research report](https://oyueo-mm.github.io/YachtLab/research/en/).
 >
+> **이용자 피드백·이용자 유형 기록(2026-12-03, 항목별 담당 트랙 매핑)** → [CUSTOMER-FEEDBACK-1](./CUSTOMER-FEEDBACK-1.md).
 > **제품 개선·성장 기반(2026-11-26: CI 샤드, 게임판 중심 UI, 비회원 상점, SEO 페이지·계산기, 공유, UTM)** → [GROWTH-2026-11-26](./GROWTH-2026-11-26.md) (D-060~D-065, 완료/미완료 구분).
 
 > **AI 승률 연구(Win DP v5, 정확 PMF·정확 2인 종반)** → [V5-APEX-RESEARCH](./V5-APEX-RESEARCH.md) (연구 브랜치, 기본 AI 불변, D-V5-1). 확증: v5-R vs Win DP v2 **50.626%**(100k, 99% CI 50.372–50.879), vs v3 50.479%, vs DP Expert 51.223%.
@@ -96,7 +99,7 @@
 
 ## 맥락 내비게이션
 
-**오늘의 요트·전략 퍼즐·일일 랭킹 (LIVE-1, 운영 비공개):** [DAILY-LIVE-1](./DAILY-LIVE-1.md) · 결정 D-117~D-122.
+**오늘의 요트·전략 퍼즐·일일 랭킹 (LIVE-1, 운영 비공개):** [DAILY-LIVE-1](./DAILY-LIVE-1.md) · 결정 D-117~D-122. 실제 1:1 대전 퍼즐(PVP-1, 정확 종반 풀이기·덮어쓰기 은행): [PUZZLE-PVP-1](../research/PUZZLE-PVP-1.md) · 결정 D-836~D-838.
 
 **경제(재화·퀘스트·업적·가격) 연구:** [경제 연구 보고서](../economy/ECONOMY-RESEARCH.md) · [1차 결과](../economy/RESULTS-GENERATED.md) · [2차 추가 검증](../economy/FOLLOWUP-GENERATED.md) · [온라인 매칭·관전방 계획](../online/MATCHMAKING-SPECTATE-PLAN.md) · [저장 쓰기·AI 대전 보안](../online/STORAGE-AND-AI-MATCH-SECURITY.md) · 결정 D-029~D-037. 지급 확대 패키지 비교(NEXT-2): [ECONOMY-2 연구](../economy/ECONOMY-2-RESEARCH.md)(D-330~D-335, 2026-11-29 BAL 채택·운영). 보석 역할·뽑기·가격·목표 도달 시간(MASTER-ROADMAP ECONOMY-3·DRAW-2·ECON-SIM·SHOP-3): [ECONOMY-3 연구](../economy/ECONOMY-3-RESEARCH.md) · [표](../economy/ECONOMY-3-TABLES.md)(D-560~D-569, OWNER 결정 대기).
 

@@ -3,6 +3,7 @@ import { socialItem } from "./social/catalog";
 import { dieSounds, emoteSound, type DiceMaterial, type EmoteSound } from "./sound-packs";
 import { bgmAudible, getSettings, sfxAudible, subscribeSettings } from "./settings";
 import { makeDieCVoices } from "./emote-art/die-c/voices";
+import { DIE_C_SERIES3_IDS } from "./emote-art/die-c/series3-ids";
 
 /**
  * Sound effects synthesized at runtime with the Web Audio API.
@@ -936,6 +937,17 @@ function landVoice(audio: BaseAudioContext, out: AudioNode, t: number, kind: Lan
     case "glass":
       [2093, 3136].forEach((f, i) => bell(audio, out, t + i * 0.04, f, 0.35, 0.03 * k));
       break;
+    case "petal":
+      // a breath of wind over a few soft, high, quiet notes
+      burst(audio, out, t, 0.28, 0.035 * k, "bandpass", 1800, 900, 0.9);
+      [1760, 2349, 2637].forEach((f, i) => tone(audio, out, t + 0.05 + i * 0.06, f, 0.22, 0.014 * k, "sine"));
+      break;
+    case "bubble":
+      // two rising water blips and a faint low swell
+      tone(audio, out, t, 420, 0.09, 0.05 * k, "sine", 900);
+      tone(audio, out, t + 0.07, 560, 0.08, 0.04 * k, "sine", 1200);
+      burst(audio, out, t, 0.25, 0.02 * k, "lowpass", 500, 300);
+      break;
     case "cosmic":
       tone(audio, out, t, 660, 0.6, 0.035 * k, "sine", 1320);
       [1568, 2093, 2637].forEach((f, i) => tone(audio, out, t + 0.08 + i * 0.07, f, 0.3, 0.02 * k, "sine"));
@@ -945,7 +957,10 @@ function landVoice(audio: BaseAudioContext, out: AudioNode, t: number, kind: Lan
 
 export function playEmoteSfx(id: string, level = 1) {
   // The Die emotes in the original C style (DIE-DESIGN-2): one sequence per level, timed to the acting.
-  const dieC = `${id.slice("emote.".length)}.${Math.max(1, Math.min(3, Math.round(level)))}`;
+  // The free emotes cannot be upgraded and always show their Lv.2 acting, so a redrawn free emote also sounds as Lv.2.
+  const slug = id.slice("emote.".length);
+  if (socialItem(id)?.acquisition === "default" && (DIE_C_SERIES3_IDS as readonly string[]).includes(slug)) level = Math.max(2, level);
+  const dieC = `${slug}.${Math.max(1, Math.min(3, Math.round(level)))}`;
   if (DIE_C_VOICES[dieC]) {
     playSfx("emoteLv3", { voice: dieC });
     return;
@@ -1172,7 +1187,7 @@ export const LV3_TRIM_DB: Record<string, number> = { smile: 1, clap: 8, thumb: 3
   // EMOTE-CATALOG-2: the quieter new voices sit near the dice hit; lift them so the typical emote is clearly louder than a die (audio-mix e2e median check)
   banzai: 4, wink_pose: 4, v_sign: 4, tongue_out: 4, hope_hands: 4, rain_cloud: 4, dizzy_spin: 4, wait_tap: 3, star_struck: 3, jaw_drop: 5, wave_hi: 5, bow_nod: 5, steaming: 5, cold_sweat: 4, glitter_eyes: 3, mull_over: 4 };
 export const EMOTE_TRIM_DB: Partial<Record<EmoteSound, number>> = { pop: 7, clap: 8, fire: 8, rattle: 10, sigh: 4, wave: 5, bolt: 7, rocket: 3, gem: -2 };
-export const LAND_TRIM_DB: Partial<Record<LandSound, number>> = { zap: 12, fire: 8, spark: 6, crack: 12, cosmic: 3, whoosh: 12, thud: -2, fizz: 3, coin: 2, glass: 2, pop: 2, ice: 1 };
+export const LAND_TRIM_DB: Partial<Record<LandSound, number>> = { zap: 12, fire: 8, spark: 6, crack: 12, cosmic: 3, whoosh: 12, thud: -2, fizz: 3, coin: 2, glass: 2, pop: 2, ice: 1, petal: 6, bubble: 3 };
 function trimmed(audio: BaseAudioContext, out: AudioNode, db: number | undefined) {
   if (!db) return out;
   const g = audio.createGain();
