@@ -68,7 +68,7 @@ test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드
   await promo.getByRole("button", { name: /^8번째/ }).click(); // 용암 (1 = 에디터 추천)
   await promo.locator('[aria-roledescription="slide"][aria-hidden="false"]').getByRole("button", { name: "컬렉션 보기" }).click();
   await expect(page.locator(".collection-banner")).toContainText("용암 컬렉션");
-  await expect(page.getByRole("list", { name: "검색 결과 상품" }).locator(".item-card")).toHaveCount(3);
+  await expect(page.getByRole("list", { name: "검색 결과 상품" }).locator(".item-card")).toHaveCount(2); // 용암: 주사위·보드판 (대단해요 이모티콘은 판매 종료)
   await expect(promo).toHaveCount(0); // results view: no carousel
 });
 
