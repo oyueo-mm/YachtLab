@@ -38,6 +38,7 @@ async function member(page: Page, hash: string) {
 
 
 const CASES = [
+  { tab: "주사위", name: "번개", file: "dice-mythic", owned: true },
   { tab: "주사위", name: "민트", file: "dice-owned2", owned: true },
   { tab: "보드판", name: "초원", file: "board-unowned", owned: false },
   { tab: "이모티콘", name: "신남", file: "emote", owned: false },
