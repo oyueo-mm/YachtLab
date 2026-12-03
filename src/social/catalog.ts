@@ -147,6 +147,8 @@ const RAW_SOCIAL_ITEMS: readonly SocialItem[] = [
  */
 export const DISCONTINUED_EMOTE_IDS: readonly string[] = [
   "sparkles", "dice", "crown", "target", "hundred", "rocket", "rainbow", "whale", "bolt", "cake", "gem", "starlight", "trophy",
+  // SOCIAL-CATALOG-FINAL (OWNER 2026-12-02, allowlist of 50): four more general emotes leave sale
+  "handshake", "fire", "clover", "christmas_gift",
 ].map((k) => "emote." + k);
 export const DISCONTINUED_CHAT_IDS: readonly string[] = [
   "still_chance", "comeback", "lucky_skill", "planned", "too_easy", "this_time", "lucky_day", "dice_help", "calm", "not_over",

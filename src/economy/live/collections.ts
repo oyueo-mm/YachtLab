@@ -1,4 +1,4 @@
-import { itemById, type ItemDef } from "./catalog";
+import { isOnSale, itemById, type ItemDef } from "./catalog";
 
 /**
  * Theme collections (2026-11-27). A collection links items that share one theme — at least a die and a
@@ -52,13 +52,19 @@ export const COLLECTIONS: readonly Collection[] = [
 export const collectionById = (id: string) => COLLECTIONS.find((c) => c.id === id) ?? null;
 /** Every collection an item belongs to (an item may belong to more than one theme). */
 export const collectionsOf = (itemId: string) => COLLECTIONS.filter((c) => c.dice.includes(itemId) || c.boards.includes(itemId) || c.extras.includes(itemId));
-export const collectionItems = (c: Collection): ItemDef[] => [...c.dice, ...c.boards, ...c.extras].map((id) => itemById(id)).filter((i): i is ItemDef => !!i);
+/**
+ * The items of a collection. An item that is off sale (discontinued, D-880) counts only for someone who owns it:
+ * a new player's denominator is what can be obtained today (100% stays reachable), and an owner's progress is never
+ * reduced (SOCIAL-CATALOG-FINAL). Without `owned` every item is listed (data view).
+ */
+export const collectionItems = (c: Collection, owned?: ReadonlySet<string>): ItemDef[] =>
+  [...c.dice, ...c.boards, ...c.extras].map((id) => itemById(id)).filter((i): i is ItemDef => !!i && (!owned || isOnSale(i) || owned.has(i.id)));
 /** The synergy of an equipped die and board, if both belong to one collection. */
 export function synergyOf(diceId: string | undefined, boardId: string | undefined): Collection | null {
   if (!diceId || !boardId) return null;
   return COLLECTIONS.find((c) => c.dice.includes(diceId) && c.boards.includes(boardId)) ?? null;
 }
 export function collectionProgress(c: Collection, owned: ReadonlySet<string>) {
-  const all = collectionItems(c);
+  const all = collectionItems(c, owned);
   return { have: all.filter((i) => owned.has(i.id)).length, total: all.length, synergyReady: c.dice.some((d) => owned.has(d)) && c.boards.some((b) => owned.has(b)) };
 }

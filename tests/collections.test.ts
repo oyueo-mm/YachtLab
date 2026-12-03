@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG_REV, ITEMS, itemById, lookAt, sellableOn } from "../src/economy/live/catalog";
-import { COLLECTIONS, collectionProgress, collectionsOf, synergyOf } from "../src/economy/live/collections";
+import { isOnSale } from "../src/economy/live/catalog";
+import { COLLECTIONS, collectionItems, collectionProgress, collectionsOf, synergyOf } from "../src/economy/live/collections";
 import { DRAW_TIERS, drawItems } from "../src/economy/live/draw";
 import { DICE_FX } from "../src/dice3d/dice-fx";
 import { BOARD_FX } from "../src/board-fx";
@@ -50,6 +51,17 @@ describe("테마 컬렉션 (2026-11-27)", () => {
     const c = COLLECTIONS.find((x) => x.id === "lava")!;
     expect(collectionProgress(c, new Set(["dice.lava"]))).toMatchObject({ have: 1, synergyReady: false });
     expect(collectionProgress(c, new Set(["dice.lava", "board.volcano"]))).toMatchObject({ synergyReady: true });
+  });
+  it("판매 종료 상품은 보유자에게만 분모에 들어간다: 신규 이용자는 지금 얻을 수 있는 상품만으로 100%", () => {
+    const lava = COLLECTIONS.find((x) => x.id === "lava")!; // extras: emote.fire (off sale)
+    const fresh = collectionProgress(lava, new Set());
+    const owner = collectionProgress(lava, new Set(["emote.fire"]));
+    expect(owner.total).toBe(fresh.total + 1);
+    expect(owner.have).toBe(1);
+    for (const c of COLLECTIONS) {
+      const all = collectionItems(c).filter(isOnSale).map((i) => i.id);
+      expect(collectionProgress(c, new Set(all))).toMatchObject({ have: all.length, total: all.length }); // 100% without any off-sale item
+    }
   });
 });
 
