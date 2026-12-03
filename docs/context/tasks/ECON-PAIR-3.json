@@ -1,0 +1,81 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ECON-PAIR-3",
+  "goal": "같은 상대 보상 한도 폐지(OWNER 12-03 §5)와 오프라인 보상 점검·추천(§6). 실서비스에서 3회 제한이 보이는 원인 조사, 지급 실측.",
+  "cycle": "CUSTOMER-FIRST",
+  "track": "ECON-PAIR",
+  "status": "in_progress",
+  "thread": "Remove same-opponent limit and boost offline rewards",
+  "branch": "claude/project-thread-kms864",
+  "prs": [],
+  "head": null,
+  "last_success_step": "동일 상대·다인전 신선도 한도 폐지 구현, 전체 vitest 통과, 오프라인 실서비스 지급 실측, 후보 시뮬레이션",
+  "tests": [
+    {
+      "name": "vitest 전체",
+      "result": "pass"
+    },
+    {
+      "name": "독립 경제 검증",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR 열기·독립 검증(경제)",
+    "병합 뒤 수동 Worker 승인(보상 지문 df83df3e435e)",
+    "OWNER 오프라인 금액 결정(REC-B 추천) → OFF-O3@2 PR",
+    "PAIR-3b(친구 한도 뒤 축소 구간) OWNER 결정"
+  ],
+  "decisions": [
+    {
+      "what": "다인전 보너스 신선도 한도 freshBelow도 폐지",
+      "why": "같은 상대 반복 제한 폐지 방향과 일치, 하루 40코인 상한이 그대로 묶음",
+      "ref": "D-1130"
+    },
+    {
+      "what": "오프라인 금액은 바꾸지 않고 추천만(REC-B), OWNER 후보 목록은 위조 상한이 온라인 최대를 넘어 비추천",
+      "why": "금액은 OWNER 결정, 온라인 우위 원칙",
+      "ref": "D-1131"
+    }
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "rationale": "총괄 지정 없음, 기본 Sonnet",
+    "verified": "confirmed"
+  },
+  "delivery": {
+    "priority": "P1",
+    "risk": "high",
+    "integration": {
+      "bundled": false
+    },
+    "verification": {
+      "scope": "경제(보상 한도 해제·다인전 보너스 상한)",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "independent-verification"
+    },
+    "deploy": {
+      "path": "worker-manual",
+      "state": "blocked",
+      "blocked_by": "owner-approval"
+    }
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-03T10:50:00Z",
+  "next_steps": [
+    "PR 후 독립 검증 요청",
+    "OWNER 금액 결정 대기"
+  ],
+  "approvals": {
+    "owner": "same-opponent 폐지 방향 채택(12-03 §5); 수동 Worker 승인 대기"
+  }
+}
