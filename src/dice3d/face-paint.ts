@@ -260,6 +260,109 @@ function paintPattern(g: Ctx, look: DiceLook, value: number, k: number) {
       g.globalAlpha = 1;
       return;
     }
+    case "cookie": {
+      // COSMETIC-COLLECTION-2: a frosted cookie — warm crumb speckles and coloured sprinkles (thin, pips stay readable)
+      const cols = ["#ff7aa2", "#7ad0ff", "#ffd24d", "#8be28b", "#c79bff"];
+      g.fillStyle = accent;
+      for (let i = 0; i < 70; i++) {
+        g.globalAlpha = 0.1 + r() * 0.16;
+        g.fillRect(r() * size, r() * size, 1.3 * k, 1.3 * k);
+      }
+      g.lineCap = "round";
+      g.lineWidth = 2.2 * k;
+      for (let i = 0; i < 24; i++) {
+        const x = r() * size, y = r() * size, a = r() * Math.PI * 2;
+        g.globalAlpha = 0.85;
+        g.strokeStyle = cols[i % cols.length];
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x + Math.cos(a) * 5 * k, y + Math.sin(a) * 5 * k);
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+      return;
+    }
+    case "pebble": {
+      // COSMETIC-COLLECTION-2: a river stone — fine grain, a faint ripple arc in one corner and a patch of moss in the other
+      for (let i = 0; i < 150; i++) {
+        g.globalAlpha = 0.12 + r() * 0.08;
+        g.fillStyle = r() > 0.5 ? "#ffffff" : "#28281e";
+        g.fillRect(r() * size, r() * size, 1.4 * k, 1.4 * k);
+      }
+      g.strokeStyle = "#ffffff";
+      g.lineWidth = k;
+      for (let i = 0; i < 4; i++) {
+        g.globalAlpha = 0.26;
+        g.beginPath();
+        g.arc(size * 0.95, size * 0.95, size * (0.22 + i * 0.06), Math.PI, Math.PI * 1.5);
+        g.stroke();
+      }
+      const moss = ["#6f8f4d", "#58773c", "#86a35c"];
+      for (let i = 0; i < 9; i++) {
+        g.globalAlpha = 0.85;
+        g.fillStyle = moss[i % 3];
+        g.beginPath();
+        g.ellipse(size * (0.04 + r() * 0.2), size * (0.84 + r() * 0.14), size * (0.03 + r() * 0.05), size * 0.025, r(), 0, Math.PI * 2);
+        g.fill();
+      }
+      g.globalAlpha = 1;
+      return;
+    }
+    case "arcade": {
+      // CRT face: a dim grid, scanlines and a few pixel sprites in the corners (COSMETIC-COLLECTION-2)
+      g.strokeStyle = "rgba(80,110,255,0.2)";
+      g.lineWidth = 1 * k;
+      for (let i = 1; i < 6; i++) {
+        g.beginPath();
+        g.moveTo((size * i) / 6, 0);
+        g.lineTo((size * i) / 6, size);
+        g.moveTo(0, (size * i) / 6);
+        g.lineTo(size, (size * i) / 6);
+        g.stroke();
+      }
+      g.fillStyle = "rgba(255,255,255,0.05)";
+      for (let y = 0; y < size; y += 3 * k) g.fillRect(0, y, size, 1 * k);
+      g.fillStyle = accent;
+      g.globalAlpha = 0.55;
+      for (let i = 0; i < 5; i++) {
+        const px = Math.round(r() * 17) * 5.5 * k, py = Math.round(r() * 17) * 5.5 * k;
+        g.fillRect(px, py, 5 * k, 5 * k);
+      }
+      g.globalAlpha = 1;
+      return;
+    }
+    case "parchment": {
+      // aged vellum: a darker rim, a faint compass rose and rhumb lines, a stain or two
+      const vg = g.createRadialGradient(size / 2, size / 2, size * 0.12, size / 2, size / 2, size * 0.75);
+      vg.addColorStop(0, "rgba(255,246,214,0.55)");
+      vg.addColorStop(1, "rgba(120,80,30,0.35)");
+      g.fillStyle = vg;
+      g.fillRect(0, 0, size, size);
+      g.strokeStyle = accent;
+      g.globalAlpha = 0.28;
+      g.lineWidth = 1 * k;
+      for (const rr of [0.4, 0.32]) {
+        g.beginPath();
+        g.arc(size / 2, size / 2, size * rr, 0, Math.PI * 2);
+        g.stroke();
+      }
+      for (let i = 0; i < 16; i++) {
+        const a = (i * Math.PI) / 8;
+        g.beginPath();
+        g.moveTo(size / 2, size / 2);
+        g.lineTo(size / 2 + Math.cos(a) * size * 0.45, size / 2 + Math.sin(a) * size * 0.45);
+        g.stroke();
+      }
+      g.fillStyle = accent;
+      g.globalAlpha = 0.12;
+      for (let i = 0; i < 3; i++) {
+        g.beginPath();
+        g.arc(r() * size, r() * size, (6 + r() * 10) * k, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.globalAlpha = 1;
+      return;
+    }
     case "grass": {
       // a lighter sky band and grass blades rising from the bottom edge
       const sky = g.createLinearGradient(0, 0, 0, size);
@@ -410,7 +513,35 @@ export function paintFace(g: Ctx, value: number, px: number, look: DiceLook) {
     g.shadowColor = look.glow;
     g.shadowBlur = 6 * k;
   }
+  const kind = look.pattern;
   for (const [x, y] of PIPS[value]) {
+    if (kind === "arcade") {
+      // a pixel block with a pink offset shadow and a white highlight pixel
+      const q = 7 * k;
+      g.fillStyle = look.accent ?? "#ff2e93";
+      g.fillRect(x * k - q + 1.6 * k, y * k - q + 1.6 * k, q * 2, q * 2);
+      g.fillStyle = look.pip;
+      g.fillRect(x * k - q, y * k - q, q * 2, q * 2);
+      g.fillStyle = "#ffffff";
+      g.fillRect(x * k - q, y * k - q, q * 0.6, q * 0.6);
+      continue;
+    }
+    if (kind === "parchment") {
+      // a brass rivet: dark seat, bright dome
+      g.fillStyle = "#5a3a12";
+      g.beginPath();
+      g.arc(x * k, y * k, 8 * k, 0, Math.PI * 2);
+      g.fill();
+      const rv = g.createRadialGradient(x * k - 2.4 * k, y * k - 2.4 * k, 0, x * k, y * k, 7 * k);
+      rv.addColorStop(0, "#ffe9a8");
+      rv.addColorStop(1, "#b8863b");
+      g.fillStyle = rv;
+      g.beginPath();
+      g.arc(x * k, y * k, 6.6 * k, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = look.pip;
+      continue;
+    }
     g.beginPath();
     g.arc(x * k, y * k, 7.4 * k, 0, Math.PI * 2);
     g.fill();

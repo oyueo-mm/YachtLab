@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, Puzzle, ShieldCheck, Trophy, Users } from "lucide-react";
+import { CalendarDays, CircleHelp, Puzzle, ShieldCheck, Trophy, Users } from "lucide-react";
+import { t } from "../i18n";
+import { useCoach } from "../ui/Coach";
+import "../ui/coach.css";
+import { DailyTutorial } from "./DailyTutorial";
 import { isVisibility, type Visibility } from "./ranking";
 import { serverFeatures } from "../online/client";
 import { useNickname } from "../identity/display-name";
@@ -80,6 +84,10 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
   const [officialDone, setOfficialDone] = useState<DailyView | null>(null);
   const member = api.signedIn();
   const reload = () => setTick((n) => n + 1);
+  // DAILY-TUTORIAL-1: opens once on the first visit and from the 사용법 button / settings help. A friend's shared-result
+  // link keeps its own purpose (the challenge named in the link), so it never opens the guide by itself.
+  const sharedLink = useMemo(() => !!sharedDailyDate(location.search), []);
+  const tour = useCoach("daily", !!today && !sharedLink);
   useEffect(() => {
     api.today(server).then((t) => {
       setToday(t);
@@ -134,7 +142,9 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
       <div className="econ-head">
         <h1 id="daily-title"><CalendarDays size={22} aria-hidden="true" /> 오늘의 요트</h1>
         {today && <span className="daily-date">{today.date} (한국 시간) · 다음 도전까지 {countdown}</span>}
+        {today && <button type="button" className="text-button items-help" onClick={tour.start}><CircleHelp size={16} aria-hidden="true" /> {t("dt.button")}</button>}
       </div>
+      {tour.open && <DailyTutorial rewards={today?.rewards ?? null} ranking={!!today?.ranking} onClose={tour.close} />}
       {error && <p role="alert" className="error">{error}</p>}
       {!today ? <p className="econ-note" role="status">불러오는 중…</p> : (
         <>

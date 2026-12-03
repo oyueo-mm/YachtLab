@@ -1432,6 +1432,8 @@
 .bd-sakura .full-flash, .bd-flowers .full-flash { --full-c: #ff8fb8; }
 .bd-ocean .full-flash, .bd-ice .full-flash { --full-c: #4fc3f7; }
 .bd-forest .full-flash, .bd-meadow .full-flash { --full-c: #7bd36b; }
+.bd-cafe .full-flash { --full-c: #ff9fb8; }
+.bd-zen .full-flash { --full-c: #e8d9a0; }
 /* Upgrade levels: Lv.2 adds a glowing seam where the groups join; Lv.3 also makes the board answer (BoardFxLayer "full"). */
 :is([data-board-fx="lv2"], [data-board-fx="lv3"]) .full-flash .full-join { width: 14px; box-shadow: 0 0 8px 2px var(--full-c); }
 :is([data-board-fx="lv2"], [data-board-fx="lv3"]) .full-flash .full-row { box-shadow: 0 0 0 1px color-mix(in srgb, var(--full-c) 50%, transparent); }

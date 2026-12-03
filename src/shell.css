@@ -910,3 +910,7 @@ kbd {
     grid-row: span 2;
   }
 }
+
+/* ONBOARDING-3: settings help — replay buttons for each page's guide */
+.settings-help-guides { display: flex; flex-wrap: wrap; gap: 8px; }
+.settings-help-guides button { min-height: 44px; }
