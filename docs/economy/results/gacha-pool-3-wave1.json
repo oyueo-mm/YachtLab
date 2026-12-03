@@ -1,0 +1,233 @@
+{
+  "note": "GACHA-POOL-3@2 wave 1. Exact values. No operational data; how many players own the earlier pool is unmeasured (scenario values only).",
+  "operationalData": null,
+  "rev": "GACHA-POOL-3@2",
+  "cost": 250,
+  "refunds": {
+    "common": 25,
+    "rare": 50,
+    "epic": 100,
+    "legendary": 250,
+    "mythic": 500
+  },
+  "waveItems": [
+    {
+      "id": "dice.cookie",
+      "tier": "common",
+      "coinPrice": 250
+    },
+    {
+      "id": "dice.pebble",
+      "tier": "rare",
+      "coinPrice": 700
+    },
+    {
+      "id": "board.cafe",
+      "tier": "rare",
+      "coinPrice": 630
+    },
+    {
+      "id": "board.zen_garden",
+      "tier": "epic",
+      "coinPrice": 1620
+    },
+    {
+      "id": "dice.pixel_cube",
+      "tier": "rare",
+      "coinPrice": 700
+    },
+    {
+      "id": "dice.brass_parchment",
+      "tier": "rare",
+      "coinPrice": 700
+    },
+    {
+      "id": "board.arcade_screen",
+      "tier": "epic",
+      "coinPrice": 1620
+    },
+    {
+      "id": "board.sea_chart",
+      "tier": "epic",
+      "coinPrice": 1620
+    }
+  ],
+  "outsideChristmas": {
+    "sizeBefore": 43,
+    "sizeAfter": 51,
+    "versionBefore": "odds1-54b40018",
+    "versionAfter": "odds1-7eeb5bff",
+    "perTier": [
+      {
+        "tier": "common",
+        "tierChance": 40.123,
+        "sizeBefore": 10,
+        "sizeAfter": 11,
+        "newItems": 1,
+        "itemChanceBeforePct": 4.0123,
+        "itemChanceAfterPct": 3.6476,
+        "changePct": -9.1,
+        "expectedDrawsForOneItemBefore": 24.9,
+        "expectedDrawsForOneItemAfter": 27.4,
+        "expectedDrawsToCompleteTierBefore": 73,
+        "expectedDrawsToCompleteTierAfter": 83,
+        "newItemPerDrawForFullEarlierOwner": 3.648
+      },
+      {
+        "tier": "rare",
+        "tierChance": 38.58,
+        "sizeBefore": 10,
+        "sizeAfter": 14,
+        "newItems": 4,
+        "itemChanceBeforePct": 3.858,
+        "itemChanceAfterPct": 2.7557,
+        "changePct": -28.6,
+        "expectedDrawsForOneItemBefore": 25.9,
+        "expectedDrawsForOneItemAfter": 36.3,
+        "expectedDrawsToCompleteTierBefore": 76,
+        "expectedDrawsToCompleteTierAfter": 118,
+        "newItemPerDrawForFullEarlierOwner": 11.023
+      },
+      {
+        "tier": "epic",
+        "tierChance": 16.204,
+        "sizeBefore": 12,
+        "sizeAfter": 15,
+        "newItems": 3,
+        "itemChanceBeforePct": 1.3503,
+        "itemChanceAfterPct": 1.0802,
+        "changePct": -20,
+        "expectedDrawsForOneItemBefore": 74.1,
+        "expectedDrawsForOneItemAfter": 92.6,
+        "expectedDrawsToCompleteTierBefore": 230,
+        "expectedDrawsToCompleteTierAfter": 307,
+        "newItemPerDrawForFullEarlierOwner": 3.241
+      },
+      {
+        "tier": "legendary",
+        "tierChance": 5.015,
+        "sizeBefore": 6,
+        "sizeAfter": 6,
+        "newItems": 0,
+        "itemChanceBeforePct": 0.8359,
+        "itemChanceAfterPct": 0.8359,
+        "changePct": 0,
+        "expectedDrawsForOneItemBefore": 119.6,
+        "expectedDrawsForOneItemAfter": 119.6,
+        "expectedDrawsToCompleteTierBefore": 293,
+        "expectedDrawsToCompleteTierAfter": 293,
+        "newItemPerDrawForFullEarlierOwner": 0
+      },
+      {
+        "tier": "mythic",
+        "tierChance": 0.077,
+        "sizeBefore": 5,
+        "sizeAfter": 5,
+        "newItems": 0,
+        "itemChanceBeforePct": 0.0154,
+        "itemChanceAfterPct": 0.0154,
+        "changePct": 0,
+        "expectedDrawsForOneItemBefore": 6480,
+        "expectedDrawsForOneItemAfter": 6480,
+        "expectedDrawsToCompleteTierBefore": 14796,
+        "expectedDrawsToCompleteTierAfter": 14796,
+        "newItemPerDrawForFullEarlierOwner": 0
+      }
+    ],
+    "completePoolDrawsBefore": 14794,
+    "completePoolDrawsAfter": 14794,
+    "listValueEvBefore": 861,
+    "listValueEvAfter": 860,
+    "newItemPerDrawForFullEarlierOwnerPct": 17.91,
+    "expectedDrawsUntilAllNewItemsForFullEarlierOwner": 176
+  },
+  "insideChristmas": {
+    "sizeBefore": 45,
+    "sizeAfter": 53,
+    "versionBefore": "odds1-74069f77",
+    "versionAfter": "odds1-cbd43fce",
+    "perTier": [
+      {
+        "tier": "common",
+        "tierChance": 40.123,
+        "sizeBefore": 10,
+        "sizeAfter": 11,
+        "newItems": 1,
+        "itemChanceBeforePct": 4.0123,
+        "itemChanceAfterPct": 3.6476,
+        "changePct": -9.1,
+        "expectedDrawsForOneItemBefore": 24.9,
+        "expectedDrawsForOneItemAfter": 27.4,
+        "expectedDrawsToCompleteTierBefore": 73,
+        "expectedDrawsToCompleteTierAfter": 83,
+        "newItemPerDrawForFullEarlierOwner": 3.648
+      },
+      {
+        "tier": "rare",
+        "tierChance": 38.58,
+        "sizeBefore": 10,
+        "sizeAfter": 14,
+        "newItems": 4,
+        "itemChanceBeforePct": 3.858,
+        "itemChanceAfterPct": 2.7557,
+        "changePct": -28.6,
+        "expectedDrawsForOneItemBefore": 25.9,
+        "expectedDrawsForOneItemAfter": 36.3,
+        "expectedDrawsToCompleteTierBefore": 76,
+        "expectedDrawsToCompleteTierAfter": 118,
+        "newItemPerDrawForFullEarlierOwner": 11.023
+      },
+      {
+        "tier": "epic",
+        "tierChance": 16.204,
+        "sizeBefore": 13,
+        "sizeAfter": 16,
+        "newItems": 3,
+        "itemChanceBeforePct": 1.2464,
+        "itemChanceAfterPct": 1.0127,
+        "changePct": -18.8,
+        "expectedDrawsForOneItemBefore": 80.2,
+        "expectedDrawsForOneItemAfter": 98.7,
+        "expectedDrawsToCompleteTierBefore": 255,
+        "expectedDrawsToCompleteTierAfter": 334,
+        "newItemPerDrawForFullEarlierOwner": 3.038
+      },
+      {
+        "tier": "legendary",
+        "tierChance": 5.015,
+        "sizeBefore": 6,
+        "sizeAfter": 6,
+        "newItems": 0,
+        "itemChanceBeforePct": 0.8359,
+        "itemChanceAfterPct": 0.8359,
+        "changePct": 0,
+        "expectedDrawsForOneItemBefore": 119.6,
+        "expectedDrawsForOneItemAfter": 119.6,
+        "expectedDrawsToCompleteTierBefore": 293,
+        "expectedDrawsToCompleteTierAfter": 293,
+        "newItemPerDrawForFullEarlierOwner": 0
+      },
+      {
+        "tier": "mythic",
+        "tierChance": 0.077,
+        "sizeBefore": 6,
+        "sizeAfter": 6,
+        "newItems": 0,
+        "itemChanceBeforePct": 0.0129,
+        "itemChanceAfterPct": 0.0129,
+        "changePct": 0,
+        "expectedDrawsForOneItemBefore": 7776,
+        "expectedDrawsForOneItemAfter": 7776,
+        "expectedDrawsToCompleteTierBefore": 19051,
+        "expectedDrawsToCompleteTierAfter": 19051,
+        "newItemPerDrawForFullEarlierOwner": 0
+      }
+    ],
+    "completePoolDrawsBefore": 19049,
+    "completePoolDrawsAfter": 19049,
+    "listValueEvBefore": 860,
+    "listValueEvAfter": 859,
+    "newItemPerDrawForFullEarlierOwnerPct": 17.71,
+    "expectedDrawsUntilAllNewItemsForFullEarlierOwner": null
+  }
+}

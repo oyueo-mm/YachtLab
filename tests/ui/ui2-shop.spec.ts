@@ -279,12 +279,24 @@ test("뽑기 풀 재편(GACHA-POOL-3): 주사위·보드판만 나오고, 이전
   let sheet = page.getByRole("dialog", { name: "뽑기 확률 상세" });
   const view = oddsView("standard", false, at);
   const items = view.tiers.flatMap((t) => t.items);
-  expect(items.length).toBe(45);
+  expect(items.length).toBe(53); // 51 + the holly die and the snowy-pier board (GACHA-POOL-3@2)
   expect(items.every((i) => i.category === "dice" || i.category === "board")).toBe(true);
-  await expect(sheet.locator("tbody tr[data-item]")).toHaveCount(45);
+  await expect(sheet.locator("tbody tr[data-item]")).toHaveCount(53);
+  await expect(sheet.locator('tr[data-item="board.sea_chart"]')).toHaveCount(1);
   await expect(sheet).toContainText("주사위와 보드판만 나오고");
   await expect(sheet.locator('tr[data-item="emote.sleepy"]')).toHaveCount(0);
   await expect(sheet.locator('tr[data-item="dice.christmas"]')).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  // a Worker released with GACHA-POOL-3@1 (before the new-product wave) reports its 45-item table: shown and sent as it is, still dice and boards only
+  reported = drawOdds("standard", undefined, { now: at, waves: 0 }).version;
+  await page.reload();
+  await page.getByRole("button", { name: "확률 상세" }).click();
+  sheet = page.getByRole("dialog", { name: "뽑기 확률 상세" });
+  await expect(sheet.locator("tbody tr[data-item]")).toHaveCount(45);
+  await expect(sheet.locator('tr[data-item="board.sea_chart"]')).toHaveCount(0);
+  await expect(sheet).toContainText(reported);
+  await expect(sheet).toContainText("주사위와 보드판만 나오고");
+  await expect(page.getByText("서버의 뽑기 확률표가 이 화면과 달라요")).toHaveCount(0);
   await page.keyboard.press("Escape");
   // a Worker released with GACHA-POOL-2 only still reports that table: shown and sent as it is
   reported = drawOdds("standard", undefined, { now: at, pool2: true }).version;

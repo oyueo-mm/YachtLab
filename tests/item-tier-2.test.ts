@@ -99,7 +99,7 @@ describe("ITEM-2 등급 조정 (주사위·보드판 5종)", () => {
     for (const id of ["board.aurora", "dice.abyss", "dice.sakura", "board.sakura"]) expect([...mythic, ...legendary], id).not.toContain(id);
     expect([legendary.length, mythic.length]).toEqual([6, 5]); // GACHA-POOL-3: only dice and boards are drawn (25 / 11 under GACHA-POOL-2, 28 / 12 before)
     expect(DRAW_COST).toBe(250);
-    expect(drawOdds("standard").version).toBe("odds1-54b40018"); // GACHA-POOL-3 (dice and boards only); odds1-0c20421c under GACHA-POOL-2, odds1-f6239b05 before (D-566)
+    expect(drawOdds("standard").version).toBe("odds1-7eeb5bff"); // GACHA-POOL-3@2 (dice and boards plus the new-product wave; odds1-54b40018 under @1); odds1-0c20421c under GACHA-POOL-2, odds1-f6239b05 before (D-566)
   });
 
   it("신화는 코인·보석 선택(D-035)이 원칙이고, 기존 보석 전용 한정인 보드판 오로라만 예외로 판매 수단을 유지한다", () => {
