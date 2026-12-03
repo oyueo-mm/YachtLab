@@ -9,6 +9,7 @@
  * a sound); nothing changes dice, physics, strategy or the result of a match.
  */
 import type { TierId } from "./config";
+import { COLLECTION2_KO as C2 } from "../../i18n/collection2-ko";
 import type { DiceLook } from "../../dice3d/dice-look";
 
 export type FxShape = "confetti" | "star" | "heart" | "bubble" | "petal" | "snow" | "leaf" | "note" | "spark" | "coin" | "bolt" | "ribbon" | "galaxy" | "rainbow";
@@ -231,4 +232,20 @@ export const COLLECTION_BOARDS: ContentItem[] = [
   B("volcano", "mythic", "화산", "용암", "#24100a", "bd-volcano", { ...boardUp("bd-volcano bd-lv2", "bd-volcano bd-lv3"), ...NEW }),
 ];
 
-export const CONTENT_ITEMS: ContentItem[] = [...CONTENT_DICE, ...COLLECTION_DICE, ...CONTENT_BOARDS, ...COLLECTION_BOARDS, ...CONTENT_BUBBLES, ...CONTENT_PROFILES, ...CONTENT_NAMEFX, ...CONTENT_FX, ...CONTENT_TITLES];
+/**
+ * COSMETIC-COLLECTION-2 (2026-12-03, catalog revision 7): the first two themes of the owner-adopted collection line,
+ * 고요한 정원 (돌 주사위 + 가산수 보드) and 디저트 카페 (쿠키 주사위 + 카페 식탁보 보드). Shop only, like the other new
+ * collections; all four are upgradable like the rest of the catalog.
+ * Prices and upgrade costs come from the tier tables (no economy change). Every die and board has Lv.2 / Lv.3 effects (dice-fx.ts, board-fx.ts, board-scene.ts).
+ */
+const NEW7 = { rev: 7, drawExcluded: true as const };
+export const COLLECTION2_DICE: ContentItem[] = [
+  D("cookie", "common", C2.name.cookie, C2.family.dessert, { face: "#ffe7d2", pip: "#4a2616", edge: "#e8b898", pattern: "cookie", accent: "#c98a5a", finish: "matte" }, { ...effectsOnly, ...NEW7 }),
+  D("pebble", "rare", C2.name.pebble, C2.family.garden, { face: "#66645b", pip: "#f6f3ea", edge: "#8d8b80", pattern: "pebble", accent: "#6f8f4d", finish: "matte" }, { ...effectsOnly, ...NEW7 }),
+];
+export const COLLECTION2_BOARDS: ContentItem[] = [
+  B("cafe", "rare", C2.name.cafe, C2.family.dessert, "#b9707f", "bd-cafe", { ...boardUp("bd-cafe bd-lv2", "bd-cafe bd-lv3"), ...NEW7 }),
+  B("zen_garden", "epic", C2.name.zen, C2.family.garden, "#8a7d57", "bd-zen", { ...boardUp("bd-zen bd-lv2", "bd-zen bd-lv3"), ...NEW7 }),
+];
+
+export const CONTENT_ITEMS: ContentItem[] = [...CONTENT_DICE, ...COLLECTION_DICE, ...COLLECTION2_DICE, ...CONTENT_BOARDS, ...COLLECTION_BOARDS, ...COLLECTION2_BOARDS, ...CONTENT_BUBBLES, ...CONTENT_PROFILES, ...CONTENT_NAMEFX, ...CONTENT_FX, ...CONTENT_TITLES];
