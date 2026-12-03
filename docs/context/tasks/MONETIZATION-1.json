@@ -47,6 +47,10 @@
     {
       "what": "D-709 미결제 주문 만료·취소, 묶음 일부 보유 거부",
       "why": "#339 독립 검증 N-1·N-2"
+    },
+    {
+      "what": "D-1050 업체 비교(ADS-PAYMENT-VENDORS.md): 준비 작업만 P1 상향, 활성화는 법률 뒤. 광고는 SSV 지원 필수, 결제는 국내 PG 우선(MoR 건당 고정 수수료 불리)",
+      "why": "OWNER 12-03 지시 §4, 법률 확정 아님"
     }
   ],
   "approvals": [
@@ -57,14 +61,14 @@
     }
   ],
   "next_steps": [
-    "PR 병합(위험도 high 가능: 지급 관련 신규 파일) 독립 검증 요청",
-    "OWNER 승인 묶음 취합 보고"
+    "게임위·개인정보위 회신 대기(외부)",
+    "회신 뒤 OWNER가 사업자등록·계정·성인 확인 방식 결정 → 어댑터 구현"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-01T08:47:02Z",
+  "updated_at": "2026-12-03T02:30:00Z",
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "claude-sonnet-5-5",
