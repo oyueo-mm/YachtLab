@@ -217,6 +217,22 @@ describe("device queue", () => {
     expect(await m.flushStats("https://w.example", { now: t0, fetcher: fail, force: true })).toBe("failed");
     expect(await m.flushStats("https://w.example", { now: t0 + 3 * DAY_MS, fetcher: fail, force: true })).toBe("empty");
   });
+  it("counts a browser's first game once and clears the flag with everything else (GROWTH-ANALYTICS-1)", async () => {
+    const m = await load();
+    m.setServerEnabled(true);
+    m.trackStart({ mode: "solo", players: 1 }, t0);
+    m.trackStart({ mode: "solo", players: 1 }, t0 + 1000);
+    const day = JSON.parse(store.get("yachtlab.playstats.v1")!).pending[kstDay(t0)];
+    expect(day["feature|game.first|guest"]).toBe(1);
+    expect(day["game.start|solo|1|-|guest"]).toBe(2);
+    m.count("cosmetic.preview|dice.classic|guest", 1, t0);
+    m.count("cosmetic.equip|board.volcano|on", 1, t0);
+    m.count("cosmetic.equip|emote.x|on", 1, t0); // not a dice / board id: refused
+    const d2 = JSON.parse(store.get("yachtlab.playstats.v1")!).pending[kstDay(t0)];
+    expect(d2["cosmetic.preview|dice.classic|guest"]).toBe(1);
+    expect(d2["cosmetic.equip|board.volcano|on"]).toBe(1);
+    expect(d2["cosmetic.equip|emote.x|on"]).toBeUndefined();
+  });
   it("stops and clears when the server answers 404 (flag off)", async () => {
     const m = await load();
     m.setServerEnabled(true);
