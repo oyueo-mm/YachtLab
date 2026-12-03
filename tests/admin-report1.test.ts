@@ -39,6 +39,17 @@ describe("buildReport", () => {
     expect(r.series["users.dau"][0]).toMatchObject({ value: null, status: "suppressed" });
     expect(MIN_CELL).toBe(5);
   });
+  it("hides the total next to a breakdown that has a hidden cell (no recovery by subtraction)", () => {
+    const hub = [{ day: "2026-12-01", basis: "kst", "buy.rare": 3, "buy.common": 40, "shop.draw": 30, "draw.hand.yacht": 30 }];
+    const r = buildReport(base({ hub, hubPrev: hub }));
+    expect(find(r, "shop.tier.rare").status).toBe("suppressed");
+    expect(find(r, "shop.purchases.total")).toMatchObject({ value: null, status: "suppressed" });
+    expect(find(r, "shop.purchases.total").previous).toBeUndefined();
+    expect(find(r, "shop.tier.common")).toMatchObject({ value: 40 });
+    // no hidden cell → the total stays
+    const ok = buildReport(base({ hub: [{ day: "2026-12-01", basis: "kst", "buy.rare": 8, "buy.common": 40 }] }));
+    expect(find(ok, "shop.purchases.total")).toMatchObject({ value: 48, status: "measured" });
+  });
   it("gives no ratio on a tiny denominator and compares with the previous period", () => {
     const r = buildReport(base());
     expect(find(r, "games.kind.random.completionRate")).toMatchObject({ status: "measured", denominator: 32 });

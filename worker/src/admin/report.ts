@@ -103,6 +103,31 @@ function playSum(rows: PlayRow[], from: string, to: string): Map<string, number>
 }
 const pSum = (m: Map<string, number>, test: (parts: string[]) => boolean) => { let t = 0; for (const [k, v] of m) if (test(k.split("|"))) t += v; return t; };
 
+/**
+ * Complementary suppression: a total printed next to a breakdown would let the reader recover a hidden small cell by
+ * subtraction. When any cell of a breakdown is hidden, the totals derived from the same events are hidden too (and the
+ * daily series of the same total). Previous-period values and changes of a hidden total go with it.
+ */
+const LINKED_TOTALS: Record<string, { ids: string[]; series?: string[] }> = {
+  "shop.tier": { ids: ["shop.purchases.total"] },
+  "shop.upgradeLevel": { ids: ["shop.upgrades"] },
+  "gacha.hand": { ids: ["gacha.draws"] },
+  "games.end": { ids: ["games.finished.total", "games.kind.random.total", "games.kind.friend.total", "games.kind.ai.total"], series: ["games.finished"] },
+  "games.players": { ids: ["games.finished.total", "games.kind.random.total", "games.kind.friend.total", "games.kind.ai.total"], series: ["games.finished"] },
+};
+const NOTE_HIDDEN = "같은 분류 표에 숨긴 소수 셀이 있어 역산을 막으려고 합계도 숨김";
+function protectTotals(metrics: Metric[], series: Record<string, { day: string; value: number | null; status: Status }[]>) {
+  for (const [group, link] of Object.entries(LINKED_TOTALS)) {
+    if (!metrics.some((m) => m.group === group && m.status === "suppressed")) continue;
+    for (const m of metrics) {
+      if (!link.ids.includes(m.id) || m.status === "suppressed") continue;
+      m.value = null; m.status = "suppressed"; m.note = [m.note, NOTE_HIDDEN].filter(Boolean).join(" · ");
+      delete m.previous; delete m.change; delete m.changePct; delete m.denominator;
+    }
+    for (const id of link.series ?? []) if (series[id]) series[id] = series[id].map((p) => ({ day: p.day, value: null, status: "suppressed" as Status }));
+  }
+}
+
 export function buildReport(i: ReportInput) {
   const b = new Builder(i.compare);
   const want = new Set(i.sections);
@@ -330,6 +355,7 @@ export function buildReport(i: ReportInput) {
     ] as const) b.put("ops", id, label, "n/a", null, { status: "not_collected", note });
   }
 
+  protectTotals(b.metrics, series);
   const sections = i.sections;
   const playNote = i.play.status === "off" ? "꺼짐(PLAY_STATS=off): 게스트·오프라인·유입 채널·화면 이동 지표는 수집하지 않음" : i.play.status === "failed" ? "읽기 실패" : `켜짐(client-reported)${i.play.clamped ? " · 기간이 92일을 넘어 앞부분 생략" : ""}`;
   return {
@@ -356,7 +382,7 @@ export function buildReport(i: ReportInput) {
     privacy: {
       aggregatesOnly: true, minCell: MIN_CELL, minDenominator: MIN_DENOM,
       excluded: ["이메일", "인증 정보", "계정·기기 식별값", "IP", "닉네임", "개별 계정 행", "단일 계정 최댓값"],
-      note: `분류 표의 셀은 0 초과 ${MIN_CELL} 미만이면 숨김. 기간 전체의 서비스 합계·평균은 숨기지 않으며, 숨긴 셀을 합계에서 역산할 수 있는지는 확인하지 않음`,
+      note: `분류 표의 셀은 0 초과 ${MIN_CELL} 미만이면 숨김. 기간 전체의 서비스 합계·평균은 숨기지 않으며, 같은 분류 표에 숨긴 셀이 있으면 그 표에서 파생되는 합계(구매·강화·뽑기·경기 합계)도 함께 숨겨 뺄셈 역산을 막음. 서로 다른 지표나 기간 사이의 교차 역산은 보장하지 않음`,
     },
     references: {
       definitions: ["docs/analytics/GROWTH-ANALYTICS-1.md", "docs/analytics/ANALYTICS-2-PLAY-STATS.md", "docs/admin/ANALYTICS-1-STATS-ACCURACY.md"],
