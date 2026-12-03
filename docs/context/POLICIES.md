@@ -163,6 +163,7 @@
 | | | D-990~D-994 | ECON-PAIR-2 (같은 상대 하루 보상 한도, D-990 사용) |
 | | | D-960~D-964 | SHARE-FIX-1 (공유 기반 정비, D-960 사용) |
 | | | D-1010~D-1019 | SOCIAL-INVENTORY-2·SOCIAL-ANALYTICS-1 (상점 분류·즐겨찾기·상품 이용 집계, D-1010~D-1012 사용) |
+| | | D-1125~D-1129 | SHOP-PC-1 (PC 상점 상세 레이아웃, D-1125 사용) |
 | | | D-1100~D-1109 | MULTI-REVIEW-1 (3·4인 리뷰 연구, D-1100~D-1104 사용) |
 | | | D-1140~D-1149 | COSMETIC-COLLECTION-2 (신규 주사위·보드판 컬렉션, D-1140 사용) |
 | | | D-1000~D-1009 | IOS-COMPAT-1 (iPhone 호환: IOS-AUTH-1 로그인 D-1000~D-1002 사용, IOS-AUDIO-1 소리는 D-1003~ 예약) |

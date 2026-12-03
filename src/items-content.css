@@ -1305,6 +1305,10 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
 /* FX-1: marble / ice / volcano draw their own veins, frost and cracks in the Lv.2/Lv.3 scenes (A1, board-scene.ts):
    the grain is the Lv.1 surface only, so the two networks never overlap with different shapes. */
 .bd-marble.bd-lv2, .bd-marble.bd-lv3, .bd-ice.bd-lv2, .bd-ice.bd-lv3 { --board-grain: none; }
+/* BOARD-ART-1: the Lv.1 floor of the redrawn boards is a baked bitmap (src/play/board-art/bake.ts); until it is ready the
+   plain gradient above shows. The still life on top (branch, petals, jellyfish, lava river) is the board layer's canvas. */
+.bd-sakura .dice-tray-area, .bd-sakura .dice-row, .bd-sakura.board-sample { background: var(--art-sakura, none) center / cover no-repeat, var(--board-surface), var(--board-color) !important; }
+.bd-deepsea .dice-tray-area, .bd-deepsea .dice-row, .bd-deepsea.board-sample { background: var(--art-deep, none) center / cover no-repeat, var(--board-surface), var(--board-color) !important; }
 /* VOLCANO-DESIGN-3: every level keeps the same floor; the effects add up (Lv.1 → Lv.2 → Lv.3).
    Floor (all levels, also static / thumbnails): the baked rock, with the lava glow (--volcano-hot) laid over it.
    Lv.1  the cracks breathe (opacity only, stepped: it stays on the compositor) and a few embers rise (CSS).

@@ -54,6 +54,12 @@ export const COMBOS = {
   "lava-synergy": { dice: "dice.lava", diceLv: 3, board: "board.volcano", boardLv: 3 },
   "thunder-synergy": { dice: "dice.thunder", diceLv: 3, board: "board.storm", boardLv: 3 },
   "meadow-synergy": { dice: "dice.meadow", diceLv: 3, board: "board.meadow", boardLv: 3 },
+  // BOARD-ART-1: the redrawn boards at each level
+  "sakura-board-lv1": { board: "board.sakura", boardLv: 1 },
+  "sakura-board-lv2": { board: "board.sakura", boardLv: 2 },
+  "sakura-board-lv3": { board: "board.sakura", boardLv: 3 },
+  "deepsea-board-lv1": { board: "board.deep_sea", boardLv: 1 },
+  "deepsea-board-lv2": { board: "board.deep_sea", boardLv: 2 },
   "sakura-synergy": { dice: "dice.sakura", diceLv: 3, board: "board.sakura", boardLv: 3 },
   // COSMETIC-PERF-1 (2026-12-01): combined equips — the matrix a single-board probe misses
   "lava-dice-lv1+volcano-lv1": { dice: "dice.lava", diceLv: 1, board: "board.volcano", boardLv: 1 },

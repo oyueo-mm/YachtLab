@@ -168,11 +168,12 @@ export const BOARD_FX: Record<string, BoardFxProfile> = {
     },
   },
   "board.deep_sea": {
-    lv2: "빛줄기가 내려오고 바다눈과 기포가 떠다녀요", lv3: "부딪힌 자리 주변 플랑크톤이 빛나고 기포가 올라가요",
+    lv2: "빛 그물이 일렁이고 해파리가 떠다니며 물고기 떼가 지나가요", lv3: "부딪힌 자리에서 빛의 물결이 번져 플랑크톤과 해파리가 빛나고 물고기가 흩어졌다 모여요",
+    // the scene (board-art/deep.ts) draws every visual; the profile only carries the accent sounds
     react: {
-      hold: { burst: [e("bubble", ["#a9fff6"], 2, { speed: [5, 15], gravity: -50 })] },
-      grand: { burst: [e("glow", ["#74e7dc", "#a9fff6", "#c6a3ff"], 14, { speed: [20, 70], glow: true, size: [3, 6], life: [1, 1.5] })], ring: [ring("#a9fff6", 120, { width: 2, glow: true, life: 1.3 })], sound: "whoosh" },
-      win: { burst: [e("glow", ["#74e7dc", "#a9fff6", "#c6a3ff"], 26, { speed: [30, 110], glow: true, size: [3, 7], life: [1.3, 2] }), e("bubble", ["#ffffff"], 10, { speed: [20, 60], gravity: -60 })], sound: "whoosh" },
+      land: { sound: "bubble" },
+      grand: { sound: "bubble" },
+      win: { sound: "whoosh" },
     },
   },
   /* ---------------- nature & element collection (2026-11-27) ---------------- */
@@ -202,11 +203,12 @@ export const BOARD_FX: Record<string, BoardFxProfile> = {
     },
   },
   "board.sakura": {
-    lv2: "꽃잎이 흩날리다 바닥에 내려앉아요", lv3: "부딪히면 바닥의 꽃잎이 세기만큼 흩어져요",
+    lv2: "돌풍이 지나가며 꽃잎이 떨어져 쌓이고 꽃가지가 흔들려요", lv3: "부딪힌 자리에서 꽃잎이 소용돌이로 떠오르고 착지한 자리에 꽃이 피어요",
+    // the scene (board-art/sakura.ts) draws every visual; the profile only carries the accent sounds
     react: {
-      hold: { burst: [e("petal", ["#ffe3ea"], 2, { speed: [10, 25], spin: 4 })] },
-      grand: { burst: [e("petal", ["#ffc4d6", "#ffffff", "#ff9fba"], 20, { speed: [60, 160], spin: 7, life: [1, 1.5], drag: 0.4 })], sound: "chime" },
-      win: { burst: [e("petal", ["#ffc4d6", "#ffffff", "#ff9fba"], 34, { speed: [60, 190], spin: 7, gravity: 25, life: [1.4, 2] })], sound: "bell" },
+      land: { sound: "petal" },
+      grand: { sound: "petal" },
+      win: { sound: "bell" },
     },
   },
   "board.forest": {
@@ -237,7 +239,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = {
     },
   },
   "board.volcano": {
-    lv2: "균열을 따라 용암이 흐르고 불씨가 올라가요", lv3: "부딪힌 자리가 갈라져 하얗게 달아올랐다 식어요",
+    lv2: "균열 속 용암과 아래쪽 용암 강의 지각 조각이 흐름을 타고 흘러요", lv3: "부딪힌 자리에 분화구가 열려 용암 폭탄이 튀고, 강이 솟구쳐 지각이 깨져요",
     react: {
       land: { sound: "fire" },
       hold: { burst: [e("ember", ["#ffb067"], 2, { speed: [15, 30], glow: true })] },
