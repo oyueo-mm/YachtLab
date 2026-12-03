@@ -152,5 +152,5 @@ PW_CHROMIUM_PATH=<chromium> node scripts/research-multi/browser-review-bench.mjs
 ## 8. 미완료와 후속
 
 - 실기기(iPhone·Android) 지연·메모리, 실제 사람 기보에서의 보정과 임계값.
-- 제품화 1~4단계(§6) — OWNER 우선순위 판단 후. 화면 설계는 MULTI-UX의 점수판·좌석 칩 구조를 재사용한다.
+- 제품화 1~4단계(§6) — MULTI-REVIEW-2(D-1110)에서 연결 완료(`src/review/multi/`). 실기기 측정은 아직 없다.
 - 사람 상대 모델(AI-MULTI-2)과 결합하면 승률 곡선의 실력 차 편향(§5.2)을 줄일 수 있다.

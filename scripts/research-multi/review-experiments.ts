@@ -10,10 +10,10 @@ import { Playout, playGame, rng, soloLeaf } from "../../src/research-multi/sim";
 import {
   TurnCache, decisionAccuracy, evaluateStep, gradable, summarizeSeat, seatKey,
   type Evaluated, type PmfSource, type SeatState, type Step,
-} from "../../src/research-multi/review";
+} from "../../src/review/multi/review";
 import { GaussianPmf, LastKPmf } from "../../src/research-multi/approx";
-import { standings, type Metric } from "../../src/research-multi/utility";
-import { Tableau, diceIndex, keepIndex, optionsAt, solveTurn } from "../../src/research-multi/turn-values";
+import { standings, type Metric } from "../../src/review/multi/utility";
+import { Tableau, diceIndex, keepIndex, optionsAt, solveTurn } from "../../src/review/multi/turn-values";
 import kernel from "../../src/dp-kernel.json";
 
 const [section, nArg = "3", countArg = "1000", out] = process.argv.slice(2);

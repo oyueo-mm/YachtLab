@@ -3,7 +3,7 @@
 //   value(choice) = E[ utility(my final total vs. every other seat's final total) ]
 //   where this turn is played optimally for that utility and every seat (including me) continues as DP Expert.
 // Opponent and own future scores come from the DP Expert PMF bank that the 1:1 review already builds on the device.
-import { BONUS, POINTS, UPPER_CAP, canonicalUpper } from "../research-v5/kernel";
+import { BONUS, POINTS, UPPER_CAP, canonicalUpper } from "../../research-v5/kernel";
 import {
   SCORE_MAX, expectUtility, opponentUtility, standings,
   type FinalDist, type Metric, type SeatStanding,
