@@ -1,0 +1,114 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "GACHA-POOL-3",
+  "goal": "뽑기를 주사위·보드판 전용으로 재편(OWNER 12-03 §3 채택)하고 가격(100~300)·할인·천장·환급은 연구·추천만(§4, OWNER 결정). 단일 풀·시즌 판매 기간 유지, 전체 카탈로그 대조로 획득 경로 보존.",
+  "cycle": "GROWTH-2",
+  "track": "GACHA-POOL",
+  "status": "in_progress",
+  "thread": "Rebalance gacha pool and price",
+  "branch": "claude/project-thread-o1r7go",
+  "prs": [],
+  "head": null,
+  "last_success_step": "주사위·보드판 전용 풀 구현(43종), 획득 경로 대조(138종 중 115 상점 경로, 23 판매 종료 채팅), 시험 갱신, 정책 기록 proposed, 가격 연구 문서",
+  "tests": [
+    {
+      "name": "vitest 전체",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright ui2-shop 뽑기(desktop+mobile)",
+      "result": "pass"
+    },
+    {
+      "name": "독립 경제 재검증",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [
+    "GACHA-POOL-2"
+  ],
+  "remaining": [
+    "독립 경제 재검증(풀 확률표·환급·정책 지문 6520dec7e74e)",
+    "OWNER 가격 결정(추천: 250 유지, 2주 뒤 재평가)",
+    "OWNER 확인: 판매 종료 채팅 23종 신규 획득 불가 유지(추천)",
+    "수동 Worker 묶음 승인 후 확률표 odds1-54b40018(시즌 중 odds1-74069f77) 실서비스 확인",
+    "오프라인·같은 상대 스레드의 발행 증가량 수신 시 가격 연구 재계산"
+  ],
+  "decisions": [
+    {
+      "what": "주사위·보드판 전용 풀(categories), 일반 174→43종",
+      "why": "OWNER 12-03 §3 채택, 등급 확률·250·환급·단일 풀·시즌 기간 불변",
+      "ref": "D-1065"
+    },
+    {
+      "what": "판매 종료 채팅 23종은 판매 종료 이모티콘과 같은 규칙(신규 획득 불가, 소유자 보존)",
+      "why": "12-03 SOCIAL-CATALOG-FINAL 판매 종료 방향과 일치, 되살리기는 OWNER 결정",
+      "ref": "D-1065"
+    },
+    {
+      "what": "승인 전 Pages 선배포 호환: 이전 두 세대 확률표 인식(clientOdds.previous)",
+      "why": "수동 승인 지연 중 뽑기 차단 방지",
+      "ref": "D-1065"
+    },
+    {
+      "what": "가격은 변경하지 않고 250 유지·2주 뒤 재평가 추천, 인하 시 비례 환급 필수",
+      "why": "운영 데이터 없음, 풀 변경과 효과 분리, 좁은 풀에서 가격은 도달 속도만 바꿈",
+      "ref": "D-1066"
+    }
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "rationale": "총괄 지정 없음, 기본 Sonnet. 경제 검증은 별도 독립 스레드",
+    "verified": "confirmed"
+  },
+  "delivery": {
+    "priority": "P2",
+    "risk": "high",
+    "integration": {
+      "bundled": true,
+      "reason": "수동 Worker 승인 묶음(정책 기록 draw 항목 변경, GACHA-POOL-2와 같은 묶음)"
+    },
+    "verification": {
+      "scope": "경제(풀 확률표·환급·획득 경로 대조·정책 지문)·UI(확률 상세 문구, 승인 대기 호환)",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "independent-verification"
+    },
+    "deploy": {
+      "path": "worker-manual",
+      "state": "blocked",
+      "blocked_by": "owner-approval"
+    }
+  },
+  "metrics": {
+    "owner_questions": 1,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-03T10:45:00Z",
+  "next_steps": [
+    "PR·CI",
+    "독립 경제 검증",
+    "OWNER 가격 결정 대기"
+  ],
+  "approvals": [
+    {
+      "item": "뽑기 주사위·보드판 전용 방향",
+      "state": "approved",
+      "ref": "OWNER 12-03 10:22Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe5ZV542n7Dw38rYtcEHRwbP §3"
+    },
+    {
+      "item": "가격·할인·천장·환급 변경",
+      "state": "pending",
+      "ref": "OWNER 결정 대기(연구만)"
+    },
+    {
+      "item": "Worker 수동 승인(정책 지문 draw 6520dec7e74e)",
+      "state": "pending",
+      "ref": "수동 Worker 묶음"
+    }
+  ]
+}
