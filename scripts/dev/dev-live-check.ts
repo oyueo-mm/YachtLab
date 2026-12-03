@@ -9,6 +9,7 @@ import { devDashboardRoutes, DEFAULT_PAGES_URLS, resetDevCache } from "../../wor
 const token = process.env.DEV_GITHUB_TOKEN || process.env.GITHUB_TOKEN || process.env.GH_TOKEN || undefined;
 // --gh: send api.github.com requests through the `gh` CLI (for sandboxes where gh holds the credential); same URLs, same parsing
 const viaGh: typeof fetch = async (input, init) => {
+  if (process.env.DEBUG_URLS) console.error("fetch", String(input).slice(0, 110));
   const url = String(input);
   if (!process.argv.includes("--gh") || !url.startsWith("https://api.github.com/")) return fetch(input, init);
   try { return new Response(execFileSync("gh", ["api", url.slice("https://api.github.com/".length)], { encoding: "utf8", maxBuffer: 20_000_000 }), { status: 200 }); }

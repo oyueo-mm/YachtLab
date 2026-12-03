@@ -10,7 +10,7 @@ import type { AdminExtensionRoute } from "./api";
  *      an approval, and the published Pages build id.
  * Security: GET only (no route can start a workflow, approve a deployment or write to GitHub), permission `stats.read`
  * like every statistics screen. The optional token (Worker secret `DEV_GITHUB_TOKEN`) is a fine-grained, read-only
- * token; it is only ever sent to api.github.com / raw.githubusercontent.com and never appears in a response, an error
+ * token; it is only ever sent to api.github.com and never appears in a response, an error
  * text or the audit log. Without it the public API still answers (60 requests/hour per Cloudflare egress address), so the
  * cache below is what keeps the call count low: ≈9 GitHub calls per refresh, one refresh per TTL per isolate.
  * Statuses are evidence, not progress: a value GitHub or a record does not state is `null`.
@@ -54,9 +54,10 @@ export const resetDevCache = () => { live.at = 0; live.value = null; snap.at = 0
 
 async function get(deps: DevDeps, url: string, accept = "application/vnd.github+json"): Promise<Gh & { text?: string }> {
   const headers: Record<string, string> = { accept, "user-agent": "yachtdicelab-admin-dev-dashboard", "x-github-api-version": "2022-11-28" };
-  // the credential goes to GitHub only — never to the Pages / site hosts whose version.json is read here
-  const host = new URL(url).hostname;
-  if (deps.token && (host === "api.github.com" || host === "raw.githubusercontent.com")) headers.authorization = `Bearer ${deps.token}`;
+  // The credential goes to the GitHub API only: never to the Pages / site hosts, and not to raw.githubusercontent.com either —
+  // the repository is public, and raw answers 404 (not 401) to a bad or too-narrow token, which hid the snapshot behind a
+  // misleading "token" error. Raw reads are unauthenticated and not counted against the API rate limit.
+  if (deps.token && new URL(url).hostname === "api.github.com") headers.authorization = `Bearer ${deps.token}`;
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), FETCH_MS);
   try {
