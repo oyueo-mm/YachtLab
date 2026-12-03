@@ -98,3 +98,4 @@
 @media (prefers-reduced-motion: reduce) {
   .att-cell.att-stamped > svg, .att-reveal { animation: none; }
 }
+.rewards-page .items-help { min-height: 44px; }
