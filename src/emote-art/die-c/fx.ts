@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { SERIES2_FX } from "./series2-fx";
 import { ACC, dropP, fmt as f, ink, puffP, rad_ as rad, star4, ctx, type FxFn, type Pose } from "./engine";
 
 /**
@@ -264,5 +265,6 @@ const FX: Record<string, { front?: FxFn; behind?: FxFn }> = {
     },
   },
 };
+Object.assign(FX, SERIES2_FX); // DIE-DESIGN-3
 export const fxFor = (id: string, lvl: number) => ({ front: FX[id]?.front ?? null, behind: FX[id]?.behind ?? null, lvl });
 export { ctx as _ctx };

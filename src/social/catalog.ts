@@ -1,5 +1,6 @@
 import type { SeasonId } from "../economy/live/seasons";
 import { NEW_SOCIAL_ITEMS } from "./catalog-v5";
+import { DIE_SERIES2_ITEMS } from "./catalog-v6";
 /**
  * Preset chat lines and emotes (Phase 3, online social). Free text is never sent: a client may only
  * send one of these ids, and the server checks it against this table before relaying it.
@@ -135,6 +136,8 @@ const RAW_SOCIAL_ITEMS: readonly SocialItem[] = [
   { ...emote("christmas_gift", "🎁", "선물 상자", "rare"), season: "christmas-2026", style: "spark" },
   // CHAT-CATALOG-2 (catalog rev 5): 3 free items + 92 shop items, defined in catalog-v5.ts
   ...NEW_SOCIAL_ITEMS,
+  // DIE-DESIGN-3 (catalog rev 6): 12 shop emotes of the second Die series, defined in catalog-v6.ts
+  ...DIE_SERIES2_ITEMS,
 
 ];
 
