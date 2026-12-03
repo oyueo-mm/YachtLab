@@ -7,6 +7,9 @@
 const FLOORS: Record<string, { sel: string; make: () => Promise<HTMLCanvasElement>; png?: boolean }> = {
   sakura: { sel: ".bd-sakura", make: async () => (await import("./sakura")).sakuraFloor(640, 400, 1.25) },
   volcano: { sel: ".bd-volcano", make: async () => (await import("./volcano-plus")).volcanoRiver(640, 400, 1), png: true },
+  neon: { sel: ".bd-neon", make: async () => (await import("./neon")).neonFloor() },
+  gold: { sel: ".bd-gold", make: async () => (await import("./gold")).goldFloor() },
+  space: { sel: ".bd-space", make: async () => (await import("./space")).spaceFloor() },
   deep: { sel: ".bd-deepsea", make: async () => (await import("./deep")).deepFloor(640, 400, 1) },
 };
 const started = new Set<string>();

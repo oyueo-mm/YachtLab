@@ -54,6 +54,9 @@ import { volcanoBake } from "./volcano-bake";
 import { SakuraScene } from "./board-art/sakura";
 import { DeepScene } from "./board-art/deep";
 import { VolcanoPlus } from "./board-art/volcano-plus";
+import { NeonScene } from "./board-art/neon";
+import { GoldScene } from "./board-art/gold";
+import { SpaceScene } from "./board-art/space";
 export { glowSprite };
 function soft(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, alpha: number, rx = r) {
   if (alpha <= 0.003 || r <= 0) return;
@@ -542,51 +545,6 @@ class Marble extends Base {
   }
 }
 
-class Gold extends Base {
-  ambient(g: CanvasRenderingContext2D, t: number) {
-    const { w, h } = this;
-    // a reflection band sweeps across; glints pop where it passes
-    const p = (t % 6) / 6, x = -w * 0.3 + p * w * 1.6;
-    g.save();
-    g.globalCompositeOperation = "lighter";
-    soft(g, x, h / 2, h * 0.8, "#ffe0a1", 0.12, 50);
-    for (let i = 0; i < 12; i++) {
-      const gx = ((i * 0.618) % 1) * w, gy = ((i * 0.377 + 0.1) % 1) * h;
-      const k = Math.exp(-Math.pow((gx - x) / 40, 2)) + 0.4 * Math.pow(Math.max(0, Math.sin(t * 1.7 + i * 2.2)), 16);
-      if (k > 0.05) star(g, gx, gy, 2 + 4 * k, "#fff4c2", 0.8 * k);
-    }
-    // Lv.3: the surface wobbles like liquid metal — bright and dark rings alternate outwards
-    this.each((d, age, k) => {
-      for (let i = 0; i < 3; i++) {
-        const r = 5 + (age - i * 0.1) * 90 * (0.6 + 0.5 * d.s);
-        if (r < 5) continue;
-        g.strokeStyle = i % 2 ? "#7a5a10" : "#fff0b3";
-        g.globalCompositeOperation = i % 2 ? "source-over" : "lighter";
-        g.globalAlpha = 0.5 * (1 - k) * Math.min(1, d.s + 0.3);
-        g.lineWidth = 2.2 - i * 0.5;
-        g.beginPath();
-        g.ellipse(d.x, d.y, r, r * 0.8, 0, 0, Math.PI * 2);
-        g.stroke();
-      }
-      if (age < 0.25) star(g, d.x, d.y, 6 + 10 * d.s, "#ffffff", 1 - age * 4);
-    });
-    g.restore();
-  }
-  protected react(x: number, y: number, s: number) {
-    this.add("gold", x, y, 0.9 + 0.3 * s, s);
-  }
-}
-function star(g: CanvasRenderingContext2D, x: number, y: number, s: number, color: string, a: number) {
-  g.globalAlpha = clamp(a, 0, 1);
-  g.fillStyle = color;
-  g.beginPath();
-  g.moveTo(x, y - s);
-  g.quadraticCurveTo(x, y, x + s, y);
-  g.quadraticCurveTo(x, y, x, y + s);
-  g.quadraticCurveTo(x, y, x - s, y);
-  g.quadraticCurveTo(x, y, x, y - s);
-  g.fill();
-}
 
 /* ======================================================================================================================================= */
 /* desert, ice, christmas                                                                                                                   */
@@ -783,109 +741,6 @@ class Christmas extends Base {
 /* ======================================================================================================================================= */
 /* space, neon, aurora                                                                                                                      */
 /* ======================================================================================================================================= */
-class Space extends Base {
-  private stars: number[][] = [];
-  private meteor = { at: 4, x: 0, y: 0 };
-  protected build() {
-    const r = rng(71);
-    this.stars = Array.from({ length: Math.round(80 * this.budget) + 30 }, () => [r() * this.w, r() * this.h, r() * 6.28, 0.4 + r() * 1.1]);
-  }
-  ambient(g: CanvasRenderingContext2D, t: number) {
-    const { w, h } = this;
-    // nebula drifting
-    soft(g, w * (0.3 + 0.08 * Math.sin(t * 0.05)), h * 0.4, h * 0.55, "#7d5cff", 0.08, w * 0.35);
-    soft(g, w * (0.75 + 0.06 * Math.cos(t * 0.04)), h * 0.65, h * 0.45, "#ff7ad9", 0.05, w * 0.25);
-    // stars, lensed outward by gravity waves (Lv.3)
-    const waves = this.things.filter((x) => x.k === "wave");
-    g.fillStyle = "#ffffff";
-    for (const s of this.stars) {
-      let x = s[0], y = s[1];
-      for (const wv of waves) {
-        const age = (this.clock - wv.t0) / 1000, dx = x - wv.x, dy = y - wv.y, d = Math.hypot(dx, dy) + 0.01, front = age * 140;
-        const push = 10 * wv.s * Math.exp(-Math.pow((d - front) / 14, 2)) * (1 - age / wv.life);
-        x += (dx / d) * push;
-        y += (dy / d) * push;
-      }
-      const tw = 0.4 + 0.6 * Math.max(0, Math.sin(t * (0.8 + s[3]) + s[2]));
-      g.globalAlpha = 0.25 + 0.6 * tw * (s[3] / 1.5);
-      g.fillRect(x, y, s[3], s[3]);
-    }
-    // a shooting star now and then
-    if (t > this.meteor.at) {
-      this.meteor = { at: t + 5 + this.r() * 6, x: this.r() * w, y: this.r() * h * 0.4 };
-    }
-    const m = 1 - (this.meteor.at - t) / 1.2;
-    if (m > 0 && m < 1) {
-      const x = this.meteor.x + m * 160, y = this.meteor.y + m * 60;
-      g.strokeStyle = "#ffffff";
-      g.globalAlpha = 0.7 * (1 - m);
-      g.lineWidth = 1.2;
-      g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(x - 40, y - 15);
-      g.stroke();
-    }
-    this.each((d, age) => d.k === "wave" && drawRipple(g, d, age, "#c6a3ff", 1, 140, 1.2, 1));
-  }
-  protected react(x: number, y: number, s: number) {
-    this.add("wave", x, y, 1.2, s);
-  }
-}
-
-class Neon extends Base {
-  private traces: number[][] = [];
-  private nodes: number[][] = [];
-  protected build() {
-    const r = rng(83), step = 22;
-    this.traces = [];
-    for (let i = 0; i < 9; i++) {
-      let x = Math.round((r() * this.w) / step) * step, y = Math.round((r() * this.h) / step) * step;
-      const pts = [x, y];
-      for (let j = 0; j < 6; j++) {
-        if (j % 2) x += (r() < 0.5 ? -1 : 1) * step * (1 + Math.floor(r() * 3));
-        else y += (r() < 0.5 ? -1 : 1) * step * (1 + Math.floor(r() * 2));
-        pts.push(x, y);
-      }
-      this.traces.push(pts);
-    }
-    this.nodes = this.traces.flatMap((p) => [[p[0], p[1], 0], [p[p.length - 2], p[p.length - 1], 0]]);
-  }
-  ambient(g: CanvasRenderingContext2D, t: number, dt: number) {
-    g.save();
-    g.globalCompositeOperation = "lighter";
-    g.lineWidth = 1;
-    this.traces.forEach((pts, i) => {
-      g.strokeStyle = i % 2 ? "#57dcff" : "#ff70d4";
-      g.globalAlpha = 0.12;
-      strokePts(g, pts);
-      // a pulse running along the trace
-      const len = pts.length / 2 - 1, p = ((t * 0.35 + i * 0.29) % 1) * len, j = Math.floor(p), f = p - j;
-      const x = pts[j * 2] + (pts[j * 2 + 2] - pts[j * 2]) * f, y = pts[j * 2 + 1] + (pts[j * 2 + 3] - pts[j * 2 + 1]) * f;
-      soft(g, x, y, 7, i % 2 ? "#57dcff" : "#ff70d4", 0.8);
-    });
-    for (const n of this.nodes) {
-      n[2] = Math.max(0, n[2] - dt * 1.5);
-      soft(g, n[0], n[1], 4 + 8 * n[2], "#ffc4f0", 0.25 + 0.7 * n[2]);
-    }
-    // Lv.3: an electromagnetic square wave from the hit; nodes it passes flash
-    this.each((d, age, k) => {
-      for (let i = 0; i < 2; i++) {
-        const r = 6 + (age - i * 0.12) * 150 * (0.6 + 0.5 * d.s);
-        if (r < 6) continue;
-        g.strokeStyle = i ? "#57dcff" : "#ff70d4";
-        g.globalAlpha = 0.7 * (1 - k) * Math.min(1, d.s + 0.3);
-        g.lineWidth = 1.5;
-        g.strokeRect(d.x - r, d.y - r * 0.8, r * 2, r * 1.6);
-        for (const n of this.nodes) if (Math.abs(Math.max(Math.abs(n[0] - d.x), Math.abs(n[1] - d.y) / 0.8) - r) < 6) n[2] = Math.max(n[2], d.s);
-      }
-    });
-    g.restore();
-  }
-  protected react(x: number, y: number, s: number) {
-    this.add("em", x, y, 0.9, s);
-  }
-}
-
 class Aurora extends Base {
   ambient(g: CanvasRenderingContext2D, t: number) {
     const { w, h } = this;
@@ -1810,10 +1665,10 @@ const FACTORY: Record<string, (budget: number) => Scene> = {
   "board.ocean": (b) => new Ocean(b),
   "board.desert": (b) => new Desert(b),
   "board.ice": (b) => new Ice(b),
-  "board.space": (b) => new Space(b),
-  "board.neon": (b) => new Neon(b),
+  "board.space": (b) => new SpaceScene(b),
+  "board.neon": (b) => new NeonScene(b),
   "board.aurora": (b) => new Aurora(b),
-  "board.gold_table": (b) => new Gold(b),
+  "board.gold_table": (b) => new GoldScene(b),
   "board.deep_sea": (b) => new DeepScene(b),
   "board.storm": (b) => new Storm(b),
   "board.meadow": (b) => new Meadow(b),

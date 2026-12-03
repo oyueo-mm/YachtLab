@@ -7,25 +7,65 @@
   "status": "review",
   "thread": "Upgrade legendary and mythic boards",
   "branch": "claude/project-thread-q3yzxk",
-  "prs": [],
+  "prs": [
+    482,
+    489
+  ],
   "head": "dbde966",
   "last_success_step": "시제품 Artifact 게시, 아트 디렉션 문서 docs/ui/BOARD-ART-1.md 작성",
   "tests": [
-    { "name": "시제품 Playwright 로드·굴리기·큰 순간(데스크톱 Chromium, 3테마×Lv.1~3×신규/기존/비교), 콘솔 오류 0", "result": "pass" }
+    {
+      "name": "시제품 Playwright 로드·굴리기·큰 순간(데스크톱 Chromium, 3테마×Lv.1~3×신규/기존/비교), 콘솔 오류 0",
+      "result": "pass"
+    }
   ],
   "depends_on": [],
-  "remaining": ["OWNER 테마별 방향 선택", "선택 뒤 구현 PR·UI 독립 검증·병합", "실기기·복합 장착 성능 검증"],
+  "remaining": [
+    "2차 PR(네온·황금 테이블·우주) CI·독립 검증·병합",
+    "3차(오로라·폭풍 번개) 구현",
+    "실기기 확인(OWNER 체크리스트)"
+  ],
   "decisions": [
-    { "what": "시제품의 '기존'은 저장소의 실제 board-scene.ts·BoardFx 입자·Lv.1 CSS를 번들해 실행", "why": "재현이 아니라 실제 코드로 비교해야 공정함", "ref": "BOARD-ART-1" },
-    { "what": "화산은 기존 구현을 보존하고 용암 강·분화구 등 증분만 추가", "why": "VOLCANO-FX-2/DESIGN-3가 이미 우수해 갈아엎을 이유가 없음(OWNER 지시: 우수한 연출 보존)", "ref": "BOARD-ART-1" },
-    { "what": "상용 게임 레퍼런스 웹 조사는 이번 시제품 단계에서 수행하지 않음", "why": "시제품과 구현 방향 확정이 우선, 선택 뒤 구현 스레드에서 대조", "ref": "BOARD-ART-1" }
+    {
+      "what": "시제품의 '기존'은 저장소의 실제 board-scene.ts·BoardFx 입자·Lv.1 CSS를 번들해 실행",
+      "why": "재현이 아니라 실제 코드로 비교해야 공정함",
+      "ref": "BOARD-ART-1"
+    },
+    {
+      "what": "화산은 기존 구현을 보존하고 용암 강·분화구 등 증분만 추가",
+      "why": "VOLCANO-FX-2/DESIGN-3가 이미 우수해 갈아엎을 이유가 없음(OWNER 지시: 우수한 연출 보존)",
+      "ref": "BOARD-ART-1"
+    },
+    {
+      "what": "상용 게임 레퍼런스 웹 조사는 이번 시제품 단계에서 수행하지 않음",
+      "why": "시제품과 구현 방향 확정이 우선, 선택 뒤 구현 스레드에서 대조",
+      "ref": "BOARD-ART-1"
+    }
   ],
   "approvals": [
-    { "item": "새 아트 디렉션 운영 반영", "state": "pending" },
-    { "item": "경제·소유권·단계·가격·확률 변경 없음", "state": "not_needed" }
+    {
+      "item": "새 아트 디렉션 운영 반영",
+      "state": "pending"
+    },
+    {
+      "item": "경제·소유권·단계·가격·확률 변경 없음",
+      "state": "not_needed"
+    }
   ],
-  "next_steps": ["OWNER 선택 수신", "채택 테마별 구현"],
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "model_assignment": { "tier": "sonnet-medium", "model": "claude-sonnet-5-5", "effort": "unverified", "rationale": "일반 UI/디자인 시제품", "verified": "unverifiable" },
-  "updated_at": "2026-12-03T06:13:19Z"
+  "next_steps": [
+    "OWNER 선택 수신",
+    "채택 테마별 구현"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "unverified",
+    "rationale": "일반 UI/디자인 시제품",
+    "verified": "unverifiable"
+  },
+  "updated_at": "2026-12-03T15:46:15Z"
 }
