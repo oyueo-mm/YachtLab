@@ -33,7 +33,7 @@ export const RULES = [
   { id: "online-board", path: /^src\/online\.css$|^src\/play\/(Online\w*|SeatChips|TableSeats|online-entry\.css)/, modes: ONLINE, classes: CLASSES },
   { id: "quick-bar", path: /^src\/(social\/(quick-bar\.css|quick\.ts)|play\/SocialDock\.tsx)$/, modes: ["online-1v1", "online-3p", "online-4p"], classes: CLASSES },
   { id: "multi", path: /^src\/play\/multi-[\w-]+\.css$|^src\/(MultiScoreboard|LocalGame)\.tsx$/, modes: ["local-4", "online-3p", "online-4p"], classes: CLASSES },
-  { id: "solo-board", path: /^src\/play\/(solo\.css|SoloGame\.tsx|HumanGame\.tsx)$|^src\/(Scoreboard|MobileScoreSheet|MobileQuickScore|QuickPicks)\.tsx$/, modes: OFFLINE, classes: CLASSES },
+  { id: "solo-board", path: /^src\/play\/(solo\.css|SoloGame\.tsx|HumanGame\.tsx)$|^src\/(Scoreboard|MobileScoreSheet|MobileQuickScore|BonusChip)\.tsx$/, modes: OFFLINE, classes: CLASSES },
   { id: "dice-canvas", path: /^src\/(dice3d\/|DiceArea\.tsx|PhysicalDice\.tsx|dice-motion\.ts|dice3d-loader\.ts|play\/tray-canvas\.ts)/, modes: ["solo-ai", "online-1v1"], classes: ["phone-portrait", "phone-landscape", "desktop"] },
   { id: "cosmetics", path: /^src\/(cosmetics-[\w-]+|items[\w-]*)\.css$|^src\/(board-fx|board-grain|fx-clock|fx-quality)\.ts$/, modes: ["solo-ai", "online-1v1"], classes: ["phone-portrait", "desktop"] },
   { id: "match-result", path: /^src\/(match-result\/|ui\/match-(popup|result)\.css)/, modes: ["solo-ai", "local-2"], classes: CLASSES },

@@ -46,8 +46,7 @@ test("구매·슬롯·강화·뽑기 요청에 expectedPrice/expectedLevel/confi
   await page.getByRole("dialog", { name: "강화할까요?" }).getByRole("button", { name: "강화", exact: true }).click();
   await expect.poll(() => s.bodies.find((b) => b.path === "/api/me/shop/upgrade")).toMatchObject({ itemId: "dice.thunder", expectedLevel: 1, configVersion: "M3i-W30@1", expectedPrice: expect.any(Number) });
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
-  await page.getByRole("button", { name: "250코인으로 1회 뽑기" }).click();
-  await page.getByRole("dialog", { name: "주사위를 굴릴까요?" }).getByRole("button", { name: "뽑기", exact: true }).click();
+  await page.getByRole("button", { name: "250코인으로 뽑기" }).click();
   await expect.poll(() => s.bodies.find((b) => b.path === "/api/me/shop/draw")).toMatchObject({ pool: "standard", expectedPrice: 250, oddsVersion: drawOdds("standard").version, configVersion: "M3i-W30@1" });
 });
 
@@ -57,7 +56,7 @@ test("서버 확률표 버전이 다르면 뽑기 버튼이 막히고 안내가 
   await page.addInitScript((v) => localStorage.setItem("yachtlab.session.v1", v), SESSION);
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
   await expect(page.getByRole("alert")).toContainText("뽑기 확률표가 이 화면과 달라요");
-  await expect(page.getByRole("button", { name: "250코인으로 1회 뽑기" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "250코인으로 뽑기" })).toBeDisabled();
 });
 
 test("C5 장기 활동 칭호 3종은 상점에서 '업적 보상'으로만 보이고 구매 버튼·신상품·뽑기 확률표에 없다", async ({ page }) => {

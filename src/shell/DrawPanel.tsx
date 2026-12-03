@@ -1,11 +1,9 @@
 import { localeTag } from "../i18n/locale";
 import { t } from "../i18n";
-import { Select } from "../ui/kit";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { Coins } from "lucide-react";
 import { DiceArea } from "../DiceArea";
 import { waitForDice } from "../dice-motion";
-import { itemById } from "../economy/live/catalog";
+import { itemById, lookAt } from "../economy/live/catalog";
 import { HANDS, LEGACY_DRAW_DAILY_LIMIT, clientOdds, drawAvailable, drawPool, type DrawPool, type DrawReceipt, type DrawStatus } from "../economy/live/draw";
 import { SEASONS, type SeasonId } from "../economy/live/seasons";
 import { shopDrawCost } from "../economy/live/price-sheet";
@@ -16,11 +14,14 @@ import { playSfx } from "../sound";
 import { BrandMark } from "../ui/BrandLoading";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { tierLabel } from "./ItemViews";
-import { DrawBurst, DrawLadder, DrawShowcase, IdleDice } from "./draw/DrawStage";
+import { DrawBurst, DrawCombo, DrawShowcase, IdleDice } from "./draw/DrawStage";
+import { DrawControls } from "./draw/DrawControls";
+import { type DrawCount, type DrawMethod, drawQuote, effectiveMethod, goLabel, readMethod, saveMethod } from "./draw/draw-flow";
 import { DrawBatch } from "./draw/DrawBatch";
 import { DrawHistoryButton, DrawOddsCard } from "./draw/DrawOddsViews";
-import { HUSH_CUES, MIN_CHARGE_MS, RATTLE_MS, batchSummary, handTier, hapticPattern, skipShow, ladderCue, rattleCue, revealCues, slowRate, tierShow, type DrawCue, type DrawPhase } from "./draw/draw-show";
+import { HUSH_CUES, MIN_CHARGE_MS, RATTLE_MS, batchSummary, handCue, handDice, handTier, hapticPattern, skipShow, rattleCue, revealCues, slowRate, tierShow, type DrawCue, type DrawPhase } from "./draw/draw-show";
 import "./draw/draw-stage.css";
+import "./draw/draw-ux3.css";
 
 /** `cost`: the draw cost shown when the player confirmed (PRICE-SNAP: quoted as is, never re-read at send time). */
 type Pending = { pool: DrawPool; requestId: string; cost?: number };
@@ -29,9 +30,6 @@ const order = [0, 1, 2, 3, 4];
 /** GACHA-FUN-1 C: a 10-draw is ten ordinary single draws (same price, odds and refund), sent one after another. */
 const BATCH = 10;
 const BATCH_SUFFIX = ":b10";
-/** "이번 접속 동안 묻지 않기" in the confirm dialog (this tab only; a new visit asks again). */
-const NO_CONFIRM_KEY = "yachtlab.draw.noConfirm";
-const readNoConfirm = () => { try { return sessionStorage.getItem(NO_CONFIRM_KEY) === "1"; } catch { return false; } };
 const play = (cues: readonly DrawCue[]) => cues.forEach((c) => playSfx(c.sfx, { delay: c.delay, intensity: c.intensity }));
 /** No dice motion at all (reduced motion / "none" renderer): the result is shown without a show. */
 const stillMode = () => motionLevel() === "none";
@@ -49,15 +47,16 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   const [pool, setPool] = useState<DrawPool>("standard");
   const [key, setKey] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
-  const [confirm, setConfirm] = useState(false);
-  const [confirmCount, setConfirmCount] = useState(1);
+  /** The 10-draw asks once before it spends (a mis-tap on "10회" must never cost 2,500 coins). */
+  const [confirm10, setConfirm10] = useState(false);
+  const [count, setCount] = useState<DrawCount>(1);
+  const [methodPref, setMethodPref] = useState<DrawMethod>(readMethod);
+  /** Level of the won item shown in the result (look only). */
+  const [previewLevel, setPreviewLevel] = useState(1);
   /** Request ids of an unfinished 10-draw (kept in this tab; replaying an id is free, so "continue" cannot charge twice). */
   const [batchIds, setBatchIds] = useState<string[] | null>(null);
   const [batchReceipts, setBatchReceipts] = useState<DrawReceipt[] | null>(null);
   const [batchDone, setBatchDone] = useState(0);
-  const [confirmCost, setConfirmCost] = useState(0);
-  const [noConfirm, setNoConfirm] = useState(readNoConfirm);
-  const [askAgain, setAskAgain] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState<DrawReceipt | null>(null);
@@ -67,13 +66,11 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   const [hushing, setHushing] = useState(false);
   const [showcase, setShowcase] = useState(false);
   const [rollEvent, setRollEvent] = useState(0);
-  /** GACHA-FUN-2: the draw about to be thrown by hand (confirm dialog) and the ten results waiting for that throw. */
-  const [confirmThrow, setConfirmThrow] = useState(false);
+  /** GACHA-FUN-2: the ten results waiting for the one hand throw. */
   const batchHeld = useRef<DrawReceipt[] | null>(null);
   const handReady = useRef(false);
   /** When the hand let go: the click that ends the same gesture must not skip the show it just started. */
   const throwStamp = useRef(0);
-  const lastThrow = useRef(true);
   const requestVersion = useRef(0);
   const sending = useRef(false);
   const settings = useSettings();
@@ -135,7 +132,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   }, []);
   const skip = useCallback(() => {
     if (performance.now() - throwStamp.current < 450) return;
-    if (phase === "throw") {
+    if (phase === "throw" || phase === "combo") {
       if (batchHeld.current) return showBatch();
       setSkipped(true); setStep(show.rank); setPhase("reveal");
     }
@@ -152,30 +149,28 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     return () => window.clearInterval(timer);
   }, [phase]);
 
-  // Throw: the light climbs the ladder to the hand's tier while the dice fly; the reveal starts once
-  // both the ladder and the dice have come to rest.
+  // Throw: real physics; nothing about the result is shown until the dice have come to rest (then: the combo).
   useEffect(() => {
     if (phase !== "throw") return;
-    const timers = show.ladder.map((at, i) => window.setTimeout(() => {
-      setStep(i + 1);
-      play(ladderCue(i + 1));
-    }, at));
     const controller = new AbortController();
-    let settled = false, laddered = show.ladder.length === 0;
-    const next = () => { if (settled && laddered) { if (batchHeld.current) showBatch(); else setPhase("reveal"); } };
-    const ladderDone = window.setTimeout(() => { laddered = true; next(); }, (show.ladder.at(-1) ?? 0) + 280);
     const frame = requestAnimationFrame(() => {
-      void waitForDice(controller.signal).then(() => { settled = true; next(); }).catch(() => {});
+      void waitForDice(controller.signal).then(() => setPhase("combo")).catch(() => {});
     });
-    const safety = window.setTimeout(() => { settled = true; laddered = true; next(); }, 9000);
+    const safety = window.setTimeout(() => setPhase("combo"), 9000);
     return () => {
-      timers.forEach((t) => window.clearTimeout(t));
-      window.clearTimeout(ladderDone);
       window.clearTimeout(safety);
       cancelAnimationFrame(frame);
       controller.abort();
     };
-  }, [phase, show, showBatch]);
+  }, [phase]);
+
+  // Combo: the dice that make the hand are ringed (others dim) and the hand is named; then the tier's moment.
+  useEffect(() => {
+    if (phase !== "combo" || !receipt) return;
+    play(handCue(receipt.hand));
+    const done = window.setTimeout(() => { if (batchHeld.current) showBatch(); else setPhase("reveal"); }, show.combo);
+    return () => window.clearTimeout(done);
+  }, [phase, receipt, show.combo, showBatch]);
 
   // Reveal: (신화: darkness and a heartbeat first) then the tier's burst, then the showcase.
   useEffect(() => {
@@ -195,7 +190,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   // A hidden tab never keeps a show running: the result is shown when the player comes back.
   useEffect(() => {
     // (a hand throw just waits: leaving the tab must keep the saved request, so a reload still replays it for free)
-    if (phase !== "throw" && phase !== "reveal") return;
+    if (phase !== "throw" && phase !== "combo" && phase !== "reveal") return;
     const visibility = () => {
       if (!document.hidden) return;
       if (batchHeld.current) return showBatch();
@@ -212,7 +207,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     return () => { window.clearTimeout(timer); handReady.current = false; };
   }, [phase]);
 
-  const skippable = phase === "throw" || phase === "reveal";
+  const skippable = phase === "throw" || phase === "combo" || phase === "reveal";
   useEffect(() => {
     if (!skippable) return;
     const onKey = (event: KeyboardEvent) => {
@@ -240,7 +235,6 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     reveal();
     const animated = !retry && !document.hidden && !stillMode();
     const hand = byHand && animated;
-    lastThrow.current = byHand;
     const chargeStart = performance.now();
     if (animated) {
       setStep(0);
@@ -303,7 +297,6 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     reveal();
     const animated = !document.hidden && !stillMode();
     const hand = byHand && animated && !resume;
-    lastThrow.current = byHand;
     batchHeld.current = null;
     const chargeStart = performance.now();
     setBatchDone(0);
@@ -354,16 +347,10 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
       setBusy(false);
     }
   };
-  const startBatch = (mode?: "throw") => {
-    setConfirmCost(shopDrawCost());
-    setConfirmCount(BATCH);
-    setConfirmThrow(mode === "throw");
-    setConfirm(true);
-  };
-  const start = (mode?: "throw") => {
-    const cost = shopDrawCost();
-    if (noConfirm) void draw(null, cost, mode === "throw");
-    else { setConfirmCost(cost); setConfirmCount(1); setConfirmThrow(mode === "throw"); setConfirm(true); }
+  /** The one main button. A single draw starts at once (the button already names the cost); a 10-draw asks first. */
+  const run = (cost = shopDrawCost()) => {
+    if (count === BATCH) { setConfirm10(true); return; }
+    void draw(null, cost, method === "throw");
   };
 
   const active = status !== null && drawAvailable(pool, status.now);
@@ -376,16 +363,18 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   const oddsMismatch = !!serverOdds && serverOdds !== shownOdds.version;
   // A Worker released before the limit was removed still reports (and enforces) the daily count.
   const legacyLeft = shownOdds.legacy && typeof status?.remaining === "number" ? status.remaining : null;
-  const showing = phase === "charge" || phase === "grab" || phase === "throw" || phase === "reveal";
+  const showing = phase === "charge" || phase === "grab" || phase === "throw" || phase === "combo" || phase === "reveal";
   // Throwing by hand needs the 3D table and motion; otherwise only the quick draw is offered.
   const canThrow = !stillMode() && (diceRenderer(settings) === "3d" || diceRenderer(settings) === "3d-high");
-  const mode = canThrow && lastThrow.current ? "throw" : undefined;
-  const batchCost = shopDrawCost() * BATCH;
-  const canBatch = !!snapshot && active && (legacyLeft === null) && snapshot.wallet.coins >= batchCost && !oddsMismatch && !!key && !busy && !showing && !pending && !batchIds;
-  const canDraw = !!snapshot && active && (legacyLeft === null || legacyLeft > 0) && snapshot.wallet.coins >= shopDrawCost() && !oddsMismatch && !!key && !busy && !showing;
+  const method = effectiveMethod(methodPref, canThrow);
+  const unit = shopDrawCost();
+  const quote = drawQuote({ count, unit, coins: snapshot ? snapshot.wallet.coins : null, ready: !!key, busy: busy || showing, pending: !!pending || (!!batchIds && !batchReceipts), seasonOpen: active, oddsMismatch, legacyLeft });
+  const batchCost = unit * BATCH;
+  const canBatch = !!snapshot && active && legacyLeft === null && snapshot.wallet.coins >= batchCost && !oddsMismatch && !!key && !busy && !showing && !pending && !batchIds;
+  const canDraw = !!snapshot && active && (legacyLeft === null || legacyLeft > 0) && snapshot.wallet.coins >= unit && !oddsMismatch && !!key && !busy && !showing;
   const rateAt = useMemo(() => show.slowFinish > 0 ? (progress: number) => slowRate(progress, show.slowFinish) : undefined, [show.slowFinish]);
   const budget = Math.max(0.35, Math.min(1, fxBudget(settings)));
-  const closeBatch = () => { setBatchReceipts(null); };
+  const closeBatch = () => { setBatchReceipts(null); setCount(1); };
   /** The hand lets go (or the player chose "throw for me"): the throw starts and the pending request is no longer needed. */
   const release = () => {
     if (phase !== "grab") return;
@@ -400,76 +389,68 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   releaseRef.current = release;
   const hand = useMemo(() => phase === "grab" ? { label: t("draw.grab.aria"), onReady: () => { handReady.current = true; }, onThrow: () => releaseRef.current() } : null, [phase]);
   const camera = phase === "reveal" && !hushing ? { "--push": show.push, "--shake": `${show.shake}px` } as CSSProperties : undefined;
+  // Stage light and the ringed dice follow the result only once the dice have stopped (never during the throw).
+  const known = receipt && (phase === "combo" || phase === "reveal" || phase === "result");
+  const lit = useMemo(() => known && receipt ? handDice(receipt.dice, receipt.hand) : null, [known, receipt]);
+  const stage = useMemo(() => known ? { tone: show.tone, lit } : null, [known, show.tone, lit]);
+  // A won die is shown on the table in its own skin (real 3D dice), at the level being previewed.
+  const wornDice = phase === "result" && won?.category === "dice" ? lookAt(won, previewLevel).dice ?? null : null;
+  useEffect(() => { setPreviewLevel(1); }, [receipt?.requestId]);
+  const goText = phase === "grab" ? t("draw.grab.auto") : skippable ? "연출 건너뛰기" : pending && !showing ? "결과 확인" : batchIds && !showing && !batchReceipts ? t("draw.batch.resume") : phase === "charge" ? "주사위를 섞는 중…" : goLabel(method, count, quote.total);
+  const mainAction = () => {
+    if (phase === "grab") return release();
+    if (skippable) return skip();
+    if (pending && !showing) return void draw();
+    if (batchIds && !showing && !batchReceipts) return void drawBatch();
+    run();
+  };
+  const mainDisabled = phase === "grab" || skippable ? false : (pending && !showing) || (batchIds && !showing && !batchReceipts) ? busy : phase === "charge" ? true : quote.blocked !== null;
+  const poolOptions = [{ value: "standard", label: "일반 뽑기" }, ...(Object.keys(SEASONS) as SeasonId[]).map((id) => ({ value: id as string, label: SEASONS[id].name }))];
   return <section className="draw-panel" role="tabpanel" aria-label="뽑기">
     <div className="draw-stage-col">
-      <div className="draw-controls">
-        <Select label="뽑기 종류" value={pool} onChange={setPool}
-          options={[{ value: "standard" as DrawPool, label: "일반 뽑기" }, ...(Object.keys(SEASONS) as SeasonId[]).map((id) => ({ value: id as DrawPool, label: SEASONS[id].name }))]} />
-        {legacyLeft !== null && <span className="draw-left"><b>{legacyLeft}</b>/{LEGACY_DRAW_DAILY_LIMIT}회 남음 <small>매일 00:00 초기화</small></span>}
-      </div>
       {oddsMismatch && <p className="error-message" role="alert">서버의 뽑기 확률표가 이 화면과 달라요. 페이지를 새로 고친 뒤 확률을 다시 확인해 주세요.</p>}
       {season && <p className="econ-note">{format.format(season.start)} ~ {format.format(season.end)} (한국 시간){active ? "" : " · 판매 기간 외"}</p>}
-      {batchReceipts ? <DrawBatch receipts={batchReceipts} still={stillMode()} canRepeat={canBatch} repeatLabel={t("draw.batch.again", { cost: batchCost })} onRepeat={() => { closeBatch(); startBatch(mode); }} onClose={closeBatch} /> : <section ref={stageRef} tabIndex={skippable ? 0 : -1}
+      {batchReceipts ? <DrawBatch receipts={batchReceipts} still={stillMode()} canRepeat={canBatch} repeatLabel={t("draw.batch.again", { cost: batchCost })} onRepeat={() => { setBatchReceipts(null); setCount(BATCH); setConfirm10(true); }} onClose={closeBatch} /> : <section ref={stageRef} tabIndex={skippable ? 0 : -1}
         className={`game-board throw-tray stage-board draw-board phase-${phase}` + (skippable ? " rolling" : "")}
-        data-phase={phase} data-step={step} data-tier={receipt && phase !== "charge" && phase !== "idle" && phase !== "grab" ? tier : undefined}
+        data-phase={phase} data-step={step} data-tier={receipt && (phase === "combo" || phase === "reveal" || phase === "result") ? tier : undefined}
         aria-label="뽑기 주사위" aria-busy={showing}
         onClick={() => { if (skippable) skip(); }}>
         <div className={"draw-camera" + (camera ? " cam-on" : "")} style={camera}>
-          <DiceArea state={{ dice, order, rolls: receipt ? 1 : 0 }} animate moments={false} rollEvent={rollEvent} rateAt={rateAt} hand={hand} />
+          <DiceArea state={{ dice, order, rolls: receipt ? 1 : 0 }} animate moments={false} rollEvent={rollEvent} rateAt={rateAt} hand={hand} stage={stage} noShelf colors={wornDice} />
           {!receipt && <IdleDice shaking={phase === "charge"} />}
         </div>
         {phase === "grab" && <span className="draw-grab-hint" role="status">{t("draw.grab.hint")}</span>}
         {phase === "charge" && <span className="draw-charge-label" role="status">{batchIds && busy ? t("draw.batch.mixing", { done: batchDone, total: BATCH }) : "주사위를 섞는 중…"}</span>}
+        {phase === "combo" && receipt && <DrawCombo hand={receipt.hand} tier={tier} best={!!batchHeld.current} />}
         {phase === "reveal" && receipt && <DrawBurst show={show} tier={tier} hand={receipt.hand} item={won} hushing={hushing} seed={receipt.at ^ rollEvent} budget={budget} />}
-        <DrawLadder step={receipt && phase !== "charge" && phase !== "idle" ? step : phase === "idle" && receipt ? show.rank : 0}
-          active={phase === "throw"} final={phase === "reveal" || phase === "result"} />
         {phase === "idle" && !receipt && <span className="draw-idle-hint">주사위 5개의 족보가 등급을 정해요</span>}
-        {skippable && <span className="draw-skip-hint" aria-hidden="true">화면을 누르면 바로 결과를 봐요</span>}
+        {(phase === "throw" || phase === "combo" || phase === "reveal") && <span className="draw-skip-hint" aria-hidden="true">화면을 누르면 건너뛰어요</span>}
         {phase === "result" && showcase && receipt && won &&
-          <div className="draw-showcase-wrap" onClick={(e) => e.stopPropagation()}>
-            <DrawShowcase receipt={receipt} item={won} compact={false} animate={!stillMode()}
-              canRepeat={canDraw && !pending} repeatLabel={`${shopDrawCost()}코인으로 한 번 더`}
-              onRepeat={() => start(mode)} onClose={() => setShowcase(false)} />
+          <div className="draw-showcase-wrap" data-cat={won.category} onClick={(e) => e.stopPropagation()}>
+            <DrawShowcase receipt={receipt} item={won} compact={false} animate={!stillMode()} level={previewLevel} setLevel={setPreviewLevel} wallet={snapshot?.wallet.coins}
+              canRepeat={canDraw && !pending} repeatLabel={`${unit}코인으로 한 번 더`}
+              onRepeat={() => { setShowcase(false); void draw(null, unit, method === "throw"); }} onClose={() => setShowcase(false)} />
           </div>}
       </section>}
       {(busy && phase !== "charge" || !status && !error) && <p role="status" className="econ-note"><BrandMark /> {busy ? "뽑기 결과를 불러오는 중…" : "뽑기 정보를 불러오는 중…"}</p>}
       {error && <p className="error-message" role="alert">{error}</p>}
-      {status && !active && pool !== "standard" && <p className="econ-note">시즌 중에만 참여할 수 있어요.</p>}
       {!status && error && <button className="secondary" type="button" onClick={() => void load()}>다시 불러오기</button>}
-      <div className="draw-buttons">
-        {pending && !showing ? <button className="primary" type="button" disabled={busy} onClick={() => void draw()}>결과 확인</button> :
-          batchIds && !showing && !batchReceipts ? <button className="primary" type="button" disabled={busy} onClick={() => void drawBatch()}>{t("draw.batch.resume")}</button> :
-          <>
-            {canThrow && <button className="primary draw-throw" type="button" disabled={!canDraw || !!batchIds} onClick={() => start("throw")}><Coins size={16} /> {t("draw.throw.go", { cost: shopDrawCost() })}</button>}
-            {canThrow && legacyLeft === null && <button className="primary draw-throw draw-throw-10" type="button" disabled={!canBatch} onClick={() => startBatch("throw")}><Coins size={16} /> {t("draw.throw.go10", { cost: batchCost })}</button>}
-            <button className={(canThrow ? "secondary" : "primary") + " draw-go"} type="button" disabled={!canDraw || !!batchIds} onClick={() => start()}>{canThrow && <small className="draw-quick-tag">{t("draw.quick.tag")}</small>}<Coins size={16} /> {shopDrawCost()}코인으로 1회 뽑기</button>
-            {legacyLeft === null && <button className={(canThrow ? "secondary" : "primary") + " draw-go draw-go-10"} type="button" disabled={!canBatch} onClick={() => startBatch()}>{canThrow && <small className="draw-quick-tag">{t("draw.quick.tag")}</small>}<Coins size={16} /> {t("draw.batch.go", { cost: batchCost })}</button>}
-          </>}
-        {phase === "grab" && <button type="button" className="secondary" onClick={release}>{t("draw.grab.auto")}</button>}
-        {skippable && <button type="button" className="secondary" onClick={skip}>연출 건너뛰기</button>}
-        {status && <DrawHistoryButton history={status.history} />}
-        {noConfirm && <button type="button" className="link-button draw-ask-again" onClick={() => { try { sessionStorage.removeItem(NO_CONFIRM_KEY); } catch { /* 무시 */ } setNoConfirm(false); }}>뽑기 전 확인 다시 켜기</button>}
-      </div>
       {receipt && won && phase === "result" && !showcase &&
-        <DrawShowcase receipt={receipt} item={won} compact animate={false} canRepeat={false} repeatLabel="" onRepeat={() => {}} onClose={() => {}} />}
+        <DrawShowcase receipt={receipt} item={won} compact animate={false} canRepeat={false} repeatLabel="" onRepeat={() => {}} onClose={() => {}} wallet={snapshot?.wallet.coins} />}
       {phase === "result" && receipt && <span className="sr-only" role="status">{tierLabel(tier)} 등급 {HANDS[receipt.hand].title}, {won?.name ?? ""} {receipt.duplicateCoins > 0 ? "중복 획득" : "새로 획득"}</span>}
     </div>
     <div className="draw-info-col">
+      <DrawControls pool={pool} pools={poolOptions} onPool={(value) => setPool(value as DrawPool)}
+        count={count} onCount={setCount} method={method} onMethod={(next) => { setMethodPref(next); saveMethod(next); }} canThrow={canThrow}
+        quote={quote} season={season?.name ?? null} locked={showing || busy || !!pending || (!!batchIds && !batchReceipts)}
+        label={goText} onGo={mainAction} goDisabled={mainDisabled}
+        legacy={legacyLeft !== null ? <span className="draw-left"><b>{legacyLeft}</b>/{LEGACY_DRAW_DAILY_LIMIT}회 남음 <small>매일 00:00 초기화</small></span> : undefined}
+        hint={phase === "grab" ? "주사위를 잡고 끌었다 놓으면 던져져요." : showing ? "화면을 누르면 건너뛸 수 있어요." : count === BATCH ? "던지기는 한 번, 10개의 결과가 한꺼번에 열려요." : method === "throw" ? "누르면 주사위를 집어 들어요." : "던지지 않고 바로 결과를 봐요."}
+        extra={<div className="draw-aux">{status && <DrawHistoryButton history={status.history} />}</div>} />
       <DrawOddsCard pool={pool} previousPool={shownOdds.previousPool} />
     </div>
-    <ConfirmDialog open={confirm} title="주사위를 굴릴까요?" message={confirmCount === BATCH ? t("draw.batch.confirm", { total: confirmCost * BATCH, pool: season?.name ?? "일반 뽑기", cost: confirmCost }) : `${confirmCost}코인을 사용해 ${season?.name ?? "일반 뽑기"}를 1회 진행해요.`}
-      confirmLabel="뽑기" cancelLabel="취소" onCancel={() => { setConfirm(false); setAskAgain(false); }}
-      onConfirm={() => {
-        setConfirm(false);
-        if (askAgain) {
-          try { sessionStorage.setItem(NO_CONFIRM_KEY, "1"); } catch { /* 이번 화면에서만 적용 */ }
-          setNoConfirm(true);
-          setAskAgain(false);
-        }
-        if (confirmCount === BATCH) void drawBatch(null, confirmCost, confirmThrow);
-        else void draw(null, confirmCost, confirmThrow);
-      }}>
-      {confirmCount !== BATCH && <label className="draw-no-confirm"><input type="checkbox" checked={askAgain} onChange={(e) => setAskAgain(e.target.checked)} /> 이번 접속 동안 다시 묻지 않기</label>}
-    </ConfirmDialog>
+    <ConfirmDialog open={confirm10} title="10회 뽑기를 진행할까요?" message={t("draw.batch.confirm", { total: batchCost, pool: season?.name ?? "일반 뽑기", cost: unit }) + ` 실행 후 ${(quote.coins - batchCost).toLocaleString("ko-KR")}코인이 남아요.`}
+      confirmLabel={`${batchCost.toLocaleString("ko-KR")}코인 사용`} cancelLabel="취소" confirmDisabled={quote.blocked !== null && quote.blocked !== "busy"} onCancel={() => setConfirm10(false)}
+      onConfirm={() => { setConfirm10(false); void drawBatch(null, unit, method === "throw"); }} />
   </section>;
 }

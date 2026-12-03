@@ -1,0 +1,50 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "MULTI-REVIEW-1",
+  "goal": "3·4인 리뷰(판단 정확도·주사위 운) 연구와 검증된 프로토타입. 제품 화면·AI 불변, 유료 서버 없음",
+  "cycle": "MASTER-ROADMAP",
+  "track": "MULTI-REVIEW-1",
+  "status": "review",
+  "thread": "Research reviews for 3-4 player games",
+  "branch": "claude/project-thread-eo8bnf",
+  "prs": [],
+  "head": null,
+  "last_success_step": "프로토타입·검증 실험·문서(docs/review/MULTI-REVIEW-1.md) 완료",
+  "tests": [
+    { "name": "tests/research-multi-review.test.ts 8개(시작 값 AI-MULTI-1 일치, 좌석 합, 동점, 몬테카를로 대조, 1:1 제품 값 일치)", "result": "pass" },
+    { "name": "1:1 제품 리뷰와 값 일치 30경기 1,896장면", "result": "pass" },
+    { "name": "정확 값 대 주사위 시뮬레이션 60,000판×8상태(3·4인) 최대 |z| 2.4", "result": "pass" },
+    { "name": "운 무편향 3,000경기(3·4인) |z| ≤1.3", "result": "pass" },
+    { "name": "근사 단계(가우시안·≤3·5·7칸) 노출 기준 98%", "result": "fail" },
+    { "name": "실기기(iPhone·Android) 지연·메모리", "result": "not_run" },
+    { "name": "실사용자 기보 보정", "result": "not_run" }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "제품화(N좌석 입력 일반화·워커 메시지·화면)는 OWNER 우선순위 판단 뒤",
+    "실기기 지연·메모리, 사람 기보 보정"
+  ],
+  "decisions": [
+    { "what": "지표는 공동 1위 분배 승리점수율, 정확도 식·임계값은 1:1과 동일", "why": "인원별 손실 분포가 10% 안에서 같음", "ref": "D-1100" },
+    { "what": "1:1 제품 리뷰 모델의 N명 일반화, 기존 PMF 은행 재사용", "why": "2인에서 제품 값과 0.00001%p 이내 일치", "ref": "D-1101" },
+    { "what": "전체 은행일 때만 승리 기반 정확도·운 노출", "why": "근사 단계는 한 줄 평가 입력 일치율 88.9~98.6%로 기준 98% 미달", "ref": "D-1102" },
+    { "what": "승률 곡선은 AI 기준, 동시 진행은 추정 표시", "why": "실력 차 편향·동시 진행 정보 차이", "ref": "D-1103" },
+    { "what": "무료 경계는 PASS-INSIGHT-1 유지, 제품화는 OWNER 우선순위 후", "why": "기기 계산 무료, 지연 미미", "ref": "D-1104" }
+  ],
+  "approvals": [
+    { "item": "연구·프로토타입 전용, 제품 변경 없음", "state": "not_needed" }
+  ],
+  "next_steps": ["PR 병합(문서·연구 코드만, Worker 배포 없음)", "OWNER가 제품화 우선순위를 정하면 설계안 §6 단계 진행"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-12-02T17:43:50Z",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "risk": "low",
+    "rationale": "연구·프로토타입, 제품 코드 변경 없음",
+    "verified": "unverifiable",
+    "usage_state": "ok",
+    "escalations": []
+  }
+}

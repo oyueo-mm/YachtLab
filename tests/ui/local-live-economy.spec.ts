@@ -156,8 +156,7 @@ test("로그인 회원: 상점 구매 → 강화 → 뽑기가 실제 Worker(운
 
   // 3) one dice draw
   await page.goto(at("draw"));
-  await page.getByRole("button", { name: "250코인으로 1회 뽑기" }).click();
-  await page.getByRole("dialog", { name: "주사위를 굴릴까요?" }).getByRole("button", { name: "뽑기", exact: true }).click();
+  await page.getByRole("button", { name: "250코인으로 뽑기" }).click();
   const skip = page.getByRole("button", { name: /건너뛰기/ });
   if (await skip.isVisible().catch(() => false)) await skip.click();
   await expect(page.locator(".draw-result")).toBeVisible({ timeout: 20_000 });
