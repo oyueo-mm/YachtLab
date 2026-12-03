@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { EconomyStore, type EconSql } from "../worker/src/economy";
 import { GRANT_SOURCES, RewardGrants } from "../worker/src/grants";
-import { DRAW_COMBINATIONS, DRAW_COST, HANDS, drawHand, drawItems, drawOdds, type DrawHand, type DrawPool } from "../src/economy/live/draw";
+import { DRAW_COMBINATIONS, DRAW_COST, HANDS, drawHand, drawItems, drawOdds, separateSeasonPools, type DrawHand, type DrawPool } from "../src/economy/live/draw";
 import { ITEMS } from "../src/economy/live/catalog";
 import { SEASONS } from "../src/economy/live/seasons";
 import { HAND_PRIORITY, formatChance, oddsView } from "../src/shell/draw/odds-view";
@@ -13,7 +13,9 @@ import { HAND_PRIORITY, formatChance, oddsView } from "../src/shell/draw/odds-vi
  * 7,776 rolls, and finally compared with what the real EconomyStore hands out for every reachable
  * (roll, item index) pair. Nothing here changes odds, prices or pools.
  */
-const POOLS: DrawPool[] = ["standard", ...(Object.keys(SEASONS) as DrawPool[])];
+// the pools a player can draw from: the standard pool and the seasons that keep a pool of their own (none since GACHA-POOL-2: one pool, one screen).
+// A season pool alone would hold only that season's dice and boards since GACHA-POOL-3, so it is not a drawable table.
+const POOLS: DrawPool[] = ["standard", ...separateSeasonPools()];
 
 describe("뽑기 확률 표시 = 서버 확률표", () => {
   it("화면 확률표의 버전·조합 수·상품 목록이 서버가 쓰는 drawOdds와 같다", () => {

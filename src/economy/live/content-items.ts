@@ -235,11 +235,11 @@ export const COLLECTION_BOARDS: ContentItem[] = [
 
 /**
  * COSMETIC-COLLECTION-2 (2026-12-03, catalog revision 7): the first two themes of the owner-adopted collection line,
- * 고요한 정원 (돌 주사위 + 가산수 보드) and 디저트 카페 (쿠키 주사위 + 카페 식탁보 보드). Shop only, like the other new
- * collections; all four are upgradable like the rest of the catalog.
+ * 고요한 정원 (돌 주사위 + 가산수 보드) and 디저트 카페 (쿠키 주사위 + 카페 식탁보 보드). Shop first; they joined the draw pool
+ * with GACHA-POOL-3@2 (DRAW_POOL_WAVES in draw.ts); all four are upgradable like the rest of the catalog.
  * Prices and upgrade costs come from the tier tables (no economy change). Every die and board has Lv.2 / Lv.3 effects (dice-fx.ts, board-fx.ts, board-scene.ts).
  */
-const NEW7 = { rev: 7, drawExcluded: true as const };
+const NEW7 = { rev: 7 };
 export const COLLECTION2_DICE: ContentItem[] = [
   D("cookie", "common", C2.name.cookie, C2.family.dessert, { face: "#ffe7d2", pip: "#4a2616", edge: "#e8b898", pattern: "cookie", accent: "#c98a5a", finish: "matte" }, { ...effectsOnly, ...NEW7 }),
   D("pebble", "rare", C2.name.pebble, C2.family.garden, { face: "#66645b", pip: "#f6f3ea", edge: "#8d8b80", pattern: "pebble", accent: "#6f8f4d", finish: "matte" }, { ...effectsOnly, ...NEW7 }),
@@ -251,9 +251,9 @@ export const COLLECTION2_BOARDS: ContentItem[] = [
 
 /**
  * COSMETIC-COLLECTION-2 (catalog revision 8): 레트로 아케이드 and 항해 지도. A rare die (no upgrades, like every rare)
- * and an epic board (Lv.1~3) per theme; prices come from the tier list. Shop only until the owner decides about the draw pools.
+ * and an epic board (Lv.1~3) per theme; prices come from the tier list. Shop first; they joined the draw pool with GACHA-POOL-3@2 (DRAW_POOL_WAVES in draw.ts).
  */
-const NEW8 = { rev: 8, drawExcluded: true as const };
+const NEW8 = { rev: 8 };
 export const COLLECTION2_ARCADE_NAUT_DICE: ContentItem[] = [
   D("pixel_cube", "rare", "픽셀 큐브", "아케이드", { face: "#0a0e1f", pip: "#35f0ff", edge: "#4b6bff", pattern: "arcade", accent: "#ff2e93", finish: "matte" }, NEW8),
   D("brass_parchment", "rare", "황동 리벳 양피지", "항해", { face: "#e6d3a3", pip: "#5a3a12", edge: "#8a6a35", pattern: "parchment", accent: "#7a5420", finish: "satin" }, NEW8),

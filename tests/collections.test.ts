@@ -42,11 +42,11 @@ describe("테마 컬렉션 (2026-11-27)", () => {
     expect(sellableOn(thunder, 2)).toBe(true);
     expect(sellableOn(itemById("dice.lava")!, undefined)).toBe(true);
   });
-  it("레트로 아케이드·항해 지도(카탈로그 8판): 레어 주사위 Lv.1, 에픽 보드판 Lv.1~3, 판매 전용, 짝 시너지", () => {
+  it("레트로 아케이드·항해 지도(카탈로그 8판): 레어 주사위 Lv.1, 에픽 보드판 Lv.1~3, 상점 먼저(GACHA-POOL-3@2부터 뽑기 포함), 짝 시너지", () => {
     const fresh = ITEMS.filter((i) => i.rev === 8 && ["arcade", "nautical"].some((c) => collectionsOf(i.id).some((x) => x.id === c)));
     expect(fresh.map((i) => i.id).sort()).toEqual(["board.arcade_screen", "board.sea_chart", "dice.brass_parchment", "dice.pixel_cube"]);
     for (const i of fresh) {
-      expect(i.drawExcluded, i.id).toBe(true);
+      expect(i.drawExcluded, i.id).toBeFalsy();
       expect(i.tier, i.id).toBe(i.category === "dice" ? "rare" : "epic");
       expect(i.maxLevel, i.id).toBe(i.category === "dice" ? 1 : 3);
       if (i.category === "dice") {
@@ -57,7 +57,7 @@ describe("테마 컬렉션 (2026-11-27)", () => {
     expect(synergyOf("dice.pixel_cube", "board.arcade_screen")?.kind).toBe("arcade");
     expect(synergyOf("dice.brass_parchment", "board.sea_chart")?.kind).toBe("nautical");
     expect(synergyOf("dice.pixel_cube", "board.sea_chart")).toBeNull();
-    for (const tier of DRAW_TIERS) expect(drawItems("standard", tier).some((i) => i.rev === 8)).toBe(false);
+    for (const id of fresh.map((i) => i.id)) expect(DRAW_TIERS.some((tier) => drawItems("standard", tier).some((i) => i.id === id)), id).toBe(true);
   });
   it("수묵화(카탈로그 9판): 에픽 주사위·보드판 Lv.1~3, 판매 전용, 짝 시너지", () => {
     const fresh = ITEMS.filter((i) => i.rev === 9);

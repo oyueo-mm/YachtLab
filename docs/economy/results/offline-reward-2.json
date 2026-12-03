@@ -1,0 +1,61 @@
+{
+  "about": "OFFLINE-REWARD-2: daily coins by offline candidate (live applyOffline) and online reference (live applyMatch); assumptions in the header",
+  "assumptions": {
+    "winRateByDifficulty": [
+      0.9,
+      0.75,
+      0.55,
+      0.35,
+      0.2
+    ],
+    "score": {
+      "win": 150,
+      "loss": 120
+    }
+  },
+  "offline": {
+    "casual 2 AI (보통)": {
+      "BEFORE (OFF-O3@1)": 24,
+      "OWNER-LIST": 43,
+      "REC-A (+50%)": 29,
+      "REC-B (+100%)": 33
+    },
+    "commuter 5 AI (쉬움~어려움 섞음)": {
+      "BEFORE (OFF-O3@1)": 52,
+      "OWNER-LIST": 99,
+      "REC-A (+50%)": 63,
+      "REC-B (+100%)": 73
+    },
+    "5 solo": {
+      "BEFORE (OFF-O3@1)": 41,
+      "OWNER-LIST": 76,
+      "REC-A (+50%)": 51,
+      "REC-B (+100%)": 56
+    },
+    "5 local multi": {
+      "BEFORE (OFF-O3@1)": 46,
+      "OWNER-LIST": 76,
+      "REC-A (+50%)": 56,
+      "REC-B (+100%)": 66
+    },
+    "heavy 10 AI (보통)": {
+      "BEFORE (OFF-O3@1)": 80,
+      "OWNER-LIST": 175,
+      "REC-A (+50%)": 105,
+      "REC-B (+100%)": 125
+    },
+    "FORGED script: 10 AI 매우 어려움, all wins": {
+      "BEFORE (OFF-O3@1)": 108,
+      "OWNER-LIST": 358,
+      "REC-A (+50%)": 148,
+      "REC-B (+100%)": 178
+    }
+  },
+  "online": {
+    "online 2 random (50% wins)": 44,
+    "online 5 random (50% wins)": 99,
+    "online 10 random (50% wins)": 157,
+    "online 5 friend matches": 90,
+    "online 30 random wins, 200 points (daily ceiling)": 267
+  }
+}
