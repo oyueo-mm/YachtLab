@@ -101,7 +101,7 @@ for (const [label, size, touch] of [["태블릿 가로", { width: 1024, height: 
       const feed = r(".anchored-feed .feed-msg");
       // Phone portrait (MOBILE-REGRESSION-1) and short landscape phones: the band above the tray is 8px so the 3D table keeps its height; the emote may overlap the
       // top of the tray for its short life as long as it takes no touches (pointer-events: none) and stays off the roll button and the sheet.
-      const phone = (innerWidth < 761 && innerHeight > innerWidth) || innerHeight < 450; // short landscape phones too: the quick bar sits in the board there (SOCIAL-UX-3), so the dice are closer to the seat band
+      const phone = (innerWidth < 761 && innerHeight > innerWidth) || innerHeight < 450 || (innerWidth > 760 && innerHeight > 520); // SOCIAL-SCALE-1: on wide screens the feed may cover dice (pointer-events: none), never the roll button or the sheet // short landscape phones too: the quick bar sits in the board there (SOCIAL-UX-3), so the dice are closer to the seat band
       const targets = r(phone ? ".roll-button, .game-grid > .scoreboard, .dice-hold-area" : ".game-board .die-button, .roll-button, .game-grid > .scoreboard, .dice-hold-area");
       return { shown: feed.length, covers: feed.some((f) => targets.some((t) => hit(f, t))) };
     });
@@ -109,7 +109,9 @@ for (const [label, size, touch] of [["태블릿 가로", { width: 1024, height: 
     const emote = a.locator(".anchored-feed .feed-msg.emote .emote-glyph");
     await expect(emote).toBeVisible({ timeout: 8000 });
     await a.waitForTimeout(500);
-    expect(parseFloat(await emote.evaluate((n) => getComputedStyle(n).fontSize))).toBeGreaterThanOrEqual(size.width >= 1000 ? 40 : size.height < 450 || label === "휴대폰 세로" ? 28 : 30); // short landscape: the band above the dice is the limit
+    const emotePx = await emote.evaluate((n) => { const art = n.querySelector<HTMLElement>(".dl, .dc"); return art ? art.getBoundingClientRect().height : parseFloat(getComputedStyle(n).fontSize); }); // the drawn picture (artwork boxes are 1.2em)
+    if (size.width > 760 && size.height > 520) { expect(emotePx).toBeGreaterThanOrEqual(63.5); expect(emotePx).toBeLessThanOrEqual(80.5); } // SOCIAL-SCALE-1: wide screens, follows the board
+    else expect(emotePx).toBeGreaterThanOrEqual(size.height < 450 || label === "휴대폰 세로" ? 28 : 30); // short landscape: the band above the dice is the limit
     expect(await clear()).toEqual({ shown: 1, covers: false });
     expect(await a.locator(".anchored-feed").first().evaluate((n) => getComputedStyle(n).pointerEvents)).toBe("none");
     await b.waitForTimeout(2300); // the server's chat rate limit
@@ -118,6 +120,7 @@ for (const [label, size, touch] of [["태블릿 가로", { width: 1024, height: 
     await expect(line).toContainText("화이팅!", { timeout: 8000 });
     await a.waitForTimeout(500);
     expect(parseFloat(await line.evaluate((n) => getComputedStyle(n).fontSize))).toBeGreaterThanOrEqual(14);
+    if (size.width > 760 && size.height > 520) expect(parseFloat(await line.evaluate((n) => getComputedStyle(n).fontSize))).toBeLessThanOrEqual(16);
     expect(await line.locator(".feed-text").evaluate((n) => n.scrollWidth <= n.clientWidth + 1)).toBe(true); // not cut off
     expect(await clear()).toEqual({ shown: 1, covers: false });
     expect(await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); // no sideways scroll

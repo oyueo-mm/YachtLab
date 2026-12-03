@@ -1,0 +1,25 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "SOCIAL-SCALE-1",
+  "goal": "경기 중 이모티콘 64~80px·채팅 14~16px를 보드판 컨테이너 크기에 비례해 조절(PC), 모바일 유지",
+  "cycle": "GROWTH",
+  "track": "SOCIAL",
+  "status": "in_progress",
+  "thread": "Enlarge in-game emotes and chat on PC",
+  "branch": "claude/project-thread-phvo5r",
+  "prs": [],
+  "head": "",
+  "last_success_step": "구현·로컬 시험 통과(next2-social, feed-scale)",
+  "tests": [
+    { "name": "Playwright tests/ui/next2-social.spec.ts, feed-scale.spec.ts (desktop)", "result": "pass" }
+  ],
+  "depends_on": [],
+  "remaining": ["PR·CI·독립 UI 검증·병합·Pages 배포·실서비스 확인"],
+  "decisions": [
+    { "what": "보드 실측(--seat-board-w/h) 기반 연속 스케일, 그림 상자 1.2em 보정", "why": "창 너비가 아닌 보드 기준, 보이는 그림이 64~80px", "ref": "D-1140~D-1142" }
+  ],
+  "approvals": [{ "item": "과금·시크릿·권한 변경 없음, 프론트엔드 CSS·측정 변경(Pages 자동 배포)", "status": "n/a" }],
+  "next_step": "PR 생성 후 독립 UI 검증 요청",
+  "model_assignment": { "model": "sonnet", "effort": "medium", "verified": "unverifiable" },
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 }
+}
