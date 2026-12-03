@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 145,
-  "active": 65,
+  "tasks": 146,
+  "active": 66,
   "byStage": {
    "done": 75,
    "dev": 20,
-   "verify": 34,
+   "verify": 35,
    "merge": 5,
    "research": 5,
    "live": 3,
@@ -911,6 +911,60 @@
     "PR CI scope 단계에서 PR 범위 작성자·커미터 이메일을 허용 목록과 대조",
     "OWNER 개인 이메일은 허용 목록에 SHA-256으로만 저장",
     "결정 번호 D-228(총괄·QA 범위)"
+   ]
+  },
+  {
+   "id": "BOARD-ART-1",
+   "goal": "전설·신화 보드판 8종 아트 고급화 — 벚꽃길·심해·화산 인터랙티브 시제품(Lv.1~3, 기존 비교)과 나머지 5종 아트 디렉션. OWNER 선택 전 운영 배포 금지",
+   "cycle": "NEXT-UX",
+   "track": "BOARD-ART",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Upgrade legendary and mythic boards",
+   "branch": "claude/project-thread-q3yzxk",
+   "prs": [],
+   "head": "dbde966",
+   "updatedAt": "2026-12-03T06:13:19Z",
+   "lastStep": "시제품 Artifact 게시, 아트 디렉션 문서 docs/ui/BOARD-ART-1.md 작성",
+   "nextStep": "OWNER 선택 수신",
+   "remaining": 3,
+   "remainingFirst": [
+    "OWNER 테마별 방향 선택",
+    "선택 뒤 구현 PR·UI 독립 검증·병합",
+    "실기기·복합 장착 성능 검증"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [
+    {
+     "item": "새 아트 디렉션 운영 반영",
+     "state": "pending"
+    }
+   ],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "unverified",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "시제품의 '기존'은 저장소의 실제 board-scene.ts·BoardFx 입자·Lv.1 CSS를 번들해 실행",
+    "화산은 기존 구현을 보존하고 용암 강·분화구 등 증분만 추가",
+    "상용 게임 레퍼런스 웹 조사는 이번 시제품 단계에서 수행하지 않음"
    ]
   },
   {
@@ -8537,6 +8591,19 @@
    },
    {
     "state": "prep",
+    "category": "other",
+    "action": "새 아트 디렉션 운영 반영",
+    "detail": null,
+    "tasks": [
+     "BOARD-ART-1"
+    ],
+    "sources": [
+     "tasks/BOARD-ART-1.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "prep",
     "category": "external",
     "action": "검색엔진(Search Console·Bing·네이버) 새 주소 등록",
     "detail": "D-720",
@@ -8921,8 +8988,14 @@
   ]
  },
  "decisions": {
-  "total": 555,
+  "total": 556,
   "latest": [
+   {
+    "n": 1150,
+    "id": "D-1150",
+    "title": "전설·신화 보드판 8종을 \"Lv.1 정지 완성 / Lv.2 환경 / Lv.3 새 행동\" 구조로 다시 그린다. 1차는 벚꽃길·심해·화산, 2차 네온·황금 테이블·우주, 3차 오로라·폭풍 번개 (2026-12-03, BOARD-ART-1)",
+    "file": "docs/context/decisions/D-1150.md"
+   },
    {
     "n": 1125,
     "id": "D-1125",
@@ -9156,12 +9229,6 @@
     "id": "D-930",
     "title": "관리자 개발 현황은 기존 작업 기록·로드맵·결정을 읽는 스냅샷과 서버 전용 GitHub 읽기 조회로 만들고 별도 상태 체계를 두지 않는다(DEV-DASHBOARD-1).",
     "file": "docs/context/decisions/D-930.md"
-   },
-   {
-    "n": 920,
-    "id": "D-920",
-    "title": "토큰 효율화는 \"호출 수·컨텍스트 크기\"를 줄이는 방식으로, 안전장치는 유지한다(TOKEN-EFFICIENCY-1).",
-    "file": "docs/context/decisions/D-920.md"
    }
   ],
   "legacyCount": 431
