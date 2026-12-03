@@ -167,7 +167,7 @@
 .stage-fx-none strong { font-size: 22px; }
 .stage-controls { display: flex; flex-direction: column; gap: inherit; min-width: 0; }
 .stage-preview { min-width: 0; }
-/* SHOP-PC-1 (D-1120): on a PC the big preview owns the left column; Lv. tabs, show buttons, status and
+/* SHOP-PC-1 (D-1125): on a PC the big preview owns the left column; Lv. tabs, show buttons, status and
    facts stack in the right column. The wrappers dissolve so the grid can place them; phones keep the
    stacked / low-landscape layouts above (mobile-shop.css). */
 @media (min-width: 761px) and (min-height: 521px) {

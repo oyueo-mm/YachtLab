@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import { DEFAULT_LOADOUT, publicLook } from "../../src/economy/live/catalog";
 
 /**
- * SHOP-PC-1 (D-1120): the PC item detail puts the big preview on the left and Lv. tabs, show buttons and
+ * SHOP-PC-1 (D-1125): the PC item detail puts the big preview on the left and Lv. tabs, show buttons and
  * status on the right; nothing scrolls inside the dialog and the footer buttons stay visible.
  * SHOP_SHOTS=<dir> also writes screenshots (never in CI).
  */
