@@ -114,10 +114,19 @@ function PrChips({ prs, st }: { prs: number[]; st: ReturnType<typeof prStates> }
 /** record says active but every PR is merged on GitHub → the record lags (AGENTS §8 상태 동기화). */
 const lagging = (t: Task, st: ReturnType<typeof prStates>) => ["in_progress", "review", "blocked"].includes(t.status) && t.prs.length > 0 && t.prs.every((n) => st.get(n)?.state === "merged");
 
+const EMPTY: Snapshot = { counts: { tasks: 0, active: 0, byStage: {} }, tasks: [], roadmap: [], owner: { open: [], doneRecent: [] }, decisions: { total: 0, latest: [], legacyCount: 0 }, quality: null };
+/** One half failing must not blank the screen: the record snapshot and GitHub's live state load separately. */
+function SnapNotice({ err, onRetry, liveErr }: { err: string | null; onRetry: () => void; liveErr?: string | null }) {
+  if (liveErr) return <Callout tone="warn" title="GitHub 상태를 불러오지 못했어요" action={<Button size="sm" onClick={onRetry}>다시 시도</Button>}>{liveErr} · 작업 기록은 아래에 그대로 보여요.</Callout>;
+  if (!err) return null;
+  return <Callout tone="warn" title="작업 기록을 불러오지 못했어요" action={<Button size="sm" onClick={onRetry}>다시 시도</Button>}>{err} · GitHub에서 읽는 항목은 아래에 그대로 보여요.</Callout>;
+}
+
 /* ------------------------------------------------------------------ 개발 현황 ------------------------------------------------------------------ */
 export function DevStatus({ ctx }: { ctx: Ctx }) {
   const d = useDev(ctx);
-  const s = d.snap.data?.data, live = d.live.data?.data;
+  const snapLoaded = d.snap.data?.data, live = d.live.data?.data;
+  const s = snapLoaded ?? EMPTY, snapErr = snapLoaded ? null : d.snap.error;
   const st = useMemo(() => prStates(live), [live]);
   const [q, setQ] = useState("");
   const [stage, setStage] = useState<string>("active");
@@ -125,7 +134,6 @@ export function DevStatus({ ctx }: { ctx: Ctx }) {
   const [open, setOpen] = useState<Task | null>(null);
   const [limit, setLimit] = useState(30);
   const rows = useMemo(() => {
-    if (!s) return [];
     const needle = q.trim().toLowerCase();
     return s.tasks.filter((t) => {
       if (stage === "active" ? !["planned", "in_progress", "blocked", "review"].includes(t.status) : stage !== "all" && t.stage !== stage) return false;
@@ -133,8 +141,7 @@ export function DevStatus({ ctx }: { ctx: Ctx }) {
       return !needle || (t.id + " " + t.goal + " " + t.thread + " " + t.track + " " + t.prs.map((n) => "#" + n).join(" ")).toLowerCase().includes(needle);
     }).sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
   }, [s, q, stage, prio]);
-  if (d.snap.error && !s) return <><PageHeader title="개발 현황" /><ErrorState message={d.snap.error} onRetry={d.refresh} /></>;
-  if (!s) return <><PageHeader title="개발 현황" /><Loading rows={6} /></>;
+  if (!snapLoaded && !d.snap.error) return <><PageHeader title="개발 현황" /><Loading rows={6} /></>;
   const nowTodos = s.owner.open.filter((o) => o.state === "now").length;
   const awaiting = live && !isErr(live.deploy.awaitingApproval) ? live.deploy.awaitingApproval.length : null;
   const openPrs = live && !isErr(live.prs.open) ? live.prs.open : null;
@@ -153,6 +160,7 @@ export function DevStatus({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <PageHeader title="개발 현황" description="작업 기록·로드맵·GitHub를 합친 읽기 전용 화면이에요. 값은 기록이나 GitHub가 말한 것만 보여 주고, 진행률은 추정하지 않아요." meta={<Meta d={d} />} actions={<Refresh d={d} />} />
+      <SnapNotice err={snapErr} onRetry={d.refresh} liveErr={live ? null : d.live.error || null} />
       {nowTodos > 0 && (
         <Callout tone="warn" title={`지금 OWNER가 할 일 ${nowTodos}건`} action={<Button size="sm" onClick={() => { window.location.hash = "#/owner"; }}>OWNER 할 일 열기</Button>}>
           승인·실기기 확인처럼 사람만 할 수 있는 조작이에요. {awaiting ? `배포 승인 대기 ${awaiting}건 포함.` : ""}
@@ -249,10 +257,10 @@ const Row2 = ({ children }: { children: React.ReactNode }) => <div className="de
 const CAT: Record<string, string> = { worker: "Worker 배포 승인", "admin-auth": "관리자 인증 확인", device: "실기기 검증", external: "외부 서비스·시크릿 설정", legal: "법률·사업 절차", decision: "디자인·제품 정책 결정", other: "기타" };
 export function OwnerTodo({ ctx }: { ctx: Ctx }) {
   const d = useDev(ctx);
-  const s = d.snap.data?.data, live = d.live.data?.data;
+  const snapLoaded = d.snap.data?.data, live = d.live.data?.data;
+  const s = snapLoaded ?? EMPTY, snapErr = snapLoaded ? null : d.snap.error;
   const [cat, setCat] = useState("all");
-  if (d.snap.error && !s) return <><PageHeader title="OWNER 할 일" /><ErrorState message={d.snap.error} onRetry={d.refresh} /></>;
-  if (!s) return <><PageHeader title="OWNER 할 일" /><Loading rows={5} /></>;
+  if (!snapLoaded && !d.snap.error) return <><PageHeader title="OWNER 할 일" /><Loading rows={5} /></>;
   const approvals = live && !isErr(live.deploy.awaitingApproval) ? live.deploy.awaitingApproval : [];
   const okCat = (c: string) => cat === "all" || c === cat;
   const now = s.owner.open.filter((o) => o.state === "now" && okCat(o.category));
@@ -267,6 +275,7 @@ export function OwnerTodo({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <PageHeader title="OWNER 할 일" description="Claude가 대신할 수 없는 조작만 모았어요. 같은 요청은 하나로 합치고, 이미 승인된 항목은 다시 요청하지 않아요." meta={<Meta d={d} />} actions={<Refresh d={d} />} />
+      <SnapNotice err={snapErr} onRetry={d.refresh} liveErr={live ? null : d.live.error || null} />
       <FilterBar><Select label="종류" value={cat} onChange={setCat} options={[{ value: "all", label: "전체" }, ...Object.entries(CAT).map(([v, l]) => ({ value: v, label: l }))]} /></FilterBar>
       {approvals.length > 0 && okCat("worker") && (
         <Card title={`Worker 배포 승인 대기 · GitHub에서 확인된 ${approvals.length}건`} description="GitHub Actions가 승인을 기다리는 실행이에요. 승인은 GitHub의 보호된 Environment에서 직접 눌러야 하고, 이 화면은 링크만 열어요.">
@@ -289,11 +298,11 @@ export function OwnerTodo({ ctx }: { ctx: Ctx }) {
 /* ------------------------------------------------------------------ 로드맵 ------------------------------------------------------------------ */
 export function Roadmap({ ctx }: { ctx: Ctx }) {
   const d = useDev(ctx);
-  const s = d.snap.data?.data;
+  const snapLoaded = d.snap.data?.data;
+  const s = snapLoaded ?? EMPTY, snapErr = snapLoaded ? null : d.snap.error;
   const [tab, setTab] = useState<"now" | "old" | "tracks" | "decisions">("now");
   const [q, setQ] = useState("");
-  if (d.snap.error && !s) return <><PageHeader title="개발 로드맵" /><ErrorState message={d.snap.error} onRetry={d.refresh} /></>;
-  if (!s) return <><PageHeader title="개발 로드맵" /><Loading rows={6} /></>;
+  if (!snapLoaded && !d.snap.error) return <><PageHeader title="개발 로드맵" /><Loading rows={6} /></>;
   const needle = q.trim().toLowerCase();
   const road = s.roadmap.filter((r) => (tab === "now" ? r.section.startsWith("0.5") : !r.section.startsWith("0.5")) && (!needle || (r.title + (r.id ?? "") + r.current + r.next).toLowerCase().includes(needle)));
   const cols: Column<RoadRow>[] = [
@@ -311,6 +320,7 @@ export function Roadmap({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <PageHeader title="개발 로드맵" description="MASTER-ROADMAP, 작업 기록, 결정 기록을 그대로 읽어 와요(별도 로드맵을 새로 만들지 않았어요)." meta={<Meta d={d} />} actions={<Refresh d={d} />} />
+      <SnapNotice err={snapErr} onRetry={d.refresh} />
       {dated.length > 0 ? (
         <Card title="목표일·마일스톤" description="작업 기록에 target_date 또는 milestone이 적힌 작업만 보여요.">
           <ul className="dev-list">{dated.map((t) => <li key={t.id}><Badge tone="info">{t.targetDate ?? "날짜 미기록"}</Badge> <b>{t.id}</b> {t.milestone ?? ""} <span className="ui-muted">{STATUS[t.status]?.[0]}</span></li>)}</ul>
@@ -413,14 +423,15 @@ export function Deploy({ ctx }: { ctx: Ctx }) {
 /* ------------------------------------------------------------------ 품질 검증 ------------------------------------------------------------------ */
 export function Quality({ ctx }: { ctx: Ctx }) {
   const d = useDev(ctx);
-  const s = d.snap.data?.data, live = d.live.data?.data;
-  if (d.snap.error && !s) return <><PageHeader title="품질 검증" /><ErrorState message={d.snap.error} onRetry={d.refresh} /></>;
-  if (!s) return <><PageHeader title="품질 검증" /><Loading rows={5} /></>;
+  const snapLoaded = d.snap.data?.data, live = d.live.data?.data;
+  const s = snapLoaded ?? EMPTY, snapErr = snapLoaded ? null : d.snap.error;
+  if (!snapLoaded && !d.snap.error) return <><PageHeader title="품질 검증" /><Loading rows={5} /></>;
   const q = s.quality;
   const task = (id: string) => s.tasks.find((t) => t.id === id);
   return (
     <>
       <PageHeader title="품질 검증" description="VISUAL-QA-1의 자동 검증과 알려진 결함을 보여 줘요. QUALITY-LAB·TEST-LAB 화면이 저장소에 들어오면 이 화면에서 연결해요." meta={<Meta d={d} />} actions={<Refresh d={d} />} />
+      <SnapNotice err={snapErr} onRetry={d.refresh} liveErr={live ? null : d.live.error || null} />
       <StatGrid>
         <StatCard primary icon="match" label="UI 매트릭스(최근 main)" value={live ? runTone(live.quality.visualQa)[0] : null} state={live ? "ok" : "unsupported"} hint={live?.quality.visualQa ? <Link href={live.quality.visualQa.url}>실행·스크린샷 보기 ↗</Link> : "실행 기록 없음"} />
         <StatCard primary icon="alert" label="알려진 UI 결함 시나리오" value={q ? q.scenarios : null} state={q ? "ok" : "unsupported"} tone={q?.scenarios ? "warn" : undefined} hint={q ? "래칫: 늘어나면 CI가 막아요" : "known-issues 기록 없음"} />

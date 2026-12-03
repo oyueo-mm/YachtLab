@@ -12,7 +12,7 @@
 | PR·CI·배포·승인 대기·실패 원인 | GitHub REST(Worker가 서버에서 조회) | 읽기 전용 |
 | 운영 프론트 빌드 | 각 주소의 `version.json` | main 커밋과 비교 |
 
-스냅샷 `docs/context/_generated/dev-snapshot.json`은 `scripts/dev/dev-snapshot.mjs`가 만들고 Context sync가 갱신한다(시계 없음, 기록이 바뀔 때만 변경). 기록에 없는 값(목표일·진행률·에이전트 활동)은 "미기록"이며 추정하지 않는다. 작업 기록에 선택 필드 `target_date`·`milestone`을 추가했다.
+스냅샷은 `scripts/dev/dev-snapshot.mjs`가 만든다(시계 없음). **운영 검증에서 404가 났다(D-934)**: 처음에는 Context sync PR로만 main에 들어가는 `docs/context/_generated/dev-snapshot.json`을 읽었는데, 그 PR이 며칠씩 열려 있어 파일이 main에 없었다. 지금은 워크플로 `dev-snapshot.yml`이 기록이 바뀐 main push마다 `dev-snapshot` 브랜치(파일 하나, `seo-state`와 같은 방식, 시크릿 없음, main은 건드리지 않음)에 발행하고 Worker는 그 브랜치를 먼저, 없으면 main의 생성본을 읽는다. 스냅샷과 GitHub 조회는 따로 실패하므로 한쪽이 없어도 화면은 열리고 이유를 알린다. 기록에 없는 값(목표일·진행률·에이전트 활동)은 "미기록"이며 추정하지 않는다. 작업 기록에 선택 필드 `target_date`·`milestone`을 추가했다.
 
 ## 구분하는 것
 작업 기록 상태 / PR 상태(GitHub) / main CI / 배포 성공(Actions 기록) / 운영 검증(라이브 검사 성공은 마지막 배포 뒤 실행만 인정). Cloudflare 활성 Worker 버전은 자격 증명이 없어 직접 조회하지 않고 "배포 기록"으로 표시한다.
@@ -34,3 +34,8 @@
 - D-931 메뉴를 3구역(서비스 운영·개발 및 품질 관리·시스템 관리)으로 묶음.
 - D-932 GitHub 조회는 서버 전용·GET 전용·캐시, 토큰 선택.
 - D-933 운영 검증은 라이브 검사 기록이 있을 때만 표시.
+
+## 실제 API 검증·재발 방지
+- `npx tsx scripts/dev/dev-live-check.ts [--gh]`: 모의 없이 실제 GitHub로 두 경로를 실행한다(`--gh`는 gh CLI가 자격 증명을 가진 환경용). 토큰은 출력하지 않는다.
+- 시험: 브랜치→main 폴백, 둘 다 없을 때 원인 문구(토큰 탓으로 오인하지 않음), 스냅샷·라이브 독립 실패, 워크플로가 main에 push하지 않음, 화면별 부분 실패(Playwright).
+- 익명 호출은 공유 주소 한도(시간당 60회)에 걸릴 수 있다. 그때는 해당 구역만 "한도 또는 권한 부족(HTTP 403)"으로 표시되고 마지막 값은 캐시된다. 토큰을 등록하면(위 설정) 해소된다.
