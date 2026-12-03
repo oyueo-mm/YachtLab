@@ -4,12 +4,14 @@
   "goal": "이모티콘 Allowlist(유지 50) 최종 반영(SOCIAL-CATALOG-FINAL), 남은 채팅 후보표·신규 채팅 검토",
   "cycle": "NEXT-SOCIAL",
   "track": "SOCIAL",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Curate chat and emote catalog",
   "branch": "claude/project-thread-fukhvh",
-  "prs": [],
+  "prs": [
+    445
+  ],
   "head": null,
-  "last_success_step": "판매 종료 17+25종 반영, 컬렉션 분모 수정, 전체 vitest 2022 통과·tsc 통과",
+  "last_success_step": "PR #445 병합(이모티콘 유지 50·판매 종료 42, 컬렉션 분모 보정)",
   "tests": [
     {
       "name": "vitest 전체",
@@ -25,12 +27,7 @@
     "DIE-DESIGN-3",
     "GACHA-POOL-2"
   ],
-  "remaining": [
-    "PR 병합 순서: #405 → #449 → #445(이 브랜치) → #448",
-    "독립 경제 검증·Worker 수동 승인 묶음",
-    "신규 채팅 3종 구현(보류)",
-    "UI 시험(모바일·PC 상점·보관함)은 CI에서 확인"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "사용량 자료 없이 정성 평가만 사용, 수치 미기재",
@@ -46,6 +43,11 @@
       "what": "이모티콘 Allowlist 50종, 나머지 판매 종료",
       "why": "OWNER 최종 승인(SOCIAL-CATALOG-FINAL)",
       "ref": "D-1070"
+    },
+    {
+      "what": "신규 채팅 3종·채팅 추가 정리 14종은 구현하지 않고 후속 제안으로 보류",
+      "why": "OWNER가 SOCIAL-CATALOG-FINAL에서 채팅은 변경 없음으로 결정(SOCIAL-CATALOG-4 §1.1·§2)",
+      "ref": "D-1070"
     }
   ],
   "model_assignment": {
@@ -59,9 +61,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-02T23:06:03Z",
-  "next_steps": [
-    "PR 생성 후 OWNER 확인 대기"
-  ],
+  "updated_at": "2026-12-03T02:06:51Z",
+  "next_steps": [],
   "approvals": []
 }
