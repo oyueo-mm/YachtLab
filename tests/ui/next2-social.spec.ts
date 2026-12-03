@@ -120,7 +120,8 @@ for (const [label, size, touch] of [["태블릿 가로", { width: 1024, height: 
     await expect(line).toContainText("화이팅!", { timeout: 8000 });
     await a.waitForTimeout(500);
     expect(parseFloat(await line.evaluate((n) => getComputedStyle(n).fontSize))).toBeGreaterThanOrEqual(14);
-    if (size.width > 760 && size.height > 520) expect(parseFloat(await line.evaluate((n) => getComputedStyle(n).fontSize))).toBeLessThanOrEqual(16);
+    if (size.width > 760 && size.height > 520) expect(parseFloat(await line.evaluate((n) => getComputedStyle(n).fontSize))).toBeGreaterThanOrEqual(Math.min(18, Math.max(14, 0.009 * Math.min(size.width, size.height) + 9)) - 0.3); // SOCIAL-SCALE-1: not smaller than before
+    if (size.width > 760 && size.height > 520) expect(parseFloat(await line.evaluate((n) => getComputedStyle(n).fontSize))).toBeLessThanOrEqual(18); // never below the old size (1:1 grows to 18 on big screens)
     expect(await line.locator(".feed-text").evaluate((n) => n.scrollWidth <= n.clientWidth + 1)).toBe(true); // not cut off
     expect(await clear()).toEqual({ shown: 1, covers: false });
     expect(await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); // no sideways scroll

@@ -3,7 +3,7 @@
  * `--seat-board-w/h` are measured from `.game-board` itself (SeatChips / TableSeats), so the splitter, window
  * resizes and rotation all re-scale at once; the window width is never used.
  *   emote: 64 px (board ≤ 480) → 72 px (560) → 80 px (≥ 640), continuous in between
- *   chat : 14 px → 16 px over the same range; padding, radius, tail and decorations are `em`/`--chat-size` based
+ *   chat : 14 px → 16 px over the same range, but never below the previous size (OWNER 12-03: no smaller than before); padding, radius, tail and decorations are `em`/`--chat-size` based
  * Emotes and bubbles may cover part of the board (they are pointer-events: none), so the free-height cap
  * (`--feed-room`) is lifted here. Phones keep NEXT-2 sizes (cosmetics-fx2.css / multi-table.css). Loaded last (main.tsx).
  */
@@ -13,8 +13,10 @@
     --feed-scale-s: min(var(--seat-board-w, 560px), calc(var(--seat-board-h, 560px) * 1.05));
     --feed-room: 220px;
     --emote-size: clamp(64px, calc(64px + (var(--feed-scale-s) - 480px) * 0.1), 80px);
-    --chat-size: clamp(14px, calc(14px + (var(--feed-scale-s) - 480px) * 0.0125), 16px);
+    /* never smaller than before (1:1: .9vmin + 9px up to 18; multi: .8vmin + 9px up to 16), at least 14 px, 16 px from a 640 px board */
+    --chat-size: max(clamp(14px, calc(14px + (var(--feed-scale-s) - 480px) * 0.0125), 16px), clamp(13px, calc(0.8vmin + 9px), 16px));
   }
+  .app-shell .table-v4 .seat-bar:not(.multi-seats) { --chat-size: max(clamp(14px, calc(14px + (var(--feed-scale-s) - 480px) * 0.0125), 16px), clamp(14px, calc(0.9vmin + 9px), 18px)); }
   .app-shell .table-v4 .seat-bar .seat-chip .anchored-feed { max-width: min(calc(var(--chat-size) * 22), 46vw); }
   .app-shell .multi-seats .seat-chip .anchored-feed { max-width: min(calc(var(--chat-size) * 20), 46vw); }
 }
