@@ -66,3 +66,16 @@ for (const size of SIZES) for (const c of CASES) test(`${size.width}x${size.heig
   expect(m.actions!.b).toBeLessThanOrEqual(m.vh);
   if (c.owned === false) await expect(dialog).not.toContainText("아직 보유하지 않은");
 });
+
+test("인벤토리 PC: 저장 안내가 슬롯 열 아래로 들어가 별도 열을 차지하지 않는다", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await member(page, "inventory");
+  const m = await page.evaluate(() => {
+    const r = (sel: string) => { const b = document.querySelector(sel)?.getBoundingClientRect(); return b ? { l: b.left, r: b.right, t: b.top, b: b.bottom } : null; };
+    return { slots: r(".loadout-slots"), save: r(".loadout-save"), box: r(".loadout-preview") };
+  });
+  expect(m.slots && m.save && m.box).toBeTruthy();
+  expect(m.save!.l).toBeGreaterThanOrEqual(m.slots!.l - 1); // under the slots, not a third column
+  expect(m.save!.t).toBeGreaterThanOrEqual(m.slots!.b - 1);
+  expect(m.slots!.r).toBeGreaterThan(m.box!.r - 40); // the slots reach the panel's right edge
+});
