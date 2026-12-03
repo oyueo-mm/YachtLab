@@ -49,6 +49,9 @@ export function inviteLink(code: string): string {
   url.search = "";
   if (server) url.searchParams.set("online-server", server);
   url.searchParams.set("room", code);
+  // GROWTH-ANALYTICS-1: a first visit through an invite is counted as utm|invite|invite (closed vocabulary; attribution.ts strips it from the address bar).
+  url.searchParams.set("utm_source", "invite");
+  url.searchParams.set("utm_medium", "invite");
   url.hash = "online";
   return url.toString();
 }
