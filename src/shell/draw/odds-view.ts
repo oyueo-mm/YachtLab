@@ -1,6 +1,6 @@
 import { localeTag } from "../../i18n/locale";
 import { itemById } from "../../economy/live/catalog";
-import { HANDS, drawOdds, enumerateDrawHands, type DrawHand, type DrawPool, type DrawTier } from "../../economy/live/draw";
+import { HANDS, drawOdds, enumerateDrawHands, mergedSeasonsAt, type DrawHand, type DrawPool, type DrawTier } from "../../economy/live/draw";
 
 /**
  * What the draw screen shows about odds (DRAW-UI, D-270). Everything is read from `drawOdds(pool)`, the
@@ -23,11 +23,12 @@ let handCounts: Record<DrawHand, number> | null = null;
 const views = new Map<string, OddsView>();
 
 /** `previousPool`: the table of a Worker not yet released with GACHA-POOL-2 (pool still holds discontinued items; see clientOdds). */
-export function oddsView(pool: DrawPool, previousPool = false): OddsView {
-  const cacheKey = previousPool ? `${pool}:previous` : pool;
+export function oddsView(pool: DrawPool, previousPool = false, now?: number): OddsView {
+  const merged = previousPool ? "" : mergedSeasonsAt(now).join(",");
+  const cacheKey = previousPool ? `${pool}:previous` : merged ? `${pool}:${merged}` : pool;
   const cached = views.get(cacheKey);
   if (cached) return cached;
-  const table = previousPool ? drawOdds(pool, undefined, { includeDiscontinued: true }) : drawOdds(pool);
+  const table = previousPool ? drawOdds(pool, undefined, { includeDiscontinued: true }) : drawOdds(pool, undefined, { now });
   handCounts ??= enumerateDrawHands();
   const counts = handCounts;
   const view: OddsView = {

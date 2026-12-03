@@ -491,6 +491,218 @@
    }
   ]
  },
+ "mergedSeasonPool": {
+  "now": "2026-12-10T03:00:00.000Z",
+  "versionStandardBase": "odds1-0c20421c",
+  "versionStandardMerged": "odds1-9bbcfa36",
+  "versionChristmasAloneBefore": "odds1-005b3fa4",
+  "versionChristmasAlone": "odds1-50f554ef",
+  "sizes": {
+   "standardBase": 174,
+   "christmas": 9,
+   "merged": 183
+  },
+  "tiers": [
+   {
+    "tier": "common",
+    "chance": 40.1235,
+    "standardItems": 47,
+    "christmasItems": 3,
+    "mergedItems": 50,
+    "standardItemChanceBasePct": 0.8537,
+    "standardItemChanceMergedPct": 0.8025,
+    "standardItemChangePct": -6
+   },
+   {
+    "tier": "rare",
+    "chance": 38.5802,
+    "standardItems": 47,
+    "christmasItems": 1,
+    "mergedItems": 48,
+    "standardItemChanceBasePct": 0.8209,
+    "standardItemChanceMergedPct": 0.8038,
+    "standardItemChangePct": -2.1
+   },
+   {
+    "tier": "epic",
+    "chance": 16.2037,
+    "standardItems": 44,
+    "christmasItems": 2,
+    "mergedItems": 46,
+    "standardItemChanceBasePct": 0.3683,
+    "standardItemChanceMergedPct": 0.3523,
+    "standardItemChangePct": -4.3
+   },
+   {
+    "tier": "legendary",
+    "chance": 5.0154,
+    "standardItems": 25,
+    "christmasItems": 2,
+    "mergedItems": 27,
+    "standardItemChanceBasePct": 0.2006,
+    "standardItemChanceMergedPct": 0.1858,
+    "standardItemChangePct": -7.4
+   },
+   {
+    "tier": "mythic",
+    "chance": 0.0772,
+    "standardItems": 11,
+    "christmasItems": 1,
+    "mergedItems": 12,
+    "standardItemChanceBasePct": 0.007,
+    "standardItemChanceMergedPct": 0.0064,
+    "standardItemChangePct": -8.3
+   }
+  ],
+  "christmasItems": [
+   {
+    "id": "chat.christmas_greetings",
+    "name": "메리 크리스마스!",
+    "tier": "common",
+    "shopCoins": 135,
+    "chanceSeparatePct": 13.3745,
+    "chanceMergedPct": 0.8025,
+    "changePct": -94,
+    "drawsForThisItemSeparate": 7,
+    "drawsForThisItemMerged": 125
+   },
+   {
+    "id": "profile.snowman",
+    "name": "눈사람",
+    "tier": "common",
+    "shopCoins": 185,
+    "chanceSeparatePct": 13.3745,
+    "chanceMergedPct": 0.8025,
+    "changePct": -94,
+    "drawsForThisItemSeparate": 7,
+    "drawsForThisItemMerged": 125
+   },
+   {
+    "id": "title.christmas",
+    "name": "겨울 항해자",
+    "tier": "common",
+    "shopCoins": 135,
+    "chanceSeparatePct": 13.3745,
+    "chanceMergedPct": 0.8025,
+    "changePct": -94,
+    "drawsForThisItemSeparate": 7,
+    "drawsForThisItemMerged": 125
+   },
+   {
+    "id": "bubble.christmas",
+    "name": "캔디케인 말풍선",
+    "tier": "rare",
+    "shopCoins": 490,
+    "chanceSeparatePct": 38.5802,
+    "chanceMergedPct": 0.8038,
+    "changePct": -97.9,
+    "drawsForThisItemSeparate": 3,
+    "drawsForThisItemMerged": 124
+   },
+   {
+    "id": "profile.rudolph",
+    "name": "루돌프 사슴",
+    "tier": "epic",
+    "shopCoins": 1350,
+    "chanceSeparatePct": 8.1019,
+    "chanceMergedPct": 0.3523,
+    "changePct": -95.7,
+    "drawsForThisItemSeparate": 12,
+    "drawsForThisItemMerged": 284
+   },
+   {
+    "id": "board.christmas",
+    "name": "눈 내리는 선착장",
+    "tier": "epic",
+    "shopCoins": 1620,
+    "chanceSeparatePct": 8.1019,
+    "chanceMergedPct": 0.3523,
+    "changePct": -95.7,
+    "drawsForThisItemSeparate": 12,
+    "drawsForThisItemMerged": 284
+   },
+   {
+    "id": "profile.santa_penguin",
+    "name": "산타 펭귄",
+    "tier": "legendary",
+    "shopCoins": 3375,
+    "chanceSeparatePct": 2.5077,
+    "chanceMergedPct": 0.1858,
+    "changePct": -92.6,
+    "drawsForThisItemSeparate": 40,
+    "drawsForThisItemMerged": 538
+   },
+   {
+    "id": "fx.christmas",
+    "name": "눈꽃 요트",
+    "tier": "legendary",
+    "shopCoins": 4275,
+    "chanceSeparatePct": 2.5077,
+    "chanceMergedPct": 0.1858,
+    "changePct": -92.6,
+    "drawsForThisItemSeparate": 40,
+    "drawsForThisItemMerged": 538
+   },
+   {
+    "id": "dice.christmas",
+    "name": "홀리 주사위",
+    "tier": "mythic",
+    "shopCoins": 11000,
+    "chanceSeparatePct": 0.0772,
+    "chanceMergedPct": 0.0064,
+    "changePct": -91.7,
+    "drawsForThisItemSeparate": 1296,
+    "drawsForThisItemMerged": 15552
+   }
+  ],
+  "probabilityChristmasItemPerDrawMergedPct": 4.294,
+  "probabilityChristmasItemPerDrawSeparatePct": 100,
+  "completeAllChristmasItemsDrawsSeparate": 1298,
+  "completeAllChristmasItemsDrawsMerged": 15588,
+  "completeWholeStandardPoolDrawsBase": 43053,
+  "completeWholeMergedPoolDraws": 48263,
+  "listValuePerDrawBase": 725,
+  "listValuePerDrawMerged": 724,
+  "christmasShopCoinsTotal": 22565,
+  "christmasIds": [
+   "chat.christmas_greetings",
+   "profile.snowman",
+   "title.christmas",
+   "bubble.christmas",
+   "profile.rudolph",
+   "board.christmas",
+   "profile.santa_penguin",
+   "fx.christmas",
+   "dice.christmas"
+  ],
+  "newUser": [
+   {
+    "draws": 10,
+    "refundNextBase": 3.19,
+    "refundNextMerged": 3.07
+   },
+   {
+    "draws": 30,
+    "refundNextBase": 8.93,
+    "refundNextMerged": 8.61
+   },
+   {
+    "draws": 100,
+    "refundNextBase": 23.89,
+    "refundNextMerged": 23.18
+   },
+   {
+    "draws": 300,
+    "refundNextBase": 43.46,
+    "refundNextMerged": 42.66
+   },
+   {
+    "draws": 1000,
+    "refundNextBase": 55.99,
+    "refundNextMerged": 55.65
+   }
+  ]
+ },
  "obtainability": {
   "note": "items = non-default, non-retired catalog entries; discontinued ones can only be owned by players who already have them (draw pools exclude discontinued emotes only; discontinued chat lines are still drawn)",
   "items": {

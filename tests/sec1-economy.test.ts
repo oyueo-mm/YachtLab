@@ -158,13 +158,13 @@ describe("SEC-10 뽑기 확률표 버전", () => {
   });
   it("서버 상태는 자기 확률표 버전을 알려 주고, 다른 버전으로 뽑으면 ODDS_CHANGED·차감 없음", () => {
     const { econ } = rich();
-    expect(econ.drawStatus(T0).odds?.standard).toBe(drawOdds("standard").version);
+    expect(econ.drawStatus(T0).odds?.standard).toBe(drawOdds("standard", undefined, { now: T0 }).version);
     const before = econ.snapshot(U, T0).wallet;
     expect(econ.draw(U, "standard", "req-draw-odd1", T0, { oddsVersion: "odds1-00000000" })).toMatchObject({ ok: false, code: "ODDS_CHANGED" });
     expect(econ.draw(U, "standard", "req-draw-cost", T0, { expectedPrice: DRAW_COST + 1 })).toMatchObject({ ok: false, code: "PRICE_CHANGED" });
     expect(econ.snapshot(U, T0).wallet).toEqual(before);
     expect(econ.drawStatus(T0)).not.toHaveProperty("remaining");
-    const ok = econ.draw(U, "standard", "req-draw-good", T0, { oddsVersion: drawOdds("standard").version, expectedPrice: DRAW_COST, configVersion: ECONOMY.version });
+    const ok = econ.draw(U, "standard", "req-draw-good", T0, { oddsVersion: drawOdds("standard", undefined, { now: T0 }).version, expectedPrice: DRAW_COST, configVersion: ECONOMY.version });
     expect(ok.ok).toBe(true);
     expect(econ.verify().ok).toBe(true);
   });

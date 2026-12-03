@@ -101,6 +101,49 @@ for (const pool of ["standard", "christmas-2026"] as DrawPool[]) {
   };
 }
 
+// GACHA-POOL-2 (D-1064, OWNER 2026-12-03): ONE pool and ONE screen. The Christmas items are drawn from the standard pool while the season is on
+// sale (period limit unchanged); before this the Christmas collection had a pool of its own. Same tier odds, price 250, refunds.
+{
+  const NOW = Date.parse("2026-12-10T12:00:00+09:00"); // inside the window (2026-12-01 .. 2027-01-01 KST)
+  const base = poolOf("standard", false), own = poolOf("christmas-2026", false);
+  const merged = Object.fromEntries(DRAW_TIERS.map((t) => [t, drawItems("standard", t, { now: NOW })])) as Pool;
+  const xmasIds = new Set(DRAW_TIERS.flatMap((t) => own[t].map((i) => i.id)));
+  const xmasPerTier = Object.fromEntries(DRAW_TIERS.map((t) => [t, own[t].length])) as Record<DrawTier, number>;
+  // expected draws until every Christmas item is owned: E = ∫ (1 − Π_t (1 − e^{−q_t s})^{c_t}) ds with q_t the per-item chance in the pool drawn from
+  const collect = (q: (t: DrawTier) => number) => {
+    const g = (s: number) => 1 - DRAW_TIERS.reduce((a, t) => a * Math.pow(1 - Math.exp(-q(t) * s), xmasPerTier[t]), 1);
+    let sum = 0, x = 0, prev = g(0), step = 1;
+    while (x < 5e7) { const next = x + step, v = g(next); sum += ((prev + v) / 2) * step; x = next; prev = v; if (v < 1e-12) break; if (x > 100 * step) step *= 2; }
+    return sum;
+  };
+  const items = DRAW_TIERS.flatMap((t) => own[t].map((i) => ({
+    id: i.id, name: i.name, tier: t, shopCoins: priceOf(i, "coins"),
+    chanceSeparatePct: round(pItem(own, t) * 100, 4), chanceMergedPct: round(pItem(merged, t) * 100, 4),
+    changePct: round((pItem(merged, t) / pItem(own, t) - 1) * 100, 1),
+    drawsForThisItemSeparate: Math.round(1 / pItem(own, t)), drawsForThisItemMerged: Math.round(1 / pItem(merged, t)),
+  })));
+  const tiers = DRAW_TIERS.map((t) => ({
+    tier: t, chance: round(tierP[t] * 100, 4), standardItems: base[t].length, christmasItems: own[t].length, mergedItems: merged[t].length,
+    standardItemChanceBasePct: round(pItem(base, t) * 100, 4), standardItemChanceMergedPct: round(pItem(merged, t) * 100, 4),
+    standardItemChangePct: round((pItem(merged, t) / pItem(base, t) - 1) * 100, 1),
+  }));
+  const pXmasPerDraw = DRAW_TIERS.reduce((a, t) => a + tierP[t] * (own[t].length / merged[t].length), 0);
+  const shopAll = items.reduce((a, i) => a + (i.shopCoins ?? 0), 0);
+  out.mergedSeasonPool = {
+    now: new Date(NOW).toISOString(), versionStandardBase: drawOdds("standard").version, versionStandardMerged: drawOdds("standard", undefined, { now: NOW }).version,
+    versionChristmasAloneBefore: drawOdds("christmas-2026", undefined, { includeDiscontinued: true }).version, versionChristmasAlone: drawOdds("christmas-2026").version,
+    sizes: { standardBase: size(base), christmas: size(own), merged: size(merged) },
+    tiers, christmasItems: items,
+    probabilityChristmasItemPerDrawMergedPct: round(pXmasPerDraw * 100, 3), probabilityChristmasItemPerDrawSeparatePct: 100,
+    completeAllChristmasItemsDrawsSeparate: Math.round(collect((t) => pItem(own, t))), completeAllChristmasItemsDrawsMerged: Math.round(collect((t) => pItem(merged, t))),
+    completeWholeStandardPoolDrawsBase: Math.round(poolComplete(base)), completeWholeMergedPoolDraws: Math.round(poolComplete(merged)),
+    listValuePerDrawBase: Math.round(DRAW_TIERS.reduce((a, t) => a + tierP[t] * listAvg(base, t), 0)), listValuePerDrawMerged: Math.round(DRAW_TIERS.reduce((a, t) => a + tierP[t] * listAvg(merged, t), 0)),
+    christmasShopCoinsTotal: shopAll, christmasIds: [...xmasIds],
+    // refund of the next draw for a new account that has drawn n times (same pool): the table is unchanged, only the mix of items
+    newUser: [10, 30, 100, 300, 1000].map((n) => ({ draws: n, refundNextBase: round(refundNext(ownedFracAfter(base, n)), 2), refundNextMerged: round(refundNext(ownedFracAfter(merged, n)), 2) })),
+  };
+}
+
 // What a NEW player can still own (shop on sale + draw + achievements), against the collection achievement targets.
 import { ITEMS } from "../../src/economy/live/catalog";
 {
@@ -176,4 +219,7 @@ writeFileSync("docs/economy/results/gacha-pool-2.json", JSON.stringify(out, null
 const s = out.standard as any;
 console.log(JSON.stringify({ before: s.poolBefore, after: s.poolAfter, vBefore: s.versionBefore, vAfter: s.versionAfter, removed: s.removed }));
 console.table(s.tiers.map((t: any) => ({ tier: t.tier, nB: t.itemsBefore, nA: t.itemsAfter, pB: t.itemChanceBeforePct, pA: t.itemChanceAfterPct, chg: t.itemChanceChangePct, doneB: t.completeTierDrawsBefore, doneA: t.completeTierDrawsAfter })));
+const m = out.mergedSeasonPool as any;
+console.log(JSON.stringify({ merged: m.sizes, vBase: m.versionStandardBase, vMerged: m.versionStandardMerged, pXmasPerDrawPct: m.probabilityChristmasItemPerDrawMergedPct, completeXmasSeparate: m.completeAllChristmasItemsDrawsSeparate, completeXmasMerged: m.completeAllChristmasItemsDrawsMerged }));
+console.table(m.tiers); console.table(m.christmasItems);
 console.log("whole pool draws", s.completeWholePoolDrawsBefore, "->", s.completeWholePoolDrawsAfter, "ev list", s.listValuePerDrawBefore, "->", s.listValuePerDrawAfter);

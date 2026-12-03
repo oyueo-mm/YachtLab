@@ -1,15 +1,17 @@
 {
   "schema": "yachtlab-task-v1",
   "id": "GACHA-POOL-2",
-  "goal": "판매 종료 이모티콘을 일반·시즌 뽑기 풀에서 제외(OWNER 최종 Allowlist 2026-12-02 반영, 채팅 정책 유지). 250코인·등급 확률·중복 환급 유지, 활성화는 Worker 수동 승인 뒤.",
+  "goal": "판매 종료 이모티콘을 뽑기 풀에서 제외(OWNER 최종 Allowlist 12-02)하고, 일반 뽑기와 크리스마스 컬렉션을 하나의 풀·화면으로 통합(OWNER 12-03 §1, D-1064). 250코인·등급 확률·중복 환급 유지, 활성화는 Worker 수동 승인 뒤.",
   "cycle": "NEXT-UX",
   "track": "GACHA-POOL",
   "status": "in_progress",
   "thread": "Remove discontinued items from gacha pool",
   "branch": "claude/project-thread-km6lmw",
-  "prs": [],
+  "prs": [
+    448
+  ],
   "head": null,
-  "last_success_step": "최종 목록(카탈로그 스레드 #445 브랜치) 병합, 경제 수치 전면 재계산, 시험 갱신",
+  "last_success_step": "단일 풀·단일 화면 통합 구현, 경제 수치 재계산(분석 스크립트·문서), 정책 지문 갱신(23c45590eff5)",
   "tests": [
     {
       "name": "vitest 전체",
@@ -29,9 +31,9 @@
     "SOCIAL-CATALOG-FINAL"
   ],
   "remaining": [
-    "독립 경제 검증(확률표·환급·정책 지문)",
-    "PR #405 병합 뒤 이 PR의 기준 브랜치를 main으로 전환",
-    "OWNER 승인 시 수동 Worker 묶음에 포함, 배포 뒤 확률표 버전 odds1-6b746886 실서비스 확인"
+    "독립 경제 재검증(통합 풀 확률표·환급·정책 지문)",
+    "#445 병합 뒤 이 PR의 기준 브랜치를 main으로 전환",
+    "OWNER 승인 시 수동 Worker 묶음에 포함, 배포 뒤 확률표 버전 odds1-9bbcfa36(시즌 중) 실서비스 확인"
   ],
   "decisions": [
     {
@@ -53,6 +55,11 @@
       "what": "신규 다이 등 새 소셜 상품은 상점 전용 유지 추천",
       "why": "풀 확률 재변경 방지",
       "ref": "D-1063"
+    },
+    {
+      "what": "일반·크리스마스 단일 풀: 시즌 상품은 판매 기간에만 일반 풀에 포함(기간 제한 유지), 시즌 단독 풀은 DRAW_CLOSED, mergedSeasons로 구조 유지",
+      "why": "OWNER 12-03 §1 지시, 영구 통합은 한정 판매 정책을 바꾸므로 보류",
+      "ref": "D-1064"
     }
   ],
   "model_assignment": {
@@ -70,7 +77,7 @@
       "reason": "수동 Worker 승인 묶음(정책 기록 draw 항목 변경, #405 위에 쌓음)"
     },
     "verification": {
-      "scope": "경제(확률표·환급·정책 지문)·UI(승인 대기 호환)·시즌 풀",
+      "scope": "경제(통합 풀 확률표·환급·정책 지문)·UI(승인 대기 호환, 풀 선택 제거)",
       "status": "pending"
     },
     "merge": {
@@ -87,10 +94,10 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-02T23:12:23Z",
+  "updated_at": "2026-12-03T02:06:31Z",
   "next_steps": [
-    "PR 생성·CI·독립 경제 검증",
-    "OWNER 승인 대기(수동 Worker 묶음)"
+    "CI·독립 경제 검증",
+    "수동 Worker 묶음 승인 링크는 병합 스레드가 제공"
   ],
   "approvals": [
     {
@@ -99,7 +106,12 @@
       "ref": "OWNER 12-02 22:57Z cmsg_012b5mPN1bhJJ1JNbsYDmRxeEneUnUmgu7GaAbM9m8G1mz"
     },
     {
-      "item": "Worker 수동 승인(정책 지문 draw 0c339db4c61a)",
+      "item": "일반·크리스마스 단일 풀·단일 화면 통합",
+      "state": "approved",
+      "ref": "OWNER 12-03 01:53Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe5E4QTfvX2fbesnrHEuQvsL §1 (기간 제한·상품 정책 변경 없음 — 승인 묶음에 명시)"
+    },
+    {
+      "item": "Worker 수동 승인(정책 지문 draw 23c45590eff5)",
       "state": "pending",
       "ref": "수동 Worker 묶음"
     }

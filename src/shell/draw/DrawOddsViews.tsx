@@ -1,8 +1,9 @@
 import { localeTag } from "../../i18n/locale";
+import { t } from "../../i18n";
 import { useState } from "react";
 import { ChartNoAxesColumn, History } from "lucide-react";
 import { shopDrawCost } from "../../economy/live/price-sheet";
-import { DUPLICATE_COINS_BY_TIER, HANDS, type DrawPool, type DrawReceipt, type DrawTier } from "../../economy/live/draw";
+import { DUPLICATE_COINS_BY_TIER, HANDS, mergedSeasonsAt, type DrawPool, type DrawReceipt, type DrawTier } from "../../economy/live/draw";
 import { itemById } from "../../economy/live/catalog";
 import { SEASONS, type SeasonId } from "../../economy/live/seasons";
 import { Segmented, Sheet, Tabs } from "../../ui/kit";
@@ -10,6 +11,7 @@ import { categoryLabel, tierLabel } from "../ItemViews";
 import { formatChance, oddsView } from "./odds-view";
 
 const poolName = (pool: DrawPool) => pool === "standard" ? "일반 뽑기" : SEASONS[pool as SeasonId].name;
+const seasonEnd = new Intl.DateTimeFormat(localeTag(), { month: "long", day: "numeric", timeZone: "Asia/Seoul" });
 const when = new Intl.DateTimeFormat(localeTag(), { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Seoul" });
 
 /**
@@ -17,8 +19,9 @@ const when = new Intl.DateTimeFormat(localeTag(), { month: "numeric", day: "nume
  * length is the real share of all rolls. Hand odds, the judging order and every product's chance live
  * in the detail sheet ("확률 상세") so the main screen stays about the dice and the prize.
  */
-export function DrawOddsCard({ pool, previousPool = false }: { pool: DrawPool; previousPool?: boolean }) {
-  const view = oddsView(pool, previousPool);
+export function DrawOddsCard({ pool, previousPool = false, now }: { pool: DrawPool; previousPool?: boolean; now?: number }) {
+  const view = oddsView(pool, previousPool, now);
+  const merged = previousPool || pool !== "standard" ? [] : mergedSeasonsAt(now);
   const [open, setOpen] = useState(false);
   return (
     <section className="draw-intro draw-odds" aria-labelledby="draw-odds-title">
@@ -32,6 +35,7 @@ export function DrawOddsCard({ pool, previousPool = false }: { pool: DrawPool; p
           <ChartNoAxesColumn size={15} aria-hidden="true" /> 확률 상세
         </button>
       </div>
+      {merged.map((id) => <p key={id} className="econ-note draw-season-note">{t("draw.odds.season", { name: SEASONS[id].name, end: seasonEnd.format(SEASONS[id].end - 1) })}</p>)}
       <ul className="draw-tier-bars" aria-label="등급별 확률">
         {view.tiers.map(({ tier, chance, items }) => (
           <li key={tier} data-tier={tier}>
@@ -42,14 +46,14 @@ export function DrawOddsCard({ pool, previousPool = false }: { pool: DrawPool; p
           </li>
         ))}
       </ul>
-      <DrawOddsSheet pool={pool} previousPool={previousPool} open={open} onClose={() => setOpen(false)} />
+      <DrawOddsSheet pool={pool} previousPool={previousPool} now={now} open={open} onClose={() => setOpen(false)} />
     </section>
   );
 }
 
 type OddsTab = "items" | "hands";
-export function DrawOddsSheet({ pool, previousPool = false, open, onClose }: { pool: DrawPool; previousPool?: boolean; open: boolean; onClose: () => void }) {
-  const view = oddsView(pool, previousPool);
+export function DrawOddsSheet({ pool, previousPool = false, now, open, onClose }: { pool: DrawPool; previousPool?: boolean; now?: number; open: boolean; onClose: () => void }) {
+  const view = oddsView(pool, previousPool, now);
   const [tab, setTab] = useState<OddsTab>("items");
   const [tier, setTier] = useState<DrawTier | "all">("all");
   return (
