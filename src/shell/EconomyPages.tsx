@@ -787,7 +787,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
       {askLogin && <LoginPrompt server={server} action={askLogin} resume={resumeState(open)} go={go} onClose={() => setAskLogin(null)} />}
       {active && open && (
         <ItemDetail item={open} initialLevel={owned.get(open.id) ?? 1} now={now} onClose={() => { setOpen(null); setNotice(""); }}
-          status={!member ? undefined : owned.has(open.id) ? <><Check size={14} aria-hidden="true" /> 보유 중 · Lv.{owned.get(open.id)}{wears(snap?.loadout, open) ? " · 지금 장착 중" : " · 장착하지 않음"}</> : "아직 보유하지 않은 상품이에요."}>
+          status={!member ? undefined : owned.has(open.id) ? <><Check size={14} aria-hidden="true" /> 보유 중 · Lv.{owned.get(open.id)}{wears(snap?.loadout, open) ? " · 지금 장착 중" : " · 장착하지 않음"}</> : undefined}>
           {() => {
             const i = open;
             if (owned.has(i.id))

@@ -450,7 +450,7 @@
 .stage-chips button { min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--soft); font-size: 13px; }
 .stage-chips button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
 .stage-chips button:disabled { opacity: 0.45; }
-.item-stage > .profile-card-seat { margin-top: 8px; justify-self: start; }
+.item-stage .profile-card-seat { margin-top: 8px; justify-self: start; }
 .profile-card-seat, .cosm-lab .seat-dark { padding: 8px 12px; border-radius: 10px; background: #2d2f36; color: #fff; font-size: 14px; font-weight: 700; }
 .profile-card-seat .player-icon { font-size: 20px; }
 .stage-large { display: inline-flex; gap: 6px; }
