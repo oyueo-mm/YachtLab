@@ -2,7 +2,7 @@
 import { setDPTable } from "../../src/dp";
 import { bankFromWasm, buildBankWasm } from "../../src/research-v6/wasm-pmf";
 import { playGame } from "../../src/research-multi/sim";
-import { TurnCache, evaluateStep, type PmfSource } from "../../src/research-multi/review";
+import { TurnCache, evaluateStep, type PmfSource } from "../../src/review/multi/review";
 
 type Bench = { buildMs: number; heapMB: number | null; runs: Record<string, { median: number; p95: number; max: number; games: number }> };
 (window as unknown as { bench: (games: number) => Promise<Bench> }).bench = async (games) => {

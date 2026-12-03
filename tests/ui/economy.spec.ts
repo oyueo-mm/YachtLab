@@ -569,7 +569,7 @@ test("상점 미리보기는 설정을 따라 소재별 굴림 소리와 강화 
   await page.getByRole("tab", { name: /^이모티콘/ }).click();
   await page.getByRole("button", { name: "신남 자세히", exact: true }).click();
   await page.getByRole("button", { name: "다시 보기" }).click();
-  await expect.poll(sound).toContainEqual(["emote", "party"]);
+  await expect.poll(sound).toContainEqual(["emoteLv3", undefined]); // 신남은 다이 캐릭터 전용 효과음(DIE-EMOTE-UNIFY-1)
   expect(account.requests).toHaveLength(0);
 });
 

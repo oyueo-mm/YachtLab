@@ -2,14 +2,17 @@ import { useContext, useState, type ComponentType } from "react";
 import { ActivityVisible } from "../shell/activity-visible";
 import { useBackDismiss } from "../shell/nav-history";
 import type { ReviewSource } from "./sources";
+import type { MultiReviewMatch } from "./multi/model";
+import { isMultiSource } from "./multi/source";
 import { trackFeature } from "../analytics/play-stats";
 
-type DialogProps = { source: ReviewSource; close: () => void; position: { current: number } };
+type AnySource = ReviewSource | MultiReviewMatch;
+type DialogProps = { source: AnySource; close: () => void; position: { current: number } };
 
 /** `label`: the button text ("게임 리뷰" by default; a list row may use a shorter one). */
-export default function ReviewLauncher({ source, label = "게임 리뷰", className = "secondary" }: { source: () => ReviewSource | Promise<ReviewSource>; label?: string; className?: string }) {
+export default function ReviewLauncher({ source, label = "게임 리뷰", className = "secondary" }: { source: () => AnySource | Promise<AnySource>; label?: string; className?: string }) {
   const visible = useContext(ActivityVisible);
-  const [opened, open] = useState<{ source: ReviewSource; Dialog: ComponentType<DialogProps>; position: { current: number } } | null>(null);
+  const [opened, open] = useState<{ source: AnySource; Dialog: ComponentType<DialogProps>; position: { current: number } } | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   // PROFILE (D-268): closing the review puts the list where it was (the dialog's own scrolling and the
@@ -27,10 +30,10 @@ export default function ReviewLauncher({ source, label = "게임 리뷰", classN
     setLoading(true);
     setFailed(false);
     try {
-      const { default: Dialog } = await import("./ReviewPage");
-      let match: ReviewSource;
+      let match: AnySource;
       try { match = await source(); }
       catch { match = "기보를 읽을 수 없어요. 원본 경기 기록은 그대로 저장돼 있어요."; }
+      const { default: Dialog } = (isMultiSource(match) ? await import("./multi/MultiReviewPage") : await import("./ReviewPage")) as { default: ComponentType<DialogProps> };
       open({ source: match, Dialog, position: { current: 0 } });
       trackFeature("review.open");
     } catch {

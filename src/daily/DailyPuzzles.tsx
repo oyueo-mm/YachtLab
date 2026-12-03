@@ -158,7 +158,7 @@ function PuzzleCard({ server, date, closed, item, rewards, paid, allCleared, has
   };
   const turn = q.objective !== "probability" && pos;
   const game: MultiGame | null = turn ? {
-    dice: pos.dice.map((value, id) => ({ id, value, held: !!(held & (1 << id)) })), order: [0, 1, 2, 3, 4], cards: [pos.card], player: 0,
+    dice: pos.dice.map((value, id) => ({ id, value, held: !!(held & (1 << id)) })), order: [0, 1, 2, 3, 4], cards: pos.duel && pos.opponent?.card ? [pos.card, pos.opponent.card] : [pos.card], player: 0,
     round: Math.max(1, pos.round), rolls: 3 - pos.rollsLeft, done: false, winners: [], seed: 0, rng: [0], actions: 0,
   } : null;
   const heldCount = [0, 1, 2, 3, 4].filter((i) => held & (1 << i)).length;
@@ -173,7 +173,7 @@ function PuzzleCard({ server, date, closed, item, rewards, paid, allCleared, has
             <li>라운드 {pos.round}/12</li>
             <li>{pos.rollsLeft > 0 ? `굴림 ${pos.rollsLeft}회 남음` : "굴림 끝"}</li>
             <li>{total(pos.card)}점 · 상단 {upper(pos.card)}/63</li>
-            {pos.opponent && <li>상대 {pos.opponent.total}점{pos.opponent.finished ? " (경기 종료)" : " (진행 중)"}</li>}
+            {pos.opponent && <li>상대 {pos.opponent.total}점{pos.opponent.finished ? " (경기 종료)" : pos.duel ? ` · 남은 칸 ${12 - Object.keys(pos.opponent.card ?? {}).length}개 · ${pos.duel.youFirst ? "내가 선공" : "상대가 먼저 둠"}` : " (진행 중)"}</li>}
           </ul>
           <div className="game-board throw-tray daily-puzzle-board">
             <DiceArea state={game} interactive={canAnswer && pos.rollsLeft > 0} animate={false} onToggle={(id) => setHeld((m) => m ^ (1 << id))} forceRenderer="2.5d" />
@@ -184,7 +184,7 @@ function PuzzleCard({ server, date, closed, item, rewards, paid, allCleared, has
               {!answered && <p>{pos.rollsLeft > 0 ? "남길 주사위를 누르거나 기록할 칸을 고르세요" : "기록할 칸을 고르세요"}</p>}
             </div>
           </div>
-          <MultiScoreboard state={game} labels={["나"]} select={canAnswer ? (c: Category) => void submit(scoreKey(c)) : undefined} />
+          <MultiScoreboard state={game} labels={game.cards.length > 1 ? ["나", "상대"] : ["나"]} pinned={0} select={canAnswer ? (c: Category) => void submit(scoreKey(c)) : undefined} />
         </>
       )}
       {q.objective === "probability" && q.choices && (

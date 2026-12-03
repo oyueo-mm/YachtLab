@@ -2,6 +2,7 @@
 export const drawKo = {
   "draw.ctl.aria": "뽑기 설정",
   "draw.ctl.pool": "뽑기 종류",
+  "draw.odds.season": "{name} 상품도 {end}까지 이 뽑기에 들어 있어요. 확률은 아래 표에 함께 계산돼요.",
   "draw.ctl.count": "뽑기 횟수",
   "draw.ctl.count1": "1회",
   "draw.ctl.count10": "10회",

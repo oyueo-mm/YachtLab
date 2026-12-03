@@ -16,6 +16,7 @@ export type Kit = {
   dieOnDie: (a: Audio, o: AudioNode, t: number, k: number) => void;
 };
 import { SERIES2_EVENTS, makeSeries2Sounds } from "./series2-voices";
+import { SERIES3_EVENTS, makeSeries3Sounds } from "./series3-voices";
 type Ev = [number, string];
 
 /** Events per emote slug, per level (seconds from the start of the animation). */
@@ -37,6 +38,7 @@ export const DIE_C_EVENTS: Record<string, Record<1 | 2 | 3, Ev[]>> = {
 };
 
 Object.assign(DIE_C_EVENTS, SERIES2_EVENTS); // DIE-DESIGN-3
+Object.assign(DIE_C_EVENTS, SERIES3_EVENTS); // DIE-EMOTE-UNIFY-1
 
 export function makeDieCVoices(k: Kit): Record<string, Voice> {
   const { tone, burst, bell, notes, syllable, dieOnDie } = k;
@@ -79,6 +81,7 @@ export function makeDieCVoices(k: Kit): Record<string, Voice> {
     fanfare: (a, o, t) => { notes(a, o, t, [392, 523, 659, 784], 0.1, 0.24, 0.055, "square"); [523, 659, 784, 1047].forEach((f) => tone(a, o, t + 0.45, f, 0.7, 0.028, "triangle")); },
   };
   Object.assign(S, makeSeries2Sounds(k));
+  Object.assign(S, makeSeries3Sounds(k));
   const out: Record<string, Voice> = {};
   for (const [slug, lv] of Object.entries(DIE_C_EVENTS)) {
     for (const l of [1, 2, 3] as const) {

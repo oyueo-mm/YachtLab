@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { DiceArea } from "../DiceArea";
 import { waitForDice } from "../dice-motion";
 import { itemById, lookAt } from "../economy/live/catalog";
-import { HANDS, LEGACY_DRAW_DAILY_LIMIT, clientOdds, drawAvailable, drawPool, type DrawPool, type DrawReceipt, type DrawStatus } from "../economy/live/draw";
-import { SEASONS, type SeasonId } from "../economy/live/seasons";
+import { HANDS, LEGACY_DRAW_DAILY_LIMIT, clientOdds, drawAvailable, drawPool, separateSeasonPools, type DrawPool, type DrawReceipt, type DrawStatus } from "../economy/live/draw";
+import { SEASONS } from "../economy/live/seasons";
 import { shopDrawCost } from "../economy/live/price-sheet";
 import { session } from "../identity/account-client";
 import { drawStatus, EconomyError, economyRequestId, submitDraw, type Snapshot } from "../identity/economy-client";
@@ -245,7 +245,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
       sessionStorage.setItem(key, JSON.stringify(request));
       setPending(request);
       // SEC-10: the odds shown here are this bundle's table; the server refuses the draw if its own differs
-      const response = await submitDraw(server, request.pool, request.requestId, { expectedPrice: request.cost ?? shownCost, oddsVersion: clientOdds(request.pool, status?.odds?.[request.pool]).version, configVersion: snapshot?.config });
+      const response = await submitDraw(server, request.pool, request.requestId, { expectedPrice: request.cost ?? shownCost, oddsVersion: clientOdds(request.pool, status?.odds?.[request.pool], status?.now).version, configVersion: snapshot?.config });
       setSnapshot(response.snapshot);
       onWallet(response.snapshot);
       setStatus(response.draw);
@@ -309,7 +309,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
       let config = snapshot?.config;
       let last: Awaited<ReturnType<typeof submitDraw>> | null = null;
       for (const id of ids) {
-        last = await submitDraw(server, pool, id, { expectedPrice: shownCost, oddsVersion: clientOdds(pool, status?.odds?.[pool]).version, configVersion: config });
+        last = await submitDraw(server, pool, id, { expectedPrice: shownCost, oddsVersion: clientOdds(pool, status?.odds?.[pool], status?.now).version, configVersion: config });
         config = last.snapshot.config;
         receipts.push(last.receipt);
         setBatchDone(receipts.length);
@@ -359,7 +359,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   const won = itemById(receipt?.itemId);
   // A server that reports its odds version must match the table shown on this page (older servers report none).
   const serverOdds = status?.odds?.[pool];
-  const shownOdds = clientOdds(pool, serverOdds);
+  const shownOdds = clientOdds(pool, serverOdds, status?.now);
   const oddsMismatch = !!serverOdds && serverOdds !== shownOdds.version;
   // A Worker released before the limit was removed still reports (and enforces) the daily count.
   const legacyLeft = shownOdds.legacy && typeof status?.remaining === "number" ? status.remaining : null;
@@ -405,7 +405,8 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     run();
   };
   const mainDisabled = phase === "grab" || skippable ? false : (pending && !showing) || (batchIds && !showing && !batchReceipts) ? busy : phase === "charge" ? true : quote.blocked !== null;
-  const poolOptions = [{ value: "standard", label: "일반 뽑기" }, ...(Object.keys(SEASONS) as SeasonId[]).map((id) => ({ value: id as string, label: SEASONS[id].name }))];
+  // GACHA-POOL-2 (D-1064): one pool — merged seasons have no entry of their own (separate seasons still do)
+  const poolOptions = [{ value: "standard", label: "일반 뽑기" }, ...separateSeasonPools().map((id) => ({ value: id as string, label: SEASONS[id].name }))];
   return <section className="draw-panel" role="tabpanel" aria-label="뽑기">
     <div className="draw-stage-col">
       {oddsMismatch && <p className="error-message" role="alert">서버의 뽑기 확률표가 이 화면과 달라요. 페이지를 새로 고친 뒤 확률을 다시 확인해 주세요.</p>}
@@ -447,7 +448,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
         legacy={legacyLeft !== null ? <span className="draw-left"><b>{legacyLeft}</b>/{LEGACY_DRAW_DAILY_LIMIT}회 남음 <small>매일 00:00 초기화</small></span> : undefined}
         hint={phase === "grab" ? "주사위를 잡고 끌었다 놓으면 던져져요." : showing ? "화면을 누르면 건너뛸 수 있어요." : count === BATCH ? "던지기는 한 번, 10개의 결과가 한꺼번에 열려요." : method === "throw" ? "누르면 주사위를 집어 들어요." : "던지지 않고 바로 결과를 봐요."}
         extra={<div className="draw-aux">{status && <DrawHistoryButton history={status.history} />}</div>} />
-      <DrawOddsCard pool={pool} />
+      <DrawOddsCard pool={pool} previousPool={shownOdds.previousPool} now={status?.now} />
     </div>
     <ConfirmDialog open={confirm10} title="10회 뽑기를 진행할까요?" message={t("draw.batch.confirm", { total: batchCost, pool: season?.name ?? "일반 뽑기", cost: unit }) + ` 실행 후 ${(quote.coins - batchCost).toLocaleString("ko-KR")}코인이 남아요.`}
       confirmLabel={`${batchCost.toLocaleString("ko-KR")}코인 사용`} cancelLabel="취소" confirmDisabled={quote.blocked !== null && quote.blocked !== "busy"} onCancel={() => setConfirm10(false)}

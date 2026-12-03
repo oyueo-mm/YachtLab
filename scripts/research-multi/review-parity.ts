@@ -7,8 +7,8 @@ import { analyzeProductSituation, analyzeProductOpening } from "../../src/review
 import type { Position, ReviewMatch, Situation } from "../../src/review/model";
 import { aiReplayGame, onlineGame } from "../../tests/helpers/review-decomposition";
 import { loadBank } from "./review-lib";
-import { TurnCache, evaluateStep, type PmfSource, type SeatState, type Step } from "../../src/research-multi/review";
-import { standings } from "../../src/research-multi/utility";
+import { TurnCache, evaluateStep, type PmfSource, type SeatState, type Step } from "../../src/review/multi/review";
+import { standings } from "../../src/review/multi/utility";
 import type { V5Config } from "../../src/research-v5/apex";
 import kernel from "../../src/dp-kernel.json";
 

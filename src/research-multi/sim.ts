@@ -3,8 +3,8 @@
 import { UPPER_CAP, canonicalUpper } from "../research-v5/kernel";
 import kernel from "../dp-kernel.json";
 import { dpFutureValue } from "../dp";
-import { Tableau, diceIndex, optionsAt, solveTurn, type Option } from "./turn-values";
-import { gain, type SeatState, type Step } from "./review";
+import { Tableau, diceIndex, optionsAt, solveTurn, type Option } from "../review/multi/turn-values";
+import { gain, type SeatState, type Step } from "../review/multi/review";
 import { POINTS } from "../research-v5/kernel";
 
 export function rng(seed: number) {
