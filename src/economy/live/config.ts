@@ -88,7 +88,11 @@ export const ECONOMY = {
     reducedCoins: 3,
     /** @4 (D-563): a completed match pays the reduced tier only with at least this score (score dumping). */
     reducedMinScore: 60,
-    /** Friend matches: at most this many rewarded per day (they still count toward the shared order). */
+    /**
+     * Friend matches: at most this many pay the FULL reward per day. ECON-PAIR-3b (OWNER 2026-12-03, D-1132): a normally
+     * completed friend match beyond it pays `reducedCoins` (within the daily positions) and progresses quests and
+     * achievements like any other match; an opponent's forfeit beyond it pays nothing.
+     */
     friendRewarded: 10,
     /**
      * Quick (random) matches against the same opponent: at most this many rewarded per day; `null` = no such limit.
@@ -129,7 +133,7 @@ export const ECONOMY = {
     friendSameOpponent: true as boolean,
     /** All guest seats together: at most `guestOpponentRewarded` rewarded matches a day. */
     guestSeatCap: true as boolean,
-    /** A match not rewarded because of a friend / same-opponent / guest cap progresses no quest, achievement or streak. */
+    /** A match not rewarded because of a friend (forfeit beyond the cap) / same-opponent / guest cap progresses no quest, achievement or streak. */
     cappedProgress: true as boolean,
     /** An opponent's forfeit is not a win for win quests, win achievements and the win streak. */
     forfeitNoWin: true as boolean,

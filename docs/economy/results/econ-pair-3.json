@@ -26,25 +26,6 @@
     "one friend, 14 matches": {
       "friend10/guest5": {
         "played": 14,
-        "paid": 10,
-        "coins": 978,
-        "matchCounter": 20,
-        "reasons": {
-          "ok": 10,
-          "friend-cap": 4
-        }
-      },
-      "friend20/guest5": {
-        "played": 14,
-        "paid": 14,
-        "coins": 1135,
-        "matchCounter": 24,
-        "reasons": {
-          "ok": 14
-        }
-      },
-      "friend30/guest5": {
-        "played": 14,
         "paid": 14,
         "coins": 1135,
         "matchCounter": 24,
@@ -56,31 +37,23 @@
     "one friend, 25 matches": {
       "friend10/guest5": {
         "played": 25,
-        "paid": 10,
-        "coins": 978,
-        "matchCounter": 20,
-        "reasons": {
-          "ok": 10,
-          "friend-cap": 15
-        }
-      },
-      "friend20/guest5": {
-        "played": 25,
-        "paid": 20,
-        "coins": 1359,
-        "matchCounter": 30,
-        "reasons": {
-          "ok": 20,
-          "friend-cap": 5
-        }
-      },
-      "friend30/guest5": {
-        "played": 25,
         "paid": 25,
         "coins": 1451,
         "matchCounter": 35,
         "reasons": {
           "ok": 25
+        }
+      }
+    },
+    "one friend, 40 matches (daily positions end at 30)": {
+      "friend10/guest5": {
+        "played": 40,
+        "paid": 30,
+        "coins": 1543,
+        "matchCounter": 50,
+        "reasons": {
+          "ok": 30,
+          "daily-cap": 10
         }
       }
     },
@@ -98,25 +71,6 @@
     },
     "abuse: two own member accounts, 14 matches": {
       "friend10/guest5": {
-        "played": 14,
-        "paid": 10,
-        "coins": 978,
-        "matchCounter": 20,
-        "reasons": {
-          "ok": 10,
-          "friend-cap": 4
-        }
-      },
-      "friend20/guest5": {
-        "played": 14,
-        "paid": 14,
-        "coins": 1135,
-        "matchCounter": 24,
-        "reasons": {
-          "ok": 14
-        }
-      },
-      "friend30/guest5": {
         "played": 14,
         "paid": 14,
         "coins": 1135,
@@ -144,7 +98,7 @@
         "matchCounter": 20,
         "reasons": {
           "ok": 10,
-          "friend-cap": 4
+          "guest-opponent-cap": 4
         }
       }
     },
@@ -166,7 +120,7 @@
         "matchCounter": 20,
         "reasons": {
           "ok": 10,
-          "friend-cap": 4
+          "guest-opponent-cap": 4
         }
       }
     },
@@ -184,12 +138,11 @@
     "4-player room, same three friends, 12 rooms": {
       "friend10/guest5": {
         "played": 12,
-        "paid": 10,
-        "coins": 1116,
-        "matchCounter": 20,
+        "paid": 12,
+        "coins": 1267,
+        "matchCounter": 22,
         "reasons": {
-          "ok": 10,
-          "friend-cap": 2
+          "ok": 12
         }
       }
     }

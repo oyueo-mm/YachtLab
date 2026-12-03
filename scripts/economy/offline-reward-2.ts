@@ -1,6 +1,6 @@
 /**
  * OFFLINE-REWARD-2 (research only): daily coins of verified offline play under candidate amounts, next to online play,
- * computed with the LIVE `applyOffline` / `applyMatch` (nothing live is changed; the candidates mutate OFFLINE in memory).
+ * computed with the LIVE `applyOffline` / `applyMatch` (nothing live is changed; the candidates mutate OFFLINE in memory). REC-B was adopted by the OWNER on 2026-12-03 (OFF-O3@2).
  *
  * Assumptions, none measured: win rates by AI difficulty, scores (win 150 / loss 120), a member who already got the
  * first-match bonuses and every first-win-ever bonus (steady state; the one-time first wins are reported apart).
@@ -21,7 +21,7 @@ const acct = { userId: "u_" + "x".repeat(22), createdAt: T0 - 60 * 86_400_000, m
 const WIN = [0.9, 0.75, 0.55, 0.35, 0.2];
 
 type Cand = { name: string; ai: number; win: readonly number[]; solo: number; local: number; firstDaily: readonly number[]; cap: number };
-const CUR: Cand = { name: "CURRENT (OFF-O3@1)", ai: 4, win: [1, 1, 2, 3, 3], solo: 3, local: 4, firstDaily: [0, 0, 4, 8, 12], cap: 10 };
+const CUR: Cand = { name: "BEFORE (OFF-O3@1)", ai: 4, win: [1, 1, 2, 3, 3], solo: 3, local: 4, firstDaily: [0, 0, 4, 8, 12], cap: 10 };
 const CANDS: Cand[] = [
   CUR,
   // the research candidates of the OWNER's message (2026-12-03): complete 5/8/12/16/20, win +2/+3/+5/+8/+12, solo / local 10
@@ -87,8 +87,8 @@ const online: Record<string, number> = {
   "online 5 friend matches": onlineDay(5, [true, false], score, "friend"),
   "online 30 random wins, 200 points (daily ceiling)": onlineDay(30, [true], () => 200),
 };
-// restore CURRENT before the report
-apply(CUR);
+// restore the LIVE values (REC-B, OFF-O3@2) before anything else runs in this process
+apply(CANDS[3]);
 const out = { about: "OFFLINE-REWARD-2: daily coins by offline candidate (live applyOffline) and online reference (live applyMatch); assumptions in the header", assumptions: { winRateByDifficulty: WIN, score: { win: 150, loss: 120 } }, offline: rows, online };
 writeFileSync(OUT, JSON.stringify(out, null, 2) + "\n");
 console.log("offline coins/day".padEnd(46), CANDS.map((c) => c.name.padEnd(20)).join(""));

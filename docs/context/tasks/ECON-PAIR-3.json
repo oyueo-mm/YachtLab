@@ -1,7 +1,7 @@
 {
   "schema": "yachtlab-task-v1",
   "id": "ECON-PAIR-3",
-  "goal": "같은 상대 보상 한도 폐지(OWNER 12-03 §5)와 오프라인 보상 점검·추천(§6). 실서비스에서 3회 제한이 보이는 원인 조사, 지급 실측.",
+  "goal": "같은 상대 보상 한도 폐지(OWNER 12-03 §5), 친구 10경기 초과분 3코인(PAIR-3b), 오프라인 REC-B(OFF-O3@2).",
   "cycle": "CUSTOMER-FIRST",
   "track": "ECON-PAIR",
   "status": "in_progress",
@@ -9,7 +9,7 @@
   "branch": "claude/project-thread-kms864",
   "prs": [],
   "head": null,
-  "last_success_step": "동일 상대·다인전 신선도 한도 폐지 구현, 전체 vitest 통과, 오프라인 실서비스 지급 실측, 후보 시뮬레이션",
+  "last_success_step": "랜덤 매칭 한도 10 유지(검증 지적), PAIR-3b·REC-B 구현·시험, 정책 지문 5c36d1f8fdbe 갱신",
   "tests": [
     {
       "name": "vitest 전체",
@@ -22,20 +22,24 @@
   ],
   "depends_on": [],
   "remaining": [
-    "PR 열기·독립 검증(경제)",
-    "병합 뒤 수동 Worker 승인(보상 지문 7fb1bc88e257)",
-    "OWNER 오프라인 금액 결정(REC-B 추천) → OFF-O3@2 PR",
-    "PAIR-3b(친구 한도 뒤 축소 구간) OWNER 결정"
+    "델타 독립 경제 검증",
+    "병합 뒤 수동 Worker 승인 1회(보상 지문 5c36d1f8fdbe)",
+    "오프라인 AI 난이도·기보 검증 강화 연구(OFFLINE-REWARD-2 §4-1)"
   ],
   "decisions": [
     {
-      "what": "다인전 보너스 신선도 한도 freshBelow도 폐지",
-      "why": "같은 상대 반복 제한 폐지 방향과 일치, 하루 40코인 상한이 그대로 묶음",
+      "what": "랜덤 매칭만 같은 상대 한도 10 유지",
+      "why": "매치메이커 반복 회피가 20초 대기 뒤 풀려 담합 방어가 없음(독립 검증 지적)",
       "ref": "D-1130"
     },
     {
-      "what": "오프라인 금액은 바꾸지 않고 추천만(REC-B), OWNER 후보 목록은 위조 상한이 온라인 최대를 넘어 비추천",
-      "why": "금액은 OWNER 결정, 온라인 우위 원칙",
+      "what": "친구 10경기 초과분 정상 완료 시 3코인·진행 인정(PAIR-3b)",
+      "why": "OWNER 12-03 결정",
+      "ref": "D-1132"
+    },
+    {
+      "what": "오프라인 REC-B 채택",
+      "why": "OWNER 12-03 결정",
       "ref": "D-1131"
     }
   ],
@@ -72,24 +76,19 @@
   },
   "updated_at": "2026-12-03T10:50:00Z",
   "next_steps": [
-    "PR 후 독립 검증 요청",
-    "OWNER 금액 결정 대기"
+    "델타 검증 요청",
+    "수동 Worker 승인 대기"
   ],
   "approvals": [
     {
-      "item": "같은 상대 한도 폐지 방향",
+      "item": "같은 상대 한도 폐지·PAIR-3b·REC-B",
       "state": "approved",
-      "ref": "OWNER 12-03 cmsg_012b5mPN1bhJJ1JNbsYDmRxe5ZV542n7Dw38rYtcEHRwbP §5"
+      "ref": "OWNER 12-03 cmsg_012b5mPN1bhJJ1JNbsYDmRxe8SRKrmsd3h1YWJmFi2rKWs"
     },
     {
-      "item": "Worker 수동 승인(정책 지문 rewards 7fb1bc88e257)",
+      "item": "Worker 수동 승인(정책 지문 rewards 5c36d1f8fdbe)",
       "state": "pending",
       "ref": "수동 Worker 묶음"
-    },
-    {
-      "item": "오프라인 보상 금액(REC-B)",
-      "state": "pending",
-      "ref": "OWNER 결정 대기"
     }
   ]
 }

@@ -1,5 +1,5 @@
 /**
- * ECON-PAIR-3 (research): same-opponent limit abolished; what still bounds a day. Uses the LIVE `applyMatch`; the
+ * ECON-PAIR-3 + 3b (research): same-opponent limit abolished for friends, friend matches beyond 10 pay 3 coins; what still bounds a day. Uses the LIVE `applyMatch`; the
  * friend cap and the guest-seat cap are changed in memory per run (never live). Assumptions (not measured): every match
  * is a 150-point win, one KST day, a member created 30 days ago who already got the first-match bonuses.
  * Reproduce: npx tsx scripts/economy/econ-pair-3.ts [--out docs/economy/results/econ-pair-3.json]
@@ -42,10 +42,11 @@ const run = (name: string, build: () => RewardInput[], friendCaps: number[], gue
 };
 run("one friend, 8 matches", () => friend(8), [10], [5]);
 run("one friend, 10 matches", () => friend(10), [10], [5]);
-run("one friend, 14 matches", () => friend(14), [10, 20, 30], [5]);
-run("one friend, 25 matches", () => friend(25), [10, 20, 30], [5]);
+run("one friend, 14 matches", () => friend(14), [10], [5]);
+run("one friend, 25 matches", () => friend(25), [10], [5]);
+run("one friend, 40 matches (daily positions end at 30)", () => friend(40), [10], [5]);
 run("random rematch x12 (same member)", () => rep(12, (i) => m(i, { kind: "random", opponentUserId: "u_" + "b".repeat(22) })), [10], [5]);
-run("abuse: two own member accounts, 14 matches", () => friend(14), [10, 20, 30], [5]);
+run("abuse: two own member accounts, 14 matches", () => friend(14), [10], [5]);
 run("abuse: new guest key every match, 14", () => rep(14, (i) => m(i, { opponentGuest: guestTag("g_" + String(i).repeat(22)), vsGuest: true })), [10], [5, 10]);
 run("abuse: one guest key repeated, 14", () => rep(14, (i) => m(i, { opponentGuest: guestKey, vsGuest: true })), [10], [5, 10]);
 run("abuse: self-play (own linked guest key), 14", () => rep(14, (i) => m(i, { selfPlay: true, opponentGuest: guestKey, vsGuest: true })), [10], [5]);

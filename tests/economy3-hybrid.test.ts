@@ -340,7 +340,7 @@ describe("ECON-MULTI-1 다인전 보상 (승인 2026-11-30, EA-2 co.completed)",
     }
     expect(paid).toBe(ECONOMY.multi.perDayMax);
     // the same seven friends again and again (ECON-PAIR-3: no freshness limit): every room keeps the bonus until the
-    // daily 40 coins are used, and the friend cap (10 rooms) still ends the day
+    // daily 40 coins are used; beyond the friend cap (10 rooms) a room pays only the reduced amount
     let s2: EconState = newEconState(U, T0);
     const labels: boolean[] = [];
     let total = 0;
@@ -353,6 +353,10 @@ describe("ECON-MULTI-1 다인전 보상 (승인 2026-11-30, EA-2 co.completed)",
     }
     expect(labels.slice(0, 4)).toEqual([true, true, true, true]);
     expect(total).toBe(ECONOMY.multi.perDayMax);
-    expect(applyMatch(s2, match(99, { ...base, field, co: members(7) }), old).reason).toBe("friend-cap");
+    // beyond the friend cap the room pays the reduced amount and no multiplayer bonus (ECON-PAIR-3b)
+    const over = applyMatch(s2, match(99, { ...base, field, co: members(7) }), old);
+    expect(over.reason).toBe("ok");
+    expect(over.grants.some((g) => g.label.includes("다인전 보너스"))).toBe(false);
+    expect(over.grants.filter((g) => g.kind === "match").map((g) => g.coins)).toEqual([ECONOMY.daily.reducedCoins]);
   });
 });

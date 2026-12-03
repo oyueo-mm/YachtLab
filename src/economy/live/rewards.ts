@@ -342,7 +342,11 @@ export function applyMatch(prev: EconState, input: RewardInput, account: { userI
   /* coins */
   let rewarded = true;
   let reason = "ok";
-  if (input.kind === "friend" && state.friend >= ECONOMY.daily.friendRewarded) [rewarded, reason] = [false, "friend-cap"];
+  // ECON-PAIR-3b (OWNER 2026-12-03): friend matches after the `friendRewarded`-th of the day are not refused any more:
+  // they pay the reduced amount (and count for quests / achievements) like any match beyond the full-reward positions.
+  const friendOver = input.kind === "friend" && state.friend >= ECONOMY.daily.friendRewarded;
+  // beyond the cap only a normally completed match pays; an opponent's forfeit (no completion) still pays nothing there
+  if (friendOver && !completed) [rewarded, reason] = [false, "friend-cap"];
   // EA-2: in a 3–20 player match every other seat is a co-player; the match is capped only when ALL named co-players
   // are already "stale" (3 rewarded matches today), so a room with one fresh player still pays
   const co = input.kind !== "ai" ? input.co : undefined;
@@ -370,7 +374,7 @@ export function applyMatch(prev: EconState, input: RewardInput, account: { userI
     state = { ...state, rewarded: position, friend: state.friend + (input.kind === "friend" ? 1 : 0), opp: oppKeys.length ? { ...state.opp, ...Object.fromEntries(oppKeys.map((k) => [k, (state.opp[k] ?? 0) + 1])) } : state.opp, guestOpp: (state.guestOpp ?? 0) + (guestOpp ? 1 : 0) };
     const mode = ECONOMY.match[input.kind];
     let coins = 0;
-    if (position <= ECONOMY.daily.fullMatches) {
+    if (position <= ECONOMY.daily.fullMatches && !friendOver) {
       coins = mode.complete + scoreCoins(completed, input.score) + (completed ? (win ? mode.win : input.outcome === "draw" ? mode.draw : 0) : 0);
       if (input.endedAt < account.createdAt + ECONOMY.newUser.boostDays * 86_400_000) coins += ECONOMY.newUser.boostPerMatch;
       for (const ev of ECONOMY.events) if (input.endedAt >= ev.start && input.endedAt < ev.end) coins += ev.perMatch;
@@ -404,7 +408,7 @@ export function applyMatch(prev: EconState, input: RewardInput, account: { userI
       withExtras(grants, `m:${input.matchId}`, ex.rest, ex.first, label);
     }
     // ECON-MULTI-1: multiplayer bonus, only for a completed friend match in the full-reward tier of a rewarded match
-    if (multiWant > 0 && position <= ECONOMY.daily.fullMatches && reason === "ok") {
+    if (multiWant > 0 && position <= ECONOMY.daily.fullMatches && !friendOver && reason === "ok") {
       const used = state.multiPaid?.day === state.day ? state.multiPaid.coins : 0;
       const pay = Math.max(0, Math.min(multiWant, ECONOMY.multi.perDayMax - used));
       if (pay > 0) {

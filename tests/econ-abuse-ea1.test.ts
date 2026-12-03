@@ -33,7 +33,7 @@ describe("EA-1 스위치가 꺼져 있으면 기존 규칙 그대로", () => {
         const { s, out } = play(Array.from({ length: 6 }, (_, i) => m(i, { opponentUserId: "u_" + "b".repeat(22) })));
     expect(out.every((o) => o.reason === "ok")).toBe(true);
     const capped = play(Array.from({ length: ECONOMY.daily.friendRewarded + 2 }, (_, i) => m(i)));
-    expect(capped.out.at(-1)!.reason).toBe("friend-cap");
+    expect(capped.out.at(-1)!.reason).toBe("ok"); // ECON-PAIR-3b: beyond the friend cap a completed match pays the reduced amount
     expect(capped.s.counters.match).toBe(ECONOMY.daily.friendRewarded + 2);
     expect(s.counters.match).toBe(6);
   });
@@ -42,17 +42,29 @@ describe("EA-1 스위치가 꺼져 있으면 기존 규칙 그대로", () => {
 describe("EA-1 어뷰징 적격성 (스위치 모두 켬)", () => {
   beforeAll(() => setAll(true));
   afterAll(() => Object.assign(ECONOMY.abuse as Record<string, boolean>, saved));
-  it("friend cap 이후 경기는 퀘스트·업적 카운터를 올리지 않는다", () => {
+  it("friend cap 이후(ECON-PAIR-3b): 정상 완료 경기는 축소 보상 3코인이고 진행도를 올린다, 상대 기권은 보상·진행 없음", () => {
     const { s, out } = play(Array.from({ length: ECONOMY.daily.friendRewarded + 6 }, (_, i) => m(i, { opponentUserId: "u_" + String(i).padStart(22, "a") })));
-    expect(out.at(-1)!.reason).toBe("friend-cap");
-    expect(out.at(-1)!.grants).toEqual([]);
-    expect(s.counters.match).toBe(ECONOMY.daily.friendRewarded);
+    expect(out.slice(0, 10).every((o) => o.reason === "ok" && o.grants.some((g) => g.kind === "match" && g.coins > 3))).toBe(true);
+    for (const o of out.slice(10)) {
+      expect(o.reason).toBe("ok");
+      expect(o.grants.filter((g) => g.kind === "match").map((g) => g.coins)).toEqual([ECONOMY.daily.reducedCoins]); // no win bonus, no boosts, no daily bonus
+    }
+    expect(s.counters.match).toBe(ECONOMY.daily.friendRewarded + 6);
+    // an opponent's forfeit beyond the cap, and a self-play match, still pay and progress nothing
+    const filled = Array.from({ length: ECONOMY.daily.friendRewarded }, (_, i) => m(i, { opponentUserId: "u_" + String(i).padStart(22, "a") }));
+    const forfeit = play([...filled, m(50, { outcome: "win", endReason: "resign", opponentUserId: "u_" + "q".repeat(22) })]);
+    expect(forfeit.out.at(-1)!.reason).toBe("friend-cap");
+    expect(forfeit.out.at(-1)!.grants).toEqual([]);
+    expect(forfeit.s.counters.match).toBe(ECONOMY.daily.friendRewarded);
+    // a day with every daily position used pays nothing more, but the match still counts (daily-cap)
+    const day = play(Array.from({ length: ECONOMY.daily.reducedUntil + 3 }, (_, i) => m(i, { opponentUserId: "u_" + String(i).padStart(22, "a") })));
+    expect(day.out.at(-1)!.reason).toBe("daily-cap");
   });
-  it("같은 상대 한도(ECON-PAIR-3): 친구 대전은 한도 없이 친구 한도(10)까지, 랜덤 매칭만 같은 상대 10회(same-opponent-cap)", () => {
+  it("같은 상대 한도(ECON-PAIR-3): 친구 대전은 같은 상대 한도 없음(친구 10경기 초과분은 축소 보상), 랜덤 매칭만 같은 상대 10회(same-opponent-cap)", () => {
     expect(ECONOMY.daily.sameOpponentRewarded).toBe(10);
     const friend = play(Array.from({ length: 12 }, (_, i) => m(i, { opponentUserId: "u_" + "b".repeat(22) })));
-    expect(friend.out.map((o) => o.reason)).toEqual([...Array(10).fill("ok"), "friend-cap", "friend-cap"]);
-    expect(friend.s.counters.match).toBe(10);
+    expect(friend.out.map((o) => o.reason)).toEqual(Array(12).fill("ok")); // 11th/12th: reduced 3 coins (ECON-PAIR-3b)
+    expect(friend.s.counters.match).toBe(12);
     expect(friend.out.slice(3, 10).every((o) => o.rewarded && o.grants.some((g) => g.kind === "match" && g.coins > 0))).toBe(true);
     const random = play(Array.from({ length: 12 }, (_, i) => m(i, { kind: "random", opponentUserId: "u_" + "b".repeat(22) })));
     expect(random.out.map((o) => o.reason)).toEqual([...Array(10).fill("ok"), "same-opponent-cap", "same-opponent-cap"]);
@@ -126,7 +138,7 @@ describe("EA-1 어뷰징 적격성 (스위치 모두 켬)", () => {
   it("EA-2 다인전(ECON-PAIR-3): 회원 상대가 섞인 방은 게스트 키가 새로워도 헛도는 한도 없이 친구 한도로만 묶인다", () => {
     const users = ["u_" + "e".repeat(22), "u_" + "f".repeat(22)];
     const { out } = play(Array.from({ length: 12 }, (_, i) => m(i, { kind: "friend", co: { users, guests: [guestTag("g_new" + i)], anon: 0 }, field: { players: 4, rank: 1 } })));
-    expect(out.map((o) => o.reason)).toEqual([...Array(10).fill("ok"), "friend-cap", "friend-cap"]);
+    expect(out.map((o) => o.reason)).toEqual(Array(12).fill("ok"));
   });
   it("EA-2 다인전: 자기 대전(selfPlay)은 다인전에서도 아무것도 지급하지 않는다", () => {
     const { out } = play([m(1, { kind: "friend", selfPlay: true, co: { users: ["u_" + "e".repeat(22)], guests: [guestTag("g_own")], anon: 0 }, field: { players: 3, rank: 1 } })]);

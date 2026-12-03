@@ -15,37 +15,37 @@
   },
   "offline": {
     "casual 2 AI (보통)": {
-      "CURRENT (OFF-O3@1)": 24,
+      "BEFORE (OFF-O3@1)": 24,
       "OWNER-LIST": 43,
       "REC-A (+50%)": 29,
       "REC-B (+100%)": 33
     },
     "commuter 5 AI (쉬움~어려움 섞음)": {
-      "CURRENT (OFF-O3@1)": 52,
+      "BEFORE (OFF-O3@1)": 52,
       "OWNER-LIST": 99,
       "REC-A (+50%)": 63,
       "REC-B (+100%)": 73
     },
     "5 solo": {
-      "CURRENT (OFF-O3@1)": 41,
+      "BEFORE (OFF-O3@1)": 41,
       "OWNER-LIST": 76,
       "REC-A (+50%)": 51,
       "REC-B (+100%)": 56
     },
     "5 local multi": {
-      "CURRENT (OFF-O3@1)": 46,
+      "BEFORE (OFF-O3@1)": 46,
       "OWNER-LIST": 76,
       "REC-A (+50%)": 56,
       "REC-B (+100%)": 66
     },
     "heavy 10 AI (보통)": {
-      "CURRENT (OFF-O3@1)": 80,
+      "BEFORE (OFF-O3@1)": 80,
       "OWNER-LIST": 175,
       "REC-A (+50%)": 105,
       "REC-B (+100%)": 125
     },
     "FORGED script: 10 AI 매우 어려움, all wins": {
-      "CURRENT (OFF-O3@1)": 108,
+      "BEFORE (OFF-O3@1)": 108,
       "OWNER-LIST": 358,
       "REC-A (+50%)": 148,
       "REC-B (+100%)": 178
