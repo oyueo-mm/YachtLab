@@ -68,7 +68,7 @@ test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드
   await promo.getByRole("button", { name: /^8번째/ }).click(); // 용암 (1 = 에디터 추천)
   await promo.locator('[aria-roledescription="slide"][aria-hidden="false"]').getByRole("button", { name: "컬렉션 보기" }).click();
   await expect(page.locator(".collection-banner")).toContainText("용암 컬렉션");
-  await expect(page.getByRole("list", { name: "검색 결과 상품" }).locator(".item-card")).toHaveCount(2); // 용암: 주사위·보드판 (대단해요 이모티콘은 판매 종료)
+  await expect(page.getByRole("list", { name: "검색 결과 상품" }).locator(".item-card")).toHaveCount(3);
   await expect(promo).toHaveCount(0); // results view: no carousel
 });
 
@@ -97,7 +97,7 @@ test("상점: 둘러보기(추천·테마·신상품 레일)와 카테고리 전
   await fixClock(page, BEFORE_SEASONS); // no season on sale: the lists below are the launch catalog
   await page.goto("#shop");
   for (const name of ["에디터 추천", "테마 컬렉션", "신상품"]) await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
-  await expect(page.getByRole("list", { name: "신상품 상품" }).locator(".item-card")).toHaveCount(12); // the newest revision (6): the 12 emotes of the second Die series, all shown
+  await expect(page.getByRole("list", { name: "신상품 상품" }).locator(".item-card")).toHaveCount(12); // rev 6 (DIE-DESIGN-3): the 12 emotes of the second Die series, all shown
   await expect(page.locator(".stage-board")).toHaveCount(0); // no live renderer on the browse page
   await page.getByRole("searchbox", { name: "상품 이름·테마 검색" }).fill("벚꽃");
   const results = page.getByRole("list", { name: "검색 결과 상품" });

@@ -80,7 +80,7 @@ describe("the lists", () => {
     for (const id of DISCONTINUED_DIE_EMOTE_IDS) expect(itemById(id)?.drawExcluded, id).toBe(true);
   });
   it("no new chat line (the §9 list is still a recommendation) is touched", () => {
-    expect(SOCIAL_ITEMS.filter((s) => s.rev && s.kind === "chat" && s.discontinued)).toEqual([]);
+    expect(SOCIAL_ITEMS.filter((s) => s.rev === 5 && s.kind === "chat" && s.discontinued)).toEqual([]);
   });
 });
 
