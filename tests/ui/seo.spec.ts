@@ -41,7 +41,7 @@ test("저장 기록이 없는 첫 방문에서 JS 실행 여부와 관계없이 
     expect(expected.intro).toContain("온라인 멀티플레이");
     const shown = await read(rendered);
     expect(shown).toEqual(expected);
-    expect(shown.links).toEqual([["규칙", "/YachtLab/guide/"], ["혼자 하기", "/YachtLab/solo/"], ["자주 묻는 질문", "/YachtLab/faq/"]]);
+    expect(shown.links).toEqual([["규칙", "/YachtLab/guide/"], ["자주 묻는 질문", "/YachtLab/faq/"]]);
     await rendered.getByRole("button", { name: /AI 대전/ }).click();
     await expect(rendered.getByRole("heading", { name: "사람 vs AI" })).toBeVisible();
     await expect(rendered).toHaveTitle(HOME_TITLE);
