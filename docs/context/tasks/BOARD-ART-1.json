@@ -4,7 +4,7 @@
   "goal": "전설·신화 보드판 8종 아트 고급화 — 벚꽃길·심해·화산 인터랙티브 시제품(Lv.1~3, 기존 비교)과 나머지 5종 아트 디렉션. OWNER 선택 전 운영 배포 금지",
   "cycle": "NEXT-UX",
   "track": "BOARD-ART",
-  "status": "waiting_owner",
+  "status": "review",
   "thread": "Upgrade legendary and mythic boards",
   "branch": "claude/project-thread-q3yzxk",
   "prs": [],
