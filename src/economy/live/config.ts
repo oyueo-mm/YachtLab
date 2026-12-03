@@ -91,13 +91,15 @@ export const ECONOMY = {
     /** Friend matches: at most this many rewarded per day (they still count toward the shared order). */
     friendRewarded: 10,
     /**
-     * Matches against the same opponent: at most this many rewarded per day; `null` = no such limit.
-     * EA-1 (BUG-ECON-ABUSE) set it to 3 for random AND friend matches, ECON-PAIR-2 raised it to 10 (= `friendRewarded`),
-     * ECON-PAIR-3 (OWNER direction 2026-12-03, D-1130) abolished it: playing the same friend again and again is normal
-     * use. What still bounds the base reward: the friend cap above, the daily positions, the guest-seat cap below,
-     * self-play (`abuse.selfPlay`) and the forfeit rules.
+     * Quick (random) matches against the same opponent: at most this many rewarded per day; `null` = no such limit.
+     * EA-1 (BUG-ECON-ABUSE) set it to 3 for random AND friend matches, ECON-PAIR-2 raised it to 10. ECON-PAIR-3
+     * (OWNER direction 2026-12-03, D-1130) abolished it for FRIEND matches and guest-seat tags: playing the same friend
+     * again and again is normal use. It stays at 10 for random matches only: the matchmaker's repeat-pair avoidance is
+     * soft (the same two players are paired again after 20 s of waiting), so it does not stop two accounts that queue
+     * together from farming the quick-match bonuses. Friends are bounded by `friendRewarded`, guest seats by
+     * `guestOpponentRewarded`, everyone by the daily positions, self-play (`abuse.selfPlay`) and the forfeit rules.
      */
-    sameOpponentRewarded: null as number | null,
+    sameOpponentRewarded: 10 as number | null,
     /**
      * EA-1: matches against ANY guest seat (random + friend): at most this many rewarded per day. A guest key costs
      * nothing to make, so a per-guest cap alone is bypassed by opening a new private window.

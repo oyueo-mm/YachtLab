@@ -258,17 +258,10 @@ describe("@4 + EA-1: extras only behind the eligibility gate", () => {
     const human = applyMatch(newEconState(U, T0), match(2), member);
     expect(human.grants.some((g) => g.label.includes("첫 경기 보너스"))).toBe(true);
     let st: EconState = newEconState(U, T0);
-    // the same-opponent limit is off since ECON-PAIR-3: switch it on for this generic-logic check
-    const d = ECONOMY.daily as { sameOpponentRewarded: number | null };
-    d.sameOpponentRewarded = 10;
-    try {
-      for (let i = 0; i < 10; i++) st = applyMatch(st, match(10 + i, { kind: "random", opponentUserId: "u_same" }), member).state;
-      const capped = applyMatch(st, match(20, { kind: "random", opponentUserId: "u_same" }), member);
-      expect(capped.reason).toBe("same-opponent-cap");
-      expect(capped.grants.filter((g) => g.kind === "match")).toHaveLength(0);
-    } finally {
-      d.sameOpponentRewarded = null;
-    }
+    for (let i = 0; i < ECONOMY.daily.sameOpponentRewarded!; i++) st = applyMatch(st, match(10 + i, { kind: "random", opponentUserId: "u_same" }), member).state;
+    const capped = applyMatch(st, match(20, { kind: "random", opponentUserId: "u_same" }), member);
+    expect(capped.reason).toBe("same-opponent-cap");
+    expect(capped.grants.filter((g) => g.kind === "match")).toHaveLength(0);
   });
 
   it("자기 대전(연결된 게스트 키)은 보상·추가 보상·진행이 없다", () => {

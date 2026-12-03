@@ -12,7 +12,7 @@ export type MatchReceipt = {
 
 export const REWARD_LIMIT_NOTE: Record<NonNullable<MatchReceipt["limit"]>, string> = {
   "friend-cap": "오늘 친구 대전 보상 한도에 도달해 보상이 지급되지 않았어요. 경기 기록은 그대로 남아요.",
-  "same-opponent-cap": "하루 보상 한도에 도달해 보상이 지급되지 않았어요. 경기 기록은 그대로 남아요.",
+  "same-opponent-cap": "같은 상대와는 하루 10경기까지만 보상이 지급돼요. 경기 기록은 그대로 남아요.",
   "guest-opponent-cap": "게스트 상대 경기는 하루 5경기까지만 보상이 지급돼요. 경기 기록은 그대로 남아요.",
   "self-play": "본인 계정에 연결된 게스트와의 경기는 보상 대상이 아니에요. 경기 기록은 그대로 남아요.",
 };

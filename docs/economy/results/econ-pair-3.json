@@ -87,11 +87,12 @@
     "random rematch x12 (same member)": {
       "friend10/guest5": {
         "played": 12,
-        "paid": 12,
-        "coins": 1775,
-        "matchCounter": 22,
+        "paid": 10,
+        "coins": 1624,
+        "matchCounter": 20,
         "reasons": {
-          "ok": 12
+          "ok": 10,
+          "same-opponent-cap": 2
         }
       }
     },

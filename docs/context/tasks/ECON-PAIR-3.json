@@ -23,7 +23,7 @@
   "depends_on": [],
   "remaining": [
     "PR 열기·독립 검증(경제)",
-    "병합 뒤 수동 Worker 승인(보상 지문 df83df3e435e)",
+    "병합 뒤 수동 Worker 승인(보상 지문 7fb1bc88e257)",
     "OWNER 오프라인 금액 결정(REC-B 추천) → OFF-O3@2 PR",
     "PAIR-3b(친구 한도 뒤 축소 구간) OWNER 결정"
   ],
@@ -82,7 +82,7 @@
       "ref": "OWNER 12-03 cmsg_012b5mPN1bhJJ1JNbsYDmRxe5ZV542n7Dw38rYtcEHRwbP §5"
     },
     {
-      "item": "Worker 수동 승인(정책 지문 rewards df83df3e435e)",
+      "item": "Worker 수동 승인(정책 지문 rewards 7fb1bc88e257)",
       "state": "pending",
       "ref": "수동 Worker 묶음"
     },

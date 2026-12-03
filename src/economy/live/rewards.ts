@@ -355,7 +355,8 @@ export function applyMatch(prev: EconState, input: RewardInput, account: { userI
   // freshness is judged on signed-in co-players when there are any: a guest key costs nothing, so a fresh guest seat
   // must not make a room of stale members pay again (verification M-2); guest-only rooms judge the guest tags
   const freshnessKeys = co && co.users.length ? co.users : oppKeys;
-  const sameCap = ECONOMY.daily.sameOpponentRewarded;
+  // ECON-PAIR-3: the same-opponent limit now applies to quick (random) matches only
+  const sameCap = input.kind === "random" ? ECONOMY.daily.sameOpponentRewarded : null;
   if (rewarded && sameCap !== null && oppKeys.length && freshnessKeys.every((k) => (state.opp[k] ?? 0) >= sameCap)) [rewarded, reason] = [false, "same-opponent-cap"];
   if (rewarded && guestOpp && (state.guestOpp ?? 0) >= ECONOMY.daily.guestOpponentRewarded) [rewarded, reason] = [false, "guest-opponent-cap"];
   // EA-1: a capped match (friend / same opponent / guest seats) progresses nothing either — quests and achievements
