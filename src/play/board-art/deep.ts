@@ -193,7 +193,7 @@ export class DeepScene implements Scene {
       if (kind === "win") for (let i = 0; i < n(40); i++) this.bubbles.push({ x: this.r() * VW, y: VH + this.r() * 40, r: 1 + this.r() * 3, vy: -(30 + this.r() * 50), vx: (this.r() - 0.5) * 20, t0: c + this.r() * 1.2, life: 4 });
     }
   }
-  busy() { return this.rings.length > 0 || this.waves.length > 0 || this.bubbles.some((b) => b.life > 2.5) || this.swirl > 0; }
+  busy() { return this.rings.length > 0 || this.waves.length > 0 || this.bubbles.some((b) => b.life >= 4) || this.swirl > 0; }
   private drawJelly(g: CanvasRenderingContext2D, j: Jelly, t: number, m: boolean) {
     const pulse = m ? Math.sin(t * 1.7 + j.ph) : 0.3, R = j.rad * (1 + 0.1 * pulse), hx = Math.cos(j.h), hy = Math.sin(j.h);
     g.strokeStyle = j.col; g.globalAlpha = 0.22 + 0.4 * j.e; g.lineWidth = 1.1;

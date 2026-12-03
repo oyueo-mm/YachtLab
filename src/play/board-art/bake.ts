@@ -5,8 +5,8 @@
  * The drawing code loads lazily (it is also the board layer's chunk).
  */
 const FLOORS: Record<string, { sel: string; make: () => Promise<HTMLCanvasElement> }> = {
-  sakura: { sel: ".bd-sakura", make: async () => (await import("./sakura")).sakuraFloor(640, 400, 1.5) },
-  deep: { sel: ".bd-deepsea", make: async () => (await import("./deep")).deepFloor(640, 400, 1.5) },
+  sakura: { sel: ".bd-sakura", make: async () => (await import("./sakura")).sakuraFloor(640, 400, 1.25) },
+  deep: { sel: ".bd-deepsea", make: async () => (await import("./deep")).deepFloor(640, 400, 1) },
 };
 const started = new Set<string>();
 
@@ -15,7 +15,7 @@ async function bake(key: string) {
   started.add(key);
   try {
     const canvas = await FLOORS[key].make();
-    const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/png"));
+    const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/jpeg", 0.9));
     if (blob) document.documentElement.style.setProperty(`--art-${key}`, `url("${URL.createObjectURL(blob)}")`);
   } catch {
     started.delete(key);

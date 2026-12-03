@@ -43,8 +43,8 @@ export class VolcanoPlus implements Scene {
     this.w = w; this.h = h; this.k = fit(w, h); this.VW = w / this.k; this.VH = h / this.k;
     this.inner.layout(w, h);
     const r = rng(61);
-    this.plates = Array.from({ length: 18 }, () => this.newPlate(r() * (this.VW + 80) - 40, r));
-    this.blobs = Array.from({ length: 8 }, () => ({ x: r() * this.VW, y: this.VH - 50 + r() * 46, r: 18 + r() * 26, ph: r() * 6 }));
+    this.plates = Array.from({ length: 9 }, () => this.newPlate(r() * (this.VW + 80) - 40, r));
+    this.blobs = Array.from({ length: 3 }, () => ({ x: r() * this.VW, y: this.VH - 50 + r() * 46, r: 18 + r() * 26, ph: r() * 6 }));
   }
   private newPlate(x: number, r: () => number): Plate {
     return { x, y: this.VH - 8 - r() * 46, a: r() * TAU, va: (r() - 0.5) * 0.25, shape: Math.floor(r() * 6), vx: 0, temp: 0, sp: 0.8 + r() * 0.5 };

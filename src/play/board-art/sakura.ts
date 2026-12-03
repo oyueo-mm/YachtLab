@@ -250,7 +250,7 @@ export class SakuraScene implements Scene {
     c.globalAlpha = 1;
     this.restDirty = false;
   }
-  busy() { return this.blooms.length > 0 || this.gusts.length > 0 || this.fall.length > 0 || this.shake > 0 || this.q.pending || this.floor.some((p) => p.v || Math.abs(p.vx) + Math.abs(p.vy) > 2); }
+  busy() { return this.blooms.length > 0 || this.gusts.length > 0 || this.fall.some((p) => p.fast > 1) || this.shake > 0 || this.q.pending || this.floor.some((p) => p.v || Math.abs(p.vx) + Math.abs(p.vy) > 2); }
   private strokeLimb(g: CanvasRenderingContext2D, shadow: boolean) {
     g.lineJoin = "round";
     const w = shadow ? 0.5 : 1, L = this.limb;
