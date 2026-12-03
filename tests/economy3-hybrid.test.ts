@@ -258,8 +258,8 @@ describe("@4 + EA-1: extras only behind the eligibility gate", () => {
     const human = applyMatch(newEconState(U, T0), match(2), member);
     expect(human.grants.some((g) => g.label.includes("첫 경기 보너스"))).toBe(true);
     let st: EconState = newEconState(U, T0);
-    for (let i = 0; i < ECONOMY.daily.sameOpponentRewarded; i++) st = applyMatch(st, match(10 + i, { kind: "friend", opponentUserId: "u_same" }), member).state;
-    const capped = applyMatch(st, match(20, { kind: "friend", opponentUserId: "u_same" }), member);
+    for (let i = 0; i < ECONOMY.daily.sameOpponentRewarded; i++) st = applyMatch(st, match(10 + i, { kind: "random", opponentUserId: "u_same" }), member).state;
+    const capped = applyMatch(st, match(20, { kind: "random", opponentUserId: "u_same" }), member);
     expect(capped.reason).toBe("same-opponent-cap");
     expect(capped.grants.filter((g) => g.kind === "match")).toHaveLength(0);
   });
@@ -304,6 +304,9 @@ describe("ECON-MULTI-1 다인전 보상 (승인 2026-11-30, EA-2 co.completed)",
     expect(multiEligible(F, mixed(1, 9), {})).toBe(1 + 1 + 2); // only 4 guests count
     expect(multiEligible(F, mixed(1, 0, 6), {})).toBe(1 + 1 + 2); // anonymous guest seats count the same way
     expect(multiEligible(F, mixed(4, 0), { u_m0: 3, u_m1: 5 })).toBe(1 + 2); // two members already stale today
+    // ECON-PAIR-2: the base same-opponent cap is 10, the multiplayer freshness limit stays 3
+    expect(ECONOMY.multi.freshBelow).toBe(3);
+    expect(multiEligible(F, mixed(4, 0), { u_m0: 9, u_m1: 4 })).toBe(1 + 2);
     expect(multiEligible(F, mixed(0, 4), { "guest:t0": 3, "guest:t1": 3 })).toBeNull(); // 2 fresh guests = 1 → 2 players
   });
 
