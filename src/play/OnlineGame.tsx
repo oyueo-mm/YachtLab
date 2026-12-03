@@ -317,7 +317,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
       },
       onNotice(code, message, extra) {
         // Chat refusals are shown on the chat bar itself, never as "sent".
-        if (code === "SOCIAL_RATE_LIMITED" || code === "INVALID_SOCIAL") return chat.refused(code, message, extra?.retryMs);
+        if (code === "SOCIAL_RATE_LIMITED" || code === "INVALID_SOCIAL") return chat.refused(code, message, extra?.retryMs, extra?.id);
         if (code === "LOBBY" || code === "REMATCH" || code === "SPECTATE") setError(message);
         // A refused toggle: show the server's state again (the switch moved optimistically).
         if (code === "SPECTATE") setSpectate((s) => (s ? { ...s } : s));

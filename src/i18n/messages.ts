@@ -3,6 +3,7 @@ import { dailyKo } from "./daily";
 import { reviewSummaryKo } from "./review-summary";
 import { socialKo } from "./social-ko";
 import { quickKo } from "./quick";
+import { sendKo } from "./send-ko";
 import { drawKo } from "./draw";
 import { shareKo } from "./share";
 import { loginKo } from "./login";
@@ -35,6 +36,7 @@ export const ko = {
   ...socialKo,
   "profile.login.unreachable": "로그인 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요. 게임은 그대로 할 수 있어요.",
   "profile.login.retry": "다시 시도",
+  ...sendKo,
 } as const;
 
 export type MessageKey = keyof typeof ko;
