@@ -6,6 +6,7 @@
  */
 import { FAQ_GROUPS, FAQ_ITEMS, GUIDE } from "./rules-content.mjs";
 import { researchPages } from "./research-content.mjs";
+import { optimalPages } from "./optimal-content.mjs";
 
 const play = (label = "지금 무료로 플레이") => `<p class="cta"><a class="button" href="../#online">${label}</a> <a class="button ghost" href="../#offline">AI와 연습하기</a></p>`;
 
@@ -20,6 +21,7 @@ import { SITE } from "./seo-lib.mjs";
 export const PAGES = [
   GUIDE,
   ...researchPages,
+  ...optimalPages,
   {
     path: "faq/",
     crumb: "자주 묻는 질문",

@@ -34,7 +34,7 @@ describe("content fingerprint and sitemap (D-067)", () => {
     const ledger = JSON.parse(readFileSync(LEDGER_FILE, "utf8"));
     const paths = sitemapSources().map(([p]: [string]) => p);
     expect(Object.keys(ledger)).toEqual(paths);
-    expect(paths).toHaveLength(11);
+    expect(paths).toHaveLength(13);
     for (const [path, source] of sitemapSources() as [string, string][]) {
       expect(existsSync(new URL(`../${source}`, import.meta.url)), source).toBe(true);
       expect(ledger[path].lastmod).toMatch(/^\d{4}-\d{2}-\d{2}$/);
