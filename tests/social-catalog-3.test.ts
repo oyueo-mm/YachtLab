@@ -70,7 +70,7 @@ describe("the lists", () => {
   it("the die character (D-884): 25 of the 39 rev-5 emotes go off sale, the 14 the OWNER kept stay on sale", () => {
     const KEEP_DIE = ["pensive", "hope_hands", "banzai", "sigh_puff", "teary", "tongue_out", "jaw_drop", "cold_sweat", "head_pop", "magma_die", "ghost_die", "yacht_row", "reversal_bolt", "champion_crown"].map((k) => "emote." + k);
     expect(DISCONTINUED_DIE_EMOTE_IDS).toHaveLength(25);
-    const dieEmotes = SOCIAL_ITEMS.filter((s) => s.rev && s.kind === "emote").map((s) => s.id).sort();
+    const dieEmotes = SOCIAL_ITEMS.filter((s) => s.rev === 5 && s.kind === "emote").map((s) => s.id).sort();
     expect([...DISCONTINUED_DIE_EMOTE_IDS, ...KEEP_DIE].sort()).toEqual(dieEmotes);
     for (const id of DISCONTINUED_DIE_EMOTE_IDS) expect(socialItem(id)?.discontinued, id).toBe(true);
     for (const id of KEEP_DIE) expect(socialItem(id)?.discontinued, id).toBeFalsy();
@@ -78,7 +78,7 @@ describe("the lists", () => {
     for (const id of DISCONTINUED_DIE_EMOTE_IDS) expect(itemById(id)?.drawExcluded, id).toBe(true);
   });
   it("no new chat line (the §9 list is still a recommendation) is touched", () => {
-    expect(SOCIAL_ITEMS.filter((s) => s.rev && s.kind === "chat" && s.discontinued)).toEqual([]);
+    expect(SOCIAL_ITEMS.filter((s) => s.rev === 5 && s.kind === "chat" && s.discontinued)).toEqual([]);
   });
 });
 
