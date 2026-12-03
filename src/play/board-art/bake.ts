@@ -10,6 +10,8 @@ const FLOORS: Record<string, { sel: string; make: () => Promise<HTMLCanvasElemen
   neon: { sel: ".bd-neon", make: async () => (await import("./neon")).neonFloor() },
   gold: { sel: ".bd-gold", make: async () => (await import("./gold")).goldFloor() },
   space: { sel: ".bd-space", make: async () => (await import("./space")).spaceFloor() },
+  aurora: { sel: ".bd-aurora", make: async () => (await import("./aurora")).auroraFloor() },
+  storm: { sel: ".bd-storm", make: async () => (await import("./storm")).stormFloor() },
   deep: { sel: ".bd-deepsea", make: async () => (await import("./deep")).deepFloor(640, 400, 1) },
 };
 const started = new Set<string>();

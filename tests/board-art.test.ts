@@ -6,7 +6,7 @@ import { BOARD_FX_TEXT } from "../src/fx-texts";
 import { neonNet } from "../src/play/board-art/neon";
 
 /** BOARD-ART-1: the redrawn legendary / mythic boards (벚꽃길, 심해, 화산, 네온, 황금 테이블, 우주). */
-const ART = ["board.sakura", "board.deep_sea", "board.volcano", "board.neon", "board.gold_table", "board.space"];
+const ART = ["board.sakura", "board.deep_sea", "board.volcano", "board.neon", "board.gold_table", "board.space", "board.aurora", "board.storm"];
 describe("redrawn boards", () => {
   it("are registered, have a scene, accent sounds and shop text", () => {
     for (const id of ART) {

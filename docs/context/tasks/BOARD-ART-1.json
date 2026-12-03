@@ -21,8 +21,7 @@
   ],
   "depends_on": [],
   "remaining": [
-    "2차 PR(네온·황금 테이블·우주) CI·독립 검증·병합",
-    "3차(오로라·폭풍 번개) 구현",
+    "2차 PR #492·3차 PR 독립 검증·병합",
     "실기기 확인(OWNER 체크리스트)"
   ],
   "decisions": [
@@ -67,5 +66,5 @@
     "rationale": "일반 UI/디자인 시제품",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-03T15:46:15Z"
+  "updated_at": "2026-12-03T15:52:24Z"
 }
