@@ -21,7 +21,6 @@ import { appendMultiAction, newMultiReplay, type MultiReplay } from "./multi-rep
 import MultiReplayViewer from "./MultiReplayViewer";
 import MobileScoreSheet, { MobileScoreButton } from "./MobileScoreSheet";
 import { useYachtReady } from "./yacht-moment";
-import { QuickPicks } from "./QuickPicks";
 import MobileQuickScore from "./MobileQuickScore";
 import { saveMultiReplay } from "./multi-replay-storage";
 import { categories, total, type Action, type Category } from "./engine";
@@ -43,6 +42,7 @@ import { leaveNote, leaveTicket, noTicketOutcome, offlineRewardsOn, outcomeText,
 import { useTicketLifecycle } from "./offline/use-ticket";
 import { trackFinish } from "./analytics/play-stats";
 import { usePlayStats } from "./analytics/use-play-stats";
+import { BoardSplitter } from "./ui/BoardSplitter";
 
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const asPlayers = (names: string[]) => names.map((name) => ({ type: "human" as const, name }));
@@ -267,7 +267,6 @@ export default function LocalGame({
                 <span>{3 - state.rolls}회 남음</span>
               </button>
               {!state.done && !rolling && state.rolls === 3 && <p>점수 칸을 선택하세요</p>}
-              <QuickPicks values={state.dice.map((d) => d.value)} card={state.cards[state.player]} rolls={state.rolls} canScore={canAct && !state.done} onScore={recordScore} />
               {keys.label && <p className="kbd-pick" role="status">{keys.label}</p>}
             </div>
             {state.done && offline && <p className="offline-reward" role="status">{outcomeText(offline)}</p>}
@@ -312,6 +311,7 @@ export default function LocalGame({
           )}
           <MultiScoreboard state={state} labels={names} compact focused={count >= 9 && !allScores} select={canAct ? recordScore : undefined} />
         </div>
+        <BoardSplitter />
       </div>
       {viewReplay && <MultiReplayViewer replay={viewReplay} onClose={() => setViewReplay(null)} />}
       <ConfirmDialog

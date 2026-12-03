@@ -597,8 +597,7 @@ test("뽑기 응답이 끊겨도 새로고침 후 같은 요청 ID로 정확히 
     });
   });
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
-  await page.getByRole("button", { name: "250코인으로 1회 뽑기" }).click();
-  await page.getByRole("dialog", { name: "주사위를 굴릴까요?" }).getByRole("button", { name: "뽑기", exact: true }).click();
+  await page.getByRole("button", { name: "250코인으로 뽑기" }).click();
   await expect(page.getByRole("alert")).toContainText("같은 요청");
   await page.reload();
   await page.getByRole("button", { name: "결과 확인" }).click();
@@ -637,11 +636,13 @@ test("10회 뽑기는 1회 요청 10번을 순차로 보내고, 중간에 끊기
     return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, json: { snapshot: acc.snap, draw: { now: at, history: [...receipts.values()] } } });
   });
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
-  await page.getByRole("button", { name: "2500코인으로 10회 뽑기" }).click();
-  const dialog = page.getByRole("dialog", { name: "주사위를 굴릴까요?" });
-  await expect(dialog).toContainText("10회");
+  await page.getByRole("radio", { name: "10회" }).click();
+  await page.getByRole("button", { name: "2,500코인으로 10회 뽑기" }).click();
+  const dialog = page.getByRole("dialog", { name: "10회 뽑기를 진행할까요?" });
+  await expect(dialog).toContainText("2500코인");
+  await expect(dialog).toContainText("2,500코인이 남아요");
   await expect(dialog.getByRole("checkbox")).toHaveCount(0);
-  await dialog.getByRole("button", { name: "뽑기", exact: true }).click();
+  await dialog.getByRole("button", { name: "2,500코인 사용" }).click();
   await expect(page.getByRole("alert")).toContainText("3회까지");
   await page.reload();
   failAt = null;
@@ -695,8 +696,7 @@ test("던져서 뽑기: 잡아서 놓으면 그 세기로 던져지고, 주사�
   const server = drawServer(page, acc, [2, 2, 4, 1, 6]);
   await server.ready;
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
-  await page.getByRole("button", { name: "250코인으로 던져서 1회 뽑기" }).click();
-  await page.getByRole("dialog", { name: "주사위를 굴릴까요?" }).getByRole("button", { name: "뽑기", exact: true }).click();
+  await page.getByRole("button", { name: "250코인으로 던지기" }).click();
   // 던지기 전에는 결과를 미리 보여 주지 않는다(등급 색·결과 카드 없음).
   await expect(page.locator(".dice-hand-layer")).toBeVisible();
   await expect(page.locator(".draw-board")).toHaveAttribute("data-phase", "grab");
@@ -718,8 +718,7 @@ test("던져서 뽑기: 던지기 전에 새로고침해도 같은 요청 ID로 
   const server = drawServer(page, acc, [2, 2, 4, 1, 6]);
   await server.ready;
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
-  await page.getByRole("button", { name: "250코인으로 던져서 1회 뽑기" }).click();
-  await page.getByRole("dialog", { name: "주사위를 굴릴까요?" }).getByRole("button", { name: "뽑기", exact: true }).click();
+  await page.getByRole("button", { name: "250코인으로 던지기" }).click();
   await expect(page.locator(".dice-hand-layer")).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: "결과 확인" }).click();
@@ -738,9 +737,8 @@ test("던져서 뽑기: '자동으로 던지기'와 아주 약한 던지기도 �
   await server.ready;
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
   const go = async () => {
-    await page.getByRole("button", { name: /코인으로 던져서 1회 뽑기/ }).click();
-    await page.getByRole("dialog", { name: "주사위를 굴릴까요?" }).getByRole("button", { name: "뽑기", exact: true }).click();
-    await expect(page.locator(".draw-board")).toHaveAttribute("data-phase", "grab");
+    await page.getByRole("button", { name: /코인으로 던지기/ }).click();
+      await expect(page.locator(".draw-board")).toHaveAttribute("data-phase", "grab");
   };
   await go();
   await page.getByRole("button", { name: "자동으로 던지기" }).click();
@@ -761,8 +759,7 @@ test("던져서 뽑기: 터치로 잡아 끌고 놓아도 던져지고 화면은
   const server = drawServer(page, acc, [1, 2, 3, 4, 6], { hand: "large" });
   await server.ready;
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
-  await page.getByRole("button", { name: "250코인으로 던져서 1회 뽑기" }).click();
-  await page.getByRole("dialog", { name: "주사위를 굴릴까요?" }).getByRole("button", { name: "뽑기", exact: true }).click();
+  await page.getByRole("button", { name: "250코인으로 던지기" }).click();
   const layer = page.locator(".dice-hand-layer");
   await expect(layer).toBeVisible();
   const box = (await layer.boundingBox())!;
@@ -786,10 +783,10 @@ test("움직임 줄이기: 던지기 버튼 없이 간편 뽑기만 보이고 �
   const server = drawServer(page, acc, [2, 2, 4, 1, 6]);
   await server.ready;
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
-  await expect(page.getByRole("button", { name: "250코인으로 1회 뽑기" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /던져서/ })).toHaveCount(0);
-  await page.getByRole("button", { name: "250코인으로 1회 뽑기" }).click();
-  await page.getByRole("dialog", { name: "주사위를 굴릴까요?" }).getByRole("button", { name: "뽑기", exact: true }).click();
+  await expect(page.getByRole("button", { name: "250코인으로 뽑기" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "직접 던지기" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /던지기/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "250코인으로 뽑기" }).click();
   await expect(page.locator(".draw-result")).toContainText("2 · 2 · 4 · 1 · 6");
   await expect(page.locator(".dice-hand-layer")).toHaveCount(0);
   expect(server.submitted).toHaveLength(1);
@@ -803,8 +800,9 @@ test("던져서 10회 뽑기: 요청은 10번이고 던지기는 한 번이며, 
   const server = drawServer(page, acc, [2, 2, 4, 1, 6]);
   await server.ready;
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
-  await page.getByRole("button", { name: "2500코인으로 던져서 10회 뽑기" }).click();
-  await page.getByRole("dialog", { name: "주사위를 굴릴까요?" }).getByRole("button", { name: "뽑기", exact: true }).click();
+  await page.getByRole("radio", { name: "10회" }).click();
+  await page.getByRole("button", { name: "2,500코인으로 10회 던지기" }).click();
+  await page.getByRole("dialog", { name: "10회 뽑기를 진행할까요?" }).getByRole("button", { name: "2,500코인 사용" }).click();
   await expect(page.locator(".dice-hand-layer")).toBeVisible();
   await expect(page.locator(".draw-batch")).toHaveCount(0);
   await throwByHand(page, -100, -140);

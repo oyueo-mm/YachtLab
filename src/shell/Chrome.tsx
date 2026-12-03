@@ -7,6 +7,7 @@ import { WalletSheet } from "./wallet/WalletSheet";
 import { diceRenderer, sfxAudible, updateSettings, useSettings, webglAvailable, type DiceQuality, type FxQuality, type Settings as AppSettings } from "../settings";
 import { Segmented, Select, Sheet, Slider, Switch } from "../ui/kit";
 import { openShortcutHelp } from "../ui/shortcuts";
+import { resetAllSplits } from "../ui/board-split";
 import { playSfx, unlockAudio } from "../sound";
 import { labTools, routes, type Route } from "../routes";
 import { signOut } from "../identity/account-client";
@@ -79,6 +80,7 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
   const settings = useSettings();
   const systemReduced = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const canRender3d = !open || webglAvailable();
+  const [splitReset, setSplitReset] = useState(false);
   const renderer = diceRenderer(settings);
   const installOffer = useInstallOffer();
   const coarse = typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches && !window.matchMedia?.("(any-pointer: fine)").matches;
@@ -135,6 +137,11 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
           <Row title="세로 화면 배치" note="폰 세로 경기 화면: 점수판 함께는 점수판 전체와 주사위를 한 화면에, 주사위 크게는 점수판을 버튼으로 열어요. 게임 중에 바꿔도 경기는 그대로예요">
             <Segmented label="세로 화면 배치" value={settings.portraitLayout} onChange={(v) => updateSettings({ portraitLayout: v })}
               options={[{ value: "sheet", label: "점수판 함께" }, { value: "dice", label: "주사위 크게" }]} />
+          </Row>
+          <Row title={t("split.reset.title")} note={t("split.reset.note")}>
+            <button type="button" className="secondary" onClick={() => { resetAllSplits(); setSplitReset(true); }}>
+              {splitReset ? t("split.reset.done") : t("split.reset.button")}
+            </button>
           </Row>
           <Row title="상대 아이템 효과" note="상대가 장착한 애니메이션·효과음">
             <Switch label="상대 아이템 효과" checked={settings.opponentFx} onChange={(v) => updateSettings({ opponentFx: v })} />

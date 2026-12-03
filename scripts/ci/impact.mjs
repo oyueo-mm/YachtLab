@@ -46,7 +46,7 @@ export const RULES = [
   { domain: "social", level: 2, path: /^src\/(chat\/|social\/|shell\/(Friends|FriendsPanel)|play\/(Social|SocialDock|ChatMessage|Looks|own-look))/, specs: S("chat", "friends", "a4-friends", "next2-social", "soc1-flag", "a2-members") },
   { domain: "engagement", level: 2, path: /^src\/engagement\/|^src\/shell\/achievements\//, specs: S("achievements", "ui3-mailbox", "feedback", "admin-feedback") },
   { domain: "profile", level: 2, path: /^src\/(shell\/(Profile|ProfileSections|MatchHistory|profile-matches|scroll-memory)|MyGames|local-records\/)/, specs: S("profile", "a4-profile", "review") },
-  { domain: "solo-play", level: 2, path: /^src\/(play\/(SoloGame|SoloRecordsSection|SoloStats|HumanGame|surface|rect-cache|tray-attach|solo)|solo\/|LocalGame|Scoreboard|MultiScoreboard|MobileQuickScore|MobileScoreSheet|QuickPicks|CategoryHelp)/,
+  { domain: "solo-play", level: 2, path: /^src\/(play\/(SoloGame|SoloRecordsSection|SoloStats|HumanGame|surface|rect-cache|tray-attach|solo)|solo\/|LocalGame|Scoreboard|MultiScoreboard|MobileQuickScore|MobileScoreSheet|BonusChip|CategoryHelp)/,
     specs: S("visual-qa", "solo", "a2-solo", "a2-bonus", "game-", "mobile-play", "mobile-zero", "landscape", "multi", "app", "ui1", "table-v4", "confirm-dialog") },
   { domain: "pwa-seo", level: 2, path: /^(src\/pwa\/|public\/)/, specs: S("pwa", "seo", "landscape-pages") },
   // Level 1 — tests and pure style/asset changes keep their own mapping below; anything else under src/ is unmapped.
