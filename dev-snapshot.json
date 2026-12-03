@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 144,
-  "active": 64,
+  "tasks": 145,
+  "active": 65,
   "byStage": {
    "done": 75,
    "dev": 20,
-   "verify": 33,
+   "verify": 34,
    "merge": 5,
    "research": 5,
    "live": 3,
@@ -6600,6 +6600,46 @@
    "decisions": []
   },
   {
+   "id": "SHOP-PC-1",
+   "goal": "PC 상점 상품 상세 레이아웃 개선(좌 미리보기, 우 강화·연출·상태)",
+   "cycle": "GROWTH-1",
+   "track": "SHOP-PC-1",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Improve PC shop layout",
+   "branch": "claude/project-thread-lla5ze",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-03T09:37:44Z",
+   "lastStep": "PC 레이아웃 구현, 로컬 시험 통과",
+   "nextStep": "CI·독립 검증·병합·Pages 확인",
+   "remaining": 1,
+   "remainingFirst": [
+    "CI·독립 검증·병합·Pages 확인"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": null,
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "PC 상세만 그리드 재배치, 미보유 안내 문구 삭제"
+   ]
+  },
+  {
    "id": "SOCIAL-CATALOG-3",
    "goal": "기존 이모티콘 13종·채팅 23종 판매 종료(소유자 보호), 판매 종료 상태 분리, 뽑기·경제 영향 분석",
    "cycle": "SOCIAL-REFINE",
@@ -8877,8 +8917,14 @@
   ]
  },
  "decisions": {
-  "total": 554,
+  "total": 555,
   "latest": [
+   {
+    "n": 1125,
+    "id": "D-1125",
+    "title": "SHOP-PC-1: PC 상품 상세(≥761px·높이 ≥521px)는 왼쪽에 큰 미리보기, 오른쪽에 보유 상태·강화 단계·연출 버튼·시너지 안내를 둔다. 미보유 상품의 \"아직 보유하지 않은 상품이에요.\" 안내는 구매 버튼이 이미 말해 주므로 지운다(D-770). 휴대폰 세로·낮은 가로 ",
+    "file": "docs/context/decisions/D-1125.md"
+   },
    {
     "n": 1120,
     "id": "D-1120",
@@ -9112,12 +9158,6 @@
     "id": "D-920",
     "title": "토큰 효율화는 \"호출 수·컨텍스트 크기\"를 줄이는 방식으로, 안전장치는 유지한다(TOKEN-EFFICIENCY-1).",
     "file": "docs/context/decisions/D-920.md"
-   },
-   {
-    "n": 903,
-    "id": "D-903",
-    "title": "관리자 콘솔과 테스트 연구실 화면은 분석 어휘에 넣지 않아 집계에서 제외한다.",
-    "file": "docs/context/decisions/D-903.md"
    }
   ],
   "legacyCount": 431
