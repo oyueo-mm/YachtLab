@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Dices, LogOut, ShieldCheck } from "lucide-react";
 import { DiceArea } from "../DiceArea";
 import { MultiScoreboard } from "../MultiScoreboard";
-import { BonusChip } from "../QuickPicks";
+import { BonusChip } from "../BonusChip";
 import { names as categoryNames, total, type Category } from "../engine";
 import type { MultiGame } from "../multi-engine";
 import type { DailyStep, DailyView } from "./game";
