@@ -279,8 +279,8 @@ test("네트워크 결함: 연결 끊기는 재접속하고, 차단은 요청·�
   await page.getByLabel("차단(오프라인)").check();
   expect(await ping(worker.url)).toBe("network");
   await page.getByRole("button", { name: "연결 끊기" }).click();
-  await page.waitForTimeout(1500);
-  expect((await stats()).open).toBe(0);
+  // poll the fault control's socket count instead of a fixed sleep: it reaches 0 once the drop is processed
+  await expect.poll(async () => (await stats()).open, { timeout: 15_000 }).toBe(0);
   await page.getByLabel("차단(오프라인)").uncheck();
   expect(await ping(worker.url)).toBe(200);
   await expect.poll(async () => (await stats()).open, { timeout: 20_000 }).toBe(1);

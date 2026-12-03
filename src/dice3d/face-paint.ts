@@ -260,6 +260,54 @@ function paintPattern(g: Ctx, look: DiceLook, value: number, k: number) {
       g.globalAlpha = 1;
       return;
     }
+    case "cookie": {
+      // COSMETIC-COLLECTION-2: a frosted cookie — warm crumb speckles and coloured sprinkles (thin, pips stay readable)
+      const cols = ["#ff7aa2", "#7ad0ff", "#ffd24d", "#8be28b", "#c79bff"];
+      g.fillStyle = accent;
+      for (let i = 0; i < 70; i++) {
+        g.globalAlpha = 0.1 + r() * 0.16;
+        g.fillRect(r() * size, r() * size, 1.3 * k, 1.3 * k);
+      }
+      g.lineCap = "round";
+      g.lineWidth = 2.2 * k;
+      for (let i = 0; i < 24; i++) {
+        const x = r() * size, y = r() * size, a = r() * Math.PI * 2;
+        g.globalAlpha = 0.85;
+        g.strokeStyle = cols[i % cols.length];
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x + Math.cos(a) * 5 * k, y + Math.sin(a) * 5 * k);
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+      return;
+    }
+    case "pebble": {
+      // COSMETIC-COLLECTION-2: a river stone — fine grain, a faint ripple arc in one corner and a patch of moss in the other
+      for (let i = 0; i < 150; i++) {
+        g.globalAlpha = 0.12 + r() * 0.08;
+        g.fillStyle = r() > 0.5 ? "#ffffff" : "#28281e";
+        g.fillRect(r() * size, r() * size, 1.4 * k, 1.4 * k);
+      }
+      g.strokeStyle = "#ffffff";
+      g.lineWidth = k;
+      for (let i = 0; i < 4; i++) {
+        g.globalAlpha = 0.26;
+        g.beginPath();
+        g.arc(size * 0.95, size * 0.95, size * (0.22 + i * 0.06), Math.PI, Math.PI * 1.5);
+        g.stroke();
+      }
+      const moss = ["#6f8f4d", "#58773c", "#86a35c"];
+      for (let i = 0; i < 9; i++) {
+        g.globalAlpha = 0.85;
+        g.fillStyle = moss[i % 3];
+        g.beginPath();
+        g.ellipse(size * (0.04 + r() * 0.2), size * (0.84 + r() * 0.14), size * (0.03 + r() * 0.05), size * 0.025, r(), 0, Math.PI * 2);
+        g.fill();
+      }
+      g.globalAlpha = 1;
+      return;
+    }
     case "grass": {
       // a lighter sky band and grass blades rising from the bottom edge
       const sky = g.createLinearGradient(0, 0, 0, size);
