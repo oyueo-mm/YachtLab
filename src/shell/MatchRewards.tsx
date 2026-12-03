@@ -9,8 +9,12 @@ import "./match-rewards.css";
 
 export type PendingReward = { matchId: string; account: string };
 
+/** RESULT-LATENCY-1: pending = the server has not delivered the receipt yet; delayed = it did not within the retries; done = read. */
+export type ReceiptStatus = "pending" | "delayed" | "done";
+
 function useMatchReceipt(server: string, matchId: string, owner: string | null, onEmpty?: () => void) {
   const [receipt, setReceipt] = useState<MatchReceipt | null>(null);
+  const [status, setStatus] = useState<ReceiptStatus>("pending");
   const [account, setAccount] = useState(session);
   const stillOwnsMatch = !!owner && account === owner;
 
@@ -35,11 +39,12 @@ function useMatchReceipt(server: string, matchId: string, owner: string | null, 
         if (!active || session() !== owner) return;
         if (result) setReceipt(result);
         else onEmpty?.();
+        setStatus("done");
       } catch (error) {
         if (!active || session() !== owner) return;
         if (error instanceof AccountError && error.status === 404 && attempt < 3) {
           timer = window.setTimeout(() => void read(attempt + 1), 750 * (attempt + 1));
-        }
+        } else setStatus(error instanceof AccountError && error.status === 404 ? "delayed" : "done");
       }
     };
     void read(0);
@@ -49,13 +54,14 @@ function useMatchReceipt(server: string, matchId: string, owner: string | null, 
     };
   }, [server, matchId, stillOwnsMatch, owner]);
 
-  return stillOwnsMatch ? receipt : null;
+  return { receipt: stillOwnsMatch ? receipt : null, status: stillOwnsMatch ? status : ("done" as ReceiptStatus) };
 }
 
 export function MatchRewardSummary({ server, matchId }: { server: string; matchId: string }) {
   const [owner] = useState(session);
-  const receipt = useMatchReceipt(server, matchId, owner);
-  if (!receipt) return null;
+  const { receipt, status } = useMatchReceipt(server, matchId, owner);
+  // Only the reward area shows the state; the result itself never waits for it, and the row keeps its height when the amount arrives.
+  if (!receipt) return !owner || status === "done" ? null : <p className="match-reward-pending" role="status" data-state={status}>{status === "pending" ? "보상 정산 중…" : "정산이 지연되고 있어요. 곧 반영돼요."}</p>;
   const coins = receipt.after.coins - receipt.before.coins;
   const gems = receipt.after.gems - receipt.before.gems;
   if (!(coins > 0 || gems > 0)) return receipt.limit ? <p className="match-reward-limit" role="note">{REWARD_LIMIT_NOTE[receipt.limit]}</p> : null;
