@@ -5,10 +5,10 @@
   "active": 73,
   "byStage": {
    "done": 75,
-   "research": 7,
+   "research": 6,
    "dev": 23,
    "verify": 37,
-   "merge": 5,
+   "merge": 6,
    "live": 3,
    "deploy": 2,
    "abandoned": 1
@@ -3486,22 +3486,24 @@
    "cycle": "GROWTH-2",
    "track": "GACHA-POOL",
    "status": "in_progress",
-   "stage": "research",
-   "stageBasis": "PR 없음 + 목표 문구(추정)",
+   "stage": "merge",
+   "stageBasis": "delivery.merge.state=waiting",
    "priority": "P2",
    "risk": "high",
    "thread": "Rebalance gacha pool and price",
    "branch": "claude/project-thread-o1r7go",
-   "prs": [],
+   "prs": [
+    478
+   ],
    "head": null,
-   "updatedAt": "2026-12-03T11:25:00Z",
-   "lastStep": "주사위·보드판 전용 풀 구현(43종), 획득 경로 대조(138종 중 115 상점 경로, 23 판매 종료 채팅), 시험 갱신, 정책 기록 proposed, 가격 연구 문서",
+   "updatedAt": "2026-12-03T17:35:21Z",
+   "lastStep": "#478 병합(43종). 신규 8종 풀 편입 웨이브 구현(51종, odds1-7eeb5bff/odds1-cbd43fce), 정책 기록 proposed 0ffa5a7fe221, 시험 갱신",
    "nextStep": "독립 경제 검증",
-   "remaining": 5,
+   "remaining": 6,
    "remainingFirst": [
     "독립 경제 재검증(풀 확률표·환급·정책 지문 6520dec7e74e)",
-    "수동 Worker 묶음 승인 후 확률표 odds1-54b40018(시즌 중 odds1-74069f77) 실서비스 확인",
-    "오프라인·같은 상대 스레드의 발행 증가량 수신 시 가격 연구 재계산"
+    "수동 Worker 묶음 승인 후 확률표 odds1-7eeb5bff(시즌 중 odds1-cbd43fce) 실서비스 확인(GACHA-POOL-3@2)",
+    "수동 Worker 묶음 승인 후 확률표 odds1-54b40018(시즌 중 odds1-74069f77) 실서비스 확인"
    ],
    "dependsOn": [
     "GACHA-POOL-2"
@@ -3532,8 +3534,12 @@
      "state": "approved"
     },
     {
-     "item": "Worker 수동 승인(정책 지문 draw 6520dec7e74e)",
+     "item": "Worker 수동 승인(정책 지문 draw 0ffa5a7fe221, GACHA-POOL-3@1 6520dec7e74e·GACHA-POOL-2 포함)",
      "state": "pending"
+    },
+    {
+     "item": "신규 상품 풀 편입(GACHA-POOL-3@2)",
+     "state": "approved"
     }
    ],
    "tests": {
@@ -9168,7 +9174,7 @@
    {
     "state": "prep",
     "category": "worker",
-    "action": "Worker 수동 승인(정책 지문 draw 6520dec7e74e)",
+    "action": "Worker 수동 승인(정책 지문 draw 0ffa5a7fe221, GACHA-POOL-3@1 6520dec7e74e·GACHA-POOL-2 포함)",
     "detail": "수동 Worker 묶음",
     "tasks": [
      "GACHA-POOL-3"
@@ -9360,22 +9366,28 @@
   ],
   "doneRecent": [
    {
-    "task": "GROWTH-ANALYTICS-1",
-    "item": "집계형 어휘 추가(플래그 OFF)",
-    "ref": "OWNER 12-03 GROWTH-1 지시, 12-02 PLAY_STATS 결정",
-    "at": "2026-12-03T13:14:09Z"
+    "task": "GACHA-POOL-3",
+    "item": "신규 상품 풀 편입(GACHA-POOL-3@2)",
+    "ref": "OWNER 12-03 11:17Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe8SRKrmsd3h1YWJmFi2rKWs §2",
+    "at": "2026-12-03T17:35:21Z"
    },
    {
     "task": "GACHA-POOL-3",
     "item": "가격 250/2,500·확률·환급 유지, 판매 종료 채팅 23종 기존 정책 유지, 신규 상품과 함께 풀 확대, 풀 배포 2주 뒤 재평가",
     "ref": "OWNER 12-03 11:17Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe8SRKrmsd3h1YWJmFi2rKWs §2",
-    "at": "2026-12-03T11:25:00Z"
+    "at": "2026-12-03T17:35:21Z"
    },
    {
     "task": "GACHA-POOL-3",
     "item": "뽑기 주사위·보드판 전용 방향",
     "ref": "OWNER 12-03 10:22Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe5ZV542n7Dw38rYtcEHRwbP §3",
-    "at": "2026-12-03T11:25:00Z"
+    "at": "2026-12-03T17:35:21Z"
+   },
+   {
+    "task": "GROWTH-ANALYTICS-1",
+    "item": "집계형 어휘 추가(플래그 OFF)",
+    "ref": "OWNER 12-03 GROWTH-1 지시, 12-02 PLAY_STATS 결정",
+    "at": "2026-12-03T13:14:09Z"
    },
    {
     "task": "ECON-PAIR-3",
@@ -9424,17 +9436,11 @@
     "item": "FEEDBACK_BOARD=on 운영 활성화(정책 승인 기록·수동 배포)",
     "ref": "ADMIN-2-ACTIVATION-PLAN §3·§5 — 2026-11-30 정리: 수동 Worker 배포 성공(최근 run 46415901715)과 운영 /api/features·wrangler [vars]로 반영 상태 확인",
     "at": "2026-11-30T23:08:07Z"
-   },
-   {
-    "task": "NEXT1-DEVOPS",
-    "item": "policy-approval Environment 생성(OWNER 설정)",
-    "ref": "2026-11-30 정리: 수동 Worker 배포 성공(최근 run 46415901715)과 운영 /api/features·wrangler [vars]로 반영 상태 확인",
-    "at": "2026-11-30T23:08:07Z"
    }
   ]
  },
  "decisions": {
-  "total": 565,
+  "total": 566,
   "latest": [
    {
     "n": 1150,
@@ -9537,6 +9543,12 @@
     "id": "D-1070",
     "title": "이모티콘은 Allowlist 방식으로 정리한다: 최종 유지 50종(다이 원본 14·신규 다이 12·무료 일반 4·유료 일반 15·기호 5) 외 기존 이모티콘은 모두 판매 종료(discontinued)한다(OWNER 2026-12-02 확정). 일반 이모티콘 17종(별빛·좋은 경기·대단해",
     "file": "docs/context/decisions/D-1070.md"
+   },
+   {
+    "n": 1067,
+    "id": "D-1067",
+    "title": "신규 주사위·보드판 8종을 뽑기 풀에 편입한다(GACHA-POOL-3@2, 풀 43 → 51종).",
+    "file": "docs/context/decisions/D-1067.md"
    },
    {
     "n": 1066,
@@ -9669,12 +9681,6 @@
     "id": "D-952",
     "title": "중복 차감 방지의 key는 서버가 아는 기록 id(서버 검증 온라인 경기는 존재 확인 가능, 앱이 올린 기록은 동기화된 id)를 우선하고, 기기에만 있는 기록은 모델 버전을 뺀 기보 SHA-256을 쓴다. 한 번 확정된 key는 주가 바뀌어도 무료로 다시 열 수 있고, 구독자는 행을 만",
     "file": "docs/context/decisions/D-952.md"
-   },
-   {
-    "n": 950,
-    "id": "D-950",
-    "title": "분석 패스의 상세 리뷰 한도(주 3회 무료, 월요일 00:00 KST 초기화·이월 없음, 신규 경기 열람 성공 시 1회 차감, 재열람·새로고침·분석 실패는 차감 없음, 구독자 무제한)는 계정 단위 서버 장부(worker/src/review-quota.ts)로 집행하되, 리뷰 분석이 공개",
-    "file": "docs/context/decisions/D-950.md"
    }
   ],
   "legacyCount": 431
