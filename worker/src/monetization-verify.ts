@@ -91,8 +91,8 @@ export async function verifyEcdsaQuerySignature(opts: { rawQuery: string; public
   const spki = b64uToBytes(opts.publicKeys[keyId].replace(/\+/g, "-").replace(/\//g, "_"));
   if (!raw || !spki) return false;
   try {
-    const key = await crypto.subtle.importKey("spki", spki, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
-    return await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, raw, enc.encode(signed));
+    const key = await crypto.subtle.importKey("spki", spki as BufferSource, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+    return await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, raw as BufferSource, enc.encode(signed));
   } catch {
     return false;
   }
