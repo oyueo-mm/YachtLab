@@ -29,6 +29,7 @@ export const NAV = [
   ["scores/", "족보·점수판"],
   ["probability/", "확률 계산기"],
   ["strategy/", "전략"],
+  ["solo/", "혼자·모바일"],
   ["ai/", "AI 대전"],
   ["multiplayer/", "친구 대전"],
   ["faq/", "FAQ"],

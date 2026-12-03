@@ -15,10 +15,18 @@
 .quick-cell:active:enabled, .quick-more:active:enabled { transform: scale(0.97); }
 .quick-cell:disabled, .quick-more:disabled { opacity: 0.5; cursor: default; }
 .quick-cell:focus-visible, .quick-more:focus-visible { outline: 2px solid #ffb45c; outline-offset: 1px; }
-.quick-glyph { font-size: 22px; line-height: 1; }
-.quick-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
+.quick-glyph { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 26px; font-size: 22px; line-height: 1; }
+.quick-glyph > * { max-width: 100%; max-height: 100%; }
+/* QUICK-BAR-UX-2: a line is drawn on one line when it fits, otherwise on two lines broken only at spaces; SocialDock sets the one font
+   size of the row (11–13px) from the cell's measured width, so nothing breaks inside a word and no "!" lands alone on a line. */
+.quick-text { display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 100%; text-align: center; line-height: 1.15; }
+.quick-line { display: block; max-width: 100%; white-space: nowrap; }
+/* an abbreviation (a short form, or cut with …): dotted underline, like <abbr>; the full text is the button's name and tooltip */
+.quick-text[data-short] .quick-line { text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.quick-cell { padding: 0 2px; }
 .quick-more { position: relative; flex-direction: column; gap: 1px; font-size: 11px; }
-.quick-more-count { position: absolute; top: -5px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #d93a3a; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+/* the count sits INSIDE the cell's top-right corner (it used to hang over the border and the board's edge) */
+.quick-more-count { position: absolute; top: 2px; right: 2px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; background: #d93a3a; color: #fff; font-size: 10px; font-weight: 700; line-height: 14px; text-align: center; box-sizing: border-box; }
 .quick-state { position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); width: max-content; max-width: 100%; margin: 0 auto; padding: 3px 10px; border-radius: 8px; background: rgb(20 20 20 / 92%); color: #d8d8d8; font-size: 12px; text-align: center; pointer-events: none; }
 .quick-state.error { color: #ff9c9c; }
 .quick-popup { position: fixed; z-index: 60; left: 8px; right: 8px; bottom: 90px; /* the exact place comes from the bar's rectangle (SocialDock) */ max-height: min(46dvh, 300px); overflow-y: auto; overscroll-behavior: contain; padding: 8px; border: 1px solid rgb(255 255 255 / 16%); border-radius: 14px; background: rgb(28 28 30 / 97%); color: #f2f2f2; box-shadow: 0 10px 30px rgb(0 0 0 / 45%); }
@@ -33,8 +41,10 @@
 
 /* wide board (PC, tablet, landscape): one row, six slots + 더보기 */
 @container quick (min-width: 480px) {
-  .quick-bar { grid-template-columns: repeat(6, minmax(0, 1fr)) 64px; grid-auto-rows: 42px; }
+  .quick-bar { grid-template-columns: repeat(6, minmax(0, 1fr)) 78px; grid-auto-rows: 42px; }
   .quick-bar .quick-more { flex-direction: row; gap: 4px; font-size: 12px; }
+  /* the row layout fills the cell: the label keeps clear of the count badge in the corner */
+  .quick-bar .quick-more { padding-right: 14px; }
   .quick-popup-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 
@@ -43,6 +53,9 @@
 .quick-row > .quick-dock { pointer-events: auto; }
 /* While the popup is open it sits above the match-start intro card (z 12) */
 .quick-row:has(.quick-popup) { z-index: 14; }
+/* QUICK-BAR-UX-2 (D-788): in every layout where the bar is a row of its own it comes right after the board, before the room tools
+   (room code, connection, spectate, resign). The tools were ordered 2/3/5 by the layouts, the bar 5, so the bar ended up last. */
+:root:root:root .app-shell.shell-game .game-grid > .game-left > .quick-row { order: 1; }
 
 /* Narrow phones (< 375px) and landscape phones (data-compact, COMPACT_QUERY in quick.ts): one row of 4 slots + 더보기, so
    cells stay at least 44px wide. The other two slots move to the popup (never lost). */
@@ -117,8 +130,14 @@
     & :is(thead th, .score-half-head td) { height: 36px; }
   }
 }
-/* inside the board the row is 20px narrower than the page: tighter gaps keep six cells at least 44px wide from 375px up */
-.quick-in-board .quick-dock:not([data-compact]) .quick-bar { gap: 3px; grid-template-columns: repeat(6, minmax(0, 1fr)) 48px; }
+/* Six cells on a phone (a bar 330px wide or more, QUICK_NARROW_MAX): the cells are ≈ 46px wide, so 더보기 is a 44px column (still a touch
+   target), the gaps are 2px and the cells' side paddings 1px, which gives the line ≈ 43px (375px phone) to 53px (412px) of text width.
+   The 4-cell bar (narrow or short phones, landscape) keeps a 46px 더보기 column and wider cells. (QUICK-BAR-UX-2) */
+@container quick (max-width: 479px) {
+  .quick-in-board .quick-dock:not([data-compact]) .quick-bar { gap: 2px; grid-template-columns: repeat(6, minmax(0, 1fr)) 44px; }
+  .quick-in-board .quick-dock:not([data-compact]) .quick-cell { padding: 0 1px; }
+  .quick-in-board .quick-dock[data-compact] .quick-bar { gap: 3px; grid-template-columns: repeat(4, minmax(0, 1fr)) 46px; }
+}
 
 /* Landscape phones (≤ 560px high): the board fills the screen's height, so a row under it would sit below the fold. The bar goes
    inside the board too (between the dice and the roll button); the dice tray is the flexible part and gives the 41px. */
@@ -127,3 +146,7 @@
     display: block; flex: none; align-self: stretch; width: 100%; margin: 3px 0 2px; position: relative; z-index: var(--quick-slot-z, 6);
   }
 }
+
+/* Test environment (?lab=1#cosmetics-lab): every live line and emote in the real bar at the width a match gives it */
+.quick-audit { display: grid; gap: 6px; margin-top: 8px; }
+.quick-audit-dock { width: var(--audit-w, 337px); max-width: 100%; padding: 6px 0; border-radius: 12px; background: #16171b; }

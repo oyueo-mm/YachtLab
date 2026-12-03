@@ -1,7 +1,7 @@
 import { localeTag } from "../i18n/locale";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Bell, CheckCheck, ChevronRight, Gift, Megaphone, Ticket } from "lucide-react";
-import { api, session, signInAvailable, startSignIn } from "../identity/account-client";
+import { api, session, signInAvailable, startSignInOrGuide } from "../identity/account-client";
 import { EconomyError, claimReward, redeemCode, rewards, type RewardGrantView, type RewardsView } from "../identity/economy-client";
 import { useServerFeatures } from "../shell/entries";
 import type { Route } from "../routes";
@@ -260,7 +260,7 @@ function SignInGate({ server, canSignIn }: { server: string; canSignIn: boolean 
   return (
     <div className="mbx-gate">
       <p>로그인하면 운영 선물과 알림을 받을 수 있어요.</p>
-      {canSignIn ? <button type="button" className="eng-btn primary" onClick={() => void startSignIn(server)}>로그인</button> : <a className="eng-btn" href="#account">계정 설정</a>}
+      {canSignIn ? <button type="button" className="eng-btn primary" onClick={() => void startSignInOrGuide(server)}>로그인</button> : <a className="eng-btn" href="#account">계정 설정</a>}
     </div>
   );
 }
@@ -282,7 +282,7 @@ function RedeemCard({ enabled, busy, onRedeem }: { enabled: boolean; busy: boole
           placeholder={enabled ? "코드 입력" : "준비 중이에요"} disabled={!enabled || busy} onChange={(e) => setCode(e.target.value)} />
         <button type="submit" className="eng-btn" disabled={!enabled || busy || !code.trim()}>사용</button>
       </form>
-      <p className="eng-muted">코드는 계정당 한 번만 쓸 수 있어요. 받은 보상은 바로 지갑에 들어가요.</p>
+      <p className="eng-muted">코드는 계정당 한 번만 쓸 수 있어요.</p>
     </section>
   );
 }

@@ -79,9 +79,17 @@ export function economyStats(days: DayCounters[]) {
       redeemCoins: has(days, "grant.redeem-code") ? s["grant.redeem-code.coins"] ?? 0 : null,
       redeemGems: has(days, "grant.redeem-code") ? s["grant.redeem-code.gems"] ?? 0 : null,
       offlineCoins: has(days, "offline.econ.") ? s["offline.econ.coins"] ?? 0 : null,
+      // DAILY-REWARD-1: coins paid for daily puzzles / free challenges (source `daily-content`)
+      dailyContentCoins: has(days, "grant.daily-content") ? s["grant.daily-content.coins"] ?? 0 : null,
       guestCoins: has(days, "guest.econ.") ? s["guest.econ.coins"] ?? 0 : null,
       guestGems: has(days, "guest.econ.") ? s["guest.econ.gems"] ?? 0 : null,
     },
+    dailyContent: has(days, "daily.puzzle.") || has(days, "daily.challenge.") ? {
+      puzzleClears: { intro: s["daily.puzzle.clear.intro"] ?? 0, normal: s["daily.puzzle.clear.normal"] ?? 0, advanced: s["daily.puzzle.clear.advanced"] ?? 0 },
+      puzzleMisses: { intro: s["daily.puzzle.miss.intro"] ?? 0, normal: s["daily.puzzle.miss.normal"] ?? 0, advanced: s["daily.puzzle.miss.advanced"] ?? 0 },
+      allClears: s["daily.puzzle.allclear"] ?? 0,
+      challengeRewards: { official: s["daily.challenge.reward.official"] ?? 0, extra1: s["daily.challenge.reward.extra1"] ?? 0, extra2: s["daily.challenge.reward.extra2"] ?? 0 },
+    } : null,
     spent: spendKnown ? { coins: s["spend.coins"] ?? 0, gems: s["spend.gems"] ?? 0 } : null,
     spentSince: firstSeen(days, "spend."),
     daily: days.map((d) => ({ day: d.day, coinsIssued: n(d["econ.coins"]), gemsIssued: n(d["econ.gems"]), coinsSpent: d["spend.coins"] === undefined ? null : n(d["spend.coins"]) })),

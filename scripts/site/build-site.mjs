@@ -58,8 +58,10 @@ export function inlineScriptHashes(html) {
  * `scripts/site/csp-probe.mjs`. It becomes enforcing in a later PR after a clean probe and a live check.
  * `style-src` keeps 'unsafe-inline' because the app sets inline styles (React `style=` attributes and one <style> block).
  */
-export function cspReportOnly({ apiUrl, legacyOrigin, scriptHashes = [] }) {
+export function cspReportOnly({ apiUrl, legacyOrigin, scriptHashes = [], labUrl }) {
   const api = new URL(apiUrl);
+  // TEST-LAB (D-945): the isolated lab Worker is reached only by the test-lab console's pages (same origin as the site).
+  const lab = labUrl ? ` https://${new URL(labUrl).host} wss://${new URL(labUrl).host}` : "";
   return [
     "default-src 'self'",
     `script-src 'self' ${scriptHashes.join(" ")}`.trim(),
@@ -68,10 +70,11 @@ export function cspReportOnly({ apiUrl, legacyOrigin, scriptHashes = [] }) {
     "font-src 'self' data:",
     "media-src 'self' blob: data:",
     "worker-src 'self' blob:",
-    `connect-src 'self' https://${api.host} wss://${api.host} ${legacyOrigin}`,
+    `connect-src 'self' https://${api.host} wss://${api.host} ${legacyOrigin}${lab}`,
     "object-src 'none'",
     "base-uri 'self'",
-    "frame-ancestors 'none'",
+    // TEST-LAB (D-945): the lab console frames the app's own seat pages, so only the SAME origin may frame the site.
+    "frame-ancestors 'self'",
     "form-action 'self'",
   ].join("; ");
 }
@@ -81,7 +84,7 @@ export function headersFile({ legacyOrigin, indexable, csp }) {
     ...(csp ? [`  Content-Security-Policy-Report-Only: ${csp}`] : []),
     "  X-Content-Type-Options: nosniff",
     "  Referrer-Policy: strict-origin-when-cross-origin",
-    "  X-Frame-Options: DENY",
+    "  X-Frame-Options: SAMEORIGIN",
     "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()",
     "  Strict-Transport-Security: max-age=31536000; includeSubDomains",
     ...(indexable ? [] : ["  X-Robots-Tag: noindex, nofollow"]),
@@ -128,6 +131,8 @@ function main() {
   const out = path.resolve(ROOT, arg("out") ?? "dist-site");
   const siteUrl = arg("site-url") ?? cfg.siteUrl;
   const apiUrl = (arg("api-url") ?? cfg.apiUrl).replace(/\/+$/, "");
+  const labUrl = typeof cfg.labUrl === "string" ? cfg.labUrl.replace(/\/+$/, "") : "";
+  if (labUrl && !/^https:\/\/[a-z0-9.-]+$/i.test(labUrl)) throw new Error("lab-url must be https://host");
   if (!/^https:\/\/[a-z0-9.-]+\/$/i.test(siteUrl) || !/^https:\/\/[a-z0-9.-]+$/i.test(apiUrl)) throw new Error("site-url must be https://host/ and api-url https://host");
   const indexable = process.env.SITE_INDEXABLE ? process.env.SITE_INDEXABLE === "1" : cfg.indexable === true;
 
@@ -135,7 +140,7 @@ function main() {
   const build = spawnSync("npx", ["vite", "build", "--outDir", out, "--emptyOutDir"], {
     cwd: ROOT,
     stdio: "inherit",
-    env: { ...process.env, SITE_BASE: "/", VITE_SITE_URL: siteUrl, VITE_ONLINE_SERVER_URL: apiUrl },
+    env: { ...process.env, SITE_BASE: "/", VITE_SITE_URL: siteUrl, VITE_ONLINE_SERVER_URL: apiUrl, ...(labUrl ? { VITE_LAB_SERVER_URL: labUrl } : {}) },
   });
   if (build.status !== 0) throw new Error("vite build failed");
 
@@ -153,7 +158,7 @@ function main() {
   }
   const scriptHashes = new Set();
   for (const file of walk(out)) if (/\.html$/i.test(file)) for (const h of inlineScriptHashes(readFileSync(file, "utf8"))) scriptHashes.add(h);
-  const csp = cspReportOnly({ apiUrl, legacyOrigin: cfg.legacyOrigin, scriptHashes: [...scriptHashes].sort() });
+  const csp = cspReportOnly({ apiUrl, labUrl: labUrl || undefined, legacyOrigin: cfg.legacyOrigin, scriptHashes: [...scriptHashes].sort() });
   writeFileSync(path.join(out, "_headers"), headersFile({ legacyOrigin: cfg.legacyOrigin, indexable, csp }));
 
   // The server address must be in the app, and the old address must not be left in any page the player or a crawler reads.

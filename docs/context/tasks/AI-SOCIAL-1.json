@@ -1,0 +1,69 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "AI-SOCIAL-1",
+  "goal": "AI 감정 표현(규칙·확률 기반) 연구와 오프라인 AI 대전 프로토타입(기본 꺼짐)",
+  "cycle": "NEXT-SOCIAL",
+  "track": "AI-SOCIAL-1",
+  "status": "review",
+  "thread": "Research AI emotional reactions",
+  "branch": "claude/project-thread-5v9ptg",
+  "prs": [],
+  "head": null,
+  "last_success_step": "반응 모듈·시험·시뮬레이션·연구 문서 작성",
+  "tests": [
+    {
+      "name": "tests/ai-social.test.ts 9건",
+      "result": "pass"
+    },
+    {
+      "name": "시뮬레이션 3,000판 × 5성격",
+      "result": "pass"
+    },
+    {
+      "name": "실기기·사람 평가",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "온라인 서버 AI 적용 설계",
+    "설정 UI",
+    "사람 평가",
+    "기본 켜기 판단"
+  ],
+  "decisions": [
+    {
+      "what": "D-815 공개 사건만 입력·자체 PRNG",
+      "why": "전략·난수 독립과 정보 비노출을 시험으로 고정"
+    },
+    {
+      "what": "D-816 성격 6종 난이도 독립",
+      "why": "요구사항 §8"
+    },
+    {
+      "what": "D-817 제품 적용 보류(기본 꺼짐)",
+      "why": "사람 평가 없음, 서버 경로는 다른 스레드 영역"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "프로토타입, 기본 꺼짐, 경제·권한 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR → ci-result → 독립 검증(medium)"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "코디네이터 권장은 Sonnet High였으나 허용 등급표에 없어 가장 가까운 sonnet-medium으로 기록, 실제 실행 모델은 get_session으로 미확인",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "updated_at": "2026-12-01T17:52:25Z"
+}

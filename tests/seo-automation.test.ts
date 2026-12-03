@@ -34,7 +34,7 @@ describe("content fingerprint and sitemap (D-067)", () => {
     const ledger = JSON.parse(readFileSync(LEDGER_FILE, "utf8"));
     const paths = sitemapSources().map(([p]: [string]) => p);
     expect(Object.keys(ledger)).toEqual(paths);
-    expect(paths).toHaveLength(10);
+    expect(paths).toHaveLength(11);
     for (const [path, source] of sitemapSources() as [string, string][]) {
       expect(existsSync(new URL(`../${source}`, import.meta.url)), source).toBe(true);
       expect(ledger[path].lastmod).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -103,7 +103,11 @@ describe("IndexNow key and change detection", () => {
       [SITE + "faq/"]: submitted[SITE + "faq/"],
       [SITE + "old/"]: "2026-11-20",
     });
-    expect(p).toEqual({ added: [SITE + "new/"], changed: [SITE], removed: [SITE + "old/"], urls: [SITE + "new/", SITE, SITE + "old/"] });
+    expect(p).toEqual({ added: [SITE + "new/"], changed: [SITE], removed: [SITE + "old/"], foreign: [], urls: [SITE + "new/", SITE, SITE + "old/"] });
+    // URLs recorded for an old host are not submitted as removed (IndexNow 422) but are forgotten
+    const moved = lib.pendingUrls(current, { ...submitted, "https://old.example/x/": "2026-01-01" });
+    expect(moved.removed).toEqual([]);
+    expect(moved.foreign).toEqual(["https://old.example/x/"]);
     expect(lib.pendingUrls(current, submitted).urls).toEqual([]);
     expect(lib.pendingUrls(current, submitted, { all: true }).urls).toHaveLength(3);
   });

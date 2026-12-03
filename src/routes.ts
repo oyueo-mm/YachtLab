@@ -7,7 +7,7 @@
  */
 import { LEGAL_VISIBLE, POLICY_ROUTES } from "./legal/release";
 
-export type Route = "home" | "tutorial" | "practice" | "learn" | "offline" | "online" | "online-room" | "spectate" | "play-setup" | "pvp-setup" | "play" | "pvp" | "solo" | "records" | "profile" | "account" | "shop" | "draw" | "inventory" | "quests" | "achievements" | "rewards" | "friends" | "suggestions" | "mailbox" | "admin" | "daily" | "lab" | "watch" | "tournament" | "analysis" | "dice-lab" | "economy-lab" | "cosmetics-lab" | "privacy" | "terms" | "policy" | "contact" | "licenses";
+export type Route = "home" | "tutorial" | "practice" | "learn" | "offline" | "online" | "online-room" | "spectate" | "play-setup" | "pvp-setup" | "play" | "pvp" | "solo" | "records" | "profile" | "account" | "shop" | "draw" | "inventory" | "quests" | "achievements" | "rewards" | "friends" | "suggestions" | "mailbox" | "admin" | "daily" | "lab" | "watch" | "tournament" | "analysis" | "dice-lab" | "economy-lab" | "cosmetics-lab" | "test-lab" | "privacy" | "terms" | "policy" | "contact" | "licenses";
 export type Shell = "lobby" | "game" | "lab" | "page";
 
 export const routes: Record<Route, { title: string; shell: Shell; tier: "core" | "lab" }> = {
@@ -56,9 +56,11 @@ export const routes: Record<Route, { title: string; shell: Shell; tier: "core" |
   "dice-lab": { title: "주사위 실험실", shell: "lab", tier: "lab" },
   "cosmetics-lab": { title: "꾸미기 미리보기", shell: "lab", tier: "lab" },
   "economy-lab": { title: "경제 연구실", shell: "lab", tier: "lab" },
+  // TEST-LAB-1: one person plays several seats of a real online match on the isolated lab server (src/testlab).
+  "test-lab": { title: "온라인 테스트 연구실", shell: "lab", tier: "lab" },
 };
 
-export const labTools = ["watch", "tournament", "analysis", "dice-lab", "economy-lab", "cosmetics-lab"] as const satisfies readonly Route[];
+export const labTools = ["watch", "tournament", "analysis", "dice-lab", "economy-lab", "cosmetics-lab", "test-lab"] as const satisfies readonly Route[];
 
 export const isRoute = (value: string): value is Route => Object.prototype.hasOwnProperty.call(routes, value);
 export const currentRoute = (): Route => {

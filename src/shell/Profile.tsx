@@ -8,6 +8,8 @@ import { validateNickname } from "../identity/nickname";
 import { computeStats, type MatchRecord } from "../identity/records";
 import { mergeAccountRecords, pendingCount } from "../identity/account-records";
 import { guest, importedIds, localRecords, markImported } from "../identity/local";
+import { CopyLink } from "../pwa/InstallGuide";
+import { loginBlock } from "../identity/login-env";
 import { deleteAccount, importRecords, me, serverRecords, session, setNickname as saveRemoteNickname, signInStatus, signOut, startSignIn, type Profile as AccountProfile, type SignInStatus } from "../identity/account-client";
 import { saveName } from "../online/client";
 import { useNickname } from "../identity/display-name";
@@ -17,6 +19,7 @@ import { ConfirmDialog, type PendingAction } from "../ui/ConfirmDialog";
 import { GUEST_LOOK, itemById } from "../economy/live/catalog";
 import { SoloRecordsSection } from "../play/SoloRecordsSection";
 import { LEGAL_VISIBLE } from "../legal/release";
+import { adminConsoleUrl } from "../admin/admin-url";
 import { LegalNav } from "../legal/LegalNav";
 import { saveServerPins, serverPins } from "../identity/friends-client";
 import { useSocialV2 } from "./entries";
@@ -25,7 +28,7 @@ import { useSoloRecords } from "../play/SoloGame";
 import { useScrollMemory } from "./scroll-memory";
 
 /** The admin-only Worker origin's console (same rule as AdminMoved). */
-const adminHref = (server: string | null) => (server && /^https?:\/\//.test(server) ? server.replace(/\/+$/, "") + "/admin/" : null);
+const adminHref = adminConsoleUrl;
 const date = (t: number) => new Date(t).toLocaleDateString(localeTag(), { year: "numeric", month: "long", day: "numeric" });
 
 /**
@@ -48,8 +51,8 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<PendingAction>(null);
   const g = useMemo(guest, []);
-  /** In-app browsers (KakaoTalk, Instagram, Facebook, LINE, NAVER…) — Google refuses OAuth inside them. */
-  const inApp = typeof navigator !== "undefined" && /KAKAOTALK|Instagram|FBAN|FBAV|Line\/|NAVER\(inapp|; wv\)/i.test(navigator.userAgent);
+  /** In-app browsers (KakaoTalk, Instagram, Facebook, LINE, NAVER, any iOS WKWebView…) — Google refuses OAuth inside them (IOS-AUTH-1). */
+  const inApp = useMemo(() => loginBlock(), []);
 
   useEffect(() => {
     void signInStatus(server).then(setLoginStatus);
@@ -222,16 +225,17 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
         <img className="login-brand" src={`${import.meta.env.BASE_URL}icons/yachtdicelab-wordmark.svg`} alt="YachtDiceLab" width="180" height="32" />
         {loginReady && server && inApp ? (
           <>
-            <p className="profile-note">이 앱 안의 브라우저에서는 Google 로그인이 막혀 있어요. Chrome·Safari 같은 기본 브라우저로 열어 로그인해 주세요. 게임은 여기서도 그대로 할 수 있어요.</p>
-            {/KAKAOTALK/i.test(navigator.userAgent) && (
-              <a className="secondary" href={"kakaotalk://web/openExternal?url=" + encodeURIComponent(location.href.split("#")[0] + "#profile")}>
-                기본 브라우저로 열기
+            <p className="profile-note">{inApp.message}</p>
+            {inApp.openUrl && (
+              <a className="secondary" href={inApp.openUrl}>
+                {t("login.openBrowser")}
               </a>
             )}
+            <CopyLink url={location.origin + import.meta.env.BASE_URL + "#profile"} />
           </>
         ) : loginReady && server ? (
           <>
-            <p className="profile-note">로그인하면 기록이 계정에 저장되고 다른 기기에서도 볼 수 있어요. 로그인하지 않아도 모든 게임을 할 수 있어요.</p>
+            <p className="profile-note">로그인하면 기록이 계정에 저장되고 다른 기기에서도 볼 수 있어요.</p>
             <button type="button" className="primary" onClick={() => void startSignIn(server).catch((e) => setMessage(e.message))}>
               <LogIn size={16} /> Google로 로그인
             </button>
@@ -250,9 +254,6 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
       </section>}
 
       {accountSettings && signedIn && <section id="profile-account-settings" tabIndex={-1} className="profile-account" aria-label="계정">
-            <p className="profile-note">
-              <ShieldCheck size={15} /> 온라인 경기 결과는 서버가 직접 기록해요. 다른 기기에서 로그인해도 같은 기록이 보여요.
-            </p>
             {notImported.length > 0 && (
               <button type="button" className="secondary" disabled={busy} onClick={() => void linkLocal()}>
                 이 기기 기록 {notImported.length}개 계정에 연결

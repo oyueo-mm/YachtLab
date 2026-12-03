@@ -15,6 +15,13 @@ const play = (inputs: RewardInput[]) => {
   return { s, out };
 };
 
+/** The same-opponent logic is generic; friend rooms reach it only below the friend cap, so these tests lower the cap (ECON-PAIR-2 raised it to 10 = the friend cap). */
+const withCap = (cap: number, fn: () => void) => {
+  const d = ECONOMY.daily as { sameOpponentRewarded: number };
+  const before = d.sameOpponentRewarded;
+  d.sameOpponentRewarded = cap;
+  try { fn(); } finally { d.sameOpponentRewarded = before; }
+};
 const saved = { ...ECONOMY.abuse };
 it("OWNER 채택(2026-11-30)으로 기본값은 모두 켜짐", () => expect(Object.values(saved).every((v) => v === true)).toBe(true));
 const setAll = (v: boolean) => { for (const k of Object.keys(ECONOMY.abuse)) (ECONOMY.abuse as Record<string, boolean>)[k] = v; };
@@ -41,14 +48,22 @@ describe("EA-1 어뷰징 적격성 (스위치 모두 켬)", () => {
     expect(out.at(-1)!.grants).toEqual([]);
     expect(s.counters.match).toBe(ECONOMY.daily.friendRewarded);
   });
-  it("같은 상대 반복(친구전 포함)은 하루 3회까지만 보상·진행", () => {
-    const { s, out } = play(Array.from({ length: 8 }, (_, i) => m(i, { opponentUserId: "u_" + "b".repeat(22) })));
-    expect(out.map((o) => o.reason)).toEqual(["ok", "ok", "ok", "same-opponent-cap", "same-opponent-cap", "same-opponent-cap", "same-opponent-cap", "same-opponent-cap"]);
-    expect(s.counters.match).toBe(3);
+  it("같은 상대 반복(ECON-PAIR-2): 하루 10회까지 보상·진행, 친구전은 친구 한도(10)와 겹쳐 friend-cap, 랜덤전은 same-opponent-cap", () => {
+    expect(ECONOMY.daily.sameOpponentRewarded).toBe(10);
+    const friend = play(Array.from({ length: 12 }, (_, i) => m(i, { opponentUserId: "u_" + "b".repeat(22) })));
+    expect(friend.out.map((o) => o.reason)).toEqual([...Array(10).fill("ok"), "friend-cap", "friend-cap"]);
+    expect(friend.s.counters.match).toBe(10);
+    const random = play(Array.from({ length: 12 }, (_, i) => m(i, { kind: "random", opponentUserId: "u_" + "b".repeat(22) })));
+    expect(random.out.map((o) => o.reason)).toEqual([...Array(10).fill("ok"), "same-opponent-cap", "same-opponent-cap"]);
+    expect(random.s.counters.match).toBe(10);
+    // 3rd..10th match against one friend pays exactly like the 1st..2nd (same amounts, only the limit moved)
+    expect(friend.out[9].grants.length).toBeGreaterThan(0);
   });
   it("게스트 좌석은 키 태그로 상대 캡이 걸리고, 새 게스트 키를 계속 만들어도 게스트 전체 캡에서 멈춘다", () => {
     const sameGuest = play(Array.from({ length: 6 }, (_, i) => m(i, { opponentGuest: guestTag("g_" + "A".repeat(22)), vsGuest: true })));
-    expect(sameGuest.out.map((o) => o.reason).filter((r) => r === "same-opponent-cap")).toHaveLength(3);
+    // ECON-PAIR-2: the guest-seat cap (5/day) still stops one guest key before the same-opponent cap (10)
+    expect(sameGuest.out.filter((o) => o.reason === "ok")).toHaveLength(ECONOMY.daily.guestOpponentRewarded);
+    expect(sameGuest.out.at(-1)!.reason).toBe("guest-opponent-cap");
     const fresh = play(Array.from({ length: 9 }, (_, i) => m(i, { opponentGuest: guestTag("g_" + String(i).repeat(22)), vsGuest: true })));
     expect(fresh.out.filter((o) => o.reason === "ok")).toHaveLength(ECONOMY.daily.guestOpponentRewarded);
     expect(fresh.out.at(-1)!.reason).toBe("guest-opponent-cap");
@@ -81,7 +96,7 @@ describe("EA-1 어뷰징 적격성 (스위치 모두 켬)", () => {
     expect(guestTag("g_abc")).not.toContain("abc");
   });
 
-  it("EA-2 다인전: 모든 이름 있는 상대가 이미 3경기면 보상·진행 없음, 새 상대가 한 명이라도 있으면 지급", () => {
+  it("EA-2 다인전: 모든 이름 있는 상대가 이미 3경기면 보상·진행 없음, 새 상대가 한 명이라도 있으면 지급", () => withCap(3, () => {
     const users = ["u_" + "e".repeat(22), "u_" + "f".repeat(22), "u_" + "g".repeat(22)];
     const room = (i: number, co: { users: string[]; guests: string[]; anon: number }) => m(i, { kind: "friend", co, field: { players: 4, rank: 2 }, opponentScore: undefined });
     const same = play(Array.from({ length: 5 }, (_, i) => room(i, { users, guests: [], anon: 0 })));
@@ -89,7 +104,7 @@ describe("EA-1 어뷰징 적격성 (스위치 모두 켬)", () => {
     expect(same.s.counters.match).toBe(3);
     const fresh = play([...Array.from({ length: 3 }, (_, i) => room(i, { users, guests: [], anon: 0 })), room(9, { users: [users[0], "u_" + "h".repeat(22), users[2]], guests: [], anon: 0 })]);
     expect(fresh.out.at(-1)!.reason).toBe("ok");
-  });
+  }));
   it("EA-2 다인전: 게스트 좌석만 있는 방은 게스트 합계 5/일, 회원이 섞이면 해당 없음", () => {
     const room = (i: number, co: { users: string[]; guests: string[]; anon: number }) => m(i, { kind: "friend", co, field: { players: 4, rank: 1 } });
     const guestsOnly = play(Array.from({ length: 8 }, (_, i) => room(i, { users: [], guests: [guestTag("g_a" + i), guestTag("g_b" + i)], anon: 1 })));
@@ -98,11 +113,11 @@ describe("EA-1 어뷰징 적격성 (스위치 모두 켬)", () => {
     const mixed = play(Array.from({ length: 8 }, (_, i) => room(i, { users: ["u_" + String(i).repeat(22)], guests: [guestTag("g_c" + i)], anon: 0 })));
     expect(mixed.out.every((o) => o.reason === "ok")).toBe(true);
   });
-  it("EA-2 다인전: 매판 새 게스트 키가 있어도 회원 상대가 모두 3경기면 막힌다(M-2)", () => {
+  it("EA-2 다인전: 매판 새 게스트 키가 있어도 회원 상대가 모두 3경기면 막힌다(M-2)", () => withCap(3, () => {
     const users = ["u_" + "e".repeat(22), "u_" + "f".repeat(22)];
     const { out } = play(Array.from({ length: 8 }, (_, i) => m(i, { kind: "friend", co: { users, guests: [guestTag("g_new" + i)], anon: 0 }, field: { players: 4, rank: 1 } })));
     expect(out.map((o) => o.reason)).toEqual(["ok", "ok", "ok", "same-opponent-cap", "same-opponent-cap", "same-opponent-cap", "same-opponent-cap", "same-opponent-cap"]);
-  });
+  }));
   it("EA-2 다인전: 자기 대전(selfPlay)은 다인전에서도 아무것도 지급하지 않는다", () => {
     const { out } = play([m(1, { kind: "friend", selfPlay: true, co: { users: ["u_" + "e".repeat(22)], guests: [guestTag("g_own")], anon: 0 }, field: { players: 3, rank: 1 } })]);
     expect(out[0].reason).toBe("self-play");

@@ -1,0 +1,87 @@
+/* BOARD-SPACE-3: the draggable splitter between the score sheet and the dice board (BoardSplitter.tsx).
+   The handle is a small grey grip; its touch area (26px) is much wider than the grip, centred on the gap between the two panels. */
+.game-grid:has(> .board-split) {
+  position: relative;
+}
+.board-split {
+  position: absolute;
+  z-index: 8;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  cursor: row-resize;
+}
+.board-split[hidden] {
+  display: none;
+}
+.board-split[data-mode="side"] {
+  cursor: col-resize;
+}
+.board-split-grip {
+  position: absolute;
+  display: block;
+  width: 44px;
+  height: 5px;
+  border-radius: 3px;
+  background: #9a9a9a;
+  opacity: 0.8;
+  transform: translate(-50%, -50%);
+  transition: background-color 0.12s, opacity 0.12s, width 0.12s, height 0.12s;
+}
+.board-split[data-mode="side"] .board-split-grip {
+  width: 5px;
+  height: 44px;
+}
+.board-split:hover .board-split-grip,
+.board-split.dragging .board-split-grip {
+  background: #6f6f6f;
+  opacity: 1;
+}
+.board-split:focus-visible {
+  outline: none;
+}
+.board-split:focus-visible .board-split-grip {
+  background: var(--red, #d7352f);
+  opacity: 1;
+  box-shadow: 0 0 0 3px rgb(215 53 47 / 25%);
+}
+/* while dragging, nothing under the finger is selected and the dice board does not animate its own resize */
+html[data-bs-drag] {
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: row-resize;
+}
+
+/* Side by side (phone landscape, PC): the user's sheet width replaces the column template; the board takes the rest. */
+:root:root:root .app-shell.shell-game .game-grid[style*="--bs-sheet-w"] {
+  grid-template-columns: minmax(0, 1fr) var(--bs-sheet-w) !important;
+}
+
+/* Phone landscape, the user narrowed the sheet below ~380px: slimmer score columns and no help icons (the help is still on the tutorial and
+   the category popup). The splitter stops where the content would overlap (BoardSplitter `fits`). */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 720px) {
+  @container (max-width: 380px) {
+    :root:root .app-shell.shell-game .scoreboard.scoreboard.scoreboard.scoreboard.scoreboard {
+      & table {
+        --split-col: 40px;
+      }
+      & tbody th .category-help {
+        display: none;
+      }
+      & tbody th .category-label {
+        font-size: 11.5px;
+        letter-spacing: -0.3px;
+      }
+    }
+  }
+}
+
+/* Board above the sheet (tablet portrait): the user's tray height replaces the default one; the page scrolls to the sheet. */
+:root:root:root .app-shell.shell-game .game-grid[style*="--bs-tray-h"] .game-board > .physical-dice {
+  flex: none !important;
+  height: var(--bs-tray-h) !important;
+  min-height: 0 !important;
+}

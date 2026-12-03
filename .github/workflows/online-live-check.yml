@@ -8,15 +8,15 @@ on:
   workflow_dispatch:
     inputs:
       public_site:
-        description: "Also play a two-browser game on https://oyueo-mm.github.io/YachtLab/"
+        description: "Also play a two-browser game on the public site (default: the official domain)"
         type: boolean
         default: false
       # DOMAIN-2 (D-696): check the official domain instead of the GitHub Pages address (P3 of the move).
       site_url:
-        description: "Public site to play on (default https://oyueo-mm.github.io/YachtLab/; official: https://yachtdicelab.app/)"
+        description: "Public site to play on (default: the official domain; the old GitHub Pages address moves players to it since DOMAIN-2, so a game there ends up on the official domain)"
         type: choice
-        options: ["https://oyueo-mm.github.io/YachtLab/", "https://yachtdicelab.app/"]
-        default: "https://oyueo-mm.github.io/YachtLab/"
+        options: ["https://yachtdicelab.app/", "https://oyueo-mm.github.io/YachtLab/"]
+        default: "https://yachtdicelab.app/"
       server_url:
         description: "Game server (default the workers.dev address; official: https://api.yachtdicelab.app)"
         type: choice
@@ -37,8 +37,9 @@ concurrency:
 env:
   # Only the fixed choices above can reach these (choice inputs); other triggers use the defaults.
   ONLINE_SERVER: ${{ inputs.server_url || 'https://yachtlab-online.hoho96385210.workers.dev' }}
-  ONLINE_ORIGIN: ${{ inputs.site_url == 'https://yachtdicelab.app/' && 'https://yachtdicelab.app' || 'https://oyueo-mm.github.io' }}
-  LIVE_SITE_URL: ${{ inputs.site_url || 'https://oyueo-mm.github.io/YachtLab/' }}
+  # DOMAIN-2: the official domain is the default (the old address moves players away, which made the two-browser checks fail).
+  ONLINE_ORIGIN: ${{ inputs.site_url == 'https://oyueo-mm.github.io/YachtLab/' && 'https://oyueo-mm.github.io' || 'https://yachtdicelab.app' }}
+  LIVE_SITE_URL: ${{ inputs.site_url || 'https://yachtdicelab.app/' }}
 jobs:
   # D-305: a release run triggers the check only when its release record says a new deployment went live. Read-only.
   released:
