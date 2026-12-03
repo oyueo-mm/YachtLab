@@ -43,6 +43,7 @@
 | `updated_at` | ISO UTC, 예 `2026-11-28T21:00:00Z` | 실제 기록 시각. 10분 넘게 미래면 검사 실패(remote가 가장 늦은 기록을 고르기 때문) |
 | `blocked_by` | 문자열(선택) | |
 | `wait` | 선택(DEVOPS-5·D-678) `{kind: external_reply / ci / dependency / user_action, detail, since?, action?, on?[]}` 또는 `null` | 진행 중 작업이 무엇을 기다리는지. `user_action`은 OWNER가 할 최소 조작 `action` 필수, `dependency`는 `on`(작업 ID) 필수, 끝난 작업(`done`·`abandoned`)에는 쓰지 않는다. `task-state.mjs waiting`이 종류별로 모은다 |
+| `target_date`, `milestone` | 선택(DEV-DASHBOARD-1) `YYYY-MM-DD`, 문자열 | 관리자 개발 로드맵에 표시되는 목표일·마일스톤. 기록에 적힌 것만 보여 주고 추정하지 않는다 |
 | `model_assignment` | 선택(DEVOPS-4) `{tier, model, effort, rationale, verified, risk?, usage_state?, escalations?[{from,to,why}]}` | 모델 배정. `tier`: opus-high·opus-xhigh·opus-medium·sonnet-medium·sonnet-low·haiku-low. `verified`: confirmed / unverifiable / mismatch(실행 모델을 `get_session`으로 대조). 재개·압축 뒤 먼저 확인. 집계: `task-state.mjs models`(추정) |
 
 예시: [NEXT1-CONTEXT.json](./NEXT1-CONTEXT.json).

@@ -8,6 +8,7 @@ import { Button, Callout, Field, TextInput, ToastProvider } from "./ui/component
 import { Icon } from "./ui/icons";
 import { PrefsContext, usePrefsState } from "./ui/prefs";
 import { Dashboard } from "./screens/Dashboard";
+import { Deploy, DevStatus, OwnerTodo, Quality, Roadmap } from "./screens/DevDashboard";
 import { Stats } from "./screens/Stats";
 import { System } from "./screens/System";
 import { Users } from "./screens/Users";
@@ -235,6 +236,11 @@ function Screen({ menu, param, ctx }: { menu: Menu; param?: string; ctx: Ctx }) 
     case "users": return <Users ctx={ctx} param={param} />;
     case "matches": case "matching": case "economy": case "items": case "quests": return <Stats ctx={ctx} section={menu} />;
     case "system": return <System ctx={ctx} />;
+    case "dev": return <DevStatus ctx={ctx} />;
+    case "owner": return <OwnerTodo ctx={ctx} />;
+    case "roadmap": return <Roadmap ctx={ctx} />;
+    case "deploy": return <Deploy ctx={ctx} />;
+    case "quality": return <Quality ctx={ctx} />;
     case "rewards": return <Rewards ctx={ctx} />;
     case "codes": return <Codes ctx={ctx} />;
     case "notices": return <Notices ctx={ctx} />;
