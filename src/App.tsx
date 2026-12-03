@@ -9,7 +9,7 @@ import LocalGame from "./LocalGame";
 import MyGames from "./MyGames";
 import Tutorial from "./play/Tutorial";
 import { beginFirstGameTutorial, finishTutorial, needsWelcome, saveWelcomeInvite, savedWelcomeInvite, type TutorialOutcome } from "./play/tutorial-progress";
-import { LessonPage, WelcomeDialog } from "./play/Onboarding";
+import { LessonPage, ServiceIntroHost, WelcomeDialog } from "./play/Onboarding";
 import HumanGame from "./play/HumanGame";
 import SoloGame from "./play/SoloGame";
 import { setOwnLook } from "./play/own-look";
@@ -93,9 +93,10 @@ const inOnlineFlow = (r: Route) => r === "online" || r === "online-room" || r ==
 
 /**
  * ONBOARDING-2 (D-470): screens the first-visit welcome may open over. Not over the lesson/tutorial screens
- * themselves, the lab, the admin console or a spectator link (watching needs no rules first).
+ * themselves, the lab, the admin console, a spectator link (watching needs no rules first) or the daily page
+ * (ONBOARDING-3: a shared-result link or a direct #daily visit keeps its own purpose; 오늘의 요트 has its own guide).
  */
-const WELCOME_HIDDEN: ReadonlySet<Route> = new Set<Route>(["tutorial", "practice", "learn", "spectate", "admin"]);
+const WELCOME_HIDDEN: ReadonlySet<Route> = new Set<Route>(["tutorial", "practice", "learn", "spectate", "admin", "daily"]);
 /** The welcome's last button says where the player goes next (the screen under it). */
 function welcomeDestination(page: Route): string {
   if (page === "online" || page === "online-room") return "온라인 대전으로";
@@ -536,6 +537,7 @@ export default function App() {
         }} />}
         {page === "practice" && <Tutorial practiceOnly onExit={() => stepBack(inGameFlow, "home")} />}
         {page === "learn" && <LessonPage onExit={() => stepBack(inGameFlow, "home")} />}
+        <ServiceIntroHost />
         {welcomeShown && <WelcomeDialog context={{ invite: welcomeInvite.current ?? screenInvite, destination: welcomeDestination(page) }} onFinish={closeWelcome} />}
         {(page === "online" || page === "online-room") && !onlineServer && <OnlineSoon navigate={navigate} />}
         {page === "online" && onlineServer && !onlineHeld && (

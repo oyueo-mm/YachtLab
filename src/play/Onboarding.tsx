@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, Check, Dices, Flag, Sparkles, Trophy, X } from "lucide-react";
+import { BookOpen, CalendarDays, Check, Dices, Flag, Globe, Palette, Sparkles, Trophy, User, X } from "lucide-react";
 import { DieIcon } from "../Dice";
 import { names, score, type Category } from "../engine";
 import Tutorial from "./Tutorial";
@@ -18,7 +18,32 @@ import { clearLessonStep, saveLessonStep, savedLessonStep, type TutorialOutcome 
  * record, statistic, quest, achievement or reward can come from it.
  */
 
-export type LessonContext = { invite: string | null; destination: string };
+export type LessonContext = { invite: string | null; destination: string; intro?: boolean };
+
+/**
+ * ONBOARDING-3 (D-1160): the service intro folded into the welcome's first screen — four contents in one glance,
+ * no extra popup. It is left out when the visit has its own purpose (a friend's invite link), and the same tiles open
+ * again from the settings help (`ServiceIntroDialog`). Wording stays true whatever the shop pool or reward amounts are.
+ */
+const SERVICE_TILES = [
+  { icon: Globe, title: "온라인 대전", text: "친구·다른 이용자와 실시간으로" },
+  { icon: User, title: "혼자 플레이", text: "AI 대전, 1인 플레이, 로컬 대전" },
+  { icon: CalendarDays, title: "오늘의 요트", text: "매일 같은 주사위 도전과 전략 퍼즐" },
+  { icon: Palette, title: "수집과 꾸미기", text: "주사위·보드판을 모으고 꾸며요" },
+] as const;
+
+export function ServiceTiles() {
+  return (
+    <ul className="onboarding-service" aria-label="요트다이스랩에서 할 수 있는 것">
+      {SERVICE_TILES.map(({ icon: Icon, title, text }) => (
+        <li key={title}>
+          <Icon size={18} aria-hidden="true" />
+          <span><strong>{title}</strong><small>{text}</small></span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 const PAGES = ["목표", "한 턴", "직접 해 보기", "12개 족보", "골라 보기", "점수와 승리"] as const;
 
@@ -59,7 +84,7 @@ export function Onboarding({ mode, context, onFinish }: { mode: "welcome" | "les
         </ol>
       )}
       <div className="onboarding-body">
-        {step === 0 && <Welcome invite={context.invite} onKnow={() => finish("experienced")} onLearn={() => setStep(1)} />}
+        {step === 0 && <Welcome invite={context.invite} intro={context.intro !== false && !context.invite} onKnow={() => finish("experienced")} onLearn={() => setStep(1)} />}
         {step === 1 && <Goal />}
         {step === 2 && <TurnFlow />}
         {step === 3 && <Tutorial lesson onExit={() => setStep(4)} />}
@@ -89,12 +114,13 @@ export function Onboarding({ mode, context, onFinish }: { mode: "welcome" | "les
   );
 }
 
-function Welcome({ invite, onKnow, onLearn }: { invite: string | null; onKnow: () => void; onLearn: () => void }) {
+function Welcome({ invite, intro, onKnow, onLearn }: { invite: string | null; intro: boolean; onKnow: () => void; onLearn: () => void }) {
   return (
     <section className="onboarding-page onboarding-welcome" aria-label="경험 선택">
+      {intro && <ServiceTiles />}
       <p className="onboarding-lead">요트다이스를 해 본 적 있나요?</p>
       <div className="onboarding-choices">
-        <button type="button" className="primary onboarding-choice" onClick={onLearn}>
+        <button type="button" className="primary onboarding-choice" onClick={onLearn} autoFocus>
           <Sparkles size={20} aria-hidden="true" />
           <strong>처음이에요</strong>
           <span>3분 동안 규칙을 배우고 직접 굴려 봐요</span>
@@ -210,6 +236,38 @@ export function WelcomeDialog({ context, onFinish }: { context: LessonContext; o
   return (
     <dialog ref={dialog} className="modal onboarding-dialog" aria-labelledby="onboarding-title" onCancel={(event) => event.preventDefault()}>
       <Onboarding mode="welcome" context={context} onFinish={onFinish} />
+    </dialog>
+  );
+}
+
+export const OPEN_SERVICE_INTRO_EVENT = "yachtlab:open-service-intro";
+/** Mounted once by the app: the settings help asks it to show the service intro again. */
+export function ServiceIntroHost() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener(OPEN_SERVICE_INTRO_EVENT, show);
+    return () => window.removeEventListener(OPEN_SERVICE_INTRO_EVENT, show);
+  }, []);
+  return open ? <ServiceIntroDialog onClose={() => setOpen(false)} /> : null;
+}
+
+/** Settings help: the service intro again, on its own (nothing is recorded, no answer is asked). */
+export function ServiceIntroDialog({ onClose }: { onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const node = dialog.current;
+    if (node && !node.open) node.showModal?.();
+  }, []);
+  return (
+    <dialog ref={dialog} className="modal onboarding-dialog" aria-labelledby="service-intro-title" onClose={onClose}>
+      <div className="onboarding">
+        <header className="onboarding-head">
+          <h2 id="service-intro-title"><Sparkles size={18} aria-hidden="true" /> 요트다이스랩 소개</h2>
+          <button type="button" className="text-button onboarding-skip" onClick={() => dialog.current?.close()}><X size={16} aria-hidden="true" /> 닫기</button>
+        </header>
+        <div className="onboarding-body"><ServiceTiles /></div>
+      </div>
     </dialog>
   );
 }
