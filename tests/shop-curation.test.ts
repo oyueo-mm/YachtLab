@@ -30,7 +30,7 @@ describe("UI-2 shop curation (editorial only, existing catalog)", () => {
   it("filters by category, tier, theme, text, ownership, currency and price band", () => {
     const dice = filterItems(forSale, { ...EMPTY_QUERY, category: "dice" }, ctx);
     expect(dice.every((i) => i.category === "dice")).toBe(true);
-    expect(dice.length).toBe(35); // 34 sold + dice.ach.gold (ACHIEVE-2, shown as an achievement reward)
+    expect(dice.length).toBe(37); // 36 sold (34 + 2 rev-7 dice of COSMETIC-COLLECTION-2) + dice.ach.gold (ACHIEVE-2, shown as an achievement reward)
     expect(filterItems(forSale, { ...EMPTY_QUERY, category: "dice", tier: "common" }, ctx)).toHaveLength(6);
     const lava = filterItems(forSale, { ...EMPTY_QUERY, collection: "lava" }, ctx).map((i) => i.id).sort();
     expect(lava).toEqual(["board.volcano", "dice.lava", "emote.fire"].sort());
@@ -57,19 +57,20 @@ describe("UI-2 shop curation (editorial only, existing catalog)", () => {
     const rec = sortItems(forSale, "recommended").map((i) => i.id);
     expect(rec.slice(0, EDITOR_PICKS.length)).toEqual(EDITOR_PICKS.filter((id) => forSale.some((i) => i.id === id)));
     const fresh = sortItems(forSale, "new");
-    expect(fresh[0].rev).toBe(6); // DIE-DESIGN-3: the newest revision is the 12 emotes of the second Die series
+    expect(fresh[0].rev).toBe(7); // COSMETIC-COLLECTION-2: the newest revision is the new dice and boards
     const asc = sortItems(forSale, "price-asc").map(sortPrice);
     expect(asc).toEqual([...asc].sort((a, b) => a - b));
     const desc = sortItems(forSale.filter((i) => sortPrice(i) !== Infinity), "price-desc").map(sortPrice);
     expect(desc).toEqual([...desc].sort((a, b) => b - a));
     expect(sortItems(forSale, "tier-desc").map((i) => i.tier).filter((t) => t !== "special")[0]).toBe("mythic");
-    expect(newItems(forSale).every((i) => i.rev === 6)).toBe(true);
-    expect(newItems(forSale).length).toBe(12);
+    const newest = forSale.filter((i) => i.rev === 7);
+    expect(newItems(forSale).every((i) => i.rev === 7)).toBe(true);
+    expect(newItems(forSale).length).toBe(newest.length); // the rev-7 dice and boards (COSMETIC-COLLECTION-2)
     const rail = newRail(forSale);
-    expect(rail).toHaveLength(12); // few enough to show all of them: the 12 Die emotes of series 2
-    expect(rail.every((i) => i.rev === 6)).toBe(true);
-    expect(rail.every((i) => i.category === "emote")).toBe(true);
-    expect(rail.map((i) => i.tier).sort()).toEqual(["common", "common", "common", "common", "epic", "epic", "legendary", "legendary", "rare", "rare", "rare", "rare"]);
+    expect(rail).toHaveLength(newest.length); // few enough to show all of them
+    expect(rail.every((i) => i.rev === 7)).toBe(true);
+    expect(rail.every((i) => i.category === "dice" || i.category === "board")).toBe(true);
+    expect(forSale.filter((i) => i.rev === 6)).toHaveLength(12); // the 12 Die emotes of series 2 are no longer the newest
     expect(forSale.filter((i) => i.rev === 2)).toHaveLength(11); // the 2026-11-27 nature collection is still revision 2
   });
 
@@ -85,9 +86,9 @@ describe("UI-2 shop curation (editorial only, existing catalog)", () => {
     const streak = (id: string): typeof ITEMS[number] => ({ id, category: "title", tier: "special", specialKind: "achievement", name: id, acquisition: "achievement", rev: 3, drawExcluded: true, maxLevel: 1, look: { text: id } });
     const withC5 = [...forSale, streak("title.streak30"), streak("title.streak100"), streak("title.streak365")];
     expect(purchasable(withC5.at(-1)!)).toBe(false);
-    expect(newItems(withC5).map((i) => i.id)).toEqual(newItems(forSale).map((i) => i.id)); // still the 12 rev-6 items
+    expect(newItems(withC5).map((i) => i.id)).toEqual(newItems(forSale).map((i) => i.id)); // still only the rev-7 items
     const newest = sortItems(withC5, "new");
-    expect(newest[0].rev).toBe(6);
+    expect(newest[0].rev).toBe(7);
     expect(newest.slice(-3).every((i) => i.acquisition === "achievement" || !purchasable(i))).toBe(true);
     expect(filterItems(withC5, { ...EMPTY_QUERY, price: "coins" }, ctx).some((i) => i.id.startsWith("title.streak"))).toBe(false);
   });

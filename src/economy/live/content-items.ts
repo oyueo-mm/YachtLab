@@ -231,4 +231,18 @@ export const COLLECTION_BOARDS: ContentItem[] = [
   B("volcano", "mythic", "화산", "용암", "#24100a", "bd-volcano", { ...boardUp("bd-volcano bd-lv2", "bd-volcano bd-lv3"), ...NEW }),
 ];
 
-export const CONTENT_ITEMS: ContentItem[] = [...CONTENT_DICE, ...COLLECTION_DICE, ...CONTENT_BOARDS, ...COLLECTION_BOARDS, ...CONTENT_BUBBLES, ...CONTENT_PROFILES, ...CONTENT_NAMEFX, ...CONTENT_FX, ...CONTENT_TITLES];
+/**
+ * COSMETIC-COLLECTION-2 (catalog revision 7): 레트로 아케이드 and 항해 지도. A rare die (no upgrades, like every rare)
+ * and an epic board (Lv.1~3) per theme; prices come from the tier list. Shop only until the owner decides about the draw pools.
+ */
+const NEW7 = { rev: 7, drawExcluded: true as const };
+export const COLLECTION2_ARCADE_NAUT_DICE: ContentItem[] = [
+  D("pixel_cube", "rare", "픽셀 큐브", "아케이드", { face: "#0a0e1f", pip: "#35f0ff", edge: "#4b6bff", pattern: "arcade", accent: "#ff2e93", finish: "matte" }, NEW7),
+  D("brass_parchment", "rare", "황동 리벳 양피지", "항해", { face: "#e6d3a3", pip: "#5a3a12", edge: "#8a6a35", pattern: "parchment", accent: "#7a5420", finish: "satin" }, NEW7),
+];
+export const COLLECTION2_ARCADE_NAUT_BOARDS: ContentItem[] = [
+  B("arcade_screen", "epic", "아케이드 화면", "아케이드", "#07061a", "bd-arcade", { ...boardUp("bd-arcade bd-lv2", "bd-arcade bd-lv3"), ...NEW7 }),
+  B("sea_chart", "epic", "고지도 해도", "항해", "#e6d3a3", "bd-seachart", { ...boardUp("bd-seachart bd-lv2", "bd-seachart bd-lv3"), ...NEW7 }),
+];
+
+export const CONTENT_ITEMS: ContentItem[] = [...CONTENT_DICE, ...COLLECTION_DICE, ...CONTENT_BOARDS, ...COLLECTION_BOARDS, ...COLLECTION2_ARCADE_NAUT_DICE, ...COLLECTION2_ARCADE_NAUT_BOARDS, ...CONTENT_BUBBLES, ...CONTENT_PROFILES, ...CONTENT_NAMEFX, ...CONTENT_FX, ...CONTENT_TITLES];

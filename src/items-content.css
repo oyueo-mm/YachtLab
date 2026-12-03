@@ -1329,3 +1329,30 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
   box-shadow: inset 0 3px 8px #000d, inset 0 -1px 0 #ff6a1a50, 0 0 9px #ff6a1a1c;
 }
 @media (prefers-reduced-motion: reduce) { .bd-volcano .dice-tray-area::after { animation: none !important; display: none; } }
+
+/* COSMETIC-COLLECTION-2 (catalog rev 7): 레트로 아케이드 · 항해 지도. Lv.1 is this static surface; Lv.2/Lv.3 motion is drawn by board-scene.ts. */
+.bd-arcade {
+  --board-surface: repeating-linear-gradient(0deg, #0000 0 2px, #0000002e 2px 3px),
+    linear-gradient(180deg, #0000 0 41.4%, #35f0ffe6 41.4% 42.6%, #0000 42.6%),
+    repeating-linear-gradient(0deg, #ff2e9373 0 1px, #0000 1px 22px) 0 42% / 100% 58% no-repeat,
+    repeating-linear-gradient(90deg, #ff2e9366 0 1px, #0000 1px 30px) 0 42% / 100% 58% no-repeat,
+    linear-gradient(180deg, #0000 42%, #110828 42%),
+    repeating-linear-gradient(0deg, #0b0a2a 0 3px, #0000 3px 11px) 50% 0 / 52% 42% no-repeat,
+    radial-gradient(ellipse 50% 100% at 50% 100%, #ffe36e 0 28%, #ff6fb0 60%, #a02cff 97%, #0000 100%) 50% 0 / 52% 42% no-repeat,
+    linear-gradient(180deg, #07061a, #0b0a2a);
+  --board-edge: #4b6bff; --board-slot: #35f0ff22; --board-light: #35f0ff4d; --board-accent: #ff2e93;
+}
+.bd-seachart {
+  --board-surface: radial-gradient(ellipse at 50% 50%, #0000 52%, #78501e73 100%),
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-60 -60 120 120%22%3E%3Cg stroke=%22%236d4a16%22 fill=%22none%22 stroke-width=%221.2%22%3E%3Ccircle r=%2246%22 opacity=%22.5%22/%3E%3Ccircle r=%2238%22 opacity=%22.35%22/%3E%3C/g%3E%3Cg fill=%22%236d4a16%22%3E%3Cpath d=%22M0 -50 L8 -8 L50 0 L8 8 L0 50 L-8 8 L-50 0 L-8 -8Z%22 opacity=%22.85%22/%3E%3Cpath d=%22M35 -35 L5 -5 L-35 35 L-5 5Z M-35 -35 L-5 -5 L35 35 L5 5Z%22 opacity=%22.45%22/%3E%3C/g%3E%3Ctext x=%220%22 y=%22-52%22 font-size=%2214%22 font-family=%22serif%22 font-weight=%22700%22 fill=%22%236d4a16%22 text-anchor=%22middle%22%3EN%3C/text%3E%3C/svg%3E") 88% 82% / 120px 120px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M30 72 Q50 15 78 28%22 fill=%22none%22 stroke=%22%23a33a2a%22 stroke-width=%221.6%22 stroke-dasharray=%224 5%22 vector-effect=%22non-scaling-stroke%22/%3E%3Cpath d=%22M76 24 L80 32 M80 24 L76 32%22 stroke=%22%23a33a2a%22 stroke-width=%221.6%22 vector-effect=%22non-scaling-stroke%22/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 0 L34 0 C30 15 38 30 27 45 C20 60 28 80 15 100 L0 100 Z%22 fill=%22%23d8bf86%22 stroke=%22%236d4a16%22 stroke-width=%221.4%22 vector-effect=%22non-scaling-stroke%22/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2272%22 height=%2252%22 viewBox=%220 0 72 52%22%3E%3Cg fill=%22none%22 stroke=%22%23286478%22 stroke-opacity=%22.45%22 stroke-width=%221.2%22%3E%3Cpath d=%22M8 12 q4 -4 8 0 q4 4 8 0%22/%3E%3Cpath d=%22M44 30 q4 -4 8 0 q4 4 8 0%22/%3E%3Cpath d=%22M22 46 q4 -4 8 0 q4 4 8 0%22 stroke-opacity=%22.3%22/%3E%3C/g%3E%3C/svg%3E") 0 0 / 72px 52px repeat,
+    linear-gradient(90deg, #0000 30%, #468c9624 30%),
+    linear-gradient(165deg, #ecdcae, #e6d3a3 55%, #d4bb85);
+  --board-edge: #8a6a35; --board-slot: #6d4a161f; --board-light: #fff2c859; --board-accent: #a33a2a;
+}
+.bd-arcade { --bonus-c: #35f0ff; }
+.bd-seachart { --bonus-c: #c9a14a; }
+.bd-arcade .full-flash { --full-c: #ff2e93; }
+.bd-seachart .full-flash { --full-c: #c9a14a; }
