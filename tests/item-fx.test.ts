@@ -8,8 +8,8 @@ import { DIE_C_SERIES2_IDS } from "../src/emote-art/die-c/play";
 import { BOARD_FX_TEXT, DICE_FX_TEXT } from "../src/fx-texts";
 
 // ACHIEVE-2 achievement-only rewards (rev 3) are fixed Lv.1 items, not part of the upgradable shop line.
-// COSMETIC-COLLECTION-2 (rev 7) rare dice are fixed Lv.1 like every rare die; their boards (epic) keep the Lv.1~3 line.
-const of = (c: string) => ITEMS.filter((i) => i.category === c && i.tier !== "basic" && i.acquisition !== "achievement" && !(i.rev === 7 && i.maxLevel === 1));
+// COSMETIC-COLLECTION-2 (rev 8) rare dice are fixed Lv.1 like every rare die; their boards (epic) keep the Lv.1~3 line.
+const of = (c: string) => ITEMS.filter((i) => i.category === c && i.tier !== "basic" && i.acquisition !== "achievement" && !(i.rev === 8 && i.maxLevel === 1));
 
 describe("cosmetic upgrade effects (2026-11-26)", () => {
   it("level texts in the main bundle match the effect profiles", () => {

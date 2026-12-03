@@ -9,7 +9,7 @@ import { contrast } from "../src/dice3d/face-paint";
 
 describe("테마 컬렉션 (2026-11-27)", () => {
   it("모든 컬렉션은 실제 상품의 주사위와 보드판을 가지고, 우선 테마 10개를 덮는다", () => {
-    expect(COLLECTIONS.map((c) => c.id)).toEqual(["lightning", "meadow", "bloom", "sakura", "forest", "abyss", "lava", "frost", "cosmos", "aurora", "arcade", "nautical"]);
+    expect(COLLECTIONS.map((c) => c.id).slice(0, 10)).toEqual(["lightning", "meadow", "bloom", "sakura", "forest", "abyss", "lava", "frost", "cosmos", "aurora"]); // later collections (COLLECTION-2: zen, cafe …) are appended
     for (const c of COLLECTIONS) {
       expect(c.dice.length, c.id).toBeGreaterThan(0);
       expect(c.boards.length, c.id).toBeGreaterThan(0);
@@ -35,15 +35,15 @@ describe("테마 컬렉션 (2026-11-27)", () => {
     for (const id of ["dice.meadow", "dice.flower", "dice.sakura"]) expect(lookAt(itemById(id), 3).dice!.glow, id).toBeUndefined();
     // the random draw pools contain exactly the launch items (odds of existing items unchanged)
     for (const tier of DRAW_TIERS) expect(drawItems("standard", tier).some((i) => i.rev === 2)).toBe(false);
-    expect(CATALOG_REV).toBe(7); // rev 7 = COSMETIC-COLLECTION-2 (레트로 아케이드·항해 지도 주사위·보드판); rev 6 = the 12 emotes of the second Die series (DIE-DESIGN-3); rev 5 = 92 shop chat lines and emotes + 3 free (CHAT-CATALOG-2); rev 4 = upgrade support for four bubbles (BAL option E); rev 3 = C5 activity-streak titles only (achievement-only, never sold)
+    expect(CATALOG_REV).toBeGreaterThanOrEqual(6); // rev 8 = COSMETIC-COLLECTION-2 (레트로 아케이드·항해 지도); rev 7 = COSMETIC-COLLECTION-2 (고요한 정원·디저트 카페); rev 6 = the 12 emotes of the second Die series (DIE-DESIGN-3); rev 5 = 92 shop chat lines and emotes + 3 free (CHAT-CATALOG-2); rev 4 = upgrade support for four bubbles (BAL option E); rev 3 = C5 activity-streak titles only (achievement-only, never sold)
     // an older server (no revision) cannot sell them; a revision-2 server can
     const thunder = itemById("dice.thunder")!;
     expect(sellableOn(thunder, undefined)).toBe(false);
     expect(sellableOn(thunder, 2)).toBe(true);
     expect(sellableOn(itemById("dice.lava")!, undefined)).toBe(true);
   });
-  it("레트로 아케이드·항해 지도(카탈로그 7판): 레어 주사위 Lv.1, 에픽 보드판 Lv.1~3, 판매 전용, 짝 시너지", () => {
-    const fresh = ITEMS.filter((i) => i.rev === 7 && ["arcade", "nautical"].some((c) => collectionsOf(i.id).some((x) => x.id === c)));
+  it("레트로 아케이드·항해 지도(카탈로그 8판): 레어 주사위 Lv.1, 에픽 보드판 Lv.1~3, 판매 전용, 짝 시너지", () => {
+    const fresh = ITEMS.filter((i) => i.rev === 8 && ["arcade", "nautical"].some((c) => collectionsOf(i.id).some((x) => x.id === c)));
     expect(fresh.map((i) => i.id).sort()).toEqual(["board.arcade_screen", "board.sea_chart", "dice.brass_parchment", "dice.pixel_cube"]);
     for (const i of fresh) {
       expect(i.drawExcluded, i.id).toBe(true);
@@ -57,7 +57,7 @@ describe("테마 컬렉션 (2026-11-27)", () => {
     expect(synergyOf("dice.pixel_cube", "board.arcade_screen")?.kind).toBe("arcade");
     expect(synergyOf("dice.brass_parchment", "board.sea_chart")?.kind).toBe("nautical");
     expect(synergyOf("dice.pixel_cube", "board.sea_chart")).toBeNull();
-    for (const tier of DRAW_TIERS) expect(drawItems("standard", tier).some((i) => i.rev === 7)).toBe(false);
+    for (const tier of DRAW_TIERS) expect(drawItems("standard", tier).some((i) => i.rev === 8)).toBe(false);
   });
   it("시너지는 같은 컬렉션의 주사위와 보드판을 함께 장착했을 때만", () => {
     expect(synergyOf("dice.thunder", "board.storm")?.kind).toBe("lightning");

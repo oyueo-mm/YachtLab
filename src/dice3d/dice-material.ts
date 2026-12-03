@@ -110,6 +110,12 @@ export function diceMaterialSpec(look: DiceLook | null | undefined, itemId?: str
     case "abyss":
       s = spec({ class: "resin", roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.05, env: 0.85, selfGlow: 0.25, motion: "shimmer", sound: "resin" });
       break;
+    case "cookie":
+      s = spec({ class: "porcelain", roughness: 0.78, clearcoat: 0.12, clearcoatRoughness: 0.5, env: 0.15, sheen: 0.35, sheenColor: "#ffe0c8", sound: "resin" });
+      break;
+    case "pebble":
+      s = spec({ class: "stone", roughness: 0.62, clearcoat: 0.1, clearcoatRoughness: 0.5, env: 0.2, pipDepth: 0.7, sound: "stone" });
+      break;
     case "arcade":
       s = spec({ class: "plastic", roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.4, env: 0.3, sound: "plastic" });
       break;

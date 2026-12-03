@@ -172,6 +172,27 @@
   --board-frame: linear-gradient(180deg, #1c0f0b, #0c0605 70%);
   --board-edge: #a8501f; --board-slot: #ff6a1a1f; --board-light: #ff9a3c26; --board-accent: #ffb067;
 }
+/* COSMETIC-COLLECTION-2 (2026-12-03): 디저트 카페 식탁보 and 고요한 정원 (가산수). Surfaces stay mid-dark so white pips and
+   the score text keep their contrast; the pink / sand tones come from the pattern, not from a light base. */
+.bd-cafe {
+  --board-surface: radial-gradient(circle at 10% 18%, #fff6ea66 0 7px, transparent 8px), radial-gradient(circle at 90% 84%, #fff6ea55 0 7px, transparent 8px),
+    radial-gradient(ellipse at 50% -30%, #ffe3ea40, transparent 62%),
+    repeating-linear-gradient(90deg, #ffd9e233 0 22px, transparent 22px 44px), repeating-linear-gradient(0deg, #ffd9e233 0 22px, transparent 22px 44px),
+    linear-gradient(170deg, #b9707f, #a35a6b 60%, #8a4659);
+  --board-frame: linear-gradient(180deg, #7d3f4f, #5f2c3b 70%);
+  --board-edge: #f0c3ce; --board-slot: #fff0f428; --board-light: #ffe9ee52; --board-accent: #ffd3de;
+}
+.bd-zen {
+  --board-grain: var(--grain-sand);
+  --board-surface: radial-gradient(ellipse 30px 20px at 27% 58%, #a9a9a0 0, #62625b 62%, transparent 66%),
+    radial-gradient(ellipse 20px 14px at 42% 38%, #a3a39a 0, #5a5a54 62%, transparent 66%),
+    radial-gradient(ellipse 34px 22px at 74% 60%, #a9a9a0 0, #5d5d57 62%, transparent 66%),
+    radial-gradient(ellipse 30px 7px at 29% 70%, #281f0e55, transparent), radial-gradient(ellipse 34px 8px at 76% 72%, #281f0e55, transparent),
+    repeating-linear-gradient(180deg, transparent 0 9px, #3a2f1844 9px 10px, #fff4d01c 10px 11px),
+    radial-gradient(ellipse at 50% -20%, #fff4d03a, transparent 60%), linear-gradient(175deg, #9c8f66, #8a7d57 60%, #766a47);
+  --board-frame: linear-gradient(180deg, #4a3f27, #2f2717 70%);
+  --board-edge: #cbbd93; --board-slot: #fff4d024; --board-light: #fff4d04d; --board-accent: #f2e6bd;
+}
 .bd-deepsea {
   --board-surface: repeating-radial-gradient(ellipse at 63% -18%, #68dbdd26 0 1px, transparent 3px 19px),
     radial-gradient(ellipse at 67% 5%, #176680, #0c324a 56%, #08172a 92%);
@@ -1284,6 +1305,10 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
 /* FX-1: marble / ice / volcano draw their own veins, frost and cracks in the Lv.2/Lv.3 scenes (A1, board-scene.ts):
    the grain is the Lv.1 surface only, so the two networks never overlap with different shapes. */
 .bd-marble.bd-lv2, .bd-marble.bd-lv3, .bd-ice.bd-lv2, .bd-ice.bd-lv3 { --board-grain: none; }
+/* BOARD-ART-1: the Lv.1 floor of the redrawn boards is a baked bitmap (src/play/board-art/bake.ts); until it is ready the
+   plain gradient above shows. The still life on top (branch, petals, jellyfish, lava river) is the board layer's canvas. */
+.bd-sakura .dice-tray-area, .bd-sakura .dice-row, .bd-sakura.board-sample { background: var(--art-sakura, none) center / cover no-repeat, var(--board-surface), var(--board-color) !important; }
+.bd-deepsea .dice-tray-area, .bd-deepsea .dice-row, .bd-deepsea.board-sample { background: var(--art-deep, none) center / cover no-repeat, var(--board-surface), var(--board-color) !important; }
 /* VOLCANO-DESIGN-3: every level keeps the same floor; the effects add up (Lv.1 → Lv.2 → Lv.3).
    Floor (all levels, also static / thumbnails): the baked rock, with the lava glow (--volcano-hot) laid over it.
    Lv.1  the cracks breathe (opacity only, stepped: it stays on the compositor) and a few embers rise (CSS).

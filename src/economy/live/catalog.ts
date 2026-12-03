@@ -81,7 +81,7 @@ export type ItemDef = {
   drawExcluded?: true;
 };
 /** The newest catalog revision in this build (a server snapshot reports the one it sells). */
-export const CATALOG_REV = 7;
+export const CATALOG_REV = 8;
 /** Can this server sell the item yet? Older servers report no revision (= 1). */
 export const sellableOn = (item: ItemDef, serverRev: number | undefined) => (item.rev ?? 1) <= (serverRev ?? 1);
 export const upgradeSupportedOn = (item: ItemDef, serverRev: number | undefined) =>

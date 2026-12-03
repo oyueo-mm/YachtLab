@@ -1,7 +1,7 @@
 {
   "schema": "yachtlab-task-v1",
   "id": "COLLECTION-2-ARCADE-NAUT",
-  "goal": "COSMETIC-COLLECTION-2: 레트로 아케이드·항해 지도 주사위·보드판(카탈로그 7판, 판매 전용) 구현",
+  "goal": "COSMETIC-COLLECTION-2: 레트로 아케이드·항해 지도 주사위·보드판(카탈로그 8판, 판매 전용) 구현",
   "cycle": "GROWTH-2",
   "track": "COSMETIC-COLLECTION",
   "status": "review",
@@ -27,7 +27,7 @@
   "depends_on": [],
   "remaining": [
     "PR CI·독립 검증",
-    "정원·카페 스레드와 CATALOG_REV 7·테스트 숫자·i18n 기준선 충돌 정리",
+    "정원·카페 스레드와 main(#481) 병합 완료, rev 8로 정리",
     "실기기 확인(OWNER 점검표)"
   ],
   "decisions": [
@@ -37,7 +37,7 @@
       "ref": "COSMETIC-COLLECTION-1"
     },
     {
-      "what": "정원·카페 스레드와 rev 7 공유, 항목은 파일 끝 별도 블록",
+      "what": "#481 병합 뒤 rev 8로 분리",
       "why": "충돌 최소화",
       "ref": "thread relay"
     }
