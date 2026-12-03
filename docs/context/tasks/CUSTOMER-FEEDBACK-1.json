@@ -24,17 +24,25 @@
       "state": "not_needed"
     }
   ],
-  "next_steps": [
-    "PR 병합(low 위험, CI만)",
-    "트랙 스레드 진행에 따라 반영 상태 갱신"
-  ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
   "model_assignment": {
-    "model": "sonnet",
-    "effort": "unverifiable",
-    "reason": "문서 작업"
-  }
+    "tier": "sonnet-medium",
+    "rationale": "문서 정리 작업",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "updated_at": "2026-12-03T10:30:00Z",
+  "depends_on": [],
+  "remaining": [
+    "PR 병합(low 위험, CI만)",
+    "트랙 스레드 진행에 따라 반영 상태 갱신"
+  ],
+  "next_steps": [
+    "PR 병합(low 위험, CI만)",
+    "트랙 스레드 진행에 따라 반영 상태 갱신"
+  ]
 }
