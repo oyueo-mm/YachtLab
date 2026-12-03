@@ -2,6 +2,7 @@ import type { LandSound } from "./dice3d/dice-fx";
 import { socialItem } from "./social/catalog";
 import { dieSounds, emoteSound, type DiceMaterial, type EmoteSound } from "./sound-packs";
 import { bgmAudible, getSettings, sfxAudible, subscribeSettings } from "./settings";
+import { makeDieCVoices } from "./emote-art/die-c/voices";
 
 /**
  * Sound effects synthesized at runtime with the Web Audio API.
@@ -48,6 +49,10 @@ export type Sfx =
   | "fxBell"
   | "fxWhoosh"
   | "fxFanfare"
+  /** GACHA-UX-3 draw sounds: the hand is complete (a soft double tick), and the dedicated legendary / mythic reveal stings. */
+  | "drawHand"
+  | "drawLegend"
+  | "drawMythic"
   /** Lv.3 dice landing accent (theme from the dice effect profile). */
   | "diceFx"
   /** Lv.3 dice: the theme layer waking up as the dice leave the hand (quieter than the landing accent). */
@@ -185,6 +190,9 @@ const busOf = (name: Sfx): SfxBus => {
     case "fxBell":
     case "fxWhoosh":
     case "fxFanfare":
+    case "drawHand":
+    case "drawLegend":
+    case "drawMythic":
       return "moment";
     default:
       return "ui";
@@ -310,6 +318,7 @@ export function syncAudioSession(settings = getSettings()) {
   const session = (navigator as Navigator & { audioSession?: AudioSessionLike }).audioSession;
   if (!session) return;
   const type = bgmAudible(settings) ? "playback" : "auto";
+  if (type === "auto") syncSilentElement(false);
   try {
     if (session.type !== type) session.type = type;
   } catch {
@@ -320,7 +329,8 @@ export function syncAudioSession(settings = getSettings()) {
 let primed = false;
 /** Older iOS only counts the context as started once a source plays inside the gesture: one silent sample. */
 function prime(audio: AudioContext) {
-  if (primed) return;
+  // Repeated until the context really runs: a first attempt made outside a gesture (pointerdown) does not count.
+  if (primed && audio.state === "running") return;
   primed = true;
   try {
     const src = audio.createBufferSource();
@@ -332,6 +342,35 @@ function prime(audio: AudioContext) {
   }
 }
 
+/**
+ * iOS before 16.4 has no `navigator.audioSession`; the only way to get media routing (sound with the ring
+ * switch on silent) there is an HTML media element that is playing. A silent looping clip is started inside
+ * the gesture while the music is on, and paused again when it is off (same rule as syncAudioSession).
+ */
+const isIos = () => typeof navigator !== "undefined" && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+let silentEl: HTMLAudioElement | null = null;
+const SILENT_WAV = "data:audio/wav;base64,UklGRsQPAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YaAPAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA"; // 0.5 s of real (silent) samples: a zero-length clip ends at once and holds no audio route
+function syncSilentElement(wanted: boolean) {
+  if (typeof document === "undefined" || !isIos() || (navigator as Navigator & { audioSession?: unknown }).audioSession) return;
+  try {
+    if (!wanted) {
+      silentEl?.pause();
+      return;
+    }
+    if (!silentEl) {
+      silentEl = document.createElement("audio");
+      silentEl.src = SILENT_WAV;
+      silentEl.loop = true;
+      silentEl.setAttribute("playsinline", "");
+      silentEl.setAttribute("aria-hidden", "true");
+    }
+    if (silentEl.paused) void silentEl.play().catch(() => undefined);
+  } catch {
+    /* media routing is a best effort */
+  }
+}
+
+let leftPage = false;
 const notifyUnlocked = () => unlockListeners.forEach((fn) => fn());
 
 /**
@@ -345,8 +384,14 @@ export function unlockAudio() {
   if (!sfxAudible(settings) && !bgmAudible(settings)) return;
   const audio = context();
   if (!audio) return;
+  if (bgmAudible(settings)) syncSilentElement(true);
   prime(audio);
-  if (audio.state === "running") notifyUnlocked();
+  if (audio.state === "running" && leftPage && isIos()) {
+    // iOS can keep reporting "running" after a lock or an app switch while nothing is audible any more;
+    // a suspend/resume inside the gesture restarts the output once (D-957).
+    leftPage = false;
+    void audio.suspend().then(() => audio.resume()).then(notifyUnlocked, () => undefined);
+  } else if (audio.state === "running") notifyUnlocked();
   else void audio.resume().then(notifyUnlocked, () => undefined);
 }
 const unlockListeners = new Set<() => void>();
@@ -386,13 +431,16 @@ export function installAudioUnlock() {
   installed = true;
   const unlock = (e: Event) => {
     if (e.type === "keydown" && (e as KeyboardEvent).key === "Escape") return; // Escape is not an activation
-    if (ctx && ctx.state === "running" && primed) return; // cheap path: nothing to do on every tap
+    if (ctx && ctx.state === "running" && primed && !leftPage) return; // cheap path: nothing to do on every tap
     unlockAudio();
   };
   for (const type of UNLOCK_EVENTS) window.addEventListener(type, unlock, { capture: true, passive: true });
   // Switching sound off (or the music) must hand the iOS session back even though no unlock runs then.
   subscribeSettings(() => syncAudioSession());
-  document.addEventListener("visibilitychange", resumeIfAllowed);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) leftPage = isIos();
+    else resumeIfAllowed();
+  });
   window.addEventListener("pageshow", resumeIfAllowed);
   window.addEventListener("focus", resumeIfAllowed);
 }
@@ -896,6 +944,12 @@ function landVoice(audio: BaseAudioContext, out: AudioNode, t: number, kind: Lan
 }
 
 export function playEmoteSfx(id: string, level = 1) {
+  // The Die emotes in the original C style (DIE-DESIGN-2): one sequence per level, timed to the acting.
+  const dieC = `${id.slice("emote.".length)}.${Math.max(1, Math.min(3, Math.round(level)))}`;
+  if (DIE_C_VOICES[dieC]) {
+    playSfx("emoteLv3", { voice: dieC });
+    return;
+  }
   if (level >= 3 && EMOTE_VOICES[id.slice("emote.".length)]) {
     playSfx("emoteLv3", { voice: id.slice("emote.".length) });
     return;
@@ -976,16 +1030,60 @@ export const EMOTE_VOICES: Record<string, Voice> = {
   starlight: (a, o, t) => { for (let i = 0; i < 9; i++) bell(a, o, t + i * 0.05, 1568 * Math.pow(2, (i % 5) / 12 * 3), 0.4, 0.025); },
   angry: (a, o, t) => { syllable(a, o, t, 160, 0.25, 0.1, 500); burst(a, o, t + 0.1, 0.2, 0.05, "highpass", 4000); },
   rage: (a, o, t) => { syllable(a, o, t, 140, 0.35, 0.13, 450); burst(a, o, t + 0.1, 0.4, 0.08, "highpass", 4000, 8000); tone(a, o, t, 70, 0.4, 0.08, "sawtooth", 60); },
-  question: (a, o, t) => { tone(a, o, t, 440, 0.18, 0.07, "triangle", 660); },
-  question2: (a, o, t) => { tone(a, o, t, 440, 0.15, 0.06, "triangle", 660); tone(a, o, t + 0.18, 520, 0.18, 0.06, "triangle", 820); },
-  exclaim: (a, o, t) => { tone(a, o, t, 880, 0.12, 0.07, "square"); },
-  exclaim2: (a, o, t) => { tone(a, o, t, 880, 0.08, 0.06, "square"); tone(a, o, t + 0.11, 1175, 0.12, 0.06, "square"); },
-  interrobang: (a, o, t) => { tone(a, o, t, 440, 0.14, 0.06, "triangle", 760); tone(a, o, t + 0.16, 1047, 0.12, 0.06, "square"); },
+  // EMOTE-MOTION-2: the sounds follow the motion (src/emote-art/symbol-art.css): ? leans, then its dot lands (≈ 0.58 s); ! lands at ≈ 0.46 s
+  question: (a, o, t) => { tone(a, o, t, 440, 0.18, 0.07, "triangle", 660); tone(a, o, t + 0.58, 740, 0.09, 0.04, "sine", 560); },
+  question2: (a, o, t) => { tone(a, o, t, 440, 0.15, 0.06, "triangle", 660); tone(a, o, t + 0.42, 520, 0.18, 0.06, "triangle", 820); tone(a, o, t + 0.58, 740, 0.08, 0.035, "sine", 560); tone(a, o, t + 1.0, 780, 0.08, 0.035, "sine", 590); },
+  exclaim: (a, o, t) => { tone(a, o, t + 0.1, 1320, 0.14, 0.03, "sine", 700); tone(a, o, t + 0.46, 880, 0.12, 0.07, "square"); burst(a, o, t + 0.46, 0.05, 0.06, "lowpass", 900); },
+  exclaim2: (a, o, t) => { tone(a, o, t + 0.1, 1320, 0.14, 0.03, "sine", 700); tone(a, o, t + 0.46, 880, 0.08, 0.06, "square"); tone(a, o, t + 0.72, 1175, 0.12, 0.06, "square"); },
+  interrobang: (a, o, t) => { tone(a, o, t, 440, 0.14, 0.06, "triangle", 760); tone(a, o, t + 0.62, 1320, 0.14, 0.03, "sine", 700); tone(a, o, t + 0.98, 1047, 0.12, 0.06, "square"); },
   smirk: (a, o, t) => { syllable(a, o, t, 260, 0.1, 0.07, 700); syllable(a, o, t + 0.12, 240, 0.14, 0.05, 600); },
   confident: (a, o, t) => { notes(a, o, t, [392, 494, 587], 0.07, 0.14, 0.05, "triangle"); tone(a, o, t + 0.22, 784, 0.3, 0.04, "sine"); },
   gasp: (a, o, t) => { burst(a, o, t, 0.16, 0.1, "bandpass", 1800, 2600, 1.2); tone(a, o, t, 600, 0.12, 0.04, "sine", 900); },
   gift: (a, o, t) => { for (let i = 0; i < 3; i++) burst(a, o, t + i * 0.08, 0.04, 0.06, "bandpass", 900); tone(a, o, t + 0.3, 600, 0.08, 0.07, "sine", 1100); notes(a, o, t + 0.36, [1319, 1568, 2093], 0.05, 0.2, 0.04, "sine"); },
+  pensive: (a, o, t) => { tone(a, o, t, 330, 0.4, 0.04, "sine", 220); },
+  // ---- EMOTE-CATALOG-2 (2026-12): one short, dedicated sound per new emote, all synthesized ----
+  hope_hands: (a, o, t) => { notes(a, o, t, [659, 784], 0.12, 0.3, 0.045, "sine"); bell(a, o, t + 0.3, 1568, 0.6, 0.04); },
+  glitter_eyes: (a, o, t) => { for (let i = 0; i < 5; i++) tone(a, o, t + i * 0.05, 2400 + i * 420, 0.12, 0.03, "sine"); },
+  banzai: (a, o, t) => { syllable(a, o, t, 440, 0.14, 0.1, 1300); syllable(a, o, t + 0.15, 600, 0.26, 0.11, 1500); burst(a, o, t + 0.1, 0.25, 0.06, "highpass", 5000); },
+  heart_die: (a, o, t) => { tone(a, o, t, 523, 0.1, 0.07, "sine"); tone(a, o, t + 0.12, 659, 0.1, 0.07, "sine"); tone(a, o, t + 0.28, 784, 0.35, 0.06, "sine", 880); },
+  wave_hi: (a, o, t) => { tone(a, o, t, 659, 0.1, 0.06, "triangle"); tone(a, o, t + 0.12, 880, 0.2, 0.06, "triangle", 988); },
+  sigh_puff: (a, o, t) => { burst(a, o, t, 0.6, 0.06, "bandpass", 700, 260, 0.6); tone(a, o, t, 300, 0.55, 0.035, "sine", 190); },
+  teary: (a, o, t) => { [0, 0.2, 0.4].forEach((d, i) => syllable(a, o, t + d, 560 - i * 50, 0.14, 0.14, 800)); burst(a, o, t + 0.62, 0.15, 0.05, "bandpass", 3000, 1500, 1.4); },
+  steaming: (a, o, t) => { burst(a, o, t, 0.5, 0.11, "bandpass", 1400, 500, 0.8); tone(a, o, t + 0.1, 150, 0.4, 0.05, "sawtooth", 110); },
+  mull_over: (a, o, t) => { tone(a, o, t, 196, 0.5, 0.05, "sine", 175); tone(a, o, t + 0.3, 262, 0.4, 0.04, "sine", 240); tone(a, o, t + 0.62, 330, 0.18, 0.035, "triangle"); },
+  wait_tap: (a, o, t) => { for (let i = 0; i < 4; i++) tone(a, o, t + i * 0.16, i % 2 ? 1500 : 1900, 0.05, 0.07, "square"); burst(a, o, t + 0.7, 0.3, 0.05, "highpass", 5000); },
+  tongue_out: (a, o, t) => { tone(a, o, t, 300, 0.12, 0.07, "triangle", 640); tone(a, o, t + 0.14, 640, 0.1, 0.06, "triangle", 300); tone(a, o, t + 0.3, 880, 0.12, 0.05, "square"); },
+  wink_pose: (a, o, t) => { tone(a, o, t, 1175, 0.07, 0.05, "sine"); tone(a, o, t + 0.1, 1568, 0.18, 0.05, "sine"); burst(a, o, t + 0.1, 0.1, 0.04, "highpass", 7000); },
+  star_struck: (a, o, t) => { for (let i = 0; i < 8; i++) bell(a, o, t + i * 0.045, 1568 * Math.pow(2, (i % 4) / 12 * 4), 0.35, 0.025); },
+  v_sign: (a, o, t) => { notes(a, o, t, [784, 988, 1175], 0.07, 0.14, 0.05, "triangle"); burst(a, o, t + 0.2, 0.12, 0.05, "highpass", 6000); },
+  jaw_drop: (a, o, t) => { tone(a, o, t, 880, 0.35, 0.08, "triangle", 160); burst(a, o, t + 0.3, 0.1, 0.12, "lowpass", 600); },
+  knocked_out: (a, o, t) => { tone(a, o, t, 420, 0.3, 0.07, "sine", 120); tone(a, o, t + 0.34, 90, 0.18, 0.14, "sine", 50); burst(a, o, t + 0.34, 0.06, 0.1, "lowpass", 900); notes(a, o, t + 0.55, [1760, 2093, 1760], 0.09, 0.12, 0.025, "sine"); },
+  rain_cloud: (a, o, t) => { burst(a, o, t, 0.8, 0.07, "highpass", 4000, 6000); burst(a, o, t + 0.3, 0.7, 0.14, "lowpass", 400, 70); },
+  cold_sweat: (a, o, t) => { for (let i = 0; i < 6; i++) tone(a, o, t + i * 0.06, 520 + (i % 2) * 40, 0.05, 0.05, "triangle"); tone(a, o, t + 0.4, 1200, 0.1, 0.04, "sine", 600); },
+  flex_die: (a, o, t) => { tone(a, o, t, 110, 0.18, 0.12, "sawtooth", 160); notes(a, o, t + 0.16, [392, 523], 0.08, 0.2, 0.06, "square"); burst(a, o, t + 0.16, 0.1, 0.08, "highpass", 4000); },
+  dizzy_spin: (a, o, t) => { tone(a, o, t, 330, 0.8, 0.05, "sine", 880); tone(a, o, t + 0.4, 880, 0.5, 0.04, "sine", 300); },
+  bow_nod: (a, o, t) => { notes(a, o, t, [440, 523], 0.16, 0.22, 0.045, "sine"); bell(a, o, t + 0.34, 1319, 0.5, 0.03); },
+  siren_alert: (a, o, t) => { for (let i = 0; i < 3; i++) tone(a, o, t + i * 0.27, 620, 0.26, 0.07, "square", 960); },
+  head_pop: (a, o, t) => { tone(a, o, t, 180, 0.3, 0.06, "sine", 420); burst(a, o, t + 0.3, 0.1, 0.2, "lowpass", 800); burst(a, o, t + 0.3, 0.3, 0.1, "highpass", 3500, 800); },
+  magma_die: (a, o, t) => { burst(a, o, t, 0.7, 0.1, "lowpass", 500, 250); for (let i = 0; i < 5; i++) tone(a, o, t + 0.08 + i * 0.12, 120 + i * 18, 0.08, 0.08, "sine", 220); },
+  heart_pound: (a, o, t) => { [0, 0.16, 0.5, 0.66].forEach((d, i) => { tone(a, o, t + d, i % 2 ? 70 : 85, 0.12, 0.2, "sine", 45); burst(a, o, t + d, 0.04, 0.06, "lowpass", 300); }); },
+  gold_medal: (a, o, t) => { notes(a, o, t, [523, 659, 784, 1047], 0.09, 0.22, 0.055, "square"); bell(a, o, t + 0.4, 2093, 0.7, 0.045); },
+  standing_ovation: (a, o, t) => { for (let i = 0; i < 9; i++) burst(a, o, t + i * 0.09 + Math.random() * 0.03, 0.03, 0.2, "bandpass", 1500 * jitter(0.2), 1000, 1.2); syllable(a, o, t + 0.1, 440, 0.2, 0.11, 1300); },
+  comeback_flame: (a, o, t) => { tone(a, o, t, 82, 0.2, 0.18, "sine", 55); tone(a, o, t + 0.22, 82, 0.2, 0.18, "sine", 55); burst(a, o, t + 0.1, 0.6, 0.12, "bandpass", 400, 2000, 0.7); notes(a, o, t + 0.45, [392, 523, 659], 0.07, 0.2, 0.05, "square"); },
+  ghost_die: (a, o, t) => { tone(a, o, t, 220, 0.8, 0.05, "sine", 520); tone(a, o, t + 0.1, 224, 0.8, 0.04, "sine", 530); bell(a, o, t + 0.5, 2093, 0.5, 0.025); },
+  hug_die: (a, o, t) => { notes(a, o, t, [392, 494, 587], 0.06, 0.5, 0.04, "sine"); notes(a, o, t + 0.04, [196, 247, 294], 0.06, 0.5, 0.035, "triangle"); },
+  yacht_row: (a, o, t) => { for (let i = 0; i < 5; i++) dieOnDie(a, o, t + i * 0.1 * jitter(0.15), 0.45); notes(a, o, t + 0.55, [523, 659, 784, 1047, 1319], 0.07, 0.3, 0.05, "square"); bell(a, o, t + 0.95, 2093, 0.8, 0.045); },
+  golden_six: (a, o, t) => { dieOnTable(a, o, t, 0.6); [1319, 1568, 2093, 2637].forEach((f, i) => bell(a, o, t + 0.12 + i * 0.07, f, 0.7, 0.04)); },
+  reversal_bolt: (a, o, t) => { burst(a, o, t, 0.06, 0.2, "highpass", 3000); burst(a, o, t + 0.05, 0.6, 0.14, "lowpass", 700, 70); notes(a, o, t + 0.4, [392, 523, 659, 784], 0.07, 0.22, 0.055, "square"); },
+  lucky_halo: (a, o, t) => { [1047, 1319, 1568, 2093].forEach((f, i) => bell(a, o, t + i * 0.09, f, 0.9, 0.035)); tone(a, o, t, 262, 1, 0.025, "sine"); tone(a, o, t, 392, 1, 0.025, "sine"); },
+  challenge_flame: (a, o, t) => { for (let i = 0; i < 3; i++) { tone(a, o, t + i * 0.18, 90, 0.14, 0.2, "sine", 50); burst(a, o, t + i * 0.18, 0.05, 0.1, "lowpass", 800); } burst(a, o, t + 0.2, 0.55, 0.1, "bandpass", 500, 2200, 0.7); },
+  yacht_voyage: (a, o, t) => { tone(a, o, t, 130, 0.9, 0.09, "sawtooth", 125); tone(a, o, t + 0.02, 196, 0.9, 0.05, "sawtooth", 188); burst(a, o, t + 0.7, 0.6, 0.08, "bandpass", 900, 2500, 0.6); notes(a, o, t + 0.9, [523, 659, 784], 0.1, 0.3, 0.04, "sine"); },
+  dice_galaxy: (a, o, t) => { tone(a, o, t, 110, 1.4, 0.05, "sine", 220); for (let i = 0; i < 10; i++) bell(a, o, t + i * 0.07, 1568 * Math.pow(2, (i % 6) / 12 * 3), 0.5, 0.022); dieOnDie(a, o, t + 0.5, 0.4); },
+  champion_crown: (a, o, t) => { notes(a, o, t, [392, 523, 659, 784], 0.1, 0.24, 0.06, "square"); [523, 659, 784, 1047].forEach((f) => tone(a, o, t + 0.45, f, 0.8, 0.03, "triangle")); for (let i = 0; i < 6; i++) burst(a, o, t + 0.5 + i * 0.1, 0.1, 0.08, "highpass", 3000 + i * 500); },
 };
+
+/** DIE-DESIGN-2: the 14 Die emotes' per-level sound sequences (src/emote-art/die-c/voices.ts), keyed "<slug>.<level>". */
+export const DIE_C_VOICES = makeDieCVoices({ tone, burst, bell, notes, syllable, dieOnDie });
 
 /**
  * Render one effect offline through the same buses and limiter as the live mix (measurement and tests:
@@ -1070,7 +1168,9 @@ export function onSfxDuck(fn: (at: number, seconds: number) => void) {
  * per category, peaks kept under −8 dBFS at the default 70 %). Without them the quietest emote sounds
  * (e.g. 😏, 😤, clap) were 15 dB under the loudest and got lost under the dice.
  */
-export const LV3_TRIM_DB: Record<string, number> = { smile: 1, clap: 8, thumb: 3, laugh: 8, wow: 1, cry: 6, handshake: 2, fire: 6, dice: -6, sparkles: 3, crown: -1, cool: 5, think: 2, sweat: 8, please: 2, sleepy: 3, yay: 4, fired_up: 8, clover: 2, target: -4, hundred: 1, rocket: 4, whale: 2, bolt: 4, cake: 3, gem: 1, trophy: -1, starlight: 1, angry: 5, rage: -1, question: 6, question2: 4, exclaim: 3, exclaim2: 2, interrobang: 2, smirk: 8, confident: 3, gasp: 7, gift: 2 };
+export const LV3_TRIM_DB: Record<string, number> = { smile: 1, clap: 8, thumb: 3, laugh: 8, wow: 1, cry: 6, handshake: 2, fire: 6, dice: -6, sparkles: 3, crown: -1, cool: 5, think: 2, sweat: 8, please: 2, sleepy: 3, yay: 4, fired_up: 8, clover: 2, target: -4, hundred: 1, rocket: 4, whale: 2, bolt: 4, cake: 3, gem: 1, trophy: -1, starlight: 1, angry: 5, rage: -1, question: 6, question2: 4, exclaim: 3, exclaim2: 2, interrobang: 2, smirk: 8, confident: 3, gasp: 7, gift: 2,
+  // EMOTE-CATALOG-2: the quieter new voices sit near the dice hit; lift them so the typical emote is clearly louder than a die (audio-mix e2e median check)
+  banzai: 4, wink_pose: 4, v_sign: 4, tongue_out: 4, hope_hands: 4, rain_cloud: 4, dizzy_spin: 4, wait_tap: 3, star_struck: 3, jaw_drop: 5, wave_hi: 5, bow_nod: 5, steaming: 5, cold_sweat: 4, glitter_eyes: 3, mull_over: 4 };
 export const EMOTE_TRIM_DB: Partial<Record<EmoteSound, number>> = { pop: 7, clap: 8, fire: 8, rattle: 10, sigh: 4, wave: 5, bolt: 7, rocket: 3, gem: -2 };
 export const LAND_TRIM_DB: Partial<Record<LandSound, number>> = { zap: 12, fire: 8, spark: 6, crack: 12, cosmic: 3, whoosh: 12, thud: -2, fizz: 3, coin: 2, glass: 2, pop: 2, ice: 1 };
 function trimmed(audio: BaseAudioContext, out: AudioNode, db: number | undefined) {
@@ -1136,6 +1236,7 @@ function dispatch(audio: BaseAudioContext, rawOut: AudioNode, name: Sfx, options
   if (name === "emoteLv3") {
     if (!admit("emote", t, 0.6, k)) return;
     const v = options.voice ?? "";
+    if (DIE_C_VOICES[v]) return DIE_C_VOICES[v](audio, out, t);
     return EMOTE_VOICES[v]?.(audio, trimmed(audio, out, LV3_TRIM_DB[v]), t);
   }
   if (name === "chat") {
@@ -1270,6 +1371,25 @@ function dispatch(audio: BaseAudioContext, rawOut: AudioNode, name: Sfx, options
     case "fxFanfare":
       notes(audio, out, t, [523.25, 659.25, 783.99, 1046.5], 0.07, 0.18, 0.1, "square");
       tone(audio, out, t + 0.3, 1046.5, 0.45, 0.06, "triangle");
+      break;
+    case "drawHand": // the dice that make the hand light up: two soft wooden ticks and one warm note
+      burst(audio, out, t, 0.02, 0.07, "bandpass", 1500, 2600, 2);
+      burst(audio, out, t + 0.07, 0.02, 0.06, "bandpass", 1800, 3000, 2);
+      tone(audio, out, t + 0.1, 659.25, 0.22, 0.07, "triangle");
+      break;
+    case "drawLegend": // legendary: a low drum hit, a rising open chord and a bell ring that hangs (own sound, no fanfare squares)
+      tone(audio, out, t, 98, 0.45, 0.2, "sine", 55);
+      burst(audio, out, t, 0.12, 0.08, "lowpass", 400);
+      [392, 587.33, 783.99, 1174.66].forEach((f, i) => tone(audio, out, t + 0.16 + i * 0.06, f, 0.7, 0.06, "triangle"));
+      bell(audio, out, t + 0.5, 1568, 1.2, 0.07);
+      bell(audio, out, t + 0.62, 2093, 1.0, 0.04);
+      break;
+    case "drawMythic": // mythic: a deep boom, a wide slow swell of stacked fifths and a falling-then-rising glass shimmer
+      tone(audio, out, t, 62, 0.9, 0.26, "sine", 36);
+      burst(audio, out, t, 0.3, 0.1, "lowpass", 260);
+      [196, 293.66, 392, 587.33, 783.99, 1174.66].forEach((f, i) => tone(audio, out, t + 0.3 + i * 0.1, f, 1.4, 0.05, i % 2 ? "triangle" : "sine"));
+      [2093, 2637, 3136, 4186].forEach((f, i) => bell(audio, out, t + 0.9 + i * 0.1, f, 1.1, 0.035));
+      for (let i = 0; i < 6; i++) burst(audio, out, t + 0.5 + i * 0.12, 0.04, 0.035, "highpass", 6500);
       break;
     case "fullHit": // full house (NEXT-2 §5): the triple's note and the pair's note meet in one short chord — lighter than the straight
       tone(audio, out, t, 392, 0.14, 0.1, "triangle");

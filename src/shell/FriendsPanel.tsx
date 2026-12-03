@@ -15,7 +15,7 @@ export function FriendsButton({ open, onOpen, signedIn, current = false }: { ope
   const box = useInbox();
   const alerts = signedIn ? box.requests + box.invites.filter((invite) => invite.expires > Date.now()).length : 0;
   return (
-    <button type="button" className="header-shop header-friends icon-button shell-icon" aria-label={alerts > 0 ? `친구 (새 알림 ${alerts}개)` : "친구"} title="친구"
+    <button type="button" className="header-shop header-friends icon-button shell-icon" data-header-item="friends" aria-label={alerts > 0 ? `친구 (새 알림 ${alerts}개)` : "친구"} title="친구"
       aria-haspopup="dialog" aria-expanded={open} aria-current={current ? "page" : undefined} onClick={onOpen}>
       <UsersRound size={19} aria-hidden="true" /><span>친구</span>
       {alerts > 0 && <b className="header-badge" aria-hidden="true">{alerts > 9 ? "9+" : alerts}</b>}

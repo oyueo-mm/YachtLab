@@ -1,4 +1,6 @@
 import type { Emitter } from "./dice3d/dice-fx";
+import { EMOTE_FX_V5, EMOTE_LEVEL_TEXT_V5 } from "./emote-fx-v5";
+import { DIE_SERIES2_LEVEL_TEXT } from "./social/catalog-v6";
 
 /**
  * Emote animations and effects (2026-11-26): one design per emote, meaning first.
@@ -9,7 +11,7 @@ import type { Emitter } from "./dice3d/dice-fx";
  * The sender's level comes from the server-validated look, so every screen (opponent, spectators)
  * shows the same thing; "상대 아이템 효과" off shows other players' emotes at Lv.1 without sound.
  */
-export type EmoteFx = { anim: string; burst?: Emitter[]; voice: string };
+export type EmoteFx = { anim: string; burst?: Emitter[]; voice: string; /** ms after the start when the burst fires (first at full strength, the others at half); default [0, 650]. Tuned to the motion's beat. */ at?: readonly number[] };
 
 
 const p = (shape: Emitter["shape"], colors: string[], n: number, o: Partial<Emitter> = {}): Emitter => ({ shape, colors, n, speed: [30, 70], life: [0.5, 0.9], size: [2.5, 5], ...o });
@@ -48,21 +50,24 @@ export const EMOTE_FX: Record<string, EmoteFx> = {
   "emote.starlight": { anim: "starpulse", voice: "starlight", burst: [p("star", ["#fff3bf", "#ffffff", "#ffd43b", "#d0bfff"], 16, { speed: [40, 110], glow: true, life: [0.6, 1.1] })] },
   "emote.angry": { anim: "tremble", voice: "angry", burst: [p("smoke", ["#ffffff", "#e9ecef"], 5, { gravity: -80, speed: [20, 40], grow: 2, alpha: 0.6 })] },
   "emote.rage": { anim: "rage", voice: "rage", burst: [p("smoke", ["#ffffff", "#ffc9c9"], 8, { gravity: -110, speed: [30, 60], grow: 2.4, alpha: 0.7, size: [3, 6] }), p("spark", ["#fa5252"], 6, { speed: [60, 110], life: [0.2, 0.3], glow: true })] },
-  "emote.question": { anim: "query", voice: "question", burst: [p("bubble", ["#ced4da", "#e9ecef"], 4, { gravity: -50, speed: [10, 25], size: [2, 5], life: [0.8, 1.1] }), p("dot", ["#868e96"], 3, { speed: [15, 30], life: [0.4, 0.7] })] },
-  "emote.double_question": { anim: "query2", voice: "question2", burst: [p("dot", ["#ced4da"], 4, { speed: [20, 40] })] },
-  "emote.exclaim": { anim: "alert", voice: "exclaim", burst: [p("dot", ["#fa5252", "#ffa8a8"], 5, { speed: [70, 100], life: [0.2, 0.3], size: [2.5, 4] })] },
-  "emote.double_exclaim": { anim: "alert2", voice: "exclaim2", burst: [p("spark", ["#fa5252", "#ffffff"], 6, { speed: [60, 110], life: [0.2, 0.35], glow: true })] },
-  "emote.interrobang": { anim: "interro", voice: "interrobang", burst: [p("spark", ["#ffd43b", "#ffffff"], 6, { speed: [60, 110], life: [0.2, 0.35], glow: true })] },
+  "emote.question": { anim: "query", voice: "question", at: [560], burst: [p("dot", ["#ff8a84", "#ffd0cd"], 5, { gravity: -45, speed: [10, 28], life: [0.6, 0.9], size: [2, 4.5] })] },
+  "emote.double_question": { anim: "query2", voice: "question2", at: [560, 1000], burst: [p("dot", ["#ff8a84", "#ffd0cd"], 4, { gravity: -45, speed: [10, 28], life: [0.6, 0.9], size: [2, 4] })] },
+  "emote.exclaim": { anim: "alert", voice: "exclaim", at: [480], burst: [p("spark", ["#ff6b66", "#ffffff"], 8, { speed: [60, 110], life: [0.2, 0.32], glow: true })] },
+  "emote.double_exclaim": { anim: "alert2", voice: "exclaim2", at: [480, 740], burst: [p("spark", ["#ff6b66", "#ffffff"], 6, { speed: [60, 110], life: [0.2, 0.32], glow: true })] },
+  "emote.interrobang": { anim: "interro", voice: "interrobang", at: [600, 1020], burst: [p("spark", ["#ff6b66", "#ffffff"], 6, { speed: [60, 110], life: [0.2, 0.32], glow: true }), p("dot", ["#ff8a84"], 3, { gravity: -45, speed: [10, 28], life: [0.6, 0.9], size: [2, 4] })] },
   "emote.smirk": { anim: "smirk", voice: "smirk", burst: [p("star", ["#ffffff"], 2, { speed: [5, 15], glow: true, size: [4, 6] })] },
   "emote.confident": { anim: "swagger", voice: "confident", burst: [p("star", ["#ffd43b", "#ffffff"], 6, { speed: [30, 70], glow: true })] },
   "emote.gasp": { anim: "gasp", voice: "gasp", burst: [p("dot", ["#ffffff"], 6, { speed: [60, 110], life: [0.25, 0.4] })] },
   "emote.christmas_gift": { anim: "gift", voice: "gift", burst: [p("chip", ["#e03131", "#2f9e44", "#ffd43b", "#ffffff"], 14, { speed: [60, 130], gravity: 170, spin: 9 }), p("star", ["#ffd43b"], 4, { glow: true })] },
 };
 
+Object.assign(EMOTE_FX, EMOTE_FX_V5);
 export const emoteFx = (id: string): EmoteFx | null => EMOTE_FX[id] ?? null;
 
 /** What Lv.2 / Lv.3 add, per emote (shop level comparison). */
 export const EMOTE_LEVEL_TEXT: Record<string, [string, string]> = {
+  ...EMOTE_LEVEL_TEXT_V5,
+  ...DIE_SERIES2_LEVEL_TEXT,
   "emote.smile": ["고개를 갸웃하며 웃어요", "작은 하트와 맑은 두 음"],
   "emote.party": ["폭죽을 터뜨리듯 기울여요", "색종이가 터지고 팡파르"],
   "emote.clap": ["손뼉을 여러 번 쳐요", "박수 소리와 반짝임"],
@@ -95,11 +100,11 @@ export const EMOTE_LEVEL_TEXT: Record<string, [string, string]> = {
   "emote.starlight": ["빛나며 회전해요", "별빛이 쏟아지는 소리"],
   "emote.angry": ["부들부들 떨어요", "김이 나고 으르렁"],
   "emote.rage": ["격하게 흔들리며 달아올라요", "증기와 불꽃, 분노의 소리"],
-  "emote.question": ["고개를 갸웃해요", "물음표 소리"],
-  "emote.double_question": ["좌우로 갸웃거려요", "두 번 묻는 소리"],
-  "emote.exclaim": ["깜짝 튀어 올라요", "알림 소리"],
-  "emote.double_exclaim": ["두 번 튀어 올라요", "번쩍임과 두 번 알림"],
-  "emote.interrobang": ["어리둥절하게 돌아요", "번쩍임과 놀란 소리"],
+  "emote.question": ["고개를 갸웃하고 점이 통통 뛰어요", "점이 내려앉으며 물결이 퍼지고 물음 소리"],
+  "emote.double_question": ["두 물음표가 차례로 갸웃하며 되물어요", "점마다 물결이 퍼지고 두 번 묻는 소리"],
+  "emote.exclaim": ["위에서 쾅 내리꽂혀요", "충격선과 번쩍임, 알림 소리"],
+  "emote.double_exclaim": ["두 느낌표가 차례로 쾅쾅 꽂혀요", "충격선과 번쩍임, 두 번 알림"],
+  "emote.interrobang": ["물음표가 갸웃한 뒤 느낌표가 쾅 꽂혀요", "충격선과 물결, 되묻다 놀라는 소리"],
   "emote.smirk": ["슬쩍 곁눈질해요", "피식 웃는 소리"],
   "emote.confident": ["턱을 들고 으쓱해요", "반짝임과 자신감 있는 음"],
   "emote.gasp": ["움찔했다가 놀라요", "숨 들이켜는 소리"],

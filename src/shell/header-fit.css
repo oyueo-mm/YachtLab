@@ -1,0 +1,15 @@
+/*
+ * MOBILE-S21-1 (D-860·D-861): header that fits any phone. header-fit.ts measures the row and sets
+ * data-fit (0–3) on .shell-top; higher levels hide the least-used shortcuts, which the side menu keeps.
+ * Loaded last so these rules win over header-ui1 / landscape-shell.
+ */
+/* a number is never squeezed: the row sheds shortcuts instead (header-fit.ts) */
+.app-shell .shell-top .top-wallet.top-wallet { flex: none; }
+.app-shell .shell-top .top-wallet.top-wallet { line-height: 1.15; }
+.shell-top .header-menu { position: relative; }
+.shell-top .menu-alert-dot { display: none; min-width: 10px; width: 10px; height: 10px; padding: 0; top: 8px; right: 7px; }
+.shell-top:is([data-fit="2"], [data-fit="3"]) .menu-alert-dot { display: block; }
+
+:root:root .app-shell .shell-top[data-fit="1"] [data-header-item="inventory"],
+:root:root .app-shell .shell-top:is([data-fit="2"], [data-fit="3"]) :is([data-header-item="inventory"], [data-header-item="friends"]),
+:root:root .app-shell .shell-top[data-fit="3"] [data-header-item="shop"] { display: none; }

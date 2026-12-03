@@ -6,6 +6,8 @@
  * (same principle as D-014/D-017). Dice themes keep pips high-contrast (readability check in tests).
  */
 import { SOCIAL_ITEMS, socialItem } from "../../social/catalog";
+import { NEW_SOCIAL_SHOP_IDS } from "../../social/catalog-v5";
+import { DIE_SERIES2_SHOP_IDS } from "../../social/catalog-v6";
 import { interleaveQuick, normalizeQuick, splitByKind } from "../../social/quick";
 import { MAX_LEVEL, SLOTS, TIER_PRICES, UPGRADE_COINS, type TierId } from "./config";
 import { bubbleUp, CONTENT_ITEMS, type FxLook } from "./content-items";
@@ -68,6 +70,8 @@ export type ItemDef = {
   /** Special tier sub-kind (structure only; names and final items are not decided). */
   specialKind?: "achievement" | "symbolic-purchase";
   retired?: boolean;
+  /** Off sale (D-880): hidden from the shop and not buyable. Owners keep it (equip, send, upgrade); draw pools are unchanged. */
+  discontinued?: true;
   season?: SeasonId;
   /** Catalog revision that introduced the item (absent = 1, the launch catalog). */
   rev?: number;
@@ -77,7 +81,7 @@ export type ItemDef = {
   drawExcluded?: true;
 };
 /** The newest catalog revision in this build (a server snapshot reports the one it sells). */
-export const CATALOG_REV = 4;
+export const CATALOG_REV = 6;
 /** Can this server sell the item yet? Older servers report no revision (= 1). */
 export const sellableOn = (item: ItemDef, serverRev: number | undefined) => (item.rev ?? 1) <= (serverRev ?? 1);
 export const upgradeSupportedOn = (item: ItemDef, serverRev: number | undefined) =>
@@ -96,6 +100,10 @@ const social: ItemDef[] = SOCIAL_ITEMS.map((s) => ({
   ...(s.kind === "emote" && s.acquisition !== "default" ? { levels: EMOTE_LEVEL_TEXT[s.id] ? ["기본 이모티콘", ...EMOTE_LEVEL_TEXT[s.id]] : EMOTE_LEVELS } : {}),
   look: { text: s.text },
   ...(s.retired ? { retired: true } : {}),
+  ...(s.discontinued ? { discontinued: true as const } : {}),
+  // CHAT-CATALOG-2 (rev 5): the new shop items are shop-only, like the nature collection — draw pools and odds stay as they were
+  ...(s.rev ? { rev: s.rev } : {}),
+  ...(NEW_SOCIAL_SHOP_IDS.has(s.id) || DIE_SERIES2_SHOP_IDS.has(s.id) ? { drawExcluded: true as const } : {}),
   ...(s.season ? { season: s.season, family: "크리스마스" } : {}),
 }));
 
@@ -208,6 +216,8 @@ export function lookAt(item: ItemDef | null | undefined, level = 1): ItemLook {
 const byId = new Map(ITEMS.map((i) => [i.id, i]));
 export const itemById = (id: unknown): ItemDef | null => (typeof id === "string" ? byId.get(id) ?? null : null);
 export const isDefaultItem = (i: ItemDef) => i.acquisition === "default";
+/** Still sold in the shop (D-880). Retired and discontinued items are not; owners are unaffected by either flag here. */
+export const isOnSale = (i: ItemDef) => !i.retired && !i.discontinued;
 export const DEFAULT_ITEM_IDS = ITEMS.filter((i) => isDefaultItem(i) && !i.retired).map((i) => i.id);
 
 /** Category pricing is capped at the previous list price so cached clients never overpay. */
@@ -285,8 +295,10 @@ export const DEFAULT_LOADOUT: Loadout = {
   nameFx: "nameFx.none",
   fx: "fx.none",
   title: "title.none",
-  emotes: SOCIAL_ITEMS.filter((s) => s.kind === "emote" && s.acquisition === "default").map((s) => s.id),
-  chats: SOCIAL_ITEMS.filter((s) => s.kind === "chat" && s.acquisition === "default").map((s) => s.id),
+  // D-790: the default equip stays the original 4 emotes + 6 lines (it must fit the base slots). The three free items of
+  // catalog rev 5 are owned by everyone but not equipped by default: the default composition belongs to QUICK-CHAT-1.
+  emotes: SOCIAL_ITEMS.filter((s) => s.kind === "emote" && s.acquisition === "default" && !s.rev).map((s) => s.id),
+  chats: SOCIAL_ITEMS.filter((s) => s.kind === "chat" && s.acquisition === "default" && !s.rev).map((s) => s.id),
   quick: undefined,
   levels: {},
 };

@@ -4,10 +4,15 @@
  * Plain ESM without dependencies so it runs in Vitest, in the build scripts and in GitHub Actions.
  */
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 
-export const SITE = "https://oyueo-mm.github.io/YachtLab/";
-export const HOST = "oyueo-mm.github.io";
+// The official address comes from site/site.config.json (DOMAIN-2 §12): the one place the domain name is written.
+const SITE_CONFIG = JSON.parse(readFileSync(new URL("../../site/site.config.json", import.meta.url), "utf8"));
+export const SITE = SITE_CONFIG.siteUrl;
+export const HOST = new URL(SITE).host;
 export const HOST_ROOT = `https://${HOST}/`;
+/** The previous GitHub Pages address (now a move build). Only the asset-retention step still reads it. */
+export const LEGACY_SITE = SITE_CONFIG.legacyUrl;
 
 const decode = (s) =>
   String(s)
@@ -149,8 +154,13 @@ export function pendingUrls(current, submitted = {}, { all = false } = {}) {
     if (previous === undefined) added.push(loc);
     else if (all || typeof previous === "string" || previous.lastmod !== lastmod || previous.fingerprint !== fingerprint) changed.push(loc);
   }
-  const removed = Object.keys(submitted).filter((loc) => !live.has(loc));
-  return { added, changed, removed, urls: [...added, ...changed, ...removed] };
+  // IndexNow only accepts URLs of the verified host: entries recorded for a previous host (e.g. github.io before the
+  // move to the official domain) are never submitted as "removed" (Bing answered 422); they are dropped from state.
+  const hosts = new Set(current.map((page) => new URL(page.loc).host));
+  const gone = Object.keys(submitted).filter((loc) => !live.has(loc));
+  const removed = gone.filter((loc) => hosts.has(new URL(loc).host));
+  const foreign = gone.filter((loc) => !hosts.has(new URL(loc).host));
+  return { added, changed, removed, foreign, urls: [...added, ...changed, ...removed] };
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

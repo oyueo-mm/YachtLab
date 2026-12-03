@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CATEGORIES, DEFAULT_LOADOUT, ITEMS, itemById, priceOf } from "../src/economy/live/catalog";
 import { COLLECTIONS } from "../src/economy/live/collections";
-import { EDITOR_PICKS, EMPTY_QUERY, PRICE_BANDS, SORTS, filterItems, purchasable, isFiltered, matchesText, newItems, promoSlides, sortItems, sortPrice, themeProgress } from "../src/shell/shop/curation";
+import { EDITOR_PICKS, EMPTY_QUERY, PRICE_BANDS, SORTS, filterItems, purchasable, isFiltered, matchesText, newItems, newRail, promoSlides, sortItems, sortPrice, themeProgress } from "../src/shell/shop/curation";
 import { accountOf, applyPreset, loadPresets, storePresets, type Preset } from "../src/shell/shop/presets";
 import { claimStage, isActiveStage, previewProvider, registerPreviewProvider } from "../src/shell/shop/preview-registry";
 
@@ -57,14 +57,20 @@ describe("UI-2 shop curation (editorial only, existing catalog)", () => {
     const rec = sortItems(forSale, "recommended").map((i) => i.id);
     expect(rec.slice(0, EDITOR_PICKS.length)).toEqual(EDITOR_PICKS.filter((id) => forSale.some((i) => i.id === id)));
     const fresh = sortItems(forSale, "new");
-    expect(fresh[0].rev).toBe(2);
+    expect(fresh[0].rev).toBe(6); // DIE-DESIGN-3: the newest revision is the 12 emotes of the second Die series
     const asc = sortItems(forSale, "price-asc").map(sortPrice);
     expect(asc).toEqual([...asc].sort((a, b) => a - b));
     const desc = sortItems(forSale.filter((i) => sortPrice(i) !== Infinity), "price-desc").map(sortPrice);
     expect(desc).toEqual([...desc].sort((a, b) => b - a));
     expect(sortItems(forSale, "tier-desc").map((i) => i.tier).filter((t) => t !== "special")[0]).toBe("mythic");
-    expect(newItems(forSale).every((i) => i.rev === 2)).toBe(true);
-    expect(newItems(forSale).length).toBe(11);
+    expect(newItems(forSale).every((i) => i.rev === 6)).toBe(true);
+    expect(newItems(forSale).length).toBe(12);
+    const rail = newRail(forSale);
+    expect(rail).toHaveLength(12); // few enough to show all of them: the 12 Die emotes of series 2
+    expect(rail.every((i) => i.rev === 6)).toBe(true);
+    expect(rail.every((i) => i.category === "emote")).toBe(true);
+    expect(rail.map((i) => i.tier).sort()).toEqual(["common", "common", "common", "common", "epic", "epic", "legendary", "legendary", "rare", "rare", "rare", "rare"]);
+    expect(forSale.filter((i) => i.rev === 2)).toHaveLength(11); // the 2026-11-27 nature collection is still revision 2
   });
 
   it("does not change prices, tiers or acquisition (sorting/filtering returns the same objects)", () => {
@@ -79,9 +85,9 @@ describe("UI-2 shop curation (editorial only, existing catalog)", () => {
     const streak = (id: string): typeof ITEMS[number] => ({ id, category: "title", tier: "special", specialKind: "achievement", name: id, acquisition: "achievement", rev: 3, drawExcluded: true, maxLevel: 1, look: { text: id } });
     const withC5 = [...forSale, streak("title.streak30"), streak("title.streak100"), streak("title.streak365")];
     expect(purchasable(withC5.at(-1)!)).toBe(false);
-    expect(newItems(withC5).map((i) => i.id)).toEqual(newItems(forSale).map((i) => i.id)); // still the 11 rev-2 items
+    expect(newItems(withC5).map((i) => i.id)).toEqual(newItems(forSale).map((i) => i.id)); // still the 12 rev-6 items
     const newest = sortItems(withC5, "new");
-    expect(newest[0].rev).toBe(2);
+    expect(newest[0].rev).toBe(6);
     expect(newest.slice(-3).every((i) => i.acquisition === "achievement" || !purchasable(i))).toBe(true);
     expect(filterItems(withC5, { ...EMPTY_QUERY, price: "coins" }, ctx).some((i) => i.id.startsWith("title.streak"))).toBe(false);
   });

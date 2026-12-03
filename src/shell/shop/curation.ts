@@ -6,15 +6,15 @@
  * "popular" ranking and no personalised recommendation: "추천순" means the order an editor chose, and every
  * screen that shows it says so.
  */
-import { CATEGORIES, ITEMS, type ItemCategory, type ItemDef } from "../../economy/live/catalog";
+import { CATEGORIES, ITEMS, isOnSale, type ItemCategory, type ItemDef } from "../../economy/live/catalog";
 import { shopPrice } from "../../economy/live/price-sheet";
 import { COLLECTIONS, collectionsOf, type Collection } from "../../economy/live/collections";
 import { TIERS, type TierId } from "../../economy/live/config";
 
-/** Editor's picks across product families — existing items only, a mix of price ranges. Order = display order. */
+/** Editor's picks across product families — existing items only (on sale: SOCIAL-CATALOG-3 swapped two off-sale social picks), a mix of price ranges. Order = display order. */
 export const EDITOR_PICKS: readonly string[] = [
   "dice.hologram", "board.deep_sea", "fx.fireworks", "bubble.aurora", "nameFx.neon", "profile.crystal",
-  "emote.starlight", "dice.lava", "board.space", "title.golden_hand", "chat.lucky_day", "dice.mint",
+  "emote.smirk", "dice.lava", "board.space", "title.golden_hand", "chat.yacht_chance", "dice.mint", "emote.champion_crown", "emote.dice_frenzy",
 ];
 
 export type PromoSlide = {
@@ -40,7 +40,7 @@ export function promoSlides(): PromoSlide[] {
     kicker: "테마 컬렉션",
     body: c.synergy,
     color: c.color,
-    items: [...c.dice, ...c.boards, ...c.extras].filter((id) => ITEMS.some((i) => i.id === id && !i.retired)).slice(0, 4),
+    items: [...c.dice, ...c.boards, ...c.extras].filter((id) => ITEMS.some((i) => i.id === id && isOnSale(i))).slice(0, 4),
     collection: c.id,
   }));
   return [
@@ -158,6 +158,27 @@ export const newItems = (items: readonly ItemDef[]) => {
   const rev = newestRev(items);
   return rev > 1 ? items.filter((i) => purchasable(i) && (i.rev ?? 1) === rev) : [];
 };
+
+/** The 신상품 rail shows at most this many cards (a catalog revision can add dozens of items, e.g. rev 5's 92). */
+export const NEW_RAIL_LIMIT = 24;
+/**
+ * The 신상품 rail: every item of the newest revision when there are few, otherwise a showcase of
+ * `NEW_RAIL_LIMIT` — the rarest first, two emotes (they carry the artwork) to one line, so the rail shows the
+ * range instead of 92 near-identical chat bubbles. The full set stays one tap away with "신상품순".
+ */
+export function newRail(items: readonly ItemDef[]): ItemDef[] {
+  const all = newItems(items);
+  if (all.length <= NEW_RAIL_LIMIT) return all;
+  const byTier = (a: ItemDef, b: ItemDef) => tierRank(b.tier) - tierRank(a.tier);
+  const emotes = all.filter((i) => i.category === "emote").sort(byTier);
+  const rest = all.filter((i) => i.category !== "emote").sort(byTier);
+  const out: ItemDef[] = [];
+  for (let n = 0; out.length < NEW_RAIL_LIMIT && (emotes.length > 0 || rest.length > 0); n++) {
+    const next = n % 3 === 2 ? rest.shift() ?? emotes.shift() : emotes.shift() ?? rest.shift();
+    if (next) out.push(next);
+  }
+  return out;
+}
 
 /** Collection progress over owned ids (default items never belong to a collection). */
 export function themeProgress(owned: ReadonlySet<string>): { collection: Collection; have: number; total: number }[] {

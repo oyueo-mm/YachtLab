@@ -233,7 +233,7 @@
   }
   /* pool picker + stage + draw button fit in one screen height */
   :root:root .items-hub .draw-panel .stage-board.draw-board {
-    min-height: clamp(170px, calc(var(--content-height) - 130px), 300px);
+    min-height: clamp(150px, calc(var(--content-height) - 144px), 300px);
   }
   :root:root .items-hub .draw-panel .stage-board.draw-board:has(.draw-showcase-wrap) {
     min-height: clamp(220px, calc(var(--content-height) - 70px), 340px);

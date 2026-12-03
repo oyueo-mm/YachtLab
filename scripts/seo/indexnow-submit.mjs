@@ -36,7 +36,7 @@ export function applyResult(state, name, pending, current, result, now) {
   }
   const live = new Map(current.map(({ loc, lastmod, fingerprint }) => [loc, { lastmod, fingerprint }]));
   for (const url of [...pending.added, ...pending.changed]) entry.urls[url] = live.get(url);
-  for (const url of pending.removed) delete entry.urls[url];
+  for (const url of [...pending.removed, ...(pending.foreign ?? [])]) delete entry.urls[url];
   entry.lastSuccess = { at: now, status: result.status, count: pending.urls.length };
   delete entry.lastFailure;
 }

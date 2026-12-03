@@ -46,10 +46,14 @@
 > **주사위 재질·움직임 반응·사운드·미리보기 인터페이스(FX-1, 2026-11-28)**: 재질 11종(렌더러와 충돌음 공용 표), 둥근 모서리·음각 눈·반사, Lv.2 움직임 반응 발광, 라운드로빈 충돌음, 보드 Lv.1 재질, 재질 단계(저사양), 상점·경기 공용 `FxPreview` → [FX1-DICE-BOARD-SOUND](./FX1-DICE-BOARD-SOUND-2026-11-28.md), [UI-2 연동](./FX1-PREVIEW-INTEGRATION.md) (D-134~D-137 (임시 번호, INT-1 통합 시 최종 번호 부여)).
 
 > **앱 설치(PWA) 접근성·점검(MOBILE-PWA, 2026-11-29)**: 메뉴·설정의 앱 설치 버튼, 환경별(Android·iOS·인앱 브라우저) 안내, 매니페스트·서비스 워커·업데이트 점검 → [MOBILE-PWA](../ui/MOBILE-PWA.md) (D-246~D-248).
+> **iPhone 로그인 호환(IOS-AUTH-1, 2026-12-02)**: 임베디드 브라우저 안내·돌아온 탭 상태 복구·실패 원인 코드, WebKit 시험, 실기기 확인 목록 → [IOS-COMPAT](../operations/IOS-COMPAT.md) (D-1000~D-1002).
 
 > **상점·뽑기·인벤토리 개편(UI-2, 2026-11-28): 캐러셀·사이드바·검색/필터·2열 상세·프리셋·컬렉션 진행도, FX-1 FxPreview 연동 계획** → [UI-2-SHOP-INVENTORY](./UI-2-SHOP-INVENTORY.md) (D-130~D-133).
 >
 > **콘텐츠 확장(2026-11-27): 1인 플레이·개인 기록, 게임 프로필, 테마 컬렉션 10종·신규 11종·시너지, 기간 한정, 상점·뽑기 안내, 오디오 믹스, 모바일** → [COLLECTIONS-2026-11-27](./COLLECTIONS-2026-11-27.md), [연승 검토](./STREAK-REVIEW-2026-11-27.md), [오디오 믹스](../audio/MIX.md) (D-074~D-078). 워커 수동 배포 전에는 1인 기록 계정 보관·신규 상품 판매가 대기 상태.
+> **채팅·이모티콘 확장(NEXT-SOCIAL, 2026-12-01): 채팅 54·이모티콘 38 상점 전용 개정 5, 무료 3종, 다이 캐릭터 SVG 아트** → [SOCIAL-CATALOG-2](../economy/SOCIAL-CATALOG-2.md) (D-790~D-794).
+>
+> **채팅·이모티콘 정리(SOCIAL-CATALOG-3, 2026-12-02): 이모티콘 13·채팅 23 판매 종료, `discontinued`≠`retired`, 소유자 보호, 뽑기 풀 불변·제외는 OWNER 결정** → [SOCIAL-CATALOG-3](../economy/SOCIAL-CATALOG-3.md) (D-880~D-884).
 >
 > **게임 완성도·꾸미기 개편(주사위 30·보드 20·이모티콘 41 강화 연출, 설정 시트, 자체 작곡 BGM, 키보드 단축키, 규칙·FAQ 개편)** → [POLISH-2026-11-26](./POLISH-2026-11-26.md) (D-068~D-073).
 >
@@ -62,6 +66,7 @@
 > **AI 승률 연구(Win DP v6, 정책군 롤아웃·전 구간 BR·WASM)** → [V6-APEX-RESEARCH](./V6-APEX-RESEARCH.md) (연구 브랜치, 기본 AI 불변, D-V6-1). **v6-P가 v5-R과의 직접 대결에서 50.131%(9511, 10만 경기)·50.209%(9512 재현)로 작지만 유의하게 우위**(공통 상대 v2 이득은 미확정). 실행 최적화: WASM PMF 생성기(TS와 비트 동일, 브라우저 워커 8.1 s), 로더 RSS 677→379 MB, Float32 결정 손실 0.
 > **AI 승률 연구(Win DP v7, 상대 반응 정지가치)** → [V7-APEX-RESEARCH](./V7-APEX-RESEARCH.md) (연구 브랜치, 기본 AI 불변, D-V7-1). v7-I1RO vs v6-P: 9531 50.091%(Holm 미달)·재현 9541 50.136%(유의).
 > **다인전(3·4인) AI 연구** → [AI-MULTI-1](./AI-MULTI-1.md) (연구 브랜치, 제품 AI 불변, D-570~573).
+> **AI 감정 표현(AI-SOCIAL-1·AI-PERSONALITY-1)** → [AI-SOCIAL-1](./AI-SOCIAL-1.md) (규칙 기반 프로토타입, 기본 꺼짐, D-815~817).
 > **AI 연구 현황(2026-11-26): 잠정 종료** — 매우 어려움 v4-D 유지, v5-R·I2RO1 교체 보류(D-V7-6). 최종 후보 I2RO1은 v4-D 대비 확증(50.55%), v5-R과는 대국상 동등. → [V7-APEX-RESEARCH](./V7-APEX-RESEARCH.md) §9–11, [V7-PRODUCT-HANDOFF](./V7-PRODUCT-HANDOFF.md).
 > **AI 제품 통합(v5-R·WASM 은행·분석 API v6)** → [V6-INTEGRATION-HANDOFF](./V6-INTEGRATION-HANDOFF.md).
 >
@@ -72,10 +77,12 @@
 > **온라인 친구 다인전(2~20명, 동시 진행)** → [MULTIPLAYER](../online/MULTIPLAYER.md)(D-044).
 >
 > **빠른 대전·관전방·서버 AI 대전** → [MATCHMAKING](../online/MATCHMAKING.md)·[SERVER-AI-MATCH](../online/SERVER-AI-MATCH.md)(D-038·D-039). 관전 화면은 플레이 화면과 같은 컴포넌트(관전 결과·게임 리뷰 포함) → [SPECTATE-2](../online/SPECTATE-2.md)(D-500~D-505).
+> **온라인 테스트 연구실(한 사람이 2~4인 온라인 경기를 PC·모바일에서 재현, 별도 Lab Worker·격리 좌석 페이지)** → [TEST-LAB](../online/TEST-LAB.md)(D-940~D-944). OWNER 배포·키 발급 단계 포함.
 >
 > **게임·온라인·계정 기능을 개발한다면** 먼저 [제품 개발 현황](./PRODUCT-2026-11-24.md)을 읽으세요(제품 Phase 1~10, 완료/미검증/외부 설정 필요, 배포 기록).
 > **게임 리뷰** → [AI-REVIEW](./AI-REVIEW.md) · [C2-GAME-REVIEW](./C2-GAME-REVIEW.md) — 모델 비교, 첫 굴림·재굴림 운, 기보 연결, A5 데이터 계약.
 >
+> **3·4인 리뷰 연구(MULTI-REVIEW-1, 2026-12-02)**: 공동 1위 분배 승리점수율 기준 판단 정확도·주사위 운, 1:1 제품 리뷰와 값 일치, 노출 기준·지연·한계 → [MULTI-REVIEW-1](../review/MULTI-REVIEW-1.md) (D-1100~D-1104, 구현 전 연구).
 > **리뷰 지표 계약·가치 분해 검증(REVIEW-2 REV-MATH, 2026-11-29)**: 1인 정확 성립, 대전 모델 차이·동시 진행·기권 처리, 한 줄 평가 임계값, AI 이름 매핑 → [REVIEW2-METRICS](../review/REVIEW2-METRICS.md) (D-285~D-287).
 
 ## 30초 만에 AI 연구 파악
@@ -149,6 +156,8 @@
 - 원래 연구 문서: [DP](../../training/dp/README.md), [경쟁형 v1](../COMPETITIVE-RESEARCH.md), [경쟁형 v2 및 연구 파일럿](../INTEGRATED-RESEARCH.md)
 - 실제 워크플로: [배포](../../.github/workflows/deploy.yml), [리그](../../.github/workflows/integrated-research.yml), [대규모 확증](../../.github/workflows/confirm-v2.yml)
 - AI 모델·Effort 배정·사용량 정책(DEVOPS-4): [AI-RESOURCE-POLICY](../operations/AI-RESOURCE-POLICY.md)
+- 전략 퍼즐 화면·정답 연출·결과 화면 개편(PUZZLE-UX-2): [PUZZLE-UX-2](../operations/PUZZLE-UX-2.md)
+- UI 품질 영구 정책·레이아웃 자동 검증(VISUAL-QA-1): [UI-QUALITY-POLICY](../operations/UI-QUALITY-POLICY.md)
 
 ## 문서 정확성 규칙
 

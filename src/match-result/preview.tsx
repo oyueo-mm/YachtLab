@@ -8,6 +8,7 @@ import { categories, names, type Card, type Category } from "../engine";
 import { installAudioUnlock } from "../sound";
 import type { MotionLevel } from "../settings";
 import { SCENARIOS } from "./fixtures";
+import type { ReviewStats } from "./result-review";
 import { MatchResultPanel } from "./MatchResultPanel";
 import { ZeroScoreToast } from "./ZeroScoreToast";
 import { zeroScoreNotice, type ZeroScoreNotice } from "./zero-score";
@@ -17,6 +18,15 @@ import "../shell.css";
 installAudioUnlock();
 
 const SAMPLE_CARD: Card = { aces: 3, deuces: 6, threes: 9, choice: 22 };
+
+/** Example numbers for the card layout (not from a real analysis). `?stats=ready|pending|none` picks the state. */
+function sampleStats(state: string | null, seats: number, solo: boolean): ReviewStats | undefined {
+  if (state === "pending") return { state: "pending", seats: [], unit: "%p" };
+  if (state === "none") return { state: "none", seats: [], unit: "%p" };
+  if (state !== "ready") return undefined;
+  const values = [{ accuracy: 92.4, luck: 12.5 }, { accuracy: 78.1, luck: -50 }, { accuracy: 100, luck: 0 }, { accuracy: 64.9, luck: -3.21 }];
+  return { state: "ready", unit: solo ? "pt" : "%p", seats: Array.from({ length: seats }, (_, i) => values[i % values.length]) };
+}
 
 function Preview() {
   const [id, setId] = useState(() => new URLSearchParams(location.search).get("s") ?? SCENARIOS[0].id);
@@ -53,7 +63,7 @@ function Preview() {
         <ZeroScoreToast notice={zero} onDone={() => setZero(null)} sound motion={motion === "auto" ? undefined : motion} />
       </section>
       <ul aria-label="동작 기록">{log.map((l, i) => <li key={i}>{l}</li>)}</ul>
-      <MatchResultPanel key={`${id}-${run}`} input={scenario.input} sound="full" motion={motion === "auto" ? undefined : motion}
+      <MatchResultPanel key={`${id}-${run}`} input={scenario.input} reviewStats={sampleStats(new URLSearchParams(location.search).get("stats"), scenario.input.seats.length, scenario.input.mode === "solo")} sound="full" motion={motion === "auto" ? undefined : motion}
         actions={{
           onRematch: scenario.input.seats.length > 1 ? () => note("재대결") : undefined,
           rematchLabel: scenario.input.mode === "solo" ? "다시 하기" : undefined,

@@ -15,6 +15,8 @@ const faqHtml = FAQ_GROUPS.map(([title, items], i) => `<section class="faq-group
         ${items.map(([q, a, link]) => `<details class="qa"><summary>${q}</summary><div><p>${a}</p>${link ? `<p><a href="${link[0]}">${link[1]} →</a></p>` : ""}</div></details>`).join("\n        ")}
       </section>`).join("\n      ");
 
+import { SITE } from "./seo-lib.mjs";
+
 export const PAGES = [
   GUIDE,
   ...researchPages,
@@ -45,6 +47,43 @@ export const PAGES = [
       </table>
       <p>미국식 채점의 추가 요트와 조커 조건은 <a href="https://www.hasbro.com/common/instruct/yahtzee.pdf">Hasbro 공식 규칙</a>에 있습니다.</p>
       ${play()}
+    </article>`,
+  },
+  {
+    path: "solo/",
+    crumb: "혼자·모바일",
+    title: "요트다이스 혼자 하기 | 모바일 무료 웹게임 · YachtDiceLab",
+    ogTitle: "요트다이스 혼자 하기 · 모바일 무료 웹게임 · YachtDiceLab",
+    description: "친구가 없어도 설치 없이 휴대폰 브라우저에서 무료로 요트다이스를 즐기세요. 1인 최고 점수 도전, 다섯 단계 AI 대전, 한 차례 연습과 규칙 튜토리얼을 제공합니다.",
+    jsonld: [{ "@type": "VideoGame", name: "YachtDiceLab", url: SITE + "solo/", inLanguage: "ko", gamePlatform: "Web browser", applicationCategory: "Game", operatingSystem: "Android, iOS, Windows, macOS", offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" }, genre: "Dice game" }],
+    body: `
+    <article>
+      <h1>요트다이스 혼자 하기</h1>
+      <p class="lead">상대가 없어도 바로 시작할 수 있습니다. 앱을 설치하거나 가입하지 않아도 휴대폰이나 PC 브라우저에서 12칸 요트다이스(야추)를 무료로 플레이하세요.</p>
+      <p class="cta"><a class="button" href="../#offline">혼자 플레이 시작</a> <a class="button ghost" href="../#learn">규칙 튜토리얼</a></p>
+      <h2>혼자 즐기는 방법</h2>
+      <table>
+        <caption>혼자 할 수 있는 모드</caption>
+        <thead><tr><th scope="col">모드</th><th scope="col">이럴 때</th><th scope="col">시작</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">1인 플레이</th><td>상대 없이 12칸을 채워 내 최고 점수를 갱신합니다. 판마다 점수 흐름과 분포를 볼 수 있습니다.</td><td><a href="../#solo">1인 플레이</a></td></tr>
+          <tr><th scope="row">AI 대전</th><td>다섯 단계 컴퓨터와 1:1로 겨룹니다. 쉬운 단계로 감을 잡고 어려운 단계에 도전하세요.</td><td><a href="../#play-setup">AI 대전 설정</a></td></tr>
+          <tr><th scope="row">한 차례 연습</th><td>굴림, 킵, 기록까지 한 차례만 반복해 조작을 익힙니다. 기록과 보상에는 반영되지 않습니다.</td><td><a href="../#practice">연습하기</a></td></tr>
+          <tr><th scope="row">규칙 튜토리얼</th><td>12개 족보와 보너스를 직접 굴려 보며 배웁니다.</td><td><a href="../#learn">튜토리얼</a></td></tr>
+        </tbody>
+      </table>
+      <p>AI 난이도별 특징은 <a href="../ai/">AI 대전 안내</a>에서, 한 판을 마친 뒤 내 선택을 돌아보는 방법은 <a href="../strategy/">전략 가이드</a>에서 볼 수 있습니다.</p>
+      <h2>휴대폰에서 바로 플레이</h2>
+      <ul>
+        <li><strong>설치 없이 웹으로</strong> — 브라우저 주소만 열면 시작합니다. 앱 스토어 설치는 필요 없습니다.</li>
+        <li><strong>세로·가로 모두 지원</strong> — 주사위를 굴리고 킵하고 점수판에 기록하는 조작을 손가락으로 합니다.</li>
+        <li><strong>홈 화면에 추가</strong> — 브라우저 메뉴의 「홈 화면에 추가」로 앱처럼 열 수 있습니다.</li>
+        <li><strong>무료</strong> — 플레이에 결제가 필요하지 않습니다.</li>
+      </ul>
+      <h2>실제 주사위로 할 때</h2>
+      <p>주사위와 종이가 있다면 <a href="../scores/">온라인 점수판</a>이 12칸 합계와 상단 보너스를 계산해 줍니다. 점수 규칙은 <a href="../guide/">요트다이스 규칙</a>을 참고하세요.</p>
+      <p>친구와 함께 하고 싶어지면 <a href="../multiplayer/">친구 대전</a>에서 링크 하나로 방을 만들 수 있습니다.</p>
+      ${play("혼자 플레이 시작")}
     </article>`,
   },
   {
@@ -172,9 +211,9 @@ export const PAGES = [
   {
     path: "scores/",
     crumb: "족보·점수판",
-    title: "요트다이스 점수판 | 1~8인 야추 점수 계산 · YachtDiceLab",
+    title: "요트다이스 점수표·점수판 | 1~8인 야추 점수 계산 · YachtDiceLab",
     description: "실제 주사위로 야추를 할 때 12칸 점수표를 온라인으로 채우세요. 최대 8명의 상단 보너스, 총점과 공동 1위를 자동으로 계산합니다.",
-    jsonld: [{ "@type": "WebApplication", name: "요트다이스 점수판", url: "https://oyueo-mm.github.io/YachtLab/scores/", applicationCategory: "UtilitiesApplication", operatingSystem: "Any", isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" } }],
+    jsonld: [{ "@type": "WebApplication", name: "요트다이스 점수판", url: SITE + "scores/", applicationCategory: "UtilitiesApplication", operatingSystem: "Any", isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" } }],
     body: `
     <article>
       <h1>실제 주사위용 요트다이스 점수판</h1>
@@ -287,7 +326,7 @@ export const PAGES = [
     crumb: "확률 계산기",
     title: "요트다이스 확률 계산기 | 야추 족보별 킵 비교 · YachtDiceLab",
     description: "주사위 5개와 남은 재굴림을 입력해 요트, 풀 하우스, 스트레이트 등 야추 족보를 노릴 때의 정확한 확률과 추천 킵을 비교하세요.",
-    jsonld: [{ "@type": "WebApplication", name: "요트다이스 확률 계산기", url: "https://oyueo-mm.github.io/YachtLab/probability/", applicationCategory: "UtilitiesApplication", operatingSystem: "Any", isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" } }],
+    jsonld: [{ "@type": "WebApplication", name: "요트다이스 확률 계산기", url: SITE + "probability/", applicationCategory: "UtilitiesApplication", operatingSystem: "Any", isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" } }],
     body: `
     <article>
       <h1>요트다이스 족보 확률 계산기</h1>

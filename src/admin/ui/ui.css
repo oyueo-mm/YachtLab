@@ -340,3 +340,22 @@ pre.ui-pre { font-family: var(--mono); font-size: var(--fs-xs); }
 }
 /* small secondary tiles: let the label wrap instead of running under the help button */
 .ui-stats-dense .ui-stat-label span { white-space: normal; overflow: visible; line-height: 1.25; }
+
+/* DEV-DASHBOARD-1 (D-930): development status screens — layout only, colours/spacing come from the ADMIN-4 tokens */
+.dev-task { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dev-prs { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.dev-pipe { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--sp-2, 8px); }
+.dev-pipe-step { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border: 1px solid var(--border, #d0d5dd); border-radius: var(--r-md, 10px); background: var(--surface, transparent); color: inherit; cursor: pointer; font: inherit; min-height: 44px; }
+.dev-pipe-step b { font-size: var(--fs-lg, 18px); font-variant-numeric: tabular-nums; }
+.dev-pipe-step span { font-size: var(--fs-xs, 12px); color: var(--text-3, #667085); text-align: center; }
+.dev-pipe-step.on { border-color: var(--accent, #4f46e5); box-shadow: 0 0 0 1px var(--accent, #4f46e5) inset; }
+.dev-note { margin: var(--sp-2, 8px) 0 0; font-size: var(--fs-xs, 12px); }
+.dev-filters { padding: var(--sp-3, 12px) var(--sp-4, 16px) 0; }
+.dev-list, .dev-todos, .dev-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.dev-list li, .dev-timeline li { overflow-wrap: anywhere; }
+.dev-timeline li { display: flex; gap: 8px; align-items: baseline; }
+.dev-todo { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; }
+.dev-todo p { margin: 2px 0 0; }
+.dev-link { background: none; border: 0; padding: 0; color: var(--accent, #4f46e5); cursor: pointer; font: inherit; }
+.dev-links { display: flex; gap: 16px; flex-wrap: wrap; }
+@media (max-width: 640px) { .dev-pipe { grid-template-columns: repeat(4, minmax(0, 1fr)); } .dev-todo { grid-template-columns: 1fr; } }

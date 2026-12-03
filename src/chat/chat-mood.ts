@@ -5,7 +5,7 @@
  */
 export type ChatMood = "calm" | "cheer" | "ask" | "sigh" | "plead" | "shout";
 
-const PLEAD = /한 번만|부탁|도와/;
+const PLEAD = /한 번만|부탁|도와|제발|딱 하나만|와라/;
 const SHOUT = /^(요트!|대박!|이럴 수가!|말도 안 돼요!|안 돼요!|놀랍네요!|!)$/;
 
 export function chatMoodOf(text: string): ChatMood {

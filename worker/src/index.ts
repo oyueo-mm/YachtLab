@@ -52,6 +52,7 @@ import { DAILY_CHALLENGE_REWARDS, DAILY_PUZZLE_REWARDS, DAILY_REWARDS_APPROVED, 
 import { LEVEL_LABELS, type PuzzleLevel } from "../../src/daily/puzzles/types";
 import { activityFor, reportCompletion, type DailyContentSink } from "./daily-activity";
 import { dailyAdminRoutes } from "./daily-admin";
+import { DEFAULT_PAGES_URLS, devDashboardRoutes } from "./admin/dev-dashboard";
 import { boardName, type BoardEntry, type Visibility } from "../../src/daily/ranking";
 import { FOLD_DELAY_MS, PURGE_EVERY_MS, PlayStatsCore, type StatsSql } from "./play-stats";
 import { STAT_LIMITS, type StatMetric } from "../../src/analytics/play-stats-contract";
@@ -147,6 +148,8 @@ export interface Env extends ConfigVars {
   ADMIN_HOST?: string;
   /** ADMIN-1 Worker SECRET: `u_…:role,…` (viewer | support | operator | owner). Unset = no admin console. */
   ADMIN_ACCOUNTS?: string;
+  /** DEV-DASHBOARD-1 (optional Worker SECRET): fine-grained READ-ONLY GitHub token for the admin development screens. Unset = public API with a longer cache. */
+  DEV_GITHUB_TOKEN?: string;
   /** "on" allows admin writes (drafts, approvals, execution). Default off. */
   ADMIN_WRITES?: string;
   /** "self" lets an owner approve their own drafts; default needs a second administrator. */
@@ -2452,7 +2455,11 @@ export default {
         rewards: !!auth && env.ECONOMY === "on" && env.RETENTION === "on",
         // INT-1: LIVE-1 daily operations as admin console extensions (stats.read / content.write + audit).
         // The shared ADMIN_TOKEN path for daily routes stays removed.
-        extensions: dailyAdminRoutes({ board: dailyBoard, now: dailyClock(env) }),
+        extensions: [
+          ...dailyAdminRoutes({ board: dailyBoard, now: dailyClock(env) }),
+          // DEV-DASHBOARD-1: read-only development status (GET only, stats.read)
+          ...devDashboardRoutes({ fetch: (u, i) => fetch(u, i), ...(env.DEV_GITHUB_TOKEN ? { token: env.DEV_GITHUB_TOKEN } : {}), repo: "oyueo-mm/YachtLab", now: Date.now, pagesUrls: DEFAULT_PAGES_URLS }),
+        ],
       });
       // NEXT-2 FEEDBACK (D-356): signed-out private bug intake — origin required, FEEDBACK_BOARD switch, no sign-in.
       if (parts[0] === "api" && parts[1] === "bug-reports" && parts.length === 2) {

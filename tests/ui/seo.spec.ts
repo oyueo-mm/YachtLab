@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
-const HOME_URL = "https://oyueo-mm.github.io/YachtLab/";
+const HOME_URL = (JSON.parse(readFileSync("site/site.config.json", "utf8")) as { siteUrl: string }).siteUrl; // official address
 const HOME_TITLE = "요트다이스랩 | 무료 온라인 요트다이스(야추) AI·친구 대전 · YachtDiceLab";
 
 test("저장 기록이 없는 첫 방문에서 JS 실행 여부와 관계없이 홈페이지의 검색 정보를 제공한다", async ({ browser, baseURL, request }) => {
@@ -26,7 +27,8 @@ test("저장 기록이 없는 첫 방문에서 JS 실행 여부와 관계없이 
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", HOME_URL);
       await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "YachtDiceLab");
       await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", HOME_URL);
-      await expect(page.locator('meta[name="google-site-verification"]')).toHaveAttribute("content", "wJt-lkmKFMcAXpu9gEUMBhyBrWsPSftS2ig_4ozPeSE");
+      await expect(page.locator('meta[name="google-site-verification"][content="wJt-lkmKFMcAXpu9gEUMBhyBrWsPSftS2ig_4ozPeSE"]')).toHaveCount(1);
+      await expect(page.locator('meta[name="google-site-verification"][content="VWfBHxYBfZX7SXbbRJgkQUde530KF0-T7AaHnE31nGw"]')).toHaveCount(1);
       const graph = JSON.parse(await page.locator('script[type="application/ld+json"]').innerText())["@graph"];
       expect(graph).toEqual(expect.arrayContaining([
         expect.objectContaining({ "@type": "WebSite", "@id": HOME_URL + "#website", url: HOME_URL, name: "YachtDiceLab" }),
@@ -64,22 +66,22 @@ test("홈과 가이드는 자바스크립트 없이 열리고 사이트맵의 ca
     const home = await page.goto("./");
     expect(home?.status()).toBe(200);
     await expect(page.getByRole("heading", { name: "요트다이스랩" })).toBeVisible();
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://oyueo-mm.github.io/YachtLab/");
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", HOME_URL);
     await page.getByRole("link", { name: "규칙", exact: true }).click();
     await expect(page).toHaveURL(/\/YachtLab\/guide\/$/);
     await expect(page.locator("#scores .cat")).toHaveCount(12); // 12 categories, each with a dice example
     await expect(page.getByRole("heading", { name: "첫 굴림에서 족보가 나올 확률" })).toBeVisible();
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://oyueo-mm.github.io/YachtLab/guide/");
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", HOME_URL + "guide/");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
     const sitemap = await request.get("./sitemap.xml");
     expect(sitemap.ok()).toBe(true);
-    expect(await sitemap.text()).toContain("<loc>https://oyueo-mm.github.io/YachtLab/guide/</loc>");
+    expect(await sitemap.text()).toContain(`<loc>${HOME_URL}guide/</loc>`);
   } finally {
     await context.close();
   }
 });
 
-const SEARCH_PAGES = ["faq/", "ai/", "multiplayer/", "strategy/", "scores/", "probability/"];
+const SEARCH_PAGES = ["faq/", "solo/", "ai/", "multiplayer/", "strategy/", "scores/", "probability/"];
 
 test("검색용 페이지는 자바스크립트 없이 열리고 canonical·사이트맵·게임 링크를 갖는다", async ({ browser, request, baseURL }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, baseURL, viewport: { width: 360, height: 780 } });
@@ -103,9 +105,9 @@ test("검색용 페이지는 자바스크립트 없이 열리고 canonical·사�
       const res = await page.goto("./" + path);
       expect(res?.status(), path).toBe(200);
       await expect(page.locator("h1")).toHaveCount(1);
-      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://oyueo-mm.github.io/YachtLab/" + path);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", HOME_URL + path);
       titles.add(await page.title());
-      expect(sitemap).toContain(`<loc>https://oyueo-mm.github.io/YachtLab/${path}</loc>`);
+      expect(sitemap).toContain(`<loc>${HOME_URL}${path}</loc>`);
       await expect(page.locator('a[href="../#online"]').first()).toBeAttached();
       expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(360);
     }
@@ -117,7 +119,7 @@ test("검색용 페이지는 자바스크립트 없이 열리고 canonical·사�
 
 test("초대·캠페인 파라미터가 있어도 홈 canonical은 기본 주소다", async ({ page }) => {
   await page.goto("./?room=ABC234&utm_source=kakao&utm_medium=share&utm_campaign=test#online");
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://oyueo-mm.github.io/YachtLab/");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", HOME_URL);
 });
 
 test("실제 주사위용 점수판: 보너스·합계·승자 자동 계산, 새로고침 후 유지", async ({ page }) => {
@@ -160,7 +162,7 @@ test("UTM이 붙은 초대 링크도 방 입장 화면을 열고, 캠페인 값�
 test("사이트맵의 모든 주소에 lastmod가 있고 IndexNow 키 파일이 텍스트로 제공된다", async ({ request }) => {
   const sitemap = await (await request.get("./sitemap.xml")).text();
   const urls = sitemap.match(/<url>[\s\S]*?<\/url>/g) ?? [];
-  expect(urls).toHaveLength(10);
+  expect(urls).toHaveLength(11);
   for (const url of urls) expect(url).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
   const key = "b3678a0369af6c2c422e25516dad7aab";
   const res = await request.get(`./${key}.txt`);

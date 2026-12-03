@@ -105,7 +105,8 @@ for (const [w, h] of [[1180, 820], [820, 1180], [1440, 900], [390, 844], [844, 3
     await expect.poll(() => requests.filter((r) => r.path === "/api/me/shop/buy").length).toBe(1);
 
     await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
-    await page.getByRole("button", { name: /코인으로 1회 뽑기/ }).click();
-    await centred(page, page.getByRole("dialog", { name: "주사위를 굴릴까요?" }));
+    await page.getByRole("radio", { name: "10회" }).click();
+    await page.getByRole("button", { name: /코인으로 10회/ }).click();
+    await centred(page, page.getByRole("dialog", { name: "10회 뽑기를 진행할까요?" }));
   });
 }

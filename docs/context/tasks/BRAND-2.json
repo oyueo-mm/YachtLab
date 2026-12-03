@@ -9,7 +9,7 @@
   "branch": "claude/project-thread-i3s25e",
   "prs": [],
   "head": "40b719a7",
-  "last_success_step": "#323 병합, 로고 D-5B 적용 PR 작성",
+  "last_success_step": "로고 D-5B 병합(#330), 검색 신호를 공식 주소로 전환하는 PR 작성",
   "tests": [
     {
       "name": "npm test(vitest) — 명칭 관련 2건 수정 후 seo-pages·accounts 통과, tsc·build 통과",
@@ -24,8 +24,8 @@
   ],
   "depends_on": [],
   "remaining": [
-    "DOMAIN 이전 시점에 canonical·sitemap·og:url·공유 URL 갱신",
-    "관리자 패스키 rp.name 등 Worker 수동 승인 대상 문구는 도메인 이전 배포와 함께",
+    "OWNER 검색엔진 등록(Search Console·Bing·네이버) — docs/operations/SEO-DOMAIN-SETUP.md",
+    "네이버 인증 파일 PR과 hostRootChecks 복원(OWNER 등록 후)",
     "처리방침·약관 문구는 LEGAL 트랙"
   ],
   "decisions": [
@@ -43,6 +43,11 @@
       "what": "canonical·sitemap은 현 주소 유지",
       "why": "미서비스 도메인 canonical은 색인 단절",
       "ref": "D-703"
+    },
+    {
+      "what": "검색 신호의 공식 주소를 site.config.json 한 곳에서 읽음",
+      "why": "도메인 하드코딩 금지·.com 전환 대비",
+      "ref": "D-720"
     }
   ],
   "approvals": [
@@ -50,15 +55,20 @@
       "item": "로고 후보 선택",
       "state": "approved",
       "ref": "D-702"
+    },
+    {
+      "item": "검색엔진(Search Console·Bing·네이버) 새 주소 등록",
+      "state": "pending",
+      "ref": "D-720"
     }
   ],
   "next_steps": [
-    "PR CI와 독립 검증 뒤 병합",
-    "OWNER 선택 후 로고 적용 PR"
+    "PR CI·독립 검증 후 병합",
+    "OWNER 검색엔진 등록 뒤 후속"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-01T06:59:42Z"
+  "updated_at": "2026-12-01T20:41:55Z"
 }

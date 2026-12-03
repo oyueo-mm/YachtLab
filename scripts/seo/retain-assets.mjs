@@ -15,7 +15,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { SITE, fetchWithRetry } from "./seo-lib.mjs";
+import { LEGACY_SITE, fetchWithRetry } from "./seo-lib.mjs";
 
 const KEEP_DAYS = 14;
 const KEEP_MIN = 3;
@@ -38,7 +38,7 @@ export function pruneHistory(history, now = Date.now()) {
   return unique.filter((g, i) => i < KEEP_MIN || now - Date.parse(g.at) <= KEEP_DAYS * 86400000).slice(0, KEEP_MAX);
 }
 
-export async function retain(dist, { site = SITE, now = new Date(), fetchImpl = fetch, log = console.log } = {}) {
+export async function retain(dist, { site = LEGACY_SITE, now = new Date(), fetchImpl = fetch, log = console.log } = {}) {
   const get = async (path) => {
     const { res, body } = await fetchWithRetry(`${site}${path}?retain=${now.getTime().toString(36)}`, {}, { attempts: 3, fetchImpl });
     return res && res.status === 200 ? body : null;
@@ -102,7 +102,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     process.exit(1);
   }
   try {
-    await retain(dist, { site: i > 0 ? process.argv[i + 1] : SITE });
+    await retain(dist, { site: i > 0 ? process.argv[i + 1] : LEGACY_SITE });
   } catch (error) {
     // Never block a deploy on the previous deployment's state.
     console.log(`warning: asset retention skipped: ${error.message}`);

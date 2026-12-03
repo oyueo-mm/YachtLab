@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Dices, LogOut, ShieldCheck } from "lucide-react";
 import { DiceArea } from "../DiceArea";
 import { MultiScoreboard } from "../MultiScoreboard";
-import { BonusChip } from "../QuickPicks";
+import { BonusChip } from "../BonusChip";
 import { names as categoryNames, total, type Category } from "../engine";
 import type { MultiGame } from "../multi-engine";
 import type { DailyStep, DailyView } from "./game";
@@ -148,7 +148,6 @@ export default function DailyGame({ driver, initial, name, onFinished, onExit }:
         </div>
         <div className="multi-scores solo-scores">
           <MultiScoreboard state={game} labels={[name]} select={canAct && !hidden && view.rolls > 0 ? (c) => void record(c) : undefined} />
-          <p className="daily-fair-note">주사위는 서버가 굴리고 점수도 서버가 계산해요. 같은 날 모든 참가자는 같은 위치에서 같은 눈을 만나요.</p>
           {view.done && <p className="daily-final" role="status">최종 {score}점 · {Object.entries(view.card).filter(([, v]) => v === 0).map(([c]) => categoryNames[c as Category]).join(", ") || "0점 칸 없음"}</p>}
         </div>
       </div>

@@ -5,7 +5,7 @@ import { b64url } from "../worker/src/oidc";
 import { authConfig } from "../worker/src/accounts-api";
 import { Client, closeAllClients } from "./helpers/online-client";
 import { startLocalWorker, type LocalWorker } from "./helpers/wrangler";
-import { ITEMS, priceOf, upgradeCost } from "../src/economy/live/catalog";
+import { ITEMS, isOnSale, priceOf, upgradeCost } from "../src/economy/live/catalog";
 import { DRAW_COST, drawOdds } from "../src/economy/live/draw";
 
 /**
@@ -178,7 +178,7 @@ describe("INT-1 · UI-2가 보내는 C5 견적 필드 (wrangler dev)", () => {
     const m = await login("int1-quote-member"), n = await login("int1-quote-rival");
     await call(m.session, "/api/me/economy");
     // earn match coins first (welcome 200 is below the cheapest upgradable item + its upgrade)
-    const target = Math.min(...ITEMS.filter((i) => (i.rev ?? 1) === 1 && !i.retired && priceOf(i, "coins") && upgradeCost(i, 1)).map((i) => priceOf(i, "coins")! + upgradeCost(i, 1)!));
+    const target = Math.min(...ITEMS.filter((i) => (i.rev ?? 1) === 1 && !i.retired && isOnSale(i) && priceOf(i, "coins") && upgradeCost(i, 1)).map((i) => priceOf(i, "coins")! + upgradeCost(i, 1)!));
     for (let game = 1; game <= 12 && (await call(m.session, "/api/me/economy")).body.snapshot.wallet.coins < target; game++) {
       const room = await call(m.session, "/api/rooms", { name: "견적", maxPlayers: 2 });
       // EA-1: at most 3 rewarded matches a day against the same opponent, so the rival changes every 3 games
@@ -193,7 +193,7 @@ describe("INT-1 · UI-2가 보내는 C5 견적 필드 (wrangler dev)", () => {
       await expect.poll(async () => (await call(m.session, "/api/me/records")).body.records?.length ?? 0, { timeout: 10_000 }).toBe(game);
     }
     const snap = (await call(m.session, "/api/me/economy")).body.snapshot;
-    const fire = ITEMS.find((i) => (i.rev ?? 1) === 1 && !i.retired && priceOf(i, "coins") && upgradeCost(i, 1) && priceOf(i, "coins")! + upgradeCost(i, 1)! === target)!;
+    const fire = ITEMS.find((i) => (i.rev ?? 1) === 1 && !i.retired && isOnSale(i) && priceOf(i, "coins") && upgradeCost(i, 1) && priceOf(i, "coins")! + upgradeCost(i, 1)! === target)!;
     const price = priceOf(fire, "coins")!;
     expect(target).toBeLessThanOrEqual(snap.wallet.coins);
     // stale quotes first: nothing changes
