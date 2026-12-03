@@ -11,13 +11,13 @@ export type DayCounters = { day: string } & Record<string, number | string>;
 type Sum = Record<string, number>;
 
 const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
-function sum(days: DayCounters[], test: (k: string) => boolean): Sum {
+export function sum(days: DayCounters[], test: (k: string) => boolean): Sum {
   const out: Sum = {};
   for (const d of days) for (const [k, v] of Object.entries(d)) if (k !== "day" && test(k)) out[k] = (out[k] ?? 0) + n(v);
   return out;
 }
-const has = (days: DayCounters[], prefix: string) => days.some((d) => Object.keys(d).some((k) => k.startsWith(prefix)));
-const firstSeen = (days: DayCounters[], prefix: string) => days.find((d) => Object.keys(d).some((k) => k.startsWith(prefix)))?.day ?? null;
+export const has = (days: DayCounters[], prefix: string) => days.some((d) => Object.keys(d).some((k) => k.startsWith(prefix)));
+export const firstSeen = (days: DayCounters[], prefix: string) => days.find((d) => Object.keys(d).some((k) => k.startsWith(prefix)))?.day ?? null;
 const ratio = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 10_000) / 10_000 : null);
 const strip = (s: Sum, prefix: string) => Object.fromEntries(Object.entries(s).map(([k, v]) => [k.slice(prefix.length), v]));
 const perDay = (days: DayCounters[], keys: string[] | ((k: string) => boolean)) =>
