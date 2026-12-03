@@ -1176,20 +1176,21 @@
    "track": "SOCIAL",
    "status": "in_progress",
    "stage": "dev",
-   "stageBasis": "status=in_progress",
+   "stageBasis": "status=in_progress, PR 있음",
    "priority": null,
    "risk": null,
    "thread": "Expand chat and emote catalog",
    "branch": "claude/project-thread-ccaxt1",
-   "prs": [],
-   "head": null,
-   "updatedAt": "2026-12-01T00:00:00Z",
-   "lastStep": "구현·vitest·Playwright 회귀 통과, 문서·결정 D-790~D-794 작성",
-   "nextStep": "PR 생성·CI·독립 검증",
-   "remaining": 3,
+   "prs": [
+    378
+   ],
+   "head": "6d0eafe3e4c399fdf0c378da9226c1717b80ee40",
+   "updatedAt": "2026-12-02T00:40:00Z",
+   "lastStep": "PR #378 병합(6d0eafe), 운영 배포 진행 중",
+   "nextStep": "Pages 배포 완료 확인",
+   "remaining": 2,
    "remainingFirst": [
-    "전체 vitest·tsc·한글 검사 확인",
-    "PR·CI·독립 검증·병합·Pages 배포 후 실서비스 확인",
+    "배포 후 실서비스에서 상점·채팅 새 항목 확인",
     "실기기(저사양 폰) 프레임·연타·음량 확인"
    ],
    "dependsOn": [],
@@ -1200,7 +1201,7 @@
    "deploy": null,
    "approvals": [],
    "tests": {
-    "pass": 2,
+    "pass": 3,
     "fail": 0,
     "total": 3
    },
