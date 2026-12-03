@@ -11,23 +11,66 @@
   "head": null,
   "last_success_step": "클라이언트 구현·단위 시험·UI 시험 갱신, 전후 측정(데스크톱 에뮬레이션)",
   "tests": [
-    { "name": "tests/result-latency.test.ts", "result": "pass", "note": "openDelay 상한·단건 기록·백분위" },
-    { "name": "tests/ui/result-latency.spec.ts (desktop)", "result": "pass", "note": "마지막 점수 클릭→팝업 open 76/81/83ms(에뮬레이션, 일반 점수). 실기기·온라인 실서버 미측정" }
+    {
+      "name": "tests/result-latency.test.ts",
+      "result": "pass",
+      "note": "openDelay 상한·단건 기록·백분위"
+    },
+    {
+      "name": "tests/ui/result-latency.spec.ts (desktop)",
+      "result": "pass",
+      "note": "마지막 점수 클릭→팝업 open 76/81/83ms(에뮬레이션, 일반 점수). 실기기·온라인 실서버 미측정"
+    },
+    {
+      "name": "tests/ui/result-latency-online.spec.ts (RESULT_LATENCY_ONLINE=1, desktop, 2 browsers)",
+      "result": "pass",
+      "note": "마지막 점수 클릭→최종 상태→팝업: Node 160ms·Worker 220ms(정상), 서버 메시지 400ms 지연 시 ~550ms(=지연+~75ms+팝업 ~80ms). 서버 확정→클라이언트 수신 50~80ms. 새로고침(재접속)→팝업 1.6~2.4s(앱 부팅+재연결 포함). 로컬 에뮬레이션, 실서버·실기기 미측정"
+    }
   ],
   "depends_on": [],
-  "remaining": ["영향 UI 시험 확인", "PR", "독립 검증(YACHTLAB-VERIFY)", "병합 전담 스레드에 인계", "온라인 실서버 지연 계측(window.__resultLatency)"],
+  "remaining": [
+    "영향 UI 시험 확인",
+    "PR",
+    "독립 검증(YACHTLAB-VERIFY)",
+    "병합 전담 스레드에 인계",
+    "온라인 실서버 지연 계측(window.__resultLatency)"
+  ],
   "decisions": [
-    { "what": "팝업 열기는 호출부 waiting(축하 배너·요트 연출)을 더는 기다리지 않고, 큰 점수 연출은 최대 250ms만 선행", "why": "기존에는 요트·보너스 축하 1.6s, 요트·라지 연출 1.45s 동안 팝업이 지연됐다. 연출은 팝업 뒤에서 계속 재생된다", "ref": "PR 본문(결정 번호 미예약)" },
-    { "what": "계산되지 않은 판단 정확도·운은 '—'·'분석 중' 대신 숨기고, 분석 중에는 보이지 않는 자리만 잡는다", "why": "빈 값 표시 금지 + 분석 완료 때 카드 높이 이동 방지", "ref": "PR 본문(결정 번호 미예약)" },
-    { "what": "온라인 정산 영역에 '보상 정산 중…' 자리 표시를 두고 영수증 도착 시 교체, 지연 시 안내", "why": "후속 데이터가 늦게 들어와 레이아웃이 크게 이동하는 것을 줄임. 서버 확정 영수증만 금액 표시", "ref": "PR 본문(결정 번호 미예약)" },
-    { "what": "서버·Worker·정산 코드는 변경하지 않음(클라이언트 전용)", "why": "OWNER: 기존 보상·정산 정책 불변", "ref": "PR 본문(결정 번호 미예약)" }
+    {
+      "what": "팝업 열기는 호출부 waiting(축하 배너·요트 연출)을 더는 기다리지 않고, 큰 점수 연출은 최대 250ms만 선행",
+      "why": "기존에는 요트·보너스 축하 1.6s, 요트·라지 연출 1.45s 동안 팝업이 지연됐다. 연출은 팝업 뒤에서 계속 재생된다",
+      "ref": "PR 본문(결정 번호 미예약)"
+    },
+    {
+      "what": "계산되지 않은 판단 정확도·운은 '—'·'분석 중' 대신 숨기고, 분석 중에는 보이지 않는 자리만 잡는다",
+      "why": "빈 값 표시 금지 + 분석 완료 때 카드 높이 이동 방지",
+      "ref": "PR 본문(결정 번호 미예약)"
+    },
+    {
+      "what": "온라인 정산 영역에 '보상 정산 중…' 자리 표시를 두고 영수증 도착 시 교체, 지연 시 안내",
+      "why": "후속 데이터가 늦게 들어와 레이아웃이 크게 이동하는 것을 줄임. 서버 확정 영수증만 금액 표시",
+      "ref": "PR 본문(결정 번호 미예약)"
+    },
+    {
+      "what": "서버·Worker·정산 코드는 변경하지 않음(클라이언트 전용)",
+      "why": "OWNER: 기존 보상·정산 정책 불변",
+      "ref": "PR 본문(결정 번호 미예약)"
+    }
   ],
   "approvals": [
-    { "item": "OWNER 지시(RESULT-LATENCY-1, D-149·D-220 위임)", "state": "not_needed" }
+    {
+      "item": "OWNER 지시(RESULT-LATENCY-1, D-149·D-220 위임)",
+      "state": "not_needed"
+    }
   ],
-  "next_steps": ["UI 시험 → PR → 독립 검증 → 병합 전담 인계"],
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "updated_at": "2026-12-03T10:39:27Z",
+  "next_steps": [
+    "UI 시험 → PR → 독립 검증 → 병합 전담 인계"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-03T10:49:58Z",
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "claude-sonnet-5-5",
