@@ -4,12 +4,14 @@
  "goal": "상점·보관함·퀵바 정리(다이 전용 분류·상황별 채팅·신규 구분·즐겨찾기) + SOCIAL-ANALYTICS-1(상품 이용 집계, 꺼짐 유지)",
  "cycle": "NEXT-SOCIAL",
  "track": "SOCIAL",
- "status": "review",
+ "status": "done",
  "thread": "Organize shop, inventory and quick bar",
  "branch": "claude/project-thread-1k1u0e",
- "prs": [],
+ "prs": [
+  447
+ ],
  "head": null,
- "last_success_step": "구현·vitest(social-inventory-2 외 관련 50개)·Playwright 5개(데스크톱 프로젝트) 통과, tsc 통과",
+ "last_success_step": "#447 병합(7310fd6)·Pages 배포 성공·운영 확인(로그인 없는 상점, 에뮬레이션 390x844): 이모티콘 칩 전체45/신규12/다이40/이모지·기호5, 채팅 6분류 합계 68, 가로 넘침 없음. 보관함 즐겨찾기는 로그인 필요라 운영 미확인(단위·로컬 시험만), 실기기 미확인",
  "tests": [
   {
    "name": "vitest social-inventory-2·shop-curation·play-stats",
@@ -57,14 +59,12 @@
    "ref": "D-614, D-901 — 처리방침 공개 뒤 별도 스레드"
   }
  ],
- "next_steps": [
-  "PR → ci-result → 독립 검증(medium) → 병합"
- ],
+ "next_steps": [],
  "metrics": {
   "owner_questions": 0,
   "manual_interventions": 0
  },
- "updated_at": "2026-12-02T17:17:03Z",
+ "updated_at": "2026-12-03T05:47:59Z",
  "blockers": [],
  "model_assignment": {
   "tier": "sonnet-medium",
