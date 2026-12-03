@@ -5,6 +5,7 @@ import { REWARD_LIMIT_NOTE, type MatchReceipt } from "../economy/live/receipt";
 import { AccountError, matchReward, session } from "../identity/account-client";
 import { combineReceipts, markWalletShown, type PendingNotice } from "../match-result/reward-notices";
 import { AchievementGrantIcon, useAchievementChime } from "../engagement/AchievementUnlock";
+import { t } from "../i18n";
 import "./match-rewards.css";
 
 export type PendingReward = { matchId: string; account: string };
@@ -61,7 +62,7 @@ export function MatchRewardSummary({ server, matchId }: { server: string; matchI
   const [owner] = useState(session);
   const { receipt, status } = useMatchReceipt(server, matchId, owner);
   // Only the reward area shows the state; the result itself never waits for it, and the row keeps its height when the amount arrives.
-  if (!receipt) return !owner || status === "done" ? null : <p className="match-reward-pending" role="status" data-state={status}>{status === "pending" ? "보상 정산 중…" : "정산이 지연되고 있어요. 곧 반영돼요."}</p>;
+  if (!receipt) return !owner || status === "done" ? null : <p className="match-reward-pending" role="status" data-state={status}>{t(status === "pending" ? "result.reward.pending" : "result.reward.delayed")}</p>;
   const coins = receipt.after.coins - receipt.before.coins;
   const gems = receipt.after.gems - receipt.before.gems;
   if (!(coins > 0 || gems > 0)) return receipt.limit ? <p className="match-reward-limit" role="note">{REWARD_LIMIT_NOTE[receipt.limit]}</p> : null;
