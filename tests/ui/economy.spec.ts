@@ -567,9 +567,9 @@ test("상점 미리보기는 설정을 따라 소재별 굴림 소리와 강화 
   await expect.poll(sound).toContainEqual(["impact", "gold"]);
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: /^이모티콘/ }).click();
-  await page.getByRole("button", { name: "번개 자세히", exact: true }).click();
+  await page.getByRole("button", { name: "대단해요 자세히", exact: true }).click();
   await page.getByRole("button", { name: "다시 보기" }).click();
-  await expect.poll(sound).toContainEqual(["emote", "bolt"]);
+  await expect.poll(sound).toContainEqual(["emote", "fire"]);
   expect(account.requests).toHaveLength(0);
 });
 

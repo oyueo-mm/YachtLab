@@ -69,6 +69,8 @@ export type ItemDef = {
   /** Special tier sub-kind (structure only; names and final items are not decided). */
   specialKind?: "achievement" | "symbolic-purchase";
   retired?: boolean;
+  /** Off sale (D-880): hidden from the shop and not buyable. Owners keep it (equip, send, upgrade); draw pools are unchanged. */
+  discontinued?: true;
   season?: SeasonId;
   /** Catalog revision that introduced the item (absent = 1, the launch catalog). */
   rev?: number;
@@ -97,6 +99,7 @@ const social: ItemDef[] = SOCIAL_ITEMS.map((s) => ({
   ...(s.kind === "emote" && s.acquisition !== "default" ? { levels: EMOTE_LEVEL_TEXT[s.id] ? ["기본 이모티콘", ...EMOTE_LEVEL_TEXT[s.id]] : EMOTE_LEVELS } : {}),
   look: { text: s.text },
   ...(s.retired ? { retired: true } : {}),
+  ...(s.discontinued ? { discontinued: true as const } : {}),
   // CHAT-CATALOG-2 (rev 5): the new shop items are shop-only, like the nature collection — draw pools and odds stay as they were
   ...(s.rev ? { rev: s.rev } : {}),
   ...(NEW_SOCIAL_SHOP_IDS.has(s.id) ? { drawExcluded: true as const } : {}),
@@ -212,6 +215,8 @@ export function lookAt(item: ItemDef | null | undefined, level = 1): ItemLook {
 const byId = new Map(ITEMS.map((i) => [i.id, i]));
 export const itemById = (id: unknown): ItemDef | null => (typeof id === "string" ? byId.get(id) ?? null : null);
 export const isDefaultItem = (i: ItemDef) => i.acquisition === "default";
+/** Still sold in the shop (D-880). Retired and discontinued items are not; owners are unaffected by either flag here. */
+export const isOnSale = (i: ItemDef) => !i.retired && !i.discontinued;
 export const DEFAULT_ITEM_IDS = ITEMS.filter((i) => isDefaultItem(i) && !i.retired).map((i) => i.id);
 
 /** Category pricing is capped at the previous list price so cached clients never overpay. */
