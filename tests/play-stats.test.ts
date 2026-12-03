@@ -145,6 +145,12 @@ describe("PlayStats core", () => {
     sql2.exec("INSERT INTO stat_meta (k, v) VALUES (?, ?)", "utm:" + day, INTAKE_LIMITS.utmKeysPerDay);
     c2.ingest({ id: id(7), days: { [day]: { "utm|kakao|post": 1, "rolls|solo": 1 } } }, t0, null, "a");
     expect(c2.fold(t0)).toMatchObject({ keys: 1, dropped: 1 });
+    // GROWTH-ANALYTICS-2: campaign keys share the utm budget instead of bypassing it
+    const { c: c3 } = core();
+    const sql3 = (c3 as unknown as { sql: { exec(q: string, ...p: unknown[]): unknown } }).sql;
+    sql3.exec("INSERT INTO stat_meta (k, v) VALUES (?, ?)", "utm:" + day, INTAKE_LIMITS.utmKeysPerDay);
+    c3.ingest({ id: id(8), days: { [day]: { "utm.cmp|kakao|c001|k001": 1, "acq.first_game|kakao|c001": 1, "rolls|solo": 1 } } }, t0, null, "a");
+    expect(c3.fold(t0)).toMatchObject({ keys: 1, dropped: 2 });
   });
   it("deletes rows older than 90 days and folded batches older than 3 days (keeping the newest row id)", () => {
     const { c } = core();
