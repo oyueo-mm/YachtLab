@@ -1,7 +1,7 @@
 {
  "generatedBy": "scripts/economy/gacha-pool-3.ts",
  "policy": {
-  "rev": "GACHA-POOL-3@1",
+  "rev": "GACHA-POOL-3@2",
   "categories": [
    "dice",
    "board"
@@ -1179,7 +1179,7 @@
   }
  },
  "catalogAudit": {
-  "totalItems": 371,
+  "totalItems": 379,
   "removedFromDraw": 138,
   "removedWithShopPath": 115,
   "removedWithoutShopPath": [
@@ -1344,7 +1344,7 @@
   "pathSummaryByCategory": {
    "dice": {
     "default (everyone owns it)": 1,
-    "shop: coins or gems": 27,
+    "shop: coins or gems": 31,
     "shop: coins": 4,
     "achievement/symbolic": 1,
     "shop during the season window: coins or gems": 1,
@@ -1352,7 +1352,7 @@
    },
    "board": {
     "default (everyone owns it)": 1,
-    "shop: coins or gems": 19,
+    "shop: coins or gems": 23,
     "shop: coins": 4,
     "achievement/symbolic": 1,
     "shop during the season window: coins or gems": 1,

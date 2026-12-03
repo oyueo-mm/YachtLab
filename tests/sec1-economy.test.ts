@@ -153,7 +153,7 @@ describe("SEC-10 뽑기 확률표 버전", () => {
   });
   it("현재 확률표 버전 고정 — 확률·풀·비용이 바뀌면 이 값과 공지·승인 절차를 함께 갱신해야 한다", () => {
     // M3i-W30@4 등급별 중복 환급(2026-11-30, D-566; 확률·풀·비용 불변; 이전 odds1-9d4862ca·odds1-e56bc6b5 = 하루 횟수 제한 제거, 그 전 odds1-2deb022b)
-    expect(drawOdds("standard").version).toBe("odds1-54b40018"); // GACHA-POOL-3: dice and boards only (odds1-0c20421c under GACHA-POOL-2, odds1-f6239b05 before)
+    expect(drawOdds("standard").version).toBe("odds1-7eeb5bff"); // GACHA-POOL-3@2: dice and boards plus the garden/cafe/arcade/nautical wave (odds1-54b40018 under GACHA-POOL-3@1, odds1-0c20421c under GACHA-POOL-2, odds1-f6239b05 before)
   });
   it("서버 상태는 자기 확률표 버전을 알려 주고, 다른 버전으로 뽑으면 ODDS_CHANGED·차감 없음", () => {
     const { econ } = rich();

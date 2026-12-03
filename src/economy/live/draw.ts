@@ -99,11 +99,23 @@ export function drawAvailable(pool: DrawPool, now: number) {
  * while the season is on sale (only their dice and boards since GACHA-POOL-3); the draw tables of the tiers, 250 price and refunds stay.
  */
 export const DRAW_POOL_POLICY = {
-  rev: "GACHA-POOL-3@1",
+  rev: "GACHA-POOL-3@2",
   categories: ["dice", "board"],
   excludeDiscontinuedCategories: ["emote"],
   mergedSeasons: ["christmas-2026"],
 } as const;
+/**
+ * GACHA-POOL-3@2 (OWNER 2026-12-03: "신규 상품 추가와 함께 풀을 확대"): new dice and boards ship in the shop first and join the standard
+ * pool in a wave. Wave 0 is the GACHA-POOL-3@1 pool; wave 1 adds the four garden/cafe (#481) and four arcade/nautical (#483) items.
+ * Only the shop-only dice and boards of earlier series (nature collection, DIE-DESIGN-3, BOARD-ART) stay outside the pool.
+ * `DrawPoolOptions.waves` = how many waves a recognised earlier table contained (see clientOdds).
+ */
+export const DRAW_POOL_WAVES: readonly { rev: string; ids: readonly string[] }[] = [
+  { rev: "GACHA-POOL-3@2", ids: ["dice.cookie", "dice.pebble", "board.cafe", "board.zen_garden", "dice.pixel_cube", "dice.brass_parchment", "board.arcade_screen", "board.sea_chart"] },
+];
+function waveExcluded(id: string, waves: number) {
+  return DRAW_POOL_WAVES.some((wave, index) => index >= waves && wave.ids.includes(id));
+}
 const excludedWhenDiscontinued: readonly string[] = DRAW_POOL_POLICY.excludeDiscontinuedCategories;
 const drawnCategories: readonly string[] = DRAW_POOL_POLICY.categories;
 
@@ -112,13 +124,16 @@ export type DrawPoolOptions = {
   includeDiscontinued?: boolean;
   /** Only to recognise a Worker released with GACHA-POOL-2 but before GACHA-POOL-3 (every category, discontinued emotes excluded). */
   pool2?: boolean;
+  /** Only to recognise a Worker released with GACHA-POOL-3@1 but before a later wave: the number of pool waves it already contained (default: all). */
+  waves?: number;
   /** Server time: the standard pool then also holds the items of the merged seasons that are on sale at `now`. */
   now?: number;
 };
 
 export function drawItems(pool: DrawPool, tier: DrawTier, options: DrawPoolOptions = {}) {
   const earlier = options.includeDiscontinued || options.pool2;
-  return ITEMS.filter((item) => item.tier === tier && !item.retired && !item.drawExcluded &&
+  const waves = earlier ? 0 : options.waves ?? DRAW_POOL_WAVES.length;
+  return ITEMS.filter((item) => item.tier === tier && !item.retired && !item.drawExcluded && !waveExcluded(item.id, waves) &&
     (earlier || drawnCategories.includes(item.category)) &&
     (options.includeDiscontinued || !(item.discontinued && excludedWhenDiscontinued.includes(item.category))) &&
     (item.acquisition === "either" || item.acquisition === "coins") &&
@@ -163,7 +178,7 @@ function fnvHex(text: string) {
   return (h >>> 0).toString(16).padStart(8, "0");
 }
 export function drawOdds(pool: DrawPool, legacyDailyLimit?: number, options: DrawPoolOptions = {}): DrawOdds {
-  const key = `${pool}:${legacyDailyLimit ?? ""}:${options.includeDiscontinued ? "all" : options.pool2 ? "pool2" : ""}:${pool === "standard" ? mergedSeasonsAt(options.now).join(",") : ""}`;
+  const key = `${pool}:${legacyDailyLimit ?? ""}:${options.includeDiscontinued ? "all" : options.pool2 ? "pool2" : options.waves !== undefined ? `w${options.waves}` : ""}:${pool === "standard" ? mergedSeasonsAt(options.now).join(",") : ""}`;
   const cached = oddsCache.get(key);
   if (cached) return cached;
   handCounts ??= enumerateDrawHands();
@@ -185,10 +200,10 @@ export function drawOdds(pool: DrawPool, legacyDailyLimit?: number, options: Dra
  * legacy version (its hash includes the limit); the page then sends that version and keeps the old
  * remaining-count display. Any other server (or none reporting) gets the current table.
  * `previous` names the table of a Worker whose release is still pending (the manual approval of a pool change): `pool1` = before
- * GACHA-POOL-2, `pool2` = GACHA-POOL-2 but not yet GACHA-POOL-3. The page shows and sends exactly that table until the Worker
+ * GACHA-POOL-2, `pool2` = GACHA-POOL-2 but not yet GACHA-POOL-3, `pool3` = GACHA-POOL-3@1 (dice and boards, before the new-product wave). The page shows and sends exactly that table until the Worker
  * reports the current version, so a draw is never refused for it and the shown odds are the odds drawn with.
  */
-export type ClientOdds = { version: string; legacy: boolean; previousPool: boolean; previous?: "pool1" | "pool2" };
+export type ClientOdds = { version: string; legacy: boolean; previousPool: boolean; previous?: "pool1" | "pool2" | "pool3" };
 export function clientOdds(pool: DrawPool, serverVersion?: string, now?: number): ClientOdds {
   const legacy = drawOdds(pool, LEGACY_DRAW_DAILY_LIMIT, { includeDiscontinued: true }).version;
   if (serverVersion && serverVersion === legacy) return { version: legacy, legacy: true, previousPool: false };
@@ -197,6 +212,8 @@ export function clientOdds(pool: DrawPool, serverVersion?: string, now?: number)
   // (a Worker before GACHA-POOL-2 had no merged season items in the standard pool, whatever the date)
   const pool2 = drawOdds(pool, undefined, { pool2: true, now }).version;
   const pool1 = drawOdds(pool, undefined, { includeDiscontinued: true }).version;
+  const pool3 = drawOdds(pool, undefined, { waves: 0, now }).version;
+  if (serverVersion && pool3 !== current && serverVersion === pool3) return { version: pool3, legacy: false, previousPool: true, previous: "pool3" };
   if (serverVersion && pool2 !== current && serverVersion === pool2) return { version: pool2, legacy: false, previousPool: true, previous: "pool2" };
   if (serverVersion && pool1 !== current && serverVersion === pool1) return { version: pool1, legacy: false, previousPool: true, previous: "pool1" };
   return { version: current, legacy: false, previousPool: false };

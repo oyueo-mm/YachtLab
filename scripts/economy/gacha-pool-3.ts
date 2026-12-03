@@ -23,7 +23,9 @@ const tierP = Object.fromEntries(DRAW_TIERS.map((t) => [t, 0])) as Record<DrawTi
 for (const [h, n] of Object.entries(counts)) tierP[HANDS[h as keyof typeof HANDS].tier] += n / 7776;
 
 type Pool = Record<DrawTier, ItemDef[]>;
-const pool = (opts: { pool2?: boolean; now?: number }): Pool => Object.fromEntries(DRAW_TIERS.map((t) => [t, drawItems("standard", t, opts)])) as Pool;
+// GACHA-POOL-3@1 = wave 0 (the 43-item pool this study describes); the new-product wave is studied in gacha-pool-3-wave1.ts
+const wave0 = (opts: { pool2?: boolean; now?: number }) => (opts.pool2 ? opts : { ...opts, waves: 0 });
+const pool = (opts: { pool2?: boolean; now?: number }): Pool => Object.fromEntries(DRAW_TIERS.map((t) => [t, drawItems("standard", t, wave0(opts))])) as Pool;
 const size = (p: Pool) => DRAW_TIERS.reduce((a, t) => a + p[t].length, 0);
 const pItem = (p: Pool, t: DrawTier) => (p[t].length ? tierP[t] / p[t].length : 0);
 const H = (n: number) => { let s = 0; for (let i = 1; i <= n; i++) s += 1 / i; return s; };
@@ -61,7 +63,7 @@ const windowRows = (label: string, now: number | undefined) => {
   return {
     window: label,
     sizeBefore: size(before), sizeAfter: size(after),
-    versionBefore: drawOdds("standard", undefined, { pool2: true, now }).version, versionAfter: drawOdds("standard", undefined, { now }).version,
+    versionBefore: drawOdds("standard", undefined, { pool2: true, now }).version, versionAfter: drawOdds("standard", undefined, wave0({ now })).version,
     tiers: DRAW_TIERS.map((t) => ({
       tier: t, chancePct: round(tierP[t] * 100, 4), itemsBefore: before[t].length, itemsAfter: after[t].length,
       itemChanceBeforePct: round(pItem(before, t) * 100, 4), itemChanceAfterPct: round(pItem(after, t) * 100, 4), itemChanceChangePct: round((pItem(after, t) / pItem(before, t) - 1) * 100, 1),
@@ -81,7 +83,7 @@ const windowRows = (label: string, now: number | undefined) => {
 out.windows = { outsideChristmas: windowRows("2027-01-02 (outside the Christmas window)", OUT), insideChristmas: windowRows("2026-12-10 (inside the Christmas window)", IN) };
 
 // ───────────────────────── 2. acquisition-path audit over the whole catalog (OWNER: "no item loses its acquisition path")
-const poolIds = (now: number, p2: boolean) => new Set(DRAW_TIERS.flatMap((t) => drawItems("standard", t, { now, pool2: p2 }).map((i) => i.id)));
+const poolIds = (now: number, p2: boolean) => new Set(DRAW_TIERS.flatMap((t) => drawItems("standard", t, wave0({ now, pool2: p2 })).map((i) => i.id)));
 const seasonItemWindow = (i: ItemDef) => !i.season || seasonActive(i.season, IN);
 function path(i: ItemDef): string {
   if (i.retired) return "retired";

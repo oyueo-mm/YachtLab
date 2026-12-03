@@ -18,19 +18,19 @@ const NEW = [
 ] as const;
 
 describe("COSMETIC-COLLECTION-2: 고요한 정원·디저트 카페", () => {
-  it("네 상품은 카탈로그 7판의 샵 전용 신상품이고, 가격·강화비는 등급표 그대로다", () => {
+  it("네 상품은 카탈로그 7판의 신상품(상점 먼저, GACHA-POOL-3@2부터 뽑기 포함)이고, 가격·강화비는 등급표 그대로다", () => {
     expect(CATALOG_REV).toBeGreaterThanOrEqual(7);
     for (const n of NEW) {
       const i = itemById(n.id)!;
       expect(i, n.id).toBeTruthy();
       expect(i.tier).toBe(n.tier);
       expect(i.rev).toBe(7);
-      expect(i.drawExcluded).toBe(true);
+      expect(i.drawExcluded).toBeFalsy(); // joined the draw pool with GACHA-POOL-3@2
       expect(i.maxLevel).toBe(3);
       expect(priceOf(i, "coins")).toBe(priceOf(itemById(n.peer)!, "coins")); // same category and tier = same price
       expect([upgradeCost(i, 1), upgradeCost(i, 2)]).toEqual([upgradeCost(itemById(n.peer)!, 1), upgradeCost(itemById(n.peer)!, 2)]);
     }
-    for (const tier of DRAW_TIERS) expect(drawItems("standard", tier).some((i) => NEW.some((n) => n.id === i.id))).toBe(false);
+    for (const n of NEW) expect(DRAW_TIERS.some((tier) => drawItems("standard", tier).some((i) => i.id === n.id)), n.id).toBe(true);
   });
 
   it("각 단계 효과(주사위 입자·보드 장면·반응)와 설명 문구가 모두 있다", () => {
