@@ -44,7 +44,7 @@ import { ConfirmDialog, type PendingAction } from "../ui/ConfirmDialog";
 import { aiSpeedScale, resolveHumanSeat, type AiMatchConfig } from "../setup";
 import { useDiceBusy } from "../useDiceBusy";
 import { useYachtReady } from "../yacht-moment";
-import { BonusChip, QuickPicks } from "../QuickPicks";
+import { BonusChip } from "../BonusChip";
 import { announceScore, clearScoreFx, useMomentOwner } from "../score-fx";
 import { useGameShortcuts } from "../ui/shortcuts";
 import { markFirstScoreRecorded } from "./Tutorial";
@@ -52,6 +52,7 @@ import { equippedBoard, useOwnLook } from "./own-look";
 import { GUEST_LOOK } from "../economy/live/catalog";
 import { BoardFx, SynergyFx } from "./BoardFx";
 import { diceLookOf, diceMaterialOf, useBoardTheme } from "./Looks";
+import { BoardSplitter } from "../ui/BoardSplitter";
 
 /**
  * Human vs AI. All choices (difficulty, names, who starts, AI pace) come from the setup screen;
@@ -369,7 +370,6 @@ export default function HumanGame({
                 {!aiStatus && <span>{3 - state.rolls}회 남음</span>}
               </button>
               <p>{!state.done && mine && !rolling && state.rolls === 3 ? "점수 칸을 선택하세요" : ""}</p>
-              <QuickPicks values={state.dice.map((d) => d.value)} card={state.cards[humanSeat]} rolls={state.rolls} canScore={can} onScore={recordScore} />
             </div>
             {caption && (
               <p className="ai-action-status" role="status">
@@ -436,6 +436,7 @@ export default function HumanGame({
         </div>
         <Scoreboard state={state} labels={labels} tones={humanSeat === 0 ? ["me", "opp"] : ["opp", "me"]} order={[humanSeat, aiSeat]} round={state.round} selectPlayer={humanSeat} select={can ? recordScore : undefined} previewCategory={aiPreviewCategory}
           selected={keys.picked} onConfirm={keys.picked ? () => recordScore(keys.picked!) : undefined} onClear={() => keys.setPicked(null)} />
+        <BoardSplitter />
       </div>
       {viewReplay && (
         <ReplayViewer

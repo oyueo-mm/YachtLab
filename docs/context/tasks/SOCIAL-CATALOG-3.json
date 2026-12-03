@@ -1,0 +1,74 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "SOCIAL-CATALOG-3",
+  "goal": "기존 이모티콘 13종·채팅 23종 판매 종료(소유자 보호), 판매 종료 상태 분리, 뽑기·경제 영향 분석",
+  "cycle": "SOCIAL-REFINE",
+  "track": "SOCIAL",
+  "status": "in_progress",
+  "thread": "Trim chat and emote catalog safely",
+  "branch": "claude/project-thread-jrui69",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현·단위 시험·tsc 통과, 결정 D-880~D-883, 분석 문서 작성",
+  "tests": [
+    {
+      "name": "vitest 전체",
+      "result": "pass"
+    },
+    {
+      "name": "tsc -b, worker tsc",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR·CI·독립 경제 검증(Opus High 권장)·병합",
+    "Pages 자동 배포, Worker는 수동 승인 1회 후 실서비스 확인",
+    "열린 선택지(차단 아님): 판매 종료 상품의 뽑기 풀 제외는 OWNER가 원할 때 별도 PR(D-882)",
+    "신규 채팅(§9)·신규 다이 이모티콘(§5) 최종 목록은 OWNER 승인·다이 재설계 후"
+  ],
+  "decisions": [
+    {
+      "what": "discontinued 상태를 retired와 분리",
+      "why": "retired는 전송·장착까지 막아 구매자 보호 요구와 충돌",
+      "ref": "D-880"
+    },
+    {
+      "what": "OWNER 확정 목록만 적용, 추천안은 보류",
+      "why": "§9·§5는 최종 승인 전",
+      "ref": "D-881"
+    },
+    {
+      "what": "뽑기 풀 불변, 제외는 OWNER 결정",
+      "why": "풀 제외는 확률 변경",
+      "ref": "D-882"
+    },
+    {
+      "what": "서버 구매 거부 + 편집자 추천 교체",
+      "why": "숨김만으로는 API 구매 가능",
+      "ref": "D-883"
+    },
+    {
+      "what": "다이 이모티콘 25종 판매 종료(유지 14종 OWNER 확정)",
+      "why": "상점 전용이라 뽑기 확률 영향 없음, 소유자 보존",
+      "ref": "D-884"
+    }
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "rationale": "총괄 권장 Opus High, 실제 실행은 Sonnet 5.5 effort high(get_session 확인). 경제·확률 검증은 별도 독립 검증 스레드 필요",
+    "verified": "confirmed"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-02T02:12:14Z",
+  "next_steps": [
+    "PR 생성·CI·독립 검증",
+    "병합 후 Pages 확인, Worker 수동 승인 대기"
+  ],
+  "approvals": []
+}
