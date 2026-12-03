@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 152,
-  "active": 72,
+  "tasks": 153,
+  "active": 73,
   "byStage": {
    "done": 75,
    "research": 7,
-   "dev": 22,
+   "dev": 23,
    "verify": 37,
    "merge": 5,
    "live": 3,
@@ -2987,6 +2987,75 @@
    "targetDate": null,
    "decisions": [
     "다인전 보너스 새 상대 기준은 3 유지(ECONOMY.multi.freshBelow 분리)"
+   ]
+  },
+  {
+   "id": "ECON-PAIR-3",
+   "goal": "같은 상대 보상 한도 폐지(OWNER 12-03 §5), 친구 10경기 초과분 3코인(PAIR-3b), 오프라인 REC-B(OFF-O3@2).",
+   "cycle": "CUSTOMER-FIRST",
+   "track": "ECON-PAIR",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": "P1",
+   "risk": "high",
+   "thread": "Remove same-opponent limit and boost offline rewards",
+   "branch": "claude/project-thread-kms864",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-03T10:50:00Z",
+   "lastStep": "랜덤 매칭 한도 10 유지(검증 지적), PAIR-3b·REC-B 구현·시험, 정책 지문 5c36d1f8fdbe 갱신",
+   "nextStep": "델타 검증 요청",
+   "remaining": 3,
+   "remainingFirst": [
+    "델타 독립 경제 검증",
+    "병합 뒤 수동 Worker 승인 1회(보상 지문 5c36d1f8fdbe)",
+    "오프라인 AI 난이도·기보 검증 강화 연구(OFFLINE-REWARD-2 §4-1)"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": {
+    "status": "pending",
+    "sha": null
+   },
+   "merge": {
+    "state": "waiting",
+    "blockedBy": "independent-verification"
+   },
+   "deploy": {
+    "path": "worker-manual",
+    "state": "blocked",
+    "liveCheck": null,
+    "blockedBy": "owner-approval"
+   },
+   "approvals": [
+    {
+     "item": "같은 상대 한도 폐지·PAIR-3b·REC-B",
+     "state": "approved"
+    },
+    {
+     "item": "Worker 수동 승인(정책 지문 rewards 5c36d1f8fdbe)",
+     "state": "pending"
+    }
+   ],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "verified": "confirmed"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "랜덤 매칭만 같은 상대 한도 10 유지",
+    "친구 10경기 초과분 정상 완료 시 3코인·진행 인정(PAIR-3b)",
+    "오프라인 REC-B 채택"
    ]
   },
   {
@@ -9059,6 +9128,19 @@
    },
    {
     "state": "prep",
+    "category": "worker",
+    "action": "Worker 수동 승인(정책 지문 rewards 5c36d1f8fdbe)",
+    "detail": "수동 Worker 묶음",
+    "tasks": [
+     "ECON-PAIR-3"
+    ],
+    "sources": [
+     "tasks/ECON-PAIR-3.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "prep",
     "category": "decision",
     "action": "ECONOMY-3 정책 패키지(가격·지급·보석·뽑기 환급·기존 구매자 환급)",
     "detail": "D-220",
@@ -9296,6 +9378,12 @@
     "at": "2026-12-03T11:25:00Z"
    },
    {
+    "task": "ECON-PAIR-3",
+    "item": "같은 상대 한도 폐지·PAIR-3b·REC-B",
+    "ref": "OWNER 12-03 cmsg_012b5mPN1bhJJ1JNbsYDmRxe8SRKrmsd3h1YWJmFi2rKWs",
+    "at": "2026-12-03T10:50:00Z"
+   },
+   {
     "task": "GACHA-POOL-2",
     "item": "일반·크리스마스 단일 풀·단일 화면 통합",
     "ref": "OWNER 12-03 01:53Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe5E4QTfvX2fbesnrHEuQvsL §1 (기간 제한·상품 정책 변경 없음 — 승인 묶음에 명시) · 12-03 02:53Z cmsg_012b5mPN1bhJJ1JNbsYDmRxeA4AjCD2CuiSfkwepKhp88a: 시즌 판매 기간 유지, 확률 보정·시즌 확정 보상 없음",
@@ -9342,17 +9430,11 @@
     "item": "policy-approval Environment 생성(OWNER 설정)",
     "ref": "2026-11-30 정리: 수동 Worker 배포 성공(최근 run 46415901715)과 운영 /api/features·wrangler [vars]로 반영 상태 확인",
     "at": "2026-11-30T23:08:07Z"
-   },
-   {
-    "task": "ADMIN-3",
-    "item": "grants 지문·ADMIN_REWARD_POLICY=AR-2",
-    "ref": "proposed 기록, 수동 배포 승인 클릭으로 확정(D-219) — 2026-11-30 정리: 수동 Worker 배포 성공(최근 run 46415901715)과 운영 /api/features·wrangler [vars]로 반영 상태 확인",
-    "at": "2026-11-30T23:08:07Z"
    }
   ]
  },
  "decisions": {
-  "total": 562,
+  "total": 565,
   "latest": [
    {
     "n": 1150,
@@ -9383,6 +9465,24 @@
     "id": "D-1140",
     "title": "경기 중 이모티콘·채팅 말풍선은 넓은 화면(너비 761px 초과·높이 521px 초과)에서 보드판 크기에 비례한다(SOCIAL-SCALE-1). 이모티콘 그림 64~80px(보드 ≤480px 64, 560px 72, ≥640px 80, 연속), 채팅 글자 14~16px(기존 크기보다 작",
     "file": "docs/context/decisions/D-1140.md"
+   },
+   {
+    "n": 1132,
+    "id": "D-1132",
+    "title": "친구 대전 하루 10경기 초과분은 정상 완료 시 축소 보상 3코인을 지급하고 퀘스트·업적 진행으로 인정한다(PAIR-3b). 하루 순번(전액 10 + 축소 20) 안에서만, 상대 기권승은 지급·진행 없음.",
+    "file": "docs/context/decisions/D-1132.md"
+   },
+   {
+    "n": 1131,
+    "id": "D-1131",
+    "title": "오프라인 보상을 REC-B로 올린다(OFF-O3@2): AI 완료 8·승리 +1/+2/+3/+5/+6, 혼자 6, 로컬 8. 기존 일일 경기 보너스·첫 승리·하루 10경기 상한은 유지한다(OFFLINE-REWARD-2). OWNER 후보 목록(5~20 + 2~12, 혼자·로컬 10)은 ",
+    "file": "docs/context/decisions/D-1131.md"
+   },
+   {
+    "n": 1130,
+    "id": "D-1130",
+    "title": "친구 대전·다인전의 같은 상대 하루 보상 한도(ECONOMY.daily.sameOpponentRewarded, 랜덤 매칭은 10 유지)와 다인전 보너스 \"새 상대\" 한도(ECONOMY.multi.freshBelow)를 폐지한다(ECON-PAIR-3). 친구 대전 하루 10경기, 게스트 ",
+    "file": "docs/context/decisions/D-1130.md"
    },
    {
     "n": 1125,
@@ -9575,24 +9675,6 @@
     "id": "D-950",
     "title": "분석 패스의 상세 리뷰 한도(주 3회 무료, 월요일 00:00 KST 초기화·이월 없음, 신규 경기 열람 성공 시 1회 차감, 재열람·새로고침·분석 실패는 차감 없음, 구독자 무제한)는 계정 단위 서버 장부(worker/src/review-quota.ts)로 집행하되, 리뷰 분석이 공개",
     "file": "docs/context/decisions/D-950.md"
-   },
-   {
-    "n": 946,
-    "id": "D-946",
-    "title": "연구실 네트워크 결함은 좌석 페이지의 WebSocket·fetch 래퍼(src/testlab/faults.ts)로 주입하고, 앱 코드와 Lab Worker는 바꾸지 않는다. 대상은 연구실 서버와의 통신뿐이며 콘솔이 좌석별로 지연·흔들림·차단·중복 전송을 켜고 끊기·백그라운드 보내기를 즉",
-    "file": "docs/context/decisions/D-946.md"
-   },
-   {
-    "n": 945,
-    "id": "D-945",
-    "title": "연구실 Lab Worker는 수동 배포 워크플로(deploy-lab-worker.yml: 자격 증명 없는 빌드 → worker-production-approval 승인 → worker-production에서 해시 확인 후 --name yachtlab-lab 배포)로 올리고, OWNER ",
-    "file": "docs/context/decisions/D-945.md"
-   },
-   {
-    "n": 944,
-    "id": "D-944",
-    "title": "TEST-LAB-2(시나리오·네트워크 결함·사회/꾸미기·진단 확장)는 TEST-LAB-1 병합 뒤 별도 PR로 단계 진행한다. 진단은 토큰·키·세션 키·계정 정보를 담지 않는 복사/내려받기 보고서로 시작한다.",
-    "file": "docs/context/decisions/D-944.md"
    }
   ],
   "legacyCount": 431
