@@ -11,6 +11,8 @@ import "./match-rewards.css";
 export type PendingReward = { matchId: string; account: string };
 
 /** RESULT-LATENCY-1: pending = the server has not delivered the receipt yet; delayed = it did not within the retries; done = read. */
+/** How long the "정산 지연" notice stays when no receipt arrives. */
+export const DELAY_NOTICE_MS = 20_000;
 export type ReceiptStatus = "pending" | "delayed" | "done";
 
 function useMatchReceipt(server: string, matchId: string, owner: string | null, onEmpty?: () => void) {
@@ -61,8 +63,15 @@ function useMatchReceipt(server: string, matchId: string, owner: string | null, 
 export function MatchRewardSummary({ server, matchId }: { server: string; matchId: string }) {
   const [owner] = useState(session);
   const { receipt, status } = useMatchReceipt(server, matchId, owner);
+  // A receipt that never arrives must not leave "곧 반영돼요" on screen: the delay notice clears itself (the reward stays in the account and history).
+  const [expired, setExpired] = useState(false);
+  useEffect(() => {
+    if (status !== "delayed") return;
+    const timer = window.setTimeout(() => setExpired(true), DELAY_NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, [status]);
   // Only the reward area shows the state; the result itself never waits for it, and the row keeps its height when the amount arrives.
-  if (!receipt) return !owner || status === "done" ? null : <p className="match-reward-pending" role="status" data-state={status}>{t(status === "pending" ? "result.reward.pending" : "result.reward.delayed")}</p>;
+  if (!receipt) return !owner || status === "done" || expired ? null : <p className="match-reward-pending" role="status" data-state={status}>{t(status === "pending" ? "result.reward.pending" : "result.reward.delayed")}</p>;
   const coins = receipt.after.coins - receipt.before.coins;
   const gems = receipt.after.gems - receipt.before.gems;
   if (!(coins > 0 || gems > 0)) return receipt.limit ? <p className="match-reward-limit" role="note">{REWARD_LIMIT_NOTE[receipt.limit]}</p> : null;
