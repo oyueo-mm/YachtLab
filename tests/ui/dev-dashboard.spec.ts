@@ -33,7 +33,7 @@ const live = {
   quality: { visualQa: run(7, "Visual QA matrix"), liveCheck: null, liveCheckAfterDeploy: null },
   rateRemaining: 4890,
 };
-async function mock(page: Page) {
+async function mock(page: Page, fail: { snapshot?: boolean; live?: boolean } = {}) {
   await page.addInitScript(([s, server]) => { if (location.origin === server) sessionStorage.setItem("yachtlab.admin.member.v1", s); }, [SESSION, SERVER] as const);
   await page.route(SERVER + "/**", async (route) => {
     const url = new URL(route.request().url());
@@ -44,6 +44,8 @@ async function mock(page: Page) {
     if (p === "/api/admin/passkey/login-options") return json(200, { enrolled: false, enrollOpen: false });
     if (p === "/api/admin/session") return json(200, { token: ADMIN, role: "viewer", permissions: ["stats.read"], writes: false, approval: "two-person", expiresAt: Date.now() + 3_600_000, maxAt: Date.now() + 14_400_000 });
     const env = (part: string, data: unknown) => ({ part, authenticated: false, ttlMs: 600_000, ageMs: 1000, stale: false, at: Date.now() - 1000, data });
+    if (p === "/api/admin/dev/snapshot" && fail.snapshot) return json(502, { error: { code: "UPSTREAM", message: "작업 기록 스냅샷 파일이 아직 없어요(dev-snapshot 브랜치 미생성)" } });
+    if (p === "/api/admin/dev/live" && fail.live) return json(502, { error: { code: "UPSTREAM", message: "GitHub 사용량 한도 또는 권한 부족(HTTP 403)" } });
     if (p === "/api/admin/dev/snapshot") return json(200, env("snapshot", snapshot));
     if (p === "/api/admin/dev/live") return json(200, env("live", live));
     if (p === "/api/admin/actions") return json(200, { actions: [] });
@@ -53,8 +55,8 @@ async function mock(page: Page) {
     return json(404, { error: { code: "NOT_FOUND", message: "없는 주소입니다." } });
   });
 }
-async function open(page: Page, hash: string, heading: string) {
-  await mock(page);
+async function open(page: Page, hash: string, heading: string, fail: { snapshot?: boolean; live?: boolean } = {}) {
+  await mock(page, fail);
   await page.goto(SERVER + "/admin/#/" + hash);
   await page.getByRole("button", { name: "관리자 세션 시작" }).click();
   await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible();
@@ -105,4 +107,24 @@ test("stage filter and search narrow the task list", async ({ page }) => {
   await page.getByRole("option", { name: "전체" }).click();
   await expect(page.locator("tbody tr").first()).toContainText("ADMIN-5");
   expect(all).toBeGreaterThan(5);
+});
+
+test("partial failure: no record snapshot → every screen still opens, says why, and shows the GitHub data", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, "owner", "OWNER 할 일", { snapshot: true });
+  await expect(page.getByText("작업 기록을 불러오지 못했어요")).toBeVisible();
+  await expect(page.getByText("스냅샷 파일이 아직 없어요")).toBeVisible();
+  await expect(page.getByText(/Worker 배포 승인 대기/)).toBeVisible(); // from GitHub, not from the snapshot
+  for (const [label, heading] of [["개발 로드맵", "개발 로드맵"], ["품질 검증", "품질 검증"], ["개발 현황", "개발 현황"], ["배포·버전", "배포·버전"]]) {
+    await adminNav(page, label);
+    await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible();
+    await expect(page.locator("main")).not.toContainText(/NaN|undefined|HTTP 404/);
+  }
+});
+
+test("partial failure: GitHub down → the record screens still show the records", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, "dev", "개발 현황", { live: true });
+  await expect(page.getByText("GitHub 상태를 불러오지 못했어요")).toBeVisible();
+  await expect(page.locator("tbody tr").first()).toBeVisible();
 });

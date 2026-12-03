@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { resolve } from "node:path";
 // @ts-expect-error plain ESM script without types
 import { buildSnapshot, stageOf, ownerTodos, parseRoadmap, ownerCategory } from "../scripts/dev/dev-snapshot.mjs";
-import { devDashboardRoutes, resetDevCache, WF, type DevDeps } from "../worker/src/admin/dev-dashboard";
+import { readFileSync } from "node:fs";
+import { devDashboardRoutes, resetDevCache, SNAPSHOT_SOURCES, WF, type DevDeps } from "../worker/src/admin/dev-dashboard";
 import { MENUS, GROUPS, SECTIONS } from "../src/admin/shell/nav";
 
 /** DEV-DASHBOARD-1 (D-930): the snapshot only restates records, the Worker routes are GET-only and leak no credential. */
@@ -160,5 +161,38 @@ describe("Worker routes", () => {
   it("rejects a snapshot with another schema", async () => {
     const f = (async () => new Response(JSON.stringify({ schema: "other" }), { status: 200 })) as typeof fetch;
     expect((await call(devDashboardRoutes(deps({ fetch: f })), "snapshot")).status).toBe(502);
+  });
+
+  it("reads the dev-snapshot branch first and falls back to main's generated copy (production 404 regression)", async () => {
+    const seen: string[] = [];
+    const only = (ok: string): typeof fetch => (async (input: RequestInfo | URL) => {
+      const u = String(input); seen.push(u);
+      return u.includes(ok) ? new Response(JSON.stringify({ schema: "yachtlab-dev-snapshot-v1", tasks: [] }), { status: 200 }) : new Response("nf", { status: 404 });
+    }) as typeof fetch;
+    expect((await call(devDashboardRoutes(deps({ fetch: only("/dev-snapshot/dev-snapshot.json") })), "snapshot")).status).toBe(200);
+    resetDevCache(); seen.length = 0;
+    expect((await call(devDashboardRoutes(deps({ fetch: only("/main/docs/context/_generated/") })), "snapshot")).status).toBe(200);
+    expect(seen).toHaveLength(SNAPSHOT_SOURCES.length); // tried the branch, then main
+    resetDevCache();
+    const none = await call(devDashboardRoutes(deps({ fetch: only("never") })), "snapshot");
+    expect(none.status).toBe(502);
+    expect(JSON.stringify(none.body)).toContain("스냅샷 파일이 아직 없어요"); // a clear cause, not "token or permission"
+    expect(JSON.stringify(none.body)).not.toContain("토큰 권한");
+  });
+  it("the snapshot is independent of the live part: one failing does not fail the other", async () => {
+    const routes = devDashboardRoutes(deps({ fetch: ((input: RequestInfo | URL) => String(input).includes("raw.githubusercontent") ? Promise.resolve(new Response("nf", { status: 404 })) : fakeFetch()(input)) as typeof fetch }));
+    expect((await call(routes, "snapshot")).status).toBe(502);
+    expect((await call(routes, "live")).status).toBe(200);
+  });
+});
+
+describe("dev-snapshot workflow", () => {
+  const wf = readFileSync(resolve(ROOT, ".github/workflows/dev-snapshot.yml"), "utf8");
+  it("publishes only the dev-snapshot branch, never main, with no secrets", () => {
+    expect(wf).toMatch(/git push origin dev-snapshot/);
+    expect(wf).not.toMatch(/git push[^\n]*(main|HEAD)/);
+    expect(wf).not.toMatch(/secrets\./);
+    expect(wf).toMatch(/github\.ref == 'refs\/heads\/main'/);
+    expect(wf).toMatch(/contents: write # push ONLY the dev-snapshot branch/);
   });
 });
