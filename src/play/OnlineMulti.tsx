@@ -1,5 +1,7 @@
 import { BonusMoments } from "../bonus-moment";
 import { useMomentOwner } from "../score-fx";
+import type { MultiReviewMatch } from "../review/multi/model";
+import type { ReviewMatch } from "../review/model";
 import { MatchResultPanel } from "../match-result/MatchResultPanel";
 import { ReviewUnavailable } from "../match-result/ReviewUnavailable";
 import type { ResultInput } from "../match-result/model";
@@ -234,6 +236,10 @@ export function MultiTable(p: {
   /** MULTI-ENGAGEMENT: the player's economy snapshot (null: signed out / unknown → no reward-looking lines). */
   goalProfile?: GoalProfile | null;
   review?: React.ReactNode;
+  /** MULTI-REVIEW-2: the 3·4인 decision record the result popup analyses on this device. */
+  reviewSource?: MultiReviewMatch | ReviewMatch;
+  /** Why no review is available (log lost, 5+ players). */
+  reviewReason?: string;
   reward?: React.ReactNode;
   /** A3 result input built from the public event log (fromOnline). */
   result?: ResultInput;
@@ -410,15 +416,15 @@ export function MultiTable(p: {
           {finished && p.result && (
             // UI-1: the shared A3 result panel. 2 players → duel layout, 3+ → ranking list (shared ranks and
             // forfeits come from the model). No advanced analysis here; rewards only from the server receipt.
-            <MatchResultPanel key={view.matchId} className="online-result" input={p.result} waiting={!!p.celebration} visible={p.visible}
+            <MatchResultPanel key={view.matchId} className="online-result" input={p.result} review={p.reviewSource ? () => p.reviewSource : undefined} waiting={!!p.celebration} visible={p.visible}
               invitation={!!p.rematch?.requests.some((id) => id !== p.me)} effect={p.effect} effectSound={p.effectSound}
               actions={p.spectator ? {
-                reviewSlot: p.review ?? <ReviewUnavailable reason={players.length > 2 ? "다인전 게임 리뷰는 아직 지원하지 않아요" : undefined} />,
+                reviewSlot: p.review ?? <ReviewUnavailable reason={p.reviewReason ?? (players.length > 4 ? "5인 이상 경기는 리뷰를 지원하지 않아요" : undefined)} />,
                 onHome: p.onHome,
                 homeLabel: "관전 종료",
               } : {
                 rematchSlot: <MultiRematch rematch={p.rematch} isHost={p.isHost} mine={mine} onOp={p.onRematch} />,
-                reviewSlot: p.review ?? <ReviewUnavailable reason={players.length > 2 ? "다인전 게임 리뷰는 아직 지원하지 않아요" : undefined} />,
+                reviewSlot: p.review ?? <ReviewUnavailable reason={p.reviewReason ?? (players.length > 4 ? "5인 이상 경기는 리뷰를 지원하지 않아요" : undefined)} />,
                 onHome: p.onHome,
                 homeLabel: "나가기",
               }}>

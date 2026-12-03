@@ -3,8 +3,8 @@
 // (`val[c*64 + p]`, larger is better), solve three rolls by backward induction over the 252 dice multisets.
 // The same recursion as src/research-v6/turn.ts, extended to return the value of every legal choice so a
 // decision can be graded (loss) and the roll that follows it can be graded (luck).
-import { CHILD, FULL, HOLD_LIST, HOLD_START, OFFSET, PARTIAL, POINTS, PROB, chance } from "../research-v5/kernel";
-import kernel from "../dp-kernel.json";
+import { CHILD, FULL, HOLD_LIST, HOLD_START, OFFSET, PARTIAL, POINTS, PROB, chance } from "../../research-v5/kernel";
+import kernel from "../../dp-kernel.json";
 
 const fullKey = new Map<string, number>();
 const partialKey = new Map<string, number>();

@@ -19,7 +19,8 @@ import { t } from "../i18n";
 import { ReviewShareButton, shareFactsOf } from "../review/share/ReviewShare";
 import type { ReviewSource } from "../review/sources";
 import type { ReviewMatch } from "../review/model";
-type Analyzer = ComponentType<{ match: ReviewMatch; onStats: (stats: ReviewStats) => void }>;
+import type { MultiReviewMatch } from "../review/multi/model";
+type Analyzer = ComponentType<{ match: ReviewMatch | MultiReviewMatch; onStats: (stats: ReviewStats) => void }>;
 import "./match-result-a3.css";
 
 export type ResultActions = {
@@ -70,7 +71,7 @@ export type MatchResultPanelProps = {
    * REVIEW-SUMMARY-1: 분석할 수 있는 경기 기록(리뷰 화면과 같은 원본). 있으면 결과가 열릴 때 이 기기에서 분석해
    * 플레이어 카드에 판단 정확도·주사위 운을 채운다. 없거나 분석할 수 없으면(예: 3인 이상) "—"로 둔다.
    */
-  review?: () => ReviewSource | undefined;
+  review?: () => ReviewSource | MultiReviewMatch | undefined;
   /** 미리보기·시험용: 분석 대신 이 값을 쓴다. */
   reviewStats?: ReviewStats;
 };
@@ -123,7 +124,7 @@ export function MatchResultPanel({ input, actions, avatars = {}, waiting = false
   const played = useRef(false);
   const fx = useScoreFx();
   // REVIEW-SUMMARY-1: read the record once, when the popup first shows, so the analysis keeps one stable input.
-  const reviewRecord = useRef<ReviewSource | undefined>(undefined);
+  const reviewRecord = useRef<ReviewSource | MultiReviewMatch | undefined>(undefined);
   if (reviewRecord.current === undefined && shown && visible && review && !reviewStats) reviewRecord.current = review() ?? "";
   const reviewSource = reviewRecord.current;
   // The analysis reports into state instead of wrapping the card tree, so the popup's own state (e.g. an open share sheet)

@@ -14,6 +14,7 @@ import { ShareResultButton } from "../ui/ShareResult";
 import ReviewLauncher from "../review/ReviewLauncher";
 import { rememberOnlineReview } from "../review/online-history";
 import { fromOnline } from "../review/sources";
+import { fromOnlineMulti } from "../review/multi/source";
 import type { OnlineEvent } from "../online/protocol";
 import { hasRecordedFirstScore, markFirstScoreRecorded } from "./Tutorial";
 import { beatDeviceScore, behindAfterNine, nearYacht, ScoreTotal } from "../ui/GameMoments";
@@ -726,8 +727,11 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
 
   // SPECTATE-2: spectators (no seat) review the same public event log with the same ReviewPage, neutrally
   // (both players by name). Only after the match ends; analysis runs on this device (no server cost).
-  const reviewSource = view.status === "finished" && view.players.length === 2 && (view.you || watching)
-    ? fromOnline(view, [...reviewEvents.current.values()], looks, !view.you) : undefined;
+  const reviewSource = view.status === "finished" && (view.you || watching)
+    ? view.players.length === 2 ? fromOnline(view, [...reviewEvents.current.values()], looks, !view.you)
+      // MULTI-REVIEW-2: 3·4인 경기도 같은 공개 기록으로 이 기기에서 분석한다(5인 이상은 분석하지 않는다).
+      : view.players.length <= 4 ? fromOnlineMulti(view, [...reviewEvents.current.values()], looks, !view.you) : undefined
+    : undefined;
   const reviewButton = reviewSource && typeof reviewSource !== "string"
     ? <ReviewLauncher source={() => reviewSource} label={t("review.detailOpen")} /> : undefined;
   /**
@@ -816,6 +820,8 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
           chip={roomChip}
           status={status}
           review={reviewButton}
+          reviewSource={typeof reviewSource === "string" ? undefined : reviewSource}
+          reviewReason={typeof reviewSource === "string" ? reviewSource : undefined}
           reward={finished && me && <MatchRewardSummary key={view.matchId} server={server} matchId={view.matchId} />}
           result={finished ? resultFromOnline(view, [...reviewEvents.current.values()], me?.playerId ?? null, watching ? { spectator: true } : {}) : undefined}
           visible={screenVisible}
