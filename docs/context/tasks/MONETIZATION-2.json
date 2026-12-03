@@ -34,7 +34,9 @@
   "model_assignment": {
     "tier": "sonnet-medium",
     "rationale": "문서 조사·정리",
-    "verified": "unverifiable"
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
   },
   "metrics": {
     "owner_questions": 0,
@@ -50,5 +52,6 @@
   },
   "next_steps": [
     "게임위 회신·사업자등록 뒤 OWNER 승인 묶음(MONETIZATION-2 §8)"
-  ]
+  ],
+  "updated_at": "2026-12-03T09:28:00Z"
 }
