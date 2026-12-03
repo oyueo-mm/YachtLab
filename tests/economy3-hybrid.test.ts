@@ -258,10 +258,17 @@ describe("@4 + EA-1: extras only behind the eligibility gate", () => {
     const human = applyMatch(newEconState(U, T0), match(2), member);
     expect(human.grants.some((g) => g.label.includes("첫 경기 보너스"))).toBe(true);
     let st: EconState = newEconState(U, T0);
-    for (let i = 0; i < ECONOMY.daily.sameOpponentRewarded; i++) st = applyMatch(st, match(10 + i, { kind: "random", opponentUserId: "u_same" }), member).state;
-    const capped = applyMatch(st, match(20, { kind: "random", opponentUserId: "u_same" }), member);
-    expect(capped.reason).toBe("same-opponent-cap");
-    expect(capped.grants.filter((g) => g.kind === "match")).toHaveLength(0);
+    // the same-opponent limit is off since ECON-PAIR-3: switch it on for this generic-logic check
+    const d = ECONOMY.daily as { sameOpponentRewarded: number | null };
+    d.sameOpponentRewarded = 10;
+    try {
+      for (let i = 0; i < 10; i++) st = applyMatch(st, match(10 + i, { kind: "random", opponentUserId: "u_same" }), member).state;
+      const capped = applyMatch(st, match(20, { kind: "random", opponentUserId: "u_same" }), member);
+      expect(capped.reason).toBe("same-opponent-cap");
+      expect(capped.grants.filter((g) => g.kind === "match")).toHaveLength(0);
+    } finally {
+      d.sameOpponentRewarded = null;
+    }
   });
 
   it("자기 대전(연결된 게스트 키)은 보상·추가 보상·진행이 없다", () => {
@@ -297,17 +304,24 @@ describe("ECON-MULTI-1 다인전 보상 (승인 2026-11-30, EA-2 co.completed)",
     expect(last).toBeGreaterThanOrEqual(top - 3);
   });
 
-  it("적격 인원: 마친 좌석만, 오늘 같은 상대 3경기 미만, 게스트 0.5명·최대 4명", () => {
+  it("적격 인원: 마친 좌석만, (한도를 켜면) 오늘 같은 상대 3경기 미만, 게스트 0.5명·최대 4명", () => {
     const F = { players: 10, rank: 1 };
+    const m = ECONOMY.multi as { freshBelow: number | null };
+    m.freshBelow = 3; // off since ECON-PAIR-3 (D-1130): switch it on to test the generic freshness logic
+    try {
     expect(multiEligible(F, { users: ["a", "b", "c", "d", "e"], guests: [], anon: 0, completed: { users: ["a", "b"], guests: [], anon: 0 } }, {})).toBe(3); // 3 others left early
     expect(multiEligible(F, mixed(5, 4), {})).toBe(1 + 5 + 2);
     expect(multiEligible(F, mixed(1, 9), {})).toBe(1 + 1 + 2); // only 4 guests count
     expect(multiEligible(F, mixed(1, 0, 6), {})).toBe(1 + 1 + 2); // anonymous guest seats count the same way
     expect(multiEligible(F, mixed(4, 0), { u_m0: 3, u_m1: 5 })).toBe(1 + 2); // two members already stale today
-    // ECON-PAIR-2: the base same-opponent cap is 10, the multiplayer freshness limit stays 3
-    expect(ECONOMY.multi.freshBelow).toBe(3);
     expect(multiEligible(F, mixed(4, 0), { u_m0: 9, u_m1: 4 })).toBe(1 + 2);
     expect(multiEligible(F, mixed(0, 4), { "guest:t0": 3, "guest:t1": 3 })).toBeNull(); // 2 fresh guests = 1 → 2 players
+    } finally {
+      m.freshBelow = null;
+    }
+    // ECON-PAIR-3: no freshness limit by default — repeated rooms with the same friends keep counting
+    expect(ECONOMY.multi.freshBelow).toBeNull();
+    expect(multiEligible(F, mixed(4, 0), { u_m0: 9, u_m1: 4 })).toBe(1 + 4);
   });
 
   it("경기에서 지급: 친구 3명 이상 완료 경기의 행에 합산, 하루 40코인 상한, 같은 상대가 오래된 경우 줄어듦", () => {
@@ -332,15 +346,20 @@ describe("ECON-MULTI-1 다인전 보상 (승인 2026-11-30, EA-2 co.completed)",
       paid += m ? Number(m[1]) : 0;
     }
     expect(paid).toBe(ECONOMY.multi.perDayMax);
-    // the same seven friends again and again: after 3 rooms every one of them is stale, the bonus shrinks to nothing
+    // the same seven friends again and again (ECON-PAIR-3: no freshness limit): every room keeps the bonus until the
+    // daily 40 coins are used, and the friend cap (10 rooms) still ends the day
     let s2: EconState = newEconState(U, T0);
     const labels: boolean[] = [];
-    for (let i = 0; i < 4; i++) {
+    let total = 0;
+    for (let i = 0; i < ECONOMY.daily.friendRewarded; i++) {
       const r = applyMatch(s2, match(70 + i, { ...base, field, co: members(7) }), old);
       s2 = r.state;
-      labels.push(!!r.grants.find((x) => x.key === `m:h_${70 + i}`)?.label.includes("다인전 보너스"));
+      const lab = r.grants.find((x) => x.key === `m:h_${70 + i}`)?.label ?? "";
+      labels.push(lab.includes("다인전 보너스"));
+      total += Number(/다인전 보너스 \+(\d+)/.exec(lab)?.[1] ?? 0);
     }
-    expect(labels.slice(0, 3)).toEqual([true, true, true]);
-    expect(labels[3]).toBe(false); // same-opponent cap reached: not rewarded at all
+    expect(labels.slice(0, 4)).toEqual([true, true, true, true]);
+    expect(total).toBe(ECONOMY.multi.perDayMax);
+    expect(applyMatch(s2, match(99, { ...base, field, co: members(7) }), old).reason).toBe("friend-cap");
   });
 });

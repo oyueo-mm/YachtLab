@@ -101,7 +101,7 @@ describe("M3i-W30 경기 보상 계산 순서", () => {
     expect(coinsOf(next.grants)).toBe(3);
   });
 
-  it("같은 회원 상대와의 무작위 대전은 하루 10경기까지만 보상(반복 매칭·담합 억제, ECON-PAIR-2)", () => {
+  it("같은 회원 상대와의 무작위 대전도 한도 없이 하루 순번대로 보상(10경기 전액, 이후 축소 3코인, ECON-PAIR-3)", () => {
     let s = newEconState(U, T0);
     const got: number[] = [];
     for (let i = 1; i <= 12; i++) {
@@ -111,7 +111,7 @@ describe("M3i-W30 경기 보상 계산 순서", () => {
     }
     expect(got.slice(0, 3)).toEqual([26, 22, 20]);
     expect(got.slice(0, 10).every((c) => c > 0)).toBe(true);
-    expect(got.slice(10)).toEqual([0, 0]);
+    expect(got.slice(10)).toEqual([3, 3]); // the 11th and 12th daily positions pay the reduced amount, not zero
   });
 
   it("본인 기권·시간 초과는 아무 보상도 없고 연승이 끊긴다 / 상대 기권은 6칸 이상 채웠을 때 완료 보상만", () => {

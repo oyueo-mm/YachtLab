@@ -16,8 +16,8 @@ const play = (inputs: RewardInput[]) => {
 };
 
 /** The same-opponent logic is generic; friend rooms reach it only below the friend cap, so these tests lower the cap (ECON-PAIR-2 raised it to 10 = the friend cap). */
-const withCap = (cap: number, fn: () => void) => {
-  const d = ECONOMY.daily as { sameOpponentRewarded: number };
+const withCap = (cap: number | null, fn: () => void) => {
+  const d = ECONOMY.daily as { sameOpponentRewarded: number | null };
   const before = d.sameOpponentRewarded;
   d.sameOpponentRewarded = cap;
   try { fn(); } finally { d.sameOpponentRewarded = before; }
@@ -48,16 +48,25 @@ describe("EA-1 어뷰징 적격성 (스위치 모두 켬)", () => {
     expect(out.at(-1)!.grants).toEqual([]);
     expect(s.counters.match).toBe(ECONOMY.daily.friendRewarded);
   });
-  it("같은 상대 반복(ECON-PAIR-2): 하루 10회까지 보상·진행, 친구전은 친구 한도(10)와 겹쳐 friend-cap, 랜덤전은 same-opponent-cap", () => {
-    expect(ECONOMY.daily.sameOpponentRewarded).toBe(10);
+  it("같은 상대 한도 폐지(ECON-PAIR-3): 같은 친구와도 친구 한도(10)까지 보상·진행, 랜덤 재매칭은 하루 순번(30)까지, same-opponent-cap은 더 나오지 않는다", () => {
+    expect(ECONOMY.daily.sameOpponentRewarded).toBeNull();
     const friend = play(Array.from({ length: 12 }, (_, i) => m(i, { opponentUserId: "u_" + "b".repeat(22) })));
     expect(friend.out.map((o) => o.reason)).toEqual([...Array(10).fill("ok"), "friend-cap", "friend-cap"]);
     expect(friend.s.counters.match).toBe(10);
     const random = play(Array.from({ length: 12 }, (_, i) => m(i, { kind: "random", opponentUserId: "u_" + "b".repeat(22) })));
-    expect(random.out.map((o) => o.reason)).toEqual([...Array(10).fill("ok"), "same-opponent-cap", "same-opponent-cap"]);
-    expect(random.s.counters.match).toBe(10);
-    // 3rd..10th match against one friend pays exactly like the 1st..2nd (same amounts, only the limit moved)
+    expect(random.out.map((o) => o.reason)).toEqual(Array(12).fill("ok"));
+    expect(random.s.counters.match).toBe(12);
+    // the 4th..10th match against one friend pays like any other rewarded match (no limit in between)
     expect(friend.out[9].grants.length).toBeGreaterThan(0);
+    expect(friend.out.slice(3, 10).every((o) => o.rewarded && o.grants.some((g) => g.kind === "match" && g.coins > 0))).toBe(true);
+    // self-play, the guest-seat cap and the friend cap still hold with the same-opponent limit gone
+    expect(play([m(1, { selfPlay: true, opponentGuest: guestTag("g_" + "Z".repeat(22)), vsGuest: true })]).out[0].reason).toBe("self-play");
+  });
+  it("같은 상대 한도를 숫자로 켜면(코드 경로 보존) 그 횟수에서 same-opponent-cap", () => {
+    withCap(3, () => {
+      const random = play(Array.from({ length: 5 }, (_, i) => m(i, { kind: "random", opponentUserId: "u_" + "b".repeat(22) })));
+      expect(random.out.map((o) => o.reason)).toEqual(["ok", "ok", "ok", "same-opponent-cap", "same-opponent-cap"]);
+    });
   });
   it("게스트 좌석은 키 태그로 상대 캡이 걸리고, 새 게스트 키를 계속 만들어도 게스트 전체 캡에서 멈춘다", () => {
     const sameGuest = play(Array.from({ length: 6 }, (_, i) => m(i, { opponentGuest: guestTag("g_" + "A".repeat(22)), vsGuest: true })));

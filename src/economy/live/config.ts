@@ -91,12 +91,13 @@ export const ECONOMY = {
     /** Friend matches: at most this many rewarded per day (they still count toward the shared order). */
     friendRewarded: 10,
     /**
-     * Matches against the same opponent: at most this many rewarded per day. EA-1 (BUG-ECON-ABUSE): random AND friend,
-     * members and guest seats (a guest seat is told apart by an opaque tag of its proven guest key).
-     * ECON-PAIR-2: 3 -> 10 (equal to `friendRewarded`, so friends are bounded by the friend cap; random rematches and
-     * the guest-seat cap `guestOpponentRewarded` are unchanged in effect). Playing more is never limited, only paying.
+     * Matches against the same opponent: at most this many rewarded per day; `null` = no such limit.
+     * EA-1 (BUG-ECON-ABUSE) set it to 3 for random AND friend matches, ECON-PAIR-2 raised it to 10 (= `friendRewarded`),
+     * ECON-PAIR-3 (OWNER direction 2026-12-03, D-1130) abolished it: playing the same friend again and again is normal
+     * use. What still bounds the base reward: the friend cap above, the daily positions, the guest-seat cap below,
+     * self-play (`abuse.selfPlay`) and the forfeit rules.
      */
-    sameOpponentRewarded: 10,
+    sameOpponentRewarded: null as number | null,
     /**
      * EA-1: matches against ANY guest seat (random + friend): at most this many rewarded per day. A guest key costs
      * nothing to make, so a per-guest cap alone is bypassed by opening a new private window.
@@ -160,11 +161,11 @@ export const ECONOMY = {
     perMatchMax: 24,
     perDayMax: 40,
     /**
-     * A co-player is "fresh" for the multiplayer bonus only with fewer than this many rewarded matches with me today.
-     * ECON-PAIR-2: stays 3 (it used to share `daily.sameOpponentRewarded`); the OWNER's change covers the base reward,
-     * not the multiplayer bonus, which keeps its ring-attack guard.
+     * A co-player is "fresh" for the multiplayer bonus only with fewer than this many rewarded matches with me today;
+     * `null` = every finished co-player counts (ECON-PAIR-3, D-1130). The bonus stays bounded without it: at most
+     * `perMatchMax` a match, `perDayMax` a day and the friend cap; guest seats still count `guestWeight`, at most `guestMax`.
      */
-    freshBelow: 3,
+    freshBelow: null as number | null,
   },
   /**
    * @4 (D-564) starter pick: once per member account (new and existing; never a guest wallet) one free item of these

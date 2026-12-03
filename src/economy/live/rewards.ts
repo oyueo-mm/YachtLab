@@ -276,7 +276,7 @@ function memberExtras(state: EconState, member: boolean, allowFirst = true): { s
 /**
  * ECON-MULTI-1 (+ EA-2): eligible players of a 3+ player match, or null when the record cannot prove it. Me included;
  * the other seats must have FINISHED (`co.completed`) and be fresh (fewer than `multi.freshBelow` rewarded
- * matches with me today, judged on `opp` BEFORE this match is counted); guests count `guestWeight` each, at most
+ * matches with me today, judged on `opp` BEFORE this match is counted; no such limit while `freshBelow` is null); guests count `guestWeight` each, at most
  * `guestMax` of them (anonymous guest seats are always fresh, a free key proves nothing).
  */
 export function multiEligible(field: RewardInput["field"], co: RewardInput["co"], opp: Readonly<Record<string, number>>): number | null {
@@ -284,8 +284,9 @@ export function multiEligible(field: RewardInput["field"], co: RewardInput["co"]
   const done = co?.completed;
   if (!m.on || !field || field.players < 3 || !done) return null;
   const cap = m.freshBelow;
-  const members = done.users.filter((u) => (opp[u] ?? 0) < cap).length;
-  const guests = done.guests.filter((g) => (opp[`guest:${g}`] ?? 0) < cap).length + done.anon;
+  const fresh = (key: string) => cap === null || (opp[key] ?? 0) < cap;
+  const members = done.users.filter((u) => fresh(u)).length;
+  const guests = done.guests.filter((g) => fresh(`guest:${g}`)).length + done.anon;
   // a room of only guest seats (one member + free keys) proves nothing: at least one other registered player must have finished
   if (members < 1) return null;
   const n = 1 + members + Math.floor(Math.min(m.guestMax, guests) * m.guestWeight);
@@ -354,7 +355,8 @@ export function applyMatch(prev: EconState, input: RewardInput, account: { userI
   // freshness is judged on signed-in co-players when there are any: a guest key costs nothing, so a fresh guest seat
   // must not make a room of stale members pay again (verification M-2); guest-only rooms judge the guest tags
   const freshnessKeys = co && co.users.length ? co.users : oppKeys;
-  if (rewarded && oppKeys.length && freshnessKeys.every((k) => (state.opp[k] ?? 0) >= ECONOMY.daily.sameOpponentRewarded)) [rewarded, reason] = [false, "same-opponent-cap"];
+  const sameCap = ECONOMY.daily.sameOpponentRewarded;
+  if (rewarded && sameCap !== null && oppKeys.length && freshnessKeys.every((k) => (state.opp[k] ?? 0) >= sameCap)) [rewarded, reason] = [false, "same-opponent-cap"];
   if (rewarded && guestOpp && (state.guestOpp ?? 0) >= ECONOMY.daily.guestOpponentRewarded) [rewarded, reason] = [false, "guest-opponent-cap"];
   // EA-1: a capped match (friend / same opponent / guest seats) progresses nothing either — quests and achievements
   // would otherwise turn unlimited repeat matches against one's own second seat into rewards
