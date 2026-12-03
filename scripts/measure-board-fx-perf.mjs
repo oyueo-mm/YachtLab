@@ -60,6 +60,15 @@ export const COMBOS = {
   "sakura-board-lv3": { board: "board.sakura", boardLv: 3 },
   "deepsea-board-lv1": { board: "board.deep_sea", boardLv: 1 },
   "deepsea-board-lv2": { board: "board.deep_sea", boardLv: 2 },
+  // BOARD-ART-1 (2nd batch): neon, gold table, space
+  "neon-board-lv1": { board: "board.neon", boardLv: 1 },
+  "neon-board-lv2": { board: "board.neon", boardLv: 2 },
+  "neon-board-lv3": { board: "board.neon", boardLv: 3 },
+  "gold-board-lv1": { board: "board.gold_table", boardLv: 1 },
+  "gold-board-lv2": { board: "board.gold_table", boardLv: 2 },
+  "gold-board-lv3": { board: "board.gold_table", boardLv: 3 },
+  "space-board-lv1": { board: "board.space", boardLv: 1 },
+  "space-board-lv2": { board: "board.space", boardLv: 2 },
   "sakura-synergy": { dice: "dice.sakura", diceLv: 3, board: "board.sakura", boardLv: 3 },
   // COSMETIC-PERF-1 (2026-12-01): combined equips — the matrix a single-board probe misses
   "lava-dice-lv1+volcano-lv1": { dice: "dice.lava", diceLv: 1, board: "board.volcano", boardLv: 1 },

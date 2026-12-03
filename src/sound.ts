@@ -942,6 +942,25 @@ function landVoice(audio: BaseAudioContext, out: AudioNode, t: number, kind: Lan
       burst(audio, out, t, 0.28, 0.035 * k, "bandpass", 1800, 900, 0.9);
       [1760, 2349, 2637].forEach((f, i) => tone(audio, out, t + 0.05 + i * 0.06, f, 0.22, 0.014 * k, "sine"));
       break;
+    case "relay":
+      // relay ticks and a short electronic rise: two clicks, a square blip, a faint high ping
+      burst(audio, out, t, 0.04, 0.05 * k, "highpass", 3200);
+      burst(audio, out, t + 0.07, 0.04, 0.04 * k, "highpass", 4200);
+      tone(audio, out, t + 0.02, 660, 0.1, 0.02 * k, "square", 1320);
+      tone(audio, out, t + 0.12, 2637, 0.18, 0.012 * k, "sine");
+      break;
+    case "gild":
+      // a struck gilded plate: a warm metallic ring with its octave above
+      bell(audio, out, t, 988, 0.5, 0.04 * k);
+      bell(audio, out, t + 0.03, 1976, 0.4, 0.02 * k);
+      burst(audio, out, t, 0.06, 0.02 * k, "bandpass", 4000, 2500);
+      break;
+    case "orbit":
+      // a slow sine sweep with a quiet fifth: gravity bending a note
+      tone(audio, out, t, 330, 0.5, 0.035 * k, "sine", 247);
+      tone(audio, out, t + 0.04, 494, 0.45, 0.02 * k, "sine", 370);
+      burst(audio, out, t, 0.4, 0.012 * k, "lowpass", 900, 300);
+      break;
     case "bubble":
       // two rising water blips and a faint low swell
       tone(audio, out, t, 420, 0.09, 0.05 * k, "sine", 900);
@@ -1187,7 +1206,7 @@ export const LV3_TRIM_DB: Record<string, number> = { smile: 1, clap: 8, thumb: 3
   // EMOTE-CATALOG-2: the quieter new voices sit near the dice hit; lift them so the typical emote is clearly louder than a die (audio-mix e2e median check)
   banzai: 4, wink_pose: 4, v_sign: 4, tongue_out: 4, hope_hands: 4, rain_cloud: 4, dizzy_spin: 4, wait_tap: 3, star_struck: 3, jaw_drop: 5, wave_hi: 5, bow_nod: 5, steaming: 5, cold_sweat: 4, glitter_eyes: 3, mull_over: 4 };
 export const EMOTE_TRIM_DB: Partial<Record<EmoteSound, number>> = { pop: 7, clap: 8, fire: 8, rattle: 10, sigh: 4, wave: 5, bolt: 7, rocket: 3, gem: -2 };
-export const LAND_TRIM_DB: Partial<Record<LandSound, number>> = { zap: 12, fire: 8, spark: 6, crack: 12, cosmic: 3, whoosh: 12, thud: -2, fizz: 3, coin: 2, glass: 2, pop: 2, ice: 1, petal: 6, bubble: 3 };
+export const LAND_TRIM_DB: Partial<Record<LandSound, number>> = { zap: 12, fire: 8, spark: 6, crack: 12, cosmic: 3, whoosh: 12, thud: -2, fizz: 3, coin: 2, glass: 2, pop: 2, ice: 1, petal: 6, bubble: 3, relay: 4, gild: 3, orbit: 4 };
 function trimmed(audio: BaseAudioContext, out: AudioNode, db: number | undefined) {
   if (!db) return out;
   const g = audio.createGain();

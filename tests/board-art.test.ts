@@ -3,9 +3,10 @@ import { createScene } from "../src/play/board-scene";
 import { isArtBoard } from "../src/play/board-art";
 import { BOARD_FX } from "../src/board-fx";
 import { BOARD_FX_TEXT } from "../src/fx-texts";
+import { neonNet } from "../src/play/board-art/neon";
 
-/** BOARD-ART-1: the redrawn legendary / mythic boards (벚꽃길, 심해, 화산). */
-const ART = ["board.sakura", "board.deep_sea", "board.volcano"];
+/** BOARD-ART-1: the redrawn legendary / mythic boards (벚꽃길, 심해, 화산, 네온, 황금 테이블, 우주). */
+const ART = ["board.sakura", "board.deep_sea", "board.volcano", "board.neon", "board.gold_table", "board.space"];
 describe("redrawn boards", () => {
   it("are registered, have a scene, accent sounds and shop text", () => {
     for (const id of ART) {
@@ -57,5 +58,12 @@ describe("redrawn boards", () => {
       s.hit(w / 2, h / 2, 1.2, "impact");
       expect(s.busy(), `${id} ${w}x${h}`).toBe(true);
     }
+  });
+  it("the neon circuit is deterministic and every pad is wired to a neighbour", () => {
+    const a = neonNet(), b = neonNet();
+    expect(a.pads.length).toBeGreaterThan(20);
+    expect(a.pads.map((p) => [p.x, p.y])).toEqual(b.pads.map((p) => [p.x, p.y]));
+    for (const p of a.pads) expect(p.nb.length).toBeGreaterThan(0);
+    for (const e of a.edges) expect(e.len).toBeGreaterThan(0);
   });
 });

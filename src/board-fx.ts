@@ -136,19 +136,21 @@ export const BOARD_FX: Record<string, BoardFxProfile> = {
     },
   },
   "board.space": {
-    lv2: "별이 반짝이고 성운이 흐르며 가끔 유성이 지나가요", lv3: "부딪힌 자리에서 중력파가 퍼져 별빛이 휘어요",
+    lv2: "행성이 궤도를 돌고 별이 반짝이며 가끔 유성이 지나가요", lv3: "부딪힌 자리가 중력원이 되어 별빛이 휘고, 한 번에 던진 점들이 별자리로 이어져요",
+    // the scene (board-art/space.ts) draws every visual; the profile only carries the accent sounds
     react: {
-      hold: { burst: [e("star", ["#c6a3ff"], 2, { speed: [10, 25], glow: true })] },
-      grand: { burst: [e("spark", ["#ffffff", "#c6a3ff"], 10, { speed: [180, 320], life: [0.4, 0.7], glow: true, gravity: 60 })], ring: [ring("#c6a3ff", 110, { width: 2, glow: true, life: 1.2 })], sound: "cosmic" },
-      win: { burst: [e("star", ["#ffffff", "#c6a3ff", "#fddea6"], 28, { speed: [60, 180], glow: true, life: [1, 1.6] })], sound: "cosmic" },
+      land: { sound: "orbit" },
+      grand: { sound: "cosmic" },
+      win: { sound: "cosmic" },
     },
   },
   "board.neon": {
-    lv2: "회로를 따라 빛 신호가 흘러요", lv3: "부딪힌 자리에서 전자기 파동이 퍼지고 회로 접점이 켜져요",
+    lv2: "신호가 배선을 따라 흐르고 접점이 차례로 켜져요", lv3: "부딪힌 접점이 켜지고 신호가 이웃 회로로 번져요. 족보는 회로 전체를 밝혀요",
+    // the scene (board-art/neon.ts) draws every visual; the profile only carries the accent sounds
     react: {
-      hold: { ring: [ring("#57dcff", 10, { square: true, glow: true, life: 0.35 })] },
-      grand: { ring: [ring("#ff70d4", 120, { square: true, width: 2.5, glow: true, life: 1.1 }), ring("#57dcff", 90, { square: true, delay: 0.12, width: 2, glow: true, life: 1 })], lines: [{ kind: "arc", color: "#ffc4f0", n: 6, length: 90, life: 0.35, width: 1.5, glow: true }], sound: "zap" },
-      win: { lines: [{ kind: "arc", color: "#ffc4f0", n: 10, length: 140, life: 0.5, width: 1.6, glow: true }], ring: [ring("#57dcff", 160, { square: true, glow: true, life: 1.4 })], sound: "zap" },
+      land: { sound: "relay" },
+      grand: { sound: "zap" },
+      win: { sound: "zap" },
     },
   },
   "board.aurora": {
@@ -160,11 +162,12 @@ export const BOARD_FX: Record<string, BoardFxProfile> = {
     },
   },
   "board.gold_table": {
-    lv2: "반사광이 지나가며 금빛이 반짝여요", lv3: "부딪힌 자리가 녹은 금처럼 출렁여요",
+    lv2: "반사광이 금속 위를 지나가고 세공 문양이 반짝여요", lv3: "부딪힌 자리가 눌렸다 올라오고, 족보를 만들면 문양이 열리며 금빛이 퍼져요",
+    // the scene (board-art/gold.ts) draws every visual; the profile only carries the accent sounds
     react: {
-      hold: { burst: [e("star", ["#fff4c2"], 2, { speed: [10, 25], glow: true })] },
-      grand: { burst: [e("flake", ["#ffd75e", "#fff0b3", "#c09226"], 18, { speed: [60, 160], spin: 10, gravity: 220, life: [0.8, 1.2] })], sound: "coin" },
-      win: { burst: [e("flake", ["#ffd75e", "#fff0b3", "#c09226"], 30, { speed: [80, 200], spin: 12, gravity: 240, life: [1, 1.6] })], ring: [ring("#ffe0a1", 150, { glow: true, width: 2.5, life: 1.4 })], sound: "coin" },
+      land: { sound: "gild" },
+      grand: { sound: "coin" },
+      win: { sound: "bell" },
     },
   },
   "board.deep_sea": {
