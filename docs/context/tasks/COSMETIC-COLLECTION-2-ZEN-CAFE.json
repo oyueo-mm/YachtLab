@@ -8,7 +8,7 @@
   "thread": "Build Quiet Garden and Dessert Cafe items",
   "branch": "claude/project-thread-inctg5",
   "prs": [],
-  "head": "",
+  "head": null,
   "last_success_step": "구현·단위/UI 시험·모바일 성능 측정 완료",
   "tests": [
     { "name": "vitest 전체, tests/ui collection2·collections·a1-board-fx", "result": "pass" },
@@ -21,6 +21,6 @@
   "next_steps": ["PR CI", "YACHTLAB-VERIFY", "병합"],
   "metrics": { "owner_questions": 0, "manual_interventions": 0 },
   "model_assignment": { "tier": "sonnet-medium", "model": "claude-sonnet-5-5", "effort": "unknown", "rationale": "일반 개발", "verified": "unverifiable" },
-  "updated_at": "2026-12-03T11:10:00Z",
-  "delivery": { "priority": "P2", "risk": "medium", "verification": { "scope": "카탈로그 7판 상품 4종", "status": "pending" }, "merge": { "state": "waiting", "blocked_by": "PR CI·독립 검증" }, "deploy": { "path": "worker-manual", "state": "waiting", "blocked_by": "병합 전" }, "integration": { "bundled": false }, "checkpoint": "PR 전" }
+  "updated_at": "2026-12-03T10:56:59Z",
+  "delivery": { "priority": "P2", "risk": "medium", "verification": { "scope": "카탈로그 7판 상품 4종", "status": "pending" }, "merge": { "state": "waiting", "blocked_by": "PR CI·독립 검증" }, "deploy": { "path": "pages", "state": "pending" }, "integration": { "bundled": false }, "checkpoint": "PR 전" }
 }
