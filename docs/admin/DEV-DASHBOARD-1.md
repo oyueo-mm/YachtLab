@@ -19,7 +19,7 @@
 
 ## 보안·비용
 - 경로: `GET /api/admin/dev/live|snapshot`만, 권한 `stats.read`, 쓰기·워크플로 실행·승인 불가(승인은 GitHub 링크만 연다).
-- 토큰: 선택 Worker 시크릿 `DEV_GITHUB_TOKEN`. api.github.com·raw.githubusercontent.com에만 전송, 응답·오류·감사에 노출 안 함(시험으로 고정).
+- 토큰: 선택 Worker 시크릿 `DEV_GITHUB_TOKEN`. api.github.com에만 전송(공개 저장소의 raw 스냅샷은 토큰 없이 읽음 — 잘못된 토큰이면 raw가 404를 돌려줘 원인이 가려지기 때문), 응답·오류·감사에 노출 안 함(시험으로 고정).
 - 호출량: 새로고침 1회 약 9회 호출, 서버 캐시(토큰 있음 2분/없음 10분), 강제 새로고침은 30초 간격, 실패 시 마지막 값 표시. 추가 유료 서비스 없음(Workers Free).
 - 프론트 링크는 이 저장소 github.com 주소만 열리는 버튼(SEC-1 규칙 유지).
 

@@ -126,7 +126,8 @@ describe("Worker routes", () => {
   });
   it("sends the token only to GitHub hosts and never returns it, even when GitHub errors", async () => {
     const r = await call(devDashboardRoutes(deps({ fetch: fakeFetch(["/pulls?state=open", "status=waiting"]) })), "live");
-    expect(calls.filter((c) => c.auth).every((c) => /^https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//.test(c.url))).toBe(true);
+    expect(calls.filter((c) => c.auth).every((c) => c.url.startsWith("https://api.github.com/"))).toBe(true);
+    expect(calls.find((c) => c.url.includes("raw.githubusercontent.com"))?.auth).toBeUndefined(); // public raw: a bad token would turn it into a 404
     expect(calls.some((c) => c.auth)).toBe(true);
     expect(calls.find((c) => c.url.includes("pages.example"))!.auth).toBeUndefined();
     const text = JSON.stringify(r.body);
