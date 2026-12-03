@@ -3368,11 +3368,12 @@
    "thread": "Measure growth and retention metrics",
    "branch": "claude/project-thread-tks01j",
    "prs": [
-    470
+    470,
+    474
    ],
    "head": null,
-   "updatedAt": "2026-12-03T10:05:51Z",
-   "lastStep": "#470 병합, 첫 경기·꾸미기 장착·미리보기 키 구현·시험 통과(로컬)",
+   "updatedAt": "2026-12-03T13:14:09Z",
+   "lastStep": "#470·#474 병합, GROWTH-ANALYTICS-2 캠페인·소재 코드 집계 구현·시험(로컬)",
    "nextStep": "PR 후 CI·독립 검증",
    "remaining": 2,
    "remainingFirst": [
@@ -3418,7 +3419,8 @@
    "milestone": null,
    "targetDate": null,
    "decisions": [
-    "초대 링크에 UTM 부착, 공유 어휘 추가"
+    "초대 링크에 UTM 부착, 공유 어휘 추가",
+    "캠페인·소재는 등록부 코드(c###·k###)만 집계"
    ]
   },
   {
@@ -9070,7 +9072,7 @@
     "task": "GROWTH-ANALYTICS-1",
     "item": "집계형 어휘 추가(플래그 OFF)",
     "ref": "OWNER 12-03 GROWTH-1 지시, 12-02 PLAY_STATS 결정",
-    "at": "2026-12-03T10:05:51Z"
+    "at": "2026-12-03T13:14:09Z"
    },
    {
     "task": "GACHA-POOL-2",
