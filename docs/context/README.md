@@ -98,7 +98,7 @@
 
 ## 맥락 내비게이션
 
-**오늘의 요트·전략 퍼즐·일일 랭킹 (LIVE-1, 운영 비공개):** [DAILY-LIVE-1](./DAILY-LIVE-1.md) · 결정 D-117~D-122.
+**오늘의 요트·전략 퍼즐·일일 랭킹 (LIVE-1, 운영 비공개):** [DAILY-LIVE-1](./DAILY-LIVE-1.md) · 결정 D-117~D-122. 실제 1:1 대전 퍼즐(PVP-1, 정확 종반 풀이기·덮어쓰기 은행): [PUZZLE-PVP-1](../research/PUZZLE-PVP-1.md) · 결정 D-836~D-838.
 
 **경제(재화·퀘스트·업적·가격) 연구:** [경제 연구 보고서](../economy/ECONOMY-RESEARCH.md) · [1차 결과](../economy/RESULTS-GENERATED.md) · [2차 추가 검증](../economy/FOLLOWUP-GENERATED.md) · [온라인 매칭·관전방 계획](../online/MATCHMAKING-SPECTATE-PLAN.md) · [저장 쓰기·AI 대전 보안](../online/STORAGE-AND-AI-MATCH-SECURITY.md) · 결정 D-029~D-037. 지급 확대 패키지 비교(NEXT-2): [ECONOMY-2 연구](../economy/ECONOMY-2-RESEARCH.md)(D-330~D-335, 2026-11-29 BAL 채택·운영). 보석 역할·뽑기·가격·목표 도달 시간(MASTER-ROADMAP ECONOMY-3·DRAW-2·ECON-SIM·SHOP-3): [ECONOMY-3 연구](../economy/ECONOMY-3-RESEARCH.md) · [표](../economy/ECONOMY-3-TABLES.md)(D-560~D-569, OWNER 결정 대기).
 
