@@ -111,10 +111,15 @@ async function recordScore(p: Page) {
   await expect(async () => {
     // a click that already scored hands the turn over at once (local play): nothing is left to record, so the retry ends
     if (clicked && (await p.locator(".score-option").count()) === 0) return;
-    if (await p.locator(".score-option:visible").count()) await p.locator(".score-option:visible").first().click({ timeout: 1000 });
+    if (await p.locator(".score-option:visible").count()) await p.locator(".score-option:visible").first().click({ timeout: 4000 });
     else {
-      await p.getByRole("button", { name: "점수판 열기" }).click({ timeout: 1000 });
-      await p.locator(".mobile-quick-score .mobile-quick-score-button").first().click({ timeout: 1000 });
+      // wait until the buttons are shown and enabled instead of a fixed 1 s click budget (slow shards flaked here)
+      const open = p.getByRole("button", { name: "점수판 열기" });
+      await open.waitFor({ state: "visible", timeout: 4000 });
+      await open.click({ timeout: 4000 });
+      const cell = p.locator(".mobile-quick-score .mobile-quick-score-button").first();
+      await cell.waitFor({ state: "visible", timeout: 4000 });
+      await cell.click({ timeout: 4000 });
     }
     clicked = true;
     await expect(roll).toBeDisabled({ timeout: 1500 });
