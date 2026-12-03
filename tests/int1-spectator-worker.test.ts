@@ -219,6 +219,6 @@ describe("INT-1 · UI-2가 보내는 C5 견적 필드 (wrangler dev)", () => {
     expect(up.body.snapshot.inventory.find((i: { id: string }) => i.id === fire.id).level).toBe(2);
     // the draw status reports the same odds version this bundle shows (DrawPanel oddsMismatch stays false)
     const draw = (await call(m.session, "/api/me/shop/draw")).body.draw;
-    if (draw.odds?.standard !== undefined) expect(draw.odds.standard).toBe(drawOdds("standard").version);
+    if (draw.odds?.standard !== undefined) expect(draw.odds.standard).toBe(drawOdds("standard", undefined, { now: draw.now }).version);
   }, 240_000);
 });

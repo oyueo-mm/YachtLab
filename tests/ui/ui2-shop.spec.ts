@@ -241,6 +241,56 @@ test("뽑기: 독립 화면에 비용·횟수·등급별 확률, 결과 공개�
   expect(await noOverflow(page)).toBe(true);
 });
 
+test("뽑기 풀 정리(GACHA-POOL-2): Worker 승인 대기 중(이전 확률표 보고)에는 이전 풀의 확률을 보여 주고 뽑기를 막지 않는다", async ({ page }) => {
+  const acc = account();
+  await page.addInitScript((s) => localStorage.setItem("yachtlab.session.v1", s), session("a"));
+  const at = Date.parse("2026-12-10T12:00:00+09:00");
+  const previous = drawOdds("standard", undefined, { includeDiscontinued: true });
+  await page.route(SERVER + "/**", async (route) => {
+    if (!route.request().url().endsWith("/api/me/shop/draw") || route.request().method() === "OPTIONS") return acc.handle(route);
+    return route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { snapshot: acc.snap, draw: { now: at, history: [], odds: { standard: previous.version } } } });
+  });
+  await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
+  const old = oddsView("standard", true);
+  expect(old.tiers.reduce((a, t) => a + t.items.length, 0)).toBeGreaterThan(oddsView("standard", false, at).tiers.reduce((a, t) => a + t.items.length, 0));
+  await page.getByRole("button", { name: "확률 상세" }).click();
+  const sheet = page.getByRole("dialog", { name: "뽑기 확률 상세" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator("tbody tr[data-item]")).toHaveCount(old.tiers.flatMap((t) => t.items).length);
+  await expect(sheet).toContainText(previous.version);
+  await expect(page.getByText("서버의 뽑기 확률표가 이 화면과 달라요")).toHaveCount(0);
+});
+
+test("뽑기 풀 통합(GACHA-POOL-2, D-1064): 크리스마스 상품은 판매 기간 동안 일반 뽑기 하나에 들어 있고, 풀 선택 없이 기간 밖에는 빠진다", async ({ page }) => {
+  const acc = account();
+  await page.addInitScript((s) => localStorage.setItem("yachtlab.session.v1", s), session("a"));
+  let at = Date.parse("2026-12-10T12:00:00+09:00");
+  await page.route(SERVER + "/**", async (route) => {
+    if (!route.request().url().endsWith("/api/me/shop/draw") || route.request().method() === "OPTIONS") return acc.handle(route);
+    return route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { snapshot: acc.snap, draw: { now: at, history: [], odds: { standard: drawOdds("standard", undefined, { now: at }).version } } } });
+  });
+  await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
+  await expect(page.getByRole("button", { name: "확률 상세" })).toBeVisible();
+  // one pool, one screen: no pool picker
+  await expect(page.getByLabel("뽑기 종류")).toHaveCount(0);
+  await expect(page.getByText("크리스마스 컬렉션 상품도 12월 31일까지 이 뽑기에 들어 있어요")).toBeVisible();
+  await page.getByRole("button", { name: "확률 상세" }).click();
+  const sheet = page.getByRole("dialog", { name: "뽑기 확률 상세" });
+  await expect(sheet.locator('tr[data-item="dice.christmas"]')).toHaveCount(1);
+  const view = oddsView("standard", false, at);
+  await expect(sheet.locator("tbody tr[data-item]")).toHaveCount(view.tiers.flatMap((t) => t.items).length);
+  await expect(page.getByText("서버의 뽑기 확률표가 이 화면과 달라요")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  // after the sale window the same screen no longer lists them
+  at = Date.parse("2027-01-05T12:00:00+09:00");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "확률 상세" })).toBeVisible();
+  await expect(page.getByText("크리스마스 컬렉션 상품도")).toHaveCount(0);
+  await page.getByRole("button", { name: "확률 상세" }).click();
+  await expect(page.getByRole("dialog", { name: "뽑기 확률 상세" }).locator('tr[data-item="dice.christmas"]')).toHaveCount(0);
+  expect(await noOverflow(page)).toBe(true);
+});
+
 test("뽑기 확률·기록(DRAW-UI): 기본 화면은 등급 그래프만, 족보·판정 순서·상품별 확률은 상세, 기록은 버튼 (표시값 = drawOdds)", async ({ page }) => {
   const acc = account();
   await page.addInitScript((s) => localStorage.setItem("yachtlab.session.v1", s), session("a"));
@@ -249,10 +299,10 @@ test("뽑기 확률·기록(DRAW-UI): 기본 화면은 등급 그래프만, 족�
     { requestId: "r-0", pool: "standard", at: at - 60_000, hand: "pair", dice: [3, 3, 5, 1, 6], itemId: "dice.mint", duplicateCoins: 25, cost: 250 }];
   await page.route(SERVER + "/**", async (route) => {
     if (!route.request().url().endsWith("/api/me/shop/draw") || route.request().method() === "OPTIONS") return acc.handle(route);
-    return route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { snapshot: acc.snap, draw: { now: at, remaining: 3, history, odds: { standard: drawOdds("standard").version } } } });
+    return route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { snapshot: acc.snap, draw: { now: at, remaining: 3, history, odds: { standard: drawOdds("standard", undefined, { now: at }).version } } } });
   });
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
-  const view = oddsView("standard");
+  const view = oddsView("standard", false, at);
   const bars = page.getByRole("list", { name: "등급별 확률" });
   for (const t of view.tiers) await expect(bars.locator(`li[data-tier="${t.tier}"]`)).toContainText(formatChance(t.chance));
   // no combination counts or fractions on the main screen

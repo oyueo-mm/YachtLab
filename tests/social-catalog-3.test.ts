@@ -184,15 +184,13 @@ describe("the shop and the Worker", () => {
   });
 });
 
-describe("draw pools are unchanged by this task (D-882)", () => {
-  it("every off-sale item that was drawable still is, in the same tier", () => {
+describe("draw pools: D-882 kept them; GACHA-POOL-2 later removed the off-sale items (see tests/gacha-pool-2.test.ts)", () => {
+  it("the pool that still holds every off-sale item is exactly the pre-SOCIAL-CATALOG-3 pool (version pinned)", () => {
     const pooled = OFF.map((id) => itemById(id)!).filter((i) => (i.acquisition === "either" || i.acquisition === "coins") && !i.drawExcluded && !i.season);
     expect(pooled.length).toBeGreaterThan(0);
-    for (const item of pooled) expect(drawItems("standard", item.tier as (typeof DRAW_TIERS)[number]).some((x) => x.id === item.id), item.id).toBe(true);
-  });
-  it("the standard odds table version is the pre-task value", () => {
-    // pinned from main (@009f529) before the change: any pool change, however small, moves this hash
-    expect(drawOdds("standard").version).toBe(PRE_TASK_STANDARD_ODDS);
+    for (const item of pooled) expect(drawItems("standard", item.tier as (typeof DRAW_TIERS)[number], { includeDiscontinued: true }).some((x) => x.id === item.id), item.id).toBe(true);
+    // pinned from main (@009f529) before SOCIAL-CATALOG-3: any pool change, however small, moves this hash
+    expect(drawOdds("standard", undefined, { includeDiscontinued: true }).version).toBe(PRE_TASK_STANDARD_ODDS);
   });
 });
 

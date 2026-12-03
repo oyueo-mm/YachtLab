@@ -1,4 +1,4 @@
-import { DRAW_COST, DRAW_TIERS, DUPLICATE_COINS_BY_TIER, drawItems, enumerateDrawHands } from "../src/economy/live/draw";
+import { DRAW_COST, DRAW_TIERS, DUPLICATE_COINS_BY_TIER, drawItems, drawOdds, enumerateDrawHands } from "../src/economy/live/draw";
 import { SEASONS } from "../src/economy/live/seasons";
 import { describe, expect, it, vi } from "vitest";
 import { DatabaseSync } from "node:sqlite";
@@ -455,6 +455,14 @@ describe("족보 뽑기와 시즌·전체 교체", () => {
         expect(items.every((i) => i.tier === tier && (pool === "standard" ? !i.season : i.season === pool))).toBe(true);
       }
     }
+    // GACHA-POOL-2 (D-1064): the standard pool also holds the Christmas items, exactly while the season is on sale
+    const { start: seasonStart, end: seasonEnd } = SEASONS["christmas-2026"];
+    for (const tier of DRAW_TIERS) {
+      const merged = drawItems("standard", tier, { now: seasonStart });
+      expect(merged.every((i) => i.tier === tier && (!i.season || i.season === "christmas-2026"))).toBe(true);
+      expect(merged.length).toBe(drawItems("standard", tier).length + drawItems("christmas-2026", tier).length);
+      expect(drawItems("standard", tier, { now: seasonEnd }).length).toBe(drawItems("standard", tier).length);
+    }
   });
 
   it("완료·보상은 보존하고 개별·전체가 일일 교체 횟수를 공유하며 주간은 따로 초기화한다", () => {
@@ -489,26 +497,31 @@ describe("족보 뽑기와 시즌·전체 교체", () => {
     expect(store.snapshot(U, T0).inventory).toContainEqual({ id: "dice.lava", at: 0, via: "coins", level: 3 });
     const { start, end } = SEASONS["christmas-2026"];
     expect(store.buy(U, "profile.snowman", "coins", "outside-sale", start - 1).ok).toBe(false);
+    // GACHA-POOL-2 (D-1064): the Christmas items are drawn from the standard pool while the season is on sale; the season has no pool of its own
     expect(store.draw(U, "christmas-2026", "outside-draw", start - 1).ok).toBe(false);
+    expect(store.draw(U, "christmas-2026", "own-pool-draw", start)).toMatchObject({ ok: false, code: "DRAW_CLOSED" });
+    expect(store.drawStatus(start).odds).toEqual({ standard: drawOdds("standard", undefined, { now: start }).version });
+    expect(store.drawStatus(start - 1).odds).toEqual({ standard: drawOdds("standard").version });
+    const forced = drawItems("standard", "mythic", { now: start })[0]; // the mocked roll below: five 1s (yacht → mythic), index 0
     const rng = vi.spyOn(crypto, "getRandomValues").mockImplementation((array) => array);
     try {
       db.db.exec("CREATE TRIGGER draw_failure BEFORE INSERT ON draws BEGIN SELECT RAISE(ABORT, 'test rollback'); END");
-      expect(() => store.draw(U, "christmas-2026", "rolled-back", start)).toThrow(/test rollback/);
+      expect(() => store.draw(U, "standard", "rolled-back", start)).toThrow(/test rollback/);
       expect(store.snapshot(U, start).wallet.coins).toBe(2400);
       expect(store.drawStatus(start).history).toHaveLength(0);
       expect(store.snapshot(U, start).inventory).toHaveLength(1);
       db.db.exec("DROP TRIGGER draw_failure");
-      const [a, b] = await Promise.all([0, 1].map(() => Promise.resolve().then(() => store.draw(U, "christmas-2026", "season-first", start))));
+      const [a, b] = await Promise.all([0, 1].map(() => Promise.resolve().then(() => store.draw(U, "standard", "season-first", start))));
       expect(a.ok && b.ok && a.receipt).toEqual(a.ok && b.ok && b.receipt);
       expect(a.ok && b.ok && [a.duplicate, b.duplicate].sort()).toEqual([false, true]);
-      expect(a.ok && a.receipt).toMatchObject({ dice: [1, 1, 1, 1, 1], itemId: "dice.christmas", duplicateCoins: 0 });
-      expect(store.draw(U, "standard", "season-first", start).ok).toBe(false);
-      const duplicate = store.draw(U, "christmas-2026", "season-second", start);
+      expect(a.ok && a.receipt).toMatchObject({ dice: [1, 1, 1, 1, 1], itemId: forced.id, duplicateCoins: 0 });
+      expect(store.draw(U, "christmas-2026", "season-first", start).ok).toBe(false); // a request id is bound to its pool
+      const duplicate = store.draw(U, "standard", "season-second", start);
       // @4 (D-566): the refund follows the drawn tier (the mocked roll is a yacht → mythic)
       expect(duplicate.ok && duplicate.receipt.duplicateCoins).toBe(DUPLICATE_COINS_BY_TIER.mythic);
       // No daily limit: more than 5 draws in one day succeed while coins last; the draw after the coins run out fails.
       const PLAYED = 8;
-      for (let i = 2; i < PLAYED; i++) expect(store.draw(U, "christmas-2026", "additional-" + i, start).ok).toBe(true);
+      for (let i = 2; i < PLAYED; i++) expect(store.draw(U, "standard", "additional-" + i, start).ok).toBe(true);
       expect(store.drawStatus(start)).not.toHaveProperty("remaining");
       const drawn = store.snapshot(U, start);
       expect(drawn.wallet.coins - achCoins(drawn)).toBe(2400 - PLAYED * DRAW_COST + (PLAYED - 1) * DUPLICATE_COINS_BY_TIER.mythic);
@@ -516,16 +529,18 @@ describe("족보 뽑기와 시즌·전체 교체", () => {
       let k = 0;
       rng.mockImplementation((array) => { (array as Uint32Array)[0] = [0, 1, 2, 4, 5, 0][k++ % 6]; return array; });
       let extra = 0;
-      while (store.draw(U, "christmas-2026", "drain-" + extra, start).ok && extra < 80) extra++;
+      while (store.draw(U, "standard", "drain-" + extra, start).ok && extra < 80) extra++;
       expect(extra).toBeGreaterThan(0);
       expect(extra).toBeLessThan(80);
-      expect(store.draw(U, "christmas-2026", "no-coins", start)).toMatchObject({ ok: false, code: "INSUFFICIENT" });
+      expect(store.draw(U, "standard", "no-coins", start)).toMatchObject({ ok: false, code: "INSUFFICIENT" });
       const coinsBefore = store.snapshot(U, start).wallet.coins;
-      expect(store.draw(U, "christmas-2026", "additional-2", start)).toMatchObject({ ok: true, duplicate: true });
+      expect(store.draw(U, "standard", "additional-2", start)).toMatchObject({ ok: true, duplicate: true });
       expect(store.snapshot(U, start).wallet.coins).toBe(coinsBefore);
-      expect(store.draw(U, "christmas-2026", "season-first", end).ok).toBe(true);
-      expect(store.draw(U, "christmas-2026", "season-after", end).ok).toBe(false);
-      expect(store.setLoadout(U, { ...DEFAULT_LOADOUT, dice: "dice.christmas" }, end).ok).toBe(true);
+      // after the season the replay of a recorded request still returns its receipt, the pool is the base one and owners keep what they drew
+      expect(store.draw(U, "standard", "season-first", end).ok).toBe(true);
+      expect(store.drawStatus(end).odds).toEqual({ standard: drawOdds("standard").version });
+      expect(store.draw(U, "christmas-2026", "season-after", end)).toMatchObject({ ok: false, code: "DRAW_CLOSED" });
+      expect(store.snapshot(U, end).inventory.map((i) => i.id)).toContain(forced.id);
       expect(store.verify().ok).toBe(true);
     } finally {
       rng.mockRestore();
