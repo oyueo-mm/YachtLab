@@ -6,6 +6,7 @@
  */
 import { FAQ_GROUPS, FAQ_ITEMS, GUIDE } from "./rules-content.mjs";
 import { researchPages } from "./research-content.mjs";
+import { optimalPages } from "./optimal-content.mjs";
 
 const play = (label = "지금 무료로 플레이") => `<p class="cta"><a class="button" href="../#online">${label}</a> <a class="button ghost" href="../#offline">AI와 연습하기</a></p>`;
 
@@ -20,6 +21,7 @@ import { SITE } from "./seo-lib.mjs";
 export const PAGES = [
   GUIDE,
   ...researchPages,
+  ...optimalPages,
   {
     path: "faq/",
     crumb: "자주 묻는 질문",
@@ -204,6 +206,13 @@ export const PAGES = [
         <li>초이스 칸을 초반 높은 합계가 아닌데 써 버리기 — 초이스는 나중의 안전한 실패 칸입니다.</li>
         <li>스트레이트를 노리며 같은 눈 두 개를 모두 킵하기 — 중복된 눈은 한 개만 남기세요.</li>
         <li>상단 보너스를 계산하지 않고 낮은 상단 칸을 일찍 채우기.</li>
+      </ul>
+      <h2>더 보기</h2>
+      <ul>
+        <li><a href="opening/">첫 굴림 킵 표</a> — 252가지 첫 굴림별 최적 선택</li>
+        <li><a href="bonus/">상단 보너스 확률</a> — 눈별 개수에 따른 달성 비율</li>
+        <li><a href="order/">칸 채우는 순서</a> — 칸별 평균 기록 시점</li>
+        <li><a href="../stats/">최적 플레이 통계</a> — 평균 점수와 점수 분포</li>
       </ul>
       ${play()}
     </article>`,
