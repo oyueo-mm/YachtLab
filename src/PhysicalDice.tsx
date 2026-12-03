@@ -926,7 +926,7 @@ export function PhysicalDice({
           const t = targets.find((x) => x.id === id);
           const moving = flying.has(id);
           return (
-            <Tooltip key={id} text="클릭: 고정/해제 (고정한 순서대로 아래 칸에 놓여요)">
+            <Tooltip key={id} text={stage ? null : "클릭: 고정/해제 (고정한 순서대로 아래 칸에 놓여요)"}>
             <button
               ref={(el) => {
                 if (el) hitEls.current.set(id, el);
