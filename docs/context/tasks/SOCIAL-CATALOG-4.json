@@ -27,10 +27,7 @@
     "DIE-DESIGN-3",
     "GACHA-POOL-2"
   ],
-  "remaining": [
-    "후속 제안(미구현): 신규 채팅 3종·채팅 추가 정리 14종은 OWNER 채팅 결정 때까지 보류(SOCIAL-CATALOG-4 §1.1·§2)",
-    "뽑기 풀 제외는 GACHA-POOL-2(#448)"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "사용량 자료 없이 정성 평가만 사용, 수치 미기재",
@@ -45,6 +42,11 @@
     {
       "what": "이모티콘 Allowlist 50종, 나머지 판매 종료",
       "why": "OWNER 최종 승인(SOCIAL-CATALOG-FINAL)",
+      "ref": "D-1070"
+    },
+    {
+      "what": "신규 채팅 3종·채팅 추가 정리 14종은 구현하지 않고 후속 제안으로 보류",
+      "why": "OWNER가 SOCIAL-CATALOG-FINAL에서 채팅은 변경 없음으로 결정(SOCIAL-CATALOG-4 §1.1·§2)",
       "ref": "D-1070"
     }
   ],
