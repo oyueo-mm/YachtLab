@@ -3,7 +3,7 @@ import { session } from "../identity/account-client";
 import { readAttribution } from "./attribution";
 import { collectEnv, observePerf, startScreens, trackVisibility } from "./screen-stats";
 import {
-  CLIENT_METRICS, STAT_LIMITS, dayNumber, deviceBucket, durationBucket, keyCap, kstDay, langBucket, playersBucket, sanitizeBatch, scoreBucket, sinceBucket,
+  CLIENT_METRICS, STAT_LIMITS, STAT_METRICS, pairBucket, screenTimeBucket, dayNumber, deviceBucket, durationBucket, keyCap, kstDay, langBucket, playersBucket, sanitizeBatch, scoreBucket, sinceBucket,
   statKey, utmPart, validKey, UTM_MEDIUMS, type StatBatch, type StatMode, type STAT_FEATURES, type STAT_OUTCOMES,
 } from "./play-stats-contract";
 
@@ -155,6 +155,27 @@ export function trackFeature(name: (typeof STAT_FEATURES)[number], now = Date.no
 export function trackTutorialStep(step: number, now = Date.now()) {
   if (Number.isInteger(step) && step >= 0 && step <= 9) count(statKey("tutorial.step", String(step)), 1, now);
 }
+
+/**
+ * ANALYTICS-3 §11 (D-904): one thin call per feature event. Each is a counter on a closed vocabulary, a no-op while
+ * statistics are off, and never carries a name, id, room code or opponent identity.
+ */
+type V<K extends keyof typeof STAT_METRICS, I extends number> = (typeof STAT_METRICS)[K][I] extends readonly (infer T)[] ? T & string : never;
+export const trackTutorial = (event: V<"tutorial", 0>, step: number | null = null, now = Date.now()) =>
+  count(statKey("tutorial", event, step !== null && Number.isInteger(step) && step >= 0 && step <= 19 ? String(step) : "-"), 1, now);
+export const trackTutorialEntry = (entry: V<"tutorial.entry", 0>, now = Date.now()) => count(statKey("tutorial.entry", entry), 1, now);
+export const trackTutorialStepTime = (step: number, ms: number, now = Date.now()) => {
+  if (Number.isInteger(step) && step >= 0 && step <= 19) count(statKey("tutorial.time", String(step), screenTimeBucket(ms)), 1, now);
+};
+export const trackFirstGame = (phase: V<"tutorial.firstgame", 0>, now = Date.now()) => count(statKey("tutorial.firstgame", phase), 1, now);
+export const trackHelp = (category: V<"help.open", 0>, where: V<"help.open", 1>, now = Date.now()) => count(statKey("help.open", category, where), 1, now);
+export const trackLearnWrong = (category: V<"learn.wrong", 0>, where: V<"learn.wrong", 1>, now = Date.now()) => count(statKey("learn.wrong", category, where), 1, now);
+export const trackPairGames = (n: number, now = Date.now()) => count(statKey("pair.games", pairBucket(n)), 1, now);
+export const trackPairLimit = (kind: V<"pair.limit", 0>, now = Date.now()) => count(statKey("pair.limit", kind), 1, now);
+export const trackReviewDetail = (where: V<"review.detail", 0>, outcome: V<"review.detail", 1>, now = Date.now()) => count(statKey("review.detail", where, outcome), 1, now);
+export const trackShare = (kind: V<"share", 0>, action: V<"share", 1>, outcome: V<"share", 2>, now = Date.now()) => count(statKey("share", kind, action, outcome), 1, now);
+export const trackShareRender = (kind: V<"share.render", 0>, ok: boolean, now = Date.now()) => count(statKey("share.render", kind, ok ? "ok" : "fail"), 1, now);
+export const trackPassPrompt = (action: V<"pass.prompt", 0>, now = Date.now()) => count(statKey("pass.prompt", action), 1, now);
 
 const newBatchId = () => {
   const b = new Uint8Array(18);
