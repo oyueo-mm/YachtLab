@@ -12,7 +12,7 @@ import { COLLECTION2_KO as C2 } from "../../i18n/collection2-ko";
  *  - Completion: owned / total per collection on the profile. Completion rewards are NOT active (an
  *    economy decision for the owner, see docs/context/COLLECTIONS-2026-11-27.md).
  */
-export type SynergyKind = "lightning" | "meadow" | "bloom" | "sakura" | "forest" | "abyss" | "lava" | "frost" | "cosmos" | "aurora" | "zen" | "cafe";
+export type SynergyKind = "lightning" | "meadow" | "bloom" | "sakura" | "forest" | "abyss" | "lava" | "frost" | "cosmos" | "aurora" | "zen" | "cafe" | "arcade" | "nautical";
 export type Collection = {
   id: string;
   name: string;
@@ -53,6 +53,10 @@ export const COLLECTIONS: readonly Collection[] = [
     synergy: C2.collection.zen.synergy },
   { id: "cafe", name: C2.collection.cafe.name, kind: "cafe", color: "#ffb7c9", dice: ["dice.cookie"], boards: ["board.cafe"], extras: [],
     synergy: C2.collection.cafe.synergy },
+  { id: "arcade", name: "레트로 아케이드", kind: "arcade", color: "#35f0ff", dice: ["dice.pixel_cube"], boards: ["board.arcade_screen"], extras: [],
+    synergy: "주사위가 굴러간 길에 픽셀 블록이 찍히고, 멈출 때마다 +점수 글자가 튀며 CRT 줄무늬가 번쩍여요" },
+  { id: "nautical", name: "항해 지도", kind: "nautical", color: "#c9a14a", dice: ["dice.brass_parchment"], boards: ["board.sea_chart"], extras: [],
+    synergy: "주사위가 굴러간 길이 항로 점선으로 남고, 멈춘 주사위들 사이로 점선이 이어지며 작은 배가 지나가요" },
 ];
 
 export const collectionById = (id: string) => COLLECTIONS.find((c) => c.id === id) ?? null;

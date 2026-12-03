@@ -72,6 +72,8 @@ export const BOARD_FX_TEXT: Record<string, [string, string]> = {
   "board.forest": [ "나뭇잎 사이 햇살이 흔들리고 반딧불이가 날아다녀요", "착지한 자리에 새싹이 돋고 빛이 퍼지며 반딧불이가 흩어져요"],
   "board.cafe": C2.fx["board.cafe"],
   "board.zen_garden": C2.fx["board.zen_garden"],
-  "board.volcano": [ "균열 속 용암과 아래쪽 용암 강의 지각 조각이 흐름을 타고 흘러요", "부딪힌 자리에 분화구가 열려 용암 폭탄이 튀고, 강이 솟구쳐 지각이 깨져요"]
+  "board.volcano": [ "균열 속 용암과 아래쪽 용암 강의 지각 조각이 흐름을 타고 흘러요", "부딪힌 자리에 분화구가 열려 용암 폭탄이 튀고, 강이 솟구쳐 지각이 깨져요"],
+  "board.arcade_screen": [ "스캔라인이 흐르고 HI-SCORE가 깜빡여요", "인베이더가 행진하고, 부딪힌 자리에 +점수가 튀며 화면이 번쩍여요"],
+  "board.sea_chart": [ "해도 위에 파도 표식이 일렁이고 돛단배가 떠 있어요", "배가 항로를 따라 항해하고 나침반 바늘이 흔들려요. 부딪힌 자리에 물결이 퍼져요"]
 };
 

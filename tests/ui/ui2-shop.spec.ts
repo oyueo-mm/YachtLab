@@ -51,7 +51,7 @@ test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드
   const promo = page.getByRole("region", { name: "추천 컬렉션" });
   await expect(promo).toBeVisible();
   const slides = promo.locator('[aria-roledescription="slide"]');
-  await expect(slides).toHaveCount(13); // +2 collections (zen, cafe, COLLECTION-2)
+  await expect(slides).toHaveCount(15); // +2 collections (zen, cafe) +2 (arcade, nautical), COLLECTION-2
   await expect(promo).not.toContainText(/할인|세일|%|묶음/);
   const current = () => promo.locator('.promo-dots [aria-current="true"]').getAttribute("aria-label");
   expect(await current()).toMatch(/^1번째/);
@@ -62,7 +62,9 @@ test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드
   await promo.getByRole("button", { name: /^11번째/ }).click();
   expect(await current()).toMatch(/오로라/);
   await promo.getByRole("button", { name: /^13번째/ }).click();
-  expect(await current()).toMatch(/디저트 카페/); // COLLECTION-2: 12 = 고요한 정원, 13 = 디저트 카페
+  expect(await current()).toMatch(/디저트 카페/); // COLLECTION-2: 12 = 고요한 정원, 13 = 디저트 카페, 14 = 레트로 아케이드, 15 = 항해 지도
+  await promo.getByRole("button", { name: /^15번째/ }).click();
+  expect(await current()).toMatch(/항해 지도/);
   await promo.getByRole("button", { name: "다음 슬라이드" }).click();
   expect(await current()).toMatch(/^1번째/); // wraps around
   // reduced motion (test default): auto-advance starts paused and says so
@@ -99,7 +101,7 @@ test("상점: 둘러보기(추천·테마·신상품 레일)와 카테고리 전
   await fixClock(page, BEFORE_SEASONS); // no season on sale: the lists below are the launch catalog
   await page.goto("#shop");
   for (const name of ["에디터 추천", "테마 컬렉션", "신상품"]) await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
-  await expect(page.getByRole("list", { name: "신상품 상품" }).locator(".item-card")).toHaveCount(12); // rev 7 (COLLECTION-2): the 4 new dice and boards, topped up to 12 with the rev 6 Die emotes
+  await expect(page.getByRole("list", { name: "신상품 상품" }).locator(".item-card")).toHaveCount(12); // rev 8 + rev 7 (COLLECTION-2): the 8 new dice and boards, topped up to 12 with the rev 6 Die emotes
   await expect(page.locator(".stage-board")).toHaveCount(0); // no live renderer on the browse page
   await page.getByRole("searchbox", { name: "상품 이름·테마 검색" }).fill("벚꽃");
   const results = page.getByRole("list", { name: "검색 결과 상품" });
@@ -117,7 +119,7 @@ test("상점: 둘러보기(추천·테마·신상품 레일)와 카테고리 전
   for (const id of await top.evaluateAll((cards) => cards.map((c) => c.getAttribute("data-item")))) expect(["dice.lava", "dice.galaxy", "dice.thunder", "dice.aurora", "dice.abyss"]).toContain(id); // ITEM-1B·ITEM-2: 신화 주사위
   await pickOption(page, "정렬", "신상품순");
   await pickDetail(page, "가격대", "모든 가격대");
-  await expect(page.locator(".shop-grid-full .item-card").first()).toHaveAttribute("data-item", /dice\.(thunder|meadow|flower|sakura|abyss|pebble|cookie)/);
+  await expect(page.locator(".shop-grid-full .item-card").first()).toHaveAttribute("data-item", /dice\.(thunder|meadow|flower|sakura|abyss|pebble|cookie|pixel_cube|brass_parchment)/);
   expect(await noOverflow(page)).toBe(true);
 });
 

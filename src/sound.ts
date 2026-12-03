@@ -112,7 +112,7 @@ export function surfaceOf(boardId?: string | null): Surface {
   const id = (boardId ?? "").replace(/^board\./, "");
   if (!id || id === "charcoal") return "matte";
   if (id.startsWith("felt") || id === "cafe") return "felt";
-  if (id.startsWith("wood") || id === "sakura" || id === "christmas") return "wood";
+  if (id.startsWith("wood") || id === "sakura" || id === "christmas" || id === "sea_chart") return "wood";
   if (id.startsWith("leather")) return "leather";
   if (id === "marble" || id === "volcano" || id === "storm") return "stone";
   if (id === "ice") return "ice";
