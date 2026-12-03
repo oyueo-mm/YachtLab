@@ -10,8 +10,27 @@ async function openReview(page: Page, seed: Parameters<typeof seedReplays>[1], t
   if (tour) await page.evaluate((v) => localStorage.setItem("yachtlab.review-tour.v1", JSON.stringify({ solo: v, match: v })), tour);
   await page.getByRole("button", { name: "게임 리뷰" }).click();
   const review = page.getByRole("dialog", { name: "게임 리뷰" });
-  await expect(review.getByText("분석 완료")).toBeVisible({ timeout: 30_000 });
+  await waitForAnalysis(review);
   return review;
+}
+
+// Analysis time scales with runner load, so a fixed deadline flakes on saturated CI shards. Wait for the real ready
+// signal ("분석 완료" chip) and fail only when the analysis fails or its progress stalls (no progress for STALL_MS).
+const STALL_MS = 45_000;
+async function waitForAnalysis(review: ReturnType<Page["getByRole"]>) {
+  const done = review.getByText("분석 완료");
+  const progress = review.getByRole("status").filter({ hasText: /분석 (중|모델)/ });
+  const failed = review.getByRole("alert");
+  let last = "";
+  let since = Date.now();
+  for (;;) {
+    if (await done.isVisible()) return;
+    if (await failed.count()) throw new Error("review analysis failed: " + (await failed.first().textContent()));
+    const now = (await progress.first().textContent({ timeout: 1000 }).catch(() => "")) ?? "";
+    if (now !== last) { last = now; since = Date.now(); }
+    else if (Date.now() - since > STALL_MS) throw new Error(`review analysis stalled at "${last}" for ${STALL_MS}ms`);
+    await done.waitFor({ state: "visible", timeout: 500 }).catch(() => undefined);
+  }
 }
 
 for (const [w, h] of [[1440, 900], [390, 844], [844, 390], [568, 320]] as const) {
@@ -94,7 +113,12 @@ for (const [w, h] of [[568, 320], [844, 390], [390, 844]] as const) {
     const card = page.locator(".coach-card");
     for (let i = 0; i < 8; i++) {
       await expect(card).toBeVisible();
-      await page.waitForTimeout(300);
+      // wait for the card's entrance animation to settle (same box on two consecutive frames) instead of a fixed sleep
+      await expect.poll(() => card.evaluate((c) => new Promise<string>((res) => {
+        const key = () => { const r = c.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join(); };
+        const a = key();
+        requestAnimationFrame(() => requestAnimationFrame(() => { const b = key(); res(a === b ? "stable" : "moving"); }));
+      }))).toBe("stable");
       const ok = await card.evaluate((c) => [...c.querySelectorAll<HTMLElement>(".coach-actions button, .coach-skip")].every((b) => {
         const r = b.getBoundingClientRect();
         return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth;
