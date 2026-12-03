@@ -32,5 +32,13 @@
       "why": "우측 공백 해소, 모바일 회귀 방지",
       "ref": "D-1120"
     }
-  ]
+  ],
+  "next_steps": [
+    "CI·독립 검증·병합·Pages 확인"
+  ],
+  "approvals": [],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  }
 }
