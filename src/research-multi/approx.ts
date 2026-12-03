@@ -1,6 +1,6 @@
 // MULTI-REVIEW-1 (research prototype): cheaper stand-ins for the exact PMF bank, to measure how much accuracy they cost.
 import { UPPER_CAP } from "../research-v5/kernel";
-import type { PmfSource } from "./review";
+import type { PmfSource } from "../review/multi/review";
 
 const popcount = (m: number) => { let n = 0; for (; m; m &= m - 1) n++; return n; };
 const erf = (x: number) => { // Abramowitz-Stegun 7.1.26, |error| < 1.5e-7

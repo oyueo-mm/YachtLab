@@ -8,6 +8,7 @@ import type { ResultInput } from "./match-result/model";
 import { BonusMoments } from "./bonus-moment";
 import ReviewLauncher from "./review/ReviewLauncher";
 import { fromMultiReplay } from "./review/sources";
+import { fromMultiReplayN } from "./review/multi/source";
 import { markFirstScoreRecorded } from "./play/Tutorial";
 import { nearYacht, ScoreTotal } from "./ui/GameMoments";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -271,12 +272,12 @@ export default function LocalGame({
             </div>
             {state.done && offline && <p className="offline-reward" role="status">{outcomeText(offline)}</p>}
             {state.done && resultInput && (
-              <MatchResultPanel key={record.current!.metadata.id} waiting={!!celebration} input={resultInput} review={count === 2 ? () => fromMultiReplay(record.current!) : undefined}
+              <MatchResultPanel key={record.current!.metadata.id} waiting={!!celebration} input={resultInput} review={count === 2 ? () => fromMultiReplay(record.current!) : count <= 4 ? () => { const r = fromMultiReplayN(record.current!); return typeof r === "string" ? undefined : r; } : undefined}
                 {...(state.winners.length === 1 ? winEffect(look, record.current!.metadata.id) : null)}
                 actions={{
                   onRematch: restart,
                   rematchLabel: "한 번 더 플레이",
-                  reviewSlot: count === 2 ? <ReviewLauncher source={() => fromMultiReplay(record.current!)} label={t("review.detailOpen")} /> : undefined,
+                  reviewSlot: count === 2 ? <ReviewLauncher source={() => fromMultiReplay(record.current!)} label={t("review.detailOpen")} /> : count <= 4 ? <ReviewLauncher source={() => fromMultiReplayN(record.current!)} label={t("review.detailOpen")} /> : undefined,
                   onHome: onLeave,
                   homeLabel: "나가기",
                 }} />

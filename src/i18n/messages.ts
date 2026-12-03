@@ -1,6 +1,7 @@
 import { DEFAULT_LOCALE, getLocale, type Locale } from "./locale";
 import { dailyKo } from "./daily";
 import { reviewSummaryKo } from "./review-summary";
+import { reviewMultiKo } from "./review-multi";
 import { socialKo } from "./social-ko";
 import { quickKo } from "./quick";
 import { drawKo } from "./draw";
@@ -20,6 +21,7 @@ export const ko = {
   ...quickKo,
   ...dailyKo,
   ...reviewSummaryKo,
+  ...reviewMultiKo,
   ...drawKo,
   ...shareKo,
   ...loginKo,
