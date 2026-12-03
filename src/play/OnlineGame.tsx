@@ -38,6 +38,7 @@ import { useYachtReady, type ThrowAt } from "../yacht-moment";
 import { BonusChip } from "../BonusChip";
 import { playSfx } from "../sound";
 import { useSettings } from "../settings";
+import { trackFeature } from "../analytics/play-stats";
 import { OnlineConnection, flagSeat, forgetSeat, inviteLink, leaveSeat, savedSeat, seatState, setRoomInUrl, watchLink, type ConnectionStatus } from "../online/client";
 import { RESUME_LABEL, announceRoom, type ResumeKind } from "../online/resume";
 import type { OnlineAction } from "../online/protocol";
@@ -645,6 +646,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
         field.remove();
       }
       if (ok) {
+        if (kind === "link") trackFeature("invite.sent");
         window.clearTimeout(lastCopy.current);
         setCopied(kind);
         lastCopy.current = window.setTimeout(() => setCopied(null), 1800);
@@ -653,6 +655,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
     const share = async () => {
       try {
         await navigator.share({ title: "요트다이스 온라인 대전", text: "요트다이스 한 판 해요!", url: link });
+        trackFeature("invite.sent");
       } catch {
         /* cancelled */
       }

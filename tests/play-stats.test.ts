@@ -14,12 +14,22 @@ const t0 = Date.UTC(2026, 10, 30, 3); // 2026-11-30 12:00 KST
 const id = (n: number) => ("batch" + String(n).padStart(4, "0")).padEnd(22, "x");
 
 describe("contract", () => {
+  it("counts share-card and invite-link first visits as their own channels (GROWTH-ANALYTICS-1)", () => {
+    expect(validKey("utm|share|result_card")).toBe(true);
+    expect(validKey("utm|share|daily_card")).toBe(true);
+    expect(validKey("utm|invite|invite")).toBe(true);
+    expect(utmPart("share")).toBe("share");
+    expect(utmPart("result_card", UTM_MEDIUMS)).toBe("result_card");
+    expect(validKey("utm|share|01012345678")).toBe(false);
+  });
   it("accepts only closed-vocabulary keys", () => {
     expect(validKey(statKey("game.finish", "ai", "2", "3", "win", "guest"))).toBe(true);
     expect(validKey("game.finish|ai|2|3|win|홍길동")).toBe(false);
     expect(validKey("game.finish|ai|2|3|win")).toBe(false);
     expect(validKey("visit.country|KR")).toBe(false); // server-only metric
     expect(validKey("utm|kakao|post")).toBe(true);
+    expect(validKey("utm|boardlife|post")).toBe(true);
+    expect(utmPart("GeekNews")).toBe("geeknews");
     // M-1: campaign values are closed lists — a phone number, an IP or a name never becomes a key
     expect(validKey("utm|01012345678|none")).toBe(false);
     expect(validKey("utm|192.168.0.1|none")).toBe(false);
@@ -206,6 +216,22 @@ describe("device queue", () => {
     const fail = (async () => new Response("{}", { status: 503 })) as unknown as typeof fetch;
     expect(await m.flushStats("https://w.example", { now: t0, fetcher: fail, force: true })).toBe("failed");
     expect(await m.flushStats("https://w.example", { now: t0 + 3 * DAY_MS, fetcher: fail, force: true })).toBe("empty");
+  });
+  it("counts a browser's first game once and clears the flag with everything else (GROWTH-ANALYTICS-1)", async () => {
+    const m = await load();
+    m.setServerEnabled(true);
+    m.trackStart({ mode: "solo", players: 1 }, t0);
+    m.trackStart({ mode: "solo", players: 1 }, t0 + 1000);
+    const day = JSON.parse(store.get("yachtlab.playstats.v1")!).pending[kstDay(t0)];
+    expect(day["feature|game.first|guest"]).toBe(1);
+    expect(day["game.start|solo|1|-|guest"]).toBe(2);
+    m.count("cosmetic.preview|dice.classic|guest", 1, t0);
+    m.count("cosmetic.equip|board.volcano|on", 1, t0);
+    m.count("cosmetic.equip|emote.x|on", 1, t0); // not a dice / board id: refused
+    const d2 = JSON.parse(store.get("yachtlab.playstats.v1")!).pending[kstDay(t0)];
+    expect(d2["cosmetic.preview|dice.classic|guest"]).toBe(1);
+    expect(d2["cosmetic.equip|board.volcano|on"]).toBe(1);
+    expect(d2["cosmetic.equip|emote.x|on"]).toBeUndefined();
   });
   it("stops and clears when the server answers 404 (flag off)", async () => {
     const m = await load();

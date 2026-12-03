@@ -198,7 +198,7 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
     const ownChoice = ownPartner && ownPartner.acquisition !== "default" && ownPartner.category !== item.category ? ownPartner : null;
     const partner = pair && collection ? itemById(item.category === "dice" ? collection.boards[0] : collection.dice[0]) : pairOwn && ownChoice ? ownChoice : null;
     const provider = previewProvider(item.category);
-    if (provider?.Stage) return <div className="item-stage"><provider.Stage item={item} level={level} partner={partner} active={active} />{levels}</div>;
+    if (provider?.Stage) return <div className="item-stage"><div className="stage-preview"><provider.Stage item={item} level={level} partner={partner} active={active} /></div><div className="stage-controls">{levels}</div></div>;
     const boardItem = item.category === "board" ? item : partner;
     const diceItem = item.category === "dice" ? item : partner;
     // The pair is shown at the chosen level on both sides (the game uses the lower of the two levels).
@@ -206,7 +206,10 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
     return (
       <div className="item-stage">
         {/* One stage with the FxPreview interface (FX-1): dice table, board layers, synergy and moments. */}
-        <PreviewStage ref={stage} dice={diceItem?.id ?? null} diceLevel={lv(diceItem)} board={boardItem?.id ?? null} boardLevel={lv(boardItem)} />
+        <div className="stage-preview">
+          <PreviewStage ref={stage} dice={diceItem?.id ?? null} diceLevel={lv(diceItem)} board={boardItem?.id ?? null} boardLevel={lv(boardItem)} />
+        </div>
+        <div className="stage-controls">
         {levels}
         {/* Throws sound by themselves (this die's material on this board's surface): no listen button.
             The match moments sit in the same row as the throw so they are seen at once. The board's
@@ -233,6 +236,7 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
             <span><b>내 {ownChoice.category === "board" ? "보드판" : "주사위"}({ownChoice.name})과 함께 보기</b></span>
           </label>
         )}
+        </div>
       </div>
     );
   }
@@ -243,7 +247,7 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
     const lv = item.category === "emote" ? level : 1;
     return (
       <div className="item-stage">
-        <div className="stage-feed">
+        <div className="stage-preview"><div className="stage-feed">
           <div className="table-feed">
             {s && <ChatMessage key={replay} item={item.category === "bubble" ? sample.item : s} from="친구" bubbleCss={css} level={lv} effects={!reduced} staticMode={reduced} />}
           </div>
@@ -252,7 +256,8 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
               {BUBBLE_LINES.map((l, i) => <button key={l.id} type="button" aria-pressed={i === bubbleLine} onClick={() => { setBubbleLine(i); setReplay((n) => n + 1); }}>{l.item.text}</button>)}
             </div>
           )}
-        </div>
+        </div></div>
+        <div className="stage-controls">
         {levels}
         <div className="stage-actions">
           <button type="button" className="primary stage-action" onClick={() => {
@@ -263,6 +268,7 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
           }}>
             <Play size={15} /> 다시 보기
           </button>
+        </div>
         </div>
       </div>
     );
@@ -277,11 +283,12 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
     const active = fxKind === "win" || level >= 2 ? fxKind : "win";
     return (
       <div className="item-stage">
-        <div className={"stage-result stage-fx-" + active} role="img" aria-label={`${kinds.find((k) => k.id === active)?.label} 연출 미리보기`}>
+        <div className="stage-preview"><div className={"stage-result stage-fx-" + active} role="img" aria-label={`${kinds.find((k) => k.id === active)?.label} 연출 미리보기`}>
           <FxBurst key={`${replay}-${level}`} fx={look.fx} level={level} seed={`preview-${item.id}-${replay}`} kind={active} />
           {active === "win" ? <strong>승리했습니다!</strong> : active === "yacht" ? <strong>요트!</strong> : <strong className="stage-large"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></strong>}
           <small>{level >= 3 ? "전용 효과음 포함" : ""}</small>
-        </div>
+        </div></div>
+        <div className="stage-controls">
         {levels}
         {shown.length > 1 && (
           <div className="stage-chips" role="group" aria-label="연출 종류">
@@ -295,17 +302,18 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
             setReplay((n) => n + 1);
           }}><Play size={15} /> 연출 재생</button>
         </div>
+        </div>
       </div>
     );
   }
   if (item.category === "fx") {
     return (
       <div className="item-stage">
-        <div className="stage-result stage-fx-none" role="img" aria-label="기본 연출 미리보기">
+        <div className="stage-preview"><div className="stage-result stage-fx-none" role="img" aria-label="기본 연출 미리보기">
           <strong>승리했습니다!</strong>
           <small>추가 입자 효과 없이 결과만 보여 줘요.</small>
-        </div>
-        {levels}
+        </div></div>
+        <div className="stage-controls">{levels}</div>
       </div>
     );
   }
@@ -314,12 +322,14 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
   const worn = lookWith(item, level, own);
   return (
     <div className="item-stage">
+      <div className="stage-preview">
       <div className="profile-card-sample">
         <PlayerTag name={name} look={worn} me />
         <small>{own && own !== GUEST_LOOK ? "지금 장착한 다른 꾸미기와 함께 보여요." : "상대 화면과 관전 화면에 이렇게 보여요."}</small>
       </div>
       <div className="profile-card-seat" aria-hidden="true"><PlayerTag name={name} look={worn} me tone="me" compact /></div>
-      {levels}
+      </div>
+      <div className="stage-controls">{levels}</div>
     </div>
   );
 }

@@ -40,6 +40,8 @@ type State = {
   /** When the frozen batch was made: after INFLIGHT_MAX_MS it is dropped unsent (the server forgets batch ids after 3 days, so a later retry could count twice). */
   inflightAt: number;
   lastFlush: number;
+  /** GROWTH-ANALYTICS-1: this browser already counted its first game (a flag, no date). */
+  played?: boolean;
 };
 const empty = (): State => ({ enabled: false, first: null, lastVisit: null, pending: {}, inflight: null, inflightAt: 0, lastFlush: 0 });
 
@@ -53,7 +55,7 @@ function read(): State {
       for (const [k, v] of Object.entries(counts)) if (validKey(k) && Number.isInteger(v) && v > 0) (pending[day] ??= {})[k] = Math.min(v, keyCap(k));
     }
     const inflight = raw.inflight ? sanitizeBatch(raw.inflight, Date.now()) : null;
-    return { enabled: raw.enabled === true, first: typeof raw.first === "string" ? raw.first : null, lastVisit: typeof raw.lastVisit === "string" ? raw.lastVisit : null, pending, inflight, inflightAt: Number(raw.inflightAt) || 0, lastFlush: Number(raw.lastFlush) || 0 };
+    return { enabled: raw.enabled === true, first: typeof raw.first === "string" ? raw.first : null, lastVisit: typeof raw.lastVisit === "string" ? raw.lastVisit : null, pending, inflight, inflightAt: Number(raw.inflightAt) || 0, lastFlush: Number(raw.lastFlush) || 0, played: raw.played === true };
   } catch {
     return empty();
   }
@@ -128,6 +130,12 @@ export function trackVisit(now = Date.now()) {
 
 export type PlayInfo = { mode: StatMode; players: number; ai?: number | null };
 export function trackStart(p: PlayInfo, now = Date.now()) {
+  const s = read();
+  if (active(s) && !s.played) {
+    s.played = true;
+    write(s);
+    count(statKey("feature", "game.first", who()), 1, now);
+  }
   count(statKey("game.start", p.mode, playersBucket(p.players), aiDim(p.ai), who()), 1, now);
 }
 export function trackAbandon(p: PlayInfo, now = Date.now()) {

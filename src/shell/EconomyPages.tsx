@@ -509,6 +509,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   // SOCIAL-ANALYTICS-1: one counter when a shop detail of an emote / line is opened (no-op while statistics are off)
   useEffect(() => {
     if (active && open && (open.category === "emote" || open.category === "chat")) count(statKey("social.preview", open.id, who()));
+    if (active && open && (open.category === "dice" || open.category === "board")) count(statKey("cosmetic.preview", open.id, who())); // GROWTH-ANALYTICS-1
   }, [active, open?.id]);
   const [confirm, setConfirm] = useState<{ item: ItemDef; currency: "coins" | "gems"; amount: number } | null>(null);
   const [notice, setNotice] = useState("");
@@ -589,6 +590,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   const equipNow = async (i: ItemDef) => {
     if (!snap || i.category === "emote" || i.category === "chat") return;
     const next = { ...snap.loadout, [i.category]: i.id };
+    if (i.category === "dice" || i.category === "board") count(statKey("cosmetic.equip", i.id, "on")); // GROWTH-ANALYTICS-1
     const r = await act(() => saveLoadout(server!, next), `${i.name}을(를) 장착했어요. 다음 경기부터 상대에게 보여요.`);
     if (r) setNotice(r);
   };
@@ -787,7 +789,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
       {askLogin && <LoginPrompt server={server} action={askLogin} resume={resumeState(open)} go={go} onClose={() => setAskLogin(null)} />}
       {active && open && (
         <ItemDetail item={open} initialLevel={owned.get(open.id) ?? 1} now={now} onClose={() => { setOpen(null); setNotice(""); }}
-          status={!member ? undefined : owned.has(open.id) ? <><Check size={14} aria-hidden="true" /> 보유 중 · Lv.{owned.get(open.id)}{wears(snap?.loadout, open) ? " · 지금 장착 중" : " · 장착하지 않음"}</> : "아직 보유하지 않은 상품이에요."}>
+          status={!member ? undefined : owned.has(open.id) ? <><Check size={14} aria-hidden="true" /> 보유 중 · Lv.{owned.get(open.id)}{wears(snap?.loadout, open) ? " · 지금 장착 중" : " · 장착하지 않음"}</> : undefined}>
           {() => {
             const i = open;
             if (owned.has(i.id))
@@ -1015,7 +1017,9 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
       }
       const slot = i.category as (typeof SINGLE_SLOTS)[number];
       // a single slot cannot be empty: unequipping returns it to the free default item
-      if (d[slot] === i.id) return { ...d, [slot]: DEFAULT_LOADOUT[slot] };
+      const on = d[slot] !== i.id;
+      if (i.category === "dice" || i.category === "board") count(statKey("cosmetic.equip", i.id, on ? "on" : "off")); // GROWTH-ANALYTICS-1
+      if (!on) return { ...d, [slot]: DEFAULT_LOADOUT[slot] };
       return { ...d, [slot]: i.id };
     });
   const reorder = (from: number, to: number) =>

@@ -1,0 +1,59 @@
+name: Dev snapshot
+# DEV-DASHBOARD-1 (D-934): the admin console's development screens read ONE file, dev-snapshot.json, from the
+# `dev-snapshot` branch of this public repository. It is derived from records that already live on main (task records,
+# MASTER-ROADMAP, decisions, known UI issues) by scripts/dev/dev-snapshot.mjs. Why a branch and not
+# docs/context/_generated/: that directory only reaches main through the single Context sync pull request, which
+# can stay open for days — the admin screens must not depend on it. Same pattern as the `seo-state` branch:
+# no secrets, GITHUB_TOKEN with contents:write limited to this one branch, never main.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/context/tasks/**"
+      - "docs/context/MASTER-ROADMAP.md"
+      - "docs/context/decisions/**"
+      - "docs/context/DECISIONS.md"
+      - "tests/ui/layout/known-issues.json"
+      - "scripts/dev/**"
+      - ".github/workflows/dev-snapshot.yml"
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: dev-snapshot
+  cancel-in-progress: false
+jobs:
+  snapshot:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # push ONLY the dev-snapshot branch
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build the snapshot from this commit
+        run: |
+          mkdir -p "$RUNNER_TEMP/snap"
+          node scripts/dev/dev-snapshot.mjs > "$RUNNER_TEMP/snap/dev-snapshot.json"
+          node -e 'const s=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); if(s.schema!=="yachtlab-dev-snapshot-v1"||!s.tasks.length) process.exit(1); console.log("tasks", s.tasks.length)' "$RUNNER_TEMP/snap/dev-snapshot.json"
+      - name: Publish to the dev-snapshot branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          src="$GITHUB_SHA"
+          if git fetch --depth=1 origin dev-snapshot 2>/dev/null; then
+            git worktree add .snap FETCH_HEAD
+            git -C .snap checkout -B dev-snapshot
+          else
+            git worktree add --orphan -b dev-snapshot .snap
+          fi
+          cp "$RUNNER_TEMP/snap/dev-snapshot.json" .snap/dev-snapshot.json
+          cd .snap
+          git add -A
+          if git diff --cached --quiet; then echo "snapshot unchanged"; exit 0; fi
+          git commit -q -m "dev-snapshot: from $src"
+          for i in 1 2 3 4; do git push origin dev-snapshot && exit 0; sleep $((i * 5)); done
+          exit 1

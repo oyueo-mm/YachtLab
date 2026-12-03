@@ -10,7 +10,7 @@ import type { AdminExtensionRoute } from "./api";
  *      an approval, and the published Pages build id.
  * Security: GET only (no route can start a workflow, approve a deployment or write to GitHub), permission `stats.read`
  * like every statistics screen. The optional token (Worker secret `DEV_GITHUB_TOKEN`) is a fine-grained, read-only
- * token; it is only ever sent to api.github.com / raw.githubusercontent.com and never appears in a response, an error
+ * token; it is only ever sent to api.github.com and never appears in a response, an error
  * text or the audit log. Without it the public API still answers (60 requests/hour per Cloudflare egress address), so the
  * cache below is what keeps the call count low: ≈9 GitHub calls per refresh, one refresh per TTL per isolate.
  * Statuses are evidence, not progress: a value GitHub or a record does not state is `null`.
@@ -54,9 +54,10 @@ export const resetDevCache = () => { live.at = 0; live.value = null; snap.at = 0
 
 async function get(deps: DevDeps, url: string, accept = "application/vnd.github+json"): Promise<Gh & { text?: string }> {
   const headers: Record<string, string> = { accept, "user-agent": "yachtdicelab-admin-dev-dashboard", "x-github-api-version": "2022-11-28" };
-  // the credential goes to GitHub only — never to the Pages / site hosts whose version.json is read here
-  const host = new URL(url).hostname;
-  if (deps.token && (host === "api.github.com" || host === "raw.githubusercontent.com")) headers.authorization = `Bearer ${deps.token}`;
+  // The credential goes to the GitHub API only: never to the Pages / site hosts, and not to raw.githubusercontent.com either —
+  // the repository is public, and raw answers 404 (not 401) to a bad or too-narrow token, which hid the snapshot behind a
+  // misleading "token" error. Raw reads are unauthenticated and not counted against the API rate limit.
+  if (deps.token && new URL(url).hostname === "api.github.com") headers.authorization = `Bearer ${deps.token}`;
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), FETCH_MS);
   try {
@@ -144,11 +145,23 @@ async function collectLive(deps: DevDeps) {
   };
 }
 
+/**
+ * The snapshot lives on the `dev-snapshot` branch (workflow dev-snapshot.yml: refreshed on every main push that changes
+ * a record). main's docs/context/_generated copy is only a fallback: it reaches main through the Context sync PR,
+ * which may stay open for days (that dependence was the 404 found in production verification).
+ */
+export const SNAPSHOT_SOURCES = ["dev-snapshot/dev-snapshot.json", "main/docs/context/_generated/dev-snapshot.json"];
 async function collectSnapshot(deps: DevDeps) {
-  const x = await get(deps, `${RAW}/${deps.repo}/main/docs/context/_generated/dev-snapshot.json`, "application/json");
-  const j = x.json as { schema?: string };
-  if (j?.schema !== "yachtlab-dev-snapshot-v1") throw new Error("스냅샷 형식 불일치");
-  return j;
+  let missing = 0;
+  for (const src of SNAPSHOT_SOURCES) {
+    let x: Awaited<ReturnType<typeof get>>;
+    try { x = await get(deps, `${RAW}/${deps.repo}/${src}`, "application/json"); }
+    catch (e) { if (e instanceof Error && /HTTP 404/.test(e.message)) { missing++; continue; } throw e; }
+    const j = x.json as { schema?: string };
+    if (j?.schema !== "yachtlab-dev-snapshot-v1") throw new Error("스냅샷 형식 불일치");
+    return j;
+  }
+  throw new Error(missing === SNAPSHOT_SOURCES.length ? "작업 기록 스냅샷 파일이 아직 없어요(dev-snapshot 브랜치 미생성)" : "스냅샷을 읽지 못했어요");
 }
 
 async function cached<T>(box: Cache<unknown>, ttl: number, force: boolean, now: number, load: () => Promise<T>): Promise<{ value: T; ageMs: number; stale: boolean; error?: string }> {
