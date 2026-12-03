@@ -1,0 +1,31 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "GACHA-REFINE-4",
+  "goal": "뽑기 아트 디렉션 재설계(연구·시제품 단계): 3트랙(반복형·의식형·상품형) 레퍼런스 비교, 연출 문법·아트 디렉션 확정안, 인터랙티브 시제품 3종(일반·영웅·신화, 크기 50/65/75%). OWNER가 고르기 전에는 운영 배포 금지. GACHA-ART-4 지시와 병합",
+  "cycle": "NEXT-UX",
+  "track": "GACHA",
+  "status": "waiting_owner",
+  "thread": "Refine gacha visuals and reveal direction",
+  "branch": "claude/project-thread-s0y4fh",
+  "prs": [],
+  "head": null,
+  "last_success_step": "보고서·시제품 아티팩트 게시",
+  "tests": [
+    { "name": "시제품 Playwright 렌더 확인(A/B/C, 등급별, 콘솔 오류 0)", "result": "pass" }
+  ],
+  "decisions": [
+    { "what": "속도 분리: 일반·고급·영웅 빠름, 전설·신화 길게(길이는 목표값, 미실측)", "why": "반복 친화 + 최상위 등급 특별함" },
+    { "what": "글로우·네온·링 후광 제거, 강조는 들어올림·밑줄·도장·표정", "why": "OWNER 지시(과도한 글로우 지양)" },
+    { "what": "레퍼런스의 에셋·연출 복제 없음, 스크린샷 미포함(출처 링크만)", "why": "분석·참고용 원칙" }
+  ],
+  "approvals": [
+    { "item": "새 아트 디렉션 운영 배포는 OWNER 선택 전 금지", "state": "pending_owner_choice" }
+  ],
+  "next_steps": [
+    "OWNER가 시제품 A/B/C와 주사위 크기 선택",
+    "선택안 구현 PR(주사위 실루엣·렌더/물리 경계 일치·연출·사용 장면 공개), visual-qa·꾸미기 복합 장착 성능 측정"
+  ],
+  "metrics": { "owner_questions": 1, "manual_interventions": 0 },
+  "wait": { "kind": "owner_choice" },
+  "model_assignment": { "model": "sonnet", "effort": "medium", "verified": "unverifiable" }
+}
