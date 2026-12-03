@@ -117,7 +117,7 @@ export function simulate(p: MP, pol: Policy, seed: number, idx: number): Year {
       const doneM = Array.from({ length: others - guests }, () => r() >= p.quit).filter(Boolean).length;
       const doneG = Array.from({ length: guests }, () => r() >= p.quit).filter(Boolean).length;
       // same friends: the pair counter reaches the same-opponent cap after 3 rooms; a changing set is always fresh
-      const stale = p.sameGroup && pair >= ECONOMY.multi.freshBelow;
+      const stale = p.sameGroup && ECONOMY.multi.freshBelow !== null && pair >= ECONOMY.multi.freshBelow;
       pair++;
       const room: Room = { seats, members: seats - guests, guests, completedMembers: doneM + 1, completedGuests: doneG, freshMembers: stale ? 1 : doneM + 1, freshGuests: stale ? 0 : doneG };
       const ne = pol.elig.n(room);
@@ -155,7 +155,7 @@ export function attack(kind: "guestKeys" | "ring", seatsN: number, pol: Policy) 
   let day = 0, bonusDay = 0, rooms = 0, mins = 0;
   const maxRooms = kind === "guestKeys" ? GUEST_OPPONENT_CAP : ECONOMY.daily.friendRewarded;
   for (let k = 0; k < maxRooms; k++) {
-    const stale = kind === "ring" && k >= ECONOMY.multi.freshBelow; // the same N−1 accounts again
+    const stale = kind === "ring" && ECONOMY.multi.freshBelow !== null && k >= ECONOMY.multi.freshBelow; // the same N−1 accounts again
     const room: Room = kind === "guestKeys"
       ? { seats: seatsN, members: 1, guests: seatsN - 1, completedMembers: 1, completedGuests: seatsN - 1, freshMembers: 1, freshGuests: seatsN - 1 }
       : { seats: seatsN, members: seatsN, guests: 0, completedMembers: seatsN, completedGuests: 0, freshMembers: stale ? 1 : seatsN, freshGuests: 0 };
