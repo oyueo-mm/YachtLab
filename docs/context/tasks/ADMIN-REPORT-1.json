@@ -1,0 +1,78 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ADMIN-REPORT-1",
+  "goal": "관리자 운영 통계 AI 전달(복사·MD/JSON/CSV, 미리보기, 비교, 0·미수집 구분, 소수 셀 보호). MCP 직접 연동은 조사만",
+  "cycle": "CUSTOMER-FIRST & GROWTH-2",
+  "track": "ADMIN",
+  "status": "in_progress",
+  "thread": "Export admin stats for AI analysis",
+  "branch": "claude/project-thread-yd7q4z",
+  "prs": [],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "effort": "medium",
+    "rationale": "일반 관리자 기능·화면 구현",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5"
+  },
+  "decisions": [
+    {
+      "what": "관리자 성장 탭 없이 보고서 홍보·성장 구획으로 합침",
+      "why": "GROWTH-ANALYTICS 스레드와 중복 방지(총괄 조율)"
+    },
+    {
+      "what": "새 수집 없이 기존 카운터·색인·원장 대조·PlayStats 재구성",
+      "why": "미승인 수집 활성화 금지"
+    },
+    {
+      "what": "소수 셀 최소 5, 비율 분모 최소 20",
+      "why": "소수 집단 재식별 방지와 표본 부족 구분"
+    },
+    {
+      "what": "직접 MCP 연동은 조사만, 구현 안 함",
+      "why": "인증·권한 확대는 OWNER 승인 대상"
+    }
+  ],
+  "delivery": {
+    "priority": "P1",
+    "risk": "medium",
+    "verification": {
+      "scope": "관리자 읽기 전용 API·화면, 개인정보 부재, 소수 셀",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "CI·독립 검증"
+    },
+    "deploy": {
+      "path": "worker-manual",
+      "state": "blocked",
+      "blocked_by": "worker-production-approval(관리자 코드, PR 병합 뒤)"
+    }
+  },
+  "tests": [
+    {
+      "name": "vitest 전체 223 files 2122 pass(신규 admin-report1 8), tsc app·worker 통과",
+      "result": "pass"
+    }
+  ],
+  "last_success_step": "서버 보고서 생성기·API·관리자 화면·시험(vitest 8)·문서 완료, PR 대기",
+  "updated_at": "2026-12-03T10:40:00Z",
+  "head": null,
+  "depends_on": [],
+  "next_steps": [
+    "PR CI·독립 검증",
+    "수동 Worker 승인 묶음(관리자 코드) 맨 뒤",
+    "배포 후 OWNER 로그인 상태에서 실제 보고서 생성 확인(Claude는 패스키 불가)",
+    "GROWTH-ANALYTICS 스레드와 홍보·성장 구획 정의 맞춤"
+  ],
+  "approvals": [],
+  "remaining": [
+    "PR CI·독립 검증",
+    "수동 Worker 승인 묶음 맨 뒤"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  }
+}
