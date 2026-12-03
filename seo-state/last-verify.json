@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-03T10:26:26.684Z",
+  "checkedAt": "2026-12-03T11:57:59.929Z",
   "base": "https://yachtdicelab.app/",
   "entries": [
     {
@@ -19,6 +19,22 @@
       "lastmod": "2026-12-02"
     },
     {
+      "loc": "https://yachtdicelab.app/stats/",
+      "lastmod": "2026-12-03"
+    },
+    {
+      "loc": "https://yachtdicelab.app/strategy/opening/",
+      "lastmod": "2026-12-03"
+    },
+    {
+      "loc": "https://yachtdicelab.app/strategy/bonus/",
+      "lastmod": "2026-12-03"
+    },
+    {
+      "loc": "https://yachtdicelab.app/strategy/order/",
+      "lastmod": "2026-12-03"
+    },
+    {
       "loc": "https://yachtdicelab.app/faq/",
       "lastmod": "2026-12-02"
     },
@@ -36,7 +52,7 @@
     },
     {
       "loc": "https://yachtdicelab.app/strategy/",
-      "lastmod": "2026-12-02"
+      "lastmod": "2026-12-03"
     },
     {
       "loc": "https://yachtdicelab.app/scores/",
@@ -89,6 +105,46 @@
       "problems": []
     },
     {
+      "loc": "https://yachtdicelab.app/stats/",
+      "lastmod": "2026-12-03",
+      "fingerprint": "8bd8cd5bd5070d57",
+      "status": 200,
+      "title": "요트다이스 평균 점수는 몇 점? 최적 플레이 20만 판 통계 · YachtDiceLab",
+      "canonical": "https://yachtdicelab.app/stats/",
+      "robots": "",
+      "problems": []
+    },
+    {
+      "loc": "https://yachtdicelab.app/strategy/opening/",
+      "lastmod": "2026-12-03",
+      "fingerprint": "1ffc217daa00e1ba",
+      "status": 200,
+      "title": "요트다이스 첫 굴림 킵 표 | 252가지 첫 굴림별 최적 선택 · YachtDiceLab",
+      "canonical": "https://yachtdicelab.app/strategy/opening/",
+      "robots": "",
+      "problems": []
+    },
+    {
+      "loc": "https://yachtdicelab.app/strategy/bonus/",
+      "lastmod": "2026-12-03",
+      "fingerprint": "c726adff6358a293",
+      "status": 200,
+      "title": "요트다이스 상단 보너스 63점 달성 확률 | 눈별 개수 기준 · YachtDiceLab",
+      "canonical": "https://yachtdicelab.app/strategy/bonus/",
+      "robots": "",
+      "problems": []
+    },
+    {
+      "loc": "https://yachtdicelab.app/strategy/order/",
+      "lastmod": "2026-12-03",
+      "fingerprint": "83f9edcbe0311b03",
+      "status": 200,
+      "title": "요트다이스 어떤 칸부터 채울까 | 라운드별 최적 기록 순서 · YachtDiceLab",
+      "canonical": "https://yachtdicelab.app/strategy/order/",
+      "robots": "",
+      "problems": []
+    },
+    {
       "loc": "https://yachtdicelab.app/faq/",
       "lastmod": "2026-12-02",
       "fingerprint": "2e66c3fee1900791",
@@ -130,8 +186,8 @@
     },
     {
       "loc": "https://yachtdicelab.app/strategy/",
-      "lastmod": "2026-12-02",
-      "fingerprint": "2514077f8841dd9c",
+      "lastmod": "2026-12-03",
+      "fingerprint": "d474b6492d62d425",
       "status": 200,
       "title": "요트다이스 공략 | 보너스·킵·점수 선택 전략 · YachtDiceLab",
       "canonical": "https://yachtdicelab.app/strategy/",
@@ -168,7 +224,7 @@
     "https://yachtdicelab.app/manifest.webmanifest": 200,
     "https://yachtdicelab.app/icons/apple-touch-icon.png": 200,
     "https://yachtdicelab.app/assets/index-ZLmdasja.css": 200,
-    "https://yachtdicelab.app/assets/index-DqZQgH_-.js": 200,
+    "https://yachtdicelab.app/assets/index-Bg1GZBe3.js": 200,
     "https://yachtdicelab.app/icons/yachtdicelab.svg": 200,
     "https://yachtdicelab.app/site/page.css": 200,
     "https://yachtdicelab.app/icons/yachtdicelab-wordmark.svg": 200,
