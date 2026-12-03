@@ -3250,21 +3250,22 @@
    "track": "GROWTH-ANALYTICS-1",
    "status": "in_progress",
    "stage": "dev",
-   "stageBasis": "status=in_progress",
+   "stageBasis": "status=in_progress, PR 있음",
    "priority": null,
    "risk": null,
    "thread": "Measure growth and retention metrics",
    "branch": "claude/project-thread-tks01j",
-   "prs": [],
+   "prs": [
+    470
+   ],
    "head": null,
-   "updatedAt": "2026-12-03T09:28:58Z",
-   "lastStep": "점검 문서·어휘 추가·시험 통과(로컬)",
+   "updatedAt": "2026-12-03T10:05:51Z",
+   "lastStep": "#470 병합, 첫 경기·꾸미기 장착·미리보기 키 구현·시험 통과(로컬)",
    "nextStep": "PR 후 CI·독립 검증",
-   "remaining": 4,
+   "remaining": 2,
    "remainingFirst": [
     "관리자 성장 탭(Worker)",
-    "가입일 코호트 카운터",
-    "첫 경기 키"
+    "가입일 코호트 카운터"
    ],
    "dependsOn": [
     "ANALYTICS-1",
@@ -8849,7 +8850,7 @@
     "task": "GROWTH-ANALYTICS-1",
     "item": "집계형 어휘 추가(플래그 OFF)",
     "ref": "OWNER 12-03 GROWTH-1 지시, 12-02 PLAY_STATS 결정",
-    "at": "2026-12-03T09:28:58Z"
+    "at": "2026-12-03T10:05:51Z"
    },
    {
     "task": "GACHA-POOL-2",
