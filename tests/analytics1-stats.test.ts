@@ -121,6 +121,17 @@ describe("economy counters (ANALYTICS-1)", () => {
     const s = economyStats([{ day: "2026-11-30", "grant.operator": 1, "grant.operator.coins": 300, "grant.suggestion.coins": 50, "grant.redeem-code": 2, "grant.redeem-code.coins": 200 }]);
     expect(s.issued).toMatchObject({ adminCoins: 350, adminGems: 0, redeemCoins: 200 });
   });
+  it("DAILY-REWARD-1: daily puzzle / challenge coins and clears are counted without any account id", () => {
+    const none = economyStats([{ day: "2026-12-01", "econ.coins": 5 }]);
+    expect(none.issued.dailyContentCoins).toBeNull();
+    expect(none.dailyContent).toBeNull();
+    const s = economyStats([
+      { day: "2026-12-01", "grant.daily-content": 3, "grant.daily-content.coins": 65, "daily.puzzle.clear.intro": 1, "daily.puzzle.miss.advanced": 2, "daily.puzzle.allclear": 1, "daily.challenge.reward.official": 4 },
+      { day: "2026-12-02", "grant.daily-content.coins": 10, "daily.puzzle.clear.intro": 2 },
+    ]);
+    expect(s.issued.dailyContentCoins).toBe(75);
+    expect(s.dailyContent).toEqual({ puzzleClears: { intro: 3, normal: 0, advanced: 0 }, puzzleMisses: { intro: 0, normal: 0, advanced: 2 }, allClears: 1, challengeRewards: { official: 4, extra1: 0, extra2: 0 } });
+  });
 });
 
 describe("ledger reconciliation (ANALYTICS-1, D-607)", () => {

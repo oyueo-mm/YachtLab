@@ -7,8 +7,9 @@ const OLD = { standard: "odds1-2deb022b", "christmas-2026": "odds1-93f62a52" } a
 describe("draw odds after the daily limit was removed", () => {
   it("the legacy table reproduces the pre-change version strings exactly", () => {
     for (const pool of ["standard", "christmas-2026"] as const) {
-      expect(drawOdds(pool, LEGACY_DRAW_DAILY_LIMIT).version).toBe(OLD[pool]);
-      expect(drawOdds(pool, LEGACY_DRAW_DAILY_LIMIT).dailyLimit).toBe(5);
+      // that Worker also drew from the pool that still held the off-sale items (GACHA-POOL-2 removed them later)
+      expect(drawOdds(pool, LEGACY_DRAW_DAILY_LIMIT, { includeDiscontinued: true }).version).toBe(OLD[pool]);
+      expect(drawOdds(pool, LEGACY_DRAW_DAILY_LIMIT, { includeDiscontinued: true }).dailyLimit).toBe(5);
     }
   });
   it("the current table has no dailyLimit and a different version", () => {
@@ -20,10 +21,10 @@ describe("draw odds after the daily limit was removed", () => {
   });
   it("clientOdds treats only the legacy version as an old Worker", () => {
     for (const pool of ["standard", "christmas-2026"] as const) {
-      expect(clientOdds(pool, OLD[pool])).toEqual({ version: OLD[pool], legacy: true });
-      expect(clientOdds(pool, drawOdds(pool).version)).toEqual({ version: drawOdds(pool).version, legacy: false });
-      expect(clientOdds(pool)).toEqual({ version: drawOdds(pool).version, legacy: false });
-      expect(clientOdds(pool, "odds1-00000000")).toEqual({ version: drawOdds(pool).version, legacy: false });
+      expect(clientOdds(pool, OLD[pool])).toEqual({ version: OLD[pool], legacy: true, previousPool: false });
+      expect(clientOdds(pool, drawOdds(pool).version)).toEqual({ version: drawOdds(pool).version, legacy: false, previousPool: false });
+      expect(clientOdds(pool)).toEqual({ version: drawOdds(pool).version, legacy: false, previousPool: false });
+      expect(clientOdds(pool, "odds1-00000000")).toEqual({ version: drawOdds(pool).version, legacy: false, previousPool: false });
     }
   });
 });

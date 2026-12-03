@@ -3,6 +3,7 @@ import { socialItem } from "./social/catalog";
 import { dieSounds, emoteSound, type DiceMaterial, type EmoteSound } from "./sound-packs";
 import { bgmAudible, getSettings, sfxAudible, subscribeSettings } from "./settings";
 import { makeDieCVoices } from "./emote-art/die-c/voices";
+import { DIE_C_SERIES3_IDS } from "./emote-art/die-c/series3-ids";
 
 /**
  * Sound effects synthesized at runtime with the Web Audio API.
@@ -945,7 +946,10 @@ function landVoice(audio: BaseAudioContext, out: AudioNode, t: number, kind: Lan
 
 export function playEmoteSfx(id: string, level = 1) {
   // The Die emotes in the original C style (DIE-DESIGN-2): one sequence per level, timed to the acting.
-  const dieC = `${id.slice("emote.".length)}.${Math.max(1, Math.min(3, Math.round(level)))}`;
+  // The free emotes cannot be upgraded and always show their Lv.2 acting, so a redrawn free emote also sounds as Lv.2.
+  const slug = id.slice("emote.".length);
+  if (socialItem(id)?.acquisition === "default" && (DIE_C_SERIES3_IDS as readonly string[]).includes(slug)) level = Math.max(2, level);
+  const dieC = `${slug}.${Math.max(1, Math.min(3, Math.round(level)))}`;
   if (DIE_C_VOICES[dieC]) {
     playSfx("emoteLv3", { voice: dieC });
     return;

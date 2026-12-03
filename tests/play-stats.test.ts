@@ -14,12 +14,22 @@ const t0 = Date.UTC(2026, 10, 30, 3); // 2026-11-30 12:00 KST
 const id = (n: number) => ("batch" + String(n).padStart(4, "0")).padEnd(22, "x");
 
 describe("contract", () => {
+  it("counts share-card and invite-link first visits as their own channels (GROWTH-ANALYTICS-1)", () => {
+    expect(validKey("utm|share|result_card")).toBe(true);
+    expect(validKey("utm|share|daily_card")).toBe(true);
+    expect(validKey("utm|invite|invite")).toBe(true);
+    expect(utmPart("share")).toBe("share");
+    expect(utmPart("result_card", UTM_MEDIUMS)).toBe("result_card");
+    expect(validKey("utm|share|01012345678")).toBe(false);
+  });
   it("accepts only closed-vocabulary keys", () => {
     expect(validKey(statKey("game.finish", "ai", "2", "3", "win", "guest"))).toBe(true);
     expect(validKey("game.finish|ai|2|3|win|홍길동")).toBe(false);
     expect(validKey("game.finish|ai|2|3|win")).toBe(false);
     expect(validKey("visit.country|KR")).toBe(false); // server-only metric
     expect(validKey("utm|kakao|post")).toBe(true);
+    expect(validKey("utm|boardlife|post")).toBe(true);
+    expect(utmPart("GeekNews")).toBe("geeknews");
     // M-1: campaign values are closed lists — a phone number, an IP or a name never becomes a key
     expect(validKey("utm|01012345678|none")).toBe(false);
     expect(validKey("utm|192.168.0.1|none")).toBe(false);

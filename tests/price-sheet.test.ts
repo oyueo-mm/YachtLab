@@ -4,8 +4,7 @@ import { EconomyStore, type EconSql } from "../worker/src/economy";
 import { GRANT_SOURCES, RewardGrants } from "../worker/src/grants";
 import { ECONOMY, SLOTS } from "../src/economy/live/config";
 import { ITEMS, itemById, priceOf, slotPrice, upgradeCost } from "../src/economy/live/catalog";
-import { DRAW_COST, drawOdds, type DrawPool } from "../src/economy/live/draw";
-import { SEASONS } from "../src/economy/live/seasons";
+import { DRAW_COST, drawOdds, separateSeasonPools, type DrawPool } from "../src/economy/live/draw";
 import {
   adoptPriceSheet, buildPriceSheet, parsePriceSheet, serverPriceSheet,
   shopDrawCost, shopPrice, shopSlotPrice, shopSlotRange, shopUpgradeCost, type PriceSheet,
@@ -35,7 +34,8 @@ describe("서버 가격표 = 서버가 청구하는 가격", () => {
     expect(sheet.slots.emote).toEqual(SLOTS.emote);
     expect(sheet.slots.chat).toEqual(SLOTS.chat);
     expect(sheet.draw.cost).toBe(DRAW_COST);
-    for (const pool of ["standard", ...Object.keys(SEASONS)] as DrawPool[]) expect(sheet.draw.odds?.[pool]).toBe(drawOdds(pool).version);
+    // the sheet lists the base table of the standard pool and the separately drawn seasons (none today); the live standard version comes with the draw status (Christmas items join it during the window)
+    for (const pool of ["standard", ...separateSeasonPools()] as DrawPool[]) expect(sheet.draw.odds?.[pool]).toBe(drawOdds(pool).version);
     expect(JSON.stringify(sheet).length).toBeLessThan(16_000) // 92 shop chat/emote items joined in rev 5 (≈1.3 KB);
   });
 
@@ -146,7 +146,7 @@ describe("Worker snapshot이 가격표를 싣고, 그 가격으로 보낸 견적
     expect(before - s.snapshot.wallet.coins).toBe(slot);
 
     before = s.snapshot.wallet.coins;
-    const d = econ.draw(U, "standard", "req-sheet-draw", T0, { ...quote, expectedPrice: shopDrawCost(), oddsVersion: serverPriceSheet()!.draw.odds!.standard });
+    const d = econ.draw(U, "standard", "req-sheet-draw", T0, { ...quote, expectedPrice: shopDrawCost(), oddsVersion: drawOdds("standard", undefined, { now: T0 }).version });
     expect(d.ok, JSON.stringify(d)).toBe(true);
     if (!d.ok) return;
     expect(before - d.snapshot.wallet.coins + achCoins(d.snapshot) - achCoins(s.snapshot) + d.receipt.duplicateCoins).toBe(shopDrawCost());

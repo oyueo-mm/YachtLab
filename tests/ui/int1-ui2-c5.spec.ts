@@ -29,7 +29,7 @@ function setup(inventory: { id: string; level: number }[] = [], odds?: string) {
 }
 
 test("구매·슬롯·강화·뽑기 요청에 expectedPrice/expectedLevel/configVersion/oddsVersion이 실린다", async ({ page }) => {
-  const s = setup([{ id: "dice.thunder", level: 1 }], drawOdds("standard").version);
+  const s = setup([{ id: "dice.thunder", level: 1 }], drawOdds("standard", undefined, { now: Date.now() }).version);
   await page.route(SERVER + "/**", s.handle);
   await page.addInitScript((v) => localStorage.setItem("yachtlab.session.v1", v), SESSION);
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#shop`);
@@ -47,7 +47,7 @@ test("구매·슬롯·강화·뽑기 요청에 expectedPrice/expectedLevel/confi
   await expect.poll(() => s.bodies.find((b) => b.path === "/api/me/shop/upgrade")).toMatchObject({ itemId: "dice.thunder", expectedLevel: 1, configVersion: "M3i-W30@1", expectedPrice: expect.any(Number) });
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
   await page.getByRole("button", { name: "250코인으로 뽑기" }).click();
-  await expect.poll(() => s.bodies.find((b) => b.path === "/api/me/shop/draw")).toMatchObject({ pool: "standard", expectedPrice: 250, oddsVersion: drawOdds("standard").version, configVersion: "M3i-W30@1" });
+  await expect.poll(() => s.bodies.find((b) => b.path === "/api/me/shop/draw")).toMatchObject({ pool: "standard", expectedPrice: 250, oddsVersion: drawOdds("standard", undefined, { now: Date.now() }).version, configVersion: "M3i-W30@1" });
 });
 
 test("서버 확률표 버전이 다르면 뽑기 버튼이 막히고 안내가 보인다", async ({ page }) => {

@@ -23,7 +23,7 @@ export function DrawControls({ pool, pools, onPool, count, onCount, method, onMe
   return (
     <section className="draw-controls-card" aria-label={t("draw.ctl.aria")}>
       <div className="draw-controls">
-        <Select label={t("draw.ctl.pool")} value={pool} onChange={onPool} options={pools} />
+        {pools.length > 1 && <Select label={t("draw.ctl.pool")} value={pool} onChange={onPool} options={pools} />}
         {legacy}
       </div>
       <Segmented label={t("draw.ctl.count")} className="draw-count" value={String(count) as "1" | "10"} onChange={(v) => onCount(v === "10" ? 10 : 1)}

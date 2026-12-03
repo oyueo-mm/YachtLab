@@ -93,8 +93,10 @@ export const ECONOMY = {
     /**
      * Matches against the same opponent: at most this many rewarded per day. EA-1 (BUG-ECON-ABUSE): random AND friend,
      * members and guest seats (a guest seat is told apart by an opaque tag of its proven guest key).
+     * ECON-PAIR-2: 3 -> 10 (equal to `friendRewarded`, so friends are bounded by the friend cap; random rematches and
+     * the guest-seat cap `guestOpponentRewarded` are unchanged in effect). Playing more is never limited, only paying.
      */
-    sameOpponentRewarded: 3,
+    sameOpponentRewarded: 10,
     /**
      * EA-1: matches against ANY guest seat (random + friend): at most this many rewarded per day. A guest key costs
      * nothing to make, so a per-guest cap alone is bypassed by opening a new private window.
@@ -157,6 +159,12 @@ export const ECONOMY = {
     rankPool: { turns: 6, simultaneous: 3, floor: 0.5, rampFrom: 2, rampTo: 10 },
     perMatchMax: 24,
     perDayMax: 40,
+    /**
+     * A co-player is "fresh" for the multiplayer bonus only with fewer than this many rewarded matches with me today.
+     * ECON-PAIR-2: stays 3 (it used to share `daily.sameOpponentRewarded`); the OWNER's change covers the base reward,
+     * not the multiplayer bonus, which keeps its ring-attack guard.
+     */
+    freshBelow: 3,
   },
   /**
    * @4 (D-564) starter pick: once per member account (new and existing; never a guest wallet) one free item of these
