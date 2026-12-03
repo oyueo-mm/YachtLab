@@ -7,6 +7,7 @@ import { playSfx } from "../sound";
 import { rectCache } from "./rect-cache";
 import { attachToTray } from "./tray-attach";
 import { createScene, strengthOf, type Scene } from "./board-scene";
+import { isArtBoard } from "./board-art/index";
 import { addFxLoad, fxTierParams, onFxTier } from "../fx-quality";
 import { TrayCanvas, type TrayPainter } from "./tray-canvas";
 
@@ -23,15 +24,19 @@ import { TrayCanvas, type TrayPainter } from "./tray-canvas";
  */
 export default function BoardFxLayer({ itemId, level, host, sound = true }: { itemId?: string | null; level: number; host: React.RefObject<HTMLElement | null>; sound?: boolean }) {
   const settings = useSettings();
-  const profile = level >= 2 ? boardFx(itemId) : null;
+  // The redrawn boards (BOARD-ART-1) also paint their still life at Lv.1 and under reduced motion.
+  const art = isArtBoard(itemId);
+  const profile = level >= 2 || art ? boardFx(itemId) : null;
   const budget = profile ? fxBudget(settings) : 0;
   const soundRef = useRef(sound);
   soundRef.current = sound;
   useEffect(() => {
     const section = host.current;
-    if (!profile || !itemId || budget <= 0 || !section) return;
-    section.dataset.boardFx = `lv${Math.min(3, level)}`;
-    const detach = attachToTray(section, (tray) => new BoardLayer(tray, itemId, profile, level, budget, () => soundRef.current));
+    if (!profile || !itemId || !section || (budget <= 0 && !art)) return;
+    // no motion budget: an art board shows its Lv.1 still life
+    const shown = budget <= 0 ? 1 : level;
+    section.dataset.boardFx = `lv${Math.min(3, shown)}`;
+    const detach = attachToTray(section, (tray) => new BoardLayer(tray, itemId, profile, shown, Math.max(budget, 0.5), () => soundRef.current));
     return () => {
       detach();
       delete section.dataset.boardFx;
@@ -42,7 +47,7 @@ export default function BoardFxLayer({ itemId, level, host, sound = true }: { it
 
 export class BoardLayer implements TrayPainter {
   /** The scene is a living environment: it draws every frame (at the environment rate when nothing reacts). */
-  readonly ambient = true;
+  readonly ambient: boolean;
   private fx: FxCanvas;
   private scene: Scene | null;
   private off: () => void;
@@ -53,6 +58,7 @@ export class BoardLayer implements TrayPainter {
   private host: TrayCanvas;
 
   constructor(private tray: HTMLElement, itemId: string, private p: BoardFxProfile, private level: number, private budget: number, private soundOn: () => boolean) {
+    this.ambient = level >= 2;
     this.rect = rectCache(tray);
     this.fx = new FxCanvas(null);
     this.fx.budget = budget;
@@ -112,6 +118,7 @@ export class BoardLayer implements TrayPainter {
   }
 
   private react(e: FxEvent) {
+    if (this.level < 2) return;
     if (e.type === "roll") this.host.hold();
     // Lv.2 listens only to its own clock — except a scene that lets the dice stir its environment
     // (volcano: rolls and collisions heat the lava, no Lv.3 reactions); trails are for the synergy layer.
@@ -144,6 +151,7 @@ export class BoardLayer implements TrayPainter {
         break;
       }
       case "hold":
+        if (this.scene?.hold && e.x !== undefined) this.scene.hold(this.local(e).x, this.local(e).y);
         this.play(this.p.react.hold, this.w / 2, this.h - 8);
         break;
       case "release":

@@ -38,7 +38,7 @@ export type Emitter = {
 export type Ring = { color: string; width: number; radius: number; life: number; delay?: number; square?: boolean; dashed?: boolean; glow?: boolean; fill?: string };
 export type Lines = { kind: "crack" | "arc" | "ray"; color: string; n: number; length: number; life: number; width?: number; glow?: boolean };
 export type Streak = { colors: string[]; width: number; life: number; glow?: boolean; hue?: boolean };
-export type LandSound = "fizz" | "pop" | "chime" | "ice" | "thud" | "spark" | "zap" | "fire" | "coin" | "whoosh" | "bell" | "glass" | "cosmic" | "crack";
+export type LandSound = "fizz" | "pop" | "chime" | "ice" | "thud" | "spark" | "zap" | "fire" | "coin" | "whoosh" | "bell" | "glass" | "cosmic" | "crack" | "petal" | "bubble";
 export type DiceFxProfile = {
   lv2: string;
   lv3: string;
