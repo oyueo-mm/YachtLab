@@ -79,6 +79,18 @@ export const UTM_SOURCES = [
 export const UTM_MEDIUMS = ["cpc", "ad", "social", "post", "invite", "referral", "email", "qr", "organic", "video", "result_card", "daily_card", "other", "none"] as const;
 
 /**
+ * GROWTH-ANALYTICS-2: campaign / creative ids are OPAQUE REGISTRY CODES (`c001`, `k001`, listed in docs/analytics/CAMPAIGN-REGISTRY.md), never
+ * free text — a link can carry anything, so only a code of this exact shape is kept; everything else is "other", empty is "none".
+ */
+export const CAMPAIGN_ID = /^(?:c\d{3}|none|other)$/;
+export const CREATIVE_ID = /^(?:k\d{3}|none|other)$/;
+export function idPart(v: string | undefined, re: RegExp): string {
+  const s = (v ?? "").trim().toLowerCase();
+  if (!s || s === "(none)") return "none";
+  return re.test(s) && s !== "none" && s !== "other" ? s : "other";
+}
+
+/**
  * Metric → its dimensions, in key order. A key is `metric|d1|d2…`; anything that does not match exactly is refused
  * by both the client queue and the server (D-613).
  */
@@ -101,6 +113,10 @@ export const STAT_METRICS = {
   "tutorial.step": [STAT_STEPS],
   /** First-touch campaign of a NEW visitor (attribution.ts). */
   utm: [UTM_SOURCES, UTM_MEDIUMS],
+  /** GROWTH-ANALYTICS-2: first-touch source × registry campaign × registry creative of a NEW visitor (no free text). */
+  "utm.cmp": [UTM_SOURCES, CAMPAIGN_ID, CREATIVE_ID],
+  /** The browser's first game start, attributed to its first-touch source × registry campaign ("none" = direct / unknown). First-game rate per campaign = this ÷ utm.cmp. */
+  "acq.first_game": [UTM_SOURCES, CAMPAIGN_ID],
   /** ANALYTICS-3: one per screen view / per screen-to-screen move (no URL, no query, no room code — a closed route list). */
   "screen.view": [STAT_ROUTES, STAT_WHO],
   "screen.flow": [STAT_ROUTES, STAT_ROUTES],

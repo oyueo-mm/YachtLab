@@ -4,8 +4,9 @@
  * thumbnails and previews included. Until a bitmap is ready the board shows its plain gradient; nothing waits.
  * The drawing code loads lazily (it is also the board layer's chunk).
  */
-const FLOORS: Record<string, { sel: string; make: () => Promise<HTMLCanvasElement> }> = {
+const FLOORS: Record<string, { sel: string; make: () => Promise<HTMLCanvasElement>; png?: boolean }> = {
   sakura: { sel: ".bd-sakura", make: async () => (await import("./sakura")).sakuraFloor(640, 400, 1.25) },
+  volcano: { sel: ".bd-volcano", make: async () => (await import("./volcano-plus")).volcanoRiver(640, 400, 1), png: true },
   deep: { sel: ".bd-deepsea", make: async () => (await import("./deep")).deepFloor(640, 400, 1) },
 };
 const started = new Set<string>();
@@ -15,7 +16,7 @@ async function bake(key: string) {
   started.add(key);
   try {
     const canvas = await FLOORS[key].make();
-    const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/jpeg", 0.9));
+    const blob = await new Promise<Blob | null>((res) => (FLOORS[key].png ? canvas.toBlob(res, "image/png") : canvas.toBlob(res, "image/jpeg", 0.9)));
     if (blob) document.documentElement.style.setProperty(`--art-${key}`, `url("${URL.createObjectURL(blob)}")`);
   } catch {
     started.delete(key);

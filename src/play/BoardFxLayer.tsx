@@ -100,6 +100,8 @@ export class BoardLayer implements TrayPainter {
     this.w = w;
     this.h = h;
     this.fx.layout(w, h);
+    // art boards that bake a strip into the CSS floor (volcano river) size it with the scene's scale
+    this.tray.style.setProperty("--art-k", String(Math.max(0.5, Math.min(w / 640, h / 400))));
     this.scene?.layout(w, h);
   }
 
@@ -217,6 +219,7 @@ export class BoardLayer implements TrayPainter {
   dispose() {
     window.clearTimeout(this.stirTimer);
     delete this.tray.dataset.stir;
+    this.tray.style.removeProperty("--art-k");
     this.off();
     this.rect.dispose();
     this.fx.dispose();
