@@ -32,12 +32,13 @@
     }
   ],
   "model_assignment": {
-    "model": "unverifiable",
-    "effort": "default",
-    "note": "get_session 미확인"
+    "tier": "sonnet-medium",
+    "rationale": "문서 조사·정리",
+    "verified": "unverifiable"
   },
   "metrics": {
-    "owner_questions": 0
+    "owner_questions": 0,
+    "manual_interventions": 0
   },
   "wait": {
     "kind": "dependency",
@@ -46,5 +47,8 @@
     ],
     "detail": "후속 PR 독립 검증·병합과 OWNER 승인 묶음 대기",
     "since": "2026-12-01T08:43:31Z"
-  }
+  },
+  "next_steps": [
+    "게임위 회신·사업자등록 뒤 OWNER 승인 묶음(MONETIZATION-2 §8)"
+  ]
 }
