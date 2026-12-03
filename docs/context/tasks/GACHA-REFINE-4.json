@@ -4,12 +4,12 @@
   "goal": "뽑기 아트 디렉션 재설계(연구·시제품 단계): 3트랙(반복형·의식형·상품형) 레퍼런스 비교, 연출 문법·아트 디렉션 확정안, 인터랙티브 시제품 3종(일반·영웅·신화, 크기 50/65/75%). OWNER가 고르기 전에는 운영 배포 금지. GACHA-ART-4 지시와 병합 / GACHA-ART-5: 원석·물결·씨앗·캡슐·주사위(순차·하나씩) 시제품 2차",
   "cycle": "NEXT-UX",
   "track": "GACHA",
-  "status": "waiting_owner",
+  "status": "in_progress",
   "thread": "Refine gacha visuals and reveal direction",
   "branch": "claude/project-thread-s0y4fh",
   "prs": [],
   "head": null,
-  "last_success_step": "시제품 1차·v2·2차(art5) 게시, OWNER 선택 대기",
+  "last_success_step": "시제품 1·2차 전부 OWNER 불채택(12-03 11:17Z). 근본 재검토 착수",
   "tests": [
     {
       "name": "시제품 Playwright 렌더 확인(A/B/C, 등급별, 콘솔 오류 0)",
@@ -32,24 +32,33 @@
     {
       "what": "2차 시제품: 원석 개봉·물결 파문·씨앗 성장·캡슐(자유 제안)·개선 주사위 5종. 결과는 사전 확정, 조작은 확률 무관",
       "why": "GACHA-ART-5 지시"
+    },
+    {
+      "what": "원인 진단: 시제품이 Canvas 2D 평면 도형·합성음이라 저장소의 PBR 주사위 파이프라인(three 0.170, studio-env, dice-material)을 쓰지 않았음. 다음 시제품은 실제 렌더러·실제 상품 재질·카메라·그림자·톤매핑으로 소수 고완성도",
+      "why": "OWNER 불채택, 지시 §1"
     }
   ],
   "approvals": [
     {
-      "item": "새 아트 디렉션 운영 배포는 OWNER 선택 전 금지",
-      "state": "pending_owner_choice"
+      "item": "유료 에셋·서비스 사용",
+      "state": "pending_owner"
+    },
+    {
+      "item": "새 아트 디렉션 운영 배포",
+      "state": "blocked_until_quality_and_owner_choice"
     }
   ],
   "next_steps": [
-    "OWNER가 1차(7MG5…)·2차 시제품에서 방향 선택",
-    "선택안 구현 PR(서버 확정 결과 표시, 상품 쇼케이스, 접근성·모션 감소, visual-qa)"
+    "실제 PBR 파이프라인 기반 고완성도 시제품 1~2개",
+    "CC0 무료 자원(HDRI·텍스처·효과음) 조사",
+    "OWNER 자산 예산 결정(무료 우선 / 외주·구매)"
   ],
   "metrics": {
     "owner_questions": 1,
     "manual_interventions": 0
   },
   "wait": {
-    "kind": "owner_choice"
+    "kind": "none"
   },
   "model_assignment": {
     "model": "sonnet",
