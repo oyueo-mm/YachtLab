@@ -1,0 +1,40 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "CUSTOMER-FEEDBACK-1",
+  "goal": "실제 이용자 피드백 6건과 이용자 유형 가설을 항목 구조로 기록하고 담당 트랙에 매핑한다(신규 시스템 없음, 기존 건의 게시판·개발 대시보드 재사용)",
+  "cycle": "GROWTH-2",
+  "track": "GROWTH",
+  "status": "in_progress",
+  "thread": "Track user feedback and player types",
+  "branch": "claude/project-thread-jblwt1",
+  "prs": [],
+  "head": null,
+  "last_success_step": "docs/context/CUSTOMER-FEEDBACK-1.md 작성",
+  "tests": [],
+  "decisions": [
+    {
+      "id": "-",
+      "what": "피드백 원본은 기존 건의 게시판·대시보드에 두고 이 문서는 매핑·상태만 유지",
+      "why": "OWNER 지시: 불필요한 별도 관리 시스템 금지"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "문서만 변경. 제품 코드·Worker·정책 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR 병합(low 위험, CI만)",
+    "트랙 스레드 진행에 따라 반영 상태 갱신"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "model": "sonnet",
+    "effort": "unverifiable",
+    "reason": "문서 작업"
+  }
+}
