@@ -71,7 +71,7 @@ export class SpaceScene implements Scene {
   level = 3;
   lv2Hits = false;
   calmReactions = false;
-  envMs = 48;
+  envMs = 66; // orbits and twinkles are slow: 15 fps is enough
   private w = 640; private h = 400; private k = 1;
   private r = rng(13);
   private twinkle: { x: number; y: number; ph: number; s: number }[] = [];

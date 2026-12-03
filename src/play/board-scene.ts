@@ -57,6 +57,8 @@ import { VolcanoPlus } from "./board-art/volcano-plus";
 import { NeonScene } from "./board-art/neon";
 import { GoldScene } from "./board-art/gold";
 import { SpaceScene } from "./board-art/space";
+import { AuroraScene } from "./board-art/aurora";
+import { StormScene } from "./board-art/storm";
 export { glowSprite };
 function soft(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, alpha: number, rx = r) {
   if (alpha <= 0.003 || r <= 0) return;
@@ -741,106 +743,9 @@ class Christmas extends Base {
 /* ======================================================================================================================================= */
 /* space, neon, aurora                                                                                                                      */
 /* ======================================================================================================================================= */
-class Aurora extends Base {
-  ambient(g: CanvasRenderingContext2D, t: number) {
-    const { w, h } = this;
-    const bends = this.things;
-    g.save();
-    g.globalCompositeOperation = "lighter";
-    // curtains made of vertical rays whose brightness travels sideways; hits bend them toward the hit
-    for (let c = 0; c < 3; c++) {
-      const hue = 150 + c * 45 + Math.sin(t * 0.1 + c) * 20;
-      g.fillStyle = `hsl(${hue} 85% 62%)`;
-      for (let x = 0; x < w; x += 7) {
-        let bx = x;
-        for (const b of bends) {
-          const age = (this.clock - b.t0) / 1000, d = x - b.x;
-          bx -= d * 0.25 * b.s * Math.exp(-Math.abs(d) / 60) * Math.sin(Math.min(1, age * 3) * Math.PI) * (1 - age / b.life);
-        }
-        const top = h * (0.08 + c * 0.1) + Math.sin(x / 60 + t * 0.5 + c) * 14;
-        const k = 0.5 + 0.5 * Math.sin(x / 30 - t * (0.9 + c * 0.3) + c * 2);
-        g.globalAlpha = 0.035 + 0.06 * k;
-        g.fillRect(bx, top, 4, 40 + 26 * k);
-      }
-    }
-    // Lv.3: a spectral ring (light split into colours) around the hit
-    this.each((d, age, k) => {
-      for (let i = 0; i < 4; i++) {
-        const r = 6 + age * 80 * (0.6 + 0.5 * d.s) + i * 3;
-        g.strokeStyle = `hsl(${120 + i * 50} 90% 65%)`;
-        g.globalAlpha = 0.45 * (1 - k);
-        g.lineWidth = 1.4;
-        g.beginPath();
-        g.ellipse(d.x, d.y, r, r * 0.8, 0, 0, Math.PI * 2);
-        g.stroke();
-      }
-    });
-    g.restore();
-  }
-  protected react(x: number, y: number, s: number) {
-    this.add("bend", x, y, 1.4, s);
-  }
-}
-
 /* ======================================================================================================================================= */
 /* the nature & element collection: storm, meadow, flower field, sakura, forest, volcano                                                  */
 /* ======================================================================================================================================= */
-class Storm extends Base {
-  private rain: number[][] = [];
-  private flash = 0;
-  private next = 3;
-  protected build() {
-    const r = rng(91);
-    this.rain = Array.from({ length: Math.round(40 * this.budget) + 10 }, () => [r() * this.w, r() * this.h, 0.6 + r() * 0.6]);
-  }
-  ambient(g: CanvasRenderingContext2D, t: number, dt: number) {
-    const { w, h } = this;
-    // clouds rolling, sheet lightning now and then (double flash)
-    if (t > this.next) {
-      this.next = t + 4 + this.r() * 5;
-      this.flash = 1;
-    }
-    const cyc = this.next - t;
-    const second = cyc > 0 && this.flash < 0.05 && this.r() < 0.02 ? 0.6 : 0;
-    this.flash = Math.max(second, this.flash - dt * 6);
-    for (let i = 0; i < 4; i++) soft(g, ((t * 8 + i * w * 0.33) % (w + 200)) - 100, h * 0.08, 50, "#30364d", 0.5, 120);
-    soft(g, w * 0.4, 0, h * 0.7, "#a9c6ff", 0.04 + 0.3 * this.flash, w * 0.6);
-    g.strokeStyle = "#b9cdf5";
-    g.lineWidth = 1;
-    g.globalAlpha = 0.35;
-    g.beginPath();
-    for (const d of this.rain) {
-      d[1] += 380 * d[2] * dt;
-      d[0] -= 60 * d[2] * dt;
-      if (d[1] > h) (d[1] = -10), (d[0] = this.r() * (w + 60));
-      g.moveTo(d[0], d[1]);
-      g.lineTo(d[0] + 3, d[1] - 10 * d[2]);
-    }
-    g.stroke();
-    // Lv.3: discharge from the hit — branching bolts (count and reach follow the impact) and a scorch
-    this.each((b, age, k) => {
-      if (b.k === "scorch") return soft(g, b.x, b.y, 18 + 12 * b.s, "#a9c6ff", 0.35 * (1 - k));
-      g.save();
-      g.globalCompositeOperation = "lighter";
-      for (const [lw, color, a] of [[5, "#6f8fff", 0.25], [1.5, "#e6eeff", 0.95]] as const) {
-        if (lw > 2 && !this.quality.glow) continue; // halo only
-        g.strokeStyle = color;
-        g.lineWidth = lw;
-        g.globalAlpha = a * (1 - k) * (0.7 + 0.3 * Math.sin(age * 120));
-        strokePts(g, b.data![0], Math.min(1, age / 0.12));
-      }
-      g.restore();
-    });
-  }
-  protected react(x: number, y: number, s: number) {
-    const r = rng(((x * 13 + y * 7) | 0) + this.things.length);
-    const n = 1 + Math.round(3 * s);
-    for (let i = 0; i < n; i++) this.add("bolt", x, y, 0.45, s, [jagged(r, x, y, r() * 6.28, 30 + 90 * s * (0.6 + r() * 0.6), 7, 1.1)]);
-    this.add("scorch", x, y, 1.4, s);
-    if (s > 0.9) this.flash = Math.max(this.flash, 0.6);
-  }
-}
-
 class Meadow extends Base {
   calmReactions = true; // the grass springs back over ~1.5 s: 30 fps is enough (A1.1)
   private blades: number[][] = [];
@@ -1667,10 +1572,10 @@ const FACTORY: Record<string, (budget: number) => Scene> = {
   "board.ice": (b) => new Ice(b),
   "board.space": (b) => new SpaceScene(b),
   "board.neon": (b) => new NeonScene(b),
-  "board.aurora": (b) => new Aurora(b),
+  "board.aurora": (b) => new AuroraScene(b),
   "board.gold_table": (b) => new GoldScene(b),
   "board.deep_sea": (b) => new DeepScene(b),
-  "board.storm": (b) => new Storm(b),
+  "board.storm": (b) => new StormScene(b),
   "board.meadow": (b) => new Meadow(b),
   "board.flower_field": (b) => new Flowers(b),
   "board.sakura": (b) => new SakuraScene(b),

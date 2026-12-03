@@ -1309,6 +1309,8 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
    plain gradient above shows. The still life on top (branch, petals, jellyfish, lava river) is the board layer's canvas. */
 .bd-sakura .dice-tray-area, .bd-sakura .dice-row, .bd-sakura.board-sample { background: var(--art-sakura, none) center / cover no-repeat, var(--board-surface), var(--board-color) !important; }
 .bd-deepsea .dice-tray-area, .bd-deepsea .dice-row, .bd-deepsea.board-sample { background: var(--art-deep, none) center / cover no-repeat, var(--board-surface), var(--board-color) !important; }
+.bd-aurora .dice-tray-area, .bd-aurora .dice-row, .bd-aurora.board-sample { background: var(--art-aurora, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
+.bd-storm .dice-tray-area, .bd-storm .dice-row, .bd-storm.board-sample { background: var(--art-storm, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
 /* BOARD-ART-1: neon / gold / space floors are 960×600 virtual-px bitmaps centred on the tray centre and scaled with the scene (--art-k),
    so the baked traces, medallion and orbits sit exactly where the canvas draws its pulses, glints and planets. */
 .bd-neon .dice-tray-area, .bd-neon .dice-row, .bd-neon.board-sample { background: var(--art-neon, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }

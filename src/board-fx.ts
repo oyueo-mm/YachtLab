@@ -154,11 +154,12 @@ export const BOARD_FX: Record<string, BoardFxProfile> = {
     },
   },
   "board.aurora": {
-    lv2: "오로라 빛줄기가 옆으로 물결쳐요", lv3: "부딪힌 자리로 오로라가 휘고 무지갯빛 고리가 퍼져요",
+    lv2: "빛 커튼이 유체처럼 일렁이고 얼음 위에 반사돼요", lv3: "부딪힌 자리로 빛 커튼이 휘어 당겨지고 무지갯빛 고리가 퍼져요. 큰 족보는 하늘 전체의 색이 바뀌어요",
+    // the scene (board-art/aurora.ts) draws every visual; the profile only carries the accent sounds
     react: {
-      hold: { burst: [e("glow", ["#7dffcb"], 2, { speed: [10, 20], glow: true, size: [3, 5] })] },
-      grand: { burst: [e("glow", ["#7dffcb", "#9d8cff"], 12, { speed: [30, 90], gravity: -40, glow: true, hue: true, size: [4, 8] })], sound: "cosmic" },
-      win: { burst: [e("glow", ["#7dffcb", "#9d8cff", "#46e6b4"], 22, { speed: [40, 120], gravity: -50, glow: true, hue: true, size: [4, 9], life: [1.2, 1.8] })], sound: "cosmic" },
+      land: { sound: "shimmer" },
+      grand: { sound: "cosmic" },
+      win: { sound: "cosmic" },
     },
   },
   "board.gold_table": {
@@ -181,12 +182,12 @@ export const BOARD_FX: Record<string, BoardFxProfile> = {
   },
   /* ---------------- nature & element collection (2026-11-27) ---------------- */
   "board.storm": {
-    lv2: "비가 내리고 먹구름 속에서 마른번개가 번쩍여요", lv3: "부딪힌 자리에서 세기만큼 번개가 갈라져 방전돼요",
+    lv2: "구름 그림자가 지나가고 비가 내리며 먼 번개가 바닥을 밝혀요", lv3: "부딪힌 자리에 전하가 모였다 번개로 갈라지고, 가까운 충돌끼리는 방전선으로 이어져요",
+    // the scene (board-art/storm.ts) draws every visual; the profile only carries the accent sounds
     react: {
       land: { sound: "zap" },
-      hold: { burst: [e("spark", ["#e6eeff"], 3, { speed: [30, 70], glow: true, life: [0.15, 0.3] })] },
-      grand: { lines: [{ kind: "arc", color: "#ffffff", n: 7, length: 150, life: 0.5, width: 2.2, glow: true }], ring: [ring("#a9c6ff", 120, { width: 2.5, glow: true, life: 0.8 })], sound: "zap" },
-      win: { lines: [{ kind: "arc", color: "#ffffff", n: 10, length: 200, life: 0.6, width: 2.5, glow: true }], burst: [e("spark", ["#ffffff", "#a9c6ff"], 20, { speed: [80, 220], glow: true, life: [0.3, 0.6] })], sound: "zap" },
+      grand: { sound: "zap" },
+      win: { sound: "zap" },
     },
   },
   "board.meadow": {

@@ -69,6 +69,11 @@ export const COMBOS = {
   "gold-board-lv3": { board: "board.gold_table", boardLv: 3 },
   "space-board-lv1": { board: "board.space", boardLv: 1 },
   "space-board-lv2": { board: "board.space", boardLv: 2 },
+  // BOARD-ART-1 (3rd batch): aurora, storm
+  "aurora-board-lv1": { board: "board.aurora", boardLv: 1 },
+  "aurora-board-lv2": { board: "board.aurora", boardLv: 2 },
+  "storm-board-lv1": { board: "board.storm", boardLv: 1 },
+  "storm-board-lv2": { board: "board.storm", boardLv: 2 },
   "sakura-synergy": { dice: "dice.sakura", diceLv: 3, board: "board.sakura", boardLv: 3 },
   // COSMETIC-PERF-1 (2026-12-01): combined equips — the matrix a single-board probe misses
   "lava-dice-lv1+volcano-lv1": { dice: "dice.lava", diceLv: 1, board: "board.volcano", boardLv: 1 },
