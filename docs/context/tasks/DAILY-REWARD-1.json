@@ -8,9 +8,10 @@
   "thread": "Revive daily Yacht and solo records",
   "branch": "claude/project-thread-waozk5",
   "prs": [
-    337
+    337,
+    343
   ],
-  "last_success_step": "#337 병합(서버 지급) → UI PR: 퍼즐 결과·해설·진행·보상 표시, 쉬움/보통/어려움 표기",
+  "last_success_step": "#337 지급 병합, UI는 #343 변경이 main에 반영(bcf2083, 병합 시점엔 high 검증 전, 12-01 12:28Z 사후 검증 통과) → 관찰 지표 PR",
   "tests": [
     {
       "name": "node scripts/economy/daily-reward-sim.mjs",
@@ -29,6 +30,10 @@
       "name": "playwright tests/ui/daily-reward.spec.ts + daily.spec.ts desktop(데스크톱·360·320 폭)",
       "result": "pass",
       "note": "헤드리스 Chromium 에뮬레이션, 실기기 아님. mobile 프로젝트(Pixel 7)는 실행하지 않음"
+    },
+    {
+      "name": "vitest analytics1-stats·daily-reward-worker",
+      "result": "pass"
     }
   ],
   "decisions": [
@@ -45,7 +50,6 @@
   ],
   "depends_on": [],
   "remaining": [
-    "관찰 지표 연결",
     "수동 Worker 승인(총괄 묶음)",
     "독립 검증",
     "UI PR 독립 검증·병합",
@@ -76,8 +80,8 @@
     }
   ],
   "next_steps": [
-    "UI PR 검증 요청",
-    "관찰 지표 후속 PR"
+    "#343 병합 대기(검증 중이라 push 보류)",
+    "관찰 지표 PR 생성"
   ],
   "metrics": {
     "owner_questions": 0,
