@@ -4312,7 +4312,7 @@
    "milestone": null,
    "targetDate": null,
    "decisions": [
-    "D-1120~D-1123"
+    "D-1120"
    ]
   },
   {
@@ -8759,7 +8759,7 @@
    {
     "n": 1120,
     "id": "D-1120",
-    "title": "# D-1120 — MONETIZATION-2 실제 수익화 준비 (2026-12-03)",
+    "title": "MONETIZATION-2: 광고 송출·현금 결제는 활성화 게이트 7개(게임위 회신·사업자등록·통신판매업·처리방침/동의 UI·성인 확인·OWNER 승인·독립 보안 검증)를 모두 충족하기 전에는 켜지 않는다. 광고 지급은 SSV로만, 결제는 웹훅 수신 뒤 결제 조회 API 재확인 2단계로",
     "file": "docs/context/decisions/D-1120.md"
    },
    {
