@@ -39,6 +39,7 @@
     .initial-shell{max-width:44rem;margin:0 auto;padding:12vh 1rem;text-align:center;font:1rem system-ui,sans-serif;color:#251c1c}
     .initial-shell img{width:64px;height:64px}
     .initial-shell a{color:#a92529;margin-inline:.4rem}
+    .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
     .initial-shell h1{font-size:clamp(1.65rem,5vw,2.4rem)}
     @media (prefers-reduced-motion:no-preference){
       .initial-shell img{animation:initial-bob 1.4s .2s ease-in-out 2}
@@ -50,8 +51,9 @@
   <div id="root">
     <main class="initial-shell">
       <img src="%BASE_URL%icons/yachtdicelab.svg" alt="YachtDiceLab" width="64" height="64">
-      <h1>요트다이스랩</h1>
-      <p>야추 다이스로도 불리는 12칸 요트다이스를 PC와 모바일에서 무료로 즐기세요. 친구를 링크로 초대해 온라인 멀티플레이를 하거나, 다섯 난이도의 AI와 1:1로 대전할 수 있어요.</p>
+      <h1>온라인 요트다이스</h1>
+      <p>친구와 함께, 또는 AI와 대결하세요.</p>
+      <p class="sr-only">야추 다이스로도 불리는 12칸 요트다이스를 PC와 모바일에서 무료로 즐기세요. 친구를 링크로 초대해 온라인 멀티플레이를 하거나, 다섯 난이도의 AI와 1:1로 대전할 수 있어요.</p>
       <nav aria-label="게임 모드">
         <a href="#online">온라인 대전</a>
         <a href="#offline">오프라인 대전</a>

@@ -1,0 +1,22 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "HOME-COPY-2",
+  "goal": "홈 본문 제목 '온라인 요트다이스'·소개 한 줄, 모바일 첫 화면 공간 확보(SEO·브랜드 유지)",
+  "cycle": "NEXT-SOCIAL",
+  "track": "HOME",
+  "status": "review",
+  "thread": "Simplify home screen headline",
+  "branch": "claude/project-thread-7vau3g",
+  "prs": [431],
+  "head": "e0eff04d",
+  "last_success_step": "구현·tsc·seo 단위 시험·로컬 mobile Playwright 28건",
+  "tests": [{ "name": "tsc, vitest seo-pages", "result": "pass" }],
+  "depends_on": [],
+  "remaining": ["PR CI 확인", "병합·배포 뒤 운영 확인"],
+  "decisions": [{ "what": "SEO 긴 소개는 sr-only 단락으로 유지", "why": "title/description/OG 불변, 크롤링 본문 보존", "ref": "OWNER 12-02 지시 §2" }],
+  "model_assignment": { "tier": "sonnet-low", "model": "sonnet", "effort": "low", "rationale": "저위험 문구 변경", "verified": "unverifiable" },
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-12-02T12:15:00Z",
+  "next_steps": ["CI 초록이면 병합 스레드에 전달"],
+  "approvals": []
+}
