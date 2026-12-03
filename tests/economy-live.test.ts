@@ -448,7 +448,7 @@ describe("족보 뽑기와 시즌·전체 교체", () => {
     const count = enumerateDrawHands();
     expect(count).toEqual({ none: 240, pair: 2880, twoPair: 1800, triple: 1200, small: 960, full: 300, four: 150, large: 240, yacht: 6 });
     expect(Object.values(count).reduce((sum, n) => sum + n, 0)).toBe(7776);
-    for (const pool of ["standard", "christmas-2026"] as const) {
+    for (const pool of ["standard"] as const) { // the Christmas items are merged into the standard pool (GACHA-POOL-2); alone they are only dice/boards (GACHA-POOL-3)
       for (const tier of DRAW_TIERS) {
         const items = drawItems(pool, tier);
         expect(items.length).toBeGreaterThan(0);
