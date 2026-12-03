@@ -9,7 +9,7 @@
   "branch": "claude/project-thread-s0y4fh",
   "prs": [],
   "head": null,
-  "last_success_step": "시제품 3(실제 3D 렌더러·상품 재질 기반) 게시, OWNER 확인 대기",
+  "last_success_step": "시제품 3에 보드판 공개(벚꽃길·심해, 실제 board-art 비트맵+createScene 환경) 추가",
   "tests": [
     {
       "name": "시제품 Playwright 렌더 확인(A/B/C, 등급별, 콘솔 오류 0)",
@@ -54,8 +54,8 @@
   ],
   "next_steps": [
     "OWNER 시제품 3 확인",
-    "보드판 공개(BOARD-ART-1 결과)·이모티콘 제외 상품군 반영",
-    "실기기 성능·소리 품질(CC0 샘플 조사)"
+    "화산 등 나머지 보드판 연결(BOARD-ART-1 2·3차 후)",
+    "소리 품질(CC0 샘플), 실기기 성능"
   ],
   "metrics": {
     "owner_questions": 1,
