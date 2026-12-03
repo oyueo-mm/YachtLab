@@ -1,11 +1,11 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 147,
-  "active": 67,
+  "tasks": 148,
+  "active": 68,
   "byStage": {
    "done": 75,
-   "dev": 21,
+   "dev": 22,
    "verify": 35,
    "merge": 5,
    "research": 5,
@@ -6217,6 +6217,56 @@
     "기보는 시드+행동 토큰 형식, 2인 AI 경기도 다인전 엔진으로 재생 검증",
     "로컬 다인전은 새 LocalMatchRecord, MatchRecord.mode는 유지",
     "기록별 owner 태그, 태그 없는 기록은 게스트 연결(첫 연결 우선) 계정에만"
+   ]
+  },
+  {
+   "id": "RESULT-LATENCY-1",
+   "goal": "경기 종료 결과 팝업 지연 개선: 최종 상태 수신 후 300ms 이내 표시, 후속 데이터(정산·분석)는 팝업을 막지 않음",
+   "cycle": "NEXT-UX",
+   "track": "MOBILE",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": null,
+   "risk": "medium",
+   "thread": "Speed up match result popup",
+   "branch": "claude/project-thread-kjd8u9",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-03T10:49:58Z",
+   "lastStep": "클라이언트 구현·단위 시험·UI 시험 갱신, 전후 측정(데스크톱 에뮬레이션)",
+   "nextStep": "UI 시험 → PR → 독립 검증 → 병합 전담 인계",
+   "remaining": 5,
+   "remainingFirst": [
+    "영향 UI 시험 확인",
+    "PR",
+    "독립 검증(YACHTLAB-VERIFY)"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "팝업 열기는 호출부 waiting(축하 배너·요트 연출)을 더는 기다리지 않고, 큰 점수 연출은 최대 250ms만 선행",
+    "계산되지 않은 판단 정확도·운은 '—'·'분석 중' 대신 숨기고, 분석 중에는 보이지 않는 자리만 잡는다",
+    "온라인 정산 영역에 '보상 정산 중…' 자리 표시를 두고 영수증 도착 시 교체, 지연 시 안내",
+    "서버·Worker·정산 코드는 변경하지 않음(클라이언트 전용)"
    ]
   },
   {
