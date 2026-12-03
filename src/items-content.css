@@ -1296,7 +1296,8 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
    Lv.3  + the collisions open new cracks, big moments erupt.
    The heat under the bed and "a throw stirs the whole bed" ([data-stir], BoardLayer.stir) are CSS layers too. */
 .bd-volcano .dice-tray-area, .bd-volcano .dice-row, .bd-volcano.board-sample {
-  background: var(--volcano-rock, none) center / cover no-repeat, var(--board-surface), var(--board-color) !important;
+  /* BOARD-ART-1: the lava river (baked strip, height = 84 virtual px × the scene's scale --art-k) lies along the bottom edge */
+  background: var(--art-volcano, none) left bottom / 100% calc(var(--art-k, .5) * 84px) no-repeat, var(--volcano-rock, none) center / cover no-repeat, var(--board-surface), var(--board-color) !important;
 }
 .bd-volcano :is(.dice-tray-area, .dice-row)::before {
   inset: 0;
