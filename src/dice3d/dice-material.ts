@@ -119,6 +119,9 @@ export function diceMaterialSpec(look: DiceLook | null | undefined, itemId?: str
     case "arcade":
       s = spec({ class: "plastic", roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.4, env: 0.3, sound: "plastic" });
       break;
+    case "ink":
+      s = spec({ class: "porcelain", roughness: 0.88, env: 0.1, detail: "fibers", relief: 0.12, sound: "wood" });
+      break;
     case "parchment":
       s = spec({ class: "porcelain", roughness: 0.6, clearcoat: 0.15, clearcoatRoughness: 0.5, env: 0.25, detail: "grain", relief: 0.15, sound: "wood" });
       break;

@@ -69,6 +69,13 @@ export const COMBOS = {
   "ref-lava-dice3+felt-lv1": { dice: "dice.lava", diceLv: 3, board: "board.felt", boardLv: 1 },
   "lava-dice-lv3+volcano-lv3": { dice: "dice.lava", diceLv: 3, board: "board.volcano", boardLv: 3 },
   // COSMETIC-COLLECTION-2 (rev 7): 레트로 아케이드 · 항해 지도 (rare dice have no levels)
+  // COSMETIC-COLLECTION-2 (rev 9): 수묵화 (epic die + epic board, both Lv.1~3)
+  "ink-board-lv3": { board: "board.ink_landscape", boardLv: 3 },
+  "ink-dice+board-lv1": { dice: "dice.ink_hanji", diceLv: 1, board: "board.ink_landscape", boardLv: 1 },
+  "ink-dice+board-lv2": { dice: "dice.ink_hanji", diceLv: 2, board: "board.ink_landscape", boardLv: 2 },
+  "ink-dice+board-lv3": { dice: "dice.ink_hanji", diceLv: 3, board: "board.ink_landscape", boardLv: 3 },
+  "ink-dice3+volcano-lv3": { dice: "dice.ink_hanji", diceLv: 3, board: "board.volcano", boardLv: 3 },
+  "lava-dice3+ink-lv3": { dice: "dice.lava", diceLv: 3, board: "board.ink_landscape", boardLv: 3 },
   "arcade-board-lv3": { board: "board.arcade_screen", boardLv: 3 },
   "arcade-dice+board-lv1": { dice: "dice.pixel_cube", diceLv: 1, board: "board.arcade_screen", boardLv: 1 },
   "arcade-dice+board-lv2": { dice: "dice.pixel_cube", diceLv: 1, board: "board.arcade_screen", boardLv: 2 },

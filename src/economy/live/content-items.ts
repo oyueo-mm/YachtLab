@@ -10,6 +10,7 @@
  */
 import type { TierId } from "./config";
 import { COLLECTION2_KO as C2 } from "../../i18n/collection2-ko";
+import { COLLECTION3_KO as C3 } from "../../i18n/collection3-ko";
 import type { DiceLook } from "../../dice3d/dice-look";
 
 export type FxShape = "confetti" | "star" | "heart" | "bubble" | "petal" | "snow" | "leaf" | "note" | "spark" | "coin" | "bolt" | "ribbon" | "galaxy" | "rainbow";
@@ -262,4 +263,16 @@ export const COLLECTION2_ARCADE_NAUT_BOARDS: ContentItem[] = [
   B("sea_chart", "epic", "고지도 해도", "항해", "#e6d3a3", "bd-seachart", { ...boardUp("bd-seachart bd-lv2", "bd-seachart bd-lv3"), ...NEW8 }),
 ];
 
-export const CONTENT_ITEMS: ContentItem[] = [...CONTENT_DICE, ...COLLECTION_DICE, ...COLLECTION2_DICE, ...CONTENT_BOARDS, ...COLLECTION_BOARDS, ...COLLECTION2_BOARDS, ...COLLECTION2_ARCADE_NAUT_DICE, ...COLLECTION2_ARCADE_NAUT_BOARDS, ...CONTENT_BUBBLES, ...CONTENT_PROFILES, ...CONTENT_NAMEFX, ...CONTENT_FX, ...CONTENT_TITLES];
+/**
+ * COSMETIC-COLLECTION-2 (catalog revision 9): 수묵화. An epic die and an epic board, both Lv.1~3; prices and upgrade costs
+ * come from the tier tables. Shop only until the owner decides about the draw pools.
+ */
+const NEW9 = { rev: 9, drawExcluded: true as const };
+export const COLLECTION2_INK_DICE: ContentItem[] = [
+  D("ink_hanji", "epic", C3.name.hanji, C3.family.ink, { face: "#f6f2e7", pip: "#15120f", edge: "#b9b3a2", pattern: "ink", accent: "#8e8c86", finish: "matte" }, { ...effectsOnly, ...NEW9 }),
+];
+export const COLLECTION2_INK_BOARDS: ContentItem[] = [
+  B("ink_landscape", "epic", C3.name.landscape, C3.family.ink, "#efe8d6", "bd-ink", { ...boardUp("bd-ink bd-lv2", "bd-ink bd-lv3"), ...NEW9 }),
+];
+
+export const CONTENT_ITEMS: ContentItem[] = [...CONTENT_DICE, ...COLLECTION_DICE, ...COLLECTION2_DICE, ...CONTENT_BOARDS, ...COLLECTION_BOARDS, ...COLLECTION2_BOARDS, ...COLLECTION2_ARCADE_NAUT_DICE, ...COLLECTION2_ARCADE_NAUT_BOARDS, ...COLLECTION2_INK_DICE, ...COLLECTION2_INK_BOARDS, ...CONTENT_BUBBLES, ...CONTENT_PROFILES, ...CONTENT_NAMEFX, ...CONTENT_FX, ...CONTENT_TITLES];

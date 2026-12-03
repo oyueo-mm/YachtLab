@@ -1574,6 +1574,72 @@ class SeaChart extends Base {
   }
 }
 
+/* 수묵화 (COSMETIC-COLLECTION-2, rev 9): CSS carries the ink-wash surface; fog drifts (Lv.2), cranes cross (Lv.3), hits bleed ink */
+class Ink extends Base {
+  level = 2;
+  private fog: HTMLCanvasElement | null = null;
+  private crane: HTMLCanvasElement | null = null;
+  private dpr = 1;
+  protected build() {
+    const { w, h } = this;
+    this.dpr = Math.min(2, typeof devicePixelRatio === "number" ? devicePixelRatio : 1);
+    this.fog = bake(w * 0.9, h * 0.18, (c) => {
+      const gr = c.createLinearGradient(0, 0, w * 0.9, 0);
+      gr.addColorStop(0, "rgba(239,232,214,0)");
+      gr.addColorStop(0.5, "rgba(239,232,214,.8)");
+      gr.addColorStop(1, "rgba(239,232,214,0)");
+      c.fillStyle = gr;
+      c.beginPath();
+      c.ellipse(w * 0.45, h * 0.09, w * 0.45, h * 0.07, 0, 0, Math.PI * 2);
+      c.fill();
+    });
+    this.crane = bake(26, 14, (c) => {
+      c.strokeStyle = "#1d1c1a";
+      c.lineWidth = 1.8;
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(1, 9); c.quadraticCurveTo(7, 1, 13, 7); c.quadraticCurveTo(19, 1, 25, 9);
+      c.stroke();
+    });
+  }
+  ambient(g: CanvasRenderingContext2D, t: number) {
+    const { w, h, dpr } = this;
+    if (this.fog) {
+      g.globalAlpha = 0.75;
+      g.drawImage(this.fog, ((t * 6) % (w * 1.9)) - w * 0.95, h * 0.5, this.fog.width / dpr, this.fog.height / dpr);
+      if (this.level >= 3) {
+        g.globalAlpha = 0.55;
+        g.drawImage(this.fog, w * 0.9 - ((t * 4) % (w * 1.9)), h * 0.72, this.fog.width / dpr, this.fog.height / dpr);
+      }
+    }
+    if (this.level >= 3 && this.crane) {
+      g.globalAlpha = 0.85;
+      for (let i = 0; i < 4; i++) {
+        const u = (t * 0.035 + i * 0.07) % 1.2;
+        const x = u * (w + 60) - 30, y = h * (0.1 + 0.03 * i) + Math.sin(t * 0.8 + i) * 4;
+        const flap = 0.75 + 0.25 * Math.sin(t * 5 + i * 1.7);
+        g.save();
+        g.translate(x, y);
+        g.scale(1, flap);
+        g.drawImage(this.crane, -13, -7, this.crane.width / dpr, this.crane.height / dpr);
+        g.restore();
+      }
+    }
+    // a hit bleeds ink into the paper: a dark blot that grows and fades, with a few satellites
+    this.each((d, age, k) => {
+      const grow = 1 - Math.pow(1 - Math.min(1, age / 0.5), 2);
+      const r = (10 + 26 * d.s) * grow;
+      soft(g, d.x, d.y, r, "#15120f", 0.55 * (1 - k));
+      const rr = rng(d.seed);
+      for (let i = 0; i < 3; i++) soft(g, d.x + (rr() - 0.5) * r * 2.2, d.y + (rr() - 0.5) * r * 1.6, r * 0.32, "#15120f", 0.4 * (1 - k));
+    });
+    g.globalAlpha = 1;
+  }
+  protected react(x: number, y: number, s: number) {
+    this.add("blot", x, y, 1.3, s);
+  }
+}
+
 /* ------------------------------------------------------------------ registry ------------------------------------------------------------------ */
 
 /* ------------------------------------------- COSMETIC-COLLECTION-2 (2026-12-03) ------------------------------------------- */
@@ -1759,6 +1825,7 @@ const FACTORY: Record<string, (budget: number) => Scene> = {
   "board.zen_garden": (b) => new ZenGarden(b),
   "board.arcade_screen": (b) => new Arcade(b),
   "board.sea_chart": (b) => new SeaChart(b),
+  "board.ink_landscape": (b) => new Ink(b),
 };
 export const SCENE_IDS = Object.keys(FACTORY);
 export const createScene = (boardId: string, budget: number): Scene | null => FACTORY[boardId]?.(budget) ?? null;
