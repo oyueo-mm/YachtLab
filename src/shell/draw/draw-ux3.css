@@ -1,0 +1,186 @@
+/* GACHA-UX-3 / FUN-3: a stage-centred draw screen. Loaded after draw-stage.css and shop.css, so it wins on equal specificity. */
+
+/* ---------- layout: the stage is the page; one controls card beside it (PC) or under it (phone) ---------- */
+.items-hub .draw-panel:not(.draw-guest) {
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  gap: 20px;
+  max-width: 1240px;
+  width: 100%;
+  margin-inline: auto;
+  align-items: start;
+  justify-items: stretch;
+}
+@media (max-width: 900px) { .items-hub .draw-panel:not(.draw-guest) { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
+.draw-info-col { position: sticky; top: calc(var(--header-h, 64px) + 12px); }
+@media (max-width: 900px) { .draw-info-col { position: static; } }
+
+/* ---------- the stage: a lit tray under a soft spotlight ---------- */
+.items-hub .draw-panel .draw-stage-col .stage-board.draw-board,
+.draw-board {
+  --tier: #c9ced6;
+  --tier-2: #eef0f3;
+  --spot: 20%;
+  min-height: clamp(380px, 66vh, 640px);
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse 90% 70% at 50% 20%, #4a4468 0%, #2a2540 52%, #15121f 100%);
+  box-shadow: 0 22px 44px -22px rgba(24, 18, 46, .7), inset 0 0 0 1px rgba(255, 255, 255, .06);
+}
+/* the spotlight: it takes the tier's colour once the result is known (the 3D lights follow it too) */
+.draw-board::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 52% 44% at 50% 46%, color-mix(in srgb, var(--tier) var(--spot), transparent), transparent 72%),
+    conic-gradient(from 168deg at 50% -8%, transparent 0 8deg, rgba(255, 244, 214, .08) 8deg 28deg, transparent 28deg);
+  transition: background 700ms ease;
+}
+.draw-board::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(ellipse 100% 100% at 50% 50%, transparent 62%, rgba(0, 0, 0, .38)); }
+.draw-board[data-tier] { box-shadow: 0 22px 44px -22px color-mix(in srgb, var(--tier) 60%, #000), inset 0 0 0 2px var(--tier), inset 0 0 calc(18px + var(--glow, 0px)) color-mix(in srgb, var(--tier) 45%, transparent); }
+.draw-board[data-tier="common"] { --tier: #c9ced6; --tier-2: #eef0f3; --spot: 14%; --glow: 0px; }
+.draw-board[data-tier="rare"] { --tier: #4dabf7; --tier-2: #a5d8ff; --spot: 26%; --glow: 6px; }
+.draw-board[data-tier="epic"] { --tier: #9775fa; --tier-2: #d0bfff; --spot: 34%; --glow: 10px; }
+.draw-board[data-tier="legendary"] { --tier: #fab005; --tier-2: #ffec99; --spot: 44%; --glow: 18px; }
+.draw-board[data-tier="mythic"] { --tier: #ff6b6b; --tier-2: #ffd8a8; --spot: 52%; --glow: 28px; }
+.draw-board.phase-throw, .draw-board.phase-charge, .draw-board.phase-grab { box-shadow: 0 22px 44px -22px rgba(24, 18, 46, .7), inset 0 0 0 1px rgba(255, 255, 255, .06); animation: none; }
+.draw-board[data-tier="mythic"].phase-reveal { animation: draw-prism-rim 1.2s linear infinite; }
+
+/* the camera frame keeps a margin, so the tray reads as an object on a table */
+.draw-camera { z-index: 1; padding: clamp(54px, 10vw, 70px) clamp(10px, 2.6vw, 24px) clamp(10px, 2.6vw, 24px); box-sizing: border-box; }
+.draw-camera > .physical-dice, .draw-camera > .dice-row, .draw-camera > .dice-themed { min-height: 0; border-radius: 18px; overflow: hidden; background: transparent; }
+.draw-board .dice-tray-area {
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse 80% 75% at 50% 36%, rgba(255, 255, 255, .13), transparent 70%),
+    linear-gradient(180deg, #35564f, #2a443f 60%, #223936);
+  box-shadow:
+    inset 0 0 0 5px #7d5a3b,
+    inset 0 0 0 6px rgba(255, 224, 170, .35),
+    inset 0 0 0 9px #5b4129,
+    inset 0 16px 34px rgba(0, 0, 0, .45);
+}
+.draw-board[data-tier="rare"] .dice-tray-area, .draw-board[data-tier="epic"] .dice-tray-area, .draw-board[data-tier="legendary"] .dice-tray-area, .draw-board[data-tier="mythic"] .dice-tray-area {
+  background:
+    radial-gradient(ellipse 80% 75% at 50% 36%, color-mix(in srgb, var(--tier) 26%, rgba(255, 255, 255, .1)), transparent 72%),
+    linear-gradient(180deg, #35564f, #2a443f 60%, #223936);
+  transition: background 600ms;
+}
+.draw-board .dice-hold-area { display: none; }
+.draw-idle { inset: clamp(54px, 10vw, 70px) clamp(10px, 2.6vw, 24px) clamp(10px, 2.6vw, 24px); }
+.draw-idle-dice span { filter: drop-shadow(0 10px 8px rgba(0, 0, 0, .5)); }
+.draw-idle-hint, .draw-charge-label, .draw-grab-hint { top: clamp(14px, 2.6vw, 22px); z-index: 3; background: rgba(15, 12, 26, .62); backdrop-filter: blur(4px); font-size: 13px; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; }
+.draw-board .draw-skip-hint { top: auto; bottom: 6px; font-size: 11px; background: rgba(15, 12, 26, .55); }
+
+/* ---------- the dice that made the hand: a ring, a name, and the tier meter ---------- */
+.dice-rings { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.dice-ring {
+  position: absolute; translate: -50% -50%; border-radius: 28%;
+  border: 3px solid var(--tier-2, #fff); box-shadow: 0 0 0 1px rgba(0, 0, 0, .25), 0 0 16px 2px var(--tier, #fff), inset 0 0 10px color-mix(in srgb, var(--tier, #fff) 60%, transparent);
+  animation: dice-ring-in 380ms cubic-bezier(.2, 1.5, .4, 1) both;
+}
+@keyframes dice-ring-in { from { transform: scale(1.5); opacity: 0; } }
+.draw-combo { position: absolute; left: 0; right: 0; top: 6px; min-height: clamp(48px, 9.4vw, 64px); z-index: 4; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; align-items: center; gap: 2px 12px; pointer-events: none; text-align: center; padding-inline: 12px; }
+.draw-combo small { flex-basis: 100%; color: rgba(255, 255, 255, .85); font-size: 11.5px; line-height: 1; }
+.draw-combo strong { color: #fff; font-size: clamp(22px, 4.6vw, 34px); font-weight: 900; letter-spacing: -.02em; text-shadow: 0 2px 0 rgba(0, 0, 0, .4), 0 0 20px var(--tier, #fff); animation: draw-combo-in 420ms cubic-bezier(.2, 1.5, .4, 1) both; }
+.draw-combo .tier-chip { animation: draw-combo-in 420ms 140ms cubic-bezier(.2, 1.5, .4, 1) both; }
+.draw-combo .draw-ladder { display: none; }
+@media (min-width: 640px) { .draw-combo .draw-ladder { display: flex; position: static; transform: none; animation: draw-fade-in 300ms 220ms both; } }
+@keyframes draw-combo-in { from { transform: scale(.5); opacity: 0; } }
+.draw-ladder li { min-width: 0; }
+.draw-ladder li.current { transform: scale(1.14); box-shadow: 0 0 14px var(--tier); }
+/* the reveal's callout names the tier (the hand was named a moment before) */
+.draw-callout span:not(.tier-chip) { color: rgba(255, 255, 255, .85); font-size: 14px; font-weight: 700; text-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
+
+/* ---------- controls card ---------- */
+.draw-controls-card { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface, #fff); }
+.draw-controls-card > * { min-width: 0; }
+.draw-controls-card .draw-controls, .draw-controls-card .draw-wallet, .draw-controls-card .draw-main, .draw-controls-card .draw-reason, .draw-controls-card .draw-hint, .draw-controls-card .draw-aux, .draw-controls-card .draw-method-note { grid-column: 1 / -1; }
+.draw-controls-card .ui-segmented { width: 100%; }
+.draw-controls-card .ui-segmented button { flex: 1 1 0; min-height: 44px; padding-inline: 6px; white-space: nowrap; }
+@media (min-width: 901px) {
+  .draw-controls-card { grid-template-columns: 1fr; }
+  .draw-controls-card .draw-controls, .draw-controls-card .draw-wallet, .draw-controls-card .draw-main { grid-column: auto; }
+}
+/* short landscape phones: pool + count share a row so the main button stays on the first screen */
+@media (orientation: landscape) and (max-height: 520px) {
+  .draw-controls-card { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; padding: 10px; border-radius: 16px; }
+  .draw-controls-card .draw-controls { grid-column: auto; }
+  .draw-controls-card .draw-wallet { grid-column: 1 / -1; padding: 4px 10px; }
+  .draw-controls-card .draw-main { grid-column: 1 / -1; min-height: 44px; }
+  .draw-controls-card .ui-segmented button { min-height: 38px; }
+  .draw-controls-card .select-trigger, .draw-controls-card select { min-height: 38px; }
+}
+.draw-controls { justify-content: space-between; }
+.draw-wallet { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--soft); font-variant-numeric: tabular-nums; }
+.draw-wallet > div { display: flex; align-items: baseline; gap: 6px; }
+.draw-wallet dt { color: var(--muted); font-size: 13px; }
+.draw-wallet dd { display: inline-flex; align-items: center; gap: 4px; margin: 0; font-weight: 800; font-size: 15px; }
+.draw-wallet .short dd { color: var(--muted); }
+.draw-main { min-height: 56px; font-size: 16px; font-weight: 800; padding-inline: 18px; }
+.draw-reason { margin: 0; color: #c92a2a; font-size: 13px; font-weight: 650; }
+.draw-hint, .draw-method-note { margin: 0; color: var(--muted); font-size: 13px; }
+.draw-aux { display: flex; justify-content: flex-end; }
+.draw-aux .draw-history-open { margin-left: 0; min-height: 40px; }
+/* the odds: one compact column; the bars only where there is room */
+.draw-info-col .draw-intro { padding: 12px 14px; }
+@media (max-width: 900px) {
+  .draw-info-col .draw-tier-bars { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .draw-info-col .draw-tier-bars li { grid-template-columns: 1fr; justify-items: center; gap: 2px; font-size: 12px; text-align: center; }
+  .draw-info-col .draw-tier-bars li .draw-bar, .draw-info-col .draw-tier-bars li small { display: none; }
+  .draw-info-col .draw-tier-bars b { text-align: center; font-size: 12.5px; }
+  .draw-info-col .draw-facts { display: none; }
+}
+
+/* ---------- result: the item as it is used ---------- */
+.draw-showcase-wrap { padding: 12px; background: rgba(12, 10, 22, .72); overflow-y: auto; }
+.draw-showcase-wrap[data-cat="dice"] { align-items: end; place-items: end center; background: linear-gradient(180deg, rgba(12, 10, 22, 0) 25%, rgba(12, 10, 22, .86)); }
+.draw-panel .draw-result.showcase { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 8px; width: min(100%, 460px); padding: 14px 16px; margin-block: auto; }
+.draw-panel .draw-result.showcase.cat-dice { padding: 10px 14px; margin-block: auto 0; gap: 6px; }
+.draw-panel .draw-result.showcase { position: relative; }
+.draw-panel .draw-new-badge { top: -10px; right: 14px; z-index: 2; }
+.draw-panel .draw-new-badge.draw-dup-badge { background: #495057; color: #ffd43b; }
+.draw-result.showcase .level-tabs button { min-height: 36px; padding-block: 4px; }
+.draw-result.showcase .level-desc { display: none; }
+.draw-panel .draw-result.showcase.cat-dice .draw-result-body small { display: none; }
+.draw-callout { top: 8px !important; }
+.draw-result.showcase .draw-result-art, .draw-result.showcase .draw-result-art.big { display: grid; width: 100%; height: auto; min-height: 0; padding: 4px 0 2px; background: none; box-shadow: none; }
+.draw-result.fresh.showcase .draw-result-art::after { display: none; }
+.draw-art { display: grid; justify-items: center; gap: 8px; width: 100%; }
+.draw-art.art-dice:empty { display: none; }
+.draw-result.showcase .item-stage { width: 100%; max-width: 100%; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.draw-result.showcase .item-stage .stage-actions { display: none; }
+.draw-result.showcase .level-picker { width: 100%; }
+.draw-board-sample { display: inline-flex; gap: 6px; align-items: center; justify-content: center; width: min(100%, 300px); height: 104px; border-radius: 16px; transform: none; box-shadow: 0 10px 24px rgba(0, 0, 0, .35), inset 0 0 0 4px rgba(255, 255, 255, .14); }
+.draw-board-sample .die-icon { width: 32px; height: 32px; }
+.draw-result.cat-board.reveal .draw-board-sample { animation: draw-unroll 650ms cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes draw-unroll { from { clip-path: inset(0 100% 0 0 round 16px); } to { clip-path: inset(0 0 0 0 round 16px); } }
+.draw-result.cat-bubble.reveal .art-bubble, .draw-result.cat-chat.reveal .art-chat { animation: draw-bubble-pop 500ms cubic-bezier(.2, 1.5, .4, 1) both; }
+@keyframes draw-bubble-pop { from { transform: translateY(14px) scale(.85); opacity: 0; } }
+.draw-result.showcase .draw-result-body { justify-items: center; }
+.draw-result.showcase p { justify-content: center; }
+.draw-showcase-actions { justify-content: center; }
+.draw-showcase-actions .button-link { display: inline-flex; gap: 6px; align-items: center; min-height: 42px; padding: 0 14px; border-radius: 12px; text-decoration: none; }
+.draw-result.showcase.cat-dice .draw-result-body small { font-size: 12px; }
+@media (max-width: 560px) {
+  .items-hub .draw-panel .draw-stage-col .stage-board.draw-board, .draw-board { min-height: min(112vw, 62vh, 480px); }
+  .items-hub .draw-panel .draw-stage-col .stage-board.draw-board:has(.draw-showcase-wrap), .draw-board:has(.draw-showcase-wrap) { min-height: 580px; }
+  .draw-panel .draw-result.showcase { grid-template-columns: minmax(0, 1fr); }
+  .draw-result.showcase .draw-result-art { width: 100%; height: auto; }
+}
+
+/* ---------- 10 draws ---------- */
+.draw-card-face em { position: absolute; left: 0; right: 0; bottom: 14px; padding: 0 2px; font-style: normal; font-size: 9.5px; font-weight: 700; line-height: 1.2; text-align: center; color: rgba(255, 255, 255, .85); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.draw-batch-hint { display: flex; justify-content: center; align-items: center; gap: 10px; }
+.draw-batch-skip { min-height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .12); color: #fff; font-size: 12px; cursor: pointer; }
+.draw-batch-detail { width: 100%; text-align: left; font-size: 13px; }
+.draw-batch-detail summary { cursor: pointer; text-align: center; color: rgba(255, 255, 255, .85); padding-block: 4px; }
+.draw-batch-detail ol { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; max-height: 170px; overflow-y: auto; }
+.draw-batch-detail li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; padding: 5px 8px; border-radius: 8px; background: rgba(255, 255, 255, .08); }
+.draw-batch-detail li small { grid-column: 2; color: rgba(255, 255, 255, .7); }
+.draw-batch-detail li .draw-result-tag { grid-row: 1 / span 2; grid-column: 3; }
+.draw-batch-detail li b { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .dice-ring, .draw-combo strong, .draw-combo .tier-chip { animation: none; } }
+
+/* very short landscape phones (568x320): the stage must fit under the header, not the 380px portrait minimum */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 639px) {
+  :root:root .items-hub .draw-panel .draw-stage-col .stage-board.draw-board { min-height: clamp(190px, calc(100vh - 150px), 300px); }
+}

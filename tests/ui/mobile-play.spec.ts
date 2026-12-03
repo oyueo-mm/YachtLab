@@ -29,7 +29,7 @@ for (const size of [
   { width: 375, height: 667 },
   { width: 430, height: 932 },
 ])
-  test(`휴대폰 ${size.width}×${size.height}: 점수·굴리기·추천 점수·점수 기록이 스크롤 없이 한 화면에, 굴린 뒤에도 버튼 위치 고정`, async ({ page }) => {
+  test(`휴대폰 ${size.width}×${size.height}: 점수·굴리기·점수 기록이 스크롤 없이 한 화면에, 굴린 뒤에도 버튼 위치 고정`, async ({ page }) => {
     await dicePortrait(page); // MOBILE-3: checks the 주사위 크게 layout
     await page.setViewportSize(size);
     await startAI(page, { first: "내가 먼저" });
@@ -42,9 +42,9 @@ for (const size of [
     expect(before.summary).toBeGreaterThanOrEqual(0);
     expect(before.record).toBeLessThanOrEqual(before.vh + 1);
     await page.getByRole("button", { name: "주사위 굴리기" }).click();
-    await expect(page.getByRole("group", { name: "추천 점수 바로 기록" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "추천 점수 바로 기록" })).toHaveCount(0); // BOARD-SPACE-3: no quick-pick row
     const after = await place();
-    // The quick-pick row was reserved: nothing below it moved when the picks appeared.
+    // nothing below the dice moved after the roll
     expect(Math.abs(after.record - before.record)).toBeLessThanOrEqual(1);
   });
 
