@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 141,
-  "active": 62,
+  "tasks": 142,
+  "active": 63,
   "byStage": {
    "done": 74,
    "dev": 19,
-   "verify": 32,
+   "verify": 33,
    "merge": 5,
    "research": 5,
    "live": 3,
@@ -4258,6 +4258,64 @@
    ]
   },
   {
+   "id": "MONETIZATION-2",
+   "goal": "실제 광고·결제 수익화 준비: 업체 조건·비용·보안·게이트 정리(조사·설계만)",
+   "cycle": "MASTER-ROADMAP",
+   "track": "MONETIZATION",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Prepare real ads and payments launch",
+   "branch": "claude/project-thread-1o11kj",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-03T09:28:00Z",
+   "lastStep": "docs/monetization/MONETIZATION-2.md 작성",
+   "nextStep": "게임위 회신·사업자등록 뒤 OWNER 승인 묶음(MONETIZATION-2 §8)",
+   "remaining": 1,
+   "remainingFirst": [
+    "게임위 회신·사업자등록 뒤 OWNER 승인 묶음(MONETIZATION-2 §8)"
+   ],
+   "dependsOn": [
+    "MONETIZATION-1",
+    "LEGAL-2"
+   ],
+   "wait": {
+    "kind": "dependency",
+    "detail": "후속 PR 독립 검증·병합과 OWNER 승인 묶음 대기",
+    "action": null,
+    "since": "2026-12-01T08:43:31Z"
+   },
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [
+    {
+     "item": "실제 광고·결제 활성화",
+     "state": "pending"
+    }
+   ],
+   "tests": {
+    "pass": 0,
+    "fail": 0,
+    "total": 0
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "D-1120~D-1123"
+   ]
+  },
+  {
    "id": "MULTI-ENGAGEMENT",
    "goal": "다인전 후반 지루함·중도 이탈 개선: 경기 중 개인 목표 칩, 기권 확인창(진행률·예상 보상·개인 목표), 차례 알림, 보상 구조 비교 연구(활성화 없음)",
    "cycle": "NEXT-4",
@@ -8494,6 +8552,19 @@
    },
    {
     "state": "prep",
+    "category": "decision",
+    "action": "실제 광고·결제 활성화",
+    "detail": "docs/monetization/MONETIZATION-2.md §8",
+    "tasks": [
+     "MONETIZATION-2"
+    ],
+    "sources": [
+     "tasks/MONETIZATION-2.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "prep",
     "category": "worker",
     "action": "Worker 운영 배포(worker-production-approval)",
     "detail": "D-143",
@@ -8683,8 +8754,14 @@
   ]
  },
  "decisions": {
-  "total": 553,
+  "total": 554,
   "latest": [
+   {
+    "n": 1120,
+    "id": "D-1120",
+    "title": "# D-1120 — MONETIZATION-2 실제 수익화 준비 (2026-12-03)",
+    "file": "docs/context/decisions/D-1120.md"
+   },
    {
     "n": 1110,
     "id": "D-1110",
@@ -8918,12 +8995,6 @@
     "id": "D-903",
     "title": "관리자 콘솔과 테스트 연구실 화면은 분석 어휘에 넣지 않아 집계에서 제외한다.",
     "file": "docs/context/decisions/D-903.md"
-   },
-   {
-    "n": 902,
-    "id": "D-902",
-    "title": "지표 스키마는 이름 불변·값 추가만 허용하고, 의미 변경은 새 이름으로 추가한다.",
-    "file": "docs/context/decisions/D-902.md"
    }
   ],
   "legacyCount": 431
