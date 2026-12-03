@@ -108,9 +108,11 @@ const DAY = 86_400_000;
 const sample: Record<string, number[]> = { mythic: [4, 4, 4, 4, 4], legendary: [1, 2, 3, 4, 5], epic: [2, 2, 2, 5, 5], rare: [1, 1, 1, 4, 6], common: [1, 1, 3, 5, 6] };
 
 describe("실제 서버 추첨(EconomyStore)이 내는 상품 = 화면 상품별 확률표", () => {
-  for (const pool of POOLS) it(`${pool}: 모든 등급의 모든 칸이 표에 있는 상품을 내고, 표의 모든 상품이 나올 수 있다`, () => {
-    const start = pool === "standard" ? Date.parse("2026-12-02T12:00:00+09:00") : SEASONS[pool as keyof typeof SEASONS].start + 3_600_000;
-    const view = oddsView(pool);
+  // GACHA-POOL-2 (D-1064): one pool; the Christmas items are in it only while the season is on sale (the Worker's clock decides)
+  const CASES = [{ name: "standard (시즌 중)", pool: "standard" as DrawPool, start: Date.parse("2026-12-02T12:00:00+09:00") },
+    { name: "standard (시즌 밖)", pool: "standard" as DrawPool, start: Date.parse("2027-01-05T12:00:00+09:00") }];
+  for (const { name, pool, start } of CASES) it(`${name}: 모든 등급의 모든 칸이 표에 있는 상품을 내고, 표의 모든 상품이 나올 수 있다`, () => {
+    const view = oddsView(pool, false, start);
     const total = view.tiers.reduce((s, t) => s + t.items.length, 0);
     const econ = store(start, (total + 1) * DRAW_COST);
     let n = 0;
@@ -119,7 +121,7 @@ describe("실제 서버 추첨(EconomyStore)이 내는 상품 = 화면 상품별
       expect(HANDS[drawHand(dice)].tier).toBe(t.tier);
       const seen = new Set<string>();
       for (let k = 0; k < t.items.length; k++) {
-        const at = start + Math.floor(n / 5) * DAY + (n % 5) * 60_000;
+        const at = start + n * 60_000; // no daily limit: stay inside one day (the Christmas window ends at a fixed time)
         n++;
         forceRandom([...dice.map((v) => v - 1), k]);
         const result = econ.draw(U, pool, `req-draw-ui-${pool}-${n}`, at, { oddsVersion: view.version, expectedPrice: DRAW_COST });

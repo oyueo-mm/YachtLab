@@ -13,16 +13,18 @@ import { EconomyStore, type EconSql } from "../worker/src/economy";
  * new direct purchases are closed. Draw pools are unchanged (D-882, an OWNER decision).
  */
 const KEEP_EMOTES = [
-  "smile", "party", "clap", "thumbs_up", "laugh", "wow", "cry", "handshake", "fire", "cool", "think", "sweat", "please", "clover",
+  "smile", "party", "clap", "thumbs_up", "laugh", "wow", "cry", "cool", "think", "sweat", "please",
   "rage", "smirk", "sleepy", "yay", "fired_up", "angry", "confident", "gasp", "question", "double_question", "exclaim",
-  "double_exclaim", "interrobang", "christmas_gift",
+  "double_exclaim", "interrobang",
 ].map((k) => "emote." + k);
 const KEEP_CHATS = [
   "hello", "fighting", "great", "thanks", "gg", "good_luck", "nice", "so_close", "congrats", "wait", "rematch", "almost", "nervous",
   "lucky", "good_pick", "yacht_chance", "bonus_get", "go_straight", "it_worked", "christmas_greetings",
 ].map((k) => "chat." + k);
 const OFF = [...DISCONTINUED_EMOTE_IDS, ...DISCONTINUED_CHAT_IDS]; // legacy lists (D-881); the die emotes are checked on their own
-const legacy = SOCIAL_ITEMS.filter((s) => !s.rev); // everything before CHAT-CATALOG-2 (rev 5)
+const legacy = SOCIAL_ITEMS.filter((s) => !s.rev);
+const KEEP_DIE_C = ["pensive", "hope_hands", "banzai", "sigh_puff", "teary", "tongue_out", "jaw_drop", "cold_sweat", "head_pop", "magma_die", "ghost_die", "yacht_row", "reversal_bolt", "champion_crown"].map((k) => "emote." + k);
+const KEEP_DIE_2 = ["burst_laugh", "smug_grin", "doze_off", "peek_out", "protest", "blank", "side_eye", "crash_flat", "wail", "flip_back", "dice_frenzy", "luck_burst"].map((k) => "emote." + k); // everything before CHAT-CATALOG-2 (rev 5)
 
 function sql(): EconSql & { db: DatabaseSync } {
   const db = new DatabaseSync(":memory:");
@@ -50,11 +52,11 @@ const U = "u_" + "s".repeat(22);
 const NOW = Date.UTC(2026, 11, 2, 3, 0, 0);
 
 describe("the lists", () => {
-  it("13 emotes and 23 lines go off sale; the other legacy items are exactly the OWNER's keep lists", () => {
-    expect(DISCONTINUED_EMOTE_IDS).toHaveLength(13);
+  it("17 emotes and 23 lines go off sale; the other legacy items are exactly the OWNER's keep lists", () => {
+    expect(DISCONTINUED_EMOTE_IDS).toHaveLength(17); // 13 (SOCIAL-CATALOG-3) + 4 (SOCIAL-CATALOG-FINAL)
     expect(DISCONTINUED_CHAT_IDS).toHaveLength(23);
-    expect(new Set(OFF).size).toBe(36);
-    expect(KEEP_EMOTES).toHaveLength(28);
+    expect(new Set(OFF).size).toBe(40);
+    expect(KEEP_EMOTES).toHaveLength(24);
     expect(KEEP_CHATS).toHaveLength(20);
     const legacyIds = legacy.map((s) => s.id).sort();
     expect([...OFF, ...KEEP_EMOTES, ...KEEP_CHATS].sort()).toEqual(legacyIds); // nothing left undecided, nothing invented
@@ -68,7 +70,7 @@ describe("the lists", () => {
     for (const id of OFF) expect(itemById(id), id).not.toBeNull();
   });
   it("the die character (D-884): 25 of the 39 rev-5 emotes go off sale, the 14 the OWNER kept stay on sale", () => {
-    const KEEP_DIE = ["pensive", "hope_hands", "banzai", "sigh_puff", "teary", "tongue_out", "jaw_drop", "cold_sweat", "head_pop", "magma_die", "ghost_die", "yacht_row", "reversal_bolt", "champion_crown"].map((k) => "emote." + k);
+    const KEEP_DIE = KEEP_DIE_C;
     expect(DISCONTINUED_DIE_EMOTE_IDS).toHaveLength(25);
     const dieEmotes = SOCIAL_ITEMS.filter((s) => s.rev === 5 && s.kind === "emote").map((s) => s.id).sort();
     expect([...DISCONTINUED_DIE_EMOTE_IDS, ...KEEP_DIE].sort()).toEqual(dieEmotes);
@@ -79,6 +81,29 @@ describe("the lists", () => {
   });
   it("no new chat line (the §9 list is still a recommendation) is touched", () => {
     expect(SOCIAL_ITEMS.filter((s) => s.rev === 5 && s.kind === "chat" && s.discontinued)).toEqual([]);
+  });
+});
+
+describe("SOCIAL-CATALOG-FINAL: the OWNER's allowlist of 50 emotes (2026-12-02)", () => {
+  const KEEP_ALL = [...KEEP_EMOTES, ...KEEP_DIE_C, ...KEEP_DIE_2];
+  const ALL_OFF_EMOTES = [...DISCONTINUED_EMOTE_IDS, ...DISCONTINUED_DIE_EMOTE_IDS];
+  const emoteIds = SOCIAL_ITEMS.filter((s) => s.kind === "emote").map((s) => s.id);
+  it("every emote id is either kept (exactly 50) or off sale; nothing else, no overlap", () => {
+    expect(KEEP_ALL).toHaveLength(50);
+    expect(new Set(KEEP_ALL).size).toBe(50);
+    expect(ALL_OFF_EMOTES).toHaveLength(42); // 17 general + 25 old die
+    expect(new Set([...KEEP_ALL, ...ALL_OFF_EMOTES]).size).toBe(92);
+    expect([...KEEP_ALL, ...ALL_OFF_EMOTES].sort()).toEqual([...emoteIds].sort());
+    for (const id of KEEP_ALL) expect(socialItem(id)?.discontinued, id).toBeFalsy();
+    for (const id of ALL_OFF_EMOTES) expect(socialItem(id)?.discontinued, id).toBe(true);
+  });
+  it("chat lines are untouched by this decision (no chat id in the emote lists, 23 lines off sale)", () => {
+    expect(SOCIAL_ITEMS.filter((s) => s.kind === "chat" && s.discontinued)).toHaveLength(23);
+  });
+  it("the free default emotes stay, and the sale list only has kept emotes", () => {
+    for (const id of ["emote.smile", "emote.party", "emote.clap", "emote.thumbs_up", "emote.pensive"]) expect(isOnSale(itemById(id)!), id).toBe(true);
+    const onSale = ITEMS.filter((i) => i.category === "emote" && isOnSale(i)).map((i) => i.id).sort();
+    expect(onSale).toEqual([...KEEP_ALL].sort());
   });
 });
 
@@ -111,7 +136,7 @@ describe("off sale is not unusable: owners keep everything", () => {
     expect(!!item && !item.retired).toBe(true);
     expect(isOnSale({ ...itemById("emote.bolt")!, retired: true })).toBe(false);
     expect(isOnSale(itemById("emote.bolt")!)).toBe(false);
-    expect(isOnSale(itemById("emote.fire")!)).toBe(true);
+    expect(isOnSale(itemById("emote.laugh")!)).toBe(true);
   });
 });
 
@@ -137,7 +162,7 @@ describe("the shop and the Worker", () => {
       if (!r.ok) expect(r.code).toBe("ITEM");
     }
     expect(store.snapshot(U, NOW).inventory.map((i) => i.id)).toEqual([]);
-    expect(store.buy(U, "emote.fire", "gems", "on-0-xxxxxxx", NOW).ok).toBe(true);
+    expect(store.buy(U, "emote.laugh", "gems", "on-0-xxxxxxx", NOW).ok).toBe(true);
   });
   it("an existing owner keeps the item and can still upgrade it at the unchanged cost", () => {
     const db = sql();
@@ -159,15 +184,13 @@ describe("the shop and the Worker", () => {
   });
 });
 
-describe("draw pools are unchanged by this task (D-882)", () => {
-  it("every off-sale item that was drawable still is, in the same tier", () => {
+describe("draw pools: D-882 kept them; GACHA-POOL-2 later removed the off-sale items (see tests/gacha-pool-2.test.ts)", () => {
+  it("the pool that still holds every off-sale item is exactly the pre-SOCIAL-CATALOG-3 pool (version pinned)", () => {
     const pooled = OFF.map((id) => itemById(id)!).filter((i) => (i.acquisition === "either" || i.acquisition === "coins") && !i.drawExcluded && !i.season);
     expect(pooled.length).toBeGreaterThan(0);
-    for (const item of pooled) expect(drawItems("standard", item.tier as (typeof DRAW_TIERS)[number]).some((x) => x.id === item.id), item.id).toBe(true);
-  });
-  it("the standard odds table version is the pre-task value", () => {
-    // pinned from main (@009f529) before the change: any pool change, however small, moves this hash
-    expect(drawOdds("standard").version).toBe(PRE_TASK_STANDARD_ODDS);
+    for (const item of pooled) expect(drawItems("standard", item.tier as (typeof DRAW_TIERS)[number], { includeDiscontinued: true }).some((x) => x.id === item.id), item.id).toBe(true);
+    // pinned from main (@009f529) before SOCIAL-CATALOG-3: any pool change, however small, moves this hash
+    expect(drawOdds("standard", undefined, { includeDiscontinued: true }).version).toBe(PRE_TASK_STANDARD_ODDS);
   });
 });
 

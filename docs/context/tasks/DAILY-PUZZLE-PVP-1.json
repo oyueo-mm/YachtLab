@@ -1,0 +1,36 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DAILY-PUZZLE-PVP-1",
+  "goal": "지시문 §5: 양쪽이 모두 진행 중인 실제 1:1 위치의 승률 최적화 퍼즐. 후반부 정확 풀이·합법성·행동 순위 안정성 검증, 검증된 범위만 사전 생성 은행으로 출제, 하루 3개·보상 불변, 두 쪽 점수판 UI",
+  "cycle": "NEXT-PUZZLE",
+  "track": "DAILY-PUZZLE",
+  "status": "in_progress",
+  "thread": "Research 1v1 strategy puzzles",
+  "branch": "claude/project-thread-wuj21c",
+  "prs": [],
+  "head": null,
+  "last_success_step": "정확 풀이기·생성기·덮어쓰기 은행(30문제)·엔진 플레이아웃 검증(90개 비교 일치)·문서 완료. PR 전",
+  "tests": [
+    { "name": "vitest tests/daily-duel.test.ts (풀이기 대조·은행 구조·재계산·엔진 플레이아웃)", "result": "pass" },
+    { "name": "scripts/daily/duel-validate.ts 30문제×6000판×3조건", "result": "pass", "note": "z 제곱평균 0.77~0.90, |z|>3 없음. 에뮬레이션이 아니라 엔진 시뮬레이션" }
+  ],
+  "decisions": [
+    { "what": "정답 모델 = 양쪽 최적 대응(minimax) 승리점수율, DP Expert 상대 가정과 일치+0.2%p 여유일 때만 출제", "why": "상대 가정 없는 정확 값이 가장 방어 가능, 모델 의존 위치는 보상형으로 부적합", "ref": "D-836" },
+    { "what": "기존 bank.json 불변, duel-bank.json 덮어쓰기, comeback·protect 칸만 같은 난이도로 교체", "why": "하루 3문제·보상·횟수 불변, 이미 열린 날짜 보존", "ref": "D-837" },
+    { "what": "정확 계산 범위는 양쪽 남은 칸 4개 이하. 초중반은 출제하지 않음", "why": "5칸은 위치당 약 40초·64만 상태, 근사 순위 안정성 미검증", "ref": "D-836" },
+    { "what": "결정 번호 D-836~838 사용", "why": "총괄이 D-830~839를 배정했으나 D-830~835는 DEVOPS-6이 이미 사용", "ref": "D-837" }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PUZZLE-UX-2(#393) 병합 뒤 PuzzleCard의 MultiScoreboard를 2열(나·상대)로 분기, 대전 정보 줄",
+    "배포일 확정 후 --from 날짜 재설정·은행 재생성(--check)",
+    "독립 검증, 병합, Worker 배포, 실서비스 확인"
+  ],
+  "approvals": [
+    { "item": "보상·지급 정책 변경 없음", "state": "not_needed" }
+  ],
+  "next_steps": ["PR 생성 → 독립 검증 요청 → #393 병합 뒤 UI 분기 PR"],
+  "model_assignment": { "tier": "sonnet-medium", "model": "claude-sonnet-5-5", "effort": "high", "rationale": "총괄 권장은 Opus High였으나 이 스레드는 Sonnet 5.5(high)로 실행됨. 연구 범위는 정확 계산 위주라 진행 가능", "verified": "confirmed" },
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-12-02T00:33:25Z"
+}
