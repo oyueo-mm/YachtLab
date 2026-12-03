@@ -156,11 +156,11 @@ optimalPages.push(
       <h1>요트다이스 상단 보너스, 얼마나 자주 받을까</h1>
       <p class="lead">상단(에이스~헥사) 합계가 63점 이상이면 35점이 더해집니다. 기대 총점을 최대화하는 정책으로 ${won(S.games)}판을 두면 <strong>${pct(S.bonusRate)}</strong>의 판에서 보너스를 받았고, 상단 평균은 ${f1(S.meanUpper)}점이었습니다. 63점은 평균 상단 점수와 거의 같아서, 보너스는 동전 던지기보다 조금 유리한 정도입니다.</p>
       <h2>눈별로 몇 개를 적었느냐에 따른 보너스 확률</h2>
-      <table>
+      <div class="pad-scroll"><table>
         <caption>해당 눈 칸에 적은 주사위 개수별 최종 보너스 달성 비율</caption>
         <thead><tr><th scope="col">칸</th><th scope="col">0개</th><th scope="col">1개</th><th scope="col">2개</th><th scope="col">3개</th><th scope="col">4개</th><th scope="col">5개</th></tr></thead>
         <tbody>${bonusRows}</tbody>
-      </table>
+      </table></div>
       <p class="note">표본이 200판 미만인 칸은 —로 표시했습니다. 개수는 최종 점수판에 적힌 값을 눈 값으로 나눈 것입니다.</p>
       <h2>읽는 법</h2>
       <ul>
