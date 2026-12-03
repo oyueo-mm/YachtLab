@@ -14,7 +14,7 @@ import { TIERS, type TierId } from "../../economy/live/config";
 /** Editor's picks across product families — existing items only (on sale: SOCIAL-CATALOG-3 swapped two off-sale social picks), a mix of price ranges. Order = display order. */
 export const EDITOR_PICKS: readonly string[] = [
   "dice.hologram", "board.deep_sea", "fx.fireworks", "bubble.aurora", "nameFx.neon", "profile.crystal",
-  "emote.smirk", "dice.lava", "board.space", "title.golden_hand", "chat.yacht_chance", "dice.mint",
+  "emote.smirk", "dice.lava", "board.space", "title.golden_hand", "chat.yacht_chance", "dice.mint", "emote.champion_crown", "emote.dice_frenzy",
 ];
 
 export type PromoSlide = {

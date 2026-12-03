@@ -8,7 +8,7 @@ import type { AdminSession } from "../admin-client";
 import { Badge, Button, Count, IconButton, Segmented } from "../ui/components";
 import { Icon } from "../ui/icons";
 import { usePrefs, type Theme } from "../ui/prefs";
-import { GROUPS, menuById, visibleMenus, type Badge as BadgeId, type Menu, type MenuItem } from "./nav";
+import { GROUPS, SECTIONS, menuById, visibleMenus, type Badge as BadgeId, type Menu, type MenuItem } from "./nav";
 import "./shell.css";
 
 export type Counts = Partial<Record<BadgeId, { n: number; more: boolean } | null>>;
@@ -118,8 +118,11 @@ export function Shell({ admin, menu, onNavigate, counts, onReauth, reauthBusy, o
               const solo = g.id === "dashboard" && list.length === 1;
               const closed = prefs.closedGroups.includes(g.id) && !rail && !solo && !list.some((m) => m.id === menu);
               const pending = list.reduce((a, m) => a + (m.badge ? counts[m.badge]?.n ?? 0 : 0), 0);
+              const section = SECTIONS.find((x) => x.groups.includes(g.id));
+              const firstOfSection = section && section.groups.find((id) => items.some((m) => m.group === id)) === g.id;
               return (
                 <div key={g.id} className="adm-nav-group">
+                  {!rail && firstOfSection && section && <div className="adm-nav-section">{section.label}</div>}
                   {!rail && !solo && (
                     <button type="button" className="adm-nav-group-title" aria-expanded={!closed} onClick={() => toggleGroup(g.id)}>
                       <span>{g.label}</span>{closed && pending > 0 && <Count n={pending} tone="warn" />}<Icon name={closed ? "chevronRight" : "chevronDown"} size={14} />

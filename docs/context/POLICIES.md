@@ -132,6 +132,7 @@
 | | | D-690~D-699 | DOMAIN-2 (yachtdicelab.app 이전) |
 | | | D-715~D-719 | DOMAIN-2 후속 (D-715·D-716 사용) |
 | | | D-850~D-854 | MOBILE-REGRESSION-2 (D-850~D-854 사용) |
+| | | D-930~D-939 | DEV-DASHBOARD-1 (D-930 사용) |
 | | | D-555~D-559 | LEGAL-1 |
 | | | D-680~D-689 | LEGAL-2 |
 | | | D-705~D-709 | MONETIZATION-1 (ADS-1·PAYMENT-1·PASS-1) |
@@ -154,6 +155,7 @@
 | | | D-670~D-679 | DEVOPS-5 (개발 생산성·지속적 배포) |
 | | | D-830~D-839 | DEVOPS-6 (개발 처리량·병렬 파이프라인) |
 | | | D-880~D-889 | SOCIAL-CATALOG-3 (채팅·이모티콘 판매 종료·소유자 보호) |
+| | | D-1070 | SOCIAL-CATALOG-FINAL (이모티콘 유지 50종 Allowlist, 나머지 판매 종료) |
 | | | D-872~D-879 | GACHA-FUN-1·2·3, GACHA-UX-3 (뽑기 연출·10회 뽑기·직접 던지기·화면 개편, D-872~D-876 사용) |
 | | | D-860~D-869 | MOBILE-S21-1 (갤럭시 S21 내비게이션 잘림, D-860~862 사용) |
 | | | D-940~D-949 | TEST-LAB (온라인 테스트 연구실·시나리오·결함 주입) |

@@ -116,10 +116,10 @@ test("상점 미리보기: 네온 주사위 Lv.3 효과·보드 반응·이모�
   await expect.poll(() => fxEvents(page)).toContain("win");
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: /^이모티콘/ }).click();
-  await page.getByRole("button", { name: "대단해요 자세히", exact: true }).click();
-  dialog = page.getByRole("dialog", { name: "대단해요 상세" });
+  await page.getByRole("button", { name: "신남 자세히", exact: true }).click();
+  dialog = page.getByRole("dialog", { name: "신남 상세" });
   await dialog.getByRole("tab", { name: /^Lv\.2/ }).click();
-  await expect(dialog.locator(".stage-feed .emote-glyph")).toHaveAttribute("data-anim", "flicker");
+  await expect(dialog.locator(".stage-feed .emote-glyph")).toHaveAttribute("data-anim", "hop");
   await dialog.getByRole("tab", { name: /^Lv\.3/ }).click();
   await expect(dialog.locator(".stage-feed .emote-glyph.lv3")).toHaveCount(1);
   const sounds = () => page.evaluate(() => (window as any).__yachtlabSound.log.map((x: { name: string }) => x.name));
