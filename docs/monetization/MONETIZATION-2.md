@@ -1,6 +1,6 @@
 # MONETIZATION-2 — 실제 수익화 준비: 업체·조건·비용·보안·준비 상태 (2026-12-03)
 
-결정 D-1120~D-1123(이 트랙 예약). **조사·설계 문서다. 가입·계약·과금·SDK 설치·광고 송출·현금 결제 없음.** 법률은 확정하지 않는다(D-234). 게임위 질의(12-01)·개인정보위 질의(12-02) 회신 대기가 전제다. 이 문서는 [MONETIZATION-1](MONETIZATION-1.md)·[ADS-PAYMENT-VENDORS](ADS-PAYMENT-VENDORS.md)·[PASS-INSIGHT-1](PASS-INSIGHT-1.md)·[LEGAL-2](../legal/LEGAL-2-COMMERCIAL.md)를 바탕으로 **그 문서들이 "미확인"으로 남긴 항목**을 2026-12-03에 공개 페이지에서 읽어 채우고, 활성화까지의 게이트를 하나로 모은다. 읽지 못한 것은 **미확인**, 계산·가정은 **추정**으로 표시한다.
+결정 D-1120(이 트랙 예약). **조사·설계 문서다. 가입·계약·과금·SDK 설치·광고 송출·현금 결제 없음.** 법률은 확정하지 않는다(D-234). 게임위 질의(12-01)·개인정보위 질의(12-02) 회신 대기가 전제다. 이 문서는 [MONETIZATION-1](MONETIZATION-1.md)·[ADS-PAYMENT-VENDORS](ADS-PAYMENT-VENDORS.md)·[PASS-INSIGHT-1](PASS-INSIGHT-1.md)·[LEGAL-2](../legal/LEGAL-2-COMMERCIAL.md)를 바탕으로 **그 문서들이 "미확인"으로 남긴 항목**을 2026-12-03에 공개 페이지에서 읽어 채우고, 활성화까지의 게이트를 하나로 모은다. 읽지 못한 것은 **미확인**, 계산·가정은 **추정**으로 표시한다.
 
 ## 1. 결론
 
