@@ -87,7 +87,8 @@ export class RevealEngine {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = opts.low ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+    // a weak device (4 cores or fewer, or the 3D "standard" setting) starts at the cheap shadow type and 1024 maps; the governor still steps further down
+    this.renderer.shadowMap.type = opts.low || weak ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     this.scene.background = new THREE.Color(0x0b0c10);
     this.scene.fog = new THREE.Fog(0x0b0c10, 9, 22);
     this.pm = new THREE.PMREMGenerator(this.renderer);
@@ -97,12 +98,12 @@ export class RevealEngine {
     this.scene.environment = this.env; this.scene.environmentIntensity = 0.55;
     this.scene.add(this.hemi);
     this.key.position.set(-4, 8, 5); this.key.castShadow = true;
-    const ms = opts.low ? 1024 : 2048; this.key.shadow.mapSize.set(ms, ms);
+    const ms = opts.low || weak ? 1024 : 2048; this.key.shadow.mapSize.set(ms, ms);
     Object.assign(this.key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 24 });
     this.key.shadow.bias = -0.0004; this.key.shadow.normalBias = 0.02;
     this.scene.add(this.key);
     this.rim.position.set(5, 4, -6); this.scene.add(this.rim);
-    this.spot.position.set(0, 9, 1.5); this.spot.castShadow = !opts.low; this.spot.shadow.mapSize.set(1024, 1024); this.spot.shadow.bias = -0.0005;
+    this.spot.position.set(0, 9, 1.5); this.spot.castShadow = !opts.low && !weak; this.spot.shadow.mapSize.set(1024, 1024); this.spot.shadow.bias = -0.0005;
     this.spot.target.position.set(0, 0.4, 0); this.scene.add(this.spot, this.spot.target);
     this.buildRoom();
     this.ringFx = new THREE.Mesh(new THREE.TorusGeometry(1, 0.03, 8, 96), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, fog: false, toneMapped: false }));
