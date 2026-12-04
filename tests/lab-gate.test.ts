@@ -9,7 +9,7 @@ const crypto: LabCrypto = { seal: async (v) => "x." + btoa(JSON.stringify(v)), u
 let t = 1_000_000;
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 const call = async (path: string, init: RequestInit, c: LabCrypto | null = crypto) =>
-  handleLabGate(new Request("https://w" + path, init), new URL("https://w" + path), { crypto: c, roleOf: (id) => accounts.get(id), now: () => t, limited: async () => false, client: "c" }, reply);
+  handleLabGate(new Request("https://w" + path, init), new URL("https://w" + path), { originAllowed: true, crypto: c, roleOf: (id) => accounts.get(id), now: () => t, limited: async () => false, client: "c" }, reply);
 const ticketFor = async (actor: string, route = "watch") => {
   const r = labAdminRoutes({ crypto })[0];
   const out = await r.handle({ url: new URL("https://w/api/admin/lab/ticket"), match: r.path.exec("/api/admin/lab/ticket")!, body: { route }, actor, now: t });
@@ -58,6 +58,8 @@ describe("LAB-ADMIN-1 lab gate", () => {
     t += LAB_TOKEN_MS + 1;
     expect((await call("/api/lab/check", { method: "POST", headers: { authorization: "Bearer " + tok } }))!.status).toBe(404);
     expect(await call("/api/lab/check", { method: "POST" }, null)).toMatchObject({ status: 404 });
+    const foreign = await handleLabGate(new Request("https://w/api/lab/check", { method: "POST" }), new URL("https://w/api/lab/check"), { originAllowed: false, crypto, roleOf: () => "owner", now: () => t, limited: async () => false, client: "c" }, reply);
+    expect(foreign!.status).toBe(403);
     expect(await call("/api/lab/other", { method: "POST" })).toBeNull();
     expect(await call("/api/lab/check", { method: "GET" })).toBeNull();
   });

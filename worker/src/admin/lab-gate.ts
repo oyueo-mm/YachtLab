@@ -1,4 +1,5 @@
 import type { AdminExtensionRoute } from "./api";
+import { readJsonObject } from "../limits";
 import { can, type Role } from "./roles";
 
 /**
@@ -51,12 +52,13 @@ const bearer = (request: Request) => (request.headers.get("authorization") ?? ""
 export async function handleLabGate(
   request: Request,
   url: URL,
-  deps: { crypto: LabCrypto | null; roleOf(userId: string): Role | undefined; now(): number; limited(key: string, perMinute: number): Promise<boolean>; client: string },
+  deps: { originAllowed: boolean; crypto: LabCrypto | null; roleOf(userId: string): Role | undefined; now(): number; limited(key: string, perMinute: number): Promise<boolean>; client: string },
   reply: (status: number, body: unknown) => Response,
 ): Promise<Response | null> {
   const path = url.pathname;
   if ((path !== "/api/lab/session" && path !== "/api/lab/check") || request.method !== "POST") return null;
   const gone = () => reply(404, { error: { code: "NOT_FOUND", message: "없는 주소입니다." } });
+  if (!deps.originAllowed) return reply(403, { error: { code: "ORIGIN", message: "허용되지 않은 출처입니다." } });
   if (!deps.crypto) return gone();
   if (await deps.limited("lab-gate:" + deps.client, 60)) return reply(429, { error: { code: "RATE_LIMITED", message: "잠시 후 다시 시도해 주세요." } });
   const now = deps.now();
@@ -68,8 +70,8 @@ export async function handleLabGate(
   if (path === "/api/lab/session") {
     let ticket = "";
     try {
-      const raw = (await request.json()) as { ticket?: unknown };
-      ticket = typeof raw?.ticket === "string" ? raw.ticket : "";
+      const raw = await readJsonObject(request, 4096);
+      ticket = typeof raw.ticket === "string" ? raw.ticket : "";
     } catch {
       return gone();
     }

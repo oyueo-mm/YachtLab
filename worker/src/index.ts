@@ -2468,8 +2468,7 @@ export default {
       });
       // LAB-ADMIN-1: the game site asks whether this browser may show the research labs (answers 404 otherwise).
       if (parts[0] === "api" && parts[1] === "lab" && parts.length === 3) {
-        if (!allowed) return fail(403, "ORIGIN", "허용되지 않은 출처입니다.", null);
-        const routed = await handleLabGate(request, url, { crypto: labCrypto, roleOf: (id) => adminSettings(env).accounts.get(id), now: Date.now, limited: (key, perMinute) => directory.hit(key, perMinute), client: await clientKey(request) }, (status, body) => json(status, body, allowed));
+        const routed = await handleLabGate(request, url, { originAllowed: !!allowed, crypto: labCrypto, roleOf: (id) => adminSettings(env).accounts.get(id), now: Date.now, limited: (key, perMinute) => directory.hit(key, perMinute), client: await clientKey(request) }, (status, body) => json(status, body, allowed));
         if (routed) return routed;
       }
       // NEXT-2 FEEDBACK (D-356): signed-out private bug intake — origin required, FEEDBACK_BOARD switch, no sign-in.
