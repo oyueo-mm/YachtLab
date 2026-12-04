@@ -280,3 +280,9 @@
   .draw-result.on-stage .draw-showcase-actions { margin-top: 4px; }
   .draw-result.on-stage .draw-showcase-actions button, .draw-result.on-stage .draw-showcase-actions a { min-height: 38px; }
 }
+
+/* waiting room (GACHA-UX-4): a lit plinth is the stage; without 3D a CSS plinth stands in */
+.draw-idle .draw-idle-hint { position: absolute; top: auto; bottom: clamp(14px, 3vw, 24px); left: 50%; translate: -50% 0; white-space: nowrap; }
+.draw-idle.on-3d { z-index: 4; }
+.draw-pedestal { position: relative; width: min(46%, 220px); aspect-ratio: 2.4; border-radius: 50%; background: radial-gradient(ellipse at 50% 35%, #5a5566 0%, #2f2b3a 60%, #1a1822 100%); box-shadow: 0 0 0 3px #b8934a, 0 18px 24px rgba(0, 0, 0, .55), inset 0 -6px 10px rgba(0, 0, 0, .45); }
+.draw-pedestal::before { content: ""; position: absolute; inset: -60% 18% 40%; background: linear-gradient(180deg, rgba(255, 240, 210, 0), rgba(255, 240, 210, .16)); clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); }

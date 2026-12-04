@@ -231,7 +231,7 @@ export class RevealEngine {
   private drawIdle() {
     const f = stageFrame(2, 0);
     this.camera.position.set(f.cam.x, f.cam.y - 1.6, f.cam.z + 0.2); this.camera.lookAt(0, 0.9, 0.3); this.camera.fov = 30;
-    this.hemi.intensity = 0.35; this.key.intensity = 2.2; this.rim.intensity = 1.4; this.spot.intensity = 0;
+    this.hemi.intensity = 0.35; this.key.intensity = 2.2; this.rim.intensity = 1.4; this.spot.intensity = 110; this.spot.color.set(0xfff0d8);
     this.renderer.toneMappingExposure = 1;
     this.camera.updateProjectionMatrix();
     this.renderer.render(this.scene, this.camera); this.rendered++;

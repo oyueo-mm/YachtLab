@@ -446,6 +446,10 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
         aria-label="뽑기 주사위" aria-busy={showing}
         onClick={() => { if (skippable) skip(); }}>
         <div className={"draw-camera" + (camera ? " cam-on" : "")} style={camera}>
+          {!receipt && (phase === "idle" || phase === "charge") && <div className={"draw-idle" + (stage3d ? " on-3d" : "")}>
+            {!stage3d && <span className="draw-pedestal" aria-hidden="true" />}
+            {phase === "idle" && <span className="draw-idle-hint">상품이 이 위에 공개돼요</span>}
+          </div>}
           {stage3d && <Suspense fallback={null}>
             <RevealStage3D key={stageOn && receipt ? receipt.requestId : "idle"} item={stageOn ? stageItem : null} level={phase === "result" ? previewLevel : 1} rank={show.rank} dice={receipt?.dice ?? []} duplicate={(receipt?.duplicateCoins ?? 0) > 0} seed={receipt ? receipt.at : 0} budget={budget} low={renderer3d === "3d"} skipSignal={skipSignal} onFail={() => setStageFailed(true)} />
           </Suspense>}
