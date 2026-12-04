@@ -73,13 +73,16 @@ export class RevealEngine {
   private geo = new RoundedBoxGeometry(1, 1, 1, 4, 0.085);
   private baseBuilt: { materials: THREE.Material[]; textures: THREE.Texture[] } | null = null;
   private seq = 0;
+  private degraded = 0;
+  private boardMs = 33;
   /** Number of draw calls rendered (tests / diagnostics). */
   rendered = 0;
 
   constructor(private opts: EngineOpts) {
     const { canvas } = opts;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !opts.low, powerPreference: "high-performance", alpha: false });
-    this.pixel = Math.min(opts.low ? 1 : 1.75, window.devicePixelRatio || 1);
+    const weak = (navigator.hardwareConcurrency ?? 8) <= 4;
+    this.pixel = Math.min(opts.low || weak ? 1 : 1.75, window.devicePixelRatio || 1);
     this.renderer.setPixelRatio(this.pixel);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -249,9 +252,10 @@ export class RevealEngine {
     this.lastDraw = now;
     this.t = (now - this.t0) / 1000;
     const rank = this.rank, f = stageFrame(rank, this.t);
-    // frame governor: sustained slow frames drop the resolution once
-    if (++this.frames > 12 && dtMs > 42) this.slow++; else if (dtMs < 30) this.slow = Math.max(0, this.slow - 1);
-    if (this.slow > 10 && this.pixel > 1) { this.pixel = 1; this.renderer.setPixelRatio(1); this.resize(); this.slow = 0; }
+    // frame governor (GACHA-ART-FINAL 2차): sustained slow frames step the stage down — resolution, then shadows and
+    // the spot's shadow, then fewer embers and a slower board repaint. Each step happens once and never goes back up.
+    if (++this.frames > 12 && dtMs > 36) this.slow++; else if (dtMs < 28) this.slow = Math.max(0, this.slow - 1);
+    if (this.slow > 8 && this.degraded < 3) this.degrade();
     const th = this.theme;
     // camera + lights
     this.camera.position.set(f.cam.x + f.shake.x, f.cam.y + f.shake.y, f.cam.z);
@@ -306,9 +310,17 @@ export class RevealEngine {
     this.renderer.render(this.scene, this.camera); this.rendered++;
   }
 
+  /** One step down in quality (see the governor in `render`). */
+  private degrade() {
+    this.degraded++; this.slow = 0;
+    if (this.degraded === 1) { this.pixel = 1; this.renderer.setPixelRatio(1); this.resize(); }
+    else if (this.degraded === 2) { this.spot.castShadow = false; this.renderer.shadowMap.type = THREE.PCFShadowMap; this.scene.traverse((o) => { const m = (o as THREE.Mesh).material; if (m) (Array.isArray(m) ? m : [m]).forEach((x) => { x.needsUpdate = true; }); }); }
+    else { this.boardMs = 66; if (this.points) this.points.geometry.setDrawRange(0, Math.ceil(this.pointsData.length / 2)); }
+  }
+
   private paintBoard(now: number, turn: number) {
     const live = this.live; if (!live) return;
-    if (now - live.last < 33) return;
+    if (now - live.last < this.boardMs) return;
     const dt = Math.min(0.1, (now - live.last) / 1000); live.last = now;
     const g = live.ov.getContext("2d")!; g.clearRect(0, 0, 640, 400);
     live.scene.clock = now; live.scene.ambient(g, this.t, dt);
