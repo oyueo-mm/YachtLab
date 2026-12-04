@@ -1,0 +1,10 @@
+{
+  "id": "PUZZLE-LAYOUT-1",
+  "title": "오늘의 요트 퍼즐 레이아웃 간소화",
+  "branch": "claude/project-thread-p8x83l",
+  "status": "pr",
+  "model_assignment": {"model": "sonnet", "effort": "low", "verified": "unverifiable"},
+  "decisions": ["점수판이 이미 합계·상단 점수를 보여 주므로 상황 줄의 '점수·상단' 항목 제거", "도구 안내 문구는 굴리기 버튼 라벨과 점수판 선택 가능 표시로 충분해 제거", "'(진행 중)' 상대 상태 문구 제거", "보상·서버·해설·확률·추정값 표기는 변경 없음"],
+  "tests": "daily*.spec.ts mobile 통과, daily-duel 통과(320·390·1280), tsc 오류 없음",
+  "next": "PR ci-result 후 병합(low 위험, 프런트 전용)"
+}

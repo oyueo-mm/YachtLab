@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Circle, XCircle } from "lucide-react";
 import { DiceArea } from "../DiceArea";
 import { MultiScoreboard } from "../MultiScoreboard";
-import { categories, names, total, upper, type Category } from "../engine";
+import { categories, names, type Category } from "../engine";
 import type { MultiGame } from "../multi-engine";
 import { answer as sendAnswer, puzzles as loadPuzzles, signedIn, type PuzzleItem, type PuzzleReward, type PuzzleRewards } from "./client";
 import { cue } from "../feedback/feedback";
@@ -172,8 +172,7 @@ function PuzzleCard({ server, date, closed, item, rewards, paid, allCleared, has
           <ul className="daily-facts" aria-label="현재 상황">
             <li>라운드 {pos.round}/12</li>
             <li>{pos.rollsLeft > 0 ? `굴림 ${pos.rollsLeft}회 남음` : "굴림 끝"}</li>
-            <li>{total(pos.card)}점 · 상단 {upper(pos.card)}/63</li>
-            {pos.opponent && <li>상대 {pos.opponent.total}점{pos.opponent.finished ? " (경기 종료)" : pos.duel ? ` · 남은 칸 ${12 - Object.keys(pos.opponent.card ?? {}).length}개 · ${pos.duel.youFirst ? "내가 선공" : "상대가 먼저 둠"}` : " (진행 중)"}</li>}
+            {pos.opponent && <li>상대 {pos.opponent.total}점{pos.opponent.finished ? " (경기 종료)" : pos.duel ? ` · 남은 칸 ${12 - Object.keys(pos.opponent.card ?? {}).length}개 · ${pos.duel.youFirst ? "내가 선공" : "상대가 먼저 둠"}` : ""}</li>}
           </ul>
           <div className="game-board throw-tray daily-puzzle-board">
             <DiceArea state={game} interactive={canAnswer && pos.rollsLeft > 0} animate={false} onToggle={(id) => setHeld((m) => m ^ (1 << id))} forceRenderer="2.5d" />
@@ -181,7 +180,6 @@ function PuzzleCard({ server, date, closed, item, rewards, paid, allCleared, has
               {pos.rollsLeft > 0 && (
                 <button className="primary" disabled={!canAnswer || heldCount === 5} onClick={() => void submit(keptKey)}>{rollLabel(heldCount)}</button>
               )}
-              {!answered && <p>{pos.rollsLeft > 0 ? "남길 주사위를 누르거나 기록할 칸을 고르세요" : "기록할 칸을 고르세요"}</p>}
             </div>
           </div>
           <MultiScoreboard state={game} labels={game.cards.length > 1 ? ["나", "상대"] : ["나"]} pinned={0} select={canAnswer ? (c: Category) => void submit(scoreKey(c)) : undefined} />
