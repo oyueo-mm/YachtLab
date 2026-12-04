@@ -4,23 +4,78 @@
   "goal": "고요한 정원·디저트 카페 주사위·보드판 4종 구현(상점 전용, Lv.1~3, 시너지)",
   "cycle": "GROWTH-2",
   "track": "COSMETIC-COLLECTION",
-  "status": "review",
+  "status": "done",
   "thread": "Build Quiet Garden and Dessert Cafe items",
   "branch": "claude/project-thread-inctg5",
-  "prs": [],
+  "prs": [
+    481
+  ],
   "head": null,
   "last_success_step": "구현·단위/UI 시험·모바일 성능 측정 완료",
   "tests": [
-    { "name": "vitest 전체, tests/ui collection2·collections·a1-board-fx", "result": "pass" },
-    { "name": "measure-board-fx-perf phone cpu4 (에뮬레이션)", "result": "pass" }
+    {
+      "name": "vitest 전체, tests/ui collection2·collections·a1-board-fx",
+      "result": "pass"
+    },
+    {
+      "name": "measure-board-fx-perf phone cpu4 (에뮬레이션)",
+      "result": "pass"
+    }
   ],
   "depends_on": [],
-  "remaining": ["PR CI·독립 검증", "카탈로그 7판 Worker 배포 경로 확인", "실기기 성능 미측정"],
-  "decisions": [{ "what": "상점 전용, 등급표 가격", "why": "경제 변경 없음, 뽑기 편입은 뽑기 풀 스레드 결정", "ref": "D-1145" }],
-  "approvals": [{ "item": "경제·가격 변경 없음", "state": "not_needed" }],
-  "next_steps": ["PR CI", "YACHTLAB-VERIFY", "병합"],
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "model_assignment": { "tier": "sonnet-medium", "model": "claude-sonnet-5-5", "effort": "unknown", "rationale": "일반 개발", "verified": "unverifiable" },
-  "updated_at": "2026-12-03T10:56:59Z",
-  "delivery": { "priority": "P2", "risk": "medium", "verification": { "scope": "카탈로그 7판 상품 4종", "status": "pending" }, "merge": { "state": "waiting", "blocked_by": "PR CI·독립 검증" }, "deploy": { "path": "pages", "state": "pending" }, "integration": { "bundled": false }, "checkpoint": "PR 전" }
+  "remaining": [],
+  "decisions": [
+    {
+      "what": "상점 전용, 등급표 가격",
+      "why": "경제 변경 없음, 뽑기 편입은 뽑기 풀 스레드 결정",
+      "ref": "D-1145"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "경제·가격 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR CI",
+    "YACHTLAB-VERIFY",
+    "병합"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "unknown",
+    "rationale": "일반 개발",
+    "verified": "unverifiable"
+  },
+  "updated_at": "2026-12-04T03:30:00Z",
+  "delivery": {
+    "priority": "P2",
+    "risk": "medium",
+    "verification": {
+      "scope": "카탈로그 7판 상품 4종",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "merged"
+    },
+    "deploy": {
+      "path": "worker-auto",
+      "state": "deployed",
+      "ref": "Worker 자동 배포 82399289 성공(#481 포함)"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "PR 전",
+    "live_check": {
+      "state": "partial",
+      "note": "yachtdicelab.app 번들에 새 상품명 포함 확인. 서버 snapshot catalogRev는 로그인이 필요해 미확인 / 실기기 성능은 OWNER 점검표(STATUS)에서 확인"
+    }
+  }
 }
