@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 158,
-  "active": 75,
+  "tasks": 159,
+  "active": 76,
   "byStage": {
    "done": 76,
    "deploy": 5,
-   "dev": 23,
+   "dev": 24,
    "verify": 39,
    "merge": 5,
    "research": 6,
@@ -533,6 +533,52 @@
     "소수 셀 최소 5, 비율 분모 최소 20",
     "직접 MCP 연동은 조사만, 구현 안 함"
    ]
+  },
+  {
+   "id": "ADMIN-TEST-CENTER-1",
+   "goal": "관리자 통합 테스트 센터(OWNER 12-04 P1). 1차는 튜토리얼 도구. 운영 환경과 완전히 분리한다.",
+   "cycle": "ADMIN-TEST-CENTER",
+   "track": "ADMIN-TEST-CENTER",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress, PR 있음",
+   "priority": null,
+   "risk": null,
+   "thread": "Build admin test center",
+   "branch": "claude/project-thread-wf6wdn",
+   "prs": [
+    508
+   ],
+   "head": null,
+   "updatedAt": "2026-12-04T13:45:00Z",
+   "lastStep": "1차 튜토리얼 테스트 연구실 구현·로컬 시험 통과, PR #508",
+   "nextStep": "PR CI·독립 검증·병합",
+   "remaining": 2,
+   "remainingFirst": [
+    "증분 3·4 설계와 구현(테스트 계정·재화·구매/뽑기, 분리된 서버)",
+    "수동 Worker 승인 묶음 배포 후 실서비스 검증"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 4
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": []
   },
   {
    "id": "AI-BOARD-SWITCH",
