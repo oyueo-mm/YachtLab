@@ -16,6 +16,13 @@ const FLOORS: Record<string, { sel: string; make: () => Promise<HTMLCanvasElemen
 };
 const started = new Set<string>();
 
+const FLOOR_OF: Record<string, string> = { "board.sakura": "sakura", "board.volcano": "volcano", "board.neon": "neon", "board.gold_table": "gold", "board.space": "space", "board.aurora": "aurora", "board.storm": "storm", "board.deep_sea": "deep" };
+/** A fresh 640×400 bitmap of a redrawn board's floor (GACHA-ART-FINAL: the reveal stage lays it on a slab); null for boards without art. */
+export async function boardFloorCanvas(boardId: string): Promise<HTMLCanvasElement | null> {
+  const key = FLOOR_OF[boardId];
+  return key ? FLOORS[key].make().catch(() => null) : null;
+}
+
 async function bake(key: string) {
   if (started.has(key)) return;
   started.add(key);
