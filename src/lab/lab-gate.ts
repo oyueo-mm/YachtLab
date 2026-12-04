@@ -10,6 +10,8 @@ import { LEGAL_PREVIEW } from "../legal/release";
 const KEY = "yachtlab.lab.token.v1";
 const PREFIX = "#lab-ticket=";
 export const LAB_ROUTES = ["watch", "tournament", "analysis", "dice-lab", "economy-lab", "cosmetics-lab", "test-lab", "tutorial-lab"] as const;
+/** Admin-only lab titles live under src/lab (outside the player-facing Hangul baseline). */
+export const TUTORIAL_LAB_TITLE = "튜토리얼 테스트";
 export const isLabRoute = (r: string) => (LAB_ROUTES as readonly string[]).includes(r);
 
 type Stored = { token: string; expiresAt: number };
