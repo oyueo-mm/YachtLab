@@ -36,6 +36,8 @@ import { onlineServerUrl, roomFromUrl, setRoomInUrl, watchFromUrl, watchLink } f
 import { findResume, type ResumeKind } from "./online/resume";
 import { setRouteSource, trackScreen } from "./analytics/screen-stats";
 import { currentRoute, researchToolsEnabled, routes, type Route } from "./routes";
+import { exchangeTicket, pendingTicket } from "./lab/lab-gate";
+import LabGuard from "./lab/LabGuard";
 import { useProfileEconomy } from "./shell/profile-economy";
 import { LabNav, SettingsDialog, TopBar } from "./shell/Chrome";
 import { OPEN_SETTINGS_EVENT } from "./shell/settings-open";
@@ -138,6 +140,19 @@ export default function App() {
   // Online play needs a configured server; without one the online screen stays "준비 중".
   const [onlineServer] = useState(onlineServerUrl);
   const profile = useProfileEconomy(onlineServer, page === "home");
+  // LAB-ADMIN-1: a lab link from the admin console carries a one-time ticket in the fragment; exchange it, then open that lab.
+  const ticketTried = useRef(false);
+  useEffect(() => {
+    if (ticketTried.current || !pendingTicket()) return;
+    ticketTried.current = true;
+    void exchangeTicket(onlineServer).then((route) => {
+      if (!route) return;
+      const url = new URL(location.href);
+      url.hash = route;
+      history.replaceState({ idx: navIndex.current }, "", url);
+      enter(currentRoute());
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Offline screens (AI, local, 1인 플레이) show the player's own equipped dice and board too.
   useEffect(() => setOwnLook(profile.snapshot?.look ?? null), [profile.snapshot]);
   const nickname = useNickname();
@@ -637,6 +652,7 @@ export default function App() {
               </p>
             }
           >
+            <LabGuard server={onlineServer} onDenied={() => navigate("home")}>
             <LabScreen
               route={page}
               navigate={navigate}
@@ -653,6 +669,7 @@ export default function App() {
               onBranch={branch}
               onAnalyze={analyze}
             />
+            </LabGuard>
           </Suspense>
         )}
       </main>

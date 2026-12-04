@@ -12,6 +12,7 @@ import { Deploy, DevStatus, OwnerTodo, Quality, Roadmap } from "./screens/DevDas
 import { Stats } from "./screens/Stats";
 import { Report } from "./screens/Report";
 import { System } from "./screens/System";
+import { Labs } from "./screens/Labs";
 import { Users } from "./screens/Users";
 import { Rewards } from "./screens/Rewards";
 import { Codes } from "./screens/Codes";
@@ -238,6 +239,7 @@ function Screen({ menu, param, ctx }: { menu: Menu; param?: string; ctx: Ctx }) 
     case "matches": case "matching": case "economy": case "items": case "quests": return <Stats ctx={ctx} section={menu} />;
     case "export": return <Report ctx={ctx} />;
     case "system": return <System ctx={ctx} />;
+    case "labs": return <Labs ctx={ctx} />;
     case "dev": return <DevStatus ctx={ctx} />;
     case "owner": return <OwnerTodo ctx={ctx} />;
     case "roadmap": return <Roadmap ctx={ctx} />;

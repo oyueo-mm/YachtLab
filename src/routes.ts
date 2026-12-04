@@ -3,9 +3,10 @@
  *  - "core": regular game modes everyone plays (lobby, offline games, records)
  *  - "lab":  research/advanced tools (AI spectating, tournament, strategy analysis)
  * The tier is a structural boundary only (lab screens live in src/lab and load lazily) so they
- * could become an optional plan later. No payment, subscription or access control exists.
+ * could become an optional plan later. LAB-ADMIN-1: the lab tier opens only from the admin console (lab-gate.ts).
  */
 import { LEGAL_VISIBLE, POLICY_ROUTES } from "./legal/release";
+import { labOpen } from "./lab/lab-gate";
 
 export type Route = "home" | "tutorial" | "practice" | "learn" | "offline" | "online" | "online-room" | "spectate" | "play-setup" | "pvp-setup" | "play" | "pvp" | "solo" | "records" | "profile" | "account" | "shop" | "draw" | "inventory" | "quests" | "achievements" | "rewards" | "friends" | "suggestions" | "mailbox" | "admin" | "daily" | "lab" | "watch" | "tournament" | "analysis" | "dice-lab" | "economy-lab" | "cosmetics-lab" | "test-lab" | "privacy" | "terms" | "policy" | "contact" | "licenses";
 export type Shell = "lobby" | "game" | "lab" | "page";
@@ -69,7 +70,8 @@ export const currentRoute = (): Route => {
   if ((POLICY_ROUTES as readonly string[]).includes(id) && !LEGAL_VISIBLE) return "home";
   // D-316: the old offline chooser (#offline) duplicated the home mode cards; old links open home.
   if (id === "offline") return "home";
-  if (id !== "tutorial" && isRoute(id)) return id;
+  // LAB-ADMIN-1: the research labs open only with a ticket from the admin console (src/lab/lab-gate.ts).
+  if (id !== "tutorial" && isRoute(id)) return routes[id].tier === "lab" && !labOpen() ? "home" : id;
   // ADMIN-1: return from the Google re-authentication (the console consumes and removes the ticket)
   if (id.startsWith("admin-reauth=") || id.startsWith("admin-reauth-error=")) return "admin";
   // A watch link whose #spectate was dropped still opens the spectator screen.
@@ -82,5 +84,5 @@ export const currentRoute = (): Route => {
 /** The advanced product controls have an explicit research entry. This is a UI preference. */
 export function researchToolsEnabled() {
   return typeof location !== "undefined" &&
-    (new URLSearchParams(location.search).get("lab") === "1" || routes[currentRoute()].tier === "lab");
+    labOpen() && (new URLSearchParams(location.search).get("lab") === "1" || routes[currentRoute()].tier === "lab");
 }

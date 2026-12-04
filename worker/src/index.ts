@@ -25,7 +25,7 @@ import { CLEANUP_PARKED_CHECK_MS, CleanupQueue, EXT_CLEANUP_TABLE, INDEX_TARGET,
 /** ADMIN-1 / FEEDBACK-1 cleanup targets (account ids start with "u_", so these never collide). */
 const ADMIN_TARGET = "@admin";
 const BOARD_TARGET = "@board";
-import { sameText } from "./oidc";
+import { sameText, seal, unseal } from "./oidc";
 import { SUSPENDED_MESSAGE, authConfig, handleAccountRoute, sessionUser, type AccountBackends, type GuestApi, type UserApi } from "./accounts-api";
 import type { MatchRecord } from "../../src/identity/records";
 import type { SeatSpec } from "../../src/online/room";
@@ -36,6 +36,7 @@ import { PresenceHub, SocialStore, type SocialSql } from "./social";
 import { BODY_LIMITS, readJsonObject } from "./limits";
 import { clearStaleReservations, migrateReservations, reserve, type ReservationSql } from "./reservations";
 import { adminSettings, legacyTokenRoutes } from "./admin/roles";
+import { handleLabGate, labAdminRoutes, type LabCrypto } from "./admin/lab-gate";
 import { AdminCore, utcDay, type ActivityReport, type AdminSql, type InboxItem } from "./admin/store";
 import { MemberOps, type MemberSql } from "./admin/member";
 import { GrantRefused, claimAdminItem, deliverAdminItem, redeemAdminItem, revokeAdminItem, type AdminGrantContext } from "./admin/grant-port";
@@ -2433,6 +2434,8 @@ export default {
         const key = await roomStub(verdict.code!).publicWatch(sid);
         return key ? json(200, { id: sid, code: sid, key }, allowed) : fail(409, "NOT_PUBLIC", "지금은 이 경기를 관전할 수 없어요. 끝났거나 관전 인원이 가득 찼어요.", allowed);
       }
+      // LAB-ADMIN-1: tickets and tokens are sealed with AUTH_SECRET (not stored); the account's role is re-read from ADMIN_ACCOUNTS.
+      const labCrypto: LabCrypto | null = auth ? { seal: (v) => seal(v, auth.secret), unseal: (v) => unseal(v, auth.secret) } : null;
       // ADMIN-1 / FEEDBACK-1 backends (Durable Object stubs; admin/api.ts holds every check).
       const engagement = (): AdminBackends => ({
         settings: adminSettings(env),
@@ -2457,10 +2460,18 @@ export default {
         // The shared ADMIN_TOKEN path for daily routes stays removed.
         extensions: [
           ...dailyAdminRoutes({ board: dailyBoard, now: dailyClock(env) }),
+          // LAB-ADMIN-1: a 60 s ticket to open one research lab on the game site (permission lab.use, audited)
+          ...labAdminRoutes({ crypto: labCrypto }),
           // DEV-DASHBOARD-1: read-only development status (GET only, stats.read)
           ...devDashboardRoutes({ fetch: (u, i) => fetch(u, i), ...(env.DEV_GITHUB_TOKEN ? { token: env.DEV_GITHUB_TOKEN } : {}), repo: "oyueo-mm/YachtLab", now: Date.now, pagesUrls: DEFAULT_PAGES_URLS }),
         ],
       });
+      // LAB-ADMIN-1: the game site asks whether this browser may show the research labs (answers 404 otherwise).
+      if (parts[0] === "api" && parts[1] === "lab" && parts.length === 3) {
+        if (!allowed) return fail(403, "ORIGIN", "허용되지 않은 출처입니다.", null);
+        const routed = await handleLabGate(request, url, { crypto: labCrypto, roleOf: (id) => adminSettings(env).accounts.get(id), now: Date.now, limited: (key, perMinute) => directory.hit(key, perMinute), client: await clientKey(request) }, (status, body) => json(status, body, allowed));
+        if (routed) return routed;
+      }
       // NEXT-2 FEEDBACK (D-356): signed-out private bug intake — origin required, FEEDBACK_BOARD switch, no sign-in.
       if (parts[0] === "api" && parts[1] === "bug-reports" && parts.length === 2) {
         if (!allowed) return fail(403, "ORIGIN", "허용되지 않은 출처입니다.", null);
