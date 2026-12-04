@@ -7,3 +7,5 @@
 @keyframes spotlight-pulse { 50% { box-shadow: 0 0 0 7px rgba(255, 255, 255, .4), 0 0 24px 6px rgba(255, 132, 110, .8); } }
 /* the skip / step controls of a lesson stay above the dim so a lesson can always be left */
 .onboarding-head, .onboarding-nav { position: relative; z-index: 70; }
+/* the text lives in data-text so the lesson's own status line stays the only DOM copy (screen readers, tests) */
+.spotlight-bubble::before { content: attr(data-text); }

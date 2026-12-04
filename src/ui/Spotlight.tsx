@@ -59,7 +59,7 @@ export function Spotlight({ selectors, text, step }: { selectors: string[]; text
       <div className="spotlight-pane" style={{ left: 0, top: hole.y, width: hole.x, height: hole.h }} />
       <div className="spotlight-pane" style={{ left: right, top: hole.y, right: 0, height: hole.h }} />
       <div className="spotlight-ring" style={{ left: hole.x, top: hole.y, width: hole.w, height: hole.h }} />
-      <div ref={bubble} className="spotlight-bubble" aria-hidden="true" style={{ top, left }}>{text}</div>
+      <div ref={bubble} className="spotlight-bubble" aria-hidden="true" data-text={text} style={{ top, left }} />
     </div>
   );
 }
