@@ -168,7 +168,8 @@ function PuzzleCard({ server, date, closed, item, rewards, paid, allCleared, has
       <p className="daily-eyebrow">{eyebrow(q)}</p>
       <h2>{q.prompt.replace(/\s*\(기대 최종점수 기준\)$/, "")}</h2>
       {turn && game && (
-        <>
+        <div className="daily-puzzle-split">
+          <div className="daily-puzzle-left">
           <ul className="daily-facts" aria-label="현재 상황">
             <li>라운드 {pos.round}/12</li>
             <li>{pos.rollsLeft > 0 ? `굴림 ${pos.rollsLeft}회 남음` : "굴림 끝"}</li>
@@ -182,8 +183,9 @@ function PuzzleCard({ server, date, closed, item, rewards, paid, allCleared, has
               )}
             </div>
           </div>
+          </div>
           <MultiScoreboard state={game} labels={game.cards.length > 1 ? ["나", "상대"] : ["나"]} pinned={0} select={canAnswer ? (c: Category) => void submit(scoreKey(c)) : undefined} />
-        </>
+        </div>
       )}
       {q.objective === "probability" && q.choices && (
         <div className="daily-choices">
