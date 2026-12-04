@@ -6467,9 +6467,11 @@
    "risk": null,
    "thread": "Simplify Daily Yacht puzzle layout",
    "branch": "claude/project-thread-p8x83l",
-   "prs": [],
+   "prs": [
+    501
+   ],
    "head": null,
-   "updatedAt": "2026-12-04T09:15:12Z",
+   "updatedAt": "2026-12-04T11:15:56Z",
    "lastStep": "daily 시험 mobile 통과, PR 499 생성",
    "nextStep": "PR ci-result 후 병합",
    "remaining": 1,
