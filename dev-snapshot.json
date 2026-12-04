@@ -3419,19 +3419,19 @@
    "branch": "claude/project-thread-s0y4fh",
    "prs": [],
    "head": null,
-   "updatedAt": "2026-12-04T07:01:48Z",
-   "lastStep": "1차 PR #496 병합. 2차 저사양 단계 하향(해상도→그림자→파티클·보드 갱신) 구현",
+   "updatedAt": "2026-12-04T09:16:57Z",
+   "lastStep": "GACHA-UX-4: 투척·방식 선택 제거, 3D 무대를 대기 화면으로, 버튼→서버 결과→3D 공개 (PR 대기)",
    "nextStep": "약한 기기 초기 하향 PR 병합(#497 병합 후)",
    "remaining": 5,
    "remainingFirst": [
     "실기기 성능·발열 확인(OWNER 체크리스트)",
     "[보류·사용량 91%] 10연 최고 카드 3D 공개",
-    "[보류] 던지기 장면 통합(같은 공간에서 던지기→공개)"
+    "[보류] 우주·오로라·폭풍 전용 연출 정교화"
    ],
    "dependsOn": [],
    "wait": {
     "kind": "ci",
-    "detail": "2차 PR CI",
+    "detail": "UX-4 PR CI와 UI 독립 검증",
     "action": null,
     "since": null
    },
