@@ -28,6 +28,9 @@ jobs:
       - run: npm ci
       - name: TypeScript and Vite build
         run: npm run build
+        env:
+          # LAB-ADMIN-1: the test build opens the research labs without an admin ticket (v04.spec); never set for Pages
+          LEGAL_PREVIEW: "1"
       - run: npx playwright install --only-shell chromium
       - name: New player-facing UI and frozen v4-D runtime in desktop and mobile browsers
         run: |

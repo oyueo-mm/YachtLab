@@ -68,7 +68,7 @@ describe("snapshot (scripts/dev/dev-snapshot.mjs)", () => {
 describe("admin menu", () => {
   it("puts the five development screens in one group and every group in a section", () => {
     const dev = MENUS.filter((m) => m.group === "devops").map((m) => m.id);
-    expect(dev).toEqual(["dev", "owner", "roadmap", "deploy", "quality"]);
+    expect(dev).toEqual(["dev", "labs", "owner", "roadmap", "deploy", "quality"]);
     for (const g of GROUPS) expect(SECTIONS.some((s) => s.groups.includes(g.id)), g.id).toBe(true);
     for (const m of MENUS.filter((x) => x.group === "devops")) expect(m.writes).toBeFalsy(); // read only
   });
