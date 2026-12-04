@@ -1,0 +1,59 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "PUZZLE-LAYOUT-1",
+  "goal": "오늘의 요트 퍼즐 풀이 화면에서 점수판과 겹치는 정보·불필요 문구를 제거해 레이아웃 간소화(프런트 전용, 보상·서버 무변경)",
+  "cycle": "GROWTH-2",
+  "track": "PUZZLE",
+  "status": "review",
+  "thread": "Simplify Daily Yacht puzzle layout",
+  "branch": "claude/project-thread-p8x83l",
+  "prs": [
+    499
+  ],
+  "head": null,
+  "last_success_step": "daily 시험 mobile 통과, PR 499 생성",
+  "tests": [
+    {
+      "name": "daily·daily-duel·daily-reward·daily-tutorial mobile 시험 + tsc",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "ci-result 확인 후 병합"
+  ],
+  "decisions": [
+    {
+      "what": "점수판이 이미 합계·상단 점수를 보여 주므로 상황 줄의 '점수·상단' 항목 제거",
+      "why": "중복 정보, 좁은 화면 공간 절약"
+    },
+    {
+      "what": "도구 안내 문구 제거",
+      "why": "굴리기 버튼 라벨과 점수판 선택 표시로 충분"
+    },
+    {
+      "what": "상대 '(진행 중)' 문구 제거",
+      "why": "당연한 상태 설명"
+    },
+    {
+      "what": "보상·서버·해설·확률·추정값 표기 무변경",
+      "why": "저위험 프런트 전용 범위 유지"
+    }
+  ],
+  "approvals": [],
+  "next_steps": [
+    "ci-result 통과 후 병합 전담 스레드가 병합"
+  ],
+  "model_assignment": {
+    "tier": "sonnet-low",
+    "model": "sonnet",
+    "effort": "low",
+    "verified": "unverifiable",
+    "rationale": "저위험 UI 문구·레이아웃 정리, 주간 사용량 91%로 최소 범위"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-04T07:10:00Z"
+}
