@@ -3,7 +3,7 @@
   "id": "TUTORIAL-ACTION-1",
   "goal": "첫 방문 규칙 튜토리얼(P0-2)과 오늘의 요트 튜토리얼(P0-3)을 설명문+다음 버튼 방식에서 실제 화면 조작·스포트라이트·자동 진행 방식으로 개편",
   "track": "ONBOARDING",
-  "status": "in_review",
+  "status": "review",
   "branch": "claude/project-thread-iyofah",
   "risk": "medium (UI only, no server/economy)",
   "model_assignment": {
@@ -29,20 +29,37 @@
       "result": "pass"
     }
   ],
-  "not_done": [
-    "P0-1 연구실 관리자 이전",
-    "P1 관리자 통합 테스트 센터",
-    "실기기 미확인",
-    "병합·배포·실서비스 검증 전"
-  ],
-  "next": "독립 검증(UI 스레드) → 병합 전담 스레드",
   "decisions": [
-    "스포트라이트는 클릭을 가로채지 않고 구멍 밖만 차단, 레슨 진행은 기존 핸들러에 맡김",
-    "첫 방문 환영 화면(경험 선택)은 유지"
+    {
+      "what": "스포트라이트는 구멍 밖 클릭만 차단하고 레슨 진행은 기존 핸들러에 맡김",
+      "why": "실제 조작으로 진행하며 기존 Tutorial·Quiz 로직을 재사용"
+    },
+    {
+      "what": "첫 방문 환영(경험 선택·서비스 소개) 유지",
+      "why": "건너뛰기·초대 링크 기존 동작 보존 요구"
+    }
   ],
   "approvals": [],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
-  }
+  },
+  "next_steps": [
+    "독립 검증(UI 스레드) → 병합 전담 스레드"
+  ],
+  "head": null,
+  "depends_on": [],
+  "remaining": [
+    "P0-1 연구실 관리자 이전",
+    "P1 관리자 통합 테스트 센터",
+    "실기기 미확인",
+    "병합·배포·실서비스 검증 전"
+  ],
+  "updated_at": "2026-12-04T12:55:00Z",
+  "prs": [
+    507
+  ],
+  "cycle": "NEXT-3",
+  "thread": "Rebuild first-visit and Daily tutorials",
+  "last_success_step": "PR #507 생성, UI 시험 57 통과"
 }
