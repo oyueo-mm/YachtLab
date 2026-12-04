@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, CircleHelp, Puzzle, ShieldCheck, Trophy, Users } from "lucide-react";
+import { CalendarDays, CircleHelp, Puzzle, Trophy, Users } from "lucide-react";
 import { t } from "../i18n";
 import { useCoach } from "../ui/Coach";
 import "../ui/coach.css";
@@ -153,13 +153,6 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
           {today.ranking && <RankingPanel server={server} date={today.date} member={member} visibility={today.me?.visibility ?? null} onVisibility={reload} />}
           {member && history && <MyRecords history={history} />}
           <ArchivePanel now={Date.now() + skew} onPlay={(d) => void openArchive(d)} onPuzzles={(d) => setScreen({ kind: "puzzles", date: d, closed: true })} />
-          <details className="daily-fairness">
-            <summary><ShieldCheck size={15} aria-hidden="true" /> 공정성 확인</summary>
-            <p>오늘의 주사위는 서버만 아는 비밀 키로 정해져요. 키는 하루가 끝난 뒤(한국 시간 자정 + 30분) 공개되고, 오늘 아침 공개한 확인값과 맞는지, 내 기록이 그 키로 그대로 재현되는지 누구나 검사할 수 있어요.</p>
-            <p>오늘의 확인값: <code>{today.commitment.slice(0, 16)}…</code></p>
-            <p>같은 날 연습은 공식 도전을 마친 뒤에만 열려요. 결과 공유에는 주사위 눈이 들어가지 않아요.</p>
-            <p>{today.ranking ? "AI·공략·친구와의 전략 공유는 자유예요. 서버 요청 조작, 허위 기록, 횟수 우회는 서버가 막아요. 점수에 따라 달라지는 보상은 없어요." : "오늘의 요트는 경쟁 순위가 없는 개인 기록 콘텐츠예요. 점수에 따라 달라지는 보상도 없어요."}</p>
-          </details>
         </>
       )}
     </section>
