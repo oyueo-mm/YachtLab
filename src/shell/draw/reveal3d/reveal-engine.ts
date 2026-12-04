@@ -90,8 +90,8 @@ export class RevealEngine {
     this.renderer.shadowMap.enabled = true;
     // a weak device (4 cores or fewer, or the 3D "standard" setting) starts at the cheap shadow type and 1024 maps; the governor still steps further down
     this.renderer.shadowMap.type = opts.low || weak ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
-    this.scene.background = new THREE.Color(0x0b0c10);
-    this.scene.fog = new THREE.Fog(0x0b0c10, 9, 22);
+    this.scene.background = spaceBackdrop();
+    this.scene.fog = new THREE.Fog(0x0a0b14, 9, 22);
     this.pm = new THREE.PMREMGenerator(this.renderer);
     const studio = studioScene();
     this.env = this.pm.fromScene(studio.scene, 0.03).texture;
@@ -279,11 +279,13 @@ export class RevealEngine {
     if (this.slow > 8 && this.degraded < 3) this.degrade();
     const th = this.theme;
     // camera + lights
-    this.camera.position.set(f.cam.x + f.shake.x, f.cam.y + f.shake.y, f.cam.z);
+    const cw = this.opts.canvas.clientWidth || 320, ch = this.opts.canvas.clientHeight || 320;
+    // a tall (phone) frame is narrow: pull the camera back so the item and plinth keep their proportions instead of filling the width
+    const portrait = cw < ch ? Math.min(1.9, Math.max(0, (ch / cw - 1) * 2.4)) : 0;
+    this.camera.position.set(f.cam.x + f.shake.x, f.cam.y + f.shake.y, f.cam.z + portrait);
     this.camera.lookAt(0, f.cam.look, 0.3); this.camera.fov = f.cam.fov;
     // the result panel sits in the lower part: the item moves up into the free part of the frame as the camera settles
-    const cw = this.opts.canvas.clientWidth || 320, ch = this.opts.canvas.clientHeight || 320;
-    this.camera.setViewOffset(cw, ch, 0, ch * (cw < ch ? 0.3 : 0.2) * eo(Math.min(1, f.pop)), cw, ch);
+    this.camera.setViewOffset(cw, ch, 0, ch * (cw < ch ? 0.34 : 0.2) * eo(Math.min(1, f.pop)), cw, ch);
     this.camera.updateProjectionMatrix();
     let exposure = f.exposure;
     if (th.flash && this.t > APPEAR_S[rank]) { const a = this.t - APPEAR_S[rank]; exposure *= 1 + 0.7 * (Math.exp(-((a - 0.3) ** 2) / 0.003) + 0.7 * Math.exp(-((a - 0.95) ** 2) / 0.004)); }
@@ -359,4 +361,28 @@ export class RevealEngine {
     this.disposables.forEach((d) => d.dispose()); this.geo.dispose(); this.env.dispose(); this.pm.dispose();
     this.renderer.dispose(); this.renderer.forceContextLoss();
   }
+}
+
+
+/** A static deep-space backdrop (vertical indigo falloff, a faint nebula wash, sparse stars): one small texture, no per-frame cost. */
+function spaceBackdrop(): THREE.Texture {
+  const w = 512, h = 512;
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d")!;
+  const base = g.createLinearGradient(0, 0, 0, h);
+  base.addColorStop(0, "#05060d"); base.addColorStop(0.55, "#0b0d1d"); base.addColorStop(1, "#14122a");
+  g.fillStyle = base; g.fillRect(0, 0, w, h);
+  const neb = g.createRadialGradient(w * 0.68, h * 0.3, 10, w * 0.68, h * 0.3, w * 0.55);
+  neb.addColorStop(0, "rgba(70,50,130,.28)"); neb.addColorStop(1, "rgba(70,50,130,0)");
+  g.fillStyle = neb; g.fillRect(0, 0, w, h);
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < 90; i++) {
+    const r = rnd() < 0.1 ? 1.4 : 0.7;
+    g.fillStyle = `rgba(255,255,255,${0.25 + rnd() * 0.5})`;
+    g.beginPath(); g.arc(rnd() * w, rnd() * h * 0.8, r, 0, 6.283); g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
