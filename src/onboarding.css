@@ -386,3 +386,18 @@ dialog.onboarding-dialog::backdrop { background: #211817b3; }
   .onboarding .guided-tutorial .guided-dice { grid-row: span 3; }
   .onboarding .guided-tutorial .guided-instruction { min-height: 0; }
 }
+
+/* ---------- ONBOARDING-3: service intro tiles (welcome first screen, settings help) ---------- */
+.onboarding-service { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.onboarding-service li { display: flex; gap: 8px; align-items: flex-start; min-width: 0; padding: 9px 10px; border-radius: 10px; background: var(--soft); }
+.onboarding-service svg { flex: none; margin-top: 2px; color: var(--red-deep); }
+.onboarding-service span { display: grid; gap: 1px; min-width: 0; }
+.onboarding-service strong { font-size: 14px; }
+.onboarding-service small { font-size: 12.5px; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
+@media (max-width: 420px) { .onboarding-service small { display: none; } .onboarding-service li { align-items: center; padding: 8px 10px; } .onboarding-service svg { margin-top: 0; } }
+.daily-tutorial-practice { gap: 8px; }
+.daily-tutorial .daily-result h4 { font-size: 20px; }
+.daily-tutorial .daily-result.is-correct h4 { color: #2f7d4f; }
+.daily-tutorial .daily-result.is-wrong h4 { color: var(--red-deep); }
+.daily-tutorial .daily-result p { margin: 0; }
+.daily-tutorial .daily-puzzle-board { width: 100%; }

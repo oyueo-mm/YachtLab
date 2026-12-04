@@ -18,6 +18,8 @@ export interface TrayPainter {
   ambient: boolean;
   /** A reaction / particles / path is alive: the host then runs at the reaction rate. */
   busy(now: number): boolean;
+  /** Slow ambient scenes ask for a longer environment-only frame interval (ms); the host takes the largest. */
+  envMs?: number;
   /** `g` is cleared, transform = pixel ratio, composite = source-over. Leave it so. */
   paint(g: CanvasRenderingContext2D, now: number, dt: number, t: number): void;
 }
@@ -128,7 +130,7 @@ export class TrayCanvas {
     const q = fxTierParams();
     const now = performance.now();
     const busy = this.painters.some(({ p }) => p.busy(now));
-    return framesFor(busy ? q.reactMs : Math.max(q.envMs, this.budget < 0.75 ? 39 : 0));
+    return framesFor(busy ? q.reactMs : Math.max(q.envMs, this.budget < 0.75 ? 39 : 0, ...this.painters.map(({ p }) => p.envMs ?? 0)));
   }
   private frame(now: number, dt: number) {
     if (now < this.holdUntil) return;

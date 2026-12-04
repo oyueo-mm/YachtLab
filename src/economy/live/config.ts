@@ -88,15 +88,22 @@ export const ECONOMY = {
     reducedCoins: 3,
     /** @4 (D-563): a completed match pays the reduced tier only with at least this score (score dumping). */
     reducedMinScore: 60,
-    /** Friend matches: at most this many rewarded per day (they still count toward the shared order). */
+    /**
+     * Friend matches: at most this many pay the FULL reward per day. ECON-PAIR-3b (OWNER 2026-12-03, D-1132): a normally
+     * completed friend match beyond it pays `reducedCoins` (within the daily positions) and progresses quests and
+     * achievements like any other match; an opponent's forfeit beyond it pays nothing.
+     */
     friendRewarded: 10,
     /**
-     * Matches against the same opponent: at most this many rewarded per day. EA-1 (BUG-ECON-ABUSE): random AND friend,
-     * members and guest seats (a guest seat is told apart by an opaque tag of its proven guest key).
-     * ECON-PAIR-2: 3 -> 10 (equal to `friendRewarded`, so friends are bounded by the friend cap; random rematches and
-     * the guest-seat cap `guestOpponentRewarded` are unchanged in effect). Playing more is never limited, only paying.
+     * Quick (random) matches against the same opponent: at most this many rewarded per day; `null` = no such limit.
+     * EA-1 (BUG-ECON-ABUSE) set it to 3 for random AND friend matches, ECON-PAIR-2 raised it to 10. ECON-PAIR-3
+     * (OWNER direction 2026-12-03, D-1130) abolished it for FRIEND matches and guest-seat tags: playing the same friend
+     * again and again is normal use. It stays at 10 for random matches only: the matchmaker's repeat-pair avoidance is
+     * soft (the same two players are paired again after 20 s of waiting), so it does not stop two accounts that queue
+     * together from farming the quick-match bonuses. Friends are bounded by `friendRewarded`, guest seats by
+     * `guestOpponentRewarded`, everyone by the daily positions, self-play (`abuse.selfPlay`) and the forfeit rules.
      */
-    sameOpponentRewarded: 10,
+    sameOpponentRewarded: 10 as number | null,
     /**
      * EA-1: matches against ANY guest seat (random + friend): at most this many rewarded per day. A guest key costs
      * nothing to make, so a per-guest cap alone is bypassed by opening a new private window.
@@ -126,7 +133,7 @@ export const ECONOMY = {
     friendSameOpponent: true as boolean,
     /** All guest seats together: at most `guestOpponentRewarded` rewarded matches a day. */
     guestSeatCap: true as boolean,
-    /** A match not rewarded because of a friend / same-opponent / guest cap progresses no quest, achievement or streak. */
+    /** A match not rewarded because of a friend (forfeit beyond the cap) / same-opponent / guest cap progresses no quest, achievement or streak. */
     cappedProgress: true as boolean,
     /** An opponent's forfeit is not a win for win quests, win achievements and the win streak. */
     forfeitNoWin: true as boolean,
@@ -160,11 +167,11 @@ export const ECONOMY = {
     perMatchMax: 24,
     perDayMax: 40,
     /**
-     * A co-player is "fresh" for the multiplayer bonus only with fewer than this many rewarded matches with me today.
-     * ECON-PAIR-2: stays 3 (it used to share `daily.sameOpponentRewarded`); the OWNER's change covers the base reward,
-     * not the multiplayer bonus, which keeps its ring-attack guard.
+     * A co-player is "fresh" for the multiplayer bonus only with fewer than this many rewarded matches with me today;
+     * `null` = every finished co-player counts (ECON-PAIR-3, D-1130). The bonus stays bounded without it: at most
+     * `perMatchMax` a match, `perDayMax` a day and the friend cap; guest seats still count `guestWeight`, at most `guestMax`.
      */
-    freshBelow: 3,
+    freshBelow: null as number | null,
   },
   /**
    * @4 (D-564) starter pick: once per member account (new and existing; never a guest wallet) one free item of these

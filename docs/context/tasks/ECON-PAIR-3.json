@@ -1,0 +1,94 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ECON-PAIR-3",
+  "goal": "같은 상대 보상 한도 폐지(OWNER 12-03 §5), 친구 10경기 초과분 3코인(PAIR-3b), 오프라인 REC-B(OFF-O3@2).",
+  "cycle": "CUSTOMER-FIRST",
+  "track": "ECON-PAIR",
+  "status": "in_progress",
+  "thread": "Remove same-opponent limit and boost offline rewards",
+  "branch": "claude/project-thread-kms864",
+  "prs": [],
+  "head": null,
+  "last_success_step": "랜덤 매칭 한도 10 유지(검증 지적), PAIR-3b·REC-B 구현·시험, 정책 지문 5c36d1f8fdbe 갱신",
+  "tests": [
+    {
+      "name": "vitest 전체",
+      "result": "pass"
+    },
+    {
+      "name": "독립 경제 검증",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "델타 독립 경제 검증",
+    "병합 뒤 수동 Worker 승인 1회(보상 지문 5c36d1f8fdbe)",
+    "오프라인 AI 난이도·기보 검증 강화 연구(OFFLINE-REWARD-2 §4-1)"
+  ],
+  "decisions": [
+    {
+      "what": "랜덤 매칭만 같은 상대 한도 10 유지",
+      "why": "매치메이커 반복 회피가 20초 대기 뒤 풀려 담합 방어가 없음(독립 검증 지적)",
+      "ref": "D-1130"
+    },
+    {
+      "what": "친구 10경기 초과분 정상 완료 시 3코인·진행 인정(PAIR-3b)",
+      "why": "OWNER 12-03 결정",
+      "ref": "D-1132"
+    },
+    {
+      "what": "오프라인 REC-B 채택",
+      "why": "OWNER 12-03 결정",
+      "ref": "D-1131"
+    }
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "rationale": "총괄 지정 없음, 기본 Sonnet",
+    "verified": "confirmed"
+  },
+  "delivery": {
+    "priority": "P1",
+    "risk": "high",
+    "integration": {
+      "bundled": false
+    },
+    "verification": {
+      "scope": "경제(보상 한도 해제·다인전 보너스 상한)",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "independent-verification"
+    },
+    "deploy": {
+      "path": "worker-manual",
+      "state": "blocked",
+      "blocked_by": "owner-approval"
+    }
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-03T10:50:00Z",
+  "next_steps": [
+    "델타 검증 요청",
+    "수동 Worker 승인 대기"
+  ],
+  "approvals": [
+    {
+      "item": "같은 상대 한도 폐지·PAIR-3b·REC-B",
+      "state": "approved",
+      "ref": "OWNER 12-03 cmsg_012b5mPN1bhJJ1JNbsYDmRxe8SRKrmsd3h1YWJmFi2rKWs"
+    },
+    {
+      "item": "Worker 수동 승인(정책 지문 rewards 5c36d1f8fdbe)",
+      "state": "pending",
+      "ref": "수동 Worker 묶음"
+    }
+  ]
+}
