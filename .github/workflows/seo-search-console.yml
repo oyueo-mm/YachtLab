@@ -1,0 +1,106 @@
+name: SEO Search Console
+# SEO-GSC-1 (D-1160~): daily read-only collection of Search Console data (search performance, URL inspection,
+# sitemap status) for the admin SEO screen and the statistics export. Authentication is Workload Identity Federation
+# (short-lived token, scope webmasters.readonly, no JSON key). It runs ONLY from main by schedule or by hand — never on
+# pull_request / pull_request_target / workflow_run — so untrusted PR code can never reach the credential.
+# Two jobs: `collect` holds id-token and can only read the repository; `publish` can write seo-state and has no id-token.
+on:
+  workflow_dispatch:
+    inputs:
+      verify_only:
+        description: "Only check the Search Console connection (writes nothing)"
+        type: boolean
+        default: false
+  schedule:
+    # Daily 04:17 KST (after the 10:41 KST IndexNow run's data day closes; Search Console data lags ~2 days)
+    - cron: "17 19 * * *"
+permissions: {}
+concurrency:
+  group: seo-search-console
+  cancel-in-progress: false
+env:
+  # Identifiers, not secrets (access is bound to this repository's main branch inside Google Cloud).
+  WIF_PROVIDER: projects/803376268675/locations/global/workloadIdentityPools/yachtlab-github/providers/github-actions
+  WIF_SERVICE_ACCOUNT: yachtlab-seo@yachtlab-515703.iam.gserviceaccount.com
+  GSC_SITE: https://yachtdicelab.app/
+jobs:
+  collect:
+    if: github.repository == 'oyueo-mm/YachtLab' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.WIF_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/webmasters.readonly
+          create_credentials_file: false
+      - name: Verify the Search Console connection
+        if: inputs.verify_only
+        env:
+          SC_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: node scripts/seo/search-console.mjs --verify-only --site "$GSC_SITE"
+      - name: Collect
+        if: "!inputs.verify_only"
+        env:
+          SC_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: node scripts/seo/search-console.mjs --site "$GSC_SITE" --sitemap public/sitemap.xml --out out/search-console.json
+      - uses: actions/upload-artifact@v4
+        if: "!inputs.verify_only"
+        with:
+          name: search-console
+          path: out/search-console.json
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    needs: collect
+    if: "!inputs.verify_only"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # push the seo-state branch
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: search-console
+          path: out
+      - name: Check the collected file
+        run: node -e 'const j=JSON.parse(require("fs").readFileSync("out/search-console.json","utf8")); if(j.schema!=="yachtlab-search-console-v1"||!Array.isArray(j.errors)) throw new Error("unexpected file"); if(/ya29\.|Bearer |eyJ/.test(JSON.stringify(j))) throw new Error("credential-like text in output")'
+      - name: Save to the seo-state branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch --depth=1 origin seo-state 2>/dev/null; then
+            git worktree add .seo-state FETCH_HEAD
+            git -C .seo-state checkout -B seo-state
+          else
+            git worktree add --orphan -b seo-state .seo-state
+          fi
+          mkdir -p .seo-state/seo-state
+          cp out/search-console.json .seo-state/seo-state/search-console.json
+          cd .seo-state
+          git add -A
+          if git diff --cached --quiet; then echo "unchanged"; exit 0; fi
+          git commit -q -m "seo: Search Console data ($(date -u +%F))"
+          for i in 1 2 3 4; do
+            git push origin seo-state && exit 0
+            sleep $((i * 5))
+            git fetch --depth=1 origin seo-state && git rebase FETCH_HEAD
+          done
+          exit 1

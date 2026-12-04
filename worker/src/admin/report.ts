@@ -9,6 +9,7 @@
  *  - breakdown cells that count people or rare events below MIN_CELL are `suppressed` (value null);
  *  - nothing here carries an account id, nickname, e-mail, IP or any per-person row; only sums.
  */
+import type { SearchConsoleData } from "./seo-dashboard";
 import { endStats, economyStats, firstSeen, has, itemStats, ledgerStats, matchStats, matchingStats, quality, sum, systemStats, type DayCounters, type LedgerReport } from "./stats";
 
 export const REPORT_SCHEMA = "yachtdicelab.admin-report";
@@ -22,7 +23,7 @@ export type Section = (typeof SECTIONS)[number];
 export const SECTION_LABELS: Record<Section, string> = { users: "이용자", games: "게임", economy: "경제", gacha: "뽑기", shop: "상점·상품", growth: "홍보·성장", ops: "운영" };
 
 export type Status = "measured" | "zero" | "not_collected" | "disabled" | "suppressed" | "insufficient";
-export type Basis = "server-verified" | "server-counter" | "ledger-scan" | "client-reported" | "estimate" | "none";
+export type Basis = "server-verified" | "server-counter" | "ledger-scan" | "client-reported" | "external-report" | "estimate" | "none";
 export type Metric = {
   id: string; section: Section; group?: string; label: string; unit: string; value: number | null; status: Status; basis: Basis;
   previous?: number | null; change?: number | null; changePct?: number | null; denominator?: number | null; since?: string | null; definition?: string; note?: string;
@@ -38,6 +39,8 @@ export type ReportInput = {
   hub: DayCounters[]; hubPrev: DayCounters[] | null; hourlySince: string | null;
   act: ActDay[]; actPrev: ActDay[]; indexed: number | null; actSince: string | null;
   ledger: LedgerReport; ledgerPrev: LedgerReport; play: PlayInput; usage: unknown;
+  /** SEO-GSC-1: Search Console collection (absent = not collected). */
+  search?: SearchConsoleData | null;
 };
 
 const round = (v: number, d = 4) => Math.round(v * 10 ** d) / 10 ** d;
@@ -335,7 +338,22 @@ export function buildReport(i: ReportInput) {
       b.put("growth", "growth.invite", "초대 링크 보냄", "events", feat(playCur, (n) => n === "invite.sent"), { ...playBasis, prev: feat(playPrv, (n) => n === "invite.sent") });
       b.put("growth", "growth.signupClick", "가입 동작(기기 보고)", "events", feat(playCur, (n) => n === "signup"), { ...playBasis, prev: feat(playPrv, (n) => n === "signup") });
     }
-    b.put("growth", "growth.search", "검색엔진 성과(노출·클릭·색인)", "n/a", null, { status: "not_collected", note: "서비스가 수집하지 않음. 검색 콘솔(Google·네이버·Bing) 수치를 OWNER가 별도로 제공해야 함" });
+    const sc = i.search;
+    if (!sc) {
+      b.put("growth", "growth.search", "검색엔진 성과(노출·클릭·색인)", "n/a", null, { status: "not_collected", note: "Google Search Console 수집 전(매일 자동 수집). Bing·네이버 수치는 수집하지 않음" });
+    } else {
+      const p = sc.performance, ix = sc.index?.summary, sm = sc.sitemaps;
+      const ext = (has: unknown, o: Opts = {}): Opts => ({ basis: "external-report", group: "growth.search", since: p?.range.from ?? null, note: `Google Search Console ${p ? `${p.range.from}~${p.range.to}(최근 ${p.range.days}일, 약 2일 지연) · ` : ""}수집 ${sc.generatedAt.slice(0, 16).replace("T", " ")}Z · 보고서 기간 선택과 무관`, ...(has ? {} : { status: "not_collected" as Status }), ...o });
+      b.group("growth", "growth.search", "검색엔진 성과(Google)", "Search Console의 최근 28일 값. 보고서의 기간 선택과 무관하며 비교 기간은 없음");
+      b.put("growth", "growth.search.clicks", "Google 검색 클릭", "clicks", p?.totals.clicks, ext(p));
+      b.put("growth", "growth.search.impressions", "Google 검색 노출", "impressions", p?.totals.impressions, ext(p));
+      b.put("growth", "growth.search.ctr", "Google 검색 클릭률", "ratio", p?.totals.ctr, ext(p, { decimals: 4 }));
+      b.put("growth", "growth.search.position", "Google 평균 게재순위", "rank", p?.totals.position, ext(p, { decimals: 2 }));
+      b.put("growth", "growth.search.indexed", "Google 색인된 URL(검사한 사이트맵 URL 중)", "urls", ix?.indexed, ext(ix, { denominator: ix?.inspected ?? null }));
+      b.put("growth", "growth.search.notIndexed", "Google 색인되지 않은 URL", "urls", ix?.notIndexed, ext(ix));
+      b.put("growth", "growth.search.canonicalMismatch", "Google이 다른 대표 URL을 고른 URL", "urls", ix?.canonicalMismatch, ext(ix));
+      b.put("growth", "growth.search.sitemapIssues", "사이트맵 오류·경고 합계", "issues", sm ? sm.reduce((a, s) => a + s.errors + s.warnings, 0) : null, ext(sm));
+    }
     b.put("growth", "growth.campaign", "캠페인·소재 단위 성과", "n/a", null, { status: "not_collected", note: "UTM은 source·medium의 닫힌 목록만 저장하고 campaign·content는 저장하지 않음" });
     b.put("growth", "growth.share.influx", "공유·초대 링크 유입", "visits", null, { status: "not_collected", note: "위 유입 채널 표에서 medium=result_card·daily_card·invite 행으로 확인(기기 보고 켜짐 필요)" });
   }
@@ -377,7 +395,7 @@ export function buildReport(i: ReportInput) {
     },
     basisLegend: {
       "server-verified": "서버가 직접 확인·기록(회원 계정 기준)", "server-counter": "서버 일 카운터 합계", "ledger-scan": "계정 원장 재합산(마지막 대조 시점까지)",
-      "client-reported": "기기가 보고한 값(과소 집계 가능, 근거 약함)", estimate: "추정·근사(정의 참고)", none: "값 없음",
+      "client-reported": "기기가 보고한 값(과소 집계 가능, 근거 약함)", "external-report": "외부 서비스(Google Search Console)가 보고한 값(정의·지연은 해당 서비스 기준)", estimate: "추정·근사(정의 참고)", none: "값 없음",
     },
     privacy: {
       aggregatesOnly: true, minCell: MIN_CELL, minDenominator: MIN_DENOM,

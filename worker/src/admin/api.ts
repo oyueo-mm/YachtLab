@@ -86,6 +86,8 @@ export type AdminBackends = {
   hubRange?(from: number, to: number): Promise<{ days: DayCounters[]; hourlySince?: string; generatedAt?: number }>;
   /** ANALYTICS-2 client-reported daily counters (PlayStats.summary); absent while PLAY_STATS is off. */
   playStats?(from: string, to: string): Promise<unknown | null>;
+  /** SEO-GSC-1: last Search Console collection (null = none yet); absent on older backends. */
+  searchConsole?(): Promise<import("./seo-dashboard").SearchConsoleData | null>;
   usage(): Promise<unknown>;
   liveActivity(): Promise<unknown>;
   flags: Record<string, unknown>;
@@ -497,7 +499,7 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
         const asked = (url.searchParams.get("sections") ?? "").split(",").filter((x): x is Section => (SECTIONS as readonly string[]).includes(x));
         const sections = asked.length ? SECTIONS.filter((s) => asked.includes(s)) : [...SECTIONS];
         const compare = url.searchParams.get("compare") !== "0";
-        const [hub, prevHub, activity, ledger, usage, play] = await Promise.all([
+        const [hub, prevHub, activity, ledger, usage, play, search] = await Promise.all([
           b.hubRange ? b.hubRange(r.from, r.to) : b.hubReport(r.len),
           compare && b.hubRange ? b.hubRange(r.prevFrom, r.prevTo).catch(() => null) : Promise.resolve(null),
           b.admin.op<{ days: ActDay[]; indexedMembers?: number; since?: string | null }>("activityRange", r.prevFrom, r.to).catch(() => null),
@@ -509,6 +511,7 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
             const sum = (await b.playStats(lo, isoDate(r.to)).catch(() => undefined)) as { rows?: { day: string; key: string; n: number }[]; keptFrom?: string } | null | undefined;
             return sum ? { status: "ok", rows: sum.rows ?? [], keptFrom: sum.keptFrom ?? null, clamped: (compare ? r.prevFrom : r.from) < r.to - 91 } : { status: "failed", rows: [] };
           })(),
+          b.searchConsole ? b.searchConsole().catch(() => null) : Promise.resolve(null),
         ]);
         const inR = (d: string) => d >= isoDate(r.from) && d <= isoDate(r.to);
         const days = (activity?.days ?? []) as ActDay[];
@@ -518,7 +521,7 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
           now, sections, compare, range: { from: isoDate(r.from), to: isoDate(r.to), days: r.len }, prev: { from: isoDate(r.prevFrom), to: isoDate(r.prevTo) },
           hub: hub.days, hubPrev: prevHub ? prevHub.days : null, hourlySince: (hub as { hourlySince?: string }).hourlySince ?? null,
           act: days.filter((x) => inR(x.day)), actPrev: compare ? days.filter((x) => !inR(x.day)) : [], indexed: activity?.indexedMembers ?? null, actSince: (activity as { since?: string | null } | null)?.since ?? null,
-          ledger: pick(ledger, r.from, r.to), ledgerPrev: compare ? pick(ledger, r.prevFrom, r.prevTo) : null, play, usage,
+          ledger: pick(ledger, r.from, r.to), ledgerPrev: compare ? pick(ledger, r.prevFrom, r.prevTo) : null, play, usage, search,
         }));
       }
       if (path === "/api/admin/stats/ledger-scan") {

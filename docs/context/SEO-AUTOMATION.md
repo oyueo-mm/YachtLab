@@ -14,6 +14,10 @@
    - **기록**: `seo-state` 브랜치의 `seo-state/state.json`(엔드포인트별 제출 상태), `log.jsonl`(모든 시도: 시각·커밋·실행 URL·응답 코드·시도 횟수·URL 목록), `last-verify.json`(마지막 검증 보고서). 실행 요약은 Actions Job Summary와 30일 보존 아티팩트에도 남는다.
    - **수동 실행**: Actions → SEO IndexNow → Run workflow. `mode=changed|all`, `dry_run`, `endpoints=bing,naver`.
 
+## Search Console 수집 (SEO-GSC-1, D-1160)
+
+`seo-search-console.yml`이 매일 04:17 KST(수동 실행 가능)에 main에서만 실행된다. WIF로 단기 토큰(범위 `webmasters.readonly`)을 받아 `scripts/seo/search-console.mjs`가 검색 실적·URL 검사·사이트맵 상태를 모아 `seo-state` 브랜치 `seo-state/search-console.json`에 커밋한다. 관리자 콘솔 "검색 노출" 화면과 통계 내보내기(`growth.search*`)가 이 파일을 읽는다. 연결만 확인하려면 Run workflow의 `verify_only`를 켠다. 인증은 PR 이벤트에서 일어나지 않고 `id-token: write`는 수집 잡에만 있다.
+
 ## 키와 소유권 파일
 
 - IndexNow 키 `b3678a0369af6c2c422e25516dad7aab`(공개 값, 비밀 아님). 호스트 루트 `https://oyueo-mm.github.io/<key>.txt`(oyueo-mm/oyueo-mm.github.io 저장소)와 프로젝트 `https://oyueo-mm.github.io/YachtLab/<key>.txt`(`public/`)에 둔다. 제출은 루트 위치를 `keyLocation`으로 쓰고, 루트 파일이 없으면 프로젝트 위치로 대체한다(하위 경로의 키는 그 경로 아래 URL에만 유효하며 현재 URL은 모두 `/YachtLab/` 아래). 설정: `scripts/seo/indexnow.json`.

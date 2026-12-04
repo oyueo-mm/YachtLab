@@ -1,0 +1,49 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "SEO-GSC-1",
+  "goal": "Search Console API를 WIF로 연결해 검색 실적·색인·사이트맵을 자동 수집하고 관리자 검색 노출 화면·통계 내보내기에 통합(OWNER 2026-12-04)",
+  "track": "SEO-GSC-1",
+  "status": "review",
+  "thread": "Connect Search Console via WIF",
+  "branch": "claude/project-thread-f5rmgx",
+  "prs": [],
+  "last_success_step": "수집 스크립트·워크플로·Worker 라우트·관리자 화면·내보내기 구현, 단위 시험 통과",
+  "tests": [
+    {
+      "name": "seo-search-console 9건, admin 13개 파일 155건",
+      "result": "pass",
+      "sha": null
+    }
+  ],
+  "depends_on": [
+    "SEO-2"
+  ],
+  "decisions": [
+    {
+      "what": "수집은 Actions, Worker는 seo-state 브랜치 읽기만(Worker에 Google 자격 증명 없음)",
+      "why": "WIF는 GitHub OIDC 전용이고 Workers Free 한도·시크릿 최소화",
+      "ref": "D-1160"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "GCP·Search Console 설정",
+      "state": "approved"
+    }
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "cycle": "MASTER-ROADMAP",
+  "updated_at": "2026-12-04T17:56:41Z",
+  "head": null,
+  "next_steps": [
+    "독립 보안 검증(YACHTLAB-VERIFY)",
+    "병합 뒤 main에서 verify_only 실행으로 실제 연결 확인",
+    "첫 수집 결과 확인"
+  ],
+  "remaining": [
+    "실제 API 연결 검증은 병합 뒤 main에서만 가능"
+  ]
+}
