@@ -54,6 +54,7 @@ import { LEVEL_LABELS, type PuzzleLevel } from "../../src/daily/puzzles/types";
 import { activityFor, reportCompletion, type DailyContentSink } from "./daily-activity";
 import { dailyAdminRoutes } from "./daily-admin";
 import { DEFAULT_PAGES_URLS, devDashboardRoutes } from "./admin/dev-dashboard";
+import { loadSearchConsole, seoRoutes } from "./admin/seo-dashboard";
 import { boardName, type BoardEntry, type Visibility } from "../../src/daily/ranking";
 import { FOLD_DELAY_MS, PURGE_EVERY_MS, PlayStatsCore, type StatsSql } from "./play-stats";
 import { STAT_LIMITS, type StatMetric } from "../../src/analytics/play-stats-contract";
@@ -2446,6 +2447,7 @@ export default {
         hubReport: (d) => hub().report(d) as never,
         hubRange: (from, to) => hub().reportRange(from, to) as never,
         ...(env.PLAY_STATS === "on" && env.STATS ? { playStats: (from: string, to: string) => env.STATS!.get(env.STATS!.idFromName("stats")).summary(from, to, null) } : {}),
+        searchConsole: () => loadSearchConsole({ fetch: (u, i) => fetch(u, i), repo: "oyueo-mm/YachtLab", now: Date.now }),
         usage: () => directory.usage(),
         liveActivity: () => hub().activity(),
         flags: { signIn: !!auth, economy: env.ECONOMY === "on", diceDraw: env.DICE_DRAW === "on", serverAi: env.SERVER_AI !== "off", adminWrites: env.ADMIN_WRITES === "on", approval: adminSettings(env).approval /* SEC-1 2차 ADM-8: the policy the router applies */, feedback: env.FEEDBACK_BOARD === "on", attachments: false, friendResidueCleanup: env.FRIEND_RESIDUE_CLEANUP ?? "off" },
@@ -2464,6 +2466,8 @@ export default {
           ...labAdminRoutes({ crypto: labCrypto }),
           // DEV-DASHBOARD-1: read-only development status (GET only, stats.read)
           ...devDashboardRoutes({ fetch: (u, i) => fetch(u, i), ...(env.DEV_GITHUB_TOKEN ? { token: env.DEV_GITHUB_TOKEN } : {}), repo: "oyueo-mm/YachtLab", now: Date.now, pagesUrls: DEFAULT_PAGES_URLS }),
+          // SEO-GSC-1: Search Console data collected by the daily workflow (GET only, stats.read)
+          ...seoRoutes({ fetch: (u, i) => fetch(u, i), repo: "oyueo-mm/YachtLab", now: Date.now }),
         ],
       });
       // LAB-ADMIN-1: the game site asks whether this browser may show the research labs (answers 404 otherwise).
