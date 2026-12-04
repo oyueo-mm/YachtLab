@@ -1,8 +1,8 @@
 name: SEO Search Console
 # SEO-GSC-1 (D-1160~): daily read-only collection of Search Console data (search performance, URL inspection,
 # sitemap status) for the admin SEO screen and the statistics export. Authentication is Workload Identity Federation
-# (short-lived token, scope webmasters.readonly, no JSON key). It runs ONLY from main by schedule or by hand — never on
-# pull_request / pull_request_target / workflow_run — so untrusted PR code can never reach the credential.
+# (short-lived token, scope webmasters.readonly, no JSON key). It runs ONLY from main by schedule or by hand, never on
+# any pull request or workflow-chained event, so untrusted PR code can never reach the credential.
 # Two jobs: `collect` holds id-token and can only read the repository; `publish` can write seo-state and has no id-token.
 on:
   workflow_dispatch:
