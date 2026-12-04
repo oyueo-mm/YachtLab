@@ -1,7 +1,7 @@
 import type { CoachStep } from "./Coach";
 
 /**
- * Short step-by-step guides for 인벤토리·강화, 퀘스트, 업적 (A4). They explain and point at the real UI;
+ * Short step-by-step guides for 인벤토리·강화, 퀘스트, 업적 (A4) and 출석·보상 (GUIDE-AUDIT-1). They explain and point at the real UI;
  * they never buy, upgrade, equip or move currency, give no reward for finishing, and can be skipped
  * (건너뛰기 / Esc) and replayed from the page's 사용법 button. The shop and draw guides already cover
  * buying, preview, odds and duplicates, so nothing about those is repeated here.
@@ -15,11 +15,17 @@ export const INVENTORY_STEPS: CoachStep[] = [
 ];
 export const QUEST_STEPS: CoachStep[] = [
   { target: '.item-tabs[aria-label="퀘스트 종류"]', title: "일일·주간·업적", body: "일일은 매일, 주간은 매주 새로 바뀌어요. 업적 탭에서는 오래 걸리는 목표를 볼 수 있어요." },
-  { target: ".quest-list", title: "진행도와 보상", body: "퀘스트마다 진행도와 코인·보석 보상이 보여요. 빠른 대전·친구 대전·서버 AI 대전을 끝까지 마친 경기만 진행돼요." },
-  { target: ".quest-list", title: "마음에 안 드는 퀘스트", body: "일일 퀘스트는 하루 한 번 무료로 교체할 수 있어요. 완료한 퀘스트는 바꿀 수 없어요." },
+  { target: ".quest-list", title: "진행도와 보상", body: "퀘스트마다 진행도와 코인·보석 보상이 보여요. 빠른 대전·친구 대전·서버 AI 대전을 끝까지 마친 경기가 진행돼요. 로컬·1인 경기는 경기 수·플레이 일수 퀘스트에만 반영돼요." },
+  { target: ".quest-list", title: "마음에 안 드는 퀘스트", body: "일일 퀘스트는 하루 한 번, 주간 퀘스트는 주에 한 번 무료로 교체할 수 있어요. 완료한 퀘스트와 받은 보상은 그대로예요." },
 ];
 export const ACHIEVEMENT_STEPS: CoachStep[] = [
   { target: '[role="tabpanel"][aria-label="업적"] .ach-summary', title: "업적 목록", body: "전체 달성률과 지금까지 받은 보상이 위에 보여요. 아래 카드는 누적·실력·행운·수집·숨김 도전으로 나눠 볼 수 있어요." },
   { target: '[role="tabpanel"][aria-label="업적"] .ach-grid', title: "단계와 보상", body: "같은 기록을 쌓는 업적은 단계로 묶여 있어요. 카드마다 다음 단계 진행도와 코인·보석·칭호 보상이 보이고, 숨김 도전은 달성하면 이름이 공개돼요. 안내를 끝까지 본다고 보상이 따로 생기지는 않아요." },
   { target: '[role="tabpanel"][aria-label="업적"] .ach-showcase', title: "대표 업적", body: "달성한 업적 카드의 별을 누르면 대표 업적으로 3개까지 고를 수 있고, 프로필에 보여요." },
+];
+export const REWARDS_STEPS: CoachStep[] = [
+  { target: ".rw-att", title: "출석", body: "7일 한 바퀴예요. 하루 한 번 출석을 누르면 그날 보상을 받고, 결석해도 이어져요. 하루는 한국 시간 0시에 바뀌어요." },
+  { target: ".rw-act", title: "연속 활동", body: "끝까지 마친 서버 경기나 오늘의 요트를 완료한 날이 이어져요. 주 1회는 쉬어도 이어지고, 일수별 보상은 계정당 한 번이에요." },
+  { target: ".rw-ws", title: "이번 주 최고 연승", body: "빠른 대전에서 연승할수록 단계 보상이 쌓여요. 패배·기권하면 0으로 돌아가고 매주 월요일에 초기화돼요." },
+  { target: ".rw-inbox", title: "선물·교환 코드", body: "받을 선물과 교환 코드는 보관함에서 받아요. 안내를 끝까지 본다고 보상이 따로 생기지는 않아요." },
 ];
