@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 154,
-  "active": 73,
+  "tasks": 155,
+  "active": 74,
   "byStage": {
    "done": 76,
    "research": 6,
    "dev": 23,
-   "verify": 37,
+   "verify": 38,
    "merge": 6,
    "live": 3,
    "deploy": 2,
@@ -3401,6 +3401,63 @@
     "온라인 굴림 연출은 서버 diceRolled 이벤트에서 받은 눈·굴림 번호·굴린 사람 점수판(그 뒤 기록한 칸 제외)으로 판단(ThrowAt)",
     "연출 층이 굴림을 시작하는 렌더에 처음 마운트돼도 아직 재생하지 않은 이벤트 굴림이면 재생",
     "합쳐진 경우 3D 굴림은 그리지 않는다(기존 동작, 표는 기록 연출 눈을 보여 줌), 연출은 한 번 재생"
+   ]
+  },
+  {
+   "id": "GACHA-ART-FINAL",
+   "goal": "확정된 3D 뽑기 공개 연출을 실제 게임에 구현(주사위·보드, 티어별 1.4~6.0초, 상품별 환경, 폴백), 독립 검증 후 병합·배포. 선행: GACHA-REFINE-4/ART-4/ART-5 연구·시제품(OWNER가 3D 방향 최종 채택, 12-04 01:49Z)",
+   "cycle": "NEXT-UX",
+   "track": "GACHA",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Build final 3D gacha reveal",
+   "branch": "claude/project-thread-s0y4fh",
+   "prs": [
+    496
+   ],
+   "head": "b50fb75471997b40397a6ef6e79d358460f8b2de",
+   "updatedAt": "2026-12-04T02:12:00Z",
+   "lastStep": "PR #496 생성, 단위·Playwright 시험 통과(에뮬레이션)",
+   "nextStep": "UI 독립 검증 → 병합(Pages 자동) → 실서비스 확인",
+   "remaining": 4,
+   "remainingFirst": [
+    "UI 독립 검증과 병합(PR #496)",
+    "실기기 성능·발열 확인",
+    "2차: 던지기 장면 통합, 10연 압축, 우주·오로라·폭풍 전용 연출"
+   ],
+   "dependsOn": [],
+   "wait": {
+    "kind": "ci",
+    "detail": "PR #496 CI와 UI 독립 검증",
+    "action": null,
+    "since": null
+   },
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 4
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "실제 PBR 렌더러(three 0.170, die-materials, studio-env)로 가죽 테이블·황동 링·받침대 무대 구현",
+    "일반 1.4s·고급 2.2s·영웅 3.2s·전설 4.4s·신화 6.0s, 연출은 티어와 시간만의 순수 함수",
+    "WebGL 실패·2.5D·정지 모드·주사위/보드 외 상품은 기존 2D 연출로 폴백",
+    "1차는 공개·결과 단계만 3D, 던지기는 기존 물리 테이블 유지, 나머지는 2차 분할"
    ]
   },
   {
