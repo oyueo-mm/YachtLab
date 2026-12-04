@@ -7,11 +7,9 @@
   "status": "review",
   "thread": "Build final 3D gacha reveal",
   "branch": "claude/project-thread-s0y4fh",
-  "prs": [
-    496
-  ],
-  "head": "b50fb75471997b40397a6ef6e79d358460f8b2de",
-  "last_success_step": "PR #496 생성, 단위·Playwright 시험 통과(에뮬레이션)",
+  "prs": [],
+  "head": null,
+  "last_success_step": "1차 PR #496 병합. 2차 저사양 단계 하향(해상도→그림자→파티클·보드 갱신) 구현",
   "tests": [
     {
       "name": "vitest draw-show·draw-flow·reveal-plan 23건",
@@ -32,10 +30,9 @@
   ],
   "depends_on": [],
   "remaining": [
-    "UI 독립 검증과 병합(PR #496)",
+    "2차 PR 검증·병합",
     "실기기 성능·발열 확인",
-    "2차: 던지기 장면 통합, 10연 압축, 우주·오로라·폭풍 전용 연출",
-    "효과음 샘플(무료 CC0) 검토"
+    "던지기 장면 통합, 10연 최고 등급 카드 3D 공개, 우주·오로라·폭풍 전용 연출"
   ],
   "decisions": [
     {
@@ -53,6 +50,10 @@
     {
       "what": "1차는 공개·결과 단계만 3D, 던지기는 기존 물리 테이블 유지, 나머지는 2차 분할",
       "why": "범위가 커서 충돌·위험을 줄이고 빨리 배포"
+    },
+    {
+      "what": "느린 프레임이 이어지면 3단계로 품질 하향(1회성): 해상도 1 → 그림자 단순화·스포트 그림자 끔 → 파티클 절반·보드 갱신 15fps. 코어 4 이하 기기는 처음부터 해상도 1",
+      "why": "독립 검증 권고: 폰 CPU 4배에서 신화 3D 프레임 평균 42ms"
     }
   ],
   "approvals": [
@@ -66,14 +67,13 @@
     }
   ],
   "next_steps": [
-    "UI 독립 검증 → 병합(Pages 자동) → 실서비스 확인",
-    "1차 병합 후 이 스레드에서 2차 시작"
+    "2차 PR → 독립 검증 → 병합"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-04T02:12:00Z",
+  "updated_at": "2026-12-04T03:19:10Z",
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "sonnet",
@@ -83,6 +83,6 @@
   },
   "wait": {
     "kind": "ci",
-    "detail": "PR #496 CI와 UI 독립 검증"
+    "detail": "2차 PR CI"
   }
 }
