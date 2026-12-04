@@ -1,0 +1,66 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "LAB-ADMIN-1",
+  "goal": "기존 연구실 7종을 관리자 화면 '연구실' 메뉴로 이동하고, 직접 URL 우회를 막는 접근 통제를 적용한다(OWNER 12-04 P0-1).",
+  "cycle": "ADDENDUM-3",
+  "track": "ADMIN",
+  "status": "in_progress",
+  "thread": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeVztU9GwscY5WddGUK6RyrN",
+  "branch": "claude/project-thread-2phd8i",
+  "prs": [],
+  "head": "3609e7e",
+  "last_success_step": "구현·단위 시험(vitest lab-gate 2종, dev-dashboard)·economy-lab Playwright 1건 통과",
+  "tests": [
+    {
+      "name": "vitest lab-gate·lab-gate-client·dev-dashboard·admin*",
+      "result": "pass",
+      "sha": "3609e7e"
+    },
+    {
+      "name": "Playwright economy-lab desktop (LEGAL_PREVIEW 빌드)",
+      "result": "pass",
+      "sha": "3609e7e"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR 열기·CI",
+    "독립 검증(보안 스레드, 고위험: 권한 코드)",
+    "병합",
+    "수동 Worker 승인 후 배포",
+    "실서비스에서 관리자 연구실 열기 확인"
+  ],
+  "decisions": [
+    {
+      "what": "연구실 구현은 정적 게임 사이트의 기존 화면을 재사용",
+      "why": "Workers Free 한도 때문에 Worker 내장 관리자 번들에 AI 모델·DP 표를 넣을 수 없음"
+    },
+    {
+      "what": "접근 통제는 관리자 lab.use 권한의 60초 티켓 → 게임 사이트 4시간 토큰 → 화면 전환마다 Worker가 ADMIN_ACCOUNTS 재확인",
+      "why": "저장 상태 없이 AUTH_SECRET 봉인만 사용, 권한 회수가 즉시 반영, 직접 URL은 홈으로 열림"
+    },
+    {
+      "what": "한계를 문서화: 연구실 스크립트 자체는 공개 저장소·정적 사이트에 있음",
+      "why": "서버 자원이 있는 온라인 테스트 연구실은 별도 LAB_KEY로도 보호됨"
+    },
+    {
+      "what": "테스트 빌드(LEGAL_PREVIEW=1)·개발 서버는 티켓 없이 연구실을 연다",
+      "why": "기존 UI 시험 16개 파일 유지, Pages 빌드는 이 값을 설정하지 않음"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "Worker 관리자 권한 코드(roles.ts) 변경 → 수동 Worker 배포",
+      "state": "pending",
+      "ref": "PR 병합 후 승인 링크 제공"
+    }
+  ],
+  "next_steps": [
+    "PR 생성 → 독립 검증 → 병합 → 수동 Worker 배포 → 실서비스 확인"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-04T12:42:16Z"
+}

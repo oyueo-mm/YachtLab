@@ -7,7 +7,7 @@
  */
 import type { IconName } from "../ui/icons";
 
-export type Menu = "dev" | "owner" | "roadmap" | "deploy" | "quality" | "dashboard" | "export" | "users" | "matches" | "matching" | "economy" | "items" | "quests" | "rewards" | "codes" | "notices" | "reports" | "appeals" | "suggestions" | "system" | "actions" | "audit" | "passkeys";
+export type Menu = "labs" | "dev" | "owner" | "roadmap" | "deploy" | "quality" | "dashboard" | "export" | "users" | "matches" | "matching" | "economy" | "items" | "quests" | "rewards" | "codes" | "notices" | "reports" | "appeals" | "suggestions" | "system" | "actions" | "audit" | "passkeys";
 export type Badge = "actions" | "reports" | "appeals" | "suggestions";
 export type MenuItem = { id: Menu; label: string; group: GroupId; icon: IconName; perm: string; description: string; keywords?: string; badge?: Badge; writes?: boolean };
 export type GroupId = "dashboard" | "people" | "game" | "economy" | "operations" | "devops" | "system";
@@ -42,6 +42,7 @@ export const MENUS: MenuItem[] = [
   { id: "appeals", label: "이의제기", group: "operations", icon: "appeals", perm: "reports.read", description: "제재에 대한 회원의 이의제기를 검토해요.", badge: "appeals", writes: true },
   { id: "suggestions", label: "사용자 제안", group: "operations", icon: "suggestions", perm: "reports.read", description: "건의 게시판의 제안과 제보를 분류하고 답변해요.", keywords: "건의 피드백 버그", badge: "suggestions", writes: true },
   { id: "dev", label: "개발 현황", group: "devops", icon: "dashboard", perm: "stats.read", description: "작업·PR·CI·단계별 진행을 한눈에 봐요(읽기 전용).", keywords: "개발 작업 PR 진행 타임라인" },
+  { id: "labs", label: "연구실", group: "devops", icon: "match", perm: "lab.use", description: "AI 대전 관전·토너먼트·전략 분석·주사위·경제·꾸미기 미리보기·온라인 테스트 연구실을 열어요.", keywords: "연구실 AI 관전 토너먼트 분석 실험 테스트 다인전" },
   { id: "owner", label: "OWNER 할 일", group: "devops", icon: "alert", perm: "stats.read", description: "OWNER만 할 수 있는 승인·설정·확인을 한곳에 모아 봐요.", keywords: "승인 할 일 실기기 시크릿" },
   { id: "roadmap", label: "개발 로드맵", group: "devops", icon: "quests", perm: "stats.read", description: "로드맵, 의존, 결정 기록, 기능별 개발 이력.", keywords: "마일스톤 결정 계획" },
   { id: "deploy", label: "배포·버전", group: "devops", icon: "rewards", perm: "stats.read", description: "운영 버전과 main의 차이, 배포 이력, 승인 대기, 실패 원인.", keywords: "배포 CI Worker Pages 버전" },

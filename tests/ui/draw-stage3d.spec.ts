@@ -20,7 +20,7 @@ for (const [hand, itemId, label] of [["pair", "dice.mint", "common"], ["full", "
     const stage = page.locator(".draw-stage3d");
     await expect(stage).toBeVisible({ timeout: 15000 });
     await page.screenshot({ path: `/tmp/shots/${label}-${info.project.name}-reveal.png` });
-    await expect(page.locator(".draw-result.on-stage")).toBeVisible({ timeout: 15000 });
+    await expect(page.locator(".draw-result-stage")).toBeVisible({ timeout: 15000 });
     await expect(stage).toBeVisible();
     await page.waitForTimeout(500);
     await page.screenshot({ path: `/tmp/shots/${label}-${info.project.name}-result.png` });
@@ -37,7 +37,7 @@ test("3D stage: a tap during the reveal jumps to the result", async ({ page }) =
   await expect(page.locator(".draw-stage3d")).toBeVisible({ timeout: 15000 });
   await page.waitForTimeout(700);
   await page.locator(".draw-stage3d").click({ position: { x: 20, y: 20 } });
-  await expect(page.locator(".draw-result.on-stage")).toBeVisible({ timeout: 3000 });
+  await expect(page.locator(".draw-result-stage")).toBeVisible({ timeout: 3000 });
 });
 
 test("2.5D keeps the 2D show (no 3D stage)", async ({ page }) => {

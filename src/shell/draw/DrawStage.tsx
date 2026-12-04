@@ -161,6 +161,28 @@ export function DrawShowcase({ receipt, item, compact, canRepeat, repeatLabel, o
   const duplicate = receipt.duplicateCoins > 0;
   const tier = item.tier as DrawTier;
   useItemSound(item, !compact && animate && !stage3d);
+  if (stage3d && !compact) {
+    // GACHA-ART-REFINE-2: no card over the item. Name, tier and type sit under the plinth on the stage itself; new / duplicate
+    // is said once; Lv.1~3 is a small aside; the internal hand stays out of the main result (screen readers still get it).
+    const kind = item.category === "dice" ? "주사위" : item.category === "board" ? "보드판" : "";
+    return (
+      <div className={`draw-result draw-result-stage tier-${tier} ${duplicate ? "duplicate" : "fresh"}`} role="group" aria-label={t("draw.result.aria")}>
+        <p className="drs-meta"><span className="drs-tier">{tierLabel(tier)}</span>{kind && <> · {kind}</>}</p>
+        <strong className="drs-name">{item.name}</strong>
+        <p className={"drs-status" + (duplicate ? " dup" : "")}>
+          {duplicate ? t("draw.result.dup", { coins: receipt.duplicateCoins }) : t("draw.result.new")}
+          {wallet !== undefined && <span className="drs-balance"> · {t("draw.result.balance", { coins: wallet.toLocaleString("ko-KR") })}</span>}
+        </p>
+        <span className="sr-only">{HANDS[receipt.hand].title} {receipt.dice.join(" · ")}</span>
+        {item.maxLevel > 1 && <div className="drs-levels"><LevelTabs item={item} level={level} setLevel={setLevel ?? (() => {})} /></div>}
+        <div className="drs-actions">
+          <button type="button" className="primary" disabled={!canRepeat} onClick={onRepeat}><RotateCcw size={15} aria-hidden="true" /> {repeatLabel}</button>
+          <button type="button" className="ghost" onClick={onClose} autoFocus>{t("draw.batch.ok")}</button>
+          {!duplicate && <a className="drs-equip" href="#inventory">{t("draw.result.equip")}</a>}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className={`draw-result tier-${tier} cat-${item.category} ${duplicate ? "duplicate" : "fresh"} ${compact ? "compact" : "showcase"}${animate ? " reveal" : ""}${stage3d && !compact ? " on-stage" : ""}`} role={compact ? "status" : "group"} aria-label={compact ? undefined : t("draw.result.aria")}>
       {!compact && <div className="draw-showcase-stage" aria-hidden="true"><div className="draw-rays soft" /></div>}

@@ -15,7 +15,7 @@ const TestLab = lazy(() => import("../testlab/TestLab"));
 
 /**
  * Research lab entry (lazy-loaded chunk). Everything here is an advanced/research tool,
- * structurally separated from the regular game modes. No access control is applied.
+ * structurally separated from the regular game modes. Opened from the admin console only (LabGuard).
  */
 export default function LabScreen({
   route,
