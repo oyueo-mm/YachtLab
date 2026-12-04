@@ -5,7 +5,7 @@ import { MultiScoreboard } from "../MultiScoreboard";
 import { total, upper, type Category } from "../engine";
 import type { MultiGame } from "../multi-engine";
 import { cue } from "../feedback/feedback";
-import { t } from "../i18n";
+import { t, type MessageKey } from "../i18n";
 import { Spotlight } from "../ui/Spotlight";
 import { LEVEL_LABELS, keepKey, scoreKey } from "./puzzles/types";
 import { PRACTICE, type PracticeQuestion } from "./daily-tutorial-data";
@@ -14,7 +14,7 @@ import "../onboarding.css";
 import "./daily.css";
 
 /**
- * TUTORIAL-ACTION-1 (replaces the eight text pages of DAILY-TUTORIAL-1, D-1161): the 오늘의 요트 guide is hands-on.
+ * TUTORIAL-ACTION-1 (replaces the eight text pages of DAILY-TUTORIAL-1, D-1161): the daily guide is hands-on.
  * Four steps, each one real action on the dimmed page, and each one moves on by itself when it is done:
  * pick a level, hold dice, hold dice for a straight, pick the best category (the answer check shows after each).
  *
@@ -25,10 +25,10 @@ import "./daily.css";
 const LAST = PRACTICE.length; // step 0 = level, steps 1..n = practice
 const stepNames = () => [t("dt.page.2"), ...PRACTICE.map((q) => t(q.title))];
 /** One short line per practice question; the spotlight asks for the real action. */
-const HINTS: Record<string, { act: string; roll: string }> = {
-  keep: { act: "5가 세 개예요. 5를 눌러 고정해요.", roll: "이제 굴려요." },
-  straight: { act: "2·3·4·5가 이어져요. 네 개를 눌러 고정해요.", roll: "이제 굴려요." },
-  category: { act: "가장 높은 점수의 칸을 눌러요.", roll: "" },
+const HINTS: Record<string, { act: MessageKey; roll: MessageKey | null }> = {
+  keep: { act: "dta.keep.act", roll: "dta.roll" },
+  straight: { act: "dta.straight.act", roll: "dta.roll" },
+  category: { act: "dta.category.act", roll: null },
 };
 
 export type DailyTutorialProps = { rewards?: PuzzleRewards | null; ranking?: boolean; onClose: (reason: "done" | "skip") => void };
@@ -76,13 +76,13 @@ function PickLevel({ onPicked }: { onPicked: () => void }) {
   const levels = ["intro", "normal", "advanced"] as const;
   return (
     <section className="onboarding-page daily-tutorial-level" aria-labelledby="dt-level">
-      <Spotlight selectors={[".daily-tutorial-level .daily-tutorial-levels"]} text="난이도를 골라요." step="level" />
+      <Spotlight selectors={[".daily-tutorial-level .daily-tutorial-levels"]} text={t("dta.level.spot")} step="level" />
       <h3 id="dt-level">{t("dt.puzzle.title")}</h3>
-      <p>매일 새 문제가 열려요. 난이도를 고르면 시작해요.</p>
-      <div className="daily-tutorial-levels" role="group" aria-label="난이도">
+      <p>{t("dta.level.intro")}</p>
+      <div className="daily-tutorial-levels" role="group" aria-label={t("dta.level.group")}>
         {levels.map((level) => <button key={level} type="button" className="secondary" aria-pressed={picked === level} disabled={!!picked && picked !== level} onClick={() => setPicked(level)}>{LEVEL_LABELS[level]}</button>)}
       </div>
-      {picked && <p className="game-feedback" role="status">{LEVEL_LABELS[picked as typeof levels[number]]} 연습을 시작해요.</p>}
+      {picked && <p className="game-feedback" role="status">{t("dta.level.started", { level: LEVEL_LABELS[picked as typeof levels[number]] })}</p>}
     </section>
   );
 }
@@ -117,9 +117,9 @@ function Practice({ question, index, last, onNext }: { question: PracticeQuestio
   const keptOk = turn && question.correct.includes(keepKey(question.dice.filter((_, i) => held & (1 << i))));
   const hint = HINTS[question.id] ?? HINTS.category;
   const spot = answer !== null ? null
-    : !turn ? { sel: [".daily-tutorial-practice .multi-scoreboard"], text: hint.act }
-    : !keptOk ? { sel: [".daily-tutorial-practice .daily-puzzle-board .dice-themed", ".daily-tutorial-practice .daily-puzzle-board"], text: hint.act }
-    : { sel: [".daily-tutorial-practice .roll-area .primary"], text: hint.roll };
+    : !turn ? { sel: [".daily-tutorial-practice .multi-scoreboard"], text: t(hint.act) }
+    : !keptOk ? { sel: [".daily-tutorial-practice .daily-puzzle-board .dice-themed", ".daily-tutorial-practice .daily-puzzle-board"], text: t(hint.act) }
+    : { sel: [".daily-tutorial-practice .roll-area .primary"], text: hint.roll ? t(hint.roll) : "" };
   return (
     <section className="onboarding-page daily-tutorial-practice" aria-labelledby="dt-practice" ref={card}>
       <p className="daily-eyebrow">{t("dt.practice.eyebrow", { n: index + 1, total: PRACTICE.length })}</p>

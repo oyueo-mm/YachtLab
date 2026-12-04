@@ -61,7 +61,7 @@ export function Onboarding({ mode, context, onFinish }: { mode: "welcome" | "les
     clearLessonStep();
     onFinish(outcome);
   };
-    const skipLabel = mode === "welcome" ? (context.invite ? "건너뛰고 방으로" : "건너뛰기") : "나가기";
+  const skipLabel = mode === "welcome" ? (context.invite ? "건너뛰고 방으로" : "건너뛰기") : "나가기";
   return (
     <div className="onboarding" data-step={step}>
       <header className="onboarding-head">
