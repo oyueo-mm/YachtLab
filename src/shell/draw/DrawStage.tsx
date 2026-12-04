@@ -152,23 +152,25 @@ function useItemSound(item: ItemDef, on: boolean) {
  * The result: the item itself is the hero, with new / duplicate stated plainly. `compact` is the same record shown under
  * the table once the showcase is closed.
  */
-export function DrawShowcase({ receipt, item, compact, canRepeat, repeatLabel, onRepeat, onClose, animate, level = 1, setLevel, wallet }: {
+export function DrawShowcase({ receipt, item, compact, canRepeat, repeatLabel, onRepeat, onClose, animate, level = 1, setLevel, wallet, stage3d = false }: {
   receipt: DrawReceipt; item: ItemDef; compact: boolean; canRepeat: boolean; repeatLabel: string; onRepeat: () => void; onClose: () => void; animate: boolean;
   level?: number; setLevel?: (lv: number) => void; wallet?: number;
+  /** The item itself is on the 3D stage behind this panel (GACHA-ART-FINAL): no 2D hero, no second sound. */
+  stage3d?: boolean;
 }) {
   const duplicate = receipt.duplicateCoins > 0;
   const tier = item.tier as DrawTier;
-  useItemSound(item, !compact && animate);
+  useItemSound(item, !compact && animate && !stage3d);
   return (
-    <div className={`draw-result tier-${tier} cat-${item.category} ${duplicate ? "duplicate" : "fresh"} ${compact ? "compact" : "showcase"}${animate ? " reveal" : ""}`} role={compact ? "status" : "group"} aria-label={compact ? undefined : t("draw.result.aria")}>
+    <div className={`draw-result tier-${tier} cat-${item.category} ${duplicate ? "duplicate" : "fresh"} ${compact ? "compact" : "showcase"}${animate ? " reveal" : ""}${stage3d && !compact ? " on-stage" : ""}`} role={compact ? "status" : "group"} aria-label={compact ? undefined : t("draw.result.aria")}>
       {!compact && <div className="draw-showcase-stage" aria-hidden="true"><div className="draw-rays soft" /></div>}
       {!compact && !duplicate && <span className="draw-new-badge"><Sparkles size={12} aria-hidden="true" /> NEW</span>}
       {!compact && duplicate && <span className="draw-new-badge draw-dup-badge"><Coins size={12} aria-hidden="true" /> {t("draw.dup.stamp")}</span>}
       {compact ? (
         <span className="draw-result-art"><ItemThumb item={item} size={72} /></span>
       ) : (
-        <span className="draw-result-art big">
-          <RevealArt item={item} level={level} setLevel={setLevel ?? (() => {})} animate={animate} />
+        <span className={"draw-result-art big" + (stage3d ? " is-stage" : "")}>
+          {stage3d ? (item.maxLevel > 1 ? <LevelTabs item={item} level={level} setLevel={setLevel ?? (() => {})} /> : null) : <RevealArt item={item} level={level} setLevel={setLevel ?? (() => {})} animate={animate} />}
           {duplicate && animate && <span className="draw-coin-fly" aria-hidden="true">{Array.from({ length: 3 + DRAW_TIERS.indexOf(tier) }, (_, i) => <i key={i} style={{ "--i": i } as CSSProperties} />)}</span>}
         </span>
       )}

@@ -40,7 +40,8 @@
     {
       "what": "시제품 3: three 0.170 + 저장소 die-materials·studio-env·카탈로그 실제 재질(pastel_peach·marble_white·ruby·gold·lava), ACES·실시간 그림자·카메라 연출. esbuild로 단일 HTML 번들(약 540KB, 저장소 미포함)",
       "why": "Canvas 2D 한계 극복"
-    }
+    },
+    "GACHA-ART-FINAL(OWNER 12-04 01:49Z): 3D 시제품 방향 최종 채택. 실제 게임에 3D 공개 무대(RevealStage3D) 구현: 일반 1.4s/고급 2.2s/영웅 3.2s/전설 4.4s/신화 6.0s, 전설·신화는 카메라·조명·공간·소리 변화, 상품별 환경(화산 불씨·벚꽃 꽃잎·번개 섬광 등). 확률·가격·환급·풀·서버 불변. WebGL 실패·2.5D·정지 모드는 기존 2D 연출로 폴백."
   ],
   "approvals": [
     {
@@ -53,9 +54,9 @@
     }
   ],
   "next_steps": [
-    "OWNER 시제품 3 확인",
-    "화산 등 나머지 보드판 연결(BOARD-ART-1 2·3차 후)",
-    "소리 품질(CC0 샘플), 실기기 성능"
+    "PR → UI 독립 검증 → 병합(Pages 자동)",
+    "실기기 성능·발열 확인(OWNER 체크리스트)",
+    "2차: 던지기 장면 통합, 우주·오로라·폭풍 전용 연출 정교화, 10연 압축"
   ],
   "metrics": {
     "owner_questions": 1,

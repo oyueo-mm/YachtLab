@@ -1,6 +1,6 @@
 import { localeTag } from "../i18n/locale";
 import { t } from "../i18n";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { DiceArea } from "../DiceArea";
 import { waitForDice } from "../dice-motion";
 import { itemById, lookAt } from "../economy/live/catalog";
@@ -20,6 +20,8 @@ import { type DrawCount, type DrawMethod, drawQuote, effectiveMethod, goLabel, r
 import { DrawBatch } from "./draw/DrawBatch";
 import { DrawHistoryButton, DrawOddsCard } from "./draw/DrawOddsViews";
 import { HUSH_CUES, MIN_CHARGE_MS, RATTLE_MS, batchSummary, handCue, handDice, handTier, hapticPattern, skipShow, rattleCue, revealCues, slowRate, tierShow, type DrawCue, type DrawPhase } from "./draw/draw-show";
+import { play } from "./draw/draw-play";
+import { APPEAR_S, STAGE_MS } from "./draw/reveal3d/reveal-plan";
 import "./draw/draw-stage.css";
 import "./draw/draw-ux3.css";
 
@@ -30,7 +32,9 @@ const order = [0, 1, 2, 3, 4];
 /** GACHA-FUN-1 C: a 10-draw is ten ordinary single draws (same price, odds and refund), sent one after another. */
 const BATCH = 10;
 const BATCH_SUFFIX = ":b10";
-const play = (cues: readonly DrawCue[]) => cues.forEach((c) => playSfx(c.sfx, { delay: c.delay, intensity: c.intensity }));
+/** GACHA-ART-FINAL: the 3D reveal stage (leather table, plinth, the item itself) loads on demand and only when 3D dice are on. */
+const loadStage = () => import("./draw/reveal3d/RevealStage3D");
+const RevealStage3D = lazy(loadStage);
 /** No dice motion at all (reduced motion / "none" renderer): the result is shown without a show. */
 const stillMode = () => motionLevel() === "none";
 
@@ -114,6 +118,13 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   const fullShow = useMemo(() => tierShow(tier), [tier]);
   /** The player skipped the throw: the reveal shrinks to a short tier stamp. */
   const [skipped, setSkipped] = useState(false);
+  /** GACHA-ART-FINAL: dice and boards are revealed on the 3D stage; any other item, 2.5D / still mode or a failed WebGL keeps the 2D show. */
+  const [stageFailed, setStageFailed] = useState(false);
+  const [skipSignal, setSkipSignal] = useState(0);
+  const stageItem = itemById(receipt?.itemId);
+  const renderer3d = diceRenderer(settings);
+  const use3d = !stageFailed && !!stageItem && (stageItem.category === "dice" || stageItem.category === "board") && (renderer3d === "3d" || renderer3d === "3d-high") && !stillMode();
+  useEffect(() => { setStageFailed(false); setSkipSignal(0); }, [receipt?.requestId]);
   const show = useMemo(() => skipped ? skipShow(fullShow) : fullShow, [skipped, fullShow]);
   const finish = useCallback(() => {
     setHushing(false);
@@ -130,14 +141,16 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     setBatchReceipts(held);
     setPhase("idle");
   }, []);
+  const revealStamp = useRef(0);
   const skip = useCallback(() => {
     if (performance.now() - throwStamp.current < 450) return;
     if (phase === "throw" || phase === "combo") {
       if (batchHeld.current) return showBatch();
       setSkipped(true); setStep(show.rank); setPhase("reveal");
     }
+    else if (phase === "reveal" && use3d && performance.now() - revealStamp.current > 250) { setSkipSignal((n) => n + 1); window.setTimeout(finish, 120); }
     else finish();
-  }, [phase, show.rank, finish, showBatch]);
+  }, [phase, show.rank, finish, showBatch, use3d]);
 
   useEffect(() => { if (phase === "result" && showcase) reveal(); }, [phase, showcase]);
 
@@ -172,20 +185,34 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     return () => window.clearTimeout(done);
   }, [phase, receipt, show.combo, showBatch]);
 
-  // Reveal: (신화: darkness and a heartbeat first) then the tier's burst, then the showcase.
+  // Reveal: on the 3D stage the stage owns the light, camera and sound (reveal3d); otherwise (신화: darkness and a heartbeat
+  // first) the tier's burst. Then the showcase.
   useEffect(() => {
     if (phase !== "reveal" || !receipt) return;
+    revealStamp.current = performance.now();
+    const haptic = () => {
+      const pattern = hapticPattern(tier);
+      if (pattern.length && !stillMode()) { try { navigator.vibrate?.(pattern); } catch { /* no vibration support */ } }
+    };
+    if (use3d) {
+      const rank = show.rank;
+      const buzz = window.setTimeout(haptic, APPEAR_S[rank] * 1000 + 350);
+      const done = window.setTimeout(finish, skipped ? 900 : STAGE_MS[rank]);
+      return () => { window.clearTimeout(buzz); window.clearTimeout(done); };
+    }
     setHushing(show.hush > 0);
     if (show.hush > 0) play(HUSH_CUES);
     const burst = window.setTimeout(() => {
       setHushing(false);
       play(revealCues(tier, receipt.duplicateCoins > 0));
-      const pattern = hapticPattern(tier);
-      if (pattern.length && !stillMode()) { try { navigator.vibrate?.(pattern); } catch { /* no vibration support */ } }
+      haptic();
     }, show.hush);
     const done = window.setTimeout(finish, show.hush + show.reveal);
     return () => { window.clearTimeout(burst); window.clearTimeout(done); };
-  }, [phase, receipt, show, tier, finish]);
+  }, [phase, receipt, show, tier, finish, use3d, skipped]);
+
+  // The stage's code is fetched while the request is in flight / the dice fly, so the reveal never waits for it.
+  useEffect(() => { if (phase === "charge" || phase === "grab" || phase === "throw") void loadStage(); }, [phase]);
 
   // A hidden tab never keeps a show running: the result is shown when the player comes back.
   useEffect(() => {
@@ -423,12 +450,16 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
         {phase === "grab" && <span className="draw-grab-hint" role="status">{t("draw.grab.hint")}</span>}
         {phase === "charge" && <span className="draw-charge-label" role="status">{batchIds && busy ? t("draw.batch.mixing", { done: batchDone, total: BATCH }) : "주사위를 섞는 중…"}</span>}
         {phase === "combo" && receipt && <DrawCombo hand={receipt.hand} tier={tier} best={!!batchHeld.current} />}
-        {phase === "reveal" && receipt && <DrawBurst show={show} tier={tier} hand={receipt.hand} item={won} hushing={hushing} seed={receipt.at ^ rollEvent} budget={budget} />}
+        {use3d && stageItem && receipt && (phase === "reveal" || (phase === "result" && showcase)) &&
+          <Suspense fallback={null}>
+            <RevealStage3D item={stageItem} level={phase === "result" ? previewLevel : 1} rank={show.rank} dice={receipt.dice} duplicate={receipt.duplicateCoins > 0} seed={receipt.at ^ rollEvent} budget={budget} low={renderer3d === "3d"} skipSignal={skipSignal} onFail={() => setStageFailed(true)} />
+          </Suspense>}
+        {phase === "reveal" && receipt && !use3d && <DrawBurst show={show} tier={tier} hand={receipt.hand} item={won} hushing={hushing} seed={receipt.at ^ rollEvent} budget={budget} />}
         {phase === "idle" && !receipt && <span className="draw-idle-hint">주사위 5개의 족보가 등급을 정해요</span>}
         {(phase === "throw" || phase === "combo" || phase === "reveal") && <span className="draw-skip-hint" aria-hidden="true">화면을 누르면 건너뛰어요</span>}
         {phase === "result" && showcase && receipt && won &&
-          <div className="draw-showcase-wrap" data-cat={won.category} onClick={(e) => e.stopPropagation()}>
-            <DrawShowcase receipt={receipt} item={won} compact={false} animate={!stillMode()} level={previewLevel} setLevel={setPreviewLevel} wallet={snapshot?.wallet.coins}
+          <div className={"draw-showcase-wrap" + (use3d ? " with-stage" : "")} data-cat={won.category} onClick={(e) => e.stopPropagation()}>
+            <DrawShowcase receipt={receipt} item={won} compact={false} animate={!stillMode()} stage3d={use3d} level={previewLevel} setLevel={setPreviewLevel} wallet={snapshot?.wallet.coins}
               canRepeat={canDraw && !pending} repeatLabel={`${unit}코인으로 한 번 더`}
               onRepeat={() => { setShowcase(false); void draw(null, unit, method === "throw"); }} onClose={() => setShowcase(false)} />
           </div>}
