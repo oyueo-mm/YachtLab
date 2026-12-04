@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { withMotion } from "./helpers";
-import { SERVER, drawAccount, drawServer, throwByHand } from "./draw-mock";
+import { SERVER, drawAccount, drawServer } from "./draw-mock";
 
 /**
  * GACHA-UX-3 / GACHA-FUN-3: the draw screen's single main button, count and method switches, the hand highlight
@@ -48,49 +48,6 @@ test.describe("draw screen (GACHA-UX-3)", () => {
     await expect(page.locator(".draw-batch")).toBeVisible({ timeout: 20000 });
     await expect.poll(() => server.submitted.length, { timeout: 20000 }).toBe(10);
     expect(snap.wallet.coins).toBe(500);
-  });
-
-  test("the last method is remembered, the count starts at 1 again", async ({ page }) => {
-    await withMotion(page, "3d");
-    await drawServer(page, drawAccount());
-    await page.goto(url);
-    const method = page.getByRole("radiogroup", { name: "뽑기 방식" });
-    await expect(method.getByRole("radio", { name: "직접 던지기" })).toBeChecked();
-    await method.getByRole("radio", { name: "간편 뽑기" }).click();
-    await page.getByRole("radio", { name: "10회" }).click();
-    await page.reload();
-    await expect(page.getByRole("radiogroup", { name: "뽑기 방식" }).getByRole("radio", { name: "간편 뽑기" })).toBeChecked();
-    await expect(page.getByRole("radio", { name: "1회" })).toBeChecked();
-  });
-
-  test("direct throw: rings mark the hand only after the dice stop, then the tier shows", async ({ page }) => {
-    await withMotion(page, "3d");
-    await drawServer(page, drawAccount(), [{ hand: "full", itemId: "dice.mint" }]);
-    await page.goto(url);
-    await page.locator(".draw-main").click();
-    await page.waitForSelector(".draw-board[data-phase=grab]");
-    await expect(page.locator(".dice-ring")).toHaveCount(0);
-    await throwByHand(page, 140, -120);
-    await expect(page.locator(".draw-board[data-phase=throw]")).toBeVisible({ timeout: 5000 }).catch(() => {});
-    await expect(page.locator(".dice-ring")).toHaveCount(0);
-    await page.waitForSelector(".draw-board[data-phase=combo]", { timeout: 15000 });
-    await expect(page.locator(".draw-combo")).toContainText("풀 하우스");
-    await expect(page.locator(".dice-ring")).toHaveCount(5);
-    await page.waitForSelector(".draw-board[data-phase=reveal]", { timeout: 8000 });
-    await page.waitForSelector(".draw-result", { timeout: 8000 });
-  });
-
-  test("a throw never changes the result: weak and strong throws give the same receipt", async ({ page }) => {
-    await withMotion(page, "3d");
-    const snap = drawAccount();
-    const server = await drawServer(page, snap, [{ hand: "yacht", itemId: "dice.mint" }]);
-    await page.goto(url);
-    await page.locator(".draw-main").click();
-    await page.waitForSelector(".draw-board[data-phase=grab]");
-    await throwByHand(page, 4, -2, 3);
-    await page.waitForSelector(".draw-result", { timeout: 25000 });
-    expect(server.receipts.size).toBe(1);
-    expect([...server.receipts.values()][0].hand).toBe("yacht");
   });
 
   test("2.5D fallback: a draw still completes and shows the hand name", async ({ page }) => {

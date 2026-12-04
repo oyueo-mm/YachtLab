@@ -123,7 +123,10 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   const [skipSignal, setSkipSignal] = useState(0);
   const stageItem = itemById(receipt?.itemId);
   const renderer3d = diceRenderer(settings);
-  const use3d = !stageFailed && !!stageItem && (stageItem.category === "dice" || stageItem.category === "board") && (renderer3d === "3d" || renderer3d === "3d-high") && !stillMode();
+  const stage3d = !stageFailed && (renderer3d === "3d" || renderer3d === "3d-high") && !stillMode();
+  const use3d = stage3d && !!stageItem && (stageItem.category === "dice" || stageItem.category === "board");
+  /** The stage shows the item during the reveal and the result; otherwise it is the waiting room (one still frame). */
+  const stageOn = use3d && (phase === "reveal" || (phase === "result" && showcase));
   useEffect(() => { setStageFailed(false); setSkipSignal(0); }, [receipt?.requestId]);
   const show = useMemo(() => skipped ? skipShow(fullShow) : fullShow, [skipped, fullShow]);
   const finish = useCallback(() => {
@@ -261,7 +264,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     setSkipped(false);
     reveal();
     const animated = !retry && !document.hidden && !stillMode();
-    const hand = byHand && animated;
+    const hand = false && byHand && animated;
     const chargeStart = performance.now();
     if (animated) {
       setStep(0);
@@ -284,9 +287,8 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
         if (wait > 0) await new Promise((resolve) => window.setTimeout(resolve, wait));
         setReceipt(response.receipt);
         setStep(0);
-        if (hand) { setPhase("grab"); return; }
-        setRollEvent((current) => current + 1);
-        setPhase("throw");
+        setStep(tierShow(handTier(response.receipt.hand)).rank);
+        setPhase("reveal");
       } else {
         setReceipt(response.receipt);
         setStep(tierShow(handTier(response.receipt.hand)).rank);
@@ -323,7 +325,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     setSkipped(false);
     reveal();
     const animated = !document.hidden && !stillMode();
-    const hand = byHand && animated && !resume;
+    const hand = false && byHand && animated && !resume;
     batchHeld.current = null;
     const chargeStart = performance.now();
     setBatchDone(0);
@@ -377,7 +379,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   /** The one main button. A single draw starts at once (the button already names the cost); a 10-draw asks first. */
   const run = (cost = shopDrawCost()) => {
     if (count === BATCH) { setConfirm10(true); return; }
-    void draw(null, cost, method === "throw");
+    void draw(null, cost);
   };
 
   const active = status !== null && drawAvailable(pool, status.now);
@@ -423,7 +425,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   // A won die is shown on the table in its own skin (real 3D dice), at the level being previewed.
   const wornDice = phase === "result" && won?.category === "dice" ? lookAt(won, previewLevel).dice ?? null : null;
   useEffect(() => { setPreviewLevel(1); }, [receipt?.requestId]);
-  const goText = phase === "grab" ? t("draw.grab.auto") : skippable ? "연출 건너뛰기" : pending && !showing ? "결과 확인" : batchIds && !showing && !batchReceipts ? t("draw.batch.resume") : phase === "charge" ? "주사위를 섞는 중…" : goLabel(method, count, quote.total);
+  const goText = skippable ? "연출 건너뛰기" : pending && !showing ? "결과 확인" : batchIds && !showing && !batchReceipts ? t("draw.batch.resume") : phase === "charge" ? "뽑는 중…" : goLabel("quick", count, quote.total);
   const mainAction = () => {
     if (phase === "grab") return release();
     if (skippable) return skip();
@@ -444,24 +446,24 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
         aria-label="뽑기 주사위" aria-busy={showing}
         onClick={() => { if (skippable) skip(); }}>
         <div className={"draw-camera" + (camera ? " cam-on" : "")} style={camera}>
-          <DiceArea state={{ dice, order, rolls: receipt ? 1 : 0 }} animate moments={false} rollEvent={rollEvent} rateAt={rateAt} hand={hand} stage={stage} noShelf colors={wornDice} />
-          {!receipt && <IdleDice shaking={phase === "charge"} />}
+          {!receipt && (phase === "idle" || phase === "charge") && <div className={"draw-idle" + (stage3d ? " on-3d" : "")}>
+            {!stage3d && <span className="draw-pedestal" aria-hidden="true" />}
+            {phase === "idle" && <span className="draw-idle-hint">상품이 이 위에 공개돼요</span>}
+          </div>}
+          {stage3d && <Suspense fallback={null}>
+            <RevealStage3D key={stageOn && receipt ? receipt.requestId : "idle"} item={stageOn ? stageItem : null} level={phase === "result" ? previewLevel : 1} rank={show.rank} dice={receipt?.dice ?? []} duplicate={(receipt?.duplicateCoins ?? 0) > 0} seed={receipt ? receipt.at : 0} budget={budget} low={renderer3d === "3d"} skipSignal={skipSignal} onFail={() => setStageFailed(true)} />
+          </Suspense>}
         </div>
         {phase === "grab" && <span className="draw-grab-hint" role="status">{t("draw.grab.hint")}</span>}
-        {phase === "charge" && <span className="draw-charge-label" role="status">{batchIds && busy ? t("draw.batch.mixing", { done: batchDone, total: BATCH }) : "주사위를 섞는 중…"}</span>}
+        {phase === "charge" && <span className="draw-charge-label" role="status">{batchIds && busy ? t("draw.batch.mixing", { done: batchDone, total: BATCH }) : "뽑는 중…"}</span>}
         {phase === "combo" && receipt && <DrawCombo hand={receipt.hand} tier={tier} best={!!batchHeld.current} />}
-        {use3d && stageItem && receipt && (phase === "reveal" || (phase === "result" && showcase)) &&
-          <Suspense fallback={null}>
-            <RevealStage3D item={stageItem} level={phase === "result" ? previewLevel : 1} rank={show.rank} dice={receipt.dice} duplicate={receipt.duplicateCoins > 0} seed={receipt.at ^ rollEvent} budget={budget} low={renderer3d === "3d"} skipSignal={skipSignal} onFail={() => setStageFailed(true)} />
-          </Suspense>}
         {phase === "reveal" && receipt && !use3d && <DrawBurst show={show} tier={tier} hand={receipt.hand} item={won} hushing={hushing} seed={receipt.at ^ rollEvent} budget={budget} />}
-        {phase === "idle" && !receipt && <span className="draw-idle-hint">주사위 5개의 족보가 등급을 정해요</span>}
         {(phase === "throw" || phase === "combo" || phase === "reveal") && <span className="draw-skip-hint" aria-hidden="true">화면을 누르면 건너뛰어요</span>}
         {phase === "result" && showcase && receipt && won &&
           <div className={"draw-showcase-wrap" + (use3d ? " with-stage" : "")} data-cat={won.category} onClick={(e) => e.stopPropagation()}>
             <DrawShowcase receipt={receipt} item={won} compact={false} animate={!stillMode()} stage3d={use3d} level={previewLevel} setLevel={setPreviewLevel} wallet={snapshot?.wallet.coins}
               canRepeat={canDraw && !pending} repeatLabel={`${unit}코인으로 한 번 더`}
-              onRepeat={() => { setShowcase(false); void draw(null, unit, method === "throw"); }} onClose={() => setShowcase(false)} />
+              onRepeat={() => { setShowcase(false); void draw(null, unit); }} onClose={() => setShowcase(false)} />
           </div>}
       </section>}
       {(busy && phase !== "charge" || !status && !error) && <p role="status" className="econ-note"><BrandMark /> {busy ? "뽑기 결과를 불러오는 중…" : "뽑기 정보를 불러오는 중…"}</p>}
@@ -473,16 +475,16 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     </div>
     <div className="draw-info-col">
       <DrawControls pool={pool} pools={poolOptions} onPool={(value) => setPool(value as DrawPool)}
-        count={count} onCount={setCount} method={method} onMethod={(next) => { setMethodPref(next); saveMethod(next); }} canThrow={canThrow}
+        count={count} onCount={setCount} 
         quote={quote} season={season?.name ?? null} locked={showing || busy || !!pending || (!!batchIds && !batchReceipts)}
         label={goText} onGo={mainAction} goDisabled={mainDisabled}
         legacy={legacyLeft !== null ? <span className="draw-left"><b>{legacyLeft}</b>/{LEGACY_DRAW_DAILY_LIMIT}회 남음 <small>매일 00:00 초기화</small></span> : undefined}
-        hint={phase === "grab" ? "주사위를 잡고 끌었다 놓으면 던져져요." : showing ? "화면을 누르면 건너뛸 수 있어요." : count === BATCH ? "던지기는 한 번, 10개의 결과가 한꺼번에 열려요." : method === "throw" ? "누르면 주사위를 집어 들어요." : "던지지 않고 바로 결과를 봐요."}
+        hint={showing ? "화면을 누르면 건너뛸 수 있어요." : count === BATCH ? "10개의 결과가 한꺼번에 열려요." : undefined}
         extra={<div className="draw-aux">{status && <DrawHistoryButton history={status.history} />}</div>} />
       <DrawOddsCard pool={pool} previousPool={shownOdds.previous ?? shownOdds.previousPool} now={status?.now} />
     </div>
     <ConfirmDialog open={confirm10} title="10회 뽑기를 진행할까요?" message={t("draw.batch.confirm", { total: batchCost, pool: season?.name ?? "일반 뽑기", cost: unit }) + ` 실행 후 ${(quote.coins - batchCost).toLocaleString("ko-KR")}코인이 남아요.`}
       confirmLabel={`${batchCost.toLocaleString("ko-KR")}코인 사용`} cancelLabel="취소" confirmDisabled={quote.blocked !== null && quote.blocked !== "busy"} onCancel={() => setConfirm10(false)}
-      onConfirm={() => { setConfirm10(false); void drawBatch(null, unit, method === "throw"); }} />
+      onConfirm={() => { setConfirm10(false); void drawBatch(null, unit); }} />
   </section>;
 }
