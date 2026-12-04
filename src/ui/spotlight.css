@@ -1,0 +1,11 @@
+/* TUTORIAL-ACTION-1: dim everything but the one control to operate; the hole lets real clicks through. */
+.spotlight { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.spotlight-pane { position: fixed; background: rgba(20, 14, 13, .72); pointer-events: auto; }
+.spotlight-ring { position: fixed; border-radius: 12px; outline: 3px solid #ff846e; box-shadow: 0 0 0 4px rgba(255, 255, 255, .55), 0 0 18px 4px rgba(255, 132, 110, .6); pointer-events: none; animation: spotlight-pulse 1.4s ease-in-out infinite; }
+.spotlight-bubble { position: fixed; width: min(300px, calc(100vw - 16px)); padding: 10px 14px; border-radius: 12px; background: #fff; color: var(--ink, #211817); font-size: 16px; font-weight: 600; line-height: 1.45; text-align: center; pointer-events: none; box-shadow: 0 6px 22px rgba(0, 0, 0, .35); }
+@media (prefers-reduced-motion: reduce) { .spotlight-ring { animation: none; } }
+@keyframes spotlight-pulse { 50% { box-shadow: 0 0 0 7px rgba(255, 255, 255, .4), 0 0 24px 6px rgba(255, 132, 110, .8); } }
+/* the skip / step controls of a lesson stay above the dim so a lesson can always be left */
+.onboarding-head, .onboarding-nav { position: relative; z-index: 70; }
+/* the text lives in data-text so the lesson's own status line stays the only DOM copy (screen readers, tests) */
+.spotlight-bubble::before { content: attr(data-text); }

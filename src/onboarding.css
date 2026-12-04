@@ -401,3 +401,7 @@ dialog.onboarding-dialog::backdrop { background: #211817b3; }
 .daily-tutorial .daily-result.is-wrong h4 { color: var(--red-deep); }
 .daily-tutorial .daily-result p { margin: 0; }
 .daily-tutorial .daily-puzzle-board { width: 100%; }
+
+/* ---------- TUTORIAL-ACTION-1: hands-on level pick (Daily guide step 1) ---------- */
+.daily-tutorial-levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.daily-tutorial-levels button { min-height: 52px; font-size: 16px; }

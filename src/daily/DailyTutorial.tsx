@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, CalendarDays, Check, Coins, Lightbulb, Puzzle, Share2, Swords, X } from "lucide-react";
+import { BookOpen, X } from "lucide-react";
 import { DiceArea } from "../DiceArea";
 import { MultiScoreboard } from "../MultiScoreboard";
 import { total, upper, type Category } from "../engine";
 import type { MultiGame } from "../multi-engine";
 import { cue } from "../feedback/feedback";
-import { t } from "../i18n";
-import { Rich } from "../ui/Rich";
+import { t, type MessageKey } from "../i18n";
+import { Spotlight } from "../ui/Spotlight";
 import { LEVEL_LABELS, keepKey, scoreKey } from "./puzzles/types";
 import { PRACTICE, type PracticeQuestion } from "./daily-tutorial-data";
 import type { PuzzleRewards } from "./client";
@@ -14,105 +14,75 @@ import "../onboarding.css";
 import "./daily.css";
 
 /**
- * DAILY-TUTORIAL-1 (D-1161): the 오늘의 요트 guide. Eight short pages: what it is, the official challenge vs practice,
- * the strategy puzzle, three hands-on practice puzzles on the real puzzle UI, answer / reward, records / share.
+ * TUTORIAL-ACTION-1 (replaces the eight text pages of DAILY-TUTORIAL-1, D-1161): the daily guide is hands-on.
+ * Four steps, each one real action on the dimmed page, and each one moves on by itself when it is done:
+ * pick a level, hold dice, hold dice for a straight, pick the best category (the answer check shows after each).
  *
  * Everything here is local. The practice puzzles are fixed hand-made questions (checked against the DP solver in
  * tests/daily-tutorial.test.ts) and never call the server, so opening, finishing or skipping the guide cannot touch
- * the official attempt count, a puzzle submission, coins, quests, achievements or records. Coin amounts come from
- * the server's `rewards` when the page has them; otherwise the wording stays general.
+ * the official attempt count, a puzzle submission, coins, quests, achievements or records.
  */
-const PAGES = [0, 1, 2, 3, 4, 5, 6, 7] as const;
-const LAST = PAGES.length - 1;
-const pageName = (n: number) => t(`dt.page.${n}` as "dt.page.0");
+const LAST = PRACTICE.length; // step 0 = level, steps 1..n = practice
+const stepNames = () => [t("dt.page.2"), ...PRACTICE.map((q) => t(q.title))];
+/** One short line per practice question; the spotlight asks for the real action. */
+const HINTS: Record<string, { act: MessageKey; roll: MessageKey | null }> = {
+  keep: { act: "dta.keep.act", roll: "dta.roll" },
+  straight: { act: "dta.straight.act", roll: "dta.roll" },
+  category: { act: "dta.category.act", roll: null },
+};
 
 export type DailyTutorialProps = { rewards?: PuzzleRewards | null; ranking?: boolean; onClose: (reason: "done" | "skip") => void };
 
-export function DailyTutorial({ rewards, ranking, onClose }: DailyTutorialProps) {
+export function DailyTutorial({ onClose }: DailyTutorialProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const reason = useRef<"done" | "skip">("skip");
   const [step, setStep] = useState(0);
+  const STEPS = stepNames();
   useEffect(() => {
     const node = dialog.current;
     if (node && !node.open) node.showModal?.();
   }, []);
-  useEffect(() => {
-    document.querySelector(".daily-tutorial .onboarding-body")?.scrollTo?.(0, 0);
-  }, [step]);
   const close = (why: "done" | "skip") => {
     reason.current = why;
     dialog.current?.close();
   };
-  const practice = step >= 3 && step <= 5;
   return (
     <dialog ref={dialog} className="modal onboarding-dialog daily-tutorial" aria-labelledby="daily-tutorial-title" onClose={() => onClose(reason.current)}>
       <div className="onboarding" data-step={step}>
         <header className="onboarding-head">
           <h2 id="daily-tutorial-title"><BookOpen size={18} aria-hidden="true" /> {t("dt.title")}</h2>
-          <button type="button" className="text-button onboarding-skip" onClick={() => close(step === LAST ? "done" : "skip")}><X size={16} aria-hidden="true" /> {step === LAST ? t("dt.close") : t("dt.skip")}</button>
+          <button type="button" className="text-button onboarding-skip" onClick={() => close("skip")}><X size={16} aria-hidden="true" /> {t("dt.skip")}</button>
         </header>
-        <ol className="onboarding-steps" aria-label={t("dt.stepLabel", { n: step + 1, total: PAGES.length, name: pageName(step) })}>
-          {PAGES.map((index) => <li key={index} data-state={index < step ? "done" : index === step ? "current" : "next"} aria-current={index === step ? "step" : undefined}><span className="sr-only">{pageName(index)}</span></li>)}
+        <ol className="onboarding-steps" aria-label={t("dt.stepLabel", { n: step + 1, total: STEPS.length, name: STEPS[step] })}>
+          {STEPS.map((name, index) => <li key={name} data-state={index < step ? "done" : index === step ? "current" : "next"} aria-current={index === step ? "step" : undefined}><span className="sr-only">{name}</span></li>)}
         </ol>
         <div className="onboarding-body">
-          {step === 0 && <Purpose />}
-          {step === 1 && <Official ranking={!!ranking} />}
-          {step === 2 && <PuzzleIntro rewards={rewards ?? null} />}
-          {practice && <Practice key={PRACTICE[step - 3].id} question={PRACTICE[step - 3]} index={step - 3} last={step === 5} onNext={() => setStep(step + 1)} />}
-          {step === 6 && <Reward rewards={rewards ?? null} />}
-          {step === 7 && <Records />}
+          {step === 0 && <PickLevel onPicked={() => setStep(1)} />}
+          {step > 0 && <Practice key={PRACTICE[step - 1].id} question={PRACTICE[step - 1]} index={step - 1} last={step === LAST} onNext={() => (step === LAST ? close("done") : setStep(step + 1))} />}
         </div>
-        <footer className="onboarding-nav">
-          <button type="button" className="secondary" disabled={step === 0} onClick={() => setStep(step - 1)}>{t("dt.prev")}</button>
-          {step === LAST ? (
-            <button type="button" className="primary" onClick={() => close("done")}><Check size={17} aria-hidden="true" /> {t("dt.start")}</button>
-          ) : practice ? (
-            <button type="button" className="text-button" onClick={() => setStep(step + 1)}>{t("dt.skipStep")}</button>
-          ) : (
-            <button type="button" className="primary" onClick={() => setStep(step + 1)}>{t("dt.next")}</button>
-          )}
-        </footer>
       </div>
     </dialog>
   );
 }
 
-function Purpose() {
+/** Step 1: choose a level, the way the puzzle page does. The choice only starts the practice; nothing is saved. */
+function PickLevel({ onPicked }: { onPicked: () => void }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  useEffect(() => {
+    if (!picked) return;
+    const id = window.setTimeout(onPicked, 900);
+    return () => window.clearTimeout(id);
+  }, [picked, onPicked]);
+  const levels = ["intro", "normal", "advanced"] as const;
   return (
-    <section className="onboarding-page" aria-labelledby="dt-purpose">
-      <h3 id="dt-purpose">{t("dt.purpose.title")}</h3>
-      <ul className="onboarding-facts">
-        <li><CalendarDays size={18} aria-hidden="true" /> <span><Rich k="dt.purpose.challenge" /></span></li>
-        <li><Puzzle size={18} aria-hidden="true" /> <span><Rich k="dt.purpose.puzzle" /></span></li>
-      </ul>
-      <p className="onboarding-note">{t("dt.purpose.note")}</p>
-    </section>
-  );
-}
-
-function Official({ ranking }: { ranking: boolean }) {
-  return (
-    <section className="onboarding-page" aria-labelledby="dt-official">
-      <h3 id="dt-official">{t("dt.official.title")}</h3>
-      <ul className="onboarding-facts">
-        <li><Swords size={18} aria-hidden="true" /> <span><Rich k="dt.official.official" />{ranking ? t("dt.official.extra") : ""}</span></li>
-        <li><Lightbulb size={18} aria-hidden="true" /> <span><Rich k="dt.official.practice" /></span></li>
-      </ul>
-      <p className="onboarding-note">{t("dt.official.note")}</p>
-    </section>
-  );
-}
-
-function PuzzleIntro({ rewards }: { rewards: PuzzleRewards | null }) {
-  return (
-    <section className="onboarding-page" aria-labelledby="dt-puzzle">
-      <h3 id="dt-puzzle">{t("dt.puzzle.title")}</h3>
-      <ol className="onboarding-flow">
-        <li><Rich k="dt.puzzle.levels" params={{ levels: `${LEVEL_LABELS.intro}·${LEVEL_LABELS.normal}·${LEVEL_LABELS.advanced}` }} /></li>
-        <li><Rich k="dt.puzzle.kinds" /></li>
-        <li><Rich k="dt.puzzle.submit" /></li>
-      </ol>
-      <p className="onboarding-note">{t(rewards?.enabled ? "dt.puzzle.noteGraded" : "dt.puzzle.noteNow")}</p>
+    <section className="onboarding-page daily-tutorial-level" aria-labelledby="dt-level">
+      <Spotlight selectors={[".daily-tutorial-level .daily-tutorial-levels"]} text={t("dta.level.spot")} step="level" />
+      <h3 id="dt-level">{t("dt.puzzle.title")}</h3>
+      <p>{t("dta.level.intro")}</p>
+      <div className="daily-tutorial-levels" role="group" aria-label={t("dta.level.group")}>
+        {levels.map((level) => <button key={level} type="button" className="secondary" aria-pressed={picked === level} disabled={!!picked && picked !== level} onClick={() => setPicked(level)}>{LEVEL_LABELS[level]}</button>)}
+      </div>
+      {picked && <p className="game-feedback" role="status">{t("dta.level.started", { level: LEVEL_LABELS[picked as typeof levels[number]] })}</p>}
     </section>
   );
 }
@@ -137,11 +107,24 @@ function Practice({ question, index, last, onNext }: { question: PracticeQuestio
   const resultRef = useRef<HTMLDivElement>(null);
   useEffect(() => { if (answer !== null) resultRef.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" }); }, [answer]);
   const retry = () => { setAnswer(null); setHeld(0); };
+  // a right answer moves on by itself once the one-line reason has been read (the button stays too)
+  useEffect(() => {
+    if (!right) return;
+    const id = window.setTimeout(onNext, 2600);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [right]);
+  const keptOk = turn && question.correct.includes(keepKey(question.dice.filter((_, i) => held & (1 << i))));
+  const hint = HINTS[question.id] ?? HINTS.category;
+  const spot = answer !== null ? null
+    : !turn ? { sel: [".daily-tutorial-practice .multi-scoreboard"], text: t(hint.act) }
+    : !keptOk ? { sel: [".daily-tutorial-practice .daily-puzzle-board .dice-themed", ".daily-tutorial-practice .daily-puzzle-board"], text: t(hint.act) }
+    : { sel: [".daily-tutorial-practice .roll-area .primary"], text: hint.roll ? t(hint.roll) : "" };
   return (
     <section className="onboarding-page daily-tutorial-practice" aria-labelledby="dt-practice" ref={card}>
       <p className="daily-eyebrow">{t("dt.practice.eyebrow", { n: index + 1, total: PRACTICE.length })}</p>
+      {spot && <Spotlight selectors={spot.sel} text={spot.text} step={question.id} />}
       <h3 id="dt-practice">{t(question.title)}</h3>
-      <p>{t(question.prompt)}</p>
       <ul className="daily-facts" aria-label={t("dt.practice.facts")}>
         <li>{t("dt.practice.round", { n: question.round })}</li>
         <li>{turn ? t("dt.practice.rolls", { n: question.rollsLeft }) : t("dt.practice.rollsDone")}</li>
@@ -153,7 +136,6 @@ function Practice({ question, index, last, onNext }: { question: PracticeQuestio
           {turn && <button type="button" className="primary" disabled={!open || heldCount === 5} onClick={() => submit(keepKey(question.dice.filter((_, i) => held & (1 << i))))}>
             {heldCount === 0 ? t("dt.practice.rollAll") : heldCount === 5 ? t("dt.practice.rollNone") : t("dt.practice.rollSome", { kept: heldCount, rest: 5 - heldCount })}
           </button>}
-          {open && <p>{turn ? t("dt.practice.hintKeep") : t("dt.practice.hintScore")}</p>}
         </div>
       </div>
       <MultiScoreboard state={game} labels={[t("dt.practice.me")]} pinned={0} select={open && !turn ? (c: Category) => submit(scoreKey(c)) : undefined} />
@@ -167,35 +149,6 @@ function Practice({ question, index, last, onNext }: { question: PracticeQuestio
           </div>
         </div>
       )}
-    </section>
-  );
-}
-
-function Reward({ rewards }: { rewards: PuzzleRewards | null }) {
-  return (
-    <section className="onboarding-page" aria-labelledby="dt-reward">
-      <h3 id="dt-reward">{t("dt.reward.title")}</h3>
-      <ul className="onboarding-facts">
-        <li><Lightbulb size={18} aria-hidden="true" /> <span><Rich k="dt.reward.explain" /></span></li>
-        <li><Coins size={18} aria-hidden="true" /> <span>{rewards?.enabled
-          ? t("dt.reward.coinsOn", { levels: `${LEVEL_LABELS.intro} ${rewards.intro} · ${LEVEL_LABELS.normal} ${rewards.normal} · ${LEVEL_LABELS.advanced} ${rewards.advanced}`, bonus: rewards.allClear })
-          : t("dt.reward.coinsOff")}</span></li>
-      </ul>
-      <p className="onboarding-note">{t("dt.reward.note")}</p>
-    </section>
-  );
-}
-
-function Records() {
-  return (
-    <section className="onboarding-page" aria-labelledby="dt-records">
-      <h3 id="dt-records">{t("dt.records.title")}</h3>
-      <ul className="onboarding-facts">
-        <li><CalendarDays size={18} aria-hidden="true" /> <span><Rich k="dt.records.mine" /></span></li>
-        <li><Puzzle size={18} aria-hidden="true" /> <span><Rich k="dt.records.past" /></span></li>
-        <li><Share2 size={18} aria-hidden="true" /> <span><Rich k="dt.records.share" /></span></li>
-      </ul>
-      <p className="onboarding-note">{t("dt.records.note")}</p>
     </section>
   );
 }

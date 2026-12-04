@@ -8,6 +8,7 @@ import { useDiceBusy } from "../useDiceBusy";
 import { diceRenderer, useSettings } from "../settings";
 import { TutorialRules } from "./TutorialRules";
 import { finishTutorial } from "./tutorial-progress";
+import { Spotlight } from "../ui/Spotlight";
 
 const steps = [
   { kind: "roll", values: [6, 6, 3, 2, 1], text: "주사위 굴리기를 누르세요." },
@@ -42,6 +43,16 @@ export default function Tutorial({ onExit, practiceOnly = false, lesson = false 
   const completed = !instruction;
   const keep = instruction?.kind === "keep" || instruction?.kind === "release" ? instruction.id : undefined;
   const scoreTurn = instruction?.kind === "score";
+
+  // TUTORIAL-ACTION-1: in the lesson the finished page moves on by itself (the button stays for keyboard users)
+  useEffect(() => {
+    if (!completed || !lesson) return;
+    const id = window.setTimeout(onExit, 1400);
+    return () => window.clearTimeout(id);
+  }, [completed, lesson, onExit]);
+  const spotlightSelectors = !instruction ? [] : instruction.kind === "roll" ? [".guided-tutorial .roll-button"]
+    : instruction.kind === "score" ? [".guided-tutorial .guided-target"]
+    : [`.guided-dice [data-die-id="${keep}"] .die-button`, `.guided-dice [data-die-id="${keep}"]`, ".guided-dice"];
 
   function advance(next: Game) {
     setPractice({ game: next, step: step + 1 });
@@ -104,7 +115,8 @@ export default function Tutorial({ onExit, practiceOnly = false, lesson = false 
                 forceRenderer={wants3d && !rendererRequested ? "2.5d" : undefined}
                 onRendererReady={prepare3d ? rendererDidBecomeReady : undefined} />
             </div>
-            <p className="guided-instruction" role="status">{preparing ? "주사위를 준비하고 있어요." : instruction.text}</p>
+            <p className="guided-instruction sr-only" role="status">{preparing ? "주사위를 준비하고 있어요." : instruction.text}</p>
+            {!preparing && <Spotlight selectors={spotlightSelectors} text={instruction.text} step={instruction.kind} />}
             <div className="roll-area">
               <button type="button" className={`primary roll-button${instruction.kind === "roll" ? " guided-target" : ""}`} disabled={preparing || queuedRoll || busy || instruction.kind !== "roll"} onClick={roll}>
                 <Dices size={18} aria-hidden="true" /> {game.rolls === 0 ? "주사위 굴리기" : "다시 굴리기"}

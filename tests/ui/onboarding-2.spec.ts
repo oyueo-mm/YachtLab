@@ -33,13 +33,10 @@ async function freshGuest(browser: Browser, baseURL: string | undefined, page: P
   return { context, guest: await context.newPage() };
 }
 
-/** Plays the whole lesson: goal → turn → practice turn → 12 categories → quiz → bonus/winning. */
+/** Plays the whole hands-on lesson (TUTORIAL-ACTION-1): practice turn → pick the best category ×3, then it closes by itself. */
 async function completeLesson(scope: Locator) {
-  await expect(scope.getByRole("heading", { name: "게임 목표" })).toBeVisible();
-  await scope.getByRole("button", { name: "다음", exact: true }).click();
-  await expect(scope.getByRole("heading", { name: "한 턴은 이렇게 진행돼요" })).toBeVisible();
-  await scope.getByRole("button", { name: "다음", exact: true }).click();
   const practice = scope.getByRole("region", { name: "조작 연습" });
+  await expect(scope.getByTestId("spotlight")).toBeVisible();
   const dice = practice.locator(".die-button");
   const roll = practice.locator(".roll-button");
   await roll.click();
@@ -53,24 +50,19 @@ async function completeLesson(scope: Locator) {
   await roll.click();
   await practice.getByRole("button", { name: /헥사.*24점 기록/ }).click();
   await expect(practice.getByText("헥사 24점 기록 완료")).toBeVisible();
-  await practice.getByRole("button", { name: "다음", exact: true }).click();
-  await expect(scope.getByRole("heading", { name: "12개 족보" })).toBeVisible();
-  await expect(scope.locator(".tutorial-rules li")).toHaveCount(12);
-  await scope.getByRole("button", { name: "다음", exact: true }).click();
-  // Quiz: a wrong pick explains, the right one moves on.
+  // the finished practice moves on by itself to the category quiz
   const options = scope.getByRole("group", { name: "기록할 칸" });
+  await expect(options).toBeVisible({ timeout: 8000 });
+  // Quiz: a wrong pick explains, the right one moves on by itself.
   await options.getByRole("button", { name: /스몰 스트레이트/ }).click();
   await expect(scope.getByText(/아쉬워요/)).toBeVisible();
   await options.getByRole("button", { name: /라지 스트레이트/ }).click();
   await expect(scope.getByText(/정답이에요/)).toBeVisible();
-  await scope.getByRole("button", { name: "다음 문제" }).click();
+  await expect(scope.getByText("어느 칸에 기록할까요? (2/3)")).toBeVisible({ timeout: 8000 });
   await options.getByRole("button", { name: /풀 하우스/ }).click();
-  await scope.getByRole("button", { name: "다음 문제" }).click();
+  await expect(scope.getByText("어느 칸에 기록할까요? (3/3)")).toBeVisible({ timeout: 8000 });
   await options.getByRole("button", { name: /포커/ }).click();
   await expect(options.getByRole("button", { name: /포커/ })).toContainText("26점");
-  await scope.getByRole("button", { name: "다음", exact: true }).click();
-  await expect(scope.getByRole("heading", { name: "상단 보너스와 승리 조건" })).toBeVisible();
-  await expect(scope.getByText("63점 · 보너스 +35점")).toBeVisible();
 }
 
 test.describe("신규 브라우저 초대 링크 (필수 회귀)", () => {
@@ -93,7 +85,6 @@ test.describe("신규 브라우저 초대 링크 (필수 회귀)", () => {
       await completeLesson(dialog);
       // The lesson itself sent nothing to the server (no record, stat or reward).
       expect(posts).toEqual([]);
-      await dialog.getByRole("button", { name: `방 ${code} 참가하러 가기` }).click();
       await expect(dialog).toHaveCount(0);
       await expect(guest).toHaveURL(new RegExp(`room=${code}`));
       await expect(guest.getByText(`초대 코드 ${code}`)).toBeVisible();
@@ -117,11 +108,10 @@ test.describe("신규 브라우저 초대 링크 (필수 회귀)", () => {
       await guest.goto(`${entry()}&room=${code}#online`);
       const dialog = welcome(guest);
       await dialog.getByRole("button", { name: /처음이에요/ }).click();
-      await dialog.getByRole("button", { name: "다음", exact: true }).click();
-      await expect(dialog.getByRole("heading", { name: "한 턴은 이렇게 진행돼요" })).toBeVisible();
+      await expect(dialog.getByRole("region", { name: "조작 연습" })).toBeVisible();
       await guest.reload();
       await expect(guest).toHaveURL(new RegExp(`room=${code}#online$`));
-      await expect(welcome(guest).getByRole("heading", { name: "한 턴은 이렇게 진행돼요" })).toBeVisible();
+      await expect(welcome(guest).getByRole("region", { name: "조작 연습" })).toBeVisible();
       await welcome(guest).getByRole("button", { name: /건너뛰고 방으로/ }).click();
       await expect(welcome(guest)).toHaveCount(0);
       await guest.getByRole("button", { name: "입장하기", exact: true }).click();
@@ -275,7 +265,7 @@ test.describe("최초 방문 환영과 규칙 다시 보기", () => {
     const before = await page.evaluate(() => Object.keys(localStorage).sort());
     await dialog.getByRole("button", { name: /처음이에요/ }).click();
     await completeLesson(dialog);
-    await dialog.getByRole("button", { name: "온라인 대전으로" }).click();
+    await expect(dialog).toHaveCount(0, { timeout: 8000 });
     expect(posts).toEqual([]);
     const after = await page.evaluate(() => Object.keys(localStorage).sort());
     // Only the answer itself is stored (no game record, offline result queue or wallet entry).
@@ -297,14 +287,13 @@ test.describe("최초 방문 환영과 규칙 다시 보기", () => {
     await page.getByRole("button", { name: "규칙 배우기 다시 보기" }).click();
     await expect(page).toHaveURL(/#learn$/);
     const lesson = page.locator(".onboarding-route");
-    await expect(lesson.getByRole("heading", { name: "게임 목표" })).toBeVisible();
+    await expect(lesson.getByRole("region", { name: "조작 연습" })).toBeVisible();
     await lesson.getByRole("button", { name: /나가기/ }).click();
     await expect(page).toHaveURL(/#home$/);
     await page.goto("guide/");
     await page.getByRole("link", { name: "규칙 튜토리얼" }).first().click();
     await expect(page).toHaveURL(/#learn$/);
     await completeLesson(page.locator(".onboarding-route"));
-    await page.locator(".onboarding-route").getByRole("button", { name: "다 배웠어요" }).click();
     await expect(page).toHaveURL(/#home$/);
   });
 
@@ -313,8 +302,6 @@ test.describe("최초 방문 환영과 규칙 다시 보기", () => {
     await page.goto("#home");
     const dialog = welcome(page);
     await dialog.getByRole("button", { name: /처음이에요/ }).click();
-    await dialog.getByRole("button", { name: "다음", exact: true }).click();
-    await dialog.getByRole("button", { name: "다음", exact: true }).click();
     const practice = dialog.getByRole("region", { name: "조작 연습" });
     await expect(practice).toBeVisible();
     const box = (await dialog.boundingBox())!;
