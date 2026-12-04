@@ -9,7 +9,7 @@
   "branch": "claude/project-thread-s0y4fh",
   "prs": [],
   "head": null,
-  "last_success_step": "GACHA-UX-4: 투척·방식 선택 제거, 3D 무대를 대기 화면으로, 버튼→서버 결과→3D 공개 (PR 대기)",
+  "last_success_step": "GACHA-UX-4(#502) 병합. 스포트라이트 튜토리얼 1차: 뽑기 안내를 새 흐름에 맞게(공개 무대 단계 추가), 어둡기 강화",
   "tests": [
     {
       "name": "vitest draw-show·draw-flow·reveal-plan 23건",
@@ -34,7 +34,7 @@
     "[보류·사용량 91%] 10연 최고 카드 3D 공개",
     "[보류] 우주·오로라·폭풍 전용 연출 정교화",
     "[보류] 효과음 CC0 샘플",
-    "스포트라이트 방식 튜토리얼 개편(별도 지시 5번)"
+    "[보류] 첫 게임 스포트라이트 튜토리얼 개편"
   ],
   "decisions": [
     {
@@ -64,6 +64,10 @@
     {
       "what": "GACHA-UX-4(OWNER 12-04 09:05Z): 직접 던지기·간편 뽑기 선택과 투척 보드·대기 주사위 제거. 버튼 '250코인으로 뽑기', 서버 결과 수신 즉시 등급별 3D 공개. 대기 화면은 3D 무대 정지 프레임 1장(루프 없음). 3D 불가(2.5D·정지·WebGL 실패)는 2D 연출. 10연은 기존 카드 공개 유지(최고 카드 3D는 보류)",
       "why": "OWNER 지시, 서버·확률·가격·환급 불변"
+    },
+    {
+      "what": "튜토리얼 개편은 기존 Coach(스포트라이트+말풍선)를 유지하고 뽑기 안내를 새 흐름으로 고치며 주변 어둡기를 강화(33%→65%). 첫 게임 튜토리얼 개편은 보류",
+      "why": "OWNER 지시 5번, 사용량 절약 모드로 범위 최소"
     }
   ],
   "approvals": [
@@ -84,7 +88,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-04T09:16:57Z",
+  "updated_at": "2026-12-04T11:16:34Z",
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "sonnet",
@@ -94,6 +98,6 @@
   },
   "wait": {
     "kind": "ci",
-    "detail": "UX-4 PR CI와 UI 독립 검증"
+    "detail": "튜토리얼 PR CI"
   }
 }

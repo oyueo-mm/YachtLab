@@ -30,13 +30,15 @@ test("상점 첫 방문: 실제 화면을 가리키는 짧은 안내, 끝까지 
 
 test("뽑기 첫 방문: 비용·확률·중복·결과를 설명하고 건너뛸 수 있다", async ({ page }) => {
   await page.goto("#draw");
-  const card = page.getByRole("dialog", { name: /뽑기 안내 1\/4/ });
+  const card = page.getByRole("dialog", { name: /뽑기 안내 1\/5/ });
   await expect(card).toBeVisible();
-  await expect(card).toContainText("250코인");
+  await expect(card).toContainText("공개 무대");
   await page.locator(".coach-card").getByRole("button", { name: /다음/ }).click();
-  await expect(page.getByRole("dialog", { name: /뽑기 안내 2\/4/ })).toContainText("7,776");
+  await expect(page.getByRole("dialog", { name: /뽑기 안내 2\/5/ })).toContainText("250코인");
   await page.locator(".coach-card").getByRole("button", { name: /다음/ }).click();
-  await expect(page.getByRole("dialog", { name: /뽑기 안내 3\/4/ })).toContainText("일반 25 · 고급 50");
+  await expect(page.getByRole("dialog", { name: /뽑기 안내 3\/5/ })).toContainText("7,776");
+  await page.locator(".coach-card").getByRole("button", { name: /다음/ }).click();
+  await expect(page.getByRole("dialog", { name: /뽑기 안내 4\/5/ })).toContainText("일반 25 · 고급 50");
   await page.locator(".coach-card").getByRole("button", { name: "건너뛰기", exact: true }).click();
   await expect(page.locator(".coach")).toHaveCount(0);
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("yachtlab.coach.v1") ?? "{}"));

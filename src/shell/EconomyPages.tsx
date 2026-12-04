@@ -389,10 +389,11 @@ const SHOP_STEPS = (member: boolean): CoachStep[] => [
 ];
 /** Draw tour: cost, odds, duplicates, result. It explains; it never encourages repeated draws. */
 const DRAW_STEPS = (member: boolean): CoachStep[] => [
+  { target: member ? ".draw-panel .stage-board" : ".draw-odds", title: "공개 무대", body: "뽑기를 누르면 이 무대에서 등급별 연출과 함께 상품이 공개돼요. 화면을 누르면 건너뛸 수 있어요." },
   { target: member ? ".draw-controls" : ".draw-odds", title: "비용과 횟수", body: `한 번에 ${shopDrawCost()}코인이에요.` },
-  { target: ".draw-odds", title: "족보로 정해지는 등급과 확률", body: "주사위 5개를 한 번 굴린 족보가 등급을 정해요. 7,776가지 경우를 모두 세어 계산한 등급별 확률은 여기 그래프로, 족보별·상품별 확률과 판정 순서는 ‘확률 상세’에서 볼 수 있어요." },
+  { target: ".draw-odds", title: "등급과 확률", body: "등급은 주사위 5개 족보로 정해져요. 7,776가지 경우를 모두 세어 계산한 등급별 확률은 여기 그래프로, 족보별·상품별 확률과 판정 순서는 ‘확률 상세’에서 볼 수 있어요." },
   { target: member ? ".draw-panel .econ-note" : ".draw-odds", title: "중복 상품", body: `이미 가진 상품이 나오면 등급에 따라 코인으로 돌려받아요(일반 ${DUPLICATE_COINS_BY_TIER.common} · 고급 ${DUPLICATE_COINS_BY_TIER.rare} · 영웅 ${DUPLICATE_COINS_BY_TIER.epic} · 전설 ${DUPLICATE_COINS_BY_TIER.legendary} · 신화 ${DUPLICATE_COINS_BY_TIER.mythic}). 같은 상품을 두 개 가질 수는 없어요.` },
-  { target: member ? ".draw-panel .stage-board" : ".draw-odds", title: "결과 확인", body: "주사위가 멈추면 받은 상품과 족보가 표시되고 ‘기록’ 버튼의 최근 뽑기 기록에 남아요." },
+  { target: member ? ".draw-panel .stage-board" : ".draw-odds", title: "결과 확인", body: "공개가 끝나면 받은 상품이 새 상품인지 중복인지 표시되고, 돌려받은 코인과 함께 ‘기록’ 버튼의 최근 뽑기 기록에 남아요." },
 ];
 
 const HUB_TITLE = { shop: "상점", draw: "뽑기", inventory: "인벤토리" } as const;
