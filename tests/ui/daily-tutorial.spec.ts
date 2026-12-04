@@ -48,14 +48,12 @@ for (const width of [320, 390, 1280]) {
     const g = guide(page);
     await expect(g).toBeVisible();
     await expect(page.locator("dialog.onboarding-dialog[open]")).toHaveCount(1);
-    await expect(g.getByRole("heading", { name: "매일 새로 열리는 두 가지" })).toBeVisible();
+    await expect(g.getByRole("heading", { name: "전략 퍼즐은 이렇게 풀어요" })).toBeVisible();
+    await expect(g.getByTestId("spotlight")).toBeVisible();
     await page.waitForTimeout(1500); // page-load requests (guest wallet, play ticket) settle before the guide is measured
     const before = writes.length;
-    await g.getByRole("button", { name: "다음", exact: true }).click();
-    await expect(g.getByRole("heading", { name: "공식 도전과 연습" })).toBeVisible();
-    await g.getByRole("button", { name: "다음", exact: true }).click();
-    await expect(g.getByRole("heading", { name: "전략 퍼즐은 이렇게 풀어요" })).toBeVisible();
-    await g.getByRole("button", { name: "다음", exact: true }).click();
+    // step 1: pick a level — the guide moves on by itself
+    await g.getByRole("group", { name: "난이도" }).getByRole("button").first().click();
     // practice 1: keep the three 5s. A wrong pick explains and can be retried.
     await expect(g.getByRole("heading", { name: "남길 주사위 고르기" })).toBeVisible();
     const dice = g.locator(".die-button");
@@ -83,12 +81,7 @@ for (const width of [320, 390, 1280]) {
     await g.locator('[data-category="large"] .score-option').first().click();
     await expect(g.getByText("정답이에요!")).toBeVisible();
     await noHorizontalScroll(page);
-    await g.getByRole("button", { name: "다음", exact: true }).click();
-    await expect(g.getByRole("heading", { name: "해설과 보상" })).toBeVisible();
-    await g.getByRole("button", { name: "다음", exact: true }).click();
-    await expect(g.getByRole("heading", { name: "기록, 지난 도전, 공유" })).toBeVisible();
-    await g.getByRole("button", { name: /오늘의 요트 시작하기/ }).click();
-    await expect(g).toHaveCount(0);
+    await expect(g).toHaveCount(0, { timeout: 8000 }); // the last right answer closes the guide by itself
     expect(writes.slice(before), "the guide and its practice puzzles send no write").toEqual([]);
     // seen: a reload does not open it again; the 사용법 button does
     await page.reload();
