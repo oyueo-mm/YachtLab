@@ -914,3 +914,14 @@ kbd {
 /* ONBOARDING-3: settings help — replay buttons for each page's guide */
 .settings-help-guides { display: flex; flex-wrap: wrap; gap: 8px; }
 .settings-help-guides button { min-height: 44px; }
+.lab-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+.lab-hint,
+.lab-tool small {
+  color: var(--muted);
+  font-size: 13px;
+}

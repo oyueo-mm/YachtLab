@@ -1,0 +1,24 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ADMIN-TEST-CENTER-1",
+  "goal": "관리자 통합 테스트 센터(OWNER 12-04 P1). 1차는 튜토리얼 도구. 운영 환경과 완전히 분리한다.",
+  "track": "ADMIN-TEST-CENTER",
+  "status": "in_progress",
+  "thread": "Build admin test center",
+  "branch": "claude/project-thread-wf6wdn",
+  "model_assignment": { "model": "sonnet", "effort": "medium", "verified": "unverifiable", "reason": "일반 UI 개발, 서버 쓰기 없음(1차)" },
+  "increments": [
+    { "id": "1", "title": "튜토리얼 테스트 연구실", "scope": "연구실 8번째 도구 tutorial-lab: 모든 튜토리얼·안내 목록, 개별 실행, 본 기록 표시, 완료·건너뜀 초기화, 최초 방문 환경 재현. 브라우저 저장값만 변경, 서버·계정·원장 쓰기 없음.", "status": "implemented_pr", "risk": "medium(관리자 연구실 게이트 허용 목록 변경 → worker/src/admin/lab-gate.ts)", "files": ["src/lab/TutorialLab.tsx", "src/lab/tutorial-lab-state.ts", "src/lab/lab-gate.ts", "worker/src/admin/lab-gate.ts", "src/routes.ts"] },
+    { "id": "2", "title": "기존 2~4인 온라인 테스트 연구실 연결", "status": "done_in_#506", "note": "관리자 연구실 메뉴에서 열림(LAB-ADMIN-1)" },
+    { "id": "3", "title": "테스트 계정 생성·초기화, 테스트 코인·보석·아이템 설정", "status": "not_started", "note": "분리된 Lab Worker(TEST-LAB-1)의 별도 저장소에서만 쓴다. 운영 원장 쓰기 금지. 설계 후 구현, 고위험(관리자 쓰기·재화)이라 독립 보안 검증+수동 Worker 승인 묶음 대상." },
+    { "id": "4", "title": "실제 구매·강화·뽑기 및 연출 테스트", "status": "not_started", "depends_on": ["3"] }
+  ],
+  "tests": [
+    { "name": "tests/tutorial-lab.test.ts, tests/lab-gate*.test.ts, game-feel, test-lab (vitest)", "result": "pass" },
+    { "name": "tests/ui/tutorial-lab.spec.ts (desktop+mobile)", "result": "pass" },
+    { "name": "npm run build (+build:admin-ui)", "result": "pass" },
+    { "name": "전체 npm test·실서비스 관리자 화면", "result": "not_run" }
+  ],
+  "remaining": ["PR CI·독립 검증·병합", "증분 3·4 설계와 구현", "수동 Worker 승인 묶음 배포 후 실서비스 검증"],
+  "next": "PR 병합 뒤 증분 3 설계(분리된 테스트 서버 쓰기 경로)"
+}

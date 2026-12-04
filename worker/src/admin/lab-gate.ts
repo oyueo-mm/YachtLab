@@ -16,7 +16,7 @@ import { can, type Role } from "./roles";
  * Without a valid token the site shows no lab screen (a direct #watch / #test-lab / ?lab=1 link opens home). The one
  * lab that touches a server (온라인 테스트 연구실) is additionally protected by its own LAB_KEY on the isolated lab server.
  */
-export const LAB_ROUTES = ["watch", "tournament", "analysis", "dice-lab", "economy-lab", "cosmetics-lab", "test-lab"] as const;
+export const LAB_ROUTES = ["watch", "tournament", "analysis", "dice-lab", "economy-lab", "cosmetics-lab", "test-lab", "tutorial-lab"] as const;
 export type LabRoute = (typeof LAB_ROUTES)[number];
 export const LAB_TICKET_MS = 60_000;
 export const LAB_TOKEN_MS = 4 * 3_600_000;
