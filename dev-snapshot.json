@@ -3419,8 +3419,8 @@
    "branch": "claude/project-thread-s0y4fh",
    "prs": [],
    "head": null,
-   "updatedAt": "2026-12-04T09:16:57Z",
-   "lastStep": "GACHA-UX-4: 투척·방식 선택 제거, 3D 무대를 대기 화면으로, 버튼→서버 결과→3D 공개 (PR 대기)",
+   "updatedAt": "2026-12-04T11:16:34Z",
+   "lastStep": "GACHA-UX-4(#502) 병합. 스포트라이트 튜토리얼 1차: 뽑기 안내를 새 흐름에 맞게(공개 무대 단계 추가), 어둡기 강화",
    "nextStep": "약한 기기 초기 하향 PR 병합(#497 병합 후)",
    "remaining": 5,
    "remainingFirst": [
@@ -3431,7 +3431,7 @@
    "dependsOn": [],
    "wait": {
     "kind": "ci",
-    "detail": "UX-4 PR CI와 UI 독립 검증",
+    "detail": "튜토리얼 PR CI",
     "action": null,
     "since": null
    },
