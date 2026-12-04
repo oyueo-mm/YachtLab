@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 159,
-  "active": 76,
+  "tasks": 160,
+  "active": 77,
   "byStage": {
    "done": 76,
    "deploy": 5,
    "dev": 24,
-   "verify": 39,
+   "verify": 40,
    "merge": 5,
    "research": 6,
    "live": 3,
@@ -7208,6 +7208,53 @@
    ]
   },
   {
+   "id": "SEO-GSC-1",
+   "goal": "Search Console API를 WIF로 연결해 검색 실적·색인·사이트맵을 자동 수집하고 관리자 검색 노출 화면·통계 내보내기에 통합(OWNER 2026-12-04)",
+   "cycle": "MASTER-ROADMAP",
+   "track": "SEO-GSC-1",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Connect Search Console via WIF",
+   "branch": "claude/project-thread-f5rmgx",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-04T17:56:41Z",
+   "lastStep": "수집 스크립트·워크플로·Worker 라우트·관리자 화면·내보내기 구현, 단위 시험 통과",
+   "nextStep": "독립 보안 검증(YACHTLAB-VERIFY)",
+   "remaining": 1,
+   "remainingFirst": [
+    "실제 API 연결 검증은 병합 뒤 main에서만 가능"
+   ],
+   "dependsOn": [
+    "SEO-2"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [
+    {
+     "item": "GCP·Search Console 설정",
+     "state": "approved"
+    }
+   ],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": null,
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "수집은 Actions, Worker는 seo-state 브랜치 읽기만(Worker에 Google 자격 증명 없음)"
+   ]
+  },
+  {
    "id": "SHARE-FIX-1",
    "goal": "인스타그램에서 경기 결과 공유가 정상적으로 보이지 않는다는 사용자 보고 조사·수정, 재사용 가능한 공통 공유 기반 정리",
    "cycle": "NEXT-SOCIAL",
@@ -9752,8 +9799,14 @@
   ]
  },
  "decisions": {
-  "total": 566,
+  "total": 567,
   "latest": [
+   {
+    "n": 1160,
+    "id": "D-1160",
+    "title": "Google Search Console를 Workload Identity Federation으로 매일 읽기 전용 수집하고 관리자 \"검색 노출\" 화면·통계 내보내기에 연결한다 (2026-12-04, SEO-GSC-1)",
+    "file": "docs/context/decisions/D-1160.md"
+   },
    {
     "n": 1150,
     "id": "D-1150",
@@ -9987,12 +10040,6 @@
     "id": "D-953",
     "title": "상세 리뷰의 한도 경계는 사용자가 직접 \"상세 분석\"으로 들어가는 시점으로 제안한다. 경기 종료 팝업·간편 리뷰(요약·정확도·운·가치 분해·경기 흐름)와 주요 장면 카드는 무료로 두고 한도·구독 문구를 넣지 않는다. 최종 경계는 화면 담당 스레드가 확정한다.",
     "file": "docs/context/decisions/D-953.md"
-   },
-   {
-    "n": 952,
-    "id": "D-952",
-    "title": "중복 차감 방지의 key는 서버가 아는 기록 id(서버 검증 온라인 경기는 존재 확인 가능, 앱이 올린 기록은 동기화된 id)를 우선하고, 기기에만 있는 기록은 모델 버전을 뺀 기보 SHA-256을 쓴다. 한 번 확정된 key는 주가 바뀌어도 무료로 다시 열 수 있고, 구독자는 행을 만",
-    "file": "docs/context/decisions/D-952.md"
    }
   ],
   "legacyCount": 431
