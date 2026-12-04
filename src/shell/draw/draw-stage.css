@@ -313,3 +313,9 @@
 :root:root .items-hub .draw-panel .stage-board.draw-board:has(.draw-stage3d), :root:root .draw-board:has(.draw-stage3d) { padding: 0; border: 0; background: #05060d; }
 .draw-board:has(.draw-stage3d)::before, .draw-board:has(.draw-stage3d)::after { display: none; }
 .drs-meta { text-shadow: 0 1px 8px rgba(0, 0, 0, .9); }
+
+/* REFINE-2 review fixes: the tier line stays clear of the plinth rim, tier colours are lightened for contrast on the dark scrim, the active level tab reads white */
+.draw-result-stage { padding-top: 30px !important; background: linear-gradient(180deg, rgba(5, 6, 13, 0), rgba(5, 6, 13, .55) 22px); }
+.draw-result-stage .drs-tier { color: color-mix(in srgb, var(--tc, #ced4da) 50%, #fff); text-shadow: 0 1px 6px rgba(0, 0, 0, .9); }
+.draw-panel .draw-result-stage .level-tabs button.active, .draw-result-stage .level-tabs button[aria-selected="true"], .draw-result-stage .level-tabs button[aria-pressed="true"] { background: rgba(255, 255, 255, .28); color: #fff !important; font-weight: 800; }
+.draw-result-stage .level-tabs button b, .draw-result-stage .level-tabs button.active b, .draw-result-stage .level-tabs button.active * { color: #fff !important; }

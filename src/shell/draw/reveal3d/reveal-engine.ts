@@ -285,7 +285,7 @@ export class RevealEngine {
     this.camera.position.set(f.cam.x + f.shake.x, f.cam.y + f.shake.y, f.cam.z + portrait);
     this.camera.lookAt(0, f.cam.look, 0.3); this.camera.fov = f.cam.fov;
     // the result panel sits in the lower part: the item moves up into the free part of the frame as the camera settles
-    this.camera.setViewOffset(cw, ch, 0, ch * (cw < ch ? 0.34 : 0.2) * eo(Math.min(1, f.pop)), cw, ch);
+    this.camera.setViewOffset(cw, ch, 0, ch * (cw < ch ? 0.36 : 0.2) * eo(Math.min(1, f.pop)), cw, ch);
     this.camera.updateProjectionMatrix();
     let exposure = f.exposure;
     if (th.flash && this.t > APPEAR_S[rank]) { const a = this.t - APPEAR_S[rank]; exposure *= 1 + 0.7 * (Math.exp(-((a - 0.3) ** 2) / 0.003) + 0.7 * Math.exp(-((a - 0.95) ** 2) / 0.004)); }
