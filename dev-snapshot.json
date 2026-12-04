@@ -1,15 +1,15 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 156,
-  "active": 73,
+  "tasks": 157,
+  "active": 74,
   "byStage": {
    "done": 76,
    "deploy": 5,
    "dev": 23,
    "verify": 38,
    "merge": 5,
-   "research": 5,
+   "research": 6,
    "live": 3,
    "abandoned": 1
   }
@@ -3983,6 +3983,56 @@
     "임베디드 브라우저는 Google로 보내기 전에 안내",
     "로그인 상태 10분 localStorage 사본 추가, Worker·PKCE·nonce·state 불변",
     "원인별 오류 안내·저장 확인, WebKit 시험을 ci-result 밖 전용 워크플로로 추가"
+   ]
+  },
+  {
+   "id": "LAB-ADMIN-1",
+   "goal": "기존 연구실 7종을 관리자 화면 '연구실' 메뉴로 이동하고, 직접 URL 우회를 막는 접근 통제를 적용한다(OWNER 12-04 P0-1).",
+   "cycle": "ADDENDUM-3",
+   "track": "ADMIN",
+   "status": "in_progress",
+   "stage": "research",
+   "stageBasis": "PR 없음 + 목표 문구(추정)",
+   "priority": null,
+   "risk": null,
+   "thread": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeVztU9GwscY5WddGUK6RyrN",
+   "branch": "claude/project-thread-2phd8i",
+   "prs": [],
+   "head": "3609e7e",
+   "updatedAt": "2026-12-04T12:42:16Z",
+   "lastStep": "구현·단위 시험(vitest lab-gate 2종, dev-dashboard)·economy-lab Playwright 1건 통과",
+   "nextStep": "PR 생성 → 독립 검증 → 병합 → 수동 Worker 배포 → 실서비스 확인",
+   "remaining": 5,
+   "remainingFirst": [
+    "PR 열기·CI",
+    "독립 검증(보안 스레드, 고위험: 권한 코드)",
+    "병합"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [
+    {
+     "item": "Worker 관리자 권한 코드(roles.ts) 변경 → 수동 Worker 배포",
+     "state": "pending"
+    }
+   ],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": null,
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "연구실 구현은 정적 게임 사이트의 기존 화면을 재사용",
+    "접근 통제는 관리자 lab.use 권한의 60초 티켓 → 게임 사이트 4시간 토큰 → 화면 전환마다 Worker가 ADMIN_ACCOUNTS 재확인",
+    "한계를 문서화: 연구실 스크립트 자체는 공개 저장소·정적 사이트에 있음",
+    "테스트 빌드(LEGAL_PREVIEW=1)·개발 서버는 티켓 없이 연구실을 연다"
    ]
   },
   {
@@ -9347,6 +9397,19 @@
     ],
     "sources": [
      "tasks/GROWTH-ANALYTICS-1.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "prep",
+    "category": "worker",
+    "action": "Worker 관리자 권한 코드(roles.ts) 변경 → 수동 Worker 배포",
+    "detail": "PR 병합 후 승인 링크 제공",
+    "tasks": [
+     "LAB-ADMIN-1"
+    ],
+    "sources": [
+     "tasks/LAB-ADMIN-1.json approvals"
     ],
     "since": null
    },
