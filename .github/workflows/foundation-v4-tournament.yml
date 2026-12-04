@@ -18,8 +18,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -30,7 +30,7 @@ jobs:
           node --check scripts/summarize-foundation-v4.mjs
           npm test -- --reporter=dot
           npm run build
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: v33-forecast-locked
           run-id: 44922054901
@@ -59,13 +59,13 @@ jobs:
         matchup: [DP-Expert_vs_Win-DP-v2, DP-Expert_vs_v4-original, DP-Expert_vs_v4-D, Win-DP-v2_vs_v4-original, Win-DP-v2_vs_v4-D, v4-original_vs_v4-D]
         shard: [7201,7202,7203,7204,7205,7206,7207,7208,7209,7210]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: v33-forecast-locked
           run-id: 44922054901
@@ -77,7 +77,7 @@ jobs:
           left="${matchup%%_vs_*}"
           right="${matchup#*_vs_}"
           node scripts/bench-foundation-v4.mjs --left "$left" --right "$right" --shard "${{ matrix.shard }}" --pairs 2500
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: foundation-4way-${{ matrix.matchup }}-${{ matrix.shard }}
@@ -94,20 +94,20 @@ jobs:
       pull-requests: write # open / update the research report PR
       actions: write # start deploy.yml so the required ci-result exists on that PR (also reads artifacts)
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 20
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: foundation-4way-*
           merge-multiple: true
           path: training/results/foundation-50k
       - name: Strict 60-shard integrity, paired 99pct confidence and six-fold Holm correction
         run: node scripts/summarize-foundation-v4.mjs --first-shard 7201 --shards 10 --pairs 2500
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: foundation-4way-final-report
           path: |

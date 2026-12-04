@@ -18,8 +18,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -59,8 +59,8 @@ jobs:
             opponent: DP Expert
             pairs: 500
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -70,7 +70,7 @@ jobs:
           shard=3
           if [[ "${{ github.event_name }}" == "schedule" ]]; then shard=$((${{ github.run_number }} + 100)); fi
           node scripts/bench-v31.mjs --candidate "${{ matrix.candidate }}" --opponent "${{ matrix.opponent }}" --shard "$shard" --pairs "${{ matrix.pairs }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: v31-confirm-${{ matrix.candidate }}-${{ matrix.opponent }}
@@ -87,11 +87,11 @@ jobs:
       pull-requests: write # open / update the research report PR
       actions: write # start deploy.yml so the required ci-result exists on that PR (also reads artifacts)
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: v31-confirm-*
           path: training/results/v31-challenge
@@ -101,7 +101,7 @@ jobs:
           shard=3
           if [[ "${{ github.event_name }}" == "schedule" ]]; then shard=$((${{ github.run_number }} + 100)); fi
           node scripts/summarize-v31.mjs --shard "$shard"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: v31-independent-report
           path: |

@@ -16,8 +16,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -111,15 +111,15 @@ jobs:
             shard: 1002
             pairs: 5000
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - name: Fixed 5k independent seed-pair shard with both seats
         run: node scripts/bench-v31.mjs --candidate "${{ matrix.candidate }}" --opponent "${{ matrix.opponent }}" --shard "${{ matrix.shard }}" --pairs "${{ matrix.pairs }}" --compact
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: v31-large-${{ matrix.candidate }}-${{ matrix.opponent }}-${{ matrix.shard }}
@@ -136,18 +136,18 @@ jobs:
       pull-requests: write # open / update the research report PR
       actions: write # start deploy.yml so the required ci-result exists on that PR (also reads artifacts)
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: v31-large-*
           path: training/results/v31-large
           merge-multiple: true
       - name: Verify all 17 complete shards and exact matching seeds
         run: node scripts/summarize-v31-large.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: v31-large-170k-independent-report
           path: |

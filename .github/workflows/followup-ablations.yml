@@ -26,8 +26,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 80
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -70,8 +70,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -80,7 +80,7 @@ jobs:
         run: node scripts/train-v33.mjs --train 800 --validation 300 --test 300
       - name: New 6-policy train validation untouched confirm pack
         run: node scripts/train-v33-belief.mjs --train 800 --validation 300 --test 300
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: followup-opponent-packs
           path: |
@@ -93,15 +93,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - name: Fixed PSRO population from independent training seeds
         run: node scripts/research-psro.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: followup-psro
           path: training/results/psro-population.json
@@ -117,17 +117,17 @@ jobs:
         objective: [teacher, reinforce, joint]
         seed: [0, 1, 2]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: followup-opponent-packs
           path: training/results
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: followup-psro
           path: training/results
@@ -138,7 +138,7 @@ jobs:
           test -s training/results/psro-population.json
       - name: Isolated 3000-game teacher vs RL vs joint training with 4000-game v2 validation
         run: node scripts/train-v4-ablation.mjs --objective "${{ matrix.objective }}" --seed-index "${{ matrix.seed }}" --episodes 3000 --validation-pairs 2000
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: followup-train-${{ matrix.objective }}-${{ matrix.seed }}
           path: training/checkpoints/v4-ablation-${{ matrix.objective }}-seed-${{ matrix.seed }}.json
@@ -148,18 +148,18 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: followup-train-*
           merge-multiple: true
           path: training/checkpoints
       - name: Choose 3 ablation actors on expanded v2 validation only
         run: node scripts/select-v4-ablation.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: followup-frozen-actors
           path: |
@@ -178,19 +178,19 @@ jobs:
         candidate: [v3-baseline, v33-known, v33-belief]
         opponent: ["Win DP v2", "Win DP v3", "DP Expert", Aggressive, Conservative, Random]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: followup-opponent-packs
           path: training/results
       - name: Each policy cross-check against six opponents using identical paired seeds
         run: node scripts/bench-upgrades.mjs --candidate "${{ matrix.candidate }}" --opponent "${{ matrix.opponent }}" --pairs 200 --shard 2101
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: followup-v33-${{ matrix.candidate }}-${{ matrix.opponent }}
@@ -207,19 +207,19 @@ jobs:
       matrix:
         candidate: [v34-legacy, v34-A, v34-B, v34-C, v34-D, v34-adaptive]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: followup-opponent-packs
           path: training/results
       - name: Exploratory decision budget and latency curves, A B C D adaptive
         run: node scripts/bench-upgrades.mjs --candidate "${{ matrix.candidate }}" --opponent "Win DP v2" --pairs 80 --shard 2111
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: followup-v34-${{ matrix.candidate }}
@@ -237,17 +237,17 @@ jobs:
         candidate: [v4-A, v4-B, v4-C, v4-D, v4-E]
         shard: ${{ fromJSON('[2201,2202,2203,2204,2205,2206,2207,2208,2209,2210,2211,2212,2213,2214,2215,2216,2217,2218,2219,2220]') }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: followup-opponent-packs
           path: training/results
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: followup-frozen-actors
           path: training/checkpoints
@@ -259,7 +259,7 @@ jobs:
           test -s training/checkpoints/v4-ablation-joint-selected.json
       - name: 5000 independent seed pairs both seats; 200k games per A-E policy
         run: node scripts/bench-upgrades.mjs --candidate "${{ matrix.candidate }}" --opponent "Win DP v2" --pairs 5000 --shard "${{ matrix.shard }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: followup-v4-${{ matrix.candidate }}-${{ matrix.shard }}
@@ -276,19 +276,19 @@ jobs:
       pull-requests: write # open / update the research report PR
       actions: write # start deploy.yml so the required ci-result exists on that PR (also reads artifacts)
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 20
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: followup-v33-*
           path: training/results/followup-ablation
           merge-multiple: true
       - run: node scripts/summarize-upgrades.mjs --track v33 --start 2101 --shards 1 --pairs 200
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: followup-v33-report
           path: |
@@ -322,19 +322,19 @@ jobs:
       pull-requests: write # open / update the research report PR
       actions: write # start deploy.yml so the required ci-result exists on that PR (also reads artifacts)
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 20
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: followup-v34-*
           path: training/results/followup-ablation
           merge-multiple: true
       - run: node scripts/summarize-upgrades.mjs --track v34 --start 2111 --shards 1 --pairs 80
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: followup-v34-report
           path: |
@@ -368,20 +368,20 @@ jobs:
       pull-requests: write # open / update the research report PR
       actions: write # start deploy.yml so the required ci-result exists on that PR (also reads artifacts)
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 20
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: followup-v4-*
           path: training/results/followup-ablation
           merge-multiple: true
       - name: Reject missing shards and compare five matched policies
         run: node scripts/summarize-upgrades.mjs --track v4 --start 2201 --shards 20 --pairs 5000
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: followup-v4-report
           path: |

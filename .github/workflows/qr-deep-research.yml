@@ -18,8 +18,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -52,8 +52,8 @@ jobs:
         group: [baseline, grid0, grid1, grid2, grid3, grid4, grid5, improvements, iqn]
         seed: [0, 1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -61,7 +61,7 @@ jobs:
       - name: Train and validate independent full-game policies
         run: node scripts/research-qr-suite.mjs --group ${{ matrix.group }} --seed-index ${{ matrix.seed }}
       - name: Preserve all trained models, seeds, games and counterfactual evidence
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: qr-suite-${{ matrix.group }}-seed-${{ matrix.seed }}
           path: training/results/qr-suite/*.json
@@ -76,20 +76,20 @@ jobs:
       pull-requests: write # open / update the research report PR
       actions: write # start deploy.yml so the required ci-result exists on that PR (also reads artifacts)
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: qr-suite-*
           merge-multiple: true
           path: training/results/qr-suite
       - name: Aggregate five-seed controlled ablations without confirmation-based selection
         run: node scripts/summarize-qr-suite.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: qr-suite-all-results
           path: |

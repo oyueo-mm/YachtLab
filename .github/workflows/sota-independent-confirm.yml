@@ -16,8 +16,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -52,15 +52,15 @@ jobs:
             opponent: DP Expert
             pairs: 500
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - name: Fresh held-out 12-category full games with swapped seats
         run: node scripts/sota-attack-benchmark.mjs --candidate "${{ matrix.candidate }}" --opponent "${{ matrix.opponent }}" --shard 2 --pairs ${{ matrix.pairs }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: sota-confirm-${{ matrix.candidate }}-${{ matrix.opponent }}
@@ -77,17 +77,17 @@ jobs:
       pull-requests: write # open / update the research report PR
       actions: write # start deploy.yml so the required ci-result exists on that PR (also reads artifacts)
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: sota-confirm-*
           path: training/results/sota-challenge
           merge-multiple: true
       - run: node scripts/summarize-sota-confirm.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sota-independent-confirmation-report
           path: |

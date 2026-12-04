@@ -18,8 +18,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -30,7 +30,7 @@ jobs:
           node --check scripts/summarize-50k-league.mjs
           npm test -- --reporter=dot
           npm run build
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: v33-forecast-locked
           run-id: 44922054901
@@ -63,13 +63,13 @@ jobs:
         budget: [legacy, A, B, C, C-relaxed, D, adaptive]
         shard: [5101,5102,5103,5104,5105,5106,5107,5108,5109,5110]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: v33-forecast-locked
           run-id: 44922054901
@@ -77,7 +77,7 @@ jobs:
           path: training/results
       - name: 2500 independent paired seeds both seats (5000 full games)
         run: node scripts/bench-50k-league.mjs --mode budget --budget "${{ matrix.budget }}" --shard "${{ matrix.shard }}" --pairs 2500
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: research50k-budget-${{ matrix.budget }}-${{ matrix.shard }}
@@ -96,13 +96,13 @@ jobs:
         matchup: [v3-vs-v33, v3-vs-v34, v3-vs-v4-D, v33-vs-v34, v33-vs-v4-D, v34-vs-v4-D]
         shard: [6101,6102,6103,6104,6105,6106,6107,6108,6109,6110]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: v33-forecast-locked
           run-id: 44922054901
@@ -114,7 +114,7 @@ jobs:
           left="${matchup%%-vs-*}"
           right="${matchup#*-vs-}"
           node scripts/bench-50k-league.mjs --mode league --left "$left" --right "$right" --shard "${{ matrix.shard }}" --pairs 2500
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: research50k-league-${{ matrix.matchup }}-${{ matrix.shard }}
@@ -131,20 +131,20 @@ jobs:
       pull-requests: write # open / update the research report PR
       actions: write # start deploy.yml so the required ci-result exists on that PR (also reads artifacts)
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 20
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: research50k-budget-*
           merge-multiple: true
           path: training/results/50k-league
       - name: Reject duplicate/missing shards and compute 99% paired contrasts
         run: node scripts/summarize-50k-league.mjs --mode budget --start 5101 --shards 10 --pairs 2500
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: research50k-budget-final-report
           path: |
@@ -179,20 +179,20 @@ jobs:
       pull-requests: write # open / update the research report PR
       actions: write # start deploy.yml so the required ci-result exists on that PR (also reads artifacts)
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 20
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: research50k-league-*
           merge-multiple: true
           path: training/results/50k-league
       - name: Reject duplicate/missing shards and compute full 6-match results
         run: node scripts/summarize-50k-league.mjs --mode league --start 6101 --shards 10 --pairs 2500
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: research50k-league-final-report
           path: |

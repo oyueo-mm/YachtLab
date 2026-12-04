@@ -18,8 +18,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -48,14 +48,14 @@ jobs:
         config: [baseline32, scoreOnly, marginOnly, scoreMargin, win80score20, win80margin20, win70margin20score10, win50margin25score25, win90margin10, win90score10, win60margin40, win60score40, auxMargin, auxScore, wide64Hybrid, wide128Hybrid, smallLRHybrid, target500Hybrid, loss4Hybrid, loss6Hybrid, gamma1Hybrid, uniformHybrid, mcHybrid, nstepHybrid]
         seed: [0, 1]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - run: node scripts/train-qr-autoresearch.mjs --config ${{ matrix.config }} --seed-index ${{ matrix.seed }} --tier screen
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: qr-auto-screen-${{ matrix.config }}-${{ matrix.seed }}
@@ -69,18 +69,18 @@ jobs:
     outputs:
       configs: ${{ steps.pick.outputs.configs }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: qr-auto-screen-*
           path: training/results/qr-autoresearch/screen
           merge-multiple: true
       - id: pick
         run: node scripts/select-qr-autoresearch.mjs --tier screen --output github >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: qr-auto-screen-selection
           path: training/results/qr-autoresearch/selection-screen.json
@@ -96,14 +96,14 @@ jobs:
         config: ${{ fromJSON(needs.select-screen.outputs.configs) }}
         seed: [0, 1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - run: node scripts/train-qr-autoresearch.mjs --config ${{ matrix.config }} --seed-index ${{ matrix.seed }} --tier develop
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: qr-auto-develop-${{ matrix.config }}-${{ matrix.seed }}
@@ -117,18 +117,18 @@ jobs:
     outputs:
       champion: ${{ steps.pick.outputs.champion }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: qr-auto-develop-*
           path: training/results/qr-autoresearch/develop
           merge-multiple: true
       - id: pick
         run: node scripts/select-qr-autoresearch.mjs --tier develop --output github >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: qr-auto-develop-selection
           path: training/results/qr-autoresearch/selection-develop.json
@@ -143,22 +143,22 @@ jobs:
       matrix:
         seed: [0, 1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - name: Five independent 20000-game finalist trainings with 12000 untouched match confirmations
         run: node scripts/train-qr-autoresearch.mjs --config ${{ needs.select-develop.outputs.champion }} --seed-index ${{ matrix.seed }} --tier confirm
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: qr-auto-confirm-${{ matrix.seed }}
           path: training/results/qr-autoresearch/confirm/*.json
           if-no-files-found: warn
           retention-days: 90
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: qr-auto-final-checkpoint-${{ matrix.seed }}
@@ -175,25 +175,25 @@ jobs:
       pull-requests: write # open / update the research report PR
       actions: write # start deploy.yml so the required ci-result exists on that PR (also reads artifacts)
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: qr-auto-screen-selection
           path: training/results/qr-autoresearch
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: qr-auto-develop-selection
           path: training/results/qr-autoresearch
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: qr-auto-confirm-*
           path: training/results/qr-autoresearch/confirm
           merge-multiple: true
       - run: node scripts/summarize-qr-autoresearch.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: qr-autoresearch-final-campaign-report
           path: |

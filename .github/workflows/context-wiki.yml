@@ -30,11 +30,11 @@ jobs:
     permissions:
       contents: write # GITHUB_TOKEN reaches the wiki repository through contents access; the main repo is never pushed to here
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 1
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
       - name: Mirror context pages to the GitHub Wiki

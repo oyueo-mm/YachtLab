@@ -21,10 +21,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 40
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -38,7 +38,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         run: node scripts/train-selfplay.mjs
       - name: Preserve learned weights, training and per-game evaluation
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: yachtlab-full-game-selfplay-research
           path: |
@@ -48,7 +48,7 @@ jobs:
           retention-days: 90
       - name: Keep the report file(s) for the publish job
         if: github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: research-report-full-selfplay
           path: |
@@ -65,13 +65,13 @@ jobs:
       pull-requests: write # open / update the research report PR
       actions: write # start deploy.yml so the required ci-result exists on that PR
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
       - name: Fetch the report file(s) produced by selfplay
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: research-report-full-selfplay
           path: docs/context/_generated
@@ -98,8 +98,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -113,7 +113,7 @@ jobs:
       - name: Test exact own-three-turn DP under the forecast and paired matches
         run: node scripts/bench-v3.mjs ${{ github.event_name == 'pull_request' && '--smoke' || '' }}
       - name: Preserve opponent forecast and paired v3 benchmark
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: yachtlab-three-turn-distributional-study
           path: |

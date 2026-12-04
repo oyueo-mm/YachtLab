@@ -54,7 +54,7 @@ jobs:
       classes: ${{ steps.plan.outputs.classes }}
       viewports: ${{ steps.plan.outputs.viewports }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - id: plan
@@ -103,9 +103,9 @@ jobs:
         run: |
           echo "slice run - shard ${{ matrix.shard }} has nothing to do"
           echo "SKIP=1" >> "$GITHUB_ENV"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: env.SKIP != '1'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         if: env.SKIP != '1'
         with:
           node-version: 24
@@ -156,7 +156,7 @@ jobs:
       - name: Summary
         if: always() && env.SKIP != '1'
         run: node scripts/visual-qa/report.mjs test-results/visual-qa-report.json >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && env.SKIP != '1'
         with:
           name: visual-qa-evidence-${{ matrix.shard }}
@@ -165,7 +165,7 @@ jobs:
             test-results/**/*.json
           retention-days: 7
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && github.event_name == 'schedule' && env.SKIP != '1'
         with:
           name: vqa-baseline-${{ matrix.shard }}
