@@ -1,0 +1,88 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "GACHA-ART-FINAL",
+  "goal": "확정된 3D 뽑기 공개 연출을 실제 게임에 구현(주사위·보드, 티어별 1.4~6.0초, 상품별 환경, 폴백), 독립 검증 후 병합·배포. 선행: GACHA-REFINE-4/ART-4/ART-5 연구·시제품(OWNER가 3D 방향 최종 채택, 12-04 01:49Z)",
+  "cycle": "NEXT-UX",
+  "track": "GACHA",
+  "status": "review",
+  "thread": "Build final 3D gacha reveal",
+  "branch": "claude/project-thread-s0y4fh",
+  "prs": [
+    496
+  ],
+  "head": "b50fb75471997b40397a6ef6e79d358460f8b2de",
+  "last_success_step": "PR #496 생성, 단위·Playwright 시험 통과(에뮬레이션)",
+  "tests": [
+    {
+      "name": "vitest draw-show·draw-flow·reveal-plan 23건",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright draw-stage3d 12건(데스크톱·모바일, swiftshader 에뮬레이션)",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright draw-ux3 7건(데스크톱)",
+      "result": "pass"
+    },
+    {
+      "name": "실기기 성능·발열",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "UI 독립 검증과 병합(PR #496)",
+    "실기기 성능·발열 확인",
+    "2차: 던지기 장면 통합, 10연 압축, 우주·오로라·폭풍 전용 연출",
+    "효과음 샘플(무료 CC0) 검토"
+  ],
+  "decisions": [
+    {
+      "what": "실제 PBR 렌더러(three 0.170, die-materials, studio-env)로 가죽 테이블·황동 링·받침대 무대 구현",
+      "why": "2D 시제품 불채택 원인이 실제 파이프라인과의 단절이었음"
+    },
+    {
+      "what": "일반 1.4s·고급 2.2s·영웅 3.2s·전설 4.4s·신화 6.0s, 연출은 티어와 시간만의 순수 함수",
+      "why": "OWNER 권장 길이, 결과 불변·시험 가능"
+    },
+    {
+      "what": "WebGL 실패·2.5D·정지 모드·주사위/보드 외 상품은 기존 2D 연출로 폴백",
+      "why": "저사양·접근성 보호"
+    },
+    {
+      "what": "1차는 공개·결과 단계만 3D, 던지기는 기존 물리 테이블 유지, 나머지는 2차 분할",
+      "why": "범위가 커서 충돌·위험을 줄이고 빨리 배포"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "확률·가격·환급·풀·서버 무변경(승인 불필요)",
+      "state": "not_needed"
+    },
+    {
+      "item": "유료 에셋·서비스 사용",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "UI 독립 검증 → 병합(Pages 자동) → 실서비스 확인",
+    "1차 병합 후 이 스레드에서 2차 시작"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-04T02:12:00Z",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "rationale": "일반 UI·3D 연출 구현",
+    "verified": "unverifiable"
+  },
+  "wait": {
+    "kind": "ci",
+    "detail": "PR #496 CI와 UI 독립 검증"
+  }
+}
