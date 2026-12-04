@@ -1,0 +1,335 @@
+{
+  "schema": "yachtlab-search-console-v1",
+  "generatedAt": "2026-12-04T18:21:29.490Z",
+  "site": "yachtdicelab.app",
+  "permission": "siteRestrictedUser",
+  "performance": {
+    "range": {
+      "from": "2026-11-05",
+      "to": "2026-12-02",
+      "days": 28
+    },
+    "totals": {
+      "clicks": 4,
+      "impressions": 12,
+      "ctr": 0.3333,
+      "position": 6.25
+    },
+    "daily": [
+      {
+        "date": "2026-12-01",
+        "clicks": 1,
+        "impressions": 1,
+        "ctr": 1,
+        "position": 6
+      },
+      {
+        "date": "2026-12-02",
+        "clicks": 3,
+        "impressions": 11,
+        "ctr": 0.2727,
+        "position": 6.27
+      }
+    ],
+    "queries": [],
+    "pages": [
+      {
+        "page": "https://yachtdicelab.app/",
+        "clicks": 4,
+        "impressions": 10,
+        "ctr": 0.4,
+        "position": 5.7
+      },
+      {
+        "page": "https://yachtdicelab.app/ai/",
+        "clicks": 0,
+        "impressions": 3,
+        "ctr": 0,
+        "position": 5.33
+      },
+      {
+        "page": "https://yachtdicelab.app/faq/",
+        "clicks": 0,
+        "impressions": 3,
+        "ctr": 0,
+        "position": 2.33
+      },
+      {
+        "page": "https://yachtdicelab.app/multiplayer/",
+        "clicks": 0,
+        "impressions": 1,
+        "ctr": 0,
+        "position": 7
+      },
+      {
+        "page": "https://yachtdicelab.app/research/",
+        "clicks": 0,
+        "impressions": 1,
+        "ctr": 0,
+        "position": 2
+      },
+      {
+        "page": "https://yachtdicelab.app/research/en/",
+        "clicks": 0,
+        "impressions": 2,
+        "ctr": 0,
+        "position": 8.5
+      },
+      {
+        "page": "https://yachtdicelab.app/scores/",
+        "clicks": 0,
+        "impressions": 3,
+        "ctr": 0,
+        "position": 4.33
+      },
+      {
+        "page": "https://yachtdicelab.app/strategy/",
+        "clicks": 0,
+        "impressions": 4,
+        "ctr": 0,
+        "position": 4.75
+      }
+    ],
+    "devices": [
+      {
+        "device": "DESKTOP",
+        "clicks": 3,
+        "impressions": 11,
+        "ctr": 0.2727,
+        "position": 6.27
+      },
+      {
+        "device": "MOBILE",
+        "clicks": 1,
+        "impressions": 1,
+        "ctr": 1,
+        "position": 6
+      }
+    ]
+  },
+  "sitemaps": [
+    {
+      "path": "https://yachtdicelab.app/sitemap.xml",
+      "type": "sitemap",
+      "lastSubmitted": "2026-12-02T02:17:11.114Z",
+      "lastDownloaded": "2026-12-04T08:08:00.947Z",
+      "pending": false,
+      "errors": 0,
+      "warnings": 0,
+      "contents": [
+        {
+          "type": "web",
+          "submitted": 15,
+          "indexed": 0
+        }
+      ]
+    }
+  ],
+  "index": {
+    "summary": {
+      "inspected": 15,
+      "failed": 0,
+      "indexed": 13,
+      "notIndexed": 2,
+      "canonicalMismatch": 0
+    },
+    "urls": [
+      {
+        "url": "https://yachtdicelab.app/",
+        "verdict": "PASS",
+        "coverageState": "제출되고 색인이 생성되었습니다.",
+        "indexingState": "INDEXING_ALLOWED",
+        "robotsTxtState": "ALLOWED",
+        "pageFetchState": "SUCCESSFUL",
+        "lastCrawlTime": "2026-12-04T07:46:44Z",
+        "crawledAs": "MOBILE",
+        "googleCanonical": "https://yachtdicelab.app/",
+        "userCanonical": "https://yachtdicelab.app/",
+        "canonicalMatches": true
+      },
+      {
+        "url": "https://yachtdicelab.app/guide/",
+        "verdict": "PASS",
+        "coverageState": "제출되고 색인이 생성되었습니다.",
+        "indexingState": "INDEXING_ALLOWED",
+        "robotsTxtState": "ALLOWED",
+        "pageFetchState": "SUCCESSFUL",
+        "lastCrawlTime": "2026-12-02T05:17:20Z",
+        "crawledAs": "MOBILE",
+        "googleCanonical": "https://yachtdicelab.app/guide/",
+        "userCanonical": "https://yachtdicelab.app/guide/",
+        "canonicalMatches": true
+      },
+      {
+        "url": "https://yachtdicelab.app/research/",
+        "verdict": "PASS",
+        "coverageState": "제출되고 색인이 생성되었습니다.",
+        "indexingState": "INDEXING_ALLOWED",
+        "robotsTxtState": "ALLOWED",
+        "pageFetchState": "SUCCESSFUL",
+        "lastCrawlTime": "2026-12-03T02:07:10Z",
+        "crawledAs": "MOBILE",
+        "googleCanonical": "https://yachtdicelab.app/research/",
+        "userCanonical": "https://yachtdicelab.app/research/",
+        "canonicalMatches": true
+      },
+      {
+        "url": "https://yachtdicelab.app/research/en/",
+        "verdict": "PASS",
+        "coverageState": "제출되고 색인이 생성되었습니다.",
+        "indexingState": "INDEXING_ALLOWED",
+        "robotsTxtState": "ALLOWED",
+        "pageFetchState": "SUCCESSFUL",
+        "lastCrawlTime": "2026-12-02T08:17:27Z",
+        "crawledAs": "MOBILE",
+        "googleCanonical": "https://yachtdicelab.app/research/en/",
+        "userCanonical": "https://yachtdicelab.app/research/en/",
+        "canonicalMatches": true
+      },
+      {
+        "url": "https://yachtdicelab.app/stats/",
+        "verdict": "NEUTRAL",
+        "coverageState": "발견됨 - 현재 색인이 생성되지 않음",
+        "indexingState": "INDEXING_STATE_UNSPECIFIED",
+        "robotsTxtState": "ROBOTS_TXT_STATE_UNSPECIFIED",
+        "pageFetchState": "PAGE_FETCH_STATE_UNSPECIFIED",
+        "lastCrawlTime": null,
+        "crawledAs": "CRAWLING_USER_AGENT_UNSPECIFIED",
+        "googleCanonical": null,
+        "userCanonical": null,
+        "canonicalMatches": null
+      },
+      {
+        "url": "https://yachtdicelab.app/strategy/opening/",
+        "verdict": "PASS",
+        "coverageState": "제출되고 색인이 생성되었습니다.",
+        "indexingState": "INDEXING_ALLOWED",
+        "robotsTxtState": "ALLOWED",
+        "pageFetchState": "SUCCESSFUL",
+        "lastCrawlTime": "2026-12-04T07:53:07Z",
+        "crawledAs": "MOBILE",
+        "googleCanonical": "https://yachtdicelab.app/strategy/opening/",
+        "userCanonical": "https://yachtdicelab.app/strategy/opening/",
+        "canonicalMatches": true
+      },
+      {
+        "url": "https://yachtdicelab.app/strategy/bonus/",
+        "verdict": "PASS",
+        "coverageState": "제출되고 색인이 생성되었습니다.",
+        "indexingState": "INDEXING_ALLOWED",
+        "robotsTxtState": "ALLOWED",
+        "pageFetchState": "SUCCESSFUL",
+        "lastCrawlTime": "2026-12-04T09:17:36Z",
+        "crawledAs": "MOBILE",
+        "googleCanonical": "https://yachtdicelab.app/strategy/bonus/",
+        "userCanonical": "https://yachtdicelab.app/strategy/bonus/",
+        "canonicalMatches": true
+      },
+      {
+        "url": "https://yachtdicelab.app/strategy/order/",
+        "verdict": "NEUTRAL",
+        "coverageState": "발견됨 - 현재 색인이 생성되지 않음",
+        "indexingState": "INDEXING_STATE_UNSPECIFIED",
+        "robotsTxtState": "ROBOTS_TXT_STATE_UNSPECIFIED",
+        "pageFetchState": "PAGE_FETCH_STATE_UNSPECIFIED",
+        "lastCrawlTime": null,
+        "crawledAs": "CRAWLING_USER_AGENT_UNSPECIFIED",
+        "googleCanonical": null,
+        "userCanonical": null,
+        "canonicalMatches": null
+      },
+      {
+        "url": "https://yachtdicelab.app/faq/",
+        "verdict": "PASS",
+        "coverageState": "제출되고 색인이 생성되었습니다.",
+        "indexingState": "INDEXING_ALLOWED",
+        "robotsTxtState": "ALLOWED",
+        "pageFetchState": "SUCCESSFUL",
+        "lastCrawlTime": "2026-12-02T08:28:00Z",
+        "crawledAs": "MOBILE",
+        "googleCanonical": "https://yachtdicelab.app/faq/",
+        "userCanonical": "https://yachtdicelab.app/faq/",
+        "canonicalMatches": true
+      },
+      {
+        "url": "https://yachtdicelab.app/solo/",
+        "verdict": "PASS",
+        "coverageState": "제출되고 색인이 생성되었습니다.",
+        "indexingState": "INDEXING_ALLOWED",
+        "robotsTxtState": "ALLOWED",
+        "pageFetchState": "SUCCESSFUL",
+        "lastCrawlTime": "2026-12-04T06:31:44Z",
+        "crawledAs": "MOBILE",
+        "googleCanonical": "https://yachtdicelab.app/solo/",
+        "userCanonical": "https://yachtdicelab.app/solo/",
+        "canonicalMatches": true
+      },
+      {
+        "url": "https://yachtdicelab.app/ai/",
+        "verdict": "PASS",
+        "coverageState": "제출되고 색인이 생성되었습니다.",
+        "indexingState": "INDEXING_ALLOWED",
+        "robotsTxtState": "ALLOWED",
+        "pageFetchState": "SUCCESSFUL",
+        "lastCrawlTime": "2026-12-02T08:19:30Z",
+        "crawledAs": "MOBILE",
+        "googleCanonical": "https://yachtdicelab.app/ai/",
+        "userCanonical": "https://yachtdicelab.app/ai/",
+        "canonicalMatches": true
+      },
+      {
+        "url": "https://yachtdicelab.app/multiplayer/",
+        "verdict": "PASS",
+        "coverageState": "제출되고 색인이 생성되었습니다.",
+        "indexingState": "INDEXING_ALLOWED",
+        "robotsTxtState": "ALLOWED",
+        "pageFetchState": "SUCCESSFUL",
+        "lastCrawlTime": "2026-12-02T08:50:21Z",
+        "crawledAs": "MOBILE",
+        "googleCanonical": "https://yachtdicelab.app/multiplayer/",
+        "userCanonical": "https://yachtdicelab.app/multiplayer/",
+        "canonicalMatches": true
+      },
+      {
+        "url": "https://yachtdicelab.app/strategy/",
+        "verdict": "PASS",
+        "coverageState": "제출되고 색인이 생성되었습니다.",
+        "indexingState": "INDEXING_ALLOWED",
+        "robotsTxtState": "ALLOWED",
+        "pageFetchState": "SUCCESSFUL",
+        "lastCrawlTime": "2026-12-04T10:16:43Z",
+        "crawledAs": "MOBILE",
+        "googleCanonical": "https://yachtdicelab.app/strategy/",
+        "userCanonical": "https://yachtdicelab.app/strategy/",
+        "canonicalMatches": true
+      },
+      {
+        "url": "https://yachtdicelab.app/scores/",
+        "verdict": "PASS",
+        "coverageState": "제출되고 색인이 생성되었습니다.",
+        "indexingState": "INDEXING_ALLOWED",
+        "robotsTxtState": "ALLOWED",
+        "pageFetchState": "SUCCESSFUL",
+        "lastCrawlTime": "2026-12-03T03:22:10Z",
+        "crawledAs": "MOBILE",
+        "googleCanonical": "https://yachtdicelab.app/scores/",
+        "userCanonical": "https://yachtdicelab.app/scores/",
+        "canonicalMatches": true
+      },
+      {
+        "url": "https://yachtdicelab.app/probability/",
+        "verdict": "PASS",
+        "coverageState": "제출되고 색인이 생성되었습니다.",
+        "indexingState": "INDEXING_ALLOWED",
+        "robotsTxtState": "ALLOWED",
+        "pageFetchState": "SUCCESSFUL",
+        "lastCrawlTime": "2026-12-02T16:47:32Z",
+        "crawledAs": "MOBILE",
+        "googleCanonical": "https://yachtdicelab.app/probability/",
+        "userCanonical": "https://yachtdicelab.app/probability/",
+        "canonicalMatches": true
+      }
+    ]
+  },
+  "errors": []
+}
