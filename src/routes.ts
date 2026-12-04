@@ -6,9 +6,9 @@
  * could become an optional plan later. LAB-ADMIN-1: the lab tier opens only from the admin console (lab-gate.ts).
  */
 import { LEGAL_VISIBLE, POLICY_ROUTES } from "./legal/release";
-import { labOpen } from "./lab/lab-gate";
+import { labOpen, TUTORIAL_LAB_TITLE } from "./lab/lab-gate";
 
-export type Route = "home" | "tutorial" | "practice" | "learn" | "offline" | "online" | "online-room" | "spectate" | "play-setup" | "pvp-setup" | "play" | "pvp" | "solo" | "records" | "profile" | "account" | "shop" | "draw" | "inventory" | "quests" | "achievements" | "rewards" | "friends" | "suggestions" | "mailbox" | "admin" | "daily" | "lab" | "watch" | "tournament" | "analysis" | "dice-lab" | "economy-lab" | "cosmetics-lab" | "test-lab" | "privacy" | "terms" | "policy" | "contact" | "licenses";
+export type Route = "home" | "tutorial" | "practice" | "learn" | "offline" | "online" | "online-room" | "spectate" | "play-setup" | "pvp-setup" | "play" | "pvp" | "solo" | "records" | "profile" | "account" | "shop" | "draw" | "inventory" | "quests" | "achievements" | "rewards" | "friends" | "suggestions" | "mailbox" | "admin" | "daily" | "lab" | "watch" | "tournament" | "analysis" | "dice-lab" | "economy-lab" | "cosmetics-lab" | "test-lab" | "tutorial-lab" | "privacy" | "terms" | "policy" | "contact" | "licenses";
 export type Shell = "lobby" | "game" | "lab" | "page";
 
 export const routes: Record<Route, { title: string; shell: Shell; tier: "core" | "lab" }> = {
@@ -59,9 +59,11 @@ export const routes: Record<Route, { title: string; shell: Shell; tier: "core" |
   "economy-lab": { title: "경제 연구실", shell: "lab", tier: "lab" },
   // TEST-LAB-1: one person plays several seats of a real online match on the isolated lab server (src/testlab).
   "test-lab": { title: "온라인 테스트 연구실", shell: "lab", tier: "lab" },
+  // ADMIN-TEST-CENTER-1: every tutorial listed, run on its own, with this browser's done/skipped state resettable.
+  "tutorial-lab": { title: TUTORIAL_LAB_TITLE, shell: "lab", tier: "lab" },
 };
 
-export const labTools = ["watch", "tournament", "analysis", "dice-lab", "economy-lab", "cosmetics-lab", "test-lab"] as const satisfies readonly Route[];
+export const labTools = ["watch", "tournament", "analysis", "dice-lab", "economy-lab", "cosmetics-lab", "test-lab", "tutorial-lab"] as const satisfies readonly Route[];
 
 export const isRoute = (value: string): value is Route => Object.prototype.hasOwnProperty.call(routes, value);
 export const currentRoute = (): Route => {

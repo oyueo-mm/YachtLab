@@ -4,7 +4,7 @@ import type { Ctx } from "../core";
 import { Button, Callout, Card, Grid, PageHeader, Stack } from "../ui/components";
 
 /**
- * LAB-ADMIN-1 (OWNER 12-04): the seven research labs, opened from here only. The labs themselves are the existing
+ * LAB-ADMIN-1 (OWNER 12-04): the research labs and the tutorial test, opened from here only. The labs themselves are the existing
  * game-site screens; this page asks the Worker for a 60 s ticket (permission lab.use, audited) and opens the lab with
  * it in the link fragment. The game site exchanges the ticket for a lab token that the Worker re-checks against the
  * administrator list (worker/src/admin/lab-gate.ts). Nothing is stored here.
@@ -18,6 +18,7 @@ export const LABS: { id: string; title: string; text: string }[] = [
   { id: "economy-lab", title: "경제 연구실", text: "코인·보석 경제 후보 모델을 게임 데이터 기반 시뮬레이션으로 비교해요(실제 재화 없음)." },
   { id: "cosmetics-lab", title: "꾸미기 미리보기", text: "채팅·말풍선·이모티콘·닉네임·칭호·프레임·특수 효과를 실제 게임과 같은 컴포넌트로 재생해요(저장·전송 없음)." },
   { id: "test-lab", title: "온라인 다인전 테스트 연구실", text: "혼자서 2~4명의 참가자·관전자를 조작해 실제 온라인 대전을 시험해요(분리된 연구실 서버, 보상·전적 없음)." },
+  { id: "tutorial-lab", title: "튜토리얼 테스트", text: "모든 튜토리얼·안내를 하나씩 실행하고, 완료·건너뜀 상태를 초기화하거나 최초 방문 환경을 재현해요(이 브라우저에만 적용, 서버 기록 없음)." },
 ];
 export const labLink = (route: string, ticket: string) => `${GAME_SITE}#lab-ticket=${route}~${ticket}`;
 

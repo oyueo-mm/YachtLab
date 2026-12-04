@@ -26,11 +26,12 @@ describe("LAB-ADMIN-1 lab gate", () => {
     expect(visibleMenus(["stats.read"]).some((m) => m.id === "labs")).toBe(false);
     expect(visibleMenus(["lab.use"]).some((m) => m.id === "labs")).toBe(true);
   });
-  it("ticket route: permission, audit, only the seven labs", async () => {
+  it("ticket route: permission, audit, only the listed labs", async () => {
     const r = labAdminRoutes({ crypto })[0];
     expect(r).toMatchObject({ method: "POST", permission: "lab.use", write: false, auditRead: true });
     expect((await ticketFor(OWNER, "admin")).status).toBe(400);
     expect((await ticketFor(OWNER, "test-lab")).status).toBe(200);
+    expect((await ticketFor(OWNER, "tutorial-lab")).status).toBe(200);
     expect(await labAdminRoutes({ crypto: null })[0].handle({ url: new URL("https://w/"), match: [] as never, body: { route: "watch" }, actor: OWNER, now: t })).toMatchObject({ status: 503 });
   });
   it("ticket → token → check; a ticket is a ticket and a token is a token", async () => {

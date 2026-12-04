@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Bot, Box, Coins, FlaskConical, Sparkles, Trophy, Users, type LucideIcon } from "lucide-react";
+import { Bot, Box, Coins, FlaskConical, GraduationCap, Sparkles, Trophy, Users, type LucideIcon } from "lucide-react";
 import DiceLab from "./DiceLab";
 import HomeDemo from "../HomeDemo";
 import type { Match } from "../match";
@@ -11,6 +11,7 @@ import { Analysis, Spectator, Tournament } from "./LabPages";
 // The economy study (simulator + results) is its own lazily loaded chunk.
 const EconomyLab = lazy(() => import("./EconomyLab"));
 const CosmeticsLab = lazy(() => import("./CosmeticsLab"));
+const TutorialLab = lazy(() => import("./TutorialLab"));
 const TestLab = lazy(() => import("../testlab/TestLab"));
 
 /**
@@ -48,6 +49,12 @@ export default function LabScreen({
         <CosmeticsLab />
       </Suspense>
     );
+  if (route === "tutorial-lab")
+    return (
+      <Suspense fallback={<p className="lab-loading" role="status">튜토리얼 테스트를 불러오는 중…</p>}>
+        <TutorialLab navigate={navigate} />
+      </Suspense>
+    );
   if (route === "test-lab")
     return (
       <Suspense fallback={<p className="lab-loading" role="status">테스트 연구실을 불러오는 중…</p>}>
@@ -68,6 +75,7 @@ export default function LabScreen({
     { id: "cosmetics-lab", icon: Sparkles, text: "채팅 38종·말풍선·이모티콘·닉네임·칭호·프레임·특수 효과를 실제 게임과 같은 컴포넌트로 재생해 봐요(저장·전송 없음)." },
     { id: "economy-lab", icon: Coins, text: "코인·보석 경제 후보 모델을 게임 데이터 기반 시뮬레이션으로 비교해요(연구용, 실제 재화 없음)." },
     { id: "test-lab", icon: Users, text: "혼자서 2~4명의 참가자·관전자를 직접 조작해 실제 온라인 대전을 시험해요(분리된 연구실 서버, 보상·전적 없음)." },
+    { id: "tutorial-lab", icon: GraduationCap, text: "모든 튜토리얼·안내를 하나씩 실행하고 완료·건너뜀 상태를 초기화하거나 최초 방문을 재현해요(이 브라우저에만 적용)." },
   ];
   return (
     <section className="lab-hub" aria-labelledby="lab-title">

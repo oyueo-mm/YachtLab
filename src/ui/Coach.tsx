@@ -19,7 +19,8 @@ export type CoachStep = {
   tried?: string;
 };
 export type CoachCloseReason = "done" | "skip";
-const KEY = "yachtlab.coach.v1";
+export const COACH_KEY = "yachtlab.coach.v1";
+const KEY = COACH_KEY;
 const seen = (): Record<string, number> => {
   try {
     return JSON.parse(localStorage.getItem(KEY) ?? "{}") ?? {};
