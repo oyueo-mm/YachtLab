@@ -13,7 +13,10 @@
   "head": null,
   "last_success_step": "daily 시험 mobile 통과, PR 499 생성",
   "tests": [
-    "daily*.spec.ts mobile 통과, daily-duel 통과(320·390·1280), tsc 오류 없음"
+    {
+      "name": "daily·daily-duel·daily-reward·daily-tutorial mobile 시험 + tsc",
+      "result": "pass"
+    }
   ],
   "depends_on": [],
   "remaining": [
