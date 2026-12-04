@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 155,
-  "active": 72,
+  "tasks": 156,
+  "active": 73,
   "byStage": {
    "done": 76,
    "deploy": 5,
    "dev": 23,
-   "verify": 37,
+   "verify": 38,
    "merge": 5,
    "research": 5,
    "live": 3,
@@ -6453,6 +6453,56 @@
     "뒤로 가기·리뷰 닫기 위치 복원(뒤로 진입시에만)",
     "계정 관리 #account로 분리, 동작 불변",
     "스크롤 위치는 언마운트가 아니라 scroll 이벤트에서 history 항목 번호와 함께 저장"
+   ]
+  },
+  {
+   "id": "PUZZLE-LAYOUT-1",
+   "goal": "오늘의 요트 퍼즐 풀이 화면에서 점수판과 겹치는 정보·불필요 문구를 제거해 레이아웃 간소화(프런트 전용, 보상·서버 무변경)",
+   "cycle": "GROWTH-2",
+   "track": "PUZZLE",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Simplify Daily Yacht puzzle layout",
+   "branch": "claude/project-thread-p8x83l",
+   "prs": [
+    499
+   ],
+   "head": null,
+   "updatedAt": "2026-12-04T07:10:00Z",
+   "lastStep": "daily 시험 mobile 통과, PR 499 생성",
+   "nextStep": "ci-result 통과 후 병합 전담 스레드가 병합",
+   "remaining": 1,
+   "remainingFirst": [
+    "ci-result 확인 후 병합"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-low",
+    "model": "sonnet",
+    "effort": "low",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "점수판이 이미 합계·상단 점수를 보여 주므로 상황 줄의 '점수·상단' 항목 제거",
+    "도구 안내 문구 제거",
+    "상대 '(진행 중)' 문구 제거",
+    "보상·서버·해설·확률·추정값 표기 무변경"
    ]
   },
   {
