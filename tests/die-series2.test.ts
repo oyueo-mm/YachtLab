@@ -14,7 +14,7 @@ describe("DIE-DESIGN-3: 다이 신규 시리즈 12종", () => {
   it("12종이 샵 전용(뽑기 제외) 신규 상품이고, 기존 14종·가격·등급은 그대로다", () => {
     expect(DIE_C_SERIES2_IDS).toHaveLength(12);
     expect(DIE_SERIES2_ITEMS).toHaveLength(12);
-    expect(CATALOG_REV).toBe(DIE_SERIES2_REV);
+    expect(CATALOG_REV).toBeGreaterThanOrEqual(DIE_SERIES2_REV); // rev 7+ = later cosmetic collections
     const first = new Set<string>(DIE_C_IDS);
     for (const slug of DIE_C_SERIES2_IDS) {
       expect(first.has(slug), `${slug}는 1차 14종과 id가 겹치지 않는다`).toBe(false);

@@ -22,13 +22,18 @@ export const HAND_PRIORITY: readonly DrawHand[] = ["yacht", "large", "four", "fu
 let handCounts: Record<DrawHand, number> | null = null;
 const views = new Map<string, OddsView>();
 
-/** `previousPool`: the table of a Worker not yet released with GACHA-POOL-2 (pool still holds discontinued items; see clientOdds). */
-export function oddsView(pool: DrawPool, previousPool = false, now?: number): OddsView {
-  const merged = previousPool ? "" : mergedSeasonsAt(now).join(",");
-  const cacheKey = previousPool ? `${pool}:previous` : merged ? `${pool}:${merged}` : pool;
+/**
+ * `previousPool`: the table of a Worker whose pool release is still pending (see clientOdds): `true`/`"pool1"` = before
+ * GACHA-POOL-2 (every category, discontinued items still drawn), `"pool2"` = GACHA-POOL-2 but not GACHA-POOL-3 (every category).
+ */
+export function oddsView(pool: DrawPool, previousPool: boolean | "pool1" | "pool2" | "pool3" = false, now?: number): OddsView {
+  const previous = previousPool === true ? "pool1" : previousPool;
+  const merged = previous === "pool1" ? "" : mergedSeasonsAt(now).join(",");
+  const cacheKey = previous === "pool1" ? `${pool}:previous` : previous === "pool2" ? `${pool}:pool2:${merged}` : previous === "pool3" ? `${pool}:pool3:${merged}` : merged ? `${pool}:${merged}` : pool;
   const cached = views.get(cacheKey);
   if (cached) return cached;
-  const table = previousPool ? drawOdds(pool, undefined, { includeDiscontinued: true }) : drawOdds(pool, undefined, { now });
+  const table = previous === "pool1" ? drawOdds(pool, undefined, { includeDiscontinued: true })
+    : previous === "pool2" ? drawOdds(pool, undefined, { pool2: true, now }) : previous === "pool3" ? drawOdds(pool, undefined, { waves: 0, now }) : drawOdds(pool, undefined, { now });
   handCounts ??= enumerateDrawHands();
   const counts = handCounts;
   const view: OddsView = {

@@ -54,6 +54,11 @@ import { volcanoBake } from "./volcano-bake";
 import { SakuraScene } from "./board-art/sakura";
 import { DeepScene } from "./board-art/deep";
 import { VolcanoPlus } from "./board-art/volcano-plus";
+import { NeonScene } from "./board-art/neon";
+import { GoldScene } from "./board-art/gold";
+import { SpaceScene } from "./board-art/space";
+import { AuroraScene } from "./board-art/aurora";
+import { StormScene } from "./board-art/storm";
 export { glowSprite };
 function soft(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, alpha: number, rx = r) {
   if (alpha <= 0.003 || r <= 0) return;
@@ -542,51 +547,6 @@ class Marble extends Base {
   }
 }
 
-class Gold extends Base {
-  ambient(g: CanvasRenderingContext2D, t: number) {
-    const { w, h } = this;
-    // a reflection band sweeps across; glints pop where it passes
-    const p = (t % 6) / 6, x = -w * 0.3 + p * w * 1.6;
-    g.save();
-    g.globalCompositeOperation = "lighter";
-    soft(g, x, h / 2, h * 0.8, "#ffe0a1", 0.12, 50);
-    for (let i = 0; i < 12; i++) {
-      const gx = ((i * 0.618) % 1) * w, gy = ((i * 0.377 + 0.1) % 1) * h;
-      const k = Math.exp(-Math.pow((gx - x) / 40, 2)) + 0.4 * Math.pow(Math.max(0, Math.sin(t * 1.7 + i * 2.2)), 16);
-      if (k > 0.05) star(g, gx, gy, 2 + 4 * k, "#fff4c2", 0.8 * k);
-    }
-    // Lv.3: the surface wobbles like liquid metal — bright and dark rings alternate outwards
-    this.each((d, age, k) => {
-      for (let i = 0; i < 3; i++) {
-        const r = 5 + (age - i * 0.1) * 90 * (0.6 + 0.5 * d.s);
-        if (r < 5) continue;
-        g.strokeStyle = i % 2 ? "#7a5a10" : "#fff0b3";
-        g.globalCompositeOperation = i % 2 ? "source-over" : "lighter";
-        g.globalAlpha = 0.5 * (1 - k) * Math.min(1, d.s + 0.3);
-        g.lineWidth = 2.2 - i * 0.5;
-        g.beginPath();
-        g.ellipse(d.x, d.y, r, r * 0.8, 0, 0, Math.PI * 2);
-        g.stroke();
-      }
-      if (age < 0.25) star(g, d.x, d.y, 6 + 10 * d.s, "#ffffff", 1 - age * 4);
-    });
-    g.restore();
-  }
-  protected react(x: number, y: number, s: number) {
-    this.add("gold", x, y, 0.9 + 0.3 * s, s);
-  }
-}
-function star(g: CanvasRenderingContext2D, x: number, y: number, s: number, color: string, a: number) {
-  g.globalAlpha = clamp(a, 0, 1);
-  g.fillStyle = color;
-  g.beginPath();
-  g.moveTo(x, y - s);
-  g.quadraticCurveTo(x, y, x + s, y);
-  g.quadraticCurveTo(x, y, x, y + s);
-  g.quadraticCurveTo(x, y, x - s, y);
-  g.quadraticCurveTo(x, y, x, y - s);
-  g.fill();
-}
 
 /* ======================================================================================================================================= */
 /* desert, ice, christmas                                                                                                                   */
@@ -783,209 +743,9 @@ class Christmas extends Base {
 /* ======================================================================================================================================= */
 /* space, neon, aurora                                                                                                                      */
 /* ======================================================================================================================================= */
-class Space extends Base {
-  private stars: number[][] = [];
-  private meteor = { at: 4, x: 0, y: 0 };
-  protected build() {
-    const r = rng(71);
-    this.stars = Array.from({ length: Math.round(80 * this.budget) + 30 }, () => [r() * this.w, r() * this.h, r() * 6.28, 0.4 + r() * 1.1]);
-  }
-  ambient(g: CanvasRenderingContext2D, t: number) {
-    const { w, h } = this;
-    // nebula drifting
-    soft(g, w * (0.3 + 0.08 * Math.sin(t * 0.05)), h * 0.4, h * 0.55, "#7d5cff", 0.08, w * 0.35);
-    soft(g, w * (0.75 + 0.06 * Math.cos(t * 0.04)), h * 0.65, h * 0.45, "#ff7ad9", 0.05, w * 0.25);
-    // stars, lensed outward by gravity waves (Lv.3)
-    const waves = this.things.filter((x) => x.k === "wave");
-    g.fillStyle = "#ffffff";
-    for (const s of this.stars) {
-      let x = s[0], y = s[1];
-      for (const wv of waves) {
-        const age = (this.clock - wv.t0) / 1000, dx = x - wv.x, dy = y - wv.y, d = Math.hypot(dx, dy) + 0.01, front = age * 140;
-        const push = 10 * wv.s * Math.exp(-Math.pow((d - front) / 14, 2)) * (1 - age / wv.life);
-        x += (dx / d) * push;
-        y += (dy / d) * push;
-      }
-      const tw = 0.4 + 0.6 * Math.max(0, Math.sin(t * (0.8 + s[3]) + s[2]));
-      g.globalAlpha = 0.25 + 0.6 * tw * (s[3] / 1.5);
-      g.fillRect(x, y, s[3], s[3]);
-    }
-    // a shooting star now and then
-    if (t > this.meteor.at) {
-      this.meteor = { at: t + 5 + this.r() * 6, x: this.r() * w, y: this.r() * h * 0.4 };
-    }
-    const m = 1 - (this.meteor.at - t) / 1.2;
-    if (m > 0 && m < 1) {
-      const x = this.meteor.x + m * 160, y = this.meteor.y + m * 60;
-      g.strokeStyle = "#ffffff";
-      g.globalAlpha = 0.7 * (1 - m);
-      g.lineWidth = 1.2;
-      g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(x - 40, y - 15);
-      g.stroke();
-    }
-    this.each((d, age) => d.k === "wave" && drawRipple(g, d, age, "#c6a3ff", 1, 140, 1.2, 1));
-  }
-  protected react(x: number, y: number, s: number) {
-    this.add("wave", x, y, 1.2, s);
-  }
-}
-
-class Neon extends Base {
-  private traces: number[][] = [];
-  private nodes: number[][] = [];
-  protected build() {
-    const r = rng(83), step = 22;
-    this.traces = [];
-    for (let i = 0; i < 9; i++) {
-      let x = Math.round((r() * this.w) / step) * step, y = Math.round((r() * this.h) / step) * step;
-      const pts = [x, y];
-      for (let j = 0; j < 6; j++) {
-        if (j % 2) x += (r() < 0.5 ? -1 : 1) * step * (1 + Math.floor(r() * 3));
-        else y += (r() < 0.5 ? -1 : 1) * step * (1 + Math.floor(r() * 2));
-        pts.push(x, y);
-      }
-      this.traces.push(pts);
-    }
-    this.nodes = this.traces.flatMap((p) => [[p[0], p[1], 0], [p[p.length - 2], p[p.length - 1], 0]]);
-  }
-  ambient(g: CanvasRenderingContext2D, t: number, dt: number) {
-    g.save();
-    g.globalCompositeOperation = "lighter";
-    g.lineWidth = 1;
-    this.traces.forEach((pts, i) => {
-      g.strokeStyle = i % 2 ? "#57dcff" : "#ff70d4";
-      g.globalAlpha = 0.12;
-      strokePts(g, pts);
-      // a pulse running along the trace
-      const len = pts.length / 2 - 1, p = ((t * 0.35 + i * 0.29) % 1) * len, j = Math.floor(p), f = p - j;
-      const x = pts[j * 2] + (pts[j * 2 + 2] - pts[j * 2]) * f, y = pts[j * 2 + 1] + (pts[j * 2 + 3] - pts[j * 2 + 1]) * f;
-      soft(g, x, y, 7, i % 2 ? "#57dcff" : "#ff70d4", 0.8);
-    });
-    for (const n of this.nodes) {
-      n[2] = Math.max(0, n[2] - dt * 1.5);
-      soft(g, n[0], n[1], 4 + 8 * n[2], "#ffc4f0", 0.25 + 0.7 * n[2]);
-    }
-    // Lv.3: an electromagnetic square wave from the hit; nodes it passes flash
-    this.each((d, age, k) => {
-      for (let i = 0; i < 2; i++) {
-        const r = 6 + (age - i * 0.12) * 150 * (0.6 + 0.5 * d.s);
-        if (r < 6) continue;
-        g.strokeStyle = i ? "#57dcff" : "#ff70d4";
-        g.globalAlpha = 0.7 * (1 - k) * Math.min(1, d.s + 0.3);
-        g.lineWidth = 1.5;
-        g.strokeRect(d.x - r, d.y - r * 0.8, r * 2, r * 1.6);
-        for (const n of this.nodes) if (Math.abs(Math.max(Math.abs(n[0] - d.x), Math.abs(n[1] - d.y) / 0.8) - r) < 6) n[2] = Math.max(n[2], d.s);
-      }
-    });
-    g.restore();
-  }
-  protected react(x: number, y: number, s: number) {
-    this.add("em", x, y, 0.9, s);
-  }
-}
-
-class Aurora extends Base {
-  ambient(g: CanvasRenderingContext2D, t: number) {
-    const { w, h } = this;
-    const bends = this.things;
-    g.save();
-    g.globalCompositeOperation = "lighter";
-    // curtains made of vertical rays whose brightness travels sideways; hits bend them toward the hit
-    for (let c = 0; c < 3; c++) {
-      const hue = 150 + c * 45 + Math.sin(t * 0.1 + c) * 20;
-      g.fillStyle = `hsl(${hue} 85% 62%)`;
-      for (let x = 0; x < w; x += 7) {
-        let bx = x;
-        for (const b of bends) {
-          const age = (this.clock - b.t0) / 1000, d = x - b.x;
-          bx -= d * 0.25 * b.s * Math.exp(-Math.abs(d) / 60) * Math.sin(Math.min(1, age * 3) * Math.PI) * (1 - age / b.life);
-        }
-        const top = h * (0.08 + c * 0.1) + Math.sin(x / 60 + t * 0.5 + c) * 14;
-        const k = 0.5 + 0.5 * Math.sin(x / 30 - t * (0.9 + c * 0.3) + c * 2);
-        g.globalAlpha = 0.035 + 0.06 * k;
-        g.fillRect(bx, top, 4, 40 + 26 * k);
-      }
-    }
-    // Lv.3: a spectral ring (light split into colours) around the hit
-    this.each((d, age, k) => {
-      for (let i = 0; i < 4; i++) {
-        const r = 6 + age * 80 * (0.6 + 0.5 * d.s) + i * 3;
-        g.strokeStyle = `hsl(${120 + i * 50} 90% 65%)`;
-        g.globalAlpha = 0.45 * (1 - k);
-        g.lineWidth = 1.4;
-        g.beginPath();
-        g.ellipse(d.x, d.y, r, r * 0.8, 0, 0, Math.PI * 2);
-        g.stroke();
-      }
-    });
-    g.restore();
-  }
-  protected react(x: number, y: number, s: number) {
-    this.add("bend", x, y, 1.4, s);
-  }
-}
-
 /* ======================================================================================================================================= */
 /* the nature & element collection: storm, meadow, flower field, sakura, forest, volcano                                                  */
 /* ======================================================================================================================================= */
-class Storm extends Base {
-  private rain: number[][] = [];
-  private flash = 0;
-  private next = 3;
-  protected build() {
-    const r = rng(91);
-    this.rain = Array.from({ length: Math.round(40 * this.budget) + 10 }, () => [r() * this.w, r() * this.h, 0.6 + r() * 0.6]);
-  }
-  ambient(g: CanvasRenderingContext2D, t: number, dt: number) {
-    const { w, h } = this;
-    // clouds rolling, sheet lightning now and then (double flash)
-    if (t > this.next) {
-      this.next = t + 4 + this.r() * 5;
-      this.flash = 1;
-    }
-    const cyc = this.next - t;
-    const second = cyc > 0 && this.flash < 0.05 && this.r() < 0.02 ? 0.6 : 0;
-    this.flash = Math.max(second, this.flash - dt * 6);
-    for (let i = 0; i < 4; i++) soft(g, ((t * 8 + i * w * 0.33) % (w + 200)) - 100, h * 0.08, 50, "#30364d", 0.5, 120);
-    soft(g, w * 0.4, 0, h * 0.7, "#a9c6ff", 0.04 + 0.3 * this.flash, w * 0.6);
-    g.strokeStyle = "#b9cdf5";
-    g.lineWidth = 1;
-    g.globalAlpha = 0.35;
-    g.beginPath();
-    for (const d of this.rain) {
-      d[1] += 380 * d[2] * dt;
-      d[0] -= 60 * d[2] * dt;
-      if (d[1] > h) (d[1] = -10), (d[0] = this.r() * (w + 60));
-      g.moveTo(d[0], d[1]);
-      g.lineTo(d[0] + 3, d[1] - 10 * d[2]);
-    }
-    g.stroke();
-    // Lv.3: discharge from the hit — branching bolts (count and reach follow the impact) and a scorch
-    this.each((b, age, k) => {
-      if (b.k === "scorch") return soft(g, b.x, b.y, 18 + 12 * b.s, "#a9c6ff", 0.35 * (1 - k));
-      g.save();
-      g.globalCompositeOperation = "lighter";
-      for (const [lw, color, a] of [[5, "#6f8fff", 0.25], [1.5, "#e6eeff", 0.95]] as const) {
-        if (lw > 2 && !this.quality.glow) continue; // halo only
-        g.strokeStyle = color;
-        g.lineWidth = lw;
-        g.globalAlpha = a * (1 - k) * (0.7 + 0.3 * Math.sin(age * 120));
-        strokePts(g, b.data![0], Math.min(1, age / 0.12));
-      }
-      g.restore();
-    });
-  }
-  protected react(x: number, y: number, s: number) {
-    const r = rng(((x * 13 + y * 7) | 0) + this.things.length);
-    const n = 1 + Math.round(3 * s);
-    for (let i = 0; i < n; i++) this.add("bolt", x, y, 0.45, s, [jagged(r, x, y, r() * 6.28, 30 + 90 * s * (0.6 + r() * 0.6), 7, 1.1)]);
-    this.add("scorch", x, y, 1.4, s);
-    if (s > 0.9) this.flash = Math.max(this.flash, 0.6);
-  }
-}
-
 class Meadow extends Base {
   calmReactions = true; // the grass springs back over ~1.5 s: 30 fps is enough (A1.1)
   private blades: number[][] = [];
@@ -1407,7 +1167,392 @@ class Volcano extends Base {
   }
 }
 
+/* ======================================================================================================================================= */
+/* retro arcade, sea chart (COSMETIC-COLLECTION-2): CSS carries the static surface; these are the moving parts                            */
+/* ======================================================================================================================================= */
+/** An offscreen sprite drawn once (device-pixel sharp) and blitted per frame: no per-frame path work for static art. */
+function bake(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): HTMLCanvasElement | null {
+  if (typeof document === "undefined") return null; // unit tests (no DOM): the scene still tracks its reactions
+  const dpr = Math.min(2, typeof devicePixelRatio === "number" ? devicePixelRatio : 1);
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w * dpr));
+  c.height = Math.max(1, Math.round(h * dpr));
+  const x = c.getContext("2d");
+  if (!x) return null;
+  x.scale(dpr, dpr);
+  draw(x);
+  return c;
+}
+const INVADER = ["00100000100", "00010001000", "00111111100", "01101110110", "11111111111", "10111111101", "10100000101", "00011011000"];
+class Arcade extends Base {
+  level = 2;
+  private hi: HTMLCanvasElement | null = null;
+  /** [row colour][frame] sprite strips of six invaders. */
+  private strips: (HTMLCanvasElement | null)[][] = [];
+  private px = 2;
+  private flash = 0;
+  protected build() {
+    const { w, h } = this;
+    const px = (this.px = Math.max(2, Math.round(h * 0.012)));
+    const fs = Math.max(11, Math.round(h * 0.045));
+    this.hi = bake(Math.min(w, fs * 11), fs * 1.4, (c) => {
+      c.fillStyle = "#35f0ff";
+      c.font = `700 ${fs}px ui-monospace, monospace`;
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillText("HI-SCORE  128450", Math.min(w, fs * 11) / 2, fs * 0.7);
+    });
+    const gap = h * 0.15, sw = gap * 5 + px * 11;
+    this.strips = ["#7dff8a", "#35f0ff"].map((col) =>
+      [0, 1].map((fr) =>
+        bake(sw, px * 9, (c) => {
+          c.fillStyle = col;
+          for (let i = 0; i < 6; i++) INVADER.forEach((row, y) => { for (let x = 0; x < 11; x++) if (row[x] === "1") c.fillRect(i * gap + x * px, y * px + (fr && y > 5 ? px : 0), px, px); });
+        }),
+      ),
+    );
+  }
+  ambient(g: CanvasRenderingContext2D, t: number, dt: number) {
+    const { w, h } = this;
+    this.flash = Math.max(0, this.flash - dt * 3);
+    // the scanline roll: a soft bright band sliding down the screen
+    const y = ((t * 0.3) % 1) * h;
+    g.globalAlpha = 0.07;
+    g.fillStyle = "#ffffff";
+    g.fillRect(0, y, w, h * 0.08);
+    if (this.hi) {
+      g.globalAlpha = 0.9;
+      g.drawImage(this.hi, w / 2 - this.hi.width / (2 * Math.min(2, devicePixelRatio || 1)), h * 0.04, this.hi.width / Math.min(2, devicePixelRatio || 1), this.hi.height / Math.min(2, devicePixelRatio || 1));
+    }
+    if (this.level >= 3) {
+      // the invaders march sideways and step down their animation frame
+      const dpr = Math.min(2, devicePixelRatio || 1), fr = Math.floor(t * 2) % 2;
+      g.globalAlpha = 0.85;
+      for (let r = 0; r < 2; r++) {
+        const sp = this.strips[r]?.[fr];
+        if (!sp) continue;
+        g.drawImage(sp, ((t * 14) % 60) - 30 + w * 0.14, h * 0.14 + r * h * 0.1, sp.width / dpr, sp.height / dpr);
+      }
+      // now and then the screen flickers pink
+      if (Math.sin(t * 23) > 0.985) this.flash = Math.max(this.flash, 0.12);
+    }
+    if (this.flash > 0) {
+      g.globalAlpha = Math.min(0.25, this.flash);
+      g.fillStyle = "#ff2e93";
+      g.fillRect(0, 0, w, h);
+    }
+    // pixel "+score" pops and a square shock at each hit (Lv.3)
+    this.each((d, age, k) => {
+      if (d.k === "pop") {
+        g.globalAlpha = 1 - k * k;
+        g.fillStyle = "#ffe36e";
+        g.font = `700 ${Math.round(12 + 6 * d.s)}px ui-monospace, monospace`;
+        g.textAlign = "center";
+        g.fillText("+" + (d.seed % 4 ? 50 * (1 + (d.seed % 3)) : 100), d.x, d.y - 8 - age * 26);
+      } else {
+        const r = 6 + age * 120 * (0.6 + 0.5 * d.s);
+        g.strokeStyle = "#35f0ff";
+        g.globalAlpha = 0.7 * (1 - k) * Math.min(1, d.s + 0.3);
+        g.lineWidth = 2;
+        g.strokeRect(Math.round(d.x - r), Math.round(d.y - r * 0.8), Math.round(r * 2), Math.round(r * 1.6));
+      }
+    });
+    g.globalAlpha = 1;
+  }
+  protected react(x: number, y: number, s: number) {
+    this.add("pop", x, y, 0.8, s);
+    this.add("sq", x, y, 0.55, s);
+    if (s > 0.8) this.flash = Math.max(this.flash, 0.2);
+  }
+}
+
+/** The printed route of the sea chart (same curve as the CSS surface: M30 72 Q50 15 78 28 in board percent). */
+const routeAt = (w: number, h: number, u: number) => {
+  const a = (1 - u) * (1 - u), b = 2 * (1 - u) * u, c = u * u;
+  return [a * w * 0.3 + b * w * 0.5 + c * w * 0.78, a * h * 0.72 + b * h * 0.15 + c * h * 0.28];
+};
+class SeaChart extends Base {
+  level = 2;
+  private ship: HTMLCanvasElement | null = null;
+  private dpr = 1;
+  protected build() {
+    this.dpr = Math.min(2, typeof devicePixelRatio === "number" ? devicePixelRatio : 1);
+    this.ship = bake(30, 34, (c) => {
+      c.translate(15, 24);
+      c.fillStyle = "#5a3a12";
+      c.beginPath();
+      c.moveTo(-12, 0); c.lineTo(12, 0); c.lineTo(8, 7); c.lineTo(-8, 7);
+      c.closePath();
+      c.fill();
+      c.fillStyle = "#f6ecd2";
+      c.strokeStyle = "#5a3a12";
+      c.beginPath();
+      c.moveTo(0, -20); c.lineTo(11, -2); c.lineTo(-1, -2);
+      c.closePath(); c.fill(); c.stroke();
+      c.beginPath();
+      c.moveTo(-1, -16); c.lineTo(-9, -2); c.lineTo(-1, -2);
+      c.closePath(); c.fill(); c.stroke();
+    });
+  }
+  ambient(g: CanvasRenderingContext2D, t: number) {
+    const { w, h, dpr } = this;
+    const lv3 = this.level >= 3;
+    const u = lv3 ? (t * 0.07) % 1 : 0.12;
+    const [x, y] = routeAt(w, h, u);
+    const bob = Math.sin(t * 2.2) * 1.2;
+    if (lv3) {
+      // a foam wake behind the ship
+      g.fillStyle = "#ffffff";
+      for (let k = 1; k <= 5; k++) {
+        g.globalAlpha = 0.5 - k * 0.08;
+        g.beginPath();
+        g.arc(x - k * 7, y + 9 + Math.sin(t * 4 + k) * 1.5, 3.5 - k * 0.4, 0, Math.PI * 2);
+        g.fill();
+      }
+      // the compass needle swings
+      g.save();
+      g.translate(w * 0.88, h * 0.82);
+      g.rotate(Math.sin(t * 1.3) * 0.5);
+      g.globalAlpha = 0.95;
+      g.fillStyle = "#a33a2a";
+      g.beginPath();
+      g.moveTo(0, -h * 0.07); g.lineTo(3, 0); g.lineTo(-3, 0);
+      g.closePath();
+      g.fill();
+      g.restore();
+    }
+    if (this.ship) {
+      g.globalAlpha = 1;
+      g.drawImage(this.ship, x - 15, y - 24 + bob, 30, 34);
+    }
+    // Lv.3 hits: ink-blue ripples on the sea
+    this.each((d, age) => drawRipple(g, d, age, "#2a7080", 2, 120, 1.6, 0.7));
+    g.globalAlpha = 1;
+  }
+  protected react(x: number, y: number, s: number) {
+    this.add("rip", x, y, 1.1, s);
+  }
+}
+
+/* 수묵화 (COSMETIC-COLLECTION-2, rev 9): CSS carries the ink-wash surface; fog drifts (Lv.2), cranes cross (Lv.3), hits bleed ink */
+class Ink extends Base {
+  level = 2;
+  private fog: HTMLCanvasElement | null = null;
+  private crane: HTMLCanvasElement | null = null;
+  private dpr = 1;
+  protected build() {
+    const { w, h } = this;
+    this.dpr = Math.min(2, typeof devicePixelRatio === "number" ? devicePixelRatio : 1);
+    this.fog = bake(w * 0.9, h * 0.18, (c) => {
+      const gr = c.createLinearGradient(0, 0, w * 0.9, 0);
+      gr.addColorStop(0, "rgba(239,232,214,0)");
+      gr.addColorStop(0.5, "rgba(239,232,214,.8)");
+      gr.addColorStop(1, "rgba(239,232,214,0)");
+      c.fillStyle = gr;
+      c.beginPath();
+      c.ellipse(w * 0.45, h * 0.09, w * 0.45, h * 0.07, 0, 0, Math.PI * 2);
+      c.fill();
+    });
+    this.crane = bake(26, 14, (c) => {
+      c.strokeStyle = "#1d1c1a";
+      c.lineWidth = 1.8;
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(1, 9); c.quadraticCurveTo(7, 1, 13, 7); c.quadraticCurveTo(19, 1, 25, 9);
+      c.stroke();
+    });
+  }
+  ambient(g: CanvasRenderingContext2D, t: number) {
+    const { w, h, dpr } = this;
+    if (this.fog) {
+      g.globalAlpha = 0.75;
+      g.drawImage(this.fog, ((t * 6) % (w * 1.9)) - w * 0.95, h * 0.5, this.fog.width / dpr, this.fog.height / dpr);
+      if (this.level >= 3) {
+        g.globalAlpha = 0.55;
+        g.drawImage(this.fog, w * 0.9 - ((t * 4) % (w * 1.9)), h * 0.72, this.fog.width / dpr, this.fog.height / dpr);
+      }
+    }
+    if (this.level >= 3 && this.crane) {
+      g.globalAlpha = 0.85;
+      for (let i = 0; i < 4; i++) {
+        const u = (t * 0.035 + i * 0.07) % 1.2;
+        const x = u * (w + 60) - 30, y = h * (0.1 + 0.03 * i) + Math.sin(t * 0.8 + i) * 4;
+        const flap = 0.75 + 0.25 * Math.sin(t * 5 + i * 1.7);
+        g.save();
+        g.translate(x, y);
+        g.scale(1, flap);
+        g.drawImage(this.crane, -13, -7, this.crane.width / dpr, this.crane.height / dpr);
+        g.restore();
+      }
+    }
+    // a hit bleeds ink into the paper: a dark blot that grows and fades, with a few satellites
+    this.each((d, age, k) => {
+      const grow = 1 - Math.pow(1 - Math.min(1, age / 0.5), 2);
+      const r = (10 + 26 * d.s) * grow;
+      soft(g, d.x, d.y, r, "#15120f", 0.55 * (1 - k));
+      const rr = rng(d.seed);
+      for (let i = 0; i < 3; i++) soft(g, d.x + (rr() - 0.5) * r * 2.2, d.y + (rr() - 0.5) * r * 1.6, r * 0.32, "#15120f", 0.4 * (1 - k));
+    });
+    g.globalAlpha = 1;
+  }
+  protected react(x: number, y: number, s: number) {
+    this.add("blot", x, y, 1.3, s);
+  }
+}
+
 /* ------------------------------------------------------------------ registry ------------------------------------------------------------------ */
+
+/* ------------------------------------------- COSMETIC-COLLECTION-2 (2026-12-03) ------------------------------------------- */
+
+function softPetal(g: CanvasRenderingContext2D, x: number, y: number, s: number, rot: number, a: number) {
+  g.globalAlpha = a;
+  g.save();
+  g.translate(x, y);
+  g.rotate(rot);
+  g.beginPath();
+  g.ellipse(0, 0, s, s * 0.6, 0, 0, Math.PI * 2);
+  g.fill();
+  g.restore();
+}
+
+/** 가산수 정원: the sand's rake lines breathe, a few petals settle, a bamboo shadow sways; a hit sends raked rings out and scatters petals. */
+class ZenGarden extends Base {
+  private petals: number[][] = [];
+  /** The three stones drawn by `.bd-zen` (fractions of the tray). */
+  private static STONES = [[0.27, 0.58], [0.42, 0.38], [0.74, 0.6]];
+  ambient(g: CanvasRenderingContext2D, t: number, dt: number) {
+    const { w, h } = this;
+    // bamboo shadow swaying in the top-right corner
+    g.strokeStyle = "#2a3a1a";
+    g.lineWidth = 3;
+    g.globalAlpha = 0.14;
+    const sw = Math.sin(t * 0.5) * 3;
+    for (let i = 0; i < 3; i++) {
+      g.beginPath();
+      g.moveTo(w * (0.8 + i * 0.07), -4);
+      g.quadraticCurveTo(w * (0.78 + i * 0.07) + sw, h * 0.14, w * (0.74 + i * 0.07) + sw * 1.6, h * 0.3);
+      g.stroke();
+    }
+    // a still pond ring now and then around a stone
+    const st = ZenGarden.STONES[Math.floor(t / 5) % 3], ph = (t % 5) / 5;
+    if (ph < 0.7) {
+      g.strokeStyle = "#fff4d0";
+      g.lineWidth = 1;
+      for (let i = 0; i < 2; i++) {
+        const k = ph / 0.7 - i * 0.2;
+        if (k <= 0) continue;
+        g.globalAlpha = 0.22 * (1 - k);
+        g.beginPath();
+        g.ellipse(st[0] * w, st[1] * h, 22 + 40 * k, (22 + 40 * k) * 0.72, 0, 0, Math.PI * 2);
+        g.stroke();
+      }
+    }
+    // a petal drifts down every few seconds and rests on the sand
+    if (this.petals.length < Math.round(10 * this.budget) + 3 && this.r() < 0.025 * this.budget + 0.004) this.petals.push([this.r() * w, -6, this.r() * 6, 0, 0]);
+    g.fillStyle = "#ffc4d6";
+    this.petals = this.petals.filter((p) => {
+      p[4] += dt;
+      p[0] += (p[2] > 0 ? 1 : -1) * 6 * dt + p[3] * dt;
+      if (p[1] < h * 0.85 && p[4] < 14) p[1] += (14 + (p[2] % 1) * 8) * dt;
+      p[3] *= Math.exp(-dt * 2);
+      softPetal(g, p[0], p[1], 2.6, p[2] + p[4] * 0.3, p[4] > 22 ? Math.max(0, 0.8 - (p[4] - 22) / 6) : 0.78);
+      return p[4] < 28;
+    });
+    // raked rings from hits
+    this.each((d, age, k) => {
+      g.strokeStyle = "#5a4a2a";
+      g.lineWidth = 1.1;
+      for (let i = 0; i < 4; i++) {
+        const R = (16 + i * 11) * (0.6 + d.s) * Math.min(1, age * 3.2);
+        g.globalAlpha = 0.5 * (1 - k) * (1 - i * 0.18);
+        g.beginPath();
+        g.ellipse(d.x, d.y, R, R * 0.72, 0, 0, Math.PI * 2);
+        g.stroke();
+      }
+      g.strokeStyle = "#fff4d0";
+      g.globalAlpha = 0.22 * (1 - k);
+      g.beginPath();
+      g.ellipse(d.x, d.y, (20 + 44 * d.s) * Math.min(1, age * 3.2), (20 + 44 * d.s) * 0.72 * Math.min(1, age * 3.2), 0, 0, Math.PI * 2);
+      g.stroke();
+    });
+  }
+  protected react(x: number, y: number, s: number) {
+    this.add("rake", x, y, 1.5, s);
+    for (const p of this.petals) {
+      const dx = p[0] - x, dy = p[1] - y, d = Math.hypot(dx, dy) + 0.1;
+      if (d < 60 + 60 * s) {
+        p[0] += (dx / d) * 24 * s;
+        p[1] += (dy / d) * 14 * s;
+      }
+    }
+    for (let i = 0; i < Math.round(2 + 2 * s); i++) this.petals.push([x, y, this.r() * 6, (this.r() - 0.5) * 120 * s, 12]);
+  }
+  busy() {
+    return super.busy();
+  }
+}
+
+/** 디저트 카페 식탁보: sugar dust falls, steam curls from a cup, the two macarons on the cloth wobble when dice land near them. */
+class CafeCloth extends Base {
+  private sugar: number[][] = [];
+  private wobble = [0, 0];
+  private static MACARONS = [[0.1, 0.18, "#ffb7c9"], [0.9, 0.84, "#bfe5c9"]] as const;
+  ambient(g: CanvasRenderingContext2D, t: number, dt: number) {
+    const { w, h } = this;
+    // steam wisps rising from the lower-left corner
+    for (let i = 0; i < 3; i++) {
+      const k = ((t * 0.18 + i / 3) % 1);
+      soft(g, w * 0.07 + Math.sin(t * 0.9 + i * 2) * 7 * k, h * (0.95 - 0.28 * k), 9 + 14 * k, "#fff6ea", 0.2 * Math.sin(k * Math.PI), 9 + 8 * k);
+    }
+    // sugar dust
+    if (this.sugar.length < Math.round(14 * this.budget) + 4 && this.r() < 0.12 * this.budget + 0.02) this.sugar.push([this.r() * w, -4, 0, 10 + this.r() * 14, 0]);
+    g.fillStyle = "#ffffff";
+    this.sugar = this.sugar.filter((p) => {
+      p[4] += dt;
+      p[0] += (Math.sin(t * 1.2 + p[3]) * 4 + p[2]) * dt;
+      p[1] += p[3] * dt;
+      p[2] *= Math.exp(-dt * 2);
+      g.globalAlpha = 0.5 * (1 - Math.max(0, p[1] / h - 0.8) * 5);
+      g.fillRect(p[0], p[1], 1.6, 1.6);
+      return p[1] < h * 0.98 && p[4] < 20;
+    });
+    // the macarons on the cloth: two shells and a cream filling, a small spring when a die lands near
+    CafeCloth.MACARONS.forEach((m, i) => {
+      this.wobble[i] *= Math.exp(-dt * 3);
+      const wob = Math.sin(t * 22 + i) * this.wobble[i];
+      const x = m[0] * w, y = m[1] * h - Math.abs(wob) * 3;
+      g.globalAlpha = 0.95;
+      g.fillStyle = m[2];
+      g.beginPath();
+      g.ellipse(x, y - 3, 9, 4.6, 0, Math.PI, 0);
+      g.fill();
+      g.beginPath();
+      g.ellipse(x, y + 3, 9, 4.6, 0, 0, Math.PI);
+      g.fill();
+      g.fillStyle = "#fff6ea";
+      g.fillRect(x - 8, y - 1.6, 16, 3.2);
+    });
+    this.each((d, age, k) => {
+      const R = (10 + 26 * d.s) * Math.min(1, age * 5);
+      soft(g, d.x, d.y, R, "#ffffff", 0.3 * (1 - k));
+    });
+  }
+  protected react(x: number, y: number, s: number) {
+    this.add("puff", x, y, 0.5, s);
+    const n = Math.round((6 + 12 * s) * this.budget);
+    for (let i = 0; i < n; i++) {
+      const a = this.r() * 6.28, v = 20 + 70 * s * this.r();
+      this.sugar.push([x, y, Math.cos(a) * v, 20 + Math.sin(a) * v * 0.6 - 40 * s, 14]);
+    }
+    CafeCloth.MACARONS.forEach((m, i) => {
+      const d = Math.hypot(x - m[0] * this.w, y - m[1] * this.h);
+      if (d < 90 + 80 * s) this.wobble[i] = Math.max(this.wobble[i], s);
+    });
+  }
+  busy() {
+    return super.busy() || this.wobble.some((v) => v > 0.02);
+  }
+}
 
 const FACTORY: Record<string, (budget: number) => Scene> = {
   "board.felt": (b) => new Felt(b, "pendant", "#b7f0cf", "#06150d"),
@@ -1425,17 +1570,22 @@ const FACTORY: Record<string, (budget: number) => Scene> = {
   "board.ocean": (b) => new Ocean(b),
   "board.desert": (b) => new Desert(b),
   "board.ice": (b) => new Ice(b),
-  "board.space": (b) => new Space(b),
-  "board.neon": (b) => new Neon(b),
-  "board.aurora": (b) => new Aurora(b),
-  "board.gold_table": (b) => new Gold(b),
+  "board.space": (b) => new SpaceScene(b),
+  "board.neon": (b) => new NeonScene(b),
+  "board.aurora": (b) => new AuroraScene(b),
+  "board.gold_table": (b) => new GoldScene(b),
   "board.deep_sea": (b) => new DeepScene(b),
-  "board.storm": (b) => new Storm(b),
+  "board.storm": (b) => new StormScene(b),
   "board.meadow": (b) => new Meadow(b),
   "board.flower_field": (b) => new Flowers(b),
   "board.sakura": (b) => new SakuraScene(b),
   "board.forest": (b) => new Forest(b),
   "board.volcano": (b) => new VolcanoPlus(new Volcano(b), b),
+  "board.cafe": (b) => new CafeCloth(b),
+  "board.zen_garden": (b) => new ZenGarden(b),
+  "board.arcade_screen": (b) => new Arcade(b),
+  "board.sea_chart": (b) => new SeaChart(b),
+  "board.ink_landscape": (b) => new Ink(b),
 };
 export const SCENE_IDS = Object.keys(FACTORY);
 export const createScene = (boardId: string, budget: number): Scene | null => FACTORY[boardId]?.(budget) ?? null;

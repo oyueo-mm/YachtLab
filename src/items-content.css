@@ -172,6 +172,27 @@
   --board-frame: linear-gradient(180deg, #1c0f0b, #0c0605 70%);
   --board-edge: #a8501f; --board-slot: #ff6a1a1f; --board-light: #ff9a3c26; --board-accent: #ffb067;
 }
+/* COSMETIC-COLLECTION-2 (2026-12-03): 디저트 카페 식탁보 and 고요한 정원 (가산수). Surfaces stay mid-dark so white pips and
+   the score text keep their contrast; the pink / sand tones come from the pattern, not from a light base. */
+.bd-cafe {
+  --board-surface: radial-gradient(circle at 10% 18%, #fff6ea66 0 7px, transparent 8px), radial-gradient(circle at 90% 84%, #fff6ea55 0 7px, transparent 8px),
+    radial-gradient(ellipse at 50% -30%, #ffe3ea40, transparent 62%),
+    repeating-linear-gradient(90deg, #ffd9e233 0 22px, transparent 22px 44px), repeating-linear-gradient(0deg, #ffd9e233 0 22px, transparent 22px 44px),
+    linear-gradient(170deg, #b9707f, #a35a6b 60%, #8a4659);
+  --board-frame: linear-gradient(180deg, #7d3f4f, #5f2c3b 70%);
+  --board-edge: #f0c3ce; --board-slot: #fff0f428; --board-light: #ffe9ee52; --board-accent: #ffd3de;
+}
+.bd-zen {
+  --board-grain: var(--grain-sand);
+  --board-surface: radial-gradient(ellipse 30px 20px at 27% 58%, #a9a9a0 0, #62625b 62%, transparent 66%),
+    radial-gradient(ellipse 20px 14px at 42% 38%, #a3a39a 0, #5a5a54 62%, transparent 66%),
+    radial-gradient(ellipse 34px 22px at 74% 60%, #a9a9a0 0, #5d5d57 62%, transparent 66%),
+    radial-gradient(ellipse 30px 7px at 29% 70%, #281f0e55, transparent), radial-gradient(ellipse 34px 8px at 76% 72%, #281f0e55, transparent),
+    repeating-linear-gradient(180deg, transparent 0 9px, #3a2f1844 9px 10px, #fff4d01c 10px 11px),
+    radial-gradient(ellipse at 50% -20%, #fff4d03a, transparent 60%), linear-gradient(175deg, #9c8f66, #8a7d57 60%, #766a47);
+  --board-frame: linear-gradient(180deg, #4a3f27, #2f2717 70%);
+  --board-edge: #cbbd93; --board-slot: #fff4d024; --board-light: #fff4d04d; --board-accent: #f2e6bd;
+}
 .bd-deepsea {
   --board-surface: repeating-radial-gradient(ellipse at 63% -18%, #68dbdd26 0 1px, transparent 3px 19px),
     radial-gradient(ellipse at 67% 5%, #176680, #0c324a 56%, #08172a 92%);
@@ -1288,6 +1309,13 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
    plain gradient above shows. The still life on top (branch, petals, jellyfish, lava river) is the board layer's canvas. */
 .bd-sakura .dice-tray-area, .bd-sakura .dice-row, .bd-sakura.board-sample { background: var(--art-sakura, none) center / cover no-repeat, var(--board-surface), var(--board-color) !important; }
 .bd-deepsea .dice-tray-area, .bd-deepsea .dice-row, .bd-deepsea.board-sample { background: var(--art-deep, none) center / cover no-repeat, var(--board-surface), var(--board-color) !important; }
+.bd-aurora .dice-tray-area, .bd-aurora .dice-row, .bd-aurora.board-sample { background: var(--art-aurora, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
+.bd-storm .dice-tray-area, .bd-storm .dice-row, .bd-storm.board-sample { background: var(--art-storm, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
+/* BOARD-ART-1: neon / gold / space floors are 960×600 virtual-px bitmaps centred on the tray centre and scaled with the scene (--art-k),
+   so the baked traces, medallion and orbits sit exactly where the canvas draws its pulses, glints and planets. */
+.bd-neon .dice-tray-area, .bd-neon .dice-row, .bd-neon.board-sample { background: var(--art-neon, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
+.bd-gold .dice-tray-area, .bd-gold .dice-row, .bd-gold.board-sample { background: var(--art-gold, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
+.bd-space .dice-tray-area, .bd-space .dice-row, .bd-space.board-sample { background: var(--art-space, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
 /* VOLCANO-DESIGN-3: every level keeps the same floor; the effects add up (Lv.1 → Lv.2 → Lv.3).
    Floor (all levels, also static / thumbnails): the baked rock, with the lava glow (--volcano-hot) laid over it.
    Lv.1  the cracks breathe (opacity only, stepped: it stays on the compositor) and a few embers rise (CSS).
@@ -1296,7 +1324,8 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
    Lv.3  + the collisions open new cracks, big moments erupt.
    The heat under the bed and "a throw stirs the whole bed" ([data-stir], BoardLayer.stir) are CSS layers too. */
 .bd-volcano .dice-tray-area, .bd-volcano .dice-row, .bd-volcano.board-sample {
-  background: var(--volcano-rock, none) center / cover no-repeat, var(--board-surface), var(--board-color) !important;
+  /* BOARD-ART-1: the lava river (baked strip, height = 84 virtual px × the scene's scale --art-k) lies along the bottom edge */
+  background: var(--art-volcano, none) left bottom / 100% calc(var(--art-k, .5) * 84px) no-repeat, var(--volcano-rock, none) center / cover no-repeat, var(--board-surface), var(--board-color) !important;
 }
 .bd-volcano :is(.dice-tray-area, .dice-row)::before {
   inset: 0;
@@ -1333,3 +1362,54 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
   box-shadow: inset 0 3px 8px #000d, inset 0 -1px 0 #ff6a1a50, 0 0 9px #ff6a1a1c;
 }
 @media (prefers-reduced-motion: reduce) { .bd-volcano .dice-tray-area::after { animation: none !important; display: none; } }
+
+/* COSMETIC-COLLECTION-2 (catalog rev 7): 레트로 아케이드 · 항해 지도. Lv.1 is this static surface; Lv.2/Lv.3 motion is drawn by board-scene.ts. */
+.bd-arcade {
+  --board-surface: repeating-linear-gradient(0deg, #0000 0 2px, #0000002e 2px 3px),
+    linear-gradient(180deg, #0000 0 41.4%, #35f0ffe6 41.4% 42.6%, #0000 42.6%),
+    repeating-linear-gradient(0deg, #ff2e9373 0 1px, #0000 1px 22px) 0 42% / 100% 58% no-repeat,
+    repeating-linear-gradient(90deg, #ff2e9366 0 1px, #0000 1px 30px) 0 42% / 100% 58% no-repeat,
+    linear-gradient(180deg, #0000 42%, #110828 42%),
+    repeating-linear-gradient(0deg, #0b0a2a 0 3px, #0000 3px 11px) 50% 0 / 52% 42% no-repeat,
+    radial-gradient(ellipse 50% 100% at 50% 100%, #ffe36e 0 28%, #ff6fb0 60%, #a02cff 97%, #0000 100%) 50% 0 / 52% 42% no-repeat,
+    linear-gradient(180deg, #07061a, #0b0a2a);
+  --board-edge: #4b6bff; --board-slot: #35f0ff22; --board-light: #35f0ff4d; --board-accent: #ff2e93;
+}
+.bd-seachart {
+  --board-surface: radial-gradient(ellipse at 50% 50%, #0000 52%, #78501e73 100%),
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-60 -60 120 120%22%3E%3Cg stroke=%22%236d4a16%22 fill=%22none%22 stroke-width=%221.2%22%3E%3Ccircle r=%2246%22 opacity=%22.5%22/%3E%3Ccircle r=%2238%22 opacity=%22.35%22/%3E%3C/g%3E%3Cg fill=%22%236d4a16%22%3E%3Cpath d=%22M0 -50 L8 -8 L50 0 L8 8 L0 50 L-8 8 L-50 0 L-8 -8Z%22 opacity=%22.85%22/%3E%3Cpath d=%22M35 -35 L5 -5 L-35 35 L-5 5Z M-35 -35 L-5 -5 L35 35 L5 5Z%22 opacity=%22.45%22/%3E%3C/g%3E%3Ctext x=%220%22 y=%22-52%22 font-size=%2214%22 font-family=%22serif%22 font-weight=%22700%22 fill=%22%236d4a16%22 text-anchor=%22middle%22%3EN%3C/text%3E%3C/svg%3E") 88% 82% / 120px 120px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M30 72 Q50 15 78 28%22 fill=%22none%22 stroke=%22%23a33a2a%22 stroke-width=%221.6%22 stroke-dasharray=%224 5%22 vector-effect=%22non-scaling-stroke%22/%3E%3Cpath d=%22M76 24 L80 32 M80 24 L76 32%22 stroke=%22%23a33a2a%22 stroke-width=%221.6%22 vector-effect=%22non-scaling-stroke%22/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 0 L34 0 C30 15 38 30 27 45 C20 60 28 80 15 100 L0 100 Z%22 fill=%22%23d8bf86%22 stroke=%22%236d4a16%22 stroke-width=%221.4%22 vector-effect=%22non-scaling-stroke%22/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2272%22 height=%2252%22 viewBox=%220 0 72 52%22%3E%3Cg fill=%22none%22 stroke=%22%23286478%22 stroke-opacity=%22.45%22 stroke-width=%221.2%22%3E%3Cpath d=%22M8 12 q4 -4 8 0 q4 4 8 0%22/%3E%3Cpath d=%22M44 30 q4 -4 8 0 q4 4 8 0%22/%3E%3Cpath d=%22M22 46 q4 -4 8 0 q4 4 8 0%22 stroke-opacity=%22.3%22/%3E%3C/g%3E%3C/svg%3E") 0 0 / 72px 52px repeat,
+    linear-gradient(90deg, #0000 30%, #468c9624 30%),
+    linear-gradient(165deg, #ecdcae, #e6d3a3 55%, #d4bb85);
+  --board-edge: #8a6a35; --board-slot: #6d4a161f; --board-light: #fff2c859; --board-accent: #a33a2a;
+}
+.bd-arcade { --bonus-c: #35f0ff; }
+.bd-seachart { --bonus-c: #c9a14a; }
+.bd-arcade .full-flash { --full-c: #ff2e93; }
+.bd-seachart .full-flash { --full-c: #c9a14a; }
+
+/* COSMETIC-COLLECTION-2 (catalog rev 9): 수묵화 보드판. Lv.1 three ink ranges and a moon outline; Lv.2 adds the red sun, a pine
+   branch and a seal; Lv.3 motion (fog bands, cranes, ink bleeding at a hit) is drawn by board-scene.ts. */
+.bd-ink {
+  --board-surface: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22%3E%3Ccircle cx=%2220%22 cy=%2220%22 r=%2217%22 fill=%22none%22 stroke=%22%231e1c1a%22 stroke-opacity=%22.55%22 stroke-width=%221.6%22/%3E%3C/svg%3E") 74% 26% / auto 20% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 100 L0 96 Q6.2 84 12.5 88 Q18.8 84 25.0 94 Q31.2 82 37.5 86 Q43.8 82 50.0 92 Q56.2 84 62.5 88 Q68.8 84 75.0 95 Q81.2 86 87.5 90 Q93.8 86 100.0 96 L100 100Z%22 fill=%22%231d1c1a%22 fill-opacity=%220.7%22/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat,
+    linear-gradient(180deg, #0000 48%, #efe8d6b8 58%, #0000 70%),
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 100 L0 74 Q6.2 60 12.5 64 Q18.8 60 25.0 72 Q31.2 56 37.5 60 Q43.8 56 50.0 70 Q56.2 62 62.5 66 Q68.8 62 75.0 72 Q81.2 58 87.5 62 Q93.8 58 100.0 74 L100 100Z%22 fill=%22%2355534f%22 fill-opacity=%220.5%22/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat,
+    linear-gradient(180deg, #0000 48%, #efe8d6b8 58%, #0000 70%),
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 100 L0 52 Q6.2 40 12.5 44 Q18.8 40 25.0 50 Q31.2 36 37.5 40 Q43.8 36 50.0 48 Q56.2 38 62.5 42 Q68.8 38 75.0 50 Q81.2 42 87.5 46 Q93.8 42 100.0 52 L100 100Z%22 fill=%22%238e8c86%22 fill-opacity=%220.32%22/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat,
+    radial-gradient(ellipse at 50% 40%, #0000 55%, #8a6a3a1f 100%), linear-gradient(180deg, #f2ecdc, #e9e1cc);
+  --board-edge: #b9b3a2; --board-slot: #1d1c1a1a; --board-light: #fffaf046; --board-accent: #c4372a;
+}
+:is(.bd-ink.bd-lv2, .bd-ink.bd-lv3) {
+  --board-surface: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 20 20%22%3E%3Crect width=%2220%22 height=%2220%22 rx=%222%22 fill=%22%23c4372a%22/%3E%3Cpath d=%22M5 6 H15 M10 4 V16 M4 14 H16%22 stroke=%22%23f6dcd6%22 stroke-width=%221.6%22 fill=%22none%22/%3E%3C/svg%3E") 94% 92% / auto 9% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 60 100%22%3E%3Cg fill=%22none%22 stroke=%22%231d1c1a%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M6 100 Q12 55 26 30%22 stroke-width=%223%22/%3E%3Cpath d=%22M13 70 L34 63 M13 70 L28 78 M16 58 L40 50 M16 58 L32 66 M20 46 L42 38 M20 46 L34 54 M24 36 L46 28%22 stroke-width=%221.8%22/%3E%3C/g%3E%3C/svg%3E") 2% 100% / auto 78% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22%3E%3Ccircle cx=%2220%22 cy=%2220%22 r=%2220%22 fill=%22%23c4372a%22 fill-opacity=%22.12%22/%3E%3Ccircle cx=%2220%22 cy=%2220%22 r=%2213%22 fill=%22%23c4372a%22/%3E%3C/svg%3E") 74% 26% / auto 22% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 100 L0 96 Q6.2 84 12.5 88 Q18.8 84 25.0 94 Q31.2 82 37.5 86 Q43.8 82 50.0 92 Q56.2 84 62.5 88 Q68.8 84 75.0 95 Q81.2 86 87.5 90 Q93.8 86 100.0 96 L100 100Z%22 fill=%22%231d1c1a%22 fill-opacity=%220.7%22/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat,
+    linear-gradient(180deg, #0000 48%, #efe8d6b8 58%, #0000 70%),
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 100 L0 74 Q6.2 60 12.5 64 Q18.8 60 25.0 72 Q31.2 56 37.5 60 Q43.8 56 50.0 70 Q56.2 62 62.5 66 Q68.8 62 75.0 72 Q81.2 58 87.5 62 Q93.8 58 100.0 74 L100 100Z%22 fill=%22%2355534f%22 fill-opacity=%220.5%22/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat,
+    linear-gradient(180deg, #0000 48%, #efe8d6b8 58%, #0000 70%),
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 100 L0 52 Q6.2 40 12.5 44 Q18.8 40 25.0 50 Q31.2 36 37.5 40 Q43.8 36 50.0 48 Q56.2 38 62.5 42 Q68.8 38 75.0 50 Q81.2 42 87.5 46 Q93.8 42 100.0 52 L100 100Z%22 fill=%22%238e8c86%22 fill-opacity=%220.32%22/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat,
+    radial-gradient(ellipse at 50% 40%, #0000 55%, #8a6a3a1f 100%), linear-gradient(180deg, #f2ecdc, #e9e1cc);
+}

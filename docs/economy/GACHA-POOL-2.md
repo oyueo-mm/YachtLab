@@ -2,6 +2,8 @@
 
 OWNER 지시 2026-12-02(NEXT-UX §4)와 최종 이모티콘 Allowlist(SOCIAL-CATALOG-FINAL §5, 같은 날 22:57Z)에 따른다. 결정 D-1060~D-1064. 작업 기록 `docs/context/tasks/GACHA-POOL-2.json`. 수치 재현: `npx tsx scripts/economy/gacha-pool-2.ts` → `docs/economy/results/gacha-pool-2.json`.
 
+> **후속(2026-12-03):** 이 문서의 풀(전 카테고리 174종·시즌 중 183종)은 [GACHA-POOL-3](./GACHA-POOL-3.md)이 주사위·보드판 전용 43종(시즌 중 45종)으로 다시 좁혔다. 아래 수치는 GACHA-POOL-2 기준이며 `drawItems(..., { pool2: true })`로 재현된다.
+
 **상태: 구현·시험 완료(단일 풀 통합 포함), 독립 경제 재검증·Worker 수동 승인 대기.** 이모티콘 분류(ID)는 카탈로그 작업(#405·#445, D-1070)이 소유하고 이 PR은 그 `discontinued` 플래그를 읽는다. 36종 가정으로 계산했던 이전 결과는 폐기했고 최종 목록으로 전부 다시 계산했다.
 
 OWNER 후속 지시 2026-12-03(§1, `cmsg_012b5mPN1bhJJ1JNbsYDmRxe5E4QTfvX2fbesnrHEuQvsL`)에 따라 **일반 뽑기와 크리스마스 컬렉션을 하나의 풀·하나의 화면으로 합쳤다**(§3, D-1064). 시즌 확장 구조(시즌별 기간·상품)는 내부에 남긴다.

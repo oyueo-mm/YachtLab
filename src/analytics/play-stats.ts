@@ -4,7 +4,7 @@ import { readAttribution } from "./attribution";
 import { collectEnv, observePerf, startScreens, trackVisibility } from "./screen-stats";
 import {
   CLIENT_METRICS, STAT_LIMITS, dayNumber, deviceBucket, durationBucket, keyCap, kstDay, langBucket, playersBucket, sanitizeBatch, scoreBucket, sinceBucket,
-  statKey, utmPart, validKey, UTM_MEDIUMS, type StatBatch, type StatMode, type STAT_FEATURES, type STAT_OUTCOMES,
+  statKey, utmPart, idPart, CAMPAIGN_ID, CREATIVE_ID, validKey, UTM_MEDIUMS, type StatBatch, type StatMode, type STAT_FEATURES, type STAT_OUTCOMES,
 } from "./play-stats-contract";
 
 /**
@@ -124,7 +124,10 @@ export function trackVisit(now = Date.now()) {
   collectEnv(now);
   if (isNew) {
     const touch = readAttribution().first;
-    if (touch) count(statKey("utm", utmPart(touch.source), utmPart(touch.medium, UTM_MEDIUMS)), 1, now);
+    if (touch) {
+      count(statKey("utm", utmPart(touch.source), utmPart(touch.medium, UTM_MEDIUMS)), 1, now);
+      count(statKey("utm.cmp", utmPart(touch.source), idPart(touch.campaign, CAMPAIGN_ID), idPart(touch.content, CREATIVE_ID)), 1, now);
+    }
   }
 }
 
@@ -135,6 +138,8 @@ export function trackStart(p: PlayInfo, now = Date.now()) {
     s.played = true;
     write(s);
     count(statKey("feature", "game.first", who()), 1, now);
+    const touch = readAttribution().first;
+    count(statKey("acq.first_game", touch ? utmPart(touch.source) : "none", touch ? idPart(touch.campaign, CAMPAIGN_ID) : "none"), 1, now);
   }
   count(statKey("game.start", p.mode, playersBucket(p.players), aiDim(p.ai), who()), 1, now);
 }
