@@ -6,8 +6,6 @@ async function startFirstLesson(page: Page) {
   await page.goto("#play-setup");
   const dialog = page.locator("dialog.onboarding-dialog");
   await dialog.getByRole("button", { name: /처음이에요/ }).click();
-  await dialog.getByRole("button", { name: "다음", exact: true }).click();
-  await dialog.getByRole("button", { name: "다음", exact: true }).click();
   return { dialog, guide: dialog.getByRole("region", { name: "조작 연습" }) };
 }
 
@@ -45,12 +43,9 @@ test.describe("최초 방문과 첫 오프라인 게임", () => {
     await expect(roll).toBeDisabled();
     await guide.getByRole("button", { name: /헥사.*24점 기록/ }).click();
     await expect(guide.getByText("헥사 24점 기록 완료")).toBeVisible();
-    await guide.getByRole("button", { name: "다음", exact: true }).click();
-    // The 12 categories page opens both lists (with the 63-point example).
-    await expect(dialog.getByText("63점 · 보너스 +35점").first()).toBeVisible();
-    await expect(dialog.locator(".tutorial-rules li")).toHaveCount(12);
-    await expect(dialog.locator(".tutorial-example-score").last()).toHaveText("50점");
-    await dialog.getByRole("button", { name: "건너뛰기" }).click();
+    // the finished practice moves on by itself to the category quiz
+    await expect(dialog.getByRole("group", { name: "기록할 칸" })).toBeVisible({ timeout: 8000 });
+    await dialog.getByRole("button", { name: "건너뛰기", exact: true }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page).toHaveURL(/#play-setup$/);
     await page.getByRole("button", { name: "게임 시작", exact: true }).click();
