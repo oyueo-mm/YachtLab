@@ -7,12 +7,14 @@
   "status": "review",
   "thread": "Simplify Daily Yacht puzzle layout",
   "branch": "claude/project-thread-p8x83l",
-  "prs": [],
+  "prs": [
+    501
+  ],
   "head": null,
   "last_success_step": "daily 시험 mobile 통과, PR 499 생성",
   "tests": [
     {
-      "name": "tsc, vitest tests/daily*(73), playwright daily·duel·reward·tutorial mobile(18)",
+      "name": "tsc, playwright daily·daily-duel mobile+desktop, 1280·390 스크린샷",
       "result": "pass"
     }
   ],
@@ -48,6 +50,10 @@
     {
       "what": "주사위 트레이를 900px 이하에서 sticky(top 60px)",
       "why": "점수판이 길어 한 화면에 못 담으므로 스크롤해도 주사위·굴리기가 보이게 함"
+    },
+    {
+      "what": "PC(≥901px)에서 주사위 왼쪽·점수판 오른쪽 2열 배치, 주사위는 sticky. 확률 문제 제외 실제 적용일은 2026-12-05(bank 확인: 12-04에는 이미 출제된 확률 문제 1개, 12-05~ 없음); '12-07' 표기는 오기",
+      "why": "OWNER 후속 지시, 이미 출제된 날 보존"
     }
   ],
   "approvals": [],
@@ -66,5 +72,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-04T09:15:12Z"
+  "updated_at": "2026-12-04T11:15:56Z"
 }

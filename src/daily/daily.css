@@ -111,11 +111,17 @@
 .daily-puzzle-card .ui1-sheet.ui1-sheet.ui1-sheet .score-title { padding-block: 4px 2px; }
 /* dice stay in view while the score sheet scrolls under them (phones / narrow windows) */
 @media (max-width: 900px) {
+  .daily-puzzle-left { display: contents; }
   .daily-puzzle-card .daily-puzzle-board { position: sticky; top: 60px; z-index: 5; background: #fff; box-shadow: 0 6px 12px -8px rgba(40, 34, 29, 0.35); }
 }
 @media (max-width: 900px) and (max-height: 700px) {
   .daily-puzzle-card .daily-puzzle-board { padding-block: 4px; gap: 2px; }
   .daily-puzzle-card .roll-area .primary { min-height: 36px; padding-block: 4px; }
+}
+/* PC: dice on the left, score sheet on the right, both in view */
+@media (min-width: 901px) {
+  .daily-puzzle-split { display: grid; grid-template-columns: minmax(300px, 0.9fr) minmax(360px, 1.1fr); gap: 16px; align-items: start; }
+  .daily-puzzle-left { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 8px; }
 }
 @media (max-width: 560px) {
   .daily-page.daily-puzzles { padding-inline: 0; }
