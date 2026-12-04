@@ -1,26 +1,24 @@
 {
   "schema": "yachtlab-task-v1",
   "id": "PUZZLE-LAYOUT-1",
-  "goal": "오늘의 요트 퍼즐 풀이 화면에서 점수판과 겹치는 정보·불필요 문구를 제거해 레이아웃 간소화(프런트 전용, 보상·서버 무변경)",
+  "goal": "오늘의 요트 퍼즐 풀이 화면에서 점수판과 겹치는 정보·불필요 문구를 제거해 레이아웃 간소화(프런트 전용, 보상·서버 무변경) / 2차: 공정성 확인 UI 삭제, 주사위 트레이 sticky(주사위+점수판 동시 표시), 확률 문제 일정 제외",
   "cycle": "GROWTH-2",
   "track": "PUZZLE",
   "status": "review",
   "thread": "Simplify Daily Yacht puzzle layout",
   "branch": "claude/project-thread-p8x83l",
-  "prs": [
-    499
-  ],
+  "prs": [],
   "head": null,
   "last_success_step": "daily 시험 mobile 통과, PR 499 생성",
   "tests": [
     {
-      "name": "daily·daily-duel·daily-reward·daily-tutorial mobile 시험 + tsc",
+      "name": "tsc, vitest tests/daily*(73), playwright daily·duel·reward·tutorial mobile(18)",
       "result": "pass"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "ci-result 확인 후 병합"
+    "병합"
   ],
   "decisions": [
     {
@@ -38,11 +36,24 @@
     {
       "what": "보상·서버·해설·확률·추정값 표기 무변경",
       "why": "저위험 프런트 전용 범위 유지"
+    },
+    {
+      "what": "확률 문제는 생성기 noProbabilityFrom(2026-12-05)로 미래 일정·예비에서 제외, 12-04 이전 일정·퍼즐은 바이트 동일 확인 후 bank.json 재생성",
+      "why": "은행 재현성 시험 유지, 이미 출제된 날 보존"
+    },
+    {
+      "what": "공정성 확인 UI는 DailyPage 블록만 삭제, 서버 commitment·검증 로직 유지",
+      "why": "OWNER 지시 UI 삭제, 서버 로직 불변"
+    },
+    {
+      "what": "주사위 트레이를 900px 이하에서 sticky(top 60px)",
+      "why": "점수판이 길어 한 화면에 못 담으므로 스크롤해도 주사위·굴리기가 보이게 함"
     }
   ],
   "approvals": [],
   "next_steps": [
-    "ci-result 통과 후 병합 전담 스레드가 병합"
+    "PR ci-result 후 병합",
+    "4~5번(뽑기 3D 통합·스포트라이트 튜토리얼)은 별도 스레드"
   ],
   "model_assignment": {
     "tier": "sonnet-low",
@@ -55,5 +66,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-04T07:10:00Z"
+  "updated_at": "2026-12-04T09:15:12Z"
 }

@@ -301,8 +301,10 @@ function replayPositions(rng: Rng, add: (c: Candidate | null) => void, games: nu
 }
 
 /* ------------------------------------------------------------------- bank ------------------------------------------------------------------- */
-export type GenerateOptions = { seed: number; epoch: string; days: number; reservePerLevel: number; solitaireGames: number; endgameGames: number; replayGames: number; probabilityQuestions: number };
-export const DEFAULT_OPTIONS: GenerateOptions = { seed: 20261201, epoch: "2026-12-01", days: 84, reservePerLevel: 10, solitaireGames: 260, endgameGames: 700, replayGames: 40, probabilityQuestions: 500 };
+export type GenerateOptions = { seed: number; epoch: string; days: number; reservePerLevel: number; solitaireGames: number; endgameGames: number; replayGames: number; probabilityQuestions: number;
+  /** From this date on (and in the reserve) no probability questions are scheduled; earlier days stay byte-identical (D-puzzle-noprob). */
+  noProbabilityFrom?: string };
+export const DEFAULT_OPTIONS: GenerateOptions = { seed: 20261201, epoch: "2026-12-01", days: 84, reservePerLevel: 10, solitaireGames: 260, endgameGames: 700, replayGames: 40, probabilityQuestions: 500, noProbabilityFrom: "2026-12-05" };
 
 export function collectCandidates(o: GenerateOptions) {
   const rng = mulberry32(o.seed);
@@ -335,12 +337,13 @@ export function buildBank(o: GenerateOptions = DEFAULT_OPTIONS): PuzzleBank {
     pools.get(k)!.push(c);
   }
   const used = new Set<Candidate>();
-  const take = (level: PuzzleLevel, kind: PuzzleKind): Candidate | null => {
-    const exact = pools.get(level + "/" + kind)?.find((c) => !used.has(c));
+  const take = (level: PuzzleLevel, kind: PuzzleKind, noProbability = false): Candidate | null => {
+    const exact = noProbability && kind === "probability" ? undefined : pools.get(level + "/" + kind)?.find((c) => !used.has(c));
     if (exact) return exact;
     // fall back to the kind of that level with the most unused candidates
     let bestPool: Candidate[] | null = null, bestCount = 0;
     for (const k of KINDS) {
+      if (noProbability && k === "probability") continue;
       const list = (pools.get(level + "/" + k) ?? []).filter((c) => !used.has(c));
       if (list.length > bestCount) [bestPool, bestCount] = [list, list.length];
     }
@@ -357,7 +360,7 @@ export function buildBank(o: GenerateOptions = DEFAULT_OPTIONS): PuzzleBank {
     const date = addDays(o.epoch, d);
     const kinds: PuzzleKind[] = [KINDS[(d * 3) % KINDS.length], KINDS[(d * 3 + 1) % KINDS.length], KINDS[(d * 3 + 2) % KINDS.length]];
     schedule[date] = LEVELS.map((level, i) => {
-      const c = take(level, kinds[i]);
+      const c = take(level, kinds[i], !!o.noProbabilityFrom && date >= o.noProbabilityFrom);
       if (!c) throw Error(`not enough ${level} puzzles for ${date}`);
       return register(c, `${date}-${level}`);
     });
@@ -365,7 +368,7 @@ export function buildBank(o: GenerateOptions = DEFAULT_OPTIONS): PuzzleBank {
   const reserve = Object.fromEntries(LEVELS.map((level) => {
     const ids: string[] = [];
     for (let i = 0; i < o.reservePerLevel; i++) {
-      const c = take(level, KINDS[i % KINDS.length]);
+      const c = take(level, KINDS[i % KINDS.length], !!o.noProbabilityFrom);
       if (!c) break;
       ids.push(register(c, `reserve-${level}-${String(i + 1).padStart(2, "0")}`));
     }

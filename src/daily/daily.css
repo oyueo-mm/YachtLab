@@ -36,9 +36,6 @@
 .daily-history li span:first-child, .daily-archive li > span { min-width: 104px; font-variant-numeric: tabular-nums; }
 .daily-archive li small, .daily-history li small { color: var(--muted); }
 .daily-archive li button { min-height: 36px; }
-.daily-fairness { color: var(--muted); font-size: 13px; }
-.daily-fairness summary { cursor: pointer; display: flex; align-items: center; gap: 6px; font-weight: 650; color: var(--ink); }
-.daily-fairness code { word-break: break-all; }
 .daily-after { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px auto; max-width: 920px; }
 .daily-after p { margin: 0; }
 .daily-sync { color: var(--muted); font-size: 12px; }
@@ -112,6 +109,14 @@
 .daily-puzzle-card .ui1-sheet.ui1-sheet.ui1-sheet.ui1-sheet .score-option.is-zero[aria-pressed="true"] { border-style: solid; background: var(--muted); border-color: var(--muted); color: #fff; }
 .daily-puzzle-card .ui1-sheet.ui1-sheet.ui1-sheet.ui1-sheet .fixed-score { color: var(--ink); font-weight: 700; }
 .daily-puzzle-card .ui1-sheet.ui1-sheet.ui1-sheet .score-title { padding-block: 4px 2px; }
+/* dice stay in view while the score sheet scrolls under them (phones / narrow windows) */
+@media (max-width: 900px) {
+  .daily-puzzle-card .daily-puzzle-board { position: sticky; top: 60px; z-index: 5; background: #fff; box-shadow: 0 6px 12px -8px rgba(40, 34, 29, 0.35); }
+}
+@media (max-width: 900px) and (max-height: 700px) {
+  .daily-puzzle-card .daily-puzzle-board { padding-block: 4px; gap: 2px; }
+  .daily-puzzle-card .roll-area .primary { min-height: 36px; padding-block: 4px; }
+}
 @media (max-width: 560px) {
   .daily-page.daily-puzzles { padding-inline: 0; }
   .daily-puzzle-card { padding: 10px; }
