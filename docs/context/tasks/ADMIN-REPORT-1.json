@@ -4,10 +4,12 @@
   "goal": "관리자 운영 통계 AI 전달(복사·MD/JSON/CSV, 미리보기, 비교, 0·미수집 구분, 소수 셀 보호). MCP 직접 연동은 조사만",
   "cycle": "CUSTOMER-FIRST & GROWTH-2",
   "track": "ADMIN",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Export admin stats for AI analysis",
   "branch": "claude/project-thread-yd7q4z",
-  "prs": [],
+  "prs": [
+    476
+  ],
   "model_assignment": {
     "tier": "sonnet-medium",
     "effort": "medium",
@@ -41,13 +43,16 @@
       "status": "pending"
     },
     "merge": {
-      "state": "waiting",
-      "blocked_by": "CI·독립 검증"
+      "state": "merged"
     },
     "deploy": {
       "path": "worker-manual",
-      "state": "blocked",
-      "blocked_by": "worker-production-approval(관리자 코드, PR 병합 뒤)"
+      "state": "deployed",
+      "ref": "수동 Worker run 47183766844(pages·verify·approve·deploy 성공)"
+    },
+    "live_check": {
+      "state": "partial",
+      "note": "/admin/ 200, /healthz 200 확인. 관리자 로그인 뒤 보고서 화면은 OWNER 확인"
     }
   },
   "tests": [
@@ -57,7 +62,7 @@
     }
   ],
   "last_success_step": "서버 보고서 생성기·API·관리자 화면·시험(vitest 8)·문서 완료, PR 대기",
-  "updated_at": "2026-12-03T10:40:00Z",
+  "updated_at": "2026-12-04T03:30:00Z",
   "head": null,
   "depends_on": [],
   "next_steps": [
@@ -66,11 +71,14 @@
     "배포 후 OWNER 로그인 상태에서 실제 보고서 생성 확인(Claude는 패스키 불가)",
     "GROWTH-ANALYTICS 스레드와 홍보·성장 구획 정의 맞춤"
   ],
-  "approvals": [],
-  "remaining": [
-    "PR CI·독립 검증",
-    "수동 Worker 승인 묶음 맨 뒤"
+  "approvals": [
+    {
+      "item": "수동 Worker 승인",
+      "state": "approved",
+      "ref": "수동 Worker run 47183766844(pages·verify·approve·deploy 성공)"
+    }
   ],
+  "remaining": [],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
