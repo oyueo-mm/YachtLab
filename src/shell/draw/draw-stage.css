@@ -257,9 +257,9 @@
 @media (prefers-reduced-motion: reduce) { .draw-batch *, .draw-batch { animation: none !important; transition: none !important; } }
 
 /* ---------- GACHA-ART-FINAL: the 3D reveal stage behind the result ---------- */
-.draw-stage3d { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; animation: draw-stage-in 240ms ease-out both; }
+.draw-stage3d { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 @keyframes draw-stage-in { from { opacity: 0; } }
-.draw-board:has(.draw-stage3d) .draw-camera { visibility: hidden; }
+.draw-board .draw-camera:has(.draw-stage3d) { animation: none !important; min-height: 380px; padding: 0 !important; }
 .draw-showcase-wrap.with-stage { background: linear-gradient(180deg, rgba(8, 8, 12, 0) 38%, rgba(8, 8, 12, .84)); backdrop-filter: none; place-items: end center; align-items: end; pointer-events: none; }
 .draw-showcase-wrap.with-stage > * { pointer-events: auto; }
 .draw-panel .draw-result.showcase.on-stage { margin-block: auto 0; padding: 10px 14px; gap: 6px; background: color-mix(in srgb, var(--surface, #fff) 94%, transparent); }

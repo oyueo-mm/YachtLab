@@ -10,7 +10,7 @@ import { RevealEngine } from "./reveal-engine";
  * returns the draw to the 2D burst + showcase. All timing is local to the engine; the panel only decides when to stop.
  */
 export default function RevealStage3D({ item, level, rank, dice, duplicate, seed, budget, low, skipSignal, onFail }: {
-  item: ItemDef; level: number; rank: number; dice: readonly number[]; duplicate: boolean; seed: number; budget: number; low: boolean; skipSignal: number; onFail: () => void;
+  item: ItemDef | null; level: number; rank: number; dice: readonly number[]; duplicate: boolean; seed: number; budget: number; low: boolean; skipSignal: number; onFail: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<RevealEngine | null>(null);
@@ -27,14 +27,17 @@ export default function RevealStage3D({ item, level, rank, dice, duplicate, seed
     el.addEventListener("webglcontextlost", onLost);
     eng.resize();
     const ro = new ResizeObserver(() => eng.resize()); ro.observe(el);
-    eng.setItem(item, level);
-    eng.start({ rank, dice, duplicate, seed });
-    play(stageCues(rank, duplicate));
+    if (item) {
+      eng.setItem(item, level);
+      eng.start({ rank, dice, duplicate, seed });
+      eng.renderNow();
+      play(stageCues(rank, duplicate));
+    } else eng.idle();
     return () => { ro.disconnect(); el.removeEventListener("webglcontextlost", onLost); eng.dispose(); el.remove(); engine.current = null; };
     // the stage belongs to one draw: a new draw mounts a new stage
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => { if (first.current) { first.current = false; return; } engine.current?.setItem(item, level); }, [item, level]);
+  useEffect(() => { if (first.current) { first.current = false; return; } if (item) engine.current?.setItem(item, level); }, [item, level]);
   useEffect(() => { if (skipSignal > 0) engine.current?.finishNow(); }, [skipSignal]);
   return <div ref={host} className="draw-stage3d" aria-hidden="true" />;
 }

@@ -74,6 +74,7 @@ export class RevealEngine {
   private baseBuilt: { materials: THREE.Material[]; textures: THREE.Texture[] } | null = null;
   private seq = 0;
   private degraded = 0;
+  private isIdle = false;
   private boardMs = 33;
   /** Number of draw calls rendered (tests / diagnostics). */
   rendered = 0;
@@ -203,7 +204,7 @@ export class RevealEngine {
 
   /** Begin the reveal. The five dice rest on the table (the values of the receipt) until the item appears. */
   start(o: StartOpts) {
-    this.rank = o.rank; this.duplicate = o.duplicate;
+    this.isIdle = false; this.rank = o.rank; this.duplicate = o.duplicate;
     if (this.item) { this.theme = themeOf(this.item, o.rank); this.buildParticles(); }
     this.tableDice.forEach((d) => this.scene.remove(d));
     this.tableDice = [];
@@ -221,10 +222,28 @@ export class RevealEngine {
     if (!this.raf) this.raf = requestAnimationFrame(this.frame);
   }
 
+  /** The waiting room: the empty table and plinth as one still frame (no loop — the cheapest screen of the draw). */
+  idle() {
+    this.running = false; this.rank = 2; this.isIdle = true;
+    this.plinth.visible = true; this.plinth.position.y = 0;
+    this.drawIdle();
+  }
+  private drawIdle() {
+    const f = stageFrame(2, 0);
+    this.camera.position.set(f.cam.x, f.cam.y - 1.6, f.cam.z + 0.2); this.camera.lookAt(0, 0.9, 0.3); this.camera.fov = 30;
+    this.hemi.intensity = 0.35; this.key.intensity = 2.2; this.rim.intensity = 1.4; this.spot.intensity = 0;
+    this.renderer.toneMappingExposure = 1;
+    this.camera.updateProjectionMatrix();
+    this.renderer.render(this.scene, this.camera); this.rendered++;
+  }
+  /** One frame right now (the reveal's first frame replaces the waiting room without a blank). */
+  renderNow() { this.render(performance.now()); }
+
   resize() {
     const c = this.opts.canvas; const w = c.clientWidth || 320, h = c.clientHeight || 320;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
+    if (this.isIdle) this.drawIdle();
   }
 
   /** Jump to the end of the show (skip): the item stands on its plinth, the hold begins. */
@@ -241,6 +260,7 @@ export class RevealEngine {
   private frame = (now: number) => {
     this.raf = 0;
     if (this.disposed) return;
+    if (this.isIdle) return;
     if (!document.hidden) this.render(now);
     this.raf = requestAnimationFrame(this.frame);
   };
