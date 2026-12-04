@@ -5,8 +5,9 @@ import { SERVER, drawAccount, drawServer } from "./draw-mock";
 /** GACHA-ART-FINAL: dice and boards are revealed on the 3D stage; 2.5D keeps the 2D show; skip ends the show at once. */
 const url = `?online-server=${encodeURIComponent(SERVER)}#draw`;
 const quick = async (page: import("@playwright/test").Page) => {
-  const method = page.getByRole("radiogroup", { name: "뽑기 방식" });
-  await method.getByRole("radio", { name: "간편 뽑기" }).click();
+  await expect(page.locator(".draw-stage3d")).toBeVisible();
+  await expect(page.getByRole("radiogroup", { name: "뽑기 방식" })).toHaveCount(0);
+  await expect(page.locator(".draw-main")).toContainText("코인으로 뽑기");
   await page.locator(".draw-main").click();
 };
 

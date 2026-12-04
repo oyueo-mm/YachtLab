@@ -487,7 +487,7 @@ test("409 거절(가격·단계 변경): 상세 창 안에 서버 문구를 보�
   await expect(page.locator('[data-item="dice.thunder"]')).toContainText("Lv.1/3");
 });
 
-test("뽑기 연출 (GACHA-UX-3): 섞기 → 던지기 → 족보 확인 → 등급 공개 → 상품 쇼케이스, 건너뛰기·한 번 더, 요청은 뽑기당 한 번", async ({ page }) => {
+test("뽑기 연출 (GACHA-UX-3): 대기 → 뽑기 → 등급 공개 → 상품 쇼케이스, 건너뛰기·한 번 더, 요청은 뽑기당 한 번", async ({ page }) => {
   test.setTimeout(120_000); // timed show on a loaded CI runner: stage waits below follow the machine, the asserted order is unchanged
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => localStorage.setItem("yachtlab.settings.v1", JSON.stringify({ diceQuality: "2.5d" })));
@@ -509,16 +509,14 @@ test("뽑기 연출 (GACHA-UX-3): 섞기 → 던지기 → 족보 확인 → 등
   });
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
   const board = page.locator(".draw-board");
-  await expect(board.locator(".draw-idle")).toBeVisible(); // never an empty dark table
+  await expect(board.locator(".draw-idle")).toBeVisible(); // never an empty dark table: a plinth and a line say where the item appears
+  await expect(board.locator(".draw-idle .draw-pedestal")).toBeVisible();
+  await expect(board.locator(".draw-idle-hint")).toContainText("공개돼요");
   await page.getByRole("button", { name: "250코인으로 뽑기" }).click();
-  // nothing about the result is shown while the dice move (no tier colour, no hand name)
-  await expect(board).toHaveAttribute("data-phase", /charge|throw/);
-  expect(await board.getAttribute("data-tier")).toBeNull();
-  await expect(page.locator(".draw-combo")).toHaveCount(0);
-  // the dice stopped: the hand is named with its tier, then the 영웅 moment plays before the showcase
-  await expect(board).toHaveAttribute("data-phase", "combo", { timeout: 25_000 });
-  await expect(page.locator(".draw-combo")).toContainText("풀 하우스");
-  await expect(page.locator(".draw-combo")).toContainText("영웅 등급");
+  // nothing about the result is shown while the request is in flight (no tier colour)
+  await expect(board).toHaveAttribute("data-phase", /charge|reveal/);
+  // the server's answer is in: the 영웅 moment plays before the showcase (no throw, no hand step)
+  await expect(board).toHaveAttribute("data-phase", "reveal", { timeout: 25_000 });
   await expect(board).toHaveAttribute("data-tier", "epic");
   await expect(board.locator(".draw-burst.burst-sigil")).toBeVisible({ timeout: 25_000 });
   const showcase = page.locator(".draw-result.showcase");
@@ -528,9 +526,9 @@ test("뽑기 연출 (GACHA-UX-3): 섞기 → 던지기 → 족보 확인 → 등
   await expect(showcase.locator(".die-icon.in-hand")).toHaveCount(5);
   // one more (a single draw never asks first), then skip the show
   await showcase.getByRole("button", { name: "250코인으로 한 번 더" }).click();
-  await expect(board).toHaveAttribute("data-phase", /charge|throw/);
+  await expect(board).toHaveAttribute("data-phase", /charge|reveal/);
   await expect(page.getByRole("dialog")).toBeHidden();
-  await expect(board).toHaveAttribute("data-phase", "throw", { timeout: 25_000 });
+  await expect(board).toHaveAttribute("data-phase", "reveal", { timeout: 25_000 });
   // Skip by pressing the stage: the "연출 건너뛰기" button only exists while the show runs and detaches when the phase
   // moves on, so waiting for it to be stable raced the show on loaded CI runners (the stage press does the same skip).
   await board.click({ position: { x: 24, y: 24 } });
