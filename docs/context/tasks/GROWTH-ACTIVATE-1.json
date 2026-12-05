@@ -42,7 +42,9 @@
   "model_assignment": {
     "tier": "sonnet-medium",
     "rationale": "일반 개발·문서",
-    "verified": "unverifiable"
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "low"
   },
   "decisions": [
     {
@@ -54,5 +56,24 @@
   "metrics": {
     "owner_questions": 3,
     "manual_interventions": 0
-  }
+  },
+  "tests": [
+    {
+      "name": "tests/legal.test.ts",
+      "result": "pass"
+    }
+  ],
+  "head": null,
+  "depends_on": [],
+  "remaining": [
+    "#515 독립 검증·병합",
+    "Opt-in 동의 UI·설정·미결정 상태 구현(PLAY_STATS off 상태로), 관리자 '동의 표본' 표시, 미수집은 '미수집'으로 표시",
+    "국외 이전(제28조의8) 고지 원문 대조, 약관 면책 조항 원문 대조",
+    "법률 마커 6개 해소 후 Actions 변수 설정 → LEGAL_RELEASE=1 공개",
+    "정책 승인 기록 PR + 수동 Worker 승인으로 PLAY_STATS on",
+    "캠페인 등록부 c001/k001 채우고 인스타 UTM 링크 배포"
+  ],
+  "cycle": "GROWTH-ACTIVATE-1",
+  "thread": "Activate inflow stats for Instagram",
+  "updated_at": "2026-12-05T07:00:00Z"
 }
