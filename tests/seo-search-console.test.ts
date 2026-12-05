@@ -157,10 +157,29 @@ describe("admin side", () => {
     expect(await loadSearchConsole(privateDeps)).toMatchObject({ site: "yachtdicelab.app" });
     expect(calls).toHaveLength(2);
     expect(calls.every(({ url, init }) => url.startsWith("https://api.github.com/") &&
-      init?.redirect === "error" && new Headers(init.headers).get("authorization") === `Bearer ${TOKEN}`)).toBe(true);
+      init?.redirect === "manual" && new Headers(init.headers).get("authorization") === `Bearer ${TOKEN}`)).toBe(true);
     await expect(loadSearchConsole(privateDeps, true)).rejects.toThrow(/접근할 수 없어요/);
     await expect(loadSearchConsole(privateDeps)).rejects.toThrow(/접근할 수 없어요/);
     expect(await loadSearchConsole({ fetch: fetchFn, now: () => 1 })).toBeNull();
+  });
+
+  it("rejects redirects from both API endpoints and drops a cached copy", async () => {
+    for (const redirectedEndpoint of [0, 1]) {
+      resetSeoCache();
+      let calls = 0;
+      const fetchFn = (async () => {
+        const call = calls++;
+        if (call >= 2 && call % 2 === redirectedEndpoint) {
+          return new Response(null, { status: 302, headers: { location: "https://example.com/" } });
+        }
+        return call % 2 === 0 ? json(privateRepo) : json(sample);
+      }) as typeof fetch;
+      const privateDeps = { fetch: fetchFn, repo: repository, readToken: TOKEN, now: () => 1 };
+      expect(await loadSearchConsole(privateDeps)).not.toBeNull();
+      await expect(loadSearchConsole(privateDeps, true)).rejects.toThrow(/접근할 수 없어요/);
+      expect(calls).toBe(3 + redirectedEndpoint);
+    }
+    resetSeoCache();
   });
 
   it("route is GET-only, stats.read, no write", () => {

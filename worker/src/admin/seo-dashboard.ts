@@ -43,10 +43,12 @@ export async function loadSearchConsole(deps: SeoDeps, force = false): Promise<S
     const read = (url: string, accept: string) => deps.fetch(url, {
       headers: { accept, authorization: `Bearer ${readToken}`, "user-agent": "yachtdicelab-admin-seo" },
       signal: ctl.signal,
-      redirect: "error",
+      // Workerd supports "manual" and "follow". Reject redirects before processing the response.
+      redirect: "manual",
     });
+    const denied = (status: number) => (status >= 300 && status < 400) || status === 401 || status === 403;
     const info = await read(base, "application/vnd.github+json");
-    if (info.status === 401 || info.status === 403 || info.status === 404) throw new StorageAccessError();
+    if (denied(info.status) || info.status === 404) throw new StorageAccessError();
     if (!info.ok) throw new Error(`HTTP ${info.status}`);
     const storage = await info.json() as { private?: boolean; visibility?: string; full_name?: string };
     if (storage.private !== true || storage.visibility !== "private" || storage.full_name?.toLowerCase() !== repo.toLowerCase()) {
@@ -57,7 +59,7 @@ export async function loadSearchConsole(deps: SeoDeps, force = false): Promise<S
       if (cached === prior) resetSeoCache();
       return null;
     }
-    if (r.status === 401 || r.status === 403) throw new StorageAccessError();
+    if (denied(r.status)) throw new StorageAccessError();
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     if (Number(r.headers.get("content-length")) > MAX_BYTES) throw new Error("too large");
     const bytes = await r.arrayBuffer();
