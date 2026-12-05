@@ -1,0 +1,121 @@
+name: v6-P external championship — first 8 eligible opponents
+on:
+  push:
+    branches: [research/v6p-external-championship-20261205]
+    paths:
+      - .github/workflows/v6p-external-championship.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v6p-external-championship-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        opponent: [dp, v2, v4D, v5-R, RustHeuristic12, PanchtWeighted12, Z7DartHard12, Z7DartMedium12]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Four-game smoke test (not included in confirmation)
+        env:
+          OPP: ${{ matrix.opponent }}
+        run: npx tsx scripts/research-v5/bench-v6p-external.ts --a v6-P --b "$OPP" --family 9700 --shard 0 --pairs 2 --out smoke
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoke-${{ matrix.opponent }}
+          path: smoke/
+  plan:
+    needs: smoke
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - id: matrix
+        run: |
+          node -e 'const opp=["dp","v2","v4D","v5-R","RustHeuristic12","PanchtWeighted12","Z7DartMedium12","Z7DartHard12"];const include=opp.flatMap(b=>Array.from({length:b==="Z7DartHard12"?100:20},(_,shard)=>({b,shard,pairs:b==="Z7DartHard12"?500:2500})));console.log("matrix="+JSON.stringify({include}))' >> "$GITHUB_OUTPUT"
+  tournament:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Prespecified seat-swapped confirmation
+        env:
+          OPP: ${{ matrix.b }}
+          SHARD: ${{ matrix.shard }}
+          PAIRS: ${{ matrix.pairs }}
+        run: npx tsx scripts/research-v5/bench-v6p-external.ts --a v6-P --b "$OPP" --family 9701 --shard "$SHARD" --pairs "$PAIRS" --out out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: confirm-${{ matrix.b }}-${{ matrix.shard }}
+          path: out/
+          if-no-files-found: error
+  summary:
+    needs: tournament
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: confirm-*
+          merge-multiple: true
+          path: shards
+      - name: Verify every shard, all 800000 games, and unique common paired seeds
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import z from 'node:zlib';
+          const expected=["dp","v2","v4D","v5-R","RustHeuristic12","PanchtWeighted12","Z7DartHard12","Z7DartMedium12"];
+          const rows=fs.readdirSync("shards").filter(x=>x.endsWith(".json.gz")).map(x=>JSON.parse(z.gunzipSync(fs.readFileSync("shards/"+x))));
+          if(rows.length!==240)throw Error("Incomplete shard matrix");
+          let common;
+          for(const b of expected){
+            const n=b==="Z7DartHard12"?100:20,p=50000/n, rr=rows.filter(x=>x.b===b);
+            if(rr.length!==n||new Set(rr.map(x=>x.shard)).size!==n)throw Error("Missing/duplicate shard "+b);
+            const seeds=new Set();
+            for(const x of rr){
+              if(x.a!=="v6-P"||x.family!==9701||x.commit!==process.env.GITHUB_SHA||x.pairs!==p||x.games!==2*p||x.raw.length!==5*p||!Number.isInteger(x.shard)||x.shard<0||x.shard>=n||x.wins+x.ties+x.losses!==x.games)throw Error("Invalid shard "+b);
+              for(let i=0;i<x.raw.length;i+=5){if(seeds.has(x.raw[i]))throw Error("Duplicate seed "+b);seeds.add(x.raw[i]);}
+            }
+            if(seeds.size!==50000)throw Error("Wrong pair count "+b);
+            if(common&&[...seeds].some(s=>!common.has(s)))throw Error("Common seeds differ "+b);
+            common=seeds;
+          }
+          JS
+      - name: Report conservative family-wise intervals across all 14 planned comparisons
+        run: |
+          npx tsx scripts/research-v5/summarize.ts shards --z 3.385 --md summary.md --json summary.json
+          echo "First 8 of 14 planned matchups. 800000 games. Four external entries are source adaptations, not original binaries." >> "$GITHUB_STEP_SUMMARY"
+          echo "99% family-wise normal intervals (Bonferroni over 14 planned matchups)." >> "$GITHUB_STEP_SUMMARY"
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v6p-external-confirmation
+          path: |
+            summary.md
+            summary.json
