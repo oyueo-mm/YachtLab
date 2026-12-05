@@ -306,3 +306,39 @@ test("네트워크 결함: 연결 끊기는 재접속하고, 차단은 요청·�
   expect(steps).toMatch(/P1 백그라운드로 보냄/);
   expect(report.network).toEqual([{ slot: 1, latencyMs: 0, jitterMs: 0, blocked: false, duplicate: false }]);
 });
+
+test("주사위 지정: 지정한 눈이 순서대로 나오고, 서버는 키 없는 요청과 잘못된 눈을 거절한다", async ({ browser, request }, info) => {
+  test.skip(info.project.name === "mobile", "직접 브라우저 컨텍스트를 만든다");
+  test.setTimeout(90_000);
+  // server side: key required, faces validated, unknown room 404
+  const post = (body: unknown, key?: string) => request.post(`${worker.url}/api/lab/dice`, { data: body, headers: key ? { "x-lab-key": key } : {}, failOnStatusCode: false });
+  expect((await post({ code: "ABC234", faces: [6] })).status()).toBe(401);
+  expect((await post({ code: "ABC234", faces: [7] }, KEY)).status()).toBe(400);
+  expect((await post({ code: "ABC234", faces: Array(61).fill(1) }, KEY)).status()).toBe(400);
+  expect((await post({ code: "ABC234", faces: [6] }, KEY)).status()).toBe(404);
+
+  const page = await openConsole(browser);
+  await page.getByRole("radio", { name: "2명" }).click();
+  await page.getByRole("radio", { name: "순차" }).click();
+  await page.getByRole("button", { name: "방 만들고 시작" }).click();
+  await expect(seat(page, 1).getByRole("button", { name: "게임 시작" })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: "연구실 도구" }).click();
+  await page.getByLabel("주사위 모양").selectOption({ label: "야추 (6 × 5)" });
+  await expect(page.getByRole("status").filter({ hasText: "다음 주사위 5개" })).toBeVisible();
+  await seat(page, 1).getByRole("button", { name: "게임 시작" }).click();
+  const roll = seat(page, 1).locator(".roll-button");
+  await expect(roll).toBeEnabled({ timeout: 20_000 });
+  await roll.click();
+  await expect(seat(page, 1).locator(".board-top b")).toHaveText("1");
+  await page.getByRole("button", { name: "진단 복사" }).click();
+  const report = JSON.parse(await page.getByLabel("진단 정보").inputValue());
+  expect(report.seats[0].game.turn.dice).toEqual([6, 6, 6, 6, 6]);
+  expect(report.steps.join("\n")).toMatch(/주사위 지정: 야추.*\[66666\]/);
+  // custom input: bad text is refused on the console, good text is queued
+  await page.getByLabel("주사위 눈 직접 입력").fill("1 2 9");
+  await page.getByRole("button", { name: "적용", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "1~6만" })).toBeVisible();
+  await page.getByLabel("주사위 눈 직접 입력").fill("1 2 3 4 5");
+  await page.getByRole("button", { name: "적용", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "다음 주사위 5개" })).toBeVisible();
+});

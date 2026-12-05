@@ -1,6 +1,5 @@
 import { labSlot } from "./mode";
 import { installLabIsolation } from "./isolation";
-import { installFaults } from "./faults";
 
 /**
  * TEST-LAB-1: imported FIRST by src/main.tsx so the storage isolation is in place before any other module is evaluated.
@@ -16,7 +15,6 @@ if (slot) {
   }
 }
 if (slot && !failure) {
-  installFaults();
   // Errors of this seat page go to the console's diagnostics report (never the request / response bodies, never storage).
   const send = (kind: string, text: string) => {
     try {
