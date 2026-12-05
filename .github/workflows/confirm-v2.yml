@@ -13,8 +13,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -27,7 +27,7 @@ jobs:
           [[ "$GAMES" =~ ^[0-9]{1,6}$ ]] || { echo "games must be a number"; exit 1; }
           node scripts/confirm-v2.mjs "$GAMES"
       - name: Save all paired game scores
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: win-dp-v2-confirmatory-results
           path: benchmarks/research/confirm-v2-*.json
@@ -36,8 +36,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - name: Install CPU-only PyTorch and numpy
@@ -47,7 +47,7 @@ jobs:
       - name: Train 30,000 episodes with independent seed and evaluate 5,000 episodes
         run: python training/qr_dqn_choice.py --episodes 30000 --eval 5000 --seed 26111
       - name: Preserve long-study model and results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: yachtlab-qr-dqn-30k-choice
           path: |

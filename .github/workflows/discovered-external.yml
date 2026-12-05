@@ -19,8 +19,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -47,15 +47,15 @@ jobs:
         model: [Z7DartHard12, Z7DartMedium12]
         shard: [0, 1, 2, 3]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - name: 40 paired public dice seeds and game-stage loss attribution
         run: node scripts/benchmark-discovered-external.mjs --model ${{ matrix.model }} --shard ${{ matrix.shard }} --pairs 40
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: discovered-duel-${{ matrix.model }}-${{ matrix.shard }}
@@ -72,18 +72,18 @@ jobs:
       pull-requests: write # open / update the research report PR
       actions: write # start deploy.yml so the required ci-result exists on that PR (also reads artifacts)
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: discovered-duel-*
           path: training/results/new-external-research
           merge-multiple: true
       - name: Validate every pair and generate measured failure taxonomy
         run: node scripts/summarize-discovered-external.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: discovered-external-final-report
           path: |

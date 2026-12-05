@@ -18,8 +18,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -42,12 +42,12 @@ jobs:
       matrix:
         shard: [0, 1, 2, 3]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
       - run: npm ci
@@ -74,7 +74,7 @@ jobs:
           YAHTZEERL_PYTHON: python
           YAHTZEERL_CHECKPOINT: ${{ runner.temp }}/yahtzeerl/checkpoints/win_loss_margin_32simsrun4/step_011800
         run: node scripts/benchmark-yahtzeerl-12-transfer.mjs --shard ${{ matrix.shard }} --pairs 40
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: yahtzeerl-transfer-shard-${{ matrix.shard }}
@@ -91,18 +91,18 @@ jobs:
       pull-requests: write # open / update the research report PR
       actions: write # start deploy.yml so the required ci-result exists on that PR (also reads artifacts)
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: yahtzeerl-transfer-shard-*
           path: training/results/yahtzeerl-transfer
           merge-multiple: true
       - name: Analyze neural transfer, baseline losses and per-round defects
         run: node scripts/summarize-yahtzeerl-transfer.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: yahtzeerl-trained-external-final-report
           path: |
