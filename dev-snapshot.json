@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 162,
-  "active": 79,
+  "tasks": 163,
+  "active": 80,
   "byStage": {
    "done": 76,
    "deploy": 5,
    "dev": 24,
-   "verify": 42,
+   "verify": 43,
    "merge": 5,
    "research": 6,
    "live": 3,
@@ -7205,6 +7205,62 @@
    "targetDate": null,
    "decisions": [
     "robots.txt에 Sitemap 줄 추가, 키워드 결과는 가설로 표시"
+   ]
+  },
+  {
+   "id": "SEO-AUTO-4",
+   "goal": "Search Console 원본 비공개 저장, WIF와 기존 관리자 조회·내보내기 유지",
+   "cycle": "SEO",
+   "track": "SEO-AUTO-4",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Codex SEO Phase 1",
+   "branch": "codex/seo-private-storage",
+   "prs": [
+    511
+   ],
+   "head": "778474288f6b33e15634310d8dd730bc29368b1f",
+   "updatedAt": "2026-12-05T04:28:52Z",
+   "lastStep": "비공개 저장소에 스냅샷 2개와 최신 파일을 복사하고 원본 일치 검증",
+   "nextStep": "필수 CI와 독립 검증 후 main에서 실수집 실행",
+   "remaining": 3,
+   "remainingFirst": [
+    "필수 CI·독립 검증 후 병합",
+    "운영 Workflow에서 쓰기 시크릿 사용 검증",
+    "기존 Worker 배포 승인 후 관리자 조회·내보내기 검증"
+   ],
+   "dependsOn": [
+    "SEO-GSC-1"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [
+    {
+     "item": "비공개 저장소 및 읽기·쓰기 권한 범위 OWNER 설정",
+     "state": "approved"
+    }
+   ],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "Codex",
+    "effort": "unverifiable",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "GitHub 비공개 저장소의 Contents API와 읽기·쓰기 별도 토큰"
    ]
   },
   {
