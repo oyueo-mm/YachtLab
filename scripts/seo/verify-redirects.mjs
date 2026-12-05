@@ -9,7 +9,7 @@ const curl = promisify(execFile);
 
 async function redirectResponse(url) {
   const { stdout } = await curl("curl", [
-    "--silent", "--show-error", "--max-time", "10", "--retry", "1",
+    "--disable", "--globoff", "--silent", "--show-error", "--max-time", "10", "--retry", "1",
     "--output", "/dev/null", "--write-out", "%{http_code}\n%{redirect_url}", url,
   ]);
   const [status, location] = stdout.split("\n");
