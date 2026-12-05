@@ -43,6 +43,7 @@ import { captureAttribution } from "./analytics/attribution";
 import { registerVisit } from "./play/tutorial-progress";
 import { watchInstall } from "./pwa/install";
 import { setOptOutSource, startPlayStats } from "./analytics/play-stats";
+import { statsOptedOut } from "./analytics/consent";
 import { getSettings } from "./settings";
 import { onlineServerUrl, serverFeatures } from "./online/client";
 import { preboot } from "./move/preboot";
@@ -75,7 +76,7 @@ void preboot().then(() => {
   // Campaign links: remember first/latest utm_* on this device and tidy the address bar (D-065).
   captureAttribution();
   // ANALYTICS-2 (D-614): anonymous counters, only while the server's PLAY_STATS flag is on and the player has not opted out.
-  setOptOutSource(() => !getSettings().usageStats);
+  setOptOutSource(() => statsOptedOut(getSettings().usageStats));
   {
     const statsServer = onlineServerUrl();
     if (statsServer) void serverFeatures(statsServer).then((f) => startPlayStats(statsServer, f.playStats === true), () => startPlayStats(statsServer, false));
