@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 161,
-  "active": 78,
+  "tasks": 162,
+  "active": 79,
   "byStage": {
    "done": 76,
    "deploy": 5,
    "dev": 24,
-   "verify": 41,
+   "verify": 42,
    "merge": 5,
    "research": 6,
    "live": 3,
@@ -7298,6 +7298,54 @@
    "targetDate": null,
    "decisions": [
     "수집은 Actions, Worker는 seo-state 브랜치 읽기만(Worker에 Google 자격 증명 없음)"
+   ]
+  },
+  {
+   "id": "SEO-INDEXNOW-ARTIFACT",
+   "goal": "IndexNow 아티팩트에 IndexNow 출력 파일만 포함",
+   "cycle": "SEO",
+   "track": "SEO-AUTO-4",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Codex SEO Phase 1",
+   "branch": "codex/seo-indexnow-artifacts",
+   "prs": [
+    512
+   ],
+   "head": null,
+   "updatedAt": "2026-12-05T03:07:55Z",
+   "lastStep": "아티팩트 대상 목록 고정 및 단위 시험 16건 통과",
+   "nextStep": "CI·독립 검증 확인 후 병합",
+   "remaining": 2,
+   "remainingFirst": [
+    "CI·독립 검증",
+    "병합 뒤 아티팩트 출력 확인"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "Codex",
+    "effort": "unverifiable",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "제출 상태·로그·사이트 검증 보고서만 업로드"
    ]
   },
   {
