@@ -15,7 +15,8 @@
     "test:ui": "playwright test",
     "benchmark": "node scripts/benchmark-all.mjs && node scripts/summarize-benchmark.mjs",
     "online:server": "tsx server/online/main.ts",
-    "online:worker": "wrangler dev --config worker/wrangler.toml --local --ip 127.0.0.1 --port 8787 --persist-to .wrangler-state --var ALLOWED_ORIGINS:http://127.0.0.1:5173,http://localhost:5173"
+    "online:worker": "wrangler dev --config worker/wrangler.toml --local --ip 127.0.0.1 --port 8787 --persist-to .wrangler-state --var ALLOWED_ORIGINS:http://127.0.0.1:5173,http://localhost:5173 --var ADMIN_HOST:",
+    "build:admin-ui": "node scripts/build-admin-ui.mjs"
   },
   "algorithms": [
     "Random",
@@ -48,10 +49,20 @@
     "A1-DICE-BOARD-2026-11-27.md",
     "A2-C5-CATALOG-PROPOSAL-2026-11-27.md",
     "A2-COSMETICS-CHAT-2026-11-27.md",
+    "A3-MATCH-RESULT-2026-11-27.md",
+    "A4-CONTRACT-CANDIDATES-2026-11-27.md",
+    "A4-MOBILE-PROFILE-FRIENDS-2026-11-27.md",
+    "A5-GAME-REVIEW-UI.md",
+    "AI-MULTI-1.md",
     "AI-REVIEW.md",
+    "AI-SOCIAL-1.md",
     "AUTOMATION.md",
     "C2-GAME-REVIEW.md",
     "COLLECTIONS-2026-11-27.md",
+    "CUSTOMER-FEEDBACK-1.md",
+    "DAILY-2.md",
+    "DAILY-FAIRNESS-DLY1.md",
+    "DAILY-LIVE-1.md",
     "DECISIONS.md",
     "EXPERIMENT-ZOO-2026-11-20.md",
     "EXPERIMENT-ZOO.md",
@@ -61,12 +72,24 @@
     "FOUNDATION-V4-TOURNAMENT.md",
     "FRONTIER-200K-RESEARCH.md",
     "FULLGAME-OFFPOLICY-RESEARCH.md",
+    "FUTURE-UPDATES.md",
+    "FX1-DICE-BOARD-SOUND-2026-11-28.md",
+    "FX1-PREVIEW-INTEGRATION.md",
     "GROWTH-2026-11-26.md",
     "HANDOFF.md",
+    "IDEAS.md",
     "LARGE-SCALE-V32-ROADMAP.md",
+    "LESSONS.md",
+    "LIVE-1-HANDOFF-INT-1.md",
+    "MASTER-ROADMAP.md",
+    "MOBILE-PORTRAIT-OPTIONS.md",
     "ONLINE-YACHT-PRODUCT.md",
+    "PARALLEL-PLAN.md",
+    "POLICIES.md",
     "POLISH-2026-11-26.md",
     "PRODUCT-2026-11-24.md",
+    "PRODUCT-BACKLOG.md",
+    "PRODUCT-PLAN.md",
     "PSRO-PPO-PMF-2026-11-20-FINAL.md",
     "PSRO-PPO-PMF-RESEARCH.md",
     "QR-FOUR-PILLARS-INVALID-RUN.md",
@@ -81,8 +104,12 @@
     "SELFPLAY-RESEARCH.md",
     "SEO-AUTOMATION.md",
     "STABILITY-2026-11-26.md",
+    "STATUS.md",
     "STREAK-REVIEW-2026-11-27.md",
     "TECHNIQUES.md",
+    "UI-1-GAME-UX-2026-11-28.md",
+    "UI-2-SHOP-INVENTORY.md",
+    "USER-OBSERVATIONS.md",
     "V31-RESEARCH.md",
     "V32-EXACT-FORECAST.md",
     "V5-APEX-RESEARCH.md",
@@ -92,7 +119,1933 @@
     "V7-APEX-RESEARCH.md",
     "V7-PRODUCT-HANDOFF.md"
   ],
+  "tasks": [
+    {
+      "id": "ACHIEVE-2",
+      "status": "done",
+      "track": "ACHIEVE",
+      "branch": "claude/project-thread-f0z6b6",
+      "prs": [
+        213
+      ],
+      "head": "0ca4d2f",
+      "updated_at": "2026-11-30T23:08:07Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "ACHIEVE",
+      "status": "done",
+      "track": "ACHIEVE",
+      "branch": "claude/project-thread-n5vkdb",
+      "prs": [
+        181
+      ],
+      "head": null,
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "ADMIN-2",
+      "status": "done",
+      "track": "ADMIN",
+      "branch": "claude/project-thread-f1v7rg",
+      "prs": [
+        200,
+        228,
+        233,
+        235
+      ],
+      "head": "98077eaa",
+      "updated_at": "2026-11-30T23:08:07Z",
+      "next": "후속 작업은 ADMIN-3. 운영 배포·실서비스 검증은 병합 스레드 담당(트랙 A)"
+    },
+    {
+      "id": "ADMIN-3",
+      "status": "done",
+      "track": "ADMIN",
+      "branch": "claude/project-thread-f1v7rg",
+      "prs": [
+        239
+      ],
+      "head": "82cba981",
+      "updated_at": "2026-11-30T23:08:07Z",
+      "next": "(ADMIN-2에서 이월) D-234 일반 회원 토큰 공유 github.io origin은 미확정 보안 개선 항목 — 착수 시 새 작업 기록"
+    },
+    {
+      "id": "ADMIN-4",
+      "status": "done",
+      "track": "ADMIN",
+      "branch": "claude/project-thread-4eg0r6",
+      "prs": [
+        250,
+        251,
+        252,
+        253,
+        255,
+        258
+      ],
+      "head": "9c6a9a31",
+      "updated_at": "2026-11-30T23:07:55Z",
+      "next": "실기기(iPhone Safari) 패스키 로그인 확인은 DEVICE-CHECK-1에서 관리"
+    },
+    {
+      "id": "ADMIN-4E",
+      "status": "done",
+      "track": "ADMIN",
+      "branch": "claude/project-thread-iyjmz3",
+      "prs": [
+        253
+      ],
+      "head": "79f3043e",
+      "updated_at": "2026-11-30T05:55:00Z",
+      "next": ""
+    },
+    {
+      "id": "ADMIN-4FG",
+      "status": "done",
+      "track": "ADMIN",
+      "branch": "claude/project-thread-262z4x",
+      "prs": [],
+      "head": "2243b7e",
+      "updated_at": "2026-11-30T05:55:00Z",
+      "next": ""
+    },
+    {
+      "id": "ADMIN-4H",
+      "status": "done",
+      "track": "ADMIN",
+      "branch": "claude/project-thread-ro97ej",
+      "prs": [
+        252
+      ],
+      "head": "5fb70b9a",
+      "updated_at": "2026-11-30T05:55:00Z",
+      "next": ""
+    },
+    {
+      "id": "ADMIN-5",
+      "status": "done",
+      "track": "ADMIN",
+      "branch": "claude/project-thread-u0aije",
+      "prs": [
+        277
+      ],
+      "head": "d30f3d3c",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "ADMIN-REPORT-1",
+      "status": "done",
+      "track": "ADMIN",
+      "branch": "claude/project-thread-yd7q4z",
+      "prs": [
+        476
+      ],
+      "head": null,
+      "updated_at": "2026-12-04T03:30:00Z",
+      "next": "PR CI·독립 검증"
+    },
+    {
+      "id": "ADMIN-TEST-CENTER-1",
+      "status": "in_progress",
+      "track": "ADMIN-TEST-CENTER",
+      "branch": "claude/project-thread-wf6wdn",
+      "prs": [
+        508
+      ],
+      "head": null,
+      "updated_at": "2026-12-04T13:45:00Z",
+      "next": "PR CI·독립 검증·병합"
+    },
+    {
+      "id": "AI-BOARD-SWITCH",
+      "status": "in_progress",
+      "track": "MOBILE",
+      "branch": "claude/project-thread-xrug2q",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-01T23:24:53Z",
+      "next": "PR 후 YACHTLAB-VERIFY"
+    },
+    {
+      "id": "AI-MULTI-1",
+      "status": "review",
+      "track": "AI-MULTI-1",
+      "branch": "claude/project-thread-g6gv55",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-01T13:37:37Z",
+      "next": "PR #363 병합"
+    },
+    {
+      "id": "AI-SOCIAL-1",
+      "status": "review",
+      "track": "AI-SOCIAL-1",
+      "branch": "claude/project-thread-5v9ptg",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-01T17:52:25Z",
+      "next": "PR → ci-result → 독립 검증(medium)"
+    },
+    {
+      "id": "AI-STATUS-ALIGN",
+      "status": "done",
+      "track": "MOBILE-3",
+      "branch": "claude/project-thread-rc2hir",
+      "prs": [
+        314
+      ],
+      "head": null,
+      "updated_at": "2026-12-01T00:55:00Z",
+      "next": "PR CI"
+    },
+    {
+      "id": "ANALYTICS-1",
+      "status": "in_progress",
+      "track": "ANALYTICS",
+      "branch": "claude/project-thread-yqvty2",
+      "prs": [
+        278,
+        282,
+        310
+      ],
+      "head": "0259ca42",
+      "updated_at": "2026-12-01T01:25:44Z",
+      "next": "main 병합 후 CI"
+    },
+    {
+      "id": "ANALYTICS-2",
+      "status": "in_progress",
+      "track": "ANALYTICS-2",
+      "branch": "claude/project-thread-aab2ks",
+      "prs": [
+        275,
+        287
+      ],
+      "head": "8ee976ca",
+      "updated_at": "2026-11-30T23:07:55Z",
+      "next": "호출 지점·관리자 화면 연결은 대기 없이 진행"
+    },
+    {
+      "id": "ANALYTICS-3",
+      "status": "in_progress",
+      "track": "ANALYTICS-3",
+      "branch": "claude/project-thread-2574gx",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-02T05:35:04Z",
+      "next": "PR 후 독립 검증(개인정보·보안·정확도)"
+    },
+    {
+      "id": "ATTR",
+      "status": "done",
+      "track": "CONTEXT",
+      "branch": "claude/project-thread-6kmqtd",
+      "prs": [
+        177
+      ],
+      "head": "142bb5d",
+      "updated_at": "2026-11-29T09:22:00Z",
+      "next": "없음 (새 보안 이상 징후가 있을 때만 재개)"
+    },
+    {
+      "id": "BOARD-ART-1",
+      "status": "review",
+      "track": "BOARD-ART",
+      "branch": "claude/project-thread-q3yzxk",
+      "prs": [
+        482,
+        489
+      ],
+      "head": "dbde966",
+      "updated_at": "2026-12-03T15:52:24Z",
+      "next": "OWNER 선택 수신"
+    },
+    {
+      "id": "BOARD-SPACE-3",
+      "status": "done",
+      "track": "MOBILE",
+      "branch": "claude/project-thread-s7d8ev",
+      "prs": [
+        452
+      ],
+      "head": "8ad6bc23b27ea1130ba870b975e11aa8dc0d6b7d",
+      "updated_at": "2026-12-03T00:15:00Z",
+      "next": "후속 후보: 3·4인 온라인 세로 폰의 도킹형 점수 시트 스플리터, 실기기 확인(OWNER)"
+    },
+    {
+      "id": "BRAND-2",
+      "status": "review",
+      "track": "BRAND-2",
+      "branch": "claude/project-thread-i3s25e",
+      "prs": [],
+      "head": "40b719a7",
+      "updated_at": "2026-12-01T20:41:55Z",
+      "next": "PR CI·독립 검증 후 병합"
+    },
+    {
+      "id": "BUG-ECON-ABUSE",
+      "status": "in_progress",
+      "track": "ECON-ABUSE",
+      "branch": "claude/project-thread-o75wcc",
+      "prs": [
+        283,
+        292,
+        294,
+        295
+      ],
+      "head": null,
+      "updated_at": "2026-11-30T23:07:55Z",
+      "next": "EA 운영 검증을 사용자 조작 없이 진행하고 결과를 기록"
+    },
+    {
+      "id": "BUG-INVITE-UI",
+      "status": "done",
+      "track": "BUG-INVITE-UI",
+      "branch": "claude/project-thread-tb7g3o",
+      "prs": [
+        262
+      ],
+      "head": "fbe20f9",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "실기기 확인은 DEVICE-CHECK-1에서 관리: 태블릿 친구 초대 팝업"
+    },
+    {
+      "id": "BUG-OFFLINE-PROGRESS",
+      "status": "done",
+      "track": "A",
+      "branch": "claude/project-thread-a9uzwj",
+      "prs": [
+        280
+      ],
+      "head": "20c2a90",
+      "updated_at": "2026-11-30T10:17:45Z",
+      "next": "후속은 프로필 통계 서버 집계값(ANALYTICS)과 TRACK G(별도 OWNER 승인)"
+    },
+    {
+      "id": "CHAT-CATALOG-2",
+      "status": "in_progress",
+      "track": "SOCIAL",
+      "branch": "claude/project-thread-ccaxt1",
+      "prs": [
+        378
+      ],
+      "head": "6d0eafe3e4c399fdf0c378da9226c1717b80ee40",
+      "updated_at": "2026-12-02T00:40:00Z",
+      "next": "Pages 배포 완료 확인"
+    },
+    {
+      "id": "CHAT-SHEET-FIX",
+      "status": "done",
+      "track": "UX-POLISH",
+      "branch": "claude/project-thread-7bh2dd",
+      "prs": [
+        352
+      ],
+      "head": null,
+      "updated_at": "2026-12-01T13:04:08Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "COLLECTION-2-ARCADE-NAUT",
+      "status": "done",
+      "track": "COSMETIC-COLLECTION",
+      "branch": "claude/project-thread-7uzk29",
+      "prs": [
+        483
+      ],
+      "head": null,
+      "updated_at": "2026-12-03T12:00:00Z",
+      "next": ""
+    },
+    {
+      "id": "COLLECTION-2-INK",
+      "status": "review",
+      "track": "COSMETIC-COLLECTION",
+      "branch": "claude/project-thread-7uzk29",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-03T12:00:00Z",
+      "next": "PR → ci-result → 독립 검증 → 병합"
+    },
+    {
+      "id": "COMBO-QUEST-1",
+      "status": "in_progress",
+      "track": "FX-2",
+      "branch": "claude/project-thread-ukx1d8",
+      "prs": [
+        332,
+        338,
+        344
+      ],
+      "head": null,
+      "updated_at": "2026-12-01T13:50:51Z",
+      "next": "배포 후 실서비스 확인"
+    },
+    {
+      "id": "COPY-CLEANUP-1",
+      "status": "in_progress",
+      "track": "COPY",
+      "branch": "claude/project-thread-o9hpfg",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-01T14:55:37Z",
+      "next": "검증 실행"
+    },
+    {
+      "id": "COSMETIC-COLLECTION-2-ZEN-CAFE",
+      "status": "done",
+      "track": "COSMETIC-COLLECTION",
+      "branch": "claude/project-thread-inctg5",
+      "prs": [
+        481
+      ],
+      "head": null,
+      "updated_at": "2026-12-04T03:30:00Z",
+      "next": "PR CI"
+    },
+    {
+      "id": "COSMETIC-PERF-1",
+      "status": "done",
+      "track": "COSMETIC-PERF",
+      "branch": "claude/project-thread-mw1hzy",
+      "prs": [
+        370
+      ],
+      "head": "f59880c",
+      "updated_at": "2026-12-02T01:19:43Z",
+      "next": ""
+    },
+    {
+      "id": "CUSTOMER-FEEDBACK-1",
+      "status": "in_progress",
+      "track": "GROWTH",
+      "branch": "claude/project-thread-jblwt1",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-03T10:30:00Z",
+      "next": "PR 병합(low 위험, CI만)"
+    },
+    {
+      "id": "DAILY-2",
+      "status": "done",
+      "track": "DAILY",
+      "branch": "claude/project-thread-waozk5",
+      "prs": [
+        225,
+        311
+      ],
+      "head": "5ed9ee0",
+      "updated_at": "2026-12-01T08:19:38Z",
+      "next": "랭킹 켜기·연습 3/참가 200 조정은 관찰 1주 뒤 별도 PR(DAILY-REWARD-1 이후)"
+    },
+    {
+      "id": "DAILY-PUZZLE-PVP-1",
+      "status": "in_progress",
+      "track": "DAILY-PUZZLE",
+      "branch": "claude/project-thread-wuj21c",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-02T00:33:25Z",
+      "next": "PR 생성 → 독립 검증 요청 → #393 병합 뒤 UI 분기 PR"
+    },
+    {
+      "id": "DAILY-REWARD-1",
+      "status": "in_progress",
+      "track": "DAILY",
+      "branch": "claude/project-thread-waozk5",
+      "prs": [
+        337,
+        343
+      ],
+      "head": "0868653803c4a7e122133de72752ee244db4f08b",
+      "updated_at": "2026-12-01T12:55:00Z",
+      "next": "#343 병합 대기(검증 중이라 push 보류)"
+    },
+    {
+      "id": "DEV-DASHBOARD-1",
+      "status": "review",
+      "track": "ADMIN",
+      "branch": "claude/project-thread-y1tv7q",
+      "prs": [
+        417
+      ],
+      "head": null,
+      "updated_at": "2026-12-03T06:25:00Z",
+      "next": "PR 후 YACHTLAB-VERIFY"
+    },
+    {
+      "id": "DEVICE-CHECK-1",
+      "status": "blocked",
+      "track": "DEVICE",
+      "branch": null,
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-11-30T23:07:55Z",
+      "next": "OWNER가 확인할 때 실패한 항목 번호만 알려 주면 해당 기능 작업을 새로 연다"
+    },
+    {
+      "id": "DEVOPS-2",
+      "status": "done",
+      "track": "DEVOPS",
+      "branch": "claude/project-thread-tbjm2i",
+      "prs": [
+        198,
+        206,
+        210
+      ],
+      "head": "72604b1b400c270debc02c9e5e9ec60a39c535d5",
+      "updated_at": "2026-11-29T16:50:00Z",
+      "next": ""
+    },
+    {
+      "id": "DEVOPS-3",
+      "status": "done",
+      "track": "DEVOPS",
+      "branch": "claude/project-thread-fuxk5i",
+      "prs": [
+        269
+      ],
+      "head": "1e00b746",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "DEVOPS-4",
+      "status": "done",
+      "track": "DEVOPS-4",
+      "branch": "claude/project-thread-866x7y",
+      "prs": [
+        285
+      ],
+      "head": null,
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "DEVOPS-5",
+      "status": "in_progress",
+      "track": "DEVOPS-5",
+      "branch": "claude/project-thread-ngka83",
+      "prs": [
+        299,
+        300,
+        306
+      ],
+      "head": null,
+      "updated_at": "2026-12-01T06:20:03Z",
+      "next": "PR 검증·병합, 이후 새 결정은 decisions/ 파일로"
+    },
+    {
+      "id": "DEVOPS-6",
+      "status": "in_progress",
+      "track": "DEVOPS-6",
+      "branch": "claude/project-thread-yussgl",
+      "prs": [
+        369
+      ],
+      "head": null,
+      "updated_at": "2026-12-01T15:40:33Z",
+      "next": "PR 생성 → 독립 검증 요청 → 병합 → 병합 전담에 plan·drain 사용법 전달"
+    },
+    {
+      "id": "DICE-AFTER-RECORD",
+      "status": "done",
+      "track": "DICE-AFTER-RECORD",
+      "branch": "claude/project-thread-imdf13",
+      "prs": [
+        232
+      ],
+      "head": "651eab5",
+      "updated_at": "2026-11-29T23:07:24Z",
+      "next": "실기기 확인은 OWNER 실기기 점검표 항목으로 남김 — 미검증"
+    },
+    {
+      "id": "DICE-BOUNDS-MOBILE",
+      "status": "done",
+      "track": "MOBILE-3",
+      "branch": "claude/project-thread-imdf13",
+      "prs": [
+        296
+      ],
+      "head": "dbe004ce970e5f0d51b93c6c5ca9388a522106c6",
+      "updated_at": "2026-11-30T15:54:13Z",
+      "next": "PR → CI → 독립 검증 → 병합 → 배포(병합 스레드)"
+    },
+    {
+      "id": "DICE-PHYSICS-2",
+      "status": "done",
+      "track": "DICE-PHYSICS-2",
+      "branch": "claude/project-thread-imdf13",
+      "prs": [
+        237
+      ],
+      "head": "edf00a3",
+      "updated_at": "2026-11-30T00:52:39Z",
+      "next": "실기기 체감·지연은 OWNER 실기기 점검표 항목 — 미검증"
+    },
+    {
+      "id": "DICE-RECOVERY",
+      "status": "done",
+      "track": "DICE-RECOVERY",
+      "branch": "claude/project-thread-imdf13",
+      "prs": [
+        226
+      ],
+      "head": "644a07d",
+      "updated_at": "2026-11-29T21:49:00Z",
+      "next": "실기기(모바일 백그라운드 탭) 확인은 OWNER 실기기 점검표로"
+    },
+    {
+      "id": "DICE-SEL",
+      "status": "done",
+      "track": "DICE-SEL",
+      "branch": "claude/project-thread-vevu1t",
+      "prs": [
+        185
+      ],
+      "head": "bbfbe78",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "DICE-SOUND-CAP",
+      "status": "done",
+      "track": "DICE-PHYSICS-2",
+      "branch": "claude/project-thread-imdf13",
+      "prs": [
+        249
+      ],
+      "head": "5984358",
+      "updated_at": "2026-11-30T04:21:56Z",
+      "next": "#247·#248은 새 CI 실행이 필요(병합 스레드)"
+    },
+    {
+      "id": "DICE-STABILITY-2",
+      "status": "done",
+      "track": "OWNER-QUALITY-1",
+      "branch": "claude/project-thread-yqt132",
+      "prs": [
+        334
+      ],
+      "head": "cf352c9dfc63e0127fe87ee7431e4a6c0eda7cf4",
+      "updated_at": "2026-12-01T09:06:18Z",
+      "next": ""
+    },
+    {
+      "id": "DIE-DESIGN-2",
+      "status": "done",
+      "track": "DIE-DESIGN",
+      "branch": "claude/project-thread-nhrd3q",
+      "prs": [
+        409
+      ],
+      "head": "f262964",
+      "updated_at": "2026-12-02T08:12:27Z",
+      "next": "OWNER 모바일 실기기 체크리스트에서 이모티콘 프레임·음량·성능 확인"
+    },
+    {
+      "id": "DIE-DESIGN-3",
+      "status": "review",
+      "track": "DIE-DESIGN",
+      "branch": "claude/project-thread-f85f5h",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-02T17:29:54Z",
+      "next": "PR 생성 후 독립 검증 요청"
+    },
+    {
+      "id": "DIE-EMOTE-UNIFY-1",
+      "status": "review",
+      "track": "DIE-DESIGN",
+      "branch": "claude/project-thread-tkc8uh",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-03T02:20:00Z",
+      "next": "PR 생성 후 UI 검증 스레드에 요청"
+    },
+    {
+      "id": "DOMAIN-1",
+      "status": "review",
+      "track": "DOMAIN-1",
+      "branch": "claude/project-thread-pr9vi5",
+      "prs": [],
+      "head": "1404904",
+      "updated_at": "2026-11-30T07:13:06Z",
+      "next": "OWNER 승인 후 P1 코드 준비 PR 착수"
+    },
+    {
+      "id": "DOMAIN-2",
+      "status": "done",
+      "track": "DOMAIN",
+      "branch": "claude/project-thread-jvc42r",
+      "prs": [
+        322,
+        324,
+        348,
+        364,
+        379
+      ],
+      "head": "73c70dfb",
+      "updated_at": "2026-12-01T20:30:00Z",
+      "next": "후속(별도 작업): APP_URL 변경은 다음 수동 Worker 배포와 함께, deploy-site 공개 점검 URL을 site.config.json에서 읽기(고위험 워크플로라 묶어서)"
+    },
+    {
+      "id": "DRAW-UI",
+      "status": "review",
+      "track": "DRAW",
+      "branch": "claude/project-thread-lnnrsr",
+      "prs": [],
+      "head": "7f128af",
+      "updated_at": "2026-11-29T08:33:00Z",
+      "next": "CI 확인 후 독립 검증 요청"
+    },
+    {
+      "id": "DRAW-UNL",
+      "status": "done",
+      "track": "ECON-R",
+      "branch": "claude/project-thread-k83l1j",
+      "prs": [
+        234
+      ],
+      "head": null,
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "ECON-PAIR-2",
+      "status": "in_progress",
+      "track": "ECON-PAIR",
+      "branch": "claude/project-thread-nzwd01",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-02T12:07:46Z",
+      "next": "PR 열기·독립 검증 요청"
+    },
+    {
+      "id": "ECON-PAIR-3",
+      "status": "in_progress",
+      "track": "ECON-PAIR",
+      "branch": "claude/project-thread-kms864",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-03T10:50:00Z",
+      "next": "델타 검증 요청"
+    },
+    {
+      "id": "ECON-R",
+      "status": "done",
+      "track": "ECON-R",
+      "branch": "claude/project-thread-k83l1j",
+      "prs": [
+        217
+      ],
+      "head": "88f2842",
+      "updated_at": "2026-11-29T22:29:03Z",
+      "next": ""
+    },
+    {
+      "id": "ECONOMY-3",
+      "status": "review",
+      "track": "ECONOMY-3",
+      "branch": "claude/project-thread-rwp32i",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-11-30T06:58:17Z",
+      "next": "OWNER 결정 카드 응답 대기"
+    },
+    {
+      "id": "EMOTE-SYMBOL-1",
+      "status": "in_progress",
+      "track": "EMOTE",
+      "branch": "claude/project-thread-jshp6o",
+      "prs": [
+        404
+      ],
+      "head": null,
+      "updated_at": "2026-12-02T10:20:21.000Z",
+      "next": "PR 생성 → CI → 독립 검증 → 병합"
+    },
+    {
+      "id": "FEEDBACK-1",
+      "status": "review",
+      "track": "FEEDBACK",
+      "branch": "claude/project-thread-lpzvkw-2",
+      "prs": [
+        333
+      ],
+      "head": null,
+      "updated_at": "2026-12-01T09:52:12Z",
+      "next": "npm test·build 후 PR 생성"
+    },
+    {
+      "id": "FX-2-COMBOS",
+      "status": "done",
+      "track": "FX-2",
+      "branch": "claude/project-thread-imdf13",
+      "prs": [
+        256,
+        265
+      ],
+      "head": "da499df",
+      "updated_at": "2026-11-30T07:12:13Z",
+      "next": "실기기 체감·소리는 미검증(실기기 점검 때)"
+    },
+    {
+      "id": "FX-2-SYNC",
+      "status": "done",
+      "track": "FX-2",
+      "branch": "claude/project-thread-imdf13",
+      "prs": [
+        276
+      ],
+      "head": "a5e4dcf",
+      "updated_at": "2026-11-30T10:12:12Z",
+      "next": "실기기 체감은 미검증(실기기 점검 때)"
+    },
+    {
+      "id": "GACHA-ART-FINAL",
+      "status": "review",
+      "track": "GACHA",
+      "branch": "claude/project-thread-s0y4fh",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-04T11:16:34Z",
+      "next": "약한 기기 초기 하향 PR 병합(#497 병합 후)"
+    },
+    {
+      "id": "GACHA-FUN-2",
+      "status": "in_progress",
+      "track": "GACHA-FUN",
+      "branch": "claude/project-thread-5914oe",
+      "prs": [
+        410
+      ],
+      "head": null,
+      "updated_at": "2026-12-02T03:50:00Z",
+      "next": "#410 병합 대기 → 새 브랜치에서 PR → 독립 검증"
+    },
+    {
+      "id": "GACHA-POOL-2",
+      "status": "in_progress",
+      "track": "GACHA-POOL",
+      "branch": "claude/project-thread-km6lmw",
+      "prs": [
+        448
+      ],
+      "head": null,
+      "updated_at": "2026-12-03T02:56:00Z",
+      "next": "CI·독립 경제 검증"
+    },
+    {
+      "id": "GACHA-POOL-3",
+      "status": "review",
+      "track": "GACHA-POOL",
+      "branch": "claude/project-thread-o1r7go",
+      "prs": [
+        478,
+        494
+      ],
+      "head": null,
+      "updated_at": "2026-12-04T03:30:00Z",
+      "next": "독립 경제 검증"
+    },
+    {
+      "id": "GACHA-UX-3",
+      "status": "in_progress",
+      "track": "GACHA",
+      "branch": "claude/project-thread-2glrec",
+      "prs": [
+        453,
+        455,
+        457
+      ],
+      "head": null,
+      "updated_at": "2026-12-02T23:57:32Z",
+      "next": "#457 병합(독립 검증·update-branch)"
+    },
+    {
+      "id": "GROWTH-ANALYTICS-1",
+      "status": "in_progress",
+      "track": "GROWTH-ANALYTICS-1",
+      "branch": "claude/project-thread-tks01j",
+      "prs": [
+        470,
+        474
+      ],
+      "head": null,
+      "updated_at": "2026-12-03T13:14:09Z",
+      "next": "PR 후 CI·독립 검증"
+    },
+    {
+      "id": "INVENTORY-SLOT-1",
+      "status": "done",
+      "track": "UX-POLISH",
+      "branch": "claude/project-thread-7bh2dd",
+      "prs": [
+        331
+      ],
+      "head": "a6b73733",
+      "updated_at": "2026-12-01T09:19:57Z",
+      "next": "없음(완료). 경기 중 모바일 슬롯 탐색·장착 순서 변경 개선은 후속"
+    },
+    {
+      "id": "INVENTORY-SLOT-2",
+      "status": "done",
+      "track": "UX-POLISH",
+      "branch": "claude/project-thread-7bh2dd",
+      "prs": [
+        350
+      ],
+      "head": null,
+      "updated_at": "2026-12-01T12:50:14Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "IOS-AUDIO-1",
+      "status": "in_progress",
+      "track": "IOS-AUDIO",
+      "branch": "claude/project-thread-ltkzp7",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-02T15:10:00Z",
+      "next": "PR 생성"
+    },
+    {
+      "id": "IOS-AUTH-1",
+      "status": "in_progress",
+      "track": "IOS-AUTH",
+      "branch": "claude/project-thread-lhyae2",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-02T15:30:00Z",
+      "next": "PR 생성 → ios-compat 워크플로 결과 확인 → 검증 스레드 요청 → 병합 스레드에 긴급 큐 요청"
+    },
+    {
+      "id": "LAB-ADMIN-1",
+      "status": "in_progress",
+      "track": "ADMIN",
+      "branch": "claude/project-thread-2phd8i",
+      "prs": [],
+      "head": "3609e7e",
+      "updated_at": "2026-12-04T12:42:16Z",
+      "next": "PR 생성 → 독립 검증 → 병합 → 수동 Worker 배포 → 실서비스 확인"
+    },
+    {
+      "id": "LEGAL-1",
+      "status": "in_progress",
+      "track": "LEGAL",
+      "branch": "claude/project-thread-do6p7i",
+      "prs": [
+        267
+      ],
+      "head": null,
+      "updated_at": "2026-11-30T23:07:55Z",
+      "next": "AGE-GATE-1과 정책 화면 이식 PR(대기 없이 진행)"
+    },
+    {
+      "id": "LEGAL-2",
+      "status": "review",
+      "track": "LEGAL",
+      "branch": "claude/legal-2-commercial",
+      "prs": [
+        302
+      ],
+      "head": null,
+      "updated_at": "2026-12-01T05:23:56Z",
+      "next": "게임위 회신을 받으면 프로젝트 파일 legal/에 저장하고 등급분류 경로·사업자등록 시점을 확정"
+    },
+    {
+      "id": "LOAD-1",
+      "status": "review",
+      "track": "LOAD-1",
+      "branch": "claude/project-thread-ad9bbo",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-01T13:13:30Z",
+      "next": "PR 병합 후 OWNER 대시보드 수치 요청을 총괄이 취합"
+    },
+    {
+      "id": "MASTER-ROADMAP",
+      "status": "in_progress",
+      "track": "CONTEXT",
+      "branch": "claude/project-thread-uz6mri-d650",
+      "prs": [
+        264,
+        273
+      ],
+      "head": null,
+      "updated_at": "2026-12-01T23:41:41Z",
+      "next": "동기화 문서 PR 병합 후 트랙 변동 시 §0.5 해당 행만 갱신"
+    },
+    {
+      "id": "MOBILE-2",
+      "status": "done",
+      "track": "MOBILE-2",
+      "branch": "claude/project-thread-p1yd4v",
+      "prs": [
+        207
+      ],
+      "head": "7a25daa",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "실기기 확인은 DEVICE-CHECK-1에서 관리: 가로 모드 실기기"
+    },
+    {
+      "id": "MOBILE-3",
+      "status": "done",
+      "track": "MOBILE",
+      "branch": "claude/project-thread-lt75b9",
+      "prs": [
+        270,
+        297
+      ],
+      "head": "bcc3628",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "실기기 확인은 DEVICE-CHECK-1에서 관리: 세로 경기 화면(안드로이드)"
+    },
+    {
+      "id": "MOBILE-HOME",
+      "status": "review",
+      "track": "MOBILE-HOME",
+      "branch": "claude/project-thread-sd5kcd",
+      "prs": [],
+      "head": "2d7c5b4754f97726f8eb82e31593e01d078fe951",
+      "updated_at": "2026-11-29T10:16:07Z",
+      "next": "Merge when CI is green (matching bar #176 already on main)"
+    },
+    {
+      "id": "MOBILE-LAND",
+      "status": "done",
+      "track": "MOBILE-LAND",
+      "branch": "claude/project-thread-lehq2i",
+      "prs": [
+        173,
+        187
+      ],
+      "head": "7a5f4a7",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "실기기 확인은 DEVICE-CHECK-1에서 관리: 가로 모드 휴대폰"
+    },
+    {
+      "id": "MOBILE-MATCH",
+      "status": "done",
+      "track": "MOBILE-MATCH",
+      "branch": "claude/project-thread-avbfui",
+      "prs": [
+        176
+      ],
+      "head": null,
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "MOBILE-PLAY-4",
+      "status": "done",
+      "track": "MOBILE",
+      "branch": "claude/project-thread-xrug2q",
+      "prs": [
+        368
+      ],
+      "head": null,
+      "updated_at": "2026-12-01T15:10:57Z",
+      "next": "실기기 확인은 DEVICE-CHECK-1"
+    },
+    {
+      "id": "MOBILE-PWA",
+      "status": "done",
+      "track": "MOBILE",
+      "branch": "claude/project-thread-f52187",
+      "prs": [
+        174
+      ],
+      "head": "2ee91d9",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "실기기 확인은 DEVICE-CHECK-1에서 관리: 설치 버튼·PWA"
+    },
+    {
+      "id": "MOBILE-REGRESSION-1",
+      "status": "done",
+      "track": "OWNER-QUALITY-1",
+      "branch": "claude/project-thread-a12c8f",
+      "prs": [
+        376,
+        382
+      ],
+      "head": "187fbd566f868269a89ad8c55bdae26209e89979",
+      "updated_at": "2026-12-02T03:54:39Z",
+      "next": ""
+    },
+    {
+      "id": "MOBILE-REGRESSION-2",
+      "status": "done",
+      "track": "OWNER-QUALITY-1",
+      "branch": "claude/mobile-regress-2",
+      "prs": [
+        406,
+        412,
+        413
+      ],
+      "head": null,
+      "updated_at": "2026-12-02T08:45:00Z",
+      "next": "실기기(iOS Safari·Android Chrome) 세로·가로·회전·꾸미기 조합은 OWNER 점검표"
+    },
+    {
+      "id": "MOBILE-REWARD",
+      "status": "done",
+      "track": "MOBILE",
+      "branch": "claude/project-thread-dixufb",
+      "prs": [
+        175
+      ],
+      "head": "5095d85",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "실기기 확인은 DEVICE-CHECK-1에서 관리: 출석·보상 화면"
+    },
+    {
+      "id": "MOBILE-S21-1",
+      "status": "review",
+      "track": "MOBILE-FIX",
+      "branch": "claude/project-thread-c9q8pa",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-02T01:18:31Z",
+      "next": "PR 열기 → CI → 독립 검증(별도 스레드) → 병합 전담 스레드가 병합·배포"
+    },
+    {
+      "id": "MOBILE-SHOP",
+      "status": "done",
+      "track": "MOBILE",
+      "branch": "claude/project-thread-9balp9",
+      "prs": [
+        180
+      ],
+      "head": "d9323108fa72f60a290855057ccea9232075fef0",
+      "updated_at": "2026-11-29T10:10:00Z",
+      "next": ""
+    },
+    {
+      "id": "MOBILE-UX",
+      "status": "done",
+      "track": "MOBILE",
+      "branch": "claude/project-thread-wwto8v",
+      "prs": [
+        243
+      ],
+      "head": "555d0522",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "MONETIZATION-1",
+      "status": "review",
+      "track": "MONETIZATION",
+      "branch": "claude/project-thread-eu82k5",
+      "prs": [
+        321
+      ],
+      "head": null,
+      "updated_at": "2026-12-03T02:54:49Z",
+      "next": "게임위·개인정보위 회신 대기(외부)"
+    },
+    {
+      "id": "MONETIZATION-2",
+      "status": "review",
+      "track": "MONETIZATION",
+      "branch": "claude/project-thread-1o11kj",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-03T09:28:00Z",
+      "next": "게임위 회신·사업자등록 뒤 OWNER 승인 묶음(MONETIZATION-2 §8)"
+    },
+    {
+      "id": "MULTI-ENGAGEMENT",
+      "status": "review",
+      "track": "MULTI-ENGAGEMENT",
+      "branch": "claude/project-thread-29kpgd",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-11-30T10:45:00Z",
+      "next": "PR 생성"
+    },
+    {
+      "id": "MULTI-REVIEW-1",
+      "status": "review",
+      "track": "MULTI-REVIEW-1",
+      "branch": "claude/project-thread-eo8bnf",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-02T17:43:50Z",
+      "next": "PR 병합(문서·연구 코드만, Worker 배포 없음)"
+    },
+    {
+      "id": "MULTI-REVIEW-2",
+      "status": "in_progress",
+      "track": "MULTI-REVIEW-2",
+      "branch": "claude/project-thread-s7q3w5",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-03T02:20:00Z",
+      "next": "PR → ci-result → UI 독립 검증 → 병합 스레드"
+    },
+    {
+      "id": "MULTI-UX",
+      "status": "done",
+      "track": "MULTI-UX",
+      "branch": "claude/project-thread-93k98p",
+      "prs": [
+        268
+      ],
+      "head": "e928fd58",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "실기기 확인은 DEVICE-CHECK-1에서 관리: 폰 4인 칩 이름 가독성"
+    },
+    {
+      "id": "NET-RECOVERY",
+      "status": "review",
+      "track": "NET-RECOVERY",
+      "branch": "claude/project-thread-9otnvx",
+      "prs": [],
+      "head": "7a703ec",
+      "updated_at": "2026-11-29T19:47:30Z",
+      "next": "PR 생성 → CI → QA-RECOVERY 독립 검증 → 병합 스레드 전달"
+    },
+    {
+      "id": "NEXT1-BRIDGE",
+      "status": "abandoned",
+      "track": "BRIDGE",
+      "branch": null,
+      "prs": [
+        159
+      ],
+      "head": "865e281",
+      "updated_at": "2026-11-28T21:20:00Z",
+      "next": "없음. 재개 시 docs/operations/BRIDGE-CHATGPT-CLAUDE.md 참고"
+    },
+    {
+      "id": "NEXT1-CONTEXT",
+      "status": "done",
+      "track": "CONTEXT",
+      "branch": "claude/project-thread-p90tbx",
+      "prs": [
+        155
+      ],
+      "head": "8646338",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "NEXT1-DEVOPS",
+      "status": "done",
+      "track": "DEVOPS",
+      "branch": "claude/project-thread-2om3ja",
+      "prs": [
+        161
+      ],
+      "head": null,
+      "updated_at": "2026-11-30T23:08:07Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "NEXT1-DRAW",
+      "status": "done",
+      "track": "DRAW",
+      "branch": "claude/project-thread-6r049j",
+      "prs": [
+        163
+      ],
+      "head": "d1edbd6",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "NEXT1-GUEST-I",
+      "status": "done",
+      "track": "GUEST-I",
+      "branch": null,
+      "prs": [
+        165
+      ],
+      "head": "fca7dd3",
+      "updated_at": "2026-11-30T23:08:07Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "NEXT1-GUEST-R",
+      "status": "done",
+      "track": "GUEST-R",
+      "branch": "claude/project-thread-yf5zpc",
+      "prs": [
+        165
+      ],
+      "head": "b079327",
+      "updated_at": "2026-11-30T23:08:07Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "NEXT1-INV",
+      "status": "done",
+      "track": "INV",
+      "branch": "claude/project-thread-fvtw67",
+      "prs": [
+        156
+      ],
+      "head": "5dcd9c3",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "NEXT1-ITEM",
+      "status": "done",
+      "track": "ITEM",
+      "branch": "claude/project-thread-b5jh7k",
+      "prs": [
+        160
+      ],
+      "head": "0f9a47719726d1d2de555f6efdb35a1413745010",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "NEXT1-MATCH",
+      "status": "done",
+      "track": "MATCH",
+      "branch": "claude/project-thread-sn8d9l",
+      "prs": [
+        154
+      ],
+      "head": null,
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "NEXT1-PREVIEW",
+      "status": "done",
+      "track": "PREVIEW",
+      "branch": "claude/project-thread-i1vfa2",
+      "prs": [
+        157
+      ],
+      "head": "079314b",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "후속(Low, 선택): L-1 silenceSfx 범위 한정, L-2 효과음별 게이트 비용 측정"
+    },
+    {
+      "id": "NEXT1-REMATCH",
+      "status": "done",
+      "track": "REMATCH",
+      "branch": "claude/project-thread-mww1ag",
+      "prs": [
+        169
+      ],
+      "head": "9aec449",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "NEXT1-REVIEW",
+      "status": "review",
+      "track": "REVIEW",
+      "branch": "claude/project-thread-hn13me",
+      "prs": [],
+      "head": "2dc350b",
+      "updated_at": "2026-11-28T21:20:00Z",
+      "next": "총괄에 독립 검증 요청(PR, 브랜치, HEAD, 범위)"
+    },
+    {
+      "id": "NEXT1-SOUND",
+      "status": "done",
+      "track": "SOUND",
+      "branch": "claude/project-thread-hlblki",
+      "prs": [
+        167
+      ],
+      "head": "f7a8e53",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "실기기 확인은 DEVICE-CHECK-1에서 관리: 효과음 재생"
+    },
+    {
+      "id": "NEXT1-THUMB",
+      "status": "review",
+      "track": "THUMB",
+      "branch": "claude/project-thread-41jbnr",
+      "prs": [],
+      "head": "0e2b8071f711ecd3dea08d255f6e414a8aab0436",
+      "updated_at": "2026-11-28T21:15:00Z",
+      "next": "Open PR and request independent verification"
+    },
+    {
+      "id": "NEXT2-BUG-NAV",
+      "status": "done",
+      "track": "BUG-NAV",
+      "branch": "claude/project-thread-s3l6hl",
+      "prs": [
+        203
+      ],
+      "head": "037ef94",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "NEXT2-BUG-REVIEW",
+      "status": "review",
+      "track": "BUG-REVIEW",
+      "branch": "claude/project-thread-oukz48",
+      "prs": [],
+      "head": "26b9031",
+      "updated_at": "2026-11-29T15:00:00Z",
+      "next": "PR 생성"
+    },
+    {
+      "id": "NEXT2-BUG-ROOM",
+      "status": "done",
+      "track": "BUG-ROOM",
+      "branch": "claude/project-thread-ku1mh6",
+      "prs": [
+        201
+      ],
+      "head": "75ff15c",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "NEXT2-CHAT-EQUIP",
+      "status": "done",
+      "track": "CHAT-EQUIP",
+      "branch": "claude/project-thread-2srnck",
+      "prs": [
+        224
+      ],
+      "head": "21eba50a73cd1fedcebce0a7dd19d0299ed9e896",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "NEXT2-FEEDBACK",
+      "status": "done",
+      "track": "FEEDBACK",
+      "branch": "claude/project-thread-cznsh6",
+      "prs": [
+        202
+      ],
+      "head": "af3d48b",
+      "updated_at": "2026-11-30T23:08:07Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "NEXT2-FX-BOARD",
+      "status": "in_progress",
+      "track": "FX-BOARD",
+      "branch": "claude/project-thread-szb56r",
+      "prs": [],
+      "head": "e1e8089",
+      "updated_at": "2026-11-29T15:45:00Z",
+      "next": "#211 병합 후 §6·§5·§5.1·§5.2 커밋을 main 위로 옮겨 후속 PR"
+    },
+    {
+      "id": "NEXT2-ITEM",
+      "status": "review",
+      "track": "ITEM",
+      "branch": "claude/project-thread-4pnkda",
+      "prs": [],
+      "head": "96a0472b6df29c9180f280cecdae12bee4909fef",
+      "updated_at": "2026-11-29T14:20:00Z",
+      "next": "Open PR, ask the coordinator for independent verification, merge only via the merge thread"
+    },
+    {
+      "id": "NEXT2-SEED",
+      "status": "done",
+      "track": "BUG-SEED",
+      "branch": "claude/project-thread-b33zjg",
+      "prs": [
+        204
+      ],
+      "head": "75601c6",
+      "updated_at": "2026-11-30T23:08:07Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "NEXT2-SOCIAL",
+      "status": "in_progress",
+      "track": "FX-COSMETIC / UI-3 social",
+      "branch": "claude/project-thread-44tfke",
+      "prs": [],
+      "head": "525f78c",
+      "updated_at": "2026-11-29T15:10:01Z",
+      "next": "PR → 코디네이터에 독립 검증 요청 → 병합 스레드"
+    },
+    {
+      "id": "NEXT2-UI3",
+      "status": "review",
+      "track": "UI3",
+      "branch": "claude/project-thread-z43x2k",
+      "prs": [],
+      "head": "6eddb9e987cada9a7851ca0d23e22be4b70d9498",
+      "updated_at": "2026-11-29T14:47:16Z",
+      "next": "open PR and ask for independent verification"
+    },
+    {
+      "id": "ONBOARDING-2",
+      "status": "done",
+      "track": "ONBOARDING",
+      "branch": "claude/project-thread-9akzni",
+      "prs": [
+        244,
+        248
+      ],
+      "head": "dfdeef7b",
+      "updated_at": "2026-11-30T04:40:35Z",
+      "next": ""
+    },
+    {
+      "id": "PASS-INSIGHT-1",
+      "status": "review",
+      "track": "MONETIZATION",
+      "branch": "claude/project-thread-y8bovh",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-02T12:11:08Z",
+      "next": "PR 독립 검증(위험도 low: 미연결 코드·문서)·병합"
+    },
+    {
+      "id": "PRICE-SNAP",
+      "status": "review",
+      "track": "ECONOMY",
+      "branch": "claude/project-thread-9balp9",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-11-29T10:05:00Z",
+      "next": "PR 생성, CI 확인"
+    },
+    {
+      "id": "PROFILE",
+      "status": "done",
+      "track": "PROFILE",
+      "branch": "claude/project-thread-ipz2m9",
+      "prs": [
+        186
+      ],
+      "head": "995c4e6",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "PUZZLE-LAYOUT-1",
+      "status": "review",
+      "track": "PUZZLE",
+      "branch": "claude/project-thread-p8x83l",
+      "prs": [
+        501
+      ],
+      "head": null,
+      "updated_at": "2026-12-04T11:15:56Z",
+      "next": "PR ci-result 후 병합"
+    },
+    {
+      "id": "PUZZLE-UX-2",
+      "status": "done",
+      "track": "DAILY",
+      "branch": "claude/project-thread-5in162",
+      "prs": [
+        393,
+        395,
+        401
+      ],
+      "head": null,
+      "updated_at": "2026-12-02T10:09:36Z",
+      "next": "OWNER 실기기 확인 묶음에 퍼즐 화면·정답 팝업·결과 화면 포함"
+    },
+    {
+      "id": "QUEST-WALLET",
+      "status": "done",
+      "track": "QUEST-WALLET",
+      "branch": "claude/project-thread-6ppbmy",
+      "prs": [
+        184
+      ],
+      "head": "f85e06dd873fac9f3e6dcb807d5b1eb600d5a2d7",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "QUICK-BAR-UX-2",
+      "status": "done",
+      "track": "SOCIAL",
+      "branch": "claude/project-thread-5akkm8",
+      "prs": [
+        400,
+        411
+      ],
+      "head": null,
+      "updated_at": "2026-12-02T03:26:03.000Z",
+      "next": ""
+    },
+    {
+      "id": "REC-SYNC",
+      "status": "review",
+      "track": "REC-SYNC",
+      "branch": "claude/project-thread-051awd",
+      "prs": [
+        182,
+        197
+      ],
+      "head": "dcbc91c",
+      "updated_at": "2026-11-30T23:07:55Z",
+      "next": "로그인 계정 실사용 확인(DEVICE-CHECK-1) 결과를 받은 뒤 수동 연결 버튼 제거 PR"
+    },
+    {
+      "id": "RESULT-LATENCY-1",
+      "status": "in_progress",
+      "track": "MOBILE",
+      "branch": "claude/project-thread-kjd8u9",
+      "prs": [
+        480
+      ],
+      "head": null,
+      "updated_at": "2026-12-03T14:09:11Z",
+      "next": "UI 시험 → PR → 독립 검증 → 병합 전담 인계"
+    },
+    {
+      "id": "REV-EDU",
+      "status": "done",
+      "track": "REV-EDU",
+      "branch": "claude/project-thread-jizar9",
+      "prs": [
+        191
+      ],
+      "head": "48c1f687",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "REV-MATH",
+      "status": "done",
+      "track": "REV-MATH",
+      "branch": "claude/project-thread-fl86ce",
+      "prs": [
+        190
+      ],
+      "head": "a16b91d",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "REV-SCENE",
+      "status": "review",
+      "track": "REV-SCENE",
+      "branch": "claude/project-thread-1scjyr",
+      "prs": [
+        192
+      ],
+      "head": "8efa5f0",
+      "updated_at": "2026-11-29T10:25:00Z",
+      "next": "CI ci-result 확인"
+    },
+    {
+      "id": "REV-UI",
+      "status": "done",
+      "track": "REV-UI",
+      "branch": "claude/project-thread-c68zc9",
+      "prs": [
+        189
+      ],
+      "head": "4323330",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "REVIEW-SUMMARY-1",
+      "status": "review",
+      "track": "REVIEW",
+      "branch": "claude/project-thread-icckxe",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-02T13:22:41Z",
+      "next": "PR CI와 독립 검증 뒤 병합"
+    },
+    {
+      "id": "SECURITY-2",
+      "status": "review",
+      "track": "SECURITY",
+      "branch": "claude/project-thread-ty208h",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-01T13:04:06Z",
+      "next": "PR 검토·병합 후 MASTER-ROADMAP SECURITY-2 행 상태를 범위 설계 완료로 갱신"
+    },
+    {
+      "id": "SEO-2",
+      "status": "review",
+      "track": "SEO-2",
+      "branch": "claude/project-thread-e42onk",
+      "prs": [
+        384,
+        392,
+        402,
+        407
+      ],
+      "head": null,
+      "updated_at": "2026-12-02T03:01:06Z",
+      "next": "#392 독립 검증·병합"
+    },
+    {
+      "id": "SEO-AUTO-4",
+      "status": "blocked",
+      "track": "SEO-AUTO-4",
+      "branch": "codex/seo-private-storage",
+      "prs": [
+        511
+      ],
+      "head": "874a6e23f7531568e676516597eda8e6b1ecb655",
+      "updated_at": "2026-12-05T12:58:31Z",
+      "next": "운영 관리자 화면의 최신 스냅샷 및 통계 내보내기 인증 확인"
+    },
+    {
+      "id": "SEO-CONTENT-1",
+      "status": "review",
+      "track": "SEO-CONTENT-1",
+      "branch": "codex/seo-p0-content",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-05T02:59:38Z",
+      "next": "PR의 필수 CI와 독립 검증 확인"
+    },
+    {
+      "id": "SEO-GSC-1",
+      "status": "review",
+      "track": "SEO-GSC-1",
+      "branch": "claude/project-thread-f5rmgx",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-04T17:56:41Z",
+      "next": "독립 보안 검증(YACHTLAB-VERIFY)"
+    },
+    {
+      "id": "SEO-INDEXNOW-ARTIFACT",
+      "status": "done",
+      "track": "SEO-AUTO-4",
+      "branch": "codex/seo-indexnow-artifacts",
+      "prs": [
+        512
+      ],
+      "head": "ab5fa1b0dc94163fdcefbb638e387424c26b6057",
+      "updated_at": "2026-12-05T12:58:31Z",
+      "next": ""
+    },
+    {
+      "id": "SEO-TECH-2",
+      "status": "done",
+      "track": "SEO-TECH-2",
+      "branch": "codex/seo-redirect-audit",
+      "prs": [
+        513
+      ],
+      "head": "5989e3cf0abad6c859ebc7bdbfb934c65ad16f0e",
+      "updated_at": "2026-12-05T12:58:31Z",
+      "next": ""
+    },
+    {
+      "id": "SHARE-FIX-1",
+      "status": "in_progress",
+      "track": "SHARE",
+      "branch": "claude/project-thread-y8owzb",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-02T12:08:27Z",
+      "next": "독립 검증 요청"
+    },
+    {
+      "id": "SHOP-FILTER-2",
+      "status": "done",
+      "track": "UX-POLISH",
+      "branch": "claude/project-thread-7bh2dd",
+      "prs": [
+        341
+      ],
+      "head": null,
+      "updated_at": "2026-12-01T11:21:39Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "SHOP-PC-1",
+      "status": "review",
+      "track": "SHOP-PC-1",
+      "branch": "claude/project-thread-lla5ze",
+      "prs": [
+        472
+      ],
+      "head": null,
+      "updated_at": "2026-12-03T12:17:37Z",
+      "next": "후속 PR CI·검증·병합"
+    },
+    {
+      "id": "SOCIAL-CATALOG-3",
+      "status": "in_progress",
+      "track": "SOCIAL",
+      "branch": "claude/project-thread-jrui69",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-02T02:12:14Z",
+      "next": "PR 생성·CI·독립 검증"
+    },
+    {
+      "id": "SOCIAL-CATALOG-4",
+      "status": "done",
+      "track": "SOCIAL",
+      "branch": "claude/project-thread-fukhvh",
+      "prs": [
+        445
+      ],
+      "head": null,
+      "updated_at": "2026-12-03T02:06:51Z",
+      "next": ""
+    },
+    {
+      "id": "SOCIAL-INVENTORY-2",
+      "status": "done",
+      "track": "SOCIAL",
+      "branch": "claude/project-thread-1k1u0e",
+      "prs": [
+        447
+      ],
+      "head": null,
+      "updated_at": "2026-12-03T05:47:59Z",
+      "next": ""
+    },
+    {
+      "id": "SOCIAL-SCALE-1",
+      "status": "in_progress",
+      "track": "SOCIAL",
+      "branch": "claude/project-thread-phvo5r",
+      "prs": [],
+      "head": "2bb9c8abfa801af2e0b93f0cad5a09a514670c05",
+      "updated_at": "2026-12-03T10:39:46Z",
+      "next": "PR 생성 후 독립 UI 검증 요청"
+    },
+    {
+      "id": "SOCIAL-UX-3",
+      "status": "done",
+      "track": "SOCIAL",
+      "branch": "claude/project-thread-5akkm8",
+      "prs": [
+        380,
+        387
+      ],
+      "head": "ac865a79",
+      "updated_at": "2026-12-02T01:17:40.000Z",
+      "next": "실기기 검증은 OWNER 나중 확인 묶음(퀵바 높이·트레이·라벨)에 있음"
+    },
+    {
+      "id": "SPECTATE-2",
+      "status": "done",
+      "track": "SPECTATE",
+      "branch": "claude/project-thread-lun5bx",
+      "prs": [
+        254,
+        258
+      ],
+      "head": "ea09b38c",
+      "updated_at": "2026-11-30T23:07:12Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "TEST-LAB-1",
+      "status": "in_progress",
+      "track": "TEST-LAB",
+      "branch": "claude/project-thread-cmdh8b",
+      "prs": [
+        403,
+        419,
+        422,
+        426
+      ],
+      "head": null,
+      "updated_at": "2026-12-02T12:10:00Z",
+      "next": "TEST-LAB-2 ① PR 병합"
+    },
+    {
+      "id": "TOKEN-EFFICIENCY-1",
+      "status": "review",
+      "track": "TOKEN-EFFICIENCY-1",
+      "branch": "claude/project-thread-gaqylm",
+      "prs": [],
+      "head": null,
+      "updated_at": "2026-12-02T05:45:00Z",
+      "next": "독립 검증 요청"
+    },
+    {
+      "id": "TOOLTIP-2",
+      "status": "done",
+      "track": "UX-POLISH",
+      "branch": "claude/project-thread-7bh2dd",
+      "prs": [
+        347
+      ],
+      "head": null,
+      "updated_at": "2026-12-01T11:54:38Z",
+      "next": "없음(완료)"
+    },
+    {
+      "id": "TUTORIAL-ACTION-1",
+      "status": "review",
+      "track": "ONBOARDING",
+      "branch": "claude/project-thread-iyofah",
+      "prs": [
+        507
+      ],
+      "head": null,
+      "updated_at": "2026-12-04T12:55:00Z",
+      "next": "독립 검증(UI 스레드) → 병합 전담 스레드"
+    },
+    {
+      "id": "VERIFY-LIVE",
+      "status": "review",
+      "track": "VERIFY-LIVE",
+      "branch": "claude/project-thread-j3d80j",
+      "prs": [],
+      "head": "146bd45",
+      "updated_at": "2026-11-29T15:15:00Z",
+      "next": "PR 열고 병합 스레드에 인계"
+    },
+    {
+      "id": "VISUAL-QA-1",
+      "status": "in_progress",
+      "track": "VISUAL-QA",
+      "branch": "claude/project-thread-ako6cx",
+      "prs": [
+        414
+      ],
+      "head": "3f4328024974a2322edc49f6a4c6caa5f680c2b8",
+      "updated_at": "2026-12-02T01:50:00Z",
+      "next": "매트릭스 기록 반영 후 PR 생성, 독립 검증 요청"
+    },
+    {
+      "id": "VOLCANO-DESIGN-3",
+      "status": "done",
+      "track": "COSMETIC-PERF",
+      "branch": "claude/project-thread-mw1hzy",
+      "prs": [
+        388
+      ],
+      "head": "1f65800",
+      "updated_at": "2026-12-02T01:19:43Z",
+      "next": ""
+    },
+    {
+      "id": "VOLCANO-FX-2",
+      "status": "done",
+      "track": "VOLCANO",
+      "branch": "claude/project-thread-m03j4h",
+      "prs": [
+        336
+      ],
+      "head": "2fdba529",
+      "updated_at": "2026-12-01T14:10:00Z",
+      "next": "(후속, 별도 작업) 실기기 FPS 측정 — 미측정"
+    }
+  ],
   "workflowFiles": [
+    "a3-match-result-preview.yml",
     "algorithm-zoo.yml",
     "br-error-enumeration.yml",
     "br-research.yml",
@@ -100,8 +2053,13 @@
     "confirm-v2.yml",
     "context-sync.yml",
     "context-wiki.yml",
+    "delivery-report.yml",
+    "deploy-lab-worker.yml",
+    "deploy-online-worker-auto.yml",
     "deploy-online-worker.yml",
+    "deploy-site.yml",
     "deploy.yml",
+    "dev-snapshot.yml",
     "discovered-external.yml",
     "external-championship.yml",
     "followup-ablations.yml",
@@ -110,10 +2068,14 @@
     "full-selfplay.yml",
     "gameplay-ui-smoke.yml",
     "integrated-research.yml",
+    "ios-compat.yml",
+    "merge-guard.yml",
     "native12-dqn.yml",
     "neural-selfplay.yml",
     "offpolicy-ppo-expanded.yml",
     "online-live-check.yml",
+    "ops-status.yml",
+    "policy-approval.yml",
     "psro-extended.yml",
     "psro-ppo.yml",
     "qr-20k.yml",
@@ -123,6 +2085,7 @@
     "qr-four-pillars.yml",
     "research-50k-league.yml",
     "seo-indexnow.yml",
+    "seo-search-console.yml",
     "sota-attack-lab.yml",
     "sota-independent-confirm.yml",
     "tabular-zoo.yml",
@@ -130,72 +2093,110 @@
     "v31-research.yml",
     "v32-research.yml",
     "v5-apex-research.yml",
+    "verify-worker-production-read.yml",
+    "visual-qa-matrix.yml",
     "yahtzeerl-transfer.yml"
   ],
   "recentSourceCommits": [
     {
-      "sha": "d6151f1",
-      "date": "2026-11-28",
-      "subject": "Merge pull request #128 from oyueo-mm/claude/ci-1-context-sync-protection"
+      "sha": "7cb130e",
+      "date": "2026-12-05",
+      "subject": "Merge pull request #516 from oyueo-mm/codex/seo-cutover-closeout"
     },
     {
-      "sha": "dff4bfb",
-      "date": "2026-11-27",
-      "subject": "docs(ci-1): record live dispatch verification (ci-result success, deploy skipped off main)"
+      "sha": "4eab222",
+      "date": "2026-12-05",
+      "subject": "Record production SEO cutover verification"
     },
     {
-      "sha": "263f388",
-      "date": "2026-11-27",
-      "subject": "ci: explain the PR-creation admin setting, test the real scope step, record live verification"
+      "sha": "5989e3c",
+      "date": "2026-12-05",
+      "subject": "Merge pull request #513 from oyueo-mm/codex/seo-redirect-audit"
     },
     {
-      "sha": "63d265a",
-      "date": "2026-11-27",
-      "subject": "ci: CI-1 context sync via automation PR, standalone wiki mirror, protection-ready workflows"
+      "sha": "847c395",
+      "date": "2026-12-05",
+      "subject": "Bound the post-release redirect audit duration"
     },
     {
-      "sha": "db2e17a",
-      "date": "2026-11-28",
-      "subject": "Merge pull request #117 from oyueo-mm/claude/a2-cosmetics-chat"
+      "sha": "583ba35",
+      "date": "2026-12-05",
+      "subject": "Record the redirect audit PR"
     },
     {
-      "sha": "c5d4d95",
-      "date": "2026-11-27",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/a2-cosmetics-chat"
+      "sha": "efcbeb8",
+      "date": "2026-12-05",
+      "subject": "Merge remote-tracking branch 'origin/main' into codex/seo-redirect-audit"
     },
     {
-      "sha": "d5791f8",
-      "date": "2026-11-27",
-      "subject": "test(a2): fix member spec settings; docs for A2.2 (stage look, compact multi sheet, bonus moment)"
+      "sha": "874a6e2",
+      "date": "2026-12-05",
+      "subject": "Merge pull request #511 from oyueo-mm/codex/seo-private-storage"
     },
     {
-      "sha": "fa22a35",
-      "date": "2026-11-28",
-      "subject": "Merge pull request #119 from oyueo-mm/codex/hotfix-item-upgrade"
+      "sha": "1ba8f27",
+      "date": "2026-12-05",
+      "subject": "Merge remote-tracking branch 'origin/main' into codex/seo-private-storage"
     },
     {
-      "sha": "4ab142e",
-      "date": "2026-11-27",
-      "subject": "feat(a2.2): table follows player on turn, compact multi score sheet, upper bonus moment"
+      "sha": "ab5fa1b",
+      "date": "2026-12-05",
+      "subject": "Merge pull request #512 from oyueo-mm/codex/seo-indexnow-artifacts"
     },
     {
-      "sha": "d6dcd3a",
-      "date": "2026-11-27",
-      "subject": "wip: stage look follows player on turn; member e2e harness; CI test fixes"
+      "sha": "1e1846c",
+      "date": "2026-12-05",
+      "subject": "Reject GitHub redirects explicitly in Workerd"
     }
   ],
   "recentWorkflowRuns": [
     {
       "name": "Test and deploy YachtLab",
       "status": "success",
-      "head": "dff4bfb27d",
-      "url": "https://github.com/oyueo-mm/YachtLab/actions/runs/46056702107"
+      "head": "4eab222b77",
+      "url": "https://github.com/oyueo-mm/YachtLab/actions/runs/47522486848"
+    },
+    {
+      "name": "YachtLab SOTA challenger research 4-pillars",
+      "status": "success",
+      "head": "86f1c427a4",
+      "url": "https://github.com/oyueo-mm/YachtLab/actions/runs/47521559393"
+    },
+    {
+      "name": "YachtLab QR-DQN and IQN deep research",
+      "status": "success",
+      "head": "86f1c427a4",
+      "url": "https://github.com/oyueo-mm/YachtLab/actions/runs/47521559368"
+    },
+    {
+      "name": "YachtLab independent discovered Yacht AI forensic evaluation",
+      "status": "success",
+      "head": "86f1c427a4",
+      "url": "https://github.com/oyueo-mm/YachtLab/actions/runs/47521559347"
+    },
+    {
+      "name": "Full-game neural self-play — REINFORCE and Monte Carlo Actor-Critic",
+      "status": "success",
+      "head": "86f1c427a4",
+      "url": "https://github.com/oyueo-mm/YachtLab/actions/runs/47521559336"
+    },
+    {
+      "name": "YachtLab v3.2 exact three-slot opponent forecast research",
+      "status": "success",
+      "head": "86f1c427a4",
+      "url": "https://github.com/oyueo-mm/YachtLab/actions/runs/47521559333"
     },
     {
       "name": "A3 match result preview",
       "status": "success",
-      "head": "133e5778c8",
-      "url": "https://github.com/oyueo-mm/YachtLab/actions/runs/46045115881"
+      "head": "86f1c427a4",
+      "url": "https://github.com/oyueo-mm/YachtLab/actions/runs/47521559332"
+    },
+    {
+      "name": "YachtLab 170k-game v2.1 v3 v3.1 independent comparison",
+      "status": "success",
+      "head": "86f1c427a4",
+      "url": "https://github.com/oyueo-mm/YachtLab/actions/runs/47521559317"
     }
   ],
   "workflowQuery": "GitHub Actions에서 완료된 실행 중 워크플로별 최근 1건을 조회",
