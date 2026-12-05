@@ -1,0 +1,26 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "GROWTH-ACTIVATE-1",
+  "goal": "유입 통계(PLAY_STATS) 활성화 준비: 처리방침 공개 요건 정리, 운영자 값 빌드 주입, 선택 동의(Opt-in) 설계",
+  "track": "GROWTH-ACTIVATE-1",
+  "status": "in_progress",
+  "branch": "claude/project-thread-n6518n",
+  "prs": [515],
+  "last_success_step": "#515 올림(처리방침 정합·빌드 주입·마커 3개 해소), LEGAL-3 문서, D-1013 기록",
+  "approvals": [
+    {"item": "운영자 실명·직함·연락처·시행일 공개(빌드 변수 주입)", "state": "approved", "ref": "OWNER 12-05"},
+    {"item": "PLAY_STATS 선택 동의(Opt-in) 방식", "state": "approved", "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeQpNkFci2gYLKiLLsCqSrAS (D-1013)"},
+    {"item": "PLAY_STATS 활성화", "state": "pending", "ref": "처리방침 공개·법률 마커 해소·정책 승인 기록·수동 Worker 승인 뒤"}
+  ],
+  "wait": {"kind": "external_reply", "note": "개인정보위·문체부 회신, 법률 판단 항목 6개"},
+  "next_steps": [
+    "#515 독립 검증·병합",
+    "Opt-in 동의 UI·설정·미결정 상태 구현(PLAY_STATS off 상태로), 관리자 '동의 표본' 표시, 미수집은 '미수집'으로 표시",
+    "국외 이전(제28조의8) 고지 원문 대조, 약관 면책 조항 원문 대조",
+    "법률 마커 6개 해소 후 Actions 변수 설정 → LEGAL_RELEASE=1 공개",
+    "정책 승인 기록 PR + 수동 Worker 승인으로 PLAY_STATS on",
+    "캠페인 등록부 c001/k001 채우고 인스타 UTM 링크 배포"
+  ],
+  "owner_questions": 3,
+  "model_assignment": "unverifiable"
+}
