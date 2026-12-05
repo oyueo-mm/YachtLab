@@ -1,9 +1,22 @@
 #!/usr/bin/env node
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { fetchWithRetry, parseSitemap, SITE } from "./seo-lib.mjs";
 
 const query = "?utm_source=seo-audit&encoded=a%2Fb&empty=&repeat=1&repeat=2";
 
-export async function verifyRedirects(urls, fetchImpl = fetch) {
+const curl = promisify(execFile);
+
+async function redirectResponse(url) {
+  const { stdout } = await curl("curl", [
+    "--silent", "--show-error", "--max-time", "10", "--retry", "1",
+    "--output", "/dev/null", "--write-out", "%{http_code}\n%{redirect_url}", url,
+  ]);
+  const [status, location] = stdout.split("\n");
+  return { status: Number(status), location };
+}
+
+export async function verifyRedirects(urls, request = redirectResponse) {
   const primary = new URL(SITE);
   const www = new URL(primary);
   www.hostname = `www.${primary.hostname}`;
@@ -26,16 +39,15 @@ export async function verifyRedirects(urls, fetchImpl = fetch) {
     const cases = [[target, false], ...aliases.map((origin) => [origin + path, true])];
     for (const [address, redirect] of cases) {
       checks++;
-      const { res, error } = await fetchWithRetry(address, { redirect: "manual" }, { attempts: 2, fetchImpl });
-      if (!res) {
-        errors.push(`${address}: ${error}`);
-        continue;
+      try {
+        const { status, location } = await request(address);
+        const valid = redirect
+          ? (status === 301 || status === 308) && location === target
+          : status === 200 && !location;
+        if (!valid) errors.push(`${address}: HTTP ${status}${location ? ` → ${location}` : ""}`);
+      } catch {
+        errors.push(`${address}: request failed`);
       }
-      const location = res.headers.get("location");
-      const valid = redirect
-        ? (res.status === 301 || res.status === 308) && location === target
-        : res.status === 200 && !location;
-      if (!valid) errors.push(`${address}: HTTP ${res.status}${location ? ` → ${location}` : ""}`);
     }
   }
   return { checks, errors };
