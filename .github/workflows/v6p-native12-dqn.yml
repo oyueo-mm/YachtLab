@@ -1,0 +1,124 @@
+name: v6-P vs The7Even original DQN — 100000 games
+on:
+  push:
+    branches: [research/v6p-external-championship-20261205]
+    paths:
+      - .github/workflows/v6p-native12-dqn.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v6p-native12-dqn-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: npm ci
+      - name: Fetch pinned upstream and verify weights
+        run: |
+          git init "$RUNNER_TEMP/the7even"
+          git -C "$RUNNER_TEMP/the7even" remote add origin https://github.com/The7Even/Yacht_AI.git
+          git -C "$RUNNER_TEMP/the7even" fetch --depth=1 origin 984ba6644644700a9f3465f84f3a39b8b447947b
+          git -C "$RUNNER_TEMP/the7even" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/the7even" rev-parse HEAD)" = 984ba6644644700a9f3465f84f3a39b8b447947b
+          printf '%s  %s\n' d38f2a5aaa2fb41399972d2ac986b0f4295bad32fea35759b4398244deab1c3f "$RUNNER_TEMP/the7even/yacht_ai_brain.pth" | sha256sum --check -
+      - run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Four-game smoke test
+        env:
+          THE7EVEN_WEIGHTS: ${{ runner.temp }}/the7even/yacht_ai_brain.pth
+        run: npx tsx scripts/research-v5/bench-v6p-dqn.ts --a v6-P --b The7EvenDQN12 --family 9700 --shard 0 --pairs 2 --out smoke
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoke-dqn
+          path: smoke/
+          if-no-files-found: error
+  tournament:
+    needs: smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      max-parallel: 2
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: npm ci
+      - name: Fetch pinned upstream and verify weights
+        run: |
+          git init "$RUNNER_TEMP/the7even"
+          git -C "$RUNNER_TEMP/the7even" remote add origin https://github.com/The7Even/Yacht_AI.git
+          git -C "$RUNNER_TEMP/the7even" fetch --depth=1 origin 984ba6644644700a9f3465f84f3a39b8b447947b
+          git -C "$RUNNER_TEMP/the7even" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/the7even" rev-parse HEAD)" = 984ba6644644700a9f3465f84f3a39b8b447947b
+          printf '%s  %s\n' d38f2a5aaa2fb41399972d2ac986b0f4295bad32fea35759b4398244deab1c3f "$RUNNER_TEMP/the7even/yacht_ai_brain.pth" | sha256sum --check -
+      - run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Prespecified 2500 seed pairs per shard
+        env:
+          THE7EVEN_WEIGHTS: ${{ runner.temp }}/the7even/yacht_ai_brain.pth
+          SHARD: ${{ matrix.shard }}
+        run: npx tsx scripts/research-v5/bench-v6p-dqn.ts --a v6-P --b The7EvenDQN12 --family 9701 --shard "$SHARD" --pairs 2500 --out out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dqn-confirm-${{ matrix.shard }}
+          path: out/
+          if-no-files-found: error
+  summary:
+    needs: tournament
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dqn-confirm-*
+          merge-multiple: true
+          path: shards
+      - name: Verify complete sample and pinned model provenance
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import z from 'node:zlib';
+          const rows=fs.readdirSync("shards").filter(x=>x.endsWith(".json.gz")).map(x=>JSON.parse(z.gunzipSync(fs.readFileSync("shards/"+x))));
+          const seeds=new Set(), ids=new Set();
+          if(rows.length!==20)throw Error("Incomplete matrix");
+          for(const x of rows){
+            if(x.a!=="v6-P"||x.b!=="The7EvenDQN12"||x.family!==9701||x.commit!==process.env.GITHUB_SHA||x.pairs!==2500||x.games!==5000||x.raw.length!==12500||!Number.isInteger(x.shard)||x.shard<0||x.shard>=20||ids.has(x.shard)||x.wins+x.ties+x.losses!==x.games||x.provenance?.weights_sha256!=="d38f2a5aaa2fb41399972d2ac986b0f4295bad32fea35759b4398244deab1c3f")throw Error("Invalid shard");
+            ids.add(x.shard);
+            for(let i=0;i<x.raw.length;i+=5){if(seeds.has(x.raw[i]))throw Error("Duplicate seed");seeds.add(x.raw[i]);}
+          }
+          if(seeds.size!==50000)throw Error("Wrong sample count");
+          JS
+      - name: Results with 99 percent family-wise intervals over 14 planned matches
+        run: |
+          npx tsx scripts/research-v5/summarize.ts shards --z 3.385 --md summary.md --json summary.json
+          echo "Original trained 12-category DQN checkpoint + original scripted rerolls. Common YachtLab scoring; upstream full-house eligibility differs. No retraining." >> "$GITHUB_STEP_SUMMARY"
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v6p-dqn-confirmation
+          path: |
+            summary.md
+            summary.json
