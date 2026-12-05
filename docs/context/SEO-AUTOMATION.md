@@ -80,6 +80,15 @@
 1. GitHub에 **Private** 저장소 `oyueo-mm/YachtLab-seo-data`를 만들고 README로 초기화한다. [새 저장소](https://github.com/new)
 2. [Fine-grained 토큰](https://github.com/settings/personal-access-tokens/new)을 두 개 만든다. 둘 다 리소스 소유자 `oyueo-mm`, 선택 저장소 `YachtLab-seo-data` 하나만, 만료일 설정. Actions는 **Contents: Read and write**, Worker는 **Contents: Read-only**.
 3. [YachtLab Actions 변수](https://github.com/oyueo-mm/YachtLab/settings/variables/actions)에 `SEO_DATA_REPOSITORY=oyueo-mm/YachtLab-seo-data`, [Actions 시크릿](https://github.com/oyueo-mm/YachtLab/settings/secrets/actions)에 쓰기 토큰 값으로 `SEO_DATA_WRITE_TOKEN`을 넣는다. [Cloudflare Worker](https://dash.cloudflare.com/?to=/:account/workers/services/view/yachtlab-online/production/settings)의 **Settings → Variables and Secrets**에 `SEO_DATA_REPOSITORY`와 읽기 토큰 `SEO_DATA_READ_TOKEN`을 둘 다 Secret으로 넣는다. 비밀 값은 각 콘솔에 직접 입력한다.
-4. 병합 전에 기존 스냅샷을 비공개 저장소의 같은 경로 `seo-state/search-console.json`에 복사한다. 기존 공개 브랜치의 과거 Search Console 스냅샷은 날짜별로 비공개 보관하고 파일 수·최신 시각을 대조한다. 저장소가 Private인 상태에서 두 자격 증명으로 파일을 각각 읽을 수 있는지 확인하고, 다른 저장소에 권한이 없는지 토큰 설정을 확인한다. 공개 브랜치는 IndexNow 상태와 제출 로그에도 쓰이므로 그대로 유지한다.
+4. 최초 전환 때는 병합 전에 기존 스냅샷을 비공개 저장소의 같은 경로 `seo-state/search-console.json`에 복사한다. 기존 공개 브랜치의 과거 Search Console 스냅샷은 날짜별로 비공개 보관하고 파일 수·최신 시각을 대조한다. 저장소가 Private인 상태에서 두 자격 증명으로 파일을 각각 읽을 수 있는지 확인하고, 다른 저장소에 권한이 없는지 토큰 설정을 확인한다. 공개 브랜치는 IndexNow 상태와 제출 로그에도 쓰이므로 그대로 유지한다.
 5. PR의 필수 CI·독립 검증 뒤 병합하고, 운영 Worker의 기존 승인 절차를 따른다. [SEO Search Console](https://github.com/oyueo-mm/YachtLab/actions/workflows/seo-search-console.yml)의 main 수집을 실행해 비공개 스냅샷 갱신과 관리자 조회·보고서 내보내기를 대조한다. 이전 공개 파일과 아티팩트가 더 갱신되지 않는지 확인한다. [IndexNow 실행](https://github.com/oyueo-mm/YachtLab/actions/workflows/seo-indexnow.yml)과는 별도 확인이다.
 6. 오류 시 비공개 저장소의 마지막 정상 스냅샷을 보존한 채 대상 저장소 접근 또는 Worker 설정을 복구한다. 기존 공개 Git 커밋·이미 생성된 Actions 로그와 아티팩트는 별도 잔존 자료다. Git 이력 재작성이나 브랜치 삭제는 승인 후 검토한다.
+
+### 토큰 갱신
+
+두 토큰의 만료일 30일 전에 알림을 받도록 예약한다. 교체한 토큰의 만료일을 확인한 뒤 다음 알림도 새 만료일 30일 전으로 옮긴다.
+
+1. [GitHub Fine-grained 토큰](https://github.com/settings/personal-access-tokens/new)을 같은 저장소와 권한으로 각각 새로 만든다. 기존 토큰은 전환 검증까지 유지한다.
+2. [GitHub Actions 시크릿](https://github.com/oyueo-mm/YachtLab/settings/secrets/actions)에 `SEO_DATA_WRITE_TOKEN`을 교체한다. [SEO Search Console](https://github.com/oyueo-mm/YachtLab/actions/workflows/seo-search-console.yml)의 main 수집을 `verify_only`를 끈 상태에서 1회 실행하고 비공개 저장소의 최신 스냅샷 커밋과 Actions 아티팩트 목록을 확인한다.
+3. [Cloudflare Worker 설정](https://dash.cloudflare.com/?to=/:account/workers/services/view/yachtlab-online/production/settings)에서 `SEO_DATA_READ_TOKEN`을 교체한다. 운영 배포 정책에 따라 반영 뒤 로그인한 관리자 화면에서 새로고침하고 보고서에도 같은 시점의 검색 실적이 표시되는지 확인한다.
+4. 정상 수집·조회가 확인되면 이전 토큰을 폐기한다. 확인에 실패했으면 해당 시크릿만 이전 값으로 복구하고 권한 및 만료일을 대조한다. 새 토큰 값은 각 콘솔에만 넣는다.
