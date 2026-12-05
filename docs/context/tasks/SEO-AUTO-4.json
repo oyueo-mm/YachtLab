@@ -1,0 +1,60 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "SEO-AUTO-4",
+  "goal": "Search Console 원본 비공개 저장, WIF와 기존 관리자 조회·내보내기 유지",
+  "track": "SEO-AUTO-4",
+  "cycle": "SEO",
+  "status": "review",
+  "thread": "Codex SEO Phase 1",
+  "branch": "codex/seo-private-storage",
+  "prs": [
+    511
+  ],
+  "head": "778474288f6b33e15634310d8dd730bc29368b1f",
+  "last_success_step": "비공개 저장소에 스냅샷 2개와 최신 파일을 복사하고 원본 일치 검증",
+  "tests": [
+    {
+      "name": "tests/seo-search-console.test.ts",
+      "result": "pass"
+    },
+    {
+      "name": "tsc -p worker/tsconfig.json",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "SEO-GSC-1"
+  ],
+  "remaining": [
+    "필수 CI·독립 검증 후 병합",
+    "운영 Workflow에서 쓰기 시크릿 사용 검증",
+    "기존 Worker 배포 승인 후 관리자 조회·내보내기 검증"
+  ],
+  "decisions": [
+    {
+      "what": "GitHub 비공개 저장소의 Contents API와 읽기·쓰기 별도 토큰",
+      "why": "신규 쓰기용 공개 Worker API 대신 기존 Git 이력, 무료 인프라, 관리자 권한을 재사용"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "비공개 저장소 및 읽기·쓰기 권한 범위 OWNER 설정",
+      "state": "approved"
+    }
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "next_steps": [
+    "필수 CI와 독립 검증 후 main에서 실수집 실행"
+  ],
+  "updated_at": "2026-12-05T04:28:52Z",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "Codex",
+    "effort": "unverifiable",
+    "rationale": "비공개 저장 전환 구현",
+    "verified": "unverifiable"
+  }
+}
