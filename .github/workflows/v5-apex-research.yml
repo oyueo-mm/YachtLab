@@ -57,8 +57,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -72,7 +72,7 @@ jobs:
           /usr/bin/time -v ./pmf_bank dp.f64 native.f64bank 2>&1 | tee native.log
           npx tsx scripts/research-v5/bench.ts --a v5-B3 --b v2 --family 9099 --shard 0 --pairs 30 --out smoke
           npx tsx scripts/research-v5/compare-banks.ts training/checkpoints/v5/dp-expert-pmf.f64bank native.f64bank | tee compare.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: v5-validate
           path: |
@@ -90,8 +90,8 @@ jobs:
       matrix:
         shard: ${{ fromJSON(github.event.inputs.shards) }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -111,7 +111,7 @@ jobs:
           done
       - name: Shard sufficient statistics (single log line per matchup)
         run: for f in out/*.json.gz; do node -e 'const z=require("zlib"),f=require("fs");const d=JSON.parse(z.gunzipSync(f.readFileSync(process.argv[1])));const r=d.raw,pc=[];for(let i=0;i<r.length;i+=5)pc.push(((r[i+1]>r[i+2]?1:r[i+1]===r[i+2]?.5:0)+(r[i+3]>r[i+4]?1:r[i+3]===r[i+4]?.5:0))/2);console.log("V6_SHARD "+JSON.stringify({a:d.a,b:d.b,family:d.family,shard:d.shard,pairs:d.pairs,winCredit:d.winCredit,s1:pc.reduce((x,y)=>x+y,0),s2:pc.reduce((x,y)=>x+y*y,0),wins:d.wins,ties:d.ties,losses:d.losses,msA:d.stats[d.a].ms/d.stats[d.a].decisions,commit:d.commit}))' "$f"; done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: v5-tournament-${{ matrix.shard }}
           path: out/
@@ -123,13 +123,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: v5-tournament-*
           merge-multiple: true
@@ -145,7 +145,7 @@ jobs:
           cat summary.md
           node -e 'const s=require("./summary.json");for(const r of s.rows)console.log("LAT",r.a,"vs",r.b,JSON.stringify({meanMs:+r.latencyA.meanMs.toFixed(4),p50:+r.latencyA.p50.toFixed(4),p95:+r.latencyA.p95.toFixed(4),p99:+r.latencyA.p99.toFixed(4),max:+r.latencyA.maxMs.toFixed(2),vrf:+r.varianceReductionFactor.toFixed(2),cpu:+r.cpuSeconds.toFixed(0)}))'
           echo "=====V6_SUMMARY_END====="
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: v6-summary
           path: |
@@ -158,8 +158,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -168,7 +168,7 @@ jobs:
         run: |
           echo "id=$(sed -n 1p scripts/research-v6/aggregate.txt | tr -d ' \n')" >> "$GITHUB_OUTPUT"
           echo "contrasts=$(sed -n 2p scripts/research-v6/aggregate.txt | tr -d ' \n')" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           run-id: ${{ steps.cfg.outputs.id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -196,8 +196,8 @@ jobs:
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -212,7 +212,7 @@ jobs:
           done
       - name: Shard sufficient statistics (single log line)
         run: npx tsx scripts/research-v5/shard-stats.ts out "v5-B3:v5-R:v2,v5-A:v5-R:v2,v5-X3:v5-R:v2,v5-B3:v5-A:v2,v5-R:v3:v2,v5-B3:v3:v2,v5-B3:v5-R:v3,v5-D:v5-R:greedy,v5-D:v5-R:myopic,v5-D:v5-R:switcher"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: v5-confirm-9501-${{ matrix.shard }}
           path: out/
@@ -223,15 +223,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - id: run
         run: echo "id=$(tr -d ' \n' < scripts/research-v5/aggregate-run.txt)" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           run-id: ${{ steps.run.outputs.id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -249,7 +249,7 @@ jobs:
           node -e 'const m=require("./metagame.json");console.log(JSON.stringify({mixture:m.mixture,restrictedExploitability:m.restrictedExploitability,error:m.error,missing:m.missing}))'
           node -e 'const s=require("./confirm-9501.json");for(const r of s.rows)console.log("LAT",r.a,"vs",r.b,JSON.stringify({meanMs:+r.latencyA.meanMs.toFixed(4),p50:+r.latencyA.p50.toFixed(4),p95:+r.latencyA.p95.toFixed(4),p99:+r.latencyA.p99.toFixed(4),max:+r.latencyA.maxMs.toFixed(2),dpDiff:+r.latencyA.diffFromDPRate.toFixed(5),vrf:+r.varianceReductionFactor.toFixed(2),cpu:+r.cpuSeconds.toFixed(0),bMs:+r.latencyB.meanMs.toFixed(4),bP99:+r.latencyB.p99.toFixed(3)}))'
           echo "=====V5_FINAL_END====="
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: v5-confirm-9501-final
           path: |
