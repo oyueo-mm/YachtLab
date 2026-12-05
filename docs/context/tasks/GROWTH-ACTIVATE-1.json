@@ -5,14 +5,32 @@
   "track": "GROWTH-ACTIVATE-1",
   "status": "in_progress",
   "branch": "claude/project-thread-n6518n",
-  "prs": [515],
+  "prs": [
+    515
+  ],
   "last_success_step": "#515 올림(처리방침 정합·빌드 주입·마커 3개 해소), LEGAL-3 문서, D-1013 기록",
   "approvals": [
-    {"item": "운영자 실명·직함·연락처·시행일 공개(빌드 변수 주입)", "state": "approved", "ref": "OWNER 12-05"},
-    {"item": "PLAY_STATS 선택 동의(Opt-in) 방식", "state": "approved", "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeQpNkFci2gYLKiLLsCqSrAS (D-1013)"},
-    {"item": "PLAY_STATS 활성화", "state": "pending", "ref": "처리방침 공개·법률 마커 해소·정책 승인 기록·수동 Worker 승인 뒤"}
+    {
+      "item": "운영자 실명·직함·연락처·시행일 공개(빌드 변수 주입)",
+      "state": "approved",
+      "ref": "OWNER 12-05"
+    },
+    {
+      "item": "PLAY_STATS 선택 동의(Opt-in) 방식",
+      "state": "approved",
+      "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeQpNkFci2gYLKiLLsCqSrAS (D-1013)"
+    },
+    {
+      "item": "PLAY_STATS 활성화",
+      "state": "pending",
+      "ref": "처리방침 공개·법률 마커 해소·정책 승인 기록·수동 Worker 승인 뒤"
+    }
   ],
-  "wait": {"kind": "external_reply", "note": "개인정보위·문체부 회신, 법률 판단 항목 6개"},
+  "wait": {
+    "kind": "external_reply",
+    "note": "개인정보위·문체부 회신, 법률 판단 항목 6개",
+    "detail": "개인정보위·문체부 회신과 법률 판단 항목 6개 해소"
+  },
   "next_steps": [
     "#515 독립 검증·병합",
     "Opt-in 동의 UI·설정·미결정 상태 구현(PLAY_STATS off 상태로), 관리자 '동의 표본' 표시, 미수집은 '미수집'으로 표시",
@@ -21,6 +39,20 @@
     "정책 승인 기록 PR + 수동 Worker 승인으로 PLAY_STATS on",
     "캠페인 등록부 c001/k001 채우고 인스타 UTM 링크 배포"
   ],
-  "owner_questions": 3,
-  "model_assignment": "unverifiable"
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 개발·문서",
+    "verified": "unverifiable"
+  },
+  "decisions": [
+    {
+      "id": "D-1013",
+      "what": "PLAY_STATS 기본 꺼짐 선택 동의(Opt-in), 지금은 설계·백로그만",
+      "why": "OWNER 결정 cmsg_012b5mPN1bhJJ1JNbsYDmRxeQpNkFci2gYLKiLLsCqSrAS; 익명정보 해당 여부 미확정"
+    }
+  ],
+  "metrics": {
+    "owner_questions": 3,
+    "manual_interventions": 0
+  }
 }
