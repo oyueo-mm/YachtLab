@@ -3,9 +3,8 @@ import type { AdminExtensionRoute } from "./api";
 /**
  * SEO-GSC-1 (D-1160~): Search Console data for the admin console. Read-only, `stats.read`, GET only.
  *
- * The Worker holds no Google credential. The daily workflow `seo-search-console.yml` authenticates with Workload
- * Identity Federation, collects and commits `seo-state/search-console.json` to the public `seo-state` branch; this
- * module only reads that file (aggregates, top queries and pages, URL index states — no member data) and caches it.
+ * The Worker reads the private snapshot through the GitHub Contents API. It has no Google credential
+ * and uses the same authenticated data source for the search screen and statistics export.
  */
 export const SEO_SCHEMA = "yachtlab-search-console-v1";
 export type Row = { clicks: number; impressions: number; ctr: number | null; position: number | null };
@@ -16,35 +15,69 @@ export type SearchConsoleData = {
   index: null | { summary: { inspected: number; failed: number; indexed: number; notIndexed: number; canonicalMismatch: number }; urls: { url: string; verdict?: string | null; coverageState?: string | null; indexingState?: string | null; robotsTxtState?: string | null; pageFetchState?: string | null; lastCrawlTime?: string | null; canonicalMatches?: boolean | null; error?: string }[] };
   errors: string[];
 };
-export type SeoDeps = { fetch: typeof fetch; repo: string; now: () => number };
-export const SEO_SOURCE = "seo-state/seo-state/search-console.json";
+export type SeoDeps = { fetch: typeof fetch; repo?: string; readToken?: string; now: () => number };
+const SEO_PATH = "seo-state/search-console.json";
 const TTL_MS = 15 * 60_000;
 const FETCH_MS = 8_000;
 const MAX_BYTES = 512 * 1024;
 
-const box: { at: number; value: SearchConsoleData | null } = { at: 0, value: null };
-export const resetSeoCache = () => { box.at = 0; box.value = null; };
+let cached: { repo: string; at: number; value: SearchConsoleData } | undefined;
+export const resetSeoCache = () => { cached = undefined; };
 
-/** null = nothing collected yet (the file does not exist); throws on an unreadable or foreign file. Stale copy on failure. */
+class StorageAccessError extends Error {}
+
+/** A missing snapshot yields null. Transient failures can use the cached snapshot for the same repository. */
 export async function loadSearchConsole(deps: SeoDeps, force = false): Promise<SearchConsoleData | null> {
+  const { repo, readToken } = deps;
+  if (!repo && !readToken) return null;
+  if (!repo || !/^oyueo-mm\/[a-z0-9_.-]+$/i.test(repo) || /\/\.{1,2}$/.test(repo) || !readToken) {
+    throw new Error("검색 데이터 저장소 설정을 확인해 주세요");
+  }
   const now = deps.now();
-  if (box.value && now - box.at < TTL_MS && !force) return box.value;
+  const prior = cached?.repo === repo ? cached : undefined;
+  if (prior && now - prior.at < TTL_MS && !force) return prior.value;
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), FETCH_MS);
   try {
-    const r = await deps.fetch(`https://raw.githubusercontent.com/${deps.repo}/${SEO_SOURCE}`, { headers: { accept: "application/json", "user-agent": "yachtdicelab-admin-seo" }, signal: ctl.signal, redirect: "follow" });
-    if (r.status === 404) return box.value;
+    const base = `https://api.github.com/repos/${repo}`;
+    const read = (url: string, accept: string) => deps.fetch(url, {
+      headers: { accept, authorization: `Bearer ${readToken}`, "user-agent": "yachtdicelab-admin-seo" },
+      signal: ctl.signal,
+      // Workerd supports "manual" and "follow". Reject redirects before processing the response.
+      redirect: "manual",
+    });
+    const denied = (status: number) => (status >= 300 && status < 400) || status === 401 || status === 403;
+    const info = await read(base, "application/vnd.github+json");
+    if (denied(info.status) || info.status === 404) throw new StorageAccessError();
+    if (!info.ok) throw new Error(`HTTP ${info.status}`);
+    const storage = await info.json() as { private?: boolean; visibility?: string; full_name?: string };
+    if (storage.private !== true || storage.visibility !== "private" || storage.full_name?.toLowerCase() !== repo.toLowerCase()) {
+      throw new StorageAccessError();
+    }
+    const r = await read(`${base}/contents/${SEO_PATH}`, "application/vnd.github.raw+json");
+    if (r.status === 404) {
+      if (cached === prior) resetSeoCache();
+      return null;
+    }
+    if (denied(r.status)) throw new StorageAccessError();
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const text = await r.text();
-    if (text.length > MAX_BYTES) throw new Error("too large");
-    const j = JSON.parse(text) as SearchConsoleData;
-    if (j?.schema !== SEO_SCHEMA) throw new Error("schema");
-    box.value = j; box.at = now;
-    return j;
-  } catch (e) {
-    if (box.value) return box.value; // stale beats blank
-    throw new Error(e instanceof Error && e.name === "AbortError" ? "시간 초과" : "검색 콘솔 데이터를 읽지 못했어요");
-  } finally { clearTimeout(timer); }
+    if (Number(r.headers.get("content-length")) > MAX_BYTES) throw new Error("too large");
+    const bytes = await r.arrayBuffer();
+    if (bytes.byteLength > MAX_BYTES) throw new Error("too large");
+    const data = JSON.parse(new TextDecoder().decode(bytes)) as SearchConsoleData;
+    if (data?.schema !== SEO_SCHEMA || data.site !== "yachtdicelab.app" || !Array.isArray(data.errors)) throw new Error("schema");
+    cached = { repo, at: now, value: data };
+    return data;
+  } catch (error) {
+    if (error instanceof StorageAccessError) {
+      if (cached === prior) resetSeoCache();
+      throw new Error("검색 데이터 저장소에 접근할 수 없어요");
+    }
+    if (prior) return prior.value;
+    throw new Error(error instanceof Error && error.name === "AbortError" ? "시간 초과" : "검색 콘솔 데이터를 읽지 못했어요");
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export function seoRoutes(deps: SeoDeps): AdminExtensionRoute[] {
