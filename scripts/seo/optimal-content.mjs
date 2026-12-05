@@ -61,7 +61,7 @@ const optimalPages = [
           <tr><th scope="row">라지 · 스몰 스트레이트 성공</th><td>${pct(S.largeRate)} · ${pct(S.smallRate)}</td></tr>
         </tbody>
       </table>
-      <p>이론상 최대 점수는 323점입니다(상단 105 + 보너스 35 + 초이스 30 + 포커 30 + 풀 하우스 28 + 스몰 15 + 라지 30 + 요트 50). 20만 판에서 가장 높았던 ${S.max}점도 여기에 닿지 못했습니다. 이 값은 계산으로 얻은 상한에 가까운 기준이므로, 사람이 직접 둘 때 평균이 이보다 낮은 것은 자연스럽습니다. 위 분포에서 하위 25%인 ${S.p25}점 안팎이라면 무난한 편으로 볼 수 있습니다.</p>
+      <p>이론상 최대 점수는 323점입니다(상단 105 + 보너스 35 + 초이스 30 + 포커 30 + 풀 하우스 28 + 스몰 15 + 라지 30 + 요트 50). 20만 판에서 가장 높았던 ${S.max}점도 여기에 닿지 못했습니다. 표의 백분위는 DP Expert와 같은 정책으로 둔 경기 안에서의 비교 기준입니다. 실제 이용자의 평균과 백분위는 이 실험에서 측정하지 않았습니다.</p>
       <h2>점수 분포</h2>
       <table>
         <caption>최종 점수 구간별 비율</caption>
@@ -74,15 +74,15 @@ const optimalPages = [
         <thead><tr><th scope="col">칸</th><th scope="col">평균</th><th scope="col">최대</th><th scope="col">0점 비율</th></tr></thead>
         <tbody>${catRows}</tbody>
       </table>
-      <p>두 가지를 읽을 수 있습니다. 첫째, 잘 두는 사람도 <strong>포커는 ${pct(S.perCategory.four.zeroRate, 0)}, 요트는 ${pct(S.perCategory.yacht.zeroRate, 0)}</strong>의 판에서 0점으로 끝납니다. 이 칸들은 노리다 실패했을 때 버리는 칸으로 쓰는 것이 정석입니다. 둘째, 에이스는 평균 ${f1(S.perCategory.aces.mean)}점으로, 상단 보너스를 지키기 위해 가장 많이 희생되는 칸입니다. 상단 63점 기준은 <a href="../strategy/">전략 페이지</a>에서 설명합니다.</p>
+      <p>두 가지를 읽을 수 있습니다. 첫째, DP Expert도 <strong>포커는 ${pct(S.perCategory.four.zeroRate, 0)}, 요트는 ${pct(S.perCategory.yacht.zeroRate, 0)}</strong>의 판에서 0점으로 끝납니다. 이 칸들은 노리다 실패했을 때 버리는 칸으로 쓰는 것이 정석입니다. 둘째, 에이스는 평균 ${f1(S.perCategory.aces.mean)}점으로, 상단 보너스를 지키기 위해 가장 많이 희생되는 칸입니다. 상단 63점 기준은 <a href="../strategy/">전략 페이지</a>에서 설명합니다.</p>
       <h2>측정 방법과 한계</h2>
       <ul>
         <li>정책: 이 게임의 DP Expert. 남은 칸과 상단 점수 상태마다 기대 최종 점수가 가장 높은 킵·기록을 고릅니다. 상대는 고려하지 않는 단독 플레이 기준입니다.</li>
         <li>규칙: 공정한 6면 주사위 5개, 차례당 3회 굴림, 12칸, 풀 하우스는 합계, 상단 63점 이상 +35. 미국식 Yahtzee와는 <a href="../faq/#compare">점수 규칙이 다릅니다</a>.</li>
-        <li>${won(S.games)}판, 난수 시드 ${S.seed}. 시뮬레이션 평균과 이론 기대값의 차이는 ${Math.abs(S.mean - S.theoreticalExpected).toFixed(2)}점으로 표본 오차 범위입니다. 값은 ${S.generated} 기준이며 생성 스크립트는 저장소의 <code>scripts/seo/optimal-play-stats.ts</code>입니다.</li>
+        <li>${won(S.games)}판, 난수 시드 ${S.seed}. 시뮬레이션 평균과 이론 기대값의 차이는 ${Math.abs(S.mean - S.theoreticalExpected).toFixed(2)}점입니다. 값은 ${S.generated} 기준이며 생성 스크립트는 저장소의 <code>scripts/seo/optimal-play-stats.ts</code>입니다.</li>
         <li>상대를 이기는 것이 목표인 경기에서는 점수 최대화와 다른 선택이 유리할 수 있습니다. 자세한 비교는 <a href="../research/">AI 연구</a>를 참고하세요.</li>
       </ul>
-      <p>처음 12칸 규칙부터 확인하려면 <a href="../guide/">규칙 가이드</a>, 첫 굴림에서 무엇을 남길지는 <a href="../strategy/opening/">첫 굴림 킵 표</a>를 보세요.</p>
+      <p>처음 12칸 규칙부터 확인하려면 <a href="../guide/">규칙 가이드</a>, 첫 굴림에서 무엇을 남길지는 <a href="../strategy/opening/">첫 굴림 킵 표</a>를 보세요. <a href="../strategy/order/">칸별 기록 순서</a>에서 같은 20만 판의 진행 방식도 볼 수 있습니다.</p>
       ${play("../")}
     </article>`,
   },
@@ -176,14 +176,14 @@ optimalPages.push(
   {
     path: "strategy/order/",
     crumb: "칸 채우는 순서",
-    title: "요트다이스 어떤 칸부터 채울까 | 라운드별 최적 기록 순서 · YachtDiceLab",
+    title: "요트다이스 어떤 칸부터 채울까 | 칸별 평균 기록 순서 · YachtDiceLab",
     ogTitle: "요트다이스 어떤 칸부터 채울까 · 라운드별 기록 순서",
     description: `최선으로 두면 ${names[earliest[0][0]]}은 평균 ${earliest[0][1].toFixed(1)}번째 차례에, ${names[earliest[earliest.length - 1][0]]}은 ${earliest[earliest.length - 1][1].toFixed(1)}번째 차례에 적습니다. 칸별 기록 시점을 ${won(S.games)}판으로 정리했습니다.`,
-    jsonld: [{ "@type": "Article", headline: "요트다이스 어떤 칸부터 채울까: 라운드별 최적 기록 순서", inLanguage: "ko", url: SITE + "strategy/order/", datePublished: S.generated, dateModified: S.generated, author: { "@type": "Organization", name: "YachtDiceLab" }, about: "12칸 요트다이스 기록 순서" }],
+    jsonld: [{ "@type": "Article", headline: "요트다이스 어떤 칸부터 채울까: 칸별 평균 기록 순서", inLanguage: "ko", url: SITE + "strategy/order/", datePublished: S.generated, dateModified: S.generated, author: { "@type": "Organization", name: "YachtDiceLab" }, about: "12칸 요트다이스 기록 순서" }],
     body: `
     <article>
       <h1>요트다이스, 어떤 칸부터 채울까</h1>
-      <p class="lead">12칸을 12번의 차례에 하나씩 채웁니다. 기대 점수를 최대화하는 정책이 몇 번째 차례에 어떤 칸을 적는지 ${won(S.games)}판에서 세었습니다. 평균 기록 시점이 빠른 칸은 먼저 챙기는 칸, 늦은 칸은 마지막까지 남겨 두는 칸입니다.</p>
+      <p class="lead">${won(S.games)}판에서 기대 총점을 최대화하는 AI가 가장 먼저 채운 칸은 평균 ${earliest[0][1].toFixed(1)}번째에 적은 <strong>${names[earliest[0][0]]}</strong>였습니다. 가장 늦은 칸은 ${earliest.at(-1)[1].toFixed(1)}번째에 적은 <strong>${names[earliest.at(-1)[0]]}</strong>였습니다. 각 차례의 눈과 남은 칸에 따라 실제 순서는 달라집니다.</p>
       <h2>칸별 기록 시점</h2>
       <div class="pad-scroll"><table>
         <caption>각 칸이 몇 번째 차례에 적혔는지의 비율(가로: 차례 1~12)</caption>
@@ -195,7 +195,7 @@ optimalPages.push(
         <li>상단 여섯 칸은 평균 ${Math.min(...upperNames.map((c) => meanOf(c))).toFixed(1)}~${Math.max(...upperNames.map((c) => meanOf(c))).toFixed(1)}번째로 서로 비슷하게 중간에 적힙니다. 어느 상단 칸이든 먼저 정해 두기보다 나온 눈에 맞춰 채운다는 뜻입니다.</li>
         <li>가장 늦게까지 남는 칸 3개: ${earliest.slice(-3).reverse().map(([c, m]) => `${names[c]}(평균 ${m.toFixed(1)}번째)`).join(", ")}. 노리다 실패하면 0점으로 버릴 칸이라 마지막까지 비워 둡니다.</li>
       </ul>
-      <p>이 표는 평균적인 경향입니다. 실제 판에서는 눈과 이미 채운 칸에 따라 순서가 달라집니다. 첫 차례의 정확한 선택은 <a href="../opening/">첫 굴림 킵 표</a>에, 보너스와의 관계는 <a href="../bonus/">보너스 확률</a>에 있습니다.</p>
+      <p>이 표는 평균적인 경향입니다. 실제 판에서는 눈과 이미 채운 칸에 따라 순서가 달라집니다. 첫 차례의 정확한 선택은 <a href="../opening/">첫 굴림 킵 표</a>에, 보너스와의 관계는 <a href="../bonus/">보너스 확률</a>에서 확인할 수 있습니다. 같은 경기의 최종 점수는 <a href="../../stats/">평균 점수와 점수 분포</a>에 정리했습니다.</p>
       <h2>측정 방법</h2>
       <p>DP Expert(상대를 고려하지 않는 단독 기대점수 정책), 12칸 규칙, 공정한 주사위, ${won(S.games)}판, 시드 ${S.seed}. 승리를 목적으로 하는 대국에서는 순서가 달라질 수 있습니다.</p>
       ${play("../../")}
