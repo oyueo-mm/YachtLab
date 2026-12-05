@@ -246,3 +246,16 @@ describe("asset retention", () => {
     expect(pruneHistory(history, now).map((x: { build: string }) => x.build)).toEqual(["e", "d", "c"]);
   });
 });
+
+
+it("archives only IndexNow output files from the shared state branch", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/seo-indexnow.yml", import.meta.url), "utf8");
+  const artifact = workflow.slice(workflow.indexOf("uses: actions/upload-artifact"));
+  const files = artifact.match(/^\s+\.seo-state\/seo-state\/[^\s]+$/gm)?.map((line) => line.trim());
+  expect(artifact).toContain("path: |");
+  expect(files).toEqual([
+    ".seo-state/seo-state/state.json",
+    ".seo-state/seo-state/log.jsonl",
+    ".seo-state/seo-state/last-verify.json",
+  ]);
+});
