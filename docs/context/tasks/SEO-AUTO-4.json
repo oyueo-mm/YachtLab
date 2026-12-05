@@ -7,8 +7,10 @@
   "status": "blocked",
   "thread": "Codex SEO Phase 1",
   "branch": "codex/seo-private-storage",
-  "prs": [],
-  "head": null,
+  "prs": [
+    511
+  ],
+  "head": "778474288f6b33e15634310d8dd730bc29368b1f",
   "blocked_by": "private-storage-credentials",
   "last_success_step": "비공개 저장 및 관리자 읽기 구현, 수집·저장 단위 시험과 Worker 타입 검사",
   "tests": [
@@ -53,7 +55,7 @@
     "detail": "비공개 저장소 설정과 최소권한 자격 증명 필요",
     "action": "SEO-AUTOMATION의 비공개 저장 전환 절차 1–3 단계"
   },
-  "updated_at": "2026-12-05T03:03:07Z",
+  "updated_at": "2026-12-05T03:04:50Z",
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "Codex",
