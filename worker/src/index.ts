@@ -152,6 +152,9 @@ export interface Env extends ConfigVars {
   ADMIN_ACCOUNTS?: string;
   /** DEV-DASHBOARD-1 (optional Worker SECRET): fine-grained READ-ONLY GitHub token for the admin development screens. Unset = public API with a longer cache. */
   DEV_GITHUB_TOKEN?: string;
+  /** SEO-AUTO-4: private snapshot repo and Contents read-only token, configured on the admin Worker. */
+  SEO_DATA_REPOSITORY?: string;
+  SEO_DATA_READ_TOKEN?: string;
   /** "on" allows admin writes (drafts, approvals, execution). Default off. */
   ADMIN_WRITES?: string;
   /** "self" lets an owner approve their own drafts; default needs a second administrator. */
@@ -2438,6 +2441,12 @@ export default {
       // LAB-ADMIN-1: tickets and tokens are sealed with AUTH_SECRET (not stored); the account's role is re-read from ADMIN_ACCOUNTS.
       const labCrypto: LabCrypto | null = auth ? { seal: (v) => seal(v, auth.secret), unseal: (v) => unseal(v, auth.secret) } : null;
       // ADMIN-1 / FEEDBACK-1 backends (Durable Object stubs; admin/api.ts holds every check).
+      const seo = {
+        fetch,
+        repo: env.SEO_DATA_REPOSITORY,
+        readToken: env.SEO_DATA_READ_TOKEN,
+        now: Date.now,
+      };
       const engagement = (): AdminBackends => ({
         settings: adminSettings(env),
         admin: { op: (name, ...args) => (env.ADMIN.get(env.ADMIN.idFromName("admin")) as unknown as { op(n: string, ...a: unknown[]): Promise<never> }).op(name, ...args), schedule: () => env.ADMIN.get(env.ADMIN.idFromName("admin")).schedule() },
@@ -2447,7 +2456,7 @@ export default {
         hubReport: (d) => hub().report(d) as never,
         hubRange: (from, to) => hub().reportRange(from, to) as never,
         ...(env.PLAY_STATS === "on" && env.STATS ? { playStats: (from: string, to: string) => env.STATS!.get(env.STATS!.idFromName("stats")).summary(from, to, null) } : {}),
-        searchConsole: () => loadSearchConsole({ fetch: (u, i) => fetch(u, i), repo: "oyueo-mm/YachtLab", now: Date.now }),
+        searchConsole: () => loadSearchConsole(seo),
         usage: () => directory.usage(),
         liveActivity: () => hub().activity(),
         flags: { signIn: !!auth, economy: env.ECONOMY === "on", diceDraw: env.DICE_DRAW === "on", serverAi: env.SERVER_AI !== "off", adminWrites: env.ADMIN_WRITES === "on", approval: adminSettings(env).approval /* SEC-1 2차 ADM-8: the policy the router applies */, feedback: env.FEEDBACK_BOARD === "on", attachments: false, friendResidueCleanup: env.FRIEND_RESIDUE_CLEANUP ?? "off" },
@@ -2467,7 +2476,7 @@ export default {
           // DEV-DASHBOARD-1: read-only development status (GET only, stats.read)
           ...devDashboardRoutes({ fetch: (u, i) => fetch(u, i), ...(env.DEV_GITHUB_TOKEN ? { token: env.DEV_GITHUB_TOKEN } : {}), repo: "oyueo-mm/YachtLab", now: Date.now, pagesUrls: DEFAULT_PAGES_URLS }),
           // SEO-GSC-1: Search Console data collected by the daily workflow (GET only, stats.read)
-          ...seoRoutes({ fetch: (u, i) => fetch(u, i), repo: "oyueo-mm/YachtLab", now: Date.now }),
+          ...seoRoutes(seo),
         ],
       });
       // LAB-ADMIN-1: the game site asks whether this browser may show the research labs (answers 404 otherwise).

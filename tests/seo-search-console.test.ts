@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 // @ts-expect-error plain ESM module
 import * as sc from "../scripts/seo/search-console.mjs";
+// @ts-expect-error plain ESM module
+import { publishSearchConsole } from "../scripts/seo/publish-search-console.mjs";
 import { loadSearchConsole, resetSeoCache, seoRoutes, SEO_SCHEMA } from "../worker/src/admin/seo-dashboard";
 import { buildReport } from "../worker/src/admin/report";
 
@@ -78,18 +80,61 @@ describe("search-console workflow is not reachable from untrusted code", () => {
     expect(on).not.toMatch(/pull_request|workflow_run|push:/);
     expect(wf).toContain("github.ref == 'refs/heads/main'");
   });
-  it("grants id-token only to the collect job and holds no key or secret", () => {
+  it("uses WIF read-only and sends the snapshot only to the private publisher", () => {
     expect(wf.match(/id-token: write/g)).toHaveLength(1);
-    expect(wf.slice(0, wf.indexOf("  publish:"))).toContain("id-token: write");
-    expect(wf).not.toMatch(/credentials_json|secrets\./);
+    expect(wf).toContain("contents: read");
+    expect(wf).not.toMatch(/credentials_json|contents: write|upload-artifact|git push/);
     expect(wf).toContain("create_credentials_file: false");
     expect(wf).toContain("webmasters.readonly");
+    const write = wf.indexOf("secrets.SEO_DATA_WRITE_TOKEN");
+    expect(write).toBeGreaterThan(wf.indexOf("Save to private search data repository"));
+    expect(wf.match(/secrets\.SEO_DATA_WRITE_TOKEN/g)).toHaveLength(1);
+  });
+});
+
+const repository = "oyueo-mm/YachtLab-seo-data";
+const privateRepo = { private: true, visibility: "private", full_name: repository };
+const storageSnapshot = { schema: SEO_SCHEMA, site: "yachtdicelab.app", generatedAt: "2026-12-05T00:00:00Z", errors: [] };
+
+describe("private publisher", () => {
+  const payload = Buffer.from(JSON.stringify(storageSnapshot));
+  it("creates or updates the snapshot using the GitHub Contents API and the current file SHA", async () => {
+    const sha = "a".repeat(40);
+    for (const existing of [json({}, 404), json({ type: "file", sha })]) {
+      const calls: { url: string; options: RequestInit }[] = [];
+      const responses = [json(privateRepo), existing, json({}, 201)];
+      const fetchFn = async (url: string, options: RequestInit) => {
+        calls.push({ url, options });
+        return responses.shift();
+      };
+      await publishSearchConsole({ repository, token: TOKEN, payload, fetchFn });
+      expect(calls).toHaveLength(3);
+      const [check, lookup, write] = calls;
+      expect(check.url).toBe(`https://api.github.com/repos/${repository}`);
+      expect(lookup.url).toBe(`${check.url}/contents/seo-state/search-console.json`);
+      expect(write).toMatchObject({ url: lookup.url, options: { method: "PUT", redirect: "error" } });
+      const body = JSON.parse(write.options.body as string);
+      expect(body.sha).toBe(existing.ok ? sha : undefined);
+      expect(Buffer.from(body.content, "base64")).toEqual(payload);
+    }
+  });
+
+  it("fails closed for a public destination, redirected alias, or missing configuration", async () => {
+    for (const repo of [{ ...privateRepo, private: false, visibility: "public" }, { ...privateRepo, full_name: "oyueo-mm/other" }]) {
+      let calls = 0;
+      await expect(publishSearchConsole({ repository, token: TOKEN, payload, fetchFn: async () => { calls++; return json(repo); } })).rejects.toThrow(/private repository/);
+      expect(calls).toBe(1);
+    }
+    await expect(publishSearchConsole({ repository: "oyueo-mm/..", token: TOKEN, payload, fetchFn: () => { throw new Error("Unexpected network call"); } })).rejects.toThrow(/Configure/);
   });
 });
 
 describe("admin side", () => {
   const sample = { schema: SEO_SCHEMA, generatedAt: "2026-12-05T00:00:00Z", site: "yachtdicelab.app", permission: "siteRestrictedUser", performance: { range: { from: "2026-11-08", to: "2026-12-03", days: 28 }, totals: { clicks: 3, impressions: 120, ctr: 0.025, position: 8.1 }, daily: [], queries: [], pages: [], devices: [] }, sitemaps: [{ path: "p", type: null, lastSubmitted: null, lastDownloaded: null, pending: false, errors: 0, warnings: 2, contents: [] }], index: { summary: { inspected: 10, failed: 0, indexed: 7, notIndexed: 3, canonicalMismatch: 1 }, urls: [] }, errors: [] };
-  const deps = (res: () => Response) => ({ fetch: (async () => res()) as unknown as typeof fetch, repo: "o/r", now: () => 1 });
+  const deps = (res: () => Response) => ({
+    fetch: (async (url: string) => url.endsWith(repository) ? json(privateRepo) : res()) as typeof fetch,
+    repo: repository, readToken: TOKEN, now: () => 1,
+  });
 
   it("loads, validates the schema and caches; 404 = nothing collected yet", async () => {
     resetSeoCache();
@@ -99,6 +144,23 @@ describe("admin side", () => {
     // stale copy beats an outage
     expect(await loadSearchConsole(deps(() => new Response("", { status: 500 })), true)).toMatchObject({ site: "yachtdicelab.app" });
     resetSeoCache();
+  });
+
+  it("uses server-only credentials with no redirect or public fallback and clears stale data on access denial", async () => {
+    resetSeoCache();
+    const calls: { url: string; init?: RequestInit }[] = [];
+    const fetchFn = (async (url: string, init?: RequestInit) => {
+      calls.push({ url, init });
+      return calls.length === 1 ? json(privateRepo) : calls.length === 2 ? json(sample) : json({}, 403);
+    }) as typeof fetch;
+    const privateDeps = { fetch: fetchFn, repo: repository, readToken: TOKEN, now: () => 1 };
+    expect(await loadSearchConsole(privateDeps)).toMatchObject({ site: "yachtdicelab.app" });
+    expect(calls).toHaveLength(2);
+    expect(calls.every(({ url, init }) => url.startsWith("https://api.github.com/") &&
+      init?.redirect === "error" && new Headers(init.headers).get("authorization") === `Bearer ${TOKEN}`)).toBe(true);
+    await expect(loadSearchConsole(privateDeps, true)).rejects.toThrow(/접근할 수 없어요/);
+    await expect(loadSearchConsole(privateDeps)).rejects.toThrow(/접근할 수 없어요/);
+    expect(await loadSearchConsole({ fetch: fetchFn, now: () => 1 })).toBeNull();
   });
 
   it("route is GET-only, stats.read, no write", () => {
