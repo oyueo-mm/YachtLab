@@ -54,7 +54,7 @@ import { LEVEL_LABELS, type PuzzleLevel } from "../../src/daily/puzzles/types";
 import { activityFor, reportCompletion, type DailyContentSink } from "./daily-activity";
 import { dailyAdminRoutes } from "./daily-admin";
 import { DEFAULT_PAGES_URLS, devDashboardRoutes } from "./admin/dev-dashboard";
-import { loadSearchConsole, seoRoutes } from "./admin/seo-dashboard";
+import { loadSearchConsole, seoRoutes, type SeoDeps } from "./admin/seo-dashboard";
 import { boardName, type BoardEntry, type Visibility } from "../../src/daily/ranking";
 import { FOLD_DELAY_MS, PURGE_EVERY_MS, PlayStatsCore, type StatsSql } from "./play-stats";
 import { STAT_LIMITS, type StatMetric } from "../../src/analytics/play-stats-contract";
@@ -2441,8 +2441,8 @@ export default {
       // LAB-ADMIN-1: tickets and tokens are sealed with AUTH_SECRET (not stored); the account's role is re-read from ADMIN_ACCOUNTS.
       const labCrypto: LabCrypto | null = auth ? { seal: (v) => seal(v, auth.secret), unseal: (v) => unseal(v, auth.secret) } : null;
       // ADMIN-1 / FEEDBACK-1 backends (Durable Object stubs; admin/api.ts holds every check).
-      const seo = {
-        fetch,
+      const seo: SeoDeps = {
+        fetch: (input, init) => fetch(input, init),
         repo: env.SEO_DATA_REPOSITORY,
         readToken: env.SEO_DATA_READ_TOKEN,
         now: Date.now,
