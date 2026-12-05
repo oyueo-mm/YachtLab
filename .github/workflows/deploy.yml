@@ -171,6 +171,11 @@ jobs:
       - name: Production build (online server)
         env:
           VITE_ONLINE_SERVER_URL: https://yachtlab-online.hoho96385210.workers.dev
+          LEGAL_RELEASE: ${{ vars.LEGAL_RELEASE }}
+          LEGAL_OPERATOR_NAME: ${{ vars.LEGAL_OPERATOR_NAME }}
+          LEGAL_PRIVACY_OFFICER: ${{ vars.LEGAL_PRIVACY_OFFICER }}
+          LEGAL_CONTACT_EMAIL: ${{ vars.LEGAL_CONTACT_EMAIL }}
+          LEGAL_EFFECTIVE_DATE: ${{ vars.LEGAL_EFFECTIVE_DATE }}
         run: |
           target=$(node -p "const c = require('./site/site.config.json'); c.moveLegacy === true ? c.siteUrl : ''")
           VITE_MOVE_TARGET="$target" npx vite build --outDir dist-pages --emptyOutDir

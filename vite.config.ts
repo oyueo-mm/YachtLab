@@ -2,7 +2,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import dpManifest from "./src/dp-manifest.json";
 
 /**
@@ -74,11 +74,24 @@ function siteUrlInHtml(): Plugin {
   return { name: "site-url-in-html", transformIndexHtml: (html) => html.replaceAll("%SITE_URL%", siteUrl) };
 }
 
+/** D-1013: private legal release. All-or-nothing; a partial or unresolved release fails the build instead of publishing. */
+function legalRelease(): { release: boolean; operator: Record<string, string> | null } {
+  const e = process.env;
+  const operator = { contactEmail: e.LEGAL_CONTACT_EMAIL, privacyOfficer: e.LEGAL_PRIVACY_OFFICER, operatorName: e.LEGAL_OPERATOR_NAME, effectiveDate: e.LEGAL_EFFECTIVE_DATE };
+  if (e.LEGAL_RELEASE !== "1") return { release: false, operator: null };
+  const missing = Object.entries(operator).filter(([, v]) => !v?.trim()).map(([k]) => k);
+  const dir = new URL("./src/legal/content/", import.meta.url);
+  const marked = readdirSync(dir).filter((f) => f.endsWith(".md") && /\[\[확인 필요/.test(readFileSync(new URL(f, dir), "utf8").replace(/<!--[\s\S]*?-->/g, "")));
+  if (missing.length || marked.length) throw new Error(`LEGAL_RELEASE=1 refused: missing ${missing.join(",") || "-"}; unresolved markers in ${marked.join(",") || "-"}`);
+  return { release: true, operator: operator as Record<string, string> };
+}
+const LEGAL = legalRelease();
+
 export default defineConfig({
   base: SITE_BASE,
   plugins: [react(), tailwindcss(), versionFile(), offlineFiles(), siteUrlInHtml()],
   // C4.3: draft policy pages are only in dev and in test builds made with LEGAL_PREVIEW=1.
-  define: { __BUILD_ID__: JSON.stringify(BUILD_ID), __LEGAL_PREVIEW__: JSON.stringify(process.env.LEGAL_PREVIEW === "1") },
+  define: { __LEGAL_RELEASE__: JSON.stringify(LEGAL.release), __LEGAL_OPERATOR__: JSON.stringify(LEGAL.operator), __BUILD_ID__: JSON.stringify(BUILD_ID), __LEGAL_PREVIEW__: JSON.stringify(process.env.LEGAL_PREVIEW === "1") },
   worker: { format: "es" },
   test: { include: ["tests/**/*.test.ts"], testTimeout: 60000 },
 } as Parameters<typeof defineConfig>[0]);
