@@ -1,12 +1,12 @@
 {
   "schema": "yachtlab-search-console-v1",
-  "generatedAt": "2026-12-04T18:21:29.490Z",
+  "generatedAt": "2026-12-05T01:53:21.195Z",
   "site": "yachtdicelab.app",
   "permission": "siteRestrictedUser",
   "performance": {
     "range": {
-      "from": "2026-11-05",
-      "to": "2026-12-02",
+      "from": "2026-11-06",
+      "to": "2026-12-03",
       "days": 28
     },
     "totals": {
