@@ -7,7 +7,9 @@
   "status": "review",
   "thread": "Codex SEO Phase 1",
   "branch": "codex/seo-indexnow-artifacts",
-  "prs": [],
+  "prs": [
+    512
+  ],
   "head": null,
   "last_success_step": "아티팩트 대상 목록 고정 및 단위 시험 16건 통과",
   "tests": [
@@ -35,7 +37,7 @@
   "next_steps": [
     "CI·독립 검증 확인 후 병합"
   ],
-  "updated_at": "2026-12-05T03:07:24Z",
+  "updated_at": "2026-12-05T03:07:55Z",
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "Codex",

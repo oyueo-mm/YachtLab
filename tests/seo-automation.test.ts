@@ -253,6 +253,7 @@ it("archives only IndexNow output files from the shared state branch", () => {
   const artifact = workflow.slice(workflow.indexOf("uses: actions/upload-artifact"));
   const files = artifact.match(/^\s+\.seo-state\/seo-state\/[^\s]+$/gm)?.map((line) => line.trim());
   expect(artifact).toContain("path: |");
+  expect(artifact).toContain("include-hidden-files: true");
   expect(files).toEqual([
     ".seo-state/seo-state/state.json",
     ".seo-state/seo-state/log.jsonl",
