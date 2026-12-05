@@ -22,11 +22,19 @@ export type OperatorInfo = {
   effectiveDate: string | null;
 };
 
+declare const __LEGAL_OPERATOR__: Partial<OperatorInfo> | null;
+declare const __LEGAL_RELEASE__: boolean;
+/**
+ * Private injection (D-1013): the real values are NOT in the repository. A release build sets LEGAL_RELEASE=1 and
+ * LEGAL_OPERATOR_* (GitHub Actions variables); vite.config.ts refuses the build unless every field is set and no
+ * "[[확인 필요]]" marker is left in src/legal/content. Without them everything below stays null / false (draft state).
+ */
+const injected: Partial<OperatorInfo> = typeof __LEGAL_OPERATOR__ === "object" && __LEGAL_OPERATOR__ ? __LEGAL_OPERATOR__ : {};
 export const OPERATOR: OperatorInfo = {
-  contactEmail: null,
-  privacyOfficer: null,
-  operatorName: null,
-  effectiveDate: null,
+  contactEmail: injected.contactEmail ?? null,
+  privacyOfficer: injected.privacyOfficer ?? null,
+  operatorName: injected.operatorName ?? null,
+  effectiveDate: injected.effectiveDate ?? null,
 };
 
 /**
@@ -34,7 +42,7 @@ export const OPERATOR: OperatorInfo = {
  * src/legal/content/*.md is resolved, and the operator approved the texts. `tests/legal.test.ts`
  * refuses a release that still has a missing field or marker.
  */
-export const LEGAL_RELEASED = false;
+export const LEGAL_RELEASED: boolean = typeof __LEGAL_RELEASE__ === "boolean" && __LEGAL_RELEASE__;
 
 declare const __LEGAL_PREVIEW__: boolean;
 /** Test builds (`LEGAL_PREVIEW=1 npm run build`) and the dev server show the drafts for review. */
