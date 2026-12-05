@@ -3,7 +3,7 @@ name: SEO Search Console
 # sitemap status) for the admin SEO screen and the statistics export. Authentication is Workload Identity Federation
 # (short-lived token, scope webmasters.readonly, no JSON key). It runs ONLY from main by schedule or by hand, never on
 # any pull request or workflow-chained event, so untrusted PR code can never reach the credential.
-# Two jobs: `collect` holds id-token and can only read the repository; `publish` can write seo-state and has no id-token.
+# Collection and publication share an ephemeral job filesystem. No raw snapshot is uploaded as an artifact.
 on:
   workflow_dispatch:
     inputs:
@@ -34,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -57,50 +57,9 @@ jobs:
         env:
           SC_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: node scripts/seo/search-console.mjs --site "$GSC_SITE" --sitemap public/sitemap.xml --out out/search-console.json
-      - uses: actions/upload-artifact@v4
+      - name: Save to private search data repository
         if: "!inputs.verify_only"
-        with:
-          name: search-console
-          path: out/search-console.json
-          if-no-files-found: error
-          retention-days: 7
-  publish:
-    needs: collect
-    if: "!inputs.verify_only"
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: write # push the seo-state branch
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-          persist-credentials: true
-      - uses: actions/download-artifact@v4
-        with:
-          name: search-console
-          path: out
-      - name: Check the collected file
-        run: node -e 'const j=JSON.parse(require("fs").readFileSync("out/search-console.json","utf8")); if(j.schema!=="yachtlab-search-console-v1"||!Array.isArray(j.errors)) throw new Error("unexpected file"); if(/ya29\.|Bearer |eyJ/.test(JSON.stringify(j))) throw new Error("credential-like text in output")'
-      - name: Save to the seo-state branch
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git fetch --depth=1 origin seo-state 2>/dev/null; then
-            git worktree add .seo-state FETCH_HEAD
-            git -C .seo-state checkout -B seo-state
-          else
-            git worktree add --orphan -b seo-state .seo-state
-          fi
-          mkdir -p .seo-state/seo-state
-          cp out/search-console.json .seo-state/seo-state/search-console.json
-          cd .seo-state
-          git add -A
-          if git diff --cached --quiet; then echo "unchanged"; exit 0; fi
-          git commit -q -m "seo: Search Console data ($(date -u +%F))"
-          for i in 1 2 3 4; do
-            git push origin seo-state && exit 0
-            sleep $((i * 5))
-            git fetch --depth=1 origin seo-state && git rebase FETCH_HEAD
-          done
-          exit 1
+        env:
+          SEO_DATA_REPOSITORY: ${{ vars.SEO_DATA_REPOSITORY }}
+          SEO_DATA_WRITE_TOKEN: ${{ secrets.SEO_DATA_WRITE_TOKEN }}
+        run: node scripts/seo/publish-search-console.mjs out/search-console.json

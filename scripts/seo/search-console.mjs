@@ -143,10 +143,7 @@ async function main(argv) {
   const out = arg(argv, "--out", "seo-state/search-console.json");
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, JSON.stringify(data, null, 2) + "\n");
-  const p = data.performance;
-  console.log(`Search Console: ${p ? `${p.totals.clicks} clicks / ${p.totals.impressions} impressions (${p.range.from}..${p.range.to})` : "performance unavailable"}; ` +
-    `${data.index ? `${data.index.summary.indexed}/${data.index.summary.inspected} URLs indexed` : "inspection unavailable"}; ` +
-    `${data.sitemaps ? `${data.sitemaps.length} sitemap(s)` : "sitemaps unavailable"}; ${data.errors.length} section error(s)`);
+  console.log(`Search Console collection finished with ${data.errors.length} section error(s)`);
   for (const e of data.errors) console.log(`::warning::${e}`);
   return data.errors.length === 3 ? 1 : 0;
 }
