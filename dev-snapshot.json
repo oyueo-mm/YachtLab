@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 163,
-  "active": 80,
+  "tasks": 164,
+  "active": 81,
   "byStage": {
    "done": 76,
    "deploy": 5,
    "dev": 24,
-   "verify": 43,
+   "verify": 44,
    "merge": 5,
    "research": 6,
    "live": 3,
@@ -7402,6 +7402,49 @@
    "targetDate": null,
    "decisions": [
     "제출 상태·로그·사이트 검증 보고서만 업로드"
+   ]
+  },
+  {
+   "id": "SEO-TECH-2",
+   "goal": "공식 사이트맵 URL의 HTTPS 통합과 경로·쿼리 보존을 배포 후 검사",
+   "cycle": "SEO",
+   "track": "SEO-TECH-2",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Codex SEO redirect audit",
+   "branch": "codex/seo-redirect-audit",
+   "prs": [
+    513
+   ],
+   "head": null,
+   "updatedAt": "2026-12-05T12:25:02Z",
+   "lastStep": "운영 60건과 리디렉션 회귀 테스트 2건 통과",
+   "nextStep": "검색 데이터 전환 이후 배포 검사 PR 검증",
+   "remaining": 2,
+   "remainingFirst": [
+    "PR CI와 독립 검증",
+    "배포 워크플로에서 공식 호스트 진단 확인"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": null,
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "직접 301·308과 최종 200 확인"
    ]
   },
   {
