@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-04T18:24:30.371Z",
+  "checkedAt": "2026-12-05T03:22:38.108Z",
   "base": "https://yachtdicelab.app/",
   "entries": [
     {
@@ -20,7 +20,7 @@
     },
     {
       "loc": "https://yachtdicelab.app/stats/",
-      "lastmod": "2026-12-03"
+      "lastmod": "2026-12-05"
     },
     {
       "loc": "https://yachtdicelab.app/strategy/opening/",
@@ -32,7 +32,7 @@
     },
     {
       "loc": "https://yachtdicelab.app/strategy/order/",
-      "lastmod": "2026-12-03"
+      "lastmod": "2026-12-05"
     },
     {
       "loc": "https://yachtdicelab.app/faq/",
@@ -48,7 +48,7 @@
     },
     {
       "loc": "https://yachtdicelab.app/multiplayer/",
-      "lastmod": "2026-12-02"
+      "lastmod": "2026-12-05"
     },
     {
       "loc": "https://yachtdicelab.app/strategy/",
@@ -106,8 +106,8 @@
     },
     {
       "loc": "https://yachtdicelab.app/stats/",
-      "lastmod": "2026-12-03",
-      "fingerprint": "8bd8cd5bd5070d57",
+      "lastmod": "2026-12-05",
+      "fingerprint": "bfdba3047a0d3807",
       "status": 200,
       "title": "요트다이스 평균 점수는 몇 점? 최적 플레이 20만 판 통계 · YachtDiceLab",
       "canonical": "https://yachtdicelab.app/stats/",
@@ -136,10 +136,10 @@
     },
     {
       "loc": "https://yachtdicelab.app/strategy/order/",
-      "lastmod": "2026-12-03",
-      "fingerprint": "83f9edcbe0311b03",
+      "lastmod": "2026-12-05",
+      "fingerprint": "101ea581a12784e5",
       "status": 200,
-      "title": "요트다이스 어떤 칸부터 채울까 | 라운드별 최적 기록 순서 · YachtDiceLab",
+      "title": "요트다이스 어떤 칸부터 채울까 | 칸별 평균 기록 순서 · YachtDiceLab",
       "canonical": "https://yachtdicelab.app/strategy/order/",
       "robots": "",
       "problems": []
@@ -176,8 +176,8 @@
     },
     {
       "loc": "https://yachtdicelab.app/multiplayer/",
-      "lastmod": "2026-12-02",
-      "fingerprint": "ef67a3c5109e4bb4",
+      "lastmod": "2026-12-05",
+      "fingerprint": "b8ef306fa87546d3",
       "status": 200,
       "title": "요트다이스 멀티 | 친구 초대·2~20인 온라인 대전 · YachtDiceLab",
       "canonical": "https://yachtdicelab.app/multiplayer/",
@@ -224,7 +224,7 @@
     "https://yachtdicelab.app/manifest.webmanifest": 200,
     "https://yachtdicelab.app/icons/apple-touch-icon.png": 200,
     "https://yachtdicelab.app/assets/index-uOUh-k6Z.css": 200,
-    "https://yachtdicelab.app/assets/index-BhY254sj.js": 200,
+    "https://yachtdicelab.app/assets/index-BI9sRv9W.js": 200,
     "https://yachtdicelab.app/icons/yachtdicelab.svg": 200,
     "https://yachtdicelab.app/site/page.css": 200,
     "https://yachtdicelab.app/icons/yachtdicelab-wordmark.svg": 200,
