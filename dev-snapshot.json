@@ -2,12 +2,12 @@
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
   "tasks": 164,
-  "active": 81,
+  "active": 79,
   "byStage": {
-   "done": 76,
+   "done": 78,
    "deploy": 5,
-   "dev": 24,
-   "verify": 44,
+   "dev": 25,
+   "verify": 41,
    "merge": 5,
    "research": 6,
    "live": 3,
@@ -7212,9 +7212,9 @@
    "goal": "Search Console 원본 비공개 저장, WIF와 기존 관리자 조회·내보내기 유지",
    "cycle": "SEO",
    "track": "SEO-AUTO-4",
-   "status": "review",
-   "stage": "verify",
-   "stageBasis": "status=review",
+   "status": "blocked",
+   "stage": "dev",
+   "stageBasis": "status=in_progress, PR 있음",
    "priority": null,
    "risk": null,
    "thread": "Codex SEO Phase 1",
@@ -7222,21 +7222,24 @@
    "prs": [
     511
    ],
-   "head": "778474288f6b33e15634310d8dd730bc29368b1f",
-   "updatedAt": "2026-12-05T04:28:52Z",
-   "lastStep": "비공개 저장소에 스냅샷 2개와 최신 파일을 복사하고 원본 일치 검증",
-   "nextStep": "필수 CI와 독립 검증 후 main에서 실수집 실행",
-   "remaining": 3,
+   "head": "874a6e23f7531568e676516597eda8e6b1ecb655",
+   "updatedAt": "2026-12-05T12:58:31Z",
+   "lastStep": "운영 비공개 수집 및 OWNER 승인 Worker 배포 성공. 공개 원본 파일과 아티팩트 격리, 비인가 접근 차단 확인",
+   "nextStep": "운영 관리자 화면의 최신 스냅샷 및 통계 내보내기 인증 확인",
+   "remaining": 1,
    "remainingFirst": [
-    "필수 CI·독립 검증 후 병합",
-    "운영 Workflow에서 쓰기 시크릿 사용 검증",
-    "기존 Worker 배포 승인 후 관리자 조회·내보내기 검증"
+    "운영 관리자 화면의 최신 스냅샷 및 통계 내보내기 인증 확인"
    ],
    "dependsOn": [
     "SEO-GSC-1"
    ],
-   "wait": null,
-   "blockedBy": null,
+   "wait": {
+    "kind": "user_action",
+    "detail": "운영 관리자 세션에서 검증해야 하는 조회 및 내보내기 확인",
+    "action": "Cloud Browser에서 Google 로그인 및 관리자 패스키 인증 완료",
+    "since": null
+   },
+   "blockedBy": "production-admin-authentication",
    "verification": null,
    "merge": null,
    "deploy": null,
@@ -7361,9 +7364,9 @@
    "goal": "IndexNow 아티팩트에 IndexNow 출력 파일만 포함",
    "cycle": "SEO",
    "track": "SEO-AUTO-4",
-   "status": "review",
-   "stage": "verify",
-   "stageBasis": "status=review",
+   "status": "done",
+   "stage": "done",
+   "stageBasis": "status=done (배포·운영 검증 기록 없음)",
    "priority": null,
    "risk": null,
    "thread": "Codex SEO Phase 1",
@@ -7371,15 +7374,12 @@
    "prs": [
     512
    ],
-   "head": null,
-   "updatedAt": "2026-12-05T03:07:55Z",
-   "lastStep": "아티팩트 대상 목록 고정 및 단위 시험 16건 통과",
-   "nextStep": "CI·독립 검증 확인 후 병합",
-   "remaining": 2,
-   "remainingFirst": [
-    "CI·독립 검증",
-    "병합 뒤 아티팩트 출력 확인"
-   ],
+   "head": "ab5fa1b0dc94163fdcefbb638e387424c26b6057",
+   "updatedAt": "2026-12-05T12:58:31Z",
+   "lastStep": "예약 실행 ZIP에 IndexNow 전용 상태·로그·검증 보고서만 포함됨을 확인",
+   "nextStep": null,
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [],
    "wait": null,
    "blockedBy": null,
@@ -7409,9 +7409,9 @@
    "goal": "공식 사이트맵 URL의 HTTPS 통합과 경로·쿼리 보존을 배포 후 검사",
    "cycle": "SEO",
    "track": "SEO-TECH-2",
-   "status": "review",
-   "stage": "verify",
-   "stageBasis": "status=review",
+   "status": "done",
+   "stage": "done",
+   "stageBasis": "status=done (배포·운영 검증 기록 없음)",
    "priority": null,
    "risk": null,
    "thread": "Codex SEO redirect audit",
@@ -7419,15 +7419,12 @@
    "prs": [
     513
    ],
-   "head": null,
-   "updatedAt": "2026-12-05T12:25:02Z",
-   "lastStep": "운영 60건과 리디렉션 회귀 테스트 2건 통과",
-   "nextStep": "검색 데이터 전환 이후 배포 검사 PR 검증",
-   "remaining": 2,
-   "remainingFirst": [
-    "PR CI와 독립 검증",
-    "배포 워크플로에서 공식 호스트 진단 확인"
-   ],
+   "head": "5989e3cf0abad6c859ebc7bdbfb934c65ad16f0e",
+   "updatedAt": "2026-12-05T12:58:31Z",
+   "lastStep": "공식 배포 워크플로의 URL 15개·호스트 변형 60건 검사 통과",
+   "nextStep": null,
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [],
    "wait": null,
    "blockedBy": null,
@@ -9479,6 +9476,19 @@
     ],
     "sources": [
      "tasks/PASS-INSIGHT-1.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "now",
+    "category": "admin-auth",
+    "action": "Cloud Browser에서 Google 로그인 및 관리자 패스키 인증 완료",
+    "detail": "운영 관리자 세션에서 검증해야 하는 조회 및 내보내기 확인",
+    "tasks": [
+     "SEO-AUTO-4"
+    ],
+    "sources": [
+     "tasks/SEO-AUTO-4.json wait"
     ],
     "since": null
    },
