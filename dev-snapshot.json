@@ -1340,7 +1340,7 @@
    "goal": "Cloudflare Web Analytics·HTTP 분석을 공식 GraphQL API로 자동 수집해 관리자 웹 통계와 통계 내보내기에 통합(가짜 값 없음, 새 추적 없음)",
    "cycle": "GROWTH",
    "track": "CF-ANALYTICS-1",
-   "status": "blocked",
+   "status": "in_progress",
    "stage": "dev",
    "stageBasis": "status=in_progress, PR 있음",
    "priority": null,
@@ -1351,13 +1351,14 @@
     526
    ],
    "head": null,
-   "updatedAt": "2026-12-06T08:30:00Z",
-   "lastStep": "수집 스크립트·워크플로·Worker 라우트·관리자 화면·내보내기·기기 제외(D-1171) 구현, 전체 단위 시험 통과",
-   "nextStep": "PR 병합·Pages/Worker 배포",
-   "remaining": 2,
+   "updatedAt": "2026-12-06T11:07:44Z",
+   "lastStep": "PR #526 병합(d295001). 분석 종합 화면(D-1172) 구현·UI 시험 통과",
+   "nextStep": "분석 종합 PR 병합",
+   "remaining": 4,
    "remainingFirst": [
-    "OWNER가 Cloudflare 토큰과 저장소 변수 설정 뒤 Actions verify → collect 실행, 실제 응답으로 필드 이름 대조",
-    "출처별 통합 대시보드(섹션 8): Bing·네이버·경제·상품 지표 연결"
+    "OWNER 토큰 설정 뒤 verify → collect, 실제 응답으로 필드 이름 대조·실서비스 검증",
+    "PR #526 Worker 수동 승인·배포",
+    "Bing 읽기 전용 OAuth·네이버 수동 가져오기 검토"
    ],
    "dependsOn": [
     "SEO-AUTO-4"
@@ -1394,7 +1395,8 @@
    "decisions": [
     "GraphQL 수집을 Search Console과 같은 비공개 저장소 경로로 저장하고 Worker는 읽기만",
     "분위수·봇 필드는 수집 때 스키마를 읽어 결정",
-    "운영자·자동화 기기는 로컬 플래그·navigator.webdriver로 통계 전송 자체를 끔, 별도 포함 계열 없음"
+    "운영자·자동화 기기는 로컬 플래그·navigator.webdriver로 통계 전송 자체를 끔, 별도 포함 계열 없음",
+    "통합 화면은 새 요청 경로 없이 기존 읽기 전용 응답을 표로 모으고 방문 지표를 합산하지 않음"
    ]
   },
   {
@@ -10395,8 +10397,14 @@
   ]
  },
  "decisions": {
-  "total": 569,
+  "total": 570,
   "latest": [
+   {
+    "n": 1172,
+    "id": "D-1172",
+    "title": "관리자 \"분석 종합\" 화면은 출처별로 수치·집계 기준·수집 시각·신뢰를 나란히 보이고 서로 다른 방문 지표를 합산하지 않는다 (2026-12-06, CF-ANALYTICS-1)",
+    "file": "docs/context/decisions/D-1172.md"
+   },
    {
     "n": 1171,
     "id": "D-1171",
@@ -10630,12 +10638,6 @@
     "id": "D-956",
     "title": "분석 패스의 \"지킬 수 있는 가치\"는 서버에만 있는 것(사전 계산 심층 해설 번들, 이후 서버 계산 분석)에 두고, 상세 리뷰 무제한·기록 보관·장기 추세는 편의 가치로 판다. 서버 계산 이전은 유료 Workers 플랜(신규 과금)이 필요하므로 OWNER 승인 전에는 하지 않으며, 수익",
     "file": "docs/context/decisions/D-956.md"
-   },
-   {
-    "n": 955,
-    "id": "D-955",
-    "title": "게스트의 상세 리뷰 한도는 기기 로컬 카운터(같은 주 3회)로 하고 서버 장부를 두지 않으며, 오프라인 회원은 7일 유효 스냅샷과 주 한도 크기의 대기 목록으로 열람한 뒤 재연결 때 서버에 맞춘다(한도를 넘은 대기 열람은 되돌리지 않고 0으로 수렴). 서명 토큰·새 비밀값은 쓰지 않는다",
-    "file": "docs/context/decisions/D-955.md"
    }
   ],
   "legacyCount": 431
