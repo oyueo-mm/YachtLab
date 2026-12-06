@@ -3,7 +3,7 @@
   "id": "UI-P0-LAYOUT-1",
   "goal": "알려진 레이아웃 결함(known-issues: control-overlap 3건, roll-off-screen 1건) 재현·수정",
   "track": "UI",
-  "status": "review",
+  "status": "done",
   "branch": "claude/project-thread-exlq64",
   "risk": "low (CSS 변수 1개 구간 추가 + 레이아웃 측정기 보정)",
   "model_assignment": {
@@ -44,16 +44,11 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "remaining": [
-    "상점·보관함 필터, 친구 닉네임 반영, 채팅·이모티콘 표시, 결과 팝업 지연은 재현 점검 전",
-    "실기기 미확인"
-  ],
-  "next_steps": [
-    "CI → 독립 검증 → 병합"
-  ],
+  "remaining": [],
+  "next_steps": [],
   "depends_on": [],
   "head": null,
-  "last_success_step": "PR #527 생성",
+  "last_success_step": "PR #527 병합, Pages 배포 확인(61a9831)",
   "prs": [
     527
   ],
