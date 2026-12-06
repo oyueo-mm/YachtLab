@@ -59,6 +59,8 @@
 >
 > **게임 완성도·꾸미기 개편(주사위 30·보드 20·이모티콘 41 강화 연출, 설정 시트, 자체 작곡 BGM, 키보드 단축키, 규칙·FAQ 개편)** → [POLISH-2026-11-26](./POLISH-2026-11-26.md) (D-068~D-073).
 >
+> **Cloudflare 웹·HTTP 통계 자동 연동(관리자 "웹 통계", 토큰 설정 전)** → [CLOUDFLARE-ANALYTICS-1](../analytics/CLOUDFLARE-ANALYTICS-1.md) (D-1170).
+>
 > **검색엔진 등록·수집 자동화(IndexNow Bing·네이버, 콘텐츠 lastmod, 배포 후 검증)** → [SEO-AUTOMATION](./SEO-AUTOMATION.md) (D-067).
 > **검색 콘텐츠 및 공개 AI 연구** → [검색어·경쟁 페이지 조사](./SEARCH-INTENT-2026-11-26.md), [한국어 연구 보고서](https://oyueo-mm.github.io/YachtLab/research/), [English research report](https://oyueo-mm.github.io/YachtLab/research/en/).
 >

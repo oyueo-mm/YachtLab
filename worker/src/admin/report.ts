@@ -10,6 +10,7 @@
  *  - nothing here carries an account id, nickname, e-mail, IP or any per-person row; only sums.
  */
 import type { SearchConsoleData } from "./seo-dashboard";
+import type { CloudflareAnalyticsData } from "./web-analytics";
 import { endStats, economyStats, firstSeen, has, itemStats, ledgerStats, matchStats, matchingStats, quality, sum, systemStats, type DayCounters, type LedgerReport } from "./stats";
 
 export const REPORT_SCHEMA = "yachtdicelab.admin-report";
@@ -41,6 +42,8 @@ export type ReportInput = {
   ledger: LedgerReport; ledgerPrev: LedgerReport; play: PlayInput; usage: unknown;
   /** SEO-GSC-1: Search Console collection (absent = not collected). */
   search?: SearchConsoleData | null;
+  /** CF-ANALYTICS-1: Cloudflare Web Analytics / HTTP analytics collection (absent = not collected). */
+  web?: CloudflareAnalyticsData | null;
 };
 
 const round = (v: number, d = 4) => Math.round(v * 10 ** d) / 10 ** d;
@@ -353,6 +356,28 @@ export function buildReport(i: ReportInput) {
       b.put("growth", "growth.search.notIndexed", "Google 색인되지 않은 URL", "urls", ix?.notIndexed, ext(ix));
       b.put("growth", "growth.search.canonicalMismatch", "Google이 다른 대표 URL을 고른 URL", "urls", ix?.canonicalMismatch, ext(ix));
       b.put("growth", "growth.search.sitemapIssues", "사이트맵 오류·경고 합계", "issues", sm ? sm.reduce((a, s) => a + s.errors + s.warnings, 0) : null, ext(sm));
+    }
+    const wa = i.web;
+    if (!wa) {
+      b.put("growth", "growth.web", "Cloudflare 웹 통계(방문·HTTP·성능)", "n/a", null, { status: "not_collected", note: "Cloudflare 수집 전(매일 자동 수집, API 토큰 설정 필요)" });
+    } else {
+      const r = wa.rum, h = wa.http;
+      const cfNote = (range: { from: string; to: string; days: number } | undefined, si: number | null | undefined, what: string) =>
+        `Cloudflare ${what} ${range ? `${range.from}~${range.to}(UTC 완료일 ${range.days}일) · ` : ""}샘플링 추정치${si && si > 1 ? `(평균 간격 ${si})` : ""} · 봇·운영자·테스트 방문 분리 불가 · 수집 ${wa.generatedAt.slice(0, 16).replace("T", " ")}Z · 보고서 기간 선택과 무관`;
+      const rx = (has: unknown, o: Opts = {}): Opts => ({ basis: "external-report", group: "growth.web", since: r?.range.from ?? null, note: cfNote(r?.range, r?.totals.sampleInterval, "Web Analytics"), ...(has ? {} : { status: "not_collected" as Status }), ...o });
+      const hx = (has: unknown, o: Opts = {}): Opts => ({ basis: "external-report", group: "growth.web", since: h?.range.from ?? null, note: cfNote(h?.range, h?.totals.sampleInterval, "HTTP 분석"), ...(has ? {} : { status: "not_collected" as Status }), ...o });
+      b.group("growth", "growth.web", "Cloudflare 웹 통계", "Cloudflare가 집계한 값(샘플링 추정). 방문 수는 사람 수가 아니며 회원·PLAY_STATS 수치와 합산하지 않음");
+      b.put("growth", "growth.web.pageviews", "Cloudflare 페이지 조회", "pageviews", r?.totals.pageviews, rx(r));
+      b.put("growth", "growth.web.visits", "Cloudflare 방문(다른 사이트·직접 진입 조회)", "visits", r?.totals.visits, rx(r));
+      b.put("growth", "growth.web.requests", "Cloudflare HTTP 요청", "requests", h?.totals.requests, hx(h));
+      b.put("growth", "growth.web.bytes", "Cloudflare 전송량", "bytes", h?.totals.bytes, hx(h));
+      b.put("growth", "growth.web.status5xx", "Cloudflare 5xx 응답", "requests", h?.totals.status5xx, hx(h?.totals.status5xx !== null && h?.totals.status5xx !== undefined));
+      b.put("growth", "growth.web.cacheHit", "Cloudflare 캐시 적중 비율", "ratio", h?.totals.cacheHitRatio, hx(h?.totals.cacheHitRatio !== null && h?.totals.cacheHitRatio !== undefined, { decimals: 4 }));
+      for (const [k, label] of [["lcp", "LCP"], ["inp", "INP"], ["cls", "CLS"]] as const) {
+        const name = Object.keys(r?.vitals?.quantiles ?? {}).find((n) => n.toLowerCase().startsWith(k) && /P75$/.test(n));
+        const v = name ? r?.vitals?.quantiles[name] : null;
+        b.put("growth", `growth.web.${k}`, `Cloudflare ${label} p75`, k === "cls" ? "score" : "ms", v, rx(v !== null && v !== undefined, { decimals: 3 }));
+      }
     }
     b.put("growth", "growth.campaign", "캠페인·소재 단위 성과", "n/a", null, { status: "not_collected", note: "UTM은 source·medium의 닫힌 목록만 저장하고 campaign·content는 저장하지 않음" });
     b.put("growth", "growth.share.influx", "공유·초대 링크 유입", "visits", null, { status: "not_collected", note: "위 유입 채널 표에서 medium=result_card·daily_card·invite 행으로 확인(기기 보고 켜짐 필요)" });
