@@ -1,14 +1,14 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 165,
-  "active": 78,
+  "tasks": 166,
+  "active": 79,
   "byStage": {
    "done": 80,
    "deploy": 5,
    "dev": 24,
    "verify": 41,
-   "merge": 5,
+   "merge": 6,
    "research": 6,
    "live": 3,
    "abandoned": 1
@@ -7345,6 +7345,64 @@
    "targetDate": null,
    "decisions": [
     "통계·기록 순서·친구 대전의 기존 URL 우선 개선"
+   ]
+  },
+  {
+   "id": "SEO-CONTENT-3",
+   "goal": "공개 AI 연구와 점수 분포를 검색 방문자가 바로 활용할 수 있게 개선",
+   "cycle": "SEO",
+   "track": "SEO-CONTENT-3",
+   "status": "review",
+   "stage": "merge",
+   "stageBasis": "delivery.merge.state=waiting",
+   "priority": "P1",
+   "risk": "medium",
+   "thread": "Codex SEO discovery",
+   "branch": "codex/seo-research-discovery",
+   "prs": [
+    520
+   ],
+   "head": null,
+   "updatedAt": "2026-12-06T03:07:14Z",
+   "lastStep": "점수 분포와 AI 연구 경로를 생성하고 검색 표본 및 공식 성과 API 범위를 기록",
+   "nextStep": "병합 후 AI·통계·연구 페이지의 새 본문과 링크를 확인",
+   "remaining": 1,
+   "remainingFirst": [
+    "독립 검증, 필수 CI, 정적 배포 및 운영 페이지 확인"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": {
+    "status": "pending",
+    "sha": null
+   },
+   "merge": {
+    "state": "waiting",
+    "blockedBy": "필수 CI와 독립 검증"
+   },
+   "deploy": {
+    "path": "pages",
+    "state": "pending",
+    "liveCheck": "not_run",
+    "blockedBy": null
+   },
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "Codex",
+    "effort": "unverifiable",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "기존 정적 페이지 재사용"
    ]
   },
   {
