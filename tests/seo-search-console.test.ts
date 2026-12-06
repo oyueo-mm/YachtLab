@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 // @ts-expect-error plain ESM module
 import * as sc from "../scripts/seo/search-console.mjs";
 // @ts-expect-error plain ESM module
-import { publishSearchConsole } from "../scripts/seo/publish-search-console.mjs";
+import { publishSearchConsole, searchConsoleWarnings } from "../scripts/seo/publish-search-console.mjs";
 import { loadSearchConsole, resetSeoCache, seoRoutes, SEO_SCHEMA } from "../worker/src/admin/seo-dashboard";
 import { buildReport } from "../worker/src/admin/report";
 
@@ -126,6 +126,41 @@ describe("private publisher", () => {
       expect(calls).toBe(1);
     }
     await expect(publishSearchConsole({ repository: "oyueo-mm/..", token: TOKEN, payload, fetchFn: () => { throw new Error("Unexpected network call"); } })).rejects.toThrow(/Configure/);
+  });
+});
+
+describe("private index monitoring", () => {
+  const url = "https://yachtdicelab.app/example/";
+  const previous = { ...storageSnapshot, index: { urls: [{ url, verdict: "PASS" }] } };
+  it("distinguishes lost indexing from unchanged exclusions and inspection errors", () => {
+    const current = {
+      ...storageSnapshot,
+      index: { urls: [{ url, verdict: "NEUTRAL", canonicalMatches: false }] },
+      sitemaps: [{ errors: 1, warnings: 0 }],
+    };
+    const warnings = searchConsoleWarnings(current, previous);
+    expect(warnings).toHaveLength(3);
+    expect(warnings.join(" ")).not.toContain(url);
+    const unchanged = { ...current, sitemaps: [], index: { urls: [{ url, verdict: "NEUTRAL" }] } };
+    expect(searchConsoleWarnings(unchanged, unchanged)).toEqual([]);
+    const failed = { ...unchanged, index: { urls: [{ url, error: "HTTP 500" }] } };
+    expect(searchConsoleWarnings(failed, previous)).toEqual([
+      "One or more URL inspections failed. Review the private Search Console report.",
+    ]);
+  });
+
+  it("uses the previous private version and leaves the published snapshot byte-for-byte intact", async () => {
+    const current = { ...storageSnapshot, generatedAt: "2026-12-07T00:00:00Z" };
+    const payload = Buffer.from(JSON.stringify(current));
+    const content = Buffer.from(JSON.stringify(previous)).toString("base64");
+    const responses = [json(privateRepo), json({ type: "file", sha: "a".repeat(40), encoding: "base64", content }), json({}, 200)];
+    const fetchFn = async (_url: string, options: RequestInit) => {
+      if (options.method === "PUT") expect(JSON.parse(options.body as string).content).toBe(payload.toString("base64"));
+      return responses.shift();
+    };
+    expect(await publishSearchConsole({ repository, token: TOKEN, payload, fetchFn })).toEqual([
+      "Search Console collection resumed after a delay.",
+    ]);
   });
 });
 

@@ -92,3 +92,7 @@
 2. [GitHub Actions 시크릿](https://github.com/oyueo-mm/YachtLab/settings/secrets/actions)에 `SEO_DATA_WRITE_TOKEN`을 교체한다. [SEO Search Console](https://github.com/oyueo-mm/YachtLab/actions/workflows/seo-search-console.yml)의 main 수집을 `verify_only`를 끈 상태에서 1회 실행하고 비공개 저장소의 최신 스냅샷 커밋과 Actions 아티팩트 목록을 확인한다.
 3. [Cloudflare Worker 설정](https://dash.cloudflare.com/?to=/:account/workers/services/view/yachtlab-online/production/settings)에서 `SEO_DATA_READ_TOKEN`을 교체한다. 운영 배포 정책에 따라 반영 뒤 로그인한 관리자 화면에서 새로고침하고 보고서에도 같은 시점의 검색 실적이 표시되는지 확인한다.
 4. 정상 수집·조회가 확인되면 이전 토큰을 폐기한다. 확인에 실패했으면 해당 시크릿만 이전 값으로 복구하고 권한 및 만료일을 대조한다. 새 토큰 값은 각 콘솔에만 넣는다.
+
+### 색인·수집 상태 감시
+
+수집이 비공개 저장소에 성공하면 직전 스냅샷과 대조한다. 이전에 색인된 URL이 미색인으로 바뀐 경우, 대표 URL 불일치, URL 검사 실패, 사이트맵 문제를 감지한다. 두 스냅샷 간격이 36시간을 넘기면 수집 지연을 알린다. 실적 기간의 종료일은 API 요청에 지정한 값이므로 Google 내부 갱신 시각의 판정에 사용하지 않는다. GitHub Actions에는 종류별 고정 경고만 출력한다. 세부 URL·실적·수치는 비공개 스냅샷과 관리자 화면에서 확인한다. 현재 예약 실행이 시작되지 않은 경우는 다음 실행의 간격 검사로 감지한다.

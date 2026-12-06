@@ -1,0 +1,41 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "SEO-AUTO-1",
+  "goal": "Search Console 색인·대표 URL·수집 지연 감시",
+  "track": "SEO-AUTO-1",
+  "cycle": "SEO",
+  "status": "review",
+  "thread": "Codex SEO monitoring",
+  "branch": "codex/seo-index-watch",
+  "prs": [],
+  "head": null,
+  "last_success_step": "비공개 스냅샷 대조 및 고정 경고 도입",
+  "tests": [
+    {
+      "name": "tests/seo-search-console.test.ts",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "SEO-AUTO-4"
+  ],
+  "remaining": [
+    "독립 검증과 필수 CI",
+    "운영 수집에서 원본과 공개 아티팩트 격리 확인"
+  ],
+  "decisions": [
+    {
+      "what": "기존 비공개 파일 GET에서 받은 이전 스냅샷 사용",
+      "why": "권한과 저장 형식을 유지하며 공개 경고에서 실적과 URL을 제외"
+    }
+  ],
+  "approvals": [],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "next_steps": [
+    "필수 CI·독립 검증 후 기존 수집 경로에서 운영 반영 검증"
+  ],
+  "updated_at": "2026-12-06T02:30:35Z"
+}
