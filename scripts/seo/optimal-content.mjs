@@ -17,6 +17,9 @@ const play = (up) => `<p class="cta"><a class="button" href="${up}#offline">AI�
 
 const catRows = Object.entries(S.perCategory).map(([c, v]) => `<tr><th scope="row">${names[c]}</th><td>${f1(v.mean)}점</td><td>${maxPts[c]}점</td><td>${pct(v.zeroRate)}</td></tr>`).join("");
 const binRows = Object.entries(S.bins).map(([lo, n]) => `<tr><th scope="row">${lo}~${Number(lo) + 19}점</th><td>${pct(n / S.games)}</td></tr>`).join("");
+const twoHundredPlus = Object.entries(S.bins)
+  .filter(([lowerBound]) => Number(lowerBound) >= 200)
+  .reduce((count, [, games]) => count + games, 0);
 
 // Opening table: group the 252 first rolls by the DP Expert's decision.
 const label = (o) => (o.action === "reroll" ? (o.keep ? `${dots(o.keep)} 킵` : "모두 다시 굴림") : `바로 기록: ${names[o.action.slice(6)]}`);
@@ -63,6 +66,8 @@ const optimalPages = [
         </tbody>
       </table>
       <p>이론상 최대 점수는 323점입니다(상단 105 + 보너스 35 + 초이스 30 + 포커 30 + 풀 하우스 28 + 스몰 15 + 라지 30 + 요트 50). 20만 판에서 가장 높았던 ${S.max}점도 여기에 닿지 못했습니다. 표의 백분위는 DP Expert와 같은 정책으로 둔 경기 안에서의 비교 기준입니다. 실제 이용자의 평균과 백분위는 이 실험에서 측정하지 않았습니다.</p>
+      <h2 id="score-200">요트다이스 200점은 어느 정도일까</h2>
+      <p>12칸 단독 플레이에서 200점은 시뮬레이션 평균 ${f1(S.mean)}점보다 높습니다. 같은 조건에서 200점 이상은 전체 ${won(S.games)}판 중 ${won(twoHundredPlus)}판(${pct(twoHundredPlus / S.games)})이었습니다. 공정한 주사위로 기대 총점을 최대화하는 DP Expert를 사용한 결과이므로, 사람 이용자 사이의 순위나 1:1 대전 승률은 이 수치로 알 수 없습니다.</p>
       <h2>점수 분포</h2>
       <table>
         <caption>최종 점수 구간별 비율</caption>

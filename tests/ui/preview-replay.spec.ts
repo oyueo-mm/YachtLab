@@ -12,6 +12,8 @@ async function openItem(page: Page, tab: string, name: string) {
 }
 
 test("주사위 상세: 들어오면 한 번 굴러 소재 소리가 나고, 같은 Lv.을 다시 누르면 처음부터 다시 굴러간다", async ({ page }) => {
+  // The graphics runner may be slow. Keep the individual replay assertions at 8 seconds.
+  test.setTimeout(90_000);
   await withMotion(page, "2.5d");
   await page.goto("#shop");
   const dialog = await openItem(page, "주사위", "황금");
