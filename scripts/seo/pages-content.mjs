@@ -47,6 +47,7 @@ export const PAGES = [
           <tr><th scope="row">요트 / Yahtzee</th><td>50점, 추가 보너스 없음</td><td>50점, 추가 시 보너스 100점·조커</td></tr>
         </tbody>
       </table>
+      <p>점수 수준을 비교할 때는 같은 규칙을 기준으로 보세요. <a href="../stats/">12칸 요트다이스 평균 점수와 분포</a>에서 공정한 주사위와 단독 플레이 조건으로 계산한 결과를 볼 수 있습니다.</p>
       <p>미국식 채점의 추가 요트와 조커 조건은 <a href="https://www.hasbro.com/common/instruct/yahtzee.pdf">Hasbro 공식 규칙</a>에 있습니다.</p>
       ${play()}
     </article>`,
