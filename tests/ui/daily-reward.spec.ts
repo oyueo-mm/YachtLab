@@ -105,6 +105,54 @@ for (const width of [undefined, 360, 320] as const) {
   });
 }
 
+/** 오늘의 요트 개선: the puzzle table is the player's own (equipped board surface), as in a real game. */
+test("퍼즐 보드: 장착한 보드판이 판 위에 적용된다", async ({ browser }, testInfo) => {
+  test.skip(testInfo.project.name === "mobile", "layout is the same on both; one run is enough");
+  test.setTimeout(90_000);
+  const session = await fakeLogin(worker.url, idp, `puzzle-look-${testInfo.project.name}`, ORIGIN);
+  const page = await visitor(browser, session);
+  await page.route("**/api/me/economy*", async (route) => {
+    const res = await route.fetch();
+    const j = await res.json();
+    j.snapshot.look = { ...j.snapshot.look, dice: "dice.bronze", diceLv: 1, board: "board.volcano", boardLv: 1 };
+    await route.fulfill({ response: res, json: j });
+  });
+  await page.goto(at("daily"));
+  await page.getByRole("button", { name: "퍼즐 풀기" }).click();
+  // the first puzzle may be a probability question (no table): go to a level that shows the board
+  for (const level of [/쉬움/, /보통/, /어려움/]) {
+    await page.getByRole("tab", { name: level }).click();
+    if (await page.locator(".daily-puzzle-board").count()) break;
+  }
+  const board = page.locator(".daily-puzzle-board");
+  await expect(board).toHaveClass(/board-themed/);
+});
+/** DAILY-PUZZLE-COMPACT-1: on a phone held upright the dice and the whole 12-row sheet share one screen (upper / lower halves side by side). */
+for (const width of [360, 320] as const) {
+  test(`퍼즐 모바일: 주사위와 12행 점수판이 한 화면 (${width})`, async ({ browser }, testInfo) => {
+    test.skip(testInfo.project.name === "mobile", "the browser context is made here");
+    test.setTimeout(90_000);
+    const session = await fakeLogin(worker.url, idp, `puzzle-compact-${width}`, ORIGIN);
+    const page = await visitor(browser, session, width);
+    await page.goto(at("daily"));
+    await page.getByRole("button", { name: "퍼즐 풀기" }).click();
+    for (const level of [/쉬움/, /보통/, /어려움/]) {
+      await page.getByRole("tab", { name: level }).click();
+      if (await page.locator(".daily-puzzle-board").count()) break;
+    }
+    const sheet = page.locator(".daily-puzzle-card .ui1-sheet");
+    await expect(sheet).toBeVisible();
+    await page.waitForTimeout(500);
+    const m = await page.evaluate(() => {
+      const r = (q: string) => document.querySelector(q)!.getBoundingClientRect();
+      return { vh: innerHeight, sheetBottom: r(".ui1-sheet").bottom, upperLeft: r(".score-upper").left, lowerLeft: r(".score-lower").left, upperRight: r(".score-upper").right };
+    });
+    expect(m.lowerLeft).toBeGreaterThanOrEqual(m.upperRight - 1); // two columns, not one tall stack
+    if (width === 360) expect(m.sheetBottom).toBeLessThanOrEqual(m.vh); // 360×800: whole sheet visible without scrolling
+    expect(await overflow(page)).toBeLessThanOrEqual(1);
+  });
+}
+
 /** The reward popup: only after the server paid, with the real coins, the top bar follows, and a reload never replays it. */
 for (const mode of ["motion", "reduced"] as const) {
   test(`정답 팝업: 서버 지급 확인 뒤 한 번만, 잔액 반영 (${mode === "reduced" ? "모션 감소" : "기본"})`, async ({ browser }, testInfo) => {

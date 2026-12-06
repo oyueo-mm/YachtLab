@@ -1,0 +1,62 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "GACHA-PRESENT-1",
+  "goal": "뽑기 연출 보완(지시문 13번) 1차: 받침대 재질·착정 모션·전설 프레임 잘림·NEW/중복 구분과 환급 코인 이동",
+  "track": "GACHA",
+  "status": "review",
+  "branch": "claude/project-thread-exlq64",
+  "risk": "low~medium (프런트 연출만, 서버·경제·확률 불변)",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "rationale": "일반 UI·3D 연출",
+    "verified": "unverifiable"
+  },
+  "implemented": [
+    "reveal-plan: settle(착지 감쇠 진동) 추가, 영웅+만",
+    "reveal-engine: 받침대 클리어코트 재질·황동 상단·등급색 상감 링, 세로 프레임 전설+ 카메라 후퇴·위치 보정",
+    "DrawStage: 결과 알약(새 상품/이미 보유)과 환급 코인 이동·잔액 강조(모션 감소 시 생략)"
+  ],
+  "findings": "에뮬레이션 모바일(Pixel급)에서 전설 주사위가 프레임 위로 잘리던 문제 해소. 추가 GPU 비용 없음(메시 2개·재질 1개 추가, 프레임 거버너 유지).",
+  "tests": [
+    {
+      "name": "reveal-plan vitest",
+      "result": "pass"
+    },
+    {
+      "name": "tsc --noEmit",
+      "result": "pass"
+    },
+    {
+      "name": "draw-stage3d, ui2-shop (mobile)",
+      "result": "pass"
+    }
+  ],
+  "decisions": [
+    {
+      "what": "가격·확률·천장·환급액 불변",
+      "why": "지시문 13번 금지"
+    }
+  ],
+  "approvals": [],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "remaining": [
+    "10연 3D 요약(2차)",
+    "효과음·햅틱 보강 여부",
+    "실기기 미확인"
+  ],
+  "next_steps": [
+    "CI → 독립 검증 → 병합"
+  ],
+  "depends_on": [],
+  "head": null,
+  "last_success_step": "구현·스크린샷 확인",
+  "prs": [],
+  "cycle": "NEXT-3",
+  "thread": "Fix bronze dice readability and P0 UI bugs",
+  "updated_at": "2026-12-06T12:36:32Z"
+}

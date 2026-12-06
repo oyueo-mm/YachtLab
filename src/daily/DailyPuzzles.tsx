@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Circle, XCircle } from "lucide-react";
 import { DiceArea } from "../DiceArea";
+import { equippedBoard, useOwnLook } from "../play/own-look";
+import { diceLookOf, diceMaterialOf, useBoardTheme } from "../play/Looks";
 import { MultiScoreboard } from "../MultiScoreboard";
 import { categories, names, type Category } from "../engine";
 import type { MultiGame } from "../multi-engine";
@@ -156,6 +158,9 @@ function PuzzleCard({ server, date, closed, item, rewards, paid, allCleared, has
       setPopup({ kind: "unconfirmed", level, retry: "failed" });
     }
   };
+  // the table is the one the player plays on: equipped dice skin and board surface (guests and unequipped get the default)
+  const look = useOwnLook();
+  const theme = useBoardTheme(equippedBoard(look));
   const turn = q.objective !== "probability" && pos;
   const game: MultiGame | null = turn ? {
     dice: pos.dice.map((value, id) => ({ id, value, held: !!(held & (1 << id)) })), order: [0, 1, 2, 3, 4], cards: pos.duel && pos.opponent?.card ? [pos.card, pos.opponent.card] : [pos.card], player: 0,
@@ -175,8 +180,8 @@ function PuzzleCard({ server, date, closed, item, rewards, paid, allCleared, has
             <li>{pos.rollsLeft > 0 ? `굴림 ${pos.rollsLeft}회 남음` : "굴림 끝"}</li>
             {pos.opponent && <li>상대 {pos.opponent.total}점{pos.opponent.finished ? " (경기 종료)" : pos.duel ? ` · 남은 칸 ${12 - Object.keys(pos.opponent.card ?? {}).length}개 · ${pos.duel.youFirst ? "내가 선공" : "상대가 먼저 둠"}` : ""}</li>}
           </ul>
-          <div className="game-board throw-tray daily-puzzle-board">
-            <DiceArea state={game} interactive={canAnswer && pos.rollsLeft > 0} animate={false} onToggle={(id) => setHeld((m) => m ^ (1 << id))} forceRenderer="2.5d" />
+          <div className={"game-board throw-tray daily-puzzle-board" + theme.className} style={theme.style}>
+            <DiceArea state={game} colors={diceLookOf(look)} material={diceMaterialOf(look)} interactive={canAnswer && pos.rollsLeft > 0} animate={false} onToggle={(id) => setHeld((m) => m ^ (1 << id))} forceRenderer="2.5d" />
             <div className="roll-area">
               {pos.rollsLeft > 0 && (
                 <button className="primary" disabled={!canAnswer || heldCount === 5} onClick={() => void submit(keptKey)}>{rollLabel(heldCount)}</button>
