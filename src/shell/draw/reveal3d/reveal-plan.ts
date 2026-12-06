@@ -31,6 +31,8 @@ export type StageFrame = {
   clear: number;
   /** Plinth rise 0..1, item pop 0..1 (overshoots), item spin seconds since appearing. */
   rise: number; pop: number; turn: number;
+  /** Vertical offset (world units) of a plinth item landing: a damped dip-and-rebound once the plinth has risen (영웅+). */
+  settle: number;
   /** Shock ring on the brass edge: radius scale + opacity. */
   ring: { s: number; a: number };
   /** Embers / dust strength 0..1 (particles scale with the effect budget). */
@@ -76,6 +78,7 @@ export function stageFrame(rank: number, t: number, still = false): StageFrame {
     rise: rank >= 2 ? eo(ap(t, A, 1.1)) : 1,
     pop: ap(t, A, rank === 0 ? 0.9 : 1.3),
     turn: post,
+    settle: still || rank < 2 ? 0 : -0.11 * Math.exp(-Math.max(0, t - A - 1.1) * 4.5) * Math.sin(Math.max(0, t - A - 1.1) * 13),
     ring: rank >= 2 ? { s: lerp(0.6, 1.9, eo(ap(t, impactAt, 0.9))), a: 0.9 * (1 - ap(t, impactAt, 0.9)) * (t >= impactAt ? 1 : 0) } : { s: 1, a: 0 },
     embers: rank >= 3 ? clamp(ap(t, A, 0.6)) * (1 - 0.35 * ap(t, total, 2)) : rank === 2 ? 0.35 * ap(t, A, 0.6) : 0,
     shown: t >= A,

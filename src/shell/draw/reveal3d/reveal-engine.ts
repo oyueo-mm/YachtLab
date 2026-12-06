@@ -56,6 +56,7 @@ export class RevealEngine {
   private rim = new THREE.DirectionalLight(0xbcd0ff, 1.1);
   private spot = new THREE.SpotLight(0xffffff, 0, 30, 0.42, 0.7, 1.2);
   private plinth = new THREE.Group();
+  private plGlow!: THREE.MeshBasicMaterial;
   private ringFx: THREE.Mesh;
   private disposables: { dispose: () => void }[] = [];
   private tableDice: THREE.Mesh[] = [];
@@ -125,12 +126,16 @@ export class RevealEngine {
     const base = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 5.2, 0.9, 96), baseM); base.position.y = -0.85; base.receiveShadow = true; this.scene.add(base);
     const floorM = new THREE.MeshStandardMaterial({ color: 0x0d0e12, roughness: 0.95 });
     const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 64), floorM); floor.rotation.x = -Math.PI / 2; floor.position.y = -1.3; floor.receiveShadow = true; this.scene.add(floor);
-    const plM = new THREE.MeshStandardMaterial({ color: 0x4a4654, roughness: 0.3, metalness: 0.7, envMapIntensity: 1 });
+    const plM = new THREE.MeshPhysicalMaterial({ color: 0x3a3646, roughness: 0.34, metalness: 0.75, clearcoat: 0.7, clearcoatRoughness: 0.18, envMapIntensity: 1.1 });
     const pl1 = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.4, 0.35, 64), plM); pl1.position.y = 0.17; pl1.castShadow = pl1.receiveShadow = true;
     const pl2 = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.05, 16, 96), brass); pl2.rotation.x = Math.PI / 2; pl2.position.y = 0.35;
-    this.plinth.add(pl1, pl2); this.plinth.position.y = -1.2; this.plinth.visible = false; this.scene.add(this.plinth);
-    for (const o of [top, ring, stitch, base, floor, pl1, pl2]) this.disposables.push(o.geometry);
-    this.disposables.push(leather, leatherBump, brass, stitchM, baseM, floorM, plM);
+    // upper step (brass-trimmed) and a tier-coloured inlay ring: the pedestal reads as a machined display base, not a flat cylinder
+    const pl3 = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.12, 0.12, 64), brass); pl3.position.y = 0.41; pl3.castShadow = pl3.receiveShadow = true;
+    this.plGlow = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, toneMapped: false });
+    const pl4 = new THREE.Mesh(new THREE.TorusGeometry(1.33, 0.018, 8, 96), this.plGlow); pl4.rotation.x = Math.PI / 2; pl4.position.y = 0.2;
+    this.plinth.add(pl1, pl2, pl3, pl4); this.plinth.position.y = -1.2; this.plinth.visible = false; this.scene.add(this.plinth);
+    for (const o of [top, ring, stitch, base, floor, pl1, pl2, pl3, pl4]) this.disposables.push(o.geometry);
+    this.disposables.push(leather, leatherBump, brass, stitchM, baseM, floorM, plM, this.plGlow);
   }
 
   private materialsFor(item: ItemDef, level: number) {
@@ -281,11 +286,11 @@ export class RevealEngine {
     // camera + lights
     const cw = this.opts.canvas.clientWidth || 320, ch = this.opts.canvas.clientHeight || 320;
     // a tall (phone) frame is narrow: pull the camera back so the item and plinth keep their proportions instead of filling the width
-    const portrait = cw < ch ? Math.min(1.9, Math.max(0, (ch / cw - 1) * 2.4)) : 0;
+    const portrait = cw < ch ? Math.min(1.9, Math.max(0, (ch / cw - 1) * 2.4)) + (rank >= 3 ? 1.6 : 0) : 0;
     this.camera.position.set(f.cam.x + f.shake.x, f.cam.y + f.shake.y, f.cam.z + portrait);
     this.camera.lookAt(0, f.cam.look, 0.3); this.camera.fov = f.cam.fov;
     // the result panel sits in the lower part: the item moves up into the free part of the frame as the camera settles
-    this.camera.setViewOffset(cw, ch, 0, ch * (cw < ch ? 0.36 : 0.2) * eo(Math.min(1, f.pop)), cw, ch);
+    this.camera.setViewOffset(cw, ch, 0, ch * (cw < ch ? (rank >= 3 ? 0.31 : 0.36) : 0.2) * eo(Math.min(1, f.pop)), cw, ch);
     this.camera.updateProjectionMatrix();
     let exposure = f.exposure;
     if (th.flash && this.t > APPEAR_S[rank]) { const a = this.t - APPEAR_S[rank]; exposure *= 1 + 0.7 * (Math.exp(-((a - 0.3) ** 2) / 0.003) + 0.7 * Math.exp(-((a - 0.95) ** 2) / 0.004)); }
@@ -302,7 +307,7 @@ export class RevealEngine {
     });
     // plinth + hero
     const hero = this.hero;
-    this.plinth.visible = rank >= 2 && f.shown; this.plinth.position.y = lerp(-1.2, 0, f.rise);
+    this.plinth.visible = rank >= 2 && f.shown; this.plinth.position.y = lerp(-1.2, 0, f.rise); this.plGlow.color.set(th.color);
     this.ringFx.visible = f.ring.a > 0.01; this.ringFx.scale.setScalar(4.2 * f.ring.s); (this.ringFx.material as THREE.MeshBasicMaterial).opacity = f.ring.a;
     (this.ringFx.material as THREE.MeshBasicMaterial).color.set(th.color);
     if (hero) {
@@ -313,7 +318,7 @@ export class RevealEngine {
         const dropIn = rank < 2 ? lerp(3.2, 0, eo(Math.min(1, f.pop * 1.4))) : 0;
         const isBoard = this.item?.category === "board";
         hero.scale.setScalar(isBoard ? sc * 0.44 : sc);
-        hero.position.set(0, (rank >= 2 ? 0.35 + sc * 0.5 + 0.2 * f.rise : sc * 0.5) + bounce + dropIn, 0.4);
+        hero.position.set(0, (rank >= 2 ? 0.35 + sc * 0.5 + 0.2 * f.rise + f.settle : sc * 0.5) + bounce + dropIn, 0.4);
         const turn = f.turn;
         if (isBoard) hero.rotation.set(0.95 + this.drag.y * 0.6, Math.sin(turn * 0.5) * 0.3 + this.drag.x * 0.5, 0, "YXZ");
         else hero.rotation.set(0.5 + this.drag.y + Math.sin(turn * 0.6) * 0.1, turn * (rank >= 3 ? 0.55 : 0.8) + 0.6 + this.drag.x, 0.15, "YXZ");
