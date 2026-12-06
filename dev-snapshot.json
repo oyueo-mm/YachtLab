@@ -2,11 +2,11 @@
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
   "tasks": 164,
-  "active": 79,
+  "active": 78,
   "byStage": {
-   "done": 78,
+   "done": 79,
    "deploy": 5,
-   "dev": 25,
+   "dev": 24,
    "verify": 41,
    "merge": 5,
    "research": 6,
@@ -7212,9 +7212,9 @@
    "goal": "Search Console 원본 비공개 저장, WIF와 기존 관리자 조회·내보내기 유지",
    "cycle": "SEO",
    "track": "SEO-AUTO-4",
-   "status": "blocked",
-   "stage": "dev",
-   "stageBasis": "status=in_progress, PR 있음",
+   "status": "done",
+   "stage": "done",
+   "stageBasis": "status=done (배포·운영 검증 기록 없음)",
    "priority": null,
    "risk": null,
    "thread": "Codex SEO Phase 1",
@@ -7223,23 +7223,16 @@
     511
    ],
    "head": "874a6e23f7531568e676516597eda8e6b1ecb655",
-   "updatedAt": "2026-12-05T12:58:31Z",
-   "lastStep": "운영 비공개 수집 및 OWNER 승인 Worker 배포 성공. 공개 원본 파일과 아티팩트 격리, 비인가 접근 차단 확인",
-   "nextStep": "운영 관리자 화면의 최신 스냅샷 및 통계 내보내기 인증 확인",
-   "remaining": 1,
-   "remainingFirst": [
-    "운영 관리자 화면의 최신 스냅샷 및 통계 내보내기 인증 확인"
-   ],
+   "updatedAt": "2026-12-06T02:30:04Z",
+   "lastStep": "운영 검색 노출 화면·실제 JSON 내보내기·비공개 원본의 집계 기간과 지표 일치 확인",
+   "nextStep": null,
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [
     "SEO-GSC-1"
    ],
-   "wait": {
-    "kind": "user_action",
-    "detail": "운영 관리자 세션에서 검증해야 하는 조회 및 내보내기 확인",
-    "action": "Cloud Browser에서 Google 로그인 및 관리자 패스키 인증 완료",
-    "since": null
-   },
-   "blockedBy": "production-admin-authentication",
+   "wait": null,
+   "blockedBy": null,
    "verification": null,
    "merge": null,
    "deploy": null,
@@ -9476,19 +9469,6 @@
     ],
     "sources": [
      "tasks/PASS-INSIGHT-1.json approvals"
-    ],
-    "since": null
-   },
-   {
-    "state": "now",
-    "category": "admin-auth",
-    "action": "Cloud Browser에서 Google 로그인 및 관리자 패스키 인증 완료",
-    "detail": "운영 관리자 세션에서 검증해야 하는 조회 및 내보내기 확인",
-    "tasks": [
-     "SEO-AUTO-4"
-    ],
-    "sources": [
-     "tasks/SEO-AUTO-4.json wait"
     ],
     "since": null
    },
