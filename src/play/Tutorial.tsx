@@ -11,15 +11,15 @@ import { finishTutorial } from "./tutorial-progress";
 import { Spotlight } from "../ui/Spotlight";
 
 const steps = [
-  { kind: "roll", values: [6, 6, 3, 2, 1], text: "주사위 굴리기를 누르세요." },
-  { kind: "keep", id: 0, text: "첫 번째 6을 눌러 킵하세요." },
-  { kind: "keep", id: 1, text: "두 번째 6도 킵하세요." },
-  { kind: "release", id: 1, text: "킵한 6을 한 번 더 눌러 해제하세요." },
-  { kind: "keep", id: 1, text: "해제한 6을 다시 킵하세요." },
-  { kind: "roll", values: [6, 6, 6, 4, 2], text: "킵한 주사위를 두고 나머지를 다시 굴리세요." },
-  { kind: "keep", id: 2, text: "새로 나온 6을 킵하세요." },
-  { kind: "roll", values: [6, 6, 6, 6, 2], text: "마지막으로 다시 굴리세요." },
-  { kind: "score", text: "헥사 24점을 누르면 점수판에 바로 기록돼요." },
+  { kind: "roll", values: [6, 6, 3, 2, 1], text: "한 차례에 최대 3번 굴려요. 굴리기를 눌러요." },
+  { kind: "keep", id: 0, text: "6이 둘이에요. 킵하면 다음 굴림에서 그대로 남아요." },
+  { kind: "keep", id: 1, text: "같은 눈이 많을수록 점수가 커요. 6을 하나 더 킵해요." },
+  { kind: "release", id: 1, text: "마음이 바뀌면 킵한 주사위를 다시 눌러 풀 수 있어요." },
+  { kind: "keep", id: 1, text: "6을 다시 킵해요." },
+  { kind: "roll", values: [6, 6, 6, 4, 2], text: "킵하지 않은 주사위만 다시 굴려요." },
+  { kind: "keep", id: 2, text: "6이 늘었어요. 킵해요." },
+  { kind: "roll", values: [6, 6, 6, 6, 2], text: "마지막 굴림이에요. 6이 더 나오길 노려요." },
+  { kind: "score", text: "6이 넷이라 헥사 24점이에요. 눌러 기록해요." },
 ] as const;
 
 /**
