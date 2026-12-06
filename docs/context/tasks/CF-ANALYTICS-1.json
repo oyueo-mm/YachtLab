@@ -4,12 +4,14 @@
   "goal": "Cloudflare Web Analytics·HTTP 분석을 공식 GraphQL API로 자동 수집해 관리자 웹 통계와 통계 내보내기에 통합(가짜 값 없음, 새 추적 없음)",
   "track": "CF-ANALYTICS-1",
   "cycle": "GROWTH",
-  "status": "blocked",
+  "status": "in_progress",
   "thread": "Integrate Cloudflare analytics into admin",
   "branch": "claude/project-thread-gkirq8",
-  "prs": [526],
+  "prs": [
+    526
+  ],
   "head": null,
-  "last_success_step": "수집 스크립트·워크플로·Worker 라우트·관리자 화면·내보내기·기기 제외(D-1171) 구현, 전체 단위 시험 통과",
+  "last_success_step": "PR #526 병합(d295001). 분석 종합 화면(D-1172) 구현·UI 시험 통과",
   "tests": [
     {
       "name": "vitest run (전체 238개 파일)",
@@ -24,8 +26,10 @@
     "SEO-AUTO-4"
   ],
   "remaining": [
-    "OWNER가 Cloudflare 토큰과 저장소 변수 설정 뒤 Actions verify → collect 실행, 실제 응답으로 필드 이름 대조",
-    "출처별 통합 대시보드(섹션 8): Bing·네이버·경제·상품 지표 연결"
+    "OWNER 토큰 설정 뒤 verify → collect, 실제 응답으로 필드 이름 대조·실서비스 검증",
+    "PR #526 Worker 수동 승인·배포",
+    "Bing 읽기 전용 OAuth·네이버 수동 가져오기 검토",
+    "섹션 6 회원·비회원 통합 이용자 분석(PLAY_STATS 켜짐 이후 표본)"
   ],
   "decisions": [
     {
@@ -41,6 +45,11 @@
       "what": "운영자·자동화 기기는 로컬 플래그·navigator.webdriver로 통계 전송 자체를 끔, 별도 포함 계열 없음",
       "why": "새 추적·기기 구분 신호 없이 오염 방지",
       "ref": "D-1171"
+    },
+    {
+      "what": "통합 화면은 새 요청 경로 없이 기존 읽기 전용 응답을 표로 모으고 방문 지표를 합산하지 않음",
+      "why": "단위가 다른 지표의 오해 방지, Worker 승인 대상 증가 없음",
+      "ref": "D-1172"
     }
   ],
   "approvals": [
@@ -60,10 +69,10 @@
     "manual_interventions": 0
   },
   "next_steps": [
-    "PR 병합·Pages/Worker 배포",
-    "토큰 설정 뒤 verify 실행"
+    "분석 종합 PR 병합",
+    "섹션 6 설계·구현"
   ],
-  "updated_at": "2026-12-06T08:30:00Z",
+  "updated_at": "2026-12-06T11:07:44Z",
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "Sonnet 5.5",
