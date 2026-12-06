@@ -56,5 +56,7 @@
   "last_success_step": "PR #524 생성, 단위 시험·스크린샷 확인",
   "prs": [
     524
-  ]
+  ],
+  "cycle": "NEXT-3",
+  "thread": "Fix bronze dice readability and P0 UI bugs"
 }
