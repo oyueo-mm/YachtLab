@@ -10,7 +10,7 @@
 | SEO-TECH-4 | P0 | 사이트맵 15쪽 검색 메타·대표 URL 검사 완료. 통계·전략 설명을 실험 범위에 맞게 수정 중이다. |
 | SEO-TECH-5 | P1 | 사이트맵 본문과 링크 검사 완료. 통계와 기록 순서 사이 본문 링크를 추가한다. |
 | SEO-TECH-6 | P1 | 동일한 모바일 조건에서 홈과 정적 랜딩의 LCP·CLS·초기 JS를 비교하고 필드 지표 확보 여부를 기록한다. |
-| SEO-KEYWORD-1 | P0 | 네이버 데스크톱 한국어 4개 질의의 웹 결과를 측정했다. Google·Bing과 모바일은 미측정이다. [검색엔진 표본](#2026-12-06-검색엔진별-데스크톱-표본) |
+| SEO-KEYWORD-1 | P0 | 네이버 데스크톱 4개, 모바일 8개 한국어 질의의 웹 결과를 측정했다. Google·Bing은 미측정이다. [검색엔진 표본](#2026-12-06-검색엔진별-데스크톱-표본) |
 | SEO-CONTENT-1 | P0 | 기존 통계·기록 순서·친구 대전 페이지를 우선 개선한다. 배포 후 URL 검사에서 변화 여부를 확인한다. |
 | SEO-CONTENT-2 | P1 | 기존 페이지로 충족하기 어려운 검색 의도와 게임 전환 경로가 확인되면 신규 원고를 준비한다. |
 | SEO-CONTENT-3 | P1 | 공개 DP Expert 점수 분포에 200점 기준을 추가했다. 한국어·영어 연구와 AI 대전·통계 페이지를 연결했다. |
@@ -72,6 +72,8 @@ AI 검색은 규칙 비교·평균 점수·친구 초대 질의를 고정해 엔
 | 요트다이스 친구 대전 | 10위권 미노출 | [기글어스](https://www.giggleus.com/ko/game/yacht-dice) | 미측정 | 미측정 |
 | 요트다이스 평균 점수 | 10위권 미노출 | [별토끼 점수판](https://byeoltokki.com/yacht) | 미측정 | 미측정 |
 | 요트다이스랩 | 10위권 미노출 | [기글어스 신규 콘텐츠](https://www.giggleus.com/ko/new) | 미측정 | 미측정 |
+
+같은 네 질의를 iPhone 13 모바일 브라우저 설정에서도 조회했다. 첫 10개 웹 결과에 공식 URL과 이전 GitHub Pages URL은 나타나지 않았으며, 각 질의의 첫 웹 문서는 데스크톱과 같았다. 모바일에서 추가로 측정한 ‘요트다이스 규칙’, ‘요트다이스 점수판’, ‘요트다이스 AI 대전’, ‘요트다이스 200점’도 공식 URL은 10위권에서 확인되지 않았다. 각각의 첫 웹 문서는 [yachtdice.cloud 규칙 가이드](https://yachtdice.cloud/guide), [야추 다이스 점수판](https://yacht.100-0min.com/score), [기글어스](https://www.giggleus.com/ko/game/yacht-dice), [PlayD51](https://playd51.com/ko/games/yacht-dice/)이었다. 이 관측을 `/guide/`, `/scores/`, `/ai/`, `/stats/#score-200`에 대응시킨다.
 
 Google은 비정상 트래픽 확인 화면을, Bing은 웹 결과 목록이 없는 화면을 반환했다. 퍼블릭 검색 집계나 Search Console 평균 순위는 이 표에 섞지 않는다.
 
