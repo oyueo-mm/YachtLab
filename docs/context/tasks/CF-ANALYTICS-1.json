@@ -7,7 +7,7 @@
   "status": "blocked",
   "thread": "Integrate Cloudflare analytics into admin",
   "branch": "claude/project-thread-gkirq8",
-  "prs": [],
+  "prs": [526],
   "head": null,
   "last_success_step": "수집 스크립트·워크플로·Worker 라우트·관리자 화면·내보내기·기기 제외(D-1171) 구현, 전체 단위 시험 통과",
   "tests": [
