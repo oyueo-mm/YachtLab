@@ -1,10 +1,10 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 170,
+  "tasks": 171,
   "active": 80,
   "byStage": {
-   "done": 82,
+   "done": 83,
    "deploy": 5,
    "dev": 25,
    "verify": 42,
@@ -1911,13 +1911,61 @@
    ]
   },
   {
-   "id": "DAILY-PUZZLE-LOOK-1",
-   "goal": "오늘의 요트 개선(지시문 11번): 퍼즐 판이 실제 경기와 같은 장착 주사위·보드판을 쓰도록",
+   "id": "DAILY-PUZZLE-COMPACT-1",
+   "goal": "오늘의 요트 개선(지시문 11번): 폰 세로에서 주사위와 12행 점수판을 한 화면에",
    "cycle": "NEXT-3",
    "track": "DAILY",
    "status": "review",
    "stage": "verify",
    "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Improve Daily Yacht puzzle screen",
+   "branch": "claude/project-thread-exlq64",
+   "prs": [
+    533
+   ],
+   "head": null,
+   "updatedAt": "2026-12-06T10:25:53Z",
+   "lastStep": "PR #533 생성",
+   "nextStep": "CI → 독립 검증 → 병합",
+   "remaining": 2,
+   "remainingFirst": [
+    "실기기 미확인",
+    "320×568 등 짧은 폰은 한 화면 미달(스크롤)"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "대전 화면 CSS 재사용 대신 퍼즐 전용 규칙 복제"
+   ]
+  },
+  {
+   "id": "DAILY-PUZZLE-LOOK-1",
+   "goal": "오늘의 요트 개선(지시문 11번): 퍼즐 판이 실제 경기와 같은 장착 주사위·보드판을 쓰도록",
+   "cycle": "NEXT-3",
+   "track": "DAILY",
+   "status": "done",
+   "stage": "done",
+   "stageBasis": "status=done (배포·운영 검증 기록 없음)",
    "priority": null,
    "risk": null,
    "thread": "Improve Daily Yacht puzzle screen",
@@ -1929,11 +1977,8 @@
    "updatedAt": "2026-12-06T10:20:24Z",
    "lastStep": "PR #529 생성",
    "nextStep": "CI → 독립 검증 → 병합",
-   "remaining": 2,
-   "remainingFirst": [
-    "모바일에서 점수판을 한 화면에 넣는 압축 배치(2열 점수판)는 후속 설계 필요",
-    "실기기 미확인"
-   ],
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [],
    "wait": null,
    "blockedBy": null,
