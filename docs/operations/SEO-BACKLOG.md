@@ -1,6 +1,6 @@
 # YachtDiceLab 검색 개선 백로그
 
-2026-12-05 기준. [기존 성장 로드맵](../context/MASTER-ROADMAP.md), [검색 의도·경쟁 표본](../context/SEARCH-INTENT-2026-11-26.md), [수집·제출 자동화](../context/SEO-AUTOMATION.md)를 이어 쓴다. 검색 실적 원본은 관리자 도구에서 확인한다.
+2026-12-06 기준. [기존 성장 로드맵](../context/MASTER-ROADMAP.md), [검색 의도·경쟁 표본](../context/SEARCH-INTENT-2026-11-26.md), [수집·제출 자동화](../context/SEO-AUTOMATION.md)를 이어 쓴다. 검색 실적 원본은 관리자 도구에서 확인한다.
 
 | 작업 | 우선순위 | 상태 및 완료 조건 |
 |---|---|---|
@@ -10,7 +10,7 @@
 | SEO-TECH-4 | P0 | 사이트맵 15쪽 검색 메타·대표 URL 검사 완료. 통계·전략 설명을 실험 범위에 맞게 수정 중이다. |
 | SEO-TECH-5 | P1 | 사이트맵 본문과 링크 검사 완료. 통계와 기록 순서 사이 본문 링크를 추가한다. |
 | SEO-TECH-6 | P1 | 동일한 모바일 조건에서 홈과 정적 랜딩의 LCP·CLS·초기 JS를 비교하고 필드 지표 확보 여부를 기록한다. |
-| SEO-KEYWORD-1 | P0 | 주요 경쟁 페이지와 기존 키워드 배정을 대조했다. 한국 검색 결과를 동일 조건으로 측정한다. |
+| SEO-KEYWORD-1 | P0 | 한국어 검색 표본으로 경쟁 결과와 키워드 의도를 갱신했다. 한국 지역·기기별 검색엔진 순위 실측은 남았다. [검색 표본](#2026-12-06-검색-표본) |
 | SEO-CONTENT-1 | P0 | 기존 통계·기록 순서·친구 대전 페이지를 우선 개선한다. 배포 후 URL 검사에서 변화 여부를 확인한다. |
 | SEO-CONTENT-2 | P1 | 기존 페이지로 충족하기 어려운 검색 의도와 게임 전환 경로가 확인되면 신규 원고를 준비한다. |
 | SEO-CONTENT-3 | P1 | 기존 AI·DP 실험의 버전·표본·시드·목표를 검증한 뒤 정적 자료를 확장한다. |
@@ -21,7 +21,7 @@
 | SEO-AUTO-1 | P1 | Search Console 수집을 재사용해 새 미색인·대표 URL 불일치·데이터 지연을 감시한다. |
 | SEO-AUTO-2 | P1 | Bing Webmaster API의 메서드별 데이터·권한을 확인한다. Site Scan과 AI Performance는 콘솔 및 공식 API 지원을 각각 검증한다. |
 | SEO-AUTO-3 | P1 | 네이버의 공개 API 범위를 확인한다. IndexNow 제출과 성과 조회를 별개로 추적한다. |
-| SEO-AUTO-4 | P0 | 비공개 수집 전환 완료. 실수집 후 공개 원본의 변경 및 수집 아티팩트가 없음을 확인했다. Worker 배포 완료. 운영 관리자 조회·내보내기는 인증 확인 대기다. |
+| SEO-AUTO-4 | P0 | 완료. 예약 비공개 수집, 운영 관리자 검색 노출과 JSON 내보내기의 원본 일치, 공개 원본·아티팩트 격리를 확인했다. |
 | SEO-GROWTH-1 | P1 | 기존 UTM·PLAY_STATS 집계를 확인하고 시작·완료·재방문을 관측 가능한 범위에서 분석한다. |
 | SEO-GROWTH-2 | P1 | 기존 관리자 검색 노출 화면·내보내기에 날짜 비교와 출처별 측정 상태를 추가한다. |
 
@@ -47,3 +47,17 @@
 
 - 홈은 요트다이스·야추·무료 온라인 게임, /multiplayer/는 친구와 2·3·4인 온라인 플레이, /solo/는 혼자 하기와 모바일을 맡는다. 일반 게임 추천어는 관련성·전환이 실측되기 전까지 확장 후보로 둔다.
 - /guide/는 규칙·하는 법·족보, /scores/는 점수판, /ai/는 AI 대전, /strategy/는 공략, /probability/는 확률 계산을 맡는다. /stats/는 평균 점수·분포, /strategy/order/는 기록 시점, /strategy/bonus/는 상단 보너스, /research/는 비교 실험을 맡는다.
+
+## 2026-12-06 검색 표본
+
+한국어 질의별로 같은 웹 검색 도구에서 반환된 결과를 확인했다. 이 도구는 검색엔진·지역·기기를 고정한 실측을 제공하지 않는다. 결과 순서를 Google·네이버·Bing의 순위로 기록하지 않는다. 검색엔진별 데이터는 [운영 관리자 콘솔](https://yachtlab-online.hoho96385210.workers.dev/admin/#/seo)에서 확인한다.
+
+| 질의 | 관측한 결과와 대응 페이지 |
+|---|---|
+| 요트다이스 친구와 온라인 멀티 무료 | Turnpan, moamoang, PlayBoardGames 등의 무료 플레이 결과가 보였다. 친구 초대 의도는 `/multiplayer/`, 모바일 단독 플레이는 `/solo/`에 배정한다. [Turnpan](https://turnpan.com/ko/yacht) · [moamoang](https://moamoang.co.kr/yacht-dice/) · [PlayBoardGames](https://playboardgames.org/ko/play/yahtzee) |
+| 요트다이스 평균 점수 12칸 최적 플레이 통계 | bobob의 규칙·플레이 페이지와 Pancht의 AI 실험 글이 검색됐다. `/stats/`에서 12칸 기준, 단독 플레이 목적, 표본, 재현 자료를 확인할 수 있게 한다. 기록 순서는 `/strategy/order/`에 배정한다. [bobob](https://www.bobob.app/play/yacht-dice) · [Pancht](https://seoh136199.github.io/posts/yacht-dice-ai-play-statistics/) |
+| YachtDiceLab 요트다이스랩 | 이번 반환 표본에서 공식 도메인을 확인하지 못했다. 동일 질의와 이전 GitHub Pages 주소의 노출을 다음 표본에서 비교한다. |
+
+AI 검색은 규칙 비교·평균 점수·친구 초대 질의를 고정해 엔진·시간·표기 언어와 공식 URL 인용 여부를 함께 기록한다. 이번 웹 검색은 AI 응답 인용 확인으로 집계하지 않는다.
+
+요트다이스 웹게임을 이미 소개한 [Dreamboat](https://dreamboat.kr/discover/kavotin-yacht-dice-free)와 게임 분석을 게재한 [Pancht 개발 기록](https://seoh136199.github.io/posts/yacht-dice-ai-play-statistics/)을 링크 확보 후보로 분류했다. 게임 소개에는 브라우저 플레이와 친구 초대, 분석 글에는 실험 방법과 공개 재현 링크를 근거로 사용한다. 연락·등재·백링크 성립은 아직 확인되지 않았다.

@@ -4,14 +4,14 @@
   "goal": "Search Console 원본 비공개 저장, WIF와 기존 관리자 조회·내보내기 유지",
   "track": "SEO-AUTO-4",
   "cycle": "SEO",
-  "status": "blocked",
+  "status": "done",
   "thread": "Codex SEO Phase 1",
   "branch": "codex/seo-private-storage",
   "prs": [
     511
   ],
   "head": "874a6e23f7531568e676516597eda8e6b1ecb655",
-  "last_success_step": "운영 비공개 수집 및 OWNER 승인 Worker 배포 성공. 공개 원본 파일과 아티팩트 격리, 비인가 접근 차단 확인",
+  "last_success_step": "운영 검색 노출 화면·실제 JSON 내보내기·비공개 원본의 집계 기간과 지표 일치 확인",
   "tests": [
     {
       "name": "tests/seo-search-console.test.ts",
@@ -25,9 +25,7 @@
   "depends_on": [
     "SEO-GSC-1"
   ],
-  "remaining": [
-    "운영 관리자 화면의 최신 스냅샷 및 통계 내보내기 인증 확인"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "GitHub 비공개 저장소의 Contents API와 읽기·쓰기 별도 토큰",
@@ -44,21 +42,13 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "next_steps": [
-    "운영 관리자 화면의 최신 스냅샷 및 통계 내보내기 인증 확인"
-  ],
-  "updated_at": "2026-12-05T12:58:31Z",
+  "next_steps": [],
+  "updated_at": "2026-12-06T02:30:04Z",
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "Codex",
     "effort": "unverifiable",
     "rationale": "비공개 저장 전환 구현",
     "verified": "unverifiable"
-  },
-  "blocked_by": "production-admin-authentication",
-  "wait": {
-    "kind": "user_action",
-    "detail": "운영 관리자 세션에서 검증해야 하는 조회 및 내보내기 확인",
-    "action": "Cloud Browser에서 Google 로그인 및 관리자 패스키 인증 완료"
   }
 }
