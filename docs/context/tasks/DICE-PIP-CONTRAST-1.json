@@ -3,7 +3,7 @@
   "id": "DICE-PIP-CONTRAST-1",
   "goal": "브론즈 등 금속 주사위 Lv.2~3에서 눈금이 면 색과 같아져 안 보이는 문제 수정",
   "track": "UI",
-  "status": "merged",
+  "status": "done",
   "branch": "claude/project-thread-exlq64",
   "risk": "low (렌더링 방출 마스크만 변경, 서버·경제 무관)",
   "model_assignment": {
