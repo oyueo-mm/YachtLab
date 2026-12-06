@@ -3,7 +3,7 @@
   "id": "DICE-PIP-CONTRAST-1",
   "goal": "브론즈 등 금속 주사위 Lv.2~3에서 눈금이 면 색과 같아져 안 보이는 문제 수정",
   "track": "UI",
-  "status": "review",
+  "status": "done",
   "branch": "claude/project-thread-exlq64",
   "risk": "low (렌더링 방출 마스크만 변경, 서버·경제 무관)",
   "model_assignment": {
@@ -43,20 +43,16 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "remaining": [
-    "밝은 보드판·실기기 확인",
-    "나머지 P0 UI 버그(여백·필터 등) 재현 점검"
-  ],
-  "next_steps": [
-    "CI → 독립 검증 → 병합"
-  ],
+  "remaining": [],
+  "next_steps": [],
   "depends_on": [],
   "head": null,
   "updated_at": "2026-12-06T08:14:48Z",
-  "last_success_step": "PR #524 생성, 단위 시험·스크린샷 확인",
+  "last_success_step": "PR #524 병합(94f33b0), Pages 배포·실서비스 브론즈 Lv.3 확인",
   "prs": [
     524
   ],
   "cycle": "NEXT-3",
-  "thread": "Fix bronze dice readability and P0 UI bugs"
+  "thread": "Fix bronze dice readability and P0 UI bugs",
+  "notes": "밝은 보드판·실기기는 미확인(OWNER 실기기 점검 항목)"
 }
