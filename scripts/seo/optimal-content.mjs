@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { SITE } from "./seo-lib.mjs";
 
 const S = JSON.parse(readFileSync(new URL("./optimal-play-stats.json", import.meta.url), "utf8"));
-const simulationSource = "https://github.com/oyueo-mm/YachtLab/tree/e617128af04eb7ae7a72f92ef0339af0529c9dd3/scripts/seo";
+const simulationSource = "https://github.com/oyueo-mm/YachtLab/blob/e617128af04eb7ae7a72f92ef0339af0529c9dd3/scripts/seo";
 const f1 = (n) => n.toFixed(1);
 const pct = (n, d = 1) => (n * 100).toFixed(d) + "%";
 const won = (n) => n.toLocaleString("en-US");
