@@ -3,7 +3,7 @@
   "id": "DAILY-PUZZLE-COMPACT-1",
   "goal": "오늘의 요트 개선(지시문 11번): 폰 세로에서 주사위와 12행 점수판을 한 화면에",
   "track": "DAILY",
-  "status": "review",
+  "status": "done",
   "branch": "claude/project-thread-exlq64",
   "risk": "low (CSS 레이아웃만, 마크업·서버 불변)",
   "model_assignment": {
@@ -39,20 +39,15 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "remaining": [
-    "실기기 미확인",
-    "320×568 등 짧은 폰은 한 화면 미달(스크롤)"
-  ],
-  "next_steps": [
-    "CI → 독립 검증 → 병합"
-  ],
+  "remaining": [],
+  "next_steps": [],
   "depends_on": [],
   "head": null,
-  "last_success_step": "PR #533 생성",
+  "last_success_step": "PR #533 병합·배포(5a23298)",
   "prs": [
     533
   ],
   "cycle": "NEXT-3",
   "thread": "Improve Daily Yacht puzzle screen",
-  "updated_at": "2026-12-06T10:25:53Z"
+  "updated_at": "2026-12-06T12:36:32Z"
 }
