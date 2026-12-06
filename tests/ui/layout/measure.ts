@@ -74,15 +74,29 @@ export async function collectLayout(page: Page, options: CollectOptions = {}): P
       // A page that is scrolled slides its content under the sticky header: what lies (even partly) behind the header is scrolled away, not
       // "covered" (the player scrolls it back), so it is not judged. At scrollY 0 nothing may sit under the header.
       const headerBottom = headerEl && window.scrollY > 0 ? headerEl.getBoundingClientRect().bottom : 0;
+      // The part of a control that can actually be seen: a score row scrolled out of its own scroll box (overflow hidden/auto) is cut
+      // away, so it is neither tappable there nor "overlapping" the buttons that sit under that box.
+      const clippedRect = (e: Element) => {
+        let { left: l, top: t, right: r, bottom: b } = e.getBoundingClientRect();
+        for (let a = e.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+          const cs = getComputedStyle(a);
+          if (cs.overflowX === "visible" && cs.overflowY === "visible") continue;
+          const ar = a.getBoundingClientRect();
+          if (cs.overflowX !== "visible") { l = Math.max(l, ar.left); r = Math.min(r, ar.right); }
+          if (cs.overflowY !== "visible") { t = Math.max(t, ar.top); b = Math.min(b, ar.bottom); }
+        }
+        return { x: Math.round(l), y: Math.round(t), w: Math.max(0, Math.round(r - l)), h: Math.max(0, Math.round(b - t)) };
+      };
       const controls = Array.from(document.querySelectorAll("button, a[href], [role=button], [role=tab], input:not([type=hidden]), select, summary"))
         .filter(isShown)
         .filter((e) => {
           const r = e.getBoundingClientRect();
           if (headerBottom > 0 && !e.closest("header, dialog, [role=dialog]") && r.top < headerBottom - 0.5) return false;
+          if (e.closest("dialog, [role=dialog], header") === null) { const c = clippedRect(e); if (c.w < 1 || c.h < 1) return false; }
           return r.right > 0 && r.left < vw && !e.closest("[aria-hidden=true], [inert]"); // an off-canvas drawer is not on the screen
         })
         .map((e) => {
-          const rect = rectOf(e);
+          const rect = clippedRect(e);
           const cx = Math.round(rect.x + rect.w / 2), cy = Math.round(rect.y + rect.h / 2);
           let coveredBy: string | undefined;
           if (cx >= 0 && cx < vw && cy >= 0 && cy < vh) {

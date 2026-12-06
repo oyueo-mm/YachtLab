@@ -8,5 +8,8 @@
 
 | 코드 | 종류 | 의미 | 채널 | 상태 |
 |---|---|---|---|---|
-| c001 | 캠페인 | (예시) 첫 커뮤니티 공유 | — | 예약, 사용 시 이 행을 채운다 |
-| k001 | 소재 | (예시) 첫 게시글 | — | 예약 |
+| c001 | 캠페인 | 웹게임 디렉터리·소개 사이트 무료 등록 | dreamboat, slowden | 사용 중(D-5 승인 범위: 무료 등록) |
+| k001 | 소재 | Dreamboat 등록 페이지 링크 | dreamboat | 사용 중 |
+| k002 | 소재 | SlowDen 등록 페이지 링크 | slowden | 사용 중 |
+
+링크: `?utm_source=dreamboat&utm_medium=referral&utm_campaign=c001&utm_content=k001`, `?utm_source=slowden&utm_medium=referral&utm_campaign=c001&utm_content=k002`. PLAY_STATS가 꺼져 있는 동안 자체 통계는 수집되지 않으며, 유입은 Cloudflare 참조 도메인으로 확인한다.

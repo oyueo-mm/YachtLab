@@ -4,6 +4,7 @@ import { t } from "../i18n";
 import { DieIcon } from "../Dice";
 import { names, score, type Category } from "../engine";
 import Tutorial from "./Tutorial";
+import { ScoreTour } from "./ScoreTour";
 import { Spotlight } from "../ui/Spotlight";
 import { clearLessonStep, saveLessonStep, savedLessonStep, type TutorialOutcome } from "./tutorial-progress";
 
@@ -47,7 +48,7 @@ export function ServiceTiles() {
 }
 
 /** TUTORIAL-ACTION-1: the lesson is hands-on only — operate the dice, then pick the best category. No text pages to page through. */
-const PAGES = ["주사위 조작", "족보 고르기"] as const;
+const PAGES = ["주사위 조작", "점수판", "족보 고르기"] as const;
 
 export function Onboarding({ mode, context, onFinish }: { mode: "welcome" | "lesson"; context: LessonContext; onFinish: (outcome: TutorialOutcome) => void }) {
   // A reload in the middle of the lesson comes back to the same page (this tab only).
@@ -87,7 +88,8 @@ export function Onboarding({ mode, context, onFinish }: { mode: "welcome" | "les
       <div className="onboarding-body">
         {step === 0 && <Welcome invite={context.invite} intro={context.intro !== false && !context.invite} onKnow={() => finish("experienced")} onLearn={() => setStep(1)} />}
         {step === 1 && <Tutorial lesson onExit={() => setStep(2)} />}
-        {step === 2 && <Quiz onDone={() => finish("completed")} />}
+        {step === 2 && <ScoreTour onDone={() => setStep(3)} />}
+        {step === 3 && <Quiz onDone={() => finish("completed")} />}
       </div>
       {step > 0 && (
         <footer className="onboarding-nav">

@@ -30,6 +30,8 @@ describe("contract", () => {
     expect(validKey("utm|kakao|post")).toBe(true);
     expect(validKey("utm|boardlife|post")).toBe(true);
     expect(utmPart("GeekNews")).toBe("geeknews");
+    expect(utmPart("Dreamboat")).toBe("dreamboat");
+    expect(utmPart("slowden")).toBe("slowden");
     // M-1: campaign values are closed lists — a phone number, an IP or a name never becomes a key
     expect(validKey("utm|01012345678|none")).toBe(false);
     expect(validKey("utm|192.168.0.1|none")).toBe(false);
