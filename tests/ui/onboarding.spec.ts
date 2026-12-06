@@ -43,8 +43,8 @@ test.describe("최초 방문과 첫 오프라인 게임", () => {
     await expect(roll).toBeDisabled();
     await guide.getByRole("button", { name: /헥사.*24점 기록/ }).click();
     await expect(guide.getByText("헥사 24점 기록 완료")).toBeVisible();
-    // the finished practice moves on by itself to the category quiz
-    await expect(dialog.getByRole("group", { name: "기록할 칸" })).toBeVisible({ timeout: 8000 });
+    // the finished practice moves on by itself to the scoreboard tour
+    await expect(dialog.getByRole("region", { name: "점수판 알아보기" })).toBeVisible({ timeout: 8000 });
     await dialog.getByRole("button", { name: "건너뛰기", exact: true }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page).toHaveURL(/#play-setup$/);
