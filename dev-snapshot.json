@@ -1348,11 +1348,13 @@
    "thread": "Integrate Cloudflare analytics into admin",
    "branch": "claude/project-thread-gkirq8",
    "prs": [
-    526
+    526,
+    532,
+    539
    ],
    "head": null,
-   "updatedAt": "2026-12-06T11:07:44Z",
-   "lastStep": "PR #526 병합(d295001). 분석 종합 화면(D-1172) 구현·UI 시험 통과",
+   "updatedAt": "2026-12-06T11:11:40Z",
+   "lastStep": "분석 종합(#532)·이용 행동 화면(D-1173) 구현, UI·단위 시험 통과",
    "nextStep": "분석 종합 PR 병합",
    "remaining": 4,
    "remainingFirst": [
@@ -10441,8 +10443,14 @@
   ]
  },
  "decisions": {
-  "total": 570,
+  "total": 571,
   "latest": [
+   {
+    "n": 1173,
+    "id": "D-1173",
+    "title": "관리자 \"이용 행동\" 화면은 PLAY_STATS 합계만으로 방문·세션·화면 이동·게임·튜토리얼·유입을 보이고, 개인 단위·코호트 값은 만들지 않는다 (2026-12-06, CF-ANALYTICS-1)",
+    "file": "docs/context/decisions/D-1173.md"
+   },
    {
     "n": 1172,
     "id": "D-1172",
@@ -10676,12 +10684,6 @@
     "id": "D-957",
     "title": "iOS 오디오 보강: 재생 정체 복구·구형 iOS 미디어 라우팅·prime 재시도 (2026-12-02, IOS-AUDIO-1)",
     "file": "docs/context/decisions/D-957.md"
-   },
-   {
-    "n": 956,
-    "id": "D-956",
-    "title": "분석 패스의 \"지킬 수 있는 가치\"는 서버에만 있는 것(사전 계산 심층 해설 번들, 이후 서버 계산 분석)에 두고, 상세 리뷰 무제한·기록 보관·장기 추세는 편의 가치로 판다. 서버 계산 이전은 유료 Workers 플랜(신규 과금)이 필요하므로 OWNER 승인 전에는 하지 않으며, 수익",
-    "file": "docs/context/decisions/D-956.md"
    }
   ],
   "legacyCount": 431
