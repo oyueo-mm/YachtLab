@@ -3,7 +3,7 @@
   "id": "DAILY-PUZZLE-LOOK-1",
   "goal": "오늘의 요트 개선(지시문 11번): 퍼즐 판이 실제 경기와 같은 장착 주사위·보드판을 쓰도록",
   "track": "DAILY",
-  "status": "review",
+  "status": "done",
   "branch": "claude/project-thread-exlq64",
   "risk": "low (표시만, 서버·원장·문제 불변)",
   "model_assignment": {
@@ -39,10 +39,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "remaining": [
-    "모바일에서 점수판을 한 화면에 넣는 압축 배치(2열 점수판)는 후속 설계 필요",
-    "실기기 미확인"
-  ],
+  "remaining": [],
   "next_steps": [
     "CI → 독립 검증 → 병합"
   ],
