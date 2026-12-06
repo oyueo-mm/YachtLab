@@ -105,6 +105,29 @@ for (const width of [undefined, 360, 320] as const) {
   });
 }
 
+/** 오늘의 요트 개선: the puzzle table is the player's own (equipped board surface), as in a real game. */
+test("퍼즐 보드: 장착한 보드판이 판 위에 적용된다", async ({ browser }, testInfo) => {
+  test.skip(testInfo.project.name === "mobile", "layout is the same on both; one run is enough");
+  test.setTimeout(90_000);
+  const session = await fakeLogin(worker.url, idp, `puzzle-look-${testInfo.project.name}`, ORIGIN);
+  const page = await visitor(browser, session);
+  await page.route("**/api/me/economy*", async (route) => {
+    const res = await route.fetch();
+    const j = await res.json();
+    j.snapshot.look = { ...j.snapshot.look, dice: "dice.bronze", diceLv: 1, board: "board.volcano", boardLv: 1 };
+    await route.fulfill({ response: res, json: j });
+  });
+  await page.goto(at("daily"));
+  await page.getByRole("button", { name: "퍼즐 풀기" }).click();
+  // the first puzzle may be a probability question (no table): go to a level that shows the board
+  for (const level of [/쉬움/, /보통/, /어려움/]) {
+    await page.getByRole("tab", { name: level }).click();
+    if (await page.locator(".daily-puzzle-board").count()) break;
+  }
+  const board = page.locator(".daily-puzzle-board");
+  await expect(board).toHaveClass(/board-themed/);
+});
+
 /** The reward popup: only after the server paid, with the real coins, the top bar follows, and a reload never replays it. */
 for (const mode of ["motion", "reduced"] as const) {
   test(`정답 팝업: 서버 지급 확인 뒤 한 번만, 잔액 반영 (${mode === "reduced" ? "모션 감소" : "기본"})`, async ({ browser }, testInfo) => {
