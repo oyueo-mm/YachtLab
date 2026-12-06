@@ -50,7 +50,11 @@ async function completeLesson(scope: Locator) {
   await roll.click();
   await practice.getByRole("button", { name: /헥사.*24점 기록/ }).click();
   await expect(practice.getByText("헥사 24점 기록 완료")).toBeVisible();
-  // the finished practice moves on by itself to the category quiz
+  // the finished practice moves on by itself to the scoreboard tour: tap each lit part of the real sheet
+  await expect(scope.getByRole("region", { name: "점수판 알아보기" })).toBeVisible({ timeout: 8000 });
+  for (const selector of ['tr[data-category="sixes"]', ".bonus-row", ".score-lower", ".total-row"]) {
+    await scope.locator(`.scoreboard ${selector}`).first().click({ position: { x: 6, y: 6 } });
+  }
   const options = scope.getByRole("group", { name: "기록할 칸" });
   await expect(options).toBeVisible({ timeout: 8000 });
   // Quiz: a wrong pick explains, the right one moves on by itself.
