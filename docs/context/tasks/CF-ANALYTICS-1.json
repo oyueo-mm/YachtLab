@@ -11,7 +11,7 @@
     526
   ],
   "head": null,
-  "last_success_step": "PR #526 병합(d295001). 분석 종합 화면(D-1172) 구현·UI 시험 통과",
+  "last_success_step": "분석 종합(#532)·이용 행동 화면(D-1173) 구현, UI·단위 시험 통과",
   "tests": [
     {
       "name": "vitest run (전체 238개 파일)",
@@ -29,7 +29,7 @@
     "OWNER 토큰 설정 뒤 verify → collect, 실제 응답으로 필드 이름 대조·실서비스 검증",
     "PR #526 Worker 수동 승인·배포",
     "Bing 읽기 전용 OAuth·네이버 수동 가져오기 검토",
-    "섹션 6 회원·비회원 통합 이용자 분석(PLAY_STATS 켜짐 이후 표본)"
+    "PLAY_STATS 켜짐 뒤 이용 행동 화면 실데이터 검증"
   ],
   "decisions": [
     {
@@ -50,6 +50,11 @@
       "what": "통합 화면은 새 요청 경로 없이 기존 읽기 전용 응답을 표로 모으고 방문 지표를 합산하지 않음",
       "why": "단위가 다른 지표의 오해 방지, Worker 승인 대상 증가 없음",
       "ref": "D-1172"
+    },
+    {
+      "what": "이용 행동 화면은 새 수집 없이 기존 PLAY_STATS 합계를 집계, 코호트·사람 수는 표시하지 않음",
+      "why": "개인 기록이 없는 설계 유지",
+      "ref": "D-1173"
     }
   ],
   "approvals": [
@@ -72,7 +77,7 @@
     "분석 종합 PR 병합",
     "섹션 6 설계·구현"
   ],
-  "updated_at": "2026-12-06T11:07:44Z",
+  "updated_at": "2026-12-06T11:11:40Z",
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "Sonnet 5.5",
