@@ -18,7 +18,7 @@
 | SEO-GEO-2 | P1 | 고정 질의로 서비스 언급·직접 인용·경쟁사 인용을 수동 표본화한다. |
 | SEO-BACKLINK-1 | P1 | 공개적으로 확인 가능한 경쟁 사이트의 인용 출처와 링크를 조사한다. |
 | SEO-BACKLINK-2 | P1 | 기존 [성장 자료](GROWTH-SEO-1.md)를 바탕으로 채널별 초안과 UTM을 준비한다. |
-| SEO-AUTO-1 | P1 | Search Console 수집을 재사용해 새 미색인·대표 URL 불일치·데이터 지연을 감시한다. |
+| SEO-AUTO-1 | P1 | 완료. 새 미색인·대표 URL 불일치·검사 및 사이트맵 이상·수집 간격 36시간 초과를 감시한다. 수집이 중단되면 다음 실행에서 누락을 감지한다. [운영 수집](https://github.com/oyueo-mm/YachtLab/actions/runs/47600230277) |
 | SEO-AUTO-2 | P1 | Bing Webmaster API의 메서드별 데이터·권한을 확인한다. Site Scan과 AI Performance는 콘솔 및 공식 API 지원을 각각 검증한다. |
 | SEO-AUTO-3 | P1 | 네이버의 공개 API 범위를 확인한다. IndexNow 제출과 성과 조회를 별개로 추적한다. |
 | SEO-AUTO-4 | P0 | 완료. 예약 비공개 수집, 운영 관리자 검색 노출과 JSON 내보내기의 원본 일치, 공개 원본·아티팩트 격리를 확인했다. |
