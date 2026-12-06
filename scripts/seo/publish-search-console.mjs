@@ -6,7 +6,6 @@ const PATH = "seo-state/search-console.json";
 const MAX_BYTES = 512 * 1024;
 class PublishError extends Error {}
 
-const DAY_MS = 86_400_000;
 const NOT_INDEXED = new Set(["NEUTRAL", "FAIL"]);
 
 function storedSnapshot(file) {
@@ -43,10 +42,6 @@ export function searchConsoleWarnings(current, previous) {
   const now = Date.parse(current.generatedAt);
   if (now - Date.parse(previous?.generatedAt) > 36 * 60 * 60 * 1000) {
     warnings.push("Search Console collection resumed after a delay.");
-  }
-  const reportEnd = Date.parse(current.performance?.range?.to);
-  if (Math.floor(now / DAY_MS) - Math.floor(reportEnd / DAY_MS) > 4) {
-    warnings.push("Search Console performance data is delayed. Review the private report.");
   }
   return warnings;
 }

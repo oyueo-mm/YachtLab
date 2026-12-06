@@ -150,7 +150,7 @@ describe("private index monitoring", () => {
   });
 
   it("uses the previous private version and leaves the published snapshot byte-for-byte intact", async () => {
-    const current = { ...storageSnapshot, generatedAt: "2026-12-07T00:00:00Z", performance: { range: { to: "2026-12-02" } } };
+    const current = { ...storageSnapshot, generatedAt: "2026-12-07T00:00:00Z" };
     const payload = Buffer.from(JSON.stringify(current));
     const content = Buffer.from(JSON.stringify(previous)).toString("base64");
     const responses = [json(privateRepo), json({ type: "file", sha: "a".repeat(40), encoding: "base64", content }), json({}, 200)];
@@ -160,7 +160,6 @@ describe("private index monitoring", () => {
     };
     expect(await publishSearchConsole({ repository, token: TOKEN, payload, fetchFn })).toEqual([
       "Search Console collection resumed after a delay.",
-      "Search Console performance data is delayed. Review the private report.",
     ]);
   });
 });
