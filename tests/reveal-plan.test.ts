@@ -28,6 +28,14 @@ describe("3D reveal plan (GACHA-ART-FINAL): presentation only", () => {
     expect(Math.hypot(stageFrame(3, hit + 2).shake.x, stageFrame(3, hit + 2).shake.y)).toBeLessThan(0.001);
     expect(Math.hypot(stageFrame(3, hit, true).shake.x, stageFrame(3, hit, true).shake.y)).toBe(0);
   });
+  it("a plinth item settles: dips and rebounds after the plinth rises, then rests; low tiers and still mode have none", () => {
+    const s0 = APPEAR_S[3] + 1.1;
+    expect(Math.abs(stageFrame(3, s0).settle)).toBe(0);
+    expect(Math.abs(stageFrame(3, s0 + 0.12).settle)).toBeGreaterThan(0.02);
+    expect(Math.abs(stageFrame(3, s0 + 3).settle)).toBeLessThan(0.001);
+    expect(stageFrame(1, s0 + 0.12).settle).toBe(0);
+    expect(stageFrame(3, s0 + 0.12, true).settle).toBe(0);
+  });
   it("is a pure function of tier and time: the result is never an input", () => {
     expect(stageFrame(2, 1.234)).toEqual(stageFrame(2, 1.234));
     expect(stageCues(3, false)).toEqual(stageCues(3, false));
