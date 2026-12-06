@@ -1,10 +1,10 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 171,
+  "tasks": 172,
   "active": 80,
   "byStage": {
-   "done": 83,
+   "done": 84,
    "deploy": 5,
    "dev": 25,
    "verify": 42,
@@ -1915,9 +1915,9 @@
    "goal": "오늘의 요트 개선(지시문 11번): 폰 세로에서 주사위와 12행 점수판을 한 화면에",
    "cycle": "NEXT-3",
    "track": "DAILY",
-   "status": "review",
-   "stage": "verify",
-   "stageBasis": "status=review",
+   "status": "done",
+   "stage": "done",
+   "stageBasis": "status=done (배포·운영 검증 기록 없음)",
    "priority": null,
    "risk": null,
    "thread": "Improve Daily Yacht puzzle screen",
@@ -1926,14 +1926,11 @@
     533
    ],
    "head": null,
-   "updatedAt": "2026-12-06T10:25:53Z",
-   "lastStep": "PR #533 생성",
-   "nextStep": "CI → 독립 검증 → 병합",
-   "remaining": 2,
-   "remainingFirst": [
-    "실기기 미확인",
-    "320×568 등 짧은 폰은 한 화면 미달(스크롤)"
-   ],
+   "updatedAt": "2026-12-06T12:36:32Z",
+   "lastStep": "PR #533 병합·배포(5a23298)",
+   "nextStep": null,
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [],
    "wait": null,
    "blockedBy": null,
@@ -3922,6 +3919,53 @@
     "판매 종료 채팅 23종은 판매 종료 이모티콘과 같은 규칙(신규 획득 불가, 소유자 보존)",
     "승인 전 Pages 선배포 호환: 이전 두 세대 확률표 인식(clientOdds.previous)",
     "가격 250/2,500 유지·환급·확률 유지, 풀 배포 2주 뒤 운영 통계로 재평가, 신규 상품과 함께 풀 확대"
+   ]
+  },
+  {
+   "id": "GACHA-PRESENT-1",
+   "goal": "뽑기 연출 보완(지시문 13번) 1차: 받침대 재질·착정 모션·전설 프레임 잘림·NEW/중복 구분과 환급 코인 이동",
+   "cycle": "NEXT-3",
+   "track": "GACHA",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Fix bronze dice readability and P0 UI bugs",
+   "branch": "claude/project-thread-exlq64",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-06T12:36:32Z",
+   "lastStep": "구현·스크린샷 확인",
+   "nextStep": "CI → 독립 검증 → 병합",
+   "remaining": 3,
+   "remainingFirst": [
+    "10연 3D 요약(2차)",
+    "효과음·햅틱 보강 여부",
+    "실기기 미확인"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "가격·확률·천장·환급액 불변"
    ]
   },
   {
