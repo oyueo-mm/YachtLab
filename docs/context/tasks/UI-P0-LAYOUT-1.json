@@ -53,8 +53,10 @@
   ],
   "depends_on": [],
   "head": null,
-  "last_success_step": "로컬 프로브와 관련 UI 시험 통과, PR 생성 직전",
-  "prs": [],
+  "last_success_step": "PR #527 생성",
+  "prs": [
+    527
+  ],
   "cycle": "NEXT-3",
   "thread": "Fix bronze dice readability and P0 UI bugs",
   "updated_at": "2026-12-06T09:06:37Z"
