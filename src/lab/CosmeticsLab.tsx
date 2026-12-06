@@ -16,6 +16,7 @@ import { BonusMoments } from "../bonus-moment";
 import { BonusProgress } from "../Scoreboard";
 import type { Card } from "../engine";
 import { GachaPreview } from "./GachaPreview";
+import { UpgradePreview } from "./UpgradePreview";
 
 /**
  * 꾸미기 미리보기 (A2, test environment). Everything here uses the SAME components as the game
@@ -226,6 +227,7 @@ export default function CosmeticsLab() {
         <button type="button" className="primary" onClick={() => { unlockAudio(); setFxKey((n) => n + 1); }}>재생</button>
       </section>
       <GachaPreview />
+      <UpgradePreview />
     </section>
   );
 }
