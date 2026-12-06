@@ -37,7 +37,7 @@ export function buildRows(o: Overview | null, p: PlayReply | null, s: SeoReply |
     { id: "naver", source: "네이버 서치어드바이저", measures: "검색 노출·클릭", state: "missing", value: "수집하지 않음", basis: "공개 성과 API가 확인되지 않아 자동 수집 안 함(수동 가져오기 검토)", collected: "—", trust: { label: "해당 없음", tone: "neutral" } },
     { id: "play", source: "자체 이용 통계(PLAY_STATS)", measures: "기기 보고 방문·화면·경기 시작/완료·기능 이용", state: p?.status === "ok" ? "ok" : p?.status === "failed" ? "failed" : "off",
       value: p?.status === "ok" ? "수집 중" : p?.status === "failed" ? "조회 실패" : "꺼짐", basis: "기기 보고(합계만, 개별 행동 없음) · KST 일 · 운영자·자동화 기기 제외", collected: p?.generatedAt ? stamp(new Date(p.generatedAt).toISOString()) : "—",
-      trust: { label: p?.status === "ok" ? "참고(기기 보고)" : "해당 없음", tone: "neutral" }, detail: "dashboard" },
+      trust: { label: p?.status === "ok" ? "참고(기기 보고 표본)" : "해당 없음", tone: "neutral" }, detail: "behavior" },
     { id: "server", source: "서버 통계(회원·경기·매칭)", measures: "활동 회원·종료 경기·매칭", state: o ? "ok" : "failed",
       value: o ? `${dau ? `활동 회원 ${nf.format(dau.dau)}(${dau.day}) · ` : ""}종료 경기 ${nf.format(o.matches?.total ?? 0)}` : "조회 실패", basis: "서버가 직접 센 값 · KST 일 · 최근 30일", collected: o?.generatedAt ? stamp(new Date(o.generatedAt).toISOString()) : "—",
       trust: { label: "높음(서버 집계)", tone: "ok" }, detail: "dashboard" },

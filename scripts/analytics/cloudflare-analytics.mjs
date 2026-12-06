@@ -95,8 +95,13 @@ export async function fieldsOf(fetchFn, token, typeName) {
   return (d.__type?.fields ?? []).map((f) => ({ name: f.name, type: unwrap(f.type) }));
 }
 
+/** The public schema names its root types in lower case (`account`, `zone`), so try that spelling when the capitalised one is unknown. */
 async function typeOfField(fetchFn, token, parent, field) {
-  return (await fieldsOf(fetchFn, token, parent)).find((f) => f.name === field)?.type ?? null;
+  for (const name of [parent, parent.charAt(0).toLowerCase() + parent.slice(1)]) {
+    const hit = (await fieldsOf(fetchFn, token, name)).find((f) => f.name === field)?.type;
+    if (hit) return hit;
+  }
+  return null;
 }
 
 const rowsOf = (data, scope, alias = "rows") => data?.viewer?.[scope]?.[0]?.[alias] ?? [];
