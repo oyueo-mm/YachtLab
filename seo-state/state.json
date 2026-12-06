@@ -8,8 +8,8 @@
           "fingerprint": "ec42e56b7f418330"
         },
         "https://yachtdicelab.app/guide/": {
-          "lastmod": "2026-12-03",
-          "fingerprint": "5d74aa524484b58b"
+          "lastmod": "2026-12-06",
+          "fingerprint": "4591309996dfaf6a"
         },
         "https://yachtdicelab.app/research/": {
           "lastmod": "2026-12-06",
@@ -21,53 +21,53 @@
         },
         "https://yachtdicelab.app/faq/": {
           "lastmod": "2026-12-06",
-          "fingerprint": "e8f0606a4cc87b46"
+          "fingerprint": "eaf597768ec0e364"
         },
         "https://yachtdicelab.app/ai/": {
           "lastmod": "2026-12-06",
           "fingerprint": "dc42125a7ba2c58a"
         },
         "https://yachtdicelab.app/multiplayer/": {
-          "lastmod": "2026-12-05",
-          "fingerprint": "b8ef306fa87546d3"
+          "lastmod": "2026-12-06",
+          "fingerprint": "a25e6b9ccd8bce34"
         },
         "https://yachtdicelab.app/strategy/": {
-          "lastmod": "2026-12-03",
-          "fingerprint": "d474b6492d62d425"
+          "lastmod": "2026-12-06",
+          "fingerprint": "ad29cc8f8b939995"
         },
         "https://yachtdicelab.app/scores/": {
-          "lastmod": "2026-12-03",
-          "fingerprint": "d327dc2310086bb1"
+          "lastmod": "2026-12-06",
+          "fingerprint": "be9258224e5f6045"
         },
         "https://yachtdicelab.app/probability/": {
-          "lastmod": "2026-12-02",
-          "fingerprint": "e1c650e6f6ad684b"
+          "lastmod": "2026-12-06",
+          "fingerprint": "53ccfb8ed41cf878"
         },
         "https://yachtdicelab.app/solo/": {
-          "lastmod": "2026-12-03",
-          "fingerprint": "a2496303e40668d7"
+          "lastmod": "2026-12-06",
+          "fingerprint": "8a0f61fcde2868b0"
         },
         "https://yachtdicelab.app/stats/": {
           "lastmod": "2026-12-06",
-          "fingerprint": "0e53c6c35f9b9c91"
+          "fingerprint": "0ab9558739cc8c89"
         },
         "https://yachtdicelab.app/strategy/opening/": {
-          "lastmod": "2026-12-03",
-          "fingerprint": "1ffc217daa00e1ba"
+          "lastmod": "2026-12-06",
+          "fingerprint": "1c73cd676b8f2a41"
         },
         "https://yachtdicelab.app/strategy/bonus/": {
-          "lastmod": "2026-12-03",
-          "fingerprint": "c726adff6358a293"
+          "lastmod": "2026-12-06",
+          "fingerprint": "e909675ca107dd5b"
         },
         "https://yachtdicelab.app/strategy/order/": {
-          "lastmod": "2026-12-05",
-          "fingerprint": "101ea581a12784e5"
+          "lastmod": "2026-12-06",
+          "fingerprint": "59c14bcf3f271180"
         }
       },
       "lastSuccess": {
-        "at": "2026-12-06T07:59:41.341Z",
+        "at": "2026-12-06T15:07:45.395Z",
         "status": 200,
-        "count": 4
+        "count": 11
       }
     },
     "naver": {
@@ -77,8 +77,8 @@
           "fingerprint": "ec42e56b7f418330"
         },
         "https://yachtdicelab.app/guide/": {
-          "lastmod": "2026-12-03",
-          "fingerprint": "5d74aa524484b58b"
+          "lastmod": "2026-12-06",
+          "fingerprint": "4591309996dfaf6a"
         },
         "https://yachtdicelab.app/research/": {
           "lastmod": "2026-12-06",
@@ -90,56 +90,56 @@
         },
         "https://yachtdicelab.app/faq/": {
           "lastmod": "2026-12-06",
-          "fingerprint": "e8f0606a4cc87b46"
+          "fingerprint": "eaf597768ec0e364"
         },
         "https://yachtdicelab.app/ai/": {
           "lastmod": "2026-12-06",
           "fingerprint": "dc42125a7ba2c58a"
         },
         "https://yachtdicelab.app/multiplayer/": {
-          "lastmod": "2026-12-05",
-          "fingerprint": "b8ef306fa87546d3"
+          "lastmod": "2026-12-06",
+          "fingerprint": "a25e6b9ccd8bce34"
         },
         "https://yachtdicelab.app/strategy/": {
-          "lastmod": "2026-12-03",
-          "fingerprint": "d474b6492d62d425"
+          "lastmod": "2026-12-06",
+          "fingerprint": "ad29cc8f8b939995"
         },
         "https://yachtdicelab.app/scores/": {
-          "lastmod": "2026-12-03",
-          "fingerprint": "d327dc2310086bb1"
+          "lastmod": "2026-12-06",
+          "fingerprint": "be9258224e5f6045"
         },
         "https://yachtdicelab.app/probability/": {
-          "lastmod": "2026-12-02",
-          "fingerprint": "e1c650e6f6ad684b"
+          "lastmod": "2026-12-06",
+          "fingerprint": "53ccfb8ed41cf878"
         },
         "https://yachtdicelab.app/solo/": {
-          "lastmod": "2026-12-03",
-          "fingerprint": "a2496303e40668d7"
+          "lastmod": "2026-12-06",
+          "fingerprint": "8a0f61fcde2868b0"
         },
         "https://yachtdicelab.app/stats/": {
           "lastmod": "2026-12-06",
-          "fingerprint": "0e53c6c35f9b9c91"
+          "fingerprint": "0ab9558739cc8c89"
         },
         "https://yachtdicelab.app/strategy/opening/": {
-          "lastmod": "2026-12-03",
-          "fingerprint": "1ffc217daa00e1ba"
+          "lastmod": "2026-12-06",
+          "fingerprint": "1c73cd676b8f2a41"
         },
         "https://yachtdicelab.app/strategy/bonus/": {
-          "lastmod": "2026-12-03",
-          "fingerprint": "c726adff6358a293"
+          "lastmod": "2026-12-06",
+          "fingerprint": "e909675ca107dd5b"
         },
         "https://yachtdicelab.app/strategy/order/": {
-          "lastmod": "2026-12-05",
-          "fingerprint": "101ea581a12784e5"
+          "lastmod": "2026-12-06",
+          "fingerprint": "59c14bcf3f271180"
         }
       },
       "lastSuccess": {
-        "at": "2026-12-06T07:59:41.341Z",
+        "at": "2026-12-06T15:07:45.395Z",
         "status": 200,
-        "count": 4
+        "count": 11
       }
     }
   },
   "sitemap": "https://yachtdicelab.app/sitemap.xml",
-  "updatedAt": "2026-12-06T14:33:37.595Z"
+  "updatedAt": "2026-12-06T15:07:45.395Z"
 }
