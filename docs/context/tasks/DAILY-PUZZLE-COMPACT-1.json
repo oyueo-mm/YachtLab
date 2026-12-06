@@ -39,10 +39,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "remaining": [
-    "실기기 미확인",
-    "320×568 등 짧은 폰은 한 화면 미달(스크롤)"
-  ],
+  "remaining": [],
   "next_steps": [],
   "depends_on": [],
   "head": null,
@@ -52,5 +49,5 @@
   ],
   "cycle": "NEXT-3",
   "thread": "Improve Daily Yacht puzzle screen",
-  "updated_at": "2026-12-06T10:25:53Z"
+  "updated_at": "2026-12-06T12:36:32Z"
 }
