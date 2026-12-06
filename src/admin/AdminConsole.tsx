@@ -9,6 +9,7 @@ import { Icon } from "./ui/icons";
 import { PrefsContext, usePrefsState } from "./ui/prefs";
 import { Dashboard } from "./screens/Dashboard";
 import { Seo } from "./screens/Seo";
+import { WebAnalytics } from "./screens/WebAnalytics";
 import { Deploy, DevStatus, OwnerTodo, Quality, Roadmap } from "./screens/DevDashboard";
 import { Stats } from "./screens/Stats";
 import { Report } from "./screens/Report";
@@ -240,6 +241,7 @@ function Screen({ menu, param, ctx }: { menu: Menu; param?: string; ctx: Ctx }) 
     case "matches": case "matching": case "economy": case "items": case "quests": return <Stats ctx={ctx} section={menu} />;
     case "export": return <Report ctx={ctx} />;
     case "seo": return <Seo ctx={ctx} />;
+    case "web": return <WebAnalytics ctx={ctx} />;
     case "system": return <System ctx={ctx} />;
     case "labs": return <Labs ctx={ctx} />;
     case "dev": return <DevStatus ctx={ctx} />;
