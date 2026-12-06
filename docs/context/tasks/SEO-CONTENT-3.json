@@ -7,19 +7,58 @@
   "status": "review",
   "thread": "Codex SEO discovery",
   "branch": "codex/seo-research-discovery",
-  "prs": [],
+  "prs": [
+    520
+  ],
   "head": null,
   "last_success_step": "점수 분포와 AI 연구 경로를 생성하고 검색 표본 및 공식 성과 API 범위를 기록",
   "tests": [
-    { "name": "SEO 정적 생성 비교 및 Vitest SEO 페이지·규칙", "result": "pass" }
+    {
+      "name": "SEO 정적 생성 비교 및 Vitest SEO 페이지·규칙",
+      "result": "pass"
+    }
   ],
   "depends_on": [],
-  "remaining": ["독립 검증, 필수 CI, 정적 배포 및 운영 페이지 확인"],
+  "remaining": [
+    "독립 검증, 필수 CI, 정적 배포 및 운영 페이지 확인"
+  ],
   "decisions": [
-    { "what": "기존 정적 페이지 재사용", "why": "공개 시뮬레이션을 근거로 쓰고 기존 검색 URL을 유지" }
+    {
+      "what": "기존 정적 페이지 재사용",
+      "why": "공개 시뮬레이션을 근거로 쓰고 기존 검색 URL을 유지"
+    }
   ],
   "approvals": [],
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "next_steps": ["병합 후 AI·통계·연구 페이지의 새 본문과 링크를 확인"],
-  "updated_at": "2026-12-06T03:06:20Z"
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "next_steps": [
+    "병합 후 AI·통계·연구 페이지의 새 본문과 링크를 확인"
+  ],
+  "updated_at": "2026-12-06T03:07:14Z",
+  "delivery": {
+    "priority": "P1",
+    "risk": "medium",
+    "verification": {
+      "scope": "정적 생성, 점수 계산, 연구 링크, 검색 표본",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "필수 CI와 독립 검증"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "pending",
+      "live_check": "not_run"
+    }
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "Codex",
+    "effort": "unverifiable",
+    "rationale": "기존 SEO 페이지와 공개 자료 개선",
+    "verified": "unverifiable"
+  }
 }

@@ -70,8 +70,8 @@ AI 검색은 규칙 비교·평균 점수·친구 초대 질의를 고정해 엔
 |---|---|---|---|---|
 | 요트다이스 온라인 | 10위권 미노출 | [yachtdice.cloud](https://yachtdice.cloud/) | 미측정 | 미측정 |
 | 요트다이스 친구 대전 | 10위권 미노출 | [기글어스](https://www.giggleus.com/ko/game/yacht-dice) | 미측정 | 미측정 |
-| 요트다이스 평균 점수 | 10위권 미노출 | 별토끼 | 미측정 | 미측정 |
-| 요트다이스랩 | 10위권 미노출 | [기글어스](https://www.giggleus.com/ko/game/yacht-dice) | 미측정 | 미측정 |
+| 요트다이스 평균 점수 | 10위권 미노출 | [별토끼 점수판](https://byeoltokki.com/yacht) | 미측정 | 미측정 |
+| 요트다이스랩 | 10위권 미노출 | [기글어스 신규 콘텐츠](https://www.giggleus.com/ko/new) | 미측정 | 미측정 |
 
 Google은 비정상 트래픽 확인 화면을, Bing은 웹 결과 목록이 없는 화면을 반환했다. 퍼블릭 검색 집계나 Search Console 평균 순위는 이 표에 섞지 않는다.
 
