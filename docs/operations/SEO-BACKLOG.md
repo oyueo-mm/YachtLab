@@ -10,17 +10,17 @@
 | SEO-TECH-4 | P0 | 사이트맵 15쪽 검색 메타·대표 URL 검사 완료. 통계·전략 설명을 실험 범위에 맞게 수정 중이다. |
 | SEO-TECH-5 | P1 | 사이트맵 본문과 링크 검사 완료. 통계와 기록 순서 사이 본문 링크를 추가한다. |
 | SEO-TECH-6 | P1 | 동일한 모바일 조건에서 홈과 정적 랜딩의 LCP·CLS·초기 JS를 비교하고 필드 지표 확보 여부를 기록한다. |
-| SEO-KEYWORD-1 | P0 | 한국어 검색 표본으로 경쟁 결과와 키워드 의도를 갱신했다. 한국 지역·기기별 검색엔진 순위 실측은 남았다. [검색 표본](#2026-12-06-검색-표본) |
+| SEO-KEYWORD-1 | P0 | 네이버 데스크톱 한국어 4개 질의의 웹 결과를 측정했다. Google·Bing과 모바일은 미측정이다. [검색엔진 표본](#2026-12-06-검색엔진별-데스크톱-표본) |
 | SEO-CONTENT-1 | P0 | 기존 통계·기록 순서·친구 대전 페이지를 우선 개선한다. 배포 후 URL 검사에서 변화 여부를 확인한다. |
 | SEO-CONTENT-2 | P1 | 기존 페이지로 충족하기 어려운 검색 의도와 게임 전환 경로가 확인되면 신규 원고를 준비한다. |
-| SEO-CONTENT-3 | P1 | 기존 AI·DP 실험의 버전·표본·시드·목표를 검증한 뒤 정적 자료를 확장한다. |
+| SEO-CONTENT-3 | P1 | 공개 DP Expert 점수 분포에 200점 기준을 추가했다. 한국어·영어 연구와 AI 대전·통계 페이지를 연결했다. |
 | SEO-GEO-1 | P0 | 공식 크롤러 문서와 공개 응답 점검. 검색 크롤러와 모델 학습 크롤러 정책을 구분한다. |
-| SEO-GEO-2 | P1 | 고정 질의로 서비스 언급·직접 인용·경쟁사 인용을 수동 표본화한다. |
+| SEO-GEO-2 | P1 | 한국어 평균 점수 질의로 AI 답변 수집을 시도했다. 답변·인용을 읽을 수 있는 표본은 남았다. |
 | SEO-BACKLINK-1 | P1 | 공개적으로 확인 가능한 경쟁 사이트의 인용 출처와 링크를 조사한다. |
-| SEO-BACKLINK-2 | P1 | 기존 [성장 자료](GROWTH-SEO-1.md)를 바탕으로 채널별 초안과 UTM을 준비한다. |
+| SEO-BACKLINK-2 | P1 | Dreamboat 등록 조건과 문안을 확인했다. SlowDen, 디스콰이엇, Show HN을 후보에 추가했다. 실제 제출은 OWNER 승인 후 진행한다. |
 | SEO-AUTO-1 | P1 | 완료. 새 미색인·대표 URL 불일치·검사 및 사이트맵 이상·수집 간격 36시간 초과를 감시한다. 수집이 중단되면 다음 실행에서 누락을 감지한다. [운영 수집](https://github.com/oyueo-mm/YachtLab/actions/runs/47600230277) |
-| SEO-AUTO-2 | P1 | Bing Webmaster API의 메서드별 데이터·권한을 확인한다. Site Scan과 AI Performance는 콘솔 및 공식 API 지원을 각각 검증한다. |
-| SEO-AUTO-3 | P1 | 네이버의 공개 API 범위를 확인한다. IndexNow 제출과 성과 조회를 별개로 추적한다. |
+| SEO-AUTO-2 | P1 | 공식 웹마스터 성과 API와 읽기 범위를 확인했다. 실제 속성 응답과 Site Scan·AI Performance API 지원은 미확인이다. |
+| SEO-AUTO-3 | P1 | 웹마스터 클릭·노출 리포트와 공개 웹문서 검색 API를 확인했다. 사이트 성과 조회용 공개 API는 확인되지 않았다. |
 | SEO-AUTO-4 | P0 | 완료. 예약 비공개 수집, 운영 관리자 검색 노출과 JSON 내보내기의 원본 일치, 공개 원본·아티팩트 격리를 확인했다. |
 | SEO-GROWTH-1 | P1 | 기존 UTM·PLAY_STATS 집계를 확인하고 시작·완료·재방문을 관측 가능한 범위에서 분석한다. |
 | SEO-GROWTH-2 | P1 | 기존 관리자 검색 노출 화면·내보내기에 날짜 비교와 출처별 측정 상태를 추가한다. |
@@ -61,3 +61,28 @@
 AI 검색은 규칙 비교·평균 점수·친구 초대 질의를 고정해 엔진·시간·표기 언어와 공식 URL 인용 여부를 함께 기록한다. 이번 웹 검색은 AI 응답 인용 확인으로 집계하지 않는다.
 
 요트다이스 웹게임을 이미 소개한 [Dreamboat](https://dreamboat.kr/discover/kavotin-yacht-dice-free)와 게임 분석을 게재한 [Pancht 개발 기록](https://seoh136199.github.io/posts/yacht-dice-ai-play-statistics/)을 링크 확보 후보로 분류했다. 게임 소개에는 브라우저 플레이와 친구 초대, 분석 글에는 실험 방법과 공개 재현 링크를 근거로 사용한다. 연락·등재·백링크 성립은 아직 확인되지 않았다.
+
+## 2026-12-06 검색엔진별 데스크톱 표본
+
+한국어·1440×1000 데스크톱·로그아웃 Cloud 환경의 한 시점 표본이다. 한국어·한국 지역 요청 설정을 사용했으며 국내 IP와 모바일은 확인하지 않았다. 네이버는 첫 화면에서 웹 문서 제목 링크 10개를 표시 순서대로 세었다. 광고·쇼핑·블로그 등 별도 영역은 제외했다. 이전 GitHub Pages URL도 네이버의 수집된 웹 문서 목록에 없었다.
+
+| 질의 | 네이버 웹 결과 내 공식 URL | 네이버 웹 결과 1위 | Google | Bing |
+|---|---|---|---|---|
+| 요트다이스 온라인 | 10위권 미노출 | [yachtdice.cloud](https://yachtdice.cloud/) | 미측정 | 미측정 |
+| 요트다이스 친구 대전 | 10위권 미노출 | [기글어스](https://www.giggleus.com/ko/game/yacht-dice) | 미측정 | 미측정 |
+| 요트다이스 평균 점수 | 10위권 미노출 | 별토끼 | 미측정 | 미측정 |
+| 요트다이스랩 | 10위권 미노출 | [기글어스](https://www.giggleus.com/ko/game/yacht-dice) | 미측정 | 미측정 |
+
+Google은 비정상 트래픽 확인 화면을, Bing은 웹 결과 목록이 없는 화면을 반환했다. 퍼블릭 검색 집계나 Search Console 평균 순위는 이 표에 섞지 않는다.
+
+기글어스는 같은 기기 2~4인 모드와 실물용 점수판을 제공한다. Bloob은 친구·봇 상대의 3D 플레이를 내세운다. YachtDiceLab은 서로 다른 기기에서 초대 링크로 플레이하는 흐름과 게임 리뷰, 공개 12칸 단독 플레이 데이터·1:1 AI 벤치마크를 설명에 앞세운다. [기글어스](https://www.giggleus.com/ko/game/yacht-dice) · [Bloob](https://bloob.io/ko/yacht) · [친구 대전](https://yachtdicelab.app/multiplayer/) · [AI 연구](https://yachtdicelab.app/research/)
+
+### AI 검색 표본
+
+평균 점수 한국어 질의에 대한 공개 답변과 직접 인용 URL을 조사했다. 네이버의 ‘요트다이스 온라인’과 ‘요트다이스 평균 점수’에는 AI 브리핑 제목이 표시됐으나 응답 본문이나 출처는 조회되지 않았다. ChatGPT·Perplexity·Copilot의 로그아웃 환경에서도 비교 가능한 답변을 확보하지 못했다. 서비스명 언급과 공식 URL 인용은 미측정이다. Bing의 AI Performance는 Copilot 등 지원 서비스 인용 집계를 제공하며 해당 사이트 계정의 콘솔에서 확인한다. [Bing AI Performance](https://blogs.bing.com/webmaster/2026/2/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview/)
+
+### 무료 등록과 성과 수집
+
+- Dreamboat는 한국 개인·소규모 팀의 웹게임을 받으며 가입·등록·소개·SNS 홍보가 무료다. 이름, 한 줄 설명, 상세 소개, 화면, 링크를 준비한다. SlowDen은 무료 완성 웹게임 등록과 자체 호스팅 링크를 지원한다. 디스콰이엇은 한국어 메이커로그, Show HN은 직접 체험 가능한 영문 연구·게임 소개에 적합하다. [Dreamboat](https://dreamboat.kr/about) · [SlowDen](https://slowden.com/submit/) · [디스콰이엇](https://disquiet.io/products/디스콰이엇-메이커로그) · [Show HN](https://news.ycombinator.com/showhn.html)
+- Bing은 속성에 대해 `GetRankAndTrafficStats`, `GetQueryStats`, `GetPageStats`를 문서화했다. OAuth `Webmaster.read`로 속성 데이터 읽기를 검증한 뒤 비공개 저장으로 연동한다. Site Scan과 AI 인용의 공개 조회 API는 확인되지 않았다. [Bing 시작 문서](https://learn.microsoft.com/en-us/bingwebmaster/getting-started) · [OAuth 범위](https://learn.microsoft.com/en-us/bingwebmaster/oauth2#authorization-scopes)
+- 네이버 서치어드바이저는 본인 사이트의 웹 검색 클릭·노출·CTR을 콘솔에서 제공한다. 기준일은 약 1주 전이며 최대 90일을 조회한다. 공개 웹문서 검색 API는 검색 결과를 반환한다. 소유 사이트 성과 조회 API는 공식 공개 문서에서 확인되지 않았다. [네이버 성과 리포트](https://searchadvisor.naver.com/guide/report-expose-ctr) · [웹문서 검색 API](https://developers.naver.com/docs/serviceapi/search/web/web.md)
