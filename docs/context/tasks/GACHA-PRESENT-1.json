@@ -3,7 +3,7 @@
   "id": "GACHA-PRESENT-1",
   "goal": "뽑기 연출 보완(지시문 13번) 1차: 받침대 재질·착정 모션·전설 프레임 잘림·NEW/중복 구분과 환급 코인 이동",
   "track": "GACHA",
-  "status": "review",
+  "status": "done",
   "branch": "claude/project-thread-exlq64",
   "risk": "low~medium (프런트 연출만, 서버·경제·확률 불변)",
   "model_assignment": {
@@ -44,19 +44,15 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "remaining": [
-    "10연 3D 요약(2차)",
-    "효과음·햅틱 보강 여부",
-    "실기기 미확인"
-  ],
-  "next_steps": [
-    "CI → 독립 검증 → 병합"
-  ],
+  "remaining": [],
+  "next_steps": [],
   "depends_on": [],
   "head": null,
-  "last_success_step": "구현·스크린샷 확인",
-  "prs": [],
+  "last_success_step": "PR #534 병합(27d8329)",
+  "prs": [
+    534
+  ],
   "cycle": "NEXT-3",
   "thread": "Fix bronze dice readability and P0 UI bugs",
-  "updated_at": "2026-12-06T12:36:32Z"
+  "updated_at": "2026-12-06T12:59:30Z"
 }
