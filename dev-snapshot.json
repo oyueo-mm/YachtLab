@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 168,
-  "active": 79,
+  "tasks": 169,
+  "active": 80,
   "byStage": {
    "done": 81,
    "deploy": 5,
-   "dev": 24,
+   "dev": 25,
    "verify": 42,
    "merge": 5,
    "research": 6,
@@ -1333,6 +1333,68 @@
     "업적 화면의 기기 승리 집계 = 계정의 기기 기록 ∪ 이 기기 기록, 경기 종료·계정 변경 때 다시 계산",
     "결과창에 개인 전적 저장 줄과, 서버 확인 결과별로 퀘스트·업적 반영 여부를 함께 표시. 승리·점수·족보 퀘스트/업적은 온라인 전용임을 안내. duplicate 응답은 '이미 반영",
     "오프라인 보상이 켜져 있으면 퀘스트 카드 중 승리·점수·족보 퀘스트에 '온라인 경기만' 표시"
+   ]
+  },
+  {
+   "id": "CF-ANALYTICS-1",
+   "goal": "Cloudflare Web Analytics·HTTP 분석을 공식 GraphQL API로 자동 수집해 관리자 웹 통계와 통계 내보내기에 통합(가짜 값 없음, 새 추적 없음)",
+   "cycle": "GROWTH",
+   "track": "CF-ANALYTICS-1",
+   "status": "blocked",
+   "stage": "dev",
+   "stageBasis": "status=in_progress, PR 있음",
+   "priority": null,
+   "risk": null,
+   "thread": "Integrate Cloudflare analytics into admin",
+   "branch": "claude/project-thread-gkirq8",
+   "prs": [
+    526
+   ],
+   "head": null,
+   "updatedAt": "2026-12-06T08:30:00Z",
+   "lastStep": "수집 스크립트·워크플로·Worker 라우트·관리자 화면·내보내기·기기 제외(D-1171) 구현, 전체 단위 시험 통과",
+   "nextStep": "PR 병합·Pages/Worker 배포",
+   "remaining": 2,
+   "remainingFirst": [
+    "OWNER가 Cloudflare 토큰과 저장소 변수 설정 뒤 Actions verify → collect 실행, 실제 응답으로 필드 이름 대조",
+    "출처별 통합 대시보드(섹션 8): Bing·네이버·경제·상품 지표 연결"
+   ],
+   "dependsOn": [
+    "SEO-AUTO-4"
+   ],
+   "wait": {
+    "kind": "user_action",
+    "detail": "수집 시작에 Cloudflare 토큰과 ID 3개 설정 필요",
+    "action": "docs/analytics/CLOUDFLARE-ANALYTICS-1.md §4 세 단계",
+    "since": null
+   },
+   "blockedBy": "OWNER 토큰 설정(수집만 해당, 병합·화면 배포는 독립)",
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [
+    {
+     "item": "Cloudflare 읽기 전용 API 토큰 발급과 저장소 시크릿·변수 설정(OWNER)",
+     "state": "pending"
+    }
+   ],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "Sonnet 5.5",
+    "effort": "unverifiable",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "GraphQL 수집을 Search Console과 같은 비공개 저장소 경로로 저장하고 Worker는 읽기만",
+    "분위수·봇 필드는 수집 때 스키마를 읽어 결정",
+    "운영자·자동화 기기는 로컬 플래그·navigator.webdriver로 통계 전송 자체를 끔, 별도 포함 계열 없음"
    ]
   },
   {
@@ -9613,6 +9675,32 @@
    },
    {
     "state": "now",
+    "category": "external",
+    "action": "docs/analytics/CLOUDFLARE-ANALYTICS-1.md §4 세 단계",
+    "detail": "수집 시작에 Cloudflare 토큰과 ID 3개 설정 필요",
+    "tasks": [
+     "CF-ANALYTICS-1"
+    ],
+    "sources": [
+     "tasks/CF-ANALYTICS-1.json wait"
+    ],
+    "since": null
+   },
+   {
+    "state": "now",
+    "category": "external",
+    "action": "Cloudflare 읽기 전용 API 토큰 발급과 저장소 시크릿·변수 설정(OWNER)",
+    "detail": null,
+    "tasks": [
+     "CF-ANALYTICS-1"
+    ],
+    "sources": [
+     "tasks/CF-ANALYTICS-1.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "now",
     "category": "device",
     "action": "휴대폰·태블릿에서 위 항목을 한 번씩 확인하고 이상이 있는 항목만 알려 주기(급하지 않음, 서비스는 정상 운영 중)",
     "detail": "실기기·실계정이 필요한 항목은 Claude가 대신할 수 없음",
@@ -10173,8 +10261,20 @@
   ]
  },
  "decisions": {
-  "total": 567,
+  "total": 569,
   "latest": [
+   {
+    "n": 1171,
+    "id": "D-1171",
+    "title": "운영자 기기와 자동화 브라우저를 자체 이용 통계에서 제외하되 새 추적은 만들지 않는다 (2026-12-06, CF-ANALYTICS-1 / TRAFFIC-SEPARATION-1)",
+    "file": "docs/context/decisions/D-1171.md"
+   },
+   {
+    "n": 1170,
+    "id": "D-1170",
+    "title": "Cloudflare Web Analytics·HTTP 분석을 공식 GraphQL API로 매일 읽기 전용 수집해 관리자 \"웹 통계\"와 통계 내보내기에 연결한다 (2026-12-06, CF-ANALYTICS-1)",
+    "file": "docs/context/decisions/D-1170.md"
+   },
    {
     "n": 1160,
     "id": "D-1160",
@@ -10402,18 +10502,6 @@
     "id": "D-955",
     "title": "게스트의 상세 리뷰 한도는 기기 로컬 카운터(같은 주 3회)로 하고 서버 장부를 두지 않으며, 오프라인 회원은 7일 유효 스냅샷과 주 한도 크기의 대기 목록으로 열람한 뒤 재연결 때 서버에 맞춘다(한도를 넘은 대기 열람은 되돌리지 않고 0으로 수렴). 서명 토큰·새 비밀값은 쓰지 않는다",
     "file": "docs/context/decisions/D-955.md"
-   },
-   {
-    "n": 954,
-    "id": "D-954",
-    "title": "도입은 off(지금, 무제한=베타 혜택) → 선택적 shadow(소진율만 측정, 아무것도 막지 않음) → 정책·시점 선공지 → 결제·구독 준비 완료 시점에 on과 구독 동시 시작 순서로 한다. 결제가 준비되지 않은 상태에서 on으로 바꾸지 않는다. 공지 후 최소 기간·기존 사용자 전환 ",
-    "file": "docs/context/decisions/D-954.md"
-   },
-   {
-    "n": 953,
-    "id": "D-953",
-    "title": "상세 리뷰의 한도 경계는 사용자가 직접 \"상세 분석\"으로 들어가는 시점으로 제안한다. 경기 종료 팝업·간편 리뷰(요약·정확도·운·가치 분해·경기 흐름)와 주요 장면 카드는 무료로 두고 한도·구독 문구를 넣지 않는다. 최종 경계는 화면 담당 스레드가 확정한다.",
-    "file": "docs/context/decisions/D-953.md"
    }
   ],
   "legacyCount": 431
