@@ -15,6 +15,7 @@ import { emoteArt } from "../emote-art/specs";
 import { BonusMoments } from "../bonus-moment";
 import { BonusProgress } from "../Scoreboard";
 import type { Card } from "../engine";
+import { GachaPreview } from "./GachaPreview";
 import { UpgradePreview } from "./UpgradePreview";
 
 /**
@@ -225,6 +226,7 @@ export default function CosmeticsLab() {
         </div>
         <button type="button" className="primary" onClick={() => { unlockAudio(); setFxKey((n) => n + 1); }}>재생</button>
       </section>
+      <GachaPreview />
       <UpgradePreview />
     </section>
   );
