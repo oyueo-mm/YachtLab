@@ -72,7 +72,7 @@
     "분석 종합 PR 병합",
     "섹션 6 설계·구현"
   ],
-  "updated_at": "2026-12-06T11:40:00Z",
+  "updated_at": "2026-12-06T11:07:44Z",
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "Sonnet 5.5",
