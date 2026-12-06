@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-06T02:55:53.115Z",
+  "checkedAt": "2026-12-06T08:01:03.943Z",
   "base": "https://yachtdicelab.app/",
   "entries": [
     {
@@ -12,11 +12,11 @@
     },
     {
       "loc": "https://yachtdicelab.app/research/",
-      "lastmod": "2026-12-02"
+      "lastmod": "2026-12-06"
     },
     {
       "loc": "https://yachtdicelab.app/research/en/",
-      "lastmod": "2026-12-02"
+      "lastmod": "2026-12-06"
     },
     {
       "loc": "https://yachtdicelab.app/stats/",
@@ -44,7 +44,7 @@
     },
     {
       "loc": "https://yachtdicelab.app/ai/",
-      "lastmod": "2026-12-02"
+      "lastmod": "2026-12-06"
     },
     {
       "loc": "https://yachtdicelab.app/multiplayer/",
@@ -86,8 +86,8 @@
     },
     {
       "loc": "https://yachtdicelab.app/research/",
-      "lastmod": "2026-12-02",
-      "fingerprint": "93b95f4122938353",
+      "lastmod": "2026-12-06",
+      "fingerprint": "df424321da0e7bb6",
       "status": 200,
       "title": "YachtDiceLab 요트다이스 AI 연구 | 대국 벤치마크 v2–v7",
       "canonical": "https://yachtdicelab.app/research/",
@@ -96,8 +96,8 @@
     },
     {
       "loc": "https://yachtdicelab.app/research/en/",
-      "lastmod": "2026-12-02",
-      "fingerprint": "1aa4a5a7656994a6",
+      "lastmod": "2026-12-06",
+      "fingerprint": "0570a94f0358f74f",
       "status": 200,
       "title": "YachtDiceLab Yacht Dice AI Research | v2–v7 Benchmarks",
       "canonical": "https://yachtdicelab.app/research/en/",
@@ -107,7 +107,7 @@
     {
       "loc": "https://yachtdicelab.app/stats/",
       "lastmod": "2026-12-06",
-      "fingerprint": "c67a41463d8ba859",
+      "fingerprint": "0e53c6c35f9b9c91",
       "status": 200,
       "title": "요트다이스 평균 점수는 몇 점? 최적 플레이 20만 판 통계 · YachtDiceLab",
       "canonical": "https://yachtdicelab.app/stats/",
@@ -166,8 +166,8 @@
     },
     {
       "loc": "https://yachtdicelab.app/ai/",
-      "lastmod": "2026-12-02",
-      "fingerprint": "4d3a221be49f5193",
+      "lastmod": "2026-12-06",
+      "fingerprint": "dc42125a7ba2c58a",
       "status": 200,
       "title": "요트다이스 AI 대전 | 컴퓨터와 무료 1:1 야추 · YachtDiceLab",
       "canonical": "https://yachtdicelab.app/ai/",
@@ -224,7 +224,7 @@
     "https://yachtdicelab.app/manifest.webmanifest": 200,
     "https://yachtdicelab.app/icons/apple-touch-icon.png": 200,
     "https://yachtdicelab.app/assets/index-uOUh-k6Z.css": 200,
-    "https://yachtdicelab.app/assets/index-tIrVq0DW.js": 200,
+    "https://yachtdicelab.app/assets/index-Ebsi2RTe.js": 200,
     "https://yachtdicelab.app/icons/yachtdicelab.svg": 200,
     "https://yachtdicelab.app/site/page.css": 200,
     "https://yachtdicelab.app/icons/yachtdicelab-wordmark.svg": 200,
