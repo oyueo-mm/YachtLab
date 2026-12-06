@@ -1,0 +1,56 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "GACHA-PRESENT-2",
+  "goal": "뽑기 연출 보완 2차(지시문 13번): 10연 결과 요약 연출(최고 카드 별, 중복 코인 표시, 환급 코인 이동)",
+  "track": "GACHA",
+  "status": "review",
+  "branch": "claude/project-thread-exlq64",
+  "risk": "low~medium (프런트 연출만, 서버·경제·확률 불변)",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "rationale": "일반 UI·3D 연출",
+    "verified": "unverifiable"
+  },
+  "implemented": [
+    "DrawBatch: 최고 카드 별 배지, 중복 카드 코인 아이콘, 카드 공개 시 반짝임, 환급 합계로 코인 이동(모션 감소 시 생략)",
+    "10연의 최고 등급 3D 공개는 기존(#496~) 흐름 유지: 최고 영수증을 3D 무대에서 먼저 공개한 뒤 요약"
+  ],
+  "findings": "10연 요약의 3D 전환은 하지 않음(요약 그리드는 2D 유지, 모바일 성능 보호). 가격·확률·환급 불변.",
+  "tests": [
+    {
+      "name": "draw-ux3 (mobile)",
+      "result": "pass"
+    },
+    {
+      "name": "tsc --noEmit",
+      "result": "pass"
+    }
+  ],
+  "decisions": [
+    {
+      "what": "가격·확률·천장·환급액 불변",
+      "why": "지시문 13번 금지"
+    }
+  ],
+  "approvals": [],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "remaining": [
+    "실기기 미확인",
+    "효과음·햅틱 추가 여부(기존 flipCues·hapticPattern 유지)"
+  ],
+  "next_steps": [
+    "CI → 독립 검증 → 병합"
+  ],
+  "depends_on": [],
+  "head": null,
+  "last_success_step": "구현·스크린샷 확인",
+  "prs": [],
+  "cycle": "NEXT-3",
+  "thread": "Fix bronze dice readability and P0 UI bugs",
+  "updated_at": "2026-12-06T12:59:30Z"
+}

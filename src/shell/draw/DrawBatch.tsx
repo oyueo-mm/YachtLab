@@ -57,6 +57,7 @@ export function DrawBatch({ receipts, still, canRepeat, repeatLabel, onRepeat, o
                 {item ? <ItemThumb item={item} size={52} /> : <span className="sr-only">{t("draw.batch.unknown")}</span>}
                 <em>{HANDS[receipt.hand].title}</em>
                 <small className={receipt.duplicateCoins > 0 ? "dup" : "new"}>{receipt.duplicateCoins > 0 ? `+${receipt.duplicateCoins}` : "NEW"}</small>
+                {i === summary.bestIndex && <span className="draw-card-star" aria-hidden="true">★</span>}
               </span>
               <span className="sr-only">{flipped ? `${tierLabel(tier)} ${item?.name ?? ""} ${receipt.duplicateCoins > 0 ? t("draw.batch.dup") : t("draw.batch.new")}` : ""}</span>
             </li>
@@ -70,7 +71,7 @@ export function DrawBatch({ receipts, still, canRepeat, repeatLabel, onRepeat, o
             {DRAW_TIERS.map((tier, rank) => summary.byTier[rank] > 0 && <span key={tier} className={"tier-chip tier-" + tier}>{tierLabel(tier)} {summary.byTier[rank]}</span>)}
           </p>
           <p className="draw-batch-line"><Sparkles size={14} aria-hidden="true" /> {t("draw.batch.counts", { fresh: summary.fresh, dup: summary.duplicates })}</p>
-          <p className="draw-batch-line"><Coins size={14} aria-hidden="true" /> {t("draw.batch.spent", { spent: spent.toLocaleString("ko-KR") })} · {t("draw.batch.refund", { coins: summary.refund.toLocaleString("ko-KR") })}</p>
+          <p className="draw-batch-line"><Coins size={14} aria-hidden="true" /> {t("draw.batch.spent", { spent: spent.toLocaleString("ko-KR") })} · <span className="draw-batch-refund">{t("draw.batch.refund", { coins: summary.refund.toLocaleString("ko-KR") })}{summary.refund > 0 && <span className="drs-coins" aria-hidden="true">{[0, 1, 2, 3].map((i) => <i key={i} style={{ "--i": i } as CSSProperties} />)}</span>}</span></p>
           {bestItem && <p className="draw-batch-best">{t("draw.batch.best")} <span className={"tier-chip tier-" + bestTier}>{tierLabel(bestTier)}</span> {bestItem.name} · {HANDS[receipts[summary.bestIndex].hand].title}</p>}
           <details className="draw-batch-detail">
             <summary>{t("draw.batch.detail")}</summary>
