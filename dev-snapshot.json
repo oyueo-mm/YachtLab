@@ -1,10 +1,10 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 167,
+  "tasks": 168,
   "active": 79,
   "byStage": {
-   "done": 80,
+   "done": 81,
    "deploy": 5,
    "dev": 24,
    "verify": 42,
@@ -2487,9 +2487,9 @@
    "goal": "브론즈 등 금속 주사위 Lv.2~3에서 눈금이 면 색과 같아져 안 보이는 문제 수정",
    "cycle": "NEXT-3",
    "track": "UI",
-   "status": "review",
-   "stage": "verify",
-   "stageBasis": "status=review",
+   "status": "done",
+   "stage": "done",
+   "stageBasis": "status=done (배포·운영 검증 기록 없음)",
    "priority": null,
    "risk": null,
    "thread": "Fix bronze dice readability and P0 UI bugs",
@@ -2499,13 +2499,10 @@
    ],
    "head": null,
    "updatedAt": "2026-12-06T08:14:48Z",
-   "lastStep": "PR #524 생성, 단위 시험·스크린샷 확인",
-   "nextStep": "CI → 독립 검증 → 병합",
-   "remaining": 2,
-   "remainingFirst": [
-    "밝은 보드판·실기기 확인",
-    "나머지 P0 UI 버그(여백·필터 등) 재현 점검"
-   ],
+   "lastStep": "PR #524 병합(94f33b0), Pages 배포·실서비스 브론즈 Lv.3 확인",
+   "nextStep": null,
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [],
    "wait": null,
    "blockedBy": null,
@@ -8236,6 +8233,54 @@
    ]
   },
   {
+   "id": "UI-P0-LAYOUT-1",
+   "goal": "알려진 레이아웃 결함(known-issues: control-overlap 3건, roll-off-screen 1건) 재현·수정",
+   "cycle": "NEXT-3",
+   "track": "UI",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Fix bronze dice readability and P0 UI bugs",
+   "branch": "claude/project-thread-exlq64",
+   "prs": [
+    527
+   ],
+   "head": null,
+   "updatedAt": "2026-12-06T09:06:37Z",
+   "lastStep": "PR #527 생성",
+   "nextStep": "CI → 독립 검증 → 병합",
+   "remaining": 2,
+   "remainingFirst": [
+    "상점·보관함 필터, 친구 닉네임 반영, 채팅·이모티콘 표시, 결과 팝업 지연은 재현 점검 전",
+    "실기기 미확인"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "겹침 3건은 CSS가 아닌 측정기 보정"
+   ]
+  },
+  {
    "id": "VERIFY-LIVE",
    "goal": "NEXT-1·MOBILE·REVIEW-2 출시 뒤 남은 미검증 항목 확인: 로그인 상태 구매·강화·뽑기, 오프라인 경기 기록 동기화, 실기기·태블릿, PWA 설치·인앱 브라우저, 간헐 실패 UI 시험(프로필 스크롤 복원, 인벤토리 economy.spec.ts:213) 안정화",
    "cycle": "NEXT-2",
@@ -10375,21 +10420,15 @@
  },
  "quality": {
   "source": "tests/ui/layout/known-issues.json (VISUAL-QA-1)",
-  "scenarios": 30,
+  "scenarios": 26,
   "byRule": {
-   "control-overlap": 3,
-   "name-wrap": 26,
-   "roll-off-screen": 1
+   "name-wrap": 26
   },
   "byOwner": {
-   "VISUAL-QA-1-followup": 3,
-   "QUICK-BAR-UX-2": 26,
-   "MOBILE-REGRESSION-2": 1
+   "QUICK-BAR-UX-2": 26
   },
   "owners": {
-   "name-wrap": "QUICK-BAR-UX-2",
-   "control-overlap": "VISUAL-QA-1-followup",
-   "roll-off-screen": "MOBILE-REGRESSION-2"
+   "name-wrap": "QUICK-BAR-UX-2"
   }
  }
 }
