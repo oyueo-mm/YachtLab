@@ -61,7 +61,16 @@ test("phone width: no horizontal overflow on any tab", async ({ page }) => {
   await mockAdmin(page, { "/api/admin/web-analytics": { source: "cloudflare-analytics", fetchedAt: Date.now(), data: DATA } });
   await startAdmin(page, "웹 통계", "웹 통계");
   for (const name of ["방문·유입", "HTTP 요청", "웹 성능", "집계 기준"]) {
-    await page.getByRole("tab", { name }).click();
+    // Measured in the same task as the click and again after the next frame: a chart that drew one frame at its
+    // 600 px fallback width used to push the phone page 273 px wider for that frame (flaky on CI).
+    await expect(page.getByRole("tab", { name })).toBeVisible();
+    const widths = await page.evaluate((n) => new Promise<number[]>((done) => {
+      const over = () => document.documentElement.scrollWidth - window.innerWidth;
+      (Array.from(document.querySelectorAll<HTMLElement>('[role="tab"]')).find((e) => e.textContent?.trim() === n))!.click();
+      const now = over();
+      requestAnimationFrame(() => done([now, over()]));
+    }), name);
+    for (const w of widths) expect(w, `${name} overflow`).toBeLessThanOrEqual(1);
     await noOverflow(page);
   }
 });
