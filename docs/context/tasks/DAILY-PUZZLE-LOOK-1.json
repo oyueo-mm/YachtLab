@@ -48,8 +48,10 @@
   ],
   "depends_on": [],
   "head": null,
-  "last_success_step": "로컬 시험 통과, PR 생성 직전",
-  "prs": [],
+  "last_success_step": "PR #529 생성",
+  "prs": [
+    529
+  ],
   "cycle": "NEXT-3",
   "thread": "Improve Daily Yacht puzzle screen",
   "updated_at": "2026-12-06T10:20:24Z"
