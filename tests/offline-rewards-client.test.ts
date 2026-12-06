@@ -62,11 +62,13 @@ let online = true;
 /** An older Worker has no release route (the client must keep its releases until it does). */
 const routes = { release: true };
 const listeners: Record<string, ((e: unknown) => void)[]> = {};
-let now = Date.UTC(2026, 10, 29, 3);
+const now = Date.UTC(2026, 10, 29, 3);
 const requests: { path: string; auth: boolean; body: Record<string, unknown> }[] = [];
 
 beforeEach(() => {
   vi.resetModules();
+  // Issue and consume tickets on the same test clock.
+  vi.spyOn(Date, "now").mockReturnValue(now);
   store = new Map();
   online = true;
   routes.release = true;
@@ -95,6 +97,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   for (const k of ["localStorage", "window", "fetch"]) delete (globalThis as Record<string, unknown>)[k];
 });
 
