@@ -162,10 +162,10 @@ export const GUIDE = {
       </section>
       <section id="play">
         <h2>AI 대전과 친구 대전</h2>
-        <p><a href="../#offline">오프라인</a>에서 혼자 최고 점수에 도전하는 <strong>1인 플레이</strong>(<a href="../solo/">혼자 하기 안내</a>), 다섯 단계 <a href="../ai/">AI</a>와의 대결, 한 기기에서 함께 하는 대전을 고를 수 있습니다. 규칙과 조작을 처음부터 익히려면 <a href="../#learn">규칙 튜토리얼</a>을, 굴림부터 기록까지 한 차례만 다시 해 보려면 <a href="../#practice">한 차례 연습하기</a>를 이용하세요.</p>
+        <p><a href="../#solo">오프라인</a>에서 혼자 최고 점수에 도전하는 <strong>1인 플레이</strong>(<a href="../solo/">혼자 하기 안내</a>), 다섯 단계 <a href="../ai/">AI</a>와의 대결, 한 기기에서 함께 하는 대전을 고를 수 있습니다. 규칙과 조작을 처음부터 익히려면 <a href="../#learn">규칙 튜토리얼</a>을, 굴림부터 기록까지 한 차례만 다시 해 보려면 <a href="../#practice">한 차례 연습하기</a>를 이용하세요.</p>
         <p><a href="../#online">온라인 대전</a>에서 빠른 대전을 시작하거나 <a href="../multiplayer/">친구 대전</a> 방을 열어 초대 링크나 코드를 공유하세요.</p>
         <p>같은 12칸 규칙에서 AI가 기대 점수와 승리 확률을 계산하는 방법은 <a href="../research/">요트다이스 AI 연구</a>에 정리했습니다.</p>
-        <p class="cta"><a class="button" href="../#online">지금 무료로 플레이</a> <a class="button ghost" href="../#offline">AI와 연습하기</a></p>
+        <p class="cta"><a class="button" href="../#online">지금 무료로 플레이</a> <a class="button ghost" href="../#play-setup">AI와 연습하기</a></p>
       </section>
       <section id="faq">
         <h2>자주 묻는 질문</h2>
