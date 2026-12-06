@@ -49,6 +49,21 @@ function api(over: (q: string) => Response | undefined = () => undefined) {
 }
 
 describe("cloudflare analytics collector", () => {
+  it("keeps a quantile query under the API's 30-field limit by selecting the headline metrics only", async () => {
+    const bases = ["largestContentfulPaint", "interactionToNextPaint", "cumulativeLayoutShift", "firstContentfulPaint", "timeToFirstByte", "inpInputDelay", "inpProcessingDuration", "lcpElementRenderDelay", "lcpResourceLoadTime", "firstInputDelay", "inpPresentationDelay", "lcpResourceLoadDelay"];
+    const fields = bases.flatMap((b) => ["P25", "P50", "P75", "P90", "P95", "P99", "P999"].map((s) => ({ name: b + s, type: { name: "Float" } })));
+    const a = api((q) => (q.includes("__type") && q.includes('"Q"') ? ok({ __type: { fields } }) : undefined));
+    const out = await cf.collect({ fetchFn: a.f, token: TOKEN, cfg: CFG, now: NOW });
+    expect(out.errors).toEqual([]);
+    const sel = a.queries.map((c) => /quantiles \{ ([^}]*) \}/.exec(c.q)?.[1]).filter(Boolean) as string[];
+    expect(sel.length).toBeGreaterThan(0);
+    for (const names of sel) {
+      const list = names.split(" ");
+      expect(list.length).toBeLessThanOrEqual(24);
+      expect(list.every((n) => /^(largestContentfulPaint|interactionToNextPaint|cumulativeLayoutShift|firstContentfulPaint|timeToFirstByte)P(50|75|90)$/.test(n))).toBe(true);
+    }
+  });
+
   it("collects RUM and HTTP sections with sampling and never leaks the token", async () => {
     const a = api();
     const out = await cf.collect({ fetchFn: a.f, token: TOKEN, cfg: CFG, now: NOW });
