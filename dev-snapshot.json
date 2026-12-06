@@ -2,12 +2,12 @@
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
   "tasks": 165,
-  "active": 79,
+  "active": 78,
   "byStage": {
-   "done": 79,
+   "done": 80,
    "deploy": 5,
    "dev": 24,
-   "verify": 42,
+   "verify": 41,
    "merge": 5,
    "research": 6,
    "live": 3,
@@ -7212,23 +7212,22 @@
    "goal": "Search Console 색인·대표 URL·수집 지연 감시",
    "cycle": "SEO",
    "track": "SEO-AUTO-1",
-   "status": "review",
-   "stage": "verify",
-   "stageBasis": "status=review",
+   "status": "done",
+   "stage": "done",
+   "stageBasis": "status=done (배포·운영 검증 기록 없음)",
    "priority": null,
    "risk": null,
    "thread": "Codex SEO monitoring",
-   "branch": "codex/seo-index-watch",
-   "prs": [],
-   "head": null,
-   "updatedAt": "2026-12-06T02:30:35Z",
-   "lastStep": "비공개 스냅샷 대조 및 고정 경고 도입",
-   "nextStep": "필수 CI·독립 검증 후 기존 수집 경로에서 운영 반영 검증",
-   "remaining": 2,
-   "remainingFirst": [
-    "독립 검증과 필수 CI",
-    "운영 수집에서 원본과 공개 아티팩트 격리 확인"
+   "branch": "codex/seo-index-watch-closeout",
+   "prs": [
+    518
    ],
+   "head": "baac2691c68ea673b807921c70d9348643c57242",
+   "updatedAt": "2026-12-06T02:54:25Z",
+   "lastStep": "병합 후 운영 Search Console 수집 성공, 비공개 저장소 갱신, 공개 스냅샷과 Actions 아티팩트 격리 확인",
+   "nextStep": null,
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [
     "SEO-AUTO-4"
    ],
@@ -7239,9 +7238,9 @@
    "deploy": null,
    "approvals": [],
    "tests": {
-    "pass": 1,
+    "pass": 3,
     "fail": 0,
-    "total": 1
+    "total": 3
    },
    "agent": null,
    "milestone": null,
