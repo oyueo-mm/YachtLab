@@ -1,0 +1,58 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DAILY-PUZZLE-LOOK-1",
+  "goal": "오늘의 요트 개선(지시문 11번): 퍼즐 판이 실제 경기와 같은 장착 주사위·보드판을 쓰도록",
+  "track": "DAILY",
+  "status": "review",
+  "branch": "claude/project-thread-exlq64",
+  "risk": "low (표시만, 서버·원장·문제 불변)",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "rationale": "일반 UI 수정",
+    "verified": "unverifiable"
+  },
+  "implemented": [
+    "DailyPuzzles.tsx: useOwnLook의 주사위 스킨·재질과 장착 보드판 테마를 퍼즐 판에 적용(미장착·게스트는 기본)"
+  ],
+  "findings": "PUZZLE-UX-2로 난이도 한 줄 행·정답 팝업·결과 요약·접힌 상세 비교는 이미 반영돼 있었다. 빠진 것은 장착 외형 적용이었다. 모바일은 주사위 판이 상단 고정이라 스크롤해도 함께 보이나, 12행 점수판까지 한 화면에 들어가지는 않는다(360×800 기준 페이지 약 1050px).",
+  "tests": [
+    {
+      "name": "daily-reward, daily-tutorial (desktop)",
+      "result": "pass",
+      "note": "신규: 장착 보드판 적용 확인"
+    },
+    {
+      "name": "tsc --noEmit",
+      "result": "pass"
+    }
+  ],
+  "decisions": [
+    {
+      "what": "3D 테이블 대신 기존 2.5D 렌더러에 장착 스킨만 적용",
+      "why": "고정된 눈 값을 보여 주는 화면이라 물리 굴림이 필요 없고 저사양 성능을 유지"
+    }
+  ],
+  "approvals": [],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "remaining": [
+    "모바일에서 점수판을 한 화면에 넣는 압축 배치(2열 점수판)는 후속 설계 필요",
+    "실기기 미확인"
+  ],
+  "next_steps": [
+    "CI → 독립 검증 → 병합"
+  ],
+  "depends_on": [],
+  "head": null,
+  "last_success_step": "PR #529 생성",
+  "prs": [
+    529
+  ],
+  "cycle": "NEXT-3",
+  "thread": "Improve Daily Yacht puzzle screen",
+  "updated_at": "2026-12-06T10:20:24Z"
+}
