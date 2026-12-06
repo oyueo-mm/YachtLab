@@ -118,6 +118,46 @@
   .daily-puzzle-card .daily-puzzle-board { padding-block: 4px; gap: 2px; }
   .daily-puzzle-card .roll-area .primary { min-height: 36px; padding-block: 4px; }
 }
+/* DAILY-PUZZLE-COMPACT-1: on a phone held upright the 12 rows no longer stack in one tall column. Upper half (+ bonus) on the left, lower half
+   (+ total) on the right, like the match screen's split sheet (portrait.css / landscape-sheet.css), so dice and the whole sheet share one screen.
+   The sheet's markup is unchanged (score-upper / score-lower row groups); this is layout only. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .daily-puzzle-card .ui1-sheet.ui1-sheet.ui1-sheet.ui1-sheet.ui1-sheet {
+    --split-cols: 1; --split-col: 52px; --split-row: clamp(30px, calc(var(--content-height, 100dvh) * 0.044), 38px);
+    overflow-x: hidden; container-type: inline-size;
+    &[data-players="2"] { --split-cols: 2; --split-col: 40px; }
+    & .score-title, & .ui1-scroll-hint, & .section-row, & .score-head-full { display: none; }
+    & .multi-score-scroll { overflow: visible; }
+    & table { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 8px; align-items: start; width: 100%; min-width: 0; padding: 0 4px; box-sizing: border-box; }
+    & colgroup { display: none; }
+    & :is(thead, tbody) { display: grid; grid-template-columns: minmax(0, 1fr) repeat(var(--split-cols), var(--split-col)); min-width: 0; }
+    & thead { grid-column: 1; grid-row: 1; }
+    & tbody.score-upper { grid-column: 1; grid-row: 2; }
+    & tbody.score-lower { grid-column: 2; grid-row: 1 / span 2; }
+    & tr, & tr.score-half-head { display: contents; }
+    & .score-head-half { display: inline; }
+    & :is(th, td) { position: static; display: flex; align-items: center; box-sizing: border-box; width: auto; min-width: 0; max-width: none; height: var(--split-row); padding: 0 1px; border-bottom: 1px solid var(--line); }
+    & td { justify-content: center; }
+    & :is(thead th, .score-half-head td) { flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; height: 30px; padding: 0 2px 3px; border-bottom: 2px solid var(--line); font-size: 12px; line-height: 1.15; text-align: center; }
+    & :is(thead th:first-child, .score-half-head td:first-child) { align-items: flex-start; padding-left: 6px; color: var(--muted); font-size: 11px; font-weight: 700; }
+    & .score-half-head td.current { border-bottom-color: var(--red, #d7352f); color: var(--red-deep, #b3261e); }
+    & tbody th { padding-left: 6px; text-align: left; }
+    & tbody th .category-cell { display: flex; align-items: center; gap: 3px; width: 100%; min-width: 0; }
+    & tbody th .category-label { flex: 1 1 auto; min-width: 0; overflow: visible; font-size: 12px; line-height: 1.15; white-space: normal; text-overflow: clip; overflow-wrap: break-word; }
+    & tbody th .ui1-cat-name { overflow: visible; white-space: normal; text-overflow: clip; }
+    & tbody th :is(.category-icon, .category-pattern) { display: none; }
+    & tbody th .category-help { flex: none; }
+    & tbody :is(.score-option, .fixed-score) { width: 100%; max-width: none; min-height: calc(var(--split-row) - 4px); }
+    & tbody :is(.fixed-score, .empty-score) { display: flex; align-items: center; justify-content: center; height: 100%; }
+    & .bonus-row th .category-help { display: none; }
+    & .bonus-row :is(th, td) { height: 40px; }
+    & .bonus-row th small { display: none; }
+    & .bonus-row td .bonus-progress { width: 100%; min-width: 0; font-size: 11px; }
+    & .bonus-row td .bonus-progress :is(strong, small) { display: block; overflow: hidden; white-space: nowrap; text-overflow: clip; }
+    & .bonus-row td .bonus-progress small { font-size: 10px; letter-spacing: -0.3px; }
+    & .total-row :is(th, td) { height: 40px; border-bottom: 0; font-weight: 750; }
+  }
+}
 /* PC: dice on the left, score sheet on the right, both in view */
 @media (min-width: 901px) {
   .daily-puzzle-split { display: grid; grid-template-columns: minmax(300px, 0.9fr) minmax(360px, 1.1fr); gap: 16px; align-items: start; }

@@ -1,0 +1,56 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DAILY-PUZZLE-COMPACT-1",
+  "goal": "오늘의 요트 개선(지시문 11번): 폰 세로에서 주사위와 12행 점수판을 한 화면에",
+  "track": "DAILY",
+  "status": "review",
+  "branch": "claude/project-thread-exlq64",
+  "risk": "low (CSS 레이아웃만, 마크업·서버 불변)",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "rationale": "일반 UI 수정",
+    "verified": "unverifiable"
+  },
+  "implemented": [
+    "daily.css: 폰 세로(≤760px)에서 점수판을 상단(+보너스) 왼쪽, 하단(+총점) 오른쪽 두 열로 배치(대전 화면 분할 시트와 같은 방식)"
+  ],
+  "findings": "360×800에서 점수판 하단이 약 700px로 화면 안에 들어옴(전: 페이지 약 1050px). 320×568 등 더 짧은 화면은 상단 고정 주사위 판과 스크롤로 보완.",
+  "tests": [
+    {
+      "name": "daily-reward, daily-tutorial, daily (desktop·mobile)",
+      "result": "pass",
+      "note": "신규: 360/320 두 열 배치, 360에서 점수판 전체가 뷰포트 안"
+    },
+    {
+      "name": "tsc --noEmit",
+      "result": "pass"
+    }
+  ],
+  "decisions": [
+    {
+      "what": "대전 화면 CSS 재사용 대신 퍼즐 전용 규칙 복제",
+      "why": "대전 규칙은 .game-grid 하위에 중첩돼 선택자를 공유할 수 없음. 점수판 마크업은 그대로"
+    }
+  ],
+  "approvals": [],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "remaining": [
+    "실기기 미확인",
+    "320×568 등 짧은 폰은 한 화면 미달(스크롤)"
+  ],
+  "next_steps": [
+    "CI → 독립 검증 → 병합"
+  ],
+  "depends_on": [],
+  "head": null,
+  "last_success_step": "#529 병합 후 main 위로 이식, 시험 통과, PR 생성 직전",
+  "prs": [],
+  "cycle": "NEXT-3",
+  "thread": "Improve Daily Yacht puzzle screen",
+  "updated_at": "2026-12-06T10:25:53Z"
+}

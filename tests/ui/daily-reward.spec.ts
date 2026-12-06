@@ -127,6 +127,31 @@ test("퍼즐 보드: 장착한 보드판이 판 위에 적용된다", async ({ b
   const board = page.locator(".daily-puzzle-board");
   await expect(board).toHaveClass(/board-themed/);
 });
+/** DAILY-PUZZLE-COMPACT-1: on a phone held upright the dice and the whole 12-row sheet share one screen (upper / lower halves side by side). */
+for (const width of [360, 320] as const) {
+  test(`퍼즐 모바일: 주사위와 12행 점수판이 한 화면 (${width})`, async ({ browser }, testInfo) => {
+    test.skip(testInfo.project.name === "mobile", "the browser context is made here");
+    test.setTimeout(90_000);
+    const session = await fakeLogin(worker.url, idp, `puzzle-compact-${width}`, ORIGIN);
+    const page = await visitor(browser, session, width);
+    await page.goto(at("daily"));
+    await page.getByRole("button", { name: "퍼즐 풀기" }).click();
+    for (const level of [/쉬움/, /보통/, /어려움/]) {
+      await page.getByRole("tab", { name: level }).click();
+      if (await page.locator(".daily-puzzle-board").count()) break;
+    }
+    const sheet = page.locator(".daily-puzzle-card .ui1-sheet");
+    await expect(sheet).toBeVisible();
+    await page.waitForTimeout(500);
+    const m = await page.evaluate(() => {
+      const r = (q: string) => document.querySelector(q)!.getBoundingClientRect();
+      return { vh: innerHeight, sheetBottom: r(".ui1-sheet").bottom, upperLeft: r(".score-upper").left, lowerLeft: r(".score-lower").left, upperRight: r(".score-upper").right };
+    });
+    expect(m.lowerLeft).toBeGreaterThanOrEqual(m.upperRight - 1); // two columns, not one tall stack
+    if (width === 360) expect(m.sheetBottom).toBeLessThanOrEqual(m.vh); // 360×800: whole sheet visible without scrolling
+    expect(await overflow(page)).toBeLessThanOrEqual(1);
+  });
+}
 
 /** The reward popup: only after the server paid, with the real coins, the top bar follows, and a reload never replays it. */
 for (const mode of ["motion", "reduced"] as const) {
