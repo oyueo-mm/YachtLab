@@ -20,8 +20,8 @@
           "fingerprint": "1aa4a5a7656994a6"
         },
         "https://yachtdicelab.app/faq/": {
-          "lastmod": "2026-12-02",
-          "fingerprint": "2e66c3fee1900791"
+          "lastmod": "2026-12-06",
+          "fingerprint": "e8f0606a4cc87b46"
         },
         "https://yachtdicelab.app/ai/": {
           "lastmod": "2026-12-02",
@@ -48,8 +48,8 @@
           "fingerprint": "a2496303e40668d7"
         },
         "https://yachtdicelab.app/stats/": {
-          "lastmod": "2026-12-05",
-          "fingerprint": "bfdba3047a0d3807"
+          "lastmod": "2026-12-06",
+          "fingerprint": "c67a41463d8ba859"
         },
         "https://yachtdicelab.app/strategy/opening/": {
           "lastmod": "2026-12-03",
@@ -65,9 +65,9 @@
         }
       },
       "lastSuccess": {
-        "at": "2026-12-05T03:21:35.533Z",
+        "at": "2026-12-06T02:54:10.477Z",
         "status": 200,
-        "count": 3
+        "count": 2
       }
     },
     "naver": {
@@ -89,8 +89,8 @@
           "fingerprint": "1aa4a5a7656994a6"
         },
         "https://yachtdicelab.app/faq/": {
-          "lastmod": "2026-12-02",
-          "fingerprint": "2e66c3fee1900791"
+          "lastmod": "2026-12-06",
+          "fingerprint": "e8f0606a4cc87b46"
         },
         "https://yachtdicelab.app/ai/": {
           "lastmod": "2026-12-02",
@@ -117,8 +117,8 @@
           "fingerprint": "a2496303e40668d7"
         },
         "https://yachtdicelab.app/stats/": {
-          "lastmod": "2026-12-05",
-          "fingerprint": "bfdba3047a0d3807"
+          "lastmod": "2026-12-06",
+          "fingerprint": "c67a41463d8ba859"
         },
         "https://yachtdicelab.app/strategy/opening/": {
           "lastmod": "2026-12-03",
@@ -134,12 +134,12 @@
         }
       },
       "lastSuccess": {
-        "at": "2026-12-05T03:21:35.533Z",
+        "at": "2026-12-06T02:54:10.477Z",
         "status": 200,
-        "count": 3
+        "count": 2
       }
     }
   },
   "sitemap": "https://yachtdicelab.app/sitemap.xml",
-  "updatedAt": "2026-12-05T12:47:27.728Z"
+  "updatedAt": "2026-12-06T02:54:10.477Z"
 }

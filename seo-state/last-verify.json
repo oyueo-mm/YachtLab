@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-05T12:47:29.038Z",
+  "checkedAt": "2026-12-06T02:55:53.115Z",
   "base": "https://yachtdicelab.app/",
   "entries": [
     {
@@ -20,7 +20,7 @@
     },
     {
       "loc": "https://yachtdicelab.app/stats/",
-      "lastmod": "2026-12-05"
+      "lastmod": "2026-12-06"
     },
     {
       "loc": "https://yachtdicelab.app/strategy/opening/",
@@ -36,7 +36,7 @@
     },
     {
       "loc": "https://yachtdicelab.app/faq/",
-      "lastmod": "2026-12-02"
+      "lastmod": "2026-12-06"
     },
     {
       "loc": "https://yachtdicelab.app/solo/",
@@ -106,8 +106,8 @@
     },
     {
       "loc": "https://yachtdicelab.app/stats/",
-      "lastmod": "2026-12-05",
-      "fingerprint": "bfdba3047a0d3807",
+      "lastmod": "2026-12-06",
+      "fingerprint": "c67a41463d8ba859",
       "status": 200,
       "title": "요트다이스 평균 점수는 몇 점? 최적 플레이 20만 판 통계 · YachtDiceLab",
       "canonical": "https://yachtdicelab.app/stats/",
@@ -146,8 +146,8 @@
     },
     {
       "loc": "https://yachtdicelab.app/faq/",
-      "lastmod": "2026-12-02",
-      "fingerprint": "2e66c3fee1900791",
+      "lastmod": "2026-12-06",
+      "fingerprint": "e8f0606a4cc87b46",
       "status": 200,
       "title": "요트다이스 FAQ | 야추와 Yahtzee 규칙 차이 · YachtDiceLab",
       "canonical": "https://yachtdicelab.app/faq/",
@@ -224,7 +224,7 @@
     "https://yachtdicelab.app/manifest.webmanifest": 200,
     "https://yachtdicelab.app/icons/apple-touch-icon.png": 200,
     "https://yachtdicelab.app/assets/index-uOUh-k6Z.css": 200,
-    "https://yachtdicelab.app/assets/index-BCxQC6-R.js": 200,
+    "https://yachtdicelab.app/assets/index-tIrVq0DW.js": 200,
     "https://yachtdicelab.app/icons/yachtdicelab.svg": 200,
     "https://yachtdicelab.app/site/page.css": 200,
     "https://yachtdicelab.app/icons/yachtdicelab-wordmark.svg": 200,
