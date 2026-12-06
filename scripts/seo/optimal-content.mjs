@@ -13,7 +13,7 @@ const won = (n) => n.toLocaleString("en-US");
 const names = { aces: "에이스(1)", deuces: "듀스(2)", threes: "트리플(3)", fours: "쿼드(4)", fives: "펜타(5)", sixes: "헥사(6)", choice: "초이스", four: "포커", full: "풀 하우스", small: "스몰 스트레이트", large: "라지 스트레이트", yacht: "요트" };
 const maxPts = { aces: 5, deuces: 10, threes: 15, fours: 20, fives: 25, sixes: 30, choice: 30, four: 30, full: 28, small: 15, large: 30, yacht: 50 };
 const dots = (s) => s.split("").join("·");
-const play = (up) => `<p class="cta"><a class="button" href="${up}#offline">AI와 연습하기</a> <a class="button ghost" href="${up}#online">무료로 플레이</a></p>`;
+const play = (up) => `<p class="cta"><a class="button" href="${up}#play-setup">AI와 연습하기</a> <a class="button ghost" href="${up}#online">무료로 플레이</a></p>`;
 
 const catRows = Object.entries(S.perCategory).map(([c, v]) => `<tr><th scope="row">${names[c]}</th><td>${f1(v.mean)}점</td><td>${maxPts[c]}점</td><td>${pct(v.zeroRate)}</td></tr>`).join("");
 const binRows = Object.entries(S.bins).map(([lo, n]) => `<tr><th scope="row">${lo}~${Number(lo) + 19}점</th><td>${pct(n / S.games)}</td></tr>`).join("");
