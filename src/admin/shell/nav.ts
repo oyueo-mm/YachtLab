@@ -7,7 +7,7 @@
  */
 import type { IconName } from "../ui/icons";
 
-export type Menu = "labs" | "dev" | "owner" | "roadmap" | "deploy" | "quality" | "dashboard" | "export" | "seo" | "users" | "matches" | "matching" | "economy" | "items" | "quests" | "rewards" | "codes" | "notices" | "reports" | "appeals" | "suggestions" | "system" | "actions" | "audit" | "passkeys";
+export type Menu = "labs" | "dev" | "owner" | "roadmap" | "deploy" | "quality" | "dashboard" | "export" | "seo" | "web" | "users" | "matches" | "matching" | "economy" | "items" | "quests" | "rewards" | "codes" | "notices" | "reports" | "appeals" | "suggestions" | "system" | "actions" | "audit" | "passkeys";
 export type Badge = "actions" | "reports" | "appeals" | "suggestions";
 export type MenuItem = { id: Menu; label: string; group: GroupId; icon: IconName; perm: string; description: string; keywords?: string; badge?: Badge; writes?: boolean };
 export type GroupId = "dashboard" | "people" | "game" | "economy" | "operations" | "devops" | "system";
@@ -29,6 +29,7 @@ export const GROUPS: { id: GroupId; label: string }[] = [
 export const MENUS: MenuItem[] = [
   { id: "dashboard", label: "서비스 개요", group: "dashboard", icon: "dashboard", perm: "stats.read", description: "회원 활동, 경기, 매칭, 서버 사용량과 처리할 운영 업무를 한눈에 봐요.", keywords: "대시보드 DAU MAU KPI" },
   { id: "export", label: "통계 내보내기", group: "operations", icon: "download", perm: "stats.read", description: "운영 통계를 AI 분석용 보고서로 복사하거나 Markdown·JSON·CSV로 내려받아요.", keywords: "보고서 AI ChatGPT Claude 내보내기 다운로드 CSV" },
+  { id: "web", label: "웹 통계", group: "people", icon: "dashboard", perm: "stats.read", description: "Cloudflare가 집계한 방문·페이지 조회·웹 성능·HTTP 요청을 봐요.", keywords: "Cloudflare 클라우드플레어 웹 분석 방문 유입 LCP INP CLS 캐시 HTTP 트래픽" },
   { id: "seo", label: "검색 노출", group: "people", icon: "dashboard", perm: "stats.read", description: "Google 검색 실적, URL 색인 상태, 사이트맵 상태를 봐요.", keywords: "SEO 검색 콘솔 Search Console 색인 사이트맵 노출 클릭" },
   { id: "users", label: "사용자 관리", group: "people", icon: "users", perm: "users.read", description: "회원을 찾고 계정 상태, 전적, 재화, 제재 이력을 확인해요.", keywords: "회원 닉네임 계정" },
   { id: "matches", label: "경기 통계", group: "game", icon: "match", perm: "stats.read", description: "종료된 경기 수, 유형, 완료·기권 비율과 참가 인원.", keywords: "게임 기권" },
