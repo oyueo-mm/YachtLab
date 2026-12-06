@@ -4,24 +4,26 @@
   "goal": "공개 AI 연구와 점수 분포를 검색 방문자가 바로 활용할 수 있게 개선",
   "track": "SEO-CONTENT-3",
   "cycle": "SEO",
-  "status": "review",
+  "status": "done",
   "thread": "Codex SEO discovery",
   "branch": "codex/seo-research-discovery",
   "prs": [
     520
   ],
-  "head": null,
-  "last_success_step": "점수 분포와 AI 연구 경로를 생성하고 검색 표본 및 공식 성과 API 범위를 기록",
+  "head": "be84e5d3986cdc7b89806f3587668f7e5fb918d3",
+  "last_success_step": "공식 도메인의 AI 대전, 통계, 한국어·영어 연구 본문과 링크를 배포 빌드에서 확인",
   "tests": [
     {
       "name": "SEO 정적 생성 비교 및 Vitest SEO 페이지·규칙",
       "result": "pass"
+    },
+    {
+      "name": "필수 CI 및 공식 정적 배포 (47625537964)",
+      "result": "pass"
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "독립 검증, 필수 CI, 정적 배포 및 운영 페이지 확인"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "기존 정적 페이지 재사용",
@@ -33,25 +35,24 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "next_steps": [
-    "병합 후 AI·통계·연구 페이지의 새 본문과 링크를 확인"
-  ],
-  "updated_at": "2026-12-06T03:07:14Z",
+  "next_steps": [],
+  "updated_at": "2026-12-06T08:01:26Z",
   "delivery": {
     "priority": "P1",
     "risk": "medium",
     "verification": {
       "scope": "정적 생성, 점수 계산, 연구 링크, 검색 표본",
-      "status": "pending"
+      "status": "passed",
+      "sha": "be84e5d3986cdc7b89806f3587668f7e5fb918d3"
     },
     "merge": {
-      "state": "waiting",
-      "blocked_by": "필수 CI와 독립 검증"
+      "state": "merged"
     },
     "deploy": {
       "path": "pages",
-      "state": "pending",
-      "live_check": "not_run"
+      "state": "deployed",
+      "live_check": "pass",
+      "ref": "https://github.com/oyueo-mm/YachtLab/actions/runs/47625537964"
     }
   },
   "model_assignment": {
