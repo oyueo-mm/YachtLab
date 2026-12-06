@@ -48,8 +48,10 @@
   ],
   "depends_on": [],
   "head": null,
-  "last_success_step": "#529 병합 후 main 위로 이식, 시험 통과, PR 생성 직전",
-  "prs": [],
+  "last_success_step": "PR #533 생성",
+  "prs": [
+    533
+  ],
   "cycle": "NEXT-3",
   "thread": "Improve Daily Yacht puzzle screen",
   "updated_at": "2026-12-06T10:25:53Z"
