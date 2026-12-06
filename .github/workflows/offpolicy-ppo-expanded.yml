@@ -19,8 +19,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -35,7 +35,7 @@ jobs:
       - name: Train and evaluate five full-game RL approaches
         run: node scripts/train-offpolicy-fullgame.mjs ${{ github.event_name == 'pull_request' && '--smoke' || '' }}
       - name: Store all weights, paired games and honest failed outcomes
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: fullgame-rl-zoo-raw
           path: |
@@ -46,15 +46,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - name: Regenerate empirical PSRO opponent population on distinct fixed seeds
         run: node scripts/research-psro.mjs ${{ github.event_name == 'pull_request' && '--smoke' || '' }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: psro-opponents-for-expanded-ppo
           path: |
@@ -71,13 +71,13 @@ jobs:
       matrix:
         seed: [0,1,2]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: psro-opponents-for-expanded-ppo
           path: .
@@ -89,7 +89,7 @@ jobs:
           test -s training/results/psro-population.json
       - name: Train PPO and teacher-KL PPO at 128 x 128 full-games per variant
         run: node scripts/train-ppo-high-budget.mjs --seed-index ${{ matrix.seed }} ${{ github.event_name == 'pull_request' && '--smoke' || '' }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ppo-high-budget-seed-${{ matrix.seed }}
           path: |
@@ -102,26 +102,26 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 20
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: fullgame-rl-zoo-raw
           path: .
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: ppo-high-budget-seed-*
           merge-multiple: true
           path: .
       - name: Summarize PPO 2x budget training across three seeds
         run: node scripts/summarize-ppo-high-budget.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: expanded-rl-ppo-summary
           path: |
@@ -131,7 +131,7 @@ jobs:
           retention-days: 90
       - name: Keep the report file(s) for the publish job
         if: github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: research-report-offpolicy-ppo-expanded
           path: |
@@ -152,13 +152,13 @@ jobs:
       pull-requests: write # open / update the research report PR
       actions: write # start deploy.yml so the required ci-result exists on that PR
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Fetch the report file(s) produced by aggregate
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: research-report-offpolicy-ppo-expanded
           path: docs/context/_generated

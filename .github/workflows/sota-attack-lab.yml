@@ -20,8 +20,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -61,15 +61,15 @@ jobs:
           - candidate: ppo-fullgame
             pairs: 150
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - name: Paired seat-swapped 12-category full-game benchmark
         run: node scripts/sota-attack-benchmark.mjs --candidate ${{ matrix.candidate }} --opponent "Win DP v2" --shard 0 --pairs ${{ matrix.pairs }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: sota-attack-${{ matrix.candidate }}
@@ -86,17 +86,17 @@ jobs:
       pull-requests: write # open / update the research report PR
       actions: write # start deploy.yml so the required ci-result exists on that PR (also reads artifacts)
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: sota-attack-*
           path: training/results/sota-challenge
           merge-multiple: true
       - run: node scripts/summarize-sota-attack.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sota-attack-final-six-policy-report
           path: |
@@ -132,15 +132,15 @@ jobs:
       matrix:
         seed: [0, 1]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - name: Train 5k full-game DP-anchored QR agent with reroll and score actions
         run: node scripts/train-qr-factorial.mjs --config control --seed-index ${{ matrix.seed }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: sota-qr-train-seed-${{ matrix.seed }}
@@ -159,17 +159,17 @@ jobs:
       pull-requests: write # open / update the research report PR
       actions: write # start deploy.yml so the required ci-result exists on that PR (also reads artifacts)
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: sota-qr-train-seed-*
           path: training
           merge-multiple: true
       - run: node scripts/summarize-sota-qr.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sota-qr-two-seed-training-summary
           path: |

@@ -18,8 +18,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -42,13 +42,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           run-id: 44884858783
           github-token: ${{ github.token }}
@@ -59,7 +59,7 @@ jobs:
         run: |
           test "$(find training/results/qr-factorial -maxdepth 1 -name 'richStable-seed-*.json' | wc -l)" -eq 5
           node scripts/recheck-richstable-54.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: qr-54-independent-12000-confirmation
           path: training/results/qr-followup/richstable-54-recheck.json
@@ -76,8 +76,8 @@ jobs:
         config: [baseline32, lr005, target500, uniformReplay, phaseBalanced, monteCarlo, nstep3, wide64, wide128]
         seed: [0, 1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -86,7 +86,7 @@ jobs:
         run: node scripts/train-qr-followup.mjs --config ${{ matrix.config }} --seed-index ${{ matrix.seed }}
       - name: Preserve paired validation and checkpoint evaluations
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: qr-followup-results-${{ matrix.config }}-${{ matrix.seed }}
           path: training/results/qr-followup-ablations/*.json
@@ -94,7 +94,7 @@ jobs:
           retention-days: 90
       - name: Preserve finite weight checkpoints
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: qr-followup-checkpoints-${{ matrix.config }}-${{ matrix.seed }}
           path: training/checkpoints/qr-followup-ablations/*.json
@@ -110,24 +110,24 @@ jobs:
       pull-requests: write # open / update the research report PR
       actions: write # start deploy.yml so the required ci-result exists on that PR (also reads artifacts)
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: qr-followup-results-*
           merge-multiple: true
           path: training/results/qr-followup-ablations
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: qr-54-independent-12000-confirmation
           path: training/results/qr-followup
       - name: Strict five-seed paired analysis without confirmation-based checkpoint choice
         run: node scripts/summarize-qr-followup.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: qr-followup-54-recheck-stability-architecture-report
           path: |
