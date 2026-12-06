@@ -10,7 +10,7 @@
 | SEO-TECH-4 | P0 | 사이트맵 15쪽 검색 메타·대표 URL 검사 완료. 통계·전략 설명을 실험 범위에 맞게 수정 중이다. |
 | SEO-TECH-5 | P1 | 사이트맵 본문과 링크 검사 완료. 통계와 기록 순서 사이 본문 링크를 추가한다. |
 | SEO-TECH-6 | P1 | 동일한 모바일 조건에서 홈과 정적 랜딩의 LCP·CLS·초기 JS를 비교하고 필드 지표 확보 여부를 기록한다. |
-| SEO-KEYWORD-1 | P0 | 네이버 데스크톱 4개, 모바일 8개 한국어 질의의 웹 결과를 측정했다. Google·Bing은 미측정이다. [검색엔진 표본](#2026-12-06-검색엔진별-데스크톱-표본) |
+| SEO-KEYWORD-1 | P0 | 네이버 데스크톱 4개, 모바일 8개 한국어 질의의 웹 결과를 측정했다. Google 데스크톱 4개와 Bing 1개는 [Chrome 표본](#2026-12-06-chrome-표본-google·bing)에 있다. 모바일 Google·Bing은 미측정이다. [검색엔진 표본](#2026-12-06-검색엔진별-데스크톱-표본) |
 | SEO-CONTENT-1 | P0 | 기존 통계·기록 순서·친구 대전 페이지를 우선 개선한다. 배포 후 URL 검사에서 변화 여부를 확인한다. |
 | SEO-CONTENT-2 | P1 | 기존 페이지로 충족하기 어려운 검색 의도와 게임 전환 경로가 확인되면 신규 원고를 준비한다. |
 | SEO-CONTENT-3 | P1 | 완료. 공개 DP Expert 점수 분포에 200점 기준을 추가하고 한국어·영어 연구와 AI 대전·통계 페이지를 연결했다. [운영 배포](https://github.com/oyueo-mm/YachtLab/actions/runs/47625537964) |
@@ -88,3 +88,20 @@ Google은 비정상 트래픽 확인 화면을, Bing은 웹 결과 목록이 없
 - Dreamboat는 한국 개인·소규모 팀의 웹게임을 받으며 가입·등록·소개·SNS 홍보가 무료다. 이름, 한 줄 설명, 상세 소개, 화면, 링크를 준비한다. SlowDen은 무료 완성 웹게임 등록과 자체 호스팅 링크를 지원한다. 디스콰이엇은 한국어 메이커로그, Show HN은 직접 체험 가능한 영문 연구·게임 소개에 적합하다. [Dreamboat](https://dreamboat.kr/about) · [SlowDen](https://slowden.com/submit/) · [디스콰이엇](https://disquiet.io/products/디스콰이엇-메이커로그) · [Show HN](https://news.ycombinator.com/showhn.html)
 - Bing은 속성에 대해 `GetRankAndTrafficStats`, `GetQueryStats`, `GetPageStats`를 문서화했다. OAuth `Webmaster.read`로 속성 데이터 읽기를 검증한 뒤 비공개 저장으로 연동한다. Site Scan과 AI 인용의 공개 조회 API는 확인되지 않았다. [Bing 시작 문서](https://learn.microsoft.com/en-us/bingwebmaster/getting-started) · [OAuth 범위](https://learn.microsoft.com/en-us/bingwebmaster/oauth2#authorization-scopes)
 - 네이버 서치어드바이저는 본인 사이트의 웹 검색 클릭·노출·CTR을 콘솔에서 제공한다. 기준일은 약 1주 전이며 최대 90일을 조회한다. 공개 웹문서 검색 API는 검색 결과를 반환한다. 소유 사이트 성과 조회 API는 공식 공개 문서에서 확인되지 않았다. [네이버 성과 리포트](https://searchadvisor.naver.com/guide/report-expose-ctr) · [웹문서 검색 API](https://developers.naver.com/docs/serviceapi/search/web/web.md)
+
+## 2026-12-06 Chrome 표본 (Google·Bing)
+
+연결된 데스크톱 Chrome에서 `hl=ko&gl=kr` 조건으로 읽기만 했다(로그인·입력·게시 없음). 한 시점·한 브라우저의 표본이고 개인화·지역 영향이 있다. 순위는 웹 결과 목록의 위치이며, 지속 순위로 쓰지 않는다. 이 브라우저의 Google 계정 로그인 상태는 확인하지 않았다.
+
+| 질의 | Google 데스크톱 첫 페이지 | Bing 데스크톱 첫 페이지 |
+|---|---|---|
+| 요트다이스 온라인 | 공식 도메인 미노출(Bloob, yachtdice.cloud 등) | 미측정 |
+| 요트다이스 친구 대전 | 공식 홈이 웹 결과 4번째(Bloob, Google Play, App Store 다음) | 이전 GitHub Pages가 1위, 공식 도메인은 첫 페이지 미노출 |
+| 요트다이스 평균 점수 | 공식 도메인 미노출(블로그, 나무위키, Bloob, Playgridia 등) | 미측정 |
+| 요트다이스랩 | 공식 `/solo/`가 1위, 홈이 2위, 이전 GitHub Pages가 3위 | 미측정 |
+| site:yachtdicelab.app | 첫 페이지에 공식 페이지 10개 색인(홈·research·guide·faq·probability·strategy·scores·ai·solo·multiplayer), 2페이지 있음 | 확인 화면이 떠서 측정하지 못했다(우회하지 않음) |
+
+- Google은 사이트맵 15쪽 중 상당수를 색인했다. 통계와 기록 순서가 첫 페이지에 없는 것은 위 표본만으로 미색인과 낮은 순위를 구분하지 못한다. Search Console URL 검사가 필요하다.
+- Bing은 이전 GitHub Pages 주소가 공식 도메인보다 앞선다. GitHub Pages는 서버 리디렉션을 걸 수 없어 canonical·IndexNow 반영을 기다리는 단계로 본다. 시간이 지나도 유지되면 Bing Webmaster에서 주소 이전 도구를 검토한다.
+- 평균 점수 질의의 경쟁 결과는 점수대 구간표(예: 100~149점 보통)와 봇 난이도별 평균을 직접 답한다. `/stats/`는 최적 플레이 기준 191.7점을 답하며, 일반 이용자의 점수대는 근거 데이터가 없어 만들지 않는다. 실제 이용 기록이 쌓이고 공개 가능해지면 별도 구간을 검토한다.
+- 네이버는 기존 표본(10위권 미노출)을 유지한다. AI 검색 인용은 이번에도 측정하지 못했다.
