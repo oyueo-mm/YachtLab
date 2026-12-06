@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 164,
-  "active": 78,
+  "tasks": 165,
+  "active": 79,
   "byStage": {
    "done": 79,
    "deploy": 5,
    "dev": 24,
-   "verify": 41,
+   "verify": 42,
    "merge": 5,
    "research": 6,
    "live": 3,
@@ -7205,6 +7205,49 @@
    "targetDate": null,
    "decisions": [
     "robots.txt에 Sitemap 줄 추가, 키워드 결과는 가설로 표시"
+   ]
+  },
+  {
+   "id": "SEO-AUTO-1",
+   "goal": "Search Console 색인·대표 URL·수집 지연 감시",
+   "cycle": "SEO",
+   "track": "SEO-AUTO-1",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Codex SEO monitoring",
+   "branch": "codex/seo-index-watch",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-06T02:30:35Z",
+   "lastStep": "비공개 스냅샷 대조 및 고정 경고 도입",
+   "nextStep": "필수 CI·독립 검증 후 기존 수집 경로에서 운영 반영 검증",
+   "remaining": 2,
+   "remainingFirst": [
+    "독립 검증과 필수 CI",
+    "운영 수집에서 원본과 공개 아티팩트 격리 확인"
+   ],
+   "dependsOn": [
+    "SEO-AUTO-4"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": null,
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "기존 비공개 파일 GET에서 받은 이전 스냅샷 사용"
    ]
   },
   {
