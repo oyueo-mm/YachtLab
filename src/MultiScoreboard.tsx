@@ -3,7 +3,7 @@ import { ScoreTotal } from "./ui/GameMoments";
 import { Star, Sigma } from "lucide-react";
 import { categories, names, score, total, type Category } from "./engine";
 import { CategoryIcon, BonusProgress } from "./Scoreboard";
-import { CategoryHelp } from "./CategoryHelp";
+import { CategoryGuide, CategoryHelp } from "./CategoryHelp";
 import { multiStandings, type MultiGame } from "./multi-engine";
 import { sheetLayout, type SheetLayout } from "./ui/sheet-layout";
 import { Tooltip } from "./ui/Tooltip";
@@ -92,7 +92,7 @@ export function MultiScoreboard({
           </colgroup>
           <thead>
             <tr>
-              <th scope="col"><span className="score-head-full">카테고리</span><span className="score-head-half" aria-hidden="true">상단</span></th>
+              <th scope="col"><span className="score-head-full">카테고리</span><span className="score-head-half" aria-hidden="true">상단</span><CategoryGuide /></th>
               {indices.map((i) => (
                 <th scope="col" className={[turnOf(i) ? "current" : "", layout.scroll && i === layout.pinned ? "ui1-pinned" : ""].filter(Boolean).join(" ") || undefined} key={i} data-seat={i}>
                   <Tooltip text={labels[i]} describe={false}><span className="col-name">{labels[i]}</span></Tooltip>
