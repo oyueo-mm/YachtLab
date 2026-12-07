@@ -16,13 +16,13 @@ import type { Launch, PreparedThrow } from "./dice3d/physics";
 import type { StageTone } from "./dice3d/table";
 import { HAND_RELEASE_WAIT_MS, handClusterTargets, handReleaseLaunch, type HandSample } from "./dice3d/hand-throw";
 import type { DebugRoll } from "./Dice";
+import { hitOffset, hitSize } from "./dice3d/hit";
 
 type Pose = { x: number; y: number; z: number; quat: [number, number, number, number] };
 type Table = InstanceType<DiceTableModule["DiceTable"]>;
 /** Height of the hold shelf below the tray, in die edges. */
 const HOLD_UNITS = 1.45;
 /** The invisible tap target of a die is never smaller than this (px): on the smallest trays the drawn die is 22 px (below WCAG 2.5.8's 24 px); the target is transparent, so the picture does not change. */
-const DIE_HIT_MIN = 24;
 /** Smallest tray depth (die edges) that still gives the physics room to roll. */
 const MIN_TRAY = 4.3;
 const MOVE_MS = 260;
@@ -298,7 +298,8 @@ export function PhysicalDice({
         d = dimsRef.current;
       if (el && d) {
         // transform, not left/top: moving five buttons every frame must not dirty layout (A1.1)
-        el.style.transform = `translate3d(${p.x * d.size - d.size / 2}px, ${p.z * d.size - d.size / 2}px, 0)`;
+        const hit = hitSize(d.size);
+        el.style.transform = `translate3d(${hitOffset(p.x * d.size, hit, d.w)}px, ${hitOffset(p.z * d.size, hit, d.h)}px, 0)`;
       }
     };
     table.current.layout(dims.w, dims.h, dims.size);
@@ -974,7 +975,7 @@ export function PhysicalDice({
               data-die-id={id}
               data-key={id + 1}
               data-zone={d.held ? "hold" : "tray"}
-              style={t ? { transform: `translate3d(${t.cx - Math.max(dims.size, DIE_HIT_MIN) / 2}px, ${t.cy - Math.max(dims.size, DIE_HIT_MIN) / 2}px, 0)`, width: Math.max(dims.size, DIE_HIT_MIN), height: Math.max(dims.size, DIE_HIT_MIN) } : { display: "none" }}
+              style={t ? { transform: `translate3d(${hitOffset(t.cx, hitSize(dims.size), dims.w)}px, ${hitOffset(t.cy, hitSize(dims.size), dims.h)}px, 0)`, width: hitSize(dims.size), height: hitSize(dims.size) } : { display: "none" }}
               disabled={!interactive || busy || !state.rolls || (focusDie !== undefined && id !== focusDie)}
               aria-pressed={d.held}
               aria-label={`주사위 ${id + 1}, ${d.value}, ${d.held ? "고정됨" : "고정 안 됨"}`}
