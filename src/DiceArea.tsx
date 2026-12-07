@@ -33,6 +33,8 @@ type Props = {
   holdOrder?: readonly number[];
   /** Explicit visual mode for the dice lab or a static tutorial placeholder. */
   forceRenderer?: DiceRenderer;
+  /** 3D, mounted mid-turn: seed for a natural resting layout instead of a tidy row (puzzles). */
+  scatter?: number;
   onRendererReady?: () => void;
   /** Dice theme (online play: the player whose turn it is; the same on every screen). */
   colors?: (DiceLook & { face: string; pip: string; edge: string }) | null;
@@ -64,7 +66,7 @@ function Dice25Fx(props: { itemId: string; soundEnabled: boolean }) {
   return <Suspense fallback={null}><Dice25FxLayer {...props} /></Suspense>;
 }
 
-export function DiceArea({ forceRenderer, onRendererReady, colors = null, material, soundEnabled = true, rateAt, moments = true, hand = null, stage = null, noShelf = false, ...props }: Props) {
+export function DiceArea({ forceRenderer, onRendererReady, colors = null, material, soundEnabled = true, rateAt, moments = true, hand = null, stage = null, noShelf = false, scatter, ...props }: Props) {
   const settings = useSettings();
   const renderer = forceRenderer ?? diceRenderer(settings);
   const want3d = !!props.animate && (renderer === "3d" || renderer === "3d-high");
@@ -133,7 +135,7 @@ export function DiceArea({ forceRenderer, onRendererReady, colors = null, materi
   if (physical)
     return (
       <>
-        <PhysicalDice key={renderer} rateAt={rateAt} hand={hand} stage={stage} noShelf={noShelf} colors={colors} material={material} soundEnabled={soundEnabled} module={mod} quality={renderer} state={state} holdOrder={holdOrder} adaptive={!forceRenderer && settings.diceQuality === "auto"} interactive={!!props.interactive} focusDie={props.focusDie} rollEvent={props.rollEvent ?? 0} onToggle={props.onToggle} onOrder={props.onOrder} onShiftHold={onShiftHold} onReady={tableReady} onFailure={() => setFailed(true)} />
+        <PhysicalDice key={renderer} rateAt={rateAt} hand={hand} stage={stage} noShelf={noShelf} scatter={scatter} colors={colors} material={material} soundEnabled={soundEnabled} module={mod} quality={renderer} state={state} holdOrder={holdOrder} adaptive={!forceRenderer && settings.diceQuality === "auto"} interactive={!!props.interactive} focusDie={props.focusDie} rollEvent={props.rollEvent ?? 0} onToggle={props.onToggle} onOrder={props.onOrder} onShiftHold={onShiftHold} onReady={tableReady} onFailure={() => setFailed(true)} />
         <ScoreFxLabel fx={fx} />
         {props.animate && moments && <ComboMoments soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} card={props.card} throwAt={props.throwAt} />}
       </>

@@ -1,0 +1,83 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import * as THREE from "three";
+import type { DrawTier } from "../../economy/live/draw";
+import { ItemThumb, tierLabel } from "../../shell/ItemViews";
+import { arcadeEnvScene } from "./materials";
+import { makeCapsuleKit } from "./parts";
+import { RevealStage } from "./reveal";
+import { TenStage, type TenVariant } from "./tenstage";
+import { sampleTen } from "./ten-sample";
+import type { CraneAudio } from "./audio";
+import { ResultCard } from "./CraneLab";
+
+/**
+ * GACHA-CRANE 10-pull prototype host: variant A (one big capsule), B (ten dispensed one after another) or C (ten in a tray).
+ * Same result grid for all three: new / duplicate, rarity, refund total, tap a tile to look at the item, open all, skip.
+ */
+export default function TenPull({ variant, low, pixelCap = 2, reduced, audio, height, tier }: { variant: TenVariant; low: boolean; pixelCap?: number; reduced: boolean; audio: CraneAudio; height: string; tier: DrawTier }) {
+  const host = useRef<HTMLDivElement>(null);
+  const results = useMemo(() => sampleTen(tier), [tier]);
+  const [opened, setOpened] = useState<boolean[]>(() => results.map(() => false));
+  const [phase, setPhase] = useState<"wait" | "dispensing" | "ready" | "done">("wait");
+  const [inspect, setInspect] = useState<number | null>(null);
+  const [wide, setWide] = useState(false);
+  const [narrow, setNarrow] = useState(false);
+  const api = useRef<{ stage: TenStage | null; rs: RevealStage | null; renderer: THREE.WebGLRenderer | null; kit: ReturnType<typeof makeCapsuleKit> | null; env: THREE.Texture | null; canvas: HTMLCanvasElement | null; tick: (dt: number) => void }>({ stage: null, rs: null, renderer: null, kit: null, env: null, canvas: null, tick: () => undefined });
+  const insp = useRef<number | null>(null); insp.current = inspect;
+
+  useEffect(() => {
+    const box = host.current; if (!box) return;
+    setOpened(results.map(() => false)); setInspect(null); setPhase(variant === "A" ? "ready" : variant === "C" ? "ready" : "wait");
+    const el = document.createElement("canvas"); el.className = "crane-canvas"; el.setAttribute("role", "application"); el.setAttribute("aria-label", "10연 뽑기 캡슐"); el.tabIndex = 0; box.appendChild(el);
+    const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: !low, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(low ? 1 : pixelCap, window.devicePixelRatio || 1)); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = low ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+    const pm = new THREE.PMREMGenerator(renderer); const room = arcadeEnvScene(); const env = pm.fromScene(room.scene, 0.03).texture; room.dispose();
+    const kit = makeCapsuleKit(env, 0.5, low);
+    const stage = new TenStage({ renderer, env, canvas: el, kit, variant, results, audio, low, reduced, onOpened: (i) => { if (i < 0) setOpened(results.map(() => true)); else setOpened((o) => o.map((v, k) => (k === i ? true : v))); }, onPhase: setPhase });
+    Object.assign(api.current, { stage, renderer, kit, env, canvas: el, tick: (dt: number) => { const rs = api.current.rs; if (rs) rs.update(dt); else stage.update(dt); } });
+    const size = () => { renderer.setSize(el.clientWidth || 640, el.clientHeight || 480, false); stage.layout(); api.current.rs?.layout(); setWide((el.clientWidth || 1) / (el.clientHeight || 1) > 1.6); setNarrow((el.clientWidth || 999) < 440); };
+    size(); const ro = new ResizeObserver(size); ro.observe(el);
+    const w = window as unknown as { __craneManual?: boolean; __craneSimT?: number };
+    const manual = !!w.__craneManual; if (manual) { audio.record = true; audio.clock = () => w.__craneSimT ?? 0; (w as { __craneAudio?: CraneAudio }).__craneAudio = audio; }
+    let raf = 0, last = 0;
+    const loop = (now: number) => { raf = requestAnimationFrame(loop); if (document.hidden) { last = now; return; } const dt = last ? (now - last) / 1000 : 1 / 60; last = now; const rs = api.current.rs; if (rs) rs.update(dt); else stage.update(dt); };
+    if (!manual) raf = requestAnimationFrame(loop);
+    (window as unknown as { __ten?: unknown }).__ten = api.current;
+    const vis = () => { if (document.hidden) audio.silence(); }; document.addEventListener("visibilitychange", vis);
+    return () => { document.removeEventListener("visibilitychange", vis); cancelAnimationFrame(raf); ro.disconnect(); audio.silence(); api.current.rs?.dispose(); api.current.rs = null; stage.dispose(); kit.dispose(); env.dispose(); pm.dispose(); renderer.dispose(); renderer.forceContextLoss(); el.remove(); api.current.stage = null; };
+  }, [variant, low, pixelCap, reduced, audio, results]);
+
+  const look = (i: number) => {
+    const a = api.current; if (!a.renderer || !a.kit || !a.env || !a.canvas) return; const r = results[i];
+    a.rs?.dispose(); a.rs = new RevealStage({ renderer: a.renderer, env: a.env, canvas: a.canvas, kit: a.kit, colorIndex: r.colorIndex, item: r.item, rank: r.rank, duplicate: r.dup, refund: r.refund, audio, low, reduced, seed: i + 3, instant: true });
+    a.rs.layout(); setInspect(i);
+  };
+  const closeLook = () => { const a = api.current; a.rs?.dispose(); a.rs = null; setInspect(null); };
+  const n = opened.filter(Boolean).length; const refund = results.reduce((s, r, i) => s + (opened[i] && r.dup ? r.refund : 0), 0);
+  const startable = variant === "B" && phase === "wait";
+
+  return (
+    <div className="crane-host crane-ten" style={{ height }} ref={host} data-testid="ten-host" data-variant={variant} data-phase={phase} data-opened={n}>
+      {startable && <button type="button" className="crane-go" aria-label="뽑기 시작" onClick={() => api.current.stage?.dispense()}><i /></button>}
+      {variant === "A" && n === 0 && <button type="button" className="crane-sr" onClick={() => api.current.stage?.openAll()}>캡슐 열기</button>}
+      {(phase === "ready" || phase === "dispensing" || phase === "done") && inspect === null && (
+        <div className={"crane-bar" + (wide ? " wide" : "")}>
+          {n < results.length && variant !== "A" && phase !== "dispensing" && <button type="button" onClick={() => api.current.stage?.openAll()}>모두 열기</button>}
+          {phase === "dispensing" && <button type="button" onClick={() => api.current.stage?.skip()}>건너뛰기</button>}
+        </div>
+      )}
+      {n > 0 && inspect === null && (
+        <div className={"crane-grid" + (wide ? " wide" : "") + (variant === "A" ? " centre" : "") + (narrow ? " narrow" : "")} data-testid="ten-grid" role="list" aria-label="10연 결과">
+          {results.map((r, i) => opened[i] ? (
+            <button key={i} type="button" role="listitem" className="crane-tile" data-tier={r.tier} data-dup={r.dup ? 1 : 0} style={{ ["--d" as string]: `${variant === "A" ? i * 70 : 0}ms` }} onClick={() => look(i)} aria-label={`${tierLabel(r.tier)} ${r.item.name} ${r.dup ? `중복 환급 ${r.refund}코인` : "새 상품"}`}>
+              <ItemThumb item={r.item} size={narrow ? (variant === "A" ? 44 : 44) : variant === "A" ? 84 : wide ? 52 : 60} />
+              <span className="crane-badge">{r.dup ? `+${r.refund}` : "NEW"}</span>
+            </button>
+          ) : <span key={i} role="listitem" className="crane-tile empty" aria-hidden />)}
+        </div>
+      )}
+      {n === results.length && inspect === null && <div className="crane-sum" role="status">{refund > 0 ? `중복 환급 +${refund} 코인` : ""}</div>}
+      {inspect !== null && <ResultCard item={results[inspect].item} tier={results[inspect].tier} dup={results[inspect].dup} onAgain={closeLook} againLabel="결과로" />}
+    </div>
+  );
+}
