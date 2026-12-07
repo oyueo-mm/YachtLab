@@ -1,4 +1,4 @@
-import { DRAW_COST, duplicateCoins as duplicateRefund, HANDS, drawAvailable, drawHand, drawItems, drawOdds, type DrawPool, type DrawReceipt, type DrawStatus } from "../../src/economy/live/draw";
+import { DRAW_COST, duplicateCoins as duplicateRefund, HANDS, drawAvailable, drawHand, drawItems, drawOdds, separateSeasonPools, type DrawPool, type DrawReceipt, type DrawStatus } from "../../src/economy/live/draw";
 import { seasonActive } from "../../src/economy/live/seasons";
 import { starterEligible } from "../../src/economy/live/starter";
 import type { MatchReceipt } from "../../src/economy/live/receipt";
@@ -471,7 +471,8 @@ export class EconomyStore {
       if (seen === "reused") return REUSED;
       if (seen === "duplicate") return { ok: true, duplicate: true, snapshot: this.snapshot(userId, now) } as const;
       const item = itemById(itemId);
-      if (!item || item.retired || (item.season && !seasonActive(item.season, now))) return { ok: false, code: "ITEM", message: "판매하지 않는 아이템이에요." } as Fail;
+      // D-880: an off-sale item (`discontinued`) refuses only a NEW purchase; owners keep use, level and upgrades.
+      if (!item || item.retired || item.discontinued || (item.season && !seasonActive(item.season, now))) return { ok: false, code: "ITEM", message: "판매하지 않는 아이템이에요." } as Fail;
       if (item.acquisition === "achievement") return { ok: false, code: "NOT_FOR_SALE", message: "업적으로만 얻을 수 있는 아이템이에요." } as Fail;
       if (isDefaultItem(item)) return { ok: false, code: "OWNED", message: "기본으로 가진 아이템이에요." } as Fail;
       if (currency !== "coins" && currency !== "gems") return { ok: false, code: "CURRENCY", message: "결제 수단을 골라 주세요." } as Fail;
@@ -517,7 +518,8 @@ export class EconomyStore {
   drawStatus(now: number): DrawStatus {
     return {
       now,
-      odds: { standard: drawOdds("standard").version, ...Object.fromEntries((["christmas-2026"] as const).filter((p) => drawAvailable(p, now)).map((p) => [p, drawOdds(p).version])) },
+      // GACHA-POOL-2: one standard pool (merged seasons' items join it while on sale); only separate seasons report their own table
+      odds: { standard: drawOdds("standard", undefined, { now }).version, ...Object.fromEntries(separateSeasonPools().filter((p) => drawAvailable(p, now)).map((p) => [p, drawOdds(p).version])) },
       history: this.sql.exec<{ receipt: string }>("SELECT receipt FROM draws ORDER BY rowid DESC LIMIT 30").toArray()
         .map(({ receipt }) => JSON.parse(receipt) as DrawReceipt),
     };
@@ -532,14 +534,14 @@ export class EconomyStore {
         if (receipt.pool !== pool) return { ok: false, code: "DRAW_REQUEST", message: "이미 사용한 뽑기 요청이에요." } as Fail;
         return { ok: true, duplicate: true, receipt, draw: this.drawStatus(now), snapshot: this.snapshot(userId, now) } as const;
       }
-      if (!drawAvailable(pool, now)) return { ok: false, code: "DRAW_CLOSED", message: "시즌 뽑기 기간이 아니에요." } as Fail;
-      const stale = staleQuote(quote, { price: DRAW_COST, odds: drawOdds(pool).version });
+      if (!drawAvailable(pool, now)) return { ok: false, code: "DRAW_CLOSED", message: "시즌 뽑기 기간이 아니에요. 시즌 상품은 일반 뽑기에서 뽑아요." } as Fail;
+      const stale = staleQuote(quote, { price: DRAW_COST, odds: drawOdds(pool, undefined, { now }).version });
       if (stale) return stale;
       this.ensure(userId, now);
       if (this.row()!.coins < DRAW_COST) return { ok: false, code: "INSUFFICIENT", message: "코인이 부족해요." } as Fail;
       const dice = Array.from({ length: 5 }, () => 1 + randomBelow(6));
       const hand = drawHand(dice);
-      const items = drawItems(pool, HANDS[hand].tier);
+      const items = drawItems(pool, HANDS[hand].tier, { now });
       if (!items.length) throw Error("Empty draw pool");
       const item = items[randomBelow(items.length)];
       const duplicateCoins = this.owned().has(item.id) ? duplicateRefund(HANDS[hand].tier) : 0;

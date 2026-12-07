@@ -6,8 +6,9 @@
  */
 import { FAQ_GROUPS, FAQ_ITEMS, GUIDE } from "./rules-content.mjs";
 import { researchPages } from "./research-content.mjs";
+import { optimalPages } from "./optimal-content.mjs";
 
-const play = (label = "지금 무료로 플레이") => `<p class="cta"><a class="button" href="../#online">${label}</a> <a class="button ghost" href="../#offline">AI와 연습하기</a></p>`;
+const play = (label = "지금 무료로 플레이", href = "../#online") => `<p class="cta"><a class="button" href="${href}">${label}</a> <a class="button ghost" href="../#play-setup">AI와 연습하기</a></p>`;
 
 const faqItems = FAQ_ITEMS.map(([q, a]) => [q, a]);
 const faqHtml = FAQ_GROUPS.map(([title, items], i) => `<section class="faq-group" id="faq-${i + 1}">
@@ -20,6 +21,7 @@ import { SITE } from "./seo-lib.mjs";
 export const PAGES = [
   GUIDE,
   ...researchPages,
+  ...optimalPages,
   {
     path: "faq/",
     crumb: "자주 묻는 질문",
@@ -45,8 +47,46 @@ export const PAGES = [
           <tr><th scope="row">요트 / Yahtzee</th><td>50점, 추가 보너스 없음</td><td>50점, 추가 시 보너스 100점·조커</td></tr>
         </tbody>
       </table>
+      <p>점수 수준을 비교할 때는 같은 규칙을 기준으로 보세요. <a href="../stats/">12칸 요트다이스 평균 점수와 분포</a>에서 공정한 주사위와 단독 플레이 조건으로 계산한 결과를 볼 수 있습니다.</p>
       <p>미국식 채점의 추가 요트와 조커 조건은 <a href="https://www.hasbro.com/common/instruct/yahtzee.pdf">Hasbro 공식 규칙</a>에 있습니다.</p>
       ${play()}
+    </article>`,
+  },
+  {
+    path: "solo/",
+    crumb: "혼자·모바일",
+    title: "요트다이스 혼자 하기 | 모바일 무료 웹게임 · YachtDiceLab",
+    ogTitle: "요트다이스 혼자 하기 · 모바일 무료 웹게임 · YachtDiceLab",
+    description: "친구가 없어도 설치 없이 휴대폰 브라우저에서 무료로 요트다이스를 즐기세요. 1인 최고 점수 도전, 다섯 단계 AI 대전, 한 차례 연습과 규칙 튜토리얼을 제공합니다.",
+    jsonld: [{ "@type": "VideoGame", name: "YachtDiceLab", url: SITE + "solo/", inLanguage: "ko", gamePlatform: "Web browser", applicationCategory: "Game", operatingSystem: "Android, iOS, Windows, macOS", offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" }, genre: "Dice game" }],
+    body: `
+    <article>
+      <h1>요트다이스 혼자 하기</h1>
+      <p class="lead">상대가 없어도 바로 시작할 수 있습니다. 앱을 설치하거나 가입하지 않아도 휴대폰이나 PC 브라우저에서 12칸 요트다이스(야추)를 무료로 플레이하세요.</p>
+      <p class="cta"><a class="button" href="../#solo">혼자 플레이 시작</a> <a class="button ghost" href="../#learn">규칙 튜토리얼</a></p>
+      <h2>혼자 즐기는 방법</h2>
+      <table>
+        <caption>혼자 할 수 있는 모드</caption>
+        <thead><tr><th scope="col">모드</th><th scope="col">이럴 때</th><th scope="col">시작</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">1인 플레이</th><td>상대 없이 12칸을 채워 내 최고 점수를 갱신합니다. 판마다 점수 흐름과 분포를 볼 수 있습니다.</td><td><a href="../#solo">1인 플레이</a></td></tr>
+          <tr><th scope="row">AI 대전</th><td>다섯 단계 컴퓨터와 1:1로 겨룹니다. 쉬운 단계로 감을 잡고 어려운 단계에 도전하세요.</td><td><a href="../#play-setup">AI 대전 설정</a></td></tr>
+          <tr><th scope="row">한 차례 연습</th><td>굴림, 킵, 기록까지 한 차례만 반복해 조작을 익힙니다. 기록과 보상에는 반영되지 않습니다.</td><td><a href="../#practice">연습하기</a></td></tr>
+          <tr><th scope="row">규칙 튜토리얼</th><td>12개 족보와 보너스를 직접 굴려 보며 배웁니다.</td><td><a href="../#learn">튜토리얼</a></td></tr>
+        </tbody>
+      </table>
+      <p>AI 난이도별 특징은 <a href="../ai/">AI 대전 안내</a>에서, 한 판을 마친 뒤 내 선택을 돌아보는 방법은 <a href="../strategy/">전략 가이드</a>에서 볼 수 있습니다.</p>
+      <h2>휴대폰에서 바로 플레이</h2>
+      <ul>
+        <li><strong>설치 없이 웹으로</strong> — 브라우저 주소만 열면 시작합니다. 앱 스토어 설치는 필요 없습니다.</li>
+        <li><strong>세로·가로 모두 지원</strong> — 주사위를 굴리고 킵하고 점수판에 기록하는 조작을 손가락으로 합니다.</li>
+        <li><strong>홈 화면에 추가</strong> — 브라우저 메뉴의 「홈 화면에 추가」로 앱처럼 열 수 있습니다.</li>
+        <li><strong>무료</strong> — 플레이에 결제가 필요하지 않습니다.</li>
+      </ul>
+      <h2>실제 주사위로 할 때</h2>
+      <p>주사위와 종이가 있다면 <a href="../scores/">온라인 점수판</a>이 12칸 합계와 상단 보너스를 계산해 줍니다. 점수 규칙은 <a href="../guide/">요트다이스 규칙</a>을 참고하세요.</p>
+      <p>친구와 함께 하고 싶어지면 <a href="../multiplayer/">친구 대전</a>에서 링크 하나로 방을 만들 수 있습니다.</p>
+      ${play("혼자 플레이 시작", "../#solo")}
     </article>`,
   },
   {
@@ -77,7 +117,7 @@ export const PAGES = [
         <li>기대점수 최적 AI(DP Expert)는 모든 상태를 정확히 계산하며 평균 최종 점수는 약 <strong>191.8점</strong>입니다.</li>
         <li>승률 중심 AI 계열(Win DP v2)은 이 기대점수 AI와 2만 경기를 겨뤄 50.63%의 승리점수율(무승부 0.5, 근사 95% 신뢰구간 50.41~50.85%)을 기록했습니다. 주사위 운이 큰 게임이라 강한 AI끼리의 차이는 작습니다.</li>
       </ul>
-      <p>서비스의 매우 어려움은 v4-D를 사용합니다. v5·v6·v7 실험 모델과 서비스 적용 현황, 대국 수치 및 신뢰구간은 <a href="../research/">요트다이스 인공지능 연구</a>에서 볼 수 있습니다.</p>
+      <p>서비스의 매우 어려움은 v4-D를 사용합니다. v5·v6·v7 모델과 비교한 대국 결과와 신뢰구간은 <a href="../research/">요트다이스 인공지능 연구</a>에 공개했습니다. 혼자 기록한 점수는 <a href="../stats/#score-200">12칸 단독 플레이의 점수 분포</a>와 비교할 수 있습니다.</p>
       <h2>AI에게 배우기</h2>
       <p>경기가 끝나면 <strong>게임 리뷰</strong>에서 큰 실수와 좋은 선택, AI가 추천한 킵과 점수 칸을 볼 수 있습니다. 혼자 계산해 보고 싶다면 <a href="../probability/">족보 확률 계산기</a>를 써 보세요.</p>
     </article>`,
@@ -90,7 +130,7 @@ export const PAGES = [
     body: `
     <article>
       <h1>친구와 요트다이스 온라인 멀티플레이</h1>
-      <p class="lead">한 사람은 PC, 다른 사람은 휴대폰을 써도 같은 방에서 플레이할 수 있습니다. 방을 만들고 초대 링크를 보내면 친구가 설치나 회원가입 없이 브라우저에서 들어옵니다.</p>
+      <p class="lead">친구 2명, 3명, 4명이 모두 같은 방법으로 요트다이스를 할 수 있습니다. 한 사람이 온라인 방을 만든 뒤 초대 링크나 6자리 코드를 보내세요. PC와 휴대폰을 섞어 접속할 수 있고, 초대받은 친구는 설치나 회원가입 없이 브라우저에서 들어올 수 있습니다.</p>
       ${play("친구 대전 방 만들기")}
       <h2>시작하는 방법</h2>
       <ol>
@@ -168,13 +208,20 @@ export const PAGES = [
         <li>스트레이트를 노리며 같은 눈 두 개를 모두 킵하기 — 중복된 눈은 한 개만 남기세요.</li>
         <li>상단 보너스를 계산하지 않고 낮은 상단 칸을 일찍 채우기.</li>
       </ul>
+      <h2>더 보기</h2>
+      <ul>
+        <li><a href="opening/">첫 굴림 킵 표</a> — 252가지 첫 굴림별 최적 선택</li>
+        <li><a href="bonus/">상단 보너스 확률</a> — 눈별 개수에 따른 달성 비율</li>
+        <li><a href="order/">칸 채우는 순서</a> — 칸별 평균 기록 시점</li>
+        <li><a href="../stats/">최적 플레이 통계</a> — 평균 점수와 점수 분포</li>
+      </ul>
       ${play()}
     </article>`,
   },
   {
     path: "scores/",
     crumb: "족보·점수판",
-    title: "요트다이스 점수판 | 1~8인 야추 점수 계산 · YachtDiceLab",
+    title: "요트다이스 점수표·점수판 | 1~8인 야추 점수 계산 · YachtDiceLab",
     description: "실제 주사위로 야추를 할 때 12칸 점수표를 온라인으로 채우세요. 최대 8명의 상단 보너스, 총점과 공동 1위를 자동으로 계산합니다.",
     jsonld: [{ "@type": "WebApplication", name: "요트다이스 점수판", url: SITE + "scores/", applicationCategory: "UtilitiesApplication", operatingSystem: "Any", isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" } }],
     body: `

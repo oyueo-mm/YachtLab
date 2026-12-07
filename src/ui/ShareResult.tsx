@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, Link2, Share2 } from "lucide-react";
+import { Copy, Download, Link2, Share2 } from "lucide-react";
 import { Sheet } from "./kit";
 import { SITE_LABEL, SITE_URL } from "../site";
+import { t } from "../i18n";
+import { copyText } from "../share/image-share";
+import { useCardShare } from "../share/useCardShare";
 
 /**
  * Match result card for sharing (Phase 8.1, D-064): final score, result, yachts, match type, the brand
@@ -109,52 +112,30 @@ export function ShareResultButton({ facts }: { facts: ShareFacts }) {
 function ShareSheet({ facts, onClose }: { facts: ShareFacts; onClose: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [showNames, setShowNames] = useState(false);
-  const [note, setNote] = useState("");
+  const text = `요트다이스 ${facts.outcome === "win" ? "승리" : facts.outcome === "lose" ? "패배" : "무승부"} ${facts.me.total} : ${facts.opponent.total}`;
+  const s = useCardShare(canvas, { filename: "yachtdicelab-result.png", text, url: SHARE_URL });
+  const { redrawn } = s;
   useEffect(() => {
     if (canvas.current) drawResultCard(canvas.current, facts, showNames);
-  }, [facts, showNames]);
-  const blob = () => new Promise<Blob | null>((resolve) => canvas.current?.toBlob(resolve, "image/png") ?? resolve(null));
-  const save = async () => {
-    const b = await blob();
-    if (!b) return;
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(b);
-    a.download = "yachtdicelab-result.png";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    setNote("이미지를 저장했어요.");
-  };
+    redrawn();
+  }, [facts, showNames, redrawn]);
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(SHARE_URL);
-      setNote("링크를 복사했어요.");
-    } catch {
-      setNote("복사하지 못했어요. " + SHARE_URL);
-    }
-  };
-  const text = `요트다이스 ${facts.outcome === "win" ? "승리" : facts.outcome === "lose" ? "패배" : "무승부"} ${facts.me.total} : ${facts.opponent.total}`;
-  const share = async () => {
-    const b = await blob();
-    const file = b ? new File([b], "yachtdicelab-result.png", { type: "image/png" }) : null;
-    try {
-      if (file && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text, url: SHARE_URL });
-      else await navigator.share({ text, url: SHARE_URL });
-    } catch {
-      /* cancelled */
-    }
+    s.setNote((await copyText(SHARE_URL)) ? t("share.linkCopied") : t("share.copyFail") + " " + SHARE_URL);
   };
   return (
     // UI-1: the common Sheet (centred modal on PC, bottom sheet on phones, backdrop, Esc, focus return).
     // The old bare <dialog> lost its `margin: auto` to the CSS reset and opened in the top-left corner.
     <Sheet open onClose={onClose} title="결과 공유" className="share-sheet">
-      <canvas ref={canvas} className="share-canvas" role="img" aria-label={`${text} 결과 이미지`} />
+      <canvas ref={canvas} className="share-canvas" role="img" aria-label={`${text} 결과 이미지`} style={s.imgUrl ? { display: "none" } : undefined} />
+      {s.imgUrl && <img src={s.imgUrl} className="share-canvas" alt={`${text} 결과 이미지`} />}
       <label className="share-names"><input type="checkbox" checked={showNames} onChange={(e) => setShowNames(e.target.checked)} /> 닉네임 표시</label>
       <div className="share-actions">
-        <button type="button" className="primary" onClick={() => void save()}><Download size={16} aria-hidden="true" /> 이미지 저장</button>
-        <button type="button" className="secondary" onClick={() => void copy()}><Link2 size={16} aria-hidden="true" /> 링크 복사</button>
-        {typeof navigator.share === "function" && <button type="button" className="secondary" onClick={() => void share()}><Share2 size={16} aria-hidden="true" /> 공유</button>}
+        {s.caps.download && <button type="button" className="primary" disabled={!s.ready} onClick={s.save}><Download size={16} aria-hidden="true" /> {t("share.btn.save")}</button>}
+        {s.caps.nativeFiles && <button type="button" className="secondary" disabled={!s.ready} onClick={s.share}><Share2 size={16} aria-hidden="true" /> {t("share.btn.share")}</button>}
+        {s.caps.clipboardImage && <button type="button" className="secondary" disabled={!s.ready} onClick={s.copy}><Copy size={16} aria-hidden="true" /> {t("share.btn.copy")}</button>}
+        <button type="button" className="secondary" onClick={() => void copy()}><Link2 size={16} aria-hidden="true" /> {t("share.btn.link")}</button>
       </div>
-      <p className="share-note" role="status">{note}</p>
+      <p className="share-note" role="status">{s.note || (s.caps.download ? "" : t("share.note.holdToSave"))}</p>
     </Sheet>
   );
 }

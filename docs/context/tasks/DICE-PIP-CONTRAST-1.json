@@ -1,0 +1,58 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DICE-PIP-CONTRAST-1",
+  "goal": "브론즈 등 금속 주사위 Lv.2~3에서 눈금이 면 색과 같아져 안 보이는 문제 수정",
+  "track": "UI",
+  "status": "done",
+  "branch": "claude/project-thread-exlq64",
+  "risk": "low (렌더링 방출 마스크만 변경, 서버·경제 무관)",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "rationale": "일반 UI 수정",
+    "verified": "unverifiable"
+  },
+  "implemented": [
+    "face-paint.ts glowWashesOutPips: 어두운 눈금+발광 합이 면색과 대비 3 미만이면 방출 마스크를 눈금 둘레 링으로 그리고 눈금 중앙은 어둡게 유지"
+  ],
+  "findings": "Lv.2+ 발광을 눈금 원판에 채우면 브론즈 대비 4.90→1.05, 실버 1.82, 골드 1.39, 블루/앰버 글라스 2.1~2.2로 떨어짐. 이번 수정은 해당 5종을 모두 포함(밝은 눈금 보석류는 변화 없음)",
+  "tests": [
+    {
+      "name": "tests/dice-pip-contrast.test.ts + 기존 주사위 단위 시험",
+      "result": "pass"
+    },
+    {
+      "name": "tsc --noEmit",
+      "result": "pass"
+    },
+    {
+      "name": "3D 굴림 정지 화면 전후 스크린샷(모바일 에뮬레이션, 어두운 보드)",
+      "result": "pass",
+      "note": "/mnt/project-files/dice-pip-contrast/. 실기기·밝은 보드판은 미확인"
+    }
+  ],
+  "decisions": [
+    {
+      "what": "채움 대신 링 방출",
+      "why": "금속 재질·발광 연출 유지하면서 눈금 중앙 대비 확보"
+    }
+  ],
+  "approvals": [],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "remaining": [],
+  "next_steps": [],
+  "depends_on": [],
+  "head": null,
+  "updated_at": "2026-12-06T08:14:48Z",
+  "last_success_step": "PR #524 병합(94f33b0), Pages 배포·실서비스 브론즈 Lv.3 확인",
+  "prs": [
+    524
+  ],
+  "cycle": "NEXT-3",
+  "thread": "Fix bronze dice readability and P0 UI bugs",
+  "notes": "밝은 보드판·실기기는 미확인(OWNER 실기기 점검 항목)"
+}

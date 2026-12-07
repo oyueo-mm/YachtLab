@@ -7,6 +7,7 @@ import { WalletSheet } from "./wallet/WalletSheet";
 import { diceRenderer, sfxAudible, updateSettings, useSettings, webglAvailable, type DiceQuality, type FxQuality, type Settings as AppSettings } from "../settings";
 import { Segmented, Select, Sheet, Slider, Switch } from "../ui/kit";
 import { openShortcutHelp } from "../ui/shortcuts";
+import { resetAllSplits } from "../ui/board-split";
 import { playSfx, unlockAudio } from "../sound";
 import { labTools, routes, type Route } from "../routes";
 import { signOut } from "../identity/account-client";
@@ -26,6 +27,9 @@ import { asRoute, mailboxAvailable, useServerFeatures, visibleEntries, type Entr
 import { useMailboxBadge } from "../engagement/mailbox-client";
 import { Bell, CalendarCheck, Download, Inbox, Lightbulb, Sun } from "lucide-react";
 import { requestInstall } from "../pwa/install";
+import { OPEN_SERVICE_INTRO_EVENT } from "../play/Onboarding";
+import { requestGuide } from "../ui/Coach";
+import { HELP_GUIDES } from "../ui/help-guides";
 import { resumePlayStats, setServerEnabled } from "../analytics/play-stats";
 import { useInstallOffer } from "../pwa/InstallGuide";
 
@@ -79,6 +83,7 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
   const settings = useSettings();
   const systemReduced = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const canRender3d = !open || webglAvailable();
+  const [splitReset, setSplitReset] = useState(false);
   const renderer = diceRenderer(settings);
   const installOffer = useInstallOffer();
   const coarse = typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches && !window.matchMedia?.("(any-pointer: fine)").matches;
@@ -140,6 +145,11 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
             <Segmented label={t("settings.aiReactions.title")} value={settings.aiReactions} onChange={(v) => updateSettings({ aiReactions: v })}
               options={[{ value: "off", label: t("settings.aiReactions.off") }, { value: "few", label: t("settings.aiReactions.few") }, { value: "normal", label: t("settings.aiReactions.normal") }]} />
           </Row>
+          <Row title={t("split.reset.title")} note={t("split.reset.note")}>
+            <button type="button" className="secondary" onClick={() => { resetAllSplits(); setSplitReset(true); }}>
+              {splitReset ? t("split.reset.done") : t("split.reset.button")}
+            </button>
+          </Row>
           <Row title="상대 아이템 효과" note="상대가 장착한 애니메이션·효과음">
             <Switch label="상대 아이템 효과" checked={settings.opponentFx} onChange={(v) => updateSettings({ opponentFx: v })} />
           </Row>
@@ -183,7 +193,17 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
         <section className="settings-group" aria-labelledby="settings-help">
           <h3 id="settings-help">도움말</h3>
           {/* ONBOARDING-2: the rules lesson (goal, turn, keep, 12 categories, bonus, winning) with a practice turn. */}
-          <button type="button" className="text-button" onClick={() => { onClose(); location.hash = "learn"; }}>규칙 배우기 다시 보기</button>
+          <button type="button" className="text-button" onClick={() => { onClose(); window.dispatchEvent(new Event(OPEN_SERVICE_INTRO_EVENT)); }}>{t("help.intro")}</button>
+          <button type="button" className="text-button" onClick={() => { onClose(); location.hash = "learn"; }}>{t("help.learn")}</button>
+          {/* ONBOARDING-3: each page's 사용법 again (the page opens its own guide; nothing is forced on anyone) */}
+          {!inGame && <>
+            <p className="settings-note">{t("help.pages")}</p>
+            <div className="settings-help-guides">
+              {HELP_GUIDES.map((guide) => (
+                <button key={guide.id} type="button" className="secondary" onClick={() => { requestGuide(guide.id); onClose(); location.hash = guide.route; }}>{t(guide.title)}</button>
+              ))}
+            </div>
+          </>}
           {!coarse && <button type="button" className="text-button" onClick={() => { onClose(); openShortcutHelp(); }}>단축키 모두 보기</button>}
           {inGame && <>
             <p className="settings-note settings-game-note">규칙·난이도·인원은 게임 화면의 ‘설정 변경’에서 바꿀 수 있어요.</p>

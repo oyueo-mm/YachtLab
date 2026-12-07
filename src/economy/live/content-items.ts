@@ -9,6 +9,8 @@
  * a sound); nothing changes dice, physics, strategy or the result of a match.
  */
 import type { TierId } from "./config";
+import { COLLECTION2_KO as C2 } from "../../i18n/collection2-ko";
+import { COLLECTION3_KO as C3 } from "../../i18n/collection3-ko";
 import type { DiceLook } from "../../dice3d/dice-look";
 
 export type FxShape = "confetti" | "star" | "heart" | "bubble" | "petal" | "snow" | "leaf" | "note" | "spark" | "coin" | "bolt" | "ribbon" | "galaxy" | "rainbow";
@@ -71,8 +73,8 @@ export const CONTENT_DICE: ContentItem[] = [
   D("emerald", "epic", "에메랄드", "보석", { face: "#0f7a4f", pip: "#eafff4", edge: "#06442b", pattern: "gem", accent: "#6fe3ad", finish: "gloss" }, { ...glowUp("#5fe3a4"), acquisition: "gems" }),
   D("glass_blue", "epic", "블루 글라스", "유리", { face: "#cfe6ff", pip: "#082a52", edge: "#8fbfee", pattern: "none", finish: "glass" }, glowUp("#9fd0ff", "shimmer")),
   D("glass_amber", "epic", "앰버 글라스", "유리", { face: "#ffd9a0", pip: "#3f2200", edge: "#e0a14e", pattern: "none", finish: "glass" }, glowUp("#ffc066", "shimmer")),
-  D("silver", "epic", "실버", "금속", { face: "#d7dbe0", pip: "#1c1f24", edge: "#9aa1a9", pattern: "brushed", accent: "#f4f6f8", finish: "metal" }, glowUp("#e8f0ff")),
-  D("bronze", "epic", "브론즈", "금속", { face: "#b5763c", pip: "#1f1206", edge: "#7a4a1f", pattern: "brushed", accent: "#e3a86a", finish: "metal" }, { ...glowUp("#ffb46b"), acquisition: "coins" }),
+  D("silver", "epic", "실버", "금속", { face: "#d7dbe0", pip: "#0a0a0a", edge: "#9aa1a9", pattern: "brushed", accent: "#f4f6f8", finish: "metal" }, glowUp("#e8f0ff")),
+  D("bronze", "epic", "브론즈", "금속", { face: "#b5763c", pip: "#0a0a0a", edge: "#7a4a1f", pattern: "brushed", accent: "#e3a86a", finish: "metal" }, { ...glowUp("#ffb46b"), acquisition: "coins" }),
   // 오로라 · 용암 · 우주 · 네온 (legendary, upgradable)
   D("aurora", "mythic", "오로라", "오로라", { face: "#10233a", pip: "#f2fffb", edge: "#081321", pattern: "aurora", accent: "#46e6b4", finish: "satin" }, glowUp("#7af5d0", "shimmer")),
   D("lava", "mythic", "용암", "용암", { face: "#2a0d07", pip: "#ffe9d6", edge: "#140503", pattern: "lava", accent: "#ff6a1a", finish: "satin" }, glowUp("#ff7a2a", "sparkle")),
@@ -81,7 +83,7 @@ export const CONTENT_DICE: ContentItem[] = [
   D("neon_green", "legendary", "네온 그린", "네온", { face: "#0e1612", pip: "#7dffb0", edge: "#060b08", pattern: "neon", accent: "#39ff88" }, { ...glowUp("#39ff88"), acquisition: "gems" }),
   // mythic
   D("hologram", "legendary", "홀로그램", "홀로그램", { face: "#f2f4ff", pip: "#22114d", edge: "#c7c9e8", pattern: "holo", finish: "gloss" }, glowUp("#c9b6ff", "shimmer")),
-  D("gold", "legendary", "황금", "금속", { face: "#e6b93d", pip: "#3a2500", edge: "#a87b12", pattern: "brushed", accent: "#fff0b3", finish: "metal" }, glowUp("#ffd75e", "sparkle")),
+  D("gold", "legendary", "황금", "금속", { face: "#e6b93d", pip: "#0a0a0a", edge: "#a87b12", pattern: "brushed", accent: "#fff0b3", finish: "metal" }, glowUp("#ffd75e", "sparkle")),
 ];
 
 const B = (id: string, tier: TierId, name: string, family: string, color: string, css: string, opts: Partial<ContentItem> = {}): ContentItem => ({ id: "board." + id, category: "board", tier, name, family, acquisition: "either", look: { board: color, css }, ...opts });
@@ -231,4 +233,46 @@ export const COLLECTION_BOARDS: ContentItem[] = [
   B("volcano", "mythic", "화산", "용암", "#24100a", "bd-volcano", { ...boardUp("bd-volcano bd-lv2", "bd-volcano bd-lv3"), ...NEW }),
 ];
 
-export const CONTENT_ITEMS: ContentItem[] = [...CONTENT_DICE, ...COLLECTION_DICE, ...CONTENT_BOARDS, ...COLLECTION_BOARDS, ...CONTENT_BUBBLES, ...CONTENT_PROFILES, ...CONTENT_NAMEFX, ...CONTENT_FX, ...CONTENT_TITLES];
+/**
+ * COSMETIC-COLLECTION-2 (2026-12-03, catalog revision 7): the first two themes of the owner-adopted collection line,
+ * 고요한 정원 (돌 주사위 + 가산수 보드) and 디저트 카페 (쿠키 주사위 + 카페 식탁보 보드). Shop first; they joined the draw pool
+ * with GACHA-POOL-3@2 (DRAW_POOL_WAVES in draw.ts); all four are upgradable like the rest of the catalog.
+ * Prices and upgrade costs come from the tier tables (no economy change). Every die and board has Lv.2 / Lv.3 effects (dice-fx.ts, board-fx.ts, board-scene.ts).
+ */
+const NEW7 = { rev: 7 };
+export const COLLECTION2_DICE: ContentItem[] = [
+  D("cookie", "common", C2.name.cookie, C2.family.dessert, { face: "#ffe7d2", pip: "#4a2616", edge: "#e8b898", pattern: "cookie", accent: "#c98a5a", finish: "matte" }, { ...effectsOnly, ...NEW7 }),
+  D("pebble", "rare", C2.name.pebble, C2.family.garden, { face: "#66645b", pip: "#f6f3ea", edge: "#8d8b80", pattern: "pebble", accent: "#6f8f4d", finish: "matte" }, { ...effectsOnly, ...NEW7 }),
+];
+export const COLLECTION2_BOARDS: ContentItem[] = [
+  B("cafe", "rare", C2.name.cafe, C2.family.dessert, "#b9707f", "bd-cafe", { ...boardUp("bd-cafe bd-lv2", "bd-cafe bd-lv3"), ...NEW7 }),
+  B("zen_garden", "epic", C2.name.zen, C2.family.garden, "#8a7d57", "bd-zen", { ...boardUp("bd-zen bd-lv2", "bd-zen bd-lv3"), ...NEW7 }),
+];
+
+/**
+ * COSMETIC-COLLECTION-2 (catalog revision 8): 레트로 아케이드 and 항해 지도. A rare die (no upgrades, like every rare)
+ * and an epic board (Lv.1~3) per theme; prices come from the tier list. Shop first; they joined the draw pool with GACHA-POOL-3@2 (DRAW_POOL_WAVES in draw.ts).
+ */
+const NEW8 = { rev: 8 };
+export const COLLECTION2_ARCADE_NAUT_DICE: ContentItem[] = [
+  D("pixel_cube", "rare", "픽셀 큐브", "아케이드", { face: "#0a0e1f", pip: "#35f0ff", edge: "#4b6bff", pattern: "arcade", accent: "#ff2e93", finish: "matte" }, NEW8),
+  D("brass_parchment", "rare", "황동 리벳 양피지", "항해", { face: "#e6d3a3", pip: "#5a3a12", edge: "#8a6a35", pattern: "parchment", accent: "#7a5420", finish: "satin" }, NEW8),
+];
+export const COLLECTION2_ARCADE_NAUT_BOARDS: ContentItem[] = [
+  B("arcade_screen", "epic", "아케이드 화면", "아케이드", "#07061a", "bd-arcade", { ...boardUp("bd-arcade bd-lv2", "bd-arcade bd-lv3"), ...NEW8 }),
+  B("sea_chart", "epic", "고지도 해도", "항해", "#e6d3a3", "bd-seachart", { ...boardUp("bd-seachart bd-lv2", "bd-seachart bd-lv3"), ...NEW8 }),
+];
+
+/**
+ * COSMETIC-COLLECTION-2 (catalog revision 9): 수묵화. An epic die and an epic board, both Lv.1~3; prices and upgrade costs
+ * come from the tier tables. Shop only until the owner decides about the draw pools.
+ */
+const NEW9 = { rev: 9, drawExcluded: true as const };
+export const COLLECTION2_INK_DICE: ContentItem[] = [
+  D("ink_hanji", "epic", C3.name.hanji, C3.family.ink, { face: "#f6f2e7", pip: "#15120f", edge: "#b9b3a2", pattern: "ink", accent: "#8e8c86", finish: "matte" }, { ...effectsOnly, ...NEW9 }),
+];
+export const COLLECTION2_INK_BOARDS: ContentItem[] = [
+  B("ink_landscape", "epic", C3.name.landscape, C3.family.ink, "#efe8d6", "bd-ink", { ...boardUp("bd-ink bd-lv2", "bd-ink bd-lv3"), ...NEW9 }),
+];
+
+export const CONTENT_ITEMS: ContentItem[] = [...CONTENT_DICE, ...COLLECTION_DICE, ...COLLECTION2_DICE, ...CONTENT_BOARDS, ...COLLECTION_BOARDS, ...COLLECTION2_BOARDS, ...COLLECTION2_ARCADE_NAUT_DICE, ...COLLECTION2_ARCADE_NAUT_BOARDS, ...COLLECTION2_INK_DICE, ...COLLECTION2_INK_BOARDS, ...CONTENT_BUBBLES, ...CONTENT_PROFILES, ...CONTENT_NAMEFX, ...CONTENT_FX, ...CONTENT_TITLES];

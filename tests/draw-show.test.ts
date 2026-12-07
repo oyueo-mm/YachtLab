@@ -1,15 +1,36 @@
 import { describe, expect, it } from "vitest";
 import { DRAW_TIERS, HANDS, drawHand, type DrawHand } from "../src/economy/live/draw";
-import { SKIP_STAMP_MS, batchSummary, burstParticles, flipCues, flipDelay, handDice, handTier, hapticPattern, revealCues, revealLength, skipShow, slowRate, tierShow } from "../src/shell/draw/draw-show";
+import { SKIP_STAMP_MS, batchSummary, burstParticles, flipCues, flipDelay, handCue, handDice, handTier, hapticPattern, revealCues, revealLength, skipShow, slowRate, tierShow } from "../src/shell/draw/draw-show";
 
 describe("draw show (NEXT-1 1-A): presentation only", () => {
-  it("climbs the ladder exactly to the hand's tier, one step per tier", () => {
-    for (const [i, tier] of DRAW_TIERS.entries()) {
-      const show = tierShow(tier);
-      expect(show.rank).toBe(i);
-      expect(show.ladder).toHaveLength(i);
-      for (let k = 1; k < show.ladder.length; k++) expect(show.ladder[k]).toBeGreaterThan(show.ladder[k - 1]);
+  it("holds the hand on screen a little longer as the tier rises, and lights the stage in the tier's colour", () => {
+    const shows = DRAW_TIERS.map(tierShow);
+    shows.forEach((show, i) => expect(show.rank).toBe(i));
+    for (let i = 1; i < shows.length; i++) {
+      expect(shows[i].combo).toBeGreaterThan(shows[i - 1].combo);
+      expect(shows[i].tone.power).toBeGreaterThan(shows[i - 1].tone.power);
     }
+    // common and rare stay quick; the plain table is not tinted at all
+    expect(shows[0].combo).toBeLessThan(700);
+    expect(shows[1].combo).toBeLessThan(700);
+    expect(shows[0].tone.power).toBe(0);
+  });
+  it("plays a hand sound only when the hand counts, never before the dice stop", () => {
+    expect(handCue("none")).toEqual([]);
+    for (const hand of Object.keys(HANDS) as DrawHand[]) {
+      if (hand === "none") continue;
+      expect(handCue(hand).length).toBeGreaterThan(0);
+      expect(handCue(hand).every((c) => c.delay < 0.5)).toBe(true);
+    }
+    expect(handCue("yacht")[0].sfx).toBe("yachtHit");
+    expect(handCue("large")[0].sfx).toBe("straightHit");
+  });
+  it("gives legendary and mythic their own sounds", () => {
+    expect(revealCues("legendary", false)[0].sfx).toBe("drawLegend");
+    expect(revealCues("mythic", false)[0].sfx).toBe("drawMythic");
+    const others = (["common", "rare", "epic"] as const).flatMap((t) => revealCues(t, false).map((c) => c.sfx));
+    expect(others).not.toContain("drawLegend");
+    expect(others).not.toContain("drawMythic");
   });
   it("gives each tier its own shape and a longer, bigger moment as the tier rises", () => {
     const shows = DRAW_TIERS.map(tierShow);

@@ -64,9 +64,9 @@ const catCard = ([id, values, hits, rule, why]) => {
 export const GUIDE = {
   path: "guide/",
   crumb: "규칙과 족보",
-  title: "요트다이스 룰·족보 | 12칸 점수 계산과 보너스 · YachtDiceLab",
+  title: "요트다이스 규칙·하는 법 | 12칸 족보와 점수 계산 · YachtDiceLab",
   ogTitle: "요트다이스 규칙과 족보 · YachtDiceLab",
-  description: "주사위 굴림과 킵부터 야추의 12개 족보, 63점 상단 보너스와 총점까지 예시로 익히세요. 미국식 Yahtzee와 다른 점도 설명합니다.",
+  description: "요트다이스 하는 법: 주사위 굴림과 킵부터 야추의 12개 족보, 63점 상단 보너스, 총점까지 예시로 익히세요. 미국식 Yahtzee와 다른 점도 설명합니다.",
   jsonld: [{ "@type": "HowTo", name: "요트다이스 한 차례 진행", step: [
     { "@type": "HowToStep", text: "주사위 5개를 굴립니다." },
     { "@type": "HowToStep", text: "남길 주사위를 눌러 킵하고, 나머지를 최대 두 번 더 굴립니다." },
@@ -162,10 +162,10 @@ export const GUIDE = {
       </section>
       <section id="play">
         <h2>AI 대전과 친구 대전</h2>
-        <p><a href="../#offline">오프라인</a>에서 혼자 최고 점수에 도전하는 <strong>1인 플레이</strong>, 다섯 단계 <a href="../ai/">AI</a>와의 대결, 한 기기에서 함께 하는 대전을 고를 수 있습니다. 규칙과 조작을 처음부터 익히려면 <a href="../#learn">규칙 튜토리얼</a>을, 굴림부터 기록까지 한 차례만 다시 해 보려면 <a href="../#practice">한 차례 연습하기</a>를 이용하세요.</p>
+        <p><a href="../#solo">오프라인</a>에서 혼자 최고 점수에 도전하는 <strong>1인 플레이</strong>(<a href="../solo/">혼자 하기 안내</a>), 다섯 단계 <a href="../ai/">AI</a>와의 대결, 한 기기에서 함께 하는 대전을 고를 수 있습니다. 규칙과 조작을 처음부터 익히려면 <a href="../#learn">규칙 튜토리얼</a>을, 굴림부터 기록까지 한 차례만 다시 해 보려면 <a href="../#practice">한 차례 연습하기</a>를 이용하세요.</p>
         <p><a href="../#online">온라인 대전</a>에서 빠른 대전을 시작하거나 <a href="../multiplayer/">친구 대전</a> 방을 열어 초대 링크나 코드를 공유하세요.</p>
         <p>같은 12칸 규칙에서 AI가 기대 점수와 승리 확률을 계산하는 방법은 <a href="../research/">요트다이스 AI 연구</a>에 정리했습니다.</p>
-        <p class="cta"><a class="button" href="../#online">지금 무료로 플레이</a> <a class="button ghost" href="../#offline">AI와 연습하기</a></p>
+        <p class="cta"><a class="button" href="../#online">지금 무료로 플레이</a> <a class="button ghost" href="../#play-setup">AI와 연습하기</a></p>
       </section>
       <section id="faq">
         <h2>자주 묻는 질문</h2>

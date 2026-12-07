@@ -307,19 +307,19 @@ describe("경제 통합 시나리오 (wrangler dev + 가짜 로컬 로그인)", 
     // shop: insufficient, achievement-only, then a purchase with a retried request id
     expect((await call(a.session, "/api/me/shop/buy", { itemId: "dice.royal", currency: "coins", requestId: "req-royal-1" })).body.error.code).toBe("INSUFFICIENT");
     expect((await call(a.session, "/api/me/shop/buy", { itemId: "title.300", currency: "coins", requestId: "req-title-1" })).body.error.code).toBe("NOT_FOR_SALE");
-    const buy1 = await call(a.session, "/api/me/shop/buy", { itemId: "emote.fire", currency: "coins", requestId: "req-fire-001" });
-    const buy2 = await call(a.session, "/api/me/shop/buy", { itemId: "emote.fire", currency: "coins", requestId: "req-fire-001" });
+    const buy1 = await call(a.session, "/api/me/shop/buy", { itemId: "emote.yay", currency: "coins", requestId: "req-yay-001" });
+    const buy2 = await call(a.session, "/api/me/shop/buy", { itemId: "emote.yay", currency: "coins", requestId: "req-yay-001" });
     expect(buy1.status).toBe(200);
     expect(buy2.body.duplicate).toBe(true);
     expect(buy2.body.snapshot.wallet.coins).toBe(buy1.body.snapshot.wallet.coins);
     // upgrade costs coins even for a gem item
-    const up = await call(a.session, "/api/me/shop/upgrade", { itemId: "emote.fire", requestId: "req-up-0001" });
-    expect(up.body.snapshot.inventory.find((i: { id: string }) => i.id === "emote.fire").level).toBe(2);
+    const up = await call(a.session, "/api/me/shop/upgrade", { itemId: "emote.yay", requestId: "req-up-0001" });
+    expect(up.body.snapshot.inventory.find((i: { id: string }) => i.id === "emote.yay").level).toBe(2);
     // equip: forged items / too many / locked level are refused; a valid loadout is saved
     const lo = up.body.snapshot.loadout;
     expect((await call(a.session, "/api/me/loadout", { loadout: { ...lo, dice: "dice.royal" } })).status).toBe(400);
-    expect((await call(a.session, "/api/me/loadout", { loadout: { ...lo, levels: { "emote.fire": 3 } } })).status).toBe(400);
-    expect((await call(a.session, "/api/me/loadout", { loadout: { ...lo, emotes: ["emote.fire", "emote.clap"] } })).status).toBe(200);
+    expect((await call(a.session, "/api/me/loadout", { loadout: { ...lo, levels: { "emote.yay": 3 } } })).status).toBe(400);
+    expect((await call(a.session, "/api/me/loadout", { loadout: { ...lo, emotes: ["emote.yay", "emote.clap"] } })).status).toBe(200);
 
     // next match: the opponent sees Alice's equipped emote (server-validated), and she may send it
     const [m2a, m2b] = await Promise.all([queue(a.session, "앨리스", 3), queue(null, "손님", 4)]);
@@ -327,13 +327,13 @@ describe("경제 통합 시나리오 (wrangler dev + 가짜 로컬 로그인)", 
     const c2b = new Client(worker.url, m2b.code);
     await c2a.hello(m2a.token);
     const w = (await c2b.hello(m2b.token)) as Extract<import("../src/online/wire").ServerMessage, { t: "welcome" }>;
-    expect(w.looks![m2a.playerId].emotes).toEqual([{ id: "emote.fire", lv: 2 }, { id: "emote.clap", lv: 1 }]);
+    expect(w.looks![m2a.playerId].emotes).toEqual([{ id: "emote.yay", lv: 2 }, { id: "emote.clap", lv: 1 }]);
     const said = c2b.next((m) => m.t === "said");
-    c2a.ws.send(JSON.stringify({ t: "say", id: "emote.fire" }));
-    expect(await said).toMatchObject({ id: "emote.fire" });
+    c2a.ws.send(JSON.stringify({ t: "say", id: "emote.yay" }));
+    expect(await said).toMatchObject({ id: "emote.yay" });
     // the guest cannot send a shop emote it does not own
     const err = c2b.next((m) => m.t === "error");
-    c2b.ws.send(JSON.stringify({ t: "say", id: "emote.fire" }));
+    c2b.ws.send(JSON.stringify({ t: "say", id: "emote.yay" }));
     expect(await err).toMatchObject({ code: "INVALID_SOCIAL" });
     // Alice resigns: no coins for her, the match is still recorded
     expect((await c2a.cmd({ type: "resign" })).ok).toBe(true);

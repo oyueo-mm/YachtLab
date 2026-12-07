@@ -1,5 +1,7 @@
 import { BonusMoments } from "../bonus-moment";
 import { useMomentOwner } from "../score-fx";
+import type { MultiReviewMatch } from "../review/multi/model";
+import type { ReviewMatch } from "../review/model";
 import { MatchResultPanel } from "../match-result/MatchResultPanel";
 import { ReviewUnavailable } from "../match-result/ReviewUnavailable";
 import type { ResultInput } from "../match-result/model";
@@ -20,7 +22,6 @@ import { BoardFx } from "./BoardFx";
 import { PlayerTag, useStageLook, stagePlayer, diceLookOf, diceMaterialOf } from "./Looks";
 import { Celebrate } from "../ui/Celebrate";
 import type { Celebration } from "../game-feel";
-import { QuickPicks } from "../QuickPicks";
 import { BrandMark } from "../ui/BrandLoading";
 import { TableSeats, type SeatState } from "./TableSeats";
 import { GoalChip } from "./MatchGoals";
@@ -28,6 +29,7 @@ import type { GoalProfile } from "./match-goals";
 import MobileScoreSheet, { MobileScoreButton } from "../MobileScoreSheet";
 import MobileQuickScore from "../MobileQuickScore";
 import { Segmented } from "../ui/kit";
+import { BoardSplitter } from "../ui/BoardSplitter";
 
 type ViewPlayer = PlayerView["players"][number];
 const secs = (ms: number | null) => (ms === null ? "없음" : `${ms / 1000}초`);
@@ -234,6 +236,10 @@ export function MultiTable(p: {
   /** MULTI-ENGAGEMENT: the player's economy snapshot (null: signed out / unknown → no reward-looking lines). */
   goalProfile?: GoalProfile | null;
   review?: React.ReactNode;
+  /** MULTI-REVIEW-2: the 3·4인 decision record the result popup analyses on this device. */
+  reviewSource?: MultiReviewMatch | ReviewMatch;
+  /** Why no review is available (log lost, 5+ players). */
+  reviewReason?: string;
   reward?: React.ReactNode;
   /** A3 result input built from the public event log (fromOnline). */
   result?: ResultInput;
@@ -405,21 +411,20 @@ export function MultiTable(p: {
               {myTurn && <span>{3 - p.rolls}회 남음</span>}
             </button>
             <p className="online-turn-line">{waiting ? `아직 기록하지 않은 ${Object.keys(view.progress ?? {}).length}명을 기다리고 있어요.` : ""}</p>
-            <QuickPicks values={p.dice.map((d) => d.value)} card={players[meIndex]?.card ?? {}} rolls={p.rolls} canScore={p.can} onScore={p.onScore} />
           </div>
           )}
           {finished && p.result && (
             // UI-1: the shared A3 result panel. 2 players → duel layout, 3+ → ranking list (shared ranks and
             // forfeits come from the model). No advanced analysis here; rewards only from the server receipt.
-            <MatchResultPanel key={view.matchId} className="online-result" input={p.result} waiting={!!p.celebration} visible={p.visible}
+            <MatchResultPanel key={view.matchId} className="online-result" input={p.result} review={p.reviewSource ? () => p.reviewSource : undefined} waiting={!!p.celebration} visible={p.visible}
               invitation={!!p.rematch?.requests.some((id) => id !== p.me)} effect={p.effect} effectSound={p.effectSound}
               actions={p.spectator ? {
-                reviewSlot: p.review ?? <ReviewUnavailable reason={players.length > 2 ? "다인전 게임 리뷰는 아직 지원하지 않아요" : undefined} />,
+                reviewSlot: p.review ?? <ReviewUnavailable reason={p.reviewReason ?? (players.length > 4 ? "5인 이상 경기는 리뷰를 지원하지 않아요" : undefined)} />,
                 onHome: p.onHome,
                 homeLabel: "관전 종료",
               } : {
                 rematchSlot: <MultiRematch rematch={p.rematch} isHost={p.isHost} mine={mine} onOp={p.onRematch} />,
-                reviewSlot: p.review ?? <ReviewUnavailable reason={players.length > 2 ? "다인전 게임 리뷰는 아직 지원하지 않아요" : undefined} />,
+                reviewSlot: p.review ?? <ReviewUnavailable reason={p.reviewReason ?? (players.length > 4 ? "5인 이상 경기는 리뷰를 지원하지 않아요" : undefined)} />,
                 onHome: p.onHome,
                 homeLabel: "나가기",
               }}>
@@ -453,6 +458,7 @@ export function MultiTable(p: {
         )}
         {sheet()}
       </div>
+      <BoardSplitter />
     </div>
   );
 }

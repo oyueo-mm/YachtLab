@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { kstDay, sanitizeBatch, scoreBucket, statKey, utmPart, validKey, STAT_LIMITS, UTM_MEDIUMS } from "../src/analytics/play-stats-contract";
+import { idPart, CAMPAIGN_ID, CREATIVE_ID, kstDay, sanitizeBatch, scoreBucket, statKey, utmPart, validKey, STAT_LIMITS, UTM_MEDIUMS } from "../src/analytics/play-stats-contract";
 import { INTAKE_LIMITS, PlayStatsCore, oldestKept, type StatsSql } from "../worker/src/play-stats";
 import { sqlite } from "./helpers/admin-fakes";
 
@@ -14,12 +14,24 @@ const t0 = Date.UTC(2026, 10, 30, 3); // 2026-11-30 12:00 KST
 const id = (n: number) => ("batch" + String(n).padStart(4, "0")).padEnd(22, "x");
 
 describe("contract", () => {
+  it("counts share-card and invite-link first visits as their own channels (GROWTH-ANALYTICS-1)", () => {
+    expect(validKey("utm|share|result_card")).toBe(true);
+    expect(validKey("utm|share|daily_card")).toBe(true);
+    expect(validKey("utm|invite|invite")).toBe(true);
+    expect(utmPart("share")).toBe("share");
+    expect(utmPart("result_card", UTM_MEDIUMS)).toBe("result_card");
+    expect(validKey("utm|share|01012345678")).toBe(false);
+  });
   it("accepts only closed-vocabulary keys", () => {
     expect(validKey(statKey("game.finish", "ai", "2", "3", "win", "guest"))).toBe(true);
     expect(validKey("game.finish|ai|2|3|win|홍길동")).toBe(false);
     expect(validKey("game.finish|ai|2|3|win")).toBe(false);
     expect(validKey("visit.country|KR")).toBe(false); // server-only metric
     expect(validKey("utm|kakao|post")).toBe(true);
+    expect(validKey("utm|boardlife|post")).toBe(true);
+    expect(utmPart("GeekNews")).toBe("geeknews");
+    expect(utmPart("Dreamboat")).toBe("dreamboat");
+    expect(utmPart("slowden")).toBe("slowden");
     // M-1: campaign values are closed lists — a phone number, an IP or a name never becomes a key
     expect(validKey("utm|01012345678|none")).toBe(false);
     expect(validKey("utm|192.168.0.1|none")).toBe(false);
@@ -135,6 +147,12 @@ describe("PlayStats core", () => {
     sql2.exec("INSERT INTO stat_meta (k, v) VALUES (?, ?)", "utm:" + day, INTAKE_LIMITS.utmKeysPerDay);
     c2.ingest({ id: id(7), days: { [day]: { "utm|kakao|post": 1, "rolls|solo": 1 } } }, t0, null, "a");
     expect(c2.fold(t0)).toMatchObject({ keys: 1, dropped: 1 });
+    // GROWTH-ANALYTICS-2: campaign keys share the utm budget instead of bypassing it
+    const { c: c3 } = core();
+    const sql3 = (c3 as unknown as { sql: { exec(q: string, ...p: unknown[]): unknown } }).sql;
+    sql3.exec("INSERT INTO stat_meta (k, v) VALUES (?, ?)", "utm:" + day, INTAKE_LIMITS.utmKeysPerDay);
+    c3.ingest({ id: id(8), days: { [day]: { "utm.cmp|kakao|c001|k001": 1, "acq.first_game|kakao|c001": 1, "rolls|solo": 1 } } }, t0, null, "a");
+    expect(c3.fold(t0)).toMatchObject({ keys: 1, dropped: 2 });
   });
   it("deletes rows older than 90 days and folded batches older than 3 days (keeping the newest row id)", () => {
     const { c } = core();
@@ -206,6 +224,35 @@ describe("device queue", () => {
     const fail = (async () => new Response("{}", { status: 503 })) as unknown as typeof fetch;
     expect(await m.flushStats("https://w.example", { now: t0, fetcher: fail, force: true })).toBe("failed");
     expect(await m.flushStats("https://w.example", { now: t0 + 3 * DAY_MS, fetcher: fail, force: true })).toBe("empty");
+  });
+  it("counts a browser's first game once and clears the flag with everything else (GROWTH-ANALYTICS-1)", async () => {
+    const m = await load();
+    m.setServerEnabled(true);
+    m.trackStart({ mode: "solo", players: 1 }, t0);
+    m.trackStart({ mode: "solo", players: 1 }, t0 + 1000);
+    const day = JSON.parse(store.get("yachtlab.playstats.v1")!).pending[kstDay(t0)];
+    expect(day["feature|game.first|guest"]).toBe(1);
+    expect(day["game.start|solo|1|-|guest"]).toBe(2);
+    m.count("cosmetic.preview|dice.classic|guest", 1, t0);
+    m.count("cosmetic.equip|board.volcano|on", 1, t0);
+    m.count("cosmetic.equip|emote.x|on", 1, t0); // not a dice / board id: refused
+    const d2 = JSON.parse(store.get("yachtlab.playstats.v1")!).pending[kstDay(t0)];
+    expect(d2["cosmetic.preview|dice.classic|guest"]).toBe(1);
+    expect(d2["cosmetic.equip|board.volcano|on"]).toBe(1);
+    expect(d2["cosmetic.equip|emote.x|on"]).toBeUndefined();
+  });
+  it("keeps only opaque registry codes for campaign and creative (GROWTH-ANALYTICS-2)", () => {
+    expect(idPart("C001", CAMPAIGN_ID)).toBe("c001");
+    expect(idPart("k012", CREATIVE_ID)).toBe("k012");
+    expect(idPart("01012345678", CAMPAIGN_ID)).toBe("other");
+    expect(idPart("hong.gildong@mail.com", CREATIVE_ID)).toBe("other");
+    expect(idPart("organic", CAMPAIGN_ID)).toBe("other");
+    expect(idPart("(none)", CAMPAIGN_ID)).toBe("none");
+    expect(idPart(undefined, CREATIVE_ID)).toBe("none");
+    expect(validKey("utm.cmp|everytime|c001|k002")).toBe(true);
+    expect(validKey("utm.cmp|everytime|summer-sale|k002")).toBe(false);
+    expect(validKey("acq.first_game|none|none")).toBe(true);
+    expect(validKey("acq.first_game|google|c01")).toBe(false);
   });
   it("stops and clears when the server answers 404 (flag off)", async () => {
     const m = await load();

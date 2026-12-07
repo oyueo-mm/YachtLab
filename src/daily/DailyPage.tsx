@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, Puzzle, ShieldCheck, Trophy, Users } from "lucide-react";
+import { CalendarDays, CircleHelp, Puzzle, Trophy, Users } from "lucide-react";
+import { t } from "../i18n";
+import { useCoach } from "../ui/Coach";
+import "../ui/coach.css";
+import { DailyTutorial } from "./DailyTutorial";
 import { isVisibility, type Visibility } from "./ranking";
 import { serverFeatures } from "../online/client";
 import { useNickname } from "../identity/display-name";
@@ -80,6 +84,10 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
   const [officialDone, setOfficialDone] = useState<DailyView | null>(null);
   const member = api.signedIn();
   const reload = () => setTick((n) => n + 1);
+  // DAILY-TUTORIAL-1: opens once on the first visit and from the 사용법 button / settings help. A friend's shared-result
+  // link keeps its own purpose (the challenge named in the link), so it never opens the guide by itself.
+  const sharedLink = useMemo(() => !!sharedDailyDate(location.search), []);
+  const tour = useCoach("daily", !!today && !sharedLink);
   useEffect(() => {
     api.today(server).then((t) => {
       setToday(t);
@@ -134,7 +142,9 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
       <div className="econ-head">
         <h1 id="daily-title"><CalendarDays size={22} aria-hidden="true" /> 오늘의 요트</h1>
         {today && <span className="daily-date">{today.date} (한국 시간) · 다음 도전까지 {countdown}</span>}
+        {today && <button type="button" className="text-button items-help" onClick={tour.start}><CircleHelp size={16} aria-hidden="true" /> {t("dt.button")}</button>}
       </div>
+      {tour.open && <DailyTutorial rewards={today?.rewards ?? null} ranking={!!today?.ranking} onClose={tour.close} />}
       {error && <p role="alert" className="error">{error}</p>}
       {!today ? <p className="econ-note" role="status">불러오는 중…</p> : (
         <>
@@ -143,13 +153,6 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
           {today.ranking && <RankingPanel server={server} date={today.date} member={member} visibility={today.me?.visibility ?? null} onVisibility={reload} />}
           {member && history && <MyRecords history={history} />}
           <ArchivePanel now={Date.now() + skew} onPlay={(d) => void openArchive(d)} onPuzzles={(d) => setScreen({ kind: "puzzles", date: d, closed: true })} />
-          <details className="daily-fairness">
-            <summary><ShieldCheck size={15} aria-hidden="true" /> 공정성 확인</summary>
-            <p>오늘의 주사위는 서버만 아는 비밀 키로 정해져요. 키는 하루가 끝난 뒤(한국 시간 자정 + 30분) 공개되고, 오늘 아침 공개한 확인값과 맞는지, 내 기록이 그 키로 그대로 재현되는지 누구나 검사할 수 있어요.</p>
-            <p>오늘의 확인값: <code>{today.commitment.slice(0, 16)}…</code></p>
-            <p>같은 날 연습은 공식 도전을 마친 뒤에만 열려요. 결과 공유에는 주사위 눈이 들어가지 않아요.</p>
-            <p>{today.ranking ? "AI·공략·친구와의 전략 공유는 자유예요. 서버 요청 조작, 허위 기록, 횟수 우회는 서버가 막아요. 점수에 따라 달라지는 보상은 없어요." : "오늘의 요트는 경쟁 순위가 없는 개인 기록 콘텐츠예요. 점수에 따라 달라지는 보상도 없어요."}</p>
-          </details>
         </>
       )}
     </section>
@@ -181,7 +184,7 @@ export function DailyHomeCards({ today, member, onOfficial, onPractice, onExtra,
     <div className="daily-cards">
       <article className={"daily-card" + (o?.status === "finished" ? " is-done" : "")} aria-labelledby="daily-card-yacht">
         <h2 id="daily-card-yacht"><Trophy size={18} aria-hidden="true" /> 오늘의 도전</h2>
-        <p>{today.ranking ? "모든 참가자가 같은 주사위로 겨뤄요. 공식 도전 1번은 \"첫 도전\" 순위, 추가 도전 2번까지 합친 최고 점수는 \"최고 기록\" 순위에 들어가요." : "모든 참가자가 같은 주사위로 하루 한 번 도전해요. 순위 없이 내 기록만 남아요."}</p>
+        <p>모든 참가자가 같은 주사위로 도전해요.</p>
         {today.rewards?.enabled && today.rewards.challenge && (
           <p className="daily-allclear">{today.ranking
             ? `완료 보상 · 공식 ${today.rewards.challenge.official} · 추가 ${today.rewards.challenge.extra1} · 추가 ${today.rewards.challenge.extra2}코인(하루 최대 ${today.rewards.challenge.official + today.rewards.challenge.extra1 + today.rewards.challenge.extra2})`
@@ -206,7 +209,7 @@ export function DailyHomeCards({ today, member, onOfficial, onPractice, onExtra,
       </article>
       <article className="daily-card" aria-labelledby="daily-card-puzzle">
         <h2 id="daily-card-puzzle"><Puzzle size={18} aria-hidden="true" /> 오늘의 퍼즐</h2>
-        <p>DP 엔진으로 정확히 계산한 판단 문제 {today.puzzles.length}개. 난이도마다 하루 무료 도전 1회예요.</p>
+        <p>난이도마다 하루 1번 도전해요.</p>
         <ul className="daily-puzzle-list">
           {today.puzzles.map((p) => {
             const r = solved.find((x) => x.puzzleId === p.id);
@@ -217,7 +220,7 @@ export function DailyHomeCards({ today, member, onOfficial, onPractice, onExtra,
         {today.rewards?.enabled && today.puzzles.length > 0 && (
           <p className="daily-allclear">전체 클리어 {solved.filter((x) => x.correct).length}/{today.puzzles.length} · 보너스 +{today.rewards.allClear}코인</p>
         )}
-        <button className="primary" disabled={!today.puzzles.length} onClick={onPuzzles}>{solved.length >= today.puzzles.length && today.puzzles.length ? "해설 다시 보기" : "퍼즐 풀기"}</button>
+        <button className="primary" disabled={!today.puzzles.length} onClick={onPuzzles}>{solved.length >= today.puzzles.length && today.puzzles.length ? "결과 보기" : "퍼즐 풀기"}</button>
       </article>
     </div>
   );

@@ -9,6 +9,8 @@ import { buildPriceSheet } from "../../src/economy/live/price-sheet";
  * to open in the top-left corner (Tailwind reset removed the dialog's margin: auto) — and the purchase/upgrade
  * confirmation shows the item, levels, price and the balance afterwards. Mock server from price-snap.spec.ts.
  */
+/** the Worker reports its own clock; the standard pool's odds version depends on it (Christmas items join the pool during the season, GACHA-POOL-2) */
+const serverNow = () => Date.now();
 const SERVER = "http://127.0.0.1:8799";
 const SESSION = "s1.u_" + "a".repeat(22) + "." + "b".repeat(43);
 const MINT = 777, SLOT = 1111, DRAW = 260;
@@ -51,7 +53,7 @@ async function server(page: Page, initial: unknown, inventory: { id: string; lev
     if (path === "/api/me/shop/buy" || path === "/api/me/shop/upgrade") return route.fulfill({ status: 409, headers, json: { error: { code: "PRICE_CHANGED", message: "가격이 바뀌었어요." } } });
     if (path === "/api/me/shop/draw") {
       if (body) return route.fulfill({ status: 409, headers, json: { error: { code: "PRICE_CHANGED", message: "가격이 바뀌었어요." } } });
-      return route.fulfill({ headers, json: { snapshot: current(), draw: { now: Date.now(), remaining: 3, history: [], odds: { standard: drawOdds("standard").version } } } });
+      return route.fulfill({ headers, json: { snapshot: current(), draw: { now: serverNow(), remaining: 3, history: [], odds: { standard: drawOdds("standard", undefined, { now: serverNow() }).version } } } });
     }
     return route.fulfill({ status: 404, headers, json: { error: { code: "NOT_FOUND", message: "없음" } } });
   });
@@ -105,7 +107,8 @@ for (const [w, h] of [[1180, 820], [820, 1180], [1440, 900], [390, 844], [844, 3
     await expect.poll(() => requests.filter((r) => r.path === "/api/me/shop/buy").length).toBe(1);
 
     await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
-    await page.getByRole("button", { name: /코인으로 1회 뽑기/ }).click();
-    await centred(page, page.getByRole("dialog", { name: "주사위를 굴릴까요?" }));
+    await page.getByRole("radio", { name: "10회" }).click();
+    await page.getByRole("button", { name: /코인으로 10회/ }).click();
+    await centred(page, page.getByRole("dialog", { name: "10회 뽑기를 진행할까요?" }));
   });
 }

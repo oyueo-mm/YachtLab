@@ -34,7 +34,7 @@ describe("content fingerprint and sitemap (D-067)", () => {
     const ledger = JSON.parse(readFileSync(LEDGER_FILE, "utf8"));
     const paths = sitemapSources().map(([p]: [string]) => p);
     expect(Object.keys(ledger)).toEqual(paths);
-    expect(paths).toHaveLength(10);
+    expect(paths).toHaveLength(15);
     for (const [path, source] of sitemapSources() as [string, string][]) {
       expect(existsSync(new URL(`../${source}`, import.meta.url)), source).toBe(true);
       expect(ledger[path].lastmod).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -245,4 +245,18 @@ describe("asset retention", () => {
     const history = [g("e", "2026-12-30T00:00:00Z"), g("d", "2026-12-01T00:00:00Z"), g("d", "2026-12-01T00:00:00Z"), g("c", "2026-11-30T00:00:00Z"), g("b", "2026-11-01T00:00:00Z")];
     expect(pruneHistory(history, now).map((x: { build: string }) => x.build)).toEqual(["e", "d", "c"]);
   });
+});
+
+
+it("archives only IndexNow output files from the shared state branch", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/seo-indexnow.yml", import.meta.url), "utf8");
+  const artifact = workflow.slice(workflow.indexOf("uses: actions/upload-artifact"));
+  const files = artifact.match(/^\s+\.seo-state\/seo-state\/[^\s]+$/gm)?.map((line) => line.trim());
+  expect(artifact).toContain("path: |");
+  expect(artifact).toContain("include-hidden-files: true");
+  expect(files).toEqual([
+    ".seo-state/seo-state/state.json",
+    ".seo-state/seo-state/log.jsonl",
+    ".seo-state/seo-state/last-verify.json",
+  ]);
 });

@@ -1,0 +1,65 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "SEO-CONTENT-3",
+  "goal": "공개 AI 연구와 점수 분포를 검색 방문자가 바로 활용할 수 있게 개선",
+  "track": "SEO-CONTENT-3",
+  "cycle": "SEO",
+  "status": "done",
+  "thread": "Codex SEO discovery",
+  "branch": "codex/seo-research-discovery",
+  "prs": [
+    520
+  ],
+  "head": "be84e5d3986cdc7b89806f3587668f7e5fb918d3",
+  "last_success_step": "공식 도메인의 AI 대전, 통계, 한국어·영어 연구 본문과 링크를 배포 빌드에서 확인",
+  "tests": [
+    {
+      "name": "SEO 정적 생성 비교 및 Vitest SEO 페이지·규칙",
+      "result": "pass"
+    },
+    {
+      "name": "필수 CI 및 공식 정적 배포 (47625537964)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [],
+  "decisions": [
+    {
+      "what": "기존 정적 페이지 재사용",
+      "why": "공개 시뮬레이션을 근거로 쓰고 기존 검색 URL을 유지"
+    }
+  ],
+  "approvals": [],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "next_steps": [],
+  "updated_at": "2026-12-06T08:01:26Z",
+  "delivery": {
+    "priority": "P1",
+    "risk": "medium",
+    "verification": {
+      "scope": "정적 생성, 점수 계산, 연구 링크, 검색 표본",
+      "status": "passed",
+      "sha": "be84e5d3986cdc7b89806f3587668f7e5fb918d3"
+    },
+    "merge": {
+      "state": "merged"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "deployed",
+      "live_check": "pass",
+      "ref": "https://github.com/oyueo-mm/YachtLab/actions/runs/47625537964"
+    }
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "Codex",
+    "effort": "unverifiable",
+    "rationale": "기존 SEO 페이지와 공개 자료 개선",
+    "verified": "unverifiable"
+  }
+}

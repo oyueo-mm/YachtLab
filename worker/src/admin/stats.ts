@@ -11,13 +11,13 @@ export type DayCounters = { day: string } & Record<string, number | string>;
 type Sum = Record<string, number>;
 
 const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
-function sum(days: DayCounters[], test: (k: string) => boolean): Sum {
+export function sum(days: DayCounters[], test: (k: string) => boolean): Sum {
   const out: Sum = {};
   for (const d of days) for (const [k, v] of Object.entries(d)) if (k !== "day" && test(k)) out[k] = (out[k] ?? 0) + n(v);
   return out;
 }
-const has = (days: DayCounters[], prefix: string) => days.some((d) => Object.keys(d).some((k) => k.startsWith(prefix)));
-const firstSeen = (days: DayCounters[], prefix: string) => days.find((d) => Object.keys(d).some((k) => k.startsWith(prefix)))?.day ?? null;
+export const has = (days: DayCounters[], prefix: string) => days.some((d) => Object.keys(d).some((k) => k.startsWith(prefix)));
+export const firstSeen = (days: DayCounters[], prefix: string) => days.find((d) => Object.keys(d).some((k) => k.startsWith(prefix)))?.day ?? null;
 const ratio = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 10_000) / 10_000 : null);
 const strip = (s: Sum, prefix: string) => Object.fromEntries(Object.entries(s).map(([k, v]) => [k.slice(prefix.length), v]));
 const perDay = (days: DayCounters[], keys: string[] | ((k: string) => boolean)) =>
@@ -79,9 +79,17 @@ export function economyStats(days: DayCounters[]) {
       redeemCoins: has(days, "grant.redeem-code") ? s["grant.redeem-code.coins"] ?? 0 : null,
       redeemGems: has(days, "grant.redeem-code") ? s["grant.redeem-code.gems"] ?? 0 : null,
       offlineCoins: has(days, "offline.econ.") ? s["offline.econ.coins"] ?? 0 : null,
+      // DAILY-REWARD-1: coins paid for daily puzzles / free challenges (source `daily-content`)
+      dailyContentCoins: has(days, "grant.daily-content") ? s["grant.daily-content.coins"] ?? 0 : null,
       guestCoins: has(days, "guest.econ.") ? s["guest.econ.coins"] ?? 0 : null,
       guestGems: has(days, "guest.econ.") ? s["guest.econ.gems"] ?? 0 : null,
     },
+    dailyContent: has(days, "daily.puzzle.") || has(days, "daily.challenge.") ? {
+      puzzleClears: { intro: s["daily.puzzle.clear.intro"] ?? 0, normal: s["daily.puzzle.clear.normal"] ?? 0, advanced: s["daily.puzzle.clear.advanced"] ?? 0 },
+      puzzleMisses: { intro: s["daily.puzzle.miss.intro"] ?? 0, normal: s["daily.puzzle.miss.normal"] ?? 0, advanced: s["daily.puzzle.miss.advanced"] ?? 0 },
+      allClears: s["daily.puzzle.allclear"] ?? 0,
+      challengeRewards: { official: s["daily.challenge.reward.official"] ?? 0, extra1: s["daily.challenge.reward.extra1"] ?? 0, extra2: s["daily.challenge.reward.extra2"] ?? 0 },
+    } : null,
     spent: spendKnown ? { coins: s["spend.coins"] ?? 0, gems: s["spend.gems"] ?? 0 } : null,
     spentSince: firstSeen(days, "spend."),
     daily: days.map((d) => ({ day: d.day, coinsIssued: n(d["econ.coins"]), gemsIssued: n(d["econ.gems"]), coinsSpent: d["spend.coins"] === undefined ? null : n(d["spend.coins"]) })),

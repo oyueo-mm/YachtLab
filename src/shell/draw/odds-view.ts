@@ -1,6 +1,6 @@
 import { localeTag } from "../../i18n/locale";
 import { itemById } from "../../economy/live/catalog";
-import { HANDS, drawOdds, enumerateDrawHands, type DrawHand, type DrawPool, type DrawTier } from "../../economy/live/draw";
+import { HANDS, drawOdds, enumerateDrawHands, mergedSeasonsAt, type DrawHand, type DrawPool, type DrawTier } from "../../economy/live/draw";
 
 /**
  * What the draw screen shows about odds (DRAW-UI, D-270). Everything is read from `drawOdds(pool)`, the
@@ -20,12 +20,20 @@ export type OddsView = {
 export const HAND_PRIORITY: readonly DrawHand[] = ["yacht", "large", "four", "full", "small", "triple", "twoPair", "pair", "none"];
 
 let handCounts: Record<DrawHand, number> | null = null;
-const views = new Map<DrawPool, OddsView>();
+const views = new Map<string, OddsView>();
 
-export function oddsView(pool: DrawPool): OddsView {
-  const cached = views.get(pool);
+/**
+ * `previousPool`: the table of a Worker whose pool release is still pending (see clientOdds): `true`/`"pool1"` = before
+ * GACHA-POOL-2 (every category, discontinued items still drawn), `"pool2"` = GACHA-POOL-2 but not GACHA-POOL-3 (every category).
+ */
+export function oddsView(pool: DrawPool, previousPool: boolean | "pool1" | "pool2" | "pool3" = false, now?: number): OddsView {
+  const previous = previousPool === true ? "pool1" : previousPool;
+  const merged = previous === "pool1" ? "" : mergedSeasonsAt(now).join(",");
+  const cacheKey = previous === "pool1" ? `${pool}:previous` : previous === "pool2" ? `${pool}:pool2:${merged}` : previous === "pool3" ? `${pool}:pool3:${merged}` : merged ? `${pool}:${merged}` : pool;
+  const cached = views.get(cacheKey);
   if (cached) return cached;
-  const table = drawOdds(pool);
+  const table = previous === "pool1" ? drawOdds(pool, undefined, { includeDiscontinued: true })
+    : previous === "pool2" ? drawOdds(pool, undefined, { pool2: true, now }) : previous === "pool3" ? drawOdds(pool, undefined, { waves: 0, now }) : drawOdds(pool, undefined, { now });
   handCounts ??= enumerateDrawHands();
   const counts = handCounts;
   const view: OddsView = {
@@ -44,7 +52,7 @@ export function oddsView(pool: DrawPool): OddsView {
     }),
     hands: HAND_PRIORITY.map((hand) => ({ hand, title: HANDS[hand].title, tier: HANDS[hand].tier, combos: counts[hand], chance: counts[hand] / table.combinations })),
   };
-  views.set(pool, view);
+  views.set(cacheKey, view);
   return view;
 }
 

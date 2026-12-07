@@ -50,7 +50,7 @@ for (const size of PHONES)
     expect(before.overflow).toBe(0);
     expect(before.scoreButton).toBe(false);
     await page.getByRole("button", { name: "주사위 굴리기" }).click();
-    await expect(page.getByRole("group", { name: "추천 점수 바로 기록" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "추천 점수 바로 기록" })).toHaveCount(0); // BOARD-SPACE-3: the strip is gone
     const after = await layout(page);
     expect(after.roll.top).toBe(before.roll.top);
     expect(after.rowsOnScreen).toBe(14);
