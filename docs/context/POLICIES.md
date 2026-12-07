@@ -23,6 +23,7 @@
 | AI 자원 관리(모델·Effort 배정, 사용량) | **D-650** | 기본 모델 Sonnet, 등급표(Opus High+ / Opus Medium / Sonnet Medium·Low / Haiku Low)를 스레드 생성마다 명시. 작업 기록 `model_assignment`로 재개 시 복원, 실행 모델은 확인하거나 `unverifiable`로 기록. 실행 중 모델은 총괄이 못 바꿈. 사용량 구간 규칙은 확인 가능할 때만, 유료 API는 OWNER 승인. 상세 [AI-RESOURCE-POLICY](../operations/AI-RESOURCE-POLICY.md), AGENTS §7 |
 | 개발 생산성·지속적 배포 | **D-670~D-679** | 검증 완료 PR은 즉시 병합(통합 PR은 예외, 사유 기록), 위험도(low/medium/high)별 검증, 독립 검증 기록은 대상 커밋 SHA 기준 PR 댓글, GitHub auto-merge(merge 방식)+`merge-guard`, Worker 수동 승인 대기는 Pages를 막지 않음, 병합·배포 대기 사유 기록, 시작·재개 복원(`task-state resume`), 지표는 GitHub 사실만. 상세 [DEVELOPMENT-DELIVERY-POLICY](../operations/DEVELOPMENT-DELIVERY-POLICY.md), AGENTS §8 |
 | 처리량·병렬 파이프라인(현재 PR 1개 병합 큐, 문서·기록 묶음, 동시 스레드 게이트, UI 사전 정의, 지표) | **D-830~D-835** | strict main의 직렬 병합이 병목이므로 `merge-watch.mjs plan\|drain`으로 현재 PR만 갱신·병합, 문서·기록 PR은 한 구간에 묶음. 동시 구현 스레드 8개 내외 기본, 큐 ≤3건이면 확장·>6건이면 6개(추정 기반). UI는 구현 전 완료 조건·뷰포트·성능 예산. 상세 [DEVOPS-6-THROUGHPUT](../operations/DEVOPS-6-THROUGHPUT.md) |
+| CI·시험·병합 비용 최적화(DEVOPS-7: 브라우저 입력 재사용 레인, 샤드 시간표 갱신, 영향도 게이트 보류, Merge Queue 불가) | **D-1200~D-1203** | 문서·작업 기록·Vitest 전용 파일만 바뀐 실행은 같은 입력의 통과한 전체 스위트를 재사용(Vitest·빌드 전체 + 스모크), 시간표는 `refresh-timings.mjs`로 갱신, 영향도 기반 병합 게이트는 공용 번들 69%로 보류, Merge Queue는 개인 소유 저장소라 불가. 상세 [DEVOPS-7-CI-PIPELINE](../operations/DEVOPS-7-CI-PIPELINE.md) |
 | UI 품질 자동 검증(공간 점유율·빈 블록·깨짐 지표, 두 단계 검증, 알려진 결함 래칫; 원칙은 D-851·AGENTS §10) | **D-855~D-858** | 보드 대비 트레이 점유율·가장 큰 빈 블록·내비게이션 잘림·가로 스크롤·가려짐·겹침·터치 크기·줄바꿈·턴 전환 이동·회전 후 캔버스를 실제 브라우저에서 재고 화면 종류별 예산(근거 필수)으로 판정. 코어 6개 크기는 매 전체 CI, 17뷰포트×7모드 전체 매트릭스는 별도 워크플로(PR은 `visual-qa-plan.mjs`가 고른 조각, 야간 전체). 스크린샷 비교는 정보용. 알려진 결함은 `known-issues.json` 래칫(줄기만 함, 고치는 PR이 지움). 에뮬레이션·실기기 구분. 상세 [UI-QUALITY-POLICY](../operations/UI-QUALITY-POLICY.md) |
 | 상태 동기화(대기 사유 구분) | **D-678** | 병합·배포·승인 상태가 바뀌면 작업 기록·스레드를 같은 날 갱신. 대기는 외부 회신/CI/의존 작업/OWNER 조작으로 구분(`wait`), 끝난 승인은 다시 요청하지 않음, OWNER에게는 OWNER 조작 대기만 취합 보고. [§10](../operations/DEVELOPMENT-DELIVERY-POLICY.md) |
 | 공식 도메인 이전(yachtdicelab.app) | **D-690~D-699** | 사이트=별도 Workers 정적 자산 Worker, API=`api.` 사용자 도메인(같은 Worker), 관리자는 workers.dev 유지, 데이터는 종단 암호화 이사, 기존 주소는 검증 전 폐쇄 금지·이전 뒤에도 이동 빌드로 유지. 상세 [DOMAIN-2-MIGRATION](../operations/DOMAIN-2-MIGRATION.md) |
@@ -155,6 +156,7 @@
 | | | D-660~D-669 | ECON-MULTI (친구 다인전 인원별 보상 연구) |
 | | | D-670~D-679 | DEVOPS-5 (개발 생산성·지속적 배포) |
 | | | D-830~D-839 | DEVOPS-6 (개발 처리량·병렬 파이프라인) |
+| | | D-1200~D-1209 | DEVOPS-7 (CI·시험·병합 비용 최적화, D-1200~D-1203 사용) |
 | | | D-880~D-889 | SOCIAL-CATALOG-3 (채팅·이모티콘 판매 종료·소유자 보호) |
 | | | D-1060~D-1069 | GACHA-POOL-2·GACHA-POOL-3·GACHA-PRICE-1 (판매 종료 이모티콘 제외·단일 풀 D-1060~D-1064, 주사위·보드판 전용 풀 D-1065, 가격 연구 D-1066, 신규 상품 풀 편입 D-1067 사용) |
 | | | D-1070 | SOCIAL-CATALOG-FINAL (이모티콘 유지 50종 Allowlist, 나머지 판매 종료) |

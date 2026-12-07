@@ -26,7 +26,7 @@ test("빈 프로필은 가짜 수치 없이 안내하고, 로그인은 준비 �
 
 test("AI 대전 12라운드를 끝내면 기기 전적 요약은 프로필, 상세 통계는 내 기록에서 볼 수 있다(로그인 강제 없음)", async ({ page }) => {
   test.setTimeout(120000);
-  await startAI(page, { algorithm: "Random", name: "요트왕", first: "내가 먼저" });
+  await startAI(page, { algorithm: "Random", name: "요트왕", first: "내가 먼저", speed: "빠르게" });
   for (let round = 0; round < 12; round++) {
     await expect(page.getByRole("button", { name: "주사위 굴리기" })).toBeEnabled({ timeout: 15000 });
     await page.getByRole("button", { name: "주사위 굴리기" }).click();
