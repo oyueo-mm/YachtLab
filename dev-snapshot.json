@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 186,
-  "active": 90,
+  "tasks": 187,
+  "active": 91,
   "byStage": {
    "done": 88,
    "deploy": 5,
    "dev": 27,
-   "verify": 49,
+   "verify": 50,
    "merge": 6,
    "research": 6,
    "live": 4,
@@ -2374,6 +2374,51 @@
    "milestone": null,
    "targetDate": null,
    "decisions": []
+  },
+  {
+   "id": "DAILY-UX-5C",
+   "goal": "DAILY-UX-5 PR3: 오늘의 요트 메인을 콘텐츠 선택 화면(도전·퍼즐 카드 + 지난 도전 작은 버튼)으로 재설계, 내 기록 제거",
+   "cycle": "NEXT-3",
+   "track": "DAILY",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Unify Daily Yacht with in-game UI",
+   "branch": "claude/daily-ux-5-home",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-07T21:06:59Z",
+   "lastStep": "일일 UI 시험 통과",
+   "nextStep": "5B(#557) 병합 뒤 병합",
+   "remaining": 0,
+   "remainingFirst": [],
+   "dependsOn": [
+    "DAILY-UX-5B"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "오늘의 순위 패널(플래그 켜진 경우)은 메인에 그대로 둠"
+   ]
   },
   {
    "id": "DEV-DASHBOARD-1",
