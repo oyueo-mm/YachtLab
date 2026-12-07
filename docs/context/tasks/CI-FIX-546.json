@@ -32,7 +32,6 @@
     }
   ],
   "approvals": [],
-  "next": "패치 적용 후 #546 CI 재확인",
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
@@ -43,5 +42,10 @@
     "effort": "medium",
     "rationale": "일반 CI 시험 수정",
     "verified": "unverifiable"
-  }
+  },
+  "next_steps": [
+    "크레인 시험 패치를 PR #546 브랜치에 적용",
+    "UTM PR 병합 후 online-live-check 재실행 확인"
+  ],
+  "updated_at": "2026-12-07T14:20:00Z"
 }
