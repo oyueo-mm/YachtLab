@@ -4,7 +4,8 @@ import type { PublicLook } from "../../../src/economy/live/catalog";
 import { RoomHost, type HostSocket, type HostStorage } from "../host";
 import { readConfig, type ConfigVars, type OnlineConfig } from "../config";
 import { readJsonObject } from "../limits";
-import { GUEST_PREFIX, LAB_KEY_HEADER, LAB_KEY_MIN, LAB_MAX_SEATS, MAX_BODY, encoder, sameKey } from "./shared";
+import { cryptoDiceSource, type DiceSource } from "../../../src/online/dice-source";
+import { GUEST_PREFIX, LAB_DICE_MAX, LAB_KEY_HEADER, LAB_KEY_MIN, LAB_MAX_SEATS, MAX_BODY, encoder, sameKey } from "./shared";
 
 /**
  * TEST-LAB-1 (D-840~): the isolated online test environment.
@@ -172,11 +173,25 @@ export class LabRoom extends DurableObject<LabEnv> {
   private host: RoomHost;
   private config: OnlineConfig;
   private dead = false;
+  /** Scripted dice (TEST-LAB-2 ②): faces handed out in order before the room goes back to the real random source. */
+  private queue: number[] = [];
 
   constructor(ctx: DurableObjectState, env: LabEnv) {
     super(ctx, env);
     this.config = readConfig(env);
     const sql = ctx.storage.sql;
+    sql.exec("CREATE TABLE IF NOT EXISTS dice (id INTEGER PRIMARY KEY CHECK (id = 1), faces TEXT NOT NULL)");
+    const saved = sql.exec<{ faces: string }>("SELECT faces FROM dice WHERE id = 1").toArray();
+    if (saved.length) this.queue = (JSON.parse(saved[0].faces) as number[]).filter((f) => Number.isInteger(f) && f >= 1 && f <= 6);
+    const crypto6 = cryptoDiceSource();
+    const dice: DiceSource = {
+      rollDie: () => {
+        const face = this.queue.shift();
+        if (face === undefined) return crypto6.rollDie();
+        sql.exec("INSERT INTO dice (id, faces) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET faces = excluded.faces", JSON.stringify(this.queue));
+        return face;
+      },
+    };
     const storage: HostStorage = {
       load() {
         const rows = sql.exec<{ record: string }>("SELECT record FROM room WHERE id = 1").toArray();
@@ -193,7 +208,7 @@ export class LabRoom extends DurableObject<LabEnv> {
     const directory = () => env.DIRECTORY.get(env.DIRECTORY.idFromName("directory"));
     // Only the three events the room needs to run. Everything that reaches an account, a wallet, the hub or a counter in
     // production (deliverRecord, seatLook, memberStatus, finished, publish, activity, yachts, matchEnded) is absent here.
-    this.host = new RoomHost(storage, () => ctx.getWebSockets() as unknown as HostSocket[], this.config, Date.now, undefined, {
+    this.host = new RoomHost(storage, () => ctx.getWebSockets() as unknown as HostSocket[], this.config, Date.now, dice, {
       onDeleted: async (code) => directory().release(code),
       registerSpectate: async (code, sid) => directory().registerSpectate(code, sid),
       allowMatch: async (code, _weight, matchNo) => {
@@ -224,6 +239,16 @@ export class LabRoom extends DurableObject<LabEnv> {
   }
   async seat(token: unknown, leave: boolean) {
     return this.dead ? null : this.host.seat(token, leave);
+  }
+  /** Replaces the scripted-dice queue (empty = back to random). Returns how many faces are queued. */
+  async setDice(faces: number[]): Promise<number | null> {
+    if (this.dead || !this.host.summary()) return null;
+    this.queue = faces.slice(0, LAB_DICE_MAX);
+    this.ctx.storage.sql.exec("INSERT INTO dice (id, faces) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET faces = excluded.faces", JSON.stringify(this.queue));
+    return this.queue.length;
+  }
+  async diceLeft(): Promise<number> {
+    return this.queue.length;
   }
   /** The console's "정리": close every socket (4004 = room closed) and drop the storage. */
   async destroy() {
@@ -348,6 +373,18 @@ export default {
           const codes = await directory.purge();
           await Promise.all(codes.map((code) => roomStub(code).destroy().catch(() => undefined)));
           return json(200, { closed: codes.length }, allowed);
+        }
+        // Scripted dice (TEST-LAB-2 ②): the next dice of a lab room come from this list, in order, then back to random.
+        // Lab Worker only: production has no such path and its dice source is the CSPRNG only.
+        if (request.method === "POST" && parts[2] === "dice" && parts.length === 3) {
+          const refused = await requireKey();
+          if (refused) return refused;
+          const body = await readJsonObject(request, MAX_BODY);
+          const code = typeof body.code === "string" ? normalizeCode(body.code) : null;
+          const faces = Array.isArray(body.faces) ? body.faces : null;
+          if (!code || !faces || faces.length > LAB_DICE_MAX || !faces.every((f) => Number.isInteger(f) && f >= 1 && f <= 6)) return fail(400, "BAD_REQUEST", "방 코드와 주사위 눈(1~6, 최대 60개)을 확인해 주세요.", allowed);
+          const queued = await roomStub(code).setDice(faces as number[]);
+          return queued === null ? fail(404, "ROOM_NOT_FOUND", "방을 찾을 수 없어요.", allowed) : json(200, { queued }, allowed);
         }
         // One call that makes a whole room: the first seat creates it, the others join. The tokens are returned to the console
         // (the key holder) only; each seat then plays through its own page like a normal player.
