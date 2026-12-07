@@ -4,8 +4,8 @@
     "bing": {
       "urls": {
         "https://yachtdicelab.app/": {
-          "lastmod": "2026-12-03",
-          "fingerprint": "ec42e56b7f418330"
+          "lastmod": "2026-12-07",
+          "fingerprint": "d2dbf5e534c3fdbc"
         },
         "https://yachtdicelab.app/guide/": {
           "lastmod": "2026-12-06",
@@ -65,9 +65,9 @@
         }
       },
       "lastSuccess": {
-        "at": "2026-12-06T15:07:45.395Z",
+        "at": "2026-12-07T18:30:59.019Z",
         "status": 200,
-        "count": 11
+        "count": 1
       }
     },
     "naver": {
@@ -137,9 +137,13 @@
         "at": "2026-12-06T15:07:45.395Z",
         "status": 200,
         "count": 11
+      },
+      "lastFailure": {
+        "at": "2026-12-07T18:30:59.019Z",
+        "status": 422
       }
     }
   },
   "sitemap": "https://yachtdicelab.app/sitemap.xml",
-  "updatedAt": "2026-12-07T17:58:23.466Z"
+  "updatedAt": "2026-12-07T18:30:59.019Z"
 }
