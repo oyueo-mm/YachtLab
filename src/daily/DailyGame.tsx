@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Dices, LogOut, ShieldCheck } from "lucide-react";
 import { DiceArea } from "../DiceArea";
+import { BoardSplitter } from "../ui/BoardSplitter";
+import { setPuzzleShell } from "./puzzle-shell";
 import { MultiScoreboard } from "../MultiScoreboard";
 import { BonusChip } from "../BonusChip";
 import { names as categoryNames, total, type Category } from "../engine";
@@ -35,6 +37,8 @@ export default function DailyGame({ driver, initial, name, onFinished, onExit }:
   const [error, setError] = useState("");
   const [rollEvent, setRollEvent] = useState(0);
   const finishedOnce = useRef(initial.state.done);
+  // the in-game shell (layout rules, board splitter) while the challenge is open, like the puzzle screen
+  useEffect(() => { setPuzzleShell(true); return () => setPuzzleShell(false); }, []);
 
   useEffect(() => {
     if (view.done && !finishedOnce.current) {
@@ -150,6 +154,7 @@ export default function DailyGame({ driver, initial, name, onFinished, onExit }:
           <MultiScoreboard state={game} labels={[name]} select={canAct && !hidden && view.rolls > 0 ? (c) => void record(c) : undefined} />
           {view.done && <p className="daily-final" role="status">최종 {score}점 · {Object.entries(view.card).filter(([, v]) => v === 0).map(([c]) => categoryNames[c as Category]).join(", ") || "0점 칸 없음"}</p>}
         </div>
+        <BoardSplitter />
       </div>
     </div>
   );
