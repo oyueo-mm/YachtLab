@@ -220,6 +220,8 @@ jobs:
         if: github.event_name != 'pull_request'
         with:
           path: dist-pages
+          # v4+ skips dotfiles by default; public/.well-known/security.txt must be published.
+          include-hidden-files: true
 
   browser:
     needs: [scope, build]
