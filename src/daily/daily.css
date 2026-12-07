@@ -144,3 +144,10 @@
 .daily-values .tag.best { background: color-mix(in srgb, #2f7d4f 18%, #fff); color: #2f7d4f; }
 .daily-values .tag.mine { background: color-mix(in srgb, var(--red) 12%, #fff); color: var(--red-deep); }
 .daily-values-wrap > button { min-height: 36px; }
+/* profile: 오늘의 요트 stats (best score by default, the rest behind 자세히) */
+.daily-profile { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; min-width: 0; }
+.daily-profile h2 { margin: 0 0 10px; font-size: 16px; }
+.daily-profile-best { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 8px; }
+.daily-profile-best span, .daily-profile-best small { color: var(--muted); font-size: 12px; }
+.daily-profile-best strong { font-size: 22px; }
+.daily-profile-best button { margin-left: auto; min-height: 36px; display: inline-flex; align-items: center; gap: 2px; }
