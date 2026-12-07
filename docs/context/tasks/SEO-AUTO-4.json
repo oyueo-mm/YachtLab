@@ -4,14 +4,14 @@
   "goal": "Search Console 원본 비공개 저장, WIF와 기존 관리자 조회·내보내기 유지",
   "track": "SEO-AUTO-4",
   "cycle": "SEO",
-  "status": "review",
+  "status": "done",
   "thread": "Codex SEO Phase 1",
   "branch": "codex/seo-private-storage",
   "prs": [
     511
   ],
-  "head": "778474288f6b33e15634310d8dd730bc29368b1f",
-  "last_success_step": "비공개 저장소에 스냅샷 2개와 최신 파일을 복사하고 원본 일치 검증",
+  "head": "874a6e23f7531568e676516597eda8e6b1ecb655",
+  "last_success_step": "운영 검색 노출 화면·실제 JSON 내보내기·비공개 원본의 집계 기간과 지표 일치 확인",
   "tests": [
     {
       "name": "tests/seo-search-console.test.ts",
@@ -25,11 +25,7 @@
   "depends_on": [
     "SEO-GSC-1"
   ],
-  "remaining": [
-    "필수 CI·독립 검증 후 병합",
-    "운영 Workflow에서 쓰기 시크릿 사용 검증",
-    "기존 Worker 배포 승인 후 관리자 조회·내보내기 검증"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "GitHub 비공개 저장소의 Contents API와 읽기·쓰기 별도 토큰",
@@ -46,10 +42,8 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "next_steps": [
-    "필수 CI와 독립 검증 후 main에서 실수집 실행"
-  ],
-  "updated_at": "2026-12-05T04:28:52Z",
+  "next_steps": [],
+  "updated_at": "2026-12-06T02:30:04Z",
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "Codex",

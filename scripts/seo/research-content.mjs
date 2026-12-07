@@ -349,6 +349,9 @@ ${sections[i]}
 <p><a href="${alternateHref}" rel="alternate" hreflang="${alternateLang}" lang="${alternateLang}">${ko ? "Read in English" : "한국어로 읽기"}</a></p>
 <p class="note">${ko ? "연구 기록 기준일" : "Archive snapshot"} <time datetime="2026-11-26">${ko ? "2026년 11월 26일" : "November 26, 2026"}</time></p>
 </header>
+<p>${ko
+  ? `혼자 할 때 기대 총점을 높이는 선택과 1:1에서 이길 가능성을 높이는 선택은 달라질 수 있습니다. ${link("../stats/", "12칸 단독 플레이 점수 분포")}는 DP Expert의 시뮬레이션으로 확인하고, 이 연구의 ${link("#benchmark-results", "1:1 대국 비교")}에서는 승리점수율과 신뢰구간을 확인할 수 있습니다. ${link("../ai/", "현재 서비스의 AI 난이도")} 중 매우 어려움에는 v4-D를 사용합니다.`
+  : `A move that maximizes expected score in solo play can differ from one that maximizes the chance of winning a head-to-head game. Compare the ${link("../../stats/", "12-category solo score distribution (Korean)")} with the ${link("#benchmark-results", "head-to-head benchmark and confidence intervals")}. The live game uses v4-D for its highest ${link("../../ai/", "AI difficulty (Korean)")}.`}</p>
 <nav class="toc" aria-label="${ko ? "연구 목차" : "Research contents"}">
   ${nav}
 </nav>

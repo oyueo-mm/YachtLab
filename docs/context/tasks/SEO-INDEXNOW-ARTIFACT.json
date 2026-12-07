@@ -4,14 +4,14 @@
   "goal": "IndexNow 아티팩트에 IndexNow 출력 파일만 포함",
   "track": "SEO-AUTO-4",
   "cycle": "SEO",
-  "status": "review",
+  "status": "done",
   "thread": "Codex SEO Phase 1",
   "branch": "codex/seo-indexnow-artifacts",
   "prs": [
     512
   ],
-  "head": null,
-  "last_success_step": "아티팩트 대상 목록 고정 및 단위 시험 16건 통과",
+  "head": "ab5fa1b0dc94163fdcefbb638e387424c26b6057",
+  "last_success_step": "예약 실행 ZIP에 IndexNow 전용 상태·로그·검증 보고서만 포함됨을 확인",
   "tests": [
     {
       "name": "tests/seo-automation.test.ts",
@@ -19,10 +19,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "CI·독립 검증",
-    "병합 뒤 아티팩트 출력 확인"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "제출 상태·로그·사이트 검증 보고서만 업로드",
@@ -34,10 +31,8 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "next_steps": [
-    "CI·독립 검증 확인 후 병합"
-  ],
-  "updated_at": "2026-12-05T03:07:55Z",
+  "next_steps": [],
+  "updated_at": "2026-12-05T12:58:31Z",
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "Codex",

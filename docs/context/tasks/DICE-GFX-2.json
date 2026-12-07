@@ -1,0 +1,62 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DICE-GFX-2",
+  "goal": "주사위·보드판 그래픽(지시문 12번) 2차: 보드판 조명 반응(보드 테마 색이 주사위의 바운스·테두리·주광에 반영)",
+  "track": "GRAPHICS",
+  "status": "review",
+  "branch": "claude/project-thread-exlq64",
+  "risk": "low (프런트 렌더링 파라미터, 서버·경제 불변)",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "rationale": "일반 UI·3D 연출",
+    "verified": "unverifiable"
+  },
+  "implemented": [
+    "src/dice3d/board-light.ts: 보드 테마 클래스 → 빛 색·세기(최대 0.5)",
+    "table.ts: setBoardLight + applyLights(톤과 합성), 추가 광원·렌더 패스 없음(기존 반구광·림라이트 색만)",
+    "PhysicalDice: .board-themed 조상의 class를 MutationObserver로 따라감(호출처 변경 없음)"
+  ],
+  "findings": "은 주사위 캡처 평균색: 화산 R-B +4(따뜻), 심해 B-R +9(청록), 네온 보라 쪽. 색을 입힌 주광의 밝기 손실은 주광 세기 +0.25*power로 보상. 변화는 의도적으로 은은함.",
+  "tests": [
+    {
+      "name": "board-light vitest",
+      "result": "pass"
+    },
+    {
+      "name": "game-fx, a1-board-fx, cosmetic-perf (mobile)",
+      "result": "pass"
+    },
+    {
+      "name": "tsc --noEmit",
+      "result": "pass"
+    }
+  ],
+  "decisions": [
+    {
+      "what": "레벨 의미 정리(Lv1 정적/Lv2 상시/Lv3 반응)는 후속으로 보류",
+      "why": "카탈로그 레벨 설명이 서버(Worker 승인 대상) 문자열과 연동. 서버 문자열 변경이 필요하면 다음 수동 Worker 묶음에 포함(총괄 결정 12-07)"
+    }
+  ],
+  "approvals": [],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "remaining": [
+    "레벨 의미 정리(후속, Worker 묶음)",
+    "실기기 미확인",
+    "복합 장착 성능 수치는 새 광원·패스가 없어 변화 없을 것으로 보나 미측정"
+  ],
+  "next_steps": [
+    "CI → 독립 검증 → 병합"
+  ],
+  "depends_on": [],
+  "head": null,
+  "last_success_step": "구현·모바일 시험 통과",
+  "prs": [],
+  "cycle": "NEXT-3",
+  "thread": "Fix bronze dice readability and P0 UI bugs",
+  "updated_at": "2026-12-07T05:29:48Z"
+}

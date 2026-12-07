@@ -55,6 +55,7 @@ import { activityFor, reportCompletion, type DailyContentSink } from "./daily-ac
 import { dailyAdminRoutes } from "./daily-admin";
 import { DEFAULT_PAGES_URLS, devDashboardRoutes } from "./admin/dev-dashboard";
 import { loadSearchConsole, seoRoutes, type SeoDeps } from "./admin/seo-dashboard";
+import { loadWebAnalytics, webAnalyticsRoutes } from "./admin/web-analytics";
 import { boardName, type BoardEntry, type Visibility } from "../../src/daily/ranking";
 import { FOLD_DELAY_MS, PURGE_EVERY_MS, PlayStatsCore, type StatsSql } from "./play-stats";
 import { STAT_LIMITS, type StatMetric } from "../../src/analytics/play-stats-contract";
@@ -2457,6 +2458,7 @@ export default {
         hubRange: (from, to) => hub().reportRange(from, to) as never,
         ...(env.PLAY_STATS === "on" && env.STATS ? { playStats: (from: string, to: string) => env.STATS!.get(env.STATS!.idFromName("stats")).summary(from, to, null) } : {}),
         searchConsole: () => loadSearchConsole(seo),
+        webAnalytics: () => loadWebAnalytics(seo),
         usage: () => directory.usage(),
         liveActivity: () => hub().activity(),
         flags: { signIn: !!auth, economy: env.ECONOMY === "on", diceDraw: env.DICE_DRAW === "on", serverAi: env.SERVER_AI !== "off", adminWrites: env.ADMIN_WRITES === "on", approval: adminSettings(env).approval /* SEC-1 2차 ADM-8: the policy the router applies */, feedback: env.FEEDBACK_BOARD === "on", attachments: false, friendResidueCleanup: env.FRIEND_RESIDUE_CLEANUP ?? "off" },
@@ -2477,6 +2479,8 @@ export default {
           ...devDashboardRoutes({ fetch: (u, i) => fetch(u, i), ...(env.DEV_GITHUB_TOKEN ? { token: env.DEV_GITHUB_TOKEN } : {}), repo: "oyueo-mm/YachtLab", now: Date.now, pagesUrls: DEFAULT_PAGES_URLS }),
           // SEO-GSC-1: Search Console data collected by the daily workflow (GET only, stats.read)
           ...seoRoutes(seo),
+          // CF-ANALYTICS-1: Cloudflare Web Analytics / HTTP analytics snapshot (GET only, stats.read)
+          ...webAnalyticsRoutes(seo),
         ],
       });
       // LAB-ADMIN-1: the game site asks whether this browser may show the research labs (answers 404 otherwise).

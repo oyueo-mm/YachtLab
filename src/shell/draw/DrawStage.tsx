@@ -170,8 +170,9 @@ export function DrawShowcase({ receipt, item, compact, canRepeat, repeatLabel, o
         <p className="drs-meta"><span className="drs-tier">{tierLabel(tier)}</span>{kind && <> · {kind}</>}</p>
         <strong className="drs-name">{item.name}</strong>
         <p className={"drs-status" + (duplicate ? " dup" : "")}>
-          {duplicate ? t("draw.result.dup", { coins: receipt.duplicateCoins }) : t("draw.result.new")}
-          {wallet !== undefined && <span className="drs-balance"> · {t("draw.result.balance", { coins: wallet.toLocaleString("ko-KR") })}</span>}
+          <span className={"drs-pill " + (duplicate ? "dup" : "new")}>{duplicate ? t("draw.result.dup", { coins: receipt.duplicateCoins }) : t("draw.result.new")}</span>
+          {duplicate && <span className="drs-coins" aria-hidden="true">{Array.from({ length: Math.min(5, Math.max(2, Math.ceil(receipt.duplicateCoins / 10))) }, (_, i) => <i key={i} style={{ "--i": i } as CSSProperties} />)}</span>}
+          {wallet !== undefined && <span className="drs-balance"> {t("draw.result.balance", { coins: wallet.toLocaleString("ko-KR") })}</span>}
         </p>
         <span className="sr-only">{HANDS[receipt.hand].title} {receipt.dice.join(" · ")}</span>
         {item.maxLevel > 1 && <div className="drs-levels"><LevelTabs item={item} level={level} setLevel={setLevel ?? (() => {})} /></div>}

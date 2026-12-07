@@ -545,7 +545,7 @@ export function paintFace(g: Ctx, value: number, px: number, look: DiceLook) {
   }
   g.restore();
   g.fillStyle = look.pip;
-  if (look.glow) {
+  if (look.glow && !glowWashesOutPips(look)) {
     g.shadowColor = look.glow;
     g.shadowBlur = 6 * k;
   }
@@ -609,6 +609,28 @@ export function contrast(a: string, b: string) {
   return (x + 0.05) / (y + 0.05);
 }
 
+
+const lin8 = (c: number) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+const rgb8 = (h: string): [number, number, number] | null => {
+  const m = /^#([0-9a-f]{6})$/i.exec(h);
+  if (!m) return null;
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+const lum8 = (c: number[]) => 0.2126 * lin8(c[0]) + 0.7152 * lin8(c[1]) + 0.0722 * lin8(c[2]);
+const ratio8 = (a: number[], b: number[]) => { const x = lum8(a), y = lum8(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+/**
+ * Pip legibility at Lv.2+ (2026-12-06): a glow filling a DARK pip lights it up to nearly the face colour
+ * (bronze: contrast 4.9 → 1.05), so the number disappears. For such dice the emission is a halo around the
+ * pip and the pip core stays dark. Light pips (glow on a dark face) are unchanged.
+ */
+export function glowWashesOutPips(look: Pick<DiceLook, "face" | "pip" | "glow">): boolean {
+  const f = rgb8(look.face), p = rgb8(look.pip), gl = look.glow ? rgb8(look.glow) : null;
+  if (!f || !p || !gl) return false;
+  const lit = p.map((v, i) => Math.min(255, v + gl[i]));
+  return ratio8(f, lit) < 3 && ratio8(f, p) > ratio8(f, lit);
+}
+
 /**
  * Emission mask for Lv.2/Lv.3 glow (2026-11-26): black everywhere except the pips and, for neon dice,
  * the rim. Used as the material's emissiveMap so a glowing die lights up its pips / rim only — the body
@@ -625,6 +647,13 @@ export function paintGlowMap(g: Ctx, value: number, px: number, look: DiceLook) 
     g.roundRect(9 * k, 9 * k, 82 * k, 82 * k, 14 * k);
     g.stroke();
   }
+  paintGlowPips(g, value, k, look);
+}
+
+/** Pips of an emission mask: filled discs, or a halo ring with a dark core when a fill would hide the pip. */
+function paintGlowPips(g: Ctx, value: number, k: number, look: DiceLook) {
+  // Dark pips on lit metal/glass (bronze, silver, gold…) stay plain black: no emission, no ring (2026-12-07).
+  if (glowWashesOutPips(look)) return;
   for (const [x, y] of PIPS[value]) {
     g.beginPath();
     g.arc(x * k, y * k, 7.4 * k, 0, Math.PI * 2);
@@ -883,11 +912,8 @@ export function paintSelfGlowMap(g: Ctx, value: number, px: number, look: DiceLo
       g.roundRect(9 * k, 9 * k, 82 * k, 82 * k, 14 * k);
       g.stroke();
     }
-    for (const [x, y] of PIPS[value]) {
-      g.beginPath();
-      g.arc(x * k, y * k, 7.4 * k, 0, Math.PI * 2);
-      g.fill();
-    }
+    g.strokeStyle = "#fff";
+    paintGlowPips(g, value, k, look);
   } else {
     // keep pips dark so the numbers never glow at Lv.1
     g.fillStyle = "#000";

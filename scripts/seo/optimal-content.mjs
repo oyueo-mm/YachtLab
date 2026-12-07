@@ -6,16 +6,20 @@ import { readFileSync } from "node:fs";
 import { SITE } from "./seo-lib.mjs";
 
 const S = JSON.parse(readFileSync(new URL("./optimal-play-stats.json", import.meta.url), "utf8"));
+const simulationSource = "https://github.com/oyueo-mm/YachtLab/blob/e617128af04eb7ae7a72f92ef0339af0529c9dd3/scripts/seo";
 const f1 = (n) => n.toFixed(1);
 const pct = (n, d = 1) => (n * 100).toFixed(d) + "%";
 const won = (n) => n.toLocaleString("en-US");
 const names = { aces: "에이스(1)", deuces: "듀스(2)", threes: "트리플(3)", fours: "쿼드(4)", fives: "펜타(5)", sixes: "헥사(6)", choice: "초이스", four: "포커", full: "풀 하우스", small: "스몰 스트레이트", large: "라지 스트레이트", yacht: "요트" };
 const maxPts = { aces: 5, deuces: 10, threes: 15, fours: 20, fives: 25, sixes: 30, choice: 30, four: 30, full: 28, small: 15, large: 30, yacht: 50 };
 const dots = (s) => s.split("").join("·");
-const play = (up) => `<p class="cta"><a class="button" href="${up}#offline">AI와 연습하기</a> <a class="button ghost" href="${up}#online">무료로 플레이</a></p>`;
+const play = (up) => `<p class="cta"><a class="button" href="${up}#play-setup">AI와 연습하기</a> <a class="button ghost" href="${up}#online">무료로 플레이</a></p>`;
 
 const catRows = Object.entries(S.perCategory).map(([c, v]) => `<tr><th scope="row">${names[c]}</th><td>${f1(v.mean)}점</td><td>${maxPts[c]}점</td><td>${pct(v.zeroRate)}</td></tr>`).join("");
 const binRows = Object.entries(S.bins).map(([lo, n]) => `<tr><th scope="row">${lo}~${Number(lo) + 19}점</th><td>${pct(n / S.games)}</td></tr>`).join("");
+const twoHundredPlus = Object.entries(S.bins)
+  .filter(([lowerBound]) => Number(lowerBound) >= 200)
+  .reduce((count, [, games]) => count + games, 0);
 
 // Opening table: group the 252 first rolls by the DP Expert's decision.
 const label = (o) => (o.action === "reroll" ? (o.keep ? `${dots(o.keep)} 킵` : "모두 다시 굴림") : `바로 기록: ${names[o.action.slice(6)]}`);
@@ -62,6 +66,8 @@ const optimalPages = [
         </tbody>
       </table>
       <p>이론상 최대 점수는 323점입니다(상단 105 + 보너스 35 + 초이스 30 + 포커 30 + 풀 하우스 28 + 스몰 15 + 라지 30 + 요트 50). 20만 판에서 가장 높았던 ${S.max}점도 여기에 닿지 못했습니다. 표의 백분위는 DP Expert와 같은 정책으로 둔 경기 안에서의 비교 기준입니다. 실제 이용자의 평균과 백분위는 이 실험에서 측정하지 않았습니다.</p>
+      <h2 id="score-200">요트다이스 200점은 어느 정도일까</h2>
+      <p>12칸 단독 플레이에서 200점은 시뮬레이션 평균 ${f1(S.mean)}점보다 높습니다. 같은 조건에서 200점 이상은 전체 ${won(S.games)}판 중 ${won(twoHundredPlus)}판(${pct(twoHundredPlus / S.games)})이었습니다. 공정한 주사위로 기대 총점을 최대화하는 DP Expert를 사용한 결과이므로, 사람 이용자 사이의 순위나 1:1 대전 승률은 이 수치로 알 수 없습니다.</p>
       <h2>점수 분포</h2>
       <table>
         <caption>최종 점수 구간별 비율</caption>
@@ -79,7 +85,7 @@ const optimalPages = [
       <ul>
         <li>정책: 이 게임의 DP Expert. 남은 칸과 상단 점수 상태마다 기대 최종 점수가 가장 높은 킵·기록을 고릅니다. 상대는 고려하지 않는 단독 플레이 기준입니다.</li>
         <li>규칙: 공정한 6면 주사위 5개, 차례당 3회 굴림, 12칸, 풀 하우스는 합계, 상단 63점 이상 +35. 미국식 Yahtzee와는 <a href="../faq/#compare">점수 규칙이 다릅니다</a>.</li>
-        <li>${won(S.games)}판, 난수 시드 ${S.seed}. 시뮬레이션 평균과 이론 기대값의 차이는 ${Math.abs(S.mean - S.theoreticalExpected).toFixed(2)}점입니다. 값은 ${S.generated} 기준이며 생성 스크립트는 저장소의 <code>scripts/seo/optimal-play-stats.ts</code>입니다.</li>
+        <li>${won(S.games)}판, 난수 시드 ${S.seed}. 시뮬레이션 평균과 이론 기대값의 차이는 ${Math.abs(S.mean - S.theoreticalExpected).toFixed(2)}점입니다. 값은 ${S.generated} 기준입니다. 재현하려면 <a href="${simulationSource}/optimal-play-stats.ts">시뮬레이션 코드</a>를 사용하세요. 칸별 점수와 분포는 <a href="${simulationSource}/optimal-play-stats.json">계산 결과 JSON</a>에 있습니다.</li>
         <li>상대를 이기는 것이 목표인 경기에서는 점수 최대화와 다른 선택이 유리할 수 있습니다. 자세한 비교는 <a href="../research/">AI 연구</a>를 참고하세요.</li>
       </ul>
       <p>처음 12칸 규칙부터 확인하려면 <a href="../guide/">규칙 가이드</a>, 첫 굴림에서 무엇을 남길지는 <a href="../strategy/opening/">첫 굴림 킵 표</a>를 보세요. <a href="../strategy/order/">칸별 기록 순서</a>에서 같은 20만 판의 진행 방식도 볼 수 있습니다.</p>

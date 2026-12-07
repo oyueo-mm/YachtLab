@@ -247,6 +247,14 @@
 .draw-card-face small.new { color: #fff; } .draw-card-face small.dup { color: #ffd43b; }
 .draw-card.dup .draw-card-face > :first-child { filter: saturate(.55) brightness(.9); }
 .draw-card.best.flip .draw-card-face { outline: 2px solid #fff; outline-offset: 1px; }
+.draw-card-star { position: absolute; top: 3px; right: 5px; font-size: 13px; line-height: 1; color: #fff; text-shadow: 0 0 8px var(--c), 0 0 2px #000; animation: draw-star 1.6s ease-in-out infinite; }
+@keyframes draw-star { 50% { transform: scale(1.25) rotate(14deg); } }
+.draw-card.dup.flip .draw-card-face small.dup::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 3px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3b0, #f2b705 60%, #9a6b00); vertical-align: -1px; }
+.draw-card.flip .draw-card-face { animation: draw-card-glint 900ms 260ms ease-out both; }
+@keyframes draw-card-glint { 0% { filter: brightness(1.7); } 100% { filter: none; } }
+.draw-batch-refund { position: relative; color: #ffd43b; font-weight: 700; }
+.draw-batch-refund .drs-coins { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.draw-batch-refund .drs-coins i { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3b0, #f2b705 60%, #9a6b00); box-shadow: 0 0 6px rgba(255, 212, 59, .8); opacity: 0; animation: drs-coin 900ms calc(250ms + var(--i) * 110ms) cubic-bezier(.4, .1, .3, 1) both; }
 .draw-batch-summary { display: grid; gap: 6px; justify-items: center; text-align: center; animation: draw-fade-in 240ms ease-out both; }
 .draw-batch-summary h3 { margin: 0; font-size: 20px; }
 .draw-batch-summary p { margin: 0; }
@@ -294,9 +302,18 @@
 .draw-result-stage .drs-meta { margin: 0; font-size: 12.5px; letter-spacing: .02em; color: rgba(255, 255, 255, .72); }
 .draw-result-stage .drs-tier { color: var(--tc, #ced4da); font-weight: 800; }
 .draw-result-stage .drs-name { font-size: clamp(24px, 5.2vw, 32px); line-height: 1.15; margin: 0; color: #fff; text-shadow: 0 2px 14px rgba(0, 0, 0, .6); }
-.draw-result-stage .drs-status { margin: 0; font-size: 13.5px; color: #8ce99a; font-weight: 700; }
-.draw-result-stage .drs-status.dup { color: #ffd43b; }
-.draw-result-stage .drs-balance { color: rgba(255, 255, 255, .6); font-weight: 500; }
+.draw-result-stage .drs-status { position: relative; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 10px; margin: 2px 0 0; font-size: 13.5px; font-weight: 700; }
+.draw-result-stage .drs-pill { padding: 3px 12px; border-radius: 99px; border: 1px solid currentColor; background: rgba(8, 8, 12, .55); color: #8ce99a; }
+.draw-result-stage .drs-pill.new { box-shadow: 0 0 14px rgba(140, 233, 154, .45); animation: drs-pill-new 900ms 300ms ease-out both; }
+.draw-result-stage .drs-pill.dup { color: #ffd43b; }
+.draw-result-stage .drs-balance { color: rgba(255, 255, 255, .6); font-weight: 500; animation: drs-bal 420ms 1250ms ease-out both; }
+/* duplicate refund: a few coins rise off the pill and slide into the balance */
+.draw-result-stage .drs-coins { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.draw-result-stage .drs-coins i { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3b0, #f2b705 60%, #9a6b00); box-shadow: 0 0 6px rgba(255, 212, 59, .8); opacity: 0; animation: drs-coin 900ms calc(500ms + var(--i) * 110ms) cubic-bezier(.4, .1, .3, 1) both; }
+@keyframes drs-coin { 0% { opacity: 0; transform: translate(0, 6px) scale(.6); } 20% { opacity: 1; transform: translate(-6px, -22px) scale(1); } 100% { opacity: 0; transform: translate(70px, 4px) scale(.7); } }
+@keyframes drs-bal { 0% { color: #ffd43b; transform: scale(1.18); } 100% { transform: none; } }
+@keyframes drs-pill-new { 0% { transform: scale(.7); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .draw-result-stage .drs-coins { display: none; } .draw-result-stage .drs-pill, .draw-result-stage .drs-balance { animation: none; } }
 .draw-result-stage .drs-levels { margin-top: 2px; }
 .draw-result-stage .level-picker { display: flex; align-items: center; gap: 8px; }
 .draw-result-stage .level-tabs { display: inline-flex; gap: 2px; padding: 2px; border-radius: 99px; background: rgba(255, 255, 255, .1); }
