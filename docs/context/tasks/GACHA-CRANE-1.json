@@ -74,17 +74,14 @@
   "updated_at": "2026-12-07T13:58:00Z",
   "delivery": {
     "priority": "P1",
-    "risk": "low",
+    "risk": "medium",
     "verification": {
       "scope": "연구실 전용 신규 코드, 운영 경로·서버·경제 무변경",
       "status": "pending"
     },
     "merge": {
       "state": "waiting",
-      "blocked_by": [
-        "verification-missing",
-        "behind-main"
-      ]
+      "blocked_by": "verification-missing"
     },
     "deploy": {
       "path": "pages",
@@ -94,6 +91,6 @@
     "integration": {
       "bundled": false
     },
-    "checkpoint": "PR 생성, CI·독립 검증 대기"
+    "checkpoint": "CI 19/19 통과(86c91bd), 독립 검증 기록과 main 갱신 대기"
   }
 }
