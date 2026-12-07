@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 177,
-  "active": 82,
+  "tasks": 178,
+  "active": 83,
   "byStage": {
    "done": 87,
    "deploy": 5,
    "dev": 25,
-   "verify": 44,
+   "verify": 45,
    "merge": 5,
    "research": 6,
    "live": 4,
@@ -2776,6 +2776,49 @@
    "targetDate": null,
    "decisions": [
     "레벨 의미 정리(Lv1 정적/Lv2 상시/Lv3 반응)는 후속으로 보류"
+   ]
+  },
+  {
+   "id": "DICE-HIT-MARGIN-1",
+   "goal": "320×568 온라인 주사위 탭 대상이 벽 쪽에서 24×23으로 잘리는 간헐 결함 수정",
+   "cycle": "NEXT-3",
+   "track": "DAILY",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Unify Daily Yacht with in-game UI",
+   "branch": "claude/dice-hit-margin-320",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-07T16:25:27Z",
+   "lastStep": "시험 통과",
+   "nextStep": "독립 검증 → 병합",
+   "remaining": 0,
+   "remainingFirst": [],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "시험 완화 없이 탭 대상 위치 보정"
    ]
   },
   {
