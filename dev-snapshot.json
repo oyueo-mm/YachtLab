@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 185,
-  "active": 89,
+  "tasks": 186,
+  "active": 90,
   "byStage": {
    "done": 88,
    "deploy": 5,
-   "dev": 26,
+   "dev": 27,
    "verify": 49,
    "merge": 6,
    "research": 6,
@@ -2763,6 +2763,75 @@
     "동시 구현 스레드 8개 내외 기본, 큐 길이로 6~12 조절(D-832), 관측 기반 추정으로 표시",
     "strict 해제·MERGE_BOT_TOKEN·유료 Runner는 시행하지 않고 OWNER 선택지로만 문서화",
     "classify-changes·deploy.yml·Worker 제어 파일은 수정하지 않음, 문서만 바뀐 main 이동 뒤 재사용 레인은 후보로만 기록"
+   ]
+  },
+  {
+   "id": "DEVOPS-7",
+   "goal": "CI·시험·병합 파이프라인 비용을 실측해 병목을 찾고, 안전한 범위(같은 브라우저 입력 재사용·샤드 시간표 갱신·AI 대전 시험 가속)를 구현·배포하며 영향도 게이트·Merge Queue 등 불가·보류 항목은 근거와 함께 기록한다",
+   "cycle": "DEVOPS",
+   "track": "DEVOPS-7",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": "P1",
+   "risk": "high",
+   "thread": "Optimize CI and merge pipeline",
+   "branch": "claude/project-thread-s4tcjt",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-07T22:17:00Z",
+   "lastStep": "기준선 실측(917건)·inputs 레인·refresh-timings·ci-baseline·문서·결정(D-1200~D-1203) 작성, 새 단위 시험 통과",
+   "nextStep": "PR 생성 → 코디네이터에 SHA·범위 전달(독립 보안·정확성 검증) → 병합 → 전후 실측",
+   "remaining": 4,
+   "remainingFirst": [
+    "PR 독립 검증(CI 신뢰 경계: deploy.yml·scripts/ci·시간표 = high)·병합",
+    "병합 뒤 첫 inputs 레인 실행 확인과 전후 실측(ci-baseline) 보고서 갱신",
+    "리뷰 분석 시험(review-bug2·ghost-rooms) 단독 실행 분리는 flake 담당 스레드와 조율 후 별도 PR"
+   ],
+   "dependsOn": [
+    "DEVOPS-3",
+    "DEVOPS-5",
+    "DEVOPS-6"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": {
+    "status": "pending",
+    "sha": null
+   },
+   "merge": {
+    "state": "waiting",
+    "blockedBy": "verification-missing"
+   },
+   "deploy": {
+    "path": "pages",
+    "state": "pending",
+    "liveCheck": "not_run",
+    "blockedBy": null
+   },
+   "approvals": [
+    {
+     "item": "조직 이전(Merge Queue)·투기 병합 트리 쓰기 권한·화면 지연 로딩",
+     "state": "pending"
+    }
+   ],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "문서·작업 기록·Vitest 전용 파일만 다른 입력은 통과한 전체 브라우저 스위트를 재사용(레인 inputs, D-1200)",
+    "영향도 기반 정식 병합 검사는 보류(D-1202)",
+    "샤드 수·worker 수 증가와 build 작업 분할은 하지 않음"
    ]
   },
   {
@@ -10626,6 +10695,19 @@
    },
    {
     "state": "prep",
+    "category": "other",
+    "action": "조직 이전(Merge Queue)·투기 병합 트리 쓰기 권한·화면 지연 로딩",
+    "detail": null,
+    "tasks": [
+     "DEVOPS-7"
+    ],
+    "sources": [
+     "tasks/DEVOPS-7.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "prep",
     "category": "external",
     "action": "도메인 구매(yachtlab.app, Cloudflare)",
     "detail": "D-554",
@@ -10997,8 +11079,32 @@
   ]
  },
  "decisions": {
-  "total": 576,
+  "total": 580,
   "latest": [
+   {
+    "n": 1203,
+    "id": "D-1203",
+    "title": "병합 직렬성: Merge Queue는 쓸 수 없고, 투기적 병합 트리는 후보로만 둔다 (2026-12-07, DEVOPS-7)",
+    "file": "docs/context/decisions/D-1203.md"
+   },
+   {
+    "n": 1202,
+    "id": "D-1202",
+    "title": "CI: 영향도 기반 정식 병합 검사(targeted lane)는 보류하고 근거를 남긴다 (2026-12-07, DEVOPS-7)",
+    "file": "docs/context/decisions/D-1202.md"
+   },
+   {
+    "n": 1201,
+    "id": "D-1201",
+    "title": "CI: 샤드 시간표는 최근 실행 로그에서 갱신하고, 비용·기준선은 스크립트로 잰다 (2026-12-07, DEVOPS-7)",
+    "file": "docs/context/decisions/D-1201.md"
+   },
+   {
+    "n": 1200,
+    "id": "D-1200",
+    "title": "CI: 브라우저 입력이 같으면 통과한 전체 스위트를 재사용한다(레인 inputs) (2026-12-07, DEVOPS-7)",
+    "file": "docs/context/decisions/D-1200.md"
+   },
    {
     "n": 1190,
     "id": "D-1190",
@@ -11214,30 +11320,6 @@
     "id": "D-1010",
     "title": "상점·보관함의 이모티콘·채팅은 표시 전용 분류(다이 캐릭터·이모지·기호, 상황별 채팅, 신규)로 나누고, 상품 ID·가격·등급·뽑기 풀은 바꾸지 않는다.",
     "file": "docs/context/decisions/D-1010.md"
-   },
-   {
-    "n": 1002,
-    "id": "D-1002",
-    "title": "로그인 실패는 원인별로 안내하고 짧은 오류 코드를 붙이며, 브라우저가 세션을 저장하지 못했으면 성공이라 하지 않는다. iOS 호환성은 WebKit 시험(tests/ios, playwright.ios.config.ts)으로 따로 검증하고 에뮬레이션과 실기기를 구분해 보고한다.",
-    "file": "docs/context/decisions/D-1002.md"
-   },
-   {
-    "n": 1001,
-    "id": "D-1001",
-    "title": "로그인 대기 상태(clientState)를 sessionStorage에 더해 10분 유효한 localStorage 사본으로도 보관하고, 쓰는 즉시 지운다. 로그인 보안 정책(CSRF·PKCE·nonce·세션)은 바꾸지 않는다.",
-    "file": "docs/context/decisions/D-1001.md"
-   },
-   {
-    "n": 1000,
-    "id": "D-1000",
-    "title": "Google 로그인은 시작 전에 임베디드 브라우저(인앱·iOS WKWebView)인지 확인하고, 막힌 환경이면 Google로 보내지 않고 \"기본 브라우저로 열기\" 안내를 보인다.",
-    "file": "docs/context/decisions/D-1000.md"
-   },
-   {
-    "n": 990,
-    "id": "D-990",
-    "title": "같은 상대 하루 보상 인정 횟수를 3에서 10으로 올린다(ECON-PAIR-2). 친구 대전 하루 10경기, 게스트 좌석 하루 5경기, 자기 대전·기권 규칙, 주간 연승의 같은 상대 판정은 그대로 두고, 다인전 보너스의 \"새 상대\" 기준은 별도 값 ECONOMY.multi.freshBe",
-    "file": "docs/context/decisions/D-990.md"
    }
   ],
   "legacyCount": 431
