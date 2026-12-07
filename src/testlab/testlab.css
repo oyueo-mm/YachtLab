@@ -48,3 +48,4 @@
 .tl-net { display: grid; gap: 6px; margin: 0; padding: 8px 10px; border: 1px solid var(--line, #d8dde6); border-radius: 10px; }
 .tl-net legend { padding: 0 4px; font-size: 12px; opacity: 0.8; }
 .tl-net .tl-row label { flex: 1; }
+.tl-net input { min-height: 40px; flex: 1; min-width: 0; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line, #c7cdd8); background: transparent; color: inherit; font: inherit; }
