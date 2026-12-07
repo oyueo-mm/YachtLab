@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { EASE, REST, clone, lerpPose, merge, type Pose } from "./engine";
+import { SERIES2_STILL_T, buildSeries2 } from "./series2-timelines";
+import { SERIES3_STILL_T, buildSeries3 } from "./series3-timelines";
 
 /**
  * Keyframe acting of the 14 Die emotes (DIE-DESIGN-2). Each emote has a timeline per level:
@@ -450,6 +452,11 @@ def("champion_crown",
   ]),
 );
 
+/* DIE-DESIGN-3: the 12 new emotes of series 2 (series2-timelines.ts) */
+Object.assign(TL, buildSeries2({ TLB, M, B0, up, mitt, fist, clasp }));
+/* DIE-EMOTE-UNIFY-1: the 19 redrawn general emotes (series3-timelines.ts) */
+Object.assign(TL, buildSeries3({ TLB, M, B0, up, mitt, fist, clasp }));
+
 /* ================================================================ sampling */
 export const DUR: Record<string, Record<Level, number>> = {};
 for (const id of Object.keys(TL)) {
@@ -467,5 +474,7 @@ export function sample(id: string, lvl: Level, t: number): Pose {
 }
 /** The moment that best shows each emote in a still picture (shop thumbnail, quick bar, picker). Lv.1 holds its face. */
 export const STILL_T: Record<string, number> = {
+  ...SERIES2_STILL_T,
+  ...SERIES3_STILL_T,
   banzai: 0.34, magma_die: 1.6, pensive: 1.2, sigh_puff: 1.05, teary: 1.5, tongue_out: 0.5, jaw_drop: 0.9, cold_sweat: 1.0, head_pop: 1.1, hope_hands: 1.2, ghost_die: 1.9, yacht_row: 1.3, reversal_bolt: 1.5, champion_crown: 1.2,
 };

@@ -17,7 +17,8 @@ import {
  *    its last session (a known undercount, documented in docs/analytics/ANALYTICS-3-DESIGN.md).
  *  - Counts are credited to the KST day of the moment they are added, not the day the session started.
  */
-const KEY = "yachtlab.session.v1";
+// Must differ from the sign-in token key (account-client.ts). Sharing it would overwrite or erase a member's login.
+const KEY = "yachtlab.stats-session.v1";
 export const SESSION_GAP_MS = 30 * 60_000;
 type Sess = { lastAt: number; activeMs: number; pages: number; entry: string; exit: string; who: "member" | "guest" };
 type Cur = { route: string; activeMs: number; since: number | null };

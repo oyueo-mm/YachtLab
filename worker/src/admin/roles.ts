@@ -29,6 +29,7 @@ export const PERMISSIONS = [
   "sanctions.write", // draft sanctions, lift
   "suggestions.write", // status, answer, adopt
   "content.write", // LIVE-1 daily content operations (e.g. withdraw a puzzle) via admin extensions
+  "lab.use", // LAB-ADMIN-1: open the research labs (a short ticket the game site exchanges, worker/src/admin/lab-gate.ts)
   "approve", // approve (and so execute) drafted dangerous actions
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
@@ -36,8 +37,8 @@ export type Permission = (typeof PERMISSIONS)[number];
 const GRANTS: Record<Role, readonly Permission[]> = {
   viewer: ["stats.read"],
   support: ["stats.read", "users.read", "reports.read", "reports.write"],
-  operator: ["stats.read", "users.read", "audit.read", "reports.read", "reports.write", "notices.write", "rewards.write", "codes.write", "sanctions.write", "suggestions.write", "content.write"],
-  owner: ["stats.read", "users.read", "audit.read", "reports.read", "reports.write", "notices.write", "rewards.write", "codes.write", "sanctions.write", "suggestions.write", "content.write", "approve"],
+  operator: ["stats.read", "users.read", "audit.read", "reports.read", "reports.write", "notices.write", "rewards.write", "codes.write", "sanctions.write", "suggestions.write", "content.write", "lab.use"],
+  owner: ["stats.read", "users.read", "audit.read", "reports.read", "reports.write", "notices.write", "rewards.write", "codes.write", "sanctions.write", "suggestions.write", "content.write", "lab.use", "approve"],
 };
 
 export const can = (role: Role, p: Permission) => GRANTS[role].includes(p);

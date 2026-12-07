@@ -47,6 +47,9 @@ async function seedReview(page: Page) {
 }
 
 test("저장된 1:1 기보의 게임 리뷰에서 그래프와 다시 도전을 선택한다", async ({ page }) => {
+  // The first v5 analysis in a CI shard is cold (model bank fetch + compile on a loaded runner) and took > 30 s on the desktop
+  // run while the mobile run, warm, took 18 s. Waits follow the machine; the asserted order and results are unchanged.
+  test.setTimeout(120_000);
   await seedReview(page);
   let release = () => {};
   let onRequest = () => {};
@@ -66,7 +69,7 @@ test("저장된 1:1 기보의 게임 리뷰에서 그래프와 다시 도전을 
   await page.unroute(workerModule);
   await expect(review.getByText("분석을 취소했어요.")).toBeVisible();
   await review.getByRole("button", { name: "분석 다시 시도" }).click();
-  await expect(review.getByRole("group", { name: "승리점수율 그래프" })).toBeVisible({ timeout: 30_000 });
+  await expect(review.getByRole("group", { name: "승리점수율 그래프" })).toBeVisible({ timeout: 90_000 });
   await expect(review.getByText("분석 완료")).toBeVisible();
   await expect(review.getByLabel("주사위 운").getByText(/첫 굴림/)).toBeVisible();
   await expect(review.getByRole("main")).toBeVisible();
@@ -150,10 +153,10 @@ test("온라인 경기 중 복기는 숨기고 서버가 종료한 본인 경기
     await lobby.getByRole("button", { name: "게임 시작", exact: true }).click();
     await page.locator(".roll-button").click();
     await scoreCategory(page, "choice");
-    await expect(page.getByRole("button", { name: "게임 리뷰" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "상세 리뷰 보기" })).toHaveCount(0);
     await other.getByRole("button", { name: "기권", exact: true }).click();
     await other.getByRole("dialog").getByRole("button", { name: "기권", exact: true }).click();
-    await page.getByRole("button", { name: "게임 리뷰" }).click();
+    await page.getByRole("button", { name: "상세 리뷰 보기" }).click();
     await expect(page.getByRole("group", { name: "승리점수율 그래프" })).toBeVisible({ timeout: 55_000 });
   } finally {
     await guest.close();

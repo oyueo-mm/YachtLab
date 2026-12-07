@@ -46,17 +46,25 @@
 > **주사위 재질·움직임 반응·사운드·미리보기 인터페이스(FX-1, 2026-11-28)**: 재질 11종(렌더러와 충돌음 공용 표), 둥근 모서리·음각 눈·반사, Lv.2 움직임 반응 발광, 라운드로빈 충돌음, 보드 Lv.1 재질, 재질 단계(저사양), 상점·경기 공용 `FxPreview` → [FX1-DICE-BOARD-SOUND](./FX1-DICE-BOARD-SOUND-2026-11-28.md), [UI-2 연동](./FX1-PREVIEW-INTEGRATION.md) (D-134~D-137 (임시 번호, INT-1 통합 시 최종 번호 부여)).
 
 > **앱 설치(PWA) 접근성·점검(MOBILE-PWA, 2026-11-29)**: 메뉴·설정의 앱 설치 버튼, 환경별(Android·iOS·인앱 브라우저) 안내, 매니페스트·서비스 워커·업데이트 점검 → [MOBILE-PWA](../ui/MOBILE-PWA.md) (D-246~D-248).
+> **iPhone 로그인 호환(IOS-AUTH-1, 2026-12-02)**: 임베디드 브라우저 안내·돌아온 탭 상태 복구·실패 원인 코드, WebKit 시험, 실기기 확인 목록 → [IOS-COMPAT](../operations/IOS-COMPAT.md) (D-1000~D-1002).
 
 > **상점·뽑기·인벤토리 개편(UI-2, 2026-11-28): 캐러셀·사이드바·검색/필터·2열 상세·프리셋·컬렉션 진행도, FX-1 FxPreview 연동 계획** → [UI-2-SHOP-INVENTORY](./UI-2-SHOP-INVENTORY.md) (D-130~D-133).
 >
 > **콘텐츠 확장(2026-11-27): 1인 플레이·개인 기록, 게임 프로필, 테마 컬렉션 10종·신규 11종·시너지, 기간 한정, 상점·뽑기 안내, 오디오 믹스, 모바일** → [COLLECTIONS-2026-11-27](./COLLECTIONS-2026-11-27.md), [연승 검토](./STREAK-REVIEW-2026-11-27.md), [오디오 믹스](../audio/MIX.md) (D-074~D-078). 워커 수동 배포 전에는 1인 기록 계정 보관·신규 상품 판매가 대기 상태.
 > **채팅·이모티콘 확장(NEXT-SOCIAL, 2026-12-01): 채팅 54·이모티콘 38 상점 전용 개정 5, 무료 3종, 다이 캐릭터 SVG 아트** → [SOCIAL-CATALOG-2](../economy/SOCIAL-CATALOG-2.md) (D-790~D-794).
 >
+> **채팅·이모티콘 정리(SOCIAL-CATALOG-3, 2026-12-02): 이모티콘 13·채팅 23 판매 종료, `discontinued`≠`retired`, 소유자 보호, 뽑기 풀 불변·제외는 OWNER 결정** → [SOCIAL-CATALOG-3](../economy/SOCIAL-CATALOG-3.md) (D-880~D-884).
+>
+> **판매 종료 이모티콘 뽑기 풀 제외(GACHA-POOL-2, 2026-12-02): 일반 뽑기 190→174종·시즌 10→9종, 등급 확률·250코인·환급 불변, 채팅 정책 유지, 승인 대기** → [GACHA-POOL-2](../economy/GACHA-POOL-2.md) (D-1060~D-1063).
+>
 > **게임 완성도·꾸미기 개편(주사위 30·보드 20·이모티콘 41 강화 연출, 설정 시트, 자체 작곡 BGM, 키보드 단축키, 규칙·FAQ 개편)** → [POLISH-2026-11-26](./POLISH-2026-11-26.md) (D-068~D-073).
+>
+> **Cloudflare 웹·HTTP 통계 자동 연동(관리자 "웹 통계", 토큰 설정 전)** → [CLOUDFLARE-ANALYTICS-1](../analytics/CLOUDFLARE-ANALYTICS-1.md) (D-1170).
 >
 > **검색엔진 등록·수집 자동화(IndexNow Bing·네이버, 콘텐츠 lastmod, 배포 후 검증)** → [SEO-AUTOMATION](./SEO-AUTOMATION.md) (D-067).
 > **검색 콘텐츠 및 공개 AI 연구** → [검색어·경쟁 페이지 조사](./SEARCH-INTENT-2026-11-26.md), [한국어 연구 보고서](https://oyueo-mm.github.io/YachtLab/research/), [English research report](https://oyueo-mm.github.io/YachtLab/research/en/).
 >
+> **이용자 피드백·이용자 유형 기록(2026-12-03, 항목별 담당 트랙 매핑)** → [CUSTOMER-FEEDBACK-1](./CUSTOMER-FEEDBACK-1.md).
 > **제품 개선·성장 기반(2026-11-26: CI 샤드, 게임판 중심 UI, 비회원 상점, SEO 페이지·계산기, 공유, UTM)** → [GROWTH-2026-11-26](./GROWTH-2026-11-26.md) (D-060~D-065, 완료/미완료 구분).
 
 > **AI 승률 연구(Win DP v5, 정확 PMF·정확 2인 종반)** → [V5-APEX-RESEARCH](./V5-APEX-RESEARCH.md) (연구 브랜치, 기본 AI 불변, D-V5-1). 확증: v5-R vs Win DP v2 **50.626%**(100k, 99% CI 50.372–50.879), vs v3 50.479%, vs DP Expert 51.223%.
@@ -79,6 +87,7 @@
 > **게임·온라인·계정 기능을 개발한다면** 먼저 [제품 개발 현황](./PRODUCT-2026-11-24.md)을 읽으세요(제품 Phase 1~10, 완료/미검증/외부 설정 필요, 배포 기록).
 > **게임 리뷰** → [AI-REVIEW](./AI-REVIEW.md) · [C2-GAME-REVIEW](./C2-GAME-REVIEW.md) — 모델 비교, 첫 굴림·재굴림 운, 기보 연결, A5 데이터 계약.
 >
+> **3·4인 리뷰 연구(MULTI-REVIEW-1, 2026-12-02)**: 공동 1위 분배 승리점수율 기준 판단 정확도·주사위 운, 1:1 제품 리뷰와 값 일치, 노출 기준·지연·한계 → [MULTI-REVIEW-1](../review/MULTI-REVIEW-1.md) (D-1100~D-1104, 구현 전 연구).
 > **리뷰 지표 계약·가치 분해 검증(REVIEW-2 REV-MATH, 2026-11-29)**: 1인 정확 성립, 대전 모델 차이·동시 진행·기권 처리, 한 줄 평가 임계값, AI 이름 매핑 → [REVIEW2-METRICS](../review/REVIEW2-METRICS.md) (D-285~D-287).
 
 ## 30초 만에 AI 연구 파악
@@ -92,7 +101,7 @@
 
 ## 맥락 내비게이션
 
-**오늘의 요트·전략 퍼즐·일일 랭킹 (LIVE-1, 운영 비공개):** [DAILY-LIVE-1](./DAILY-LIVE-1.md) · 결정 D-117~D-122.
+**오늘의 요트·전략 퍼즐·일일 랭킹 (LIVE-1, 운영 비공개):** [DAILY-LIVE-1](./DAILY-LIVE-1.md) · 결정 D-117~D-122. 실제 1:1 대전 퍼즐(PVP-1, 정확 종반 풀이기·덮어쓰기 은행): [PUZZLE-PVP-1](../research/PUZZLE-PVP-1.md) · 결정 D-836~D-838.
 
 **경제(재화·퀘스트·업적·가격) 연구:** [경제 연구 보고서](../economy/ECONOMY-RESEARCH.md) · [1차 결과](../economy/RESULTS-GENERATED.md) · [2차 추가 검증](../economy/FOLLOWUP-GENERATED.md) · [온라인 매칭·관전방 계획](../online/MATCHMAKING-SPECTATE-PLAN.md) · [저장 쓰기·AI 대전 보안](../online/STORAGE-AND-AI-MATCH-SECURITY.md) · 결정 D-029~D-037. 지급 확대 패키지 비교(NEXT-2): [ECONOMY-2 연구](../economy/ECONOMY-2-RESEARCH.md)(D-330~D-335, 2026-11-29 BAL 채택·운영). 보석 역할·뽑기·가격·목표 도달 시간(MASTER-ROADMAP ECONOMY-3·DRAW-2·ECON-SIM·SHOP-3): [ECONOMY-3 연구](../economy/ECONOMY-3-RESEARCH.md) · [표](../economy/ECONOMY-3-TABLES.md)(D-560~D-569, OWNER 결정 대기).
 

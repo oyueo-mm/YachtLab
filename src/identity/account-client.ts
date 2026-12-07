@@ -1,6 +1,8 @@
 import type { ReviewMatch } from "../review/model";
 import type { MatchReceipt } from "../economy/live/receipt";
 import type { MatchRecord } from "./records";
+import { t } from "../i18n";
+import { loginBlock } from "./login-env";
 
 /**
  * Browser side of accounts (Phase 4). Sign-in is optional and off until the server says it is
@@ -13,6 +15,15 @@ import type { MatchRecord } from "./records";
  */
 const SESSION_KEY = "yachtlab.session.v1";
 const LOGIN_STATE_KEY = "yachtlab.login.state";
+/**
+ * IOS-AUTH-1 (D-1001): a copy of the pending sign-in state in localStorage, valid for the ten minutes of the redirect.
+ * The state normally lives in this tab's sessionStorage; an iPhone can hand the return trip to a new tab or
+ * browsing context of the same origin (tab discarded while on Google's page, the redirect opened by another
+ * app), which has no sessionStorage. Same origin only, never sent anywhere, removed on first use — the same
+ * secrecy as the sessionStorage copy (a page of another origin cannot read either).
+ */
+const LOGIN_PENDING_KEY = "yachtlab.login.pending";
+const LOGIN_PENDING_TTL_MS = 10 * 60_000;
 /** AGE-GATE-1 (LEGAL-1 §8-2, OWNER A안): this browser confirmed "만 14세 이상" once. A flag only — no birth date or age is stored or sent. */
 const AGE14_KEY = "yachtlab.age14.v1";
 export const AGE14_PROMPT = "회원 가입·로그인은 만 14세 이상만 할 수 있어요.\n만 14세 이상이면 [확인]을 눌러 주세요. 만 14세 미만이면 로그인 없이 게임을 즐길 수 있어요.\n(확인 여부만 이 브라우저에 저장하고 나이나 생년월일은 받지 않아요)";
@@ -59,6 +70,8 @@ function setSession(value: string | null) {
     /* private mode */
   }
   window.dispatchEvent(new Event("yachtlab-session"));
+  // IOS-AUTH-1: say whether the browser really kept it (blocked storage must not look like a successful sign-in)
+  return value === null || session() === value;
 }
 /** Header for API calls (online room join/create also send it, so a signed-in seat is recorded). */
 export const authHeader = (): Record<string, string> => {
@@ -125,21 +138,84 @@ export function signInAvailable(server: string | null, wait?: (ms: number) => Pr
 }
 
 export async function startSignIn(server: string) {
+  // IOS-AUTH-1: Google refuses embedded browsers; say so here instead of sending the player to an error page.
+  const blocked = loginBlock();
+  if (blocked) throw new AccountError("IN_APP", blocked.message);
   if (!confirmAge14()) {
     // under-14 (or declined): stay a guest, nothing is sent. Say so instead of doing nothing.
     globalThis.alert?.(AGE14_DECLINED);
     return;
   }
   const state = b64url(crypto.getRandomValues(new Uint8Array(24)));
+  let kept = false;
   try {
     sessionStorage.setItem(LOGIN_STATE_KEY, state);
+    kept = true;
   } catch {
-    throw new AccountError("STORAGE", "이 브라우저에서는 로그인을 시작할 수 없어요(저장소 차단).");
+    /* maybe localStorage still works */
   }
+  try {
+    localStorage.setItem(LOGIN_PENDING_KEY, JSON.stringify({ state, at: Date.now() }));
+    kept = true;
+  } catch {
+    /* ignore */
+  }
+  if (!kept) throw new AccountError("STORAGE", t("login.err.startStorage"));
   // DOMAIN-2 (D-692): ask to come back to THIS site address (the server only honours origins it allows).
   const base = (import.meta as { env?: Record<string, string | undefined> }).env?.BASE_URL ?? "/";
   const ret = encodeURIComponent(location.origin + base);
   location.assign(`${server}/auth/google/start?cs=${await sha256(state)}&ret=${ret}`);
+}
+
+/** Why the Worker sent the player back without a code (`#login-error=<reason>`), in words the player can act on. */
+export function loginErrorMessage(reason: string): string {
+  switch (reason) {
+    case "cancelled":
+      return t("login.err.cancelled");
+    case "state":
+      return t("login.err.state");
+    case "verify":
+      return t("login.err.verify");
+    case "code":
+      return t("login.err.code");
+    default:
+      return /^[a-z-]{1,24}$/.test(reason) ? t("login.err.otherCoded", { reason }) : t("login.err.other");
+  }
+}
+
+/** The pending state: this tab's sessionStorage first, then the localStorage copy (only when it is still fresh). Both are cleared. */
+function takePendingState(now = Date.now()): string | null {
+  let state: string | null = null;
+  try {
+    state = sessionStorage.getItem(LOGIN_STATE_KEY);
+    sessionStorage.removeItem(LOGIN_STATE_KEY);
+  } catch {
+    /* ignore */
+  }
+  try {
+    const raw = localStorage.getItem(LOGIN_PENDING_KEY);
+    localStorage.removeItem(LOGIN_PENDING_KEY);
+    if (!state && raw) {
+      const kept = JSON.parse(raw) as { state?: unknown; at?: unknown };
+      if (typeof kept.state === "string" && typeof kept.at === "number" && now - kept.at >= 0 && now - kept.at <= LOGIN_PENDING_TTL_MS) state = kept.state;
+    }
+  } catch {
+    /* ignore */
+  }
+  return state;
+}
+
+/**
+ * For entry points that have no place to show an error (mailbox, suggestions): an embedded browser goes to the
+ * account page, which explains how to open the page in a real browser; any other failure is shown in a dialog.
+ */
+export async function startSignInOrGuide(server: string) {
+  try {
+    await startSignIn(server);
+  } catch (e) {
+    if (e instanceof AccountError && e.code === "IN_APP") location.hash = "#account";
+    else globalThis.alert?.(e instanceof Error ? e.message : t("login.err.other"));
+  }
 }
 
 /**
@@ -152,29 +228,24 @@ export async function completeSignIn(server: string | null): Promise<{ ok: boole
   const clean = () => history.replaceState(history.state, "", location.pathname + location.search + "#profile");
   if (hash.startsWith("#login-error=")) {
     clean();
-    const reason = hash.slice("#login-error=".length);
-    return { ok: false, message: reason === "cancelled" ? "로그인을 취소했어요." : "로그인을 완료하지 못했어요. 다시 시도해 주세요." };
+    takePendingState(); // this attempt is over
+    return { ok: false, message: loginErrorMessage(hash.slice("#login-error=".length)) };
   }
   clean(); // the one-time code leaves the address bar immediately, even when it is malformed (SEC-1-12)
   let code: string;
   try {
     code = decodeURIComponent(hash.slice("#login=".length));
   } catch {
-    return { ok: false, message: "로그인을 완료하지 못했어요. 다시 시도해 주세요." };
+    return { ok: false, message: t("login.err.code") };
   }
-  let state: string | null = null;
-  try {
-    state = sessionStorage.getItem(LOGIN_STATE_KEY);
-    sessionStorage.removeItem(LOGIN_STATE_KEY);
-  } catch {
-    /* ignore */
-  }
-  if (!server || !state) return { ok: false, message: "이 브라우저에서 시작한 로그인이 아니에요. 다시 로그인해 주세요." };
+  const state = takePendingState();
+  if (!server || !state) return { ok: false, message: t("login.err.noState") };
   try {
     const r = await api<{ session: string }>(server, "/api/auth/exchange", { body: { code, clientState: state } });
-    setSession(r.session);
-    return { ok: true, message: "로그인했어요." };
+    if (!setSession(r.session)) return { ok: false, message: t("login.err.storage") };
+    return { ok: true, message: t("login.ok") };
   } catch (e) {
+    if (e instanceof AccountError && e.code === "NETWORK") return { ok: false, message: t("login.err.network") };
     return { ok: false, message: e instanceof Error ? e.message : "로그인을 완료하지 못했어요." };
   }
 }

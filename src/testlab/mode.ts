@@ -20,7 +20,16 @@ export type LabHost = {
   /** Network fault settings of one seat (TEST-LAB-2); undefined = none. */
   faults?(slot: number): LabFaults | undefined;
 };
-export type LabFaults = { latencyMs?: number; jitterMs?: number; blocked?: boolean };
+export type LabFaults = {
+  /** Fixed delay added to every message and request of the lab server connection (both directions). */
+  latencyMs?: number;
+  /** Random extra delay 0..jitterMs on top of the latency (order of messages is kept). */
+  jitterMs?: number;
+  /** Offline: new connections and requests fail, frames on an open connection are silently lost. */
+  blocked?: boolean;
+  /** Every outgoing frame and POST request is sent twice. */
+  duplicate?: boolean;
+};
 declare global {
   interface Window {
     __ylLabHost?: LabHost;

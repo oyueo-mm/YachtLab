@@ -1,0 +1,33 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ECON-PAIR-2",
+  "goal": "같은 상대 하루 보상 인정 횟수 3→10 검증·구현(친구 대전 10회·게스트 5회·어뷰징 규칙·주간 연승 판정 불변)",
+  "cycle": "NEXT-SOCIAL",
+  "track": "ECON-PAIR",
+  "status": "in_progress",
+  "thread": "Raise same-opponent reward limit",
+  "branch": "claude/project-thread-nzwd01",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현·시뮬레이션·시험·정책 승인 proposed 항목 완료, PR 전",
+  "tests": [
+    { "name": "vitest econ-abuse-ea1·economy3-hybrid·retention-policy·retention-worker·guest-wallet-worker·int1-spectator-worker", "result": "pass" },
+    { "name": "scripts/economy/econ-pair-sim.ts 3 vs 10", "result": "pass", "note": "docs/economy/ECON-PAIR-2.md" }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR 병합(독립 검증: 관리자 지급·코드 한도 개편 보안 검증 스레드)",
+    "OWNER worker-production-approval 수동 배포 1회(수동 Worker 묶음)",
+    "ANALYTICS-3에서 동일 상대 경기 수·한도 도달 빈도 지표 추가"
+  ],
+  "decisions": [
+    { "what": "다인전 보너스 새 상대 기준은 3 유지(ECONOMY.multi.freshBelow 분리)", "why": "승인된 ECON-MULTI-1 금액·링 공격 방어를 암묵 변경하지 않기 위해", "ref": "D-990" }
+  ],
+  "approvals": [
+    { "item": "같은 상대 한도 10 활성화(수동 Worker 배포)", "state": "pending", "ref": "OWNER 2026-12-02 cmsg_012b5mPN1bhJJ1JNbsYDmRxeNecUhto1v73KTc7t5zzf2G: 검증 결과 보고 후 승인 절차 적용" }
+  ],
+  "next_steps": ["PR 열기·독립 검증 요청", "총괄에 결과 요약 전달"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-12-02T12:07:46Z",
+  "wait": null
+}

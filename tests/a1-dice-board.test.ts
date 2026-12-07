@@ -127,14 +127,14 @@ describe("board scenes (Lv.2 environment / Lv.3 reactions)", () => {
       hard.hit(200, 120, strengthOf(18), "impact");
       expect(soft.busy() || hard.busy(), id).toBe(true);
     }
-    // the storm splits into more bolts for a harder hit
-    const a = createScene("board.storm", 1) as unknown as { layout(w: number, h: number): void; hit(x: number, y: number, s: number, k: "impact"): void; things: unknown[] };
+    // the storm gathers more charge for a harder hit (it splits into more bolts when it discharges, BOARD-ART-1)
+    const a = createScene("board.storm", 1) as unknown as { layout(w: number, h: number): void; hit(x: number, y: number, s: number, k: "impact"): void; charges: { s: number }[] };
     const b = createScene("board.storm", 1) as unknown as typeof a;
     a.layout(400, 300);
     b.layout(400, 300);
     a.hit(100, 100, 0.25, "impact");
     b.hit(100, 100, 1.2, "impact");
-    expect(b.things.length).toBeGreaterThan(a.things.length);
+    expect(b.charges[0].s).toBeGreaterThan(a.charges[0].s);
   });
 });
 

@@ -60,3 +60,16 @@ describe("static search pages (D-062)", () => {
     }
   });
 });
+
+describe("original data pages (GROWTH-SEO-1)", () => {
+  it("stats page numbers match the generated statistics file", () => {
+    const stats = JSON.parse(readFileSync(new URL("../scripts/seo/optimal-play-stats.json", import.meta.url), "utf8"));
+    const html = readFileSync(new URL("../public/stats/index.html", import.meta.url), "utf8");
+    expect(html).toContain(`평균 점수</th><td>${stats.mean.toFixed(1)}점`);
+    expect(Math.abs(stats.mean - stats.theoreticalExpected)).toBeLessThan(0.5);
+    expect(stats.opening).toHaveLength(252);
+    expect(stats.opening.reduce((sum: number, o: { prob: number }) => sum + o.prob, 0)).toBeCloseTo(1, 9);
+    const opening = readFileSync(new URL("../public/strategy/opening/index.html", import.meta.url), "utf8");
+    expect((opening.match(/<tr><th scope="row">[1-6·]+<\/th><td>/g) ?? []).length).toBe(252);
+  });
+});

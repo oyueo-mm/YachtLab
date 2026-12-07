@@ -210,12 +210,14 @@ describe("주간 최고 연승 WS-15-30-50 (빠른 1:1 대전)", () => {
     deliver(record({ endedAt: mon, outcome: "win", opponent: { name: "o", kind: "member", score: 1, userId: opp(9) } }));
     expect(retention.status(mon).weeklyStreak.best).toBe(1);
   });
-  it("연승 업적 카운터: 무승부에 0, 같은 상대도 하루 3경기까지 +1", () => {
+  it("연승 업적 카운터: 무승부에 0, 같은 상대도 하루 10경기까지 +1 (ECON-PAIR-2)", () => {
     const { deliver, record, econ } = setup();
-    for (let i = 0; i < 3; i++) deliver(record({ endedAt: MON + i * 60_000, outcome: "win" }));
-    expect(econ.snapshot(U, MON).state.streak).toBe(3);
-    // EA-1: a 4th match against the same opponent in a day progresses nothing, so the draw comes from another opponent
-    deliver(record({ endedAt: MON + 5 * 60_000, outcome: "draw", opponent: { name: "o", kind: "member", score: 1, userId: "u_" + "p".repeat(22) } }));
+    for (let i = 0; i < 10; i++) deliver(record({ endedAt: MON + i * 60_000, outcome: "win" }));
+    expect(econ.snapshot(U, MON).state.streak).toBe(10);
+    // EA-1: an 11th match against the same opponent in a day progresses nothing (not even a draw's reset), another opponent does
+    deliver(record({ endedAt: MON + 20 * 60_000, outcome: "draw" }));
+    expect(econ.snapshot(U, MON).state.streak).toBe(10);
+    deliver(record({ endedAt: MON + 21 * 60_000, outcome: "draw", opponent: { name: "o", kind: "member", score: 1, userId: "u_" + "p".repeat(22) } }));
     expect(econ.snapshot(U, MON).state.streak).toBe(0);
   });
 });

@@ -1,0 +1,64 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "BOARD-SPACE-3",
+  "goal": "추천 점수 줄 제거 + 점수판·주사위 판 드래그 스플리터(C안 기본, 배치별 비율 로컬 저장)",
+  "cycle": "NEXT-UX",
+  "track": "MOBILE",
+  "status": "done",
+  "thread": "Enlarge dice board with draggable splitter",
+  "branch": "claude/project-thread-s7d8ev",
+  "prs": [
+    452
+  ],
+  "head": "8ad6bc23b27ea1130ba870b975e11aa8dc0d6b7d",
+  "last_success_step": "PR #452 병합(e7a3df0), Pages·Worker 자동 배포 성공, 실서비스 확인(390x844 트레이 252px·손잡이 표시·추천 줄 없음, 1440x900 435px)",
+  "tests": [
+    {
+      "name": "vitest 전체·board-split.spec·영향 UI 시험·CI 19/19",
+      "result": "pass",
+      "note": "에뮬레이션; 실기기 미측정"
+    },
+    {
+      "name": "독립 검증 YACHTLAB-VERIFY risk=high sha=8ad6bc2",
+      "result": "pass",
+      "note": "별도 에이전트"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [],
+  "decisions": [
+    {
+      "what": "3·4인 온라인 세로 폰은 보드 우선 배치+'점수 기록' 시트 유지, 스플리터 없음",
+      "why": "시트가 12칸 전체 접근을 이미 보장하고 4열 점수판과 보드를 함께 두면 가독성 최소를 못 지킴",
+      "ref": "D-1040"
+    },
+    {
+      "what": "저장 키 yachtlab.board-split.v1 하나만 사용",
+      "why": "다른 키(로그인 세션 등)와 충돌 방지",
+      "ref": "D-1040"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "OWNER 지시(BOARD-SPACE-3, D-149·D-220 위임)",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "후속 후보: 3·4인 온라인 세로 폰의 도킹형 점수 시트 스플리터, 실기기 확인(OWNER)"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-03T00:15:00Z",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "risk": "medium",
+    "rationale": "일반 UI 개발(AGENTS §7 기본). 실행 모델은 세션 설정값으로 확인, get_session 미확인",
+    "verified": "unverifiable",
+    "escalations": []
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "GROWTH-ANALYTICS-1",
+  "goal": "성장 지표 확보 가능 여부 점검, 초대·공유 유입 어휘·초대 링크 UTM(플래그 OFF), 관리자 성장 탭 준비안",
+  "cycle": "GROWTH-ANALYTICS-1",
+  "track": "GROWTH-ANALYTICS-1",
+  "status": "in_progress",
+  "thread": "Measure growth and retention metrics",
+  "branch": "claude/project-thread-tks01j",
+  "prs": [
+    470,
+    474
+  ],
+  "head": null,
+  "last_success_step": "#470·#474 병합, GROWTH-ANALYTICS-2 캠페인·소재 코드 집계 구현·시험(로컬)",
+  "approvals": [
+    {
+      "item": "집계형 어휘 추가(플래그 OFF)",
+      "state": "approved",
+      "ref": "OWNER 12-03 GROWTH-1 지시, 12-02 PLAY_STATS 결정"
+    },
+    {
+      "item": "PLAY_STATS 활성화",
+      "state": "pending",
+      "ref": "처리방침 공개·PIPC 회신 후"
+    }
+  ],
+  "next_steps": [
+    "PR 후 CI·독립 검증",
+    "관리자 성장 탭은 수동 Worker 묶음 마지막"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "depends_on": [
+    "ANALYTICS-1",
+    "ANALYTICS-2",
+    "ANALYTICS-3"
+  ],
+  "remaining": [
+    "관리자 성장 탭(Worker)",
+    "가입일 코호트 카운터"
+  ],
+  "updated_at": "2026-12-03T13:14:09Z",
+  "blockers": [
+    "활성화: 처리방침 공개·법적 요건 확인"
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "조정자 권장은 감사·설계 Opus Medium 후 구현 Sonnet Medium이나 스레드 모델을 바꿀 수 없어 Sonnet Medium으로 진행",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "decisions": [
+    {
+      "what": "초대 링크에 UTM 부착, 공유 어휘 추가",
+      "why": "초대·공유 신규 유입 구분 불가였음",
+      "ref": "GROWTH-ANALYTICS-1 §7"
+    },
+    {
+      "what": "캠페인·소재는 등록부 코드(c###·k###)만 집계",
+      "why": "자유 문구 개인정보 위험, 원문 미저장",
+      "ref": "GROWTH-ANALYTICS-2 §3"
+    }
+  ],
+  "tests": [
+    {
+      "name": "vitest tests/analytics3-screens.test.ts tests/play-stats.test.ts",
+      "result": "pass"
+    }
+  ],
+  "wait": {
+    "kind": "dependency",
+    "detail": "활성화만 LEGAL-1·OWNER 승인 대기",
+    "on": [
+      "LEGAL-1"
+    ],
+    "since": "2026-12-02T05:35:04Z"
+  }
+}

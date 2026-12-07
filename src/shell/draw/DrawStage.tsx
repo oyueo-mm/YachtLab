@@ -2,25 +2,42 @@
  * Draw stage overlays (NEXT-1 1-A): tier ladder, reveal burst, item showcase and the idle table.
  * Presentation only: everything shown comes from the server receipt that DrawPanel already holds.
  */
-import type { CSSProperties } from "react";
-import { Coins, RotateCcw, Sparkles } from "lucide-react";
+import { useEffect, type CSSProperties } from "react";
+import { Coins, Package, RotateCcw, Sparkles } from "lucide-react";
 import { t } from "../../i18n";
 import { DieIcon } from "../../Dice";
 import type { ItemDef } from "../../economy/live/catalog";
 import { DRAW_TIERS, HANDS, type DrawReceipt, type DrawTier } from "../../economy/live/draw";
-import { ItemThumb, tierLabel } from "../ItemViews";
-import { burstParticles, handDice, type TierShow } from "./draw-show";
+import { ItemStage, ItemThumb, LevelTabs, tierLabel } from "../ItemViews";
+import { boardTheme } from "../../play/Looks";
+import { playSfx } from "../../sound";
+import { burstParticles, handDice, tierRank, type TierShow } from "./draw-show";
 
-/** The five tiers as a ladder; `step` tiers are lit (0 = only 일반). */
-export function DrawLadder({ step, active, final }: { step: number; active: boolean; final: boolean }) {
+/** The five tiers as a meter; tiers up to `step` are lit. It only ever shows the result the dice already made (never climbs ahead of it). */
+export function DrawLadder({ step, final }: { step: number; final: boolean }) {
   return (
-    <ol className={"draw-ladder" + (active ? " climbing" : "") + (final ? " final" : "")} aria-label="등급 단계">
+    <ol className={"draw-ladder" + (final ? " final" : "")} aria-label={t("draw.ladder.aria")}>
       {DRAW_TIERS.map((tier, i) => (
         <li key={tier} className={"tier-" + tier + (i <= step ? " lit" : "") + (i === step ? " current" : "")} aria-current={i === step && final ? "step" : undefined}>
           <span>{tierLabel(tier)}</span>
         </li>
       ))}
     </ol>
+  );
+}
+
+/**
+ * Hand name and its tier, shown while the dice that made the hand are ringed (GACHA-UX-3 stage 2). `best` marks a
+ * 10-draw, where the one thrown set stands for the best of the ten.
+ */
+export function DrawCombo({ hand, tier, best }: { hand: keyof typeof HANDS; tier: DrawTier; best?: boolean }) {
+  return (
+    <div className={`draw-combo tier-${tier}`} role="status">
+      {best && <small>{t("draw.combo.best")}</small>}
+      <strong>{HANDS[hand].title}</strong>
+      <span className={"tier-chip tier-" + tier}>{t("draw.combo.tier", { tier: tierLabel(tier) })}</span>
+      <DrawLadder step={tierRank(tier)} final />
+    </div>
   );
 }
 
@@ -51,7 +68,7 @@ function particleStyle(item: ItemDef | null, i: number): { className: string; st
   return { className: "p-spark", style: {} };
 }
 
-/** The tier's own moment. `hush` = darkness and heartbeat before the burst (신화). */
+/** The tier's own moment. `hush` = darkness and heartbeat before the burst (mythic). */
 export function DrawBurst({ show, tier, hand, item, hushing, seed, budget }: { show: TierShow; tier: DrawTier; hand: keyof typeof HANDS; item: ItemDef | null; hushing: boolean; seed: number; budget: number }) {
   if (hushing) return <div className="draw-hush" aria-hidden="true"><i /><i /></div>;
   const count = Math.max(4, Math.round(show.particles * budget));
@@ -75,8 +92,8 @@ export function DrawBurst({ show, tier, hand, item, hushing, seed, budget }: { s
         })}
       </div>
       <div className="draw-callout">
-        <strong>{HANDS[hand].title}</strong>
-        <span className={"tier-chip tier-" + tier}>{tierLabel(tier)}</span>
+        <strong>{tierLabel(tier)}</strong>
+        <span>{HANDS[hand].title}</span>
       </div>
     </div>
   );
@@ -86,44 +103,118 @@ export function DrawBurst({ show, tier, hand, item, hushing, seed, budget }: { s
 export function ReceiptDice({ receipt }: { receipt: DrawReceipt }) {
   const lit = new Set(handDice(receipt.dice, receipt.hand));
   return (
-    <span className="draw-receipt-dice" aria-label={"주사위 " + receipt.dice.join(" · ")}>
+    <span className="draw-receipt-dice" aria-label={t("draw.dice.aria", { dice: receipt.dice.join(" · ") })}>
       {receipt.dice.map((v, i) => <DieIcon key={i} value={v} className={lit.has(i) ? "in-hand" : ""} aria-hidden="true" />)}
     </span>
   );
 }
 
 /**
- * The result: the item itself is the hero (large art on a tier stage), with new / duplicate stated
- * plainly. `compact` is the same record shown under the table once the showcase is closed.
+ * The item as it is used, not a card picture (GACHA-UX-3 stage 4): a die's real skin (the stage's own dice wear it), a
+ * board's surface, an emote / chat line as it plays in a match. Levels 1~3 can be tried here; nothing is saved.
  */
-export function DrawShowcase({ receipt, item, compact, canRepeat, repeatLabel, onRepeat, onClose, animate }: {
+function RevealArt({ item, level, setLevel, animate }: { item: ItemDef; level: number; setLevel: (lv: number) => void; animate: boolean }) {
+  const levels = item.maxLevel > 1 ? <LevelTabs item={item} level={level} setLevel={setLevel} /> : null;
+  switch (item.category) {
+    case "dice":
+      // the five dice on the table are drawn in this die's skin right now (see DrawPanel); the picture is its still
+      return <span className="draw-art art-dice">{levels}</span>;
+    case "board": {
+      const theme = boardTheme(item, level, animate);
+      return (
+        <span className="draw-art art-board">
+          <span className={"draw-board-sample board-sample" + theme.className} style={theme.style} aria-label={t("draw.board.aria", { name: item.name })}>
+            {[5, 3, 6, 1, 4].map((v, i) => <DieIcon key={i} value={v} />)}
+          </span>
+          {levels}
+        </span>
+      );
+    }
+    case "emote": case "chat": case "bubble": case "fx": case "profile": case "nameFx": case "title":
+      return <span className={"draw-art art-" + item.category}><ItemStage item={item} level={level} levels={levels} /></span>;
+    default:
+      return <span className="draw-art"><ItemThumb item={item} level={level} size={128} /></span>;
+  }
+}
+
+/** Sound of the product appearing (a die lands, a board unrolls, a chat line pops); emotes play their own sound in the stage. */
+function useItemSound(item: ItemDef, on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    if (item.category === "dice") playSfx("clack", { intensity: 0.7, delay: 0.1 });
+    else if (item.category === "board") playSfx("fxWhoosh", { intensity: 0.5, delay: 0.05 });
+    else if (item.category === "chat" || item.category === "bubble") playSfx("chat", { intensity: 0.6, delay: 0.1 });
+    else if (item.category !== "emote") playSfx("fxSparkle", { intensity: 0.45, delay: 0.1 });
+  }, [item.id, on]);
+}
+
+/**
+ * The result: the item itself is the hero, with new / duplicate stated plainly. `compact` is the same record shown under
+ * the table once the showcase is closed.
+ */
+export function DrawShowcase({ receipt, item, compact, canRepeat, repeatLabel, onRepeat, onClose, animate, level = 1, setLevel, wallet, stage3d = false }: {
   receipt: DrawReceipt; item: ItemDef; compact: boolean; canRepeat: boolean; repeatLabel: string; onRepeat: () => void; onClose: () => void; animate: boolean;
+  level?: number; setLevel?: (lv: number) => void; wallet?: number;
+  /** The item itself is on the 3D stage behind this panel (GACHA-ART-FINAL): no 2D hero, no second sound. */
+  stage3d?: boolean;
 }) {
   const duplicate = receipt.duplicateCoins > 0;
   const tier = item.tier as DrawTier;
+  useItemSound(item, !compact && animate && !stage3d);
+  if (stage3d && !compact) {
+    // GACHA-ART-REFINE-2: no card over the item. Name, tier and type sit under the plinth on the stage itself; new / duplicate
+    // is said once; Lv.1~3 is a small aside; the internal hand stays out of the main result (screen readers still get it).
+    const kind = item.category === "dice" ? "주사위" : item.category === "board" ? "보드판" : "";
+    return (
+      <div className={`draw-result draw-result-stage tier-${tier} ${duplicate ? "duplicate" : "fresh"}`} role="group" aria-label={t("draw.result.aria")}>
+        <p className="drs-meta"><span className="drs-tier">{tierLabel(tier)}</span>{kind && <> · {kind}</>}</p>
+        <strong className="drs-name">{item.name}</strong>
+        <p className={"drs-status" + (duplicate ? " dup" : "")}>
+          <span className={"drs-pill " + (duplicate ? "dup" : "new")}>{duplicate ? t("draw.result.dup", { coins: receipt.duplicateCoins }) : t("draw.result.new")}</span>
+          {duplicate && <span className="drs-coins" aria-hidden="true">{Array.from({ length: Math.min(5, Math.max(2, Math.ceil(receipt.duplicateCoins / 10))) }, (_, i) => <i key={i} style={{ "--i": i } as CSSProperties} />)}</span>}
+          {wallet !== undefined && <span className="drs-balance"> {t("draw.result.balance", { coins: wallet.toLocaleString("ko-KR") })}</span>}
+        </p>
+        <span className="sr-only">{HANDS[receipt.hand].title} {receipt.dice.join(" · ")}</span>
+        {item.maxLevel > 1 && <div className="drs-levels"><LevelTabs item={item} level={level} setLevel={setLevel ?? (() => {})} /></div>}
+        <div className="drs-actions">
+          <button type="button" className="primary" disabled={!canRepeat} onClick={onRepeat}><RotateCcw size={15} aria-hidden="true" /> {repeatLabel}</button>
+          <button type="button" className="ghost" onClick={onClose} autoFocus>{t("draw.batch.ok")}</button>
+          {!duplicate && <a className="drs-equip" href="#inventory">{t("draw.result.equip")}</a>}
+        </div>
+      </div>
+    );
+  }
   return (
-    <div className={`draw-result tier-${tier} ${duplicate ? "duplicate" : "fresh"} ${compact ? "compact" : "showcase"}${animate ? " reveal" : ""}`} role={compact ? "status" : "group"} aria-label={compact ? undefined : "뽑기 결과"}>
+    <div className={`draw-result tier-${tier} cat-${item.category} ${duplicate ? "duplicate" : "fresh"} ${compact ? "compact" : "showcase"}${animate ? " reveal" : ""}${stage3d && !compact ? " on-stage" : ""}`} role={compact ? "status" : "group"} aria-label={compact ? undefined : t("draw.result.aria")}>
       {!compact && <div className="draw-showcase-stage" aria-hidden="true"><div className="draw-rays soft" /></div>}
-      <span className="draw-result-art">
-        <ItemThumb item={item} size={compact ? 72 : 128} />
-        {!duplicate && !compact && <span className="draw-new-badge"><Sparkles size={12} aria-hidden="true" /> NEW</span>}
-        {duplicate && !compact && <span className="draw-dup-stamp">{t("draw.dup.stamp")}</span>}
-        {duplicate && !compact && animate && <span className="draw-coin-fly" aria-hidden="true">{Array.from({ length: 3 + DRAW_TIERS.indexOf(tier) }, (_, i) => <i key={i} style={{ "--i": i } as CSSProperties} />)}</span>}
-      </span>
+      {!compact && !duplicate && <span className="draw-new-badge"><Sparkles size={12} aria-hidden="true" /> NEW</span>}
+      {!compact && duplicate && <span className="draw-new-badge draw-dup-badge"><Coins size={12} aria-hidden="true" /> {t("draw.dup.stamp")}</span>}
+      {compact ? (
+        <span className="draw-result-art"><ItemThumb item={item} size={72} /></span>
+      ) : (
+        <span className={"draw-result-art big" + (stage3d ? " is-stage" : "")}>
+          {stage3d ? (item.maxLevel > 1 ? <LevelTabs item={item} level={level} setLevel={setLevel ?? (() => {})} /> : null) : <RevealArt item={item} level={level} setLevel={setLevel ?? (() => {})} animate={animate} />}
+          {duplicate && animate && <span className="draw-coin-fly" aria-hidden="true">{Array.from({ length: 3 + DRAW_TIERS.indexOf(tier) }, (_, i) => <i key={i} style={{ "--i": i } as CSSProperties} />)}</span>}
+        </span>
+      )}
       <div className="draw-result-body">
         <span className={"draw-result-tag" + (duplicate ? " dup" : "")}>
-          {duplicate ? <><Coins size={13} aria-hidden="true" /> 이미 보유 · {receipt.duplicateCoins}코인으로 지급</> : "새 상품 획득"}
+          {duplicate ? <><Coins size={13} aria-hidden="true" /> {t("draw.result.dup", { coins: receipt.duplicateCoins })}</> : t("draw.result.new")}
         </span>
         <strong>{item.name}</strong>
         <p>
           <span className={"tier-chip tier-" + tier}>{tierLabel(tier)}</span> {HANDS[receipt.hand].title} <ReceiptDice receipt={receipt} />
           <span className="sr-only"> {receipt.dice.join(" · ")}</span>
         </p>
-        <small>{duplicate ? "같은 상품은 두 개 가질 수 없어 코인으로 바꿔 드렸어요." : "인벤토리에서 바로 장착할 수 있어요."}</small>
+        <small>
+          {duplicate ? t("draw.result.dupNote") : t("draw.result.newNote")}
+          {wallet !== undefined && <> · {t("draw.result.balance", { coins: wallet.toLocaleString("ko-KR") })}</>}
+        </small>
         {!compact && (
           <div className="draw-showcase-actions">
             <button type="button" className="primary" disabled={!canRepeat} onClick={onRepeat}><RotateCcw size={15} aria-hidden="true" /> {repeatLabel}</button>
-            <button type="button" className="secondary" onClick={onClose} autoFocus>확인</button>
+            {!duplicate && <a className="secondary button-link" href="#inventory"><Package size={15} aria-hidden="true" /> {t("draw.result.equip")}</a>}
+            <button type="button" className="secondary" onClick={onClose} autoFocus>{t("draw.batch.ok")}</button>
           </div>
         )}
       </div>

@@ -1,9 +1,11 @@
 import { localeTag } from "../i18n/locale";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, Coins, Gem, Gift } from "lucide-react";
+import { Check, CircleHelp, Coins, Gem, Gift } from "lucide-react";
 import { EconomyError, claimAttendance, rewards, signedIn, type RewardsStatus, type RewardsView } from "../identity/economy-client";
 import { itemById } from "../economy/live/catalog";
 import { BrandMark } from "../ui/BrandLoading";
+import { Coach, useCoach } from "../ui/Coach";
+import { REWARDS_STEPS } from "../ui/feature-guides";
 import { cue } from "../feedback/feedback";
 import { stampFor, type Stamp } from "./attendance-fx";
 import type { Route } from "../routes";
@@ -37,6 +39,7 @@ export default function RewardsPage({ server, go }: { server: string | null; go:
     }
   }, [server]);
   useEffect(() => void load(), [load]);
+  const tour = useCoach("rewards", !!view);
 
   const act = async (fn: () => Promise<RewardsView>, ok: (v: RewardsView) => string) => {
     if (busy) return;
@@ -64,7 +67,9 @@ export default function RewardsPage({ server, go }: { server: string | null; go:
     <section className="econ-page rewards-page" aria-labelledby="rewards-title">
       <div className="econ-head">
         <h1 id="rewards-title">출석·보상</h1>
+        {!!view && <button type="button" className="text-button items-help" onClick={tour.start}><CircleHelp size={16} /> 출석·보상 사용법</button>}
       </div>
+      <Coach label="출석·보상" steps={REWARDS_STEPS} open={!!view && tour.open} onClose={tour.close} />
       {!server ? <p className="econ-note">온라인 서버에 연결되어 있지 않아요.</p> : !signedIn() ? (
         <div className="econ-gate">
           <p>출석·연속 활동 보상은 로그인한 회원에게 쌓여요.</p>

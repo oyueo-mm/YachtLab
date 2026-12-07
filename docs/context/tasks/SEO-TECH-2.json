@@ -1,0 +1,40 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "SEO-TECH-2",
+  "goal": "공식 사이트맵 URL의 HTTPS 통합과 경로·쿼리 보존을 배포 후 검사",
+  "track": "SEO-TECH-2",
+  "cycle": "SEO",
+  "status": "done",
+  "thread": "Codex SEO redirect audit",
+  "branch": "codex/seo-redirect-audit",
+  "prs": [
+    513
+  ],
+  "head": "5989e3cf0abad6c859ebc7bdbfb934c65ad16f0e",
+  "last_success_step": "공식 배포 워크플로의 URL 15개·호스트 변형 60건 검사 통과",
+  "tests": [
+    {
+      "name": "tests/seo-redirects.test.ts",
+      "result": "pass"
+    },
+    {
+      "name": "node scripts/seo/verify-redirects.mjs (production)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [],
+  "decisions": [
+    {
+      "what": "직접 301·308과 최종 200 확인",
+      "why": "리디렉션 체인, 루프, 경로 또는 쿼리 손실 감지"
+    }
+  ],
+  "approvals": [],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "next_steps": [],
+  "updated_at": "2026-12-05T12:58:31Z"
+}

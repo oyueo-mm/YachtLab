@@ -1,0 +1,63 @@
+name: Cloudflare Analytics
+# CF-ANALYTICS-1 (D-1170~): daily read-only collection of Cloudflare Web Analytics and zone HTTP analytics through the
+# GraphQL Analytics API, for the admin "웹 통계" screen and the statistics export. Authentication is a read-only
+# Cloudflare API token (Account Analytics:Read + Zone Analytics:Read) in the repository secret CF_ANALYTICS_TOKEN.
+# It runs ONLY from main by schedule or by hand, never on a pull request or a workflow-chained event, so untrusted PR
+# code can never reach the secret. Collection and publication share an ephemeral job filesystem; no raw snapshot is
+# uploaded as an artifact. Without the secret the run ends with a notice and writes nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "verify = which datasets the token can read, introspect = field names, collect = collect and save"
+        type: choice
+        options: [collect, verify, introspect]
+        default: collect
+  schedule:
+    # Daily 04:47 KST, after the UTC day has closed and 30 minutes after the Search Console run.
+    - cron: "47 19 * * *"
+permissions: {}
+concurrency:
+  group: cloudflare-analytics
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.repository == 'oyueo-mm/YachtLab' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      # Identifiers, not secrets. They are repository variables so the workflow file carries none of them.
+      CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+      CF_ZONE_ID: ${{ vars.CF_ZONE_ID }}
+      CF_SITE_TAG: ${{ vars.CF_SITE_TAG }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify the token's dataset access
+        if: inputs.mode == 'verify'
+        env:
+          CF_ANALYTICS_TOKEN: ${{ secrets.CF_ANALYTICS_TOKEN }}
+        run: node scripts/analytics/cloudflare-analytics.mjs --verify-only
+      - name: List the dataset fields
+        if: inputs.mode == 'introspect'
+        env:
+          CF_ANALYTICS_TOKEN: ${{ secrets.CF_ANALYTICS_TOKEN }}
+        run: node scripts/analytics/cloudflare-analytics.mjs --introspect
+      - name: Collect
+        if: inputs.mode != 'verify' && inputs.mode != 'introspect'
+        env:
+          CF_ANALYTICS_TOKEN: ${{ secrets.CF_ANALYTICS_TOKEN }}
+        run: node scripts/analytics/cloudflare-analytics.mjs --out out/cloudflare-analytics.json
+      - name: Save to private search data repository
+        if: inputs.mode != 'verify' && inputs.mode != 'introspect' && hashFiles('out/cloudflare-analytics.json') != ''
+        env:
+          SEO_DATA_REPOSITORY: ${{ vars.SEO_DATA_REPOSITORY }}
+          SEO_DATA_WRITE_TOKEN: ${{ secrets.SEO_DATA_WRITE_TOKEN }}
+        run: node scripts/analytics/publish-cloudflare-analytics.mjs out/cloudflare-analytics.json

@@ -5,7 +5,7 @@
  * a stray dialog. First visits are covered by tests/ui/onboarding-shop.spec.ts (shop, draw) and
  * tests/ui/a4-profile.spec.ts (inventory, quests, achievements), which pass their own list.
  */
-export const SEEN_TOURS = ["shop", "draw", "inventory", "quests", "achievements"] as const;
+export const SEEN_TOURS = ["shop", "draw", "inventory", "quests", "achievements", "daily"] as const;
 export function returningVisitorState(origin = "http://127.0.0.1:5173", tours: readonly string[] = SEEN_TOURS) {
   return { cookies: [], origins: [{ origin, localStorage: [
     { name: "yachtlab.visited.v1", value: "1" },

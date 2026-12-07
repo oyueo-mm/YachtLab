@@ -1,0 +1,65 @@
+name: SEO Search Console
+# SEO-GSC-1 (D-1160~): daily read-only collection of Search Console data (search performance, URL inspection,
+# sitemap status) for the admin SEO screen and the statistics export. Authentication is Workload Identity Federation
+# (short-lived token, scope webmasters.readonly, no JSON key). It runs ONLY from main by schedule or by hand, never on
+# any pull request or workflow-chained event, so untrusted PR code can never reach the credential.
+# Collection and publication share an ephemeral job filesystem. No raw snapshot is uploaded as an artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      verify_only:
+        description: "Only check the Search Console connection (writes nothing)"
+        type: boolean
+        default: false
+  schedule:
+    # Daily 04:17 KST (after the 10:41 KST IndexNow run's data day closes; Search Console data lags ~2 days)
+    - cron: "17 19 * * *"
+permissions: {}
+concurrency:
+  group: seo-search-console
+  cancel-in-progress: false
+env:
+  # Identifiers, not secrets (access is bound to this repository's main branch inside Google Cloud).
+  WIF_PROVIDER: projects/803376268675/locations/global/workloadIdentityPools/yachtlab-github/providers/github-actions
+  WIF_SERVICE_ACCOUNT: yachtlab-seo@yachtlab-515703.iam.gserviceaccount.com
+  GSC_SITE: https://yachtdicelab.app/
+jobs:
+  collect:
+    if: github.repository == 'oyueo-mm/YachtLab' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.WIF_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/webmasters.readonly
+          create_credentials_file: false
+      - name: Verify the Search Console connection
+        if: inputs.verify_only
+        env:
+          SC_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: node scripts/seo/search-console.mjs --verify-only --site "$GSC_SITE"
+      - name: Collect
+        if: "!inputs.verify_only"
+        env:
+          SC_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: node scripts/seo/search-console.mjs --site "$GSC_SITE" --sitemap public/sitemap.xml --out out/search-console.json
+      - name: Save to private search data repository
+        if: "!inputs.verify_only"
+        env:
+          SEO_DATA_REPOSITORY: ${{ vars.SEO_DATA_REPOSITORY }}
+          SEO_DATA_WRITE_TOKEN: ${{ secrets.SEO_DATA_WRITE_TOKEN }}
+        run: node scripts/seo/publish-search-console.mjs out/search-console.json
