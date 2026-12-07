@@ -33,9 +33,9 @@ test("공개 사이트: 두 브라우저가 초대 링크로 만나 12라운드�
   await a.getByRole("button", { name: "방 만들기" }).click();
   await expect(a.getByRole("heading", { name: "대기실" })).toBeVisible();
   const code = (await a.getByLabel("초대 코드").textContent())!.trim();
-  // The link from the waiting room is the public site URL with only the room code in it.
+  // The link from the waiting room is the public site URL with the room code and the closed invite attribution (GROWTH-ANALYTICS-1, client.ts inviteLink).
   const link = await a.getByLabel("초대 링크").inputValue();
-  expect(link).toBe(`${SITE_URL}?room=${code}#online`);
+  expect(link).toBe(`${SITE_URL}?room=${code}&utm_source=invite&utm_medium=invite#online`);
   await b.goto(link);
   await expect(b.getByText("공개A 님의 방에 초대받았어요")).toBeVisible();
   await nick(b, "공개B");
