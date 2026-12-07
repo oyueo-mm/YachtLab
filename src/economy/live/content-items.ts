@@ -73,8 +73,8 @@ export const CONTENT_DICE: ContentItem[] = [
   D("emerald", "epic", "에메랄드", "보석", { face: "#0f7a4f", pip: "#eafff4", edge: "#06442b", pattern: "gem", accent: "#6fe3ad", finish: "gloss" }, { ...glowUp("#5fe3a4"), acquisition: "gems" }),
   D("glass_blue", "epic", "블루 글라스", "유리", { face: "#cfe6ff", pip: "#082a52", edge: "#8fbfee", pattern: "none", finish: "glass" }, glowUp("#9fd0ff", "shimmer")),
   D("glass_amber", "epic", "앰버 글라스", "유리", { face: "#ffd9a0", pip: "#3f2200", edge: "#e0a14e", pattern: "none", finish: "glass" }, glowUp("#ffc066", "shimmer")),
-  D("silver", "epic", "실버", "금속", { face: "#d7dbe0", pip: "#1c1f24", edge: "#9aa1a9", pattern: "brushed", accent: "#f4f6f8", finish: "metal" }, glowUp("#e8f0ff")),
-  D("bronze", "epic", "브론즈", "금속", { face: "#b5763c", pip: "#1f1206", edge: "#7a4a1f", pattern: "brushed", accent: "#e3a86a", finish: "metal" }, { ...glowUp("#ffb46b"), acquisition: "coins" }),
+  D("silver", "epic", "실버", "금속", { face: "#d7dbe0", pip: "#0a0a0a", edge: "#9aa1a9", pattern: "brushed", accent: "#f4f6f8", finish: "metal" }, glowUp("#e8f0ff")),
+  D("bronze", "epic", "브론즈", "금속", { face: "#b5763c", pip: "#0a0a0a", edge: "#7a4a1f", pattern: "brushed", accent: "#e3a86a", finish: "metal" }, { ...glowUp("#ffb46b"), acquisition: "coins" }),
   // 오로라 · 용암 · 우주 · 네온 (legendary, upgradable)
   D("aurora", "mythic", "오로라", "오로라", { face: "#10233a", pip: "#f2fffb", edge: "#081321", pattern: "aurora", accent: "#46e6b4", finish: "satin" }, glowUp("#7af5d0", "shimmer")),
   D("lava", "mythic", "용암", "용암", { face: "#2a0d07", pip: "#ffe9d6", edge: "#140503", pattern: "lava", accent: "#ff6a1a", finish: "satin" }, glowUp("#ff7a2a", "sparkle")),
@@ -83,7 +83,7 @@ export const CONTENT_DICE: ContentItem[] = [
   D("neon_green", "legendary", "네온 그린", "네온", { face: "#0e1612", pip: "#7dffb0", edge: "#060b08", pattern: "neon", accent: "#39ff88" }, { ...glowUp("#39ff88"), acquisition: "gems" }),
   // mythic
   D("hologram", "legendary", "홀로그램", "홀로그램", { face: "#f2f4ff", pip: "#22114d", edge: "#c7c9e8", pattern: "holo", finish: "gloss" }, glowUp("#c9b6ff", "shimmer")),
-  D("gold", "legendary", "황금", "금속", { face: "#e6b93d", pip: "#3a2500", edge: "#a87b12", pattern: "brushed", accent: "#fff0b3", finish: "metal" }, glowUp("#ffd75e", "sparkle")),
+  D("gold", "legendary", "황금", "금속", { face: "#e6b93d", pip: "#0a0a0a", edge: "#a87b12", pattern: "brushed", accent: "#fff0b3", finish: "metal" }, glowUp("#ffd75e", "sparkle")),
 ];
 
 const B = (id: string, tier: TierId, name: string, family: string, color: string, css: string, opts: Partial<ContentItem> = {}): ContentItem => ({ id: "board." + id, category: "board", tier, name, family, acquisition: "either", look: { board: color, css }, ...opts });

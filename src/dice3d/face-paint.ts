@@ -545,7 +545,7 @@ export function paintFace(g: Ctx, value: number, px: number, look: DiceLook) {
   }
   g.restore();
   g.fillStyle = look.pip;
-  if (look.glow) {
+  if (look.glow && !glowWashesOutPips(look)) {
     g.shadowColor = look.glow;
     g.shadowBlur = 6 * k;
   }
@@ -652,17 +652,12 @@ export function paintGlowMap(g: Ctx, value: number, px: number, look: DiceLook) 
 
 /** Pips of an emission mask: filled discs, or a halo ring with a dark core when a fill would hide the pip. */
 function paintGlowPips(g: Ctx, value: number, k: number, look: DiceLook) {
-  const halo = glowWashesOutPips(look);
+  // Dark pips on lit metal/glass (bronze, silver, gold…) stay plain black: no emission, no ring (2026-12-07).
+  if (glowWashesOutPips(look)) return;
   for (const [x, y] of PIPS[value]) {
     g.beginPath();
-    if (halo) {
-      g.lineWidth = 2.4 * k;
-      g.arc(x * k, y * k, 10.6 * k, 0, Math.PI * 2);
-      g.stroke();
-    } else {
-      g.arc(x * k, y * k, 7.4 * k, 0, Math.PI * 2);
-      g.fill();
-    }
+    g.arc(x * k, y * k, 7.4 * k, 0, Math.PI * 2);
+    g.fill();
   }
 }
 
