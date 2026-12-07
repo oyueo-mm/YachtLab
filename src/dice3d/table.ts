@@ -432,9 +432,10 @@ export class DiceTable {
     const b = this.blobs.get(id);
     if (b) {
       const h = Math.max(0, p.y - 0.5);
-      b.position.set(p.x + 0.04, 0.002, p.z + 0.07);
-      b.scale.setScalar((0.82 + h * 0.3) * scale);
-      (b.material as THREE.MeshBasicMaterial).opacity = Math.max(0.1, 0.62 - h * 0.34);
+      // the key light is up-left: the shadow falls a little down-right and spreads as the die lifts (wider than the die so it shows on any board)
+      b.position.set(p.x + 0.1 * (1 + h), 0.002, p.z + 0.16 * (1 + h));
+      b.scale.setScalar((1.08 + h * 0.34) * scale);
+      (b.material as THREE.MeshBasicMaterial).opacity = Math.max(0.1, 0.9 - h * 0.45);
     }
     this.onPose?.(id, p);
   }
