@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>요트다이스 규칙·하는 법 | 12칸 족보와 점수 계산 · YachtDiceLab</title>
+  <meta name="description" content="요트다이스 하는 법: 주사위 굴림과 킵부터 야추의 12개 족보, 63점 상단 보너스, 총점까지 예시로 익히세요. 미국식 Yahtzee와 다른 점도 설명합니다.">
+  <link rel="canonical" href="https://yachtdicelab.app/guide/">
+  <link rel="icon" href="../icons/favicon-48.png" type="image/png" sizes="48x48">
+  <link rel="stylesheet" href="../site/page.css">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="YachtDiceLab">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="요트다이스 규칙과 족보 · YachtDiceLab">
+  <meta property="og:description" content="요트다이스 하는 법: 주사위 굴림과 킵부터 야추의 12개 족보, 63점 상단 보너스, 총점까지 예시로 익히세요. 미국식 Yahtzee와 다른 점도 설명합니다.">
+  <meta property="og:url" content="https://yachtdicelab.app/guide/">
+  <meta property="og:image" content="https://yachtdicelab.app/icons/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="YachtDiceLab 워드마크">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"YachtDiceLab","item":"https://yachtdicelab.app/"},{"@type":"ListItem","position":2,"name":"규칙과 족보","item":"https://yachtdicelab.app/guide/"}]},{"@type":"HowTo","name":"요트다이스 한 차례 진행","step":[{"@type":"HowToStep","text":"주사위 5개를 굴립니다."},{"@type":"HowToStep","text":"남길 주사위를 눌러 킵하고, 나머지를 최대 두 번 더 굴립니다."},{"@type":"HowToStep","text":"비어 있는 칸 하나를 골라 점수를 기록합니다."}]}]}</script>
+</head>
+<body>
+  <header class="site-top"><div class="top">
+    <a class="brand" href="../"><img src="../icons/yachtdicelab-wordmark.svg" alt="YachtDiceLab 홈" width="180" height="32"></a>
+    <a class="play" href="../#online">지금 플레이</a>
+  </div>
+  <nav class="site-nav" aria-label="사이트"><a href="../">홈</a><a href="../guide/" aria-current="page">규칙</a><a href="../scores/">족보·점수판</a><a href="../probability/">확률 계산기</a><a href="../strategy/">전략</a><a href="../strategy/opening/">첫 굴림</a><a href="../stats/">점수 통계</a><a href="../solo/">혼자·모바일</a><a href="../ai/">AI 대전</a><a href="../multiplayer/">친구 대전</a><a href="../faq/">FAQ</a></nav></header>
+  <main>
+<article class="rules">
+      <h1>요트다이스 규칙과 족보</h1>
+      <p class="lead">요트다이스는 주사위 5개를 한 차례에 최대 세 번 굴려 12칸을 채우는 게임입니다. 차례마다 빈 족보를 하나 쓰고, 12라운드가 끝났을 때 총점이 높은 사람이 이깁니다.</p>
+      <p>처음이라면 <a href="../#learn">규칙 튜토리얼</a>에서 직접 굴려 보며 3분 만에 익힐 수 있습니다. 연습은 기록이나 보상에 반영되지 않습니다.</p>
+      <p>여기서는 닌텐도식 12칸 규칙을 사용합니다. 미국식 Yahtzee는 13칸이며 스트레이트 점수와 추가 요트 처리도 다릅니다. <a href="../faq/#compare">규칙 비교표</a>를 확인하세요.</p>
+      <nav class="toc" aria-label="이 페이지에서">
+        <a href="#turn">진행 순서</a><a href="#keep">굴림과 킵</a><a href="#scores">12개 족보</a><a href="#bonus">상단 보너스</a><a href="#total">점수 계산</a><a href="#odds">확률</a><a href="#strategy">초보 전략</a><a href="#play">대전 시작</a><a href="#faq">질문</a>
+      </nav>
+      <section id="turn">
+        <h2>한 차례 진행 순서</h2>
+        <ol class="steps">
+          <li><b>굴리기</b><span>주사위 5개를 모두 굴립니다.</span></li>
+          <li><b>킵하기</b><span>남길 주사위를 눌러 고정합니다.</span></li>
+          <li><b>다시 굴리기</b><span>고정하지 않은 주사위만 굴립니다. 한 차례에 굴림은 최대 3번.</span></li>
+          <li><b>기록하기</b><span>비어 있는 칸 하나에 점수를 적습니다. 조건이 맞지 않으면 0점으로도 적을 수 있어요.</span></li>
+        </ol>
+        <p>모든 플레이어가 12칸을 다 채우면(12라운드) 경기가 끝납니다. 같은 총점은 공동 순위입니다.</p>
+      </section>
+      <section id="keep">
+        <h2>굴림과 킵</h2>
+        <div class="keep-demo">
+          <p><span class="tag">1번째 굴림</span><span class="roll" role="img" aria-label="주사위 6, 6, 2, 5, 6"><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg></span><small>6 세 개를 킵</small></p>
+          <p><span class="tag">2번째 굴림</span><span class="roll" role="img" aria-label="주사위 6, 6, 6, 6, 3"><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="72" cy="72" r="9"/></svg></span><small>2개만 다시 굴려 6이 하나 더</small></p>
+          <p><span class="tag">기록</span><span class="roll" role="img" aria-label="주사위 6, 6, 6, 6, 3"><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="72" cy="72" r="9"/></svg></span><small>포커 27점 · 헥사 24점 · 초이스 27점 중 하나</small></p>
+        </div>
+        <p>킵한 주사위도 다음 굴림 전에 다시 눌러 해제할 수 있습니다. 세 번을 다 쓰지 않고 바로 기록해도 됩니다.</p>
+      </section>
+      <section id="scores">
+        <h2>12개 족보와 점수</h2>
+        <p>강조된 주사위가 족보를 만드는 눈입니다. 아래 점수는 게임과 같은 계산 규칙으로 구했습니다.</p>
+        <h3 class="group">상단 (숫자 칸)</h3>
+        <ul class="cats">
+        <li class="cat" id="cat-aces">
+          <h3>에이스 (1)</h3>
+          <p class="rule">1의 개수 × 1</p>
+          <p class="ex"><span class="roll" role="img" aria-label="주사위 1, 1, 1, 4, 6"><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="50" cy="50" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="50" cy="50" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="50" cy="50" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg></span> <b>3점</b> <small>1이 3개 → 3점</small></p>
+        </li>
+        <li class="cat" id="cat-deuces">
+          <h3>듀스 (2)</h3>
+          <p class="rule">2의 개수 × 2</p>
+          <p class="ex"><span class="roll" role="img" aria-label="주사위 2, 2, 5, 2, 3"><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="72" cy="72" r="9"/></svg></span> <b>6점</b> <small>2가 3개 → 6점</small></p>
+        </li>
+        <li class="cat" id="cat-threes">
+          <h3>트리플 (3)</h3>
+          <p class="rule">3의 개수 × 3</p>
+          <p class="ex"><span class="roll" role="img" aria-label="주사위 3, 3, 3, 3, 1"><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="50" cy="50" r="9"/></svg></span> <b>12점</b> <small>3이 4개 → 12점</small></p>
+        </li>
+        <li class="cat" id="cat-fours">
+          <h3>쿼드 (4)</h3>
+          <p class="rule">4의 개수 × 4</p>
+          <p class="ex"><span class="roll" role="img" aria-label="주사위 4, 4, 4, 2, 6"><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg></span> <b>12점</b> <small>4가 3개 → 12점</small></p>
+        </li>
+        <li class="cat" id="cat-fives">
+          <h3>펜타 (5)</h3>
+          <p class="rule">5의 개수 × 5</p>
+          <p class="ex"><span class="roll" role="img" aria-label="주사위 5, 5, 1, 5, 2"><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="50" cy="50" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="72" r="9"/></svg></span> <b>15점</b> <small>5가 3개 → 15점</small></p>
+        </li>
+        <li class="cat" id="cat-sixes">
+          <h3>헥사 (6)</h3>
+          <p class="rule">6의 개수 × 6</p>
+          <p class="ex"><span class="roll" role="img" aria-label="주사위 6, 6, 6, 6, 2"><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="72" r="9"/></svg></span> <b>24점</b> <small>6이 4개 → 24점</small></p>
+        </li>
+        </ul>
+        <h3 class="group">하단 (조합 칸)</h3>
+        <ul class="cats">
+        <li class="cat" id="cat-choice">
+          <h3>초이스</h3>
+          <p class="rule">다섯 눈의 합 (조건 없음)</p>
+          <p class="ex"><span class="roll" role="img" aria-label="주사위 6, 5, 5, 4, 3"><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="72" cy="72" r="9"/></svg></span> <b>23점</b> <small>6+5+5+4+3</small></p>
+        </li>
+        <li class="cat" id="cat-four">
+          <h3>포커</h3>
+          <p class="rule">같은 눈 4개 이상이면 다섯 눈의 합</p>
+          <p class="ex"><span class="roll" role="img" aria-label="주사위 5, 5, 5, 5, 2"><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="72" r="9"/></svg></span> <b>22점</b> <small>5 네 개 + 2</small></p>
+          <p class="ex miss"><span class="roll" role="img" aria-label="주사위 5, 5, 5, 2, 2"><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="72" r="9"/></svg></span> <b>0점</b> <small>같은 눈이 3개뿐</small></p>
+        </li>
+        <li class="cat" id="cat-full">
+          <h3>풀 하우스</h3>
+          <p class="rule">같은 눈 3개 + 다른 같은 눈 2개면 다섯 눈의 합</p>
+          <p class="ex"><span class="roll" role="img" aria-label="주사위 3, 3, 3, 6, 6"><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg></span> <b>21점</b> <small>3 세 개 + 6 두 개</small></p>
+          <p class="ex miss"><span class="roll" role="img" aria-label="주사위 3, 3, 3, 3, 3"><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="72" cy="72" r="9"/></svg></span> <b>0점</b> <small>같은 눈 5개는 풀 하우스가 아니에요</small></p>
+        </li>
+        <li class="cat" id="cat-small">
+          <h3>스몰 스트레이트</h3>
+          <p class="rule">연속한 눈 4개(1-2-3-4, 2-3-4-5, 3-4-5-6)면 15점</p>
+          <p class="ex"><span class="roll" role="img" aria-label="주사위 1, 2, 3, 4, 6"><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="50" cy="50" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg></span> <b>15점</b> <small>1-2-3-4</small></p>
+          <p class="ex miss"><span class="roll" role="img" aria-label="주사위 1, 2, 3, 5, 6"><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="50" cy="50" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg></span> <b>0점</b> <small>연속이 끊겼어요</small></p>
+        </li>
+        <li class="cat" id="cat-large">
+          <h3>라지 스트레이트</h3>
+          <p class="rule">연속한 눈 5개(1-2-3-4-5, 2-3-4-5-6)면 30점</p>
+          <p class="ex"><span class="roll" role="img" aria-label="주사위 2, 3, 4, 5, 6"><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg></span> <b>30점</b> <small>2-3-4-5-6</small></p>
+          <p class="ex miss"><span class="roll" role="img" aria-label="주사위 1, 2, 3, 4, 6"><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="50" cy="50" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg></span> <b>0점</b> <small>연속이 끊겼어요</small></p>
+        </li>
+        <li class="cat" id="cat-yacht">
+          <h3>요트</h3>
+          <p class="rule">다섯 눈이 모두 같으면 50점</p>
+          <p class="ex"><span class="roll" role="img" aria-label="주사위 4, 4, 4, 4, 4"><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><svg class="d hit" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg></span> <b>50점</b> <small>4 다섯 개</small></p>
+          <p class="ex miss"><span class="roll" role="img" aria-label="주사위 6, 6, 6, 6, 1"><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="50" cy="50" r="9"/></svg></span> <b>0점</b> <small>하나가 달라요</small></p>
+        </li>
+        </ul>
+        <p class="note">한 굴림으로는 한 칸에만 기록합니다. 같은 굴림이 여러 칸에 맞으면 남은 칸과 보너스를 생각해 고르세요.</p>
+      </section>
+      <section id="bonus">
+        <h2>63점 상단 보너스</h2>
+        <p>에이스부터 헥사까지 여섯 칸의 합이 <b>63점 이상</b>이면 총점에 <b>35점</b>을 더합니다.</p>
+        <div class="bonus-bar" role="img" aria-label="각 눈을 세 개씩 적으면 63점">
+          <span><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="50" cy="50" r="9"/></svg><i>× 3 = 3</i></span><span><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="72" r="9"/></svg><i>× 3 = 6</i></span><span><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="72" cy="72" r="9"/></svg><i>× 3 = 9</i></span><span><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><i>× 3 = 12</i></span><span><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="28" r="9"/><circle cx="72" cy="28" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="28" cy="72" r="9"/><circle cx="72" cy="72" r="9"/></svg><i>× 3 = 15</i></span><span><svg class="d" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20"/><circle cx="28" cy="25" r="9"/><circle cx="72" cy="25" r="9"/><circle cx="28" cy="50" r="9"/><circle cx="72" cy="50" r="9"/><circle cx="28" cy="75" r="9"/><circle cx="72" cy="75" r="9"/></svg><i>× 3 = 18</i></span>
+        </div>
+        <p>각 눈을 세 개씩 적으면 정확히 63점입니다. 헥사를 4개(24점) 적으면 6점 여유가 생겨 다른 칸의 부족분을 채울 수 있어요.</p>
+      </section>
+      <section id="total">
+        <h2>총점 계산</h2>
+        <table>
+          <caption>총점 = 상단 합 + 상단 보너스 + 하단 합</caption>
+          <thead><tr><th scope="col">구간</th><th scope="col">예시</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">상단 합</th><td>3 + 6 + 12 + 12 + 15 + 24 = 72</td></tr>
+            <tr><th scope="row">상단 보너스</th><td>72 ≥ 63 이므로 +35</td></tr>
+            <tr><th scope="row">하단 합</th><td>초이스 23 + 포커 22 + 풀 하우스 21 + 스몰 15 + 라지 30 + 요트 50 = 161</td></tr>
+            <tr><th scope="row">총점</th><td><b>72 + 35 + 161 = 268</b></td></tr>
+          </tbody>
+        </table>
+        <p class="note">미국식 Yahtzee와 달리 추가 요트 보너스와 조커 규칙이 없고, 풀 하우스는 다섯 눈의 합, 스몰 15점·라지 30점입니다.</p>
+      </section>
+      <section id="odds">
+        <h2>첫 굴림에서 족보가 나올 확률</h2>
+        <p>공정한 주사위 5개를 한 번 굴리는 7,776가지 결과를 게임 규칙으로 셌습니다. 라지 스트레이트는 스몰에도, 요트는 포커에도 포함됩니다.</p>
+        <table>
+          <caption>굴림 1회 기준</caption>
+          <thead><tr><th scope="col">족보</th><th scope="col">경우의 수</th><th scope="col">확률</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">포커</th><td>156</td><td>2.006%</td></tr>
+            <tr><th scope="row">풀 하우스</th><td>300</td><td>3.858%</td></tr>
+            <tr><th scope="row">스몰 스트레이트</th><td>1,200</td><td>15.432%</td></tr>
+            <tr><th scope="row">라지 스트레이트</th><td>240</td><td>3.086%</td></tr>
+            <tr><th scope="row">요트</th><td>6</td><td>0.077%</td></tr>
+          </tbody>
+        </table>
+        <p>킵과 재굴림을 포함한 확률은 <a href="../probability/">확률 계산기</a>에서 직접 확인할 수 있습니다.</p>
+      </section>
+      <section id="strategy">
+        <h2>초보자 전략</h2>
+        <ul>
+          <li>4·5·6이 여러 개 모이면 상단 보너스까지 남은 점수를 확인하세요. 헥사 4개는 세 개씩 기록하는 기준보다 6점 높습니다.</li>
+          <li>2·3·4·5를 킵하면 한 자리에서 1 또는 6으로 라지를 노릴 수 있습니다. 재굴림이 한 번 남았다면 성공 확률은 2/6입니다.</li>
+          <li>원하는 족보가 나오지 않았다면 초이스나 낮은 상단 칸을 고려하세요. 요트·에이스 칸을 0점으로 비우는 것도 흔한 선택입니다.</li>
+        </ul>
+        <p>더 자세한 선택 기준은 <a href="../strategy/">초보 전략</a>에서, 실제 주사위로 할 때는 <a href="../scores/">점수판</a>을 쓰세요.</p>
+      </section>
+      <section id="play">
+        <h2>AI 대전과 친구 대전</h2>
+        <p><a href="../#solo">오프라인</a>에서 혼자 최고 점수에 도전하는 <strong>1인 플레이</strong>(<a href="../solo/">혼자 하기 안내</a>), 다섯 단계 <a href="../ai/">AI</a>와의 대결, 한 기기에서 함께 하는 대전을 고를 수 있습니다. 규칙과 조작을 처음부터 익히려면 <a href="../#learn">규칙 튜토리얼</a>을, 굴림부터 기록까지 한 차례만 다시 해 보려면 <a href="../#practice">한 차례 연습하기</a>를 이용하세요.</p>
+        <p><a href="../#online">온라인 대전</a>에서 빠른 대전을 시작하거나 <a href="../multiplayer/">친구 대전</a> 방을 열어 초대 링크나 코드를 공유하세요.</p>
+        <p>같은 12칸 규칙에서 AI가 기대 점수와 승리 확률을 계산하는 방법은 <a href="../research/">요트다이스 AI 연구</a>에 정리했습니다.</p>
+        <p class="cta"><a class="button" href="../#online">지금 무료로 플레이</a> <a class="button ghost" href="../#play-setup">AI와 연습하기</a></p>
+      </section>
+      <section id="faq">
+        <h2>자주 묻는 질문</h2>
+        <details><summary>킵한 주사위도 다시 굴릴 수 있나요?</summary><p>네. 재굴림 전에 킵을 해제하면 그 주사위도 함께 굴러갑니다.</p></details>
+        <details><summary>요트가 두 번 나오면 어떻게 하나요?</summary><p>요트 칸은 경기당 한 번만 쓸 수 있습니다. 이미 썼다면 포커, 초이스 또는 해당 눈의 상단 칸 등 남은 칸을 고르세요. 추가 보너스는 없습니다.</p></details>
+        <details><summary>같은 눈 5개는 풀 하우스인가요?</summary><p>아니요. 풀 하우스는 서로 다른 두 눈이 3개와 2개일 때만 인정됩니다. 같은 눈 5개는 요트·포커·초이스·상단 칸에 적을 수 있습니다.</p></details>
+        <p>다른 질문은 <a href="../faq/">자주 묻는 질문</a>에 있습니다.</p>
+      </section>
+    </article>
+  </main>
+  <footer class="site-foot">
+    <p>YachtDiceLab(요트다이스랩)은 12칸 요트다이스(야추) 규칙을 쓰는 무료 웹 게임입니다. Hasbro의 Yahtzee® 공식 제품이 아니며 제휴 관계가 없습니다.</p>
+    <p><a href="../">무료로 플레이</a> · <a href="../guide/">규칙</a> · <a href="../faq/">자주 묻는 질문</a></p>
+  </footer>
+</body>
+</html>

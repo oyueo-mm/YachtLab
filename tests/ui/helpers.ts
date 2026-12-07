@@ -30,7 +30,8 @@ export async function scoreCategory(page: Page, category?: string) {
   }
 }
 
-type AiOptions = { algorithm?: string; name?: string; first?: "무작위" | "내가 먼저" | "AI 먼저" };
+/** `speed: "빠르게"` halves the AI's pacing delays (a user setting, no test-only code). Use it where the test only needs a finished game, never where AI timing or animation is asserted. */
+type AiOptions = { algorithm?: string; name?: string; first?: "무작위" | "내가 먼저" | "AI 먼저"; speed?: "빠르게" };
 /** Human vs AI through the setup screen (the play screen has no settings anymore). */
 export async function startAI(page: Page, options: AiOptions = {}) {
   const level = gameDifficulties.find((d) => d.algorithm === options.algorithm);
@@ -42,6 +43,11 @@ export async function startAI(page: Page, options: AiOptions = {}) {
       await page.getByText("연구용 알고리즘 직접 선택").click();
       await chooseAlgorithm(page, "연구용 알고리즘", options.algorithm);
     }
+  }
+  if (options.speed) {
+    const advanced = page.locator(".setup-advanced");
+    if (!(await advanced.evaluate((d) => (d as HTMLDetailsElement).open))) await advanced.locator("summary").click();
+    await page.getByRole("radiogroup", { name: "AI 행동 속도" }).getByText(options.speed, { exact: true }).click();
   }
   if (options.name !== undefined) await page.getByLabel("내 이름").fill(options.name);
   if (options.first) await page.getByRole("radiogroup", { name: "선공" }).getByText(options.first, { exact: true }).click();
