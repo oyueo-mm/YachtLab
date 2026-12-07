@@ -1,0 +1,139 @@
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { drawItems, DRAW_TIERS, duplicateCoins, type DrawTier } from "../../economy/live/draw";
+import type { ItemDef } from "../../economy/live/catalog";
+import { tierLabel } from "../../shell/ItemViews";
+import { CraneEngine, type Phase } from "./engine";
+import { CraneAudio, SOUND_LIST, type SoundId } from "./audio";
+import type { RevealState } from "./reveal";
+import "./crane.css";
+
+const TenPull = lazy(() => import("./TenPull"));
+
+/**
+ * GACHA-CRANE research stage (admin lab only). A claw machine that hands you a sealed capsule; you press the capsule, it opens, the item is there.
+ * Everything here is made up in the browser: nothing is requested, charged or saved, and what the machine "wins" is chosen in this panel,
+ * never by how the stick was moved (the real draw is decided by the server and the controls only play it out).
+ */
+const SIZES = [
+  { id: "pc", label: "PC", w: "100%", h: "min(78vh, 760px)" },
+  { id: "tablet", label: "태블릿", w: "820px", h: "640px" },
+  { id: "phone", label: "폰 세로", w: "390px", h: "780px" },
+  { id: "land", label: "폰 가로", w: "780px", h: "360px" },
+] as const;
+const QUALITY = [{ id: "high", label: "높음" }, { id: "std", label: "표준" }, { id: "low", label: "낮음" }] as const;
+type Mode = "single" | "A" | "B" | "C";
+
+export default function CraneLab() {
+  const host = useRef<HTMLDivElement>(null);
+  const eng = useRef<CraneEngine | null>(null);
+  const audioRef = useRef<CraneAudio | null>(null);
+  if (!audioRef.current) audioRef.current = new CraneAudio();
+  const [phase, setPhase] = useState<Phase>("intro");
+  const [reveal, setReveal] = useState<RevealState | null>(null);
+  const [run, setRun] = useState(0);
+  const [tier, setTier] = useState<DrawTier>("legendary");
+  const pool = useMemo(() => drawItems("standard", tier).filter((i) => i.category === "dice" || i.category === "board"), [tier]);
+  const [itemId, setItemId] = useState("");
+  const item: ItemDef | undefined = pool.find((i) => i.id === itemId) ?? pool[0];
+  const [dup, setDup] = useState(false);
+  const [size, setSize] = useState<(typeof SIZES)[number]["id"]>("pc");
+  const [quality, setQuality] = useState<(typeof QUALITY)[number]["id"]>("high");
+  const [mode, setMode] = useState<Mode>("single");
+  const [volume, setVolume] = useState(1);
+  const rank = DRAW_TIERS.indexOf(tier);
+  const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const live = useRef({ item, dup, tier, rank });
+  live.current = { item, dup, tier, rank };
+
+  const startReveal = useCallback(() => {
+    const e = eng.current; const L = live.current; if (!e || !L.item) return;
+    e.beginReveal({ item: L.item, rank: L.rank, duplicate: L.dup, refund: duplicateCoins(L.tier) });
+  }, []);
+
+  useEffect(() => {
+    if (mode !== "single") return;
+    const box = host.current; if (!box) return;
+    const el = document.createElement("canvas"); el.className = "crane-canvas"; el.setAttribute("role", "application"); el.setAttribute("aria-label", "뽑기 기계. 방향키나 WASD로 집게를 움직이고 스페이스로 내립니다.");
+    box.appendChild(el);
+    const audio = audioRef.current!;
+    const w = window as unknown as { __craneManual?: boolean; __craneSimT?: number; __craneAudio?: CraneAudio; __craneReveal?: () => void };
+    const manual = !!w.__craneManual; if (manual) { audio.record = true; audio.clock = () => w.__craneSimT ?? 0; Object.assign(w, { __craneAudio: audio, __craneReveal: startReveal }); }
+    let timer = 0;
+    const e = new CraneEngine({ canvas: el, low: quality === "low", pixelCap: quality === "std" ? 1.25 : 2, reduced, audio, seed: 7 + run * 31, manual, onPhase: (p) => { setPhase(p); if (p === "caught" && !manual) timer = window.setTimeout(startReveal, 1000); }, onReveal: setReveal });
+    eng.current = e; e.resize(); e.start(); setReveal(null); setPhase("intro");
+    const ro = new ResizeObserver(() => e.resize()); ro.observe(el);
+    (window as unknown as { __crane?: unknown }).__crane = e;
+    return () => { window.clearTimeout(timer); ro.disconnect(); e.dispose(); audio.silence(); el.remove(); eng.current = null; };
+  }, [run, quality, mode, reduced, startReveal]);
+  useEffect(() => () => audioRef.current?.dispose(), []);
+  useEffect(() => { if (audioRef.current) audioRef.current.mix = volume; }, [volume]);
+  useEffect(() => { const h = () => { if (document.hidden) audioRef.current?.silence(); }; document.addEventListener("visibilitychange", h); return () => document.removeEventListener("visibilitychange", h); }, []);
+
+  const sz = SIZES.find((s) => s.id === size)!;
+  const again = () => { eng.current?.endReveal(); setReveal(null); };
+  const stage = eng.current?.stage;
+
+  return (
+    <section aria-label="뽑기 기계 시제품" data-testid="crane-lab" data-phase={phase} data-reveal={reveal ?? ""}>
+      <h2>뽑기 기계 시제품 <small>(관리자 전용 · 실제 뽑기·재화·기록과 무관)</small></h2>
+      <div className="row chips" role="group" aria-label="희귀도">
+        {DRAW_TIERS.map((t) => <button key={t} type="button" aria-pressed={tier === t} onClick={() => { setTier(t); setItemId(""); }}>{tierLabel(t)}</button>)}
+      </div>
+      <div className="row">
+        <label>상품 <select value={item?.id ?? ""} onChange={(e) => setItemId(e.target.value)}>{pool.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</select></label>
+        <label><input type="checkbox" checked={dup} onChange={(e) => setDup(e.target.checked)} /> 이미 가진 상품(중복 환급)</label>
+      </div>
+      <div className="row chips" role="group" aria-label="방식">
+        {([["single", "1회"], ["A", "10연 A"], ["B", "10연 B"], ["C", "10연 C"]] as const).map(([id, l]) => <button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)}>{l}</button>)}
+        <span className="crane-sep" />
+        {SIZES.map((s) => <button key={s.id} type="button" aria-pressed={size === s.id} onClick={() => setSize(s.id)}>{s.label}</button>)}
+        <span className="crane-sep" />
+        {QUALITY.map((q) => <button key={q.id} type="button" aria-pressed={quality === q.id} onClick={() => setQuality(q.id)}>{q.label}</button>)}
+      </div>
+
+      <div className="crane-frame" style={{ width: sz.w, maxWidth: "100%" }}>
+        {mode === "single" ? (
+          <div className="crane-host" style={{ height: sz.h }} ref={host} data-testid="crane-host">
+            {reveal === "sealed" && <button type="button" className="crane-sr" onClick={() => stage?.open()}>캡슐 열기</button>}
+            {reveal === "shown" && item && <ResultCard item={item} tier={tier} dup={dup} onAgain={again} />}
+            {!reveal && phase === "caught" && null}
+          </div>
+        ) : (
+          <Suspense fallback={null}><TenPull key={mode + quality + size} variant={mode} low={quality === "low"} pixelCap={quality === "std" ? 1.25 : 2} reduced={reduced} audio={audioRef.current!} height={sz.h} tier={tier} /></Suspense>
+        )}
+      </div>
+      <p className="cosm-hint" role="note">조작 위치·속도·시간은 결과와 확률에 영향을 주지 않아요.</p>
+
+      <div className="row">
+        <button type="button" onClick={() => { if (mode === "single") { eng.current?.endReveal(); setRun((n) => n + 1); } }}>처음부터</button>
+        <button type="button" onClick={() => { if (mode === "single") startReveal(); }}>캡슐 화면으로 바로</button>
+        <label>소리 <input type="range" min={0} max={1} step={0.05} value={volume} onChange={(e) => setVolume(Number(e.target.value))} aria-label="시제품 소리 크기" /></label>
+      </div>
+      <details className="crane-sounds"><summary>소리 하나씩 듣기</summary>
+        <div className="row chips">
+          {SOUND_LIST.map((s) => <SoundButton key={s.id} id={s.id} label={s.label} hint={s.hint} loop={s.loop} audio={audioRef.current!} />)}
+        </div>
+      </details>
+    </section>
+  );
+}
+
+function SoundButton({ id, label, hint, loop, audio }: { id: SoundId; label: string; hint: string; loop?: boolean; audio: CraneAudio }) {
+  const stop = () => { if (loop) audio.audition(id, false); };
+  return <button type="button" title={hint} data-sound={id} onPointerDown={() => audio.audition(id, true)} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
+    onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !e.repeat) audio.audition(id, true); }} onKeyUp={(e) => { if (e.key === "Enter" || e.key === " ") stop(); }}>{label}</button>;
+}
+
+/** Name, rarity and the new / duplicate line, laid over the stage: the item stays the star. */
+export function ResultCard({ item, tier, dup, onAgain, againLabel = "다시 뽑기" }: { item: ItemDef; tier: DrawTier; dup: boolean; onAgain: () => void; againLabel?: string }) {
+  const coins = duplicateCoins(tier);
+  return (
+    <div className="crane-result" data-tier={tier} role="status" aria-live="polite">
+      <div className="crane-result-name"><span className="crane-chip">{tierLabel(tier)}</span><strong>{item.name}</strong></div>
+      {dup ? <div className="crane-refund" aria-label={`중복 환급 ${coins}코인`}>
+        <span className="crane-coins" aria-hidden>{Array.from({ length: 9 }, (_, i) => <i key={i} style={{ ["--i" as string]: i }} />)}</span>중복 · +{coins} 코인
+      </div> : <div className="crane-new">새 상품</div>}
+      <button type="button" className="crane-again" onClick={onAgain}>{againLabel}</button>
+    </div>
+  );
+}
