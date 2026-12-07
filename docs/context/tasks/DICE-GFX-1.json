@@ -1,0 +1,57 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DICE-GFX-1",
+  "goal": "주사위·보드판 그래픽 품질(지시문 12번) 1차: 접지 그림자를 자연스럽게(더 넓은 반그림자, 광원 방향 오프셋)",
+  "track": "GRAPHICS",
+  "status": "review",
+  "branch": "claude/project-thread-exlq64",
+  "risk": "low (프런트 렌더링 파라미터, 서버·경제 불변)",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "rationale": "일반 UI·3D 연출",
+    "verified": "unverifiable"
+  },
+  "implemented": [
+    "stage.ts blobTexture: 진한 중심 + 넓은 반그림자 3단 그라디언트",
+    "table.ts apply: 그림자 크기 0.82→1.08, 광원(좌상) 반대 방향 오프셋, 높이에 따라 퍼짐, 불투명도 상향"
+  ],
+  "findings": "전설·신화 주사위 8종·보드판 6종을 3D 대국(모바일 에뮬레이션)에서 점검: 재질·조명은 양호, 벚꽃길 등 밝은 보드에서 접지 그림자가 약해 주사위가 떠 보임. 레벨 의미(Lv1 정적/Lv2 굴림 중/Lv3 충돌·착지)는 카탈로그 설명·서버 문자열과 묶여 있어 이번 PR에서 변경하지 않음.",
+  "tests": [
+    {
+      "name": "game-fx, a1-board-fx (mobile)",
+      "result": "pass"
+    },
+    {
+      "name": "tsc --noEmit",
+      "result": "pass"
+    }
+  ],
+  "decisions": [
+    {
+      "what": "레벨 의미 재정의는 보류",
+      "why": "카탈로그 레벨 설명이 서버(Worker 승인 대상) 문자열과 연동됨; 별도 설계 필요"
+    }
+  ],
+  "approvals": [],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "remaining": [
+    "Lv2 상시 은은한 효과·Lv3 경기 반응 정리(서버 문자열 영향 검토 후)",
+    "실기기 미확인",
+    "복합 장착 성능 수치는 그림자 메시·텍스처 수 불변이라 변화 없을 것으로 보지만 미측정"
+  ],
+  "next_steps": [
+    "CI → 독립 검증 → 병합"
+  ],
+  "depends_on": [],
+  "head": null,
+  "last_success_step": "구현·모바일 시험 통과",
+  "prs": [],
+  "cycle": "NEXT-3",
+  "thread": "Fix bronze dice readability and P0 UI bugs",
+  "updated_at": "2026-12-06T16:00:19Z"
+}
