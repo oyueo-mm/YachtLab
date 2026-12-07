@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, CircleHelp, History, Puzzle, Trophy, Users } from "lucide-react";
+import { CalendarDays, CircleHelp, History, Puzzle, Trophy, Users } from "lucide-react";
 import { t } from "../i18n";
 import { useCoach } from "../ui/Coach";
 import "../ui/coach.css";
@@ -7,11 +7,12 @@ import { DailyTutorial } from "./DailyTutorial";
 import { isVisibility, type Visibility } from "./ranking";
 import { serverFeatures } from "../online/client";
 import { useNickname } from "../identity/display-name";
-import { archiveDates, dailyStreak, kstDate, sharedDailyDate } from "./calendar";
-import { archiveDriver, archiveResults, saveArchiveResult } from "./archive";
+import { sharedDailyDate } from "./calendar";
+import { archiveDriver, saveArchiveResult } from "./archive";
 import * as api from "./client";
 import type { DailyView } from "./game";
 import DailyGame, { type Driver } from "./DailyGame";
+import { DailyArchive } from "./DailyArchive";
 import DailyPuzzles from "./DailyPuzzles";
 import { DailyShareButton } from "./DailyShare";
 import { LEVEL_LABELS, type PuzzleLevel } from "./puzzles/types";
@@ -136,10 +137,7 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
     );
   if (screen.kind === "archive")
     return (
-      <section className="econ-page daily-page" aria-label={t("daily.home.past")}>
-        <button type="button" className="text-button daily-back" onClick={() => setScreen({ kind: "home" })}><ChevronLeft size={15} aria-hidden="true" /> {t("daily.home.back")}</button>
-        <ArchivePanel now={Date.now() + skew} onPlay={(d) => void openArchive(d)} onPuzzles={(d) => setScreen({ kind: "puzzles", date: d, closed: true })} />
-      </section>
+      <DailyArchive now={Date.now() + skew} onBack={() => setScreen({ kind: "home" })} onPlay={(d) => void openArchive(d)} onPuzzles={(d) => setScreen({ kind: "puzzles", date: d, closed: true })} />
     );
   if (screen.kind === "puzzles") return <DailyPuzzles server={server} date={screen.date} closed={screen.closed} onBack={() => { setScreen({ kind: "home" }); reload(); }} onAnswered={reload} />;
 
@@ -337,28 +335,3 @@ function OfficialAfter({ date, view, onPractice }: { server: string; date: strin
   );
 }
 
-function ArchivePanel({ now, onPlay, onPuzzles }: { now: number; onPlay: (date: string) => void; onPuzzles: (date: string) => void }) {
-  const dates = archiveDates(now, 30);
-  const local = archiveResults();
-  return (
-    <section className="daily-archive" aria-labelledby="daily-archive-title">
-      <h2 id="daily-archive-title">지난 도전</h2>
-      {!dates.length ? <p className="econ-note">아직 지난 날짜가 없어요.</p> : (
-        <ul>
-          {dates.map((d) => {
-            const best = local.filter((r) => r.date === d).reduce<number | null>((b, r) => (b === null || r.score > b ? r.score : b), null);
-            return (
-              <li key={d}>
-                <span>{d}{d === kstDate(now) ? " (오늘)" : ""}</span>
-                {best !== null && <small>연습 최고 {best}점</small>}
-                <button className="secondary" onClick={() => onPlay(d)}>다시 플레이</button>
-                <button className="secondary" onClick={() => onPuzzles(d)}>퍼즐</button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      <p className="daily-rank-note">지난 도전은 공개된 그날의 주사위로 이 기기에서 연습해요. 공식 기록과 보상에는 들어가지 않아요.</p>
-    </section>
-  );
-}
