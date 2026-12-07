@@ -1,0 +1,224 @@
+/**
+ * GACHA-CRANE sound runtime.
+ *
+ * Every sound is synthesised by `dsp.ts` (no downloaded samples, so there is no licence to carry). This file only
+ * plays them: buffers are rendered lazily and cached, the four machine drones are seamless loops whose rate, gain and
+ * brightness follow the real speed of the part, and everything runs into the game's shared mixer so the sound
+ * settings (volume, mute, effects off) apply as everywhere else.
+ */
+import { SFX_HEADROOM, mixInput, sharedAudio, unlockAudio, volumeCurve } from "../../sound";
+import { getSettings, sfxAudible, subscribeSettings } from "../../settings";
+import * as D from "./dsp";
+
+export type SoundId =
+  | "power" | "stick" | "stickBack" | "gantryX" | "gantryZ" | "stop" | "endStop" | "buttonDown" | "buttonUp" | "clawOpen" | "winchDown" | "clawClamp" | "winchUp"
+  | "hitCapsule" | "hitChute" | "hitTray" | "capsulePress" | "capsuleOpen" | "appear0" | "appear1" | "appear2" | "appear3" | "appear4" | "coins" | "tile";
+
+/** The list the lab shows for auditioning one sound at a time. `loop` ones are held while the button is down. */
+export const SOUND_LIST: readonly { id: SoundId; label: string; hint: string; loop?: boolean }[] = [
+  { id: "power", label: "전원 켜짐", hint: "위잉 · 딸깍" },
+  { id: "stick", label: "조이스틱", hint: "딸깍" },
+  { id: "gantryX", label: "좌우 이동", hint: "드르르르륵", loop: true },
+  { id: "gantryZ", label: "앞뒤 이동", hint: "드르르르륵", loop: true },
+  { id: "stop", label: "정지", hint: "드륵 · 딱" },
+  { id: "buttonDown", label: "버튼 누름", hint: "탁!" },
+  { id: "buttonUp", label: "버튼 복귀", hint: "톡" },
+  { id: "winchDown", label: "하강", hint: "지이이잉", loop: true },
+  { id: "clawClamp", label: "집기", hint: "철컥!" },
+  { id: "winchUp", label: "상승", hint: "드르르륵", loop: true },
+  { id: "hitCapsule", label: "캡슐 부딪힘", hint: "달그락" },
+  { id: "hitChute", label: "배출구 낙하", hint: "통! 토도독" },
+  { id: "capsulePress", label: "캡슐 누름", hint: "딱" },
+  { id: "capsuleOpen", label: "캡슐 열림", hint: "뽁!" },
+  { id: "appear0", label: "등장 · 일반", hint: "짧은 소리" },
+  { id: "appear1", label: "등장 · 고급", hint: "부드러운 차임" },
+  { id: "appear2", label: "등장 · 영웅", hint: "상승 아르페지오" },
+  { id: "appear3", label: "등장 · 전설", hint: "화음과 서브" },
+  { id: "appear4", label: "등장 · 신화", hint: "긴 확산 공간음" },
+  { id: "coins", label: "중복 환급", hint: "차르르륵" },
+];
+
+type Loop = { src: AudioBufferSourceNode; gain: GainNode; lp: BiquadFilterNode; quietSince: number } | null;
+export type SoundEvent = { t: number; id: string; a?: number; b?: number; c?: number };
+
+export class CraneAudio {
+  private ctx: AudioContext | null = null;
+  private out: GainNode | null = null;
+  private dry: GainNode | null = null;
+  private send: GainNode | null = null;
+  private cache = new Map<string, AudioBuffer>();
+  private loops: Record<"x" | "z" | "down" | "up", Loop> = { x: null, z: null, down: null, up: null };
+  private sources = new Set<AudioBufferSourceNode>();
+  private unsub: (() => void) | null = null;
+  private variant = 0; private lastHit = 0; private lastClick = 0;
+  private winchState = { s: 0, dir: 0, heavy: false };
+  /** Every trigger, with time: the demo soundtrack is rendered from this log offline. */
+  readonly log: SoundEvent[] = [];
+  /** Time source for the log (capture mode replaces it with simulated time). */
+  clock: () => number = () => performance.now() / 1000;
+  /** Capture mode: also log the continuous drive speeds every frame, so the demo soundtrack can be rendered offline. */
+  record = false;
+  /** Master trim of the lab (0..1) on top of the game volume. */
+  mix = 1;
+
+  private note(id: string, a?: number, b?: number, c?: number) { if (this.log.length < 20000) this.log.push({ t: this.clock(), id, a, b, c }); }
+
+  /** Call from a user gesture. Safe to call repeatedly. */
+  unlock() {
+    unlockAudio();
+    this.build();
+  }
+
+  private build() {
+    const ctx = sharedAudio();
+    if (!ctx) return null;
+    if (this.ctx === ctx && this.out) return ctx;
+    this.teardownGraph();
+    this.ctx = ctx;
+    const out = ctx.createGain(); const dry = ctx.createGain(); const send = ctx.createGain();
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 3.2; comp.attack.value = 0.004; comp.release.value = 0.18;
+    const verb = ctx.createConvolver(); verb.buffer = this.toBuffer(ctx, "room", D.roomImpulse());
+    const wet = ctx.createGain(); wet.gain.value = 0.5;
+    dry.connect(comp); send.connect(verb); verb.connect(wet); wet.connect(comp); comp.connect(out);
+    out.connect(mixInput() ?? ctx.destination);
+    this.out = out; this.dry = dry; this.send = send;
+    this.applyVolume();
+    this.unsub?.(); this.unsub = subscribeSettings(() => this.applyVolume());
+    return ctx;
+  }
+
+  private applyVolume() {
+    if (!this.out || !this.ctx) return;
+    const s = getSettings(); const g = sfxAudible(s) ? volumeCurve(s.volume) * SFX_HEADROOM * this.mix : 0;
+    this.out.gain.setTargetAtTime(g, this.ctx.currentTime, 0.02);
+  }
+
+  private toBuffer(ctx: AudioContext, key: string, data: Float32Array) {
+    const b = ctx.createBuffer(1, data.length, D.SR); b.copyToChannel(new Float32Array(data), 0); this.cache.set(key, b); return b;
+  }
+  private get(key: string, make: () => Float32Array) {
+    const hit = this.cache.get(key); if (hit) return hit;
+    return this.ctx ? this.toBuffer(this.ctx, key, make()) : null;
+  }
+
+  private shot(key: string, make: () => Float32Array, gain = 1, rate = 1, reverb = 0.12, pan = 0) {
+    const ctx = this.build(); if (!ctx || !this.dry || !this.send || !sfxAudible(getSettings())) return;
+    const b = this.get(key, make); if (!b) return;
+    const src = ctx.createBufferSource(); src.buffer = b; src.playbackRate.value = rate;
+    const g = ctx.createGain(); g.gain.value = gain;
+    let node: AudioNode = g; src.connect(g);
+    if (pan && "createStereoPanner" in ctx) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); node = p; }
+    node.connect(this.dry);
+    if (reverb > 0) { const s = ctx.createGain(); s.gain.value = reverb; node.connect(s); s.connect(this.send); }
+    this.sources.add(src); src.onended = () => { this.sources.delete(src); try { src.disconnect(); g.disconnect(); } catch { /* gone */ } };
+    src.start();
+  }
+
+  private loopFor(which: "x" | "z" | "down" | "up", make: () => Float32Array) {
+    let L = this.loops[which]; if (L) return L;
+    const ctx = this.build(); if (!ctx || !this.dry) return null;
+    const b = this.get(`loop-${which}`, make); if (!b) return null;
+    const src = ctx.createBufferSource(); src.buffer = b; src.loop = true;
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900; lp.Q.value = 0.6;
+    const gain = ctx.createGain(); gain.gain.value = 0;
+    src.connect(lp); lp.connect(gain); gain.connect(this.dry);
+    src.start(0, Math.random() * b.duration);
+    L = { src, gain, lp, quietSince: ctx.currentTime }; this.loops[which] = L; return L;
+  }
+  /** speed 0..1 drives pitch (playbackRate), level and brightness together, like a real motor. */
+  private drive(which: "x" | "z" | "down" | "up", make: () => Float32Array, speed: number, level: number, lo = 0.55, hi = 1.35) {
+    const ctx = this.ctx; const L = which && this.loops[which];
+    if (speed < 0.02 && !L) return;
+    const l = this.loopFor(which, make); if (!l || !ctx) return;
+    const s = Math.max(0, Math.min(1, speed)); const t = ctx.currentTime;
+    l.gain.gain.setTargetAtTime(s < 0.02 ? 0 : Math.pow(s, 0.65) * level, t, s < 0.02 ? 0.06 : 0.04);
+    l.src.playbackRate.setTargetAtTime(lo + (hi - lo) * s, t, 0.05);
+    l.lp.frequency.setTargetAtTime(700 + 5200 * s * s, t, 0.05);
+    if (s < 0.02) { if (t - l.quietSince > 0.6) this.stopLoop(which); } else l.quietSince = t;
+  }
+  private stopLoop(which: "x" | "z" | "down" | "up") {
+    const L = this.loops[which]; if (!L) return; this.loops[which] = null;
+    try { L.gain.gain.cancelScheduledValues(0); L.gain.gain.value = 0; L.src.stop(); L.src.disconnect(); L.gain.disconnect(); L.lp.disconnect(); } catch { /* already stopped */ }
+  }
+
+  /* ------------------------------------------------------------------------------------------------ the engine's hooks */
+  power() { this.note("power"); this.shot("power", () => D.powerOn(), 0.5, 1, 0.2); }
+  gantry(sx: number, sz: number) {
+    this.drive("x", D.gantryXLoop, sx, 0.5, 0.6, 1.4);
+    this.drive("z", D.gantryZLoop, sz, 0.55, 0.6, 1.35);
+    if (this.record) this.note("gantry", sx, sz);
+  }
+  endStop() { this.note("endStop"); this.shot("endStop", () => D.endStop(), 0.8, 1, 0.1); }
+  motorStop(s: number) { this.note("stop", s); this.shot("stop", () => D.motorStop(), 0.5 + 0.4 * Math.min(1, s), 1, 0.08); }
+  stickClick(k: number, soft = false) { this.note(soft ? "stickBack" : "stick", k); const v = (this.variant = (this.variant + 1) % 3); this.shot(`stick${soft ? "S" : ""}${v}`, () => D.stickClick(9 + v * 5, soft), 0.5 + 0.4 * k, 0.96 + 0.08 * k, 0.04); }
+  button(down: boolean) { this.note(down ? "buttonDown" : "buttonUp"); if (down) this.shot("buttonDown", () => D.buttonDown(), 1, 1, 0.14); else this.shot("buttonUp", () => D.buttonUp(), 0.8, 1, 0.08); }
+  clawOpen() { this.note("clawOpen"); this.shot("clawOpen", () => D.clawOpen(), 0.8, 1, 0.1); }
+  clawClamp() { this.note("clawClamp"); this.stopLoop("down"); this.shot("clawClamp", () => D.clawClamp(), 1, 1, 0.14); }
+  /** s: 0..1 speed of the cable; dir -1 down / +1 up; heavy: carrying a capsule. s=0 stops. */
+  winch(s: number, dir: number, heavy = false) {
+    this.winchState = { s, dir, heavy };
+    if (this.record) this.note("winch", s, dir * (heavy ? 2 : 1));
+    if (s <= 0.001) { this.drive("down", D.winchDownLoop, 0, 0); this.drive("up", D.winchUpLoop, 0, 0); return; }
+    if (dir < 0) { this.drive("up", D.winchUpLoop, 0, 0); this.drive("down", D.winchDownLoop, s, 0.5, 0.7, 1.25); }
+    else { this.drive("down", D.winchDownLoop, 0, 0); this.drive("up", D.winchUpLoop, s, heavy ? 0.62 : 0.5, 0.75, 1.15); }
+  }
+  /** Capsule physics contact. `x` is the world x of the contact (pans the sound). */
+  capsuleHit(kind: string, speed: number, x: number) {
+    const now = performance.now(); if (now - this.lastHit < 28) return; this.lastHit = now;
+    const k = (["floor", "wall", "ramp", "tray", "claw"].includes(kind) ? kind : "capsule") as D.HitKind;
+    const lvl = Math.max(0, Math.min(1, (speed - 0.25) / 4.5)); if (lvl < 0.03) return;
+    const v = (this.variant = (this.variant + 1) % 6);
+    this.note(`hit:${k}`, lvl, v, x);
+    this.shot(`hit-${k}-${v}`, () => D.capsuleHit(k, v), 0.2 + 0.8 * lvl, 0.94 + 0.12 * (1 - lvl) + (v % 3) * 0.02, 0.1 + 0.1 * lvl, x / 6);
+  }
+
+  /* ----------------------------------------------------------------------------------------- reveal & rewards */
+  capsulePress() { this.note("capsulePress"); this.shot("capsulePress", () => D.capsulePress(), 0.9, 1, 0.1); }
+  capsuleOpen() { this.note("capsuleOpen"); this.shot("capsuleOpen", () => D.capsuleOpen(), 1, 1, 0.22); }
+  /** rank 0 common .. 4 mythic. */
+  appear(rank: number) { const r = Math.max(0, Math.min(4, Math.round(rank))); this.note("appear", r); this.shot(`appear${r}`, () => D.appear(r), 0.9, 1, 0.3 + r * 0.08); }
+  coins(n: number) { this.note("coins", n); const key = Math.min(46, 14 + Math.round(n / 18)); this.shot(`coins${key}`, () => D.coinPour(n), 0.9, 1, 0.18); }
+  tile(pitch = 1) { this.note("tile", pitch); this.shot("tile", () => D.tileTick(), 0.8, pitch, 0.05); }
+
+  /** Audition one sound from the lab list (loops run while `held`). */
+  audition(id: SoundId, on = true) {
+    this.unlock();
+    switch (id) {
+      case "power": return this.power();
+      case "stick": return this.stickClick(0.9);
+      case "stickBack": return this.stickClick(0.4, true);
+      case "gantryX": return this.gantry(on ? 0.8 : 0, 0);
+      case "gantryZ": return this.gantry(0, on ? 0.8 : 0);
+      case "stop": return this.motorStop(0.9);
+      case "endStop": return this.endStop();
+      case "buttonDown": return this.button(true);
+      case "buttonUp": return this.button(false);
+      case "clawOpen": return this.clawOpen();
+      case "winchDown": return this.winch(on ? 0.9 : 0, -1);
+      case "clawClamp": return this.clawClamp();
+      case "winchUp": return this.winch(on ? 0.9 : 0, 1, true);
+      case "hitCapsule": return this.capsuleHit("capsule", 3.5, 0);
+      case "hitChute": this.capsuleHit("ramp", 4.5, 2); setTimeout(() => this.capsuleHit("tray", 3, 2), 160); setTimeout(() => this.capsuleHit("tray", 1.6, 2), 300); return;
+      case "capsulePress": return this.capsulePress();
+      case "capsuleOpen": return this.capsuleOpen();
+      case "coins": return this.coins(250);
+      case "tile": return this.tile();
+      default: if (id.startsWith("appear")) return this.appear(Number(id.slice(6)));
+    }
+  }
+
+  /** Stop everything now (leaving the screen, tab hidden, skip, reset). */
+  silence() {
+    (Object.keys(this.loops) as ("x" | "z" | "down" | "up")[]).forEach((k) => this.stopLoop(k));
+    this.sources.forEach((s) => { try { s.stop(); s.disconnect(); } catch { /* ended */ } }); this.sources.clear();
+  }
+  /** Number of sources still alive (for the leftover-audio check in tests). */
+  get live() { return this.sources.size + Object.values(this.loops).filter(Boolean).length; }
+
+  private teardownGraph() {
+    for (const n of [this.out, this.dry, this.send]) try { n?.disconnect(); } catch { /* gone */ }
+    this.out = this.dry = this.send = null;
+  }
+  dispose() { this.silence(); this.unsub?.(); this.unsub = null; this.teardownGraph(); this.cache.clear(); this.ctx = null; }
+}

@@ -1,0 +1,96 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "GACHA-CRANE-1",
+  "goal": "3D 인형뽑기 기계 관리자 연구실 시제품: 실제 기계 구조·조이스틱/버튼·집게 물리·캡슐 배출·봉인 캡슐 열기·희귀도별 공개·10연 A/B/C·소리 합성(경제·확률·서버 불변, 운영 교체 없음)",
+  "cycle": "NEXT-UX",
+  "track": "GACHA-CRANE",
+  "status": "review",
+  "thread": "Build 3D claw machine lab prototype",
+  "branch": "claude/project-thread-9msvej",
+  "prs": [
+    546
+  ],
+  "head": "86c91bd",
+  "last_success_step": "PR #546 생성(연구실 전용). vitest 29건·Playwright 15건(PC·모바일 에뮬레이션) 통과, 영상 3편·캡처·보고서 전달",
+  "tests": [
+    {
+      "name": "vitest tests/gacha-crane.test.ts",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright tests/ui/gacha-crane-lab.spec.ts (desktop·mobile 에뮬레이션, 소프트웨어 렌더링)",
+      "result": "pass"
+    },
+    {
+      "name": "npm run build",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR·CI·독립 검증",
+    "OWNER 검토: 그래픽·소리·조작감·10연 A/B/C 선택",
+    "운영 연결(서버 영수증 → beginReveal)은 OWNER 승인 뒤"
+  ],
+  "decisions": [
+    {
+      "what": "관리자 연구실 시제품으로만 구현, 운영 화면 불변",
+      "why": "OWNER 지시(검토 전 운영 교체 금지)",
+      "ref": "D-1190"
+    },
+    {
+      "what": "소리는 다운로드 음원 없이 합성",
+      "why": "라이선스·유료 에셋 부담 없음, 속도 연동 루프 가능",
+      "ref": "D-1190"
+    },
+    {
+      "what": "10연은 집게 한 번 조작 뒤의 장면부터 비교",
+      "why": "조이스틱 10회 조작 금지 요건",
+      "ref": "D-1190"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "신규 과금·시크릿·권한·보호 완화 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "CI ci-result 확인",
+    "독립 검증 댓글(YACHTLAB-VERIFY) 후 병합",
+    "OWNER 영상·캡처 검토"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "rationale": "일반 UI·3D 기능 개발의 기본 모델",
+    "verified": "confirmed"
+  },
+  "updated_at": "2026-12-07T13:58:00Z",
+  "delivery": {
+    "priority": "P1",
+    "risk": "medium",
+    "verification": {
+      "scope": "연구실 전용 신규 코드, 운영 경로·서버·경제 무변경",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "verification-missing"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "not_applicable",
+      "live_check": "not_run"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "CI 19/19 통과(86c91bd), 독립 검증 기록과 main 갱신 대기"
+  }
+}

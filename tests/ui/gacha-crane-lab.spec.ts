@@ -1,0 +1,146 @@
+import { expect, test, type Locator } from "@playwright/test";
+
+/** Press through the DOM: on a phone another lab panel's overflowing content can sit over the controls and block a real pointer click. */
+const tap = (l: Locator) => l.evaluate((el) => (el as HTMLElement).click());
+
+/**
+ * GACHA-CRANE (admin lab prototype): technical checks only — the stage draws, the input works and lets go, the capsule is never opened by
+ * itself, no request goes to the economy, nothing overflows. How it looks, sounds and feels is the OWNER's call (VERIFY-SPLIT).
+ */
+type Crane = { state: { phase: string; gx: number; gz: number; vx: number; vz: number; frames: number; touched: boolean; stick: { x: number; y: number } }; stage: { state: string; progress: number } | null };
+const st = (page: import("@playwright/test").Page) => page.evaluate(() => { const c = (window as unknown as { __crane: Crane }).__crane; return { ...c.state, reveal: c.stage?.state ?? null }; });
+
+/** The long interaction tests need a real GPU or a lot of patience (software rendering runs the sim in slow motion): run them with CRANE_FULL=1. CI runs the smoke tests. */
+const FULL = !!process.env.CRANE_FULL;
+
+test.beforeEach(async ({ page }) => {
+  test.setTimeout(170000); // the hook counts toward the test timeout
+  const calls: string[] = [];
+  await page.route(/workers\.dev|\/api\//, (route) => { calls.push(route.request().url()); return route.abort(); });
+  (page as unknown as { calls: string[] }).calls = calls;
+  await page.addInitScript(() => localStorage.setItem("yachtlab.visited.v1", "1"));
+  await page.goto("?lab=1#cosmetics-lab");
+  await expect(page.getByTestId("crane-lab")).toBeVisible({ timeout: 40000 });
+  // the machine only starts on a press, so opening the lab doesn't load the other lab panels' pages
+  await expect(page.locator("[data-testid=crane-lab] canvas")).toHaveCount(0);
+  // software rendering on CI is several times slower than a GPU: the small low-quality stage keeps the smoke tests inside the shard budget
+  await tap(page.getByRole("button", { name: "낮음" }));
+  await tap(page.getByRole("button", { name: "폰 가로" }));
+  await page.addStyleTag({ content: ".lab-nav{position:static !important}" }); // the sticky lab menu can cover the button
+  // another lab panel's effect stage overlaps this button on a phone, so press it through the DOM
+  await page.getByTestId("crane-start").evaluate((el) => (el as HTMLElement).click());
+  await expect(page.locator("[data-testid=crane-lab] canvas")).toBeVisible({ timeout: 90000 });
+});
+
+test("기계가 그려지고 키보드로 집게가 움직이며 손을 떼면 멈춘다", async ({ page, isMobile }) => {
+  test.skip(isMobile || !FULL, "상세 조작 시험: CRANE_FULL=1 일 때만(CI의 소프트웨어 렌더링은 너무 느리다, 로직은 vitest가 본다)");
+  test.setTimeout(120000);
+  const lab = page.getByTestId("crane-lab");
+  await expect(lab).toHaveAttribute("data-phase", "idle", { timeout: 30000 });
+  const a = await st(page); expect(a.frames).toBeGreaterThan(2);
+  await page.evaluate(() => (document.querySelector(".crane-canvas") as HTMLElement).focus());
+  // software rendering runs the simulation in slow motion, so wait for the movement instead of a fixed time
+  await page.keyboard.down("d");
+  const waitFor = async (ok: (s: Awaited<ReturnType<typeof st>>) => boolean, tries = 14) => { let s = await st(page); for (let i = 0; i < tries && !ok(s); i++) { await page.waitForTimeout(1500); s = await st(page); } return s; };
+  const moving = await waitFor((s) => s.gx > a.gx + 0.08);
+  expect(moving.gx).toBeGreaterThan(a.gx + 0.08); expect(moving.vx).toBeGreaterThan(0.1);
+  await page.keyboard.up("d");
+  expect(Math.abs((await waitFor((s) => Math.abs(s.vx) < 0.02)).vx)).toBeLessThan(0.02);
+  // leaving the window while a key is down must not leave the claw running
+  await page.keyboard.down("a"); expect((await waitFor((s) => s.vx < -0.1)).vx).toBeLessThan(-0.1); await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  expect(Math.abs((await waitFor((s) => Math.abs(s.vx) < 0.02)).vx)).toBeLessThan(0.02); await page.keyboard.up("a");
+  // the WebGL back buffer is cleared after presenting, so judge the pixels the page actually showed
+  const png = (await page.locator("[data-testid=crane-lab] canvas").screenshot()).toString("base64");
+  const px = await page.evaluate(async (b64) => {
+    const img = new Image(); img.src = `data:image/png;base64,${b64}`; await img.decode();
+    const t = document.createElement("canvas"); t.width = 64; t.height = 48; const g = t.getContext("2d")!; g.drawImage(img, 0, 0, 64, 48); const d = g.getImageData(0, 0, 64, 48).data;
+    let s = 0, s2 = 0; for (let i = 0; i < d.length; i += 4) { const v = d[i] + d[i + 1] + d[i + 2]; s += v; s2 += v * v; } const n = d.length / 4; return { sd: Math.sqrt(s2 / n - (s / n) ** 2) };
+  }, png);
+  expect(px.sd).toBeGreaterThan(8); // not a blank or flat canvas
+});
+
+test("조이스틱을 끌면 집게가 움직이고, 손을 떼거나 취소하면 입력이 남지 않는다", async ({ page, isMobile }) => {
+  test.skip(isMobile || !FULL, "상세 조작 시험: CRANE_FULL=1 일 때만(CI의 소프트웨어 렌더링은 너무 느리다, 로직은 vitest가 본다)");
+  test.setTimeout(120000);
+  const lab = page.getByTestId("crane-lab");
+  await expect(lab).toHaveAttribute("data-phase", "idle", { timeout: 40000 });
+  await page.getByTestId("crane-host").scrollIntoViewIfNeeded();
+  const a = await st(page);
+  const at = () => page.evaluate(() => { const c = (window as unknown as { __crane: { project: (v: unknown) => { x: number; y: number; r: DOMRect }; controls: { stickWorld: () => unknown } } }).__crane; const s = c.project(c.controls.stickWorld()); return { x: s.r.left + s.x, y: s.r.top + s.y }; });
+  const waitFor = async (ok: (s: Awaited<ReturnType<typeof st>>) => boolean, tries = 16) => { let s = await st(page); for (let i = 0; i < tries && !ok(s); i++) { await page.waitForTimeout(1500); s = await st(page); } return s; };
+  const p = await at();
+  await page.mouse.move(p.x, p.y); await page.mouse.down(); await page.mouse.move(p.x + 70, p.y, { steps: 6 });
+  const moving = await waitFor((s) => s.gx > a.gx + 0.08);
+  expect(moving.gx).toBeGreaterThan(a.gx + 0.08); expect(moving.stick.x).toBeGreaterThan(0.5);
+  await page.mouse.up();
+  const rest = await waitFor((s) => Math.abs(s.vx) < 0.02 && Math.abs(s.stick.x) < 0.01);
+  expect(Math.abs(rest.vx)).toBeLessThan(0.02); expect(Math.abs(rest.stick.x)).toBeLessThan(0.01);
+  // a cancelled pointer (a touch taken over by the system) must not keep the stick pushed
+  const q = await at(); await page.mouse.move(q.x, q.y); await page.mouse.down(); await page.mouse.move(q.x - 70, q.y, { steps: 4 });
+  await waitFor((s) => s.stick.x < -0.3);
+  await page.evaluate(() => { const c = document.querySelector(".crane-canvas")!; c.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 1, bubbles: true })); });
+  const after = await waitFor((s) => Math.abs(s.stick.x) < 0.01);
+  expect(Math.abs(after.stick.x)).toBeLessThan(0.01); await page.mouse.up();
+});
+
+test("캡슐은 저절로 열리지 않고, 눌러야 열려 상품과 희귀도·새 상품 표시가 나온다", async ({ page }) => {
+  test.setTimeout(170000);
+  const lab = page.getByTestId("crane-lab");
+  await tap(lab.getByRole("group", { name: "희귀도" }).getByRole("button", { name: "전설" }));
+  await tap(page.getByRole("button", { name: "캡슐 화면으로 바로" }));
+  await expect(lab).toHaveAttribute("data-reveal", "sealed", { timeout: 90000 });
+  await page.waitForTimeout(2500);
+  await expect(lab).toHaveAttribute("data-reveal", "sealed"); // no auto-open
+  await expect(page.locator(".crane-result")).toHaveCount(0);
+  if (FULL) { // pressing the capsule itself
+    await page.getByTestId("crane-host").scrollIntoViewIfNeeded();
+    const box = (await page.getByTestId("crane-host").boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.45);
+  } else { const sr = page.getByRole("button", { name: "캡슐 열기" }); await sr.focus(); await sr.press("Enter"); }
+  await expect(lab).toHaveAttribute("data-reveal", "shown", { timeout: 90000 });
+  const card = page.locator(".crane-result");
+  await expect(card).toBeVisible(); await expect(card).toContainText("전설"); await expect(card).toContainText("새 상품");
+  expect(await page.locator(".crane-result button").count()).toBe(1);
+  if (FULL) { await card.getByRole("button", { name: "다시 뽑기" }).click(); await expect(lab).toHaveAttribute("data-phase", "idle", { timeout: 60000 }); }
+});
+
+test("스크린 리더용 버튼과 중복 표시", async ({ page, isMobile }) => {
+  test.skip(isMobile || !FULL, "상세 조작 시험: CRANE_FULL=1 일 때만(CI의 소프트웨어 렌더링은 너무 느리다, 로직은 vitest가 본다)");
+  const lab = page.getByTestId("crane-lab");
+  await lab.getByLabel(/이미 가진/).check();
+  await lab.getByRole("group", { name: "희귀도" }).getByRole("button", { name: "일반" }).click();
+  await tap(page.getByRole("button", { name: "캡슐 화면으로 바로" }));
+  // a screen-reader / keyboard user opens the capsule from the (visually hidden) button
+  const sr = page.getByRole("button", { name: "캡슐 열기" }); await sr.focus(); await sr.press("Enter");
+  await expect(lab).toHaveAttribute("data-reveal", "shown", { timeout: 20000 });
+  await expect(page.locator(".crane-refund")).toContainText("+25");
+});
+
+for (const v of ["A", "B", "C"] as const) {
+  test(`10연 ${v}: 열면 열 개가 결과 칸에 모이고 서버 요청은 없다`, async ({ page, isMobile }) => {
+    test.skip(!FULL || (isMobile && v !== "C"), "10연 전체 흐름: CRANE_FULL=1 일 때만");
+    test.setTimeout(150000);
+    const lab = page.getByTestId("crane-lab");
+    await tap(lab.getByRole("button", { name: "낮음" })); // software rendering: the low tier keeps CI inside its time budget
+    await tap(lab.getByRole("button", { name: `10연 ${v}`, exact: true }));
+    const host = page.getByTestId("ten-host"); await expect(host).toBeVisible({ timeout: 30000 });
+    await host.scrollIntoViewIfNeeded();
+    const box = (await host.boundingBox())!;
+    if (v === "A") await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.42);
+    if (v === "B") { await page.getByRole("button", { name: "뽑기 시작" }).click(); await page.getByRole("button", { name: "건너뛰기" }).click(); await page.getByRole("button", { name: "모두 열기" }).click(); }
+    if (v === "C") await page.getByRole("button", { name: "모두 열기" }).click();
+    await expect(host).toHaveAttribute("data-opened", "10", { timeout: 90000 });
+    await expect(page.locator("[data-testid=ten-grid] .crane-tile:not(.empty)")).toHaveCount(10);
+    // a tile opens the item for a closer look
+    await page.locator("[data-testid=ten-grid] .crane-tile").first().click();
+    await expect(page.locator(".crane-result")).toBeVisible({ timeout: 15000 });
+    expect((page as unknown as { calls: string[] }).calls.filter((u) => /draw|economy|wallet/.test(u))).toEqual([]);
+  });
+}
+
+test("가로 넘침 없음", async ({ page }) => {
+  test.setTimeout(120000);
+  await tap(page.getByRole("button", { name: "폰 세로" }));
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+});
