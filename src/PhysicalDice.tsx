@@ -71,6 +71,7 @@ export function PhysicalDice({
   hand = null,
   stage = null,
   noShelf = false,
+  scatter,
 }: {
   /**
    * GACHA-FUN-3 (draw stage): the light of the stage and the dice that made the hand. `lit` dice get a ring and the
@@ -79,6 +80,8 @@ export function PhysicalDice({
   stage?: { tone?: StageTone | null; lit?: readonly number[] | null } | null;
   /** The draw's table has no hold shelf: the tray takes the whole height. */
   noShelf?: boolean;
+  /** Mounted mid-turn: lay the dice where a settled throw would leave them (seeded, no overlap) instead of in a tidy row. Positions and turns only. */
+  scatter?: number;
   /**
    * GACHA-FUN-2: the player throws these dice by hand (grab, move, release). While set, the dice wait in a pile and
    * follow the pointer; the release becomes the physics' launch. `onThrow` fires once the throw is prepared; the
@@ -257,13 +260,35 @@ export function PhysicalDice({
         onFailure();
         return;
       }
-      // Mounted mid-turn (lab / lobby): lay the current dice down neatly in the tray.
-      if (state.rolls > 0)
-        state.dice.forEach((d, i) => {
-          if (d.held) return;
-          const gap = Math.min(1.35, (dims.W - 1) / 5);
-          tray.current.set(d.id, { x: dims.W / 2 + (state.order.indexOf(d.id) - 2) * gap, y: 0.5, z: dims.trayH / 2 + (i % 2 ? 0.25 : -0.25), quat: mod.uprightNear(d.value, mod.canonicalOrientation(d.value)) as Pose["quat"] });
-        });
+      // Mounted mid-turn (lab / lobby): lay the current dice down neatly in the tray, or scattered like a settled throw.
+      if (state.rolls > 0) {
+        if (scatter !== undefined) {
+          let seed = scatter >>> 0;
+          const rnd = () => {
+            let t = (seed = (seed + 0x6d2b79f5) >>> 0);
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          };
+          const placed: { x: number; z: number }[] = [];
+          for (const d of state.dice) {
+            if (d.held) continue;
+            let spot = { x: dims.W / 2, z: dims.trayH / 2 };
+            for (let tries = 0; tries < 60; tries++) {
+              const c = { x: 0.9 + rnd() * (dims.W - 1.8), z: 0.9 + rnd() * (dims.trayH - 1.8) };
+              spot = c;
+              if (placed.every((o) => Math.hypot(o.x - c.x, o.z - c.z) >= 1.35)) break;
+            }
+            placed.push(spot);
+            tray.current.set(d.id, { x: spot.x, y: 0.5, z: spot.z, quat: mod.restingQuat(d.value, rnd() * Math.PI * 2) as Pose["quat"] });
+          }
+        } else
+          state.dice.forEach((d, i) => {
+            if (d.held) return;
+            const gap = Math.min(1.35, (dims.W - 1) / 5);
+            tray.current.set(d.id, { x: dims.W / 2 + (state.order.indexOf(d.id) - 2) * gap, y: 0.5, z: dims.trayH / 2 + (i % 2 ? 0.25 : -0.25), quat: mod.uprightNear(d.value, mod.canonicalOrientation(d.value)) as Pose["quat"] });
+          });
+      }
     }
     // DICE-RECOVERY: a GPU context that does not come back (background tab, GPU reset) → 2.5D dice.
     table.current.onContextFailure = onFailure;

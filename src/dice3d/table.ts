@@ -117,6 +117,11 @@ export function uprightNear(value: number, near: Quat): Quat {
   return best;
 }
 
+/** A die resting flat with `value` up, turned about the vertical axis by any yaw (a settled throw, not a tidy row). */
+export function restingQuat(value: number, yaw: number): Quat {
+  return qMul(qAxisAngle([0, 1, 0], yaw), canonicalOrientation(value));
+}
+
 const easeOutBack = (t: number) => {
   const c1 = 1.9,
     c3 = c1 + 1;
