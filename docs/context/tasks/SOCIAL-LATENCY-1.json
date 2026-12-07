@@ -1,0 +1,67 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "SOCIAL-LATENCY-1",
+  "goal": "채팅·이모티콘 전송 지연 측정 후 개선: 탭→내 화면 즉시, 에코 대기 중 입력 차단 제거, 도배 제한 측정 기반 조정(서버 소유 검증·제한 유지)",
+  "cycle": "NEXT-SOCIAL",
+  "track": "SOCIAL-LATENCY",
+  "status": "in_progress",
+  "thread": "Speed up chat and emote sending",
+  "branch": "claude/project-thread-8byji6",
+  "prs": [],
+  "head": null,
+  "last_success_step": "측정(전·후)·구현·단위시험·문서 D-800/D-801",
+  "tests": [
+    {
+      "name": "vitest tests/social-latency.test.ts tests/online-social.test.ts",
+      "result": "pass"
+    },
+    {
+      "name": "npx tsc -b",
+      "result": "pass"
+    },
+    {
+      "name": "scripts/perf/social-latency.ts (emulated delay)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "전체 npm test·PR·ci-result·독립 검증·병합",
+    "SOCIAL-UX-3 병합 후 훅 재수출 충돌 확인",
+    "실기기 지연 미측정(OWNER 실기기 체크리스트에 포함 가능)"
+  ],
+  "decisions": [
+    {
+      "what": "낙관적 표시 + 에코 FIFO 매칭(와이어 불변), 연속 허용 3→5",
+      "why": "측정: 내 화면 왕복+50ms→25~34ms, 묶음 탭 전송 3/2/1→4. 모델: 거절 12.3%→0%",
+      "ref": "D-800"
+    },
+    {
+      "what": "서버 직렬 큐 우회 빠른 경로 채택 안 함",
+      "why": "대기는 저장 시간만큼, 장착 변경 직후 순서 역전 위험",
+      "ref": "D-801"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "클라이언트·상수 변경(D-143 수동 승인 대상 아님)",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "전체 시험 후 PR 생성, 병합 스레드에 SHA 전달"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-01T18:10:00Z",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "unspecified",
+    "rationale": "조정 지시는 Opus High 권장이나 이 스레드는 Sonnet으로 시작됨",
+    "verified": "unverifiable"
+  },
+  "wait": null
+}
