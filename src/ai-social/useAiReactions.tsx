@@ -13,16 +13,19 @@ export const AI_REACTIONS_KEY = "yachtlab.aiReactions";
 export const SHOW_MS = 2600;
 
 export function readAiReactionFlag(): AiPersonality | "random" | null {
+  // The settings switch ("적게"/"보통") picks a random personality; the device key below overrides it for testing.
+  const mode = getSettings().aiReactions;
   try {
     const v = globalThis.localStorage?.getItem(AI_REACTIONS_KEY);
     if (v === "random") return "random";
-    return (AI_PERSONALITIES as readonly string[]).includes(v ?? "") && v !== "silent" ? (v as AiPersonality) : null;
+    if ((AI_PERSONALITIES as readonly string[]).includes(v ?? "") && v !== "silent") return v as AiPersonality;
   } catch {
-    return null;
+    /* settings decide */
   }
+  return mode === "off" ? null : "random";
 }
 
-export function useAiReactions(aiSeat: number) {
+export function useAiReactions(aiSeat: number, enabled = true) {
   const reactor = useRef<AiReactor | null>(null);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   const [shown, setShown] = useState<{ id: string; key: number } | null>(null);
@@ -34,12 +37,12 @@ export function useAiReactions(aiSeat: number) {
   }, []);
   const reset = useCallback(() => {
     clear();
-    const flag = readAiReactionFlag();
+    const flag = enabled ? readAiReactionFlag() : null;
     if (!flag) { reactor.current = null; return; }
     const personality = flag === "random" ? (AI_PERSONALITIES.filter((p) => p !== "silent")[Math.floor(Math.random() * 5)] as AiPersonality) : flag;
     // own seed, unrelated to the game seed stream
-    reactor.current = new AiReactor({ personality, aiSeat, seed: (Date.now() ^ Math.floor(Math.random() * 2 ** 32)) >>> 0 });
-  }, [aiSeat, clear]);
+    reactor.current = new AiReactor({ personality, aiSeat, seed: (Date.now() ^ Math.floor(Math.random() * 2 ** 32)) >>> 0, frequency: getSettings().aiReactions === "few" ? 0.5 : 1 });
+  }, [aiSeat, enabled, clear]);
   useEffect(() => { reset(); return clear; }, [reset, clear]);
   const feed = useCallback((ev: PublicEvent | null) => {
     if (!ev || !reactor.current) return;
