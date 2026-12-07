@@ -1,0 +1,58 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "UI-P0-LAYOUT-1",
+  "goal": "알려진 레이아웃 결함(known-issues: control-overlap 3건, roll-off-screen 1건) 재현·수정",
+  "track": "UI",
+  "status": "done",
+  "branch": "claude/project-thread-exlq64",
+  "risk": "low (CSS 변수 1개 구간 추가 + 레이아웃 측정기 보정)",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "rationale": "일반 UI 수정",
+    "verified": "unverifiable"
+  },
+  "implemented": [
+    "measure.ts: 스크롤 상자에 잘려 보이지 않는 컨트롤은 판정 제외, 일부만 보이면 보이는 부분 사각형으로 겹침 판정(가로 모드 점수 행이 아래 버튼과 겹친다고 오판하던 3건)",
+    "portrait.css: 601~650px 높이 폰(360×640)의 온라인 트레이 152→134px, 굴리기 버튼이 첫 화면 안에 들어옴(18px 잘림 실제 결함)",
+    "known-issues.json: control-overlap·roll-off-screen 항목 삭제(래칫 축소)"
+  ],
+  "tests": [
+    {
+      "name": "visual-qa 프로브: local-2/local-4 가로, online-1v1 360×640",
+      "result": "pass"
+    },
+    {
+      "name": "online-tray-phone, visual-qa-online (desktop)",
+      "result": "pass",
+      "note": "320×568 시나리오가 병렬 실행에서 한 번 시간 초과, 단독 재실행 통과"
+    },
+    {
+      "name": "tsc --noEmit",
+      "result": "pass"
+    }
+  ],
+  "decisions": [
+    {
+      "what": "겹침 3건은 CSS가 아닌 측정기 보정",
+      "why": "점수표 안에서 잘려 안 보이는 행이 시트 밖 버튼과 겹친 것으로 계산된 것이며 화면상 겹침 없음"
+    }
+  ],
+  "approvals": [],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "remaining": [],
+  "next_steps": [],
+  "depends_on": [],
+  "head": null,
+  "last_success_step": "PR #527 병합, Pages 배포 확인(61a9831)",
+  "prs": [
+    527
+  ],
+  "cycle": "NEXT-3",
+  "thread": "Fix bronze dice readability and P0 UI bugs",
+  "updated_at": "2026-12-06T09:06:37Z"
+}

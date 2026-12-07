@@ -8,7 +8,7 @@
  * (no phantom bar), days before a metric existed drawn as a hatched "집계 전" band (never as 0), and a single point
  * or a tiny sample shown as a value/note rather than a stretched shape.
  */
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { compact, num, pct, shortDay, toCsv, downloadCsv } from "./format";
 import { type BlockState, type Point } from "./series";
 import { DataState, IconButton, Badge } from "./components";
@@ -16,10 +16,14 @@ import { DataState, IconButton, Badge } from "./components";
 const SERIES = Array.from({ length: 8 }, (_, i) => `var(--series-${i + 1})`);
 export const seriesColor = (slot: number) => SERIES[slot % SERIES.length];
 
+/**
+ * Width of the chart box. Measured in a layout effect so the first paint already uses the real width: with a passive effect
+ * the svg drew one frame at the 600 px fallback and pushed a phone page 273 px wider (found by the web-analytics phone test).
+ */
 function useWidth<T extends HTMLElement>(fallback = 600) {
   const ref = useRef<T>(null);
   const [w, setW] = useState(fallback);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     setW(el.clientWidth || fallback);

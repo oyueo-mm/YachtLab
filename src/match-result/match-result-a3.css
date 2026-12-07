@@ -32,22 +32,31 @@
 .a3-result-sub { margin: 0; color: var(--muted, #6b6b6b); font-size: 14px; }
 .a3-drama-ribbon { margin: 0; padding: 3px 12px; border-radius: 999px; background: var(--a3-accent); color: #fff; font-weight: 700; font-size: 13px; letter-spacing: .02em; }
 
-.a3-standings { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; text-align: start; max-height: 38vh; overflow: auto; }
-.a3-standings li { color: var(--ink, #202020); font-size: 15px; opacity: 1; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line, #e5e5e5); border-radius: 12px; background: #fff; }
-.a3-standings.solo li { grid-template-columns: auto minmax(0, 1fr) auto; }
+/* REVIEW-SUMMARY-1: 플레이어별 독립 카드. 모든 카드가 같은 너비·높이·행 구조이고 숫자는 카드 중심축에 맞춘다. */
+.a3-standings { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; text-align: center; max-height: min(46vh, 520px); overflow: auto; }
+.a3-standings.solo { grid-template-columns: minmax(0, 1fr); max-width: 260px; margin-inline: auto; width: 100%; }
+.a3-standings li { color: var(--ink, #202020); font-size: 15px; opacity: 1; display: grid; grid-template-rows: auto minmax(2.4em, auto) auto auto; justify-items: center; align-content: start; gap: 4px; padding: 10px 8px; border: 1px solid var(--line, #e5e5e5); border-radius: 14px; background: #fff; min-width: 0; }
 .a3-standings li.you { border-color: var(--a3-accent); box-shadow: 0 0 0 1px var(--a3-accent) inset; }
 .a3-standings li.winner .a3-rank { background: var(--a3-win); color: #fff; }
+.a3-card-head { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.a3-review-metrics { margin: 4px 0 0; padding: 8px 0 0; border-top: 1px solid var(--line, #eee); width: 100%; display: grid; gap: 6px; }
+.a3-review-metric { display: grid; justify-items: center; gap: 0; margin: 0; }
+.a3-review-metrics[data-state="pending"] { visibility: hidden; }
+.a3-review-metric dt { font-size: 12px; color: var(--muted, #6b6b6b); }
+.a3-review-metric dd { margin: 0; font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; min-height: 1.3em; line-height: 1.3; }
+.a3-review-metric dd.luck-plus { color: #b07d00; }
+.a3-review-metric dd.luck-minus { color: #5f6b7b; }
+.a3-review-missing { color: var(--muted, #6b6b6b); font-weight: 600; font-size: 14px; }
 .a3-rank { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--soft, #f7f7f7); font-weight: 700; font-size: 13px; }
 .a3-avatar { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; background: var(--soft, #f7f7f7); }
 .a3-avatar i { font-style: normal; font-weight: 700; }
-.a3-name { display: grid; min-width: 0; }
-.a3-name b { overflow-wrap: anywhere; font-size: 15px; color: var(--ink, #202020); }
+.a3-name { display: grid; min-width: 0; max-width: 100%; justify-items: center; align-content: start; }
+.a3-name b { overflow-wrap: anywhere; line-height: 1.25; font-size: 15px; color: var(--ink, #202020); }
 .a3-name small { color: var(--muted, #6b6b6b); font-size: 12px; }
 .a3-you { font-weight: 400; }
 .a3-forfeit { color: var(--a3-lose) !important; }
 .a3-score { color: var(--ink, #202020); font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 800; }
 .a3-score small { font-size: 12px; font-weight: 400; margin-inline-start: 2px; color: var(--muted, #6b6b6b); }
-.a3-standings.field .a3-score { font-size: 18px; }
 
 .a3-meta { margin: 0; display: inline-flex; justify-content: center; align-items: center; gap: 4px; color: var(--muted, #6b6b6b); font-size: 13px; }
 .a3-highlights { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
@@ -77,6 +86,9 @@
 .a3-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; position: relative; z-index: 1; }
 .a3-actions button { min-height: 44px; display: inline-flex; align-items: center; gap: 5px; }
 .a3-actions .rematch { display: contents; }
+.a3-main-actions button { flex: 1 1 0; justify-content: center; }
+.a3-review-actions button { flex: 1 1 0; justify-content: center; }
+.a3-more-actions button { min-height: 36px; font-size: 13px; }
 .a3-result-reopen { display: flex; gap: 6px; align-items: center; margin: 12px auto 0; min-height: 44px; }
 
 /* 축하 조각: 중앙에서 퍼졌다 사라짐 (한 번). */
@@ -111,9 +123,10 @@
 
 @media (max-width: 420px) {
   .a3-result-dialog { max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); border-radius: 14px; }
-  .a3-standings li { gap: 8px; padding: 6px 8px; }
+  .a3-standings { gap: 6px; }
+  .a3-standings li { padding: 8px 6px; }
+  .a3-review-metric dd { font-size: 17px; }
   .a3-avatar { width: 30px; height: 30px; }
-  .a3-actions button { flex: 1 1 calc(50% - 8px); justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
   .a3-burst, .a3-result-dialog .a3-result-head h2, .a3-drama-ribbon, .a3-zero-toast { animation: none !important; }
@@ -121,9 +134,6 @@
 .a3-extra { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; color: var(--muted, #6b6b6b); font-size: 13px; }
 /* 장착 승리 효과(FxBurst)는 결과 카드 위에서 떨어진다. */
 .a3-result > .fx-burst { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
-/* REVIEW-2 §11 (REV-EDU): 게임 리뷰가 무엇인지 한 줄로. 지표는 싣지 않는다. */
-.a3-review-hint { display: flex; align-items: center; justify-content: center; gap: 5px; margin: 2px 0 8px; font-size: 12.5px; color: var(--muted, #6b655d); text-align: center; word-break: keep-all; }
-.a3-review-hint svg { flex: none; }
 /* NEXT-2 §6: 다른 플레이어의 0점 기록 — 같은 알림, 기록한 사람의 색 띠로만 구분(점수판 열 색과 같다). */
 .a3-zero-toast[data-tone] { border-inline-start: 4px solid var(--zero-tone, #9a9a9a); padding-inline-start: 11px; }
 .a3-zero-toast[data-tone="me"] { --zero-tone: var(--tone-me, #d93636); }

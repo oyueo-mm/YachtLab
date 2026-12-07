@@ -127,14 +127,14 @@ for (const [label, size] of [["320x568", { width: 320, height: 568 }], ["375x667
       const bar = document.querySelector(".quick-bar")!;
       const cells = [...bar.querySelectorAll("button")].map(box);
       const hit = (p: ReturnType<typeof box>, q: ReturnType<typeof box>) => p.x < q.r && q.x < p.r && p.y < q.b && q.y < p.b;
-      const targets = [...document.querySelectorAll(".game-board .die-button, .roll-button, .dice-hold-area, .quick-pick")].map(box).filter((x) => x.h > 0);
+      const targets = [...document.querySelectorAll(".game-board .die-button, .roll-button, .dice-hold-area")].map(box).filter((x) => x.h > 0);
       const board = document.querySelector(".game-board")!;
       const dice = document.querySelector(".game-board :is(.physical-dice, .dice-row)")?.getBoundingClientRect();
       const roll = document.querySelector(".roll-button")!.getBoundingClientRect();
       return {
         cells, bar: box(bar), covers: cells.some((c) => targets.some((t) => hit(c, t))), sideways: document.documentElement.scrollWidth > innerWidth, vw: innerWidth, vh: innerHeight,
         inBoard: !!board.querySelector(".quick-bar"), board: box(board), dice: dice ? { y: dice.y, b: dice.bottom, h: dice.height } : null, roll: { y: roll.y, b: roll.bottom },
-        picks: [...document.querySelectorAll(".quick-pick")].map(box), docH: document.documentElement.scrollHeight,
+        docH: document.documentElement.scrollHeight,
       };
     });
     const m = await read();
@@ -162,23 +162,12 @@ for (const [label, size] of [["320x568", { width: 320, height: 568 }], ["375x667
     // the document does not scroll on the phones whose first screen can hold the whole table (taller ones; 568/667 keep the
     // secondary tools row below the board, as before this change)
     if (portrait && size.height >= 844) expect(m.docH).toBeLessThanOrEqual(m.vh);
-    // after a roll the quick score picks are on the first screen too, and the bar still clears them
-    // (the first seat is random: only the player on turn can roll)
+    // after a roll the bar still clears the dice and the roll button (the first seat is random: only the player on turn can roll)
     if (portrait && (await a.locator(".roll-button").isEnabled())) {
       await a.locator(".roll-button").tap();
-      await expect(a.locator(".quick-pick").first()).toBeVisible({ timeout: 10_000 });
-      await a.waitForTimeout(2500);
+      await a.waitForTimeout(3000);
       const after = await read();
       expect(after.covers).toBe(false);
-      expect(after.picks.length).toBeGreaterThan(0);
-      // the label and the value sit inside the pick (the label's top was cut off at 375×667)
-      const clipped = await a.evaluate(() => [...document.querySelectorAll(".quick-pick:not(.zero)")].filter((p) => {
-        const r = p.getBoundingClientRect(), l = p.querySelector("span")!.getBoundingClientRect(), v = p.querySelector("strong")!.getBoundingClientRect();
-        return l.top < r.top + 1 || v.bottom > r.bottom - 1;
-      }).length);
-      expect(clipped, "추천 점수 칸의 라벨·점수가 칸 안에 들어옴").toBe(0);
-      // (on a 568px phone they were already below the fold before the bar; 667px and taller keep them on the first screen)
-      if (size.height >= 667) for (const p of after.picks) expect(p.b, "빠른 점수 선택이 화면 안").toBeLessThanOrEqual(after.vh + 1);
       expect(after.roll.b).toBeLessThanOrEqual(after.vh);
     }
     // one tap on a slot sends; the rest are in 더보기 (nothing lost on a narrow phone); the popup stays on screen and moves nothing

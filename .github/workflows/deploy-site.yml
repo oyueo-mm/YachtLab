@@ -162,4 +162,9 @@ jobs:
           want=$(cat "$RUNNER_TEMP/site-release/build.txt")
           check() { for i in $(seq 1 12); do got=$(curl -fsS --max-time 15 "$1/version.json?t=$(date +%s)" | jq -r .build 2>/dev/null || true); [ "$got" = "$want" ] && return 0; sleep 10; done; return 1; }
           check "https://yachtdicelab-site.hoho96385210.workers.dev" || { echo "::error::workers.dev does not serve build $want"; exit 1; }
-          if check "https://yachtdicelab.app"; then echo "official domain serves $want"; else echo "::warning::https://yachtdicelab.app does not serve $want yet (domain not attached or still propagating)"; fi
+          if check "https://yachtdicelab.app"; then
+            echo "official domain serves $want"
+            timeout 120s node scripts/seo/verify-redirects.mjs || echo "::warning::Review the official host redirect audit above"
+          else
+            echo "::warning::https://yachtdicelab.app does not serve $want yet (domain not attached or still propagating)"
+          fi

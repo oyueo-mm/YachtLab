@@ -1,42 +1,62 @@
 {
   "": {
     "fingerprint": "9000ff3fafd97dc8",
-    "lastmod": "2026-12-02"
+    "lastmod": "2026-12-03"
   },
   "guide/": {
-    "fingerprint": "e28f71fb106e21e3",
-    "lastmod": "2026-12-02"
+    "fingerprint": "4591309996dfaf6a",
+    "lastmod": "2026-12-06"
   },
   "research/": {
-    "fingerprint": "93b95f4122938353",
-    "lastmod": "2026-12-02"
+    "fingerprint": "df424321da0e7bb6",
+    "lastmod": "2026-12-06"
   },
   "research/en/": {
-    "fingerprint": "1aa4a5a7656994a6",
-    "lastmod": "2026-12-02"
+    "fingerprint": "0570a94f0358f74f",
+    "lastmod": "2026-12-06"
+  },
+  "stats/": {
+    "fingerprint": "0ab9558739cc8c89",
+    "lastmod": "2026-12-06"
+  },
+  "strategy/opening/": {
+    "fingerprint": "1c73cd676b8f2a41",
+    "lastmod": "2026-12-06"
+  },
+  "strategy/bonus/": {
+    "fingerprint": "e909675ca107dd5b",
+    "lastmod": "2026-12-06"
+  },
+  "strategy/order/": {
+    "fingerprint": "59c14bcf3f271180",
+    "lastmod": "2026-12-06"
   },
   "faq/": {
-    "fingerprint": "2e66c3fee1900791",
-    "lastmod": "2026-12-02"
+    "fingerprint": "eaf597768ec0e364",
+    "lastmod": "2026-12-06"
+  },
+  "solo/": {
+    "fingerprint": "8a0f61fcde2868b0",
+    "lastmod": "2026-12-06"
   },
   "ai/": {
-    "fingerprint": "4d3a221be49f5193",
-    "lastmod": "2026-12-02"
+    "fingerprint": "dc42125a7ba2c58a",
+    "lastmod": "2026-12-06"
   },
   "multiplayer/": {
-    "fingerprint": "ef67a3c5109e4bb4",
-    "lastmod": "2026-12-02"
+    "fingerprint": "a25e6b9ccd8bce34",
+    "lastmod": "2026-12-06"
   },
   "strategy/": {
-    "fingerprint": "2514077f8841dd9c",
-    "lastmod": "2026-12-02"
+    "fingerprint": "ad29cc8f8b939995",
+    "lastmod": "2026-12-06"
   },
   "scores/": {
-    "fingerprint": "a5e5cf8e4318528f",
-    "lastmod": "2026-12-02"
+    "fingerprint": "be9258224e5f6045",
+    "lastmod": "2026-12-06"
   },
   "probability/": {
-    "fingerprint": "e1c650e6f6ad684b",
-    "lastmod": "2026-12-02"
+    "fingerprint": "53ccfb8ed41cf878",
+    "lastmod": "2026-12-06"
   }
 }

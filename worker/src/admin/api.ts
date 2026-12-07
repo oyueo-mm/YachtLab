@@ -4,6 +4,7 @@ import type { SessionUser } from "../accounts-api";
 import { adminRewardPolicy } from "../grants";
 import { ACTION_KINDS, CONFIRM_ISSUANCE_AT, GRANT_CAPS, can, permissionsOf, type ActionKind, type AdminSettings, type Permission, type Role } from "./roles";
 import { CODE_NO_END, cleanText, type DeliverResult, type InboxItem, type RewardPayload, type SanctionPayload, type SuggestionRewardPayload } from "./store";
+import { buildReport, SECTIONS, type PlayInput, type Section, type ActDay } from "./report";
 import { economyStats, endStats, itemStats, ledgerStats, matchStats, matchingStats, payoutStats, quality, questStats, summary, systemStats, type DayCounters, type LedgerReport } from "./stats";
 import type { InboxView } from "./member";
 import { CHALLENGE_MS, PasskeyError, b64u, clientChallenge, sameHash, verifyAssertion, verifyRegistration, type AssertionInput, type RegistrationInput } from "./passkey";
@@ -85,6 +86,10 @@ export type AdminBackends = {
   hubRange?(from: number, to: number): Promise<{ days: DayCounters[]; hourlySince?: string; generatedAt?: number }>;
   /** ANALYTICS-2 client-reported daily counters (PlayStats.summary); absent while PLAY_STATS is off. */
   playStats?(from: string, to: string): Promise<unknown | null>;
+  /** SEO-GSC-1: last Search Console collection (null = none yet); absent on older backends. */
+  searchConsole?(): Promise<import("./seo-dashboard").SearchConsoleData | null>;
+  /** CF-ANALYTICS-1: last Cloudflare analytics collection (null = none yet); absent on older backends. */
+  webAnalytics?(): Promise<import("./web-analytics").CloudflareAnalyticsData | null>;
   usage(): Promise<unknown>;
   liveActivity(): Promise<unknown>;
   flags: Record<string, unknown>;
@@ -488,6 +493,39 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
         if (sum === undefined) return reply(200, { status: "failed", trust: "client-reported" });
         if (sum === null) return fail(400, "INVALID", "기간을 확인해 주세요(최대 92일).");
         return reply(200, { status: "ok", clamped: r.len > 92, generatedAt: now, ...(sum as object) });
+      }
+      // ADMIN-REPORT-1: one aggregate report (JSON; the console renders Markdown/CSV from it). Admin session + stats.read only, never public.
+      if (path === "/api/admin/report") {
+        const denied = need("stats.read"); if (denied) return denied;
+        const r = statsRange(url, now, 30);
+        const asked = (url.searchParams.get("sections") ?? "").split(",").filter((x): x is Section => (SECTIONS as readonly string[]).includes(x));
+        const sections = asked.length ? SECTIONS.filter((s) => asked.includes(s)) : [...SECTIONS];
+        const compare = url.searchParams.get("compare") !== "0";
+        const [hub, prevHub, activity, ledger, usage, play, search, web] = await Promise.all([
+          b.hubRange ? b.hubRange(r.from, r.to) : b.hubReport(r.len),
+          compare && b.hubRange ? b.hubRange(r.prevFrom, r.prevTo).catch(() => null) : Promise.resolve(null),
+          b.admin.op<{ days: ActDay[]; indexedMembers?: number; since?: string | null }>("activityRange", r.prevFrom, r.to).catch(() => null),
+          b.admin.op<LedgerReport>("ledgerReport", r.prevFrom, r.to).catch(() => null),
+          b.usage().catch(() => null),
+          (async (): Promise<PlayInput> => {
+            if (!b.playStats) return { status: "off", rows: [] };
+            const lo = isoDate(Math.max(compare ? r.prevFrom : r.from, r.to - 91));
+            const sum = (await b.playStats(lo, isoDate(r.to)).catch(() => undefined)) as { rows?: { day: string; key: string; n: number }[]; keptFrom?: string } | null | undefined;
+            return sum ? { status: "ok", rows: sum.rows ?? [], keptFrom: sum.keptFrom ?? null, clamped: (compare ? r.prevFrom : r.from) < r.to - 91 } : { status: "failed", rows: [] };
+          })(),
+          b.searchConsole ? b.searchConsole().catch(() => null) : Promise.resolve(null),
+          b.webAnalytics ? b.webAnalytics().catch(() => null) : Promise.resolve(null),
+        ]);
+        const inR = (d: string) => d >= isoDate(r.from) && d <= isoDate(r.to);
+        const days = (activity?.days ?? []) as ActDay[];
+        const pick = (rep: LedgerReport, lo: number, hi: number): LedgerReport => (rep ? { ...rep, rows: rep.rows.filter((x) => x.day >= isoDate(lo) && x.day <= isoDate(hi)) } : null);
+        await audit("stats.report", "ok", "", { sections: sections.join(","), days: r.len });
+        return reply(200, buildReport({
+          now, sections, compare, range: { from: isoDate(r.from), to: isoDate(r.to), days: r.len }, prev: { from: isoDate(r.prevFrom), to: isoDate(r.prevTo) },
+          hub: hub.days, hubPrev: prevHub ? prevHub.days : null, hourlySince: (hub as { hourlySince?: string }).hourlySince ?? null,
+          act: days.filter((x) => inR(x.day)), actPrev: compare ? days.filter((x) => !inR(x.day)) : [], indexed: activity?.indexedMembers ?? null, actSince: (activity as { since?: string | null } | null)?.since ?? null,
+          ledger: pick(ledger, r.from, r.to), ledgerPrev: compare ? pick(ledger, r.prevFrom, r.prevTo) : null, play, usage, search, web,
+        }));
       }
       if (path === "/api/admin/stats/ledger-scan") {
         const denied = need("stats.read"); if (denied) return denied;

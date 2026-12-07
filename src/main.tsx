@@ -37,10 +37,13 @@ import "./ui/portrait.css";
 // MULTI-UX: the 3+ seat table (scoped to .online-multi / .multi-local-game); last so it wins over the older layers.
 import "./ui/score-align.css";
 import "./play/multi-table.css";
+import "./social/feed-scale.css";
+import "./ui/board-split.css";
 import { captureAttribution } from "./analytics/attribution";
 import { registerVisit } from "./play/tutorial-progress";
 import { watchInstall } from "./pwa/install";
 import { setOptOutSource, startPlayStats } from "./analytics/play-stats";
+import { captureTrafficClass, excludedFromStats } from "./analytics/traffic-class";
 import { getSettings } from "./settings";
 import { onlineServerUrl, serverFeatures } from "./online/client";
 import { preboot } from "./move/preboot";
@@ -73,7 +76,9 @@ void preboot().then(() => {
   // Campaign links: remember first/latest utm_* on this device and tidy the address bar (D-065).
   captureAttribution();
   // ANALYTICS-2 (D-614): anonymous counters, only while the server's PLAY_STATS flag is on and the player has not opted out.
-  setOptOutSource(() => !getSettings().usageStats);
+  // D-1171: the operator's own devices (?traffic=internal) and automated browsers (navigator.webdriver) report nothing.
+  captureTrafficClass();
+  setOptOutSource(() => !getSettings().usageStats || excludedFromStats());
   {
     const statsServer = onlineServerUrl();
     if (statsServer) void serverFeatures(statsServer).then((f) => startPlayStats(statsServer, f.playStats === true), () => startPlayStats(statsServer, false));

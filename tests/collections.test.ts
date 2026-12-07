@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG_REV, ITEMS, itemById, lookAt, sellableOn } from "../src/economy/live/catalog";
-import { COLLECTIONS, collectionProgress, collectionsOf, synergyOf } from "../src/economy/live/collections";
+import { isOnSale } from "../src/economy/live/catalog";
+import { COLLECTIONS, collectionItems, collectionProgress, collectionsOf, synergyOf } from "../src/economy/live/collections";
 import { DRAW_TIERS, drawItems } from "../src/economy/live/draw";
 import { DICE_FX } from "../src/dice3d/dice-fx";
 import { BOARD_FX } from "../src/board-fx";
@@ -8,7 +9,7 @@ import { contrast } from "../src/dice3d/face-paint";
 
 describe("테마 컬렉션 (2026-11-27)", () => {
   it("모든 컬렉션은 실제 상품의 주사위와 보드판을 가지고, 우선 테마 10개를 덮는다", () => {
-    expect(COLLECTIONS.map((c) => c.id)).toEqual(["lightning", "meadow", "bloom", "sakura", "forest", "abyss", "lava", "frost", "cosmos", "aurora"]);
+    expect(COLLECTIONS.map((c) => c.id).slice(0, 10)).toEqual(["lightning", "meadow", "bloom", "sakura", "forest", "abyss", "lava", "frost", "cosmos", "aurora"]); // later collections (COLLECTION-2: zen, cafe …) are appended
     for (const c of COLLECTIONS) {
       expect(c.dice.length, c.id).toBeGreaterThan(0);
       expect(c.boards.length, c.id).toBeGreaterThan(0);
@@ -34,12 +35,44 @@ describe("테마 컬렉션 (2026-11-27)", () => {
     for (const id of ["dice.meadow", "dice.flower", "dice.sakura"]) expect(lookAt(itemById(id), 3).dice!.glow, id).toBeUndefined();
     // the random draw pools contain exactly the launch items (odds of existing items unchanged)
     for (const tier of DRAW_TIERS) expect(drawItems("standard", tier).some((i) => i.rev === 2)).toBe(false);
-    expect(CATALOG_REV).toBe(5); // rev 5 = 92 shop chat lines and emotes + 3 free (CHAT-CATALOG-2); rev 4 = upgrade support for four bubbles (BAL option E); rev 3 = C5 activity-streak titles only (achievement-only, never sold)
+    expect(CATALOG_REV).toBeGreaterThanOrEqual(6); // rev 9 = COSMETIC-COLLECTION-2 (수묵화); rev 8 = COSMETIC-COLLECTION-2 (레트로 아케이드·항해 지도); rev 7 = COSMETIC-COLLECTION-2 (고요한 정원·디저트 카페); rev 6 = the 12 emotes of the second Die series (DIE-DESIGN-3); rev 5 = 92 shop chat lines and emotes + 3 free (CHAT-CATALOG-2); rev 4 = upgrade support for four bubbles (BAL option E); rev 3 = C5 activity-streak titles only (achievement-only, never sold)
     // an older server (no revision) cannot sell them; a revision-2 server can
     const thunder = itemById("dice.thunder")!;
     expect(sellableOn(thunder, undefined)).toBe(false);
     expect(sellableOn(thunder, 2)).toBe(true);
     expect(sellableOn(itemById("dice.lava")!, undefined)).toBe(true);
+  });
+  it("레트로 아케이드·항해 지도(카탈로그 8판): 레어 주사위 Lv.1, 에픽 보드판 Lv.1~3, 상점 먼저(GACHA-POOL-3@2부터 뽑기 포함), 짝 시너지", () => {
+    const fresh = ITEMS.filter((i) => i.rev === 8 && ["arcade", "nautical"].some((c) => collectionsOf(i.id).some((x) => x.id === c)));
+    expect(fresh.map((i) => i.id).sort()).toEqual(["board.arcade_screen", "board.sea_chart", "dice.brass_parchment", "dice.pixel_cube"]);
+    for (const i of fresh) {
+      expect(i.drawExcluded, i.id).toBeFalsy();
+      expect(i.tier, i.id).toBe(i.category === "dice" ? "rare" : "epic");
+      expect(i.maxLevel, i.id).toBe(i.category === "dice" ? 1 : 3);
+      if (i.category === "dice") {
+        const l = lookAt(i, 1).dice!;
+        expect(contrast(l.face, l.pip), i.id).toBeGreaterThan(4.5);
+      } else expect(BOARD_FX[i.id], i.id).toBeTruthy();
+    }
+    expect(synergyOf("dice.pixel_cube", "board.arcade_screen")?.kind).toBe("arcade");
+    expect(synergyOf("dice.brass_parchment", "board.sea_chart")?.kind).toBe("nautical");
+    expect(synergyOf("dice.pixel_cube", "board.sea_chart")).toBeNull();
+    for (const id of fresh.map((i) => i.id)) expect(DRAW_TIERS.some((tier) => drawItems("standard", tier).some((i) => i.id === id)), id).toBe(true);
+  });
+  it("수묵화(카탈로그 9판): 에픽 주사위·보드판 Lv.1~3, 판매 전용, 짝 시너지", () => {
+    const fresh = ITEMS.filter((i) => i.rev === 9);
+    expect(fresh.map((i) => i.id).sort()).toEqual(["board.ink_landscape", "dice.ink_hanji"]);
+    for (const i of fresh) {
+      expect(i.drawExcluded, i.id).toBe(true);
+      expect(i.tier, i.id).toBe("epic");
+      expect(i.maxLevel, i.id).toBe(3);
+    }
+    expect(BOARD_FX["board.ink_landscape"]).toBeTruthy();
+    const l = lookAt(itemById("dice.ink_hanji")!, 1).dice!;
+    expect(contrast(l.face, l.pip)).toBeGreaterThan(4.5);
+    expect(synergyOf("dice.ink_hanji", "board.ink_landscape")?.kind).toBe("ink");
+    expect(synergyOf("dice.ink_hanji", "board.sea_chart")).toBeNull();
+    for (const tier of DRAW_TIERS) expect(drawItems("standard", tier).some((i) => i.rev === 9)).toBe(false);
   });
   it("시너지는 같은 컬렉션의 주사위와 보드판을 함께 장착했을 때만", () => {
     expect(synergyOf("dice.thunder", "board.storm")?.kind).toBe("lightning");
@@ -50,6 +83,17 @@ describe("테마 컬렉션 (2026-11-27)", () => {
     const c = COLLECTIONS.find((x) => x.id === "lava")!;
     expect(collectionProgress(c, new Set(["dice.lava"]))).toMatchObject({ have: 1, synergyReady: false });
     expect(collectionProgress(c, new Set(["dice.lava", "board.volcano"]))).toMatchObject({ synergyReady: true });
+  });
+  it("판매 종료 상품은 보유자에게만 분모에 들어간다: 신규 이용자는 지금 얻을 수 있는 상품만으로 100%", () => {
+    const lava = COLLECTIONS.find((x) => x.id === "lava")!; // extras: emote.fire (off sale)
+    const fresh = collectionProgress(lava, new Set());
+    const owner = collectionProgress(lava, new Set(["emote.fire"]));
+    expect(owner.total).toBe(fresh.total + 1);
+    expect(owner.have).toBe(1);
+    for (const c of COLLECTIONS) {
+      const all = collectionItems(c).filter(isOnSale).map((i) => i.id);
+      expect(collectionProgress(c, new Set(all))).toMatchObject({ have: all.length, total: all.length }); // 100% without any off-sale item
+    }
   });
 });
 

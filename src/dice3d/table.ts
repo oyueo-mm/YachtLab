@@ -10,6 +10,7 @@ import { studioScene } from "./studio-env";
 import { diceMaterialSpec, liteSpec, motionGlow, stepEnergy, type DiceMaterialSpec } from "./dice-material";
 import { MATERIAL_ORDER, canonicalOrientation, finalValue, playRate, prepareThrow, throwKey, qAxisAngle, qDot, qMul, qSlerp, simulateThrow, topFace, type PreparedThrow, type Quat, type SimResult } from "./physics";
 import { CLASSIC_DICE, blobTexture, type DiceColors, type Quality } from "./stage";
+import type { BoardLight } from "./board-light";
 import { GLOW_BASE, buildDieMaterials } from "./die-materials";
 
 /**
@@ -165,6 +166,9 @@ export const landSoundOf = (id?: string) => diceFx(id)?.sound ?? null;
 /** Emission level of glowing pips (they are masked, so this no longer tints the whole die). */
 // GLOW_BASE: see die-materials.ts
 
+/** Colour and strength (0..1) of the stage light of a draw result (GACHA-FUN-3). */
+export type StageTone = { color: number; power: number };
+
 export class DiceTable {
   readonly canvas: HTMLCanvasElement;
   private renderer: THREE.WebGLRenderer;
@@ -200,6 +204,10 @@ export class DiceTable {
   private blobs = new Map<number, THREE.Mesh>();
   private light: THREE.DirectionalLight;
   private rim: THREE.DirectionalLight;
+  private fill: THREE.HemisphereLight;
+  /** GACHA-FUN-3: dice shown dimmed while others are emphasised (clones of the die's materials, scaled darker). */
+  private dimmed = new Set<number>();
+  private dimMaterials = new Map<number, THREE.MeshStandardMaterial[]>();
   private blob: THREE.CanvasTexture;
   private blobGeometry = new THREE.PlaneGeometry(1.5, 1.5);
   private blobMaterials: THREE.MeshBasicMaterial[] = [];
@@ -247,7 +255,8 @@ export class DiceTable {
     const stored = storedMaterialTier();
     this.software = softwareGL(this.renderer);
     this.matTier = stored >= 0 ? stored : this.software ? 2 : quality === "3d" ? 1 : 0;
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xa8a8a8, 1.45));
+    this.fill = new THREE.HemisphereLight(0xffffff, 0xa8a8a8, 1.45);
+    this.scene.add(this.fill);
     this.light = new THREE.DirectionalLight(0xffffff, 0.95);
     this.scene.add(this.light, this.light.target);
     // A weak back light from the far side: an edge highlight that separates polished dice from the board.
@@ -424,9 +433,10 @@ export class DiceTable {
     const b = this.blobs.get(id);
     if (b) {
       const h = Math.max(0, p.y - 0.5);
-      b.position.set(p.x + 0.04, 0.002, p.z + 0.07);
-      b.scale.setScalar((0.82 + h * 0.3) * scale);
-      (b.material as THREE.MeshBasicMaterial).opacity = Math.max(0.1, 0.62 - h * 0.34);
+      // the key light is up-left: the shadow falls a little down-right and spreads as the die lifts (wider than the die so it shows on any board)
+      b.position.set(p.x + 0.1 * (1 + h), 0.002, p.z + 0.16 * (1 + h));
+      b.scale.setScalar((1.08 + h * 0.34) * scale);
+      (b.material as THREE.MeshBasicMaterial).opacity = Math.max(0.1, 0.9 - h * 0.45);
     }
     this.onPose?.(id, p);
   }
@@ -499,11 +509,14 @@ export class DiceTable {
     // the six materials (fewer program state changes per frame, as before FX-1).
     for (const mats of this.dieMaterials.values()) mats.forEach((m) => m.dispose());
     this.dieMaterials.clear();
+    for (const mats of this.dimMaterials.values()) mats.forEach((m) => m.dispose());
+    this.dimMaterials.clear();
     for (const [id, mesh] of this.meshes) mesh.material = this.materialsFor(id);
     old.forEach((t) => t.dispose());
     this.energy.clear();
   }
   private materialsFor(id: number) {
+    if (this.dimmed.has(id)) return this.dimmedFor(id);
     if (!this.motionOn) return this.materials;
     let mats = this.dieMaterials.get(id);
     if (!mats) {
@@ -511,6 +524,61 @@ export class DiceTable {
       this.dieMaterials.set(id, mats);
     }
     return mats;
+  }
+  private dimmedFor(id: number) {
+    let mats = this.dimMaterials.get(id);
+    if (!mats) {
+      mats = this.materials.map((m) => {
+        const c = m.clone();
+        c.color.setScalar(0.4);
+        c.emissiveIntensity = 0;
+        return c;
+      });
+      this.dimMaterials.set(id, mats);
+    }
+    return mats;
+  }
+  /**
+   * GACHA-FUN-3: show these dice dimmed (the ones that did not make the hand) so the dice that did stand out.
+   * Pure look: no pose, physics or face changes. `null` / empty restores every die.
+   */
+  setDimmed(ids: Iterable<number> | null) {
+    this.dimmed = new Set(ids ?? []);
+    for (const [id, mesh] of this.meshes) mesh.material = this.materialsFor(id);
+    this.requestRender();
+  }
+  /** GACHA-FUN-3: tint the table's lights for the stage (a result's tier colour); `null` is the neutral table. */
+  setTone(tone: StageTone | null) {
+    this.tone = tone;
+    this.applyLights();
+  }
+  /** Board light: a themed board's faint bounce / edge colour on the dice (null: plain table). */
+  setBoardLight(l: BoardLight | null) {
+    this.boardLight = l;
+    this.applyLights();
+  }
+  private tone: StageTone | null = null;
+  private boardLight: BoardLight | null = null;
+  private applyLights() {
+    const tone = this.tone;
+    const color = tone ? tone.color : 0xffffff;
+    const k = tone ? tone.power : 0;
+    const b = this.boardLight, bc = b ? new THREE.Color(b.color) : null, bk = b ? b.power : 0;
+    this.light.color.setHex(0xffffff);
+    if (bc) this.light.color.lerp(bc, 0.3 * bk);
+    this.light.color.lerp(new THREE.Color(color), 0.55 * k);
+    this.light.intensity = 0.95 + 0.3 * k + 0.25 * bk; // a coloured key loses some brightness: give it back
+    // the board's colour bounces up from the table (ground colour of the sky/ground light) and edges the dice from behind
+    this.fill.groundColor.setHex(0xa8a8a8);
+    if (bc) this.fill.groundColor.lerp(bc, 1.0 * bk);
+    this.rim.color.setHex(0xdfe8ff);
+    if (bc) this.rim.color.lerp(bc, 0.9 * bk);
+    this.rim.color.lerp(new THREE.Color(color), 0.8 * k);
+    this.rim.intensity = 0.32 + 0.55 * k + 0.3 * bk;
+    this.fill.color.setHex(0xffffff);
+    if (bc) this.fill.color.lerp(bc, 0.5 * bk);
+    this.fill.color.lerp(new THREE.Color(color), 0.18 * k);
+    this.requestRender();
   }
   /** Material class of the current look (diagnostics / tests). */
   get materialClass() {

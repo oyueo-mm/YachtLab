@@ -20,14 +20,20 @@ export const OFFLINE = {
    * win of the day per difficulty, and one first win ever per difficulty. A submission without a difficulty
    * (older clients) counts as 매우 쉬움.
    */
-  version: "OFF-O3@1",
+  version: "OFF-O3@2",
+  /**
+   * OFFLINE-REWARD-2 REC-B (OWNER adopted 2026-12-03, project message cmsg_012b5mPN1bhJJ1JNbsYDmRxe8SRKrmsd3h1YWJmFi2rKWs,
+   * D-1131, docs/economy/OFFLINE-REWARD-2.md): AI complete 8 (was 4), win bonus by difficulty +1/+2/+3/+5/+6 (was
+   * +1/+1/+2/+3/+3), solo 6 (was 3), local 8 (was 4). The daily match bonus, first wins and the daily cap are unchanged.
+   * The forged-script ceiling (hardest difficulty claimed, 10 wins a day) stays below the online daily maximum (D-331).
+   */
   match: {
-    ai: { complete: 4, win: 1 },
-    solo: { complete: 3, win: 0 },
-    local: { complete: 4, win: 0 },
+    ai: { complete: 8, win: 0 },
+    solo: { complete: 6, win: 0 },
+    local: { complete: 8, win: 0 },
   } satisfies Record<OfflineMode, { complete: number; win: number }>,
   /** Offline AI win bonus by difficulty (replaces `match.ai.win`). */
-  aiWin: [1, 1, 2, 3, 3] as const,
+  aiWin: [1, 2, 3, 5, 6] as const,
   /** First offline AI win of the KST day per difficulty (ledger `ofd:<day>:<difficulty>`), inside the daily cap. */
   firstWinDaily: [0, 0, 4, 8, 12] as const,
   /** First offline AI win ever per difficulty (ledger `ofe:<difficulty>`), inside the daily cap. */

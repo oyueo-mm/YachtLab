@@ -68,7 +68,7 @@ for (const width of [undefined, 360, 320] as const) {
 
     // a correct first answer opens the reward popup (DAILY-PUZZLE-REWARD-FX); close it to read the result
     const popup = page.getByRole("dialog", { name: /정답이에요/ });
-    const result = card.getByRole("region", { name: /결과와 해설/ });
+    const result = card.getByRole("region", { name: /^결과$/ });
     await expect(result).toBeVisible();
     if (await popup.waitFor({ timeout: 1500 }).then(() => true, () => false)) {
       await popup.getByRole("button", { name: "계속하기" }).click();
@@ -77,31 +77,67 @@ for (const width of [undefined, 360, 320] as const) {
     } else await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(result.locator(".daily-verdict h3")).toHaveText(/정답이에요!|아쉬워요/);
     const correct = (await result.locator(".daily-verdict h3").innerText()).includes("정답");
-    const summary = result.getByLabel("내 선택과 최선 비교");
-    // a correct answer is stated once; a wrong one shows mine, the best and the loss (DAILY-PUZZLE-RESULT-2)
-    if (correct) await expect(summary).toContainText("내 선택 · 최선");
-    else await expect(summary).toContainText("내 선택");
-    await expect(result.locator(".daily-core")).toContainText("핵심 전략");
-    await expect(result.locator("details.daily-detail")).toHaveCount(1);
-    await expect(result.locator(".daily-reco, .daily-compare, .daily-values-wrap table")).toHaveCount(0);
+    // verdict and reward only: no explanation, no value comparison (DAILY-UX-3)
+    await expect(result.locator(".daily-core, .daily-summary, .daily-values-wrap, details.daily-detail")).toHaveCount(0);
     // a correct first answer shows the coins the server paid; a wrong one says the free try is used
     if (correct) await expect(result.locator(".daily-coin")).toContainText(/\+10코인/);
     else await expect(result.locator(".daily-coin")).toContainText("내일 다시 도전");
     await expect(page.getByRole("tab", { name: /쉬움/ })).toContainText(correct ? "클리어" : "오답");
     await expect(result.getByRole("button", { name: "다음 난이도 풀기" })).toBeVisible();
-    // top 3 by default; the full list folds out (a probability question has no list)
-    const rows = result.locator(".daily-values li");
-    if (await result.getByRole("button", { name: /전체 \d+개 비교 펼치기/ }).count()) {
-      expect(await rows.count()).toBeLessThanOrEqual(4);
-      await result.getByRole("button", { name: /전체 \d+개 비교 펼치기/ }).click();
-      expect(await rows.count()).toBeGreaterThan(3);
-    }
     if (process.env.REWARD_SHOT) await page.screenshot({ path: `${process.env.REWARD_SHOT}/puzzle-result-${width ?? "pc"}.png`, fullPage: true });
     expect(await overflow(page)).toBeLessThanOrEqual(1);
     await result.getByRole("button", { name: "다음 난이도 풀기" }).click();
     await expect(page.getByRole("tab", { name: /보통/ })).toHaveAttribute("aria-selected", "true");
     expect(await overflow(page)).toBeLessThanOrEqual(1);
     if (width) for (const b of await page.locator(".daily-next button, .daily-level-tabs button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(36);
+  });
+}
+
+/** 오늘의 요트 개선: the puzzle table is the player's own (equipped board surface), as in a real game. */
+test("퍼즐 보드: 장착한 보드판이 판 위에 적용된다", async ({ browser }, testInfo) => {
+  test.skip(testInfo.project.name === "mobile", "layout is the same on both; one run is enough");
+  test.setTimeout(90_000);
+  const session = await fakeLogin(worker.url, idp, `puzzle-look-${testInfo.project.name}`, ORIGIN);
+  const page = await visitor(browser, session);
+  await page.route("**/api/me/economy*", async (route) => {
+    const res = await route.fetch();
+    const j = await res.json();
+    j.snapshot.look = { ...j.snapshot.look, dice: "dice.bronze", diceLv: 1, board: "board.volcano", boardLv: 1 };
+    await route.fulfill({ response: res, json: j });
+  });
+  await page.goto(at("daily"));
+  await page.getByRole("button", { name: "퍼즐 풀기" }).click();
+  // the first puzzle may be a probability question (no table): go to a level that shows the board
+  for (const level of [/쉬움/, /보통/, /어려움/]) {
+    await page.getByRole("tab", { name: level }).click();
+    if (await page.locator(".daily-puzzle-board").count()) break;
+  }
+  const board = page.locator(".daily-puzzle-board");
+  await expect(board).toHaveClass(/board-themed/);
+});
+/** DAILY-PUZZLE-COMPACT-1: on a phone held upright the dice and the whole 12-row sheet share one screen (upper / lower halves side by side). */
+for (const width of [360, 320] as const) {
+  test(`퍼즐 모바일: 주사위와 12행 점수판이 한 화면 (${width})`, async ({ browser }, testInfo) => {
+    test.skip(testInfo.project.name === "mobile", "the browser context is made here");
+    test.setTimeout(90_000);
+    const session = await fakeLogin(worker.url, idp, `puzzle-compact-${width}`, ORIGIN);
+    const page = await visitor(browser, session, width);
+    await page.goto(at("daily"));
+    await page.getByRole("button", { name: "퍼즐 풀기" }).click();
+    for (const level of [/쉬움/, /보통/, /어려움/]) {
+      await page.getByRole("tab", { name: level }).click();
+      if (await page.locator(".daily-puzzle-board").count()) break;
+    }
+    const sheet = page.locator(".daily-puzzle-card .ui1-sheet");
+    await expect(sheet).toBeVisible();
+    await page.waitForTimeout(500);
+    const m = await page.evaluate(() => {
+      const r = (q: string) => document.querySelector(q)!.getBoundingClientRect();
+      return { vh: innerHeight, sheetBottom: r(".ui1-sheet").bottom, upperLeft: r(".score-upper").left, lowerLeft: r(".score-lower").left, upperRight: r(".score-upper").right };
+    });
+    expect(m.lowerLeft).toBeGreaterThanOrEqual(m.upperRight - 1); // two columns, not one tall stack
+    if (width === 360) expect(m.sheetBottom).toBeLessThanOrEqual(m.vh); // 360×800: whole sheet visible without scrolling
+    expect(await overflow(page)).toBeLessThanOrEqual(1);
   });
 }
 
@@ -132,12 +168,12 @@ for (const mode of ["motion", "reduced"] as const) {
     await page.keyboard.press("Escape");
     await expect(popup).toHaveCount(0);
     await expect(coins).toHaveAttribute("data-value", String(before + 10));
-    await expect(card.getByRole("region", { name: /결과와 해설/ })).toBeVisible();
+    await expect(card.getByRole("region", { name: /^결과$/ })).toBeVisible();
     expect(await overflow(page)).toBeLessThanOrEqual(1);
     // reload and revisit: the saved result shows, the popup does not come back
     await page.reload();
     await page.getByRole("button", { name: "퍼즐 풀기" }).click();
-    await expect(page.locator(".daily-puzzle-card").getByRole("region", { name: /결과와 해설/ })).toBeVisible();
+    await expect(page.locator(".daily-puzzle-card").getByRole("region", { name: /^결과$/ })).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByTestId("coins").first()).toHaveAttribute("data-value", String(before + 10));
   });

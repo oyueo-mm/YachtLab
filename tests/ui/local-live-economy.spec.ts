@@ -114,7 +114,7 @@ test("로그인 회원: 상점 구매 → 강화 → 뽑기가 실제 Worker(운
   const session = await fakeLogin(worker.url, idp, "verify-economy", ORIGIN);
   const e0 = (await call(session, "/api/me/economy")).body.snapshot;
   expect(e0.wallet).toEqual({ coins: 500, gems: 20 }); // new-member grant, once
-  // 대단해요 (common emote): 185 coins, upgrade Lv.1→2 55 coins; one draw 250 coins
+  // 신남 (common emote): 185 coins, upgrade Lv.1→2 55 coins; one draw 250 coins
   await earn(session, 185 + 110 + 250);
   const { page } = await device(browser, session);
 
@@ -123,23 +123,23 @@ test("로그인 회원: 상점 구매 → 강화 → 뽑기가 실제 Worker(운
   const start = (await call(session, "/api/me/economy")).body.snapshot;
   await expect.poll(() => shownCoins(page)).toBe(start.wallet.coins);
   await page.getByRole("tab", { name: /^이모티콘/ }).click();
-  await page.getByRole("button", { name: "대단해요 자세히", exact: true }).click();
-  const detail = page.getByRole("dialog", { name: "대단해요 상세" });
-  await detail.getByRole("button", { name: /^대단해요 코인 185.*구매$/ }).click();
+  await page.getByRole("button", { name: "신남 자세히", exact: true }).click();
+  const detail = page.getByRole("dialog", { name: "신남 상세" });
+  await detail.getByRole("button", { name: /^신남 코인 185.*구매$/ }).click();
   await page.getByRole("dialog", { name: "구매할까요?" }).getByRole("button", { name: "구매", exact: true }).click();
-  await expect(page.locator('[data-item="emote.fire"]').first()).toContainText("보유 중");
+  await expect(page.locator('[data-item="emote.yay"]').first()).toContainText("보유 중");
   const afterBuy = (await call(session, "/api/me/economy")).body.snapshot;
   expect(afterBuy.wallet.coins).toBe(start.wallet.coins - 185);
-  expect(afterBuy.inventory).toEqual(expect.arrayContaining([expect.objectContaining({ id: "emote.fire", level: 1 })]));
+  expect(afterBuy.inventory).toEqual(expect.arrayContaining([expect.objectContaining({ id: "emote.yay", level: 1 })]));
   await expect.poll(() => shownCoins(page)).toBe(afterBuy.wallet.coins);
 
   // 2) upgrade Lv.1 → Lv.2 in the inventory (the shop detail links there: "인벤토리에서 강화·장착 관리")
   await page.keyboard.press("Escape");
   await page.goto(at("inventory"));
   await page.getByRole("tab", { name: /^이모티콘/ }).click();
-  await page.getByRole("button", { name: "대단해요 자세히", exact: true }).first().click();
-  const owned = page.getByRole("dialog", { name: "대단해요 상세" });
-  await owned.getByRole("button", { name: "대단해요 Lv.2 강화" }).click();
+  await page.getByRole("button", { name: "신남 자세히", exact: true }).first().click();
+  const owned = page.getByRole("dialog", { name: "신남 상세" });
+  await owned.getByRole("button", { name: "신남 Lv.2 강화" }).click();
   await page.getByRole("dialog", { name: "강화할까요?" }).getByRole("button", { name: "강화", exact: true }).click();
   await expect(owned.getByText(/보유 Lv\.2/)).toBeVisible();
   const afterUp = (await call(session, "/api/me/economy")).body.snapshot;
@@ -150,14 +150,13 @@ test("로그인 회원: 상점 구매 → 강화 → 뽑기가 실제 Worker(운
   const achieved = fresh.filter((l: { id: string }) => l.id.startsWith("a:")).reduce((a: number, l: { coins: number }) => a + l.coins, 0);
   expect(fresh.every((l: { id: string; coins: number }) => l.coins < 0 || l.id.startsWith("a:"))).toBe(true);
   expect(afterUp.wallet.coins).toBe(afterBuy.wallet.coins - 55 + achieved);
-  expect(afterUp.inventory).toEqual(expect.arrayContaining([expect.objectContaining({ id: "emote.fire", level: 2 })]));
+  expect(afterUp.inventory).toEqual(expect.arrayContaining([expect.objectContaining({ id: "emote.yay", level: 2 })]));
   await expect.poll(() => shownCoins(page)).toBe(afterUp.wallet.coins);
   await page.keyboard.press("Escape");
 
   // 3) one dice draw
   await page.goto(at("draw"));
-  await page.getByRole("button", { name: "250코인으로 1회 뽑기" }).click();
-  await page.getByRole("dialog", { name: "주사위를 굴릴까요?" }).getByRole("button", { name: "뽑기", exact: true }).click();
+  await page.getByRole("button", { name: "250코인으로 뽑기" }).click();
   const skip = page.getByRole("button", { name: /건너뛰기/ });
   if (await skip.isVisible().catch(() => false)) await skip.click();
   await expect(page.locator(".draw-result")).toBeVisible({ timeout: 20_000 });

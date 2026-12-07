@@ -110,3 +110,6 @@
   color: var(--text-2, inherit);
   background: var(--surface-2, rgba(128, 128, 128, 0.12));
 }
+
+/* RESULT-LATENCY-1: placeholder in the reward area while the server settles; same row height as the amount line. */
+.match-reward-pending { min-height: 28px; margin: 6px 0 0; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--muted, #6b6b6b); }

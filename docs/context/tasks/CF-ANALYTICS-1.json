@@ -1,0 +1,90 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "CF-ANALYTICS-1",
+  "goal": "Cloudflare Web Analytics·HTTP 분석을 공식 GraphQL API로 자동 수집해 관리자 웹 통계와 통계 내보내기에 통합(가짜 값 없음, 새 추적 없음)",
+  "track": "CF-ANALYTICS-1",
+  "cycle": "GROWTH",
+  "status": "in_progress",
+  "thread": "Integrate Cloudflare analytics into admin",
+  "branch": "claude/project-thread-gkirq8",
+  "prs": [
+    526,
+    532,
+    539
+  ],
+  "head": null,
+  "last_success_step": "분석 종합(#532)·이용 행동 화면(D-1173) 구현, UI·단위 시험 통과",
+  "tests": [
+    {
+      "name": "vitest run (전체 238개 파일)",
+      "result": "pass"
+    },
+    {
+      "name": "tsc -b, tsc -p worker/tsconfig.json",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "SEO-AUTO-4"
+  ],
+  "remaining": [
+    "OWNER 토큰 설정 뒤 verify → collect, 실제 응답으로 필드 이름 대조·실서비스 검증",
+    "PR #526 Worker 수동 승인·배포",
+    "Bing 읽기 전용 OAuth·네이버 수동 가져오기 검토",
+    "PLAY_STATS 켜짐 뒤 이용 행동 화면 실데이터 검증"
+  ],
+  "decisions": [
+    {
+      "what": "GraphQL 수집을 Search Console과 같은 비공개 저장소 경로로 저장하고 Worker는 읽기만",
+      "why": "새 Worker 시크릿·승인 대상 없이 기존 구조 재사용",
+      "ref": "D-1170"
+    },
+    {
+      "what": "분위수·봇 필드는 수집 때 스키마를 읽어 결정",
+      "why": "공개 문서만으로 필드 이름을 확정할 수 없어 추측 대신 탐색"
+    },
+    {
+      "what": "운영자·자동화 기기는 로컬 플래그·navigator.webdriver로 통계 전송 자체를 끔, 별도 포함 계열 없음",
+      "why": "새 추적·기기 구분 신호 없이 오염 방지",
+      "ref": "D-1171"
+    },
+    {
+      "what": "통합 화면은 새 요청 경로 없이 기존 읽기 전용 응답을 표로 모으고 방문 지표를 합산하지 않음",
+      "why": "단위가 다른 지표의 오해 방지, Worker 승인 대상 증가 없음",
+      "ref": "D-1172"
+    },
+    {
+      "what": "이용 행동 화면은 새 수집 없이 기존 PLAY_STATS 합계를 집계, 코호트·사람 수는 표시하지 않음",
+      "why": "개인 기록이 없는 설계 유지",
+      "ref": "D-1173"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "Cloudflare 읽기 전용 API 토큰 발급과 저장소 시크릿·변수 설정(OWNER)",
+      "state": "pending"
+    }
+  ],
+  "wait": {
+    "kind": "user_action",
+    "detail": "수집 시작에 Cloudflare 토큰과 ID 3개 설정 필요",
+    "action": "docs/analytics/CLOUDFLARE-ANALYTICS-1.md §4 세 단계"
+  },
+  "blocked_by": "OWNER 토큰 설정(수집만 해당, 병합·화면 배포는 독립)",
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "next_steps": [
+    "분석 종합 PR 병합",
+    "섹션 6 설계·구현"
+  ],
+  "updated_at": "2026-12-06T11:11:40Z",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "Sonnet 5.5",
+    "effort": "unverifiable",
+    "rationale": "일반 기능·관리자 화면 개발",
+    "verified": "unverifiable"
+  }
+}
