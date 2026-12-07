@@ -491,6 +491,17 @@ test("뽑기 연출 (GACHA-UX-3): 대기 → 뽑기 → 등급 공개 → 상품
   test.setTimeout(120_000); // timed show on a loaded CI runner: stage waits below follow the machine, the asserted order is unchanged
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => localStorage.setItem("yachtlab.settings.v1", JSON.stringify({ diceQuality: "2.5d" })));
+  // The common tier's reveal lasts 380 ms, shorter than a loaded runner's polling gap, so the order of phases is recorded in the page.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __drawPhases: string[] };
+    w.__drawPhases = [];
+    new MutationObserver((list) => {
+      for (const m of list) {
+        const el = m.target as HTMLElement;
+        if (m.attributeName === "data-phase" && el.classList?.contains("draw-board")) w.__drawPhases.push(el.dataset.phase ?? "");
+      }
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-phase"] });
+  });
   const acc = account();
   await page.addInitScript((s) => localStorage.setItem("yachtlab.session.v1", s), session("a"));
   const at = Date.parse("2026-12-10T12:00:00+09:00");
@@ -528,10 +539,13 @@ test("뽑기 연출 (GACHA-UX-3): 대기 → 뽑기 → 등급 공개 → 상품
   await showcase.getByRole("button", { name: "250코인으로 한 번 더" }).click();
   await expect(board).toHaveAttribute("data-phase", /charge|reveal/);
   await expect(page.getByRole("dialog")).toBeHidden();
-  await expect(board).toHaveAttribute("data-phase", "reveal", { timeout: 25_000 });
-  // Skip by pressing the stage: the "연출 건너뛰기" button only exists while the show runs and detaches when the phase
-  // moves on, so waiting for it to be stable raced the show on loaded CI runners (the stage press does the same skip).
-  await board.click({ position: { x: 24, y: 24 } });
+  // (a duplicate common reveal is over in 380 ms: wait for "reveal or already the result", then check the recorded order)
+  await expect(board).toHaveAttribute("data-phase", /reveal|result/, { timeout: 25_000 });
+  // Skip by pressing the stage while the show still runs (the press does the same skip as the "연출 건너뛰기" button, which detaches
+  // when the phase moves on). Past the show there is nothing left to skip.
+  if ((await board.getAttribute("data-phase")) === "reveal") await board.click({ position: { x: 24, y: 24 } });
+  const phases = await page.evaluate(() => (window as unknown as { __drawPhases: string[] }).__drawPhases);
+  expect(phases.slice(-3)).toEqual(["charge", "reveal", "result"]); // the second draw went charge → reveal → result, whether or not the press caught it
   await expect(showcase).toContainText("민트");
   await expect(showcase).toContainText("이미 보유 · 25코인 환급");
   await expect(showcase).toHaveClass(/duplicate/);
