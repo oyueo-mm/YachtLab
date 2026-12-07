@@ -20,7 +20,8 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator("[data-testid=crane-lab] canvas")).toBeVisible({ timeout: 30000 });
 });
 
-test("기계가 그려지고 키보드로 집게가 움직이며 손을 떼면 멈춘다", async ({ page }) => {
+test("기계가 그려지고 키보드로 집게가 움직이며 손을 떼면 멈춘다", async ({ page, isMobile }) => {
+  test.skip(isMobile, "CI 한도(shard 25분) 때문에 데스크톱에서만; 모바일은 캡슐 공개·10연 C·넘침을 본다");
   test.setTimeout(120000);
   const lab = page.getByTestId("crane-lab");
   await expect(lab).toHaveAttribute("data-phase", "idle", { timeout: 30000 });
@@ -46,7 +47,8 @@ test("기계가 그려지고 키보드로 집게가 움직이며 손을 떼면 �
   expect(px.sd).toBeGreaterThan(8); // not a blank or flat canvas
 });
 
-test("조이스틱을 끌면 집게가 움직이고, 손을 떼거나 취소하면 입력이 남지 않는다", async ({ page }) => {
+test("조이스틱을 끌면 집게가 움직이고, 손을 떼거나 취소하면 입력이 남지 않는다", async ({ page, isMobile }) => {
+  test.skip(isMobile, "CI 한도(shard 25분) 때문에 데스크톱에서만; 모바일은 캡슐 공개·10연 C·넘침을 본다");
   test.setTimeout(120000);
   const lab = page.getByTestId("crane-lab");
   await expect(lab).toHaveAttribute("data-phase", "idle", { timeout: 40000 });
@@ -88,7 +90,8 @@ test("캡슐은 저절로 열리지 않고, 눌러야 열려 상품과 희귀도
   await expect(lab).toHaveAttribute("data-phase", "idle", { timeout: 15000 });
 });
 
-test("스크린 리더용 버튼과 중복 표시", async ({ page }) => {
+test("스크린 리더용 버튼과 중복 표시", async ({ page, isMobile }) => {
+  test.skip(isMobile, "CI 한도(shard 25분) 때문에 데스크톱에서만; 모바일은 캡슐 공개·10연 C·넘침을 본다");
   const lab = page.getByTestId("crane-lab");
   await lab.getByLabel(/이미 가진/).check();
   await lab.getByRole("group", { name: "희귀도" }).getByRole("button", { name: "일반" }).click();
@@ -100,9 +103,11 @@ test("스크린 리더용 버튼과 중복 표시", async ({ page }) => {
 });
 
 for (const v of ["A", "B", "C"] as const) {
-  test(`10연 ${v}: 열면 열 개가 결과 칸에 모이고 서버 요청은 없다`, async ({ page }) => {
+  test(`10연 ${v}: 열면 열 개가 결과 칸에 모이고 서버 요청은 없다`, async ({ page, isMobile }) => {
+    test.skip(isMobile && v !== "C", "모바일은 세로 배치가 있는 C만(CI shard 25분 한도)");
     test.setTimeout(150000);
     const lab = page.getByTestId("crane-lab");
+    await lab.getByRole("button", { name: "낮음" }).click(); // software rendering: the low tier keeps CI inside its time budget
     await lab.getByRole("button", { name: `10연 ${v}`, exact: true }).click();
     const host = page.getByTestId("ten-host"); await expect(host).toBeVisible({ timeout: 30000 });
     await host.scrollIntoViewIfNeeded();
