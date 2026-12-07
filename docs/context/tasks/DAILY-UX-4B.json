@@ -1,0 +1,32 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DAILY-UX-4B",
+  "goal": "DAILY-UX-4 검증 후속: 3D 주사위 자연 배치를 순수 함수로 분리하고 겹침·경계를 단위 시험으로 보장",
+  "track": "DAILY",
+  "status": "review",
+  "branch": "claude/daily-ux-4-scatter-test",
+  "risk": "low (배치 계산만, 값·채점 불변)",
+  "model_assignment": { "tier": "sonnet-medium", "model": "sonnet", "effort": "medium", "rationale": "작은 후속", "verified": "unverifiable" },
+  "implemented": [
+    "src/dice3d/scatter.ts: 시드 기반 순수 배치(간격 1.4→1.25→1.15 단계 완화, 작은 트레이는 격자 대체)",
+    "PhysicalDice는 이 함수를 사용(기존 인라인 로직은 60회 실패 시 겹친 채 둘 수 있었음)",
+    "tests/dice-scatter.test.ts: 320 세로~PC 가로 8개 트레이 x 500 시드 x 1~5개, 겹침 없음(>=1.15)·벽 여백(>=0.7)·결정성·줄 배치 아님"
+  ],
+  "findings": "인라인 버전은 시도 실패 시 마지막 후보를 그대로 써 작은 트레이에서 겹칠 수 있었음. 수정됨.",
+  "tests": [
+    { "name": "vitest tests/dice-scatter.test.ts", "result": "pass", "note": "10" },
+    { "name": "tsc --noEmit", "result": "pass" }
+  ],
+  "decisions": [],
+  "approvals": [],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "remaining": [],
+  "next_steps": ["PR #549 병합 뒤 병합"],
+  "depends_on": ["DAILY-UX-4"],
+  "head": null,
+  "last_success_step": "단위 시험 통과",
+  "prs": [],
+  "cycle": "NEXT-3",
+  "thread": "Unify Daily Yacht with in-game UI",
+  "updated_at": "2026-12-07T15:46:59Z"
+}

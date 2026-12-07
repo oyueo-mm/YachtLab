@@ -16,6 +16,7 @@ import type { Launch, PreparedThrow } from "./dice3d/physics";
 import type { StageTone } from "./dice3d/table";
 import { HAND_RELEASE_WAIT_MS, handClusterTargets, handReleaseLaunch, type HandSample } from "./dice3d/hand-throw";
 import type { DebugRoll } from "./Dice";
+import { scatterSpots } from "./dice3d/scatter";
 import { hitOffset, hitSize } from "./dice3d/hit";
 
 type Pose = { x: number; y: number; z: number; quat: [number, number, number, number] };
@@ -263,25 +264,9 @@ export function PhysicalDice({
       // Mounted mid-turn (lab / lobby): lay the current dice down neatly in the tray, or scattered like a settled throw.
       if (state.rolls > 0) {
         if (scatter !== undefined) {
-          let seed = scatter >>> 0;
-          const rnd = () => {
-            let t = (seed = (seed + 0x6d2b79f5) >>> 0);
-            t = Math.imul(t ^ (t >>> 15), t | 1);
-            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-          };
-          const placed: { x: number; z: number }[] = [];
-          for (const d of state.dice) {
-            if (d.held) continue;
-            let spot = { x: dims.W / 2, z: dims.trayH / 2 };
-            for (let tries = 0; tries < 60; tries++) {
-              const c = { x: 0.9 + rnd() * (dims.W - 1.8), z: 0.9 + rnd() * (dims.trayH - 1.8) };
-              spot = c;
-              if (placed.every((o) => Math.hypot(o.x - c.x, o.z - c.z) >= 1.35)) break;
-            }
-            placed.push(spot);
-            tray.current.set(d.id, { x: spot.x, y: 0.5, z: spot.z, quat: mod.restingQuat(d.value, rnd() * Math.PI * 2) as Pose["quat"] });
-          }
+          const free = state.dice.filter((d) => !d.held);
+          const spots = scatterSpots(free.length, dims.W, dims.trayH, scatter);
+          free.forEach((d, i) => tray.current.set(d.id, { x: spots[i].x, y: 0.5, z: spots[i].z, quat: mod.restingQuat(d.value, spots[i].yaw) as Pose["quat"] }));
         } else
           state.dice.forEach((d, i) => {
             if (d.held) return;
