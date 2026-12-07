@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Coins, PartyPopper } from "lucide-react";
+import { Check, Coins, PartyPopper, X } from "lucide-react";
 import { countValue } from "../feedback/feedback";
 import { t } from "../i18n";
 import { motionLevel } from "../settings";
@@ -17,7 +17,10 @@ import { motionLevel } from "../settings";
 export type RewardPopupState =
   | { kind: "paid"; level: string; coins: number }
   | { kind: "all"; level: string; coins: number; bonus: number }
-  | { kind: "unconfirmed"; level: string; retry: "idle" | "busy" | "failed" };
+  | { kind: "unconfirmed"; level: string; retry: "idle" | "busy" | "failed" }
+  /** DAILY-UX-4: every answer ends in this one short popup: right without coins (past day, no payout screen), or wrong. */
+  | { kind: "right"; level: string }
+  | { kind: "wrong"; level: string; again: boolean };
 
 const COUNT_MS = 600;
 
@@ -38,8 +41,8 @@ function useCount(to: number, animate: boolean) {
   return shown;
 }
 
-export function PuzzleRewardPopup({ state, hasNext, onContinue, onNext, onRetry }: {
-  state: RewardPopupState; hasNext: boolean; onContinue: () => void; onNext: () => void; onRetry: () => void;
+export function PuzzleRewardPopup({ state, hasNext, allCleared = false, onContinue, onNext, onBack, onRetry }: {
+  state: RewardPopupState; hasNext: boolean; allCleared?: boolean; onContinue: () => void; onNext: () => void; onBack?: () => void; onRetry: () => void;
 }) {
   const motion = motionLevel();
   const total = state.kind === "paid" ? state.coins : state.kind === "all" ? state.coins + state.bonus : 0;
@@ -69,15 +72,18 @@ export function PuzzleRewardPopup({ state, hasNext, onContinue, onNext, onRetry 
     // the handlers are stable enough for one open dialog; re-binding on every render would lose focus
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const plain = state.kind === "right" || state.kind === "wrong";
   const confirmed = state.kind !== "unconfirmed";
-  const title = state.kind === "all" ? t("daily.reward.allClear") : t("daily.reward.correct");
+  const title = state.kind === "wrong" ? t("daily.reward.wrong") : state.kind === "all" ? t("daily.reward.allClear") : t("daily.reward.correct");
   return createPortal(
     <div className="daily-reward-layer" data-motion={motion} role="presentation">
-      <div className={"daily-reward-pop" + (state.kind === "all" ? " is-all" : "")} role="dialog" aria-modal="true" aria-labelledby="daily-reward-title" aria-describedby="daily-reward-body">
-        <div className="daily-reward-badge" aria-hidden="true">{state.kind === "all" ? <PartyPopper size={30} /> : <Check size={30} />}</div>
+      <div className={"daily-reward-pop" + (state.kind === "all" ? " is-all" : "") + (state.kind === "wrong" ? " is-wrong" : "")} role="dialog" aria-modal="true" aria-labelledby="daily-reward-title" aria-describedby="daily-reward-body">
+        <div className="daily-reward-badge" aria-hidden="true">{state.kind === "all" ? <PartyPopper size={30} /> : state.kind === "wrong" ? <X size={30} /> : <Check size={30} />}</div>
         <h2 id="daily-reward-title">{title}</h2>
         <div id="daily-reward-body" className="daily-reward-body">
-          {confirmed ? (
+          {plain ? (
+            state.kind === "wrong" && state.again ? <p className="daily-reward-unconfirmed">{t("daily.reward.again")}</p> : null
+          ) : confirmed ? (
             <>
               <p className="daily-reward-coins" aria-label={t("daily.reward.coinsLabel", { n: total })}>
                 <Coins size={22} aria-hidden="true" />
@@ -94,8 +100,16 @@ export function PuzzleRewardPopup({ state, hasNext, onContinue, onNext, onRetry 
         </div>
         <div className="daily-reward-actions">
           {state.kind === "unconfirmed" && <button type="button" className="secondary" disabled={state.retry === "busy"} onClick={onRetry}>{state.retry === "busy" ? t("daily.reward.retrying") : t("daily.reward.retry")}</button>}
-          {hasNext && confirmed && <button type="button" className="secondary" onClick={onNext}>{t("daily.reward.next")}</button>}
-          <button type="button" className="primary" ref={primary} onClick={onContinue}>{t("daily.reward.continue")}</button>
+          {plain ? (
+            hasNext
+              ? <button type="button" className="primary" ref={primary} onClick={onNext}>{t("daily.reward.next")}</button>
+              : <button type="button" className="primary" ref={primary} onClick={onBack ?? onContinue}>{allCleared ? t("daily.reward.toChallenge") : t("daily.reward.back")}</button>
+          ) : (
+            <>
+              {hasNext && confirmed && <button type="button" className="secondary" onClick={onNext}>{t("daily.reward.next")}</button>}
+              <button type="button" className="primary" ref={primary} onClick={onContinue}>{t("daily.reward.continue")}</button>
+            </>
+          )}
         </div>
       </div>
     </div>,
