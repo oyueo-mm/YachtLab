@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 176,
-  "active": 81,
+  "tasks": 177,
+  "active": 82,
   "byStage": {
    "done": 87,
    "deploy": 5,
    "dev": 25,
-   "verify": 43,
+   "verify": 44,
    "merge": 5,
    "research": 6,
    "live": 4,
@@ -1494,6 +1494,53 @@
    "milestone": null,
    "targetDate": null,
    "decisions": []
+  },
+  {
+   "id": "CI-FIX-546",
+   "goal": "PR #546 브라우저 시험 8건 실패 원인 수정, 운영 자동 검사(초대 링크 UTM) 오류 수정",
+   "cycle": "MASTER-ROADMAP",
+   "track": "CI",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Fix PR 546 tests and UTM check",
+   "branch": "claude/project-thread-7mb8bs",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-07T14:08:36Z",
+   "lastStep": "UTM 기대값 수정 푸시, 크레인 시험 패치 로컬 검증(11건 통과)",
+   "nextStep": "크레인 시험 패치를 PR #546 브랜치에 적용",
+   "remaining": 2,
+   "remainingFirst": [
+    "크레인 시험 패치(/mnt/project-files/crane-ci-fix/gacha-crane-lab-spec.patch)를 PR #546 브랜치에 적용(다른 스레드 브랜치라 푸시 보류)",
+    "UTM 수정 PR 병합 후 online-live-check 성공 확인"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "운영 검사 기대값을 inviteLink의 UTM(utm_source=invite&utm_medium=invite)에 맞춤",
+    "크레인 시험을 manual 모드(__craneManual)와 tick으로 구동, 타임아웃 연장 안 함"
+   ]
   },
   {
    "id": "COLLECTION-2-ARCADE-NAUT",
