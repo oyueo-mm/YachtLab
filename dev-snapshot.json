@@ -8460,8 +8460,8 @@
    ],
    "head": null,
    "updatedAt": "2026-12-02T12:10:00Z",
-   "lastStep": "#403·#419·#422·#426 병합. TEST-LAB-2 ① 네트워크 결함 주입 구현·시험 통과(PR 대기)",
-   "nextStep": "TEST-LAB-2 ① PR 병합",
+   "lastStep": "#403·#419·#422·#426 병합. ① 네트워크 결함(#428 검증 대기), ② 주사위 지정 구현·로컬 시험 통과(#428 병합 뒤 PR)",
+   "nextStep": "#428 병합",
    "remaining": 2,
    "remainingFirst": [
     "OWNER: GitHub 비밀값 LAB_KEY 저장 → deploy-lab-worker 실행·승인(docs/online/TEST-LAB.md §4)",
@@ -10628,7 +10628,7 @@
   ]
  },
  "decisions": {
-  "total": 572,
+  "total": 573,
   "latest": [
    {
     "n": 1180,
