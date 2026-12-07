@@ -45,4 +45,10 @@ export const dailyKo = {
   "daily.home.puzzleContinue": "이어서 풀기",
   "daily.home.past": "지난 도전",
   "daily.home.back": "오늘의 요트로",
+  "daily.archive.none": "아직 지난 날짜가 없어요.",
+  "daily.archive.today": "(오늘)",
+  "daily.archive.best": "연습 최고 {n}점",
+  "daily.archive.replay": "다시 플레이",
+  "daily.archive.puzzles": "퍼즐",
+  "daily.archive.note": "지난 도전은 공개된 그날의 주사위로 이 기기에서 연습해요. 공식 기록과 보상에는 들어가지 않아요.",
 } as const;
