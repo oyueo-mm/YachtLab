@@ -1,6 +1,7 @@
 node_modules/
 .npm-cache/
 dist/
+dist-*/
 test-results/
 playwright-report/
 __pycache__/

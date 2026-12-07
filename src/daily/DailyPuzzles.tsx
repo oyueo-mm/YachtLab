@@ -12,6 +12,7 @@ import { answer as sendAnswer, puzzles as loadPuzzles, signedIn, type PuzzleItem
 import { cue } from "../feedback/feedback";
 import { PuzzleRewardPopup, type RewardPopupState } from "./PuzzleRewardPopup";
 import { setPuzzleShell } from "./puzzle-shell";
+import { BoardSplitter } from "../ui/BoardSplitter";
 import { publishBalance } from "./balance";
 import { KIND_NAMES, LEVEL_LABELS, keepKey, scoreKey, type PuzzleLevel } from "./puzzles/types";
 
@@ -251,6 +252,7 @@ function PuzzleCard({ server, date, closed, item, rewards, allCleared, hasNext, 
         <div className="multi-scores solo-scores">
           <MultiScoreboard state={game} labels={game.cards.length > 1 ? ["나", "상대"] : ["나"]} pinned={0} select={canAnswer ? (c: Category) => void submit(scoreKey(c)) : undefined} />
         </div>
+        <BoardSplitter />
       </div>
       {popupNode}
     </div>

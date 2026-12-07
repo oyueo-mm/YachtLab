@@ -175,7 +175,7 @@ test("PPO와 12라운드 완주, 최종 승패와 재대결", async ({ page }) =
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("#play");
-  await startAI(page, { algorithm: "PPO" });
+  await startAI(page, { algorithm: "PPO", speed: "빠르게" });
   for (let round = 0; round < 12; round++) {
     await expect(
       page.getByRole("button", { name: "주사위 굴리기" }),

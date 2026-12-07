@@ -1,8 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CircleHelp } from "lucide-react";
-import { names, score, type Category } from "./engine";
+import { categories, names, score, type Category } from "./engine";
 import { DieIcon } from "./Dice";
+import { categoryGuideText as gt } from "./i18n/category-guide";
+import { trackFeature } from "./analytics/play-stats";
+import { STAT_FEATURES } from "./analytics/play-stats-contract";
 
 export type HelpTopic = Category | "bonus";
 
@@ -45,6 +48,10 @@ export function CategoryHelp({ topic }: { topic: HelpTopic }) {
   const timer = useRef<number | undefined>(undefined);
   const id = useId();
   const entry = helpEntries[topic];
+  useEffect(() => {
+    const name = `help.${topic}`;
+    if (open && (STAT_FEATURES as readonly string[]).includes(name)) trackFeature(name as (typeof STAT_FEATURES)[number]);
+  }, [open, topic]);
 
   // Hover anywhere on the owning cell/row, mouse only.
   useEffect(() => {
@@ -153,6 +160,111 @@ export function CategoryHelp({ topic }: { topic: HelpTopic }) {
               </div>
             )}
             {entry.note && <small>{entry.note}</small>}
+          </div>,
+          container,
+        )}
+    </>
+  );
+}
+
+const guideOrder: HelpTopic[] = [...categories, "bonus"];
+
+/**
+ * 족보 목록 도움말: one button that lists every category (condition, example dice, example score) at once.
+ * It lives in the score sheet header, so it is reachable where the per-row (?) is hidden (narrow/compact sheets)
+ * and never touches the scoring controls. Opening or closing it changes no game state.
+ */
+export function CategoryGuide() {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const id = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    trackFeature("help.guide");
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        setOpen(false);
+        button.current?.focus();
+      }
+    };
+    const outside = (e: Event) => {
+      const t = e.target as Node;
+      if (!button.current?.contains(t) && !panel.current?.contains(t)) setOpen(false);
+    };
+    document.addEventListener("keydown", key, true);
+    document.addEventListener("pointerdown", outside, true);
+    return () => {
+      document.removeEventListener("keydown", key, true);
+      document.removeEventListener("pointerdown", outside, true);
+    };
+  }, [open]);
+
+  useLayoutEffect(() => {
+    const p = panel.current, b = button.current;
+    if (!open || !p || !b) return;
+    const a = b.getBoundingClientRect();
+    const margin = 8;
+    const vw = document.documentElement.clientWidth;
+    const width = Math.min(340, vw - margin * 2);
+    p.style.width = `${width}px`;
+    p.style.left = `${Math.round(Math.min(Math.max(margin, a.left), vw - width - margin))}px`;
+    p.style.top = `${Math.round(Math.min(a.bottom + 6, Math.max(margin, window.innerHeight - 160)))}px`;
+    p.style.maxHeight = `${Math.max(160, window.innerHeight - parseInt(p.style.top, 10) - margin)}px`;
+    p.querySelector<HTMLElement>("button, [tabindex]")?.focus({ preventScroll: true });
+  }, [open]);
+
+  const container = open ? (button.current?.closest("dialog") ?? document.body) : null;
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        className="category-guide-btn"
+        aria-label={gt.buttonLabel}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen((v) => !v);
+        }}
+      >
+        <CircleHelp size={14} aria-hidden="true" />
+        <span>{gt.button}</span>
+      </button>
+      {open &&
+        container &&
+        createPortal(
+          <div ref={panel} id={id} role="dialog" aria-label={gt.panel} className="category-guide">
+            <div className="category-guide-head">
+              <strong>{gt.panel}</strong>
+              <button type="button" className="category-guide-close" aria-label={gt.close} onClick={() => setOpen(false)}>{gt.close}</button>
+            </div>
+            <ul>
+              {guideOrder.map((topic) => {
+                const entry = helpEntries[topic];
+                return (
+                  <li key={topic}>
+                    <div>
+                      <strong>{entry.title}</strong>
+                      <p>{entry.text}</p>
+                    </div>
+                    {entry.example && (
+                      <div className="category-tooltip-example">
+                        <span className="category-tooltip-dice" aria-label={gt.exampleDice(entry.example)}>
+                          {entry.example.map((v, i) => <DieIcon key={i} value={v} aria-hidden="true" />)}
+                        </span>
+                        <span>→ <b>{gt.points(score(entry.example, topic as Category))}</b></span>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           </div>,
           container,
         )}
