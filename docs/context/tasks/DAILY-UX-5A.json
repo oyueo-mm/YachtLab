@@ -1,0 +1,31 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DAILY-UX-5A",
+  "goal": "DAILY-UX-5 PR1: 오늘의 퍼즐·도전 화면에 기존 공용 BoardSplitter 적용",
+  "track": "DAILY",
+  "status": "review",
+  "branch": "claude/daily-ux-5-splitter",
+  "risk": "low (레이아웃 컴포넌트 재사용, 채점·보상 불변)",
+  "model_assignment": { "tier": "sonnet-medium", "model": "sonnet", "effort": "medium", "rationale": "일반 UI", "verified": "unverifiable" },
+  "implemented": [
+    "DailyPuzzles·DailyGame의 .game-grid에 공용 BoardSplitter 추가(퍼즐 전용 분할기 없음, 저장 크기 공유)",
+    "도전 화면도 게임 셸(page-solo)로 렌더해 스플리터 CSS 적용, 나가기 버튼 유지",
+    "tests/ui/daily-splitter.spec.ts: 드래그·저장·복원·더블클릭 초기화·주사위 값 유지"
+  ],
+  "tests": [
+    { "name": "playwright tests/ui/daily*.spec.ts", "result": "pass", "note": "40 passed, 4 skipped" },
+    { "name": "tsc --noEmit", "result": "pass" }
+  ],
+  "decisions": [],
+  "approvals": [],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "remaining": [],
+  "next_steps": ["독립 검증·병합"],
+  "depends_on": [],
+  "head": null,
+  "last_success_step": "일일 UI 시험 통과",
+  "prs": [],
+  "cycle": "NEXT-3",
+  "thread": "Unify Daily Yacht with in-game UI",
+  "updated_at": "2026-12-07T21:10:00Z"
+}
