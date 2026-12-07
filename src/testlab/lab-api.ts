@@ -32,6 +32,8 @@ async function call<T>(base: string, key: string, path: string, body?: unknown):
 export const labAuth = (base: string, key: string) => call<LabAuth>(base, key, "/api/lab/auth", {});
 export const labMakeRoom = (base: string, key: string, input: { seats: { name: string; look: PublicLook | null }[]; maxPlayers: number; settings: { mode: "turns" | "simultaneous"; timeoutMs: number | null } }) => call<LabRoomMade>(base, key, "/api/lab/room", input);
 export const labRooms = (base: string, key: string) => call<{ rooms: LabRoomRow[] }>(base, key, "/api/lab/rooms").then((r) => r.rooms);
+/** TEST-LAB-2 ②: the next dice of a lab room, in order (empty list = random again). */
+export const labSetDice = (base: string, key: string, code: string, faces: number[]) => call<{ queued: number }>(base, key, "/api/lab/dice", { code, faces });
 export const labPurge = (base: string, key: string) => call<{ closed: number }>(base, key, "/api/lab/purge", {});
 
 /** Everything a lab seat page stored in this browser (its prefixed storage keys and databases) — removed by "정리". */

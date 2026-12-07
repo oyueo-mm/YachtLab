@@ -1,0 +1,32 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DICE-HIT-MARGIN-1",
+  "goal": "320×568 온라인 주사위 탭 대상이 벽 쪽에서 24×23으로 잘리는 간헐 결함 수정",
+  "track": "DAILY",
+  "status": "review",
+  "branch": "claude/dice-hit-margin-320",
+  "risk": "low (3D 투명 탭 대상의 위치 보정만, 그려지는 주사위·물리·값 불변)",
+  "model_assignment": { "tier": "sonnet-medium", "model": "sonnet", "effort": "medium", "rationale": "작은 UI 결함", "verified": "unverifiable" },
+  "implemented": [
+    "src/dice3d/hit.ts: hitSize/hitOffset — 탭 대상을 3D 판 안에 온전히 들어오게 이동",
+    "PhysicalDice: JSX 위치와 onPose 위치 모두 hitOffset 사용(기존 onPose는 size/2, JSX는 hit/2로 달랐음)"
+  ],
+  "findings": "원인: 작은 트레이(주사위 22px)에서 벽에 붙어 쉬는 주사위의 중심은 벽에서 반 변=11px인데 탭 대상은 24px(반 12px)이라 1px이 .physical-dice overflow:hidden에 잘려 24×23. 굴림 눈·정착 위치에 따라 생기는 간헐 결함(#549 CI의 visual-qa-online 320×568 실패와 일치).",
+  "tests": [
+    { "name": "vitest tests/dice-hit.test.ts", "result": "pass", "note": "6" },
+    { "name": "visual-qa-online, dice-bounds, dice-stability, dice-sel (3D swiftshader)", "result": "pass", "note": "17" },
+    { "name": "tsc --noEmit", "result": "pass" }
+  ],
+  "decisions": [{ "what": "시험 완화 없이 탭 대상 위치 보정", "why": "접근성 최소 크기 24px 유지, 그려지는 주사위는 이동 없음" }],
+  "approvals": [],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "remaining": [],
+  "next_steps": ["독립 검증 → 병합"],
+  "depends_on": [],
+  "head": null,
+  "last_success_step": "시험 통과",
+  "prs": [],
+  "cycle": "NEXT-3",
+  "thread": "Unify Daily Yacht with in-game UI",
+  "updated_at": "2026-12-07T16:25:27Z"
+}
