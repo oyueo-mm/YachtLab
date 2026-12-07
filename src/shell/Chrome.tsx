@@ -5,6 +5,7 @@ import { useCountUp } from "../feedback/feedback";
 import { Backpack, Coins, Dices, Gem, Globe, History, ListChecks, LogIn, LogOut, Maximize, Menu, Minimize, Settings, Store, UserRound, UsersRound, X } from "lucide-react";
 import { WalletSheet } from "./wallet/WalletSheet";
 import { diceRenderer, sfxAudible, updateSettings, useSettings, webglAvailable, type DiceQuality, type FxQuality, type Settings as AppSettings } from "../settings";
+import { statsSwitchOn, writeConsent } from "../analytics/consent";
 import { Segmented, Select, Sheet, Slider, Switch } from "../ui/kit";
 import { openShortcutHelp } from "../ui/shortcuts";
 import { resetAllSplits } from "../ui/board-split";
@@ -168,7 +169,7 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
         <section className="settings-group" aria-labelledby="settings-privacy">
           <h3 id="settings-privacy">개인정보</h3>
           <Row title="이용 통계 보내기" note="경기 수·모드·점수 구간 같은 합계만 보내요(국가는 서버가 나라 단위로만 셈). 이름·기기 식별자·정확한 위치는 보내지 않아요. 끄면 이 기기에 모아 둔 통계도 지워요">
-            <Switch label="이용 통계 보내기" checked={settings.usageStats} onChange={(v) => { updateSettings({ usageStats: v }); if (!v) setServerEnabled(false); else void resumePlayStats(); }} />
+            <Switch label="이용 통계 보내기" checked={statsSwitchOn(settings.usageStats)} onChange={(v) => { writeConsent(v ? "granted" : "declined"); updateSettings({ usageStats: v }); if (!v) setServerEnabled(false); else void resumePlayStats(); }} />
           </Row>
           <LegalNav className="settings-legal" onNavigate={onClose} />
         </section>

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { STATS_CONSENT_MODE } from "./analytics/consent";
 
 /** Player-facing presentation settings, persisted in this browser only. */
 export type Settings = {
@@ -43,7 +44,7 @@ export type DiceQuality = "auto" | "3d-high" | "3d" | "2.5d";
 export const diceQualities: readonly DiceQuality[] = ["auto", "3d-high", "3d", "2.5d"];
 
 export const SETTINGS_KEY = "yachtlab.settings.v1";
-export const defaultSettings: Settings = { muted: false, sfx: true, volume: 0.7, bgm: true, bgmVolume: 0.3, fxQuality: "auto", shortcuts: true, reducedEffects: false, diceQuality: "auto", opponentFx: true, portraitLayout: "sheet", usageStats: true, aiReactions: "off" };
+export const defaultSettings: Settings = { muted: false, sfx: true, volume: 0.7, bgm: true, bgmVolume: 0.3, fxQuality: "auto", shortcuts: true, reducedEffects: false, diceQuality: "auto", opponentFx: true, portraitLayout: "sheet", usageStats: STATS_CONSENT_MODE !== "opt-in", aiReactions: "off" };
 
 function sanitize(raw: unknown): Settings {
   const value = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
