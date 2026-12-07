@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 179,
-  "active": 83,
+  "tasks": 180,
+  "active": 84,
   "byStage": {
    "done": 88,
    "deploy": 5,
    "dev": 25,
-   "verify": 45,
+   "verify": 46,
    "merge": 5,
    "research": 6,
    "live": 4,
@@ -4416,6 +4416,54 @@
    "decisions": [
     "초대 링크에 UTM 부착, 공유 어휘 추가",
     "캠페인·소재는 등록부 코드(c###·k###)만 집계"
+   ]
+  },
+  {
+   "id": "HOME-COPY-2",
+   "goal": "홈 본문 제목 '온라인 요트다이스'·소개 한 줄, 모바일 첫 화면 공간 확보(SEO·브랜드 유지)",
+   "cycle": "NEXT-SOCIAL",
+   "track": "HOME",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Simplify home screen headline",
+   "branch": "claude/project-thread-7vau3g",
+   "prs": [
+    431
+   ],
+   "head": "e0eff04d",
+   "updatedAt": "2026-12-02T12:15:00Z",
+   "lastStep": "구현·tsc·seo 단위 시험·로컬 mobile Playwright 28건",
+   "nextStep": "CI 초록이면 병합 스레드에 전달",
+   "remaining": 2,
+   "remainingFirst": [
+    "PR CI 확인",
+    "병합·배포 뒤 운영 확인"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-low",
+    "model": "sonnet",
+    "effort": "low",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "SEO 긴 소개는 sr-only 단락으로 유지"
    ]
   },
   {
