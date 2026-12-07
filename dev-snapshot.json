@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 180,
-  "active": 84,
+  "tasks": 181,
+  "active": 85,
   "byStage": {
    "done": 88,
    "deploy": 5,
    "dev": 25,
-   "verify": 46,
+   "verify": 47,
    "merge": 5,
    "research": 6,
    "live": 4,
@@ -2249,6 +2249,49 @@
    "decisions": [
     "별도 라우트 대신 모듈 플래그로 쉘 전환"
    ]
+  },
+  {
+   "id": "DAILY-UX-4B",
+   "goal": "DAILY-UX-4 검증 후속: 3D 주사위 자연 배치를 순수 함수로 분리하고 겹침·경계를 단위 시험으로 보장",
+   "cycle": "NEXT-3",
+   "track": "DAILY",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Unify Daily Yacht with in-game UI",
+   "branch": "claude/daily-ux-4-scatter-test",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-07T15:46:59Z",
+   "lastStep": "단위 시험 통과",
+   "nextStep": "PR #549 병합 뒤 병합",
+   "remaining": 0,
+   "remainingFirst": [],
+   "dependsOn": [
+    "DAILY-UX-4"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": []
   },
   {
    "id": "DEV-DASHBOARD-1",
