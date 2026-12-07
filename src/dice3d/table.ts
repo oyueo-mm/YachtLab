@@ -10,6 +10,7 @@ import { studioScene } from "./studio-env";
 import { diceMaterialSpec, liteSpec, motionGlow, stepEnergy, type DiceMaterialSpec } from "./dice-material";
 import { MATERIAL_ORDER, canonicalOrientation, finalValue, playRate, prepareThrow, throwKey, qAxisAngle, qDot, qMul, qSlerp, simulateThrow, topFace, type PreparedThrow, type Quat, type SimResult } from "./physics";
 import { CLASSIC_DICE, blobTexture, type DiceColors, type Quality } from "./stage";
+import type { BoardLight } from "./board-light";
 import { GLOW_BASE, buildDieMaterials } from "./die-materials";
 
 /**
@@ -432,9 +433,10 @@ export class DiceTable {
     const b = this.blobs.get(id);
     if (b) {
       const h = Math.max(0, p.y - 0.5);
-      b.position.set(p.x + 0.04, 0.002, p.z + 0.07);
-      b.scale.setScalar((0.82 + h * 0.3) * scale);
-      (b.material as THREE.MeshBasicMaterial).opacity = Math.max(0.1, 0.62 - h * 0.34);
+      // the key light is up-left: the shadow falls a little down-right and spreads as the die lifts (wider than the die so it shows on any board)
+      b.position.set(p.x + 0.1 * (1 + h), 0.002, p.z + 0.16 * (1 + h));
+      b.scale.setScalar((1.08 + h * 0.34) * scale);
+      (b.material as THREE.MeshBasicMaterial).opacity = Math.max(0.1, 0.9 - h * 0.45);
     }
     this.onPose?.(id, p);
   }
@@ -547,13 +549,35 @@ export class DiceTable {
   }
   /** GACHA-FUN-3: tint the table's lights for the stage (a result's tier colour); `null` is the neutral table. */
   setTone(tone: StageTone | null) {
+    this.tone = tone;
+    this.applyLights();
+  }
+  /** Board light: a themed board's faint bounce / edge colour on the dice (null: plain table). */
+  setBoardLight(l: BoardLight | null) {
+    this.boardLight = l;
+    this.applyLights();
+  }
+  private tone: StageTone | null = null;
+  private boardLight: BoardLight | null = null;
+  private applyLights() {
+    const tone = this.tone;
     const color = tone ? tone.color : 0xffffff;
     const k = tone ? tone.power : 0;
-    this.light.color.setHex(0xffffff).lerp(new THREE.Color(color), 0.55 * k);
-    this.light.intensity = 0.95 + 0.3 * k;
-    this.rim.color.setHex(0xdfe8ff).lerp(new THREE.Color(color), 0.8 * k);
-    this.rim.intensity = 0.32 + 0.55 * k;
-    this.fill.color.setHex(0xffffff).lerp(new THREE.Color(color), 0.18 * k);
+    const b = this.boardLight, bc = b ? new THREE.Color(b.color) : null, bk = b ? b.power : 0;
+    this.light.color.setHex(0xffffff);
+    if (bc) this.light.color.lerp(bc, 0.3 * bk);
+    this.light.color.lerp(new THREE.Color(color), 0.55 * k);
+    this.light.intensity = 0.95 + 0.3 * k + 0.25 * bk; // a coloured key loses some brightness: give it back
+    // the board's colour bounces up from the table (ground colour of the sky/ground light) and edges the dice from behind
+    this.fill.groundColor.setHex(0xa8a8a8);
+    if (bc) this.fill.groundColor.lerp(bc, 1.0 * bk);
+    this.rim.color.setHex(0xdfe8ff);
+    if (bc) this.rim.color.lerp(bc, 0.9 * bk);
+    this.rim.color.lerp(new THREE.Color(color), 0.8 * k);
+    this.rim.intensity = 0.32 + 0.55 * k + 0.3 * bk;
+    this.fill.color.setHex(0xffffff);
+    if (bc) this.fill.color.lerp(bc, 0.5 * bk);
+    this.fill.color.lerp(new THREE.Color(color), 0.18 * k);
     this.requestRender();
   }
   /** Material class of the current look (diagnostics / tests). */

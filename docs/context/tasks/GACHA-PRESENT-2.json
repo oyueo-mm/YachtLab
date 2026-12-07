@@ -3,7 +3,7 @@
   "id": "GACHA-PRESENT-2",
   "goal": "뽑기 연출 보완 2차(지시문 13번): 10연 결과 요약 연출(최고 카드 별, 중복 코인 표시, 환급 코인 이동)",
   "track": "GACHA",
-  "status": "review",
+  "status": "done",
   "branch": "claude/project-thread-exlq64",
   "risk": "low~medium (프런트 연출만, 서버·경제·확률 불변)",
   "model_assignment": {
@@ -39,18 +39,15 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "remaining": [
-    "실기기 미확인",
-    "효과음·햅틱 추가 여부(기존 flipCues·hapticPattern 유지)"
-  ],
-  "next_steps": [
-    "CI → 독립 검증 → 병합"
-  ],
+  "remaining": [],
+  "next_steps": [],
   "depends_on": [],
   "head": null,
-  "last_success_step": "구현·스크린샷 확인",
-  "prs": [],
+  "last_success_step": "PR #535 병합(4d4376c)·실서비스 빌드 확인",
+  "prs": [
+    535
+  ],
   "cycle": "NEXT-3",
   "thread": "Fix bronze dice readability and P0 UI bugs",
-  "updated_at": "2026-12-06T12:59:30Z"
+  "updated_at": "2026-12-06T16:00:19Z"
 }
