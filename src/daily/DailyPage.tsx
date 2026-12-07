@@ -184,7 +184,7 @@ export function DailyHomeCards({ today, member, onOfficial, onPractice, onExtra,
     <div className="daily-cards">
       <article className={"daily-card" + (o?.status === "finished" ? " is-done" : "")} aria-labelledby="daily-card-yacht">
         <h2 id="daily-card-yacht"><Trophy size={18} aria-hidden="true" /> 오늘의 도전</h2>
-        <p>{today.ranking ? "모든 참가자가 같은 주사위로 겨뤄요. 공식 도전 1번은 \"첫 도전\" 순위, 추가 도전 2번까지 합친 최고 점수는 \"최고 기록\" 순위에 들어가요." : "모든 참가자가 같은 주사위로 하루 한 번 도전해요. 순위 없이 내 기록만 남아요."}</p>
+        <p>모든 참가자가 같은 주사위로 도전해요.</p>
         {today.rewards?.enabled && today.rewards.challenge && (
           <p className="daily-allclear">{today.ranking
             ? `완료 보상 · 공식 ${today.rewards.challenge.official} · 추가 ${today.rewards.challenge.extra1} · 추가 ${today.rewards.challenge.extra2}코인(하루 최대 ${today.rewards.challenge.official + today.rewards.challenge.extra1 + today.rewards.challenge.extra2})`
@@ -209,7 +209,7 @@ export function DailyHomeCards({ today, member, onOfficial, onPractice, onExtra,
       </article>
       <article className="daily-card" aria-labelledby="daily-card-puzzle">
         <h2 id="daily-card-puzzle"><Puzzle size={18} aria-hidden="true" /> 오늘의 퍼즐</h2>
-        <p>DP 엔진으로 정확히 계산한 판단 문제 {today.puzzles.length}개. 난이도마다 하루 무료 도전 1회예요.</p>
+        <p>난이도마다 하루 1번 도전해요.</p>
         <ul className="daily-puzzle-list">
           {today.puzzles.map((p) => {
             const r = solved.find((x) => x.puzzleId === p.id);
@@ -220,7 +220,7 @@ export function DailyHomeCards({ today, member, onOfficial, onPractice, onExtra,
         {today.rewards?.enabled && today.puzzles.length > 0 && (
           <p className="daily-allclear">전체 클리어 {solved.filter((x) => x.correct).length}/{today.puzzles.length} · 보너스 +{today.rewards.allClear}코인</p>
         )}
-        <button className="primary" disabled={!today.puzzles.length} onClick={onPuzzles}>{solved.length >= today.puzzles.length && today.puzzles.length ? "해설 다시 보기" : "퍼즐 풀기"}</button>
+        <button className="primary" disabled={!today.puzzles.length} onClick={onPuzzles}>{solved.length >= today.puzzles.length && today.puzzles.length ? "결과 보기" : "퍼즐 풀기"}</button>
       </article>
     </div>
   );
