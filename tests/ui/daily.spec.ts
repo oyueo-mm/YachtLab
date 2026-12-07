@@ -124,9 +124,9 @@ test("공식 도전 12라운드 → 공식 기록·AI 참고 점수·공유(순�
   await expect(page.locator(".daily-card.is-done")).toBeVisible();
   await expect(page.getByRole("button", { name: /같은 주사위로 연습/ })).toBeEnabled();
   await expect(page.locator(".daily-ranking, .daily-rank-list, .daily-visibility")).toHaveCount(0);
-  await expect(page.locator(".daily-records")).toContainText("개인 최고");
+  await expect(page.locator(".daily-records")).toHaveCount(0); // 내 기록 moved to the profile (DAILY-UX-5)
   // puzzles: answer the intro one, see the verdict and the explanation table
-  await page.getByRole("button", { name: "퍼즐 풀기" }).click();
+  await page.getByRole("button", { name: /퍼즐 풀기|이어서 풀기/ }).click();
   const card = page.locator(".daily-puzzle-card");
   await expect(card.locator(".daily-prompt, > h2").first()).toBeVisible();
   const choice = card.locator(".daily-choices button").first();

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, CircleHelp, Puzzle, Trophy, Users } from "lucide-react";
+import { CalendarDays, ChevronLeft, CircleHelp, History, Puzzle, Trophy, Users } from "lucide-react";
 import { t } from "../i18n";
 import { useCoach } from "../ui/Coach";
 import "../ui/coach.css";
@@ -15,7 +15,7 @@ import DailyGame, { type Driver } from "./DailyGame";
 import DailyPuzzles from "./DailyPuzzles";
 import { DailyShareButton } from "./DailyShare";
 import { LEVEL_LABELS, type PuzzleLevel } from "./puzzles/types";
-import { AI_REFERENCE_SCORE, DailyStatsPanel } from "./DailyProfileStats";
+import { AI_REFERENCE_SCORE } from "./DailyProfileStats";
 import "./daily.css";
 
 /**
@@ -23,7 +23,7 @@ import "./daily.css";
  * server reports `features.daily` (production: off). Placing its cards on the home lobby and in the
  * common navigation is left to the shell owner (01): `DailyHomeCards` is exported for that.
  */
-type Screen = { kind: "home" } | { kind: "game"; driver: Driver; initial: Pick<api.AttemptView, "status" | "ranked" | "state"> } | { kind: "puzzles"; date: string; closed: boolean };
+type Screen = { kind: "home" } | { kind: "game"; driver: Driver; initial: Pick<api.AttemptView, "status" | "ranked" | "state"> } | { kind: "puzzles"; date: string; closed: boolean } | { kind: "archive" };
 
 const commitKey = "yachtlab-daily-commitments";
 function rememberCommitment(date: string, c: string) {
@@ -78,7 +78,6 @@ export default function DailyPage({ server, go }: { server: string | null; go: (
 function DailyHub({ server, go }: { server: string; go: (route: "profile" | "home") => void }) {
   const nickname = useNickname();
   const [today, setToday] = useState<api.Today | null>(null);
-  const [history, setHistory] = useState<api.History | null>(null);
   const [screen, setScreen] = useState<Screen>({ kind: "home" });
   const [error, setError] = useState("");
   const [tick, setTick] = useState(0);
@@ -94,7 +93,6 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
       setToday(t);
       rememberCommitment(t.date, t.commitment);
     }).catch((e: Error) => setError(e.message));
-    if (member) api.history(server).then(setHistory).catch(() => undefined);
   }, [server, tick, member]);
   // Server clock (date boundaries are decided there): the device clock may be wrong or in another zone.
   const skew = today ? today.now - Date.now() : 0;
@@ -136,13 +134,20 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
         )}
       </>
     );
+  if (screen.kind === "archive")
+    return (
+      <section className="econ-page daily-page" aria-label={t("daily.home.past")}>
+        <button type="button" className="text-button daily-back" onClick={() => setScreen({ kind: "home" })}><ChevronLeft size={15} aria-hidden="true" /> {t("daily.home.back")}</button>
+        <ArchivePanel now={Date.now() + skew} onPlay={(d) => void openArchive(d)} onPuzzles={(d) => setScreen({ kind: "puzzles", date: d, closed: true })} />
+      </section>
+    );
   if (screen.kind === "puzzles") return <DailyPuzzles server={server} date={screen.date} closed={screen.closed} onBack={() => { setScreen({ kind: "home" }); reload(); }} onAnswered={reload} />;
 
   return (
     <section className="econ-page daily-page" aria-labelledby="daily-title">
       <div className="econ-head">
         <h1 id="daily-title"><CalendarDays size={22} aria-hidden="true" /> 오늘의 요트</h1>
-        {today && <span className="daily-date">{today.date} (한국 시간) · 다음 도전까지 {countdown}</span>}
+        {today && <span className="daily-date">{today.date} · {t("daily.home.next", { time: countdown })}</span>}
         {today && <button type="button" className="text-button items-help" onClick={tour.start}><CircleHelp size={16} aria-hidden="true" /> {t("dt.button")}</button>}
       </div>
       {tour.open && <DailyTutorial rewards={today?.rewards ?? null} ranking={!!today?.ranking} onClose={tour.close} />}
@@ -152,8 +157,7 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
           <SharedChallenge today={today.date} onPlay={(d) => void openArchive(d)} />
           <DailyHomeCards today={today} member={member} onOfficial={() => void openOfficial("official")} onPractice={() => void openOfficial("practice")} onExtra={(m) => void openOfficial(m)} onPuzzles={() => setScreen({ kind: "puzzles", date: today.date, closed: false })} onSignIn={() => go("profile")} />
           {today.ranking && <RankingPanel server={server} date={today.date} member={member} visibility={today.me?.visibility ?? null} onVisibility={reload} />}
-          {member && history && <MyRecords history={history} />}
-          <ArchivePanel now={Date.now() + skew} onPlay={(d) => void openArchive(d)} onPuzzles={(d) => setScreen({ kind: "puzzles", date: d, closed: true })} />
+          <button type="button" className="text-button daily-archive-link" onClick={() => setScreen({ kind: "archive" })}><History size={15} aria-hidden="true" /> {t("daily.home.past")}</button>
         </>
       )}
     </section>
@@ -181,47 +185,60 @@ function SharedChallenge({ today, onPlay }: { today: string; onPlay: (date: stri
 export function DailyHomeCards({ today, member, onOfficial, onPractice, onExtra, onPuzzles, onSignIn }: { today: api.Today; member: boolean; onOfficial: () => void; onPractice: () => void; onExtra?: (mode: "extra1" | "extra2") => void; onPuzzles: () => void; onSignIn: () => void }) {
   const o = today.me?.official ?? null;
   const solved = today.me?.puzzleResults ?? [];
+  const reward = today.rewards?.enabled ? today.rewards : null;
+  const puzzlesDone = solved.length >= today.puzzles.length && today.puzzles.length > 0;
+  // Both cards share one skeleton (head, body, foot) so titles, dividers and the bottom buttons line up in the grid.
   return (
     <div className="daily-cards">
       <article className={"daily-card" + (o?.status === "finished" ? " is-done" : "")} aria-labelledby="daily-card-yacht">
-        <h2 id="daily-card-yacht"><Trophy size={18} aria-hidden="true" /> 오늘의 도전</h2>
-        <p>모든 참가자가 같은 주사위로 도전해요.</p>
-        {today.rewards?.enabled && today.rewards.challenge && (
-          <p className="daily-allclear">{today.ranking
-            ? `완료 보상 · 공식 ${today.rewards.challenge.official} · 추가 ${today.rewards.challenge.extra1} · 추가 ${today.rewards.challenge.extra2}코인(하루 최대 ${today.rewards.challenge.official + today.rewards.challenge.extra1 + today.rewards.challenge.extra2})`
-            : `공식 도전을 끝까지 마치면 ${today.rewards.challenge.official}코인(점수와 무관)`}</p>
-        )}
-        {!member ? (
-          <button className="primary" onClick={onSignIn}>로그인하고 도전하기</button>
-        ) : !o ? (
-          <button className="primary" onClick={onOfficial}>공식 도전 시작</button>
-        ) : o.status === "playing" ? (
-          <button className="primary" onClick={onOfficial}>이어서 하기 · 라운드 {Math.min(12, o.state.round)}</button>
-        ) : (
-          <>
-            <p className="daily-score"><strong>{o.state.score}</strong>점 <span className="daily-badge daily-badge-official">{o.status === "finished" ? "공식 기록" : "시간 종료"}</span></p>
-            <div className="daily-card-actions">
-              {o.status === "finished" && <DailyShareButton input={{ date: today.date, score: o.state.score, card: o.state.card }} />}
-              <button className="secondary" disabled={!today.me?.practiceLeft} onClick={onPractice}>같은 주사위로 연습 ({today.me?.practiceLeft ?? 0}회 남음)</button>
-            </div>
-            {today.ranking && onExtra && <ExtraAttempts today={today} onExtra={onExtra} />}
-          </>
-        )}
+        <header className="daily-card-head">
+          <h2 id="daily-card-yacht"><Trophy size={18} aria-hidden="true" /> {t("daily.home.challenge")}</h2>
+          <p>{t("daily.home.challengeDesc")}</p>
+        </header>
+        <div className="daily-card-body">
+          {reward?.challenge && (
+            <p className="daily-allclear">{today.ranking
+              ? t("daily.home.rewardRanked", { official: reward.challenge.official, extra1: reward.challenge.extra1, extra2: reward.challenge.extra2, max: reward.challenge.official + reward.challenge.extra1 + reward.challenge.extra2 })
+              : t("daily.home.rewardPlain", { n: reward.challenge.official })}</p>
+          )}
+          {member && o && o.status !== "playing" && (
+            <>
+              <p className="daily-score"><strong>{o.state.score}</strong>점 <span className="daily-badge daily-badge-official">{o.status === "finished" ? "공식 기록" : "시간 종료"}</span></p>
+              <div className="daily-card-actions">
+                {o.status === "finished" && <DailyShareButton input={{ date: today.date, score: o.state.score, card: o.state.card }} />}
+                <button className="secondary" disabled={!today.me?.practiceLeft} onClick={onPractice}>같은 주사위로 연습 ({today.me?.practiceLeft ?? 0}회 남음)</button>
+              </div>
+              {today.ranking && onExtra && <ExtraAttempts today={today} onExtra={onExtra} />}
+            </>
+          )}
+        </div>
+        <footer className="daily-card-foot">
+          {!member ? <button className="primary" onClick={onSignIn}>로그인하고 도전하기</button>
+            : !o ? <button className="primary" onClick={onOfficial}>공식 도전 시작</button>
+            : o.status === "playing" ? <button className="primary" onClick={onOfficial}>이어서 하기 · 라운드 {Math.min(12, o.state.round)}</button>
+            : <button className="primary" onClick={onOfficial}>{t("daily.home.viewResult")}</button>}
+        </footer>
       </article>
       <article className="daily-card" aria-labelledby="daily-card-puzzle">
-        <h2 id="daily-card-puzzle"><Puzzle size={18} aria-hidden="true" /> 오늘의 퍼즐</h2>
-        <p>난이도마다 하루 1번 도전해요.</p>
-        <ul className="daily-puzzle-list">
-          {today.puzzles.map((p) => {
-            const r = solved.find((x) => x.puzzleId === p.id);
-            const coin = today.rewards?.enabled ? ` · ${today.rewards[p.level as PuzzleLevel]}코인` : "";
-            return <li key={p.id} className={r ? (r.correct ? "ok" : "no") : ""}>{LEVEL_LABELS[p.level as PuzzleLevel]}{coin} · {p.title.split(" · ")[0]} {r ? (r.correct ? "✓ 클리어" : "✗ 오답") : ""}</li>;
-          })}
-        </ul>
-        {today.rewards?.enabled && today.puzzles.length > 0 && (
-          <p className="daily-allclear">전체 클리어 {solved.filter((x) => x.correct).length}/{today.puzzles.length} · 보너스 +{today.rewards.allClear}코인</p>
-        )}
-        <button className="primary" disabled={!today.puzzles.length} onClick={onPuzzles}>{solved.length >= today.puzzles.length && today.puzzles.length ? "결과 보기" : "퍼즐 풀기"}</button>
+        <header className="daily-card-head">
+          <h2 id="daily-card-puzzle"><Puzzle size={18} aria-hidden="true" /> {t("daily.home.puzzle")}</h2>
+          <p>{t("daily.home.puzzleDesc")}</p>
+        </header>
+        <div className="daily-card-body">
+          <ul className="daily-puzzle-list">
+            {today.puzzles.map((p) => {
+              const r = solved.find((x) => x.puzzleId === p.id);
+              const coin = reward ? ` · ${reward[p.level as PuzzleLevel]}코인` : "";
+              return <li key={p.id} className={r ? (r.correct ? "ok" : "no") : ""}>{LEVEL_LABELS[p.level as PuzzleLevel]}{coin}{r ? (r.correct ? " ✓ 클리어" : " ✗ 오답") : ""}</li>;
+            })}
+          </ul>
+          {reward && today.puzzles.length > 0 && (
+            <p className="daily-allclear">전체 클리어 {solved.filter((x) => x.correct).length}/{today.puzzles.length} · 보너스 +{reward.allClear}코인</p>
+          )}
+        </div>
+        <footer className="daily-card-foot">
+          <button className="primary" disabled={!today.puzzles.length} onClick={onPuzzles}>{puzzlesDone ? t("daily.home.viewResult") : solved.length > 0 ? t("daily.home.puzzleContinue") : "퍼즐 풀기"}</button>
+        </footer>
       </article>
     </div>
   );
@@ -316,15 +333,6 @@ function OfficialAfter({ date, view, onPractice }: { server: string; date: strin
       <p className="daily-rank-note">참고: AI(DP Expert)는 같은 방식의 주사위에서 평균 약 {AI_REFERENCE_SCORE}점이에요. 순위나 점수별 보상은 없어요.</p>
       <DailyShareButton input={{ date, score: view.score, card: view.card }} />
       <button className="secondary" onClick={onPractice}>같은 주사위로 연습</button>
-    </section>
-  );
-}
-
-function MyRecords({ history }: { history: api.History }) {
-  return (
-    <section className="daily-records" aria-labelledby="daily-records-title">
-      <h2 id="daily-records-title">내 기록</h2>
-      <DailyStatsPanel history={history} detailed />
     </section>
   );
 }

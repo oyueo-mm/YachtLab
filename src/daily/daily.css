@@ -151,3 +151,15 @@
 .daily-profile-best span, .daily-profile-best small { color: var(--muted); font-size: 12px; }
 .daily-profile-best strong { font-size: 22px; }
 .daily-profile-best button { margin-left: auto; min-height: 36px; display: inline-flex; align-items: center; gap: 2px; }
+/* DAILY-UX-5C: content-selection cards. One skeleton (head / body / foot) so both cards line up by grid stretch, not by offsets. */
+.daily-cards { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: stretch; }
+.daily-card { padding: 16px; gap: 0; }
+.daily-card-head { display: grid; gap: 4px; padding-bottom: 12px; }
+.daily-card-head p { font-size: 13px; }
+.daily-card-body { flex: 1 1 auto; display: flex; flex-direction: column; gap: 10px; padding-block: 12px; border-top: 1px solid var(--line); }
+.daily-card-body .daily-allclear { text-align: left; }
+.daily-card-foot { padding-top: 12px; border-top: 1px solid var(--line); display: flex; }
+.daily-card-foot > button { flex: 1 1 auto; min-height: 44px; }
+.daily-puzzle-list { list-style: none; padding-left: 0; display: grid; gap: 4px; }
+.daily-archive-link { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; min-height: 36px; margin-top: 8px; }
+.daily-back { display: inline-flex; align-items: center; gap: 2px; min-height: 36px; margin-bottom: 8px; }
