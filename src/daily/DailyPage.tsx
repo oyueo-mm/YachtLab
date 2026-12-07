@@ -15,6 +15,7 @@ import DailyGame, { type Driver } from "./DailyGame";
 import DailyPuzzles from "./DailyPuzzles";
 import { DailyShareButton } from "./DailyShare";
 import { LEVEL_LABELS, type PuzzleLevel } from "./puzzles/types";
+import { AI_REFERENCE_SCORE, DailyStatsPanel } from "./DailyProfileStats";
 import "./daily.css";
 
 /**
@@ -305,7 +306,7 @@ function RankingPanel({ server, date, member, visibility, onVisibility }: { serv
  * D-141: an AI reference score for the player's own comparison only (not a ranking, no rewards by score).
  * DP Expert's average on the daily dice (LIVE-1 measurement over 200 days: 191.98).
  */
-export const AI_REFERENCE_SCORE = 192;
+export { AI_REFERENCE_SCORE };
 
 /** Shown under a finished official game: server score, AI reference (personal), share, practice. */
 function OfficialAfter({ date, view, onPractice }: { server: string; date: string; view: DailyView; ranked: boolean; onPractice: () => void }) {
@@ -320,23 +321,10 @@ function OfficialAfter({ date, view, onPractice }: { server: string; date: strin
 }
 
 function MyRecords({ history }: { history: api.History }) {
-  const h = history.history;
-  const streak = useMemo(() => dailyStreak(h.records.map((r) => r.date), history.today), [h.records, history.today]);
   return (
     <section className="daily-records" aria-labelledby="daily-records-title">
       <h2 id="daily-records-title">내 기록</h2>
-      <ul className="daily-stats">
-        <li><span>개인 최고</span><strong>{h.best ? `${h.best.score}점` : "—"}</strong>{h.best && <small>{h.best.date}</small>}</li>
-        <li><span>참여</span><strong>{h.played}일</strong><small>완료 {h.completed}</small></li>
-        <li><span>평균</span><strong>{h.average === null ? "—" : h.average.toFixed(1)}</strong><small>AI 참고 약 {AI_REFERENCE_SCORE}</small></li>
-        <li><span>연속 참여</span><strong>{streak}일</strong></li>
-        <li><span>퍼즐</span><strong>{h.puzzles.correct}/{h.puzzles.answered}</strong><small>정답/참여</small></li>
-      </ul>
-      {h.records.length > 0 && (
-        <ol className="daily-history">
-          {h.records.slice(0, 14).map((r) => <li key={r.date}><span>{r.date}</span><span>{r.status === "finished" ? `${r.score}점` : r.status === "playing" ? "진행 중" : "시간 종료"}</span></li>)}
-        </ol>
-      )}
+      <DailyStatsPanel history={history} detailed />
     </section>
   );
 }

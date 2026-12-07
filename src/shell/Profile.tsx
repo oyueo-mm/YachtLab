@@ -25,6 +25,7 @@ import { saveServerPins, serverPins } from "../identity/friends-client";
 import { useSocialV2 } from "./entries";
 import { Achievements, CollectionProgress, EquippedLooks, PinnedAchievements, RecentMatches, StreakFacts, usePinnedAchievements, VersusSummary } from "./ProfileSections";
 import { useSoloRecords } from "../play/SoloGame";
+import { DailyProfileSection } from "../daily/DailyProfileStats";
 import { useScrollMemory } from "./scroll-memory";
 
 /** The admin-only Worker origin's console (same rule as AdminMoved). */
@@ -202,6 +203,7 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
         <VersusSummary stats={stats} records={records} server={signedIn && !!remote} pending={unsynced} />
         <RecentMatches records={records} solo={solo} server={server} signedIn={signedIn} recovery={recovery} />
         <SoloRecordsSection server={server} />
+        <DailyProfileSection server={server} />
         <EquippedLooks look={snapshot?.look ?? GUEST_LOOK} signedIn={signedIn} />
         <CollectionProgress snapshot={snapshot} />
         <Achievements earned={earned} pins={pins} toggle={togglePin} synced={pinsSynced} error={pinsError} />
