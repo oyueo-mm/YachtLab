@@ -96,7 +96,7 @@ export default function CraneLab() {
       <div className="crane-frame" style={{ width: sz.w, maxWidth: "100%" }}>
         {!on ? (
           <div className="crane-host crane-idle" style={{ height: sz.h }} data-testid="crane-host">
-            <button type="button" className="primary" data-testid="crane-start" onClick={() => setOn(true)}>기계 켜기</button>
+            <button type="button" className="crane-start" data-testid="crane-start" onClick={() => setOn(true)}>기계 켜기</button>
           </div>
         ) : mode === "single" ? (
           <div className="crane-host" style={{ height: sz.h }} ref={host} data-testid="crane-host">
