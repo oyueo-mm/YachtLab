@@ -101,7 +101,14 @@ test("보드 Lv.3은 실제 충돌 세기를 받은 이벤트에 반응하고, �
   await ownLook(page, { board: "board.storm", boardLv: 3 });
   await page.goto("#solo");
   await expect(page.locator(".game-board")).toHaveAttribute("data-surface", "stone");
-  await expect(page.locator(".board-fx-canvas")).toHaveCount(0);
+  // BOARD-ART-1: storm is a redrawn board, so without motion it paints its Lv.1 still life on one canvas (mounted a moment after load).
+  // "Off" therefore means no animation: Lv.1 only, and the frame counter stops after the single still-life paint.
+  await expect(page.locator(".game-board")).toHaveAttribute("data-board-fx", "lv1");
+  await expect(page.locator(".board-fx-canvas")).toHaveCount(1);
+  await expect.poll(() => boardFrames(page), { timeout: 8000 }).toBeGreaterThanOrEqual(1); // the still life's one paint (the canvas can mount a moment before it)
+  const still = await boardFrames(page);
+  await page.waitForTimeout(1500);
+  expect(await boardFrames(page)).toBe(still);
 });
 
 test("시너지는 보드 효과와 같은 캔버스(공유 트레이 캔버스)에서 주사위가 지나간 길을 그린다", async ({ page }) => {

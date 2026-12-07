@@ -138,7 +138,7 @@ test.describe("global header", () => {
 
 test("결과 공유 창은 화면 가운데(PC)·하단 시트(휴대폰)로 열리고 닫힌다", async ({ page }, info) => {
   test.setTimeout(120_000);
-  await startAI(page, { algorithm: "PPO", first: "내가 먼저" });
+  await startAI(page, { algorithm: "PPO", first: "내가 먼저", speed: "빠르게" });
   for (let round = 0; round < 12; round++) {
     await expect(page.getByRole("button", { name: "주사위 굴리기" })).toBeEnabled({ timeout: 15000 });
     await page.getByRole("button", { name: "주사위 굴리기" }).click();

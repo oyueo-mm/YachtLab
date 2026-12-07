@@ -9,7 +9,7 @@ test("홈은 게임 모드 로비이고 연구 기능은 연구실 메뉴에서 
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("");
-  await expect(page.locator("main h1")).toHaveText("요트다이스랩");
+  await expect(page.locator("main h1")).toHaveText("온라인 요트다이스");
   // design E (D-243): a build without an online server shows the three offline modes only
   await expect(page.locator(".lobby .mode-card")).toHaveCount(3);
   await expect(page.locator(".hero, .home-demo, .sidebar")).toHaveCount(0);
@@ -175,7 +175,7 @@ test("PPO와 12라운드 완주, 최종 승패와 재대결", async ({ page }) =
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("#play");
-  await startAI(page, { algorithm: "PPO" });
+  await startAI(page, { algorithm: "PPO", speed: "빠르게" });
   for (let round = 0; round < 12; round++) {
     await expect(
       page.getByRole("button", { name: "주사위 굴리기" }),

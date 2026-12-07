@@ -1,0 +1,49 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DAILY-UX-5D",
+  "goal": "DAILY-UX-5 PR4: 지난 도전 별도 화면(DailyArchive)",
+  "track": "DAILY",
+  "status": "review",
+  "branch": "claude/daily-ux-5-archive",
+  "risk": "low (화면 분리, 접근·연습·기록·보상 정책 불변)",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "rationale": "일반 UI",
+    "verified": "unverifiable"
+  },
+  "implemented": [
+    "DailyArchive 컴포넌트: 날짜별 다시 플레이·지난 퍼즐 진입, 제목·돌아가기",
+    "tests/ui/daily-archive.spec.ts"
+  ],
+  "decisions": [],
+  "tests": [
+    {
+      "name": "playwright tests/ui/daily*.spec.ts",
+      "result": "pass"
+    },
+    {
+      "name": "tsc, vitest i18n",
+      "result": "pass"
+    }
+  ],
+  "approvals": [],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "remaining": [],
+  "next_steps": [
+    "5C(#558) 병합 뒤 병합"
+  ],
+  "depends_on": [
+    "DAILY-UX-5C"
+  ],
+  "head": null,
+  "last_success_step": "일일 UI 시험 통과",
+  "prs": [],
+  "cycle": "NEXT-3",
+  "thread": "Unify Daily Yacht with in-game UI",
+  "updated_at": "2026-12-07T21:10:31Z"
+}

@@ -188,10 +188,13 @@ export const MAX_LOADOUT = 18;
 
 /**
  * Sending limits (per connection, kept in memory / socket attachment — never stored):
- * a burst of 3, then one every 2 s (≤ ~30 per minute), and the same item not twice within 1.5 s.
+ * a burst of 5, then one every 2 s (≤ ~30 per minute sustained, unchanged), and the same item not twice within 1.5 s.
+ * D-800 (SOCIAL-LATENCY-1): the burst went 3 -> 5. A model of natural tapping (clusters of up to 5 different
+ * reactions 0.3-0.9 s apart) refused 12% of taps at burst 3 and 0% at burst 5; the sustained ceiling that bounds
+ * spam and fan-out is the same, so only the first few quick reactions of a moment are let through.
  * The same for every player: upgrade levels and slot counts never change the pace.
  */
-export const SOCIAL_LIMITS = { burst: 3, refillPerSecond: 0.5, sameItemGapMs: 1500 } as const;
+export const SOCIAL_LIMITS = { burst: 5, refillPerSecond: 0.5, sameItemGapMs: 1500 } as const;
 export type SocialBucket = { tokens: number; at: number; lastId?: string; lastAt?: number };
 export function allowSocial(bucket: SocialBucket, id: string, now: number): boolean {
   bucket.tokens = Math.min(SOCIAL_LIMITS.burst, bucket.tokens + ((now - bucket.at) / 1000) * SOCIAL_LIMITS.refillPerSecond);

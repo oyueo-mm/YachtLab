@@ -19,6 +19,7 @@ import OnlineEntry from "./play/OnlineEntry";
 import { useBackgroundMatch } from "./online/useBackgroundMatch";
 import { countdownFor } from "./online/match-flow";
 import { MatchPopup } from "./play/MatchPopup";
+import { usePuzzleShell } from "./daily/puzzle-shell";
 import { ImportantNotice } from "./shell/ImportantNotice";
 import { ActivityVisible } from "./shell/activity-visible";
 import OnlineGame from "./play/OnlineGame";
@@ -42,6 +43,7 @@ import { useProfileEconomy } from "./shell/profile-economy";
 import { LabNav, SettingsDialog, TopBar } from "./shell/Chrome";
 import { OPEN_SETTINGS_EVENT } from "./shell/settings-open";
 import InstallBanner from "./shell/InstallBanner";
+import StatsConsentCard from "./shell/StatsConsentCard";
 import { InstallGuide } from "./pwa/InstallGuide";
 import { Lobby, OnlineSoon } from "./shell/Lobby";
 import { isOverlayEntry, navIndex, recordEntry, staleOverlayEntry, stepsBack, takeSelfBack } from "./shell/nav-history";
@@ -489,7 +491,8 @@ export default function App() {
     window.addEventListener(OPEN_SETTINGS_EVENT, open);
     return () => window.removeEventListener(OPEN_SETTINGS_EVENT, open);
   }, []);
-  const shell = routes[page].shell;
+  const puzzleShell = usePuzzleShell();
+  const shell = page === "daily" && puzzleShell ? "game" : routes[page].shell;
   const welcomeShown = welcome && shell !== "lab" && !WELCOME_HIDDEN.has(page) && !/^#(login|admin-reauth)/.test(location.hash);
   // An invite (or any online screen) waits under the welcome: nothing joins, connects or starts a turn timer
   // until the player closes it, and the room code stays in the address and in `onlineCode` for afterwards.
@@ -527,7 +530,7 @@ export default function App() {
       <TopBar route={page} server={onlineServer} profile={profile} navigate={navigate} openSettings={() => setSettingsOpen(true)} />
       {shell === "lab" && <LabNav route={page} navigate={navigate} />}
       {/* SPECTATE-2: the spectator screen IS the online match screen, so it also takes every page-online-room layout rule. */}
-      <main className={`main page-${page}${page === "spectate" ? " page-online-room" : ""}`}>
+      <main className={`main page-${page}${page === "spectate" ? " page-online-room" : ""}${page === "daily" && puzzleShell ? " page-solo" : ""}`}>
         {/* Friend invites on any page except during a running game (not to interrupt play). */}
         {page !== "tutorial" && page !== "learn" && !(page === "online-room" && inProgress.current) && page !== "play" && page !== "pvp" && page !== "solo" && (
           <InviteToasts
@@ -541,6 +544,7 @@ export default function App() {
         <MatchPopup match={match} onAi={() => navigate("play-setup")} onRoom={(code) => enterRoom(code)} offerAfterMs={30_000} practicePaused={inProgress.current && preserve(page)} />
         {suspended && page !== "online-room" && <button type="button" className="secondary" onClick={restoreActivity}>이전 활동으로 돌아가기</button>}
         <InstallBanner active={page === "home" && !updateNoticeVisible} />
+        <StatsConsentCard active={page === "home"} />
         {page === "home" && onlineServer && noticesFor(pendingRewards, session()).length > 0 && <MatchRewards
           key={noticesFor(pendingRewards, session()).map((n) => n.matchId).join(",")}
           server={onlineServer}
