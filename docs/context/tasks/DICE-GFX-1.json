@@ -3,7 +3,7 @@
   "id": "DICE-GFX-1",
   "goal": "주사위·보드판 그래픽 품질(지시문 12번) 1차: 접지 그림자를 자연스럽게(더 넓은 반그림자, 광원 방향 오프셋)",
   "track": "GRAPHICS",
-  "status": "review",
+  "status": "done",
   "branch": "claude/project-thread-exlq64",
   "risk": "low (프런트 렌더링 파라미터, 서버·경제 불변)",
   "model_assignment": {
@@ -39,19 +39,15 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "remaining": [
-    "Lv2 상시 은은한 효과·Lv3 경기 반응 정리(서버 문자열 영향 검토 후)",
-    "실기기 미확인",
-    "복합 장착 성능 수치는 그림자 메시·텍스처 수 불변이라 변화 없을 것으로 보지만 미측정"
-  ],
-  "next_steps": [
-    "CI → 독립 검증 → 병합"
-  ],
+  "remaining": [],
+  "next_steps": [],
   "depends_on": [],
   "head": null,
-  "last_success_step": "구현·모바일 시험 통과",
-  "prs": [],
+  "last_success_step": "PR #540 병합(d4c6c5c)·실서비스 빌드 확인",
+  "prs": [
+    540
+  ],
   "cycle": "NEXT-3",
   "thread": "Fix bronze dice readability and P0 UI bugs",
-  "updated_at": "2026-12-06T16:00:19Z"
+  "updated_at": "2026-12-07T05:29:48Z"
 }

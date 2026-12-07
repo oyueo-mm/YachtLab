@@ -2,6 +2,7 @@ import type { DiceMaterial } from "./sound-packs";
 import { fxBudget, useSettings } from "./settings";
 import type { DiceLook } from "./dice3d/face-paint";
 import { Tooltip } from "./ui/Tooltip";
+import { boardLightOf } from "./dice3d/board-light";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { arrayMove } from "@dnd-kit/sortable";
 import type { Game } from "./engine";
@@ -694,6 +695,17 @@ export function PhysicalDice({
     table.current?.setTone(stageTone);
     return () => table.current?.setTone(null);
   }, [stageTone?.color, stageTone?.power, !!dims]);
+  // board light: the themed board around the table tints the dice's bounce / edge light (follows the board's class)
+  useEffect(() => {
+    const board = root.current?.closest<HTMLElement>(".board-themed");
+    const t = table.current;
+    if (!board || !t) { t?.setBoardLight(null); return; }
+    const apply = () => t.setBoardLight(boardLightOf(board.className));
+    apply();
+    const mo = new MutationObserver(apply);
+    mo.observe(board, { attributes: true, attributeFilter: ["class"] });
+    return () => { mo.disconnect(); t.setBoardLight(null); };
+  }, [!!dims]);
   const [rings, setRings] = useState<{ id: number; x: number; y: number }[]>([]);
   useEffect(() => {
     const t = table.current,
