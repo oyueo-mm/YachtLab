@@ -61,11 +61,11 @@ for (const width of [320, 360, 390, 430]) {
     const card = page.locator(".daily-puzzle-card");
     const choice = card.locator(".daily-choices button").first();
     if (await choice.count()) await choice.click(); else await card.locator(".score-option").first().click();
-    await card.getByRole("region", { name: /결과와 해설|결과/ }).waitFor();
+    await card.getByRole("region", { name: /^결과$/ }).waitFor();
     await measure("result-lv1");
     await levels.nth(1).click();
     await card.locator(".score-option").first().click();
-    await card.getByRole("region", { name: /결과와 해설/ }).waitFor();
+    await card.getByRole("region", { name: /^결과$/ }).waitFor();
     const dialog = page.getByRole("dialog");
     if (await dialog.count()) await dialog.getByRole("button", { name: "계속하기" }).click();
     await measure("result-lv2");
