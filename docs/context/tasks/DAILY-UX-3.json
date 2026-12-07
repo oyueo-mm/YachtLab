@@ -1,0 +1,36 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DAILY-UX-3",
+  "goal": "오늘의 요트(DAILY-UX 지시문 §2): 퍼즐 화면을 실제 인게임 주사위판으로 통일, 결과 화면 간소화, 메인 문구 정리",
+  "track": "DAILY",
+  "status": "pr_open",
+  "branch": "claude/project-thread-30wjfs",
+  "risk": "medium (퍼즐 화면 구조 변경, 서버·채점·보상 불변)",
+  "model_assignment": { "tier": "sonnet-medium", "model": "sonnet", "effort": "medium", "rationale": "일반 UI 수정", "verified": "unverifiable" },
+  "implemented": [
+    "DailyPuzzles: DiceArea의 forceRenderer=2.5d·animate=false 제거. 인게임과 같은 설정 기반 렌더러(3D), 보관 칸·주사위 순서 이동·BoardFx·SynergyFx 사용",
+    "결과 화면: 정답/오답, 보상, 다음 버튼만 남김(해설·행동별 값 비교표·상세 분석 제거)",
+    "DailyPage: 도전·퍼즐 카드의 기술적·중복 문구 축약, '해설 다시 보기'→'결과 보기'",
+    "daily.css: 폰에서 3D 판 높이 clamp(190px,26dvh,250px)로 점수판과 한 화면 공유"
+  ],
+  "findings": "main 확인 결과 퍼즐은 #529·#533 뒤에도 2.5D 고정·애니메이션 끔이었음. /api/daily/puzzles는 풀기 전 key를 보내지 않음(questionOf에 정답 없음). 답 제출 응답에는 key가 포함되는데 현재는 화면에 쓰지 않음; 재도전(광고) 도입 때 Worker에서 key를 빼야 함(후속, 이번엔 Worker 불변).",
+  "tests": [
+    { "name": "tests/ui/daily.spec.ts, daily-reward.spec.ts (headless 2.5D, reducedMotion)", "result": "pass", "note": "21 pass 3 skip" },
+    { "name": "3D(swiftshader) 수동 확인 360/390/PC", "result": "pass", "note": "canvas 1개, 보관 칸 이동 aria-pressed true, 에뮬레이션 기준" },
+    { "name": "tsc --noEmit", "result": "pass" }
+  ],
+  "decisions": [
+    { "what": "결과 화면에서 최선 행동·해설 제거", "why": "지시문 §2.3. 향후 재도전 구조에서 정답 노출을 줄임" }
+  ],
+  "approvals": [],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "remaining": ["Worker 응답에서 key 제거는 재도전 기능 도입 시"],
+  "next_steps": ["독립 검증 → 병합"],
+  "depends_on": [],
+  "head": null,
+  "last_success_step": "PR 생성",
+  "prs": [],
+  "cycle": "NEXT-3",
+  "thread": "Unify Daily Yacht with in-game UI",
+  "updated_at": "2026-12-07T09:00:00Z"
+}
