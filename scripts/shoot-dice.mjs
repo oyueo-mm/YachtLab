@@ -21,7 +21,7 @@ const QUALITY = arg("quality", "3d-high"); // or "2.5d"
 const DIST = arg("dist", "dist");
 const PORT = Number(arg("port", 4196));
 const BASE = `http://127.0.0.1:${PORT}/YachtLab/`;
-export const DICE = ["dice.classic", "dice.mint", "dice.wood_oak", "dice.marble_white", "dice.marble_black", "dice.frost", "dice.carbon", "dice.ruby", "dice.emerald", "dice.glass_blue", "dice.glass_amber", "dice.silver", "dice.bronze", "dice.gold", "dice.lava", "dice.galaxy", "dice.aurora", "dice.hologram", "dice.neon_pink", "dice.thunder", "dice.meadow", "dice.flower", "dice.sakura", "dice.abyss"];
+export const DICE = ["dice.ink_hanji", "dice.pixel_cube", "dice.brass_parchment", "dice.classic", "dice.mint", "dice.wood_oak", "dice.marble_white", "dice.marble_black", "dice.frost", "dice.carbon", "dice.ruby", "dice.emerald", "dice.glass_blue", "dice.glass_amber", "dice.silver", "dice.bronze", "dice.gold", "dice.lava", "dice.galaxy", "dice.aurora", "dice.hologram", "dice.neon_pink", "dice.thunder", "dice.meadow", "dice.flower", "dice.sakura", "dice.abyss"];
 mkdirSync(OUT, { recursive: true });
 const preview = await startPreview(DIST, PORT);
 const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined });

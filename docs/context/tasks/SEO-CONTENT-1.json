@@ -1,0 +1,46 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "SEO-CONTENT-1",
+  "goal": "운영 사이트맵 검사와 기존 통계·전략·친구 대전 랜딩 개선",
+  "track": "SEO-CONTENT-1",
+  "cycle": "SEO",
+  "status": "review",
+  "thread": "Codex SEO Phase 0–1",
+  "branch": "codex/seo-p0-content",
+  "prs": [],
+  "head": null,
+  "last_success_step": "실서비스 사이트맵 15개와 리소스 10개 검사, 랜딩 3개 재생성",
+  "tests": [
+    {
+      "name": "node scripts/seo/build-pages.mjs --check",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "필수 CI·독립 검증",
+    "병합·배포 후 정적 페이지와 Search Console 재확인"
+  ],
+  "decisions": [
+    {
+      "what": "통계·기록 순서·친구 대전의 기존 URL 우선 개선",
+      "why": "기존 검색 의도와 실험 자료를 활용하고 같은 검색 의도의 신규 URL 중복을 피함"
+    }
+  ],
+  "approvals": [],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "next_steps": [
+    "PR의 필수 CI와 독립 검증 확인"
+  ],
+  "updated_at": "2026-12-05T02:59:38Z",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "Codex",
+    "effort": "unverifiable",
+    "rationale": "SEO 구현과 검증",
+    "verified": "unverifiable"
+  }
+}

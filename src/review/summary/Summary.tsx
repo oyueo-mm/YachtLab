@@ -55,12 +55,12 @@ export function Verdict({ match, seats, report }: { match: ReviewMatch; seats: S
   </div>;
 }
 
-function AccuracyBar({ value }: { value: number }) {
+export function AccuracyBar({ value }: { value: number }) {
   return <span className="review-meter accuracy" aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /></span>;
 }
 
 /** Diverging bar from the neutral point 0: gold to the right (유리), slate to the left (불리). */
-function LuckBar({ value, scale, unit }: { value: number; scale: number; unit: string }) {
+export function LuckBar({ value, scale, unit }: { value: number; scale: number; unit: string }) {
   const share = Math.min(1, Math.abs(value) / scale) * 50;
   return <span className="review-meter luck" aria-hidden="true">
     <i className={value >= 0 ? "luck-plus" : "luck-minus"} style={value >= 0 ? { left: "50%", width: `${share}%` } : { right: "50%", width: `${share}%` }} />

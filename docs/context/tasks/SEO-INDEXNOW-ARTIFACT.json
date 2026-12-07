@@ -1,0 +1,43 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "SEO-INDEXNOW-ARTIFACT",
+  "goal": "IndexNow 아티팩트에 IndexNow 출력 파일만 포함",
+  "track": "SEO-AUTO-4",
+  "cycle": "SEO",
+  "status": "done",
+  "thread": "Codex SEO Phase 1",
+  "branch": "codex/seo-indexnow-artifacts",
+  "prs": [
+    512
+  ],
+  "head": "ab5fa1b0dc94163fdcefbb638e387424c26b6057",
+  "last_success_step": "예약 실행 ZIP에 IndexNow 전용 상태·로그·검증 보고서만 포함됨을 확인",
+  "tests": [
+    {
+      "name": "tests/seo-automation.test.ts",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [],
+  "decisions": [
+    {
+      "what": "제출 상태·로그·사이트 검증 보고서만 업로드",
+      "why": "공유 브랜치의 다른 수집 파일을 아티팩트 범위에서 제외"
+    }
+  ],
+  "approvals": [],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "next_steps": [],
+  "updated_at": "2026-12-05T12:58:31Z",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "Codex",
+    "effort": "unverifiable",
+    "rationale": "아티팩트 변경 구현",
+    "verified": "unverifiable"
+  }
+}

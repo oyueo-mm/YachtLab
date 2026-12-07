@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { installBoardGrain } from "./board-grain";
 import { installVolcanoBake } from "./play/volcano-bake";
+import { installBoardArt } from "./play/board-art/bake";
 import { BrandMark } from "./ui/BrandLoading";
 import { type Match } from "./match";
 import { type AnalysisSource } from "./ReplayViewer";
@@ -9,7 +10,7 @@ import LocalGame from "./LocalGame";
 import MyGames from "./MyGames";
 import Tutorial from "./play/Tutorial";
 import { beginFirstGameTutorial, finishTutorial, needsWelcome, saveWelcomeInvite, savedWelcomeInvite, type TutorialOutcome } from "./play/tutorial-progress";
-import { LessonPage, WelcomeDialog } from "./play/Onboarding";
+import { LessonPage, ServiceIntroHost, WelcomeDialog } from "./play/Onboarding";
 import HumanGame from "./play/HumanGame";
 import SoloGame from "./play/SoloGame";
 import { setOwnLook } from "./play/own-look";
@@ -35,6 +36,8 @@ import { onlineServerUrl, roomFromUrl, setRoomInUrl, watchFromUrl, watchLink } f
 import { findResume, type ResumeKind } from "./online/resume";
 import { setRouteSource, trackScreen } from "./analytics/screen-stats";
 import { currentRoute, researchToolsEnabled, routes, type Route } from "./routes";
+import { exchangeTicket, pendingTicket } from "./lab/lab-gate";
+import LabGuard from "./lab/LabGuard";
 import { useProfileEconomy } from "./shell/profile-economy";
 import { LabNav, SettingsDialog, TopBar } from "./shell/Chrome";
 import { OPEN_SETTINGS_EVENT } from "./shell/settings-open";
@@ -94,9 +97,10 @@ const inOnlineFlow = (r: Route) => r === "online" || r === "online-room" || r ==
 
 /**
  * ONBOARDING-2 (D-470): screens the first-visit welcome may open over. Not over the lesson/tutorial screens
- * themselves, the lab, the admin console or a spectator link (watching needs no rules first).
+ * themselves, the lab, the admin console, a spectator link (watching needs no rules first) or the daily page
+ * (ONBOARDING-3: a shared-result link or a direct #daily visit keeps its own purpose; 오늘의 요트 has its own guide).
  */
-const WELCOME_HIDDEN: ReadonlySet<Route> = new Set<Route>(["tutorial", "practice", "learn", "spectate", "admin"]);
+const WELCOME_HIDDEN: ReadonlySet<Route> = new Set<Route>(["tutorial", "practice", "learn", "spectate", "admin", "daily"]);
 /** The welcome's last button says where the player goes next (the screen under it). */
 function welcomeDestination(page: Route): string {
   if (page === "online" || page === "online-room") return "온라인 대전으로";
@@ -137,6 +141,19 @@ export default function App() {
   // Online play needs a configured server; without one the online screen stays "준비 중".
   const [onlineServer] = useState(onlineServerUrl);
   const profile = useProfileEconomy(onlineServer, page === "home");
+  // LAB-ADMIN-1: a lab link from the admin console carries a one-time ticket in the fragment; exchange it, then open that lab.
+  const ticketTried = useRef(false);
+  useEffect(() => {
+    if (ticketTried.current || !pendingTicket()) return;
+    ticketTried.current = true;
+    void exchangeTicket(onlineServer).then((route) => {
+      if (!route) return;
+      const url = new URL(location.href);
+      url.hash = route;
+      history.replaceState({ idx: navIndex.current }, "", url);
+      enter(currentRoute());
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Offline screens (AI, local, 1인 플레이) show the player's own equipped dice and board too.
   useEffect(() => setOwnLook(profile.snapshot?.look ?? null), [profile.snapshot]);
   const nickname = useNickname();
@@ -392,6 +409,7 @@ export default function App() {
     installAudioUnlock();
     installBoardGrain();
     installVolcanoBake();
+    installBoardArt();
     installBgm();
     installShortcuts();
     if (diceRenderer().startsWith("3d")) preloadDiceTableWhenIdle();
@@ -538,6 +556,7 @@ export default function App() {
         }} />}
         {page === "practice" && <Tutorial practiceOnly onExit={() => stepBack(inGameFlow, "home")} />}
         {page === "learn" && <LessonPage onExit={() => stepBack(inGameFlow, "home")} />}
+        <ServiceIntroHost />
         {welcomeShown && <WelcomeDialog context={{ invite: welcomeInvite.current ?? screenInvite, destination: welcomeDestination(page) }} onFinish={closeWelcome} />}
         {(page === "online" || page === "online-room") && !onlineServer && <OnlineSoon navigate={navigate} />}
         {page === "online" && onlineServer && !onlineHeld && (
@@ -635,6 +654,7 @@ export default function App() {
               </p>
             }
           >
+            <LabGuard server={onlineServer} onDenied={() => navigate("home")}>
             <LabScreen
               route={page}
               navigate={navigate}
@@ -651,6 +671,7 @@ export default function App() {
               onBranch={branch}
               onAnalyze={analyze}
             />
+            </LabGuard>
           </Suspense>
         )}
       </main>

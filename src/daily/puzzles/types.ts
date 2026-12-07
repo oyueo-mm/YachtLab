@@ -11,11 +11,17 @@ export const LEVEL_NAMES: Record<PuzzleLevel, string> = { intro: "입문", norma
 /** What players see (DAILY-REWARD-1): 쉬움·보통·어려움. `LEVEL_NAMES` stays because the shipped bank's titles embed it. */
 export const LEVEL_LABELS: Record<PuzzleLevel, string> = { intro: "쉬움", normal: "보통", advanced: "어려움" };
 
-export type PuzzleKind = "keep" | "reroll" | "category" | "expected" | "win" | "bonus" | "comeback" | "protect" | "replay" | "probability";
+export type PuzzleKind = "keep" | "reroll" | "category" | "expected" | "win" | "bonus" | "comeback" | "protect" | "replay" | "probability"
+  | "duelLead" | "duelChase" | "duelClose" | "duelSplit" | "duelBonus" | "duelOpp";
+/** The original ten kinds. The generator's schedule rotation depends on this list, so it must not grow. */
 export const KINDS: readonly PuzzleKind[] = ["keep", "reroll", "category", "expected", "win", "bonus", "comeback", "protect", "replay", "probability"];
+/** DAILY-PUZZLE-PVP-1: both players are still playing (two-sided scoreboard). */
+export const DUEL_KINDS: readonly PuzzleKind[] = ["duelLead", "duelChase", "duelClose", "duelSplit", "duelBonus", "duelOpp"];
+export const isDuelKind = (k: PuzzleKind) => (DUEL_KINDS as readonly string[]).includes(k);
 export const KIND_NAMES: Record<PuzzleKind, string> = {
   keep: "킵 판단", reroll: "멈출까, 굴릴까", category: "기록할 족보", expected: "기대점수 최대화", win: "승리 확률 최대화",
   bonus: "상단 보너스 전략", comeback: "역전 전략", protect: "리드 지키기", replay: "대국 기보 문제", probability: "확률 문제",
+  duelLead: "대결 · 리드 지키기", duelChase: "대결 · 역전 노리기", duelClose: "대결 · 접전", duelSplit: "대결 · 점수냐 승리냐", duelBonus: "대결 · 상단 보너스", duelOpp: "대결 · 상대 남은 칸 읽기",
 };
 
 /** Objective of the values in the key: expected final total (points), win probability (draw = ½), or a probability question. */
@@ -29,6 +35,11 @@ export type PuzzlePosition = {
   round: number;
   /** Win puzzles: the opponent has finished with this total. Replay puzzles: the opponent's card at that moment. */
   opponent?: { total: number; finished: boolean; card?: Card };
+  /**
+   * Duel puzzles (both players still playing): `youFirst` = I am seat 0 (move first each round). When false the
+   * opponent has already recorded this round's category, so he has one fewer open category than I do.
+   */
+  duel?: { youFirst: boolean };
 };
 
 /**
@@ -65,6 +76,16 @@ export type PuzzleKey = {
   /** For win puzzles: the expected-score values of the same actions (to show the difference of goals). */
   expected?: ValuedAction[];
   model: string;
+  /** Duel puzzles only: details of the exact solves behind `values` (see duel-generate.ts). */
+  duel?: DuelKeyExtras;
+};
+export type DuelKeyExtras = {
+  /** P(draw) of every action under optimal play on both sides (`values` hold P(win)+½P(draw)). */
+  draw: Record<ActionKey, number>;
+  /** The same actions when the opponent instead plays DP Expert (assumption-based best response). */
+  vsDpExpert: ValuedAction[];
+  /** Exact counterfactual findings that hold for this position, e.g. "ev-differs", "bonus-decisive", "opponent-aware". */
+  tags: string[];
 };
 export type Puzzle = PuzzleQuestion & { key: PuzzleKey; fingerprint: string };
 
@@ -75,6 +96,20 @@ export type PuzzleBank = {
   epoch: string;
   schedule: Record<string, string[]>;
   reserve: Record<PuzzleLevel, string[]>;
+  puzzles: Record<string, Puzzle>;
+};
+
+/**
+ * Duel puzzle overlay (DAILY-PUZZLE-PVP-1, src/daily/puzzles/duel-bank.json). The main bank is never modified: for the
+ * dates in `schedule` the three ids listed there (duel puzzles and unchanged originals) replace the main schedule.
+ */
+export type DuelBank = {
+  format: 1;
+  rules: string;
+  generator: { version: string; seed: number; dpSha256: string; generatedFrom: string; mainBankFingerprint: string };
+  /** First date the overlay applies to. Earlier dates are exactly the main bank. */
+  from: string;
+  schedule: Record<string, string[]>;
   puzzles: Record<string, Puzzle>;
 };
 

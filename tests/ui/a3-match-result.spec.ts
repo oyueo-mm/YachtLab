@@ -103,8 +103,9 @@ test("사람 vs AI: 결과 창, 기본음 1회, 리뷰 진입, 재대결·새로
   await expect(dialog.getByRole("list", { name: "최종 순위" }).getByRole("listitem")).toHaveCount(2);
   await expect(dialog.locator("li.you")).toBeVisible();
   for (const name of ["한 번 더 플레이", "상세 리뷰 보기", "리뷰 공유", "결과 공유", "나가기"]) await expect(dialog.getByRole("button", { name })).toBeVisible();
-  // REVIEW-SUMMARY-1: 모든 카드에 판단 정확도·주사위 운이 있고 카드 크기가 같다(분석이 끝날 때까지 "분석 중").
-  await expect(dialog.locator(".a3-standings li .a3-review-metric")).toHaveCount(4);
+  // REVIEW-SUMMARY-1: 모든 카드에 판단 정확도·주사위 운이 있고 카드 크기가 같다(분석이 끝나기 전에는 자리만 잡고 보이지 않으며, "—"·"분석 중"으로 채우지 않는다).
+  await expect(dialog.locator(".a3-standings li .a3-review-metric")).toHaveCount(4, { timeout: 60_000 });
+  await expect(dialog.locator(".a3-review-missing")).toHaveCount(0);
   await expect(dialog.getByText(/무료 리뷰|남은 횟수|패스/)).toHaveCount(0);
   // 승패 기본음은 경기 종료 때 한 번만(결과 창이 같은 소리를 다시 내지 않음). 다시 열어도 소리 없음.
   const outcomeSounds = () => page.evaluate(() => (window as unknown as { __yachtlabSound: { log: { name: string }[] } }).__yachtlabSound.log.filter((e) => ["win", "lose", "draw", "winShared"].includes(e.name)).length);

@@ -97,6 +97,10 @@ jobs:
         if: always() && steps.gate.outputs.deployed != 'false'
         with:
           name: indexnow-${{ github.run_id }}
-          path: .seo-state/seo-state
+          path: |
+            .seo-state/seo-state/state.json
+            .seo-state/seo-state/log.jsonl
+            .seo-state/seo-state/last-verify.json
+          include-hidden-files: true # The allowlisted files are under the .seo-state worktree.
           if-no-files-found: ignore
           retention-days: 30

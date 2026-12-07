@@ -51,7 +51,6 @@ for (const [W, H] of [[844, 390], [1280, 900], [390, 844], [768, 1024]])
           return {
             roll: r(".game-board .roll-button"),
             timer: r(".online-turn-line .turn-timer"),
-            picks: r(".roll-area .quick-picks, .roll-area [role=group]"),
             board: [Math.round(board.left), Math.round(board.top), Math.round(board.width)].join(","),
             sheet: r(".game-grid .scoreboard"),
             chips: [...document.querySelectorAll(".seat-bar .seat-chip")].map((e) => { const x = e.getBoundingClientRect(); return `${Math.round(x.left)},${Math.round(x.width)}x${Math.round(x.height)}`; }).join(" "),
@@ -60,7 +59,6 @@ for (const [W, H] of [[844, 390], [1280, 900], [390, 844], [768, 1024]])
       await expect(b.locator(".online-turn-line .turn-timer")).toBeVisible();
       const first = await place();
       expect(first.roll).not.toBeNull();
-      const picksShown = W < 761;
       await a.locator(".roll-button:enabled").click();
       await b.waitForTimeout(500);
       expect(await place(), "상대가 굴린 뒤").toEqual(first);
@@ -72,9 +70,7 @@ for (const [W, H] of [[844, 390], [1280, 900], [390, 844], [768, 1024]])
         await expect(b.locator(".roll-button")).toContainText(`${3 - n}회 남음`);
         await b.waitForTimeout(400);
         const now = await place();
-        // Phones reserve the quick-pick row from the start; wider screens score from the sheet.
-        if (picksShown) expect(now.picks, `${n}번째 굴림 뒤 빠른 기록`).toBe(first.picks);
-        expect({ ...now, picks: null }, `${n}번째 굴림 뒤`).toEqual({ ...first, picks: null });
+        expect(now, `${n}번째 굴림 뒤`).toEqual(first);
       }
     } finally {
       await server.close();

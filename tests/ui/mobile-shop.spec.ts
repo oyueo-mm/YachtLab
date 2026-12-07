@@ -22,7 +22,7 @@ const LANDSCAPE = [
 const ITEMS = [
   { tab: "보드판", name: "초원" },
   { tab: "주사위", name: "황금" },
-  { tab: "이모티콘", name: "번개" },
+  { tab: "이모티콘", name: "신남" },
 ];
 
 async function openDetail(page: Page, tab: string, name: string) {

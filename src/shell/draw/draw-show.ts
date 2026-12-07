@@ -1,31 +1,32 @@
 /**
- * Draw (뽑기) choreography — pure, deterministic and unit-tested (NEXT-1 1-A).
+ * Draw (뽑기) choreography — pure, deterministic and unit-tested (NEXT-1 1-A, GACHA-UX-3).
  *
  * The server decides the dice, the hand and the item before anything moves (DrawPanel only starts the
  * show after the receipt arrived). Everything here is presentation: it reads the receipt and returns
  * timings, so no animation can change a result, show a different one or ask for a second reward.
  *
- * Shape of one draw:
+ * Shape of one draw (GACHA-UX-3 — the order the player learns the result in):
  *   charge  the request is in flight: dice rattle in the cup (no black, silent wait)
- *   throw   real physics throw; the table light climbs the tier ladder one step at a time
- *           (일반 → 고급 → 영웅 → 전설 → 신화) and stops at the hand's tier; high tiers end in slow motion
+ *   grab    (by hand) the player takes the dice and throws; the throw's force changes only the movement
+ *   throw   real physics throw. Nothing about the result is shown while the dice still move
+ *   combo   the dice stopped: the dice that make the hand are ringed, the others dim, the hand's name appears
  *   reveal  the tier's own moment (different shape, light, camera, particles and sound per tier)
- *   result  the item showcase (new / duplicate)
+ *   result  the item itself (new / duplicate)
  */
 import { HANDS, DRAW_TIERS, type DrawHand, type DrawTier } from "../../economy/live/draw";
 
-export type DrawPhase = "idle" | "charge" | "grab" | "throw" | "reveal" | "result";
+export type DrawPhase = "idle" | "charge" | "grab" | "throw" | "combo" | "reveal" | "result";
 
 export type TierShow = {
   /** 0 (일반) … 4 (신화). */
   rank: number;
-  /** ms from the throw start at which the light climbs to each next tier (rank entries). */
-  ladder: number[];
   /**
    * 0..1: how much the physics playback slows over the last part of the throw (3D only). The ending of a
    * big hand plays out in slow motion; a common hand settles at normal speed.
    */
   slowFinish: number;
+  /** ms the dice that made the hand stay ringed (and the hand's name shown) before the tier moment. */
+  combo: number;
   /** ms of darkness and heartbeat before the reveal burst (신화 only). */
   hush: number;
   /** ms the reveal moment lasts after the burst, before the showcase. */
@@ -39,29 +40,25 @@ export type TierShow = {
   dim: number;
   /** Burst shape (not just a colour): see draw-stage.css. */
   burst: "puff" | "ring" | "sigil" | "rays" | "nova";
+  /** Stage light of the table once the hand is known (colour of the tier, strength 0..1); the 3D lights follow it. */
+  tone: { color: number; power: number };
 };
 
-const SHOWS: Record<DrawTier, Omit<TierShow, "rank" | "ladder">> = {
-  common: { slowFinish: 0, hush: 0, reveal: 380, particles: 8, push: 1, shake: 0, dim: 0, burst: "puff" },
-  rare: { slowFinish: 0.15, hush: 0, reveal: 760, particles: 14, push: 1.02, shake: 0, dim: 0.1, burst: "ring" },
-  epic: { slowFinish: 0.35, hush: 0, reveal: 1000, particles: 22, push: 1.04, shake: 2, dim: 0.25, burst: "sigil" },
-  legendary: { slowFinish: 0.5, hush: 0, reveal: 1350, particles: 30, push: 1.06, shake: 4, dim: 0.45, burst: "rays" },
-  mythic: { slowFinish: 0.62, hush: 520, reveal: 1800, particles: 42, push: 1.08, shake: 7, dim: 0.7, burst: "nova" },
+const SHOWS: Record<DrawTier, Omit<TierShow, "rank">> = {
+  common: { slowFinish: 0, combo: 520, hush: 0, reveal: 380, particles: 8, push: 1, shake: 0, dim: 0, burst: "puff", tone: { color: 0xffffff, power: 0 } },
+  rare: { slowFinish: 0.15, combo: 650, hush: 0, reveal: 760, particles: 14, push: 1.02, shake: 0, dim: 0.1, burst: "ring", tone: { color: 0x74c0fc, power: 0.35 } },
+  epic: { slowFinish: 0.35, combo: 900, hush: 0, reveal: 1000, particles: 22, push: 1.04, shake: 2, dim: 0.25, burst: "sigil", tone: { color: 0xb197fc, power: 0.55 } },
+  legendary: { slowFinish: 0.5, combo: 1100, hush: 0, reveal: 1350, particles: 30, push: 1.06, shake: 4, dim: 0.45, burst: "rays", tone: { color: 0xffc233, power: 0.8 } },
+  mythic: { slowFinish: 0.62, combo: 1300, hush: 520, reveal: 1800, particles: 42, push: 1.08, shake: 7, dim: 0.7, burst: "nova", tone: { color: 0xff6b81, power: 1 } },
 };
 
-/** First ladder step after the dice leave the hand, then one step per LADDER_STEP; 신화 waits a breath longer. */
-export const LADDER_START = 380;
-export const LADDER_STEP = 340;
-export const MYTHIC_BREATH = 260;
 /** Shortest charge: even an instant reply shows the dice being shaken (no flicker). */
 export const MIN_CHARGE_MS = 520;
 
 export const tierRank = (tier: DrawTier) => DRAW_TIERS.indexOf(tier);
 
 export function tierShow(tier: DrawTier): TierShow {
-  const rank = tierRank(tier);
-  const ladder = Array.from({ length: rank }, (_, i) => LADDER_START + i * LADDER_STEP + (i === 3 ? MYTHIC_BREATH : 0));
-  return { rank, ladder, ...SHOWS[tier] };
+  return { rank: tierRank(tier), ...SHOWS[tier] };
 }
 
 /** Physics playback rate multiplier at a point of the throw (0..1 of its frames). 1 = real time. */
@@ -97,11 +94,21 @@ export function handDice(dice: readonly number[], hand: DrawHand): number[] {
 export const handTier = (hand: DrawHand): DrawTier => HANDS[hand].tier;
 
 /** Sound cue plan, composed from existing sounds so mute / volume / bus mix apply unchanged. */
-export type DrawCue = { sfx: "clack" | "fxWhoosh" | "fxSparkle" | "fxBell" | "fxCoin" | "fxFanfare" | "combo" | "grand" | "yachtHit" | "impact" | "score"; delay: number; intensity?: number };
+export type DrawCue = { sfx: "clack" | "fxWhoosh" | "fxSparkle" | "fxBell" | "fxCoin" | "fxFanfare" | "combo" | "grand" | "yachtHit" | "impact" | "score" | "drawHand" | "drawLegend" | "drawMythic" | "smallHit" | "fullHit" | "straightHit"; delay: number; intensity?: number };
 
-/** One climb of the ladder: a short rising accent (brighter for each step). */
-export function ladderCue(step: number): DrawCue[] {
-  return [{ sfx: step >= 3 ? "fxBell" : "score", delay: 0, intensity: 0.45 + step * 0.12 }];
+/** The dice that make the hand just lit up (plays when the dice have stopped, never before). Hands that count for nothing stay quiet. */
+export function handCue(hand: DrawHand): DrawCue[] {
+  switch (hand) {
+    case "none": return [];
+    case "pair": return [{ sfx: "drawHand", delay: 0, intensity: 0.45 }];
+    case "twoPair":
+    case "triple": return [{ sfx: "drawHand", delay: 0, intensity: 0.7 }];
+    case "small": return [{ sfx: "smallHit", delay: 0, intensity: 0.8 }];
+    case "full": return [{ sfx: "fullHit", delay: 0, intensity: 0.9 }];
+    case "four": return [{ sfx: "drawHand", delay: 0, intensity: 1 }, { sfx: "combo", delay: 0.12, intensity: 0.8 }];
+    case "large": return [{ sfx: "straightHit", delay: 0 }];
+    case "yacht": return [{ sfx: "yachtHit", delay: 0 }];
+  }
 }
 
 /** The reveal moment of each tier. Delays are seconds from the burst (the hush comes before it). */
@@ -118,10 +125,10 @@ export function revealCues(tier: DrawTier, duplicate: boolean): DrawCue[] {
       cues.push({ sfx: "fxWhoosh", delay: 0, intensity: 0.8 }, { sfx: "combo", delay: 0.12 }, { sfx: "fxSparkle", delay: 0.32, intensity: 0.8 });
       break;
     case "legendary":
-      cues.push({ sfx: "fxWhoosh", delay: 0 }, { sfx: "grand", delay: 0.1 }, { sfx: "fxBell", delay: 0.45 }, { sfx: "fxSparkle", delay: 0.7 });
+      cues.push({ sfx: "drawLegend", delay: 0 }, { sfx: "fxSparkle", delay: 0.8, intensity: 0.8 });
       break;
     case "mythic":
-      cues.push({ sfx: "yachtHit", delay: 0 }, { sfx: "fxFanfare", delay: 0.35 }, { sfx: "fxBell", delay: 0.9 }, { sfx: "fxSparkle", delay: 1.1 });
+      cues.push({ sfx: "drawMythic", delay: 0 }, { sfx: "fxSparkle", delay: 1.3, intensity: 0.9 });
       break;
   }
   if (duplicate) cues.push({ sfx: "fxCoin", delay: tier === "common" ? 0.3 : 0.6, intensity: 0.6 });

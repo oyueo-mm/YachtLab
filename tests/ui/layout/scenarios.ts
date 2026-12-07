@@ -77,47 +77,50 @@ async function newContext(browser: Browser, vp: Viewport, opts: { motion?: boole
   });
 }
 
-/** Is the "추천 점수 바로 기록" strip (phones) shown? Desktops record through the score table instead. */
-async function hasPicks(p: Page) {
-  return p.getByRole("group", { name: "추천 점수 바로 기록" }).getByRole("button").first().isVisible().catch(() => false);
-}
-
 /** Thrown when, after a roll, the screen offers no control to record a score at all (a player could not play on). */
 export class ScoreUnreachable extends Error {
   constructor() { super("no visible control to record a score after the roll"); }
 }
 
-/** Is there something to tap to record a score: the quick picks, a score cell, or the score-sheet button? */
+/** Is there something to tap to record a score: a score cell or the score-sheet button? */
 export async function scoreReachable(p: Page) {
   return p.evaluate(() => {
     const shown = (e: Element) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none"; };
-    return [...document.querySelectorAll(".quick-picks button, .score-option, .mobile-score-button")].some(shown);
+    return [...document.querySelectorAll(".score-option, .mobile-score-button")].some(shown);
   });
 }
 
-/** Roll once, then wait until a score can be recorded: the quick picks on a phone, the score table elsewhere. */
+/** Roll once, then wait until a score can be recorded: a score cell or the phone's score-sheet button. */
 async function rollOnly(p: Page) {
   const roll = p.locator(".game-board .roll-button");
   await expect(roll).toBeEnabled({ timeout: 20_000 });
   await roll.click();
-  // Best effort: on a short landscape screen the online 3–4 player table keeps both the picks and the score table hidden
+  // Best effort: on a short landscape screen the online 3–4 player table keeps both the score button and the score table hidden
   // (`.online-multi-scores` is display:none there), so there is nothing to wait for. That is measured as it is, not a harness error.
   await expect(async () => {
-    expect((await hasPicks(p)) || (await p.locator(".score-option").first().isVisible())).toBe(true);
+    expect((await p.locator(".score-option").first().isVisible()) || (await p.locator(".mobile-score-button").first().isVisible())).toBe(true);
   }).toPass({ timeout: 6_000 }).catch(() => undefined);
   await p.waitForTimeout(450);
 }
 
-/** Record one score after a roll (a fresh suggestion ignores taps for 350 ms: retry until the roll button is locked again). */
+/** Record one score after a roll: tap a score cell, or open the phone's score sheet (BOARD-SPACE-3: no quick-pick row) and tap its first cell. */
 async function recordScore(p: Page) {
   const roll = p.locator(".game-board .roll-button");
   if (!(await scoreReachable(p))) throw new ScoreUnreachable();
   let clicked = false;
   await expect(async () => {
     // a click that already scored hands the turn over at once (local play): nothing is left to record, so the retry ends
-    if (clicked && !(await hasPicks(p)) && (await p.locator(".score-option").count()) === 0) return;
-    if (await hasPicks(p)) await p.getByRole("group", { name: "추천 점수 바로 기록" }).getByRole("button").first().click({ timeout: 1000 });
-    else await p.locator(".score-option").first().click({ timeout: 1000 });
+    if (clicked && (await p.locator(".score-option").count()) === 0) return;
+    if (await p.locator(".score-option:visible").count()) await p.locator(".score-option:visible").first().click({ timeout: 4000 });
+    else {
+      // wait until the buttons are shown and enabled instead of a fixed 1 s click budget (slow shards flaked here)
+      const open = p.getByRole("button", { name: "점수판 열기" });
+      await open.waitFor({ state: "visible", timeout: 4000 });
+      await open.click({ timeout: 4000 });
+      const cell = p.locator(".mobile-quick-score .mobile-quick-score-button").first();
+      await cell.waitFor({ state: "visible", timeout: 4000 });
+      await cell.click({ timeout: 4000 });
+    }
     clicked = true;
     await expect(roll).toBeDisabled({ timeout: 1500 });
   }).toPass({ timeout: 15_000 });
@@ -148,7 +151,7 @@ export async function openScenario(browser: Browser, mode: Mode, vp: Viewport, o
       myRolled: async () => { await expect(roll).toBeEnabled({ timeout: 30_000 }); await rollOnly(page); },
       opponent: async () => {
         // record the suggested pick; the AI's turn follows
-        if (!(await hasPicks(page)) && !(await page.locator(".score-option").first().isVisible())) await rollOnly(page);
+        if (!(await scoreReachable(page))) await rollOnly(page);
         await recordScore(page);
       },
       close: async () => { for (const c of closers.reverse()) await c().catch(() => undefined); },
@@ -239,7 +242,7 @@ export async function openScenario(browser: Browser, mode: Mode, vp: Viewport, o
     myRolled: async () => { if (!(await roll.isEnabled().catch(() => false))) await playOthersUntilMine(); await rollOnly(page); },
     opponent: async () => {
       if (await roll.isEnabled().catch(() => false)) {
-        if (!(await hasPicks(page)) && !(await page.locator(".score-option").first().isVisible())) await rollOnly(page);
+        if (!(await scoreReachable(page))) await rollOnly(page);
         await recordScore(page);
       }
       await expect(roll).toBeDisabled({ timeout: 10_000 });

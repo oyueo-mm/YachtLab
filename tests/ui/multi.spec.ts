@@ -50,7 +50,9 @@ test("4인전: 48턴 완주, 공동 우승 가능 및 완성된 기보", async (
     await scoreCategory(page);
   }
   await expect(page.locator(".a3-result")).toContainText(/승리|공동 1위/);
-  await expect(page.locator(".a3-result-dialog .a3-actions button")).toHaveCount(2);
+  // 상세 리뷰 보기(MULTI-REVIEW-2) · 한 번 더 플레이 · 나가기
+  await expect(page.locator(".a3-result-dialog .a3-actions button")).toHaveCount(3);
+  await expect(page.getByRole("button", { name: "상세 리뷰 보기" })).toBeVisible();
   await page.getByRole("button", { name: "결과 닫기" }).click();
   const mobileSheet = page.getByRole("button", { name: "점수판 열기" });
   if (await mobileSheet.isVisible()) {

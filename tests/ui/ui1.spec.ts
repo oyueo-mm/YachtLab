@@ -503,8 +503,8 @@ test.describe("online (local Worker): A3 results for 3+ players and spectators",
       await expect(result.getByRole("button", { name: "결과 공유" })).toHaveCount(0);
       await expect(result.getByRole("button", { name: "나가기" })).toBeVisible();
       await shot(host, "after-result-multi3-player");
-      // REVIEW-SUMMARY-1: 3+ players keep the per-player cards; the review engine is 1:1 only, so every metric reads "—".
-      await expect(result.locator('.a3-review-metric dd')).toHaveText(["—", "—", "—", "—", "—", "—"]);
+      // REVIEW-SUMMARY-1: 3+ players keep the per-player cards; the review engine is 1:1 only, so the metric block is left out (never "—").
+      await expect(result.locator('.a3-review-metric')).toHaveCount(0);
       expect(await result.textContent()).not.toMatch(/판단 손실|운 점수/);
       // spectator: whole-match result only
       const seen = watcher.locator(".a3-result-dialog");
@@ -515,8 +515,9 @@ test.describe("online (local Worker): A3 results for 3+ players and spectators",
       await expect(seen.getByRole("listitem")).toHaveCount(3);
       await expect(seen.locator("li.you")).toHaveCount(0);
       for (const name of [/한 번 더 플레이|재대결/, /결과 공유/, /친구 추가/]) await expect(seen.getByRole("button", { name })).toHaveCount(0);
-      // SPECTATE-2: the same review slot as the players — 3+ players have no review yet, said plainly
-      await expect(seen.getByRole("button", { name: /리뷰 기록 없음 · 다인전 게임 리뷰는 아직 지원하지 않아요/ })).toBeDisabled();
+      // SPECTATE-2: the same review slot as the players. MULTI-REVIEW-2: 3·4인 reviews exist, but this match was resigned
+      // before any roll, so there is no decision to analyse: the slot says so (never a made-up number).
+      await expect(seen.getByRole("button", { name: /리뷰 기록 없음 · 분석할 확정 행동이 없어요/ })).toBeDisabled();
       await expect(seen.getByText(/코인|보석|보상/)).toHaveCount(0);
       await expect(seen.getByRole("button", { name: "관전 종료" })).toBeVisible();
       await shot(watcher, "after-result-multi3-spectator");

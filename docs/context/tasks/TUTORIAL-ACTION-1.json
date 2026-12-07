@@ -1,0 +1,65 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "TUTORIAL-ACTION-1",
+  "goal": "첫 방문 규칙 튜토리얼(P0-2)과 오늘의 요트 튜토리얼(P0-3)을 설명문+다음 버튼 방식에서 실제 화면 조작·스포트라이트·자동 진행 방식으로 개편",
+  "track": "ONBOARDING",
+  "status": "review",
+  "branch": "claude/project-thread-iyofah",
+  "risk": "medium (UI only, no server/economy)",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "rationale": "일반 UI 개편",
+    "verified": "unverifiable"
+  },
+  "implemented": [
+    "src/ui/Spotlight.tsx: 주변 어둡게·대상 윤곽선·한 줄 말풍선, 구멍 밖 클릭 차단, 건너뛰기/단계 컨트롤은 위에 유지",
+    "첫 방문: 환영(경험 선택·서비스 소개·초대/건너뛰기 유지) → 굴리기·킵·해제·기록 직접 조작(Tutorial 재사용) → 족보 고르기 3문제, 완료 시 자동 종료",
+    "오늘의 요트: 난이도 선택 → 주사위 고정·굴리기 → 스트레이트 고정 → 칸 선택, 정답 확인, 마지막 정답에서 자동 종료. 서버 쓰기 없음"
+  ],
+  "tests": [
+    {
+      "name": "onboarding·onboarding-2·daily-tutorial UI 시험 (desktop+mobile)",
+      "result": "fail",
+      "note": "57 통과, 4 실패: 정적 guide/·정적 첫 화면은 vite dev에서 제공되지 않아 CI 확인 필요"
+    },
+    {
+      "name": "tsc -b",
+      "result": "pass"
+    }
+  ],
+  "decisions": [
+    {
+      "what": "스포트라이트는 구멍 밖 클릭만 차단하고 레슨 진행은 기존 핸들러에 맡김",
+      "why": "실제 조작으로 진행하며 기존 Tutorial·Quiz 로직을 재사용"
+    },
+    {
+      "what": "첫 방문 환영(경험 선택·서비스 소개) 유지",
+      "why": "건너뛰기·초대 링크 기존 동작 보존 요구"
+    }
+  ],
+  "approvals": [],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "next_steps": [
+    "독립 검증(UI 스레드) → 병합 전담 스레드"
+  ],
+  "head": null,
+  "depends_on": [],
+  "remaining": [
+    "P0-1 연구실 관리자 이전",
+    "P1 관리자 통합 테스트 센터",
+    "실기기 미확인",
+    "병합·배포·실서비스 검증 전"
+  ],
+  "updated_at": "2026-12-04T12:55:00Z",
+  "prs": [
+    507
+  ],
+  "cycle": "NEXT-3",
+  "thread": "Rebuild first-visit and Daily tutorials",
+  "last_success_step": "PR #507 생성, UI 시험 57 통과"
+}

@@ -1,17 +1,17 @@
-const VISIT = "yachtlab.visited.v1";
-const AUTO = "yachtlab.tutorial-auto.v1";
-const OUTCOME = "yachtlab.tutorial-outcome.v1";
+export const VISIT_KEY = "yachtlab.visited.v1";
+export const AUTO_KEY = "yachtlab.tutorial-auto.v1";
+export const OUTCOME_KEY = "yachtlab.tutorial-outcome.v1";
 /** ONBOARDING-2: the lesson page the welcome was on (this tab only), so a reload resumes there. */
-const STEP = "yachtlab.onboarding-step.v1";
+export const STEP_KEY = "yachtlab.onboarding-step.v1";
 
 export type TutorialOutcome = "completed" | "skipped" | "experienced";
 
 export function registerVisit() {
   try {
-    if (localStorage.getItem(VISIT)) return;
+    if (localStorage.getItem(VISIT_KEY)) return;
     // Installations from before the visit marker already have saved settings, profile or game data.
     const returning = Object.keys(localStorage).some((key) => key.startsWith("yachtlab."));
-    localStorage.setItem(VISIT, returning ? "1" : "new");
+    localStorage.setItem(VISIT_KEY, returning ? "1" : "new");
   } catch {}
 }
 
@@ -25,7 +25,7 @@ export function registerVisit() {
  * (a visitor marked "new" earlier who only ever played online, so no tutorial answer was stored). Only keys written
  * by real activity count: an account session, a room seat, a finished game's records or a first recorded score.
  */
-const PRIOR_ACTIVITY = [
+export const PRIOR_ACTIVITY = [
   "yachtlab.session.v1",
   "yachtlab.online.seats",
   "yachtlab.online.rooms",
@@ -40,7 +40,7 @@ const meaningful = (value: string | null) => !!value && !/^\s*(\[\s*\]|\{\s*\}|n
 
 export function needsWelcome() {
   try {
-    return localStorage.getItem(VISIT) === "new" && !localStorage.getItem(AUTO) && !localStorage.getItem(OUTCOME) &&
+    return localStorage.getItem(VISIT_KEY) === "new" && !localStorage.getItem(AUTO_KEY) && !localStorage.getItem(OUTCOME_KEY) &&
       !PRIOR_ACTIVITY.some((key) => meaningful(localStorage.getItem(key)));
   } catch {
     return false;
@@ -49,8 +49,8 @@ export function needsWelcome() {
 
 export function beginFirstGameTutorial() {
   try {
-    if (localStorage.getItem(VISIT) !== "new" || localStorage.getItem(AUTO) || localStorage.getItem(OUTCOME)) return false;
-    localStorage.setItem(AUTO, "started");
+    if (localStorage.getItem(VISIT_KEY) !== "new" || localStorage.getItem(AUTO_KEY) || localStorage.getItem(OUTCOME_KEY)) return false;
+    localStorage.setItem(AUTO_KEY, "started");
     return true;
   } catch {
     return false;
@@ -59,14 +59,14 @@ export function beginFirstGameTutorial() {
 
 export function finishTutorial(outcome: TutorialOutcome) {
   try {
-    if (localStorage.getItem(OUTCOME) !== "completed") localStorage.setItem(OUTCOME, outcome);
+    if (localStorage.getItem(OUTCOME_KEY) !== "completed") localStorage.setItem(OUTCOME_KEY, outcome);
   } catch {}
   clearLessonStep();
 }
 
 export function savedLessonStep(): number {
   try {
-    const n = Number(sessionStorage.getItem(STEP));
+    const n = Number(sessionStorage.getItem(STEP_KEY));
     return Number.isInteger(n) && n > 0 ? n : 0;
   } catch {
     return 0;
@@ -75,22 +75,22 @@ export function savedLessonStep(): number {
 
 export function saveLessonStep(step: number) {
   try {
-    sessionStorage.setItem(STEP, String(step));
+    sessionStorage.setItem(STEP_KEY, String(step));
   } catch {}
 }
 
 export function clearLessonStep() {
   try {
-    sessionStorage.removeItem(STEP);
+    sessionStorage.removeItem(STEP_KEY);
   } catch {}
 }
 
 /** D-476: the invite code the welcome opened over (this tab), kept across a reload or a back to home until it closes. */
-const INVITE = "yachtlab.onboarding-invite.v1";
+export const INVITE_KEY = "yachtlab.onboarding-invite.v1";
 
 export function savedWelcomeInvite(): string | null {
   try {
-    const code = sessionStorage.getItem(INVITE);
+    const code = sessionStorage.getItem(INVITE_KEY);
     return code && /^[A-Z2-9]{6}$/.test(code) ? code : null;
   } catch {
     return null;
@@ -99,7 +99,7 @@ export function savedWelcomeInvite(): string | null {
 
 export function saveWelcomeInvite(code: string | null) {
   try {
-    if (code) sessionStorage.setItem(INVITE, code);
-    else sessionStorage.removeItem(INVITE);
+    if (code) sessionStorage.setItem(INVITE_KEY, code);
+    else sessionStorage.removeItem(INVITE_KEY);
   } catch {}
 }
