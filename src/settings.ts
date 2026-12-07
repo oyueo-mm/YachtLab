@@ -31,7 +31,11 @@ export type Settings = {
   portraitLayout: PortraitLayout;
   /** ANALYTICS-2 (D-616): send anonymous usage statistics (counters only) when the service collects them. Off = "이용 통계 보내지 않기". */
   usageStats: boolean;
+  /** AI-SOCIAL-1 (D-817 follow-up): the AI opponent's preset reactions on the board. "off" (default) = none. Display only; never changes a die, a move or a result. */
+  aiReactions: AiReactionMode;
 };
+export type AiReactionMode = "off" | "few" | "normal";
+export const aiReactionModes: readonly AiReactionMode[] = ["off", "few", "normal"];
 export type PortraitLayout = "sheet" | "dice";
 export const portraitLayouts: readonly PortraitLayout[] = ["sheet", "dice"];
 export type FxQuality = "auto" | "high" | "low";
@@ -40,7 +44,7 @@ export type DiceQuality = "auto" | "3d-high" | "3d" | "2.5d";
 export const diceQualities: readonly DiceQuality[] = ["auto", "3d-high", "3d", "2.5d"];
 
 export const SETTINGS_KEY = "yachtlab.settings.v1";
-export const defaultSettings: Settings = { muted: false, sfx: true, volume: 0.7, bgm: true, bgmVolume: 0.3, fxQuality: "auto", shortcuts: true, reducedEffects: false, diceQuality: "auto", opponentFx: true, portraitLayout: "sheet", usageStats: STATS_CONSENT_MODE !== "opt-in" };
+export const defaultSettings: Settings = { muted: false, sfx: true, volume: 0.7, bgm: true, bgmVolume: 0.3, fxQuality: "auto", shortcuts: true, reducedEffects: false, diceQuality: "auto", opponentFx: true, portraitLayout: "sheet", usageStats: STATS_CONSENT_MODE !== "opt-in", aiReactions: "off" };
 
 function sanitize(raw: unknown): Settings {
   const value = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
@@ -59,6 +63,7 @@ function sanitize(raw: unknown): Settings {
     opponentFx: typeof value.opponentFx === "boolean" ? value.opponentFx : defaultSettings.opponentFx,
     portraitLayout: portraitLayouts.includes(value.portraitLayout as PortraitLayout) ? (value.portraitLayout as PortraitLayout) : defaultSettings.portraitLayout,
     usageStats: bool(value.usageStats, defaultSettings.usageStats),
+    aiReactions: aiReactionModes.includes(value.aiReactions as AiReactionMode) ? (value.aiReactions as AiReactionMode) : defaultSettings.aiReactions,
   };
 }
 
