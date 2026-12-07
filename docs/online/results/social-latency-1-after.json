@@ -1,0 +1,86 @@
+{
+  "oneWay0": {
+    "roundTripMs": 0,
+    "own": {
+      "n": 12,
+      "p50": 34,
+      "p90": 43,
+      "max": 54
+    },
+    "other": {
+      "n": 12,
+      "p50": 32,
+      "p90": 45,
+      "max": 46
+    },
+    "burst4": {
+      "tapped": 4,
+      "sentToServer": 4,
+      "shownOnOwnScreen": 4,
+      "shownOnOtherScreen": 5
+    }
+  },
+  "oneWay40": {
+    "roundTripMs": 80,
+    "own": {
+      "n": 12,
+      "p50": 26,
+      "p90": 31,
+      "max": 38
+    },
+    "other": {
+      "n": 12,
+      "p50": 113,
+      "p90": 126,
+      "max": 128
+    },
+    "burst4": {
+      "tapped": 4,
+      "sentToServer": 4,
+      "shownOnOwnScreen": 4,
+      "shownOnOtherScreen": 5
+    }
+  },
+  "oneWay100": {
+    "roundTripMs": 200,
+    "own": {
+      "n": 12,
+      "p50": 27,
+      "p90": 39,
+      "max": 57
+    },
+    "other": {
+      "n": 12,
+      "p50": 228,
+      "p90": 236,
+      "max": 244
+    },
+    "burst4": {
+      "tapped": 4,
+      "sentToServer": 4,
+      "shownOnOwnScreen": 4,
+      "shownOnOtherScreen": 5
+    }
+  },
+  "oneWay250": {
+    "roundTripMs": 500,
+    "own": {
+      "n": 12,
+      "p50": 25,
+      "p90": 36,
+      "max": 39
+    },
+    "other": {
+      "n": 12,
+      "p50": 527,
+      "p90": 538,
+      "max": 549
+    },
+    "burst4": {
+      "tapped": 4,
+      "sentToServer": 4,
+      "shownOnOwnScreen": 4,
+      "shownOnOtherScreen": 5
+    }
+  }
+}

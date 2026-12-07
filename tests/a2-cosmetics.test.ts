@@ -119,7 +119,8 @@ describe("A2 fixture lines never reach the live service", () => {
   });
   it("the preview resolver is opt-in: the game's default resolver is the live catalog", () => {
     const src = readFileSync(new URL("../src/play/SocialDock.tsx", import.meta.url), "utf8");
-    expect(src).toContain("resolve: ResolveItem = socialItem");
+    const hook = readFileSync(new URL("../src/social/table-chat.ts", import.meta.url), "utf8");
+    expect(hook).toContain("resolve: ResolveItem = socialItem");
     expect(src).toContain("resolve = socialItem");
     const online = readFileSync(new URL("../src/play/OnlineGame.tsx", import.meta.url), "utf8");
     expect(online).not.toContain("a2-fixture");

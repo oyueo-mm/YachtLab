@@ -1,0 +1,31 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DAILY-UX-5B",
+  "goal": "DAILY-UX-5 PR2: 프로필에 '오늘의 요트' 기록 영역(기본 개인 최고, 자세히에서 나머지)",
+  "track": "DAILY",
+  "status": "review",
+  "branch": "claude/daily-ux-5-profile",
+  "risk": "low (읽기 전용 표시, 기존 /api/daily/history 사용, 데이터·서버 변경 없음)",
+  "model_assignment": { "tier": "sonnet-medium", "model": "sonnet", "effort": "medium", "rationale": "일반 UI", "verified": "unverifiable" },
+  "implemented": [
+    "src/daily/DailyProfileStats.tsx: DailyStatsPanel(기존 5개 통계 타일·지난 기록 재사용)·DailyProfileSection",
+    "Profile 격자에 로그인 회원용 섹션 추가, 일일 화면 MyRecords는 같은 컴포넌트를 사용(PR3에서 메인에서 제거)",
+    "i18n 키 daily.stats.*"
+  ],
+  "tests": [
+    { "name": "playwright daily-profile-stats, daily, profile*, a4-profile", "result": "pass" },
+    { "name": "tsc --noEmit, vitest tests/i18n", "result": "pass" }
+  ],
+  "decisions": [],
+  "approvals": [],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "remaining": [],
+  "next_steps": ["독립 검증·병합", "PR3에서 일일 메인의 내 기록 제거"],
+  "depends_on": [],
+  "head": null,
+  "last_success_step": "시험 통과",
+  "prs": [],
+  "cycle": "NEXT-3",
+  "thread": "Unify Daily Yacht with in-game UI",
+  "updated_at": "2026-12-07T20:45:45Z"
+}
