@@ -28,6 +28,8 @@ export default function CraneLab() {
   const eng = useRef<CraneEngine | null>(null);
   const audioRef = useRef<CraneAudio | null>(null);
   if (!audioRef.current) audioRef.current = new CraneAudio();
+  /** The machine (WebGL + physics + audio) only starts on a press, so opening the lab doesn't load the other lab panels' pages. */
+  const [on, setOn] = useState(() => !!(window as unknown as { __craneManual?: boolean }).__craneManual);
   const [phase, setPhase] = useState<Phase>("intro");
   const [reveal, setReveal] = useState<RevealState | null>(null);
   const [run, setRun] = useState(0);
@@ -51,7 +53,7 @@ export default function CraneLab() {
   }, []);
 
   useEffect(() => {
-    if (mode !== "single") return;
+    if (mode !== "single" || !on) return;
     const box = host.current; if (!box) return;
     const el = document.createElement("canvas"); el.className = "crane-canvas"; el.setAttribute("role", "application"); el.setAttribute("aria-label", "뽑기 기계. 방향키나 WASD로 집게를 움직이고 스페이스로 내립니다.");
     box.appendChild(el);
@@ -64,7 +66,7 @@ export default function CraneLab() {
     const ro = new ResizeObserver(() => e.resize()); ro.observe(el);
     (window as unknown as { __crane?: unknown }).__crane = e;
     return () => { window.clearTimeout(timer); ro.disconnect(); e.dispose(); audio.silence(); el.remove(); eng.current = null; };
-  }, [run, quality, mode, reduced, startReveal]);
+  }, [run, quality, mode, on, reduced, startReveal]);
   useEffect(() => () => audioRef.current?.dispose(), []);
   useEffect(() => { if (audioRef.current) audioRef.current.mix = volume; }, [volume]);
   useEffect(() => { const h = () => { if (document.hidden) audioRef.current?.silence(); }; document.addEventListener("visibilitychange", h); return () => document.removeEventListener("visibilitychange", h); }, []);
@@ -84,7 +86,7 @@ export default function CraneLab() {
         <label><input type="checkbox" checked={dup} onChange={(e) => setDup(e.target.checked)} /> 이미 가진 상품(중복 환급)</label>
       </div>
       <div className="row chips" role="group" aria-label="방식">
-        {([["single", "1회"], ["A", "10연 A"], ["B", "10연 B"], ["C", "10연 C"]] as const).map(([id, l]) => <button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)}>{l}</button>)}
+        {([["single", "1회"], ["A", "10연 A"], ["B", "10연 B"], ["C", "10연 C"]] as const).map(([id, l]) => <button key={id} type="button" aria-pressed={mode === id} onClick={() => { setOn(true); setMode(id); }}>{l}</button>)}
         <span className="crane-sep" />
         {SIZES.map((s) => <button key={s.id} type="button" aria-pressed={size === s.id} onClick={() => setSize(s.id)}>{s.label}</button>)}
         <span className="crane-sep" />
@@ -92,7 +94,11 @@ export default function CraneLab() {
       </div>
 
       <div className="crane-frame" style={{ width: sz.w, maxWidth: "100%" }}>
-        {mode === "single" ? (
+        {!on ? (
+          <div className="crane-host crane-idle" style={{ height: sz.h }} data-testid="crane-host">
+            <button type="button" className="primary" data-testid="crane-start" onClick={() => setOn(true)}>기계 켜기</button>
+          </div>
+        ) : mode === "single" ? (
           <div className="crane-host" style={{ height: sz.h }} ref={host} data-testid="crane-host">
             {reveal === "sealed" && <button type="button" className="crane-sr" onClick={() => stage?.open()}>캡슐 열기</button>}
             {reveal === "shown" && item && <ResultCard item={item} tier={tier} dup={dup} onAgain={again} />}
@@ -106,7 +112,7 @@ export default function CraneLab() {
 
       <div className="row">
         <button type="button" onClick={() => { if (mode === "single") { eng.current?.endReveal(); setRun((n) => n + 1); } }}>처음부터</button>
-        <button type="button" onClick={() => { if (mode === "single") startReveal(); }}>캡슐 화면으로 바로</button>
+        <button type="button" onClick={() => { if (mode === "single" && on) startReveal(); }}>캡슐 화면으로 바로</button>
         <label>소리 <input type="range" min={0} max={1} step={0.05} value={volume} onChange={(e) => setVolume(Number(e.target.value))} aria-label="시제품 소리 크기" /></label>
       </div>
       <details className="crane-sounds"><summary>소리 하나씩 듣기</summary>

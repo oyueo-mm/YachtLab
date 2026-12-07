@@ -14,6 +14,9 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("yachtlab.visited.v1", "1"));
   await page.goto("?lab=1#cosmetics-lab");
   await expect(page.getByTestId("crane-lab")).toBeVisible({ timeout: 40000 });
+  // the machine only starts on a press, so opening the lab doesn't load the other lab panels' pages
+  await expect(page.locator("[data-testid=crane-lab] canvas")).toHaveCount(0);
+  await page.getByTestId("crane-start").click();
   await expect(page.locator("[data-testid=crane-lab] canvas")).toBeVisible({ timeout: 30000 });
 });
 
