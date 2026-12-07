@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * DAILY-UX-4: while the puzzle screen is open, #daily takes the in-game shell (`shell-game`, `page-play`) so the board and
+ * DAILY-UX-4/5: while the puzzle screen or the daily challenge is open, #daily takes the in-game shell (`shell-game`, `page-solo`) so the board and
  * the score sheet use the very layout rules of a real match instead of a copy. A tiny external flag: the puzzle screen
  * sets it while mounted, the app shell reads it. Presentation only.
  */
