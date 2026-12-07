@@ -1,10 +1,10 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 173,
+  "tasks": 174,
   "active": 80,
   "byStage": {
-   "done": 85,
+   "done": 86,
    "deploy": 5,
    "dev": 25,
    "verify": 42,
@@ -2593,6 +2593,53 @@
    ]
   },
   {
+   "id": "DICE-GFX-1",
+   "goal": "주사위·보드판 그래픽 품질(지시문 12번) 1차: 접지 그림자를 자연스럽게(더 넓은 반그림자, 광원 방향 오프셋)",
+   "cycle": "NEXT-3",
+   "track": "GRAPHICS",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Fix bronze dice readability and P0 UI bugs",
+   "branch": "claude/project-thread-exlq64",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-06T16:00:19Z",
+   "lastStep": "구현·모바일 시험 통과",
+   "nextStep": "CI → 독립 검증 → 병합",
+   "remaining": 3,
+   "remainingFirst": [
+    "Lv2 상시 은은한 효과·Lv3 경기 반응 정리(서버 문자열 영향 검토 후)",
+    "실기기 미확인",
+    "복합 장착 성능 수치는 그림자 메시·텍스처 수 불변이라 변화 없을 것으로 보지만 미측정"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "레벨 의미 재정의는 보류"
+   ]
+  },
+  {
    "id": "DICE-PHYSICS-2",
    "goal": "재굴림 주사위가 약하게 튀었다 내려앉는 현상 원인 실험·개선(NEXT-2 ADDENDUM-2 §4)",
    "cycle": "NEXT-2",
@@ -3975,23 +4022,22 @@
    "goal": "뽑기 연출 보완 2차(지시문 13번): 10연 결과 요약 연출(최고 카드 별, 중복 코인 표시, 환급 코인 이동)",
    "cycle": "NEXT-3",
    "track": "GACHA",
-   "status": "review",
-   "stage": "verify",
-   "stageBasis": "status=review",
+   "status": "done",
+   "stage": "done",
+   "stageBasis": "status=done (배포·운영 검증 기록 없음)",
    "priority": null,
    "risk": null,
    "thread": "Fix bronze dice readability and P0 UI bugs",
    "branch": "claude/project-thread-exlq64",
-   "prs": [],
-   "head": null,
-   "updatedAt": "2026-12-06T12:59:30Z",
-   "lastStep": "구현·스크린샷 확인",
-   "nextStep": "CI → 독립 검증 → 병합",
-   "remaining": 2,
-   "remainingFirst": [
-    "실기기 미확인",
-    "효과음·햅틱 추가 여부(기존 flipCues·hapticPattern 유지)"
+   "prs": [
+    535
    ],
+   "head": null,
+   "updatedAt": "2026-12-06T16:00:19Z",
+   "lastStep": "PR #535 병합(4d4376c)·실서비스 빌드 확인",
+   "nextStep": null,
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [],
    "wait": null,
    "blockedBy": null,
