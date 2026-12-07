@@ -10,7 +10,7 @@
   "prs": [
     546
   ],
-  "head": "cf5dce75caedcf7c338b83084eafc609706a698f",
+  "head": "86c91bd",
   "last_success_step": "PR #546 생성(연구실 전용). vitest 29건·Playwright 15건(PC·모바일 에뮬레이션) 통과, 영상 3편·캡처·보고서 전달",
   "tests": [
     {
@@ -71,7 +71,7 @@
     "rationale": "일반 UI·3D 기능 개발의 기본 모델",
     "verified": "confirmed"
   },
-  "updated_at": "2026-12-07T10:57:15Z",
+  "updated_at": "2026-12-07T13:58:00Z",
   "delivery": {
     "priority": "P1",
     "risk": "low",
@@ -81,7 +81,10 @@
     },
     "merge": {
       "state": "waiting",
-      "blocked_by": "ci-pending"
+      "blocked_by": [
+        "verification-missing",
+        "behind-main"
+      ]
     },
     "deploy": {
       "path": "pages",
