@@ -19,6 +19,7 @@ import OnlineEntry from "./play/OnlineEntry";
 import { useBackgroundMatch } from "./online/useBackgroundMatch";
 import { countdownFor } from "./online/match-flow";
 import { MatchPopup } from "./play/MatchPopup";
+import { usePuzzleShell } from "./daily/puzzle-shell";
 import { ImportantNotice } from "./shell/ImportantNotice";
 import { ActivityVisible } from "./shell/activity-visible";
 import OnlineGame from "./play/OnlineGame";
@@ -490,7 +491,8 @@ export default function App() {
     window.addEventListener(OPEN_SETTINGS_EVENT, open);
     return () => window.removeEventListener(OPEN_SETTINGS_EVENT, open);
   }, []);
-  const shell = routes[page].shell;
+  const puzzleShell = usePuzzleShell();
+  const shell = page === "daily" && puzzleShell ? "game" : routes[page].shell;
   const welcomeShown = welcome && shell !== "lab" && !WELCOME_HIDDEN.has(page) && !/^#(login|admin-reauth)/.test(location.hash);
   // An invite (or any online screen) waits under the welcome: nothing joins, connects or starts a turn timer
   // until the player closes it, and the room code stays in the address and in `onlineCode` for afterwards.
@@ -528,7 +530,7 @@ export default function App() {
       <TopBar route={page} server={onlineServer} profile={profile} navigate={navigate} openSettings={() => setSettingsOpen(true)} />
       {shell === "lab" && <LabNav route={page} navigate={navigate} />}
       {/* SPECTATE-2: the spectator screen IS the online match screen, so it also takes every page-online-room layout rule. */}
-      <main className={`main page-${page}${page === "spectate" ? " page-online-room" : ""}`}>
+      <main className={`main page-${page}${page === "spectate" ? " page-online-room" : ""}${page === "daily" && puzzleShell ? " page-play" : ""}`}>
         {/* Friend invites on any page except during a running game (not to interrupt play). */}
         {page !== "tutorial" && page !== "learn" && !(page === "online-room" && inProgress.current) && page !== "play" && page !== "pvp" && page !== "solo" && (
           <InviteToasts
