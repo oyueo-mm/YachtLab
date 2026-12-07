@@ -179,13 +179,20 @@ export async function collectRum(fetchFn, token, cfg, now, errors) {
   };
 }
 
+const MAX_QUANTILE_FIELDS = 24;
+const KEY_QUANTILES = /^(largestContentfulPaint|interactionToNextPaint|cumulativeLayoutShift|firstContentfulPaint|timeToFirstByte|pageLoadTime|responseTime|requestTime|dnsTime|lcp|inp|cls)P(50|75|90)$/;
+
 /** Quantile fields differ by dataset, so they are discovered from the schema instead of guessed. P50/P75/P90 only. */
 async function collectQuantiles(fetchFn, token, cfg, w, node, pick) {
   const nodeType = await typeOfField(fetchFn, token, "Account", node);
   if (!nodeType) throw new ApiError(node, "unsupported-field");
   const qType = await typeOfField(fetchFn, token, nodeType, "quantiles");
   if (!qType) throw new ApiError(node, "unsupported-field", "no quantiles");
-  const names = (await fieldsOf(fetchFn, token, qType)).map((f) => f.name).filter((n) => /P(50|75|90)$/.test(n) && pick.test(n));
+  const all = (await fieldsOf(fetchFn, token, qType)).map((f) => f.name).filter((n) => /P(50|75|90)$/.test(n) && pick.test(n));
+  // The API rejects a selection of more than 30 fields per account query (seen on the first real run), so keep the headline
+  // metrics (Core Web Vitals, load timing) and cap the rest.
+  const headline = all.filter((n) => KEY_QUANTILES.test(n));
+  const names = (headline.length ? headline : all).slice(0, MAX_QUANTILE_FIELDS);
   if (!names.length) throw new ApiError(node, "unsupported-field", "no matching quantile fields");
   const ctx = { scope: "account", id: cfg.account };
   const rows = await grouped(fetchFn, token, node, ctx, { node, filter: rumScope(cfg, w), dims: [], limit: 1, metrics: "", extra: `quantiles { ${names.join(" ")} } avg { sampleInterval }` });
