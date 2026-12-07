@@ -1,14 +1,14 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 181,
-  "active": 85,
+  "tasks": 183,
+  "active": 87,
   "byStage": {
    "done": 88,
    "deploy": 5,
    "dev": 25,
-   "verify": 47,
-   "merge": 5,
+   "verify": 48,
+   "merge": 6,
    "research": 6,
    "live": 4,
    "abandoned": 1
@@ -2294,6 +2294,47 @@
    "decisions": []
   },
   {
+   "id": "DAILY-UX-5A",
+   "goal": "DAILY-UX-5 PR1: 오늘의 퍼즐·도전 화면에 기존 공용 BoardSplitter 적용",
+   "cycle": "NEXT-3",
+   "track": "DAILY",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Unify Daily Yacht with in-game UI",
+   "branch": "claude/daily-ux-5-splitter",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-07T20:40:40Z",
+   "lastStep": "일일 UI 시험 통과",
+   "nextStep": "독립 검증·병합",
+   "remaining": 0,
+   "remainingFirst": [],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": []
+  },
+  {
    "id": "DEV-DASHBOARD-1",
    "goal": "관리자 콘솔 개발 현황 통합 대시보드: 작업·OWNER 할 일·로드맵·배포·품질 5화면, 기존 작업 기록·로드맵 재사용, GitHub 읽기 전용 서버 조회",
    "cycle": "DEV-DASHBOARD",
@@ -4020,6 +4061,68 @@
     "일반 1.4s·고급 2.2s·영웅 3.2s·전설 4.4s·신화 6.0s, 연출은 티어와 시간만의 순수 함수",
     "WebGL 실패·2.5D·정지 모드·주사위/보드 외 상품은 기존 2D 연출로 폴백",
     "1차는 공개·결과 단계만 3D, 던지기는 기존 물리 테이블 유지, 나머지는 2차 분할"
+   ]
+  },
+  {
+   "id": "GACHA-CRANE-1",
+   "goal": "3D 인형뽑기 기계 관리자 연구실 시제품: 실제 기계 구조·조이스틱/버튼·집게 물리·캡슐 배출·봉인 캡슐 열기·희귀도별 공개·10연 A/B/C·소리 합성(경제·확률·서버 불변, 운영 교체 없음)",
+   "cycle": "NEXT-UX",
+   "track": "GACHA-CRANE",
+   "status": "review",
+   "stage": "merge",
+   "stageBasis": "delivery.merge.state=waiting",
+   "priority": "P1",
+   "risk": "medium",
+   "thread": "Build 3D claw machine lab prototype",
+   "branch": "claude/project-thread-9msvej",
+   "prs": [
+    546
+   ],
+   "head": "86c91bd",
+   "updatedAt": "2026-12-07T13:58:00Z",
+   "lastStep": "PR #546 생성(연구실 전용). vitest 29건·Playwright 15건(PC·모바일 에뮬레이션) 통과, 영상 3편·캡처·보고서 전달",
+   "nextStep": "CI ci-result 확인",
+   "remaining": 3,
+   "remainingFirst": [
+    "PR·CI·독립 검증",
+    "OWNER 검토: 그래픽·소리·조작감·10연 A/B/C 선택",
+    "운영 연결(서버 영수증 → beginReveal)은 OWNER 승인 뒤"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": {
+    "status": "pending",
+    "sha": null
+   },
+   "merge": {
+    "state": "waiting",
+    "blockedBy": "verification-missing"
+   },
+   "deploy": {
+    "path": "pages",
+    "state": "not_applicable",
+    "liveCheck": "not_run",
+    "blockedBy": null
+   },
+   "approvals": [],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "verified": "confirmed"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "관리자 연구실 시제품으로만 구현, 운영 화면 불변",
+    "소리는 다운로드 음원 없이 합성",
+    "10연은 집게 한 번 조작 뒤의 장면부터 비교"
    ]
   },
   {
@@ -10805,8 +10908,14 @@
   ]
  },
  "decisions": {
-  "total": 573,
+  "total": 574,
   "latest": [
+   {
+    "n": 1190,
+    "id": "D-1190",
+    "title": "GACHA-CRANE: 3D 인형뽑기 기계는 관리자 연구실 시제품으로만 만들고, 운영 화면은 OWNER 검토 뒤에 바꾼다 (2026-12-07, GACHA-CRANE-1)",
+    "file": "docs/context/decisions/D-1190.md"
+   },
    {
     "n": 1180,
     "id": "D-1180",
@@ -11040,12 +11149,6 @@
     "id": "D-990",
     "title": "같은 상대 하루 보상 인정 횟수를 3에서 10으로 올린다(ECON-PAIR-2). 친구 대전 하루 10경기, 게스트 좌석 하루 5경기, 자기 대전·기권 규칙, 주간 연승의 같은 상대 판정은 그대로 두고, 다인전 보너스의 \"새 상대\" 기준은 별도 값 ECONOMY.multi.freshBe",
     "file": "docs/context/decisions/D-990.md"
-   },
-   {
-    "n": 960,
-    "id": "D-960",
-    "title": "이미지 공유는 src/share/의 공통 기반(image-share.ts·useCardShare.ts)만 거치며, 지원하지 않는 기능을 지원하는 것처럼 표시하지 않는다.",
-    "file": "docs/context/decisions/D-960.md"
    }
   ],
   "legacyCount": 431
