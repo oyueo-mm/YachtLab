@@ -21,7 +21,7 @@ test("저장 기록이 없는 첫 방문에서 JS 실행 여부와 관계없이 
     for (const page of [raw, rendered]) {
       await page.goto("./");
       if (page === rendered) await expect(page.locator(".lobby")).toBeVisible();
-      await expect(page.getByRole("heading", { name: "요트다이스랩", exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "온라인 요트다이스", exact: true })).toBeVisible();
       await expect(page.getByRole("region", { name: "튜토리얼" })).toHaveCount(0);
       await expect(page).toHaveTitle(HOME_TITLE);
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", HOME_URL);
@@ -38,7 +38,7 @@ test("저장 기록이 없는 첫 방문에서 JS 실행 여부와 관계없이 
     const expected = await read(raw);
     expect(expected.description).toContain("PC와 모바일");
     expect(expected.description).toContain("야추 다이스");
-    expect(expected.intro).toContain("온라인 멀티플레이");
+    expect(expected.intro).toContain("친구와 함께");
     const shown = await read(rendered);
     expect(shown).toEqual(expected);
     expect(shown.links).toEqual([["규칙", "/YachtLab/guide/"], ["자주 묻는 질문", "/YachtLab/faq/"]]);
@@ -65,7 +65,7 @@ test("홈과 가이드는 자바스크립트 없이 열리고 사이트맵의 ca
     const page = await context.newPage();
     const home = await page.goto("./");
     expect(home?.status()).toBe(200);
-    await expect(page.getByRole("heading", { name: "요트다이스랩" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "온라인 요트다이스" })).toBeVisible();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", HOME_URL);
     await page.getByRole("link", { name: "규칙", exact: true }).click();
     await expect(page).toHaveURL(/\/YachtLab\/guide\/$/);

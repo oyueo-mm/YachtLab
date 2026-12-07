@@ -128,13 +128,12 @@ test("공식 도전 12라운드 → 공식 기록·AI 참고 점수·공유(순�
   // puzzles: answer the intro one, see the verdict and the explanation table
   await page.getByRole("button", { name: "퍼즐 풀기" }).click();
   const card = page.locator(".daily-puzzle-card");
-  await expect(card.locator("> h2")).toBeVisible();
+  await expect(card.locator(".daily-prompt, > h2").first()).toBeVisible();
   const choice = card.locator(".daily-choices button").first();
   if (await choice.count()) await choice.click();
   else await card.locator(".score-option").first().click();
-  await expect(card.getByRole("region", { name: "결과" })).toBeVisible();
-  await expect(card.getByRole("region", { name: "결과" })).toContainText(/정답이에요!|아쉬워요/);
-  await expect(card.locator(".daily-core, .daily-values-wrap, .daily-summary")).toHaveCount(0); // no explanation, no value table (DAILY-UX-3)
+  await expect(page.getByRole("dialog")).toContainText(/정답이에요!|아쉬워요/);
+  await expect(page.locator(".daily-core, .daily-values-wrap, .daily-summary")).toHaveCount(0); // no explanation, no value table (DAILY-UX-3)
   await expect(page.locator(".daily-level-tabs [aria-selected=true]")).toContainText(/클리어|오답/);
   await noOverflow(); // puzzle explanation table
 });

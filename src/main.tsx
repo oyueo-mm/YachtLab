@@ -43,6 +43,7 @@ import { captureAttribution } from "./analytics/attribution";
 import { registerVisit } from "./play/tutorial-progress";
 import { watchInstall } from "./pwa/install";
 import { setOptOutSource, startPlayStats } from "./analytics/play-stats";
+import { statsOptedOut } from "./analytics/consent";
 import { captureTrafficClass, excludedFromStats } from "./analytics/traffic-class";
 import { getSettings } from "./settings";
 import { onlineServerUrl, serverFeatures } from "./online/client";
@@ -84,7 +85,7 @@ void preboot().then(() => {
   // ANALYTICS-2 (D-614): anonymous counters, only while the server's PLAY_STATS flag is on and the player has not opted out.
   // D-1171: the operator's own devices (?traffic=internal) and automated browsers (navigator.webdriver) report nothing.
   captureTrafficClass();
-  setOptOutSource(() => !getSettings().usageStats || excludedFromStats());
+  setOptOutSource(() => statsOptedOut(getSettings().usageStats) || excludedFromStats());
   {
     const statsServer = onlineServerUrl();
     if (statsServer) void serverFeatures(statsServer).then((f) => startPlayStats(statsServer, f.playStats === true), () => startPlayStats(statsServer, false));
