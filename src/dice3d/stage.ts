@@ -39,8 +39,11 @@ export function blobTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 64;
   const g = canvas.getContext("2d")!;
-  const grad = g.createRadialGradient(32, 32, 4, 32, 32, 32);
-  grad.addColorStop(0, "rgba(0,0,0,0.55)");
+  // contact shadow: a tight dark core that falls off into a wide soft penumbra (a hard dot reads as a sticker, a flat blur as fog)
+  const grad = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+  grad.addColorStop(0, "rgba(0,0,0,0.62)");
+  grad.addColorStop(0.34, "rgba(0,0,0,0.4)");
+  grad.addColorStop(0.68, "rgba(0,0,0,0.12)");
   grad.addColorStop(1, "rgba(0,0,0,0)");
   g.fillStyle = grad;
   g.fillRect(0, 0, 64, 64);

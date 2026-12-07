@@ -1,0 +1,229 @@
+import { describe, expect, it } from "vitest";
+// @ts-expect-error plain ESM module
+import * as cf from "../scripts/analytics/cloudflare-analytics.mjs";
+// @ts-expect-error plain ESM module
+import { mergeDaily, publishCloudflareAnalytics, warningsFor, withHistory } from "../scripts/analytics/publish-cloudflare-analytics.mjs";
+import { CF_SCHEMA, loadWebAnalytics, resetWebAnalyticsCache, webAnalyticsRoutes } from "../worker/src/admin/web-analytics";
+import { buildReport } from "../worker/src/admin/report";
+import { groupQuantiles, kstHeat } from "../src/admin/screens/WebAnalytics";
+
+/** CF-ANALYTICS-1: collection with a stubbed GraphQL API, sections failing independently, no credential in any output. */
+const TOKEN = "cfut_SECRET_TOKEN_VALUE_123";
+const ACCOUNT = "a".repeat(32);
+const ZONE = "b".repeat(32);
+const CFG = { account: ACCOUNT, zone: ZONE, siteTag: "", host: "yachtdicelab.app" };
+const NOW = Date.parse("2026-12-06T08:00:00Z");
+const ok = (data: unknown) => new Response(JSON.stringify({ data }), { status: 200 });
+const gqlErr = (message: string) => new Response(JSON.stringify({ data: null, errors: [{ message }] }), { status: 200 });
+
+function api(over: (q: string) => Response | undefined = () => undefined) {
+  const queries: { q: string; auth: string | null }[] = [];
+  const f = async (_url: string, init?: RequestInit) => {
+    const q = JSON.parse(init!.body as string).query as string;
+    queries.push({ q, auth: (init!.headers as Record<string, string>).authorization });
+    const o = over(q);
+    if (o) return o;
+    if (q.includes("__type")) {
+      if (q.includes('"Account"')) return ok({ __type: { fields: [{ name: "rumWebVitalsEventsAdaptiveGroups", type: { name: "AccW", kind: "OBJECT" } }, { name: "rumPerformanceEventsAdaptiveGroups", type: { name: "AccP", kind: "OBJECT" } }] } });
+      if (q.includes('"AccW"') || q.includes('"AccP"')) return ok({ __type: { fields: [{ name: "quantiles", type: { name: "Q", kind: "OBJECT" } }] } });
+      if (q.includes('"Q"')) return ok({ __type: { fields: [{ name: "lcpP75", type: { name: "Float" } }, { name: "inpP75", type: { name: "Float" } }, { name: "clsP75", type: { name: "Float" } }, { name: "pageLoadTimeP50", type: { name: "Float" } }] } });
+      if (q.includes('"Zone"')) return ok({ __type: { fields: [{ name: "httpRequestsAdaptiveGroups", type: { name: "ZH", kind: "OBJECT" } }] } });
+      if (q.includes('"ZH"')) return ok({ __type: { fields: [{ name: "dimensions", type: { name: "ZHD", kind: "OBJECT" } }] } });
+      return ok({ __type: { fields: [{ name: "date", type: { name: "Date" } }, { name: "botScore", type: { name: "Int" } }] } });
+    }
+    const rum = q.includes("accounts(");
+    const dim = /dimensions \{ (\w+) \}/.exec(q)?.[1];
+    const row = (key: string | null, count: number) => ({ count, sum: { visits: Math.floor(count / 2), edgeResponseBytes: count * 1000 }, avg: { sampleInterval: 10 }, ...(key === null ? {} : { dimensions: { [dim!]: key } }) });
+    let rows: unknown[];
+    if (q.includes("quantiles")) rows = [{ count: 40, avg: { sampleInterval: 1 }, quantiles: { lcpP75: 1800, inpP75: 120, clsP75: 0.05 } }];
+    else if (dim === "date") rows = [row("2026-12-04", 100), row("2026-12-05", 200)];
+    else if (dim === "datetimeHour") rows = [row("2026-12-05T15:00:00Z", 30), row("2026-12-05T16:00:00Z", 70)];
+    else if (dim === "clientRequestPath" || dim === "requestPath") rows = [row("/room/AB12CD?x=1", 5), row("/room/ZZ99YY", 7), row("/faq/", 3)];
+    else if (dim === "edgeResponseStatus") rows = [row("200", 90), row("304", 5), row("404", 3), row("503", 2)];
+    else if (dim === "cacheStatus") rows = [row("hit", 60), row("miss", 20), row("dynamic", 20)];
+    else if (dim) rows = [row("x", 4)];
+    else rows = [row(null, 1)];
+    return ok({ viewer: rum ? { accounts: [{ rows }] } : { zones: [{ rows }] } });
+  };
+  return { f: f as unknown as typeof fetch, queries };
+}
+
+describe("cloudflare analytics collector", () => {
+  it("keeps a quantile query under the API's 30-field limit by selecting the headline metrics only", async () => {
+    const bases = ["largestContentfulPaint", "interactionToNextPaint", "cumulativeLayoutShift", "firstContentfulPaint", "timeToFirstByte", "inpInputDelay", "inpProcessingDuration", "lcpElementRenderDelay", "lcpResourceLoadTime", "firstInputDelay", "inpPresentationDelay", "lcpResourceLoadDelay"];
+    const fields = bases.flatMap((b) => ["P25", "P50", "P75", "P90", "P95", "P99", "P999"].map((s) => ({ name: b + s, type: { name: "Float" } })));
+    const a = api((q) => (q.includes("__type") && q.includes('"Q"') ? ok({ __type: { fields } }) : undefined));
+    const out = await cf.collect({ fetchFn: a.f, token: TOKEN, cfg: CFG, now: NOW });
+    expect(out.errors).toEqual([]);
+    const sel = a.queries.map((c) => /quantiles \{ ([^}]*) \}/.exec(c.q)?.[1]).filter(Boolean) as string[];
+    expect(sel.length).toBeGreaterThan(0);
+    for (const names of sel) {
+      const list = names.split(" ");
+      expect(list.length).toBeLessThanOrEqual(24);
+      expect(list.every((n) => /^(largestContentfulPaint|interactionToNextPaint|cumulativeLayoutShift|firstContentfulPaint|timeToFirstByte)P(50|75|90)$/.test(n))).toBe(true);
+    }
+  });
+
+  it("collects RUM and HTTP sections with sampling and never leaks the token", async () => {
+    const a = api();
+    const out = await cf.collect({ fetchFn: a.f, token: TOKEN, cfg: CFG, now: NOW });
+    expect(out.schema).toBe("yachtlab-cloudflare-analytics-v1");
+    expect(out.errors).toEqual([]);
+    expect(out.rum.range).toEqual({ from: "2026-11-08", to: "2026-12-05", days: 28, timezone: "UTC" });
+    expect(out.rum.totals).toMatchObject({ pageviews: 300, visits: 150, sampleInterval: 10 });
+    expect(out.http.totals).toMatchObject({ requests: 300, status2xx: 90, status3xx: 5, status4xx: 3, status5xx: 2, cacheHitRatio: 0.6 });
+    expect(out.rum.vitals.quantiles).toEqual({ lcpP75: 1800, inpP75: 120, clsP75: 0.05 });
+    expect(out.rum.performance.quantiles).toMatchObject({ lcpP75: 1800 }); // same stubbed row, filtered by the pick regex /./
+    expect(out.http.bots.supported[0].field).toBe("botScore");
+    expect(a.queries.every((c) => c.auth === `Bearer ${TOKEN}`)).toBe(true);
+    expect(JSON.stringify(out)).not.toContain(TOKEN);
+    expect(JSON.stringify(out)).not.toContain(ACCOUNT);
+    expect(JSON.stringify(out)).not.toContain(ZONE);
+    // complete UTC days only: the filter ends at today's midnight, exclusive
+    expect(a.queries.some((c) => c.q.includes('datetime_lt:"2026-12-06T00:00:00Z"'))).toBe(true);
+  });
+
+  it("masks ids in paths before they are stored and merges the masked rows", async () => {
+    const out = await cf.collect({ fetchFn: api().f, token: TOKEN, cfg: CFG, now: NOW });
+    const keys = out.http.paths.map((p: { key: string }) => p.key);
+    expect(keys).toContain("/room/:id");
+    expect(keys).not.toContain("/room/AB12CD");
+    expect(out.http.paths.find((p: { key: string }) => p.key === "/room/:id").count).toBe(12);
+    expect(cf.normalizePath("/api/rooms/0123456789abcdef/seat?token=x")).toBe("/api/rooms/:id");
+    expect(cf.normalizePath("/")).toBe("/");
+  });
+
+  it("fails sections independently and records a class, not the response body", async () => {
+    const a = api((q) => (q.includes("rumPageloadEventsAdaptiveGroups") && q.includes("datetimeHour") ? gqlErr(`zone ${ZONE} does not have access to the path`) : q.includes("referer") ? gqlErr("unknown field refererHost") : undefined));
+    const out = await cf.collect({ fetchFn: a.f, token: TOKEN, cfg: CFG, now: NOW });
+    expect(out.rum.hourly).toBeNull();
+    expect(out.rum.referers).toBeNull();
+    expect(out.rum.paths).not.toBeNull();
+    expect(out.errors).toEqual(expect.arrayContaining([expect.stringMatching(/^rum\.hourly: no-access/), expect.stringMatching(/^rum\.refererHost: unsupported-field/)]));
+    expect(JSON.stringify(out)).not.toContain(ZONE);
+  });
+
+  it("falls back to a shorter window on a range error and records the real range", async () => {
+    const a = api((q) => (q.includes("rumPageloadEventsAdaptiveGroups") && /datetime_geq:"2026-11-08/.test(q) ? gqlErr("query time range exceeds the maximum") : undefined));
+    const out = await cf.collect({ fetchFn: a.f, token: TOKEN, cfg: CFG, now: NOW });
+    expect(out.rum.range).toEqual({ from: "2026-11-29", to: "2026-12-05", days: 7, timezone: "UTC" });
+  });
+
+  it("returns null for a section the token cannot read without stopping the other", async () => {
+    const a = api((q) => (q.includes("zones(") ? new Response("{}", { status: 403 }) : undefined));
+    const out = await cf.collect({ fetchFn: a.f, token: TOKEN, cfg: CFG, now: NOW });
+    expect(out.http).toBeNull();
+    expect(out.rum).not.toBeNull();
+    expect(out.errors).toEqual(["http: no-access (HTTP 403)"]);
+  });
+
+  it("rejects malformed identifiers before any request", async () => {
+    const a = api();
+    await expect(cf.collect({ fetchFn: a.f, token: TOKEN, cfg: { ...CFG, account: 'x"}' }, now: NOW })).rejects.toThrow("bad-account-id");
+    await expect(cf.collect({ fetchFn: a.f, token: TOKEN, cfg: { ...CFG, host: "a b" }, now: NOW })).rejects.toThrow("bad-host");
+    expect(a.queries).toHaveLength(0);
+  });
+
+  it("verifies dataset access with names and classes only", async () => {
+    const a = api((q) => (q.includes("rumWebVitals") ? gqlErr("not authorized") : undefined));
+    expect(await cf.verifyAccess(a.f, TOKEN, CFG, NOW)).toEqual({ rum: "ok", http: "ok", vitals: "no-access" });
+  });
+});
+
+describe("cloudflare analytics publisher", () => {
+  const snap = (daily: { date: string; pageviews: number }[], extra: object = {}) => ({ schema: CF_SCHEMA, host: "yachtdicelab.app", generatedAt: "2026-12-06T08:00:00Z", errors: [], rum: { daily }, http: null, ...extra });
+
+  it("keeps a growing daily history where the newest value of a date wins", () => {
+    const prev = snap([{ date: "2026-12-01", pageviews: 1 }, { date: "2026-12-02", pageviews: 2 }]);
+    const cur = snap([{ date: "2026-12-02", pageviews: 20 }, { date: "2026-12-03", pageviews: 3 }]);
+    expect(withHistory(cur, prev).history.rum).toEqual([{ date: "2026-12-01", pageviews: 1 }, { date: "2026-12-02", pageviews: 20 }, { date: "2026-12-03", pageviews: 3 }]);
+    expect(mergeDaily([{ date: "bad", n: 1 }])).toEqual([]);
+  });
+
+  it("emits fixed warning texts only", () => {
+    const w = warningsFor(snap([], { rum: null, errors: ["rum: no-access"] }), snap([], { generatedAt: "2026-12-01T00:00:00Z" }));
+    expect(w.join(" ")).toMatch(/Web Analytics data was not collected/);
+    expect(w.join(" ")).not.toMatch(/no-access/);
+  });
+
+  function github(opts: { private?: boolean; existing?: unknown } = {}) {
+    const calls: { url: string; method: string; body?: string }[] = [];
+    const f = async (url: string, init?: RequestInit) => {
+      calls.push({ url, method: init?.method ?? "GET", body: init?.body as string | undefined });
+      if (url.endsWith("/contents/seo-state/cloudflare-analytics.json")) {
+        if (init?.method === "PUT") return new Response("{}", { status: 200 });
+        if (!opts.existing) return new Response("{}", { status: 404 });
+        return new Response(JSON.stringify({ type: "file", sha: "c".repeat(40), encoding: "base64", size: 100, content: Buffer.from(JSON.stringify(opts.existing)).toString("base64") }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ private: opts.private ?? true, visibility: opts.private === false ? "public" : "private", full_name: "oyueo-mm/data" }), { status: 200 });
+    };
+    return { f: f as unknown as typeof fetch, calls };
+  }
+
+  it("writes only to a private repository and merges the stored history", async () => {
+    const g = github({ existing: snap([{ date: "2026-12-01", pageviews: 1 }]) });
+    await publishCloudflareAnalytics({ repository: "oyueo-mm/data", token: "t", payload: Buffer.from(JSON.stringify(snap([{ date: "2026-12-02", pageviews: 2 }]))), fetchFn: g.f });
+    const put = g.calls.find((c) => c.method === "PUT")!;
+    const saved = JSON.parse(Buffer.from(JSON.parse(put.body!).content, "base64").toString());
+    expect(saved.history.rum.map((r: { date: string }) => r.date)).toEqual(["2026-12-01", "2026-12-02"]);
+    const pub = github({ private: false });
+    await expect(publishCloudflareAnalytics({ repository: "oyueo-mm/data", token: "t", payload: Buffer.from(JSON.stringify(snap([]))), fetchFn: pub.f })).rejects.toThrow("private repository");
+    expect(pub.calls.some((c) => c.method === "PUT")).toBe(false);
+  });
+
+  it("refuses a snapshot that contains a credential-looking string", async () => {
+    const g = github();
+    await expect(publishCloudflareAnalytics({ repository: "oyueo-mm/data", token: "t", payload: Buffer.from(JSON.stringify(snap([], { errors: ["Bearer abc"] }))), fetchFn: g.f })).rejects.toThrow("Invalid");
+  });
+});
+
+describe("admin web analytics route and report", () => {
+  const data = { schema: CF_SCHEMA, host: "yachtdicelab.app", generatedAt: "2026-12-06T08:00:00Z", notes: [], errors: [], rum: null, http: null };
+  const deps = (over: Partial<{ repoPrivate: boolean; status: number }> = {}) => ({
+    repo: "oyueo-mm/data", readToken: "r", now: () => 1,
+    fetch: (async (url: string) => (String(url).endsWith("/contents/seo-state/cloudflare-analytics.json")
+      ? new Response(over.status === 404 ? "" : JSON.stringify(data), { status: over.status ?? 200 })
+      : new Response(JSON.stringify({ private: over.repoPrivate ?? true, visibility: over.repoPrivate === false ? "public" : "private", full_name: "oyueo-mm/data" }), { status: 200 }))) as unknown as typeof fetch,
+  });
+
+  it("reads the private snapshot, refuses a public repository and answers null when nothing was collected", async () => {
+    resetWebAnalyticsCache();
+    expect(await loadWebAnalytics(deps())).toMatchObject({ schema: CF_SCHEMA });
+    resetWebAnalyticsCache();
+    await expect(loadWebAnalytics(deps({ repoPrivate: false }))).rejects.toThrow("접근할 수 없어요");
+    resetWebAnalyticsCache();
+    expect(await loadWebAnalytics(deps({ status: 404 }))).toBeNull();
+    expect(await loadWebAnalytics({ ...deps(), repo: undefined, readToken: undefined })).toBeNull();
+  });
+
+  it("is a read-only stats.read route", () => {
+    const [r] = webAnalyticsRoutes(deps());
+    expect(r).toMatchObject({ method: "GET", permission: "stats.read", write: false });
+    expect(r!.path.test("/api/admin/web-analytics")).toBe(true);
+  });
+
+  it("puts Cloudflare values in the export as external-report estimates, or marks them not collected", () => {
+    const base = { now: Date.parse("2026-12-06T00:00:00Z"), sections: ["growth"], compare: false, range: { from: "2026-11-29", to: "2026-12-05", days: 7 }, prev: { from: "2026-11-22", to: "2026-11-28" }, hub: [], hubPrev: null, hourlySince: null, act: [], actPrev: [], indexed: null, actSince: null, ledger: null, ledgerPrev: null, play: { status: "off", rows: [] }, usage: null } as never;
+    type Rep = { metrics: { id: string; status: string; value: number | null; basis: string }[] };
+    const find = (rep: Rep, id: string) => rep.metrics.find((m) => m.id === id);
+    const none = buildReport(base) as unknown as Rep;
+    expect(find(none, "growth.web")?.status).toBe("not_collected");
+    const full = { ...data, rum: { range: { from: "2026-11-08", to: "2026-12-05", days: 28, timezone: "UTC" }, totals: { pageviews: 300, visits: 150, sampleInterval: 10 }, vitals: { events: 4, sampleInterval: 1, quantiles: { lcpP75: 1800 } } }, http: { range: { from: "2026-11-08", to: "2026-12-05", days: 28, timezone: "UTC" }, totals: { requests: 900, bytes: 5000, sampleInterval: 10, status5xx: 0, cacheHitRatio: 0.6 } } };
+    const rep = buildReport({ ...(base as object), web: full } as never) as unknown as Rep;
+    expect(find(rep, "growth.web.pageviews")).toMatchObject({ value: 300, basis: "external-report" });
+    expect(find(rep, "growth.web.status5xx")?.status).toBe("zero");
+    expect(find(rep, "growth.web.lcp")).toMatchObject({ value: 1800 });
+    expect(find(rep, "growth.web.inp")?.status).toBe("not_collected");
+  });
+});
+
+describe("web analytics screen helpers", () => {
+  it("maps UTC hours to KST weekday and hour", () => {
+    const g = kstHeat([{ hour: "2026-12-05T15:00:00Z", pageviews: 30 }]); // Sat 15:00 UTC = Sun 00:00 KST
+    expect(g[6]![0]).toBe(30);
+    expect(g.flat().reduce((a, b) => a + b, 0)).toBe(30);
+  });
+  it("groups quantile fields by metric", () => {
+    expect(groupQuantiles({ lcpP50: 1, lcpP75: 2, lcpP90: 3, clsP75: 0.1 })).toEqual([{ metric: "lcp", p50: 1, p75: 2, p90: 3 }, { metric: "cls", p50: null, p75: 0.1, p90: null }]);
+  });
+});

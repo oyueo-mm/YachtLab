@@ -14,6 +14,10 @@
    - **기록**: `seo-state` 브랜치의 `seo-state/state.json`(엔드포인트별 제출 상태), `log.jsonl`(모든 시도: 시각·커밋·실행 URL·응답 코드·시도 횟수·URL 목록), `last-verify.json`(마지막 검증 보고서). 실행 요약은 Actions Job Summary와 30일 보존 아티팩트에도 남는다.
    - **수동 실행**: Actions → SEO IndexNow → Run workflow. `mode=changed|all`, `dry_run`, `endpoints=bing,naver`.
 
+## Search Console 수집의 기존 운영 경로 (비공개 전환 전, SEO-GSC-1)
+
+`seo-search-console.yml`이 매일 04:17 KST(수동 실행 가능)에 main에서만 실행된다. WIF로 단기 토큰(범위 `webmasters.readonly`)을 받아 `scripts/seo/search-console.mjs`가 검색 실적·URL 검사·사이트맵 상태를 모아 `seo-state` 브랜치 `seo-state/search-console.json`에 커밋한다. 관리자 콘솔 "검색 노출" 화면과 통계 내보내기(`growth.search*`)가 이 파일을 읽는다. 연결만 확인하려면 Run workflow의 `verify_only`를 켠다. 인증은 PR 이벤트에서 일어나지 않고 `id-token: write`는 수집 잡에만 있다.
+
 ## 키와 소유권 파일
 
 - IndexNow 키 `b3678a0369af6c2c422e25516dad7aab`(공개 값, 비밀 아님). 호스트 루트 `https://oyueo-mm.github.io/<key>.txt`(oyueo-mm/oyueo-mm.github.io 저장소)와 프로젝트 `https://oyueo-mm.github.io/YachtLab/<key>.txt`(`public/`)에 둔다. 제출은 루트 위치를 `keyLocation`으로 쓰고, 루트 파일이 없으면 프로젝트 위치로 대체한다(하위 경로의 키는 그 경로 아래 URL에만 유효하며 현재 URL은 모두 `/YachtLab/` 아래). 설정: `scripts/seo/indexnow.json`.
@@ -60,3 +64,35 @@
   - `seo-state` 브랜치 생성(`state.json`, `log.jsonl`, `last-verify.json`), 아티팩트 `indexnow-45793761026`.
 - 배포 후 운영 검증(`verify-site.mjs`) 8/8 통과. 직전 배포의 엔트리 `assets/index-AMUgWoz-.js`가 새 배포 뒤에도 200으로 보존되고 `asset-history.json`에 2세대가 기록됐다.
 - Bing 202는 "수신, 키 검증 대기"를 뜻한다. 실제 크롤링·색인 반영은 Bing Webmaster Tools·네이버 서치어드바이저에서 확인한다.
+
+## Search Console 비공개 저장 전환 (SEO-AUTO-4)
+
+수집과 조회의 저장 대상을 별도 비공개 GitHub 저장소로 옮긴다. main에 한정한 예약 실행과 Google WIF, 읽기 전용 Search Console 범위, 관리자 `stats.read` 권한과 통계 내보내기 계약을 유지한다. Actions는 같은 실행의 임시 파일을 비공개 저장소에 저장한다. 공개 브랜치에 쓰거나 원본 파일을 Actions 아티팩트로 올리는 단계가 없다. 예약 실행 로그는 실적 수치 대신 각 수집 단계의 성공·실패를 기록한다.
+
+| 후보 | 평가 |
+|---|---|
+| 별도 비공개 GitHub 저장소 | 채택. 공개 앱 저장소와 데이터 접근을 분리하고 스냅샷 이력을 Git에 보관한다. Worker는 읽기만, Actions는 지정 저장소의 Contents에만 쓰기 권한을 갖는다. 소유자가 만료일을 정하고 토큰을 갱신한다. |
+| Cloudflare Workers KV | Worker 조회가 단순하다. GitHub에서 쓸 주체에는 별도 Cloudflare 권한이 필요하고 이력 보존을 별도로 구성해야 한다. |
+| 기존 Durable Object | 기존 무료 경로를 쓸 수 있다. 새 쓰기 엔드포인트와 머신 인증, 저장 이력·정리 정책이 필요하다. |
+
+### 전환 순서
+
+1. GitHub에 **Private** 저장소 `oyueo-mm/YachtLab-seo-data`를 만들고 README로 초기화한다. [새 저장소](https://github.com/new)
+2. [Fine-grained 토큰](https://github.com/settings/personal-access-tokens/new)을 두 개 만든다. 둘 다 리소스 소유자 `oyueo-mm`, 선택 저장소 `YachtLab-seo-data` 하나만, 만료일 설정. Actions는 **Contents: Read and write**, Worker는 **Contents: Read-only**.
+3. [YachtLab Actions 변수](https://github.com/oyueo-mm/YachtLab/settings/variables/actions)에 `SEO_DATA_REPOSITORY=oyueo-mm/YachtLab-seo-data`, [Actions 시크릿](https://github.com/oyueo-mm/YachtLab/settings/secrets/actions)에 쓰기 토큰 값으로 `SEO_DATA_WRITE_TOKEN`을 넣는다. [Cloudflare Worker](https://dash.cloudflare.com/?to=/:account/workers/services/view/yachtlab-online/production/settings)의 **Settings → Variables and Secrets**에 `SEO_DATA_REPOSITORY`와 읽기 토큰 `SEO_DATA_READ_TOKEN`을 둘 다 Secret으로 넣는다. 비밀 값은 각 콘솔에 직접 입력한다.
+4. 최초 전환 때는 병합 전에 기존 스냅샷을 비공개 저장소의 같은 경로 `seo-state/search-console.json`에 복사한다. 기존 공개 브랜치의 과거 Search Console 스냅샷은 날짜별로 비공개 보관하고 파일 수·최신 시각을 대조한다. 저장소가 Private인 상태에서 두 자격 증명으로 파일을 각각 읽을 수 있는지 확인하고, 다른 저장소에 권한이 없는지 토큰 설정을 확인한다. 공개 브랜치는 IndexNow 상태와 제출 로그에도 쓰이므로 그대로 유지한다.
+5. PR의 필수 CI·독립 검증 뒤 병합하고, 운영 Worker의 기존 승인 절차를 따른다. [SEO Search Console](https://github.com/oyueo-mm/YachtLab/actions/workflows/seo-search-console.yml)의 main 수집을 실행해 비공개 스냅샷 갱신과 관리자 조회·보고서 내보내기를 대조한다. 이전 공개 파일과 아티팩트가 더 갱신되지 않는지 확인한다. [IndexNow 실행](https://github.com/oyueo-mm/YachtLab/actions/workflows/seo-indexnow.yml)과는 별도 확인이다.
+6. 오류 시 비공개 저장소의 마지막 정상 스냅샷을 보존한 채 대상 저장소 접근 또는 Worker 설정을 복구한다. 기존 공개 Git 커밋·이미 생성된 Actions 로그와 아티팩트는 별도 잔존 자료다. Git 이력 재작성이나 브랜치 삭제는 승인 후 검토한다.
+
+### 토큰 갱신
+
+두 토큰의 만료일 30일 전에 알림을 받도록 예약한다. 교체한 토큰의 만료일을 확인한 뒤 다음 알림도 새 만료일 30일 전으로 옮긴다.
+
+1. [GitHub Fine-grained 토큰](https://github.com/settings/personal-access-tokens/new)을 같은 저장소와 권한으로 각각 새로 만든다. 기존 토큰은 전환 검증까지 유지한다.
+2. [GitHub Actions 시크릿](https://github.com/oyueo-mm/YachtLab/settings/secrets/actions)에 `SEO_DATA_WRITE_TOKEN`을 교체한다. [SEO Search Console](https://github.com/oyueo-mm/YachtLab/actions/workflows/seo-search-console.yml)의 main 수집을 `verify_only`를 끈 상태에서 1회 실행하고 비공개 저장소의 최신 스냅샷 커밋과 Actions 아티팩트 목록을 확인한다.
+3. [Cloudflare Worker 설정](https://dash.cloudflare.com/?to=/:account/workers/services/view/yachtlab-online/production/settings)에서 `SEO_DATA_READ_TOKEN`을 교체한다. 운영 배포 정책에 따라 반영 뒤 로그인한 관리자 화면에서 새로고침하고 보고서에도 같은 시점의 검색 실적이 표시되는지 확인한다.
+4. 정상 수집·조회가 확인되면 이전 토큰을 폐기한다. 확인에 실패했으면 해당 시크릿만 이전 값으로 복구하고 권한 및 만료일을 대조한다. 새 토큰 값은 각 콘솔에만 넣는다.
+
+### 색인·수집 상태 감시
+
+수집이 비공개 저장소에 성공하면 직전 스냅샷과 대조한다. 이전에 색인된 URL이 미색인으로 바뀐 경우, 대표 URL 불일치, URL 검사 실패, 사이트맵 문제를 감지한다. 두 스냅샷 간격이 36시간을 넘기면 수집 지연을 알린다. 실적 기간의 종료일은 API 요청에 지정한 값이므로 Google 내부 갱신 시각의 판정에 사용하지 않는다. GitHub Actions에는 종류별 고정 경고만 출력한다. 세부 URL·실적·수치는 비공개 스냅샷과 관리자 화면에서 확인한다. 현재 예약 실행이 시작되지 않은 경우는 다음 실행의 간격 검사로 감지한다.

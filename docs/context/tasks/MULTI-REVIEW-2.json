@@ -1,0 +1,64 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "MULTI-REVIEW-2",
+  "goal": "3·4인 리뷰를 결과 팝업·상세 리뷰·공유에 연결(정확한 값만, 기기 계산, 무료)",
+  "cycle": "MASTER-ROADMAP",
+  "track": "MULTI-REVIEW-2",
+  "status": "in_progress",
+  "thread": "Show multiplayer reviews after 3-4 player games",
+  "branch": "claude/project-thread-s7q3w5",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현·단위 12개·브라우저 종단 시험(로컬 3인, 데스크톱·모바일) 통과",
+  "tests": [
+    {
+      "name": "tests/multi-review.test.ts 12개",
+      "result": "pass"
+    },
+    {
+      "name": "tests/ui/multi-review.spec.ts desktop·mobile(에뮬레이션)",
+      "result": "pass"
+    },
+    {
+      "name": "실기기 성능",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "전체 CI",
+    "독립 검증",
+    "실기기(iPhone·Android) 확인"
+  ],
+  "decisions": [
+    {
+      "what": "MULTI-REVIEW-1 모델을 제품 연결, 정확한 값만 표시",
+      "why": "OWNER 지시 12-03",
+      "ref": "D-1110"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "일반 UI·클라이언트 변경, Worker 배포 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR → ci-result → UI 독립 검증 → 병합 스레드"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-03T02:20:00Z",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "risk": "low",
+    "rationale": "연구·프로토타입, 제품 코드 변경 없음",
+    "verified": "unverifiable",
+    "usage_state": "ok",
+    "escalations": []
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "MONETIZATION-2",
+  "goal": "실제 광고·결제 수익화 준비: 업체 조건·비용·보안·게이트 정리(조사·설계만)",
+  "cycle": "MASTER-ROADMAP",
+  "track": "MONETIZATION",
+  "status": "review",
+  "thread": "Prepare real ads and payments launch",
+  "branch": "claude/project-thread-1o11kj",
+  "prs": [],
+  "head": null,
+  "last_success_step": "docs/monetization/MONETIZATION-2.md 작성",
+  "tests": [],
+  "depends_on": [
+    "MONETIZATION-1",
+    "LEGAL-2"
+  ],
+  "remaining": [
+    "게임위 회신·사업자등록 뒤 OWNER 승인 묶음(MONETIZATION-2 §8)"
+  ],
+  "decisions": [
+    {
+      "what": "D-1120",
+      "why": "활성화 게이트·SSV/웹훅 2단계·순서 유지"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "실제 광고·결제 활성화",
+      "state": "pending",
+      "ref": "docs/monetization/MONETIZATION-2.md §8"
+    }
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "문서 조사·정리",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "wait": {
+    "kind": "dependency",
+    "on": [
+      "MONETIZATION-1"
+    ],
+    "detail": "후속 PR 독립 검증·병합과 OWNER 승인 묶음 대기",
+    "since": "2026-12-01T08:43:31Z"
+  },
+  "next_steps": [
+    "게임위 회신·사업자등록 뒤 OWNER 승인 묶음(MONETIZATION-2 §8)"
+  ],
+  "updated_at": "2026-12-03T09:28:00Z"
+}

@@ -7,27 +7,28 @@
   "status": "in_progress",
   "thread": "Expand chat and emote catalog",
   "branch": "claude/project-thread-ccaxt1",
-  "prs": [],
-  "head": null,
-  "last_success_step": "구현·vitest·Playwright 회귀 통과, 문서·결정 D-790~D-794 작성",
+  "prs": [
+    378
+  ],
+  "head": "6d0eafe3e4c399fdf0c378da9226c1717b80ee40",
+  "last_success_step": "PR #378 병합(6d0eafe), 운영 배포 진행 중",
   "tests": [
     {
-      "name": "vitest 카탈로그 관련",
+      "name": "vitest 전체 1833, tsc, 한글 검사",
       "result": "pass"
     },
     {
-      "name": "playwright desktop 채팅·경제·빠른 대전·소셜·꾸미기·온보딩·실Worker 경제 (46건, 1 skipped)",
+      "name": "CI ci-result(browser 1~6 포함)",
       "result": "pass"
     },
     {
-      "name": "playwright 기준선 실패 2건(업데이트 알림·카드 썸네일): 변경 무관",
-      "result": "skipped"
+      "name": "독립 검증(경제)",
+      "result": "pass"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "전체 vitest·tsc·한글 검사 확인",
-    "PR·CI·독립 검증·병합·Pages 배포 후 실서비스 확인",
+    "배포 후 실서비스에서 상점·채팅 새 항목 확인",
     "실기기(저사양 폰) 프레임·연타·음량 확인"
   ],
   "decisions": [
@@ -63,10 +64,10 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-01T00:00:00Z",
+  "updated_at": "2026-12-02T00:40:00Z",
   "next_steps": [
-    "PR 생성·CI·독립 검증",
-    "병합·배포 후 실서비스 확인"
+    "Pages 배포 완료 확인",
+    "실서비스 검증"
   ],
   "approvals": []
 }

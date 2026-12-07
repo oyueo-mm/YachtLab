@@ -1,0 +1,48 @@
+import { expect, test } from "@playwright/test";
+import { mockAdmin, startAdmin } from "./helpers/admin-analytics-mock";
+
+/** D-1173: the admin "이용 행동" screen against a MOCKED server — off state shows no numbers, ok state shows the sample caveat and per-tab figures, no overflow on a phone. */
+const R = (key: string, n: number, day = "2026-12-01") => ({ day, key, n });
+const OK = {
+  status: "ok", trust: "client-reported", from: "2026-11-06", to: "2026-12-05", keptFrom: "2026-09-07",
+  rows: [
+    R("visit|guest|new|0|phone|ko", 5), R("visit|member|return|7-13|phone|ko", 3), R("session|guest|<30s|1", 4), R("session|guest|5-15m|4-7", 4),
+    R("session.entry|home", 8), R("screen.flow|home|play", 6), R("game.start|ai|1|2|guest", 10), R("game.finish|ai|1|2|win|guest", 6),
+    R("feature|tutorial.start|guest", 8), R("feature|tutorial.finish|guest", 2), R("tutorial.step|0", 8), R("utm.cmp|instagram|c001|k001", 20), R("acq.first_game|instagram|c001", 7),
+  ],
+};
+
+test("collection off: an explanation and no numbers", async ({ page }) => {
+  await mockAdmin(page, { "/api/admin/stats/play": { status: "off", trust: "client-reported" } });
+  await startAdmin(page, "이용 행동", "이용 행동");
+  await expect(page.getByText("이용 통계 수집이 꺼져 있어요")).toBeVisible();
+  await expect(page.getByText("방문(기기·날짜)")).toHaveCount(0);
+});
+
+test("collected: sample caveat, member/guest filter and the tabs", async ({ page }) => {
+  await mockAdmin(page, { "/api/admin/stats/play": OK });
+  await startAdmin(page, "이용 행동", "이용 행동");
+  await expect(page.getByText("동의한 기기만 센 표본이에요")).toBeVisible();
+  await expect(page.getByText("방문(기기·날짜)")).toBeVisible();
+  await page.getByRole("radio", { name: "회원", exact: true }).click();
+  await expect(page.locator(".ui-stat", { hasText: "방문(기기·날짜)" })).toContainText("3");
+  await page.getByRole("radio", { name: "전체", exact: true }).click();
+  await page.getByRole("tab", { name: "화면·이동" }).click();
+  await expect(page.getByText("home → play").first()).toBeVisible();
+  await page.getByRole("tab", { name: "게임 이용" }).click();
+  await expect(page.getByText("완료율 60.0%").first()).toBeVisible();
+  await page.getByRole("tab", { name: "튜토리얼·기능" }).click();
+  await expect(page.getByText("완료율 25.0%").first()).toBeVisible();
+  await page.getByRole("tab", { name: "유입·전환" }).click();
+  await expect(page.getByText("35.0%").first()).toBeVisible();
+});
+
+test("phone width: no horizontal overflow on any tab", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await mockAdmin(page, { "/api/admin/stats/play": OK });
+  await startAdmin(page, "이용 행동", "이용 행동");
+  for (const name of ["방문·재방문", "화면·이동", "게임 이용", "튜토리얼·기능", "유입·전환"]) {
+    await page.getByRole("tab", { name }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+  }
+});

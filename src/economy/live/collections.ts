@@ -1,4 +1,6 @@
-import { itemById, type ItemDef } from "./catalog";
+import { isOnSale, itemById, type ItemDef } from "./catalog";
+import { COLLECTION2_KO as C2 } from "../../i18n/collection2-ko";
+import { COLLECTION3_KO as C3 } from "../../i18n/collection3-ko";
 
 /**
  * Theme collections (2026-11-27). A collection links items that share one theme — at least a die and a
@@ -11,7 +13,7 @@ import { itemById, type ItemDef } from "./catalog";
  *  - Completion: owned / total per collection on the profile. Completion rewards are NOT active (an
  *    economy decision for the owner, see docs/context/COLLECTIONS-2026-11-27.md).
  */
-export type SynergyKind = "lightning" | "meadow" | "bloom" | "sakura" | "forest" | "abyss" | "lava" | "frost" | "cosmos" | "aurora";
+export type SynergyKind = "lightning" | "meadow" | "bloom" | "sakura" | "forest" | "abyss" | "lava" | "frost" | "cosmos" | "aurora" | "zen" | "cafe" | "arcade" | "nautical" | "ink";
 export type Collection = {
   id: string;
   name: string;
@@ -47,18 +49,35 @@ export const COLLECTIONS: readonly Collection[] = [
     synergy: "주사위가 혜성처럼 꼬리를 남기고, 멈춘 주사위들을 별자리가 이어요" },
   { id: "aurora", name: "오로라", kind: "aurora", color: "#7dffcb", dice: ["dice.aurora"], boards: ["board.aurora"], extras: ["bubble.aurora"],
     synergy: "구르는 길을 따라 오로라 띠가 흐르고, 멈춘 주사위 위로 빛의 아치가 걸려요" },
+  // COSMETIC-COLLECTION-2 (2026-12-03, catalog rev 7)
+  { id: "zen", name: C2.collection.zen.name, kind: "zen", color: "#e8d9a0", dice: ["dice.pebble"], boards: ["board.zen_garden"], extras: [],
+    synergy: C2.collection.zen.synergy },
+  { id: "cafe", name: C2.collection.cafe.name, kind: "cafe", color: "#ffb7c9", dice: ["dice.cookie"], boards: ["board.cafe"], extras: [],
+    synergy: C2.collection.cafe.synergy },
+  { id: "arcade", name: "레트로 아케이드", kind: "arcade", color: "#35f0ff", dice: ["dice.pixel_cube"], boards: ["board.arcade_screen"], extras: [],
+    synergy: "주사위가 굴러간 길에 픽셀 블록이 찍히고, 멈출 때마다 +점수 글자가 튀며 CRT 줄무늬가 번쩍여요" },
+  { id: "nautical", name: "항해 지도", kind: "nautical", color: "#c9a14a", dice: ["dice.brass_parchment"], boards: ["board.sea_chart"], extras: [],
+    synergy: "주사위가 굴러간 길이 항로 점선으로 남고, 멈춘 주사위들 사이로 점선이 이어지며 작은 배가 지나가요" },
+  { id: "ink", name: C3.collection.ink.name, kind: "ink", color: "#8e8c86", dice: ["dice.ink_hanji"], boards: ["board.ink_landscape"], extras: [],
+    synergy: C3.collection.ink.synergy },
 ];
 
 export const collectionById = (id: string) => COLLECTIONS.find((c) => c.id === id) ?? null;
 /** Every collection an item belongs to (an item may belong to more than one theme). */
 export const collectionsOf = (itemId: string) => COLLECTIONS.filter((c) => c.dice.includes(itemId) || c.boards.includes(itemId) || c.extras.includes(itemId));
-export const collectionItems = (c: Collection): ItemDef[] => [...c.dice, ...c.boards, ...c.extras].map((id) => itemById(id)).filter((i): i is ItemDef => !!i);
+/**
+ * The items of a collection. An item that is off sale (discontinued, D-880) counts only for someone who owns it:
+ * a new player's denominator is what can be obtained today (100% stays reachable), and an owner's progress is never
+ * reduced (SOCIAL-CATALOG-FINAL). Without `owned` every item is listed (data view).
+ */
+export const collectionItems = (c: Collection, owned?: ReadonlySet<string>): ItemDef[] =>
+  [...c.dice, ...c.boards, ...c.extras].map((id) => itemById(id)).filter((i): i is ItemDef => !!i && (!owned || isOnSale(i) || owned.has(i.id)));
 /** The synergy of an equipped die and board, if both belong to one collection. */
 export function synergyOf(diceId: string | undefined, boardId: string | undefined): Collection | null {
   if (!diceId || !boardId) return null;
   return COLLECTIONS.find((c) => c.dice.includes(diceId) && c.boards.includes(boardId)) ?? null;
 }
 export function collectionProgress(c: Collection, owned: ReadonlySet<string>) {
-  const all = collectionItems(c);
+  const all = collectionItems(c, owned);
   return { have: all.filter((i) => owned.has(i.id)).length, total: all.length, synergyReady: c.dice.some((d) => owned.has(d)) && c.boards.some((b) => owned.has(b)) };
 }

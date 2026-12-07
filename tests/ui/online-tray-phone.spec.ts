@@ -83,7 +83,7 @@ for (const [W, H, minTray, minShare, minSurface] of PORTRAIT)
       expect(opp.surface, "굴리는 면(.dice-tray-area)").toBeGreaterThanOrEqual(minSurface);
       expect(opp.share, "트레이가 보드에서 차지하는 비율").toBeGreaterThanOrEqual(minShare);
       expect(opp.empty, "보드 콘텐츠 아래 빈 공간(px)").toBeLessThanOrEqual(14);
-      expect(opp.rollBottom, "굴리기·추천 점수 줄이 첫 화면 안").toBeLessThanOrEqual(H);
+      expect(opp.rollBottom, "굴리기 줄이 첫 화면 안").toBeLessThanOrEqual(H);
       expect(opp.sw).toBeLessThanOrEqual(opp.vw);
 
       // my turn: nothing moves when the turn changes
@@ -98,35 +98,23 @@ for (const [W, H, minTray, minShare, minSurface] of PORTRAIT)
       expect(Math.abs(mine.rollTop - opp.rollTop)).toBeLessThanOrEqual(1);
       expect(mine.empty).toBeLessThanOrEqual(14);
 
-      // my roll: the recommended scores appear beside the roll button in the same row — nothing moves, nothing overlaps, targets stay ≥ 40px
+      // my roll: nothing moves, nothing overlaps; the roll button takes the whole row (BOARD-SPACE-3: the quick picks are gone)
       await b.locator(".roll-button").click();
-      await expect(b.locator(".roll-area .quick-pick").first()).toBeVisible({ timeout: 15_000 });
+      await expect(b.locator(".roll-button")).toContainText("2회 남음", { timeout: 15_000 });
       await b.waitForTimeout(1800);
       const rolled = await measure(b);
       expect(rolled.tray).toBe(opp.tray);
       expect(Math.abs(rolled.trayTop - opp.trayTop)).toBeLessThanOrEqual(1);
       expect(Math.abs(rolled.rollTop - opp.rollTop)).toBeLessThanOrEqual(1);
       expect(rolled.rollBottom).toBeLessThanOrEqual(H);
+      await expect(b.locator(".roll-area .quick-pick")).toHaveCount(0);
       const row = await b.evaluate(() => {
-        const r = (e: Element) => e.getBoundingClientRect();
-        const btn = r(document.querySelector(".roll-area .roll-button")!);
-        const area = r(document.querySelector(".roll-area")!);
-        return {
-          btnRight: Math.round(btn.right),
-          btnW: Math.round(btn.width),
-          picks: [...document.querySelectorAll(".roll-area .quick-pick")].map((e) => ({ l: Math.round(r(e).left), rt: Math.round(r(e).right), t: Math.round(r(e).top), b: Math.round(r(e).bottom), h: Math.round(r(e).height), w: Math.round(r(e).width) })),
-          area: { l: Math.round(area.left), r: Math.round(area.right), t: Math.round(area.top), b: Math.round(area.bottom) },
-        };
+        const btn = document.querySelector(".roll-area .roll-button")!.getBoundingClientRect();
+        const area = document.querySelector(".roll-area")!.getBoundingClientRect();
+        return { btnW: Math.round(btn.width), btnH: Math.round(btn.height), areaW: Math.round(area.width) };
       });
-      expect(row.btnW, "굴리기 버튼 너비").toBeGreaterThanOrEqual(100);
-      for (const p of row.picks) {
-        expect(p.l, "추천 점수가 굴리기 버튼과 겹치지 않음").toBeGreaterThanOrEqual(row.btnRight);
-        expect(p.rt).toBeLessThanOrEqual(row.area.r + 1);
-        expect(p.t).toBeGreaterThanOrEqual(row.area.t - 1);
-        expect(p.b).toBeLessThanOrEqual(row.area.b + 1);
-        expect(p.h, "추천 점수 터치 높이").toBeGreaterThanOrEqual(44);
-        expect(p.w, "추천 점수 터치 너비").toBeGreaterThanOrEqual(44);
-      }
+      expect(row.btnW, "굴리기 버튼이 한 줄을 모두 씀").toBeGreaterThanOrEqual(row.areaW - 2);
+      expect(row.btnH, "굴리기 버튼 터치 높이").toBeGreaterThanOrEqual(44);
 
       // rotation: landscape uses the width (two columns), the canvas follows the tray, and portrait comes back unchanged
       await b.setViewportSize({ width: H, height: W });

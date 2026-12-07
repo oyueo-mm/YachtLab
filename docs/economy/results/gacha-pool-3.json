@@ -1,0 +1,7264 @@
+{
+ "generatedBy": "scripts/economy/gacha-pool-3.ts",
+ "policy": {
+  "rev": "GACHA-POOL-3@2",
+  "categories": [
+   "dice",
+   "board"
+  ],
+  "excludeDiscontinuedCategories": [
+   "emote"
+  ],
+  "mergedSeasons": [
+   "christmas-2026"
+  ]
+ },
+ "cost": 250,
+ "duplicateCoins": {
+  "common": 25,
+  "rare": 50,
+  "epic": 100,
+  "legendary": 250,
+  "mythic": 500
+ },
+ "tierChance": {
+  "common": 0.4012345679012346,
+  "rare": 0.38580246913580246,
+  "epic": 0.16203703703703703,
+  "legendary": 0.05015432098765432,
+  "mythic": 0.0007716049382716049
+ },
+ "operationalData": null,
+ "operationalDataNote": "No measured player data was available to this task (the admin statistics need an admin passkey). Every number below is exact catalog arithmetic or a simulation of assumed behaviour. Metrics the admin stats API already records and that should replace the assumptions: shop.draw (draws per day), draw.duplicate, draw.hand.* (hands); still missing as aggregates: draws per drawing user, share of users who drew at least once, first-draw delay, coins spent on the shop vs the draw per user, coin balance distribution.",
+ "windows": {
+  "outsideChristmas": {
+   "window": "2027-01-02 (outside the Christmas window)",
+   "sizeBefore": 174,
+   "sizeAfter": 43,
+   "versionBefore": "odds1-0c20421c",
+   "versionAfter": "odds1-54b40018",
+   "tiers": [
+    {
+     "tier": "common",
+     "chancePct": 40.1235,
+     "itemsBefore": 47,
+     "itemsAfter": 10,
+     "itemChanceBeforePct": 0.8537,
+     "itemChanceAfterPct": 4.0123,
+     "itemChanceChangePct": 370,
+     "completeTierDrawsBefore": 520,
+     "completeTierDrawsAfter": 73,
+     "listAvgBefore": 173,
+     "listAvgAfter": 240,
+     "drawCoinsForSpecificItemBefore": 29285,
+     "drawCoinsForSpecificItemAfter": 6231,
+     "shopPriceAvgAfter": 240,
+     "ratioSpecificToShopAfter": 26
+    },
+    {
+     "tier": "rare",
+     "chancePct": 38.5802,
+     "itemsBefore": 47,
+     "itemsAfter": 10,
+     "itemChanceBeforePct": 0.8209,
+     "itemChanceAfterPct": 3.858,
+     "itemChanceChangePct": 370,
+     "completeTierDrawsBefore": 541,
+     "completeTierDrawsAfter": 76,
+     "listAvgBefore": 529,
+     "listAvgAfter": 672,
+     "drawCoinsForSpecificItemBefore": 30456,
+     "drawCoinsForSpecificItemAfter": 6480,
+     "shopPriceAvgAfter": 672,
+     "ratioSpecificToShopAfter": 9.6
+    },
+    {
+     "tier": "epic",
+     "chancePct": 16.2037,
+     "itemsBefore": 44,
+     "itemsAfter": 12,
+     "itemChanceBeforePct": 0.3683,
+     "itemChanceAfterPct": 1.3503,
+     "itemChanceChangePct": 266.7,
+     "completeTierDrawsBefore": 1187,
+     "completeTierDrawsAfter": 230,
+     "listAvgBefore": 1516,
+     "listAvgAfter": 1725,
+     "drawCoinsForSpecificItemBefore": 67886,
+     "drawCoinsForSpecificItemAfter": 18514,
+     "shopPriceAvgAfter": 1725,
+     "ratioSpecificToShopAfter": 10.7
+    },
+    {
+     "tier": "legendary",
+     "chancePct": 5.0154,
+     "itemsBefore": 25,
+     "itemsAfter": 6,
+     "itemChanceBeforePct": 0.2006,
+     "itemChanceAfterPct": 0.8359,
+     "itemChanceChangePct": 316.7,
+     "completeTierDrawsBefore": 1902,
+     "completeTierDrawsAfter": 293,
+     "listAvgBefore": 3960,
+     "listAvgAfter": 4350,
+     "drawCoinsForSpecificItemBefore": 124615,
+     "drawCoinsForSpecificItemAfter": 29908,
+     "shopPriceAvgAfter": 4350,
+     "ratioSpecificToShopAfter": 6.9
+    },
+    {
+     "tier": "mythic",
+     "chancePct": 0.0772,
+     "itemsBefore": 11,
+     "itemsAfter": 5,
+     "itemChanceBeforePct": 0.007,
+     "itemChanceAfterPct": 0.0154,
+     "itemChanceChangePct": 120,
+     "completeTierDrawsBefore": 43051,
+     "completeTierDrawsAfter": 14796,
+     "listAvgBefore": 9750,
+     "listAvgAfter": 10560,
+     "drawCoinsForSpecificItemBefore": 3564000,
+     "drawCoinsForSpecificItemAfter": 1620000,
+     "shopPriceAvgAfter": 10560,
+     "ratioSpecificToShopAfter": 153.4
+    }
+   ],
+   "categoriesBefore": {
+    "dice": {
+     "common": 6,
+     "rare": 6,
+     "epic": 7,
+     "legendary": 4,
+     "mythic": 3
+    },
+    "chat": {
+     "common": 16,
+     "rare": 10,
+     "epic": 6,
+     "legendary": 4
+    },
+    "emote": {
+     "common": 2,
+     "rare": 9,
+     "epic": 7,
+     "legendary": 2
+    },
+    "bubble": {
+     "common": 5,
+     "rare": 2,
+     "epic": 4,
+     "legendary": 1,
+     "mythic": 1
+    },
+    "profile": {
+     "common": 9,
+     "rare": 5,
+     "epic": 5,
+     "legendary": 2,
+     "mythic": 1
+    },
+    "title": {
+     "common": 5,
+     "rare": 4,
+     "epic": 3,
+     "legendary": 2
+    },
+    "board": {
+     "common": 4,
+     "rare": 4,
+     "epic": 5,
+     "legendary": 2,
+     "mythic": 2
+    },
+    "nameFx": {
+     "rare": 4,
+     "epic": 4,
+     "legendary": 3,
+     "mythic": 2
+    },
+    "fx": {
+     "rare": 3,
+     "epic": 3,
+     "legendary": 5,
+     "mythic": 2
+    }
+   },
+   "categoriesAfter": {
+    "dice": {
+     "common": 6,
+     "rare": 6,
+     "epic": 7,
+     "legendary": 4,
+     "mythic": 3
+    },
+    "board": {
+     "common": 4,
+     "rare": 4,
+     "epic": 5,
+     "legendary": 2,
+     "mythic": 2
+    }
+   },
+   "completeWholePoolDrawsBefore": 43053,
+   "completeWholePoolDrawsAfter": 14797,
+   "completeWholePoolCoinsAfter": 3699133,
+   "listValuePerDrawBefore": 725,
+   "listValuePerDrawAfter": 861,
+   "itemsAfter": [
+    {
+     "id": "dice.mint",
+     "name": "민트",
+     "category": "dice",
+     "tier": "common",
+     "shopCoins": 250,
+     "shopGems": 15,
+     "season": null
+    },
+    {
+     "id": "dice.pastel_pink",
+     "name": "파스텔 핑크",
+     "category": "dice",
+     "tier": "common",
+     "shopCoins": 250,
+     "shopGems": 15,
+     "season": null
+    },
+    {
+     "id": "dice.pastel_sky",
+     "name": "파스텔 하늘",
+     "category": "dice",
+     "tier": "common",
+     "shopCoins": 250,
+     "shopGems": 15,
+     "season": null
+    },
+    {
+     "id": "dice.pastel_lemon",
+     "name": "파스텔 레몬",
+     "category": "dice",
+     "tier": "common",
+     "shopCoins": 250,
+     "shopGems": 15,
+     "season": null
+    },
+    {
+     "id": "dice.pastel_lavender",
+     "name": "라벤더",
+     "category": "dice",
+     "tier": "common",
+     "shopCoins": 250,
+     "shopGems": null,
+     "season": null
+    },
+    {
+     "id": "dice.pastel_peach",
+     "name": "피치",
+     "category": "dice",
+     "tier": "common",
+     "shopCoins": 250,
+     "shopGems": 15,
+     "season": null
+    },
+    {
+     "id": "board.felt_red",
+     "name": "레드 펠트",
+     "category": "board",
+     "tier": "common",
+     "shopCoins": 225,
+     "shopGems": 13,
+     "season": null
+    },
+    {
+     "id": "board.felt_blue",
+     "name": "블루 펠트",
+     "category": "board",
+     "tier": "common",
+     "shopCoins": 225,
+     "shopGems": 13,
+     "season": null
+    },
+    {
+     "id": "board.felt_purple",
+     "name": "퍼플 펠트",
+     "category": "board",
+     "tier": "common",
+     "shopCoins": 225,
+     "shopGems": null,
+     "season": null
+    },
+    {
+     "id": "board.felt_sand",
+     "name": "베이지 펠트",
+     "category": "board",
+     "tier": "common",
+     "shopCoins": 225,
+     "shopGems": 13,
+     "season": null
+    },
+    {
+     "id": "dice.ink",
+     "name": "먹색",
+     "category": "dice",
+     "tier": "rare",
+     "shopCoins": 700,
+     "shopGems": null,
+     "season": null
+    },
+    {
+     "id": "board.felt",
+     "name": "그린 펠트",
+     "category": "board",
+     "tier": "rare",
+     "shopCoins": 630,
+     "shopGems": 40,
+     "season": null
+    },
+    {
+     "id": "dice.wood_oak",
+     "name": "원목",
+     "category": "dice",
+     "tier": "rare",
+     "shopCoins": 700,
+     "shopGems": 45,
+     "season": null
+    },
+    {
+     "id": "dice.wood_walnut",
+     "name": "호두나무",
+     "category": "dice",
+     "tier": "rare",
+     "shopCoins": 700,
+     "shopGems": null,
+     "season": null
+    },
+    {
+     "id": "dice.marble_white",
+     "name": "흰 대리석",
+     "category": "dice",
+     "tier": "rare",
+     "shopCoins": 700,
+     "shopGems": 45,
+     "season": null
+    },
+    {
+     "id": "dice.frost",
+     "name": "서리",
+     "category": "dice",
+     "tier": "rare",
+     "shopCoins": 700,
+     "shopGems": 45,
+     "season": null
+    },
+    {
+     "id": "dice.carbon",
+     "name": "카본",
+     "category": "dice",
+     "tier": "rare",
+     "shopCoins": 700,
+     "shopGems": 45,
+     "season": null
+    },
+    {
+     "id": "board.wood_oak",
+     "name": "원목",
+     "category": "board",
+     "tier": "rare",
+     "shopCoins": 630,
+     "shopGems": 40,
+     "season": null
+    },
+    {
+     "id": "board.wood_walnut",
+     "name": "월넛",
+     "category": "board",
+     "tier": "rare",
+     "shopCoins": 630,
+     "shopGems": null,
+     "season": null
+    },
+    {
+     "id": "board.leather_brown",
+     "name": "브라운 가죽",
+     "category": "board",
+     "tier": "rare",
+     "shopCoins": 630,
+     "shopGems": 40,
+     "season": null
+    },
+    {
+     "id": "dice.sunset",
+     "name": "노을",
+     "category": "dice",
+     "tier": "epic",
+     "shopCoins": 1800,
+     "shopGems": 120,
+     "season": null
+    },
+    {
+     "id": "board.navy",
+     "name": "네이비",
+     "category": "board",
+     "tier": "epic",
+     "shopCoins": 1620,
+     "shopGems": null,
+     "season": null
+    },
+    {
+     "id": "dice.ruby",
+     "name": "루비",
+     "category": "dice",
+     "tier": "epic",
+     "shopCoins": 1800,
+     "shopGems": 120,
+     "season": null
+    },
+    {
+     "id": "dice.sapphire",
+     "name": "사파이어",
+     "category": "dice",
+     "tier": "epic",
+     "shopCoins": 1800,
+     "shopGems": 120,
+     "season": null
+    },
+    {
+     "id": "dice.glass_blue",
+     "name": "블루 글라스",
+     "category": "dice",
+     "tier": "epic",
+     "shopCoins": 1800,
+     "shopGems": 120,
+     "season": null
+    },
+    {
+     "id": "dice.glass_amber",
+     "name": "앰버 글라스",
+     "category": "dice",
+     "tier": "epic",
+     "shopCoins": 1800,
+     "shopGems": 120,
+     "season": null
+    },
+    {
+     "id": "dice.silver",
+     "name": "실버",
+     "category": "dice",
+     "tier": "epic",
+     "shopCoins": 1800,
+     "shopGems": 120,
+     "season": null
+    },
+    {
+     "id": "dice.bronze",
+     "name": "브론즈",
+     "category": "dice",
+     "tier": "epic",
+     "shopCoins": 1800,
+     "shopGems": null,
+     "season": null
+    },
+    {
+     "id": "board.marble",
+     "name": "대리석",
+     "category": "board",
+     "tier": "epic",
+     "shopCoins": 1620,
+     "shopGems": 108,
+     "season": null
+    },
+    {
+     "id": "board.ocean",
+     "name": "바다",
+     "category": "board",
+     "tier": "epic",
+     "shopCoins": 1620,
+     "shopGems": 108,
+     "season": null
+    },
+    {
+     "id": "board.desert",
+     "name": "사막",
+     "category": "board",
+     "tier": "epic",
+     "shopCoins": 1620,
+     "shopGems": 108,
+     "season": null
+    },
+    {
+     "id": "board.ice",
+     "name": "얼음",
+     "category": "board",
+     "tier": "epic",
+     "shopCoins": 1620,
+     "shopGems": null,
+     "season": null
+    },
+    {
+     "id": "dice.royal",
+     "name": "로열",
+     "category": "dice",
+     "tier": "legendary",
+     "shopCoins": 4500,
+     "shopGems": 300,
+     "season": null
+    },
+    {
+     "id": "dice.neon_pink",
+     "name": "네온 핑크",
+     "category": "dice",
+     "tier": "legendary",
+     "shopCoins": 4500,
+     "shopGems": 300,
+     "season": null
+    },
+    {
+     "id": "dice.hologram",
+     "name": "홀로그램",
+     "category": "dice",
+     "tier": "legendary",
+     "shopCoins": 4500,
+     "shopGems": 300,
+     "season": null
+    },
+    {
+     "id": "dice.gold",
+     "name": "황금",
+     "category": "dice",
+     "tier": "legendary",
+     "shopCoins": 4500,
+     "shopGems": 300,
+     "season": null
+    },
+    {
+     "id": "board.neon",
+     "name": "네온",
+     "category": "board",
+     "tier": "legendary",
+     "shopCoins": 4050,
+     "shopGems": 270,
+     "season": null
+    },
+    {
+     "id": "board.gold_table",
+     "name": "황금 테이블",
+     "category": "board",
+     "tier": "legendary",
+     "shopCoins": 4050,
+     "shopGems": 270,
+     "season": null
+    },
+    {
+     "id": "dice.aurora",
+     "name": "오로라",
+     "category": "dice",
+     "tier": "mythic",
+     "shopCoins": 11000,
+     "shopGems": 730,
+     "season": null
+    },
+    {
+     "id": "dice.lava",
+     "name": "용암",
+     "category": "dice",
+     "tier": "mythic",
+     "shopCoins": 11000,
+     "shopGems": 730,
+     "season": null
+    },
+    {
+     "id": "dice.galaxy",
+     "name": "은하",
+     "category": "dice",
+     "tier": "mythic",
+     "shopCoins": 11000,
+     "shopGems": 730,
+     "season": null
+    },
+    {
+     "id": "board.space",
+     "name": "우주",
+     "category": "board",
+     "tier": "mythic",
+     "shopCoins": 9900,
+     "shopGems": 657,
+     "season": null
+    },
+    {
+     "id": "board.deep_sea",
+     "name": "심해",
+     "category": "board",
+     "tier": "mythic",
+     "shopCoins": 9900,
+     "shopGems": 657,
+     "season": null
+    }
+   ]
+  },
+  "insideChristmas": {
+   "window": "2026-12-10 (inside the Christmas window)",
+   "sizeBefore": 183,
+   "sizeAfter": 45,
+   "versionBefore": "odds1-9bbcfa36",
+   "versionAfter": "odds1-74069f77",
+   "tiers": [
+    {
+     "tier": "common",
+     "chancePct": 40.1235,
+     "itemsBefore": 50,
+     "itemsAfter": 10,
+     "itemChanceBeforePct": 0.8025,
+     "itemChanceAfterPct": 4.0123,
+     "itemChanceChangePct": 400,
+     "completeTierDrawsBefore": 561,
+     "completeTierDrawsAfter": 73,
+     "listAvgBefore": 172,
+     "listAvgAfter": 240,
+     "drawCoinsForSpecificItemBefore": 31154,
+     "drawCoinsForSpecificItemAfter": 6231,
+     "shopPriceAvgAfter": 240,
+     "ratioSpecificToShopAfter": 26
+    },
+    {
+     "tier": "rare",
+     "chancePct": 38.5802,
+     "itemsBefore": 48,
+     "itemsAfter": 10,
+     "itemChanceBeforePct": 0.8038,
+     "itemChanceAfterPct": 3.858,
+     "itemChanceChangePct": 380,
+     "completeTierDrawsBefore": 555,
+     "completeTierDrawsAfter": 76,
+     "listAvgBefore": 528,
+     "listAvgAfter": 672,
+     "drawCoinsForSpecificItemBefore": 31104,
+     "drawCoinsForSpecificItemAfter": 6480,
+     "shopPriceAvgAfter": 672,
+     "ratioSpecificToShopAfter": 9.6
+    },
+    {
+     "tier": "epic",
+     "chancePct": 16.2037,
+     "itemsBefore": 46,
+     "itemsAfter": 13,
+     "itemChanceBeforePct": 0.3523,
+     "itemChanceAfterPct": 1.2464,
+     "itemChanceChangePct": 253.8,
+     "completeTierDrawsBefore": 1254,
+     "completeTierDrawsAfter": 255,
+     "listAvgBefore": 1514,
+     "listAvgAfter": 1717,
+     "drawCoinsForSpecificItemBefore": 70971,
+     "drawCoinsForSpecificItemAfter": 20057,
+     "shopPriceAvgAfter": 1717,
+     "ratioSpecificToShopAfter": 11.7
+    },
+    {
+     "tier": "legendary",
+     "chancePct": 5.0154,
+     "itemsBefore": 27,
+     "itemsAfter": 6,
+     "itemChanceBeforePct": 0.1858,
+     "itemChanceAfterPct": 0.8359,
+     "itemChanceChangePct": 350,
+     "completeTierDrawsBefore": 2095,
+     "completeTierDrawsAfter": 293,
+     "listAvgBefore": 3950,
+     "listAvgAfter": 4350,
+     "drawCoinsForSpecificItemBefore": 134585,
+     "drawCoinsForSpecificItemAfter": 29908,
+     "shopPriceAvgAfter": 4350,
+     "ratioSpecificToShopAfter": 6.9
+    },
+    {
+     "tier": "mythic",
+     "chancePct": 0.0772,
+     "itemsBefore": 12,
+     "itemsAfter": 6,
+     "itemChanceBeforePct": 0.0064,
+     "itemChanceAfterPct": 0.0129,
+     "itemChanceChangePct": 100,
+     "completeTierDrawsBefore": 48261,
+     "completeTierDrawsAfter": 19051,
+     "listAvgBefore": 9854,
+     "listAvgAfter": 10633,
+     "drawCoinsForSpecificItemBefore": 3888000,
+     "drawCoinsForSpecificItemAfter": 1944000,
+     "shopPriceAvgAfter": 10633,
+     "ratioSpecificToShopAfter": 182.8
+    }
+   ],
+   "categoriesBefore": {
+    "dice": {
+     "common": 6,
+     "rare": 6,
+     "epic": 7,
+     "legendary": 4,
+     "mythic": 4
+    },
+    "chat": {
+     "common": 17,
+     "rare": 10,
+     "epic": 6,
+     "legendary": 4
+    },
+    "emote": {
+     "common": 2,
+     "rare": 9,
+     "epic": 7,
+     "legendary": 2
+    },
+    "bubble": {
+     "common": 5,
+     "rare": 3,
+     "epic": 4,
+     "legendary": 1,
+     "mythic": 1
+    },
+    "profile": {
+     "common": 10,
+     "rare": 5,
+     "epic": 6,
+     "legendary": 3,
+     "mythic": 1
+    },
+    "title": {
+     "common": 6,
+     "rare": 4,
+     "epic": 3,
+     "legendary": 2
+    },
+    "board": {
+     "common": 4,
+     "rare": 4,
+     "epic": 6,
+     "legendary": 2,
+     "mythic": 2
+    },
+    "nameFx": {
+     "rare": 4,
+     "epic": 4,
+     "legendary": 3,
+     "mythic": 2
+    },
+    "fx": {
+     "rare": 3,
+     "epic": 3,
+     "legendary": 6,
+     "mythic": 2
+    }
+   },
+   "categoriesAfter": {
+    "dice": {
+     "common": 6,
+     "rare": 6,
+     "epic": 7,
+     "legendary": 4,
+     "mythic": 4
+    },
+    "board": {
+     "common": 4,
+     "rare": 4,
+     "epic": 6,
+     "legendary": 2,
+     "mythic": 2
+    }
+   },
+   "completeWholePoolDrawsBefore": 48263,
+   "completeWholePoolDrawsAfter": 19052,
+   "completeWholePoolCoinsAfter": 4762972,
+   "listValuePerDrawBefore": 724,
+   "listValuePerDrawAfter": 860,
+   "itemsAfter": [
+    {
+     "id": "dice.mint",
+     "name": "민트",
+     "category": "dice",
+     "tier": "common",
+     "shopCoins": 250,
+     "shopGems": 15,
+     "season": null
+    },
+    {
+     "id": "dice.pastel_pink",
+     "name": "파스텔 핑크",
+     "category": "dice",
+     "tier": "common",
+     "shopCoins": 250,
+     "shopGems": 15,
+     "season": null
+    },
+    {
+     "id": "dice.pastel_sky",
+     "name": "파스텔 하늘",
+     "category": "dice",
+     "tier": "common",
+     "shopCoins": 250,
+     "shopGems": 15,
+     "season": null
+    },
+    {
+     "id": "dice.pastel_lemon",
+     "name": "파스텔 레몬",
+     "category": "dice",
+     "tier": "common",
+     "shopCoins": 250,
+     "shopGems": 15,
+     "season": null
+    },
+    {
+     "id": "dice.pastel_lavender",
+     "name": "라벤더",
+     "category": "dice",
+     "tier": "common",
+     "shopCoins": 250,
+     "shopGems": null,
+     "season": null
+    },
+    {
+     "id": "dice.pastel_peach",
+     "name": "피치",
+     "category": "dice",
+     "tier": "common",
+     "shopCoins": 250,
+     "shopGems": 15,
+     "season": null
+    },
+    {
+     "id": "board.felt_red",
+     "name": "레드 펠트",
+     "category": "board",
+     "tier": "common",
+     "shopCoins": 225,
+     "shopGems": 13,
+     "season": null
+    },
+    {
+     "id": "board.felt_blue",
+     "name": "블루 펠트",
+     "category": "board",
+     "tier": "common",
+     "shopCoins": 225,
+     "shopGems": 13,
+     "season": null
+    },
+    {
+     "id": "board.felt_purple",
+     "name": "퍼플 펠트",
+     "category": "board",
+     "tier": "common",
+     "shopCoins": 225,
+     "shopGems": null,
+     "season": null
+    },
+    {
+     "id": "board.felt_sand",
+     "name": "베이지 펠트",
+     "category": "board",
+     "tier": "common",
+     "shopCoins": 225,
+     "shopGems": 13,
+     "season": null
+    },
+    {
+     "id": "dice.ink",
+     "name": "먹색",
+     "category": "dice",
+     "tier": "rare",
+     "shopCoins": 700,
+     "shopGems": null,
+     "season": null
+    },
+    {
+     "id": "board.felt",
+     "name": "그린 펠트",
+     "category": "board",
+     "tier": "rare",
+     "shopCoins": 630,
+     "shopGems": 40,
+     "season": null
+    },
+    {
+     "id": "dice.wood_oak",
+     "name": "원목",
+     "category": "dice",
+     "tier": "rare",
+     "shopCoins": 700,
+     "shopGems": 45,
+     "season": null
+    },
+    {
+     "id": "dice.wood_walnut",
+     "name": "호두나무",
+     "category": "dice",
+     "tier": "rare",
+     "shopCoins": 700,
+     "shopGems": null,
+     "season": null
+    },
+    {
+     "id": "dice.marble_white",
+     "name": "흰 대리석",
+     "category": "dice",
+     "tier": "rare",
+     "shopCoins": 700,
+     "shopGems": 45,
+     "season": null
+    },
+    {
+     "id": "dice.frost",
+     "name": "서리",
+     "category": "dice",
+     "tier": "rare",
+     "shopCoins": 700,
+     "shopGems": 45,
+     "season": null
+    },
+    {
+     "id": "dice.carbon",
+     "name": "카본",
+     "category": "dice",
+     "tier": "rare",
+     "shopCoins": 700,
+     "shopGems": 45,
+     "season": null
+    },
+    {
+     "id": "board.wood_oak",
+     "name": "원목",
+     "category": "board",
+     "tier": "rare",
+     "shopCoins": 630,
+     "shopGems": 40,
+     "season": null
+    },
+    {
+     "id": "board.wood_walnut",
+     "name": "월넛",
+     "category": "board",
+     "tier": "rare",
+     "shopCoins": 630,
+     "shopGems": null,
+     "season": null
+    },
+    {
+     "id": "board.leather_brown",
+     "name": "브라운 가죽",
+     "category": "board",
+     "tier": "rare",
+     "shopCoins": 630,
+     "shopGems": 40,
+     "season": null
+    },
+    {
+     "id": "dice.sunset",
+     "name": "노을",
+     "category": "dice",
+     "tier": "epic",
+     "shopCoins": 1800,
+     "shopGems": 120,
+     "season": null
+    },
+    {
+     "id": "board.navy",
+     "name": "네이비",
+     "category": "board",
+     "tier": "epic",
+     "shopCoins": 1620,
+     "shopGems": null,
+     "season": null
+    },
+    {
+     "id": "board.christmas",
+     "name": "눈 내리는 선착장",
+     "category": "board",
+     "tier": "epic",
+     "shopCoins": 1620,
+     "shopGems": 108,
+     "season": "christmas-2026"
+    },
+    {
+     "id": "dice.ruby",
+     "name": "루비",
+     "category": "dice",
+     "tier": "epic",
+     "shopCoins": 1800,
+     "shopGems": 120,
+     "season": null
+    },
+    {
+     "id": "dice.sapphire",
+     "name": "사파이어",
+     "category": "dice",
+     "tier": "epic",
+     "shopCoins": 1800,
+     "shopGems": 120,
+     "season": null
+    },
+    {
+     "id": "dice.glass_blue",
+     "name": "블루 글라스",
+     "category": "dice",
+     "tier": "epic",
+     "shopCoins": 1800,
+     "shopGems": 120,
+     "season": null
+    },
+    {
+     "id": "dice.glass_amber",
+     "name": "앰버 글라스",
+     "category": "dice",
+     "tier": "epic",
+     "shopCoins": 1800,
+     "shopGems": 120,
+     "season": null
+    },
+    {
+     "id": "dice.silver",
+     "name": "실버",
+     "category": "dice",
+     "tier": "epic",
+     "shopCoins": 1800,
+     "shopGems": 120,
+     "season": null
+    },
+    {
+     "id": "dice.bronze",
+     "name": "브론즈",
+     "category": "dice",
+     "tier": "epic",
+     "shopCoins": 1800,
+     "shopGems": null,
+     "season": null
+    },
+    {
+     "id": "board.marble",
+     "name": "대리석",
+     "category": "board",
+     "tier": "epic",
+     "shopCoins": 1620,
+     "shopGems": 108,
+     "season": null
+    },
+    {
+     "id": "board.ocean",
+     "name": "바다",
+     "category": "board",
+     "tier": "epic",
+     "shopCoins": 1620,
+     "shopGems": 108,
+     "season": null
+    },
+    {
+     "id": "board.desert",
+     "name": "사막",
+     "category": "board",
+     "tier": "epic",
+     "shopCoins": 1620,
+     "shopGems": 108,
+     "season": null
+    },
+    {
+     "id": "board.ice",
+     "name": "얼음",
+     "category": "board",
+     "tier": "epic",
+     "shopCoins": 1620,
+     "shopGems": null,
+     "season": null
+    },
+    {
+     "id": "dice.royal",
+     "name": "로열",
+     "category": "dice",
+     "tier": "legendary",
+     "shopCoins": 4500,
+     "shopGems": 300,
+     "season": null
+    },
+    {
+     "id": "dice.neon_pink",
+     "name": "네온 핑크",
+     "category": "dice",
+     "tier": "legendary",
+     "shopCoins": 4500,
+     "shopGems": 300,
+     "season": null
+    },
+    {
+     "id": "dice.hologram",
+     "name": "홀로그램",
+     "category": "dice",
+     "tier": "legendary",
+     "shopCoins": 4500,
+     "shopGems": 300,
+     "season": null
+    },
+    {
+     "id": "dice.gold",
+     "name": "황금",
+     "category": "dice",
+     "tier": "legendary",
+     "shopCoins": 4500,
+     "shopGems": 300,
+     "season": null
+    },
+    {
+     "id": "board.neon",
+     "name": "네온",
+     "category": "board",
+     "tier": "legendary",
+     "shopCoins": 4050,
+     "shopGems": 270,
+     "season": null
+    },
+    {
+     "id": "board.gold_table",
+     "name": "황금 테이블",
+     "category": "board",
+     "tier": "legendary",
+     "shopCoins": 4050,
+     "shopGems": 270,
+     "season": null
+    },
+    {
+     "id": "dice.christmas",
+     "name": "홀리 주사위",
+     "category": "dice",
+     "tier": "mythic",
+     "shopCoins": 11000,
+     "shopGems": 730,
+     "season": "christmas-2026"
+    },
+    {
+     "id": "dice.aurora",
+     "name": "오로라",
+     "category": "dice",
+     "tier": "mythic",
+     "shopCoins": 11000,
+     "shopGems": 730,
+     "season": null
+    },
+    {
+     "id": "dice.lava",
+     "name": "용암",
+     "category": "dice",
+     "tier": "mythic",
+     "shopCoins": 11000,
+     "shopGems": 730,
+     "season": null
+    },
+    {
+     "id": "dice.galaxy",
+     "name": "은하",
+     "category": "dice",
+     "tier": "mythic",
+     "shopCoins": 11000,
+     "shopGems": 730,
+     "season": null
+    },
+    {
+     "id": "board.space",
+     "name": "우주",
+     "category": "board",
+     "tier": "mythic",
+     "shopCoins": 9900,
+     "shopGems": 657,
+     "season": null
+    },
+    {
+     "id": "board.deep_sea",
+     "name": "심해",
+     "category": "board",
+     "tier": "mythic",
+     "shopCoins": 9900,
+     "shopGems": 657,
+     "season": null
+    }
+   ]
+  }
+ },
+ "catalogAudit": {
+  "totalItems": 379,
+  "removedFromDraw": 138,
+  "removedWithShopPath": 115,
+  "removedWithoutShopPath": [
+   {
+    "id": "chat.learn",
+    "category": "chat",
+    "tier": "common",
+    "path": "off sale (owners only)"
+   },
+   {
+    "id": "chat.still_chance",
+    "category": "chat",
+    "tier": "common",
+    "path": "off sale (owners only)"
+   },
+   {
+    "id": "chat.fun_game",
+    "category": "chat",
+    "tier": "common",
+    "path": "off sale (owners only)"
+   },
+   {
+    "id": "chat.dice_help",
+    "category": "chat",
+    "tier": "common",
+    "path": "off sale (owners only)"
+   },
+   {
+    "id": "chat.comeback",
+    "category": "chat",
+    "tier": "common",
+    "path": "off sale (owners only)"
+   },
+   {
+    "id": "chat.this_time",
+    "category": "chat",
+    "tier": "common",
+    "path": "off sale (owners only)"
+   },
+   {
+    "id": "chat.nice_roll",
+    "category": "chat",
+    "tier": "common",
+    "path": "off sale (owners only)"
+   },
+   {
+    "id": "chat.calm",
+    "category": "chat",
+    "tier": "rare",
+    "path": "off sale (owners only)"
+   },
+   {
+    "id": "chat.not_over",
+    "category": "chat",
+    "tier": "rare",
+    "path": "off sale (owners only)"
+   },
+   {
+    "id": "chat.lucky_day",
+    "category": "chat",
+    "tier": "epic",
+    "path": "off sale (owners only)"
+   },
+   {
+    "id": "chat.legend_game",
+    "category": "chat",
+    "tier": "rare",
+    "path": "off sale (owners only)"
+   },
+   {
+    "id": "chat.see_you",
+    "category": "chat",
+    "tier": "common",
+    "path": "off sale (owners only)"
+   },
+   {
+    "id": "chat.best_try",
+    "category": "chat",
+    "tier": "epic",
+    "path": "off sale (owners only)"
+   },
+   {
+    "id": "chat.brace",
+    "category": "chat",
+    "tier": "epic",
+    "path": "off sale (owners only)"
+   },
+   {
+    "id": "chat.too_easy",
+    "category": "chat",
+    "tier": "legendary",
+    "path": "off sale (owners only)"
+   },
+   {
+    "id": "chat.try_again",
+    "category": "chat",
+    "tier": "legendary",
+    "path": "off sale (owners only)"
+   },
+   {
+    "id": "chat.not_yet",
+    "category": "chat",
+    "tier": "epic",
+    "path": "off sale (owners only)"
+   },
+   {
+    "id": "chat.lucky_skill",
+    "category": "chat",
+    "tier": "epic",
+    "path": "off sale (owners only)"
+   },
+   {
+    "id": "chat.planned",
+    "category": "chat",
+    "tier": "legendary",
+    "path": "off sale (owners only)"
+   },
+   {
+    "id": "chat.keep_playing",
+    "category": "chat",
+    "tier": "rare",
+    "path": "off sale (owners only)"
+   },
+   {
+    "id": "chat.turnaround",
+    "category": "chat",
+    "tier": "rare",
+    "path": "off sale (owners only)"
+   },
+   {
+    "id": "chat.my_dice",
+    "category": "chat",
+    "tier": "epic",
+    "path": "off sale (owners only)"
+   },
+   {
+    "id": "chat.the_yacht",
+    "category": "chat",
+    "tier": "legendary",
+    "path": "off sale (owners only)"
+   }
+  ],
+  "removedSeasonItemsShopWindowOnly": [
+   "chat.christmas_greetings",
+   "profile.santa_penguin",
+   "profile.rudolph",
+   "profile.snowman",
+   "bubble.christmas",
+   "title.christmas",
+   "fx.christmas"
+  ],
+  "removedByCategory": {
+   "chat": 37,
+   "emote": 20,
+   "bubble": 14,
+   "profile": 25,
+   "nameFx": 13,
+   "fx": 14,
+   "title": 15
+  },
+  "drawnAfterWithoutShopPath": [],
+  "pathSummaryByCategory": {
+   "dice": {
+    "default (everyone owns it)": 1,
+    "shop: coins or gems": 31,
+    "shop: coins": 4,
+    "achievement/symbolic": 1,
+    "shop during the season window: coins or gems": 1,
+    "shop: gems only": 3
+   },
+   "board": {
+    "default (everyone owns it)": 1,
+    "shop: coins or gems": 23,
+    "shop: coins": 4,
+    "achievement/symbolic": 1,
+    "shop during the season window: coins or gems": 1,
+    "shop: gems only": 2
+   },
+   "chat": {
+    "default (everyone owns it)": 8,
+    "shop: coins or gems": 67,
+    "off sale (owners only)": 23,
+    "shop during the season window: coins or gems": 1
+   },
+   "emote": {
+    "default (everyone owns it)": 5,
+    "shop: coins or gems": 45,
+    "off sale (owners only)": 42
+   },
+   "bubble": {
+    "default (everyone owns it)": 1,
+    "shop: coins or gems": 12,
+    "shop during the season window: coins or gems": 1,
+    "shop: coins": 1,
+    "shop: gems only": 1
+   },
+   "profile": {
+    "default (everyone owns it)": 1,
+    "shop: coins or gems": 20,
+    "shop: gems only": 2,
+    "achievement/symbolic": 3,
+    "shop during the season window: coins or gems": 3,
+    "shop: coins": 2
+   },
+   "nameFx": {
+    "default (everyone owns it)": 1,
+    "shop: coins or gems": 12,
+    "shop: coins": 1,
+    "shop: gems only": 1
+   },
+   "fx": {
+    "default (everyone owns it)": 1,
+    "shop: coins or gems": 11,
+    "shop during the season window: coins or gems": 1,
+    "shop: coins": 2,
+    "shop: gems only": 1
+   },
+   "title": {
+    "default (everyone owns it)": 1,
+    "shop: coins": 3,
+    "shop: coins or gems": 11,
+    "achievement/symbolic": 20,
+    "shop during the season window: coins or gems": 1,
+    "shop: gems only": 1
+   }
+  },
+  "note": "removed = drawn before (inside or outside the Christmas window), not drawn after. A removed item with a shop path keeps its acquisition path (coins at the shop price; season items only while the season is on sale, as before). Off-sale chat lines were drawable only; they follow the discontinued-emote rule (no new acquisition, owners keep them)."
+ },
+ "poolEconomics": {
+  "note": "outside the Christmas window; owner rows = a player who already owns fraction f of every tier of the pool (scenario, not measured)",
+  "refundIfAllOwnedPerDraw": 58.45,
+  "newUser": [
+   {
+    "draws": 10,
+    "distinctBefore": 9.7,
+    "poolPctBefore": 5.6,
+    "distinctAfter": 8.6,
+    "poolPctAfter": 20.1,
+    "refundNextBefore": 3.19,
+    "refundNextAfter": 12.71,
+    "netCostNextBefore": 246.81,
+    "netCostNextAfter": 237.29
+   },
+   {
+    "draws": 30,
+    "distinctBefore": 27.1,
+    "poolPctBefore": 15.5,
+    "distinctAfter": 19.4,
+    "poolPctAfter": 45.1,
+    "refundNextBefore": 8.93,
+    "refundNextAfter": 28.68,
+    "netCostNextBefore": 241.07,
+    "netCostNextAfter": 221.32
+   },
+   {
+    "draws": 100,
+    "distinctBefore": 71.6,
+    "poolPctBefore": 41.2,
+    "distinctAfter": 32,
+    "poolPctAfter": 74.5,
+    "refundNextBefore": 23.89,
+    "refundNextAfter": 47.95,
+    "netCostNextBefore": 226.11,
+    "netCostNextAfter": 202.05
+   },
+   {
+    "draws": 300,
+    "distinctBefore": 127.4,
+    "poolPctBefore": 73.2,
+    "distinctAfter": 37.5,
+    "poolPctAfter": 87.3,
+    "refundNextBefore": 43.46,
+    "refundNextAfter": 56.8,
+    "netCostNextBefore": 206.54,
+    "netCostNextAfter": 193.2
+   },
+   {
+    "draws": 1000,
+    "distinctBefore": 159.3,
+    "poolPctBefore": 91.5,
+    "distinctAfter": 38.7,
+    "poolPctAfter": 90,
+    "refundNextBefore": 55.99,
+    "refundNextAfter": 58.12,
+    "netCostNextBefore": 194.01,
+    "netCostNextAfter": 191.88
+   },
+   {
+    "draws": 3000,
+    "distinctBefore": 165,
+    "poolPctBefore": 94.8,
+    "distinctAfter": 39.9,
+    "poolPctAfter": 92.7,
+    "refundNextBefore": 58.11,
+    "refundNextAfter": 58.21,
+    "netCostNextBefore": 191.89,
+    "netCostNextAfter": 191.79
+   }
+  ],
+  "owner": [
+   {
+    "ownedPct": 0,
+    "newItemChancePerDraw": 1,
+    "refundPerDraw": 0,
+    "netCostPerDraw": 250,
+    "drawsToFinishRemainingBefore": 43053,
+    "drawsToFinishRemainingAfter": 14797
+   },
+   {
+    "ownedPct": 25,
+    "newItemChancePerDraw": 0.75,
+    "refundPerDraw": 14.61,
+    "netCostPerDraw": 235.39,
+    "drawsToFinishRemainingBefore": 40331,
+    "drawsToFinishRemainingAfter": 13500
+   },
+   {
+    "ownedPct": 50,
+    "newItemChancePerDraw": 0.5,
+    "refundPerDraw": 29.22,
+    "netCostPerDraw": 220.78,
+    "drawsToFinishRemainingBefore": 34928,
+    "drawsToFinishRemainingAfter": 11880
+   },
+   {
+    "ownedPct": 75,
+    "newItemChancePerDraw": 0.25,
+    "refundPerDraw": 43.84,
+    "netCostPerDraw": 206.16,
+    "drawsToFinishRemainingBefore": 26138,
+    "drawsToFinishRemainingAfter": 9721
+   },
+   {
+    "ownedPct": 90,
+    "newItemChancePerDraw": 0.1,
+    "refundPerDraw": 52.6,
+    "netCostPerDraw": 197.4,
+    "drawsToFinishRemainingBefore": 21388,
+    "drawsToFinishRemainingAfter": 6483
+   },
+   {
+    "ownedPct": 100,
+    "newItemChancePerDraw": 0,
+    "refundPerDraw": 58.45,
+    "netCostPerDraw": 191.55,
+    "drawsToFinishRemainingBefore": 0,
+    "drawsToFinishRemainingAfter": 0
+   }
+  ],
+  "pAtLeastOneNewIn10": {
+   "own0%": 1,
+   "own25%": 1,
+   "own50%": 0.999,
+   "own75%": 0.9437,
+   "own90%": 0.6513
+  },
+  "poolShopCoinsTotal": 108720
+ },
+ "priceStudy": {
+  "players": 300,
+  "days": 365,
+  "poolSize": 43,
+  "incomeSource": "docs/economy/results/econ3.json earn.eval[persona].BAL-HYBRID.coinsAtDays (SIMULATED incomes, M3i-W30@4, includes the 500 welcome coins)",
+  "personas": [
+   "m15",
+   "m30",
+   "m60",
+   "m120",
+   "offN",
+   "friendN",
+   "w2"
+  ],
+  "incomeNote": "offline-reward (OFFLINE-REWARD-2) and same-opponent (ECON-PAIR-3) changes are not in these incomes; see incomeSensitivity",
+  "priceStudy": [
+   {
+    "price": 100,
+    "rules": [
+     {
+      "rule": "fixed 25/50/100/250/500 (today)",
+      "refund": {
+       "common": 25,
+       "rare": 50,
+       "epic": 100,
+       "legendary": 250,
+       "mythic": 500
+      },
+      "perDraw": [
+       {
+        "ownedPct": 0,
+        "refundPerDraw": 0,
+        "netCostPerDraw": 100,
+        "returnPct": 0,
+        "netCostPerNewItem": 100
+       },
+       {
+        "ownedPct": 50,
+        "refundPerDraw": 29.22,
+        "netCostPerDraw": 70.78,
+        "returnPct": 29.2,
+        "netCostPerNewItem": 141.6
+       },
+       {
+        "ownedPct": 90,
+        "refundPerDraw": 52.6,
+        "netCostPerDraw": 47.4,
+        "returnPct": 52.6,
+        "netCostPerNewItem": 474
+       }
+      ],
+      "specificItem": [
+       {
+        "tier": "common",
+        "grossCoins": 2492,
+        "shopAvg": 240,
+        "ratio": 10.4
+       },
+       {
+        "tier": "rare",
+        "grossCoins": 2592,
+        "shopAvg": 672,
+        "ratio": 3.9
+       },
+       {
+        "tier": "epic",
+        "grossCoins": 7406,
+        "shopAvg": 1725,
+        "ratio": 4.3
+       },
+       {
+        "tier": "legendary",
+        "grossCoins": 11963,
+        "shopAvg": 4350,
+        "ratio": 2.8
+       },
+       {
+        "tier": "mythic",
+        "grossCoins": 648000,
+        "shopAvg": 10560,
+        "ratio": 61.4
+       }
+      ],
+      "listValuePerCoin": 8.61,
+      "personas": [
+       {
+        "persona": "m15",
+        "coinsPerYear": 27940,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 14,
+          "poolPct": 26,
+          "refundCoins": 108,
+          "netSpentCoins": 1259
+         },
+         "30": {
+          "draws": 43,
+          "poolPct": 55.3,
+          "refundCoins": 890,
+          "netSpentCoins": 3400
+         },
+         "90": {
+          "draws": 131,
+          "poolPct": 78.4,
+          "refundCoins": 4856,
+          "netSpentCoins": 8197
+         },
+         "365": {
+          "draws": 581,
+          "poolPct": 89.2,
+          "refundCoins": 30256,
+          "netSpentCoins": 27869
+         }
+        }
+       },
+       {
+        "persona": "m15",
+        "coinsPerYear": 27940,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 6,
+          "poolPct": 13.4,
+          "refundCoins": 23,
+          "netSpentCoins": 604
+         },
+         "30": {
+          "draws": 19,
+          "poolPct": 33.3,
+          "refundCoins": 212,
+          "netSpentCoins": 1680
+         },
+         "90": {
+          "draws": 54,
+          "poolPct": 60.8,
+          "refundCoins": 1301,
+          "netSpentCoins": 4076
+         },
+         "365": {
+          "draws": 253,
+          "poolPct": 86.1,
+          "refundCoins": 11447,
+          "netSpentCoins": 13897
+         }
+        }
+       },
+       {
+        "persona": "m30",
+        "coinsPerYear": 43090,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 19,
+          "poolPct": 33.8,
+          "refundCoins": 211,
+          "netSpentCoins": 1707
+         },
+         "30": {
+          "draws": 71,
+          "poolPct": 67.7,
+          "refundCoins": 2005,
+          "netSpentCoins": 5097
+         },
+         "90": {
+          "draws": 223,
+          "poolPct": 85.3,
+          "refundCoins": 9809,
+          "netSpentCoins": 12496
+         },
+         "365": {
+          "draws": 942,
+          "poolPct": 90,
+          "refundCoins": 51172,
+          "netSpentCoins": 43020
+         }
+        }
+       },
+       {
+        "persona": "m30",
+        "coinsPerYear": 43090,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 9,
+          "poolPct": 17.9,
+          "refundCoins": 48,
+          "netSpentCoins": 829
+         },
+         "30": {
+          "draws": 30,
+          "poolPct": 45.3,
+          "refundCoins": 484,
+          "netSpentCoins": 2527
+         },
+         "90": {
+          "draws": 92,
+          "poolPct": 72.4,
+          "refundCoins": 2944,
+          "netSpentCoins": 6222
+         },
+         "365": {
+          "draws": 432,
+          "poolPct": 88.6,
+          "refundCoins": 21699,
+          "netSpentCoins": 21471
+         }
+        }
+       },
+       {
+        "persona": "m60",
+        "coinsPerYear": 90490,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 41,
+          "poolPct": 53.7,
+          "refundCoins": 827,
+          "netSpentCoins": 3276
+         },
+         "30": {
+          "draws": 167,
+          "poolPct": 82.3,
+          "refundCoins": 6736,
+          "netSpentCoins": 9971
+         },
+         "90": {
+          "draws": 537,
+          "poolPct": 89.1,
+          "refundCoins": 27778,
+          "netSpentCoins": 25946
+         },
+         "365": {
+          "draws": 2075,
+          "poolPct": 91.5,
+          "refundCoins": 117130,
+          "netSpentCoins": 90420
+         }
+        }
+       },
+       {
+        "persona": "m60",
+        "coinsPerYear": 90490,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 18,
+          "poolPct": 31.7,
+          "refundCoins": 208,
+          "netSpentCoins": 1607
+         },
+         "30": {
+          "draws": 68,
+          "poolPct": 66.7,
+          "refundCoins": 1856,
+          "netSpentCoins": 4949
+         },
+         "90": {
+          "draws": 231,
+          "poolPct": 85.4,
+          "refundCoins": 10175,
+          "netSpentCoins": 12945
+         },
+         "365": {
+          "draws": 995,
+          "poolPct": 90,
+          "refundCoins": 54314,
+          "netSpentCoins": 45172
+         }
+        }
+       },
+       {
+        "persona": "m120",
+        "coinsPerYear": 131400,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 67,
+          "poolPct": 66.6,
+          "refundCoins": 1811,
+          "netSpentCoins": 4898
+         },
+         "30": {
+          "draws": 284,
+          "poolPct": 87.1,
+          "refundCoins": 13235,
+          "netSpentCoins": 15144
+         },
+         "90": {
+          "draws": 824,
+          "poolPct": 89.9,
+          "refundCoins": 44458,
+          "netSpentCoins": 37970
+         },
+         "365": {
+          "draws": 3063,
+          "poolPct": 93,
+          "refundCoins": 174915,
+          "netSpentCoins": 131344
+         }
+        }
+       },
+       {
+        "persona": "m120",
+        "coinsPerYear": 131400,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 29,
+          "poolPct": 43.6,
+          "refundCoins": 447,
+          "netSpentCoins": 2428
+         },
+         "30": {
+          "draws": 117,
+          "poolPct": 77,
+          "refundCoins": 4153,
+          "netSpentCoins": 7549
+         },
+         "90": {
+          "draws": 373,
+          "poolPct": 88.1,
+          "refundCoins": 18338,
+          "netSpentCoins": 18944
+         },
+         "365": {
+          "draws": 1489,
+          "poolPct": 90.5,
+          "refundCoins": 83227,
+          "netSpentCoins": 65643
+         }
+        }
+       },
+       {
+        "persona": "offN",
+        "coinsPerYear": 27370,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 13,
+          "poolPct": 25.7,
+          "refundCoins": 110,
+          "netSpentCoins": 1234
+         },
+         "30": {
+          "draws": 40,
+          "poolPct": 53.1,
+          "refundCoins": 776,
+          "netSpentCoins": 3203
+         },
+         "90": {
+          "draws": 123,
+          "poolPct": 77.8,
+          "refundCoins": 4411,
+          "netSpentCoins": 7847
+         },
+         "365": {
+          "draws": 568,
+          "poolPct": 89.1,
+          "refundCoins": 29470,
+          "netSpentCoins": 27295
+         }
+        }
+       },
+       {
+        "persona": "offN",
+        "coinsPerYear": 27370,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 6,
+          "poolPct": 12.9,
+          "refundCoins": 22,
+          "netSpentCoins": 586
+         },
+         "30": {
+          "draws": 18,
+          "poolPct": 31.7,
+          "refundCoins": 185,
+          "netSpentCoins": 1581
+         },
+         "90": {
+          "draws": 51,
+          "poolPct": 59.6,
+          "refundCoins": 1185,
+          "netSpentCoins": 3901
+         },
+         "365": {
+          "draws": 249,
+          "poolPct": 86.1,
+          "refundCoins": 11273,
+          "netSpentCoins": 13620
+         }
+        }
+       },
+       {
+        "persona": "friendN",
+        "coinsPerYear": 50790,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 20,
+          "poolPct": 34.1,
+          "refundCoins": 217,
+          "netSpentCoins": 1757
+         },
+         "30": {
+          "draws": 78,
+          "poolPct": 69.6,
+          "refundCoins": 2308,
+          "netSpentCoins": 5473
+         },
+         "90": {
+          "draws": 268,
+          "poolPct": 86.4,
+          "refundCoins": 12356,
+          "netSpentCoins": 14445
+         },
+         "365": {
+          "draws": 1128,
+          "poolPct": 90.2,
+          "refundCoins": 62070,
+          "netSpentCoins": 50718
+         }
+        }
+       },
+       {
+        "persona": "friendN",
+        "coinsPerYear": 50790,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 9,
+          "poolPct": 18.7,
+          "refundCoins": 57,
+          "netSpentCoins": 871
+         },
+         "30": {
+          "draws": 33,
+          "poolPct": 47.8,
+          "refundCoins": 550,
+          "netSpentCoins": 2705
+         },
+         "90": {
+          "draws": 110,
+          "poolPct": 76,
+          "refundCoins": 3841,
+          "netSpentCoins": 7197
+         },
+         "365": {
+          "draws": 523,
+          "poolPct": 89,
+          "refundCoins": 27028,
+          "netSpentCoins": 25321
+         }
+        }
+       },
+       {
+        "persona": "w2",
+        "coinsPerYear": 18160,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 10,
+          "poolPct": 19.4,
+          "refundCoins": 53,
+          "netSpentCoins": 906
+         },
+         "30": {
+          "draws": 26,
+          "poolPct": 40.8,
+          "refundCoins": 372,
+          "netSpentCoins": 2205
+         },
+         "90": {
+          "draws": 77,
+          "poolPct": 68.8,
+          "refundCoins": 2253,
+          "netSpentCoins": 5450
+         },
+         "365": {
+          "draws": 351,
+          "poolPct": 87.8,
+          "refundCoins": 17017,
+          "netSpentCoins": 18094
+         }
+        }
+       },
+       {
+        "persona": "w2",
+        "coinsPerYear": 18160,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 4,
+          "poolPct": 9.2,
+          "refundCoins": 10,
+          "netSpentCoins": 410
+         },
+         "30": {
+          "draws": 12,
+          "poolPct": 22.7,
+          "refundCoins": 81,
+          "netSpentCoins": 1078
+         },
+         "90": {
+          "draws": 33,
+          "poolPct": 47.6,
+          "refundCoins": 554,
+          "netSpentCoins": 2705
+         },
+         "365": {
+          "draws": 147,
+          "poolPct": 80.6,
+          "refundCoins": 5660,
+          "netSpentCoins": 9021
+         }
+        }
+       }
+      ]
+     },
+     {
+      "rule": "proportional 10/20/40/100/200% of price",
+      "refund": {
+       "common": 10,
+       "rare": 20,
+       "epic": 40,
+       "legendary": 100,
+       "mythic": 200
+      },
+      "perDraw": [
+       {
+        "ownedPct": 0,
+        "refundPerDraw": 0,
+        "netCostPerDraw": 100,
+        "returnPct": 0,
+        "netCostPerNewItem": 100
+       },
+       {
+        "ownedPct": 50,
+        "refundPerDraw": 11.69,
+        "netCostPerDraw": 88.31,
+        "returnPct": 11.7,
+        "netCostPerNewItem": 176.6
+       },
+       {
+        "ownedPct": 90,
+        "refundPerDraw": 21.04,
+        "netCostPerDraw": 78.96,
+        "returnPct": 21,
+        "netCostPerNewItem": 789.6
+       }
+      ],
+      "specificItem": [
+       {
+        "tier": "common",
+        "grossCoins": 2492,
+        "shopAvg": 240,
+        "ratio": 10.4
+       },
+       {
+        "tier": "rare",
+        "grossCoins": 2592,
+        "shopAvg": 672,
+        "ratio": 3.9
+       },
+       {
+        "tier": "epic",
+        "grossCoins": 7406,
+        "shopAvg": 1725,
+        "ratio": 4.3
+       },
+       {
+        "tier": "legendary",
+        "grossCoins": 11963,
+        "shopAvg": 4350,
+        "ratio": 2.8
+       },
+       {
+        "tier": "mythic",
+        "grossCoins": 648000,
+        "shopAvg": 10560,
+        "ratio": 61.4
+       }
+      ],
+      "listValuePerCoin": 8.61,
+      "personas": [
+       {
+        "persona": "m15",
+        "coinsPerYear": 27940,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 13,
+          "poolPct": 25,
+          "refundCoins": 40,
+          "netSpentCoins": 1264
+         },
+         "30": {
+          "draws": 37,
+          "poolPct": 50.6,
+          "refundCoins": 274,
+          "netSpentCoins": 3402
+         },
+         "90": {
+          "draws": 94,
+          "poolPct": 73.5,
+          "refundCoins": 1226,
+          "netSpentCoins": 8208
+         },
+         "365": {
+          "draws": 346,
+          "poolPct": 88.1,
+          "refundCoins": 6724,
+          "netSpentCoins": 27887
+         }
+        }
+       },
+       {
+        "persona": "m15",
+        "coinsPerYear": 27940,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 6,
+          "poolPct": 12.9,
+          "refundCoins": 8,
+          "netSpentCoins": 593
+         },
+         "30": {
+          "draws": 17,
+          "poolPct": 31.1,
+          "refundCoins": 72,
+          "netSpentCoins": 1668
+         },
+         "90": {
+          "draws": 45,
+          "poolPct": 55.7,
+          "refundCoins": 377,
+          "netSpentCoins": 4076
+         },
+         "365": {
+          "draws": 166,
+          "poolPct": 82.1,
+          "refundCoins": 2638,
+          "netSpentCoins": 13915
+         }
+        }
+       },
+       {
+        "persona": "m30",
+        "coinsPerYear": 43090,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 18,
+          "poolPct": 31.8,
+          "refundCoins": 75,
+          "netSpentCoins": 1707
+         },
+         "30": {
+          "draws": 57,
+          "poolPct": 62.2,
+          "refundCoins": 558,
+          "netSpentCoins": 5110
+         },
+         "90": {
+          "draws": 148,
+          "poolPct": 80.6,
+          "refundCoins": 2284,
+          "netSpentCoins": 12506
+         },
+         "365": {
+          "draws": 542,
+          "poolPct": 89.1,
+          "refundCoins": 11202,
+          "netSpentCoins": 43036
+         }
+        }
+       },
+       {
+        "persona": "m30",
+        "coinsPerYear": 43090,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 8,
+          "poolPct": 16.9,
+          "refundCoins": 16,
+          "netSpentCoins": 803
+         },
+         "30": {
+          "draws": 27,
+          "poolPct": 42.1,
+          "refundCoins": 161,
+          "netSpentCoins": 2530
+         },
+         "90": {
+          "draws": 70,
+          "poolPct": 67.1,
+          "refundCoins": 794,
+          "netSpentCoins": 6228
+         },
+         "365": {
+          "draws": 263,
+          "poolPct": 86.3,
+          "refundCoins": 4838,
+          "netSpentCoins": 21486
+         }
+        }
+       },
+       {
+        "persona": "m60",
+        "coinsPerYear": 90490,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 36,
+          "poolPct": 49.7,
+          "refundCoins": 266,
+          "netSpentCoins": 3290
+         },
+         "30": {
+          "draws": 116,
+          "poolPct": 77.5,
+          "refundCoins": 1647,
+          "netSpentCoins": 9977
+         },
+         "90": {
+          "draws": 321,
+          "poolPct": 87.7,
+          "refundCoins": 6127,
+          "netSpentCoins": 25947
+         },
+         "365": {
+          "draws": 1161,
+          "poolPct": 90.4,
+          "refundCoins": 25657,
+          "netSpentCoins": 90434
+         }
+        }
+       },
+       {
+        "persona": "m60",
+        "coinsPerYear": 90490,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 17,
+          "poolPct": 30.6,
+          "refundCoins": 66,
+          "netSpentCoins": 1625
+         },
+         "30": {
+          "draws": 55,
+          "poolPct": 61.2,
+          "refundCoins": 540,
+          "netSpentCoins": 4957
+         },
+         "90": {
+          "draws": 154,
+          "poolPct": 81.1,
+          "refundCoins": 2426,
+          "netSpentCoins": 12945
+         },
+         "365": {
+          "draws": 570,
+          "poolPct": 89.1,
+          "refundCoins": 11829,
+          "netSpentCoins": 45186
+         }
+        }
+       },
+       {
+        "persona": "m120",
+        "coinsPerYear": 131400,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 54,
+          "poolPct": 61.2,
+          "refundCoins": 521,
+          "netSpentCoins": 4899
+         },
+         "30": {
+          "draws": 182,
+          "poolPct": 83.2,
+          "refundCoins": 3019,
+          "netSpentCoins": 15145
+         },
+         "90": {
+          "draws": 476,
+          "poolPct": 88.9,
+          "refundCoins": 9668,
+          "netSpentCoins": 37976
+         },
+         "365": {
+          "draws": 1693,
+          "poolPct": 91,
+          "refundCoins": 37942,
+          "netSpentCoins": 131349
+         }
+        }
+       },
+       {
+        "persona": "m120",
+        "coinsPerYear": 131400,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 26,
+          "poolPct": 40.6,
+          "refundCoins": 150,
+          "netSpentCoins": 2419
+         },
+         "30": {
+          "draws": 86,
+          "poolPct": 71.1,
+          "refundCoins": 1081,
+          "netSpentCoins": 7547
+         },
+         "90": {
+          "draws": 230,
+          "poolPct": 85.2,
+          "refundCoins": 4071,
+          "netSpentCoins": 18957
+         },
+         "365": {
+          "draws": 837,
+          "poolPct": 89.7,
+          "refundCoins": 18037,
+          "netSpentCoins": 65648
+         }
+        }
+       },
+       {
+        "persona": "offN",
+        "coinsPerYear": 27370,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 13,
+          "poolPct": 24.6,
+          "refundCoins": 39,
+          "netSpentCoins": 1242
+         },
+         "30": {
+          "draws": 34,
+          "poolPct": 49,
+          "refundCoins": 241,
+          "netSpentCoins": 3202
+         },
+         "90": {
+          "draws": 90,
+          "poolPct": 72.8,
+          "refundCoins": 1136,
+          "netSpentCoins": 7845
+         },
+         "365": {
+          "draws": 339,
+          "poolPct": 87.9,
+          "refundCoins": 6540,
+          "netSpentCoins": 27317
+         }
+        }
+       },
+       {
+        "persona": "offN",
+        "coinsPerYear": 27370,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 6,
+          "poolPct": 12.9,
+          "refundCoins": 8,
+          "netSpentCoins": 593
+         },
+         "30": {
+          "draws": 16,
+          "poolPct": 29.7,
+          "refundCoins": 63,
+          "netSpentCoins": 1569
+         },
+         "90": {
+          "draws": 42,
+          "poolPct": 54.7,
+          "refundCoins": 349,
+          "netSpentCoins": 3898
+         },
+         "365": {
+          "draws": 162,
+          "poolPct": 81.8,
+          "refundCoins": 2601,
+          "netSpentCoins": 13627
+         }
+        }
+       },
+       {
+        "persona": "friendN",
+        "coinsPerYear": 50790,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 18,
+          "poolPct": 32.8,
+          "refundCoins": 79,
+          "netSpentCoins": 1760
+         },
+         "30": {
+          "draws": 61,
+          "poolPct": 64.2,
+          "refundCoins": 634,
+          "netSpentCoins": 5488
+         },
+         "90": {
+          "draws": 173,
+          "poolPct": 82.6,
+          "refundCoins": 2815,
+          "netSpentCoins": 14448
+         },
+         "365": {
+          "draws": 644,
+          "poolPct": 89.5,
+          "refundCoins": 13616,
+          "netSpentCoins": 50738
+         }
+        }
+       },
+       {
+        "persona": "friendN",
+        "coinsPerYear": 50790,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 9,
+          "poolPct": 18.2,
+          "refundCoins": 20,
+          "netSpentCoins": 882
+         },
+         "30": {
+          "draws": 29,
+          "poolPct": 44,
+          "refundCoins": 177,
+          "netSpentCoins": 2720
+         },
+         "90": {
+          "draws": 82,
+          "poolPct": 70.4,
+          "refundCoins": 991,
+          "netSpentCoins": 7198
+         },
+         "365": {
+          "draws": 312,
+          "poolPct": 87.6,
+          "refundCoins": 5876,
+          "netSpentCoins": 25336
+         }
+        }
+       },
+       {
+        "persona": "w2",
+        "coinsPerYear": 18160,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 9,
+          "poolPct": 18.6,
+          "refundCoins": 20,
+          "netSpentCoins": 899
+         },
+         "30": {
+          "draws": 23,
+          "poolPct": 38.4,
+          "refundCoins": 116,
+          "netSpentCoins": 2202
+         },
+         "90": {
+          "draws": 61,
+          "poolPct": 64.1,
+          "refundCoins": 618,
+          "netSpentCoins": 5450
+         },
+         "365": {
+          "draws": 220,
+          "poolPct": 85.2,
+          "refundCoins": 3845,
+          "netSpentCoins": 18105
+         }
+        }
+       },
+       {
+        "persona": "w2",
+        "coinsPerYear": 18160,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 4,
+          "poolPct": 9,
+          "refundCoins": 4,
+          "netSpentCoins": 407
+         },
+         "30": {
+          "draws": 11,
+          "poolPct": 21.9,
+          "refundCoins": 29,
+          "netSpentCoins": 1076
+         },
+         "90": {
+          "draws": 29,
+          "poolPct": 44.4,
+          "refundCoins": 180,
+          "netSpentCoins": 2701
+         },
+         "365": {
+          "draws": 105,
+          "poolPct": 75.6,
+          "refundCoins": 1427,
+          "netSpentCoins": 9026
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "price": 150,
+    "rules": [
+     {
+      "rule": "fixed 25/50/100/250/500 (today)",
+      "refund": {
+       "common": 25,
+       "rare": 50,
+       "epic": 100,
+       "legendary": 250,
+       "mythic": 500
+      },
+      "perDraw": [
+       {
+        "ownedPct": 0,
+        "refundPerDraw": 0,
+        "netCostPerDraw": 150,
+        "returnPct": 0,
+        "netCostPerNewItem": 150
+       },
+       {
+        "ownedPct": 50,
+        "refundPerDraw": 29.22,
+        "netCostPerDraw": 120.78,
+        "returnPct": 19.5,
+        "netCostPerNewItem": 241.6
+       },
+       {
+        "ownedPct": 90,
+        "refundPerDraw": 52.6,
+        "netCostPerDraw": 97.4,
+        "returnPct": 35.1,
+        "netCostPerNewItem": 974
+       }
+      ],
+      "specificItem": [
+       {
+        "tier": "common",
+        "grossCoins": 3738,
+        "shopAvg": 240,
+        "ratio": 15.6
+       },
+       {
+        "tier": "rare",
+        "grossCoins": 3888,
+        "shopAvg": 672,
+        "ratio": 5.8
+       },
+       {
+        "tier": "epic",
+        "grossCoins": 11109,
+        "shopAvg": 1725,
+        "ratio": 6.4
+       },
+       {
+        "tier": "legendary",
+        "grossCoins": 17945,
+        "shopAvg": 4350,
+        "ratio": 4.1
+       },
+       {
+        "tier": "mythic",
+        "grossCoins": 972000,
+        "shopAvg": 10560,
+        "ratio": 92
+       }
+      ],
+      "listValuePerCoin": 5.74,
+      "personas": [
+       {
+        "persona": "m15",
+        "coinsPerYear": 27940,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 8,
+          "poolPct": 17.4,
+          "refundCoins": 45,
+          "netSpentCoins": 1225
+         },
+         "30": {
+          "draws": 25,
+          "poolPct": 40,
+          "refundCoins": 339,
+          "netSpentCoins": 3380
+         },
+         "90": {
+          "draws": 66,
+          "poolPct": 66,
+          "refundCoins": 1794,
+          "netSpentCoins": 8175
+         },
+         "365": {
+          "draws": 267,
+          "poolPct": 86.5,
+          "refundCoins": 12195,
+          "netSpentCoins": 27844
+         }
+        }
+       },
+       {
+        "persona": "m15",
+        "coinsPerYear": 27940,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 4,
+          "poolPct": 8.8,
+          "refundCoins": 9,
+          "netSpentCoins": 594
+         },
+         "30": {
+          "draws": 12,
+          "poolPct": 22.6,
+          "refundCoins": 80,
+          "netSpentCoins": 1652
+         },
+         "90": {
+          "draws": 30,
+          "poolPct": 45,
+          "refundCoins": 485,
+          "netSpentCoins": 4045
+         },
+         "365": {
+          "draws": 121,
+          "poolPct": 77.5,
+          "refundCoins": 4306,
+          "netSpentCoins": 13872
+         }
+        }
+       },
+       {
+        "persona": "m30",
+        "coinsPerYear": 43090,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 12,
+          "poolPct": 23.2,
+          "refundCoins": 80,
+          "netSpentCoins": 1688
+         },
+         "30": {
+          "draws": 39,
+          "poolPct": 52.2,
+          "refundCoins": 756,
+          "netSpentCoins": 5075
+         },
+         "90": {
+          "draws": 108,
+          "poolPct": 75.6,
+          "refundCoins": 3699,
+          "netSpentCoins": 12468
+         },
+         "365": {
+          "draws": 430,
+          "poolPct": 88.7,
+          "refundCoins": 21494,
+          "netSpentCoins": 42990
+         }
+        }
+       },
+       {
+        "persona": "m30",
+        "coinsPerYear": 43090,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 5,
+          "poolPct": 11.5,
+          "refundCoins": 19,
+          "netSpentCoins": 782
+         },
+         "30": {
+          "draws": 18,
+          "poolPct": 31.8,
+          "refundCoins": 190,
+          "netSpentCoins": 2507
+         },
+         "90": {
+          "draws": 49,
+          "poolPct": 58.3,
+          "refundCoins": 1120,
+          "netSpentCoins": 6200
+         },
+         "365": {
+          "draws": 200,
+          "poolPct": 84.6,
+          "refundCoins": 8543,
+          "netSpentCoins": 21443
+         }
+        }
+       },
+       {
+        "persona": "m60",
+        "coinsPerYear": 90490,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 24,
+          "poolPct": 39,
+          "refundCoins": 329,
+          "netSpentCoins": 3258
+         },
+         "30": {
+          "draws": 83,
+          "poolPct": 71,
+          "refundCoins": 2564,
+          "netSpentCoins": 9946
+         },
+         "90": {
+          "draws": 247,
+          "poolPct": 86.2,
+          "refundCoins": 11155,
+          "netSpentCoins": 25917
+         },
+         "365": {
+          "draws": 946,
+          "poolPct": 89.9,
+          "refundCoins": 51503,
+          "netSpentCoins": 90392
+         }
+        }
+       },
+       {
+        "persona": "m60",
+        "coinsPerYear": 90490,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 11,
+          "poolPct": 21.8,
+          "refundCoins": 84,
+          "netSpentCoins": 1594
+         },
+         "30": {
+          "draws": 38,
+          "poolPct": 51.2,
+          "refundCoins": 712,
+          "netSpentCoins": 4926
+         },
+         "90": {
+          "draws": 112,
+          "poolPct": 76.6,
+          "refundCoins": 3947,
+          "netSpentCoins": 12915
+         },
+         "365": {
+          "draws": 454,
+          "poolPct": 89.1,
+          "refundCoins": 22962,
+          "netSpentCoins": 45145
+         }
+        }
+       },
+       {
+        "persona": "m120",
+        "coinsPerYear": 131400,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 37,
+          "poolPct": 50.9,
+          "refundCoins": 700,
+          "netSpentCoins": 4876
+         },
+         "30": {
+          "draws": 134,
+          "poolPct": 79.3,
+          "refundCoins": 4993,
+          "netSpentCoins": 15115
+         },
+         "90": {
+          "draws": 376,
+          "poolPct": 88.3,
+          "refundCoins": 18436,
+          "netSpentCoins": 37942
+         },
+         "365": {
+          "draws": 1392,
+          "poolPct": 90.7,
+          "refundCoins": 77426,
+          "netSpentCoins": 131315
+         }
+        }
+       },
+       {
+        "persona": "m120",
+        "coinsPerYear": 131400,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 17,
+          "poolPct": 30.6,
+          "refundCoins": 173,
+          "netSpentCoins": 2403
+         },
+         "30": {
+          "draws": 61,
+          "poolPct": 63.7,
+          "refundCoins": 1555,
+          "netSpentCoins": 7521
+         },
+         "90": {
+          "draws": 173,
+          "poolPct": 82.8,
+          "refundCoins": 7065,
+          "netSpentCoins": 18920
+         },
+         "365": {
+          "draws": 676,
+          "poolPct": 89.4,
+          "refundCoins": 35850,
+          "netSpentCoins": 65616
+         }
+        }
+       },
+       {
+        "persona": "offN",
+        "coinsPerYear": 27370,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 8,
+          "poolPct": 17,
+          "refundCoins": 40,
+          "netSpentCoins": 1192
+         },
+         "30": {
+          "draws": 23,
+          "poolPct": 38.2,
+          "refundCoins": 309,
+          "netSpentCoins": 3181
+         },
+         "90": {
+          "draws": 63,
+          "poolPct": 64.2,
+          "refundCoins": 1676,
+          "netSpentCoins": 7822
+         },
+         "365": {
+          "draws": 261,
+          "poolPct": 86.4,
+          "refundCoins": 11866,
+          "netSpentCoins": 27269
+         }
+        }
+       },
+       {
+        "persona": "offN",
+        "coinsPerYear": 27370,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 4,
+          "poolPct": 8.9,
+          "refundCoins": 9,
+          "netSpentCoins": 592
+         },
+         "30": {
+          "draws": 11,
+          "poolPct": 21.6,
+          "refundCoins": 73,
+          "netSpentCoins": 1561
+         },
+         "90": {
+          "draws": 29,
+          "poolPct": 44.2,
+          "refundCoins": 454,
+          "netSpentCoins": 3879
+         },
+         "365": {
+          "draws": 119,
+          "poolPct": 77.4,
+          "refundCoins": 4277,
+          "netSpentCoins": 13596
+         }
+        }
+       },
+       {
+        "persona": "friendN",
+        "coinsPerYear": 50790,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 12,
+          "poolPct": 23.5,
+          "refundCoins": 94,
+          "netSpentCoins": 1740
+         },
+         "30": {
+          "draws": 42,
+          "poolPct": 54.1,
+          "refundCoins": 839,
+          "netSpentCoins": 5450
+         },
+         "90": {
+          "draws": 127,
+          "poolPct": 78.2,
+          "refundCoins": 4569,
+          "netSpentCoins": 14416
+         },
+         "365": {
+          "draws": 513,
+          "poolPct": 89,
+          "refundCoins": 26310,
+          "netSpentCoins": 50696
+         }
+        }
+       },
+       {
+        "persona": "friendN",
+        "coinsPerYear": 50790,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 6,
+          "poolPct": 12.8,
+          "refundCoins": 22,
+          "netSpentCoins": 880
+         },
+         "30": {
+          "draws": 19,
+          "poolPct": 33.9,
+          "refundCoins": 211,
+          "netSpentCoins": 2687
+         },
+         "90": {
+          "draws": 57,
+          "poolPct": 62.9,
+          "refundCoins": 1437,
+          "netSpentCoins": 7173
+         },
+         "365": {
+          "draws": 240,
+          "poolPct": 85.8,
+          "refundCoins": 10778,
+          "netSpentCoins": 25292
+         }
+        }
+       },
+       {
+        "persona": "w2",
+        "coinsPerYear": 18160,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 6,
+          "poolPct": 12.9,
+          "refundCoins": 23,
+          "netSpentCoins": 889
+         },
+         "30": {
+          "draws": 16,
+          "poolPct": 28.4,
+          "refundCoins": 155,
+          "netSpentCoins": 2180
+         },
+         "90": {
+          "draws": 42,
+          "poolPct": 54.3,
+          "refundCoins": 882,
+          "netSpentCoins": 5423
+         },
+         "365": {
+          "draws": 164,
+          "poolPct": 82,
+          "refundCoins": 6603,
+          "netSpentCoins": 18065
+         }
+        }
+       },
+       {
+        "persona": "w2",
+        "coinsPerYear": 18160,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 3,
+          "poolPct": 6.7,
+          "refundCoins": 4,
+          "netSpentCoins": 446
+         },
+         "30": {
+          "draws": 7,
+          "poolPct": 14.9,
+          "refundCoins": 32,
+          "netSpentCoins": 1040
+         },
+         "90": {
+          "draws": 19,
+          "poolPct": 33.5,
+          "refundCoins": 219,
+          "netSpentCoins": 2681
+         },
+         "365": {
+          "draws": 74,
+          "poolPct": 68.6,
+          "refundCoins": 2165,
+          "netSpentCoins": 8997
+         }
+        }
+       }
+      ]
+     },
+     {
+      "rule": "proportional 10/20/40/100/200% of price",
+      "refund": {
+       "common": 15,
+       "rare": 30,
+       "epic": 60,
+       "legendary": 150,
+       "mythic": 300
+      },
+      "perDraw": [
+       {
+        "ownedPct": 0,
+        "refundPerDraw": 0,
+        "netCostPerDraw": 150,
+        "returnPct": 0,
+        "netCostPerNewItem": 150
+       },
+       {
+        "ownedPct": 50,
+        "refundPerDraw": 17.53,
+        "netCostPerDraw": 132.47,
+        "returnPct": 11.7,
+        "netCostPerNewItem": 264.9
+       },
+       {
+        "ownedPct": 90,
+        "refundPerDraw": 31.56,
+        "netCostPerDraw": 118.44,
+        "returnPct": 21,
+        "netCostPerNewItem": 1184.4
+       }
+      ],
+      "specificItem": [
+       {
+        "tier": "common",
+        "grossCoins": 3738,
+        "shopAvg": 240,
+        "ratio": 15.6
+       },
+       {
+        "tier": "rare",
+        "grossCoins": 3888,
+        "shopAvg": 672,
+        "ratio": 5.8
+       },
+       {
+        "tier": "epic",
+        "grossCoins": 11109,
+        "shopAvg": 1725,
+        "ratio": 6.4
+       },
+       {
+        "tier": "legendary",
+        "grossCoins": 17945,
+        "shopAvg": 4350,
+        "ratio": 4.1
+       },
+       {
+        "tier": "mythic",
+        "grossCoins": 972000,
+        "shopAvg": 10560,
+        "ratio": 92
+       }
+      ],
+      "listValuePerCoin": 5.74,
+      "personas": [
+       {
+        "persona": "m15",
+        "coinsPerYear": 27940,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 8,
+          "poolPct": 16.7,
+          "refundCoins": 26,
+          "netSpentCoins": 1197
+         },
+         "30": {
+          "draws": 24,
+          "poolPct": 38.9,
+          "refundCoins": 193,
+          "netSpentCoins": 3373
+         },
+         "90": {
+          "draws": 61,
+          "poolPct": 63.8,
+          "refundCoins": 948,
+          "netSpentCoins": 8184
+         },
+         "365": {
+          "draws": 225,
+          "poolPct": 85.2,
+          "refundCoins": 5943,
+          "netSpentCoins": 27849
+         }
+        }
+       },
+       {
+        "persona": "m15",
+        "coinsPerYear": 27940,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 4,
+          "poolPct": 8.9,
+          "refundCoins": 4,
+          "netSpentCoins": 596
+         },
+         "30": {
+          "draws": 11,
+          "poolPct": 22,
+          "refundCoins": 43,
+          "netSpentCoins": 1635
+         },
+         "90": {
+          "draws": 29,
+          "poolPct": 44.1,
+          "refundCoins": 258,
+          "netSpentCoins": 4053
+         },
+         "365": {
+          "draws": 107,
+          "poolPct": 75.7,
+          "refundCoins": 2205,
+          "netSpentCoins": 13885
+         }
+        }
+       },
+       {
+        "persona": "m30",
+        "coinsPerYear": 43090,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 11,
+          "poolPct": 22.2,
+          "refundCoins": 45,
+          "netSpentCoins": 1654
+         },
+         "30": {
+          "draws": 37,
+          "poolPct": 50.4,
+          "refundCoins": 399,
+          "netSpentCoins": 5083
+         },
+         "90": {
+          "draws": 96,
+          "poolPct": 73.7,
+          "refundCoins": 1860,
+          "netSpentCoins": 12478
+         },
+         "365": {
+          "draws": 355,
+          "poolPct": 88.1,
+          "refundCoins": 10305,
+          "netSpentCoins": 42999
+         }
+        }
+       },
+       {
+        "persona": "m30",
+        "coinsPerYear": 43090,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 5,
+          "poolPct": 11.2,
+          "refundCoins": 11,
+          "netSpentCoins": 767
+         },
+         "30": {
+          "draws": 17,
+          "poolPct": 31.2,
+          "refundCoins": 114,
+          "netSpentCoins": 2498
+         },
+         "90": {
+          "draws": 45,
+          "poolPct": 56.4,
+          "refundCoins": 590,
+          "netSpentCoins": 6195
+         },
+         "365": {
+          "draws": 171,
+          "poolPct": 82.9,
+          "refundCoins": 4199,
+          "netSpentCoins": 21460
+         }
+        }
+       },
+       {
+        "persona": "m60",
+        "coinsPerYear": 90490,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 23,
+          "poolPct": 38,
+          "refundCoins": 188,
+          "netSpentCoins": 3275
+         },
+         "30": {
+          "draws": 75,
+          "poolPct": 69,
+          "refundCoins": 1313,
+          "netSpentCoins": 9942
+         },
+         "90": {
+          "draws": 209,
+          "poolPct": 84.8,
+          "refundCoins": 5399,
+          "netSpentCoins": 25916
+         },
+         "365": {
+          "draws": 767,
+          "poolPct": 89.7,
+          "refundCoins": 24680,
+          "netSpentCoins": 90397
+         }
+        }
+       },
+       {
+        "persona": "m60",
+        "coinsPerYear": 90490,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 11,
+          "poolPct": 21.6,
+          "refundCoins": 48,
+          "netSpentCoins": 1609
+         },
+         "30": {
+          "draws": 35,
+          "poolPct": 49.5,
+          "refundCoins": 388,
+          "netSpentCoins": 4928
+         },
+         "90": {
+          "draws": 99,
+          "poolPct": 75.1,
+          "refundCoins": 1972,
+          "netSpentCoins": 12911
+         },
+         "365": {
+          "draws": 375,
+          "poolPct": 88.3,
+          "refundCoins": 11095,
+          "netSpentCoins": 45157
+         }
+        }
+       },
+       {
+        "persona": "m120",
+        "coinsPerYear": 131400,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 35,
+          "poolPct": 49.2,
+          "refundCoins": 383,
+          "netSpentCoins": 4874
+         },
+         "30": {
+          "draws": 118,
+          "poolPct": 77.1,
+          "refundCoins": 2520,
+          "netSpentCoins": 15116
+         },
+         "90": {
+          "draws": 312,
+          "poolPct": 87.3,
+          "refundCoins": 8855,
+          "netSpentCoins": 37947
+         },
+         "365": {
+          "draws": 1123,
+          "poolPct": 90,
+          "refundCoins": 37122,
+          "netSpentCoins": 131324
+         }
+        }
+       },
+       {
+        "persona": "m120",
+        "coinsPerYear": 131400,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 17,
+          "poolPct": 30.1,
+          "refundCoins": 101,
+          "netSpentCoins": 2405
+         },
+         "30": {
+          "draws": 55,
+          "poolPct": 61.3,
+          "refundCoins": 805,
+          "netSpentCoins": 7515
+         },
+         "90": {
+          "draws": 149,
+          "poolPct": 80.5,
+          "refundCoins": 3470,
+          "netSpentCoins": 18927
+         },
+         "365": {
+          "draws": 552,
+          "poolPct": 89.3,
+          "refundCoins": 17180,
+          "netSpentCoins": 65617
+         }
+        }
+       },
+       {
+        "persona": "offN",
+        "coinsPerYear": 27370,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 8,
+          "poolPct": 16.7,
+          "refundCoins": 21,
+          "netSpentCoins": 1183
+         },
+         "30": {
+          "draws": 22,
+          "poolPct": 37.3,
+          "refundCoins": 166,
+          "netSpentCoins": 3180
+         },
+         "90": {
+          "draws": 58,
+          "poolPct": 62.8,
+          "refundCoins": 857,
+          "netSpentCoins": 7811
+         },
+         "365": {
+          "draws": 221,
+          "poolPct": 85.2,
+          "refundCoins": 5821,
+          "netSpentCoins": 27282
+         }
+        }
+       },
+       {
+        "persona": "offN",
+        "coinsPerYear": 27370,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 4,
+          "poolPct": 9,
+          "refundCoins": 4,
+          "netSpentCoins": 597
+         },
+         "30": {
+          "draws": 11,
+          "poolPct": 21.1,
+          "refundCoins": 43,
+          "netSpentCoins": 1558
+         },
+         "90": {
+          "draws": 27,
+          "poolPct": 42.8,
+          "refundCoins": 245,
+          "netSpentCoins": 3867
+         },
+         "365": {
+          "draws": 105,
+          "poolPct": 75.4,
+          "refundCoins": 2138,
+          "netSpentCoins": 13599
+         }
+        }
+       },
+       {
+        "persona": "friendN",
+        "coinsPerYear": 50790,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 12,
+          "poolPct": 23.7,
+          "refundCoins": 50,
+          "netSpentCoins": 1756
+         },
+         "30": {
+          "draws": 40,
+          "poolPct": 52.8,
+          "refundCoins": 469,
+          "netSpentCoins": 5457
+         },
+         "90": {
+          "draws": 112,
+          "poolPct": 76,
+          "refundCoins": 2317,
+          "netSpentCoins": 14409
+         },
+         "365": {
+          "draws": 423,
+          "poolPct": 88.7,
+          "refundCoins": 12707,
+          "netSpentCoins": 50710
+         }
+        }
+       },
+       {
+        "persona": "friendN",
+        "coinsPerYear": 50790,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 6,
+          "poolPct": 12.9,
+          "refundCoins": 12,
+          "netSpentCoins": 889
+         },
+         "30": {
+          "draws": 19,
+          "poolPct": 33.2,
+          "refundCoins": 121,
+          "netSpentCoins": 2684
+         },
+         "90": {
+          "draws": 53,
+          "poolPct": 60.7,
+          "refundCoins": 756,
+          "netSpentCoins": 7171
+         },
+         "365": {
+          "draws": 204,
+          "poolPct": 84.6,
+          "refundCoins": 5272,
+          "netSpentCoins": 25313
+         }
+        }
+       },
+       {
+        "persona": "w2",
+        "coinsPerYear": 18160,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 6,
+          "poolPct": 12.9,
+          "refundCoins": 11,
+          "netSpentCoins": 890
+         },
+         "30": {
+          "draws": 15,
+          "poolPct": 28.1,
+          "refundCoins": 78,
+          "netSpentCoins": 2183
+         },
+         "90": {
+          "draws": 39,
+          "poolPct": 52.6,
+          "refundCoins": 453,
+          "netSpentCoins": 5430
+         },
+         "365": {
+          "draws": 142,
+          "poolPct": 80.2,
+          "refundCoins": 3267,
+          "netSpentCoins": 18067
+         }
+        }
+       },
+       {
+        "persona": "w2",
+        "coinsPerYear": 18160,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 3,
+          "poolPct": 6.8,
+          "refundCoins": 3,
+          "netSpentCoins": 448
+         },
+         "30": {
+          "draws": 7,
+          "poolPct": 14.9,
+          "refundCoins": 16,
+          "netSpentCoins": 1036
+         },
+         "90": {
+          "draws": 19,
+          "poolPct": 32.9,
+          "refundCoins": 124,
+          "netSpentCoins": 2670
+         },
+         "365": {
+          "draws": 67,
+          "poolPct": 65.9,
+          "refundCoins": 1123,
+          "netSpentCoins": 8999
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "price": 200,
+    "rules": [
+     {
+      "rule": "fixed 25/50/100/250/500 (today)",
+      "refund": {
+       "common": 25,
+       "rare": 50,
+       "epic": 100,
+       "legendary": 250,
+       "mythic": 500
+      },
+      "perDraw": [
+       {
+        "ownedPct": 0,
+        "refundPerDraw": 0,
+        "netCostPerDraw": 200,
+        "returnPct": 0,
+        "netCostPerNewItem": 200
+       },
+       {
+        "ownedPct": 50,
+        "refundPerDraw": 29.22,
+        "netCostPerDraw": 170.78,
+        "returnPct": 14.6,
+        "netCostPerNewItem": 341.6
+       },
+       {
+        "ownedPct": 90,
+        "refundPerDraw": 52.6,
+        "netCostPerDraw": 147.4,
+        "returnPct": 26.3,
+        "netCostPerNewItem": 1474
+       }
+      ],
+      "specificItem": [
+       {
+        "tier": "common",
+        "grossCoins": 4985,
+        "shopAvg": 240,
+        "ratio": 20.8
+       },
+       {
+        "tier": "rare",
+        "grossCoins": 5184,
+        "shopAvg": 672,
+        "ratio": 7.7
+       },
+       {
+        "tier": "epic",
+        "grossCoins": 14811,
+        "shopAvg": 1725,
+        "ratio": 8.6
+       },
+       {
+        "tier": "legendary",
+        "grossCoins": 23926,
+        "shopAvg": 4350,
+        "ratio": 5.5
+       },
+       {
+        "tier": "mythic",
+        "grossCoins": 1296000,
+        "shopAvg": 10560,
+        "ratio": 122.7
+       }
+      ],
+      "listValuePerCoin": 4.31,
+      "personas": [
+       {
+        "persona": "m15",
+        "coinsPerYear": 27940,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 6,
+          "poolPct": 12.9,
+          "refundCoins": 25,
+          "netSpentCoins": 1187
+         },
+         "30": {
+          "draws": 18,
+          "poolPct": 31.3,
+          "refundCoins": 201,
+          "netSpentCoins": 3355
+         },
+         "90": {
+          "draws": 46,
+          "poolPct": 56,
+          "refundCoins": 1017,
+          "netSpentCoins": 8153
+         },
+         "365": {
+          "draws": 175,
+          "poolPct": 82.6,
+          "refundCoins": 7159,
+          "netSpentCoins": 27815
+         }
+        }
+       },
+       {
+        "persona": "m15",
+        "coinsPerYear": 27940,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 3,
+          "poolPct": 6.7,
+          "refundCoins": 6,
+          "netSpentCoins": 595
+         },
+         "30": {
+          "draws": 8,
+          "poolPct": 17,
+          "refundCoins": 41,
+          "netSpentCoins": 1603
+         },
+         "90": {
+          "draws": 21,
+          "poolPct": 36.4,
+          "refundCoins": 265,
+          "netSpentCoins": 4034
+         },
+         "365": {
+          "draws": 82,
+          "poolPct": 70.7,
+          "refundCoins": 2499,
+          "netSpentCoins": 13846
+         }
+        }
+       },
+       {
+        "persona": "m30",
+        "coinsPerYear": 43090,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 8,
+          "poolPct": 17.4,
+          "refundCoins": 44,
+          "netSpentCoins": 1646
+         },
+         "30": {
+          "draws": 27,
+          "poolPct": 42.5,
+          "refundCoins": 421,
+          "netSpentCoins": 5051
+         },
+         "90": {
+          "draws": 73,
+          "poolPct": 68.3,
+          "refundCoins": 2080,
+          "netSpentCoins": 12444
+         },
+         "365": {
+          "draws": 280,
+          "poolPct": 87.1,
+          "refundCoins": 13027,
+          "netSpentCoins": 42969
+         }
+        }
+       },
+       {
+        "persona": "m30",
+        "coinsPerYear": 43090,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 4,
+          "poolPct": 8.9,
+          "refundCoins": 8,
+          "netSpentCoins": 792
+         },
+         "30": {
+          "draws": 13,
+          "poolPct": 24.8,
+          "refundCoins": 105,
+          "netSpentCoins": 2491
+         },
+         "90": {
+          "draws": 34,
+          "poolPct": 48.4,
+          "refundCoins": 606,
+          "netSpentCoins": 6176
+         },
+         "365": {
+          "draws": 132,
+          "poolPct": 79,
+          "refundCoins": 4961,
+          "netSpentCoins": 21418
+         }
+        }
+       },
+       {
+        "persona": "m60",
+        "coinsPerYear": 90490,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 17,
+          "poolPct": 30.7,
+          "refundCoins": 182,
+          "netSpentCoins": 3241
+         },
+         "30": {
+          "draws": 56,
+          "poolPct": 61.8,
+          "refundCoins": 1369,
+          "netSpentCoins": 9924
+         },
+         "90": {
+          "draws": 162,
+          "poolPct": 81.7,
+          "refundCoins": 6408,
+          "netSpentCoins": 25894
+         },
+         "365": {
+          "draws": 612,
+          "poolPct": 89.4,
+          "refundCoins": 31944,
+          "netSpentCoins": 90369
+         }
+        }
+       },
+       {
+        "persona": "m60",
+        "coinsPerYear": 90490,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 8,
+          "poolPct": 16.8,
+          "refundCoins": 38,
+          "netSpentCoins": 1572
+         },
+         "30": {
+          "draws": 26,
+          "poolPct": 41.9,
+          "refundCoins": 387,
+          "netSpentCoins": 4903
+         },
+         "90": {
+          "draws": 76,
+          "poolPct": 69.3,
+          "refundCoins": 2215,
+          "netSpentCoins": 12899
+         },
+         "365": {
+          "draws": 295,
+          "poolPct": 87.3,
+          "refundCoins": 13884,
+          "netSpentCoins": 45114
+         }
+        }
+       },
+       {
+        "persona": "m120",
+        "coinsPerYear": 131400,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 26,
+          "poolPct": 41.4,
+          "refundCoins": 380,
+          "netSpentCoins": 4852
+         },
+         "30": {
+          "draws": 90,
+          "poolPct": 72.2,
+          "refundCoins": 2851,
+          "netSpentCoins": 15094
+         },
+         "90": {
+          "draws": 244,
+          "poolPct": 85.9,
+          "refundCoins": 10930,
+          "netSpentCoins": 37911
+         },
+         "365": {
+          "draws": 901,
+          "poolPct": 89.8,
+          "refundCoins": 48833,
+          "netSpentCoins": 131291
+         }
+        }
+       },
+       {
+        "persona": "m120",
+        "coinsPerYear": 131400,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 12,
+          "poolPct": 23.7,
+          "refundCoins": 92,
+          "netSpentCoins": 2367
+         },
+         "30": {
+          "draws": 42,
+          "poolPct": 54.4,
+          "refundCoins": 846,
+          "netSpentCoins": 7497
+         },
+         "90": {
+          "draws": 115,
+          "poolPct": 76.6,
+          "refundCoins": 4033,
+          "netSpentCoins": 18887
+         },
+         "365": {
+          "draws": 438,
+          "poolPct": 88.7,
+          "refundCoins": 22019,
+          "netSpentCoins": 65591
+         }
+        }
+       },
+       {
+        "persona": "offN",
+        "coinsPerYear": 27370,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 6,
+          "poolPct": 12.9,
+          "refundCoins": 20,
+          "netSpentCoins": 1181
+         },
+         "30": {
+          "draws": 17,
+          "poolPct": 29.9,
+          "refundCoins": 163,
+          "netSpentCoins": 3148
+         },
+         "90": {
+          "draws": 44,
+          "poolPct": 55.3,
+          "refundCoins": 922,
+          "netSpentCoins": 7800
+         },
+         "365": {
+          "draws": 171,
+          "poolPct": 82.4,
+          "refundCoins": 6880,
+          "netSpentCoins": 27240
+         }
+        }
+       },
+       {
+        "persona": "offN",
+        "coinsPerYear": 27370,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 3,
+          "poolPct": 6.7,
+          "refundCoins": 5,
+          "netSpentCoins": 596
+         },
+         "30": {
+          "draws": 8,
+          "poolPct": 16.7,
+          "refundCoins": 40,
+          "netSpentCoins": 1565
+         },
+         "90": {
+          "draws": 21,
+          "poolPct": 35.2,
+          "refundCoins": 251,
+          "netSpentCoins": 3855
+         },
+         "365": {
+          "draws": 80,
+          "poolPct": 70.5,
+          "refundCoins": 2372,
+          "netSpentCoins": 13572
+         }
+        }
+       },
+       {
+        "persona": "friendN",
+        "coinsPerYear": 50790,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 9,
+          "poolPct": 18.5,
+          "refundCoins": 43,
+          "netSpentCoins": 1759
+         },
+         "30": {
+          "draws": 29,
+          "poolPct": 44.3,
+          "refundCoins": 465,
+          "netSpentCoins": 5427
+         },
+         "90": {
+          "draws": 85,
+          "poolPct": 70.8,
+          "refundCoins": 2578,
+          "netSpentCoins": 14395
+         },
+         "365": {
+          "draws": 333,
+          "poolPct": 87.6,
+          "refundCoins": 15910,
+          "netSpentCoins": 50662
+         }
+        }
+       },
+       {
+        "persona": "friendN",
+        "coinsPerYear": 50790,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 4,
+          "poolPct": 8.8,
+          "refundCoins": 9,
+          "netSpentCoins": 794
+         },
+         "30": {
+          "draws": 14,
+          "poolPct": 26.5,
+          "refundCoins": 114,
+          "netSpentCoins": 2680
+         },
+         "90": {
+          "draws": 40,
+          "poolPct": 53,
+          "refundCoins": 773,
+          "netSpentCoins": 7149
+         },
+         "365": {
+          "draws": 158,
+          "poolPct": 81.1,
+          "refundCoins": 6270,
+          "netSpentCoins": 25268
+         }
+        }
+       },
+       {
+        "persona": "w2",
+        "coinsPerYear": 18160,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 4,
+          "poolPct": 9,
+          "refundCoins": 8,
+          "netSpentCoins": 809
+         },
+         "30": {
+          "draws": 11,
+          "poolPct": 21.8,
+          "refundCoins": 80,
+          "netSpentCoins": 2150
+         },
+         "90": {
+          "draws": 29,
+          "poolPct": 44.3,
+          "refundCoins": 479,
+          "netSpentCoins": 5404
+         },
+         "365": {
+          "draws": 109,
+          "poolPct": 76,
+          "refundCoins": 3812,
+          "netSpentCoins": 18043
+         }
+        }
+       },
+       {
+        "persona": "w2",
+        "coinsPerYear": 18160,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 2,
+          "poolPct": 4.6,
+          "refundCoins": 1,
+          "netSpentCoins": 399
+         },
+         "30": {
+          "draws": 5,
+          "poolPct": 10.9,
+          "refundCoins": 16,
+          "netSpentCoins": 994
+         },
+         "90": {
+          "draws": 14,
+          "poolPct": 26.2,
+          "refundCoins": 121,
+          "netSpentCoins": 2674
+         },
+         "365": {
+          "draws": 51,
+          "poolPct": 59.2,
+          "refundCoins": 1167,
+          "netSpentCoins": 8974
+         }
+        }
+       }
+      ]
+     },
+     {
+      "rule": "proportional 10/20/40/100/200% of price",
+      "refund": {
+       "common": 20,
+       "rare": 40,
+       "epic": 80,
+       "legendary": 200,
+       "mythic": 400
+      },
+      "perDraw": [
+       {
+        "ownedPct": 0,
+        "refundPerDraw": 0,
+        "netCostPerDraw": 200,
+        "returnPct": 0,
+        "netCostPerNewItem": 200
+       },
+       {
+        "ownedPct": 50,
+        "refundPerDraw": 23.38,
+        "netCostPerDraw": 176.62,
+        "returnPct": 11.7,
+        "netCostPerNewItem": 353.2
+       },
+       {
+        "ownedPct": 90,
+        "refundPerDraw": 42.08,
+        "netCostPerDraw": 157.92,
+        "returnPct": 21,
+        "netCostPerNewItem": 1579.2
+       }
+      ],
+      "specificItem": [
+       {
+        "tier": "common",
+        "grossCoins": 4985,
+        "shopAvg": 240,
+        "ratio": 20.8
+       },
+       {
+        "tier": "rare",
+        "grossCoins": 5184,
+        "shopAvg": 672,
+        "ratio": 7.7
+       },
+       {
+        "tier": "epic",
+        "grossCoins": 14811,
+        "shopAvg": 1725,
+        "ratio": 8.6
+       },
+       {
+        "tier": "legendary",
+        "grossCoins": 23926,
+        "shopAvg": 4350,
+        "ratio": 5.5
+       },
+       {
+        "tier": "mythic",
+        "grossCoins": 1296000,
+        "shopAvg": 10560,
+        "ratio": 122.7
+       }
+      ],
+      "listValuePerCoin": 4.31,
+      "personas": [
+       {
+        "persona": "m15",
+        "coinsPerYear": 27940,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 6,
+          "poolPct": 12.9,
+          "refundCoins": 16,
+          "netSpentCoins": 1187
+         },
+         "30": {
+          "draws": 17,
+          "poolPct": 31.3,
+          "refundCoins": 142,
+          "netSpentCoins": 3333
+         },
+         "90": {
+          "draws": 45,
+          "poolPct": 56.2,
+          "refundCoins": 772,
+          "netSpentCoins": 8157
+         },
+         "365": {
+          "draws": 166,
+          "poolPct": 82.2,
+          "refundCoins": 5380,
+          "netSpentCoins": 27832
+         }
+        }
+       },
+       {
+        "persona": "m15",
+        "coinsPerYear": 27940,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 3,
+          "poolPct": 6.6,
+          "refundCoins": 5,
+          "netSpentCoins": 595
+         },
+         "30": {
+          "draws": 8,
+          "poolPct": 16.6,
+          "refundCoins": 36,
+          "netSpentCoins": 1594
+         },
+         "90": {
+          "draws": 21,
+          "poolPct": 35.8,
+          "refundCoins": 205,
+          "netSpentCoins": 4029
+         },
+         "365": {
+          "draws": 79,
+          "poolPct": 69.6,
+          "refundCoins": 1890,
+          "netSpentCoins": 13858
+         }
+        }
+       },
+       {
+        "persona": "m30",
+        "coinsPerYear": 43090,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 8,
+          "poolPct": 16.9,
+          "refundCoins": 32,
+          "netSpentCoins": 1610
+         },
+         "30": {
+          "draws": 27,
+          "poolPct": 41.9,
+          "refundCoins": 316,
+          "netSpentCoins": 5059
+         },
+         "90": {
+          "draws": 70,
+          "poolPct": 67.4,
+          "refundCoins": 1574,
+          "netSpentCoins": 12458
+         },
+         "365": {
+          "draws": 263,
+          "poolPct": 86.6,
+          "refundCoins": 9671,
+          "netSpentCoins": 42967
+         }
+        }
+       },
+       {
+        "persona": "m30",
+        "coinsPerYear": 43090,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 4,
+          "poolPct": 8.8,
+          "refundCoins": 7,
+          "netSpentCoins": 793
+         },
+         "30": {
+          "draws": 13,
+          "poolPct": 24.8,
+          "refundCoins": 79,
+          "netSpentCoins": 2509
+         },
+         "90": {
+          "draws": 33,
+          "poolPct": 47.6,
+          "refundCoins": 459,
+          "netSpentCoins": 6178
+         },
+         "365": {
+          "draws": 125,
+          "poolPct": 77.9,
+          "refundCoins": 3652,
+          "netSpentCoins": 21437
+         }
+        }
+       },
+       {
+        "persona": "m60",
+        "coinsPerYear": 90490,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 17,
+          "poolPct": 30.6,
+          "refundCoins": 136,
+          "netSpentCoins": 3255
+         },
+         "30": {
+          "draws": 55,
+          "poolPct": 60.9,
+          "refundCoins": 1065,
+          "netSpentCoins": 9917
+         },
+         "90": {
+          "draws": 153,
+          "poolPct": 81.2,
+          "refundCoins": 4786,
+          "netSpentCoins": 25893
+         },
+         "365": {
+          "draws": 570,
+          "poolPct": 89.3,
+          "refundCoins": 23666,
+          "netSpentCoins": 90372
+         }
+        }
+       },
+       {
+        "persona": "m60",
+        "coinsPerYear": 90490,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 8,
+          "poolPct": 16.7,
+          "refundCoins": 30,
+          "netSpentCoins": 1574
+         },
+         "30": {
+          "draws": 26,
+          "poolPct": 41.4,
+          "refundCoins": 300,
+          "netSpentCoins": 4909
+         },
+         "90": {
+          "draws": 73,
+          "poolPct": 67.5,
+          "refundCoins": 1673,
+          "netSpentCoins": 12897
+         },
+         "365": {
+          "draws": 277,
+          "poolPct": 86.8,
+          "refundCoins": 10220,
+          "netSpentCoins": 45135
+         }
+        }
+       },
+       {
+        "persona": "m120",
+        "coinsPerYear": 131400,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 26,
+          "poolPct": 40.7,
+          "refundCoins": 292,
+          "netSpentCoins": 4842
+         },
+         "30": {
+          "draws": 86,
+          "poolPct": 71.4,
+          "refundCoins": 2149,
+          "netSpentCoins": 15095
+         },
+         "90": {
+          "draws": 231,
+          "poolPct": 85.5,
+          "refundCoins": 8191,
+          "netSpentCoins": 37912
+         },
+         "365": {
+          "draws": 837,
+          "poolPct": 89.8,
+          "refundCoins": 36116,
+          "netSpentCoins": 131294
+         }
+        }
+       },
+       {
+        "persona": "m120",
+        "coinsPerYear": 131400,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 12,
+          "poolPct": 23.4,
+          "refundCoins": 77,
+          "netSpentCoins": 2351
+         },
+         "30": {
+          "draws": 41,
+          "poolPct": 53.1,
+          "refundCoins": 658,
+          "netSpentCoins": 7501
+         },
+         "90": {
+          "draws": 110,
+          "poolPct": 75.9,
+          "refundCoins": 3038,
+          "netSpentCoins": 18895
+         },
+         "365": {
+          "draws": 409,
+          "poolPct": 88.7,
+          "refundCoins": 16253,
+          "netSpentCoins": 65589
+         }
+        }
+       },
+       {
+        "persona": "offN",
+        "coinsPerYear": 27370,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 6,
+          "poolPct": 13,
+          "refundCoins": 18,
+          "netSpentCoins": 1184
+         },
+         "30": {
+          "draws": 16,
+          "poolPct": 29.9,
+          "refundCoins": 125,
+          "netSpentCoins": 3135
+         },
+         "90": {
+          "draws": 43,
+          "poolPct": 54.7,
+          "refundCoins": 707,
+          "netSpentCoins": 7794
+         },
+         "365": {
+          "draws": 162,
+          "poolPct": 82.1,
+          "refundCoins": 5174,
+          "netSpentCoins": 27253
+         }
+        }
+       },
+       {
+        "persona": "offN",
+        "coinsPerYear": 27370,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 3,
+          "poolPct": 6.8,
+          "refundCoins": 3,
+          "netSpentCoins": 597
+         },
+         "30": {
+          "draws": 8,
+          "poolPct": 16.6,
+          "refundCoins": 31,
+          "netSpentCoins": 1571
+         },
+         "90": {
+          "draws": 20,
+          "poolPct": 34.9,
+          "refundCoins": 190,
+          "netSpentCoins": 3837
+         },
+         "365": {
+          "draws": 77,
+          "poolPct": 69.9,
+          "refundCoins": 1819,
+          "netSpentCoins": 13577
+         }
+        }
+       },
+       {
+        "persona": "friendN",
+        "coinsPerYear": 50790,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 9,
+          "poolPct": 18.3,
+          "refundCoins": 40,
+          "netSpentCoins": 1762
+         },
+         "30": {
+          "draws": 29,
+          "poolPct": 44.1,
+          "refundCoins": 364,
+          "netSpentCoins": 5442
+         },
+         "90": {
+          "draws": 82,
+          "poolPct": 70.5,
+          "refundCoins": 1985,
+          "netSpentCoins": 14398
+         },
+         "365": {
+          "draws": 312,
+          "poolPct": 87.4,
+          "refundCoins": 11828,
+          "netSpentCoins": 50670
+         }
+        }
+       },
+       {
+        "persona": "friendN",
+        "coinsPerYear": 50790,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 4,
+          "poolPct": 8.8,
+          "refundCoins": 7,
+          "netSpentCoins": 793
+         },
+         "30": {
+          "draws": 14,
+          "poolPct": 26.3,
+          "refundCoins": 86,
+          "netSpentCoins": 2679
+         },
+         "90": {
+          "draws": 39,
+          "poolPct": 52.2,
+          "refundCoins": 592,
+          "netSpentCoins": 7134
+         },
+         "365": {
+          "draws": 149,
+          "poolPct": 81,
+          "refundCoins": 4620,
+          "netSpentCoins": 25275
+         }
+        }
+       },
+       {
+        "persona": "w2",
+        "coinsPerYear": 18160,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 4,
+          "poolPct": 9,
+          "refundCoins": 7,
+          "netSpentCoins": 813
+         },
+         "30": {
+          "draws": 11,
+          "poolPct": 22,
+          "refundCoins": 57,
+          "netSpentCoins": 2153
+         },
+         "90": {
+          "draws": 29,
+          "poolPct": 44.1,
+          "refundCoins": 359,
+          "netSpentCoins": 5401
+         },
+         "365": {
+          "draws": 104,
+          "poolPct": 75.5,
+          "refundCoins": 2830,
+          "netSpentCoins": 18053
+         }
+        }
+       },
+       {
+        "persona": "w2",
+        "coinsPerYear": 18160,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 2,
+          "poolPct": 4.5,
+          "refundCoins": 2,
+          "netSpentCoins": 398
+         },
+         "30": {
+          "draws": 5,
+          "poolPct": 10.9,
+          "refundCoins": 13,
+          "netSpentCoins": 996
+         },
+         "90": {
+          "draws": 14,
+          "poolPct": 26,
+          "refundCoins": 91,
+          "netSpentCoins": 2652
+         },
+         "365": {
+          "draws": 49,
+          "poolPct": 59,
+          "refundCoins": 909,
+          "netSpentCoins": 8987
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "price": 250,
+    "rules": [
+     {
+      "rule": "fixed 25/50/100/250/500 (today)",
+      "refund": {
+       "common": 25,
+       "rare": 50,
+       "epic": 100,
+       "legendary": 250,
+       "mythic": 500
+      },
+      "perDraw": [
+       {
+        "ownedPct": 0,
+        "refundPerDraw": 0,
+        "netCostPerDraw": 250,
+        "returnPct": 0,
+        "netCostPerNewItem": 250
+       },
+       {
+        "ownedPct": 50,
+        "refundPerDraw": 29.22,
+        "netCostPerDraw": 220.78,
+        "returnPct": 11.7,
+        "netCostPerNewItem": 441.6
+       },
+       {
+        "ownedPct": 90,
+        "refundPerDraw": 52.6,
+        "netCostPerDraw": 197.4,
+        "returnPct": 21,
+        "netCostPerNewItem": 1974
+       }
+      ],
+      "specificItem": [
+       {
+        "tier": "common",
+        "grossCoins": 6231,
+        "shopAvg": 240,
+        "ratio": 26
+       },
+       {
+        "tier": "rare",
+        "grossCoins": 6480,
+        "shopAvg": 672,
+        "ratio": 9.6
+       },
+       {
+        "tier": "epic",
+        "grossCoins": 18514,
+        "shopAvg": 1725,
+        "ratio": 10.7
+       },
+       {
+        "tier": "legendary",
+        "grossCoins": 29908,
+        "shopAvg": 4350,
+        "ratio": 6.9
+       },
+       {
+        "tier": "mythic",
+        "grossCoins": 1620000,
+        "shopAvg": 10560,
+        "ratio": 153.4
+       }
+      ],
+      "listValuePerCoin": 3.45,
+      "personas": [
+       {
+        "persona": "m15",
+        "coinsPerYear": 27940,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 5,
+          "poolPct": 10.9,
+          "refundCoins": 14,
+          "netSpentCoins": 1236
+         },
+         "30": {
+          "draws": 14,
+          "poolPct": 26.3,
+          "refundCoins": 113,
+          "netSpentCoins": 3365
+         },
+         "90": {
+          "draws": 35,
+          "poolPct": 49.6,
+          "refundCoins": 638,
+          "netSpentCoins": 8125
+         },
+         "365": {
+          "draws": 131,
+          "poolPct": 79.5,
+          "refundCoins": 4873,
+          "netSpentCoins": 27796
+         }
+        }
+       },
+       {
+        "persona": "m15",
+        "coinsPerYear": 27940,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 2,
+          "poolPct": 4.6,
+          "refundCoins": 2,
+          "netSpentCoins": 498
+         },
+         "30": {
+          "draws": 6,
+          "poolPct": 13.7,
+          "refundCoins": 23,
+          "netSpentCoins": 1582
+         },
+         "90": {
+          "draws": 17,
+          "poolPct": 30.4,
+          "refundCoins": 160,
+          "netSpentCoins": 4004
+         },
+         "365": {
+          "draws": 62,
+          "poolPct": 64.8,
+          "refundCoins": 1586,
+          "netSpentCoins": 13819
+         }
+        }
+       },
+       {
+        "persona": "m30",
+        "coinsPerYear": 43090,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 7,
+          "poolPct": 14.9,
+          "refundCoins": 28,
+          "netSpentCoins": 1726
+         },
+         "30": {
+          "draws": 21,
+          "poolPct": 36,
+          "refundCoins": 261,
+          "netSpentCoins": 5035
+         },
+         "90": {
+          "draws": 55,
+          "poolPct": 61.4,
+          "refundCoins": 1360,
+          "netSpentCoins": 12423
+         },
+         "365": {
+          "draws": 208,
+          "poolPct": 84.8,
+          "refundCoins": 8994,
+          "netSpentCoins": 42942
+         }
+        }
+       },
+       {
+        "persona": "m30",
+        "coinsPerYear": 43090,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 3,
+          "poolPct": 6.8,
+          "refundCoins": 4,
+          "netSpentCoins": 748
+         },
+         "30": {
+          "draws": 10,
+          "poolPct": 20.2,
+          "refundCoins": 63,
+          "netSpentCoins": 2448
+         },
+         "90": {
+          "draws": 26,
+          "poolPct": 41.2,
+          "refundCoins": 389,
+          "netSpentCoins": 6152
+         },
+         "365": {
+          "draws": 99,
+          "poolPct": 74,
+          "refundCoins": 3248,
+          "netSpentCoins": 21394
+         }
+        }
+       },
+       {
+        "persona": "m60",
+        "coinsPerYear": 90490,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 13,
+          "poolPct": 25.3,
+          "refundCoins": 95,
+          "netSpentCoins": 3185
+         },
+         "30": {
+          "draws": 43,
+          "poolPct": 54.8,
+          "refundCoins": 896,
+          "netSpentCoins": 9895
+         },
+         "90": {
+          "draws": 121,
+          "poolPct": 77.8,
+          "refundCoins": 4319,
+          "netSpentCoins": 25867
+         },
+         "365": {
+          "draws": 452,
+          "poolPct": 88.9,
+          "refundCoins": 22779,
+          "netSpentCoins": 90338
+         }
+        }
+       },
+       {
+        "persona": "m60",
+        "coinsPerYear": 90490,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 6,
+          "poolPct": 13,
+          "refundCoins": 25,
+          "netSpentCoins": 1496
+         },
+         "30": {
+          "draws": 20,
+          "poolPct": 34.7,
+          "refundCoins": 245,
+          "netSpentCoins": 4866
+         },
+         "90": {
+          "draws": 57,
+          "poolPct": 61.9,
+          "refundCoins": 1414,
+          "netSpentCoins": 12871
+         },
+         "365": {
+          "draws": 219,
+          "poolPct": 85,
+          "refundCoins": 9531,
+          "netSpentCoins": 45097
+         }
+        }
+       },
+       {
+        "persona": "m120",
+        "coinsPerYear": 131400,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 20,
+          "poolPct": 34.8,
+          "refundCoins": 223,
+          "netSpentCoins": 4824
+         },
+         "30": {
+          "draws": 68,
+          "poolPct": 66.7,
+          "refundCoins": 1843,
+          "netSpentCoins": 15065
+         },
+         "90": {
+          "draws": 182,
+          "poolPct": 83.5,
+          "refundCoins": 7546,
+          "netSpentCoins": 37891
+         },
+         "365": {
+          "draws": 666,
+          "poolPct": 89.5,
+          "refundCoins": 35335,
+          "netSpentCoins": 131266
+         }
+        }
+       },
+       {
+        "persona": "m120",
+        "coinsPerYear": 131400,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 10,
+          "poolPct": 19.8,
+          "refundCoins": 52,
+          "netSpentCoins": 2370
+         },
+         "30": {
+          "draws": 32,
+          "poolPct": 47.2,
+          "refundCoins": 545,
+          "netSpentCoins": 7480
+         },
+         "90": {
+          "draws": 86,
+          "poolPct": 72.3,
+          "refundCoins": 2647,
+          "netSpentCoins": 18868
+         },
+         "365": {
+          "draws": 324,
+          "poolPct": 87.8,
+          "refundCoins": 15492,
+          "netSpentCoins": 65566
+         }
+        }
+       },
+       {
+        "persona": "offN",
+        "coinsPerYear": 27370,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 5,
+          "poolPct": 10.9,
+          "refundCoins": 14,
+          "netSpentCoins": 1237
+         },
+         "30": {
+          "draws": 13,
+          "poolPct": 24.9,
+          "refundCoins": 103,
+          "netSpentCoins": 3160
+         },
+         "90": {
+          "draws": 33,
+          "poolPct": 47.9,
+          "refundCoins": 586,
+          "netSpentCoins": 7774
+         },
+         "365": {
+          "draws": 128,
+          "poolPct": 78.4,
+          "refundCoins": 4726,
+          "netSpentCoins": 27225
+         }
+        }
+       },
+       {
+        "persona": "offN",
+        "coinsPerYear": 27370,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 2,
+          "poolPct": 4.5,
+          "refundCoins": 2,
+          "netSpentCoins": 498
+         },
+         "30": {
+          "draws": 6,
+          "poolPct": 12.9,
+          "refundCoins": 21,
+          "netSpentCoins": 1482
+         },
+         "90": {
+          "draws": 16,
+          "poolPct": 29.3,
+          "refundCoins": 148,
+          "netSpentCoins": 3846
+         },
+         "365": {
+          "draws": 60,
+          "poolPct": 63.7,
+          "refundCoins": 1546,
+          "netSpentCoins": 13547
+         }
+        }
+       },
+       {
+        "persona": "friendN",
+        "coinsPerYear": 50790,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 7,
+          "poolPct": 14.8,
+          "refundCoins": 27,
+          "netSpentCoins": 1724
+         },
+         "30": {
+          "draws": 23,
+          "poolPct": 37.9,
+          "refundCoins": 305,
+          "netSpentCoins": 5412
+         },
+         "90": {
+          "draws": 64,
+          "poolPct": 65.8,
+          "refundCoins": 1738,
+          "netSpentCoins": 14372
+         },
+         "365": {
+          "draws": 247,
+          "poolPct": 86.2,
+          "refundCoins": 11193,
+          "netSpentCoins": 50644
+         }
+        }
+       },
+       {
+        "persona": "friendN",
+        "coinsPerYear": 50790,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 3,
+          "poolPct": 6.7,
+          "refundCoins": 6,
+          "netSpentCoins": 745
+         },
+         "30": {
+          "draws": 11,
+          "poolPct": 21.6,
+          "refundCoins": 81,
+          "netSpentCoins": 2681
+         },
+         "90": {
+          "draws": 30,
+          "poolPct": 45.8,
+          "refundCoins": 494,
+          "netSpentCoins": 7130
+         },
+         "365": {
+          "draws": 118,
+          "poolPct": 77.7,
+          "refundCoins": 4181,
+          "netSpentCoins": 25242
+         }
+        }
+       },
+       {
+        "persona": "w2",
+        "coinsPerYear": 18160,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 3,
+          "poolPct": 6.9,
+          "refundCoins": 4,
+          "netSpentCoins": 758
+         },
+         "30": {
+          "draws": 9,
+          "poolPct": 18.3,
+          "refundCoins": 53,
+          "netSpentCoins": 2204
+         },
+         "90": {
+          "draws": 23,
+          "poolPct": 37.8,
+          "refundCoins": 295,
+          "netSpentCoins": 5376
+         },
+         "365": {
+          "draws": 82,
+          "poolPct": 70.8,
+          "refundCoins": 2461,
+          "netSpentCoins": 18014
+         }
+        }
+       },
+       {
+        "persona": "w2",
+        "coinsPerYear": 18160,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 1,
+          "poolPct": 2.3,
+          "refundCoins": 0,
+          "netSpentCoins": 250
+         },
+         "30": {
+          "draws": 4,
+          "poolPct": 8.9,
+          "refundCoins": 7,
+          "netSpentCoins": 993
+         },
+         "90": {
+          "draws": 11,
+          "poolPct": 22.1,
+          "refundCoins": 67,
+          "netSpentCoins": 2689
+         },
+         "365": {
+          "draws": 39,
+          "poolPct": 52.2,
+          "refundCoins": 752,
+          "netSpentCoins": 8946
+         }
+        }
+       }
+      ]
+     },
+     {
+      "rule": "proportional 10/20/40/100/200% of price",
+      "refund": {
+       "common": 25,
+       "rare": 50,
+       "epic": 100,
+       "legendary": 250,
+       "mythic": 500
+      },
+      "perDraw": [
+       {
+        "ownedPct": 0,
+        "refundPerDraw": 0,
+        "netCostPerDraw": 250,
+        "returnPct": 0,
+        "netCostPerNewItem": 250
+       },
+       {
+        "ownedPct": 50,
+        "refundPerDraw": 29.22,
+        "netCostPerDraw": 220.78,
+        "returnPct": 11.7,
+        "netCostPerNewItem": 441.6
+       },
+       {
+        "ownedPct": 90,
+        "refundPerDraw": 52.6,
+        "netCostPerDraw": 197.4,
+        "returnPct": 21,
+        "netCostPerNewItem": 1974
+       }
+      ],
+      "specificItem": [
+       {
+        "tier": "common",
+        "grossCoins": 6231,
+        "shopAvg": 240,
+        "ratio": 26
+       },
+       {
+        "tier": "rare",
+        "grossCoins": 6480,
+        "shopAvg": 672,
+        "ratio": 9.6
+       },
+       {
+        "tier": "epic",
+        "grossCoins": 18514,
+        "shopAvg": 1725,
+        "ratio": 10.7
+       },
+       {
+        "tier": "legendary",
+        "grossCoins": 29908,
+        "shopAvg": 4350,
+        "ratio": 6.9
+       },
+       {
+        "tier": "mythic",
+        "grossCoins": 1620000,
+        "shopAvg": 10560,
+        "ratio": 153.4
+       }
+      ],
+      "listValuePerCoin": 3.45,
+      "personas": [
+       {
+        "persona": "m15",
+        "coinsPerYear": 27940,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 5,
+          "poolPct": 10.9,
+          "refundCoins": 12,
+          "netSpentCoins": 1238
+         },
+         "30": {
+          "draws": 14,
+          "poolPct": 26.2,
+          "refundCoins": 114,
+          "netSpentCoins": 3357
+         },
+         "90": {
+          "draws": 35,
+          "poolPct": 49.2,
+          "refundCoins": 647,
+          "netSpentCoins": 8126
+         },
+         "365": {
+          "draws": 130,
+          "poolPct": 78.8,
+          "refundCoins": 4821,
+          "netSpentCoins": 27793
+         }
+        }
+       },
+       {
+        "persona": "m15",
+        "coinsPerYear": 27940,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 2,
+          "poolPct": 4.5,
+          "refundCoins": 2,
+          "netSpentCoins": 498
+         },
+         "30": {
+          "draws": 6,
+          "poolPct": 13.6,
+          "refundCoins": 23,
+          "netSpentCoins": 1576
+         },
+         "90": {
+          "draws": 17,
+          "poolPct": 30.5,
+          "refundCoins": 156,
+          "netSpentCoins": 3997
+         },
+         "365": {
+          "draws": 62,
+          "poolPct": 64.4,
+          "refundCoins": 1631,
+          "netSpentCoins": 13824
+         }
+        }
+       },
+       {
+        "persona": "m30",
+        "coinsPerYear": 43090,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 7,
+          "poolPct": 14.8,
+          "refundCoins": 26,
+          "netSpentCoins": 1725
+         },
+         "30": {
+          "draws": 21,
+          "poolPct": 36.1,
+          "refundCoins": 253,
+          "netSpentCoins": 5030
+         },
+         "90": {
+          "draws": 55,
+          "poolPct": 61.6,
+          "refundCoins": 1332,
+          "netSpentCoins": 12420
+         },
+         "365": {
+          "draws": 207,
+          "poolPct": 84.6,
+          "refundCoins": 8920,
+          "netSpentCoins": 42938
+         }
+        }
+       },
+       {
+        "persona": "m30",
+        "coinsPerYear": 43090,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 3,
+          "poolPct": 6.7,
+          "refundCoins": 5,
+          "netSpentCoins": 745
+         },
+         "30": {
+          "draws": 10,
+          "poolPct": 19.7,
+          "refundCoins": 71,
+          "netSpentCoins": 2441
+         },
+         "90": {
+          "draws": 26,
+          "poolPct": 41.4,
+          "refundCoins": 374,
+          "netSpentCoins": 6156
+         },
+         "365": {
+          "draws": 99,
+          "poolPct": 74.4,
+          "refundCoins": 3266,
+          "netSpentCoins": 21401
+         }
+        }
+       },
+       {
+        "persona": "m60",
+        "coinsPerYear": 90490,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 13,
+          "poolPct": 25.1,
+          "refundCoins": 97,
+          "netSpentCoins": 3182
+         },
+         "30": {
+          "draws": 43,
+          "poolPct": 55.2,
+          "refundCoins": 883,
+          "netSpentCoins": 9898
+         },
+         "90": {
+          "draws": 121,
+          "poolPct": 77.8,
+          "refundCoins": 4345,
+          "netSpentCoins": 25863
+         },
+         "365": {
+          "draws": 453,
+          "poolPct": 88.8,
+          "refundCoins": 22858,
+          "netSpentCoins": 90343
+         }
+        }
+       },
+       {
+        "persona": "m60",
+        "coinsPerYear": 90490,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 6,
+          "poolPct": 12.8,
+          "refundCoins": 23,
+          "netSpentCoins": 1490
+         },
+         "30": {
+          "draws": 20,
+          "poolPct": 35,
+          "refundCoins": 247,
+          "netSpentCoins": 4864
+         },
+         "90": {
+          "draws": 57,
+          "poolPct": 62.7,
+          "refundCoins": 1451,
+          "netSpentCoins": 12872
+         },
+         "365": {
+          "draws": 219,
+          "poolPct": 85,
+          "refundCoins": 9603,
+          "netSpentCoins": 45084
+         }
+        }
+       },
+       {
+        "persona": "m120",
+        "coinsPerYear": 131400,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 20,
+          "poolPct": 34.6,
+          "refundCoins": 241,
+          "netSpentCoins": 4820
+         },
+         "30": {
+          "draws": 68,
+          "poolPct": 66.4,
+          "refundCoins": 1831,
+          "netSpentCoins": 15070
+         },
+         "90": {
+          "draws": 181,
+          "poolPct": 82.8,
+          "refundCoins": 7471,
+          "netSpentCoins": 37893
+         },
+         "365": {
+          "draws": 665,
+          "poolPct": 89.4,
+          "refundCoins": 35000,
+          "netSpentCoins": 131258
+         }
+        }
+       },
+       {
+        "persona": "m120",
+        "coinsPerYear": 131400,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 10,
+          "poolPct": 19.6,
+          "refundCoins": 58,
+          "netSpentCoins": 2377
+         },
+         "30": {
+          "draws": 32,
+          "poolPct": 47,
+          "refundCoins": 538,
+          "netSpentCoins": 7481
+         },
+         "90": {
+          "draws": 86,
+          "poolPct": 71.2,
+          "refundCoins": 2659,
+          "netSpentCoins": 18865
+         },
+         "365": {
+          "draws": 324,
+          "poolPct": 87.6,
+          "refundCoins": 15398,
+          "netSpentCoins": 65569
+         }
+        }
+       },
+       {
+        "persona": "offN",
+        "coinsPerYear": 27370,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 5,
+          "poolPct": 10.9,
+          "refundCoins": 14,
+          "netSpentCoins": 1237
+         },
+         "30": {
+          "draws": 13,
+          "poolPct": 25.1,
+          "refundCoins": 99,
+          "netSpentCoins": 3161
+         },
+         "90": {
+          "draws": 33,
+          "poolPct": 48.2,
+          "refundCoins": 590,
+          "netSpentCoins": 7779
+         },
+         "365": {
+          "draws": 128,
+          "poolPct": 78.5,
+          "refundCoins": 4682,
+          "netSpentCoins": 27212
+         }
+        }
+       },
+       {
+        "persona": "offN",
+        "coinsPerYear": 27370,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 2,
+          "poolPct": 4.6,
+          "refundCoins": 1,
+          "netSpentCoins": 499
+         },
+         "30": {
+          "draws": 6,
+          "poolPct": 12.8,
+          "refundCoins": 20,
+          "netSpentCoins": 1482
+         },
+         "90": {
+          "draws": 16,
+          "poolPct": 29.2,
+          "refundCoins": 151,
+          "netSpentCoins": 3850
+         },
+         "365": {
+          "draws": 60,
+          "poolPct": 63.8,
+          "refundCoins": 1566,
+          "netSpentCoins": 13547
+         }
+        }
+       },
+       {
+        "persona": "friendN",
+        "coinsPerYear": 50790,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 7,
+          "poolPct": 14.6,
+          "refundCoins": 30,
+          "netSpentCoins": 1722
+         },
+         "30": {
+          "draws": 23,
+          "poolPct": 37.9,
+          "refundCoins": 293,
+          "netSpentCoins": 5410
+         },
+         "90": {
+          "draws": 64,
+          "poolPct": 65.7,
+          "refundCoins": 1707,
+          "netSpentCoins": 14368
+         },
+         "365": {
+          "draws": 247,
+          "poolPct": 86.1,
+          "refundCoins": 11115,
+          "netSpentCoins": 50646
+         }
+        }
+       },
+       {
+        "persona": "friendN",
+        "coinsPerYear": 50790,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 3,
+          "poolPct": 6.7,
+          "refundCoins": 6,
+          "netSpentCoins": 746
+         },
+         "30": {
+          "draws": 11,
+          "poolPct": 21.9,
+          "refundCoins": 74,
+          "netSpentCoins": 2686
+         },
+         "90": {
+          "draws": 31,
+          "poolPct": 45.3,
+          "refundCoins": 503,
+          "netSpentCoins": 7123
+         },
+         "365": {
+          "draws": 118,
+          "poolPct": 77.2,
+          "refundCoins": 4220,
+          "netSpentCoins": 25244
+         }
+        }
+       },
+       {
+        "persona": "w2",
+        "coinsPerYear": 18160,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 3,
+          "poolPct": 6.8,
+          "refundCoins": 4,
+          "netSpentCoins": 754
+         },
+         "30": {
+          "draws": 9,
+          "poolPct": 18.4,
+          "refundCoins": 43,
+          "netSpentCoins": 2210
+         },
+         "90": {
+          "draws": 23,
+          "poolPct": 37.9,
+          "refundCoins": 275,
+          "netSpentCoins": 5375
+         },
+         "365": {
+          "draws": 82,
+          "poolPct": 71,
+          "refundCoins": 2478,
+          "netSpentCoins": 18025
+         }
+        }
+       },
+       {
+        "persona": "w2",
+        "coinsPerYear": 18160,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 1,
+          "poolPct": 2.3,
+          "refundCoins": 0,
+          "netSpentCoins": 250
+         },
+         "30": {
+          "draws": 4,
+          "poolPct": 8.9,
+          "refundCoins": 9,
+          "netSpentCoins": 993
+         },
+         "90": {
+          "draws": 11,
+          "poolPct": 21.7,
+          "refundCoins": 73,
+          "netSpentCoins": 2683
+         },
+         "365": {
+          "draws": 39,
+          "poolPct": 52.1,
+          "refundCoins": 727,
+          "netSpentCoins": 8945
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "price": 300,
+    "rules": [
+     {
+      "rule": "fixed 25/50/100/250/500 (today)",
+      "refund": {
+       "common": 25,
+       "rare": 50,
+       "epic": 100,
+       "legendary": 250,
+       "mythic": 500
+      },
+      "perDraw": [
+       {
+        "ownedPct": 0,
+        "refundPerDraw": 0,
+        "netCostPerDraw": 300,
+        "returnPct": 0,
+        "netCostPerNewItem": 300
+       },
+       {
+        "ownedPct": 50,
+        "refundPerDraw": 29.22,
+        "netCostPerDraw": 270.78,
+        "returnPct": 9.7,
+        "netCostPerNewItem": 541.6
+       },
+       {
+        "ownedPct": 90,
+        "refundPerDraw": 52.6,
+        "netCostPerDraw": 247.4,
+        "returnPct": 17.5,
+        "netCostPerNewItem": 2474
+       }
+      ],
+      "specificItem": [
+       {
+        "tier": "common",
+        "grossCoins": 7477,
+        "shopAvg": 240,
+        "ratio": 31.2
+       },
+       {
+        "tier": "rare",
+        "grossCoins": 7776,
+        "shopAvg": 672,
+        "ratio": 11.6
+       },
+       {
+        "tier": "epic",
+        "grossCoins": 22217,
+        "shopAvg": 1725,
+        "ratio": 12.9
+       },
+       {
+        "tier": "legendary",
+        "grossCoins": 35889,
+        "shopAvg": 4350,
+        "ratio": 8.3
+       },
+       {
+        "tier": "mythic",
+        "grossCoins": 1944000,
+        "shopAvg": 10560,
+        "ratio": 184.1
+       }
+      ],
+      "listValuePerCoin": 2.87,
+      "personas": [
+       {
+        "persona": "m15",
+        "coinsPerYear": 27940,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 4,
+          "poolPct": 8.9,
+          "refundCoins": 10,
+          "netSpentCoins": 1192
+         },
+         "30": {
+          "draws": 11,
+          "poolPct": 22,
+          "refundCoins": 83,
+          "netSpentCoins": 3268
+         },
+         "90": {
+          "draws": 28,
+          "poolPct": 43.5,
+          "refundCoins": 443,
+          "netSpentCoins": 8100
+         },
+         "365": {
+          "draws": 104,
+          "poolPct": 75.3,
+          "refundCoins": 3525,
+          "netSpentCoins": 27768
+         }
+        }
+       },
+       {
+        "persona": "m15",
+        "coinsPerYear": 27940,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 2,
+        "at": {
+         "7": {
+          "draws": 2,
+          "poolPct": 4.6,
+          "refundCoins": 1,
+          "netSpentCoins": 599
+         },
+         "30": {
+          "draws": 5,
+          "poolPct": 11,
+          "refundCoins": 13,
+          "netSpentCoins": 1499
+         },
+         "90": {
+          "draws": 14,
+          "poolPct": 26,
+          "refundCoins": 112,
+          "netSpentCoins": 3992
+         },
+         "365": {
+          "draws": 50,
+          "poolPct": 58.6,
+          "refundCoins": 1145,
+          "netSpentCoins": 13798
+         }
+        }
+       },
+       {
+        "persona": "m30",
+        "coinsPerYear": 43090,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 5,
+          "poolPct": 11.2,
+          "refundCoins": 14,
+          "netSpentCoins": 1535
+         },
+         "30": {
+          "draws": 17,
+          "poolPct": 31,
+          "refundCoins": 177,
+          "netSpentCoins": 4983
+         },
+         "90": {
+          "draws": 45,
+          "poolPct": 55.7,
+          "refundCoins": 951,
+          "netSpentCoins": 12401
+         },
+         "365": {
+          "draws": 165,
+          "poolPct": 82.1,
+          "refundCoins": 6653,
+          "netSpentCoins": 42919
+         }
+        }
+       },
+       {
+        "persona": "m30",
+        "coinsPerYear": 43090,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 2,
+        "at": {
+         "7": {
+          "draws": 2,
+          "poolPct": 4.7,
+          "refundCoins": 1,
+          "netSpentCoins": 608
+         },
+         "30": {
+          "draws": 8,
+          "poolPct": 16.7,
+          "refundCoins": 36,
+          "netSpentCoins": 2375
+         },
+         "90": {
+          "draws": 21,
+          "poolPct": 36.3,
+          "refundCoins": 254,
+          "netSpentCoins": 6113
+         },
+         "365": {
+          "draws": 79,
+          "poolPct": 69.4,
+          "refundCoins": 2385,
+          "netSpentCoins": 21368
+         }
+        }
+       },
+       {
+        "persona": "m60",
+        "coinsPerYear": 90490,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 11,
+          "poolPct": 21.7,
+          "refundCoins": 74,
+          "netSpentCoins": 3228
+         },
+         "30": {
+          "draws": 35,
+          "poolPct": 49.3,
+          "refundCoins": 621,
+          "netSpentCoins": 9885
+         },
+         "90": {
+          "draws": 97,
+          "poolPct": 73.8,
+          "refundCoins": 3147,
+          "netSpentCoins": 25857
+         },
+         "365": {
+          "draws": 359,
+          "poolPct": 88,
+          "refundCoins": 17441,
+          "netSpentCoins": 90308
+         }
+        }
+       },
+       {
+        "persona": "m60",
+        "coinsPerYear": 90490,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 1,
+        "at": {
+         "7": {
+          "draws": 5,
+          "poolPct": 10.9,
+          "refundCoins": 14,
+          "netSpentCoins": 1488
+         },
+         "30": {
+          "draws": 17,
+          "poolPct": 30.2,
+          "refundCoins": 171,
+          "netSpentCoins": 4876
+         },
+         "90": {
+          "draws": 46,
+          "poolPct": 56.6,
+          "refundCoins": 1012,
+          "netSpentCoins": 12846
+         },
+         "365": {
+          "draws": 174,
+          "poolPct": 82.7,
+          "refundCoins": 7112,
+          "netSpentCoins": 45069
+         }
+        }
+       },
+       {
+        "persona": "m120",
+        "coinsPerYear": 131400,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 16,
+          "poolPct": 30.1,
+          "refundCoins": 160,
+          "netSpentCoins": 4784
+         },
+         "30": {
+          "draws": 55,
+          "poolPct": 61.2,
+          "refundCoins": 1309,
+          "netSpentCoins": 15042
+         },
+         "90": {
+          "draws": 145,
+          "poolPct": 81,
+          "refundCoins": 5570,
+          "netSpentCoins": 37870
+         },
+         "365": {
+          "draws": 528,
+          "poolPct": 89.2,
+          "refundCoins": 27258,
+          "netSpentCoins": 131242
+         }
+        }
+       },
+       {
+        "persona": "m120",
+        "coinsPerYear": 131400,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 1,
+        "at": {
+         "7": {
+          "draws": 8,
+          "poolPct": 16.6,
+          "refundCoins": 40,
+          "netSpentCoins": 2366
+         },
+         "30": {
+          "draws": 26,
+          "poolPct": 41.6,
+          "refundCoins": 379,
+          "netSpentCoins": 7457
+         },
+         "90": {
+          "draws": 69,
+          "poolPct": 66.6,
+          "refundCoins": 1919,
+          "netSpentCoins": 18838
+         },
+         "365": {
+          "draws": 257,
+          "poolPct": 86.4,
+          "refundCoins": 11675,
+          "netSpentCoins": 65534
+         }
+        }
+       },
+       {
+        "persona": "offN",
+        "coinsPerYear": 27370,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 4,
+          "poolPct": 8.9,
+          "refundCoins": 8,
+          "netSpentCoins": 1193
+         },
+         "30": {
+          "draws": 11,
+          "poolPct": 21.2,
+          "refundCoins": 68,
+          "netSpentCoins": 3113
+         },
+         "90": {
+          "draws": 27,
+          "poolPct": 42.3,
+          "refundCoins": 408,
+          "netSpentCoins": 7755
+         },
+         "365": {
+          "draws": 102,
+          "poolPct": 75.1,
+          "refundCoins": 3442,
+          "netSpentCoins": 27196
+         }
+        }
+       },
+       {
+        "persona": "offN",
+        "coinsPerYear": 27370,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 2,
+        "at": {
+         "7": {
+          "draws": 2,
+          "poolPct": 4.6,
+          "refundCoins": 2,
+          "netSpentCoins": 598
+         },
+         "30": {
+          "draws": 5,
+          "poolPct": 10.9,
+          "refundCoins": 14,
+          "netSpentCoins": 1487
+         },
+         "90": {
+          "draws": 13,
+          "poolPct": 25.1,
+          "refundCoins": 103,
+          "netSpentCoins": 3814
+         },
+         "365": {
+          "draws": 49,
+          "poolPct": 58.5,
+          "refundCoins": 1111,
+          "netSpentCoins": 13523
+         }
+        }
+       },
+       {
+        "persona": "friendN",
+        "coinsPerYear": 50790,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 6,
+          "poolPct": 12.9,
+          "refundCoins": 17,
+          "netSpentCoins": 1783
+         },
+         "30": {
+          "draws": 19,
+          "poolPct": 32.9,
+          "refundCoins": 203,
+          "netSpentCoins": 5386
+         },
+         "90": {
+          "draws": 52,
+          "poolPct": 59.8,
+          "refundCoins": 1241,
+          "netSpentCoins": 14342
+         },
+         "365": {
+          "draws": 196,
+          "poolPct": 83.9,
+          "refundCoins": 8319,
+          "netSpentCoins": 50609
+         }
+        }
+       },
+       {
+        "persona": "friendN",
+        "coinsPerYear": 50790,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 2,
+        "at": {
+         "7": {
+          "draws": 3,
+          "poolPct": 6.7,
+          "refundCoins": 5,
+          "netSpentCoins": 896
+         },
+         "30": {
+          "draws": 9,
+          "poolPct": 18.5,
+          "refundCoins": 47,
+          "netSpentCoins": 2659
+         },
+         "90": {
+          "draws": 25,
+          "poolPct": 39.8,
+          "refundCoins": 346,
+          "netSpentCoins": 7119
+         },
+         "365": {
+          "draws": 94,
+          "poolPct": 73.3,
+          "refundCoins": 3010,
+          "netSpentCoins": 25222
+         }
+        }
+       },
+       {
+        "persona": "w2",
+        "coinsPerYear": 18160,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 3,
+          "poolPct": 6.7,
+          "refundCoins": 4,
+          "netSpentCoins": 896
+         },
+         "30": {
+          "draws": 7,
+          "poolPct": 14.8,
+          "refundCoins": 30,
+          "netSpentCoins": 2078
+         },
+         "90": {
+          "draws": 18,
+          "poolPct": 32.7,
+          "refundCoins": 194,
+          "netSpentCoins": 5340
+         },
+         "365": {
+          "draws": 66,
+          "poolPct": 65.4,
+          "refundCoins": 1777,
+          "netSpentCoins": 17992
+         }
+        }
+       },
+       {
+        "persona": "w2",
+        "coinsPerYear": 18160,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 3,
+        "at": {
+         "7": {
+          "draws": 1,
+          "poolPct": 2.3,
+          "refundCoins": 0,
+          "netSpentCoins": 300
+         },
+         "30": {
+          "draws": 3,
+          "poolPct": 6.7,
+          "refundCoins": 5,
+          "netSpentCoins": 897
+         },
+         "90": {
+          "draws": 9,
+          "poolPct": 18.5,
+          "refundCoins": 46,
+          "netSpentCoins": 2658
+         },
+         "365": {
+          "draws": 31,
+          "poolPct": 46.4,
+          "refundCoins": 522,
+          "netSpentCoins": 8916
+         }
+        }
+       }
+      ]
+     },
+     {
+      "rule": "proportional 10/20/40/100/200% of price",
+      "refund": {
+       "common": 30,
+       "rare": 60,
+       "epic": 120,
+       "legendary": 300,
+       "mythic": 600
+      },
+      "perDraw": [
+       {
+        "ownedPct": 0,
+        "refundPerDraw": 0,
+        "netCostPerDraw": 300,
+        "returnPct": 0,
+        "netCostPerNewItem": 300
+       },
+       {
+        "ownedPct": 50,
+        "refundPerDraw": 35.07,
+        "netCostPerDraw": 264.93,
+        "returnPct": 11.7,
+        "netCostPerNewItem": 529.9
+       },
+       {
+        "ownedPct": 90,
+        "refundPerDraw": 63.12,
+        "netCostPerDraw": 236.88,
+        "returnPct": 21,
+        "netCostPerNewItem": 2368.8
+       }
+      ],
+      "specificItem": [
+       {
+        "tier": "common",
+        "grossCoins": 7477,
+        "shopAvg": 240,
+        "ratio": 31.2
+       },
+       {
+        "tier": "rare",
+        "grossCoins": 7776,
+        "shopAvg": 672,
+        "ratio": 11.6
+       },
+       {
+        "tier": "epic",
+        "grossCoins": 22217,
+        "shopAvg": 1725,
+        "ratio": 12.9
+       },
+       {
+        "tier": "legendary",
+        "grossCoins": 35889,
+        "shopAvg": 4350,
+        "ratio": 8.3
+       },
+       {
+        "tier": "mythic",
+        "grossCoins": 1944000,
+        "shopAvg": 10560,
+        "ratio": 184.1
+       }
+      ],
+      "listValuePerCoin": 2.87,
+      "personas": [
+       {
+        "persona": "m15",
+        "coinsPerYear": 27940,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 4,
+          "poolPct": 8.9,
+          "refundCoins": 11,
+          "netSpentCoins": 1191
+         },
+         "30": {
+          "draws": 11,
+          "poolPct": 22.2,
+          "refundCoins": 92,
+          "netSpentCoins": 3263
+         },
+         "90": {
+          "draws": 29,
+          "poolPct": 43.7,
+          "refundCoins": 546,
+          "netSpentCoins": 8103
+         },
+         "365": {
+          "draws": 107,
+          "poolPct": 75.5,
+          "refundCoins": 4442,
+          "netSpentCoins": 27769
+         }
+        }
+       },
+       {
+        "persona": "m15",
+        "coinsPerYear": 27940,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 2,
+        "at": {
+         "7": {
+          "draws": 2,
+          "poolPct": 4.5,
+          "refundCoins": 3,
+          "netSpentCoins": 597
+         },
+         "30": {
+          "draws": 5,
+          "poolPct": 10.9,
+          "refundCoins": 15,
+          "netSpentCoins": 1495
+         },
+         "90": {
+          "draws": 14,
+          "poolPct": 26.1,
+          "refundCoins": 130,
+          "netSpentCoins": 3973
+         },
+         "365": {
+          "draws": 51,
+          "poolPct": 59.7,
+          "refundCoins": 1421,
+          "netSpentCoins": 13801
+         }
+        }
+       },
+       {
+        "persona": "m30",
+        "coinsPerYear": 43090,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 5,
+          "poolPct": 11.2,
+          "refundCoins": 21,
+          "netSpentCoins": 1539
+         },
+         "30": {
+          "draws": 17,
+          "poolPct": 31.5,
+          "refundCoins": 206,
+          "netSpentCoins": 5002
+         },
+         "90": {
+          "draws": 45,
+          "poolPct": 57,
+          "refundCoins": 1140,
+          "netSpentCoins": 12382
+         },
+         "365": {
+          "draws": 171,
+          "poolPct": 82.8,
+          "refundCoins": 8364,
+          "netSpentCoins": 42922
+         }
+        }
+       },
+       {
+        "persona": "m30",
+        "coinsPerYear": 43090,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 2,
+        "at": {
+         "7": {
+          "draws": 2,
+          "poolPct": 4.6,
+          "refundCoins": 3,
+          "netSpentCoins": 617
+         },
+         "30": {
+          "draws": 8,
+          "poolPct": 16.7,
+          "refundCoins": 47,
+          "netSpentCoins": 2391
+         },
+         "90": {
+          "draws": 21,
+          "poolPct": 36.1,
+          "refundCoins": 304,
+          "netSpentCoins": 6118
+         },
+         "365": {
+          "draws": 81,
+          "poolPct": 70.9,
+          "refundCoins": 2939,
+          "netSpentCoins": 21382
+         }
+        }
+       },
+       {
+        "persona": "m60",
+        "coinsPerYear": 90490,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 11,
+          "poolPct": 21.7,
+          "refundCoins": 93,
+          "netSpentCoins": 3222
+         },
+         "30": {
+          "draws": 36,
+          "poolPct": 49.5,
+          "refundCoins": 784,
+          "netSpentCoins": 9872
+         },
+         "90": {
+          "draws": 99,
+          "poolPct": 74.7,
+          "refundCoins": 3941,
+          "netSpentCoins": 25824
+         },
+         "365": {
+          "draws": 375,
+          "poolPct": 88.1,
+          "refundCoins": 22073,
+          "netSpentCoins": 90320
+         }
+        }
+       },
+       {
+        "persona": "m60",
+        "coinsPerYear": 90490,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 1,
+        "at": {
+         "7": {
+          "draws": 5,
+          "poolPct": 10.9,
+          "refundCoins": 16,
+          "netSpentCoins": 1484
+         },
+         "30": {
+          "draws": 17,
+          "poolPct": 30.1,
+          "refundCoins": 218,
+          "netSpentCoins": 4873
+         },
+         "90": {
+          "draws": 47,
+          "poolPct": 57.2,
+          "refundCoins": 1254,
+          "netSpentCoins": 12840
+         },
+         "365": {
+          "draws": 180,
+          "poolPct": 83.5,
+          "refundCoins": 8957,
+          "netSpentCoins": 45078
+         }
+        }
+       },
+       {
+        "persona": "m120",
+        "coinsPerYear": 131400,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 17,
+          "poolPct": 30.3,
+          "refundCoins": 195,
+          "netSpentCoins": 4815
+         },
+         "30": {
+          "draws": 56,
+          "poolPct": 61.5,
+          "refundCoins": 1628,
+          "netSpentCoins": 15030
+         },
+         "90": {
+          "draws": 149,
+          "poolPct": 81,
+          "refundCoins": 6974,
+          "netSpentCoins": 37848
+         },
+         "365": {
+          "draws": 552,
+          "poolPct": 89.2,
+          "refundCoins": 34288,
+          "netSpentCoins": 131240
+         }
+        }
+       },
+       {
+        "persona": "m120",
+        "coinsPerYear": 131400,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 1,
+        "at": {
+         "7": {
+          "draws": 8,
+          "poolPct": 16.6,
+          "refundCoins": 43,
+          "netSpentCoins": 2359
+         },
+         "30": {
+          "draws": 26,
+          "poolPct": 41.6,
+          "refundCoins": 448,
+          "netSpentCoins": 7433
+         },
+         "90": {
+          "draws": 71,
+          "poolPct": 67.3,
+          "refundCoins": 2385,
+          "netSpentCoins": 18832
+         },
+         "365": {
+          "draws": 268,
+          "poolPct": 86.6,
+          "refundCoins": 14841,
+          "netSpentCoins": 65545
+         }
+        }
+       },
+       {
+        "persona": "offN",
+        "coinsPerYear": 27370,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 4,
+          "poolPct": 8.9,
+          "refundCoins": 8,
+          "netSpentCoins": 1192
+         },
+         "30": {
+          "draws": 11,
+          "poolPct": 21.2,
+          "refundCoins": 77,
+          "netSpentCoins": 3109
+         },
+         "90": {
+          "draws": 27,
+          "poolPct": 42.9,
+          "refundCoins": 490,
+          "netSpentCoins": 7731
+         },
+         "365": {
+          "draws": 105,
+          "poolPct": 75.8,
+          "refundCoins": 4259,
+          "netSpentCoins": 27199
+         }
+        }
+       },
+       {
+        "persona": "offN",
+        "coinsPerYear": 27370,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 2,
+        "at": {
+         "7": {
+          "draws": 2,
+          "poolPct": 4.6,
+          "refundCoins": 2,
+          "netSpentCoins": 598
+         },
+         "30": {
+          "draws": 5,
+          "poolPct": 11,
+          "refundCoins": 17,
+          "netSpentCoins": 1486
+         },
+         "90": {
+          "draws": 13,
+          "poolPct": 25.1,
+          "refundCoins": 117,
+          "netSpentCoins": 3799
+         },
+         "365": {
+          "draws": 50,
+          "poolPct": 58.7,
+          "refundCoins": 1355,
+          "netSpentCoins": 13526
+         }
+        }
+       },
+       {
+        "persona": "friendN",
+        "coinsPerYear": 50790,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 6,
+          "poolPct": 12.8,
+          "refundCoins": 25,
+          "netSpentCoins": 1776
+         },
+         "30": {
+          "draws": 19,
+          "poolPct": 32.6,
+          "refundCoins": 253,
+          "netSpentCoins": 5380
+         },
+         "90": {
+          "draws": 53,
+          "poolPct": 60.4,
+          "refundCoins": 1510,
+          "netSpentCoins": 14339
+         },
+         "365": {
+          "draws": 203,
+          "poolPct": 84.6,
+          "refundCoins": 10389,
+          "netSpentCoins": 50626
+         }
+        }
+       },
+       {
+        "persona": "friendN",
+        "coinsPerYear": 50790,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 2,
+        "at": {
+         "7": {
+          "draws": 3,
+          "poolPct": 6.7,
+          "refundCoins": 5,
+          "netSpentCoins": 895
+         },
+         "30": {
+          "draws": 9,
+          "poolPct": 18.3,
+          "refundCoins": 60,
+          "netSpentCoins": 2648
+         },
+         "90": {
+          "draws": 25,
+          "poolPct": 40.2,
+          "refundCoins": 413,
+          "netSpentCoins": 7092
+         },
+         "365": {
+          "draws": 97,
+          "poolPct": 73.7,
+          "refundCoins": 3779,
+          "netSpentCoins": 25220
+         }
+        }
+       },
+       {
+        "persona": "w2",
+        "coinsPerYear": 18160,
+        "drawShareOfIncome": 1,
+        "firstDrawDayMean": 0,
+        "at": {
+         "7": {
+          "draws": 3,
+          "poolPct": 6.7,
+          "refundCoins": 5,
+          "netSpentCoins": 895
+         },
+         "30": {
+          "draws": 7,
+          "poolPct": 14.7,
+          "refundCoins": 35,
+          "netSpentCoins": 2070
+         },
+         "90": {
+          "draws": 19,
+          "poolPct": 32.6,
+          "refundCoins": 239,
+          "netSpentCoins": 5338
+         },
+         "365": {
+          "draws": 67,
+          "poolPct": 66.3,
+          "refundCoins": 2222,
+          "netSpentCoins": 17995
+         }
+        }
+       },
+       {
+        "persona": "w2",
+        "coinsPerYear": 18160,
+        "drawShareOfIncome": 0.5,
+        "firstDrawDayMean": 3,
+        "at": {
+         "7": {
+          "draws": 1,
+          "poolPct": 2.3,
+          "refundCoins": 0,
+          "netSpentCoins": 300
+         },
+         "30": {
+          "draws": 3,
+          "poolPct": 6.8,
+          "refundCoins": 6,
+          "netSpentCoins": 897
+         },
+         "90": {
+          "draws": 9,
+          "poolPct": 18.3,
+          "refundCoins": 62,
+          "netSpentCoins": 2644
+         },
+         "365": {
+          "draws": 32,
+          "poolPct": 46.9,
+          "refundCoins": 643,
+          "netSpentCoins": 8905
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "incomeSensitivity": [
+  {
+   "incomeMultiplier": 1,
+   "rows": [
+    {
+     "persona": "m15",
+     "draws365": 131,
+     "poolPct30": 26.1,
+     "poolPct90": 49.1,
+     "poolPct365": 79.4
+    },
+    {
+     "persona": "m30",
+     "draws365": 207,
+     "poolPct30": 35.9,
+     "poolPct90": 61.3,
+     "poolPct365": 84.5
+    },
+    {
+     "persona": "m60",
+     "draws365": 453,
+     "poolPct30": 54.8,
+     "poolPct90": 78,
+     "poolPct365": 88.9
+    },
+    {
+     "persona": "m120",
+     "draws365": 666,
+     "poolPct30": 66.6,
+     "poolPct90": 83.3,
+     "poolPct365": 89.3
+    },
+    {
+     "persona": "offN",
+     "draws365": 128,
+     "poolPct30": 25,
+     "poolPct90": 47.9,
+     "poolPct365": 78.6
+    },
+    {
+     "persona": "friendN",
+     "draws365": 247,
+     "poolPct30": 38.2,
+     "poolPct90": 65.3,
+     "poolPct365": 86.2
+    },
+    {
+     "persona": "w2",
+     "draws365": 82,
+     "poolPct30": 18.2,
+     "poolPct90": 37.8,
+     "poolPct365": 70.9
+    }
+   ]
+  },
+  {
+   "incomeMultiplier": 1.25,
+   "rows": [
+    {
+     "persona": "m15",
+     "draws365": 166,
+     "poolPct30": 31.2,
+     "poolPct90": 56.1,
+     "poolPct365": 82.2
+    },
+    {
+     "persona": "m30",
+     "draws365": 263,
+     "poolPct30": 41.9,
+     "poolPct90": 67,
+     "poolPct365": 86.5
+    },
+    {
+     "persona": "m60",
+     "draws365": 571,
+     "poolPct30": 61.4,
+     "poolPct90": 81.4,
+     "poolPct365": 89.1
+    },
+    {
+     "persona": "m120",
+     "draws365": 837,
+     "poolPct30": 71.3,
+     "poolPct90": 85.2,
+     "poolPct365": 89.7
+    },
+    {
+     "persona": "offN",
+     "draws365": 162,
+     "poolPct30": 29.8,
+     "poolPct90": 54.6,
+     "poolPct365": 81.8
+    },
+    {
+     "persona": "friendN",
+     "draws365": 313,
+     "poolPct30": 44.2,
+     "poolPct90": 70,
+     "poolPct365": 87.5
+    },
+    {
+     "persona": "w2",
+     "draws365": 104,
+     "poolPct30": 22,
+     "poolPct90": 43.8,
+     "poolPct365": 75.4
+    }
+   ]
+  },
+  {
+   "incomeMultiplier": 1.5,
+   "rows": [
+    {
+     "persona": "m15",
+     "draws365": 201,
+     "poolPct30": 35.9,
+     "poolPct90": 61.1,
+     "poolPct365": 84.2
+    },
+    {
+     "persona": "m30",
+     "draws365": 319,
+     "poolPct30": 47.5,
+     "poolPct90": 71.4,
+     "poolPct365": 87.4
+    },
+    {
+     "persona": "m60",
+     "draws365": 688,
+     "poolPct30": 65.9,
+     "poolPct90": 83.8,
+     "poolPct365": 89.5
+    },
+    {
+     "persona": "m120",
+     "draws365": 1008,
+     "poolPct30": 75.1,
+     "poolPct90": 86.8,
+     "poolPct365": 90.2
+    },
+    {
+     "persona": "offN",
+     "draws365": 197,
+     "poolPct30": 34.7,
+     "poolPct90": 60.4,
+     "poolPct365": 84.2
+    },
+    {
+     "persona": "friendN",
+     "draws365": 379,
+     "poolPct30": 49.5,
+     "poolPct90": 74.6,
+     "poolPct365": 88.4
+    },
+    {
+     "persona": "w2",
+     "draws365": 127,
+     "poolPct30": 25.5,
+     "poolPct90": 49.2,
+     "poolPct365": 78.6
+    }
+   ]
+  }
+ ],
+ "poolComparisonAt250": [
+  {
+   "persona": "m15",
+   "before": {
+    "distinct30": 12.7,
+    "distinct90": 29.6,
+    "distinct365": 80.3,
+    "poolPct365": 46.2,
+    "refund365": 1774,
+    "netSpent365": 27804
+   },
+   "after": {
+    "distinct30": 11.3,
+    "distinct90": 21.3,
+    "distinct365": 34,
+    "poolPct365": 79.1,
+    "refund365": 4837,
+    "netSpent365": 27792
+   }
+  },
+  {
+   "persona": "m30",
+   "before": {
+    "distinct30": 18.9,
+    "distinct90": 43,
+    "distinct365": 104.3,
+    "poolPct365": 59.9,
+    "refund365": 3989,
+    "netSpent365": 42952
+   },
+   "after": {
+    "distinct30": 15.4,
+    "distinct90": 26.6,
+    "distinct365": 36.3,
+    "poolPct365": 84.5,
+    "refund365": 8936,
+    "netSpent365": 42944
+   }
+  },
+  {
+   "persona": "m60",
+   "before": {
+    "distinct30": 35.3,
+    "distinct90": 76.1,
+    "distinct365": 140.1,
+    "poolPct365": 80.5,
+    "refund365": 13822,
+    "netSpent365": 90340
+   },
+   "after": {
+    "distinct30": 23.7,
+    "distinct90": 33.2,
+    "distinct365": 38.2,
+    "poolPct365": 88.8,
+    "refund365": 22953,
+    "netSpent365": 90337
+   }
+  },
+  {
+   "persona": "m120",
+   "before": {
+    "distinct30": 50.3,
+    "distinct90": 97.1,
+    "distinct365": 151.2,
+    "poolPct365": 86.9,
+    "refund365": 24175,
+    "netSpent365": 131264
+   },
+   "after": {
+    "distinct30": 28.6,
+    "distinct90": 35.8,
+    "distinct365": 38.4,
+    "poolPct365": 89.4,
+    "refund365": 35173,
+    "netSpent365": 131272
+   }
+  },
+  {
+   "persona": "offN",
+   "before": {
+    "distinct30": 12.5,
+    "distinct90": 28.5,
+    "distinct365": 79.2,
+    "poolPct365": 45.5,
+    "refund365": 1716,
+    "netSpent365": 27225
+   },
+   "after": {
+    "distinct30": 10.7,
+    "distinct90": 20.7,
+    "distinct365": 33.7,
+    "poolPct365": 78.4,
+    "refund365": 4721,
+    "netSpent365": 27219
+   }
+  },
+  {
+   "persona": "friendN",
+   "before": {
+    "distinct30": 20.5,
+    "distinct90": 48.6,
+    "distinct365": 113.9,
+    "poolPct365": 65.5,
+    "refund365": 5232,
+    "netSpent365": 50652
+   },
+   "after": {
+    "distinct30": 16.3,
+    "distinct90": 28.2,
+    "distinct365": 37.1,
+    "poolPct365": 86.2,
+    "refund365": 11097,
+    "netSpent365": 50646
+   }
+  },
+  {
+   "persona": "w2",
+   "before": {
+    "distinct30": 8.7,
+    "distinct90": 20.3,
+    "distinct365": 58.2,
+    "poolPct365": 33.4,
+    "refund365": 785,
+    "netSpent365": 18026
+   },
+   "after": {
+    "distinct30": 7.9,
+    "distinct90": 16,
+    "distinct365": 30.1,
+    "poolPct365": 70,
+    "refund365": 2449,
+    "netSpent365": 18020
+   }
+  }
+ ],
+ "poolSizeSensitivity": {
+  "shopOnlyItems": [
+   {
+    "id": "dice.thunder",
+    "tier": "mythic",
+    "shopCoins": 11000
+   },
+   {
+    "id": "dice.meadow",
+    "tier": "epic",
+    "shopCoins": 1800
+   },
+   {
+    "id": "dice.flower",
+    "tier": "epic",
+    "shopCoins": 1800
+   },
+   {
+    "id": "dice.sakura",
+    "tier": "legendary",
+    "shopCoins": 4500
+   },
+   {
+    "id": "dice.abyss",
+    "tier": "mythic",
+    "shopCoins": 11000
+   },
+   {
+    "id": "board.storm",
+    "tier": "mythic",
+    "shopCoins": 9900
+   },
+   {
+    "id": "board.meadow",
+    "tier": "epic",
+    "shopCoins": 1620
+   },
+   {
+    "id": "board.flower_field",
+    "tier": "epic",
+    "shopCoins": 1620
+   },
+   {
+    "id": "board.sakura",
+    "tier": "legendary",
+    "shopCoins": 4050
+   },
+   {
+    "id": "board.forest",
+    "tier": "epic",
+    "shopCoins": 1620
+   },
+   {
+    "id": "board.volcano",
+    "tier": "mythic",
+    "shopCoins": 9900
+   }
+  ],
+  "note": "variant B/C add items without changing tier chances; only the number of items per tier and so the chance of each. C's new items are an assumption, not a plan.",
+  "variants": [
+   {
+    "name": "A: today (43 dice and boards)",
+    "size": 43,
+    "perTier": {
+     "common": 10,
+     "rare": 10,
+     "epic": 12,
+     "legendary": 6,
+     "mythic": 5
+    },
+    "itemChancePct": {
+     "common": 4.0123,
+     "rare": 3.858,
+     "epic": 1.3503,
+     "legendary": 0.8359,
+     "mythic": 0.0154
+    },
+    "completeWholePoolDraws": 14797,
+    "personas": [
+     {
+      "persona": "m15",
+      "poolPct30": 26.2,
+      "poolPct90": 49.1,
+      "poolPct365": 78.9,
+      "distinct365": 33.9,
+      "refund365": 4837
+     },
+     {
+      "persona": "m30",
+      "poolPct30": 36,
+      "poolPct90": 61.6,
+      "poolPct365": 84.7,
+      "distinct365": 36.4,
+      "refund365": 8935
+     },
+     {
+      "persona": "m60",
+      "poolPct30": 54.9,
+      "poolPct90": 78.1,
+      "poolPct365": 88.9,
+      "distinct365": 38.2,
+      "refund365": 22947
+     },
+     {
+      "persona": "m120",
+      "poolPct30": 66.4,
+      "poolPct90": 83.4,
+      "poolPct365": 89.4,
+      "distinct365": 38.4,
+      "refund365": 35092
+     }
+    ]
+   },
+   {
+    "name": "B: + the existing shop-only series (DIE-DESIGN-3 / BOARD-ART, drawExcluded)",
+    "size": 54,
+    "perTier": {
+     "common": 10,
+     "rare": 10,
+     "epic": 17,
+     "legendary": 8,
+     "mythic": 9
+    },
+    "itemChancePct": {
+     "common": 4.0123,
+     "rare": 3.858,
+     "epic": 0.9532,
+     "legendary": 0.6269,
+     "mythic": 0.0086
+    },
+    "completeWholePoolDraws": 32998,
+    "personas": [
+     {
+      "persona": "m15",
+      "poolPct30": 21,
+      "poolPct90": 39.6,
+      "poolPct365": 67.4,
+      "distinct365": 36.4,
+      "refund365": 4415
+     },
+     {
+      "persona": "m30",
+      "poolPct30": 28.6,
+      "poolPct90": 50.2,
+      "poolPct365": 75,
+      "distinct365": 40.5,
+      "refund365": 8258
+     },
+     {
+      "persona": "m60",
+      "poolPct30": 44.5,
+      "poolPct90": 66.2,
+      "poolPct365": 82.8,
+      "distinct365": 44.7,
+      "refund365": 21793
+     },
+     {
+      "persona": "m120",
+      "poolPct30": 54.6,
+      "poolPct90": 72.9,
+      "poolPct365": 84,
+      "distinct365": 45.4,
+      "refund365": 33781
+     }
+    ]
+   },
+   {
+    "name": "C: B + 10 new items (COSMETIC-COLLECTION-2 scale: epic 4, legendary 3, mythic 3 - assumption)",
+    "size": 64,
+    "perTier": {
+     "common": 10,
+     "rare": 10,
+     "epic": 21,
+     "legendary": 11,
+     "mythic": 12
+    },
+    "itemChancePct": {
+     "common": 4.0123,
+     "rare": 3.858,
+     "epic": 0.7716,
+     "legendary": 0.4559,
+     "mythic": 0.0064
+    },
+    "completeWholePoolDraws": 48263,
+    "personas": [
+     {
+      "persona": "m15",
+      "poolPct30": 17.7,
+      "poolPct90": 33.7,
+      "poolPct365": 59.3,
+      "distinct365": 38,
+      "refund365": 4061
+     },
+     {
+      "persona": "m30",
+      "poolPct30": 24.4,
+      "poolPct90": 43.1,
+      "poolPct365": 68,
+      "distinct365": 43.5,
+      "refund365": 7731
+     },
+     {
+      "persona": "m60",
+      "poolPct30": 38.2,
+      "poolPct90": 58.2,
+      "poolPct365": 78.5,
+      "distinct365": 50.3,
+      "refund365": 20685
+     },
+     {
+      "persona": "m120",
+      "poolPct30": 46.9,
+      "poolPct90": 65.6,
+      "poolPct365": 80.8,
+      "distinct365": 51.7,
+      "refund365": 32562
+     }
+    ]
+   }
+  ]
+ }
+}

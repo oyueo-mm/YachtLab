@@ -81,8 +81,8 @@ test("보드 Lv.1은 효과 캔버스 없이 표면 재질만 알리고, Lv.2는
   await expect(page.locator(".board-fx-canvas")).toHaveCount(1);
   await expect(page.locator(".game-board")).toHaveAttribute("data-board-fx", "lv2");
   const f0 = await boardFrames(page);
-  await page.waitForTimeout(1200);
-  expect(await boardFrames(page)).toBeGreaterThan(f0 + 15); // ~30 fps environment at rest
+  // 러너 속도에 의존하지 않는다: 효과가 멈추지 않고 계속 프레임을 그리는지만 본다.
+  await expect.poll(() => boardFrames(page), { timeout: 8000 }).toBeGreaterThanOrEqual(f0 + 8);
   expect(await inked(page, ".board-fx-canvas")).toBeGreaterThan(0.01);
 });
 

@@ -161,7 +161,8 @@ export class PlayStatsCore {
           }
           const exists = this.sql.exec("SELECT 1 FROM stat_counts WHERE day = ? AND key = ?", day, key).toArray().length > 0;
           if (!exists) {
-            const isUtm = key.startsWith("utm|");
+            // campaign keys (GROWTH-ANALYTICS-2) share the utm budget: their id space (c000–c999 × k000–k999 × sources) must not fill the day's key limit
+            const isUtm = /^(?:utm\.cmp|utm|acq\.first_game)\|/.test(key);
             if (used >= STAT_LIMITS.serverKeysPerDay || (isUtm && utm >= INTAKE_LIMITS.utmKeysPerDay)) {
               dropped++;
               continue;

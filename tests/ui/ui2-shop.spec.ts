@@ -51,7 +51,7 @@ test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드
   const promo = page.getByRole("region", { name: "추천 컬렉션" });
   await expect(promo).toBeVisible();
   const slides = promo.locator('[aria-roledescription="slide"]');
-  await expect(slides).toHaveCount(11);
+  await expect(slides).toHaveCount(16); // +2 collections (zen, cafe) +2 (arcade, nautical) +1 (ink), COLLECTION-2
   await expect(promo).not.toContainText(/할인|세일|%|묶음/);
   const current = () => promo.locator('.promo-dots [aria-current="true"]').getAttribute("aria-label");
   expect(await current()).toMatch(/^1번째/);
@@ -61,6 +61,12 @@ test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드
   expect(await current()).toMatch(/^3번째.*초원/);
   await promo.getByRole("button", { name: /^11번째/ }).click();
   expect(await current()).toMatch(/오로라/);
+  await promo.getByRole("button", { name: /^13번째/ }).click();
+  expect(await current()).toMatch(/디저트 카페/); // COLLECTION-2: 12 = 고요한 정원, 13 = 디저트 카페, 14 = 레트로 아케이드, 15 = 항해 지도, 16 = 수묵화
+  await promo.getByRole("button", { name: /^15번째/ }).click();
+  expect(await current()).toMatch(/항해 지도/);
+  await promo.getByRole("button", { name: "다음 슬라이드" }).click();
+  expect(await current()).toMatch(/수묵화/);
   await promo.getByRole("button", { name: "다음 슬라이드" }).click();
   expect(await current()).toMatch(/^1번째/); // wraps around
   // reduced motion (test default): auto-advance starts paused and says so
@@ -68,7 +74,7 @@ test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드
   await promo.getByRole("button", { name: /^8번째/ }).click(); // 용암 (1 = 에디터 추천)
   await promo.locator('[aria-roledescription="slide"][aria-hidden="false"]').getByRole("button", { name: "컬렉션 보기" }).click();
   await expect(page.locator(".collection-banner")).toContainText("용암 컬렉션");
-  await expect(page.getByRole("list", { name: "검색 결과 상품" }).locator(".item-card")).toHaveCount(3);
+  await expect(page.getByRole("list", { name: "검색 결과 상품" }).locator(".item-card")).toHaveCount(2); // 용암: 주사위·보드판 (대단해요 이모티콘은 판매 종료)
   await expect(promo).toHaveCount(0); // results view: no carousel
 });
 
@@ -97,7 +103,7 @@ test("상점: 둘러보기(추천·테마·신상품 레일)와 카테고리 전
   await fixClock(page, BEFORE_SEASONS); // no season on sale: the lists below are the launch catalog
   await page.goto("#shop");
   for (const name of ["에디터 추천", "테마 컬렉션", "신상품"]) await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
-  await expect(page.getByRole("list", { name: "신상품 상품" }).locator(".item-card")).toHaveCount(24); // rev 5 (92 new chat lines and emotes): a 24-card showcase, not all of them
+  await expect(page.getByRole("list", { name: "신상품 상품" }).locator(".item-card")).toHaveCount(12); // rev 8 + rev 7 (COLLECTION-2): the 8 new dice and boards, topped up to 12 with the rev 6 Die emotes
   await expect(page.locator(".stage-board")).toHaveCount(0); // no live renderer on the browse page
   await page.getByRole("searchbox", { name: "상품 이름·테마 검색" }).fill("벚꽃");
   const results = page.getByRole("list", { name: "검색 결과 상품" });
@@ -115,7 +121,7 @@ test("상점: 둘러보기(추천·테마·신상품 레일)와 카테고리 전
   for (const id of await top.evaluateAll((cards) => cards.map((c) => c.getAttribute("data-item")))) expect(["dice.lava", "dice.galaxy", "dice.thunder", "dice.aurora", "dice.abyss"]).toContain(id); // ITEM-1B·ITEM-2: 신화 주사위
   await pickOption(page, "정렬", "신상품순");
   await pickDetail(page, "가격대", "모든 가격대");
-  await expect(page.locator(".shop-grid-full .item-card").first()).toHaveAttribute("data-item", /dice\.(thunder|meadow|flower|sakura|abyss)/);
+  await expect(page.locator(".shop-grid-full .item-card").first()).toHaveAttribute("data-item", /dice\.(thunder|meadow|flower|sakura|abyss|pebble|cookie|pixel_cube|brass_parchment|ink_hanji)/);
   expect(await noOverflow(page)).toBe(true);
 });
 
@@ -233,12 +239,105 @@ test("뽑기: 독립 화면에 비용·횟수·등급별 확률, 결과 공개�
   await expect(page.locator(".draw-left")).toHaveCount(0);
   await expect(intro).toContainText("중복 25~500코인");
   await expect(page.getByRole("list", { name: "등급별 확률" })).toContainText("0.077%"); // mythic = yacht 6/7776
-  await page.getByRole("button", { name: "250코인으로 1회 뽑기" }).click();
-  await page.getByRole("dialog", { name: "주사위를 굴릴까요?" }).getByRole("button", { name: "뽑기", exact: true }).click();
+  await page.getByRole("button", { name: "250코인으로 뽑기" }).click();
   const result = page.locator(".draw-result");
   await expect(result).toContainText("민트");
-  await expect(result).toContainText("이미 보유 · 25코인으로 지급");
+  await expect(result).toContainText("이미 보유 · 25코인 환급");
   await expect(result).toHaveClass(/duplicate/);
+  expect(await noOverflow(page)).toBe(true);
+});
+
+test("뽑기 풀 정리(GACHA-POOL-2): Worker 승인 대기 중(이전 확률표 보고)에는 이전 풀의 확률을 보여 주고 뽑기를 막지 않는다", async ({ page }) => {
+  const acc = account();
+  await page.addInitScript((s) => localStorage.setItem("yachtlab.session.v1", s), session("a"));
+  const at = Date.parse("2026-12-10T12:00:00+09:00");
+  const previous = drawOdds("standard", undefined, { includeDiscontinued: true });
+  await page.route(SERVER + "/**", async (route) => {
+    if (!route.request().url().endsWith("/api/me/shop/draw") || route.request().method() === "OPTIONS") return acc.handle(route);
+    return route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { snapshot: acc.snap, draw: { now: at, history: [], odds: { standard: previous.version } } } });
+  });
+  await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
+  const old = oddsView("standard", true);
+  expect(old.tiers.reduce((a, t) => a + t.items.length, 0)).toBeGreaterThan(oddsView("standard", false, at).tiers.reduce((a, t) => a + t.items.length, 0));
+  await page.getByRole("button", { name: "확률 상세" }).click();
+  const sheet = page.getByRole("dialog", { name: "뽑기 확률 상세" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator("tbody tr[data-item]")).toHaveCount(old.tiers.flatMap((t) => t.items).length);
+  await expect(sheet).toContainText(previous.version);
+  await expect(page.getByText("서버의 뽑기 확률표가 이 화면과 달라요")).toHaveCount(0);
+});
+
+test("뽑기 풀 재편(GACHA-POOL-3): 주사위·보드판만 나오고, 이전(GACHA-POOL-2) 확률표를 보고하는 Worker에는 그 표를 보여 주며 뽑기를 막지 않는다", async ({ page }) => {
+  const acc = account();
+  await page.addInitScript((s) => localStorage.setItem("yachtlab.session.v1", s), session("a"));
+  const at = Date.parse("2026-12-10T12:00:00+09:00");
+  let reported = drawOdds("standard", undefined, { now: at }).version;
+  await page.route(SERVER + "/**", async (route) => {
+    if (!route.request().url().endsWith("/api/me/shop/draw") || route.request().method() === "OPTIONS") return acc.handle(route);
+    return route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { snapshot: acc.snap, draw: { now: at, history: [], odds: { standard: reported } } } });
+  });
+  await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
+  await page.getByRole("button", { name: "확률 상세" }).click();
+  let sheet = page.getByRole("dialog", { name: "뽑기 확률 상세" });
+  const view = oddsView("standard", false, at);
+  const items = view.tiers.flatMap((t) => t.items);
+  expect(items.length).toBe(53); // 51 + the holly die and the snowy-pier board (GACHA-POOL-3@2)
+  expect(items.every((i) => i.category === "dice" || i.category === "board")).toBe(true);
+  await expect(sheet.locator("tbody tr[data-item]")).toHaveCount(53);
+  await expect(sheet.locator('tr[data-item="board.sea_chart"]')).toHaveCount(1);
+  await expect(sheet).toContainText("주사위와 보드판만 나오고");
+  await expect(sheet.locator('tr[data-item="emote.sleepy"]')).toHaveCount(0);
+  await expect(sheet.locator('tr[data-item="dice.christmas"]')).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  // a Worker released with GACHA-POOL-3@1 (before the new-product wave) reports its 45-item table: shown and sent as it is, still dice and boards only
+  reported = drawOdds("standard", undefined, { now: at, waves: 0 }).version;
+  await page.reload();
+  await page.getByRole("button", { name: "확률 상세" }).click();
+  sheet = page.getByRole("dialog", { name: "뽑기 확률 상세" });
+  await expect(sheet.locator("tbody tr[data-item]")).toHaveCount(45);
+  await expect(sheet.locator('tr[data-item="board.sea_chart"]')).toHaveCount(0);
+  await expect(sheet).toContainText(reported);
+  await expect(sheet).toContainText("주사위와 보드판만 나오고");
+  await expect(page.getByText("서버의 뽑기 확률표가 이 화면과 달라요")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  // a Worker released with GACHA-POOL-2 only still reports that table: shown and sent as it is
+  reported = drawOdds("standard", undefined, { now: at, pool2: true }).version;
+  await page.reload();
+  await page.getByRole("button", { name: "확률 상세" }).click();
+  sheet = page.getByRole("dialog", { name: "뽑기 확률 상세" });
+  await expect(sheet.locator("tbody tr[data-item]")).toHaveCount(oddsView("standard", "pool2", at).tiers.flatMap((t) => t.items).length);
+  await expect(sheet).toContainText(reported);
+  await expect(sheet).not.toContainText("주사위와 보드판만 나오고");
+  await expect(page.getByText("서버의 뽑기 확률표가 이 화면과 달라요")).toHaveCount(0);
+});
+
+test("뽑기 풀 통합(GACHA-POOL-2, D-1064): 크리스마스 상품은 판매 기간 동안 일반 뽑기 하나에 들어 있고, 풀 선택 없이 기간 밖에는 빠진다", async ({ page }) => {
+  const acc = account();
+  await page.addInitScript((s) => localStorage.setItem("yachtlab.session.v1", s), session("a"));
+  let at = Date.parse("2026-12-10T12:00:00+09:00");
+  await page.route(SERVER + "/**", async (route) => {
+    if (!route.request().url().endsWith("/api/me/shop/draw") || route.request().method() === "OPTIONS") return acc.handle(route);
+    return route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { snapshot: acc.snap, draw: { now: at, history: [], odds: { standard: drawOdds("standard", undefined, { now: at }).version } } } });
+  });
+  await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
+  await expect(page.getByRole("button", { name: "확률 상세" })).toBeVisible();
+  // one pool, one screen: no pool picker
+  await expect(page.getByLabel("뽑기 종류")).toHaveCount(0);
+  await expect(page.getByText("크리스마스 컬렉션의 주사위와 보드판도 12월 31일까지 이 뽑기에 들어 있어요")).toBeVisible();
+  await page.getByRole("button", { name: "확률 상세" }).click();
+  const sheet = page.getByRole("dialog", { name: "뽑기 확률 상세" });
+  await expect(sheet.locator('tr[data-item="dice.christmas"]')).toHaveCount(1);
+  const view = oddsView("standard", false, at);
+  await expect(sheet.locator("tbody tr[data-item]")).toHaveCount(view.tiers.flatMap((t) => t.items).length);
+  await expect(page.getByText("서버의 뽑기 확률표가 이 화면과 달라요")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  // after the sale window the same screen no longer lists them
+  at = Date.parse("2027-01-05T12:00:00+09:00");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "확률 상세" })).toBeVisible();
+  await expect(page.getByText("크리스마스 컬렉션의 주사위와 보드판도")).toHaveCount(0);
+  await page.getByRole("button", { name: "확률 상세" }).click();
+  await expect(page.getByRole("dialog", { name: "뽑기 확률 상세" }).locator('tr[data-item="dice.christmas"]')).toHaveCount(0);
   expect(await noOverflow(page)).toBe(true);
 });
 
@@ -250,10 +349,10 @@ test("뽑기 확률·기록(DRAW-UI): 기본 화면은 등급 그래프만, 족�
     { requestId: "r-0", pool: "standard", at: at - 60_000, hand: "pair", dice: [3, 3, 5, 1, 6], itemId: "dice.mint", duplicateCoins: 25, cost: 250 }];
   await page.route(SERVER + "/**", async (route) => {
     if (!route.request().url().endsWith("/api/me/shop/draw") || route.request().method() === "OPTIONS") return acc.handle(route);
-    return route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { snapshot: acc.snap, draw: { now: at, remaining: 3, history, odds: { standard: drawOdds("standard").version } } } });
+    return route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { snapshot: acc.snap, draw: { now: at, remaining: 3, history, odds: { standard: drawOdds("standard", undefined, { now: at }).version } } } });
   });
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
-  const view = oddsView("standard");
+  const view = oddsView("standard", false, at);
   const bars = page.getByRole("list", { name: "등급별 확률" });
   for (const t of view.tiers) await expect(bars.locator(`li[data-tier="${t.tier}"]`)).toContainText(formatChance(t.chance));
   // no combination counts or fractions on the main screen
@@ -321,11 +420,16 @@ test("크리스마스 기간 한정: 12월 1일(KST)부터 신상품·주사위 
 });
 
 test("카드 썸네일: 비동기 정지 이미지 공급자(FX-1 loadDiceThumbnail 자리)는 화면 안 카드만 요청하고, 그 전까지 2D 썸네일을 유지한다", async ({ page }) => {
+  // CI shards run this on a loaded runner: the shop mounts ~30 canvases and the real FX-1 provider starts software-GL
+  // stills for them at the same time, so the first paint can take far longer than the 10 s default. The assertions are
+  // unchanged; only the wait for each stage follows the machine.
+  test.setTimeout(120_000);
+  const LOADED = { timeout: 45_000 };
   await fixClock(page, BEFORE_SEASONS);
   await page.goto("#shop");
   await page.getByRole("tab", { name: /^주사위/ }).click();
   // 2D first; after INT-1 the real FX-1 still provider (src/shell/shop/fx1-stills.ts) may already have replaced it
-  await expect(page.locator('[data-item="dice.mint"] canvas.dice-face-thumb, [data-item="dice.mint"] img.item-thumb-still').first()).toBeVisible();
+  await expect(page.locator('[data-item="dice.mint"] canvas.dice-face-thumb, [data-item="dice.mint"] img.item-thumb-still').first()).toBeVisible(LOADED);
   await page.evaluate(() => {
     (window as any).__stillRequests = [];
     (window as any).__yachtlabPreview.register({
@@ -340,10 +444,13 @@ test("카드 썸네일: 비동기 정지 이미지 공급자(FX-1 loadDiceThumbn
   });
   await page.getByRole("tab", { name: /^보드판/ }).click(); // remount the grid so cards pick the provider up
   await page.getByRole("tab", { name: /^주사위/ }).click();
-  await expect(page.locator('[data-item="dice.mint"] img.item-thumb-still')).toBeVisible();
+  await expect(page.locator('[data-item="dice.mint"] img.item-thumb-still')).toBeVisible(LOADED);
   const requested: string[] = await page.evaluate(() => (window as any).__stillRequests);
   expect(requested).toContain("dice.mint@1/152");
-  expect(requested.length).toBeLessThan(34); // only cards near the viewport, not all 34 dice
+  // Count cards, not calls: a card may ask again when the grid re-renders or remounts (dev StrictMode doubles the
+  // effect, a tab switch mounts the grid twice), which made the raw call count flaky (60 calls for 30 cards).
+  const cards = new Set(requested.map((r) => r.split("@")[0]));
+  expect(cards.size).toBeLessThan(34); // only cards near the viewport, not all 34 dice
   await expect(page.locator(".stage-board")).toHaveCount(0); // still no live renderer on the grid
 });
 
@@ -380,7 +487,8 @@ test("409 거절(가격·단계 변경): 상세 창 안에 서버 문구를 보�
   await expect(page.locator('[data-item="dice.thunder"]')).toContainText("Lv.1/3");
 });
 
-test("뽑기 연출 (NEXT-1 1-A): 섞기 → 등급 사다리 → 공개 → 상품 쇼케이스, 건너뛰기·한 번 더, 요청은 뽑기당 한 번", async ({ page }) => {
+test("뽑기 연출 (GACHA-UX-3): 대기 → 뽑기 → 등급 공개 → 상품 쇼케이스, 건너뛰기·한 번 더, 요청은 뽑기당 한 번", async ({ page }) => {
+  test.setTimeout(120_000); // timed show on a loaded CI runner: stage waits below follow the machine, the asserted order is unchanged
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => localStorage.setItem("yachtlab.settings.v1", JSON.stringify({ diceQuality: "2.5d" })));
   const acc = account();
@@ -401,27 +509,31 @@ test("뽑기 연출 (NEXT-1 1-A): 섞기 → 등급 사다리 → 공개 → 상
   });
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
   const board = page.locator(".draw-board");
-  await expect(board.locator(".draw-idle")).toBeVisible(); // never an empty dark table
-  await page.getByRole("button", { name: "250코인으로 1회 뽑기" }).click();
-  const dialog = page.getByRole("dialog", { name: "주사위를 굴릴까요?" });
-  await dialog.getByLabel("이번 접속 동안 다시 묻지 않기").check();
-  await dialog.getByRole("button", { name: "뽑기", exact: true }).click();
-  // the light climbs to 영웅 (full house) and the 영웅 moment plays before the showcase
-  await expect(board).toHaveAttribute("data-step", "2", { timeout: 6000 });
-  await expect(board.locator(".draw-burst.burst-sigil")).toBeVisible({ timeout: 8000 });
+  await expect(board.locator(".draw-idle")).toBeVisible(); // never an empty dark table: a plinth and a line say where the item appears
+  await expect(board.locator(".draw-idle .draw-pedestal")).toBeVisible();
+  await expect(board.locator(".draw-idle-hint")).toContainText("공개돼요");
+  await page.getByRole("button", { name: "250코인으로 뽑기" }).click();
+  // nothing about the result is shown while the request is in flight (no tier colour)
+  await expect(board).toHaveAttribute("data-phase", /charge|reveal/);
+  // the server's answer is in: the 영웅 moment plays before the showcase (no throw, no hand step)
+  await expect(board).toHaveAttribute("data-phase", "reveal", { timeout: 25_000 });
+  await expect(board).toHaveAttribute("data-tier", "epic");
+  await expect(board.locator(".draw-burst.burst-sigil")).toBeVisible({ timeout: 25_000 });
   const showcase = page.locator(".draw-result.showcase");
-  await expect(showcase).toContainText("바다", { timeout: 6000 });
+  await expect(showcase).toContainText("바다", { timeout: 25_000 });
   await expect(showcase).toContainText("새 상품 획득");
   await expect(showcase.locator(".draw-new-badge")).toBeVisible();
   await expect(showcase.locator(".die-icon.in-hand")).toHaveCount(5);
-  // one more, without the confirm (chosen above), then skip the show
+  // one more (a single draw never asks first), then skip the show
   await showcase.getByRole("button", { name: "250코인으로 한 번 더" }).click();
-  await expect(board).toHaveAttribute("data-phase", /charge|throw/);
-  await expect(page.getByRole("dialog", { name: "주사위를 굴릴까요?" })).toBeHidden();
-  await expect(board).toHaveAttribute("data-phase", "throw", { timeout: 6000 });
-  await page.getByRole("button", { name: "연출 건너뛰기" }).click();
+  await expect(board).toHaveAttribute("data-phase", /charge|reveal/);
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(board).toHaveAttribute("data-phase", "reveal", { timeout: 25_000 });
+  // Skip by pressing the stage: the "연출 건너뛰기" button only exists while the show runs and detaches when the phase
+  // moves on, so waiting for it to be stable raced the show on loaded CI runners (the stage press does the same skip).
+  await board.click({ position: { x: 24, y: 24 } });
   await expect(showcase).toContainText("민트");
-  await expect(showcase).toContainText("이미 보유 · 25코인으로 지급");
+  await expect(showcase).toContainText("이미 보유 · 25코인 환급");
   await expect(showcase).toHaveClass(/duplicate/);
   await expect(showcase.locator(".die-icon.in-hand")).toHaveCount(2);
   await showcase.getByRole("button", { name: "확인" }).click();
@@ -443,10 +555,9 @@ test("뽑기 결과 쇼케이스는 작은 모바일 화면에서도 고정 헤�
     return route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { snapshot: acc.snap, draw: { now: at, remaining: 4, history: [] }, ...(receipt ? { receipt } : {}) } });
   });
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
-  const go = page.getByRole("button", { name: "250코인으로 1회 뽑기" });
+  const go = page.getByRole("button", { name: "250코인으로 뽑기" });
   await go.scrollIntoViewIfNeeded();
   await go.click();
-  await page.getByRole("dialog", { name: "주사위를 굴릴까요?" }).getByRole("button", { name: "뽑기", exact: true }).click();
   const art = page.locator(".draw-result.showcase .draw-result-art");
   await expect(art).toBeVisible();
   await expect.poll(async () => {

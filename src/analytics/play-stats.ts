@@ -1,9 +1,10 @@
 import { categories, bonus, type Card } from "../engine";
 import { session } from "../identity/account-client";
 import { readAttribution } from "./attribution";
+import { collectEnv, observePerf, startScreens, trackVisibility } from "./screen-stats";
 import {
   CLIENT_METRICS, STAT_LIMITS, dayNumber, deviceBucket, durationBucket, keyCap, kstDay, langBucket, playersBucket, sanitizeBatch, scoreBucket, sinceBucket,
-  statKey, utmPart, validKey, UTM_MEDIUMS, type StatBatch, type StatMode, type STAT_FEATURES, type STAT_OUTCOMES,
+  statKey, utmPart, idPart, CAMPAIGN_ID, CREATIVE_ID, validKey, UTM_MEDIUMS, type StatBatch, type StatMode, type STAT_FEATURES, type STAT_OUTCOMES,
 } from "./play-stats-contract";
 
 /**
@@ -39,6 +40,8 @@ type State = {
   /** When the frozen batch was made: after INFLIGHT_MAX_MS it is dropped unsent (the server forgets batch ids after 3 days, so a later retry could count twice). */
   inflightAt: number;
   lastFlush: number;
+  /** GROWTH-ANALYTICS-1: this browser already counted its first game (a flag, no date). */
+  played?: boolean;
 };
 const empty = (): State => ({ enabled: false, first: null, lastVisit: null, pending: {}, inflight: null, inflightAt: 0, lastFlush: 0 });
 
@@ -52,7 +55,7 @@ function read(): State {
       for (const [k, v] of Object.entries(counts)) if (validKey(k) && Number.isInteger(v) && v > 0) (pending[day] ??= {})[k] = Math.min(v, keyCap(k));
     }
     const inflight = raw.inflight ? sanitizeBatch(raw.inflight, Date.now()) : null;
-    return { enabled: raw.enabled === true, first: typeof raw.first === "string" ? raw.first : null, lastVisit: typeof raw.lastVisit === "string" ? raw.lastVisit : null, pending, inflight, inflightAt: Number(raw.inflightAt) || 0, lastFlush: Number(raw.lastFlush) || 0 };
+    return { enabled: raw.enabled === true, first: typeof raw.first === "string" ? raw.first : null, lastVisit: typeof raw.lastVisit === "string" ? raw.lastVisit : null, pending, inflight, inflightAt: Number(raw.inflightAt) || 0, lastFlush: Number(raw.lastFlush) || 0, played: raw.played === true };
   } catch {
     return empty();
   }
@@ -86,6 +89,8 @@ export function setOptOutSource(fn: () => boolean) {
   optedOut = fn;
 }
 const active = (s: State) => s.enabled && !optedOut();
+/** ANALYTICS-3: do the optional collectors (screens, sessions, vitals) run at all? Same switch as every other counter. */
+export const statsActive = () => active(read());
 
 /** Adds n to one counter of today (no-op while off). Exported for tests and future modes. */
 export function count(key: string, n = 1, now = Date.now()) {
@@ -116,14 +121,26 @@ export function trackVisit(now = Date.now()) {
   s.lastVisit = day;
   write(s);
   count(statKey("visit", who(), isNew ? "new" : "return", sinceBucket(dayNumber(day) - dayNumber(first)), deviceBucket(width), langBucket(lang)), 1, now);
+  collectEnv(now);
   if (isNew) {
     const touch = readAttribution().first;
-    if (touch) count(statKey("utm", utmPart(touch.source), utmPart(touch.medium, UTM_MEDIUMS)), 1, now);
+    if (touch) {
+      count(statKey("utm", utmPart(touch.source), utmPart(touch.medium, UTM_MEDIUMS)), 1, now);
+      count(statKey("utm.cmp", utmPart(touch.source), idPart(touch.campaign, CAMPAIGN_ID), idPart(touch.content, CREATIVE_ID)), 1, now);
+    }
   }
 }
 
 export type PlayInfo = { mode: StatMode; players: number; ai?: number | null };
 export function trackStart(p: PlayInfo, now = Date.now()) {
+  const s = read();
+  if (active(s) && !s.played) {
+    s.played = true;
+    write(s);
+    count(statKey("feature", "game.first", who()), 1, now);
+    const touch = readAttribution().first;
+    count(statKey("acq.first_game", touch ? utmPart(touch.source) : "none", touch ? idPart(touch.campaign, CAMPAIGN_ID) : "none"), 1, now);
+  }
   count(statKey("game.start", p.mode, playersBucket(p.players), aiDim(p.ai), who()), 1, now);
 }
 export function trackAbandon(p: PlayInfo, now = Date.now()) {
@@ -230,7 +247,10 @@ export function startPlayStats(server: string | null, enabled: boolean): () => v
   setServerEnabled(enabled);
   if (!server) return () => {};
   trackVisit();
+  startScreens();
+  const stopPerf = observePerf();
   const hidden = () => {
+    trackVisibility(document.visibilityState === "hidden");
     if (document.visibilityState === "hidden") void flushStats(server, { force: true, keepalive: true });
   };
   const online = () => void flushStats(server, { force: true });
@@ -242,13 +262,17 @@ export function startPlayStats(server: string | null, enabled: boolean): () => v
     document.removeEventListener("visibilitychange", hidden);
     window.removeEventListener("online", online);
     window.clearInterval(timer);
+    stopPerf();
   };
 }
 
 /** The settings switch was turned back on: resume with the server's last answer (no restart needed). */
 export function resumePlayStats() {
   setServerEnabled(serverOn);
-  if (serverOn) trackVisit();
+  if (serverOn) {
+    trackVisit();
+    startScreens();
+  }
 }
 
 export const PLAY_STATS_METRICS = CLIENT_METRICS;

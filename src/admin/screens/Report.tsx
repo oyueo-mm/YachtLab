@@ -1,0 +1,72 @@
+import { useMemo, useState } from "react";
+import { useLoad, type Ctx } from "../core";
+import { Badge, Button, Callout, Card, Checkbox, ErrorState, Loading, PageHeader, PeriodPicker, Segmented, UpdatedAt, useToast } from "../ui/components";
+import { usePeriod } from "../ui/period";
+import { pickSections, REPORT_SECTIONS, reportFileName, reportToCsv, toMarkdown, type ReportJson } from "../report/format";
+import "./screens.css";
+
+/**
+ * ADMIN-REPORT-1: operator statistics as one aggregate report for ChatGPT / Claude. The operator previews exactly what
+ * will be copied or downloaded; nothing is sent anywhere by the console (copy / file only). Data: GET /api/admin/report.
+ */
+type View = "markdown" | "json";
+const save = (name: string, text: string, type: string) => {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement("a");
+  a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+export function Report({ ctx }: { ctx: Ctx }) {
+  const [period, setPeriod] = usePeriod();
+  const [picked, setPicked] = useState<string[]>(REPORT_SECTIONS.map((s) => s.id));
+  const [compare, setCompare] = useState(true);
+  const [view, setView] = useState<View>("markdown");
+  const toast = useToast();
+  const q = `/api/admin/report?from=${period.from}&to=${period.to}&compare=${compare ? 1 : 0}&sections=${picked.join(",")}`;
+  const { data, error, loading, at, reload } = useLoad<ReportJson>(ctx, picked.length ? q : null);
+  const shown = useMemo(() => (data ? pickSections(data, picked) : null), [data, picked]);
+  const md = useMemo(() => (shown ? toMarkdown(shown) : ""), [shown]);
+  const json = useMemo(() => (shown ? JSON.stringify(shown, null, 2) : ""), [shown]);
+  const toggle = (id: string, on: boolean) => setPicked((p) => (on ? REPORT_SECTIONS.map((s) => s.id).filter((x) => x === id || p.includes(x)) : p.filter((x) => x !== id)));
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(md); toast({ tone: "ok", title: "AI 분석용 보고서를 복사했어요", body: "붙여 넣기 전에 아래 미리보기를 확인해 주세요." }); }
+    catch { toast({ tone: "danger", title: "복사하지 못했어요", body: "브라우저가 클립보드 접근을 막았어요. 미리보기를 직접 선택해 복사해 주세요." }); }
+  };
+  const counts = shown ? shown.metrics.reduce((a, m) => ({ ...a, [m.status]: (a[m.status] ?? 0) + 1 }), {} as Record<string, number>) : {};
+  return (
+    <>
+      <PageHeader title="통계 내보내기" description="운영 통계를 AI 분석용 보고서로 복사하거나 내려받아요. 집계 값만 담고, 복사·다운로드 외에 어디로도 보내지 않아요."
+        meta={<UpdatedAt at={at} basis="KST 일 단위 · 0과 미수집·꺼짐을 구분해 표시" />}
+        actions={<><PeriodPicker value={period} onChange={setPeriod} /><Button icon="refresh" loading={loading && !!data} onClick={reload}>다시 만들기</Button></>} />
+      <Card title="포함할 구획" description="선택한 구획만 보고서에 들어가요.">
+        <div className="ui-row ui-wrap ui-gap-3">
+          {REPORT_SECTIONS.map((s) => <Checkbox key={s.id} checked={picked.includes(s.id)} onChange={(v) => toggle(s.id, v)} label={s.label} />)}
+          <Checkbox checked={compare} onChange={setCompare} label="이전 기간과 비교" hint="같은 길이의 바로 앞 기간" />
+        </div>
+      </Card>
+      {!picked.length ? <Callout tone="warn" title="구획을 하나 이상 선택해 주세요." />
+        : error && !data ? <ErrorState message={error} onRetry={reload} />
+        : !shown ? <Loading rows={6} /> : (
+          <Card title="미리보기" description="아래 내용이 그대로 복사·다운로드돼요. 외부 AI에 붙여 넣기 전에 확인하세요."
+            actions={<>
+              <Button variant="primary" icon="copy" onClick={() => void copy()}>AI 분석용 복사</Button>
+              <Button icon="download" onClick={() => save(reportFileName(shown, "md"), md, "text/markdown;charset=utf-8")}>Markdown</Button>
+              <Button icon="download" onClick={() => save(reportFileName(shown, "json"), json, "application/json")}>JSON</Button>
+              <Button icon="download" onClick={() => save(reportFileName(shown, "csv"), reportToCsv(shown), "text/csv;charset=utf-8")}>CSV</Button>
+            </>}>
+            <div className="ui-row ui-wrap ui-gap-2" style={{ marginBottom: 12 }}>
+              <Segmented<View> label="보기" size="sm" value={view} onChange={setView} options={[{ value: "markdown", label: "Markdown" }, { value: "json", label: "JSON" }]} />
+              <Badge tone="ok">측정 {(counts.measured ?? 0) + (counts.zero ?? 0)}</Badge>
+              <Badge tone="neutral">미수집 {counts.not_collected ?? 0}</Badge>
+              <Badge tone="neutral">꺼짐 {counts.disabled ?? 0}</Badge>
+              <Badge tone="warn">숨김 {counts.suppressed ?? 0}</Badge>
+              <Badge tone="neutral">표본 부족 {counts.insufficient ?? 0}</Badge>
+            </div>
+            <textarea readOnly aria-label="보고서 미리보기" className="ui-input" style={{ width: "100%", minHeight: 360, fontFamily: "ui-monospace, monospace", fontSize: 12 }} value={view === "markdown" ? md : json} />
+            <p className="ui-muted" style={{ marginTop: 8 }}>이메일·계정 식별값·IP·닉네임은 담지 않아요. 5 미만 소수 셀은 숨기고, 이 보고서는 공개 저장소에 올리지 마세요.</p>
+          </Card>
+        )}
+    </>
+  );
+}

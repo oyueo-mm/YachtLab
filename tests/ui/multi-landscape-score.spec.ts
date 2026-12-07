@@ -79,7 +79,7 @@ for (const [players, W, H] of [[3, 568, 320], [4, 740, 360]] as const)
     }
   });
 
-test("4인 온라인 방 375×667 세로: 점수 버튼과 추천 점수가 그대로이고 인라인 점수판은 숨겨진다", async ({ browser }, testInfo) => {
+test("4인 온라인 방 375×667 세로: 점수 기록 버튼으로 점수판을 열어 모든 족보에 기록할 수 있고(추천 점수 줄은 없음) 인라인 점수판은 숨겨진다", async ({ browser }, testInfo) => {
   test.skip(testInfo.project.name === "mobile", "여러 브라우저 컨텍스트를 직접 만든다");
   test.setTimeout(150_000);
   const server = await startOnlineServer({ port: 0, dataDir: await mkdtemp(join(tmpdir(), "yl-")), allowedOrigins: ["http://127.0.0.1:5173"], turnTimeoutMs: 120_000 });
@@ -114,6 +114,26 @@ test("4인 온라인 방 375×667 세로: 점수 버튼과 추천 점수가 그�
     await expect(phone.locator(".roll-button")).toBeVisible({ timeout: 15_000 });
     await expect(phone.getByRole("button", { name: "점수판 열기" })).toBeVisible();
     await expect(phone.locator(".multi-scores")).toBeHidden();
+    // BOARD-SPACE-3: the quick-pick row is gone; scoring goes through the score sheet (every open category, one tap on a cell).
+    await expect(phone.getByRole("group", { name: "추천 점수 바로 기록" })).toHaveCount(0);
+    const others = [host, ...guests.slice(1)];
+    // let the others play until it is the phone's turn (turn order is random), then roll once
+    await expect(async () => {
+      if (await phone.locator(".roll-button").isEnabled()) return;
+      for (const p of others) {
+        if (await p.locator(".roll-button:enabled").count()) {
+          await p.locator(".roll-button:enabled").click({ timeout: 1000 }).catch(() => undefined);
+          await p.waitForTimeout(1800);
+          await p.locator(".multi-scores .score-option").first().click({ timeout: 2000 }).catch(() => undefined);
+        }
+      }
+      await expect(phone.locator(".roll-button")).toBeEnabled({ timeout: 1500 });
+    }).toPass({ timeout: 90_000 });
+    await phone.locator(".roll-button").click();
+    await phone.waitForTimeout(2500);
+    await phone.getByRole("button", { name: "점수판 열기" }).click();
+    const sheet = phone.getByRole("dialog", { name: "점수판" });
+    await expect(sheet.locator(".mobile-quick-score-button")).toHaveCount(12);
   } finally {
     await server.close();
   }

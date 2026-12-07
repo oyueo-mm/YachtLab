@@ -87,28 +87,20 @@ for (const [w, h] of SIZES)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 
-test("휴대폰: 굴린 뒤 추천 점수를 한 번에 기록(자동 기록 없음), 넓은 화면에는 표시하지 않음", async ({ page }) => {
+test("휴대폰: 굴린 뒤 점수판(점수 기록 시트)에서 한 번에 기록(자동 기록 없음), 추천 점수 줄은 없음", async ({ page }) => {
   await dicePortrait(page); // MOBILE-3: checks the 주사위 크게 layout
   await page.goto("#play-setup");
   await page.getByRole("radiogroup", { name: "선공" }).getByText("내가 먼저", { exact: true }).click();
   await page.getByRole("button", { name: "게임 시작" }).click();
   const picks = page.getByRole("group", { name: "추천 점수 바로 기록" });
-  await expect(picks).toHaveCount(0); // before the first roll
   await page.getByRole("button", { name: "주사위 굴리기" }).click();
+  await expect(picks).toHaveCount(0); // BOARD-SPACE-3: removed (the sheet shows the same numbers)
   const mobile = (page.viewportSize()?.width ?? 1024) <= 760;
-  if (!mobile) {
-    await expect(picks).toBeHidden();
-    return;
-  }
-  await expect(picks).toBeVisible();
-  const first = picks.getByRole("button").first();
-  const label = (await first.getAttribute("aria-label"))!; // "초이스 21점 기록"
-  const points = label.match(/(\d+)점 기록$/)![1];
+  if (!mobile) return;
   await expect(page.locator(".fixed-score")).toHaveCount(0); // nothing recorded until the tap
-  await page.waitForTimeout(400); // picks ignore taps for 350 ms after they appear (mis-tap guard)
-  await first.click();
-  await expect(page.locator(".roll-button")).toBeDisabled(); // turn passed to the AI
   await page.getByRole("button", { name: "점수판 열기" }).click();
   const sheet = page.getByRole("dialog", { name: "점수판" });
-  await expect(sheet.locator(".fixed-score").first()).toHaveText(points + "점");
+  const first = sheet.locator(".mobile-quick-score-button").first();
+  await first.click();
+  await expect(page.locator(".roll-button")).toBeDisabled(); // turn passed to the AI
 });

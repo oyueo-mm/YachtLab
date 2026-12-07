@@ -35,7 +35,7 @@ describe("combined-equip budget", () => {
 describe("volcano scene frame cost", () => {
   type V = { layout(w: number, h: number): void; hit(x: number, y: number, s: number, k: "impact" | "land"): void; roll(): void; things: { k: string; data?: unknown }[]; sparks: unknown[]; onStir?: () => void; level: number; quality: unknown };
   const make = (tier = 0) => {
-    const v = createScene("board.volcano", 1) as unknown as V;
+    const v = ((createScene("board.volcano", 1) as unknown as { inner?: V }).inner ?? createScene("board.volcano", 1)) as unknown as V; // BOARD-ART-1: the shipped scene runs inside VolcanoPlus
     v.level = 3;
     v.quality = FX_TIERS[tier];
     v.layout(400, 300);

@@ -9,6 +9,8 @@ import { buildPriceSheet } from "../../src/economy/live/price-sheet";
  * The mock server sells 민트 for 777 coins (bundle: priceOf), the next emote slot for 1,111 coins and a draw
  * for 260 coins; the buttons, the confirmation and the request quote all carry those numbers.
  */
+/** the Worker reports its own clock; the standard pool's odds version depends on it (Christmas items join the pool during the season, GACHA-POOL-2) */
+const serverNow = () => Date.now();
 const SERVER = "http://127.0.0.1:8799";
 const SESSION = "s1.u_" + "a".repeat(22) + "." + "b".repeat(43);
 const MINT = 777, SLOT = 1111, DRAW = 260;
@@ -51,7 +53,7 @@ async function server(page: Page, initial: unknown, inventory: { id: string; lev
     if (path === "/api/me/shop/buy" || path === "/api/me/shop/upgrade") return route.fulfill({ status: 409, headers, json: { error: { code: "PRICE_CHANGED", message: "가격이 바뀌었어요." } } });
     if (path === "/api/me/shop/draw") {
       if (body) return route.fulfill({ status: 409, headers, json: { error: { code: "PRICE_CHANGED", message: "가격이 바뀌었어요." } } });
-      return route.fulfill({ headers, json: { snapshot: current(), draw: { now: Date.now(), remaining: 3, history: [], odds: { standard: drawOdds("standard").version } } } });
+      return route.fulfill({ headers, json: { snapshot: current(), draw: { now: serverNow(), remaining: 3, history: [], odds: { standard: drawOdds("standard", undefined, { now: serverNow() }).version } } } });
     }
     return route.fulfill({ status: 404, headers, json: { error: { code: "NOT_FOUND", message: "없음" } } });
   });
@@ -80,10 +82,8 @@ test("상점·슬롯·뽑기는 서버 snapshot 가격표를 표시하고 그 �
   await expect.poll(() => requests.find((r) => r.path === "/api/me/shop/slot")).toMatchObject({ kind: "emote", currency: "coins", expectedPrice: SLOT });
 
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
-  await expect(page.getByRole("button", { name: `${DRAW}코인으로 1회 뽑기` })).toBeEnabled();
-  await page.getByRole("button", { name: `${DRAW}코인으로 1회 뽑기` }).click();
-  await expect(page.getByRole("dialog", { name: "주사위를 굴릴까요?" })).toContainText(`${DRAW}코인`);
-  await page.getByRole("button", { name: "뽑기", exact: true }).click();
+  await expect(page.getByRole("button", { name: `${DRAW}코인으로 뽑기` })).toBeEnabled();
+  await page.getByRole("button", { name: `${DRAW}코인으로 뽑기` }).click();
   await expect.poll(() => requests.find((r) => r.path === "/api/me/shop/draw")).toMatchObject({ pool: "standard", expectedPrice: DRAW });
 });
 
@@ -97,7 +97,7 @@ test("가격표가 없는 이전 Worker에는 번들 가격을 표시·견적한
   await page.getByRole("button", { name: "구매", exact: true }).click();
   await expect.poll(() => requests.find((r) => r.path === "/api/me/shop/buy")).toMatchObject({ itemId: "dice.mint", expectedPrice: price });
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
-  await expect(page.getByRole("button", { name: `${DRAW_COST}코인으로 1회 뽑기` })).toBeVisible();
+  await expect(page.getByRole("button", { name: `${DRAW_COST}코인으로 뽑기` })).toBeVisible();
 });
 
 test("확인 창이 열린 사이 새 가격표가 들어와도 확인 창에 보인 가격으로만 견적한다(인벤토리 강화)", async ({ page }) => {

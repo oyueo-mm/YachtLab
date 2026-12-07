@@ -1,0 +1,109 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "GACHA-ART-FINAL",
+  "goal": "확정된 3D 뽑기 공개 연출을 실제 게임에 구현(주사위·보드, 티어별 1.4~6.0초, 상품별 환경, 폴백), 독립 검증 후 병합·배포. 선행: GACHA-REFINE-4/ART-4/ART-5 연구·시제품(OWNER가 3D 방향 최종 채택, 12-04 01:49Z)",
+  "cycle": "NEXT-UX",
+  "track": "GACHA",
+  "status": "review",
+  "thread": "Build final 3D gacha reveal",
+  "branch": "claude/project-thread-s0y4fh",
+  "prs": [],
+  "head": null,
+  "last_success_step": "GACHA-UX-4(#502) 병합. 스포트라이트 튜토리얼 1차: 뽑기 안내를 새 흐름에 맞게(공개 무대 단계 추가), 어둡기 강화",
+  "tests": [
+    {
+      "name": "vitest draw-show·draw-flow·reveal-plan 23건",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright draw-stage3d 12건(데스크톱·모바일, swiftshader 에뮬레이션)",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright draw-ux3 7건(데스크톱)",
+      "result": "pass"
+    },
+    {
+      "name": "실기기 성능·발열",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "실기기 성능·발열 확인(OWNER 체크리스트)",
+    "[보류·사용량 91%] 10연 최고 카드 3D 공개",
+    "[보류] 우주·오로라·폭풍 전용 연출 정교화",
+    "[보류] 효과음 CC0 샘플",
+    "[보류] 첫 게임 스포트라이트 튜토리얼 개편",
+    "REFINE-2 잔여: 모션 정착·등급별 환경 변화·10연 3D 공개·효과음·영상 검증"
+  ],
+  "decisions": [
+    {
+      "what": "실제 PBR 렌더러(three 0.170, die-materials, studio-env)로 가죽 테이블·황동 링·받침대 무대 구현",
+      "why": "2D 시제품 불채택 원인이 실제 파이프라인과의 단절이었음"
+    },
+    {
+      "what": "일반 1.4s·고급 2.2s·영웅 3.2s·전설 4.4s·신화 6.0s, 연출은 티어와 시간만의 순수 함수",
+      "why": "OWNER 권장 길이, 결과 불변·시험 가능"
+    },
+    {
+      "what": "WebGL 실패·2.5D·정지 모드·주사위/보드 외 상품은 기존 2D 연출로 폴백",
+      "why": "저사양·접근성 보호"
+    },
+    {
+      "what": "1차는 공개·결과 단계만 3D, 던지기는 기존 물리 테이블 유지, 나머지는 2차 분할",
+      "why": "범위가 커서 충돌·위험을 줄이고 빨리 배포"
+    },
+    {
+      "what": "느린 프레임이 이어지면 3단계로 품질 하향(1회성): 해상도 1 → 그림자 단순화·스포트 그림자 끔 → 파티클 절반·보드 갱신 15fps. 코어 4 이하 기기는 처음부터 해상도 1",
+      "why": "독립 검증 권고: 폰 CPU 4배에서 신화 3D 프레임 평균 42ms"
+    },
+    {
+      "what": "약한 기기(코어 4 이하·3D 표준)는 처음부터 단순 그림자·1024 맵·스포트 그림자 끔. 독립 검증의 폰 CPU 4배 측정은 소프트웨어 GL이라 개선이 잡음(신화 40.4 vs 43.0ms) 범위 — 에뮬레이션 한계로 기록, 실기기 측정 필요",
+      "why": "검증 권고 대응, 지출·범위 확대 없이"
+    },
+    {
+      "what": "GACHA-UX-4(OWNER 12-04 09:05Z): 직접 던지기·간편 뽑기 선택과 투척 보드·대기 주사위 제거. 버튼 '250코인으로 뽑기', 서버 결과 수신 즉시 등급별 3D 공개. 대기 화면은 3D 무대 정지 프레임 1장(루프 없음). 3D 불가(2.5D·정지·WebGL 실패)는 2D 연출. 10연은 기존 카드 공개 유지(최고 카드 3D는 보류)",
+      "why": "OWNER 지시, 서버·확률·가격·환급 불변"
+    },
+    {
+      "what": "튜토리얼 개편은 기존 Coach(스포트라이트+말풍선)를 유지하고 뽑기 안내를 새 흐름으로 고치며 주변 어둡기를 강화(33%→65%). 첫 게임 튜토리얼 개편은 보류",
+      "why": "OWNER 지시 5번, 사용량 절약 모드로 범위 최소"
+    },
+    {
+      "what": "REFINE-2 1차: 결과 팝업을 무대 통합 결과 UI로 교체, 외곽 프레임 제거, 우주 배경, 세로 화면 카메라 후퇴",
+      "why": "흰 팝업이 상품을 가려 공개 감상이 끊기고 무대가 한 공간으로 읽히지 않았음(OWNER 요청). 가격·확률·서버 불변"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "확률·가격·환급·풀·서버 무변경(승인 불필요)",
+      "state": "not_needed"
+    },
+    {
+      "item": "유료 에셋·서비스 사용",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "약한 기기 초기 하향 PR 병합(#497 병합 후)",
+    "주간 한도 초기화 후 보류 항목 재개"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-04T11:16:34Z",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "rationale": "일반 UI·3D 연출 구현",
+    "verified": "unverifiable"
+  },
+  "wait": {
+    "kind": "ci",
+    "detail": "튜토리얼 PR CI"
+  },
+  "next_step": "OWNER 지시(12-04 12:33Z): 뽑기 그래픽은 #505까지만 마무리하고 중지. 받침대 재질·정착 모션, 10연 3D, 효과음은 보류(remaining에 보존). 우선순위는 연구실 관리자 이동·튜토리얼 개편·테스트 센터."
+}

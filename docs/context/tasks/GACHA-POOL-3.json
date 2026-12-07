@@ -1,0 +1,131 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "GACHA-POOL-3",
+  "goal": "뽑기를 주사위·보드판 전용으로 재편(OWNER 12-03 §3 채택)하고 가격(100~300)·할인·천장·환급은 연구·추천만(§4, OWNER 결정). 단일 풀·시즌 판매 기간 유지, 전체 카탈로그 대조로 획득 경로 보존.",
+  "cycle": "GROWTH-2",
+  "track": "GACHA-POOL",
+  "status": "review",
+  "thread": "Rebalance gacha pool and price",
+  "branch": "claude/project-thread-o1r7go",
+  "prs": [
+    478,
+    494
+  ],
+  "head": null,
+  "last_success_step": "#478 병합(43종). 신규 8종 풀 편입 웨이브 구현(51종, odds1-7eeb5bff/odds1-cbd43fce), 정책 기록 proposed 0ffa5a7fe221, 시험 갱신",
+  "tests": [
+    {
+      "name": "vitest 전체",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright ui2-shop 뽑기(desktop+mobile)",
+      "result": "pass"
+    },
+    {
+      "name": "독립 경제 재검증",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [
+    "GACHA-POOL-2"
+  ],
+  "remaining": [
+    "독립 경제 재검증(풀 확률표·환급·정책 지문 6520dec7e74e)",
+    "오프라인·같은 상대 스레드의 발행 증가량 수신 시 가격 연구 재계산",
+    "풀 변경 Worker 배포 2주 뒤: 운영 통계(뽑는 이용자 비중·1인당 횟수·풀 보유율·중복 구간·잔액 분포)로 가격 재평가(GACHA-PRICE-1 §6). 배포일이 정해지면 재평가 날짜를 이 파일에 적는다",
+    "후속 신규 주사위·보드판(자연 컬렉션 1차 등)이 병합되면 같은 방식으로 DRAW_POOL_WAVES에 웨이브를 더하고 확률표·정책 기록을 갱신",
+    "확률표(odds) 실서비스 확인은 로그인이 필요해 OWNER·실기기 점검 항목",
+    "풀 배포 2주 뒤 가격 재평가: 배포일 12-04(정확 시각 미확인) 기준 약 12-18 이후"
+  ],
+  "decisions": [
+    {
+      "what": "주사위·보드판 전용 풀(categories), 일반 174→43종",
+      "why": "OWNER 12-03 §3 채택, 등급 확률·250·환급·단일 풀·시즌 기간 불변",
+      "ref": "D-1065"
+    },
+    {
+      "what": "판매 종료 채팅 23종은 판매 종료 이모티콘과 같은 규칙(신규 획득 불가, 소유자 보존)",
+      "why": "12-03 SOCIAL-CATALOG-FINAL 판매 종료 방향과 일치, 되살리기는 OWNER 결정",
+      "ref": "D-1065"
+    },
+    {
+      "what": "승인 전 Pages 선배포 호환: 이전 두 세대 확률표 인식(clientOdds.previous)",
+      "why": "수동 승인 지연 중 뽑기 차단 방지",
+      "ref": "D-1065"
+    },
+    {
+      "what": "가격 250/2,500 유지·환급·확률 유지, 풀 배포 2주 뒤 운영 통계로 재평가, 신규 상품과 함께 풀 확대",
+      "why": "OWNER 12-03 11:17Z 결정(추천과 일치)",
+      "ref": "D-1066"
+    },
+    {
+      "what": "신규 주사위·보드판 8종(#481·#483) 풀 편입, 이전 상점 전용 11종은 제외 유지",
+      "why": "OWNER 12-03 11:17Z §2: 신규 상품과 함께 풀 확대, D-1063 유지(웨이브 방식)",
+      "ref": "D-1067"
+    }
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "rationale": "총괄 지정 없음, 기본 Sonnet. 경제 검증은 별도 독립 스레드",
+    "verified": "confirmed"
+  },
+  "delivery": {
+    "priority": "P2",
+    "risk": "high",
+    "integration": {
+      "bundled": true,
+      "reason": "수동 Worker 승인 묶음(정책 기록 draw 항목 변경, GACHA-POOL-2와 같은 묶음)"
+    },
+    "verification": {
+      "scope": "경제(풀 확률표·환급·획득 경로 대조·정책 지문)·UI(확률 상세 문구, 승인 대기 호환)",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "merged"
+    },
+    "deploy": {
+      "path": "worker-manual",
+      "state": "deployed",
+      "ref": "수동 Worker run 47183766844(pages·verify·approve·deploy 성공)"
+    },
+    "live_check": {
+      "state": "partial",
+      "note": "/api/me/shop/draw 401(로그인 필요)만 확인. 확률표·odds 버전은 로그인 뒤 확인 필요"
+    }
+  },
+  "metrics": {
+    "owner_questions": 1,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-04T03:30:00Z",
+  "next_steps": [
+    "독립 경제 검증",
+    "병합·수동 Worker 묶음",
+    "배포 2주 뒤 가격 재평가 알림"
+  ],
+  "approvals": [
+    {
+      "item": "뽑기 주사위·보드판 전용 방향",
+      "state": "approved",
+      "ref": "OWNER 12-03 10:22Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe5ZV542n7Dw38rYtcEHRwbP §3"
+    },
+    {
+      "item": "가격 250/2,500·확률·환급 유지, 판매 종료 채팅 23종 기존 정책 유지, 신규 상품과 함께 풀 확대, 풀 배포 2주 뒤 재평가",
+      "state": "approved",
+      "ref": "OWNER 12-03 11:17Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe8SRKrmsd3h1YWJmFi2rKWs §2"
+    },
+    {
+      "item": "Worker 수동 승인(정책 지문 draw 0ffa5a7fe221, GACHA-POOL-3@1 6520dec7e74e·GACHA-POOL-2 포함)",
+      "state": "approved",
+      "ref": "수동 Worker run 47183766844(pages·verify·approve·deploy 성공)"
+    },
+    {
+      "item": "신규 상품 풀 편입(GACHA-POOL-3@2)",
+      "state": "approved",
+      "ref": "OWNER 12-03 11:17Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe8SRKrmsd3h1YWJmFi2rKWs §2"
+    }
+  ]
+}

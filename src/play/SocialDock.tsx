@@ -15,6 +15,11 @@ import { getSettings, useSettings } from "../settings";
 import { playChatSfx, playEmoteSfx } from "../sound";
 import { ChatMessage } from "./ChatMessage";
 import { chatMoodOf } from "../chat/chat-mood";
+import { loadFavorites, favoritesFirst } from "../shell/shop/favorites";
+import { accountOf } from "../shell/shop/presets";
+import { session } from "../identity/account-client";
+import { count, who } from "../analytics/play-stats";
+import { statKey } from "../analytics/play-stats-contract";
 
 /**
  * Preset chat and emotes (C, 2026-11-25). Root causes of "sent but nobody saw it" that this fixes:
@@ -355,7 +360,11 @@ export function SocialDock({ chat, look = GUEST_LOOK, online, transport, names =
   const shortScreen = useSyncExternalStore(watchCompact, isCompact, () => false);
   const dockW = useWidth(box);
   const compact = shortScreen || (dockW > 0 && dockW < QUICK_NARROW_MAX);
-  const { quick, more } = quickSplit(all, compact ? QUICK_COMPACT : QUICK_DEFAULT);
+  const split = quickSplit(all, compact ? QUICK_COMPACT : QUICK_DEFAULT);
+  const quick = split.quick;
+  // SOCIAL-INVENTORY-2: in "더보기" the favorites (inventory stars, this device) come first; the bar keeps the saved order
+  const favIds = open ? new Set(loadFavorites(accountOf(session()))) : null;
+  const more = favIds && favIds.size ? favoritesFirst(split.more, favIds) : split.more;
   const barRef = useRef<HTMLDivElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
   const barInner = useCellInner(barRef, ".quick-cell", true);
@@ -369,7 +378,11 @@ export function SocialDock({ chat, look = GUEST_LOOK, online, transport, names =
   const barLay = lay(quick, barInner);
   const popLay = lay(more, popInner);
   const fire = (id: string, closeAfter = false) => {
-    if (chat.send(id, transport) && closeAfter) setOpen(false);
+    if (chat.send(id, transport)) {
+      // SOCIAL-ANALYTICS-1: one aggregate counter per send (item id + where it was tapped); nothing while statistics are off
+      count(statKey("social.send", id, closeAfter ? "more" : "bar", who()));
+      if (closeAfter) setOpen(false);
+    }
   };
   const disabled = !online;
   const quickRef = useRef(all);

@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { DEFAULT_LOADOUT, publicLook } from "../../src/economy/live/catalog";
-import { BEFORE_SEASONS, fixClock, pickDetail, pickOption } from "./helpers";
+import { BEFORE_SEASONS, fixClock, pickDetail, pickOption, withMotion } from "./helpers";
 
 /**
  * Shop / inventory / quests / achievements pages. The server is replaced by `page.route` with a small
@@ -121,19 +121,19 @@ test("상점: 가로 상품 목록·상품군 탭·등급/가격 필터·업적 
   await expect(page.getByRole("tab", { name: "둘러보기" })).toHaveAttribute("aria-selected", "true");
   const diceSection = page.getByRole("region", { name: "주사위" });
   const rail = diceSection.getByRole("list", { name: "주사위 상품" });
-  await expect(rail.locator(".item-card")).toHaveCount(35); // 29 launch dice + 5 of the 2026-11-27 collection (shown as "판매 준비 중" on an older server) + 1 ACHIEVE-2 reward
+  await expect(rail.locator(".item-card")).toHaveCount(40); // 29 launch dice + 5 of the 2026-11-27 collection (shown as "판매 준비 중" on an older server) + 2 COLLECTION-2 dice (rev 7) + 2 rev-8 rare dice (arcade, nautical) + 1 rev-9 epic die (ink) + 1 ACHIEVE-2 reward
   await diceSection.getByRole("button", { name: "주사위 다음 상품" }).click();
   await expect.poll(() => rail.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0);
   await expect(page.getByRole("button", { name: /더 보기/ })).toHaveCount(0);
   await page.getByRole("tab", { name: /^주사위/ }).click();
   await expect(page.getByRole("tab", { name: /^주사위/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("list", { name: "주사위 상품" })).not.toHaveClass(/shop-rail/);
-  await expect(page.locator(".item-card")).toHaveCount(35); // every dice design (29 + 5 collection + dice.ach.gold, an achievement reward)
+  await expect(page.locator(".item-card")).toHaveCount(40); // every dice design (29 + 5 collection + dice.ach.gold, an achievement reward)
   await expect(page.locator('[data-item="dice.royal"] .item-card-price .short').first()).toBeVisible(); // not affordable
   await pickOption(page, "등급", "일반");
-  await expect(page.locator(".item-card")).toHaveCount(6);
+  await expect(page.locator(".item-card")).toHaveCount(7);
   await pickDetail(page, "가격", "지금 살 수 있는 것");
-  await expect(page.locator(".item-card")).toHaveCount(6);
+  await expect(page.locator(".item-card")).toHaveCount(7);
   await pickOption(page, "등급", "전체 등급");
   await pickDetail(page, "가격", "모든 가격");
   await page.getByRole("tab", { name: /^칭호/ }).click();
@@ -567,9 +567,9 @@ test("상점 미리보기는 설정을 따라 소재별 굴림 소리와 강화 
   await expect.poll(sound).toContainEqual(["impact", "gold"]);
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: /^이모티콘/ }).click();
-  await page.getByRole("button", { name: "번개 자세히", exact: true }).click();
+  await page.getByRole("button", { name: "신남 자세히", exact: true }).click();
   await page.getByRole("button", { name: "다시 보기" }).click();
-  await expect.poll(sound).toContainEqual(["emote", "bolt"]);
+  await expect.poll(sound).toContainEqual(["emoteLv3", undefined]); // 신남은 다이 캐릭터 전용 효과음(DIE-EMOTE-UNIFY-1)
   expect(account.requests).toHaveLength(0);
 });
 
@@ -597,8 +597,7 @@ test("뽑기 응답이 끊겨도 새로고침 후 같은 요청 ID로 정확히 
     });
   });
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
-  await page.getByRole("button", { name: "250코인으로 1회 뽑기" }).click();
-  await page.getByRole("dialog", { name: "주사위를 굴릴까요?" }).getByRole("button", { name: "뽑기", exact: true }).click();
+  await page.getByRole("button", { name: "250코인으로 뽑기" }).click();
   await expect(page.getByRole("alert")).toContainText("같은 요청");
   await page.reload();
   await page.getByRole("button", { name: "결과 확인" }).click();
@@ -637,11 +636,13 @@ test("10회 뽑기는 1회 요청 10번을 순차로 보내고, 중간에 끊기
     return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, json: { snapshot: acc.snap, draw: { now: at, history: [...receipts.values()] } } });
   });
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
-  await page.getByRole("button", { name: "2500코인으로 10회 뽑기" }).click();
-  const dialog = page.getByRole("dialog", { name: "주사위를 굴릴까요?" });
-  await expect(dialog).toContainText("10회");
+  await page.getByRole("radio", { name: "10회" }).click();
+  await page.getByRole("button", { name: "2,500코인으로 10회 뽑기" }).click();
+  const dialog = page.getByRole("dialog", { name: "10회 뽑기를 진행할까요?" });
+  await expect(dialog).toContainText("2500코인");
+  await expect(dialog).toContainText("2,500코인이 남아요");
   await expect(dialog.getByRole("checkbox")).toHaveCount(0);
-  await dialog.getByRole("button", { name: "뽑기", exact: true }).click();
+  await dialog.getByRole("button", { name: "2,500코인 사용" }).click();
   await expect(page.getByRole("alert")).toContainText("3회까지");
   await page.reload();
   failAt = null;
@@ -656,6 +657,37 @@ test("10회 뽑기는 1회 요청 10번을 순차로 보내고, 중간에 끊기
   expect(new Set(submitted).size).toBe(10);
   expect(submitted.length).toBe(14);
 });
+
+/** GACHA-FUN-2: grab the dice pile and let go with a pointer sweep (px per step, steps ~16 ms apart). */
+async function throwByHand(page: import("@playwright/test").Page, dx: number, dy: number, steps = 8) {
+  const layer = page.locator(".dice-hand-layer");
+  await expect(layer).toBeVisible();
+  const box = (await layer.boundingBox())!;
+  const x = box.x + box.width / 2, y = box.y + box.height * 0.6;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let i = 1; i <= steps; i++) { await page.mouse.move(x + (dx * i) / steps, y + (dy * i) / steps); await page.waitForTimeout(16); }
+  await page.mouse.up();
+}
+function drawServer(page: import("@playwright/test").Page, acc: ReturnType<typeof account>, dice: number[], opts: { hand?: string } = {}) {
+  const submitted: string[] = [];
+  const receipts = new Map<string, Record<string, unknown>>();
+  const at = Date.parse("2026-12-10T12:00:00+09:00");
+  const ready = page.route(SERVER + "/**", async (route) => {
+    if (!route.request().url().endsWith("/api/me/shop/draw") || route.request().method() === "OPTIONS") return acc.handle(route);
+    if (route.request().method() === "POST") {
+      const { requestId } = route.request().postDataJSON();
+      submitted.push(requestId);
+      if (!receipts.has(requestId)) {
+        receipts.set(requestId, { requestId, pool: "standard", at, hand: opts.hand ?? "pair", dice, itemId: "dice.mint", duplicateCoins: 0, cost: 250 });
+        acc.snap.wallet.coins -= 250;
+      }
+      return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, json: { snapshot: acc.snap, draw: { now: at, history: [...receipts.values()] }, receipt: receipts.get(requestId) } });
+    }
+    return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, json: { snapshot: acc.snap, draw: { now: at, history: [...receipts.values()] } } });
+  });
+  return { submitted, receipts, ready };
+}
 
 test("게스트 지갑도 상단 잔액에서 지갑을 열고, 전체 내역은 게스트 경로 본문으로 요청한다(주소에 열쇠 없음)", async ({ page }) => {
   const acc = account();
