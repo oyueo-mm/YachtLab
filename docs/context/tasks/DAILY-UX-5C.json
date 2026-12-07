@@ -6,27 +6,53 @@
   "status": "review",
   "branch": "claude/daily-ux-5-home",
   "risk": "low (표시 재배치, 채점·보상·서버 불변)",
-  "model_assignment": { "tier": "sonnet-medium", "model": "sonnet", "effort": "medium", "rationale": "일반 UI", "verified": "unverifiable" },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "rationale": "일반 UI",
+    "verified": "unverifiable"
+  },
   "implemented": [
     "두 카드를 head/body/foot 한 골격(flex·grid stretch)으로 통일: 제목·구분선·하단 버튼 정렬, 절대 좌표·빈 요소 없음",
     "하단 버튼: 시작/이어서/결과 보기(도전·퍼즐)",
     "메인의 내 기록 제거(프로필 5B로 이동), 지난 도전은 작은 버튼 + 별도 화면",
     "tests/ui/daily-home.spec.ts: 카드 높이·제목·구분선·버튼 Y/높이 정렬, 가로 넘침 없음, 44px 버튼"
   ],
-  "decisions": ["오늘의 순위 패널(플래그 켜진 경우)은 규칙 보존을 위해 메인에 그대로 둠"],
+  "decisions": [
+    {
+      "what": "오늘의 순위 패널(플래그 켜진 경우)은 메인에 그대로 둠",
+      "why": "요청 목록에 없고 순위·공개 범위 설정 규칙을 보존해야 함"
+    }
+  ],
   "tests": [
-    { "name": "playwright tests/ui/daily*.spec.ts", "result": "pass", "note": "47 passed, 3 skipped" },
-    { "name": "tsc --noEmit, vitest tests/i18n", "result": "pass" }
+    {
+      "name": "playwright tests/ui/daily*.spec.ts",
+      "result": "pass",
+      "note": "47 passed, 3 skipped"
+    },
+    {
+      "name": "tsc --noEmit, vitest tests/i18n",
+      "result": "pass"
+    }
   ],
   "approvals": [],
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
   "remaining": [],
-  "next_steps": ["5B(#557) 병합 뒤 병합", "5D 지난 도전 화면"],
-  "depends_on": ["DAILY-UX-5B"],
+  "next_steps": [
+    "5B(#557) 병합 뒤 병합",
+    "5D 지난 도전 화면"
+  ],
+  "depends_on": [
+    "DAILY-UX-5B"
+  ],
   "head": null,
   "last_success_step": "일일 UI 시험 통과",
   "prs": [],
   "cycle": "NEXT-3",
   "thread": "Unify Daily Yacht with in-game UI",
-  "updated_at": "2026-12-07T21:06:50Z"
+  "updated_at": "2026-12-07T21:06:59Z"
 }
