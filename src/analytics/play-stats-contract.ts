@@ -33,6 +33,8 @@ export const STAT_HANDS = ["choice", "four", "full", "small", "large", "yacht", 
 export const STAT_FEATURES = [
   "review.open", "replay.open", "rematch", "retry", "tutorial.start", "tutorial.finish", "invite.sent", "invite.opened",
   "signup", "share.share.ok", "share.share.fail", "share.save.ok", "share.save.fail", "share.copy.ok", "share.copy.fail", "shop.open", "draw.open", "profile.open", "settings.open", "friends.open", "quests.open", "achievements.open", "game.first",
+  "help.guide", "help.aces", "help.deuces", "help.threes", "help.fours", "help.fives", "help.sixes", "help.choice", "help.four",
+  "help.full", "help.small", "help.large", "help.yacht", "help.bonus",
 ] as const;
 export const STAT_STEPS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
 /**
