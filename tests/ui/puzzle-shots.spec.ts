@@ -38,7 +38,7 @@ for (const width of [320, 360, 390, 430]) {
     contexts.push(ctx);
     const page = await ctx.newPage();
     await page.goto(`?online-server=${encodeURIComponent(worker.url)}#daily`);
-    await page.getByRole("button", { name: "퍼즐 풀기" }).click();
+    await page.getByRole("button", { name: /퍼즐 풀기|이어서 풀기/ }).click();
     await page.locator(".daily-puzzle-card").waitFor();
     const m: Record<string, number> = {};
     const measure = async (name: string) => {
@@ -86,7 +86,7 @@ for (const width of [320, 390, 430]) {
     contexts.push(ctx);
     const page = await ctx.newPage();
     await page.goto(`?online-server=${encodeURIComponent(worker.url)}#daily`);
-    await page.getByRole("button", { name: "퍼즐 풀기" }).click();
+    await page.getByRole("button", { name: /퍼즐 풀기|이어서 풀기/ }).click();
     const card = page.locator(".daily-puzzle-card");
     await card.waitFor();
     let calls = 0;

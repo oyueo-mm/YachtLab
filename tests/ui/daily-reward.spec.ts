@@ -41,12 +41,12 @@ for (const width of [undefined, 360, 320] as const) {
     const session = await fakeLogin(worker.url, idp, `reward-ui-${testInfo.project.name}-${width ?? "pc"}`, ORIGIN);
     const page = await visitor(browser, session, width);
     await page.goto(at("daily"));
-    const home = page.locator("#daily-card-puzzle").locator("..");
+    const home = page.locator("article.daily-card", { has: page.locator("#daily-card-puzzle") });
     await expect(home).toContainText("쉬움 · 10코인");
     await expect(home).toContainText("보통 · 20코인");
     await expect(home).toContainText("어려움 · 35코인");
     await expect(home).toContainText("전체 클리어 0/3 · 보너스 +30코인");
-    await page.getByRole("button", { name: "퍼즐 풀기" }).click();
+    await page.getByRole("button", { name: /퍼즐 풀기|이어서 풀기/ }).click();
     const progress = page.getByLabel("오늘의 퍼즐 현황");
     await expect(progress).toContainText("전체 클리어 0/3 · 보너스 +30코인");
     await expect(page.getByRole("tab", { name: /쉬움/ })).toContainText("10코인");
@@ -98,7 +98,7 @@ test("퍼즐 보드: 장착한 보드판이 판 위에 적용된다", async ({ b
     await route.fulfill({ response: res, json: j });
   });
   await page.goto(at("daily"));
-  await page.getByRole("button", { name: "퍼즐 풀기" }).click();
+  await page.getByRole("button", { name: /퍼즐 풀기|이어서 풀기/ }).click();
   // the first puzzle may be a probability question (no table): go to a level that shows the board
   for (const level of [/쉬움/, /보통/, /어려움/]) {
     await page.getByRole("tab", { name: level }).click();
@@ -115,7 +115,7 @@ for (const width of [360, 320] as const) {
     const session = await fakeLogin(worker.url, idp, `puzzle-compact-${width}`, ORIGIN);
     const page = await visitor(browser, session, width);
     await page.goto(at("daily"));
-    await page.getByRole("button", { name: "퍼즐 풀기" }).click();
+    await page.getByRole("button", { name: /퍼즐 풀기|이어서 풀기/ }).click();
     for (const level of [/쉬움/, /보통/, /어려움/]) {
       await page.getByRole("tab", { name: level }).click();
       if (await page.locator(".daily-puzzle-card .game-board").count()) break;
@@ -141,7 +141,7 @@ for (const mode of ["motion", "reduced"] as const) {
     const page = await visitor(browser, session, 390);
     if (mode === "motion") await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto(at("daily"));
-    await page.getByRole("button", { name: "퍼즐 풀기" }).click();
+    await page.getByRole("button", { name: /퍼즐 풀기|이어서 풀기/ }).click();
     const card = page.locator(".daily-puzzle-card");
     await card.waitFor();
     const right = card.locator(".daily-choices button", { hasText: "8.3%" });
@@ -164,7 +164,7 @@ for (const mode of ["motion", "reduced"] as const) {
     expect(await overflow(page)).toBeLessThanOrEqual(1);
     // reload and revisit: the saved result shows, the popup does not come back
     await page.reload();
-    await page.getByRole("button", { name: "퍼즐 풀기" }).click();
+    await page.getByRole("button", { name: /퍼즐 풀기|이어서 풀기/ }).click();
     await expect(page.getByRole("tab", { name: /쉬움/ })).toContainText("클리어");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByTestId("coins").first()).toHaveAttribute("data-value", String(before + 10));
@@ -177,7 +177,7 @@ test("정답 팝업: 지급 미확인·재확인·전체 클리어 표시", asyn
   const session = await fakeLogin(worker.url, idp, `reward-popup-states-${testInfo.project.name}`, ORIGIN);
   const page = await visitor(browser, session, 390);
   await page.goto(at("daily"));
-  await page.getByRole("button", { name: "퍼즐 풀기" }).click();
+  await page.getByRole("button", { name: /퍼즐 풀기|이어서 풀기/ }).click();
   const card = page.locator(".daily-puzzle-card");
   await card.waitFor();
   const right = card.locator(".daily-choices button", { hasText: "8.3%" });
