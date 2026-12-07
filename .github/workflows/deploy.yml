@@ -15,6 +15,12 @@ name: Test and deploy YachtLab
 #   - main reuse (D-583): a main push whose exact tree already passed a full-lane PR run (artifact
 #     ci-full-tree-<tree> from that run's ci-result, scripts/ci/reuse-check.mjs) builds, runs the smoke specs and
 #     deploys without re-running the whole suite. Anything else on main, and the nightly run, is the full suite.
+# DEVOPS-7 (D-1200, 2026-12-07):
+#   - browser-inputs reuse: a full-lane run that passed everything uploads `ci-browser-pass-<hash>`, where the hash covers
+#     every tracked file except documentation, task records and top-level Vitest files (scripts/ci/inputs-reuse.mjs).
+#     A later PR or main run whose files differ only in those paths (a follow-up task-record commit, a docs PR merged
+#     into main) has the same hash: lane `inputs` runs Vitest and the build in full but only the smoke specs in the
+#     browser. Any error, a stale (>72 h) or untrusted artifact, a nightly or manual run is the full suite.
 on:
   push:
     branches: [main]
@@ -50,6 +56,8 @@ jobs:
       lane: ${{ steps.lane.outputs.lane }}
       specs: ${{ steps.lane.outputs.specs }}
       tree: ${{ steps.lane.outputs.tree }}
+      # DEVOPS-7: hash of the browser's inputs (scripts/ci/inputs-reuse.mjs), recorded when a full run passes.
+      inputs_hash: ${{ steps.inputs.outputs.inputs_hash }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -92,6 +100,17 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/ci/reuse-check.mjs "$GITHUB_SHA" | tee -a "$GITHUB_OUTPUT"
+      # DEVOPS-7 (D-1200): same browser inputs as a suite that already passed. The hash is always computed (it names the
+      # evidence a full run records); the lookup is skipped for nightly and manual runs, which stay full regressions.
+      # Errors ⇒ inputs=false.
+      - id: inputs
+        if: steps.classify.outputs.mode == 'full'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LOOKUP: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+        run: |
+          if [ "$LOOKUP" = "true" ]; then node scripts/ci/inputs-reuse.mjs | tee -a "$GITHUB_OUTPUT"
+          else node scripts/ci/inputs-reuse.mjs --hash-only | tee -a "$GITHUB_OUTPUT"; fi
       # D-581: only an open draft PR may take the fast lane, and only for a change impact.mjs can map. Anything
       # else (including an error here) is the full lane.
       - id: lane
@@ -99,11 +118,14 @@ jobs:
           DRAFT: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
           MODE: ${{ steps.classify.outputs.mode }}
           REUSE: ${{ steps.reuse.outputs.reuse }}
+          INPUTS: ${{ steps.inputs.outputs.inputs }}
         run: |
           lane=full; specs=""
           echo "tree=$(git rev-parse HEAD^{tree})" >> "$GITHUB_OUTPUT"
           if [ "$REUSE" = "true" ] && [ "$MODE" = "full" ]; then
             lane=reuse; specs=$(node scripts/ci/impact.mjs --smoke)
+          elif [ "$INPUTS" = "true" ] && [ "$MODE" = "full" ]; then
+            lane=inputs; specs=$(node scripts/ci/impact.mjs --smoke)
           elif [ "$DRAFT" = "true" ] && [ "$MODE" = "full" ]; then
             if out=$(node scripts/ci/impact.mjs /tmp/changed-paths); then
               echo "$out"
@@ -242,7 +264,7 @@ jobs:
             list=$(node scripts/ci/shard-plan.mjs "$SHARD" "$SHARDS")
             perf=$(node scripts/ci/shard-plan.mjs --perf "$SHARD" "$SHARDS")
             if [ -z "$list$perf" ]; then
-              if [ "$LANE" = "quick" ] || [ "$LANE" = "reuse" ]; then echo "$LANE lane: no spec files for this shard"; exit 0; fi
+              if [ "$LANE" = "quick" ] || [ "$LANE" = "reuse" ] || [ "$LANE" = "inputs" ]; then echo "$LANE lane: no spec files for this shard"; exit 0; fi
               echo "::error::shard $SHARD/$SHARDS has no spec files"; exit 1
             fi
             rc=0
@@ -298,6 +320,8 @@ jobs:
           [ "$LANE" = "full" ] && exit 0
           # D-583: main reuse — the same tree passed the full suite in a PR run; here it built and passed the smoke specs.
           [ "$LANE" = "reuse" ] && exit 0
+          # D-1200: same browser inputs as a passed full suite; Vitest (required above), the build and the smoke specs ran.
+          [ "$LANE" = "inputs" ] && exit 0
           # D-581: a fast-lane result is only good while the PR is still a draft. If it was marked ready (a full run is
           # starting) or the state cannot be read, fail: the ready PR's own full run gives its ci-result.
           [ "$LANE" = "quick" ] || exit 1
@@ -306,8 +330,9 @@ jobs:
           [ "$draft" = "true" ]
       # D-583: evidence for main reuse. Only a PR run that took the full lane and passed everything records the tree
       # it tested (the merge commit's tree); a main push with exactly this tree may then skip the full re-run.
+      # D-1200: a lane-`inputs` PR run counts as a full pass of its tree too (its browser inputs passed the full suite).
       - name: Record the fully tested tree
-        if: success() && github.event_name == 'pull_request' && needs.scope.outputs.lane == 'full' && needs.scope.outputs.mode == 'full'
+        if: success() && github.event_name == 'pull_request' && (needs.scope.outputs.lane == 'full' || needs.scope.outputs.lane == 'inputs') && needs.scope.outputs.mode == 'full'
         env:
           TREE: ${{ needs.scope.outputs.tree }}
         run: |
@@ -319,6 +344,22 @@ jobs:
         with:
           name: ci-full-tree-${{ env.TREE }}
           path: ${{ runner.temp }}/tested/tree.txt
+          retention-days: 14
+      # D-1200: evidence for browser-inputs reuse. Only a run that took the FULL lane (every spec ran) and passed
+      # everything records it, on any event (PR, main, nightly); the artifact content is only a marker.
+      - name: Record the passed browser inputs
+        if: success() && needs.scope.outputs.lane == 'full' && needs.scope.outputs.mode == 'full'
+        env:
+          INPUTS_HASH: ${{ needs.scope.outputs.inputs_hash }}
+        run: |
+          [[ "$INPUTS_HASH" =~ ^[0-9a-f]{64}$ ]] || { echo "::warning::no inputs hash to record"; exit 0; }
+          mkdir -p "$RUNNER_TEMP/inputs" && echo "$INPUTS_HASH" > "$RUNNER_TEMP/inputs/hash.txt"
+          echo "INPUTS_HASH_OK=$INPUTS_HASH" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        if: success() && env.INPUTS_HASH_OK != ''
+        with:
+          name: ci-browser-pass-${{ env.INPUTS_HASH_OK }}
+          path: ${{ runner.temp }}/inputs/hash.txt
           retention-days: 14
 
   deploy:

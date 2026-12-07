@@ -43,6 +43,7 @@ import { captureAttribution } from "./analytics/attribution";
 import { registerVisit } from "./play/tutorial-progress";
 import { watchInstall } from "./pwa/install";
 import { setOptOutSource, startPlayStats } from "./analytics/play-stats";
+import { statsOptedOut } from "./analytics/consent";
 import { captureTrafficClass, excludedFromStats } from "./analytics/traffic-class";
 import { getSettings } from "./settings";
 import { onlineServerUrl, serverFeatures } from "./online/client";
@@ -51,17 +52,23 @@ import { preboot } from "./move/preboot";
 if (labBoot) {
   // TEST-LAB-1: a lab seat page is only the game: no old-address move, service worker, install offer, campaign
   // attribution or statistics (none of them belongs to a test seat). A failed storage isolation starts nothing.
-  ReactDOM.createRoot(document.getElementById("root")!).render(
-    labBoot.failure ? (
-      <p role="alert" style={{ padding: 16 }}>
-        {labFailureText(labBoot.failure)}
-      </p>
-    ) : (
-      <React.StrictMode>
-        <App />
-      </React.StrictMode>
-    ),
-  );
+  const failure = labBoot.failure;
+  const mount = () =>
+    ReactDOM.createRoot(document.getElementById("root")!).render(
+      failure ? (
+        <p role="alert" style={{ padding: 16 }}>
+          {labFailureText(failure)}
+        </p>
+      ) : (
+        <React.StrictMode>
+          <App />
+        </React.StrictMode>
+      ),
+    );
+  // TEST-LAB-2 (D-946): the network-fault wrapper is loaded only here (its own chunk, never part of a normal page's code) and
+  // installed before the app starts, so the first socket of the seat page already goes through it.
+  if (failure) mount();
+  else void import("./testlab/faults").then((m) => m.installFaults()).catch(() => undefined).finally(mount);
 } else
 // DOMAIN-2: a handed-over `#move=` is taken, or an old-address build moves away, BEFORE anything below writes to storage.
 void preboot().then(() => {
@@ -78,7 +85,7 @@ void preboot().then(() => {
   // ANALYTICS-2 (D-614): anonymous counters, only while the server's PLAY_STATS flag is on and the player has not opted out.
   // D-1171: the operator's own devices (?traffic=internal) and automated browsers (navigator.webdriver) report nothing.
   captureTrafficClass();
-  setOptOutSource(() => !getSettings().usageStats || excludedFromStats());
+  setOptOutSource(() => statsOptedOut(getSettings().usageStats) || excludedFromStats());
   {
     const statsServer = onlineServerUrl();
     if (statsServer) void serverFeatures(statsServer).then((f) => startPlayStats(statsServer, f.playStats === true), () => startPlayStats(statsServer, false));

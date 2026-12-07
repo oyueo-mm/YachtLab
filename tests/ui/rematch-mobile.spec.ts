@@ -23,7 +23,7 @@ test("휴대폰: AI 대전 재대결 후에도 주사위 줄은 하나이고 보
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   page.on("pageerror", (e) => errors.push(e.message));
   await page.setViewportSize({ width: 360, height: 640 });
-  await startAI(page, { first: "내가 먼저" });
+  await startAI(page, { first: "내가 먼저", speed: "빠르게" });
   for (let round = 0; round < 12; round++) {
     await expect(page.locator(".roll-button:enabled")).toBeVisible({ timeout: 20_000 });
     await page.locator(".roll-button").click();

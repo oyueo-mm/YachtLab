@@ -1,0 +1,98 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import * as D from "../src/lab/crane/dsp";
+import { CranePhysics } from "../src/lab/crane/physics";
+import { DIM } from "../src/lab/crane/parts";
+import { sampleTen } from "../src/lab/crane/ten-sample";
+import { DRAW_TIERS, drawItems, duplicateCoins, DRAW_COST } from "../src/economy/live/draw";
+
+/** GACHA-CRANE: the parts that can be checked without a screen. Looks, feel and sound quality are for the OWNER to judge (VERIFY-SPLIT). */
+const stats = (b: Float32Array) => { let pk = 0, sq = 0, bad = 0; for (const v of b) { if (!Number.isFinite(v)) bad++; pk = Math.max(pk, Math.abs(v)); sq += v * v; } return { pk, rms: Math.sqrt(sq / b.length), bad, sec: b.length / D.SR }; };
+
+describe("crane sound synthesis", () => {
+  const shots: [string, () => Float32Array][] = [
+    ["power", () => D.powerOn()], ["stick", () => D.stickClick()], ["buttonDown", () => D.buttonDown()], ["buttonUp", () => D.buttonUp()], ["clawOpen", () => D.clawOpen()],
+    ["clawClamp", () => D.clawClamp()], ["motorStop", () => D.motorStop()], ["endStop", () => D.endStop()], ["hitCapsule", () => D.capsuleHit("capsule", 1)], ["hitFloor", () => D.capsuleHit("floor", 2)],
+    ["hitRamp", () => D.capsuleHit("ramp", 3)], ["hitTray", () => D.capsuleHit("tray", 4)], ["press", () => D.capsulePress()], ["open", () => D.capsuleOpen()], ["coins", () => D.coinPour(250)],
+  ];
+  it.each(shots)("%s is finite, audible and not clipping", (_n, make) => {
+    const s = stats(make());
+    expect(s.bad).toBe(0); expect(s.pk).toBeGreaterThan(0.2); expect(s.pk).toBeLessThanOrEqual(1); expect(s.rms).toBeGreaterThan(0.005); expect(s.sec).toBeLessThan(2);
+  });
+  it("the four drones are looping buffers without a jump at the seam", () => {
+    for (const make of [D.gantryXLoop, D.gantryZLoop, D.winchDownLoop, D.winchUpLoop]) {
+      const b = make(); const s = stats(b); expect(s.bad).toBe(0); expect(s.rms).toBeGreaterThan(0.05);
+      let step = 0; for (let i = 1; i < 4000; i++) step += Math.abs(b[i] - b[i - 1]); step /= 4000;
+      expect(Math.abs(b[0] - b[b.length - 1])).toBeLessThan(step * 6 + 0.05);
+    }
+  });
+  it("rarity arrival sounds differ in kind: later ranks are longer and different signals", () => {
+    const a = [0, 1, 2, 3, 4].map((r) => D.appear(r));
+    for (let r = 1; r < 5; r++) { expect(a[r].length).toBeGreaterThan(a[r - 1].length); expect(stats(a[r]).bad).toBe(0); expect(stats(a[r]).pk).toBeLessThanOrEqual(1); }
+    // not a longer copy of the same sound: the first 0.5 s differ
+    const n = Math.round(0.5 * D.SR); for (let r = 1; r < 5; r++) { let d = 0, e = 0; for (let i = 0; i < n; i++) { d += Math.abs(a[r][i] - a[r - 1][i]); e += Math.abs(a[r][i]); } expect(d / Math.max(e, 1e-9)).toBeGreaterThan(0.3); }
+  });
+  it("collision variants are not identical takes", () => {
+    const x = D.capsuleHit("capsule", 1), y = D.capsuleHit("capsule", 2); let d = 0; for (let i = 0; i < Math.min(x.length, y.length); i++) d += Math.abs(x[i] - y[i]); expect(d).toBeGreaterThan(1);
+  });
+  it("the wav encoder writes a valid header", () => {
+    const w = D.toWav(D.tileTick()); expect(String.fromCharCode(...w.slice(0, 4))).toBe("RIFF"); expect(String.fromCharCode(...w.slice(8, 12))).toBe("WAVE");
+  });
+});
+
+describe("crane physics (visual only)", () => {
+  it("settles a pile inside the machine, nothing starts in the chute and the result is repeatable", () => {
+    const make = () => new CranePhysics(7, 40, (i) => i % 8);
+    const p = make(), q = make();
+    expect(p.capsules.length).toBeGreaterThan(30);
+    for (const c of p.capsules) {
+      const { x, y, z } = c.body.position;
+      expect(Number.isFinite(x + y + z)).toBe(true); expect(y).toBeGreaterThan(-0.2); expect(Math.abs(x)).toBeLessThan(DIM.halfW); expect(Math.abs(z)).toBeLessThan(DIM.halfD + 0.2);
+      expect(Math.hypot(x - DIM.chuteX, z - DIM.chuteZ)).toBeGreaterThan(0.4);
+    }
+    expect(p.capsules.map((c) => c.body.position.x.toFixed(3))).toEqual(q.capsules.map((c) => c.body.position.x.toFixed(3)));
+    p.dispose(); q.dispose();
+  });
+  it("a long run of steps stays finite", () => {
+    const p = new CranePhysics(11, 30, (i) => i % 8);
+    for (let i = 0; i < 600; i++) p.step(1 / 60, { x: Math.sin(i / 40) * 2, y: 2.5, z: 0 }, [{ x: 0, y: 1.5, z: 0 }, { x: 0.3, y: 1.5, z: 0 }, { x: -0.3, y: 1.5, z: 0 }]);
+    for (const c of p.capsules) expect(Number.isFinite(c.body.position.x + c.body.position.y + c.body.position.z)).toBe(true);
+    p.dispose();
+  });
+});
+
+describe("10-pull sample (what the lab shows; the real result is the server's)", () => {
+  it.each(DRAW_TIERS)("has ten results, the best being %s, refunds as in the economy", (top) => {
+    const r = sampleTen(top);
+    expect(r).toHaveLength(10);
+    expect(Math.max(...r.map((x) => x.rank))).toBe(DRAW_TIERS.indexOf(top));
+    for (const x of r) {
+      expect(drawItems("standard", x.tier).map((i) => i.id)).toContain(x.item.id);
+      expect(["dice", "board"]).toContain(x.item.category);
+      expect(x.refund).toBe(x.dup ? duplicateCoins(x.tier) : 0);
+    }
+    expect(r.some((x) => x.dup)).toBe(true); expect(r.some((x) => !x.dup)).toBe(true);
+  });
+  it("the economy constants this prototype shows are untouched", () => {
+    expect(DRAW_COST).toBe(250);
+    expect(DRAW_TIERS.map((t) => duplicateCoins(t))).toEqual([25, 50, 100, 250, 500]);
+  });
+});
+
+describe("crane isolation", () => {
+  const dir = join(__dirname, "../src/lab/crane");
+  const files = readdirSync(dir).filter((f) => /\.(ts|tsx)$/.test(f));
+  it("scene, physics and controls never read odds, receipts or the server (nothing the stick does can change a reward)", () => {
+    for (const f of ["engine.ts", "physics.ts", "tenstage.ts", "reveal.ts", "parts.ts", "materials.ts", "audio.ts", "dsp.ts"]) {
+      const src = readFileSync(join(dir, f), "utf8");
+      expect(src, f).not.toMatch(/^import (?!type).*economy\/live\/draw"/m); expect(src, f).not.toMatch(/\bfetch\(|XMLHttpRequest|WebSocket|localStorage|sessionStorage/); expect(src, f).not.toMatch(/drawOdds|clientOdds|DrawReceipt/);
+    }
+    expect(files.length).toBeGreaterThan(8);
+  });
+  it("nothing outside the lab loads the crane (no production screen change)", () => {
+    const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
+    const users = walk(join(__dirname, "../src")).filter((f) => /\.(ts|tsx)$/.test(f) && !f.includes("/lab/crane/") && /(\.\/crane\/|lab\/crane\/)/.test(readFileSync(f, "utf8"))).map((f) => f.replace(/.*\/src\//, "src/"));
+    expect(users).toEqual(["src/lab/CosmeticsLab.tsx"]);
+  });
+});

@@ -81,6 +81,8 @@
 >
 > **온라인 친구 다인전(2~20명, 동시 진행)** → [MULTIPLAYER](../online/MULTIPLAYER.md)(D-044).
 >
+> **채팅·이모티콘 전송 속도(낙관적 표시·도배 제한 측정)** → [SOCIAL-LATENCY-1](../online/SOCIAL-LATENCY-1.md)(D-800·D-801).
+>
 > **빠른 대전·관전방·서버 AI 대전** → [MATCHMAKING](../online/MATCHMAKING.md)·[SERVER-AI-MATCH](../online/SERVER-AI-MATCH.md)(D-038·D-039). 관전 화면은 플레이 화면과 같은 컴포넌트(관전 결과·게임 리뷰 포함) → [SPECTATE-2](../online/SPECTATE-2.md)(D-500~D-505).
 > **온라인 테스트 연구실(한 사람이 2~4인 온라인 경기를 PC·모바일에서 재현, 별도 Lab Worker·격리 좌석 페이지)** → [TEST-LAB](../online/TEST-LAB.md)(D-940~D-944). OWNER 배포·키 발급 단계 포함.
 >

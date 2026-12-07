@@ -4,6 +4,7 @@ import { reviewSummaryKo } from "./review-summary";
 import { reviewMultiKo } from "./review-multi";
 import { socialKo } from "./social-ko";
 import { quickKo } from "./quick";
+import { sendKo } from "./send-ko";
 import { socialShopKo } from "./social-shop";
 import { drawKo } from "./draw";
 import { shareKo } from "./share";
@@ -37,10 +38,20 @@ export const ko = {
   "common.balance.coins": "코인 {n}",
   "nav.group.shop": "상점",
   "nav.shop": "상점",
+  "stats.consent.title": "이용 통계 보내기",
+  "stats.consent.body": "경기 수·화면 이용 같은 합계 숫자만 보내 서비스를 개선해요. 이름·기기 식별자·IP는 보내지 않고, 설정에서 언제든 끌 수 있어요.",
+  "stats.consent.accept": "동의",
+  "stats.consent.decline": "동의 안 함",
+  "settings.aiReactions.title": "AI 반응",
+  "settings.aiReactions.note": "AI 상대가 경기 중 짧은 이모티콘·인사를 보여요. 주사위·AI 수·결과에는 영향이 없어요",
+  "settings.aiReactions.off": "끔",
+  "settings.aiReactions.few": "적게",
+  "settings.aiReactions.normal": "보통",
   "nav.inventory": "인벤토리",
   ...socialKo,
   "profile.login.unreachable": "로그인 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요. 게임은 그대로 할 수 있어요.",
   "profile.login.retry": "다시 시도",
+  ...sendKo,
 } as const;
 
 export type MessageKey = keyof typeof ko;

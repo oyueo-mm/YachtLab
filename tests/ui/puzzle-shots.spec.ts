@@ -38,7 +38,7 @@ for (const width of [320, 360, 390, 430]) {
     contexts.push(ctx);
     const page = await ctx.newPage();
     await page.goto(`?online-server=${encodeURIComponent(worker.url)}#daily`);
-    await page.getByRole("button", { name: "퍼즐 풀기" }).click();
+    await page.getByRole("button", { name: /퍼즐 풀기|이어서 풀기/ }).click();
     await page.locator(".daily-puzzle-card").waitFor();
     const m: Record<string, number> = {};
     const measure = async (name: string) => {
@@ -61,13 +61,13 @@ for (const width of [320, 360, 390, 430]) {
     const card = page.locator(".daily-puzzle-card");
     const choice = card.locator(".daily-choices button").first();
     if (await choice.count()) await choice.click(); else await card.locator(".score-option").first().click();
-    await card.getByRole("region", { name: /^결과$/ }).waitFor();
+    await page.getByRole("dialog").waitFor();
+    await page.keyboard.press("Escape");
     await measure("result-lv1");
     await levels.nth(1).click();
     await card.locator(".score-option").first().click();
-    await card.getByRole("region", { name: /^결과$/ }).waitFor();
-    const dialog = page.getByRole("dialog");
-    if (await dialog.count()) await dialog.getByRole("button", { name: "계속하기" }).click();
+    await page.getByRole("dialog").waitFor();
+    await page.keyboard.press("Escape");
     await measure("result-lv2");
     metrics[width] = m;
     writeFileSync(`${OUT}/${TAG}-metrics-${width}.json`, JSON.stringify(m, null, 2));
@@ -86,7 +86,7 @@ for (const width of [320, 390, 430]) {
     contexts.push(ctx);
     const page = await ctx.newPage();
     await page.goto(`?online-server=${encodeURIComponent(worker.url)}#daily`);
-    await page.getByRole("button", { name: "퍼즐 풀기" }).click();
+    await page.getByRole("button", { name: /퍼즐 풀기|이어서 풀기/ }).click();
     const card = page.locator(".daily-puzzle-card");
     await card.waitFor();
     let calls = 0;
