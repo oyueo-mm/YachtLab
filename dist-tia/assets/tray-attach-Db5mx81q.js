@@ -1,1 +1,0 @@
-function u(o,s,l=".dice-tray-area, .dice-row"){let e=null,t=null,r=0;const i=()=>{r=0;const n=o.querySelector(l);n===e&&n?.isConnected||(t?.dispose(),t=null,e=n,e&&(t=s(e)))},c=new MutationObserver(()=>{r||(r=window.setTimeout(i,60))});return c.observe(o,{childList:!0,subtree:!0}),i(),()=>{c.disconnect(),window.clearTimeout(r),t?.dispose()}}export{u as a};
