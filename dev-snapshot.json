@@ -10534,8 +10534,14 @@
   ]
  },
  "decisions": {
-  "total": 571,
+  "total": 572,
   "latest": [
+   {
+    "n": 1180,
+    "id": "D-1180",
+    "title": "검증 분담: 주관적 품질은 OWNER, 에이전트는 객관적 기술 검증 (2026-12-07, VERIFY-SPLIT)",
+    "file": "docs/context/decisions/D-1180.md"
+   },
    {
     "n": 1173,
     "id": "D-1173",
@@ -10769,12 +10775,6 @@
     "id": "D-960",
     "title": "이미지 공유는 src/share/의 공통 기반(image-share.ts·useCardShare.ts)만 거치며, 지원하지 않는 기능을 지원하는 것처럼 표시하지 않는다.",
     "file": "docs/context/decisions/D-960.md"
-   },
-   {
-    "n": 957,
-    "id": "D-957",
-    "title": "iOS 오디오 보강: 재생 정체 복구·구형 iOS 미디어 라우팅·prime 재시도 (2026-12-02, IOS-AUDIO-1)",
-    "file": "docs/context/decisions/D-957.md"
    }
   ],
   "legacyCount": 431
