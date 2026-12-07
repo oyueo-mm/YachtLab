@@ -74,7 +74,7 @@ export function PuzzleRewardPopup({ state, hasNext, allCleared = false, onContin
   }, []);
   const plain = state.kind === "right" || state.kind === "wrong";
   const confirmed = state.kind !== "unconfirmed";
-  const title = state.kind === "wrong" ? "아쉬워요" : state.kind === "all" ? t("daily.reward.allClear") : t("daily.reward.correct");
+  const title = state.kind === "wrong" ? t("daily.reward.wrong") : state.kind === "all" ? t("daily.reward.allClear") : t("daily.reward.correct");
   return createPortal(
     <div className="daily-reward-layer" data-motion={motion} role="presentation">
       <div className={"daily-reward-pop" + (state.kind === "all" ? " is-all" : "") + (state.kind === "wrong" ? " is-wrong" : "")} role="dialog" aria-modal="true" aria-labelledby="daily-reward-title" aria-describedby="daily-reward-body">
@@ -82,7 +82,7 @@ export function PuzzleRewardPopup({ state, hasNext, allCleared = false, onContin
         <h2 id="daily-reward-title">{title}</h2>
         <div id="daily-reward-body" className="daily-reward-body">
           {plain ? (
-            state.kind === "wrong" && state.again ? <p className="daily-reward-unconfirmed">이 난이도는 내일 다시 도전할 수 있어요</p> : null
+            state.kind === "wrong" && state.again ? <p className="daily-reward-unconfirmed">{t("daily.reward.again")}</p> : null
           ) : confirmed ? (
             <>
               <p className="daily-reward-coins" aria-label={t("daily.reward.coinsLabel", { n: total })}>
@@ -103,7 +103,7 @@ export function PuzzleRewardPopup({ state, hasNext, allCleared = false, onContin
           {plain ? (
             hasNext
               ? <button type="button" className="primary" ref={primary} onClick={onNext}>{t("daily.reward.next")}</button>
-              : <button type="button" className="primary" ref={primary} onClick={onBack ?? onContinue}>{allCleared ? "오늘의 도전하러 가기" : "돌아가기"}</button>
+              : <button type="button" className="primary" ref={primary} onClick={onBack ?? onContinue}>{allCleared ? t("daily.reward.toChallenge") : t("daily.reward.back")}</button>
           ) : (
             <>
               {hasNext && confirmed && <button type="button" className="secondary" onClick={onNext}>{t("daily.reward.next")}</button>}
