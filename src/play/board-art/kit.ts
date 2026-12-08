@@ -77,3 +77,24 @@ export class Queue {
     return this.items.length > 0;
   }
 }
+/** Seeded fractal value noise (0..1), for stone, paper, sand and cloud textures baked once. */
+export function fbmFn(seed: number) {
+  const h = (x: number, y: number) => {
+    let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041);
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  };
+  const sm = (t: number) => t * t * (3 - 2 * t);
+  const vn = (x: number, y: number) => {
+    const xi = Math.floor(x), yi = Math.floor(y), fx = sm(x - xi), fy = sm(y - yi);
+    const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  };
+  return (x: number, y: number, oct = 4) => {
+    let s = 0, a = 0.5, f = 1, n = 0;
+    for (let i = 0; i < oct; i++) { s += a * vn(x * f, y * f); n += a; a *= 0.5; f *= 2; }
+    return s / n;
+  };
+}
+export const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;

@@ -12,11 +12,15 @@ const FLOORS: Record<string, { sel: string; make: () => Promise<HTMLCanvasElemen
   space: { sel: ".bd-space", make: async () => (await import("./space")).spaceFloor() },
   aurora: { sel: ".bd-aurora", make: async () => (await import("./aurora")).auroraFloor() },
   storm: { sel: ".bd-storm", make: async () => (await import("./storm")).stormFloor() },
+  marble: { sel: ".bd-marble", make: async () => (await import("./marble")).marbleFloor() },
+  zen: { sel: ".bd-zen", make: async () => (await import("./zen")).zenFloor() },
+  chart: { sel: ".bd-seachart", make: async () => (await import("./chart")).chartFloor() },
+  ink: { sel: ".bd-ink", make: async () => (await import("./ink")).inkFloor() },
   deep: { sel: ".bd-deepsea", make: async () => (await import("./deep")).deepFloor(640, 400, 1) },
 };
 const started = new Set<string>();
 
-const FLOOR_OF: Record<string, string> = { "board.sakura": "sakura", "board.volcano": "volcano", "board.neon": "neon", "board.gold_table": "gold", "board.space": "space", "board.aurora": "aurora", "board.storm": "storm", "board.deep_sea": "deep" };
+const FLOOR_OF: Record<string, string> = { "board.sakura": "sakura", "board.volcano": "volcano", "board.neon": "neon", "board.gold_table": "gold", "board.space": "space", "board.aurora": "aurora", "board.storm": "storm", "board.deep_sea": "deep", "board.marble": "marble", "board.zen_garden": "zen", "board.sea_chart": "chart", "board.ink_landscape": "ink" };
 /** A fresh 640×400 bitmap of a redrawn board's floor (GACHA-ART-FINAL: the reveal stage lays it on a slab); null for boards without art. */
 export async function boardFloorCanvas(boardId: string): Promise<HTMLCanvasElement | null> {
   const key = FLOOR_OF[boardId];

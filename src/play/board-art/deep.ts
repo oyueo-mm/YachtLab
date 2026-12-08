@@ -53,13 +53,15 @@ export function deepFloor(W = 640, H = 400, scale = 2) {
   return c;
 }
 
+const CAU_STEP = 1.6, CAU_RATE = 0.16, CAU_T0 = 2;
 /** Water caustics on a small periodic grid (so it loops), upscaled additively. */
 class Caustics {
   private cv: HTMLCanvasElement | null = null;
   private img: ImageData | null = null;
   constructor(private cw: number, private ch: number) {}
-  frame(t: number, amp: number) {
-    if (!this.cv) { this.cv = mk(this.cw, this.ch); this.img = this.cv.getContext("2d")!.createImageData(this.cw, this.ch); }
+  frame(t: number, amp: number, into?: HTMLCanvasElement) {
+    if (!this.img) this.img = new ImageData(this.cw, this.ch);
+    this.cv = into && into.width === this.cw && into.height === this.ch ? into : mk(this.cw, this.ch);
     const d = this.img!.data, { cw, ch } = this; let o = 0;
     for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
       const px = ((x / cw) * TAU * 2) % TAU - 250, py = ((y / ch) * TAU * 1.25) % TAU - 250; let ix = px, iy = py, c = 1; const inten = 0.005, tt = t * 0.5 + 23;
@@ -67,7 +69,7 @@ class Caustics {
       c /= 4; c = 1.17 - Math.pow(c, 1.4); const v = Math.pow(Math.abs(c), 8) * amp;
       d[o++] = 140 * v; d[o++] = 255 * v; d[o++] = 240 * v; d[o++] = 255 * Math.min(1, v);
     }
-    this.cv.getContext("2d")!.putImageData(this.img!, 0, 0);
+    this.cv.getContext("2d")!.putImageData(this.img, 0, 0);
     return this.cv;
   }
 }
@@ -140,8 +142,10 @@ export class DeepScene implements Scene {
   private swirl = 0;
   private kelp: { x: number; y: number; ph: number; len: number; up: boolean }[] = [];
   private cau: Caustics | null = null;
-  private cauCv: HTMLCanvasElement | null = null;
-  private cauN = 0;
+  /** Two keyframes of the caustics, cross-faded every paint: the light net drifts slowly and never steps. */
+  private cauA: HTMLCanvasElement | null = null;
+  private cauB: HTMLCanvasElement | null = null;
+  private cauAt = -1;
   private cauDim = 0;
   private q = new Queue();
   private bubbleAcc = 0;
@@ -210,12 +214,26 @@ export class DeepScene implements Scene {
     const t = now(), m = this.moving(), lv3 = this.level >= 3, VW = this.VW, VH = this.VH, slow = Math.min(dt, 0.05);
     this.q.run();
     g.save(); g.scale(this.k, this.k);
-    // caustics: grid follows the quality tier; refreshed every 3rd paint while moving
+    // caustics (BOARD-FEEDBACK-1): the net drifts slowly (a keyframe per CAU_STEP seconds, cross-faded each paint) so it is the
+    // water's light, not an effect layer; the grid follows the quality tier. Lv.1 holds the first keyframe.
     const dim = Math.max(40, Math.round(64 * this.quality.linkDetail));
-    if (!this.cau || this.cauDim !== dim) { this.cau = new Caustics(dim, Math.round(dim * 0.625)); this.cauDim = dim; this.cauCv = null; }
-    if (!this.cauCv || (m && this.cauN % 5 === 0)) this.cauCv = this.cau.frame(m ? t * (1 + this.rings.length * 0.6) : 2, 0.8);
-    this.cauN++;
-    g.globalAlpha = m ? 0.55 : 0.5; g.imageSmoothingEnabled = true; g.drawImage(this.cauCv, 0, 0, VW, VH); g.globalAlpha = 1;
+    if (!this.cau || this.cauDim !== dim) { this.cau = new Caustics(dim, Math.round(dim * 0.625)); this.cauDim = dim; this.cauA = null; this.cauB = null; }
+    let mix = 0;
+    if (!m) { if (!this.cauA) this.cauA = this.cau.frame(CAU_T0, 0.8); }
+    else {
+      const idx = Math.floor(t / CAU_STEP);
+      if (!this.cauA || !this.cauB || this.cauAt !== idx) {
+        const recycle = this.cauAt === idx - 1 ? this.cauA : null;
+        this.cauA = this.cauAt === idx - 1 && this.cauB ? this.cauB : this.cau.frame(CAU_T0 + idx * CAU_STEP * CAU_RATE, 0.8);
+        this.cauB = this.cau.frame(CAU_T0 + (idx + 1) * CAU_STEP * CAU_RATE, 0.8, recycle ?? undefined);
+        this.cauAt = idx;
+      }
+      mix = (t - idx * CAU_STEP) / CAU_STEP; mix = mix * mix * (3 - 2 * mix);
+    }
+    g.imageSmoothingEnabled = true;
+    g.globalAlpha = m ? 0.34 * (1 - mix) : 0.4; g.drawImage(this.cauA!, 0, 0, VW, VH);
+    if (m && this.cauB) { g.globalAlpha = 0.34 * mix; g.drawImage(this.cauB, 0, 0, VW, VH); }
+    g.globalAlpha = 1;
     // kelp
     g.lineCap = "round"; g.strokeStyle = "rgba(30,90,80,.7)"; g.lineWidth = 3;
     for (const kp of this.kelp) { g.beginPath(); for (let s = 0; s <= 8; s++) { const q = s / 8, sw = (m ? Math.sin(t * 0.9 + kp.ph + q * 2.4) : 0.4) * 14 * q, px = kp.x + sw, py = kp.y + (kp.up ? q : -q) * kp.len; if (s) g.lineTo(px, py); else g.moveTo(px, py); } g.stroke(); }
