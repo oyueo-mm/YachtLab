@@ -22,7 +22,7 @@
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 
-export const BROWSER_INPUTS_VERSION = "v1";
+export const BROWSER_INPUTS_VERSION = "v2";
 const WORKFLOW = ".github/workflows/deploy.yml";
 const EVENTS = new Set(["pull_request", "push", "schedule"]);
 /** A pass older than this is not reused: results can depend on the date (season sales, KST day rollover). The nightly full run covers the rest. */
@@ -30,15 +30,16 @@ export const MAX_AGE_HOURS = 72;
 
 /**
  * Paths that the browser suite and the build it runs against cannot read. Deliberately short: documentation, task
- * records, and the top-level Vitest files. Notes: src/**\/*.md are bundled (?raw), so a markdown file counts as
- * independent only outside src/public/worker/server/site/scripts/tests; training/ and benchmarks/ are imported by
- * src; docs/operations/policy-approvals.json guards releases, so it always counts.
+ * records, root-level markdown and the top-level Vitest files. Markdown is an allowlist, not a deny list: src/**\/*.md
+ * is bundled (?raw) and other folders (training/, benchmarks/, site/ ...) are read by src, scripts or tests, so only
+ * `docs/**` and markdown files directly in the repository root count (v2, independent-verification finding on v1).
+ * docs/operations/policy-approvals.json guards releases, so it always counts.
  */
 export function browserIndependent(path) {
   if (path === "docs/operations/policy-approvals.json") return false;
   if (/^docs\//.test(path)) return true;
   if (/^tests\/[\w.-]+\.test\.ts$/.test(path)) return true;
-  return /\.md$/i.test(path) && !/^(src|public|worker|server|site|scripts|tests|\.github)\//.test(path);
+  return /^[^/]+\.md$/i.test(path);
 }
 
 /** `git ls-tree -r` output → sha256 over the sorted "mode sha path" lines of the browser-relevant files. */

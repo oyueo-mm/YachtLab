@@ -30,7 +30,7 @@
 ## 3. 적용한 개선
 
 ### 3.1 브라우저 입력 재사용 레인 `inputs` (D-1200)
-- `scripts/ci/inputs-reuse.mjs`: 추적 파일 전체에서 **문서·작업 기록(`docs/`, 루트 `*.md`)과 최상위 Vitest 파일(`tests/*.test.ts`)만 빼고** 해시를 만든다(`docs/operations/policy-approvals.json`, `src/` 안 `*.md`, `training/`, `.github/`, `scripts/`, `tests/ui/`는 제외 대상 아님). 워크플로·락 파일·설정이 해시에 들어가므로 스위트 실행 방식이 바뀌면 이전 통과와 절대 일치하지 않는다.
+- `scripts/ci/inputs-reuse.mjs`: 추적 파일 전체에서 **문서·작업 기록(`docs/`, 루트 `*.md`)과 최상위 Vitest 파일(`tests/*.test.ts`)만 빼고** 해시를 만든다(`docs/operations/policy-approvals.json`, `src/` 안 `*.md`, `training/`, `.github/`, `scripts/`, `tests/ui/`는 제외 대상 아님). (v2부터 Markdown은 허용 목록이다: 루트와 `docs/`만. v1은 거부 목록이라 `training/`·`benchmarks/`의 `.md`가 빠져 있었다.) 워크플로·락 파일·설정이 해시에 들어가므로 스위트 실행 방식이 바뀌면 이전 통과와 절대 일치하지 않는다.
 - 전체 경로(모든 spec이 돈 실행)가 통과하면 `ci-browser-pass-<해시>` 아티팩트를 남긴다(PR·main·야간 모두). 이후 PR·main 실행의 해시가 같고 아티팩트가 **신뢰 조건**(같은 저장소의 성공한 deploy.yml 실행, 만료 전, 72시간 이내, 이벤트 pull_request/push/schedule)을 만족하면 레인 `inputs`: **Vitest와 빌드는 그대로 전부, 브라우저는 스모크 5개만.** `ci-result`는 이 레인에서 unit 성공을 요구한다.
 - 안전장치: 오류·만료·다른 워크플로·다른 저장소·실패한 실행은 모두 평소 레인으로 간다. 야간·수동 실행은 조회하지 않고 항상 전체. 72시간 제한은 날짜 의존 시험(시즌·KST 날짜) 보호용이다. 증거는 전체 레인 실행만 남기므로 재사용이 재사용을 연장하지 못한다. `inputs` 레인 PR 실행도 D-583의 트리 증거를 남겨 병합 뒤 main이 이어서 재사용한다.
 - 예상 효과(**추정**, 위 55/366쌍 기준): 전체 실행 Runner의 약 13%·해당 실행의 wall 15분 → 약 4~5분. main에 문서 PR이 병합돼 뒤처진 PR의 갱신 실행에도 적용된다(별도 집계 미측정).
