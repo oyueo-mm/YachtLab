@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 192,
-  "active": 95,
+  "tasks": 193,
+  "active": 96,
   "byStage": {
    "done": 88,
    "deploy": 6,
    "dev": 27,
-   "verify": 51,
+   "verify": 52,
    "merge": 8,
    "research": 7,
    "live": 4,
@@ -1077,6 +1077,54 @@
     "시제품의 '기존'은 저장소의 실제 board-scene.ts·BoardFx 입자·Lv.1 CSS를 번들해 실행",
     "화산은 기존 구현을 보존하고 용암 강·분화구 등 증분만 추가",
     "상용 게임 레퍼런스 웹 조사는 이번 시제품 단계에서 수행하지 않음"
+   ]
+  },
+  {
+   "id": "BOARD-FEEDBACK-1",
+   "goal": "OWNER 12-08 보드판 아트 피드백 반영 — 각 보드판을 하나의 완성된 아트워크로(Lv.1 바닥 품질, Lv.2 환경이 살아 움직임, Lv.3 주사위와 반응)",
+   "cycle": "NEXT-UX",
+   "track": "BOARD-ART",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Make board themes feel like unified artwork",
+   "branch": "claude/project-thread-1ulkmg",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-08T19:40:00Z",
+   "lastStep": "심해·벚꽃길 수정, 대리석·가산수·고지도·수묵 새 베이크 바닥과 장면 구현, tsc·Vitest 통과, 장면 프레임 측정",
+   "nextStep": "CI 통과 확인 후 병합 전담이 병합",
+   "remaining": 1,
+   "remainingFirst": [
+    "PR CI·독립 검증·병합·Pages 배포 확인"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "대리석·가산수·고지도·수묵을 CSS 도형 조합에서 960×600 베이크 비트맵(--art-<key>, neon·gold와 같은 방식) + 전용 장면으로 교체",
+    "Lv.1은 ART 집합(Lv.1 캔버스 장착)에 넣지 않음",
+    "네 보드의 공용 BoardFx 입자·균열·링 효과를 제거하고 효과음만 남김",
+    "저장소 규칙상 스레드가 push할 수 있는 브랜치가 하나라 보드판별 PR 대신 한 PR(보드별 커밋)로 올림"
    ]
   },
   {
