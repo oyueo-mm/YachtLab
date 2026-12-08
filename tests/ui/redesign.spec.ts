@@ -158,6 +158,7 @@ test("점수판 아이콘은 실제 눈 조합이고 작은 화면에서도 겹�
   const mobile=(page.viewportSize()?.width??1440)<=760;
   if(mobile)await page.getByRole("button",{name:"점수판 열기"}).click();
   const scoreArea=mobile?page.getByRole("dialog",{name:"점수판"}):page;
+  await expect(scoreArea.locator("[data-category]").first()).toBeVisible(); // the play screen is its own chunk
   const combinations: Record<string, number[]> = {
     aces: [1],
     deuces: [2],

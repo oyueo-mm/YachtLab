@@ -48,7 +48,7 @@ import { useUpdateAvailable } from "./version";
 import { LEGAL_VISIBLE, POLICY_ROUTES, type PolicyRoute } from "./legal/release";
 import { UpdateNotice } from "./shell/UpdateNotice";
 import { preloadScreensWhenIdle } from "./screen-preload";
-import { ScreenBoundary, loadScreen } from "./screen-recovery";
+import { ScreenBoundary, ScreenFailure, loadScreen } from "./screen-recovery";
 import { diceRenderer } from "./settings";
 import { preloadDiceTableWhenIdle } from "./dice3d-loader";
 import { aiMatchConfig, finalizeNames, getAiSetup, getLocalSetup, type AiMatchConfig, type LocalOrder } from "./setup";
@@ -63,18 +63,36 @@ import { flushOffline, pageLeaveNote, refillTickets } from "./offline/rewards";
  * its code already there.
  */
 const LoadingNote = () => <p className="econ-note" role="status"><BrandMark /> 불러오는 중…</p>;
+/**
+ * A screen in its own chunk. Not `React.lazy`: a lazy component that suspends keeps its fallback on screen for at least about
+ * 300 ms (React's reveal throttle) even when the code is already cached, which delayed entering a room that was just joined.
+ * Here a loaded screen renders at once, and `preload` (used by the idle prefetch) makes the first render immediate too.
+ */
 function screen<P extends object>(load: () => Promise<{ default: (props: P) => React.ReactNode }>, fallback: "note" | "none" = "note") {
-  const make = () => lazy(() => loadScreen(load) as Promise<{ default: ComponentType<P> }>);
-  // React keeps a failed lazy component failed, so "retry" swaps in a fresh one.
-  let Screen = make();
-  return function LazyScreen(props: P) {
-    const [, rerender] = useState(0);
+  let Loaded: ComponentType<P> | null = null;
+  let pending: Promise<void> | null = null;
+  const start = () => (pending ??= loadScreen(load).then(
+    (m) => { Loaded = m.default as ComponentType<P>; },
+    (error) => { pending = null; throw error; },
+  ));
+  function LazyScreen(props: P) {
+    const [, loaded] = useState(0);
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+      // Not `if (Loaded) return`: the code can arrive between this render and this effect, and then nothing else would redraw it.
+      if (failed) return;
+      let live = true;
+      start().then(() => live && loaded((n) => n + 1), () => live && setFailed(true));
+      return () => { live = false; };
+    }, [failed]);
     return (
-      <ScreenBoundary onRetry={() => { Screen = make(); rerender((n) => n + 1); }}>
-        <Suspense fallback={fallback === "note" ? <LoadingNote /> : null}><Screen {...props} /></Suspense>
+      <ScreenBoundary>
+        {Loaded ? <Loaded {...props} /> : failed ? <ScreenFailure onRetry={() => setFailed(false)} /> : fallback === "note" ? <LoadingNote /> : null}
       </ScreenBoundary>
     );
-  };
+  }
+  LazyScreen.preload = () => start().catch(() => undefined);
+  return LazyScreen;
 }
 const LocalGame = screen(() => import("./LocalGame"));
 const MyGames = screen(() => import("./MyGames"));
@@ -88,6 +106,8 @@ const OnlineGame = screen(() => import("./play/OnlineGame"));
 const OnlineWatch = screen(() => import("./play/OnlineWatch"));
 const Profile = screen(() => import("./shell/Profile"));
 const MatchRewards = screen(() => import("./shell/MatchRewards"), "none");
+/** Idle prefetch order, most likely next screen first. */
+const PRELOAD_ORDER = [HumanGame, LessonPage, Profile, LocalGame, SoloGame, Tutorial, OnlineEntry, OnlineGame, MyGames, OnlineWatch, MatchRewards].map((s) => s.preload);
 
 // Research tools are a separate, lazily loaded chunk (see routes.ts "lab" tier).
 const LicensesPage = lazy(() => import("./legal/LicensesPage"));
@@ -199,7 +219,11 @@ export default function App() {
   const [profileNotice, setProfileNotice] = useState("");
   // Members: friend requests and room invites (checked once a minute while the site is visible).
   useEffect(() => startInbox(onlineServer), [onlineServer]);
-  useEffect(() => { preloadScreensWhenIdle(); }, []);
+  useEffect(() => {
+    preloadScreensWhenIdle(page === "home", PRELOAD_ORDER);
+    // The entry page is where a room is made or joined and the room screen follows at once: load it now, not in idle time.
+    if (page === "online") { void OnlineGame.preload(); void OnlineWatch.preload(); }
+  }, [page]);
   // REC-SYNC: a member's device games (AI · 1인 · local multi-player) reach the account by themselves.
   useEffect(() => startRecordSync(onlineServer), [onlineServer]);
   // OFFLINE-I: send finished offline games once the server is reachable, and keep a few tickets for the next ones.

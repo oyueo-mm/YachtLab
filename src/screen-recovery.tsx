@@ -39,23 +39,22 @@ export function loadScreen<T>(load: () => Promise<T>): Promise<T> {
   });
 }
 
-type Props = { onRetry: () => void; children: ReactNode };
-export class ScreenBoundary extends Component<Props, { failed: boolean }> {
+export function ScreenFailure({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="econ-note" role="alert">
+      <p>{t("screen.load.failed")}</p>
+      <button type="button" className="secondary" onClick={onRetry}>{t("screen.load.retry")}</button>
+    </div>
+  );
+}
+
+/** Keeps an error inside one screen from unmounting the whole app. */
+export class ScreenBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
   }
-  retry = () => {
-    this.props.onRetry();
-    this.setState({ failed: false });
-  };
   render() {
-    if (!this.state.failed) return this.props.children;
-    return (
-      <div className="econ-note" role="alert">
-        <p>{t("screen.load.failed")}</p>
-        <button type="button" className="secondary" onClick={this.retry}>{t("screen.load.retry")}</button>
-      </div>
-    );
+    return this.state.failed ? <ScreenFailure onRetry={() => this.setState({ failed: false })} /> : this.props.children;
   }
 }
