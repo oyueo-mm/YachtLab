@@ -24,11 +24,11 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -37,7 +37,7 @@ jobs:
         run: node scripts/lab/check-lab-config.mjs worker/wrangler.lab.toml
       - name: Build the bundle (no Cloudflare credentials)
         run: node scripts/lab/lab-artifact.mjs prepare "$RUNNER_TEMP/lab-release" "$GITHUB_SHA"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: lab-release
           path: ${{ runner.temp }}/lab-release
@@ -89,11 +89,11 @@ jobs:
           LAB_KEY: ${{ secrets.LAB_KEY }}
         run: |
           [ "${#LAB_KEY}" -ge 24 ] || { echo '::error::Add the GitHub secret LAB_KEY (24 or more random characters) to the worker-production Environment, then start this workflow again.'; exit 1; }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       # Wrangler only: no install scripts, no build, no cache restored into the credentialed job.
@@ -103,7 +103,7 @@ jobs:
       # cannot redirect the token to another Worker.
       - name: Check the lab Worker config
         run: node scripts/lab/check-lab-config.mjs worker/wrangler.lab.toml
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: lab-release
           path: ${{ runner.temp }}/lab-release

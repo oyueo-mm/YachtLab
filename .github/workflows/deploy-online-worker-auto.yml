@@ -34,11 +34,11 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -47,7 +47,7 @@ jobs:
         env:
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: node scripts/ci/worker-artifact.mjs prepare "$RUNNER_TEMP/worker-release" "$HEAD_SHA"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: worker-release
           path: ${{ runner.temp }}/worker-release
@@ -74,13 +74,13 @@ jobs:
           if [ "$WORKER_DEPLOY_ENABLED" = true ]; then echo "enabled=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           echo "enabled=false" >> "$GITHUB_OUTPUT"
           printf '### Automatic Worker release\n\n- Skipped: WORKER_PRODUCTION_DEPLOY_ENABLED is not true (emergency stop).\n' >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.switch.outputs.enabled == 'true'
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.switch.outputs.enabled == 'true'
         with:
           node-version: 24
@@ -88,7 +88,7 @@ jobs:
       - name: Install the deploy tool without install scripts
         if: steps.switch.outputs.enabled == 'true'
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: steps.switch.outputs.enabled == 'true'
         with:
           name: worker-release
@@ -156,7 +156,7 @@ jobs:
         if: failure() && steps.release.outputs.wrote != 'true'
         run: echo 'No Cloudflare write was attempted in this run.'
       # D-215: what was written, linked by commit, run, deployment and version (no account or token details).
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && steps.switch.outputs.enabled == 'true'
         with:
           name: worker-release-record

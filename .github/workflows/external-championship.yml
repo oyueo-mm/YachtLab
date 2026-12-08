@@ -19,8 +19,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -48,15 +48,15 @@ jobs:
         opponent: [RustHeuristic12, RustOptimalEquivalent12, PanchtWeighted12, BenjiWinObjective12]
         shard: [0, 1, 2, 3]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - name: 250 independent paired seeds, two games with swapped seats
         run: node scripts/external-championship.mjs --opponent ${{ matrix.opponent }} --shard ${{ matrix.shard }} --pairs 250
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: external-duel-${{ matrix.opponent }}-${{ matrix.shard }}
@@ -73,18 +73,18 @@ jobs:
       pull-requests: write # open / update the research report PR
       actions: write # start deploy.yml so the required ci-result exists on that PR (also reads artifacts)
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: external-duel-*
           path: training/results/external-championship
           merge-multiple: true
       - name: Verify 8k matches and compute paired confidence intervals
         run: node scripts/summarize-external-championship.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: external-championship-final-report
           path: |

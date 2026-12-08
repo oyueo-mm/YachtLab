@@ -21,8 +21,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -53,15 +53,15 @@ jobs:
       matrix:
         shard: [0, 1, 2, 3]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - name: Exact fixed-opponent final-turn best-response and paired seat-swapped matches
         run: node scripts/research-best-response.mjs --mode exact --shard ${{ matrix.shard }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: br-exact-${{ matrix.shard }}
@@ -80,15 +80,15 @@ jobs:
         shard: [0, 1, 2, 3]
         remaining: [2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - name: Paired 2-v-2 counterfactual policy deviation search on disjoint dice tables
         run: node scripts/research-best-response.mjs --mode counterfactual --remaining ${{ matrix.remaining }} --shard ${{ matrix.shard }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: br-counterfactual-${{ matrix.remaining }}-${{ matrix.shard }}
@@ -106,15 +106,15 @@ jobs:
       matrix:
         seed: [0, 1, 2]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - name: Fixed training seed and fixed heldout dice across 5k, 10k and 20k episodes
         run: node scripts/train-qr-checkpoint-audit.mjs --config wide128Hybrid --seed-index ${{ matrix.seed }} --tier confirm
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: br-checkpoints-${{ matrix.seed }}
@@ -126,20 +126,20 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: br-exact-*
           path: training/results/br-research
           merge-multiple: true
       - name: Train supervised MLP on exact decisions, test untouched shard 3
         run: node scripts/distill-exact-br.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: br-teacher-mlp-and-unseen-evaluation
           path: |
@@ -156,32 +156,32 @@ jobs:
       pull-requests: write # open / update the research report PR
       actions: write # start deploy.yml so the required ci-result exists on that PR (also reads artifacts)
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: br-exact-*
           path: training/results/br-research
           merge-multiple: true
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: br-counterfactual-*
           path: training/results/br-research
           merge-multiple: true
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: br-checkpoints-*
           path: training/results/br-checkpoints
           merge-multiple: true
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: br-teacher-mlp-and-unseen-evaluation
           path: training
       - name: Consolidate exact local regrets, independent rollouts, checkpoint CIs, neural agreement
         run: node scripts/summarize-br-research.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: br-research-final-results
           path: |
