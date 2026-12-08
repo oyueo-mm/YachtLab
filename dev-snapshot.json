@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 188,
-  "active": 92,
+  "tasks": 189,
+  "active": 93,
   "byStage": {
    "done": 88,
    "deploy": 5,
-   "dev": 27,
+   "dev": 28,
    "verify": 51,
    "merge": 6,
    "research": 6,
@@ -4692,6 +4692,73 @@
     "메인 버튼 1개·횟수·방식 스위치·마지막 방식 기억",
     "던지기→멈춤→족보 강조→등급→상품 형태 공개, 통합 프로토타입 채택",
     "10회는 한 번 던지기+전체 결과 요약"
+   ]
+  },
+  {
+   "id": "GROWTH-ACTIVATE-1",
+   "goal": "유입 통계(PLAY_STATS) 활성화 준비: 처리방침 공개 요건 정리, 운영자 값 빌드 주입, 선택 동의(Opt-in) 설계",
+   "cycle": "GROWTH-ACTIVATE-1",
+   "track": "GROWTH-ACTIVATE-1",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress, PR 있음",
+   "priority": null,
+   "risk": null,
+   "thread": "Activate inflow stats for Instagram",
+   "branch": "claude/project-thread-n6518n",
+   "prs": [
+    515
+   ],
+   "head": null,
+   "updatedAt": "2026-12-05T07:00:00Z",
+   "lastStep": "#515 올림(처리방침 정합·빌드 주입·마커 3개 해소), LEGAL-3 문서, D-1013 기록",
+   "nextStep": "#515 독립 검증·병합",
+   "remaining": 6,
+   "remainingFirst": [
+    "#515 독립 검증·병합",
+    "Opt-in 동의 UI·설정·미결정 상태 구현(PLAY_STATS off 상태로), 관리자 '동의 표본' 표시, 미수집은 '미수집'으로 표시",
+    "국외 이전(제28조의8) 고지 원문 대조, 약관 면책 조항 원문 대조"
+   ],
+   "dependsOn": [],
+   "wait": {
+    "kind": "external_reply",
+    "detail": "개인정보위·문체부 회신과 법률 판단 항목 6개 해소",
+    "action": null,
+    "since": null
+   },
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [
+    {
+     "item": "운영자 실명·직함·연락처·시행일 공개(빌드 변수 주입)",
+     "state": "approved"
+    },
+    {
+     "item": "PLAY_STATS 선택 동의(Opt-in) 방식",
+     "state": "approved"
+    },
+    {
+     "item": "PLAY_STATS 활성화",
+     "state": "pending"
+    }
+   ],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "low",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "PLAY_STATS 기본 꺼짐 선택 동의(Opt-in), 지금은 설계·백로그만"
    ]
   },
   {
@@ -10902,11 +10969,13 @@
     "state": "prep",
     "category": "decision",
     "action": "PLAY_STATS 활성화",
-    "detail": "처리방침 공개·PIPC 회신 후",
+    "detail": "처리방침 공개·법률 마커 해소·정책 승인 기록·수동 Worker 승인 뒤",
     "tasks": [
+     "GROWTH-ACTIVATE-1",
      "GROWTH-ANALYTICS-1"
     ],
     "sources": [
+     "tasks/GROWTH-ACTIVATE-1.json approvals",
      "tasks/GROWTH-ANALYTICS-1.json approvals"
     ],
     "since": null
@@ -11093,6 +11162,12 @@
   ],
   "doneRecent": [
    {
+    "task": "GROWTH-ACTIVATE-1",
+    "item": "운영자 실명·직함·연락처·시행일 공개(빌드 변수 주입)",
+    "ref": "OWNER 12-05",
+    "at": "2026-12-05T07:00:00Z"
+   },
+   {
     "task": "GACHA-POOL-3",
     "item": "신규 상품 풀 편입(GACHA-POOL-3@2)",
     "ref": "OWNER 12-03 11:17Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe8SRKrmsd3h1YWJmFi2rKWs §2",
@@ -11157,17 +11232,11 @@
     "item": "B안 운영 적용",
     "ref": "OWNER 12-02 03:22 KST",
     "at": "2026-12-02T03:50:00Z"
-   },
-   {
-    "task": "DOMAIN-2",
-    "item": "Google OAuth 신규 리디렉션 URI·승인 도메인 추가",
-    "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxe8qE9YBnfCWbS4RDuWc4sMT",
-    "at": "2026-12-01T20:30:00Z"
    }
   ]
  },
  "decisions": {
-  "total": 580,
+  "total": 581,
   "latest": [
    {
     "n": 1203,
@@ -11392,6 +11461,12 @@
     "file": "docs/context/decisions/D-1040.md"
    },
    {
+    "n": 1013,
+    "id": "D-1013",
+    "title": "GROWTH-ACTIVATE-1: PLAY_STATS는 기본 꺼짐의 명시적 선택 동의(Opt-in)로 도입한다. 지금은 설계·백로그만, 구현·활성화 없음.",
+    "file": "docs/context/decisions/D-1013.md"
+   },
+   {
     "n": 1012,
     "id": "D-1012",
     "title": "SOCIAL-ANALYTICS-1: 상품 이용 분석은 ANALYTICS-2 집계 파이프라인에 어휘 3개(social.send·social.equip·social.preview)만 더하고, 꺼진 상태로 둔다.",
@@ -11402,12 +11477,6 @@
     "id": "D-1011",
     "title": "즐겨찾기는 이 기기에만 저장하는 표식이며(서버 비용·계정 동기화 없음), 보관함 목록 맨 위와 경기 중 \"더보기\" 맨 앞에만 영향을 준다.",
     "file": "docs/context/decisions/D-1011.md"
-   },
-   {
-    "n": 1010,
-    "id": "D-1010",
-    "title": "상점·보관함의 이모티콘·채팅은 표시 전용 분류(다이 캐릭터·이모지·기호, 상황별 채팅, 신규)로 나누고, 상품 ID·가격·등급·뽑기 풀은 바꾸지 않는다.",
-    "file": "docs/context/decisions/D-1010.md"
    }
   ],
   "legacyCount": 431
