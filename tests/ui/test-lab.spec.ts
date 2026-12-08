@@ -52,7 +52,7 @@ test.afterEach(async () => {
 });
 test.afterAll(async () => {
   await worker?.stop();
-  await new Promise((r) => game?.close(r));
+  if (game) await new Promise((r) => game.close(r));
 });
 test.beforeEach(() => {
   admin = true;
