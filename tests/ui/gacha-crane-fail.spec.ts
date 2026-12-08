@@ -32,3 +32,16 @@ test("WebGL을 만들 수 없으면 앱은 그대로 두고 뽑기 패널에 안
   await expect(page.locator("[data-testid=crane-lab] canvas")).toBeVisible({ timeout: 90000 });
   await expect(page.getByTestId("crane-fail")).toHaveCount(0);
 });
+
+test("뽑기 기계 chunk를 못 불러와도(배포 직후 옛 페이지) 앱은 그대로 두고 한 번만 새로고침한 뒤 안내를 보인다", async ({ page }) => {
+  test.setTimeout(120000);
+  let loads = 0;
+  await page.route(/workers\.dev|\/api\//, (route) => route.abort());
+  await page.route(/lab\/crane\/CraneLab/, (route) => { loads++; return route.fulfill({ status: 404, body: "not found" }); });
+  await page.addInitScript(() => localStorage.setItem("yachtlab.visited.v1", "1"));
+  await page.goto("?lab=1#cosmetics-lab");
+  await expect(page.getByTestId("crane-fail")).toBeVisible({ timeout: 60000 });
+  await expect(page.getByRole("heading", { name: "꾸미기 미리보기" })).toBeVisible();
+  expect(loads).toBeGreaterThanOrEqual(1);
+  expect(loads).toBeLessThanOrEqual(4); // one reload at most, never a loop
+});
