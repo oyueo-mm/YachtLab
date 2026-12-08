@@ -4401,11 +4401,13 @@
    "thread": "Ship crane gacha to live shop",
    "branch": "claude/project-thread-tpw9ta",
    "prs": [
-    572
+    572,
+    573,
+    574
    ],
    "head": null,
    "updatedAt": "2026-12-08T13:51:42Z",
-   "lastStep": "기계 상시 유지·구간 계측·누수 시험 통과(소프트웨어 렌더링)",
+   "lastStep": "#573 병합, 청크 404 후속(LoadBoundary) 시험 통과",
    "nextStep": "PR 생성·CI",
    "remaining": 3,
    "remainingFirst": [
