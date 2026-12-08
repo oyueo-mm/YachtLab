@@ -5,6 +5,7 @@ import { tierLabel } from "../../shell/ItemViews";
 import { CraneEngine, type Phase } from "./engine";
 import { CraneAudio, SOUND_LIST, type SoundId } from "./audio";
 import type { RevealState } from "./reveal";
+import { CraneFail } from "./CraneBoundary";
 import "./crane.css";
 
 const TenPull = lazy(() => import("./TenPull"));
@@ -33,6 +34,10 @@ export default function CraneLab() {
   const [phase, setPhase] = useState<Phase>("intro");
   const [reveal, setReveal] = useState<RevealState | null>(null);
   const [run, setRun] = useState(0);
+  /** Set when the machine could not start or its graphics device died; the panel shows it with a retry instead of the page going blank. */
+  const [err, setErr] = useState<string | null>(null);
+  const fail = useCallback((e?: unknown) => setErr(e instanceof Error ? e.message : "WebGL을 사용할 수 없어요"), []);
+  const retry = () => { setErr(null); setRun((n) => n + 1); };
   const [tier, setTier] = useState<DrawTier>("legendary");
   const pool = useMemo(() => drawItems("standard", tier).filter((i) => i.category === "dice" || i.category === "board"), [tier]);
   const [itemId, setItemId] = useState("");
@@ -53,7 +58,7 @@ export default function CraneLab() {
   }, []);
 
   useEffect(() => {
-    if (mode !== "single" || !on) return;
+    if (mode !== "single" || !on || err) return;
     const box = host.current; if (!box) return;
     const el = document.createElement("canvas"); el.className = "crane-canvas"; el.setAttribute("role", "application"); el.setAttribute("aria-label", "뽑기 기계. 방향키나 WASD로 집게를 움직이고 스페이스로 내립니다.");
     box.appendChild(el);
@@ -61,12 +66,16 @@ export default function CraneLab() {
     const w = window as unknown as { __craneManual?: boolean; __craneSimT?: number; __craneAudio?: CraneAudio; __craneReveal?: () => void };
     const manual = !!w.__craneManual; if (manual) { audio.record = true; audio.clock = () => w.__craneSimT ?? 0; Object.assign(w, { __craneAudio: audio, __craneReveal: startReveal }); }
     let timer = 0;
-    const e = new CraneEngine({ canvas: el, low: quality === "low", pixelCap: quality === "std" ? 1.25 : 2, reduced, audio, seed: 7 + run * 31, manual, onPhase: (p) => { setPhase(p); if (p === "caught" && !manual) timer = window.setTimeout(startReveal, 1000); }, onReveal: setReveal });
-    eng.current = e; e.resize(); e.start(); setReveal(null); setPhase("intro");
+    let e: CraneEngine;
+    try {
+    e = new CraneEngine({ canvas: el, low: quality === "low", pixelCap: quality === "std" ? 1.25 : 2, reduced, audio, seed: 7 + run * 31, manual, onPhase: (p) => { setPhase(p); if (p === "caught" && !manual) timer = window.setTimeout(startReveal, 1000); }, onReveal: setReveal, onFail: fail });
+    e.resize(); e.start();
+    } catch (x) { el.remove(); audio.silence(); fail(x); return; }
+    eng.current = e; setReveal(null); setPhase("intro");
     const ro = new ResizeObserver(() => e.resize()); ro.observe(el);
     (window as unknown as { __crane?: unknown }).__crane = e;
     return () => { window.clearTimeout(timer); ro.disconnect(); e.dispose(); audio.silence(); el.remove(); eng.current = null; };
-  }, [run, quality, mode, on, reduced, startReveal]);
+  }, [run, quality, mode, on, reduced, startReveal, err, fail]);
   useEffect(() => () => audioRef.current?.dispose(), []);
   useEffect(() => { if (audioRef.current) audioRef.current.mix = volume; }, [volume]);
   useEffect(() => { const h = () => { if (document.hidden) audioRef.current?.silence(); }; document.addEventListener("visibilitychange", h); return () => document.removeEventListener("visibilitychange", h); }, []);
@@ -86,7 +95,7 @@ export default function CraneLab() {
         <label><input type="checkbox" checked={dup} onChange={(e) => setDup(e.target.checked)} /> 이미 가진 상품(중복 환급)</label>
       </div>
       <div className="row chips" role="group" aria-label="방식">
-        {([["single", "1회"], ["A", "10연 A"], ["B", "10연 B"], ["C", "10연 C"]] as const).map(([id, l]) => <button key={id} type="button" aria-pressed={mode === id} onClick={() => { setOn(true); setMode(id); }}>{l}</button>)}
+        {([["single", "1회"], ["A", "10연 A"], ["B", "10연 B"], ["C", "10연 C"]] as const).map(([id, l]) => <button key={id} type="button" aria-pressed={mode === id} onClick={() => { setOn(true); setErr(null); setMode(id); }}>{l}</button>)}
         <span className="crane-sep" />
         {SIZES.map((s) => <button key={s.id} type="button" aria-pressed={size === s.id} onClick={() => setSize(s.id)}>{s.label}</button>)}
         <span className="crane-sep" />
@@ -94,7 +103,9 @@ export default function CraneLab() {
       </div>
 
       <div className="crane-frame" style={{ width: sz.w, maxWidth: "100%" }}>
-        {!on ? (
+        {err ? (
+          <CraneFail message={err} onRetry={retry} />
+        ) : !on ? (
           <div className="crane-host crane-idle" style={{ height: sz.h }} data-testid="crane-host">
             <button type="button" className="crane-start" data-testid="crane-start" onClick={() => setOn(true)}>기계 켜기</button>
           </div>
@@ -105,7 +116,7 @@ export default function CraneLab() {
             {!reveal && phase === "caught" && null}
           </div>
         ) : (
-          <Suspense fallback={null}><TenPull key={mode + quality + size} variant={mode} low={quality === "low"} pixelCap={quality === "std" ? 1.25 : 2} reduced={reduced} audio={audioRef.current!} height={sz.h} tier={tier} /></Suspense>
+          <Suspense fallback={null}><TenPull key={mode + quality + size + run} onFail={fail} variant={mode} low={quality === "low"} pixelCap={quality === "std" ? 1.25 : 2} reduced={reduced} audio={audioRef.current!} height={sz.h} tier={tier} /></Suspense>
         )}
       </div>
       <p className="cosm-hint" role="note">조작 위치·속도·시간은 결과와 확률에 영향을 주지 않아요.</p>

@@ -14,7 +14,7 @@ import { ResultCard } from "./CraneLab";
  * GACHA-CRANE 10-pull prototype host: variant A (one big capsule), B (ten dispensed one after another) or C (ten in a tray).
  * Same result grid for all three: new / duplicate, rarity, refund total, tap a tile to look at the item, open all, skip.
  */
-export default function TenPull({ variant, low, pixelCap = 2, reduced, audio, height, tier }: { variant: TenVariant; low: boolean; pixelCap?: number; reduced: boolean; audio: CraneAudio; height: string; tier: DrawTier }) {
+export default function TenPull({ variant, low, pixelCap = 2, reduced, audio, height, tier, onFail }: { onFail?: (e?: unknown) => void; variant: TenVariant; low: boolean; pixelCap?: number; reduced: boolean; audio: CraneAudio; height: string; tier: DrawTier }) {
   const host = useRef<HTMLDivElement>(null);
   const results = useMemo(() => sampleTen(tier), [tier]);
   const [opened, setOpened] = useState<boolean[]>(() => results.map(() => false));
@@ -29,13 +29,15 @@ export default function TenPull({ variant, low, pixelCap = 2, reduced, audio, he
     const box = host.current; if (!box) return;
     setOpened(results.map(() => false)); setInspect(null); setPhase(variant === "A" ? "ready" : variant === "C" ? "ready" : "wait");
     const el = document.createElement("canvas"); el.className = "crane-canvas"; el.setAttribute("role", "application"); el.setAttribute("aria-label", "10연 뽑기 캡슐"); el.tabIndex = 0; box.appendChild(el);
-    const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: !low, powerPreference: "high-performance" });
+    let renderer: THREE.WebGLRenderer | undefined;
+    try {
+    renderer = new THREE.WebGLRenderer({ canvas: el, antialias: !low, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(low ? 1 : pixelCap, window.devicePixelRatio || 1)); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = low ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     const pm = new THREE.PMREMGenerator(renderer); const room = arcadeEnvScene(); const env = pm.fromScene(room.scene, 0.03).texture; room.dispose();
     const kit = makeCapsuleKit(env, 0.5, low);
     const stage = new TenStage({ renderer, env, canvas: el, kit, variant, results, audio, low, reduced, onOpened: (i) => { if (i < 0) setOpened(results.map(() => true)); else setOpened((o) => o.map((v, k) => (k === i ? true : v))); }, onPhase: setPhase });
     Object.assign(api.current, { stage, renderer, kit, env, canvas: el, tick: (dt: number) => { const rs = api.current.rs; if (rs) rs.update(dt); else stage.update(dt); } });
-    const size = () => { renderer.setSize(el.clientWidth || 640, el.clientHeight || 480, false); stage.layout(); api.current.rs?.layout(); setWide((el.clientWidth || 1) / (el.clientHeight || 1) > 1.6); setNarrow((el.clientWidth || 999) < 440); };
+    const size = () => { renderer!.setSize(el.clientWidth || 640, el.clientHeight || 480, false); stage.layout(); api.current.rs?.layout(); setWide((el.clientWidth || 1) / (el.clientHeight || 1) > 1.6); setNarrow((el.clientWidth || 999) < 440); };
     size(); const ro = new ResizeObserver(size); ro.observe(el);
     const w = window as unknown as { __craneManual?: boolean; __craneSimT?: number };
     const manual = !!w.__craneManual; if (manual) { audio.record = true; audio.clock = () => w.__craneSimT ?? 0; (w as { __craneAudio?: CraneAudio }).__craneAudio = audio; }
@@ -44,7 +46,8 @@ export default function TenPull({ variant, low, pixelCap = 2, reduced, audio, he
     if (!manual) raf = requestAnimationFrame(loop);
     (window as unknown as { __ten?: unknown }).__ten = api.current;
     const vis = () => { if (document.hidden) audio.silence(); }; document.addEventListener("visibilitychange", vis);
-    return () => { document.removeEventListener("visibilitychange", vis); cancelAnimationFrame(raf); ro.disconnect(); audio.silence(); api.current.rs?.dispose(); api.current.rs = null; stage.dispose(); kit.dispose(); env.dispose(); pm.dispose(); renderer.dispose(); renderer.forceContextLoss(); el.remove(); api.current.stage = null; };
+    return () => { document.removeEventListener("visibilitychange", vis); cancelAnimationFrame(raf); ro.disconnect(); audio.silence(); api.current.rs?.dispose(); api.current.rs = null; stage.dispose(); kit.dispose(); env.dispose(); pm.dispose(); renderer!.dispose(); renderer!.forceContextLoss(); el.remove(); api.current.stage = null; };
+    } catch (x) { try { renderer?.dispose(); renderer?.forceContextLoss(); } catch { /* ignore */ } el.remove(); onFail?.(x); return; }
   }, [variant, low, pixelCap, reduced, audio, results]);
 
   const look = (i: number) => {

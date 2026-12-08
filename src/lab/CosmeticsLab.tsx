@@ -16,6 +16,7 @@ import { BonusMoments } from "../bonus-moment";
 import { BonusProgress } from "../Scoreboard";
 import type { Card } from "../engine";
 import { GachaPreview } from "./GachaPreview";
+import CraneBoundary from "./crane/CraneBoundary";
 const CraneLab = lazy(() => import("./crane/CraneLab"));
 import { UpgradePreview } from "./UpgradePreview";
 import { ViewportCheck } from "./ViewportCheck";
@@ -229,7 +230,7 @@ export default function CosmeticsLab() {
         <button type="button" className="primary" onClick={() => { unlockAudio(); setFxKey((n) => n + 1); }}>재생</button>
       </section>
       <GachaPreview />
-      <Suspense fallback={null}><CraneLab /></Suspense>
+      <CraneBoundary><Suspense fallback={null}><CraneLab /></Suspense></CraneBoundary>
       <UpgradePreview />
       <ViewportCheck />
     </section>

@@ -14,7 +14,7 @@ import { RevealStage, type RevealState } from "./reveal";
 import type { ItemDef } from "../../economy/live/catalog";
 
 export type Phase = "intro" | "idle" | "press" | "descend" | "grip" | "lift" | "travel" | "release" | "drop" | "caught";
-export type EngineOpts = { canvas: HTMLCanvasElement; low: boolean; reduced: boolean; audio: CraneAudio | null; seed: number; capsuleCount?: number; /** Upper bound of the render scale (high 2, standard 1.25, low 1). */ pixelCap?: number; onPhase?: (p: Phase) => void; onFail?: () => void; onReveal?: (s: RevealState) => void;
+export type EngineOpts = { canvas: HTMLCanvasElement; low: boolean; reduced: boolean; audio: CraneAudio | null; seed: number; capsuleCount?: number; /** Upper bound of the render scale (high 2, standard 1.25, low 1). */ pixelCap?: number; onPhase?: (p: Phase) => void; onFail?: (e?: unknown) => void; onReveal?: (s: RevealState) => void;
   /** Test / capture mode: no animation-frame loop; the caller advances time with `tick(dt)`. */
   manual?: boolean };
 export type RevealRequest = { item: ItemDef; level?: number; rank: number; duplicate: boolean; refund: number; colorIndex?: number };
@@ -75,12 +75,13 @@ export class CraneEngine {
     try {
       this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !opts.low, powerPreference: "high-performance", alpha: false });
     } catch (e) { opts.onFail?.(); throw e; }
+    try {
     const weak = (navigator.hardwareConcurrency ?? 8) <= 4;
     this.renderer.setPixelRatio(Math.min(opts.low || weak ? 1 : opts.pixelCap ?? 2, window.devicePixelRatio || 1));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.05;
     this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = opts.low || weak ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
-    canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.lost = true; opts.onFail?.(); });
+    canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.lost = true; if (!this.disposed) opts.onFail?.(); });
     this.pm = new THREE.PMREMGenerator(this.renderer);
     const room = arcadeEnvScene(); this.env = this.pm.fromScene(room.scene, 0.03).texture; room.dispose();
     this.scene.environment = this.env; this.scene.environmentIntensity = 0.7;
@@ -108,6 +109,11 @@ export class CraneEngine {
     window.addEventListener("blur", this.releaseAll); document.addEventListener("visibilitychange", this.onVisibility);
     this.layoutCamera(true); this.syncMeshes(); this.setPhase("intro");
     if (!opts.manual) this.raf = requestAnimationFrame(this.frame);
+    } catch (e) {
+      // a half-built machine must not leak its WebGL context: the lab offers a retry
+      this.disposed = true; try { this.renderer.dispose(); this.renderer.forceContextLoss(); } catch { /* ignore */ }
+      opts.onFail?.(e); throw e;
+    }
   }
 
   get state() {
@@ -418,7 +424,10 @@ export class CraneEngine {
     this.raf = requestAnimationFrame(this.frame);
     if (this.lost || document.hidden) { this.last = now; return; }
     const dtRaw = this.last ? (now - this.last) / 1000 : 1 / 60; this.last = now;
-    this.step(dtRaw);
+    try { this.step(dtRaw); } catch (e) {
+      // a frame that throws (shader, buffer, lost device) stops the machine and reports it; it must never reach the page as an uncaught error
+      this.lost = true; cancelAnimationFrame(this.raf); this.raf = 0; this.opts.onFail?.(e);
+    }
   };
   /** Advance by a fixed time and draw (manual mode). */
   tick(dt: number) { if (!this.disposed && !this.lost) this.step(dt, true); }
