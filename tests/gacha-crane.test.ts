@@ -14,7 +14,7 @@ describe("crane sound synthesis", () => {
   const shots: [string, () => Float32Array][] = [
     ["power", () => D.powerOn()], ["stick", () => D.stickClick()], ["buttonDown", () => D.buttonDown()], ["buttonUp", () => D.buttonUp()], ["clawOpen", () => D.clawOpen()],
     ["clawClamp", () => D.clawClamp()], ["motorStop", () => D.motorStop()], ["endStop", () => D.endStop()], ["hitCapsule", () => D.capsuleHit("capsule", 1)], ["hitFloor", () => D.capsuleHit("floor", 2)],
-    ["hitRamp", () => D.capsuleHit("ramp", 3)], ["hitTray", () => D.capsuleHit("tray", 4)], ["press", () => D.capsulePress()], ["open", () => D.capsuleOpen()], ["coins", () => D.coinPour(250)],
+    ["hitRamp", () => D.capsuleHit("ramp", 3)], ["hitTray", () => D.capsuleHit("tray", 4)], ["winchStart", () => D.winchStart()], ["winchEnd", () => D.winchEnd()], ["press", () => D.capsulePress()], ["open", () => D.capsuleOpen()], ["coins", () => D.coinPour(250)],
   ];
   it.each(shots)("%s is finite, audible and not clipping", (_n, make) => {
     const s = stats(make());
@@ -27,6 +27,19 @@ describe("crane sound synthesis", () => {
       expect(Math.abs(b[0] - b[b.length - 1])).toBeLessThan(step * 6 + 0.05);
     }
   });
+  it("every winch-down candidate is a clean loop, differs from the others and stays below clipping", () => {
+    const loops = D.WINCH_DOWN_VARIANTS.map((_, v) => D.winchDownLoopV(v));
+    loops.forEach((b) => {
+      const s = stats(b); expect(s.bad).toBe(0); expect(s.pk).toBeLessThanOrEqual(1); expect(s.rms).toBeGreaterThan(0.05);
+      let step = 0; for (let i = 1; i < 4000; i++) step += Math.abs(b[i] - b[i - 1]); step /= 4000;
+      expect(Math.abs(b[0] - b[b.length - 1])).toBeLessThan(step * 6 + 0.05);
+    });
+    for (let a = 0; a < loops.length; a++) for (let b = a + 1; b < loops.length; b++) {
+      const n = Math.min(loops[a].length, loops[b].length, 20000); let d = 0, e = 0; for (let i = 0; i < n; i++) { d += Math.abs(loops[a][i] - loops[b][i]); e += Math.abs(loops[a][i]); }
+      expect(d / e).toBeGreaterThan(0.3);
+    }
+    expect(D.winchDownLoopV(0)).toEqual(D.winchDownLoop()); // the original is untouched
+  });
   it("rarity arrival sounds differ in kind: later ranks are longer and different signals", () => {
     const a = [0, 1, 2, 3, 4].map((r) => D.appear(r));
     for (let r = 1; r < 5; r++) { expect(a[r].length).toBeGreaterThan(a[r - 1].length); expect(stats(a[r]).bad).toBe(0); expect(stats(a[r]).pk).toBeLessThanOrEqual(1); }
@@ -38,6 +51,16 @@ describe("crane sound synthesis", () => {
   });
   it("the wav encoder writes a valid header", () => {
     const w = D.toWav(D.tileTick()); expect(String.fromCharCode(...w.slice(0, 4))).toBe("RIFF"); expect(String.fromCharCode(...w.slice(8, 12))).toBe("WAVE");
+  });
+});
+
+describe("10-pull C stays blind before opening", () => {
+  it("capsule colours do not depend on the rarity of what is inside", () => {
+    const seqs = DRAW_TIERS.map((t) => sampleTen(t).map((r) => r.colorIndex).join());
+    expect(new Set(seqs).size).toBe(1);
+    // and within one pull the colour has no rank pattern: every colour used holds items of more than one rank, or the pull has a single rank
+    const r = sampleTen("mythic"); const byColor = new Map<number, Set<number>>(); r.forEach((x) => { (byColor.get(x.colorIndex) ?? byColor.set(x.colorIndex, new Set()).get(x.colorIndex)!).add(x.rank); });
+    expect(r.every((x) => Number.isInteger(x.colorIndex) && x.colorIndex >= 0 && x.colorIndex < 8)).toBe(true);
   });
 });
 

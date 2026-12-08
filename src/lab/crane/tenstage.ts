@@ -18,7 +18,7 @@ export type TenVariant = "A" | "B" | "C";
 export type TenOpts = {
   renderer: THREE.WebGLRenderer; env: THREE.Texture; canvas: HTMLCanvasElement; kit: CapsuleKit; variant: TenVariant; results: TenResult[];
   audio: CraneAudio | null; low: boolean; reduced: boolean;
-  onOpened?: (index: number) => void; onPhase?: (p: "wait" | "dispensing" | "ready" | "done") => void;
+  onOpened?: (index: number) => void; /** C: the player pressed a capsule in the tray; the host plays that one item's full reveal (the tray capsule leaves). */ onPick?: (index: number) => void; onPhase?: (p: "wait" | "dispensing" | "ready" | "done") => void;
 };
 
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -36,6 +36,8 @@ export class TenStage {
   private dispenseT = -1; private dist = 12; private hoverT = 0; private cascade: { at: number; i: number }[] = [];
   private raycaster = new THREE.Raycaster(); private glowTex: THREE.Texture; private pointer: { x: number; y: number; id: number } | null = null;
   rendered = 0;
+  /** Set while a single-item reveal covers the tray: the tray ignores pointers so a press can't reach a capsule behind it. */
+  frozen = false;
   /** A tall frame lays the ten capsules out in two columns (decided when the stage is built). */
   private portrait = false;
 
@@ -102,7 +104,13 @@ export class TenStage {
   /** Open one (tap / key / grid button). */
   open(i: number) {
     const c = this.caps[this.o.variant === "A" ? 0 : i]; if (!c || c.state === "popping" || c.state === "gone" || this.phase === "wait" || this.phase === "dispensing" && c.state !== "rest") return;
+    if (this.o.variant === "C" && this.o.onPick) { this.pick(c, i); return; }
     this.pop(c, i);
+  }
+  private pick(c: Cap, i: number) {
+    c.state = "gone"; c.g.visible = false; c.flash.visible = false; this.opened.add(i);
+    if (!this.caps.some((x) => x.state === "rest" || x.state === "hidden")) this.setPhase("done");
+    this.o.onOpened?.(i); this.o.onPick?.(i);
   }
   /** Open all, one after another (a quick cascade); A opens its one capsule. */
   openAll() {
@@ -128,8 +136,8 @@ export class TenStage {
     for (const c of this.caps) { if (c.state !== "rest") continue; const h = this.raycaster.intersectObject(c.g, true)[0]; if (h && h.distance < bd) { bd = h.distance; best = c; } }
     return best;
   }
-  private onDown = (e: PointerEvent) => { this.o.audio?.unlock(); if (this.phase === "dispensing") { this.skip(); return; } const c = this.hit(e); if (c) { this.pointer = { x: e.clientX, y: e.clientY, id: c.i }; this.o.audio?.capsulePress(); try { navigator.vibrate?.(10); } catch { /* no haptics */ } } };
-  private onUp = (e: PointerEvent) => { const p = this.pointer; this.pointer = null; if (!p) return; const c = this.hit(e); if (c && c.i === p.id) this.open(c.i); };
+  private onDown = (e: PointerEvent) => { if (this.frozen) return; this.o.audio?.unlock(); if (this.phase === "dispensing") { this.skip(); return; } const c = this.hit(e); if (c) { this.pointer = { x: e.clientX, y: e.clientY, id: c.i }; this.o.audio?.capsulePress(); try { navigator.vibrate?.(10); } catch { /* no haptics */ } } };
+  private onUp = (e: PointerEvent) => { if (this.frozen) { this.pointer = null; return; } const p = this.pointer; this.pointer = null; if (!p) return; const c = this.hit(e); if (c && c.i === p.id) this.open(c.i); };
   private onCancel = () => { this.pointer = null; };
 
   layout() {

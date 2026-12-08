@@ -113,6 +113,27 @@ export const gantryXLoop = () => driveLoop({ sec: 1.4, teeth: 36, whine: 210, wh
 export const gantryZLoop = () => driveLoop({ sec: 1.6, teeth: 22, whine: 112, whineAmp: 0.2, rumble: 0.2, buzz: 0.12, click: 0.95, seed: 23 });
 /** Winch going down: a servo whine with a fine gear patter ("지이이잉"). */
 export const winchDownLoop = () => driveLoop({ sec: 1.2, teeth: 20, whine: 560, whineAmp: 0.34, rumble: 0.05, buzz: 0.05, click: 0.25, seed: 31 });
+/**
+ * Winch-down candidates (GACHA-CRANE-2). 0 is the original servo whine; the others are quieter, lower and more mechanical:
+ *  1 기어 모터: a geared motor with a clear tooth rhythm, no high whine.
+ *  2 와이어 감김: a wire paying out, with a faint wire/strand buzz and a slow low motor underneath.
+ *  3 감속기+와이어: a fine gearbox patter over the wire sound (the middle road).
+ * The loops follow the real speed (rate, level and brightness) in audio.ts; candidates 1..3 also get a start click and a stop thunk.
+ */
+export const WINCH_DOWN_VARIANTS: readonly { label: string; hint: string }[] = [
+  { label: "기존", hint: "서보 지이이잉" },
+  { label: "A 기어 모터", hint: "낮은 모터와 기어 박자" },
+  { label: "B 와이어 감김", hint: "와이어 풀리는 진동" },
+  { label: "C 감속기+와이어", hint: "잔잔한 감속기와 와이어" },
+];
+export function winchDownLoopV(v: number) {
+  switch (v) {
+    case 1: return driveLoop({ sec: 1.3, teeth: 13, whine: 150, whineAmp: 0.2, rumble: 0.2, buzz: 0.08, click: 0.95, seed: 61 });
+    case 2: return driveLoop({ sec: 1.6, teeth: 8, whine: 96, whineAmp: 0.1, rumble: 0.14, buzz: 0.3, click: 0.45, seed: 73 });
+    case 3: return driveLoop({ sec: 1.5, teeth: 24, whine: 180, whineAmp: 0.14, rumble: 0.13, buzz: 0.18, click: 0.6, seed: 89 });
+    default: return winchDownLoop();
+  }
+}
 /** Winch hauling a load up: slower, heavier, coarse teeth ("드르르르륵"). */
 export const winchUpLoop = () => driveLoop({ sec: 1.5, teeth: 15, whine: 88, whineAmp: 0.22, rumble: 0.22, buzz: 0.14, click: 1.1, seed: 47 });
 
@@ -175,6 +196,22 @@ export function motorStop(seed = 21) {
   for (let k = 0; k < 6; k++) add(o, stickClick(seed + k), 0.01 + (k * (k + 3)) * 0.0085, 0.5 - k * 0.04);
   add(o, modal([[640, 0.04, 0.8], [1500, 0.03, 0.5], [210, 0.06, 0.7]], 0.2, seed + 9, 0.0004), 0.255, 0.7); add(o, burst(0.012, 2200, 1, seed + 9, 0.3), 0.255, 0.7);
   return normalize(fadeEnds(o, 0.3, 40), 0.55);
+}
+/** Winch starting down: the brake lets go ("딸깍"), then the motor spins up for a moment. */
+export function winchStart(seed = 41) {
+  const o = buf(0.5);
+  add(o, modal([[320, 0.05, 0.8], [900, 0.03, 0.5], [2100, 0.02, 0.3]], 0.2, seed, 0.0004), 0, 0.8); add(o, burst(0.01, 1800, 1, seed, 0.3), 0, 0.5);
+  const lp = biquad("lp", 1400, 0.7); const r = rng(seed + 1);
+  for (let i = 0; i < o.length; i++) { const t = i / SR - 0.05; if (t < 0) continue; const f = 70 + 90 * Math.min(1, t / 0.3); const env = Math.min(1, t / 0.08) * Math.exp(-Math.max(0, t - 0.18) / 0.08);
+    o[i] += lp(Math.sin(TAU * f * t) * 0.5 + (r() * 2 - 1) * 0.25) * env * 0.5; }
+  return normalize(fadeEnds(o, 0.5, 60), 0.5);
+}
+/** Winch arriving: the motor spins down and the load comes to rest with a small dull knock. */
+export function winchEnd(seed = 43) {
+  const o = buf(0.55); const lp = biquad("lp", 1100, 0.7); const r = rng(seed);
+  for (let i = 0; i < Math.round(0.3 * SR); i++) { const t = i / SR; const f = 150 - 85 * (t / 0.3); const env = Math.exp(-t / 0.12); o[i] += lp(Math.sin(TAU * f * t) * 0.5 + (r() * 2 - 1) * 0.25) * env * 0.5; }
+  add(o, modal([[150, 0.07, 0.9], [410, 0.04, 0.5]], 0.25, seed, 0.0006), 0.28, 0.8); add(o, burst(0.012, 700, 0.9, seed, 0.3), 0.28, 0.4);
+  return normalize(fadeEnds(o, 0.5, 80), 0.5);
 }
 /** Hitting the end of a rail: a dull metal knock, no ring. */
 export function endStop(seed = 23) { const o = modal([[190, 0.06, 0.9], [520, 0.04, 0.5], [1300, 0.025, 0.3]], 0.2, seed, 0.0005); add(o, burst(0.015, 900, 0.8, seed, 0.3), 0, 0.5); return normalize(fadeEnds(o, 0.3, 30), 0.6); }
