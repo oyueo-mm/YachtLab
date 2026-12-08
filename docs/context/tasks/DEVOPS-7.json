@@ -7,15 +7,34 @@
   "status": "in_progress",
   "thread": "Optimize CI and merge pipeline",
   "branch": "claude/project-thread-s4tcjt",
-  "prs": [],
+  "prs": [
+    560,
+    562,
+    563
+  ],
   "head": null,
   "last_success_step": "기준선 실측(917건)·inputs 레인·refresh-timings·ci-baseline·문서·결정(D-1200~D-1203) 작성, 새 단위 시험 통과",
   "tests": [
-    { "name": "vitest tests/ci-*.test.ts tests/context-*.test.ts (로컬)", "result": "pass", "detail": "17 files 295 tests, 이후 ci-devops7 17개 추가 통과" },
-    { "name": "playwright profile·app·ui1·rematch-mobile desktop+mobile (AI 속도 빠르게, 로컬)", "result": "pass", "detail": "53 passed, 15 skipped(기존 skip)" },
-    { "name": "전체 npm test·전체 Playwright", "result": "not_run" }
+    {
+      "name": "vitest tests/ci-*.test.ts tests/context-*.test.ts (로컬)",
+      "result": "pass",
+      "detail": "17 files 295 tests, 이후 ci-devops7 17개 추가 통과"
+    },
+    {
+      "name": "playwright profile·app·ui1·rematch-mobile desktop+mobile (AI 속도 빠르게, 로컬)",
+      "result": "pass",
+      "detail": "53 passed, 15 skipped(기존 skip)"
+    },
+    {
+      "name": "전체 npm test·전체 Playwright",
+      "result": "not_run"
+    }
   ],
-  "depends_on": ["DEVOPS-3", "DEVOPS-5", "DEVOPS-6"],
+  "depends_on": [
+    "DEVOPS-3",
+    "DEVOPS-5",
+    "DEVOPS-6"
+  ],
   "remaining": [
     "PR 독립 검증(CI 신뢰 경계: deploy.yml·scripts/ci·시간표 = high)·병합",
     "병합 뒤 첫 inputs 레인 실행 확인과 전후 실측(ci-baseline) 보고서 갱신",
@@ -37,13 +56,25 @@
     }
   ],
   "approvals": [
-    { "item": "새 토큰·권한·비용·보호 변경 없음", "state": "not_needed" },
-    { "item": "조직 이전(Merge Queue)·투기 병합 트리 쓰기 권한·화면 지연 로딩", "state": "pending" }
+    {
+      "item": "새 토큰·권한·비용·보호 변경 없음",
+      "state": "not_needed"
+    },
+    {
+      "item": "조직 이전(Merge Queue)·투기 병합 트리 쓰기 권한·화면 지연 로딩",
+      "state": "pending"
+    }
   ],
   "next_steps": [
-    "PR 생성 → 코디네이터에 SHA·범위 전달(독립 보안·정확성 검증) → 병합 → 전후 실측"
+    "화면 지연 로딩 PR(D-1204) 검증·병합 → 병합 일주일 뒤 ci-baseline로 전후 비교(보고서 6절)",
+    "병합 PR 중 첫 번들을 건드리는 비율 재측정 → 영향도 게이트 재개 판단(D-1202)",
+    "profile-next1 스크롤 복원 경합·audio-mix 피크 후속",
+    "Shadow Mode·투기적 병합 트리 연구(권한 확대 없음)"
   ],
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "claude-sonnet-5-5",
@@ -56,12 +87,25 @@
   },
   "delivery": {
     "priority": "P1",
-    "risk": "high",
-    "verification": { "scope": "deploy.yml inputs 레인(신뢰 조건·fail-closed·증거 연장 방지)·inputs-reuse.mjs 허용 목록·시간표 데이터·시험 헬퍼", "status": "pending" },
-    "merge": { "state": "waiting", "blocked_by": "verification-missing", "since": "2026-12-07T22:17:00Z" },
-    "deploy": { "path": "pages", "state": "pending", "live_check": "not_run" },
-    "integration": { "bundled": false },
-    "checkpoint": "구현·문서 완료, PR 전"
+    "risk": "medium",
+    "verification": {
+      "scope": "화면 12개 지연 로딩(App.tsx screen(), screen-preload.ts, vite.config.ts 오프라인 목록)·서비스 소개 호스트 분리·offline-seed 단언 1건",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "verification-missing",
+      "since": "2026-12-08T02:54:57Z"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "pending",
+      "live_check": "not_run"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "2차: 지연 로딩 구현·전후 실측 완료, PR 전"
   },
-  "updated_at": "2026-12-07T22:17:00Z"
+  "updated_at": "2026-12-08T02:54:57Z"
 }

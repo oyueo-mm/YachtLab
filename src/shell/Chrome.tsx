@@ -28,7 +28,7 @@ import { asRoute, mailboxAvailable, useServerFeatures, visibleEntries, type Entr
 import { useMailboxBadge } from "../engagement/mailbox-client";
 import { Bell, CalendarCheck, Download, Inbox, Lightbulb, Sun } from "lucide-react";
 import { requestInstall } from "../pwa/install";
-import { OPEN_SERVICE_INTRO_EVENT } from "../play/Onboarding";
+import { OPEN_SERVICE_INTRO_EVENT } from "../play/service-intro-event";
 import { requestGuide } from "../ui/Coach";
 import { HELP_GUIDES } from "../ui/help-guides";
 import { resumePlayStats, setServerEnabled } from "../analytics/play-stats";

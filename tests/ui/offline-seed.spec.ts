@@ -143,7 +143,12 @@ test("첫 굴림 전 재시작은 같은 티켓을 쓰고(아무 주사위도 �
   // 사람 vs 사람 (local): roll, rematch in the middle → another ticket
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#pvp`);
   await expect(page.getByRole("button", { name: "주사위 굴리기" })).toBeEnabled({ timeout: 15_000 });
-  await expect.poll(async () => Object.keys(await claims(page))).not.toContain(soloNext); // unrolled solo game: back to the pool, no release
+  // The solo game was never rolled: its ticket went back to the pool (no release), and the dead page's claim is gone, so
+  // this game is the only holder. Which free ticket it takes depends on when the screen's code arrives (the first one,
+  // soloNext, if the old claim is already gone; the next one if the new page looks at the pool first), so the ticket's id
+  // is not asserted.
+  await expect.poll(async () => Object.keys(await claims(page)).length).toBe(1);
+  expect(s.released).not.toContain(soloNext);
   const local = Object.keys(await claims(page));
   expect(local).toHaveLength(1);
   await page.getByRole("button", { name: "주사위 굴리기" }).click();
@@ -153,7 +158,8 @@ test("첫 굴림 전 재시작은 같은 티켓을 쓰고(아무 주사위도 �
   await expect.poll(async () => Object.keys(await claims(page))).not.toContain(local[0]);
   expect([aiTicket, solo[0], local[0]]).not.toContain(Object.keys(await claims(page))[0]);
   await expect.poll(() => [aiTicket, solo[0], local[0]].every((id) => s.released.includes(id)), { timeout: 15_000 }).toBe(true);
-  expect(s.released).not.toContain(soloNext);
+  // the unrolled solo ticket was never released, unless this game took it and then rolled (local[0])
+  if (soloNext !== local[0]) expect(s.released).not.toContain(soloNext);
 });
 
 test("탭 두 개에서 동시에 시작한 경기는 서로 다른 티켓을 쓴다", async ({ page, context }, info) => {

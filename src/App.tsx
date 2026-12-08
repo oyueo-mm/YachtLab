@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState, type ComponentType } from "react";
 import { installBoardGrain } from "./board-grain";
 import { installVolcanoBake } from "./play/volcano-bake";
 import { installBoardArt } from "./play/board-art/bake";
@@ -6,26 +6,16 @@ import { BrandMark } from "./ui/BrandLoading";
 import { type Match } from "./match";
 import { type AnalysisSource } from "./ReplayViewer";
 import { type Replay } from "./replay";
-import LocalGame from "./LocalGame";
-import MyGames from "./MyGames";
-import Tutorial from "./play/Tutorial";
 import { beginFirstGameTutorial, finishTutorial, needsWelcome, saveWelcomeInvite, savedWelcomeInvite, type TutorialOutcome } from "./play/tutorial-progress";
-import { LessonPage, ServiceIntroHost, WelcomeDialog } from "./play/Onboarding";
-import HumanGame from "./play/HumanGame";
-import SoloGame from "./play/SoloGame";
+import { ServiceIntroHost } from "./play/ServiceIntroHost";
 import { setOwnLook } from "./play/own-look";
 import { useNickname } from "./identity/display-name";
-import OnlineEntry from "./play/OnlineEntry";
 import { useBackgroundMatch } from "./online/useBackgroundMatch";
 import { countdownFor } from "./online/match-flow";
 import { MatchPopup } from "./play/MatchPopup";
 import { usePuzzleShell } from "./daily/puzzle-shell";
 import { ImportantNotice } from "./shell/ImportantNotice";
 import { ActivityVisible } from "./shell/activity-visible";
-import OnlineGame from "./play/OnlineGame";
-import OnlineWatch from "./play/OnlineWatch";
-import Profile from "./shell/Profile";
-import MatchRewards from "./shell/MatchRewards";
 import { addNotice, dropNotices, noticesFor, type PendingNotice } from "./match-result/reward-notices";
 import { completeSignIn, session } from "./identity/account-client";
 import { linkGuestWallet } from "./identity/guest-link";
@@ -57,10 +47,39 @@ import { installShortcuts, ShortcutHelpHost } from "./ui/shortcuts";
 import { useUpdateAvailable } from "./version";
 import { LEGAL_VISIBLE, POLICY_ROUTES, type PolicyRoute } from "./legal/release";
 import { UpdateNotice } from "./shell/UpdateNotice";
+import { preloadScreensWhenIdle } from "./screen-preload";
 import { diceRenderer } from "./settings";
 import { preloadDiceTableWhenIdle } from "./dice3d-loader";
 import { aiMatchConfig, finalizeNames, getAiSetup, getLocalSetup, type AiMatchConfig, type LocalOrder } from "./setup";
 import { flushOffline, pageLeaveNote, refillTickets } from "./offline/rewards";
+
+/**
+ * DEVOPS-7 (D-1204): every screen the home page does not need is its own chunk, so the first bundle carries the shell
+ * (home, lobby, setup, chrome) and not the games, the profile, the tutorial and everything only they import (the 3D dice
+ * physics, the emote art, the analysis views). `screen()` keeps each screen's props and `key` semantics: the wrapper is
+ * the keyed element, so a new key remounts it exactly as before. The chunks are fetched in the idle time after the home
+ * page is shown (src/screen-preload.ts) and are part of the offline cache (vite.config.ts), so a tap on a screen finds
+ * its code already there.
+ */
+const LoadingNote = () => <p className="econ-note" role="status"><BrandMark /> 불러오는 중…</p>;
+function screen<P extends object>(load: () => Promise<{ default: (props: P) => React.ReactNode }>, fallback: "note" | "none" = "note") {
+  const Screen = lazy(load as () => Promise<{ default: ComponentType<P> }>);
+  return function LazyScreen(props: P) {
+    return <Suspense fallback={fallback === "note" ? <LoadingNote /> : null}><Screen {...props} /></Suspense>;
+  };
+}
+const LocalGame = screen(() => import("./LocalGame"));
+const MyGames = screen(() => import("./MyGames"));
+const Tutorial = screen(() => import("./play/Tutorial"));
+const LessonPage = screen<React.ComponentProps<typeof import("./play/Onboarding").LessonPage>>(() => import("./play/Onboarding").then((m) => ({ default: m.LessonPage })));
+const WelcomeDialog = screen<React.ComponentProps<typeof import("./play/Onboarding").WelcomeDialog>>(() => import("./play/Onboarding").then((m) => ({ default: m.WelcomeDialog })), "none");
+const HumanGame = screen(() => import("./play/HumanGame"));
+const SoloGame = screen(() => import("./play/SoloGame"));
+const OnlineEntry = screen(() => import("./play/OnlineEntry"));
+const OnlineGame = screen(() => import("./play/OnlineGame"));
+const OnlineWatch = screen(() => import("./play/OnlineWatch"));
+const Profile = screen(() => import("./shell/Profile"));
+const MatchRewards = screen(() => import("./shell/MatchRewards"), "none");
 
 // Research tools are a separate, lazily loaded chunk (see routes.ts "lab" tier).
 const LicensesPage = lazy(() => import("./legal/LicensesPage"));
@@ -172,6 +191,7 @@ export default function App() {
   const [profileNotice, setProfileNotice] = useState("");
   // Members: friend requests and room invites (checked once a minute while the site is visible).
   useEffect(() => startInbox(onlineServer), [onlineServer]);
+  useEffect(() => { preloadScreensWhenIdle(); }, []);
   // REC-SYNC: a member's device games (AI · 1인 · local multi-player) reach the account by themselves.
   useEffect(() => startRecordSync(onlineServer), [onlineServer]);
   // OFFLINE-I: send finished offline games once the server is reachable, and keep a few tickets for the next ones.
@@ -612,7 +632,7 @@ export default function App() {
         )}
         {activity("profile", <Profile key={JSON.stringify([session(), profileNotice])} server={onlineServer} notice={profileNotice} snapshot={profile.snapshot} accountSettings={false} />)}
         {page === "account" && <Profile key={JSON.stringify([session(), profileNotice])} server={onlineServer} notice={profileNotice} snapshot={profile.snapshot} accountSettings />}
-        <Suspense fallback={["shop", "inventory", "draw", "quests", "achievements"].includes(page) ? <p className="econ-note" role="status"><BrandMark /> 불러오는 중…</p> : null}>
+        <Suspense fallback={["shop", "inventory", "draw", "quests", "achievements"].includes(page) ? <LoadingNote /> : null}>
           {activity(["shop", "inventory", "draw"], <ItemsPage key={session() ?? "guest"} server={onlineServer} go={navigate}
             route={page === "shop" || page === "inventory" || page === "draw" ? page :
               suspended?.route === "inventory" || suspended?.route === "draw" ? suspended.route : "shop"} />)}
@@ -622,15 +642,15 @@ export default function App() {
         {page === "rewards" && <Suspense fallback={null}><RewardsPage key={session() ?? "guest"} server={onlineServer} go={navigate} /></Suspense>}
         {page === "friends" && <FriendsPage server={onlineServer} go={navigate} onEnterRoom={(code) => enterRoom(code)} />}
         {(page === "suggestions" || page === "mailbox" || page === "admin") && (
-          <Suspense fallback={<p className="econ-note" role="status"><BrandMark /> 불러오는 중…</p>}>
+          <Suspense fallback={<LoadingNote />}>
             {page === "suggestions" && <SuggestionsPage server={onlineServer} />}
             {page === "mailbox" && <MailboxPage key={session() ?? "guest"} server={onlineServer} go={navigate} />}
             {page === "admin" && <AdminMoved server={onlineServer} />}
           </Suspense>
         )}
-        {page === "daily" && <Suspense fallback={<p className="econ-note" role="status"><BrandMark /> 불러오는 중…</p>}><DailyPage server={onlineServer} go={navigate} /></Suspense>}
+        {page === "daily" && <Suspense fallback={<LoadingNote />}><DailyPage server={onlineServer} go={navigate} /></Suspense>}
         {(page === "licenses" || (LegalPage && isPolicy(page))) && (
-          <Suspense fallback={<p className="econ-note" role="status"><BrandMark /> 불러오는 중…</p>}>
+          <Suspense fallback={<LoadingNote />}>
             {page === "licenses" && <LicensesPage />}
             {LegalPage && isPolicy(page) && <LegalPage route={page} />}
           </Suspense>
