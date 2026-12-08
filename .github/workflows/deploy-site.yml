@@ -73,6 +73,12 @@ jobs:
         run: npm ci
       - name: Build the site (no Cloudflare credentials)
         if: steps.flag.outputs.build == 'true'
+        env:
+          LEGAL_RELEASE: ${{ vars.LEGAL_RELEASE }}
+          LEGAL_OPERATOR_NAME: ${{ vars.LEGAL_OPERATOR_NAME }}
+          LEGAL_PRIVACY_OFFICER: ${{ vars.LEGAL_PRIVACY_OFFICER }}
+          LEGAL_CONTACT_EMAIL: ${{ vars.LEGAL_CONTACT_EMAIL }}
+          LEGAL_EFFECTIVE_DATE: ${{ vars.LEGAL_EFFECTIVE_DATE }}
         run: node scripts/site/build-site.mjs --out dist-site
       # D-067: an open tab or a crawler holding the previous page still needs its hashed files (warns only).
       - name: Retain previous deployments' assets
