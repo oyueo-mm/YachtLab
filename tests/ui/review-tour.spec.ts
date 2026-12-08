@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./warm-profile";
 import { aiReplay, seedReplays, soloReplay } from "./review-fixtures";
 
 // REVIEW-2 §9 (REV-EDU): the game review tutorial on a first review, and §8 term help.

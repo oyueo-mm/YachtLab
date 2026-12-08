@@ -59,12 +59,12 @@ jobs:
           done=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100" --jq '[.jobs[] | select(.name=="deploy" and .conclusion=="success")] | length')
           echo "head=$RUN_SHA" >> "$GITHUB_OUTPUT"
           if [ "$done" = 1 ]; then echo "build=true" >> "$GITHUB_OUTPUT"; else echo "build=false" >> "$GITHUB_OUTPUT"; printf '### Site deploy\n\n- Skipped: the triggering run did not deploy Pages (docs-only or reused result).\n' >> "$GITHUB_STEP_SUMMARY"; fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.flag.outputs.build == 'true'
         with:
           ref: ${{ steps.flag.outputs.head }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.flag.outputs.build == 'true'
         with:
           node-version: 24
@@ -92,7 +92,7 @@ jobs:
           tar -C dist-site -czf "$RUNNER_TEMP/site-release/site.tgz" .
           echo "sha=$(sha256sum "$RUNNER_TEMP/site-release/site.tgz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           node -p "JSON.parse(require('fs').readFileSync('dist-site/version.json','utf8')).build" > "$RUNNER_TEMP/site-release/build.txt"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: steps.flag.outputs.build == 'true'
         with:
           name: site-release
@@ -120,12 +120,12 @@ jobs:
           if [ "$ENABLED" = true ]; then echo "enabled=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           echo "enabled=false" >> "$GITHUB_OUTPUT"
           printf '### Site deploy\n\n- Skipped: WORKER_PRODUCTION_DEPLOY_ENABLED is not true (emergency stop).\n' >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.switch.outputs.enabled == 'true'
         with:
           ref: ${{ needs.prepare.outputs.head }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.switch.outputs.enabled == 'true'
         with:
           node-version: 24
@@ -138,7 +138,7 @@ jobs:
       - name: Check the site Worker config
         if: steps.switch.outputs.enabled == 'true'
         run: node scripts/site/check-site-config.mjs site/wrangler.toml
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: steps.switch.outputs.enabled == 'true'
         with:
           name: site-release

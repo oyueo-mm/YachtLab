@@ -59,7 +59,7 @@ jobs:
       # DEVOPS-7: hash of the browser's inputs (scripts/ci/inputs-reuse.mjs), recorded when a full run passes.
       inputs_hash: ${{ steps.inputs.outputs.inputs_hash }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       # D-228: GitHub credits a commit to the account owning its email. A PR may not bring an unknown author or
@@ -150,8 +150,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -164,8 +164,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -181,7 +181,7 @@ jobs:
       - run: npm run build
         env:
           LEGAL_PREVIEW: "1"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist-test
           path: dist
@@ -221,10 +221,12 @@ jobs:
       - name: Retain previous deployments' assets
         if: github.event_name != 'pull_request'
         run: node scripts/seo/retain-assets.mjs dist-pages
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:
           path: dist-pages
+          # v4+ skips dotfiles by default; public/.well-known/security.txt must be published.
+          include-hidden-files: true
 
   browser:
     needs: [scope, build]
@@ -236,13 +238,13 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4, 5, 6]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dist-test
           path: dist
@@ -287,7 +289,7 @@ jobs:
             fi
             exit "$rc"
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-results-${{ matrix.shard }}
@@ -344,7 +346,7 @@ jobs:
           [[ "$TREE" =~ ^[0-9a-f]{40}$ ]] || { echo "::warning::no tree to record"; exit 0; }
           mkdir -p "$RUNNER_TEMP/tested" && echo "$TREE" > "$RUNNER_TEMP/tested/tree.txt"
           echo "TREE=$TREE" >> "$GITHUB_ENV"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: success() && env.TREE != ''
         with:
           name: ci-full-tree-${{ env.TREE }}
@@ -380,4 +382,4 @@ jobs:
     steps:
       - name: Deploy
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

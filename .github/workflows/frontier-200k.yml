@@ -36,8 +36,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 70
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -66,15 +66,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - name: Fit opponent-conditioned forecast from separate train/selection/untouched test games
         run: node scripts/train-v33.mjs --train 800 --validation 300 --test 300
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: v33-forecast-locked
           path: training/results/v33-pack.json
@@ -85,15 +85,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - name: Refresh fixed opponent restricted meta-game using independent training seeds
         run: node scripts/research-psro.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: v4-psro-population
           path: training/results/psro-population.json
@@ -107,17 +107,17 @@ jobs:
       matrix:
         seed: [0, 1, 2]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: v33-forecast-locked
           path: training/results
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: v4-psro-population
           path: training/results
@@ -127,7 +127,7 @@ jobs:
           test -s training/results/psro-population.json
       - name: Train full-game DP teacher ExIt plus PSRO/self-play REINFORCE
         run: node scripts/train-v4.mjs --seed-index ${{ matrix.seed }} --episodes 3000 --validation-pairs 400
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: v4-actor-seed-${{ matrix.seed }}
           path: training/checkpoints/v4-seed-${{ matrix.seed }}.json
@@ -137,18 +137,18 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: v4-actor-seed-*
           merge-multiple: true
           path: training/checkpoints
       - name: Frozen validation-only model selection
         run: node scripts/select-v4.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: v4-actor-frozen-selected
           path: training/checkpoints/v4-selected.json
@@ -164,17 +164,17 @@ jobs:
         candidate: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.candidate) || '["v3-unmodified","v33-conditioned","v34-adaptive","v4-league"]') }}
         shard: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.scale == '1000000' && '[1401,1402,1403,1404,1405,1406,1407,1408,1409,1410,1411,1412,1413,1414,1415,1416,1417,1418,1419,1420,1421,1422,1423,1424,1425,1426,1427,1428,1429,1430,1431,1432,1433,1434,1435,1436,1437,1438,1439,1440,1441,1442,1443,1444,1445,1446,1447,1448,1449,1450,1451,1452,1453,1454,1455,1456,1457,1458,1459,1460,1461,1462,1463,1464,1465,1466,1467,1468,1469,1470,1471,1472,1473,1474,1475,1476,1477,1478,1479,1480,1481,1482,1483,1484,1485,1486,1487,1488,1489,1490,1491,1492,1493,1494,1495,1496,1497,1498,1499,1500]' || '[1301,1302,1303,1304,1305,1306,1307,1308,1309,1310,1311,1312,1313,1314,1315,1316,1317,1318,1319,1320]') }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: v33-forecast-locked
           path: training/results
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: v4-actor-frozen-selected
           path: training/checkpoints
@@ -184,7 +184,7 @@ jobs:
           test -s training/checkpoints/v4-selected.json
       - name: Five thousand independent seed pairs; both seats; no hidden RNG
         run: node scripts/bench-frontier.mjs --candidate "${{ matrix.candidate }}" --opponent "Win DP v2" --shard "${{ matrix.shard }}" --pairs 5000 --compact
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: frontier-${{ matrix.candidate }}-${{ matrix.shard }}
@@ -201,13 +201,13 @@ jobs:
       pull-requests: write # open / update the research report PR
       actions: write # start deploy.yml so the required ci-result exists on that PR (also reads artifacts)
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 20
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: frontier-*
           merge-multiple: true
@@ -228,7 +228,7 @@ jobs:
           else
             node scripts/summarize-frontier.mjs --start 1301 --count 20
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: frontier-confirmation-final
           path: |

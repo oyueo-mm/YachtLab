@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./warm-profile";
 import { aiReplay, seedReplays, soloReplay } from "./review-fixtures";
 
 // NEXT-2 BUG-REVIEW (D-325~D-328): help icon shape, one scroll surface, stable stepping, no engine names,

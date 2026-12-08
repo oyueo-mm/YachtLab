@@ -61,7 +61,7 @@ jobs:
             { echo 'A Pages build ID or active Worker UUID, when given, must be valid.'; exit 1; }
           printf '### Requested release\n\n- Commit: `%s`\n- Pages build: `%s`\n- Rollback version: `%s`\n' \
             "$GITHUB_SHA" "${PAGES_BUILD:-collected at release}" "${EXPECTED_WORKER_VERSION:-the active version at release}" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -84,7 +84,7 @@ jobs:
           else
             node scripts/ci/workers-plan.mjs attestation
           fi
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -94,7 +94,7 @@ jobs:
       # SEC-1-04: the bundle the deploy job releases is built here, without Cloudflare credentials.
       - name: Build the Worker bundle and its manifest (no Cloudflare credentials)
         run: node scripts/ci/worker-artifact.mjs prepare "$RUNNER_TEMP/worker-release" "$GITHUB_SHA"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: worker-release
           path: ${{ runner.temp }}/worker-release
@@ -120,12 +120,12 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Wait until the live Pages build serves this commit (before the approval)
@@ -172,18 +172,18 @@ jobs:
         run: |
           test "$WORKER_DEPLOY_ENABLED" = true ||
             { echo 'Worker releases are stopped (WORKER_PRODUCTION_DEPLOY_ENABLED is not true). Follow the runbook.'; exit 1; }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0 # D-219: the release checks that the commit is on main and Pages is a later main commit
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       # Wrangler only: no install scripts and no build in the credentialed job (SEC-1-04).
       - name: Install the deploy tool without install scripts
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: worker-release
           path: ${{ runner.temp }}/worker-release
@@ -217,7 +217,7 @@ jobs:
       - name: Stopped before any write
         if: failure() && steps.release.outputs.wrote != 'true'
         run: echo 'No Cloudflare write was attempted in this run.'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: worker-release-record
