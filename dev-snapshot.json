@@ -1,15 +1,15 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 189,
-  "active": 93,
+  "tasks": 190,
+  "active": 94,
   "byStage": {
    "done": 88,
    "deploy": 5,
    "dev": 28,
    "verify": 51,
    "merge": 6,
-   "research": 6,
+   "research": 7,
    "live": 4,
    "abandoned": 1
   }
@@ -5101,6 +5101,59 @@
     "접근 통제는 관리자 lab.use 권한의 60초 티켓 → 게임 사이트 4시간 토큰 → 화면 전환마다 Worker가 ADMIN_ACCOUNTS 재확인",
     "한계를 문서화: 연구실 스크립트 자체는 공개 저장소·정적 사이트에 있음",
     "테스트 빌드(LEGAL_PREVIEW=1)·개발 서버는 티켓 없이 연구실을 연다"
+   ]
+  },
+  {
+   "id": "LAB-FIX-1-ONLINE-LAB-AUTH",
+   "goal": "온라인 테스트 연구실의 LAB_KEY 직접 입력을 없애고, 관리자 인증에서 나온 15분 연구실 세션으로만 접근하게 한다(OWNER 12-08 LAB-FIX-1 ②). 크레인 흰 화면(①)은 다른 스레드.",
+   "cycle": "LAB-FIX-1",
+   "track": "TEST-LAB",
+   "status": "in_progress",
+   "stage": "research",
+   "stageBasis": "PR 없음 + 목표 문구(추정)",
+   "priority": null,
+   "risk": null,
+   "thread": "cmsg_012b5mPN1bhJJ1JNbsYDmRxe2xC7ScuhgLMrHLoCWXHQxp",
+   "branch": "claude/project-thread-yp7gvg",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-08T03:55:00Z",
+   "lastStep": "구현·단위 시험(2318 pass)·Playwright 연구실 10건(로컬 Lab Worker + 게임 서버 대역) 통과",
+   "nextStep": "PR 생성 → 독립 보안 검증 → 병합 → 운영 Worker 수동 배포 → 연구실 Worker 수동 배포 → 공개 점검",
+   "remaining": 6,
+   "remainingFirst": [
+    "PR·CI",
+    "독립 보안 검증(고위험: 관리자 인증·권한 코드)",
+    "병합"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [
+    {
+     "item": "운영 Worker 수동 배포(lab-gate.ts 관리자 권한 코드, D-143)",
+     "state": "pending"
+    },
+    {
+     "item": "연구실 Worker 수동 배포 워크플로 실행·승인(deploy-lab-worker.yml)",
+     "state": "pending"
+    }
+   ],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": null,
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "Lab Worker가 운영 Worker의 /api/lab/verify를 공개 HTTPS로 호출해 확인(서비스 바인딩·공유 시크릿 없음)",
+    "15분 lab-online 토큰(종류 분리), 콘솔이 4분마다 갱신, 확인 결과 30초 캐시, 미확인 토큰 분당 30회 제한",
+    "열린 좌석 소켓은 철회로 끊지 않음(문서화)"
    ]
   },
   {
@@ -10995,6 +11048,32 @@
    },
    {
     "state": "prep",
+    "category": "worker",
+    "action": "운영 Worker 수동 배포(lab-gate.ts 관리자 권한 코드, D-143)",
+    "detail": "병합 뒤 승인 링크",
+    "tasks": [
+     "LAB-FIX-1-ONLINE-LAB-AUTH"
+    ],
+    "sources": [
+     "tasks/LAB-FIX-1-ONLINE-LAB-AUTH.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "prep",
+    "category": "worker",
+    "action": "연구실 Worker 수동 배포 워크플로 실행·승인(deploy-lab-worker.yml)",
+    "detail": "운영 Worker 배포 뒤",
+    "tasks": [
+     "LAB-FIX-1-ONLINE-LAB-AUTH"
+    ],
+    "sources": [
+     "tasks/LAB-FIX-1-ONLINE-LAB-AUTH.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "prep",
     "category": "legal",
     "action": "처리방침 최종 공개",
     "detail": "법률 문서 공개는 OWNER 승인 대상. 정책 화면 이식 PR이 준비되면 한 번에 요청",
@@ -11236,8 +11315,14 @@
   ]
  },
  "decisions": {
-  "total": 581,
+  "total": 582,
   "latest": [
+   {
+    "n": 1210,
+    "id": "D-1210",
+    "title": "LAB-FIX-1: 온라인 테스트 연구실은 입력하는 키(LAB_KEY) 대신 관리자 인증에서 나온 15분 연구실 세션으로만 연다 (2026-12-08, LAB-FIX-1 ②)",
+    "file": "docs/context/decisions/D-1210.md"
+   },
    {
     "n": 1203,
     "id": "D-1203",
@@ -11471,12 +11556,6 @@
     "id": "D-1012",
     "title": "SOCIAL-ANALYTICS-1: 상품 이용 분석은 ANALYTICS-2 집계 파이프라인에 어휘 3개(social.send·social.equip·social.preview)만 더하고, 꺼진 상태로 둔다.",
     "file": "docs/context/decisions/D-1012.md"
-   },
-   {
-    "n": 1011,
-    "id": "D-1011",
-    "title": "즐겨찾기는 이 기기에만 저장하는 표식이며(서버 비용·계정 동기화 없음), 보관함 목록 맨 위와 경기 중 \"더보기\" 맨 앞에만 영향을 준다.",
-    "file": "docs/context/decisions/D-1011.md"
    }
   ],
   "legacyCount": 431
