@@ -37,7 +37,7 @@ test("뽑기 기계 chunk를 못 불러와도(배포 직후 옛 페이지) 앱�
   test.setTimeout(120000);
   let loads = 0;
   await page.route(/workers\.dev|\/api\//, (route) => route.abort());
-  await page.route(/lab\/crane\/CraneLab/, (route) => { loads++; return route.fulfill({ status: 404, body: "not found" }); });
+  await page.route(/CraneLab(\.tsx|-[\w-]+\.js)/, (route) => { loads++; return route.fulfill({ status: 404, body: "not found" }); });
   await page.addInitScript(() => localStorage.setItem("yachtlab.visited.v1", "1"));
   await page.goto("?lab=1#cosmetics-lab");
   await expect(page.getByTestId("crane-fail")).toBeVisible({ timeout: 60000 });
