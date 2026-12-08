@@ -1304,7 +1304,7 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
 
 /* FX-1: marble / ice / volcano draw their own veins, frost and cracks in the Lv.2/Lv.3 scenes (A1, board-scene.ts):
    the grain is the Lv.1 surface only, so the two networks never overlap with different shapes. */
-.bd-marble.bd-lv2, .bd-marble.bd-lv3, .bd-ice.bd-lv2, .bd-ice.bd-lv3 { --board-grain: none; }
+.bd-ice.bd-lv2, .bd-ice.bd-lv3 { --board-grain: none; }
 /* BOARD-ART-1: the Lv.1 floor of the redrawn boards is a baked bitmap (src/play/board-art/bake.ts); until it is ready the
    plain gradient above shows. The still life on top (branch, petals, jellyfish, lava river) is the board layer's canvas. */
 .bd-sakura .dice-tray-area, .bd-sakura .dice-row, .bd-sakura.board-sample { background: var(--art-sakura, none) center / cover no-repeat, var(--board-surface), var(--board-color) !important; }
@@ -1316,6 +1316,11 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
 .bd-neon .dice-tray-area, .bd-neon .dice-row, .bd-neon.board-sample { background: var(--art-neon, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
 .bd-gold .dice-tray-area, .bd-gold .dice-row, .bd-gold.board-sample { background: var(--art-gold, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
 .bd-space .dice-tray-area, .bd-space .dice-row, .bd-space.board-sample { background: var(--art-space, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
+/* BOARD-FEEDBACK-1: marble / zen garden / sea chart / ink landscape floors are 960×600 virtual-px bitmaps like neon / gold, at every level (the veins, rake lines, coast and ridges the scenes light up are these). */
+.bd-marble .dice-tray-area, .bd-marble .dice-row, .bd-marble.board-sample { background: var(--art-marble, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
+.bd-zen .dice-tray-area, .bd-zen .dice-row, .bd-zen.board-sample { background: var(--art-zen, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
+.bd-seachart .dice-tray-area, .bd-seachart .dice-row, .bd-seachart.board-sample { background: var(--art-chart, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
+.bd-ink .dice-tray-area, .bd-ink .dice-row, .bd-ink.board-sample { background: var(--art-ink, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
 /* VOLCANO-DESIGN-3: every level keeps the same floor; the effects add up (Lv.1 → Lv.2 → Lv.3).
    Floor (all levels, also static / thumbnails): the baked rock, with the lava glow (--volcano-hot) laid over it.
    Lv.1  the cracks breathe (opacity only, stepped: it stays on the compositor) and a few embers rise (CSS).

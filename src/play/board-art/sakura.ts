@@ -151,7 +151,7 @@ export function sakuraFloor(W = 640, H = 400, scale = 2) {
   return c;
 }
 
-type Floor = { live?: boolean; x: number; y: number; a: number; s: number; c: number; vx: number; vy: number; v: null | { cx: number; cy: number; r0: number; th0: number; t0: number; dur: number; lift: number } };
+type Floor = { live?: boolean; x: number; y: number; a: number; s: number; c: number; vx: number; vy: number; v: null | { cx: number; cy: number; r0: number; th0: number; t0: number; dur: number; lift: number; re: number } };
 type Fall = { x: number; y: number; ph: number; fl: number; s: number; c: number; ty: number; rot: number; fast: number };
 type Bloom = { x: number; y: number; t0: number; life: number; s: number; done?: boolean };
 type Gust = { x0: number; dir: number; speed: number; str: number; t0: number };
@@ -226,8 +226,10 @@ export class SakuraScene implements Scene {
   }
   private whirl(x: number, y: number, s: number) {
     const R = 56 + 60 * Math.min(1.2, s); let n = 0; const t = now();
-    for (const p of this.floor) { const d = Math.hypot(p.x - x, p.y - y); if (d < R && !p.v && n < 40) { n++; this.wake(p); p.v = { cx: x, cy: y, r0: d + 4, th0: Math.atan2(p.y - y, p.x - x), t0: t, dur: 0.9 + this.r() * 0.5, lift: 20 + this.r() * 26 }; } }
-    for (let i = n; i < 10; i++) { const a = this.r() * TAU; this.floor.push({ live: true, x, y, a, s: 4.4 + this.r() * 2, c: Math.floor(this.r() * 4), vx: 0, vy: 0, v: { cx: x, cy: y, r0: 8, th0: a, t0: t, dur: 1, lift: 30 } }); }
+    // BOARD-FEEDBACK-1: the swirl gathers, then opens into a ring AROUND the dice (never settles under them): `reach` is the radius it ends on
+    const reach = 74 + 46 * Math.min(1.2, s);
+    for (const p of this.floor) { const d = Math.hypot(p.x - x, p.y - y); if (d < R && !p.v && n < 40) { n++; this.wake(p); p.v = { cx: x, cy: y, r0: d + 4, th0: Math.atan2(p.y - y, p.x - x), t0: t, dur: 1.2 + this.r() * 0.6, lift: 20 + this.r() * 26, re: reach + this.r() * 26 }; } }
+    for (let i = n; i < 10; i++) { const a = this.r() * TAU; this.floor.push({ live: true, x, y, a, s: 4.4 + this.r() * 2, c: Math.floor(this.r() * 4), vx: 0, vy: 0, v: { cx: x, cy: y, r0: 8, th0: a, t0: t, dur: 1.3, lift: 30, re: reach + this.r() * 26 } }); }
     if (this.floor.length > 260) this.floor.splice(0, this.floor.length - 260);
   }
   /** Resting petals live in a cached bitmap; a petal that starts to move leaves it (the bitmap is rebuilt a few frames later). */
@@ -321,8 +323,8 @@ export class SakuraScene implements Scene {
       if (p.v) {
         p.live = true;
         const q = (t - p.v.t0) / p.v.dur;
-        if (q >= 1) { const th = p.v.th0 + TAU * 1.1; p.x = p.v.cx + Math.cos(th) * p.v.r0 * 0.9; p.y = p.v.cy + Math.sin(th) * p.v.r0 * 0.63; p.vx = Math.cos(th + 1.57) * 30; p.vy = Math.sin(th + 1.57) * 22; p.v = null; }
-        else { const e = ease(q), th = p.v.th0 + TAU * 1.1 * e, rr = p.v.r0 * (0.9 + 0.5 * Math.sin(q * Math.PI)), lift = Math.sin(q * Math.PI) * p.v.lift; drawPetal(g, R, p.v.cx + Math.cos(th) * rr, p.v.cy + Math.sin(th) * rr * 0.7 - lift, p.s * (1 + 0.5 * Math.sin(q * Math.PI)), p.a + th * 1.4, Math.cos(q * 14), 0.95, p.c); continue; }
+        if (q >= 1) { const th = p.v.th0 + TAU * 1.1; p.x = p.v.cx + Math.cos(th) * p.v.re; p.y = p.v.cy + Math.sin(th) * p.v.re * 0.7; p.vx = Math.cos(th) * 34 + Math.cos(th + 1.57) * 18; p.vy = Math.sin(th) * 24 + Math.sin(th + 1.57) * 12; p.v = null; }
+        else { const e = ease(q), th = p.v.th0 + TAU * 1.1 * e, rr = q < 0.38 ? p.v.r0 * (1 - 0.35 * (q / 0.38)) : p.v.r0 * 0.65 + (p.v.re - p.v.r0 * 0.65) * ease((q - 0.38) / 0.62), lift = Math.sin(q * Math.PI) * p.v.lift; drawPetal(g, R, p.v.cx + Math.cos(th) * rr, p.v.cy + Math.sin(th) * rr * 0.7 - lift, p.s * (1 + 0.5 * Math.sin(q * Math.PI)), p.a + th * 1.4, Math.cos(q * 14), 0.95, p.c); continue; }
       }
       const w = this.windAt(p.x, t);
       if (Math.abs(w) > 38) { p.vx += w * 1.9 * slow; p.vy += (Math.sin(p.x * 0.05 + t) * 16 + 10) * slow; p.a += w * 0.012 * slow; }
@@ -345,7 +347,7 @@ export class SakuraScene implements Scene {
     for (const b of this.blooms) {
       const a = t - b.t0, op = ease(clamp(a / 0.55, 0, 1)), fade = clamp((b.life - a) / 0.9, 0, 1);
       g.globalAlpha = fade; flowerAt(g, b.x, b.y, b.s * 1.5, op, a * 0.15, "#fff6f8"); g.globalAlpha = 1;
-      if (!b.done && a > b.life - 0.9) { b.done = true; for (let i = 0; i < 6; i++) this.floor.push({ live: true, x: b.x, y: b.y, a: this.r() * TAU, s: 4.4 + this.r() * 2, c: Math.floor(this.r() * 4), vx: (this.r() - 0.5) * 140, vy: (this.r() - 0.5) * 100, v: null }); }
+      if (!b.done && a > b.life - 0.9) { b.done = true; for (let i = 0; i < 6; i++) this.floor.push({ live: true, x: b.x, y: b.y, a: this.r() * TAU, s: 4.4 + this.r() * 2, c: Math.floor(this.r() * 4), vx: (this.r() - 0.5) * 220, vy: (this.r() - 0.5) * 160, v: null }); }
     }
     g.restore();
     if (this.floor.length > 220) { this.floor.splice(0, this.floor.length - 220); this.restDirty = true; }

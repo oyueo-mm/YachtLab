@@ -103,11 +103,11 @@ export const BOARD_FX: Record<string, BoardFxProfile> = {
     },
   },
   "board.marble": {
-    lv2: "대리석 결을 따라 빛이 미끄러져요", lv3: "부딪힌 자리에서 가까운 결을 따라 빛이 번져요",
+    lv2: "윤이 나는 돌 위로 빛이 천천히 지나며 결이 드러나요", lv3: "부딪힌 자리에서 가까운 결을 따라 빛이 번져요",
+    // the scene (board-art/marble.ts) draws every visual; the profile only carries the accent sounds
     react: {
-      hold: { ring: [ring("#d4c7ff", 10, { life: 0.4 })] },
-      grand: { lines: [{ kind: "crack", color: "#d4c7ff", n: 8, length: 90, life: 1.2, width: 1.5, glow: true }], sound: "crack" },
-      win: { lines: [{ kind: "crack", color: "#efe8ff", n: 12, length: 140, life: 1.5, width: 1.5, glow: true }], burst: [e("star", ["#ffffff", "#d4c7ff"], 10, { speed: [40, 120], glow: true })], sound: "chime" },
+      grand: { sound: "crack" },
+      win: { sound: "chime" },
     },
   },
   "board.ocean": {
@@ -172,7 +172,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = {
     },
   },
   "board.deep_sea": {
-    lv2: "빛 그물이 일렁이고 해파리가 떠다니며 물고기 떼가 지나가요", lv3: "부딪힌 자리에서 빛의 물결이 번져 플랑크톤과 해파리가 빛나고 물고기가 흩어졌다 모여요",
+    lv2: "물빛이 천천히 일렁이고 해파리가 떠다니며 물고기 떼가 지나가요", lv3: "부딪힌 자리에서 빛의 물결이 번져 플랑크톤과 해파리가 빛나고 물고기가 흩어졌다 모여요",
     // the scene (board-art/deep.ts) draws every visual; the profile only carries the accent sounds
     react: {
       land: { sound: "bubble" },
@@ -207,7 +207,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = {
     },
   },
   "board.sakura": {
-    lv2: "돌풍이 지나가며 꽃잎이 떨어져 쌓이고 꽃가지가 흔들려요", lv3: "부딪힌 자리에서 꽃잎이 소용돌이로 떠오르고 착지한 자리에 꽃이 피어요",
+    lv2: "돌풍이 지나가며 꽃잎이 떨어져 쌓이고 꽃가지가 흔들려요", lv3: "부딪힌 자리에서 꽃잎이 소용돌이로 모였다 주사위 둘레로 퍼지고 착지한 자리에 꽃이 피어요",
     // the scene (board-art/sakura.ts) draws every visual; the profile only carries the accent sounds
     react: {
       land: { sound: "petal" },
@@ -235,11 +235,11 @@ export const BOARD_FX: Record<string, BoardFxProfile> = {
   },
   "board.zen_garden": {
     lv2: TEXT["board.zen_garden"][0], lv3: TEXT["board.zen_garden"][1],
+    // the scene (board-art/zen.ts) draws every visual; the profile only carries the accent sounds
     react: {
       land: { sound: "thud" },
-      hold: { ring: [ring("#f2e6bd", 10, { life: 0.45 })] },
-      grand: { ring: [ring("#f2e6bd", 110, { width: 1.6, life: 1.3 }), ring("#d9c98f", 80, { delay: 0.18, width: 1.4, life: 1.2 }), ring("#fff4d0", 50, { delay: 0.34, width: 1.2, life: 1.1 })], burst: [e("petal", ["#ffc4d6", "#ffffff"], 8, { speed: [30, 90], spin: 5, drag: 0.5, life: [1, 1.5] })], sound: "chime" },
-      win: { burst: [e("petal", ["#ffc4d6", "#ffffff", "#ff9fba"], 28, { speed: [50, 150], spin: 6, gravity: 20, life: [1.3, 1.9] })], ring: [ring("#f2e6bd", 150, { width: 1.8, life: 1.5 })], sound: "bell" },
+      grand: { sound: "thud" },
+      win: { sound: "bell" },
     },
   },
   "board.volcano": {
@@ -263,20 +263,20 @@ export const BOARD_FX: Record<string, BoardFxProfile> = {
   },
   "board.ink_landscape": {
     lv2: TEXT["board.ink_landscape"][0], lv3: TEXT["board.ink_landscape"][1],
+    // the scene (board-art/ink.ts) draws every visual; the profile only carries the accent sounds
     react: {
       land: { sound: "whoosh" },
-      hold: { burst: [e("smoke", ["#55534f"], 2, { speed: [4, 10], grow: 1.8, alpha: 0.3, size: [4, 6] })] },
-      grand: { burst: [e("smoke", ["#15120f", "#55534f"], 8, { speed: [20, 60], grow: 2.4, alpha: 0.35, size: [8, 14], life: [0.8, 1.3] })], ring: [ring("#15120f", 110, { width: 2.5, life: 1.2 })], sound: "whoosh" },
-      win: { burst: [e("drop", ["#15120f", "#1d1c1a"], 18, { speed: [60, 160], gravity: 160, size: [2, 4.5], life: [0.6, 1] })], ring: [ring("#c4372a", 150, { width: 2.5, life: 1.4 })], sound: "bell" },
+      grand: { sound: "whoosh" },
+      win: { sound: "bell" },
     },
   },
   "board.sea_chart": {
     lv2: TEXT["board.sea_chart"][0], lv3: TEXT["board.sea_chart"][1],
+    // the scene (board-art/chart.ts) draws every visual; the profile only carries the accent sounds
     react: {
       land: { sound: "whoosh" },
-      hold: { ring: [ring("#2a7080", 10, { glow: false, life: 0.4 })] },
-      grand: { burst: [e("bubble", ["#ffffff", "#bfe0e6"], 8, { speed: [30, 90], gravity: -30, life: [0.6, 1] })], ring: [ring("#2a7080", 110, { width: 2, life: 1.2 })], sound: "whoosh" },
-      win: { burst: [e("star", ["#f2d27a", "#ffffff", "#a33a2a"], 22, { speed: [60, 170], glow: true, life: [1, 1.5] })], ring: [ring("#c9a14a", 150, { width: 2.5, glow: true, life: 1.4 })], sound: "bell" },
+      grand: { sound: "whoosh" },
+      win: { sound: "bell" },
     },
   },
 };
