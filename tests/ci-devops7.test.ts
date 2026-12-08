@@ -58,8 +58,8 @@ import { browserIndependent, findInputsPass, inputsHash, MAX_AGE_HOURS } from ".
 describe("browser-inputs reuse (DEVOPS-7, D-1200)", () => {
   const tree = (extra: string[] = []) => ["100644 blob aaa\tsrc/App.tsx", "100644 blob bbb\tpackage-lock.json", "100644 blob ccc\t.github/workflows/deploy.yml", ...extra].join("\n");
   it("treats only docs, root markdown and top-level Vitest files as browser independent", () => {
-    for (const p of ["docs/context/STATUS.md", "docs/context/tasks/X.json", "README.md", "tests/ci-delivery.test.ts"]) expect(browserIndependent(p), p).toBe(true);
-    for (const p of ["src/legal/content/privacy.md", "public/robots.txt", "worker/README.md", "tests/ui/solo.spec.ts", "tests/ui/helpers.ts", "tests/helpers/x.ts", "scripts/ci/impact.mjs", ".github/workflows/deploy.yml",
+    for (const p of ["docs/context/STATUS.md", "docs/context/tasks/X.json", "README.md", "CONTEXT.md", "tests/ci-delivery.test.ts"]) expect(browserIndependent(p), p).toBe(true);
+    for (const p of ["src/legal/content/privacy.md", "public/robots.txt", "worker/README.md", "training/results/v7/confirm/REPORT.md", "benchmarks/v04/REPORT.md", "training/dp/NOTES.md", "tests/ui/solo.spec.ts", "tests/ui/helpers.ts", "tests/helpers/x.ts", "scripts/ci/impact.mjs", ".github/workflows/deploy.yml",
       "package-lock.json", "training/research-archive/x.json", "docs/operations/policy-approvals.json", "site/site.config.json"]) expect(browserIndependent(p), p).toBe(false);
   });
   it("keeps the hash when only independent files change and changes it for anything else", () => {
