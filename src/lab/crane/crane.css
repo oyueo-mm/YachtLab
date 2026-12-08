@@ -53,3 +53,7 @@
 .crane-grid.narrow .crane-tile { width: 54px; height: 54px; border-radius: 9px; }
 .crane-grid.narrow.centre .crane-tile { width: 54px; height: 54px; }
 .crane-grid.narrow.centre { gap: 6px; }
+
+.crane-fail { display: grid; gap: 8px; justify-items: start; padding: 16px; border: 1px solid #b45309; border-radius: 12px; background: rgba(180, 83, 9, 0.12); }
+.crane-fail p { margin: 0; }
+.crane-fail code { font-size: 12px; opacity: 0.8; word-break: break-word; }
