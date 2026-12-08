@@ -7,6 +7,8 @@
  */
 import * as THREE from "three";
 import { arcadeEnvScene, makeMaterials, type Mats } from "./materials";
+import { mark } from "./perf";
+import { PILES } from "./pile-data";
 import { CAPSULE_COLORS, DIM, buildCabinet, buildClaw, buildControls, buildGantry, makeCapsuleKit, type Cabinet, type CapsuleKit, type Claw, type Controls, type Gantry } from "./parts";
 import { CranePhysics, type Capsule } from "./physics";
 import type { CraneAudio } from "./audio";
@@ -68,14 +70,15 @@ export class CraneEngine {
   stage: RevealStage | null = null;
   /** diagnostics for tests */
   frames = 0;
-  private quality = 0; private slow = 0;
+  private quality = 0; private slow = 0; private stageFrame = false;
 
   constructor(private opts: EngineOpts) {
-    const { canvas } = opts;
+    const { canvas } = opts; mark("engine:ctor-start");
     try {
       this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !opts.low, powerPreference: "high-performance", alpha: false });
     } catch (e) { opts.onFail?.(); throw e; }
     try {
+    mark("engine:renderer");
     const weak = (navigator.hardwareConcurrency ?? 8) <= 4;
     this.renderer.setPixelRatio(Math.min(opts.low || weak ? 1 : opts.pixelCap ?? 2, window.devicePixelRatio || 1));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -84,16 +87,17 @@ export class CraneEngine {
     canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.lost = true; if (!this.disposed) opts.onFail?.(); });
     this.pm = new THREE.PMREMGenerator(this.renderer);
     const room = arcadeEnvScene(); this.env = this.pm.fromScene(room.scene, 0.03).texture; room.dispose();
-    this.scene.environment = this.env; this.scene.environmentIntensity = 0.7;
+    mark("engine:pmrem"); this.scene.environment = this.env; this.scene.environmentIntensity = 0.7;
     this.scene.background = roomBackdrop(); this.scene.fog = new THREE.Fog(0x070a14, 26, 60);
     this.mats = makeMaterials(this.env, opts.low);
     this.cabinet = buildCabinet(this.mats, opts.low); this.scene.add(this.cabinet.group);
     this.gantry = buildGantry(this.mats); this.scene.add(this.gantry.group);
     this.claw = buildClaw(this.mats); this.scene.add(this.claw.group);
     this.controls = buildControls(this.mats); this.scene.add(this.controls.group);
-    this.kit = makeCapsuleKit(this.env, DIM.capsuleR, opts.low);
-    this.physics = new CranePhysics(opts.seed, opts.capsuleCount ?? 40, (i) => i % CAPSULE_COLORS.length);
+    mark("engine:parts"); this.kit = makeCapsuleKit(this.env, DIM.capsuleR, opts.low);
+    this.physics = new CranePhysics(opts.seed, opts.capsuleCount ?? 40, (i) => i % CAPSULE_COLORS.length, opts.capsuleCount === undefined ? PILES[((opts.seed % PILES.length) + PILES.length) % PILES.length] : undefined);
     for (const c of this.physics.capsules) { const m = this.kit.make(c.color); this.capsuleMeshes.set(c.id, m); this.scene.add(m); }
+    mark("engine:physics+capsules");
     // lights: the key is the cabinet's own spot; a soft front fill reads the deck and the glass, a low hemisphere keeps the room from going black
     this.scene.add(new THREE.HemisphereLight(0x9bb2e6, 0x2a1d12, 0.35));
     const fill = new THREE.DirectionalLight(0xe6eeff, 1.5); fill.position.set(-6, 9, 14); this.scene.add(fill);
@@ -107,7 +111,7 @@ export class CraneEngine {
     canvas.addEventListener("pointerup", this.onUp); canvas.addEventListener("pointercancel", this.onUp); canvas.addEventListener("lostpointercapture", this.onUp);
     canvas.addEventListener("keydown", this.onKey); canvas.addEventListener("keyup", this.onKeyUp); canvas.addEventListener("blur", this.releaseAll);
     window.addEventListener("blur", this.releaseAll); document.addEventListener("visibilitychange", this.onVisibility);
-    this.layoutCamera(true); this.syncMeshes(); this.setPhase("intro");
+    this.layoutCamera(true); this.syncMeshes(); this.setPhase("intro"); mark("engine:ctor-end");
     if (!opts.manual) this.raf = requestAnimationFrame(this.frame);
     } catch (e) {
       // a half-built machine must not leak its WebGL context: the lab offers a retry
@@ -121,6 +125,18 @@ export class CraneEngine {
   }
   private setPhase(p: Phase) { this.phase = p; this.phaseT = 0; this.opts.onPhase?.(p); }
 
+  /** Standby: the machine is on show but not playable; it draws a few frames a second and ignores the stick, until `arm()`. */
+  standby = false;
+  /** Paused: another view (the ten-capsule tray) borrows the renderer and canvas, so this machine draws nothing. */
+  paused = false;
+  setStandby(on: boolean) {
+    this.standby = on; this.last = 0;
+    if (on) { this.releaseAll(); this.opts.audio?.silence(); if (this.phase !== "intro") this.resetClaw(); } else { this.touched = false; this.opts.audio?.power(); }
+  }
+  /** Lend the renderer, environment, capsule kit and canvas to the ten-capsule tray (no second WebGL context, no second environment map). */
+  lend() { this.renderer.toneMappingExposure = 1; this.paused = true; this.releaseAll(); this.opts.audio?.silence(); return { renderer: this.renderer, env: this.env, kit: this.kit, canvas: this.opts.canvas }; }
+  get canvasEl() { return this.opts.canvas; }
+  reclaim() { this.renderer.toneMappingExposure = 1.05; this.paused = false; this.last = 0; this.resize(); this.resetClaw(); }
   /** Power on, then wait for the player. */
   start() { if (this.phase === "intro") { this.opts.audio?.power(); } }
   /** Back to a fresh machine state (another try): a new capsule is not needed in the lab, the pile is the same. */
@@ -131,17 +147,17 @@ export class CraneEngine {
   beginReveal(r: RevealRequest) {
     if (this.stage) return this.stage;
     this.releaseAll(); this.opts.audio?.silence();
-    const o = this.opts;
+    const o = this.opts; mark("reveal:begin");
     this.stage = new RevealStage({
       renderer: this.renderer, env: this.env, canvas: o.canvas, kit: this.kit, colorIndex: r.colorIndex ?? this.caught?.colorIndex ?? 0, item: r.item, level: r.level, rank: r.rank, duplicate: r.duplicate, refund: r.refund,
       audio: o.audio, low: o.low, reduced: o.reduced, seed: o.seed, onState: (st) => o.onReveal?.(st),
     });
-    this.stage.layout(); o.onReveal?.("sealed"); return this.stage;
+    this.stage.layout(); mark("reveal:constructed"); o.onReveal?.("sealed"); return this.stage;
   }
   /** Back to the machine (another try). */
   endReveal() {
     if (!this.stage) return;
-    this.opts.audio?.silence(); this.stage.dispose(); this.stage = null; this.renderer.toneMappingExposure = 1.05; this.scene.fog = this.scene.fog; this.resetClaw();
+    this.stageFrame = false; this.opts.audio?.silence(); this.stage.dispose(); this.stage = null; this.renderer.toneMappingExposure = 1.05; this.scene.fog = this.scene.fog; this.resetClaw();
   }
   setStick(x: number, y: number) { this.pointerStick.x = x; this.pointerStick.y = y; }
   pressButton(down: boolean) { this.btnDown = down; if (down) this.pressDown(); else this.pressUp(); }
@@ -150,7 +166,7 @@ export class CraneEngine {
   private canvasRect() { return this.opts.canvas.getBoundingClientRect(); }
   private project(v: THREE.Vector3) { const r = this.canvasRect(); const p = v.clone().project(this.camera); return { x: (p.x * 0.5 + 0.5) * r.width, y: (-p.y * 0.5 + 0.5) * r.height, r }; }
   private onDown = (e: PointerEvent) => {
-    if (this.stage) return;
+    if (this.stage || this.standby || this.paused) return;
     this.opts.canvas.focus({ preventScroll: true });
     this.opts.audio?.unlock();
     const rect = this.canvasRect(); const px = e.clientX - rect.left, py = e.clientY - rect.top;
@@ -177,7 +193,7 @@ export class CraneEngine {
   private onVisibility = () => { if (document.hidden) { this.releaseAll(); this.opts.audio?.silence(); } };
   private static readonly KEYS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1], A: [-1, 0], D: [1, 0], W: [0, -1], S: [0, 1] };
   private onKey = (e: KeyboardEvent) => {
-    if (this.stage) return;
+    if (this.stage || this.standby || this.paused) return;
     if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!e.repeat && !this.btnDown) { this.btnDown = true; this.pressDown(); } return; }
     if (CraneEngine.KEYS[e.key]) { e.preventDefault(); this.keys.add(e.key); this.touched = true; }
   };
@@ -422,7 +438,9 @@ export class CraneEngine {
   private frame = (now: number) => {
     this.raf = 0; if (this.disposed) return;
     this.raf = requestAnimationFrame(this.frame);
-    if (this.lost || document.hidden) { this.last = now; return; }
+    if (this.lost || document.hidden || this.paused) { this.last = now; return; }
+    // standby: a slow idle redraw (the machine only needs to look alive), not 60 frames a second
+    if (this.standby && !this.stage && this.last && now - this.last < 125) return;
     const dtRaw = this.last ? (now - this.last) / 1000 : 1 / 60; this.last = now;
     try { this.step(dtRaw); } catch (e) {
       // a frame that throws (shader, buffer, lost device) stops the machine and reports it; it must never reach the page as an uncaught error
@@ -434,11 +452,11 @@ export class CraneEngine {
   private step(dtRaw: number, fixed = false) {
     const dt = clamp(dtRaw, 0.001, 1 / 20);
     // a sustained slow frame rate steps the quality down once (resolution first)
-    if (!fixed) {
+    if (!fixed && !this.standby) {
       if (this.frames > 20 && dtRaw > 0.036) this.slow++; else if (dtRaw < 0.028) this.slow = Math.max(0, this.slow - 1);
       if (this.slow > 20 && this.quality < 2) { this.quality++; this.slow = 0; this.renderer.setPixelRatio(this.quality === 1 ? 1 : 0.75); this.resize(); if (this.quality === 2) this.cabinet.keyLight.castShadow = false; }
     }
-    if (this.stage) { this.stage.update(dt); this.frames++; return; }
+    if (this.stage) { this.stage.update(dt); this.frames++; if (!this.stageFrame) { this.stageFrame = true; mark("reveal:frame1"); } return; }
     this.update(dt);
     // physics: the claw's head and fingertips push the pile
     this.positionClaw();
@@ -453,7 +471,7 @@ export class CraneEngine {
     this.camLook.x = damp(this.camLook.x, want.look.x, k, dt); this.camLook.y = damp(this.camLook.y, want.look.y, k, dt); this.camLook.z = damp(this.camLook.z, want.look.z, k, dt);
     this.camFov = damp(this.camFov, want.fov, k, dt);
     this.camera.position.copy(this.camPos); this.camera.lookAt(this.camLook); if (Math.abs(this.camera.fov - this.camFov) > 0.01) { this.camera.fov = this.camFov; this.camera.updateProjectionMatrix(); }
-    this.renderer.render(this.scene, this.camera); this.frames++;
+    this.renderer.render(this.scene, this.camera); this.frames++; if (this.frames <= 2) mark("engine:frame" + this.frames);
   }
 
   private handleHits() {

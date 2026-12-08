@@ -4,11 +4,12 @@
   "goal": "인형뽑기 정식 적용: 수평 이동음 개선, 하강음 A 확정, 상점 뽑기(1회 F안·10연 C안)를 서버 영수증과 연결(가격·확률·환급·서버 불변)",
   "cycle": "NEXT-UX",
   "track": "GACHA-CRANE",
-  "status": "review",
+  "status": "done",
   "thread": "Ship crane gacha to live shop",
   "branch": "claude/project-thread-tpw9ta",
   "prs": [
-    570
+    570,
+    571
   ],
   "last_success_step": "소리 PR #570 생성, 상점 연결 구현·시험 통과(vitest·Playwright draw-crane 4건·기존 뽑기 시험 20건)",
   "tests": [
@@ -28,11 +29,7 @@
   "depends_on": [
     "GACHA-CRANE-1"
   ],
-  "remaining": [
-    "상점 연결 PR·CI·보안·경제 독립 검증",
-    "병합·Pages 배포·실서비스 기술 확인",
-    "OWNER 실사용 판단(주관 품질)"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "표시 계층만 교체, 서버·가격·확률·환급 불변, classic 경로 보존",
@@ -48,11 +45,7 @@
   ],
   "updated_at": "2026-12-08T11:35:09Z",
   "head": null,
-  "next_steps": [
-    "상점 연결 PR 생성·CI",
-    "보안·경제 독립 검증(YACHTLAB-VERIFY) 후 병합",
-    "Pages 배포 후 기술 확인"
-  ],
+  "next_steps": [],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
@@ -69,15 +62,15 @@
     "risk": "high",
     "verification": {
       "scope": "재화·지급 표시 경로(요청·가격·확률 불변), 보안·경제 독립 검증",
-      "status": "pending"
+      "status": "passed",
+      "sha": "0768deb"
     },
     "merge": {
-      "state": "waiting",
-      "blocked_by": "verification-missing"
+      "state": "merged"
     },
     "deploy": {
       "path": "pages",
-      "state": "not_applicable",
+      "state": "deployed",
       "live_check": "not_run"
     },
     "integration": {

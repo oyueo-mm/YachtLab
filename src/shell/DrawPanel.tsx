@@ -21,6 +21,7 @@ import { DrawBatch } from "./draw/DrawBatch";
 import { DrawHistoryButton, DrawOddsCard } from "./draw/DrawOddsViews";
 import { HUSH_CUES, MIN_CHARGE_MS, RATTLE_MS, batchSummary, handCue, handDice, handTier, hapticPattern, skipShow, rattleCue, revealCues, slowRate, tierShow, type DrawCue, type DrawPhase } from "./draw/draw-show";
 import { play } from "./draw/draw-play";
+import { mark } from "../lab/crane/perf";
 import { classicDraw } from "./draw/crane/crane-flow";
 import type { CraneShopHandle } from "./draw/crane/CraneShopStage";
 import { APPEAR_S, STAGE_MS } from "./draw/reveal3d/reveal-plan";
@@ -88,6 +89,8 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   const requestVersion = useRef(0);
   const sending = useRef(false);
   const settings = useSettings();
+  // the draw screen opens on the machine: fetch its code as soon as the screen is entered
+  useEffect(() => { if (craneAllowed() && !document.hidden) void loadCrane(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const craneAllowed = () => !craneBroken && !classicDraw() && !stillMode() && (diceRenderer(settings) === "3d" || diceRenderer(settings) === "3d-high");
   const stageRef = useRef<HTMLElement>(null);
 
@@ -275,7 +278,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     setSkipped(false);
     reveal();
     const animated = !retry && !document.hidden && !stillMode();
-    const crane = craneAllowed() && !document.hidden;
+    const crane = craneAllowed() && !document.hidden; mark("shop:draw-click");
     if (crane) void loadCrane();
     const hand = false && byHand && animated;
     const chargeStart = performance.now();
@@ -289,7 +292,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
       setPending(request);
       // SEC-10: the odds shown here are this bundle's table; the server refuses the draw if its own differs
       const response = await submitDraw(server, request.pool, request.requestId, { expectedPrice: request.cost ?? shownCost, oddsVersion: clientOdds(request.pool, status?.odds?.[request.pool], status?.now).version, configVersion: snapshot?.config });
-      setSnapshot(response.snapshot);
+      mark("shop:response"); setSnapshot(response.snapshot);
       onWallet(response.snapshot);
       setStatus(response.draw);
       // a hand throw keeps the saved request until the dice are let go: a reload before that replays the same id for free
@@ -421,6 +424,8 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   const oddsMismatch = !!serverOdds && serverOdds !== shownOdds.version;
   // A Worker released before the limit was removed still reports (and enforces) the daily count.
   const legacyLeft = shownOdds.legacy && typeof status?.remaining === "number" ? status.remaining : null;
+  // the machine is the draw screen's default stage (standby), kept through payment, play and result; the pedestal below is only the fallback
+  const craneStage = craneAllowed() && !batchReceipts && (phase === "idle" || phase === "charge" || phase === "crane" || phase === "result");
   const showing = phase === "crane" || phase === "charge" || phase === "grab" || phase === "throw" || phase === "combo" || phase === "reveal";
   // Throwing by hand needs the 3D table and motion; otherwise only the quick draw is offered.
   const canThrow = !stillMode() && (diceRenderer(settings) === "3d" || diceRenderer(settings) === "3d-high");
@@ -487,11 +492,12 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     <div className="draw-stage-col">
       {oddsMismatch && <p className="error-message" role="alert">서버의 뽑기 확률표가 이 화면과 달라요. 페이지를 새로 고친 뒤 확률을 다시 확인해 주세요.</p>}
       {season && <p className="econ-note">{format.format(season.start)} ~ {format.format(season.end)} (한국 시간){active ? "" : " · 판매 기간 외"}</p>}
-      {phase === "crane" && craneReceipts ? <Suspense fallback={<p role="status" className="econ-note"><BrandMark /> 뽑기 기계를 불러오는 중…</p>}>
-        <CraneShopStage key={craneReceipts[0].requestId} receipts={craneReceipts} low={renderer3d === "3d"} pixelCap={renderer3d === "3d" ? 1.25 : 2} reduced={stillMode()} handle={craneHandle}
+      {craneStage ? <Suspense fallback={<p role="status" className="econ-note"><BrandMark /> 뽑기 기계를 불러오는 중…</p>}>
+        <CraneShopStage receipts={phase === "crane" ? craneReceipts : null} low={renderer3d === "3d"} pixelCap={renderer3d === "3d" ? 1.25 : 2} reduced={stillMode()} handle={craneHandle}
           onClose={closeCrane} onFail={craneFail}
           onAgain={craneTen ? craneAgainTen : craneAgainSingle} againNote={craneTen ? `${batchCost.toLocaleString("ko-KR")}코인 차감` : `${unit.toLocaleString("ko-KR")}코인 차감`}
           againDisabled={!readyAgain || (craneTen ? !(legacyLeft === null && (snapshot?.wallet.coins ?? 0) >= batchCost) : !((legacyLeft === null || legacyLeft > 0) && (snapshot?.wallet.coins ?? 0) >= unit))} />
+        {phase === "charge" && <span className="draw-charge-label crane-charge" role="status">{batchIds && busy ? t("draw.batch.mixing", { done: batchDone, total: BATCH }) : "뽑는 중…"}</span>}
       </Suspense> : batchReceipts ? <DrawBatch receipts={batchReceipts} still={stillMode()} canRepeat={canBatch} repeatLabel={t("draw.batch.again", { cost: batchCost })} onRepeat={() => { setBatchReceipts(null); setCount(BATCH); setConfirm10(true); }} onClose={closeBatch} /> : <section ref={stageRef} tabIndex={skippable ? 0 : -1}
         className={`game-board throw-tray stage-board draw-board phase-${phase}` + (skippable ? " rolling" : "")}
         data-phase={phase} data-step={step} data-tier={receipt && (phase === "combo" || phase === "reveal" || phase === "result") ? tier : undefined}

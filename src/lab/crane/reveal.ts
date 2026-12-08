@@ -4,6 +4,7 @@
  * Rarity changes the way the item is brought in (light, camera, environment, sound), not just how much glow there is.
  * Nothing here knows the odds or picks the item: it shows what the receipt names.
  */
+import { mark } from "./perf";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { diceMaterialSpec } from "../../dice3d/dice-material";
@@ -189,7 +190,7 @@ export class RevealStage {
   /** The capsule is opened (by a press, Enter/Space, or the screen-reader button). */
   open() {
     if (this.state !== "sealed") return;
-    this.state = "opening"; this.tOpen = this.t; this.pressed = 0; this.o.onState?.("opening"); if (!this.o.instant) this.o.audio?.capsuleOpen();
+    mark("reveal:open"); this.state = "opening"; this.tOpen = this.t; this.pressed = 0; this.o.onState?.("opening"); if (!this.o.instant) this.o.audio?.capsuleOpen();
     const h = this.halves; const a = this.capsule.rotation;
     h.top.p.set(0, 0, 0); h.top.v.set(0.9, 5.2, 0.6); h.top.w.set(2.2, 1.4, -3.4); h.top.r.set(0, 0, 0);
     h.bottom.p.set(0, 0, 0); h.bottom.v.set(-0.8, 1.6, 1.0); h.bottom.w.set(-1.6, 0.6, 2.2); h.bottom.r.set(0, 0, 0); void a;
@@ -239,7 +240,7 @@ export class RevealStage {
       // flash at the pop
       this.flash.material.opacity = this.o.instant ? 0 : Math.max(0, 1 - to * 2.6) * (rank >= 2 ? 0.9 : 0.55); this.flash.scale.setScalar(2 + to * 7);
       if (to >= tShow && !this.appearPlayed) { this.appearPlayed = true; this.o.audio?.appear(rank); }
-      if (u >= 1 && !this.ready) { this.ready = true; this.tReady = this.t; this.state = "shown"; this.progress = 1; this.o.onState?.("shown"); if (this.o.duplicate && !this.coinsPlayed) { this.coinsPlayed = true; setTimeout(() => this.o.audio?.coins(this.o.refund), 260); } }
+      if (u >= 1 && !this.ready) { this.ready = true; this.tReady = this.t; this.state = "shown"; this.progress = 1; mark("reveal:shown"); this.o.onState?.("shown"); if (this.o.duplicate && !this.coinsPlayed) { this.coinsPlayed = true; setTimeout(() => this.o.audio?.coins(this.o.refund), 260); } }
       this.progress = clamp(u);
       // ---- rank-specific staging (different tools, not just more of the same)
       const L = this.glowLight, G = this.glow.material as THREE.SpriteMaterial; const settle = this.ready ? 1 : 0;

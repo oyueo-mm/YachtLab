@@ -1,0 +1,84 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "GACHA-CRANE-4",
+  "goal": "뽑기 화면 기본 무대를 3D 인형뽑기 기계(대기)로, 기계 상시 유지·10연 렌더러 공유, 실측 기반 성능 개선, 캡슐 색 불일치 수정",
+  "cycle": "NEXT-UX",
+  "track": "GACHA-CRANE",
+  "status": "in_progress",
+  "thread": "Ship crane gacha to live shop",
+  "branch": "claude/project-thread-tpw9ta",
+  "prs": [
+    572
+  ],
+  "last_success_step": "기계 상시 유지·구간 계측·누수 시험 통과(소프트웨어 렌더링)",
+  "tests": [
+    {
+      "name": "vitest tests/gacha-crane*.test.ts",
+      "result": "pass"
+    },
+    {
+      "name": "CRANE_MEASURE 반복 4회: geometries·textures·programs 증가 없음, canvas 1",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "GACHA-CRANE-3"
+  ],
+  "remaining": [
+    "PR·CI·독립 검증(high)·병합·배포",
+    "실서비스 기술 확인",
+    "OWNER 실기기 성능 판단"
+  ],
+  "decisions": [
+    {
+      "what": "기본 무대를 대기 기계로, 엔진·렌더러 1개 유지, 10연은 렌더러 공유, 더미 사전 굽기",
+      "why": "OWNER GACHA-CRANE-4 지시와 실측 병목",
+      "ref": "D-1192"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "Worker 변경 없음(서버·wrangler 불변), 신규 과금·시크릿 없음",
+      "state": "not_needed"
+    }
+  ],
+  "updated_at": "2026-12-08T13:51:42Z",
+  "head": null,
+  "next_steps": [
+    "PR 생성·CI",
+    "high 독립 검증 후 병합",
+    "Pages 배포 후 기술 확인"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "rationale": "일반 UI·3D 기능 개발의 기본 모델",
+    "verified": "confirmed"
+  },
+  "delivery": {
+    "priority": "P1",
+    "risk": "high",
+    "verification": {
+      "scope": "재화·지급 표시 경로(요청·가격·확률 불변), 보안·경제 독립 검증",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "verification-missing"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "not_applicable",
+      "live_check": "not_run"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "기계 상시 유지 구현·시험 통과"
+  }
+}

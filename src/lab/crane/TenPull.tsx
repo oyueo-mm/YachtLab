@@ -5,6 +5,7 @@ import { ItemThumb, tierLabel } from "../../shell/ItemViews";
 import { arcadeEnvScene } from "./materials";
 import { makeCapsuleKit } from "./parts";
 import { RevealStage } from "./reveal";
+import { mark } from "./perf";
 import { TenStage, type TenResult, type TenVariant } from "./tenstage";
 import { sampleTen } from "./ten-sample";
 import type { CraneAudio } from "./audio";
@@ -19,8 +20,10 @@ export type TenShopProps = {
   results?: TenResult[];
   /** Shop: leave the tray (돌아가기) and play again (한 번 더, with the real cost written in `againNote`). Shown with the final summary. */
   onBack?: () => void; onAgain?: () => void; againNote?: string; againDisabled?: boolean;
+  /** Shop: the machine's own renderer, environment, capsule kit and canvas, lent for the tray (no second WebGL context or environment map). They stay the machine's. */
+  shared?: () => { renderer: THREE.WebGLRenderer; env: THREE.Texture; kit: ReturnType<typeof makeCapsuleKit>; canvas: HTMLCanvasElement };
 };
-export default function TenPull({ variant, low, pixelCap = 2, reduced, audio, height, tier, onFail, results: given, onBack, onAgain, againNote, againDisabled }: TenShopProps & { onFail?: (e?: unknown) => void; variant: TenVariant; low: boolean; pixelCap?: number; reduced: boolean; audio: CraneAudio; height: string; tier: DrawTier }) {
+export default function TenPull({ variant, low, pixelCap = 2, reduced, audio, height, tier, onFail, results: given, onBack, onAgain, againNote, againDisabled, shared }: TenShopProps & { onFail?: (e?: unknown) => void; variant: TenVariant; low: boolean; pixelCap?: number; reduced: boolean; audio: CraneAudio; height: string; tier: DrawTier }) {
   const host = useRef<HTMLDivElement>(null);
   const results = useMemo(() => given ?? sampleTen(tier), [given, tier]);
   const [opened, setOpened] = useState<boolean[]>(() => results.map(() => false));
@@ -35,28 +38,31 @@ export default function TenPull({ variant, low, pixelCap = 2, reduced, audio, he
   const pickRef = useRef<(i: number) => void>(() => undefined);
 
   useEffect(() => {
-    const box = host.current; if (!box) return;
+    const box = host.current; if (!box) return; mark("ten:start");
     setOpened(results.map(() => false)); setInspect(null); setPhase(variant === "A" ? "ready" : variant === "C" ? "ready" : "wait");
-    const el = document.createElement("canvas"); el.className = "crane-canvas"; el.setAttribute("role", "application"); el.setAttribute("aria-label", "10연 뽑기 캡슐"); el.tabIndex = 0; box.appendChild(el);
-    let renderer: THREE.WebGLRenderer | undefined;
+    const own = !shared; const lent = shared?.();
+    const el = lent?.canvas ?? document.createElement("canvas"); el.className = "crane-canvas"; el.setAttribute("role", "application"); el.setAttribute("aria-label", "10연 뽑기 캡슐"); el.tabIndex = 0; box.appendChild(el);
+    let renderer: THREE.WebGLRenderer | undefined = lent?.renderer;
+    let pm: THREE.PMREMGenerator | undefined;
     try {
-    renderer = new THREE.WebGLRenderer({ canvas: el, antialias: !low, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(low ? 1 : pixelCap, window.devicePixelRatio || 1)); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = low ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
-    const pm = new THREE.PMREMGenerator(renderer); const room = arcadeEnvScene(); const env = pm.fromScene(room.scene, 0.03).texture; room.dispose();
-    const kit = makeCapsuleKit(env, 0.5, low);
+    if (!renderer) { renderer = new THREE.WebGLRenderer({ canvas: el, antialias: !low, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(low ? 1 : pixelCap, window.devicePixelRatio || 1)); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = low ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; }
+    let env: THREE.Texture; if (lent) env = lent.env; else { pm = new THREE.PMREMGenerator(renderer); const room = arcadeEnvScene(); env = pm.fromScene(room.scene, 0.03).texture; room.dispose(); }
+    const kit = lent?.kit ?? makeCapsuleKit(env, 0.5, low);
     const stage = new TenStage({ renderer, env, canvas: el, kit, variant, results, audio, low, reduced, onPick: (i) => pickRef.current(i), onOpened: (i) => { if (i < 0) setOpened(results.map(() => true)); else setOpened((o) => o.map((v, k) => (k === i ? true : v))); }, onPhase: setPhase });
+    mark("ten:constructed"); let first = true;
     Object.assign(api.current, { stage, renderer, kit, env, canvas: el, tick: (dt: number) => { const rs = api.current.rs; if (rs) rs.update(dt); else stage.update(dt); } });
     const size = () => { renderer!.setSize(el.clientWidth || 640, el.clientHeight || 480, false); stage.layout(); api.current.rs?.layout(); setWide((el.clientWidth || 1) / (el.clientHeight || 1) > 1.6); setNarrow((el.clientWidth || 999) < 440); };
     size(); const ro = new ResizeObserver(size); ro.observe(el);
     const w = window as unknown as { __craneManual?: boolean; __craneSimT?: number };
     const manual = !!w.__craneManual; if (manual) { audio.record = true; audio.clock = () => w.__craneSimT ?? 0; (w as { __craneAudio?: CraneAudio }).__craneAudio = audio; }
     let raf = 0, last = 0;
-    const loop = (now: number) => { raf = requestAnimationFrame(loop); if (document.hidden) { last = now; return; } const dt = last ? (now - last) / 1000 : 1 / 60; last = now; const rs = api.current.rs; if (rs) rs.update(dt); else stage.update(dt); };
+    const loop = (now: number) => { raf = requestAnimationFrame(loop); if (document.hidden) { last = now; return; } const dt = last ? (now - last) / 1000 : 1 / 60; last = now; const rs = api.current.rs; if (rs) rs.update(dt); else stage.update(dt); if (first) { first = false; mark("ten:frame1"); } };
     if (!manual) raf = requestAnimationFrame(loop);
     (window as unknown as { __ten?: unknown }).__ten = api.current;
     const vis = () => { if (document.hidden) audio.silence(); }; document.addEventListener("visibilitychange", vis);
-    return () => { document.removeEventListener("visibilitychange", vis); cancelAnimationFrame(raf); ro.disconnect(); audio.silence(); api.current.rs?.dispose(); api.current.rs = null; stage.dispose(); kit.dispose(); env.dispose(); pm.dispose(); renderer!.dispose(); renderer!.forceContextLoss(); el.remove(); api.current.stage = null; };
-    } catch (x) { try { renderer?.dispose(); renderer?.forceContextLoss(); } catch { /* ignore */ } el.remove(); onFail?.(x); return; }
+    return () => { document.removeEventListener("visibilitychange", vis); cancelAnimationFrame(raf); ro.disconnect(); audio.silence(); api.current.rs?.dispose(); api.current.rs = null; stage.dispose(); if (own) { kit.dispose(); env.dispose(); pm?.dispose(); renderer!.dispose(); renderer!.forceContextLoss(); } el.remove(); api.current.stage = null; };
+    } catch (x) { try { if (own) { renderer?.dispose(); renderer?.forceContextLoss(); } } catch { /* ignore */ } el.remove(); onFail?.(x); return; }
   }, [variant, low, pixelCap, reduced, audio, results]);
 
   /** Show one item with the single-pull stage. `fresh`: a capsule just pressed in the tray (full rarity reveal from the opening); otherwise an item already opened (starts open). */
