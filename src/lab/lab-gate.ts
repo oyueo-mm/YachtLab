@@ -33,6 +33,9 @@ export const clearLab = () => {
   }
 };
 
+/** This tab's lab token (the credential for POST /api/lab/online, LAB-FIX-1), or "" when there is none. Never shown, logged or put in a URL. */
+export const labTokenValue = (): string => stored()?.token ?? "";
+
 /** The ticket in the current URL fragment, if any. */
 export function pendingTicket(): { route: string; ticket: string } | null {
   if (typeof location === "undefined" || !location.hash.startsWith(PREFIX)) return null;

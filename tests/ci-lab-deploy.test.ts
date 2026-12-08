@@ -20,11 +20,13 @@ describe("lab Worker release guards", () => {
       good + '\n[[services]]\nbinding = "HUB"\n',
       good.replace('ALLOWED_ORIGINS = "https://yachtdicelab.app"', 'ALLOWED_ORIGINS = "*"'),
       good.replace("[vars]", '[vars]\nLAB_KEY = "x"'),
+      good.replace("https://api.yachtdicelab.app/api/lab/verify", "https://example.com/api/lab/verify"),
+      good.replace('LAB_VERIFY_URL = "https://api.yachtdicelab.app/api/lab/verify"', 'LAB_VERIFY_URL = "http://api.yachtdicelab.app/api/lab/verify"'),
       good.replace("redact_query_string = true", "redact_query_string = false"),
     ]) expect(labConfigProblems(bad).length, bad.slice(0, 80)).toBeGreaterThan(0);
     expect(labConfigProblems("")).not.toEqual([]);
   });
-  it("workflow: dispatch only, main only, no re-run, approval before release, name pinned, key never printed", () => {
+  it("workflow: dispatch only, main only, no re-run, approval before release, name pinned, no secret written", () => {
     const wf = readFileSync(".github/workflows/deploy-lab-worker.yml", "utf8");
     expect(wf).toMatch(/^on:\n  workflow_dispatch: \{\}\n/m);
     const jobs = wf.split(/\n  (?=prepare:|approve:|release:)/);
@@ -36,13 +38,14 @@ describe("lab Worker release guards", () => {
     }
     expect(wf).toMatch(/approve:\n\s+needs: prepare[\s\S]*?environment: worker-production-approval/);
     expect(wf).toMatch(/release:\n\s+needs: \[prepare, approve\][\s\S]*?environment: worker-production\n/);
-    expect(wf.match(/--name yachtlab-lab/g)?.length).toBe(2);
+    expect(wf.match(/--name yachtlab-lab/g)?.length).toBe(1);
     expect(wf).toContain("scripts/lab/check-lab-config.mjs");
     expect(wf).toContain("WORKER_PRODUCTION_DEPLOY_ENABLED");
     // the credentials appear only in the release job, and the key only as a secret / env value (never echoed)
     const release = jobs[3];
     for (const job of jobs.slice(1, 3)) expect(job).not.toContain("WORKER_PRODUCTION_API_TOKEN");
     expect(release).toContain("WORKER_PRODUCTION_API_TOKEN");
-    expect(wf).not.toMatch(/echo[^\n]*\$\{?LAB_KEY/);
+    expect(wf).not.toContain("LAB_KEY");
+    expect(wf).not.toContain("secret put");
   });
 });
