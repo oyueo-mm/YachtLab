@@ -43,6 +43,13 @@ export default function CraneLab() {
   const eng = useRef<CraneEngine | null>(null);
   const audioRef = useRef<CraneAudio | null>(null);
   if (!audioRef.current) audioRef.current = new CraneAudio();
+  /** Sound trouble is separate from graphics trouble: the machine keeps running, silently, and this says why. */
+  const [audioNote, setAudioNote] = useState<string | null>(null);
+  useEffect(() => {
+    const a = audioRef.current!; a.onFailure = setAudioNote;
+    Object.assign(window, { __craneAudioState: () => a.state, __craneAudioPlay: (id: SoundId) => a.audition(id, true) });
+    return () => { a.onFailure = null; };
+  }, []);
   /** The machine (WebGL + physics + audio) only starts on a press, so opening the lab doesn't load the other lab panels' pages. */
   const [on, setOn] = useState(() => !!(window as unknown as { __craneManual?: boolean }).__craneManual);
   const [phase, setPhase] = useState<Phase>("intro");
@@ -137,6 +144,7 @@ export default function CraneLab() {
           <Suspense fallback={null}><TenPull key={mode + quality + size + run} onFail={fail} variant={mode} low={quality === "low"} pixelCap={quality === "std" ? 1.25 : 2} reduced={reduced} audio={audioRef.current!} height={sz.h} tier={tier} /></Suspense>
         )}
       </div>
+      {audioNote && <p className="crane-audio-note" role="status" data-testid="crane-audio-note">소리를 켤 수 없어 무음으로 동작해요. 기계는 그대로 쓸 수 있어요. <code>{audioNote.slice(0, 300)}</code> <button type="button" onClick={() => { setAudioNote(null); audioRef.current?.unlock(); }}>소리 다시 시도</button></p>}
       <p className="cosm-hint" role="note">조작 위치·속도·시간은 결과와 확률에 영향을 주지 않아요.</p>
 
       <div className="row">

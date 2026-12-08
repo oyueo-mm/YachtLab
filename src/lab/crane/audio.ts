@@ -60,25 +60,44 @@ export class CraneAudio {
   record = false;
   /** Master trim of the lab (0..1) on top of the game volume. */
   mix = 1;
+  /** Set once the audio graph could not be built or a sound failed: the machine goes on silently and the panel shows the reason. */
+  failure: string | null = null;
+  onFailure: ((message: string) => void) | null = null;
+  /** Diagnostics for tests and support. */
+  get state() { return { failure: this.failure, contextRate: this.ctx?.sampleRate ?? null, bufferRate: D.SR, convolverRate: this.convolverRate }; }
+  private convolverRate: number | null = null;
+  private fail(e: unknown) {
+    if (this.failure) return;
+    this.failure = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+    console.error("[crane-audio]", e);
+    try { this.silence(); this.teardownGraph(); } catch { /* ignore */ }
+    this.onFailure?.(this.failure);
+  }
 
   private note(id: string, a?: number, b?: number, c?: number) { if (this.log.length < 20000) this.log.push({ t: this.clock(), id, a, b, c }); }
 
   /** Call from a user gesture. Safe to call repeatedly. */
   unlock() {
     unlockAudio();
+    this.failure = null;
     this.build();
   }
 
   private build() {
+    if (this.failure) return null;
+    try { return this.buildGraph(); } catch (e) { this.fail(e); return null; }
+  }
+  private buildGraph() {
     const ctx = sharedAudio();
     if (!ctx) return null;
     if (this.ctx === ctx && this.out) return ctx;
     this.teardownGraph();
+    if (this.ctx !== ctx) this.cache.clear();
     this.ctx = ctx;
     const out = ctx.createGain(); const dry = ctx.createGain(); const send = ctx.createGain();
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 3.2; comp.attack.value = 0.004; comp.release.value = 0.18;
-    const verb = ctx.createConvolver(); verb.buffer = this.toBuffer(ctx, "room", D.roomImpulse());
+    const verb = ctx.createConvolver(); verb.buffer = this.convolverBuffer(ctx, D.roomImpulse());
     const wet = ctx.createGain(); wet.gain.value = 0.5;
     dry.connect(comp); send.connect(verb); verb.connect(wet); wet.connect(comp); comp.connect(out);
     out.connect(mixInput() ?? ctx.destination);
@@ -94,6 +113,11 @@ export class CraneAudio {
     this.out.gain.setTargetAtTime(g, this.ctx.currentTime, 0.02);
   }
 
+  /** ConvolverNode only accepts a buffer at the context's own rate (44.1 kHz synthesis vs a 48 kHz / 96 kHz device): convert it, same pitch and length. */
+  private convolverBuffer(ctx: AudioContext, data: Float32Array) {
+    const rate = ctx.sampleRate; const conv = D.resample(data, D.SR, rate);
+    const b = ctx.createBuffer(1, conv.length, rate); b.copyToChannel(new Float32Array(conv), 0); this.convolverRate = rate; return b;
+  }
   private toBuffer(ctx: AudioContext, key: string, data: Float32Array) {
     const b = ctx.createBuffer(1, data.length, D.SR); b.copyToChannel(new Float32Array(data), 0); this.cache.set(key, b); return b;
   }
@@ -103,6 +127,9 @@ export class CraneAudio {
   }
 
   private shot(key: string, make: () => Float32Array, gain = 1, rate = 1, reverb = 0.12, pan = 0) {
+    try { this.shotNow(key, make, gain, rate, reverb, pan); } catch (e) { this.fail(e); }
+  }
+  private shotNow(key: string, make: () => Float32Array, gain: number, rate: number, reverb: number, pan: number) {
     const ctx = this.build(); if (!ctx || !this.dry || !this.send || !sfxAudible(getSettings())) return;
     const b = this.get(key, make); if (!b) return;
     const src = ctx.createBufferSource(); src.buffer = b; src.playbackRate.value = rate;
@@ -116,6 +143,9 @@ export class CraneAudio {
   }
 
   private loopFor(which: "x" | "z" | "down" | "up", make: () => Float32Array) {
+    try { return this.loopNow(which, make); } catch (e) { this.fail(e); return null; }
+  }
+  private loopNow(which: "x" | "z" | "down" | "up", make: () => Float32Array) {
     let L = this.loops[which]; if (L) return L;
     const ctx = this.build(); if (!ctx || !this.dry) return null;
     const b = this.get(`loop-${which}`, make); if (!b) return null;
