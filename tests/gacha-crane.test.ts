@@ -96,3 +96,26 @@ describe("crane isolation", () => {
     expect(users).toEqual(["src/lab/CosmeticsLab.tsx"]);
   });
 });
+
+describe("resample (ConvolverNode needs the context's own rate)", () => {
+  const tone = (f: number, rate: number, sec: number) => Float32Array.from({ length: Math.round(rate * sec) }, (_, i) => Math.sin((2 * Math.PI * f * i) / rate));
+  const freq = (x: Float32Array, rate: number) => { let z = 0; for (let i = 1; i < x.length; i++) if (x[i - 1] < 0 && x[i] >= 0) z++; return (z * rate) / x.length; };
+  const rms = (x: Float32Array) => Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length);
+  for (const to of [22050, 32000, 44100, 48000, 96000]) {
+    it(`440 Hz tone keeps pitch, length and level at ${to} Hz`, () => {
+      const src = tone(440, D.SR, 1); const out = D.resample(src, D.SR, to);
+      expect(out.length).toBe(Math.round(to));
+      expect(Math.abs(freq(out, to) - 440)).toBeLessThan(2);
+      expect(rms(out) / rms(src)).toBeGreaterThan(0.97); expect(rms(out) / rms(src)).toBeLessThan(1.03);
+    });
+  }
+  it("the room impulse keeps its duration and energy at 48 kHz and 96 kHz", () => {
+    const ir = D.roomImpulse();
+    for (const to of [48000, 96000]) {
+      const out = D.resample(ir, D.SR, to);
+      expect(Math.abs(out.length / to - ir.length / D.SR)).toBeLessThan(0.001);
+      const e = (x: Float32Array, r: number) => x.reduce((s, v) => s + v * v, 0) / r; // energy per second of signal
+      expect(e(out, to) / e(ir, D.SR)).toBeGreaterThan(0.85); expect(e(out, to) / e(ir, D.SR)).toBeLessThan(1.15);
+    }
+  });
+});

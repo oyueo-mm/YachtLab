@@ -9,6 +9,26 @@
 export const SR = 44100;
 const TAU = Math.PI * 2;
 
+/**
+ * Band-limited (windowed-sinc, Lanczos a=8) rate conversion. Pitch and duration are kept: the same sound at another sample rate.
+ * Needed where Web Audio demands the buffer rate equal the context rate (ConvolverNode); plain buffer sources resample on their own.
+ */
+export function resample(data: Float32Array, from: number, to: number): Float32Array {
+  if (from === to || data.length === 0) return data;
+  const n = Math.max(1, Math.round((data.length * to) / from)); const out = new Float32Array(n);
+  const ratio = from / to; const cut = Math.min(1, to / from); const A = 8; const half = A / cut;
+  for (let i = 0; i < n; i++) {
+    const c = i * ratio; const lo = Math.max(0, Math.ceil(c - half)), hi = Math.min(data.length - 1, Math.floor(c + half)); let acc = 0, wsum = 0;
+    for (let j = lo; j <= hi; j++) {
+      const x = (j - c) * cut; if (Math.abs(x) >= A) continue;
+      const px = Math.PI * x; const w = x === 0 ? 1 : (Math.sin(px) / px) * (Math.sin(px / A) / (px / A));
+      acc += data[j] * w; wsum += w;
+    }
+    out[i] = wsum !== 0 ? acc / wsum : 0; // dividing by the kernel sum keeps unity gain at the edges and for DC
+  }
+  return out;
+}
+
 export function rng(seed: number) { let s = seed >>> 0; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); }
 export const buf = (sec: number) => new Float32Array(Math.max(1, Math.round(sec * SR)));
 

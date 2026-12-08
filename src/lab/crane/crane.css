@@ -57,3 +57,6 @@
 .crane-fail { display: grid; gap: 8px; justify-items: start; padding: 16px; border: 1px solid #b45309; border-radius: 12px; background: rgba(180, 83, 9, 0.12); }
 .crane-fail p { margin: 0; }
 .crane-fail code { font-size: 12px; opacity: 0.8; word-break: break-word; }
+
+.crane-audio-note { margin: 6px 0; padding: 8px 12px; border: 1px solid #b45309; border-radius: 10px; background: rgba(180, 83, 9, 0.1); font-size: 13px; }
+.crane-audio-note code { font-size: 12px; opacity: 0.8; word-break: break-word; }
