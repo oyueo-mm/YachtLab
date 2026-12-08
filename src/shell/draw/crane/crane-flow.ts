@@ -28,3 +28,13 @@ export function craneResults(receipts: readonly DrawReceipt[]): TenResult[] | nu
   for (let i = 0; i < receipts.length; i++) { const r = craneResult(receipts[i], i); if (!r) return null; out.push(r); }
   return out.length ? out : null;
 }
+
+/**
+ * The colour a capsule keeps from the machine to its opening (GACHA-CRANE-4). The capsule the claw delivered is the one that opens, so its colour wins;
+ * only when no capsule was delivered (the machine was skipped) the position-based colour is used. Never a function of the rarity inside.
+ */
+export const capsuleColor = (delivered: number | null | undefined, fallback: number): number => (Number.isInteger(delivered) && (delivered as number) >= 0 ? (delivered as number) : fallback);
+/** Ten tray capsules: the delivered one takes the first place (a fixed, rarity-blind position); the others keep their position colours, none of the colours depends on what is inside. */
+export function trayResults(results: TenResult[], delivered: number | null | undefined): TenResult[] {
+  return results.map((r, i) => (i === 0 ? { ...r, colorIndex: capsuleColor(delivered, r.colorIndex) } : r));
+}
