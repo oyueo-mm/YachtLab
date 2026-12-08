@@ -20,7 +20,7 @@ test("1회: 뽑는 즉시 서버가 확정·차감하고, 기계를 건너뛰어
   const server = await drawServer(page, snap, [{ hand: "full", itemId: "dice.ruby" }]);
   await page.goto(url);
   await page.locator(".draw-main").dblclick(); // a double click must still be one request
-  await expect(page.getByTestId("crane-shop")).toBeVisible({ timeout: 60000 });
+  await expect(page.getByTestId("crane-shop")).toHaveAttribute("data-standby", "0", { timeout: 60000 });
   expect(server.submitted).toHaveLength(1);
   expect(snap.wallet.coins).toBe(1250);
   await skipMachine(page);
@@ -32,7 +32,7 @@ test("1회: 뽑는 즉시 서버가 확정·차감하고, 기계를 건너뛰어
   await expect(card.getByRole("button", { name: /한 번 더/ })).toContainText("250코인 차감");
   expect(server.submitted).toHaveLength(1); // nothing was charged again by showing the result
   await card.getByRole("button", { name: /돌아가기/ }).click();
-  await expect(page.getByTestId("crane-shop")).toHaveCount(0);
+  await expect(page.getByTestId("crane-shop")).toHaveAttribute("data-standby", "1"); // back to the standing machine, same canvas
   expect(server.submitted).toHaveLength(1);
   expect(snap.wallet.coins).toBe(1250);
 });
@@ -45,7 +45,7 @@ test("중복이면 서버가 준 환급액을 보이고, 한 번 더는 눌러�
   const server = await drawServer(page, snap, [{ hand: "pair", itemId: "dice.mint", duplicate: true }, { hand: "pair", itemId: "dice.mint" }]);
   await page.goto(url);
   await page.locator(".draw-main").click();
-  await expect(page.getByTestId("crane-shop")).toBeVisible({ timeout: 60000 });
+  await expect(page.getByTestId("crane-shop")).toHaveAttribute("data-standby", "0", { timeout: 60000 });
   await skipMachine(page);
   const open = page.getByRole("button", { name: "캡슐 열기" }); await expect(open).toBeAttached({ timeout: 90000 }); await open.focus(); await open.press("Enter");
   const card = page.locator(".crane-result");
@@ -65,7 +65,7 @@ test("10연: 확인 뒤 열 번 요청하고 기계 한 번 뒤 트레이에서 
   await page.getByRole("radio", { name: "10회" }).click();
   await page.locator(".draw-main").click();
   await page.getByRole("dialog").getByRole("button", { name: /코인 사용/ }).click();
-  await expect(page.getByTestId("crane-shop")).toBeVisible({ timeout: 90000 });
+  await expect(page.getByTestId("crane-shop")).toHaveAttribute("data-standby", "0", { timeout: 90000 });
   expect(server.submitted).toHaveLength(10);
   await skipMachine(page);
   const host = page.getByTestId("ten-host"); await expect(host).toBeVisible({ timeout: 90000 });
@@ -84,7 +84,7 @@ test("기계를 만들 수 없으면(WebGL 실패) 같은 영수증을 기존 �
   test.setTimeout(120000);
   await useMachine(page);
   await page.addInitScript(() => {
-    const w = window as unknown as { __noGL?: boolean };
+    const w = window as unknown as { __noGL?: boolean }; w.__noGL = true; // the machine stands by when the screen opens, so it already fails there
     const orig = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
       if (w.__noGL && /webgl/.test(type)) return null;
@@ -95,10 +95,9 @@ test("기계를 만들 수 없으면(WebGL 실패) 같은 영수증을 기존 �
   const server = await drawServer(page, snap, [{ hand: "full", itemId: "dice.ruby" }]);
   await page.goto(url);
   await expect(page.locator(".draw-main")).toBeVisible();
-  await page.evaluate(() => { (window as unknown as { __noGL?: boolean }).__noGL = true; });
   await page.locator(".draw-main").click();
   await expect(page.locator(".draw-result, .draw-showcase-wrap").first()).toBeVisible({ timeout: 60000 });
-  await expect(page.getByTestId("crane-shop")).toHaveCount(0);
+  await expect(page.getByTestId("crane-shop")).toHaveCount(0); // the pedestal screen replaced the machine
   expect(server.submitted).toHaveLength(1);
   expect(snap.wallet.coins).toBe(1250);
 });

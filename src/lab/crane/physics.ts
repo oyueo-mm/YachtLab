@@ -7,6 +7,8 @@ import * as CANNON from "cannon-es";
 import { DIM } from "./parts";
 
 export type Hit = { kind: "capsule" | "floor" | "wall" | "ramp" | "tray" | "claw"; speed: number; id: number; x: number; y: number; z: number };
+/** A settled pile: capsule index, position and orientation (GACHA-CRANE-4: the settle simulation took ~3.3 s of CPU per machine, so the result is baked, see pile-data.ts). */
+export type PileState = readonly (readonly [id: number, x: number, y: number, z: number, qx: number, qy: number, qz: number, qw: number])[];
 export type Capsule = { id: number; body: CANNON.Body; color: number; held: boolean };
 
 const G = -38;
@@ -29,7 +31,7 @@ export class CranePhysics {
   private seed: number;
   private clawShapes = 4;
 
-  constructor(seed: number, count: number, colorOf: (i: number) => number) {
+  constructor(seed: number, count: number, colorOf: (i: number) => number, pile?: PileState) {
     this.seed = seed >>> 0;
     const w = this.world;
     w.allowSleep = true; (w.solver as unknown as { iterations: number }).iterations = 8;
@@ -67,7 +69,19 @@ export class CranePhysics {
     this.claw.addShape(new CANNON.Sphere(0.34), new CANNON.Vec3(0, -0.4, 0));
     for (let i = 0; i < 3; i++) this.claw.addShape(new CANNON.Sphere(0.12), new CANNON.Vec3(0, -2, 0));
     this.claw.position.set(0, 30, 0); w.addBody(this.claw); this.tags.set(this.claw.id, "claw"); this.claw.collisionResponse = true;
-    this.populate(count, colorOf);
+    if (pile) this.restore(pile, colorOf); else this.populate(count, colorOf);
+  }
+
+  /** The pile as it rests now (used to bake pile-data.ts). */
+  snapshot(): PileState { const r = (v: number) => Math.round(v * 1e5) / 1e5; return this.capsules.map((c) => [c.id, r(c.body.position.x), r(c.body.position.y), r(c.body.position.z), r(c.body.quaternion.x), r(c.body.quaternion.y), r(c.body.quaternion.z), r(c.body.quaternion.w)] as const); }
+  /** Put capsules where a settled pile had them, asleep: no simulation at all. */
+  private restore(pile: PileState, colorOf: (i: number) => number) {
+    for (const [id, x, y, z, qx, qy, qz, qw] of pile) {
+      const c = this.spawn(id, colorOf(id), x, y, z); c.body.quaternion.set(qx, qy, qz, qw);
+      c.body.velocity.setZero(); c.body.angularVelocity.setZero(); c.body.sleep();
+    }
+    this.hits = [];
+    this.world.step(1 / 60);
   }
 
   private rnd() { this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0; return this.seed / 4294967296; }

@@ -73,6 +73,19 @@ describe("10-pull C stays blind before opening", () => {
   });
 });
 
+describe("baked piles (GACHA-CRANE-4)", () => {
+  it("each baked pile is what the settle simulation produces for its seed, restores asleep and without simulating", async () => {
+    const { PILES } = await import("../src/lab/crane/pile-data");
+    [7, 38, 69, 100].forEach((seed, k) => {
+      expect(new CranePhysics(seed, 40, (i) => i % 8).snapshot()).toEqual(PILES[k]);
+      const t0 = performance.now(); const p = new CranePhysics(seed, 40, (i) => i % 8, PILES[k]); const ms = performance.now() - t0;
+      expect(p.capsules.length).toBe(PILES[k].length); expect(ms).toBeLessThan(400);
+      for (const c of p.capsules) { expect(c.body.sleepState).toBe(2); expect(Number.isFinite(c.body.position.y)).toBe(true); }
+      p.dispose();
+    });
+  });
+});
+
 describe("crane physics (visual only)", () => {
   it("settles a pile inside the machine, nothing starts in the chute and the result is repeatable", () => {
     const make = () => new CranePhysics(7, 40, (i) => i % 8);
@@ -122,10 +135,10 @@ describe("crane isolation", () => {
     }
     expect(files.length).toBeGreaterThan(8);
   });
-  it("only the lab and the shop's machine stage (src/shell/draw/crane/) load the crane", () => {
+  it("only the lab, the shop's machine stage (src/shell/draw/crane/) and the draw panel (timeline marks only) touch the crane", () => {
     const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
     const users = walk(join(__dirname, "../src")).filter((f) => /\.(ts|tsx)$/.test(f) && !f.includes("/lab/crane/") && /(\.\/crane\/|lab\/crane\/)/.test(readFileSync(f, "utf8"))).map((f) => f.replace(/.*\/src\//, "src/"));
-    expect(users.sort()).toEqual(["src/lab/CosmeticsLab.tsx", "src/shell/draw/crane/CraneShopStage.tsx", "src/shell/draw/crane/crane-flow.ts"]);
+    expect(users.sort()).toEqual(["src/lab/CosmeticsLab.tsx", "src/shell/DrawPanel.tsx", "src/shell/draw/crane/CraneShopStage.tsx", "src/shell/draw/crane/crane-flow.ts"]);
   });
 });
 
