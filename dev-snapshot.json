@@ -2868,17 +2868,18 @@
    "prs": [
     560,
     562,
-    563
+    563,
+    564
    ],
    "head": null,
-   "updatedAt": "2026-12-08T02:54:57Z",
-   "lastStep": "기준선 실측(917건)·inputs 레인·refresh-timings·ci-baseline·문서·결정(D-1200~D-1203) 작성, 새 단위 시험 통과",
-   "nextStep": "화면 지연 로딩 PR(D-1204) 검증·병합 → 병합 일주일 뒤 ci-baseline로 전후 비교(보고서 6절)",
-   "remaining": 4,
+   "updatedAt": "2026-12-08T05:50:28Z",
+   "lastStep": "2차: 화면 분할·청크 실패 복구·자체 로더(#564, 병합), 병합 PR 재측정과 Shadow·투기 트리 연구 문서(D-1205)",
+   "nextStep": "병합 일주일 뒤 `ci-baseline.mjs --days 6`으로 전후 비교",
+   "remaining": 3,
    "remainingFirst": [
-    "PR 독립 검증(CI 신뢰 경계: deploy.yml·scripts/ci·시간표 = high)·병합",
-    "병합 뒤 첫 inputs 레인 실행 확인과 전후 실측(ci-baseline) 보고서 갱신",
-    "리뷰 분석 시험(review-bug2·ghost-rooms) 단독 실행 분리는 flake 담당 스레드와 조율 후 별도 PR"
+    "병합 일주일 뒤 ci-baseline 재측정과 보고서 6절 채우기",
+    "미해결 플레이크(재현 불가): profile-next1 스크롤 복원 경합, rewards-mobile",
+    "OWNER 후보: 조직 이전(Merge Queue), 투기 병합 트리용 쓰기 권한(보안 검증 필요)"
    ],
    "dependsOn": [
     "DEVOPS-3",
@@ -2923,7 +2924,8 @@
    "decisions": [
     "문서·작업 기록·Vitest 전용 파일만 다른 입력은 통과한 전체 브라우저 스위트를 재사용(레인 inputs, D-1200)",
     "영향도 기반 정식 병합 검사는 보류(D-1202)",
-    "샤드 수·worker 수 증가와 build 작업 분할은 하지 않음"
+    "샤드 수·worker 수 증가와 build 작업 분할은 하지 않음",
+    "화면 로더를 React.lazy 대신 자체 보관소로 구현하고 유휴 미리 받기는 홈에서만(D-1204)"
    ]
   },
   {
@@ -11319,13 +11321,19 @@
   ]
  },
  "decisions": {
-  "total": 583,
+  "total": 584,
   "latest": [
    {
     "n": 1210,
     "id": "D-1210",
     "title": "LAB-FIX-1: 온라인 테스트 연구실은 입력하는 키(LAB_KEY) 대신 관리자 인증에서 나온 15분 연구실 세션으로만 연다 (2026-12-08, LAB-FIX-1 ②)",
     "file": "docs/context/decisions/D-1210.md"
+   },
+   {
+    "n": 1205,
+    "id": "D-1205",
+    "title": "CI: 화면 분리 뒤에도 영향도 병합 게이트는 보류하고, Shadow Mode·투기 병합 트리는 연구 기록만 남긴다 (2026-12-08, DEVOPS-7)",
+    "file": "docs/context/decisions/D-1205.md"
    },
    {
     "n": 1204,
@@ -11554,12 +11562,6 @@
     "id": "D-1040",
     "title": "추천 점수 3칸 줄을 지우고, 점수판·주사위 판 사이에 드래그 스플리터를 둔다(BOARD-SPACE-3)",
     "file": "docs/context/decisions/D-1040.md"
-   },
-   {
-    "n": 1013,
-    "id": "D-1013",
-    "title": "GROWTH-ACTIVATE-1: PLAY_STATS는 기본 꺼짐의 명시적 선택 동의(Opt-in)로 도입한다. 지금은 설계·백로그만, 구현·활성화 없음.",
-    "file": "docs/context/decisions/D-1013.md"
    }
   ],
   "legacyCount": 431
