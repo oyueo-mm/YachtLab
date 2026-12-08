@@ -1,0 +1,6 @@
+/* GACHA-CRANE-3: the machine inside the draw screen */
+.crane-shop { --crane-shop-h: min(74vh, 700px); width: 100%; }
+.crane-shop .crane-host, .crane-shop-host { height: var(--crane-shop-h); min-height: 420px; }
+.crane-shop .crane-ten { min-height: 420px; }
+.crane-shop-hint { margin: 6px 0 0; text-align: center; font-size: .85rem; opacity: .75; }
+@media (max-height: 520px) { .crane-shop { --crane-shop-h: 88vh; } .crane-shop .crane-host, .crane-shop-host { min-height: 300px; } }

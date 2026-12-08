@@ -1,0 +1,104 @@
+import { expect, test, type Page } from "@playwright/test";
+import { withMotion } from "./helpers";
+import { SERVER, drawAccount, drawServer } from "./draw-mock";
+
+/**
+ * GACHA-CRANE-3: the shop draw is played on the claw machine. The mock server decides and charges before the machine appears; these tests check
+ * what the screen asks for and shows (cost before "한 번 더", server-given new / duplicate / refund, skip, recovery), not how it looks or sounds.
+ * The machine is WebGL under software rendering in CI, so the heavy flows run with CRANE_FULL=1 (the same rule as gacha-crane-lab.spec.ts).
+ */
+const FULL = process.env.CRANE_FULL === "1";
+const url = `?online-server=${encodeURIComponent(SERVER)}#draw`;
+// specs written for the earlier reveal keep it through the emergency switch (visitor.ts); this one plays the machine
+const useMachine = async (page: Page) => { await withMotion(page, "3d"); await page.addInitScript(() => localStorage.removeItem("yachtlab.draw.classic")); };
+const skipMachine = async (page: Page) => { await expect(page.locator(".draw-main")).toContainText("연출 건너뛰기"); await page.locator(".draw-main").click(); };
+
+test("1회: 뽑는 즉시 서버가 확정·차감하고, 기계를 건너뛰어 캡슐을 열면 F안 결과에 서버의 신규 표시와 한 번 더 비용이 보인다", async ({ page }) => {
+  test.setTimeout(170000);
+  await useMachine(page);
+  const snap = drawAccount(1500);
+  const server = await drawServer(page, snap, [{ hand: "full", itemId: "dice.ruby" }]);
+  await page.goto(url);
+  await page.locator(".draw-main").dblclick(); // a double click must still be one request
+  await expect(page.getByTestId("crane-shop")).toBeVisible({ timeout: 60000 });
+  expect(server.submitted).toHaveLength(1);
+  expect(snap.wallet.coins).toBe(1250);
+  await skipMachine(page);
+  await expect(page.getByTestId("crane-shop")).toHaveAttribute("data-reveal", "sealed", { timeout: 90000 });
+  const open = page.getByRole("button", { name: "캡슐 열기" }); await open.focus(); await open.press("Enter");
+  const card = page.locator(".crane-result");
+  await expect(card).toBeVisible({ timeout: 90000 });
+  await expect(card).toContainText("NEW");
+  await expect(card.getByRole("button", { name: /한 번 더/ })).toContainText("250코인 차감");
+  expect(server.submitted).toHaveLength(1); // nothing was charged again by showing the result
+  await card.getByRole("button", { name: /돌아가기/ }).click();
+  await expect(page.getByTestId("crane-shop")).toHaveCount(0);
+  expect(server.submitted).toHaveLength(1);
+  expect(snap.wallet.coins).toBe(1250);
+});
+
+test("중복이면 서버가 준 환급액을 보이고, 한 번 더는 눌러야만 다시 차감한다", async ({ page }) => {
+  test.skip(!FULL, "기계 전체 흐름: CRANE_FULL=1 일 때만");
+  test.setTimeout(170000);
+  await useMachine(page);
+  const snap = drawAccount(1500);
+  const server = await drawServer(page, snap, [{ hand: "pair", itemId: "dice.mint", duplicate: true }, { hand: "pair", itemId: "dice.mint" }]);
+  await page.goto(url);
+  await page.locator(".draw-main").click();
+  await expect(page.getByTestId("crane-shop")).toBeVisible({ timeout: 60000 });
+  await skipMachine(page);
+  const open = page.getByRole("button", { name: "캡슐 열기" }); await expect(open).toBeAttached({ timeout: 90000 }); await open.focus(); await open.press("Enter");
+  const card = page.locator(".crane-result");
+  await expect(card).toContainText("+25 코인", { timeout: 90000 });
+  await page.waitForTimeout(1500); expect(server.submitted).toHaveLength(1);
+  await card.getByRole("button", { name: /한 번 더/ }).click();
+  await expect.poll(() => server.submitted.length, { timeout: 20000 }).toBe(2);
+});
+
+test("10연: 확인 뒤 열 번 요청하고 기계 한 번 뒤 트레이에서 캡슐을 눌러 열며, 한 번 더는 확인창을 먼저 연다", async ({ page }) => {
+  test.skip(!FULL, "기계 전체 흐름: CRANE_FULL=1 일 때만");
+  test.setTimeout(200000);
+  await useMachine(page);
+  const snap = drawAccount(5000);
+  const server = await drawServer(page, snap, [{ hand: "full", itemId: "dice.ruby" }, { hand: "pair", itemId: "dice.mint", duplicate: true }, { hand: "pair" }]);
+  await page.goto(url);
+  await page.getByRole("radio", { name: "10회" }).click();
+  await page.locator(".draw-main").click();
+  await page.getByRole("dialog").getByRole("button", { name: /코인 사용/ }).click();
+  await expect(page.getByTestId("crane-shop")).toBeVisible({ timeout: 90000 });
+  expect(server.submitted).toHaveLength(10);
+  await skipMachine(page);
+  const host = page.getByTestId("ten-host"); await expect(host).toBeVisible({ timeout: 90000 });
+  const one = page.getByRole("button", { name: "캡슐 3 열기" }); await one.focus(); await one.press("Enter");
+  await expect(page.locator(".crane-result")).toBeVisible({ timeout: 90000 });
+  await page.getByRole("button", { name: /돌아가기/ }).click();
+  await page.getByRole("button", { name: "모두 열기" }).click();
+  await expect(host).toHaveAttribute("data-opened", "10", { timeout: 90000 });
+  await expect(page.locator(".crane-sum")).toContainText("NEW");
+  await page.getByRole("button", { name: /한 번 더/ }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(server.submitted).toHaveLength(10); // asking is not charging
+});
+
+test("기계를 만들 수 없으면(WebGL 실패) 같은 영수증을 기존 결과 화면으로 보여 준다", async ({ page }) => {
+  test.setTimeout(120000);
+  await useMachine(page);
+  await page.addInitScript(() => {
+    const w = window as unknown as { __noGL?: boolean };
+    const orig = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      if (w.__noGL && /webgl/.test(type)) return null;
+      return (orig as (...a: unknown[]) => unknown).call(this, type, ...rest) as never;
+    } as typeof orig;
+  });
+  const snap = drawAccount(1500);
+  const server = await drawServer(page, snap, [{ hand: "full", itemId: "dice.ruby" }]);
+  await page.goto(url);
+  await expect(page.locator(".draw-main")).toBeVisible();
+  await page.evaluate(() => { (window as unknown as { __noGL?: boolean }).__noGL = true; });
+  await page.locator(".draw-main").click();
+  await expect(page.locator(".draw-result, .draw-showcase-wrap").first()).toBeVisible({ timeout: 60000 });
+  await expect(page.getByTestId("crane-shop")).toHaveCount(0);
+  expect(server.submitted).toHaveLength(1);
+  expect(snap.wallet.coins).toBe(1250);
+});

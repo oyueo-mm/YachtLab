@@ -15,7 +15,8 @@
  */
 import { HANDS, DRAW_TIERS, type DrawHand, type DrawTier } from "../../economy/live/draw";
 
-export type DrawPhase = "idle" | "charge" | "grab" | "throw" | "combo" | "reveal" | "result";
+/** `crane`: the claw-machine presentation (GACHA-CRANE-3) owns the screen; the receipts are already decided. */
+export type DrawPhase = "idle" | "charge" | "grab" | "throw" | "combo" | "reveal" | "result" | "crane";
 
 export type TierShow = {
   /** 0 (일반) … 4 (신화). */

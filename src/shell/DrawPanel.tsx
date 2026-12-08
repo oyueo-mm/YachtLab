@@ -21,6 +21,8 @@ import { DrawBatch } from "./draw/DrawBatch";
 import { DrawHistoryButton, DrawOddsCard } from "./draw/DrawOddsViews";
 import { HUSH_CUES, MIN_CHARGE_MS, RATTLE_MS, batchSummary, handCue, handDice, handTier, hapticPattern, skipShow, rattleCue, revealCues, slowRate, tierShow, type DrawCue, type DrawPhase } from "./draw/draw-show";
 import { play } from "./draw/draw-play";
+import { classicDraw } from "./draw/crane/crane-flow";
+import type { CraneShopHandle } from "./draw/crane/CraneShopStage";
 import { APPEAR_S, STAGE_MS } from "./draw/reveal3d/reveal-plan";
 import "./draw/draw-stage.css";
 import "./draw/draw-ux3.css";
@@ -35,6 +37,9 @@ const BATCH_SUFFIX = ":b10";
 /** GACHA-ART-FINAL: the 3D reveal stage (leather table, plinth, the item itself) loads on demand and only when 3D dice are on. */
 const loadStage = () => import("./draw/reveal3d/RevealStage3D");
 const RevealStage3D = lazy(loadStage);
+/** GACHA-CRANE-3: the claw machine presents every draw (1 or 10) once the server has decided; `?draw=classic` keeps the earlier reveal as an emergency path. */
+const loadCrane = () => import("./draw/crane/CraneShopStage");
+const CraneShopStage = lazy(loadCrane);
 /** No dice motion at all (reduced motion / "none" renderer): the result is shown without a show. */
 const stillMode = () => motionLevel() === "none";
 
@@ -69,6 +74,11 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   const [step, setStep] = useState(0);
   const [hushing, setHushing] = useState(false);
   const [showcase, setShowcase] = useState(false);
+  /** The receipts the machine is playing (1 or 10). Set only after the server answered; the machine never decides anything. */
+  const [craneReceipts, setCraneReceipts] = useState<DrawReceipt[] | null>(null);
+  /** The machine failed (WebGL, an item it cannot show): the earlier reveal serves the rest of this visit. */
+  const [craneBroken, setCraneBroken] = useState(false);
+  const craneHandle = useRef<CraneShopHandle | null>(null);
   const [rollEvent, setRollEvent] = useState(0);
   /** GACHA-FUN-2: the ten results waiting for the one hand throw. */
   const batchHeld = useRef<DrawReceipt[] | null>(null);
@@ -78,6 +88,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   const requestVersion = useRef(0);
   const sending = useRef(false);
   const settings = useSettings();
+  const craneAllowed = () => !craneBroken && !classicDraw() && !stillMode() && (diceRenderer(settings) === "3d" || diceRenderer(settings) === "3d-high");
   const stageRef = useRef<HTMLElement>(null);
 
   const load = async () => {
@@ -264,6 +275,8 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     setSkipped(false);
     reveal();
     const animated = !retry && !document.hidden && !stillMode();
+    const crane = craneAllowed() && !document.hidden;
+    if (crane) void loadCrane();
     const hand = false && byHand && animated;
     const chargeStart = performance.now();
     if (animated) {
@@ -281,7 +294,14 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
       setStatus(response.draw);
       // a hand throw keeps the saved request until the dice are let go: a reload before that replays the same id for free
       if (!hand) clearPending();
-      if (animated && !document.hidden) {
+      if (crane) {
+        const wait = MIN_CHARGE_MS - (performance.now() - chargeStart);
+        if (animated && wait > 0) await new Promise((resolve) => window.setTimeout(resolve, wait));
+        setReceipt(response.receipt);
+        setStep(tierShow(handTier(response.receipt.hand)).rank);
+        setCraneReceipts([response.receipt]);
+        setPhase("crane");
+      } else if (animated && !document.hidden) {
         // The server has decided; the show only plays it back. A short minimum keeps the shake readable.
         const wait = MIN_CHARGE_MS - (performance.now() - chargeStart);
         if (wait > 0) await new Promise((resolve) => window.setTimeout(resolve, wait));
@@ -325,11 +345,13 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     setSkipped(false);
     reveal();
     const animated = !document.hidden && !stillMode();
+    const crane = craneAllowed() && !document.hidden;
+    if (crane) void loadCrane();
     const hand = false && byHand && animated && !resume;
     batchHeld.current = null;
     const chargeStart = performance.now();
     setBatchDone(0);
-    if (animated) { setStep(0); setPhase("charge"); }
+    if (animated || crane) { setStep(0); setPhase("charge"); }
     const ids = resume ?? Array.from({ length: BATCH }, () => economyRequestId());
     const receipts: DrawReceipt[] = [];
     try {
@@ -348,7 +370,14 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
       }
       if (!hand) clearBatch();
       const wait = MIN_CHARGE_MS - (performance.now() - chargeStart);
-      if (animated && wait > 0) await new Promise((resolve) => window.setTimeout(resolve, wait));
+      if ((animated || crane) && wait > 0) await new Promise((resolve) => window.setTimeout(resolve, wait));
+      if (crane && receipts.length === BATCH) {
+        // one operation of the machine, then the capsule tray with the ten server-decided results
+        setReceipt(receipts[receipts.length - 1]);
+        setCraneReceipts(receipts);
+        setPhase("crane");
+        return;
+      }
       if (hand && receipts.length) {
         // one throw for the whole 10-draw: the best hand's dice, then the cards open
         batchHeld.current = receipts;
@@ -392,7 +421,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   const oddsMismatch = !!serverOdds && serverOdds !== shownOdds.version;
   // A Worker released before the limit was removed still reports (and enforces) the daily count.
   const legacyLeft = shownOdds.legacy && typeof status?.remaining === "number" ? status.remaining : null;
-  const showing = phase === "charge" || phase === "grab" || phase === "throw" || phase === "combo" || phase === "reveal";
+  const showing = phase === "crane" || phase === "charge" || phase === "grab" || phase === "throw" || phase === "combo" || phase === "reveal";
   // Throwing by hand needs the 3D table and motion; otherwise only the quick draw is offered.
   const canThrow = !stillMode() && (diceRenderer(settings) === "3d" || diceRenderer(settings) === "3d-high");
   const method = effectiveMethod(methodPref, canThrow);
@@ -404,6 +433,23 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   const rateAt = useMemo(() => show.slowFinish > 0 ? (progress: number) => slowRate(progress, show.slowFinish) : undefined, [show.slowFinish]);
   const budget = Math.max(0.35, Math.min(1, fxBudget(settings)));
   const closeBatch = () => { setBatchReceipts(null); setCount(1); };
+  // ---- the claw machine's exits (GACHA-CRANE-3). Nothing here sends anything: "한 번 더" goes through the same confirm / request path as the main button.
+  const craneTen = (craneReceipts?.length ?? 0) > 1;
+  const closeCrane = () => {
+    const ten = craneTen; setCraneReceipts(null);
+    if (ten) { setBatchReceipts(null); setCount(1); setPhase("idle"); } else { setShowcase(false); setPhase("result"); }
+  };
+  const readyAgain = !!snapshot && active && !oddsMismatch && !!key && !busy && !pending && !batchIds;
+  const craneAgainSingle = () => { setCraneReceipts(null); setPhase("idle"); void draw(null, unit); };
+  const craneAgainTen = () => { setCraneReceipts(null); setPhase("idle"); setBatchReceipts(null); setCount(BATCH); setConfirm10(true); };
+  const craneFail = useCallback((e?: unknown) => {
+    // the machine could not show this (or broke): the earlier reveal shows the very same receipts
+    void e; setCraneBroken(true);
+    const list = craneReceipts; setCraneReceipts(null);
+    if (!list?.length) { setPhase("idle"); return; }
+    if (list.length > 1) { setBatchReceipts(list); setPhase("idle"); }
+    else { setReceipt(list[0]); setStep(tierShow(handTier(list[0].hand)).rank); setShowcase(true); setPhase("result"); }
+  }, [craneReceipts]);
   /** The hand lets go (or the player chose "throw for me"): the throw starts and the pending request is no longer needed. */
   const release = () => {
     if (phase !== "grab") return;
@@ -425,22 +471,28 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   // A won die is shown on the table in its own skin (real 3D dice), at the level being previewed.
   const wornDice = phase === "result" && won?.category === "dice" ? lookAt(won, previewLevel).dice ?? null : null;
   useEffect(() => { setPreviewLevel(1); }, [receipt?.requestId]);
-  const goText = skippable ? "연출 건너뛰기" : pending && !showing ? "결과 확인" : batchIds && !showing && !batchReceipts ? t("draw.batch.resume") : phase === "charge" ? "뽑는 중…" : goLabel("quick", count, quote.total);
+  const goText = skippable || phase === "crane" ? "연출 건너뛰기" : pending && !showing ? "결과 확인" : batchIds && !showing && !batchReceipts ? t("draw.batch.resume") : phase === "charge" ? "뽑는 중…" : goLabel("quick", count, quote.total);
   const mainAction = () => {
     if (phase === "grab") return release();
+    if (phase === "crane") return craneHandle.current?.skip();
     if (skippable) return skip();
     if (pending && !showing) return void draw();
     if (batchIds && !showing && !batchReceipts) return void drawBatch();
     run();
   };
-  const mainDisabled = phase === "grab" || skippable ? false : (pending && !showing) || (batchIds && !showing && !batchReceipts) ? busy : phase === "charge" ? true : quote.blocked !== null;
+  const mainDisabled = phase === "grab" || skippable || phase === "crane" ? false : (pending && !showing) || (batchIds && !showing && !batchReceipts) ? busy : phase === "charge" ? true : quote.blocked !== null;
   // GACHA-POOL-2 (D-1064): one pool — merged seasons have no entry of their own (separate seasons still do)
   const poolOptions = [{ value: "standard", label: "일반 뽑기" }, ...separateSeasonPools().map((id) => ({ value: id as string, label: SEASONS[id].name }))];
   return <section className="draw-panel" role="tabpanel" aria-label="뽑기">
     <div className="draw-stage-col">
       {oddsMismatch && <p className="error-message" role="alert">서버의 뽑기 확률표가 이 화면과 달라요. 페이지를 새로 고친 뒤 확률을 다시 확인해 주세요.</p>}
       {season && <p className="econ-note">{format.format(season.start)} ~ {format.format(season.end)} (한국 시간){active ? "" : " · 판매 기간 외"}</p>}
-      {batchReceipts ? <DrawBatch receipts={batchReceipts} still={stillMode()} canRepeat={canBatch} repeatLabel={t("draw.batch.again", { cost: batchCost })} onRepeat={() => { setBatchReceipts(null); setCount(BATCH); setConfirm10(true); }} onClose={closeBatch} /> : <section ref={stageRef} tabIndex={skippable ? 0 : -1}
+      {phase === "crane" && craneReceipts ? <Suspense fallback={<p role="status" className="econ-note"><BrandMark /> 뽑기 기계를 불러오는 중…</p>}>
+        <CraneShopStage key={craneReceipts[0].requestId} receipts={craneReceipts} low={renderer3d === "3d"} pixelCap={renderer3d === "3d" ? 1.25 : 2} reduced={stillMode()} handle={craneHandle}
+          onClose={closeCrane} onFail={craneFail}
+          onAgain={craneTen ? craneAgainTen : craneAgainSingle} againNote={craneTen ? `${batchCost.toLocaleString("ko-KR")}코인 차감` : `${unit.toLocaleString("ko-KR")}코인 차감`}
+          againDisabled={!readyAgain || (craneTen ? !(legacyLeft === null && (snapshot?.wallet.coins ?? 0) >= batchCost) : !((legacyLeft === null || legacyLeft > 0) && (snapshot?.wallet.coins ?? 0) >= unit))} />
+      </Suspense> : batchReceipts ? <DrawBatch receipts={batchReceipts} still={stillMode()} canRepeat={canBatch} repeatLabel={t("draw.batch.again", { cost: batchCost })} onRepeat={() => { setBatchReceipts(null); setCount(BATCH); setConfirm10(true); }} onClose={closeBatch} /> : <section ref={stageRef} tabIndex={skippable ? 0 : -1}
         className={`game-board throw-tray stage-board draw-board phase-${phase}` + (skippable ? " rolling" : "")}
         data-phase={phase} data-step={step} data-tier={receipt && (phase === "combo" || phase === "reveal" || phase === "result") ? tier : undefined}
         aria-label="뽑기 주사위" aria-busy={showing}
@@ -479,7 +531,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
         quote={quote} season={season?.name ?? null} locked={showing || busy || !!pending || (!!batchIds && !batchReceipts)}
         label={goText} onGo={mainAction} goDisabled={mainDisabled}
         legacy={legacyLeft !== null ? <span className="draw-left"><b>{legacyLeft}</b>/{LEGACY_DRAW_DAILY_LIMIT}회 남음 <small>매일 00:00 초기화</small></span> : undefined}
-        hint={showing ? "화면을 누르면 건너뛸 수 있어요." : count === BATCH ? "10개의 결과가 한꺼번에 열려요." : undefined}
+        hint={phase === "crane" ? undefined : showing ? "화면을 누르면 건너뛸 수 있어요." : count === BATCH ? "10개의 결과가 한꺼번에 열려요." : undefined}
         extra={<div className="draw-aux">{status && <DrawHistoryButton history={status.history} />}</div>} />
       <DrawOddsCard pool={pool} previousPool={shownOdds.previous ?? shownOdds.previousPool} now={status?.now} />
     </div>

@@ -12,5 +12,8 @@ export function returningVisitorState(origin = "http://127.0.0.1:5173", tours: r
     { name: "yachtlab.coach.v1", value: JSON.stringify(Object.fromEntries(tours.map((id) => [id, 1]))) },
     // The game review tutorial was already seen for both kinds (tests/ui/review-tour.spec.ts covers a first review).
     { name: "yachtlab.review-tour.v1", value: JSON.stringify({ solo: "done", match: "done" }) },
+    // The draw screen plays results on the claw machine (GACHA-CRANE-3); the specs written for the earlier reveal keep it through this emergency switch.
+    // tests/ui/draw-crane.spec.ts removes it and covers the machine.
+    { name: "yachtlab.draw.classic", value: "1" },
   ] }] };
 }

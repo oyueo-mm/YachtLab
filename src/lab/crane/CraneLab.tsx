@@ -184,8 +184,8 @@ function SoundButton({ id, label, hint, loop, audio }: { id: SoundId; label: str
  * Arrival order: rarity → name → NEW / refund → controls. Any press or key while it plays jumps to the end; reduced motion shows everything at once.
  * `costNote` is where the real shop will state the cost and whether it is charged (the lab says nothing is).
  */
-export function ResultCard({ item, tier, dup, onBack, onAgain, backLabel = "돌아가기", costNote }: { item: ItemDef; tier: DrawTier; dup: boolean; onBack: () => void; onAgain?: () => void; backLabel?: string; costNote?: string }) {
-  const coins = duplicateCoins(tier);
+export function ResultCard({ item, tier, dup, refund, onBack, onAgain, againDisabled, backLabel = "돌아가기", costNote }: { item: ItemDef; tier: DrawTier; dup: boolean; /** The refund the server paid (the lab computes it from the rarity). */ refund?: number; onBack: () => void; onAgain?: () => void; againDisabled?: boolean; backLabel?: string; costNote?: string }) {
+  const coins = refund ?? duplicateCoins(tier);
   const [skip, setSkip] = useState(false);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); onBack(); } };
@@ -202,7 +202,7 @@ export function ResultCard({ item, tier, dup, onBack, onAgain, backLabel = "돌�
       </div>
       <div className="crane-r-bar">
         <button type="button" className="crane-r-btn crane-r-back" onClick={onBack}><span aria-hidden>‹</span> {backLabel}</button>
-        {onAgain && <button type="button" className="crane-r-btn crane-r-again" onClick={onAgain}>한 번 더 <span aria-hidden>↻</span>{costNote && <small>{costNote}</small>}</button>}
+        {onAgain && <button type="button" className="crane-r-btn crane-r-again" onClick={onAgain} disabled={againDisabled}>한 번 더 <span aria-hidden>↻</span>{costNote && <small>{costNote}</small>}</button>}
       </div>
     </div>
   );
