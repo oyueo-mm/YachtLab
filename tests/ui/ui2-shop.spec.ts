@@ -407,6 +407,9 @@ test("반응형: 320~1920px에서 가로 넘침 없이 상점·인벤토리·뽑
 });
 
 test("크리스마스 기간 한정: 12월 1일(KST)부터 신상품·주사위 목록에 dice.christmas가 나오고, 시즌 전에는 나오지 않는다", async ({ page }) => {
+  // DEVOPS-7: only the catalog (which items are listed on which day) is checked, so use a phone-sized viewport. The shop
+  // draws a 3D preview for every visible item; at 1440x1000 that took 29 s of a 45 s test on a CI shard (7 s at phone size).
+  await page.setViewportSize({ width: 390, height: 844 });
   await fixClock(page, DURING_CHRISTMAS);
   await page.goto("#shop");
   await page.getByRole("tab", { name: /^주사위/ }).click();
@@ -415,6 +418,7 @@ test("크리스마스 기간 한정: 12월 1일(KST)부터 신상품·주사위 
   // second page loads, which doubled this test's CPU and pushed it past 45 s on a loaded CI shard.
   await page.close();
   const before = await page.context().newPage();
+  await before.setViewportSize({ width: 390, height: 844 });
   await fixClock(before, BEFORE_SEASONS);
   await before.goto("#shop");
   await before.getByRole("tab", { name: /^주사위/ }).click();
