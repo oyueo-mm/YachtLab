@@ -10,10 +10,11 @@
   "prs": [
     560,
     562,
-    563
+    563,
+    564
   ],
   "head": null,
-  "last_success_step": "기준선 실측(917건)·inputs 레인·refresh-timings·ci-baseline·문서·결정(D-1200~D-1203) 작성, 새 단위 시험 통과",
+  "last_success_step": "2차: 화면 분할·청크 실패 복구·자체 로더(#564, 병합), 병합 PR 재측정과 Shadow·투기 트리 연구 문서(D-1205)",
   "tests": [
     {
       "name": "vitest tests/ci-*.test.ts tests/context-*.test.ts (로컬)",
@@ -36,10 +37,9 @@
     "DEVOPS-6"
   ],
   "remaining": [
-    "PR 독립 검증(CI 신뢰 경계: deploy.yml·scripts/ci·시간표 = high)·병합",
-    "병합 뒤 첫 inputs 레인 실행 확인과 전후 실측(ci-baseline) 보고서 갱신",
-    "리뷰 분석 시험(review-bug2·ghost-rooms) 단독 실행 분리는 flake 담당 스레드와 조율 후 별도 PR",
-    "OWNER 후보: 화면 지연 로딩 확대(제품 코드), 조직 이전(Merge Queue), 투기 병합 트리용 쓰기 권한"
+    "병합 일주일 뒤 ci-baseline 재측정과 보고서 6절 채우기",
+    "미해결 플레이크(재현 불가): profile-next1 스크롤 복원 경합, rewards-mobile",
+    "OWNER 후보: 조직 이전(Merge Queue), 투기 병합 트리용 쓰기 권한(보안 검증 필요)"
   ],
   "decisions": [
     {
@@ -53,6 +53,18 @@
     {
       "what": "샤드 수·worker 수 증가와 build 작업 분할은 하지 않음",
       "why": "동시 작업 한도 20개에서 대기열이 이미 p90 6~16분이고, build 분할 이득은 0.15분"
+    },
+    {
+      "what": "화면 로더를 React.lazy 대신 자체 보관소로 구현하고 유휴 미리 받기는 홈에서만(D-1204)",
+      "why": "React.lazy의 약 300ms 공개 지연이 방 입장 직후 소켓 연결을 늦췄고(실측 6ms→300ms) 멈춘 시계 시험이 멈췄다"
+    },
+    {
+      "what": "화면 분리 뒤에도 영향도 게이트는 보류, Shadow Mode·투기 병합 트리는 연구만(D-1205)",
+      "why": "PR의 47%가 여전히 첫 번들을 건드리고 최상위 코드 때문에 커버리지 선택은 건전하지 않다"
+    },
+    {
+      "what": "믹스 끝에 풀스케일 클램프를 두고, 이모티콘 시험은 난수열을 고정(허용치 확대 없음)",
+      "why": "컴프레서 선견 부재로 +0.3~+0.5 dBFS 초과가 60회 중 1회 재현됐고, 기본 음량 피크는 잡음 위치에 따라 ±2 dB 움직인다"
     }
   ],
   "approvals": [
@@ -66,10 +78,9 @@
     }
   ],
   "next_steps": [
-    "화면 지연 로딩 PR(D-1204) 검증·병합 → 병합 일주일 뒤 ci-baseline로 전후 비교(보고서 6절)",
-    "병합 PR 중 첫 번들을 건드리는 비율 재측정 → 영향도 게이트 재개 판단(D-1202)",
-    "profile-next1 스크롤 복원 경합·audio-mix 피크 후속",
-    "Shadow Mode·투기적 병합 트리 연구(권한 확대 없음)"
+    "병합 일주일 뒤 `ci-baseline.mjs --days 6`으로 전후 비교",
+    "후속 플레이크 PR을 하나씩(병합 뒤 다음)",
+    "OWNER 승인 대기 항목은 최종 보고에 묶어 전달"
   ],
   "metrics": {
     "owner_questions": 0,
@@ -107,5 +118,5 @@
     },
     "checkpoint": "2차: 지연 로딩 구현·전후 실측 완료, PR 전"
   },
-  "updated_at": "2026-12-08T02:54:57Z"
+  "updated_at": "2026-12-08T05:50:28Z"
 }
