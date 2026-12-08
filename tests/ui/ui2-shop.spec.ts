@@ -411,6 +411,9 @@ test("크리스마스 기간 한정: 12월 1일(KST)부터 신상품·주사위 
   await page.goto("#shop");
   await page.getByRole("tab", { name: /^주사위/ }).click();
   await expect(page.locator('.shop-grid-full [data-item="dice.christmas"]')).toBeVisible();
+  // DEVOPS-7: the first page is finished. Left open it keeps decoding the shop's images and running its loops while the
+  // second page loads, which doubled this test's CPU and pushed it past 45 s on a loaded CI shard.
+  await page.close();
   const before = await page.context().newPage();
   await fixClock(before, BEFORE_SEASONS);
   await before.goto("#shop");
