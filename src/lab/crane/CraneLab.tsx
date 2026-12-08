@@ -24,6 +24,20 @@ const SIZES = [
 const QUALITY = [{ id: "high", label: "높음" }, { id: "std", label: "표준" }, { id: "low", label: "낮음" }] as const;
 type Mode = "single" | "A" | "B" | "C";
 
+/** One readable line: error name, message, first stack frame and the GPU the browser reports (when it can be read). */
+function describeFailure(e: unknown): string {
+  if (e === undefined) return "그래픽 장치 연결이 끊겼어요(WebGL 컨텍스트 소실)";
+  const err = e instanceof Error ? e : new Error(String(e));
+  const frame = (err.stack ?? "").split("\n").find((l) => /at /.test(l))?.trim().replace(/https?:\/\/[^/]+/, "") ?? "";
+  let gpu = "";
+  try {
+    const gl = document.createElement("canvas").getContext("webgl2") ?? document.createElement("canvas").getContext("webgl");
+    const x = gl?.getExtension("WEBGL_debug_renderer_info");
+    gpu = gl ? `${gl instanceof WebGL2RenderingContext ? "webgl2" : "webgl1"} · ${x ? String(gl.getParameter(x.UNMASKED_RENDERER_WEBGL)) : "gpu?"}` : "WebGL 없음";
+  } catch { gpu = "gpu 조회 실패"; }
+  return `${err.name}: ${err.message}${frame ? ` @ ${frame}` : ""} [${gpu}]`.slice(0, 600);
+}
+
 export default function CraneLab() {
   const host = useRef<HTMLDivElement>(null);
   const eng = useRef<CraneEngine | null>(null);
@@ -36,7 +50,11 @@ export default function CraneLab() {
   const [run, setRun] = useState(0);
   /** Set when the machine could not start or its graphics device died; the panel shows it with a retry instead of the page going blank. */
   const [err, setErr] = useState<string | null>(null);
-  const fail = useCallback((e?: unknown) => setErr(e instanceof Error ? e.message : "WebGL을 사용할 수 없어요"), []);
+  const fail = useCallback((e?: unknown) => {
+    // the real reason goes on screen (and to the console) so a failure on someone's own GPU can be diagnosed without asking them to collect logs
+    console.error("[crane-lab] init/runtime failure", e);
+    setErr(describeFailure(e));
+  }, []);
   const retry = () => { setErr(null); setRun((n) => n + 1); };
   const [tier, setTier] = useState<DrawTier>("legendary");
   const pool = useMemo(() => drawItems("standard", tier).filter((i) => i.category === "dice" || i.category === "board"), [tier]);
