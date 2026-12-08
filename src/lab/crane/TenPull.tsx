@@ -5,7 +5,7 @@ import { ItemThumb, tierLabel } from "../../shell/ItemViews";
 import { arcadeEnvScene } from "./materials";
 import { makeCapsuleKit } from "./parts";
 import { RevealStage } from "./reveal";
-import { TenStage, type TenVariant } from "./tenstage";
+import { TenStage, type TenResult, type TenVariant } from "./tenstage";
 import { sampleTen } from "./ten-sample";
 import type { CraneAudio } from "./audio";
 import { ResultCard } from "./CraneLab";
@@ -14,9 +14,15 @@ import { ResultCard } from "./CraneLab";
  * GACHA-CRANE 10-pull prototype host: variant A (one big capsule), B (ten dispensed one after another) or C (ten in a tray).
  * Same result grid for all three: new / duplicate, rarity, refund total, tap a tile to look at the item, open all, skip.
  */
-export default function TenPull({ variant, low, pixelCap = 2, reduced, audio, height, tier, onFail }: { onFail?: (e?: unknown) => void; variant: TenVariant; low: boolean; pixelCap?: number; reduced: boolean; audio: CraneAudio; height: string; tier: DrawTier }) {
+export type TenShopProps = {
+  /** The ten server-decided results (shop). Without them the lab's made-up sample for `tier` is used. */
+  results?: TenResult[];
+  /** Shop: leave the tray (돌아가기) and play again (한 번 더, with the real cost written in `againNote`). Shown with the final summary. */
+  onBack?: () => void; onAgain?: () => void; againNote?: string; againDisabled?: boolean;
+};
+export default function TenPull({ variant, low, pixelCap = 2, reduced, audio, height, tier, onFail, results: given, onBack, onAgain, againNote, againDisabled }: TenShopProps & { onFail?: (e?: unknown) => void; variant: TenVariant; low: boolean; pixelCap?: number; reduced: boolean; audio: CraneAudio; height: string; tier: DrawTier }) {
   const host = useRef<HTMLDivElement>(null);
-  const results = useMemo(() => sampleTen(tier), [tier]);
+  const results = useMemo(() => given ?? sampleTen(tier), [given, tier]);
   const [opened, setOpened] = useState<boolean[]>(() => results.map(() => false));
   const [phase, setPhase] = useState<"wait" | "dispensing" | "ready" | "done">("wait");
   const [inspect, setInspect] = useState<number | null>(null);
@@ -87,8 +93,14 @@ export default function TenPull({ variant, low, pixelCap = 2, reduced, audio, he
         </div>
       )}
       {allOpened && inspect === null && <div className="crane-sum" role="status">{`NEW ${newCount} · 중복 ${results.length - newCount}${refund > 0 ? ` · 환급 +${refund} 코인` : ""}`}</div>}
+      {allOpened && inspect === null && (onBack || onAgain) && (
+        <div className="crane-r-bar crane-sum-bar">
+          {onBack && <button type="button" className="crane-r-btn crane-r-back" onClick={onBack}><span aria-hidden>‹</span> 돌아가기</button>}
+          {onAgain && <button type="button" className="crane-r-btn crane-r-again" onClick={onAgain} disabled={againDisabled}>한 번 더 <span aria-hidden>↻</span>{againNote && <small>{againNote}</small>}</button>}
+        </div>
+      )}
       {variant === "C" && inspect === null && !allOpened && <div className="crane-srlist">{results.map((r, i) => opened[i] ? null : <button key={i} type="button" onClick={() => api.current.stage?.open(i)}>{`캡슐 ${i + 1} 열기`}</button>)}</div>}
-      {inspect !== null && lookReady && <ResultCard item={results[inspect].item} tier={results[inspect].tier} dup={results[inspect].dup} onBack={closeLook} />}
+      {inspect !== null && lookReady && <ResultCard item={results[inspect].item} tier={results[inspect].tier} dup={results[inspect].dup} refund={results[inspect].refund} onBack={closeLook} />}
     </div>
   );
 }

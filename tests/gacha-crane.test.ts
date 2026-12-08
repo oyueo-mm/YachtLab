@@ -122,10 +122,10 @@ describe("crane isolation", () => {
     }
     expect(files.length).toBeGreaterThan(8);
   });
-  it("nothing outside the lab loads the crane (no production screen change)", () => {
+  it("only the lab and the shop's machine stage (src/shell/draw/crane/) load the crane", () => {
     const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
     const users = walk(join(__dirname, "../src")).filter((f) => /\.(ts|tsx)$/.test(f) && !f.includes("/lab/crane/") && /(\.\/crane\/|lab\/crane\/)/.test(readFileSync(f, "utf8"))).map((f) => f.replace(/.*\/src\//, "src/"));
-    expect(users).toEqual(["src/lab/CosmeticsLab.tsx"]);
+    expect(users.sort()).toEqual(["src/lab/CosmeticsLab.tsx", "src/shell/draw/crane/CraneShopStage.tsx", "src/shell/draw/crane/crane-flow.ts"]);
   });
 });
 

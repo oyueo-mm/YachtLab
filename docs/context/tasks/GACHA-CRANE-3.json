@@ -1,0 +1,88 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "GACHA-CRANE-3",
+  "goal": "인형뽑기 정식 적용: 수평 이동음 개선, 하강음 A 확정, 상점 뽑기(1회 F안·10연 C안)를 서버 영수증과 연결(가격·확률·환급·서버 불변)",
+  "cycle": "NEXT-UX",
+  "track": "GACHA-CRANE",
+  "status": "review",
+  "thread": "Ship crane gacha to live shop",
+  "branch": "claude/project-thread-tpw9ta",
+  "prs": [
+    570
+  ],
+  "last_success_step": "소리 PR #570 생성, 상점 연결 구현·시험 통과(vitest·Playwright draw-crane 4건·기존 뽑기 시험 20건)",
+  "tests": [
+    {
+      "name": "vitest tests/gacha-crane*.test.ts",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright tests/ui/draw-crane.spec.ts CRANE_FULL=1 (desktop, 소프트웨어 렌더링)",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright draw-ux3·draw-stage3d·price-snap·confirm-dialog·onboarding-shop (classic 경로 회귀)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "GACHA-CRANE-1"
+  ],
+  "remaining": [
+    "상점 연결 PR·CI·보안·경제 독립 검증",
+    "병합·Pages 배포·실서비스 기술 확인",
+    "OWNER 실사용 판단(주관 품질)"
+  ],
+  "decisions": [
+    {
+      "what": "표시 계층만 교체, 서버·가격·확률·환급 불변, classic 경로 보존",
+      "why": "OWNER 정식 출시 승인과 재화 무결성",
+      "ref": "D-1191"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "Worker 변경 없음(서버·wrangler 불변), 신규 과금·시크릿 없음",
+      "state": "not_needed"
+    }
+  ],
+  "updated_at": "2026-12-08T11:35:09Z",
+  "head": null,
+  "next_steps": [
+    "상점 연결 PR 생성·CI",
+    "보안·경제 독립 검증(YACHTLAB-VERIFY) 후 병합",
+    "Pages 배포 후 기술 확인"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "rationale": "일반 UI·3D 기능 개발의 기본 모델",
+    "verified": "confirmed"
+  },
+  "delivery": {
+    "priority": "P1",
+    "risk": "high",
+    "verification": {
+      "scope": "재화·지급 표시 경로(요청·가격·확률 불변), 보안·경제 독립 검증",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "verification-missing"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "not_applicable",
+      "live_check": "not_run"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "소리 PR #570, 상점 연결 구현·시험 통과"
+  }
+}

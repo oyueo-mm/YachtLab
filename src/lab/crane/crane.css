@@ -70,3 +70,6 @@
 .crane-tile[data-dup="1"] { filter: saturate(.7); } .crane-tile[data-dup="1"] .crane-badge { box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
 .crane-srlist { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; }
 .crane-srlist button:focus-visible { position: fixed; left: 8px; top: 8px; width: auto; height: auto; padding: 8px 14px; background: #fff; color: #10141f; border-radius: 99px; z-index: 5; }
+.crane-r-btn:disabled { opacity: .45; cursor: default; }
+.crane-sum-bar { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 3; color: #fff; padding: 0 8px; }
+.crane-ten:has(.crane-sum-bar) .crane-grid.centre { top: 46%; }
