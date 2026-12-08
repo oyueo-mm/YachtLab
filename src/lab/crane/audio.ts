@@ -38,6 +38,8 @@ export const SOUND_LIST: readonly { id: SoundId; label: string; hint: string; lo
   { id: "coins", label: "중복 환급", hint: "차르르륵" },
 ];
 
+/** Gantry drive smoothing (GACHA-CRANE-3): slow gain and pitch ramps so a quick stick tap or a reversal never chirps, and no brightness above 2.2 kHz. */
+const GANTRY_SOFT = { maxHz: 2200, attack: 0.09, release: 0.16, pitch: 0.12, curve: 0.85 };
 type Loop = { src: AudioBufferSourceNode; gain: GainNode; lp: BiquadFilterNode; quietSince: number } | null;
 export type SoundEvent = { t: number; id: string; a?: number; b?: number; c?: number };
 
@@ -52,8 +54,8 @@ export class CraneAudio {
   private unsub: (() => void) | null = null;
   private variant = 0; private lastHit = 0; private lastClick = 0;
   private winchState = { s: 0, dir: 0, heavy: false };
-  /** Which winch-down sound is used: 0 the original, 1..3 the GACHA-CRANE-2 candidates (lab comparison; 0 keeps the old behaviour exactly). */
-  private downV = 0; private downActive = false;
+  /** Which winch-down sound is used: 0 the original, 1..3 the GACHA-CRANE-2 candidates; 1 (A, 기어 모터) is the OWNER's final choice (GACHA-CRANE-3). */
+  private downV = 1; private downActive = false;
   get winchDownVariant() { return this.downV; }
   set winchDownVariant(v: number) {
     const n = Math.max(0, Math.min(D.WINCH_DOWN_VARIANTS.length - 1, Math.round(v))); if (n === this.downV) return;
@@ -164,14 +166,15 @@ export class CraneAudio {
     L = { src, gain, lp, quietSince: ctx.currentTime }; this.loops[which] = L; return L;
   }
   /** speed 0..1 drives pitch (playbackRate), level and brightness together, like a real motor. */
-  private drive(which: "x" | "z" | "down" | "up", make: () => Float32Array, speed: number, level: number, lo = 0.55, hi = 1.35) {
+  private drive(which: "x" | "z" | "down" | "up", make: () => Float32Array, speed: number, level: number, lo = 0.55, hi = 1.35, soft?: { maxHz: number; attack: number; release: number; pitch: number; curve: number }) {
     const ctx = this.ctx; const L = which && this.loops[which];
     if (speed < 0.02 && !L) return;
     const l = this.loopFor(which, make); if (!l || !ctx) return;
     const s = Math.max(0, Math.min(1, speed)); const t = ctx.currentTime;
-    l.gain.gain.setTargetAtTime(s < 0.02 ? 0 : Math.pow(s, 0.65) * level, t, s < 0.02 ? 0.06 : 0.04);
-    l.src.playbackRate.setTargetAtTime(lo + (hi - lo) * s, t, 0.05);
-    l.lp.frequency.setTargetAtTime(700 + 5200 * s * s, t, 0.05);
+    const T = soft ?? { maxHz: 5900, attack: 0.04, release: 0.06, pitch: 0.05, curve: 0.65 };
+    l.gain.gain.setTargetAtTime(s < 0.02 ? 0 : Math.pow(s, T.curve) * level, t, s < 0.02 ? T.release : T.attack);
+    l.src.playbackRate.setTargetAtTime(lo + (hi - lo) * s, t, T.pitch);
+    l.lp.frequency.setTargetAtTime(700 + (T.maxHz - 700) * s * s, t, T.pitch);
     if (s < 0.02) { if (t - l.quietSince > 0.6) this.stopLoop(which); } else l.quietSince = t;
   }
   private stopLoop(which: "x" | "z" | "down" | "up") {
@@ -182,8 +185,8 @@ export class CraneAudio {
   /* ------------------------------------------------------------------------------------------------ the engine's hooks */
   power() { this.note("power"); this.shot("power", () => D.powerOn(), 0.5, 1, 0.2); }
   gantry(sx: number, sz: number) {
-    this.drive("x", D.gantryXLoop, sx, 0.5, 0.6, 1.4);
-    this.drive("z", D.gantryZLoop, sz, 0.55, 0.6, 1.35);
+    this.drive("x", D.gantryXLoop, sx, 0.46, 0.8, 1.2, GANTRY_SOFT);
+    this.drive("z", D.gantryZLoop, sz, 0.5, 0.8, 1.2, GANTRY_SOFT);
     if (this.record) this.note("gantry", sx, sz);
   }
   endStop() { this.note("endStop"); this.shot("endStop", () => D.endStop(), 0.8, 1, 0.1); }

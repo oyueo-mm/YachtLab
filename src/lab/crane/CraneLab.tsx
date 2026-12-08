@@ -73,7 +73,7 @@ export default function CraneLab() {
   const [quality, setQuality] = useState<(typeof QUALITY)[number]["id"]>("high");
   const [mode, setMode] = useState<Mode>("single");
   const [volume, setVolume] = useState(1);
-  const [descent, setDescent] = useState(0);
+  const [descent, setDescent] = useState(1);
   const rank = DRAW_TIERS.indexOf(tier);
   const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const live = useRef({ item, dup, tier, rank });

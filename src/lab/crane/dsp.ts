@@ -109,8 +109,34 @@ export function driveLoop(o: { sec: number; teeth: number; whine: number; whineA
   });
   return normalize(out, 0.7);
 }
-export const gantryXLoop = () => driveLoop({ sec: 1.4, teeth: 36, whine: 210, whineAmp: 0.16, rumble: 0.12, buzz: 0.1, click: 0.7, seed: 11 });
-export const gantryZLoop = () => driveLoop({ sec: 1.6, teeth: 22, whine: 112, whineAmp: 0.2, rumble: 0.2, buzz: 0.12, click: 0.95, seed: 23 });
+/**
+ * Gantry rail drive (GACHA-CRANE-3). The first version (driveLoop) had broadband hiss, a noisy 1.2 kHz "belt" band and sharp tooth clicks, which
+ * made a steady grating noise while the stick was held. This one is what a smooth motor on a rail sounds like: a low hum with soft harmonics,
+ * a low rumble (noise low-passed at ~200 Hz) and soft wheel thumps at the joints. Nothing above ~1.4 kHz. Played with playbackRate (speed) like before.
+ */
+export function railLoop(o: { sec: number; hum: number; thumps: number; rumble: number; seed: number; thump?: number }) {
+  const n = Math.round(o.sec * SR); const humCyc = Math.max(1, Math.round(o.hum * o.sec)); const wf = humCyc / o.sec; const thumps = Math.max(1, Math.round(o.thumps * o.sec));
+  const out = circular(o.sec, (b) => {
+    const r = rng(o.seed); const rum = onePoleLp(170), rum2 = onePoleLp(260);
+    for (let i = 0; i < n; i++) {
+      const t = i / SR; const sw = 1 + 0.06 * Math.sin(TAU * (2 / o.sec) * t); // slow, whole cycles per loop: no jump at the seam
+      let w = 0; for (let h = 1; h <= 3; h++) w += Math.sin(TAU * wf * h * t + h * 0.6) / (h * h * 0.9);
+      b[i] += w * 0.42 * sw + (rum(r() * 2 - 1) * 2.6 + rum2(r() * 2 - 1) * 1.1) * o.rumble;
+    }
+    // wheel thumps: a dull knock, evenly spaced with a little wear jitter, at most -14 dB of the hum
+    const th = o.thump ?? 0.16; const lp = onePoleLp(900);
+    for (let k = 0; k < thumps; k++) {
+      const t0 = Math.round(((k + (r() - 0.5) * 0.12) / thumps) * n); const f = 78 + (k % 3) * 9;
+      for (let i = 0; i < 700; i++) { const t = i / SR; const v = (Math.sin(TAU * f * t) * Math.exp(-t / 0.009) + lp(r() * 2 - 1) * Math.exp(-t / 0.004) * 0.35) * th; b[(t0 + i + n) % n] += v; }
+    }
+  });
+  return normalize(out, 0.7);
+}
+export const gantryXLoop = () => railLoop({ sec: 1.4, hum: 128, thumps: 12, rumble: 0.09, seed: 11 });
+export const gantryZLoop = () => railLoop({ sec: 1.6, hum: 92, thumps: 8, rumble: 0.12, seed: 23 });
+/** The version before GACHA-CRANE-3, kept for comparison in the lab. */
+export const gantryXLoopOld = () => driveLoop({ sec: 1.4, teeth: 36, whine: 210, whineAmp: 0.16, rumble: 0.12, buzz: 0.1, click: 0.7, seed: 11 });
+export const gantryZLoopOld = () => driveLoop({ sec: 1.6, teeth: 22, whine: 112, whineAmp: 0.2, rumble: 0.2, buzz: 0.12, click: 0.95, seed: 23 });
 /** Winch going down: a servo whine with a fine gear patter ("지이이잉"). */
 export const winchDownLoop = () => driveLoop({ sec: 1.2, teeth: 20, whine: 560, whineAmp: 0.34, rumble: 0.05, buzz: 0.05, click: 0.25, seed: 31 });
 /**
