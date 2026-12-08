@@ -52,6 +52,13 @@ export class CraneAudio {
   private unsub: (() => void) | null = null;
   private variant = 0; private lastHit = 0; private lastClick = 0;
   private winchState = { s: 0, dir: 0, heavy: false };
+  /** Which winch-down sound is used: 0 the original, 1..3 the GACHA-CRANE-2 candidates (lab comparison; 0 keeps the old behaviour exactly). */
+  private downV = 0; private downActive = false;
+  get winchDownVariant() { return this.downV; }
+  set winchDownVariant(v: number) {
+    const n = Math.max(0, Math.min(D.WINCH_DOWN_VARIANTS.length - 1, Math.round(v))); if (n === this.downV) return;
+    this.downV = n; this.stopLoop("down"); this.downActive = false;
+  }
   /** Every trigger, with time: the demo soundtrack is rendered from this log offline. */
   readonly log: SoundEvent[] = [];
   /** Time source for the log (capture mode replaces it with simulated time). */
@@ -148,7 +155,7 @@ export class CraneAudio {
   private loopNow(which: "x" | "z" | "down" | "up", make: () => Float32Array) {
     let L = this.loops[which]; if (L) return L;
     const ctx = this.build(); if (!ctx || !this.dry) return null;
-    const b = this.get(`loop-${which}`, make); if (!b) return null;
+    const b = this.get(which === "down" ? `loop-down${this.downV}` : `loop-${which}`, make); if (!b) return null;
     const src = ctx.createBufferSource(); src.buffer = b; src.loop = true;
     const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900; lp.Q.value = 0.6;
     const gain = ctx.createGain(); gain.gain.value = 0;
@@ -184,14 +191,21 @@ export class CraneAudio {
   stickClick(k: number, soft = false) { this.note(soft ? "stickBack" : "stick", k); const v = (this.variant = (this.variant + 1) % 3); this.shot(`stick${soft ? "S" : ""}${v}`, () => D.stickClick(9 + v * 5, soft), 0.5 + 0.4 * k, 0.96 + 0.08 * k, 0.04); }
   button(down: boolean) { this.note(down ? "buttonDown" : "buttonUp"); if (down) this.shot("buttonDown", () => D.buttonDown(), 1, 1, 0.14); else this.shot("buttonUp", () => D.buttonUp(), 0.8, 1, 0.08); }
   clawOpen() { this.note("clawOpen"); this.shot("clawOpen", () => D.clawOpen(), 0.8, 1, 0.1); }
-  clawClamp() { this.note("clawClamp"); this.stopLoop("down"); this.shot("clawClamp", () => D.clawClamp(), 1, 1, 0.14); }
+  clawClamp() { this.note("clawClamp"); this.stopLoop("down"); this.downActive = false; this.shot("clawClamp", () => D.clawClamp(), 1, 1, 0.14); }
   /** s: 0..1 speed of the cable; dir -1 down / +1 up; heavy: carrying a capsule. s=0 stops. */
   winch(s: number, dir: number, heavy = false) {
     this.winchState = { s, dir, heavy };
     if (this.record) this.note("winch", s, dir * (heavy ? 2 : 1));
-    if (s <= 0.001) { this.drive("down", D.winchDownLoop, 0, 0); this.drive("up", D.winchUpLoop, 0, 0); return; }
-    if (dir < 0) { this.drive("up", D.winchUpLoop, 0, 0); this.drive("down", D.winchDownLoop, s, 0.5, 0.7, 1.25); }
-    else { this.drive("down", D.winchDownLoop, 0, 0); this.drive("up", D.winchUpLoop, s, heavy ? 0.62 : 0.5, 0.75, 1.15); }
+    const down = () => D.winchDownLoopV(this.downV); const cand = this.downV > 0;
+    if (s <= 0.001) {
+      if (this.downActive) { this.downActive = false; if (cand) { this.note("winchEnd"); this.shot("winchEnd", () => D.winchEnd(), 0.8, 1, 0.1); } }
+      this.drive("down", down, 0, 0); this.drive("up", D.winchUpLoop, 0, 0); return;
+    }
+    if (dir < 0) {
+      if (!this.downActive) { this.downActive = true; if (cand) { this.note("winchStart"); this.shot("winchStart", () => D.winchStart(), 0.7, 1, 0.08); } }
+      this.drive("up", D.winchUpLoop, 0, 0); this.drive("down", down, s, 0.5, 0.7, 1.25);
+    }
+    else { this.drive("down", down, 0, 0); this.downActive = false; this.drive("up", D.winchUpLoop, s, heavy ? 0.62 : 0.5, 0.75, 1.15); }
   }
   /** Capsule physics contact. `x` is the world x of the contact (pans the sound). */
   capsuleHit(kind: string, speed: number, x: number) {
@@ -238,8 +252,23 @@ export class CraneAudio {
     }
   }
 
+  private timers = new Set<number>();
+  /** Lab comparison: a whole descent (start, speeding up, cruising, slowing, stop) with the currently chosen winch-down sound, speed shaped like the machine's own sweep. */
+  auditionDescent() {
+    this.unlock(); this.silence();
+    const total = 2.6; const t0 = performance.now();
+    const profile = (t: number) => t < 0.55 ? Math.pow(t / 0.55, 1.4) : t < 1.7 ? 1 : Math.max(0, Math.pow(1 - (t - 1.7) / 0.9, 1.6));
+    const step = () => {
+      const t = (performance.now() - t0) / 1000;
+      if (t >= total) { this.timers.delete(id); window.clearInterval(id); this.winch(0, 0); return; }
+      this.winch(Math.max(0.03, profile(t)), -1);
+    };
+    const id = window.setInterval(step, 40); this.timers.add(id); step();
+  }
+
   /** Stop everything now (leaving the screen, tab hidden, skip, reset). */
   silence() {
+    this.timers.forEach((id) => window.clearInterval(id)); this.timers.clear(); this.downActive = false;
     (Object.keys(this.loops) as ("x" | "z" | "down" | "up")[]).forEach((k) => this.stopLoop(k));
     this.sources.forEach((s) => { try { s.stop(); s.disconnect(); } catch { /* ended */ } }); this.sources.clear();
   }

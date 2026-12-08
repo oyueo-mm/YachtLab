@@ -4,6 +4,7 @@ import type { ItemDef } from "../../economy/live/catalog";
 import { tierLabel } from "../../shell/ItemViews";
 import { CraneEngine, type Phase } from "./engine";
 import { CraneAudio, SOUND_LIST, type SoundId } from "./audio";
+import * as D from "./dsp";
 import type { RevealState } from "./reveal";
 import { CraneFail } from "./CraneBoundary";
 import "./crane.css";
@@ -72,6 +73,7 @@ export default function CraneLab() {
   const [quality, setQuality] = useState<(typeof QUALITY)[number]["id"]>("high");
   const [mode, setMode] = useState<Mode>("single");
   const [volume, setVolume] = useState(1);
+  const [descent, setDescent] = useState(0);
   const rank = DRAW_TIERS.indexOf(tier);
   const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const live = useRef({ item, dup, tier, rank });
@@ -107,6 +109,7 @@ export default function CraneLab() {
 
   const sz = SIZES.find((s) => s.id === size)!;
   const again = () => { eng.current?.endReveal(); setReveal(null); };
+  const playAgain = () => { eng.current?.endReveal(); setReveal(null); setRun((n) => n + 1); };
   const stage = eng.current?.stage;
 
   return (
@@ -137,7 +140,7 @@ export default function CraneLab() {
         ) : mode === "single" ? (
           <div className="crane-host" style={{ height: sz.h }} ref={host} data-testid="crane-host">
             {reveal === "sealed" && <button type="button" className="crane-sr" onClick={() => stage?.open()}>캡슐 열기</button>}
-            {reveal === "shown" && item && <ResultCard item={item} tier={tier} dup={dup} onAgain={again} />}
+            {reveal === "shown" && item && <ResultCard item={item} tier={tier} dup={dup} onBack={again} onAgain={playAgain} costNote="연구실 · 차감 없음" />}
             {!reveal && phase === "caught" && null}
           </div>
         ) : (
@@ -151,6 +154,14 @@ export default function CraneLab() {
         <button type="button" onClick={() => { if (mode === "single") { eng.current?.endReveal(); setRun((n) => n + 1); } }}>처음부터</button>
         <button type="button" onClick={() => { if (mode === "single" && on) startReveal(); }}>캡슐 화면으로 바로</button>
         <label>소리 <input type="range" min={0} max={1} step={0.05} value={volume} onChange={(e) => setVolume(Number(e.target.value))} aria-label="시제품 소리 크기" /></label>
+      </div>
+      <div className="crane-descent" role="group" aria-label="집게 하강음 비교" data-testid="crane-descent">
+        <strong>집게 하강음 비교</strong>
+        <div className="row chips">
+          {D.WINCH_DOWN_VARIANTS.map((v, i) => <button key={i} type="button" title={v.hint} aria-pressed={descent === i} data-descent={i} onClick={() => { setDescent(i); audioRef.current!.winchDownVariant = i; audioRef.current!.auditionDescent(); }}>{v.label}</button>)}
+          <button type="button" onClick={() => audioRef.current!.auditionDescent()}>다시 듣기</button>
+        </div>
+        <small>고른 소리가 기계의 집게 하강에도 그대로 쓰여요. 기존은 시작·정지 소리 없이 지금과 같아요.</small>
       </div>
       <details className="crane-sounds"><summary>소리 하나씩 듣기</summary>
         <div className="row chips">
@@ -167,16 +178,32 @@ function SoundButton({ id, label, hint, loop, audio }: { id: SoundId; label: str
     onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !e.repeat) audio.audition(id, true); }} onKeyUp={(e) => { if (e.key === "Enter" || e.key === " ") stop(); }}>{label}</button>;
 }
 
-/** Name, rarity and the new / duplicate line, laid over the stage: the item stays the star. */
-export function ResultCard({ item, tier, dup, onAgain, againLabel = "다시 뽑기" }: { item: ItemDef; tier: DrawTier; dup: boolean; onAgain: () => void; againLabel?: string }) {
+/**
+ * F design (OWNER 12-08): the item is the star. A gradient at the bottom of the scene carries a small rarity line, the name, a small NEW (or the real refund
+ * with a short coin shower) and two frameless controls: 돌아가기 on the left, 한 번 더 on the right. No card, no border, no white pill.
+ * Arrival order: rarity → name → NEW / refund → controls. Any press or key while it plays jumps to the end; reduced motion shows everything at once.
+ * `costNote` is where the real shop will state the cost and whether it is charged (the lab says nothing is).
+ */
+export function ResultCard({ item, tier, dup, onBack, onAgain, backLabel = "돌아가기", costNote }: { item: ItemDef; tier: DrawTier; dup: boolean; onBack: () => void; onAgain?: () => void; backLabel?: string; costNote?: string }) {
   const coins = duplicateCoins(tier);
+  const [skip, setSkip] = useState(false);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); onBack(); } };
+    window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
+  }, [onBack]);
   return (
-    <div className="crane-result" data-tier={tier} role="status" aria-live="polite">
-      <div className="crane-result-name"><span className="crane-chip">{tierLabel(tier)}</span><strong>{item.name}</strong></div>
-      {dup ? <div className="crane-refund" aria-label={`중복 환급 ${coins}코인`}>
-        <span className="crane-coins" aria-hidden>{Array.from({ length: 9 }, (_, i) => <i key={i} style={{ ["--i" as string]: i }} />)}</span>중복 · +{coins} 코인
-      </div> : <div className="crane-new">새 상품</div>}
-      <button type="button" className="crane-again" onClick={onAgain}>{againLabel}</button>
+    <div className="crane-result" data-tier={tier} data-skip={skip ? 1 : undefined} role="group" aria-label={`${tierLabel(tier)} ${item.name} ${dup ? `중복 환급 ${coins}코인` : "새 상품"}`} onPointerDown={() => setSkip(true)}>
+      <div className="crane-r-info" role="status" aria-live="polite">
+        <span className="crane-r-tier">{tierLabel(tier)}</span>
+        <div className="crane-r-name"><strong>{item.name}</strong>{!dup && <span className="crane-r-new" aria-label="새 상품">NEW</span>}</div>
+        {dup && <div className="crane-refund">
+          <span className="crane-coins" aria-hidden>{Array.from({ length: 9 }, (_, i) => <i key={i} style={{ ["--i" as string]: i }} />)}</span>+{coins} 코인<span className="crane-r-dupnote"> · 중복 환급</span>
+        </div>}
+      </div>
+      <div className="crane-r-bar">
+        <button type="button" className="crane-r-btn crane-r-back" onClick={onBack}><span aria-hidden>‹</span> {backLabel}</button>
+        {onAgain && <button type="button" className="crane-r-btn crane-r-again" onClick={onAgain}>한 번 더 <span aria-hidden>↻</span>{costNote && <small>{costNote}</small>}</button>}
+      </div>
     </div>
   );
 }

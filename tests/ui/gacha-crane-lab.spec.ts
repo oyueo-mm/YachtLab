@@ -99,9 +99,10 @@ test("캡슐은 저절로 열리지 않고, 눌러야 열려 상품과 희귀도
   } else { const sr = page.getByRole("button", { name: "캡슐 열기" }); await sr.focus(); await sr.press("Enter"); }
   await expect(lab).toHaveAttribute("data-reveal", "shown", { timeout: 90000 });
   const card = page.locator(".crane-result");
-  await expect(card).toBeVisible(); await expect(card).toContainText("전설"); await expect(card).toContainText("새 상품");
-  expect(await page.locator(".crane-result button").count()).toBe(1);
-  if (FULL) { await card.getByRole("button", { name: "다시 뽑기" }).click(); await expect(lab).toHaveAttribute("data-phase", "idle", { timeout: 60000 }); }
+  await expect(card).toBeVisible(); await expect(card).toContainText("전설"); await expect(card).toContainText("NEW");
+  expect(await page.locator(".crane-result button").count()).toBe(2);
+  await expect(card.getByRole("button", { name: /돌아가기/ })).toBeVisible(); await expect(card.getByRole("button", { name: /한 번 더/ })).toBeVisible();
+  if (FULL) { await card.getByRole("button", { name: /돌아가기/ }).click(); await expect(lab).toHaveAttribute("data-phase", "idle", { timeout: 60000 }); }
 });
 
 test("스크린 리더용 버튼과 중복 표시", async ({ page, isMobile }) => {
@@ -134,6 +135,7 @@ for (const v of ["A", "B", "C"] as const) {
     // a tile opens the item for a closer look
     await page.locator("[data-testid=ten-grid] .crane-tile").first().click();
     await expect(page.locator(".crane-result")).toBeVisible({ timeout: 15000 });
+    await page.getByRole("button", { name: /돌아가기/ }).click(); await expect(page.locator(".crane-result")).toHaveCount(0);
     expect((page as unknown as { calls: string[] }).calls.filter((u) => /draw|economy|wallet/.test(u))).toEqual([]);
   });
 }
@@ -143,4 +145,24 @@ test("가로 넘침 없음", async ({ page }) => {
   await tap(page.getByRole("button", { name: "폰 세로" }));
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+});
+
+test("10연 C: 캡슐을 하나 눌러 열면 그 상품만 단독 공개되고 돌아오면 트레이에 나머지가 남는다", async ({ page }) => {
+  test.skip(!FULL, "10연 전체 흐름: CRANE_FULL=1 일 때만");
+  test.setTimeout(150000);
+  const lab = page.getByTestId("crane-lab");
+  await tap(lab.getByRole("button", { name: "낮음" }));
+  await tap(lab.getByRole("button", { name: "10연 C", exact: true }));
+  const host = page.getByTestId("ten-host"); await expect(host).toBeVisible({ timeout: 30000 });
+  await expect(host).toHaveAttribute("data-opened", "0");
+  { const b = page.getByRole("button", { name: "캡슐 3 열기" }); await b.focus(); await b.press("Enter"); }
+  await expect(page.locator(".crane-result")).toBeVisible({ timeout: 60000 });
+  await expect(host).toHaveAttribute("data-opened", "1");
+  await page.getByRole("button", { name: /돌아가기/ }).click();
+  await expect(page.locator(".crane-result")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "캡슐 3 열기" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "캡슐 4 열기" })).toHaveCount(1);
+  await page.getByRole("button", { name: "모두 열기" }).click();
+  await expect(host).toHaveAttribute("data-opened", "10", { timeout: 90000 });
+  await expect(page.locator(".crane-sum")).toContainText("NEW");
 });
