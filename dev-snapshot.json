@@ -1,14 +1,14 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 190,
-  "active": 94,
+  "tasks": 191,
+  "active": 95,
   "byStage": {
    "done": 88,
    "deploy": 5,
    "dev": 27,
    "verify": 51,
-   "merge": 7,
+   "merge": 8,
    "research": 7,
    "live": 4,
    "abandoned": 1
@@ -4327,6 +4327,68 @@
     "관리자 연구실 시제품으로만 구현, 운영 화면 불변",
     "소리는 다운로드 음원 없이 합성",
     "10연은 집게 한 번 조작 뒤의 장면부터 비교"
+   ]
+  },
+  {
+   "id": "GACHA-CRANE-3",
+   "goal": "인형뽑기 정식 적용: 수평 이동음 개선, 하강음 A 확정, 상점 뽑기(1회 F안·10연 C안)를 서버 영수증과 연결(가격·확률·환급·서버 불변)",
+   "cycle": "NEXT-UX",
+   "track": "GACHA-CRANE",
+   "status": "review",
+   "stage": "merge",
+   "stageBasis": "delivery.merge.state=waiting",
+   "priority": "P1",
+   "risk": "high",
+   "thread": "Ship crane gacha to live shop",
+   "branch": "claude/project-thread-tpw9ta",
+   "prs": [
+    570
+   ],
+   "head": null,
+   "updatedAt": "2026-12-08T11:35:09Z",
+   "lastStep": "소리 PR #570 생성, 상점 연결 구현·시험 통과(vitest·Playwright draw-crane 4건·기존 뽑기 시험 20건)",
+   "nextStep": "상점 연결 PR 생성·CI",
+   "remaining": 3,
+   "remainingFirst": [
+    "상점 연결 PR·CI·보안·경제 독립 검증",
+    "병합·Pages 배포·실서비스 기술 확인",
+    "OWNER 실사용 판단(주관 품질)"
+   ],
+   "dependsOn": [
+    "GACHA-CRANE-1"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": {
+    "status": "pending",
+    "sha": null
+   },
+   "merge": {
+    "state": "waiting",
+    "blockedBy": "verification-missing"
+   },
+   "deploy": {
+    "path": "pages",
+    "state": "not_applicable",
+    "liveCheck": "not_run",
+    "blockedBy": null
+   },
+   "approvals": [],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "verified": "confirmed"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "표시 계층만 교체, 서버·가격·확률·환급 불변, classic 경로 보존"
    ]
   },
   {
@@ -11321,7 +11383,7 @@
   ]
  },
  "decisions": {
-  "total": 584,
+  "total": 585,
   "latest": [
    {
     "n": 1210,
@@ -11364,6 +11426,12 @@
     "id": "D-1200",
     "title": "CI: 브라우저 입력이 같으면 통과한 전체 스위트를 재사용한다(레인 inputs) (2026-12-07, DEVOPS-7)",
     "file": "docs/context/decisions/D-1200.md"
+   },
+   {
+    "n": 1191,
+    "id": "D-1191",
+    "title": "상점 뽑기의 연출을 3D 인형뽑기 기계로 바꾼다(GACHA-CRANE-3). 1회는 기계 조작 → 캡슐 → F안 결과, 10연은 기계 한 번 → 캡슐 트레이(C안). 요청·가격·확률·중복 환급·영수증·서버는 그대로이고 표시 계층만 바뀐다.",
+    "file": "docs/context/decisions/D-1191.md"
    },
    {
     "n": 1190,
@@ -11556,12 +11624,6 @@
     "id": "D-1060",
     "title": "판매 종료(discontinued) 이모티콘은 일반 뽑기 풀과 모든 시즌 풀에서 제외한다. 채팅 상품의 뽑기 정책은 그대로다. 등급 확률·1회 250코인(10회 2,500)·중복 환급(25/50/100/250/500)은 불변이다. 일반 풀 190 → 174종, 크리스마스 풀 10 → 9",
     "file": "docs/context/decisions/D-1060.md"
-   },
-   {
-    "n": 1040,
-    "id": "D-1040",
-    "title": "추천 점수 3칸 줄을 지우고, 점수판·주사위 판 사이에 드래그 스플리터를 둔다(BOARD-SPACE-3)",
-    "file": "docs/context/decisions/D-1040.md"
    }
   ],
   "legacyCount": 431
