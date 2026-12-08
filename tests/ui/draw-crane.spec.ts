@@ -101,3 +101,18 @@ test("기계를 만들 수 없으면(WebGL 실패) 같은 영수증을 기존 �
   expect(server.submitted).toHaveLength(1);
   expect(snap.wallet.coins).toBe(1250);
 });
+
+test("기계 코드 조각을 못 받아도(배포 직후 옛 탭) 앱이 사라지지 않고 같은 영수증을 기존 결과 화면으로 보여 준다", async ({ page }) => {
+  test.setTimeout(120000);
+  await useMachine(page);
+  await page.route(/CraneShopStage-.*\.js/, (route) => route.fulfill({ status: 404, body: "not found" }));
+  const snap = drawAccount(1500);
+  const server = await drawServer(page, snap, [{ hand: "full", itemId: "dice.ruby" }]);
+  await page.goto(url);
+  await expect(page.locator(".draw-main")).toBeVisible();
+  await page.locator(".draw-main").click();
+  await expect(page.locator(".draw-result, .draw-showcase-wrap").first()).toBeVisible({ timeout: 60000 });
+  await expect(page.locator(".draw-main")).toBeVisible(); // the screen is still there
+  expect(server.submitted).toHaveLength(1);
+  expect(snap.wallet.coins).toBe(1250);
+});

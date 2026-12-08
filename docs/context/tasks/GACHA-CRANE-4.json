@@ -8,9 +8,11 @@
   "thread": "Ship crane gacha to live shop",
   "branch": "claude/project-thread-tpw9ta",
   "prs": [
-    572
+    572,
+    573,
+    574
   ],
-  "last_success_step": "기계 상시 유지·구간 계측·누수 시험 통과(소프트웨어 렌더링)",
+  "last_success_step": "#573 병합, 청크 404 후속(LoadBoundary) 시험 통과",
   "tests": [
     {
       "name": "vitest tests/gacha-crane*.test.ts",
@@ -64,7 +66,7 @@
     "priority": "P1",
     "risk": "high",
     "verification": {
-      "scope": "재화·지급 표시 경로(요청·가격·확률 불변), 보안·경제 독립 검증",
+      "scope": "청크 404 오류 경계(표시 계층, 재화 경로 불변)",
       "status": "pending"
     },
     "merge": {
