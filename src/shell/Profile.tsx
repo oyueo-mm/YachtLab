@@ -81,7 +81,8 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
 
   useEffect(() => {
     if (!accountSettings) return;
-    const frame = requestAnimationFrame(() => document.getElementById("profile-account-settings")?.focus());
+    // The screen can arrive a moment after the tap (its code is fetched on demand); do not pull focus out of the profile menu if it was reopened meanwhile.
+    const frame = requestAnimationFrame(() => { if (!document.querySelector('.top-profile-button[aria-expanded="true"]')) document.getElementById("profile-account-settings")?.focus(); });
     return () => cancelAnimationFrame(frame);
   }, [accountSettings, signedIn]);
   // The restore waits for the server record list: arriving later, it would push the remembered spot down.

@@ -370,6 +370,7 @@ test("족보 설명 아이콘은 이름 길이와 상관없이 이름 바로 뒤
     await page.getByRole("button", { name: "점수판 열기" }).click();
     scope = page.getByRole("dialog", { name: "점수판" });
   }
+  await expect(scope.locator("[data-category]").first()).toBeVisible(); // the play screen is its own chunk
   const gaps = await scope.locator("[data-category]").evaluateAll((rows) =>
     rows
       .filter((r) => r.getBoundingClientRect().height > 0)

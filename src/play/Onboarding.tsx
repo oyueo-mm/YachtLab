@@ -197,18 +197,8 @@ export function WelcomeDialog({ context, onFinish }: { context: LessonContext; o
   );
 }
 
-export const OPEN_SERVICE_INTRO_EVENT = "yachtlab:open-service-intro";
+export { OPEN_SERVICE_INTRO_EVENT } from "./service-intro-event";
 /** Mounted once by the app: the settings help asks it to show the service intro again. */
-export function ServiceIntroHost() {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    const show = () => setOpen(true);
-    window.addEventListener(OPEN_SERVICE_INTRO_EVENT, show);
-    return () => window.removeEventListener(OPEN_SERVICE_INTRO_EVENT, show);
-  }, []);
-  return open ? <ServiceIntroDialog onClose={() => setOpen(false)} /> : null;
-}
-
 /** Settings help: the service intro again, on its own (nothing is recorded, no answer is asked). */
 export function ServiceIntroDialog({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);

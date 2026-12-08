@@ -39,10 +39,15 @@ const offlineFiles = (): Plugin => ({
         if (group.has(file)) return;
         group.add(file);
         const chunk = bundle[file];
-        if (chunk?.type === "chunk") for (const dependency of chunk.imports) include(dependency, group);
+        if (chunk?.type === "chunk") {
+          for (const dependency of chunk.imports) include(dependency, group);
+          // The stylesheets Vite loads together with a chunk (also the ones of shared chunks) are needed offline too.
+          for (const css of (chunk as { viteMetadata?: { importedCss?: Set<string> } }).viteMetadata?.importedCss ?? []) group.add(css);
+        }
       };
+      // DEVOPS-7: the screens split out of the first bundle (App.tsx `screen()`) stay in the offline cache, as they were part of it.
       for (const file of roots) {
-        if (/^assets\/(?:index|worker|stage|table|physics-worker)-.*\.(?:js|css)$/.test(file)) include(file, assets);
+        if (/^assets\/(?:index|worker|stage|table|physics-worker|HumanGame|LocalGame|SoloGame|OnlineEntry|OnlineGame|OnlineWatch|Onboarding|Tutorial|MyGames|Profile|MatchRewards)-.*\.(?:js|css)$/.test(file)) include(file, assets);
         if (/^assets\/(?:(?:product-worker|review-worker|ReviewPage|EconomyPages)-.*\.(?:js|css)|pmf-.*\.wasm)$/.test(file)) include(file, optional);
       }
       for (const file of [`ai/${dpManifest.asset}`, "icons/yachtdicelab.svg", "icons/yachtdicelab-wordmark.svg",

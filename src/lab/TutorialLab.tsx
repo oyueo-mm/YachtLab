@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { HELP_GUIDES } from "../ui/help-guides";
 import { requestGuide } from "../ui/Coach";
-import { OPEN_SERVICE_INTRO_EVENT } from "../play/Onboarding";
+import { OPEN_SERVICE_INTRO_EVENT } from "../play/service-intro-event";
 import { t } from "../i18n";
 import type { Route } from "../routes";
 import { readTutorialState, reproduceFirstVisit, resetTutorialMarkers, type TutorialSnapshot } from "./tutorial-lab-state";
