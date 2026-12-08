@@ -4,6 +4,11 @@ async function startVeryHard(page: Page, trial: boolean) {
   await page.goto(trial ? "?ai-model=v5-r#play-setup" : "#play-setup");
   await page.getByRole("radiogroup", { name: "AI 난이도" }).getByText("매우 어려움", { exact: true }).click();
   await page.getByRole("radiogroup", { name: "선공" }).getByText("AI 먼저", { exact: true }).click();
+  // DEVOPS-7: these tests wait for the AI's first move, never for its pacing, so use the player-facing "빠르게" setting
+  // (half the delays between its rolls) instead of waiting out the default pacing on a loaded runner.
+  const advanced = page.locator(".setup-advanced");
+  if (!(await advanced.evaluate((d) => (d as HTMLDetailsElement).open))) await advanced.locator("summary").click();
+  await page.getByRole("radiogroup", { name: "AI 행동 속도" }).getByText("빠르게", { exact: true }).click();
   await page.getByRole("button", { name: "게임 시작" }).click();
 }
 

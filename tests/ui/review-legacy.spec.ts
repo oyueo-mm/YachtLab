@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./warm-profile";
 import { seedReplays } from "./review-fixtures";
 
 // Regression: replays saved in the formats that existed before the A5 screen still open, analyse,
