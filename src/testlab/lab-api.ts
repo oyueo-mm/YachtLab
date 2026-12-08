@@ -2,9 +2,9 @@ import type { PublicLook } from "../economy/live/catalog";
 import { labPrefix, LAB_DB_ROOT, LAB_STORAGE_ROOT } from "./mode";
 
 /**
- * TEST-LAB-1: the console's calls to the lab server. Every call carries the lab key in a header (never the URL or the
- * body); the server answers 404 LAB_OFF when no key is configured and 401 for a wrong one. These calls are made by the
- * key holder only; a seat's own commands travel over the seat's WebSocket like in production.
+ * TEST-LAB-1: the console's calls to the lab server. Every call carries the administrator lab session token in a header
+ * (LAB-FIX-1; never the URL or the body); the server answers 404 LAB_OFF when the lab is off and 401 LAB_AUTH without a valid
+ * administrator session. A seat's own commands travel over the seat's WebSocket like in production.
  */
 export type LabUsage = { roomsToday: number; dailyRoomLimit: number; liveRooms: number; maxRooms: number };
 export type LabAuth = { ok: true; usage: LabUsage; maxSeats: number; turnTimeoutMs: number | null; roomMaxAgeMs: number };
@@ -17,10 +17,10 @@ export class LabApiError extends Error {
   }
 }
 
-async function call<T>(base: string, key: string, path: string, body?: unknown): Promise<T> {
+async function call<T>(base: string, key: string /* the lab session token */, path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(base + path, { method: body === undefined ? "GET" : "POST", headers: { "x-lab-key": key, ...(body === undefined ? {} : { "content-type": "application/json" }) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    res = await fetch(base + path, { method: body === undefined ? "GET" : "POST", headers: { "x-lab-token": key, ...(body === undefined ? {} : { "content-type": "application/json" }) }, body: body === undefined ? undefined : JSON.stringify(body) });
   } catch {
     throw new LabApiError("NETWORK", "연구실 서버에 연결할 수 없어요.", 0);
   }

@@ -5,9 +5,9 @@ name: Deploy YachtDiceLab test-lab Worker (manual)
 #
 # Same trust split as the game Worker release (SEC-1-04) and the site release (DOMAIN-2): `prepare` builds the bundle WITHOUT
 # any Cloudflare credential; `approve` is the operator's click in the worker-production-approval Environment; `release` has the
-# credentials, installs wrangler without install scripts, verifies the hash and deploys that exact file. The lab key is the
-# GitHub secret LAB_KEY of the worker-production Environment (24+ random characters); it is written to the Worker as a secret
-# and is never printed or committed. WORKER_PRODUCTION_DEPLOY_ENABLED is the shared emergency stop.
+# credentials, installs wrangler without install scripts, verifies the hash and deploys that exact file. LAB-FIX-1: there is no
+# lab key any more. The lab Worker admits only an administrator session that the game Worker validates (LAB_VERIFY_URL in
+# worker/wrangler.lab.toml), so this release writes no secret. WORKER_PRODUCTION_DEPLOY_ENABLED is the shared emergency stop.
 on:
   workflow_dispatch: {}
 
@@ -83,12 +83,6 @@ jobs:
           ENABLED: ${{ vars.WORKER_PRODUCTION_DEPLOY_ENABLED }}
         run: |
           test "$ENABLED" = true || { echo 'Releases are stopped (WORKER_PRODUCTION_DEPLOY_ENABLED is not true).'; exit 1; }
-      # Before any Cloudflare write: the lab key must exist (the lab answers 404 without it, so deploying without it is pointless).
-      - name: The lab key is set
-        env:
-          LAB_KEY: ${{ secrets.LAB_KEY }}
-        run: |
-          [ "${#LAB_KEY}" -ge 24 ] || { echo '::error::Add the GitHub secret LAB_KEY (24 or more random characters) to the worker-production Environment, then start this workflow again.'; exit 1; }
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
@@ -117,20 +111,17 @@ jobs:
           BUNDLE: ${{ steps.bundle.outputs.bundle }}
           WRANGLER_SEND_METRICS: "false"
         run: npx wrangler deploy "$BUNDLE" --no-bundle --config worker/wrangler.lab.toml --name yachtlab-lab --message "lab git:${GITHUB_SHA:0:16} r:${GITHUB_RUN_ID}/${GITHUB_RUN_ATTEMPT}"
-      - name: Set the lab key as a Worker secret
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.WORKER_PRODUCTION_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.WORKER_PRODUCTION_ACCOUNT_ID }}
-          LAB_KEY: ${{ secrets.LAB_KEY }}
-          WRANGLER_SEND_METRICS: "false"
-        run: printf '%s' "$LAB_KEY" | npx wrangler secret put LAB_KEY --config worker/wrangler.lab.toml --name yachtlab-lab > /dev/null
-      # Public check, no key: the lab answers and reports that the key is configured.
+      # Public checks, no credential: the lab answers and reports itself on, and a request without an administrator session is refused.
       - name: Public check
         run: |
           base="https://yachtlab-lab.hoho96385210.workers.dev"
           for i in $(seq 1 12); do
             got=$(curl -fsS --max-time 15 -H "Origin: https://yachtdicelab.app" "$base/api/features" | jq -r '.lab' 2>/dev/null || true)
-            [ "$got" = true ] && { echo "lab Worker is up with the key configured"; exit 0; }
+            if [ "$got" = true ]; then
+              code=$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' -X POST -H "Origin: https://yachtdicelab.app" -H 'content-type: application/json' -d '{}' "$base/api/lab/auth" || true)
+              [ "$code" = 401 ] && { echo "lab Worker is up and refuses requests without an administrator session"; exit 0; }
+              echo "::error::lab/auth without a session answered $code (expected 401)"; exit 1
+            fi
             sleep 10
           done
           echo "::error::$base does not report lab=true"; exit 1

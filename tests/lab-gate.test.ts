@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { handleLabGate, labAdminRoutes, LAB_TICKET_MS, LAB_TOKEN_MS, type LabCrypto } from "../worker/src/admin/lab-gate";
+import { handleLabGate, labAdminRoutes, LAB_ONLINE_MS, LAB_TICKET_MS, LAB_TOKEN_MS, type LabCrypto } from "../worker/src/admin/lab-gate";
 import { can, parseAdminAccounts } from "../worker/src/admin/roles";
 import { MENUS, visibleMenus } from "../src/admin/shell/nav";
 
@@ -63,5 +63,57 @@ describe("LAB-ADMIN-1 lab gate", () => {
     expect(foreign!.status).toBe(403);
     expect(await call("/api/lab/other", { method: "POST" })).toBeNull();
     expect(await call("/api/lab/check", { method: "GET" })).toBeNull();
+  });
+});
+
+describe("LAB-FIX-1 online test lab session (online token + verify)", () => {
+  const post = (path: string, token?: string, over: Partial<Parameters<typeof handleLabGate>[2]> = {}) =>
+    handleLabGate(new Request("https://w" + path, { method: "POST", headers: token ? { authorization: "Bearer " + token } : {} }), new URL("https://w" + path), { originAllowed: true, crypto, roleOf: (id) => accounts.get(id), now: () => t, limited: async () => false, client: "c", ...over }, reply);
+  const labToken = async (who = OWNER, ttl = LAB_TOKEN_MS) => crypto.seal({ k: "lab-token", u: who, exp: t + ttl });
+
+  it("an administrator's lab token buys a 15 minute online token that never outlives the lab token; verify answers only ok + expiry", async () => {
+    const res = await post("/api/lab/online", await labToken());
+    expect(res!.status).toBe(200);
+    const { token, expiresAt } = (await res!.json()) as { token: string; expiresAt: number };
+    expect(expiresAt).toBe(t + LAB_ONLINE_MS);
+    const short = await post("/api/lab/online", await labToken(OWNER, 60_000));
+    expect(((await short!.json()) as { expiresAt: number }).expiresAt).toBe(t + 60_000);
+    const verified = await post("/api/lab/verify", token);
+    expect(verified!.status).toBe(200);
+    expect(await verified!.json()).toEqual({ ok: true, expiresAt });
+  });
+  it("each credential works at its own step only (ticket, lab token and online token are not interchangeable)", async () => {
+    const lab = await labToken();
+    const online = (await (await post("/api/lab/online", lab))!.json()) as { token: string };
+    const { ticket } = (await ticketFor(OWNER)).body as { ticket: string };
+    for (const wrong of [ticket, online.token]) expect((await post("/api/lab/online", wrong))!.status).toBe(404);
+    for (const wrong of [ticket, lab]) expect((await post("/api/lab/verify", wrong))!.status).toBe(404);
+    expect((await post("/api/lab/check", online.token))!.status).toBe(404);
+    expect((await post("/api/lab/session", online.token))!.status).toBe(404);
+  });
+  it("a removed or downgraded administrator, an expired token, junk and no credential all get the same 404", async () => {
+    for (const who of [VIEWER, GONE]) {
+      expect((await post("/api/lab/online", await labToken(who)))!.status).toBe(404);
+      const online = await crypto.seal({ k: "lab-online", u: who, exp: t + 1000 });
+      expect((await post("/api/lab/verify", online))!.status).toBe(404);
+    }
+    const ok = (await (await post("/api/lab/online", await labToken()))!.json()) as { token: string };
+    t += LAB_ONLINE_MS + 1;
+    expect((await post("/api/lab/verify", ok.token))!.status).toBe(404);
+    for (const bad of [undefined, "nope", "x."]) {
+      expect((await post("/api/lab/verify", bad))!.status).toBe(404);
+      expect((await post("/api/lab/online", bad))!.status).toBe(404);
+    }
+    expect((await post("/api/lab/verify", ok.token, { crypto: null }))!.status).toBe(404);
+  });
+  it("verify is the lab Worker's server-to-server call (no Origin needed) with its own, larger rate limit; the online route stays browser-origin only", async () => {
+    const lab = await labToken();
+    expect((await post("/api/lab/online", lab, { originAllowed: false }))!.status).toBe(403);
+    const online = (await (await post("/api/lab/online", lab))!.json()) as { token: string };
+    const keys: string[] = [];
+    const seen = await post("/api/lab/verify", online.token, { originAllowed: false, limited: async (key, perMinute) => (keys.push(key + ":" + perMinute), false) });
+    expect(seen!.status).toBe(200);
+    expect(keys).toEqual(["lab-verify:c:300"]);
+    expect((await post("/api/lab/verify", online.token, { originAllowed: false, limited: async () => true }))!.status).toBe(429);
   });
 });

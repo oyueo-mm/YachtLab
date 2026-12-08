@@ -5,7 +5,8 @@ import { RoomHost, type HostSocket, type HostStorage } from "../host";
 import { readConfig, type ConfigVars, type OnlineConfig } from "../config";
 import { readJsonObject } from "../limits";
 import { cryptoDiceSource, type DiceSource } from "../../../src/online/dice-source";
-import { GUEST_PREFIX, LAB_DICE_MAX, LAB_KEY_HEADER, LAB_KEY_MIN, LAB_MAX_SEATS, MAX_BODY, encoder, sameKey } from "./shared";
+import { GUEST_PREFIX, LAB_DICE_MAX, LAB_MAX_SEATS, MAX_BODY, encoder } from "./shared";
+import { LAB_TOKEN_HEADER, verifyAdminToken, type Verdict as AdminVerdict } from "./admin-verify";
 
 /**
  * TEST-LAB-1 (D-840~): the isolated online test environment.
@@ -15,8 +16,9 @@ import { GUEST_PREFIX, LAB_DICE_MAX, LAB_KEY_HEADER, LAB_KEY_MIN, LAB_MAX_SEATS,
  *   - no USERS / GUESTS / HUB / FRIENDS / ADMIN / DAILY / STATS bindings → no account, wallet, quest, achievement,
  *     record, ranking, presence, matchmaking, public list or statistics call is even expressible here;
  *   - no sign-in and no admin: seats are synthetic `lab_…` guests created by this Worker, never an account seat;
- *   - every create / join / preview / list / purge needs the LAB_KEY Worker secret (fail closed when unset); a seat
- *     itself is a bearer token like in production;
+ *   - every create / join / preview / list / purge needs an administrator session (LAB-FIX-1): a short token that the game
+ *     Worker issued to a signed-in administrator and re-validates on every check (worker/src/lab/admin-verify.ts). This Worker
+ *     holds no secret for it (fail closed when LAB_VERIFY_URL is unset); a seat itself is a bearer token like in production;
  *   - its own caps (live rooms, rooms per day, room lifetime) so test traffic cannot exhaust the account's free plan.
  * Docs: docs/online/TEST-LAB.md.
  */
@@ -24,8 +26,8 @@ import { GUEST_PREFIX, LAB_DICE_MAX, LAB_KEY_HEADER, LAB_KEY_MIN, LAB_MAX_SEATS,
 export interface LabEnv extends ConfigVars {
   ROOMS: DurableObjectNamespace<LabRoom>;
   DIRECTORY: DurableObjectNamespace<LabDirectory>;
-  /** Worker SECRET (≥ 24 characters). Unset or too short = every lab route answers 404 LAB_OFF. Never in wrangler.lab.toml. */
-  LAB_KEY?: string;
+  /** The game Worker's administrator verify route (LAB-FIX-1). Unset = every lab route answers 404 LAB_OFF. A plain var, not a secret. */
+  LAB_VERIFY_URL?: string;
   /** Local tests only: echoed by /healthz so a test talks to its own server process. */
   TEST_INSTANCE?: string;
 }
@@ -36,7 +38,7 @@ async function clientKey(request: Request): Promise<string> {
   return [...new Uint8Array(digest).slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-const CORS_HEADERS = "content-type, " + LAB_KEY_HEADER;
+const CORS_HEADERS = "content-type, " + LAB_TOKEN_HEADER;
 function json(status: number, body: unknown, origin: string | null, cache = "no-store"): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -317,35 +319,34 @@ export default {
     const directory = env.DIRECTORY.get(env.DIRECTORY.idFromName("directory"));
     const roomStub = (code: string) => env.ROOMS.get(env.ROOMS.idFromName(code));
     const client = await clientKey(request);
-    const keyConfigured = typeof env.LAB_KEY === "string" && env.LAB_KEY.length >= LAB_KEY_MIN;
-    /** null = the request holds the lab key; otherwise the refusal to return. */
-    const requireKey = async (): Promise<Response | null> => {
-      if (!keyConfigured) return fail(404, "LAB_OFF", "테스트 연구실이 꺼져 있어요.", allowed);
-      const given = request.headers.get(LAB_KEY_HEADER) ?? "";
-      if (given && (await sameKey(given, env.LAB_KEY!))) return null;
-      // Only WRONG keys count against the per-client limit (20 a minute): the holder of the key is never throttled by it.
-      if (await directory.hit("key:" + client, 20)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.", allowed);
-      return fail(401, "LAB_KEY", "연구실 키가 맞지 않아요.", allowed);
+    const labOn = typeof env.LAB_VERIFY_URL === "string" && env.LAB_VERIFY_URL.length > 0;
+    /** The administrator check (cached for a few seconds, fails closed). */
+    const adminVerdict = (token: string): Promise<AdminVerdict> =>
+      verifyAdminToken(token, { url: env.LAB_VERIFY_URL, fetch: (u, i) => fetch(u, i), now: Date.now, overLimit: () => directory.hit("verify:" + client, 30) });
+    const refusal = (verdict: AdminVerdict): Response | null => {
+      if (verdict === "ok") return null;
+      if (verdict === "off") return fail(404, "LAB_OFF", "테스트 연구실이 꺼져 있어요.", allowed);
+      if (verdict === "limited") return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.", allowed);
+      if (verdict === "unavailable") return fail(503, "LAB_AUTH_UNAVAILABLE", "관리자 확인 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.", allowed);
+      return fail(401, "LAB_AUTH", "관리자 연구실 세션이 필요해요. 관리자 화면의 연구실 메뉴에서 다시 열어 주세요.", allowed);
     };
+    /** null = the request carries a valid administrator session; otherwise the refusal to return. */
+    const requireAdmin = async (): Promise<Response | null> => refusal(await adminVerdict(request.headers.get(LAB_TOKEN_HEADER) ?? ""));
 
     try {
       // What this server offers: friend-room play only. No quick match, public list, sign-in, wallet, daily, statistics.
       if (url.pathname === "/api/features" && request.method === "GET")
-        return json(200, { quickMatch: false, publicSpectate: false, signIn: false, createSettings: true, defaultTurnTimeoutMs: config.turnTimeoutMs, backgroundMatch: false, activity: false, friendPublicSpectate: false, lab: keyConfigured }, allowed, "public, max-age=60");
+        return json(200, { quickMatch: false, publicSpectate: false, signIn: false, createSettings: true, defaultTurnTimeoutMs: config.turnTimeoutMs, backgroundMatch: false, activity: false, friendPublicSpectate: false, lab: labOn }, allowed, "public, max-age=60");
 
       // WebSocket: /ws/:code (seat or spectator) — the room itself authenticates the first frame; origin required.
       if (parts[0] === "ws" && parts.length === 2) {
         if (request.headers.get("Upgrade") !== "websocket") return new Response("expected websocket", { status: 426 });
         if (!allowed) return new Response("forbidden", { status: 403 });
-        // The key is required for every socket, spectators included (a browser cannot set headers on a socket, so it comes as
-        // `?lk=`; it is not forwarded to the room). Wrong keys count against the same limit.
-        if (!keyConfigured) return new Response("not found", { status: 404 });
-        const given = url.searchParams.get("lk") ?? "";
-        if (!given || !(await sameKey(given, env.LAB_KEY!))) {
-          if (given && (await directory.hit("key:" + client, 20))) return new Response("rate limited", { status: 429 });
-          return new Response("forbidden", { status: 401 });
-        }
-        url.searchParams.delete("lk");
+        // The administrator session is required for every socket, spectators included (a browser cannot set headers on a socket, so
+        // it comes as `?lt=`; it is not forwarded to the room).
+        const wsRefused = refusal(await adminVerdict(url.searchParams.get("lt") ?? ""));
+        if (wsRefused) return new Response(null, { status: wsRefused.status });
+        url.searchParams.delete("lt");
         const code = normalizeCode(parts[1]);
         const sid = code ? null : normalizeSpectateId(parts[1]);
         if (!code && !sid) return new Response("not found", { status: 404 });
@@ -356,19 +357,19 @@ export default {
 
       if (parts[0] === "api" && parts[1] === "lab") {
         if (request.method === "POST" && parts[2] === "auth" && parts.length === 3) {
-          const refused = await requireKey();
+          const refused = await requireAdmin();
           if (refused) return refused;
           return json(200, { ok: true, usage: await directory.usage(), maxSeats: LAB_MAX_SEATS, turnTimeoutMs: config.turnTimeoutMs, roomMaxAgeMs: config.maxAgeMs }, allowed);
         }
         if (request.method === "GET" && parts[2] === "rooms" && parts.length === 3) {
-          const refused = await requireKey();
+          const refused = await requireAdmin();
           if (refused) return refused;
           const rows = await directory.list();
           const rooms = await Promise.all(rows.map(async (row) => ({ code: row.code, createdAt: row.createdAt, summary: await roomStub(row.code).summary().catch(() => null) })));
           return json(200, { rooms }, allowed);
         }
         if (request.method === "POST" && parts[2] === "purge" && parts.length === 3) {
-          const refused = await requireKey();
+          const refused = await requireAdmin();
           if (refused) return refused;
           const codes = await directory.purge();
           await Promise.all(codes.map((code) => roomStub(code).destroy().catch(() => undefined)));
@@ -377,7 +378,7 @@ export default {
         // Scripted dice (TEST-LAB-2 ②): the next dice of a lab room come from this list, in order, then back to random.
         // Lab Worker only: production has no such path and its dice source is the CSPRNG only.
         if (request.method === "POST" && parts[2] === "dice" && parts.length === 3) {
-          const refused = await requireKey();
+          const refused = await requireAdmin();
           if (refused) return refused;
           const body = await readJsonObject(request, MAX_BODY);
           const code = typeof body.code === "string" ? normalizeCode(body.code) : null;
@@ -389,7 +390,7 @@ export default {
         // One call that makes a whole room: the first seat creates it, the others join. The tokens are returned to the console
         // (the key holder) only; each seat then plays through its own page like a normal player.
         if (request.method === "POST" && parts[2] === "room" && parts.length === 3) {
-          const refused = await requireKey();
+          const refused = await requireAdmin();
           if (refused) return refused;
           const body = await readJsonObject(request, MAX_BODY);
           const seats = Array.isArray(body.seats) ? (body.seats as SeatRequest[]).slice(0, LAB_MAX_SEATS) : [];
@@ -417,9 +418,9 @@ export default {
 
       if (parts[0] !== "api" || parts[1] !== "rooms") return fail(404, "NOT_FOUND", "없는 주소입니다.", allowed);
 
-      // The ordinary room routes, same paths and bodies as production, behind the lab key (the seat check is the seat's own token).
+      // The ordinary room routes, same paths and bodies as production, behind the administrator session (the seat check is the seat's own token).
       if (request.method === "POST" && parts.length === 2) {
-        const refused = await requireKey();
+        const refused = await requireAdmin();
         if (refused) return refused;
         const body = await readJsonObject(request, MAX_BODY);
         const settings = body.settings === undefined ? undefined : parseRoomSettings(body.settings);
@@ -440,9 +441,9 @@ export default {
       const isSeat = request.method === "POST" && parts.length === 4 && parts[3] === "seat";
       if (!isJoin && !isPeek && !isSeat) return fail(404, "NOT_FOUND", "없는 주소입니다.", allowed);
       if (isJoin || isPeek) {
-        const refused = await requireKey();
+        const refused = await requireAdmin();
         if (refused) return refused;
-      } else if (!keyConfigured) return fail(404, "LAB_OFF", "테스트 연구실이 꺼져 있어요.", allowed);
+      } else if (!labOn) return fail(404, "LAB_OFF", "테스트 연구실이 꺼져 있어요.", allowed);
       const body = isJoin || isSeat ? await readJsonObject(request, MAX_BODY) : undefined;
       const leave = isSeat && body?.leave === true;
       const verdict = await directory.check(client, code, isJoin || leave ? "join" : "peek");

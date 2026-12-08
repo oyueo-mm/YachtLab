@@ -2,7 +2,7 @@
 /**
  * TEST-LAB (D-945): the lab release runs with the production Cloudflare token, so before it deploys it checks that
  * worker/wrangler.lab.toml is still exactly "the isolated lab Worker": the name `yachtlab-lab`, the lab entry module, the two
- * lab Durable Object classes, the lab migration and a short list of numeric limits. Every line must match one of the allowed
+ * lab Durable Object classes, the lab migration, the fixed administrator-verify URL (the game API host) and a short list of numeric limits. Every line must match one of the allowed
  * shapes; routes, KV/D1/R2/service bindings, another name or another entry module fail. That keeps a change to this file
  * from pointing the token at another Worker (e.g. the game Worker `yachtlab-online`) or giving the lab a production binding.
  */
@@ -16,6 +16,7 @@ const ALLOWED = [
   new RegExp(`^name = "${LAB_WORKER}"$`),
   /^main = "src\/lab\/index\.ts"$/,
   /^compatibility_date = "\d{4}-\d{2}-\d{2}"$/,
+  /^compatibility_flags = \["global_fetch_strictly_public"\]$/,
   /^workers_dev = true$/,
   /^preview_urls = false$/,
   /^\[observability\]$/,
@@ -33,6 +34,7 @@ const ALLOWED = [
   /^new_sqlite_classes = \["LabRoom", "LabDirectory"\]$/,
   /^\[vars\]$/,
   /^ALLOWED_ORIGINS = "https:\/\/yachtdicelab\.app"$/,
+  /^LAB_VERIFY_URL = "https:\/\/api\.yachtdicelab\.app\/api\/lab\/verify"$/,
   new RegExp(`^(${NUMERIC_VARS.join("|")}) = "\\d{1,9}"$`),
 ];
 const REQUIRED = [
@@ -43,6 +45,7 @@ const REQUIRED = [
   /^new_sqlite_classes = \["LabRoom", "LabDirectory"\]$/m,
   /^redact_query_string = true$/m,
   /^ALLOWED_ORIGINS = "https:\/\/yachtdicelab\.app"$/m,
+  /^LAB_VERIFY_URL = "https:\/\/api\.yachtdicelab\.app\/api\/lab\/verify"$/m,
 ];
 
 /** @returns {string[]} problems (empty when the file is the plain lab Worker config) */

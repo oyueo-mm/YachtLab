@@ -13,15 +13,26 @@ import { can, type Role } from "./roles";
  *   2. game site: POST /api/lab/session {ticket} → a lab token (4 h). The administrator account is read from the
  *      ADMIN_ACCOUNTS secret AGAIN, so a removed or downgraded account gets nothing;
  *   3. game site: POST /api/lab/check (Bearer token) before a lab screen renders; same re-read on every call.
- * Without a valid token the site shows no lab screen (a direct #watch / #test-lab / ?lab=1 link opens home). The one
- * lab that touches a server (온라인 테스트 연구실) is additionally protected by its own LAB_KEY on the isolated lab server.
+ * Without a valid token the site shows no lab screen (a direct #watch / #test-lab / ?lab=1 link opens home).
+ *
+ * LAB-FIX-1: the one lab that touches a server (온라인 테스트 연구실) no longer asks for a typed LAB_KEY. Its isolated lab
+ * Worker accepts only an administrator session, in two more steps that reuse the same sealing:
+ *   4. test-lab console: POST /api/lab/online (Bearer lab token) → a `lab-online` token (15 min, same re-read of ADMIN_ACCOUNTS);
+ *      the console renews it while it is open and sends it to the lab Worker (header / socket query);
+ *   5. lab Worker (server to server, no browser involved): POST /api/lab/verify (Bearer lab-online token) → 200 only while the
+ *      account is still an administrator with lab.use. The lab Worker holds no secret and no production binding: it learns
+ *      "this token is valid right now" and nothing else (no account id is returned).
+ * Each kind only works at its own step (a lab token is not an online token and vice versa), so a token leaked from a socket
+ * URL opens nothing but the isolated lab Worker for at most 15 minutes.
  */
 export const LAB_ROUTES = ["watch", "tournament", "analysis", "dice-lab", "economy-lab", "cosmetics-lab", "test-lab", "tutorial-lab"] as const;
 export type LabRoute = (typeof LAB_ROUTES)[number];
 export const LAB_TICKET_MS = 60_000;
 export const LAB_TOKEN_MS = 4 * 3_600_000;
+/** LAB-FIX-1: the online test lab session (see below). Short on purpose; the console renews it while it is open. */
+export const LAB_ONLINE_MS = 15 * 60_000;
 
-type Sealed = { k: "lab-ticket" | "lab-token"; u: string; exp: number; r?: LabRoute };
+type Sealed = { k: "lab-ticket" | "lab-token" | "lab-online"; u: string; exp: number; r?: LabRoute };
 export type LabCrypto = { seal(value: unknown): Promise<string>; unseal<T>(sealed: string | null | undefined): Promise<T | null> };
 
 /** Console route: issue a short ticket for one lab (audited like a sensitive read). */
@@ -56,11 +67,13 @@ export async function handleLabGate(
   reply: (status: number, body: unknown) => Response,
 ): Promise<Response | null> {
   const path = url.pathname;
-  if ((path !== "/api/lab/session" && path !== "/api/lab/check") || request.method !== "POST") return null;
+  if (!["/api/lab/session", "/api/lab/check", "/api/lab/online", "/api/lab/verify"].includes(path) || request.method !== "POST") return null;
   const gone = () => reply(404, { error: { code: "NOT_FOUND", message: "없는 주소입니다." } });
-  if (!deps.originAllowed) return reply(403, { error: { code: "ORIGIN", message: "허용되지 않은 출처입니다." } });
+  // The verify call comes from the lab Worker (no Origin header); every other call is the game site's page.
+  const verify = path === "/api/lab/verify";
+  if (!verify && !deps.originAllowed) return reply(403, { error: { code: "ORIGIN", message: "허용되지 않은 출처입니다." } });
   if (!deps.crypto) return gone();
-  if (await deps.limited("lab-gate:" + deps.client, 60)) return reply(429, { error: { code: "RATE_LIMITED", message: "잠시 후 다시 시도해 주세요." } });
+  if (await deps.limited((verify ? "lab-verify:" : "lab-gate:") + deps.client, verify ? 300 : 60)) return reply(429, { error: { code: "RATE_LIMITED", message: "잠시 후 다시 시도해 주세요." } });
   const now = deps.now();
   const allowed = (s: Sealed | null, kind: Sealed["k"]): s is Sealed => {
     if (!s || s.k !== kind || typeof s.u !== "string" || typeof s.exp !== "number" || s.exp <= now) return false;
@@ -79,6 +92,19 @@ export async function handleLabGate(
     if (!allowed(t, "lab-ticket") || !t.r) return gone();
     const token = await deps.crypto.seal({ k: "lab-token", u: t.u, exp: now + LAB_TOKEN_MS } satisfies Sealed);
     return reply(200, { token, route: t.r, expiresAt: now + LAB_TOKEN_MS });
+  }
+  if (path === "/api/lab/online") {
+    const s = await deps.crypto.unseal<Sealed>(bearer(request));
+    if (!allowed(s, "lab-token")) return gone();
+    // Never outlives the lab token it came from.
+    const exp = Math.min(now + LAB_ONLINE_MS, s.exp);
+    const token = await deps.crypto.seal({ k: "lab-online", u: s.u, exp } satisfies Sealed);
+    return reply(200, { token, expiresAt: exp });
+  }
+  if (verify) {
+    const s = await deps.crypto.unseal<Sealed>(bearer(request));
+    if (!allowed(s, "lab-online")) return gone();
+    return reply(200, { ok: true, expiresAt: s.exp });
   }
   const s = await deps.crypto.unseal<Sealed>(bearer(request));
   if (!allowed(s, "lab-token")) return gone();

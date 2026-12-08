@@ -1,0 +1,32 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "LAB-FIX-1-ONLINE-LAB-AUTH",
+  "goal": "온라인 테스트 연구실의 LAB_KEY 직접 입력을 없애고, 관리자 인증에서 나온 15분 연구실 세션으로만 접근하게 한다(OWNER 12-08 LAB-FIX-1 ②). 크레인 흰 화면(①)은 다른 스레드.",
+  "cycle": "LAB-FIX-1",
+  "track": "TEST-LAB",
+  "status": "in_progress",
+  "thread": "cmsg_012b5mPN1bhJJ1JNbsYDmRxe2xC7ScuhgLMrHLoCWXHQxp",
+  "branch": "claude/project-thread-yp7gvg",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현·단위 시험(2318 pass)·Playwright 연구실 10건(로컬 Lab Worker + 게임 서버 대역) 통과",
+  "tests": [
+    { "name": "vitest 전체", "result": "pass", "note": "248 파일, 2318 통과" },
+    { "name": "tests/ui/test-lab.spec.ts desktop (로컬 Lab Worker)", "result": "pass", "note": "10건. 모바일 프로젝트는 시험이 skip" },
+    { "name": "운영 Worker 실제 라우트·Lab Worker 실제 배포 구성(workers.dev→api 호출)", "result": "not_run", "note": "이 세션에서 workers.dev 접근이 막혀 배포 뒤 확인 필요" }
+  ],
+  "depends_on": [],
+  "remaining": ["PR·CI", "독립 보안 검증(고위험: 관리자 인증·권한 코드)", "병합", "운영 Worker 수동 배포 승인", "연구실 Worker 수동 배포 승인", "배포 뒤 공개 점검"],
+  "decisions": [
+    { "what": "Lab Worker가 운영 Worker의 /api/lab/verify를 공개 HTTPS로 호출해 확인(서비스 바인딩·공유 시크릿 없음)", "why": "새 시크릿 없이 철회가 즉시 반영되고, Lab Worker에 운영 Worker 접근 경로(바인딩)를 만들지 않는다" },
+    { "what": "15분 lab-online 토큰(종류 분리), 콘솔이 4분마다 갱신, 확인 결과 30초 캐시, 미확인 토큰 분당 30회 제한", "why": "단기 세션·철회 반영·쓰레기 토큰이 운영 Worker로 번지지 않게" },
+    { "what": "열린 좌석 소켓은 철회로 끊지 않음(문서화)", "why": "합성 게스트 방뿐이며 새 연결·방 생성·정리는 모두 막힘, 방 수명 3시간 이내" }
+  ],
+  "approvals": [
+    { "item": "운영 Worker 수동 배포(lab-gate.ts 관리자 권한 코드, D-143)", "state": "pending", "ref": "병합 뒤 승인 링크" },
+    { "item": "연구실 Worker 수동 배포 워크플로 실행·승인(deploy-lab-worker.yml)", "state": "pending", "ref": "운영 Worker 배포 뒤" }
+  ],
+  "next_steps": ["PR 생성 → 독립 보안 검증 → 병합 → 운영 Worker 수동 배포 → 연구실 Worker 수동 배포 → 공개 점검"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-12-08T03:55:00Z"
+}
