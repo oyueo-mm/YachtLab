@@ -48,6 +48,7 @@ import { useUpdateAvailable } from "./version";
 import { LEGAL_VISIBLE, POLICY_ROUTES, type PolicyRoute } from "./legal/release";
 import { UpdateNotice } from "./shell/UpdateNotice";
 import { preloadScreensWhenIdle } from "./screen-preload";
+import { ScreenBoundary, loadScreen } from "./screen-recovery";
 import { diceRenderer } from "./settings";
 import { preloadDiceTableWhenIdle } from "./dice3d-loader";
 import { aiMatchConfig, finalizeNames, getAiSetup, getLocalSetup, type AiMatchConfig, type LocalOrder } from "./setup";
@@ -63,9 +64,16 @@ import { flushOffline, pageLeaveNote, refillTickets } from "./offline/rewards";
  */
 const LoadingNote = () => <p className="econ-note" role="status"><BrandMark /> 불러오는 중…</p>;
 function screen<P extends object>(load: () => Promise<{ default: (props: P) => React.ReactNode }>, fallback: "note" | "none" = "note") {
-  const Screen = lazy(load as () => Promise<{ default: ComponentType<P> }>);
+  const make = () => lazy(() => loadScreen(load) as Promise<{ default: ComponentType<P> }>);
+  // React keeps a failed lazy component failed, so "retry" swaps in a fresh one.
+  let Screen = make();
   return function LazyScreen(props: P) {
-    return <Suspense fallback={fallback === "note" ? <LoadingNote /> : null}><Screen {...props} /></Suspense>;
+    const [, rerender] = useState(0);
+    return (
+      <ScreenBoundary onRetry={() => { Screen = make(); rerender((n) => n + 1); }}>
+        <Suspense fallback={fallback === "note" ? <LoadingNote /> : null}><Screen {...props} /></Suspense>
+      </ScreenBoundary>
+    );
   };
 }
 const LocalGame = screen(() => import("./LocalGame"));
