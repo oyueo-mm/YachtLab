@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import "./testlab.css";
+import { LabSession, LabSessionError, LAB_SESSION_MESSAGES, labAuthServerUrl } from "./lab-session";
 import { LabApiError, clearLabBrowserData, labAuth, labMakeRoom, labPurge, labRooms, labSetDice, seedSeatStorage, type LabAuth, type LabRoomRow, type LabSeat } from "./lab-api";
 import { BUILD_ID } from "../version";
 import { buildReport } from "./diagnostics";
@@ -12,12 +13,14 @@ import { SeatMonitor, type TrailEntry } from "./seat-monitor";
  * TEST-LAB-1 — 온라인 테스트 연구실 (#test-lab). One person plays 2–4 seats (plus spectators) of a REAL online match on the
  * isolated lab server: every seat is the real app page in a full-size same-origin iframe with its own storage and its own
  * WebSocket (src/testlab/isolation.ts), so each one is a separate client of the real room engine. The console adds the seat
- * switcher, a status chip per seat, an optional autopilot per seat and clean-up. It holds the lab key (typed here, kept only
- * in this browser) and hands it to the seat pages through `window.__ylLabHost`; it never contacts the production server.
+ * switcher, a status chip per seat, an optional autopilot per seat and clean-up. It holds the administrator lab session
+ * (LAB-FIX-1: issued by the game Worker to the signed-in administrator, kept in memory only, renewed while open; there is no key to
+ * type) and hands its token to the seat pages through `window.__ylLabHost`. The only production call is that session request.
  * Docs: docs/online/TEST-LAB.md.
  */
 const SESSION_KEY = "yl.tl.console.session";
-const KEY_STORE = "yl.tl.console.key";
+/** Older builds kept a typed lab key here; it is removed on open. */
+const LEGACY_KEY_STORE = "yl.tl.console.key";
 const MAX_SEATS = 4;
 type Phase = "setup" | "stage";
 type Mode = "turns" | "simultaneous";
@@ -100,16 +103,25 @@ function SeatChip({ slot, name, monitor, active, onPick }: { slot: number; name:
 
 export default function TestLab({ onExit }: { onExit?: () => void }) {
   const server = labServerUrl();
-  // The key lives in this tab's sessionStorage only (never localStorage: this page is on the production origin). An older
-  // "remember" copy from an earlier build is removed.
-  const [key, setKey] = useState(() => {
-    try {
-      localStorage.removeItem(KEY_STORE);
-    } catch {
-      /* storage unavailable */
+  // LAB-FIX-1: no typed key. The administrator session lives in this object's memory (src/testlab/lab-session.ts); a key an older
+  // build left in this browser is removed.
+  const authServer = labAuthServerUrl();
+  const [lost, setLost] = useState("");
+  const lab = useRef<LabSession | null>(null);
+  if (!lab.current) {
+    for (const store of [localStorage, sessionStorage]) {
+      try {
+        store.removeItem(LEGACY_KEY_STORE);
+      } catch {
+        /* storage unavailable */
+      }
     }
-    return sessionStorage.getItem(KEY_STORE) ?? "";
-  });
+    lab.current = new LabSession(authServer, (reason) => {
+      setAuth(null);
+      setLost(LAB_SESSION_MESSAGES[reason]);
+    });
+  }
+  const token = useCallback(() => lab.current!.token(), []);
   const [auth, setAuth] = useState<LabAuth | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -129,8 +141,6 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
   const [menu, setMenu] = useState(false);
   const [isolation, setIsolation] = useState<Record<number, string | null>>({});
   const [trail, setTrail] = useState<TrailEntry[]>([]);
-  const keyRef = useRef(key);
-  keyRef.current = key;
   const monitors = useRef(new Map<number, SeatMonitor>());
   const frames = useRef(new Map<number, HTMLIFrameElement>());
   const [, bump] = useState(0);
@@ -141,10 +151,10 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
   const note = useCallback((e: TrailEntry) => setTrail((t) => [...t.slice(-399), e]), []);
   /** An operator step (the reproduction steps of a diagnostics report). */
   const op = useCallback((detail: string, slot = 0) => note({ at: Date.now(), slot, kind: "op", detail }), [note]);
-  // The host object the seat pages read (same origin only): the lab key and their isolation report.
+  // The host object the seat pages read (same origin only): the lab session token and their isolation report.
   useEffect(() => {
     const host: LabHost = {
-      key: () => keyRef.current,
+      token: () => lab.current!.token(),
       report: (slot, state) => setIsolation((cur) => ({ ...cur, [slot]: state.ok ? null : state.reason ?? "storage" })),
       log: (slot, kind, text) => note({ at: Date.now(), slot, kind, detail: text }),
       faults: (slot) => faultsRef.current.get(slot),
@@ -169,41 +179,50 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
     if (!server || !session?.code) return;
     for (const seat of session.seats) {
       if (!seat.seat || monitors.current.has(seat.slot)) continue;
-      const m = new SeatMonitor(server, session.code, seat.seat.token, seat.slot, note, key.trim());
+      const m = new SeatMonitor(server, session.code, seat.seat.token, seat.slot, note, token);
       monitors.current.set(seat.slot, m);
       m.start();
     }
     bump((n) => n + 1);
-  }, [server, session, note]);
+  }, [server, session, note, token]);
 
   const connect = async (event?: React.FormEvent) => {
     event?.preventDefault();
     if (!server) return;
     setBusy(true);
     setError("");
+    setLost("");
     try {
-      setAuth(await labAuth(server, key.trim()));
-      sessionStorage.setItem(KEY_STORE, key.trim());
-      void refresh(key.trim());
+      await lab.current!.start();
+      setAuth(await labAuth(server, token()));
+      void refresh();
     } catch (e) {
       setAuth(null);
-      setError(e instanceof LabApiError ? (e.code === "LAB_OFF" ? "연구실 서버에 키가 설정되어 있지 않아요." : e.code === "LAB_KEY" ? "키가 맞지 않아요." : e.message) : "연결하지 못했어요.");
+      lab.current!.stop();
+      setError(
+        e instanceof LabSessionError
+          ? e.message
+          : e instanceof LabApiError
+            ? e.code === "LAB_OFF" ? "테스트 연구실 서버가 꺼져 있어요." : e.code === "LAB_AUTH" ? LAB_SESSION_MESSAGES.denied : e.message
+            : "연결하지 못했어요.",
+      );
     } finally {
       setBusy(false);
     }
   };
-  const refresh = useCallback(async (k = keyRef.current) => {
+  const refresh = useCallback(async () => {
     if (!server) return;
     try {
-      setRooms(await labRooms(server, k));
+      setRooms(await labRooms(server, token()));
     } catch {
       /* the list is a convenience */
     }
-  }, [server]);
+  }, [server, token]);
 
-  // A reload on the console restores the running session when its room still exists.
+  // Opening the console connects it with the administrator session; a reload restores a running session when its room still exists.
   useEffect(() => {
-    if (key && server && !auth) void connect();
+    if (server && !auth) void connect();
+    return () => lab.current?.stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -219,7 +238,7 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
       const seeds = picked.map(() => (Math.random() * 2 ** 31) >>> 0);
       let made: Awaited<ReturnType<typeof labMakeRoom>> | null = null;
       if (!manual) {
-        made = await labMakeRoom(server, key.trim(), {
+        made = await labMakeRoom(server, token(), {
           seats: picked.map((d, i) => ({ name: d.name.trim() || `테스터${i + 1}`, look: buildLook(d.look, seeded(seeds[i])) })),
           maxPlayers: count,
           settings: { mode, timeoutMs: mode === "simultaneous" ? timeoutMs ?? 120_000 : timeoutMs },
@@ -259,7 +278,7 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
       setPhase("setup");
       setTrail([]);
       await new Promise((r) => setTimeout(r, 400));
-      await labPurge(server, key.trim()).catch(() => undefined);
+      await labPurge(server, token()).catch(() => undefined);
       await clearLabBrowserData();
       void refresh();
     } finally {
@@ -353,7 +372,7 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
       return;
     }
     try {
-      const out = await labSetDice(server, keyRef.current.trim(), session.code, faces);
+      const out = await labSetDice(server, token(), session.code, faces);
       op(`주사위 지정: ${label}${faces.length ? ` [${faces.join("")}]` : ""}`);
       setDiceNote(faces.length ? `다음 주사위 ${out.queued}개를 순서대로 써요. 다 쓰면 무작위로 돌아와요.` : "무작위로 돌아갔어요.");
     } catch (e) {
@@ -418,15 +437,13 @@ export default function TestLab({ onExit }: { onExit?: () => void }) {
           <h2 id="tl-title">온라인 테스트 연구실</h2>
           <p className="tl-note">혼자서 2~4명의 참가자와 관전자를 직접 조작해 실제 온라인 대전을 시험해요. 실제 서버와 분리된 연구실 서버에서만 동작하고, 코인·퀘스트·전적은 쌓이지 않아요.</p>
           {!auth ? (
-            <form className="tl-card" onSubmit={connect}>
-              <label>
-                연구실 키
-                <input type="password" autoComplete="current-password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Worker 비밀 값 LAB_KEY" />
-              </label>
-              <p className="tl-note">키는 이 탭에만 두고 탭을 닫으면 사라져요. 비밀번호 관리자로 채우면 편해요.</p>
-              <button type="submit" className="primary" disabled={busy || key.trim().length < 8}>{busy ? "확인 중…" : "연결"}</button>
-              {error && <p role="alert" className="tl-error">{error}</p>}
-            </form>
+            <div className="tl-card" aria-busy={busy}>
+              {busy ? <p className="tl-note" role="status">관리자 권한을 확인하는 중…</p> : <p className="tl-note">관리자 인증으로 연결해요.</p>}
+              {(error || lost) && <p role="alert" className="tl-error">{error || lost}</p>}
+              {!busy && (
+                <button type="button" className="primary" onClick={() => void connect()}>다시 연결</button>
+              )}
+            </div>
           ) : (
             <div className="tl-card">
               <fieldset>
