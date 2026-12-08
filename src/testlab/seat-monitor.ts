@@ -43,7 +43,7 @@ export class SeatMonitor {
     token: string,
     readonly slot: number,
     private readonly note: (e: TrailEntry) => void = () => undefined,
-    labKey = "",
+    labToken: () => string = () => "",
   ) {
     const trail = (kind: string, detail: string) => this.note({ at: Date.now(), slot, kind, detail });
     this.conn = new OnlineConnection(base, code, token, {
@@ -68,7 +68,10 @@ export class SeatMonitor {
         this.set({ fatal: message });
         trail("fatal", `${reason ?? ""} ${message}`);
       },
-    }, () => (labKey ? "?lk=" + encodeURIComponent(labKey) : ""));
+    }, () => {
+      const t = labToken();
+      return t ? "?lt=" + encodeURIComponent(t) : "";
+    });
   }
 
   start() {

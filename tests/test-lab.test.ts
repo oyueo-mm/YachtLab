@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sameKey, LAB_KEY_MIN, LAB_MAX_SEATS } from "../worker/src/lab/shared";
+import { LAB_MAX_SEATS } from "../worker/src/lab/shared";
 import { prefixed } from "../src/testlab/isolation";
 import { LOOK_PRESETS, buildLook, seeded } from "../src/testlab/looks";
 import { buildReport } from "../src/testlab/diagnostics";
@@ -34,15 +34,7 @@ class MemoryStorage implements Storage {
   [name: string]: unknown;
 }
 
-describe("TEST-LAB: lab key comparison", () => {
-  it("accepts the same key and rejects every other (length, prefix, empty)", async () => {
-    const key = "k".repeat(LAB_KEY_MIN);
-    expect(await sameKey(key, key)).toBe(true);
-    expect(await sameKey(key + "x", key)).toBe(false);
-    expect(await sameKey(key.slice(0, -1), key)).toBe(false);
-    expect(await sameKey("", key)).toBe(false);
-    expect(await sameKey("K".repeat(LAB_KEY_MIN), key)).toBe(false);
-  });
+describe("TEST-LAB: seat cap", () => {
   it("keeps a small seat cap on the server", () => expect(LAB_MAX_SEATS).toBeLessThanOrEqual(8));
 });
 
@@ -108,7 +100,7 @@ describe("TEST-LAB: diagnostics report", () => {
     expect(report.steps).toHaveLength(1);
     expect(report.events[0]).toContain("view");
     expect(text).not.toContain("WATCH-KEY-SHOULD-NOT-LEAK");
-    expect(text).not.toMatch(/token|x-lab-key/i);
+    expect(text).not.toMatch(/token|x-lab-token|x-lab-key/i);
   });
 });
 
@@ -121,7 +113,8 @@ describe("TEST-LAB: wiring", () => {
     const toml = readFileSync(new URL("../worker/wrangler.lab.toml", import.meta.url), "utf8");
     const bindings = [...toml.matchAll(/^name = "([A-Z_]+)"/gm)].map((m) => m[1]);
     expect(bindings.sort()).toEqual(["DIRECTORY", "ROOMS"]);
-    expect(toml).not.toMatch(/LAB_KEY\s*=/); // the key is a Worker secret, never in the file
+    expect(toml).not.toMatch(/LAB_KEY\s*=/); // LAB-FIX-1: no lab key at all, the lab admits administrator sessions only
+    expect(toml).toMatch(/^LAB_VERIFY_URL = "https:\/\/api\.yachtdicelab\.app\/api\/lab\/verify"$/m);
     expect(toml).toMatch(/^name = "yachtlab-lab"$/m);
     const source = readFileSync(new URL("../worker/src/lab/index.ts", import.meta.url), "utf8");
     const exports = [...source.matchAll(/^export (?:default|class|interface|const|function|async function|type) ?(\w+)?/gm)].map((m) => m[0]);

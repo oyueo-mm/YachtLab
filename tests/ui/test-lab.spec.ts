@@ -1,19 +1,50 @@
 import { returningVisitorState } from "./visitor";
 import { expect, test, type BrowserContext, type FrameLocator, type Page } from "@playwright/test";
-import { startLocalWorker, type LocalWorker } from "../helpers/wrangler";
+import { createServer, type Server } from "node:http";
+import { startLocalWorker, freePort, type LocalWorker } from "../helpers/wrangler";
 
 /**
  * TEST-LAB-1: the 온라인 테스트 연구실 against the LOCAL lab Worker (wrangler dev with worker/wrangler.lab.toml — the same
  * isolated Worker that is deployed, nothing external). One browser page plays several seats of a real online match through the console:
  * every seat is the real app page in an iframe with its own storage and WebSocket.
  */
-const KEY = "lab-test-key-0123456789-abcdefgh";
+/**
+ * LAB-FIX-1: there is no key to type. The console asks the game server for an administrator lab session (`/api/lab/online`) and
+ * the lab Worker asks the same server whether that token is valid (`/api/lab/verify`). Here that game server is a tiny local
+ * stand-in (the real routes are covered by tests/lab-gate.test.ts); `admin` switches the administrator on and off.
+ */
+let admin = true;
+let issued = 0;
+const valid = new Set<string>();
+const mint = () => {
+  const token = "A" + String(++issued).padStart(15, "0") + "." + "x".repeat(60);
+  valid.add(token);
+  return token;
+};
+let game: Server;
+let gameUrl = "";
+let KEY = ""; // a valid session token for direct requests to the lab Worker
 let worker: LocalWorker;
 let context: BrowserContext | null = null;
 test.beforeAll(async ({}, testInfo) => {
   if (testInfo.project.name === "mobile") return;
   test.setTimeout(120_000);
-  worker = await startLocalWorker({ LAB_KEY: KEY, ALLOWED_ORIGINS: "http://127.0.0.1:5173", MAX_ROOMS: "6", DAILY_ROOM_LIMIT: "60", CREATE_PER_MINUTE: "100", JOIN_PER_MINUTE: "500" }, { config: "worker/wrangler.lab.toml" });
+  const port = await freePort();
+  gameUrl = `http://127.0.0.1:${port}`;
+  game = createServer((req, res) => {
+    const bearer = (req.headers.authorization ?? "").replace(/^Bearer\s+/i, "");
+    const send = (status: number, body: unknown) => {
+      res.writeHead(status, { "content-type": "application/json", "access-control-allow-origin": "http://127.0.0.1:5173", "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "POST" });
+      res.end(JSON.stringify(body));
+    };
+    if (req.method === "OPTIONS") return send(204, {});
+    if (req.method === "POST" && req.url === "/api/lab/online") return admin ? send(200, { token: mint(), expiresAt: Date.now() + 600_000 }) : send(404, {});
+    if (req.method === "POST" && req.url === "/api/lab/verify") return admin && valid.has(bearer) ? send(200, { ok: true, expiresAt: Date.now() + 600_000 }) : send(404, {});
+    send(404, {});
+  });
+  await new Promise<void>((r) => game.listen(port, "127.0.0.1", r));
+  KEY = mint();
+  worker = await startLocalWorker({ LAB_VERIFY_URL: `${gameUrl}/api/lab/verify`, ALLOWED_ORIGINS: "http://127.0.0.1:5173", MAX_ROOMS: "6", DAILY_ROOM_LIMIT: "60", CREATE_PER_MINUTE: "100", JOIN_PER_MINUTE: "500" }, { config: "worker/wrangler.lab.toml" });
 });
 test.afterEach(async () => {
   await context?.close().catch(() => undefined);
@@ -21,15 +52,18 @@ test.afterEach(async () => {
 });
 test.afterAll(async () => {
   await worker?.stop();
+  if (game) await new Promise((r) => game.close(r));
+});
+test.beforeEach(() => {
+  admin = true;
 });
 
-const consoleUrl = () => `?online-server=${encodeURIComponent(worker.url)}#test-lab`;
+const consoleUrl = () => `?online-server=${encodeURIComponent(worker.url)}&lab-auth-server=${encodeURIComponent(gameUrl)}#test-lab`;
 async function openConsole(browser: import("@playwright/test").Browser, viewport = { width: 1280, height: 900 }, mobile = false) {
   context = await browser.newContext({ storageState: returningVisitorState(), viewport, isMobile: mobile, hasTouch: mobile, baseURL: "http://127.0.0.1:5173/YachtLab/", reducedMotion: "reduce" });
   const page = await context.newPage();
   await page.goto(consoleUrl());
-  await page.getByLabel("연구실 키").fill(KEY);
-  await page.getByRole("button", { name: "연결", exact: true }).click();
+  // no key form: the signed-in administrator connects by itself
   await expect(page.getByRole("radiogroup", { name: "참가자 수" })).toBeVisible();
   return page;
 }
@@ -52,26 +86,45 @@ async function playRound(f: FrameLocator) {
   }).toPass({ timeout: 15_000 });
 }
 
-test("연구실 키가 없거나 틀리면 막히고, 맞으면 설정 화면이 열린다", async ({ browser }, info) => {
+test("관리자 인증만으로 연결된다: 키 입력 화면이 없고, 관리자가 아니면 막히며, 다시 연결할 수 있다", async ({ browser }, info) => {
   test.skip(info.project.name === "mobile", "직접 브라우저 컨텍스트를 만든다");
   context = await browser.newContext({ storageState: returningVisitorState(), viewport: { width: 1280, height: 900 }, baseURL: "http://127.0.0.1:5173/YachtLab/", reducedMotion: "reduce" });
   const page = await context.newPage();
+  admin = false;
   await page.goto(consoleUrl());
-  await page.getByLabel("연구실 키").fill("wrong-key-wrong-key-wrong-key-0000");
-  await page.getByRole("button", { name: "연결", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("키가 맞지 않아요");
-  await page.getByLabel("연구실 키").fill(KEY);
-  await page.getByRole("button", { name: "연결", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("관리자 연구실 권한을 확인하지 못했어요");
+  await expect(page.getByRole("radiogroup", { name: "참가자 수" })).toHaveCount(0);
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
+  await expect(page.getByLabel("연구실 키")).toHaveCount(0);
+  admin = true;
+  await page.getByRole("button", { name: "다시 연결" }).click();
   await expect(page.getByRole("radiogroup", { name: "참가자 수" })).toBeVisible();
+  // the session token is memory only: nothing of it in storage or in the address
+  const stored = await page.evaluate(() => JSON.stringify({ l: { ...localStorage }, s: { ...sessionStorage }, u: location.href }));
+  expect(stored).not.toContain("xxxxxxxxxx");
 });
 
-test("소켓도 연구실 키가 있어야 열린다(관전 포함): 키 없음·틀림은 401, 맞는 키는 방 확인 단계(없는 방 404)까지 간다", async ({ request }, info) => {
+test("서버는 관리자 세션이 없으면 모든 연구실 요청을 거절한다(소켓·관전 포함)", async ({ request }, info) => {
   test.skip(info.project.name === "mobile", "직접 브라우저 컨텍스트를 만든다");
   const headers = { origin: "http://127.0.0.1:5173", upgrade: "websocket", connection: "Upgrade", "sec-websocket-version": "13", "sec-websocket-key": "dGhlIHNhbXBsZSBub25jZQ==" };
   const status = async (query: string) => (await request.get(`${worker.url}/ws/ABC234${query}`, { headers, failOnStatusCode: false })).status();
   expect(await status("")).toBe(401);
-  expect(await status("?lk=wrong-key-wrong-key-wrong-key-0000")).toBe(401);
-  expect(await status(`?lk=${encodeURIComponent(KEY)}`)).toBe(404);
+  expect(await status("?lt=wrong-token")).toBe(401);
+  expect(await status("?lt=" + encodeURIComponent("A".repeat(16) + "." + "y".repeat(60)))).toBe(401); // well formed, never issued
+  expect(await status("?lk=" + encodeURIComponent(KEY))).toBe(401); // the old key parameter is gone
+  expect(await status(`?lt=${encodeURIComponent(KEY)}`)).toBe(404); // administrator: reaches the room check (no such room)
+  // HTTP: no token, junk, the old header, and a valid token whose administrator was removed (fresh token, so not cached)
+  const rooms = (h: Record<string, string>) => request.get(`${worker.url}/api/lab/rooms`, { headers: { origin: "http://127.0.0.1:5173", ...h }, failOnStatusCode: false });
+  expect((await rooms({})).status()).toBe(401);
+  expect((await rooms({ "x-lab-token": "junk" })).status()).toBe(401);
+  expect((await rooms({ "x-lab-key": KEY })).status()).toBe(401);
+  expect((await rooms({ "x-lab-token": KEY })).status()).toBe(200);
+  const fresh = mint();
+  admin = false;
+  expect((await rooms({ "x-lab-token": fresh })).status()).toBe(401);
+  // room creation and the room routes need the session too
+  expect((await request.post(`${worker.url}/api/lab/room`, { data: { seats: [{ name: "a" }, { name: "b" }] }, headers: { origin: "http://127.0.0.1:5173" }, failOnStatusCode: false })).status()).toBe(401);
+  expect((await request.post(`${worker.url}/api/rooms`, { data: { name: "a" }, headers: { origin: "http://127.0.0.1:5173" }, failOnStatusCode: false })).status()).toBe(401);
 });
 
 test("3인 동시 진행: 한 사람이 세 자리를 전환하며 실제 서버 대전을 끝까지 하고, 두 자리는 자동 진행으로 돌린다", async ({ browser }, info) => {
@@ -149,7 +202,7 @@ test("참가자 화면은 실제 사용자의 저장소와 분리되고, 연구�
   await page.getByRole("button", { name: "연구실 정리" }).click();
   await expect(page.getByRole("radiogroup", { name: "참가자 수" })).toBeVisible();
   await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("yl.tl.") && !k.includes("console")))).toEqual([]);
-  await expect.poll(async () => (await (await page.request.get(`${worker.url}/api/lab/rooms`, { headers: { "x-lab-key": KEY, origin: "http://127.0.0.1:5173" } })).json()).rooms).toEqual([]);
+  await expect.poll(async () => (await (await page.request.get(`${worker.url}/api/lab/rooms`, { headers: { "x-lab-token": KEY, origin: "http://127.0.0.1:5173" } })).json()).rooms).toEqual([]);
 });
 
 test("방 만들기·입장 과정을 직접 해보기: 방장 화면에서 방을 만들고 다른 화면에서 코드로 입장한다", async ({ browser }, info) => {
@@ -307,11 +360,11 @@ test("네트워크 결함: 연결 끊기는 재접속하고, 차단은 요청·�
   expect(report.network).toEqual([{ slot: 1, latencyMs: 0, jitterMs: 0, blocked: false, duplicate: false }]);
 });
 
-test("주사위 지정: 지정한 눈이 순서대로 나오고, 서버는 키 없는 요청과 잘못된 눈을 거절한다", async ({ browser, request }, info) => {
+test("주사위 지정: 지정한 눈이 순서대로 나오고, 서버는 관리자 세션 없는 요청과 잘못된 눈을 거절한다", async ({ browser, request }, info) => {
   test.skip(info.project.name === "mobile", "직접 브라우저 컨텍스트를 만든다");
   test.setTimeout(90_000);
-  // server side: key required, faces validated, unknown room 404
-  const post = (body: unknown, key?: string) => request.post(`${worker.url}/api/lab/dice`, { data: body, headers: key ? { "x-lab-key": key } : {}, failOnStatusCode: false });
+  // server side: administrator session required, faces validated, unknown room 404
+  const post = (body: unknown, key?: string) => request.post(`${worker.url}/api/lab/dice`, { data: body, headers: key ? { "x-lab-token": key } : {}, failOnStatusCode: false });
   expect((await post({ code: "ABC234", faces: [6] })).status()).toBe(401);
   expect((await post({ code: "ABC234", faces: [7] }, KEY)).status()).toBe(400);
   expect((await post({ code: "ABC234", faces: Array(61).fill(1) }, KEY)).status()).toBe(400);

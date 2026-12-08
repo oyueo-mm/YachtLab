@@ -1,10 +1,13 @@
 # YachtLab TEST-LAB (TEST-LAB-1) — the isolated online test Worker. Docs: docs/online/TEST-LAB.md.
 # A SEPARATE Worker from the production `yachtlab-online`: its own Durable Object namespace, no account / wallet / admin /
-# hub / statistics bindings at all, and the LAB_KEY secret (never in this file). It runs the production room engine so a
-# test is the real thing; nothing it does can reach an account, a reward or a real user's match.
+# hub / statistics bindings at all, and no secret: access is an administrator session that the game Worker validates (LAB-FIX-1,
+# LAB_VERIFY_URL below). It runs the production room engine so a test is the real thing; nothing it does can reach an account,
+# a reward or a real user's match.
 name = "yachtlab-lab"
 main = "src/lab/index.ts"
 compatibility_date = "2026-11-01"
+# The administrator check is an ordinary public HTTPS call to the game API host; this flag keeps that fetch on the public internet.
+compatibility_flags = ["global_fetch_strictly_public"]
 workers_dev = true
 preview_urls = false
 
@@ -35,6 +38,9 @@ new_sqlite_classes = ["LabRoom", "LabDirectory"]
 [vars]
 # Only the official site may call the lab server from a browser (the console is a page of the site).
 ALLOWED_ORIGINS = "https://yachtdicelab.app"
+# Who may use the lab: a token issued to a signed-in administrator, checked here (a public route of the game Worker; it returns
+# only "valid now" and needs the token itself). Empty or removed = the lab is off.
+LAB_VERIFY_URL = "https://api.yachtdicelab.app/api/lab/verify"
 # No default turn limit: one person drives several seats (the console and the host can still pick a limit to test timeouts).
 TURN_TIMEOUT_MS = "0"
 # Small caps: the lab shares the account's free daily usage with the production Worker.
