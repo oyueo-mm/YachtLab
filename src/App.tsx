@@ -48,7 +48,7 @@ import { useUpdateAvailable } from "./version";
 import { LEGAL_VISIBLE, POLICY_ROUTES, type PolicyRoute } from "./legal/release";
 import { UpdateNotice } from "./shell/UpdateNotice";
 import { preloadScreensWhenIdle } from "./screen-preload";
-import { ScreenBoundary, ScreenFailure, loadScreen } from "./screen-recovery";
+import { ScreenBoundary, ScreenFailure, loadScreen, loadWithRetry, reloadOnceWhenOnline } from "./screen-recovery";
 import { diceRenderer } from "./settings";
 import { preloadDiceTableWhenIdle } from "./dice3d-loader";
 import { aiMatchConfig, finalizeNames, getAiSetup, getLocalSetup, type AiMatchConfig, type LocalOrder } from "./setup";
@@ -71,7 +71,8 @@ const LoadingNote = () => <p className="econ-note" role="status"><BrandMark /> ë
 function screen<P extends object>(load: () => Promise<{ default: (props: P) => React.ReactNode }>, fallback: "note" | "none" = "note") {
   let Loaded: ComponentType<P> | null = null;
   let pending: Promise<void> | null = null;
-  const start = () => (pending ??= loadScreen(load).then(
+  // A prefetch that fails stays quiet (no reload): the screen is simply fetched again when it is opened.
+  const start = (asked: boolean) => (pending ??= (asked ? loadScreen(load) : loadWithRetry(load)).then(
     (m) => { Loaded = m.default as ComponentType<P>; },
     (error) => { pending = null; throw error; },
   ));
@@ -82,7 +83,7 @@ function screen<P extends object>(load: () => Promise<{ default: (props: P) => R
       // Not `if (Loaded) return`: the code can arrive between this render and this effect, and then nothing else would redraw it.
       if (failed) return;
       let live = true;
-      start().then(() => live && loaded((n) => n + 1), () => live && setFailed(true));
+      start(true).then(() => live && loaded((n) => n + 1), () => { reloadOnceWhenOnline(); if (live) setFailed(true); });
       return () => { live = false; };
     }, [failed]);
     return (
@@ -91,7 +92,7 @@ function screen<P extends object>(load: () => Promise<{ default: (props: P) => R
       </ScreenBoundary>
     );
   }
-  LazyScreen.preload = () => start().catch(() => undefined);
+  LazyScreen.preload = () => start(false).catch(() => undefined);
   return LazyScreen;
 }
 const LocalGame = screen(() => import("./LocalGame"));

@@ -32,6 +32,7 @@ export function reloadOnceWhenOnline(target: Window = window) {
   target.location.reload();
 }
 
+/** Fetch a screen the visitor asked for: one retry, then (online, once a minute) a page reload. */
 export function loadScreen<T>(load: () => Promise<T>): Promise<T> {
   return loadWithRetry(load).catch((error) => {
     reloadOnceWhenOnline();
