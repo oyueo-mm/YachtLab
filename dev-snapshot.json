@@ -6,9 +6,9 @@
   "byStage": {
    "done": 88,
    "deploy": 5,
-   "dev": 28,
+   "dev": 27,
    "verify": 51,
-   "merge": 6,
+   "merge": 7,
    "research": 7,
    "live": 4,
    "abandoned": 1
@@ -2859,17 +2859,21 @@
    "cycle": "DEVOPS",
    "track": "DEVOPS-7",
    "status": "in_progress",
-   "stage": "dev",
-   "stageBasis": "status=in_progress",
+   "stage": "merge",
+   "stageBasis": "delivery.merge.state=waiting",
    "priority": "P1",
-   "risk": "high",
+   "risk": "medium",
    "thread": "Optimize CI and merge pipeline",
    "branch": "claude/project-thread-s4tcjt",
-   "prs": [],
+   "prs": [
+    560,
+    562,
+    563
+   ],
    "head": null,
-   "updatedAt": "2026-12-07T22:17:00Z",
+   "updatedAt": "2026-12-08T02:54:57Z",
    "lastStep": "기준선 실측(917건)·inputs 레인·refresh-timings·ci-baseline·문서·결정(D-1200~D-1203) 작성, 새 단위 시험 통과",
-   "nextStep": "PR 생성 → 코디네이터에 SHA·범위 전달(독립 보안·정확성 검증) → 병합 → 전후 실측",
+   "nextStep": "화면 지연 로딩 PR(D-1204) 검증·병합 → 병합 일주일 뒤 ci-baseline로 전후 비교(보고서 6절)",
    "remaining": 4,
    "remainingFirst": [
     "PR 독립 검증(CI 신뢰 경계: deploy.yml·scripts/ci·시간표 = high)·병합",
@@ -11315,13 +11319,19 @@
   ]
  },
  "decisions": {
-  "total": 582,
+  "total": 583,
   "latest": [
    {
     "n": 1210,
     "id": "D-1210",
     "title": "LAB-FIX-1: 온라인 테스트 연구실은 입력하는 키(LAB_KEY) 대신 관리자 인증에서 나온 15분 연구실 세션으로만 연다 (2026-12-08, LAB-FIX-1 ②)",
     "file": "docs/context/decisions/D-1210.md"
+   },
+   {
+    "n": 1204,
+    "id": "D-1204",
+    "title": "첫 번들에서 게임·프로필·튜토리얼 화면을 분리한다 (2026-12-08, DEVOPS-7 2차)",
+    "file": "docs/context/decisions/D-1204.md"
    },
    {
     "n": 1203,
@@ -11550,12 +11560,6 @@
     "id": "D-1013",
     "title": "GROWTH-ACTIVATE-1: PLAY_STATS는 기본 꺼짐의 명시적 선택 동의(Opt-in)로 도입한다. 지금은 설계·백로그만, 구현·활성화 없음.",
     "file": "docs/context/decisions/D-1013.md"
-   },
-   {
-    "n": 1012,
-    "id": "D-1012",
-    "title": "SOCIAL-ANALYTICS-1: 상품 이용 분석은 ANALYTICS-2 집계 파이프라인에 어휘 3개(social.send·social.equip·social.preview)만 더하고, 꺼진 상태로 둔다.",
-    "file": "docs/context/decisions/D-1012.md"
    }
   ],
   "legacyCount": 431
