@@ -4,6 +4,7 @@ import { CraneEngine, type Phase } from "../../../lab/crane/engine";
 import { CraneAudio } from "../../../lab/crane/audio";
 import type { RevealState } from "../../../lab/crane/reveal";
 import { ResultCard } from "../../../lab/crane/CraneLab";
+import { t } from "../../../i18n";
 import { craneResults } from "./crane-flow";
 import "../../../lab/crane/crane.css";
 import "./crane-shop.css";
@@ -49,7 +50,7 @@ export default function CraneShopStage({ receipts, low, pixelCap, reduced, onClo
   useEffect(() => {
     if (part !== "machine" || !results) return;
     const box = host.current; if (!box) return;
-    const el = document.createElement("canvas"); el.className = "crane-canvas"; el.setAttribute("role", "application"); el.setAttribute("aria-label", "뽑기 기계. 방향키나 WASD로 집게를 움직이고 스페이스로 내립니다."); box.appendChild(el);
+    const el = document.createElement("canvas"); el.className = "crane-canvas"; el.setAttribute("role", "application"); el.setAttribute("aria-label", t("draw.crane.aria")); box.appendChild(el);
     const audio = audioRef.current!; let timer = 0; let e: CraneEngine;
     try {
       e = new CraneEngine({ canvas: el, low, pixelCap, reduced, audio, seed: seedAt % 1000, onPhase: (p: Phase) => { if (p === "caught") timer = window.setTimeout(() => (ten ? setPart("tray") : startReveal()), 900); }, onReveal: setReveal, onFail: fail });
@@ -74,14 +75,14 @@ export default function CraneShopStage({ receipts, low, pixelCap, reduced, onClo
     <div className="crane-shop" data-testid="crane-shop" data-part={part} data-reveal={reveal ?? ""}>
       {part === "machine" ? (
         <div className="crane-host crane-shop-host" ref={host} data-testid="crane-shop-host">
-          {!ten && reveal === "sealed" && <button type="button" className="crane-sr" onClick={() => eng.current?.stage?.open()}>캡슐 열기</button>}
+          {!ten && reveal === "sealed" && <button type="button" className="crane-sr" onClick={() => eng.current?.stage?.open()}>{t("draw.crane.open")}</button>}
           {!ten && reveal === "shown" && <ResultCard item={r0.item} tier={r0.tier} dup={r0.dup} refund={r0.refund} onBack={onClose} onAgain={onAgain} againDisabled={againDisabled} costNote={againNote} />}
         </div>
       ) : (
         <Suspense fallback={null}><TenPull variant="C" results={results} low={low} pixelCap={pixelCap} reduced={reduced} audio={audioRef.current!} height="var(--crane-shop-h)" tier={r0.tier} onFail={fail} onBack={onClose} onAgain={onAgain} againNote={againNote} againDisabled={againDisabled} /></Suspense>
       )}
-      {audioNote && <p className="crane-audio-note" role="status" data-testid="crane-audio-note">소리를 켤 수 없어 무음으로 진행해요. <button type="button" onClick={() => { setAudioNote(null); audioRef.current?.unlock(); }}>다시 시도</button></p>}
-      {part === "machine" && !reveal && <p className="crane-shop-hint" role="note">{ten ? "스틱으로 집게를 옮기고 빨간 버튼으로 내려요" : "스틱으로 집게를 옮기고 빨간 버튼으로 내려요"}</p>}
+      {audioNote && <p className="crane-audio-note" role="status" data-testid="crane-audio-note">{t("draw.crane.mute")} <button type="button" onClick={() => { setAudioNote(null); audioRef.current?.unlock(); }}>{t("draw.crane.retry")}</button></p>}
+      {part === "machine" && !reveal && <p className="crane-shop-hint" role="note">{t("draw.crane.hint")}</p>}
     </div>
   );
 }
