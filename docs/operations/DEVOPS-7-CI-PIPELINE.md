@@ -87,3 +87,11 @@ strict main에서 PR을 하나씩 갱신하면 병합 처리량 상한이 시간
 - 시간표 갱신: 시험이 눈에 띄게 늘거나 샤드 불균형이 3분을 넘으면 `node scripts/ci/refresh-timings.mjs --apply` 후 PR(자동 갱신 PR은 만들지 않았다: 병합이 직렬이라 데이터 PR이 큐를 막는다).
 - 작업 기록·문서 커밋은 PR의 마지막 커밋일 필요가 없다. 마지막에 바뀌어도 `inputs` 레인(약 4~5분)이라 전체 실행이 다시 돌지 않는다. 그래도 같은 PR에 묶어 주는 D-834 규칙은 그대로다.
 - `deploy.yml`·`scripts/ci/inputs-reuse.mjs`·`playwright-timings.json`(데이터)은 CI 신뢰 경계로 보고 독립 검증을 거친다.
+
+## 첫 실행 실패(플레이크)의 근본 원인: 시험마다 다시 만드는 분석 은행 (12-08)
+
+- 원인: v5 분석 모델은 브라우저 저장소(OPFS)에 149 MB 확률 은행을 처음 쓸 때 만든다(`src/product-ai/runtime.ts`). Playwright는 시험마다 새 프로필이라 리뷰를 여는 시험이 매번 은행을 다시 만들었다. 조용한 로컬에서 12초, 적재된 CI 샤드에서 28~45초로, 시험 한도 45초에 걸리고 두 워커가 CPU·메모리를 두고 다퉈 이웃 시험(replay·ghost-rooms 등)도 느려졌다.
+- 수정: `tests/ui/warm-profile.ts`. 워커당 하나의 지속 프로필을 쓰되 시험마다 은행 파일만 남기고 localStorage·IndexedDB·캐시·쿠키·다른 OPFS 파일을 지우고 재방문자 상태를 다시 쓴다. 은행은 첫 시험이 실제 제품 코드로 한 번 만들고 이후는 제품이 쓰는 체크섬 경로로 읽는다. 대기 시간 확대 없음.
+- 적용: review-bug2·review-a5·review-legacy·review-layout·review-tour·multi-review. 첫 분석·준비·취소를 보는 시험(product-ai, review.spec)은 기존 새 프로필을 유지한다.
+- 로컬(2 CPU 고정) 측정: review-bug2 시험당 12초 → 2.5~3초(첫 시험만 11초).
+- product-ai 시험은 AI 첫 수만 기다리므로 설정의 "AI 행동 속도: 빠르게"를 쓴다.

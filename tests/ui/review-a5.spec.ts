@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./warm-profile";
 import { aiReplay, seedReplays, soloReplay } from "./review-fixtures";
 
 // A5 review screen: 1인 units, failure state, filters, chart ↔ timeline sync and equal names.

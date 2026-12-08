@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./warm-profile";
 import { aiReplay, seedReplays, soloReplay } from "./review-fixtures";
 
 // REVIEW-2 (D-288): review page skeleton. Slots keep the §12 reading order in both views and the tutorial anchors
