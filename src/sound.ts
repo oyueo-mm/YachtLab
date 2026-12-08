@@ -149,7 +149,7 @@ export function setSfxVariant(v: SfxVariant) {
  * Mix graph (2026-11-26 audio pass):
  *
  *   category buses (dice · ui · moment · item · emote) → sfx bus (effects volume) ─┐
- *                                                     music (bgm.ts) → bgm bus ─────┼→ mix → limiter → speakers
+ *                                                     music (bgm.ts) → bgm bus ─────┼→ mix → limiter → full-scale clamp → speakers
  *
  * Effects and music share one brick-wall-ish limiter at −3 dBFS that only touches true peaks (the old
  * −14 dB / 6:1 compressor squashed every loud effect and made emotes and item accents vanish under the
@@ -251,6 +251,13 @@ function buildGraph(audio: BaseAudioContext): Graph {
   limiter.ratio.value = 20;
   limiter.attack.value = 0.001;
   limiter.release.value = 0.1;
+  // DEVOPS-7: the compressor has no look-ahead, so a sharp noise burst can overshoot its -3 dBFS threshold and
+  // leave the limiter above full scale (measured +0.5 dBFS on the "bolt" emote at 100 %, in about one render in
+  // ten because the noise start offset is random; tests/ui/audio-mix.spec.ts failed on it intermittently). A
+  // two-point identity curve passes everything inside [-1, 1] unchanged and clamps what is beyond it, so the
+  // output never clips at the converter. It does not touch any signal that the limiter already holds.
+  const ceiling = audio.createWaveShaper();
+  ceiling.curve = new Float32Array([-1, 1]);
   const mix = audio.createGain();
   const hp = audio.createBiquadFilter();
   hp.type = "highpass";
@@ -264,7 +271,7 @@ function buildGraph(audio: BaseAudioContext): Graph {
   const lp = audio.createBiquadFilter();
   lp.type = "lowpass";
   lp.frequency.value = speakerSim ? 9000 : 22000;
-  mix.connect(hp).connect(bump).connect(lp).connect(limiter).connect(audio.destination);
+  mix.connect(hp).connect(bump).connect(lp).connect(limiter).connect(ceiling).connect(audio.destination);
   const sfx = audio.createGain();
   sfx.connect(mix);
   const buses = {} as Record<SfxBus, GainNode>;
