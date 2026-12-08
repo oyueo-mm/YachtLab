@@ -22,6 +22,7 @@ import { DrawHistoryButton, DrawOddsCard } from "./draw/DrawOddsViews";
 import { HUSH_CUES, MIN_CHARGE_MS, RATTLE_MS, batchSummary, handCue, handDice, handTier, hapticPattern, skipShow, rattleCue, revealCues, slowRate, tierShow, type DrawCue, type DrawPhase } from "./draw/draw-show";
 import { play } from "./draw/draw-play";
 import { mark } from "../lab/crane/perf";
+import LoadBoundary from "./draw/crane/LoadBoundary";
 import { classicDraw } from "./draw/crane/crane-flow";
 import type { CraneShopHandle } from "./draw/crane/CraneShopStage";
 import { APPEAR_S, STAGE_MS } from "./draw/reveal3d/reveal-plan";
@@ -492,13 +493,13 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     <div className="draw-stage-col">
       {oddsMismatch && <p className="error-message" role="alert">서버의 뽑기 확률표가 이 화면과 달라요. 페이지를 새로 고친 뒤 확률을 다시 확인해 주세요.</p>}
       {season && <p className="econ-note">{format.format(season.start)} ~ {format.format(season.end)} (한국 시간){active ? "" : " · 판매 기간 외"}</p>}
-      {craneStage ? <Suspense fallback={<p role="status" className="econ-note"><BrandMark /> 뽑기 기계를 불러오는 중…</p>}>
+      {craneStage ? <LoadBoundary onFail={craneFail}><Suspense fallback={<p role="status" className="econ-note"><BrandMark /> 뽑기 기계를 불러오는 중…</p>}>
         <CraneShopStage receipts={phase === "crane" ? craneReceipts : null} low={renderer3d === "3d"} pixelCap={renderer3d === "3d" ? 1.25 : 2} reduced={stillMode()} handle={craneHandle}
           onClose={closeCrane} onFail={craneFail}
           onAgain={craneTen ? craneAgainTen : craneAgainSingle} againNote={craneTen ? `${batchCost.toLocaleString("ko-KR")}코인 차감` : `${unit.toLocaleString("ko-KR")}코인 차감`}
           againDisabled={!readyAgain || (craneTen ? !(legacyLeft === null && (snapshot?.wallet.coins ?? 0) >= batchCost) : !((legacyLeft === null || legacyLeft > 0) && (snapshot?.wallet.coins ?? 0) >= unit))} />
         {phase === "charge" && <span className="draw-charge-label crane-charge" role="status">{batchIds && busy ? t("draw.batch.mixing", { done: batchDone, total: BATCH }) : "뽑는 중…"}</span>}
-      </Suspense> : batchReceipts ? <DrawBatch receipts={batchReceipts} still={stillMode()} canRepeat={canBatch} repeatLabel={t("draw.batch.again", { cost: batchCost })} onRepeat={() => { setBatchReceipts(null); setCount(BATCH); setConfirm10(true); }} onClose={closeBatch} /> : <section ref={stageRef} tabIndex={skippable ? 0 : -1}
+      </Suspense></LoadBoundary> : batchReceipts ? <DrawBatch receipts={batchReceipts} still={stillMode()} canRepeat={canBatch} repeatLabel={t("draw.batch.again", { cost: batchCost })} onRepeat={() => { setBatchReceipts(null); setCount(BATCH); setConfirm10(true); }} onClose={closeBatch} /> : <section ref={stageRef} tabIndex={skippable ? 0 : -1}
         className={`game-board throw-tray stage-board draw-board phase-${phase}` + (skippable ? " rolling" : "")}
         data-phase={phase} data-step={step} data-tier={receipt && (phase === "combo" || phase === "reveal" || phase === "result") ? tier : undefined}
         aria-label="뽑기 주사위" aria-busy={showing}
