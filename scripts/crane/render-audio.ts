@@ -47,8 +47,8 @@ for (const e of log) {
 // ---- drones: speed samples held between frames
 type Drone = { make: () => Float32Array; level: (e: SoundEvent) => number; lo: number; hi: number; speed: (e: SoundEvent) => number; pick: (e: SoundEvent) => boolean };
 const drones: Drone[] = [
-  { make: D.gantryXLoop, level: () => 0.5, lo: 0.6, hi: 1.4, speed: (e) => e.a ?? 0, pick: (e) => e.id === "gantry" },
-  { make: D.gantryZLoop, level: () => 0.55, lo: 0.6, hi: 1.35, speed: (e) => e.b ?? 0, pick: (e) => e.id === "gantry" },
+  { make: D.gantryXLoop, level: () => 0.46, lo: 0.8, hi: 1.2, speed: (e) => e.a ?? 0, pick: (e) => e.id === "gantry" },
+  { make: D.gantryZLoop, level: () => 0.5, lo: 0.8, hi: 1.2, speed: (e) => e.b ?? 0, pick: (e) => e.id === "gantry" },
   { make: D.winchDownLoop, level: () => 0.5, lo: 0.7, hi: 1.25, speed: (e) => ((e.b ?? 0) < 0 ? e.a ?? 0 : 0), pick: (e) => e.id === "winch" },
   { make: D.winchUpLoop, level: (e) => ((e.b ?? 0) >= 2 ? 0.62 : 0.5), lo: 0.75, hi: 1.15, speed: (e) => ((e.b ?? 0) > 0 ? e.a ?? 0 : 0), pick: (e) => e.id === "winch" },
 ];

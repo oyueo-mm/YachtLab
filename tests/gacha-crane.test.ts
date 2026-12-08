@@ -40,6 +40,15 @@ describe("crane sound synthesis", () => {
     }
     expect(D.winchDownLoopV(0)).toEqual(D.winchDownLoop()); // the original is untouched
   });
+  it("the gantry rail drive is soft: far less high-frequency content than before, no clipping, a clean seam", () => {
+    // first-difference energy over signal energy ≈ how much of the sound sits in the upper range (0.13 before, the grating noise the OWNER heard)
+    const hf = (b: Float32Array) => { let d = 0, e = 0; for (let i = 1; i < b.length; i++) { d += (b[i] - b[i - 1]) ** 2; e += b[i] ** 2; } return Math.sqrt(d / e); };
+    for (const [now, old] of [[D.gantryXLoop(), D.gantryXLoopOld()], [D.gantryZLoop(), D.gantryZLoopOld()]]) {
+      const s = stats(now); expect(s.bad).toBe(0); expect(s.pk).toBeLessThanOrEqual(0.71); expect(s.rms).toBeGreaterThan(0.05);
+      expect(hf(now)).toBeLessThan(0.05); expect(hf(now)).toBeLessThan(hf(old) / 3);
+      expect(Math.abs(now[0] - now[now.length - 1])).toBeLessThan(0.03);
+    }
+  });
   it("rarity arrival sounds differ in kind: later ranks are longer and different signals", () => {
     const a = [0, 1, 2, 3, 4].map((r) => D.appear(r));
     for (let r = 1; r < 5; r++) { expect(a[r].length).toBeGreaterThan(a[r - 1].length); expect(stats(a[r]).bad).toBe(0); expect(stats(a[r]).pk).toBeLessThanOrEqual(1); }
