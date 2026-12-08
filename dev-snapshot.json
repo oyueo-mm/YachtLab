@@ -1,11 +1,11 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 191,
+  "tasks": 192,
   "active": 95,
   "byStage": {
    "done": 88,
-   "deploy": 5,
+   "deploy": 6,
    "dev": 27,
    "verify": 51,
    "merge": 8,
@@ -4334,42 +4334,39 @@
    "goal": "인형뽑기 정식 적용: 수평 이동음 개선, 하강음 A 확정, 상점 뽑기(1회 F안·10연 C안)를 서버 영수증과 연결(가격·확률·환급·서버 불변)",
    "cycle": "NEXT-UX",
    "track": "GACHA-CRANE",
-   "status": "review",
-   "stage": "merge",
-   "stageBasis": "delivery.merge.state=waiting",
+   "status": "done",
+   "stage": "deploy",
+   "stageBasis": "delivery.deploy.state=deployed (운영 검증 미기록)",
    "priority": "P1",
    "risk": "high",
    "thread": "Ship crane gacha to live shop",
    "branch": "claude/project-thread-tpw9ta",
    "prs": [
-    570
+    570,
+    571
    ],
    "head": null,
    "updatedAt": "2026-12-08T11:35:09Z",
    "lastStep": "소리 PR #570 생성, 상점 연결 구현·시험 통과(vitest·Playwright draw-crane 4건·기존 뽑기 시험 20건)",
-   "nextStep": "상점 연결 PR 생성·CI",
-   "remaining": 3,
-   "remainingFirst": [
-    "상점 연결 PR·CI·보안·경제 독립 검증",
-    "병합·Pages 배포·실서비스 기술 확인",
-    "OWNER 실사용 판단(주관 품질)"
-   ],
+   "nextStep": null,
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [
     "GACHA-CRANE-1"
    ],
    "wait": null,
    "blockedBy": null,
    "verification": {
-    "status": "pending",
-    "sha": null
+    "status": "passed",
+    "sha": "0768deb"
    },
    "merge": {
-    "state": "waiting",
-    "blockedBy": "verification-missing"
+    "state": "merged",
+    "blockedBy": null
    },
    "deploy": {
     "path": "pages",
-    "state": "not_applicable",
+    "state": "deployed",
     "liveCheck": "not_run",
     "blockedBy": null
    },
@@ -4389,6 +4386,68 @@
    "targetDate": null,
    "decisions": [
     "표시 계층만 교체, 서버·가격·확률·환급 불변, classic 경로 보존"
+   ]
+  },
+  {
+   "id": "GACHA-CRANE-4",
+   "goal": "뽑기 화면 기본 무대를 3D 인형뽑기 기계(대기)로, 기계 상시 유지·10연 렌더러 공유, 실측 기반 성능 개선, 캡슐 색 불일치 수정",
+   "cycle": "NEXT-UX",
+   "track": "GACHA-CRANE",
+   "status": "in_progress",
+   "stage": "merge",
+   "stageBasis": "delivery.merge.state=waiting",
+   "priority": "P1",
+   "risk": "high",
+   "thread": "Ship crane gacha to live shop",
+   "branch": "claude/project-thread-tpw9ta",
+   "prs": [
+    572
+   ],
+   "head": null,
+   "updatedAt": "2026-12-08T13:51:42Z",
+   "lastStep": "기계 상시 유지·구간 계측·누수 시험 통과(소프트웨어 렌더링)",
+   "nextStep": "PR 생성·CI",
+   "remaining": 3,
+   "remainingFirst": [
+    "PR·CI·독립 검증(high)·병합·배포",
+    "실서비스 기술 확인",
+    "OWNER 실기기 성능 판단"
+   ],
+   "dependsOn": [
+    "GACHA-CRANE-3"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": {
+    "status": "pending",
+    "sha": null
+   },
+   "merge": {
+    "state": "waiting",
+    "blockedBy": "verification-missing"
+   },
+   "deploy": {
+    "path": "pages",
+    "state": "not_applicable",
+    "liveCheck": "not_run",
+    "blockedBy": null
+   },
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "verified": "confirmed"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "기본 무대를 대기 기계로, 엔진·렌더러 1개 유지, 10연은 렌더러 공유, 더미 사전 굽기"
    ]
   },
   {
@@ -11383,7 +11442,7 @@
   ]
  },
  "decisions": {
-  "total": 585,
+  "total": 586,
   "latest": [
    {
     "n": 1210,
@@ -11426,6 +11485,12 @@
     "id": "D-1200",
     "title": "CI: 브라우저 입력이 같으면 통과한 전체 스위트를 재사용한다(레인 inputs) (2026-12-07, DEVOPS-7)",
     "file": "docs/context/decisions/D-1200.md"
+   },
+   {
+    "n": 1192,
+    "id": "D-1192",
+    "title": "뽑기 화면의 기본 무대를 3D 인형뽑기 기계(대기 상태)로 하고, 기계·렌더러는 뽑기 화면을 나갈 때까지 하나만 유지한다(GACHA-CRANE-4). 가격·확률·환급·요청·서버는 그대로.",
+    "file": "docs/context/decisions/D-1192.md"
    },
    {
     "n": 1191,
@@ -11618,12 +11683,6 @@
     "id": "D-1061",
     "title": "Worker 승인 대기 중(Pages 선배포)에도 뽑기가 막히지 않게, 화면은 Worker가 이전 확률표 버전(odds1-f6239b05)을 보고하면 판매 종료 상품이 들어 있는 이전 풀의 확률을 그대로 보여 주고 같은 버전으로 뽑는다. Worker가 새 버전을 보고하면 새 표로 전환한",
     "file": "docs/context/decisions/D-1061.md"
-   },
-   {
-    "n": 1060,
-    "id": "D-1060",
-    "title": "판매 종료(discontinued) 이모티콘은 일반 뽑기 풀과 모든 시즌 풀에서 제외한다. 채팅 상품의 뽑기 정책은 그대로다. 등급 확률·1회 250코인(10회 2,500)·중복 환급(25/50/100/250/500)은 불변이다. 일반 풀 190 → 174종, 크리스마스 풀 10 → 9",
-    "file": "docs/context/decisions/D-1060.md"
    }
   ],
   "legacyCount": 431
