@@ -13,7 +13,13 @@ const st = (page: import("@playwright/test").Page) => page.evaluate(() => { cons
 /** The long interaction tests need a real GPU or a lot of patience (software rendering runs the sim in slow motion): run them with CRANE_FULL=1. CI runs the smoke tests. */
 const FULL = !!process.env.CRANE_FULL;
 
-test.beforeEach(async ({ page }) => {
+/** Tests that only run with CRANE_FULL=1 (and the desktop-only ones on a phone) are skipped here, BEFORE the lab is opened: a skip inside the test body runs after this hook, so on CI each of them still paid for opening the whole lab (20-50 s under software rendering against a 40 s limit) and the last one in a shard timed out (browser (4), "10연 C: 캡슐을 하나 눌러 열면"). */
+const FULL_ONLY = /키보드로 집게가|조이스틱을 끌면|스크린 리더용|^10연 [ABC]: 열면|^10연 C: 캡슐을 하나/;
+const DESKTOP_ONLY = /키보드로 집게가|조이스틱을 끌면|스크린 리더용|^10연 [AB]: 열면/;
+test.beforeEach(async ({ page, isMobile }) => {
+  const title = test.info().title;
+  test.skip(!FULL && FULL_ONLY.test(title), "CRANE_FULL=1 일 때만");
+  test.skip(isMobile && DESKTOP_ONLY.test(title), "데스크톱만");
   test.setTimeout(170000); // the hook counts toward the test timeout
   const calls: string[] = [];
   await page.route(/workers\.dev|\/api\//, (route) => { calls.push(route.request().url()); return route.abort(); });
