@@ -1,0 +1,22 @@
+/* ENGINE-NEXT-2B next-generation board lab (admin research lab only) */
+.ngx-lab { display: grid; gap: 10px; }
+.ngx-lab h2 small { font-weight: 500; color: var(--muted); font-size: 12px; }
+.ngx-hint { margin: 0; color: var(--muted); font-size: 12.5px; }
+.ngx-controls { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.ngx-note { margin: 0; padding: 8px 12px; border-radius: 10px; background: #fff4e0; color: #5b3b00; font-size: 13px; }
+.ngx-stage { position: relative; width: 100%; height: clamp(300px, 58vh, 540px); border-radius: 14px; overflow: hidden; background: #05121b; --ngx-split: 0%; }
+.ngx-stage > .fx-preview { height: 100%; min-height: 0 !important; width: 100%; }
+.ngx-stage .nextgfx-canvas { clip-path: inset(0 0 0 var(--ngx-split, 0%)); }
+.ngx-stage[data-mode="next"] .board-fx-canvas:not(.nextgfx-canvas) { display: none; }
+.ngx-stage[data-mode="split"] .board-fx-canvas:not(.nextgfx-canvas) { clip-path: inset(0 calc(100% - var(--ngx-split, 50%)) 0 0); }
+.ngx-wipe { position: absolute; top: 0; bottom: 0; width: 0; z-index: 5; pointer-events: none; }
+.ngx-wipe::before { content: ""; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: rgba(255,255,255,.85); box-shadow: 0 0 8px rgba(0,0,0,.5); }
+.ngx-wipe input { position: absolute; left: -48px; top: 50%; width: 96px; height: 28px; margin: 0; transform: translateY(-50%) rotate(0deg); pointer-events: auto; opacity: .9; }
+.ngx-tag { position: absolute; top: 8px; padding: 2px 8px; border-radius: 99px; background: rgba(0,0,0,.55); color: #fff; font-size: 11px; white-space: nowrap; }
+.ngx-tag-l { right: 8px; } .ngx-tag-r { left: 8px; }
+.ngx-metrics { display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; background: #f4f6f8; font-size: 12.5px; }
+.ngx-metrics dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 0; }
+.ngx-metrics dt { color: var(--muted); } .ngx-metrics dd { margin: 0; font-variant-numeric: tabular-nums; word-break: keep-all; }
+.ngx-bench { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.ngx-bench th, .ngx-bench td { padding: 3px 8px; border-bottom: 1px solid var(--line); text-align: right; }
+.ngx-bench th:first-child, .ngx-bench td:first-child { text-align: left; }
