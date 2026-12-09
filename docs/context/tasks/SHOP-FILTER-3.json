@@ -4,12 +4,14 @@
   "goal": "상세 필터 드롭다운 목록 높이 0 축소 수정",
   "cycle": "NEXT-3",
   "track": "UX-POLISH",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Fix shop filter dropdowns collapsing",
   "branch": "claude/project-thread-sxtnx0",
-  "prs": [],
-  "head": null,
-  "last_success_step": "재현 시험 추가·수정 후 로컬 통과",
+  "prs": [
+    577
+  ],
+  "head": "045525ceb73a61aa1f8a8bf3bf5cdbd4290b902f",
+  "last_success_step": "#577 병합(d8528f3)·Pages 배포·운영 기술 검증 통과(PC·모바일). 후속: src/shell.css 병합 충돌 잔재 '=======' 한 줄 제거",
   "tests": [],
   "decisions": [],
   "approvals": [
@@ -19,13 +21,13 @@
     }
   ],
   "next_steps": [
-    "PR·ci-result·독립 검증·병합·Pages 배포·운영 기술 검증"
+    "없음(완료)"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-09T20:17:00Z",
+  "updated_at": "2026-12-09T21:12:00Z",
   "depends_on": [],
   "remaining": [],
   "model_assignment": {
