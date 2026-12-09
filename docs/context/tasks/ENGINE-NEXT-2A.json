@@ -7,7 +7,7 @@
   "status": "in_progress",
   "thread": "Fix dice physics precompute misses",
   "branch": "claude/project-thread-0rbrkz",
-  "prs": [],
+  "prs": [580],
   "head": null,
   "last_success_step": "구현·전후 측정·시험 완료, PR 준비",
   "tests": [
