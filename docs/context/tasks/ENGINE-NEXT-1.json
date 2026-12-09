@@ -7,8 +7,10 @@
   "status": "review",
   "thread": "Research next-gen graphics and physics engine",
   "branch": "claude/project-thread-yhcu4k",
-  "prs": [],
-  "last_success_step": "연구 보고서·시제품·원시 결과 작성, 객관 검증(시험·타입·운영 번들 무영향) 진행",
+  "prs": [
+    576
+  ],
+  "last_success_step": "PR #576(초안) 생성, 단위 시험 2338 통과·타입체크 통과",
   "tests": [
     {
       "name": "물리 벤치 Node(cannon-es·Rapier·Jolt 각 3프로세스 × 300 던지기)",
@@ -52,11 +54,11 @@
       "ref": "OWNER가 연구 결과 확인 후 별도 결정"
     }
   ],
-  "updated_at": "2026-12-09T19:03:58Z",
-  "head": null,
+  "updated_at": "2026-12-09T19:09:53Z",
+  "head": "a98a3d9755b99d9e4630c8a43adac197196f19bb",
   "next_steps": [
-    "PR 생성·CI",
-    "OWNER 검토(보고서 docs/research/ENGINE-NEXT-1.md, 비교 화면 프로젝트 파일 engine-next-1/)",
+    "Ready 전환 후 CI·독립 검증(medium)",
+    "OWNER 검토(보고서·비교 화면)",
     "P0(계측·미적중 폴백) 착수 여부 결정"
   ],
   "metrics": {
