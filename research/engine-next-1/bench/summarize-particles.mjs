@@ -1,0 +1,6 @@
+import { readFileSync } from "node:fs";
+const d = JSON.parse(readFileSync("bench/results/browser-particles.json"));
+const med = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+const g = new Map();
+for (const r of d.results) { const k = `${r.cfg.throttle}|${r.cfg.n}|${r.cfg.tech}`; (g.get(k) ?? g.set(k, []).get(k)).push(r); }
+for (const th of [1, 4]) { console.log(`\n=== throttle x${th}: JS main-thread ms p50/p95 | work(js+sync raster) p50/p95/p99 | fps | 1%low ===`); for (const n of [100, 500, 1000, 5000, 10000]) { console.log("n=" + n); for (const tech of ["canvas2d-calls", "canvas2d", "gl-js", "gl-wasm-scalar", "gl-wasm-simd", "gl-tf"]) { const rs = g.get(`${th}|${n}|${tech}`); if (!rs) continue; const f = (fn) => med(rs.map(fn)); console.log("  " + tech.padEnd(15), `js ${f((r) => r.stats.jsMs.p50).toFixed(2)}/${f((r) => r.stats.jsMs.p95).toFixed(2)} | work ${f((r) => r.stats.workMs.p50).toFixed(1)}/${f((r) => r.stats.workMs.p95).toFixed(1)}/${f((r) => r.stats.workMs.p99).toFixed(1)} | fps ${f((r) => r.stats.fpsAvg).toFixed(0)} | low ${f((r) => r.stats.fps1Low).toFixed(0)} | init ${f((r) => r.initMs).toFixed(0)}ms | heapΔ ${(f((r) => r.heap.delta) / 1e3).toFixed(0)}kB`); } } }

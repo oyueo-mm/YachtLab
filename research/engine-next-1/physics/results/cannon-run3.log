@@ -1,0 +1,5 @@
+cannon-es: init 0 ms | 5-dice throw p50 34.86 p95 49.70 p99 67.19 ms | settled@127 steps flat 98% esc 0
+  crane 60: step p50 0.88 p95 1.69 p99 2.06 ms, overlap 0.046, asleep 4%
+  crane 120: step p50 2.46 p95 3.98 p99 4.90 ms, overlap 0.062, asleep 1%
+  crane 250: step p50 5.41 p95 9.50 p99 10.13 ms, overlap 0.084, asleep 1%
+  crane 500: step p50 15.79 p95 26.80 p99 32.50 ms, overlap 0.000, asleep 0%

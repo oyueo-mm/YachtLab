@@ -1,0 +1,62 @@
+{
+ "cannon-es (whole package)": {
+  "raw": 123389,
+  "gzip": 35951,
+  "brotli": 30629
+ },
+ "cannon-es (classes used by dice+crane)": {
+  "raw": 82969,
+  "gzip": 24321,
+  "brotli": 20985
+ },
+ "rapier3d-compat (wasm embedded base64)": {
+  "raw": 4334643,
+  "gzip": 1643086,
+  "brotli": 1195496
+ },
+ "jolt-physics wasm-compat (wasm embedded)": {
+  "raw": 4015830,
+  "gzip": 955066,
+  "brotli": 655547
+ },
+ "jolt-physics .wasm (separate file) + glue js": {
+  "raw": 2997926,
+  "gzip": 891853,
+  "brotli": 606939
+ },
+ "research kernel particles-scalar.wasm": {
+  "raw": 2385,
+  "gzip": 1078,
+  "brotli": 900
+ },
+ "research kernel particles-simd.wasm": {
+  "raw": 3676,
+  "gzip": 1683,
+  "brotli": 1517
+ },
+ "prototype GL layer (gl.ts+particles.ts+water/grass/ink; production art import excluded)": {
+  "raw": 28313,
+  "gzip": 10556,
+  "brotli": 9379
+ },
+ "production physics-worker chunk (cannon-es + physics.ts) physics-worker-CWjckuP3.js": {
+  "raw": 92820,
+  "gzip": 27933,
+  "brotli": 24282
+ },
+ "production stage chunk (three.js) stage-CK7tFt1A.js": {
+  "raw": 523578,
+  "gzip": 134054,
+  "brotli": 109953
+ },
+ "production table chunk table-D8sHcuPt.js": {
+  "raw": 21594,
+  "gzip": 7806,
+  "brotli": 7043
+ },
+ "production index chunk index-Ddc7Z3CL.js": {
+  "raw": 811639,
+  "gzip": 263362,
+  "brotli": 216551
+ }
+}

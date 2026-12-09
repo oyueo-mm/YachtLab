@@ -1,0 +1,922 @@
+{
+ "scenario": "heavy",
+ "chrome": "158.0.8127.88",
+ "startedAt": "2026-12-09T18:50:46.100Z",
+ "runs": [
+  {
+   "throttle": 4,
+   "readyMs": 2011,
+   "boot": {
+    "glContexts": 1,
+    "glCreateAt": [
+     1654
+    ],
+    "workers": 0,
+    "canvases": 2,
+    "textures": 4,
+    "buffers": 0,
+    "programs": 0,
+    "texMB": 0.000028
+   },
+   "heapBootMB": 8.099584,
+   "heapEndMB": 11.275596,
+   "throws": 9,
+   "frameDt": {
+    "n": 4318,
+    "mean": 21.505998147290214,
+    "p50": 16.7,
+    "p95": 50,
+    "p99": 66.7,
+    "max": 233.3
+   },
+   "frameDtPerThrow": [
+    {
+     "n": 484,
+     "mean": 22.00309917355385,
+     "p50": 16.7,
+     "p95": 50,
+     "p99": 100,
+     "max": 233.3
+    },
+    {
+     "n": 500,
+     "mean": 20.532600000000137,
+     "p50": 16.7,
+     "p95": 49.9,
+     "p99": 66.7,
+     "max": 99.9
+    },
+    {
+     "n": 478,
+     "mean": 21.442677824267893,
+     "p50": 16.7,
+     "p95": 50,
+     "p99": 66.7,
+     "max": 133.4
+    },
+    {
+     "n": 460,
+     "mean": 22.35434782608705,
+     "p50": 16.7,
+     "p95": 49.9,
+     "p99": 66.7,
+     "max": 100
+    },
+    {
+     "n": 443,
+     "mean": 23.1744920993229,
+     "p50": 16.7,
+     "p95": 50,
+     "p99": 66.7,
+     "max": 116.6
+    },
+    {
+     "n": 460,
+     "mean": 22.535217391304453,
+     "p50": 16.7,
+     "p95": 50,
+     "p99": 83.3,
+     "max": 149.9
+    },
+    {
+     "n": 453,
+     "mean": 22.662693156733052,
+     "p50": 16.7,
+     "p95": 50.1,
+     "p99": 99.9,
+     "max": 133.4
+    },
+    {
+     "n": 520,
+     "mean": 19.64653846153859,
+     "p50": 16.7,
+     "p95": 33.4,
+     "p99": 50.1,
+     "max": 116.6
+    },
+    {
+     "n": 520,
+     "mean": 19.806923076923205,
+     "p50": 16.7,
+     "p95": 33.4,
+     "p99": 50.1,
+     "max": 166.7
+    }
+   ],
+   "physRoundTripMs": {
+    "n": 9,
+    "mean": 204.35555555547276,
+    "p50": 149.89999999990687,
+    "p95": 531.3999999999069,
+    "p99": 531.3999999999069,
+    "max": 531.3999999999069
+   },
+   "longtasks": {
+    "count": 178,
+    "totalMs": 12555,
+    "max": 382,
+    "list": [
+     [
+      97,
+      53
+     ],
+     [
+      160,
+      56
+     ],
+     [
+      226,
+      197
+     ],
+     [
+      433,
+      228
+     ],
+     [
+      735,
+      57
+     ],
+     [
+      893,
+      382
+     ],
+     [
+      1606,
+      313
+     ],
+     [
+      2132,
+      54
+     ],
+     [
+      2219,
+      229
+     ],
+     [
+      2482,
+      96
+     ],
+     [
+      2583,
+      135
+     ],
+     [
+      2739,
+      50
+     ],
+     [
+      2875,
+      206
+     ],
+     [
+      3454,
+      52
+     ],
+     [
+      3674,
+      51
+     ],
+     [
+      3731,
+      71
+     ],
+     [
+      3853,
+      53
+     ],
+     [
+      3960,
+      99
+     ],
+     [
+      4206,
+      66
+     ],
+     [
+      4342,
+      54
+     ],
+     [
+      4424,
+      51
+     ],
+     [
+      4662,
+      50
+     ],
+     [
+      4740,
+      51
+     ],
+     [
+      5421,
+      69
+     ],
+     [
+      6136,
+      58
+     ],
+     [
+      13281,
+      78
+     ],
+     [
+      13473,
+      69
+     ],
+     [
+      13586,
+      55
+     ],
+     [
+      13760,
+      54
+     ],
+     [
+      13848,
+      61
+     ],
+     [
+      14171,
+      57
+     ],
+     [
+      14259,
+      62
+     ],
+     [
+      14350,
+      51
+     ],
+     [
+      14432,
+      55
+     ],
+     [
+      14487,
+      71
+     ],
+     [
+      14877,
+      53
+     ],
+     [
+      14957,
+      52
+     ],
+     [
+      15037,
+      53
+     ],
+     [
+      15258,
+      57
+     ],
+     [
+      15347,
+      54
+     ]
+    ]
+   },
+   "resources": {
+    "glContexts": 1,
+    "workers": 1,
+    "textures": 17,
+    "buffers": 7,
+    "programs": 2,
+    "texMB": 0.000028,
+    "canvases": 3
+   },
+   "raw": {
+    "physMs": [
+     531.3999999999069,
+     447.89999999990687,
+     109.5,
+     39.1999999997206,
+     37.89999999990687,
+     287,
+     86.1999999997206,
+     149.89999999990687,
+     150.20000000018626
+    ]
+   },
+   "loaf": [
+    {
+     "t": 69,
+     "dur": 143,
+     "block": 56,
+     "render": 52,
+     "scripts": []
+    },
+    {
+     "t": 224,
+     "dur": 200,
+     "block": 148,
+     "render": 0,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "",
+       "inv": "http://127.0.0.1:4173/YachtLab/assets/index-Ddc7Z3CL.js",
+       "type": "module-script",
+       "dur": 191
+      }
+     ]
+    },
+    {
+     "t": 428,
+     "dur": 234,
+     "block": 180,
+     "render": 1,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "ae",
+       "inv": "MessagePort.onmessage",
+       "type": "event-listener",
+       "dur": 229
+      }
+     ]
+    },
+    {
+     "t": 667,
+     "dur": 127,
+     "block": 8,
+     "render": 1,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "bm",
+       "inv": "DIV#root.onload",
+       "type": "event-listener",
+       "dur": 5
+      },
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "ae",
+       "inv": "MessagePort.onmessage",
+       "type": "event-listener",
+       "dur": 58
+      }
+     ]
+    },
+    {
+     "t": 892,
+     "dur": 419,
+     "block": 365,
+     "render": 32,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "ae",
+       "inv": "MessagePort.onmessage",
+       "type": "event-listener",
+       "dur": 382
+      },
+      {
+       "url": "BoardSplitter-C7qdmTCh.js",
+       "fn": "dt",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 25
+      }
+     ]
+    },
+    {
+     "t": 1321,
+     "dur": 78,
+     "block": 0,
+     "render": 28,
+     "scripts": [
+      {
+       "url": "BoardSplitter-C7qdmTCh.js",
+       "fn": "dt",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 24
+      }
+     ]
+    },
+    {
+     "t": 1420,
+     "dur": 81,
+     "block": 0,
+     "render": 2,
+     "scripts": [
+      {
+       "url": "table-D8sHcuPt.js",
+       "fn": "",
+       "inv": "http://127.0.0.1:4173/YachtLab/assets/table-D8sHcuPt.js",
+       "type": "module-script",
+       "dur": 18
+      }
+     ]
+    },
+    {
+     "t": 1606,
+     "dur": 379,
+     "block": 288,
+     "render": 26,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "ae",
+       "inv": "MessagePort.onmessage",
+       "type": "event-listener",
+       "dur": 313
+      },
+      {
+       "url": "table-D8sHcuPt.js",
+       "fn": "",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 15
+      }
+     ]
+    },
+    {
+     "t": 2060,
+     "dur": 110,
+     "block": 0,
+     "render": 38,
+     "scripts": [
+      {
+       "url": "fx-clock-jVQuyOr3.js",
+       "fn": "c",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 35
+      }
+     ]
+    },
+    {
+     "t": 2212,
+     "dur": 245,
+     "block": 182,
+     "render": 3,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "a",
+       "inv": "IdleRequestCallback",
+       "type": "user-callback",
+       "dur": 229
+      }
+     ]
+    },
+    {
+     "t": 2482,
+     "dur": 103,
+     "block": 48,
+     "render": 2,
+     "scripts": [
+      {
+       "url": "table-D8sHcuPt.js",
+       "fn": "e",
+       "inv": "IdleRequestCallback",
+       "type": "user-callback",
+       "dur": 96
+      }
+     ]
+    },
+    {
+     "t": 2738,
+     "dur": 58,
+     "block": 5,
+     "render": 4,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "",
+       "inv": "import.then",
+       "type": "resolve-promise",
+       "dur": 51
+      }
+     ]
+    },
+    {
+     "t": 2839,
+     "dur": 214,
+     "block": 128,
+     "render": 21,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "TE",
+       "inv": "DIV#root.onclick",
+       "type": "event-listener",
+       "dur": 118
+      },
+      {
+       "url": "table-D8sHcuPt.js",
+       "fn": "tick",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 17
+      }
+     ]
+    },
+    {
+     "t": 3506,
+     "dur": 72,
+     "block": 0,
+     "render": 11,
+     "scripts": [
+      {
+       "url": "table-D8sHcuPt.js",
+       "fn": "tick",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 6
+      }
+     ]
+    },
+    {
+     "t": 3608,
+     "dur": 99,
+     "block": 2,
+     "render": 33,
+     "scripts": [
+      {
+       "url": "table-D8sHcuPt.js",
+       "fn": "tick",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 6
+      }
+     ]
+    },
+    {
+     "t": 3956,
+     "dur": 65,
+     "block": 14,
+     "render": 61,
+     "scripts": [
+      {
+       "url": "fx-clock-jVQuyOr3.js",
+       "fn": "c",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 6
+      },
+      {
+       "url": "table-D8sHcuPt.js",
+       "fn": "tick",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 29
+      }
+     ]
+    },
+    {
+     "t": 13273,
+     "dur": 97,
+     "block": 38,
+     "render": 10,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "TE",
+       "inv": "DIV#root.onclick",
+       "type": "event-listener",
+       "dur": 46
+      },
+      {
+       "url": "table-D8sHcuPt.js",
+       "fn": "tick",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 6
+      }
+     ]
+    },
+    {
+     "t": 23539,
+     "dur": 128,
+     "block": 69,
+     "render": 7,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "TE",
+       "inv": "DIV#root.onclick",
+       "type": "event-listener",
+       "dur": 70
+      }
+     ]
+    },
+    {
+     "t": 24497,
+     "dur": 64,
+     "block": 14,
+     "render": 64,
+     "scripts": [
+      {
+       "url": "fx-clock-jVQuyOr3.js",
+       "fn": "c",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 7
+      },
+      {
+       "url": "table-D8sHcuPt.js",
+       "fn": "tick",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 29
+      }
+     ]
+    },
+    {
+     "t": 33752,
+     "dur": 63,
+     "block": 0,
+     "render": 2,
+     "scripts": []
+    },
+    {
+     "t": 33927,
+     "dur": 132,
+     "block": 77,
+     "render": 8,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "TE",
+       "inv": "DIV#root.onclick",
+       "type": "event-listener",
+       "dur": 78
+      }
+     ]
+    },
+    {
+     "t": 35388,
+     "dur": 100,
+     "block": 39,
+     "render": 6,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "TE",
+       "inv": "DIV#root.onclick",
+       "type": "event-listener",
+       "dur": 57
+      }
+     ]
+    },
+    {
+     "t": 36752,
+     "dur": 52,
+     "block": 2,
+     "render": 51,
+     "scripts": []
+    },
+    {
+     "t": 45671,
+     "dur": 105,
+     "block": 50,
+     "render": 7,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "TE",
+       "inv": "DIV#root.onclick",
+       "type": "event-listener",
+       "dur": 60
+      }
+     ]
+    },
+    {
+     "t": 46782,
+     "dur": 60,
+     "block": 9,
+     "render": 59,
+     "scripts": [
+      {
+       "url": "table-D8sHcuPt.js",
+       "fn": "tick",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 32
+      }
+     ]
+    },
+    {
+     "t": 56023,
+     "dur": 130,
+     "block": 72,
+     "render": 14,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "TE",
+       "inv": "DIV#root.onclick",
+       "type": "event-listener",
+       "dur": 62
+      },
+      {
+       "url": "table-D8sHcuPt.js",
+       "fn": "tick",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 6
+      }
+     ]
+    },
+    {
+     "t": 65990,
+     "dur": 68,
+     "block": 0,
+     "render": 15,
+     "scripts": [
+      {
+       "url": "fx-clock-jVQuyOr3.js",
+       "fn": "c",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 11
+      }
+     ]
+    },
+    {
+     "t": 66255,
+     "dur": 53,
+     "block": 0,
+     "render": 6,
+     "scripts": []
+    },
+    {
+     "t": 66448,
+     "dur": 182,
+     "block": 132,
+     "render": 5,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "TE",
+       "inv": "DIV#root.onclick",
+       "type": "event-listener",
+       "dur": 105
+      }
+     ]
+    },
+    {
+     "t": 66646,
+     "dur": 75,
+     "block": 24,
+     "render": 50,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "ae",
+       "inv": "MessagePort.onmessage",
+       "type": "event-listener",
+       "dur": 23
+      }
+     ]
+    },
+    {
+     "t": 67644,
+     "dur": 104,
+     "block": 50,
+     "render": 7,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "TE",
+       "inv": "DIV#root.onclick",
+       "type": "event-listener",
+       "dur": 68
+      }
+     ]
+    },
+    {
+     "t": 68510,
+     "dur": 67,
+     "block": 17,
+     "render": 46,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "ae",
+       "inv": "MessagePort.onmessage",
+       "type": "event-listener",
+       "dur": 20
+      }
+     ]
+    },
+    {
+     "t": 69252,
+     "dur": 83,
+     "block": 20,
+     "render": 70,
+     "scripts": [
+      {
+       "url": "table-D8sHcuPt.js",
+       "fn": "tick",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 40
+      }
+     ]
+    },
+    {
+     "t": 69362,
+     "dur": 51,
+     "block": 0,
+     "render": 11,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "ae",
+       "inv": "MessagePort.onmessage",
+       "type": "event-listener",
+       "dur": 5
+      },
+      {
+       "url": "fx-clock-jVQuyOr3.js",
+       "fn": "c",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 6
+      }
+     ]
+    },
+    {
+     "t": 77957,
+     "dur": 103,
+     "block": 44,
+     "render": 8,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "TE",
+       "inv": "DIV#root.onclick",
+       "type": "event-listener",
+       "dur": 48
+      },
+      {
+       "url": "table-D8sHcuPt.js",
+       "fn": "tick",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 6
+      }
+     ]
+    },
+    {
+     "t": 81189,
+     "dur": 53,
+     "block": 0,
+     "render": 42,
+     "scripts": [
+      {
+       "url": "fx-clock-jVQuyOr3.js",
+       "fn": "c",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 40
+      }
+     ]
+    },
+    {
+     "t": 88255,
+     "dur": 156,
+     "block": 95,
+     "render": 10,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "TE",
+       "inv": "DIV#root.onclick",
+       "type": "event-listener",
+       "dur": 87
+      },
+      {
+       "url": "table-D8sHcuPt.js",
+       "fn": "tick",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 5
+      }
+     ]
+    },
+    {
+     "t": 98588,
+     "dur": 98,
+     "block": 41,
+     "render": 7,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "TE",
+       "inv": "DIV#root.onclick",
+       "type": "event-listener",
+       "dur": 49
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
