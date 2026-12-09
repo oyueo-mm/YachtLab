@@ -1,0 +1,41 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "SHOP-FILTER-3",
+  "goal": "상세 필터 드롭다운 목록 높이 0 축소 수정",
+  "cycle": "NEXT-3",
+  "track": "UX-POLISH",
+  "status": "in_progress",
+  "thread": "Fix shop filter dropdowns collapsing",
+  "branch": "claude/project-thread-sxtnx0",
+  "prs": [],
+  "head": null,
+  "last_success_step": "재현 시험 추가·수정 후 로컬 통과",
+  "tests": [],
+  "decisions": [],
+  "approvals": [
+    {
+      "item": "OWNER 지시 2026-12-09. 프런트만",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR·ci-result·독립 검증·병합·Pages 배포·운영 기술 검증"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-09T20:30:00Z",
+  "depends_on": [],
+  "remaining": [],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 UI 개발(DEVOPS-4)",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "notes": [
+    "근본 원인: SHOP-FILTER-2가 상세 필터 격자에 data-select-viewport를 붙였는데 이 요소는 스크롤·클립 영역이 아니라 Select가 목록 최대 높이를 격자 하단~트리거 사이 여백(≈12px)으로 계산함. 수정: 실제로 클립하는 조상만 경계로 인정, 격자 표시 제거, 최소 120px. 프런트만"
+  ]
+}

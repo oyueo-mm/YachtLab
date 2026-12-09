@@ -39,7 +39,10 @@ export function Select<T extends string>({ value, options, onChange, label, clas
   useLayoutEffect(() => {
     const anchor = trigger.current;
     if (!open || !anchor) return;
-    const scroller = anchor.closest("[data-select-viewport]");
+    // Only a container that really clips (overflow not visible) bounds the list. A marker on a plain
+    // wrapper would otherwise shrink max-height to the gap below the trigger, i.e. nearly 0 (SHOP-FILTER-3).
+    const marked = anchor.closest("[data-select-viewport]");
+    const scroller = marked && /(auto|scroll|hidden|clip)/.test(getComputedStyle(marked).overflowY) ? marked : null;
     const place = () => {
       const r = anchor.getBoundingClientRect();
       const bounds = scroller?.getBoundingClientRect();
@@ -47,7 +50,7 @@ export function Select<T extends string>({ value, options, onChange, label, clas
       const above = r.top - (bounds?.top ?? 0);
       const opensUp = below < 260 && above > below;
       setUp(opensUp);
-      setMaxListHeight(bounds ? Math.max(0, Math.min(280, (opensUp ? above : below) - 8)) : undefined);
+      setMaxListHeight(bounds ? Math.max(120, Math.min(280, (opensUp ? above : below) - 8)) : undefined);
     };
     place();
     scroller?.addEventListener("scroll", place, { passive: true });

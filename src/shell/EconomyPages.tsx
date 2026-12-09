@@ -466,7 +466,7 @@ function useNarrow() {
 /** SHOP-FILTER-2: currency, price band, theme and ownership — the filters people use less than grade and sort. */
 function ShopDetailFilters({ q, set, member }: { q: ShopQuery; set: <K extends keyof ShopQuery>(key: K) => (value: ShopQuery[K]) => void; member: boolean }) {
   return (
-    <div className="shop-detail-grid" data-select-viewport>
+    <div className="shop-detail-grid">
       <Select label="가격" value={q.price} onChange={set("price")}
         options={[{ value: "all" as PriceFilter, label: "모든 가격" }, { value: "coins" as PriceFilter, label: "코인으로 구매" }, { value: "gems" as PriceFilter, label: "보석으로 구매" }, ...(member ? [{ value: "afford" as PriceFilter, label: "지금 살 수 있는 것" }] : [])]} />
       <Select label="가격대" value={q.band} onChange={set("band")} options={PRICE_BANDS.map((b) => ({ value: b.value, label: b.label }))} />
