@@ -1,15 +1,15 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 194,
-  "active": 96,
+  "tasks": 195,
+  "active": 97,
   "byStage": {
    "done": 89,
    "deploy": 6,
    "dev": 27,
    "verify": 52,
    "merge": 8,
-   "research": 7,
+   "research": 8,
    "live": 4,
    "abandoned": 1
   }
@@ -4118,6 +4118,55 @@
    "decisions": [
     "5종을 SVG 기호로 교체, 다이 도안과 분리(SYMBOL_ART)",
     "유니코드 유지 이모지는 전체 글리프 모션에 예비동작·정지·잔동작, Lv.3 별도 변형"
+   ]
+  },
+  {
+   "id": "ENGINE-NEXT-2B",
+   "goal": "차세대 보드판 WebGL2 관리자 연구실 시제품(심해·가산수 정원·벚꽃길·초원·수묵 산수): 기존/차세대 비교·Lv.1~3·품질·해상도·성능 지표(연구실 전용)·Canvas2D 폴백. 운영 보드판·번들·경제·규칙 불변",
+   "cycle": "NEXT-UX",
+   "track": "ENGINE-NEXT",
+   "status": "in_progress",
+   "stage": "research",
+   "stageBasis": "PR 없음 + 목표 문구(추정)",
+   "priority": null,
+   "risk": null,
+   "thread": "Build next-gen board graphics lab",
+   "branch": "claude/project-thread-5ec7iu",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-09T20:41:08Z",
+   "lastStep": "다섯 보드판 구현, 로컬 Playwright 4건(데스크톱·모바일 에뮬레이션)·화면 캡처 점검 통과",
+   "nextStep": "PR 생성 후 ci-result 확인, 독립 검증 댓글 후 병합, Pages 배포 확인",
+   "remaining": 3,
+   "remainingFirst": [
+    "PR·CI·독립 검증",
+    "OWNER: 자기 브라우저에서 체험·실기기 GPU 측정(연구실 자동 비교), 품질 판단",
+    "운영 보드판 적용은 OWNER 품질 판단 뒤 별도 결정"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "관리자 연구실(꾸미기 미리보기) 안에 지연 로딩, 켜기 버튼 뒤에만 실행. 신규 라우트·Worker 변경 없음",
+    "기존 보드판 그림을 정적 아트워크로 쓰는 하이브리드(심해·벚꽃·수묵), 가산수 정원·초원은 절차 생성",
+    "비교는 같은 실제 주사위 테이블 위 좌우 분할(경계선)"
    ]
   },
   {
@@ -11535,8 +11584,14 @@
   ]
  },
  "decisions": {
-  "total": 586,
+  "total": 587,
   "latest": [
+   {
+    "n": 1230,
+    "id": "D-1230",
+    "title": "ENGINE-NEXT-2B: 차세대 보드판은 WebGL2 관리자 연구실 시제품으로만 구현하고, 운영 보드판은 OWNER의 품질 판단 뒤에 바꾼다 (2026-12-09, ENGINE-NEXT-2)",
+    "file": "docs/context/decisions/D-1230.md"
+   },
    {
     "n": 1210,
     "id": "D-1210",
@@ -11770,12 +11825,6 @@
     "id": "D-1062",
     "title": "테마 컬렉션 진행도와 프로필 수집 현황은 \"소유하지 않은 판매 종료 상품\"을 분모에서 뺀다. 소유자의 진행도는 그대로다.",
     "file": "docs/context/decisions/D-1062.md"
-   },
-   {
-    "n": 1061,
-    "id": "D-1061",
-    "title": "Worker 승인 대기 중(Pages 선배포)에도 뽑기가 막히지 않게, 화면은 Worker가 이전 확률표 버전(odds1-f6239b05)을 보고하면 판매 종료 상품이 들어 있는 이전 풀의 확률을 그대로 보여 주고 같은 버전으로 뽑는다. Worker가 새 버전을 보고하면 새 표로 전환한",
-    "file": "docs/context/decisions/D-1061.md"
    }
   ],
   "legacyCount": 431
