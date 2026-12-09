@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 196,
-  "active": 98,
+  "tasks": 197,
+  "active": 99,
   "byStage": {
    "done": 89,
    "deploy": 6,
    "dev": 27,
-   "verify": 52,
+   "verify": 53,
    "merge": 9,
    "research": 8,
    "live": 4,
@@ -4118,6 +4118,61 @@
    "decisions": [
     "5종을 SVG 기호로 교체, 다이 도안과 분리(SYMBOL_ART)",
     "유니코드 유지 이모지는 전체 글리프 모션에 예비동작·정지·잔동작, Lv.3 별도 변형"
+   ]
+  },
+  {
+   "id": "ENGINE-NEXT-1",
+   "goal": "차세대 그래픽·물리·렌더링 엔진 연구: 기존 구조의 실제 병목 분석, 후보(물리·WASM·WebGL2·WebGPU) 벤치마크, 시제품, 아키텍처·단계 도입 제안. 운영 엔진은 전환하지 않는다",
+   "cycle": "NEXT-UX",
+   "track": "ENGINE-NEXT",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Research next-gen graphics and physics engine",
+   "branch": "claude/project-thread-yhcu4k",
+   "prs": [
+    576
+   ],
+   "head": "a98a3d9755b99d9e4630c8a43adac197196f19bb",
+   "updatedAt": "2026-12-09T19:09:53Z",
+   "lastStep": "PR #576(초안) 생성, 단위 시험 2338 통과·타입체크 통과",
+   "nextStep": "Ready 전환 후 CI·독립 검증(medium)",
+   "remaining": 3,
+   "remainingFirst": [
+    "독립 검증(연구 PR은 low 위험 예상, pr-risk로 확인)",
+    "OWNER의 연구 결과 검토와 운영 전환 여부 결정(별도)",
+    "실기기(OWNER) 측정: 연구 시험대로 값 수집"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [
+    {
+     "item": "운영 엔진 전환",
+     "state": "pending"
+    }
+   ],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "물리 엔진(cannon-es)은 유지, WebGL2 입자·환경 레이어를 연구실 → 선택 보드 순으로 공존 도입 제안, Jolt는 조건부",
+    "연구 코드는 research/engine-next-1/ 별도 package.json에 격리, 운영 번들·src·서버 불변"
    ]
   },
   {
@@ -11336,6 +11391,19 @@
    },
    {
     "state": "prep",
+    "category": "other",
+    "action": "운영 엔진 전환",
+    "detail": "OWNER가 연구 결과 확인 후 별도 결정",
+    "tasks": [
+     "ENGINE-NEXT-1"
+    ],
+    "sources": [
+     "tasks/ENGINE-NEXT-1.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "prep",
     "category": "worker",
     "action": "Worker 수동 승인(정책 지문 draw 23c45590eff5)",
     "detail": "수동 Worker 묶음",
@@ -11644,7 +11712,7 @@
   ]
  },
  "decisions": {
-  "total": 588,
+  "total": 589,
   "latest": [
    {
     "n": 1230,
@@ -11657,6 +11725,12 @@
     "id": "D-1221",
     "title": "ENGINE-NEXT-2A: 주사위 물리 사전 계산은 \"던지는 중에 다음 던지기\", \"새 턴 첫 던지기(양방향)\"까지 미리 하고, 결과는 키별 풀에 보관한다 (2026-12-09)",
     "file": "docs/context/decisions/D-1221.md"
+   },
+   {
+    "n": 1220,
+    "id": "D-1220",
+    "title": "차세대 엔진 연구(ENGINE-NEXT-1) 결론: 운영 엔진은 바꾸지 않고, 측정·계측과 WebGL2 장식 레이어의 단계적 공존을 제안한다. 물리 엔진 교체는 조건부(Jolt)로 보류한다.",
+    "file": "docs/context/decisions/D-1220.md"
    },
    {
     "n": 1210,
@@ -11879,12 +11953,6 @@
     "id": "D-1064",
     "title": "일반 뽑기와 크리스마스 컬렉션을 하나의 풀·하나의 화면으로 합친다(시즌 확장 구조는 내부에 유지).",
     "file": "docs/context/decisions/D-1064.md"
-   },
-   {
-    "n": 1063,
-    "id": "D-1063",
-    "title": "신규 다이 시리즈를 포함한 새 소셜 상품은 일반 뽑기 풀에 넣지 않고 상점 전용(drawExcluded)으로 둔다.",
-    "file": "docs/context/decisions/D-1063.md"
    }
   ],
   "legacyCount": 431
