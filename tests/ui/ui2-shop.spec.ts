@@ -603,3 +603,28 @@ test("SHOP-FILTER-2: 둘러보기에서 스크롤한 뒤 등급을 골라도 툴
     expect(Math.abs(after - before), `${size.width}px 툴바 이동`).toBeLessThanOrEqual(12);
   }
 });
+
+test("SHOP-FILTER-3: 상세 필터 드롭다운 목록이 모든 항목을 보이는 높이로 열리고 닫힌다", async ({ page }) => {
+  await fixClock(page, BEFORE_SEASONS);
+  for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 640 }]) {
+    await page.setViewportSize(size);
+    await page.goto("about:blank");
+    await page.goto("#shop");
+    await page.getByRole("tab", { name: /^주사위/ }).click();
+    const toggle = page.getByRole("button", { name: /^상세 필터/ });
+    await toggle.click();
+    for (const label of ["가격", "가격대", "테마 컬렉션"]) {
+      await page.getByRole("combobox", { name: label, exact: true }).click();
+      const list = page.getByRole("listbox", { name: label, exact: true });
+      await expect(list, `${size.width}px ${label}`).toBeVisible();
+      const m = await list.evaluate((e) => ({ h: e.clientHeight, sh: e.scrollHeight, n: e.querySelectorAll("li").length }));
+      expect(m.n).toBeGreaterThan(1);
+      // never collapsed: at least two rows are visible, and a short list shows entirely
+      expect(m.h, `${size.width}px ${label} 목록 높이`).toBeGreaterThanOrEqual(Math.min(m.sh, 100));
+      await expect(list.getByRole("option").first()).toBeInViewport();
+      // outside click (still inside the panel/sheet, so only the dropdown closes)
+      await page.locator(".shop-filter-sheet-head h2, .shop-detail-panel").first().dispatchEvent("pointerdown");
+      await expect(list).toHaveCount(0);
+    }
+  }
+});
