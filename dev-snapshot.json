@@ -1,14 +1,14 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 195,
-  "active": 97,
+  "tasks": 196,
+  "active": 98,
   "byStage": {
    "done": 89,
    "deploy": 6,
    "dev": 27,
    "verify": 52,
-   "merge": 8,
+   "merge": 9,
    "research": 8,
    "live": 4,
    "abandoned": 1
@@ -4118,6 +4118,66 @@
    "decisions": [
     "5종을 SVG 기호로 교체, 다이 도안과 분리(SYMBOL_ART)",
     "유니코드 유지 이모지는 전체 글리프 모션에 예비동작·정지·잔동작, Lv.3 별도 변형"
+   ]
+  },
+  {
+   "id": "ENGINE-NEXT-2A",
+   "goal": "주사위 물리 사전 계산 미적중 제거(ENGINE-NEXT-2 §2): 워커 준비 시점·캐시·경합 개선, 전후 적중률·입력 지연·프레임 시간 측정(결과값·공정성·손맛 불변)",
+   "cycle": "ENGINE-NEXT",
+   "track": "ENGINE-NEXT-2A",
+   "status": "in_progress",
+   "stage": "merge",
+   "stageBasis": "delivery.merge.state=waiting",
+   "priority": "P1",
+   "risk": "medium",
+   "thread": "Fix dice physics precompute misses",
+   "branch": "claude/project-thread-0rbrkz",
+   "prs": [
+    580
+   ],
+   "head": null,
+   "updatedAt": "2026-12-09T21:10:00Z",
+   "lastStep": "구현·전후 측정·시험 완료, PR 준비",
+   "nextStep": "PR 생성",
+   "remaining": 3,
+   "remainingFirst": [
+    "PR·CI·독립 검증",
+    "병합·Pages 배포",
+    "운영 빌드 기술 검증(scripts/measure-dice-prep.mjs)"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": {
+    "status": "pending",
+    "sha": null
+   },
+   "merge": {
+    "state": "waiting",
+    "blockedBy": "verification-missing"
+   },
+   "deploy": {
+    "path": "pages",
+    "state": "not_applicable",
+    "liveCheck": "not_run",
+    "blockedBy": null
+   },
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "verified": "confirmed"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "준비 던지기를 키별 풀로 보관하고 다음 던지기·새 턴 첫 던지기(양방향)를 미리 계산"
    ]
   },
   {
@@ -11584,13 +11644,19 @@
   ]
  },
  "decisions": {
-  "total": 587,
+  "total": 588,
   "latest": [
    {
     "n": 1230,
     "id": "D-1230",
     "title": "ENGINE-NEXT-2B: 차세대 보드판은 WebGL2 관리자 연구실 시제품으로만 구현하고, 운영 보드판은 OWNER의 품질 판단 뒤에 바꾼다 (2026-12-09, ENGINE-NEXT-2)",
     "file": "docs/context/decisions/D-1230.md"
+   },
+   {
+    "n": 1221,
+    "id": "D-1221",
+    "title": "ENGINE-NEXT-2A: 주사위 물리 사전 계산은 \"던지는 중에 다음 던지기\", \"새 턴 첫 던지기(양방향)\"까지 미리 하고, 결과는 키별 풀에 보관한다 (2026-12-09)",
+    "file": "docs/context/decisions/D-1221.md"
    },
    {
     "n": 1210,
@@ -11819,12 +11885,6 @@
     "id": "D-1063",
     "title": "신규 다이 시리즈를 포함한 새 소셜 상품은 일반 뽑기 풀에 넣지 않고 상점 전용(drawExcluded)으로 둔다.",
     "file": "docs/context/decisions/D-1063.md"
-   },
-   {
-    "n": 1062,
-    "id": "D-1062",
-    "title": "테마 컬렉션 진행도와 프로필 수집 현황은 \"소유하지 않은 판매 종료 상품\"을 분모에서 뺀다. 소유자의 진행도는 그대로다.",
-    "file": "docs/context/decisions/D-1062.md"
    }
   ],
   "legacyCount": 431
