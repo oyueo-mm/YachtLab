@@ -12,7 +12,7 @@ import { surfaceAt } from "./play/surface";
 import { emitFx } from "./fx-bus";
 import { getScoreFx, useScoreFx } from "./score-fx";
 import type { DiceTableModule } from "./dice3d-loader";
-import type { Launch, PreparedThrow } from "./dice3d/physics";
+import type { Launch, PreparedThrow, SimInput } from "./dice3d/physics";
 import type { StageTone } from "./dice3d/table";
 import { HAND_RELEASE_WAIT_MS, handClusterTargets, handReleaseLaunch, type HandSample } from "./dice3d/hand-throw";
 import type { DebugRoll } from "./Dice";
@@ -27,9 +27,11 @@ const HOLD_UNITS = 1.45;
 /** Smallest tray depth (die edges) that still gives the physics room to roll. */
 const MIN_TRAY = 4.3;
 const MOVE_MS = 260;
+/** Delay between a throw's start and the preparation of the next one (worker answer lands mid-flight). */
+const LOOKAHEAD_MS = 150;
 
 type DebugWindow = Window & {
-  __yachtlabDice?: { last: DebugRoll; history: DebugRoll[]; table?: () => unknown; renderNow?: () => void; bounds?: () => { W: number; trayH: number } | null };
+  __yachtlabDice?: { last: DebugRoll; history: DebugRoll[]; table?: () => unknown; renderNow?: () => void; bounds?: () => { W: number; trayH: number } | null; prep?: () => { ready: number; pending: number; scheduled: boolean } };
 };
 const record = (info: DebugRoll) => {
   const w = window as DebugWindow;
@@ -389,17 +391,17 @@ export function PhysicalDice({
   }, [fxNow]);
 
   /** Physics input for throwing every die that is not held, from where it is drawn now. */
-  const throwInput = (direction: -1 | 1, seed: number, withLaunch = false) => {
+  const throwInput = (direction: -1 | 1, seed: number, withLaunch = false, plan?: { all?: boolean; from?: ReadonlyMap<number, Pose> }) => {
     const t = table.current,
       d = dimsRef.current;
     if (!t || !d) return null;
-    const moving = stateRef.current.dice.filter((x) => !x.held);
+    const moving = stateRef.current.dice.filter((x) => plan?.all || !x.held);
     const starts: Record<number, { x: number; z: number; quat: Pose["quat"] }> = {};
     const byHand = withLaunch ? launchRef.current : null;
     if (byHand) Object.assign(starts, byHand.starts);
     else for (const die of moving) {
       // Where the die is drawn right now (a slide that has not finished yet still counts).
-      const p = t.pose(die.id) ?? tray.current.get(die.id);
+      const p = plan?.from ? plan.from.get(die.id) : t.pose(die.id) ?? tray.current.get(die.id);
       if (p) starts[die.id] = { x: p.x, z: p.z, quat: p.quat };
     }
     return {
@@ -419,44 +421,88 @@ export function PhysicalDice({
   // applies the values the engine/server decided (no simulation delay between the tap and the throw).
   // A1.1: in a Web Worker as soon as the dice stop (fading particles no longer postpone it); the old
   // idle-time main-thread path remains for browsers without workers.
-  const prepared = useRef<PreparedThrow | null>(null);
-  const pendingKey = useRef("");
+  // ENGINE-NEXT-2A: prepared throws are kept by key (a few at a time), so a late answer for older poses never
+  // replaces a newer one and the throws that are known ahead of time can wait for their turn: the next throw of
+  // the same dice (prepared while this one flies) and the first throw of a new turn (see `warmHome`).
+  const preparedPool = useRef(new Map<string, PreparedThrow>());
+  const pendingPrep = useRef(new Map<string, Promise<void>>());
+  const storePrepared = (p: PreparedThrow) => {
+    const pool = preparedPool.current;
+    pool.delete(p.key);
+    pool.set(p.key, p);
+    while (pool.size > 6) pool.delete(pool.keys().next().value as string);
+  };
+  const takePrepared = (key: string) => {
+    const p = preparedPool.current.get(key) ?? null;
+    preparedPool.current.delete(key);
+    return p;
+  };
+  /** Starts the physics of `input` (in the worker when there is one) unless it is ready or running already. */
+  const prepareAhead = (input: SimInput, offThread: boolean): Promise<void> => {
+    const key = mod.throwKey(input);
+    if (preparedPool.current.has(key)) return Promise.resolve();
+    const running = pendingPrep.current.get(key);
+    if (running) return running;
+    if (!offThread) {
+      storePrepared(mod.prepareThrow(input));
+      return Promise.resolve();
+    }
+    const job = mod.prepareOffThread(input).then((p) => {
+      pendingPrep.current.delete(key);
+      // stored even if the effect that asked has re-run: the throw takes it only when its key matches
+      if (p) storePrepared(p);
+    });
+    pendingPrep.current.set(key, job);
+    return job;
+  };
+  /**
+   * The first throw of a turn starts from the same place every time (the dice lie together at the tray's centre),
+   * so its only unknown is the direction (alternates with the roll count). Both are prepared one after the other
+   * while the dice rest; a turn's first tap then finds its physics ready however quickly it comes.
+   */
+  const warmHome = () => {
+    if (!mod.offThreadPhysics()) return;
+    const homes = ([1, -1] as const).map((dir) => throwInput(dir, crypto.getRandomValues(new Uint32Array(1))[0], false, { all: true, from: new Map() }));
+    if (homes.some((h) => !h)) return;
+    void prepareAhead(homes[0]!, true).then(() => prepareAhead(homes[1]!, true));
+  };
   const lastHeldKey = useRef("");
+  /** Diagnostics: the preparation of the next throw is waiting for its turn (timer) — not started yet. */
+  const prepScheduled = useRef(false);
   const heldKey = state.dice.map((d) => (d.held ? 1 : 0)).join("");
+  // While the dice are at rest, run the physics of the next throw ahead of time; the roll then only
+  // applies the values the engine/server decided (no simulation delay between the tap and the throw).
+  // A1.1: in a Web Worker as soon as the dice stop (fading particles no longer postpone it); the old
+  // idle-time main-thread path remains for browsers without workers.
   useEffect(() => {
+    prepScheduled.current = false;
     if (!dims || flying.size || state.rolls >= 3 || state.dice.every((d) => d.held) || hand) return;
     const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
     const offThread = mod.offThreadPhysics();
     const run = () => {
-      // Only real dice motion (a slide, a score effect) changes the starting poses; particles do not.
-      if (isDiceBusy() || (table.current?.moving ?? false) || (!offThread && (table.current?.animating ?? false))) {
+      // Only motion of the dice that will be thrown (or a score effect) changes the starting poses; particles do not,
+      // and neither does a die that was just held on its way to the shelf.
+      const thrown = stateRef.current.dice.filter((d) => !d.held).map((d) => d.id);
+      if (isDiceBusy() || (table.current?.movingFor(thrown) ?? false) || (!offThread && (table.current?.animating ?? false))) {
         idle = 0;
-        timer = window.setTimeout(schedule, offThread ? 120 : 400);
+        timer = window.setTimeout(schedule, offThread ? 60 : 400);
         return;
       }
+      prepScheduled.current = false;
       const input = throwInput((rollEvent + 1) % 2 ? 1 : -1, crypto.getRandomValues(new Uint32Array(1))[0]);
       if (!input || !input.dice.length) return;
-      const key = mod.throwKey(input);
-      if (prepared.current?.key === key || pendingKey.current === key) return;
-      if (offThread) {
-        pendingKey.current = key;
-        void mod.prepareOffThread(input).then((p) => {
-          if (pendingKey.current === key) pendingKey.current = "";
-          // stored even if this effect has re-run: the throw reuses it only when its key still matches
-          if (p) prepared.current = p;
-        });
-      } else prepared.current = mod.prepareThrow(input);
+      void prepareAhead(input, offThread).then(warmHome);
     };
     let idle = 0;
-    // Off-thread: right away (40 ms, or once hold / release slides have finished). Main thread: idle
-    // time, at most ~250 ms later.
+    // Off-thread: right away (40 ms). Main thread: idle time, at most ~250 ms later.
     const schedule = () => {
       if (!offThread && w.requestIdleCallback) idle = w.requestIdleCallback(run, { timeout: 250 });
       else run();
     };
     const sliding = table.current?.moving ?? false;
-    let timer = window.setTimeout(schedule, sliding || heldKey !== lastHeldKey.current ? MOVE_MS + 60 : 40);
+    let timer = window.setTimeout(schedule, !offThread && (sliding || heldKey !== lastHeldKey.current) ? MOVE_MS + 60 : 40);
     lastHeldKey.current = heldKey;
+    prepScheduled.current = true;
     return () => {
       window.clearTimeout(timer);
       if (idle) w.cancelIdleCallback?.(idle);
@@ -498,13 +544,23 @@ export function PhysicalDice({
     const targets = Object.fromEntries(moving.map((d) => [d.id, d.value]));
     const effectStart = performance.now();
     // Physics prepared while the dice were at rest is reused when nothing relevant changed since.
-    const ready = prepared.current;
-    prepared.current = null;
     const inputKey = mod.throwKey(input);
+    const ready = takePrepared(inputKey);
     // diagnostics: was the prepared physics usable, still being computed, or for other poses?
-    const prep = ready?.key === inputKey ? "hit" : pendingKey.current === inputKey ? "pending" : ready ? "stale" : "none";
+    const prep = ready ? "hit" : pendingPrep.current.has(inputKey) ? "pending" : preparedPool.current.size ? "stale" : "none";
     // not prepared in time: simulate now with at most one extra motion-quality run (DICE-PHYSICS-2)
     const result = mod.simulateThrow({ ...input, qualityTries: 1 }, ready);
+    // ENGINE-NEXT-2A: the dice come to rest where this throw ends, so the next throw of the same dice is prepared
+    // now, in the worker, while this one flies (shortly after its start, so its first frames are not disturbed).
+    let lookahead = 0;
+    if (mod.offThreadPhysics()) {
+      const last = (result.frameCount - 1) * 7;
+      const ends = new Map<number, Pose>(result.tracks.map((tr) => [tr.id, { x: tr.frames[last], y: 0.5, z: tr.frames[last + 2], quat: [tr.frames[last + 3], tr.frames[last + 4], tr.frames[last + 5], tr.frames[last + 6]] }]));
+      lookahead = window.setTimeout(() => {
+        const next = throwInput((rollEvent + 1) % 2 ? 1 : -1, crypto.getRandomValues(new Uint32Array(1))[0], false, { from: ends });
+        if (next && next.dice.length) void prepareAhead(next, true);
+      }, LOOKAHEAD_MS);
+    }
     for (const d of moving) tray.current.delete(d.id);
     setFlying(new Set(moving.map((d) => d.id)));
     const rate = mod.playRate();
@@ -577,7 +633,7 @@ export function PhysicalDice({
           firstFrameAt,
           attempts: result.attempts,
           corrected: result.corrected,
-          prepared: !!ready && ready.key === inputKey,
+          prepared: !!ready,
           prep,
           pixelRatio: t.pixelRatio,
           ok: result.ok,
@@ -599,6 +655,7 @@ export function PhysicalDice({
       // still in flight when the next roll arrives: the next throw lands it first (see above)
       if (throwRef.current === current) unlanded.current = current;
       cancel();
+      window.clearTimeout(lookahead);
       done();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -796,13 +853,9 @@ export function PhysicalDice({
     const timer = window.setTimeout(go, HAND_RELEASE_WAIT_MS);
     const input = throwInput(direction, crypto.getRandomValues(new Uint32Array(1))[0], true);
     if (!input || !input.dice.length) return go();
-    if (mod.offThreadPhysics())
-      void mod.prepareOffThread(input).then((p) => {
-        if (p && launchRef.current) prepared.current = p;
-        go();
-      });
+    if (mod.offThreadPhysics()) void prepareAhead(input, true).then(go);
     else {
-      prepared.current = mod.prepareThrow(input);
+      void prepareAhead(input, false);
       go();
     }
   };
@@ -865,6 +918,7 @@ export function PhysicalDice({
     const w = window as DebugWindow;
     w.__yachtlabDice ??= { last: { mode: "none", token: 0, targets: {} }, history: [] };
     w.__yachtlabDice.renderNow = () => table.current?.renderNow();
+    w.__yachtlabDice.prep = () => ({ ready: preparedPool.current.size, pending: pendingPrep.current.size, scheduled: prepScheduled.current });
     w.__yachtlabDice.bounds = () => (dimsRef.current ? { W: dimsRef.current.W, trayH: dimsRef.current.trayH } : null);
     w.__yachtlabDice.table = () =>
       stateRef.current.dice.map((d) => {

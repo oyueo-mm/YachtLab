@@ -12,6 +12,12 @@ const st = (page: import("@playwright/test").Page) => page.evaluate(() => { cons
 
 /** The long interaction tests need a real GPU or a lot of patience (software rendering runs the sim in slow motion): run them with CRANE_FULL=1. CI runs the smoke tests. */
 const FULL = !!process.env.CRANE_FULL;
+/**
+ * A test that only runs with CRANE_FULL is declared skipped up front: `test.skip()` inside the body runs after beforeEach,
+ * so on CI each of them still opened the whole lab (20-50 s under software rendering, 40 s timeout) before skipping, and one
+ * of them timed out there. Nothing that CI asserted changes (they were all skipped on CI).
+ */
+const fullOnly = FULL ? test : test.skip;
 
 test.beforeEach(async ({ page }) => {
   test.setTimeout(170000); // the hook counts toward the test timeout
@@ -32,7 +38,7 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator("[data-testid=crane-lab] canvas")).toBeVisible({ timeout: 90000 });
 });
 
-test("기계가 그려지고 키보드로 집게가 움직이며 손을 떼면 멈춘다", async ({ page, isMobile }) => {
+fullOnly("기계가 그려지고 키보드로 집게가 움직이며 손을 떼면 멈춘다", async ({ page, isMobile }) => {
   test.skip(isMobile || !FULL, "상세 조작 시험: CRANE_FULL=1 일 때만(CI의 소프트웨어 렌더링은 너무 느리다, 로직은 vitest가 본다)");
   test.setTimeout(120000);
   const lab = page.getByTestId("crane-lab");
@@ -59,7 +65,7 @@ test("기계가 그려지고 키보드로 집게가 움직이며 손을 떼면 �
   expect(px.sd).toBeGreaterThan(8); // not a blank or flat canvas
 });
 
-test("조이스틱을 끌면 집게가 움직이고, 손을 떼거나 취소하면 입력이 남지 않는다", async ({ page, isMobile }) => {
+fullOnly("조이스틱을 끌면 집게가 움직이고, 손을 떼거나 취소하면 입력이 남지 않는다", async ({ page, isMobile }) => {
   test.skip(isMobile || !FULL, "상세 조작 시험: CRANE_FULL=1 일 때만(CI의 소프트웨어 렌더링은 너무 느리다, 로직은 vitest가 본다)");
   test.setTimeout(120000);
   const lab = page.getByTestId("crane-lab");
@@ -105,7 +111,7 @@ test("캡슐은 저절로 열리지 않고, 눌러야 열려 상품과 희귀도
   if (FULL) { await card.getByRole("button", { name: /돌아가기/ }).click(); await expect(lab).toHaveAttribute("data-phase", "idle", { timeout: 60000 }); }
 });
 
-test("스크린 리더용 버튼과 중복 표시", async ({ page, isMobile }) => {
+fullOnly("스크린 리더용 버튼과 중복 표시", async ({ page, isMobile }) => {
   test.skip(isMobile || !FULL, "상세 조작 시험: CRANE_FULL=1 일 때만(CI의 소프트웨어 렌더링은 너무 느리다, 로직은 vitest가 본다)");
   const lab = page.getByTestId("crane-lab");
   await lab.getByLabel(/이미 가진/).check();
@@ -147,7 +153,7 @@ test("가로 넘침 없음", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 });
 
-test("10연 C: 캡슐을 하나 눌러 열면 그 상품만 단독 공개되고 돌아오면 트레이에 나머지가 남는다", async ({ page }) => {
+fullOnly("10연 C: 캡슐을 하나 눌러 열면 그 상품만 단독 공개되고 돌아오면 트레이에 나머지가 남는다", async ({ page }) => {
   test.skip(!FULL, "10연 전체 흐름: CRANE_FULL=1 일 때만");
   test.setTimeout(150000);
   const lab = page.getByTestId("crane-lab");

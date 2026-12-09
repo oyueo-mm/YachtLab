@@ -225,6 +225,8 @@ export class DiceTable {
   private effectPoint = new THREE.Vector3();
   /** One running animation per die: a new one for the same die replaces the old one. */
   private moves = new Map<number, () => void>();
+  /** The ticker step of each running slide (see `movingFor`). */
+  private slideSteps = new Map<number, (now: number) => boolean>();
   private disposed = false;
   private warmed = false;
   private warmTimer = 0;
@@ -704,6 +706,7 @@ export class DiceTable {
   private cancelMove(id: number) {
     this.moves.get(id)?.();
     this.moves.delete(id);
+    this.slideSteps.delete(id);
   }
 
   /**
@@ -817,6 +820,20 @@ export class DiceTable {
   /** True while dice themselves move (a throw, a slide, a score effect) — not while particles fade. */
   get moving() {
     for (const s of this.steps) if (s !== this.drainStep && s !== this.glowStep) return true;
+    return false;
+  }
+  /**
+   * Like `moving`, but only for the dice in `ids`: a slide of any other die (a die just held, on its way to the
+   * shelf) does not change where the dice in `ids` start from, so it does not count.
+   */
+  movingFor(ids: Iterable<number>) {
+    const mine = new Set(ids);
+    for (const s of this.steps) {
+      if (s === this.drainStep || s === this.glowStep) continue;
+      let otherSlide = false;
+      for (const [id, step] of this.slideSteps) if (step === s && !mine.has(id)) otherSlide = true;
+      if (!otherSlide) return true;
+    }
     return false;
   }
   private trailAt(id: number, now: number, scale = 1) {
@@ -982,7 +999,7 @@ export class DiceTable {
     const started = performance.now();
     const fx = this.ensureFx();
     let lastTrail = 0;
-    const stop = this.loop((now) => {
+    const step = (now: number) => {
       if (fx && now - lastTrail > 45) {
         lastTrail = now;
         this.trailAt(id, now, 0.5);
@@ -992,15 +1009,21 @@ export class DiceTable {
       this.apply(id, carryPose(from, to, t));
       if (t >= 1) {
         this.moves.delete(id);
+        this.slideSteps.delete(id);
         if (fx) this.drainFx();
         onDone?.();
         return false;
       }
       return true;
-    });
+    };
+    const stop = this.loop(step);
     this.moves.set(id, stop);
+    this.slideSteps.set(id, step);
     return () => {
-      if (this.moves.get(id) === stop) this.moves.delete(id);
+      if (this.moves.get(id) === stop) {
+        this.moves.delete(id);
+        this.slideSteps.delete(id);
+      }
       stop();
     };
   }
