@@ -1,0 +1,5 @@
+rapier3d-compat: init 120 ms | 5-dice throw p50 15.76 p95 27.42 p99 31.54 ms | settled@163 steps flat 100% esc 0
+  crane 60: step p50 0.73 p95 0.93 p99 1.14 ms, overlap 0.112, asleep 1%
+  crane 120: step p50 1.31 p95 2.02 p99 2.59 ms, overlap 0.062, asleep 0%
+  crane 250: step p50 2.54 p95 4.86 p99 5.77 ms, overlap 0.091, asleep 0%
+  crane 500: step p50 4.55 p95 8.13 p99 9.57 ms, overlap 0.000, asleep 0%

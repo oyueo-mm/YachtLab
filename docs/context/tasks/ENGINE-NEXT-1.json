@@ -1,0 +1,75 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ENGINE-NEXT-1",
+  "goal": "차세대 그래픽·물리·렌더링 엔진 연구: 기존 구조의 실제 병목 분석, 후보(물리·WASM·WebGL2·WebGPU) 벤치마크, 시제품, 아키텍처·단계 도입 제안. 운영 엔진은 전환하지 않는다",
+  "cycle": "NEXT-UX",
+  "track": "ENGINE-NEXT",
+  "status": "review",
+  "thread": "Research next-gen graphics and physics engine",
+  "branch": "claude/project-thread-yhcu4k",
+  "prs": [
+    576
+  ],
+  "last_success_step": "PR #576(초안) 생성, 단위 시험 2338 통과·타입체크 통과",
+  "tests": [
+    {
+      "name": "물리 벤치 Node(cannon-es·Rapier·Jolt 각 3프로세스 × 300 던지기)",
+      "result": "pass"
+    },
+    {
+      "name": "입자 커널 JS↔WASM 결과 일치(최대 차이 9e-5 px)",
+      "result": "pass"
+    },
+    {
+      "name": "브라우저 매트릭스 환경 156 + 입자 120 + 물리 18 실행, 운영 앱 기준선 4회(소프트웨어 GL, 실기기 아님)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "독립 검증(연구 PR은 low 위험 예상, pr-risk로 확인)",
+    "OWNER의 연구 결과 검토와 운영 전환 여부 결정(별도)",
+    "실기기(OWNER) 측정: 연구 시험대로 값 수집"
+  ],
+  "decisions": [
+    {
+      "what": "물리 엔진(cannon-es)은 유지, WebGL2 입자·환경 레이어를 연구실 → 선택 보드 순으로 공존 도입 제안, Jolt는 조건부",
+      "why": "측정 결과: 물리는 워커 사전 계산이라 체감 이득이 작고 내려받기가 +0.87~1.6 MB, Canvas2D 입자 호출 비용은 입자 수에 선형(1,000개 ×4에서 9.3 ms)",
+      "ref": "D-1220"
+    },
+    {
+      "what": "연구 코드는 research/engine-next-1/ 별도 package.json에 격리, 운영 번들·src·서버 불변",
+      "why": "OWNER 연구 안전 원칙",
+      "ref": "D-1220"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "유료 인프라·시크릿·Worker 변경 없음",
+      "state": "not_needed"
+    },
+    {
+      "item": "운영 엔진 전환",
+      "state": "pending",
+      "ref": "OWNER가 연구 결과 확인 후 별도 결정"
+    }
+  ],
+  "updated_at": "2026-12-09T19:09:53Z",
+  "head": "a98a3d9755b99d9e4630c8a43adac197196f19bb",
+  "next_steps": [
+    "Ready 전환 후 CI·독립 검증(medium)",
+    "OWNER 검토(보고서·비교 화면)",
+    "P0(계측·미적중 폴백) 착수 여부 결정"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "rationale": "연구·측정 스레드 기본 배정(DEVOPS-4). 모델은 시스템 안내 기준이며 get_session으로 대조하지 못함",
+    "verified": "unverifiable"
+  }
+}

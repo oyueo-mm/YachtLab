@@ -1,0 +1,466 @@
+{
+ "scenario": "plain",
+ "chrome": "158.0.8127.88",
+ "startedAt": "2026-12-09T18:52:46.887Z",
+ "runs": [
+  {
+   "throttle": 1,
+   "readyMs": 637,
+   "boot": {
+    "glContexts": 1,
+    "glCreateAt": [
+     629
+    ],
+    "workers": 0,
+    "canvases": 1,
+    "textures": 4,
+    "buffers": 0,
+    "programs": 0,
+    "texMB": 0.000028
+   },
+   "heapBootMB": 7.461356,
+   "heapEndMB": 11.185112,
+   "throws": 9,
+   "frameDt": {
+    "n": 3293,
+    "mean": 16.77224415426585,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "max": 150
+   },
+   "frameDtPerThrow": [
+    {
+     "n": 373,
+     "mean": 17.112868632707748,
+     "p50": 16.7,
+     "p95": 16.7,
+     "p99": 16.8,
+     "max": 150
+    },
+    {
+     "n": 364,
+     "mean": 16.711813186813163,
+     "p50": 16.7,
+     "p95": 16.7,
+     "p99": 16.8,
+     "max": 33.4
+    },
+    {
+     "n": 364,
+     "mean": 16.66593406593403,
+     "p50": 16.7,
+     "p95": 16.7,
+     "p99": 16.8,
+     "max": 16.8
+    },
+    {
+     "n": 364,
+     "mean": 17.078021978021955,
+     "p50": 16.7,
+     "p95": 16.7,
+     "p99": 16.8,
+     "max": 150
+    },
+    {
+     "n": 364,
+     "mean": 16.665934065934046,
+     "p50": 16.7,
+     "p95": 16.7,
+     "p99": 16.8,
+     "max": 16.8
+    },
+    {
+     "n": 365,
+     "mean": 16.665753424657513,
+     "p50": 16.7,
+     "p95": 16.8,
+     "p99": 16.8,
+     "max": 16.8
+    },
+    {
+     "n": 365,
+     "mean": 16.66602739726026,
+     "p50": 16.7,
+     "p95": 16.8,
+     "p99": 16.8,
+     "max": 16.8
+    },
+    {
+     "n": 368,
+     "mean": 16.666032608695616,
+     "p50": 16.7,
+     "p95": 16.7,
+     "p99": 16.8,
+     "max": 16.8
+    },
+    {
+     "n": 366,
+     "mean": 16.71147540983603,
+     "p50": 16.7,
+     "p95": 16.8,
+     "p99": 16.8,
+     "max": 33.3
+    }
+   ],
+   "physRoundTripMs": {
+    "n": 9,
+    "mean": 104.60000000024836,
+    "p50": 74.30000000074506,
+    "p95": 218.20000000018626,
+    "p99": 218.20000000018626,
+    "max": 218.20000000018626
+   },
+   "longtasks": {
+    "count": 6,
+    "totalMs": 632,
+    "max": 168,
+    "list": [
+     [
+      144,
+      58
+     ],
+     [
+      244,
+      75
+     ],
+     [
+      378,
+      168
+     ],
+     [
+      633,
+      58
+     ],
+     [
+      858,
+      115
+     ],
+     [
+      20638,
+      158
+     ]
+    ]
+   },
+   "resources": {
+    "glContexts": 1,
+    "workers": 1,
+    "textures": 11,
+    "buffers": 7,
+    "programs": 2,
+    "texMB": 0.000028,
+    "canvases": 1
+   },
+   "raw": {
+    "physMs": [
+     218.20000000018626,
+     144.29999999981374,
+     33,
+     74.30000000074506,
+     182.30000000074506,
+     13.699999999254942,
+     160.1000000005588,
+     51.90000000037253,
+     63.60000000055879
+    ]
+   },
+   "loaf": [
+    {
+     "t": 28,
+     "dur": 64,
+     "block": 0,
+     "render": 23,
+     "scripts": []
+    },
+    {
+     "t": 144,
+     "dur": 59,
+     "block": 9,
+     "render": 1,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "ae",
+       "inv": "MessagePort.onmessage",
+       "type": "event-listener",
+       "dur": 58
+      }
+     ]
+    },
+    {
+     "t": 244,
+     "dur": 80,
+     "block": 27,
+     "render": 1,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "a",
+       "inv": "IdleRequestCallback",
+       "type": "user-callback",
+       "dur": 76
+      }
+     ]
+    },
+    {
+     "t": 369,
+     "dur": 186,
+     "block": 126,
+     "render": 7,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "ae",
+       "inv": "MessagePort.onmessage",
+       "type": "event-listener",
+       "dur": 169
+      },
+      {
+       "url": "BoardSplitter-C7qdmTCh.js",
+       "fn": "dt",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 6
+      }
+     ]
+    },
+    {
+     "t": 630,
+     "dur": 71,
+     "block": 17,
+     "render": 8,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "ae",
+       "inv": "MessagePort.onmessage",
+       "type": "event-listener",
+       "dur": 59
+      }
+     ]
+    },
+    {
+     "t": 809,
+     "dur": 56,
+     "block": 6,
+     "render": 7,
+     "scripts": [
+      {
+       "url": "table-D8sHcuPt.js",
+       "fn": "e",
+       "inv": "IdleRequestCallback",
+       "type": "user-callback",
+       "dur": 49
+      }
+     ]
+    },
+    {
+     "t": 20633,
+     "dur": 165,
+     "block": 109,
+     "render": 1,
+     "scripts": [
+      {
+       "url": "index-Ddc7Z3CL.js",
+       "fn": "TE",
+       "inv": "DIV#root.onclick",
+       "type": "event-listener",
+       "dur": 151
+      }
+     ]
+    }
+   ],
+   "rollHistory": [
+    {
+     "prep": "hit",
+     "simMs": 1.599999999627471,
+     "mode": "3d",
+     "keys": [
+      "mode",
+      "token",
+      "targets",
+      "finals",
+      "frames",
+      "simMs",
+      "startedAfterMs",
+      "effectStartAt",
+      "firstFrameAt",
+      "attempts",
+      "corrected",
+      "prepared",
+      "prep",
+      "pixelRatio"
+     ]
+    },
+    {
+     "prep": "hit",
+     "simMs": 0.7999999998137355,
+     "mode": "3d",
+     "keys": [
+      "mode",
+      "token",
+      "targets",
+      "finals",
+      "frames",
+      "simMs",
+      "startedAfterMs",
+      "effectStartAt",
+      "firstFrameAt",
+      "attempts",
+      "corrected",
+      "prepared",
+      "prep",
+      "pixelRatio"
+     ]
+    },
+    {
+     "prep": "hit",
+     "simMs": 0.30000000074505806,
+     "mode": "3d",
+     "keys": [
+      "mode",
+      "token",
+      "targets",
+      "finals",
+      "frames",
+      "simMs",
+      "startedAfterMs",
+      "effectStartAt",
+      "firstFrameAt",
+      "attempts",
+      "corrected",
+      "prepared",
+      "prep",
+      "pixelRatio"
+     ]
+    },
+    {
+     "prep": "none",
+     "simMs": 143.8999999994412,
+     "mode": "3d",
+     "keys": [
+      "mode",
+      "token",
+      "targets",
+      "finals",
+      "frames",
+      "simMs",
+      "startedAfterMs",
+      "effectStartAt",
+      "firstFrameAt",
+      "attempts",
+      "corrected",
+      "prepared",
+      "prep",
+      "pixelRatio"
+     ]
+    },
+    {
+     "prep": "hit",
+     "simMs": 0.5,
+     "mode": "3d",
+     "keys": [
+      "mode",
+      "token",
+      "targets",
+      "finals",
+      "frames",
+      "simMs",
+      "startedAfterMs",
+      "effectStartAt",
+      "firstFrameAt",
+      "attempts",
+      "corrected",
+      "prepared",
+      "prep",
+      "pixelRatio"
+     ]
+    },
+    {
+     "prep": "hit",
+     "simMs": 0.39999999944120646,
+     "mode": "3d",
+     "keys": [
+      "mode",
+      "token",
+      "targets",
+      "finals",
+      "frames",
+      "simMs",
+      "startedAfterMs",
+      "effectStartAt",
+      "firstFrameAt",
+      "attempts",
+      "corrected",
+      "prepared",
+      "prep",
+      "pixelRatio"
+     ]
+    },
+    {
+     "prep": "hit",
+     "simMs": 0.5,
+     "mode": "3d",
+     "keys": [
+      "mode",
+      "token",
+      "targets",
+      "finals",
+      "frames",
+      "simMs",
+      "startedAfterMs",
+      "effectStartAt",
+      "firstFrameAt",
+      "attempts",
+      "corrected",
+      "prepared",
+      "prep",
+      "pixelRatio"
+     ]
+    },
+    {
+     "prep": "hit",
+     "simMs": 0.5,
+     "mode": "3d",
+     "keys": [
+      "mode",
+      "token",
+      "targets",
+      "finals",
+      "frames",
+      "simMs",
+      "startedAfterMs",
+      "effectStartAt",
+      "firstFrameAt",
+      "attempts",
+      "corrected",
+      "prepared",
+      "prep",
+      "pixelRatio"
+     ]
+    },
+    {
+     "prep": "hit",
+     "simMs": 1.900000000372529,
+     "mode": "3d",
+     "keys": [
+      "mode",
+      "token",
+      "targets",
+      "finals",
+      "frames",
+      "simMs",
+      "startedAfterMs",
+      "effectStartAt",
+      "firstFrameAt",
+      "attempts",
+      "corrected",
+      "prepared",
+      "prep",
+      "pixelRatio"
+     ]
+    }
+   ]
+  }
+ ]
+}
