@@ -185,7 +185,7 @@ export class MeadowScene implements NextScene {
     gl.viewport(0, 0, rt.w, rt.h);
     gl.disable(gl.BLEND);
     gl.disable(gl.DEPTH_TEST);
-    g.gp.use().f("uA", rt.A).f("uT", rt.t).f("uMove", rt.level >= 2 ? 1 : 0);
+    g.gp.use().f("uA", rt.A).f("uT", rt.t).f("uMove", 1);
     gl.bindVertexArray(rt.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null);
@@ -193,7 +193,7 @@ export class MeadowScene implements NextScene {
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LESS);
-    g.bp.use().f("uA", rt.A).f("uT", rt.t).f("uMove", rt.level >= 2 ? 1 : 0).f("uGx", g.gustX).f("uGs", g.gust).v2("uPx", 0.0034, 0).tex("uG", 0, g.grass.read.tex);
+    g.bp.use().f("uA", rt.A).f("uT", rt.t).f("uMove", 1).f("uGx", g.gustX).f("uGs", g.gust).v2("uPx", 0.0034, 0).tex("uG", 0, g.grass.read.tex);
     gl.bindBuffer(gl.ARRAY_BUFFER, g.blades);
     const loc = gl.getAttribLocation(g.bp.p, "aP");
     gl.enableVertexAttribArray(loc);

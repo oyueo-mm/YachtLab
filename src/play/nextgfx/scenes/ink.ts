@@ -130,7 +130,7 @@ export class InkScene implements NextScene {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, rt.w, rt.h);
     gl.disable(gl.BLEND);
-    this.dp.use().tex("uArt", 0, this.art).tex("uS", 1, this.ink.read.tex).v2("uTexel", 1 / this.ink.w, 1 / this.ink.h).f("uA", rt.A).f("uT", rt.t).f("uMove", rt.level >= 2 ? 1 : 0).f("uArtReady", this.ready);
+    this.dp.use().tex("uArt", 0, this.art).tex("uS", 1, this.ink.read.tex).v2("uTexel", 1 / this.ink.w, 1 / this.ink.h).f("uA", rt.A).f("uT", rt.t).f("uMove", 1).f("uArtReady", this.ready);
     gl.bindVertexArray(rt.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null);

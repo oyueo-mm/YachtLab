@@ -238,7 +238,7 @@ export class DeepScene implements NextScene {
     gl.disable(gl.BLEND);
     gl.disable(gl.DEPTH_TEST);
     g.draw.use().tex("uArt", 0, g.art).tex("uS", 1, g.water.read.tex).v2("uTexel", 1 / g.water.w, 1 / g.water.h)
-      .f("uA", rt.A).f("uT", rt.t).f("uMove", rt.level >= 2 ? 1 : 0).f("uArtReady", g.artReady).i("uIter", rt.q.detail);
+      .f("uA", rt.A).f("uT", rt.t).f("uMove", 1).f("uArtReady", g.artReady).i("uIter", rt.q.detail);
     gl.bindVertexArray(rt.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     // plankton, additive

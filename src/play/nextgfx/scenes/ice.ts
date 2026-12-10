@@ -167,6 +167,7 @@ export class IceScene implements NextScene {
     this.dp = new Prog(rt.gl, FULLSCREEN_VS, DRAW_FS, "ice.draw");
   }
   resize(rt: Rt) {
+    this.warm = false;
     this.st?.dispose();
     const { w, h } = gridSize(rt);
     this.st = new Pingpong(rt.gl, Math.round(w * 1.3), Math.round(h * 1.3));
@@ -187,8 +188,19 @@ export class IceScene implements NextScene {
     if (this.rolls !== input.rolls) { this.rolls = input.rolls; this.resting.clear(); }
   }
 
+  private warm = false;
   update(rt: Rt, dt: number, n: number) {
     this.big.push(rt.input.takeBigs());
+    if (!this.warm) {
+      this.warm = true;
+      for (let i = 0; i < 90; i++) {
+        this.up.use().tex("uS", 0, this.st.read.tex).v2("uTexel", 1 / this.st.w, 1 / this.st.h).f("uA", rt.A);
+        if (i === 0) this.splats.upload(this.up); else this.up.i("uN", 0);
+        runPass(rt, this.st.write, this.up);
+        this.st.swap();
+      }
+      this.splats.clear();
+    }
     if (rt.level < 2) return;
     this.big.step(dt);
     if (rt.level >= 3) this.gather(rt);
@@ -207,7 +219,7 @@ export class IceScene implements NextScene {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, rt.w, rt.h);
     gl.disable(gl.BLEND);
-    this.dp.use().tex("uS", 0, this.st.read.tex).f("uA", rt.A).f("uT", rt.t).f("uMove", rt.level >= 2 ? 1 : 0).f("uLvl", rt.level)
+    this.dp.use().tex("uS", 0, this.st.read.tex).f("uA", rt.A).f("uT", rt.t).f("uMove", 1).f("uLvl", rt.level)
       .f("uBig", rt.level >= 2 && this.big.active ? this.big.k : 0).f("uBigAge", this.big.age).f("uBigKind", this.big.kind);
     gl.bindVertexArray(rt.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
