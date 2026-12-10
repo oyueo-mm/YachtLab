@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 199,
-  "active": 100,
+  "tasks": 200,
+  "active": 101,
   "byStage": {
    "done": 89,
    "deploy": 7,
-   "dev": 29,
+   "dev": 30,
    "verify": 53,
    "merge": 8,
    "research": 8,
@@ -4391,6 +4391,64 @@
     "롤아웃 목록(`next-board-rollout.ts`)을 기능 플래그로 쓰고 소프트웨어 렌더러·오류·소실은 Canvas2D 폴백",
     "GL 레이어는 주사위 아래 한 캔버스, Canvas2D 레이어는 장면 없이 공용 입자·소리만",
     "시범 5종도 같은 PR에서 운영 롤아웃에 포함"
+   ]
+  },
+  {
+   "id": "ENGINE-NEXT-PERF-1",
+   "goal": "차세대(WebGL2) 보드판 진입·전환 끊김 제거: 컨텍스트 풀, 프로그램 캐시, 병렬 셰이더 컴파일, 인플레이스 품질 변경, 유휴 프리워밍(품질은 낮추지 않음)",
+   "cycle": "NEXT-UX",
+   "track": "ENGINE-NEXT",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": "P2",
+   "risk": "medium",
+   "thread": "Remove next-gen board entry stutter",
+   "branch": "claude/project-thread-hf3903",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-10T12:30:00Z",
+   "lastStep": "구현·측정·vitest 전체 2344건 통과·보드 Playwright 12건·연구실 2건 통과(소프트웨어 렌더)",
+   "nextStep": "PR 생성 → ci-result → medium 독립 검증(총괄에 요청) → 병합",
+   "remaining": 2,
+   "remainingFirst": [
+    "PR·CI·독립 검증(medium)·병합·Pages 배포 확인",
+    "실기기(GPU) 셰이더 컴파일·프레임·Long Task는 미측정(OWNER 실기기 체감)"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": {
+    "status": "pending",
+    "sha": null
+   },
+   "merge": {
+    "state": "waiting",
+    "blockedBy": "ci-result·독립 검증(medium)"
+   },
+   "deploy": {
+    "path": "pages",
+    "state": "pending",
+    "liveCheck": "not_run",
+    "blockedBy": null
+   },
+   "approvals": [],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "WebGL 컨텍스트를 풀에 보관해 재사용하고 프로그램을 컨텍스트별로 공유",
+    "입자 수·해상도를 낮추지 않고 초기화·자원 관리만 바꿈"
    ]
   },
   {
@@ -11818,8 +11876,14 @@
   ]
  },
  "decisions": {
-  "total": 591,
+  "total": 592,
   "latest": [
+   {
+    "n": 1260,
+    "id": "D-1260",
+    "title": "ENGINE-NEXT-PERF-1: 차세대 보드판 진입 끊김은 품질을 낮추지 않고 공용 엔진의 컨텍스트·셰이더 관리로 줄인다 (2026-12-10, ENGINE-NEXT-PERF-1)",
+    "file": "docs/context/decisions/D-1260.md"
+   },
    {
     "n": 1250,
     "id": "D-1250",
@@ -12053,12 +12117,6 @@
     "id": "D-1067",
     "title": "신규 주사위·보드판 8종을 뽑기 풀에 편입한다(GACHA-POOL-3@2, 풀 43 → 51종).",
     "file": "docs/context/decisions/D-1067.md"
-   },
-   {
-    "n": 1066,
-    "id": "D-1066",
-    "title": "뽑기 가격은 250코인을 유지하고 풀 변경 배포 2주 뒤 운영 통계로 재평가한다(OWNER 채택).",
-    "file": "docs/context/decisions/D-1066.md"
    }
   ],
   "legacyCount": 431
