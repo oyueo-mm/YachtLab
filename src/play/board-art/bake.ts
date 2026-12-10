@@ -65,7 +65,8 @@ async function bake(key: string) {
   if (started.has(key)) return;
   started.add(key);
   try {
-    let blob = await storedFloor(key).catch(() => null);
+    // a database that never answers must not stop the floor: after 1.5 s it is painted as before
+    let blob = await Promise.race([storedFloor(key).catch(() => null), new Promise<null>((done) => window.setTimeout(() => done(null), 1500))]);
     if (!blob) {
       const canvas = await FLOORS[key].make();
       blob = await new Promise<Blob | null>((res) => (FLOORS[key].png ? canvas.toBlob(res, "image/png") : canvas.toBlob(res, "image/jpeg", 0.9)));

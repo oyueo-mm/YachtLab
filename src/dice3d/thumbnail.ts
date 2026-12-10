@@ -102,7 +102,8 @@ function loadStored(): Promise<void> {
         }
       }),
   );
-  return idbReady;
+  // a database that never answers (blocked upgrade, odd embedded browsers) must not hold the queue: after 1.5 s the shop renders as before
+  return Promise.race([idbReady, new Promise<void>((done) => window.setTimeout(done, 1500))]);
 }
 let storeQueue: [string, string][] = [];
 let storeTimer = 0;

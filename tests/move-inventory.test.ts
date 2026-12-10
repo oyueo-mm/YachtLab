@@ -22,6 +22,8 @@ const NOT_MOVED_PREFIX = ["yachtlab.admin."]; // the admin console (kept on its 
 const IDB_MOVED = ["YachtLabReplays", "YachtLabMultiReplays"];
 const IDB_NOT_MOVED: Record<string, string> = {
   YachtLabReview: "recomputable analysis cache of finished games; rebuilt on demand, holds no player-authored data",
+  "yachtlab-dice-stills": "shop dice thumbnails rendered from the catalog and keyed by build id (D-1271); rebuilt on demand, no player data",
+  "yachtlab-board-floors": "baked board floor bitmaps keyed by build id (D-1271); rebuilt on demand, no player data",
 };
 
 function walk(dir: string, out: string[] = []) {
