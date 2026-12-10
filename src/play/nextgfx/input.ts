@@ -1,5 +1,5 @@
 import { onFx, type FxEvent } from "../../fx-bus";
-import { rectCache } from "../../play/rect-cache";
+import { rectCache } from "../rect-cache";
 
 /**
  * What the dice do on the table, as the next-generation boards need it. Read from the cosmetic event bus only

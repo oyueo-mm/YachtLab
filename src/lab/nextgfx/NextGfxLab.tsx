@@ -3,10 +3,13 @@ import { FxPreview, type FxPreviewHandle } from "../../fx-preview/FxPreview";
 import { attachToTray } from "../../play/tray-attach";
 import { unlockAudio } from "../../sound";
 import { emitFx } from "../../fx-bus";
-import { NextGfx, QUALITY, QUALITY_LABEL, type Level, type QualityName, type Snapshot } from "./core";
-import { probeCaps } from "./gl";
-import { loadArt } from "./art";
-import { NEXT_BOARDS } from "./scenes";
+import { NextGfx, QUALITY, type Level, type QualityName, type Snapshot } from "../../play/nextgfx/core";
+import { probeCaps } from "../../play/nextgfx/gl";
+import { loadArt } from "../../play/nextgfx/art";
+import { NEXT_BOARDS as SCENES } from "../../play/nextgfx/scenes";
+import { BOARD_TEXT, QUALITY_LABEL } from "./labtext";
+
+const NEXT_BOARDS = SCENES.map((b) => ({ ...b, ...BOARD_TEXT[b.id] }));
 import "./nextgfx.css";
 
 /**
@@ -186,7 +189,7 @@ function NextGfxStage() {
       {error && <p className="ngx-note" role="alert" data-testid="ngx-error">차세대 그래픽을 멈추고 기존 보드판으로 돌아왔어요 — {error} <button type="button" onClick={() => { setError(""); }}>다시 시도</button></p>}
 
       <div className="ngx-stage" ref={wrap} data-mode={nextOn ? mode : "legacy"} data-testid="ngx-stage">
-        <FxPreview ref={preview} board={boardId} boardLevel={legacyLevel} autoRoll={false} className="ngx-board" label={`${board.name} 보드판`} />
+        <FxPreview ref={preview} legacyBoard board={boardId} boardLevel={legacyLevel} autoRoll={false} className="ngx-board" label={`${board.name} 보드판`} />
         {nextOn && mode === "split" && (
           <div className="ngx-wipe" style={{ left: `${split}%` }} data-testid="ngx-wipe">
             <input type="range" min={5} max={95} value={split} aria-label="비교 경계" onChange={(e) => setSplit(Number(e.target.value))} />

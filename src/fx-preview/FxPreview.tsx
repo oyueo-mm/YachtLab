@@ -61,6 +61,8 @@ export type FxPreviewProps = {
   sound?: boolean;
   className?: string;
   label?: string;
+  /** The admin lab compares against the Canvas2D board scene: never use the WebGL2 board here. */
+  legacyBoard?: boolean;
   onRolled?: (values: number[]) => void;
   ref?: Ref<FxPreviewHandle>;
 };
@@ -83,7 +85,7 @@ const MOMENT_FACES: Record<Exclude<FxMoment, "win" | "bonus">, () => number[]> =
 /** Clamp a level to what the item supports (Lv.1 when the item has no upgrades). */
 export const previewLevel = (id: string | null | undefined, level = 1) => Math.max(1, Math.min(level, itemById(id ?? undefined)?.maxLevel ?? 1));
 
-export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLevel = 1, autoRoll = true, renderer, sound = true, className = "", label = "미리보기 보드", onRolled, ref }: FxPreviewProps) {
+export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLevel = 1, autoRoll = true, renderer, sound = true, className = "", label = "미리보기 보드", legacyBoard = false, onRolled, ref }: FxPreviewProps) {
   const settings = useSettings();
   const host = useRef<HTMLElement | null>(null);
   const [dice, setDice] = useState(() => randomFaces().map((value, id) => ({ id, value, held: false })));
@@ -199,7 +201,7 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
   return (
     <section ref={host} className={"game-board throw-tray stage-board fx-preview " + className + theme.className} style={theme.style} aria-label={label} data-fx-preview="" data-dice={diceId ?? ""} data-board={boardId ?? ""}>
       <DiceArea key={tableKey} state={state} onRendererReady={onTableReady} forceRenderer={renderer ?? diceRenderer(settings)} colors={look} material={material} soundEnabled={sound} interactive animate rollEvent={rollEvent} onToggle={(id) => setDice((prev) => prev.map((d) => (d.id === id ? { ...d, held: !d.held } : d)))} />
-      {boardItem && <BoardFx itemId={boardItem.id} level={bLv} host={host} sound={sound} />}
+      {boardItem && <BoardFx itemId={boardItem.id} level={bLv} host={host} sound={sound} legacy={legacyBoard} />}
       <BonusPreview replay={bonusReplay} sound={sound} />
       {synergy && diceItem && boardItem && <SynergyFx dice={diceItem.id} board={boardItem.id} level={Math.min(dLv, bLv)} host={host} sound={sound} />}
     </section>

@@ -5,7 +5,7 @@ import { synergyOf } from "../economy/live/collections";
 import { isArtBoard } from "./board-art/index";
 
 const Layer = lazy(() => import("./BoardFxLayer"));
-type Props = { itemId?: string | null; level: number; host: React.RefObject<HTMLElement | null>; sound?: boolean };
+type Props = { itemId?: string | null; level: number; host: React.RefObject<HTMLElement | null>; sound?: boolean; /** The admin lab compares against the Canvas2D scene: never use the WebGL2 board. */ legacy?: boolean };
 /** Living board effects (Lv.2+), loaded only when an upgraded board is on screen. */
 export function BoardFx(props: Props) {
   // Every board (Lv.1 too) tells the dice what they land on: felt, wood, stone… (collision sounds).
