@@ -1,5 +1,5 @@
-import { NextGfx, type Level, type QualityName } from "./nextgfx/core";
-import { probeCaps } from "./nextgfx/gl";
+import { NextGfx, prewarmScene, type Level, type QualityName } from "./nextgfx/core";
+import { probeCaps, perf } from "./nextgfx/gl";
 import { loadArt } from "./nextgfx/art";
 import { NEXT_BOARDS } from "./nextgfx/scenes";
 import { nextBoardForced } from "./next-board-rollout";
@@ -36,11 +36,27 @@ export function mountNextBoard(tray: HTMLElement, itemId: string, level: number,
     gfx = new NextGfx({ tray, factory: board.factory, level: Math.min(3, Math.max(1, level)) as Level, quality: QUALITY_OF_TIER[tier], scale: DENSITY_OF_TIER[tier] / dpr, art: loadArt, onLost: (why) => { if (!dead) onLost(why); } });
   };
   build();
+  if (typeof window !== "undefined") (window as unknown as { __yachtlabNextPerf?: typeof perf }).__yachtlabNextPerf = perf;
   const offTier = onFxTier(() => {
-    if (dead) return;
-    gfx?.dispose();
+    if (dead || !gfx) return;
+    // in place when only the simulation / particle / density quality moved (same context and programs); a rebuild only when the context itself must change
+    const tier = fxTier();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    try { if (gfx.setQuality(QUALITY_OF_TIER[tier], DENSITY_OF_TIER[tier] / dpr)) return; } catch (e) { return onLost(e instanceof Error ? e.message : String(e)); }
+    gfx.dispose();
     gfx = null;
     try { build(); } catch (e) { onLost(e instanceof Error ? e.message : String(e)); }
   });
   return { dispose() { dead = true; offTier(); gfx?.dispose(); gfx = null; } };
+}
+
+/**
+ * Warms the shaders of one board (idle time only; the caller picks the board the player is about to see, never "all of them"): the context is created
+ * and the programs queued for compilation, then everything is parked in the context pool for the real mount. Draws nothing, holds no buffers.
+ */
+export function prewarmNextBoard(itemId: string): void {
+  const board = NEXT_BOARDS.find((b) => b.id === itemId);
+  if (!board || nextBoardUnusable()) return;
+  const tier = fxTier();
+  prewarmScene(board.factory, QUALITY_OF_TIER[tier], loadArt);
 }

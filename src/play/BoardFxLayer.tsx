@@ -23,6 +23,9 @@ import { nextBoardFailed, nextBoardWanted, markNextBoardFailed } from "./next-bo
  * resolution ≤ 1.25 × CSS px (soft, low-contrast art does not need device pixels); not mounted at all
  * for reduced motion (budget 0) or Lv.1.
  */
+/** Runs `fn` after the next paint (rAF → task), so the work does not delay the frame that shows the screen. */
+const afterPaint = (fn: () => void) => requestAnimationFrame(() => setTimeout(fn, 0));
+
 export default function BoardFxLayer({ itemId, level, host, sound = true, legacy = false }: { itemId?: string | null; level: number; host: React.RefObject<HTMLElement | null>; sound?: boolean; legacy?: boolean }) {
   const settings = useSettings();
   // The redrawn boards (BOARD-ART-1) also paint their still life at Lv.1 and under reduced motion.
@@ -59,8 +62,16 @@ export default function BoardFxLayer({ itemId, level, host, sound = true, legacy
           if (why) return fail(why);
           // the Canvas2D layer keeps the shared particles, rings and sounds of the big moments, without its own scene; the GL canvas sits under it
           layer = new BoardLayer(tray, itemId, profile, shown, Math.max(budget, 0.5), () => soundRef.current, false);
-          gl = m.mountNextBoard(tray, itemId, shown, fail);
-          if (!gl) fail("no-scene");
+          // the UI paints first: the context takeover and the scene setup start after the frame that shows the screen, not inside it
+          afterPaint(() => {
+            if (dead) return;
+            try {
+              gl = m.mountNextBoard(tray, itemId, shown, fail);
+              if (!gl) fail("no-scene");
+            } catch (e) {
+              fail(e instanceof Error ? e.message : String(e));
+            }
+          });
         } catch (e) {
           fail(e instanceof Error ? e.message : String(e));
         }

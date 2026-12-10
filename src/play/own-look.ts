@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { GUEST_LOOK, sanitizeLook, type PublicLook } from "../economy/live/catalog";
 import { session } from "../identity/account-client";
+import { scheduleNextBoardPrewarm } from "./next-board-prewarm";
 
 /**
  * The signed-in player's own equipped look for screens without a server (offline AI, local games,
@@ -14,6 +15,7 @@ type Cached = { account: string; look: PublicLook };
 const GUEST_KEY = "guest";
 const accountOf = (s: string | null) => (s ? s.split(".")[1] ?? null : null);
 let current: PublicLook = read();
+scheduleNextBoardPrewarm(current.board);
 const listeners = new Set<() => void>();
 
 function read(): PublicLook {
@@ -39,6 +41,7 @@ export function setOwnLook(look: PublicLook | null) {
   }
   if (JSON.stringify(next) === JSON.stringify(current)) return;
   current = next;
+  scheduleNextBoardPrewarm(next.board);
   listeners.forEach((fn) => fn());
 }
 export const ownLook = () => current;

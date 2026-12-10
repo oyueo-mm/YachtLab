@@ -1,0 +1,86 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ENGINE-NEXT-PERF-1",
+  "goal": "차세대(WebGL2) 보드판 진입·전환 끊김 제거: 컨텍스트 풀, 프로그램 캐시, 병렬 셰이더 컴파일, 인플레이스 품질 변경, 유휴 프리워밍(품질은 낮추지 않음)",
+  "cycle": "NEXT-UX",
+  "track": "ENGINE-NEXT",
+  "status": "in_progress",
+  "thread": "Remove next-gen board entry stutter",
+  "branch": "claude/project-thread-hf3903",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현·측정·vitest 전체 2344건 통과·보드 Playwright 12건·연구실 2건 통과(소프트웨어 렌더)",
+  "tests": [
+    {
+      "name": "vitest 전체",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright next-board-prod(신규 1건 포함 12)·nextgfx-lab 2건(desktop, SwiftShader)",
+      "result": "pass"
+    },
+    {
+      "name": "npm run build",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR·CI·독립 검증(medium)·병합·Pages 배포 확인",
+    "실기기(GPU) 셰이더 컴파일·프레임·Long Task는 미측정(OWNER 실기기 체감)"
+  ],
+  "decisions": [
+    {
+      "what": "WebGL 컨텍스트를 풀에 보관해 재사용하고 프로그램을 컨텍스트별로 공유",
+      "why": "재진입마다 컨텍스트·셰이더를 새로 만들던 비용 제거",
+      "ref": "D-1260"
+    },
+    {
+      "what": "입자 수·해상도를 낮추지 않고 초기화·자원 관리만 바꿈",
+      "why": "OWNER 원칙: 품질 유지",
+      "ref": "D-1260"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "유료 인프라·시크릿·Worker 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR 생성 → ci-result → medium 독립 검증(총괄에 요청) → 병합"
+  ],
+  "delivery": {
+    "priority": "P2",
+    "risk": "medium",
+    "verification": {
+      "scope": "컨텍스트 풀·프로그램 캐시·폴백·주사위 가림·누수·8개 보드판",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "ci-result·독립 검증(medium)"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "pending",
+      "live_check": "not_run"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "PR 준비"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "rationale": "일반 기능 개발·성능 최적화",
+    "verified": "unverifiable"
+  },
+  "updated_at": "2026-12-10T12:30:00Z"
+}
