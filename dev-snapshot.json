@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 198,
-  "active": 100,
+  "tasks": 199,
+  "active": 101,
   "byStage": {
    "done": 89,
    "deploy": 6,
-   "dev": 28,
+   "dev": 29,
    "verify": 53,
    "merge": 9,
    "research": 8,
@@ -2974,6 +2974,55 @@
     "영향도 기반 정식 병합 검사는 보류(D-1202)",
     "샤드 수·worker 수 증가와 build 작업 분할은 하지 않음",
     "화면 로더를 React.lazy 대신 자체 보관소로 구현하고 유휴 미리 받기는 홈에서만(D-1204)"
+   ]
+  },
+  {
+   "id": "DEVOPS-8",
+   "goal": "CI 실행 시간·안정성·자원 효율 전면 최적화: 반복 실패 시험 근본 원인, WebGL 시험 격리, 기준선 재측정",
+   "cycle": "DEVOPS",
+   "track": "DEVOPS-8",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": null,
+   "risk": null,
+   "thread": "Speed up and stabilize CI",
+   "branch": "claude/project-thread-2rjhxf",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-10T06:20:00Z",
+   "lastStep": "PR #582 browser(4) 실패 원인 분석(CPU 경합 가설), 1차 수정(GFX 단독 단계·실패 trace 보존) 로컬 단위 시험 통과",
+   "nextStep": "PR 생성, 독립 검증 요청, #582에 rebase 후 browser(4) 재실행으로 확인",
+   "remaining": 3,
+   "remainingFirst": [
+    "PR #581 처리(#582와 무관하게 크레인 시험 skip 순서, main 대비 유효성 확인)",
+    "기준선 재측정(ci-baseline)과 DEVOPS-8 보고서",
+    "불안정 시험 분류(크레인·10연·물리·온라인)"
+   ],
+   "dependsOn": [
+    "DEVOPS-7"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "WebGL2 spec은 단독 단계로 분리(D-1250)"
    ]
   },
   {
@@ -11772,8 +11821,14 @@
   ]
  },
  "decisions": {
-  "total": 590,
+  "total": 591,
   "latest": [
+   {
+    "n": 1250,
+    "id": "D-1250",
+    "title": "DEVOPS-8: WebGL2 시험은 일반 시험과 동시에 돌리지 않고 샤드 안에서 단독 단계로 실행한다 (2026-12-10, DEVOPS-8)",
+    "file": "docs/context/decisions/D-1250.md"
+   },
    {
     "n": 1240,
     "id": "D-1240",
@@ -12007,12 +12062,6 @@
     "id": "D-1066",
     "title": "뽑기 가격은 250코인을 유지하고 풀 변경 배포 2주 뒤 운영 통계로 재평가한다(OWNER 채택).",
     "file": "docs/context/decisions/D-1066.md"
-   },
-   {
-    "n": 1065,
-    "id": "D-1065",
-    "title": "뽑기는 주사위·보드판 전용으로 재편한다(다른 상품군은 상점 직접 구매).",
-    "file": "docs/context/decisions/D-1065.md"
    }
   ],
   "legacyCount": 431
