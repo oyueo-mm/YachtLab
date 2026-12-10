@@ -31,7 +31,14 @@ function loadSession() {
     /* private mode */
   }
 }
+const yieldToMain = () => new Promise<void>((done) => window.setTimeout(done, 0));
+let saveTimer = 0;
+/** One write after the queue goes quiet (it used to serialise up to 1.5 MB after every single still). */
 function saveSession() {
+  window.clearTimeout(saveTimer);
+  saveTimer = window.setTimeout(writeSession, 400);
+}
+function writeSession() {
   try {
     let total = 0;
     const out: Record<string, string> = {};
@@ -61,7 +68,9 @@ export function diceThumbnail(look: DiceColors | null | undefined, px = 128, opt
   loadSession();
   const hit = cache.get(key);
   if (hit) return Promise.resolve(hit);
-  const job = chain.then(() => render(l, px, physical, key));
+  // MOBILE-PERF-1 (D-1270): each render waits for a macrotask turn, so taps, scrolls and frames run between two stills instead of
+  // the whole queue (up to ~20 on a shop screen) running as one long task.
+  const job = chain.then(() => yieldToMain()).then(() => render(l, px, physical, key));
   chain = job.catch(() => null);
   return job;
 }

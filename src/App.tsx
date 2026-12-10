@@ -255,9 +255,10 @@ export default function App() {
   useEffect(() => {
     void completeSignIn(onlineServer).then(async (r) => {
       if (!r) return;
-      // GUEST-I: the guest wallet of this browser moves into the account once, right after sign-in
-      const linked = r.ok ? await linkGuestWallet(onlineServer) : null;
-      if (linked) setProfileNotice(r.message + " " + linked);
+      // GUEST-I: the guest wallet of this browser moves into the account once, right after sign-in.
+      // MOBILE-PERF-1 (D-1270): the merge (features lookup + one POST, idempotent on the server) no longer holds the screen back: the
+      // profile (or the shop the player came from) opens at once and the "moved" note is added when the merge answers. Same requests, same order.
+      const linking = r.ok ? linkGuestWallet(onlineServer) : Promise.resolve(null);
       // A guest who signed in from the shop goes back to the same shop view (nothing is bought).
       const resume = r.ok ? peekResume() : null;
       if (resume) {
@@ -265,8 +266,9 @@ export default function App() {
         enter(resume.route);
         return;
       }
-      setProfileNotice(linked ? r.message + " " + linked : r.message);
+      setProfileNotice(r.message);
       enter("profile");
+      void linking.then((linked) => { if (linked) setProfileNotice(r.message + " " + linked); });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
