@@ -1,0 +1,53 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "MOBILE-PERF-1",
+  "goal": "모바일 첫 로그인·상점 성능 개선(측정 도구, 상점 렌더·강제 레이아웃·보드 바닥 굽기·사전 준비 경합, 로그인 화면 전환)",
+  "cycle": "NEXT-5",
+  "track": "PERF",
+  "status": "in_progress",
+  "thread": "Speed up mobile first login and shop",
+  "branch": "claude/project-thread-j35ta7",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현, 전후 측정(4×·6×), 상점 Playwright 132건 통과",
+  "tests": [
+    {
+      "name": "playwright 상점·인벤토리·미리보기·가격 스냅·온보딩(모바일+데스크톱)",
+      "result": "pass"
+    },
+    {
+      "name": "vitest ios-login, guest-wallet",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR 열기",
+    "독립 검증(YACHTLAB-VERIFY)",
+    "병합·Pages 배포 확인",
+    "후속: 썸네일 인코딩·상세 열기 비용(실기기 확인 뒤)"
+  ],
+  "decisions": [
+    {
+      "what": "상점 레일 점진 렌더·ConfirmDialog autoFocus·툴바 rect 기록 시점 변경·보드 바닥 굽기는 화면 근처에서만·차세대 보드 사전 준비는 바쁜 화면에서 보류·로그인 뒤 화면 먼저 열기",
+      "why": "CPU 4배에서 상점 TBT 6~15초, 강제 레이아웃 0.7~1초, 12개 바닥 굽기",
+      "ref": "D-1270"
+    }
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "rationale": "일반 성능 개발",
+    "verified": "unverifiable"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-10T13:37:49Z",
+  "next_steps": [
+    "PR 후 독립 검증 스레드에 YACHTLAB-VERIFY 요청"
+  ],
+  "approvals": []
+}

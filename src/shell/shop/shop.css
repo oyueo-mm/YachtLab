@@ -97,6 +97,8 @@
 
 /* ---------- sections and rails ---------- */
 .items-hub .shop-section { border-top: 0; padding-block: 6px 2px; }
+/* MOBILE-PERF-1 (D-1270): shelves below the fold skip style/layout/paint until they near the screen (the shop home is ~4,000+ nodes). */
+.items-hub .shop-section:not(.shop-feature) { content-visibility: auto; contain-intrinsic-size: auto 270px; padding-bottom: 12px; }
 .items-hub .shop-section h2 { font-size: 18px; margin: 6px 140px 0 0; }
 .shop-section-note { margin: -4px 0 0 !important; font-size: 12.5px; }
 .items-hub .shop-view-all { top: 6px; right: 100px; }

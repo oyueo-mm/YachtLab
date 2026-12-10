@@ -39,12 +39,53 @@ async function bake(key: string) {
   }
 }
 
-/** Bake a floor when a board that uses it first appears in the page (a class on any element). */
+/**
+ * Bake a floor when a board that uses it first comes (nearly) on screen.
+ * MOBILE-PERF-1 (D-1270): it used to bake as soon as any element with the class existed, so the shop home (a card per board, most of them
+ * far off screen) painted all twelve 640×400 floors — 0.3–0.5 s each on a phone at 4x CPU, one after another. Now an element counts only once the
+ * viewport is within 200px of it, and floors bake one per idle slot, in the order they were seen.
+ */
 export function installBoardArt() {
   if (typeof document === "undefined") return;
   const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+  const idle = (fn: () => void) => (w.requestIdleCallback ? w.requestIdleCallback(fn, { timeout: 2000 }) : window.setTimeout(fn, 200));
+  const queue: string[] = [];
+  let running = false;
+  const pump = () => {
+    if (running) return;
+    const key = queue.shift();
+    if (!key) return;
+    running = true;
+    idle(() => void bake(key).finally(() => { running = false; pump(); }));
+  };
+  const want = (key: string) => {
+    if (started.has(key) || queue.includes(key)) return;
+    queue.push(key);
+    pump();
+  };
+  const seen = new WeakSet<Element>();
+  const io =
+    typeof IntersectionObserver === "undefined"
+      ? null
+      : new IntersectionObserver((entries) => {
+          for (const e of entries) {
+            if (!e.isIntersecting) continue;
+            io!.unobserve(e.target);
+            const key = (e.target as HTMLElement & { __artKey?: string }).__artKey;
+            if (key) want(key);
+          }
+        }, { rootMargin: "200px" });
   const scan = () => {
-    for (const [key, f] of Object.entries(FLOORS)) if (!started.has(key) && document.querySelector(f.sel)) (w.requestIdleCallback ? w.requestIdleCallback(() => void bake(key), { timeout: 2000 }) : window.setTimeout(() => void bake(key), 300));
+    for (const [key, f] of Object.entries(FLOORS)) {
+      if (started.has(key)) continue;
+      for (const el of document.querySelectorAll(f.sel)) {
+        if (seen.has(el)) continue;
+        seen.add(el);
+        if (!io) return want(key);
+        (el as HTMLElement & { __artKey?: string }).__artKey = key;
+        io.observe(el);
+      }
+    }
   };
   scan();
   let queued = false;
