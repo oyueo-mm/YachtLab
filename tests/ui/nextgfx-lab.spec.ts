@@ -8,7 +8,7 @@ const tap = (l: Locator) => l.evaluate((el) => (el as HTMLElement).click());
  * draws at every level without a shader or context error, the dice events reach it, a missing WebGL2 falls back to the Canvas2D board, and nothing
  * calls the economy. How it looks and feels is the OWNER's call (VERIFY-SPLIT). CI renders in software, so the frames are few: no frame rate is asserted.
  */
-const BOARDS = ["심해", "가산수 정원", "벚꽃길", "초원", "수묵 산수", "얼음", "사막", "화산", "바다", "숲", "꽃밭"];
+const BOARDS = ["심해", "가산수 정원", "벚꽃길", "초원", "수묵 산수", "얼음", "사막", "화산", "바다", "숲", "꽃밭", "우주", "네온", "오로라", "폭풍", "황금"];
 
 test.beforeEach(async ({ page }) => {
   test.setTimeout(150000);

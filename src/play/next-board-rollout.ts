@@ -7,19 +7,16 @@
  *
  * Browser-local override for checks: localStorage `yachtlab.nextgfx` = "off" (never use the WebGL2 boards) or "all" (every board that has a scene).
  */
-export const NEXT_BOARD_ROLLOUT: ReadonlySet<string> = new Set<string>([
-  // pilot boards of the admin lab (ENGINE-NEXT-2B)
-  "board.deep_sea", "board.zen_garden", "board.sakura", "board.meadow", "board.ink_landscape",
-  // ENGINE-NEXT-3 bundle 1
-  "board.ice", "board.desert", "board.volcano",
-]);
+const PILOT = ["board.deep_sea", "board.zen_garden", "board.sakura", "board.meadow", "board.ink_landscape"];
+const BUNDLE1 = ["board.ice", "board.desert", "board.volcano"];
+const BUNDLE2 = ["board.ocean", "board.forest", "board.flower_field"];
+const BUNDLE3 = ["board.space", "board.neon", "board.aurora", "board.storm", "board.gold_table"];
 
 /** Every board that has a WebGL2 scene (kept in step with src/play/nextgfx/scenes by a test). */
-export const NEXT_BOARD_SCENES: readonly string[] = [
-  "board.deep_sea", "board.zen_garden", "board.sakura", "board.meadow", "board.ink_landscape",
-  "board.ice", "board.desert", "board.volcano",
-  "board.ocean", "board.forest", "board.flower_field",
-];
+export const NEXT_BOARD_SCENES: readonly string[] = [...PILOT, ...BUNDLE1, ...BUNDLE2, ...BUNDLE3];
+
+/** The production flag: boards whose technical checks passed (pilot boards of the admin lab, then ENGINE-NEXT-3 bundles in order). */
+export const NEXT_BOARD_ROLLOUT: ReadonlySet<string> = new Set<string>([...PILOT, ...BUNDLE1, ...BUNDLE2, ...BUNDLE3]);
 
 const failed = new Map<string, string>();
 const override = (): string => {
