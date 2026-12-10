@@ -330,8 +330,11 @@ export class NextGfx {
 
   setLevel(level: Level) {
     if (this.rt.level === level) return;
+    const was = this.rt.level;
     this.rt.level = level;
     this.input.clear();
+    // back to the still world: drop what the dice stirred up (heat, pools, wakes) so Lv.1 is always the base environment
+    if (level === 1 && was > 1) this.scene.resize(this.rt);
     this.dirty = true;
     this.wake();
   }
