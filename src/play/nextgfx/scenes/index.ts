@@ -7,6 +7,18 @@ import { InkScene } from "./ink";
 import { IceScene } from "./ice";
 import { DesertScene } from "./desert";
 import { VolcanoScene } from "./volcano";
+import { OceanScene } from "./ocean";
+import { ForestScene } from "./forest";
+import { FlowersScene } from "./flowers";
+import { spaceScene } from "./space";
+import { neonScene } from "./neon";
+import { auroraScene } from "./aurora";
+import { stormScene } from "./storm";
+import { goldScene } from "./gold";
+import { marbleScene } from "./marble";
+import { cafeScene } from "./cafe";
+import { arcadeScene } from "./arcade";
+import { chartScene } from "./chart";
 
 export type NextBoard = { id: string; factory: SceneFactory };
 /** The boards that have a WebGL2 scene (names and notes for the admin lab: src/lab/nextgfx/labtext.ts). */
@@ -19,4 +31,16 @@ export const NEXT_BOARDS: NextBoard[] = [
   { id: "board.ice", factory: () => new IceScene() },
   { id: "board.desert", factory: () => new DesertScene() },
   { id: "board.volcano", factory: () => new VolcanoScene() },
+  { id: "board.ocean", factory: () => new OceanScene() },
+  { id: "board.forest", factory: () => new ForestScene() },
+  { id: "board.flower_field", factory: () => new FlowersScene() },
+  { id: "board.space", factory: spaceScene },
+  { id: "board.neon", factory: neonScene },
+  { id: "board.aurora", factory: auroraScene },
+  { id: "board.storm", factory: stormScene },
+  { id: "board.gold_table", factory: goldScene },
+  { id: "board.marble", factory: marbleScene },
+  { id: "board.cafe", factory: cafeScene },
+  { id: "board.arcade_screen", factory: arcadeScene },
+  { id: "board.sea_chart", factory: chartScene },
 ];
