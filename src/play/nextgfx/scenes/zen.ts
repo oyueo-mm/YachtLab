@@ -191,7 +191,7 @@ export class ZenScene implements NextScene {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, rt.w, rt.h);
     gl.disable(gl.BLEND);
-    this.drawP.use().tex("uS", 0, this.sand.read.tex).v2("uTexel", 1 / this.sand.w, 1 / this.sand.h).f("uA", rt.A).f("uT", rt.t).f("uMove", rt.level >= 2 ? 1 : 0).f("uH", rt.h);
+    this.drawP.use().tex("uS", 0, this.sand.read.tex).v2("uTexel", 1 / this.sand.w, 1 / this.sand.h).f("uA", rt.A).f("uT", rt.t).f("uMove", 1).f("uH", rt.h);
     gl.bindVertexArray(rt.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null);

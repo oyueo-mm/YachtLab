@@ -72,3 +72,45 @@ test("WebGL2를 쓸 수 없으면 기존 Canvas2D 보드판으로 남고 안내�
   await expect(page.locator(".nextgfx-canvas")).toHaveCount(0);
   await expect(page.getByTestId("ngx-lab").getByRole("button", { name: "차세대 WebGL2" })).toBeDisabled();
 });
+
+/**
+ * ART-NEXT-2 level rule: Lv.1 is a still world, Lv.2 is the same world moving, Lv.3 the same world reacting. Technical form: at Lv.1 the frame does not
+ * change over time, and the Lv.2 frame keeps the Lv.1 composition (compared coarsely, so only the large-scale picture counts, not the motion in the detail).
+ */
+test("Lv.1은 멈춘 화면이고 Lv.2·Lv.3은 같은 배경을 유지한다", async ({ page }) => {
+  test.setTimeout(240000);
+  const sharp = (await import("sharp")).default;
+  const coarse = async () => {
+    const buf = await page.locator(".ngx-stage canvas.nextgfx-canvas").first().screenshot();
+    return sharp(buf).resize(16, 16, { fit: "fill", kernel: "cubic" }).removeAlpha().raw().toBuffer();
+  };
+  const diff = (a: Buffer, b: Buffer) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; };
+  await page.goto("?lab=1#cosmetics-lab");
+  await tap(page.getByTestId("ngx-start"));
+  const lab = page.getByTestId("ngx-lab");
+  await expect(lab).toBeVisible();
+  await tap(lab.getByRole("button", { name: "품질 낮음" }));
+  await tap(lab.getByRole("button", { name: "해상도 ×0.5" }));
+  const report: string[] = [];
+  for (const board of BOARDS) {
+    await tap(lab.getByRole("button", { name: board, exact: true }));
+    await expect(page.locator(".ngx-stage canvas.nextgfx-canvas")).toBeVisible({ timeout: 60000 });
+    await tap(lab.getByRole("button", { name: "Lv.1", exact: true }));
+    await page.waitForTimeout(700);
+    const a = await coarse();
+    await page.waitForTimeout(700);
+    const still = diff(a, await coarse());
+    await tap(lab.getByRole("button", { name: "Lv.2", exact: true }));
+    await page.waitForTimeout(400);
+    // the best of two frames: a lightning flash or a light sweep is motion, not a different background
+    const lv2 = Math.min(diff(a, await coarse()), diff(a, await page.waitForTimeout(500).then(coarse)));
+    await tap(lab.getByRole("button", { name: "Lv.3", exact: true }));
+    await page.waitForTimeout(400);
+    const lv3 = Math.min(diff(a, await coarse()), diff(a, await page.waitForTimeout(500).then(coarse)));
+    report.push(`${board}: still ${still.toFixed(1)}, lv2 ${lv2.toFixed(1)}, lv3 ${lv3.toFixed(1)}`);
+    expect(still, `${board} Lv.1 must not move (${still})`).toBeLessThan(1);
+    expect(lv2, `${board} Lv.2 must keep the Lv.1 composition (${lv2})`).toBeLessThan(12);
+    expect(lv3, `${board} Lv.3 must keep the Lv.1 composition (${lv3})`).toBeLessThan(12);
+  }
+  console.log(report.join("\n"));
+});
