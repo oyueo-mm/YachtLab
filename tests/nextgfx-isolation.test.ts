@@ -1,11 +1,12 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { NEXT_BOARDS } from "../src/lab/nextgfx/scenes";
-import { QUALITY } from "../src/lab/nextgfx/core";
+import { NEXT_BOARDS } from "../src/play/nextgfx/scenes";
+import { NEXT_BOARD_ROLLOUT, NEXT_BOARD_SCENES } from "../src/play/next-board-rollout";
+import { QUALITY } from "../src/play/nextgfx/core";
 
-/** ENGINE-NEXT-2B: the next-generation board lab is presentation only and lives in the admin lab chunk (D-1230). */
-const root = join(__dirname, "../src/lab/nextgfx");
+/** ENGINE-NEXT-2B/3: the next-generation boards are presentation only (D-1230, D-1240). Runtime and scenes: src/play/nextgfx; the lab UI: src/lab/nextgfx. */
+const root = join(__dirname, "../src/play/nextgfx");
 const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
 const files = walk(root).filter((f) => /\.(ts|tsx)$/.test(f));
 
@@ -17,16 +18,19 @@ describe("nextgfx isolation", () => {
       expect(src, f).not.toMatch(/\bfetch\(|XMLHttpRequest|WebSocket|localStorage|sessionStorage|Math\.random\(\)/);
     }
   });
-  it("only the cosmetics lab loads it, lazily", () => {
-    const users = walk(join(__dirname, "../src")).filter((f) => /\.(ts|tsx)$/.test(f) && !f.includes("/lab/nextgfx/") && /nextgfx\//.test(readFileSync(f, "utf8"))).map((f) => f.replace(/.*\/src\//, "src/"));
-    expect(users).toEqual(["src/lab/CosmeticsLab.tsx"]);
+  it("loads lazily: only the lab, the board layer's mount module and the layer itself reach the scenes", () => {
+    const users = walk(join(__dirname, "../src")).filter((f) => /\.(ts|tsx)$/.test(f) && !f.includes("/nextgfx/") && /(from|import\() ?"[^"]*nextgfx\//.test(readFileSync(f, "utf8"))).map((f) => f.replace(/.*\/src\//, "src/")).sort();
+    expect(users).toEqual(["src/lab/CosmeticsLab.tsx", "src/play/next-board-mount.ts"]);
     expect(readFileSync(join(__dirname, "../src/lab/CosmeticsLab.tsx"), "utf8")).toMatch(/lazy\(\(\) => import\("\.\/nextgfx\/NextGfxLab"\)\)/);
+    const layer = readFileSync(join(__dirname, "../src/play/BoardFxLayer.tsx"), "utf8");
+    expect(layer).toMatch(/import\("\.\/next-board-mount"\)/);
+    expect(layer).not.toMatch(/from "\.\/nextgfx/);
   });
-  it("the game's board layer never imports it (operating boards unchanged)", () => {
-    for (const f of ["src/play/BoardFx.tsx", "src/play/BoardFxLayer.tsx", "src/play/board-scene.ts"]) expect(readFileSync(join(__dirname, "..", f), "utf8"), f).not.toMatch(/nextgfx/);
+  it("the rollout list only names boards that have a scene, and the scene list is the registry", () => {
+    expect([...NEXT_BOARDS.map((b) => b.id)].sort()).toEqual([...NEXT_BOARD_SCENES].sort());
+    for (const id of NEXT_BOARD_ROLLOUT) expect(NEXT_BOARD_SCENES).toContain(id);
   });
-  it("lists the five boards of the brief, each with its own scene, and the quality tiers ascend", () => {
-    expect(NEXT_BOARDS.map((b) => b.id)).toEqual(["board.deep_sea", "board.zen_garden", "board.sakura", "board.meadow", "board.ink_landscape"]);
+  it("every board has its own scene, and the quality tiers ascend", () => {
     for (const b of NEXT_BOARDS) expect(b.factory().id).toBe(b.id);
     expect(QUALITY.low.sim).toBeLessThan(QUALITY.mid.sim);
     expect(QUALITY.mid.sim).toBeLessThan(QUALITY.high.sim);

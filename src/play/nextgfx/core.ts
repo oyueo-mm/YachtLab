@@ -27,7 +27,6 @@ export const QUALITY: Record<QualityName, QualityParams> = {
   mid: { sim: 108, particles: 0.7, blades: 0.65, detail: 3, aa: true },
   high: { sim: 156, particles: 1, blades: 1, detail: 4, aa: true },
 };
-export const QUALITY_LABEL: Record<QualityName, string> = { low: "낮음", mid: "보통", high: "높음" };
 
 export type Rt = {
   gl: GL;
@@ -166,7 +165,7 @@ export class NextGfx {
     this.canvas.setAttribute("aria-hidden", "true");
     const q = QUALITY[o.quality];
     const gl = this.canvas.getContext("webgl2", { alpha: false, antialias: q.aa, depth: true, premultipliedAlpha: false, powerPreference: "high-performance" });
-    if (!gl) throw new Error("WebGL2 컨텍스트를 만들 수 없어요.");
+    if (!gl) throw new Error("Cannot create a WebGL2 context.");
     gl.getExtension("EXT_color_buffer_float");
     gl.getExtension("EXT_color_buffer_half_float");
     gl.getExtension("OES_texture_float_linear");
@@ -177,7 +176,7 @@ export class NextGfx {
       gl, canvas: this.canvas, vao: gl.createVertexArray()!, w: 1, h: 1, A: 1, level: o.level, q, t: STILL_T, input: this.input,
       art: o.art, invalidate: () => { this.dirty = true; this.wake(); },
     };
-    this.canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.fail("그래픽 컨텍스트가 끊겼어요."); });
+    this.canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.fail("The graphics context was lost."); });
     o.tray.prepend(this.canvas);
     this.scene = o.factory();
     this.measure();
@@ -256,7 +255,7 @@ export class NextGfx {
     this.raf = 0;
     if (this.disposed || this.lostWhy) return;
     const gl = this.gl;
-    if (gl.isContextLost()) { this.fail("그래픽 컨텍스트가 끊겼어요."); return; }
+    if (gl.isContextLost()) { this.fail("The graphics context was lost."); return; }
     const moving = this.rt.level >= 2;
     const dtRaw = this.last ? Math.min(0.1, (now - this.last) / 1000) : 1 / 60;
     this.last = now;
