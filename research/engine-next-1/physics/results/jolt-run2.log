@@ -1,0 +1,5 @@
+jolt-physics: init 97 ms | 5-dice throw p50 4.94 p95 7.26 p99 8.19 ms | settled@111 steps flat 100% esc 0
+  crane 60: step p50 0.61 p95 0.76 p99 0.82 ms, overlap 0.087, asleep 0%
+  crane 120: step p50 1.31 p95 1.99 p99 2.13 ms, overlap 0.128, asleep 0%
+  crane 250: step p50 4.90 p95 5.97 p99 7.48 ms, overlap 0.257, asleep 0%
+  crane 500: step p50 11.51 p95 15.55 p99 18.98 ms, overlap 0.000, asleep 0%

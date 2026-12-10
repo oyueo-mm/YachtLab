@@ -19,7 +19,7 @@ let cached: Caps | null = null;
 export function probeCaps(): Caps {
   if (cached) return cached;
   const fail = (reason: string, renderer = ""): Caps => (cached = { ok: false, reason, renderer, software: false, maxTexture: 0 });
-  if (typeof document === "undefined") return fail("브라우저가 아니에요.");
+  if (typeof document === "undefined") return fail("Not a browser.");
   const canvas = document.createElement("canvas");
   let gl: GL | null = null;
   try {
@@ -27,12 +27,12 @@ export function probeCaps(): Caps {
   } catch {
     gl = null;
   }
-  if (!gl) return fail("WebGL2를 쓸 수 없어요.");
+  if (!gl) return fail("WebGL2 is not available.");
   const dbg = gl.getExtension("WEBGL_debug_renderer_info");
   const renderer = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : String(gl.getParameter(gl.RENDERER));
   const hasFloat = !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"));
   let result: Caps;
-  if (!hasFloat) result = { ok: false, reason: "부동소수점 렌더 타깃(EXT_color_buffer_float)을 쓸 수 없어요.", renderer, software: false, maxTexture: 0 };
+  if (!hasFloat) result = { ok: false, reason: "Float render targets (EXT_color_buffer_float) are not available.", renderer, software: false, maxTexture: 0 };
   else {
     const t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
@@ -43,7 +43,7 @@ export function probeCaps(): Caps {
     const complete = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
     result = {
       ok: complete,
-      reason: complete ? "" : "반정밀 부동소수점 렌더 타깃을 만들 수 없어요.",
+      reason: complete ? "" : "Cannot build a half-float render target.",
       renderer,
       software: /swiftshader|llvmpipe|software|softpipe|microsoft basic/i.test(renderer),
       maxTexture: gl.getParameter(gl.MAX_TEXTURE_SIZE) as number,
@@ -76,7 +76,7 @@ function compile(gl: GL, type: number, src: string, name: string) {
   if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
     const log = gl.getShaderInfoLog(s) ?? "";
     gl.deleteShader(s);
-    throw new Error(`셰이더 컴파일 실패(${name}): ${log.split("\n").slice(0, 3).join(" ")}`);
+    throw new Error(`Shader compile failed (${name}): ${log.split("\n").slice(0, 3).join(" ")}`);
   }
   return s;
 }
@@ -92,7 +92,7 @@ export class Prog {
     gl.attachShader(p, f);
     if (varyings) gl.transformFeedbackVaryings(p, varyings, gl.INTERLEAVED_ATTRIBS);
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`셰이더 링크 실패(${name}): ${gl.getProgramInfoLog(p)}`);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`Shader link failed (${name}): ${gl.getProgramInfoLog(p)}`);
     gl.deleteShader(v);
     gl.deleteShader(f);
     this.p = p;

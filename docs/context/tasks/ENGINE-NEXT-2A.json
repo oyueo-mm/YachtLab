@@ -1,0 +1,36 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ENGINE-NEXT-2A",
+  "goal": "주사위 물리 사전 계산 미적중 제거(ENGINE-NEXT-2 §2): 워커 준비 시점·캐시·경합 개선, 전후 적중률·입력 지연·프레임 시간 측정(결과값·공정성·손맛 불변)",
+  "cycle": "ENGINE-NEXT",
+  "track": "ENGINE-NEXT-2A",
+  "status": "in_progress",
+  "thread": "Fix dice physics precompute misses",
+  "branch": "claude/project-thread-0rbrkz",
+  "prs": [580],
+  "head": null,
+  "last_success_step": "구현·전후 측정·시험 완료, PR 준비",
+  "tests": [
+    { "name": "vitest 전체", "result": "pass" },
+    { "name": "Playwright tests/ui/dice-prep.spec.ts (선계산 제거 시 실패 확인)", "result": "pass" }
+  ],
+  "depends_on": [],
+  "remaining": ["PR·CI·독립 검증", "병합·Pages 배포", "운영 빌드 기술 검증(scripts/measure-dice-prep.mjs)"],
+  "decisions": [
+    { "what": "준비 던지기를 키별 풀로 보관하고 다음 던지기·새 턴 첫 던지기(양방향)를 미리 계산", "why": "미적중 세 원인(pending·none·stale) 모두 시작 자리가 미리 알려진 경우였다", "ref": "D-1221" }
+  ],
+  "approvals": [{ "item": "신규 과금·시크릿·권한·보호 완화 없음", "state": "not_needed" }],
+  "next_steps": ["PR 생성", "ci-result·독립 검증 댓글", "병합·배포 뒤 운영 빌드 측정"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "model_assignment": { "tier": "sonnet-medium", "model": "claude-sonnet-5-5", "effort": "high", "rationale": "일반 성능 개선·측정", "verified": "confirmed" },
+  "updated_at": "2026-12-09T21:10:00Z",
+  "delivery": {
+    "priority": "P1",
+    "risk": "medium",
+    "verification": { "scope": "주사위 준비 시점 변경(결과·확률·서버 불변), 측정·UI 시험", "status": "pending" },
+    "merge": { "state": "waiting", "blocked_by": "verification-missing" },
+    "deploy": { "path": "pages", "state": "not_applicable", "live_check": "not_run" },
+    "integration": { "bundled": false },
+    "checkpoint": "로컬 시험 통과, PR 생성 전"
+  }
+}

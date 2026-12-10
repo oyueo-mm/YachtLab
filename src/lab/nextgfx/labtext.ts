@@ -1,0 +1,12 @@
+/** Texts of the next-generation board lab (admin lab only; the game code in src/play/nextgfx carries none). */
+export const QUALITY_LABEL = { low: "낮음", mid: "보통", high: "높음" } as const;
+export const BOARD_TEXT: Record<string, { name: string; note: string }> = {
+  "board.deep_sea": { name: "심해", note: "수면 굴절·분산, 파문이 모이는 곳의 빛무늬, 해류를 타는 플랑크톤" },
+  "board.zen_garden": { name: "가산수 정원", note: "모래 높이장: 주사위가 파낸 구덩이·밀려난 둑이 흘러내리고, 갈퀴 무늬가 서서히 되살아나요" },
+  "board.sakura": { name: "벚꽃길", note: "바람장 위를 구르며 떨어지는 꽃잎: 뒤집히는 낙하, 소용돌이에 따른 회전, 바닥의 그림자, 바람에 다시 떠오르는 꽃잎" },
+  "board.meadow": { name: "초원", note: "풀잎 하나하나를 GPU 인스턴싱으로 그려요: 바람 물결, 주사위 아래에서 눕는 풀, 집어 올리면 되튀며 일어나요" },
+  "board.ink_landscape": { name: "수묵 산수", note: "젖은 종이 위로 번지는 먹: 섬유 방향에 따라 가장자리가 갈라지고, 마르면 멈추고, 천천히 옅어져요" },
+  "board.ice": { name: "얼음", note: "푸른 얼음 속 두 겹의 균열, 가장자리에서 자랐다 줄어드는 서리. 세게 부딪히면 금이 가 서서히 아물고, 착지한 자리에 서리 꽃이 피어요" },
+  "board.desert": { name: "사막", note: "낮은 해에 길게 눕는 모래 언덕, 바람에 흐르는 모래결. 주사위가 파낸 구덩이는 모래가 흘러내리고 바람결이 되살아나요" },
+  "board.volcano": { name: "화산", note: "흑요석 판 사이로 흐르는 용암과 아래쪽 용암 강. 부딪힌 곳이 달아오르고, 세게 떨어지면 지각이 깨져 용암 웅덩이가 열려요" },
+};

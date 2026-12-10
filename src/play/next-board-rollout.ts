@@ -1,0 +1,43 @@
+/**
+ * ENGINE-NEXT-3 rollout of the boards rebuilt on the WebGL2 base (src/play/nextgfx). Presentation only.
+ *
+ * A board is "next" when its id is in NEXT_BOARD_ROLLOUT (the production flag: a board is added here after its technical checks pass) and nothing has
+ * failed for it in this tab. Anything that goes wrong (no WebGL2, a software renderer, a shader error, a lost context) marks the board failed for the
+ * session and the Canvas2D scene of the same board takes over (BoardFxLayer), so a player never ends up with an empty tray.
+ *
+ * Browser-local override for checks: localStorage `yachtlab.nextgfx` = "off" (never use the WebGL2 boards) or "all" (every board that has a scene).
+ */
+export const NEXT_BOARD_ROLLOUT: ReadonlySet<string> = new Set<string>([
+  // pilot boards of the admin lab (ENGINE-NEXT-2B)
+  "board.deep_sea", "board.zen_garden", "board.sakura", "board.meadow", "board.ink_landscape",
+  // ENGINE-NEXT-3 bundle 1
+  "board.ice", "board.desert", "board.volcano",
+]);
+
+/** Every board that has a WebGL2 scene (kept in step with src/play/nextgfx/scenes by a test). */
+export const NEXT_BOARD_SCENES: readonly string[] = [
+  "board.deep_sea", "board.zen_garden", "board.sakura", "board.meadow", "board.ink_landscape",
+  "board.ice", "board.desert", "board.volcano",
+];
+
+const failed = new Map<string, string>();
+const override = (): string => {
+  try { return localStorage.getItem("yachtlab.nextgfx") ?? ""; } catch { return ""; }
+};
+
+/** The "all" override also lets a software renderer run the WebGL2 boards (CI and local checks have no GPU). */
+export const nextBoardForced = () => override() === "all";
+
+export function nextBoardWanted(id?: string | null): boolean {
+  if (!id || typeof WebGL2RenderingContext === "undefined") return false;
+  const o = override();
+  if (o === "off") return false;
+  if (o === "all") return NEXT_BOARD_SCENES.includes(id);
+  return NEXT_BOARD_ROLLOUT.has(id);
+}
+export const nextBoardFailed = (id?: string | null) => !!id && failed.has(id);
+export const nextBoardFailure = (id: string) => failed.get(id);
+export function markNextBoardFailed(id: string, why: string) {
+  failed.set(id, why);
+  if (typeof window !== "undefined") (window as unknown as { __yachtlabNextBoardFailed?: Record<string, string> }).__yachtlabNextBoardFailed = Object.fromEntries(failed);
+}

@@ -270,7 +270,8 @@ jobs:
             # in the fast lane, where a short ONLY list can leave a shard without files.
             list=$(node scripts/ci/shard-plan.mjs "$SHARD" "$SHARDS")
             perf=$(node scripts/ci/shard-plan.mjs --perf "$SHARD" "$SHARDS")
-            if [ -z "$list$perf" ]; then
+            gfx=$(node scripts/ci/shard-plan.mjs --gfx "$SHARD" "$SHARDS")
+            if [ -z "$list$perf$gfx" ]; then
               if [ "$LANE" = "quick" ] || [ "$LANE" = "reuse" ] || [ "$LANE" = "inputs" ]; then echo "$LANE lane: no spec files for this shard"; exit 0; fi
               echo "::error::shard $SHARD/$SHARDS has no spec files"; exit 1
             fi
@@ -280,12 +281,20 @@ jobs:
               echo "lane=$LANE shard $SHARD/$SHARDS: ${#files[@]} files"
               npx playwright test "${files[@]}" --workers=2 || rc=$?
             fi
+            # DEVOPS-8: WebGL2 specs (software renderer, CPU-bound) run alone, so they cannot starve a sibling worker's
+            # ordinary spec into its timeout. Each later phase writes its own output directory: a second `playwright test`
+            # empties test-results, which used to delete the first phase's failure traces before they were uploaded.
+            if [ -n "$gfx" ]; then
+              mapfile -t gfiles <<< "$gfx"
+              echo "gfx (alone): ${gfiles[*]}"
+              npx playwright test "${gfiles[@]}" --workers=1 --output=test-results-gfx || rc=$?
+            fi
             # DEVOPS-3: frame-time comparisons run last and alone (one worker, desktop project): a sibling worker's load
             # in one of their two phases made a2-online fail. Run even if the above failed, so one run shows everything.
             if [ -n "$perf" ]; then
               mapfile -t pfiles <<< "$perf"
               echo "perf (alone): ${pfiles[*]}"
-              npx playwright test "${pfiles[@]}" --project=desktop --workers=1 || rc=$?
+              npx playwright test "${pfiles[@]}" --project=desktop --workers=1 --output=test-results-perf || rc=$?
             fi
             exit "$rc"
           fi
@@ -293,7 +302,10 @@ jobs:
         if: failure()
         with:
           name: playwright-results-${{ matrix.shard }}
-          path: test-results
+          path: |
+            test-results
+            test-results-gfx
+            test-results-perf
 
   # One stable check name for branch protection: passes only if every required job passed.
   ci-result:
