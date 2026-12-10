@@ -6115,21 +6115,21 @@
    "track": "PERF",
    "status": "in_progress",
    "stage": "dev",
-   "stageBasis": "status=in_progress",
+   "stageBasis": "status=in_progress, PR 있음",
    "priority": null,
    "risk": null,
    "thread": "Speed up mobile first login and shop",
    "branch": "claude/project-thread-j35ta7",
-   "prs": [],
+   "prs": [
+    587
+   ],
    "head": null,
-   "updatedAt": "2026-12-10T13:37:49Z",
-   "lastStep": "구현, 전후 측정(4×·6×), 상점 Playwright 132건 통과",
-   "nextStep": "PR 후 독립 검증 스레드에 YACHTLAB-VERIFY 요청",
-   "remaining": 4,
+   "updatedAt": "2026-12-10T17:37:12Z",
+   "lastStep": "#587 병합·배포 완료, 후속(D-1271 재방문 썸네일·바닥 IndexedDB 저장) 구현·측정·시험",
+   "nextStep": "후속 PR 독립 검증(YACHTLAB-VERIFY)",
+   "remaining": 1,
    "remainingFirst": [
-    "PR 열기",
-    "독립 검증(YACHTLAB-VERIFY)",
-    "병합·Pages 배포 확인"
+    "후속 PR 병합·배포 확인"
    ],
    "dependsOn": [],
    "wait": null,
@@ -6152,7 +6152,8 @@
    "milestone": null,
    "targetDate": null,
    "decisions": [
-    "상점 레일 점진 렌더·ConfirmDialog autoFocus·툴바 rect 기록 시점 변경·보드 바닥 굽기는 화면 근처에서만·차세대 보드 사전 준비는 바쁜 화면에서 보류·로그인"
+    "상점 레일 점진 렌더·ConfirmDialog autoFocus·툴바 rect 기록 시점 변경·보드 바닥 굽기는 화면 근처에서만·차세대 보드 사전 준비는 바쁜 화면에서 보류·로그인",
+    "썸네일·보드 바닥을 IndexedDB에 빌드 ID 키로 저장(재방문 비용 0)"
    ]
   },
   {
@@ -11923,8 +11924,14 @@
   ]
  },
  "decisions": {
-  "total": 593,
+  "total": 594,
   "latest": [
+   {
+    "n": 1271,
+    "id": "D-1271",
+    "title": "상점 둘러보기의 썸네일·보드 바닥 비용은 재방문에서 0으로 만든다: 주사위 3D 썸네일(WebP)과 보드 바닥(JPEG/PNG) 비트맵을 IndexedDB에 빌드 ID 키로 저장해, 다음 방문·새 탭에서는 WebGL 컨텍스트·환경맵·인코딩·바닥 그리기를 하지 않는다(MOBILE-PERF",
+    "file": "docs/context/decisions/D-1271.md"
+   },
    {
     "n": 1270,
     "id": "D-1270",
@@ -12158,12 +12165,6 @@
     "id": "D-1100",
     "title": "3·4인 리뷰의 판단 손실·주사위 운은 공동 1위 분배 승리점수율(단독 1위 1, k명 공동 1위 1/k, 합 1, N=2에서 1:1 값과 동일)로 정의하고 1:1과 같은 정확도 식·임계값을 쓴다. 기대 순위·순위 분포는 보조로 정확 계산한다 (2026-12-02, MULTI-REVIE",
     "file": "docs/context/decisions/D-1100.md"
-   },
-   {
-    "n": 1070,
-    "id": "D-1070",
-    "title": "이모티콘은 Allowlist 방식으로 정리한다: 최종 유지 50종(다이 원본 14·신규 다이 12·무료 일반 4·유료 일반 15·기호 5) 외 기존 이모티콘은 모두 판매 종료(discontinued)한다(OWNER 2026-12-02 확정). 일반 이모티콘 17종(별빛·좋은 경기·대단해",
-    "file": "docs/context/decisions/D-1070.md"
    }
   ],
   "legacyCount": 431
