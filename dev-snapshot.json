@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 200,
-  "active": 101,
+  "tasks": 201,
+  "active": 102,
   "byStage": {
    "done": 89,
    "deploy": 7,
-   "dev": 30,
+   "dev": 31,
    "verify": 53,
    "merge": 8,
    "research": 8,
@@ -6109,6 +6109,53 @@
    ]
   },
   {
+   "id": "MOBILE-PERF-1",
+   "goal": "모바일 첫 로그인·상점 성능 개선(측정 도구, 상점 렌더·강제 레이아웃·보드 바닥 굽기·사전 준비 경합, 로그인 화면 전환)",
+   "cycle": "NEXT-5",
+   "track": "PERF",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": null,
+   "risk": null,
+   "thread": "Speed up mobile first login and shop",
+   "branch": "claude/project-thread-j35ta7",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-10T13:37:49Z",
+   "lastStep": "구현, 전후 측정(4×·6×), 상점 Playwright 132건 통과",
+   "nextStep": "PR 후 독립 검증 스레드에 YACHTLAB-VERIFY 요청",
+   "remaining": 4,
+   "remainingFirst": [
+    "PR 열기",
+    "독립 검증(YACHTLAB-VERIFY)",
+    "병합·Pages 배포 확인"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "상점 레일 점진 렌더·ConfirmDialog autoFocus·툴바 rect 기록 시점 변경·보드 바닥 굽기는 화면 근처에서만·차세대 보드 사전 준비는 바쁜 화면에서 보류·로그인"
+   ]
+  },
+  {
    "id": "MOBILE-PLAY-4",
    "goal": "NEXT-UX §3·§6: 모바일 경기 화면 굴림 공간·주사위 확대 + 일반 경기 FirstTurnGuide 제거(레이아웃 이동 방지)",
    "cycle": "NEXT-UX",
@@ -11876,8 +11923,14 @@
   ]
  },
  "decisions": {
-  "total": 592,
+  "total": 593,
   "latest": [
+   {
+    "n": 1270,
+    "id": "D-1270",
+    "title": "모바일 첫 로그인·상점 성능(MOBILE-PERF-1): 측정은 scripts/perf/mobile-perf.mjs로 하고, 상점은 상품 카드를 화면 근처에서만 렌더·굽기·강제 레이아웃을 줄이며, 차세대 보드판 사전 준비는 로그인·상점 같은 바쁜 화면에서 보류하고, 로그인 뒤 화면은 게",
+    "file": "docs/context/decisions/D-1270.md"
+   },
    {
     "n": 1260,
     "id": "D-1260",
@@ -12111,12 +12164,6 @@
     "id": "D-1070",
     "title": "이모티콘은 Allowlist 방식으로 정리한다: 최종 유지 50종(다이 원본 14·신규 다이 12·무료 일반 4·유료 일반 15·기호 5) 외 기존 이모티콘은 모두 판매 종료(discontinued)한다(OWNER 2026-12-02 확정). 일반 이모티콘 17종(별빛·좋은 경기·대단해",
     "file": "docs/context/decisions/D-1070.md"
-   },
-   {
-    "n": 1067,
-    "id": "D-1067",
-    "title": "신규 주사위·보드판 8종을 뽑기 풀에 편입한다(GACHA-POOL-3@2, 풀 43 → 51종).",
-    "file": "docs/context/decisions/D-1067.md"
    }
   ],
   "legacyCount": 431
