@@ -268,7 +268,7 @@ export class SakuraScene implements NextScene {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, rt.w, rt.h);
     gl.disable(gl.BLEND);
-    g.dp.use().tex("uArt", 0, g.art).tex("uW", 1, g.wind.read.tex).f("uA", rt.A).f("uT", rt.t).f("uMove", rt.level >= 2 ? 1 : 0).f("uArtReady", g.ready);
+    g.dp.use().tex("uArt", 0, g.art).tex("uW", 1, g.wind.read.tex).f("uA", rt.A).f("uT", rt.t).f("uMove", 1).f("uArtReady", g.ready);
     gl.bindVertexArray(rt.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null);

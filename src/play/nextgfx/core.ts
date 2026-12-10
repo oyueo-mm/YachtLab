@@ -235,7 +235,7 @@ export class NextGfx {
   private raf = 0;
   private last = 0;
   private acc = 0;
-  private clock = 0;
+  private clock = STILL_T;
   private dirty = true;
   private visible = true;
   private disposed = false;
