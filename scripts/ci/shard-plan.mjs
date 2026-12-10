@@ -20,6 +20,7 @@
  *
  * Usage: node scripts/ci/shard-plan.mjs <index 1..N> <N>          → the shard's parallel specs, one per line (may be empty)
  *        node scripts/ci/shard-plan.mjs --perf <index 1..N> <N>   → the shard's frame-time specs, to run alone afterwards
+ *        node scripts/ci/shard-plan.mjs --gfx <index 1..N> <N>    → the shard's WebGL2 specs (GFX_SPECS), to run alone afterwards
  *        node scripts/ci/shard-plan.mjs --check <N>         → exits 1 unless the shards partition all spec files
  *        node scripts/ci/shard-plan.mjs --refresh <log...>  → rewrites the timings from Playwright list-reporter logs
  *          (logs of runs sharded by this planner, where each file runs whole in one shard; median per file)
@@ -34,6 +35,16 @@ const TIMINGS = join(root, "scripts/ci/playwright-timings.json");
 /** Every file Playwright's default testMatch would pick up under tests/ui (subfolders included), relative paths. */
 /** Specs that compare frame times and must run alone (see the header). */
 export const PERF_SPECS = ["a2-online.spec.ts"];
+/**
+ * DEVOPS-8: specs whose pages run the WebGL2 board on the CI software renderer (SwiftShader). It is CPU-bound and takes every
+ * core, so a sibling worker's ordinary spec (the emote shop thumbnail, next1-thumb-update:19) never got a rendered frame for
+ * the whole 45 s test timeout while 5 of them ran back to back in the other worker (ENGINE-NEXT-3, 3 runs, always the same
+ * test at 55.1 s; it passes alone in 9 s). The same happened to onboarding-shop:6 in the next run with no ENGINE-NEXT-3 spec
+ * present, right after the crane lab specs (each opens the 3D lab, 16-50 s of software rendering). These run last in their shard, alone (one worker), like PERF_SPECS; the planner
+ * counts their time double because the second worker does not help them. Add a spec here when it drives WebGL2 on CI.
+ */
+export const GFX_SPECS = ["gacha-crane-lab.spec.ts", "next-board-prod.spec.ts", "nextgfx-lab.spec.ts"];
+const phaseOf = (f) => (PERF_SPECS.includes(f) ? "perf" : GFX_SPECS.includes(f) ? "gfx" : "parallel");
 
 export function specFiles(dir = join(root, "tests/ui")) {
   return readdirSync(dir, { recursive: true })
@@ -64,7 +75,8 @@ export function plan(files, timings, shards) {
   if (!Number.isInteger(shards) || shards < 1) throw new Error(`bad shard count: ${shards}`);
   const known = files.map((f) => timings[f]).filter((s) => Number.isFinite(s)).sort((a, b) => a - b);
   const fallback = known.length ? known[Math.floor(known.length / 2)] : 1;
-  const cost = (f) => (Number.isFinite(timings[f]) ? Math.max(timings[f], 1) : fallback);
+  // timings come from two-worker runs; a spec that runs alone gets no help from the second worker
+  const cost = (f) => (Number.isFinite(timings[f]) ? Math.max(timings[f], 1) : fallback) * (phaseOf(f) === "parallel" ? 1 : 2);
   const order = [...files].sort((a, b) => cost(b) - cost(a) || a.localeCompare(b));
   const bins = Array.from({ length: shards }, () => ({ total: 0, files: [] }));
   for (const f of order) {
@@ -98,8 +110,8 @@ export function parseListLog(text) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   let [a, b, ...rest] = process.argv.slice(2);
-  const perf = a === "--perf";
-  if (perf) [a, b] = [b, rest[0]];
+  const phase = a === "--perf" ? "perf" : a === "--gfx" ? "gfx" : "parallel";
+  if (phase !== "parallel") [a, b] = [b, rest[0]];
   const files = selected(specFiles(), process.env.ONLY);
   if (a === "--refresh") {
     const runs = [b, ...rest].filter(Boolean).map((p) => parseListLog(readFileSync(p, "utf8")));
@@ -120,7 +132,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (!Number.isInteger(i) || i < 1 || i > n) throw new Error(`bad shard index: ${a}/${b}`);
     const bins = plan(files, readTimings(), n);
     assertPartition(files, bins);
-    const mine = bins[i - 1].files.filter((f) => PERF_SPECS.includes(f) === perf);
+    const mine = bins[i - 1].files.filter((f) => phaseOf(f) === phase);
     if (mine.length) console.log(mine.map((f) => `tests/ui/${f}`).join("\n"));
   }
 }

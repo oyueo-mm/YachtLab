@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 // @ts-expect-error plain ESM script without types
-import { assertPartition, parseListLog, PERF_SPECS, plan, readTimings, selected, specFiles } from "../scripts/ci/shard-plan.mjs";
+import { assertPartition, GFX_SPECS, parseListLog, PERF_SPECS, plan, readTimings, selected, specFiles } from "../scripts/ci/shard-plan.mjs";
 // @ts-expect-error plain ESM script without types
 import { impact, SMOKE } from "../scripts/ci/impact.mjs";
 // @ts-expect-error plain ESM script without types
@@ -176,6 +176,12 @@ describe("deploy.yml fast-lane steps (the real step text, executed)", () => {
     }
     expect(seen.sort()).toEqual([...all].sort());
   });
+  it("WebGL2 specs are real spec files and cost double in the plan (they run alone)", () => {
+    const all = specFiles();
+    const t = { "a.spec.ts": 100, "next-board-prod.spec.ts": 100 };
+    const bins = plan(["a.spec.ts", "next-board-prod.spec.ts"], t, 2);
+    expect(bins.map((b: { total: number }) => b.total).sort((x: number, y: number) => x - y)).toEqual([100, 200]);
+  });
   it("browser shard step: runs exactly its planned files, fails closed when the planner fails", () => {
     const bin = mkdtempSync(join(tmpdir(), "yl-bin-"));
     const calls = join(bin, "calls");
@@ -192,8 +198,11 @@ describe("deploy.yml fast-lane steps (the real step text, executed)", () => {
       const r = shard({ SHARD: String(i) });
       expect(r.status).toBe(0);
       expect(r.pw.length).toBeGreaterThanOrEqual(1);
-      expect(r.pw.length).toBeLessThanOrEqual(2);
-      if (r.pw.length === 2) expect(r.pw[1]).toMatch(/--project=desktop --workers=1$/); // frame-time specs: last, alone
+      expect(r.pw.length).toBeLessThanOrEqual(3);
+      // WebGL2 specs (DEVOPS-8) and frame-time specs run after the parallel phase, alone, each into its own output directory
+      for (const line of r.pw.filter((l) => /--workers=1/.test(l))) expect(line).toMatch(/--workers=1 --output=test-results-(gfx|perf)$/);
+      for (const line of r.pw.filter((l) => /--output=test-results-perf/.test(l))) expect(line).toMatch(/--project=desktop/);
+      for (const line of r.pw.filter((l) => /--workers=2/.test(l))) for (const f of [...GFX_SPECS, ...PERF_SPECS]) expect(line).not.toContain(f);
       for (const line of r.pw) seen.push(...line.split(" ").filter((a) => a.startsWith("tests/ui/")));
     }
     expect(seen.sort()).toEqual(specFiles().map((f: string) => `tests/ui/${f}`).sort());
