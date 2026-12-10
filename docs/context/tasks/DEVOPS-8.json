@@ -32,12 +32,19 @@
   }
  ],
  "model_assignment": {
+  "tier": "sonnet-medium",
+  "rationale": "CI 분석·일반 개발(기본 Sonnet)",
+  "verified": "unverifiable",
   "model": "claude-sonnet-5-5",
-  "effort": "default",
-  "verified": "system prompt"
+  "effort": "medium"
  },
- "next": "PR 생성, 독립 검증 요청, #582에 rebase 후 browser(4) 재실행으로 확인",
  "metrics": {
-  "owner_questions": 0
- }
+  "owner_questions": 0,
+  "manual_interventions": 0
+ },
+ "updated_at": "2026-12-10T06:20:00Z",
+ "next_steps": [
+  "PR 생성, 독립 검증 요청, #582에 rebase 후 browser(4) 재실행으로 확인"
+ ],
+ "approvals": []
 }
