@@ -18,6 +18,7 @@ export const NEXT_BOARD_ROLLOUT: ReadonlySet<string> = new Set<string>([
 export const NEXT_BOARD_SCENES: readonly string[] = [
   "board.deep_sea", "board.zen_garden", "board.sakura", "board.meadow", "board.ink_landscape",
   "board.ice", "board.desert", "board.volcano",
+  "board.ocean", "board.forest", "board.flower_field",
 ];
 
 const failed = new Map<string, string>();

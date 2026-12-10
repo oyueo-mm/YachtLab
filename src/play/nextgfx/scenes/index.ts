@@ -7,6 +7,9 @@ import { InkScene } from "./ink";
 import { IceScene } from "./ice";
 import { DesertScene } from "./desert";
 import { VolcanoScene } from "./volcano";
+import { OceanScene } from "./ocean";
+import { ForestScene } from "./forest";
+import { FlowersScene } from "./flowers";
 
 export type NextBoard = { id: string; factory: SceneFactory };
 /** The boards that have a WebGL2 scene (names and notes for the admin lab: src/lab/nextgfx/labtext.ts). */
@@ -19,4 +22,7 @@ export const NEXT_BOARDS: NextBoard[] = [
   { id: "board.ice", factory: () => new IceScene() },
   { id: "board.desert", factory: () => new DesertScene() },
   { id: "board.volcano", factory: () => new VolcanoScene() },
+  { id: "board.ocean", factory: () => new OceanScene() },
+  { id: "board.forest", factory: () => new ForestScene() },
+  { id: "board.flower_field", factory: () => new FlowersScene() },
 ];
