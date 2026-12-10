@@ -6,6 +6,9 @@ import { withMotion } from "./helpers";
  * the Canvas2D scene stays the fallback (no WebGL2, forced failure), and a board that is not rolled out is untouched. How it looks is the OWNER's call.
  * CI has no GPU, so `yachtlab.nextgfx=all` (a check-only override) lets the software renderer run it; no frame rate is asserted.
  */
+// CI shards run several workers on shared CPUs and the software renderer is CPU-bound: a small viewport keeps these WebGL tests from starving the neighbours.
+test.use({ viewport: { width: 760, height: 620 } });
+
 async function ownLook(page: Page, look: Record<string, unknown>, nextgfx?: string) {
   await page.route(/workers\.dev|\/api\//, (route) => route.abort());
   await page.addInitScript(([l, n]) => {
@@ -74,7 +77,7 @@ for (const id of ROLLED_OUT) {
     const canvas = page.locator(".nextgfx-canvas");
     await expect(canvas).toHaveCount(1, { timeout: 60000 });
     await page.locator(".roll-button").click();
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(700);
     await expect(canvas).toHaveCount(1);
     // the board never covers the dice: at the centre of a die button the top element is not the board canvas
     const top = await page.evaluate(() => {
