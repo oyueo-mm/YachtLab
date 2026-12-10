@@ -4,6 +4,7 @@ import { diceMaterialSpec, liteSpec } from "./dice-material";
 import { buildDieMaterials } from "./die-materials";
 import { studioScene } from "./studio-env";
 import { CLASSIC_DICE, type DiceColors } from "./stage";
+import { BUILD_ID } from "../version";
 
 /**
  * Static 3D dice thumbnails (FX-1, for UI-2's shop cards). One die at a ¾ view (faces 5 · 3 · 1 visible),
@@ -52,6 +53,87 @@ function writeSession() {
     /* quota / private mode */
   }
 }
+/**
+ * MOBILE-PERF-1 (D-1271): the stills also live in IndexedDB, so a return visit (or a new tab) paints the shop's dice cards without
+ * rendering anything — the WebGL context, the studio environment map and the WebP encode were the main-thread cost of every visit
+ * (the sessionStorage copy above only helps within one tab session). Entries are keyed like the memory cache (look + size) and by
+ * `STILL_VERSION` (the build id: a new deploy renders again). At most `IDB_MAX` stills are kept, oldest first out.
+ */
+// The build id is part of the version: a deploy that touches dice materials or board art (other threads change them) never shows an old still.
+const STILL_VERSION = BUILD_ID;
+const IDB_MAX = 160;
+let idbReady: Promise<void> | null = null;
+function idb(): Promise<IDBDatabase | null> {
+  return new Promise((done) => {
+    try {
+      const open = indexedDB.open("yachtlab-dice-stills", 1);
+      open.onupgradeneeded = () => open.result.createObjectStore("s");
+      open.onsuccess = () => done(open.result);
+      open.onerror = () => done(null);
+      open.onblocked = () => done(null);
+    } catch {
+      done(null);
+    }
+  });
+}
+/** Reads the stored stills into the memory cache once (never rejects; without IndexedDB nothing changes). */
+function loadStored(): Promise<void> {
+  idbReady ??= (BUILD_ID === "dev" ? Promise.resolve(null) : idb()).then(
+    (db) =>
+      new Promise<void>((done) => {
+        if (!db) return done();
+        try {
+          const rows = db.transaction("s").objectStore("s").getAll();
+          const keys = db.transaction("s").objectStore("s").getAllKeys();
+          rows.onsuccess = () => {
+            keys.onsuccess = () => {
+              (rows.result as { v: string; url: string }[]).forEach((r, i) => {
+                const key = String(keys.result[i]);
+                if (r?.v === STILL_VERSION && typeof r.url === "string" && !cache.has(key)) cache.set(key, r.url);
+              });
+              db.close();
+              done();
+            };
+            keys.onerror = () => done();
+          };
+          rows.onerror = () => done();
+        } catch {
+          done();
+        }
+      }),
+  );
+  return idbReady;
+}
+let storeQueue: [string, string][] = [];
+let storeTimer = 0;
+function store(key: string, url: string) {
+  if (BUILD_ID === "dev") return;
+  storeQueue.push([key, url]);
+  window.clearTimeout(storeTimer);
+  storeTimer = window.setTimeout(async () => {
+    const batch = storeQueue;
+    storeQueue = [];
+    const db = await idb();
+    if (!db) return;
+    try {
+      const tx = db.transaction("s", "readwrite");
+      const os = tx.objectStore("s");
+      for (const [k, url] of batch) os.put({ v: STILL_VERSION, url, at: Date.now() }, k);
+      const all = os.getAll();
+      const keys = os.getAllKeys();
+      all.onsuccess = () => {
+        keys.onsuccess = () => {
+          const rows = (all.result as { at?: number }[]).map((r, i) => [keys.result[i], r?.at ?? 0] as const).sort((a, b) => a[1] - b[1]);
+          for (const [k] of rows.slice(0, Math.max(0, rows.length - IDB_MAX))) os.delete(k);
+        };
+      };
+      tx.oncomplete = () => db.close();
+      tx.onerror = () => db.close();
+    } catch {
+      db.close();
+    }
+  }, 1500);
+}
 function release() {
   env?.dispose();
   env = null;
@@ -70,7 +152,9 @@ export function diceThumbnail(look: DiceColors | null | undefined, px = 128, opt
   if (hit) return Promise.resolve(hit);
   // MOBILE-PERF-1 (D-1270): each render waits for a macrotask turn, so taps, scrolls and frames run between two stills instead of
   // the whole queue (up to ~20 on a shop screen) running as one long task.
-  const job = chain.then(() => yieldToMain()).then(() => render(l, px, physical, key));
+  // MOBILE-PERF-1 (D-1271): stills stored by an earlier visit (IndexedDB) are read first; only a miss renders. A second request for the same look
+  // waits in the queue and finds the first one's result.
+  const job = chain.then(loadStored).then(() => cache.get(key) ?? yieldToMain().then(() => cache.get(key) ?? render(l, px, physical, key)));
   chain = job.catch(() => null);
   return job;
 }
@@ -125,6 +209,7 @@ function render(look: DiceColors, px: number, physical: boolean, key: string): s
     built.textures.forEach((t) => t.dispose());
     cache.set(key, url);
     saveSession();
+    store(key, url);
     return url;
   } catch {
     return null;

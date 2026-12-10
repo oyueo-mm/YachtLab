@@ -4,6 +4,8 @@
  * thumbnails and previews included. Until a bitmap is ready the board shows its plain gradient; nothing waits.
  * The drawing code loads lazily (it is also the board layer's chunk).
  */
+import { BUILD_ID } from "../../version";
+
 const FLOORS: Record<string, { sel: string; make: () => Promise<HTMLCanvasElement>; png?: boolean }> = {
   sakura: { sel: ".bd-sakura", make: async () => (await import("./sakura")).sakuraFloor(640, 400, 1.25) },
   volcano: { sel: ".bd-volcano", make: async () => (await import("./volcano-plus")).volcanoRiver(640, 400, 1), png: true },
@@ -27,12 +29,48 @@ export async function boardFloorCanvas(boardId: string): Promise<HTMLCanvasEleme
   return key ? FLOORS[key].make().catch(() => null) : null;
 }
 
+/**
+ * MOBILE-PERF-1 (D-1271): the encoded floor is kept in IndexedDB under the build id, so a return visit sets `--art-<key>` from the stored
+ * bitmap and paints nothing (each floor was 0.3-0.5 s of drawing plus an encode on a phone at 4x CPU). A new deploy paints again, so board
+ * art changed by another thread is never shown stale. Any storage problem falls back to painting, exactly as before.
+ */
+const floorStore = (mode: IDBTransactionMode) =>
+  new Promise<IDBObjectStore | null>((done) => {
+    if (BUILD_ID === "dev") return done(null);
+    try {
+      const open = indexedDB.open("yachtlab-board-floors", 1);
+      open.onupgradeneeded = () => open.result.createObjectStore("f");
+      open.onsuccess = () => done(open.result.transaction("f", mode).objectStore("f"));
+      open.onerror = () => done(null);
+      open.onblocked = () => done(null);
+    } catch {
+      done(null);
+    }
+  });
+const storedFloor = async (key: string) => {
+  const os = await floorStore("readonly");
+  if (!os) return null;
+  return new Promise<Blob | null>((done) => {
+    const r = os.get(key);
+    r.onsuccess = () => done((r.result as { v: string; blob: Blob } | undefined)?.v === BUILD_ID ? (r.result as { blob: Blob }).blob : null);
+    r.onerror = () => done(null);
+  });
+};
+const keepFloor = async (key: string, blob: Blob) => {
+  const os = await floorStore("readwrite");
+  if (os) os.put({ v: BUILD_ID, blob }, key);
+};
+
 async function bake(key: string) {
   if (started.has(key)) return;
   started.add(key);
   try {
-    const canvas = await FLOORS[key].make();
-    const blob = await new Promise<Blob | null>((res) => (FLOORS[key].png ? canvas.toBlob(res, "image/png") : canvas.toBlob(res, "image/jpeg", 0.9)));
+    let blob = await storedFloor(key).catch(() => null);
+    if (!blob) {
+      const canvas = await FLOORS[key].make();
+      blob = await new Promise<Blob | null>((res) => (FLOORS[key].png ? canvas.toBlob(res, "image/png") : canvas.toBlob(res, "image/jpeg", 0.9)));
+      if (blob) void keepFloor(key, blob).catch(() => undefined);
+    }
     if (blob) document.documentElement.style.setProperty(`--art-${key}`, `url("${URL.createObjectURL(blob)}")`);
   } catch {
     started.delete(key);
