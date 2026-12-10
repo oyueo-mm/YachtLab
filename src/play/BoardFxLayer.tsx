@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FxCanvas } from "../dice3d/fx-canvas";
 import { boardFx, type BoardFxProfile, type BoardReaction } from "../board-fx";
 import { onFx, type FxEvent } from "../fx-bus";
@@ -10,6 +10,7 @@ import { createScene, strengthOf, type Scene } from "./board-scene";
 import { isArtBoard } from "./board-art/index";
 import { addFxLoad, fxTierParams, onFxTier } from "../fx-quality";
 import { TrayCanvas, type TrayPainter } from "./tray-canvas";
+import { nextBoardFailed, nextBoardWanted, markNextBoardFailed } from "./next-board-rollout";
 
 /**
  * Living board layer (A1, 2026-11-27). ONE canvas inside the tray surface, under the dice canvas and
@@ -22,7 +23,7 @@ import { TrayCanvas, type TrayPainter } from "./tray-canvas";
  * resolution ≤ 1.25 × CSS px (soft, low-contrast art does not need device pixels); not mounted at all
  * for reduced motion (budget 0) or Lv.1.
  */
-export default function BoardFxLayer({ itemId, level, host, sound = true }: { itemId?: string | null; level: number; host: React.RefObject<HTMLElement | null>; sound?: boolean }) {
+export default function BoardFxLayer({ itemId, level, host, sound = true, legacy = false }: { itemId?: string | null; level: number; host: React.RefObject<HTMLElement | null>; sound?: boolean; legacy?: boolean }) {
   const settings = useSettings();
   // The redrawn boards (BOARD-ART-1) also paint their still life at Lv.1 and under reduced motion.
   const art = isArtBoard(itemId);
@@ -30,18 +31,47 @@ export default function BoardFxLayer({ itemId, level, host, sound = true }: { it
   const budget = profile ? fxBudget(settings) : 0;
   const soundRef = useRef(sound);
   soundRef.current = sound;
+  // ENGINE-NEXT-3: boards rebuilt on the WebGL2 base (src/play/nextgfx) replace the Canvas2D scene of this layer; the Canvas2D scene is
+  // the fallback (no WebGL2, software renderer, shader error, lost context) and keeps the shared particles, rings and sounds either way.
+  const [, retry] = useState(0);
+  const next = !legacy && nextBoardWanted(itemId) && !nextBoardFailed(itemId);
   useEffect(() => {
     const section = host.current;
     if (!profile || !itemId || !section || (budget <= 0 && !art)) return;
     // no motion budget: an art board shows its Lv.1 still life
     const shown = budget <= 0 ? 1 : level;
     section.dataset.boardFx = `lv${Math.min(3, shown)}`;
-    const detach = attachToTray(section, (tray) => new BoardLayer(tray, itemId, profile, shown, Math.max(budget, 0.5), () => soundRef.current));
+    const detach = attachToTray(section, (tray) => {
+      if (!next) return new BoardLayer(tray, itemId, profile, shown, Math.max(budget, 0.5), () => soundRef.current);
+      // WebGL2 board: decide first (is it usable here?), so a device that cannot run it never flashes an empty tray before the Canvas2D scene
+      let layer: BoardLayer | null = null;
+      let gl: { dispose(): void } | null = null;
+      let dead = false;
+      const fail = (why: string) => {
+        if (dead) return;
+        markNextBoardFailed(itemId, why);
+        retry((n) => n + 1);
+      };
+      import("./next-board-mount").then((m) => {
+        if (dead) return;
+        try {
+          const why = m.nextBoardUnusable();
+          if (why) return fail(why);
+          // the Canvas2D layer keeps the shared particles, rings and sounds of the big moments, without its own scene; the GL canvas sits under it
+          layer = new BoardLayer(tray, itemId, profile, shown, Math.max(budget, 0.5), () => soundRef.current, false);
+          gl = m.mountNextBoard(tray, itemId, shown, fail);
+          if (!gl) fail("no-scene");
+        } catch (e) {
+          fail(e instanceof Error ? e.message : String(e));
+        }
+      }, (e) => fail(String(e)));
+      return { dispose() { dead = true; gl?.dispose(); layer?.dispose(); } };
+    });
     return () => {
       detach();
       delete section.dataset.boardFx;
     };
-  }, [itemId, level, budget, host, profile]);
+  }, [itemId, level, budget, host, profile, next]);
   return null;
 }
 
@@ -57,12 +87,12 @@ export class BoardLayer implements TrayPainter {
   private lease: ReturnType<typeof TrayCanvas.acquire>;
   private host: TrayCanvas;
 
-  constructor(private tray: HTMLElement, itemId: string, private p: BoardFxProfile, private level: number, private budget: number, private soundOn: () => boolean) {
-    this.ambient = level >= 2;
+  constructor(private tray: HTMLElement, itemId: string, private p: BoardFxProfile, private level: number, private budget: number, private soundOn: () => boolean, withScene = true) {
+    this.ambient = withScene && level >= 2;
     this.rect = rectCache(tray);
     this.fx = new FxCanvas(null);
     this.fx.budget = budget;
-    this.scene = createScene(itemId, budget);
+    this.scene = withScene ? createScene(itemId, budget) : null;
     if (this.scene) {
       this.scene.level = level;
       // scenes that show "the bed is stirred" with a CSS layer flip this flag on the tray for a moment

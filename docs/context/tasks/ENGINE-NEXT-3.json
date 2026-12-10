@@ -1,0 +1,92 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ENGINE-NEXT-3",
+  "goal": "차세대(WebGL2) 보드판을 모든 보드판으로 확장: 기반(운영 연결·롤아웃 플래그·폴백·품질 단계) + 테마 묶음별 구현·검증·순차 운영 반영. 경제·가격 불변",
+  "cycle": "NEXT-UX",
+  "track": "ENGINE-NEXT",
+  "status": "in_progress",
+  "thread": "Extend next-gen graphics to all board themes",
+  "branch": "claude/project-thread-3oo23s",
+  "prs": [],
+  "head": null,
+  "last_success_step": "기반+묶음 1(얼음·사막·화산) 구현, vitest 전체·타입·빌드·보드 관련 Playwright 46건 통과(소프트웨어 렌더)",
+  "tests": [
+    {
+      "name": "vitest 전체(한글 기준선 포함)",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright next-board-prod·nextgfx-lab·a1-board-fx·cosmetic-perf 등 46건(desktop, 소프트웨어 렌더)",
+      "result": "pass"
+    },
+    {
+      "name": "npm run build",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR·CI·병합·배포·운영 검증(빌드 SHA·콘솔)",
+    "묶음 2 이후: 바다·숲·꽃밭, 우주·네온·오로라·폭풍·황금, 대리석·카페·아케이드·해도 등",
+    "실기기 GPU 값·화면 품질은 OWNER 판단"
+  ],
+  "decisions": [
+    {
+      "what": "롤아웃 목록(`next-board-rollout.ts`)을 기능 플래그로 쓰고 소프트웨어 렌더러·오류·소실은 Canvas2D 폴백",
+      "why": "기존 폴백 유지·성능 회귀 방지",
+      "ref": "D-1240"
+    },
+    {
+      "what": "GL 레이어는 주사위 아래 한 캔버스, Canvas2D 레이어는 장면 없이 공용 입자·소리만",
+      "why": "주사위 가림 방지와 기존 소리·큰 순간 입자 재사용",
+      "ref": "D-1240"
+    },
+    {
+      "what": "시범 5종도 같은 PR에서 운영 롤아웃에 포함",
+      "why": "OWNER 평가가 우수, 같은 기반이라 추가 위험이 작고 폴백이 있음",
+      "ref": "D-1240"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "유료 인프라·시크릿·Worker 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR 생성 → ci-result → medium 독립 검증(총괄에 요청) → 병합 → Pages 배포 확인 → 묶음 2"
+  ],
+  "delivery": {
+    "priority": "P2",
+    "risk": "medium",
+    "verification": {
+      "scope": "운영 연결·폴백·롤아웃·주사위 가림·8개 보드판 기술 검증",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "ci-result·독립 검증(medium)"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "pending",
+      "live_check": "not_run"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "기반+묶음 1 PR 준비"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "rationale": "일반 기능 개발",
+    "verified": "unverifiable"
+  },
+  "updated_at": "2026-12-10T05:06:00Z"
+}
