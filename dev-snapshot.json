@@ -2,13 +2,13 @@
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
   "tasks": 199,
-  "active": 101,
+  "active": 100,
   "byStage": {
    "done": 89,
-   "deploy": 6,
+   "deploy": 7,
    "dev": 29,
    "verify": 53,
-   "merge": 9,
+   "merge": 8,
    "research": 8,
    "live": 4,
    "abandoned": 1
@@ -4714,9 +4714,9 @@
    "goal": "뽑기 화면 기본 무대를 3D 인형뽑기 기계(대기)로, 기계 상시 유지·10연 렌더러 공유, 실측 기반 성능 개선, 캡슐 색 불일치 수정",
    "cycle": "NEXT-UX",
    "track": "GACHA-CRANE",
-   "status": "in_progress",
-   "stage": "merge",
-   "stageBasis": "delivery.merge.state=waiting",
+   "status": "done",
+   "stage": "deploy",
+   "stageBasis": "delivery.deploy.state=deployed (운영 검증 미기록)",
    "priority": "P1",
    "risk": "high",
    "thread": "Ship crane gacha to live shop",
@@ -4724,34 +4724,31 @@
    "prs": [
     572,
     573,
-    574
+    574,
+    581
    ],
    "head": null,
    "updatedAt": "2026-12-08T13:51:42Z",
-   "lastStep": "#573 병합, 청크 404 후속(LoadBoundary) 시험 통과",
-   "nextStep": "PR 생성·CI",
-   "remaining": 3,
-   "remainingFirst": [
-    "PR·CI·독립 검증(high)·병합·배포",
-    "실서비스 기술 확인",
-    "OWNER 실기기 성능 판단"
-   ],
+   "lastStep": "#572~#574 병합, CI 시험 비용 수정(skip을 beforeEach 앞으로)",
+   "nextStep": null,
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [
     "GACHA-CRANE-3"
    ],
    "wait": null,
    "blockedBy": null,
    "verification": {
-    "status": "pending",
-    "sha": null
+    "status": "passed",
+    "sha": "1d52824"
    },
    "merge": {
-    "state": "waiting",
-    "blockedBy": "verification-missing"
+    "state": "merged",
+    "blockedBy": null
    },
    "deploy": {
     "path": "pages",
-    "state": "not_applicable",
+    "state": "deployed",
     "liveCheck": "not_run",
     "blockedBy": null
    },
