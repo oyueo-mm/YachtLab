@@ -17,4 +17,8 @@ export const BOARD_TEXT: Record<string, { name: string; note: string }> = {
   "board.aurora": { name: "오로라", note: "유체처럼 흐르는 빛 커튼과 얼음 위 반사. 착지한 자리에서 무지갯빛 고리가 퍼지고 커튼이 끌려가요" },
   "board.storm": { name: "폭풍", note: "젖은 돌바닥의 빗방울 물결, 구름 그림자, 먼 번개. 충돌에 전하가 모였다 번개로 갈라져요" },
   "board.gold_table": { name: "황금", note: "결 따라 빛이 흐르는 황금과 새긴 문양. 눌린 자리는 되튀는 물결이 되고 족보에 문양이 열려요" },
+  "board.marble": { name: "대리석", note: "반투명한 돌의 깊이와 윤, 금빛 결. 부딪힌 자리에서 빛이 가까운 결을 따라서만 번져요" },
+  "board.cafe": { name: "디저트 카페 식탁보", note: "짜임이 보이는 분홍 깅엄과 창가 빛. 착지하면 천이 눌려 주름이 퍼지고 멈춘 자리에 슈가파우더가 남아요" },
+  "board.arcade_screen": { name: "아케이드", note: "CRT 스캔라인과 잔광, 행진하는 인베이더. 부딪힌 자리가 픽셀 블록으로 터져요" },
+  "board.sea_chart": { name: "해도", note: "양피지 위 먹으로 번졌다 마르는 파도 표식, 항로를 가는 배, 나침반. 부딪히면 먹물 고리가 퍼져요" },
 };
