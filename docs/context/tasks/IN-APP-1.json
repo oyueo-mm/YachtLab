@@ -8,7 +8,7 @@
   "thread": "Fix login and PWA from in-app browsers",
   "branch": "claude/project-thread-p578qp",
   "prs": [],
-  "head": "",
+  "head": "457acc5",
   "last_success_step": "구현·단위·Playwright(pwa.spec 22/22)·tsc·build 통과, PR 생성 전",
   "tests": [
     {
@@ -55,5 +55,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-11T16:10:00Z"
+  "updated_at": "2026-12-11T15:59:39Z"
 }
