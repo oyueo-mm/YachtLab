@@ -2990,8 +2990,8 @@
    "branch": "claude/project-thread-2rjhxf",
    "prs": [],
    "head": null,
-   "updatedAt": "2026-12-10T06:20:00Z",
-   "lastStep": "PR #582 browser(4) 실패 원인 분석(CPU 경합 가설), 1차 수정(GFX 단독 단계·실패 trace 보존) 로컬 단위 시험 통과",
+   "updatedAt": "2026-12-11T15:50:00Z",
+   "lastStep": "product-ai:28 실패 분포 분석(24 실행, 11~31초·실패 38~39초), product-ai를 단독 단계에 추가",
    "nextStep": "PR 생성, 독립 검증 요청, #582에 rebase 후 browser(4) 재실행으로 확인",
    "remaining": 3,
    "remainingFirst": [
@@ -3022,7 +3022,8 @@
    "milestone": null,
    "targetDate": null,
    "decisions": [
-    "WebGL2 spec은 단독 단계로 분리(D-1250)"
+    "WebGL2 spec은 단독 단계로 분리(D-1250)",
+    "product-ai.spec.ts도 단독 단계(GFX_SPECS)에 추가"
    ]
   },
   {
