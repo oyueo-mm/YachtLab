@@ -162,7 +162,7 @@ test("인벤토리 상세(320px·가로 568px): 장착·단계 표시·강화 �
   for (const size of [{ width: 320, height: 568 }, { width: 568, height: 320 }]) {
     await page.setViewportSize(size);
     await page.goto(`?online-server=${encodeURIComponent(SERVER)}#inventory`);
-    const card = page.getByRole("button", { name: /^황금 자세히/ }).first();
+    const card = page.getByRole("button", { name: "황금 자세히", exact: true }).first();
     await card.click();
     const dialog = page.getByRole("dialog", { name: "황금 상세" });
     await expect(dialog).toBeVisible();
