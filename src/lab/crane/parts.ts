@@ -20,6 +20,8 @@ export const DIM = {
   capsuleR: 0.5,
   deckFrontZ: 3.9, deckBackZ: 2.75, deckFrontY: -0.55, trayY: -2.05,
 } as const;
+/** The chute guard (physics and look share it): wall centre lines x / z, height, thickness. Higher than a resting capsule's centre, so nothing rolls over it. */
+export const GUARD = { x: DIM.chuteX - DIM.chuteHalf - 0.08, z: DIM.chuteZ - DIM.chuteHalf - 0.08, h: 1.0, t: 0.08 };
 export const DECK_TILT = Math.atan2(0 - DIM.deckFrontY, DIM.deckFrontZ - DIM.deckBackZ);
 /** Point on the sloped control deck at depth z. */
 export const deckY = (z: number) => DIM.deckFrontY + (DIM.deckFrontZ - z) * Math.tan(DECK_TILT);
@@ -80,6 +82,16 @@ export function buildCabinet(m: Mats, low: boolean): Cabinet {
   const bezelGeo = new THREE.ExtrudeGeometry(bezelOuter, { depth: 0.07, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 3, curveSegments: 10 });
   bezelGeo.rotateX(-Math.PI / 2);
   const bezel = new THREE.Mesh(bezelGeo, m.chrome); bezel.position.set(DIM.chuteX, 0.0, DIM.chuteZ); addMesh(bezel);
+  // GACHA-CRANE-5: clear acrylic guard on the pile sides of the chute with a chrome top rail and two posts, so the capsules cannot all pour into the hole
+  {
+    const { x: gx, z: gz, h: gh, t: gt } = GUARD; const lenZ = DIM.halfD - gz, lenX = DIM.halfW - gx;
+    const panel = (w: number, d: number, px: number, pz: number) => {
+      const pane = new THREE.Mesh(new RoundedBoxGeometry(w, gh, d, 2, 0.02), m.glass); pane.position.set(px, gh / 2, pz); addMesh(pane);
+      const rail = new THREE.Mesh(new RoundedBoxGeometry(w + (d < w ? 0 : 0.06), 0.07, d + (d < w ? 0.06 : 0), 2, 0.025), m.chrome); rail.position.set(px, gh + 0.02, pz); addMesh(rail);
+    };
+    panel(gt, lenZ, gx, (DIM.halfD + gz) / 2); panel(lenX, gt, (DIM.halfW + gx) / 2, gz);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, gh + 0.1, 12), m.chrome); post.position.set(gx, (gh + 0.1) / 2, gz); addMesh(post);
+  }
   const throat = new THREE.Mesh(new THREE.BoxGeometry(2 * DIM.chuteHalf, 1.9, 2 * DIM.chuteHalf), m.darkVoid); throat.position.set(DIM.chuteX, -1.17, DIM.chuteZ); addMesh(throat);
   // the ramp inside the body (the capsule rolls down it to the tray opening)
   const rdz = 3.1, rdy = DIM.trayY + 0.9, rang = Math.atan2(-rdy, rdz);
