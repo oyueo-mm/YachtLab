@@ -227,7 +227,7 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
         {collection && (
           <label className="stage-pair">
             <input type="checkbox" checked={pair} onChange={(e) => { setPair(e.target.checked); if (e.target.checked) setPairOwn(false); }} />
-            <span><b>{collection.name} 컬렉션 조합 미리보기</b> · {collection.synergy}</span>
+            <span><b>{collection.name} 컬렉션 미리보기</b>{pair && <small className="stage-pair-detail"> · {collection.synergy}</small>}</span>
           </label>
         )}
         {ownChoice && !(collection && (collection.dice.includes(ownChoice.id) || collection.boards.includes(ownChoice.id)) && pair) && (
