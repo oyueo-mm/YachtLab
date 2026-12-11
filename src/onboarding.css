@@ -222,7 +222,6 @@
   display: grid;
   gap: 12px;
   padding: clamp(12px, 4vw, 24px);
-  background: #302a28;
 }
 
 .guided-tutorial .guided-instruction {
@@ -405,3 +404,11 @@ dialog.onboarding-dialog::backdrop { background: #211817b3; }
 /* ---------- TUTORIAL-ACTION-1: hands-on level pick (Daily guide step 1) ---------- */
 .daily-tutorial-levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .daily-tutorial-levels button { min-height: 52px; font-size: 16px; }
+
+/* TUTORIAL-REAL-UI-1: the practice turn uses the in-game board (board-top, roll button with remaining count) and
+   shows the real scoreboard beside it on wide screens (display only; the turn is recorded through the quick score). */
+.guided-tutorial .guided-sheet { display: none; }
+@media (min-width: 760px) {
+  .onboarding .guided-tutorial .guided-board { width: 100%; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 12px; align-items: start; }
+  .onboarding .guided-tutorial .guided-sheet { display: block; order: 2; pointer-events: none; opacity: .92; max-height: 70dvh; overflow: hidden; }
+}

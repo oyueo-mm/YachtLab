@@ -15,13 +15,18 @@ export const onboardingKo = {
   "intro.collect.title": "수집과 꾸미기",
   "intro.collect.text": "주사위·보드판을 모으고 꾸며요",
 
+  "tut.turn": "나의 차례",
+  "tut.round": "라운드 1/12 · ",
+  "tut.rolls": "굴림",
+  "tut.left": "{n}회 남음",
+
   "tour.label": "점수판 알아보기",
   "tour.you": "나",
   "tour.opponent": "상대",
-  "tour.sixes": "방금 기록한 24점이에요. 눌러 보세요.",
-  "tour.bonus": "상단 합계 63점 이상이면 +35점. 눌러 보세요.",
-  "tour.lower": "하단 6칸. 상단과 합쳐 12칸을 한 번씩 채워요. 눌러 보세요.",
-  "tour.total": "12칸의 합이 총점이에요. 눌러 보세요.",
+  "tour.sixes": "방금 기록한 24점",
+  "tour.bonus": "63점 이상이면 +35점",
+  "tour.lower": "하단 6칸",
+  "tour.total": "12칸의 합이 총점",
 
   "help.intro": "서비스 소개 다시 보기",
   "help.learn": "규칙 배우기 다시 보기",

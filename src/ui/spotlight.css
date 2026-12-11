@@ -9,3 +9,8 @@
 .onboarding-head, .onboarding-nav { position: relative; z-index: 70; }
 /* the text lives in data-text so the lesson's own status line stays the only DOM copy (screen readers, tests) */
 .spotlight-bubble::before { content: attr(data-text); }
+
+/* TUTORIAL-REAL-UI-1: a pointer that taps at the corner of the lit target */
+.spotlight-ring::after { content: ""; position: absolute; right: -6px; bottom: -6px; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid #ff846e; box-shadow: 0 2px 8px rgba(0,0,0,.4); animation: spotlight-tap 1.1s ease-in-out infinite; }
+@keyframes spotlight-tap { 50% { transform: translate(-6px, -6px) scale(.8); } }
+@media (prefers-reduced-motion: reduce) { .spotlight-ring::after { animation: none; } }
