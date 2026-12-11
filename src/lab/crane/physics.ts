@@ -4,7 +4,7 @@
  * carried by the claw and then dropped through the chute into the tray with real bounces.
  */
 import * as CANNON from "cannon-es";
-import { DIM } from "./parts";
+import { DIM, GUARD } from "./parts";
 
 export type Hit = { kind: "capsule" | "floor" | "wall" | "ramp" | "tray" | "claw"; speed: number; id: number; x: number; y: number; z: number };
 /** A settled pile: capsule index, position and orientation (GACHA-CRANE-4: the settle simulation took ~3.3 s of CPU per machine, so the result is baked, see pile-data.ts). */
@@ -57,6 +57,10 @@ export class CranePhysics {
     // chute walls and the back of the throat, the ramp, the tray and its lip
     box(0.15, 2, 3, CHUTE_X0 - 0.15 + 0.12, -2, 2.9, this.matWall, "wall"); box(0.15, 2, 3, CHUTE_X1 + 0.15 - 0.12, -2, 2.9, this.matWall, "wall");
     box(1.0, 2.5, 0.15, DIM.chuteX, -2.5, hz0 - 0.1, this.matWall, "wall");
+    // GACHA-CRANE-5: the acrylic guard round the chute mouth (left and back sides; the glass front and the right wall close the other two). Capsules in the pile can no
+    // longer roll or slide into the hole; only the one the claw lets go of, falling from above the rail, goes through.
+    box(GUARD.t / 2, GUARD.h / 2, (halfD - GUARD.z) / 2, GUARD.x, GUARD.h / 2, (halfD + GUARD.z) / 2, this.matWall, "wall");
+    box((halfW - GUARD.x) / 2, GUARD.h / 2, GUARD.t / 2, (halfW + GUARD.x) / 2, GUARD.h / 2, GUARD.z, this.matWall, "wall");
     // ramp: surface from (z = 0.8, y = -0.9) to (z = 3.9, y = TRAY_FLOOR_Y)
     const dz = 3.1, dy = TRAY_FLOOR_Y + 0.9; const ang = Math.atan2(-dy, dz); // positive: front end lower
     const len = Math.hypot(dz, dy);
