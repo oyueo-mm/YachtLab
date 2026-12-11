@@ -38,7 +38,7 @@ describe("install path (MOBILE-PWA)", () => {
     expect(installState(env(UA.iosKakao), false, false)).toMatchObject({ path: "in-app", inApp: "kakao" });
     expect(installState(env(UA.androidKakao), true, false)).toMatchObject({ path: "in-app", inApp: "kakao" });
     expect(inAppBrowser(UA.androidNaver)).toBe("naver");
-    expect(inAppBrowser(UA.instagram)).toBe("other");
+    expect(inAppBrowser(UA.instagram)).toBe("meta");
     expect(inAppBrowser(UA.line)).toBe("line");
     expect(inAppBrowser(UA.iosSafari)).toBeNull();
     expect(inAppBrowser(UA.samsung)).toBeNull();
@@ -56,8 +56,23 @@ describe("install path (MOBILE-PWA)", () => {
     expect(externalOpenUrl("kakao", "ios", url)).toBe(`kakaotalk://web/openExternal?url=${encodeURIComponent(url)}`);
     expect(externalOpenUrl("line", "ios", url)).toBe("https://oyueo-mm.github.io/YachtLab/?openExternalBrowser=1#home");
     expect(externalOpenUrl("naver", "android", url)).toBe(
-      `intent://oyueo-mm.github.io/YachtLab/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url)};end`,
+      `intent://oyueo-mm.github.io/YachtLab/#Intent;scheme=https;S.browser_fallback_url=${encodeURIComponent(url)};end`,
     );
     expect(externalOpenUrl("other", "ios", url)).toBeNull();
+  });
+});
+
+describe("IN-APP-1 — Instagram and other social in-app browsers", () => {
+  it("recognises Meta, TikTok, Pinterest and BAND browsers", () => {
+    expect(inAppBrowser("Mozilla/5.0 (Linux; Android 14; SM-S918N) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36 Instagram 320.0.0.0 Android")).toBe("meta");
+    expect(inAppBrowser("Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148 [FBAN/FBIOS;FBAV/450.0]")).toBe("meta");
+    expect(inAppBrowser("Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile Safari/537.36 TikTok 30.1")).toBe("other");
+    expect(inAppBrowser("Mozilla/5.0 (iPhone) Mobile/15E148 BAND/12.0")).toBe("other");
+  });
+  it("Android opens the default browser (no hard-wired Chrome) and keeps the campaign query; iOS has only the menu hint", () => {
+    const link = externalOpenUrl("meta", "android", "https://yachtdicelab.app/?utm_source=instagram#home")!;
+    expect(link.startsWith("intent://yachtdicelab.app/?utm_source=instagram#Intent;scheme=https;")).toBe(true);
+    expect(link).not.toContain("package=");
+    expect(externalOpenUrl("meta", "ios", "https://yachtdicelab.app/")).toBeNull();
   });
 });

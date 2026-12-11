@@ -1,6 +1,6 @@
 import { BrandMark } from "../ui/BrandLoading";
 import { useEffect, useState } from "react";
-import { ArrowRight, Bot, Eye, LogIn, Plus, Shuffle, UserRound, UsersRound } from "lucide-react";
+import { ArrowRight, Eye, LogIn, Plus, Shuffle, UserRound, UsersRound } from "lucide-react";
 import {
   checkSeat,
   createRoom,
@@ -27,8 +27,6 @@ import {
 } from "../online/client";
 import type { MatchController } from "../online/useBackgroundMatch";
 import type { RoomSummary } from "../online/wire";
-import { session } from "../identity/account-client";
-import { startServerAi } from "../identity/economy-client";
 import { PlayerTag } from "./Looks";
 import { useNickname } from "../identity/display-name";
 import { ROUND_LIMITS, TURN_LIMITS } from "../online/wire";
@@ -237,7 +235,7 @@ export default function OnlineEntry({ server, onEnter, onBack, match, onWatch }:
             <BrandMark /> 서버 정보를 불러오는 중…
           </p>
         ) : shown === "quick" ? (
-          <QuickPanel server={server} name={trimmed} serverAi={!!features.serverAi} onMatched={enter} match={match} />
+          <QuickPanel name={trimmed} match={match} />
         ) : shown === "watch" ? (
           <WatchRooms server={server} activityOn={!!features.activity} onWatch={onWatch} />
         ) : (
@@ -435,40 +433,17 @@ function ResumeRooms({ server, onEnter }: { server: string; onEnter: (code: stri
   );
 }
 
-function QuickPanel({ server, name, serverAi, onMatched, match }: {
-  server: string; name: string; serverAi: boolean; onMatched: (seat: Seat, as: string) => void; match: MatchController;
-}) {
-  const [aiBusy, setAiBusy] = useState(false);
-  const [error, setError] = useState("");
+function QuickPanel({ name, match }: { name: string; match: MatchController }) {
+  // UX-AUDIT-1: the server AI match was retired; AI opponents are the offline 사람 vs AI game.
   const idle = match.state.phase === "idle" || (match.state.phase === "error" && match.state.code !== "NETWORK");
-  const startAi = async () => {
-    setAiBusy(true);
-    setError("");
-    try {
-      onMatched(await startServerAi(server, name), name);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setAiBusy(false);
-    }
-  };
   return (
     <>
-      <button type="button" className="primary online-start" disabled={!idle || aiBusy} onClick={() => match.start(name)}>
+      <button type="button" className="primary online-start" disabled={!idle} onClick={() => match.start(name)}>
         <Shuffle size={17} /> 빠른 대전 시작
       </button>
       <p className="quick-public-note">
         <Eye size={13} aria-hidden="true" /> 빠른 대전은 관전방에 공개돼요(보기 전용).
       </p>
-      {idle && serverAi && session() && (
-        <details>
-          <summary>다른 대전</summary>
-          <button type="button" className="secondary" disabled={aiBusy} onClick={() => void startAi()}>
-            {aiBusy ? <BrandMark /> : <Bot size={16} />} {aiBusy ? "AI 대전 준비 중…" : "서버 AI와 대전 (보통)"}
-          </button>
-        </details>
-      )}
-      {error && <p className="error-message" role="alert">{error}</p>}
     </>
   );
 }

@@ -67,6 +67,45 @@ void main(){
   float fibre = hash21(floor(vUv * vec2(uA, 1.) * 360.)) * .55 + fbm3(p * 70.) * .6;
   float edge = clamp(length(vec2(inkR - inkL, inkU - inkD)) * 3.2, 0., 1.) * (1. - clamp(s.g * 1.2, 0., 1.));
   float dens = (s.r + edge * .22) * (.62 + .75 * fibre);
+  // brushwork added over the ridges: a pine leaning in from the left edge and two cranes gliding across the top
+  float brush = 0.;
+  {
+    float tx = uA * .1 + .035 * sin(p.y * 5.5 + .6) - p.y * .03;
+    float trunk = smoothstep(.016 * (1.15 - p.y), .004, abs(p.x - tx)) * step(p.y, .52) * (.6 + .5 * fbm3(vec2(p.y * 40., p.x * 30.)));
+    brush += trunk * .9;
+    for (int i = 0; i < 4; i++) {
+      float fi = float(i);
+      vec2 c = vec2(uA * .1 + .035 * sin((.18 + fi * .11) * 5.5 + .6) + (fi < 2. ? .06 : -.05) * (1. + fi * .2), .2 + fi * .11);
+      vec2 q = (p - c) / vec2(.1 - fi * .012, .028);
+      float clump = smoothstep(1., .55, length(q)) * (.45 + .6 * fbm3(q * 6. + fi * 3.)) * step(-.3, q.y);
+      float needles = smoothstep(.45, .8, fbm3(vec2(atan(q.y, q.x) * 6., length(q) * 3. + fi)));
+      brush += clump * (.4 + .5 * needles);
+    }
+    for (int k = 0; k < 2; k++) {
+      float fk = float(k);
+      float u = fract(uT * .006 + .3 + fk * .45);
+      vec2 c = vec2(u * (uA + .3) - .15, .84 + .03 * sin(uT * .4 + fk * 2.) - fk * .08);
+      vec2 q = (p - c) / .05;
+      float flap = .5 + .5 * sin(uT * 2.2 + fk * 1.7);
+      float body = smoothstep(1., .75, length(q * vec2(.9, 4.2)));
+      float neck = smoothstep(.07, .0, abs(q.y - (q.x - 1.) * .18)) * step(1., q.x) * step(q.x, 2.1);
+      float legs = smoothstep(.05, .0, abs(q.y + (q.x + 1.) * .06)) * step(q.x, -1.) * step(-2.5, q.x);
+      float wing = 0.;
+      for (int w = 0; w < 2; w++) {
+        float sgn = w == 0 ? 1. : -1.;
+        vec2 a0 = vec2(-.7, 0.), a1 = vec2(.6, 0.), tip = vec2(-.1 - .4 * flap, sgn * (.9 + 1.5 * (w == 0 ? flap : 1. - flap)));
+        vec2 v0 = a1 - a0, v1 = tip - a0, v2 = q - a0;
+        float d00 = dot(v0, v0), d01 = dot(v0, v1), d11 = dot(v1, v1), d20 = dot(v2, v0), d21 = dot(v2, v1);
+        float den = d00 * d11 - d01 * d01;
+        float bu = (d11 * d20 - d01 * d21) / den, bv = (d00 * d21 - d01 * d20) / den;
+        wing = max(wing, smoothstep(.0, .12, min(min(bu, bv), 1. - bu - bv)) * (.5 + .5 * fbm3(q * 9. + fk)));
+      }
+      brush += max(max(body, max(neck, legs) * .85), wing * .75) * (.7 + .3 * fbm3(q * 7.));
+      // a red crown, the only colour in the picture
+      col = mix(col, vec3(.72, .12, .1), smoothstep(.2, .08, length(q - vec2(2.15, .3))) * .8);
+    }
+  }
+  dens += brush * .9;
   vec3 trans = exp(-dens * vec3(3.4, 3.6, 4.0));
   col *= trans;
   col *= 1. - clamp(s.g, 0., 1.) * .05;   // wet paper is a little darker

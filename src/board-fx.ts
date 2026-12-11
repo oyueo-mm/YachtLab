@@ -270,6 +270,41 @@ export const BOARD_FX: Record<string, BoardFxProfile> = {
       win: { sound: "bell" },
     },
   },
+  "board.gold_vault": {
+    lv2: TEXT["board.gold_vault"][0], lv3: TEXT["board.gold_vault"][1],
+    // the scene (board-art/vault.ts) draws every visual; the profile only carries the accent sounds
+    react: {
+      land: { sound: "gild" },
+      grand: { sound: "coin" },
+      win: { sound: "coin" },
+    },
+  },
+  "board.silver_plate": {
+    lv2: TEXT["board.silver_plate"][0], lv3: TEXT["board.silver_plate"][1],
+    // the scene (board-art/metal.ts) draws every visual; the profile only carries the accent sounds
+    react: {
+      land: { sound: "glass" },
+      grand: { sound: "shimmer" },
+      win: { sound: "bell" },
+    },
+  },
+  "board.bronze_plate": {
+    lv2: TEXT["board.bronze_plate"][0], lv3: TEXT["board.bronze_plate"][1],
+    react: {
+      land: { sound: "gild" },
+      grand: { sound: "coin" },
+      win: { sound: "bell" },
+    },
+  },
+  "board.neon_grid": {
+    lv2: TEXT["board.neon_grid"][0], lv3: TEXT["board.neon_grid"][1],
+    // the scene (board-art/grid.ts) draws every visual; the profile only carries the accent sounds
+    react: {
+      land: { sound: "relay" },
+      grand: { sound: "zap" },
+      win: { sound: "zap" },
+    },
+  },
   "board.sea_chart": {
     lv2: TEXT["board.sea_chart"][0], lv3: TEXT["board.sea_chart"][1],
     // the scene (board-art/chart.ts) draws every visual; the profile only carries the accent sounds

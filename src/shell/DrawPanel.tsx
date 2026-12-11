@@ -80,6 +80,8 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   const [craneReceipts, setCraneReceipts] = useState<DrawReceipt[] | null>(null);
   /** The machine failed (WebGL, an item it cannot show): the earlier reveal serves the rest of this visit. */
   const [craneBroken, setCraneBroken] = useState(false);
+  // DEVOPS-8: the machine's code can fail while a draw is in flight; the response must then take the earlier result screen (the closure's `crane` is stale)
+  const craneBrokenRef = useRef(false);
   const craneHandle = useRef<CraneShopHandle | null>(null);
   const [rollEvent, setRollEvent] = useState(0);
   /** GACHA-FUN-2: the ten results waiting for the one hand throw. */
@@ -298,7 +300,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
       setStatus(response.draw);
       // a hand throw keeps the saved request until the dice are let go: a reload before that replays the same id for free
       if (!hand) clearPending();
-      if (crane) {
+      if (crane && !craneBrokenRef.current) {
         const wait = MIN_CHARGE_MS - (performance.now() - chargeStart);
         if (animated && wait > 0) await new Promise((resolve) => window.setTimeout(resolve, wait));
         setReceipt(response.receipt);
@@ -375,7 +377,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
       if (!hand) clearBatch();
       const wait = MIN_CHARGE_MS - (performance.now() - chargeStart);
       if ((animated || crane) && wait > 0) await new Promise((resolve) => window.setTimeout(resolve, wait));
-      if (crane && receipts.length === BATCH) {
+      if (crane && !craneBrokenRef.current && receipts.length === BATCH) {
         // one operation of the machine, then the capsule tray with the ten server-decided results
         setReceipt(receipts[receipts.length - 1]);
         setCraneReceipts(receipts);
@@ -450,7 +452,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   const craneAgainTen = () => { setCraneReceipts(null); setPhase("idle"); setBatchReceipts(null); setCount(BATCH); setConfirm10(true); };
   const craneFail = useCallback((e?: unknown) => {
     // the machine could not show this (or broke): the earlier reveal shows the very same receipts
-    void e; setCraneBroken(true);
+    void e; craneBrokenRef.current = true; setCraneBroken(true);
     const list = craneReceipts; setCraneReceipts(null);
     if (!list?.length) { setPhase("idle"); return; }
     if (list.length > 1) { setBatchReceipts(list); setPhase("idle"); }

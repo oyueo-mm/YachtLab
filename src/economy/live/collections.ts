@@ -1,6 +1,7 @@
 import { isOnSale, itemById, type ItemDef } from "./catalog";
 import { COLLECTION2_KO as C2 } from "../../i18n/collection2-ko";
 import { COLLECTION3_KO as C3 } from "../../i18n/collection3-ko";
+import { COLLECTION4_KO as C4 } from "../../i18n/collection4-ko";
 
 /**
  * Theme collections (2026-11-27). A collection links items that share one theme — at least a die and a
@@ -13,7 +14,7 @@ import { COLLECTION3_KO as C3 } from "../../i18n/collection3-ko";
  *  - Completion: owned / total per collection on the profile. Completion rewards are NOT active (an
  *    economy decision for the owner, see docs/context/COLLECTIONS-2026-11-27.md).
  */
-export type SynergyKind = "lightning" | "meadow" | "bloom" | "sakura" | "forest" | "abyss" | "lava" | "frost" | "cosmos" | "aurora" | "zen" | "cafe" | "arcade" | "nautical" | "ink";
+export type SynergyKind = "lightning" | "meadow" | "bloom" | "sakura" | "forest" | "abyss" | "lava" | "frost" | "cosmos" | "aurora" | "zen" | "cafe" | "arcade" | "nautical" | "ink" | "gold" | "neon" | "silver" | "bronze";
 export type Collection = {
   id: string;
   name: string;
@@ -60,6 +61,15 @@ export const COLLECTIONS: readonly Collection[] = [
     synergy: "주사위가 굴러간 길이 항로 점선으로 남고, 멈춘 주사위들 사이로 점선이 이어지며 작은 배가 지나가요" },
   { id: "ink", name: C3.collection.ink.name, kind: "ink", color: "#8e8c86", dice: ["dice.ink_hanji"], boards: ["board.ink_landscape"], extras: [],
     synergy: C3.collection.ink.synergy },
+  // COSMETIC-COLLECTION-4 (2026-12-11, catalog rev 10): the existing 황금·네온 items plus a new die and board each
+  { id: "gold", name: C4.collection.gold.name, kind: "gold", color: "#ffd75e", dice: ["dice.gold", "dice.gold_ruby"], boards: ["board.gold_table", "board.gold_vault"], extras: ["profile.golden_die"],
+    synergy: C4.collection.gold.synergy },
+  { id: "neon", name: C4.collection.neon.name, kind: "neon", color: "#ff4fcf", dice: ["dice.neon_pink", "dice.neon_green", "dice.neon_cyan"], boards: ["board.neon", "board.neon_grid"], extras: ["bubble.neon"],
+    synergy: C4.collection.neon.synergy },
+  { id: "silver", name: C4.collection.silver.name, kind: "silver", color: "#d7dbe0", dice: ["dice.silver"], boards: ["board.silver_plate"], extras: [],
+    synergy: C4.collection.silver.synergy },
+  { id: "bronze", name: C4.collection.bronze.name, kind: "bronze", color: "#d08a4a", dice: ["dice.bronze"], boards: ["board.bronze_plate"], extras: [],
+    synergy: C4.collection.bronze.synergy },
 ];
 
 export const collectionById = (id: string) => COLLECTIONS.find((c) => c.id === id) ?? null;

@@ -26,6 +26,10 @@
   .install-banner img { border-radius: 8px; }
   .install-banner p { margin: 2px 0 0; color: var(--muted); overflow-wrap: anywhere; }
   .install-banner button { min-height: 44px; white-space: nowrap; }
+  .in-app-notice { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .in-app-notice-actions { grid-column: 1 / -1; grid-row: 2; display: flex; gap: 6px; }
+  .in-app-notice-actions > * { flex: 1; min-height: 44px; justify-content: center; }
+  .in-app-notice-actions a { display: inline-flex; align-items: center; gap: 4px; padding-inline: 10px; }
 }
 
 @keyframes install-appear {

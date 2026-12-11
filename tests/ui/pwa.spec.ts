@@ -169,6 +169,26 @@ test("카카오톡 인앱 브라우저는 외부 브라우저로 여는 방법�
   await expect(guide).toBeHidden();
 });
 
+test("인스타그램 인앱 브라우저는 첫 화면에서 기본 브라우저로 여는 방법을 알려 준다", async ({ page }) => {
+  for (const [w, h] of [[320, 568], [390, 844]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 330.0.0.20.113 (iPhone15,2; iOS 17_5)" });
+    });
+    await page.goto("#home");
+    const notice = page.getByRole("complementary", { name: "브라우저로 열기" });
+    await expect(notice).toContainText("Safari에서 열기");
+    await expect(notice.getByRole("button", { name: /링크 복사/ })).toBeVisible();
+    const box = await notice.boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(w);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w);
+  }
+  await page.getByRole("complementary", { name: "브라우저로 열기" }).getByRole("button", { name: "안내 닫기" }).click();
+  await page.reload();
+  await expect(page.getByRole("complementary", { name: "브라우저로 열기" })).toHaveCount(0);
+});
+
 test("iOS Safari는 설정에서 홈 화면 추가 방법을 보여 준다", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.addInitScript(() => {

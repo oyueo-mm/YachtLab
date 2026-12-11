@@ -58,16 +58,58 @@ float bedSand(vec2 f){
   float r = sin((f.x * .9 + f.y * .45) * .16 + fbm3(f * .01) * 7.) * .5 + .5;
   return r * .5 + fbm(f * .02) * .5;
 }
-// caustic light net on the bed
+// caustic light net on the bed: bright where the lens-like cells of the moving surface meet (cellular, so it is irregular, not a lattice)
 float caustic(vec2 p, float t){
-  vec2 q = p * 17.;
-  float c = 0.;
-  for (int i = 0; i < 3; i++) {
-    float fi = float(i);
-    q += vec2(sin(q.y * .9 + t * (.5 + fi * .2) + fi * 2.), cos(q.x * .9 - t * (.4 + fi * .25))) * .55;
-    c += abs(sin(q.x) + sin(q.y)) * .5;
+  vec2 q = p * 5.2; vec2 n = floor(q), f = fract(q);
+  float d1 = 8., d2 = 8.;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 g = vec2(float(i), float(j)); vec2 h = hash22(n + g);
+    h = .5 + .45 * sin(6.2831 * h + t * (.35 + .4 * hash22(n + g + 4.)));
+    float d = length(g + h - f);
+    if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
   }
-  return pow(1. - clamp(c / 3., 0., 1.), 3.);
+  return pow(1. - smoothstep(.0, .3, d2 - d1), 3.);
+}
+// things lying on the sea bed: starfish, scallop shells, sand dollars and coral clumps. rgb + alpha, with a soft shadow in w of sh
+vec4 bedObjects(vec2 p, out float sh){
+  vec2 g = p / .3; vec2 id = floor(g);
+  vec3 acc = vec3(0.); float al = 0.; sh = 0.;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 cid = id + vec2(float(i), float(j));
+    if (hash21(cid + 31.) < .5) continue;
+    vec2 cen = (cid + .25 + .5 * hash22(cid + 2.)) * .3;
+    float kind = floor(hash21(cid + 6.) * 4.);
+    float sz = .05 + .035 * hash21(cid + 8.);
+    float ang = hash21(cid + 3.) * 6.2832;
+    vec2 d = p - cen; vec2 q = vec2(cos(ang) * d.x + sin(ang) * d.y, -sin(ang) * d.x + cos(ang) * d.y) / sz;
+    float r = length(q), a = atan(q.y, q.x);
+    sh = max(sh, smoothstep(1.4, .3, length(q - vec2(.25, -.3))) * .35);
+    vec3 c = vec3(0.); float m = 0.;
+    if (kind < .5) {          // starfish
+      float arm = .38 + .62 * pow(abs(cos(a * 2.5)), 1.6);
+      m = smoothstep(1., .9, r / arm);
+      c = mix(vec3(.92, .45, .28), vec3(.98, .72, .5), smoothstep(.0, 1., r)) * (.85 + .3 * hash21(floor(q * 8.)));
+    } else if (kind < 1.5) {  // scallop: a fan with ridges
+      m = smoothstep(1., .9, r) * step(0., q.y + .15) * smoothstep(.0, .12, q.y + .15);
+      float ridge = .5 + .5 * cos(a * 10.);
+      c = mix(vec3(.96, .86, .74), vec3(.8, .6, .5), ridge * .6) * (.8 + .25 * r);
+      m = max(m, smoothstep(.35, .25, length(q - vec2(0., -.3))) * smoothstep(.35, .25, abs(q.x)));
+    } else if (kind < 2.5) {  // sand dollar
+      m = smoothstep(1., .92, r * .9);
+      float petal = smoothstep(.1, .0, abs(r - (.35 + .12 * cos(a * 5.))) - .03);
+      c = mix(vec3(.88, .82, .7), vec3(.7, .62, .5), petal) * (.9 + .12 * r);
+    } else {                  // coral clump: a few rounded branches
+      for (int k = 0; k < 5; k++) {
+        float fk = float(k);
+        vec2 bp = vec2(cos(fk * 1.26 + 1.), sin(fk * 1.26 + 1.)) * (.35 + .25 * hash11(fk + cid.x));
+        float bm = smoothstep(.34, .2, length(q - bp) * (1. + .3 * sin(fk)));
+        c = mix(c, mix(vec3(.82, .25, .42), vec3(.98, .6, .6), bm * smoothstep(.0, .3, length(q - bp))), bm);
+        m = max(m, bm);
+      }
+    }
+    if (m > .02) { acc = mix(acc, c, m); al = max(al, m); }
+  }
+  return vec4(acc, al);
 }
 void main(){
   vec2 p = vUv * vec2(uA, 1.);
@@ -90,13 +132,16 @@ void main(){
   bed *= .85 + .15 * hash21(floor(f * .8));
   // a few pebbles and shell flecks
   float pe = hash21(floor(f * .05)); bed = mix(bed, vec3(.9, .85, .75), smoothstep(.985, 1., pe) * .6);
+  float bsh; vec4 bo = bedObjects(bedP, bsh);
+  bed *= 1. - bsh;
+  bed = mix(bed, bo.rgb, bo.w);
   // water colour: absorbs red first, turquoise to deep blue with depth
   vec3 water = mix(vec3(.12, .62, .66), vec3(.03, .22, .42), depth);
   float absorb = exp(-depth * 1.15);
-  vec3 col = mix(water, bed * vec3(.78, .96, 1.), absorb * .75);
+  vec3 col = mix(water, bed * vec3(.8, .97, 1.), absorb * .85);
   // caustics: bright net on the bed, bent by the surface
-  float cs = caustic(bedP, t) + caustic(bedP * 1.7 + 3., t * 1.3) * .5;
-  col += vec3(.65, 1., .95) * cs * (.12 + .25 * absorb) * (.55 + .45 * uMove);
+  float cs = caustic(bedP, t) * .8 + caustic(bedP * 1.9 + 3., t * 1.3) * .45;
+  col += vec3(.65, 1., .95) * cs * (.1 + .2 * absorb) * (.55 + .45 * uMove);
   // specular glints on the surface
   vec3 nrm = normalize(vec3(-grad * .9, 1.));
   vec3 L = normalize(vec3(-.4, .55, .75));

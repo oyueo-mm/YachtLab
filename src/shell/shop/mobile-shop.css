@@ -181,6 +181,11 @@ dialog.modal.item-detail.item-detail-v2 {
   .items-hub .promo-art { order: 0; height: 120px; }
   .items-hub .promo-copy h2 { font-size: 20px; }
   .items-hub .promo-copy p { font-size: 13px; }
+  /* 20 collections: keep the dots on one row on a short, narrow landscape screen (the arrows still move one by one) */
+  .items-hub .promo-dots { flex-wrap: nowrap; gap: 0; }
+  .items-hub .promo-dots button { width: 15px; }
+  .items-hub .promo-dots button::after { width: 6px; height: 6px; }
+  .items-hub .promo-dots button[aria-current="true"]::after { width: 12px; }
   .items-hub .item-grid.shop-grid-full, .items-hub .inv-main .item-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
   .items-hub .shop-layout, .items-hub .inv-layout { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
 }
