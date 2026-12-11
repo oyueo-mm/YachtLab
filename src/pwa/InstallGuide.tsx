@@ -4,7 +4,7 @@ import { Sheet } from "../ui/kit";
 import { appUrl, externalOpenUrl, requestInstall, setInstallGuide, useInstallGuideOpen, useInstallState, type InstallState } from "./install";
 import "./install.css";
 
-const IN_APP_NAME = { kakao: "카카오톡", line: "LINE", naver: "네이버 앱", other: "이 앱" } as const;
+const IN_APP_NAME = { kakao: "카카오톡", line: "LINE", naver: "네이버 앱", meta: "인스타그램·페이스북", other: "이 앱" } as const;
 
 function Steps({ items }: { items: React.ReactNode[] }) {
   return <ol className="install-steps">{items.map((item, i) => <li key={i}>{item}</li>)}</ol>;

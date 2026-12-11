@@ -1,6 +1,6 @@
 # COSMETIC-COLLECTION-4 · 황금·네온·실버·브론즈 컬렉션 (카탈로그 10판)
 
-OWNER UX-NEXT/GACHA-NEXT/BOARD-NEXT/COLLECTION-NEXT §4(2026-12-11). 기존 황금·네온 상품을 컬렉션으로 묶고, 각 테마에 전설 주사위·보드판을 하나씩 더한다. 가격·강화 비용은 등급 표 그대로(경제 불변), 판매 전용(`drawExcluded`, 뽑기 풀 확률표 불변). 결정 D-1280.
+OWNER UX-NEXT/GACHA-NEXT/BOARD-NEXT/COLLECTION-NEXT §4(2026-12-11). 기존 황금·네온 상품을 컬렉션으로 묶고, 각 테마에 전설 주사위·보드판을 하나씩 더한다. 가격·강화 비용은 등급 표 그대로(경제 불변), 판매 전용(`drawExcluded`, 뽑기 풀 확률표 불변). 결정 D-1285.
 
 | 컬렉션 | 주사위 | 보드판 | 기타 | 시너지 |
 |---|---|---|---|---|
