@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
-import { externalOpenLink, inAppBrowser, type InAppKind } from "./in-app";
+import { externalOpenLink, inAppBrowser, inAppMenuHint, type InAppKind } from "./in-app";
 
-export { inAppBrowser, type InAppKind };
+export { inAppBrowser, inAppMenuHint, type InAppKind };
 
 /**
  * App install state (MOBILE-PWA, D-246). One module-level store so the home banner, the sidebar and the

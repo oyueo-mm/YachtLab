@@ -33,6 +33,7 @@ import { useProfileEconomy } from "./shell/profile-economy";
 import { LabNav, SettingsDialog, TopBar } from "./shell/Chrome";
 import { OPEN_SETTINGS_EVENT } from "./shell/settings-open";
 import InstallBanner from "./shell/InstallBanner";
+import InAppNotice from "./shell/InAppNotice";
 import StatsConsentCard from "./shell/StatsConsentCard";
 import { InstallGuide } from "./pwa/InstallGuide";
 import { Lobby, OnlineSoon } from "./shell/Lobby";
@@ -599,6 +600,7 @@ export default function App() {
         <MatchPopup match={match} onAi={() => navigate("play-setup")} onRoom={(code) => enterRoom(code)} offerAfterMs={30_000} practicePaused={inProgress.current && preserve(page)} />
         {suspended && page !== "online-room" && <button type="button" className="secondary" onClick={restoreActivity}>이전 활동으로 돌아가기</button>}
         <InstallBanner active={page === "home" && !updateNoticeVisible} />
+        <InAppNotice active={page === "home" && !updateNoticeVisible} />
         <StatsConsentCard active={page === "home"} />
         {page === "home" && onlineServer && noticesFor(pendingRewards, session()).length > 0 && <MatchRewards
           key={noticesFor(pendingRewards, session()).map((n) => n.matchId).join(",")}
