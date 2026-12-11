@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 203,
-  "active": 104,
+  "tasks": 204,
+  "active": 105,
   "byStage": {
    "done": 89,
    "deploy": 7,
    "dev": 33,
-   "verify": 53,
+   "verify": 54,
    "merge": 8,
    "research": 8,
    "live": 4,
@@ -1703,6 +1703,64 @@
    "decisions": [
     "주사위·보드판 모두 에픽(Lv.1~3), 판매 전용, 카탈로그 9판",
     "뽑기 풀에는 넣지 않음"
+   ]
+  },
+  {
+   "id": "COLLECTION-4-GOLD-NEON",
+   "goal": "황금·네온 컬렉션 추가: 기존 황금·네온 상품을 컬렉션으로 묶고 전설 주사위·보드판을 각 1개씩 신설(카탈로그 10판, 상점 전용), 새 보드판은 Canvas2D·WebGL2 장면과 Lv.1/2/3 누적 규칙을 따름 + 실버·브론즈 보드판·컬렉션(OWNER UX-AUDIT-1 §1)",
+   "cycle": "NEXT-UX",
+   "track": "COSMETIC-COLLECTION",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": "P1",
+   "risk": "medium",
+   "thread": "Add gold and neon collections",
+   "branch": "claude/project-thread-xoy86f",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-11T16:12:17Z",
+   "lastStep": "구현·단위 시험 전체·새 브라우저 시험 통과, 화면 확인(Canvas2D·WebGL2 각 1장)",
+   "nextStep": "PR 생성·구독",
+   "remaining": 3,
+   "remainingFirst": [
+    "독립 검증(경제·카탈로그 지문)",
+    "모바일 복합 장착 성능 측정(measure-board-fx-perf goldvault-*·neongrid-*)",
+    "병합·배포"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": {
+    "status": "pending",
+    "sha": null
+   },
+   "merge": {
+    "state": "waiting",
+    "blockedBy": "independent-verification"
+   },
+   "deploy": {
+    "path": "pages",
+    "state": "pending",
+    "liveCheck": null,
+    "blockedBy": "merge"
+   },
+   "approvals": [],
+   "tests": {
+    "pass": 4,
+    "fail": 0,
+    "total": 4
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "verified": "confirmed"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "기존 황금·네온 상품을 컬렉션에 편입하고 전설 주사위·보드판 각 1개 추가, 상점 전용(뽑기 풀 불변)"
    ]
   },
   {
@@ -12009,8 +12067,14 @@
   ]
  },
  "decisions": {
-  "total": 596,
+  "total": 597,
   "latest": [
+   {
+    "n": 1285,
+    "id": "D-1285",
+    "title": "황금·네온 컬렉션(COSMETIC-COLLECTION-4, 카탈로그 10판)은 기존 황금·네온 상품을 컬렉션으로 묶고 전설 주사위·보드판을 각 1개씩 새로 추가하며, 처음에는 상점 전용(drawExcluded)으로 둔다.",
+    "file": "docs/context/decisions/D-1285.md"
+   },
    {
     "n": 1280,
     "id": "D-1280",
@@ -12244,12 +12308,6 @@
     "id": "D-1103",
     "title": "다인전 승률 곡선은 \"AI 기준(전원 DP Expert 가정)\"으로 표시하고, 동시 진행은 라운드 시작 점수판 기준 \"추정\"으로 표시한다 (2026-12-02, MULTI-REVIEW-1)",
     "file": "docs/context/decisions/D-1103.md"
-   },
-   {
-    "n": 1102,
-    "id": "D-1102",
-    "title": "승리 기반 정확도·운은 전체 PMF 은행(149 MB, 제품이 1:1 리뷰용으로 이미 생성·캐시)이 준비된 경우에만 표시하고, 작은 은행·가우시안 근사는 노출하지 않는다. 대체 표시가 필요하면 점수 기준을 \"점수 효율\"로 따로 명명한다 (2026-12-02, MULTI-REVIEW-1)",
-    "file": "docs/context/decisions/D-1102.md"
    }
   ],
   "legacyCount": 431
