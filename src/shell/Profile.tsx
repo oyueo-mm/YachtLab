@@ -10,6 +10,7 @@ import { mergeAccountRecords, pendingCount } from "../identity/account-records";
 import { guest, importedIds, localRecords, markImported } from "../identity/local";
 import { CopyLink } from "../pwa/InstallGuide";
 import { loginBlock } from "../identity/login-env";
+import { inAppMenuHint } from "../pwa/in-app";
 import { deleteAccount, importRecords, me, serverRecords, session, setNickname as saveRemoteNickname, signInStatus, signOut, startSignIn, type Profile as AccountProfile, type SignInStatus } from "../identity/account-client";
 import { saveName } from "../online/client";
 import { useNickname } from "../identity/display-name";
@@ -229,6 +230,7 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
         {loginReady && server && inApp ? (
           <>
             <p className="profile-note">{inApp.message}</p>
+            {!inApp.openUrl && <p className="profile-fine">{inAppMenuHint(inApp.kind === "ios-webview" ? "other" : inApp.kind, /iPhone|iPad|iPod/.test(navigator.userAgent) ? "ios" : "android")}</p>}
             {inApp.openUrl && (
               <a className="secondary" href={inApp.openUrl}>
                 {t("login.openBrowser")}

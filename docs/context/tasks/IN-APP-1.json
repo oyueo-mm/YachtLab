@@ -1,0 +1,59 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "IN-APP-1",
+  "goal": "인스타그램 등 인앱 브라우저 유입 시 로그인·PWA 설치 불가를 첫 화면에서 안내하고 외부 브라우저 열기 흐름을 고친다",
+  "cycle": "UX-NEXT",
+  "track": "MOBILE",
+  "status": "in_progress",
+  "thread": "Fix login and PWA from in-app browsers",
+  "branch": "claude/project-thread-p578qp",
+  "prs": [],
+  "head": "",
+  "last_success_step": "구현·단위·Playwright(pwa.spec 22/22)·tsc·build 통과, PR 생성 전",
+  "tests": [
+    {
+      "name": "vitest pwa-install·ios-login",
+      "result": "pass"
+    },
+    {
+      "name": "tests/ui/pwa.spec.ts (desktop·mobile)",
+      "result": "pass",
+      "note": "22/22, 인스타그램 새 시험 포함"
+    },
+    {
+      "name": "tsc --noEmit, npm run build",
+      "result": "pass"
+    },
+    {
+      "name": "실기기 Instagram iOS·Android",
+      "result": "not_run",
+      "note": "OWNER 몫(D-1180)"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "독립 검증(high), 병합"
+  ],
+  "decisions": [
+    {
+      "what": "홈 인앱 알림 추가, Meta 계열 구분, Android intent에서 Chrome 고정 제거",
+      "why": "프로필을 열기 전에는 안내가 없었고 Chrome 없으면 앱 안에 갇힘",
+      "ref": "D-1280"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "일반 UI 변경 자동 배포",
+      "state": "not_needed",
+      "ref": "D-143"
+    }
+  ],
+  "next_steps": [
+    "독립 검증 후 병합"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-11T16:10:00Z"
+}
