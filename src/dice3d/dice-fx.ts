@@ -12,6 +12,7 @@
  * (settings → 효과 품질, low-end devices, reduced motion = none).
  */
 import { COLLECTION3_KO as C3 } from "../i18n/collection3-ko";
+import { COLLECTION4_KO as C4 } from "../i18n/collection4-ko";
 import { COLLECTION2_KO as C2 } from "../i18n/collection2-ko";
 export type FxShape =
   | "dot" | "glow" | "spark" | "ember" | "flame" | "smoke" | "crystal" | "snow" | "star" | "petal" | "leaf"
@@ -275,6 +276,22 @@ export const DICE_FX: Record<string, DiceFxProfile> = {
     impact: { burst: [e("flake", ["#ffd75e", "#fff0b3"], 5, { speed: [50, 100], spin: 10, gravity: 200 })] },
     land: { burst: [e("flake", ["#ffd75e", "#fff0b3", "#c09226"], 12, { speed: [60, 130], spin: 12, gravity: 260, life: [0.5, 0.8] }), e("star", ["#ffffff", "#fff4c2"], 4, { speed: [30, 70], glow: true })], ring: [ring("#ffd75e", 26, { width: 3, glow: true }), ring("#fff0b3", 38, { delay: 0.09, width: 1.5, glow: true })] },
     sound: "coin",
+  },
+  // COSMETIC-COLLECTION-4 (catalog rev 10)
+  "dice.gold_ruby": {
+    lv2: C4.fx["dice.gold_ruby"][0], lv3: C4.fx["dice.gold_ruby"][1],
+    trail: [e("flake", ["#ffd75e", "#fff0b3", "#c09226"], 1, { speed: [4, 12], life: [0.45, 0.7], size: [2.5, 4.5], spin: 8, gravity: 40 }), e("glow", ["#ff4d6d"], 0.35, { speed: [2, 6], life: [0.25, 0.4], size: [2, 3.5], alpha: 0.8 })],
+    impact: { burst: [e("flake", ["#ffd75e", "#fff0b3"], 5, { speed: [50, 100], spin: 10, gravity: 200 }), e("spark", ["#ff4d6d"], 2, { speed: [40, 80], life: [0.15, 0.25], glow: true })] },
+    land: { burst: [e("flake", ["#ffd75e", "#fff0b3", "#c09226"], 9, { speed: [60, 130], spin: 12, gravity: 280, life: [0.5, 0.85] }), e("star", ["#ffffff", "#ffb3c0"], 4, { speed: [30, 70], glow: true })], ring: [ring("#ffd75e", 26, { width: 3, glow: true }), ring("#ff4d6d", 38, { delay: 0.09, width: 1.5, glow: true })] },
+    sound: "coin",
+  },
+  "dice.neon_cyan": {
+    lv2: C4.fx["dice.neon_cyan"][0], lv3: C4.fx["dice.neon_cyan"][1],
+    trail: [e("spark", ["#27d7ff", "#ffffff"], 0.5, { speed: [30, 60], life: [0.12, 0.22], size: [3, 5], glow: true })],
+    streak: { colors: ["#27d7ff", "#9ff0ff"], width: 4, life: 0.34, glow: true },
+    impact: { burst: [e("spark", ["#9ff0ff", "#ffffff"], 4, { speed: [70, 130], life: [0.12, 0.22], glow: true })], lines: [{ kind: "arc", color: "#9ff0ff", n: 2, length: 26, life: 0.16, width: 1.6, glow: true }] },
+    land: { burst: [e("spark", ["#27d7ff", "#ff4fcf", "#ffffff"], 6, { speed: [60, 120], life: [0.15, 0.3], glow: true })], ring: [ring("#27d7ff", 26, { square: true, width: 3, glow: true }), ring("#ff4fcf", 38, { delay: 0.08, square: true, width: 1.5, glow: true })], lines: [{ kind: "arc", color: "#c9f8ff", n: 3, length: 30, life: 0.2, width: 1.6, glow: true }] },
+    sound: "zap",
   },
   /* ---------------- nature & element collection (2026-11-27) ---------------- */
   "dice.thunder": {

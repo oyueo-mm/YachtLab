@@ -106,7 +106,7 @@ test("확인 창이 열린 사이 새 가격표가 들어와도 확인 창에 �
   first.items["dice.gold"] = { ...first.items["dice.gold"], u: [1234, 2345] };
   const requests = await server(page, first, [{ id: "dice.gold", level: 1, via: "coins", at: 1 }]);
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#inventory`);
-  await page.getByRole("button", { name: /^황금 자세히/ }).first().click();
+  await page.getByRole("button", { name: "황금 자세히", exact: true }).first().click();
   const dialog = page.getByRole("dialog", { name: "황금 상세" });
   await dialog.getByRole("button", { name: /^황금 Lv\.2 강화$/ }).click();
   const ask = page.getByRole("dialog", { name: "강화할까요?" });

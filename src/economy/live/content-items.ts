@@ -11,6 +11,7 @@
 import type { TierId } from "./config";
 import { COLLECTION2_KO as C2 } from "../../i18n/collection2-ko";
 import { COLLECTION3_KO as C3 } from "../../i18n/collection3-ko";
+import { COLLECTION4_KO as C4 } from "../../i18n/collection4-ko";
 import type { DiceLook } from "../../dice3d/dice-look";
 
 export type FxShape = "confetti" | "star" | "heart" | "bubble" | "petal" | "snow" | "leaf" | "note" | "spark" | "coin" | "bolt" | "ribbon" | "galaxy" | "rainbow";
@@ -275,4 +276,22 @@ export const COLLECTION2_INK_BOARDS: ContentItem[] = [
   B("ink_landscape", "epic", C3.name.landscape, C3.family.ink, "#efe8d6", "bd-ink", { ...boardUp("bd-ink bd-lv2", "bd-ink bd-lv3"), ...NEW9 }),
 ];
 
-export const CONTENT_ITEMS: ContentItem[] = [...CONTENT_DICE, ...COLLECTION_DICE, ...COLLECTION2_DICE, ...CONTENT_BOARDS, ...COLLECTION_BOARDS, ...COLLECTION2_BOARDS, ...COLLECTION2_ARCADE_NAUT_DICE, ...COLLECTION2_ARCADE_NAUT_BOARDS, ...COLLECTION2_INK_DICE, ...COLLECTION2_INK_BOARDS, ...CONTENT_BUBBLES, ...CONTENT_PROFILES, ...CONTENT_NAMEFX, ...CONTENT_FX, ...CONTENT_TITLES];
+/**
+ * COSMETIC-COLLECTION-4 (catalog revision 10): 황금 컬렉션과 네온 컬렉션. Each theme gets a new legendary die and a new legendary board (Lv.1~3) that
+ * join the existing 황금 (dice.gold, board.gold_table) and 네온 (dice.neon_pink / neon_green, board.neon) items. Tier prices and upgrade costs come from the
+ * tier tables (no economy change). Shop only (`drawExcluded`): joining a draw pool is the owner's economy decision (GACHA-POOL waves).
+ * The boards are drawn by board-art/vault.ts + board-art/grid.ts (Canvas2D) and nextgfx/scenes/vault.ts + grid.ts (WebGL2).
+ */
+const NEW10 = { rev: 10, drawExcluded: true as const };
+export const COLLECTION4_DICE: ContentItem[] = [
+  D("gold_ruby", "legendary", C4.name.goldRuby, C4.family.gold, { face: "#d9a62a", pip: "#5a0414", edge: "#8f6314", pattern: "brushed", accent: "#ff4d6d", finish: "metal" }, { ...glowUp("#ffb35e", "sparkle"), ...NEW10 }),
+  D("neon_cyan", "legendary", C4.name.neonCyan, C4.family.neon, { face: "#0b1620", pip: "#6ff3ff", edge: "#04090e", pattern: "neon", accent: "#27d7ff", finish: "gloss" }, { ...glowUp("#27d7ff"), ...NEW10 }),
+];
+export const COLLECTION4_BOARDS: ContentItem[] = [
+  B("gold_vault", "legendary", C4.name.goldVault, C4.family.gold, "#3a2808", "bd-goldvault", { ...boardUp("bd-goldvault bd-lv2", "bd-goldvault bd-lv3"), ...NEW10 }),
+  B("silver_plate", "epic", C4.name.silverPlate, C4.family.metal, "#8a9199", "bd-silverplate", { ...boardUp("bd-silverplate bd-lv2", "bd-silverplate bd-lv3"), ...NEW10 }),
+  B("bronze_plate", "epic", C4.name.bronzePlate, C4.family.metal, "#6e431c", "bd-bronzeplate", { ...boardUp("bd-bronzeplate bd-lv2", "bd-bronzeplate bd-lv3"), ...NEW10 }),
+  B("neon_grid", "legendary", C4.name.neonGrid, C4.family.neon, "#0a0618", "bd-neongrid", { ...boardUp("bd-neongrid bd-lv2", "bd-neongrid bd-lv3"), ...NEW10 }),
+];
+
+export const CONTENT_ITEMS: ContentItem[] = [...CONTENT_DICE, ...COLLECTION_DICE, ...COLLECTION2_DICE, ...CONTENT_BOARDS, ...COLLECTION_BOARDS, ...COLLECTION2_BOARDS, ...COLLECTION2_ARCADE_NAUT_DICE, ...COLLECTION2_ARCADE_NAUT_BOARDS, ...COLLECTION2_INK_DICE, ...COLLECTION2_INK_BOARDS, ...COLLECTION4_DICE, ...COLLECTION4_BOARDS, ...CONTENT_BUBBLES, ...CONTENT_PROFILES, ...CONTENT_NAMEFX, ...CONTENT_FX, ...CONTENT_TITLES];

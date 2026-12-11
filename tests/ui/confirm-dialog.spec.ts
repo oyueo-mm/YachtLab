@@ -83,7 +83,7 @@ for (const [w, h] of [[1180, 820], [820, 1180], [1440, 900], [390, 844], [844, 3
     s.items["dice.gold"] = { ...s.items["dice.gold"], u: [1234, 2345] };
     const requests = await server(page, s, [{ id: "dice.gold", level: 1, via: "coins", at: 1 }]);
     await page.goto(`?online-server=${encodeURIComponent(SERVER)}#inventory`);
-    await page.getByRole("button", { name: /^황금 자세히/ }).first().click();
+    await page.getByRole("button", { name: "황금 자세히", exact: true }).first().click();
     await page.getByRole("dialog", { name: "황금 상세" }).getByRole("button", { name: /^황금 Lv\.2 강화$/ }).click();
     const up = page.getByRole("dialog", { name: "강화할까요?" });
     await centred(page, up);

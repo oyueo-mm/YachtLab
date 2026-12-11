@@ -1418,3 +1418,25 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
     url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 100 L0 52 Q6.2 40 12.5 44 Q18.8 40 25.0 50 Q31.2 36 37.5 40 Q43.8 36 50.0 48 Q56.2 38 62.5 42 Q68.8 38 75.0 50 Q81.2 42 87.5 46 Q93.8 42 100.0 52 L100 100Z%22 fill=%22%238e8c86%22 fill-opacity=%220.32%22/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat,
     radial-gradient(ellipse at 50% 40%, #0000 55%, #8a6a3a1f 100%), linear-gradient(180deg, #f2ecdc, #e9e1cc);
 }
+
+/* COSMETIC-COLLECTION-4 (catalog rev 10): 황금 보물창고 / 네온 시티. The 960×600 floors are baked bitmaps (board-art/vault.ts, grid.ts) at every level; the plain gradient shows until the bitmap is ready. */
+.bd-goldvault {
+  --board-surface: radial-gradient(ellipse at 50% 46%, #d9a62a66, transparent 62%), linear-gradient(180deg, #4a300a, #2a1a05);
+  --board-edge: #e5bc70; --board-slot: #b68b4044; --board-light: #ffdc9777; --board-accent: #ffe0a1;
+}
+.bd-neongrid {
+  --board-surface: radial-gradient(ellipse at 60% 40%, #1b1040, #07040f 75%);
+  --board-edge: #7fd8f0; --board-slot: #ff4fcf33; --board-light: #ff4fcf4d; --board-accent: #ff4fcf;
+}
+.bd-goldvault .dice-tray-area, .bd-goldvault .dice-row, .bd-goldvault.board-sample { background: var(--art-vault, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
+.bd-neongrid .dice-tray-area, .bd-neongrid .dice-row, .bd-neongrid.board-sample { background: var(--art-grid, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
+.bd-silverplate {
+  --board-surface: radial-gradient(ellipse at 50% 40%, #ffffff55, transparent 60%), linear-gradient(110deg, #6f767e, #c9cfd6 40%, #eef1f4 55%, #8d949c);
+  --board-edge: #e6ecf2; --board-slot: #3a42504a; --board-light: #f4faff77; --board-accent: #e6f2ff;
+}
+.bd-bronzeplate {
+  --board-surface: radial-gradient(ellipse at 50% 40%, #ffd9a055, transparent 60%), linear-gradient(110deg, #3e2410, #8c5a2a 40%, #b9803f 55%, #5a3516);
+  --board-edge: #d9a36a; --board-slot: #1c0d024a; --board-light: #ffc98a66; --board-accent: #e0a868;
+}
+.bd-silverplate .dice-tray-area, .bd-silverplate .dice-row, .bd-silverplate.board-sample { background: var(--art-silver, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
+.bd-bronzeplate .dice-tray-area, .bd-bronzeplate .dice-row, .bd-bronzeplate.board-sample { background: var(--art-bronze, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
