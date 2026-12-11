@@ -116,3 +116,20 @@ test("기계 코드 조각을 못 받아도(배포 직후 옛 탭) 앱이 사라
   expect(server.submitted).toHaveLength(1);
   expect(snap.wallet.coins).toBe(1250);
 });
+
+test("기계 코드 조각이 결제 중에 뒤늦게 실패해도(느린 연결) 서버가 확정한 영수증은 기존 결과 화면으로 보인다", async ({ page }) => {
+  // DEVOPS-8: CI hung here for 60 s in about 1 run in 25. The chunk failure used to land while the draw request was in flight:
+  // it switched the machine off, then the response asked for the machine ("crane" phase) and nothing was drawn. Made deterministic:
+  // the 404 arrives after the click and before the server answers.
+  test.setTimeout(60000);
+  await useMachine(page);
+  await page.route(/CraneShopStage-.*\.js/, async (route) => { await new Promise((r) => setTimeout(r, 1200)); await route.fulfill({ status: 404, body: "not found" }); });
+  const snap = drawAccount(1500);
+  const server = await drawServer(page, snap, [{ hand: "full", itemId: "dice.ruby" }], { delayMs: 3500 });
+  await page.goto(url);
+  await expect(page.locator(".draw-main")).toBeVisible();
+  await page.locator(".draw-main").click();
+  await expect(page.locator(".draw-result, .draw-showcase-wrap").first()).toBeVisible({ timeout: 15000 });
+  expect(server.submitted).toHaveLength(1);
+  expect(snap.wallet.coins).toBe(1250);
+});

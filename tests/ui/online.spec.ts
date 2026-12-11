@@ -325,7 +325,9 @@ for (const kind of ["node", "workers"] as const) {
         await a.locator(".roll-button").click();
         await expect(w.locator(".board-top b")).toHaveText("1");
         const dice = async (p: Page) => p.locator(".die-button").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")!.split(", ")[1]).sort());
-        await expect.poll(() => dice(w)).toEqual(await dice(a));
+        // DEVOPS-8: read BOTH sides inside the poll. The host's own faces were read once before it, while the host's throw was still
+        // landing on a loaded runner (its labels still showed the pre-throw 1-2-3-4-5), so the spectator's real faces never matched.
+        await expect.poll(async () => { const [mine, theirs] = [await dice(a), await dice(w)]; return mine.join() === theirs.join(); }, { message: "관전자의 주사위 눈이 방장과 같아진다" }).toBe(true);
         await w.reload();
         await expect(w.locator(".board-top b")).toHaveText("1");
         await expect(a.getByRole("button", { name: "관전 설정" })).toContainText("관전 1");

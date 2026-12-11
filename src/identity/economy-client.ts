@@ -128,7 +128,6 @@ export const rerollQuest = (server: string, index: number | "all", period: "dail
 export const drawStatus = (server: string) => call<{ snapshot: Snapshot; draw: DrawStatus }>(server, "/api/me/shop/draw");
 export const submitDraw = (server: string, pool: DrawPool, requestId: string, quote?: Quote) =>
   call<{ snapshot: Snapshot; draw: DrawStatus; receipt: DrawReceipt }>(server, "/api/me/shop/draw", { pool, requestId, ...quoteBody(quote) });
-export const startServerAi = (server: string, name: string) => call<{ code: string; playerId: string; token: string }>(server, "/api/ai/start", { name });
 
 /* -------------------------------------------- C5 rewards: attendance, streaks, inbox, codes -------------------------------------------- */
 

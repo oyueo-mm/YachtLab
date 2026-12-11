@@ -24,7 +24,7 @@ import MobileScoreSheet, { MobileScoreButton } from "./MobileScoreSheet";
 import { useYachtReady } from "./yacht-moment";
 import MobileQuickScore from "./MobileQuickScore";
 import { saveMultiReplay } from "./multi-replay-storage";
-import { categories, total, type Action, type Category } from "./engine";
+import { allDiceHeld, categories, total, type Action, type Category } from "./engine";
 import { RULES_ID } from "./identity/records";
 import { saveLocalMatchRecord } from "./local-records/storage";
 import { useGameShortcuts } from "./ui/shortcuts";
@@ -170,7 +170,7 @@ export default function LocalGame({
     setMobileScoreOpen(false);
   };
   const standings = state.done ? multiStandings(state) : [];
-  const gesture = useThrowGesture(canAct && state.rolls < 3, () => act({ type: "roll" }));
+  const gesture = useThrowGesture(canAct && state.rolls < 3 && !allDiceHeld(state), () => act({ type: "roll" }));
   const yachtReady = useYachtReady(state.dice, state.rolls, !state.done && state.cards[state.player]?.yacht === undefined);
   const celebration = useGameSounds(state.cards, state.done, state.done ? "win" : null);
   // 한 기기에서 여럿이 하므로 0점 알림에 이름을 붙인다.
@@ -190,7 +190,7 @@ export default function LocalGame({
   }, [state.done, record.current?.metadata.id]);
   // LocalGame has no keyboard score preview sheet; Enter records the category chosen with ↑/↓.
   const keys = useGameShortcuts({
-    active: canAct && !state.done, dice: state.dice, rolls: state.rolls, canRoll: canAct && state.rolls < 3, roll: () => act({ type: "roll" }),
+    active: canAct && !state.done, dice: state.dice, rolls: state.rolls, canRoll: canAct && state.rolls < 3 && !allDiceHeld(state), roll: () => act({ type: "roll" }),
     toggle: (id) => act({ type: "hold", ids: state.dice.filter((d) => (d.id === id ? !d.held : d.held)).map((d) => d.id) }),
     setAll: (held) => act({ type: "hold", ids: held ? state.dice.map((d) => d.id) : [] }),
     open: categories.filter((c) => state.cards[state.player]?.[c] === undefined), record: recordScore,
@@ -262,7 +262,7 @@ export default function LocalGame({
             </div>
             <DiceArea state={state} card={state.cards[state.player]} colors={diceLookOf(look)} material={diceMaterialOf(look)} interactive={canAct} animate={active} rollEvent={rollEvent} onToggle={(id) => act({ type: "hold", ids: state.dice.filter((d) => (d.id === id ? !d.held : d.held)).map((d) => d.id) })} onOrder={(ids) => act({ type: "order", ids })} />
             <div className="roll-area">
-              <button className="primary roll-button" disabled={!canAct || state.rolls >= 3} onClick={() => act({ type: "roll" })}>
+              <button className="primary roll-button" disabled={!canAct || state.rolls >= 3 || allDiceHeld(state)} onClick={() => act({ type: "roll" })}>
                 <Dices size={20} />
                 {state.rolls === 0 ? "주사위 굴리기" : "다시 굴리기"}
                 <span>{3 - state.rolls}회 남음</span>

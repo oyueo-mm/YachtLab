@@ -9,7 +9,7 @@
  "branch": "claude/project-thread-2rjhxf",
  "prs": [],
  "head": null,
- "last_success_step": "PR #582 browser(4) 실패 원인 분석(CPU 경합 가설), 1차 수정(GFX 단독 단계·실패 trace 보존) 로컬 단위 시험 통과",
+ "last_success_step": "draw-crane:105 제품 경합 수정+재현 시험, online:279 시험 경합 수정; fx-full-house:34 재현 불가(미해결)",
  "tests": [
   {
    "name": "vitest tests/ci-shard-impact.test.ts (로컬)",
@@ -21,14 +21,22 @@
   "DEVOPS-7"
  ],
  "remaining": [
-  "PR #581 처리(#582와 무관하게 크레인 시험 skip 순서, main 대비 유효성 확인)",
-  "기준선 재측정(ci-baseline)과 DEVOPS-8 보고서",
-  "불안정 시험 분류(크레인·10연·물리·온라인)"
+  "fx-full-house:34 재현·원인",
+  "병합 후 20건 이상 재측정과 보고서 §5",
+  "취소·반복 실패 분류"
  ],
  "decisions": [
   {
    "what": "WebGL2 spec은 단독 단계로 분리(D-1250)",
    "why": "3회 동일 위치 타임아웃, 실패 구간이 WebGL 시험과 전부 겹침"
+  },
+  {
+   "what": "product-ai.spec.ts도 단독 단계(GFX_SPECS)에 추가",
+   "why": "WASM 은행 생성이 CPU 지배적이라 첫 판단 대기 11~31초로 흔들리고 34초 한도에서 main 2회 실패, 타임아웃 확대 없이 경합 제거"
+  },
+  {
+   "what": "draw-crane 결제 중 기계 실패 경합은 제품 수정(craneBrokenRef)",
+   "why": "결정적으로 재현되는 화면 멈춤(영수증은 확정됐는데 결과 미표시)"
   }
  ],
  "model_assignment": {
@@ -42,7 +50,7 @@
   "owner_questions": 0,
   "manual_interventions": 0
  },
- "updated_at": "2026-12-10T06:20:00Z",
+ "updated_at": "2026-12-11T19:20:00Z",
  "next_steps": [
   "PR 생성, 독립 검증 요청, #582에 rebase 후 browser(4) 재실행으로 확인"
  ],
