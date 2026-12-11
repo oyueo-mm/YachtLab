@@ -15,6 +15,11 @@ export const onboardingKo = {
   "intro.collect.title": "수집과 꾸미기",
   "intro.collect.text": "주사위·보드판을 모으고 꾸며요",
 
+  "tut.turn": "나의 차례",
+  "tut.round": "라운드 1/12 · ",
+  "tut.rolls": "굴림",
+  "tut.left": "{n}회 남음",
+
   "tour.label": "점수판 알아보기",
   "tour.you": "나",
   "tour.opponent": "상대",

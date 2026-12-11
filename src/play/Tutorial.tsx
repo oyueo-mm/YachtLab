@@ -8,6 +8,7 @@ import { useDiceBusy } from "../useDiceBusy";
 import { diceRenderer, useSettings } from "../settings";
 import { TutorialRules } from "./TutorialRules";
 import { finishTutorial } from "./tutorial-progress";
+import { t } from "../i18n";
 import { Scoreboard } from "../Scoreboard";
 import { Spotlight } from "../ui/Spotlight";
 
@@ -112,8 +113,8 @@ export default function Tutorial({ onExit, practiceOnly = false, lesson = false 
           <div className="guided-sheet" aria-hidden="true" inert><Scoreboard state={game} labels={["나", "상대"]} tones={["me", "opp"]} round={1} /></div>
           <section className="game-board throw-tray" aria-label="연습 보드">
             <div className="board-top">
-              <span className="turn-indicator"><i />나의 차례</span>
-              <span><span className="board-round">라운드 1/12 · </span>굴림 <b>{game.rolls}</b> / 3</span>
+              <span className="turn-indicator"><i />{t("tut.turn")}</span>
+              <span><span className="board-round">{t("tut.round")}</span>{t("tut.rolls")} <b>{game.rolls}</b> / 3</span>
             </div>
             <div className="guided-dice" data-physical={wants3d || undefined} data-focus-die={keep}>
               <DiceArea state={game} animate rollEvent={game.rolls} interactive={!busy && keep !== undefined} focusDie={keep} onToggle={hold}
@@ -124,7 +125,7 @@ export default function Tutorial({ onExit, practiceOnly = false, lesson = false 
             {!preparing && <Spotlight selectors={spotlightSelectors} text={instruction.text} step={instruction.kind} />}
             <div className="roll-area">
               <button type="button" className={`primary roll-button${instruction.kind === "roll" ? " guided-target" : ""}`} disabled={preparing || queuedRoll || busy || instruction.kind !== "roll"} onClick={roll}>
-                <Dices size={20} aria-hidden="true" /> {game.rolls === 0 ? "주사위 굴리기" : "다시 굴리기"}<span>{3 - game.rolls}회 남음</span>
+                <Dices size={20} aria-hidden="true" /> {game.rolls === 0 ? "주사위 굴리기" : "다시 굴리기"}<span>{t("tut.left", { n: 3 - game.rolls })}</span>
               </button>
             </div>
             <div className={scoreTurn ? "guided-target" : "guided-inactive"} inert={!scoreTurn}>
