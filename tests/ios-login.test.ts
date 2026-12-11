@@ -42,7 +42,7 @@ describe("loginBlockFor — Google refuses embedded browsers", () => {
   });
   it("Instagram, NAVER and Android WebViews are blocked", () => {
     const url = "https://yachtdicelab.app/#profile";
-    expect(loginBlockFor({ ua: UA.instagram, standalone: false }, url)?.kind).toBe("other");
+    expect(loginBlockFor({ ua: UA.instagram, standalone: false }, url)?.kind).toBe("meta");
     expect(loginBlockFor({ ua: UA.naver, standalone: false }, url)?.kind).toBe("naver");
     expect(loginBlockFor({ ua: UA.androidWebview, standalone: false }, url)?.kind).toBe("other");
   });
