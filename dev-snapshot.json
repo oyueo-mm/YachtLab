@@ -1,15 +1,15 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 204,
-  "active": 105,
+  "tasks": 205,
+  "active": 106,
   "byStage": {
    "done": 89,
    "deploy": 7,
    "dev": 33,
    "verify": 54,
    "merge": 8,
-   "research": 8,
+   "research": 9,
    "live": 4,
    "abandoned": 1
   }
@@ -10096,6 +10096,54 @@
    ]
   },
   {
+   "id": "UX-AUDIT-1",
+   "goal": "전체 서비스 UI/UX 연구·전수 점검·디자인 시스템 정립 및 개선(§2~8). §1 즉시 수정은 별도 스레드",
+   "cycle": "NEXT-5",
+   "track": "UX",
+   "status": "in_progress",
+   "stage": "research",
+   "stageBasis": "PR 없음 + 목표 문구(추정)",
+   "priority": null,
+   "risk": null,
+   "thread": "Research and overhaul service-wide UX",
+   "branch": "claude/project-thread-3uzrze",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-11T16:37:02Z",
+   "lastStep": "PR 1 구현·시험(전체 고정 굴림 차감, AI 반응 기본 켬·확대, 서버 AI 진입 제거)",
+   "nextStep": "PR 생성 → ci-result → medium 독립 검증 요청 → 병합",
+   "remaining": 4,
+   "remainingFirst": [
+    "연구 보고서·전수 점검·디자인 시스템·문제표 문서(docs/ux)",
+    "터치 목표·공통 컴포넌트 개선",
+    "안내 문구 점진적 공개"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "엔진은 그대로 두고 화면에서 전체 고정 굴리기를 끈다",
+    "AI 반응 기본 켬, 저장된 설정은 유지"
+   ]
+  },
+  {
    "id": "VERIFY-LIVE",
    "goal": "NEXT-1·MOBILE·REVIEW-2 출시 뒤 남은 미검증 항목 확인: 로그인 상태 구매·강화·뽑기, 오프라인 경기 기록 동기화, 실기기·태블릿, PWA 설치·인앱 브라우저, 간헐 실패 UI 시험(프로필 스크롤 복원, 인벤토리 economy.spec.ts:213) 안정화",
    "cycle": "NEXT-2",
@@ -12068,8 +12116,14 @@
   ]
  },
  "decisions": {
-  "total": 597,
+  "total": 598,
   "latest": [
+   {
+    "n": 1290,
+    "id": "D-1290",
+    "title": "UX-AUDIT-1: 굴리기 컨트롤은 모든 주사위를 고정한 상태에서 꺼 둔다(모든 화면), AI 반응은 기본 켬·크게, 서버 AI 대전 진입은 제거한다.",
+    "file": "docs/context/decisions/D-1290.md"
+   },
    {
     "n": 1285,
     "id": "D-1285",
@@ -12303,12 +12357,6 @@
     "id": "D-1104",
     "title": "다인전 리뷰의 계산은 기기에서 무료로 끝나므로 PASS-INSIGHT-1의 무료 경계(모든 참가자 정확도·운·기본 리뷰 공유 무제한)에 그대로 둔다. 제품화(N좌석 입력 일반화·화면)는 OWNER 우선순위 판단 뒤로 미룬다 (2026-12-02, MULTI-REVIEW-1)",
     "file": "docs/context/decisions/D-1104.md"
-   },
-   {
-    "n": 1103,
-    "id": "D-1103",
-    "title": "다인전 승률 곡선은 \"AI 기준(전원 DP Expert 가정)\"으로 표시하고, 동시 진행은 라운드 시작 점수판 기준 \"추정\"으로 표시한다 (2026-12-02, MULTI-REVIEW-1)",
-    "file": "docs/context/decisions/D-1103.md"
    }
   ],
   "legacyCount": 431
