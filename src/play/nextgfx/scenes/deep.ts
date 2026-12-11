@@ -94,7 +94,7 @@ ${GLSL_COMMON}
 ${GLSL_COVER}
 in vec2 vUv; out vec4 o;
 uniform sampler2D uArt, uS;
-uniform vec2 uTexel; uniform float uA, uT, uMove, uArtReady; uniform int uIter;
+uniform vec2 uTexel; uniform float uA, uT, uMove, uArtReady, uLvl; uniform int uIter;
 const float TAU = 6.28318530718;
 float caustic(vec2 p, float t){
   vec2 ip = p; float c = 1.; const float inten = .005; float tt = t * .5 + 23.;
@@ -106,6 +106,24 @@ float caustic(vec2 p, float t){
   }
   c /= float(uIter); c = 1.17 - pow(c, 1.4);
   return pow(abs(c), 8.);
+}
+vec2 rot2(vec2 v, float a){ float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
+// a jellyfish: a pulsing bell, a lit rim, ruffled tentacles. returns additive glow in rgb and the dark body in w
+vec4 jelly(vec2 p, vec2 c, float sz, float t, float id, vec3 tint){
+  float pulse = .5 + .5 * sin(t * 1.4 + id * 3.);
+  vec2 q = (p - c) / sz;
+  q.y /= 1. + .12 * pulse; q.x *= 1. - .08 * pulse;
+  float bell = smoothstep(1., .85, length(q * vec2(1., 1.25))) * step(-.1, q.y);
+  float rim = smoothstep(.12, .0, abs(length(q * vec2(1., 1.25)) - .95)) * step(-.1, q.y);
+  float ten = 0.;
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i);
+    float x0 = (fi - 2.5) * .26;
+    float x = x0 + .12 * sin(q.y * 5. + t * 1.6 + fi * 1.7 + id);
+    ten += smoothstep(.05, .0, abs(q.x - x)) * smoothstep(.0, -.2, q.y) * smoothstep(-2.8, -1.2, q.y) * (.5 + .5 * sin(q.y * 14. + fi));
+  }
+  vec3 glow = tint * (bell * (.18 + .1 * pulse) + rim * .55 + ten * .22);
+  return vec4(glow, bell * .25);
 }
 void main(){
   vec2 p = vUv * vec2(uA, 1.);
@@ -140,6 +158,49 @@ void main(){
   col += vec3(.2, .55, .55) * sh * .1 * smoothstep(.1, 1., vUv.y);
   // bioluminescence where the water moves
   col += vec3(.1, .4, .38) * s.b * .34;
+  // life: jellyfish drifting up and across, a school of small fish, coral fans along the floor; and at Lv.3 a great shape that passes far behind
+  {
+    float tt = uT;
+    for (int i = 0; i < 3; i++) {
+      float fi = float(i);
+      vec2 c = vec2(uA * (i == 0 ? .07 : i == 1 ? .93 : .2) + .02 * sin(tt * .13 + fi * 2.), (i == 2 ? .86 : .4 + .1 * fi) + .03 * sin(tt * .17 + fi));
+      vec3 tint = i == 1 ? vec3(.95, .45, .85) : vec3(.35, .85, 1.);
+      vec4 j = jelly(p, c, .1 + .015 * fi, tt, fi, tint);
+      col = col * (1. - j.w) + j.rgb;
+    }
+    float fish = 0.;
+    for (int i = 0; i < 9; i++) {
+      float fi = float(i);
+      float dir = 1.;
+      vec2 base = vec2(fract(.15 + fi * .07 + tt * .012) * (uA + .2) - .1, (i < 5 ? .9 : .2) + .03 * sin(fi * 2.1) + .02 * sin(tt * .5 + fi));
+      vec2 q = (p - base) * vec2(1., 1.6) / .022;
+      float body = smoothstep(1., .7, length(q * vec2(.7, 1.)));
+      float tail = smoothstep(.5, .0, abs(q.y)) * step(1., q.x) * step(q.x, 2.2) * smoothstep(.0, 1., q.x - 1.) ;
+      fish += max(body, tail * .7);
+    }
+    col = mix(col, vec3(.02, .09, .12), fish * .7);
+    // coral fans and rocks silhouetted on the floor, with glowing tips
+    float floorY = .07 + .035 * fbm3(vec2(p.x * 6., 4.));
+    float rock = smoothstep(floorY + .01, floorY - .004, p.y);
+    col = mix(col, vec3(.015, .05, .07), rock * .92);
+    for (int i = 0; i < 7; i++) {
+      float fi = float(i);
+      vec2 c = vec2((fi + .4 + .5 * hash11(fi * 3.1)) / 7. * uA, floorY + .005);
+      vec2 q = (p - c) / (.08 + .05 * hash11(fi));
+      float ang = atan(q.x, q.y);
+      float fan = smoothstep(1.05, .9, length(q * vec2(.8, 1.))) * step(0., q.y) * (.55 + .45 * pow(abs(sin(ang * 7. + fi)), 2.));
+      col = mix(col, vec3(.04, .1, .13), fan * .95);
+      col += vec3(.2, .8, .7) * fan * smoothstep(.7, 1., length(q * vec2(.8, 1.))) * .35;
+    }
+    if (uLvl > 2.5) {
+      float u = fract(tt * .006);
+      vec2 c = vec2(mix(-.4, uA + .4, u), .9 + .02 * sin(tt * .2));
+      vec2 q = (p - c) / vec2(.32, .075);
+      float whale = smoothstep(1., .8, length(q * vec2(1., 1.2))) * smoothstep(-1.4, -.2, q.x) + smoothstep(.3, .0, abs(q.y - .25 * sin(q.x * 2. + tt))) * step(1., q.x) * step(q.x, 1.9) * .8;
+      col = mix(col, vec3(.01, .05, .08), clamp(whale, 0., 1.) * .55);
+      col += vec3(.15, .5, .55) * smoothstep(.04, .0, length((q - vec2(-.5, -.1)) * vec2(1., 3.))) * .5;
+    }
+  }
   // vignette
   vec2 vq = (vUv - .5) * vec2(1.15, 1.);
   col *= 1. - smoothstep(.35, .95, length(vq)) * .55;
@@ -238,7 +299,7 @@ export class DeepScene implements NextScene {
     gl.disable(gl.BLEND);
     gl.disable(gl.DEPTH_TEST);
     g.draw.use().tex("uArt", 0, g.art).tex("uS", 1, g.water.read.tex).v2("uTexel", 1 / g.water.w, 1 / g.water.h)
-      .f("uA", rt.A).f("uT", rt.t).f("uMove", 1).f("uArtReady", g.artReady).i("uIter", rt.q.detail);
+      .f("uA", rt.A).f("uT", rt.t).f("uMove", 1).f("uLvl", rt.level).f("uArtReady", g.artReady).i("uIter", rt.q.detail);
     gl.bindVertexArray(rt.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     // plankton, additive
