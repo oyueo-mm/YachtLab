@@ -1,0 +1,53 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "TUTORIAL-REAL-UI-1",
+  "goal": "튜토리얼을 인게임 보드 구성(상단 상태줄·굴림 횟수 버튼·실제 점수판)으로 통일하고 문구를 대폭 줄여 포인터 하이라이트 중심으로 개편",
+  "cycle": "UX-NEXT",
+  "track": "ONBOARDING",
+  "status": "in_progress",
+  "thread": "Rebuild tutorial to match in-game UI",
+  "branch": "claude/project-thread-8acutz",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현·로컬 시험(onboarding 22/25, 실패 3건 중 2건은 main에서도 실패하는 환경 건, 1건은 단독 재실행 통과)",
+  "tests": [
+    {
+      "name": "tests/ui/onboarding.spec.ts + onboarding-2.spec.ts (mobile)",
+      "result": "pass",
+      "note": "main 기준선에서도 실패하는 :15·:287 제외, :67은 부하 플레이크로 단독 통과"
+    },
+    {
+      "name": "tsc, vitest tutorial 2종",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "독립 검증",
+    "병합·배포"
+  ],
+  "decisions": [
+    {
+      "what": "튜토리얼 전용 UI를 새로 만들지 않고 기존 Tutorial에 인게임 board-top·roll 버튼 문구·실제 Scoreboard(표시 전용, 넓은 화면)를 얹는다",
+      "why": "게임 규칙·보상 경로 불변, 기존 시험 계약(role·class) 유지로 회귀 최소화",
+      "ref": "-"
+    }
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "effort": "medium",
+    "model": "sonnet",
+    "rationale": "일반 UI 개편",
+    "verified": "unverifiable"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-11T16:10:00Z",
+  "next_steps": [
+    "독립 검증",
+    "병합·배포"
+  ],
+  "approvals": []
+}

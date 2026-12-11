@@ -110,7 +110,7 @@ function Welcome({ invite, intro, onKnow, onLearn }: { invite: string | null; in
         <button type="button" className="primary onboarding-choice" onClick={onLearn} autoFocus>
           <Sparkles size={20} aria-hidden="true" />
           <strong>처음이에요</strong>
-          <span>직접 굴리고 골라 보며 배워요</span>
+          <span>직접 해 보며 배워요</span>
         </button>
         <button type="button" className="secondary onboarding-choice" onClick={onKnow}>
           <Dices size={20} aria-hidden="true" />
@@ -118,15 +118,15 @@ function Welcome({ invite, intro, onKnow, onLearn }: { invite: string | null; in
           <span>{invite ? "바로 방에 참가해요" : "바로 시작해요"}</span>
         </button>
       </div>
-      <p className="onboarding-note">규칙은 설정의 도움말이나 규칙 페이지에서 언제든 다시 볼 수 있어요. 연습은 기록이나 보상에 반영되지 않아요.</p>
+      <p className="onboarding-note">연습은 기록·보상에 반영되지 않아요.</p>
     </section>
   );
 }
 
 const QUESTIONS: { dice: number[]; options: Category[]; tip: string }[] = [
-  { dice: [2, 3, 4, 5, 6], options: ["small", "large", "choice"], tip: "다섯 개가 이어지면 라지 스트레이트 30점이에요. 스몰(15점)보다 커요." },
-  { dice: [3, 3, 5, 5, 5], options: ["fives", "full", "four"], tip: "같은 눈 3개와 2개면 풀 하우스, 주사위 합계 21점이에요. 포커는 같은 눈 4개가 필요해서 0점이에요." },
-  { dice: [6, 6, 6, 6, 2], options: ["yacht", "sixes", "four"], tip: "같은 눈 4개면 포커, 합계 26점이에요. 요트는 5개가 모두 같아야 해서 0점이에요." },
+  { dice: [2, 3, 4, 5, 6], options: ["small", "large", "choice"], tip: "5개 연속은 라지 30점." },
+  { dice: [3, 3, 5, 5, 5], options: ["fives", "full", "four"], tip: "3개+2개는 풀 하우스, 합계 21점." },
+  { dice: [6, 6, 6, 6, 2], options: ["yacht", "sixes", "four"], tip: "같은 눈 4개는 포커, 합계 26점." },
 ];
 
 /** Interactive check: pick the category that scores most for a fixed roll (computed with the real engine). */
@@ -150,7 +150,7 @@ function Quiz({ onDone }: { onDone: () => void }) {
   }, [right, index]);
   return (
     <section className="onboarding-page onboarding-quiz" aria-labelledby="ob-quiz">
-      <Spotlight selectors={[".onboarding-quiz"]} text="가장 높은 점수를 받는 칸을 눌러요." step="quiz" />
+      <Spotlight selectors={[".onboarding-quiz"]} text="가장 높은 칸을 눌러요" step="quiz" />
       <h3 id="ob-quiz">어느 칸에 기록할까요? ({index + 1}/{QUESTIONS.length})</h3>
       <span className="tutorial-example-dice onboarding-quiz-dice" aria-label={`주사위 ${question.dice.join(", ")}`}>
         {question.dice.map((value, id) => <DieIcon key={id} value={value} aria-hidden="true" />)}
