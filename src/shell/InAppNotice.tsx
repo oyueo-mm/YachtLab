@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { ExternalLink, X } from "lucide-react";
+import { t } from "../i18n";
 import { CopyLink } from "../pwa/InstallGuide";
 import { externalOpenUrl, inAppMenuHint, useInstallState } from "../pwa/install";
 import "./install-banner.css";
@@ -40,17 +41,17 @@ export default function InAppNotice({ active }: { active: boolean }) {
     }
   };
   return createPortal(
-    <aside className="install-banner in-app-notice" aria-label="브라우저로 열기">
+    <aside className="install-banner in-app-notice" aria-label={t("inapp.aria")}>
       <img src={`${import.meta.env.BASE_URL}icons/app-192.png`} alt="" width={32} height={32} />
       <div>
-        <strong>기본 브라우저에서 열어 주세요</strong>
-        <p>로그인과 앱 설치는 여기서 안 돼요. {inAppMenuHint(state.inApp, state.platform)}</p>
+        <strong>{t("inapp.title")}</strong>
+        <p>{t("inapp.body", { hint: inAppMenuHint(state.inApp, state.platform) })}</p>
       </div>
       <div className="in-app-notice-actions">
-        {open && <a className="secondary button-link" href={open}><ExternalLink size={16} aria-hidden="true" /> 열기</a>}
+        {open && <a className="secondary button-link" href={open}><ExternalLink size={16} aria-hidden="true" /> {t("inapp.open")}</a>}
         <CopyLink url={hereUrl()} />
       </div>
-      <button type="button" className="icon-button" aria-label="안내 닫기" onClick={close}><X size={18} aria-hidden="true" /></button>
+      <button type="button" className="icon-button" aria-label={t("inapp.close")} onClick={close}><X size={18} aria-hidden="true" /></button>
     </aside>, document.body
   );
 }

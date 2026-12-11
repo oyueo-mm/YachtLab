@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 /**
  * Embedded ("in-app") browsers: KakaoTalk, NAVER, Instagram, Facebook, LINE, Android WebView… Pure helpers with no
  * browser globals, shared by the install guide (MOBILE-PWA) and the sign-in guard (IOS-AUTH-1).
@@ -33,7 +34,6 @@ export function externalOpenLink(kind: InAppKind | null, platform: "ios" | "andr
 
 /** Where the "open in browser" item sits in each app's own menu (for apps without a deep link). */
 export function inAppMenuHint(kind: InAppKind | null, platform: "ios" | "android" | "desktop"): string {
-  const browser = platform === "ios" ? "Safari" : "Chrome";
-  if (kind === "meta") return platform === "ios" ? "오른쪽 아래 ⋯ → ‘Safari에서 열기’" : "오른쪽 위 ⋮ → ‘외부 브라우저에서 열기’";
-  return `메뉴(⋯ 또는 ⋮) → ‘${browser}로 열기’`;
+  if (kind === "meta") return t(platform === "ios" ? "inapp.hint.metaIos" : "inapp.hint.metaAndroid");
+  return t("inapp.hint.menu", { browser: platform === "ios" ? "Safari" : "Chrome" });
 }

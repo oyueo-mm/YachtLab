@@ -13,4 +13,12 @@ export const loginKo = {
   "login.err.startStorage": "이 브라우저에서는 로그인을 시작할 수 없어요. 사생활 보호 모드나 쿠키·저장소 차단을 끄고 다시 시도해 주세요.",
   "login.ok": "로그인했어요.",
   "login.openBrowser": "기본 브라우저로 열기",
+  "inapp.title": "기본 브라우저에서 열어 주세요",
+  "inapp.body": "로그인과 앱 설치는 여기서 안 돼요. {hint}",
+  "inapp.open": "열기",
+  "inapp.aria": "브라우저로 열기",
+  "inapp.close": "안내 닫기",
+  "inapp.hint.metaIos": "오른쪽 아래 ⋯ → ‘Safari에서 열기’",
+  "inapp.hint.metaAndroid": "오른쪽 위 ⋮ → ‘외부 브라우저에서 열기’",
+  "inapp.hint.menu": "메뉴(⋯ 또는 ⋮) → ‘{browser}로 열기’",
 } as const;
