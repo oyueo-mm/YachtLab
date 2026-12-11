@@ -48,6 +48,16 @@ vec3 curtains(vec2 p, float t, float shift, float amp){
   }
   return acc;
 }
+// a spruce: tiers of drooping boughs, coverage in x and a snow-lit edge in y
+vec2 spruce(vec2 p, vec2 base, float h, float seed){
+  vec2 q = (p - base) / h;
+  if (q.y < 0. || q.y > 1.) return vec2(0.);
+  float tier = fract(q.y * 6. + seed);
+  float w = (1. - q.y) * (.16 + .1 * tier) * (1. + .1 * sin(q.y * 40. + seed * 9.));
+  float body = smoothstep(w, w - .01, abs(q.x)) + smoothstep(.012, .0, abs(q.x)) * .0;
+  float snow = smoothstep(.85, 1., tier) * body * smoothstep(w * .2, w, abs(q.x) + .0);
+  return vec2(body, snow);
+}
 void main(){
   vec2 p = vUv * vec2(uA, 1.);
   vec4 s = texture(uS, vUv);
@@ -72,6 +82,29 @@ void main(){
   // stars
   vec2 g = p * 70.; float h = hash21(floor(g));
   col += vec3(.8, .9, 1.) * smoothstep(.06, 0., length(fract(g) - .5 - (hash22(floor(g)) - .5) * .5)) * step(.93, h) * (.5 + .5 * sin(t * 2. + h * 50.)) * .6;
+  // the world under the sky: a moon, far ridges, a snowfield and spruces that stand in the snow
+  {
+    vec2 mp = vec2(uA * .12, .86);
+    float md = length(p - mp);
+    col += vec3(.75, .85, 1.) * (smoothstep(.04, .035, md) * .95 + exp(-md * md * 90.) * .25);
+    float ridge = .3 + .07 * fbm3(vec2(p.x * 3., 5.)) + .05 * sin(p.x * 2.3);
+    col = mix(col, vec3(.02, .05, .09), smoothstep(ridge + .004, ridge - .004, p.y) * .85);
+    float snowY = .17 + .035 * fbm3(vec2(p.x * 5., 9.));
+    float sf = smoothstep(snowY + .006, snowY - .006, p.y);
+    vec3 snowCol = mix(vec3(.12, .18, .26), vec3(.3, .4, .5), fbm(f * .01 + 3.)) + sky * .5 + vec3(.55, .65, .8) * exp(-md * md * 2.) * .08;
+    snowCol += vec3(.1) * smoothstep(.02, .0, abs(fbm3(f * vec2(.02, .06)) - .5) - .01) * .6;   // wind ripples in the drift
+    col = mix(col, snowCol, sf);
+    for (int i = 0; i < 9; i++) {
+      float fi = float(i);
+      float side = i < 5 ? fi / 5. * .16 : 1. - (fi - 4.) / 5. * .16;
+      float h = .26 + .22 * hash11(fi * 2.7 + 1.);
+      vec2 base = vec2(uA * side + (hash11(fi * 5.1) - .5) * .03, .12 + .05 * hash11(fi * 3.3));
+      vec2 sp = spruce(p, base, h, hash11(fi * 7.));
+      vec3 tc = vec3(.01, .035, .05) + vec3(.02, .05, .06) * (1. - (p.y - base.y) / h);
+      col = mix(col, tc, sp.x * .96);
+      col += vec3(.45, .55, .7) * sp.y * .55 + sky * sp.x * .15;
+    }
+  }
   // wave rings as a rainbow band
   float ring = clamp(abs(s.g) * 6., 0., 1.);
   col += hsv(fract(s.r * 2. + .55), .7, 1.) * ring * .45;
