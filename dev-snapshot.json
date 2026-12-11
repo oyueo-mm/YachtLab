@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 202,
-  "active": 103,
+  "tasks": 203,
+  "active": 104,
   "byStage": {
    "done": 89,
    "deploy": 7,
-   "dev": 32,
+   "dev": 33,
    "verify": 53,
    "merge": 8,
    "research": 8,
@@ -4827,6 +4827,50 @@
    "targetDate": null,
    "decisions": [
     "기본 무대를 대기 기계로, 엔진·렌더러 1개 유지, 10연은 렌더러 공유, 더미 사전 굽기"
+   ]
+  },
+  {
+   "id": "GACHA-CRANE-5",
+   "goal": "뽑기 기계: 이전 결과 잔상 제거, 결과 천천히 올라오는 공개, 입구 아크릴 가드로 구슬 쏠림 방지 (UX-NEXT §3)",
+   "cycle": "NEXT-UX",
+   "track": "GACHA-CRANE",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": null,
+   "risk": null,
+   "thread": "Improve crane gacha reveal and physics",
+   "branch": "claude/project-thread-8qv1fs",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-11T16:04:19Z",
+   "lastStep": "구현·단위 시험 49개 통과·캡처 점검",
+   "nextStep": "CI 통과 확인",
+   "remaining": 3,
+   "remainingFirst": [
+    "PR CI",
+    "독립 검증(medium)",
+    "병합"
+   ],
+   "dependsOn": [
+    "GACHA-CRANE-4"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": null,
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "대기 전환 때 이전 공개 무대 종료, 공개 상승 연출, 입구 아크릴 가드"
    ]
   },
   {
@@ -11965,7 +12009,7 @@
   ]
  },
  "decisions": {
-  "total": 595,
+  "total": 596,
   "latest": [
    {
     "n": 1280,
@@ -12062,6 +12106,12 @@
     "id": "D-1200",
     "title": "CI: 브라우저 입력이 같으면 통과한 전체 스위트를 재사용한다(레인 inputs) (2026-12-07, DEVOPS-7)",
     "file": "docs/context/decisions/D-1200.md"
+   },
+   {
+    "n": 1194,
+    "id": "D-1194",
+    "title": "뽑기 기계 연출 정리(GACHA-CRANE-5): 이전 결과는 다음 뽑기 전에 치우고, 결과는 아래에서 천천히 올라오며, 구슬 입구에는 아크릴 가드를 둔다.",
+    "file": "docs/context/decisions/D-1194.md"
    },
    {
     "n": 1192,
@@ -12200,12 +12250,6 @@
     "id": "D-1102",
     "title": "승리 기반 정확도·운은 전체 PMF 은행(149 MB, 제품이 1:1 리뷰용으로 이미 생성·캐시)이 준비된 경우에만 표시하고, 작은 은행·가우시안 근사는 노출하지 않는다. 대체 표시가 필요하면 점수 기준을 \"점수 효율\"로 따로 명명한다 (2026-12-02, MULTI-REVIEW-1)",
     "file": "docs/context/decisions/D-1102.md"
-   },
-   {
-    "n": 1101,
-    "id": "D-1101",
-    "title": "다인전 리뷰 모델은 1:1 제품 리뷰(v5-R)를 N명으로 일반화한 것이다: 이번 턴은 승리점수율 최대화, 이후 전원 DP Expert, 상대 분포는 기기에 이미 있는 PMF 은행에서 읽는다. 새 자산·서버·AI 모델 변경은 없다 (2026-12-02, MULTI-REVIEW-1)",
-    "file": "docs/context/decisions/D-1101.md"
    }
   ],
   "legacyCount": 431
