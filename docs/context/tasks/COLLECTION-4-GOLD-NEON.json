@@ -1,0 +1,92 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "COLLECTION-4-GOLD-NEON",
+  "goal": "황금·네온 컬렉션 추가: 기존 황금·네온 상품을 컬렉션으로 묶고 전설 주사위·보드판을 각 1개씩 신설(카탈로그 10판, 상점 전용), 새 보드판은 Canvas2D·WebGL2 장면과 Lv.1/2/3 누적 규칙을 따름",
+  "cycle": "NEXT-UX",
+  "track": "COSMETIC-COLLECTION",
+  "status": "review",
+  "thread": "Add gold and neon collections",
+  "branch": "claude/project-thread-xoy86f",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현·단위 시험 전체·새 브라우저 시험 통과, 화면 확인(Canvas2D·WebGL2 각 1장)",
+  "tests": [
+    {
+      "name": "vitest 전체(collections 10판 시험 포함)",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright collection4-gold-neon(시너지·캔버스 하나·정리) desktop",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright next-board-prod(gold_vault·neon_grid WebGL2 Lv.3) desktop",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright nextgfx-lab 레벨 규칙(Lv.1 정지·Lv.2/3 같은 배경) 황금 보물창고 0.0/0.9/0.8, 네온 시티 0.0/1.2/1.0",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "독립 검증(경제·카탈로그 지문)",
+    "모바일 복합 장착 성능 측정(measure-board-fx-perf goldvault-*·neongrid-*)",
+    "병합·배포"
+  ],
+  "decisions": [
+    {
+      "what": "기존 황금·네온 상품을 컬렉션에 편입하고 전설 주사위·보드판 각 1개 추가, 상점 전용(뽑기 풀 불변)",
+      "why": "OWNER §4 요청, 기존 컬렉션 구조 일관, 확률 변경은 풀 정책 몫",
+      "ref": "D-1280"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "카탈로그 가격은 기록만(미게이트), 등급 표 그대로, 뽑기·보상 정책 불변",
+      "state": "not_needed"
+    },
+    {
+      "item": "catalog.ts·content-items.ts는 worker-release-plan GUARDED 목록 밖이고 카탈로그 지문은 기록만(미게이트) → 수동 Worker 승인 불필요(자동 배포)",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR 생성·구독",
+    "독립 검증 댓글",
+    "병합·배포 경로 확인"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "rationale": "일반 기능·UI 구현",
+    "verified": "confirmed"
+  },
+  "updated_at": "2026-12-11T16:12:17Z",
+  "delivery": {
+    "priority": "P1",
+    "risk": "medium",
+    "verification": {
+      "scope": "카탈로그 10판·시너지·새 보드판 WebGL2/Canvas2D 독립 검증",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "independent-verification"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "pending",
+      "blocked_by": "merge"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "구현 완료, PR 전"
+  }
+}

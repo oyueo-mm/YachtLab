@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG_REV, ITEMS, itemById, lookAt, sellableOn } from "../src/economy/live/catalog";
 import { isOnSale } from "../src/economy/live/catalog";
-import { COLLECTIONS, collectionItems, collectionProgress, collectionsOf, synergyOf } from "../src/economy/live/collections";
+import { COLLECTIONS, collectionById, collectionItems, collectionProgress, collectionsOf, synergyOf } from "../src/economy/live/collections";
 import { DRAW_TIERS, drawItems } from "../src/economy/live/draw";
 import { DICE_FX } from "../src/dice3d/dice-fx";
 import { BOARD_FX } from "../src/board-fx";
@@ -73,6 +73,30 @@ describe("테마 컬렉션 (2026-11-27)", () => {
     expect(synergyOf("dice.ink_hanji", "board.ink_landscape")?.kind).toBe("ink");
     expect(synergyOf("dice.ink_hanji", "board.sea_chart")).toBeNull();
     for (const tier of DRAW_TIERS) expect(drawItems("standard", tier).some((i) => i.rev === 9)).toBe(false);
+  });
+  it("황금·네온 컬렉션(카탈로그 10판): 전설 주사위·보드판 Lv.1~3, 판매 전용, 기존 황금·네온 상품과 한 컬렉션, 짝 시너지", () => {
+    const fresh = ITEMS.filter((i) => i.rev === 10);
+    expect(fresh.map((i) => i.id).sort()).toEqual(["board.gold_vault", "board.neon_grid", "dice.gold_ruby", "dice.neon_cyan"]);
+    for (const i of fresh) {
+      expect(i.drawExcluded, i.id).toBe(true);
+      expect(i.tier, i.id).toBe("legendary");
+      expect(i.maxLevel, i.id).toBe(3);
+      if (i.category === "dice") {
+        const l = lookAt(i, 1).dice!;
+        expect(contrast(l.face, l.pip), i.id).toBeGreaterThan(4.5);
+      } else expect(BOARD_FX[i.id], i.id).toBeTruthy();
+    }
+    const gold = collectionById("gold")!, neon = collectionById("neon")!;
+    expect([...gold.dice, ...gold.boards].sort()).toEqual(["board.gold_table", "board.gold_vault", "dice.gold", "dice.gold_ruby"]);
+    expect([...neon.dice, ...neon.boards].sort()).toEqual(["board.neon", "board.neon_grid", "dice.neon_cyan", "dice.neon_green", "dice.neon_pink"]);
+    // existing items keep their ids and tiers; they only join a collection
+    for (const id of ["dice.gold", "board.gold_table", "dice.neon_pink", "dice.neon_green", "board.neon"]) expect(itemById(id)!.tier).toBe("legendary");
+    expect(synergyOf("dice.gold_ruby", "board.gold_vault")?.kind).toBe("gold");
+    expect(synergyOf("dice.gold", "board.gold_vault")?.kind).toBe("gold");
+    expect(synergyOf("dice.neon_cyan", "board.neon")?.kind).toBe("neon");
+    expect(synergyOf("dice.neon_pink", "board.neon_grid")?.kind).toBe("neon");
+    expect(synergyOf("dice.gold_ruby", "board.neon_grid")).toBeNull();
+    for (const tier of DRAW_TIERS) expect(drawItems("standard", tier).some((i) => i.rev === 10)).toBe(false);
   });
   it("시너지는 같은 컬렉션의 주사위와 보드판을 함께 장착했을 때만", () => {
     expect(synergyOf("dice.thunder", "board.storm")?.kind).toBe("lightning");

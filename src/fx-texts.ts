@@ -1,5 +1,6 @@
 import { COLLECTION2_KO as C2 } from "./i18n/collection2-ko";
 import { COLLECTION3_KO as C3 } from "./i18n/collection3-ko";
+import { COLLECTION4_KO as C4 } from "./i18n/collection4-ko";
 /**
  * Level descriptions of the dice and board upgrade effects (shop, catalog, server). The effect data
  * itself lives in dice-fx.ts / board-fx.ts and loads with the 3D table or the board layer only.
@@ -36,6 +37,8 @@ export const DICE_FX_TEXT: Record<string, [string, string]> = {
   "dice.neon_green": [ "그린 레이저 궤적이 남아요", "충돌하면 방전되고 착지하면 격자 파동이 퍼져요"],
   "dice.hologram": [ "무지갯빛 프리즘과 잔상 노이즈", "착지하면 프리즘이 흩어지고 무지개 고리가 퍼져요"],
   "dice.gold": [ "금박 조각이 반짝이며 흩날려요", "착지하면 황금빛 파동과 금화가 튀어요"],
+  "dice.gold_ruby": C4.fx["dice.gold_ruby"],
+  "dice.neon_cyan": C4.fx["dice.neon_cyan"],
   "dice.thunder": [ "구르는 길을 따라 푸른 전기가 지지직 흘러요", "부딪히면 번개가 갈라지고 착지하면 전격이 사방으로 퍼져요"],
   "dice.meadow": [ "풀잎과 홀씨가 바람을 타고 따라와요", "착지하면 풀잎이 흩어지고 작은 들꽃이 고개를 내밀어요"],
   "dice.flower": [ "작은 꽃송이가 피었다 지며 따라와요", "착지하면 꽃이 활짝 피고 꽃잎이 둥글게 흩날려요"],
@@ -77,6 +80,8 @@ export const BOARD_FX_TEXT: Record<string, [string, string]> = {
   "board.volcano": [ "균열 속 용암과 아래쪽 용암 강의 지각 조각이 흐름을 타고 흘러요", "부딪힌 자리에 분화구가 열려 용암 폭탄이 튀고, 강이 솟구쳐 지각이 깨져요"],
   "board.ink_landscape": C3.fx["board.ink_landscape"],
   "board.arcade_screen": [ "스캔라인이 흐르고 HI-SCORE가 깜빡여요", "인베이더가 행진하고, 부딪힌 자리에 +점수가 튀며 화면이 번쩍여요"],
-  "board.sea_chart": [ "파도 표식이 먹으로 번졌다 사라지고 돛단배가 항로를 따라 항해해요", "부딪힌 자리에 먹물 같은 물결이 퍼지고 배가 기울며 나침반 바늘이 흔들려요"]
+  "board.sea_chart": [ "파도 표식이 먹으로 번졌다 사라지고 돛단배가 항로를 따라 항해해요", "부딪힌 자리에 먹물 같은 물결이 퍼지고 배가 기울며 나침반 바늘이 흔들려요"],
+  "board.gold_vault": C4.fx["board.gold_vault"],
+  "board.neon_grid": C4.fx["board.neon_grid"]
 };
 

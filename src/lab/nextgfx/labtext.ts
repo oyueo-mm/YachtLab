@@ -20,6 +20,8 @@ export const BOARD_TEXT: Record<string, { name: string; note: string }> = {
   "board.marble": { name: "대리석", note: "반투명한 돌의 깊이와 윤, 금빛 결. 부딪힌 자리에서 빛이 가까운 결을 따라서만 번져요" },
   "board.cafe": { name: "디저트 카페 식탁보", note: "짜임이 보이는 분홍 깅엄과 창가 빛. 착지하면 천이 눌려 주름이 퍼지고 멈춘 자리에 슈가파우더가 남아요" },
   "board.arcade_screen": { name: "아케이드", note: "CRT 스캔라인과 잔광, 행진하는 인베이더. 부딪힌 자리가 픽셀 블록으로 터져요" },
+  "board.gold_vault": { name: "황금 보물창고", note: "육각으로 쌓인 금화 더미와 보석. 램프 빛이 지나가고, 부딪힌 자리의 금화가 눌렸다 반짝이며 족보에 금화가 쏟아져요" },
+  "board.neon_grid": { name: "네온 시티", note: "블록과 도로로 이뤄진 밤의 도시. 도로를 따라 빛이 달리고, 부딪힌 자리에서 길을 따라 블록이 켜져요" },
   "board.sea_chart": { name: "해도", note: "양피지 위 먹으로 번졌다 마르는 파도 표식, 항로를 가는 배, 나침반. 부딪히면 먹물 고리가 퍼져요" },
   "board.felt": { name: "초록 펠트", note: "양모 결과 바느질 테두리, 빛 웅덩이. 떨어지면 결이 눌렸다 돌아와요" },
   "board.felt_blue": { name: "파랑 펠트", note: "양모 결과 바느질 테두리. 주사위가 닿는 자리가 눌렸다 돌아와요" },

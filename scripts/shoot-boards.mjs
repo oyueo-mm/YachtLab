@@ -20,7 +20,7 @@ const LEVELS = (arg("levels", "1,2,3")).split(",").map(Number);
 const TIER = arg("tier", "");
 const DICE = arg("dice", "");
 const BASE = `http://127.0.0.1:${PORT}/YachtLab/`;
-const BOARDS = ["board.charcoal", "board.felt", "board.felt_red", "board.felt_blue", "board.felt_purple", "board.felt_sand", "board.navy", "board.christmas", "board.wood_oak", "board.wood_walnut", "board.leather_brown", "board.leather_black", "board.marble", "board.ocean", "board.desert", "board.ice", "board.space", "board.neon", "board.aurora", "board.gold_table", "board.deep_sea", "board.storm", "board.meadow", "board.flower_field", "board.sakura", "board.forest", "board.volcano", "board.cafe", "board.zen_garden", "board.arcade_screen", "board.sea_chart", "board.ink_landscape"];
+const BOARDS = ["board.charcoal", "board.felt", "board.felt_red", "board.felt_blue", "board.felt_purple", "board.felt_sand", "board.navy", "board.christmas", "board.wood_oak", "board.wood_walnut", "board.leather_brown", "board.leather_black", "board.marble", "board.ocean", "board.desert", "board.ice", "board.space", "board.neon", "board.aurora", "board.gold_table", "board.deep_sea", "board.storm", "board.meadow", "board.flower_field", "board.sakura", "board.forest", "board.volcano", "board.cafe", "board.zen_garden", "board.arcade_screen", "board.sea_chart", "board.ink_landscape", "board.gold_vault", "board.neon_grid"];
 mkdirSync(OUT, { recursive: true });
 const preview = await startPreview(arg("dist", "dist"), PORT);
 const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined });

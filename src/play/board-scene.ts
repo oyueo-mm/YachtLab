@@ -63,6 +63,8 @@ import { MarbleScene } from "./board-art/marble";
 import { ZenScene } from "./board-art/zen";
 import { ChartScene } from "./board-art/chart";
 import { InkScene } from "./board-art/ink";
+import { VaultScene } from "./board-art/vault";
+import { GridScene } from "./board-art/grid";
 export { glowSprite };
 function soft(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, alpha: number, rx = r) {
   if (alpha <= 0.003 || r <= 0) return;
@@ -1313,6 +1315,8 @@ const FACTORY: Record<string, (budget: number) => Scene> = {
   "board.arcade_screen": (b) => new Arcade(b),
   "board.sea_chart": (b) => new ChartScene(b),
   "board.ink_landscape": (b) => new InkScene(b),
+  "board.gold_vault": (b) => new VaultScene(b),
+  "board.neon_grid": (b) => new GridScene(b),
 };
 export const SCENE_IDS = Object.keys(FACTORY);
 export const createScene = (boardId: string, budget: number): Scene | null => FACTORY[boardId]?.(budget) ?? null;
