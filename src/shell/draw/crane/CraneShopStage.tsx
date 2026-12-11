@@ -76,7 +76,7 @@ export default function CraneShopStage({ receipts, low, pixelCap, reduced, onClo
     if (drawId) {
       if (e.stage) e.endReveal();
       setReveal(null); setDelivered(null); setPart("machine"); e.setStandby(false); e.start(); mark("shop:armed");
-    } else { e.setStandby(true); setReveal(null); setPart("machine"); }
+    } else { if (e.stage) e.endReveal(); e.setStandby(true); setReveal(null); setPart("machine"); } // the previous reveal never lingers behind the next draw
   }, [drawId]);
 
   // the ten-capsule tray borrows the machine's renderer and canvas; the machine gets them back when the tray goes
