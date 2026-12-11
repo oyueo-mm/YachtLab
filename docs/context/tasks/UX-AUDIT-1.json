@@ -1,0 +1,58 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "UX-AUDIT-1",
+  "goal": "전체 서비스 UI/UX 연구·전수 점검·디자인 시스템 정립 및 개선(§2~8). §1 즉시 수정은 별도 스레드",
+  "cycle": "NEXT-5",
+  "track": "UX",
+  "status": "in_progress",
+  "thread": "Research and overhaul service-wide UX",
+  "branch": "claude/project-thread-3uzrze",
+  "prs": [],
+  "head": null,
+  "last_success_step": "PR 1 구현·시험(전체 고정 굴림 차감, AI 반응 기본 켬·확대, 서버 AI 진입 제거)",
+  "tests": [
+    {
+      "name": "vitest 전체 2346 통과",
+      "result": "pass"
+    },
+    {
+      "name": "playwright game-ux·game-shell(모두 고정 시험 신규)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "연구 보고서·전수 점검·디자인 시스템·문제표 문서(docs/ux)",
+    "터치 목표·공통 컴포넌트 개선",
+    "안내 문구 점진적 공개",
+    "Worker 서버 AI 코드 제거(수동 배포 묶음, 별도)"
+  ],
+  "decisions": [
+    {
+      "what": "엔진은 그대로 두고 화면에서 전체 고정 굴리기를 끈다",
+      "why": "저장된 기보 재생 호환",
+      "ref": "D-1290"
+    },
+    {
+      "what": "AI 반응 기본 켬, 저장된 설정은 유지",
+      "why": "사용자가 끈 선택을 되돌리지 않음",
+      "ref": "D-1290"
+    }
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "rationale": "일반 UI/UX 개발·점검",
+    "verified": "unverifiable"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-11T16:37:02Z",
+  "next_steps": [
+    "PR 생성 → ci-result → medium 독립 검증 요청 → 병합"
+  ],
+  "approvals": []
+}

@@ -97,6 +97,22 @@ test("주사위 고정과 해제에서는 굴림 애니메이션이 재시작되
   await expect(page.locator(".dice-animating")).toHaveCount(5, { timeout: 2000 });
 });
 
+test("주사위를 모두 고정하면 굴림 횟수를 쓰지 않고 굴리기가 꺼진다 (UX-AUDIT-1)", async ({ page }) => {
+  await page.goto("#play");
+  await page.getByRole("button", { name: "주사위 굴리기" }).click();
+  await expect(page.locator(".dice-animating")).toHaveCount(0, { timeout: 4000 });
+  const again = page.getByRole("button", { name: "다시 굴리기" });
+  await expect(again).toBeEnabled();
+  const dice = page.locator(".die-button");
+  // Held dice move to the hold slots, so always take the next die that is still free.
+  for (let i = 0; i < 5; i++) await page.locator('.die-button[aria-pressed="false"]').first().click();
+  await expect(page.locator('.die-button[aria-pressed="true"]')).toHaveCount(5);
+  await expect(again).toBeDisabled();
+  await expect(again).toContainText("2회 남음");
+  await dice.first().click();
+  await expect(again).toBeEnabled();
+});
+
 test("AI의 실제 굴림에도 같은 주사위 애니메이션이 나타난다", async ({ page }) => {
   await withMotion(page);
   await page.goto("#play");

@@ -29,6 +29,13 @@ export const names: Record<Category, string> = {
 };
 export type Card = Partial<Record<Category, number>>;
 export type Die = { id: number; value: number; held: boolean };
+/**
+ * UX-AUDIT-1: rolling with every die held changes nothing but still spends a roll. The screens (offline AI, local multi,
+ * solo, online) therefore keep the roll control off in that state, as the online screen already did. The engine itself is
+ * left as is so recorded games replay the same way.
+ */
+export const allDiceHeld = (g: { rolls: number; dice: readonly { held: boolean }[] }): boolean => g.rolls > 0 && g.dice.length > 0 && g.dice.every((d) => d.held);
+
 export type Game = {
   dice: Die[];
   order: number[];

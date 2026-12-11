@@ -14,7 +14,7 @@ const view = (events: unknown[], status = "playing"): PlayerView =>
   }) as unknown as PlayerView;
 
 describe("AI 반응(온라인)", () => {
-  it("기본 설정은 꺼짐", () => expect(defaultSettings.aiReactions).toBe("off"));
+  it("기본 설정은 보통(켜짐)", () => expect(defaultSettings.aiReactions).toBe("normal"));
   it("굴림·기록을 공개 사건으로만 바꾸고 같은 사건은 두 번 주지 않는다", () => {
     const feed = new OnlineReactionFeed();
     const events = [
