@@ -24,12 +24,12 @@ import { TrayCanvas, type TrayPainter } from "./tray-canvas";
  */
 type Pt = { x: number; y: number; t: number };
 type Mark = { x: number; y: number; t: number; a: number; seed: number };
-const SOUND: Record<SynergyKind, LandSound> = { lightning: "zap", meadow: "whoosh", bloom: "chime", sakura: "chime", forest: "thud", abyss: "glass", lava: "fire", frost: "ice", cosmos: "cosmic", aurora: "cosmic", zen: "chime", cafe: "pop", arcade: "spark", nautical: "whoosh", ink: "whoosh", gold: "coin", neon: "zap" };
+const SOUND: Record<SynergyKind, LandSound> = { lightning: "zap", meadow: "whoosh", bloom: "chime", sakura: "chime", forest: "thud", abyss: "glass", lava: "fire", frost: "ice", cosmos: "cosmic", aurora: "cosmic", zen: "chime", cafe: "pop", arcade: "spark", nautical: "whoosh", ink: "whoosh", gold: "coin", neon: "zap", silver: "shimmer", bronze: "gild" };
 /** How long the written path stays on the board (s) and how far apart its marks are (px). */
-const PATH_LIFE: Record<SynergyKind, number> = { lightning: 0.7, meadow: 2.6, bloom: 3.2, sakura: 1.6, forest: 3.4, abyss: 2.2, lava: 3.6, frost: 3.6, cosmos: 1.4, aurora: 1.8, zen: 3, cafe: 2.4, arcade: 1.2, nautical: 3.2, ink: 2.4, gold: 2.2, neon: 1.8 };
-const MARK_STEP: Record<SynergyKind, number> = { lightning: 0, meadow: 9, bloom: 22, sakura: 16, forest: 20, abyss: 14, lava: 0, frost: 18, cosmos: 10, aurora: 0, zen: 14, cafe: 18, arcade: 14, nautical: 13, ink: 16, gold: 12, neon: 0 };
+const PATH_LIFE: Record<SynergyKind, number> = { lightning: 0.7, meadow: 2.6, bloom: 3.2, sakura: 1.6, forest: 3.4, abyss: 2.2, lava: 3.6, frost: 3.6, cosmos: 1.4, aurora: 1.8, zen: 3, cafe: 2.4, arcade: 1.2, nautical: 3.2, ink: 2.4, gold: 2.2, neon: 1.8, silver: 1.5, bronze: 3 };
+const MARK_STEP: Record<SynergyKind, number> = { lightning: 0, meadow: 9, bloom: 22, sakura: 16, forest: 20, abyss: 14, lava: 0, frost: 18, cosmos: 10, aurora: 0, zen: 14, cafe: 18, arcade: 14, nautical: 13, ink: 16, gold: 12, neon: 0, silver: 0, bronze: 11 };
 const LINK_LIFE = 3.6;
-const COLOR: Record<SynergyKind, string> = { lightning: "#a9c6ff", meadow: "#b7e07c", bloom: "#ff8fb0", sakura: "#ffc4d6", forest: "#8cc152", abyss: "#5ff5e4", lava: "#ff7a2a", frost: "#dff6ff", cosmos: "#d9c8ff", aurora: "#7dffcb" , zen: "#e8d9a0", cafe: "#ffb7c9", arcade: "#35f0ff", nautical: "#a33a2a", ink: "#15120f", gold: "#ffd75e", neon: "#ff4fcf" };
+const COLOR: Record<SynergyKind, string> = { lightning: "#a9c6ff", meadow: "#b7e07c", bloom: "#ff8fb0", sakura: "#ffc4d6", forest: "#8cc152", abyss: "#5ff5e4", lava: "#ff7a2a", frost: "#dff6ff", cosmos: "#d9c8ff", aurora: "#7dffcb" , zen: "#e8d9a0", cafe: "#ffb7c9", arcade: "#35f0ff", nautical: "#a33a2a", ink: "#15120f", gold: "#ffd75e", neon: "#ff4fcf", silver: "#e6f2ff", bronze: "#d08a4a" };
 
 export class SynergyLayer implements TrayPainter {
   /** Draws only while a path, link or particle is alive (nothing idle). */
@@ -166,6 +166,8 @@ export class SynergyLayer implements TrayPainter {
       nautical: { shape: "bubble" as const, colors: ["#ffffff", "#bfe0e6"], speed: [10, 30] as [number, number], gravity: -40, life: [0.6, 1] as [number, number] },
       ink: { shape: "glow" as const, colors: ["#15120f", "#55534f"], speed: [10, 36] as [number, number], gravity: 20, life: [0.5, 0.9] as [number, number] },
       gold: { shape: "spark" as const, colors: ["#ffd75e", "#fff0b3", "#c09226"], speed: [50, 130] as [number, number], glow: true, gravity: 200, life: [0.5, 0.9] as [number, number] },
+      silver: { shape: "spark" as const, colors: ["#ffffff", "#cfe6ff", "#9fb6cc"], speed: [90, 190] as [number, number], glow: true, life: [0.15, 0.35] as [number, number] },
+      bronze: { shape: "ember" as const, colors: ["#ffb060", "#d0701e", "#7a4a1a"], speed: [40, 110] as [number, number], gravity: 220, glow: true, life: [0.4, 0.8] as [number, number] },
       neon: { shape: "spark" as const, colors: ["#ff4fcf", "#27d7ff", "#ffffff"], speed: [70, 160] as [number, number], glow: true, life: [0.2, 0.45] as [number, number] },
     }[this.kind];
     if (this.kind === "arcade") {
@@ -336,6 +338,28 @@ export class SynergyLayer implements TrayPainter {
       g.setLineDash([]);
       return;
     }
+    if (k === "silver") {
+      // a mirror streak: a hard white line with a cold halo, gone quickly
+      g.lineCap = "round";
+      g.strokeStyle = "#9fc4ff";
+      g.lineWidth = 6;
+      banded((f) => (g.globalAlpha = 0.14 * f));
+      g.strokeStyle = "#ffffff";
+      g.lineWidth = 1.4;
+      banded((f) => (g.globalAlpha = 0.9 * f));
+      return;
+    }
+    if (k === "bronze") {
+      // a copper scuff with a faint green bloom at its edge
+      g.lineCap = "round";
+      g.strokeStyle = "#4aa58a";
+      g.lineWidth = 6;
+      banded((f) => (g.globalAlpha = 0.12 * f));
+      g.strokeStyle = "#d08a4a";
+      g.lineWidth = 2.4;
+      banded((f) => (g.globalAlpha = 0.6 * f));
+      return;
+    }
     if (k === "neon") {
       // a neon tube lighting up behind the die: pink core with a cyan halo
       g.lineCap = "round";
@@ -447,6 +471,21 @@ export class SynergyLayer implements TrayPainter {
         g.moveTo(m.x, m.y);
         g.lineTo(m.x + Math.cos(m.seed) * 4 * grow, m.y + Math.sin(m.seed) * 4 * grow);
         g.stroke();
+        break;
+      }
+      case "bronze": {
+        // a hammered dimple: a dark bowl with a bright lip and a speck of verdigris
+        g.strokeStyle = "#e0a868";
+        g.lineWidth = 1.2;
+        g.globalAlpha = 0.7 * fade;
+        g.beginPath();
+        g.arc(m.x, m.y, 2 + 3 * grow, 0, Math.PI * 2);
+        g.stroke();
+        g.fillStyle = m.seed % 3 === 0 ? "#4aa58a" : "#5a3516";
+        g.globalAlpha = 0.6 * fade;
+        g.beginPath();
+        g.arc(m.x + 1, m.y + 1, 1.6 * grow, 0, Math.PI * 2);
+        g.fill();
         break;
       }
       case "gold": {
@@ -642,6 +681,36 @@ export class SynergyLayer implements TrayPainter {
           g.fillStyle = "#5a3a12";
           g.fillRect(ux - 6, uy, 12, 3);
           g.globalCompositeOperation = "lighter";
+          break;
+        }
+        case "silver": {
+          // a thin chrome wire with a bright glint running along it
+          g.strokeStyle = "#cfe6ff";
+          g.lineWidth = 1.6;
+          g.globalAlpha = 0.8 * Math.min(1, fade);
+          g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(bx, by); g.stroke();
+          g.strokeStyle = "#ffffff";
+          g.lineWidth = 0.7;
+          g.globalAlpha = 0.9 * Math.min(1, fade);
+          g.beginPath(); g.moveTo(a.x, a.y - 1); g.lineTo(bx, by - 1); g.stroke();
+          const u = (now / 900 + i * 0.4) % 1;
+          g.fillStyle = "#ffffff";
+          g.globalAlpha = 0.95 * Math.min(1, fade);
+          g.beginPath(); g.arc(a.x + (bx - a.x) * u, a.y + (by - a.y) * u, 2.4, 0, Math.PI * 2); g.fill();
+          break;
+        }
+        case "bronze": {
+          // a riveted copper strap between the dice
+          g.strokeStyle = "#5a3516";
+          g.lineWidth = 4;
+          g.globalAlpha = 0.75 * Math.min(1, fade);
+          g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(bx, by); g.stroke();
+          g.strokeStyle = "#d08a4a";
+          g.lineWidth = 2;
+          g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(bx, by); g.stroke();
+          g.fillStyle = "#f0c890";
+          const rv = Math.max(2, Math.round(5 * fxTierParams().linkDetail));
+          for (let s = 1; s < rv; s++) { const t = s / rv; g.beginPath(); g.arc(a.x + (bx - a.x) * t, a.y + (by - a.y) * t, 1.5, 0, Math.PI * 2); g.fill(); }
           break;
         }
         case "neon": {

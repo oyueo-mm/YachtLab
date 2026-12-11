@@ -1,7 +1,7 @@
 {
   "schema": "yachtlab-task-v1",
   "id": "COLLECTION-4-GOLD-NEON",
-  "goal": "황금·네온 컬렉션 추가: 기존 황금·네온 상품을 컬렉션으로 묶고 전설 주사위·보드판을 각 1개씩 신설(카탈로그 10판, 상점 전용), 새 보드판은 Canvas2D·WebGL2 장면과 Lv.1/2/3 누적 규칙을 따름",
+  "goal": "황금·네온 컬렉션 추가: 기존 황금·네온 상품을 컬렉션으로 묶고 전설 주사위·보드판을 각 1개씩 신설(카탈로그 10판, 상점 전용), 새 보드판은 Canvas2D·WebGL2 장면과 Lv.1/2/3 누적 규칙을 따름 + 실버·브론즈 보드판·컬렉션(OWNER UX-AUDIT-1 §1)",
   "cycle": "NEXT-UX",
   "track": "COSMETIC-COLLECTION",
   "status": "review",

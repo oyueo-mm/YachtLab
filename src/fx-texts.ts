@@ -82,6 +82,8 @@ export const BOARD_FX_TEXT: Record<string, [string, string]> = {
   "board.arcade_screen": [ "스캔라인이 흐르고 HI-SCORE가 깜빡여요", "인베이더가 행진하고, 부딪힌 자리에 +점수가 튀며 화면이 번쩍여요"],
   "board.sea_chart": [ "파도 표식이 먹으로 번졌다 사라지고 돛단배가 항로를 따라 항해해요", "부딪힌 자리에 먹물 같은 물결이 퍼지고 배가 기울며 나침반 바늘이 흔들려요"],
   "board.gold_vault": C4.fx["board.gold_vault"],
+  "board.silver_plate": C4.fx["board.silver_plate"],
+  "board.bronze_plate": C4.fx["board.bronze_plate"],
   "board.neon_grid": C4.fx["board.neon_grid"]
 };
 

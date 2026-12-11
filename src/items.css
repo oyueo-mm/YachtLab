@@ -1436,6 +1436,8 @@
 .bd-ink .full-flash { --full-c: #c4372a; }
 .bd-goldvault .full-flash { --full-c: #ffd75e; }
 .bd-neongrid .full-flash { --full-c: #27d7ff; }
+.bd-silverplate .full-flash { --full-c: #e6f2ff; }
+.bd-bronzeplate .full-flash { --full-c: #e0a868; }
 .bd-zen .full-flash { --full-c: #e8d9a0; }
 /* Upgrade levels: Lv.2 adds a glowing seam where the groups join; Lv.3 also makes the board answer (BoardFxLayer "full"). */
 :is([data-board-fx="lv2"], [data-board-fx="lv3"]) .full-flash .full-join { width: 14px; box-shadow: 0 0 8px 2px var(--full-c); }

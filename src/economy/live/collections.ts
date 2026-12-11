@@ -14,7 +14,7 @@ import { COLLECTION4_KO as C4 } from "../../i18n/collection4-ko";
  *  - Completion: owned / total per collection on the profile. Completion rewards are NOT active (an
  *    economy decision for the owner, see docs/context/COLLECTIONS-2026-11-27.md).
  */
-export type SynergyKind = "lightning" | "meadow" | "bloom" | "sakura" | "forest" | "abyss" | "lava" | "frost" | "cosmos" | "aurora" | "zen" | "cafe" | "arcade" | "nautical" | "ink" | "gold" | "neon";
+export type SynergyKind = "lightning" | "meadow" | "bloom" | "sakura" | "forest" | "abyss" | "lava" | "frost" | "cosmos" | "aurora" | "zen" | "cafe" | "arcade" | "nautical" | "ink" | "gold" | "neon" | "silver" | "bronze";
 export type Collection = {
   id: string;
   name: string;
@@ -66,6 +66,10 @@ export const COLLECTIONS: readonly Collection[] = [
     synergy: C4.collection.gold.synergy },
   { id: "neon", name: C4.collection.neon.name, kind: "neon", color: "#ff4fcf", dice: ["dice.neon_pink", "dice.neon_green", "dice.neon_cyan"], boards: ["board.neon", "board.neon_grid"], extras: ["bubble.neon"],
     synergy: C4.collection.neon.synergy },
+  { id: "silver", name: C4.collection.silver.name, kind: "silver", color: "#d7dbe0", dice: ["dice.silver"], boards: ["board.silver_plate"], extras: [],
+    synergy: C4.collection.silver.synergy },
+  { id: "bronze", name: C4.collection.bronze.name, kind: "bronze", color: "#d08a4a", dice: ["dice.bronze"], boards: ["board.bronze_plate"], extras: [],
+    synergy: C4.collection.bronze.synergy },
 ];
 
 export const collectionById = (id: string) => COLLECTIONS.find((c) => c.id === id) ?? null;

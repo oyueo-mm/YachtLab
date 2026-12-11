@@ -1430,3 +1430,13 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
 }
 .bd-goldvault .dice-tray-area, .bd-goldvault .dice-row, .bd-goldvault.board-sample { background: var(--art-vault, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
 .bd-neongrid .dice-tray-area, .bd-neongrid .dice-row, .bd-neongrid.board-sample { background: var(--art-grid, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
+.bd-silverplate {
+  --board-surface: radial-gradient(ellipse at 50% 40%, #ffffff55, transparent 60%), linear-gradient(110deg, #6f767e, #c9cfd6 40%, #eef1f4 55%, #8d949c);
+  --board-edge: #e6ecf2; --board-slot: #3a42504a; --board-light: #f4faff77; --board-accent: #e6f2ff;
+}
+.bd-bronzeplate {
+  --board-surface: radial-gradient(ellipse at 50% 40%, #ffd9a055, transparent 60%), linear-gradient(110deg, #3e2410, #8c5a2a 40%, #b9803f 55%, #5a3516);
+  --board-edge: #d9a36a; --board-slot: #1c0d024a; --board-light: #ffc98a66; --board-accent: #e0a868;
+}
+.bd-silverplate .dice-tray-area, .bd-silverplate .dice-row, .bd-silverplate.board-sample { background: var(--art-silver, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
+.bd-bronzeplate .dice-tray-area, .bd-bronzeplate .dice-row, .bd-bronzeplate.board-sample { background: var(--art-bronze, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }

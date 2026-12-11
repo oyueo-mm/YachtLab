@@ -76,16 +76,19 @@ describe("테마 컬렉션 (2026-11-27)", () => {
   });
   it("황금·네온 컬렉션(카탈로그 10판): 전설 주사위·보드판 Lv.1~3, 판매 전용, 기존 황금·네온 상품과 한 컬렉션, 짝 시너지", () => {
     const fresh = ITEMS.filter((i) => i.rev === 10);
-    expect(fresh.map((i) => i.id).sort()).toEqual(["board.gold_vault", "board.neon_grid", "dice.gold_ruby", "dice.neon_cyan"]);
+    expect(fresh.map((i) => i.id).sort()).toEqual(["board.bronze_plate", "board.gold_vault", "board.neon_grid", "board.silver_plate", "dice.gold_ruby", "dice.neon_cyan"]);
     for (const i of fresh) {
       expect(i.drawExcluded, i.id).toBe(true);
-      expect(i.tier, i.id).toBe("legendary");
+      expect(i.tier, i.id).toBe(/silver|bronze/.test(i.id) ? "epic" : "legendary");
       expect(i.maxLevel, i.id).toBe(3);
       if (i.category === "dice") {
         const l = lookAt(i, 1).dice!;
         expect(contrast(l.face, l.pip), i.id).toBeGreaterThan(4.5);
       } else expect(BOARD_FX[i.id], i.id).toBeTruthy();
     }
+    expect(synergyOf("dice.silver", "board.silver_plate")?.kind).toBe("silver");
+    expect(synergyOf("dice.bronze", "board.bronze_plate")?.kind).toBe("bronze");
+    expect(synergyOf("dice.silver", "board.bronze_plate")).toBeNull();
     const gold = collectionById("gold")!, neon = collectionById("neon")!;
     expect([...gold.dice, ...gold.boards].sort()).toEqual(["board.gold_table", "board.gold_vault", "dice.gold", "dice.gold_ruby"]);
     expect([...neon.dice, ...neon.boards].sort()).toEqual(["board.neon", "board.neon_grid", "dice.neon_cyan", "dice.neon_green", "dice.neon_pink"]);

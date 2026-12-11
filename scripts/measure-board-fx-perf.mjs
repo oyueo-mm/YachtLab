@@ -97,6 +97,8 @@ export const COMBOS = {
   "neongrid-dice+board-lv1": { dice: "dice.neon_cyan", diceLv: 1, board: "board.neon_grid", boardLv: 1 },
   "neongrid-dice+board-lv2": { dice: "dice.neon_cyan", diceLv: 2, board: "board.neon_grid", boardLv: 2 },
   "neongrid-dice+board-lv3": { dice: "dice.neon_cyan", diceLv: 3, board: "board.neon_grid", boardLv: 3 },
+  "silverplate-dice+board-lv3": { dice: "dice.silver", diceLv: 3, board: "board.silver_plate", boardLv: 3 },
+  "bronzeplate-dice+board-lv3": { dice: "dice.bronze", diceLv: 3, board: "board.bronze_plate", boardLv: 3 },
   "lava-dice3+ink-lv3": { dice: "dice.lava", diceLv: 3, board: "board.ink_landscape", boardLv: 3 },
   "arcade-board-lv3": { board: "board.arcade_screen", boardLv: 3 },
   "arcade-dice+board-lv1": { dice: "dice.pixel_cube", diceLv: 1, board: "board.arcade_screen", boardLv: 1 },

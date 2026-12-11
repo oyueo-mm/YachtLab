@@ -21,6 +21,7 @@ import { arcadeScene } from "./arcade";
 import { chartScene } from "./chart";
 import { vaultScene } from "./vault";
 import { gridScene } from "./grid";
+import { silverScene, bronzeScene } from "./metal";
 import { MATERIALS, materialScene } from "./material";
 
 export type NextBoard = { id: string; factory: SceneFactory };
@@ -48,5 +49,7 @@ export const NEXT_BOARDS: NextBoard[] = [
   { id: "board.sea_chart", factory: chartScene },
   { id: "board.gold_vault", factory: vaultScene },
   { id: "board.neon_grid", factory: gridScene },
+  { id: "board.silver_plate", factory: silverScene },
+  { id: "board.bronze_plate", factory: bronzeScene },
   ...MATERIALS.map((m) => ({ id: m.id, factory: () => materialScene(m) })),
 ];

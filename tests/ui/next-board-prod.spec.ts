@@ -65,7 +65,7 @@ test("끄기 설정(off)이면 롤아웃과 상관없이 Canvas2D", async ({ pag
   await expect(page.locator(".nextgfx-canvas")).toHaveCount(0);
 });
 
-const ROLLED_OUT = ["board.ice", "board.desert", "board.volcano", "board.deep_sea", "board.zen_garden", "board.sakura", "board.meadow", "board.ink_landscape", "board.ocean", "board.forest", "board.flower_field", "board.space", "board.neon", "board.aurora", "board.storm", "board.gold_table", "board.marble", "board.cafe", "board.arcade_screen", "board.sea_chart", "board.felt", "board.felt_blue", "board.felt_purple", "board.felt_red", "board.felt_sand", "board.navy", "board.christmas", "board.wood_oak", "board.wood_walnut", "board.leather_brown", "board.leather_black", "board.gold_vault", "board.neon_grid"];
+const ROLLED_OUT = ["board.ice", "board.desert", "board.volcano", "board.deep_sea", "board.zen_garden", "board.sakura", "board.meadow", "board.ink_landscape", "board.ocean", "board.forest", "board.flower_field", "board.space", "board.neon", "board.aurora", "board.storm", "board.gold_table", "board.marble", "board.cafe", "board.arcade_screen", "board.sea_chart", "board.felt", "board.felt_blue", "board.felt_purple", "board.felt_red", "board.felt_sand", "board.navy", "board.christmas", "board.wood_oak", "board.wood_walnut", "board.leather_brown", "board.leather_black", "board.gold_vault", "board.neon_grid", "board.silver_plate", "board.bronze_plate"];
 for (const id of ROLLED_OUT) {
   test(`${id}: Lv.3 던지기 뒤에도 WebGL2 보드판이 오류 없이 주사위 아래에 남는다`, async ({ page }) => {
     test.setTimeout(120000);

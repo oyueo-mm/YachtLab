@@ -20,6 +20,8 @@ const probe = (page: Page) =>
 for (const [name, dice, board, kind] of [
   ["황금(신규 짝)", "dice.gold_ruby", "board.gold_vault", "gold"],
   ["황금(기존 주사위+신규 보드판)", "dice.gold", "board.gold_vault", "gold"],
+  ["실버", "dice.silver", "board.silver_plate", "silver"],
+  ["브론즈", "dice.bronze", "board.bronze_plate", "bronze"],
   ["네온(신규 짝)", "dice.neon_cyan", "board.neon_grid", "neon"],
   ["네온(기존 주사위+신규 보드판)", "dice.neon_pink", "board.neon_grid", "neon"],
 ] as const) {

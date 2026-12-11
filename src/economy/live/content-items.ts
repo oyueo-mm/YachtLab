@@ -289,6 +289,8 @@ export const COLLECTION4_DICE: ContentItem[] = [
 ];
 export const COLLECTION4_BOARDS: ContentItem[] = [
   B("gold_vault", "legendary", C4.name.goldVault, C4.family.gold, "#3a2808", "bd-goldvault", { ...boardUp("bd-goldvault bd-lv2", "bd-goldvault bd-lv3"), ...NEW10 }),
+  B("silver_plate", "epic", C4.name.silverPlate, C4.family.metal, "#8a9199", "bd-silverplate", { ...boardUp("bd-silverplate bd-lv2", "bd-silverplate bd-lv3"), ...NEW10 }),
+  B("bronze_plate", "epic", C4.name.bronzePlate, C4.family.metal, "#6e431c", "bd-bronzeplate", { ...boardUp("bd-bronzeplate bd-lv2", "bd-bronzeplate bd-lv3"), ...NEW10 }),
   B("neon_grid", "legendary", C4.name.neonGrid, C4.family.neon, "#0a0618", "bd-neongrid", { ...boardUp("bd-neongrid bd-lv2", "bd-neongrid bd-lv3"), ...NEW10 }),
 ];
 
