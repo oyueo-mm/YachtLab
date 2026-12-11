@@ -21,7 +21,7 @@
   "approvals": [
     { "item": "Worker 변경 없음, 경제·확률·가격 불변", "state": "not_needed" }
   ],
-  "updated_at": "2026-12-11T16:20:00Z",
+  "updated_at": "2026-12-11T16:04:19Z",
   "head": null,
   "next_steps": ["CI 통과 확인", "독립 검증 스레드 확인", "병합 스레드 병합"],
   "metrics": { "owner_questions": 0, "manual_interventions": 0 }
