@@ -59,7 +59,7 @@ test("서버 확률표 버전이 다르면 뽑기 버튼이 막히고 안내가 
   await expect(page.getByRole("button", { name: "250코인으로 뽑기" })).toBeDisabled();
 });
 
-test("C5 장기 활동 칭호 3종은 상점에서 '업적 보상'으로만 보이고 구매 버튼·신상품·뽑기 확률표에 없다", async ({ page }) => {
+test("C5 장기 활동 칭호 3종은 상점에 없고(업적 전용) 신상품·뽑기 확률표에도 없다", async ({ page }) => {
   const s = setup();
   await page.route(SERVER + "/**", s.handle);
   await page.addInitScript((v) => localStorage.setItem("yachtlab.session.v1", v), SESSION);
@@ -67,15 +67,8 @@ test("C5 장기 활동 칭호 3종은 상점에서 '업적 보상'으로만 보�
   await expect(page.getByRole("list", { name: "신상품 상품" }).locator('[data-item^="title.streak"]')).toHaveCount(0);
   await page.getByRole("tab", { name: /^칭호/ }).click();
   for (const id of ["title.streak30", "title.streak100", "title.streak365"]) {
-    const card = page.locator(`[data-item="${id}"]`);
-    await expect(card).toContainText("업적 보상");
-    await expect(card).not.toContainText("판매 준비 중");
+    await expect(page.locator(`[data-item="${id}"]`)).toHaveCount(0);
   }
-  await page.locator('[data-item="title.streak30"] .item-card-button').click();
-  const d = page.getByRole("dialog", { name: /상세$/ });
-  await expect(d).toContainText("업적으로만 얻을 수 있어요");
-  await expect(d.getByRole("button", { name: /구매/ })).toHaveCount(0);
-  await page.keyboard.press("Escape");
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#draw`);
   await page.getByRole("button", { name: "확률 상세" }).click();
   await expect(page.getByRole("dialog", { name: "뽑기 확률 상세" }).locator("tbody tr[data-item]").first()).toBeVisible();

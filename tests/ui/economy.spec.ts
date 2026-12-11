@@ -121,14 +121,14 @@ test("상점: 가로 상품 목록·상품군 탭·등급/가격 필터·업적 
   await expect(page.getByRole("tab", { name: "둘러보기" })).toHaveAttribute("aria-selected", "true");
   const diceSection = page.getByRole("region", { name: "주사위" });
   const rail = diceSection.getByRole("list", { name: "주사위 상품" });
-  await expect(rail.locator(".item-card")).toHaveCount(42); // 29 launch dice + 5 of the 2026-11-27 collection (shown as "판매 준비 중" on an older server) + 2 COLLECTION-2 dice (rev 7) + 2 rev-8 rare dice (arcade, nautical) + 1 rev-9 epic die (ink) + 2 rev-10 legendary dice (gold ruby, neon cyan) + 1 ACHIEVE-2 reward
+  await expect(rail.locator(".item-card")).toHaveCount(41); // 29 launch dice + 5 of the 2026-11-27 collection (shown as "판매 준비 중" on an older server) + 2 COLLECTION-2 dice (rev 7) + 2 rev-8 rare dice (arcade, nautical) + 1 rev-9 epic die (ink) + 2 rev-10 legendary dice (gold ruby, neon cyan); the ACHIEVE-2 reward die is achievement-only and not listed
   await diceSection.getByRole("button", { name: "주사위 다음 상품" }).click();
   await expect.poll(() => rail.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0);
   await expect(page.getByRole("button", { name: /더 보기/ })).toHaveCount(0);
   await page.getByRole("tab", { name: /^주사위/ }).click();
   await expect(page.getByRole("tab", { name: /^주사위/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("list", { name: "주사위 상품" })).not.toHaveClass(/shop-rail/);
-  await expect(page.locator(".item-card")).toHaveCount(42); // every dice design (29 + 5 collection + dice.ach.gold, an achievement reward)
+  await expect(page.locator(".item-card")).toHaveCount(41); // every dice design for sale (29 + 5 collection + COLLECTION-2/4 dice …); achievement rewards (dice.ach.gold) are not in the shop
   await expect(page.locator('[data-item="dice.royal"] .item-card-price .short').first()).toBeVisible(); // not affordable
   await pickOption(page, "등급", "일반");
   await expect(page.locator(".item-card")).toHaveCount(7);
@@ -137,7 +137,7 @@ test("상점: 가로 상품 목록·상품군 탭·등급/가격 필터·업적 
   await pickOption(page, "등급", "전체 등급");
   await pickDetail(page, "가격", "모든 가격");
   await page.getByRole("tab", { name: /^칭호/ }).click();
-  await expect(page.locator('[data-item="title.300"]')).toContainText("업적 보상");
+  await expect(page.locator('[data-item="title.300"]')).toHaveCount(0); // achievement-only: not listed in the shop
   await page.getByRole("tab", { name: /^주사위/ }).click();
   // detail: preview first (nothing is sent), then buy with a confirmation
   const before = acc.requests.length;
