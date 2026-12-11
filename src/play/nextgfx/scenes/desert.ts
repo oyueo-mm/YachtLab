@@ -88,6 +88,42 @@ void main(){
   // crest highlights and a soft glow on the sun side
   col += vec3(1., .86, .58) * pow(clamp(diff - .85, 0., 1.), 2.) * .55;
   col *= 1. - s.g * .05 + (hash21(floor(fs * 2.1) + 2.) - .5) * s.g * .16;
+  // sandstone rocks with a cast shadow toward the lower right, and tufts of dry grass; they sit still, the sand and the wind move around them
+  {
+    vec2 g = p / .34; vec2 gid = floor(g);
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+      vec2 cid = gid + vec2(float(i), float(j));
+      float hk = hash21(cid + 12.);
+      if (hk < .5) continue;
+      vec2 cen = (cid + .25 + .5 * hash22(cid + 3.)) * .34;
+      vec2 d = p - cen;
+      if (hk < .74) {
+        float sz = .045 + .06 * hash21(cid + 4.);
+        vec2 q = d / sz;
+        float rr = length(q * vec2(1., 1.25)) * (1. + .22 * (fbm3(q * 2.6 + cid) - .5));
+        vec2 sq = (d - vec2(.5, -.35) * sz * 1.5) / sz;
+        float sh = smoothstep(1.2, .5, length(sq * vec2(.8, 1.35))) * .45;
+        col *= 1. - sh * smoothstep(1.05, .9, rr) * 0. - sh * (1. - smoothstep(.95, 1.1, rr));
+        float m = smoothstep(1., .92, rr);
+        vec3 rc = mix(vec3(.5, .3, .2), vec3(.78, .55, .36), clamp(-q.x * .4 + q.y * .5 + .5, 0., 1.)) * (.82 + .3 * fbm3(q * 4. + cid));
+        rc *= .8 + .25 * smoothstep(.0, .12, sin(q.y * 7. + fbm3(q * 2.) * 4.) * .5 + .5);   // strata
+        col = mix(col, rc, m);
+      } else {
+        // a tuft: thin blades fanning from one point, pale gold
+        vec2 q = d / .075;
+        float tf = 0.;
+        for (int b = 0; b < 7; b++) {
+          float fb = float(b);
+          float ang = 1.57 + (fb - 3.) * .32 + (hash21(cid + fb) - .5) * .25;
+          vec2 dir = vec2(cos(ang), sin(ang));
+          float along = dot(q, dir);
+          float side = abs(q.x * dir.y - q.y * dir.x) + along * along * .05 * sign(dir.x + 1e-3);
+          tf = max(tf, smoothstep(.07, .0, side) * step(0., along) * smoothstep(1.6, 1.1, along));
+        }
+        col = mix(col, vec3(.78, .66, .36) * (.8 + .3 * hash21(cid + 9.)), tf * .9);
+      }
+    }
+  }
   // sand streaming off the crests: thin streaks along the wind (Lv.2)
   vec2 sp = vec2(dot(f, WIND), dot(f, vec2(-WIND.y, WIND.x)));
   float streak = 0.;
