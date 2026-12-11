@@ -1,0 +1,28 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "GACHA-CRANE-5",
+  "goal": "뽑기 기계: 이전 결과 잔상 제거, 결과 천천히 올라오는 공개, 입구 아크릴 가드로 구슬 쏠림 방지 (UX-NEXT §3)",
+  "cycle": "NEXT-UX",
+  "track": "GACHA-CRANE",
+  "status": "in_progress",
+  "thread": "Improve crane gacha reveal and physics",
+  "branch": "claude/project-thread-8qv1fs",
+  "prs": [],
+  "last_success_step": "구현·단위 시험 49개 통과·캡처 점검",
+  "tests": [
+    { "name": "vitest tests/gacha-crane*.test.ts (가드 시험 추가, 더미 재굽기)", "result": "pass" },
+    { "name": "tsc --noEmit", "result": "pass" }
+  ],
+  "depends_on": ["GACHA-CRANE-4"],
+  "remaining": ["PR CI", "독립 검증(medium)", "병합"],
+  "decisions": [
+    { "what": "대기 전환 때 이전 공개 무대 종료, 공개 상승 연출, 입구 아크릴 가드", "why": "OWNER UX-NEXT §3", "ref": "D-1194" }
+  ],
+  "approvals": [
+    { "item": "Worker 변경 없음, 경제·확률·가격 불변", "state": "not_needed" }
+  ],
+  "updated_at": "2026-12-11T16:20:00Z",
+  "head": null,
+  "next_steps": ["CI 통과 확인", "독립 검증 스레드 확인", "병합 스레드 병합"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 }
+}

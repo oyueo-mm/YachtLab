@@ -18,7 +18,6 @@ import type { CraneAudio } from "./audio";
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const eo = (u: number) => 1 - Math.pow(1 - clamp(u), 3);
 const eio = (u: number) => { const x = clamp(u); return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; };
-const backOut = (u: number) => { const x = clamp(u), c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
 const damp = (cur: number, target: number, k: number, dt: number) => cur + (target - cur) * (1 - Math.exp(-k * dt));
 
 export type RevealState = "sealed" | "opening" | "shown";
@@ -33,7 +32,8 @@ export type RevealOpts = {
 
 /** Per-rank staging. `appear`: when the item is fully there; the rest is read by `frame`. */
 export const RANK_NAMES = ["일반", "고급", "영웅", "전설", "신화"] as const;
-const APPEAR = [0.55, 0.95, 1.5, 2.2, 3.2];
+/** GACHA-CRANE-5: the item now rises slowly out of the open capsule instead of popping, so every rank takes about a second longer to be fully there. */
+const APPEAR = [1.6, 1.9, 2.3, 2.9, 3.6];
 const TINT = [0xdfe6f2, 0x8fd0ff, 0xb99bff, 0xffc84a, 0xff6f8e];
 
 type Env = { color: number; kind: "rise" | "fall" | "drift"; bg: [string, string] };
@@ -265,14 +265,14 @@ export class RevealStage {
     if (hero) {
       const shown = this.state !== "sealed" && heroShow > 0.001 && this.boardReady; hero.visible = shown;
       if (shown) {
-        const sc0 = this.isBoard ? 0.5 : 1.45; const pop = backOut(heroShow); const sc = sc0 * (0.25 + 0.75 * pop);
+        const sc0 = this.isBoard ? 0.5 : 1.45; const rise = eio(heroShow); const sc = sc0 * (0.72 + 0.28 * eo(heroShow));
         hero.scale.setScalar(sc);
-        // rises out of the open shell and settles into a hover
+        // GACHA-CRANE-5: it comes up from below the open shell, slowly at first, and settles into a hover (no pop, no overshoot)
         const hover = 1.55 + Math.sin(this.t * 1.4) * 0.05 * (this.ready ? 1 : 0);
-        hero.position.set(0, 0.9 + (hover - 0.9) * eo(heroShow) + (this.isBoard ? 0.1 : 0), 0);
+        hero.position.set(0, -0.35 + (hover + 0.35) * rise + (this.isBoard ? 0.1 : 0), 0);
         if (this.auto && this.ready && !this.o.reduced) this.yaw += dt * (rank >= 3 ? 0.45 : 0.7);
         else if (!this.auto) { this.yaw += this.vYaw * dt; this.vYaw *= Math.exp(-3.2 * dt); }
-        const spinIn = (1 - eo(heroShow)) * 5.2;
+        const spinIn = (1 - eio(heroShow)) * 3.2;
         if (this.isBoard) hero.rotation.set(0.85 + (this.pitch - 0.25) * 0.8, this.yaw * 0.35 + spinIn * 0.3, 0, "YXZ");
         else hero.rotation.set(0.5 + (this.pitch - 0.25), this.yaw + spinIn, 0.15, "YXZ");
       }

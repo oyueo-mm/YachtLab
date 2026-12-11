@@ -164,3 +164,18 @@ describe("resample (ConvolverNode needs the context's own rate)", () => {
     }
   });
 });
+
+describe("GACHA-CRANE-5 chute guard", () => {
+  it("a capsule pushed hard at the chute from the pile side stays out of the hole; one dropped from the claw's height still goes through", () => {
+    const p = new CranePhysics(3, 0, (i) => i % 8);
+    const mk = (x: number, y: number, z: number, vx = 0, vz = 0) => {
+      const c = (p as unknown as { spawn: (i: number, col: number, x: number, y: number, z: number) => { body: { velocity: { set: (a: number, b: number, c: number) => void }; position: { y: number } } } }).spawn(p.capsules.length, 0, x, y, z);
+      c.body.velocity.set(vx, 0, vz); return c;
+    };
+    const rolled = [mk(0.4, 0.5, 1.5, 6, 0), mk(2.0, 0.5, -0.2, 0, 6), mk(0.5, 0.5, 0.9, 4, 3)];
+    const dropped = mk(DIM.chuteX, 4, DIM.chuteZ);
+    for (let i = 0; i < 240; i++) p.step(1 / 60, { x: 0, y: 30, z: 0 }, []);
+    for (const c of rolled) expect(c.body.position.y).toBeGreaterThan(0.2);
+    expect(dropped.body.position.y).toBeLessThan(-0.5);
+  });
+});
