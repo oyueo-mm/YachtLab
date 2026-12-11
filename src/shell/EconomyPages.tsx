@@ -559,6 +559,28 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   const toolbar = useRef<HTMLDivElement>(null);
   const toolbarTop = useRef<{ top: number; scrollY: number; browsing: boolean } | null>(null);
   const page = useRef<HTMLElement>(null);
+  // MOBILE-PERF-1 (D-1270): this used to read the toolbar's rect in a layout effect on every render, forcing a full-page layout
+  // each time (0.3 s+ on the shop home at 4x CPU). The position is now recorded only when the player acts (pointer, key, change,
+  // scroll — the layout is clean by then) and read back in the layout effect only when the page really switches mode.
+  const browsingNow = useRef(browsing);
+  browsingNow.current = browsing;
+  useEffect(() => {
+    const record = () => {
+      const el = toolbar.current;
+      if (el) toolbarTop.current = { top: el.getBoundingClientRect().top, scrollY: window.scrollY, browsing: browsingNow.current };
+    };
+    let frame = 0;
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; record(); }); };
+    const opts = { capture: true, passive: true } as const;
+    const events = ["pointerdown", "keydown", "input", "change", "focusin"] as const;
+    window.addEventListener("scroll", onScroll, { passive: true });
+    for (const name of events) document.addEventListener(name, record, opts);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      for (const name of events) document.removeEventListener(name, record, opts);
+    };
+  }, []);
   useLayoutEffect(() => {
     const el = toolbar.current;
     if (!el) return;
@@ -571,8 +593,9 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
       const max = document.documentElement.scrollHeight - window.innerHeight;
       if (want > max && page.current) page.current.style.minHeight = `${page.current.offsetHeight + (want - max)}px`;
       window.scrollTo(0, want);
+      toolbarTop.current = { top: el.getBoundingClientRect().top, scrollY: window.scrollY, browsing };
     } else if (before && before.browsing === browsing && page.current?.style.minHeight && !isFiltered(q) && q.category === null) page.current.style.minHeight = "";
-    toolbarTop.current = { top: el.getBoundingClientRect().top, scrollY: window.scrollY, browsing };
+    else if (before && before.browsing !== browsing) toolbarTop.current = { ...before, browsing };
   });
   const detailCount = [q.price, q.band, q.collection, q.own].filter((v) => v !== "all").length;
   const appliedCount = detailCount + (q.tier !== "all" ? 1 : 0);

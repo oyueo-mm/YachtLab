@@ -65,7 +65,7 @@ test("끄기 설정(off)이면 롤아웃과 상관없이 Canvas2D", async ({ pag
   await expect(page.locator(".nextgfx-canvas")).toHaveCount(0);
 });
 
-const ROLLED_OUT = ["board.ice", "board.desert", "board.volcano", "board.deep_sea", "board.zen_garden", "board.sakura", "board.meadow", "board.ink_landscape"];
+const ROLLED_OUT = ["board.ice", "board.desert", "board.volcano", "board.deep_sea", "board.zen_garden", "board.sakura", "board.meadow", "board.ink_landscape", "board.ocean", "board.forest", "board.flower_field", "board.space", "board.neon", "board.aurora", "board.storm", "board.gold_table", "board.marble", "board.cafe", "board.arcade_screen", "board.sea_chart"];
 for (const id of ROLLED_OUT) {
   test(`${id}: Lv.3 던지기 뒤에도 WebGL2 보드판이 오류 없이 주사위 아래에 남는다`, async ({ page }) => {
     test.setTimeout(120000);
@@ -92,3 +92,32 @@ for (const id of ROLLED_OUT) {
     expect(errors).toEqual([]);
   });
 }
+
+test("ENGINE-NEXT-PERF-1: 보드판을 다시 들어가도 WebGL 컨텍스트와 셰이더를 새로 만들지 않고, 나갈 때 GPU 객체가 남지 않는다", async ({ page }) => {
+  test.setTimeout(120000);
+  await withMotion(page);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await ownLook(page, { board: "board.sakura", boardLv: 3 }, "all");
+  const perf = () => page.evaluate(() => (window as unknown as { __yachtlabNextPerf?: { contexts: number; reused: number; programsBuilt: number; programHits: number; parked: number } }).__yachtlabNextPerf ?? null);
+  await page.goto("#solo");
+  await expect(page.locator(".nextgfx-canvas")).toHaveCount(1, { timeout: 60000 });
+  const first = await perf();
+  expect(first?.contexts).toBe(1);
+  for (let i = 0; i < 2; i++) {
+    await page.evaluate(() => { location.hash = "#home"; });
+    await expect(page.locator(".nextgfx-canvas")).toHaveCount(0);
+    await page.evaluate(() => { location.hash = "#solo"; });
+    await expect(page.locator(".nextgfx-canvas")).toHaveCount(1, { timeout: 60000 });
+  }
+  const again = await perf();
+  // one context for all three entries, its programs compiled once, and the parked canvas holds no board
+  expect(again?.contexts).toBe(1);
+  expect(again?.programsBuilt).toBe(first?.programsBuilt);
+  expect(again?.programHits ?? 0).toBeGreaterThan(first?.programHits ?? 0);
+  await page.evaluate(() => { location.hash = "#home"; });
+  await expect(page.locator(".nextgfx-canvas")).toHaveCount(0);
+  expect((await perf())?.parked).toBe(1);
+  expect(await failures(page)).toEqual({});
+  expect(errors).toEqual([]);
+});

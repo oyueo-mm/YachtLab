@@ -61,7 +61,8 @@ export function ConfirmDialog({
       <p id={id + "m"}>{message}</p>
       {children}
       <div className="confirm-actions">
-        <button type="button" className="secondary" onClick={onCancel} autoFocus>
+        {/* MOBILE-PERF-1 (D-1270): autoFocus only for a dialog that mounts open. A closed one calling focus() at mount forced a full-page layout (~0.7-1 s on the shop at 4x CPU); showModal() focuses the first button itself. */}
+        <button type="button" className="secondary" onClick={onCancel} autoFocus={open}>
           {cancelLabel}
         </button>
         <button type="button" className="primary" disabled={confirmDisabled} onClick={() => {

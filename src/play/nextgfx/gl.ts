@@ -69,43 +69,111 @@ float fbm3(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 3; i++) { s += a *
 vec2 curl(vec2 p){ float e = .05; float a = fbm3(p + vec2(0., e)), b = fbm3(p - vec2(0., e)), c = fbm3(p + vec2(e, 0.)), d = fbm3(p - vec2(e, 0.)); return vec2(a - b, -(c - d)) / (2. * e); }
 `;
 
-function compile(gl: GL, type: number, src: string, name: string) {
-  const s = gl.createShader(type)!;
-  gl.shaderSource(s, src);
-  gl.compileShader(s);
-  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-    const log = gl.getShaderInfoLog(s) ?? "";
-    gl.deleteShader(s);
-    throw new Error(`Shader compile failed (${name}): ${log.split("\n").slice(0, 3).join(" ")}`);
+/* ENGINE-NEXT-PERF-1: programs are shared per GL context (the same shader pair is compiled once per context, whatever scene or mount asks for it),
+ * compiled without waiting (KHR_parallel_shader_compile: compile + link are queued here, the status is read only when the program is first used, and
+ * the runtime holds the first frame back until the driver reports every program done), and evicted by reference count + age beyond a small cap. */
+const COMPLETION_STATUS_KHR = 0x91b1;
+const MAX_PROGRAMS = 24;
+type Entry = { p: WebGLProgram; v: WebGLShader; f: WebGLShader; name: string; refs: number; ok: boolean; done: boolean; loc: Map<string, WebGLUniformLocation | null> };
+type Store = { map: Map<string, Entry>; parallel: boolean };
+const stores = new WeakMap<GL, Store>();
+
+/** Counters the runtime reports (window.__yachtlabNextPerf, written by the board mount); they cost nothing to keep. */
+export const perf = { contexts: 0, parked: 0, reused: 0, programsBuilt: 0, programHits: 0, programEvicted: 0, leaked: 0, readyWaitMs: 0, lastMount: null as null | Record<string, number> };
+
+function storeOf(gl: GL): Store {
+  let s = stores.get(gl);
+  if (!s) {
+    s = { map: new Map(), parallel: !!gl.getExtension("KHR_parallel_shader_compile") };
+    stores.set(gl, s);
   }
   return s;
+}
+
+function build(gl: GL, vs: string, fs: string, name: string, varyings?: string[]): Entry {
+  const v = gl.createShader(gl.VERTEX_SHADER)!, f = gl.createShader(gl.FRAGMENT_SHADER)!;
+  gl.shaderSource(v, vs);
+  gl.compileShader(v);
+  gl.shaderSource(f, fs);
+  gl.compileShader(f);
+  const p = gl.createProgram()!;
+  gl.attachShader(p, v);
+  gl.attachShader(p, f);
+  if (varyings) gl.transformFeedbackVaryings(p, varyings, gl.INTERLEAVED_ATTRIBS);
+  gl.linkProgram(p);
+  perf.programsBuilt++;
+  return { p, v, f, name, refs: 0, ok: false, done: false, loc: new Map() };
+}
+
+/** Reads the (possibly still pending) link result once; throws with the shader log when the program is bad. */
+function verify(gl: GL, st: Store, key: string, e: Entry) {
+  if (e.ok) return;
+  if (!gl.getProgramParameter(e.p, gl.LINK_STATUS)) {
+    const log = (s: WebGLShader, tag: string) => (gl.getShaderParameter(s, gl.COMPILE_STATUS) ? "" : `Shader compile failed (${e.name}.${tag}): ${(gl.getShaderInfoLog(s) ?? "").split("\n").slice(0, 3).join(" ")}`);
+    const why = log(e.v, "vs") || log(e.f, "fs") || `Shader link failed (${e.name}): ${gl.getProgramInfoLog(e.p)}`;
+    gl.deleteProgram(e.p);
+    gl.deleteShader(e.v);
+    gl.deleteShader(e.f);
+    st.map.delete(key);
+    throw new Error(why);
+  }
+  e.ok = true;
+  gl.deleteShader(e.v);
+  gl.deleteShader(e.f);
+}
+
+/** True when the driver has finished compiling every program of this context (always true without KHR_parallel_shader_compile). */
+export function programsReady(gl: GL): boolean {
+  const st = stores.get(gl);
+  if (!st || !st.parallel) return true;
+  for (const e of st.map.values()) {
+    if (e.ok || e.done) continue;
+    if (!gl.getProgramParameter(e.p, COMPLETION_STATUS_KHR)) return false;
+    e.done = true;
+  }
+  return true;
 }
 
 /** A linked program with cached uniform locations and small typed setters. */
 export class Prog {
   readonly p: WebGLProgram;
-  private loc = new Map<string, WebGLUniformLocation | null>();
+  private e: Entry;
+  private st: Store;
+  private key: string;
+  private released = false;
   constructor(private gl: GL, vs: string, fs: string, name: string, varyings?: string[]) {
-    const p = gl.createProgram()!;
-    const v = compile(gl, gl.VERTEX_SHADER, vs, name + ".vs"), f = compile(gl, gl.FRAGMENT_SHADER, fs, name + ".fs");
-    gl.attachShader(p, v);
-    gl.attachShader(p, f);
-    if (varyings) gl.transformFeedbackVaryings(p, varyings, gl.INTERLEAVED_ATTRIBS);
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`Shader link failed (${name}): ${gl.getProgramInfoLog(p)}`);
-    gl.deleteShader(v);
-    gl.deleteShader(f);
-    this.p = p;
+    const st = (this.st = storeOf(gl));
+    const key = (this.key = `${name}\u0001${varyings ? varyings.join(",") : ""}\u0001${vs}\u0001${fs}`);
+    let e = st.map.get(key);
+    if (e) {
+      perf.programHits++;
+      st.map.delete(key); // re-insert: the map's order is the age order
+    } else e = build(gl, vs, fs, name, varyings);
+    st.map.set(key, e);
+    e.refs++;
+    this.e = e;
+    this.p = e.p;
+    if (st.map.size > MAX_PROGRAMS) for (const [k, o] of st.map) {
+      if (st.map.size <= MAX_PROGRAMS) break;
+      if (o.refs > 0) continue;
+      gl.deleteProgram(o.p);
+      if (!o.ok) { gl.deleteShader(o.v); gl.deleteShader(o.f); }
+      st.map.delete(k);
+      perf.programEvicted++;
+    }
   }
+  private ready() { if (!this.e.ok) verify(this.gl, this.st, this.key, this.e); }
   use() {
+    this.ready();
     this.gl.useProgram(this.p);
     return this;
   }
   u(n: string) {
-    let l = this.loc.get(n);
+    this.ready();
+    let l = this.e.loc.get(n);
     if (l === undefined) {
       l = this.gl.getUniformLocation(this.p, n);
-      this.loc.set(n, l);
+      this.e.loc.set(n, l);
     }
     return l;
   }
@@ -124,7 +192,31 @@ export class Prog {
     if (l) gl.uniform1i(l, unit);
     return this;
   }
-  dispose() { this.gl.deleteProgram(this.p); }
+  /** Gives the program back to the context's store: it stays compiled for the next scene that asks for it and is evicted only when unused and old. */
+  dispose() {
+    if (this.released) return;
+    this.released = true;
+    this.e.refs = Math.max(0, this.e.refs - 1);
+  }
+}
+
+/** Puts the context's shared state back to the defaults, so a context handed to another scene carries nothing over from the last one. */
+export function resetGlState(gl: GL) {
+  for (const cap of [gl.BLEND, gl.DEPTH_TEST, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST, gl.RASTERIZER_DISCARD, gl.POLYGON_OFFSET_FILL, gl.SAMPLE_ALPHA_TO_COVERAGE]) gl.disable(cap);
+  gl.blendFunc(gl.ONE, gl.ZERO);
+  gl.blendEquation(gl.FUNC_ADD);
+  gl.depthMask(true);
+  gl.depthFunc(gl.LESS);
+  gl.colorMask(true, true, true, true);
+  gl.clearColor(0, 0, 0, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.bindVertexArray(null);
+  gl.bindBuffer(gl.ARRAY_BUFFER, null);
+  gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, null);
+  gl.useProgram(null);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  const units = Math.min(8, gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS) as number);
+  for (let i = units - 1; i >= 0; i--) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, null); }
 }
 
 export type Target = { tex: WebGLTexture; fbo: WebGLFramebuffer; w: number; h: number };

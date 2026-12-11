@@ -1,5 +1,5 @@
 import { DiceInput } from "./input";
-import { probeCaps, FULLSCREEN_VS, type GL } from "./gl";
+import { probeCaps, FULLSCREEN_VS, perf, programsReady, resetGlState, type GL } from "./gl";
 
 /**
  * ENGINE-NEXT-2B runtime: one WebGL2 canvas inside the dice tray (under the dice), one board scene, a fixed-step
@@ -124,6 +124,97 @@ class GpuTimer {
   }
 }
 
+
+/**
+ * ENGINE-NEXT-PERF-1 context pool. A WebGL context (and the programs compiled in it) is the expensive part of entering a board, so a finished mount
+ * parks its canvas + context instead of losing it, and the next mount (another board, another level, a quality change, the same board again) takes
+ * it over: no second context, no second shader compile. At most POOL_MAX contexts are parked, each is dropped after PARK_MS of disuse, and a parked
+ * canvas shrinks to 1×1 so it holds no drawing buffer. `antialias` is a context attribute, so a parked context serves only mounts of the same kind.
+ */
+type Slot = { canvas: HTMLCanvasElement; gl: GL; vao: WebGLVertexArrayObject; aa: boolean; busy: boolean; timer: number; owned: Map<object, string> };
+const KINDS = ["Texture", "Buffer", "Framebuffer", "Renderbuffer", "TransformFeedback", "VertexArray", "Query"] as const;
+/**
+ * A pooled context outlives its scenes, so whatever a scene forgot to delete would pile up in it (a lost context used to hide that). The slot records
+ * every GPU object a mount creates and deletes the leftovers when the mount ends; `perf.leaked` counts them so a scene that leaks is visible in the numbers.
+ * Programs are not tracked: they belong to the context's program store.
+ */
+function trackOwned(gl: GL, owned: Map<object, string>) {
+  const g = gl as unknown as Record<string, (...a: unknown[]) => unknown>;
+  for (const k of KINDS) {
+    const make = g["create" + k].bind(gl), drop = g["delete" + k].bind(gl);
+    g["create" + k] = () => { const o = make() as object | null; if (o) owned.set(o, k); return o; };
+    g["delete" + k] = (o: unknown) => { owned.delete(o as object); return drop(o); };
+  }
+}
+function sweepOwned(s: Slot) {
+  const proto = WebGL2RenderingContext.prototype as unknown as Record<string, (this: GL, o: unknown) => void>;
+  for (const [o, k] of s.owned) { perf.leaked++; try { proto["delete" + k].call(s.gl, o); } catch { /* context gone */ } }
+  s.owned.clear();
+}
+const POOL_MAX = 2;
+const PARK_MS = 180000;
+const pool: Slot[] = [];
+const dropSlot = (s: Slot) => {
+  window.clearTimeout(s.timer);
+  const i = pool.indexOf(s);
+  if (i >= 0) pool.splice(i, 1);
+  try { s.gl.getExtension("WEBGL_lose_context")?.loseContext(); } catch { /* already gone */ }
+  s.canvas.remove();
+};
+function acquireSlot(aa: boolean): { slot: Slot; reused: boolean } {
+  for (const s of pool) {
+    if (s.busy || s.aa !== aa) continue;
+    if (s.gl.isContextLost()) { dropSlot(s); break; }
+    window.clearTimeout(s.timer);
+    s.busy = true;
+    perf.reused++;
+    perf.parked = pool.filter((x) => !x.busy).length;
+    return { slot: s, reused: true };
+  }
+  const canvas = document.createElement("canvas");
+  canvas.className = "board-fx-canvas nextgfx-canvas";
+  canvas.setAttribute("aria-hidden", "true");
+  const gl = canvas.getContext("webgl2", { alpha: false, antialias: aa, depth: true, premultipliedAlpha: false, powerPreference: "high-performance" });
+  if (!gl) throw new Error("Cannot create a WebGL2 context.");
+  gl.getExtension("KHR_parallel_shader_compile");
+  gl.getExtension("EXT_color_buffer_float");
+  gl.getExtension("EXT_color_buffer_half_float");
+  gl.getExtension("OES_texture_float_linear");
+  perf.contexts++;
+  const slot: Slot = { canvas, gl, vao: gl.createVertexArray()!, aa, busy: true, timer: 0, owned: new Map() };
+  trackOwned(gl, slot.owned);
+  pool.push(slot);
+  return { slot, reused: false };
+}
+function releaseSlot(s: Slot) {
+  s.busy = false;
+  if (s.gl.isContextLost() || pool.filter((x) => !x.busy).length > POOL_MAX) return dropSlot(s);
+  sweepOwned(s);
+  resetGlState(s.gl);
+  s.canvas.remove();
+  s.canvas.width = 1;
+  s.canvas.height = 1;
+  perf.parked = pool.filter((x) => !x.busy).length;
+  s.timer = window.setTimeout(() => dropSlot(s), PARK_MS);
+}
+
+/** Warms the context for a scene without drawing it: the scene creates its programs (compiled in parallel by the driver), then lets go. */
+export function prewarmScene(factory: SceneFactory, q: QualityName, art: Rt["art"]): void {
+  const caps = probeCaps();
+  if (!caps.ok) return;
+  const par = QUALITY[q];
+  const { slot } = acquireSlot(par.aa);
+  const scene = factory();
+  try {
+    const rt = {
+      gl: slot.gl, canvas: slot.canvas, vao: slot.vao, w: 2, h: 2, A: 1.6, level: 1, q: par, t: STILL_T, input: null as unknown as DiceInput, art, invalidate: () => {},
+    } as Rt;
+    scene.init(rt);
+  } catch { /* the real mount reports it */ }
+  try { scene.dispose(); } catch { /* ignore */ }
+  releaseSlot(slot);
+}
+
 export type NextGfxOptions = {
   tray: HTMLElement;
   factory: SceneFactory;
@@ -144,7 +235,7 @@ export class NextGfx {
   private raf = 0;
   private last = 0;
   private acc = 0;
-  private clock = 0;
+  private clock = STILL_T;
   private dirty = true;
   private visible = true;
   private disposed = false;
@@ -157,29 +248,33 @@ export class NextGfx {
   private measuring = false;
   private bufferLabel = "";
 
+  private slot: Slot;
+  private waitSince = performance.now();
+  private shown = false;
+  private mountedAt = performance.now();
+  private onCtxLost = (e: Event) => { e.preventDefault(); this.fail("The graphics context was lost."); };
+
   constructor(private o: NextGfxOptions) {
     const caps = probeCaps();
     if (!caps.ok) throw new Error(caps.reason);
-    this.canvas = document.createElement("canvas");
-    this.canvas.className = "board-fx-canvas nextgfx-canvas";
-    this.canvas.setAttribute("aria-hidden", "true");
     const q = QUALITY[o.quality];
-    const gl = this.canvas.getContext("webgl2", { alpha: false, antialias: q.aa, depth: true, premultipliedAlpha: false, powerPreference: "high-performance" });
-    if (!gl) throw new Error("Cannot create a WebGL2 context.");
-    gl.getExtension("EXT_color_buffer_float");
-    gl.getExtension("EXT_color_buffer_half_float");
-    gl.getExtension("OES_texture_float_linear");
-    this.gl = gl;
+    const got = acquireSlot(q.aa);
+    this.slot = got.slot;
+    const gl = (this.gl = got.slot.gl);
+    this.canvas = got.slot.canvas;
+    // hidden until the first frame: while the driver finishes compiling, the tray shows its Canvas2D / CSS floor instead of an empty black canvas
+    this.canvas.style.visibility = "hidden";
     this.timer = new GpuTimer(gl);
     this.input = new DiceInput(o.tray, () => this.wake());
     this.rt = {
-      gl, canvas: this.canvas, vao: gl.createVertexArray()!, w: 1, h: 1, A: 1, level: o.level, q, t: STILL_T, input: this.input,
+      gl, canvas: this.canvas, vao: got.slot.vao, w: 1, h: 1, A: 1, level: o.level, q, t: STILL_T, input: this.input,
       art: o.art, invalidate: () => { this.dirty = true; this.wake(); },
     };
-    this.canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.fail("The graphics context was lost."); });
+    this.canvas.addEventListener("webglcontextlost", this.onCtxLost);
     o.tray.prepend(this.canvas);
     this.scene = o.factory();
     this.measure();
+    const t0 = performance.now();
     try {
       this.scene.init(this.rt);
       this.scene.resize(this.rt);
@@ -187,6 +282,7 @@ export class NextGfx {
       this.dispose();
       throw e;
     }
+    perf.lastMount = { reusedContext: got.reused ? 1 : 0, initMs: performance.now() - t0 };
     this.ro = new ResizeObserver(() => { this.measure(); this.scene.resize(this.rt); this.dirty = true; this.wake(); });
     this.ro.observe(o.tray);
     if (typeof IntersectionObserver !== "undefined") {
@@ -195,6 +291,19 @@ export class NextGfx {
     }
     document.addEventListener("visibilitychange", this.onVis);
     this.wake();
+  }
+
+  /** A quality change in place (the effect tier moved): same context, same programs; only the simulation grids, counts and buffer density follow. */
+  setQuality(quality: QualityName, scale: number): boolean {
+    const q = QUALITY[quality];
+    if (q.aa !== this.slot.aa) return false; // antialiasing belongs to the context: the caller rebuilds
+    this.o.scale = scale;
+    this.rt.q = q;
+    this.measure();
+    this.scene.resize(this.rt);
+    this.dirty = true;
+    this.wake();
+    return true;
   }
 
   private fail(why: string) {
@@ -221,8 +330,11 @@ export class NextGfx {
 
   setLevel(level: Level) {
     if (this.rt.level === level) return;
+    const was = this.rt.level;
     this.rt.level = level;
     this.input.clear();
+    // back to the still world: drop what the dice stirred up (heat, pools, wakes) so Lv.1 is always the base environment
+    if (level === 1 && was > 1) this.scene.resize(this.rt);
     this.dirty = true;
     this.wake();
   }
@@ -256,6 +368,8 @@ export class NextGfx {
     if (this.disposed || this.lostWhy) return;
     const gl = this.gl;
     if (gl.isContextLost()) { this.fail("The graphics context was lost."); return; }
+    // the driver compiles the programs in parallel: hold the first frame (never longer than 10 s) instead of blocking the main thread on the link
+    if (!this.shown && !programsReady(gl) && now - this.waitSince < 10000) { this.raf = requestAnimationFrame((t) => this.frame(t)); return; }
     const moving = this.rt.level >= 2;
     const dtRaw = this.last ? Math.min(0.1, (now - this.last) / 1000) : 1 / 60;
     this.last = now;
@@ -282,6 +396,11 @@ export class NextGfx {
     }
     this.timer.end();
     this.timer.poll();
+    if (!this.shown) {
+      this.shown = true;
+      this.canvas.style.visibility = "";
+      if (perf.lastMount) { perf.lastMount.firstFrameAfterMountMs = performance.now() - this.mountedAt; perf.readyWaitMs = performance.now() - this.waitSince; }
+    }
     if (this.measuring) this.cpu.push(performance.now() - a);
     this.dirty = false;
     if (moving) this.raf = requestAnimationFrame((t) => this.frame(t));
@@ -297,8 +416,9 @@ export class NextGfx {
     document.removeEventListener("visibilitychange", this.onVis);
     this.input.dispose();
     try { this.scene.dispose(); } catch { /* the context may be gone */ }
-    this.gl.getExtension("WEBGL_lose_context")?.loseContext();
-    this.canvas.remove();
+    this.canvas.removeEventListener("webglcontextlost", this.onCtxLost);
+    this.canvas.style.visibility = "";
+    releaseSlot(this.slot);
   }
 }
 

@@ -77,12 +77,15 @@ void main(){
   vec2 wob = vec2(sin(p.y * 70. + uT * 2.1), cos(p.x * 60. + uT * 1.7)) * .0016 * uMove * (1. + heat * 2.) + vec2(sin(uBigAge * 55. + p.y * 30.), cos(uBigAge * 47. + p.x * 30.)) * .0022 * shake;
   vec2 f = (p + wob) * 560.;
   // plates and cracks
-  vec3 v = voro(f * .0085);
-  vec3 v2 = voro(f * .021 + 17.);
+  // large plates with ragged, warped edges; the cracks pinch and swell, and a few fine hairline cracks run only in some places
+  vec2 warp = vec2(fbm3(f * .012 + 2.), fbm3(f * .012 + 9.)) - .5;
+  vec3 v = voro(f * .0036 + warp * .35);
+  vec3 v2 = voro(f * .008 + 17. + warp * .25);
   float e = v.y - v.x, e2 = v2.y - v2.x;
-  float widen = .02 + .05 * heat + .014 * (fbm3(f * .02) - .5) + .03 * pool;
+  float pinch = (.5 + 1.5 * fbm3(f * .012 + 3.)) * smoothstep(.3, .55, fbm3(f * .008 + 41.) + .25 * (1. - vUv.y));
+  float widen = (.045 + .06 * heat + .012 * (fbm3(f * .02) - .5) + .03 * pool) * pinch;
   float crack = smoothstep(widen, widen * .3, e);
-  float crack2 = smoothstep(widen * .8, widen * .2, e2) * .75;
+  float crack2 = smoothstep(widen * .5, widen * .12, e2) * .6 * smoothstep(.62, .78, fbm3(f * .02 + 21.)) * .5;
   float bevel = smoothstep(widen + .09, widen, min(e, e2 * 1.3)) * (1. - max(crack, crack2));
   float coolMix = crack2 * (1. - crack);
   // temperature of the lava in the cracks: drifts with time, hotter near the bottom river and where the dice warmed it
@@ -102,11 +105,12 @@ void main(){
   }
   // plate surface: obsidian with a faint sheen that changes per plate, and the glow of the lava spilling over it
   float tilt = hash21(vec2(v.z * 91., 3.));
-  float sheen = pow(max(0., 1. - abs(fract(dot(f, vec2(.012, .02)) + tilt * 4.) * 2. - 1.)), 6.);
+  float sheen = pow(max(0., 1. - abs(fract(dot(f, vec2(.008, .013)) + tilt * 4.) * 2. - 1.)), 4.) + .6 * pow(max(0., 1. - abs(fract(dot(f, vec2(-.004, .009)) + tilt * 7.) * 2. - 1.)), 10.);
   vec3 plate = mix(vec3(.025, .02, .024), vec3(.085, .07, .08), fbm(f * .03 + v.z * 20.));
-  plate += vec3(.16, .15, .19) * sheen * (.25 + .6 * tilt) * smoothstep(.12, .35, e);
+  plate += vec3(.2, .17, .2) * sheen * (.3 + .8 * tilt) * smoothstep(.1, .4, e) * (.6 + .6 * fbm3(f * .05 + v.z * 9.));
+  plate += vec3(.5, .22, .08) * pow(max(0., 1. - e * 2.4), 3.) * (.04 + .12 * (1. - vUv.y));   // lava light mirrored in the glassy rim of every plate
   plate += vec3(.02) * (hash21(floor(f * 1.5)) - .5);
-  float glowK = exp(-min(e, e2 * 1.4) * 8.) * (.4 + heat * 1.2 + .35 * (1. - vUv.y));
+  float glowK = exp(-min(e, e2 * 1.4) * 6.) * (.4 + heat * 1.2 + .35 * (1. - vUv.y));
   vec3 col = plate + vec3(.9, .25, .05) * glowK * .55;
   col += vec3(1., .5, .15) * bevel * (.5 + temp * .6) * .55;
   // lava in the crack
@@ -169,6 +173,7 @@ export class VolcanoScene implements NextScene {
     this.dp = new Prog(rt.gl, FULLSCREEN_VS, DRAW_FS, "volcano.draw");
   }
   resize(rt: Rt) {
+    this.warm = false;
     this.st?.dispose();
     const { w, h } = gridSize(rt);
     this.st = new Pingpong(rt.gl, w, h);
@@ -188,8 +193,19 @@ export class VolcanoScene implements NextScene {
     if (this.rolls !== input.rolls) this.rolls = input.rolls;
   }
 
+  private warm = false;
   update(rt: Rt, dt: number, n: number) {
     this.big.push(rt.input.takeBigs());
+    if (!this.warm) {
+      this.warm = true;
+      for (let i = 0; i < 90; i++) {
+        this.up.use().tex("uS", 0, this.st.read.tex).v2("uTexel", 1 / this.st.w, 1 / this.st.h).f("uA", rt.A);
+        if (i === 0) this.splats.upload(this.up); else this.up.i("uN", 0);
+        runPass(rt, this.st.write, this.up);
+        this.st.swap();
+      }
+      this.splats.clear();
+    }
     if (rt.level < 2) return;
     this.big.step(dt);
     if (rt.level >= 3) this.gather(rt);
@@ -208,7 +224,7 @@ export class VolcanoScene implements NextScene {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, rt.w, rt.h);
     gl.disable(gl.BLEND);
-    this.dp.use().tex("uS", 0, this.st.read.tex).f("uA", rt.A).f("uT", rt.t).f("uMove", rt.level >= 2 ? 1 : 0).f("uMoveT", rt.level >= 2 ? rt.t : 0)
+    this.dp.use().tex("uS", 0, this.st.read.tex).f("uA", rt.A).f("uT", rt.t).f("uMove", 1).f("uMoveT", rt.t)
       .f("uBig", rt.level >= 2 && this.big.active ? this.big.k : 0).f("uBigAge", this.big.age).f("uBigKind", this.big.kind);
     gl.bindVertexArray(rt.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
