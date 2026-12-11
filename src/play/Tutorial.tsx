@@ -8,18 +8,19 @@ import { useDiceBusy } from "../useDiceBusy";
 import { diceRenderer, useSettings } from "../settings";
 import { TutorialRules } from "./TutorialRules";
 import { finishTutorial } from "./tutorial-progress";
+import { Scoreboard } from "../Scoreboard";
 import { Spotlight } from "../ui/Spotlight";
 
 const steps = [
-  { kind: "roll", values: [6, 6, 3, 2, 1], text: "한 차례에 최대 3번 굴려요. 굴리기를 눌러요." },
-  { kind: "keep", id: 0, text: "6이 둘이에요. 킵하면 다음 굴림에서 그대로 남아요." },
-  { kind: "keep", id: 1, text: "같은 눈이 많을수록 점수가 커요. 6을 하나 더 킵해요." },
-  { kind: "release", id: 1, text: "마음이 바뀌면 킵한 주사위를 다시 눌러 풀 수 있어요." },
-  { kind: "keep", id: 1, text: "6을 다시 킵해요." },
-  { kind: "roll", values: [6, 6, 6, 4, 2], text: "킵하지 않은 주사위만 다시 굴려요." },
-  { kind: "keep", id: 2, text: "6이 늘었어요. 킵해요." },
-  { kind: "roll", values: [6, 6, 6, 6, 2], text: "마지막 굴림이에요. 6이 더 나오길 노려요." },
-  { kind: "score", text: "6이 넷이라 헥사 24점이에요. 눌러 기록해요." },
+  { kind: "roll", values: [6, 6, 3, 2, 1], text: "굴려요" },
+  { kind: "keep", id: 0, text: "킵해요" },
+  { kind: "keep", id: 1, text: "하나 더 킵해요" },
+  { kind: "release", id: 1, text: "다시 누르면 풀려요" },
+  { kind: "keep", id: 1, text: "다시 킵해요" },
+  { kind: "roll", values: [6, 6, 6, 4, 2], text: "킵 안 한 것만 다시 굴려요" },
+  { kind: "keep", id: 2, text: "6이 늘었어요, 킵해요" },
+  { kind: "roll", values: [6, 6, 6, 6, 2], text: "마지막 굴림이에요" },
+  { kind: "score", text: "헥사 24점, 눌러 기록해요" },
 ] as const;
 
 /**
@@ -103,13 +104,17 @@ export default function Tutorial({ onExit, practiceOnly = false, lesson = false 
       {completed ? (
         <div className="tutorial-result">
           <p className="game-feedback" role="status"><Check size={16} aria-hidden="true" /> 헥사 {game.cards[0].sixes}점 기록 완료</p>
-          {lesson && <p>같은 눈을 모으려고 킵하고, 마지막에 가장 좋은 칸을 골라 기록했어요.</p>}
           {!practiceOnly && !lesson && <TutorialRules />}
           <button type="button" className="primary" onClick={onExit}>{lesson ? "다음" : practiceOnly ? "오프라인 대전으로" : "계속하기"}</button>
         </div>
       ) : (
         <div className="guided-board">
+          <div className="guided-sheet" aria-hidden="true" inert><Scoreboard state={game} labels={["나", "상대"]} tones={["me", "opp"]} round={1} /></div>
           <section className="game-board throw-tray" aria-label="연습 보드">
+            <div className="board-top">
+              <span className="turn-indicator"><i />나의 차례</span>
+              <span><span className="board-round">라운드 1/12 · </span>굴림 <b>{game.rolls}</b> / 3</span>
+            </div>
             <div className="guided-dice" data-physical={wants3d || undefined} data-focus-die={keep}>
               <DiceArea state={game} animate rollEvent={game.rolls} interactive={!busy && keep !== undefined} focusDie={keep} onToggle={hold}
                 forceRenderer={wants3d && !rendererRequested ? "2.5d" : undefined}
@@ -119,7 +124,7 @@ export default function Tutorial({ onExit, practiceOnly = false, lesson = false 
             {!preparing && <Spotlight selectors={spotlightSelectors} text={instruction.text} step={instruction.kind} />}
             <div className="roll-area">
               <button type="button" className={`primary roll-button${instruction.kind === "roll" ? " guided-target" : ""}`} disabled={preparing || queuedRoll || busy || instruction.kind !== "roll"} onClick={roll}>
-                <Dices size={18} aria-hidden="true" /> {game.rolls === 0 ? "주사위 굴리기" : "다시 굴리기"}
+                <Dices size={20} aria-hidden="true" /> {game.rolls === 0 ? "주사위 굴리기" : "다시 굴리기"}<span>{3 - game.rolls}회 남음</span>
               </button>
             </div>
             <div className={scoreTurn ? "guided-target" : "guided-inactive"} inert={!scoreTurn}>
