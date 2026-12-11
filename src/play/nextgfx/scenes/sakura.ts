@@ -174,6 +174,49 @@ void main(){
   float lite = smoothstep(.42, .72, dap);
   vec3 col = base * (.82 + .34 * mix(.3, 1., lite * uMove + (1. - uMove) * .5));
   col += vec3(.16, .06, .08) * lite * .35 * uMove;
+  // cherry branches reaching in from the top corners, in bloom: they sway with the same air that carries the petals
+  {
+    float sway = uT * .5;
+    for (int b = 0; b < 2; b++) {
+      float fb = float(b);
+      vec2 q = b == 0 ? p : vec2(uA - p.x, p.y);
+      float len = uA * (.5 - .08 * fb);
+      float u = q.x / len;
+      float yb = (.9 - .06 * fb) - .2 * u + .035 * sin(q.x * 7. + fb * 2. + sway * .6 + w.x * .5) - .04 * u * u;
+      float th = (.016 * (1. - u) + .003) * step(0., u) * step(u, 1.);
+      float d = abs(q.y - yb);
+      float wood = smoothstep(th, th * .6, d) * step(0., u) * step(u, 1.);
+      // two twigs forking off
+      for (int k = 0; k < 2; k++) {
+        float fk = float(k);
+        float ux = .25 + .3 * fk + .05 * fb;
+        float tw = (q.x - ux * len);
+        float ty = (.9 - .06 * fb) - .2 * ux - .04 * ux * ux - (fk == 0. ? -.07 : .08) * tw / len * 4. * (fk == 0. ? 1. : -1.) * .5 + .02 * sin(tw * 12. + sway);
+        wood = max(wood, smoothstep(.006, .002, abs(q.y - ty)) * step(0., tw) * step(tw, .16));
+      }
+      col = mix(col, vec3(.1, .055, .05) * (.8 + .5 * fbm3(p * 60.)), wood * .94);
+      // blossoms along the branch and its twigs: five rounded petals, deeper pink in the middle, a few buds
+      vec2 g = p / .034; vec2 id = floor(g);
+      float near = smoothstep(.13, .0, d) * step(0., u) * step(u, 1.02);
+      near = max(near, smoothstep(.13, .0, abs(q.y - yb - .06 * sin(q.x * 9.))) * .0);
+      for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+        vec2 cid = id + vec2(float(i), float(j));
+        vec2 cc = (cid + .5 + (hash22(cid + 5. * fb) - .5) * .7) * .034;
+        vec2 cq = b == 0 ? cc : vec2(uA - cc.x, cc.y);
+        float cu = cq.x / len;
+        float cyb = (.9 - .06 * fb) - .2 * cu + .035 * sin(cq.x * 7. + fb * 2. + sway * .6) - .04 * cu * cu;
+        float dens = smoothstep(.12, .0, abs(cq.y - cyb)) * step(0., cu) * step(cu, 1.);
+        if (hash21(cid + 9. + fb) > dens * .95) continue;
+        vec2 off = (cc - p) + vec2(sin(sway + cid.x), cos(sway * .8 + cid.y)) * .003 * uMove;
+        vec2 fq = -off / (.012 + .008 * hash21(cid + 2.));
+        float r = length(fq), a = atan(fq.y, fq.x) + hash21(cid) * 6.28;
+        float pet = smoothstep(1., .85, r / (.55 + .45 * pow(abs(cos(a * 2.5)), .8)));
+        vec3 pc = mix(vec3(1., .88, .92), vec3(.98, .6, .72), smoothstep(.9, .1, r) * .8 + .2 * hash21(cid + 4.));
+        pc = mix(pc, vec3(.8, .2, .35), smoothstep(.22, .0, r));
+        col = mix(col, pc, pet * .96);
+      }
+    }
+  }
   vec2 vq = (vUv - .5) * vec2(1.15, 1.);
   col *= 1. - smoothstep(.4, .98, length(vq)) * .4;
   o = vec4(col, 1.);

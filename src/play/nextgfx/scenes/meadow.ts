@@ -54,6 +54,65 @@ void main(){
   o = vec4(col, 1.);
 }`;
 
+// what stands in the grass and above it: wildflowers, two small trees seen from above at the far corners, and bees on their rounds (premultiplied alpha)
+const DECOR_FS = `#version 300 es
+precision highp float;
+${GLSL_COMMON}
+in vec2 vUv; out vec4 o;
+uniform float uA, uT;
+void main(){
+  vec2 p = vUv * vec2(uA, 1.);
+  vec3 col = vec3(0.); float a = 0.;
+  // shadows of the two trees on the grass (drawn first, under everything else of this pass)
+  float shade = 0.;
+  for (int k = 0; k < 2; k++) {
+    vec2 c = k == 0 ? vec2(uA * .06, .9) : vec2(uA * .95, .1);
+    float r = .12;
+    shade = max(shade, smoothstep(r * 1.15, r * .5, length((p - c - vec2(.04, -.045)) * vec2(1., 1.1))));
+  }
+  col = vec3(0.); a = shade * .38;
+  // wildflowers, in loose groups
+  vec2 g = p / .11; vec2 id = floor(g);
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 cid = id + vec2(float(i), float(j));
+    float grp = smoothstep(.35, .7, fbm3(cid * .5 + 3.));
+    if (hash21(cid + 4.) > .15 + grp * .55) continue;
+    vec2 cc = (cid + .5 + (hash22(cid + 2.) - .5) * .8) * .11;
+    vec2 q = (p - cc - vec2(sin(uT * 1.1 + cid.x * 3.), cos(uT * .9 + cid.y * 2.)) * .0025) / (.011 + .008 * hash21(cid + 6.));
+    float kind = floor(hash21(cid + 8.) * 3.);
+    float r = length(q), an = atan(q.y, q.x) + hash21(cid) * 6.28;
+    float pet = smoothstep(1., .8, r / (.6 + .4 * pow(abs(cos(an * (kind < 1.5 ? 2.5 : 3.))), .7)));
+    vec3 pc = kind < .5 ? vec3(.97, .97, 1.) : kind < 1.5 ? vec3(1., .85, .2) : vec3(.62, .45, .92);
+    pc *= .75 + .3 * smoothstep(.0, 1., r);
+    pc = mix(pc, kind < .5 ? vec3(.98, .8, .15) : vec3(.9, .55, .1), smoothstep(.3, .15, r));
+    col = mix(col, pc, pet); a = max(a, pet);
+  }
+  // two little trees from above: a lumpy crown with lit and shaded leaf clusters
+  for (int k = 0; k < 2; k++) {
+    vec2 c = k == 0 ? vec2(uA * .06, .9) : vec2(uA * .95, .1);
+    vec2 q = (p - c) / .12;
+    float lump = 1. + .16 * sin(atan(q.y, q.x) * 7. + float(k) * 2.) + .08 * (fbm3(q * 5.) - .5);
+    float crown = smoothstep(1., .92, length(q) / lump);
+    float lite = smoothstep(-.6, .7, dot(normalize(q + 1e-4), vec2(-.6, .7)) * length(q) + .3 * (fbm3(q * 9.) - .5));
+    vec3 cc = mix(vec3(.04, .15, .05), vec3(.22, .5, .17), lite) * (.85 + .3 * hash21(floor(q * 14.)));
+    col = mix(col, cc, crown); a = max(a, crown);
+  }
+  // bees: a body with two stripes and a blur of wings, buzzing along a figure-eight
+  for (int k = 0; k < 2; k++) {
+    float fk = float(k);
+    float ph = uT * (.35 + .1 * fk) + fk * 2.5;
+    vec2 c = vec2(uA * (.3 + .4 * fk) + .12 * sin(ph), .32 + .26 * fk + .07 * sin(ph * 2.));
+    vec2 d = p - c;
+    vec2 q = d / .012;
+    float body = smoothstep(1., .7, length(q * vec2(.8, 1.5)));
+    vec3 bc = mix(vec3(1., .78, .1), vec3(.08, .06, .03), step(.5, fract(q.x * 1.2 + .5)));
+    float wing = smoothstep(1., .5, length((q - vec2(.2, .9 * (.6 + .4 * sin(uT * 60. + fk)))) * vec2(.9, 1.6))) * .55;
+    col = mix(col, vec3(.95, .97, 1.), wing); a = max(a, wing);
+    col = mix(col, bc, body); a = max(a, body);
+  }
+  o = vec4(col * a, a);
+}`;
+
 const BLADE_VS = `#version 300 es
 precision highp float;
 ${GLSL_COMMON}
@@ -106,7 +165,7 @@ void main(){
   o = vec4(col, 1.);
 }`;
 
-type G = { grass: Pingpong; up: Prog; gp: Prog; bp: Prog; blades: WebGLBuffer | null; count: number; gust: number; gustX: number };
+type G = { grass: Pingpong; up: Prog; gp: Prog; bp: Prog; xp: Prog; blades: WebGLBuffer | null; count: number; gust: number; gustX: number };
 const SEGS = 5;
 
 export class MeadowScene implements NextScene {
@@ -123,6 +182,7 @@ export class MeadowScene implements NextScene {
       up: new Prog(gl, FULLSCREEN_VS, UPDATE_FS, "meadow.update"),
       gp: new Prog(gl, FULLSCREEN_VS, GROUND_FS, "meadow.ground"),
       bp: new Prog(gl, BLADE_VS, BLADE_FS, "meadow.blade"),
+      xp: new Prog(gl, FULLSCREEN_VS, DECOR_FS, "meadow.decor"),
     };
   }
 
@@ -203,12 +263,19 @@ export class MeadowScene implements NextScene {
     gl.vertexAttribDivisor(loc, 0);
     gl.disableVertexAttribArray(loc);
     gl.disable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    g.xp.use().f("uA", rt.A).f("uT", rt.t);
+    gl.bindVertexArray(rt.vao);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindVertexArray(null);
+    gl.disable(gl.BLEND);
   }
 
   dispose() {
     const g = this.g;
     if (!g) return;
     g.grass?.dispose();
-    for (const p of [g.up, g.gp, g.bp]) p?.dispose();
+    for (const p of [g.up, g.gp, g.bp, g.xp]) p?.dispose();
   }
 }
