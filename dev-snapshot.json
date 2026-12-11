@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 201,
-  "active": 102,
+  "tasks": 202,
+  "active": 103,
   "byStage": {
    "done": 89,
    "deploy": 7,
-   "dev": 31,
+   "dev": 32,
    "verify": 53,
    "merge": 8,
    "research": 8,
@@ -5381,6 +5381,46 @@
    "targetDate": null,
    "decisions": [
     "SEO 긴 소개는 sr-only 단락으로 유지"
+   ]
+  },
+  {
+   "id": "IN-APP-1",
+   "goal": "인스타그램 등 인앱 브라우저 유입 시 로그인·PWA 설치 불가를 첫 화면에서 안내하고 외부 브라우저 열기 흐름을 고친다",
+   "cycle": "UX-NEXT",
+   "track": "MOBILE",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": null,
+   "risk": null,
+   "thread": "Fix login and PWA from in-app browsers",
+   "branch": "claude/project-thread-p578qp",
+   "prs": [],
+   "head": "457acc5",
+   "updatedAt": "2026-12-11T15:59:39Z",
+   "lastStep": "구현·단위·Playwright(pwa.spec 22/22)·tsc·build 통과, PR 생성 전",
+   "nextStep": "독립 검증 후 병합",
+   "remaining": 1,
+   "remainingFirst": [
+    "독립 검증(high), 병합"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 4
+   },
+   "agent": null,
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "홈 인앱 알림 추가, Meta 계열 구분, Android intent에서 Chrome 고정 제거"
    ]
   },
   {
@@ -11925,8 +11965,14 @@
   ]
  },
  "decisions": {
-  "total": 594,
+  "total": 595,
   "latest": [
+   {
+    "n": 1280,
+    "id": "D-1280",
+    "title": "인스타그램 등 앱 안 브라우저(인앱)로 들어온 사람에게 첫 화면에서 바로 \"기본 브라우저로 열기\"를 안내한다: Meta 계열(Instagram·Facebook·Messenger·Threads)을 별도 종류로 구분하고(TikTok·Pinterest·BAND 감지 추가), Android 외",
+    "file": "docs/context/decisions/D-1280.md"
+   },
    {
     "n": 1271,
     "id": "D-1271",
@@ -12160,12 +12206,6 @@
     "id": "D-1101",
     "title": "다인전 리뷰 모델은 1:1 제품 리뷰(v5-R)를 N명으로 일반화한 것이다: 이번 턴은 승리점수율 최대화, 이후 전원 DP Expert, 상대 분포는 기기에 이미 있는 PMF 은행에서 읽는다. 새 자산·서버·AI 모델 변경은 없다 (2026-12-02, MULTI-REVIEW-1)",
     "file": "docs/context/decisions/D-1101.md"
-   },
-   {
-    "n": 1100,
-    "id": "D-1100",
-    "title": "3·4인 리뷰의 판단 손실·주사위 운은 공동 1위 분배 승리점수율(단독 1위 1, k명 공동 1위 1/k, 합 1, N=2에서 1:1 값과 동일)로 정의하고 1:1과 같은 정확도 식·임계값을 쓴다. 기대 순위·순위 분포는 보조로 정확 계산한다 (2026-12-02, MULTI-REVIE",
-    "file": "docs/context/decisions/D-1100.md"
    }
   ],
   "legacyCount": 431
