@@ -8,7 +8,7 @@
   "thread": "Rebuild tutorial to match in-game UI",
   "branch": "claude/project-thread-8acutz",
   "prs": [],
-  "head": "",
+  "head": null,
   "last_success_step": "구현·로컬 시험(onboarding 22/25, 실패 3건 중 2건은 main에서도 실패하는 환경 건, 1건은 단독 재실행 통과)",
   "tests": [
     {
@@ -34,11 +34,20 @@
     }
   ],
   "model_assignment": {
+    "tier": "sonnet-medium",
+    "effort": "medium",
     "model": "sonnet",
-    "effort": "default",
+    "rationale": "일반 UI 개편",
     "verified": "unverifiable"
   },
   "metrics": {
-    "owner_questions": 0
-  }
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-11T16:10:00Z",
+  "next_steps": [
+    "독립 검증",
+    "병합·배포"
+  ],
+  "approvals": []
 }
