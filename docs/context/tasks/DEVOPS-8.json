@@ -7,11 +7,9 @@
  "status": "in_progress",
  "thread": "Speed up and stabilize CI",
  "branch": "claude/project-thread-2rjhxf",
- "prs": [
-  583
- ],
+ "prs": [],
  "head": null,
- "last_success_step": "#583 병합(WebGL2·크레인 단독 단계, trace 보존), 기준선 측정, 문서 작성",
+ "last_success_step": "product-ai:28 실패 분포 분석(24 실행, 11~31초·실패 38~39초), product-ai를 단독 단계에 추가",
  "tests": [
   {
    "name": "vitest tests/ci-shard-impact.test.ts (로컬)",
@@ -23,15 +21,18 @@
   "DEVOPS-7"
  ],
  "remaining": [
-  "병합 후 20건 이상 재측정(문서 §5)",
-  "PR #581 병합 확인",
-  "취소·반복 실패 분류",
-  "느린 시험·고정 대기 분석"
+  "PR #581 처리(#582와 무관하게 크레인 시험 skip 순서, main 대비 유효성 확인)",
+  "기준선 재측정(ci-baseline)과 DEVOPS-8 보고서",
+  "불안정 시험 분류(크레인·10연·물리·온라인)"
  ],
  "decisions": [
   {
    "what": "WebGL2 spec은 단독 단계로 분리(D-1250)",
    "why": "3회 동일 위치 타임아웃, 실패 구간이 WebGL 시험과 전부 겹침"
+  },
+  {
+   "what": "product-ai.spec.ts도 단독 단계(GFX_SPECS)에 추가",
+   "why": "WASM 은행 생성이 CPU 지배적이라 첫 판단 대기 11~31초로 흔들리고 34초 한도에서 main 2회 실패, 타임아웃 확대 없이 경합 제거"
   }
  ],
  "model_assignment": {
@@ -45,10 +46,9 @@
   "owner_questions": 0,
   "manual_interventions": 0
  },
- "updated_at": "2026-12-10T06:55:00Z",
+ "updated_at": "2026-12-11T15:50:00Z",
  "next_steps": [
-  "문서 PR 병합",
-  "재측정"
+  "PR 생성, 독립 검증 요청, #582에 rebase 후 browser(4) 재실행으로 확인"
  ],
  "approvals": []
 }

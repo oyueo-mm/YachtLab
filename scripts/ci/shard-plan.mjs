@@ -40,10 +40,13 @@ export const PERF_SPECS = ["a2-online.spec.ts"];
  * core, so a sibling worker's ordinary spec (the emote shop thumbnail, next1-thumb-update:19) never got a rendered frame for
  * the whole 45 s test timeout while 5 of them ran back to back in the other worker (ENGINE-NEXT-3, 3 runs, always the same
  * test at 55.1 s; it passes alone in 9 s). The same happened to onboarding-shop:6 in the next run with no ENGINE-NEXT-3 spec
- * present, right after the crane lab specs (each opens the 3D lab, 16-50 s of software rendering). These run last in their shard, alone (one worker), like PERF_SPECS; the planner
+ * present, right after the crane lab specs (each opens the 3D lab, 16-50 s of software rendering).
+ * product-ai.spec.ts is the same kind of CPU hog from the other side: its first decision needs the WASM analysis bank built
+ * in the page (11-31 s across 24 CI runs, the 34 s wait failed 2 of 2 at 38-39 s on shard 4; 16 s alone on a 2-core limit),
+ * so it is both a victim of the sibling worker and a starver of it. These run last in their shard, alone (one worker), like PERF_SPECS; the planner
  * counts their time double because the second worker does not help them. Add a spec here when it drives WebGL2 on CI.
  */
-export const GFX_SPECS = ["gacha-crane-lab.spec.ts", "next-board-prod.spec.ts", "nextgfx-lab.spec.ts"];
+export const GFX_SPECS = ["gacha-crane-lab.spec.ts", "next-board-prod.spec.ts", "nextgfx-lab.spec.ts", "product-ai.spec.ts"];
 const phaseOf = (f) => (PERF_SPECS.includes(f) ? "perf" : GFX_SPECS.includes(f) ? "gfx" : "parallel");
 
 export function specFiles(dir = join(root, "tests/ui")) {
