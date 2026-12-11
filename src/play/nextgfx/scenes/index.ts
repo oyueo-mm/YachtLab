@@ -19,6 +19,7 @@ import { marbleScene } from "./marble";
 import { cafeScene } from "./cafe";
 import { arcadeScene } from "./arcade";
 import { chartScene } from "./chart";
+import { MATERIALS, materialScene } from "./material";
 
 export type NextBoard = { id: string; factory: SceneFactory };
 /** The boards that have a WebGL2 scene (names and notes for the admin lab: src/lab/nextgfx/labtext.ts). */
@@ -43,4 +44,5 @@ export const NEXT_BOARDS: NextBoard[] = [
   { id: "board.cafe", factory: cafeScene },
   { id: "board.arcade_screen", factory: arcadeScene },
   { id: "board.sea_chart", factory: chartScene },
+  ...MATERIALS.map((m) => ({ id: m.id, factory: () => materialScene(m) })),
 ];
