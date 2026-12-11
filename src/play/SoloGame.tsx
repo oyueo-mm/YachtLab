@@ -20,7 +20,7 @@ import MobileQuickScore from "../MobileQuickScore";
 import { BonusChip } from "../BonusChip";
 import { useYachtReady } from "../yacht-moment";
 import { saveMultiReplay } from "../multi-replay-storage";
-import { categories, total, upper, type Action, type Category } from "../engine";
+import { allDiceHeld, categories, total, upper, type Action, type Category } from "../engine";
 import { useGameShortcuts } from "../ui/shortcuts";
 import { useGameSounds, useThrowGesture } from "../game-feel";
 import { Celebrate } from "../ui/Celebrate";
@@ -164,7 +164,7 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
   };
   const newBest = !!result && result.before !== null && result.record.score > result.before;
   const firstRecord = !!result && result.before === null;
-  const gesture = useThrowGesture(canAct && state.rolls < 3, () => act({ type: "roll" }));
+  const gesture = useThrowGesture(canAct && state.rolls < 3 && !allDiceHeld(state), () => act({ type: "roll" }));
   const yachtReady = useYachtReady(state.dice, state.rolls, !state.done && card.yacht === undefined);
   const celebration = useGameSounds(state.cards, state.done, state.done ? (newBest || firstRecord ? "win" : "draw") : null);
   const [zeroNotice, clearZero] = useZeroScoreNotice(state.cards, () => ({}), record.current.metadata.id);
@@ -178,7 +178,7 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
   }, [result, name]);
   const toggle = (id: number) => act({ type: "hold", ids: state.dice.filter((d) => (d.id === id ? !d.held : d.held)).map((d) => d.id) });
   const keys = useGameShortcuts({
-    active: canAct && !state.done, dice: state.dice, rolls: state.rolls, canRoll: canAct && state.rolls < 3, roll: () => act({ type: "roll" }),
+    active: canAct && !state.done, dice: state.dice, rolls: state.rolls, canRoll: canAct && state.rolls < 3 && !allDiceHeld(state), roll: () => act({ type: "roll" }),
     toggle, setAll: (held) => act({ type: "hold", ids: held ? state.dice.map((d) => d.id) : [] }),
     open: categories.filter((c) => card[c] === undefined), record: recordScore,
   });
@@ -231,7 +231,7 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
             </div>
             <DiceArea key={record.current.metadata.id} state={state} colors={diceLookOf(look)} material={diceMaterialOf(look)} card={state.cards[0]} interactive={canAct} animate={active} rollEvent={rollEvent} onToggle={toggle} onOrder={(ids) => act({ type: "order", ids })} />
             <div className="roll-area">
-              <button className="primary roll-button" disabled={!canAct || state.rolls >= 3} onClick={() => act({ type: "roll" })}>
+              <button className="primary roll-button" disabled={!canAct || state.rolls >= 3 || allDiceHeld(state)} onClick={() => act({ type: "roll" })}>
                 <Dices size={20} />
                 {state.rolls === 0 ? "주사위 굴리기" : "다시 굴리기"}
                 <span>{3 - state.rolls}회 남음</span>

@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAiReactions } from "../ai-social/useAiReactions";
 import { finalScoreEvent, publicEventOf } from "../ai-social/events";
 import { Dices, RotateCcw, ChevronRight, History, SlidersHorizontal } from "lucide-react";
-import { categories, createGame, transition, total, type Category } from "../engine";
+import { allDiceHeld, categories, createGame, transition, total, type Category } from "../engine";
 import { type Algorithm, type Decision } from "../ai";
 import { aiTier, aiTiers } from "../ai-display";
 import { runJob, createDecisionSession } from "../client";
@@ -253,7 +253,7 @@ export default function HumanGame({
   const can = !suspended && state.player === humanSeat && !state.done && !busy && !rolling;
   // The AI's turn is shown on the roll button itself (no separate spinner): thinking, throwing, then writing the score.
   const aiStatus = busy && !state.done ? (rolling ? "AI 굴리는 중…" : aiPreviewCategory !== null || state.player === humanSeat ? "AI 점수 기록 중" : "AI 생각 중…") : null;
-  const gesture = useThrowGesture(can && state.rolls < 3, () => act({ type: "roll" }));
+  const gesture = useThrowGesture(can && state.rolls < 3 && !allDiceHeld(state), () => act({ type: "roll" }));
   const yachtReady = useYachtReady(state.dice, state.rolls, state.player === humanSeat && !state.done && state.cards[humanSeat].yacht === undefined);
   // The dice keep the recorder's skin while a record moment is on (NEXT-2 §7), then follow the turn.
   const momentOwner = useMomentOwner();
@@ -273,7 +273,7 @@ export default function HumanGame({
   };
   const mine = state.player === humanSeat;
   const keys = useGameShortcuts({
-    active: can, dice: state.dice, rolls: state.rolls, canRoll: can && state.rolls < 3, roll: () => act({ type: "roll" }),
+    active: can, dice: state.dice, rolls: state.rolls, canRoll: can && state.rolls < 3 && !allDiceHeld(state), roll: () => act({ type: "roll" }),
     toggle: (id) => act({ type: "hold", ids: state.dice.filter((d) => (d.id === id ? !d.held : d.held)).map((d) => d.id) }),
     setAll: (held) => act({ type: "hold", ids: held ? state.dice.map((d) => d.id) : [] }),
     open: categories.filter((c) => state.cards[humanSeat][c] === undefined), record: recordScore,
@@ -364,7 +364,7 @@ export default function HumanGame({
               onOrder={(ids) => act({ type: "order", ids })}
             />
             <div className="roll-area">
-              <button className={"primary roll-button" + (aiStatus ? " ai-turn" : "")} disabled={!can || state.rolls >= 3} aria-live={aiStatus ? "polite" : undefined} onClick={() => act({ type: "roll" })}>
+              <button className={"primary roll-button" + (aiStatus ? " ai-turn" : "")} disabled={!can || state.rolls >= 3 || allDiceHeld(state)} aria-live={aiStatus ? "polite" : undefined} onClick={() => act({ type: "roll" })}>
                 <Dices size={20} />
                 {aiStatus ?? (state.rolls === 0 ? "주사위 굴리기" : "다시 굴리기")}
                 {!aiStatus && <span>{3 - state.rolls}회 남음</span>}

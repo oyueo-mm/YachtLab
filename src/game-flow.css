@@ -722,4 +722,9 @@
 }
 
 /* AI-SOCIAL-1 prototype: the AI's reaction floats over the board corner; it never shifts layout or blocks input. */
-.ai-react-bubble { position: absolute; top: 8px; right: 8px; z-index: 6; pointer-events: none; max-width: 70%; }
+.ai-react-bubble { position: absolute; top: 8px; right: 8px; z-index: 6; pointer-events: none; max-width: 78%; }
+/* UX-AUDIT-1: the AI's reaction is a part of the match, so it reads at a glance (was 13.5 px text / 22 px emote). */
+.ai-react-bubble .feed-msg { height: auto; min-height: 46px; max-width: 100%; padding: 6px 16px; border-radius: 23px; font-size: 17px; line-height: 1.25; white-space: normal; box-shadow: inset 0 0 0 2px var(--orange), 0 6px 18px rgb(0 0 0 / 30%); }
+.ai-react-bubble .feed-msg .feed-text { overflow: visible; word-break: keep-all; overflow-wrap: anywhere; }
+.ai-react-bubble .feed-msg.emote .feed-text, .ai-react-bubble .feed-msg.emote .emote-glyph { font-size: 38px; line-height: 1; }
+.ai-react-bubble .feed-from { font-size: 13px; }
