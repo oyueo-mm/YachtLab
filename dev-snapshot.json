@@ -3048,14 +3048,14 @@
    "branch": "claude/project-thread-2rjhxf",
    "prs": [],
    "head": null,
-   "updatedAt": "2026-12-11T15:50:00Z",
-   "lastStep": "product-ai:28 실패 분포 분석(24 실행, 11~31초·실패 38~39초), product-ai를 단독 단계에 추가",
+   "updatedAt": "2026-12-11T19:20:00Z",
+   "lastStep": "draw-crane:105 제품 경합 수정+재현 시험, online:279 시험 경합 수정; fx-full-house:34 재현 불가(미해결)",
    "nextStep": "PR 생성, 독립 검증 요청, #582에 rebase 후 browser(4) 재실행으로 확인",
    "remaining": 3,
    "remainingFirst": [
-    "PR #581 처리(#582와 무관하게 크레인 시험 skip 순서, main 대비 유효성 확인)",
-    "기준선 재측정(ci-baseline)과 DEVOPS-8 보고서",
-    "불안정 시험 분류(크레인·10연·물리·온라인)"
+    "fx-full-house:34 재현·원인",
+    "병합 후 20건 이상 재측정과 보고서 §5",
+    "취소·반복 실패 분류"
    ],
    "dependsOn": [
     "DEVOPS-7"
@@ -3081,7 +3081,8 @@
    "targetDate": null,
    "decisions": [
     "WebGL2 spec은 단독 단계로 분리(D-1250)",
-    "product-ai.spec.ts도 단독 단계(GFX_SPECS)에 추가"
+    "product-ai.spec.ts도 단독 단계(GFX_SPECS)에 추가",
+    "draw-crane 결제 중 기계 실패 경합은 제품 수정(craneBrokenRef)"
    ]
   },
   {
