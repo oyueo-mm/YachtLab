@@ -45,7 +45,7 @@ uniform float uA, uT, uMove, uBig, uBigAge, uBigKind;
 float canopy(vec2 f, float t){
   vec2 q = f * .0075 + vec2(sin(t * .13), cos(t * .1)) * .4 * 1.;
   float leaves = fbm(q + fbm3(q * 2. + t * .05) * .8);
-  return smoothstep(.5, .62, leaves);
+  return smoothstep(.45, .7, leaves);
 }
 float firefly(vec2 p, float id, float t, vec2 scarePos, float scare){
   vec2 base = vec2(hash11(id * 1.3) * uA, hash11(id * 2.7));
@@ -64,20 +64,60 @@ void main(){
   float t = uT * uMove;
   // moss floor
   float m1 = fbm(f * .012), m2 = fbm(f * .05 + 4.), m3 = hash21(floor(f * 1.3));
-  vec3 col = mix(vec3(.07, .15, .08), vec3(.2, .36, .15), m1 * .7 + m2 * .4);
-  col *= .88 + .24 * m3;
+  vec3 col = mix(vec3(.08, .17, .09), vec3(.22, .38, .16), m1 * .8 + m2 * .3);
+  col *= .94 + .12 * m3;
+  col = mix(col, vec3(.3, .46, .2), smoothstep(.62, .8, fbm3(f * .03 + 14.)) * .5);
   // soil patches and roots
   float soil = smoothstep(.62, .75, fbm(f * .02 + 9.));
   col = mix(col, vec3(.16, .1, .06), soil * .6);
-  // leaf litter: little ellipses
-  vec2 lc = floor(f * .03); vec2 lf = fract(f * .03) - .5 + (hash22(lc + 2.) - .5) * .5;
-  float lh = hash21(lc);
-  float ang = lh * 6.28; vec2 lr = vec2(cos(ang) * lf.x + sin(ang) * lf.y, -sin(ang) * lf.x + cos(ang) * lf.y);
-  float leaf = smoothstep(.5, .35, length(lr * vec2(1., 2.3))) * step(.72, hash21(lc + 5.));
-  col = mix(col, mix(vec3(.55, .32, .1), vec3(.7, .5, .15), hash21(lc + 9.)) * .7, leaf * .8);
-  // ferns: a few feathery fronds
-  float fern = smoothstep(.72, .85, fbm3(f * vec2(.05, .02) + 20.)) * (.5 + .5 * sin(f.y * .55 + f.x * .1));
-  col = mix(col, vec3(.12, .35, .12), fern * .5);
+  // fallen leaves with a midrib and a few lobes, sparse and of different sizes
+  vec2 lc = floor(f * .022); float lh = hash21(lc);
+  if (hash21(lc + 5.) > .78) {
+    vec2 lf = (fract(f * .022) - .5 - (hash22(lc + 2.) - .5) * .5) * 2.4;
+    float ang = lh * 6.28; vec2 lr = vec2(cos(ang) * lf.x + sin(ang) * lf.y, -sin(ang) * lf.x + cos(ang) * lf.y);
+    float lobe = 1. + .18 * sin(lr.x * 9.);
+    float lm = smoothstep(1., .85, length(lr * vec2(1., 2.1 * lobe)));
+    vec3 lcol = mix(vec3(.5, .22, .06), vec3(.78, .52, .14), hash21(lc + 9.)) * (.7 + .3 * smoothstep(.1, .0, abs(lr.y)) * 0. + .25 * hash21(lc + 3.));
+    lcol *= 1. - .35 * smoothstep(.05, .0, abs(lr.y));
+    col = mix(col, lcol, lm * .92);
+  }
+  // roots: dark, gnarled lines that come in from the edge of the board and fade into the moss
+  float rt1 = smoothstep(.016, .0, abs(p.y - (.12 + .1 * sin(p.x * 5. + 1.) + .05 * fbm3(p * 9.))) - .004) * smoothstep(.9, .0, p.x);
+  float rt2 = smoothstep(.014, .0, abs(p.y - (.86 - .09 * sin(p.x * 4.3 + 2.) - .04 * fbm3(p * 8. + 3.))) - .003) * smoothstep(uA * .1, uA, p.x);
+  col = mix(col, vec3(.13, .08, .05) * (.8 + .5 * fbm3(f * .05)), max(rt1, rt2) * .85);
+  // ferns: curled fronds, a midrib with paired leaflets that shorten toward the tip
+  vec2 fg = p / .34; vec2 fid = floor(fg);
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 cid = fid + vec2(float(i), float(j));
+    if (hash21(cid + 17.) < .62) continue;
+    vec2 cen = (cid + .2 + .6 * hash22(cid + 4.)) * .34;
+    float aa = hash21(cid + 6.) * 6.2832;
+    vec2 d = p - cen; vec2 q = vec2(cos(aa) * d.x + sin(aa) * d.y, -sin(aa) * d.x + cos(aa) * d.y) / (.17 + .07 * hash21(cid + 8.));
+    q.x += .25 * q.y * q.y * (hash21(cid + 1.) - .5) * 2.;       // the frond arches
+    if (q.y < 0. || q.y > 1.) continue;
+    float w = .5 * (1. - q.y) * (.45 + .55 * pow(abs(sin(q.y * 17.)), .5));
+    float leaflet = smoothstep(.06, .0, abs(q.x) - w) * smoothstep(.0, .06, q.y);
+    float rib = smoothstep(.02, .0, abs(q.x));
+    vec3 fc = mix(vec3(.16, .42, .13), vec3(.46, .72, .24), q.y * .7 + .3 * hash21(cid + 2.));
+    col = mix(col, mix(fc, vec3(.35, .5, .2), rib * .6), max(leaflet, rib) * .88);
+  }
+  // mushrooms in small groups: a stem and a speckled cap
+  vec2 mg = p / .5; vec2 mid = floor(mg);
+  if (hash21(mid + 33.) > .55) {
+    vec2 mc = (mid + .25 + .5 * hash22(mid + 9.)) * .5;
+    for (int k = 0; k < 3; k++) {
+      float fk = float(k);
+      vec2 mp = mc + vec2(fk * .028 - .03, fk * .01) * (1. + hash21(mid + fk));
+      float sz = .014 + .008 * hash21(mid + fk + 4.);
+      vec2 q = (p - mp) / sz;
+      float stem = smoothstep(.5, .35, abs(q.x)) * smoothstep(-1.2, -.9, q.y) * smoothstep(.1, -.2, q.y);
+      float cap = smoothstep(1., .85, length(q * vec2(.8, 1.25) - vec2(0., .2))) * step(-.1, q.y);
+      vec3 capc = mix(vec3(.7, .12, .08), vec3(.55, .36, .18), step(.5, hash21(mid + 12.))) * (.8 + .3 * (q.y));
+      float dots = step(.8, hash21(floor(q * 4.) + fk)) * smoothstep(.3, .15, length(fract(q * 4.) - .5));
+      col = mix(col, vec3(.85, .8, .7) * .85, stem * .9 * (1. - cap));
+      col = mix(col, mix(capc, vec3(.95, .92, .85), dots * .85), cap);
+    }
+  }
   // dappled sunlight
   float sun = canopy(f, t);
   float shimmer = .85 + .15 * sin(t * 1.3 + f.x * .03) * uMove;
