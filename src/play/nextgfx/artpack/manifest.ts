@@ -133,7 +133,7 @@ export type ActorDef = {
   shadow?: { dx: number; dy: number; blur: number; opacity: number };
 };
 
-export type MomentKind = "straight" | "full" | "small" | "bonus" | "yacht" | "win";
+export type MomentKind = "straight" | "full" | "small" | "bonus" | "yacht" | "win" | "keep";
 /** A special moment (Lv.3): for `duration` seconds the world answers a combination. Any part may be left out. */
 export type MomentDef = {
   duration: number;
@@ -296,7 +296,7 @@ export function parseManifest(raw: unknown): { manifest: ArtPackManifest | null;
   }
   if (actorInst > LIMITS.actorInstances) err(`Actors can be on screen up to ${actorInst} at once; the limit is ${LIMITS.actorInstances}.`);
   for (const [kind, mo] of Object.entries(m.moments ?? {})) {
-    if (!["straight", "full", "small", "bonus", "yacht", "win"].includes(kind)) { err(`moments.${kind}: unknown moment.`); continue; }
+    if (!["straight", "full", "small", "bonus", "yacht", "win", "keep"].includes(kind)) { err(`moments.${kind}: unknown moment.`); continue; }
     if (!mo || !(mo.duration > 0) || mo.duration > 12) err(`moments.${kind}: duration is 0..12 seconds.`);
     for (const id of mo?.spawn ?? []) if (!actorIds.has(id)) err(`moments.${kind}: actor "${id}" does not exist.`);
     if (mo?.overlay && !overlayIds.has(mo.overlay)) err(`moments.${kind}: overlay "${mo.overlay}" has no id in "overlays".`);

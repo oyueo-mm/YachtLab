@@ -134,6 +134,9 @@ describe("manifest: creatures, moments, flow, refraction, fog", () => {
     expect(parseManifest(withActor({ moments: { yacht: { duration: 3, overlay: "none" } } })).manifest).toBeNull();
     expect(parseManifest(withActor({ moments: { jackpot: { duration: 3 } } })).manifest).toBeNull();
   });
+  it("accepts a keep moment (the hold event) and still refuses unknown kinds", () => {
+    expect(parseManifest({ ...ok(), moments: { keep: { duration: 1.5, glow: 0.4 } } }).manifest).not.toBeNull();
+  });
   it("warns when a flow is set without a flow map", () => {
     const r = parseManifest({ ...ok(), flow: { strength: 0.03, cycle: 5 } });
     expect(r.manifest).not.toBeNull();

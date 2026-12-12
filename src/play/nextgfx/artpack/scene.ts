@@ -433,6 +433,8 @@ export class ArtPackScene implements NextScene {
     this.sync(rt);
     const impacts = rt.input.peekImpacts();
     for (const b of rt.input.peekBigs()) this.onMoment(rt, b);
+    // keeping dice (the hold event, no position) is answered by the pack only; no other scene reads it
+    for (let k = rt.input.takeKeeps(); k > 0; k--) this.onMoment(rt, "keep");
     // creatures live in the moving world: one simulation per (pack, level) shown, advanced once per update
     const done = new Set<string>();
     const dice: DieNow[] = [...rt.input.dice.values()].map((d) => ({ x: d.x, y: d.y, vx: d.vx, vy: d.vy, resting: d.resting }));

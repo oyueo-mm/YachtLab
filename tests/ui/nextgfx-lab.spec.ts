@@ -201,6 +201,9 @@ test.describe("아트 팩 연구실", () => {
     await page.evaluate(() => (window as unknown as { __yachtlabArtPack: Handle }).__yachtlabArtPack.emitFx({ type: "yacht", x: 0, y: 0, strength: 1, id: 1 }));
     await expect.poll(async () => (await stats())?.moments ?? 0, { timeout: 20000 }).toBeGreaterThan(0);
     await expect(page.getByTestId("apl-moment-yacht")).toBeEnabled();
+    const before = (await stats())?.moments ?? 0;
+    await tap(page.getByTestId("apl-moment-keep"));
+    await expect.poll(async () => (await stats())?.moments ?? 0, { timeout: 20000 }).toBeGreaterThan(before);
     await tap(lab.getByRole("button", { name: "Lv.1", exact: true }));
     await expect(page.getByTestId("apl-moment-yacht")).toBeDisabled();
     await expect.poll(async () => (await stats())?.actorStats ?? null, { timeout: 20000 }).toBeNull();

@@ -161,7 +161,7 @@ export function makeDiagnosticPack(theme: ThemeKey, variant: Variant): ArtPackDa
       { id: "school", image: "fish", sheet: { cols: 4, rows: 1, frames: 4, fps: 9 }, size: 0.06, every: strong ? [3, 6] : [7, 12], delay: 1, maxConcurrent: 2, group: { count: [3, 6], spread: 0.04, gap: 0.05 }, path: { from: "any", curve: 0.7 }, speed: [0.05, 0.09], speedVar: 0.5, depth: [0.25, 1], avoid: { radius: 0.3, strength: 1.6 } },
       { id: "giant", image: "big", size: 0.26, minLevel: 3 as const, every: strong ? [12, 20] : [25, 40], delay: 4, path: { from: "left", curve: 0.35 }, speed: [0.022, 0.034], depth: [0.2, 0.5], opacityByDepth: [0.5, 0.8] },
     ],
-    moments: { yacht: { duration: 4, glow: 1.4, flow: 2.5, spawn: ["giant"], overlay: "shafts" }, win: { duration: 5, glow: 1.0, spawn: ["school"] }, straight: { duration: 3, flow: 2, spawn: ["school"] } },
+    moments: { yacht: { duration: 4, glow: 1.4, flow: 2.5, spawn: ["giant"], overlay: "shafts" }, win: { duration: 5, glow: 1.0, spawn: ["school"] }, straight: { duration: 3, flow: 2, spawn: ["school"] }, keep: { duration: 1.6, glow: 0.5 } },
     lighting: { strength: strong ? 0.9 : 0.55, key: { angle: 135, height: 0.7, intensity: 0.55, drift: strong ? 0.6 : 0.25 }, ambient: 0.5, specular: strong ? 0.8 : 0.3, emissive: 1, points: [{ x: 0.5, y: 0.35, radius: 0.5, color: [1, 0.9, 0.7], intensity: strong ? 0.6 : 0.3, flicker: 0.25 }] },
     sprites,
     emitters: [

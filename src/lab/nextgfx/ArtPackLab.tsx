@@ -237,6 +237,7 @@ function ArtPackStage() {
       </div>
       <div className="row chips" role="group" aria-label="주요 연출 시험(Lv.3)">
         {MOMENTS.map((m) => <button key={m.kind} type="button" data-testid={`apl-moment-${m.kind}`} disabled={maxLevel < 3} onClick={() => { unlockAudio(); preview.current?.moment(m.kind); }}>{m.label}</button>)}
+        <button type="button" data-testid="apl-moment-keep" disabled={maxLevel < 3} onClick={() => { unlockAudio(); emitFx({ type: "hold" }); }}>킵(주사위 고정)</button>
         <button type="button" data-testid="apl-score-yacht" disabled={maxLevel < 3} onClick={() => { unlockAudio(); preview.current?.scoreFx("yacht"); }}>요트 점수 기입</button>
       </div>
 
