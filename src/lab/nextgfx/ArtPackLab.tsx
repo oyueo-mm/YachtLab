@@ -14,6 +14,7 @@ import { LIMITS } from "../../play/nextgfx/artpack/manifest";
 import { committedPacks, loadCommittedPack, loadPackFromFiles } from "./artpack-loader";
 import { MANIFEST_TEMPLATE, THEMES, makeDiagnosticPack, makeLegacyPack, type ThemeKey } from "./artpack-diag";
 import { QUALITY_LABEL } from "./labtext";
+import { ITEMS } from "../../economy/live/catalog";
 import "./nextgfx.css";
 
 /**
@@ -21,8 +22,8 @@ import "./nextgfx.css";
  * another pack or against its own Lv.1 / Lv.2 / Lv.3, and tried with real throws. The lab judges nothing about how it looks (that is the OWNER's call);
  * it shows which parts of a pack the engine used, the warnings about the pack, and what it costs. Nothing is saved or sent; picked files stay in the browser.
  */
-type Compare = "one" | "packs" | "levels" | "old";
-const COMPARE_LABEL: Record<Compare, string> = { one: "하나만 보기", packs: "팩 비교(왼쪽 | 오른쪽)", levels: "Lv.1 | Lv.2 | Lv.3", old: "기존 보드판 | 아트 팩" };
+type Compare = "one" | "packs" | "packs3" | "levels" | "old";
+const COMPARE_LABEL: Record<Compare, string> = { one: "하나만 보기", packs: "팩 비교(왼쪽 | 오른쪽)", packs3: "시안 3개 비교", levels: "Lv.1 | Lv.2 | Lv.3", old: "기존 보드판 | 아트 팩" };
 /** Board sizes to judge a pack at. The sizes are approximations of the tray on a few screens (not measured from the game), the dice physics is the game's own. */
 const SIZES = [
   { id: "fit", label: "맞춤", w: 0, h: 0 },
@@ -66,6 +67,9 @@ function ArtPackStage() {
   const [size, setSize] = useState<(typeof SIZES)[number]["id"]>("fit");
   const [packA, setPackA] = useState("diag-a");
   const [packB, setPackB] = useState("diag-b");
+  const [packC, setPackC] = useState("legacy");
+  const [diceId, setDiceId] = useState("");
+  const [diceLevel, setDiceLevel] = useState(1);
   const [mine, setMine] = useState<Mine[]>([]);
   const [, setTick] = useState(0);
   const [error, setError] = useState("");
@@ -107,15 +111,17 @@ function ArtPackStage() {
   const stageSize = SIZES.find((z) => z.id === size && z.w > 0);
   const optA = options.find((o) => o.id === packA) ?? options[0];
   const optB = options.find((o) => o.id === packB) ?? options[Math.min(1, options.length - 1)];
-  const dataA = dataOf(optA), dataB = dataOf(optB);
+  const optC = options.find((o) => o.id === packC) ?? options[Math.min(2, options.length - 1)];
+  const dataA = dataOf(optA), dataB = dataOf(optB), dataC = dataOf(optC);
 
   const views: PackView[] = useMemo(() => {
     if (!dataA) return [];
     if (compare === "levels") return ([1, 2, 3] as const).map((l) => ({ data: dataA, level: l }));
     if (compare === "old") return [{ legacy: true as const, level }, { data: dataA, level }];
     if (compare === "packs" && dataB) return [{ data: dataA, level }, { data: dataB, level }];
+    if (compare === "packs3" && dataB && dataC) return [{ data: dataA, level }, { data: dataB, level }, { data: dataC, level }];
     return [{ data: dataA, level }];
-  }, [dataA, dataB, compare, level]);
+  }, [dataA, dataB, dataC, compare, level]);
   viewsRef.current = views;
   const maxLevel = maxLevelOf(views);
   const nextOn = caps.ok && !error.startsWith("GL:");
@@ -202,9 +208,19 @@ function ArtPackStage() {
         </div>
       </div>
       <div className="apl-pick">
-        <label>{compare === "packs" ? "왼쪽 팩" : "팩"}
+        <label>{compare === "packs" || compare === "packs3" ? "왼쪽 팩" : "팩"}
           <select value={optA?.id} onChange={(e) => setPackA(e.target.value)} data-testid="apl-pack-a">{options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>
         </label>
+        {compare === "packs3" && (
+          <label>가운데 팩
+            <select value={optB?.id} onChange={(e) => setPackB(e.target.value)} data-testid="apl-pack-b">{options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>
+          </label>
+        )}
+        {(compare === "packs3") && (
+          <label>오른쪽 팩
+            <select value={optC?.id} onChange={(e) => setPackC(e.target.value)} data-testid="apl-pack-c">{options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>
+          </label>
+        )}
         {compare === "packs" && (
           <label>오른쪽 팩
             <select value={optB?.id} onChange={(e) => setPackB(e.target.value)} data-testid="apl-pack-b">{options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>
@@ -216,6 +232,15 @@ function ArtPackStage() {
         <label className="apl-file">파일 여러 개 불러오기
           <input type="file" multiple accept="image/*,.json,application/json" data-testid="apl-files" onChange={(e) => { void onFiles(e.target.files, false); e.target.value = ""; }} />
         </label>
+        <label>주사위
+          <select value={diceId} onChange={(e) => setDiceId(e.target.value)} data-testid="apl-dice">
+            <option value="">기본 주사위</option>
+            {ITEMS.filter((i) => i.category === "dice" && !i.retired && !i.id.endsWith(".none")).map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+          </select>
+        </label>
+        <label>주사위 강화
+          <select value={diceLevel} onChange={(e) => setDiceLevel(Number(e.target.value))} data-testid="apl-dice-level">{[1, 2, 3].map((l) => <option key={l} value={l}>Lv.{l}</option>)}</select>
+        </label>
         <button type="button" onClick={copyTemplate}>manifest 견본 복사</button>
       </div>
 
@@ -223,7 +248,7 @@ function ArtPackStage() {
       {error && <p className="ngx-note" role="alert" data-testid="apl-error">{error} <button type="button" onClick={() => setError("")}>닫기</button></p>}
 
       <div className="ngx-stage" ref={wrap} data-mode={nextOn ? "next" : "legacy"} data-testid="apl-stage" style={stageSize ? { width: stageSize.w, maxWidth: "100%", height: stageSize.h, margin: "0 auto" } : undefined}>
-        <FxPreview ref={preview} legacyBoard board={theme.board} boardLevel={1} autoRoll={false} className="ngx-board" label={`${theme.name} 보드판`} />
+        <FxPreview ref={preview} legacyBoard board={theme.board} boardLevel={1} dice={diceId || undefined} diceLevel={diceLevel} autoRoll={false} className="ngx-board" label={`${theme.name} 보드판`} />
         {compare !== "one" && views.length > 1 && (
           <div className="apl-tags" aria-hidden="true">
             {views.map((v, i) => <span key={i} style={{ left: `${(100 * (i + 0.5)) / views.length}%` }}>{compare === "levels" ? `Lv.${v.level}` : v.data ? v.data.manifest.name : "기존 보드판"}</span>)}
