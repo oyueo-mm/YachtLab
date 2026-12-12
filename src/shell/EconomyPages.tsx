@@ -134,14 +134,10 @@ export function GuestWalletNote({ server, go }: { server: string | null; go: Go 
   if (!guestWallet(server)) return null;
   return (
     <div className="econ-note guest-wallet-note" role="note">
-      {/* UX-AUDIT-1 (F-07, D-1291): the two facts a guest must know (where it is kept, when it is deleted) stay in one line;
-          the full wording and the privacy notice are one tap away. Nothing was removed. */}
-      <p><b>게스트 지갑</b> · 이 브라우저에만 저장돼요. 180일 동안 활동이 없으면 삭제돼요.</p>
+      <p><b>게스트 재화</b> · 로그인하지 않아도 서버가 확인한 온라인 경기 보상이 이 브라우저의 게스트 지갑에 쌓이고, 상점과 인벤토리를 그대로 쓸 수 있어요.</p>
+      <p>게스트 지갑은 이 브라우저에 저장된 열쇠로만 찾을 수 있어요. 브라우저 데이터를 지우거나 다른 기기·브라우저를 쓰면 다시 찾을 수 없고, 마지막 활동 후 180일이 지나면 삭제돼요. 로그인하면 지금까지 모은 재화·아이템·진행도를 계정에 보관하고 다른 기기에서도 이어서 즐길 수 있어요.</p>
       <details className="guest-wallet-privacy">
-        <summary>자세히</summary>
-        <p>로그인하지 않아도 서버가 확인한 온라인 경기 보상이 이 브라우저의 게스트 지갑에 쌓이고, 상점과 인벤토리를 그대로 쓸 수 있어요.</p>
-        <p>게스트 지갑은 이 브라우저에 저장된 열쇠로만 찾을 수 있어요. 브라우저 데이터를 지우거나 다른 기기·브라우저를 쓰면 다시 찾을 수 없고, 마지막 활동 후 180일이 지나면 삭제돼요. 로그인하면 지금까지 모은 재화·아이템·진행도를 계정에 보관하고 다른 기기에서도 이어서 즐길 수 있어요.</p>
-        <h3 className="guest-wallet-privacy-title">개인정보 처리 안내</h3>
+        <summary>게스트 지갑 개인정보 처리 안내</summary>
         <GuestWalletPrivacy />
       </details>
       <button type="button" className="secondary" onClick={() => go("profile")}>로그인하고 계정에 보관하기</button>
