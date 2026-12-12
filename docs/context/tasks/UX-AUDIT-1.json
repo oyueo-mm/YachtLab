@@ -12,7 +12,7 @@
     603
   ],
   "head": null,
-  "last_success_step": "#599·#603 병합. 후속: 게스트 지갑 안내 점진 공개(F-07, 경로 위험도 high) PR",
+  "last_success_step": "#616(F-07) 검증 대기. 점수판 상단 보너스 잘림(F-16) 수정·시험 완료, #616 처리 뒤 별도 PR",
   "tests": [
     {
       "name": "vitest 전체 2346 통과",
@@ -60,7 +60,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-12T20:10:00Z",
+  "updated_at": "2026-12-12T21:00:00Z",
   "next_steps": [
     "F-07 PR 병합 후 오늘의 요트·튜토리얼 회귀 점검, 로그인 화면 확인, 작은 글자(F-04)"
   ],

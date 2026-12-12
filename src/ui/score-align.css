@@ -78,6 +78,15 @@
   text-overflow: clip;
   line-height: 1.2;
 }
+/* UX-AUDIT-1 (F-16): "11/63" has to fit the narrow bonus cell of the phone sheets (30-33 px) — it used to be cut to "11 / 6". */
+.scoreboard.scoreboard.scoreboard.scoreboard.scoreboard .bonus-row td .bonus-progress strong {
+  letter-spacing: -0.3px;
+}
+@media (max-width: 420px) {
+  .scoreboard.scoreboard.scoreboard.scoreboard.scoreboard .bonus-row td .bonus-progress strong {
+    font-size: 10.5px;
+  }
+}
 .scoreboard.scoreboard.scoreboard.scoreboard.scoreboard .bonus-row td .bonus-progress .bonus-track {
   flex: none;
   align-self: stretch;
