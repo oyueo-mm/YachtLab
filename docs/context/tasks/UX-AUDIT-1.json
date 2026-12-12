@@ -8,10 +8,11 @@
   "thread": "Research and overhaul service-wide UX",
   "branch": "claude/project-thread-3uzrze",
   "prs": [
-    599
+    599,
+    603
   ],
   "head": null,
-  "last_success_step": "PR #599 병합(전체 고정 굴림 차감·AI 반응·서버 AI 진입 제거). 후속 PR: 문서(docs/ux)·터치 영역·게스트 안내·설정 문단 정리",
+  "last_success_step": "#599·#603 병합. 후속: 게스트 지갑 안내 점진 공개(F-07, 경로 위험도 high) PR",
   "tests": [
     {
       "name": "vitest 전체 2346 통과",
@@ -59,9 +60,9 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-12T07:30:00Z",
+  "updated_at": "2026-12-12T20:10:00Z",
   "next_steps": [
-    "후속 PR 병합 후 남은 화면 점검과 F-04·F-11 개선"
+    "F-07 PR 병합 후 오늘의 요트·튜토리얼 회귀 점검, 로그인 화면 확인, 작은 글자(F-04)"
   ],
   "approvals": []
 }
