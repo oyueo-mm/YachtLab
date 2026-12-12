@@ -199,7 +199,7 @@ void main(){
 export const materialScene = (m: MaterialLook) => new SimScene(m.id, UPDATE, draw(m), (rt, sp) => {
   for (const im of rt.input.takeImpacts()) sp.add(im.x, im.y, 0.06 + 0.035 * im.s, im.kind === "land" ? 0.5 + 0.5 * im.s : 0.2 + 0.3 * im.s, im.kind === "land" ? 0.7 : 0, im.s * 0.5);
   for (const d of rt.input.dice.values()) {
-    if (d.resting) sp.add(d.x, d.y, 0.06, 0.55);
+    if (d.resting) sp.addRim(d.x, d.y, d.id, 0.06, 0.55);
     else if (d.speed > 0.25) sp.add(d.x, d.y, 0.045, 0.18, 0, Math.min(0.55, d.speed * 0.07));
   }
 });

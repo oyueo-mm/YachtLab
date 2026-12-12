@@ -118,5 +118,5 @@ void main(){
 }`;
 export const stormScene = () => new SimScene("board.storm", UPDATE, DRAW, (rt, sp) => {
   for (const im of rt.input.takeImpacts()) sp.add(im.x, im.y, 0.1 + 0.04 * im.s, (im.kind === "impact" ? 0.4 : 0.3) * im.s + 0.1, im.s > 0.8 ? 1 : 0, im.kind === "land" ? 1 : 0.4);
-  for (const d of rt.input.dice.values()) if (d.resting) sp.add(d.x, d.y, 0.07, 0, 0, 0.5);
+  for (const d of rt.input.dice.values()) if (d.resting) sp.addRim(d.x, d.y, d.id, 0.07, 0, 0, 0.5);
 });
