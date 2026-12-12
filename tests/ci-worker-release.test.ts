@@ -90,7 +90,7 @@ describe("release plan", () => {
     expect(edit("// release-guard:auth end", "")).toBe("manual");
     expect(edit("const me = await sessionUser(request, backends);", "const me = { userId: \"u\", restricted: false };")).toBe("manual");
     // ordinary edits outside the auth blocks stay automatic
-    expect(edit("// Server-verified AI match (Phase 4.5): members only, the room plays the AI seat itself.", "// Server-verified AI match.")).toBe("auto");
+    expect(edit("// Server AI matches are retired (D-1292): no room, budget or reward is touched. Past matches stay in the records.", "// Retired.")).toBe("auto");
     expect(authRegions(real)).toHaveLength(4);
     expect(authRegions("// release-guard:auth begin\nx")).toBeNull();
     expect(FILE_LINE_GUARDS.map((g: { file: RegExp }) => g.file.test("worker/src/index.ts"))).toContain(true);

@@ -337,17 +337,6 @@ export class EconomyStore {
     });
   }
 
-  /** Count one server AI match start against today's limit. */
-  startAi(userId: string, now: number): { ok: true } | Fail {
-    return this.sql.transaction(() => {
-      this.ensure(userId, now);
-      const state = loadEconState(this.row()!.data, userId, now);
-      if (state.aiStarts >= ECONOMY.daily.aiStarts) return { ok: false, code: "AI_LIMIT", message: `AI 대전은 하루 ${ECONOMY.daily.aiStarts}번까지 시작할 수 있어요.` } as Fail;
-      this.saveState({ ...state, aiStarts: state.aiStarts + 1 }, now);
-      return { ok: true } as const;
-    });
-  }
-
   rerollQuest(userId: string, index: number | "all", now: number, period: "daily" | "weekly" = "daily", expected?: number): { ok: true; snapshot: EconomySnapshot } | Fail {
     return this.sql.transaction(() => {
       this.ensure(userId, now);

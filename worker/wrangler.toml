@@ -116,7 +116,7 @@ TURN_TIMEOUT_MS = "120000"
 # The account's free daily usage is shared with other Workers: keep this service well inside it.
 MAX_ROOMS = "50"
 DAILY_ROOM_LIMIT = "300"
-# Server AI matches per day: a sub-budget of DAILY_ROOM_LIMIT (quick and invite matches keep the rest).
+# Retired (D-1292): server AI matches no longer exist and nothing reads this value. Kept only because deleting a variable needs manual Worker approval.
 DAILY_AI_LIMIT = "100"
 # Phase 5/6: official coins / gems / quests / achievements / shop (M3i-W30). "off" stops all grants
 # and purchases at once (balances are kept). Rewards only from server-verified matches of members.

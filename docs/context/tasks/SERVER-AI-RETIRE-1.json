@@ -1,0 +1,54 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "SERVER-AI-RETIRE-1",
+  "goal": "서버 AI 대전을 Worker API·전용 로직까지 안전하게 폐기(기록·보상·DO 보존)",
+  "cycle": "NEXT-5",
+  "track": "BACKEND",
+  "status": "in_progress",
+  "thread": "Retire server AI from the Worker",
+  "branch": "claude/project-thread-p27rwl",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현·관련 시험 통과(vitest 6파일)",
+  "tests": [
+    {
+      "name": "vitest online-worker·admin-worker·int1-spectator·economy-worker·testlab-seat-ai·online-ai-retired",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR·ci-result",
+    "고위험 독립 검증(보안·경제)",
+    "병합 후 수동 Worker 승인 요청(실제 배포 가능 상태에서)",
+    "운영 /api/ai/start 410·기록 읽기 검증"
+  ],
+  "decisions": [
+    {
+      "what": "/api/ai/start는 410으로 남기고 방·보상·한도 경로 제거",
+      "why": "옛 클라이언트가 호출해도 무해",
+      "ref": "D-1292"
+    },
+    {
+      "what": "Durable Object 클래스·바인딩·마이그레이션·daily_ai 테이블·기록 읽기 보존",
+      "why": "비가역 데이터 변경 금지",
+      "ref": "D-1292"
+    }
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "rationale": "서버 권위 상태 제거(high 위험), 일반 개발",
+    "verified": "unverifiable"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-12T07:27:36Z",
+  "next_steps": [
+    "PR 생성 → ci-result → high 독립 검증 → 병합 → 수동 Worker 승인"
+  ],
+  "approvals": []
+}

@@ -14,7 +14,7 @@ type Activity = { timezone: string; since: string | null; indexedMembers: number
 type Overview = {
   activity: Activity;
   live: { playing?: Record<string, number>; spectators?: number } | null;
-  usage: { roomsToday: number; dailyRoomLimit: number; aiRoomsToday: number; dailyAiLimit: number; liveRooms: number; maxRooms: number } | null;
+  usage: { roomsToday: number; dailyRoomLimit: number; liveRooms: number; maxRooms: number } | null;
   matches?: { total: number; daily: { day: string; value: number }[]; byKind: Record<string, { completed: number; forfeit: number; total: number }> };
   matching?: { requests: number; successRate: number | null; waitingNow: number | null };
   hubNow?: { waiting?: number } | null;
@@ -108,10 +108,9 @@ export function Dashboard({ ctx }: { ctx: Ctx }) {
           <div className="adm-dash-row adm-dash-now">
             <Queues />
             <CollapsibleCard id="dash.usage" title="서버 사용량" description="오늘(UTC 0시 초기화) 사용량과 한도"
-              summary={data.usage ? <span className="num">방 {num(data.usage.roomsToday)}/{num(data.usage.dailyRoomLimit)} · AI {num(data.usage.aiRoomsToday)}/{num(data.usage.dailyAiLimit)} · 활성 {num(data.usage.liveRooms)}/{num(data.usage.maxRooms)}</span> : "미집계"}>
+              summary={data.usage ? <span className="num">방 {num(data.usage.roomsToday)}/{num(data.usage.dailyRoomLimit)} · 활성 {num(data.usage.liveRooms)}/{num(data.usage.maxRooms)}</span> : "미집계"}>
               <div className="ui-stack ui-gap-3">
                 <Meter label="방 생성" used={data.usage?.roomsToday} limit={data.usage?.dailyRoomLimit} unit="개" />
-                <Meter label="AI 방 생성" used={data.usage?.aiRoomsToday} limit={data.usage?.dailyAiLimit} unit="개" />
                 <Meter label="동시 활성 방(지금)" used={data.usage?.liveRooms} limit={data.usage?.maxRooms} unit="개" />
               </div>
             </CollapsibleCard>
