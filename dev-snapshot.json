@@ -6,10 +6,10 @@
   "byStage": {
    "done": 89,
    "deploy": 7,
-   "dev": 34,
+   "dev": 35,
    "verify": 54,
    "merge": 8,
-   "research": 9,
+   "research": 8,
    "live": 4,
    "abandoned": 1
   }
@@ -10147,22 +10147,24 @@
    "cycle": "NEXT-5",
    "track": "UX",
    "status": "in_progress",
-   "stage": "research",
-   "stageBasis": "PR 없음 + 목표 문구(추정)",
+   "stage": "dev",
+   "stageBasis": "status=in_progress, PR 있음",
    "priority": null,
    "risk": null,
    "thread": "Research and overhaul service-wide UX",
    "branch": "claude/project-thread-3uzrze",
-   "prs": [],
+   "prs": [
+    599
+   ],
    "head": null,
-   "updatedAt": "2026-12-11T16:37:02Z",
-   "lastStep": "PR 1 구현·시험(전체 고정 굴림 차감, AI 반응 기본 켬·확대, 서버 AI 진입 제거)",
-   "nextStep": "PR 생성 → ci-result → medium 독립 검증 요청 → 병합",
-   "remaining": 4,
+   "updatedAt": "2026-12-12T07:30:00Z",
+   "lastStep": "PR #599 병합(전체 고정 굴림 차감·AI 반응·서버 AI 진입 제거). 후속 PR: 문서(docs/ux)·터치 영역·게스트 안내·설정 문단 정리",
+   "nextStep": "후속 PR 병합 후 남은 화면 점검과 F-04·F-11 개선",
+   "remaining": 6,
    "remainingFirst": [
-    "연구 보고서·전수 점검·디자인 시스템·문제표 문서(docs/ux)",
-    "터치 목표·공통 컴포넌트 개선",
-    "안내 문구 점진적 공개"
+    "결과·상세 팝업·로그인 후 화면 점검 보강",
+    "10px 이하 글자(F-04)",
+    "프로필 빈 상태 반복 문구(F-11)"
    ],
    "dependsOn": [],
    "wait": null,
@@ -10186,7 +10188,8 @@
    "targetDate": null,
    "decisions": [
     "엔진은 그대로 두고 화면에서 전체 고정 굴리기를 끈다",
-    "AI 반응 기본 켬, 저장된 설정은 유지"
+    "AI 반응 기본 켬, 저장된 설정은 유지",
+    "디자인 시스템은 additive 토큰 파일과 눌림 영역 하한(24 하한·44 권장·48 핵심)으로 시작, 기존 CSS는 건드리지 않고 점진 이행"
    ]
   },
   {
@@ -12162,8 +12165,14 @@
   ]
  },
  "decisions": {
-  "total": 598,
+  "total": 599,
   "latest": [
+   {
+    "n": 1291,
+    "id": "D-1291",
+    "title": "UX-AUDIT-1 디자인 시스템은 src/ui/tokens.css의 토큰을 추가하는 방식으로 도입하고, 일괄 치환하지 않는다. 눌림 영역 하한은 24px(WCAG)·권장 44px·핵심 행동 48px.",
+    "file": "docs/context/decisions/D-1291.md"
+   },
    {
     "n": 1290,
     "id": "D-1290",
@@ -12397,12 +12406,6 @@
     "id": "D-1110",
     "title": "MULTI-REVIEW-2: MULTI-REVIEW-1(D-1100~1104)의 정확 모델을 src/review/multi/로 옮겨 3·4인(온라인 순차·동시, 로컬) 경기 종료 팝업의 판단 정확도·주사위 운, 상세 리뷰 화면(좌석별 카드·AI 기준 승리 가능성 곡선), 내 리뷰 공유에",
     "file": "docs/context/decisions/D-1110.md"
-   },
-   {
-    "n": 1104,
-    "id": "D-1104",
-    "title": "다인전 리뷰의 계산은 기기에서 무료로 끝나므로 PASS-INSIGHT-1의 무료 경계(모든 참가자 정확도·운·기본 리뷰 공유 무제한)에 그대로 둔다. 제품화(N좌석 입력 일반화·화면)는 OWNER 우선순위 판단 뒤로 미룬다 (2026-12-02, MULTI-REVIEW-1)",
-    "file": "docs/context/decisions/D-1104.md"
    }
   ],
   "legacyCount": 431
