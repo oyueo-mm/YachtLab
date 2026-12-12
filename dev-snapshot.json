@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 208,
-  "active": 109,
+  "tasks": 209,
+  "active": 110,
   "byStage": {
    "done": 89,
    "deploy": 7,
-   "dev": 35,
+   "dev": 36,
    "verify": 55,
    "merge": 8,
    "research": 9,
@@ -9424,6 +9424,54 @@
    ]
   },
   {
+   "id": "SERVER-AI-RETIRE-1",
+   "goal": "서버 AI 대전을 Worker API·전용 로직까지 안전하게 폐기(기록·보상·DO 보존)",
+   "cycle": "NEXT-5",
+   "track": "BACKEND",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": null,
+   "risk": null,
+   "thread": "Retire server AI from the Worker",
+   "branch": "claude/project-thread-p27rwl",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-12T07:27:36Z",
+   "lastStep": "구현·관련 시험 통과(vitest 6파일)",
+   "nextStep": "PR 생성 → ci-result → high 독립 검증 → 병합 → 수동 Worker 승인",
+   "remaining": 4,
+   "remainingFirst": [
+    "PR·ci-result",
+    "고위험 독립 검증(보안·경제)",
+    "병합 후 수동 Worker 승인 요청(실제 배포 가능 상태에서)"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "/api/ai/start는 410으로 남기고 방·보상·한도 경로 제거",
+    "Durable Object 클래스·바인딩·마이그레이션·daily_ai 테이블·기록 읽기 보존"
+   ]
+  },
+  {
    "id": "SHARE-FIX-1",
    "goal": "인스타그램에서 경기 결과 공유가 정상적으로 보이지 않는다는 사용자 보고 조사·수정, 재사용 가능한 공통 공유 기반 정리",
    "cycle": "NEXT-SOCIAL",
@@ -12281,13 +12329,19 @@
   ]
  },
  "decisions": {
-  "total": 601,
+  "total": 602,
   "latest": [
    {
     "n": 1310,
     "id": "D-1310",
     "title": "ART-RESET-1(제작 체계): 보드판 아트는 \"OWNER가 고른 완성 그림(아트 팩) + 엔진의 움직임·반응 규칙\"으로 만든다. 코드로 그림을 그리는 방식은 새 테마에 쓰지 않는다.",
     "file": "docs/context/decisions/D-1310.md"
+   },
+   {
+    "n": 1292,
+    "id": "D-1292",
+    "title": "서버 AI 대전을 Worker에서 폐기한다(진입점 제거 D-1290의 후속). 기록·보상·Durable Object는 보존한다.",
+    "file": "docs/context/decisions/D-1292.md"
    },
    {
     "n": 1291,
@@ -12516,12 +12570,6 @@
     "id": "D-1130",
     "title": "친구 대전·다인전의 같은 상대 하루 보상 한도(ECONOMY.daily.sameOpponentRewarded, 랜덤 매칭은 10 유지)와 다인전 보너스 \"새 상대\" 한도(ECONOMY.multi.freshBelow)를 폐지한다(ECON-PAIR-3). 친구 대전 하루 10경기, 게스트 ",
     "file": "docs/context/decisions/D-1130.md"
-   },
-   {
-    "n": 1125,
-    "id": "D-1125",
-    "title": "SHOP-PC-1: PC 상품 상세(≥761px·높이 ≥521px)는 왼쪽에 큰 미리보기, 오른쪽에 보유 상태·강화 단계·연출 버튼·시너지 안내를 둔다. 미보유 상품의 \"아직 보유하지 않은 상품이에요.\" 안내는 구매 버튼이 이미 말해 주므로 지운다(D-770). 휴대폰 세로·낮은 가로 ",
-    "file": "docs/context/decisions/D-1125.md"
    }
   ],
   "legacyCount": 431
