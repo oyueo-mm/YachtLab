@@ -1,0 +1,67 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "EMAIL-1",
+  "goal": "공식 도메인 이메일: 수신(Cloudflare Email Routing 4개 주소→공식 Gmail)과 무료 발신(Resend SMTP) 구성·검증",
+  "cycle": "BRAND-DOMAIN",
+  "track": "EMAIL",
+  "status": "in_progress",
+  "thread": "Set up official support email",
+  "branch": "claude/project-thread-fjoy7n",
+  "prs": [
+    319,
+    328
+  ],
+  "head": null,
+  "last_success_step": "수신 8/8 검증(OWNER), DNS 조회 대조(NS·DNSSEC·MX·SPF 1개·DMARC p=none·DKIM·Resend 레코드 존재)",
+  "tests": [
+    {
+      "name": "수신 테스트 8건(4개 주소 x 2회, OWNER 수행)",
+      "result": "pass"
+    },
+    {
+      "name": "DNS 조회: SPF TXT 1개, _dmarc p=none, MX 3개, DS 상위 존재(Actions, 임시 워크플로 삭제)",
+      "result": "pass"
+    },
+    {
+      "name": "공식 주소 발신 SPF·DKIM·DMARC 정렬",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "Thunderbird(또는 메일 앱) SMTP 연결과 support@ 발신 테스트",
+    "발신 헤더 SPF·DKIM·DMARC 정렬 확인",
+    "_dmarc에 rua 추가 여부 결정",
+    "법률 문서의 별칭(support@·privacy@) 교체는 발신 검증 뒤 LEGAL 트랙"
+  ],
+  "decisions": [
+    {
+      "what": "Gmail Send-as·앱 비밀번호·Google SPF include 보류",
+      "why": "Google이 2027-01 개인 Gmail 외부 주소 Send as 종료 공지"
+    },
+    {
+      "what": "무료 발신 대안으로 Resend SMTP + 메일 앱 추천",
+      "why": "도메인 정렬 DKIM/SPF, 무료, Brevo는 무료 요금제 문구 삽입, Zoho는 MX 충돌"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "Resend 무료 가입·도메인 인증·API 키",
+      "state": "approved"
+    }
+  ],
+  "next_steps": [
+    "OWNER가 메일 앱 SMTP 연결을 재개하면 발신 테스트 헤더로 정렬 검증"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-01T07:10:00Z",
+  "wait": {
+    "kind": "user_action",
+    "detail": "메일 앱(Thunderbird) SMTP 연결과 발신 테스트 메일 헤더 전달",
+    "action": "Thunderbird에 Resend SMTP 설정 후 support@로 다른 계정에 테스트 발송, 받은 메일의 원본 헤더(SPF/DKIM/DMARC 줄) 전달",
+    "since": "2026-12-01T07:02:45Z"
+  }
+}
