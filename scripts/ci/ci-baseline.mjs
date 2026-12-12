@@ -4,7 +4,7 @@
  * time window with each run's jobs, and prints the numbers the optimisation is judged by. Anything GitHub does not
  * record is printed as 미측정, never guessed.
  *
- *   node scripts/ci/ci-baseline.mjs [--days 5] [--repo owner/name] [--json] [--out file.json]
+ *   node scripts/ci/ci-baseline.mjs [--days 5] [--from ISO] [--to ISO] [--repo owner/name] [--json] [--out file.json]
  *
  * Definitions (minutes):
  *   wall        run start → `ci-result` finished (what a PR waits for)
@@ -138,7 +138,9 @@ async function load(repo, days) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const arg = (n, d) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : d; };
-  const facts = await load(arg("--repo", "oyueo-mm/YachtLab"), Number(arg("--days", "5")));
+  // DEVOPS-8: --from/--to cut the loaded runs by creation time, so the same tool measures before and after a change
+  const [from, to] = [arg("--from", ""), arg("--to", "")];
+  const facts = (await load(arg("--repo", "oyueo-mm/YachtLab"), Number(arg("--days", "5")))).filter((f) => (!from || f.createdAt >= from) && (!to || f.createdAt < to));
   const s = summarize(facts);
   const { writeFileSync } = await import("node:fs");
   if (arg("--out")) writeFileSync(arg("--out"), JSON.stringify(s, null, 1));

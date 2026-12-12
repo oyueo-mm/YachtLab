@@ -1,0 +1,22 @@
+/* ==========================================================================
+   UX-AUDIT-1 (D-1291, F-02): hit areas of the page screens (not the game table, which VISUAL-QA-1 budgets).
+   Floor 24 px everywhere (WCAG 2.5.8); controls on page screens reach 44 px. Loaded last; `:root:root` wins over the
+   older per-screen rules. tests/ui/touch-targets.spec.ts keeps the floor.
+   ========================================================================== */
+
+/* header wallet: it was 23-26 px wide on phones (two stacked 11.5 px lines). The phone header has no spare width
+   (header-fit.ts sheds shortcuts at 360 px), so the width gets the 24 px floor and the height the full 44 px. */
+:root:root .app-shell .shell-top .top-wallet.top-wallet { min-width: var(--hit-floor); min-height: var(--hit-min); justify-content: center; }
+
+/* shop promo dots: 15 px wide on phones; the dot stays small, the button is 24 px wide (rows wrap) */
+:root:root .promo-dots button { min-width: var(--hit-floor); height: 28px; }
+@media (max-width: 420px) {
+  :root:root .promo-dots button { width: var(--hit-floor); }
+}
+
+/* a disclosure row is a control: it was a bare 20 px line */
+:root:root .guest-wallet-privacy summary { display: flex; align-items: center; min-height: var(--hit-min); }
+
+/* page screens: text and icon buttons reach 44 px (their look does not change) */
+:root:root .app-shell.shell-page :is(.text-button, .setup-back, .eng-btn) { min-height: var(--hit-min); }
+:root:root .app-shell.shell-page .icon-button { min-width: var(--hit-min); min-height: var(--hit-min); }

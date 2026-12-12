@@ -43,13 +43,12 @@ test("AI 설정: 이름·AI 먼저가 실제 게임·점수판·기보에 반영
   await expect(page.getByRole("radiogroup", { name: "AI 난이도" }).getByRole("radio", { checked: true })).toHaveAttribute("value", "Random");
 });
 
-test("AI 설정: 미구현 13칸 규칙은 선택할 수 없고 고급 설정의 연구용 알고리즘은 난이도와 분리된다", async ({ page }) => {
+test("AI 설정: 선택할 수 없는 13칸 규칙은 보이지 않고 고급 설정의 연구용 알고리즘은 난이도와 분리된다", async ({ page }) => {
   await page.goto("?lab=1#play-setup");
   const rules = page.getByRole("group", { name: "게임 규칙" });
-  await expect(rules.getByRole("radio")).toHaveCount(2);
+  await expect(rules.getByRole("radio")).toHaveCount(1);
   await expect(rules.getByRole("radio").nth(0)).toBeChecked();
-  await expect(rules.getByRole("radio").nth(1)).toBeDisabled();
-  await expect(rules).toContainText("준비 중");
+  await expect(rules).not.toContainText("준비 중");
   await page.getByText("고급 설정", { exact: true }).click();
   await expect(page.getByRole("radiogroup", { name: "AI 행동 속도" })).toBeVisible();
   await page.getByText("연구용 알고리즘 직접 선택").click();
