@@ -61,7 +61,7 @@ export interface NextScene {
 export type SceneFactory = () => NextScene;
 
 export const STEP = 1 / 60;
-const STILL_T = 3.2;
+export const STILL_T = 3.2;
 
 export type Stat = { mean: number; p50: number; p95: number; p99: number; max: number };
 const stat = (xs: number[]): Stat => {

@@ -20,3 +20,17 @@
 .ngx-bench { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
 .ngx-bench th, .ngx-bench td { padding: 3px 8px; border-bottom: 1px solid var(--line); text-align: right; }
 .ngx-bench th:first-child, .ngx-bench td:first-child { text-align: left; }
+
+/* ART-RESET-1 art pack lab */
+.apl-pick { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 16px; font-size: 13px; }
+.apl-pick label { display: grid; gap: 2px; color: var(--muted); }
+.apl-pick select { min-height: 36px; max-width: 260px; }
+.apl-file input { max-width: 220px; font-size: 12px; }
+.apl-tags { position: absolute; inset: 8px 0 auto; z-index: 5; pointer-events: none; }
+.apl-tags span { position: absolute; transform: translateX(-50%); padding: 2px 8px; border-radius: 99px; background: rgba(0,0,0,.55); color: #fff; font-size: 11px; white-space: nowrap; }
+.apl-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #fff; z-index: 4; }
+.apl-pack { display: grid; gap: 2px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.apl-pack small, .apl-meta { color: var(--muted); font-size: 12px; }
+.apl-issues { margin: 2px 0 0; padding-left: 18px; font-size: 12px; }
+.apl-issues li[data-level="error"] { color: #a40000; }
+.apl-issues li[data-level="warn"] { color: #7a4b00; }
