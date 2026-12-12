@@ -1,10 +1,10 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 213,
+  "tasks": 214,
   "active": 111,
   "byStage": {
-   "done": 90,
+   "done": 91,
    "deploy": 9,
    "dev": 37,
    "verify": 55,
@@ -5177,24 +5177,22 @@
    "goal": "뽑기 기계: 이전 결과 잔상 제거, 결과 천천히 올라오는 공개, 입구 아크릴 가드로 구슬 쏠림 방지 (UX-NEXT §3)",
    "cycle": "NEXT-UX",
    "track": "GACHA-CRANE",
-   "status": "in_progress",
-   "stage": "dev",
-   "stageBasis": "status=in_progress",
+   "status": "done",
+   "stage": "done",
+   "stageBasis": "status=done (배포·운영 검증 기록 없음)",
    "priority": null,
    "risk": null,
    "thread": "Improve crane gacha reveal and physics",
    "branch": "claude/project-thread-8qv1fs",
-   "prs": [],
+   "prs": [
+    594
+   ],
    "head": null,
    "updatedAt": "2026-12-11T16:04:19Z",
-   "lastStep": "구현·단위 시험 49개 통과·캡처 점검",
-   "nextStep": "CI 통과 확인",
-   "remaining": 3,
-   "remainingFirst": [
-    "PR CI",
-    "독립 검증(medium)",
-    "병합"
-   ],
+   "lastStep": "PR #594 병합",
+   "nextStep": null,
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [
     "GACHA-CRANE-4"
    ],
@@ -5214,6 +5212,50 @@
    "targetDate": null,
    "decisions": [
     "대기 전환 때 이전 공개 무대 종료, 공개 상승 연출, 입구 아크릴 가드"
+   ]
+  },
+  {
+   "id": "GACHA-CRANE-6",
+   "goal": "뽑기 기계(OWNER 통합 지시서 트랙 A §1): 가드·물리 재점검, 연속 팝업, 사운드, 바로 장착, 외형·공개",
+   "cycle": "NEXT-UX",
+   "track": "GACHA-CRANE",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": null,
+   "risk": null,
+   "thread": "Improve crane gacha reveal and physics",
+   "branch": "claude/project-thread-8qv1fs",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-12T19:22:18Z",
+   "lastStep": "1.1 물리·가드 구현·시험",
+   "nextStep": "PR A 병합 후 장착·연속 연출 PR",
+   "remaining": 4,
+   "remainingFirst": [
+    "1.2 연속 연출",
+    "1.3 사운드",
+    "1.4 바로 장착"
+   ],
+   "dependsOn": [
+    "GACHA-CRANE-5"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": null,
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "가드 2.6, 접촉 완화, 의도하지 않은 캡슐 되돌림"
    ]
   },
   {
@@ -12558,7 +12600,7 @@
   ]
  },
  "decisions": {
-  "total": 606,
+  "total": 607,
   "latest": [
    {
     "n": 1321,
@@ -12717,6 +12759,12 @@
     "file": "docs/context/decisions/D-1200.md"
    },
    {
+    "n": 1195,
+    "id": "D-1195",
+    "title": "뽑기 기계 캡슐 물리 재점검(GACHA-CRANE-6): 가드를 두 겹 높이 이상으로, 접촉은 부드럽게, 의도하지 않은 캡슐은 입구에서 되돌린다.",
+    "file": "docs/context/decisions/D-1195.md"
+   },
+   {
     "n": 1194,
     "id": "D-1194",
     "title": "뽑기 기계 연출 정리(GACHA-CRANE-5): 이전 결과는 다음 뽑기 전에 치우고, 결과는 아래에서 천천히 올라오며, 구슬 입구에는 아크릴 가드를 둔다.",
@@ -12793,12 +12841,6 @@
     "id": "D-1142",
     "title": "이모티콘 그림(die·symbol) 상자는 1.2em이므로 넓은 화면에서 글꼴 크기를 상자/1.2로 맞춰 보이는 그림이 64~80px가 되게 한다. 말풍선 여백·모서리·꼬리·장식은 --chat-size 비례라 함께 커진다(SOCIAL-SCALE-1).",
     "file": "docs/context/decisions/D-1142.md"
-   },
-   {
-    "n": 1141,
-    "id": "D-1141",
-    "title": "이모티콘·말풍선은 보드를 일부 덮어도 된다(pointer-events: none 유지). 이를 위해 별도 공간을 만들거나 트레이를 줄이지 않고, 넓은 화면에서 빈 공간 상한 --feed-room을 푼다. 퀵바 크기·프로필 기준 표시 위치는 그대로다(SOCIAL-SCALE-1).",
-    "file": "docs/context/decisions/D-1141.md"
    }
   ],
   "legacyCount": 431
