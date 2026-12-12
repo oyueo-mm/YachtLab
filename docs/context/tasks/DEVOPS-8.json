@@ -14,7 +14,7 @@
   604
  ],
  "head": null,
- "last_success_step": "#604 병합; D 구간(n=6) wall p50 21.2분; 샤드 6→8 변경 준비",
+ "last_success_step": "profile-next1:101: #611 CI에서 2/2 실패(새 프로필 방문이 낡은 y=1238로 복원), 로컬 재현 불가, 진단 로그(스크롤 쓰기·scrollTo 호출자) 추가",
  "tests": [
   {
    "name": "vitest tests/ci-shard-impact.test.ts (로컬)",
@@ -28,7 +28,8 @@
  "remaining": [
   "샤드 8 병합 뒤 20건 이상 재측정(wall·대기열 p90)",
   "그래픽 단독 단계(next-board-prod 5~7분) 직렬 시간 단축 구조 검토",
-  "취소 비중·fx-full-house:34 원인"
+  "취소 비중·fx-full-house:34 원인",
+  "profile-next1:101 원인: 진단 로그가 찍힌 실패에서 확정 후 수정"
  ],
  "decisions": [
   {
@@ -63,7 +64,7 @@
   "owner_questions": 0,
   "manual_interventions": 0
  },
- "updated_at": "2026-12-12T19:23:08Z",
+ "updated_at": "2026-12-12T20:56:09Z",
  "next_steps": [
   "PR 독립 검증·병합",
   "재측정"
