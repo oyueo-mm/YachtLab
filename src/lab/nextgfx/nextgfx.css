@@ -34,3 +34,18 @@
 .apl-issues { margin: 2px 0 0; padding-left: 18px; font-size: 12px; }
 .apl-issues li[data-level="error"] { color: #a40000; }
 .apl-issues li[data-level="warn"] { color: #7a4b00; }
+
+/* ART-PIPELINE-1: art production center */
+.apc { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: #f4f6f8; font-size: 13px; }
+.apc > summary { cursor: pointer; }
+.apc-dirs { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.apc-dir { display: grid; gap: 2px; max-width: 280px; }
+.apc-dir small, .apc-meta, .apc-score { color: var(--muted); font-size: 12px; }
+.apc-chips { display: inline-flex; gap: 3px; vertical-align: middle; }
+.apc-chips i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(0,0,0,.2); display: inline-block; }
+.apc-cands { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; }
+.apc-card { display: grid; gap: 4px; padding: 8px 10px; border-radius: 10px; background: #fff; border: 1px solid var(--line); }
+.apc-card[data-status="adopted"] { border-color: #1a7f4b; }
+.apc-card[data-status="pruned"] { opacity: .55; }
+.apc-fail { color: #7a4b00; font-size: 12px; }
+.apc-history ul { margin: 4px 0 0; padding-left: 18px; font-size: 12px; }

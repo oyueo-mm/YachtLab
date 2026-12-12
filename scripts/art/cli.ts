@@ -1,0 +1,115 @@
+import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { pngCodec, type Codec } from "./lib/codec";
+import { sharpCodec } from "./lib/codec-sharp";
+import { fixtureMaker } from "./lib/fixture";
+import { judgeSheet } from "./lib/judge";
+import { parseLimits, usedToday } from "./lib/limits";
+import { adopt, nextRunId, readAllRuns, readRuns, Runner, writeRuns } from "./lib/pipeline";
+import { estimate, fixtureProvider, folderProvider, providerById } from "./lib/providers";
+import { parseTheme } from "./lib/theme";
+import { validatePack } from "./lib/validate";
+import type { Provider } from "./lib/types";
+
+/**
+ * ART-PIPELINE-1 command line. See docs/art/ART-PIPELINE-1.md for the runbook.
+ *
+ *   node --import tsx scripts/art/cli.ts plan <theme>
+ *   node --import tsx scripts/art/cli.ts run <theme> [--concept <provider>] [--assets <provider>] [--out <dir>]
+ *   node --import tsx scripts/art/cli.ts import <theme> --dir <folder> [--direction A]
+ *   node --import tsx scripts/art/cli.ts validate <theme> [<pack>]
+ *   node --import tsx scripts/art/cli.ts status [<theme>]
+ *   node --import tsx scripts/art/cli.ts adopt <theme> <pack>
+ *
+ * Keys come from the environment (CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN; ANTHROPIC_API_KEY only for the optional judge). Nothing is read from files.
+ */
+const ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
+const flag = (args: string[], name: string) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
+const load = (p: string) => JSON.parse(readFileSync(p, "utf8"));
+
+async function main() {
+  const [cmd, ...args] = process.argv.slice(2);
+  const outRoot = resolve(flag(args, "out") ?? join(ROOT, "art-packs"));
+  const limits = parseLimits(load(join(ROOT, "art-pipeline/limits.json")));
+  const cfg = load(join(ROOT, "art-pipeline/providers.json")) as { concept: string; assets: string; fallback?: string };
+  const themeArg = args.find((a) => !a.startsWith("--") && args.indexOf(a) === 0);
+  const log = (s: string) => console.log(s);
+
+  if (cmd === "status") {
+    const files = themeArg ? [readRuns(outRoot, themeArg)] : readAllRuns(outRoot);
+    if (!files.length) return log("No runs recorded yet.");
+    for (const f of files) {
+      log(`${f.theme}${f.adopted ? ` (adopted: ${f.adopted.pack})` : ""}`);
+      for (const r of f.runs) {
+        log(`  ${r.id} ${r.at.slice(0, 16)} ${r.provider.concept}/${r.provider.assets} images ${r.counts.generated}+${r.counts.retries} neurons ${r.neurons} $${r.usd}${r.note ? ` — ${r.note}` : ""}`);
+        for (const c of r.candidates) log(`    ${c.pack} [${c.status}] score ${c.score} consistency ${c.consistency} texture ${c.textureMB}MB ${(c.bytes / 1048576).toFixed(1)}MB`);
+      }
+    }
+    return;
+  }
+
+  if (!themeArg) throw new Error("Give a theme, e.g. deep_sea.");
+  const theme = parseTheme(load(join(ROOT, `art-pipeline/themes/${themeArg}.json`)));
+  const runs = readRuns(outRoot, theme.theme);
+  const usage = usedToday(readAllRuns(outRoot), Date.now());
+
+  if (cmd === "plan") {
+    const dirs = theme.directions.length, seeds = limits.seedsPerDirection, cand = Math.min(limits.candidatesPerRun, dirs);
+    const per = theme.assets.reduce((n, a) => n + (a.kind === "base" ? 0 : a.kind === "actor" ? a.frames!.poses.length : 1), 0);
+    const conceptImages = dirs * seeds, assetImages = cand * (per + 1), images = conceptImages + assetImages;
+    const pc = providerById(cfg.concept), pa = providerById(cfg.assets);
+    const neurons = conceptImages * estimate(pc, { prompt: "", width: 1024, height: 1024, seed: 0 }).neurons + assetImages * estimate(pa, { prompt: "", width: 1024, height: 1024, seed: 0, references: [new Uint8Array(1)] }).neurons;
+    log(`${theme.name} (${theme.theme}): ${dirs} directions x ${seeds} seeds, ${cand} candidates, ${per} assets each`);
+    for (const d of theme.directions) log(`  ${d.id} ${d.name}: ${d.summary}`);
+    log(`about ${images} images (without retries; limit ${limits.maxImagesPerRun}/run, ${limits.maxImagesPerDay}/day, used today ${usage.images})`);
+    log(`about ${Math.round(neurons)} Workers AI neurons (${cfg.concept} for ${conceptImages} concepts, ${cfg.assets} for ${assetImages} assets) (free quota 10,000/day, guard ${limits.maxNeuronsPerDay}; used today ${Math.round(usage.neurons)}); paid spending allowed: $${limits.maxUsdPerRun}`);
+    return;
+  }
+
+  if (cmd === "validate") {
+    const codec: Codec = await sharpCodec().catch(() => pngCodec);
+    const packs = themeArg && args[1] && !args[1].startsWith("--") ? [args[1]] : readdirSync(join(outRoot, theme.theme), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
+    let bad = 0;
+    for (const p of packs) { const v = await validatePack(join(outRoot, theme.theme, p), codec, limits); log(`${p}: ${v.ok ? "OK" : "FAIL"} texture ${v.textureMB}MB ${(v.bytes / 1048576).toFixed(1)}MB ${v.images} images`); for (const e of v.errors) log(`  error: ${e}`); for (const w of v.warnings) log(`  warn: ${w}`); if (!v.ok) bad++; }
+    if (bad) process.exitCode = 1;
+    return;
+  }
+
+  if (cmd === "adopt") {
+    const pack = args[1];
+    if (!pack) throw new Error("adopt <theme> <pack>");
+    adopt(outRoot, theme.theme, pack, new Date());
+    return log(`${pack} adopted; the other candidates were removed (their records stay in runs.json). Production wiring is a separate, approved step.`);
+  }
+
+  if (cmd === "run" || cmd === "import") {
+    const fixture = process.env.ART_PIPELINE_FIXTURE === "1";
+    if (fixture && outRoot === join(ROOT, "art-packs")) throw new Error("Fixture (test chart) output may not go to art-packs/: give --out <temp dir>.");
+    mkdirSync(outRoot, { recursive: true });
+    const codec = process.env.ART_PIPELINE_CODEC === "png" ? pngCodec : await sharpCodec();
+    const importDir = cmd === "import" ? resolve(flag(args, "dir") ?? "") : undefined;
+    if (cmd === "import" && (!importDir || !existsSync(importDir))) throw new Error("import needs --dir <folder with the pictures>");
+    const read = (path: string) => (existsSync(path) ? new Uint8Array(readFileSync(path)) : null);
+    const pick = (id: string): Provider => (fixture ? fixtureProvider(async (r) => fixtureMaker(r)) : providerById(id));
+    const concept = importDir ? folderProvider(importDir, read) : pick(flag(args, "concept") ?? cfg.concept);
+    const assets = importDir ? concept : pick(flag(args, "assets") ?? cfg.assets);
+    const fallback = importDir || fixture || !cfg.fallback ? undefined : providerById(cfg.fallback);
+    const dirFlag = flag(args, "direction");
+    if (importDir && dirFlag) theme.directions.sort((a, b) => (a.id === dirFlag ? -1 : b.id === dirFlag ? 1 : 0));
+    for (const p of new Set([concept, assets])) for (const name of p.caps.env) if (!process.env[name] && !fixture && !importDir) throw new Error(`Missing ${name} (provider ${p.caps.id}). See docs/art/ART-PIPELINE-1.md §4 for what the OWNER has to set up.`);
+    const runner = new Runner({
+      theme, limits, codec, concept, assets, fallback, outRoot, runId: nextRunId(runs), now: () => new Date(), usage, importDir, log,
+      judge: limits.judge.enabled && process.env.ANTHROPIC_API_KEY ? (png) => judgeSheet(png, limits.judge.model) : undefined,
+    });
+    const rec = await runner.run();
+    runs.runs.push(rec);
+    writeRuns(outRoot, runs);
+    log(`run ${rec.id}: ${rec.candidates.length} candidates, images ${rec.counts.generated}+${rec.counts.retries} (failed ${rec.counts.failed}), neurons ${rec.neurons}, $${rec.usd}${rec.note ? `\n${rec.note}` : ""}`);
+    for (const c of rec.candidates) log(`  ${c.pack}: score ${c.score}, consistency ${c.consistency}, texture ${c.textureMB} MB`);
+    return;
+  }
+  throw new Error(`Unknown command "${cmd}". Use plan, run, import, validate, status or adopt.`);
+}
+
+main().catch((e) => { console.error(`error: ${(e as Error).message}`); process.exit(1); });

@@ -1,0 +1,103 @@
+import type { GenResult, ProviderCaps, RunRecord, RunsFile } from "./types";
+
+/**
+ * ART-PIPELINE-1: hard limits on how much a run may generate and spend. The limits file is committed (art-pipeline/limits.json) and read at the
+ * start of every run; the counters come from the run history (art-packs/<theme>/runs.json) so there is no second ledger to keep in step.
+ * Paid providers are refused unless the limits file gives a budget > 0 AND the environment carries the explicit approval flag: a free quota can
+ * never turn into a bill by a configuration slip.
+ */
+export type Limits = {
+  maxImagesPerRun: number;
+  maxImagesPerDay: number;
+  maxRetriesPerAsset: number;
+  maxUsdPerRun: number;
+  maxUsdPerDay: number;
+  maxNeuronsPerDay: number;
+  candidatesPerRun: number;
+  seedsPerDirection: number;
+  judge: { enabled: boolean; maxCallsPerRun: number; model: string };
+  budget: { candidateMB: number; themeMB: number; textureMB: number };
+};
+
+export const DEFAULT_LIMITS: Limits = {
+  maxImagesPerRun: 80,
+  maxImagesPerDay: 150,
+  maxRetriesPerAsset: 2,
+  maxUsdPerRun: 0,
+  maxUsdPerDay: 0,
+  maxNeuronsPerDay: 9000,
+  candidatesPerRun: 3,
+  seedsPerDirection: 2,
+  judge: { enabled: false, maxCallsPerRun: 12, model: "claude-haiku-5-5" },
+  budget: { candidateMB: 8, themeMB: 40, textureMB: 48 },
+};
+
+export function parseLimits(raw: unknown): Limits {
+  const o = (typeof raw === "object" && raw !== null ? raw : {}) as Partial<Limits>;
+  const n = (v: unknown, d: number, lo = 0, hi = 1e9) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+  const j = (o.judge ?? {}) as Partial<Limits["judge"]>;
+  const b = (o.budget ?? {}) as Partial<Limits["budget"]>;
+  return {
+    maxImagesPerRun: n(o.maxImagesPerRun, DEFAULT_LIMITS.maxImagesPerRun, 1, 500),
+    maxImagesPerDay: n(o.maxImagesPerDay, DEFAULT_LIMITS.maxImagesPerDay, 1, 2000),
+    maxRetriesPerAsset: n(o.maxRetriesPerAsset, DEFAULT_LIMITS.maxRetriesPerAsset, 0, 5),
+    maxUsdPerRun: n(o.maxUsdPerRun, 0),
+    maxUsdPerDay: n(o.maxUsdPerDay, 0),
+    maxNeuronsPerDay: n(o.maxNeuronsPerDay, DEFAULT_LIMITS.maxNeuronsPerDay, 0, 1e7),
+    candidatesPerRun: n(o.candidatesPerRun, DEFAULT_LIMITS.candidatesPerRun, 1, 6),
+    seedsPerDirection: n(o.seedsPerDirection, DEFAULT_LIMITS.seedsPerDirection, 1, 6),
+    judge: { enabled: j.enabled === true, maxCallsPerRun: n(j.maxCallsPerRun, 12, 0, 100), model: typeof j.model === "string" && j.model ? j.model : DEFAULT_LIMITS.judge.model },
+    budget: { candidateMB: n(b.candidateMB, 8, 1, 100), themeMB: n(b.themeMB, 40, 1, 500), textureMB: n(b.textureMB, 48, 1, 500) },
+  };
+}
+
+/** What the last 24 hours already used, summed over every theme's run history. */
+export function usedToday(files: RunsFile[], now: number): { images: number; neurons: number; usd: number } {
+  const since = now - 24 * 3600 * 1000;
+  let images = 0, neurons = 0, usd = 0;
+  for (const f of files) for (const r of f.runs) {
+    if (Date.parse(r.at) >= since) { images += r.counts.generated + r.counts.retries; neurons += r.neurons; usd += r.usd; }
+  }
+  return { images, neurons, usd };
+}
+
+export class LimitError extends Error {}
+
+/** Counts one run's generation calls against the limits; every call goes through `charge` before the provider is asked. */
+export class Meter {
+  generated = 0;
+  retries = 0;
+  failed = 0;
+  judgeCalls = 0;
+  neurons = 0;
+  usd = 0;
+  constructor(readonly limits: Limits, private readonly before: { images: number; neurons: number; usd: number }) {}
+
+  /** Throws LimitError when one more call would pass a limit. `estimate` is the cost estimate of the call. */
+  charge(caps: ProviderCaps, estimate: { neurons: number; usd: number }, isRetry: boolean) {
+    const L = this.limits;
+    if (caps.paid) {
+      if (L.maxUsdPerRun <= 0 || L.maxUsdPerDay <= 0) throw new LimitError(`Provider ${caps.id} is paid but the limits file allows no spending (maxUsdPerRun/maxUsdPerDay = 0). Paid use needs the OWNER's approval.`);
+      if (process.env.ART_PIPELINE_PAID_APPROVED !== "1") throw new LimitError(`Provider ${caps.id} is paid: set ART_PIPELINE_PAID_APPROVED=1 only after the OWNER approved the spending.`);
+    }
+    const n = this.generated + this.retries;
+    if (n + 1 > L.maxImagesPerRun) throw new LimitError(`Run limit reached: ${L.maxImagesPerRun} images.`);
+    if (this.before.images + n + 1 > L.maxImagesPerDay) throw new LimitError(`Daily limit reached: ${L.maxImagesPerDay} images in 24 hours.`);
+    if (caps.billing === "free-quota" && this.before.neurons + this.neurons + estimate.neurons > L.maxNeuronsPerDay) throw new LimitError(`Free quota guard: ${L.maxNeuronsPerDay} neurons in 24 hours would be passed.`);
+    if (this.usd + estimate.usd > L.maxUsdPerRun) throw new LimitError(`Run spending limit reached ($${L.maxUsdPerRun}).`);
+    if (this.before.usd + this.usd + estimate.usd > L.maxUsdPerDay) throw new LimitError(`Daily spending limit reached ($${L.maxUsdPerDay}).`);
+    if (isRetry) this.retries++; else this.generated++;
+    this.neurons += estimate.neurons;
+    this.usd += estimate.usd;
+  }
+
+  /** The provider answered with its own usage figure: replace the estimate. */
+  settle(estimate: { neurons: number; usd: number }, actual: Pick<GenResult, "neurons" | "usd">) {
+    this.neurons += actual.neurons - estimate.neurons;
+    this.usd += actual.usd - estimate.usd;
+  }
+
+  record(): Pick<RunRecord, "counts" | "neurons" | "usd"> {
+    return { counts: { generated: this.generated, retries: this.retries, failed: this.failed, judgeCalls: this.judgeCalls }, neurons: Math.round(this.neurons * 100) / 100, usd: Math.round(this.usd * 1e6) / 1e6 };
+  }
+}

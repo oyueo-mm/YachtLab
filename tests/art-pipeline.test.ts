@@ -1,0 +1,386 @@
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync, existsSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { parseManifest } from "../src/play/nextgfx/artpack/manifest";
+import { pngCodec } from "../scripts/art/lib/codec";
+import { candidateScore, evaluateAsset } from "../scripts/art/lib/evaluate";
+import { fixtureMaker } from "../scripts/art/lib/fixture";
+import { judgeSheet } from "../scripts/art/lib/judge";
+import { DEFAULT_LIMITS, LimitError, Meter, parseLimits, usedToday } from "../scripts/art/lib/limits";
+import { packSheet, pingPong } from "../scripts/art/lib/pack";
+import { adopt, nextRunId, readRuns, Runner, writeRuns } from "../scripts/art/lib/pipeline";
+import { alphaStats, blankRgba, boxBlur, centreCalm, chromaKey, colorTransfer, coverCrop, deriveMaps, dominantPalette, fitBox, grayOf, makeSeamless, paletteDistance, resize, seamRatio } from "../scripts/art/lib/pixels";
+import { decodePng, encodePng } from "../scripts/art/lib/png";
+import { buildPrompt, seedFor } from "../scripts/art/lib/prompts";
+import { cfFlux1Schnell, cfFlux2Klein4b, estimate, fixtureProvider, folderProvider, openaiImage } from "../scripts/art/lib/providers";
+import { parseTheme } from "../scripts/art/lib/theme";
+import { validatePack } from "../scripts/art/lib/validate";
+import type { ProviderCaps, Rgba, RunsFile } from "../scripts/art/lib/types";
+
+/**
+ * ART-PIPELINE-1: the art asset pipeline (scripts/art). Pure steps are tested on small synthetic pictures; the whole run uses the test-chart provider
+ * (NOT art) and the built-in PNG codec, so nothing here needs an image library, a key or the network.
+ */
+const THEME = parseTheme(JSON.parse(readFileSync(new URL("../art-pipeline/themes/deep_sea.json", import.meta.url), "utf8")));
+const LIMITS = parseLimits(JSON.parse(readFileSync(new URL("../art-pipeline/limits.json", import.meta.url), "utf8")));
+const tmp = () => mkdtempSync(join(tmpdir(), "art-pipeline-"));
+
+function disc(w: number, h: number, bg: [number, number, number], fg: [number, number, number], r: number): Rgba {
+  const img = blankRgba(w, h, [...bg, 255]);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const d = Math.hypot(x - w / 2, y - h / 2);
+    if (d < r) { const i = (y * w + x) * 4; img.data[i] = fg[0]; img.data[i + 1] = fg[1]; img.data[i + 2] = fg[2]; }
+    else if (d < r + 1.2) { const t = (d - r) / 1.2, i = (y * w + x) * 4; for (let c = 0; c < 3; c++) img.data[i + c] = Math.round(fg[c] * (1 - t) + bg[c] * t); }
+  }
+  return img;
+}
+
+describe("theme and prompts", () => {
+  it("the deep sea theme file passes its own checks and fits the engine's limits", () => {
+    expect(THEME.directions.length).toBeGreaterThanOrEqual(2);
+    expect(THEME.assets.filter((a) => a.kind === "actor").length).toBeLessThanOrEqual(12);
+    for (const a of THEME.assets.filter((x) => x.kind === "actor")) expect(a.frames!.cols * Math.ceil(a.frames!.count / a.frames!.cols) * a.size[0] / a.frames!.cols).toBeLessThanOrEqual(2048 * 2);
+    expect(() => parseTheme({ ...THEME, directions: [THEME.directions[0]] })).toThrow(/two directions/);
+    expect(() => parseTheme({ ...THEME, assets: [...THEME.assets, { ...THEME.assets[1] }] })).toThrow(/unique/);
+  });
+
+  it("prompts carry the style lock, palette, key colour rules and stay inside the model's length limit", () => {
+    const d = THEME.directions[0];
+    const base = buildPrompt(THEME, d, THEME.assets[0]);
+    expect(base).toContain(d.style);
+    for (const c of d.palette) expect(base).toContain(c);
+    expect(base).toMatch(/calm quiet open centre/);
+    const sprite = buildPrompt(THEME, d, THEME.assets.find((a) => a.id === "coral-a")!);
+    expect(sprite).toMatch(/flat solid pure green background \(#00FF00\)/);
+    const pose = buildPrompt(THEME, d, THEME.assets.find((a) => a.id === "fish-small-a")!, "tail swept to the upper side");
+    expect(pose).toContain("tail swept to the upper side");
+    expect(pose).toMatch(/\(#FF00FF\)/);
+    for (const a of THEME.assets) for (const dir of THEME.directions) expect(buildPrompt(THEME, dir, a).length).toBeLessThanOrEqual(2048);
+  });
+
+  it("seeds are repeatable and differ per asset and attempt", () => {
+    expect(seedFor("r001", "a", 0)).toBe(seedFor("r001", "a", 0));
+    expect(new Set([seedFor("r001", "a", 0), seedFor("r001", "a", 1), seedFor("r001", "b", 0), seedFor("r002", "a", 0)]).size).toBe(4);
+  });
+});
+
+describe("limits and cost", () => {
+  const free: ProviderCaps = { id: "f", label: "f", billing: "free-quota", paid: false, references: 0, aspectControl: false, nativeSide: 1024, license: "", env: [] };
+  const paid: ProviderCaps = { ...free, id: "p", billing: "paid", paid: true };
+  const zero = { images: 0, neurons: 0, usd: 0 };
+
+  it("a paid provider is refused while the limits allow no spending, and again without the approval flag", () => {
+    expect(() => new Meter(LIMITS, zero).charge(paid, { neurons: 0, usd: 0.05 }, false)).toThrow(LimitError);
+    const L = { ...LIMITS, maxUsdPerRun: 1, maxUsdPerDay: 1 };
+    delete process.env.ART_PIPELINE_PAID_APPROVED;
+    expect(() => new Meter(L, zero).charge(paid, { neurons: 0, usd: 0.05 }, false)).toThrow(/OWNER approved/);
+    process.env.ART_PIPELINE_PAID_APPROVED = "1";
+    try { new Meter(L, zero).charge(paid, { neurons: 0, usd: 0.05 }, false); } finally { delete process.env.ART_PIPELINE_PAID_APPROVED; }
+  });
+
+  it("stops at the per-run image limit, the daily limit and the free-quota guard", () => {
+    const m = new Meter({ ...LIMITS, maxImagesPerRun: 2 }, zero);
+    m.charge(free, { neurons: 58, usd: 0 }, false); m.charge(free, { neurons: 58, usd: 0 }, true);
+    expect(() => m.charge(free, { neurons: 58, usd: 0 }, false)).toThrow(/Run limit/);
+    expect(m.record().counts).toMatchObject({ generated: 1, retries: 1 });
+    expect(() => new Meter({ ...LIMITS, maxImagesPerDay: 10 }, { images: 10, neurons: 0, usd: 0 }).charge(free, { neurons: 1, usd: 0 }, false)).toThrow(/Daily/);
+    expect(() => new Meter(LIMITS, { images: 0, neurons: 8990, usd: 0 }).charge(free, { neurons: 58, usd: 0 }, false)).toThrow(/Free quota/);
+  });
+
+  it("the daily total counts only the last 24 hours across themes", () => {
+    const run = (at: string) => ({ id: "r", at, theme: "t", provider: { concept: "", assets: "", fallbackUsed: false }, stage: "candidates" as const, directions: [], counts: { generated: 10, retries: 2, failed: 0, judgeCalls: 0 }, neurons: 500, usd: 0, candidates: [] });
+    const now = Date.parse("2026-12-12T12:00:00Z");
+    const files: RunsFile[] = [{ format: "yachtlab-art-runs/1", theme: "a", runs: [run("2026-12-12T01:00:00Z"), run("2026-12-10T01:00:00Z")] }, { format: "yachtlab-art-runs/1", theme: "b", runs: [run("2026-12-12T11:00:00Z")] }];
+    expect(usedToday(files, now)).toEqual({ images: 24, neurons: 1000, usd: 0 });
+  });
+
+  it("the committed limits file keeps paid use and the judge off", () => {
+    expect(LIMITS.maxUsdPerRun).toBe(0);
+    expect(LIMITS.maxUsdPerDay).toBe(0);
+    expect(LIMITS.judge.enabled).toBe(false);
+    expect(LIMITS.maxNeuronsPerDay).toBeLessThan(10000);
+    expect(parseLimits({ maxUsdPerRun: -4, maxRetriesPerAsset: 99 })).toMatchObject({ maxUsdPerRun: 0, maxRetriesPerAsset: 5 });
+    expect(DEFAULT_LIMITS.maxUsdPerDay).toBe(0);
+  });
+});
+
+describe("pixel steps", () => {
+  it("the PNG codec round-trips", () => {
+    const img = disc(20, 14, [10, 20, 30], [200, 100, 50], 5);
+    const back = decodePng(encodePng(img));
+    expect(back.w).toBe(20);
+    expect(Array.from(back.data)).toEqual(Array.from(img.data));
+  });
+
+  it("the key colour is removed with a soft edge and without a coloured halo", () => {
+    const img = disc(64, 64, [255, 0, 255], [40, 140, 90], 18);
+    const out = chromaKey(img, "#FF00FF");
+    const a = (x: number, y: number) => out.data[(y * 64 + x) * 4 + 3];
+    expect(a(2, 2)).toBe(0);
+    expect(a(32, 32)).toBe(255);
+    const st = alphaStats(out, "#FF00FF");
+    expect(st.keyResidue).toBeLessThan(0.01);
+    // pixels in the edge band carry the object's colour, not magenta
+    let pink = 0;
+    for (let i = 0; i < 64 * 64; i++) if (out.data[i * 4 + 3] > 10 && out.data[i * 4] > out.data[i * 4 + 1] + 60 && out.data[i * 4 + 2] > out.data[i * 4 + 1] + 60) pink++;
+    expect(pink).toBe(0);
+  });
+
+  it("specks the key leaves behind are dropped", () => {
+    const img = disc(80, 80, [255, 0, 255], [40, 140, 90], 20);
+    for (const [x, y] of [[5, 5], [6, 5], [5, 6]]) { const i = (y * 80 + x) * 4; img.data[i] = 90; img.data[i + 1] = 90; img.data[i + 2] = 90; }
+    const out = chromaKey(img, "#FF00FF");
+    expect(out.data[(5 * 80 + 5) * 4 + 3]).toBe(0);
+    expect(alphaStats(out).islands).toBe(1);
+  });
+
+  it("colours are pulled towards the reference, not past it", () => {
+    const src = disc(32, 32, [0, 0, 0], [200, 60, 60], 14); src.data.forEach((_, i) => { if (i % 4 === 3) src.data[i] = 255; });
+    const ref = blankRgba(32, 32, [30, 70, 160, 255]);
+    const out = colorTransfer(src, ref, 0.6);
+    const mean = (im: Rgba, c: number) => { let s = 0; for (let i = 0; i < 32 * 32; i++) s += im.data[i * 4 + c]; return s / (32 * 32); };
+    expect(mean(out, 2)).toBeGreaterThan(mean(src, 2));
+    expect(mean(out, 0)).toBeLessThan(mean(src, 0));
+    expect(colorTransfer(src, ref, 0)).toBe(src);
+  });
+
+  it("a wrapped tile has less seam after making it seamless", () => {
+    const t = blankRgba(64, 64, [0, 0, 0, 255]);
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const v = Math.round(255 * (x / 63)); const i = (y * 64 + x) * 4; t.data[i] = t.data[i + 1] = t.data[i + 2] = v; }
+    expect(seamRatio(makeSeamless(t))).toBeLessThan(seamRatio(t) * 0.35);
+  });
+
+  it("support maps follow the rule: interact all/none, emissive only on bright saturated spots", () => {
+    const img = blankRgba(64, 40, [20, 30, 50, 255]);
+    for (let y = 18; y < 24; y++) for (let x = 40; x < 48; x++) { const i = (y * 64 + x) * 4; img.data[i] = 20; img.data[i + 1] = 255; img.data[i + 2] = 230; }
+    const m = deriveMaps(img, { interact: "all", emissiveThreshold: 40, roughness: 0.5 });
+    expect(m.interact.data.every((v) => v === 255)).toBe(true);
+    expect(deriveMaps(img, { interact: "none", emissiveThreshold: 40, roughness: 0.5 }).interact.data.every((v) => v === 0)).toBe(true);
+    expect(m.emissive.data[20 * 64 + 44]).toBeGreaterThan(150);
+    expect(m.emissive.data[5 * 64 + 5]).toBe(0);
+    expect(m.depth.w).toBe(64);
+  });
+
+  it("geometry helpers: cover crop, fit box, resize, blur", () => {
+    expect(coverCrop(1000, 1000, 16, 10)).toEqual([0, 188, 1000, 625]);
+    expect(coverCrop(2000, 800, 16, 10)).toEqual([360, 0, 1280, 800]);
+    expect(fitBox(400, 200, 100, 100)).toEqual([100, 50]);
+    const r = resize(blankRgba(10, 10, [10, 20, 30, 255]), 25, 17);
+    expect([r.w, r.h]).toEqual([25, 17]);
+    expect(Array.from(r.data.slice(0, 4))).toEqual([10, 20, 30, 255]);
+    expect(boxBlur(grayOf(blankRgba(8, 8, [50, 50, 50, 255])), 2).data[27]).toBe(50);
+  });
+
+  it("palette distance sees a colour the picture does not contain", () => {
+    const pal = dominantPalette(blankRgba(32, 32, [10, 40, 90, 255]));
+    expect(paletteDistance(pal, ["#0a285a"])).toBeLessThan(8);
+    expect(paletteDistance(pal, ["#f0a000"])).toBeGreaterThan(40);
+  });
+});
+
+describe("sheets", () => {
+  it("a loop made of a few poses runs back through them so the last frame leads into the first", () => {
+    expect(pingPong(2, 8)).toEqual([0, 1, 0, 1, 0, 1, 0, 1]);
+    expect(pingPong(3, 8)).toEqual([0, 1, 2, 1, 0, 1, 2, 1]);
+    expect(pingPong(1, 3)).toEqual([0, 0, 0]);
+  });
+  it("frames are packed left to right in a grid", () => {
+    const f = [0, 1, 2, 3, 4].map((v) => blankRgba(4, 3, [v * 10, 0, 0, 255]));
+    const s = packSheet(f, 3);
+    expect([s.image.w, s.image.h, s.cols, s.rows, s.frames]).toEqual([12, 6, 3, 2, 5]);
+    expect(s.image.data[((3 * 12) + 0) * 4]).toBe(30);
+    expect(() => packSheet([blankRgba(4, 3), blankRgba(5, 3)], 2)).toThrow(/same size/);
+  });
+});
+
+describe("evaluation", () => {
+  const dir = THEME.directions[0];
+  it("a flat picture is a hard fail, a varied one with a calm middle passes the base checks", () => {
+    expect(evaluateAsset("base", blankRgba(64, 40, [20, 30, 50, 255]), { direction: dir }).hardFail).toBe(true);
+    const img = blankRgba(128, 80, [6, 20, 43, 255]);
+    for (let y = 0; y < 80; y++) for (let x = 0; x < 128; x++) { const edge = Math.hypot((x / 128 - 0.5) / 0.5, (y / 80 - 0.5) / 0.5); if (edge > 0.7) { const i = (y * 128 + x) * 4, v = (x * 7 + y * 13) % 90; img.data[i] = 12 + v / 3; img.data[i + 1] = 47 + v; img.data[i + 2] = 85 + v; } }
+    const ev = evaluateAsset("base", img, { direction: dir });
+    expect(ev.hardFail).toBe(false);
+    expect(ev.checks.find((c) => c.id === "centre-calm")!.pass).toBe(true);
+    expect(centreCalm(img)).toBeLessThan(1);
+  });
+  it("a cut-out with key colour left in or no margin is caught", () => {
+    const good = chromaKey(disc(64, 64, [255, 0, 255], [40, 140, 90], 14), "#FF00FF");
+    expect(evaluateAsset("sprite", good, { direction: dir, keyHex: "#FF00FF" }).checks.find((c) => c.id === "key-clean")!.pass).toBe(true);
+    const leftover = disc(64, 64, [255, 0, 255], [40, 140, 90], 14);
+    expect(evaluateAsset("sprite", leftover, { direction: dir, keyHex: "#FF00FF" }).hardFail).toBe(true);
+    const full = chromaKey(disc(32, 32, [255, 0, 255], [40, 140, 90], 40), "#FF00FF");
+    expect(evaluateAsset("sprite", full, { direction: dir, keyHex: "#FF00FF" }).hardFail).toBe(true);
+  });
+  it("a candidate with a failed asset ranks below one without", () => {
+    const ok = { score: 0.9, checks: [], hardFail: false }, bad = { score: 0.3, checks: [], hardFail: true };
+    expect(candidateScore([ok, ok])).toBeGreaterThan(candidateScore([ok, bad]));
+    expect(candidateScore([ok], { score: 10 })).toBeGreaterThan(candidateScore([ok], { score: 2 }));
+  });
+});
+
+describe("providers (no network: fetch is replaced)", () => {
+  const img = Buffer.from(encodePng(blankRgba(4, 4, [1, 2, 3, 255]))).toString("base64");
+  const reply = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
+
+  it("Workers AI FLUX.1 schnell: JSON request with the prompt, bearer token from the environment, cost estimate", async () => {
+    process.env.CLOUDFLARE_ACCOUNT_ID = "acc"; process.env.CLOUDFLARE_API_TOKEN = "sekret-token";
+    let seen: { url: string; init: RequestInit } | null = null;
+    const p = cfFlux1Schnell(((url: string, init: RequestInit) => { seen = { url, init }; return reply({ result: { image: img }, success: true }); }) as never);
+    const out = await p.generate({ prompt: "hello", width: 1024, height: 640, seed: 7 });
+    expect(seen!.url).toBe("https://api.cloudflare.com/client/v4/accounts/acc/ai/run/@cf/black-forest-labs/flux-1-schnell");
+    expect((seen!.init.headers as Record<string, string>).Authorization).toBe("Bearer sekret-token");
+    expect(JSON.parse(String(seen!.init.body))).toEqual({ prompt: "hello", steps: 4, seed: 7 });
+    expect(out.image.length).toBeGreaterThan(10);
+    expect(out.neurons).toBeCloseTo(4 * 4.8 + 4 * 9.6, 5);
+    expect(estimate(p, { prompt: "", width: 1, height: 1, seed: 1 }).neurons).toBeCloseTo(out.neurons, 5);
+    expect(p.caps.paid).toBe(false);
+  });
+
+  it("an error answer never echoes the token", async () => {
+    process.env.CLOUDFLARE_ACCOUNT_ID = "acc"; process.env.CLOUDFLARE_API_TOKEN = "sekret-token";
+    const p = cfFlux1Schnell((() => Promise.resolve(new Response("denied for sekret-token", { status: 403 }))) as never);
+    await expect(p.generate({ prompt: "x", width: 1, height: 1, seed: 1 })).rejects.toThrow(/403/);
+    await p.generate({ prompt: "x", width: 1, height: 1, seed: 1 }).catch((e: Error) => expect(e.message).not.toContain("sekret-token"));
+  });
+
+  it("FLUX.2 klein 4B: multipart with the reference pictures and a size rounded to 16", async () => {
+    process.env.CLOUDFLARE_ACCOUNT_ID = "acc"; process.env.CLOUDFLARE_API_TOKEN = "t";
+    let form: FormData | null = null;
+    const p = cfFlux2Klein4b(((_u: string, init: RequestInit) => { form = init.body as FormData; return reply({ result: { image: img } }); }) as never);
+    await p.generate({ prompt: "x", width: 2048, height: 1285, seed: 3, references: [new Uint8Array([1]), new Uint8Array([2])] });
+    expect(form!.get("prompt")).toBe("x");
+    expect(form!.get("width")).toBe("2048");
+    expect(form!.get("height")).toBe("1280");
+    expect(form!.get("input_image_0")).toBeInstanceOf(Blob);
+    expect(form!.get("input_image_1")).toBeInstanceOf(Blob);
+    expect(form!.get("input_image_2")).toBeNull();
+  });
+
+  it("the paid provider needs its own environment and is marked paid", async () => {
+    delete process.env.OPENAI_API_KEY;
+    const p = openaiImage();
+    expect(p.caps.paid).toBe(true);
+    await expect(p.generate({ prompt: "x", width: 1, height: 1, seed: 1 })).rejects.toThrow(/OPENAI_API_KEY/);
+  });
+
+  it("the import provider reads a file by asset id and says what is missing", async () => {
+    const p = folderProvider("/in", (path) => (path === "/in/base.png" ? new Uint8Array([1, 2]) : null));
+    expect((await p.generate({ prompt: "", width: 1, height: 1, seed: 1, tag: "base" })).image.length).toBe(2);
+    await expect(p.generate({ prompt: "", width: 1, height: 1, seed: 1, tag: "coral-a" })).rejects.toThrow(/coral-a/);
+  });
+
+  it("the judge parses the vision model's JSON answer and needs a key", async () => {
+    delete process.env.ANTHROPIC_API_KEY;
+    await expect(judgeSheet(new Uint8Array([1]), "m")).rejects.toThrow(/ANTHROPIC_API_KEY/);
+    process.env.ANTHROPIC_API_KEY = "k";
+    try {
+      const r = await judgeSheet(new Uint8Array([1]), "claude-haiku-5-5", (() => reply({ content: [{ type: "text", text: 'ok {"score": 7, "notes": "해파리 촉수가 뭉개짐"}' }] })) as never);
+      expect(r).toEqual({ score: 7, notes: "해파리 촉수가 뭉개짐" });
+    } finally { delete process.env.ANTHROPIC_API_KEY; }
+  });
+});
+
+describe("a whole run with test charts", () => {
+  const make = (out: string, over: Partial<ConstructorParameters<typeof Runner>[0]> = {}, limits = LIMITS) => {
+    const p = fixtureProvider(async (r) => fixtureMaker(r));
+    return new Runner({ theme: THEME, limits, codec: pngCodec, concept: p, assets: p, outRoot: out, runId: "r001", now: () => new Date("2026-12-12T00:00:00Z"), usage: { images: 0, neurons: 0, usd: 0 }, log: () => undefined, ...over });
+  };
+
+  it("builds ranked candidate packs that the engine's own manifest parser and the pack validator accept", async () => {
+    const out = tmp();
+    try {
+      const rec = await make(out).run();
+      expect(rec.candidates).toHaveLength(LIMITS.candidatesPerRun);
+      expect(rec.counts.generated).toBe(LIMITS.seedsPerDirection * THEME.directions.length + LIMITS.candidatesPerRun * 16);
+      expect(rec.usd).toBe(0);
+      expect(rec.candidates.map((c) => c.score)).toEqual([...rec.candidates.map((c) => c.score)].sort((a, b) => b - a));
+      for (const c of rec.candidates) {
+        const dir = join(out, "deep_sea", c.pack);
+        const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8"));
+        const parsed = parseManifest(manifest);
+        expect(parsed.issues.filter((i) => i.level === "error")).toEqual([]);
+        expect(manifest.license).toMatch(/OWNER 선택 전 후보/);
+        expect(manifest.actors.map((a: { id: string }) => a.id)).toEqual(["fish-small-a", "jelly-a", "whale"]);
+        expect(manifest.actors[0].sheet).toEqual({ cols: 4, rows: 2, frames: 8, fps: 9 });
+        expect(manifest.moments.yacht.overlay).toBe("shafts");
+        for (const f of Object.values(manifest.images) as string[]) expect(existsSync(join(dir, f))).toBe(true);
+        const v = await validatePack(dir, pngCodec, LIMITS);
+        expect(v.errors).toEqual([]);
+        expect(c.textureMB).toBeCloseTo(v.textureMB, 5);
+        expect(c.textureMB).toBeLessThan(LIMITS.budget.textureMB);
+        // actor sheet size: 4 columns x 2 rows of equal frames
+        const sheet = decodePng(new Uint8Array(readFileSync(join(dir, "whale.png"))));
+        expect(sheet.w % 4).toBe(0);
+        expect(sheet.h % 2).toBe(0);
+        // sprites keep a transparent margin
+        const spr = decodePng(new Uint8Array(readFileSync(join(dir, "coral-a.png"))));
+        expect(alphaStats(spr).margin).toBeGreaterThanOrEqual(2);
+      }
+    } finally { rmSync(out, { recursive: true, force: true }); }
+  });
+
+  it("stops cleanly at the image limit and records why", async () => {
+    const out = tmp();
+    try {
+      const rec = await make(out, {}, { ...LIMITS, maxImagesPerRun: 10 }).run();
+      expect(rec.counts.generated).toBe(10);
+      expect(rec.note).toMatch(/Run limit/);
+    } finally { rmSync(out, { recursive: true, force: true }); }
+  });
+
+  it("a failing call is retried with a new seed within the retry limit, and every attempt counts", async () => {
+    const out = tmp();
+    let calls = 0; const seeds: number[] = [];
+    const flaky = fixtureProvider(async (r) => { calls++; seeds.push(r.seed); if (calls === 1) throw new Error("boom"); return fixtureMaker(r); });
+    try {
+      const r = make(out, { concept: flaky, assets: flaky }, { ...LIMITS, candidatesPerRun: 1, seedsPerDirection: 1, maxRetriesPerAsset: 2 });
+      const rec = await r.run();
+      expect(rec.counts.retries).toBe(1);
+      expect(rec.counts.failed).toBe(1);
+      expect(seeds[0]).not.toBe(seeds[1]);
+      expect(rec.candidates).toHaveLength(1);
+    } finally { rmSync(out, { recursive: true, force: true }); }
+  });
+
+  it("an import folder goes through the same cut-out, sheets, maps and manifest", async () => {
+    const out = tmp(), inDir = tmp();
+    try {
+      const files: Record<string, Uint8Array> = { "base.png": fixtureMaker({ prompt: "base", width: 512, height: 320, seed: 1 }) };
+      for (const a of THEME.assets) {
+        if (a.kind === "base") continue;
+        const key = a.key ?? "#FF00FF";
+        const poses = a.kind === "actor" ? a.frames!.poses.length : 1;
+        for (let p = 0; p < poses; p++) files[a.kind === "actor" ? `${a.id}-${p + 1}.png` : `${a.id}.png`] = fixtureMaker({ prompt: a.kind === "overlay" ? "atmospheric layer" : `x (${key})`, width: 256, height: 256, seed: p });
+      }
+      for (const [n, b] of Object.entries(files)) writeFileSync(join(inDir, n), b);
+      const read = (p: string) => (existsSync(p) ? new Uint8Array(readFileSync(p)) : null);
+      const prov = folderProvider(inDir, read);
+      const rec = await make(out, { concept: prov, assets: prov, importDir: inDir }).run();
+      expect(rec.candidates).toHaveLength(1);
+      expect(rec.counts.retries).toBe(0);
+      const manifest = JSON.parse(readFileSync(join(out, "deep_sea", rec.candidates[0].pack, "manifest.json"), "utf8"));
+      expect(manifest.credit).toMatch(/ART-PIPELINE-1/);
+      expect(manifest.license).toMatch(/OWNER 제공 파일/);
+    } finally { rmSync(out, { recursive: true, force: true }); rmSync(inDir, { recursive: true, force: true }); }
+  });
+
+  it("history and adoption: the chosen pack stays, the others are removed and recorded as pruned", async () => {
+    const out = tmp();
+    try {
+      const runs = readRuns(out, "deep_sea");
+      expect(nextRunId(runs)).toBe("r001");
+      runs.runs.push(await make(out).run());
+      writeRuns(out, runs);
+      expect(nextRunId(readRuns(out, "deep_sea"))).toBe("r002");
+      const keep = runs.runs[0].candidates[1].pack;
+      adopt(out, "deep_sea", keep, new Date("2026-12-12T01:00:00Z"));
+      const after = readRuns(out, "deep_sea");
+      expect(after.adopted?.pack).toBe(keep);
+      expect(readdirSync(join(out, "deep_sea")).filter((n) => n !== "runs.json")).toEqual([keep]);
+      expect(after.runs[0].candidates.map((c) => c.status).sort()).toEqual(["adopted", "pruned", "pruned"]);
+      expect(() => adopt(out, "deep_sea", "r009-Z1", new Date())).toThrow(/No candidate/);
+    } finally { rmSync(out, { recursive: true, force: true }); }
+  });
+});

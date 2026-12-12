@@ -1,0 +1,334 @@
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Codec } from "./codec";
+import { candidateScore, consistencyScore, evaluateAsset } from "./evaluate";
+import type { JudgeResult } from "./judge";
+import { LimitError, Meter, type Limits } from "./limits";
+import { buildManifest, packSheet, pingPong, type MapFiles, type Produced } from "./pack";
+import { alphaBounds, blankRgba, chromaKey, colorTransfer, coverCrop, crop, deriveMaps, dominantPalette, fitBox, hexToRgb, makeSeamless, MAP_SIDE, paste, unionTrim } from "./pixels";
+import { buildPrompt, keyOf, posePrompt, recommendDirections, seedFor } from "./prompts";
+import { estimate } from "./providers";
+import { validatePack } from "./validate";
+import type { AssetSpec, CandidateRecord, Direction, Evaluation, Provider, Rgba, RunRecord, RunsFile, ThemeFile } from "./types";
+
+/**
+ * ART-PIPELINE-1: the orchestrator. Stage 1 asks for one concept picture of the empty board per art direction (a few seeds each) and ranks them by
+ * measurement. Stage 2 builds a complete candidate pack for the best few: every asset is generated in the concept's style (as a reference picture when the
+ * provider takes one, otherwise by the same style text plus a palette transfer), cut out, fitted, packed into sheets, the support maps are derived, the
+ * manifest is written, and the pack is validated and scored. The result is written under art-packs/<theme>/<run>-<direction><n>/ with the run recorded in
+ * art-packs/<theme>/runs.json (history, scores, cost). Nothing here touches a game screen.
+ */
+export type Deps = {
+  theme: ThemeFile;
+  limits: Limits;
+  codec: Codec;
+  concept: Provider;
+  assets: Provider;
+  /** Used when `assets` answers with errors for an asset (not for a failed quality check). */
+  fallback?: Provider;
+  outRoot: string;
+  runId: string;
+  now: () => Date;
+  usage: { images: number; neurons: number; usd: number };
+  judge?: (png: Uint8Array) => Promise<JudgeResult>;
+  /** Import mode: one direction named by the caller, no concept stage, no retries. */
+  importDir?: string;
+  log: (s: string) => void;
+};
+
+const MARGIN = 2;
+type Concept = { direction: Direction; seed: number; image: Rgba; ev: Evaluation; score: number };
+
+export class Runner {
+  readonly meter: Meter;
+  constructor(private readonly d: Deps) { this.meter = new Meter(d.limits, d.usage); }
+
+  /** One provider call with the retry rule: errors and failed quality gates are retried with a new seed, up to maxRetriesPerAsset; every attempt is charged. */
+  private async gen<T>(p: Provider, key: string, tag: string, req: { prompt: string; width: number; height: number; references?: Uint8Array[] }, accept: (img: Rgba) => { value: T; ok: boolean; q: number }): Promise<T> {
+    const tries = this.d.importDir ? 1 : 1 + this.d.limits.maxRetriesPerAsset;
+    let best: { value: T; q: number } | null = null, lastErr: unknown = null;
+    for (let a = 0; a < tries; a++) {
+      const full = { ...req, seed: seedFor(this.d.runId, key, a), steps: undefined as number | undefined, tag };
+      const est = estimate(p, full);
+      this.meter.charge(p.caps, est, a > 0);
+      try {
+        const out = await p.generate(full);
+        this.meter.settle(est, out);
+        const r = accept(await this.d.codec.decode(out.image));
+        if (!best || r.q > best.q) best = { value: r.value, q: r.q };
+        if (r.ok) return r.value;
+        this.d.log(`  retry ${key}: quality check failed (attempt ${a + 1}/${tries})`);
+      } catch (e) {
+        if (e instanceof LimitError) throw e;
+        lastErr = e; this.meter.failed++;
+        this.d.log(`  retry ${key}: ${(e as Error).message}`);
+      }
+    }
+    if (best) return best.value;
+    throw lastErr instanceof Error ? lastErr : new Error(`generation of ${key} failed`);
+  }
+
+  private async genWithFallback<T>(key: string, tag: string, req: Parameters<Runner["gen"]>[3], accept: Parameters<Runner["gen"]>[4] & ((img: Rgba) => { value: T; ok: boolean; q: number })): Promise<T> {
+    try { return await this.gen(this.d.assets, key, tag, req, accept as never) as T; }
+    catch (e) {
+      if (e instanceof LimitError || !this.d.fallback || this.d.fallback === this.d.assets) throw e;
+      this.d.log(`  ${this.d.assets.caps.id} failed for ${key}, using ${this.d.fallback.caps.id}`);
+      return await this.gen(this.d.fallback, key, tag, { ...req, references: [] }, accept as never) as T;
+    }
+  }
+
+  // ---------- stage 1 ----------
+  async concepts(): Promise<Concept[]> {
+    const { theme, limits } = this.d;
+    const spec = theme.assets.find((a) => a.kind === "base")!;
+    const [bw, bh] = theme.baseSize;
+    const out: Concept[] = [];
+    const dirs = this.d.importDir ? [theme.directions[0]] : theme.directions;
+    for (const dir of dirs) {
+      for (let s = 0; s < (this.d.importDir ? 1 : limits.seedsPerDirection); s++) {
+        const key = `concept-${dir.id}${s}`;
+        this.d.log(`concept ${dir.id}${s + 1}`);
+        const long = 1024, w = bw >= bh ? long : Math.round((long * bw) / bh), h = bw >= bh ? Math.round((long * bh) / bw) : long;
+        const c = await this.gen(this.d.concept, key, this.d.importDir ? "base" : key, { prompt: buildPrompt(theme, dir, spec), width: w, height: h }, (img) => {
+          const [x, y, cw, ch] = coverCrop(img.w, img.h, bw, bh);
+          const cropped = crop(img, x, y, cw, ch);
+          const ev = evaluateAsset("base", cropped, { direction: dir, upscale: bw / cw });
+          return { value: { image: cropped, ev }, ok: !ev.hardFail, q: ev.score };
+        });
+        out.push({ direction: dir, seed: s, image: c.image, ev: c.ev, score: c.ev.score });
+      }
+    }
+    return out;
+  }
+
+  /** Best concept per direction, best first, at most `n`. */
+  pick(concepts: Concept[], n: number): Concept[] {
+    const best = new Map<string, Concept>();
+    for (const c of concepts) { const b = best.get(c.direction.id); if (!b || c.score > b.score) best.set(c.direction.id, c); }
+    return [...best.values()].sort((a, b) => b.score - a.score).slice(0, n);
+  }
+
+  // ---------- stage 2 ----------
+  private async finishSingle(spec: AssetSpec, img: Rgba, anchor: Rgba, refs: boolean): Promise<Rgba> {
+    const keyed = this.cutOut(spec, img);
+    const b = alphaBounds(keyed);
+    if (!b) return keyed;
+    const trimmed = unionTrim([keyed], MARGIN)[0];
+    return this.fit(spec, trimmed, anchor, refs);
+  }
+
+  /** Removes the key colour, or keeps the file's own transparency when the picture already has some (hand-made or import). */
+  private cutOut(spec: AssetSpec, img: Rgba): Rgba {
+    let clear = 0;
+    for (let i = 0; i < img.w * img.h; i += 5) if (img.data[i * 4 + 3] < 8) clear++;
+    if (clear / (img.w * img.h / 5) > 0.05) return img;
+    return chromaKey(img, keyOf(spec));
+  }
+
+  private async fit(spec: AssetSpec, img: Rgba, anchor: Rgba, refs: boolean): Promise<Rgba> {
+    const inner: [number, number] = [spec.size[0] - MARGIN * 2, spec.size[1] - MARGIN * 2];
+    const [w, h] = fitBox(img.w - MARGIN * 2, img.h - MARGIN * 2, inner[0], inner[1]);
+    const body = await this.d.codec.resize(crop(img, MARGIN, MARGIN, img.w - MARGIN * 2, img.h - MARGIN * 2), w, h);
+    const out = blankRgba(w + MARGIN * 2, h + MARGIN * 2);
+    paste(out, body, MARGIN, MARGIN);
+    return colorTransfer(out, anchor, refs ? 0.3 : 0.55);
+  }
+
+  async candidate(c: Concept, n: number): Promise<{ record: CandidateRecord; dir: string } | null> {
+    const { theme, outRoot, limits, codec } = this.d;
+    const name = `${this.d.runId}-${c.direction.id}${n}`;
+    const dir = join(outRoot, theme.theme, name);
+    mkdirSync(dir, { recursive: true });
+    const refsOk = this.d.assets.caps.references > 0 && !this.d.importDir;
+    const anchorPng = await codec.png(await codec.resize(c.image, 512, Math.max(1, Math.round((512 * c.image.h) / c.image.w))));
+    const anchorPal = dominantPalette(c.image);
+    const [bw, bh] = theme.baseSize;
+    const items: Produced[] = [], evals: Evaluation[] = [], thumbs: Rgba[] = [];
+    const usd0 = this.meter.usd, files: { name: string; bytes: Uint8Array }[] = [];
+    const save = async (id: string, img: Rgba, kind: "art" | "mask") => { const e = await codec.encode(img, kind); const file = `${id}.${e.ext}`; files.push({ name: file, bytes: e.bytes }); return file; };
+
+    // base: regenerate in the concept's style at full size when the provider controls the aspect and takes a reference, otherwise enlarge the concept
+    let base = c.image.w === bw && c.image.h === bh ? c.image : await codec.resize(c.image, bw, bh);
+    let baseEv = evaluateAsset("base", base, { direction: c.direction, upscale: bw / c.image.w });
+    const baseSpec = theme.assets.find((a) => a.kind === "base")!;
+    if (this.d.assets.caps.aspectControl && refsOk && bw / c.image.w > 1.3) {
+      try {
+        const g = await this.gen(this.d.assets, `base-${name}`, "base", { prompt: posePrompt(buildPrompt(theme, c.direction, baseSpec), "same scene composition at higher detail", true), width: bw, height: bh, references: [anchorPng] }, (img) => {
+          const [x, y, cw, ch] = coverCrop(img.w, img.h, bw, bh); const cr = crop(img, x, y, cw, ch);
+          const ev = evaluateAsset("base", cr, { direction: c.direction, upscale: bw / cw });
+          return { value: { image: cr, ev }, ok: !ev.hardFail, q: ev.score };
+        });
+        if (g.ev.score >= baseEv.score - 0.05) { base = g.image.w === bw ? g.image : await codec.resize(g.image, bw, bh); baseEv = g.ev; }
+      } catch (e) { if (e instanceof LimitError) throw e; this.d.log(`  base regeneration skipped: ${(e as Error).message}`); }
+    }
+    items.push({ spec: baseSpec, file: await save("base", base, "art"), w: bw, h: bh });
+    evals.push(baseEv);
+    thumbs.push(base);
+
+    for (const spec of this.d.theme.assets) {
+      if (spec.kind === "base") continue;
+      this.d.log(`${name}: ${spec.id}`);
+      const prompt0 = buildPrompt(theme, c.direction, spec);
+      try {
+        if (spec.kind === "overlay") {
+          const img = await this.genWithFallback(`${name}-${spec.id}`, spec.id, { prompt: prompt0, width: spec.size[0], height: spec.size[1], references: refsOk ? [anchorPng] : [] }, (raw) => {
+            const [x, y, cw, ch] = coverCrop(raw.w, raw.h, spec.size[0], spec.size[1]);
+            const ev = evaluateAsset("overlay", crop(raw, x, y, cw, ch), { direction: c.direction, tile: spec.tile });
+            return { value: crop(raw, x, y, cw, ch), ok: !ev.hardFail, q: ev.score };
+          });
+          let o = await codec.resize(img, spec.size[0], spec.size[1]);
+          if (spec.tile) o = makeSeamless(o);
+          o = colorTransfer(o, c.image, refsOk ? 0.25 : 0.5);
+          evals.push(evaluateAsset("overlay", o, { direction: c.direction, tile: spec.tile, anchor: anchorPal }));
+          items.push({ spec, file: await save(spec.id, o, "art"), w: o.w, h: o.h });
+          thumbs.push(o);
+        } else if (spec.kind === "actor") {
+          const fr = spec.frames!;
+          const poseImgs: Rgba[] = [];
+          for (let p = 0; p < fr.poses.length; p++) {
+            const refs = refsOk ? [anchorPng, ...(poseImgs[0] ? [await codec.png(poseImgs[0])] : [])] : [];
+            const prompt = posePrompt(buildPrompt(theme, c.direction, spec, fr.poses[p]), fr.poses[p], refs.length > 1);
+            const keyed = await this.genWithFallback(`${name}-${spec.id}-${p}`, `${spec.id}-${p + 1}`, { prompt, width: 1024, height: 1024, references: refs }, (raw) => {
+              const k = this.cutOut(spec, raw);
+              const t = alphaBounds(k) ? unionTrim([k], MARGIN)[0] : k;
+              const ev = evaluateAsset("actor", t, { direction: c.direction, keyHex: keyOf(spec), anchor: anchorPal });
+              return { value: k, ok: !ev.hardFail, q: ev.score };
+            });
+            poseImgs.push(keyed);
+          }
+          const same = unionTrim(poseImgs, MARGIN);
+          const fitted = await Promise.all(same.map((f) => this.fit(spec, f, c.image, refsOk)));
+          const fw = Math.max(...fitted.map((f) => f.w)), fh = Math.max(...fitted.map((f) => f.h));
+          const frames = fitted.map((f) => { const o = blankRgba(fw, fh); paste(o, f, Math.floor((fw - f.w) / 2), Math.floor((fh - f.h) / 2)); return o; });
+          const order = pingPong(frames.length, fr.count);
+          const sheet = packSheet(order.map((i) => frames[i]), fr.cols);
+          evals.push(evaluateAsset("actor", frames[0], { direction: c.direction, keyHex: keyOf(spec), anchor: anchorPal }));
+          items.push({ spec, file: await save(spec.id, sheet.image, "art"), w: sheet.image.w, h: sheet.image.h, sheet: { cols: sheet.cols, rows: sheet.rows, frames: sheet.frames, fps: fr.fps } });
+          thumbs.push(frames[0]);
+        } else {
+          const res = await this.genWithFallback(`${name}-${spec.id}`, spec.id, { prompt: prompt0, width: 1024, height: 1024, references: refsOk ? [anchorPng] : [] }, (raw) => {
+            const k = this.cutOut(spec, raw);
+            const t = alphaBounds(k) ? unionTrim([k], MARGIN)[0] : k;
+            const ev = evaluateAsset(spec.kind, t, { direction: c.direction, keyHex: keyOf(spec), anchor: anchorPal });
+            return { value: k, ok: !ev.hardFail, q: ev.score };
+          });
+          const done = await this.finishSingle(spec, res, c.image, refsOk);
+          evals.push(evaluateAsset(spec.kind, done, { direction: c.direction, keyHex: keyOf(spec), anchor: anchorPal }));
+          items.push({ spec, file: await save(spec.id, done, "art"), w: done.w, h: done.h });
+          thumbs.push(done);
+        }
+      } catch (e) {
+        if (e instanceof LimitError) throw e;
+        this.meter.failed++;
+        this.d.log(`  ${spec.id} could not be made: ${(e as Error).message}`);
+      }
+    }
+
+    // support maps from the finished base
+    const k = Math.min(1, MAP_SIDE / Math.max(bw, bh));
+    const small = await codec.resize(base, Math.round(bw * k), Math.round(bh * k));
+    const dm = deriveMaps(small, theme.maps);
+    const maps: MapFiles = { depth: "", roughness: "", emissive: "", interact: "" };
+    for (const key of ["depth", "roughness", "emissive", "interact"] as const) {
+      const g = dm[key], rgba: Rgba = { w: g.w, h: g.h, data: new Uint8Array(g.w * g.h * 4) };
+      for (let i = 0; i < g.data.length; i++) { rgba.data[i * 4] = rgba.data[i * 4 + 1] = rgba.data[i * 4 + 2] = g.data[i]; rgba.data[i * 4 + 3] = 255; }
+      maps[key] = await save(key, rgba, "mask");
+    }
+
+    const date = this.d.now().toISOString().slice(0, 10);
+    const manifest = buildManifest(theme, name, items, maps, { runId: this.d.runId, direction: c.direction, provider: this.d.importDir ? "OWNER 제공 파일" : this.d.assets.caps.label, providerLicense: this.d.assets.caps.license, date, seed: seedFor(this.d.runId, name), derivedMaps: true });
+    for (const f of files) writeFileSync(join(dir, f.name), f.bytes);
+    writeFileSync(join(dir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
+    const v = await validatePack(dir, codec, limits);
+    if (!v.ok) {
+      this.d.log(`${name}: pack rejected: ${v.errors.join("; ")}`);
+      rmSync(dir, { recursive: true, force: true });
+      return null;
+    }
+    let judge: { score: number; notes: string } | null = null;
+    if (limits.judge.enabled && this.d.judge && this.meter.judgeCalls < limits.judge.maxCallsPerRun) {
+      try { this.meter.judgeCalls++; judge = await this.d.judge(await codec.png(await this.contact(thumbs))); } catch (e) { this.d.log(`${name}: judge skipped: ${(e as Error).message}`); }
+    }
+    const aggregate = new Map<string, { id: string; pass: boolean; value: number | string; score: number }>();
+    for (const e of evals) for (const ck of e.checks) { const cur = aggregate.get(ck.id); if (!cur || ck.score < cur.score) aggregate.set(ck.id, { id: ck.id, pass: ck.pass, value: ck.value, score: ck.score }); }
+    const record: CandidateRecord = {
+      pack: name, direction: c.direction.id, concept: { seed: c.seed, score: c.score }, seed: seedFor(this.d.runId, name),
+      score: candidateScore(evals, judge), consistency: consistencyScore(evals), judge, checks: [...aggregate.values()],
+      textureMB: v.textureMB, bytes: v.bytes, images: v.images, usd: Math.round((this.meter.usd - usd0) * 1e6) / 1e6, status: "candidate",
+    };
+    writeFileSync(join(dir, "report.json"), JSON.stringify({ evaluation: evals.map((e, i) => ({ asset: items[i]?.spec.id, score: e.score, hardFail: e.hardFail, checks: e.checks })), validation: v, judge }, null, 2) + "\n");
+    return { record, dir };
+  }
+
+  private async contact(thumbs: Rgba[]): Promise<Rgba> {
+    const W = 1024, base = await this.d.codec.resize(thumbs[0], W, Math.round((W * thumbs[0].h) / thumbs[0].w));
+    const row = 160, rest = thumbs.slice(1, 9);
+    const sheet = blankRgba(W, base.h + (rest.length ? row : 0), [24, 24, 24, 255]);
+    paste(sheet, base, 0, 0);
+    let x = 0;
+    for (const t of rest) { const [w, h] = fitBox(t.w, t.h, 120, row - 8); const r = await this.d.codec.resize(t, w, h); for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) { const s = (j * r.w + i) * 4, a = r.data[s + 3] / 255, d = ((base.h + 4 + j) * W + x + i) * 4; for (let c = 0; c < 3; c++) sheet.data[d + c] = Math.round(r.data[s + c] * a + sheet.data[d + c] * (1 - a)); } x += 124; }
+    return sheet;
+  }
+
+  /** The whole run. */
+  async run(): Promise<RunRecord> {
+    const { theme, limits } = this.d;
+    const concepts = await this.concepts();
+    const chosen = this.pick(concepts, this.d.importDir ? 1 : limits.candidatesPerRun);
+    const candidates: CandidateRecord[] = [];
+    const counts = new Map<string, number>();
+    let note: string | undefined;
+    try {
+      for (const c of chosen) {
+        const n = (counts.get(c.direction.id) ?? 0) + 1; counts.set(c.direction.id, n);
+        const r = await this.candidate(c, n);
+        if (r) candidates.push(r.record);
+      }
+    } catch (e) {
+      if (!(e instanceof LimitError)) throw e;
+      note = `run stopped at a limit: ${e.message}`;
+      this.d.log(note);
+    }
+    candidates.sort((a, b) => b.score - a.score);
+    const used = this.meter.record();
+    return {
+      id: this.d.runId, at: this.d.now().toISOString(), theme: theme.theme,
+      provider: { concept: this.d.concept.caps.id, assets: this.d.assets.caps.id, fallbackUsed: false },
+      stage: "candidates", directions: recommendDirections(theme).filter((d) => chosen.some((c) => c.direction.id === d.id)),
+      ...used, candidates, ...(note ? { note } : {}),
+    };
+  }
+}
+
+// ---------- history ----------
+export function readRuns(outRoot: string, theme: string): RunsFile {
+  const p = join(outRoot, theme, "runs.json");
+  if (existsSync(p)) { try { return JSON.parse(readFileSync(p, "utf8")) as RunsFile; } catch { /* start over */ } }
+  return { format: "yachtlab-art-runs/1", theme, runs: [], adopted: null };
+}
+export function writeRuns(outRoot: string, f: RunsFile) {
+  mkdirSync(join(outRoot, f.theme), { recursive: true });
+  writeFileSync(join(outRoot, f.theme, "runs.json"), JSON.stringify(f, null, 2) + "\n");
+}
+export function readAllRuns(outRoot: string): RunsFile[] {
+  if (!existsSync(outRoot)) return [];
+  return readdirSync(outRoot, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => readRuns(outRoot, e.name)).filter((f) => f.runs.length);
+}
+export function nextRunId(f: RunsFile): string {
+  const n = f.runs.reduce((m, r) => Math.max(m, Number(r.id.replace(/^r/, "")) || 0), 0) + 1;
+  return `r${String(n).padStart(3, "0")}`;
+}
+/** Marks the other candidates pruned and removes their pictures; the chosen pack stays. History keeps every record. */
+export function adopt(outRoot: string, theme: string, pack: string, now: Date): RunsFile {
+  const f = readRuns(outRoot, theme);
+  let found = false;
+  for (const r of f.runs) for (const c of r.candidates) {
+    if (c.pack === pack) { c.status = "adopted"; found = true; }
+    else if (c.status === "candidate") { c.status = "pruned"; rmSync(join(outRoot, theme, c.pack), { recursive: true, force: true }); }
+  }
+  if (!found) throw new Error(`No candidate "${pack}" in ${theme}/runs.json.`);
+  f.adopted = { pack, at: now.toISOString() };
+  writeRuns(outRoot, f);
+  return f;
+}
+export { hexToRgb };

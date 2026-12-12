@@ -1,0 +1,6 @@
+{
+  "_comment": "ART-PIPELINE-1. concept = cheap first stage (one empty-board picture per direction); assets = the stage that makes every object, creature and overlay (needs a reference-picture model for style consistency); fallback = used when the assets provider errors. Only free-quota providers are listed: paid ones stay refused until the OWNER approves spending (limits.json).",
+  "concept": "cf-flux1-schnell",
+  "assets": "cf-flux2-klein-4b",
+  "fallback": "cf-flux1-schnell"
+}

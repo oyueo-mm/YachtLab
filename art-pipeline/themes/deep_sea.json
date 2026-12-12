@@ -1,0 +1,81 @@
+{
+  "format": "yachtlab-art-pipeline-theme/1",
+  "theme": "deep_sea",
+  "name": "심해",
+  "board": "deep_sea",
+  "brief": "Deep-sea dice table. The middle of the tray stays calm and dark so dice read clearly; life (coral, kelp, jellyfish, fish, a rare whale) lives at the edges and moves at Lv.2, reacts to dice at Lv.3. Requirements: docs/art/ART-NEXT-GEN-REQUEST-SHEET.md section 1.",
+  "baseSize": [2048, 1280],
+  "directions": [
+    {
+      "id": "A",
+      "name": "발광 심해",
+      "summary": "어두운 남색 바다 속에서 청록·하늘색 생물 발광이 은은하게 번지는 분위기",
+      "style": "Polished digital painting for a premium mobile game, deep abyssal ocean, soft volumetric light, gentle bioluminescent glow, rich depth, clean readable shapes, cohesive illustration style.",
+      "palette": ["#06142b", "#0c2f55", "#127a8c", "#4fd6d0", "#a8f0ff"],
+      "lighting": "very dim ambient light from above, glowing accents on the creatures and coral tips",
+      "avoid": "text, logos, people, ships, harsh outlines, photographic realism, clutter in the centre"
+    },
+    {
+      "id": "B",
+      "name": "맑은 청록 암초",
+      "summary": "청록빛 물과 따뜻한 산호색 포인트, 위에서 내려오는 부드러운 빛줄기",
+      "style": "Polished digital painting for a premium mobile game, clear turquoise deep reef water, warm coral colour accents, soft light shafts from the surface, painterly but crisp shapes, cohesive illustration style.",
+      "palette": ["#0b2f3f", "#14677a", "#2fb3b0", "#f2a07b", "#ffe3b8"],
+      "lighting": "filtered sunlight from above with soft beams, calm and warm highlights",
+      "avoid": "text, logos, people, ships, harsh black outlines, photographic realism, clutter in the centre"
+    },
+    {
+      "id": "C",
+      "name": "층층이 종이 공예",
+      "summary": "단순한 색면을 겹겹이 쌓은 종이 공예 같은 평면적인 심해",
+      "style": "Layered paper-cut illustration for a mobile game, flat shapes with subtle drop-shadow depth between layers, limited colour palette, clean simple silhouettes, cohesive handmade style.",
+      "palette": ["#101a3a", "#1f3b73", "#3f6fb5", "#7cc3e8", "#f4c46b"],
+      "lighting": "flat even light with soft layered shadows",
+      "avoid": "text, logos, people, ships, gradients that look photographic, clutter in the centre"
+    }
+  ],
+  "maps": { "interact": "all", "emissiveThreshold": 40, "roughness": 0.55 },
+  "assets": [
+    { "id": "base", "kind": "base", "subject": "deep sea floor seen from above with a few rocks and sparse coral near the left and right edges, dark sandy seabed", "size": [2048, 1280] },
+
+    { "id": "coral-a", "kind": "sprite", "subject": "a branching coral colony growing upward", "size": [384, 384], "key": "#00FF00",
+      "use": { "x": 0.09, "y": 0.97, "w": 0.13, "z": 2, "react": { "push": 0.05, "radius": 0.2, "tilt": 3 }, "shadow": { "dx": 0.05, "dy": -0.03, "blur": 2, "opacity": 0.3 } } },
+    { "id": "coral-b", "kind": "sprite", "subject": "a round brain coral with a small anemone beside it", "size": [320, 288], "key": "#00FF00",
+      "use": { "x": 0.91, "y": 0.96, "w": 0.1, "z": 2, "react": { "push": 0.04, "radius": 0.18, "tilt": 2 }, "shadow": { "dx": 0.05, "dy": -0.03, "blur": 2, "opacity": 0.3 } } },
+    { "id": "rock-a", "kind": "sprite", "subject": "a rounded dark seabed boulder", "size": [320, 224],
+      "use": { "x": 0.18, "y": 0.99, "w": 0.09, "z": 1, "shadow": { "dx": 0.05, "dy": -0.03, "blur": 2, "opacity": 0.35 } } },
+    { "id": "seaweed-a", "kind": "sprite", "subject": "a tall swaying kelp frond, narrow, rooted at the bottom", "size": [256, 512],
+      "use": { "x": 0.05, "y": 1.0, "w": 0.07, "z": 3, "bend": { "amp": 0.06, "speed": 1.1, "phase": 0 }, "react": { "push": 0.06, "radius": 0.2, "tilt": 4 } } },
+    { "id": "seaweed-b", "kind": "sprite", "subject": "a cluster of three slender seaweed blades, rooted at the bottom", "size": [256, 448],
+      "use": { "x": 0.95, "y": 1.0, "w": 0.06, "z": 3, "bend": { "amp": 0.05, "speed": 0.9, "phase": 1.7 }, "react": { "push": 0.06, "radius": 0.2, "tilt": 4 } } },
+
+    { "id": "fish-small-a", "kind": "actor", "subject": "a small silver-blue reef fish", "size": [192, 96],
+      "frames": { "count": 8, "cols": 4, "fps": 9, "poses": ["tail swept to the upper side", "tail swept to the lower side"] },
+      "use": { "size": 0.05, "every": [8, 15], "speed": [0.08, 0.14], "speedVar": 0.4, "turn": 2.2, "depth": [0.3, 1], "scaleByDepth": [0.5, 1], "opacityByDepth": [0.5, 1], "path": { "from": "any", "curve": 0.5 }, "group": { "count": [4, 8], "spread": 0.06, "gap": 0.04 }, "maxConcurrent": 2, "minLevel": 2, "layer": "back", "avoid": { "radius": 0.25, "strength": 1.2 } } },
+    { "id": "jelly-a", "kind": "actor", "subject": "a translucent jellyfish with a glowing bell and trailing tentacles", "size": [160, 224], "key": "#00FF00",
+      "frames": { "count": 8, "cols": 4, "fps": 5, "poses": ["bell contracted, tentacles trailing", "bell relaxed and wide", "bell half open"] },
+      "use": { "size": 0.06, "every": [20, 35], "speed": [0.02, 0.04], "speedVar": 0.3, "turn": 1.2, "depth": [0.3, 0.9], "scaleByDepth": [0.5, 1], "opacityByDepth": [0.5, 0.95], "facing": "heading", "path": { "from": "bottom", "curve": 0.3 }, "maxConcurrent": 1, "minLevel": 2, "avoid": { "radius": 0.3, "strength": 1.5 } } },
+    { "id": "whale", "kind": "actor", "subject": "a large whale gliding slowly", "size": [512, 256],
+      "frames": { "count": 8, "cols": 4, "fps": 4, "poses": ["tail fluke raised", "tail fluke lowered"] },
+      "use": { "size": 0.22, "every": [40, 70], "speed": [0.025, 0.04], "speedVar": 0.2, "turn": 0.6, "depth": [0.2, 0.5], "scaleByDepth": [0.6, 1], "opacityByDepth": [0.5, 0.8], "path": { "from": "any", "curve": 0.3 }, "maxConcurrent": 1, "minLevel": 3, "layer": "back", "avoid": { "radius": 0.3, "strength": 0.8 } } },
+
+    { "id": "caustics", "kind": "overlay", "subject": "soft shimmering light network of caustics seen through water, pale blue light lines on a dark background", "size": [512, 320], "tile": true,
+      "use": { "blend": "add", "opacity": 0.35, "scroll": [0.01, 0.006], "scale": 1.6, "minLevel": 2 } },
+    { "id": "shafts", "kind": "overlay", "subject": "faint diagonal beams of light from above in dark water", "size": [512, 320],
+      "use": { "blend": "add", "opacity": 0.25, "minLevel": 2, "minQuality": "mid" } },
+
+    { "id": "bubble", "kind": "particle", "subject": "a single translucent air bubble with a small highlight", "size": [64, 64], "key": "#FF00FF",
+      "use": { "kind": "rise", "count": 18, "size": 0.012, "speed": 0.05, "area": [0, 0.4, 1, 1], "sway": 0.02, "opacity": 0.6, "minLevel": 2 } }
+  ],
+  "manifest": {
+    "lighting": { "strength": 0.35, "ambient": 0.6, "specular": 0.2, "emissive": 1, "key": { "angle": 135, "height": 0.8, "intensity": 0.4, "color": [0.8, 0.95, 1], "drift": 0.15 } },
+    "reactions": { "ripple": { "amplitude": 0.01, "speed": 0.5, "wavelength": 0.09, "decay": 1.6 }, "glow": 0.8 },
+    "refraction": { "amplitude": 0.004, "speed": 0.4, "scale": 7, "minLevel": 2 },
+    "fog": { "color": [0.06, 0.16, 0.26], "amount": 0.5 },
+    "moments": {
+      "straight": { "duration": 3, "spawn": ["fish-small-a"] },
+      "yacht": { "duration": 4, "glow": 1.4, "spawn": ["whale"], "overlay": "shafts" },
+      "win": { "duration": 5, "glow": 1.2, "spawn": ["whale", "fish-small-a"] }
+    }
+  }
+}

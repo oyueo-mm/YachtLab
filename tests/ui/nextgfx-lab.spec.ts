@@ -147,6 +147,9 @@ test.describe("아트 팩 연구실", () => {
     await tap(page.getByTestId("apl-start"));
     const lab = page.getByTestId("apl-lab");
     await expect(lab).toBeVisible();
+    // ART-PIPELINE-1: the art production center is part of the lab; with no pipeline run in the repository it says how to ask for candidates
+    await expect(page.getByTestId("apc")).toBeVisible();
+    await expect(page.getByTestId("apc-empty")).toContainText("아트 후보 만들어 줘");
     await tap(lab.getByRole("button", { name: "품질 낮음" }));
     await tap(lab.getByRole("button", { name: "해상도 ×0.5" }));
     for (const theme of ["심해", "벚꽃", "대리석"]) {
