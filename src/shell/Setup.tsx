@@ -43,8 +43,9 @@ function RulesField() {
     <fieldset className="setup-field">
       <legend>게임 규칙</legend>
       <div className="rule-options">
-        {rulesets.map((r) => (
-          <label key={r.id} className={"rule-option" + (r.available ? "" : " unavailable") + (r.id === "yacht-12" ? " checked" : "")}>
+        {/* UX-AUDIT-1 (F-09): a rule that cannot be chosen yet is not listed (the registry keeps it). */}
+        {rulesets.filter((r) => r.available).map((r) => (
+          <label key={r.id} className={"rule-option" + (r.id === "yacht-12" ? " checked" : "")}>
             <input type="radio" name={name} checked={r.id === "yacht-12"} disabled={!r.available} readOnly />
             <span>
               <strong>{r.name}</strong>

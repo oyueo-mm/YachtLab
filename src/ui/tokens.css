@@ -1,0 +1,59 @@
+/* ==========================================================================
+   UX-AUDIT-1 (D-1291): design tokens of the operating interface (docs/ux/DESIGN-SYSTEM.md).
+   Additive only: nothing here changes a screen by itself. New and touched screens use these;
+   the older variables (--ink, --red, --radius-btn …) keep their names and values.
+   Game content (dice, boards, draw and reward effects) is outside this file on purpose.
+   ========================================================================== */
+:root {
+  /* colour roles (values = the current palette) */
+  --c-ink: #202020;
+  --c-muted: #6b6b6b; /* 5.3:1 on white */
+  --c-line: #e5e5e5;
+  --c-soft: #f7f7f7;
+  --c-action: #d93636;
+  --c-action-deep: #a92323;
+  --c-accent: #f28c28;
+  --c-table: #2a2a2a;
+  --c-focus: #202020;
+  --c-success: #1f7a4d;
+  --c-warn: #b26a00;
+  --c-danger: #b42318;
+  --c-info: #1d4ed8;
+
+  /* spacing, 4 pt grid */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+
+  /* radius */
+  --r-sm: 10px;
+  --r-md: 12px;
+  --r-lg: 14px;
+  --r-xl: 20px;
+  --r-pill: 999px;
+
+  /* hit areas: WCAG 2.5.8 floor 24, recommended 44 (Apple HIG), core actions 48 (Material) */
+  --hit-floor: 24px;
+  --hit-min: 44px;
+  --hit-core: 48px;
+
+  /* type scale (7 steps; nothing below --t-micro) */
+  --t-display: 28px;
+  --t-title: 20px;
+  --t-lead: 16px;
+  --t-body: 14px;
+  --t-small: 12.5px;
+  --t-micro: 11px;
+
+  /* motion for controls (game effects are content and stay out of these) */
+  --m-instant: 100ms;
+  --m-fast: 160ms;
+  --m-base: 240ms;
+  --m-slow: 400ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+}
