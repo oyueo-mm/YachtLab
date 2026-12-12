@@ -68,13 +68,15 @@ test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드
   await promo.getByRole("button", { name: "다음 슬라이드" }).click();
   expect(await current()).toMatch(/수묵화/);
   await promo.getByRole("button", { name: "다음 슬라이드" }).click();
-  expect(await current()).toMatch(/^17번째.*황금/); // COLLECTION-4: 17 = 황금, 18 = 네온
+  expect(await current()).toMatch(/^17번째.*바다/); // COLLECTION-5: 17 = 바다, then COLLECTION-4: 18 = 황금, 19 = 네온
   await promo.getByRole("button", { name: "다음 슬라이드" }).click();
-  expect(await current()).toMatch(/^18번째.*네온/);
+  expect(await current()).toMatch(/^18번째.*황금/);
   await promo.getByRole("button", { name: "다음 슬라이드" }).click();
-  expect(await current()).toMatch(/^19번째.*실버/);
+  expect(await current()).toMatch(/^19번째.*네온/);
   await promo.getByRole("button", { name: "다음 슬라이드" }).click();
-  expect(await current()).toMatch(/^20번째.*브론즈/);
+  expect(await current()).toMatch(/^20번째.*실버/);
+  await promo.getByRole("button", { name: "다음 슬라이드" }).click();
+  expect(await current()).toMatch(/^21번째.*브론즈/);
   await promo.getByRole("button", { name: "다음 슬라이드" }).click();
   expect(await current()).toMatch(/^1번째/); // wraps around
   // reduced motion (test default): auto-advance starts paused and says so
