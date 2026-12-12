@@ -8,7 +8,7 @@
   "thread": "Fix shop previews and collection lineup",
   "branch": "claude/project-thread-52ul3l",
   "prs": [],
-  "head": "",
+  "head": "83c25b7",
   "last_success_step": "구현·vitest 통과",
   "tests": [
     {
@@ -39,5 +39,11 @@
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
-  }
+  },
+  "updated_at": "2026-12-12T10:30:00Z",
+  "next_steps": [
+    "CI·독립 검증(보안·경제) 대기",
+    "병합 뒤 썸네일을 #606·#608 장면 정의와 연결"
+  ],
+  "approvals": []
 }
