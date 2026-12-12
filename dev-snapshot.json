@@ -1,15 +1,15 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 207,
-  "active": 108,
+  "tasks": 208,
+  "active": 109,
   "byStage": {
    "done": 89,
    "deploy": 7,
    "dev": 35,
    "verify": 55,
    "merge": 8,
-   "research": 8,
+   "research": 9,
    "live": 4,
    "abandoned": 1
   }
@@ -1022,6 +1022,67 @@
    "targetDate": null,
    "decisions": [
     "Lv.1 마운트를 isArtBoard 목록 확대가 아니라 board-scene-def(hasBaseScene)로 통일, BoardFxLayer 효과 의존성에서 level 제거 후 "
+   ]
+  },
+  {
+   "id": "ART-RESET-1-PIPELINE",
+   "goal": "보드판 아트 제작 체계 재설계(ART-RESET-1 §4~6): 방법론 연구, 외부 제작 에셋(아트 팩) 규격·로더·렌더러, 심해·벚꽃·대리석 비교 관리자 연구실, OWNER용 에셋 제작 요청서. 운영 화면 불변",
+   "cycle": "NEXT-UX",
+   "track": "ART-RESET",
+   "status": "in_progress",
+   "stage": "research",
+   "stageBasis": "PR 없음 + 목표 문구(추정)",
+   "priority": "P2",
+   "risk": "medium",
+   "thread": "Build an art-first board pipeline",
+   "branch": "claude/project-thread-7z52v3",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-12T08:45:37Z",
+   "lastStep": "연구 문서·규격·요청서·아트 팩 렌더러·연구실 구현, vitest 규격 시험과 Playwright 연구실 시험 2건 통과(소프트웨어 렌더)",
+   "nextStep": "PR 생성 → ci-result → 독립 검증 → 병합 → OWNER가 에셋 제작 요청서로 시안 제작",
+   "remaining": 4,
+   "remainingFirst": [
+    "PR·CI·독립 검증(medium)·병합",
+    "OWNER가 심해·벚꽃·대리석 시안을 만들어 연구실에서 비교",
+    "ART-RESET-1 §2~3 스레드가 장면 정의 구조를 바꾸면 아트 팩 장면을 같은 구조로 맞춤"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": {
+    "status": "pending",
+    "sha": null
+   },
+   "merge": {
+    "state": "waiting",
+    "blockedBy": "ci-result·독립 검증(medium)"
+   },
+   "deploy": {
+    "path": "pages",
+    "state": "pending",
+    "liveCheck": "not_run",
+    "blockedBy": null
+   },
+   "approvals": [],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "그림은 OWNER가 고른 완성 그림(아트 팩), 엔진은 움직임·빛·반응만",
+    "팩 비교를 한 캔버스의 세로 구역(scissor)으로 구현, 팩·레벨 비교를 같은 구성에서",
+    "시험용 그림은 격자·회색 도형의 진단용 시험 그림으로 한정",
+    "결정 번호 D-1310~1319 예약(다른 ART-RESET 스레드와 충돌 회피)"
    ]
   },
   {
@@ -12220,8 +12281,14 @@
   ]
  },
  "decisions": {
-  "total": 600,
+  "total": 601,
   "latest": [
+   {
+    "n": 1310,
+    "id": "D-1310",
+    "title": "ART-RESET-1(제작 체계): 보드판 아트는 \"OWNER가 고른 완성 그림(아트 팩) + 엔진의 움직임·반응 규칙\"으로 만든다. 코드로 그림을 그리는 방식은 새 테마에 쓰지 않는다.",
+    "file": "docs/context/decisions/D-1310.md"
+   },
    {
     "n": 1291,
     "id": "D-1291",
@@ -12455,12 +12522,6 @@
     "id": "D-1125",
     "title": "SHOP-PC-1: PC 상품 상세(≥761px·높이 ≥521px)는 왼쪽에 큰 미리보기, 오른쪽에 보유 상태·강화 단계·연출 버튼·시너지 안내를 둔다. 미보유 상품의 \"아직 보유하지 않은 상품이에요.\" 안내는 구매 버튼이 이미 말해 주므로 지운다(D-770). 휴대폰 세로·낮은 가로 ",
     "file": "docs/context/decisions/D-1125.md"
-   },
-   {
-    "n": 1120,
-    "id": "D-1120",
-    "title": "MONETIZATION-2: 광고 송출·현금 결제는 활성화 게이트 7개(게임위 회신·사업자등록·통신판매업·처리방침/동의 UI·성인 확인·OWNER 승인·독립 보안 검증)를 모두 충족하기 전에는 켜지 않는다. 광고 지급은 SSV로만, 결제는 웹훅 수신 뒤 결제 조회 API 재확인 2단계로",
-    "file": "docs/context/decisions/D-1120.md"
    }
   ],
   "legacyCount": 431
