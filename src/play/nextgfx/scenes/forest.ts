@@ -205,7 +205,7 @@ export class ForestScene implements NextScene {
       const land = im.kind === "land";
       sp.add(im.x, im.y, 0.08 + 0.04 * im.s, land ? 1 : 0.6, land ? 1 : 0, im.kind === "impact" ? Math.min(1, im.s) : 0.4);
     }
-    for (const d of input.dice.values()) if (d.resting) sp.add(d.x, d.y, 0.08, 0.5);
+    for (const d of input.dice.values()) if (d.resting) sp.addRim(d.x, d.y, d.id, 0.08, 0.5);
   }
 
   private warm = false;
@@ -240,7 +240,7 @@ export class ForestScene implements NextScene {
     gl.viewport(0, 0, rt.w, rt.h);
     gl.disable(gl.BLEND);
     this.dp.use().tex("uS", 0, this.st.read.tex).f("uA", rt.A).f("uT", rt.t).f("uMove", 1)
-      .f("uBig", rt.level >= 2 && this.big.active ? this.big.k : 0).f("uBigAge", this.big.age).f("uBigKind", this.big.kind);
+      .f("uBig", rt.level >= 3 && this.big.active ? this.big.k : 0).f("uBigAge", this.big.age).f("uBigKind", this.big.kind);
     gl.bindVertexArray(rt.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null);

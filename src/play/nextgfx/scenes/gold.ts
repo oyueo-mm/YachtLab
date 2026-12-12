@@ -95,5 +95,5 @@ void main(){
 }`;
 export const goldScene = () => new SimScene("board.gold_table", UPDATE, DRAW, (rt, sp) => {
   for (const im of rt.input.takeImpacts()) sp.add(im.x, im.y, 0.07 + 0.04 * im.s, 0.12 * im.s, 0.02 * im.s, im.kind === "land" ? 0.9 : 0.3);
-  for (const d of rt.input.dice.values()) if (d.resting) sp.add(d.x, d.y, 0.07, 0.05, 0, 0.3);
+  for (const d of rt.input.dice.values()) if (d.resting) sp.addRim(d.x, d.y, d.id, 0.07, 0.05, 0, 0.3);
 });

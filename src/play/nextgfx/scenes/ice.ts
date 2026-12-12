@@ -182,7 +182,7 @@ export class IceScene implements NextScene {
       if (im.kind === "land") sp.add(im.x, im.y, 0.07 + 0.03 * im.s, 0.95, 1);
     }
     for (const d of input.dice.values()) {
-      if (d.resting) sp.add(d.x, d.y, 0.06, 1, 3);
+      if (d.resting) sp.addRim(d.x, d.y, d.id, 0.06, 1, 3);
       else if (d.speed > 0.3) sp.add(d.x, d.y, 0.04, Math.min(0.9, d.speed * 0.12), 2);
     }
     if (this.rolls !== input.rolls) { this.rolls = input.rolls; this.resting.clear(); }
@@ -220,7 +220,7 @@ export class IceScene implements NextScene {
     gl.viewport(0, 0, rt.w, rt.h);
     gl.disable(gl.BLEND);
     this.dp.use().tex("uS", 0, this.st.read.tex).f("uA", rt.A).f("uT", rt.t).f("uMove", 1).f("uLvl", rt.level)
-      .f("uBig", rt.level >= 2 && this.big.active ? this.big.k : 0).f("uBigAge", this.big.age).f("uBigKind", this.big.kind);
+      .f("uBig", rt.level >= 3 && this.big.active ? this.big.k : 0).f("uBigAge", this.big.age).f("uBigKind", this.big.kind);
     gl.bindVertexArray(rt.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null);

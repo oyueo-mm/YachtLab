@@ -99,5 +99,5 @@ void main(){
 }`;
 export const vaultScene = () => new SimScene("board.gold_vault", UPDATE, DRAW, (rt, sp) => {
   for (const im of rt.input.takeImpacts()) sp.add(im.x, im.y, 0.09 + 0.05 * im.s, im.kind === "land" ? 0.9 : 0.35, 0.8 * im.s);
-  for (const d of rt.input.dice.values()) if (d.resting) sp.add(d.x, d.y, 0.06, 0.45, 0);
+  for (const d of rt.input.dice.values()) if (d.resting) sp.addRim(d.x, d.y, d.id, 0.06, 0.45, 0);
 });
