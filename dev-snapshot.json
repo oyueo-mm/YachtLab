@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 206,
-  "active": 107,
+  "tasks": 207,
+  "active": 108,
   "byStage": {
    "done": 89,
    "deploy": 7,
    "dev": 35,
-   "verify": 54,
+   "verify": 55,
    "merge": 8,
    "research": 8,
    "live": 4,
@@ -973,6 +973,55 @@
    "decisions": [
     "ANALYTICS-2 파이프라인에 어휘만 추가",
     "개별 행동 분석 BEHAVIOR_LOG 분리·설계만"
+   ]
+  },
+  {
+   "id": "ART-RESET-1-LEVEL-BG",
+   "goal": "강화 단계 배경 불일치 수정: 차세대(WebGL2) 보드판이 Lv.1에서 마운트되지 않고 Lv.2에서 배경이 바뀌던 결함. 장면 정의 하나(board-scene-def)로 Lv.1부터 같은 장면, 레벨 전환은 setLevel(재생성 없음)",
+   "cycle": "NEXT-UX",
+   "track": "ART-RESET-1",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Fix board level background mismatch",
+   "branch": "claude/project-thread-uy97ct",
+   "prs": [
+    606
+   ],
+   "head": null,
+   "updatedAt": "2026-12-12T08:05:00Z",
+   "lastStep": "구현, vitest 전체, next-board-prod Lv.1 4종·폴백, a1-board-fx 통과",
+   "nextStep": "독립 검증 댓글 대기",
+   "remaining": 4,
+   "remainingFirst": [
+    "독립 검증",
+    "병합·배포",
+    "운영 기술 확인"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "Lv.1 마운트를 isArtBoard 목록 확대가 아니라 board-scene-def(hasBaseScene)로 통일, BoardFxLayer 효과 의존성에서 level 제거 후 "
    ]
   },
   {
