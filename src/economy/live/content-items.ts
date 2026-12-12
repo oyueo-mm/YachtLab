@@ -102,7 +102,7 @@ export const CONTENT_BOARDS: ContentItem[] = [
   B("leather_brown", "rare", "브라운 가죽", "가죽", "#5b3a24", "bd-leather"),
   B("leather_black", "rare", "블랙 가죽", "가죽", "#1d1b1a", "bd-leather", { acquisition: "gems" }),
   B("marble", "epic", "대리석", "대리석", "#3a3a3d", "bd-marble", boardUp("bd-marble bd-lv2", "bd-marble bd-lv3")),
-  B("ocean", "epic", "바다", "바다", "#0f3c5c", "bd-ocean", boardUp("bd-ocean bd-lv2", "bd-ocean bd-lv3")),
+  B("ocean", "legendary", "바다", "바다", "#0f3c5c", "bd-ocean", boardUp("bd-ocean bd-lv2", "bd-ocean bd-lv3")),
   B("desert", "epic", "사막", "사막", "#8a6234", "bd-desert", boardUp("bd-desert bd-lv2", "bd-desert bd-lv3")),
   B("ice", "epic", "얼음", "얼음", "#2c5a73", "bd-ice", { ...boardUp("bd-ice bd-lv2", "bd-ice bd-lv3"), acquisition: "coins" }),
   B("space", "mythic", "우주", "우주", "#0c0a24", "bd-space", boardUp("bd-space bd-lv2", "bd-space bd-lv3")),
@@ -293,7 +293,7 @@ export const COLLECTION4_DICE: ContentItem[] = [
 /** ART-NEXT-GENERATION-1 §5 (catalog revision 11): 바다 컬렉션의 새 주사위. 보드판 "바다"는 심해 컬렉션에서 분리돼 이 주사위와 짝을 이룬다. */
 const NEW11 = { rev: 11, drawExcluded: true as const };
 export const COLLECTION5_SEA_DICE: ContentItem[] = [
-  D("sea_pearl", "epic", C5.name.seaPearl, C5.family.sea, { face: "#f3fbfa", pip: "#0f6f86", edge: "#7fd6d0", pattern: "gem", accent: "#46d8c8", finish: "gloss" }, { ...glowUp("#6fe9dc", "sparkle"), ...NEW11 }),
+  D("sea_pearl", "legendary", C5.name.seaPearl, C5.family.sea, { face: "#f3fbfa", pip: "#0f6f86", edge: "#7fd6d0", pattern: "gem", accent: "#46d8c8", finish: "gloss" }, { ...glowUp("#6fe9dc", "sparkle"), ...NEW11 }),
 ];
 export const COLLECTION4_BOARDS: ContentItem[] = [
   B("gold_vault", "legendary", C4.name.goldVault, C4.family.gold, "#3a2808", "bd-goldvault", { ...boardUp("bd-goldvault bd-lv2", "bd-goldvault bd-lv3"), ...NEW10, ...OFF_SALE11 }),

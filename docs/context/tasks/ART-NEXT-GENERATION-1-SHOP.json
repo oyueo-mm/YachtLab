@@ -27,6 +27,11 @@
       "what": "바다 등급 유지(에픽), 전설 상향은 조사 문서만",
       "why": "OWNER 경제 정책 승인 필요",
       "ref": "D-1320"
+    },
+    {
+      "what": "바다 보드판·진주 조개 전설 상향, 이전 확률표 pool4 인식",
+      "why": "OWNER 채택 cmsg_012b5mPN1bhJJ1JNbsYDmRxeJAYnM1AYhUDGo6eKXovTUV",
+      "ref": "D-1321"
     }
   ],
   "model_assignment": {
@@ -42,8 +47,15 @@
   },
   "updated_at": "2026-12-12T10:30:00Z",
   "next_steps": [
-    "CI·독립 검증(보안·경제) 대기",
-    "병합 뒤 썸네일을 #606·#608 장면 정의와 연결"
+    "CI 통과 확인",
+    "경제 독립 검증 델타 재기록",
+    "수동 Worker 승인(draw 지문 48c3a3d4c44d) 링크 안내"
   ],
-  "approvals": []
+  "approvals": [
+    {
+      "item": "수동 Worker 승인: draw 정책 48c3a3d4c44d(바다 전설)",
+      "state": "pending",
+      "evidence": "OWNER 채택 cmsg_012b5mPN1bhJJ1JNbsYDmRxeJAYnM1AYhUDGo6eKXovTUV, 정책 기록 proposed"
+    }
+  ]
 }
