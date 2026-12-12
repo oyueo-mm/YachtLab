@@ -3272,16 +3272,17 @@
    "prs": [
     583,
     584,
-    600
+    600,
+    604
    ],
    "head": null,
-   "updatedAt": "2026-12-12T07:31:50Z",
-   "lastStep": "전후 측정(A/B/C): 실패 비중 15.5→7.2→0%, wall p50은 16.5→19.1→22.7분으로 증가(단독 단계+시간표 낡음); 시간표 갱신, ci-baseline --from/--to 추가",
+   "updatedAt": "2026-12-12T19:23:08Z",
+   "lastStep": "#604 병합; D 구간(n=6) wall p50 21.2분; 샤드 6→8 변경 준비",
    "nextStep": "PR 독립 검증·병합",
    "remaining": 3,
    "remainingFirst": [
-    "이 PR 병합 뒤 20건 이상(D 구간) 재측정",
-    "nextgfx-lab 분할 등 샤드 최장 구간 단축 검토",
+    "샤드 8 병합 뒤 20건 이상 재측정(wall·대기열 p90)",
+    "그래픽 단독 단계(next-board-prod 5~7분) 직렬 시간 단축 구조 검토",
     "취소 비중·fx-full-house:34 원인"
    ],
    "dependsOn": [
