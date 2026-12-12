@@ -102,7 +102,7 @@ class Path {
 }
 
 type Member = { lat: number; back: number; phase: number; heading: number; first: boolean; ox: number; oy: number; vx: number; vy: number; frame: number; fp: number; x: number; y: number; seen: boolean };
-type Group = { def: ActorDef; path: Path; s: number; base: number; depth: number; ph: number; ph2: number; members: Member[]; scare: number; born: number; firstSeen: number; lastSeen: number; gapWorld: number };
+type Group = { def: ActorDef; path: Path; s: number; base: number; depth: number; ph: number; ph2: number; members: Member[]; scare: number; hopClock: number; hopRest: number; born: number; firstSeen: number; lastSeen: number; gapWorld: number };
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const wrap = (a: number) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
@@ -180,7 +180,7 @@ export class ActorSim {
         heading: Math.atan2(path.at(0).ty, path.at(0).tx), first: true, ox: 0, oy: 0, vx: 0, vy: 0, frame: 0, fp: r() * (d.sheet?.frames ?? 1), x: p0.x, y: p0.y, seen: false,
       });
     }
-    this.groups.push({ def: d, path, s: -halfW * 0.0, base, depth, ph: r() * 6.28, ph2: r() * 6.28, members, scare: 0, born: this.time, firstSeen: -1, lastSeen: -1, gapWorld: (g?.gap ?? 0.05) * env.kx * env.A });
+    this.groups.push({ def: d, path, s: -halfW * 0.0, base, depth, ph: r() * 6.28, ph2: r() * 6.28, members, scare: 0, hopClock: 0, hopRest: 0, born: this.time, firstSeen: -1, lastSeen: -1, gapWorld: (g?.gap ?? 0.05) * env.kx * env.A });
     this.spawnCount.set(d.id, (this.spawnCount.get(d.id) ?? 0) + 1);
   }
 
@@ -206,7 +206,16 @@ export class ActorSim {
       const sv = d.speedVar ?? 0.35;
       const wob = 1 + sv * 0.5 * (Math.sin(this.time * 0.9 + g.ph) + Math.sin(this.time * 0.37 + g.ph2) * 0.8);
       g.scare = Math.max(0, g.scare - dt * 0.5);
-      g.s += g.base * Math.max(0.25, wob) * (1 + 0.6 * g.scare) * dt;
+      // a hopping group moves only while it is in the air; the average speed stays what `speed` says
+      let hopFrac = -1, hopMul = 1;
+      if (d.hop) {
+        const cyc = d.hop.duration + g.hopRest;
+        g.hopClock += dt;
+        if (g.hopClock >= cyc) { g.hopClock -= cyc; g.hopRest = this.range(d.id, d.hop.rest[0], d.hop.rest[1]); }
+        hopFrac = g.hopClock < d.hop.duration ? g.hopClock / d.hop.duration : -1;
+        hopMul = hopFrac >= 0 ? (d.hop.duration + (d.hop.rest[0] + d.hop.rest[1]) / 2) / d.hop.duration : 0;
+      }
+      g.s += g.base * Math.max(0.25, wob) * (1 + 0.6 * g.scare) * dt * hopMul;
       const turn = d.turn ?? 2.5;
       const wUv = d.size * env.kx * lerp((d.scaleByDepth ?? [0.55, 1])[0], (d.scaleByDepth ?? [0.55, 1])[1], g.depth);
       const asp = this.aspect(d.id);
@@ -215,8 +224,10 @@ export class ActorSim {
       for (const m of g.members) {
         const sk = g.s - m.back * g.gapWorld;
         const p = g.path.at(sk);
-        const lat = m.lat + Math.sin(this.time * 0.8 + m.phase) * 0.12 * Math.abs(m.lat);
-        const x = p.x - p.ty * lat, y = p.y + p.tx * lat;
+        let lat = m.lat + Math.sin(this.time * 0.8 + m.phase) * 0.12 * Math.abs(m.lat);
+        if (d.flutter) lat += d.flutter.amp * Math.sin(this.time * d.flutter.freq * 6.2832 + m.phase * 3) * (0.7 + 0.3 * Math.sin(this.time * 1.3 + m.phase));
+        let x = p.x - p.ty * lat, y = p.y + p.tx * lat;
+        if (d.hop && hopFrac >= 0) y += d.hop.height * Math.sin(Math.PI * hopFrac);
         if (react && d.avoid) {
           const rad = d.avoid.radius, str = d.avoid.strength;
           for (const die of dice) {

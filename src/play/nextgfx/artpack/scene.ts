@@ -556,10 +556,38 @@ export class ArtPackScene implements NextScene {
     drawFullscreen(gl, rt.vao);
     this.calls++;
 
-    // 2. sprites, back to front: contact shadow, the picture, its emissive glow
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const sp = P.sprite.use().f("uA", rt.A).v3("uFog", 0, 0, 0).f("uFogAmt", 0);
+    // creatures (Lv.2 and up), far to near, tinted toward the pack's fog colour by distance; `layer: "back"` ones go behind the sprites
+    const asim = g.simFor(rt, level);
+    const actorDraws = asim ? asim.draw(g.env(rt)) : [];
+    const drawActors = (layer: "back" | "front") => {
+      if (!actorDraws.length) return;
+      const byId = new Map(g.actors.map((a) => [a.def.id, a]));
+      const fog = man.fog;
+      sp.f("uBendU", 0).f("uBendPh", 0).v2("uPivot", 0.5, 0.5).f("uScale", 1).f("uRot", 0);
+      for (const a of actorDraws) {
+        if ((a.def.layer ?? "front") !== layer) continue;
+        const rtA = byId.get(a.def.id);
+        if (!rtA) continue;
+        const rect = frameRect(rtA.tex, a.def.rect, a.def.sheet, a.frame);
+        const cu = a.x / rt.A, cv = a.y;
+        sp.v2("uCenter", cu, cv).v2("uSize", a.w * a.flip, a.h).f("uRot", a.rot).v4("uRect", ...rect)
+          .v3("uFog", fog?.color[0] ?? 0, fog?.color[1] ?? 0, fog?.color[2] ?? 0).f("uFogAmt", fog ? fog.amount * (1 - a.depth) : 0);
+        const sh = a.def.shadow;
+        if (sh) {
+          sp.v2("uOff", sh.dx * a.w, -sh.dy * a.w * rt.A).f("uMode", 1).f("uOpacity", sh.opacity * a.opacity).f("uLod", sh.blur).f("uFogAmt", 0).tex("uTex", 0, rtA.tex.tex);
+          drawQuad(gl); this.calls++;
+          sp.f("uFogAmt", fog ? fog.amount * (1 - a.depth) : 0);
+        }
+        sp.v2("uOff", 0, 0).f("uMode", 0).f("uOpacity", a.opacity).tex("uTex", 0, rtA.tex.tex);
+        drawQuad(gl); this.calls++;
+      }
+    };
+    drawActors("back");
+
+    // 2. sprites, back to front: contact shadow, the picture, its emissive glow
     for (const s of g.sprites) {
       const d = s.def;
       if (!shownAt(d, level, sim)) continue;
@@ -592,29 +620,8 @@ export class ArtPackScene implements NextScene {
       }
     }
 
-    // 3. creatures (Lv.2 and up), far to near, tinted toward the pack's fog colour by distance
-    const asim = g.simFor(rt, level);
-    if (asim) {
-      const byId = new Map(g.actors.map((a) => [a.def.id, a]));
-      const fog = man.fog;
-      sp.f("uBendU", 0).f("uBendPh", 0).v2("uPivot", 0.5, 0.5).f("uScale", 1).f("uRot", 0);
-      for (const a of asim.draw(g.env(rt))) {
-        const rtA = byId.get(a.def.id);
-        if (!rtA) continue;
-        const rect = frameRect(rtA.tex, a.def.rect, a.def.sheet, a.frame);
-        const cu = a.x / rt.A, cv = a.y;
-        sp.v2("uCenter", cu, cv).v2("uSize", a.w * a.flip, a.h).f("uRot", a.rot).v4("uRect", ...rect)
-          .v3("uFog", fog?.color[0] ?? 0, fog?.color[1] ?? 0, fog?.color[2] ?? 0).f("uFogAmt", fog ? fog.amount * (1 - a.depth) : 0);
-        const sh = a.def.shadow;
-        if (sh) {
-          sp.v2("uOff", sh.dx * a.w, -sh.dy * a.w * rt.A).f("uMode", 1).f("uOpacity", sh.opacity * a.opacity).f("uLod", sh.blur).f("uFogAmt", 0).tex("uTex", 0, rtA.tex.tex);
-          drawQuad(gl); this.calls++;
-          sp.f("uFogAmt", fog ? fog.amount * (1 - a.depth) : 0);
-        }
-        sp.v2("uOff", 0, 0).f("uMode", 0).f("uOpacity", a.opacity).tex("uTex", 0, rtA.tex.tex);
-        drawQuad(gl); this.calls++;
-      }
-    }
+    // 3. creatures in front of the sprites
+    drawActors("front");
 
     // 4. particles (burst ones only answer the dice)
     const ep = P.emit.use().f("uA", rt.A).f("uT", t).v4a("uImp", g.impArr);

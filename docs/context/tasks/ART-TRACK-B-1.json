@@ -1,0 +1,91 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ART-TRACK-B-1",
+  "goal": "OWNER 통합 지시서 트랙 B·§3·§9: 11종 보드판 아트 팩 제작 요구(숲·초원·꽃밭 추가, 5종 A/B 방향), 곤충 날갯짓·뛰기·생물 레이어 엔진 보강, 연구실 주사위 선택·시안 3개 비교, 11단계 상태표. 운영 화면 불변, 실제 에셋은 OWNER 도착 대기",
+  "cycle": "NEXT-UX",
+  "track": "ART-RESET",
+  "status": "in_progress",
+  "thread": "Build an art-first board pipeline",
+  "branch": "claude/project-thread-7z52v3",
+  "prs": [],
+  "head": null,
+  "last_success_step": "요청서 11종·A/B 방향·상태표 작성, 엔진 보강과 연구실 시험 통과(소프트웨어 렌더)",
+  "tests": [
+    {
+      "name": "vitest art-pack-actors·manifest·isolation",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright nextgfx-lab 아트 팩 3건 (desktop, 소프트웨어 렌더)",
+      "result": "pass"
+    },
+    {
+      "name": "tsc --noEmit",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "ART-NEXT-GEN-1-ENGINE"
+  ],
+  "remaining": [
+    "PR·CI·독립 검증(medium)·병합",
+    "OWNER가 11종 에셋·시안 제작",
+    "도착한 에셋의 manifest 작성·연구실 비교",
+    "팩 환경음 재생(채택 뒤)",
+    "실기기 GPU 값 미측정"
+  ],
+  "decisions": [
+    {
+      "what": "엔진은 실제 부족분만 확장: 생물 레이어 순서·날갯짓·뛰기",
+      "why": "숲·초원·꽃밭 곤충과 풀 사이 생물이 현 경로 방식만으로 어색",
+      "ref": "D-1312"
+    },
+    {
+      "what": "시제품은 에셋 도착 전에는 만들지 않고 진단용 시험 그림만 유지",
+      "why": "ART-RESET-1: Claude는 시각 디자인을 확정·코드로 제작하지 않음",
+      "ref": "D-1312"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "유료 서비스·시크릿·Worker 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR → ci-result → 독립 검증 → 병합 → OWNER 에셋 도착 시 연구실 통합"
+  ],
+  "delivery": {
+    "priority": "P1",
+    "risk": "medium",
+    "verification": {
+      "scope": "연구실 전용 경로·운영 보드판 불변·격리 시험",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "ci-result·독립 검증(medium)"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "pending",
+      "live_check": "not_run"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "PR 준비"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "rationale": "일반 기능 개발·연구 문서",
+    "verified": "unverifiable"
+  },
+  "updated_at": "2026-12-12T19:25:00Z"
+}
