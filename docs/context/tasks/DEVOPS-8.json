@@ -7,9 +7,13 @@
  "status": "in_progress",
  "thread": "Speed up and stabilize CI",
  "branch": "claude/project-thread-2rjhxf",
- "prs": [],
+ "prs": [
+  583,
+  584,
+  600
+ ],
  "head": null,
- "last_success_step": "draw-crane:105 제품 경합 수정+재현 시험, online:279 시험 경합 수정; fx-full-house:34 재현 불가(미해결)",
+ "last_success_step": "전후 측정(A/B/C): 실패 비중 15.5→7.2→0%, wall p50은 16.5→19.1→22.7분으로 증가(단독 단계+시간표 낡음); 시간표 갱신, ci-baseline --from/--to 추가",
  "tests": [
   {
    "name": "vitest tests/ci-shard-impact.test.ts (로컬)",
@@ -21,9 +25,9 @@
   "DEVOPS-7"
  ],
  "remaining": [
-  "fx-full-house:34 재현·원인",
-  "병합 후 20건 이상 재측정과 보고서 §5",
-  "취소·반복 실패 분류"
+  "이 PR 병합 뒤 20건 이상(D 구간) 재측정",
+  "nextgfx-lab 분할 등 샤드 최장 구간 단축 검토",
+  "취소 비중·fx-full-house:34 원인"
  ],
  "decisions": [
   {
@@ -37,6 +41,10 @@
   {
    "what": "draw-crane 결제 중 기계 실패 경합은 제품 수정(craneBrokenRef)",
    "why": "결정적으로 재현되는 화면 멈춤(영수증은 확정됐는데 결과 미표시)"
+  },
+  {
+   "what": "단독 단계 도입 후 wall이 늘어난 사실을 보고서에 그대로 기록하고 시간표를 갱신",
+   "why": "새 시험이 시간표에 없어 샤드 불균형이 5.1→9.8분으로 커짐"
   }
  ],
  "model_assignment": {
@@ -50,9 +58,10 @@
   "owner_questions": 0,
   "manual_interventions": 0
  },
- "updated_at": "2026-12-11T19:20:00Z",
+ "updated_at": "2026-12-12T07:31:50Z",
  "next_steps": [
-  "PR 생성, 독립 검증 요청, #582에 rebase 후 browser(4) 재실행으로 확인"
+  "PR 독립 검증·병합",
+  "D 구간 재측정"
  ],
  "approvals": []
 }
