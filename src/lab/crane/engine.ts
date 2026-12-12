@@ -141,7 +141,7 @@ export class CraneEngine {
   start() { if (this.phase === "intro") { this.opts.audio?.power(); } }
   /** Back to a fresh machine state (another try): a new capsule is not needed in the lab, the pile is the same. */
   resetClaw() {
-    this.releaseAll(); this.held = null; this.target = null; this.caught = null; this.openTarget = 0.85; this.camMode = "play"; this.setPhase("idle");
+    this.releaseAll(); this.held = null; this.target = null; this.caught = null; this.physics.delivering = null; this.openTarget = 0.85; this.camMode = "play"; this.setPhase("idle");
   }
   /** Switch to the sealed-capsule screen for the capsule just caught. The item comes from the (server-decided) receipt; nothing here picks it. */
   beginReveal(r: RevealRequest) {
@@ -353,7 +353,7 @@ export class CraneEngine {
             this.dropT = 0; this.setPhase("caught");
           }
         }
-        if (this.dropT > 9) { const cc = this.dropCapsule(); this.caught = { colorIndex: cc?.color ?? 0, color: CAPSULE_COLORS[(cc?.color ?? 0) % CAPSULE_COLORS.length] }; this.setPhase("caught"); }
+        if (this.dropT > 9) { const cc = this.physics.delivering ?? this.dropCapsule(); this.caught = { colorIndex: cc?.color ?? 0, color: CAPSULE_COLORS[(cc?.color ?? 0) % CAPSULE_COLORS.length] }; this.setPhase("caught"); }
         this.openTarget = 0.85; this.ringY = damp(this.ringY, 4.9, 4, dt);
         break;
       }
@@ -366,7 +366,7 @@ export class CraneEngine {
     const d = goal - cur; const vDes = Math.sign(d) * Math.min(vmax, Math.sqrt(2 * accel * 0.8 * Math.abs(d)) + 0.05 * Math.sign(d) * Math.sign(d));
     const dv = vDes - this.winchV; this.winchV += clamp(dv, -accel * dt, accel * dt); return this.winchV;
   }
-  private dropCapsule(): Capsule | null { let best: Capsule | null = null; for (const c of this.physics.capsules) if (!c.held && c.body.position.z > 0.9 && c.body.position.x > DIM.chuteX - 1.2 && c.body.position.y < 0.2) if (!best || c.body.position.z > best.body.position.z) best = c; return best; }
+  private dropCapsule(): Capsule | null { const d = this.physics.delivering; if (d) return d.body.position.z > 0.9 && d.body.position.x > DIM.chuteX - 1.2 && d.body.position.y < 0.2 ? d : null; let best: Capsule | null = null; for (const c of this.physics.capsules) if (!c.held && c.body.position.z > 0.9 && c.body.position.x > DIM.chuteX - 1.2 && c.body.position.y < 0.2) if (!best || c.body.position.z > best.body.position.z) best = c; return best; }
 
   // ---- drawing --------------------------------------------------------------------------------------------------
   private tmpV = new THREE.Vector3(); private tmpQ = new THREE.Quaternion(); private up = new THREE.Vector3(0, 1, 0);

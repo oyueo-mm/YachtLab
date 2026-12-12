@@ -109,6 +109,18 @@ test("전체 기록에서 뒤로 오거나 리뷰를 닫으면 프로필 위치�
     const note = (what: string) => log.push(`${Date.now() - t0}ms ${what} idx=${history.state?.idx} ov=${history.state?.overlay} ${location.hash} y=${Math.round(scrollY)}`);
     addEventListener("popstate", () => note("pop"));
     addEventListener("hashchange", () => note("hash"));
+    // DEVOPS-8: who wrote the scroll memory and who moved the page (stack top), so a failure names the writer instead of only the state.
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (this: Storage, k: string, v: string) {
+      if (k === "yachtlab.scroll-memory.v1") { try { const e = JSON.parse(v).profile; note(`mem y=${e?.y} entry=${e?.entry}`); } catch { /* not json */ } }
+      return setItem.call(this, k, v);
+    };
+    const scrollTo = window.scrollTo.bind(window) as (...a: unknown[]) => void;
+    (window as unknown as { scrollTo: (...a: unknown[]) => void }).scrollTo = (...a: unknown[]) => {
+      const first = (new Error().stack ?? "").split("\n").slice(2, 4).map((l) => l.trim().replace(/^at /, "").replace(/\(?https?:\/\/[^)]*\/assets\//, "(")).join(" < ");
+      note(`scrollTo ${JSON.stringify(a)} by ${first}`);
+      scrollTo(...a);
+    };
     for (const m of ["pushState", "replaceState", "back"] as const) {
       const orig = history[m].bind(history) as (...a: unknown[]) => void;
       (history as unknown as Record<string, unknown>)[m] = (...a: unknown[]) => { note(m); orig(...a); };

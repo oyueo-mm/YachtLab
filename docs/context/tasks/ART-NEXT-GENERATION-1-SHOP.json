@@ -8,8 +8,8 @@
   "thread": "Fix shop previews and collection lineup",
   "branch": "claude/project-thread-52ul3l",
   "prs": [],
-  "head": "83c25b7",
-  "last_success_step": "구현·vitest 통과",
+  "head": "7520cc3",
+  "last_success_step": "§5.1 주사위 상세 내 보드판 기본(대칭)·§5.2 모바일 미리보기 확대, UI 시험 31건 통과",
   "tests": [
     {
       "name": "npm test",
@@ -18,9 +18,8 @@
   ],
   "depends_on": [],
   "remaining": [
-    "UI 시험 갱신",
-    "PR·독립 검증(보안·경제)",
-    "수동 Worker 승인 여부 확인"
+    "§5.3 보드판 정적 썸네일(빌드 시 생성)",
+    "§5.4·5.5 Lv 미리보기·진입 깜박임·WebGL 재사용 점검"
   ],
   "decisions": [
     {
@@ -45,17 +44,16 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-12T10:30:00Z",
+  "updated_at": "2026-12-12T19:26:34Z",
   "next_steps": [
-    "CI 통과 확인",
-    "경제 독립 검증 델타 재기록",
-    "수동 Worker 승인(draw 지문 48c3a3d4c44d) 링크 안내"
+    "1차 PR CI·검증·병합",
+    "보드판 정적 썸네일 2차 PR"
   ],
   "approvals": [
     {
-      "item": "수동 Worker 승인: draw 정책 48c3a3d4c44d(바다 전설)",
-      "state": "pending",
-      "evidence": "OWNER 채택 cmsg_012b5mPN1bhJJ1JNbsYDmRxeJAYnM1AYhUDGo6eKXovTUV, 정책 기록 proposed"
+      "item": "수동 Worker 승인(바다 전설 draw 정책)",
+      "state": "approved",
+      "evidence": "run 48998012595 성공"
     }
   ]
 }

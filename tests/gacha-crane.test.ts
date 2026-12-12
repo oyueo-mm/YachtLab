@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import * as D from "../src/lab/crane/dsp";
-import { CranePhysics } from "../src/lab/crane/physics";
+import { CranePhysics, type Capsule } from "../src/lab/crane/physics";
+import { PILES } from "../src/lab/crane/pile-data";
 import { DIM } from "../src/lab/crane/parts";
 import { sampleTen } from "../src/lab/crane/ten-sample";
 import { DRAW_TIERS, drawItems, duplicateCoins, DRAW_COST } from "../src/economy/live/draw";
@@ -173,9 +174,36 @@ describe("GACHA-CRANE-5 chute guard", () => {
       c.body.velocity.set(vx, 0, vz); return c;
     };
     const rolled = [mk(0.4, 0.5, 1.5, 6, 0), mk(2.0, 0.5, -0.2, 0, 6), mk(0.5, 0.5, 0.9, 4, 3)];
-    const dropped = mk(DIM.chuteX, 4, DIM.chuteZ);
+    const dropped = mk(DIM.chuteX, 4, DIM.chuteZ); p.delivering = dropped as unknown as Capsule;
     for (let i = 0; i < 240; i++) p.step(1 / 60, { x: 0, y: 30, z: 0 }, []);
     for (const c of rolled) expect(c.body.position.y).toBeGreaterThan(0.2);
     expect(dropped.body.position.y).toBeLessThan(-0.5);
+  });
+});
+
+describe("GACHA-CRANE-6 stray capsules", () => {
+  it("a claw sweeping fast through a full pile never lets an undelivered capsule into the chute, and the capsules still collide (none pass through each other)", () => {
+    for (const [seed, k] of [[7, 0], [38, 1], [69, 2], [100, 3]] as const) {
+      const p = new CranePhysics(seed, 40, (i) => i % 8, PILES[k]);
+      let swallowed = 0; let t = 0;
+      for (let i = 0; i < 60 * 14; i++) {
+        t += 1 / 60;
+        // the head sweeps the whole pile at the carriage's top speed at low height, every pass over the chute side included
+        const x = Math.sin(t * 1.3) * DIM.limX, z = Math.sin(t * 0.9 + 1) * DIM.limZ;
+        p.step(1 / 60, { x, y: 1.1, z }, [0, 1, 2].map((j) => ({ x: x + Math.cos(j * 2.1) * 0.5, y: -0.6, z: z + Math.sin(j * 2.1) * 0.5 })));
+        for (const c of p.capsules) if (c.body.position.y < 0.1 && c.body.position.x > DIM.chuteX - 1.3 && c.body.position.z > DIM.chuteZ - 1.3) swallowed++;
+        for (const c of p.capsules) expect(c.body.velocity.length()).toBeLessThan(8.5);
+      }
+      expect(swallowed).toBe(0);
+      const cs = p.capsules; let overlap = 0;
+      for (let a = 0; a < cs.length; a++) for (let b = a + 1; b < cs.length; b++) if (cs[a].body.position.distanceTo(cs[b].body.position) < 0.5) overlap++;
+      expect(overlap).toBe(0);
+    }
+  });
+  it("a capsule that does fall in without being delivered goes back on top of the pile; the delivered one stays in the chute", () => {
+    const p = new CranePhysics(3, 0, (i) => i % 8);
+    const sp = (p as unknown as { spawn: (i: number, col: number, x: number, y: number, z: number) => Capsule }).spawn.bind(p);
+    const stray = sp(0, 0, DIM.chuteX, -0.5, DIM.chuteZ); const mine = sp(1, 1, DIM.chuteX, -0.6, DIM.chuteZ + 0.3); p.delivering = mine;
+    expect(p.rescueStrays()).toBe(1); expect(stray.body.position.y).toBeGreaterThan(3); expect(mine.body.position.y).toBeLessThan(0);
   });
 });
