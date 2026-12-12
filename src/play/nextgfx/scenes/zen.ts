@@ -168,7 +168,7 @@ export class ZenScene implements NextScene {
     for (const d of input.dice.values()) {
       if (d.resting) {
         if (!this.resting.has(d.id)) { this.resting.add(d.id); }
-        sp.add(d.x, d.y, 0.085, 0, 0.35, 0.012);
+        sp.addRim(d.x, d.y, d.id, 0.085, 0, 0.35, 0.012);
       } else if (d.speed > 0.25) sp.add(d.x, d.y, 0.05, -Math.min(0.012, d.speed * 0.0022), Math.min(0.8, d.speed * 0.2));
     }
     if (this.rolls !== input.rolls) { this.rolls = input.rolls; this.resting.clear(); }

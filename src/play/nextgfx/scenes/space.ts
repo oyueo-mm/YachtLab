@@ -109,5 +109,5 @@ void main(){
 }`;
 export const spaceScene = () => new SimScene("board.space", UPDATE, DRAW, (rt, sp) => {
   for (const im of rt.input.takeImpacts()) sp.add(im.x, im.y, 0.09 + 0.05 * im.s, 0.55 + 0.5 * im.s, im.kind === "land" ? 1 : 0.5);
-  for (const d of rt.input.dice.values()) if (d.resting) sp.add(d.x, d.y, 0.07, 0.25);
+  for (const d of rt.input.dice.values()) if (d.resting) sp.addRim(d.x, d.y, d.id, 0.07, 0.25);
 });
