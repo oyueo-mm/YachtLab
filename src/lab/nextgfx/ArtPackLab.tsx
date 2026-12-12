@@ -7,6 +7,8 @@ import { NextGfx, QUALITY, type Level, type QualityName, type Snapshot } from ".
 import { probeCaps } from "../../play/nextgfx/gl";
 import { loadArt } from "../../play/nextgfx/art";
 import { ArtPackScene, type ArtPackStats, type PackView } from "../../play/nextgfx/artpack/scene";
+import { NEXT_BOARDS } from "../../play/nextgfx/scenes";
+import type { MomentKind } from "../../play/nextgfx/artpack/manifest";
 import { packTextureMB, type ArtPackData } from "../../play/nextgfx/artpack/data";
 import { LIMITS } from "../../play/nextgfx/artpack/manifest";
 import { committedPacks, loadCommittedPack, loadPackFromFiles } from "./artpack-loader";
@@ -19,12 +21,24 @@ import "./nextgfx.css";
  * another pack or against its own Lv.1 / Lv.2 / Lv.3, and tried with real throws. The lab judges nothing about how it looks (that is the OWNER's call);
  * it shows which parts of a pack the engine used, the warnings about the pack, and what it costs. Nothing is saved or sent; picked files stay in the browser.
  */
-type Compare = "one" | "packs" | "levels";
-const COMPARE_LABEL: Record<Compare, string> = { one: "하나만 보기", packs: "팩 비교(왼쪽 | 오른쪽)", levels: "Lv.1 | Lv.2 | Lv.3" };
+type Compare = "one" | "packs" | "levels" | "old";
+const COMPARE_LABEL: Record<Compare, string> = { one: "하나만 보기", packs: "팩 비교(왼쪽 | 오른쪽)", levels: "Lv.1 | Lv.2 | Lv.3", old: "기존 보드판 | 아트 팩" };
+/** Board sizes to judge a pack at. The sizes are approximations of the tray on a few screens (not measured from the game), the dice physics is the game's own. */
+const SIZES = [
+  { id: "fit", label: "맞춤", w: 0, h: 0 },
+  { id: "pc", label: "PC 가로(약 960×420)", w: 960, h: 420 },
+  { id: "phone-p", label: "폰 세로(약 360×300)", w: 360, h: 300 },
+  { id: "phone-l", label: "폰 가로(약 700×300)", w: 700, h: 300 },
+] as const;
+/** Special moments the lab can play with the game's own dice throws (the preview lands real faces). */
+const MOMENTS: { kind: "yacht" | "straight" | "full" | "bonus" | "win"; label: string }[] = [
+  { kind: "yacht", label: "요트" }, { kind: "straight", label: "라지 스트레이트" }, { kind: "full", label: "풀 하우스" }, { kind: "bonus", label: "보너스" }, { kind: "win", label: "승리" },
+];
 const SCALES = [0.5, 0.75, 1, 1.5] as const;
 /** Proposed budget (not measured on devices): decoded texture memory of the packs on screen, and draw calls per frame per strip. */
 const BUDGET = { textureMB: 48, drawCalls: 40 };
 
+const dataKey = (v: PackView) => (v.data ? v.data.manifest.id : "legacy");
 const maxLevelOf = (vs: PackView[]): Level => (vs.some((v) => v.level === 3) ? 3 : vs.some((v) => v.level === 2) ? 2 : 1);
 
 type Option = { id: string; label: string; kind: "legacy" | "diag-a" | "diag-b" | "committed" | "mine"; manifestPath?: string };
@@ -49,6 +63,7 @@ function ArtPackStage() {
   const [level, setLevel] = useState<Level>(3);
   const [quality, setQuality] = useState<QualityName>("high");
   const [scale, setScale] = useState<number>(1);
+  const [size, setSize] = useState<(typeof SIZES)[number]["id"]>("fit");
   const [packA, setPackA] = useState("diag-a");
   const [packB, setPackB] = useState("diag-b");
   const [mine, setMine] = useState<Mine[]>([]);
@@ -61,6 +76,8 @@ function ArtPackStage() {
   const gfx = useRef<NextGfx | null>(null);
   const sceneRef = useRef<ArtPackScene | null>(null);
   const viewsRef = useRef<PackView[]>([]);
+  const boardRef = useRef(theme.board);
+  boardRef.current = theme.board;
   const cache = useRef(new Map<string, ArtPackData | null>());
   const pending = useRef(new Set<string>());
 
@@ -87,6 +104,7 @@ function ArtPackStage() {
     return null;
   }, [theme]);
 
+  const stageSize = SIZES.find((z) => z.id === size && z.w > 0);
   const optA = options.find((o) => o.id === packA) ?? options[0];
   const optB = options.find((o) => o.id === packB) ?? options[Math.min(1, options.length - 1)];
   const dataA = dataOf(optA), dataB = dataOf(optB);
@@ -94,6 +112,7 @@ function ArtPackStage() {
   const views: PackView[] = useMemo(() => {
     if (!dataA) return [];
     if (compare === "levels") return ([1, 2, 3] as const).map((l) => ({ data: dataA, level: l }));
+    if (compare === "old") return [{ legacy: true as const, level }, { data: dataA, level }];
     if (compare === "packs" && dataB) return [{ data: dataA, level }, { data: dataB, level }];
     return [{ data: dataA, level }];
   }, [dataA, dataB, compare, level]);
@@ -108,7 +127,7 @@ function ArtPackStage() {
       try {
         const g = new NextGfx({
           tray, level: 3, quality, scale, art: loadArt,
-          factory: () => { const s = new ArtPackScene(); s.setViews(viewsRef.current); sceneRef.current = s; return s; },
+          factory: () => { const s = new ArtPackScene(() => NEXT_BOARDS.find((b) => b.id === boardRef.current)!.factory()); s.setViews(viewsRef.current); sceneRef.current = s; return s; },
           onLost: (why) => setError(`GL: ${why}`),
         });
         gfx.current = g;
@@ -134,7 +153,7 @@ function ArtPackStage() {
 
   useEffect(() => {
     const w = window as unknown as { __yachtlabArtPack?: unknown };
-    w.__yachtlabArtPack = { emitFx, stats: () => sceneRef.current?.stats() ?? null, active: () => gfx.current !== null, views: () => viewsRef.current.map((v) => ({ id: v.data.manifest.id, level: v.level })) };
+    w.__yachtlabArtPack = { emitFx, stats: () => sceneRef.current?.stats() ?? null, active: () => gfx.current !== null, views: () => viewsRef.current.map((v) => ({ id: dataKey(v), level: v.level })), moment: (k: MomentKind) => sceneRef.current?.triggerMoment(k) };
     return () => { delete w.__yachtlabArtPack; };
   }, []);
 
@@ -153,7 +172,7 @@ function ArtPackStage() {
     }
   };
 
-  const shown = [...new Map(views.map((v) => [v.data.key, v.data])).values()];
+  const shown = [...new Map(views.flatMap((v) => (v.data ? [[v.data.key, v.data] as const] : []))).values()];
   const totalMB = shown.reduce((s, d) => s + packTextureMB(d), 0);
   const copyTemplate = () => { void navigator.clipboard?.writeText(JSON.stringify({ ...MANIFEST_TEMPLATE, theme: theme.key, id: `${theme.key}.my-pack` }, null, 2)).catch(() => undefined); };
 
@@ -171,6 +190,9 @@ function ArtPackStage() {
         </div>
         <div className="row chips" role="group" aria-label="단계">
           {([1, 2, 3] as const).map((l) => <button key={l} type="button" aria-pressed={level === l} disabled={compare === "levels"} onClick={() => setLevel(l)}>Lv.{l}</button>)}
+        </div>
+        <div className="row chips" role="group" aria-label="보드 크기">
+          {SIZES.map((z) => <button key={z.id} type="button" aria-pressed={size === z.id} onClick={() => setSize(z.id)}>{z.label}</button>)}
         </div>
         <div className="row chips" role="group" aria-label="그래픽 품질">
           {(Object.keys(QUALITY) as QualityName[]).map((q) => <button key={q} type="button" aria-pressed={quality === q} onClick={() => setQuality(q)}>품질 {QUALITY_LABEL[q]}</button>)}
@@ -200,11 +222,11 @@ function ArtPackStage() {
       {!caps.ok && <p className="ngx-note" role="status" data-testid="apl-fallback">이 기기에서는 차세대 그래픽을 켤 수 없어요 — {caps.reason}</p>}
       {error && <p className="ngx-note" role="alert" data-testid="apl-error">{error} <button type="button" onClick={() => setError("")}>닫기</button></p>}
 
-      <div className="ngx-stage" ref={wrap} data-mode={nextOn ? "next" : "legacy"} data-testid="apl-stage">
+      <div className="ngx-stage" ref={wrap} data-mode={nextOn ? "next" : "legacy"} data-testid="apl-stage" style={stageSize ? { width: stageSize.w, maxWidth: "100%", height: stageSize.h, margin: "0 auto" } : undefined}>
         <FxPreview ref={preview} legacyBoard board={theme.board} boardLevel={1} autoRoll={false} className="ngx-board" label={`${theme.name} 보드판`} />
         {compare !== "one" && views.length > 1 && (
           <div className="apl-tags" aria-hidden="true">
-            {views.map((v, i) => <span key={i} style={{ left: `${(100 * (i + 0.5)) / views.length}%` }}>{compare === "levels" ? `Lv.${v.level}` : v.data.manifest.name}</span>)}
+            {views.map((v, i) => <span key={i} style={{ left: `${(100 * (i + 0.5)) / views.length}%` }}>{compare === "levels" ? `Lv.${v.level}` : v.data ? v.data.manifest.name : "기존 보드판"}</span>)}
           </div>
         )}
         {!dataA && <p className="apl-loading" role="status">그림을 불러오는 중…</p>}
@@ -212,6 +234,11 @@ function ArtPackStage() {
       <div className="row">
         <button type="button" className="primary" onClick={() => { unlockAudio(); preview.current?.roll(); }} data-testid="apl-roll">주사위 굴리기</button>
         <button type="button" onClick={() => { unlockAudio(); preview.current?.reset(); }}>되돌리기</button>
+      </div>
+      <div className="row chips" role="group" aria-label="주요 연출 시험(Lv.3)">
+        {MOMENTS.map((m) => <button key={m.kind} type="button" data-testid={`apl-moment-${m.kind}`} disabled={maxLevel < 3} onClick={() => { unlockAudio(); preview.current?.moment(m.kind); }}>{m.label}</button>)}
+        <button type="button" data-testid="apl-moment-keep" disabled={maxLevel < 3} onClick={() => { unlockAudio(); emitFx({ type: "hold" }); }}>킵(주사위 고정)</button>
+        <button type="button" data-testid="apl-score-yacht" disabled={maxLevel < 3} onClick={() => { unlockAudio(); preview.current?.scoreFx("yacht"); }}>요트 점수 기입</button>
       </div>
 
       <div className="ngx-metrics" data-testid="apl-info" role="group" aria-label="팩 정보(연구실 전용)">
@@ -227,6 +254,7 @@ function ArtPackStage() {
         <dl>
           <dt>텍스처(추정)</dt><dd data-testid="apl-mb">{totalMB.toFixed(1)} MB <small>(제안 상한 {BUDGET.textureMB} MB · 실기기 미측정)</small>{totalMB > BUDGET.textureMB ? " — 상한 초과" : ""}</dd>
           <dt>그리기 호출</dt><dd data-testid="apl-calls">{stats ? `${stats.drawCalls}회/프레임(전체 구역 합) · 오브젝트 ${stats.sprites} · 입자 ${stats.emitters} · 오버레이 ${stats.overlays}` : "–"}{stats && stats.drawCalls > BUDGET.drawCalls * Math.max(1, views.length) ? " — 제안 상한 초과" : ""}</dd>
+          <dt>생물 등장(측정)</dt><dd data-testid="apl-actors">{actorLine(stats)}</dd>
           <dt>CPU(그리기 명령)</dt><dd>{snap ? `평균 ${snap.cpuMs.mean.toFixed(2)}ms · p95 ${snap.cpuMs.p95.toFixed(2)}ms` : "–"}</dd>
           <dt>GPU 시간</dt><dd>{snap ? (snap.gpuMs ? `평균 ${snap.gpuMs.mean.toFixed(2)}ms · p95 ${snap.gpuMs.p95.toFixed(2)}ms` : snap.gpuTimer ? "측정 중…" : "이 브라우저는 GPU 타이머를 주지 않아요") : "–"}</dd>
           <dt>그래픽 장치</dt><dd>{caps.renderer || "알 수 없음"}{caps.software ? " — 소프트웨어 렌더링: 수치가 실제 GPU를 대표하지 않아요" : ""}</dd>
@@ -234,4 +262,13 @@ function ArtPackStage() {
       </div>
     </section>
   );
+}
+
+/** The creatures' measured schedule: how often they are on the board, for how long, and the longest empty stretch. */
+function actorLine(st: ArtPackStats | null): string {
+  if (!st || st.actorDefs === 0) return st ? "이 팩에는 생물이 없어요" : "–";
+  const a = st.actorStats;
+  if (!a) return `생물 ${st.actorDefs}종 정의됨 · Lv.1은 움직이지 않아요(Lv.2부터 등장)`;
+  const per = Object.entries(a.actors).map(([id, v]) => `${id} ${v.spawns}회${v.dwellMean ? ` · 체류 평균 ${v.dwellMean.toFixed(1)}초(최대 ${v.dwellMax.toFixed(1)}초)` : ""}`).join(" / ");
+  return `지금 ${st.actorsNow}마리 · 화면에 하나 이상 있는 비율 ${(a.anyVisible * 100).toFixed(0)}% · 가장 긴 빈 시간 ${a.longestEmpty.toFixed(1)}초 (${a.seconds.toFixed(0)}초 관측) · ${per}`;
 }

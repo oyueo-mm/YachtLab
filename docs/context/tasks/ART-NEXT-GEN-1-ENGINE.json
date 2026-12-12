@@ -1,0 +1,95 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ART-NEXT-GEN-1-ENGINE",
+  "goal": "ART-NEXT-GENERATION-1 엔진 쪽: 아트 팩 엔진 확장(생물·연출·흐름·굴절·안개·최소 레벨), 기존 보드판 Lv 전수 조사, 8테마 일괄 에셋 요청서, 연구실 보강. 운영 화면 불변",
+  "cycle": "NEXT-UX",
+  "track": "ART-RESET",
+  "status": "in_progress",
+  "thread": "Build an art-first board pipeline",
+  "branch": "claude/project-thread-7z52v3",
+  "prs": [],
+  "head": null,
+  "last_success_step": "엔진 확장·단위 시험 13건·연구실 시험 통과(소프트웨어 렌더), 전수 조사표·일괄 요청서 작성",
+  "tests": [
+    {
+      "name": "vitest art-pack-actors·art-pack-manifest·nextgfx-isolation",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright nextgfx-lab 아트 팩 3건 (desktop, 소프트웨어 렌더)",
+      "result": "pass"
+    },
+    {
+      "name": "tsc --noEmit",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "ART-RESET-1-PIPELINE"
+  ],
+  "remaining": [
+    "전체 vitest·빌드·PR·CI·독립 검증(medium)·병합",
+    "OWNER가 8테마 에셋을 만들어 연구실에서 비교",
+    "팩 소리 재생(채택 뒤)",
+    "실기기 GPU 값 미측정"
+  ],
+  "decisions": [
+    {
+      "what": "생물은 시드 고정 CPU 곡선 경로 시뮬레이션, 좌우 왕복·맥동·순간이동 금지",
+      "why": "OWNER: 단순 이동으로 생물 표현 금지, 등장 빈도 객관 측정",
+      "ref": "D-1311"
+    },
+    {
+      "what": "주요 연출은 Lv.3 전용, 기존 장면의 Lv.2 재생은 고치지 않음",
+      "why": "Lv.3의 더 강한 특별 순간 규칙, ART-NEXT-2 중단",
+      "ref": "D-1311"
+    },
+    {
+      "what": "규격 형식 번호 유지(/1), 필드만 추가",
+      "why": "기존 팩 호환",
+      "ref": "D-1311"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "유료 서비스·시크릿·Worker 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR 생성 → ci-result → 독립 검증 → 병합 → OWNER 에셋 도착 시 연구실 통합"
+  ],
+  "delivery": {
+    "priority": "P2",
+    "risk": "medium",
+    "verification": {
+      "scope": "연구실 전용 경로·운영 보드판 불변·격리 시험",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "ci-result·독립 검증(medium)"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "pending",
+      "live_check": "not_run"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "PR 준비"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "rationale": "일반 기능 개발·연구 문서",
+    "verified": "unverifiable"
+  },
+  "updated_at": "2026-12-12T10:26:00Z"
+}

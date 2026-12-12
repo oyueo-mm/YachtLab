@@ -179,6 +179,48 @@ test.describe("아트 팩 연구실", () => {
     expect((page as unknown as { calls: string[] }).calls.filter((u) => /economy|draw|wallet|shop/.test(u))).toEqual([]);
   });
 
+  /**
+   * ART-NEXT-GENERATION-1: creatures, special moments, old-vs-new comparison and board sizes work without a shader, pack or context error (technical checks only).
+   */
+  test("생물·주요 연출·기존 보드판 비교·보드 크기가 오류 없이 동작한다", async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "viewport-independent");
+    await page.goto("?lab=1#cosmetics-lab");
+    await tap(page.getByTestId("apl-start"));
+    const lab = page.getByTestId("apl-lab");
+    await tap(lab.getByRole("button", { name: "품질 낮음" }));
+    await tap(lab.getByRole("button", { name: "해상도 ×0.5" }));
+    await expect(page.locator(".ngx-stage canvas.nextgfx-canvas")).toBeVisible({ timeout: 60000 });
+    await tap(lab.getByRole("button", { name: "하나만 보기", exact: true }));
+    await tap(lab.getByRole("button", { name: "Lv.3", exact: true }));
+    type Handle = { stats: () => { actorDefs: number; actorStats: { seconds: number } | null; moments: number } | null; views: () => { id: string; level: number }[]; emitFx: (e: unknown) => void };
+    const stats = () => page.evaluate(() => (window as unknown as { __yachtlabArtPack: Handle }).__yachtlabArtPack.stats());
+    await expect.poll(async () => (await stats())?.actorDefs, { timeout: 30000 }).toBe(2);
+    await expect.poll(async () => (await stats())?.actorStats?.seconds ?? 0, { timeout: 20000 }).toBeGreaterThan(0);
+    await expect(page.getByTestId("apl-actors")).toContainText("관측");
+    // a special moment reaches the pack (the game's own yacht event) and the buttons are only usable at Lv.3
+    await page.evaluate(() => (window as unknown as { __yachtlabArtPack: Handle }).__yachtlabArtPack.emitFx({ type: "yacht", x: 0, y: 0, strength: 1, id: 1 }));
+    await expect.poll(async () => (await stats())?.moments ?? 0, { timeout: 20000 }).toBeGreaterThan(0);
+    await expect(page.getByTestId("apl-moment-yacht")).toBeEnabled();
+    const before = (await stats())?.moments ?? 0;
+    await tap(page.getByTestId("apl-moment-keep"));
+    await expect.poll(async () => (await stats())?.moments ?? 0, { timeout: 20000 }).toBeGreaterThan(before);
+    await tap(lab.getByRole("button", { name: "Lv.1", exact: true }));
+    await expect(page.getByTestId("apl-moment-yacht")).toBeDisabled();
+    await expect.poll(async () => (await stats())?.actorStats ?? null, { timeout: 20000 }).toBeNull();
+    // the board's existing scene beside the pack
+    await tap(lab.getByRole("button", { name: "Lv.2", exact: true }));
+    await tap(lab.getByRole("button", { name: "기존 보드판 | 아트 팩", exact: true }));
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __yachtlabArtPack: Handle }).__yachtlabArtPack.views().map((v) => v.id).join(",")), { timeout: 20000 }).toBe("legacy,deep_sea.diag-a");
+    await page.waitForTimeout(600);
+    await expect(page.getByTestId("apl-error")).toHaveCount(0);
+    // board sizes
+    await tap(lab.getByRole("button", { name: "폰 세로(약 360×300)" }));
+    const box = await page.getByTestId("apl-stage").boundingBox();
+    expect(box!.width).toBeLessThanOrEqual(361);
+    await page.waitForTimeout(400);
+    await expect(page.getByTestId("apl-error")).toHaveCount(0);
+  });
+
   test("고른 파일은 팩이 된다: manifest 없이 이름 규칙으로, 기반 그림이 없으면 오류로 알려 준다", async ({ page }, info) => {
     test.skip(info.project.name !== "desktop", "viewport-independent");
     await page.goto("?lab=1#cosmetics-lab");

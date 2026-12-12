@@ -104,23 +104,64 @@ function vignetteOverlay(): HTMLCanvasElement {
   return c;
 }
 
+/** A four-frame sheet of a plain grey fish-like body whose tail beats (a test chart for sprite sheets, not a creature design). */
+function creatureSheet(): HTMLCanvasElement {
+  const FW = 128, FH = 64, c = canvas(FW * 4, FH), g = c.getContext("2d")!;
+  for (let f = 0; f < 4; f++) {
+    const ox = f * FW, sw = Math.sin((f / 4) * Math.PI * 2) * 10;
+    g.fillStyle = "#d5dae2"; g.strokeStyle = "#4a5160"; g.lineWidth = 3;
+    g.beginPath(); g.ellipse(ox + 70, 32, 40, 17, 0, 0, 7); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(ox + 32, 32); g.lineTo(ox + 8, 32 - 16 + sw); g.lineTo(ox + 8, 32 + 16 + sw); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = "#4a5160"; g.beginPath(); g.arc(ox + 96, 27, 3.5, 0, 7); g.fill();
+  }
+  return c;
+}
+function bigCreature(): HTMLCanvasElement {
+  const W = 320, H = 110, c = canvas(W, H), g = c.getContext("2d")!;
+  g.fillStyle = "#aab2bf"; g.strokeStyle = "#3b4150"; g.lineWidth = 4;
+  g.beginPath(); g.ellipse(190, 56, 118, 38, 0, 0, 7); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(80, 56); g.lineTo(18, 14); g.lineTo(30, 56); g.lineTo(18, 98); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = "#3b4150"; g.beginPath(); g.arc(262, 46, 5, 0, 7); g.fill();
+  return c;
+}
+/** A flow map: a horizontal band flows to the right, the rest stands still (R, G = direction with 128 = still, B = strength). */
+function flowChart(): HTMLCanvasElement {
+  const W = 320, H = 200, c = canvas(W, H), g = c.getContext("2d")!;
+  g.fillStyle = "rgb(128,128,0)"; g.fillRect(0, 0, W, H);
+  const lg = g.createLinearGradient(0, H * 0.52, 0, H * 0.82);
+  lg.addColorStop(0, "rgb(224,128,0)"); lg.addColorStop(0.3, "rgb(224,128,255)"); lg.addColorStop(0.7, "rgb(224,128,255)"); lg.addColorStop(1, "rgb(224,128,0)");
+  g.fillStyle = lg; g.fillRect(0, H * 0.52, W, H * 0.3);
+  return c;
+}
+
 /** Strength of the test pack's effects: A is subtle (what a finished pack would mostly do), B is exaggerated so the difference is visible. */
 export type Variant = "A" | "B";
 
 export function makeDiagnosticPack(theme: ThemeKey, variant: Variant): ArtPackData {
   const t = THEMES.find((x) => x.key === theme)!;
   const strong = variant === "B";
-  const images: Record<string, string> = { base: "base.png", stalk: "sprite-stalk.png", glow: "sprite-stalk-glow.png", dot: "particle-dot.png", warm: "particle-warm.png", rays: "overlay-rays.png", vig: "overlay-vignette.png" };
+  const images: Record<string, string> = { base: "base.png", stalk: "sprite-stalk.png", glow: "sprite-stalk-glow.png", dot: "particle-dot.png", warm: "particle-warm.png", rays: "overlay-rays.png", vig: "overlay-vignette.png", fish: "actor-fish-sheet.png", big: "actor-big.png", flow: "map-flow.png" };
   const sprites = [0.22, 0.5, 0.78].map((x, i) => ({
     id: `stalk${i}`, image: "stalk", emissive: "glow", x, y: 0.62 + (i % 2) * 0.08, w: 0.07, z: i,
     sway: { amp: theme === "marble" ? 0.4 : strong ? 7 : 3, speed: 1.1 + i * 0.3, phase: i * 2 },
+    // the third stalk bends like a plant instead of tilting (Lv.2+); the middle one only exists from Lv.3 (minLevel sample)
+    ...(i === 2 ? { bend: { amp: strong ? 0.5 : 0.25, speed: 1.3, phase: 1 } } : {}),
+    ...(i === 1 ? { minLevel: 3 as const } : {}),
     react: { push: strong ? 0.12 : 0.06, radius: 0.2, tilt: 3 },
     shadow: { dx: 0.18, dy: -0.12, blur: 2.5, opacity: 0.4 }, glow: { gain: 0.9, pulse: 0.3 },
   }));
   const fall = theme === "sakura" ? "fall" : theme === "deep_sea" ? "rise" : "twinkle";
   const raw: ArtPackManifest = {
     format: ART_PACK_FORMAT, id: `${theme}.diag-${variant.toLowerCase()}`, theme, name: `진단용 시험 ${variant}`, license: "진단용 도형(저장소에서 코드로 그림, 저작권 문제 없음)", credit: "ART-RESET-1 test chart", images, base: "base",
-    maps: { depth: "depth", emissive: "emissive", interact: "interact", interactDefault: 0 },
+    maps: { depth: "depth", emissive: "emissive", interact: "interact", interactDefault: 0, flow: "flow" },
+    flow: { strength: strong ? 0.08 : 0.04, cycle: 6 },
+    refraction: theme === "marble" ? undefined : { amplitude: strong ? 0.012 : 0.005, speed: 0.4, scale: 7 },
+    fog: { color: [t.tint[0] / 255, t.tint[1] / 255, t.tint[2] / 255], amount: 0.5 },
+    actors: [
+      { id: "school", image: "fish", sheet: { cols: 4, rows: 1, frames: 4, fps: 9 }, size: 0.06, every: strong ? [3, 6] : [7, 12], delay: 1, maxConcurrent: 2, group: { count: [3, 6], spread: 0.04, gap: 0.05 }, path: { from: "any", curve: 0.7 }, speed: [0.05, 0.09], speedVar: 0.5, depth: [0.25, 1], avoid: { radius: 0.3, strength: 1.6 } },
+      { id: "giant", image: "big", size: 0.26, minLevel: 3 as const, every: strong ? [12, 20] : [25, 40], delay: 4, path: { from: "left", curve: 0.35 }, speed: [0.022, 0.034], depth: [0.2, 0.5], opacityByDepth: [0.5, 0.8] },
+    ],
+    moments: { yacht: { duration: 4, glow: 1.4, flow: 2.5, spawn: ["giant"], overlay: "shafts" }, win: { duration: 5, glow: 1.0, spawn: ["school"] }, straight: { duration: 3, flow: 2, spawn: ["school"] }, keep: { duration: 1.6, glow: 0.5 } },
     lighting: { strength: strong ? 0.9 : 0.55, key: { angle: 135, height: 0.7, intensity: 0.55, drift: strong ? 0.6 : 0.25 }, ambient: 0.5, specular: strong ? 0.8 : 0.3, emissive: 1, points: [{ x: 0.5, y: 0.35, radius: 0.5, color: [1, 0.9, 0.7], intensity: strong ? 0.6 : 0.3, flicker: 0.25 }] },
     sprites,
     emitters: [
@@ -129,7 +170,7 @@ export function makeDiagnosticPack(theme: ThemeKey, variant: Variant): ArtPackDa
       { id: "burst", image: "warm", kind: "burst", count: 40, size: 0.02, speed: 1, blend: "add", opacity: 0.9, spin: 1 },
     ],
     overlays: [
-      { image: "rays", blend: "add", opacity: strong ? 0.5 : 0.22, scroll: [0.01, 0] },
+      { id: "shafts", image: "rays", blend: "add", opacity: strong ? 0.5 : 0.22, scroll: [0.01, 0], sway: { x: 0.01, y: 0, speed: 0.6 } },
       { image: "vig", blend: "multiply", opacity: 0.5 },
     ],
     reactions: { ripple: { amplitude: theme === "marble" ? 0.004 : strong ? 0.03 : 0.012, speed: 0.5, wavelength: 0.1, decay: 1.5 }, glow: strong ? 1.6 : 0.8 },
@@ -140,6 +181,7 @@ export function makeDiagnosticPack(theme: ThemeKey, variant: Variant): ArtPackDa
     ["base", asImage(chartBase(t.tint))], ["stalk", asImage(stalkSprite())], ["glow", asImage(stalkGlow())],
     ["dot", asImage(dotSprite("rgba(255,255,255,1)"))], ["warm", asImage(dotSprite("rgba(255,215,140,1)"))],
     ["rays", asImage(raysOverlay())], ["vig", asImage(vignetteOverlay())],
+    ["fish", asImage(creatureSheet())], ["big", asImage(bigCreature())], ["flow", asImage(flowChart())],
   ]);
   const maps = packMaps({ depth: asImage(chartDepth()), emissive: asImage(chartEmissive()), interact: asImage(chartInteract()) }, 0);
   return { manifest: m, images: imgs, maps, issues: [], key: nextKey(m.id) };
