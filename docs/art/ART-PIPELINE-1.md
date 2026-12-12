@@ -1,0 +1,118 @@
+# ART-PIPELINE-1 — 아트 에셋 제작 자동화
+
+2026-12-12 · OWNER 지시(ART-PIPELINE-1) · 결정 D-1330~D-1331 · 코드 `scripts/art/`, 설정 `art-pipeline/`, 연구실 화면 `src/lab/nextgfx/ArtCenter.tsx` · 연구실 전용, 운영 화면·경제·확률 불변.
+
+목적: OWNER가 디자인을 직접 구상하거나 이미지 파일을 하나씩 가공·올리는 일을 없애고, **완성된 후보 2~3개 중 고르는 것만** 남긴다. 기존 아트 팩 엔진([ART-PACK-SPEC](ART-PACK-SPEC.md))을 그대로 쓰고 새 엔진은 만들지 않는다. ART-RESET-1 원칙은 유지한다: 코드로 그림을 그리지 않고(시험용 그림 제외), 주관 품질과 채택은 OWNER가 한다.
+
+## 1. 지금 어디까지 왔나 (11단계)
+
+| 단계 | 상태 | 근거 |
+|---|---|---|
+| ① 요구사항 | ✓ | OWNER 지시 13항목 + 아트 제작 센터 9항목 |
+| ② 연구 | ✓ | §2 도구 비교(출처 포함), 제공자·후처리 선택 |
+| ③ 기반 구현 | ✓ | 제공자 3종·한도·프롬프트·컷아웃·시트·맵·manifest·검증·평가·이력·채택 CLI, 연구실 제작 센터 |
+| ④ 시제품(시험용 그림으로 전체 실행) | ✓ | 심해 1종, 3후보 54장 호출, 검증 통과, 연구실 Lv.1~3 렌더 오류 0 |
+| ⑤ **실제 에셋** | **막힘** | 이미지 생성 호출에 Cloudflare API 토큰·네트워크 허용 필요(§4). 코드가 만든 시험 그림은 디자인이 아니다 |
+| ⑥ 연구실 검증 | 도구 완료, 실제 그림은 ⑤ 뒤 | `verify-render.mjs`가 Lv.1~3·기존 보드판 비교 사진과 수치를 만든다 |
+| ⑦ OWNER 검토 | 대기 | ⑤ 뒤 |
+| ⑧ 독립 검증 | 이 PR에 대해 요청 | |
+| ⑨~⑪ 병합·배포·운영 | 병합 뒤 | 연구실 전용 경로, 운영 보드판 변경 없음 |
+
+## 2. 도구 비교
+
+가격은 2026-12-12에 읽은 공개 페이지 기준이고 제3자 집계는 "참고"로 표시했다. 상업 이용은 **모델 라이선스와 서비스 약관이 다르다**. 아래 "확인됨"은 해당 페이지에서 읽은 내용이고, 법률 자문이 아니다(D-234).
+
+### 2.1 이미지 생성
+
+| 제공자·모델 | 1장 비용(1024²) | 속도 | 참조 그림 | 투명 배경 | 상업 이용 | 판단 |
+|---|---|---|---|---|---|---|
+| **Cloudflare Workers AI · FLUX.1 schnell** | 약 58 뉴런 ≈ $0.0006(무료 할당 10,000 뉴런/일 ≈ 170장) | 수 초 | 없음 | 없음(키색 방식) | 모델 Apache-2.0 확인됨([HF](https://huggingface.co/black-forest-labs/FLUX.1-schnell)) | **1단계 시안용 채택** |
+| **Cloudflare Workers AI · FLUX.2 klein 4B** | 출력 타일당 26.05 뉴런 → 약 105~120 뉴런 ≈ 무료 할당 안 85장/일 | 수 초 | **최대 4장** | 없음 | 4B는 Apache-2.0 확인됨([BFL](https://bfl.ai/blog/flux2-klein-towards-interactive-visual-intelligence)) | **에셋 단계 채택(일관성)** |
+| Workers AI · FLUX.2 klein 9B / FLUX.2 dev | 9B $0.015/MP, dev 타일당 18.75+37.5 뉴런 | | 있음 | 없음 | **9B는 FLUX 비상업 라이선스** → 쓰지 않음 | 제외 |
+| Workers AI · Leonardo Lucid/Phoenix | 약 $0.006~0.007 | | | | 약관 미확인 | 보류 |
+| OpenAI 이미지 API(GPT Image 계열) | 참고: $0.06~ ([집계](https://apexapi.dev/blog/image-generation-apis-compared-by-cost-per-image)) | | 편집으로 가능 | 지원 | 약관상 사용자 소유(현행 약관 확인 필요) | **유료 → 코드는 있고 잠금**(`openai-image`) |
+| Google Gemini 이미지·Imagen | 참고: $0.03~0.18 | | 있음 | 제한적 | 약관 확인 필요 | 유료·무료 할당 불확실([포럼](https://discuss.ai.google.dev/t/free-tier-api-image-generation/177423)) → 보류 |
+| Recraft·Ideogram·Seedream | 참고: $0.05~0.16 | | | 일부 | 약관 확인 필요 | 보류 |
+| 로컬 오픈소스(ComfyUI+SDXL/FLUX) | 0원이지만 GPU 필요 | GitHub Runner는 CPU만 → 분 단위 | 가능 | | 모델별 | 이 환경에서 비현실적 → 제외 |
+
+선택 근거: ① 이 프로젝트가 이미 쓰는 Cloudflare 계정의 **무료 할당 안**이라 신규 과금이 없고(Workers Free 유지, 초과하면 과금이 아니라 오류로 멈춘다는 점은 §4에서 확인 필요), ② 두 모델 모두 상업 이용이 가능한 Apache-2.0이며, ③ klein은 참조 그림을 받아 에셋 간 일관성을 만든다. 출처: [Workers AI 가격](https://developers.cloudflare.com/workers-ai/platform/pricing/) · [FLUX.2 발표](https://blog.cloudflare.com/flux-2-workers-ai) · [schnell 모델 페이지](https://developers.cloudflare.com/workers-ai/models/flux-1-schnell).
+
+### 2.2 투명 배경·컷아웃
+| 방법 | 라이선스 | 판단 |
+|---|---|---|
+| **키색 배경 + 크로마 키(자체 구현)** | 자체 코드 | **기본.** 프롬프트로 단색(마젠타/초록) 배경을 요구하고, 크로마 거리로 알파를 만들고 가장자리 색을 되돌려 후광을 없앤다. 모델 불필요, 결정적이라 시험 가능 |
+| rembg(MIT) + u2net/isnet/BiRefNet | rembg MIT, **모델 가중치는 각자 라이선스** | 선택 보조. 기본 모델 `bria-rmbg`는 **상업 이용에 별도 계약이 필요**하므로 쓰지 않는다([rembg](https://github.com/danielgatis/rembg)). 쓰려면 BiRefNet(MIT)·ISNet을 명시 |
+| 제공자 투명 출력 | 제공자 | 유료 제공자만 해당, 보류 |
+
+### 2.3 재질 맵·상호작용 마스크
+그림에서 계산한다(휴리스틱, 모델 아님): `depth`=흐린 밝기, `roughness`=고정값(하이라이트만 약간 낮춤), `emissive`=주변보다 밝고 채도 높은 점, `interact`=테마 규칙(심해는 전체). 연구실에 "그림에서 자동 계산"이라고 표시하며 OWNER가 손으로 만든 맵으로 바꿀 수 있다. 깊이 추정 모델(예: Depth Anything 계열)은 후속 후보이며 라이선스·가중치 확인 뒤 도입.
+
+## 3. 구조
+
+```
+art-pipeline/limits.json          한도(유료 0원, 하루 뉴런 9,000, 판당 80장, 재시도 2회, 후보 3, 용량 상한)
+art-pipeline/providers.json       단계별 제공자: concept=schnell, assets=klein 4B, fallback=schnell
+art-pipeline/themes/<theme>.json  아트 디렉션: 방향 A/B/C(스타일 문장·팔레트·조명·피할 것), 에셋 목록(주제·크기·키색·프레임·manifest 조각)
+scripts/art/cli.ts                plan · run · import · validate · status · adopt
+scripts/art/lib/*                 prompts · providers · limits · pixels(컷아웃·색 이동·맵·지표) · evaluate · pack(시트·manifest) · pipeline · validate · judge
+scripts/art/verify-render.mjs     연구실에서 Lv.1~3·기존 보드판 비교 사진과 엔진 수치 수집
+art-packs/<theme>/runs.json       생성 이력·점수·비용(연구실 제작 센터가 읽음)
+art-packs/<theme>/<run>-<방향><n>/  후보 팩(manifest.json + 그림 + report.json)
+```
+
+**한 번의 실행(`run`)**
+1. **방향 추천**: 테마 파일의 방향 3개(이름·한 줄 설명·색 칩)를 OWNER가 읽을 카드로 만든다.
+2. **시안(1단계)**: 방향마다 빈 보드판 한 장을 시드 2개로 생성(schnell). 측정 점수로 방향별 최고작을 고르고 상위 3개를 후보로 올린다.
+3. **에셋(2단계)**: 후보마다 오브젝트·생물·오버레이·입자를 만든다. 시안을 **참조 그림**으로 넣어(klein) 같은 화풍으로 그린다. 참조를 못 받는 제공자는 같은 스타일 문장 + **색 이동**(Lab 평균·분산을 시안에 맞춤)으로 대신한다.
+4. **후처리**: 키색 제거 → 파편 제거 → 투명 여백 2px와 함께 자르기 → 상자에 맞춤 → 색 이동. 생물은 자세 2~4장을 같은 영역으로 자르고 **핑퐁 순서**로 프레임 8장 시트(첫·끝 프레임이 이어짐). 오버레이는 가운데 크롭, 타일은 이음새 제거.
+5. **맵 계산 → manifest 자동 조립**(테마 파일의 위치·동작 조각 + 만들어진 파일). 없는 생물을 가리키는 주요 연출은 자동으로 뺀다.
+6. **검증**: 엔진의 `parseManifest`, 파일 존재·디코드, 한 변 2048 이하, 화면비, 텍스처 메모리(제안 상한 48MB, 연구실 수치와 일치 확인), 후보 폴더 용량(8MB), 라이선스 문구.
+7. **평가**: 에셋마다 측정 항목(§5)과 점수, 후보 점수·색감 일관성. 선택적으로 시각 모델 점검(꺼짐).
+8. **등록**: `runs.json`에 기록 → 연구실이 `art-packs/**/manifest.json`을 이미 자동으로 찾으므로 **별도 등록 없이 목록에 나타난다**.
+9. **재시도·한도**: 호출 실패와 품질 실패(빈 그림·키색 잔여·여백 없음)는 새 시드로 최대 2회 재시도하고 모든 시도를 센다. 판당·하루 장수, 무료 할당 뉴런, 유료 금액 한도를 넘으면 그 자리에서 멈추고 이유를 기록한다. **유료 제공자는 한도 파일의 금액이 0이면 거부하고, 금액이 있어도 환경변수 `ART_PIPELINE_PAID_APPROVED=1`이 없으면 거부한다.**
+
+**OWNER가 이미 만든 그림도 같은 길로**: `import --dir <폴더>`는 폴더의 `<에셋id>.png`(생물은 `<id>-1.png`…)를 생성 대신 읽어 2~8단계를 똑같이 거친다(이미 투명한 PNG는 키 제거를 건너뜀). ChatGPT 등으로 만든 그림도 가공·manifest 작업 없이 후보가 된다.
+
+**실행 환경과 키**: 키는 환경변수(`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`)에서만 읽고 파일·로그·브라우저에 쓰지 않는다(오류 메시지에서도 토큰을 지운다). 이미지 도구(`sharp`)는 `scripts/art/package.json`에만 있어 게임의 `npm ci`·CI는 달라지지 않는다. `npm --prefix scripts/art ci` 뒤 실행.
+
+## 4. 막힌 부분과 OWNER가 할 일 (외부 API·비용)
+
+실제 그림 생성은 이 세션에서 **호출할 수 없었다**: 토큰이 없고 `api.cloudflare.com`이 이 세션의 네트워크 허용 목록에 없다. 아래 둘을 하면 바로 심해 실행이 가능하다(시크릿 발급·권한은 D-220상 OWNER 몫).
+
+1. **Cloudflare API 토큰 발급(신규, 최소 권한)**: Cloudflare 대시보드 → 프로필 → API 토큰 → 토큰 만들기 → 계정 권한 **Workers AI: 읽기·편집**만(템플릿 "Workers AI"), 다른 권한·기존 토큰 변경 없음. 계정 ID는 대시보드 우측에 있음. 비용: **무료 할당 10,000 뉴런/일 안**이면 0원. 이 계정이 Workers Free이면 초과 시 요청이 거부될 뿐 청구되지 않는다(Workers Paid로 올리지 않는 한). 권한 이름·템플릿은 대시보드에서 바뀔 수 있어 화면 기준으로 확인.
+2. **Claude 환경 설정**: 위 두 값을 이 프로젝트 환경의 시크릿으로 저장하고 네트워크 허용 목록에 `api.cloudflare.com` 추가. (`read_documentation`의 environment.secrets·environment.network 페이지 참고.)
+
+대안: ChatGPT 등으로 OWNER가 만든 그림 폴더를 주면 `import`로 같은 후보 흐름을 탄다(토큰 불필요). 유료 API(OpenAI 등)는 OWNER 승인 전 비활성이며 코드만 있다.
+
+**한계(정직하게)**: ① klein 4B의 입력 항목 이름은 Cloudflare 발표문 기준이며 모델 페이지에서 스키마를 읽지 못해 **첫 실호출 전까지 미검증**. ② schnell은 가로세로 지정 항목이 문서에 없어 정사각 출력으로 가정하고 가운데 크롭 후 확대한다(확대 정도가 평가 항목에 들어감). ③ 평가 임계값·프롬프트는 시험용 그림으로만 맞췄고 실제 생성물로는 **미보정**. ④ 생물 프레임(자세 변형)의 일관성은 모델 능력에 달려 있어 실제로 보기 전에는 모른다. ⑤ 소프트웨어 렌더링 수치는 실기기 GPU를 대표하지 않는다. ⑥ 뉴런 사용량은 가격 페이지의 "타일당·스텝당" 값으로 낸 **추정**이다(schnell 1장 약 58). 가격 페이지의 계산 방식이 타일×스텝이면 실제는 더 클 수 있으므로, 첫 실행 뒤 Cloudflare 대시보드 사용량과 대조해 `neuronsSchnell`·`neuronsKlein4b`를 고친다(그 전에도 무료 할당을 넘으면 요청이 거부되어 멈춘다).
+
+## 5. 평가 항목(측정이며 취향 판단이 아님)
+
+배경: 밋밋하지 않음(밝기 편차), 노출, 선명도, **가운데 비움**(가운데 타원의 세부 에너지 ÷ 바깥, 주사위 자리), 방향 팔레트와의 Lab 거리, 확대 정도. 오브젝트·생물·입자: 크기 비율, 키색 잔여, 투명 여백 ≥2px, 조각 수, 가장자리 반투명 비율, 선명도, **시안과의 색 거리(일관성)**. 오버레이: 낮은 대비, 타일 이음새. 하나라도 치명 항목이 실패하면 에셋 점수가 0.3 이하로 묶이고 후보 점수가 깎인다. 선택 기능인 시각 모델 점검(`limits.judge.enabled`, 기본 꺼짐)은 `ANTHROPIC_API_KEY`가 필요한 유료 호출이라 OWNER 승인 전 비활성이며, 결함(뭉개짐·글자·배경색 잔여·화풍 불일치)만 본다.
+
+## 6. 관리자 연구실 "아트 제작 센터"
+
+`꾸미기 미리보기 → 아트 팩 연구실` 안, 테마별:
+- 방향 카드(이름·설명·색 칩), **후보 카드**(점검 점수·같은 색감·텍스처 MB·파일 MB·낮은 항목)
+- 한 번에: **Lv.1~3 보기**, **기존 보드판과 비교**, **왼쪽/가운데/오른쪽에** 놓기(3시안 비교)
+- **채택 문구 복사** → OWNER가 그 문구를 전달하면 `adopt`로 나머지 후보를 정리하고 채택 팩만 남김
+- 생성 이력(회차·제공자·장수·재시도·비용·결과)
+- 지금 연구실 테마는 심해·벚꽃·대리석 3개다. 11종으로 넓힐 때는 `artpack-diag.ts`의 `THEMES`와 테마 파일(`art-pipeline/themes/`)을 함께 추가한다.
+
+## 7. 실행 순서(Runbook)
+
+```
+npm ci && npm --prefix scripts/art ci
+node --import tsx scripts/art/cli.ts plan deep_sea            # 장수·뉴런 예상, 오늘 사용량
+node --import tsx scripts/art/cli.ts run deep_sea             # 시안→후보 3개→검증→runs.json
+node --import tsx scripts/art/cli.ts validate deep_sea
+PW_CHROMIUM_PATH=… node scripts/art/verify-render.mjs --dir art-packs/deep_sea/r001-A1 --out art-verify   # Lv.1~3·비교 사진, 엔진 수치
+# 후보를 PR로 올리면 Pages 배포 뒤 연구실 제작 센터에 나타남
+node --import tsx scripts/art/cli.ts adopt deep_sea r001-A1   # OWNER 선택 뒤
+```
+시험용 그림(`ART_PIPELINE_FIXTURE=1`)은 `--out`을 임시 폴더로 줄 때만 실행되고 `art-packs/`에는 쓰지 못한다. 한 번의 심해 실행 예상은 약 54장·**약 5,600 뉴런**이라 하루 무료 할당(10,000)으로 **하루 1회** 정도다(재시도가 늘면 한도 9,000에서 멈춤).
+
+## 8. 후속 후보 (이 PR 범위 밖)
+- 11종 확장: 테마 파일 11개(요청서 [ART-NEXT-GEN-REQUEST-SHEET](ART-NEXT-GEN-REQUEST-SHEET.md) 표를 에셋 목록으로 옮김)와 연구실 `THEMES` 확장. 담당 아트 파이프라인 스레드와 조율.
+- 연구실 버튼으로 바로 생성: Worker에 Workers AI 바인딩(`wrangler.toml` `[vars]` 밖 변경 → 수동 Worker 승인)과 후보 저장소(KV/R2)가 필요하다. 지금은 세션에서 실행해 PR로 올리는 방식이 승인 없이 가능한 최대 자동화다.
+- 깊이 추정 모델·rembg 보조 단계, 팩 환경음 재생.

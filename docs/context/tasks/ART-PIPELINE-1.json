@@ -1,0 +1,121 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ART-PIPELINE-1",
+  "goal": "AI 아트 에셋 제작 자동화: 생성 제공자 비교, 프롬프트·후보·평가, 컷아웃·시트·맵·manifest·검증, 연구실 아트 제작 센터. 연구실 전용, 운영 화면 불변",
+  "cycle": "NEXT-UX",
+  "track": "ART-RESET",
+  "status": "in_progress",
+  "thread": "Automate AI art asset production",
+  "branch": "claude/project-thread-qcl4q7",
+  "prs": [],
+  "head": null,
+  "last_success_step": "시험용 그림으로 심해 3후보 전체 실행·검증·연구실 Lv.1~3 렌더(오류 0), 단위 시험 36건, 연구실 Playwright 3건 통과",
+  "tests": [
+    {
+      "name": "vitest art-pipeline·art-center (36건)",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright nextgfx-lab 아트 팩 연구실 3건 (desktop, 소프트웨어 렌더)",
+      "result": "pass"
+    },
+    {
+      "name": "tsc --noEmit -p tsconfig.json (sharp 미설치 상태 포함)",
+      "result": "pass"
+    },
+    {
+      "name": "scripts/art/verify-render.mjs 후보 팩 1개 연구실 로드",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "ART-NEXT-GEN-1-ENGINE"
+  ],
+  "remaining": [
+    "실제 이미지 생성(Cloudflare Workers AI 토큰·api.cloudflare.com 허용 필요) — 심해 1종 실행",
+    "klein 입력 항목·schnell 출력 크기·뉴런 사용량 실측 보정, 평가 임계값 보정",
+    "OWNER 후보 선택 → adopt",
+    "11종 확장(연구실 THEMES·테마 파일), 아트 파이프라인 스레드와 조율"
+  ],
+  "decisions": [
+    {
+      "what": "새 엔진 없이 기존 아트 팩 규격·연구실을 재사용하고 앞단 자동화만 scripts/art에 둔다",
+      "why": "OWNER 지시, 중복 구현 방지",
+      "ref": "D-1330"
+    },
+    {
+      "what": "후보 팩은 art-packs에 연구실 전용으로 커밋 가능(8MB/후보, 40MB/테마), 채택 시 나머지 정리",
+      "why": "연구실 자동 등록(import.meta.glob)을 새 인프라 없이 쓰기 위해",
+      "ref": "D-1330"
+    },
+    {
+      "what": "제공자: Workers AI FLUX.1 schnell(시안)+FLUX.2 klein 4B(참조). 유료는 코드만, 구조적으로 잠금",
+      "why": "무료 할당 안·Apache-2.0·참조 그림 지원",
+      "ref": "D-1331"
+    },
+    {
+      "what": "컷아웃은 키색 크로마 키(자체 구현)가 기본, rembg bria 모델 금지",
+      "why": "결정적·시험 가능, bria는 상업 이용 계약 필요",
+      "ref": "D-1331"
+    },
+    {
+      "what": "이미지 도구 sharp는 scripts/art 전용 package.json에 격리",
+      "why": "게임 npm ci·CI 비용 불변",
+      "ref": "D-1330"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "Cloudflare Workers AI API 토큰(신규, 최소 권한) 발급과 Claude 환경 시크릿·api.cloudflare.com 허용",
+      "state": "pending"
+    },
+    {
+      "item": "유료 제공자·시각 모델 점검 활성화",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR 독립 검증·병합",
+    "OWNER 토큰 설정 뒤 심해 실행 → 후보 PR → 연구실에서 OWNER 선택"
+  ],
+  "delivery": {
+    "priority": "P2",
+    "risk": "medium",
+    "verification": {
+      "scope": "연구실 전용·도구 격리·한도 잠금·운영 보드판 불변",
+      "status": "pending",
+      "sha": null
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "독립 검증 대기(PR 열기 전)"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "pending",
+      "live_check": "not_run"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "PR 준비"
+  },
+  "wait": {
+    "kind": "user_action",
+    "detail": "실제 이미지 생성 단계만 대기(PR은 독립 진행)",
+    "action": "Cloudflare Workers AI 읽기·편집 권한 API 토큰 발급 후 Claude 환경 시크릿 저장, 네트워크 허용에 api.cloudflare.com 추가",
+    "since": "2026-12-12T21:27:00Z"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "rationale": "일반 기능 개발·도구 구현",
+    "verified": "unverifiable"
+  },
+  "updated_at": "2026-12-12T21:27Z"
+}
