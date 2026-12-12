@@ -1,0 +1,49 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "GACHA-CRANE-6",
+  "goal": "뽑기 기계(OWNER 통합 지시서 트랙 A §1): 가드·물리 재점검, 연속 팝업, 사운드, 바로 장착, 외형·공개",
+  "cycle": "NEXT-UX",
+  "track": "GACHA-CRANE",
+  "status": "in_progress",
+  "thread": "Improve crane gacha reveal and physics",
+  "branch": "claude/project-thread-8qv1fs",
+  "prs": [],
+  "last_success_step": "1.1 물리·가드 구현·시험",
+  "tests": [
+    {
+      "name": "vitest tests/gacha-crane*.test.ts",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "GACHA-CRANE-5"
+  ],
+  "remaining": [
+    "1.2 연속 연출",
+    "1.3 사운드",
+    "1.4 바로 장착",
+    "1.5 외형·공개"
+  ],
+  "decisions": [
+    {
+      "what": "가드 2.6, 접촉 완화, 의도하지 않은 캡슐 되돌림",
+      "why": "OWNER 실사용 보고",
+      "ref": "D-1195"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "Worker 변경 없음, 경제·확률·가격 불변",
+      "state": "not_needed"
+    }
+  ],
+  "updated_at": "2026-12-12T19:22:18Z",
+  "head": null,
+  "next_steps": [
+    "PR A 병합 후 장착·연속 연출 PR"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  }
+}
