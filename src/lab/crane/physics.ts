@@ -17,6 +17,8 @@ export const TRAY_FLOOR_Y = DIM.trayY;
 export const TRAY_Z0 = 3.6, TRAY_Z1 = 5.15;
 export const CHUTE_X0 = DIM.chuteX - 1.0, CHUTE_X1 = DIM.chuteX + 1.0;
 
+const MAX_SPEED = 8, MAX_SPIN = 16;
+
 export class CranePhysics {
   world = new CANNON.World({ gravity: new CANNON.Vec3(0, G, 0) });
   capsules: Capsule[] = [];
@@ -34,11 +36,12 @@ export class CranePhysics {
   constructor(seed: number, count: number, colorOf: (i: number) => number, pile?: PileState) {
     this.seed = seed >>> 0;
     const w = this.world;
-    w.allowSleep = true; (w.solver as unknown as { iterations: number }).iterations = 8;
+    w.allowSleep = true; (w.solver as unknown as { iterations: number }).iterations = 12;
     const cm = (a: CANNON.Material, b: CANNON.Material, friction: number, restitution: number) => w.addContactMaterial(new CANNON.ContactMaterial(a, b, { friction, restitution }));
-    cm(this.matCap, this.matCap, 0.28, 0.32);
-    cm(this.matCap, this.matFloor, 0.7, 0.18);
-    cm(this.matCap, this.matWall, 0.2, 0.3);
+    // GACHA-CRANE-6: calmer contacts (less bounce, more grip) so a nudged capsule rolls and bumps like a real one instead of ricocheting across the pile
+    cm(this.matCap, this.matCap, 0.34, 0.2);
+    cm(this.matCap, this.matFloor, 0.7, 0.14);
+    cm(this.matCap, this.matWall, 0.25, 0.18);
     cm(this.matCap, this.matRamp, 0.12, 0.34);
     cm(this.matCap, this.matTray, 0.5, 0.3);
     // static colliders
@@ -158,14 +161,33 @@ export class CranePhysics {
     c.velocity.set((head.x - px) / Math.max(dt, 1e-3), (head.y - py) / Math.max(dt, 1e-3), (head.z - pz) / Math.max(dt, 1e-3));
     for (let i = 0; i < 3; i++) { const t = tips[i]; if (t) c.shapeOffsets[i + 1].set(t.x - head.x, t.y - head.y, t.z - head.z); }
     c.updateBoundingRadius(); c.aabbNeedsUpdate = true;
-    this.world.step(1 / 60, dt, 4);
+    // finer fixed steps and a speed cap: a flick from the claw can no longer tunnel or send a capsule across the cage
+    this.world.step(1 / 120, dt, 8);
+    for (const k of this.capsules) {
+      if (k.held || k === this.delivering) continue; const v = k.body.velocity, w = k.body.angularVelocity;
+      const sp = v.length(); if (sp > MAX_SPEED) v.scale(MAX_SPEED / sp, v); const sw = w.length(); if (sw > MAX_SPIN) w.scale(MAX_SPIN / sw, w);
+    }
+    this.rescueStrays();
     // anything that has gone into the chute keeps rolling (no sleeping on the ramp)
     for (const k of this.capsules) { const p = k.body.position; if (p.y < 0.1 && p.x > DIM.chuteX - 1.2 && p.z > DIM.chuteZ - 1.2 && k.body.allowSleep) { k.body.allowSleep = false; k.body.wakeUp(); } }
   }
 
+  /** The one capsule the claw let go of on purpose: the only one allowed into the chute. */
+  delivering: Capsule | null = null;
+  /** A capsule that got into the chute without being delivered (a rare bounce) goes back on top of the pile: nothing is lost or counted, and the result never depends on it. */
+  rescueStrays(): number {
+    let n = 0;
+    for (const c of this.capsules) {
+      const p = c.body.position; if (c.held || c === this.delivering) continue;
+      if (p.y < 0.1 && p.x > DIM.chuteX - 1.3 && p.z > DIM.chuteZ - 1.3) {
+        c.body.position.set(-2 + this.rnd() * 2.4, 3.2 + this.rnd(), -1.2 + this.rnd() * 1.6); c.body.velocity.setZero(); c.body.angularVelocity.setZero(); c.body.allowSleep = true; c.body.wakeUp(); n++;
+      }
+    }
+    return n;
+  }
   hold(c: Capsule) { c.held = true; c.body.type = CANNON.Body.KINEMATIC; c.body.collisionResponse = false; c.body.velocity.setZero(); c.body.angularVelocity.setZero(); c.body.updateMassProperties(); }
   place(c: Capsule, x: number, y: number, z: number, vx = 0, vy = 0, vz = 0) { c.body.position.set(x, y, z); c.body.velocity.set(vx, vy, vz); c.body.wakeUp(); }
-  release(c: Capsule) { c.held = false; c.body.allowSleep = false; c.body.linearDamping = 0.3; c.body.angularDamping = 0.55; c.body.type = CANNON.Body.DYNAMIC; c.body.collisionResponse = true; c.body.mass = 1; c.body.updateMassProperties(); c.body.wakeUp(); c.body.angularVelocity.set(1.2, 0.4, -0.8); }
+  release(c: Capsule) { this.delivering = c; c.held = false; c.body.allowSleep = false; c.body.linearDamping = 0.3; c.body.angularDamping = 0.55; c.body.type = CANNON.Body.DYNAMIC; c.body.collisionResponse = true; c.body.mass = 1; c.body.updateMassProperties(); c.body.wakeUp(); c.body.angularVelocity.set(1.2, 0.4, -0.8); }
   /** True once the capsule lies in the prize tray and has (nearly) stopped. */
   inTray(c: Capsule) { const p = c.body.position; return p.z > TRAY_Z0 && p.y < TRAY_FLOOR_Y + 0.9 && c.body.velocity.length() < 0.35; }
   dispose() { this.world.bodies.slice().forEach((b) => this.world.removeBody(b)); this.capsules = []; }

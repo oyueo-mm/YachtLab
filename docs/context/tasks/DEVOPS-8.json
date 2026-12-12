@@ -10,10 +10,11 @@
  "prs": [
   583,
   584,
-  600
+  600,
+  604
  ],
  "head": null,
- "last_success_step": "전후 측정(A/B/C): 실패 비중 15.5→7.2→0%, wall p50은 16.5→19.1→22.7분으로 증가(단독 단계+시간표 낡음); 시간표 갱신, ci-baseline --from/--to 추가",
+ "last_success_step": "profile-next1:101: #611 CI에서 2/2 실패(새 프로필 방문이 낡은 y=1238로 복원), 로컬 재현 불가, 진단 로그(스크롤 쓰기·scrollTo 호출자) 추가",
  "tests": [
   {
    "name": "vitest tests/ci-shard-impact.test.ts (로컬)",
@@ -25,9 +26,10 @@
   "DEVOPS-7"
  ],
  "remaining": [
-  "이 PR 병합 뒤 20건 이상(D 구간) 재측정",
-  "nextgfx-lab 분할 등 샤드 최장 구간 단축 검토",
-  "취소 비중·fx-full-house:34 원인"
+  "샤드 8 병합 뒤 20건 이상 재측정(wall·대기열 p90)",
+  "그래픽 단독 단계(next-board-prod 5~7분) 직렬 시간 단축 구조 검토",
+  "취소 비중·fx-full-house:34 원인",
+  "profile-next1:101 원인: 진단 로그가 찍힌 실패에서 확정 후 수정"
  ],
  "decisions": [
   {
@@ -45,6 +47,10 @@
   {
    "what": "단독 단계 도입 후 wall이 늘어난 사실을 보고서에 그대로 기록하고 시간표를 갱신",
    "why": "새 시험이 시간표에 없어 샤드 불균형이 5.1→9.8분으로 커짐"
+  },
+  {
+   "what": "브라우저 샤드 6→8",
+   "why": "준비비용 25초/샤드, 공개 저장소 무료 러너, 같은 계획의 샤드가 9~16분 변동"
   }
  ],
  "model_assignment": {
@@ -58,10 +64,10 @@
   "owner_questions": 0,
   "manual_interventions": 0
  },
- "updated_at": "2026-12-12T07:31:50Z",
+ "updated_at": "2026-12-12T20:56:09Z",
  "next_steps": [
   "PR 독립 검증·병합",
-  "D 구간 재측정"
+  "재측정"
  ],
  "approvals": []
 }
