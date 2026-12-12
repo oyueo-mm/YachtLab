@@ -6,7 +6,7 @@
   "track": "ART-RESET-1",
   "status": "review",
   "thread": "Improve all-board enhancement effects",
-  "branch": "claude/track-d-enhance-1",
+  "branch": "claude/project-thread-uy97ct",
   "prs": [],
   "head": null,
   "last_success_step": "구현, 단위 시험, nextgfx-lab·next-board-prod 35종 desktop 통과",
@@ -52,5 +52,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-12T19:50:00Z"
+  "updated_at": "2026-12-12T19:27:00Z"
 }
