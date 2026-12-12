@@ -10575,12 +10575,13 @@
    "thread": "Research and overhaul service-wide UX",
    "branch": "claude/project-thread-3uzrze",
    "prs": [
-    599
+    599,
+    603
    ],
    "head": null,
-   "updatedAt": "2026-12-12T07:30:00Z",
-   "lastStep": "PR #599 병합(전체 고정 굴림 차감·AI 반응·서버 AI 진입 제거). 후속 PR: 문서(docs/ux)·터치 영역·게스트 안내·설정 문단 정리",
-   "nextStep": "후속 PR 병합 후 남은 화면 점검과 F-04·F-11 개선",
+   "updatedAt": "2026-12-12T19:55:22Z",
+   "lastStep": "#616(F-07) 검증 대기. 점수판 상단 보너스 잘림(F-16) 수정·시험 완료, #616 처리 뒤 별도 PR",
+   "nextStep": "F-07 PR 병합 후 오늘의 요트·튜토리얼 회귀 점검, 로그인 화면 확인, 작은 글자(F-04)",
    "remaining": 6,
    "remainingFirst": [
     "결과·상세 팝업·로그인 후 화면 점검 보강",
