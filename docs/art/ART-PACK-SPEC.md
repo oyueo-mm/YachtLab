@@ -119,6 +119,9 @@ R = `depth`, G = `roughness`, B = `emissive`, A = `interact`. 없는 맵은 기�
 | `speed: [최소, 최대]` | base 너비/초(depth 1). `speedVar`(0~1)는 경로를 따라 속도가 변하는 정도, `turn`은 방향 전환 속도(라디안/초) |
 | `depth`, `scaleByDepth`, `opacityByDepth`, `speedByDepth` | 등장마다 깊이(0 먼 것~1 가까운 것)를 뽑고, 깊이에 따라 크기·투명도·속도·안개 색이 정해진다(시차). 먼 것부터 그려 가까운 것이 위로 온다 |
 | `facing` | `side`(기본: 옆모습, 방향에 따라 뒤집고 약간 기울임) · `heading`(위에서 본 모습: 진행 방향으로 회전, 새·배) |
+| `layer` | `back`(스프라이트 뒤: 해초·풀 사이로 보이는 것) · `front`(기본) |
+| `flutter: {amp, freq}` | 나비·벌처럼 경로를 가로질러 빠르게 흔들리는 날갯짓 움직임(`amp` 트레이 높이 단위, `freq` Hz). 곡선 경로를 대체하지 않음 |
+| `hop: {height, duration, rest}` | 메뚜기·귀뚜라미: 뛰는 동안만 이동하고(호를 그림) 사이에 쉼(`rest` 초 `[최소, 최대]`) |
 | `avoid: {radius, strength}` | **Lv.3**: 주사위 경로(굴러가는 주사위·정지한 주사위)를 피해 흩어졌다가 돌아옴. `radius`는 트레이 높이 단위 |
 | `shadow` | 스프라이트와 같은 부드러운 그림자 |
 

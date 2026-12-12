@@ -155,8 +155,9 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
   const [token] = useState(claimStage);
   const [active, setActive] = useState(true);
   useEffect(() => onStageChange(() => setActive(isActiveStage(token))), [token]);
-  // ART-NEXT-GENERATION-1 §6: a board detail starts with the die the player really wears (and its level); nothing is equipped by it.
-  const [pairOwn, setPairOwn] = useState(!!partnerId || item.category === "board");
+  // ART-NEXT-GENERATION-1 §5.1 (symmetric): a board detail starts with the die the player really wears, a die detail with the board they wear,
+  // each at the level they own; nothing is equipped by it, and the checkbox below turns it off.
+  const [pairOwn, setPairOwn] = useState(!!partnerId || item.category === "board" || item.category === "dice");
   const stage = useRef<PreviewStageHandle>(null);
   const [replay, setReplay] = useState(0);
   const [pair, setPair] = useState(false);

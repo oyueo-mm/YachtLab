@@ -128,6 +128,12 @@ export type ActorDef = {
   speedByDepth?: [number, number];
   /** "side": drawn facing right and mirrored when it swims left (fish, whales); "heading": rotated to the heading (seen from above: birds). */
   facing?: "side" | "heading";
+  /** Drawn behind the sprites (default "front"): a fish behind a kelp stand, a bee among flowers needs the stems in front of it. */
+  layer?: "back" | "front";
+  /** Insects, butterflies: a quick side-to-side beat across the path (amp in tray heights, freq in Hz), per member out of phase. Not a replacement for the curved path. */
+  flutter?: { amp: number; freq: number };
+  /** Grasshoppers, ground insects: the group moves only during a hop (an arc of `height` tray heights over `duration` s) and rests between hops (`rest` s [min, max]). */
+  hop?: { height: number; duration: number; rest: [number, number] };
   /** Lv.3: veer away from the dice (radius in tray heights, strength 0..3). */
   avoid?: { radius: number; strength: number };
   shadow?: { dx: number; dy: number; blur: number; opacity: number };
@@ -292,6 +298,9 @@ export function parseManifest(raw: unknown): { manifest: ArtPackManifest | null;
       else actorInst += a.maxConcurrent * a.group.count[1];
     } else actorInst += a.maxConcurrent;
     if (a.sheet && (a.sheet.cols < 1 || a.sheet.rows < 1 || a.sheet.frames < 1 || a.sheet.frames > a.sheet.cols * a.sheet.rows)) err(`actor ${a.id}: sheet frames do not fit the grid.`);
+    if (a.layer !== undefined && a.layer !== "back" && a.layer !== "front") err(`actor ${a.id}: layer is "back" or "front".`);
+    if (a.flutter) { a.flutter.amp = clamp(num(a.flutter.amp, 0.01), 0, 0.1); a.flutter.freq = clamp(num(a.flutter.freq, 3), 0.2, 12); }
+    if (a.hop) { a.hop.height = clamp(num(a.hop.height, 0.05), 0, 0.3); a.hop.duration = clamp(num(a.hop.duration, 0.35), 0.1, 2); if (!rng(a.hop.rest) || a.hop.rest[0] < 0 || a.hop.rest[1] < a.hop.rest[0]) err(`actor ${a.id}: hop.rest must be [min, max] seconds.`); }
     if (a.minLevel !== undefined && a.minLevel !== 2 && a.minLevel !== 3) err(`actor ${a.id}: minLevel is 2 or 3 (creatures live in the moving world).`);
   }
   if (actorInst > LIMITS.actorInstances) err(`Actors can be on screen up to ${actorInst} at once; the limit is ${LIMITS.actorInstances}.`);

@@ -11,6 +11,8 @@ export function runPass(rt: Rt, target: Target | null, prog: Prog) {
 }
 
 export const MAX_SPLATS = 12;
+/** Distance (board units, tray height = 1) from a resting die's centre to where the board answers it: just outside the die. */
+export const RIM = 0.1;
 /** A packed list of disturbances for one simulation step: (x, y, radius, a) and (b, c, d, e) per splat. */
 export class Splats {
   readonly a = new Float32Array(MAX_SPLATS * 4);
@@ -22,6 +24,17 @@ export class Splats {
     const i = this.n++ * 4;
     this.a[i] = x; this.a[i + 1] = y; this.a[i + 2] = r; this.a[i + 3] = a;
     this.b[i] = b; this.b[i + 1] = c; this.b[i + 2] = d; this.b[i + 3] = e;
+  }
+  /**
+   * A disturbance for a die that lies still, placed on two points of its rim instead of its centre: the die covers its own footprint (a resting die
+   * hides what is drawn under it), so the board answers around it. `(x, y)` is the die; the rest is `add` (the radius is kept at 80 %).
+   */
+  addRim(x: number, y: number, id: number, r: number, a: number, b = 0, c = 0, d = 0, e = 0) {
+    const f = id * 1.7;
+    for (let k = 0; k < 2; k++) {
+      const t = f + k * Math.PI;
+      this.add(x + Math.cos(t) * RIM, y + Math.sin(t) * RIM, r * 0.8, a, b, c, d, e);
+    }
   }
   upload(p: Prog) {
     p.v4a("uSplatA", this.a).v4a("uSplatB", this.b).i("uN", this.n);
