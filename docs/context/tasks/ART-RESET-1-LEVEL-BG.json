@@ -1,0 +1,57 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ART-RESET-1-LEVEL-BG",
+  "goal": "강화 단계 배경 불일치 수정: 차세대(WebGL2) 보드판이 Lv.1에서 마운트되지 않고 Lv.2에서 배경이 바뀌던 결함. 장면 정의 하나(board-scene-def)로 Lv.1부터 같은 장면, 레벨 전환은 setLevel(재생성 없음)",
+  "cycle": "NEXT-UX",
+  "track": "ART-RESET-1",
+  "status": "review",
+  "thread": "Fix board level background mismatch",
+  "branch": "claude/project-thread-uy97ct",
+  "prs": [
+    606
+  ],
+  "head": null,
+  "last_success_step": "구현, vitest 전체, next-board-prod Lv.1 4종·폴백, a1-board-fx 통과",
+  "tests": [
+    {
+      "name": "vitest 전체",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright next-board-prod Lv.1 4종+WebGL2 없음 폴백, a1-board-fx desktop",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "독립 검증",
+    "병합·배포",
+    "운영 기술 확인",
+    "35종 Lv.1~3 전수 경로·캡처 비교(§3 후속)"
+  ],
+  "decisions": [
+    {
+      "what": "Lv.1 마운트를 isArtBoard 목록 확대가 아니라 board-scene-def(hasBaseScene)로 통일, BoardFxLayer 효과 의존성에서 level 제거 후 setLevel 사용",
+      "why": "OWNER ART-RESET-1 §2",
+      "ref": "ART-RESET-1"
+    }
+  ],
+  "approvals": [],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 렌더 경로 버그 수정",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "next_steps": [
+    "독립 검증 댓글 대기",
+    "병합",
+    "운영 기술 확인"
+  ],
+  "updated_at": "2026-12-12T08:05:00Z"
+}

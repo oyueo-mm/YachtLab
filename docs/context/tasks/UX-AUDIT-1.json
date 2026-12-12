@@ -7,9 +7,11 @@
   "status": "in_progress",
   "thread": "Research and overhaul service-wide UX",
   "branch": "claude/project-thread-3uzrze",
-  "prs": [],
+  "prs": [
+    599
+  ],
   "head": null,
-  "last_success_step": "PR 1 구현·시험(전체 고정 굴림 차감, AI 반응 기본 켬·확대, 서버 AI 진입 제거)",
+  "last_success_step": "PR #599 병합(전체 고정 굴림 차감·AI 반응·서버 AI 진입 제거). 후속 PR: 문서(docs/ux)·터치 영역·게스트 안내·설정 문단 정리",
   "tests": [
     {
       "name": "vitest 전체 2346 통과",
@@ -22,10 +24,12 @@
   ],
   "depends_on": [],
   "remaining": [
-    "연구 보고서·전수 점검·디자인 시스템·문제표 문서(docs/ux)",
-    "터치 목표·공통 컴포넌트 개선",
-    "안내 문구 점진적 공개",
-    "Worker 서버 AI 코드 제거(수동 배포 묶음, 별도)"
+    "결과·상세 팝업·로그인 후 화면 점검 보강",
+    "10px 이하 글자(F-04)",
+    "프로필 빈 상태 반복 문구(F-11)",
+    "팝업 통합(F-12)·네이티브 select(F-14)",
+    "다크 모드 범위 결정(F-15)",
+    "Worker 서버 AI 코드 제거(별도 스레드)"
   ],
   "decisions": [
     {
@@ -37,6 +41,11 @@
       "what": "AI 반응 기본 켬, 저장된 설정은 유지",
       "why": "사용자가 끈 선택을 되돌리지 않음",
       "ref": "D-1290"
+    },
+    {
+      "what": "디자인 시스템은 additive 토큰 파일과 눌림 영역 하한(24 하한·44 권장·48 핵심)으로 시작, 기존 CSS는 건드리지 않고 점진 이행",
+      "why": "92개 CSS 파일 일괄 교체의 회귀 위험 회피",
+      "ref": "D-1291"
     }
   ],
   "model_assignment": {
@@ -50,9 +59,9 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-11T16:37:02Z",
+  "updated_at": "2026-12-12T07:30:00Z",
   "next_steps": [
-    "PR 생성 → ci-result → medium 독립 검증 요청 → 병합"
+    "후속 PR 병합 후 남은 화면 점검과 F-04·F-11 개선"
   ],
   "approvals": []
 }

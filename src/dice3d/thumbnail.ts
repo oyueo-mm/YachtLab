@@ -5,6 +5,7 @@ import { buildDieMaterials } from "./die-materials";
 import { studioScene } from "./studio-env";
 import { CLASSIC_DICE, type DiceColors } from "./stage";
 import { BUILD_ID } from "../version";
+import { staticStill } from "./static-stills";
 
 /**
  * Static 3D dice thumbnails (FX-1, for UI-2's shop cards). One die at a ¾ view (faces 5 · 3 · 1 visible),
@@ -143,21 +144,33 @@ function release() {
   renderer = null;
 }
 
+/** The cache key of a still (also the input of its build-time file name); the generator in scripts/perf/build-dice-stills.mjs uses it. */
+export function diceThumbnailKey(look: DiceColors | null | undefined, px = 128, opts: { physical?: boolean } = {}): string {
+  return `${px}|${(opts.physical ?? true) ? 1 : 0}|${JSON.stringify(look ?? CLASSIC_DICE)}`;
+}
+
 /** Data URL of a 3D thumbnail of `look` (null without WebGL). `px` is the bitmap size (e.g. 2 × CSS size). */
 export function diceThumbnail(look: DiceColors | null | undefined, px = 128, opts: { physical?: boolean } = {}): Promise<string | null> {
   const l = look ?? CLASSIC_DICE;
   const physical = opts.physical ?? true;
-  const key = `${px}|${physical ? 1 : 0}|${JSON.stringify(l)}`;
+  const key = diceThumbnailKey(l, px, opts);
   loadSession();
   const hit = cache.get(key);
   if (hit) return Promise.resolve(hit);
-  // MOBILE-PERF-1 (D-1270): each render waits for a macrotask turn, so taps, scrolls and frames run between two stills instead of
-  // the whole queue (up to ~20 on a shop screen) running as one long task.
-  // MOBILE-PERF-1 (D-1271): stills stored by an earlier visit (IndexedDB) are read first; only a miss renders. A second request for the same look
-  // waits in the queue and finds the first one's result.
-  const job = chain.then(loadStored).then(() => cache.get(key) ?? yieldToMain().then(() => cache.get(key) ?? render(l, px, physical, key)));
-  chain = job.catch(() => null);
-  return job;
+  // Order: memory → IndexedDB (an earlier visit, D-1271) → the still made at build time (D-1281, fetched in parallel, not queued) → render here.
+  // Renders run one at a time and wait a macrotask turn between two stills (D-1270), so taps and frames run between them.
+  const render1 = () => {
+    const job = chain.then(() => yieldToMain()).then(() => cache.get(key) ?? render(l, px, physical, key));
+    chain = job.catch(() => null);
+    return job;
+  };
+  return loadStored()
+    .then(() => cache.get(key) ?? staticStill(key))
+    .then((url) => {
+      if (!url) return render1();
+      cache.set(key, url);
+      return url;
+    });
 }
 
 function render(look: DiceColors, px: number, physical: boolean, key: string): string | null {

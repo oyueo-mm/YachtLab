@@ -121,3 +121,31 @@ test("ENGINE-NEXT-PERF-1: 보드판을 다시 들어가도 WebGL 컨텍스트와
   expect(await failures(page)).toEqual({});
   expect(errors).toEqual([]);
 });
+
+// ART-RESET-1: Lv.1 mounts the same WebGL2 scene as Lv.2/3 (it used to show only the CSS floor and swap the background at Lv.2), also without motion budget.
+for (const id of ["board.meadow", "board.marble", "board.felt", "board.ice"]) {
+  test(`${id}: Lv.1에서도 WebGL2 장면이 마운트된다`, async ({ page }) => {
+    test.setTimeout(120000);
+    await withMotion(page);
+    await ownLook(page, { board: id, boardLv: 1 }, "all");
+    await page.goto("#solo");
+    await expect(page.locator(".nextgfx-canvas")).toHaveCount(1, { timeout: 60000 });
+    await expect(page.locator(".game-board")).toHaveAttribute("data-board-fx", "lv1");
+    expect(await failures(page)).toEqual({});
+  });
+}
+
+test("board.meadow: Lv.1에서 WebGL2가 없으면 CSS 바닥만, Lv.2는 Canvas2D 장면 (폴백 동일 바닥)", async ({ page }) => {
+  await withMotion(page);
+  await page.addInitScript(() => {
+    const orig = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...a: unknown[]) {
+      if (type === "webgl2") return null;
+      return (orig as (...x: unknown[]) => unknown).call(this, type, ...a);
+    } as typeof orig;
+  });
+  await ownLook(page, { board: "board.meadow", boardLv: 1 }, "all");
+  await page.goto("#solo");
+  await page.waitForTimeout(800);
+  await expect(page.locator(".nextgfx-canvas")).toHaveCount(0);
+});
