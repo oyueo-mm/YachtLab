@@ -160,7 +160,7 @@ SOCIAL_V2 = "on"
 # ANALYTICS-2 (D-614): anonymous play statistics (counters only, members and guests). "off" until the privacy policy
 # text and the in-app "이용 통계 보내기" switch are public (LEGAL-1, PR #267 §9) and the OWNER approves the collection.
 # "off" again stops intake at once and tells devices to clear their queues; stored rows are deleted after 90 days.
-PLAY_STATS = "off"
+PLAY_STATS = "on"
 CREATE_PER_MINUTE = "5"
 JOIN_PER_MINUTE = "30"
 LOBBY_IDLE_MS = "1800000"
