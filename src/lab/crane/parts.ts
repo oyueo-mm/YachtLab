@@ -20,8 +20,8 @@ export const DIM = {
   capsuleR: 0.5,
   deckFrontZ: 3.9, deckBackZ: 2.75, deckFrontY: -0.55, trayY: -2.05,
 } as const;
-/** The chute guard (physics and look share it): wall centre lines x / z, height, thickness. Higher than a resting capsule's centre, so nothing rolls over it. */
-export const GUARD = { x: DIM.chuteX - DIM.chuteHalf - 0.08, z: DIM.chuteZ - DIM.chuteHalf - 0.08, h: 1.0, t: 0.08 };
+/** The chute guard (physics and look share it): wall centre lines x / z, height, thickness. Taller than a three-deep pile, but lower than a capsule the claw carries (its bottom passes at ~3.1), so nothing bounces over it and the carried capsule still clears it. */
+export const GUARD = { x: DIM.chuteX - DIM.chuteHalf - 0.08, z: DIM.chuteZ - DIM.chuteHalf - 0.08, h: 2.6, t: 0.08 };
 export const DECK_TILT = Math.atan2(0 - DIM.deckFrontY, DIM.deckFrontZ - DIM.deckBackZ);
 /** Point on the sloped control deck at depth z. */
 export const deckY = (z: number) => DIM.deckFrontY + (DIM.deckFrontZ - z) * Math.tan(DECK_TILT);
