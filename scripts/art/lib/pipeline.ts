@@ -53,7 +53,7 @@ export class Runner {
       this.meter.charge(p.caps, est, a > 0);
       try {
         const out = await p.generate(full);
-        this.meter.settle(est, out);
+        this.meter.settle(p.caps, est, out);
         const r = accept(await this.d.codec.decode(out.image));
         if (!best || r.q > best.q) best = { value: r.value, q: r.q };
         if (r.ok) return r.value;

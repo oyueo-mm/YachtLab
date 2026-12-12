@@ -14,6 +14,7 @@ import { alphaStats, blankRgba, boxBlur, centreCalm, chromaKey, colorTransfer, c
 import { decodePng, encodePng } from "../scripts/art/lib/png";
 import { buildPrompt, seedFor } from "../scripts/art/lib/prompts";
 import { cfFlux1Schnell, cfFlux2Klein4b, estimate, fixtureProvider, folderProvider, openaiImage } from "../scripts/art/lib/providers";
+import { insideArtPacks } from "../scripts/art/lib/paths";
 import { parseTheme } from "../scripts/art/lib/theme";
 import { validatePack } from "../scripts/art/lib/validate";
 import type { ProviderCaps, Rgba, RunsFile } from "../scripts/art/lib/types";
@@ -93,6 +94,30 @@ describe("limits and cost", () => {
     const now = Date.parse("2026-12-12T12:00:00Z");
     const files: RunsFile[] = [{ format: "yachtlab-art-runs/1", theme: "a", runs: [run("2026-12-12T01:00:00Z"), run("2026-12-10T01:00:00Z")] }, { format: "yachtlab-art-runs/1", theme: "b", runs: [run("2026-12-12T11:00:00Z")] }];
     expect(usedToday(files, now)).toEqual({ images: 24, neurons: 1000, usd: 0 });
+  });
+
+  it("free-quota providers pass the committed limits with their real cost estimates (usd limits are 0), and spending stays locked for paid ones", () => {
+    const req = { prompt: "x", width: 1024, height: 1024, seed: 1 };
+    for (const p of [cfFlux1Schnell(), cfFlux2Klein4b()]) {
+      const est = estimate(p, { ...req, references: [new Uint8Array(1)] });
+      expect(est.usd).toBeGreaterThan(0);
+      const m = new Meter(LIMITS, zero);
+      m.charge(p.caps, est, false);
+      m.settle(p.caps, est, { neurons: est.neurons * 1.2, usd: est.usd * 1.2 });
+      expect(m.record().usd).toBe(0);
+      expect(m.record().neurons).toBeCloseTo(est.neurons * 1.2, 1);
+    }
+    delete process.env.OPENAI_API_KEY;
+    expect(() => new Meter(LIMITS, zero).charge(openaiImage().caps, { neurons: 0, usd: 0.06 }, false)).toThrow(/OWNER/);
+  });
+
+  it("test charts are refused anywhere under art-packs, including sub folders and ../ tricks", () => {
+    expect(insideArtPacks("/repo", "/repo/art-packs")).toBe(true);
+    expect(insideArtPacks("/repo", "/repo/art-packs/deep_sea/x")).toBe(true);
+    expect(insideArtPacks("/repo", "/repo/art-packs/../art-packs/a")).toBe(true);
+    expect(insideArtPacks("/repo", "/repo/art-packs2")).toBe(false);
+    expect(insideArtPacks("/repo", "/tmp/out")).toBe(false);
+    expect(insideArtPacks("/repo", "/repo/art-packs/../x")).toBe(false);
   });
 
   it("the committed limits file keeps paid use and the judge off", () => {

@@ -74,8 +74,10 @@ export class Meter {
   constructor(readonly limits: Limits, private readonly before: { images: number; neurons: number; usd: number }) {}
 
   /** Throws LimitError when one more call would pass a limit. `estimate` is the cost estimate of the call. */
-  charge(caps: ProviderCaps, estimate: { neurons: number; usd: number }, isRetry: boolean) {
+  charge(caps: ProviderCaps, rawEstimate: { neurons: number; usd: number }, isRetry: boolean) {
     const L = this.limits;
+    // a free-quota call is measured in neurons only: its dollar equivalent is not spending (nothing is billed inside the quota), so it never meets the usd limits
+    const estimate = { neurons: rawEstimate.neurons, usd: caps.paid ? rawEstimate.usd : 0 };
     if (caps.paid) {
       if (L.maxUsdPerRun <= 0 || L.maxUsdPerDay <= 0) throw new LimitError(`Provider ${caps.id} is paid but the limits file allows no spending (maxUsdPerRun/maxUsdPerDay = 0). Paid use needs the OWNER's approval.`);
       if (process.env.ART_PIPELINE_PAID_APPROVED !== "1") throw new LimitError(`Provider ${caps.id} is paid: set ART_PIPELINE_PAID_APPROVED=1 only after the OWNER approved the spending.`);
@@ -92,9 +94,9 @@ export class Meter {
   }
 
   /** The provider answered with its own usage figure: replace the estimate. */
-  settle(estimate: { neurons: number; usd: number }, actual: Pick<GenResult, "neurons" | "usd">) {
+  settle(caps: ProviderCaps, estimate: { neurons: number; usd: number }, actual: Pick<GenResult, "neurons" | "usd">) {
     this.neurons += actual.neurons - estimate.neurons;
-    this.usd += actual.usd - estimate.usd;
+    this.usd += caps.paid ? actual.usd - estimate.usd : 0;
   }
 
   record(): Pick<RunRecord, "counts" | "neurons" | "usd"> {

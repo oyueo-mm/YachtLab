@@ -8,6 +8,7 @@ import { judgeSheet } from "./lib/judge";
 import { parseLimits, usedToday } from "./lib/limits";
 import { adopt, nextRunId, readAllRuns, readRuns, Runner, writeRuns } from "./lib/pipeline";
 import { estimate, fixtureProvider, folderProvider, providerById } from "./lib/providers";
+import { insideArtPacks } from "./lib/paths";
 import { parseTheme } from "./lib/theme";
 import { validatePack } from "./lib/validate";
 import type { Provider } from "./lib/types";
@@ -85,7 +86,7 @@ async function main() {
 
   if (cmd === "run" || cmd === "import") {
     const fixture = process.env.ART_PIPELINE_FIXTURE === "1";
-    if (fixture && outRoot === join(ROOT, "art-packs")) throw new Error("Fixture (test chart) output may not go to art-packs/: give --out <temp dir>.");
+    if (fixture && insideArtPacks(ROOT, outRoot)) throw new Error("Fixture (test chart) output may not go to art-packs/: give --out <temp dir>.");
     mkdirSync(outRoot, { recursive: true });
     const codec = process.env.ART_PIPELINE_CODEC === "png" ? pngCodec : await sharpCodec();
     const importDir = cmd === "import" ? resolve(flag(args, "dir") ?? "") : undefined;
