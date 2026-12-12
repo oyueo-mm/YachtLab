@@ -339,7 +339,7 @@ describe("경제 통합 시나리오 (wrangler dev + 가짜 로컬 로그인)", 
     const after = (await call(a.session, "/api/me/economy")).body.snapshot;
     expect(after.ledger.find((l: { id: string }) => l.id === "m:" + c2a.view!.matchId)).toBeUndefined();
 
-    // server AI matches are retired (D-1291): the start route is gone and no reward path remains for it
+    // server AI matches are retired (D-1292): the start route is gone and no reward path remains for it
     expect((await call(a.session, "/api/ai/start", { name: "앨리스" })).status).toBe(410);
 
     // delete and sign in again: everything is gone and there is no second new-member grant

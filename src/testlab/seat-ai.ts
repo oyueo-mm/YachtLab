@@ -1,7 +1,7 @@
 import { available, categories, score, type Card, type Category } from "../engine";
 
 /**
- * Lab seat auto move (formerly the server AI of server-verified AI matches; those were retired in D-1291). It
+ * Lab seat auto move (formerly the server AI of server-verified AI matches; those were retired in D-1292). It
  * must stay far below the Workers Free CPU limit (10 ms per invocation) and must not pull model files
  * into the Worker bundle. It reimplements the game's "보통" opponent (Greedy in src/ai.ts: compare the
  * best score now with the expected best score after one more re-roll) using only engine scoring —

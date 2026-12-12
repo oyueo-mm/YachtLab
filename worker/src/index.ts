@@ -411,7 +411,7 @@ export class RoomDirectory extends DurableObject<Env> {
 
   /**
    * A room made by the server itself (quick match): same daily and concurrent caps as an invite room,
-   * without the per-IP creation limit (the matchmaker paces it). Server AI matches are retired (D-1291).
+   * without the per-IP creation limit (the matchmaker paces it). Server AI matches are retired (D-1292).
    */
   async allocateFor(kind: "random", users: string[] = [], assignmentId?: string): Promise<Verdict & { code?: string }> {
     const first = this.allocateForOnce(kind, users, assignmentId);
@@ -2518,7 +2518,7 @@ export default {
         return json(200, await env.USERS.get(env.USERS.idFromName(parts[3])).verifyLedger(), null);
       }
       // release-guard:auth end
-      // Server AI matches are retired (D-1291): no room, budget or reward is touched. Past matches stay in the records.
+      // Server AI matches are retired (D-1292): no room, budget or reward is touched. Past matches stay in the records.
       if (url.pathname === "/api/ai/start" && request.method === "POST") {
         if (!allowed) return fail(403, "ORIGIN", "허용되지 않은 출처입니다.", null);
         return fail(410, "AI_RETIRED", "서버 AI 대전은 종료됐어요. 기기 안에서 하는 AI 대전을 이용해 주세요.", allowed);

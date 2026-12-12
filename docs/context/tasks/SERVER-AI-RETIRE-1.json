@@ -27,12 +27,12 @@
     {
       "what": "/api/ai/start는 410으로 남기고 방·보상·한도 경로 제거",
       "why": "옛 클라이언트가 호출해도 무해",
-      "ref": "D-1291"
+      "ref": "D-1292"
     },
     {
       "what": "Durable Object 클래스·바인딩·마이그레이션·daily_ai 테이블·기록 읽기 보존",
       "why": "비가역 데이터 변경 금지",
-      "ref": "D-1291"
+      "ref": "D-1292"
     }
   ],
   "model_assignment": {

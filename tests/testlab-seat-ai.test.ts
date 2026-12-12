@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { categories, score } from "../src/engine";
 import { seatAutoMove } from "../src/testlab/seat-ai";
 
-/** The lab seat's auto move (formerly the server AI, retired in D-1291): legal, never reads future dice. */
+/** The lab seat's auto move (formerly the server AI, retired in D-1292): legal, never reads future dice. */
 describe("테스트 연구실 좌석 자동 수", () => {
   it("항상 합법적인 수를 두고, 세 번 굴린 뒤에는 가장 높은 빈 칸에 기록한다", () => {
     let seed = 7;

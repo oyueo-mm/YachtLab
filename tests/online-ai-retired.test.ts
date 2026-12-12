@@ -4,7 +4,7 @@ import type { RoomRecord } from "../src/online/room";
 import { RoomHost, type HostSocket, type HostStorage } from "../worker/src/host";
 import { readConfig } from "../worker/src/config";
 
-/** D-1291: server AI matches are retired. A stored legacy AI room stays readable but nothing plays the AI seat. */
+/** D-1292: server AI matches are retired. A stored legacy AI room stays readable but nothing plays the AI seat. */
 class Sock implements HostSocket {
   sent: Record<string, any>[] = [];
   closed: number | null = null;
@@ -38,7 +38,7 @@ function storage() {
   return { st, s };
 }
 
-describe("서버 AI 대전 폐기(D-1291)", () => {
+describe("서버 AI 대전 폐기(D-1292)", () => {
   it("저장된 옛 AI 방은 열리지만 서버가 AI 좌석을 대신 두지 않는다", async () => {
     const { st, s } = storage();
     const open: Sock[] = [];

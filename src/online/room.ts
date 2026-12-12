@@ -143,7 +143,7 @@ export type RoomRecord = {
   public?: boolean;
   /** What each seat shows to others (server-validated equipped items; guests: the default look). */
   looks?: Record<string, PublicLook>;
-  /** Legacy: server AI seat of a retired AI match (D-1291). Read only so stored rooms and records keep working; nothing creates or plays it. */
+  /** Legacy: server AI seat of a retired AI match (D-1292). Read only so stored rooms and records keep working; nothing creates or plays it. */
   ai?: { playerId: string; level: string };
   /** Friend rooms: settings chosen by the host in the lobby (applied when the match starts). */
   settings?: RoomSettings;
@@ -621,7 +621,7 @@ export class OnlineRoom {
     });
   }
 
-  /** Legacy server AI seat of a retired AI match (D-1291), if the stored room has one. Nothing plays it any more. */
+  /** Legacy server AI seat of a retired AI match (D-1292), if the stored room has one. Nothing plays it any more. */
   aiSeat(): { playerId: string; level: string } | null {
     return this.record.ai ?? null;
   }

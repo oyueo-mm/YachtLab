@@ -396,7 +396,7 @@ describe("Phase 4.5 — 빠른 대전·공개 관전 (wrangler dev, local)", () 
     expect((await api(main, `/api/spectate/${sid}/watch`, {})).status).toBe(409);
   }, 60_000);
 
-  it("서버 AI 대전은 폐기됐다(D-1291): 요청은 410이고 방을 만들지 않는다", async () => {
+  it("서버 AI 대전은 폐기됐다(D-1292): 요청은 410이고 방을 만들지 않는다", async () => {
     const before = await (await fetch(main.url + "/usage")).json();
     const r = await api(main, "/api/ai/start", { name: "민수" });
     expect(r.status).toBe(410);
