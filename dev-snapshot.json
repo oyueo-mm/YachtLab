@@ -3331,10 +3331,10 @@
     604
    ],
    "head": null,
-   "updatedAt": "2026-12-12T19:23:08Z",
-   "lastStep": "#604 병합; D 구간(n=6) wall p50 21.2분; 샤드 6→8 변경 준비",
+   "updatedAt": "2026-12-12T20:56:09Z",
+   "lastStep": "profile-next1:101: #611 CI에서 2/2 실패(새 프로필 방문이 낡은 y=1238로 복원), 로컬 재현 불가, 진단 로그(스크롤 쓰기·scrollTo 호출자) 추가",
    "nextStep": "PR 독립 검증·병합",
-   "remaining": 3,
+   "remaining": 4,
    "remainingFirst": [
     "샤드 8 병합 뒤 20건 이상 재측정(wall·대기열 p90)",
     "그래픽 단독 단계(next-board-prod 5~7분) 직렬 시간 단축 구조 검토",
