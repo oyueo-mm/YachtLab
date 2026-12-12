@@ -6322,12 +6322,12 @@
     587
    ],
    "head": null,
-   "updatedAt": "2026-12-10T17:37:12Z",
-   "lastStep": "#587 병합·배포 완료, 후속(D-1271 재방문 썸네일·바닥 IndexedDB 저장) 구현·측정·시험",
-   "nextStep": "후속 PR 독립 검증(YACHTLAB-VERIFY)",
+   "updatedAt": "2026-12-12T08:32:44Z",
+   "lastStep": "MOBILE-PERF-3: 빌드 시 정적 주사위 썸네일 구현·측정·시험",
+   "nextStep": "독립 검증(YACHTLAB-VERIFY, deploy.yml 변경 high)",
    "remaining": 1,
    "remainingFirst": [
-    "후속 PR 병합·배포 확인"
+    "PR 병합·배포 후 stills 생성 확인"
    ],
    "dependsOn": [],
    "wait": null,
@@ -6351,7 +6351,8 @@
    "targetDate": null,
    "decisions": [
     "상점 레일 점진 렌더·ConfirmDialog autoFocus·툴바 rect 기록 시점 변경·보드 바닥 굽기는 화면 근처에서만·차세대 보드 사전 준비는 바쁜 화면에서 보류·로그인",
-    "썸네일·보드 바닥을 IndexedDB에 빌드 ID 키로 저장(재방문 비용 0)"
+    "썸네일·보드 바닥을 IndexedDB에 빌드 ID 키로 저장(재방문 비용 0)",
+    "주사위 썸네일을 배포 때 빌드 단계에서 생성해 정적 파일로 제공, 실패 시 런타임 렌더"
    ]
   },
   {
@@ -12219,7 +12220,7 @@
   ]
  },
  "decisions": {
-  "total": 599,
+  "total": 600,
   "latest": [
    {
     "n": 1291,
@@ -12238,6 +12239,12 @@
     "id": "D-1285",
     "title": "황금·네온 컬렉션(COSMETIC-COLLECTION-4, 카탈로그 10판)은 기존 황금·네온 상품을 컬렉션으로 묶고 전설 주사위·보드판을 각 1개씩 새로 추가하며, 처음에는 상점 전용(drawExcluded)으로 둔다.",
     "file": "docs/context/decisions/D-1285.md"
+   },
+   {
+    "n": 1281,
+    "id": "D-1281",
+    "title": "상점 주사위 썸네일은 배포 때마다 빌드 단계에서 한 번 만들어 정적 파일(stills/<이름>.webp)로 싣고, 브라우저는 화면에 보이는 카드의 것만 받아 쓴다. 파일이 없거나 실패하면 지금처럼 런타임에서 그린다(MOBILE-PERF-3).",
+    "file": "docs/context/decisions/D-1281.md"
    },
    {
     "n": 1280,
@@ -12454,12 +12461,6 @@
     "id": "D-1120",
     "title": "MONETIZATION-2: 광고 송출·현금 결제는 활성화 게이트 7개(게임위 회신·사업자등록·통신판매업·처리방침/동의 UI·성인 확인·OWNER 승인·독립 보안 검증)를 모두 충족하기 전에는 켜지 않는다. 광고 지급은 SSV로만, 결제는 웹훅 수신 뒤 결제 조회 API 재확인 2단계로",
     "file": "docs/context/decisions/D-1120.md"
-   },
-   {
-    "n": 1110,
-    "id": "D-1110",
-    "title": "MULTI-REVIEW-2: MULTI-REVIEW-1(D-1100~1104)의 정확 모델을 src/review/multi/로 옮겨 3·4인(온라인 순차·동시, 로컬) 경기 종료 팝업의 판단 정확도·주사위 운, 상세 리뷰 화면(좌석별 카드·AI 기준 승리 가능성 곡선), 내 리뷰 공유에",
-    "file": "docs/context/decisions/D-1110.md"
    }
   ],
   "legacyCount": 431
