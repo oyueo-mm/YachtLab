@@ -1440,3 +1440,11 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
 }
 .bd-silverplate .dice-tray-area, .bd-silverplate .dice-row, .bd-silverplate.board-sample { background: var(--art-silver, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
 .bd-bronzeplate .dice-tray-area, .bd-bronzeplate .dice-row, .bd-bronzeplate.board-sample { background: var(--art-bronze, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
+
+/* ART-NEXT-GENERATION-1 §6: while the board's current still art is being baked the detail stage shows a flat neutral tray, never an older
+   gradient or another product's texture; the art then fades in. */
+.fx-preview[data-art-pending] .dice-tray-area,
+.fx-preview[data-art-pending] .dice-row { background: var(--board-color, #101820) !important; }
+.fx-preview:not([data-art-pending]) .dice-tray-area { animation: art-ready-fade 0.25s ease-out; }
+@keyframes art-ready-fade { from { opacity: 0.4; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .fx-preview:not([data-art-pending]) .dice-tray-area { animation: none; } }

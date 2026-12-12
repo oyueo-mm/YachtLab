@@ -55,3 +55,18 @@ test("2.5D 폴백: 굴린 뒤에도 보드·시너지·Lv.3 주사위 효과 캔
   const widths = await page.locator(".die-button").evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().width));
   for (const w of widths) expect(w).toBeGreaterThan(30);
 });
+
+test("보드판 상세는 장착 중인 내 주사위를 기본으로 보이고(해제 가능), 컬렉션 시너지 장문 설명은 없다", async ({ page }) => {
+  await withMotion(page);
+  await ownLook(page, { dice: "dice.lava", diceLv: 2 });
+  await page.goto("#shop");
+  await pickDetail(page, "테마 컬렉션", "번개 컬렉션");
+  await page.locator('[data-item="board.storm"] .item-card-button').click();
+  const detail = page.getByRole("dialog", { name: /상세/ });
+  const own = detail.locator(".stage-pair-own input");
+  await expect(own).toBeChecked();
+  await expect(detail.locator(".fx-preview")).toHaveAttribute("data-dice", "dice.lava");
+  await expect(detail.locator(".stage-pair-detail")).toHaveCount(0);
+  await own.uncheck();
+  await expect(detail.locator(".fx-preview")).toHaveAttribute("data-dice", "");
+});

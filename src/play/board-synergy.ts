@@ -24,12 +24,12 @@ import { TrayCanvas, type TrayPainter } from "./tray-canvas";
  */
 type Pt = { x: number; y: number; t: number };
 type Mark = { x: number; y: number; t: number; a: number; seed: number };
-const SOUND: Record<SynergyKind, LandSound> = { lightning: "zap", meadow: "whoosh", bloom: "chime", sakura: "chime", forest: "thud", abyss: "glass", lava: "fire", frost: "ice", cosmos: "cosmic", aurora: "cosmic", zen: "chime", cafe: "pop", arcade: "spark", nautical: "whoosh", ink: "whoosh", gold: "coin", neon: "zap", silver: "shimmer", bronze: "gild" };
+const SOUND: Record<SynergyKind, LandSound> = { lightning: "zap", meadow: "whoosh", bloom: "chime", sakura: "chime", forest: "thud", abyss: "glass", sea: "whoosh", lava: "fire", frost: "ice", cosmos: "cosmic", aurora: "cosmic", zen: "chime", cafe: "pop", arcade: "spark", nautical: "whoosh", ink: "whoosh", gold: "coin", neon: "zap", silver: "shimmer", bronze: "gild" };
 /** How long the written path stays on the board (s) and how far apart its marks are (px). */
-const PATH_LIFE: Record<SynergyKind, number> = { lightning: 0.7, meadow: 2.6, bloom: 3.2, sakura: 1.6, forest: 3.4, abyss: 2.2, lava: 3.6, frost: 3.6, cosmos: 1.4, aurora: 1.8, zen: 3, cafe: 2.4, arcade: 1.2, nautical: 3.2, ink: 2.4, gold: 2.2, neon: 1.8, silver: 1.5, bronze: 3 };
-const MARK_STEP: Record<SynergyKind, number> = { lightning: 0, meadow: 9, bloom: 22, sakura: 16, forest: 20, abyss: 14, lava: 0, frost: 18, cosmos: 10, aurora: 0, zen: 14, cafe: 18, arcade: 14, nautical: 13, ink: 16, gold: 12, neon: 0, silver: 0, bronze: 11 };
+const PATH_LIFE: Record<SynergyKind, number> = { lightning: 0.7, meadow: 2.6, bloom: 3.2, sakura: 1.6, forest: 3.4, abyss: 2.2, sea: 2.4, lava: 3.6, frost: 3.6, cosmos: 1.4, aurora: 1.8, zen: 3, cafe: 2.4, arcade: 1.2, nautical: 3.2, ink: 2.4, gold: 2.2, neon: 1.8, silver: 1.5, bronze: 3 };
+const MARK_STEP: Record<SynergyKind, number> = { lightning: 0, meadow: 9, bloom: 22, sakura: 16, forest: 20, abyss: 14, sea: 12, lava: 0, frost: 18, cosmos: 10, aurora: 0, zen: 14, cafe: 18, arcade: 14, nautical: 13, ink: 16, gold: 12, neon: 0, silver: 0, bronze: 11 };
 const LINK_LIFE = 3.6;
-const COLOR: Record<SynergyKind, string> = { lightning: "#a9c6ff", meadow: "#b7e07c", bloom: "#ff8fb0", sakura: "#ffc4d6", forest: "#8cc152", abyss: "#5ff5e4", lava: "#ff7a2a", frost: "#dff6ff", cosmos: "#d9c8ff", aurora: "#7dffcb" , zen: "#e8d9a0", cafe: "#ffb7c9", arcade: "#35f0ff", nautical: "#a33a2a", ink: "#15120f", gold: "#ffd75e", neon: "#ff4fcf", silver: "#e6f2ff", bronze: "#d08a4a" };
+const COLOR: Record<SynergyKind, string> = { lightning: "#a9c6ff", meadow: "#b7e07c", bloom: "#ff8fb0", sakura: "#ffc4d6", forest: "#8cc152", abyss: "#5ff5e4", sea: "#7fe8dc", lava: "#ff7a2a", frost: "#dff6ff", cosmos: "#d9c8ff", aurora: "#7dffcb" , zen: "#e8d9a0", cafe: "#ffb7c9", arcade: "#35f0ff", nautical: "#a33a2a", ink: "#15120f", gold: "#ffd75e", neon: "#ff4fcf", silver: "#e6f2ff", bronze: "#d08a4a" };
 
 export class SynergyLayer implements TrayPainter {
   /** Draws only while a path, link or particle is alive (nothing idle). */
@@ -142,7 +142,7 @@ export class SynergyLayer implements TrayPainter {
     }
     if (this.kind === "sakura") this.fx.emit({ shape: "petal", colors: ["#ffc4d6", "#ff9fba", "#ffffff"], n: 0.8 * this.power, speed: [20, 50], life: [0.6, 1], size: [2, 3.5], spin: 7, drag: 0.5 }, x, y);
     if (this.kind === "cosmos") this.fx.emit({ shape: "star", colors: ["#ffffff", "#c6a3ff"], n: 0.5 * this.power, speed: [5, 20], life: [0.5, 0.9], size: [1.5, 2.5], glow: true }, x, y);
-    if (this.kind === "abyss") this.fx.emit({ shape: "bubble", colors: ["#bff3ff"], n: 0.35 * this.power, speed: [5, 15], gravity: -60, life: [0.8, 1.2], size: [1.2, 2.6] }, x, y);
+    if (this.kind === "abyss" || this.kind === "sea") this.fx.emit({ shape: "bubble", colors: ["#bff3ff"], n: 0.35 * this.power, speed: [5, 15], gravity: -60, life: [0.8, 1.2], size: [1.2, 2.6] }, x, y);
   }
   private carry = new Map<number, number>();
   private pops: { x: number; y: number; t: number; txt: string }[] = [];
@@ -155,6 +155,7 @@ export class SynergyLayer implements TrayPainter {
       bloom: { shape: "petal" as const, colors: ["#ff8fb0", "#ffd36b"], speed: [30, 80] as [number, number], life: [0.6, 1] as [number, number], spin: 5 },
       sakura: { shape: "petal" as const, colors: ["#ffc4d6", "#ffffff"], speed: [30, 80] as [number, number], life: [0.7, 1.1] as [number, number], spin: 6, drag: 0.5 },
       forest: { shape: "leaf" as const, colors: ["#6fae6a", "#d0b15a"], speed: [20, 60] as [number, number], life: [0.8, 1.2] as [number, number], spin: 4, gravity: 40 },
+      sea: { shape: "bubble" as const, colors: ["#d9fffa", "#ffffff"], speed: [14, 38] as [number, number], gravity: -70, life: [0.7, 1.1] as [number, number] },
       abyss: { shape: "bubble" as const, colors: ["#bff3ff", "#ffffff"], speed: [10, 30] as [number, number], gravity: -90, life: [0.9, 1.3] as [number, number] },
       lava: { shape: "ember" as const, colors: ["#ffd08a", "#ff9a3c"], speed: [40, 100] as [number, number], gravity: 160, glow: true, life: [0.4, 0.7] as [number, number] },
       frost: { shape: "crystal" as const, colors: ["#dafbff", "#ffffff"], speed: [20, 60] as [number, number], glow: true, life: [0.5, 0.9] as [number, number] },
@@ -290,7 +291,7 @@ export class SynergyLayer implements TrayPainter {
       });
       return;
     }
-    if (k === "cosmos" || k === "abyss") {
+    if (k === "cosmos" || k === "abyss" || k === "sea") {
       // comet tail / glowing wake
       g.globalCompositeOperation = "lighter";
       g.strokeStyle = COLOR[k];
@@ -530,6 +531,7 @@ export class SynergyLayer implements TrayPainter {
         break;
       }
       case "abyss":
+      case "sea":
       case "cosmos":
         g.globalCompositeOperation = "lighter";
         g.globalAlpha = 0.6 * fade;
@@ -596,8 +598,9 @@ export class SynergyLayer implements TrayPainter {
           g.setLineDash([]);
           break;
         case "abyss":
+        case "sea":
         case "aurora":
-          g.strokeStyle = k === "abyss" ? "#5ff5e4" : `hsl(${(150 + now / 30) % 360} 85% 65%)`;
+          g.strokeStyle = k === "abyss" ? "#5ff5e4" : k === "sea" ? "#7fe8dc" : `hsl(${(150 + now / 30) % 360} 85% 65%)`;
           g.lineWidth = 2;
           g.globalAlpha = 0.45 * Math.min(1, fade);
           g.beginPath();

@@ -32,9 +32,9 @@ describe("the pool: dice and boards only", () => {
     for (const now of [undefined, IN, OUT]) for (const i of all({ now })) expect(["dice", "board"], i.id).toContain(i.category);
   });
   it("pool sizes per tier: outside the Christmas window 51 items, inside 53 (the holly die and the snowy-pier board); 43 / 45 before the new-product wave", () => {
-    expect(sizes({ now: OUT })).toEqual([11, 14, 15, 6, 5]);
-    expect(sizes()).toEqual([11, 14, 15, 6, 5]);
-    expect(sizes({ now: IN })).toEqual([11, 14, 16, 6, 6]);
+    expect(sizes({ now: OUT })).toEqual([11, 14, 14, 7, 5]); // ART-NEXT-GENERATION-1: 바다 보드판 에픽 → 전설
+    expect(sizes()).toEqual([11, 14, 14, 7, 5]);
+    expect(sizes({ now: IN })).toEqual([11, 14, 15, 7, 6]);
     expect(sizes({ now: OUT, waves: 0 })).toEqual([10, 10, 12, 6, 5]);
     expect(sizes({ now: IN, waves: 0 })).toEqual([10, 10, 13, 6, 6]);
     const inside = new Set(all({ now: IN }).map((i) => i.id)), outside = new Set(all({ now: OUT }).map((i) => i.id));
@@ -82,7 +82,7 @@ describe("the pool: dice and boards only", () => {
 describe("no item loses its acquisition path", () => {
   const before = all({ now: IN, pool2: true }).concat(all({ now: OUT, pool2: true }));
   // what GACHA-POOL-3@1 moved to the shop (the pool before the new-product wave)
-  const removed = [...new Map(before.filter((i) => !drawItems("standard", i.tier as DrawTier, { now: IN, waves: 0 }).includes(i) && !drawItems("standard", i.tier as DrawTier, { now: OUT, waves: 0 }).includes(i)).map((i) => [i.id, i])).values()];
+  const removed = [...new Map(before.filter((i) => !all({ now: IN, waves: 0 }).some((x) => x.id === i.id) && !all({ now: OUT, waves: 0 }).some((x) => x.id === i.id)).map((i) => [i.id, i])).values()];
   it("138 items leave the pool: 115 are sold in the shop, 7 Christmas items only while the season is on sale, the rest are off-sale chat lines", () => {
     expect(removed.length).toBe(138);
     const noPath = removed.filter((i) => !hasShopPath(i, IN) && !hasShopPath(i, OUT));
@@ -127,15 +127,18 @@ describe("probabilities, price and refunds", () => {
     expect(chance("dice.mint", OUT)).toBeCloseTo(3120 / 7776 / 11, 12);
     expect(chance("dice.cookie", OUT)).toBeCloseTo(3120 / 7776 / 11, 12);
     expect(chance("dice.ink", OUT)).toBeCloseTo(3000 / 7776 / 14, 12);
-    expect(chance("board.sea_chart", OUT)).toBeCloseTo(1260 / 7776 / 15, 12);
-    expect(chance("dice.royal", OUT)).toBeCloseTo(390 / 7776 / 6, 12);
+    expect(chance("board.sea_chart", OUT)).toBeCloseTo(1260 / 7776 / 14, 12);
+    expect(chance("dice.royal", OUT)).toBeCloseTo(390 / 7776 / 7, 12);
     expect(chance("dice.lava", OUT)).toBeCloseTo(6 / 7776 / 5, 12);
     expect(chance("dice.lava", IN)).toBeCloseTo(6 / 7776 / 6, 12);
     expect(chance("dice.mint", OUT, "pool3")).toBeCloseTo(3120 / 7776 / 10, 12);
   });
   it("odds versions are pinned (the previous generations are recognised, the new one differs)", () => {
-    expect(drawOdds("standard", undefined, { now: OUT }).version).toBe("odds1-7eeb5bff");
-    expect(drawOdds("standard", undefined, { now: IN }).version).toBe("odds1-cbd43fce");
+    expect(drawOdds("standard", undefined, { now: OUT }).version).toBe("odds1-620b2403"); // ART-NEXT-GENERATION-1: 바다 보드판 전설
+    expect(drawOdds("standard", undefined, { now: IN }).version).toBe("odds1-690bb07a");
+    expect(drawOdds("standard", undefined, { now: OUT, pool4: true }).version).toBe("odds1-7eeb5bff"); // the table before that change (Worker not released yet)
+    expect(drawOdds("standard", undefined, { now: IN, pool4: true }).version).toBe("odds1-cbd43fce");
+    expect(clientOdds("standard", "odds1-7eeb5bff", OUT)).toMatchObject({ previousPool: true, previous: "pool4" });
     expect(drawOdds("standard", undefined, { now: OUT, waves: 0 }).version).toBe("odds1-54b40018"); // GACHA-POOL-3@1
     expect(drawOdds("standard", undefined, { now: IN, waves: 0 }).version).toBe("odds1-74069f77");
     expect(drawOdds("standard", undefined, { now: OUT, pool2: true }).version).toBe("odds1-0c20421c");
@@ -157,7 +160,7 @@ describe("a Worker that is not released with this change yet (Pages first)", () 
   });
   it("the odds view of the previous generations lists their own items; tier chances are the same", () => {
     const cur = oddsView("standard", false, OUT), p3 = oddsView("standard", "pool3", OUT), p2 = oddsView("standard", "pool2", OUT), p1 = oddsView("standard", true, OUT);
-    expect(cur.tiers.map((t) => t.items.length)).toEqual([11, 14, 15, 6, 5]);
+    expect(cur.tiers.map((t) => t.items.length)).toEqual([11, 14, 14, 7, 5]);
     expect(p3.tiers.map((t) => t.items.length)).toEqual([10, 10, 12, 6, 5]);
     expect(p3.tiers.map((t) => t.chance)).toEqual(cur.tiers.map((t) => t.chance));
     expect(p2.tiers.map((t) => t.items.length)).toEqual([47, 47, 44, 25, 11]);
