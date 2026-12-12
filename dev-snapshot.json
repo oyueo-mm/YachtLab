@@ -3041,21 +3041,25 @@
    "track": "DEVOPS-8",
    "status": "in_progress",
    "stage": "dev",
-   "stageBasis": "status=in_progress",
+   "stageBasis": "status=in_progress, PR 있음",
    "priority": null,
    "risk": null,
    "thread": "Speed up and stabilize CI",
    "branch": "claude/project-thread-2rjhxf",
-   "prs": [],
+   "prs": [
+    583,
+    584,
+    600
+   ],
    "head": null,
-   "updatedAt": "2026-12-11T19:20:00Z",
-   "lastStep": "draw-crane:105 제품 경합 수정+재현 시험, online:279 시험 경합 수정; fx-full-house:34 재현 불가(미해결)",
-   "nextStep": "PR 생성, 독립 검증 요청, #582에 rebase 후 browser(4) 재실행으로 확인",
+   "updatedAt": "2026-12-12T07:31:50Z",
+   "lastStep": "전후 측정(A/B/C): 실패 비중 15.5→7.2→0%, wall p50은 16.5→19.1→22.7분으로 증가(단독 단계+시간표 낡음); 시간표 갱신, ci-baseline --from/--to 추가",
+   "nextStep": "PR 독립 검증·병합",
    "remaining": 3,
    "remainingFirst": [
-    "fx-full-house:34 재현·원인",
-    "병합 후 20건 이상 재측정과 보고서 §5",
-    "취소·반복 실패 분류"
+    "이 PR 병합 뒤 20건 이상(D 구간) 재측정",
+    "nextgfx-lab 분할 등 샤드 최장 구간 단축 검토",
+    "취소 비중·fx-full-house:34 원인"
    ],
    "dependsOn": [
     "DEVOPS-7"
@@ -3082,7 +3086,8 @@
    "decisions": [
     "WebGL2 spec은 단독 단계로 분리(D-1250)",
     "product-ai.spec.ts도 단독 단계(GFX_SPECS)에 추가",
-    "draw-crane 결제 중 기계 실패 경합은 제품 수정(craneBrokenRef)"
+    "draw-crane 결제 중 기계 실패 경합은 제품 수정(craneBrokenRef)",
+    "단독 단계 도입 후 wall이 늘어난 사실을 보고서에 그대로 기록하고 시간표를 갱신"
    ]
   },
   {
