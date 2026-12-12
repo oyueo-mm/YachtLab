@@ -1,11 +1,11 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 211,
+  "tasks": 212,
   "active": 111,
   "byStage": {
    "done": 89,
-   "deploy": 8,
+   "deploy": 9,
    "dev": 37,
    "verify": 55,
    "merge": 8,
@@ -980,40 +980,38 @@
    "goal": "ART-NEXT-GENERATION-1 엔진 쪽: 아트 팩 엔진 확장(생물·연출·흐름·굴절·안개·최소 레벨), 기존 보드판 Lv 전수 조사, 8테마 일괄 에셋 요청서, 연구실 보강. 운영 화면 불변",
    "cycle": "NEXT-UX",
    "track": "ART-RESET",
-   "status": "in_progress",
-   "stage": "research",
-   "stageBasis": "PR 없음 + 목표 문구(추정)",
+   "status": "done",
+   "stage": "deploy",
+   "stageBasis": "delivery.deploy.state=deployed (운영 검증 미기록)",
    "priority": "P2",
    "risk": "medium",
    "thread": "Build an art-first board pipeline",
    "branch": "claude/project-thread-7z52v3",
-   "prs": [],
-   "head": null,
-   "updatedAt": "2026-12-12T10:26:00Z",
-   "lastStep": "엔진 확장·단위 시험 13건·연구실 시험 통과(소프트웨어 렌더), 전수 조사표·일괄 요청서 작성",
-   "nextStep": "PR 생성 → ci-result → 독립 검증 → 병합 → OWNER 에셋 도착 시 연구실 통합",
-   "remaining": 4,
-   "remainingFirst": [
-    "전체 vitest·빌드·PR·CI·독립 검증(medium)·병합",
-    "OWNER가 8테마 에셋을 만들어 연구실에서 비교",
-    "팩 소리 재생(채택 뒤)"
+   "prs": [
+    610
    ],
+   "head": "df6a3bc98bd9c019d3314ece368ab7917c1ff213",
+   "updatedAt": "2026-12-12T19:25:00Z",
+   "lastStep": "엔진 확장·단위 시험 13건·연구실 시험 통과(소프트웨어 렌더), 전수 조사표·일괄 요청서 작성",
+   "nextStep": "병합 완료(PR #610). 후속: ART-TRACK-B-1",
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [
     "ART-RESET-1-PIPELINE"
    ],
    "wait": null,
    "blockedBy": null,
    "verification": {
-    "status": "pending",
-    "sha": null
+    "status": "passed",
+    "sha": "df6a3bc98bd9c019d3314ece368ab7917c1ff213"
    },
    "merge": {
-    "state": "waiting",
-    "blockedBy": "ci-result·독립 검증(medium)"
+    "state": "merged",
+    "blockedBy": null
    },
    "deploy": {
     "path": "pages",
-    "state": "pending",
+    "state": "deployed",
     "liveCheck": "not_run",
     "blockedBy": null
    },
@@ -1196,6 +1194,67 @@
     "팩 비교를 한 캔버스의 세로 구역(scissor)으로 구현, 팩·레벨 비교를 같은 구성에서",
     "시험용 그림은 격자·회색 도형의 진단용 시험 그림으로 한정",
     "결정 번호 D-1310~1319 예약(다른 ART-RESET 스레드와 충돌 회피)"
+   ]
+  },
+  {
+   "id": "ART-TRACK-B-1",
+   "goal": "OWNER 통합 지시서 트랙 B·§3·§9: 11종 보드판 아트 팩 제작 요구(숲·초원·꽃밭 추가, 5종 A/B 방향), 곤충 날갯짓·뛰기·생물 레이어 엔진 보강, 연구실 주사위 선택·시안 3개 비교, 11단계 상태표. 운영 화면 불변, 실제 에셋은 OWNER 도착 대기",
+   "cycle": "NEXT-UX",
+   "track": "ART-RESET",
+   "status": "in_progress",
+   "stage": "research",
+   "stageBasis": "PR 없음 + 목표 문구(추정)",
+   "priority": "P1",
+   "risk": "medium",
+   "thread": "Build an art-first board pipeline",
+   "branch": "claude/project-thread-7z52v3",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-12T19:25:00Z",
+   "lastStep": "요청서 11종·A/B 방향·상태표 작성, 엔진 보강과 연구실 시험 통과(소프트웨어 렌더)",
+   "nextStep": "PR → ci-result → 독립 검증 → 병합 → OWNER 에셋 도착 시 연구실 통합",
+   "remaining": 5,
+   "remainingFirst": [
+    "PR·CI·독립 검증(medium)·병합",
+    "OWNER가 11종 에셋·시안 제작",
+    "도착한 에셋의 manifest 작성·연구실 비교"
+   ],
+   "dependsOn": [
+    "ART-NEXT-GEN-1-ENGINE"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": {
+    "status": "pending",
+    "sha": null
+   },
+   "merge": {
+    "state": "waiting",
+    "blockedBy": "ci-result·독립 검증(medium)"
+   },
+   "deploy": {
+    "path": "pages",
+    "state": "pending",
+    "liveCheck": "not_run",
+    "blockedBy": null
+   },
+   "approvals": [],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "엔진은 실제 부족분만 확장: 생물 레이어 순서·날갯짓·뛰기",
+    "시제품은 에셋 도착 전에는 만들지 않고 진단용 시험 그림만 유지"
    ]
   },
   {
@@ -12456,7 +12515,7 @@
   ]
  },
  "decisions": {
-  "total": 605,
+  "total": 606,
   "latest": [
    {
     "n": 1321,
@@ -12469,6 +12528,12 @@
     "id": "D-1320",
     "title": "ART-NEXT-GENERATION-1 §5·6: 황금·네온·바다 컬렉션 정리와 상품 상세 미리보기 규칙",
     "file": "docs/context/decisions/D-1320.md"
+   },
+   {
+    "n": 1312,
+    "id": "D-1312",
+    "title": "트랙 B(보드판 실제 아트): 11종을 우선 대상으로 관리하고, 엔진은 실제 부족분만 확장하며, 시제품은 OWNER 에셋이 도착한 뒤에만 만든다.",
+    "file": "docs/context/decisions/D-1312.md"
    },
    {
     "n": 1311,
@@ -12691,12 +12756,6 @@
     "id": "D-1141",
     "title": "이모티콘·말풍선은 보드를 일부 덮어도 된다(pointer-events: none 유지). 이를 위해 별도 공간을 만들거나 트레이를 줄이지 않고, 넓은 화면에서 빈 공간 상한 --feed-room을 푼다. 퀵바 크기·프로필 기준 표시 위치는 그대로다(SOCIAL-SCALE-1).",
     "file": "docs/context/decisions/D-1141.md"
-   },
-   {
-    "n": 1140,
-    "id": "D-1140",
-    "title": "경기 중 이모티콘·채팅 말풍선은 넓은 화면(너비 761px 초과·높이 521px 초과)에서 보드판 크기에 비례한다(SOCIAL-SCALE-1). 이모티콘 그림 64~80px(보드 ≤480px 64, 560px 72, ≥640px 80, 연속), 채팅 글자 14~16px(기존 크기보다 작",
-    "file": "docs/context/decisions/D-1140.md"
    }
   ],
   "legacyCount": 431
