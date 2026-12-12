@@ -1,11 +1,11 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 209,
+  "tasks": 210,
   "active": 110,
   "byStage": {
    "done": 89,
-   "deploy": 7,
+   "deploy": 8,
    "dev": 36,
    "verify": 55,
    "merge": 8,
@@ -976,6 +976,68 @@
    ]
   },
   {
+   "id": "ART-NEXT-GEN-1-ENGINE",
+   "goal": "ART-NEXT-GENERATION-1 엔진 쪽: 아트 팩 엔진 확장(생물·연출·흐름·굴절·안개·최소 레벨), 기존 보드판 Lv 전수 조사, 8테마 일괄 에셋 요청서, 연구실 보강. 운영 화면 불변",
+   "cycle": "NEXT-UX",
+   "track": "ART-RESET",
+   "status": "in_progress",
+   "stage": "research",
+   "stageBasis": "PR 없음 + 목표 문구(추정)",
+   "priority": "P2",
+   "risk": "medium",
+   "thread": "Build an art-first board pipeline",
+   "branch": "claude/project-thread-7z52v3",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-12T10:26:00Z",
+   "lastStep": "엔진 확장·단위 시험 13건·연구실 시험 통과(소프트웨어 렌더), 전수 조사표·일괄 요청서 작성",
+   "nextStep": "PR 생성 → ci-result → 독립 검증 → 병합 → OWNER 에셋 도착 시 연구실 통합",
+   "remaining": 4,
+   "remainingFirst": [
+    "전체 vitest·빌드·PR·CI·독립 검증(medium)·병합",
+    "OWNER가 8테마 에셋을 만들어 연구실에서 비교",
+    "팩 소리 재생(채택 뒤)"
+   ],
+   "dependsOn": [
+    "ART-RESET-1-PIPELINE"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": {
+    "status": "pending",
+    "sha": null
+   },
+   "merge": {
+    "state": "waiting",
+    "blockedBy": "ci-result·독립 검증(medium)"
+   },
+   "deploy": {
+    "path": "pages",
+    "state": "pending",
+    "liveCheck": "not_run",
+    "blockedBy": null
+   },
+   "approvals": [],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "생물은 시드 고정 CPU 곡선 경로 시뮬레이션, 좌우 왕복·맥동·순간이동 금지",
+    "주요 연출은 Lv.3 전용, 기존 장면의 Lv.2 재생은 고치지 않음",
+    "규격 형식 번호 유지(/1), 필드만 추가"
+   ]
+  },
+  {
    "id": "ART-RESET-1-LEVEL-BG",
    "goal": "강화 단계 배경 불일치 수정: 차세대(WebGL2) 보드판이 Lv.1에서 마운트되지 않고 Lv.2에서 배경이 바뀌던 결함. 장면 정의 하나(board-scene-def)로 Lv.1부터 같은 장면, 레벨 전환은 setLevel(재생성 없음)",
    "cycle": "NEXT-UX",
@@ -1029,38 +1091,36 @@
    "goal": "보드판 아트 제작 체계 재설계(ART-RESET-1 §4~6): 방법론 연구, 외부 제작 에셋(아트 팩) 규격·로더·렌더러, 심해·벚꽃·대리석 비교 관리자 연구실, OWNER용 에셋 제작 요청서. 운영 화면 불변",
    "cycle": "NEXT-UX",
    "track": "ART-RESET",
-   "status": "in_progress",
-   "stage": "research",
-   "stageBasis": "PR 없음 + 목표 문구(추정)",
+   "status": "done",
+   "stage": "deploy",
+   "stageBasis": "delivery.deploy.state=deployed (운영 검증 미기록)",
    "priority": "P2",
    "risk": "medium",
    "thread": "Build an art-first board pipeline",
    "branch": "claude/project-thread-7z52v3",
-   "prs": [],
-   "head": null,
-   "updatedAt": "2026-12-12T08:45:37Z",
-   "lastStep": "연구 문서·규격·요청서·아트 팩 렌더러·연구실 구현, vitest 규격 시험과 Playwright 연구실 시험 2건 통과(소프트웨어 렌더)",
-   "nextStep": "PR 생성 → ci-result → 독립 검증 → 병합 → OWNER가 에셋 제작 요청서로 시안 제작",
-   "remaining": 4,
-   "remainingFirst": [
-    "PR·CI·독립 검증(medium)·병합",
-    "OWNER가 심해·벚꽃·대리석 시안을 만들어 연구실에서 비교",
-    "ART-RESET-1 §2~3 스레드가 장면 정의 구조를 바꾸면 아트 팩 장면을 같은 구조로 맞춤"
+   "prs": [
+    607
    ],
+   "head": "cd8300704dc175673d9dadd0d9b0623bbb6d1e31",
+   "updatedAt": "2026-12-12T10:27:00Z",
+   "lastStep": "연구 문서·규격·요청서·아트 팩 렌더러·연구실 구현, vitest 규격 시험과 Playwright 연구실 시험 2건 통과(소프트웨어 렌더)",
+   "nextStep": "병합 완료(PR #607). 후속: ART-NEXT-GEN-1-ENGINE",
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [],
    "wait": null,
    "blockedBy": null,
    "verification": {
-    "status": "pending",
-    "sha": null
+    "status": "passed",
+    "sha": "cd8300704dc175673d9dadd0d9b0623bbb6d1e31"
    },
    "merge": {
-    "state": "waiting",
-    "blockedBy": "ci-result·독립 검증(medium)"
+    "state": "merged",
+    "blockedBy": null
    },
    "deploy": {
     "path": "pages",
-    "state": "pending",
+    "state": "deployed",
     "liveCheck": "not_run",
     "blockedBy": null
    },
@@ -12329,8 +12389,14 @@
   ]
  },
  "decisions": {
-  "total": 602,
+  "total": 603,
   "latest": [
+   {
+    "n": 1311,
+    "id": "D-1311",
+    "title": "ART-NEXT-GENERATION-1(엔진): 아트 팩 엔진에 생물·연출·흐름·굴절을 더하고, Lv.1~3을 \"같은 세계의 정지·움직임·반응\"으로 고정한다. 생물은 곡선 경로 시뮬레이션으로만 움직이고, 강화의 중심은 착지 자리가 아니다.",
+    "file": "docs/context/decisions/D-1311.md"
+   },
    {
     "n": 1310,
     "id": "D-1310",
@@ -12564,12 +12630,6 @@
     "id": "D-1131",
     "title": "오프라인 보상을 REC-B로 올린다(OFF-O3@2): AI 완료 8·승리 +1/+2/+3/+5/+6, 혼자 6, 로컬 8. 기존 일일 경기 보너스·첫 승리·하루 10경기 상한은 유지한다(OFFLINE-REWARD-2). OWNER 후보 목록(5~20 + 2~12, 혼자·로컬 10)은 ",
     "file": "docs/context/decisions/D-1131.md"
-   },
-   {
-    "n": 1130,
-    "id": "D-1130",
-    "title": "친구 대전·다인전의 같은 상대 하루 보상 한도(ECONOMY.daily.sameOpponentRewarded, 랜덤 매칭은 10 유지)와 다인전 보너스 \"새 상대\" 한도(ECONOMY.multi.freshBelow)를 폐지한다(ECON-PAIR-3). 친구 대전 하루 10경기, 게스트 ",
-    "file": "docs/context/decisions/D-1130.md"
    }
   ],
   "legacyCount": 431
