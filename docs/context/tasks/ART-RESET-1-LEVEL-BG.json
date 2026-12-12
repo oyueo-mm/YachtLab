@@ -23,12 +23,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "독립 검증",
-    "병합·배포",
-    "운영 기술 확인",
-    "35종 Lv.1~3 전수 경로·캡처 비교(§3 후속)"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "Lv.1 마운트를 isArtBoard 목록 확대가 아니라 board-scene-def(hasBaseScene)로 통일, BoardFxLayer 효과 의존성에서 level 제거 후 setLevel 사용",
@@ -49,9 +44,7 @@
     "manual_interventions": 0
   },
   "next_steps": [
-    "독립 검증 댓글 대기",
-    "병합",
-    "운영 기술 확인"
+    "35종 전수 경로·캡처 비교는 TRACK-D 후속"
   ],
   "updated_at": "2026-12-12T08:05:00Z"
 }
