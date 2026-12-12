@@ -51,7 +51,7 @@ test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드
   const promo = page.getByRole("region", { name: "추천 컬렉션" });
   await expect(promo).toBeVisible();
   const slides = promo.locator('[aria-roledescription="slide"]');
-  await expect(slides).toHaveCount(20); // +2 collections (zen, cafe) +2 (arcade, nautical) +1 (ink), COLLECTION-2; +4 (gold, neon, silver, bronze), COLLECTION-4
+  await expect(slides).toHaveCount(21); // +1 sea (COLLECTION-5, rev 11); // +2 collections (zen, cafe) +2 (arcade, nautical) +1 (ink), COLLECTION-2; +4 (gold, neon, silver, bronze), COLLECTION-4
   await expect(promo).not.toContainText(/할인|세일|%|묶음/);
   const current = () => promo.locator('.promo-dots [aria-current="true"]').getAttribute("aria-label");
   expect(await current()).toMatch(/^1번째/);
@@ -129,7 +129,7 @@ test("상점: 둘러보기(추천·테마·신상품 레일)와 카테고리 전
   for (const id of await top.evaluateAll((cards) => cards.map((c) => c.getAttribute("data-item")))) expect(["dice.lava", "dice.galaxy", "dice.thunder", "dice.aurora", "dice.abyss"]).toContain(id); // ITEM-1B·ITEM-2: 신화 주사위
   await pickOption(page, "정렬", "신상품순");
   await pickDetail(page, "가격대", "모든 가격대");
-  await expect(page.locator(".shop-grid-full .item-card").first()).toHaveAttribute("data-item", /dice\.(thunder|meadow|flower|sakura|abyss|pebble|cookie|pixel_cube|brass_parchment|ink_hanji|neon_cyan|gold_ruby)/);
+  await expect(page.locator(".shop-grid-full .item-card").first()).toHaveAttribute("data-item", /dice\.(thunder|meadow|flower|sakura|abyss|pebble|cookie|pixel_cube|brass_parchment|ink_hanji|neon_cyan|gold_ruby|sea_pearl)/);
   expect(await noOverflow(page)).toBe(true);
 });
 
