@@ -1,0 +1,9 @@
+# HARNESS-ENGINEERING-1 (D-1340): 자동화 정책·권한·지침 파일은 OWNER가 코드 소유자다.
+# 지금은 리뷰 자동 요청만 한다. Ruleset의 "Require review from Code Owners"를 켜는 것은 OWNER 승인 제안이다
+# (docs/operations/HARNESS-ENGINEERING-1.md §6).
+/harness/            @oyueo-mm
+/scripts/harness/    @oyueo-mm
+/.claude/            @oyueo-mm
+/AGENTS.md           @oyueo-mm
+/CLAUDE.md           @oyueo-mm
+/.github/CODEOWNERS  @oyueo-mm
