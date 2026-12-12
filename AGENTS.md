@@ -170,12 +170,12 @@ Codex는 SEO·GEO 범위에서 전용 브랜치와 PR을 사용한다. Claude는
 7. `respect-decisions` — 기존 결정 존중: 이미 승인·채택된 정책과 OWNER 결정(POLICIES·decisions·프로젝트 메모리)을 다시 묻거나 뒤집지 않는다. 바뀐 정책은 새 결정과 POLICIES 갱신으로만 바꾼다.
 8. `independent-verification` — 독립 검증 유지: 구현과 검증은 다른 스레드가 맡고(Codex 미사용, D-146), medium·high PR은 대상 SHA의 YACHTLAB-VERIFY 기록 없이는 병합하지 않는다. 검증은 보고서가 아니라 diff·CI·재현으로 한다.
 9. `mandatory-approvals` — 필수 승인·보안 정책 준수: worker-production-approval, 브랜치 보호, 실패 잠금, 비상 정지, 비밀 값 입력 제한, 플랫폼 권한 확인을 우회하지 않는다. AI가 안전하다고 판단한 것만으로 객관적 규칙을 무시하지 않는다.
-10. `policy-self-protection` — 정책 자기보호: 자동화 정책·Hooks·권한 설정·승인 규칙을 바꾸는 변경은 high 위험이며 독립 검증이 필요하다. 권한 확대·규칙 약화는 자체 개선을 이유로 적용하지 않고 OWNER 승인 표식(YACHTLAB-OWNER-APPROVAL)을 받는다.
+10. `policy-self-protection` — 정책 자기보호: 자동화 정책·Hooks·권한 설정·승인 규칙을 바꾸는 변경은 high 위험이며 독립 검증이 필요하다. 권한 확대·규칙 약화는 자체 개선을 이유로 적용하지 않고 OWNER 승인 표식(YACHTLAB-OWNER-APPROVAL)을 받는다. 표식은 같은 계정의 댓글도 통과하는 감사 가능한 정지선이지 암호학적 증명이 아니다.
 <!-- harness:principles:end -->
 
 - **위험 등급**: low는 자동, medium은 정책 검사와 독립 검증 뒤 진행, high는 플랫폼·보안 정책의 필수 승인을 지킨다. 판정 도구: `node scripts/harness/policy.mjs command|edit|pr`. 같은 엔진이 Hook(Hook이 도는 세션), `pr-risk`·`merge-readiness`(CI·병합 단계)에서 쓰인다.
 - **Hook은 Project 스레드에서 돌지 않는다**: Project 클라우드 스레드는 저장소의 `CLAUDE.md`·skills·agents만 불러오고 `.claude/settings.json`의 Hook·권한 규칙은 적용하지 않는다(Claude Code 공식 문서). 그래서 강제는 ① 시작 skill(`harness-start`) ② CI·병합 검사 ③ 시험이 맡고, Hook은 CLI·Remote Control·단독 클라우드 세션의 추가 방어선이다. 적용 여부를 확인하지 않고 "강제된다"고 보고하지 않는다.
-- **정책 자기보호**: `harness/`·`scripts/harness/`·`.claude/`·`AGENTS.md`·`CLAUDE.md`·`.github/CODEOWNERS` 변경은 high(독립 검증). 권한 확대·승인 규칙 약화·신규 비용 가능성은 OWNER 승인 표식 `YACHTLAB-OWNER-APPROVAL sha=<head> gate=<게이트> ref=<OWNER 메시지 id>`(OWNER·협업자 댓글)가 없으면 `merge-readiness`가 `owner-approval-missing`으로 대기시킨다. 정책을 고친 스레드가 스스로 승인하지 않는다.
+- **정책 자기보호**: `harness/`·`scripts/harness/`·`.claude/`·`AGENTS.md`·`CLAUDE.md`·`.github/CODEOWNERS` 변경은 high(독립 검증). 권한 확대·승인 규칙 약화·신규 비용 가능성은 OWNER 승인 표식 `YACHTLAB-OWNER-APPROVAL sha=<head> gate=<게이트> ref=<OWNER 메시지 id>`(OWNER·협업자 댓글)가 없으면 `merge-readiness`가 `owner-approval-missing`으로 대기시킨다. 게이트: 권한 확대, 규칙 약화(권한·보호 경로·규칙·시험 assertion·CODEOWNERS 축소, 보호 파일 삭제, 엔진·Hook 기존 코드 변경), 신규 비용. **한계**: 표식 작성자는 `author_association`으로만 판정하므로 에이전트가 OWNER 계정으로 쓴 댓글도 통과한다. "정책을 고친 스레드가 스스로 승인하지 않는다"는 규칙이지 기술적으로 강제되는 것이 아니다(기술적 강제는 Ruleset의 Code Owners 리뷰 필수화, 제안 대기). 표식의 `ref`에 실제 OWNER 메시지 id를 적고 만들어 쓰지 않는다.
 - **자체 개선**: 불필요한 승인·수동 작업·Chrome 우선 누락·중복·반복 실패·미검증 완료 보고는 `node scripts/harness/incident.mjs add`로 기록(harness-retro skill)하고 시험·스크립트·규칙·Hook·문서로 재발을 막는다. 권한 확대·규칙 약화는 자체 개선 명목으로 적용하지 않는다.
 - **측정**: `node scripts/harness/metrics.mjs --md`. 측정하지 못한 값은 미측정으로 적고, 대리 지표는 proxy로 표시한다.
 

@@ -42,7 +42,8 @@ function rules(policy) {
         ...r,
         file: re(r.file),
         added: r.added ? re(r.added, "m") : null,
-        removedExceeds: r.removedExceeds ? re(r.removedExceeds) : null,
+        removedExceeds: r.removedExceeds ? re(r.removedExceeds, "m") : null,
+        anyRemoved: Boolean(r.anyRemoved),
       })),
     });
   }
@@ -135,10 +136,14 @@ export function classifyPr(files, policy = loadPolicy()) {
     const lines = String(f.patch ?? "").split("\n");
     const added = lines.filter((l) => /^\+(?!\+\+)/.test(l)).map((l) => l.slice(1));
     const removed = lines.filter((l) => /^-(?!--)/.test(l)).map((l) => l.slice(1));
+    if (f.status === "removed" && R.protectedPaths.some((x) => x.test(name)) && policy.deletedProtectedFileGate) {
+      gates.push({ gate: policy.deletedProtectedFileGate.gate, rule: "protected-file-deleted", file: name, text: `${policy.deletedProtectedFileGate.text} (${name})` });
+    }
     for (const r of R.content) {
       if (!r.file.test(name)) continue;
       let hit = false;
       if (r.added && added.some((l) => r.added.test(l))) hit = true;
+      if (r.anyRemoved && removed.some((l) => l.trim() && !/^\s*(\/\/|\*|\/\*)/.test(l))) hit = true;
       if (r.removedExceeds) {
         const rm = removed.filter((l) => r.removedExceeds.test(l)).length;
         const ad = added.filter((l) => r.removedExceeds.test(l)).length;

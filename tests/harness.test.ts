@@ -122,6 +122,25 @@ describe("harness policy: PR classification and OWNER gates", () => {
     const hookRemoved = [{ filename: ".claude/settings.json", patch: ['@@', '-          { "type": "command", "command": "node scripts/harness/hook.mjs" }'].join("\n") }];
     expect(classifyPr(hookRemoved, policy).ownerGates.map((g: any) => g.gate)).toContain("policy-weakening");
   });
+  it("shrinking protections is a weakening gate: deny rules, protectedPaths, CODEOWNERS, rules, assertions, deleted files", () => {
+    const gate = (f: any) => classifyPr([f], policy).ownerGates.map((g: any) => g.gate);
+    const rm = (filename: string, ...lines: string[]) => ({ filename, patch: ["@@", ...lines.map((l) => `-${l}`)].join("\n") });
+    expect(gate(rm(".claude/settings.json", '      "Read(./.env)",'))).toContain("policy-weakening");
+    expect(gate(rm(".claude/settings.json", '    "ask": ['))).toContain("policy-weakening");
+    expect(gate(rm("harness/policy.json", '    "^harness/",'))).toContain("policy-weakening");
+    expect(gate(rm("harness/policy.json", '    { "id": "git-identity", "decision": "verify" },'))).toContain("policy-weakening");
+    expect(gate(rm(".github/CODEOWNERS", "/harness/            @oyueo-mm"))).toContain("policy-weakening");
+    expect(gate(rm("tests/harness.test.ts", '    expect(decide("x")).toBe("block");'))).toContain("policy-weakening");
+    expect(gate({ filename: ".github/CODEOWNERS", status: "removed", patch: "@@\n-# x" })).toContain("policy-weakening");
+    expect(gate({ filename: "scripts/harness/hook.mjs", status: "removed" })).toContain("policy-weakening");
+  });
+  it("editing existing enforcement code is a gate; adding code or comments is only high", () => {
+    const gate = (patch: string) => classifyPr([{ filename: "scripts/harness/engine.mjs", patch }], policy);
+    expect(gate("@@\n-  if (x) return deny;\n+  if (x) return allow;").ownerGates.map((g: any) => g.gate)).toContain("policy-weakening");
+    const add = gate("@@\n+  const extra = 1;\n-  // old comment");
+    expect(add.ownerGates).toEqual([]);
+    expect(add.risk).toBe("high");
+  });
   it("adding a rule or restricting permissions is not a gate", () => {
     const add = [{ filename: "harness/policy.json", patch: ['@@', '+    { "id": "y", "decision": "block", "on": "bare" },'].join("\n") }];
     expect(classifyPr(add, policy).ownerGates).toEqual([]);

@@ -16,7 +16,7 @@ OWNER 12-12 22:26Z 지시. 결정 D-1340~D-1349(사용: D-1340·D-1341·D-1342).
 | Chrome 우선 절차 | skill `chrome-admin-task` | Chrome으로 조회·설정·토큰 발급, 비밀 값 입력·로그인만 OWNER |
 | 자체 개선 | `scripts/harness/incident.mjs`, `docs/harness/incidents.jsonl`, skill `harness-retro` | 사건 분류(카테고리·원인)·기록·재발 방지 순서 |
 | 검토 에이전트 | `.claude/agents/policy-reviewer.md` | 읽기 전용(Edit·Write 없음) 위험도·정책 판단. 승인 권한 없음 |
-| 병합 연동 | `scripts/ci/pr-risk.mjs`(보호 경로 high), `scripts/ci/merge-readiness.mjs`(`owner-approval-missing`) | 정책·권한 파일은 독립 검증, 권한 확대·약화·신규 비용은 OWNER 표식 |
+| 병합 연동 | `scripts/ci/pr-risk.mjs`(보호 경로 high), `scripts/ci/merge-readiness.mjs`(`owner-approval-missing`) | 정책·권한 파일은 독립 검증. 권한 확대, 약화(권한·`protectedPaths`·규칙·시험 assertion·CODEOWNERS 축소, 보호 파일 삭제, 엔진·Hook 기존 코드 변경), 신규 비용은 OWNER 표식 |
 | 코드 소유자 | `.github/CODEOWNERS` | 보호 경로 변경에 OWNER 리뷰 자동 요청(필수화는 제안 §6) |
 | 지표 | `scripts/harness/metrics.mjs`, `docs/harness/metrics/` | 작업 기록·사건·GitHub 사실, 측정 못 한 값은 미측정 |
 | 시험 | `tests/harness.test.ts`(56건) | 명령 표, 파일 규칙, PR 게이트, 병합 대기, Hook 출력, 원본 일치, 사건 로그 |
@@ -92,5 +92,6 @@ Claude Code 공식 문서(cloud sessions·cloud environments·projects·hooks, 2
 - 명령 규칙은 정규식이다. 방어선이지 샌드박스가 아니며 우회 가능한 형태가 있다. 시험 표에 없는 새 형태는 사건으로 기록하고 규칙을 추가한다.
 - Hook의 `ask` 응답은 공식 문서 발췌에서 값 정의를 확인하지 못했다(`deny`·`allow`는 확인). 동작이 다르면 `deny`로 바꾸는 쪽이 안전하다(미검증).
 - PR 게이트 내용 규칙은 diff의 추가·삭제 줄을 보는 휴리스틱이다. 새 권한 표현이 생기면 `prContentRules`에 추가한다.
-- OWNER 표식은 증명이 아니라 감사 가능한 정지선이다(D-1342).
+- **OWNER 표식은 기술적 승인 증명이 아니다.** 작성자를 `author_association`으로만 판정하므로 에이전트가 OWNER 계정으로 쓴 댓글도 통과한다. "자기 승인 금지"는 운영 규칙이지 강제가 아니며, 강제하려면 §6-1(Code Owners 필수화)이 필요하다(D-1342).
+- 게이트는 줄 수 비교 휴리스틱이다. 규칙을 지우고 다른 줄을 더하는 약화, 추가만으로 로직을 우회하는 변경은 게이트에 걸리지 않고 독립 검증·시험에 맡긴다. 게이트는 **base 쪽 스크립트**(merge-guard, 병합 전담의 main 체크아웃)가 판정하므로 PR이 자기 판정 코드를 바꿔 빠져나갈 수 없다.
 - 이 PR 자체가 `scripts/ci/`와 정책 파일을 건드려 high이며 독립 검증이 필요하다. `deploy.yml`은 건드리지 않았다.

@@ -50,7 +50,7 @@
     {
       "id": "policy-self-protection",
       "short": "정책·Hook·권한 변경은 high, 권한 확대·약화는 OWNER 승인 표식",
-      "text": "정책 자기보호: 자동화 정책·Hooks·권한 설정·승인 규칙을 바꾸는 변경은 high 위험이며 독립 검증이 필요하다. 권한 확대·규칙 약화는 자체 개선을 이유로 적용하지 않고 OWNER 승인 표식(YACHTLAB-OWNER-APPROVAL)을 받는다."
+      "text": "정책 자기보호: 자동화 정책·Hooks·권한 설정·승인 규칙을 바꾸는 변경은 high 위험이며 독립 검증이 필요하다. 권한 확대·규칙 약화는 자체 개선을 이유로 적용하지 않고 OWNER 승인 표식(YACHTLAB-OWNER-APPROVAL)을 받는다. 표식은 같은 계정의 댓글도 통과하는 감사 가능한 정지선이지 암호학적 증명이 아니다."
     }
   ],
   "tiers": {
@@ -235,7 +235,8 @@
     "^\\.claude/",
     "^AGENTS\\.md$",
     "^CLAUDE\\.md$",
-    "^\\.github/CODEOWNERS$"
+    "^\\.github/CODEOWNERS$",
+    "^tests/harness\\.test\\.ts$"
   ],
   "prContentRules": [
     {
@@ -267,18 +268,53 @@
       "text": "차단·승인 규칙 수를 줄임"
     },
     {
-      "id": "engine-guard-removal",
-      "gate": "policy-weakening",
-      "file": "^scripts/harness/(engine|hook)\\.mjs$",
-      "removedExceeds": "ownerGates|permissionDecision|classifyCommand|classifyEdit",
-      "text": "정책 엔진의 판정 코드를 줄임"
-    },
-    {
       "id": "worker-ai-binding",
       "gate": "new-cost",
       "file": "^worker/wrangler\\.toml$",
       "added": "^\\s*\\[(ai|\\[?(d1_databases|r2_buckets|queues|vectorize|browser))",
       "text": "Worker에 과금 가능성이 있는 바인딩을 추가함"
+    },
+    {
+      "id": "engine-code-edit",
+      "gate": "policy-weakening",
+      "file": "^scripts/harness/(engine|hook)\\.mjs$",
+      "anyRemoved": true,
+      "text": "판정 엔진·Hook의 기존 코드 줄을 지우거나 바꿈(추가만 한 변경은 high 독립 검증 대상)"
+    },
+    {
+      "id": "settings-permission-removal",
+      "gate": "policy-weakening",
+      "file": "^\\.claude/settings(\\.local)?\\.json$",
+      "removedExceeds": "\"(Read|Bash|Edit|Write|WebFetch|WebSearch|mcp__[^\"]*)\\(|\"(deny|ask)\"\\s*:",
+      "text": "deny·ask 권한 규칙을 줄임"
+    },
+    {
+      "id": "protected-paths-shrink",
+      "gate": "policy-weakening",
+      "file": "^harness/policy\\.json$",
+      "removedExceeds": "^\\s*\"\\^[^\"]*\",?\\s*$",
+      "text": "protectedPaths 항목을 줄임"
+    },
+    {
+      "id": "policy-rule-id-removal",
+      "gate": "policy-weakening",
+      "file": "^harness/policy\\.json$",
+      "removedExceeds": "\"id\"\\s*:",
+      "text": "명령·파일 규칙 또는 원칙을 줄임"
+    },
+    {
+      "id": "codeowners-shrink",
+      "gate": "policy-weakening",
+      "file": "^\\.github/CODEOWNERS$",
+      "removedExceeds": "@\\S+",
+      "text": "CODEOWNERS 소유자 줄을 줄임"
+    },
+    {
+      "id": "harness-test-assertion-removal",
+      "gate": "policy-weakening",
+      "file": "^tests/harness\\.test\\.ts$",
+      "removedExceeds": "\\bexpect\\(",
+      "text": "하네스 시험의 assertion을 줄임"
     }
   ],
   "ownerGates": {
@@ -307,5 +343,9 @@
     "test": "테스트 부족",
     "context": "맥락 부족",
     "platform": "플랫폼 제약(우회 불가)"
+  },
+  "deletedProtectedFileGate": {
+    "gate": "policy-weakening",
+    "text": "보호 경로 파일을 삭제함"
   }
 }
