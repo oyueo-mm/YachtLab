@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect } from "react";
 import { surfaceOf } from "../sound";
 import { BOARD_FX_TEXT } from "../fx-texts";
 import { synergyOf } from "../economy/live/collections";
-import { isArtBoard } from "./board-art/index";
+import { hasBaseScene } from "./board-scene-def";
 
 const Layer = lazy(() => import("./BoardFxLayer"));
 type Props = { itemId?: string | null; level: number; host: React.RefObject<HTMLElement | null>; sound?: boolean; /** The admin lab compares against the Canvas2D scene: never use the WebGL2 board. */ legacy?: boolean };
@@ -17,7 +17,7 @@ export function BoardFx(props: Props) {
       delete el.dataset.surface;
     };
   }, [props.itemId, props.host]);
-  if ((props.level < 2 && !isArtBoard(props.itemId)) || !BOARD_FX_TEXT[props.itemId ?? ""]) return null;
+  if ((props.level < 2 && !hasBaseScene(props.itemId)) || !BOARD_FX_TEXT[props.itemId ?? ""]) return null;
   return <Suspense fallback={null}><Layer {...props} /></Suspense>;
 }
 

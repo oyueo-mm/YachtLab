@@ -19,6 +19,7 @@ import { GachaPreview } from "./GachaPreview";
 import CraneBoundary from "./crane/CraneBoundary";
 const CraneLab = lazy(() => import("./crane/CraneLab"));
 const NextGfxLab = lazy(() => import("./nextgfx/NextGfxLab"));
+const ArtPackLab = lazy(() => import("./nextgfx/ArtPackLab"));
 import { UpgradePreview } from "./UpgradePreview";
 import { ViewportCheck } from "./ViewportCheck";
 
@@ -129,6 +130,7 @@ export default function CosmeticsLab() {
       <div className="lab-hub-heading"><h1 id="cosm-title">꾸미기 미리보기</h1></div>
 
       <CraneBoundary><Suspense fallback={null}><NextGfxLab /></Suspense></CraneBoundary>
+      <CraneBoundary><Suspense fallback={null}><ArtPackLab /></Suspense></CraneBoundary>
 
       <section aria-label="채팅 38종">
         <h2>채팅 <small>(테스트 fixture · 등급은 제안)</small></h2>

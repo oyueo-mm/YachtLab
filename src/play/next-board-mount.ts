@@ -23,17 +23,18 @@ export function nextBoardUnusable(): string | null {
   return null;
 }
 
-export function mountNextBoard(tray: HTMLElement, itemId: string, level: number, onLost: (why: string) => void): { dispose(): void } | null {
+export function mountNextBoard(tray: HTMLElement, itemId: string, level: number, onLost: (why: string) => void): { dispose(): void; setLevel(level: number): void } | null {
   const board = NEXT_BOARDS.find((b) => b.id === itemId);
   if (!board) return null;
   const why = nextBoardUnusable();
   if (why) throw new Error(why);
   let gfx: NextGfx | null = null;
   let dead = false;
+  let lvl = level;
   const build = () => {
     const tier = fxTier();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    gfx = new NextGfx({ tray, factory: board.factory, level: Math.min(3, Math.max(1, level)) as Level, quality: QUALITY_OF_TIER[tier], scale: DENSITY_OF_TIER[tier] / dpr, art: loadArt, onLost: (why) => { if (!dead) onLost(why); } });
+    gfx = new NextGfx({ tray, factory: board.factory, level: Math.min(3, Math.max(1, lvl)) as Level, quality: QUALITY_OF_TIER[tier], scale: DENSITY_OF_TIER[tier] / dpr, art: loadArt, onLost: (why) => { if (!dead) onLost(why); } });
   };
   build();
   if (typeof window !== "undefined") (window as unknown as { __yachtlabNextPerf?: typeof perf }).__yachtlabNextPerf = perf;
@@ -47,7 +48,11 @@ export function mountNextBoard(tray: HTMLElement, itemId: string, level: number,
     gfx = null;
     try { build(); } catch (e) { onLost(e instanceof Error ? e.message : String(e)); }
   });
-  return { dispose() { dead = true; offTier(); gfx?.dispose(); gfx = null; } };
+  return {
+    dispose() { dead = true; offTier(); gfx?.dispose(); gfx = null; },
+    /** A level change keeps the scene, the programs and the context: only the level in force moves (Lv.1 still, Lv.2 moving, Lv.3 reacting). */
+    setLevel(next: number) { lvl = next; gfx?.setLevel(Math.min(3, Math.max(1, next)) as Level); },
+  };
 }
 
 /**

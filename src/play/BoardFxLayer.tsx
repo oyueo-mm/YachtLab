@@ -8,6 +8,7 @@ import { rectCache } from "./rect-cache";
 import { attachToTray } from "./tray-attach";
 import { createScene, strengthOf, type Scene } from "./board-scene";
 import { isArtBoard } from "./board-art/index";
+import { hasNextScene } from "./board-scene-def";
 import { addFxLoad, fxTierParams, onFxTier } from "../fx-quality";
 import { TrayCanvas, type TrayPainter } from "./tray-canvas";
 import { nextBoardFailed, nextBoardWanted, markNextBoardFailed } from "./next-board-rollout";
@@ -28,27 +29,32 @@ const afterPaint = (fn: () => void) => requestAnimationFrame(() => setTimeout(fn
 
 export default function BoardFxLayer({ itemId, level, host, sound = true, legacy = false }: { itemId?: string | null; level: number; host: React.RefObject<HTMLElement | null>; sound?: boolean; legacy?: boolean }) {
   const settings = useSettings();
-  // The redrawn boards (BOARD-ART-1) also paint their still life at Lv.1 and under reduced motion.
-  const art = isArtBoard(itemId);
-  const profile = level >= 2 || art ? boardFx(itemId) : null;
-  const budget = profile ? fxBudget(settings) : 0;
   const soundRef = useRef(sound);
   soundRef.current = sound;
   // ENGINE-NEXT-3: boards rebuilt on the WebGL2 base (src/play/nextgfx) replace the Canvas2D scene of this layer; the Canvas2D scene is
   // the fallback (no WebGL2, software renderer, shader error, lost context) and keeps the shared particles, rings and sounds either way.
   const [, retry] = useState(0);
   const next = !legacy && nextBoardWanted(itemId) && !nextBoardFailed(itemId);
+  // ART-RESET-1: a board with a WebGL2 scene shows that scene from Lv.1 (still), like the redrawn art boards; the level only adds movement and reactions.
+  const art = isArtBoard(itemId) || (next && hasNextScene(itemId));
+  const profile = level >= 2 || art ? boardFx(itemId) : null;
+  const budget = profile ? fxBudget(settings) : 0;
+  // no motion budget: a board with a base scene shows its Lv.1 still life
+  const shown = Math.min(3, budget <= 0 ? 1 : level);
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
+  const live = useRef<{ setLevel(l: number): void } | null>(null);
+  // the Canvas2D scene (fallback) is built for one level; the WebGL2 scene and its Canvas2D particle layer follow level changes in place
+  const buildLevel = next ? 0 : shown;
   useEffect(() => {
     const section = host.current;
     if (!profile || !itemId || !section || (budget <= 0 && !art)) return;
-    // no motion budget: an art board shows its Lv.1 still life
-    const shown = budget <= 0 ? 1 : level;
-    section.dataset.boardFx = `lv${Math.min(3, shown)}`;
+    section.dataset.boardFx = `lv${shownRef.current}`;
     const detach = attachToTray(section, (tray) => {
-      if (!next) return new BoardLayer(tray, itemId, profile, shown, Math.max(budget, 0.5), () => soundRef.current);
+      if (!next) return new BoardLayer(tray, itemId, profile, shownRef.current, Math.max(budget, 0.5), () => soundRef.current);
       // WebGL2 board: decide first (is it usable here?), so a device that cannot run it never flashes an empty tray before the Canvas2D scene
       let layer: BoardLayer | null = null;
-      let gl: { dispose(): void } | null = null;
+      let gl: { dispose(): void; setLevel(l: number): void } | null = null;
       let dead = false;
       const fail = (why: string) => {
         if (dead) return;
@@ -61,13 +67,15 @@ export default function BoardFxLayer({ itemId, level, host, sound = true, legacy
           const why = m.nextBoardUnusable();
           if (why) return fail(why);
           // the Canvas2D layer keeps the shared particles, rings and sounds of the big moments, without its own scene; the GL canvas sits under it
-          layer = new BoardLayer(tray, itemId, profile, shown, Math.max(budget, 0.5), () => soundRef.current, false);
+          layer = new BoardLayer(tray, itemId, profile, shownRef.current, Math.max(budget, 0.5), () => soundRef.current, false);
+          live.current = { setLevel: (l) => { layer?.setLevel(l); gl?.setLevel(l); } };
           // the UI paints first: the context takeover and the scene setup start after the frame that shows the screen, not inside it
           afterPaint(() => {
             if (dead) return;
             try {
-              gl = m.mountNextBoard(tray, itemId, shown, fail);
+              gl = m.mountNextBoard(tray, itemId, shownRef.current, fail);
               if (!gl) fail("no-scene");
+              else gl.setLevel(shownRef.current);
             } catch (e) {
               fail(e instanceof Error ? e.message : String(e));
             }
@@ -76,13 +84,21 @@ export default function BoardFxLayer({ itemId, level, host, sound = true, legacy
           fail(e instanceof Error ? e.message : String(e));
         }
       }, (e) => fail(String(e)));
-      return { dispose() { dead = true; gl?.dispose(); layer?.dispose(); } };
+      return { dispose() { dead = true; live.current = null; gl?.dispose(); layer?.dispose(); } };
     });
     return () => {
       detach();
+      live.current = null;
       delete section.dataset.boardFx;
     };
-  }, [itemId, level, budget, host, profile, next]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [itemId, buildLevel, budget <= 0, host, profile, next]);
+  // a level change keeps the scene and the renderer (no teardown, no flash): only the level in force moves
+  useEffect(() => {
+    const section = host.current;
+    if (section && live.current) section.dataset.boardFx = `lv${shown}`;
+    live.current?.setLevel(shown);
+  }, [shown, host]);
   return null;
 }
 
@@ -98,7 +114,11 @@ export class BoardLayer implements TrayPainter {
   private lease: ReturnType<typeof TrayCanvas.acquire>;
   private host: TrayCanvas;
 
+  private offLoad: () => void;
+  private sceneOn: boolean;
+
   constructor(private tray: HTMLElement, itemId: string, private p: BoardFxProfile, private level: number, private budget: number, private soundOn: () => boolean, withScene = true) {
+    this.sceneOn = withScene;
     this.ambient = withScene && level >= 2;
     this.rect = rectCache(tray);
     this.fx = new FxCanvas(null);
@@ -116,9 +136,20 @@ export class BoardLayer implements TrayPainter {
     // adaptive quality: particles and halos follow the tier (changes come at a throw start); the canvas
     // resolution is the host's
     const offTier = onFxTier(() => this.applyTier());
-    const offLoad = addFxLoad(level >= 3 ? 2 : 1);
-    this.off = () => (offFx(), offTier(), offLoad());
+    this.offLoad = addFxLoad(level >= 3 ? 2 : 1);
+    this.off = () => (offFx(), offTier(), this.offLoad());
     this.applyTier();
+    this.host.wake();
+  }
+
+  /** Level change in place (the GL scene keeps running; the shared particles and reactions follow the new level). */
+  setLevel(level: number) {
+    if (level === this.level) return;
+    this.level = level;
+    this.host.canvas.dataset.level = String(level);
+    if (this.scene) this.scene.level = level;
+    this.offLoad();
+    this.offLoad = addFxLoad(level >= 3 ? 2 : 1);
     this.host.wake();
   }
 
