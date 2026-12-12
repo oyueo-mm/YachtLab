@@ -92,6 +92,9 @@ export class DiceInput {
     for (const d of this.dice.values()) if (!d.resting && now - d.seen > STALE_MS) { d.resting = true; d.vx = d.vy = d.speed = 0; }
   }
   takeImpacts() { const a = this.impacts; this.impacts = []; return a; }
+  /** The impacts and big moments waiting, without consuming them (a scene that shares the layer with another reads, the last one takes). */
+  peekImpacts(): readonly Impact[] { return this.impacts; }
+  peekBigs(): readonly Big[] { return this.bigs; }
   takeBigs() { const a = this.bigs; this.bigs = []; return a; }
   clear() { this.impacts = []; this.bigs = []; }
   dispose() {

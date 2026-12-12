@@ -4,46 +4,92 @@
   "goal": "보드판 아트 제작 체계 재설계(ART-RESET-1 §4~6): 방법론 연구, 외부 제작 에셋(아트 팩) 규격·로더·렌더러, 심해·벚꽃·대리석 비교 관리자 연구실, OWNER용 에셋 제작 요청서. 운영 화면 불변",
   "cycle": "NEXT-UX",
   "track": "ART-RESET",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Build an art-first board pipeline",
   "branch": "claude/project-thread-7z52v3",
-  "prs": [],
-  "head": null,
+  "prs": [
+    607
+  ],
+  "head": "cd8300704dc175673d9dadd0d9b0623bbb6d1e31",
   "last_success_step": "연구 문서·규격·요청서·아트 팩 렌더러·연구실 구현, vitest 규격 시험과 Playwright 연구실 시험 2건 통과(소프트웨어 렌더)",
   "tests": [
-    { "name": "vitest art-pack-manifest·nextgfx-isolation", "result": "pass" },
-    { "name": "Playwright nextgfx-lab 안의 아트 팩 연구실 2건 (desktop, 소프트웨어 렌더)", "result": "pass" },
-    { "name": "tsc --noEmit", "result": "pass" }
+    {
+      "name": "vitest art-pack-manifest·nextgfx-isolation",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright nextgfx-lab 안의 아트 팩 연구실 2건 (desktop, 소프트웨어 렌더)",
+      "result": "pass"
+    },
+    {
+      "name": "tsc --noEmit",
+      "result": "pass"
+    }
   ],
   "depends_on": [],
-  "remaining": [
-    "PR·CI·독립 검증(medium)·병합",
-    "OWNER가 심해·벚꽃·대리석 시안을 만들어 연구실에서 비교",
-    "ART-RESET-1 §2~3 스레드가 장면 정의 구조를 바꾸면 아트 팩 장면을 같은 구조로 맞춤",
-    "실기기 GPU 값 미측정"
-  ],
+  "remaining": [],
   "decisions": [
-    { "what": "그림은 OWNER가 고른 완성 그림(아트 팩), 엔진은 움직임·빛·반응만", "why": "OWNER ART-RESET-1: 절차적 그림 반복은 품질 한계", "ref": "D-1310" },
-    { "what": "팩 비교를 한 캔버스의 세로 구역(scissor)으로 구현, 팩·레벨 비교를 같은 구성에서", "why": "같은 주사위·같은 시점 비교, 컨텍스트 하나 유지", "ref": "D-1310" },
-    { "what": "시험용 그림은 격자·회색 도형의 진단용 시험 그림으로 한정", "why": "Claude가 시각 디자인을 확정하지 않음", "ref": "D-1310" },
-    { "what": "결정 번호 D-1310~1319 예약(다른 ART-RESET 스레드와 충돌 회피)", "why": "병렬 스레드 번호 충돌 방지", "ref": "D-1310" }
+    {
+      "what": "그림은 OWNER가 고른 완성 그림(아트 팩), 엔진은 움직임·빛·반응만",
+      "why": "OWNER ART-RESET-1: 절차적 그림 반복은 품질 한계",
+      "ref": "D-1310"
+    },
+    {
+      "what": "팩 비교를 한 캔버스의 세로 구역(scissor)으로 구현, 팩·레벨 비교를 같은 구성에서",
+      "why": "같은 주사위·같은 시점 비교, 컨텍스트 하나 유지",
+      "ref": "D-1310"
+    },
+    {
+      "what": "시험용 그림은 격자·회색 도형의 진단용 시험 그림으로 한정",
+      "why": "Claude가 시각 디자인을 확정하지 않음",
+      "ref": "D-1310"
+    },
+    {
+      "what": "결정 번호 D-1310~1319 예약(다른 ART-RESET 스레드와 충돌 회피)",
+      "why": "병렬 스레드 번호 충돌 방지",
+      "ref": "D-1310"
+    }
   ],
   "approvals": [
-    { "item": "유료 서비스·시크릿·Worker 변경 없음", "state": "not_needed" }
+    {
+      "item": "유료 서비스·시크릿·Worker 변경 없음",
+      "state": "not_needed"
+    }
   ],
   "next_steps": [
-    "PR 생성 → ci-result → 독립 검증 → 병합 → OWNER가 에셋 제작 요청서로 시안 제작"
+    "병합 완료(PR #607). 후속: ART-NEXT-GEN-1-ENGINE"
   ],
   "delivery": {
     "priority": "P2",
     "risk": "medium",
-    "verification": { "scope": "연구실 전용 경로·운영 보드판 불변·격리 시험·주사위 가림 없음", "status": "pending" },
-    "merge": { "state": "waiting", "blocked_by": "ci-result·독립 검증(medium)" },
-    "deploy": { "path": "pages", "state": "pending", "live_check": "not_run" },
-    "integration": { "bundled": false },
+    "verification": {
+      "scope": "연구실 전용 경로·운영 보드판 불변·격리 시험",
+      "status": "passed",
+      "sha": "cd8300704dc175673d9dadd0d9b0623bbb6d1e31"
+    },
+    "merge": {
+      "state": "merged"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "deployed",
+      "live_check": "not_run"
+    },
+    "integration": {
+      "bundled": false
+    },
     "checkpoint": "PR 준비"
   },
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "model_assignment": { "tier": "sonnet-medium", "model": "claude-sonnet-5-5", "effort": "medium", "rationale": "일반 기능 개발·연구 문서", "verified": "unverifiable" },
-  "updated_at": "2026-12-12T08:45:37Z"
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "rationale": "일반 기능 개발·연구 문서",
+    "verified": "unverifiable"
+  },
+  "updated_at": "2026-12-12T10:27:00Z"
 }

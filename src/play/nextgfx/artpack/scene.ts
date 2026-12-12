@@ -2,7 +2,8 @@ import { FULLSCREEN_VS, GLSL_COMMON, Prog, drawFullscreen, type GL } from "../gl
 import { STEP, STILL_T, type Level, type NextScene, type Rt } from "../core";
 import { GLSL_COVER } from "../kit";
 import { packTextureMB, type ArtPackData, type PackImage } from "./data";
-import { resolveLighting, resolveRipple, type EmitterDef, type OverlayDef, type Rect, type SpriteDef } from "./manifest";
+import { ActorSim, type ActorDraw, type ActorStats, type DieNow, type Env } from "./actors";
+import { resolveFlow, resolveLighting, resolveRefraction, resolveRipple, shownAt, type ActorDef, type EmitterDef, type MomentDef, type MomentKind, type OverlayDef, type Rect, type SpriteDef } from "./manifest";
 
 /**
  * ART-RESET-1: the scene that shows an art pack. The pictures are finished work made outside this code; this scene only places them, lights them
@@ -14,8 +15,15 @@ import { resolveLighting, resolveRipple, type EmitterDef, type OverlayDef, type 
  *
  * Several packs / levels can be shown at once as vertical strips of the same composition (the lab compares packs or levels that way).
  */
-export type PackView = { data: ArtPackData; level: Level };
-export type ArtPackStats = { drawCalls: number; textureMB: number; sprites: number; emitters: number; overlays: number };
+/** A strip of the board: an art pack at a level, or (for comparing old with new) the board's existing next-generation scene. */
+export type PackView = { data: ArtPackData; level: Level; legacy?: undefined } | { legacy: true; level: Level; data?: undefined };
+export type ArtPackStats = {
+  drawCalls: number; textureMB: number; sprites: number; emitters: number; overlays: number;
+  /** Creatures on the board now / defined, and the measured schedule of the highest-level pack in view (null without actors). */
+  actorsNow: number; actorDefs: number; actorStats: ActorStats | null;
+  /** Special moments answered since the view was set. */
+  moments: number;
+};
 
 const MAXI = 8;
 const MAXD = 6;
@@ -25,8 +33,10 @@ precision highp float;
 ${GLSL_COMMON}
 ${GLSL_COVER}
 in vec2 vUv; out vec4 o;
-uniform sampler2D uBase, uMaps, uNormal, uMat;
+uniform sampler2D uBase, uMaps, uNormal, uMat, uFlow;
 uniform float uA, uArt, uT, uMove, uReact, uHasNormal, uHasMat, uMatScale, uMatStr;
+uniform float uFlowOn, uFlowStr, uFlowCycle, uEmisBoost;
+uniform vec4 uRef;
 uniform vec2 uTexel;
 uniform vec4 uImp[${MAXI}]; uniform vec4 uDice[${MAXD}];
 uniform vec4 uRip; uniform float uGlowGain;
@@ -53,8 +63,19 @@ void main(){
   }
   disp *= uRip.x * uReact * inter;
   glowB *= uGlowGain * uReact;
+  if (uRef.w > .5) {
+    vec2 q = vUv * vec2(uA, 1.) * uRef.z;
+    disp += (vec2(vnoise(q + uT * uRef.y), vnoise(q + vec2(13.7, 4.1) - uT * uRef.y * .8)) - .5) * uRef.x * inter;
+  }
   vec2 a = coverUV(vUv + disp / vec2(uA, 1.), uA, uArt);
-  vec3 alb = texture(uBase, a).rgb;
+  vec3 alb;
+  if (uFlowOn > .5) {
+    // two-phase flow map: each phase slides the picture along the map's direction and fades out as it wraps, so the motion never visibly resets
+    vec3 fl = texture(uFlow, a).rgb;
+    vec2 dir = fl.rg * 2. - 1.; float fm = fl.b * uFlowStr;
+    float p0 = fract(uT / uFlowCycle), p1 = fract(uT / uFlowCycle + .5);
+    alb = mix(texture(uBase, a - dir * fm * (p0 - .5)).rgb, texture(uBase, a - dir * fm * (p1 - .5)).rgb, abs(2. * p0 - 1.));
+  } else alb = texture(uBase, a).rgb;
   if (uHasMat > .5) { vec3 mt = texture(uMat, a * vec2(uArt, 1.) * uMatScale).rgb; alb *= mix(vec3(1.), mt * 2., uMatStr); }
   vec4 m = texture(uMaps, a);
   vec3 n = vec3(0., 0., 1.);
@@ -79,16 +100,17 @@ void main(){
     float df = .6 + .4 * max(dot(n, normalize(vec3(dv, .12))), 0.);
     col += alb * uPLc[i].rgb * pl.w * att * df * fl;
   }
-  col += alb * m.b * uEmis * (1. + .25 * sin(uT * 1.7) * uMove + glowB * 2.);
+  col += alb * m.b * uEmis * (1. + .25 * sin(uT * 1.7) * uMove + glowB * 2. + uEmisBoost);
   o = vec4(clamp(col, 0., 1.), 1.);
 }`;
 
 const SPRITE_VS = `#version 300 es
 precision highp float;
 uniform vec2 uCenter, uSize, uPivot, uOff; uniform float uRot, uA, uScale; uniform vec4 uRect;
-out vec2 vT;
+out vec2 vT; out vec2 vQ;
 void main(){
   vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
+  vQ = q;
   vec2 w = (q - uPivot) * uSize * uScale; w.x *= uA;
   float c = cos(uRot), s = sin(uRot);
   w = vec2(c * w.x - s * w.y, s * w.x + c * w.y);
@@ -98,12 +120,15 @@ void main(){
 }`;
 const SPRITE_FS = `#version 300 es
 precision highp float;
-in vec2 vT; out vec4 o;
-uniform sampler2D uTex; uniform float uMode, uOpacity, uLod, uGain;
+in vec2 vT; in vec2 vQ; out vec4 o;
+uniform sampler2D uTex; uniform float uMode, uOpacity, uLod, uGain, uBendU, uBendPh, uFogAmt; uniform vec2 uPivot; uniform vec3 uFog;
 void main(){
-  if (uMode < .5) o = texture(uTex, vT) * uOpacity;
-  else if (uMode < 1.5) o = vec4(0., 0., 0., textureLod(uTex, vT, uLod).a * uOpacity);
-  else o = vec4(texture(uTex, vT).rgb * uGain * uOpacity, 0.);
+  // a plant bends, it does not tilt: the part above the pivot leans, more the higher it is, and the lean travels up as a wave
+  float h = clamp((vQ.y - uPivot.y) / max(.05, 1. - uPivot.y), 0., 1.);
+  vec2 uv = vec2(vT.x - uBendU * h * h * sin(uBendPh - h * 1.8), vT.y);
+  if (uMode < .5) { vec4 t = texture(uTex, uv); t.rgb = mix(t.rgb, uFog * t.a, uFogAmt); o = t * uOpacity; }
+  else if (uMode < 1.5) o = vec4(0., 0., 0., textureLod(uTex, uv, uLod).a * uOpacity);
+  else o = vec4(texture(uTex, uv).rgb * uGain * uOpacity, 0.);
 }`;
 
 const EMIT_VS = `#version 300 es
@@ -161,9 +186,9 @@ const OVERLAY_FS = `#version 300 es
 precision highp float;
 ${GLSL_COVER}
 in vec2 vUv; out vec4 o;
-uniform sampler2D uTex; uniform float uA, uArt, uOpacity, uMode, uScale; uniform vec2 uScroll;
+uniform sampler2D uTex; uniform float uA, uArt, uOpacity, uMode, uScale; uniform vec2 uScroll, uSway;
 void main(){
-  vec4 t = texture(uTex, coverUV(vUv, uA, uArt) * uScale + uScroll);
+  vec4 t = texture(uTex, coverUV(vUv, uA, uArt) * uScale + uScroll + uSway);
   if (uMode < .5) o = t * uOpacity;                                   // normal: premultiplied over
   else if (uMode < 1.5) o = vec4(t.rgb * uOpacity, 0.);               // add
   else if (uMode < 2.5) o = vec4(mix(vec3(1.), t.rgb + (1. - t.a), uOpacity), 1.); // multiply (DST_COLOR, ZERO)
@@ -215,6 +240,9 @@ const frameAspect = (t: { w: number; h: number }, rect: Rect | undefined, sheet:
 type SpriteRt = { def: SpriteDef; tex: GTex; em: GTex | null; ox: number; oy: number; vx: number; vy: number; aspect: number };
 type EmitRt = { def: EmitterDef; tex: GTex; aspect: number };
 type OverlayRt = { def: OverlayDef; tex: GTex };
+type ActorRt = { def: ActorDef; tex: GTex; aspect: number };
+/** A special moment the world is answering (Lv.3). */
+type Moment = { kind: MomentKind; def: MomentDef; born: number };
 type Imp = { x: number; y: number; born: number; s: number };
 
 /** The GPU side of one pack: its textures, the springs of its sprites and the ring of recent impacts. */
@@ -223,6 +251,11 @@ class PackGpu {
   readonly maps: GTex;
   readonly normal: GTex | null;
   readonly mat: GTex | null;
+  readonly flowTex: GTex | null;
+  readonly actors: ActorRt[] = [];
+  /** One creature simulation per level shown (key `level`), built on first use and dropped when the board is resized. */
+  readonly sims = new Map<number, ActorSim>();
+  readonly moments: Moment[] = [];
   readonly sprites: SpriteRt[] = [];
   readonly emitters: EmitRt[] = [];
   readonly overlays: OverlayRt[] = [];
@@ -233,6 +266,8 @@ class PackGpu {
   readonly diceArr = new Float32Array(MAXD * 4);
   readonly light;
   readonly ripple;
+  readonly flow;
+  readonly refraction;
   private tex: WebGLTexture[] = [];
 
   constructor(private gl: GL, readonly data: ArtPackData) {
@@ -252,9 +287,44 @@ class PackGpu {
       this.sprites.push({ def: d, tex, em: d.emissive ? prem(d.emissive) : null, ox: 0, oy: 0, vx: 0, vy: 0, aspect: frameAspect(tex, d.rect, d.sheet) });
     }
     for (const d of m.emitters ?? []) { const tex = prem(d.image); this.emitters.push({ def: d, tex, aspect: frameAspect(tex, d.rect, d.sheet) }); }
+    this.flowTex = m.maps?.flow && data.images.has(m.maps.flow) ? track(uploadImage(gl, img(m.maps.flow), { premul: false })) : null;
+    for (const d of m.actors ?? []) { const tex = prem(d.image); this.actors.push({ def: d, tex, aspect: frameAspect(tex, d.rect, d.sheet) }); }
     for (const d of m.overlays ?? []) this.overlays.push({ def: d, tex: track(uploadImage(gl, img(d.image), { premul: true, repeat: !!d.tile })) });
     this.light = resolveLighting(m);
     this.ripple = resolveRipple(m);
+    this.flow = this.flowTex ? resolveFlow(m) : null;
+    this.refraction = resolveRefraction(m);
+  }
+
+  /** The creature simulation of one level, populated ahead (warm-up) so a freshly shown world is not empty. */
+  simFor(rt: Rt, level: Level): ActorSim | null {
+    if (level < 2) return null;
+    let sim = this.sims.get(level);
+    if (sim) return sim;
+    const defs = this.actors.map((a) => a.def).filter((d) => shownAt({ minLevel: d.minLevel ?? 2, minQuality: d.minQuality }, level, rt.q.sim));
+    if (!defs.length) return null;
+    const asp = new Map(this.actors.map((a) => [a.def.id, a.aspect]));
+    sim = new ActorSim(defs, (id) => asp.get(id) ?? 1, this.data.manifest.id + "#" + level, Math.min(1, rt.q.particles));
+    sim.warmup(10, this.env(rt));
+    this.sims.set(level, sim);
+    return sim;
+  }
+  env(rt: Rt): Env { const { kx, ky } = coverK(rt.A, this.artAspect); return { A: rt.A, kx, ky, artAspect: this.artAspect }; }
+  dropSims() { this.sims.clear(); }
+
+  /** What the moments being answered add right now: emissive glow, flow speed and per-overlay opacity. */
+  momentNow(now: number): { glow: number; flow: number; overlay: Map<string, number> } {
+    let glow = 0, flow = 1;
+    const overlay = new Map<string, number>();
+    for (let i = this.moments.length - 1; i >= 0; i--) {
+      const mo = this.moments[i], age = now - mo.born, dur = mo.def.duration;
+      if (age >= dur || age < 0) { if (age >= dur) this.moments.splice(i, 1); continue; }
+      const e = Math.min(1, age / 0.2) * (1 - age / dur) ** 1.5;
+      glow = Math.max(glow, (mo.def.glow ?? 0) * e);
+      if (mo.def.flow) flow = Math.max(flow, 1 + (mo.def.flow - 1) * e);
+      if (mo.def.overlay) overlay.set(mo.def.overlay, Math.max(overlay.get(mo.def.overlay) ?? 0, e));
+    }
+    return { glow, flow, overlay };
   }
 
   addImpact(x: number, y: number, s: number, now: number) {
@@ -281,7 +351,7 @@ class PackGpu {
     }
   }
   clearSprings() { for (const s of this.sprites) s.ox = s.oy = s.vx = s.vy = 0; }
-  dispose() { for (const t of this.tex) this.gl.deleteTexture(t); this.tex = []; }
+  dispose() { for (const t of this.tex) this.gl.deleteTexture(t); this.tex = []; this.sims.clear(); }
   get textureMB() { return packTextureMB(this.data); }
 }
 
@@ -299,15 +369,24 @@ export class ArtPackScene implements NextScene {
   private gpus = new Map<string, PackGpu>();
   private progs: { base: Prog; sprite: Prog; emit: Prog; overlay: Prog } | null = null;
   private calls = 0;
-  private lastStats: ArtPackStats = { drawCalls: 0, textureMB: 0, sprites: 0, emitters: 0, overlays: 0 };
+  private momentCount = 0;
+  private lastStats: ArtPackStats = { drawCalls: 0, textureMB: 0, sprites: 0, emitters: 0, overlays: 0, actorsNow: 0, actorDefs: 0, actorStats: null, moments: 0 };
+  /** The board's existing next-generation scene, shown as one strip so old and new can be compared side by side (lab only). */
+  private old: NextScene | null = null;
   /** Set when a pack cannot be shown (a missing picture); the lab reads it. */
   error = "";
+
+  constructor(private legacyFactory?: () => NextScene) {}
 
   setViews(v: PackView[]) {
     this.views = v;
     this.error = "";
+    this.momentCount = 0;
+    for (const g of this.gpus.values()) { g.moments.length = 0; g.dropSims(); }
     this.rt?.invalidate();
   }
+  /** Answers a special moment as if the dice had made it (the lab's buttons). */
+  triggerMoment(kind: MomentKind) { this.rt && this.onMoment(this.rt, kind); }
   stats(): ArtPackStats { return this.lastStats; }
 
   init(rt: Rt) {
@@ -320,23 +399,51 @@ export class ArtPackScene implements NextScene {
       overlay: new Prog(gl, FULLSCREEN_VS, OVERLAY_FS, "artpack-overlay"),
     };
   }
-  resize(rt: Rt) { for (const g of this.gpus.values()) g.clearSprings(); rt.invalidate(); }
+  resize(rt: Rt) { for (const g of this.gpus.values()) { g.clearSprings(); g.dropSims(); } this.old?.resize(rt); rt.invalidate(); }
 
   /** Builds the GPU side of the packs in view and drops the ones no longer shown. */
   private sync(rt: Rt) {
-    const want = new Set(this.views.map((v) => v.data.key));
+    const want = new Set(this.views.flatMap((v) => (v.data ? [v.data.key] : [])));
     for (const [k, g] of this.gpus) if (!want.has(k)) { g.dispose(); this.gpus.delete(k); }
     for (const v of this.views) {
-      if (this.gpus.has(v.data.key)) continue;
+      if (!v.data || this.gpus.has(v.data.key)) continue;
       try { this.gpus.set(v.data.key, new PackGpu(rt.gl, v.data)); } catch (e) { this.error = e instanceof Error ? e.message : String(e); }
+    }
+    const wantOld = this.views.some((v) => v.legacy) && !!this.legacyFactory;
+    if (wantOld && !this.old) { this.old = this.legacyFactory!(); this.old.init(rt); this.old.resize(rt); }
+    else if (!wantOld && this.old) { this.old.dispose(); this.old = null; }
+  }
+
+  private gpuOf(v: PackView) { return v.data ? this.gpus.get(v.data.key) : undefined; }
+  private reactive(g: PackGpu) { return this.views.some((v) => v.data === g.data && v.level >= 3); }
+
+  private onMoment(rt: Rt, kind: MomentKind) {
+    for (const v of this.views) {
+      const g = this.gpuOf(v);
+      const def = g?.data.manifest.moments?.[kind];
+      if (!g || !def || v.level < 3) continue;
+      g.moments.push({ kind, def, born: rt.t });
+      this.momentCount++;
+      const sim = g.simFor(rt, 3);
+      for (const id of def.spawn ?? []) sim?.force(id, g.env(rt));
     }
   }
 
-  private reactive(g: PackGpu) { return this.views.some((v) => v.data === g.data && v.level >= 3); }
-
-  update(rt: Rt, _dt: number, n: number) {
+  update(rt: Rt, dt: number, n: number) {
     this.sync(rt);
-    const impacts = rt.input.takeImpacts();
+    const impacts = rt.input.peekImpacts();
+    for (const b of rt.input.peekBigs()) this.onMoment(rt, b);
+    // creatures live in the moving world: one simulation per (pack, level) shown, advanced once per update
+    const done = new Set<string>();
+    const dice: DieNow[] = [...rt.input.dice.values()].map((d) => ({ x: d.x, y: d.y, vx: d.vx, vy: d.vy, resting: d.resting }));
+    for (const v of this.views) {
+      const g = this.gpuOf(v);
+      if (!g || v.level < 2) continue;
+      const key = g.data.key + "#" + v.level;
+      if (done.has(key)) continue;
+      done.add(key);
+      g.simFor(rt, v.level)?.advance(Math.max(dt, n * STEP), g.env(rt), dice, v.level >= 3);
+    }
     for (const g of this.gpus.values()) {
       const react = this.reactive(g);
       if (!react) { g.clearSprings(); continue; }
@@ -364,6 +471,9 @@ export class ArtPackScene implements NextScene {
         s.ox += s.vx * STEP; s.oy += s.vy * STEP;
       }
     }
+    // the old scene (if shown) reads and consumes the shared dice events itself; otherwise this scene does
+    if (this.old) this.old.update(rt, dt, n);
+    else { rt.input.takeImpacts(); rt.input.takeBigs(); }
   }
 
   draw(rt: Rt) {
@@ -372,24 +482,36 @@ export class ArtPackScene implements NextScene {
     this.calls = 0;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, rt.w, rt.h);
+    gl.disable(gl.SCISSOR_TEST);
     gl.clearColor(0.02, 0.02, 0.03, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
     const n = this.views.length;
+    // the old scene runs its own offscreen passes, so it is drawn whole first (no scissor) and the pack strips are drawn over the rest
+    const oi = this.views.findIndex((v) => v.legacy);
+    if (oi >= 0 && this.old) this.old.draw(rt);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, rt.w, rt.h);
     gl.enable(gl.SCISSOR_TEST);
     for (let i = 0; i < n; i++) {
       const v = this.views[i];
-      const g = this.gpus.get(v.data.key);
-      if (!g) continue;
       const x0 = Math.floor((rt.w * i) / n), x1 = Math.floor((rt.w * (i + 1)) / n);
-      // a 2 px dark seam between strips, so the comparison reads as separate halves of one composition
+      if (i > 0) { gl.scissor(x0 - 1, 0, 2, rt.h); gl.clearColor(0.02, 0.02, 0.03, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+      const g = this.gpuOf(v);
+      if (!g) continue;
       gl.scissor(x0 + (i > 0 ? 1 : 0), 0, x1 - x0 - (i > 0 ? 1 : 0) - (i < n - 1 ? 1 : 0), rt.h);
       this.drawPack(rt, g, v.level);
     }
     gl.disable(gl.SCISSOR_TEST);
     gl.disable(gl.BLEND);
-    let mb = 0, sp = 0, em = 0, ov = 0;
-    for (const g of this.gpus.values()) { mb += g.textureMB; sp += g.sprites.length; em += g.emitters.length; ov += g.overlays.length; }
-    this.lastStats = { drawCalls: this.calls, textureMB: mb, sprites: sp, emitters: em, overlays: ov };
+    let mb = 0, sp = 0, em = 0, ov = 0, defs = 0;
+    for (const g of this.gpus.values()) { mb += g.textureMB; sp += g.sprites.length; em += g.emitters.length; ov += g.overlays.length; defs += g.actors.length; }
+    // the schedule of the highest-level pack in view
+    let top: ActorSim | null = null, topLevel = 0, now = 0;
+    for (const v of this.views) { const g = this.gpuOf(v); const sim = g?.sims.get(v.level); if (sim && v.level > topLevel) { top = sim; topLevel = v.level; } }
+    const sims = new Set<ActorSim>();
+    for (const g of this.gpus.values()) for (const s of g.sims.values()) sims.add(s);
+    for (const s of sims) now += s.stats().now;
+    this.lastStats = { drawCalls: this.calls, textureMB: mb, sprites: sp, emitters: em, overlays: ov, actorsNow: now, actorDefs: defs, actorStats: top ? top.stats() : null, moments: this.momentCount };
   }
 
   private drawPack(rt: Rt, g: PackGpu, level: Level) {
@@ -398,21 +520,28 @@ export class ArtPackScene implements NextScene {
     const t = level >= 2 ? rt.t : STILL_T;
     const L = g.light, rip = g.ripple ?? { amplitude: 0, speed: 0.5, wavelength: 0.09, decay: 1.6 };
     const now = rt.t;
+    const sim = rt.q.sim;
+    const man = g.data.manifest;
+    const mo = react ? g.momentNow(now) : { glow: 0, flow: 1, overlay: new Map<string, number>() };
     g.fillImpacts(now, !!react);
     g.fillDice(rt, !!react);
     const { kx, ky } = coverK(rt.A, g.artAspect);
+    const flowOn = !!g.flow && level >= g.flow.minLevel;
+    const refOn = !!g.refraction && level >= g.refraction.minLevel;
 
-    // 1. the base picture, lit by the pack's maps, rippled where the interact map allows
+    // 1. the base picture, lit by the pack's maps, rippled where the interact map allows, flowing where the flow map says
     gl.disable(gl.BLEND);
     const maps = g.data.maps;
     P.base.use()
-      .tex("uBase", 0, g.base.tex).tex("uMaps", 1, g.maps.tex).tex("uNormal", 2, g.normal?.tex ?? g.maps.tex).tex("uMat", 3, g.mat?.tex ?? g.base.tex)
+      .tex("uBase", 0, g.base.tex).tex("uMaps", 1, g.maps.tex).tex("uNormal", 2, g.normal?.tex ?? g.maps.tex).tex("uMat", 3, g.mat?.tex ?? g.base.tex).tex("uFlow", 4, g.flowTex?.tex ?? g.maps.tex)
       .f("uA", rt.A).f("uArt", g.artAspect).f("uT", t).f("uMove", move).f("uReact", react)
       .f("uHasNormal", g.normal ? 1 : 0).f("uHasMat", g.mat ? 1 : 0)
-      .f("uMatScale", g.data.manifest.material?.scale ?? 4).f("uMatStr", g.data.manifest.material?.strength ?? 0)
+      .f("uMatScale", man.material?.scale ?? 4).f("uMatStr", man.material?.strength ?? 0)
+      .f("uFlowOn", flowOn ? 1 : 0).f("uFlowStr", (g.flow?.strength ?? 0) * mo.flow).f("uFlowCycle", g.flow?.cycle ?? 6).f("uEmisBoost", mo.glow)
+      .v4("uRef", g.refraction?.amplitude ?? 0, g.refraction?.speed ?? 0, g.refraction?.scale ?? 6, refOn ? 1 : 0)
       .v2("uTexel", 1 / (maps?.w ?? 1), 1 / (maps?.h ?? 1))
       .v4a("uImp", g.impArr).v4a("uDice", g.diceArr)
-      .v4("uRip", rip.amplitude, rip.speed, rip.wavelength, rip.decay).f("uGlowGain", g.data.manifest.reactions?.glow ?? 0)
+      .v4("uRip", rip.amplitude, rip.speed, rip.wavelength, rip.decay).f("uGlowGain", man.reactions?.glow ?? 0)
       .f("uLS", L.strength).f("uAmb", L.ambient).f("uKeyAz", L.keyAngle).f("uKeyH", L.keyHeight).f("uKeyI", L.keyIntensity)
       .f("uSpec", L.specular).f("uEmis", L.emissive).f("uDrift", L.drift).v3("uKeyCol", ...L.keyColor);
     const pl = new Float32Array(24), plc = new Float32Array(24);
@@ -428,9 +557,10 @@ export class ArtPackScene implements NextScene {
     // 2. sprites, back to front: contact shadow, the picture, its emissive glow
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    const sp = P.sprite.use().f("uA", rt.A);
+    const sp = P.sprite.use().f("uA", rt.A).v3("uFog", 0, 0, 0).f("uFogAmt", 0);
     for (const s of g.sprites) {
       const d = s.def;
+      if (!shownAt(d, level, sim)) continue;
       const frame = d.sheet && move ? Math.floor(t * d.sheet.fps) % d.sheet.frames : 0;
       const rect = frameRect(s.tex, d.rect, d.sheet, frame);
       const [cu, cv] = artToTray(d.x, d.y, rt.A, g.artAspect);
@@ -441,7 +571,9 @@ export class ArtPackScene implements NextScene {
       const rot = -((d.rot ?? 0) * Math.PI) / 180 - sway - tilt;
       const op = d.opacity ?? 1;
       const off = [react ? s.ox / rt.A : 0, react ? s.oy : 0];
-      sp.v2("uCenter", cu, cv).v2("uSize", sw, sh).v2("uPivot", pv[0], 1 - pv[1]).f("uRot", rot).f("uScale", 1).v4("uRect", ...rect);
+      const bend = d.bend && move ? d.bend.amp * rect[2] * Math.sin(t * d.bend.speed + (d.bend.phase ?? 0) * 1) : 0;
+      sp.v2("uCenter", cu, cv).v2("uSize", sw, sh).v2("uPivot", pv[0], 1 - pv[1]).f("uRot", rot).f("uScale", 1).v4("uRect", ...rect)
+        .f("uBendU", bend).f("uBendPh", t * (d.bend?.speed ?? 1) + (d.bend?.phase ?? 0));
       if (d.shadow) {
         sp.v2("uOff", off[0] + (d.shadow.dx * sw), off[1] - d.shadow.dy * sw * rt.A).f("uMode", 1).f("uOpacity", d.shadow.opacity).f("uLod", d.shadow.blur).tex("uTex", 0, s.tex.tex);
         drawQuad(gl); this.calls++;
@@ -452,16 +584,41 @@ export class ArtPackScene implements NextScene {
         const gl2 = d.glow ?? { gain: 1 };
         const pulse = 1 + (gl2.pulse ?? 0) * Math.sin(t * 1.9 + (d.sway?.phase ?? 0)) * move;
         gl.blendFunc(gl.ONE, gl.ONE);
-        sp.f("uMode", 2).f("uGain", gl2.gain * pulse).tex("uTex", 0, s.em.tex);
+        sp.f("uMode", 2).f("uGain", gl2.gain * pulse + mo.glow * 0.5).tex("uTex", 0, s.em.tex);
         drawQuad(gl); this.calls++;
         gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       }
     }
 
-    // 3. particles (burst ones only answer the dice)
+    // 3. creatures (Lv.2 and up), far to near, tinted toward the pack's fog colour by distance
+    const asim = g.simFor(rt, level);
+    if (asim) {
+      const byId = new Map(g.actors.map((a) => [a.def.id, a]));
+      const fog = man.fog;
+      sp.f("uBendU", 0).f("uBendPh", 0).v2("uPivot", 0.5, 0.5).f("uScale", 1).f("uRot", 0);
+      for (const a of asim.draw(g.env(rt))) {
+        const rtA = byId.get(a.def.id);
+        if (!rtA) continue;
+        const rect = frameRect(rtA.tex, a.def.rect, a.def.sheet, a.frame);
+        const cu = a.x / rt.A, cv = a.y;
+        sp.v2("uCenter", cu, cv).v2("uSize", a.w * a.flip, a.h).f("uRot", a.rot).v4("uRect", ...rect)
+          .v3("uFog", fog?.color[0] ?? 0, fog?.color[1] ?? 0, fog?.color[2] ?? 0).f("uFogAmt", fog ? fog.amount * (1 - a.depth) : 0);
+        const sh = a.def.shadow;
+        if (sh) {
+          sp.v2("uOff", sh.dx * a.w, -sh.dy * a.w * rt.A).f("uMode", 1).f("uOpacity", sh.opacity * a.opacity).f("uLod", sh.blur).f("uFogAmt", 0).tex("uTex", 0, rtA.tex.tex);
+          drawQuad(gl); this.calls++;
+          sp.f("uFogAmt", fog ? fog.amount * (1 - a.depth) : 0);
+        }
+        sp.v2("uOff", 0, 0).f("uMode", 0).f("uOpacity", a.opacity).tex("uTex", 0, rtA.tex.tex);
+        drawQuad(gl); this.calls++;
+      }
+    }
+
+    // 4. particles (burst ones only answer the dice)
     const ep = P.emit.use().f("uA", rt.A).f("uT", t).v4a("uImp", g.impArr);
     for (const e of g.emitters) {
       const d = e.def;
+      if (!shownAt(d, level, sim)) continue;
       if (d.kind === "burst" && !react) continue;
       const rect = frameRect(e.tex, d.rect, d.sheet, d.sheet && move ? Math.floor(t * d.sheet.fps) % d.sheet.frames : 0);
       const area = d.area ?? [0, 0, 1, 1];
@@ -481,9 +638,11 @@ export class ArtPackScene implements NextScene {
       this.calls++;
     }
 
-    // 4. overlays: fog, light shafts, vignette painted by the artist
+    // 5. overlays: fog, light shafts, vignette painted by the artist; a moment can bring one up
     for (const o of g.overlays) {
       const d = o.def;
+      const lift = d.id ? mo.overlay.get(d.id) ?? 0 : 0;
+      if (!shownAt(d, level, sim) && lift <= 0) continue;
       const mode = { normal: 0, add: 1, multiply: 2, screen: 3 }[d.blend];
       if (mode === 0) gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       else if (mode === 1) gl.blendFunc(gl.ONE, gl.ONE);
@@ -491,7 +650,10 @@ export class ArtPackScene implements NextScene {
       else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
       const sc = d.scale ?? 1;
       const scroll = d.scroll && move ? [(d.scroll[0] * t) % 1, (d.scroll[1] * t) % 1] : [0, 0];
-      P.overlay.use().tex("uTex", 0, o.tex.tex).f("uA", rt.A).f("uArt", g.artAspect).f("uOpacity", d.opacity ?? 1).f("uMode", mode).f("uScale", sc).v2("uScroll", scroll[0], scroll[1]);
+      const swy = d.sway && move ? [Math.sin(t * d.sway.speed) * d.sway.x, Math.cos(t * d.sway.speed * 0.83) * d.sway.y] : [0, 0];
+      const base = shownAt(d, level, sim) ? (d.opacity ?? 1) : 0;
+      const op = Math.max(base, lift * (d.opacity ?? 1));
+      P.overlay.use().tex("uTex", 0, o.tex.tex).f("uA", rt.A).f("uArt", g.artAspect).f("uOpacity", op).f("uMode", mode).f("uScale", sc).v2("uScroll", scroll[0], scroll[1]).v2("uSway", swy[0], swy[1]);
       drawFullscreen(gl, rt.vao);
       this.calls++;
     }
@@ -501,6 +663,7 @@ export class ArtPackScene implements NextScene {
   dispose() {
     for (const g of this.gpus.values()) g.dispose();
     this.gpus.clear();
+    this.old?.dispose(); this.old = null;
     if (this.progs) for (const p of Object.values(this.progs)) p.dispose();
     this.progs = null;
   }
