@@ -85,7 +85,7 @@ dialog.modal.item-detail.item-detail-v2 {
 /* ---------- phones (portrait): bottom sheet, compact stage, 2×2 moment buttons ---------- */
 @media (max-width: 760px) {
   dialog.modal.item-detail.item-detail-v2 {
-    --stage-h: clamp(168px, 32dvh, 250px);
+    --stage-h: clamp(200px, 42dvh, 380px);
     width: 100%;
     max-width: 100%;
     margin: auto 0 0;
@@ -115,7 +115,7 @@ dialog.modal.item-detail.item-detail-v2 {
 /* ---------- low landscape phones: preview left, facts and actions right ---------- */
 @media (orientation: landscape) and (max-height: 520px) {
   dialog.modal.item-detail.item-detail-v2[open] {
-    --stage-h: clamp(104px, calc(var(--app-height, 100dvh) - 250px), 220px);
+    --stage-h: clamp(120px, calc(var(--app-height, 100dvh) - 232px), 260px);
     display: grid;
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     grid-template-rows: auto 1fr auto;

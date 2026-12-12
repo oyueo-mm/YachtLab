@@ -70,3 +70,18 @@ test("보드판 상세는 장착 중인 내 주사위를 기본으로 보이고(
   await own.uncheck();
   await expect(detail.locator(".fx-preview")).toHaveAttribute("data-dice", "");
 });
+
+test("주사위 상세는 장착 중인 내 보드판(강화 레벨 포함)을 기본으로 보이고(해제 가능), 실제 장착은 바뀌지 않는다", async ({ page }) => {
+  await withMotion(page);
+  await ownLook(page, { board: "board.volcano", boardLv: 2 });
+  await page.goto("#shop");
+  await pickDetail(page, "테마 컬렉션", "번개 컬렉션");
+  await page.locator('[data-item="dice.thunder"] .item-card-button').click();
+  const detail = page.getByRole("dialog", { name: /상세/ });
+  const own = detail.locator(".stage-pair-own input");
+  await expect(own).toBeChecked();
+  await expect(detail.locator(".fx-preview")).toHaveAttribute("data-board", "board.volcano");
+  await own.uncheck();
+  await expect(detail.locator(".fx-preview")).toHaveAttribute("data-board", "");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("yachtlab.own-look.v1") || "{}").look)).toMatchObject({ board: "board.volcano", boardLv: 2 });
+});
