@@ -121,15 +121,19 @@ test("기계 코드 조각이 결제 중에 뒤늦게 실패해도(느린 연결
   // DEVOPS-8: CI hung here for 60 s in about 1 run in 25. The chunk failure used to land while the draw request was in flight:
   // it switched the machine off, then the response asked for the machine ("crane" phase) and nothing was drawn. Made deterministic:
   // the 404 arrives after the click and before the server answers.
-  test.setTimeout(60000);
+  // GACHA-CRANE-6: the 404 used to be on a 1.2 s timer from the page load, so a slow runner could click after it had already landed (the failure then arrived
+  // before the draw, a different path) and the old reveal's throw then ran longer than 15 s under software rendering. The 404 now waits for the click itself,
+  // so it always lands while the request is in flight, and the old reveal gets the same 60 s as the sibling test above.
+  test.setTimeout(90000);
   await useMachine(page);
-  await page.route(/CraneShopStage-.*\.js/, async (route) => { await new Promise((r) => setTimeout(r, 1200)); await route.fulfill({ status: 404, body: "not found" }); });
+  let release = () => {}; const clicked = new Promise<void>((r) => { release = r; });
+  await page.route(/CraneShopStage-.*\.js/, async (route) => { await clicked; await new Promise((r) => setTimeout(r, 300)); await route.fulfill({ status: 404, body: "not found" }); });
   const snap = drawAccount(1500);
   const server = await drawServer(page, snap, [{ hand: "full", itemId: "dice.ruby" }], { delayMs: 3500 });
   await page.goto(url);
   await expect(page.locator(".draw-main")).toBeVisible();
-  await page.locator(".draw-main").click();
-  await expect(page.locator(".draw-result, .draw-showcase-wrap").first()).toBeVisible({ timeout: 15000 });
+  await page.locator(".draw-main").click(); release();
+  await expect(page.locator(".draw-result, .draw-showcase-wrap").first()).toBeVisible({ timeout: 60000 });
   expect(server.submitted).toHaveLength(1);
   expect(snap.wallet.coins).toBe(1250);
 });
