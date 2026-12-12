@@ -169,8 +169,8 @@ describe("deploy.yml fast-lane steps (the real step text, executed)", () => {
     const perfNames = new Set(PERF_SPECS);
     expect(PERF_SPECS.every((f: string) => all.includes(f))).toBe(true);
     const seen: string[] = [];
-    for (let i = 1; i <= 6; i++) {
-      const bins = plan(all, readTimings(), 6)[i - 1].files as string[];
+    for (let i = 1; i <= 8; i++) {
+      const bins = plan(all, readTimings(), 8)[i - 1].files as string[];
       seen.push(...bins);
       expect(bins.filter((f) => perfNames.has(f)).length).toBeLessThanOrEqual(PERF_SPECS.length);
     }
@@ -190,11 +190,11 @@ describe("deploy.yml fast-lane steps (the real step text, executed)", () => {
     }
     const shard = (env: Record<string, string>) => {
       writeFileSync(calls, "");
-      const r = run(stepScript("- name: Browser checks"), { PATH: `${bin}:${process.env.PATH}`, MODE: "full", SHARDS: "6", ONLY: "", LANE: "full", ...env });
+      const r = run(stepScript("- name: Browser checks"), { PATH: `${bin}:${process.env.PATH}`, MODE: "full", SHARDS: "8", ONLY: "", LANE: "full", ...env });
       return { status: r.status, pw: readFileSync(calls, "utf8").split("\n").filter((l) => l.startsWith("npx playwright")) };
     };
     const seen: string[] = [];
-    for (let i = 1; i <= 6; i++) {
+    for (let i = 1; i <= 8; i++) {
       const r = shard({ SHARD: String(i) });
       expect(r.status).toBe(0);
       expect(r.pw.length).toBeGreaterThanOrEqual(1);
@@ -206,9 +206,9 @@ describe("deploy.yml fast-lane steps (the real step text, executed)", () => {
       for (const line of r.pw) seen.push(...line.split(" ").filter((a) => a.startsWith("tests/ui/")));
     }
     expect(seen.sort()).toEqual(specFiles().map((f: string) => `tests/ui/${f}`).sort());
-    expect(shard({ SHARD: "7" }).status).not.toBe(0); // planner error ⇒ step fails, never "nothing to run"
+    expect(shard({ SHARD: "9" }).status).not.toBe(0); // planner error ⇒ step fails, never "nothing to run"
     expect(shard({ SHARD: "1", ONLY: "tests/ui/nope.spec.ts", LANE: "quick" }).status).not.toBe(0);
-    const quick = [1, 2, 3, 4, 5, 6].map((i) => shard({ SHARD: String(i), ONLY: "tests/ui/daily.spec.ts", LANE: "quick" }));
+    const quick = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => shard({ SHARD: String(i), ONLY: "tests/ui/daily.spec.ts", LANE: "quick" }));
     expect(quick.every((r) => r.status === 0)).toBe(true);
     expect(quick.flatMap((r) => r.pw)).toEqual([expect.stringContaining("tests/ui/daily.spec.ts --workers=2")]);
   });
