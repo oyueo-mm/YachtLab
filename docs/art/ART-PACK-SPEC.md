@@ -1,6 +1,6 @@
 # 아트 팩 규격 v1 (`yachtlab-art-pack/1`)
 
-ART-RESET-1 · 결정 D-1310 · 구현: `src/play/nextgfx/artpack/` (규격·장면), `src/lab/nextgfx/` (불러오기·연구실) · 시험: `tests/art-pack-manifest.test.ts`, `tests/ui/artpack-lab.spec.ts`
+ART-RESET-1 · 결정 D-1310 · 구현: `src/play/nextgfx/artpack/` (규격·장면), `src/lab/nextgfx/` (불러오기·연구실) · 시험: `tests/art-pack-manifest.test.ts`, `tests/ui/nextgfx-lab.spec.ts`(아트 팩 연구실 묶음)
 
 아트 팩은 **완성된 그림 묶음 + `manifest.json`**이다. 엔진은 그림을 새로 그리지 않고, 놓고·빛을 받게 하고·움직이고·주사위에 반응시킨다. 모든 항목이 모든 테마에 필요하지 않다 — `base`만 있어도 팩이다.
 

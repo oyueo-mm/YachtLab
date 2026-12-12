@@ -12,7 +12,7 @@
   "last_success_step": "연구 문서·규격·요청서·아트 팩 렌더러·연구실 구현, vitest 규격 시험과 Playwright 연구실 시험 2건 통과(소프트웨어 렌더)",
   "tests": [
     { "name": "vitest art-pack-manifest·nextgfx-isolation", "result": "pass" },
-    { "name": "Playwright artpack-lab (desktop, 소프트웨어 렌더)", "result": "pass" },
+    { "name": "Playwright nextgfx-lab 안의 아트 팩 연구실 2건 (desktop, 소프트웨어 렌더)", "result": "pass" },
     { "name": "tsc --noEmit", "result": "pass" }
   ],
   "depends_on": [],
@@ -45,5 +45,5 @@
   },
   "metrics": { "owner_questions": 0, "manual_interventions": 0 },
   "model_assignment": { "tier": "sonnet-medium", "model": "claude-sonnet-5-5", "effort": "medium", "rationale": "일반 기능 개발·연구 문서", "verified": "unverifiable" },
-  "updated_at": "2026-12-12T08:06:28Z"
+  "updated_at": "2026-12-12T08:45:37Z"
 }
