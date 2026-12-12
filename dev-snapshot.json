@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 210,
-  "active": 110,
+  "tasks": 211,
+  "active": 111,
   "byStage": {
    "done": 89,
    "deploy": 8,
-   "dev": 36,
+   "dev": 37,
    "verify": 55,
    "merge": 8,
    "research": 9,
@@ -1035,6 +1035,59 @@
     "생물은 시드 고정 CPU 곡선 경로 시뮬레이션, 좌우 왕복·맥동·순간이동 금지",
     "주요 연출은 Lv.3 전용, 기존 장면의 Lv.2 재생은 고치지 않음",
     "규격 형식 번호 유지(/1), 필드만 추가"
+   ]
+  },
+  {
+   "id": "ART-NEXT-GENERATION-1-SHOP",
+   "goal": "황금·네온·바다 컬렉션 정리와 상품 상세 미리보기 개선(ART-NEXT-GENERATION-1 §5·6)",
+   "cycle": "ART",
+   "track": "SHOP",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": null,
+   "risk": null,
+   "thread": "Fix shop previews and collection lineup",
+   "branch": "claude/project-thread-52ul3l",
+   "prs": [],
+   "head": "83c25b7",
+   "updatedAt": "2026-12-12T10:30:00Z",
+   "lastStep": "구현·vitest 통과",
+   "nextStep": "CI 통과 확인",
+   "remaining": 3,
+   "remainingFirst": [
+    "UI 시험 갱신",
+    "PR·독립 검증(보안·경제)",
+    "수동 Worker 승인 여부 확인"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [
+    {
+     "item": "수동 Worker 승인: draw 정책 48c3a3d4c44d(바다 전설)",
+     "state": "pending"
+    }
+   ],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "바다 등급 유지(에픽), 전설 상향은 조사 문서만",
+    "바다 보드판·진주 조개 전설 상향, 이전 확률표 pool4 인식"
    ]
   },
   {
@@ -11912,6 +11965,19 @@
    },
    {
     "state": "prep",
+    "category": "worker",
+    "action": "수동 Worker 승인: draw 정책 48c3a3d4c44d(바다 전설)",
+    "detail": null,
+    "tasks": [
+     "ART-NEXT-GENERATION-1-SHOP"
+    ],
+    "sources": [
+     "tasks/ART-NEXT-GENERATION-1-SHOP.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "prep",
     "category": "other",
     "action": "새 아트 디렉션 운영 반영",
     "detail": null,
@@ -12389,8 +12455,20 @@
   ]
  },
  "decisions": {
-  "total": 603,
+  "total": 605,
   "latest": [
+   {
+    "n": 1321,
+    "id": "D-1321",
+    "title": "바다 보드판·진주 조개 주사위 전설 상향(ART-NEXT-GENERATION-1 §5, OWNER 12-12)",
+    "file": "docs/context/decisions/D-1321.md"
+   },
+   {
+    "n": 1320,
+    "id": "D-1320",
+    "title": "ART-NEXT-GENERATION-1 §5·6: 황금·네온·바다 컬렉션 정리와 상품 상세 미리보기 규칙",
+    "file": "docs/context/decisions/D-1320.md"
+   },
    {
     "n": 1311,
     "id": "D-1311",
@@ -12618,18 +12696,6 @@
     "id": "D-1140",
     "title": "경기 중 이모티콘·채팅 말풍선은 넓은 화면(너비 761px 초과·높이 521px 초과)에서 보드판 크기에 비례한다(SOCIAL-SCALE-1). 이모티콘 그림 64~80px(보드 ≤480px 64, 560px 72, ≥640px 80, 연속), 채팅 글자 14~16px(기존 크기보다 작",
     "file": "docs/context/decisions/D-1140.md"
-   },
-   {
-    "n": 1132,
-    "id": "D-1132",
-    "title": "친구 대전 하루 10경기 초과분은 정상 완료 시 축소 보상 3코인을 지급하고 퀘스트·업적 진행으로 인정한다(PAIR-3b). 하루 순번(전액 10 + 축소 20) 안에서만, 상대 기권승은 지급·진행 없음.",
-    "file": "docs/context/decisions/D-1132.md"
-   },
-   {
-    "n": 1131,
-    "id": "D-1131",
-    "title": "오프라인 보상을 REC-B로 올린다(OFF-O3@2): AI 완료 8·승리 +1/+2/+3/+5/+6, 혼자 6, 로컬 8. 기존 일일 경기 보너스·첫 승리·하루 10경기 상한은 유지한다(OFFLINE-REWARD-2). OWNER 후보 목록(5~20 + 2~12, 혼자·로컬 10)은 ",
-    "file": "docs/context/decisions/D-1131.md"
    }
   ],
   "legacyCount": 431
