@@ -162,7 +162,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.mode != 'docs'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -193,6 +193,8 @@ jobs:
       - name: Production build (online server)
         env:
           VITE_ONLINE_SERVER_URL: https://yachtlab-online.hoho96385210.workers.dev
+          # MOBILE-PERF-3 (D-1281): the page looks for build-time dice stills (stills/index.json); the step below publishes them.
+          VITE_DICE_STILLS: "1"
           LEGAL_RELEASE: ${{ vars.LEGAL_RELEASE }}
           LEGAL_OPERATOR_NAME: ${{ vars.LEGAL_OPERATOR_NAME }}
           LEGAL_PRIVACY_OFFICER: ${{ vars.LEGAL_PRIVACY_OFFICER }}
@@ -216,6 +218,16 @@ jobs:
           npx vite preview --host 127.0.0.1 --outDir dist-pages --port 4174 --strictPort > /tmp/seo-preview.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4174/YachtLab/ > /dev/null && break; sleep 1; done
           node scripts/seo/verify-site.mjs --base http://127.0.0.1:4174/YachtLab/
+      # MOBILE-PERF-3 (D-1281): the shop's dice thumbnails are rendered here once per deploy (a material change regenerates them, no manual step)
+      # and published under stills/. Optional on purpose: if this step fails the page renders the thumbnails itself, as before. Not run for pull
+      # requests (nothing is published there, and it would sit on the critical path of every PR run).
+      - name: Dice stills (build-time shop thumbnails)
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          npx playwright install --only-shell chromium
+          node scripts/perf/build-dice-stills.mjs --out dist-pages/stills
       # D-067: keep recent deployments' hashed assets so a crawler (or an open tab) holding older HTML does
       # not get 404 for its CSS/JS after this deploy. Network problems only warn.
       - name: Retain previous deployments' assets

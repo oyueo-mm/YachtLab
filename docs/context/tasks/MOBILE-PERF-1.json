@@ -11,7 +11,7 @@
     587
   ],
   "head": null,
-  "last_success_step": "#587 병합·배포 완료, 후속(D-1271 재방문 썸네일·바닥 IndexedDB 저장) 구현·측정·시험",
+  "last_success_step": "MOBILE-PERF-3: 빌드 시 정적 주사위 썸네일 구현·측정·시험",
   "tests": [
     {
       "name": "playwright 상점·인벤토리·미리보기·가격 스냅·온보딩(모바일+데스크톱)",
@@ -24,7 +24,7 @@
   ],
   "depends_on": [],
   "remaining": [
-    "후속 PR 병합·배포 확인"
+    "PR 병합·배포 후 stills 생성 확인"
   ],
   "decisions": [
     {
@@ -36,6 +36,11 @@
       "what": "썸네일·보드 바닥을 IndexedDB에 빌드 ID 키로 저장(재방문 비용 0)",
       "why": "toBlob 전환은 에뮬레이션에서 더 느려 폐기, 하드웨어 무관한 재작업 제거 선택",
       "ref": "D-1271"
+    },
+    {
+      "what": "주사위 썸네일을 배포 때 빌드 단계에서 생성해 정적 파일로 제공, 실패 시 런타임 렌더",
+      "why": "소프트웨어 GL 렌더·읽기가 첫 방문 비용의 대부분이라 하드웨어와 무관하게 렌더 자체를 없앰",
+      "ref": "D-1281"
     }
   ],
   "model_assignment": {
@@ -49,9 +54,9 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-10T17:37:12Z",
+  "updated_at": "2026-12-12T08:32:44Z",
   "next_steps": [
-    "후속 PR 독립 검증(YACHTLAB-VERIFY)"
+    "독립 검증(YACHTLAB-VERIFY, deploy.yml 변경 high)"
   ],
   "approvals": []
 }
