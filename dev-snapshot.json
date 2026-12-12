@@ -1048,15 +1048,14 @@
    "thread": "Fix shop previews and collection lineup",
    "branch": "claude/project-thread-52ul3l",
    "prs": [],
-   "head": "83c25b7",
-   "updatedAt": "2026-12-12T10:30:00Z",
-   "lastStep": "구현·vitest 통과",
-   "nextStep": "CI 통과 확인",
-   "remaining": 3,
+   "head": "7520cc3",
+   "updatedAt": "2026-12-12T19:26:34Z",
+   "lastStep": "§5.1 주사위 상세 내 보드판 기본(대칭)·§5.2 모바일 미리보기 확대, UI 시험 31건 통과",
+   "nextStep": "1차 PR CI·검증·병합",
+   "remaining": 2,
    "remainingFirst": [
-    "UI 시험 갱신",
-    "PR·독립 검증(보안·경제)",
-    "수동 Worker 승인 여부 확인"
+    "§5.3 보드판 정적 썸네일(빌드 시 생성)",
+    "§5.4·5.5 Lv 미리보기·진입 깜박임·WebGL 재사용 점검"
    ],
    "dependsOn": [],
    "wait": null,
@@ -1066,8 +1065,8 @@
    "deploy": null,
    "approvals": [
     {
-     "item": "수동 Worker 승인: draw 정책 48c3a3d4c44d(바다 전설)",
-     "state": "pending"
+     "item": "수동 Worker 승인(바다 전설 draw 정책)",
+     "state": "approved"
     }
    ],
    "tests": {
@@ -12105,19 +12104,6 @@
     ],
     "sources": [
      "tasks/ANALYTICS-3.json approvals"
-    ],
-    "since": null
-   },
-   {
-    "state": "prep",
-    "category": "worker",
-    "action": "수동 Worker 승인: draw 정책 48c3a3d4c44d(바다 전설)",
-    "detail": null,
-    "tasks": [
-     "ART-NEXT-GENERATION-1-SHOP"
-    ],
-    "sources": [
-     "tasks/ART-NEXT-GENERATION-1-SHOP.json approvals"
     ],
     "since": null
    },
