@@ -33,7 +33,6 @@ import { NICKNAME_MAX_GRAPHEMES, graphemes, validateNickname } from "../identity
 import { RULES_ID, type MatchRecord } from "../identity/records";
 import { GUEST_LOOK, sanitizeLook, sendableIds, type PublicLook } from "../economy/live/catalog";
 import { guestTag, matchStats } from "../economy/live/rewards";
-import { SERVER_AI_LEVEL, serverAiMove } from "./server-ai";
 import type { MatchKind } from "../economy/live/config";
 
 /**
@@ -144,7 +143,7 @@ export type RoomRecord = {
   public?: boolean;
   /** What each seat shows to others (server-validated equipped items; guests: the default look). */
   looks?: Record<string, PublicLook>;
-  /** Server AI seat of an AI match: it has no token (nobody can connect as it); the room plays it. */
+  /** Legacy: server AI seat of a retired AI match (D-1291). Read only so stored rooms and records keep working; nothing creates or plays it. */
   ai?: { playerId: string; level: string };
   /** Friend rooms: settings chosen by the host in the lobby (applied when the match starts). */
   settings?: RoomSettings;
@@ -161,7 +160,7 @@ export type RoomRecord = {
   watch?: string[];
 };
 /** A seat given by the matchmaker (or the AI starter): name, verified account and its validated look. */
-export type SeatSpec = { name: string; identity?: { userId: string } | null; look?: PublicLook | null; ai?: boolean; token?: string; guestId?: string | null };
+export type SeatSpec = { name: string; identity?: { userId: string } | null; look?: PublicLook | null; token?: string; guestId?: string | null };
 /** GUEST-I: outbox address of a guest wallet (accounts use their plain user id). */
 export const GUEST_OUTBOX_PREFIX = "guest:";
 
@@ -417,10 +416,8 @@ export class OnlineRoom {
     const looks: NonNullable<RoomRecord["looks"]> = {};
     const events: OnlineEvent[] = [];
     const ctx = { now: deps.now(), dice: room.dice };
-    let ai: RoomRecord["ai"];
     for (const [i, seat] of seats.entries()) {
-      // The AI seat's label is chosen by the server (always says it is an AI), not a player nickname.
-      const checked = seat.ai ? { ok: true as const, name: seat.name } : validateNickname(seat.name);
+      const checked = validateNickname(seat.name);
       const name = checked.ok ? normalizeName(checked.name) : null;
       if (!name) throw Error("닉네임을 확인해 주세요.");
       const playerId = "p_" + base64url(room.random(new Uint8Array(12)));
@@ -429,24 +426,23 @@ export class OnlineRoom {
       if (!joined.ok) throw Error(joined.error.message);
       state = joined.state;
       events.push(...joined.events);
-      if (seat.ai) ai = { playerId, level: SERVER_AI_LEVEL };
-      else credentials[playerId] = { tokenHash: await hashToken(token) };
-      if (seat.identity && !seat.ai) identities[playerId] = { userId: seat.identity.userId };
-      const guestSeat = !seat.identity && !seat.ai && !!seat.guestId && !Object.values(guests).includes(seat.guestId); // one seat per guest wallet
+      credentials[playerId] = { tokenHash: await hashToken(token) };
+      if (seat.identity) identities[playerId] = { userId: seat.identity.userId };
+      const guestSeat = !seat.identity && !!seat.guestId && !Object.values(guests).includes(seat.guestId); // one seat per guest wallet
       if (guestSeat) guests[playerId] = seat.guestId!;
       looks[playerId] = (seat.identity || guestSeat) && seat.look ? sanitizeLook(seat.look) : GUEST_LOOK;
-      out.push({ playerId, token: seat.ai ? "" : token });
+      out.push({ playerId, token });
     }
     const started = applyCommand(state, { commandId: "match-start", playerId: out[0].playerId, action: { type: "start" } }, ctx);
     if (!started.ok) throw Error(started.error.message);
     events.push(...started.events);
     let spectate: RoomRecord["spectate"];
-    if (options.public && !ai) {
+    if (options.public) {
       const sid = newSpectateId(room.random);
       await deps.registerSpectate?.(sid);
       spectate = { allow: Object.fromEntries(out.map((s) => [s.playerId, true])), key: base64url(room.random(new Uint8Array(18))), sid };
     }
-    await room.commit(started.state, events, { ...room.record, credentials, identities, ...(Object.keys(guests).length ? { guests } : {}), looks, kind: options.kind, ...(ai ? { ai } : {}), ...(options.public && !ai ? { public: true, spectate } : {}) });
+    await room.commit(started.state, events, { ...room.record, credentials, identities, ...(Object.keys(guests).length ? { guests } : {}), looks, kind: options.kind, ...(options.public ? { public: true, spectate } : {}) });
     return { room, seats: out };
   }
 
@@ -607,7 +603,6 @@ export class OnlineRoom {
   alarm(): Promise<void> {
     return this.serial(async () => {
       const turn = this.state.turn;
-      if (!this.closed && this.state.status === "playing" && turn && turn.playerId === this.record.ai?.playerId) return this.aiAct();
       if (!this.closed && this.state.status === "playing" && this.state.mode === "simultaneous") {
         const deadline = this.state.roundDeadline;
         if (deadline == null) return;
@@ -626,36 +621,9 @@ export class OnlineRoom {
     });
   }
 
-  /* ------------------------------------------------------------- server AI ------------------------------------------------------------- */
-
-  /** The AI seat, if this is a server AI match. */
+  /** Legacy server AI seat of a retired AI match (D-1291), if the stored room has one. Nothing plays it any more. */
   aiSeat(): { playerId: string; level: string } | null {
     return this.record.ai ?? null;
-  }
-  /** True while it is the AI's turn (the host schedules `aiStep`). */
-  get aiToMove(): boolean {
-    return !this.closed && this.state.status === "playing" && !!this.record.ai && this.state.turn?.playerId === this.record.ai.playerId;
-  }
-  /** One AI action (roll or score), applied and stored exactly like a player's command. */
-  aiStep(): Promise<void> {
-    return this.serial(() => this.aiAct());
-  }
-  private async aiAct() {
-    const ai = this.record.ai;
-    const turn = this.state.turn;
-    if (!ai || this.closed || this.state.status !== "playing" || !turn || turn.playerId !== ai.playerId) return;
-    const me = this.state.players.find((p) => p.playerId === ai.playerId);
-    if (!me) return;
-    // It sees exactly what a player sees: its dice, roll count and card — never the dice source.
-    const move = turn.rolls === 0 ? ({ type: "roll", keep: [] } as const) : serverAiMove(turn.dice, turn.rolls, me.card);
-    const action = move.type === "roll" ? { type: "roll" as const, keep: move.keep } : { type: "score" as const, category: move.category };
-    // Deterministic id per state version: a repeated step (alarm + timer) is an idempotent duplicate.
-    this.rollOrder = move.type === "roll" ? [...move.keep] : null;
-    try {
-      await this.run(ai.playerId, { commandId: `ai-${this.state.version}`, expectedVersion: this.state.version, action });
-    } finally {
-      this.rollOrder = null;
-    }
   }
 
   /* --------------------------------------------------------------- sockets --------------------------------------------------------------- */

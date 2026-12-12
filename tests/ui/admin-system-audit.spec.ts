@@ -29,8 +29,8 @@ async function mock(page: Page, auditCalls: string[]) {
     if (p === "/api/admin/overview") return json(200, { activity: { timezone: "KST", since: null, indexedMembers: 0, days: [] }, live: null, usage: null });
     if (p === "/api/admin/system") return json(200, {
       worker: { ok: true, at: NOW },
-      flags: { signIn: true, economy: true, diceDraw: false, serverAi: true, adminWrites: true, approval: "single-operator", feedback: true, attachments: false, friendResidueCleanup: "dry-run" },
-      usage: { roomsToday: 290, dailyRoomLimit: 300, aiRoomsToday: 0, dailyAiLimit: 100, liveRooms: 3, maxRooms: 200 },
+      flags: { signIn: true, economy: true, diceDraw: false, adminWrites: true, approval: "single-operator", feedback: true, attachments: false, friendResidueCleanup: "dry-run" },
+      usage: { roomsToday: 290, dailyRoomLimit: 300, liveRooms: 3, maxRooms: 200 },
       hubNow: { waiting: 2, publicRooms: 1, activeRandom: 0, waitMsToday: { n: 2, p50: 1000, p90: 4000 } },
       system: { errors: null, errorsSince: null, daily: null, cleanup: {}, missing: ["전체 요청량·CPU·지연(Cloudflare 대시보드의 Workers 분석에서 확인)"] },
       adminEvents: [entry(1, "session.create", "ok", { method: "passkey" })],

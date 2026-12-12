@@ -1,7 +1,7 @@
 import { available, categories, score, type Card, type Category } from "../engine";
 
 /**
- * Server AI for server-verified AI matches (Phase 4.5). Runs inside the room's Durable Object, so it
+ * Lab seat auto move (formerly the server AI of server-verified AI matches; those were retired in D-1291). It
  * must stay far below the Workers Free CPU limit (10 ms per invocation) and must not pull model files
  * into the Worker bundle. It reimplements the game's "보통" opponent (Greedy in src/ai.ts: compare the
  * best score now with the expected best score after one more re-roll) using only engine scoring —
@@ -11,7 +11,6 @@ import { available, categories, score, type Card, type Category } from "../engin
  * Observation boundary: it sees only its own dice, roll count and score card (what a player sees) —
  * never the dice source, so it cannot predict future dice.
  */
-export const SERVER_AI_LEVEL = "보통";
 export type AiMove = { type: "roll"; keep: number[] } | { type: "score"; category: Category };
 
 function holds(values: number[]): number[][] {
@@ -56,7 +55,7 @@ const bestNow = (values: number[], open: Category[]) => {
 };
 
 /** One decision for the current turn (rolls ≥ 1). */
-export function serverAiMove(dice: number[], rolls: number, card: Card): AiMove {
+export function seatAutoMove(dice: number[], rolls: number, card: Card): AiMove {
   const open = available(card);
   const now = bestNow(dice, open);
   if (rolls >= 3) return { type: "score", category: now.category };

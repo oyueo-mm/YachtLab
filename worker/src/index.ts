@@ -129,8 +129,6 @@ export interface Env extends ConfigVars {
    * fields (CLIENT_UPDATE_REQUIRED); anything else — the default — accepts them (older pages).
    */
   ECONOMY_QUOTE?: string;
-  /** "off" disables server AI matches (kill switch, default on). */
-  SERVER_AI?: string;
   /**
    * C4.2: friend-list residue of accounts deleted before the deletion cleanup existed — "off" (default),
    * "dry-run" (count only) or "on". Operator decision (docs/audits/c4-2026-11-28/C4-2-ACCOUNT-SECURITY.md).
@@ -412,17 +410,16 @@ export class RoomDirectory extends DurableObject<Env> {
   }
 
   /**
-   * A room made by the server itself (quick match, AI match): same daily and concurrent caps as an
-   * invite room, without the per-IP creation limit (the matchmaker paces it). `kind` "ai" also has
-   * its own daily sub-budget so AI matches can never use up the whole day.
+   * A room made by the server itself (quick match): same daily and concurrent caps as an invite room,
+   * without the per-IP creation limit (the matchmaker paces it). Server AI matches are retired (D-1291).
    */
-  async allocateFor(kind: "random" | "ai", users: string[] = [], assignmentId?: string): Promise<Verdict & { code?: string }> {
+  async allocateFor(kind: "random", users: string[] = [], assignmentId?: string): Promise<Verdict & { code?: string }> {
     const first = this.allocateForOnce(kind, users, assignmentId);
     if (first.ok || first.code !== "IN_MATCH" || !(await this.clearStaleReservations(users))) return first;
     return this.allocateForOnce(kind, users, assignmentId);
   }
 
-  private allocateForOnce(kind: "random" | "ai", users: string[], assignmentId?: string): Verdict & { code?: string } {
+  private allocateForOnce(kind: "random", users: string[], assignmentId?: string): Verdict & { code?: string } {
     return this.storage.transactionSync(() => {
       if (assignmentId) {
         const allocation = this.sql.exec<{ code: string }>("SELECT code FROM match_allocations WHERE id = ?", assignmentId).toArray()[0];
@@ -436,17 +433,12 @@ export class RoomDirectory extends DurableObject<Env> {
     });
   }
 
-  private allocateMatchRoom(kind: "random" | "ai", users: string[]): Verdict & { code?: string } {
+  private allocateMatchRoom(kind: "random", users: string[]): Verdict & { code?: string } {
     const day = Math.floor(Date.now() / 86_400_000);
     const today = this.sql.exec<{ rooms: number }>("SELECT rooms FROM daily WHERE day = ?", day).toArray()[0]?.rooms ?? 0;
     if (today >= this.config.dailyRoomLimit) return { ok: false, status: 503, code: "DAILY_LIMIT", message: "오늘은 온라인 경기를 더 만들 수 없어요. 내일 다시 시도해 주세요." };
     // Keep a reserve for matches already in progress to finish with rematches / reconnects.
     if (kind === "random" && today >= Math.floor(this.config.dailyRoomLimit * 0.95)) return { ok: false, status: 503, code: "DAILY_LIMIT", message: "오늘은 빠른 대전을 더 할 수 없어요. 내일 다시 시도해 주세요." };
-    if (kind === "ai") {
-      this.sql.exec("CREATE TABLE IF NOT EXISTS daily_ai (day INTEGER PRIMARY KEY, rooms INTEGER NOT NULL)");
-      const ai = this.sql.exec<{ rooms: number }>("SELECT rooms FROM daily_ai WHERE day = ?", day).toArray()[0]?.rooms ?? 0;
-      if (ai >= this.config.dailyAiLimit) return { ok: false, status: 503, code: "DAILY_LIMIT", message: "오늘은 서버 AI 대전을 더 할 수 없어요. 로컬 AI 대전을 이용해 주세요." };
-    }
     const count = this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM rooms").one().n;
     if (count >= this.config.maxRooms) return { ok: false, status: 503, code: "ROOM_LIMIT", message: "지금은 경기를 더 만들 수 없어요. 잠시 후 다시 시도해 주세요." };
     for (let i = 0; i < 20; i++) {
@@ -454,7 +446,6 @@ export class RoomDirectory extends DurableObject<Env> {
       if (this.sql.exec("SELECT 1 FROM rooms WHERE code = ?", code).toArray().length) continue;
       this.sql.exec("INSERT INTO rooms (code, created_at) VALUES (?, ?)", code, Date.now());
       this.sql.exec("INSERT INTO daily (day, rooms) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET rooms = rooms + 1", day);
-      if (kind === "ai") this.sql.exec("INSERT INTO daily_ai (day, rooms) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET rooms = rooms + 1", day);
       this.reservePlayers(users, code, 1);
       return { ok: true, code };
     }
@@ -577,9 +568,7 @@ export class RoomDirectory extends DurableObject<Env> {
   async usage() {
     const day = Math.floor(Date.now() / 86_400_000);
     const today = this.sql.exec<{ rooms: number }>("SELECT rooms FROM daily WHERE day = ?", day).toArray()[0]?.rooms ?? 0;
-    this.sql.exec("CREATE TABLE IF NOT EXISTS daily_ai (day INTEGER PRIMARY KEY, rooms INTEGER NOT NULL)");
-    const ai = this.sql.exec<{ rooms: number }>("SELECT rooms FROM daily_ai WHERE day = ?", day).toArray()[0]?.rooms ?? 0;
-    return { roomsToday: today, dailyRoomLimit: this.config.dailyRoomLimit, aiRoomsToday: ai, dailyAiLimit: this.config.dailyAiLimit, liveRooms: await this.count(), maxRooms: this.config.maxRooms };
+    return { roomsToday: today, dailyRoomLimit: this.config.dailyRoomLimit, liveRooms: await this.count(), maxRooms: this.config.maxRooms };
   }
 
   /** Every 6 hours: forget room codes past retention (their rooms delete themselves) and old day counters. */
@@ -594,8 +583,6 @@ export class RoomDirectory extends DurableObject<Env> {
     });
     sweepMove(this.sql, now);
     this.sql.exec("DELETE FROM daily WHERE day < ?", Math.floor(now / 86_400_000) - 2);
-    this.sql.exec("CREATE TABLE IF NOT EXISTS daily_ai (day INTEGER PRIMARY KEY, rooms INTEGER NOT NULL)");
-    this.sql.exec("DELETE FROM daily_ai WHERE day < ?", Math.floor(now / 86_400_000) - 2);
     await this.ctx.storage.setAlarm(now + 6 * 3600_000);
   }
 }
@@ -1183,12 +1170,6 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     if (this.member.standing(now).suspended) return [];
     this.welcome(now);
     return this.retention.onDailyContent(p.userId, activity, now).map(publicGrant);
-  }
-  /** Count a server AI match start against this account's daily limit. */
-  async startAi() {
-    const p = this.store.profile();
-    if (!p) return { ok: false as const, code: "NO_ACCOUNT", message: "계정을 찾을 수 없어요." };
-    return this.econ.startAi(p.userId, Date.now());
   }
   async ensureAndCode(userId: string, provider: string, clientStateHash: string) {
     const isNew = !this.store.exists();
@@ -2392,7 +2373,7 @@ export default {
       }
       // What this server offers (the page hides what is not available).
       if (url.pathname === "/api/features" && request.method === "GET")
-        return json(200, { quickMatch: true, publicSpectate: true, signIn: !!auth, createSettings: true, defaultTurnTimeoutMs: config.turnTimeoutMs, backgroundMatch: true, activity: true, friendPublicSpectate: true, lobbyWatch: true, social: !!auth, socialV2: !!auth && env.SOCIAL_V2 === "on", serverAi: !!auth && env.SERVER_AI !== "off", economy: !!auth && env.ECONOMY === "on", daily: dailyOn,
+        return json(200, { quickMatch: true, publicSpectate: true, signIn: !!auth, createSettings: true, defaultTurnTimeoutMs: config.turnTimeoutMs, backgroundMatch: true, activity: true, friendPublicSpectate: true, lobbyWatch: true, social: !!auth, socialV2: !!auth && env.SOCIAL_V2 === "on", economy: !!auth && env.ECONOMY === "on", daily: dailyOn,
           // ANALYTICS-2 (D-614): anonymous counters for members and guests alike; off until LEGAL-1 + OWNER approval.
           // Its own line so the release guard of the payout-flag line below stays untouched.
           playStats: env.PLAY_STATS === "on" && !!env.STATS,
@@ -2461,7 +2442,7 @@ export default {
         webAnalytics: () => loadWebAnalytics(seo),
         usage: () => directory.usage(),
         liveActivity: () => hub().activity(),
-        flags: { signIn: !!auth, economy: env.ECONOMY === "on", diceDraw: env.DICE_DRAW === "on", serverAi: env.SERVER_AI !== "off", adminWrites: env.ADMIN_WRITES === "on", approval: adminSettings(env).approval /* SEC-1 2차 ADM-8: the policy the router applies */, feedback: env.FEEDBACK_BOARD === "on", attachments: false, friendResidueCleanup: env.FRIEND_RESIDUE_CLEANUP ?? "off" },
+        flags: { signIn: !!auth, economy: env.ECONOMY === "on", diceDraw: env.DICE_DRAW === "on", adminWrites: env.ADMIN_WRITES === "on", approval: adminSettings(env).approval /* SEC-1 2차 ADM-8: the policy the router applies */, feedback: env.FEEDBACK_BOARD === "on", attachments: false, friendResidueCleanup: env.FRIEND_RESIDUE_CLEANUP ?? "off" },
         limited: (key, perMinute) => directory.hit(key, perMinute),
         count: (name, n) => hub().count(name, n),
         client: "",
@@ -2537,33 +2518,10 @@ export default {
         return json(200, await env.USERS.get(env.USERS.idFromName(parts[3])).verifyLedger(), null);
       }
       // release-guard:auth end
-      // Server-verified AI match (Phase 4.5): members only, the room plays the AI seat itself.
+      // Server AI matches are retired (D-1291): no room, budget or reward is touched. Past matches stay in the records.
       if (url.pathname === "/api/ai/start" && request.method === "POST") {
         if (!allowed) return fail(403, "ORIGIN", "허용되지 않은 출처입니다.", null);
-        if (env.SERVER_AI === "off") return fail(404, "AI_OFF", "서버 AI 대전은 지금 쉬고 있어요.", allowed);
-        if (!auth) return fail(404, "AUTH_DISABLED", "회원 로그인은 아직 준비 중이에요.", allowed);
-        const me = await sessionUser(request, backends);
-        if (!me) return fail(401, "UNAUTHENTICATED", "서버 AI 대전은 로그인한 회원만 할 수 있어요.", allowed);
-        if (me.restricted) return fail(403, "SANCTIONED", "이용 제한 중에는 온라인 대전을 할 수 없어요.", allowed);
-        if (await directory.hit("ai:" + me.userId, 6)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.", allowed);
-        const user = env.USERS.get(env.USERS.idFromName(me.userId));
-        const info = await user.seat().catch(() => null);
-        const nick = validateNickname(info?.nickname ?? (await readName(request)));
-        if (!nick.ok) return fail(400, "INVALID_COMMAND", nick.message, allowed);
-        const started = await user.startAi();
-        if (!started.ok) return fail(429, started.code, started.message, allowed);
-        const slot = await directory.allocateFor("ai", [me.userId]);
-        if (!slot.ok) return fail(slot.status, slot.code, slot.message, allowed);
-        const human: SeatSpec = { name: nick.name, identity: { userId: me.userId }, look: info?.look ?? null };
-        const bot: SeatSpec = { name: "AI · 보통", ai: true }; // 1-G: same label format as every other AI seat
-        const humanFirst = (crypto.getRandomValues(new Uint8Array(1))[0] & 1) === 0;
-        const made = await roomStub(slot.code!).createMatched(slot.code!, humanFirst ? [human, bot] : [bot, human], { kind: "ai", public: false });
-        if (!made.ok) {
-          await directory.release(slot.code!);
-          return fail(500, "SERVER", made.message, allowed);
-        }
-        const seat = made.seats[humanFirst ? 0 : 1];
-        return json(201, { code: slot.code, playerId: seat.playerId, token: seat.token }, allowed);
+        return fail(410, "AI_RETIRED", "서버 AI 대전은 종료됐어요. 기기 안에서 하는 AI 대전을 이용해 주세요.", allowed);
       }
       // WebSocket: /ws/:code — origin required, the room accepts it with the Hibernation API.
       if (parts[0] === "ws" && parts.length === 2) {

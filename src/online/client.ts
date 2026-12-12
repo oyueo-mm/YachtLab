@@ -286,7 +286,7 @@ export async function refreshSeats(base: string, now = Date.now()): Promise<(Sav
 
 /* ------------------------------------------------------------- features / public spectating ------------------------------------------------------------- */
 
-export type Features = { /** GUEST-I / OFFLINE-I (Worker GUEST_WALLET / OFFLINE_REWARDS). Missing = off. */ guestWallet?: boolean; offlineRewards?: boolean; quickMatch: boolean; publicSpectate: boolean; signIn: boolean; serverAi?: boolean; economy?: boolean; createSettings?: boolean; defaultTurnTimeoutMs?: number | null; backgroundMatch?: boolean; activity?: boolean; friendPublicSpectate?: boolean; /** INT-1: SOC-1 social v2 (Worker SOCIAL_V2). Missing (older Worker) = off. */ socialV2?: boolean; /** ANALYTICS-2: client-reported play statistics (Worker PLAY_STATS). Missing = off. */ playStats?: boolean };
+export type Features = { /** GUEST-I / OFFLINE-I (Worker GUEST_WALLET / OFFLINE_REWARDS). Missing = off. */ guestWallet?: boolean; offlineRewards?: boolean; quickMatch: boolean; publicSpectate: boolean; signIn: boolean; economy?: boolean; createSettings?: boolean; defaultTurnTimeoutMs?: number | null; backgroundMatch?: boolean; activity?: boolean; friendPublicSpectate?: boolean; /** INT-1: SOC-1 social v2 (Worker SOCIAL_V2). Missing (older Worker) = off. */ socialV2?: boolean; /** ANALYTICS-2: client-reported play statistics (Worker PLAY_STATS). Missing = off. */ playStats?: boolean };
 const featureCache = new Map<string, Promise<Features>>();
 /** Resolved answers (for synchronous checks such as `guestSeat`). */
 const knownFeatures = new Map<string, Features>();

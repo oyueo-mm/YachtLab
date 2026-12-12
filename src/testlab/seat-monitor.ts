@@ -1,7 +1,7 @@
 import { OnlineConnection, type ConnectionStatus } from "../online/client";
 import type { PlayerView } from "../online/server-engine";
 import type { LobbyState, SpectateState } from "../online/wire";
-import { serverAiMove } from "../online/server-ai";
+import { seatAutoMove } from "./seat-ai";
 import type { OnlineAction } from "../online/protocol";
 
 /**
@@ -144,7 +144,7 @@ export class SeatMonitor {
       const turn = view.turn;
       let action: OnlineAction = { type: "roll", keep: [] };
       if (turn.rolls > 0 && turn.dice.length) {
-        const move = serverAiMove(turn.dice, turn.rolls, me.card);
+        const move = seatAutoMove(turn.dice, turn.rolls, me.card);
         action = move.type === "roll" ? { type: "roll", keep: move.keep } : { type: "score", category: move.category };
       }
       this.note({ at: Date.now(), slot: this.slot, kind: "auto-move", detail: JSON.stringify(action) });

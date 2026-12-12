@@ -127,7 +127,6 @@ describe("admin console and engagement in the Workers runtime", () => {
     const s = await call(aa, "/api/admin/sanctions", { userId: ids.member, kind: "suspend", reason: "테스트 정지 사유", days: 1 });
     await call(ba, `/api/admin/actions/${s.body.actionId}/approve`, { confirm: s.body.actionId });
     expect((await call(m, "/api/me/nickname", { nickname: "바뀐이름" })).body.error.code).toBe("SUSPENDED");
-    expect((await call(m, "/api/ai/start", {})).body.error.code).toBe("SANCTIONED");
     const mine = await call(m, "/api/me/sanctions");
     const appeal = await call(m, "/api/me/appeals", { sanctionId: mine.body.sanctions[0].id, text: "테스트 이의제기 내용입니다." });
     expect(appeal.status).toBe(201);

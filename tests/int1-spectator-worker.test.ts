@@ -148,10 +148,9 @@ describe("INT-1 · 관전 구성원 격리 (wrangler dev)", () => {
     const st = await host.cmd({ type: "start" });
     expect(st.ok).toBe(true);
     await expect.poll(() => (watcher.messages as Record<string, any>[]).some((m) => m.t === "view" || m.t === "welcome"), { timeout: 5000 }).toBe(true);
-    // match lock: the players are busy, the watcher may start a server AI match elsewhere
-    expect((await call(a.session, "/api/ai/start", { name: "방장" })).status).toBe(409);
-    const ai = await call(w.session, "/api/ai/start", { name: "관전" });
-    expect(ai.status).toBeLessThan(300);
+    // server AI matches are retired (D-1291): nobody can start one, players or watcher
+    expect((await call(a.session, "/api/ai/start", { name: "방장" })).status).toBe(410);
+    expect((await call(w.session, "/api/ai/start", { name: "관전" })).status).toBe(410);
     // the watcher cannot play in the room match
     const refused = await watcher.cmd({ type: "roll", keep: [] }).catch(() => null);
     expect(refused?.ok ?? false).toBe(false);

@@ -20,8 +20,6 @@ export type OnlineConfig = {
   playingIdleMs: number;
   /** Every room is removed this long after creation, whatever its state (data retention). */
   maxAgeMs: number;
-  /** Server AI matches per UTC day (a sub-budget of dailyRoomLimit). */
-  dailyAiLimit: number;
   /** PR118-02: how long the hub reuses one `/api/activity` aggregate (0 = always fresh, for tests). */
   activityCacheMs: number;
 };
@@ -50,7 +48,6 @@ export function readConfig(env: ConfigVars): OnlineConfig {
     resultIdleMs: num(env.RESULT_IDLE_MS, 10 * 60_000, 1000),
     playingIdleMs: num(env.PLAYING_IDLE_MS, 24 * 3600_000, 1000),
     maxAgeMs: num(env.ROOM_MAX_AGE_MS, 48 * 3600_000, 1000),
-    dailyAiLimit: num(env.DAILY_AI_LIMIT, 100, 0),
     activityCacheMs: Math.min(60_000, num(env.ACTIVITY_CACHE_MS, 10_000, 0)),
   };
 }

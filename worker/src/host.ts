@@ -99,12 +99,6 @@ export const LIFECYCLE = {
   emptyFinishedMs: 3 * 60_000,
   unusedLobbyMs: 2 * 3600_000,
 };
-/**
- * Server AI pacing: one action every `stepMs` (players see it roll, hold and score), and an alarm
- * `fallbackMs` later in case the object was evicted between steps (the alarm wakes it and resumes).
- */
-export const AI_TIMING = { stepMs: 700, fallbackMs: 5_000 };
-
 export class RoomHost {
   room: OnlineRoom | null = null;
   private conns = new Map<HostSocket, RoomConnection>();
@@ -172,32 +166,6 @@ export class RoomHost {
     // socket at all, since the last saved activity.
     this.syncPresence(sockets.length ? this.now() : this.room.touchedAt);
     this.rearm();
-    this.scheduleAi();
-  }
-
-  private aiTimer: ReturnType<typeof setTimeout> | null = null;
-  /** If it is the server AI's turn, play its next action shortly. */
-  private scheduleAi() {
-    if (this.deleted || !this.room?.aiToMove || this.aiTimer) return;
-    this.aiTimer = setTimeout(() => {
-      this.aiTimer = null;
-      void this.runAi();
-    }, AI_TIMING.stepMs);
-  }
-  /** One AI action, then the same bookkeeping as after a player's message. */
-  async runAi() {
-    const room = this.room;
-    if (!room || this.deleted || !room.aiToMove) return;
-    try {
-      await room.aiStep();
-    } catch {
-      /* storage failure: nothing was applied (fail-closed); the alarm retries */
-    }
-    await this.flushRecords();
-    await this.publishIfChanged();
-    for (const s of this.open()) this.remember(s);
-    this.rearm();
-    this.scheduleAi();
   }
 
   get code() {
@@ -256,7 +224,6 @@ export class RoomHost {
       this.room = made.room;
       this.rearm();
       await this.publishIfChanged();
-      this.scheduleAi();
       return { ok: true as const, seats: made.seats };
     } catch (error) {
       return { ok: false as const, message: error instanceof Error ? error.message : "경기를 만들지 못했어요." };
@@ -409,7 +376,6 @@ export class RoomHost {
     this.syncPresence();
     for (const s of this.open()) this.remember(s);
     this.rearm();
-    this.scheduleAi();
     return result;
   }
 
@@ -487,7 +453,6 @@ export class RoomHost {
     // A message may have advanced other sockets (broadcast): remember all of them.
     for (const s of this.open()) this.remember(s);
     this.rearm();
-    this.scheduleAi();
   }
 
   /** Delete all stored data and free the code (idle / max age / empty lobby). */
@@ -511,7 +476,6 @@ export class RoomHost {
       this.rearm();
       return;
     }
-    if (this.aiTimer) clearTimeout(this.aiTimer);
     if (this.published) await Promise.resolve(this.events.publish?.(room.code, null)).catch(() => undefined);
     await Promise.resolve(this.events.activity?.(room.code, null)).catch(() => undefined);
     if (room.kind === "random" && !this.endedSent) await Promise.resolve(this.events.matchEnded?.(room.code)).catch(() => undefined);
@@ -626,8 +590,7 @@ export class RoomHost {
    */
   private rearm() {
     if (this.deleted) return;
-    const aiAt = this.room?.aiToMove ? this.now() + AI_TIMING.fallbackMs : null;
-    const candidates = [this.room?.match.status === "playing" ? this.turnDeadline : null, this.helloDeadline(), this.cleanupAt(), this.seatDeadlines().next, this.retryAt, aiAt].filter((x): x is number => x !== null);
+    const candidates = [this.room?.match.status === "playing" ? this.turnDeadline : null, this.helloDeadline(), this.cleanupAt(), this.seatDeadlines().next, this.retryAt].filter((x): x is number => x !== null);
     if (!candidates.length) return;
     const next = Math.min(...candidates);
     if (this.alarmAt !== null && this.alarmAt <= next) return;
@@ -666,6 +629,5 @@ export class RoomHost {
     if (cleanup !== null && t >= cleanup) return this.remove();
     for (const s of this.open()) this.remember(s);
     this.rearm();
-    this.scheduleAi();
   }
 }

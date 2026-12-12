@@ -13,7 +13,7 @@ import { AuditDetail, AuditTable, type AuditEntry } from "./Audit";
 type SystemData = {
   worker: { ok: boolean; at: number };
   flags: Record<string, boolean | string>;
-  usage: { roomsToday: number; dailyRoomLimit: number; aiRoomsToday: number; dailyAiLimit: number; liveRooms: number; maxRooms: number } | null;
+  usage: { roomsToday: number; dailyRoomLimit: number; liveRooms: number; maxRooms: number } | null;
   hubNow: { waiting?: number; publicRooms?: number; activeRandom?: number; waitMsToday?: { n: number; p50: number | null; p90: number | null } } | null;
   system: { errors: number | null; errorsSince: string | null; daily: { day: string; value: number }[] | null; cleanup: Record<string, number>; missing?: string[] };
   adminEvents: AuditEntry[] | null;
@@ -28,7 +28,6 @@ const FLAGS: Record<string, FlagInfo> = {
   signIn: { label: "회원 로그인", about: "Google 로그인과 회원 계정 기능", env: "Google OAuth 설정(시크릿)" },
   economy: { label: "경제 시스템", about: "코인·보석 지급, 상점, 보상", env: "ECONOMY" },
   diceDraw: { label: "주사위 뽑기", about: "주사위 꾸미기 뽑기", env: "DICE_DRAW" },
-  serverAi: { label: "서버 AI", about: "서버에서 진행하는 AI 대전", env: "SERVER_AI" },
   adminWrites: { label: "관리자 쓰기", about: "보상·코드·공지·제재 같은 관리자 변경 작업(끄면 비상 정지)", env: "ADMIN_WRITES" },
   approval: { label: "승인 방식", about: "초안을 누가 승인하는지", env: "ADMIN_APPROVAL", values: { "single-operator": ["단일 운영자(본인 승인 + 패스키)", "info"], "two-person": ["2인 승인", "ok"] } },
   feedback: { label: "건의 게시판", about: "회원 건의·제보 게시판", env: "FEEDBACK_BOARD" },
@@ -78,7 +77,6 @@ export function System({ ctx }: { ctx: Ctx }) {
             <Card title="서버 사용량과 한도" description="한도에 가까워지면 80% 주의, 95% 한도 임박으로 표시해요. 일일 한도는 UTC 자정(KST 09:00)에 초기화돼요.">
               <Stack gap={4}>
               <Meter label="오늘 만든 방" used={u?.roomsToday} limit={u?.dailyRoomLimit} unit="개" hint="UTC 오늘" />
-              <Meter label="오늘 만든 AI 방" used={u?.aiRoomsToday} limit={u?.dailyAiLimit} unit="개" hint="UTC 오늘" />
               <Meter label="동시 활성 방" used={u?.liveRooms} limit={u?.maxRooms} unit="개" hint="지금" />
               </Stack>
             </Card>

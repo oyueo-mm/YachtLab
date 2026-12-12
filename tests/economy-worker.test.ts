@@ -70,10 +70,10 @@ afterAll(async () => {
 afterEach(() => closeAllClients());
 
 /** Full sign-in: start → (provider) → callback → one-time code → session. */
-async function login(sub: string): Promise<{ session: string; userId: string }> {
+async function login(sub: string, ip?: string): Promise<{ session: string; userId: string }> {
   const cs = "client-state-" + sub.padEnd(30, "x");
   const csHash = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(cs))));
-  const start = await fetch(worker.url + "/auth/google/start?cs=" + csHash, { redirect: "manual" });
+  const start = await fetch(worker.url + "/auth/google/start?cs=" + csHash, { redirect: "manual", ...(ip ? { headers: { "CF-Connecting-IP": ip } } : {}) });
   const to = new URL(start.headers.get("location")!);
   const cookie = start.headers.get("set-cookie")!.split(";")[0];
   const code = "code-" + sub + "-" + Math.random().toString(36).slice(2);
@@ -144,8 +144,6 @@ describe("경제 통합 시나리오 (wrangler dev + 가짜 로컬 로그인)", 
     const [member, guest] = await Promise.all([queue(a.session, "동시대전", 81), queue(null, "매칭상대", 82)]);
     expect(member).toMatchObject({ t: "error", code: "UNAVAILABLE" });
     expect(guest).toMatchObject({ t: "error", code: "UNAVAILABLE" });
-    const blocked = await call(a.session, "/api/ai/start", { name: "동시대전" });
-    expect(blocked.status).toBe(409);
     expect((await host.cmd({ type: "resign" })).ok).toBe(true);
     const waiter = starts[0].ok ? second : first;
     await expect.poll(async () => (await waiter.cmd({ type: "start" })).ok).toBe(true);
@@ -341,31 +339,12 @@ describe("경제 통합 시나리오 (wrangler dev + 가짜 로컬 로그인)", 
     const after = (await call(a.session, "/api/me/economy")).body.snapshot;
     expect(after.ledger.find((l: { id: string }) => l.id === "m:" + c2a.view!.matchId)).toBeUndefined();
 
-    // server AI match (members only): the room plays the AI; completion pays 7 (+2 win) + boost
-    const ai = await call(a.session, "/api/ai/start", { name: "앨리스" });
-    expect(ai.status).toBe(201);
-    const cai = new Client(worker.url, ai.body.code);
-    const wai = (await cai.hello(ai.body.token)) as Extract<import("../src/online/wire").ServerMessage, { t: "welcome" }>;
-    expect(wai.ai?.level).toBe("보통");
-    for (let guard = 0; guard < 400 && cai.view?.status !== "finished"; guard++) {
-      await new Promise((r) => setTimeout(r, 100));
-      if (!cai.view?.legal) continue;
-      if (cai.view.turn!.rolls === 0) await cai.cmd({ type: "roll", keep: [] });
-      else await cai.cmd({ type: "score", category: [...cai.view.legal.scores].sort((x, y) => y.points - x.points)[0].category });
-    }
-    expect(cai.view!.status).toBe("finished");
-    await new Promise((r) => setTimeout(r, 800));
-    const aiRow = (await call(a.session, "/api/me/economy")).body.snapshot.ledger.find((l: { id: string }) => l.id === "m:" + cai.view!.matchId);
-    // after 10 rewarded matches today the flat 11th–30th amount applies (3), otherwise (@4) 1 + score part (≤ 12)
-    // (+2 win) + 5 boost, within the first 5 rewarded matches of the day the daily match bonus is in the same row, and
-    // among Alice's first 3 rewarded matches ever the first-match bonus (+50)
-    const dmb = Math.max(...ECONOMY.dailyMatchBonus.online);
-    expect(aiRow.coins === 3 || (aiRow.coins >= 1 + 5 && aiRow.coins <= 1 + ECONOMY.scoreCoins.max + 2 + 5 + dmb + Math.max(...ECONOMY.firstMatches)), String(aiRow.coins)).toBe(true);
-    expect((await (await fetch(worker.url + "/api/admin/ledger/" + a.userId, { headers: { authorization: "Bearer " + ADMIN } })).json()).ok).toBe(true);
+    // server AI matches are retired (D-1291): the start route is gone and no reward path remains for it
+    expect((await call(a.session, "/api/ai/start", { name: "앨리스" })).status).toBe(410);
 
     // delete and sign in again: everything is gone and there is no second new-member grant
     expect((await call(a.session, "/api/me/delete", { confirm: "DELETE" })).status).toBe(200);
-    const again = await login("alice");
+    const again = await login("alice", "203.0.113.9"); // own sign-in budget: the removed AI wait used to space this out
     expect(again.userId).toBe(a.userId);
     expect((await call(again.session, "/api/me/economy")).body.snapshot.wallet).toEqual({ coins: 0, gems: 0 });
     const metrics = await (await fetch(worker.url + "/api/admin/metrics", { headers: { authorization: "Bearer " + ADMIN } })).json();

@@ -1,5 +1,7 @@
 # 서버 검증 AI 대전 (제품 Phase 4.5, 2026-11-24)
 
+> **폐기됨(D-1290 진입 제거, D-1291 Worker 폐기, 2026-12-12).** 이 문서는 과거 설계 기록이다. 경기 기록·보상은 보존하고 Worker는 더 이상 AI 좌석을 만들거나 두지 않는다. AI 수 모듈은 `src/testlab/seat-ai.ts`로 옮겼다.
+
 > 결정 기록: DECISIONS D-039. 사전 분석: [STORAGE-AND-AI-MATCH-SECURITY](./STORAGE-AND-AI-MATCH-SECURITY.md) §5.
 
 ## 1. Workers Free에서 실행 가능한 AI·구조 검증
