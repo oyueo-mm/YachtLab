@@ -213,6 +213,15 @@ test.describe("아트 팩 연구실", () => {
     await expect.poll(() => page.evaluate(() => (window as unknown as { __yachtlabArtPack: Handle }).__yachtlabArtPack.views().map((v) => v.id).join(",")), { timeout: 20000 }).toBe("legacy,deep_sea.diag-a");
     await page.waitForTimeout(600);
     await expect(page.getByTestId("apl-error")).toHaveCount(0);
+    // three candidates side by side, and another dice from the catalog on the same board
+    await tap(lab.getByRole("button", { name: "시안 3개 비교", exact: true }));
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __yachtlabArtPack: Handle }).__yachtlabArtPack.views().length), { timeout: 20000 }).toBe(3);
+    const diceOptions = await page.getByTestId("apl-dice").locator("option").evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).filter(Boolean));
+    expect(diceOptions.length).toBeGreaterThan(3);
+    await page.getByTestId("apl-dice").selectOption(diceOptions[1]);
+    await page.getByTestId("apl-dice-level").selectOption("3");
+    await page.waitForTimeout(500);
+    await expect(page.getByTestId("apl-error")).toHaveCount(0);
     // board sizes
     await tap(lab.getByRole("button", { name: "폰 세로(약 360×300)" }));
     const box = await page.getByTestId("apl-stage").boundingBox();

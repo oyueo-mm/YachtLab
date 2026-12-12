@@ -4,11 +4,13 @@
   "goal": "ART-NEXT-GENERATION-1 엔진 쪽: 아트 팩 엔진 확장(생물·연출·흐름·굴절·안개·최소 레벨), 기존 보드판 Lv 전수 조사, 8테마 일괄 에셋 요청서, 연구실 보강. 운영 화면 불변",
   "cycle": "NEXT-UX",
   "track": "ART-RESET",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Build an art-first board pipeline",
   "branch": "claude/project-thread-7z52v3",
-  "prs": [],
-  "head": null,
+  "prs": [
+    610
+  ],
+  "head": "df6a3bc98bd9c019d3314ece368ab7917c1ff213",
   "last_success_step": "엔진 확장·단위 시험 13건·연구실 시험 통과(소프트웨어 렌더), 전수 조사표·일괄 요청서 작성",
   "tests": [
     {
@@ -27,12 +29,7 @@
   "depends_on": [
     "ART-RESET-1-PIPELINE"
   ],
-  "remaining": [
-    "전체 vitest·빌드·PR·CI·독립 검증(medium)·병합",
-    "OWNER가 8테마 에셋을 만들어 연구실에서 비교",
-    "팩 소리 재생(채택 뒤)",
-    "실기기 GPU 값 미측정"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "생물은 시드 고정 CPU 곡선 경로 시뮬레이션, 좌우 왕복·맥동·순간이동 금지",
@@ -57,22 +54,22 @@
     }
   ],
   "next_steps": [
-    "PR 생성 → ci-result → 독립 검증 → 병합 → OWNER 에셋 도착 시 연구실 통합"
+    "병합 완료(PR #610). 후속: ART-TRACK-B-1"
   ],
   "delivery": {
     "priority": "P2",
     "risk": "medium",
     "verification": {
       "scope": "연구실 전용 경로·운영 보드판 불변·격리 시험",
-      "status": "pending"
+      "status": "passed",
+      "sha": "df6a3bc98bd9c019d3314ece368ab7917c1ff213"
     },
     "merge": {
-      "state": "waiting",
-      "blocked_by": "ci-result·독립 검증(medium)"
+      "state": "merged"
     },
     "deploy": {
       "path": "pages",
-      "state": "pending",
+      "state": "deployed",
       "live_check": "not_run"
     },
     "integration": {
@@ -91,5 +88,5 @@
     "rationale": "일반 기능 개발·연구 문서",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-12T10:26:00Z"
+  "updated_at": "2026-12-12T19:25:00Z"
 }

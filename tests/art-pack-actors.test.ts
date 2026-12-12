@@ -103,6 +103,36 @@ describe("art pack creatures", () => {
   });
 });
 
+describe("insects: flutter, hop and layers", () => {
+  const track = (d: ActorDef, seconds = 40) => {
+    const s = new ActorSim([d], asp, "ins");
+    const pts: { x: number; y: number }[] = [];
+    for (let i = 0; i < seconds / 0.02; i++) { s.advance(0.02, env); const a = s.draw(env)[0]; if (a) pts.push({ x: a.x, y: a.y }); }
+    return pts;
+  };
+  it("a fluttering insect beats across its path, a plain one does not", () => {
+    const base = fish({ every: [100, 100], delay: 0.1, speed: [0.06, 0.06], speedVar: 0, path: { from: "left", curve: 0 } });
+    const wiggle = (pts: { y: number }[]) => { let flips = 0; for (let i = 2; i < pts.length; i++) if ((pts[i].y - pts[i - 1].y) * (pts[i - 1].y - pts[i - 2].y) < 0) flips++; return flips; };
+    expect(wiggle(track({ ...base, flutter: { amp: 0.02, freq: 4 } }))).toBeGreaterThan(wiggle(track(base)) + 20);
+  });
+  it("a hopper moves in bursts with rests between, and rises during a hop", () => {
+    const d = fish({ every: [100, 100], delay: 0.1, speed: [0.05, 0.05], speedVar: 0, path: { from: "left", curve: 0 }, hop: { height: 0.06, duration: 0.4, rest: [0.8, 1.2] } });
+    const pts = track(d, 20);
+    let still = 0, moving = 0;
+    for (let i = 1; i < pts.length; i++) (Math.abs(pts[i].x - pts[i - 1].x) < 1e-5 ? still++ : moving++);
+    expect(still).toBeGreaterThan(moving);
+    expect(moving).toBeGreaterThan(20);
+    const ys = pts.map((p) => p.y);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(0.04);
+  });
+  it("layer, flutter and hop are checked by the manifest", () => {
+    const m = (a: object) => parseManifest({ ...ok(), actors: [{ id: "f", image: "fish", size: 0.1, every: [5, 9], speed: [0.05, 0.1], ...a }] });
+    expect(m({ layer: "back", flutter: { amp: 0.01, freq: 5 }, hop: { height: 0.05, duration: 0.3, rest: [0.5, 1] } }).manifest).not.toBeNull();
+    expect(m({ layer: "middle" }).manifest).toBeNull();
+    expect(m({ hop: { height: 0.05, duration: 0.3, rest: [2, 1] } }).manifest).toBeNull();
+  });
+});
+
 describe("levels and quality", () => {
   it("a level-1 object is in every level, a level-3 object only at Lv.3, and a high-quality one is dropped on low devices", () => {
     expect(shownAt({}, 1, 72)).toBe(true);
