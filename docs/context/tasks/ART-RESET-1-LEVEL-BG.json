@@ -4,7 +4,7 @@
   "goal": "강화 단계 배경 불일치 수정: 차세대(WebGL2) 보드판이 Lv.1에서 마운트되지 않고 Lv.2에서 배경이 바뀌던 결함. 장면 정의 하나(board-scene-def)로 Lv.1부터 같은 장면, 레벨 전환은 setLevel(재생성 없음)",
   "cycle": "NEXT-UX",
   "track": "ART-RESET-1",
-  "status": "merged",
+  "status": "done",
   "thread": "Fix board level background mismatch",
   "branch": "claude/project-thread-uy97ct",
   "prs": [
