@@ -99,5 +99,5 @@ void main(){
 }`;
 export const arcadeScene = () => new SimScene("board.arcade_screen", UPDATE, DRAW, (rt, sp) => {
   for (const im of rt.input.takeImpacts()) sp.add(im.x, im.y, 0.06 + 0.04 * im.s, 0.8 + 0.3 * im.s, 0.6 * im.s, 0);
-  for (const d of rt.input.dice.values()) if (d.resting) sp.add(d.x, d.y, 0.05, 0, 0, 0.7);
+  for (const d of rt.input.dice.values()) if (d.resting) sp.addRim(d.x, d.y, d.id, 0.05, 0, 0, 0.7);
 });
