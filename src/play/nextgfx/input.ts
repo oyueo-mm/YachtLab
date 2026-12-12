@@ -20,6 +20,8 @@ export class DiceInput {
   readonly dice = new Map<number, Die>();
   private impacts: Impact[] = [];
   private bigs: Big[] = [];
+  /** Dice kept (held) since last taken: a plain count, the event carries no position. Only the art pack answers it. */
+  private keeps = 0;
   /** Counts "roll" events; scenes that keep a mark under resting dice release it when this changes. */
   rolls = 0;
   /** True once the 3D table has sent a die path (the tray then drives scenes with movement, not just hits). */
@@ -78,6 +80,9 @@ export class DiceInput {
         }
         break;
       }
+      case "hold":
+        this.keeps++;
+        break;
       case "straight": case "full": case "small": case "bonus": case "yacht": case "win":
         this.bigs.push(e.type);
         break;
@@ -92,8 +97,13 @@ export class DiceInput {
     for (const d of this.dice.values()) if (!d.resting && now - d.seen > STALE_MS) { d.resting = true; d.vx = d.vy = d.speed = 0; }
   }
   takeImpacts() { const a = this.impacts; this.impacts = []; return a; }
+  /** The impacts and big moments waiting, without consuming them (a scene that shares the layer with another reads, the last one takes). */
+  peekImpacts(): readonly Impact[] { return this.impacts; }
+  peekBigs(): readonly Big[] { return this.bigs; }
+  peekKeeps() { return this.keeps; }
+  takeKeeps() { const n = this.keeps; this.keeps = 0; return n; }
   takeBigs() { const a = this.bigs; this.bigs = []; return a; }
-  clear() { this.impacts = []; this.bigs = []; }
+  clear() { this.impacts = []; this.bigs = []; this.keeps = 0; }
   dispose() {
     this.off?.();
     this.rect?.dispose();
