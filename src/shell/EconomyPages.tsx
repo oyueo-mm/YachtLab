@@ -364,7 +364,7 @@ function ItemDetail({ item, initialLevel, unlocked, onClose, children, status, n
             {status && <p className="item-detail-status">{status}</p>}
             {season && <p className="item-level-note item-limited-note"><b>기간 한정</b> {season.name} · {saleDate.format(season.start)} ~ {saleDate.format(season.end)} (한국 시간){remainingText(item.season!, now)}. 판매가 끝나도 이미 가진 상품은 계속 쓸 수 있어요. {season.rerun}</p>}
             {/* A dice/board collection is already explained by the preview's combo switch; say it once. */}
-            {collectionsOf(item.id).filter((c) => !(comboStage && c.dice.length && c.boards.length)).map((c) => <p key={c.id} className="item-level-note item-collection-note" style={{ "--col": c.color } as React.CSSProperties}><b>{c.name} 컬렉션</b> · 같은 컬렉션의 주사위와 보드판을 함께 장착하면 시너지 연출: {c.synergy}</p>)}
+            {collectionsOf(item.id).filter((c) => !(comboStage && c.dice.length && c.boards.length)).map((c) => <p key={c.id} className="item-level-note item-collection-note" style={{ "--col": c.color } as React.CSSProperties}><b>{c.name} 컬렉션</b></p>)}
           </div>
         </div>
         {/* Buy / upgrade / equip stay reachable at the bottom of the sheet while the body scrolls. */}
@@ -706,7 +706,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
           )}
           {activeCollection && (() => {
             const p = collectionProgress(activeCollection, ownedIds);
-            return <p className="collection-banner" style={{ "--col": activeCollection.color } as React.CSSProperties}><b>{activeCollection.name} 컬렉션</b> {member ? `보유 ${p.have}/${p.total}` : `${p.total}개 상품`} · 시너지: {activeCollection.synergy}</p>;
+            return <p className="collection-banner" style={{ "--col": activeCollection.color } as React.CSSProperties}><b>{activeCollection.name} 컬렉션</b> {member ? `보유 ${p.have}/${p.total}` : `${p.total}개 상품`}</p>;
           })()}
           {busy && <p className="econ-note" role="status"><BrandMark /> 처리 중…</p>}
           {notice && !open && <p className="econ-ok" role="status">{notice}</p>}
@@ -1163,7 +1163,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                   {saveError && <button type="button" className="text-button" onClick={() => change(() => saveError.attempted)}>다시 시도</button>}
                 </div>
               </section>
-              {synergy ? <p className="collection-banner active" style={{ "--col": synergy.color } as React.CSSProperties}><b>{synergy.name} 시너지 켜짐</b> · {synergy.synergy}</p>
+              {synergy ? <p className="collection-banner active" style={{ "--col": synergy.color } as React.CSSProperties}><b>{synergy.name} 시너지 켜짐</b></p>
                 : (() => {
                   const hint = COLLECTIONS.find((c) => c.dice.includes(draft.dice) || c.boards.includes(draft.board));
                   return hint ? <p className="collection-banner" style={{ "--col": hint.color } as React.CSSProperties}><b>{hint.name} 컬렉션</b> · 같은 테마의 {hint.dice.includes(draft.dice) ? "보드판" : "주사위"}을 함께 장착하면 시너지 연출이 켜져요.</p> : null;

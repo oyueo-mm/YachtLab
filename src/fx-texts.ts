@@ -1,6 +1,7 @@
 import { COLLECTION2_KO as C2 } from "./i18n/collection2-ko";
 import { COLLECTION3_KO as C3 } from "./i18n/collection3-ko";
 import { COLLECTION4_KO as C4 } from "./i18n/collection4-ko";
+import { COLLECTION5_KO as C5 } from "./i18n/collection5-ko";
 /**
  * Level descriptions of the dice and board upgrade effects (shop, catalog, server). The effect data
  * itself lives in dice-fx.ts / board-fx.ts and loads with the 3D table or the board layer only.
@@ -46,6 +47,7 @@ export const DICE_FX_TEXT: Record<string, [string, string]> = {
   "dice.cookie": C2.fx["dice.cookie"],
   "dice.pebble": C2.fx["dice.pebble"],
   "dice.ink_hanji": C3.fx["dice.ink_hanji"],
+  "dice.sea_pearl": C5.fx["dice.sea_pearl"],
   "dice.abyss": [ "심해의 발광 입자가 은은하게 따라와요", "착지하면 기포가 솟고 발광 물결이 두 겹으로 퍼져요"]
 };
 

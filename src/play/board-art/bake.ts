@@ -82,6 +82,22 @@ async function bake(key: string) {
   }
 }
 
+/** Does this board have a redrawn floor, and is its bitmap already on :root? (`--art-<key>`) */
+export function boardFloorPending(boardId: string | null | undefined): boolean {
+  const key = boardId ? FLOOR_OF[boardId] : undefined;
+  return !!key && typeof document !== "undefined" && !document.documentElement.style.getPropertyValue(`--art-${key}`);
+}
+/**
+ * ART-NEXT-GENERATION-1 §6: the item detail needs the current floor now, not at the next idle slot behind whatever the shop list queued.
+ * Resolves once `--art-<key>` is set (or the bake failed), so the preview can show the latest still art first and never an older fallback.
+ */
+export async function bakeBoardFloorNow(boardId: string | null | undefined): Promise<void> {
+  const key = boardId ? FLOOR_OF[boardId] : undefined;
+  if (!key || !boardFloorPending(boardId)) return;
+  started.delete(key);
+  await bake(key);
+}
+
 /**
  * Bake a floor when a board that uses it first comes (nearly) on screen.
  * MOBILE-PERF-1 (D-1270): it used to bake as soon as any element with the class existed, so the shop home (a card per board, most of them

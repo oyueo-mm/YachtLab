@@ -13,6 +13,7 @@
  */
 import { COLLECTION3_KO as C3 } from "../i18n/collection3-ko";
 import { COLLECTION4_KO as C4 } from "../i18n/collection4-ko";
+import { COLLECTION5_KO as C5 } from "../i18n/collection5-ko";
 import { COLLECTION2_KO as C2 } from "../i18n/collection2-ko";
 export type FxShape =
   | "dot" | "glow" | "spark" | "ember" | "flame" | "smoke" | "crystal" | "snow" | "star" | "petal" | "leaf"
@@ -322,6 +323,13 @@ export const DICE_FX: Record<string, DiceFxProfile> = {
     impact: { burst: [e("petal", ["#ffc4d6", "#ffffff"], 4, { speed: [40, 80], spin: 7, drag: 0.4 })] },
     land: { burst: [e("petal", ["#ffc4d6", "#ffe3ea", "#ff9fba"], 14, { speed: [30, 90], spin: 7, gravity: 30, drag: 0.5, life: [0.9, 1.3], size: [2.5, 5] })], ring: [ring("#ffc4d6", 28, { life: 0.8, fill: "rgba(255,196,214,0.10)" })] },
     sound: "chime",
+  },
+  "dice.sea_pearl": {
+    lv2: C5.fx["dice.sea_pearl"][0], lv3: C5.fx["dice.sea_pearl"][1],
+    trail: [e("bubble", ["#d9fffa", "#ffffff"], 0.8, { gravity: -40, speed: [6, 14], life: [0.5, 0.8], size: [1.5, 3] }), e("glow", ["#6fe9dc"], 0.5, { speed: [2, 8], life: [0.4, 0.6], size: [1.5, 3], glow: true, alpha: 0.7 })],
+    impact: { burst: [e("bubble", ["#d9fffa", "#ffffff"], 5, { speed: [30, 70], gravity: -30, size: [1.5, 3.5] })] },
+    land: { burst: [e("bubble", ["#d9fffa", "#7fe8dc", "#ffffff"], 11, { speed: [30, 80], gravity: -50, life: [0.6, 1], size: [1.5, 4] })], ring: [ring("#7fe8dc", 26, { width: 2.5, life: 0.7 }), ring("#ffffff", 38, { delay: 0.1, width: 1.2, life: 0.8 })] },
+    sound: "glass",
   },
   "dice.abyss": {
     lv2: "심해의 발광 입자가 은은하게 따라와요", lv3: "착지하면 기포가 솟고 발광 물결이 두 겹으로 퍼져요",

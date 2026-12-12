@@ -1,0 +1,43 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ART-NEXT-GENERATION-1-SHOP",
+  "goal": "황금·네온·바다 컬렉션 정리와 상품 상세 미리보기 개선(ART-NEXT-GENERATION-1 §5·6)",
+  "cycle": "ART",
+  "track": "SHOP",
+  "status": "in_progress",
+  "thread": "Fix shop previews and collection lineup",
+  "branch": "claude/project-thread-52ul3l",
+  "prs": [],
+  "head": "",
+  "last_success_step": "구현·vitest 통과",
+  "tests": [
+    {
+      "name": "npm test",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "UI 시험 갱신",
+    "PR·독립 검증(보안·경제)",
+    "수동 Worker 승인 여부 확인"
+  ],
+  "decisions": [
+    {
+      "what": "바다 등급 유지(에픽), 전설 상향은 조사 문서만",
+      "why": "OWNER 경제 정책 승인 필요",
+      "ref": "D-1320"
+    }
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "rationale": "일반 UI·카탈로그 개발",
+    "verified": "unverifiable"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  }
+}

@@ -121,6 +121,13 @@ export function ItemThumb({ item, level = 1, size = 64 }: { item: ItemDef; level
   );
 }
 
+/** The level the player really has on the worn die / board when that item is the preview partner (the partner is previewed as worn). */
+function other0(own: PublicLook | null | undefined, partner: ItemDef | null): number | null {
+  if (!own || !partner) return null;
+  const lv = partner.id === own.dice ? own.diceLv : partner.id === own.board ? own.boardLv : undefined;
+  return lv ? Math.max(1, Math.min(lv, partner.maxLevel)) : null;
+}
+
 /** A look that shows exactly this item (everything else default) — for previews. */
 function lookWith(item: ItemDef, level: number, equipped?: PublicLook | null): PublicLook {
   // Cosmetic slots that are shown together (nickname + title + frame) start from what the player wears.
@@ -148,7 +155,8 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
   const [token] = useState(claimStage);
   const [active, setActive] = useState(true);
   useEffect(() => onStageChange(() => setActive(isActiveStage(token))), [token]);
-  const [pairOwn, setPairOwn] = useState(!!partnerId);
+  // ART-NEXT-GENERATION-1 §6: a board detail starts with the die the player really wears (and its level); nothing is equipped by it.
+  const [pairOwn, setPairOwn] = useState(!!partnerId || item.category === "board");
   const stage = useRef<PreviewStageHandle>(null);
   const [replay, setReplay] = useState(0);
   const [pair, setPair] = useState(false);
@@ -202,7 +210,8 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
     const boardItem = item.category === "board" ? item : partner;
     const diceItem = item.category === "dice" ? item : partner;
     // The pair is shown at the chosen level on both sides (the game uses the lower of the two levels).
-    const lv = (other: ItemDef | null) => (other ? (other === item ? level : Math.min(level, other.maxLevel)) : 1);
+    const ownLv = other0(own, partner);
+    const lv = (other: ItemDef | null) => (other ? (other === item ? level : ownLv ?? Math.min(level, other.maxLevel)) : 1);
     return (
       <div className="item-stage">
         {/* One stage with the FxPreview interface (FX-1): dice table, board layers, synergy and moments. */}
@@ -227,7 +236,7 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
         {collection && (
           <label className="stage-pair">
             <input type="checkbox" checked={pair} onChange={(e) => { setPair(e.target.checked); if (e.target.checked) setPairOwn(false); }} />
-            <span><b>{collection.name} 컬렉션 미리보기</b>{pair && <small className="stage-pair-detail"> · {collection.synergy}</small>}</span>
+            <span><b>{collection.name} 컬렉션 미리보기</b></span>
           </label>
         )}
         {ownChoice && !(collection && (collection.dice.includes(ownChoice.id) || collection.boards.includes(ownChoice.id)) && pair) && (

@@ -9,6 +9,7 @@ import { BonusPreview } from "../bonus-moment";
 import { itemById, lookAt } from "../economy/live/catalog";
 import { synergyOf } from "../economy/live/collections";
 import { diceMaterial } from "../sound-packs";
+import { bakeBoardFloorNow, boardFloorPending } from "../play/board-art/bake";
 import { diceFx } from "../dice3d/dice-fx";
 import { playSfx, unlockAudio, type Sfx, type SfxOptions, type Surface } from "../sound";
 import { diceRenderer, motionLevel, useSettings, type DiceRenderer } from "../settings";
@@ -99,6 +100,17 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
   const material = diceMaterial(diceId ?? undefined, look ?? undefined);
   const theme = boardTheme(boardItem, bLv, motionLevel(settings) === "full");
   const synergy = synergyOf(diceId ?? undefined, boardId ?? undefined);
+
+  // ART-NEXT-GENERATION-1 §6: until the board's current still art is baked the tray shows a plain neutral colour (never an older gradient);
+  // the bake starts at once (not at the next idle slot) and the art fades in; the live layer then moves the same picture.
+  const [artPending, setArtPending] = useState(() => boardFloorPending(boardId));
+  useEffect(() => {
+    if (!boardFloorPending(boardId)) { setArtPending(false); return; }
+    let live = true;
+    setArtPending(true);
+    void bakeBoardFloorNow(boardId).finally(() => live && setArtPending(false));
+    return () => { live = false; };
+  }, [boardId]);
 
   const [bonusReplay, setBonusReplay] = useState(0);
   const throwWith = (faces?: number[], fresh = false) => {
@@ -199,7 +211,7 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
 
   const state = { dice, order: [0, 1, 2, 3, 4], rolls: Math.max(1, rolls) };
   return (
-    <section ref={host} className={"game-board throw-tray stage-board fx-preview " + className + theme.className} style={theme.style} aria-label={label} data-fx-preview="" data-dice={diceId ?? ""} data-board={boardId ?? ""}>
+    <section ref={host} className={"game-board throw-tray stage-board fx-preview " + className + theme.className} style={theme.style} aria-label={label} data-fx-preview="" data-art-pending={artPending ? "" : undefined} data-dice={diceId ?? ""} data-board={boardId ?? ""}>
       <DiceArea key={tableKey} state={state} onRendererReady={onTableReady} forceRenderer={renderer ?? diceRenderer(settings)} colors={look} material={material} soundEnabled={sound} interactive animate rollEvent={rollEvent} onToggle={(id) => setDice((prev) => prev.map((d) => (d.id === id ? { ...d, held: !d.held } : d)))} />
       {boardItem && <BoardFx itemId={boardItem.id} level={bLv} host={host} sound={sound} legacy={legacyBoard} />}
       <BonusPreview replay={bonusReplay} sound={sound} />
