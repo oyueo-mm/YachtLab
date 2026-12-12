@@ -24,7 +24,7 @@ export function BonusProgress({ card }: { card: Card }) {
   const just = useJustAchieved(achieved);
   return (
     <div className={"bonus-progress" + (achieved ? " achieved" : "") + (just ? " just" : "")}>
-      <strong>{achieved ? "+35" : points + " / 63"}</strong>
+      <strong>{achieved ? "+35" : points + "/63"}</strong>
       <small>{achieved ? "달성!" : finished ? remaining + "점 부족" : remaining + "점 남음"}</small>
       <div className="bonus-track" role="progressbar" aria-label="상단 보너스 진행도" aria-valuemin={0} aria-valuemax={63} aria-valuenow={Math.min(63, points)}>
         <i style={{ width: Math.min(100, (points / 63) * 100) + "%" }} />
