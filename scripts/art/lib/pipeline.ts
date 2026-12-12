@@ -4,9 +4,10 @@ import type { Codec } from "./codec";
 import { candidateScore, consistencyScore, evaluateAsset } from "./evaluate";
 import type { JudgeResult } from "./judge";
 import { LimitError, Meter, type Limits } from "./limits";
-import { buildManifest, packSheet, pingPong, type MapFiles, type Produced } from "./pack";
+import { evaluateFrames, loopFrames, registerFrames } from "./frames";
+import { buildManifest, packSheet, type MapFiles, type Produced } from "./pack";
 import { alphaBounds, blankRgba, chromaKey, colorTransfer, coverCrop, crop, deriveMaps, dominantPalette, fitBox, hexToRgb, makeSeamless, MAP_SIDE, paste, unionTrim } from "./pixels";
-import { buildPrompt, keyOf, posePrompt, recommendDirections, seedFor } from "./prompts";
+import { buildPrompt, keyOf, posePrompt, recommendDirections, refineHints, seedFor } from "./prompts";
 import { estimate } from "./providers";
 import { validatePack } from "./validate";
 import type { AssetSpec, CandidateRecord, Direction, Evaluation, Provider, Rgba, RunRecord, RunsFile, ThemeFile } from "./types";
@@ -41,14 +42,21 @@ type Concept = { direction: Direction; seed: number; image: Rgba; ev: Evaluation
 
 export class Runner {
   readonly meter: Meter;
+  /** Improvement-only retries spent so far in this run. */
+  improved = 0;
   constructor(private readonly d: Deps) { this.meter = new Meter(d.limits, d.usage); }
 
-  /** One provider call with the retry rule: errors and failed quality gates are retried with a new seed, up to maxRetriesPerAsset; every attempt is charged. */
-  private async gen<T>(p: Provider, key: string, tag: string, req: { prompt: string; width: number; height: number; references?: Uint8Array[] }, accept: (img: Rgba) => { value: T; ok: boolean; q: number }): Promise<T> {
+  /**
+   * One provider call with the retry rule: errors and failed quality gates are retried with a new seed, up to maxRetriesPerAsset; every attempt is charged.
+   * Auto-improvement: a picture that passes the gates but scores under `qualityTarget` is also retried (while the run's improvement budget lasts), and the
+   * failed measurements of the previous attempt are added to the prompt. The best attempt is kept.
+   */
+  private async gen<T>(p: Provider, key: string, tag: string, req: { prompt: string; width: number; height: number; references?: Uint8Array[] }, accept: (img: Rgba) => { value: T; ok: boolean; q: number; ev?: Evaluation }): Promise<T> {
     const tries = this.d.importDir ? 1 : 1 + this.d.limits.maxRetriesPerAsset;
-    let best: { value: T; q: number } | null = null, lastErr: unknown = null;
+    const target = this.d.importDir || key.startsWith("concept-") ? 0 : this.d.limits.qualityTarget; // concepts already get several seeds per direction
+    let best: { value: T; q: number } | null = null, lastErr: unknown = null, hints = "";
     for (let a = 0; a < tries; a++) {
-      const full = { ...req, seed: seedFor(this.d.runId, key, a), steps: undefined as number | undefined, tag };
+      const full = { ...req, prompt: hints ? `${req.prompt} ${hints}` : req.prompt, seed: seedFor(this.d.runId, key, a), steps: undefined as number | undefined, tag };
       const est = estimate(p, full);
       this.meter.charge(p.caps, est, a > 0);
       try {
@@ -56,8 +64,15 @@ export class Runner {
         this.meter.settle(p.caps, est, out);
         const r = accept(await this.d.codec.decode(out.image));
         if (!best || r.q > best.q) best = { value: r.value, q: r.q };
-        if (r.ok) return r.value;
-        this.d.log(`  retry ${key}: quality check failed (attempt ${a + 1}/${tries})`);
+        const good = r.ok && r.q >= target;
+        if (good) return r.value;
+        if (r.ok && a + 1 < tries) {
+          // only quality is short: spend from the improvement budget, or stop here with the best attempt
+          if (this.improved >= this.d.limits.maxImproveRetriesPerRun) return best.value;
+          this.improved++;
+        }
+        hints = refineHints((r.ev?.checks ?? []).filter((c) => c.score < 0.6).sort((x, y) => x.score - y.score));
+        this.d.log(`  retry ${key}: ${r.ok ? `score ${r.q} under target ${target}` : "quality check failed"} (attempt ${a + 1}/${tries})${hints ? " with hints" : ""}`);
       } catch (e) {
         if (e instanceof LimitError) throw e;
         lastErr = e; this.meter.failed++;
@@ -93,7 +108,7 @@ export class Runner {
           const [x, y, cw, ch] = coverCrop(img.w, img.h, bw, bh);
           const cropped = crop(img, x, y, cw, ch);
           const ev = evaluateAsset("base", cropped, { direction: dir, upscale: bw / cw });
-          return { value: { image: cropped, ev }, ok: !ev.hardFail, q: ev.score };
+          return { value: { image: cropped, ev }, ok: !ev.hardFail, q: ev.score, ev };
         });
         out.push({ direction: dir, seed: s, image: c.image, ev: c.ev, score: c.ev.score });
       }
@@ -156,7 +171,7 @@ export class Runner {
         const g = await this.gen(this.d.assets, `base-${name}`, "base", { prompt: posePrompt(buildPrompt(theme, c.direction, baseSpec), "same scene composition at higher detail", true), width: bw, height: bh, references: [anchorPng] }, (img) => {
           const [x, y, cw, ch] = coverCrop(img.w, img.h, bw, bh); const cr = crop(img, x, y, cw, ch);
           const ev = evaluateAsset("base", cr, { direction: c.direction, upscale: bw / cw });
-          return { value: { image: cr, ev }, ok: !ev.hardFail, q: ev.score };
+          return { value: { image: cr, ev }, ok: !ev.hardFail, q: ev.score, ev };
         });
         if (g.ev.score >= baseEv.score - 0.05) { base = g.image.w === bw ? g.image : await codec.resize(g.image, bw, bh); baseEv = g.ev; }
       } catch (e) { if (e instanceof LimitError) throw e; this.d.log(`  base regeneration skipped: ${(e as Error).message}`); }
@@ -174,7 +189,7 @@ export class Runner {
           const img = await this.genWithFallback(`${name}-${spec.id}`, spec.id, { prompt: prompt0, width: spec.size[0], height: spec.size[1], references: refsOk ? [anchorPng] : [] }, (raw) => {
             const [x, y, cw, ch] = coverCrop(raw.w, raw.h, spec.size[0], spec.size[1]);
             const ev = evaluateAsset("overlay", crop(raw, x, y, cw, ch), { direction: c.direction, tile: spec.tile });
-            return { value: crop(raw, x, y, cw, ch), ok: !ev.hardFail, q: ev.score };
+            return { value: crop(raw, x, y, cw, ch), ok: !ev.hardFail, q: ev.score, ev };
           });
           let o = await codec.resize(img, spec.size[0], spec.size[1]);
           if (spec.tile) o = makeSeamless(o);
@@ -192,17 +207,20 @@ export class Runner {
               const k = this.cutOut(spec, raw);
               const t = alphaBounds(k) ? unionTrim([k], MARGIN)[0] : k;
               const ev = evaluateAsset("actor", t, { direction: c.direction, keyHex: keyOf(spec), anchor: anchorPal });
-              return { value: k, ok: !ev.hardFail, q: ev.score };
+              return { value: k, ok: !ev.hardFail, q: ev.score, ev };
             });
             poseImgs.push(keyed);
           }
-          const same = unionTrim(poseImgs, MARGIN);
+          // registration: align the bodies, trim to one common box, fit, centre on a common canvas, then fill the loop with in-between frames
+          const same = unionTrim(registerFrames(poseImgs.map((f) => (alphaBounds(f) ? unionTrim([f], MARGIN)[0] : f))), MARGIN);
           const fitted = await Promise.all(same.map((f) => this.fit(spec, f, c.image, refsOk)));
           const fw = Math.max(...fitted.map((f) => f.w)), fh = Math.max(...fitted.map((f) => f.h));
           const frames = fitted.map((f) => { const o = blankRgba(fw, fh); paste(o, f, Math.floor((fw - f.w) / 2), Math.floor((fh - f.h) / 2)); return o; });
-          const order = pingPong(frames.length, fr.count);
-          const sheet = packSheet(order.map((i) => frames[i]), fr.cols);
-          evals.push(evaluateAsset("actor", frames[0], { direction: c.direction, keyHex: keyOf(spec), anchor: anchorPal }));
+          const loop = loopFrames(frames, fr.count, fr.tween !== false);
+          const sheet = packSheet(loop, fr.cols);
+          const ae = evaluateAsset("actor", frames[0], { direction: c.direction, keyHex: keyOf(spec), anchor: anchorPal }), fe = evaluateFrames(frames, loop);
+          const all = [...ae.checks, ...fe.checks], mean = all.reduce((t, k) => t + k.score, 0) / all.length;
+          evals.push({ score: Math.round((ae.hardFail ? Math.min(mean, 0.3) : mean) * 1000) / 1000, checks: all, hardFail: ae.hardFail });
           items.push({ spec, file: await save(spec.id, sheet.image, "art"), w: sheet.image.w, h: sheet.image.h, sheet: { cols: sheet.cols, rows: sheet.rows, frames: sheet.frames, fps: fr.fps } });
           thumbs.push(frames[0]);
         } else {
@@ -210,7 +228,7 @@ export class Runner {
             const k = this.cutOut(spec, raw);
             const t = alphaBounds(k) ? unionTrim([k], MARGIN)[0] : k;
             const ev = evaluateAsset(spec.kind, t, { direction: c.direction, keyHex: keyOf(spec), anchor: anchorPal });
-            return { value: k, ok: !ev.hardFail, q: ev.score };
+            return { value: k, ok: !ev.hardFail, q: ev.score, ev };
           });
           const done = await this.finishSingle(spec, res, c.image, refsOk);
           evals.push(evaluateAsset(spec.kind, done, { direction: c.direction, keyHex: keyOf(spec), anchor: anchorPal }));

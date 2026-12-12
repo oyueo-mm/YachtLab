@@ -10,6 +10,10 @@ export type Limits = {
   maxImagesPerRun: number;
   maxImagesPerDay: number;
   maxRetriesPerAsset: number;
+  /** Pictures scoring below this (0..1) are improved by retrying with the failed checks added to the prompt. 0 = off. */
+  qualityTarget: number;
+  /** Retries spent only on improvement (not on hard failures) in one run, so quality chasing cannot eat the whole image budget. */
+  maxImproveRetriesPerRun: number;
   maxUsdPerRun: number;
   maxUsdPerDay: number;
   maxNeuronsPerDay: number;
@@ -23,6 +27,8 @@ export const DEFAULT_LIMITS: Limits = {
   maxImagesPerRun: 80,
   maxImagesPerDay: 150,
   maxRetriesPerAsset: 2,
+  qualityTarget: 0.75,
+  maxImproveRetriesPerRun: 12,
   maxUsdPerRun: 0,
   maxUsdPerDay: 0,
   maxNeuronsPerDay: 9000,
@@ -41,6 +47,8 @@ export function parseLimits(raw: unknown): Limits {
     maxImagesPerRun: n(o.maxImagesPerRun, DEFAULT_LIMITS.maxImagesPerRun, 1, 500),
     maxImagesPerDay: n(o.maxImagesPerDay, DEFAULT_LIMITS.maxImagesPerDay, 1, 2000),
     maxRetriesPerAsset: n(o.maxRetriesPerAsset, DEFAULT_LIMITS.maxRetriesPerAsset, 0, 5),
+    qualityTarget: n(o.qualityTarget, DEFAULT_LIMITS.qualityTarget, 0, 1),
+    maxImproveRetriesPerRun: n(o.maxImproveRetriesPerRun, DEFAULT_LIMITS.maxImproveRetriesPerRun, 0, 100),
     maxUsdPerRun: n(o.maxUsdPerRun, 0),
     maxUsdPerDay: n(o.maxUsdPerDay, 0),
     maxNeuronsPerDay: n(o.maxNeuronsPerDay, DEFAULT_LIMITS.maxNeuronsPerDay, 0, 1e7),

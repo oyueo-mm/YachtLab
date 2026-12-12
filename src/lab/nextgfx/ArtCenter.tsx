@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CHECK_LABEL, adoptText, viewOfRuns, type CandidateView, type CenterView } from "./art-center";
+import { CHECK_LABEL, VIEWPORT_LABEL, adoptText, viewOfRuns, type CandidateView, type CenterView } from "./art-center";
 
 /**
  * ART-PIPELINE-1 (admin lab): the art production center. Shows what the art pipeline made for the chosen theme (art-packs/<theme>/runs.json): the
@@ -60,6 +60,12 @@ function Card({ c, ok, copied, onPlace, onCopy }: { c: CandidateView; ok: boolea
     <li className="apc-card" data-testid="apc-card" data-status={c.status}>
       <div><b>{c.pack}</b> <small>{c.directionName}{c.status === "adopted" ? " · 채택됨" : dim ? " · 정리됨" : ""}</small></div>
       <div className="apc-score" data-testid="apc-score">점검 {pct(c.score)}점 · 같은 색감 {pct(c.consistency)}%{c.judge ? ` · 눈 점검 ${c.judge.score}/10` : ""} · 텍스처 {c.textureMB.toFixed(1)}MB · 파일 {c.mb}MB</div>
+      {c.render && (
+        <div className={c.render.ok ? "apc-score" : "apc-fail"} data-testid="apc-render" data-ok={c.render.ok}>
+          자동 렌더 점검 {c.render.ok ? "통과" : "문제 있음"}: {c.render.viewports.map((p) => `${VIEWPORT_LABEL[p.name] ?? p.name} ${p.ok ? "정상" : p.overflow ? "화면 넘침" : `오류 ${p.errors}`}`).join(" · ")}
+          {c.render.drawCalls !== null ? ` · 호출 ${c.render.drawCalls}회` : ""}{c.render.software ? " · 소프트웨어 렌더(시간 값은 폰과 무관)" : ""}
+        </div>
+      )}
       {c.failed.length > 0 && <div className="apc-fail" data-testid="apc-fail">낮은 항목: {c.failed.map((k) => CHECK_LABEL[k.id] ?? k.id).join(", ")}</div>}
       {c.judge?.notes && <div className="apc-fail">{c.judge.notes}</div>}
       <div className="row chips">

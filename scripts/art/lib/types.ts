@@ -27,6 +27,8 @@ export type ActorFrames = {
   fps: number;
   /** One pose phrase per generated pose (2~4). The loop is poses, then back through them (ping-pong), so the first and last frame join. */
   poses: string[];
+  /** Dissolved in-between frames so a few poses make a smooth loop (default true). false = hard ping-pong between the poses. */
+  tween?: boolean;
 };
 
 export type AssetSpec = {
@@ -112,6 +114,18 @@ export interface Provider {
 export type Check = { id: string; pass: boolean; value: number | string; note: string; hard?: boolean; score: number };
 export type Evaluation = { score: number; checks: Check[]; hardFail: boolean };
 
+/** Result of the automatic in-game render check (scripts/art/verify-render.mjs). Technical facts only. */
+export type RenderRecord = {
+  at: string;
+  ok: boolean;
+  /** The browser drew in software: timings say nothing about a phone's GPU. */
+  software: boolean;
+  errors: number;
+  textureMB: number | null;
+  drawCalls: number | null;
+  viewports: { name: string; ok: boolean; overflow: boolean; errors: number }[];
+};
+
 export type CandidateRecord = {
   /** Directory name under art-packs/<theme>/. */
   pack: string;
@@ -127,6 +141,7 @@ export type CandidateRecord = {
   images: number;
   usd: number;
   status: "candidate" | "adopted" | "pruned";
+  render?: RenderRecord;
 };
 
 export type RunRecord = {

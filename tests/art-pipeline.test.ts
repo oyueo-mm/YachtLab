@@ -12,7 +12,9 @@ import { packSheet, pingPong } from "../scripts/art/lib/pack";
 import { adopt, nextRunId, readRuns, Runner, writeRuns } from "../scripts/art/lib/pipeline";
 import { alphaStats, blankRgba, boxBlur, centreCalm, chromaKey, colorTransfer, coverCrop, deriveMaps, dominantPalette, fitBox, grayOf, makeSeamless, paletteDistance, resize, seamRatio } from "../scripts/art/lib/pixels";
 import { decodePng, encodePng } from "../scripts/art/lib/png";
-import { buildPrompt, seedFor } from "../scripts/art/lib/prompts";
+import { doctor } from "../scripts/art/lib/doctor";
+import { alphaCentroid, dissolve, evaluateFrames, loopFrames, registerFrames } from "../scripts/art/lib/frames";
+import { buildPrompt, refineHints, seedFor } from "../scripts/art/lib/prompts";
 import { cfFlux1Schnell, cfFlux2Klein4b, estimate, fixtureProvider, folderProvider, openaiImage } from "../scripts/art/lib/providers";
 import { insideArtPacks } from "../scripts/art/lib/paths";
 import { parseTheme } from "../scripts/art/lib/theme";
@@ -349,7 +351,7 @@ describe("a whole run with test charts", () => {
   it("stops cleanly at the image limit and records why", async () => {
     const out = tmp();
     try {
-      const rec = await make(out, {}, { ...LIMITS, maxImagesPerRun: 10 }).run();
+      const rec = await make(out, {}, { ...LIMITS, qualityTarget: 0, maxImagesPerRun: 10 }).run();
       expect(rec.counts.generated).toBe(10);
       expect(rec.note).toMatch(/Run limit/);
     } finally { rmSync(out, { recursive: true, force: true }); }
@@ -360,13 +362,34 @@ describe("a whole run with test charts", () => {
     let calls = 0; const seeds: number[] = [];
     const flaky = fixtureProvider(async (r) => { calls++; seeds.push(r.seed); if (calls === 1) throw new Error("boom"); return fixtureMaker(r); });
     try {
-      const r = make(out, { concept: flaky, assets: flaky }, { ...LIMITS, candidatesPerRun: 1, seedsPerDirection: 1, maxRetriesPerAsset: 2 });
+      const r = make(out, { concept: flaky, assets: flaky }, { ...LIMITS, qualityTarget: 0, candidatesPerRun: 1, seedsPerDirection: 1, maxRetriesPerAsset: 2 });
       const rec = await r.run();
       expect(rec.counts.retries).toBe(1);
       expect(rec.counts.failed).toBe(1);
       expect(seeds[0]).not.toBe(seeds[1]);
       expect(rec.candidates).toHaveLength(1);
     } finally { rmSync(out, { recursive: true, force: true }); }
+  });
+
+  it("a picture under the quality target is retried with the failed checks in the prompt, within the improvement budget", async () => {
+    const out = tmp();
+    const prompts: string[] = [];
+    const prov = fixtureProvider(async (r) => { prompts.push(r.prompt); return fixtureMaker(r); });
+    try {
+      // target 1 can never be met by a test chart, so every asset retries until the budget or the retry limit ends it
+      const r = make(out, { concept: prov, assets: prov }, { ...LIMITS, qualityTarget: 1, maxImproveRetriesPerRun: 3, candidatesPerRun: 1, seedsPerDirection: 1, maxRetriesPerAsset: 2 });
+      const rec = await r.run();
+      expect(r.improved).toBe(3);
+      expect(rec.counts.retries).toBeGreaterThanOrEqual(3);
+      expect(prompts.some((p) => /Perfectly flat uniform background|centre of the picture is completely empty|Strictly follow the palette|Crisp/.test(p))).toBe(true);
+      expect(rec.candidates).toHaveLength(1);
+    } finally { rmSync(out, { recursive: true, force: true }); }
+  });
+
+  it("hints are plain words for the failed checks only", () => {
+    expect(refineHints([{ id: "key-clean" }, { id: "nope" }, { id: "key-clean" }])).toMatch(/flat uniform background/);
+    expect(refineHints([{ id: "nope" }])).toBe("");
+    expect(refineHints([{ id: "palette" }, { id: "sharpness" }, { id: "exposure" }, { id: "seamless" }]).split(". ").length).toBeLessThanOrEqual(3);
   });
 
   it("an import folder goes through the same cut-out, sheets, maps and manifest", async () => {
@@ -407,5 +430,66 @@ describe("a whole run with test charts", () => {
       expect(after.runs[0].candidates.map((c) => c.status).sort()).toEqual(["adopted", "pruned", "pruned"]);
       expect(() => adopt(out, "deep_sea", "r009-Z1", new Date())).toThrow(/No candidate/);
     } finally { rmSync(out, { recursive: true, force: true }); }
+  });
+});
+
+describe("animation automation", () => {
+  const blob = (w: number, h: number, cx: number, cy: number, r: number, col: [number, number, number]): Rgba => {
+    const img = blankRgba(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if ((x - cx) ** 2 + (y - cy) ** 2 < r * r) { const i = (y * w + x) * 4; img.data[i] = col[0]; img.data[i + 1] = col[1]; img.data[i + 2] = col[2]; img.data[i + 3] = 255; }
+    return img;
+  };
+
+  it("registration moves the bodies onto one centre of mass", () => {
+    const a = blob(80, 60, 30, 30, 12, [200, 50, 50]), b = blob(80, 60, 36, 33, 12, [200, 50, 50]);
+    const [ra, rb] = registerFrames([a, b]);
+    const ca = alphaCentroid(ra)!, cb = alphaCentroid(rb)!;
+    expect(Math.abs(ca.x - cb.x)).toBeLessThan(1);
+    expect(Math.abs(ca.y - cb.y)).toBeLessThan(1);
+  });
+
+  it("the loop has the asked number of frames, passes through every pose and the seam is as smooth as any step", () => {
+    const poses = [blob(60, 40, 30, 20, 8, [255, 0, 0]), blob(60, 40, 30, 20, 14, [0, 0, 255]), blob(60, 40, 30, 20, 11, [0, 255, 0])];
+    const loop = loopFrames(poses, 8);
+    expect(loop).toHaveLength(8);
+    expect(loop[0]).toBe(poses[0]);
+    const ev = evaluateFrames(poses, loop);
+    expect(ev.checks.find((c) => c.id === "loop-seam")!.pass).toBe(true);
+    // without in-between frames the same poses jump
+    expect(loopFrames(poses, 8, false).every((f) => poses.includes(f))).toBe(true);
+    expect(loopFrames([poses[0]], 4)).toHaveLength(4);
+  });
+
+  it("dissolve mixes by alpha and a jumping loop is caught", () => {
+    const a = blob(20, 20, 10, 10, 6, [255, 0, 0]), b = blob(20, 20, 10, 10, 6, [0, 0, 255]);
+    const m = dissolve(a, b, 0.5);
+    const i = (10 * 20 + 10) * 4;
+    expect(m.data[i]).toBeGreaterThan(100); expect(m.data[i + 2]).toBeGreaterThan(100); expect(m.data[i + 3]).toBe(255);
+    const still = [a, a, a, a, a, b];
+    expect(evaluateFrames([a, b], still).checks.find((c) => c.id === "loop-seam")!.pass).toBe(false);
+    const drifting = evaluateFrames([blob(100, 60, 20, 30, 10, [1, 1, 1]), blob(100, 60, 70, 30, 10, [1, 1, 1])], [a, a, a]);
+    expect(drifting.checks.find((c) => c.id === "frame-drift")!.pass).toBe(false);
+  });
+});
+
+describe("doctor", () => {
+  const ok = (body: unknown = {}) => ({ ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) }) as unknown as Response;
+  it("names what is missing without printing a secret", async () => {
+    const lines = await doctor({}, (async () => ok()) as typeof fetch, null);
+    expect(lines.filter((l) => !l.ok).map((l) => l.id)).toEqual(["account", "token"]);
+    expect(lines.every((l) => !/secret-token/.test(JSON.stringify(l)))).toBe(true);
+  });
+  it("a blocked host and a rejected token are told apart, and the token never appears", async () => {
+    const blocked = await doctor({ CLOUDFLARE_ACCOUNT_ID: "acc", CLOUDFLARE_API_TOKEN: "secret-token" }, (async () => { throw new Error("Host not in allowlist secret-token"); }) as typeof fetch, null);
+    expect(blocked.find((l) => l.id === "network")!.ok).toBe(false);
+    expect(JSON.stringify(blocked)).not.toContain("secret-token");
+    const bad = await doctor({ CLOUDFLARE_ACCOUNT_ID: "acc", CLOUDFLARE_API_TOKEN: "secret-token" }, (async (u: string) => (String(u).includes("verify") ? ({ ok: false, status: 401, json: async () => ({ success: false }) } as unknown as Response) : ok())) as typeof fetch, null);
+    expect(bad.find((l) => l.id === "verify")!.ok).toBe(false);
+  });
+  it("everything fine, with one live picture", async () => {
+    const f = (async (u: string) => (String(u).includes("verify") ? ok({ success: true, result: { status: "active" } }) : ok())) as typeof fetch;
+    const lines = await doctor({ CLOUDFLARE_ACCOUNT_ID: "acc", CLOUDFLARE_API_TOKEN: "t" }, f, { generate: async () => ({ bytes: 40000, neurons: 29 }) });
+    expect(lines.every((l) => l.ok)).toBe(true);
+    expect(lines.at(-1)!.id).toBe("live");
   });
 });

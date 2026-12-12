@@ -53,6 +53,31 @@ export function posePrompt(base: string, pose: string, withReference: boolean): 
   return withReference ? `${base} Same creature as the reference picture, same colours and proportions, only the pose changes: ${pose}.` : base;
 }
 
+/**
+ * Auto-improvement (ART-PIPELINE-1, full automation): a retry does not only change the seed; the failed measurements are turned into plain words that are
+ * added to the prompt. Only checks that fell short are mentioned, in a fixed order, so the same failures always give the same sentence.
+ */
+const REFINE: Record<string, string> = {
+  "key-clean": "Perfectly flat uniform background colour with no shadow, glow or gradient on it, and none of that colour inside the object.",
+  "single-object": "One single connected object only, no loose specks, droplets or separate pieces.",
+  "coverage": "The object fills a good part of the frame, centred, fully inside the frame.",
+  "margin": "Leave a clear empty margin around the object.",
+  "soft-edge": "Crisp clean edges, no blur or motion trails.",
+  "sharpness": "Crisp fine detail, sharp focus.",
+  "centre-calm": "The centre of the picture is completely empty and calm, flat water or floor with no objects; all detail stays near the edges.",
+  "palette": "Strictly follow the palette named above and use no other dominant colours.",
+  "exposure": "Balanced exposure, no pure black shadows, no blown-out highlights.",
+  "not-blank": "Rich visible detail and tonal variation across the whole picture.",
+  "low-contrast": "Very soft, low contrast, gentle transparent look.",
+  "seamless": "Perfectly tileable texture, the left edge continues into the right edge and the top into the bottom.",
+  "style-match": "Same colour palette, lighting and rendering style as the reference picture.",
+};
+export function refineHints(failed: { id: string }[]): string {
+  const seen = new Set<string>(), out: string[] = [];
+  for (const f of failed) { const t = REFINE[f.id]; if (t && !seen.has(f.id)) { seen.add(f.id); out.push(t); } }
+  return out.slice(0, 3).join(" ");
+}
+
 /** Deterministic seeds: the same run id and asset always asks for the same pictures, so a failed run can be repeated. */
 export function seedFor(runId: string, key: string, attempt = 0): number {
   let h = 2166136261;

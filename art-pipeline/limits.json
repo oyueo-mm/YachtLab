@@ -3,6 +3,8 @@
   "maxImagesPerRun": 80,
   "maxImagesPerDay": 150,
   "maxRetriesPerAsset": 2,
+  "qualityTarget": 0.75,
+  "maxImproveRetriesPerRun": 12,
   "maxUsdPerRun": 0,
   "maxUsdPerDay": 0,
   "maxNeuronsPerDay": 9000,

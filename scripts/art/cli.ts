@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pngCodec, type Codec } from "./lib/codec";
 import { sharpCodec } from "./lib/codec-sharp";
+import { doctor } from "./lib/doctor";
 import { fixtureMaker } from "./lib/fixture";
 import { judgeSheet } from "./lib/judge";
 import { parseLimits, usedToday } from "./lib/limits";
@@ -11,6 +12,7 @@ import { estimate, fixtureProvider, folderProvider, providerById } from "./lib/p
 import { insideArtPacks } from "./lib/paths";
 import { parseTheme } from "./lib/theme";
 import { validatePack } from "./lib/validate";
+import { recordRender, verifyPack } from "./lib/verify";
 import type { Provider } from "./lib/types";
 
 /**
@@ -21,6 +23,8 @@ import type { Provider } from "./lib/types";
  *   node --import tsx scripts/art/cli.ts import <theme> --dir <folder> [--direction A]
  *   node --import tsx scripts/art/cli.ts validate <theme> [<pack>]
  *   node --import tsx scripts/art/cli.ts status [<theme>]
+ *   node --import tsx scripts/art/cli.ts doctor [--live]
+ *   node --import tsx scripts/art/cli.ts verify <theme> [<pack>] [--shots <dir>]   (browser check at PC / phone / phone landscape; every candidate when no pack is given)
  *   node --import tsx scripts/art/cli.ts adopt <theme> <pack>
  *
  * Keys come from the environment (CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN; ANTHROPIC_API_KEY only for the optional judge). Nothing is read from files.
@@ -36,6 +40,14 @@ async function main() {
   const cfg = load(join(ROOT, "art-pipeline/providers.json")) as { concept: string; assets: string; fallback?: string };
   const themeArg = args.find((a) => !a.startsWith("--") && args.indexOf(a) === 0);
   const log = (s: string) => console.log(s);
+
+  if (cmd === "doctor") {
+    const live = args.includes("--live") ? { generate: async () => { const p = providerById(cfg.concept); const r = await p.generate({ prompt: "a plain blue circle on a white background", width: 512, height: 512, seed: 1, steps: 2 }); return { bytes: r.image.length, neurons: r.neurons }; } } : null;
+    const lines = await doctor(process.env, fetch, live);
+    for (const l of lines) log(`${l.ok ? "ok  " : "FAIL"} ${l.text}${l.fix ? `\n     -> ${l.fix}` : ""}`);
+    if (lines.some((l) => !l.ok)) process.exitCode = 1;
+    return;
+  }
 
   if (cmd === "status") {
     const files = themeArg ? [readRuns(outRoot, themeArg)] : readAllRuns(outRoot);
@@ -77,6 +89,23 @@ async function main() {
     return;
   }
 
+  if (cmd === "verify") {
+    const names = args[1] && !args[1].startsWith("--") ? [args[1]] : runs.runs.flatMap((r) => r.candidates).filter((c) => c.status === "candidate" && !c.render).map((c) => c.pack);
+    if (!names.length) return log("Nothing to verify (every candidate already has a render check; pass a pack name to repeat one).");
+    const label = (load(join(ROOT, `art-pipeline/themes/${theme.theme}.json`)) as { labLabel?: string }).labLabel ?? theme.name;
+    let bad = 0;
+    for (const pack of names) {
+      const dir = join(outRoot, theme.theme, pack);
+      if (!existsSync(dir)) { log(`${pack}: folder not found`); bad++; continue; }
+      const render = await verifyPack(ROOT, dir, resolve(flag(args, "shots") ?? "/tmp/art-verify"), label, log);
+      recordRender(runs, pack, render);
+      writeRuns(outRoot, runs);
+      if (!render.ok) bad++;
+    }
+    if (bad) process.exitCode = 1;
+    return;
+  }
+
   if (cmd === "adopt") {
     const pack = args[1];
     if (!pack) throw new Error("adopt <theme> <pack>");
@@ -110,7 +139,7 @@ async function main() {
     for (const c of rec.candidates) log(`  ${c.pack}: score ${c.score}, consistency ${c.consistency}, texture ${c.textureMB} MB`);
     return;
   }
-  throw new Error(`Unknown command "${cmd}". Use plan, run, import, validate, status or adopt.`);
+  throw new Error(`Unknown command "${cmd}". Use plan, run, import, validate, status, adopt, verify or doctor.`);
 }
 
 main().catch((e) => { console.error(`error: ${(e as Error).message}`); process.exit(1); });

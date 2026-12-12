@@ -1,6 +1,6 @@
 # ART-PIPELINE-1 — 아트 에셋 제작 자동화
 
-2026-12-12 · OWNER 지시(ART-PIPELINE-1) · 결정 D-1330~D-1331 · 코드 `scripts/art/`, 설정 `art-pipeline/`, 연구실 화면 `src/lab/nextgfx/ArtCenter.tsx` · 연구실 전용, 운영 화면·경제·확률 불변.
+2026-12-12 · OWNER 지시(ART-PIPELINE-1) · 결정 D-1330~D-1332 · 코드 `scripts/art/`, 설정 `art-pipeline/`, 연구실 화면 `src/lab/nextgfx/ArtCenter.tsx` · 연구실 전용, 운영 화면·경제·확률 불변.
 
 목적: OWNER가 디자인을 직접 구상하거나 이미지 파일을 하나씩 가공·올리는 일을 없애고, **완성된 후보 2~3개 중 고르는 것만** 남긴다. 기존 아트 팩 엔진([ART-PACK-SPEC](ART-PACK-SPEC.md))을 그대로 쓰고 새 엔진은 만들지 않는다. ART-RESET-1 원칙은 유지한다: 코드로 그림을 그리지 않고(시험용 그림 제외), 주관 품질과 채택은 OWNER가 한다.
 
@@ -13,7 +13,7 @@
 | ③ 기반 구현 | ✓ | 제공자 3종·한도·프롬프트·컷아웃·시트·맵·manifest·검증·평가·이력·채택 CLI, 연구실 제작 센터 |
 | ④ 시제품(시험용 그림으로 전체 실행) | ✓ | 심해 1종, 3후보 54장 호출, 검증 통과, 연구실 Lv.1~3 렌더 오류 0 |
 | ⑤ **실제 에셋** | **막힘** | 이미지 생성 호출에 Cloudflare API 토큰·네트워크 허용 필요(§4). 코드가 만든 시험 그림은 디자인이 아니다 |
-| ⑥ 연구실 검증 | 도구 완료, 실제 그림은 ⑤ 뒤 | `verify-render.mjs`가 Lv.1~3·기존 보드판 비교 사진과 수치를 만든다 |
+| ⑥ 연구실 검증 | 자동화 완료(시험용 그림으로 확인), 실제 그림은 ⑤ 뒤 | `cli verify`가 개발 서버를 띄우고 PC·폰 세로·폰 가로에서 Lv.1~3·기존 보드판 비교 사진·오류·화면 넘침·텍스처·호출 수를 재서 `runs.json`에 기록, 제작 센터 카드에 표시(§9) |
 | ⑦ OWNER 검토 | 대기 | ⑤ 뒤 |
 | ⑧ 독립 검증 | 이 PR에 대해 요청 | |
 | ⑨~⑪ 병합·배포·운영 | 병합 뒤 | 연구실 전용 경로, 운영 보드판 변경 없음 |
@@ -77,10 +77,10 @@ art-packs/<theme>/<run>-<방향><n>/  후보 팩(manifest.json + 그림 + report
 
 ## 4. 막힌 부분과 OWNER가 할 일 (외부 API·비용)
 
-실제 그림 생성은 이 세션에서 **호출할 수 없었다**: 토큰이 없고 `api.cloudflare.com`이 이 세션의 네트워크 허용 목록에 없다. 아래 둘을 하면 바로 심해 실행이 가능하다(시크릿 발급·권한은 D-220상 OWNER 몫).
+실제 그림 생성은 아직 **호출하지 못했다**: 토큰이 없다. `api.cloudflare.com`은 12-12에 환경 네트워크 허용 목록에 추가했고 접속(200)을 확인했다. 기존 Cloudflare 자격(배포용 `WORKER_PRODUCTION_*`는 수동 승인 Environment 소속, `CF_ANALYTICS_TOKEN`은 분석 읽기 전용)은 Workers AI 권한이 없고 확대·변경하지 않으므로 재사용할 수 없다. 재사용 가능한 것은 계정 ID(비밀 아님, 저장소 변수 `CF_ACCOUNT_ID`)뿐이다. 아래를 하면 바로 심해 실행이 가능하다(시크릿 발급·권한은 D-220상 OWNER 몫).
 
 1. **Cloudflare API 토큰 발급(신규, 최소 권한)**: Cloudflare 대시보드 → 프로필 → API 토큰 → 토큰 만들기 → 계정 권한 **Workers AI: 읽기·편집**만(템플릿 "Workers AI"), 다른 권한·기존 토큰 변경 없음. 계정 ID는 대시보드 우측에 있음. 비용: **무료 할당 10,000 뉴런/일 안**이면 0원. 이 계정이 Workers Free이면 초과 시 요청이 거부될 뿐 청구되지 않는다(Workers Paid로 올리지 않는 한). 권한 이름·템플릿은 대시보드에서 바뀔 수 있어 화면 기준으로 확인.
-2. **Claude 환경 설정**: 위 두 값을 이 프로젝트 환경의 시크릿으로 저장하고 네트워크 허용 목록에 `api.cloudflare.com` 추가. (`read_documentation`의 environment.secrets·environment.network 페이지 참고.)
+2. **Claude 환경 설정**: 토큰을 이 프로젝트 클라우드 환경의 시크릿(Network secret, 호스트 `api.cloudflare.com`)으로 직접 입력해 저장하고 계정 ID를 `CLOUDFLARE_ACCOUNT_ID` 환경 변수로 넣는다. 값을 채팅에 붙여 넣지 않는다. 저장 뒤 새 세션에서 `cli doctor --live`가 설정을 단계별로 점검하고 한 장을 시험 생성한다. (네트워크 허용은 이미 추가됨.)
 
 대안: ChatGPT 등으로 OWNER가 만든 그림 폴더를 주면 `import`로 같은 후보 흐름을 탄다(토큰 불필요). 유료 API(OpenAI 등)는 OWNER 승인 전 비활성이며 코드만 있다.
 
@@ -103,14 +103,33 @@ art-packs/<theme>/<run>-<방향><n>/  후보 팩(manifest.json + 그림 + report
 
 ```
 npm ci && npm --prefix scripts/art ci
+node --import tsx scripts/art/cli.ts doctor --live           # 설정 점검 + 한 장 시험 생성
 node --import tsx scripts/art/cli.ts plan deep_sea            # 장수·뉴런 예상, 오늘 사용량
 node --import tsx scripts/art/cli.ts run deep_sea             # 시안→후보 3개→검증→runs.json
 node --import tsx scripts/art/cli.ts validate deep_sea
-PW_CHROMIUM_PATH=… node scripts/art/verify-render.mjs --dir art-packs/deep_sea/r001-A1 --out art-verify   # Lv.1~3·비교 사진, 엔진 수치
+node --import tsx scripts/art/cli.ts verify deep_sea          # PC·폰·폰 가로 렌더 점검, runs.json에 기록(사진은 /tmp/art-verify)
 # 후보를 PR로 올리면 Pages 배포 뒤 연구실 제작 센터에 나타남
 node --import tsx scripts/art/cli.ts adopt deep_sea r001-A1   # OWNER 선택 뒤
 ```
 시험용 그림(`ART_PIPELINE_FIXTURE=1`)은 `--out`을 임시 폴더로 줄 때만 실행되고 `art-packs/`에는 쓰지 못한다. 한 번의 심해 실행 예상은 약 54장·**약 5,600 뉴런**이라 하루 무료 할당(10,000)으로 **하루 1회** 정도다(재시도가 늘면 한도 9,000에서 멈춤).
+
+## 9. 완전 자동화(OWNER 12-12 후속 지시, D-1332)
+
+OWNER는 설정을 마친 뒤 **최종 후보만 비교·선택**한다. 이미지 파일을 내려받거나 올리지 않는다.
+
+| 단계 | 자동화 | 한계 |
+|---|---|---|
+| 설정 점검 | `cli doctor [--live]`: 환경 변수, 호스트 접속, 토큰 유효, 선택적 한 장 시험 생성. 부족한 것을 한 줄 해결 방법과 함께 알려 주고 비밀 값은 출력하지 않는다 | 토큰 발급·저장은 OWNER만 가능 |
+| 생성 | 방향 A/B/C × 시드 → 방향별 최고 시안 → 후보별 에셋 전체 | 무료 할당 한도에서 멈춤 |
+| 평가·개선·재생성 | 측정 점수가 `limits.qualityTarget`(0.75) 미만이면 **실패한 항목을 문장으로 바꿔 프롬프트에 더해** 새 시드로 다시 생성(에셋당 `maxRetriesPerAsset` 2회, 개선 전용 재시도는 실행당 `maxImproveRetriesPerRun` 12회). 최고 점수 시도를 보관. 하드 실패(키색 잔여·빈 그림 등)는 별도로 재시도 | 임계값은 실제 그림으로 미보정 |
+| 후처리 | 키색 제거·섬 제거·트림·맞춤·색 보정·시트 | |
+| 애니메이션 | 자세 그림의 무게중심 정렬(`registerFrames`), 자세 사이 **디졸브 보간**으로 2~3자세를 8프레임 부드러운 루프로 확장(`tween:false`면 이전 방식), 평가 항목 `frame-drift`·`frame-size`·`loop-seam` | 움직임이 좋아 보이는지는 OWNER 판단 |
+| 팩 구성 | 맵 파생·manifest·검증·텍스처 예산 | |
+| 인게임 점검 | `cli verify <theme> [pack]`: 필요하면 개발 서버를 직접 띄워 PC·폰 세로·폰 가로에서 연구실에 팩을 올려 Lv.1~3·기존 보드판 비교 사진과 오류·화면 넘침·텍스처·호출 수를 기록, 제작 센터 카드에 "자동 렌더 점검 통과/문제 있음" 표시 | 소프트웨어 렌더라 시간 값은 폰 GPU와 무관(표시함) |
+| 연구실 등록 | 후보 팩을 `art-packs/<theme>/`에 두고 PR로 올리면 연구실이 자동 발견(`import.meta.glob`). OWNER 조작 없음 | PR 병합은 기존 절차(독립 검증·CI) |
+| 실행 주체 | Claude 세션이 실행하고 PR을 연다. CI 워크플로로 만들지 않는다: 투기 브랜치 쓰기 권한과 시크릿 노출 면을 새로 여는 일이라 D-1203상 OWNER 승인 사항이다 | 세션이 없는 때는 실행되지 않음 |
+
+실행 순서: `doctor --live` → `run deep_sea` → `verify deep_sea` → 후보 폴더만 커밋해 PR(후보 8MB·테마 40MB 이하) → 병합·배포 → OWNER가 연구실에서 비교·선택 → `adopt`. 심해를 검증한 뒤 11종·나머지 보드판은 테마 파일과 연구실 `THEMES`를 추가해 같은 순서로 확장한다.
 
 ## 8. 후속 후보 (이 PR 범위 밖)
 - 11종 확장: 테마 파일 11개(요청서 [ART-NEXT-GEN-REQUEST-SHEET](ART-NEXT-GEN-REQUEST-SHEET.md) 표를 에셋 목록으로 옮김)와 연구실 `THEMES` 확장. 담당 아트 파이프라인 스레드와 조율.
