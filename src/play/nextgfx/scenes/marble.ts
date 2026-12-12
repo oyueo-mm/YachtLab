@@ -59,6 +59,18 @@ void main(){
     else if (uBigKind < 4.5) { float r = length(p - vec2(uA * .5, .5)); col = mix(col, gold * 1.1, (goldMask + v2 * .6) * smoothstep(uBigAge * .55 + .1, uBigAge * .55 - .1, r) * k); }
     else { float r = length(p - vec2(uA * .5, .5)); float front = smoothstep(.1, 0., abs(r - uBigAge * .85)); col += vec3(1., .82, .4) * (veins * (smoothstep(uBigAge * .85 + .05, uBigAge * .85 - .3, r)) * 1.1 + front * .5) * k; }
   }
+  // carved medallions in the corners: a rosette of petals in relief, lit from the upper left, with a thin gold inlay ring
+  for (int k = 0; k < 4; k++) {
+    vec2 c = vec2(k < 2 ? .075 : uA - .075, (k & 1) == 0 ? .11 : .89);
+    vec2 q = (p - c) / .06; float r = length(q), a = atan(q.y, q.x);
+    float pet = .5 + .5 * cos(a * 8.);
+    float rel = smoothstep(1., .9, r) * (.5 + .5 * pet * smoothstep(.2, .8, r) + .4 * smoothstep(.3, .0, r));
+    vec2 gq = vec2(cos(a), sin(a)) * (.5 + .5 * pet) ;
+    float lightK = dot(normalize(q + 1e-3), vec2(-.6, .6)) * (pet - .5) * 1.4 * smoothstep(.1, .8, r);
+    col = mix(col, col * (.78 + .34 * (rel + lightK)), smoothstep(1.02, .95, r));
+    col = mix(col, vec3(.86, .66, .25), smoothstep(.05, .0, abs(r - 1.12)) * .8);
+    col = mix(col, vec3(.86, .66, .25), smoothstep(.1, .0, r - .08) * .6);
+  }
   vec2 vq = (vUv - .5) * vec2(1.1, 1.);
   col *= 1. - smoothstep(.45, 1., length(vq)) * .22;
   o = vec4(max(col, 0.), 1.);

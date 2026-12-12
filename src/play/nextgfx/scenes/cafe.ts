@@ -74,6 +74,29 @@ void main(){
       col = mix(col, vec3(1., .85, .9), k * .2 * step(.5, fract(uBigAge * 7.)));
     }
   }
+  // on the table: a cup of coffee with latte art and steam, and a cookie with chips (top-down), each with a soft shadow
+  {
+    vec2 c = vec2(uA * .93, .84); vec2 q = (p - c) / .085; float r = length(q);
+    col *= 1. - smoothstep(1.7, .8, length(q - vec2(.18, -.22))) * .3;
+    col = mix(col, vec3(.97, .96, .94) * (.9 + .1 * smoothstep(1.2, 1., r)), smoothstep(1.45, 1.4, r));
+    col = mix(col, vec3(.88, .86, .83), smoothstep(.04, .0, abs(r - 1.1)) * .5);
+    col = mix(col, vec3(.99, .98, .97), smoothstep(.97, .92, r));
+    float inner = smoothstep(.82, .78, r);
+    vec2 lq = q * 1.2; float leaf = smoothstep(.3, .0, abs(abs(lq.x) - .5 * (.55 - abs(lq.y)) ) - .0) * smoothstep(.6, .0, abs(lq.y));
+    vec3 coffee = mix(vec3(.22, .11, .06), vec3(.78, .6, .42), smoothstep(.35, .0, abs(lq.x) * (1.3 - lq.y) ) * smoothstep(.65, .0, abs(lq.y)));
+    col = mix(col, coffee, inner);
+    col += vec3(1.) * smoothstep(.9, .6, length(q - vec2(-.5, .55))) * .0;
+    float handle = smoothstep(.2, .1, abs(q.y)) * smoothstep(1.5, 1.4, abs(q.x - 1.35)) * step(1., q.x) * .0;
+    float steam = 0.;
+    for (int i = 0; i < 3; i++) { float fi = float(i); vec2 sq = p - c - vec2(.03 * sin(t * .7 + fi * 2. + (p.y - c.y) * 20.) + (fi - 1.) * .03, .09); float h = clamp((p.y - c.y - .05) / .15, 0., 1.); steam += smoothstep(.014 * (1. + h), .0, abs(sq.x)) * step(0., p.y - c.y - .07) * smoothstep(.0, .3, h) * (1. - h) * (.5 + .5 * sin(t + fi + p.y * 30.)); }
+    col = mix(col, vec3(1.), clamp(steam, 0., 1.) * .35);
+    vec2 kc = vec2(uA * .05, .12); vec2 kq = (p - kc) / .07; float kr = length(kq) * (1. + .06 * sin(atan(kq.y, kq.x) * 6.));
+    col *= 1. - smoothstep(1.6, .8, length(kq - vec2(.2, -.25))) * .28;
+    vec3 ck = mix(vec3(.78, .56, .28), vec3(.6, .38, .17), smoothstep(.5, 1., kr)) * (.9 + .15 * fbm3(kq * 8.));
+    float chips = 0.; for (int i = 0; i < 6; i++) { float fi = float(i); vec2 cc = (hash22(vec2(fi, 7.)) - .5) * 1.3; chips = max(chips, smoothstep(.16, .1, length(kq - cc))); }
+    ck = mix(ck, vec3(.18, .09, .05), chips);
+    col = mix(col, ck, smoothstep(1., .94, kr));
+  }
   vec2 vq = (vUv - .5) * vec2(1.1, 1.);
   col *= 1. - smoothstep(.45, 1., length(vq)) * .25;
   o = vec4(max(col, 0.), 1.);
