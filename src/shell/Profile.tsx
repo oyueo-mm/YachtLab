@@ -221,7 +221,6 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
       {/* UI-3 (D-381): #account is the profile's settings area — game settings (sound, screen, controls, motion) and the account */}
       {accountSettings && <h2 className="profile-section-title">게임 설정</h2>}
       {accountSettings && <section className="profile-account profile-game-settings" aria-label="게임 설정">
-        <p className="profile-note">사운드·배경 음악, 주사위 화질·효과 품질, 모션 간단히(접근성), 상대 아이템 효과, 키보드 단축키, 앱 설치. 이 브라우저에 바로 저장돼요.</p>
         <button type="button" className="secondary" onClick={openSettings}><SlidersHorizontal size={15} aria-hidden="true" /> 게임 설정 열기</button>
       </section>}
       {accountSettings && <h2 className="profile-section-title">계정 관리</h2>}
