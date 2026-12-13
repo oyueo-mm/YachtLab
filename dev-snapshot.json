@@ -1,15 +1,15 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 229,
-  "active": 124,
+  "tasks": 230,
+  "active": 125,
   "byStage": {
    "done": 93,
    "deploy": 9,
    "dev": 42,
    "verify": 61,
    "merge": 8,
-   "research": 11,
+   "research": 12,
    "live": 4,
    "abandoned": 1
   }
@@ -2146,6 +2146,75 @@
    "decisions": [
     "그림 에셋 없이 기존 SimScene 셰이더 안에서 SDF 소품으로 구성, 주사위가 구르는 중앙 매트는 비워 둠",
     "1차 시안은 NEXT_BOARDS가 아닌 LAB_ONLY_BOARDS로 보존(연구실 전후 비교 전용)"
+   ]
+  },
+  {
+   "id": "CELESTIAL-INFERNAL-1",
+   "goal": "천국·지옥 신규 보드판 테마 기획과 관리자 연구실 시제품(방향 A/B, Lv.1~3, 족보별 연출, Canvas2D 폴백 쌍둥이, 주사위 조합 시너지 시연). 정식 등록·가격·뽑기 풀·출시 금지",
+   "cycle": "NEXT-UX",
+   "track": "BOARD-DIRECT",
+   "status": "in_progress",
+   "stage": "research",
+   "stageBasis": "PR 없음 + 목표 문구(추정)",
+   "priority": "P2",
+   "risk": "medium",
+   "thread": "Prototype heaven and hell themes",
+   "branch": "claude/project-thread-06m3av",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-13T12:00:00Z",
+   "lastStep": "시제품 2종·연구실 연결·시험·기획 문서·결정 작성",
+   "nextStep": "PR 생성 후 독립 검증 대기",
+   "remaining": 4,
+   "remainingFirst": [
+    "OWNER 시안 확인(방향 A/B 선택, 컬렉션·등급 결정)",
+    "독립 검증·병합(병합 전담 스레드)",
+    "실기기 GPU 성능 측정(미측정)"
+   ],
+   "dependsOn": [],
+   "wait": {
+    "kind": "user_action",
+    "detail": "OWNER 시안 확인(방향 A/B 선택, 컬렉션 등급·경제 결정)",
+    "action": "연구실 차세대 보드판에서 천국·지옥 확인",
+    "since": "2026-12-13T00:00:00Z"
+   },
+   "blockedBy": null,
+   "verification": {
+    "status": "pending",
+    "sha": null
+   },
+   "merge": {
+    "state": "waiting",
+    "blockedBy": "독립 검증 대기(PR 열기 전)"
+   },
+   "deploy": {
+    "path": "pages",
+    "state": "pending",
+    "liveCheck": "not_run",
+    "blockedBy": null
+   },
+   "approvals": [
+    {
+     "item": "시안(방향 A/B)·컬렉션 등급·경제 결정(OWNER 확인 전 정식 등록·가격·뽑기 풀·출시 금지)",
+     "state": "pending"
+    }
+   ],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "시제품은 LAB_PROTOTYPE_BOARDS에만 두고 운영 목록·카탈로그·뽑기에 연결하지 않는다",
+    "컬렉션(신화 보드+전설·신화 주사위)과 교차 시너지는 제안만, 등급·경제 미정"
    ]
   },
   {
@@ -12742,6 +12811,32 @@
    },
    {
     "state": "now",
+    "category": "legal",
+    "action": "연구실 차세대 보드판에서 천국·지옥 확인",
+    "detail": "OWNER 시안 확인(방향 A/B 선택, 컬렉션 등급·경제 결정)",
+    "tasks": [
+     "CELESTIAL-INFERNAL-1"
+    ],
+    "sources": [
+     "tasks/CELESTIAL-INFERNAL-1.json wait"
+    ],
+    "since": "2026-12-13T00:00:00Z"
+   },
+   {
+    "state": "now",
+    "category": "legal",
+    "action": "시안(방향 A/B)·컬렉션 등급·경제 결정(OWNER 확인 전 정식 등록·가격·뽑기 풀·출시 금지)",
+    "detail": null,
+    "tasks": [
+     "CELESTIAL-INFERNAL-1"
+    ],
+    "sources": [
+     "tasks/CELESTIAL-INFERNAL-1.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "now",
     "category": "external",
     "action": "docs/analytics/CLOUDFLARE-ANALYTICS-1.md §4 세 단계",
     "detail": "수집 시작에 Cloudflare 토큰과 ID 3개 설정 필요",
@@ -13408,13 +13503,25 @@
   ]
  },
  "decisions": {
-  "total": 626,
+  "total": 628,
   "latest": [
    {
     "n": 1430,
     "id": "D-1430",
     "title": "가산수 정원 보드판은 Claude가 직접 재설계한다(BOARD-ART-REBUILD-3 §2). 갈퀴 줄·동심원·돌·이끼·낙엽을 한 셰이더로 그리고, 모래는 높이와 변위 두 채널의 시뮬레이션으로 주사위에 반응한다.",
     "file": "docs/context/decisions/D-1430.md"
+   },
+   {
+    "n": 1421,
+    "id": "D-1421",
+    "title": "CELESTIAL-INFERNAL-1: 천국·지옥 컬렉션(신화 보드 + 전설·신화 주사위)과 같은 테마·교차 시너지는 제안으로만 기록하고 등급·경제는 미정으로 둔다",
+    "file": "docs/context/decisions/D-1421.md"
+   },
+   {
+    "n": 1420,
+    "id": "D-1420",
+    "title": "CELESTIAL-INFERNAL-1: 천국·지옥 보드판은 연구실 전용 시제품(LAB_PROTOTYPE_BOARDS)으로만 두고, 운영 목록·카탈로그·뽑기에는 OWNER 시안 확인 전까지 연결하지 않는다",
+    "file": "docs/context/decisions/D-1420.md"
    },
    {
     "n": 1410,
@@ -13637,18 +13744,6 @@
     "id": "D-1205",
     "title": "CI: 화면 분리 뒤에도 영향도 병합 게이트는 보류하고, Shadow Mode·투기 병합 트리는 연구 기록만 남긴다 (2026-12-08, DEVOPS-7)",
     "file": "docs/context/decisions/D-1205.md"
-   },
-   {
-    "n": 1204,
-    "id": "D-1204",
-    "title": "첫 번들에서 게임·프로필·튜토리얼 화면을 분리한다 (2026-12-08, DEVOPS-7 2차)",
-    "file": "docs/context/decisions/D-1204.md"
-   },
-   {
-    "n": 1203,
-    "id": "D-1203",
-    "title": "병합 직렬성: Merge Queue는 쓸 수 없고, 투기적 병합 트리는 후보로만 둔다 (2026-12-07, DEVOPS-7)",
-    "file": "docs/context/decisions/D-1203.md"
    }
   ],
   "legacyCount": 431
