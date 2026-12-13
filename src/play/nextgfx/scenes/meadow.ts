@@ -1,6 +1,8 @@
 import { FULLSCREEN_VS, GLSL_COMMON, Pingpong, Prog } from "../gl";
 import type { NextScene, Rt } from "../core";
 import { MAX_SPLATS, SPLAT_UNIFORMS, Splats, gridSize, runPass } from "../kit";
+import { CreatureLayer } from "../creatures/layer";
+import { CREATURE_SETS } from "../creatures/sets";
 
 /**
  * 초원 (ENGINE-NEXT-2B). A field of single blades, each one a curved ribbon bent in the vertex shader (GPU instancing):
@@ -97,19 +99,6 @@ void main(){
     vec3 cc = mix(vec3(.04, .15, .05), vec3(.22, .5, .17), lite) * (.85 + .3 * hash21(floor(q * 14.)));
     col = mix(col, cc, crown); a = max(a, crown);
   }
-  // bees: a body with two stripes and a blur of wings, buzzing along a figure-eight
-  for (int k = 0; k < 2; k++) {
-    float fk = float(k);
-    float ph = uT * (.35 + .1 * fk) + fk * 2.5;
-    vec2 c = vec2(uA * (.3 + .4 * fk) + .12 * sin(ph), .32 + .26 * fk + .07 * sin(ph * 2.));
-    vec2 d = p - c;
-    vec2 q = d / .012;
-    float body = smoothstep(1., .7, length(q * vec2(.8, 1.5)));
-    vec3 bc = mix(vec3(1., .78, .1), vec3(.08, .06, .03), step(.5, fract(q.x * 1.2 + .5)));
-    float wing = smoothstep(1., .5, length((q - vec2(.2, .9 * (.6 + .4 * sin(uT * 60. + fk)))) * vec2(.9, 1.6))) * .55;
-    col = mix(col, vec3(.95, .97, 1.), wing); a = max(a, wing);
-    col = mix(col, bc, body); a = max(a, body);
-  }
   o = vec4(col * a, a);
 }`;
 
@@ -169,6 +158,7 @@ type G = { grass: Pingpong; up: Prog; gp: Prog; bp: Prog; xp: Prog; blades: WebG
 const SEGS = 5;
 
 export class MeadowScene implements NextScene {
+  private cr = new CreatureLayer(CREATURE_SETS.meadow);
   readonly id = "board.meadow";
   private g!: G;
   private kicks = new Splats();
@@ -177,6 +167,7 @@ export class MeadowScene implements NextScene {
 
   init(rt: Rt) {
     const gl = rt.gl;
+    this.cr.init(rt);
     this.g = {
       grass: undefined as never, blades: null, count: 0, gust: 0, gustX: -1,
       up: new Prog(gl, FULLSCREEN_VS, UPDATE_FS, "meadow.update"),
@@ -221,6 +212,7 @@ export class MeadowScene implements NextScene {
   }
 
   update(rt: Rt, dt: number, n: number) {
+    this.cr.update(rt, dt);
     if (rt.level < 2) return;
     const g = this.g;
     if (g.gust > 0) { g.gustX += dt * (rt.A + 0.5) / 1.8; if (g.gustX > rt.A + 0.3) g.gust = 0; }
@@ -269,10 +261,11 @@ export class MeadowScene implements NextScene {
     gl.bindVertexArray(rt.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null);
-    gl.disable(gl.BLEND);
+    this.cr.draw(rt);
   }
 
   dispose() {
+    this.cr.dispose();
     const g = this.g;
     if (!g) return;
     g.grass?.dispose();

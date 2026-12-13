@@ -14,6 +14,7 @@ import { LIMITS } from "../../play/nextgfx/artpack/manifest";
 import { committedPacks, loadCommittedPack, loadPackFromFiles } from "./artpack-loader";
 import { MANIFEST_TEMPLATE, THEMES, makeDiagnosticPack, makeLegacyPack, type ThemeKey } from "./artpack-diag";
 import { QUALITY_LABEL } from "./labtext";
+import ArtCenter, { type Place } from "./ArtCenter";
 import { ITEMS } from "../../economy/live/catalog";
 import "./nextgfx.css";
 
@@ -163,6 +164,14 @@ function ArtPackStage() {
     return () => { delete w.__yachtlabArtPack; };
   }, []);
 
+  /** Art center buttons: put a pipeline candidate into the compare slots (id of a committed pack: c:<theme>/<pack>). */
+  const placeCandidate = (pack: string, how: Place) => {
+    const id = `c:${theme.key}/${pack}`;
+    if (how === "levels") { setCompare("levels"); setPackA(id); }
+    else if (how === "old") { setCompare("old"); setPackA(id); }
+    else { setCompare("packs3"); if (how === "left") setPackA(id); else if (how === "middle") setPackB(id); else setPackC(id); }
+  };
+
   const onFiles = async (list: FileList | null, folder: boolean) => {
     if (!list || !list.length) return;
     const files = [...list];
@@ -243,6 +252,8 @@ function ArtPackStage() {
         </label>
         <button type="button" onClick={copyTemplate}>manifest 견본 복사</button>
       </div>
+
+      <ArtCenter theme={theme.key} themeName={theme.name} available={(pack) => options.some((o) => o.id === `c:${theme.key}/${pack}`)} onPlace={placeCandidate} />
 
       {!caps.ok && <p className="ngx-note" role="status" data-testid="apl-fallback">이 기기에서는 차세대 그래픽을 켤 수 없어요 — {caps.reason}</p>}
       {error && <p className="ngx-note" role="alert" data-testid="apl-error">{error} <button type="button" onClick={() => setError("")}>닫기</button></p>}

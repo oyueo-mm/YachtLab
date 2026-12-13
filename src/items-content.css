@@ -1448,3 +1448,9 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
 .fx-preview:not([data-art-pending]) .dice-tray-area { animation: art-ready-fade 0.25s ease-out; }
 @keyframes art-ready-fade { from { opacity: 0.4; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .fx-preview:not([data-art-pending]) .dice-tray-area { animation: none; } }
+
+/* ART-NEXT-GENERATION-1 §5.3: build-time board stills (src/play/board-stills.ts). A card shows the still instead of the CSS picture; the detail stage
+   starts from the same still until the WebGL2 scene (which paints the same picture and then moves it) is on screen. */
+:root .board-sample.has-still { background: var(--board-still) center / cover no-repeat !important; }
+:root .fx-preview.has-board-still .dice-tray-area,
+:root .fx-preview.has-board-still .dice-row { background: var(--board-still) center / cover no-repeat !important; }

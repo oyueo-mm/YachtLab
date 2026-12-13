@@ -2,6 +2,8 @@ import { FULLSCREEN_VS, GLSL_COMMON, Pingpong, Prog } from "../gl";
 import type { NextScene, Rt } from "../core";
 import { SPLAT_UNIFORMS, Splats, gridSize, runPass } from "../kit";
 import { BigPulse } from "./big";
+import { CreatureLayer } from "../creatures/layer";
+import { CREATURE_SETS } from "../creatures/sets";
 
 /**
  * 꽃밭 (ENGINE-NEXT-3). A field of flowers seen from above: five-petal blooms in layered rows over green, pollen in the air.
@@ -179,18 +181,6 @@ void main(){
   vec4 l2 = layer(p + vec2(.03, .02), .13, 40., .42, t * 1.1, wind, s, bloomK, sh2);
   col *= 1. - sh2 * .45;
   col = mix(col, l2.rgb * 1.02, l2.w);
-  // butterflies drift over the field
-  for (int i = 0; i < 3; i++) {
-    float fi = float(i);
-    float a1 = t * (.13 + .03 * fi) + fi * 2.3, a2 = t * (.1 + .02 * fi) + fi * 3.1;
-    vec2 pos = vec2(uA * (.5 + .36 * sin(a1)), .5 + .3 * cos(a2));
-    vec2 dir = vec2(cos(a1) * uA * .36 * (.13 + .03 * fi), -sin(a2) * .3 * (.1 + .02 * fi)) + vec2(1e-4);
-    vec3 tint = i == 0 ? vec3(.98, .6, .15) : i == 1 ? vec3(.5, .62, .98) : vec3(.98, .95, .9);
-    vec4 sh = butterfly(p, pos + vec2(.012, -.025), dir, .026, t, fi, vec3(0.));
-    col *= 1. - sh.w * .3;
-    vec4 b = butterfly(p, pos, dir, .026, t, fi, tint);
-    col = mix(col, b.rgb, b.w);
-  }
   // light: sun from the upper left, cloud shadows sliding over the field
   col *= .86 + .26 * smoothstep(-.2, 1.1, 1. - length(vUv - vec2(.25, .85)));
   col *= .9 + .16 * smoothstep(.3, .7, fbm(p * 1.6 + vec2(t * .025, 2.)));
@@ -227,10 +217,12 @@ export class FlowersScene implements NextScene {
   private dp!: Prog;
   private splats = new Splats();
   private big = new BigPulse();
+  private cr = new CreatureLayer(CREATURE_SETS.flowers);
 
   init(rt: Rt) {
     this.up = new Prog(rt.gl, FULLSCREEN_VS, UPDATE_FS, "flowers.update");
     this.dp = new Prog(rt.gl, FULLSCREEN_VS, DRAW_FS, "flowers.draw");
+    this.cr.init(rt);
   }
   resize(rt: Rt) {
     this.warm = false;
@@ -250,6 +242,7 @@ export class FlowersScene implements NextScene {
 
   private warm = false;
   update(rt: Rt, dt: number, n: number) {
+    this.cr.update(rt, dt);
     this.big.push(rt.input.takeBigs());
     if (!this.warm) {
       this.warm = true;
@@ -284,6 +277,7 @@ export class FlowersScene implements NextScene {
     gl.bindVertexArray(rt.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null);
+    this.cr.draw(rt);
   }
-  dispose() { this.st?.dispose(); this.up?.dispose(); this.dp?.dispose(); }
+  dispose() { this.cr.dispose(); this.st?.dispose(); this.up?.dispose(); this.dp?.dispose(); }
 }

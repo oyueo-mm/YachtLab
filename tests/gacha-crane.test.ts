@@ -15,7 +15,7 @@ describe("crane sound synthesis", () => {
   const shots: [string, () => Float32Array][] = [
     ["power", () => D.powerOn()], ["stick", () => D.stickClick()], ["buttonDown", () => D.buttonDown()], ["buttonUp", () => D.buttonUp()], ["clawOpen", () => D.clawOpen()],
     ["clawClamp", () => D.clawClamp()], ["motorStop", () => D.motorStop()], ["endStop", () => D.endStop()], ["hitCapsule", () => D.capsuleHit("capsule", 1)], ["hitFloor", () => D.capsuleHit("floor", 2)],
-    ["hitRamp", () => D.capsuleHit("ramp", 3)], ["hitTray", () => D.capsuleHit("tray", 4)], ["winchStart", () => D.winchStart()], ["winchEnd", () => D.winchEnd()], ["press", () => D.capsulePress()], ["open", () => D.capsuleOpen()], ["coins", () => D.coinPour(250)],
+    ["hitRamp", () => D.capsuleHit("ramp", 3)], ["whoosh", () => D.whoosh()], ["hitTray", () => D.capsuleHit("tray", 4)], ["winchStart", () => D.winchStart()], ["winchEnd", () => D.winchEnd()], ["press", () => D.capsulePress()], ["open", () => D.capsuleOpen()], ["coins", () => D.coinPour(250)],
   ];
   it.each(shots)("%s is finite, audible and not clipping", (_n, make) => {
     const s = stats(make());

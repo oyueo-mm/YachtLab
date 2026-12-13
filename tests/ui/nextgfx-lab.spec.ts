@@ -9,7 +9,7 @@ const tap = (l: Locator) => l.evaluate((el) => (el as HTMLElement).click());
  * draws at every level without a shader or context error, the dice events reach it, a missing WebGL2 falls back to the Canvas2D board, and nothing
  * calls the economy. How it looks and feels is the OWNER's call (VERIFY-SPLIT). CI renders in software, so the frames are few: no frame rate is asserted.
  */
-const BOARDS = ["심해", "가산수 정원", "벚꽃길", "초원", "수묵 산수", "얼음", "사막", "화산", "바다", "숲", "꽃밭", "우주", "네온", "오로라", "폭풍", "황금", "대리석", "디저트 카페 식탁보", "아케이드", "해도", "황금 보물창고", "네온 시티", "실버 플레이트", "브론즈 플레이트", "초록 펠트", "파랑 펠트", "보라 펠트", "빨강 펠트", "모래 펠트", "네이비 벨벳", "크리스마스", "오크 나무", "월넛 나무", "갈색 가죽", "검정 가죽"];
+const BOARDS = ["심해", "가산수 정원", "벚꽃길", "초원", "수묵 산수", "얼음", "사막", "화산", "바다", "숲", "꽃밭", "우주", "네온", "오로라", "폭풍", "황금", "대리석", "디저트 카페 식탁보", "디저트 카페 (1차 시안)", "아케이드", "해도", "황금 보물창고", "네온 시티", "실버 플레이트", "브론즈 플레이트", "초록 펠트", "파랑 펠트", "보라 펠트", "빨강 펠트", "모래 펠트", "네이비 벨벳", "크리스마스", "오크 나무", "월넛 나무", "갈색 가죽", "검정 가죽"];
 
 test.beforeEach(async ({ page }) => {
   test.setTimeout(150000);
@@ -100,8 +100,11 @@ test("Lv.1은 멈춘 화면이고 Lv.2·Lv.3은 같은 배경을 유지한다", 
     await expect(page.locator(".ngx-stage canvas.nextgfx-canvas")).toBeVisible({ timeout: 60000 });
     await tap(lab.getByRole("button", { name: "Lv.1", exact: true }));
     await page.waitForTimeout(500);
-    const a = await coarse();
-    await page.waitForTimeout(400);
+    // a board whose pictures are baked on first use (수묵 산수) says so on its canvas when the last one is in: wait for that, then for the frame to hold still
+    if (board === "수묵 산수") await expect(page.locator(".ngx-stage canvas.nextgfx-canvas")).toHaveAttribute("data-art-ready", "1", { timeout: 120000 });
+    let a = await coarse(), calm = 0;
+    for (let k = 0; k < 60 && calm < 4; k++) { await page.waitForTimeout(400); const n = await coarse(); calm = diff(a, n) < 1 ? calm + 1 : 0; a = n; }
+    expect(calm, `${board} never settled`).toBeGreaterThanOrEqual(4);
     const still = diff(a, await coarse());
     await tap(lab.getByRole("button", { name: "Lv.2", exact: true }));
     await page.waitForTimeout(300);
@@ -147,10 +150,15 @@ test.describe("아트 팩 연구실", () => {
     await tap(page.getByTestId("apl-start"));
     const lab = page.getByTestId("apl-lab");
     await expect(lab).toBeVisible();
+    // ART-PIPELINE-1: the art production center is part of the lab. 심해 has a recorded run (run 1, candidates discarded) in art-packs/deep_sea/runs.json;
+    // a theme with no run says how to ask for candidates.
+    await expect(page.getByTestId("apc")).toBeVisible();
+    await expect(page.getByTestId("apc-dirs")).toContainText("발광 심해");
     await tap(lab.getByRole("button", { name: "품질 낮음" }));
     await tap(lab.getByRole("button", { name: "해상도 ×0.5" }));
     for (const theme of ["심해", "벚꽃", "대리석"]) {
       await tap(lab.getByRole("button", { name: theme, exact: true }));
+      if (theme === "벚꽃") await expect(page.getByTestId("apc-empty")).toContainText("아트 후보 만들어 줘");
       for (const mode of ["하나만 보기", "팩 비교(왼쪽 | 오른쪽)", "Lv.1 | Lv.2 | Lv.3"]) {
         await tap(lab.getByRole("button", { name: mode, exact: true }));
         await expect(page.locator(".ngx-stage canvas.nextgfx-canvas")).toBeVisible({ timeout: 60000 });

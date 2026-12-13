@@ -1,0 +1,470 @@
+{
+  "format": "yachtlab-art-pipeline-theme/1",
+  "theme": "meadow",
+  "name": "초원",
+  "board": "meadow",
+  "brief": "Grass meadow seen from above with wildflower dots. Grass blades in different sizes and directions, no tiled look. The middle of the picture stays calm and nearly empty so dice read clearly; all detail lives near the edges and corners. Requirements: §10.",
+  "baseSize": [
+    2048,
+    1280
+  ],
+  "directions": [
+    {
+      "id": "A",
+      "name": "맑은 낮 초원",
+      "summary": "햇살 가득한 푸른 풀밭과 들꽃",
+      "style": "Polished digital painting for a premium mobile game, sunny grass meadow seen from above with scattered wildflowers, varied blade shapes and directions, fresh greens, cohesive illustration style.",
+      "palette": [
+        "#2d5a1e",
+        "#4f8f2c",
+        "#8fc24a",
+        "#e8e06a",
+        "#ffffff"
+      ],
+      "lighting": "bright sunlight with soft cloud shade",
+      "avoid": "text, logos, people, harsh black outlines, photographic realism, clutter in the centre"
+    },
+    {
+      "id": "B",
+      "name": "황금빛 석양 초원",
+      "summary": "노을빛이 번지는 따뜻한 풀밭",
+      "style": "Polished digital painting for a premium mobile game, golden-hour grass meadow with long warm light and scattered wildflowers, soft orange highlights on green, cohesive illustration style.",
+      "palette": [
+        "#2f4a1c",
+        "#6b8f2d",
+        "#c2b83a",
+        "#f2a65a",
+        "#fff0c9"
+      ],
+      "lighting": "low warm sun with long soft shadows",
+      "avoid": "text, logos, people, harsh black outlines, photographic realism, clutter in the centre"
+    },
+    {
+      "id": "C",
+      "name": "수채 초원",
+      "summary": "수채화 번짐처럼 부드러운 초록 풀밭",
+      "style": "Soft watercolour illustration for a mobile game, grass meadow with gentle green washes and tiny wildflowers, light paper texture, cohesive handmade style.",
+      "palette": [
+        "#4a8a3a",
+        "#8cc271",
+        "#cfe8a3",
+        "#f7e9a0",
+        "#f4b6c2"
+      ],
+      "lighting": "even soft daylight",
+      "avoid": "text, logos, people, harsh black outlines, photographic realism, clutter in the centre"
+    }
+  ],
+  "maps": {
+    "interact": "all",
+    "emissiveThreshold": 40,
+    "roughness": 0.55
+  },
+  "assets": [
+    {
+      "id": "base",
+      "kind": "base",
+      "subject": "grass meadow seen from above with natural grass texture and a few wildflowers near the edges and corners, calm centre",
+      "size": [
+        2048,
+        1280
+      ]
+    },
+    {
+      "id": "grass-a",
+      "kind": "sprite",
+      "subject": "a tuft of tall grass blades",
+      "size": [
+        256,
+        320
+      ],
+      "use": {
+        "x": 0.07,
+        "y": 0.95,
+        "w": 0.08,
+        "z": 2,
+        "bend": {
+          "amp": 0.06,
+          "speed": 1.0,
+          "phase": 0.22
+        },
+        "react": {
+          "push": 0.08,
+          "radius": 0.2,
+          "tilt": 3
+        },
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "grass-b",
+      "kind": "sprite",
+      "subject": "a wide tuft of grass blades",
+      "size": [
+        288,
+        256
+      ],
+      "use": {
+        "x": 0.93,
+        "y": 0.93,
+        "w": 0.09,
+        "z": 2,
+        "bend": {
+          "amp": 0.06,
+          "speed": 1.0,
+          "phase": 2.88
+        },
+        "react": {
+          "push": 0.08,
+          "radius": 0.2,
+          "tilt": 3
+        },
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "wildflower-a",
+      "kind": "sprite",
+      "subject": "a single yellow wildflower on a slim stem",
+      "size": [
+        192,
+        288
+      ],
+      "use": {
+        "x": 0.9,
+        "y": 0.12,
+        "w": 0.05,
+        "z": 2,
+        "bend": {
+          "amp": 0.05,
+          "speed": 1.0,
+          "phase": 2.79
+        },
+        "react": {
+          "push": 0.06,
+          "radius": 0.2,
+          "tilt": 3
+        },
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "clover",
+      "kind": "sprite",
+      "subject": "a patch of clover leaves with a small white flower",
+      "size": [
+        192,
+        160
+      ],
+      "use": {
+        "x": 0.1,
+        "y": 0.12,
+        "w": 0.06,
+        "z": 2,
+        "react": {
+          "push": 0.03,
+          "radius": 0.2,
+          "tilt": 3
+        },
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "stone",
+      "kind": "sprite",
+      "subject": "a smooth grey stone with moss",
+      "size": [
+        224,
+        160
+      ],
+      "use": {
+        "x": 0.2,
+        "y": 0.98,
+        "w": 0.07,
+        "z": 2,
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "bee",
+      "kind": "actor",
+      "subject": "a small bee in flight, side view facing right",
+      "size": [
+        128,
+        96
+      ],
+      "frames": {
+        "count": 4,
+        "cols": 4,
+        "fps": 14,
+        "poses": [
+          "wings raised",
+          "wings lowered"
+        ]
+      },
+      "use": {
+        "size": 0.03,
+        "every": [
+          6,
+          10
+        ],
+        "speed": [
+          0.05,
+          0.1
+        ],
+        "speedVar": 0.3,
+        "turn": 1.5,
+        "depth": [
+          0.3,
+          1
+        ],
+        "scaleByDepth": [
+          0.6,
+          1
+        ],
+        "opacityByDepth": [
+          0.6,
+          1
+        ],
+        "path": {
+          "from": "any",
+          "curve": 0.4
+        },
+        "maxConcurrent": 2,
+        "minLevel": 2,
+        "avoid": {
+          "radius": 0.25,
+          "strength": 1.2
+        }
+      },
+      "key": "#00FF00"
+    },
+    {
+      "id": "butterfly",
+      "kind": "actor",
+      "subject": "a small white butterfly, side view facing right",
+      "size": [
+        160,
+        128
+      ],
+      "frames": {
+        "count": 6,
+        "cols": 4,
+        "fps": 10,
+        "poses": [
+          "wings open wide",
+          "wings half closed"
+        ]
+      },
+      "use": {
+        "size": 0.045,
+        "every": [
+          10,
+          16
+        ],
+        "speed": [
+          0.03,
+          0.06
+        ],
+        "speedVar": 0.3,
+        "turn": 1.5,
+        "depth": [
+          0.3,
+          1
+        ],
+        "scaleByDepth": [
+          0.6,
+          1
+        ],
+        "opacityByDepth": [
+          0.6,
+          1
+        ],
+        "path": {
+          "from": "any",
+          "curve": 0.4
+        },
+        "maxConcurrent": 2,
+        "minLevel": 2,
+        "avoid": {
+          "radius": 0.25,
+          "strength": 1.2
+        }
+      },
+      "key": "#00FF00"
+    },
+    {
+      "id": "grasshopper",
+      "kind": "actor",
+      "subject": "a green grasshopper mid-hop, side view facing right",
+      "size": [
+        160,
+        96
+      ],
+      "frames": {
+        "count": 6,
+        "cols": 4,
+        "fps": 8,
+        "poses": [
+          "legs folded",
+          "legs extended in a hop"
+        ]
+      },
+      "use": {
+        "size": 0.04,
+        "every": [
+          12,
+          20
+        ],
+        "speed": [
+          0.05,
+          0.1
+        ],
+        "speedVar": 0.3,
+        "turn": 1.5,
+        "depth": [
+          0.3,
+          1
+        ],
+        "scaleByDepth": [
+          0.6,
+          1
+        ],
+        "opacityByDepth": [
+          0.6,
+          1
+        ],
+        "path": {
+          "from": "any",
+          "curve": 0.4
+        },
+        "maxConcurrent": 1,
+        "minLevel": 2,
+        "layer": "back",
+        "avoid": {
+          "radius": 0.25,
+          "strength": 1.2
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "wind-shade",
+      "kind": "overlay",
+      "subject": "soft slow cloud shadow bands drifting over grass, grey on light",
+      "size": [
+        512,
+        320
+      ],
+      "use": {
+        "blend": "multiply",
+        "opacity": 0.2,
+        "scroll": [
+          0.01,
+          0.003
+        ],
+        "scale": 1.5,
+        "minLevel": 2
+      },
+      "tile": true
+    },
+    {
+      "id": "seed",
+      "kind": "particle",
+      "subject": "a single fluffy dandelion seed drifting",
+      "size": [
+        64,
+        64
+      ],
+      "use": {
+        "kind": "drift",
+        "count": 10,
+        "size": 0.012,
+        "speed": 0.025,
+        "area": [
+          0,
+          0,
+          1,
+          0.9
+        ],
+        "sway": 0.02,
+        "opacity": 0.8,
+        "minLevel": 2
+      },
+      "key": "#FF00FF"
+    }
+  ],
+  "manifest": {
+    "lighting": {
+      "strength": 0.3,
+      "ambient": 0.75,
+      "specular": 0.1,
+      "emissive": 0.8,
+      "key": {
+        "angle": 120,
+        "height": 0.9,
+        "intensity": 0.3,
+        "color": [
+          1,
+          0.97,
+          0.85
+        ],
+        "drift": 0.15
+      }
+    },
+    "moments": {
+      "straight": {
+        "duration": 3,
+        "spawn": [
+          "bee"
+        ]
+      },
+      "yacht": {
+        "duration": 4,
+        "glow": 1.1,
+        "spawn": [
+          "butterfly"
+        ],
+        "overlay": "wind-shade"
+      },
+      "win": {
+        "duration": 5,
+        "glow": 1.0,
+        "spawn": [
+          "butterfly",
+          "bee"
+        ]
+      }
+    }
+  }
+}

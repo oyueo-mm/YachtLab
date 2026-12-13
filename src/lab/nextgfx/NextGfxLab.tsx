@@ -6,9 +6,13 @@ import { emitFx } from "../../fx-bus";
 import { NextGfx, QUALITY, type Level, type QualityName, type Snapshot } from "../../play/nextgfx/core";
 import { probeCaps } from "../../play/nextgfx/gl";
 import { loadArt } from "../../play/nextgfx/art";
-import { NEXT_BOARDS as SCENES } from "../../play/nextgfx/scenes";
-import { BOARD_TEXT, QUALITY_LABEL } from "./labtext";
+import { NEXT_BOARDS as NEXT_SCENES, LAB_COMPARE_BOARDS } from "../../play/nextgfx/scenes";
+import { BOARD_TEXT, MOMENT_VARIANT_TEXT, QUALITY_LABEL } from "./labtext";
+import { MOMENT_VARIANT_IDS, setMomentVariant } from "../../play/nextgfx/variants";
+import { creatureVariant, setCreatureVariant, type CreatureVariant } from "../../play/nextgfx/creatures/variant";
+import { paintStats } from "../../play/nextgfx/creatures/layer";
 
+const SCENES = [...NEXT_SCENES, ...LAB_COMPARE_BOARDS];
 const NEXT_BOARDS = SCENES.map((b) => ({ ...b, ...BOARD_TEXT[b.id] }));
 import "./nextgfx.css";
 
@@ -69,6 +73,8 @@ function NextGfxStage() {
   const caps = useMemo(() => probeCaps(), []);
   const [boardId, setBoardId] = useState(NEXT_BOARDS[0].id);
   const [level, setLevel] = useState<Level>(3);
+  // NATURE-CREATURES-1: the first or the second painted set of the nature boards' creatures, to compare them under the same dice
+  const [cv, setCv] = useState<CreatureVariant>(creatureVariant());
   const [mode, setMode] = useState<Mode>(caps.ok ? "next" : "legacy");
   const [quality, setQuality] = useState<QualityName>("high");
   const [scale, setScale] = useState<number>(1);
@@ -109,7 +115,7 @@ function NextGfxStage() {
     });
     return detach;
     // the layer is rebuilt when the board, quality or resolution change; the level changes in place
-  }, [nextOn, board, quality, scale]);
+  }, [nextOn, board, quality, scale, cv]);
 
   useEffect(() => { gfx.current?.setLevel(level); }, [level, nextOn, board, quality, scale]);
 
@@ -136,6 +142,12 @@ function NextGfxStage() {
     return () => { delete w.__yachtlabNextGfx; };
   }, []);
 
+  const [variant, setVariant] = useState(0);
+  const variantIds = MOMENT_VARIANT_IDS[boardId];
+  const variantText = MOMENT_VARIANT_TEXT[boardId];
+  // a proposal is a lab-only choice: it resets with the board and is cleared when the lab closes (production boards never read it)
+  useEffect(() => { setVariant(0); }, [boardId]);
+  useEffect(() => { setMomentVariant(boardId, variant); return () => setMomentVariant(boardId, 0); }, [boardId, variant]);
   const roll = () => { unlockAudio(); preview.current?.roll(); };
 
   const runBench = useCallback(async () => {
@@ -177,6 +189,9 @@ function NextGfxStage() {
         <div className="row chips" role="group" aria-label="단계">
           {([1, 2, 3] as const).map((l) => <button key={l} type="button" aria-pressed={level === l} onClick={() => setLevel(l)}>Lv.{l}</button>)}
         </div>
+        <div className="row chips" role="group" aria-label="생물 시안">
+          {([1, 2] as const).map((v) => <button key={v} type="button" aria-pressed={cv === v} onClick={() => { setCreatureVariant(v); setCv(v); }}>생물 {v}차 시안</button>)}
+        </div>
         <div className="row chips" role="group" aria-label="그래픽 품질">
           {(Object.keys(QUALITY) as QualityName[]).map((q) => <button key={q} type="button" aria-pressed={quality === q} onClick={() => setQuality(q)}>품질 {QUALITY_LABEL[q]}</button>)}
         </div>
@@ -197,6 +212,17 @@ function NextGfxStage() {
           </div>
         )}
       </div>
+      {variantIds && variantText && (
+        <div className="ngx-variants" data-testid="ngx-variants">
+          <div className="row chips" role="group" aria-label="큰 순간 시안">
+            {variantIds.map((id) => <button key={id} type="button" aria-pressed={variant === id} data-testid={`ngx-variant-${id}`} onClick={() => setVariant(id)}>{variantText[id].name}</button>)}
+          </div>
+          <div className="row chips" role="group" aria-label="큰 순간 재생(Lv.3에서 보여요)">
+            {([["small", "스몰 스트레이트"], ["straight", "라지 스트레이트"], ["full", "풀 하우스"], ["bonus", "보너스"], ["yacht", "요트"], ["win", "승리"]] as const).map(([k, label]) => <button key={k} type="button" data-testid={`ngx-moment-${k}`} onClick={() => { unlockAudio(); setLevel(3); emitFx({ type: k, strength: 1 }); }}>{label}</button>)}
+          </div>
+          <span className="ngx-hint">{variantText[variant]?.note}</span>
+        </div>
+      )}
       <div className="row">
         <button type="button" className="primary" onClick={roll} data-testid="ngx-roll">주사위 굴리기</button>
         <button type="button" onClick={() => { unlockAudio(); preview.current?.reset(); }}>되돌리기</button>
@@ -210,6 +236,7 @@ function NextGfxStage() {
           <dt>CPU(그리기 명령)</dt><dd>{snap && nextOn ? `평균 ${ms(snap.cpuMs.mean)}ms · p95 ${ms(snap.cpuMs.p95)}ms · p99 ${ms(snap.cpuMs.p99)}ms` : "차세대 레이어가 꺼져 있어요"}</dd>
           <dt>GPU 시간</dt><dd>{snap && nextOn ? (snap.gpuMs ? `평균 ${ms(snap.gpuMs.mean)}ms · p95 ${ms(snap.gpuMs.p95)}ms` : snap.gpuTimer ? "측정 중…" : "이 브라우저는 GPU 타이머를 주지 않아요") : "–"}</dd>
           <dt>그리기 해상도</dt><dd>{snap && nextOn ? `${snap.buffer} (해상도 ×${scale}, 품질 ${QUALITY_LABEL[quality]})` : "–"}</dd>
+          <dt>생물 그림(이 탭)</dt><dd data-testid="ngx-paint">{paintStats.sheets ? `${paintStats.sheets}장 · 합계 ${paintStats.ms.toFixed(0)}ms · ${(paintStats.pixels * 4 / 1048576).toFixed(1)}MB(그림 원본)` : "–"}</dd>
           <dt>그래픽 장치</dt><dd data-testid="ngx-renderer">{caps.renderer || "알 수 없음"}{caps.software ? " — 소프트웨어 렌더링: 수치가 실제 GPU를 대표하지 않아요" : ""}</dd>
         </dl>
         <div className="row">
