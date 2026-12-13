@@ -35,3 +35,17 @@ describe("enhancement rules of the WebGL2 boards", () => {
     for (const f of files) expect(readFileSync(join(dir, f), "utf8"), f).not.toMatch(/rt\.level >= 2 && this\.big\.active/);
   });
 });
+
+describe("lab-only moment proposals", () => {
+  it("production boards stay on variant 0 until the OWNER picks a proposal", async () => {
+    const { MOMENT_VARIANTS, momentVariant, setMomentVariant } = await import("../src/play/nextgfx/variants");
+    for (const id of Object.keys(MOMENT_VARIANTS)) {
+      expect(momentVariant(id)).toBe(0);
+      expect(MOMENT_VARIANTS[id][0].id).toBe(0);
+    }
+    setMomentVariant("board.marble", 2);
+    expect(momentVariant("board.marble")).toBe(2);
+    setMomentVariant("board.marble", 0);
+    expect(momentVariant("board.marble")).toBe(0);
+  });
+});
