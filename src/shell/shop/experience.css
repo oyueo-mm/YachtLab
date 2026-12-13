@@ -32,3 +32,11 @@ dialog.exp-dialog::backdrop { background: #000; }
   .exp-bar { grid-column: 2; grid-row: 2; max-height: none; }
 }
 .item-stage .exp-placeholder { background: var(--soft); }
+/* The enter button is an icon in the preview's corner: it adds no row to the detail's action column. */
+:where(.item-stage) .stage-preview { position: relative; }
+.stage-preview > .stage-expand {
+  position: absolute; top: 8px; right: 8px; z-index: 4; width: 44px; height: 44px; padding: 0;
+  display: grid; place-items: center; border-radius: 10px; border: 1px solid #ffffff44;
+  background: #0d1118b8; color: #fff; cursor: pointer;
+}
+.stage-preview > .stage-expand:hover { background: #0d1118e0; }

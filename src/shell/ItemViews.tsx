@@ -230,6 +230,7 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
       <div className="item-stage">
         {/* One stage with the FxPreview interface (FX-1): dice table, board layers, synergy and moments. */}
         <div className="stage-preview">
+          {!experience && <button type="button" className="stage-expand" aria-label={t("shopexp.open")} title={t("shopexp.open")} onClick={() => setExperience(true)}><Maximize2 size={18} /></button>}
           {experience ? (
             <>
               <div className="stage-board exp-placeholder" aria-hidden="true" />
@@ -247,9 +248,6 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
         <div className="stage-actions stage-moments" role="group" aria-label="경기 연출 미리보기">
           <button type="button" className="primary stage-action" onClick={() => stage.current?.roll()}>
             <Dices size={17} /> 굴려 보기
-          </button>
-          <button type="button" className="secondary stage-action stage-experience" onClick={() => setExperience(true)}>
-            <Maximize2 size={16} /> {t("shopexp.open")}
           </button>
           <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("yacht")}>요트 연출</button>
           <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("straight")}>라지 스트레이트 연출</button>
