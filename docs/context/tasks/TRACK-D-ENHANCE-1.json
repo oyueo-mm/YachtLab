@@ -4,7 +4,7 @@
   "goal": "트랙 D(전체 강화 연출) 1차: 정지 주사위 아래에 생기던 효과를 주사위 테두리로 이전(18종), 큰 순간(요트·스트레이트 등)은 Lv.3 전용(WebGL2 보드판). 후속: 테마별 특수 연출·환경 사운드·경로/생물 반응",
   "cycle": "NEXT-UX",
   "track": "ART-RESET-1",
-  "status": "review",
+  "status": "done",
   "thread": "Improve all-board enhancement effects",
   "branch": "claude/project-thread-uy97ct",
   "prs": [],
@@ -21,17 +21,9 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "독립 검증",
-    "병합·배포",
-    "테마별 특수 연출 차별화",
-    "환경 사운드",
-    "경로·생물·가장자리 반응",
-    "Canvas2D 폴백 장면의 같은 규칙 적용 여부 검토"
-  ],
+  "remaining": [],
   "next_steps": [
-    "PR 작성",
-    "검증 요청"
+    "후속은 TRACK-D-MOMENTS-1"
   ],
   "decisions": [
     {
