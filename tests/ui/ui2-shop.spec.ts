@@ -78,6 +78,10 @@ test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드
   await promo.getByRole("button", { name: "다음 슬라이드" }).click();
   expect(await current()).toMatch(/^21번째.*브론즈/);
   await promo.getByRole("button", { name: "다음 슬라이드" }).click();
+  expect(await current()).toMatch(/^22번째.*대리석/); // COLLECTION-6
+  await promo.getByRole("button", { name: "다음 슬라이드" }).click();
+  expect(await current()).toMatch(/^23번째.*크리스마스/);
+  await promo.getByRole("button", { name: "다음 슬라이드" }).click();
   expect(await current()).toMatch(/^1번째/); // wraps around
   // reduced motion (test default): auto-advance starts paused and says so
   await expect(promo.getByRole("button", { name: "자동 넘김 켜기" })).toHaveAttribute("aria-pressed", "true");
