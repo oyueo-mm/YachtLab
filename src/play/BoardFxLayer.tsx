@@ -5,6 +5,7 @@ import { onFx, type FxEvent } from "../fx-bus";
 import { fxBudget, useSettings } from "../settings";
 import { playSfx } from "../sound";
 import { rectCache } from "./rect-cache";
+import { ICE_CRACK_MIN } from "./ice-crack";
 import { attachToTray } from "./tray-attach";
 import { createScene, strengthOf, type Scene } from "./board-scene";
 import { hasCreatures } from "./creature-scene";
@@ -118,7 +119,7 @@ export class BoardLayer implements TrayPainter {
   private offLoad: () => void;
   private sceneOn: boolean;
 
-  constructor(private tray: HTMLElement, itemId: string, private p: BoardFxProfile, private level: number, private budget: number, private soundOn: () => boolean, withScene = true) {
+  constructor(private tray: HTMLElement, private itemId: string, private p: BoardFxProfile, private level: number, private budget: number, private soundOn: () => boolean, withScene = true) {
     this.sceneOn = withScene;
     this.ambient = withScene && (level >= 2 || hasCreatures(itemId));
     this.rect = rectCache(tray);
@@ -215,7 +216,11 @@ export class BoardLayer implements TrayPainter {
         this.scene?.roll?.();
         break;
       case "impact":
-        if (inside) this.scene?.hit(x, y, strengthOf(e.strength), "impact");
+        if (inside) {
+          this.scene?.hit(x, y, strengthOf(e.strength), "impact");
+          // ice: the crack's sound runs on the same plan as the picture (Canvas2D scene and WebGL2 scene both use strengthOf of the same hit)
+          if (this.itemId === "board.ice" && strengthOf(e.strength) > ICE_CRACK_MIN && this.soundOn()) playSfx("iceCrack", { intensity: strengthOf(e.strength) / 1.3 });
+        }
         break;
       case "land": {
         if (!inside) return;

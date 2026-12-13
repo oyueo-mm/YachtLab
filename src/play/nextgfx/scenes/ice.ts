@@ -2,22 +2,64 @@ import { FULLSCREEN_VS, GLSL_COMMON, Pingpong, Prog } from "../gl";
 import type { NextScene, Rt } from "../core";
 import { SPLAT_UNIFORMS, Splats, gridSize, runPass } from "../kit";
 import { BigPulse } from "./big";
+import { ICE_CRACK_MIN, iceCrackFront, iceCrackPlan, iceCrackPower } from "../../ice-crack";
 
 /**
  * 얼음 (ENGINE-NEXT-3). A frozen lake seen from above: thick blue ice with two depths of fractures, frost that creeps in from the rim and recedes, cold mist.
  *  - Lv.1 a still life of the ice (no motion). Lv.2 the frost front breathes, mist drifts, a slow light slides over the surface and glints.
- *  - Lv.3 a simulation holds what the dice did to the ice: a hard hit opens a star of cracks that heal over ~20 s, a landing grows a frost bloom, a rolling
+ *  - Lv.3 a simulation holds what the dice did to the ice: a hard hit opens a star of cracks that runs out in jerks over 0.5-0.9 s (BOARD-TUNING-2: drawn live
+ *    in the draw pass from the crack list, then written into the simulation when it is complete) and heals over ~20 s, a landing grows a frost bloom, a rolling
  *    die scuffs the surface white, a resting die melts a clear patch under itself.
  *  - Big moments (the ice's own light, not a recoloured common effect): straight/small = a frost front sweeps across; full house/bonus = the fracture network
  *    lights up from inside, pulse by pulse; yacht/win = the ice rings: a shock front runs out from the middle, every crack glows and the surface glitters.
  */
+const CRACK_GLSL = `
+const float TAU = 6.28318530718;
+// A star of cracks around the origin (q = offset / radius). p = how far the front has run (0..1; 1 = finished, what the simulation keeps),
+// nr = main cracks, pw = hit power 0..1 (a harder hit also grows a second side crack on every main crack). Returns (crack, hot tip).
+vec2 crackStar(vec2 q, float seed, float nr, float pw, float p){
+  float crack = 0., tip = 0.;
+  for (int k = 0; k < 8; k++) {
+    float fk = float(k);
+    if (fk >= nr) break;
+    float a = (fk + hash11(fk * 3.7 + seed * 19.)) / nr * TAU;
+    vec2 dir = vec2(cos(a), sin(a));
+    float along = dot(q, dir);
+    float perp = (q.x * dir.y - q.y * dir.x) + sin(along * 5.3 + fk * 2.) * .14 + sin(along * 13. + fk) * .04;
+    float reach = .85 + .5 * hash11(fk + seed * 7.);
+    float front = p * reach * 1.45;
+    float core = exp(-perp * perp * 150.) * step(0., along);
+    float ray = core * smoothstep(reach * 1.5, reach * .4, along) * smoothstep(front, front - .1, along);
+    crack = max(crack, ray);
+    if (p < .999) tip = max(tip, core * exp(-(along - front + .05) * (along - front + .05) * 260.) * step(.02, front));
+    // side cracks: they start where the front has passed their root, then run on their own
+    for (int j = 0; j < 2; j++) {
+      float fj = float(j);
+      if (j == 1 && pw < .3) break;
+      float rf = j == 0 ? .4 : .7;
+      float side = (mod(fk + fj, 2.) < .5 ? .7 : -.7) + (hash11(fk * 5.1 + fj * 2.3 + seed * 11.) - .5) * .35;
+      vec2 r0 = dir * reach * rf;
+      vec2 d2 = vec2(cos(a + side), sin(a + side));
+      vec2 w = q - r0;
+      float al2 = dot(w, d2), pe2 = w.x * d2.y - w.y * d2.x;
+      float len = .5 * (.7 + .3 * hash11(fk + fj * 4. + seed * 3.));
+      float tw = clamp((p * 1.45 - rf) / .4, 0., 1.);
+      float tcore = exp(-pe2 * pe2 * 90.) * step(0., al2);
+      crack = max(crack, tcore * smoothstep(len * tw, len * tw - .1, al2) * smoothstep(.55, .1, al2) * .7);
+      if (p < .999 && tw > 0.) tip = max(tip, tcore * exp(-(al2 - len * tw + .04) * (al2 - len * tw + .04) * 300.) * .8);
+    }
+  }
+  return vec2(crack, tip);
+}
+`;
+
 const UPDATE_FS = `#version 300 es
 precision highp float;
 ${GLSL_COMMON}
 ${SPLAT_UNIFORMS}
+${CRACK_GLSL}
 in vec2 vUv; out vec4 o;
 uniform sampler2D uS; uniform vec2 uTexel; uniform float uA;
-const float TAU = 6.28318530718;
 void main(){
   vec4 c = texture(uS, vUv);
   float crack = max(0., c.r - .00055);                    // fractures heal slowly (~20 s)
@@ -33,22 +75,8 @@ void main(){
     vec4 sa = uSplatA[i], sb = uSplatB[i];
     vec2 q = (p - sa.xy) / sa.z;
     float r2 = dot(q, q);
-    if (sb.x < .5) {            // a hit: a star of cracks, each ray wobbling its own way
-      for (int k = 0; k < 7; k++) {
-        float fk = float(k);
-        float a = (fk + hash11(fk * 3.7 + sb.y * 19.)) / 7. * TAU;
-        vec2 dir = vec2(cos(a), sin(a));
-        float along = dot(q, dir);
-        float perp = (q.x * dir.y - q.y * dir.x) + sin(along * 5.3 + fk * 2.) * .14 + sin(along * 13. + fk) * .04;
-        float reach = .85 + .5 * hash11(fk + sb.y * 7.);
-        float ray = exp(-perp * perp * 150.) * step(0., along) * smoothstep(reach * 1.5, reach * .4, along);
-        crack = max(crack, ray * sa.w);
-        // a twig off each ray
-        vec2 d2 = vec2(cos(a + .7), sin(a + .7));
-        float al2 = dot(q - dir * reach * .55, d2);
-        float pe2 = (q.x - dir.x * reach * .55) * d2.y - (q.y - dir.y * reach * .55) * d2.x;
-        crack = max(crack, exp(-pe2 * pe2 * 90.) * step(0., al2) * smoothstep(.55, .1, al2) * step(.55 * reach, along + .3) * sa.w * .7);
-      }
+    if (sb.x < .5) {            // a hit: the finished crack (it was drawn growing by the draw pass first)
+      crack = max(crack, crackStar(q, sb.y, sb.z, sb.w, 1.).x * sa.w);
     } else if (sb.x < 1.5) {    // a landing: frost blooms
       bloom = max(bloom, sa.w * exp(-r2 * 1.1));
     } else if (sb.x < 2.5) {    // a rolling die: scuff
@@ -64,8 +92,11 @@ void main(){
 const DRAW_FS = `#version 300 es
 precision highp float;
 ${GLSL_COMMON}
+${CRACK_GLSL}
+#define MAXC 6
 in vec2 vUv; out vec4 o;
 uniform sampler2D uS; uniform float uA, uT, uMove, uLvl, uBig, uBigAge, uBigKind;
+uniform vec4 uCrA[MAXC]; uniform vec4 uCrB[MAXC]; uniform int uNC;
 // F1 / F2 distance to the nearest two cell points: edge = F2 - F1 is a fracture network
 vec3 voro(vec2 x){
   vec2 n = floor(x), f = fract(x); float d1 = 8., d2 = 8.; float id = 0.;
@@ -117,13 +148,23 @@ void main(){
   float mist = fbm(f * .0045 + vec2(drift * .004, -drift * .002));
   col = mix(col, vec3(.8, .93, 1.), smoothstep(.5, .85, mist) * .22 * uMove);
   // what the dice did (Lv.3)
-  float c = s.r;
+  // cracks still opening: drawn here from the crack list, a hot tip running at the front; where one meets an older crack it flares
+  vec2 an = vec2(0.);
+  for (int i = 0; i < MAXC; i++) {
+    if (i >= uNC) break;
+    vec4 ca = uCrA[i], cb = uCrB[i];
+    vec2 qc = (p - ca.xy) / ca.z;
+    if (dot(qc, qc) > 5.) continue;
+    an = max(an, crackStar(qc, cb.x, cb.z, cb.w, cb.y) * ca.w);
+  }
+  float c = max(s.r, an.x);
   float cl = smoothstep(.34, .55, c + (fbm(f * .09) - .5) * .32);
   col *= 1. - smoothstep(.08, .4, c) * .2;
   col = mix(col, vec3(.92, 1., 1.), cl * .9);
   float bl = smoothstep(.1, .55, s.g);
   float fern = smoothstep(.6, .9, 1. - abs(2. * fbm3(f * vec2(.07, .045) + 4.) - 1.)) * .8 + smoothstep(.6, .9, 1. - abs(2. * fbm3(f * vec2(-.04, .075) + 9.) - 1.)) * .5;
   col = mix(col, vec3(.86, .97, 1.) * (.8 + .4 * fern), bl * (.35 + .55 * fern));
+  col += vec3(.75, .95, 1.) * (an.y * .85 + an.x * smoothstep(.3, .75, s.r) * .6);
   col += vec3(.7, .88, .95) * smoothstep(.0, .6, s.b) * (.06 + .1 * hash21(floor(f * 1.4))) ;
   // big moments
   if (uBig > 0.) {
@@ -152,6 +193,8 @@ void main(){
   o = vec4(max(col, 0.), 1.);
 }`;
 
+type Opening = { x: number; y: number; r: number; w: number; seed: number; pw: number; rays: number; steps: number; dur: number; age: number };
+
 export class IceScene implements NextScene {
   readonly id = "board.ice";
   private st!: Pingpong;
@@ -161,6 +204,14 @@ export class IceScene implements NextScene {
   private big = new BigPulse();
   private rolls = 0;
   private resting = new Set<number>();
+  /** Cracks still opening (BOARD-TUNING-2): drawn live by the draw pass, written into the simulation when complete. */
+  private opening: Opening[] = [];
+  private crA = new Float32Array(6 * 4);
+  private crB = new Float32Array(6 * 4);
+
+  private bake(c: Opening) {
+    this.splats.add(c.x, c.y, c.r, c.w, 0, c.seed, c.rays, c.pw);
+  }
 
   init(rt: Rt) {
     this.up = new Prog(rt.gl, FULLSCREEN_VS, UPDATE_FS, "ice.update");
@@ -178,7 +229,12 @@ export class IceScene implements NextScene {
     for (const im of input.takeImpacts()) {
       const seed = ((im.x * 91.7 + im.y * 37.3) % 1 + 1) % 1;
       // only a real hit cracks the ice; every landing blooms frost
-      if (im.kind === "impact" && im.s > 0.42) sp.add(im.x, im.y, 0.15 + 0.09 * im.s, Math.min(1, 0.75 + im.s * 0.4), 0, seed);
+      if (im.kind === "impact" && im.s > ICE_CRACK_MIN) {
+        const plan = iceCrackPlan(im.s);
+        // at most 6 open at once: the oldest is finished at once (it joins the simulation as it is)
+        if (this.opening.length >= 6) this.bake(this.opening.shift()!);
+        this.opening.push({ x: im.x, y: im.y, r: 0.15 + 0.09 * im.s, w: Math.min(1, 0.75 + im.s * 0.4), seed, pw: iceCrackPower(im.s), rays: plan.rays, steps: plan.steps, dur: plan.dur, age: 0 });
+      }
       if (im.kind === "land") sp.add(im.x, im.y, 0.07 + 0.03 * im.s, 0.95, 1);
     }
     for (const d of input.dice.values()) {
@@ -204,7 +260,12 @@ export class IceScene implements NextScene {
     if (rt.level < 2) return;
     this.big.step(dt);
     if (rt.level >= 3) this.gather(rt);
-    else rt.input.clear();
+    else { rt.input.clear(); this.opening.length = 0; }
+    for (let i = this.opening.length - 1; i >= 0; i--) {
+      const c = this.opening[i];
+      c.age += dt;
+      if (c.age >= c.dur && n > 0) { this.bake(c); this.opening.splice(i, 1); }
+    }
     for (let i = 0; i < n; i++) {
       this.up.use().tex("uS", 0, this.st.read.tex).v2("uTexel", 1 / this.st.w, 1 / this.st.h).f("uA", rt.A);
       if (i === 0) this.splats.upload(this.up); else this.up.i("uN", 0);
@@ -219,7 +280,11 @@ export class IceScene implements NextScene {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, rt.w, rt.h);
     gl.disable(gl.BLEND);
-    this.dp.use().tex("uS", 0, this.st.read.tex).f("uA", rt.A).f("uT", rt.t).f("uMove", 1).f("uLvl", rt.level)
+    this.opening.forEach((c, i) => {
+      this.crA.set([c.x, c.y, c.r, c.w], i * 4);
+      this.crB.set([c.seed, iceCrackFront(c.age / c.dur, c.steps), c.rays, c.pw], i * 4);
+    });
+    this.dp.use().v4a("uCrA", this.crA).v4a("uCrB", this.crB).i("uNC", this.opening.length).tex("uS", 0, this.st.read.tex).f("uA", rt.A).f("uT", rt.t).f("uMove", 1).f("uLvl", rt.level)
       .f("uBig", rt.level >= 3 && this.big.active ? this.big.k : 0).f("uBigAge", this.big.age).f("uBigKind", this.big.kind);
     gl.bindVertexArray(rt.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
