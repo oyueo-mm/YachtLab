@@ -1,0 +1,82 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "BOARD-ART-REBUILD-3-SEA-CHART",
+  "goal": "OWNER 12-13 BOARD-ART-REBUILD-3 §1: 해도(board.sea_chart)를 대항해시대 고지도로 재설계(양피지·해안선·수심선·방위선·나침반·판화풍 삽화, Lv.1 정지/Lv.2 범선 항해·항로 기록/Lv.3 잉크 물결). 경제·ID·물리·보드 고정 불변",
+  "cycle": "NEXT-UX",
+  "track": "ART-REBUILD",
+  "status": "review",
+  "thread": "Rebuild sea chart board",
+  "branch": "claude/project-thread-10x97t",
+  "prs": [],
+  "head": null,
+  "last_success_step": "해도 장면 재작성(정지 층 텍스처 + 움직이는 층), 1차 시안 board.sea_chart.v1 연구실 비교 보존, 연구실 전 보드판 시험·타입 검사·격리 시험 통과, PC·폰 세로·가로 렌더 확인",
+  "tests": [
+    {
+      "name": "tsc -b",
+      "result": "pass"
+    },
+    {
+      "name": "vitest nextgfx-isolation·nature-creatures",
+      "result": "pass"
+    },
+    {
+      "name": "playwright nextgfx-lab 전 보드판(소프트웨어 렌더)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "독립 검증(medium)",
+    "OWNER 주관 품질 확인",
+    "실기기 GPU 성능 미측정"
+  ],
+  "decisions": [
+    {
+      "what": "해도를 정지 층 텍스처 한 번 그리기 + 매 프레임 움직이는 층만 그리는 구조로 재작성, 1차 시안은 연구실 비교 항목으로 보존",
+      "why": "OWNER 12-13: 아케이드 수준 완성도, 정지 고지도→항해→잉크 물결 단계, 모바일 성능 유지",
+      "ref": "D-1388"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "유료 서비스·시크릿·Worker 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR 병합 뒤 Pages 배포 확인"
+  ],
+  "delivery": {
+    "priority": "P2",
+    "risk": "medium",
+    "verification": {
+      "scope": "차세대 보드판 해도 장면 셰이더·연구실 비교 항목",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "verification-missing"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "pending",
+      "live_check": "not_run"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "PR 준비"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "rationale": "일반 기능·그래픽 구현",
+    "verified": "unverifiable"
+  },
+  "updated_at": "2026-12-13T16:30:00Z"
+}
