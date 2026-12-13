@@ -36,4 +36,14 @@ describe("빌드 시 정적 주사위 썸네일", () => {
     // the test build (npm run build with LEGAL_PREVIEW) never sets the flag, so tests never look for stills
     expect(yml.split('VITE_DICE_STILLS: "1"').length).toBe(2);
   });
+  it("yachtdicelab.app을 만드는 사이트 배포도 같은 방식으로 스틸을 만들고 실패하면 건너뛴다", () => {
+    const yml = readFileSync(".github/workflows/deploy-site.yml", "utf8");
+    expect(yml).toContain('VITE_DICE_STILLS: "1"');
+    const at = yml.indexOf("Dice stills (build-time shop thumbnails)");
+    expect(at).toBeGreaterThan(0);
+    const step = yml.slice(at, at + 500);
+    expect(step).toContain("continue-on-error: true");
+    expect(step).toContain("build-dice-stills.mjs --out dist-site/stills");
+    expect(yml.indexOf("build-site.mjs --out dist-site")).toBeLessThan(at);
+  });
 });
