@@ -92,6 +92,8 @@ function fish(c: CanvasRenderingContext2D, w: number, h: number, ph: number, p: 
     c.closePath();
     c.fillStyle = p.fin; c.globalAlpha = 0.9; c.fill(); c.globalAlpha = 1;
     c.strokeStyle = "rgba(0,0,0,.2)"; c.lineWidth = 1; c.stroke();
+    c.strokeStyle = "rgba(255,255,255,.3)"; c.lineWidth = 0.8;
+    for (let k = 0; k <= 7; k++) { const q = sp[Math.round(n * (0.27 + k * 0.05))], tt = th(0.27 + k * 0.05) * 0.5; c.beginPath(); c.moveTo(q.x + q.nx * tt * 0.95, q.y + q.ny * tt * 0.95); c.lineTo(q.x + q.nx * (tt + T * p.dorsal * (0.9 - Math.abs(k - 3) * 0.12)), q.y + q.ny * (tt + T * p.dorsal * (0.9 - Math.abs(k - 3) * 0.12))); c.stroke(); }
   }
   // body
   const pts = outlineOf(sp, th);
@@ -111,9 +113,17 @@ function fish(c: CanvasRenderingContext2D, w: number, h: number, ph: number, p: 
     for (let i = 0; i < 9; i++) { const q = sp[Math.round((0.2 + (i % 5) * 0.14) * n)]; c.beginPath(); c.arc(q.x, q.y + (i % 2 ? 1 : -1) * T * 0.14, T * 0.045, 0, TAU); c.fill(); }
   }
   // scale sheen and a lit back
-  c.globalAlpha = 0.11; c.strokeStyle = "#fff"; c.lineWidth = 1;
-  for (let i = 3; i < n - 2; i++) for (let k = -1; k <= 1; k++) { const q = sp[i]; c.beginPath(); c.arc(q.x - 2, q.y + k * T * 0.2, T * 0.1, -1.1, 1.1); c.stroke(); }
-  c.globalAlpha = 1;
+  // scales: staggered rows of overlapping scallops, a pale edge on top and a dark one below, so the body has a skin and not a flat fill
+  const sr = Math.max(3.2, T * 0.085);
+  for (let row = -5; row <= 5; row++) for (let i = 3; i < n - 1; i++) {
+    const q = sp[i], x = q.x + ((row & 1) ? sr * 0.5 : 0), y = q.y + row * sr * 0.86;
+    if (Math.abs(row * sr * 0.86) > th(i / n) * 0.52) continue;
+    c.beginPath(); c.arc(x, y, sr * 0.62, -1.25, 1.25);
+    c.strokeStyle = "rgba(255,255,255,.2)"; c.lineWidth = 1; c.stroke();
+    c.beginPath(); c.arc(x - 1, y + 0.8, sr * 0.62, -1.0, 1.0); c.strokeStyle = "rgba(0,0,0,.1)"; c.stroke();
+  }
+  // lateral line
+  c.strokeStyle = "rgba(255,255,255,.28)"; c.lineWidth = 1.1; c.beginPath(); smoothPath(c, sp.slice(3, n - 1).map((q) => ({ x: q.x, y: q.y - q.ny * T * 0.04 })), false); c.stroke();
   c.fillStyle = lin(c, 0, -T * 0.5, 0, T * 0.1, [[0, "rgba(255,255,255,.34)"], [1, "rgba(255,255,255,0)"]]);
   c.fillRect(-L, -T, L * 2, T * 1.2);
   c.fillStyle = lin(c, 0, T * 0.05, 0, T * 0.55, [[0, "rgba(0,0,30,0)"], [1, "rgba(0,0,30,.22)"]]);
@@ -134,6 +144,8 @@ function fish(c: CanvasRenderingContext2D, w: number, h: number, ph: number, p: 
   {
     const q = sp[Math.round(n * 0.1)], er = T * 0.105;
     const ex = q.x - L * 0.012, ey = q.y + q.ny * T * 0.1;
+    const m0 = sp[0];
+    c.strokeStyle = "rgba(60,20,10,.55)"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(m0.x + 1, m0.y + T * 0.03); c.quadraticCurveTo(m0.x - T * 0.1, m0.y + T * 0.09, m0.x - T * 0.2, m0.y + T * 0.05); c.stroke();
     c.fillStyle = "rgba(0,0,0,.35)"; c.beginPath(); c.arc(ex, ey, er * 1.32, 0, TAU); c.fill();
     c.fillStyle = rad(c, ex, ey, 0, er, [[0, "#fff8d8"], [1, "#e6d9a8"]]); c.beginPath(); c.arc(ex, ey, er, 0, TAU); c.fill();
     c.fillStyle = "#06101a"; c.beginPath(); c.arc(ex + er * 0.12, ey, er * 0.62, 0, TAU); c.fill();
@@ -191,6 +203,9 @@ function jelly(c: CanvasRenderingContext2D, w: number, h: number, ph: number, hu
   c.fillStyle = rad(c, 0, y0 - bh * 0.2, 2, bh * 0.9, [[0, "rgba(255,255,255,.45)"], [1, "rgba(255,255,255,0)"]]); c.fillRect(-bw, y0 - bh * 1.4, bw * 2, bh * 1.6);
   c.strokeStyle = "rgba(255,255,255,.16)"; c.lineWidth = 1;
   for (let i = -3; i <= 3; i++) { c.beginPath(); c.moveTo(i * 3, y0 - bh * 1.15); c.quadraticCurveTo(i * bw * 0.34, y0 - bh * 0.5, i * bw * 0.4, y0 + 4); c.stroke(); }
+  c.strokeStyle = "rgba(255,255,255,.4)"; c.lineWidth = 1.6;
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + 0.4; c.beginPath(); c.ellipse(Math.cos(a) * bw * 0.28, y0 - bh * 0.4 + Math.sin(a) * bh * 0.16, bw * 0.16, bh * 0.11, a, 0.5, TAU - 0.5); c.stroke(); }
+  c.fillStyle = "rgba(255,255,255,.55)"; for (let i = 0; i < 40; i++) { const a = (i * 2.4) % TAU, r = ((i * 37) % 10) / 10 * 0.9; c.beginPath(); c.arc(Math.cos(a) * bw * r, y0 - bh * 0.55 + Math.sin(a) * bh * r * 0.5, 0.9, 0, TAU); c.fill(); }
   c.fillStyle = col(0.5); c.beginPath(); c.ellipse(0, y0 - bh * 0.35, bw * 0.3, bh * 0.2, 0, 0, TAU); c.fill();
   c.restore();
   c.beginPath(); c.moveTo(-bw, y0); c.bezierCurveTo(-bw, y0 - bh * 1.28, bw, y0 - bh * 1.28, bw, y0);
@@ -249,7 +264,13 @@ function bigSwimmer(c: CanvasRenderingContext2D, w: number, h: number, ph: numbe
   c.fillStyle = shade; c.fill();
   c.save(); c.clip();
   if (o.groove) { c.strokeStyle = "rgba(255,255,255,.1)"; c.lineWidth = 1.2; for (let i = 3; i < n - 3; i += 1) { const q = sp[i]; c.beginPath(); c.moveTo(q.x, q.y - th(i / n) * 0.5); c.lineTo(q.x - 3, q.y + th(i / n) * 0.5); c.stroke(); } }
-  if (o.spots) { c.fillStyle = "rgba(255,255,255,.22)"; for (let i = 0; i < 26; i++) { const q = sp[2 + (i * 7) % (n - 3)]; c.beginPath(); c.arc(q.x, q.y + ((i * 37) % 11 - 5) * T * 0.05, 1.2 + (i % 3), 0, TAU); c.fill(); } }
+  if (o.spots) {
+    // barnacle clusters on the head and mottled pale scars along the back
+    for (let i = 0; i < 46; i++) { const q = sp[1 + (i * 5) % Math.max(2, Math.round(n * 0.5))], yy = q.y + ((i * 37) % 13 - 6) * T * 0.045; c.fillStyle = i % 4 ? "rgba(235,235,225,.5)" : "rgba(60,70,60,.45)"; c.beginPath(); c.arc(q.x - (i % 3), yy, 0.9 + (i % 3) * 0.6, 0, TAU); c.fill(); }
+    for (let i = 0; i < 18; i++) { const q = sp[3 + (i * 7) % (n - 5)]; c.fillStyle = "rgba(210,225,235,.13)"; c.beginPath(); c.ellipse(q.x, q.y + ((i * 29) % 9 - 4) * T * 0.05, 6 + (i % 4) * 3, 1.5, 0.2, 0, TAU); c.fill(); }
+  }
+  // dorsal ridge and blowhole
+  { const q = sp[Math.round(n * 0.62)]; c.fillStyle = "rgba(0,0,0,.25)"; c.beginPath(); c.ellipse(q.x, q.y, T * 0.2, T * 0.045, 0, 0, TAU); c.fill(); const b = sp[Math.round(n * 0.2)]; c.strokeStyle = "rgba(0,0,0,.45)"; c.lineWidth = 1.4; c.beginPath(); c.arc(b.x, b.y, 2.2, 0.4, 2.7); c.stroke(); }
   // the lit back: a lighter ridge off-centre toward the sun
   c.strokeStyle = "rgba(255,255,255,.16)"; c.lineWidth = T * 0.22; c.lineCap = "round";
   c.beginPath(); smoothPath(c, sp.slice(2, n - 4).map((p) => ({ x: p.x, y: p.y - T * 0.12 })), false); c.stroke();
@@ -309,6 +330,11 @@ const turtle: Painter = (c, w, h, ph) => {
   c.strokeStyle = "rgba(25,18,6,.6)"; c.lineWidth = 1.4;
   const hex = (x: number, y: number, r: number) => { c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.5; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.9); } c.closePath(); c.stroke(); };
   hex(-2, 0, 11); hex(-17, -9, 8); hex(-17, 9, 8); hex(13, -9, 8); hex(13, 9, 8); hex(-30, 0, 7);
+  c.strokeStyle = "rgba(25,18,6,.32)"; c.lineWidth = 0.8;
+  for (const [x, y, r] of [[-2, 0, 11], [-17, -9, 8], [-17, 9, 8], [13, -9, 8], [13, 9, 8]]) for (const k of [0.66, 0.34]) { c.beginPath(); c.ellipse(x, y, r * k, r * k * 0.9, 0, 0, TAU); c.stroke(); }
+  c.strokeStyle = "rgba(25,18,6,.45)"; c.lineWidth = 1;
+  for (let i = 0; i < 13; i++) { const a = Math.PI * 0.5 + (i / 12) * Math.PI * 2; const ex = Math.cos(a) * 36 - 6, ey = Math.sin(a) * 27; c.beginPath(); c.moveTo(ex, ey); c.lineTo(ex * 0.82 - 1, ey * 0.82); c.stroke(); }
+  c.fillStyle = "rgba(255,235,170,.1)"; for (let i = 0; i < 40; i++) { c.beginPath(); c.arc(-34 + ((i * 53) % 64), -26 + ((i * 37) % 52), 1.1, 0, TAU); c.fill(); }
   c.fillStyle = "rgba(255,240,190,.13)"; c.beginPath(); c.ellipse(-2, -12, 24, 8, 0.1, 0, TAU); c.fill();
   c.restore();
   c.restore();
@@ -331,8 +357,12 @@ function bird(c: CanvasRenderingContext2D, w: number, h: number, ph: number, col
     c.lineTo(-16, -6); c.closePath();
     c.fillStyle = lin(c, 0, -6, -6, -span, [[0, col.wing], [0.7, col.wing], [1, col.tip]]); c.fill();
     c.strokeStyle = "rgba(0,0,0,.28)"; c.lineWidth = 1; c.stroke();
-    c.strokeStyle = "rgba(0,0,0,.14)"; c.lineWidth = 1;
+    c.strokeStyle = "rgba(0,0,0,.16)"; c.lineWidth = 1;
     for (let i = 1; i < 5; i++) { c.beginPath(); c.moveTo(6 - i * 4, -8); c.lineTo(-6 - i * 5 - 8 * a, -span * (0.5 + 0.1 * i)); c.stroke(); }
+    // fine barbs on every primary and a lighter band of coverts along the arm
+    c.strokeStyle = "rgba(255,255,255,.13)"; c.lineWidth = 0.7;
+    for (let i = 0; i < 26; i++) { const v = i / 26; const x0 = 8 - v * 26, y0 = -8 - v * 10, x1 = -4 - 8 * a - v * 22, y1 = -span * (0.45 + 0.5 * v); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
+    c.fillStyle = "rgba(255,255,255,.14)"; c.beginPath(); c.moveTo(9, -7); c.quadraticCurveTo(2, -span * 0.4, -6 - 4 * a, -span * 0.52); c.lineTo(-10, -9); c.closePath(); c.fill();
     c.restore();
   }
   // tail fan, body, head, beak
@@ -340,7 +370,10 @@ function bird(c: CanvasRenderingContext2D, w: number, h: number, ph: number, col
   c.beginPath(); c.ellipse(-2, 0, 22, 9.5, 0, 0, TAU); c.fillStyle = lin(c, 0, -9, 0, 9, [[0, col.body], [1, col.belly]]); c.fill(); c.stroke();
   c.beginPath(); c.arc(22, 0, 7, 0, TAU); c.fillStyle = col.body; c.fill(); c.stroke();
   c.fillStyle = "#d89a2c"; c.beginPath(); c.moveTo(28, -2.2); c.lineTo(36, 0); c.lineTo(28, 2.2); c.closePath(); c.fill();
-  c.fillStyle = "#101010"; c.beginPath(); c.arc(24, -4.4, 1.2, 0, TAU); c.arc(24, 4.4, 1.2, 0, TAU); c.fill();
+  c.fillStyle = "#101010"; c.beginPath(); c.arc(24, -4.4, 1.3, 0, TAU); c.arc(24, 4.4, 1.3, 0, TAU); c.fill();
+  c.strokeStyle = "rgba(255,255,255,.6)"; c.lineWidth = 0.6; c.beginPath(); c.arc(24, -4.4, 2.1, 0, TAU); c.arc(24, 4.4, 2.1, 0, TAU); c.stroke();
+  c.strokeStyle = "rgba(0,0,0,.18)"; c.lineWidth = 0.8; for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(-4 + i * 2.4 - 8, 0, 9.4 - Math.abs(i - 4) * 0.5, -1.2, 1.2); c.stroke(); }
+  c.strokeStyle = "#8a5a2a"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-12, -3); c.lineTo(-20, -5); c.moveTo(-12, 3); c.lineTo(-20, 5); c.stroke();
   c.restore();
 }
 const birdPainter = (col: Parameters<typeof bird>[4], sz = 1): Painter => (c, w, h, ph) => bird(c, w, h, ph, col, sz);
@@ -357,6 +390,8 @@ function butterfly(c: CanvasRenderingContext2D, w: number, h: number, ph: number
       c.strokeStyle = col.edge; c.lineWidth = 6; c.stroke();
       c.strokeStyle = "rgba(0,0,0,.35)"; c.lineWidth = 1;
       for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(1, -2); c.lineTo(hind ? -8 - i * 3.4 : 6 - i * 4, hind ? -16 - i * 4 : -46 + i * 3); c.stroke(); }
+      c.fillStyle = "rgba(255,255,255,.16)"; for (let i = 0; i < 38; i++) { c.beginPath(); c.arc(((i * 29) % 36) - (hind ? 28 : 12), -4 - ((i * 47) % 44), 1.1, 0, TAU); c.fill(); }
+      c.strokeStyle = "rgba(0,0,0,.18)"; c.lineWidth = 0.6; for (let i = 0; i < 12; i++) { c.beginPath(); c.moveTo(1, -2); c.lineTo(hind ? -4 - i * 2.6 : 8 - i * 2.3, hind ? -10 - i * 2 : -48 + i * 1.5); c.stroke(); }
       c.fillStyle = col.dot; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(hind ? -10 - i * 2 : 6 - i * 4, hind ? -24 - i * 3 : -34 + i * 2, 2 + (i % 2), 0, TAU); c.fill(); }
       c.restore();
       c.strokeStyle = "rgba(0,0,0,.4)"; c.lineWidth = 1; c.stroke();
@@ -386,6 +421,8 @@ const bee: Painter = (c, w, h, ph) => {
   c.save(); c.clip(); c.fillStyle = "#1b1408"; for (const x of [-16, -9, -2]) c.fillRect(x, -9, 3.2, 18); c.restore();
   c.strokeStyle = "rgba(0,0,0,.45)"; c.lineWidth = 1; c.beginPath(); c.ellipse(-10, 0, 13, 7.5, 0, 0, TAU); c.stroke();
   c.fillStyle = rad(c, 5, -2, 1, 8, [[0, "#d9a63a"], [1, "#8a6a1e"]]); c.beginPath(); c.arc(5, 0, 6.5, 0, TAU); c.fill();
+  c.strokeStyle = "rgba(230,190,90,.55)"; c.lineWidth = 0.7; for (let i = 0; i < 34; i++) { const a = (i / 34) * TAU, r = 6.2; c.beginPath(); c.moveTo(5 + Math.cos(a) * r * 0.6, Math.sin(a) * r * 0.6); c.lineTo(5 + Math.cos(a) * (r + 2), Math.sin(a) * (r + 2)); c.stroke(); }
+  c.strokeStyle = "#18120a"; c.lineWidth = 0.9; for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(4, sd * 5); c.lineTo(8, sd * 10); c.moveTo(-2, sd * 6); c.lineTo(-5, sd * 11); c.stroke(); }
   c.fillStyle = "#18120a"; c.beginPath(); c.arc(13, 0, 4.6, 0, TAU); c.fill();
   c.fillStyle = "#fff"; c.globalAlpha = 0.7; c.beginPath(); c.arc(14, -2.4, 1, 0, TAU); c.arc(14, 2.4, 1, 0, TAU); c.fill(); c.globalAlpha = 1;
   c.strokeStyle = "#18120a"; c.lineWidth = 0.9; c.beginPath(); c.moveTo(16, -2); c.lineTo(21, -5); c.moveTo(16, 2); c.lineTo(21, 5); c.stroke();
@@ -433,7 +470,8 @@ function kelp(c: CanvasRenderingContext2D, w: number, h: number, a: string, b: s
     c.closePath();
     c.fillStyle = lin(c, 0, 0, 0, -hh, [[0, a], [1, b]]); c.fill();
     c.strokeStyle = "rgba(0,20,10,.35)"; c.lineWidth = 1; c.stroke();
-    c.strokeStyle = "rgba(255,255,255,.15)"; c.beginPath(); c.moveTo(x0, 0); c.quadraticCurveTo(x0 + lean * 0.5, -hh * 0.5, x0 + lean * 1.6, -hh * 0.96); c.stroke();
+    c.strokeStyle = "rgba(255,255,255,.1)"; c.lineWidth = 0.8; for (let k = 1; k < 14; k++) { const v = k / 14, yy = -hh * v, xx = x0 + lean * 1.6 * v * v; c.beginPath(); c.moveTo(xx - bw * (1 - v) * 0.9, yy + 3); c.lineTo(xx, yy - 2); c.lineTo(xx + bw * (1 - v) * 0.9, yy + 3); c.stroke(); }
+    c.strokeStyle = "rgba(255,255,255,.15)"; c.lineWidth = 1; c.beginPath(); c.moveTo(x0, 0); c.quadraticCurveTo(x0 + lean * 0.5, -hh * 0.5, x0 + lean * 1.6, -hh * 0.96); c.stroke();
   }
   c.restore();
 }
@@ -485,6 +523,23 @@ export const SPECIES: Record<string, Species> = {
   kelp_b: { id: "kelp_b", w: 120, h: 200, frames: 1, paint: (c, w, h) => kelp(c, w, h, "#3d5a1d", "#b6d96f") },
 };
 
+/** The same light for every creature: from the upper left, a soft shade low right, and a fine grain on the skin, applied over what the painter drew (and only there). */
+function finish(c: CanvasRenderingContext2D, w: number, h: number, seed: number) {
+  c.save();
+  c.globalCompositeOperation = "source-atop";
+  let r = seed >>> 0;
+  const rnd = () => ((r = (Math.imul(r, 1664525) + 1013904223) >>> 0) / 4294967296);
+  c.lineCap = "round"; c.lineWidth = 1;
+  for (let i = 0; i < (w * h) / 220; i++) {
+    const x = rnd() * w, y = rnd() * h, l = 2 + rnd() * 3;
+    c.strokeStyle = rnd() < 0.5 ? "rgba(255,255,255,.06)" : "rgba(0,0,0,.08)";
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x + l, y + (rnd() - 0.5) * 2); c.stroke();
+  }
+  c.fillStyle = lin(c, 0, 0, w * 0.9, h * 0.9, [[0, "rgba(255,250,235,.2)"], [0.45, "rgba(255,255,255,0)"], [1, "rgba(8,16,36,.22)"]]);
+  c.fillRect(0, 0, w, h);
+  c.restore();
+}
+
 /** Paints one species' sprite sheet (frames in a row) into a canvas. */
 export function paintSheet(s: Species, make: (w: number, h: number) => HTMLCanvasElement): HTMLCanvasElement {
   const cv = make(s.w * s.frames, s.h);
@@ -494,6 +549,7 @@ export function paintSheet(s: Species, make: (w: number, h: number) => HTMLCanva
     c.beginPath(); c.rect(i * s.w, 0, s.w, s.h); c.clip();
     c.translate(i * s.w, 0);
     s.paint(c, s.w, s.h, i / s.frames);
+    finish(c, s.w, s.h, s.w * 131 + s.h * 17);
     c.restore();
   }
   return cv;

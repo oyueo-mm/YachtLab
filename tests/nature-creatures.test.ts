@@ -3,6 +3,7 @@ import { measureActors, type Env } from "../src/play/nextgfx/artpack/actors";
 import { creatureDefs } from "../src/play/nextgfx/creatures/layer";
 import { CREATURE_SETS } from "../src/play/nextgfx/creatures/sets";
 import { SPECIES } from "../src/play/nextgfx/creatures/paint";
+import { SPECIES as SPECIES1 } from "../src/play/nextgfx/creatures/paint1";
 
 /**
  * NATURE-CREATURES-1: the creatures of the five nature boards (심해·바다·숲·초원·꽃밭) are painted sprites moved by the artpack ActorSim. No browser here: the
@@ -45,6 +46,11 @@ describe("nature board creatures", () => {
       for (const [id, a] of Object.entries(st.actors)) { expect(a.spawns, `${k}/${id} never appears`).toBeGreaterThan(0); if (a.dwellMean) expect(a.dwellMean, `${k}/${id}`).toBeGreaterThan(3); }
     }
     if (process.env.CREATURE_REPORT) console.log(report.join("\n"));
+  });
+
+  it("the first and the second painted set have the same species, cell sizes and frame counts (so the lab can swap them under the same simulation)", () => {
+    expect(Object.keys(SPECIES1).sort()).toEqual(Object.keys(SPECIES).sort());
+    for (const id of Object.keys(SPECIES)) expect([SPECIES1[id].w, SPECIES1[id].h, SPECIES1[id].frames], id).toEqual([SPECIES[id].w, SPECIES[id].h, SPECIES[id].frames]);
   });
 
   it("is deterministic: the same seed plays the same sequence", () => {

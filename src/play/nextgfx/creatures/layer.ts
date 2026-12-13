@@ -2,7 +2,11 @@ import { Prog, type GL } from "../gl";
 import type { Rt } from "../core";
 import { ActorSim, type DieNow, type Env } from "../artpack/actors";
 import type { ActorDef } from "../artpack/manifest";
-import { SPECIES, paintSheet } from "./paint";
+import * as V2 from "./paint";
+import * as V1 from "./paint1";
+import { creatureVariant } from "./variant";
+
+const SPECIES = V2.SPECIES;   // ids, sizes and frame counts are the same in both variants (v1 is the same set, painted the first way)
 
 /**
  * NATURE-CREATURES-1: the living layer of a nature board. The board's own shader paints the world; this layer adds what lives in it: creatures with painted
@@ -52,13 +56,18 @@ void main(){
 }`;
 
 const sheets = new Map<string, HTMLCanvasElement>();
+/** Paint timing of this page (ms and count), for the lab and the load check. */
+export const paintStats = { ms: 0, sheets: 0, pixels: 0 };
 function sheetOf(id: string): HTMLCanvasElement | null {
-  let s = sheets.get(id);
+  const v = creatureVariant(), key = v + ":" + id;
+  let s = sheets.get(key);
   if (!s) {
-    const sp = SPECIES[id];
+    const lib = v === 1 ? V1 : V2, sp = lib.SPECIES[id];
     if (!sp || typeof document === "undefined") return null;
-    s = paintSheet(sp, (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; });
-    sheets.set(id, s);
+    const t0 = performance.now();
+    s = lib.paintSheet(sp, (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; });
+    paintStats.ms += performance.now() - t0; paintStats.sheets++; paintStats.pixels += s.width * s.height;
+    sheets.set(key, s);
   }
   return s;
 }
@@ -106,21 +115,24 @@ export class CreatureLayer {
     const gl = rt.gl;
     this.gl = gl;
     this.prog = new Prog(gl, VS, FS, "creatures.sprite");
-    const ids = new Set<string>([...this.set.actors.map((a) => a.image), ...(this.set.plants ?? []).map((p) => p.image)]);
-    for (const id of ids) {
-      const cv = sheetOf(id);
-      if (!cv) continue;
-      this.tex.set(id, upload(gl, cv));
-      const sp = SPECIES[id];
-      this.aspect.set(id, sp.w / sp.h);
-    }
+    // plants are on the board from Lv.1; each creature's sheet is painted and uploaded when its level is first shown (a Lv.1 board paints nothing else)
+    for (const p of this.set.plants ?? []) this.ensure(p.image);
     this.plants = (this.set.plants ?? []).map((def) => ({ def, lean: 0 }));
+  }
+
+  private ensure(id: string): boolean {
+    if (this.tex.has(id)) return true;
+    const gl = this.gl, cv = gl && sheetOf(id);
+    if (!gl || !cv) return false;
+    this.tex.set(id, upload(gl, cv));
+    this.aspect.set(id, SPECIES[id].w / SPECIES[id].h);
+    return true;
   }
 
   private env(rt: Rt): Env { return { A: rt.A, kx: 1, ky: 1, artAspect: rt.A }; }
 
   private defsFor(level: number, A: number): ActorDef[] {
-    return creatureDefs(this.set, level, A, (id) => this.tex.has(id));
+    return creatureDefs(this.set, level, A, (id) => this.ensure(id));
   }
 
   update(rt: Rt, dt: number) {
