@@ -14,9 +14,8 @@ export async function doctor(env: Record<string, string | undefined>, f: Fetch, 
   out.push(account
     ? { id: "account", ok: true, text: "CLOUDFLARE_ACCOUNT_ID is set" }
     : { id: "account", ok: false, text: "CLOUDFLARE_ACCOUNT_ID is missing", fix: "Set it in the cloud environment (it is not a secret; the repository variable CF_ACCOUNT_ID holds the same value)." });
-  out.push(token
-    ? { id: "token", ok: true, text: "CLOUDFLARE_API_TOKEN is set" }
-    : { id: "token", ok: false, text: "CLOUDFLARE_API_TOKEN is missing", fix: "Create an API token with only Account > Workers AI > Read and Edit, and save it as a secret of the cloud environment." });
+  // No token variable is fine in a Claude cloud session: a Network secret for api.cloudflare.com is added to the request by the proxy. The verify call below tells.
+  if (token) out.push({ id: "token", ok: true, text: "CLOUDFLARE_API_TOKEN is set" });
 
   try {
     const r = await f("https://api.cloudflare.com/client/v4/ips");
@@ -26,19 +25,19 @@ export async function doctor(env: Record<string, string | undefined>, f: Fetch, 
   }
   const network = out[out.length - 1].ok;
 
-  if (token && network) {
+  if (network) {
     // an account-owned token verifies under the account, a user token under /user; try both so either kind works
     const urls = [account ? `https://api.cloudflare.com/client/v4/accounts/${account}/tokens/verify` : "", "https://api.cloudflare.com/client/v4/user/tokens/verify"].filter(Boolean);
     let verified = false, last = "";
     for (const u of urls) {
       try {
-        const r = await f(u, { headers: { Authorization: `Bearer ${token}` } });
+        const r = await f(u, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
         const j = (await r.json().catch(() => ({}))) as { success?: boolean; result?: { status?: string } };
         if (r.ok && j.success && j.result?.status === "active") { verified = true; break; }
         last = `HTTP ${r.status}${j.result?.status ? `, status ${j.result.status}` : ""}`;
       } catch (e) { last = mask((e as Error).message, token); }
     }
-    out.push(verified ? { id: "verify", ok: true, text: "the token is active" } : { id: "verify", ok: false, text: `the token was not accepted (${last})`, fix: "Check that the token is not expired and was copied whole; create a new one if needed." });
+    out.push(verified ? { id: "verify", ok: true, text: token ? "the token is active" : "the token (a Network secret of the environment) is active" } : { id: "verify", ok: false, text: `${token ? "the token was not accepted" : "no token was added to the request"} (${last})`, fix: token ? "Check that the token is not expired and was copied whole; create a new one if needed." : "Save an API token with only Account > Workers AI > Read and Edit as a Network secret of this environment for the host api.cloudflare.com (new sessions pick it up), or set CLOUDFLARE_API_TOKEN." });
   }
 
   if (live) {

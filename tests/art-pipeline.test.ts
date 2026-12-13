@@ -476,7 +476,7 @@ describe("doctor", () => {
   const ok = (body: unknown = {}) => ({ ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) }) as unknown as Response;
   it("names what is missing without printing a secret", async () => {
     const lines = await doctor({}, (async () => ok()) as typeof fetch, null);
-    expect(lines.filter((l) => !l.ok).map((l) => l.id)).toEqual(["account", "token"]);
+    expect(lines.filter((l) => !l.ok).map((l) => l.id)).toEqual(["account", "verify"]);
     expect(lines.every((l) => !/secret-token/.test(JSON.stringify(l)))).toBe(true);
   });
   it("a blocked host and a rejected token are told apart, and the token never appears", async () => {
@@ -485,6 +485,14 @@ describe("doctor", () => {
     expect(JSON.stringify(blocked)).not.toContain("secret-token");
     const bad = await doctor({ CLOUDFLARE_ACCOUNT_ID: "acc", CLOUDFLARE_API_TOKEN: "secret-token" }, (async (u: string) => (String(u).includes("verify") ? ({ ok: false, status: 401, json: async () => ({ success: false }) } as unknown as Response) : ok())) as typeof fetch, null);
     expect(bad.find((l) => l.id === "verify")!.ok).toBe(false);
+  });
+  it("a token added by the environment's proxy (no variable) counts when the verify call accepts it", async () => {
+    let sentAuth = false;
+    const f = (async (u: string, init?: RequestInit) => { if (String(u).includes("verify")) { sentAuth = !!(init?.headers); return ok({ success: true, result: { status: "active" } }); } return ok(); }) as typeof fetch;
+    const lines = await doctor({ CLOUDFLARE_ACCOUNT_ID: "acc" }, f, null);
+    expect(lines.every((l) => l.ok)).toBe(true);
+    expect(sentAuth).toBe(false);
+    expect(lines.find((l) => l.id === "verify")!.text).toMatch(/Network secret/);
   });
   it("everything fine, with one live picture", async () => {
     const f = (async (u: string) => (String(u).includes("verify") ? ok({ success: true, result: { status: "active" } }) : ok())) as typeof fetch;

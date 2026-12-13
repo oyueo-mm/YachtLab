@@ -21,10 +21,12 @@ export const neuronsKlein4b = (w: number, h: number, refs: number) => tiles(w, h
 const NEURON_USD = 0.011 / 1000;
 
 async function cfRun(f: Fetch, model: string, body: BodyInit, headers: Record<string, string>): Promise<Uint8Array> {
-  const account = need("CLOUDFLARE_ACCOUNT_ID"), token = need("CLOUDFLARE_API_TOKEN");
-  const res = await f(`https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/${model}`, { method: "POST", headers: { Authorization: `Bearer ${token}`, ...headers }, body });
+  // The token is either in CLOUDFLARE_API_TOKEN (a CI secret, a local shell) or, in a Claude cloud session, a Network secret for api.cloudflare.com that the
+  // session's proxy adds as the Authorization header: then the process never sees the value and sends no header of its own.
+  const account = need("CLOUDFLARE_ACCOUNT_ID"), token = process.env.CLOUDFLARE_API_TOKEN;
+  const res = await f(`https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/${model}`, { method: "POST", headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...headers }, body });
   const text = await res.text();
-  if (!res.ok) throw new Error(`Workers AI ${res.status}: ${text.slice(0, 200).replace(token, "***")}`);
+  if (!res.ok) throw new Error(`Workers AI ${res.status}: ${(token ? text.replace(token, "***") : text).slice(0, 200)}`);
   let j: { result?: { image?: string }; success?: boolean };
   try { j = JSON.parse(text); } catch { throw new Error("Workers AI answered with something that is not JSON."); }
   const img = j.result?.image;
@@ -35,13 +37,13 @@ async function cfRun(f: Fetch, model: string, body: BodyInit, headers: Record<st
 export function cfFlux1Schnell(f: Fetch = fetch): Provider {
   const caps: ProviderCaps = {
     id: "cf-flux1-schnell", label: "Cloudflare Workers AI · FLUX.1 schnell", billing: "free-quota", paid: false, references: 0, aspectControl: false, nativeSide: 1024,
-    license: "FLUX.1 schnell: Apache-2.0 model licence (Black Forest Labs), served by Cloudflare Workers AI", env: ["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"],
+    license: "FLUX.1 schnell: Apache-2.0 model licence (Black Forest Labs), served by Cloudflare Workers AI", env: ["CLOUDFLARE_ACCOUNT_ID"],
   };
   return {
     caps,
     async generate(req: GenRequest): Promise<GenResult> {
       const steps = Math.min(8, req.steps ?? 4);
-      const image = await cfRun(f, "@cf/black-forest-labs/flux-1-schnell", JSON.stringify({ prompt: req.prompt, steps, seed: req.seed }), { "Content-Type": "application/json" });
+      const image = await cfRun(f, "@cf/black-forest-labs/flux-1-schnell", JSON.stringify({ prompt: req.prompt, steps }), { "Content-Type": "application/json" });
       const neurons = neuronsSchnell(1024, 1024, steps);
       return { image, neurons, usd: neurons * NEURON_USD };
     },
@@ -56,7 +58,7 @@ export function cfFlux1Schnell(f: Fetch = fetch): Provider {
 export function cfFlux2Klein4b(f: Fetch = fetch): Provider {
   const caps: ProviderCaps = {
     id: "cf-flux2-klein-4b", label: "Cloudflare Workers AI · FLUX.2 klein 4B (reference pictures)", billing: "free-quota", paid: false, references: 4, aspectControl: true, nativeSide: 1024,
-    license: "FLUX.2 klein 4B: Apache-2.0 model licence (Black Forest Labs), served by Cloudflare Workers AI", env: ["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"],
+    license: "FLUX.2 klein 4B: Apache-2.0 model licence (Black Forest Labs), served by Cloudflare Workers AI", env: ["CLOUDFLARE_ACCOUNT_ID"],
   };
   return {
     caps,

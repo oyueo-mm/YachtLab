@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,13 +28,25 @@ import type { Provider } from "./lib/types";
  *   node --import tsx scripts/art/cli.ts verify <theme> [<pack>] [--shots <dir>]   (browser check at PC / phone / phone landscape; every candidate when no pack is given)
  *   node --import tsx scripts/art/cli.ts adopt <theme> <pack>
  *
- * Keys come from the environment (CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN; ANTHROPIC_API_KEY only for the optional judge). Nothing is read from files.
+ * Keys come from the environment (CLOUDFLARE_ACCOUNT_ID; the token is CLOUDFLARE_API_TOKEN or, in a Claude cloud session, a Network secret for api.cloudflare.com; ANTHROPIC_API_KEY only for the optional judge). Nothing is read from files.
  */
 const ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const flag = (args: string[], name: string) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
 const load = (p: string) => JSON.parse(readFileSync(p, "utf8"));
 
+/**
+ * Node's built-in fetch ignores HTTPS_PROXY. In a Claude cloud session the proxy is what adds a Network secret (the Cloudflare token) to requests for
+ * api.cloudflare.com, so when a proxy is configured the command starts itself once more with NODE_USE_ENV_PROXY=1 (Node 22.21+).
+ */
+function reexecThroughProxy(): void {
+  const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
+  if (!proxy || process.env.NODE_USE_ENV_PROXY || process.env.ART_PIPELINE_NO_PROXY_REEXEC) return;
+  const r = spawnSync(process.execPath, [...process.execArgv, ...process.argv.slice(1)], { stdio: "inherit", env: { ...process.env, NODE_USE_ENV_PROXY: "1", NODE_NO_WARNINGS: "1" } });
+  process.exit(r.status ?? 1);
+}
+
 async function main() {
+  reexecThroughProxy();
   const [cmd, ...args] = process.argv.slice(2);
   const outRoot = resolve(flag(args, "out") ?? join(ROOT, "art-packs"));
   const limits = parseLimits(load(join(ROOT, "art-pipeline/limits.json")));
@@ -42,7 +55,7 @@ async function main() {
   const log = (s: string) => console.log(s);
 
   if (cmd === "doctor") {
-    const live = args.includes("--live") ? { generate: async () => { const p = providerById(cfg.concept); const r = await p.generate({ prompt: "a plain blue circle on a white background", width: 512, height: 512, seed: 1, steps: 2 }); return { bytes: r.image.length, neurons: r.neurons }; } } : null;
+    const live = args.includes("--live") ? { generate: async () => { const p = providerById(cfg.concept); const r = await p.generate({ prompt: "a calm deep blue ocean seen from above, soft light, digital illustration", width: 512, height: 512, seed: 1, steps: 2 }); return { bytes: r.image.length, neurons: r.neurons }; } } : null;
     const lines = await doctor(process.env, fetch, live);
     for (const l of lines) log(`${l.ok ? "ok  " : "FAIL"} ${l.text}${l.fix ? `\n     -> ${l.fix}` : ""}`);
     if (lines.some((l) => !l.ok)) process.exitCode = 1;
