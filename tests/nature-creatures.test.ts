@@ -70,22 +70,50 @@ describe("nature board creatures", () => {
     }
   });
 
-  it("the living boards always have company: several creatures in view most of the time, never a crowd", () => {
+  // NATURE-CREATURES-2: the land boards were too busy, so the floor is "usually something alive in view", not "always several"; gaps are allowed (the scenery is the point)
+  const LIVING_MEAN_MIN: Record<string, number> = { deep: 2.5, ocean: 2.5, forest: 1.5, meadow: 2.5, flowers: 2.5 };
+  it("the living boards usually have something in view, never a crowd; the land boards may rest for a moment", () => {
     for (const k of BOARDS) for (const level of [2, 3] as const) for (const A of [1.3, 2.4]) {
       const defs = creatureDefs(CREATURE_SETS[k], level, A);
       const sim = new ActorSim(defs, aspect, CREATURE_SETS[k].seed + "#" + level, 1), env = envOf(A);
       sim.warmup(30, env);
-      let n2 = 0, total = 0, max = 0, sum = 0;
+      let n1 = 0, total = 0, max = 0, sum = 0, run = 0, longest = 0;
       for (let t = 0; t < 400; t += 0.5) {
         for (let i = 0; i < 5; i++) sim.advance(0.1, env);
         const n = visibleCount(sim.draw(env), A, 800, 40);
-        total++; sum += n; max = Math.max(max, n); if (n >= 2) n2++;
+        total++; sum += n; max = Math.max(max, n); if (n >= 1) { n1++; run = 0; } else { run += 0.5; longest = Math.max(longest, run); }
       }
-      expect(sum / total, `${k} Lv${level} A${A} mean visible`).toBeGreaterThanOrEqual(2.5);
-      expect(n2 / total, `${k} Lv${level} A${A} share of time with 2+ in view`).toBeGreaterThanOrEqual(0.8);
+      expect(sum / total, `${k} Lv${level} A${A} mean visible`).toBeGreaterThanOrEqual(LIVING_MEAN_MIN[k]);
+      expect(n1 / total, `${k} Lv${level} A${A} share of time with 1+ in view`).toBeGreaterThanOrEqual(0.9);
+      expect(longest, `${k} Lv${level} A${A} longest rest`).toBeLessThanOrEqual(12);
       expect(sum / total, `${k} Lv${level} A${A} mean crowd`).toBeLessThanOrEqual(28);
       expect(max, `${k} Lv${level} A${A} crowd`).toBeLessThanOrEqual(60);
     }
+  });
+
+  it("land boards are thinner than before: flowers and meadow -30..-45%, forest -25..-40% creatures in view at once (NATURE-CREATURES-2)", () => {
+    // mean in view (>=12px) measured before the change over Lv.2/3 x tray aspect 1.3/2.4, 900 s each
+    const before: Record<string, number> = { flowers: 16.2, meadow: 13.3, forest: 5.9 };
+    const band: Record<string, [number, number]> = { flowers: [0.55, 0.72], meadow: [0.55, 0.72], forest: [0.6, 0.78] };
+    for (const k of ["flowers", "meadow", "forest"]) {
+      let sum = 0, total = 0;
+      for (const level of [2, 3] as const) for (const A of [1.3, 2.4]) {
+        const sim = new ActorSim(creatureDefs(CREATURE_SETS[k], level, A), aspect, k + "#" + level, 1), env = envOf(A);
+        sim.warmup(30, env);
+        for (let t = 0; t < 600; t += 0.5) { for (let i = 0; i < 5; i++) sim.advance(0.1, env); sum += visibleCount(sim.draw(env), A, 800, 12); total++; }
+      }
+      const ratio = sum / total / before[k];
+      expect(ratio, `${k} share of the old density`).toBeGreaterThanOrEqual(band[k][0]);
+      expect(ratio, `${k} share of the old density`).toBeLessThanOrEqual(band[k][1]);
+    }
+  });
+
+  it("insects are 25-40% smaller than before and smaller than the birds (NATURE-CREATURES-2)", () => {
+    const size = (k: string, image: string) => creatureDefs(CREATURE_SETS[k], 3, 2.4).find((d) => d.image === image)!.size;
+    // tray-width fractions at A 2.4 (width of the tray = 1); before the change: bee .079, grasshopper .132, ladybird .074, butterfly .105
+    for (const [k, img, max] of [["meadow", "bee", 0.054], ["meadow", "grasshopper", 0.083], ["meadow", "ladybird", 0.05], ["meadow", "butterfly_yellow", 0.083], ["forest", "grasshopper", 0.083]] as const)
+      expect(size(k, img), `${k} ${img}`).toBeLessThanOrEqual(max);
+    expect(size("meadow", "bird_swallow")).toBeGreaterThan(size("meadow", "butterfly_yellow"));
   });
 
   it("is deterministic: the same seed plays the same sequence", () => {

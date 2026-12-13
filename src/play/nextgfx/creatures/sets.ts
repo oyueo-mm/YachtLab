@@ -43,17 +43,19 @@ const oceanActors: ActorDef[] = [
 
 // ───────── land boards: birds crossing above (with a ground shadow), butterflies, bees, hopping and crawling insects
 const LAND = 1.7;   // creatures on the land boards read small against a busy ground, so they are drawn larger
+// NATURE-CREATURES-2: the insects came out too big next to the dice, so each kind has its own factor on top of LAND (birds stay, butterflies -25%, bees -35%, grasshoppers/crickets -40%, ladybirds -35%)
+const K = { bird: 0.97, fly: 0.75, bee: 0.65, hop: 0.6, lady: 0.65 };
 const gs = { dx: 0.035, dy: 0.06, blur: 2.5, opacity: 0.24 };
 const bird = (id: string, image: string, o: { n: [number, number]; size: number; every: [number, number]; delay: number; minLevel?: 2 | 3 }): ActorDef =>
-  a(id, image, { minLevel: o.minLevel, size: o.size * LAND, every: o.every, delay: o.delay, group: { count: o.n, spread: 0.09, gap: 0.09 }, path: { from: "any", curve: 0.9 }, speed: [0.1, 0.15], speedVar: 0.35, depth: [0.5, 1], opacityByDepth: [0.9, 1], sheet: sheet(14), facing: "heading", turn: 1.8, shadow: gs, avoid: { radius: 0.3, strength: 1.2 } });
+  a(id, image, { minLevel: o.minLevel, size: o.size * LAND * K.bird, every: o.every, delay: o.delay, group: { count: o.n, spread: 0.09, gap: 0.09 }, path: { from: "any", curve: 0.9 }, speed: [0.1, 0.15], speedVar: 0.35, depth: [0.5, 1], opacityByDepth: [0.9, 1], sheet: sheet(14), facing: "heading", turn: 1.8, shadow: gs, avoid: { radius: 0.3, strength: 1.2 } });
 const fly = (id: string, image: string, o: { size: number; every: [number, number]; delay: number; n?: [number, number]; minLevel?: 2 | 3 }): ActorDef =>
-  a(id, image, { minLevel: o.minLevel, size: o.size * LAND, every: o.every, delay: o.delay, maxConcurrent: 3, group: o.n ? { count: o.n, spread: 0.1, gap: 0.12 } : undefined, path: { from: "any", curve: 1 }, speed: [0.028, 0.05], speedVar: 0.6, depth: [0.5, 1], opacityByDepth: [0.85, 1], sheet: sheet(11), facing: "heading", turn: 2.4, flutter: { amp: 0.012, freq: 2.2 }, shadow: { ...gs, dx: 0.02, dy: 0.035, opacity: 0.2 }, avoid: { radius: 0.24, strength: 1.4 } });
+  a(id, image, { minLevel: o.minLevel, size: o.size * LAND * K.fly, every: o.every, delay: o.delay, maxConcurrent: 3, group: o.n ? { count: o.n, spread: 0.1, gap: 0.12 } : undefined, path: { from: "any", curve: 1 }, speed: [0.028, 0.05], speedVar: 0.6, depth: [0.5, 1], opacityByDepth: [0.85, 1], sheet: sheet(11), facing: "heading", turn: 2.4, flutter: { amp: 0.012, freq: 2.2 }, shadow: { ...gs, dx: 0.02, dy: 0.035, opacity: 0.2 }, avoid: { radius: 0.24, strength: 1.4 } });
 const bees = (id: string, o: { every: [number, number]; delay: number; minLevel?: 2 | 3 }): ActorDef =>
-  a(id, "bee", { minLevel: o.minLevel, size: 0.03 * LAND, every: o.every, delay: o.delay, maxConcurrent: 2, group: { count: [2, 3], spread: 0.05, gap: 0.06 }, path: { from: "any", curve: 1.2 }, speed: [0.06, 0.1], speedVar: 0.7, depth: [0.6, 1], sheet: sheet(30), facing: "heading", turn: 4, flutter: { amp: 0.008, freq: 5 }, shadow: { ...gs, dx: 0.012, dy: 0.02, opacity: 0.18 }, avoid: { radius: 0.2, strength: 1.5 } });
+  a(id, "bee", { minLevel: o.minLevel, size: 0.03 * LAND * K.bee, every: o.every, delay: o.delay, maxConcurrent: 2, group: { count: [1, 2], spread: 0.05, gap: 0.06 }, path: { from: "any", curve: 1.2 }, speed: [0.06, 0.1], speedVar: 0.7, depth: [0.6, 1], sheet: sheet(30), facing: "heading", turn: 4, flutter: { amp: 0.008, freq: 5 }, shadow: { ...gs, dx: 0.012, dy: 0.02, opacity: 0.18 }, avoid: { radius: 0.2, strength: 1.5 } });
 const hopper = (id: string, o: { every: [number, number]; delay: number }): ActorDef =>
-  a(id, "grasshopper", { size: 0.05 * LAND, every: o.every, delay: o.delay, path: { from: "any", curve: 0.35 }, speed: [0.045, 0.07], speedVar: 0.1, depth: [0.7, 1], opacityByDepth: [0.9, 1], sheet: sheet(6), facing: "side", turn: 3, hop: { height: 0.035, duration: 0.38, rest: [0.8, 2.2] }, shadow: { dx: 0.01, dy: 0.015, blur: 1.5, opacity: 0.25 }, avoid: { radius: 0.22, strength: 2 } });
+  a(id, "grasshopper", { size: 0.05 * LAND * K.hop, every: o.every, delay: o.delay, path: { from: "any", curve: 0.35 }, speed: [0.045, 0.07], speedVar: 0.1, depth: [0.7, 1], opacityByDepth: [0.9, 1], sheet: sheet(6), facing: "side", turn: 3, hop: { height: 0.035, duration: 0.38, rest: [0.8, 2.2] }, shadow: { dx: 0.01, dy: 0.015, blur: 1.5, opacity: 0.25 }, avoid: { radius: 0.22, strength: 2 } });
 const crawler = (id: string, o: { every: [number, number]; delay: number }): ActorDef =>
-  a(id, "ladybird", { size: 0.028 * LAND, every: o.every, delay: o.delay, maxConcurrent: 2, path: { from: "any", curve: 0.8 }, speed: [0.007, 0.012], speedVar: 0.4, depth: [0.8, 1], sheet: sheet(8), facing: "heading", turn: 1.2, shadow: { dx: 0.004, dy: 0.006, blur: 1, opacity: 0.3 } });
+  a(id, "ladybird", { size: 0.028 * LAND * K.lady, every: o.every, delay: o.delay, maxConcurrent: 2, path: { from: "any", curve: 0.8 }, speed: [0.007, 0.012], speedVar: 0.4, depth: [0.8, 1], sheet: sheet(8), facing: "heading", turn: 1.2, shadow: { dx: 0.004, dy: 0.006, blur: 1, opacity: 0.3 } });
 
 const forestActors: ActorDef[] = [
   bird("robin", "bird_robin", { n: [1, 2], size: 0.052, every: [18, 30], delay: 4 }),
@@ -88,7 +90,7 @@ const flowerActors: ActorDef[] = [
 export const CREATURE_SETS: Record<string, CreatureSet> = {
   deep: { seed: "deep", rate: 0.9, fog: { color: [0.02, 0.1, 0.15], amount: 0.3 }, tint: [0.78, 0.95, 1.05], actors: deepActors, plants: [kelp("k1", "kelp_a", 0.05, 0.12, 0.05, 0.4), kelp("k2", "kelp_b", 0.17, 0.09, 0.04, 2.1), kelp("k3", "kelp_a", 0.86, 0.1, 0.045, 3.3), kelp("k4", "kelp_b", 0.95, 0.12, 0.05, 1.2)] },
   ocean: { seed: "ocean", rate: 0.9, scale: 0.82, fog: { color: [0.05, 0.4, 0.5], amount: 0.05 }, tint: [1, 1.02, 1], actors: oceanActors },
-  forest: { seed: "forest", rate: 0.55, fog: { color: [0.06, 0.12, 0.05], amount: 0.1 }, tint: [0.92, 0.98, 0.86], actors: forestActors },
-  meadow: { seed: "meadow", rate: 0.5, fog: { color: [0.4, 0.55, 0.3], amount: 0.05 }, tint: [1.02, 1, 0.94], actors: meadowActors },
-  flowers: { seed: "flowers", rate: 0.5, fog: { color: [0.45, 0.55, 0.35], amount: 0.04 }, tint: [1.02, 1, 0.95], actors: flowerActors },
+  forest: { seed: "forest", rate: 1.3, fog: { color: [0.06, 0.12, 0.05], amount: 0.1 }, tint: [0.92, 0.98, 0.86], actors: forestActors },
+  meadow: { seed: "meadow", rate: 1.6, fog: { color: [0.4, 0.55, 0.3], amount: 0.05 }, tint: [1.02, 1, 0.94], actors: meadowActors },
+  flowers: { seed: "flowers", rate: 1.6, fog: { color: [0.45, 0.55, 0.35], amount: 0.04 }, tint: [1.02, 1, 0.95], actors: flowerActors },
 };
