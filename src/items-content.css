@@ -119,8 +119,8 @@
   --board-edge: #7d73a5; --board-light: #9f6aff55; --board-accent: #c6a3ff;
 }
 .bd-neon {
-  --board-surface: repeating-linear-gradient(0deg, #57dcff26 0 1px, transparent 1px 22px),
-    repeating-linear-gradient(90deg, #ff5aba2a 0 1px, transparent 1px 22px), radial-gradient(ellipse at 65% 65%, #332042, #111223 75%);
+  /* NEON-REBUILD-1 (D-1400): the black-glass circuit board (the old line grid is gone, also from the margins the baked floor leaves on wide trays) */
+  --board-surface: radial-gradient(ellipse at 58% 46%, #1c1236, #0d0a20 52%, #07060f 85%);
   --board-edge: #90ccea; --board-slot: #9a42ba3a; --board-light: #e35bff51; --board-accent: #ff70d4;
 }
 .bd-aurora {

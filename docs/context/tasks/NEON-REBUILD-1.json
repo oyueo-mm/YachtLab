@@ -32,7 +32,7 @@
   "remaining": [
     "독립 검증(medium)",
     "OWNER 주관 품질 확인",
-    "Canvas2D 폴백 재설계는 범위 밖(기존 유지)"
+    "Canvas2D 폴백은 같은 배치로 반영 완료(실기기 Canvas 성능 미측정)"
   ],
   "decisions": [
     {
