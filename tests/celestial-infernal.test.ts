@@ -12,7 +12,7 @@ import { affinity, onAffinity } from "../src/play/nextgfx/scenes/celestial/affin
 /** CELESTIAL-INFERNAL-1 (D-1420): heaven and hell are admin-lab prototypes. Nothing here may reach the game, the shop, the draw pools or the rollout. */
 const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
 const src = join(__dirname, "../src");
-const ids = ["board.heaven", "board.hell"];
+const ids = ["board.heaven", "board.hell", "board.heaven2", "board.hell2"];
 
 describe("celestial prototypes stay in the lab", () => {
   it("are not in the board registry, the rollout, or any catalogue/economy/server file", () => {
@@ -22,12 +22,12 @@ describe("celestial prototypes stay in the lab", () => {
       expect(NEXT_BOARD_SCENES).not.toContain(id);
       expect(NEXT_BOARD_ROLLOUT.has(id)).toBe(false);
     }
-    const allowed = ["src/play/nextgfx/scenes/celestial/", "src/lab/nextgfx/", "src/play/nextgfx/scenes/lab-prototypes.ts", "src/play/nextgfx/variants.ts"];
-    const users = walk(src).filter((f) => /\.(ts|tsx|css)$/.test(f) && /board\.(heaven|hell)\b/.test(readFileSync(f, "utf8"))).map((f) => relative(join(src, ".."), f));
+    const allowed = ["src/play/nextgfx/scenes/celestial/", "src/play/nextgfx/scenes/celestial2/", "src/lab/nextgfx/", "src/play/nextgfx/scenes/lab-prototypes.ts", "src/play/nextgfx/variants.ts"];
+    const users = walk(src).filter((f) => /\.(ts|tsx|css)$/.test(f) && /board\.(heaven|hell)2?\b/.test(readFileSync(f, "utf8"))).map((f) => relative(join(src, ".."), f));
     for (const u of users) expect(allowed.some((a) => u.startsWith(a) || u === a), u).toBe(true);
     // the worker (economy, draw pools, shop) never names them either
     const worker = join(__dirname, "../worker/src");
-    for (const f of walk(worker).filter((x) => /\.ts$/.test(x))) expect(readFileSync(f, "utf8"), f).not.toMatch(/board\.(heaven|hell)\b/);
+    for (const f of walk(worker).filter((x) => /\.ts$/.test(x))) expect(readFileSync(f, "utf8"), f).not.toMatch(/board\.(heaven|hell)2?\b/);
   });
   it("every factory builds the scene of its own id, and each theme has two lab directions with texts", () => {
     for (const b of LAB_PROTOTYPE_BOARDS) {
@@ -66,5 +66,34 @@ describe("dice affinity (lab only)", () => {
     affinity.set(7); expect(affinity.get()).toBe(0);
     expect(n).toBe(3);
     off();
+  });
+});
+
+describe("second pass (CELESTIAL-INFERNAL-2) and the prototype dice stay in the lab", () => {
+  it("has four prototype dice with a known pattern and a collection each, none of them a catalogue item", async () => {
+    const { PROTO_DICE } = await import("../src/lab/nextgfx/celestial-dice");
+    const { itemById } = await import("../src/economy/live/catalog");
+    expect(PROTO_DICE.map((d) => d.look.pattern)).toEqual(["celestial", "celestial", "infernal", "infernal"]);
+    expect(PROTO_DICE.map((d) => d.aff)).toEqual([1, 1, 2, 2]);
+    for (const d of PROTO_DICE) {
+      expect(d.look.face).toMatch(/^#[0-9a-f]{6}$/);
+      expect(itemById(`dice.${d.key}`) ?? null).toBeNull();
+    }
+    const { diceMaterialSpec } = await import("../src/dice3d/dice-material");
+    expect(diceMaterialSpec(PROTO_DICE[0].look).detail).toBe("veins");
+    expect(diceMaterialSpec(PROTO_DICE[3].look).selfGlow).toBeGreaterThan(diceMaterialSpec(PROTO_DICE[2].look).selfGlow);
+  });
+  it("paints every face of the prototype dice without throwing", async () => {
+    const { PROTO_DICE } = await import("../src/lab/nextgfx/celestial-dice");
+    const { paintFace } = await import("../src/dice3d/face-paint");
+    const calls: string[] = [];
+    const g = new Proxy({}, { get: (_t, k) => (k === "createLinearGradient" || k === "createRadialGradient" ? () => ({ addColorStop() {} }) : (...a: unknown[]) => { calls.push(String(k)); return a; }), set: () => true });
+    for (const d of PROTO_DICE) for (let v = 1; v <= 6; v++) expect(() => paintFace(g as never, v, 128, d.look)).not.toThrow();
+    expect(calls.length).toBeGreaterThan(200);
+  });
+  it("keeps the second-pass scenes out of the live board chunk", () => {
+    const index = readFileSync(join(src, "play/nextgfx/scenes/index.ts"), "utf8");
+    expect(index).not.toMatch(/celestial/);
+    expect(readFileSync(join(src, "play/nextgfx/scenes/lab-prototypes.ts"), "utf8")).toMatch(/celestial2/);
   });
 });

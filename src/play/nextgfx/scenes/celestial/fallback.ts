@@ -224,7 +224,7 @@ export class CelestialCanvas {
   private r = rng(7);
   private dirty = true;
   private disposed = false;
-  constructor(private tray: HTMLElement, private id: "board.heaven" | "board.hell", private level: number, private variant: number) {
+  constructor(private tray: HTMLElement, private id: string, private level: number, private variant: number) {
     this.canvas.className = "board-fx-canvas celestial-fb";
     this.canvas.setAttribute("aria-hidden", "true");
     this.g = this.canvas.getContext("2d")!;
@@ -235,6 +235,10 @@ export class CelestialCanvas {
     this.ro.observe(tray);
     this.size();
   }
+  /** The picture the living layer is drawn over: a still of the real WebGL2 scene (CELESTIAL-INFERNAL-2, see celestial2/still.ts). Until it arrives, the painted floor shows. */
+  setStill(c: HTMLCanvasElement | null) { this.still = c; if (c) this.segs = []; this.dirty = true; this.wake(); }
+  private still: HTMLCanvasElement | null = null;
+  private get heaven() { return this.id.startsWith("board.heaven"); }
   setLevel(l: number) { this.level = l; this.dirty = true; this.wake(); }
   setVariant(v: number) { if (v === this.variant) return; this.variant = v; this.bake = null; this.dirty = true; this.wake(); }
   private size() {
@@ -247,11 +251,12 @@ export class CelestialCanvas {
   }
   private frame(): Frame { return { g: this.g, w: this.w, h: this.h, hw: halfWidth(this.w / this.h) }; }
   private baked() {
+    if (this.still) return this.still;
     if (this.bake) return this.bake;
     const c = mk(this.w * this.ratio, this.h * this.ratio), g = c.getContext("2d")!;
     g.scale(this.ratio, this.ratio);
     const f: Frame = { g, w: this.w, h: this.h, hw: halfWidth(this.w / this.h) };
-    if (this.id === "board.heaven") paintHeaven(f, this.variant); else this.segs = paintHell(f, this.variant);
+    if (this.heaven) paintHeaven(f, this.variant); else this.segs = paintHell(f, this.variant);
     return (this.bake = c);
   }
   private on(e: FxEvent) {
@@ -263,7 +268,7 @@ export class CelestialCanvas {
       const x = e.x - b.left, y = e.y - b.top;
       this.rings.push({ x, y, born: now, s });
       const n = Math.round(6 + 8 * s);
-      for (let i = 0; i < n; i++) { const a = this.r() * TAU, v = 30 + this.r() * 90 * s; this.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (this.id === "board.hell" ? 40 : -10), born: now, life: 900 + this.r() * 900, kind: i % 2 }); }
+      for (let i = 0; i < n; i++) { const a = this.r() * TAU, v = 30 + this.r() * 90 * s; this.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (this.heaven ? -10 : 40), born: now, life: 900 + this.r() * 900, kind: i % 2 }); }
     } else if (["straight", "full", "small", "bonus", "yacht", "win"].includes(e.type)) this.big = { kind: e.type, born: performance.now() };
     this.wake();
   }
@@ -287,7 +292,7 @@ export class CelestialCanvas {
     g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
     g.drawImage(this.baked(), 0, 0, w, h);
     const now = performance.now();
-    const heaven = this.id === "board.heaven";
+    const heaven = this.heaven;
     const aff = affinity.get();
     if (this.level >= 2) {
       if (heaven) {
@@ -360,4 +365,4 @@ export class CelestialCanvas {
   }
 }
 export const mountCelestialFallback = (tray: HTMLElement, id: string, level: number, variant: number) =>
-  id === "board.heaven" || id === "board.hell" ? new CelestialCanvas(tray, id, level, variant) : null;
+  id === "board.heaven" || id === "board.hell" || id === "board.heaven2" || id === "board.hell2" ? new CelestialCanvas(tray, id, level, variant) : null;

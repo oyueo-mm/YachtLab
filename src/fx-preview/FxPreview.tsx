@@ -13,6 +13,7 @@ import { bakeBoardFloorNow, boardFloorPending } from "../play/board-art/bake";
 import { boardStillUrl } from "../play/board-stills";
 import { nextBoardFailed, nextBoardWanted } from "../play/next-board-rollout";
 import { diceFx } from "../dice3d/dice-fx";
+import type { DiceLook } from "../dice3d/dice-look";
 import { playSfx, unlockAudio, type Sfx, type SfxOptions, type Surface } from "../sound";
 import { diceRenderer, motionLevel, useSettings, type DiceRenderer } from "../settings";
 
@@ -66,6 +67,8 @@ export type FxPreviewProps = {
   label?: string;
   /** The admin lab compares against the Canvas2D board scene: never use the WebGL2 board here. */
   legacyBoard?: boolean;
+  /** Admin lab only: a dice look that is not in the catalogue yet (prototype dice); replaces the look of `dice`. */
+  diceLook?: DiceLook | null;
   onRolled?: (values: number[]) => void;
   ref?: Ref<FxPreviewHandle>;
 };
@@ -88,7 +91,7 @@ const MOMENT_FACES: Record<Exclude<FxMoment, "win" | "bonus">, () => number[]> =
 /** Clamp a level to what the item supports (Lv.1 when the item has no upgrades). */
 export const previewLevel = (id: string | null | undefined, level = 1) => Math.max(1, Math.min(level, itemById(id ?? undefined)?.maxLevel ?? 1));
 
-export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLevel = 1, autoRoll = true, renderer, sound = true, className = "", label = "미리보기 보드", legacyBoard = false, onRolled, ref }: FxPreviewProps) {
+export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLevel = 1, autoRoll = true, renderer, sound = true, className = "", label = "미리보기 보드", legacyBoard = false, diceLook, onRolled, ref }: FxPreviewProps) {
   const settings = useSettings();
   const host = useRef<HTMLElement | null>(null);
   const [dice, setDice] = useState(() => randomFaces().map((value, id) => ({ id, value, held: false })));
@@ -98,7 +101,7 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
   const boardItem = boardId ? itemById(boardId) : undefined;
   const dLv = previewLevel(diceId, diceLevel);
   const bLv = previewLevel(boardId, boardLevel);
-  const look = diceItem ? lookAt(diceItem, dLv).dice ?? null : null;
+  const look = diceLook ?? (diceItem ? lookAt(diceItem, dLv).dice ?? null : null);
   const material = diceMaterial(diceId ?? undefined, look ?? undefined);
   const theme = boardTheme(boardItem, bLv, motionLevel(settings) === "full");
   const synergy = synergyOf(diceId ?? undefined, boardId ?? undefined);

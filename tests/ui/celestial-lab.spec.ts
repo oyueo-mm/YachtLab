@@ -7,10 +7,10 @@ const tap = (l: Locator) => l.evaluate((el) => (el as HTMLElement).click());
  * CELESTIAL-INFERNAL-1 (admin lab): technical checks only. Both prototypes draw at every level in both directions without a shader or context error, the dice
  * events and the dice affinity reach them, the Canvas2D twin paints when the WebGL2 layer is off, and nothing calls the economy. How it looks is the OWNER's call.
  */
-const BOARDS = ["천국 (시제품)", "지옥 (시제품)"];
+const BOARDS = ["천국 (시제품)", "지옥 (시제품)", "천국 2차 (시제품)", "지옥 2차 (시제품)"];
 
 test.beforeEach(async ({ page }) => {
-  test.setTimeout(150000);
+  test.setTimeout(290000);
   const calls: string[] = [];
   await page.route(/workers\.dev|\/api\//, (route) => { calls.push(route.request().url()); return route.abort(); });
   (page as unknown as { calls: string[] }).calls = calls;
@@ -46,6 +46,13 @@ test("천국·지옥 시제품은 Lv.1~3과 두 시안, 주사위 조합에서 �
         await page.waitForTimeout(250);
         await expect(page.getByTestId("ngx-error")).toHaveCount(0);
       }
+    }
+    // the prototype dice (look override on the real table): each one lands without an error and drives the collection the board reacts to
+    for (const key of ["heaven-a", "heaven-b", "hell-a", "hell-b"]) {
+      await tap(page.getByTestId(`ngx-dice-${key}`));
+      await tap(page.getByTestId("ngx-roll"));
+      await page.waitForTimeout(200);
+      await expect(page.getByTestId("ngx-error")).toHaveCount(0);
     }
     for (const k of ["small", "straight", "bonus", "full", "yacht", "win"]) {
       await tap(page.getByTestId(`ngx-moment-${k}`));
