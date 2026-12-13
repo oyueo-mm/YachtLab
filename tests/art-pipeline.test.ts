@@ -16,7 +16,7 @@ import { borderOpaque, cutBackground } from "../scripts/art/lib/bg";
 import { doctor } from "../scripts/art/lib/doctor";
 import { alphaCentroid, dissolve, evaluateFrames, loopFrames, registerFrames } from "../scripts/art/lib/frames";
 import { buildPrompt, refineHints, seedFor } from "../scripts/art/lib/prompts";
-import { cfFlux1Schnell, cfFlux2Klein4b, estimate, fixtureProvider, folderProvider, openaiImage } from "../scripts/art/lib/providers";
+import { cfFlux1Schnell, cfFlux2Klein4b, estimate, fixtureProvider, folderProvider, neuronsSchnell, openaiImage } from "../scripts/art/lib/providers";
 import { insideArtPacks } from "../scripts/art/lib/paths";
 import { parseTheme } from "../scripts/art/lib/theme";
 import { validatePack } from "../scripts/art/lib/validate";
@@ -261,7 +261,7 @@ describe("providers (no network: fetch is replaced)", () => {
     expect((seen!.init.headers as Record<string, string>).Authorization).toBe("Bearer sekret-token");
     expect(JSON.parse(String(seen!.init.body))).toEqual({ prompt: "hello", steps: 4 }); // the live API rejects a seed input for schnell (first real call, 12-13)
     expect(out.image.length).toBeGreaterThan(10);
-    expect(out.neurons).toBeCloseTo(4 * 4.8 + 4 * 9.6, 5);
+    expect(out.neurons).toBeCloseTo(neuronsSchnell(1024, 1024, 4), 5);
     expect(estimate(p, { prompt: "", width: 1, height: 1, seed: 1 }).neurons).toBeCloseTo(out.neurons, 5);
     expect(p.caps.paid).toBe(false);
   });

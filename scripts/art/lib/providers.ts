@@ -14,10 +14,16 @@ const tiles = (w: number, h: number) => Math.ceil(w / 512) * Math.ceil(h / 512);
 const b64 = (s: string) => new Uint8Array(Buffer.from(s, "base64"));
 export type Fetch = typeof fetch;
 
+/**
+ * Calibration against the Cloudflare dashboard after the first real run (12-13, 4-tile 1024x1024 pictures): the price page's per-tile/per-step figures
+ * gave 8,967 neurons for the run, the dashboard showed 10,060 (klein 8,580, schnell 1,480). Schnell was the larger miss (its picture counts as more than one
+ * 512 tile at 4 steps). These factors move the estimate to what was billed against the quota; refine when more runs are on record.
+ */
+const CAL_SCHNELL = 1.9, CAL_KLEIN = 1.1;
 /** Workers AI neurons for FLUX.1 schnell: per 512x512 tile 4.8 plus per step 9.6 (price page, 2026-12). */
-export const neuronsSchnell = (w: number, h: number, steps: number) => tiles(w, h) * 4.8 + steps * 9.6;
+export const neuronsSchnell = (w: number, h: number, steps: number) => (tiles(w, h) * 4.8 + steps * 9.6) * CAL_SCHNELL;
 /** FLUX.2 klein 4B: output tile 26.05, input tile 5.37 per reference. */
-export const neuronsKlein4b = (w: number, h: number, refs: number) => tiles(w, h) * 26.05 + refs * 5.37;
+export const neuronsKlein4b = (w: number, h: number, refs: number) => (tiles(w, h) * 26.05 + refs * 5.37) * CAL_KLEIN;
 const NEURON_USD = 0.011 / 1000;
 
 async function cfRun(f: Fetch, model: string, body: BodyInit, headers: Record<string, string>): Promise<Uint8Array> {

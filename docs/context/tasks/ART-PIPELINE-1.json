@@ -9,7 +9,7 @@
   "branch": "claude/project-thread-qcl4q7",
   "prs": [],
   "head": null,
-  "last_success_step": "완전 자동화 구현(자동 개선 루프·doctor·애니메이션 정합·보간·PC/폰 자동 렌더 점검·센터 표시) 시험용 그림으로 심해 3후보 전체 확인, vitest 47건 통과",
+  "last_success_step": "실제 인증 통과(doctor --live), 심해 1회차 실행(8,967뉴런 추정/10,060 대시보드, 후보 폐기), 배경 flood fill·재개 캐시·UTC 일 한도·뉴런 보정 구현",
   "tests": [
     {
       "name": "vitest art-pipeline·art-center (47건)",
@@ -32,10 +32,10 @@
     "ART-NEXT-GEN-1-ENGINE"
   ],
   "remaining": [
-    "실제 이미지 생성(Workers AI 토큰 저장 필요, api.cloudflare.com 허용은 추가됨) — 심해 1종 실행",
-    "klein 입력 항목·schnell 출력 크기·뉴런 사용량 실측 보정, 평가 임계값 보정",
+    "심해 2회차 실행(00:00 UTC 이후: run deep_sea → verify → 후보 PR, 예약됨)",
     "OWNER 후보 선택 → adopt",
-    "11종 확장(연구실 THEMES·테마 파일), 아트 파이프라인 스레드와 조율"
+    "11종·나머지 보드판 확대: 하루 한도 약 1테마(1회 ~9,000뉴런), 테마 파일·연구실 THEMES 추가",
+    "#618 독립 검증·병합"
   ],
   "decisions": [
     {
