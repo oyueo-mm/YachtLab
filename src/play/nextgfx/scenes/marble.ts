@@ -54,10 +54,32 @@ void main(){
   col += vec3(1., .85, .5) * s.r * veins * 1.3;
   // big moments
   if (uBig > 0.) {
-    float k = uBig;
+    float k = uBig, tv = uBigAge;
+    vec2 ctr = vec2(uA * .5, .5);
+    if (uVar > .5 && uVar < 1.5) {
+      // proposal A: the light travels only inside the veins
+      if (uBigKind < 2.5) { float w = smoothstep(.25, 0., abs(p.x - (tv * (uA + .6) * .6 - .2))); col += vec3(1., .82, .45) * veins * w * k * 1.5; }
+      else if (uBigKind < 4.5) { float a = smoothstep(0., .6, tv * 1.2), b = smoothstep(.5, 1.1, tv * 1.2), c = smoothstep(1., 1.6, tv * 1.2); col = mix(col, gold * 1.15, clamp(v1 * a + v2 * b * .8 + v3 * c * .6, 0., 1.) * k); }
+      else {
+        float seed = 0.;
+        for (int i = 0; i < 3; i++) { vec2 c = vec2(uA * (.2 + .3 * float(i)), .3 + .2 * mod(float(i) * 1.7, 1.)); seed += smoothstep(tv * .7 + .08, tv * .7 - .2, length(p - c)); }
+        col += vec3(1., .85, .5) * veins * clamp(seed, 0., 1.) * k * 1.4;
+      }
+    } else if (uVar > 1.5) {
+      // proposal B: thin reflections on the polish and glints on the gold veins
+      float glint = pow(max(0., sin(hash21(floor(f / 5.)) * 40. + tv * 11.)), 14.);
+      if (uBigKind < 2.5) { float d = abs(p.x * .8 + p.y * .6 - (tv * (uA + 1.) * .8 - .4)); col += vec3(1.) * smoothstep(.025, 0., d) * k * .9 + vec3(.9, .95, 1.) * smoothstep(.09, 0., d) * k * .15; }
+      else if (uBigKind < 4.5) col += gold * goldMask * (.45 + glint * 2.2) * k;
+      else {
+        float lines = 0.;
+        for (int i = 0; i < 3; i++) lines += smoothstep(.025, 0., abs(p.x * .8 + p.y * .6 - (tv * (uA + 1.) * .8 - .4 - .25 * float(i))));
+        col += vec3(1.) * lines * k * .8 + vec3(1., .9, .6) * (goldMask + veins * .4) * glint * 2.4 * k;
+      }
+    } else {
     if (uBigKind < 2.5) col += vec3(1.) * smoothstep(.18, 0., abs(p.x - (uBigAge * (uA + .6) * .6 - .2))) * k * .35;
-    else if (uBigKind < 4.5) { float r = length(p - vec2(uA * .5, .5)); col = mix(col, gold * 1.1, (goldMask + v2 * .6) * smoothstep(uBigAge * .55 + .1, uBigAge * .55 - .1, r) * k); }
-    else { float r = length(p - vec2(uA * .5, .5)); float front = smoothstep(.1, 0., abs(r - uBigAge * .85)); col += vec3(1., .82, .4) * (veins * (smoothstep(uBigAge * .85 + .05, uBigAge * .85 - .3, r)) * 1.1 + front * .5) * k; }
+    else if (uBigKind < 4.5) { float r = length(p - ctr); col = mix(col, gold * 1.1, (goldMask + v2 * .6) * smoothstep(uBigAge * .55 + .1, uBigAge * .55 - .1, r) * k); }
+    else { float r = length(p - ctr); float front = smoothstep(.1, 0., abs(r - uBigAge * .85)); col += vec3(1., .82, .4) * (veins * (smoothstep(uBigAge * .85 + .05, uBigAge * .85 - .3, r)) * 1.1 + front * .5) * k; }
+    }
   }
   vec2 vq = (vUv - .5) * vec2(1.1, 1.);
   col *= 1. - smoothstep(.45, 1., length(vq)) * .22;

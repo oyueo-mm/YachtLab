@@ -1,0 +1,297 @@
+{
+  "format": "yachtlab-art-runs/1",
+  "theme": "deep_sea",
+  "runs": [
+    {
+      "id": "r001",
+      "at": "2026-12-13T08:26:07.065Z",
+      "theme": "deep_sea",
+      "provider": {
+        "concept": "cf-flux1-schnell",
+        "assets": "cf-flux2-klein-4b",
+        "fallbackUsed": false
+      },
+      "stage": "candidates",
+      "directions": [
+        {
+          "id": "A",
+          "name": "발광 심해",
+          "summary": "어두운 남색 바다 속에서 청록·하늘색 생물 발광이 은은하게 번지는 분위기",
+          "palette": [
+            "#06142b",
+            "#0c2f55",
+            "#127a8c",
+            "#4fd6d0",
+            "#a8f0ff"
+          ]
+        },
+        {
+          "id": "B",
+          "name": "맑은 청록 암초",
+          "summary": "청록빛 물과 따뜻한 산호색 포인트, 위에서 내려오는 부드러운 빛줄기",
+          "palette": [
+            "#0b2f3f",
+            "#14677a",
+            "#2fb3b0",
+            "#f2a07b",
+            "#ffe3b8"
+          ]
+        },
+        {
+          "id": "C",
+          "name": "층층이 종이 공예",
+          "summary": "단순한 색면을 겹겹이 쌓은 종이 공예 같은 평면적인 심해",
+          "palette": [
+            "#101a3a",
+            "#1f3b73",
+            "#3f6fb5",
+            "#7cc3e8",
+            "#f4c46b"
+          ]
+        }
+      ],
+      "counts": {
+        "generated": 43,
+        "retries": 36,
+        "failed": 0,
+        "judgeCalls": 0
+      },
+      "neurons": 8967.24,
+      "usd": 0,
+      "candidates": [
+        {
+          "pack": "r001-A1",
+          "direction": "A",
+          "concept": {
+            "seed": 1,
+            "score": 0.917
+          },
+          "seed": 2020076107,
+          "score": 0.417,
+          "consistency": 0.89,
+          "judge": null,
+          "checks": [
+            {
+              "id": "not-blank",
+              "pass": true,
+              "value": 37.947,
+              "score": 1
+            },
+            {
+              "id": "exposure",
+              "pass": true,
+              "value": 0,
+              "score": 1
+            },
+            {
+              "id": "sharpness",
+              "pass": true,
+              "value": 31.948,
+              "score": 0.75
+            },
+            {
+              "id": "centre-calm",
+              "pass": true,
+              "value": 0.735,
+              "score": 1
+            },
+            {
+              "id": "palette",
+              "pass": true,
+              "value": 11.527,
+              "score": 1
+            },
+            {
+              "id": "coverage",
+              "pass": false,
+              "value": 0.979,
+              "score": 0
+            },
+            {
+              "id": "key-clean",
+              "pass": true,
+              "value": 0,
+              "score": 1
+            },
+            {
+              "id": "margin",
+              "pass": true,
+              "value": 2,
+              "score": 1
+            },
+            {
+              "id": "single-object",
+              "pass": false,
+              "value": 14,
+              "score": 0
+            },
+            {
+              "id": "soft-edge",
+              "pass": false,
+              "value": 0.315,
+              "score": 0
+            },
+            {
+              "id": "style-match",
+              "pass": true,
+              "value": 36.873,
+              "score": 0.55
+            },
+            {
+              "id": "frame-drift",
+              "pass": false,
+              "value": 0.179,
+              "score": 0
+            },
+            {
+              "id": "frame-size",
+              "pass": false,
+              "value": 0.326,
+              "score": 0
+            },
+            {
+              "id": "loop-seam",
+              "pass": true,
+              "value": 1.857,
+              "score": 0.82
+            },
+            {
+              "id": "low-contrast",
+              "pass": true,
+              "value": 33.371,
+              "score": 1
+            },
+            {
+              "id": "seamless",
+              "pass": true,
+              "value": 0.149,
+              "score": 1
+            }
+          ],
+          "textureMB": 24.5,
+          "bytes": 631623,
+          "images": 16,
+          "usd": 0,
+          "status": "pruned"
+        },
+        {
+          "pack": "r001-B1",
+          "direction": "B",
+          "concept": {
+            "seed": 1,
+            "score": 0.852
+          },
+          "seed": 1755161586,
+          "score": 0.258,
+          "consistency": 0.588,
+          "judge": null,
+          "checks": [
+            {
+              "id": "not-blank",
+              "pass": true,
+              "value": 50.885,
+              "score": 1
+            },
+            {
+              "id": "exposure",
+              "pass": true,
+              "value": 0,
+              "score": 1
+            },
+            {
+              "id": "sharpness",
+              "pass": true,
+              "value": 36.42,
+              "score": 0.89
+            },
+            {
+              "id": "centre-calm",
+              "pass": true,
+              "value": 0.496,
+              "score": 1
+            },
+            {
+              "id": "palette",
+              "pass": true,
+              "value": 28.968,
+              "score": 0.66
+            },
+            {
+              "id": "coverage",
+              "pass": false,
+              "value": 0.972,
+              "score": 0
+            },
+            {
+              "id": "key-clean",
+              "pass": true,
+              "value": 0,
+              "score": 1
+            },
+            {
+              "id": "margin",
+              "pass": true,
+              "value": 2,
+              "score": 1
+            },
+            {
+              "id": "single-object",
+              "pass": true,
+              "value": 1,
+              "score": 1
+            },
+            {
+              "id": "soft-edge",
+              "pass": false,
+              "value": 0.761,
+              "score": 0
+            },
+            {
+              "id": "style-match",
+              "pass": false,
+              "value": 53.928,
+              "score": 0.03
+            },
+            {
+              "id": "frame-drift",
+              "pass": false,
+              "value": 0.13,
+              "score": 0
+            },
+            {
+              "id": "frame-size",
+              "pass": false,
+              "value": 0.123,
+              "score": 0
+            },
+            {
+              "id": "loop-seam",
+              "pass": true,
+              "value": 0.626,
+              "score": 1
+            },
+            {
+              "id": "low-contrast",
+              "pass": true,
+              "value": 61.179,
+              "score": 0.85
+            },
+            {
+              "id": "seamless",
+              "pass": true,
+              "value": 0.347,
+              "score": 1
+            }
+          ],
+          "textureMB": 24.6,
+          "bytes": 467868,
+          "images": 16,
+          "usd": 0,
+          "status": "pruned"
+        }
+      ],
+      "note": "run stopped at a limit: Free quota guard: 9000 neurons in 24 hours would be passed. | 1회차 결과: 모델이 단색 배경 지시를 무시해 컷아웃이 실패, 폐기(배경 flood fill 추가 뒤 재실행)"
+    }
+  ],
+  "adopted": null
+}

@@ -1,0 +1,343 @@
+{
+  "format": "yachtlab-art-pipeline-theme/1",
+  "theme": "volcano",
+  "name": "화산",
+  "board": "volcano",
+  "brief": "Black basalt slab with glowing lava rivers at the edges. The middle of the picture stays calm and nearly empty so dice read clearly; all detail lives near the edges and corners. Large rock masses, no cell, honeycomb or skin-like repeating patterns. Requirements: §3.",
+  "baseSize": [
+    2048,
+    1280
+  ],
+  "directions": [
+    {
+      "id": "A",
+      "name": "용암 흐르는 현무암",
+      "summary": "검은 현무암 위로 주황 용암 강이 흐르는 강렬한 분위기",
+      "style": "Polished digital painting for a premium mobile game, black basalt rock plateau with glowing orange lava rivers, heat haze, big rock masses, rich contrast, clean readable shapes, cohesive illustration style.",
+      "palette": [
+        "#0d0b0c",
+        "#2a2326",
+        "#6b2a12",
+        "#e8590c",
+        "#ffd36b"
+      ],
+      "lighting": "glow from lava at the edges, dim cool light elsewhere",
+      "avoid": "text, logos, people, harsh black outlines, photographic realism, clutter in the centre"
+    },
+    {
+      "id": "B",
+      "name": "재와 불씨의 능선",
+      "summary": "회색 화산재와 붉은 불씨가 감도는 어두운 화산 지대",
+      "style": "Polished digital painting for a premium mobile game, volcanic ash fields with red embers and thin lava cracks, smoky atmosphere, muted greys with fiery accents, cohesive illustration style.",
+      "palette": [
+        "#17191c",
+        "#3a3d42",
+        "#7a2f1d",
+        "#d9480f",
+        "#f7a35c"
+      ],
+      "lighting": "smoky dim ambient light with warm ember glow",
+      "avoid": "text, logos, people, harsh black outlines, photographic realism, clutter in the centre"
+    },
+    {
+      "id": "C",
+      "name": "층층이 종이 공예",
+      "summary": "단순한 색면을 겹쳐 만든 평면적인 화산",
+      "style": "Layered paper-cut illustration for a mobile game, flat dark rock shapes with glowing lava ribbons, subtle drop-shadow depth between layers, limited palette, cohesive handmade style.",
+      "palette": [
+        "#1a1214",
+        "#3c2a2c",
+        "#8a3a1e",
+        "#e8590c",
+        "#ffc078"
+      ],
+      "lighting": "flat light with soft layered shadows",
+      "avoid": "text, logos, people, harsh black outlines, photographic realism, clutter in the centre"
+    }
+  ],
+  "maps": {
+    "interact": "all",
+    "emissiveThreshold": 40,
+    "roughness": 0.55
+  },
+  "assets": [
+    {
+      "id": "base",
+      "kind": "base",
+      "subject": "black volcanic basalt plateau seen from above with glowing lava rivers and cracks near the edges and corners",
+      "size": [
+        2048,
+        1280
+      ]
+    },
+    {
+      "id": "spire-a",
+      "kind": "sprite",
+      "subject": "a tall jagged basalt rock spire",
+      "size": [
+        256,
+        448
+      ],
+      "use": {
+        "x": 0.07,
+        "y": 0.98,
+        "w": 0.09,
+        "z": 2,
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "spire-b",
+      "kind": "sprite",
+      "subject": "a cluster of two dark rock spires",
+      "size": [
+        320,
+        400
+      ],
+      "use": {
+        "x": 0.93,
+        "y": 0.97,
+        "w": 0.1,
+        "z": 2,
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "obsidian-a",
+      "kind": "sprite",
+      "subject": "a chunk of shiny black obsidian glass with sharp facets",
+      "size": [
+        256,
+        224
+      ],
+      "use": {
+        "x": 0.2,
+        "y": 0.99,
+        "w": 0.08,
+        "z": 2,
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#00FF00"
+    },
+    {
+      "id": "ember-pool",
+      "kind": "sprite",
+      "subject": "a small glowing lava pool in dark rock",
+      "size": [
+        320,
+        192
+      ],
+      "use": {
+        "x": 0.85,
+        "y": 0.12,
+        "w": 0.1,
+        "z": 2,
+        "minLevel": 3
+      },
+      "key": "#00FF00",
+      "glow": true
+    },
+    {
+      "id": "lavabomb",
+      "kind": "actor",
+      "subject": "a glowing fireball with a short fiery tail, flying",
+      "size": [
+        128,
+        128
+      ],
+      "frames": {
+        "count": 4,
+        "cols": 4,
+        "fps": 10,
+        "poses": [
+          "fireball with tail stretched",
+          "fireball with tail short"
+        ]
+      },
+      "use": {
+        "size": 0.05,
+        "every": [
+          25,
+          45
+        ],
+        "speed": [
+          0.12,
+          0.2
+        ],
+        "speedVar": 0.3,
+        "turn": 1.5,
+        "depth": [
+          0.3,
+          1
+        ],
+        "scaleByDepth": [
+          0.6,
+          1
+        ],
+        "opacityByDepth": [
+          0.6,
+          1
+        ],
+        "path": {
+          "from": "any",
+          "curve": 0.4
+        },
+        "maxConcurrent": 1,
+        "minLevel": 3
+      },
+      "key": "#00FFFF"
+    },
+    {
+      "id": "smoke",
+      "kind": "overlay",
+      "subject": "slow drifting dark grey smoke wisps, soft and mostly transparent-looking",
+      "size": [
+        512,
+        320
+      ],
+      "use": {
+        "blend": "normal",
+        "opacity": 0.3,
+        "scroll": [
+          0.006,
+          -0.01
+        ],
+        "scale": 1.5,
+        "minLevel": 2
+      },
+      "tile": true
+    },
+    {
+      "id": "heat",
+      "kind": "overlay",
+      "subject": "faint warm shimmering heat haze streaks, orange glow on dark",
+      "size": [
+        512,
+        320
+      ],
+      "use": {
+        "blend": "add",
+        "opacity": 0.18,
+        "scroll": [
+          0.0,
+          -0.02
+        ],
+        "scale": 1.5,
+        "minLevel": 2
+      },
+      "tile": true
+    },
+    {
+      "id": "ember",
+      "kind": "particle",
+      "subject": "a single glowing orange ember spark",
+      "size": [
+        64,
+        64
+      ],
+      "use": {
+        "kind": "rise",
+        "count": 22,
+        "size": 0.008,
+        "speed": 0.07,
+        "area": [
+          0,
+          0.3,
+          1,
+          1
+        ],
+        "sway": 0.02,
+        "opacity": 0.8,
+        "minLevel": 2
+      },
+      "key": "#00FFFF"
+    },
+    {
+      "id": "ash",
+      "kind": "particle",
+      "subject": "a single small grey ash flake",
+      "size": [
+        64,
+        64
+      ],
+      "use": {
+        "kind": "fall",
+        "count": 14,
+        "size": 0.01,
+        "speed": 0.04,
+        "area": [
+          0,
+          0,
+          1,
+          0.7
+        ],
+        "sway": 0.02,
+        "opacity": 0.5,
+        "minLevel": 2
+      },
+      "key": "#FF00FF"
+    }
+  ],
+  "manifest": {
+    "lighting": {
+      "strength": 0.45,
+      "ambient": 0.5,
+      "specular": 0.3,
+      "emissive": 1.3,
+      "key": {
+        "angle": 90,
+        "height": 0.6,
+        "intensity": 0.35,
+        "color": [
+          1,
+          0.7,
+          0.45
+        ],
+        "drift": 0.1
+      }
+    },
+    "reactions": {
+      "ripple": {
+        "amplitude": 0.006,
+        "speed": 0.4,
+        "wavelength": 0.08,
+        "decay": 2
+      },
+      "glow": 1.0
+    },
+    "moments": {
+      "yacht": {
+        "duration": 4,
+        "glow": 1.6,
+        "spawn": [
+          "lavabomb"
+        ],
+        "overlay": "smoke"
+      },
+      "win": {
+        "duration": 5,
+        "glow": 1.5,
+        "spawn": [
+          "lavabomb"
+        ]
+      }
+    }
+  }
+}
