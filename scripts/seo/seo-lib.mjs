@@ -163,6 +163,22 @@ export function pendingUrls(current, submitted = {}, { all = false } = {}) {
   return { added, changed, removed, foreign, urls: [...added, ...changed, ...removed] };
 }
 
+/**
+ * Naver's IndexNow answers 422 "Invalid urls" when the list is only the site root (https://host/ or https://host),
+ * while the same root inside a longer list, /index.html and every other single URL are accepted (probe 2026-12-13).
+ * Bing accepts the root alone. For such endpoints the root travels with the most recently changed other sitemap URL.
+ * Returns the list to send; unchanged when not needed. Only used for the request, state is updated from `pending`.
+ */
+export function withRootCompanion(urls, current) {
+  if (urls.length !== 1) return urls;
+  const only = new URL(urls[0]);
+  if (only.pathname !== "/") return urls;
+  const others = current.filter((page) => page.loc !== urls[0] && new URL(page.loc).host === only.host);
+  if (others.length === 0) return urls;
+  const newest = others.reduce((a, b) => (b.lastmod > a.lastmod ? b : a));
+  return [urls[0], newest.loc];
+}
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 /** Transient: network failure, 408, 425, 429 and 5xx. Everything else is final. */
 export const isTransient = (status) => status === 0 || status === 408 || status === 425 || status === 429 || status >= 500;
