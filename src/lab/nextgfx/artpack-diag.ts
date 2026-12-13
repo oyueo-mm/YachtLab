@@ -8,11 +8,22 @@ import { nextKey, packMaps } from "./artpack-loader";
  * bodies for the sprites, a few lit and glowing marks, drawn only so that every part of the pipeline (base, maps, sprites, particles, overlays, lights,
  * Lv.1~3) can be seen working before any real art exists. The legacy packs wrap the floors the game already ships, for comparison.
  */
-export type ThemeKey = "deep_sea" | "sakura" | "marble";
+export type ThemeKey = "deep_sea" | "sakura" | "marble" | "sea" | "volcano" | "arcade" | "ink_landscape" | "bronze" | "silver" | "dessert_cafe" | "forest" | "meadow" | "flower_field";
 export const THEMES: { key: ThemeKey; name: string; board: string; legacy: string | null; tint: [number, number, number]; note: string }[] = [
   { key: "deep_sea", name: "심해", board: "board.deep_sea", legacy: "deep", tint: [38, 70, 96], note: "물·빛·떠다니는 입자: 해류에 흔들리는 오브젝트, 물결 굴절, 발광 생물" },
   { key: "sakura", name: "벚꽃", board: "board.sakura", legacy: "sakura", tint: [120, 84, 100], note: "나뭇가지·꽃잎: 바람에 흔들리는 가지, 떨어지는 꽃잎, 주사위에 흩날림" },
   { key: "marble", name: "대리석", board: "board.marble", legacy: null, tint: [128, 128, 134], note: "단단한 재질: 정적인 석재, 빛 반사와 결, 거의 움직이지 않는 오브젝트" },
+  // ART-PIPELINE-1: themes the art production center makes (art-pipeline/themes/<key>.json). The pictures come from committed packs only.
+  { key: "sea", name: "바다", board: "board.ocean", legacy: null, tint: [60, 120, 150], note: "밝은 물·모래·조개: 물결에 흔들리는 해초, 거품, 빛 일렁임" },
+  { key: "volcano", name: "화산", board: "board.volcano", legacy: null, tint: [120, 60, 40], note: "용암·현무암: 갈라진 틈의 열기, 튀는 불씨, 연기" },
+  { key: "arcade", name: "아케이드", board: "board.arcade_screen", legacy: null, tint: [80, 60, 130], note: "화면·네온: 깜빡이는 픽셀 소품, 스캔라인, 점수 효과" },
+  { key: "ink_landscape", name: "수묵 산수", board: "board.ink_landscape", legacy: "ink", tint: [110, 110, 104], note: "먹·여백: 안개에 잠긴 산, 흔들리는 대나무, 번지는 먹물" },
+  { key: "bronze", name: "브론즈", board: "board.bronze_plate", legacy: null, tint: [130, 92, 60], note: "금속 재질: 청동 판, 빛 반사, 거의 움직이지 않는 장식" },
+  { key: "silver", name: "실버", board: "board.silver_plate", legacy: null, tint: [150, 154, 162], note: "금속 재질: 은판, 차가운 반사, 거의 움직이지 않는 장식" },
+  { key: "dessert_cafe", name: "디저트 카페", board: "board.cafe", legacy: null, tint: [150, 110, 80], note: "따뜻한 소품: 김, 크림, 흩날리는 부스러기" },
+  { key: "forest", name: "숲", board: "board.forest", legacy: null, tint: [50, 90, 56], note: "이끼·나뭇잎: 바람에 흔들리는 잎, 반딧불, 빛 줄기" },
+  { key: "meadow", name: "초원", board: "board.meadow", legacy: null, tint: [96, 140, 70], note: "풀·들꽃: 바람에 눕는 풀, 날아다니는 나비, 햇빛" },
+  { key: "flower_field", name: "꽃밭", board: "board.flower_field", legacy: null, tint: [150, 110, 140], note: "꽃·꽃잎: 흔들리는 꽃, 꽃가루, 날리는 꽃잎" },
 ];
 
 const canvas = (w: number, h: number) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
@@ -137,13 +148,16 @@ function flowChart(): HTMLCanvasElement {
 /** Strength of the test pack's effects: A is subtle (what a finished pack would mostly do), B is exaggerated so the difference is visible. */
 export type Variant = "A" | "B";
 
+/** Hard materials: nearly motionless test objects and no refraction. */
+const STILL = new Set<ThemeKey>(["marble", "bronze", "silver"]);
+
 export function makeDiagnosticPack(theme: ThemeKey, variant: Variant): ArtPackData {
   const t = THEMES.find((x) => x.key === theme)!;
   const strong = variant === "B";
   const images: Record<string, string> = { base: "base.png", stalk: "sprite-stalk.png", glow: "sprite-stalk-glow.png", dot: "particle-dot.png", warm: "particle-warm.png", rays: "overlay-rays.png", vig: "overlay-vignette.png", fish: "actor-fish-sheet.png", big: "actor-big.png", flow: "map-flow.png" };
   const sprites = [0.22, 0.5, 0.78].map((x, i) => ({
     id: `stalk${i}`, image: "stalk", emissive: "glow", x, y: 0.62 + (i % 2) * 0.08, w: 0.07, z: i,
-    sway: { amp: theme === "marble" ? 0.4 : strong ? 7 : 3, speed: 1.1 + i * 0.3, phase: i * 2 },
+    sway: { amp: STILL.has(theme) ? 0.4 : strong ? 7 : 3, speed: 1.1 + i * 0.3, phase: i * 2 },
     // the third stalk bends like a plant instead of tilting (Lv.2+); the middle one only exists from Lv.3 (minLevel sample)
     ...(i === 2 ? { bend: { amp: strong ? 0.5 : 0.25, speed: 1.3, phase: 1 } } : {}),
     ...(i === 1 ? { minLevel: 3 as const } : {}),
@@ -155,7 +169,7 @@ export function makeDiagnosticPack(theme: ThemeKey, variant: Variant): ArtPackDa
     format: ART_PACK_FORMAT, id: `${theme}.diag-${variant.toLowerCase()}`, theme, name: `진단용 시험 ${variant}`, license: "진단용 도형(저장소에서 코드로 그림, 저작권 문제 없음)", credit: "ART-RESET-1 test chart", images, base: "base",
     maps: { depth: "depth", emissive: "emissive", interact: "interact", interactDefault: 0, flow: "flow" },
     flow: { strength: strong ? 0.08 : 0.04, cycle: 6 },
-    refraction: theme === "marble" ? undefined : { amplitude: strong ? 0.012 : 0.005, speed: 0.4, scale: 7 },
+    refraction: STILL.has(theme) ? undefined : { amplitude: strong ? 0.012 : 0.005, speed: 0.4, scale: 7 },
     fog: { color: [t.tint[0] / 255, t.tint[1] / 255, t.tint[2] / 255], amount: 0.5 },
     actors: [
       { id: "school", image: "fish", sheet: { cols: 4, rows: 1, frames: 4, fps: 9 }, size: 0.06, every: strong ? [3, 6] : [7, 12], delay: 1, maxConcurrent: 2, group: { count: [3, 6], spread: 0.04, gap: 0.05 }, path: { from: "any", curve: 0.7 }, speed: [0.05, 0.09], speedVar: 0.5, depth: [0.25, 1], avoid: { radius: 0.3, strength: 1.6 } },
@@ -173,7 +187,7 @@ export function makeDiagnosticPack(theme: ThemeKey, variant: Variant): ArtPackDa
       { id: "shafts", image: "rays", blend: "add", opacity: strong ? 0.5 : 0.22, scroll: [0.01, 0], sway: { x: 0.01, y: 0, speed: 0.6 } },
       { image: "vig", blend: "multiply", opacity: 0.5 },
     ],
-    reactions: { ripple: { amplitude: theme === "marble" ? 0.004 : strong ? 0.03 : 0.012, speed: 0.5, wavelength: 0.1, decay: 1.5 }, glow: strong ? 1.6 : 0.8 },
+    reactions: { ripple: { amplitude: STILL.has(theme) ? 0.004 : strong ? 0.03 : 0.012, speed: 0.5, wavelength: 0.1, decay: 1.5 }, glow: strong ? 1.6 : 0.8 },
   };
   const { manifest } = parseManifest(raw);
   const m = manifest ?? raw;

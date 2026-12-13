@@ -1,0 +1,16 @@
+{
+  "_comment": "ART-PIPELINE-1 hard limits. Paid use is off (maxUsd* = 0). 9,000 neurons keeps a run inside Cloudflare Workers AI's free 10,000 neurons/day. Changing a spending limit or turning the judge on needs the OWNER's approval.",
+  "maxImagesPerRun": 80,
+  "maxImagesPerDay": 150,
+  "maxRetriesPerAsset": 2,
+  "qualityTarget": 0.75,
+  "publishMinScore": 0.65,
+  "maxImproveRetriesPerRun": 12,
+  "maxUsdPerRun": 0,
+  "maxUsdPerDay": 0,
+  "maxNeuronsPerDay": 9000,
+  "candidatesPerRun": 3,
+  "seedsPerDirection": 2,
+  "judge": { "enabled": false, "maxCallsPerRun": 12, "model": "claude-haiku-5-5" },
+  "budget": { "candidateMB": 8, "themeMB": 40, "textureMB": 48 }
+}
