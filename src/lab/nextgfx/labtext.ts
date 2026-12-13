@@ -39,6 +39,10 @@ export const BOARD_TEXT: Record<string, { name: string; note: string }> = {
 };
 
 export const MOMENT_VARIANT_TEXT: Record<string, { name: string; note: string }[]> = {
+  "board.ink_landscape": [
+    { name: "2차 시안", note: "산의 입체감(바위 결), 새 학 날개, 오른쪽 소나무, 물가 바위가 더해진 지금의 수묵 산수" },
+    { name: "1차 시안", note: "처음 올린 수묵 산수(전후 비교용, 고정)" },
+  ],
   "board.marble": [
     { name: "현재", note: "넓은 빛 띠가 지나가고, 고리·폭발이 가운데에서 퍼지는 지금의 큰 순간" },
     { name: "A 금맥 따라 번지는 빛", note: "빛이 넓게 퍼지지 않고 대리석 결(금맥)만 따라 번져요. 스트레이트는 결을 타고 지나가고, 풀하우스는 결 종류별로 차례로 금빛이 채워지고, 요트·승리는 석재 세 곳에서 금빛이 결을 따라 터져 나가요" },

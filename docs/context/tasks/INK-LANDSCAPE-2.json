@@ -7,9 +7,11 @@
   "status": "review",
   "thread": "Rebuild ink-wash landscape board",
   "branch": "claude/project-thread-1s18r6",
-  "prs": [],
+  "prs": [
+    632
+  ],
   "head": null,
-  "last_success_step": "그림·장면 구현, 연구실에서 Lv.1·2·3와 폰 세로 화면 렌더 확인(소프트웨어 렌더)",
+  "last_success_step": "2차 아트 개선(바위 결 입체감·새 학 날개·오른쪽 소나무·물가 바위), 1차 시안은 연구실 시안 버튼으로 고정 비교, 굽기 쪼개기. 연구실 시험 7건·vitest 통과",
   "tests": [
     {
       "name": "vitest nextgfx-isolation·enhance-rules·art-pack-manifest",
@@ -41,6 +43,16 @@
       "what": "공용 파일은 art.ts 로더 3줄과 연구실 문구 1줄만 변경",
       "why": "다른 보드판 스레드와 충돌 최소화",
       "ref": "D-1350"
+    },
+    {
+      "what": "1차 시안을 ink2a.ts로 고정하고 연구실 시안 버튼(현재/1차)으로 전후 비교",
+      "why": "OWNER 2차 아트 디렉션: 기존 시안을 폐기하지 말고 전후 비교",
+      "ref": "D-1350"
+    },
+    {
+      "what": "그림 굽기를 32행·250획 단위로 쪼개 메인 스레드 연속 점유를 93ms 이하로, 마스크 해상도 0.6",
+      "why": "초기 로딩 지연 검증(긴 작업 473ms→93ms)",
+      "ref": "D-1350"
     }
   ],
   "approvals": [
@@ -64,5 +76,5 @@
     "model": "claude-sonnet-5-5",
     "effort": "medium"
   },
-  "updated_at": "2026-12-13T09:49:26Z"
+  "updated_at": "2026-12-13T10:20:40Z"
 }

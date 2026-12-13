@@ -6,7 +6,11 @@ const LOADERS: Record<string, () => Promise<HTMLCanvasElement>> = {
   ink: async () => (await import("../board-art/ink")).inkFloor(640, 400, 1.5),
   // 수묵 산수 v2: the landscape, what moves in it (masks) and the crane's wing frames. Lighter bake on small CPUs.
   ink2: async () => (await import("../board-art/ink2")).ink2Floor((navigator.hardwareConcurrency || 4) <= 4 ? 1 : 1.25),
-  ink2m: async () => (await import("../board-art/ink2")).ink2Masks(0.8),
+  ink2m: async () => (await import("../board-art/ink2")).ink2Masks(0.6),
+  // the first draft of the same board, for the lab's before/after (variant 1)
+  ink2a: async () => (await import("../board-art/ink2a")).ink2aFloor((navigator.hardwareConcurrency || 4) <= 4 ? 1 : 1.25),
+  ink2am: async () => (await import("../board-art/ink2a")).ink2aMasks(0.8),
+  ink2ac: async () => (await import("../board-art/ink2a")).ink2aCranes(),
   ink2c: async () => (await import("../board-art/ink2")).ink2Cranes(),
 };
 export function loadArt(key: string): Promise<HTMLCanvasElement | null> {

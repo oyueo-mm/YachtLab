@@ -112,7 +112,7 @@ async function paperCanvas(cw: number, ch: number, s: number, r: () => number) {
       const t = m * 15 + (f1 + f2) * 9 + sp * 4;
       d[o++] = PAPER[0] + t; d[o++] = PAPER[1] + t; d[o++] = PAPER[2] + t * 1.25; d[o++] = 255;
     }
-    if ((py & 127) === 127) await tick();
+    if ((py & 63) === 63) await tick();
   }
   g.putImageData(img, 0, 0);
   g.save(); g.scale(s, s);
@@ -127,7 +127,7 @@ async function paperCanvas(cw: number, ch: number, s: number, r: () => number) {
   return c;
 }
 
-type Layer = { top: (x: number) => number; ink: [number, number, number]; dens: number; ridge: number; crack: number; facet: number; fogFrom: number; fogTo: number; fog: number; lean: number; seed: number; clip?: (x: number) => number };
+type Layer = { relief?: number; top: (x: number) => number; ink: [number, number, number]; dens: number; ridge: number; crack: number; facet: number; fogFrom: number; fogTo: number; fog: number; lean: number; seed: number; clip?: (x: number) => number };
 /** One range of mountains as pixels: tone from the lit/shaded flank, broad wash patches, ridged cracks, a darker wet edge on the ridgeline, dissolving into mist at the foot. */
 async function mountainLayer(cw: number, ch: number, s: number, L: Layer) {
   const c = mk(cw, ch), g = c.getContext("2d")!, img = g.createImageData(cw, ch), d = img.data;
@@ -147,6 +147,11 @@ async function mountainLayer(cw: number, ch: number, s: number, L: Layer) {
       const cr = 1 - Math.abs(2 * nk.fbm(x * 0.03 + y * 0.012 * L.lean + sd * 9, y * 0.026 + sd * 4, 3) - 1);
       let ink = L.dens * (0.28 + 0.72 * (1 - lit)) * (0.45 + 1.05 * n1) * (0.8 + 0.4 * n2);
       ink += L.crack * Math.pow(cr, 3.2) * (0.35 + 0.65 * (1 - lit));
+      if (L.relief) {
+        const rk = (xx: number, yy: number) => nk.fbm(xx * 0.022 + sd * 2 + yy * 0.01 * L.lean, yy * 0.034 + sd * 4, 3);
+        const h0 = rk(x, y), h1 = rk(x + 2.6, y + 2.6);
+        ink *= 1 - L.relief * clamp((h1 - h0) * 16, -0.8, 0.8);   // light from the upper left: a face that rises toward the lower right is lit
+      }
       if (L.facet > 0) { const f = nk.fbm(x * 0.021 + sd * 11, y * 0.034 + sd, 3), q = f * 0.5 + (Math.floor(f * 6) / 6) * 0.5; ink *= 1 + L.facet * (q - 0.45); }
       ink += L.ridge * smooth(7, 0, depth) * (0.5 + 0.7 * n2);
       const fog = smooth(L.fogFrom * H, L.fogTo * H, y) * L.fog;
@@ -157,7 +162,7 @@ async function mountainLayer(cw: number, ch: number, s: number, L: Layer) {
       d[o] = L.ink[0] * (1 - T) + PAPER[0] * T; d[o + 1] = L.ink[1] * (1 - T) + PAPER[1] * T; d[o + 2] = L.ink[2] * (1 - T) + PAPER[2] * T;
       d[o + 3] = 255 * cov * (1 - fog * 0.55);
     }
-    if ((py & 63) === 63) await tick();
+    if ((py & 31) === 31) await tick();
   }
   g.putImageData(img, 0, 0);
   return c;
@@ -183,15 +188,64 @@ function tinyPine(g: CanvasRenderingContext2D, r: () => number, x: number, y: nu
   for (let i = 0; i < 4; i++) { const yy = y - sz * (0.35 + i * 0.2), ww = sz * (0.55 - i * 0.08); g.fillStyle = `rgba(30,32,34,${a * 0.75})`; g.beginPath(); g.ellipse(x + (r() - 0.5) * sz * 0.2, yy, ww, sz * 0.09, (r() - 0.5) * 0.3, 0, TAU); g.fill(); }
 }
 
-function strokesOn(g: CanvasRenderingContext2D, r: () => number, top: (x: number) => number, n: number, depthMax: number, ink: string, a: number, len: [number, number], w: number, lean: number) {
+async function strokesOn(g: CanvasRenderingContext2D, r: () => number, top: (x: number) => number, n: number, depthMax: number, ink: string, a: number, len: [number, number], w: number, lean: number) {
   g.globalCompositeOperation = "source-atop";
   for (let i = 0; i < n; i++) {
+    if (i % 250 === 249) await tick();
     const x = r() * W, ty = top(x), y = ty + 4 + Math.pow(r(), 1.5) * depthMax, l = lerp(len[0], len[1], r());
     const sl = (top(x + 3) - top(x - 3)) / 6, dx = (lean + sl * 0.5 + (r() - 0.5) * 0.5) * l;
     const dark = 1 - clamp((y - ty) / depthMax, 0, 1);
     dry(g, r, x, y, x + dx, y + l, w, ink, a * (0.35 + 0.65 * dark), 0.3);
   }
   g.globalCompositeOperation = "source-over";
+}
+
+
+/** A weathered rock: a jagged silhouette filled from a pale lit top to a dark foot, a wet highlight, moss dots; sits in the picture, never outlined. */
+function rock(g: CanvasRenderingContext2D, r: () => number, x: number, y: number, w: number, h: number) {
+  const n = 11, pts: [number, number][] = [];
+  for (let i = 0; i < n; i++) { const a = (i / n) * TAU, k = 0.78 + r() * 0.4; pts.push([x + Math.cos(a) * w * k, y + Math.sin(a) * h * k * (Math.sin(a) > 0 ? 0.55 : 1)]); }
+  g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath();
+  const gr = g.createLinearGradient(x - w * 0.4, y - h, x + w * 0.5, y + h * 0.6);
+  gr.addColorStop(0, "rgba(128,134,140,0.96)"); gr.addColorStop(0.5, "rgba(52,56,62,0.97)"); gr.addColorStop(1, "rgba(22,24,28,0.98)");
+  g.fillStyle = gr; g.fill();
+  g.save(); g.clip();
+  for (let i = 0; i < 14; i++) dry(g, r, x + (r() - 0.5) * w * 1.5, y - h * 0.6 + r() * h, x + (r() - 0.5) * w * 1.5, y + r() * h, 0.9, "rgb(16,17,20)", 0.4, 0.3, 0.4);
+  g.restore();
+  dry(g, r, x - w * 0.7, y - h * 0.35, x + w * 0.2, y - h * 0.8, 1.1, "rgb(250,248,240)", 0.55, 0.3, 0.5);
+  for (let i = 0; i < 7; i++) { g.fillStyle = `rgba(16,18,18,${0.3 + r() * 0.4})`; g.beginPath(); g.arc(x + (r() - 0.5) * w * 1.1, y - h * 0.55 + r() * 2, 0.6 + r() * 1.1, 0, TAU); g.fill(); }
+}
+
+/** A pine on a cliff top: trunk and bark, boughs, tufts. `dir` mirrors it (-1 reaches left); `sc` scales it about its foot. */
+function drawPine(g: CanvasRenderingContext2D, tx: number, baseY: number, sc: number, dir: number, seed: number) {
+  g.save();
+  g.translate(tx, baseY); g.scale(sc * dir, sc); g.translate(-tx, -baseY);
+  const pr = rng(seed), ink = "rgb(20,20,22)";
+  const trunk: [number, number][] = [[tx, baseY + 8], [tx + 5, baseY - 40], [tx - 4, baseY - 86], [tx + 14, baseY - 126], [tx + 36, baseY - 150]];
+  for (let k = 0; k < trunk.length - 1; k++) {
+    const [x0, y0] = trunk[k], [x1, y1] = trunk[k + 1];
+    for (let m = 0; m < 4; m++) dry(g, pr, x0 + (m - 1.5) * 2.6, y0, x1 + (m - 1.5) * 2.2, y1, 4.6 - k * 0.7, ink, 0.55, 0.25, 0.25);
+  }
+  // bark: scaly plates, short crossing strokes along the trunk
+  for (let i = 0; i < 150; i++) { const k = Math.floor(pr() * (trunk.length - 1)), t = pr(), x = lerp(trunk[k][0], trunk[k + 1][0], t) + (pr() - 0.5) * 10, y = lerp(trunk[k][1], trunk[k + 1][1], t); dry(g, pr, x - 2, y, x + 2.5, y - 2 - pr() * 4, 0.7, pr() < 0.3 ? "rgb(150,150,150)" : "rgb(8,8,10)", 0.5, 0.15, 0.2); }
+  const tuft = (cx: number, cy: number, rad: number, a: number) => {
+    soft(g, cx, cy, rad * 1.5, [26, 28, 30], 0.3 * a);
+    // a tuft is layered: a pale wash cloud first, then needles in two weights so the mass has an inside and an edge
+    for (let i = 0; i < 70; i++) { const ang = -Math.PI * (0.02 + 0.96 * pr()), l = rad * (0.2 + 0.55 * pr()); g.fillStyle = `rgba(40,44,46,${0.07 * a})`; g.beginPath(); g.ellipse(cx + Math.cos(ang) * l, cy + Math.sin(ang) * l * 0.55, rad * 0.22, rad * 0.12, ang, 0, TAU); g.fill(); }
+    for (let i = 0; i < 190; i++) {
+      const ang = -Math.PI * (0.02 + 0.96 * pr()), l = rad * (0.35 + 0.8 * Math.pow(pr(), 0.65)), x0 = cx + (pr() - 0.5) * rad * 0.45, y0 = cy + 2 + pr() * 3;
+      g.strokeStyle = `rgba(18,20,20,${(0.22 + pr() * 0.55) * a})`; g.lineWidth = 0.45 + pr() * 0.5; g.lineCap = "round";
+      g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + Math.cos(ang) * l * 0.5, y0 + Math.sin(ang) * l * 0.5 + 3, x0 + Math.cos(ang) * l, y0 + Math.sin(ang) * l * 0.62); g.stroke();
+    }
+  };
+  const boughs: [number, number, number, number, number][] = [[trunk[1][0] + 2, trunk[1][1] + 4, 1, 64, 21], [trunk[2][0], trunk[2][1] + 6, 1, 76, 24], [trunk[2][0] - 2, trunk[2][1] - 14, -1, 46, 18], [trunk[3][0], trunk[3][1] + 2, 1, 58, 22], [trunk[4][0] - 2, trunk[4][1] + 2, 1, 40, 19]];
+  for (const [bx, by, d, len, rad] of boughs) {
+    dry(g, pr, bx, by, bx + d * len * 0.55, by - 11, 3.1, ink, 0.9, 0.12, 0.7);
+    dry(g, pr, bx + d * len * 0.55, by - 11, bx + d * len, by - 4, 2.1, ink, 0.9, 0.12, 0.8);
+    tuft(bx + d * len, by - 6, rad, 1); tuft(bx + d * len * 0.58, by - 16, rad * 0.72, 0.9);
+  }
+  tuft(trunk[4][0] + 12, trunk[4][1] - 10, 24, 1);
+  g.restore();
 }
 
 export async function ink2Floor(scale = 1.6): Promise<HTMLCanvasElement> {
@@ -210,24 +264,24 @@ export async function ink2Floor(scale = 1.6): Promise<HTMLCanvasElement> {
 
   // far range: pale, blue-grey, mostly mist
   const far = await mountainLayer(cw, ch, s, { top: FAR, ink: [120, 128, 136], dens: 0.34, ridge: 0.18, crack: 0.1, facet: 0, fogFrom: 0.52, fogTo: 0.62, fog: 0.97, lean: 0.6, seed: 1 });
-  { const fg = far.getContext("2d")!; fg.save(); fg.scale(s, s); const rr = rng(5); strokesOn(fg, rr, FAR, 420, 120, "rgb(110,118,126)", 0.17, [8, 20], 1.6, 0.3); fg.restore(); }
-  draw(far);
+  { const fg = far.getContext("2d")!; fg.save(); fg.scale(s, s); const rr = rng(5); await strokesOn(fg, rr, FAR, 420, 120, "rgb(110,118,126)", 0.17, [8, 20], 1.6, 0.3); fg.restore(); }
+  draw(far); await tick();
   virt(); { const rr = rng(8); for (let i = 0; i < 42; i++) { const x = rr() * W; tinyPine(g, rr, x, FAR(x) + 3, 4 + rr() * 3, 0.28); } } g.restore();
-  g.drawImage(mistBand(cw, ch, s, 0.58, 0.07, 0.8, 1), 0, 0, cw, ch);
+  await tick(); g.drawImage(mistBand(cw, ch, s, 0.58, 0.07, 0.8, 1), 0, 0, cw, ch); await tick();
   await tick();
 
   // the massif: tall, steep, dark on the shaded side, torn into planes by cracks; the base is lost in mist
-  const mid = await mountainLayer(cw, ch, s, { top: MID, ink: [38, 40, 44], dens: 0.66, ridge: 0.6, crack: 0.7, facet: 0.5, fogFrom: 0.6, fogTo: 0.76, fog: 0.96, lean: 0.9, seed: 2 });
+  const mid = await mountainLayer(cw, ch, s, { top: MID, ink: [38, 40, 44], dens: 0.66, ridge: 0.6, crack: 0.7, facet: 0.5, fogFrom: 0.6, fogTo: 0.76, fog: 0.96, lean: 0.9, seed: 2, relief: 0.6 });
   {
     const mg = mid.getContext("2d")!; mg.save(); mg.scale(s, s); const rr = rng(21);
-    strokesOn(mg, rr, MID, 2400, 210, "rgb(28,30,34)", 0.3, [10, 34], 1.7, 0.42);
-    strokesOn(mg, rr, MID, 800, 150, "rgb(60,64,70)", 0.2, [16, 44], 2.6, 0.3);
+    await strokesOn(mg, rr, MID, 2400, 210, "rgb(28,30,34)", 0.3, [10, 34], 1.7, 0.42);
+    await strokesOn(mg, rr, MID, 800, 150, "rgb(60,64,70)", 0.2, [16, 44], 2.6, 0.3);
     // moss dots along the ridges, the way a painter marks vegetation
     mg.globalCompositeOperation = "source-atop";
     for (let i = 0; i < 820; i++) { const x = rr() * W, y = MID(x) + 2 + Math.pow(rr(), 2.2) * 70; mg.fillStyle = `rgba(22,24,26,${0.35 + rr() * 0.45})`; mg.beginPath(); mg.ellipse(x, y, 0.8 + rr() * 1.6, 0.6 + rr() * 0.9, rr() * 3, 0, TAU); mg.fill(); }
     mg.restore();
   }
-  draw(mid);
+  draw(mid); await tick();
   virt(); { const rr = rng(33); for (let i = 0; i < 74; i++) { const x = rr() * W; if (x > FALL_X - 14 && x < FALL_X + 14) continue; tinyPine(g, rr, x, MID(x) + 4, 5 + rr() * 6, 0.55); } } g.restore();
 
   // the waterfall: paper left bare in a ragged ribbon, dark cliff either side, a pool of spray at the foot
@@ -247,7 +301,7 @@ export async function ink2Floor(scale = 1.6): Promise<HTMLCanvasElement> {
     soft(g, fallCx(FALL_Y1) + 20, FALL_Y1 + 6, 28, [247, 244, 234], 0.7);
   }
   g.restore();
-  g.drawImage(mistBand(cw, ch, s, 0.72, 0.065, 0.85, 2), 0, 0, cw, ch);
+  await tick(); g.drawImage(mistBand(cw, ch, s, 0.72, 0.065, 0.85, 2), 0, 0, cw, ch); await tick();
   await tick();
 
   // ground and stream: a pale wash on the banks, the water left white with a few flow lines, dark rocks with moss
@@ -284,43 +338,22 @@ export async function ink2Floor(scale = 1.6): Promise<HTMLCanvasElement> {
   await tick();
 
   // near ground left and right: dark cliffs with torn faces
-  const nl = await mountainLayer(cw, ch, s, { top: NEAR_L, ink: [24, 25, 28], dens: 1.05, ridge: 0.9, crack: 1.1, facet: 0.8, fogFrom: 1.2, fogTo: 1.3, fog: 0, lean: 0.55, seed: 3 });
-  { const lg = nl.getContext("2d")!; lg.save(); lg.scale(s, s); const rr = rng(41); strokesOn(lg, rr, NEAR_L, 1400, 170, "rgb(14,15,18)", 0.34, [10, 30], 2.2, 0.35); strokesOn(lg, rr, NEAR_L, 420, 120, "rgb(90,96,102)", 0.22, [8, 24], 1.4, 0.2); lg.restore(); }
+  const nl = await mountainLayer(cw, ch, s, { top: NEAR_L, ink: [24, 25, 28], dens: 1.05, ridge: 0.9, crack: 1.1, facet: 0.8, fogFrom: 1.2, fogTo: 1.3, fog: 0, lean: 0.55, seed: 3, relief: 0.7 });
+  { const lg = nl.getContext("2d")!; lg.save(); lg.scale(s, s); const rr = rng(41); await strokesOn(lg, rr, NEAR_L, 1400, 170, "rgb(14,15,18)", 0.34, [10, 30], 2.2, 0.35); await strokesOn(lg, rr, NEAR_L, 420, 120, "rgb(90,96,102)", 0.22, [8, 24], 1.4, 0.2); lg.restore(); }
   draw(nl);
-  const nr = await mountainLayer(cw, ch, s, { top: NEAR_R, ink: [24, 25, 28], dens: 0.95, ridge: 0.8, crack: 1.0, facet: 0.8, fogFrom: 1.2, fogTo: 1.3, fog: 0, lean: -0.5, seed: 4 });
-  { const lg = nr.getContext("2d")!; lg.save(); lg.scale(s, s); const rr = rng(43); strokesOn(lg, rr, NEAR_R, 800, 120, "rgb(14,15,18)", 0.34, [10, 28], 2.1, -0.3); lg.restore(); }
+  const nr = await mountainLayer(cw, ch, s, { top: NEAR_R, ink: [24, 25, 28], dens: 0.95, ridge: 0.8, crack: 1.0, facet: 0.8, fogFrom: 1.2, fogTo: 1.3, fog: 0, lean: -0.5, seed: 4, relief: 0.7 });
+  { const lg = nr.getContext("2d")!; lg.save(); lg.scale(s, s); const rr = rng(43); await strokesOn(lg, rr, NEAR_R, 800, 120, "rgb(14,15,18)", 0.34, [10, 28], 2.1, -0.3); lg.restore(); }
   draw(nr);
   await tick();
 
-  // the pine on the left cliff: a gnarled leaning trunk, boughs reaching over the valley, needles in dark rounded tufts
+  // the pines: a gnarled leaning trunk, boughs reaching over the valley, needles in dark rounded tufts. The left one is the hero, a smaller one answers from the right cliff.
   virt();
-  {
-    const pr = rng(5), ink = "rgb(20,20,22)";
-    const tx = X(0.255), baseY = NEAR_L(tx) + 4;
-    g.translate(tx, baseY); g.scale(1.2, 1.2); g.translate(-tx, -baseY);
-    // trunk: two wrapped strokes with bark scratches
-    const trunk: [number, number][] = [[tx, baseY + 8], [tx + 5, baseY - 40], [tx - 4, baseY - 86], [tx + 14, baseY - 126], [tx + 36, baseY - 150]];
-    for (let k = 0; k < trunk.length - 1; k++) {
-      const [x0, y0] = trunk[k], [x1, y1] = trunk[k + 1];
-      for (let m = 0; m < 4; m++) dry(g, pr, x0 + (m - 1.5) * 2.6, y0, x1 + (m - 1.5) * 2.2, y1, 4.6 - k * 0.7, ink, 0.55, 0.25, 0.25);
-    }
-    for (let i = 0; i < 90; i++) { const k = Math.floor(pr() * (trunk.length - 1)), t = pr(), x = lerp(trunk[k][0], trunk[k + 1][0], t) + (pr() - 0.5) * 9, y = lerp(trunk[k][1], trunk[k + 1][1], t); dry(g, pr, x, y, x + (pr() - 0.5) * 3, y - 3 - pr() * 7, 0.6, "rgb(10,10,12)", 0.5, 0.1, 0.2); }
-    const tuft = (cx: number, cy: number, rad: number, a: number) => {
-      soft(g, cx, cy, rad * 1.5, [26, 28, 30], 0.3 * a);
-      for (let i = 0; i < 150; i++) {
-        const ang = -Math.PI * (0.02 + 0.96 * pr()), l = rad * (0.35 + 0.75 * Math.pow(pr(), 0.7)), x0 = cx + (pr() - 0.5) * rad * 0.4, y0 = cy + 2 + pr() * 3;
-        g.strokeStyle = `rgba(18,20,20,${(0.25 + pr() * 0.5) * a})`; g.lineWidth = 0.5 + pr() * 0.5; g.lineCap = "round";
-        g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + Math.cos(ang) * l * 0.5, y0 + Math.sin(ang) * l * 0.5 + 3, x0 + Math.cos(ang) * l, y0 + Math.sin(ang) * l * 0.62); g.stroke();
-      }
-    };
-    const boughs: [number, number, number, number, number][] = [[trunk[1][0] + 2, trunk[1][1] + 4, 1, 64, 21], [trunk[2][0], trunk[2][1] + 6, 1, 76, 24], [trunk[2][0] - 2, trunk[2][1] - 14, -1, 46, 18], [trunk[3][0], trunk[3][1] + 2, 1, 58, 22], [trunk[4][0] - 2, trunk[4][1] + 2, 1, 40, 19]];
-    for (const [bx, by, dir, len, rad] of boughs) {
-      dry(g, pr, bx, by, bx + dir * len * 0.55, by - 11, 3.1, ink, 0.9, 0.12, 0.7);
-      dry(g, pr, bx + dir * len * 0.55, by - 11, bx + dir * len, by - 4, 2.1, ink, 0.9, 0.12, 0.8);
-      tuft(bx + dir * len, by - 6, rad, 1); tuft(bx + dir * len * 0.58, by - 16, rad * 0.72, 0.9);
-    }
-    tuft(trunk[4][0] + 12, trunk[4][1] - 10, 24, 1);
-  }
+  drawPine(g, X(0.255), NEAR_L(X(0.255)) + 4, 1.2, 1, 5); await tick();
+  { const rx = X(0.875); drawPine(g, rx, NEAR_R(rx) + 4, 0.7, -1, 9); }
+  g.restore();
+  // rocks where the water meets the land: at the foot of the fall and along the banks
+  virt();
+  { const rr = rng(57); for (const [fx, fy, w, h] of [[0.575, 0.742, 14, 9], [0.625, 0.745, 11, 7], [0.655, 0.79, 16, 10], [0.54, 0.83, 20, 12], [0.44, 0.87, 24, 14], [0.575, 0.9, 26, 15], [0.64, 0.95, 30, 17], [0.45, 0.965, 28, 15]] as const) rock(g, rr, X(fx), fy * H, w, h); }
   g.restore();
 
   // grasses at the foot of the cliffs and a few bamboo-like reeds by the water
@@ -339,7 +372,7 @@ export async function ink2Floor(scale = 1.6): Promise<HTMLCanvasElement> {
 }
 
 /** R: waterfall (1 in the stream of water), G: mist that may drift (the valleys), B: stream and pool surface. 5:4 like the picture. Opaque. */
-export async function ink2Masks(scale = 0.8): Promise<HTMLCanvasElement> {
+export async function ink2Masks(scale = 0.6): Promise<HTMLCanvasElement> {
   const cw = Math.round(W * scale), ch = Math.round(H * scale), c = mk(cw, ch), g = c.getContext("2d")!, img = g.createImageData(cw, ch), d = img.data;
   for (let py = 0; py < ch; py++) {
     const y = py / scale;
@@ -356,68 +389,72 @@ export async function ink2Masks(scale = 0.8): Promise<HTMLCanvasElement> {
       if (y > H * 0.73) { const q = streamAt(x, y); B = 1 - smooth(q.w - 1.2, q.w + 1.4, q.d); }
       d[o] = R * 255; d[o + 1] = G * 255; d[o + 2] = B * 255; d[o + 3] = 255;
     }
-    if ((py & 127) === 127) await tick();
+    if ((py & 63) === 63) await tick();
   }
   g.putImageData(img, 0, 0);
   return c;
 }
 
 /* ---------- the crane ---------- */
-export const CRANE_FRAMES = 8, CRANE_CELL_W = 128, CRANE_CELL_H = 96;
-/** One wing: a long feathered blade from the shoulder, bent so the tip lags the root (`lag`), black primaries fanned at the tip. */
+export const CRANE_FRAMES = 8, CRANE_CELL_W = 192, CRANE_CELL_H = 144, CRANE_SCALE = 1.5;
+/** A tapering feather: a quick curved blade from `(x0,y0)` to `(x1,y1)`, `w` wide at the root. */
+function feather(g: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, w: number, bend: number, fill: string) {
+  const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, mx = (x0 + x1) / 2 + nx * bend, my = (y0 + y1) / 2 + ny * bend;
+  g.beginPath(); g.moveTo(x0 + nx * w, y0 + ny * w); g.quadraticCurveTo(mx + nx * w * 0.7, my + ny * w * 0.7, x1, y1); g.quadraticCurveTo(mx - nx * w * 0.7, my - ny * w * 0.7, x0 - nx * w, y0 - ny * w); g.closePath();
+  g.fillStyle = fill; g.fill();
+}
+/**
+ * One wing: a white covert panel along the spine (shoulder → tip, which lags the root by `lag` while the wing beats), a comb of grey-black secondaries
+ * along the trailing edge, and fingered black primaries at the tip that curl up on the downstroke.
+ */
 function wing(g: CanvasRenderingContext2D, sx: number, sy: number, ang: number, lag: number, len: number, far: boolean) {
-  const base = far ? 0.8 : 1;
-  const a0 = ang, a1 = ang - lag * 0.55, a2 = ang - lag;
-  const pts: [number, number][] = [];
+  const a0 = ang, a2 = ang - lag, pts: [number, number][] = [];
   let x = sx, y = sy;
-  for (let i = 0; i <= 6; i++) { const a = a0 + (a2 - a0) * (i / 6), step = len / 6; pts.push([x, y]); x += Math.cos(a) * step; y -= Math.sin(a) * step; }
-  const lead = pts, W0 = 9 * base;
-  const width = (i: number) => W0 * Math.sin(Math.PI * Math.min(1, 0.18 + i / 6 * 0.85)) * (1 - i / 6 * 0.35) + 1.2;
-  const nrm = (i: number) => { const p = pts[Math.min(6, i + 1)], q = pts[Math.max(0, i - 1)], dx = p[0] - q[0], dy = p[1] - q[1], l = Math.hypot(dx, dy) || 1; return [dy / l, -dx / l] as const; };
+  for (let i = 0; i <= 8; i++) { const a = a0 + (a2 - a0) * (i / 8) * (i / 8 * 0.5 + 0.5), step = len / 8; pts.push([x, y]); x += Math.cos(a) * step; y -= Math.sin(a) * step; }
+  const nrm = (i: number) => { const p = pts[Math.min(8, i + 1)], q = pts[Math.max(0, i - 1)], dx = p[0] - q[0], dy = p[1] - q[1], l = Math.hypot(dx, dy) || 1; return [dy / l, -dx / l] as const; };
+  const wid = (i: number) => (1 - Math.pow(i / 8, 1.6)) * 7.5 * (i < 1 ? 0.6 : 1) + 1.4;
+  const dark = far ? "rgba(58,58,64,0.88)" : "rgba(26,26,30,0.94)", mid = far ? "rgba(120,120,126,0.9)" : "rgba(86,86,92,0.92)";
+  // secondaries first (behind the coverts): fan of blades leaving the trailing edge
+  for (let i = 1; i <= 6; i++) { const n = nrm(i), w = wid(i), base = [pts[i][0] - n[0] * w * 0.6, pts[i][1] - n[1] * w * 0.6], l = 10 + (6 - i) * 0.9; feather(g, base[0], base[1], base[0] - n[0] * l + (pts[i][0] - pts[i - 1][0]) * 0.8, base[1] - n[1] * l + (pts[i][1] - pts[i - 1][1]) * 0.8, 1.7, 0.8, i % 2 ? dark : mid); }
+  // coverts: the white panel
   g.beginPath();
-  lead.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
-  for (let i = 6; i >= 0; i--) { const n = nrm(i), w = width(i) * 1.5; const px = pts[i][0] - n[0] * w * (far ? 1 : 1), py = pts[i][1] - n[1] * w; g.lineTo(px, py); }
-  g.closePath();
-  g.fillStyle = far ? "rgba(188,186,176,0.95)" : "rgba(246,244,236,0.98)"; g.fill();
-  g.strokeStyle = "rgba(34,34,38,0.8)"; g.lineWidth = 0.9; g.stroke();
-  // secondaries: grey bars toward the trailing edge, primaries: black fingers beyond the tip
-  for (let i = 1; i <= 5; i++) { const n = nrm(i), w = width(i) * 1.5; g.strokeStyle = `rgba(48,48,54,${far ? 0.5 : 0.62})`; g.lineWidth = 1.1; g.beginPath(); g.moveTo(pts[i][0] - n[0] * w * 0.35, pts[i][1] - n[1] * w * 0.35); g.lineTo(pts[i][0] - n[0] * w * 1.05, pts[i][1] - n[1] * w * 1.05); g.stroke(); }
-  const tip = pts[6], tn = nrm(6), ta = a2;
+  for (let i = 0; i <= 7; i++) { const n = nrm(i), w = wid(i); const px = pts[i][0] + n[0] * w * 0.35, py = pts[i][1] + n[1] * w * 0.35; i ? g.lineTo(px, py) : g.moveTo(px, py); }
+  for (let i = 7; i >= 0; i--) { const n = nrm(i), w = wid(i); g.lineTo(pts[i][0] - n[0] * w * 0.75, pts[i][1] - n[1] * w * 0.75); }
+  g.closePath(); g.fillStyle = far ? "rgba(214,212,204,0.97)" : "rgba(250,249,243,0.99)"; g.fill();
+  g.strokeStyle = "rgba(36,36,40,0.72)"; g.lineWidth = 0.8; g.stroke();
+  // primaries: five fingers fanned beyond the tip, curling up
+  const tip = pts[8], pa = a2, curl = Math.max(0, Math.sin(Math.asin(clamp(lag / 0.62, -1, 1)))) * 0.35;
   for (let k = 0; k < 6; k++) {
-    const sp = (k - 2.5) * 0.17, aa = ta + sp - 0.15, l = 11 + (k === 2 || k === 3 ? 4 : 0) - Math.abs(k - 2.5) * 0.9;
-    g.strokeStyle = `rgba(14,14,18,${far ? 0.82 : 0.94})`; g.lineWidth = 2.1 - k * 0.12; g.lineCap = "round";
-    g.beginPath(); g.moveTo(tip[0] - tn[0] * 3 - Math.cos(ta) * 5, tip[1] - tn[1] * 3 + Math.sin(ta) * 5); g.lineTo(tip[0] - tn[0] * 3 + Math.cos(aa) * l, tip[1] - tn[1] * 3 - Math.sin(aa) * l); g.stroke();
+    const aa = pa + (k - 2.5) * 0.16 + curl * (k / 5), l = 17 - Math.abs(k - 2) * 1.5;
+    feather(g, tip[0] - Math.cos(pa) * 7, tip[1] + Math.sin(pa) * 7, tip[0] + Math.cos(aa) * l, tip[1] - Math.sin(aa) * l - k * 0.2, 1.5, -1.2 - curl * 4, far ? "rgba(26,26,30,0.85)" : "rgba(10,10,14,0.96)");
   }
 }
 
 function craneFrame(g: CanvasRenderingContext2D, t: number) {
-  const bx = 58, by = 50, ph = t * TAU, up = (1 + Math.cos(ph)) / 2, ang = lerp(-0.85, 1.7, up), lag = Math.sin(ph) * 0.62, vert = 0.0;
-  void vert;
+  const bx = 58, by = 52, ph = t * TAU, up = (1 + Math.cos(ph)) / 2, ang = lerp(-0.85, 1.7, up), lag = Math.sin(ph) * 0.62;
   g.lineCap = "round"; g.lineJoin = "round";
-  // far wing first (behind), a little higher on the page and darker
-  wing(g, bx + 4, by - 2, ang * 0.92 + 0.08, lag, 46, true);
-  // legs trailing behind
-  g.strokeStyle = "rgba(30,30,34,0.85)"; g.lineWidth = 1.1;
-  g.beginPath(); g.moveTo(bx - 14, by + 2); g.lineTo(bx - 40, by + 5); g.stroke();
-  g.beginPath(); g.moveTo(bx - 14, by + 3); g.lineTo(bx - 37, by + 8); g.stroke();
-  // tail: black feathers
-  g.fillStyle = "rgba(24,24,28,0.9)"; g.beginPath(); g.moveTo(bx - 14, by - 1); g.quadraticCurveTo(bx - 24, by - 2, bx - 28, by + 2); g.quadraticCurveTo(bx - 22, by + 4, bx - 13, by + 4); g.closePath(); g.fill();
-  // body and neck
-  g.fillStyle = "rgba(248,246,238,1)"; g.strokeStyle = "rgba(34,34,38,0.8)"; g.lineWidth = 0.9;
-  g.beginPath(); g.ellipse(bx, by, 17, 5.6, -0.06, 0, TAU); g.fill(); g.stroke();
-  g.strokeStyle = "rgba(246,244,236,1)"; g.lineWidth = 3.6;
-  g.beginPath(); g.moveTo(bx + 12, by - 2); g.bezierCurveTo(bx + 22, by - 6, bx + 28, by - 6, bx + 34, by - 9); g.stroke();
-  g.strokeStyle = "rgba(34,34,38,0.8)"; g.lineWidth = 0.8;
-  g.beginPath(); g.moveTo(bx + 12, by - 4); g.bezierCurveTo(bx + 22, by - 8, bx + 28, by - 8, bx + 33, by - 11); g.moveTo(bx + 12, by); g.bezierCurveTo(bx + 22, by - 4, bx + 29, by - 4, bx + 35, by - 7); g.stroke();
-  // head: dark cheek, red crown, long pale bill
-  g.fillStyle = "rgba(250,248,240,1)"; g.beginPath(); g.ellipse(bx + 37, by - 10, 3.6, 2.5, -0.35, 0, TAU); g.fill(); g.strokeStyle = "rgba(34,34,38,0.8)"; g.lineWidth = 0.7; g.stroke();
-  g.fillStyle = "rgba(24,24,28,0.85)"; g.beginPath(); g.ellipse(bx + 37.5, by - 9.2, 2.2, 1.3, -0.35, 0, TAU); g.fill();
-  g.fillStyle = "rgba(204,38,30,0.95)"; g.beginPath(); g.ellipse(bx + 36.4, by - 12, 1.8, 1.1, -0.35, 0, TAU); g.fill();
-  g.strokeStyle = "rgba(70,66,56,0.9)"; g.lineWidth = 1.1; g.beginPath(); g.moveTo(bx + 40, by - 10.5); g.lineTo(bx + 49, by - 12.6); g.stroke();
-  // belly shade
-  g.fillStyle = "rgba(120,124,130,0.22)"; g.beginPath(); g.ellipse(bx - 1, by + 3, 14, 2.4, -0.06, 0, TAU); g.fill();
-  // near wing last (in front)
-  wing(g, bx + 2, by - 1, ang, lag, 52, false);
+  wing(g, bx + 5, by - 3, ang * 0.92 + 0.08, lag, 44, true);
+  // legs: long, thin, trailing, the feet folded
+  g.strokeStyle = "rgba(34,34,38,0.9)"; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(bx - 14, by + 2); g.quadraticCurveTo(bx - 28, by + 4, bx - 42, by + 5); g.stroke();
+  g.beginPath(); g.moveTo(bx - 14, by + 3); g.quadraticCurveTo(bx - 27, by + 7, bx - 39, by + 9); g.stroke();
+  // tail: black fan
+  for (let i = -2; i <= 2; i++) feather(g, bx - 15, by + i * 0.8, bx - 29, by + i * 2.2 + 1, 1.2, 0.6, "rgba(22,22,26,0.92)");
+  // body: slim, tapering to the tail, white with a grey belly wash; neck an S curve
+  g.beginPath(); g.moveTo(bx - 16, by + 1); g.bezierCurveTo(bx - 8, by - 6.5, bx + 10, by - 6.5, bx + 17, by - 2); g.bezierCurveTo(bx + 11, by + 5.5, bx - 8, by + 6, bx - 16, by + 1); g.closePath();
+  g.fillStyle = "rgba(249,248,242,1)"; g.fill(); g.strokeStyle = "rgba(36,36,40,0.78)"; g.lineWidth = 0.85; g.stroke();
+  g.fillStyle = "rgba(120,124,130,0.2)"; g.beginPath(); g.ellipse(bx - 1, by + 3.2, 13, 2.2, -0.05, 0, TAU); g.fill();
+  g.strokeStyle = "rgba(249,248,242,1)"; g.lineWidth = 3.4;
+  g.beginPath(); g.moveTo(bx + 13, by - 3); g.bezierCurveTo(bx + 21, by - 4, bx + 24, by - 9, bx + 31, by - 8); g.bezierCurveTo(bx + 34, by - 8, bx + 35, by - 10, bx + 37, by - 11); g.stroke();
+  g.strokeStyle = "rgba(36,36,40,0.74)"; g.lineWidth = 0.75;
+  g.beginPath(); g.moveTo(bx + 13, by - 5); g.bezierCurveTo(bx + 21, by - 6, bx + 24, by - 11, bx + 31, by - 10); g.moveTo(bx + 13, by - 1.2); g.bezierCurveTo(bx + 21, by - 2.2, bx + 24, by - 7, bx + 31, by - 6.4); g.stroke();
+  // head: dark throat and cheek, red crown, long pale bill
+  g.fillStyle = "rgba(250,249,243,1)"; g.beginPath(); g.ellipse(bx + 39, by - 11.5, 3.5, 2.4, -0.3, 0, TAU); g.fill(); g.strokeStyle = "rgba(36,36,40,0.78)"; g.lineWidth = 0.65; g.stroke();
+  g.fillStyle = "rgba(22,22,26,0.9)"; g.beginPath(); g.ellipse(bx + 39.4, by - 10.6, 2.2, 1.2, -0.3, 0, TAU); g.fill();
+  g.beginPath(); g.moveTo(bx + 33, by - 9.4); g.quadraticCurveTo(bx + 36.5, by - 8.2, bx + 38, by - 10.2); g.quadraticCurveTo(bx + 36, by - 9.2, bx + 33.5, by - 8.2); g.fill();
+  g.fillStyle = "rgba(206,36,30,0.97)"; g.beginPath(); g.ellipse(bx + 38.2, by - 13.6, 1.8, 1, -0.3, 0, TAU); g.fill();
+  g.strokeStyle = "rgba(92,88,74,0.95)"; g.lineWidth = 1; g.beginPath(); g.moveTo(bx + 42, by - 12.2); g.lineTo(bx + 52, by - 14.6); g.stroke();
+  wing(g, bx + 3, by - 2, ang, lag, 52, false);
 }
 
 export function ink2Cranes(): HTMLCanvasElement {
@@ -426,6 +463,7 @@ export function ink2Cranes(): HTMLCanvasElement {
     g.save();
     g.translate((i % 4) * CRANE_CELL_W, Math.floor(i / 4) * CRANE_CELL_H);
     g.beginPath(); g.rect(0, 0, CRANE_CELL_W, CRANE_CELL_H); g.clip();
+    g.scale(CRANE_SCALE, CRANE_SCALE);
     craneFrame(g, i / CRANE_FRAMES);
     g.restore();
   }

@@ -1,5 +1,6 @@
 import { FULLSCREEN_VS, GLSL_COMMON, Pingpong, Prog, solidTexture, textureFromCanvas } from "../gl";
 import type { NextScene, Rt } from "../core";
+import { momentVariant, onMomentVariant } from "../variants";
 import { GLSL_COVER, SPLAT_UNIFORMS, Splats, gridSize, runPass } from "../kit";
 
 /**
@@ -133,10 +134,9 @@ export class InkScene implements NextScene {
   private ink!: Pingpong;
   private up!: Prog;
   private dp!: Prog;
-  private art!: WebGLTexture;
-  private mask!: WebGLTexture;
-  private cr!: WebGLTexture;
-  private ready = { art: 0, mask: 0, crane: 0 };
+  /** Pictures per look: [0] the current one, [1] the first draft (lab-only, loaded when the lab asks for it). */
+  private sets: { art: WebGLTexture; mask: WebGLTexture; cr: WebGLTexture; ready: { art: number; mask: number; crane: number }; asked: boolean }[] = [];
+  private unsub: (() => void) | null = null;
   private splats = new Splats();
   private disposed = false;
   private cranes: Crane[] = [];
@@ -150,18 +150,25 @@ export class InkScene implements NextScene {
     const gl = rt.gl;
     this.up = new Prog(gl, FULLSCREEN_VS, UPDATE_FS, "ink.update");
     this.dp = new Prog(gl, FULLSCREEN_VS, DRAW_FS, "ink.draw2");
-    this.art = solidTexture(gl, 238, 232, 216);
-    this.mask = solidTexture(gl, 0, 0, 0);
-    this.cr = solidTexture(gl, 0, 0, 0);
-    const load = (key: string, set: (c: HTMLCanvasElement) => void) => void rt.art(key).then((c) => {
+    for (let k = 0; k < 2; k++) this.sets.push({ art: solidTexture(gl, 238, 232, 216), mask: solidTexture(gl, 0, 0, 0), cr: solidTexture(gl, 0, 0, 0), ready: { art: 0, mask: 0, crane: 0 }, asked: false });
+    this.ask(rt, 0);
+    this.unsub = onMomentVariant((id) => { if (id === this.id) { this.ask(rt, momentVariant(id)); rt.invalidate(); } });
+    this.spawn(rt.A);
+  }
+  /** Starts loading the pictures of a look (once). */
+  private ask(rt: Rt, k: number) {
+    const set = this.sets[k] ?? this.sets[0];
+    if (set.asked) return;
+    set.asked = true;
+    const gl = rt.gl, keys = k === 1 ? ["ink2a", "ink2am", "ink2ac"] : ["ink2", "ink2m", "ink2c"];
+    const load = (key: string, apply: (c: HTMLCanvasElement) => void) => void rt.art(key).then((c) => {
       if (!c || this.disposed) return;
-      set(c);
+      apply(c);
       rt.invalidate();
     });
-    load("ink2", (c) => { gl.deleteTexture(this.art); this.art = textureFromCanvas(gl, c); this.ready.art = 1; });
-    load("ink2m", (c) => { gl.deleteTexture(this.mask); this.mask = textureFromCanvas(gl, c, { mip: false }); this.ready.mask = 1; });
-    load("ink2c", (c) => { gl.deleteTexture(this.cr); this.cr = textureFromCanvas(gl, c); this.ready.crane = 1; });
-    this.spawn(rt.A);
+    load(keys[0], (c) => { gl.deleteTexture(set.art); set.art = textureFromCanvas(gl, c); set.ready.art = 1; });
+    load(keys[1], (c) => { gl.deleteTexture(set.mask); set.mask = textureFromCanvas(gl, c, { mip: false }); set.ready.mask = 1; });
+    load(keys[2], (c) => { gl.deleteTexture(set.cr); set.cr = textureFromCanvas(gl, c); set.ready.crane = 1; });
   }
   resize(rt: Rt) {
     this.ink?.dispose();
@@ -249,6 +256,7 @@ export class InkScene implements NextScene {
 
   draw(rt: Rt) {
     const gl = rt.gl;
+    const look = momentVariant(this.id) === 1 ? 1 : 0, set = this.sets[look];
     const moving = rt.level >= 2;
     const count = rt.level >= 3 ? 5 : rt.level >= 2 ? 3 : 2;
     for (let i = 0; i < NCR; i++) {
@@ -260,9 +268,9 @@ export class InkScene implements NextScene {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, rt.w, rt.h);
     gl.disable(gl.BLEND);
-    this.dp.use().tex("uArt", 0, this.art).tex("uS", 1, this.ink.read.tex).tex("uMask", 2, this.mask).tex("uCr", 3, this.cr)
+    this.dp.use().tex("uArt", 0, set.art).tex("uS", 1, this.ink.read.tex).tex("uMask", 2, set.mask).tex("uCr", 3, set.cr)
       .v2("uTexel", 1 / this.ink.w, 1 / this.ink.h).f("uA", rt.A).f("uT", rt.t).f("uMove", moving ? 1 : 0).f("uLv", rt.level)
-      .f("uArtReady", this.ready.art).f("uMaskReady", this.ready.mask).f("uCraneReady", this.ready.crane).f("uSurge", this.surge).i("uCn", count)
+      .f("uArtReady", set.ready.art).f("uMaskReady", set.ready.mask).f("uCraneReady", set.ready.crane).f("uSurge", this.surge).i("uCn", count)
       .v4a("uCa", this.ca).v4a("uCb", this.cb);
     gl.bindVertexArray(rt.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -270,6 +278,7 @@ export class InkScene implements NextScene {
   }
   dispose() {
     this.disposed = true;
+    this.unsub?.();
     this.ink?.dispose(); this.up?.dispose(); this.dp?.dispose();
   }
 }
