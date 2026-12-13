@@ -1,0 +1,16 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "CAFE-1",
+  "goal": "OWNER 12-13 18:35 KST 보드판 그래픽 재조정: 디저트 카페를 하나의 완성된 카페 테이블 장면으로 직접 구현(오크 상판·리넨 매트·케이크·라떼·마카롱·쿠키·꽃·냅킨·창가 빛·김). 연구실 비교, 경제·ID 불변",
+  "track": "ART-RESET",
+  "status": "in_progress",
+  "thread": "Rebuild dessert cafe board",
+  "branch": "claude/project-thread-2pl617",
+  "prs": [],
+  "head": null,
+  "last_success_step": "board.cafe 장면 셰이더 재작성, 연구실 PC·폰 Lv.1~3 렌더 확인(소프트웨어 렌더), tsc 통과",
+  "tests": [{ "name": "tsc --noEmit", "result": "pass" }],
+  "remaining": ["PR·CI·독립 검증(medium)", "OWNER 시각 판단 후 소품 배치·움직임 조정(Lv.3 고유 연출 추가 가능)", "실기기 GPU 값 미측정"],
+  "decisions": [{ "what": "그림 에셋 없이 기존 SimScene 셰이더 안에서 SDF 소품으로 구성, 주사위가 구르는 중앙 매트는 비워 둠", "why": "OWNER 12-13: 구현 수단 자유, 이미지 생성 대기 금지, 추가 인프라 금지" }],
+  "owner_questions": 0
+}
