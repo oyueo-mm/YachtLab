@@ -1,0 +1,196 @@
+{
+  "schema": "yachtlab-harness-metrics-v1",
+  "at": "2026-12-12T22:35:22Z",
+  "tasks": {
+    "records": 214,
+    "status": {
+      "done": 102,
+      "in_progress": 53,
+      "review": 57,
+      "blocked": 1,
+      "abandoned": 1
+    },
+    "owner_questions_recorded": 12,
+    "manual_interventions_recorded": 2,
+    "waiting_by_kind": {
+      "external_reply": 2,
+      "ci": 1,
+      "dependency": 7,
+      "user_action": 5
+    },
+    "stale_records_all_prs_merged": 39,
+    "note": "owner_questions·manual_interventions는 스레드가 스스로 적은 값(과소 기록 가능). stale은 PR이 모두 병합됐는데 done이 아닌 기록(main 체크아웃 기준)."
+  },
+  "incidents": {
+    "total": 3,
+    "by_category": {
+      "chrome_first_missed": 1,
+      "platform_confirmation": 2
+    },
+    "by_cause": {
+      "policy": 1,
+      "platform": 2
+    },
+    "by_status": {
+      "mitigated": 2,
+      "open": 1
+    },
+    "preventable": 1,
+    "non_preventable": 2,
+    "owner_minutes_known": 0,
+    "owner_minutes_sum": 0,
+    "open": [
+      "H-003"
+    ]
+  },
+  "hook_audit": {
+    "events": 2,
+    "by_decision": {
+      "block": 1,
+      "verify": 1
+    },
+    "scope": "이 컨테이너의 이번 세션만(휴지성 파일, 저장소에 없음)"
+  },
+  "github": {
+    "available": true,
+    "delivery": {
+      "merged_prs_sampled": 30,
+      "open_to_merge_min": {
+        "n": 30,
+        "p50": 77.8,
+        "p90": 308
+      },
+      "ci_min": {
+        "n": 30,
+        "p50": 21.6,
+        "p90": 35.1
+      },
+      "merge_to_pages_min": {
+        "n": 30,
+        "p50": 6.7,
+        "p90": 8.6
+      },
+      "merge_to_worker_run_min": {
+        "n": 30,
+        "p50": 7.9,
+        "p90": 10.6
+      },
+      "update_rounds": {
+        "n": 30,
+        "p50": 1,
+        "p90": 2,
+        "two_or_more": 5
+      },
+      "rework": {
+        "prs_with_commits_after_verify": 4,
+        "of": 29,
+        "estimate": true
+      },
+      "ci_waste": {
+        "runs": 198,
+        "cancelled_share": 0.212,
+        "failed_share": 0.066,
+        "cancelled_wall_min": 389,
+        "total_wall_min": 2246,
+        "reruns_same_head": 1
+      },
+      "main_run_failure_rate": 0.005,
+      "worker_conclusions": {
+        "success": 141,
+        "skipped": 14,
+        "failure": 30,
+        "cancelled": 15
+      }
+    },
+    "workflows": {
+      "worker_manual": {
+        "total_count": 54,
+        "sampled": 54,
+        "conclusions": {
+          "success": 41,
+          "cancelled": 7,
+          "failure": 6
+        }
+      },
+      "worker_auto": {
+        "total_count": 390,
+        "sampled": 100,
+        "conclusions": {
+          "success": 77,
+          "skipped": 7,
+          "failure": 6,
+          "cancelled": 10
+        }
+      },
+      "ci_main": {
+        "total_count": 518,
+        "sampled": 100,
+        "conclusions": {
+          "success": 96,
+          "failure": 4
+        }
+      },
+      "ci_pull_request": {
+        "total_count": 2196,
+        "sampled": 100,
+        "conclusions": {
+          "none": 2,
+          "action_required": 26,
+          "cancelled": 24,
+          "success": 44,
+          "failure": 4
+        }
+      }
+    },
+    "proxies": {
+      "worker_deploy_auto_share_pct": {
+        "value": 65.3,
+        "unit": "%",
+        "kind": "proxy",
+        "means": "성공한 Worker 배포 중 OWNER 승인 없이 자동으로 나간 비율(최근 100회 표본)"
+      },
+      "manual_worker_runs_sampled": {
+        "value": 54,
+        "unit": "회",
+        "kind": "proxy",
+        "means": "수동 승인이 필요했던 Worker 배포 실행 수(승인 클릭 수의 상한 추정)"
+      },
+      "ci_main_success_pct": {
+        "value": 96,
+        "unit": "%",
+        "kind": "measured",
+        "means": "main CI 성공률(최근 100회)"
+      },
+      "ci_pr_success_pct": {
+        "value": 44,
+        "unit": "%",
+        "kind": "measured",
+        "means": "PR 실행 최근 100회 중 success 비율. 나머지: {\"none\":2,\"action_required\":26,\"cancelled\":24,\"success\":44,\"failure\":4} (cancelled는 새 푸시로 대체된 실행, action_required는 승인 대기라 실패율이 아님)"
+      },
+      "auto_merge_flag_share_pct": {
+        "value": 4.1,
+        "unit": "%",
+        "kind": "proxy",
+        "means": "최근 병합 PR 98건 중 GitHub 자동 병합이 켜졌던 비율(병합 전담 스레드의 수동 병합은 제외됨)"
+      }
+    },
+    "engine_on_merged_prs": {
+      "sampled": 40,
+      "read_failed": 0,
+      "low": 3,
+      "medium": 22,
+      "high": 15,
+      "with_owner_gates": 0,
+      "touching_protected_paths": 0,
+      "note": "새 정책을 과거 병합 PR에 적용한 가정 분류(당시에는 존재하지 않던 규칙)."
+    }
+  },
+  "unmeasured": [
+    "OWNER 개입 시간(분): 플랫폼이 기록하지 않음. 사건 기록의 owner_minutes는 알 때만 적는다",
+    "플랫폼 권한 확인 프롬프트 횟수: 세션 밖에서 읽을 수 없음(사건 H-002·H-003처럼 발생 시 기록)",
+    "불필요했던 승인 횟수: 사건 기록 category=unnecessary_approval로만 집계(현재 0건 기록, 모수 미측정)",
+    "자동 복구 성공률·작업당 재시도 횟수: 스레드 내부 재시도는 GitHub·저장소에 남지 않음(작업 기록에 retries 필드 없음)",
+    "반복 오류 발생률: 사건 로그가 쌓인 뒤 계산 가능(현재 표본 3건)",
+    "보안 정책 위반 차단 횟수: Hook은 Project 스레드에서 돌지 않으므로 완전한 값 없음. CI 계층은 engine_on_merged_prs·병합 대기 코드로 대체 측정"
+  ]
+}
