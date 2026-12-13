@@ -456,12 +456,12 @@ describe("족보 뽑기와 시즌·전체 교체", () => {
       }
     }
     // GACHA-POOL-2 (D-1064): the standard pool also holds the Christmas items, exactly while the season is on sale
-    const { start: seasonStart, end: seasonEnd } = SEASONS["christmas-2026"];
+    const seasonStart = Date.parse("2026-12-10T12:00:00+09:00"), later = Date.parse("2027-02-01T12:00:00+09:00"); // COLLECTION-6: no season end
     for (const tier of DRAW_TIERS) {
       const merged = drawItems("standard", tier, { now: seasonStart });
       expect(merged.every((i) => i.tier === tier && (!i.season || i.season === "christmas-2026"))).toBe(true);
       expect(merged.length).toBe(drawItems("standard", tier).length + drawItems("christmas-2026", tier).length);
-      expect(drawItems("standard", tier, { now: seasonEnd }).length).toBe(drawItems("standard", tier).length);
+      expect(drawItems("standard", tier, { now: later }).length).toBe(merged.length); // still merged after the old end date
     }
   });
 
@@ -495,13 +495,12 @@ describe("족보 뽑기와 시즌·전체 교체", () => {
     const store = new EconomyStore(db);
     store.init();
     expect(store.snapshot(U, T0).inventory).toContainEqual({ id: "dice.lava", at: 0, via: "coins", level: 3 });
-    const { start, end } = SEASONS["christmas-2026"];
-    expect(store.buy(U, "profile.snowman", "coins", "outside-sale", start - 1).ok).toBe(false);
+    const start = Date.parse("2026-12-01T00:00:00+09:00"); // COLLECTION-6: the Christmas items are on sale at any time (no window)
     // GACHA-POOL-2 (D-1064): the Christmas items are drawn from the standard pool while the season is on sale; the season has no pool of its own
     expect(store.draw(U, "christmas-2026", "outside-draw", start - 1).ok).toBe(false);
     expect(store.draw(U, "christmas-2026", "own-pool-draw", start)).toMatchObject({ ok: false, code: "DRAW_CLOSED" });
     expect(store.drawStatus(start).odds).toEqual({ standard: drawOdds("standard", undefined, { now: start }).version });
-    expect(store.drawStatus(start - 1).odds).toEqual({ standard: drawOdds("standard").version });
+    expect(store.drawStatus(start - 1).odds).toEqual({ standard: drawOdds("standard", undefined, { now: start - 1 }).version });
     const forced = drawItems("standard", "mythic", { now: start })[0]; // the mocked roll below: five 1s (yacht → mythic), index 0
     const rng = vi.spyOn(crypto, "getRandomValues").mockImplementation((array) => array);
     try {
@@ -537,11 +536,14 @@ describe("족보 뽑기와 시즌·전체 교체", () => {
       expect(store.draw(U, "standard", "additional-2", start)).toMatchObject({ ok: true, duplicate: true });
       expect(store.snapshot(U, start).wallet.coins).toBe(coinsBefore);
       // after the season the replay of a recorded request still returns its receipt, the pool is the base one and owners keep what they drew
+      const end = Date.parse("2027-01-01T00:00:00+09:00"); // COLLECTION-6: nothing ends here any more
       expect(store.draw(U, "standard", "season-first", end).ok).toBe(true);
-      expect(store.drawStatus(end).odds).toEqual({ standard: drawOdds("standard").version });
+      expect(store.drawStatus(end).odds).toEqual({ standard: drawOdds("standard", undefined, { now: end }).version });
       expect(store.draw(U, "christmas-2026", "season-after", end)).toMatchObject({ ok: false, code: "DRAW_CLOSED" });
       expect(store.snapshot(U, end).inventory.map((i) => i.id)).toContain(forced.id);
       expect(store.verify().ok).toBe(true);
+      // the Christmas items stay on sale after the old end date and before the old start
+      for (const [n, id, at] of [["after", "profile.snowman", end + 60_000], ["before", "title.christmas", Date.parse("2026-11-20T00:00:00+09:00")]] as const) { const b = store.buy(U, id, "coins", "xmas-sale-" + n, at); expect(b.ok || (b as { code?: string }).code !== "ITEM", n + JSON.stringify(b)).toBe(true); }
     } finally {
       rng.mockRestore();
     }

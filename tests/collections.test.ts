@@ -124,17 +124,10 @@ describe("테마 컬렉션 (2026-11-27)", () => {
   });
 });
 
-import { SEASONS, remainingText, seasonActive, seasonUpcoming } from "../src/economy/live/seasons";
-describe("기간 한정 판매 (서버 시간 기준)", () => {
-  const s = SEASONS["christmas-2026"];
-  it("판매 전·중·후를 서버 시각으로 구분하고, 끝난 뒤에도 거짓 연장 없이 종료로 본다", () => {
-    expect(seasonActive("christmas-2026", s.start - 1)).toBe(false);
-    expect(seasonUpcoming("christmas-2026", s.start - 86_400_000)).toBe(true);
-    expect(seasonUpcoming("christmas-2026", s.start - 30 * 86_400_000)).toBe(false); // announced at most 14 days ahead
-    expect(seasonActive("christmas-2026", s.start)).toBe(true);
-    expect(remainingText("christmas-2026", s.end - 3 * 86_400_000 - 2 * 3_600_000)).toBe(" · 남은 기간 3일 2시간");
-    expect(seasonActive("christmas-2026", s.end)).toBe(false);
-    expect(remainingText("christmas-2026", s.end + 1)).toBe("");
-    expect(s.rerun).toMatch(/재판매/);
+import { SEASONS, seasonActive } from "../src/economy/live/seasons";
+describe("크리스마스 상시 판매 (COLLECTION-6)", () => {
+  it("판매 기간이 없다: 어떤 시각이든 판매 중이고 기간 한정 필드·문구가 없다", () => {
+    for (const now of [0, Date.parse("2026-11-30T23:59:59+09:00"), Date.parse("2027-01-01T00:00:00+09:00"), Date.parse("2028-01-01T00:00:00+09:00")]) expect(seasonActive("christmas-2026", now)).toBe(true);
+    expect(Object.keys(SEASONS["christmas-2026"])).toEqual(["name"]);
   });
 });

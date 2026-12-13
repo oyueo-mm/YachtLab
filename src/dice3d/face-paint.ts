@@ -517,6 +517,103 @@ function paintPattern(g: Ctx, look: DiceLook, value: number, k: number) {
       g.globalAlpha = 1;
       return;
     }
+    case "celestial": {
+      // heaven: ivory marble with grey veins, a gold hairline frame with laurel corners, and a faint feathered wing pair behind the pips (a lit face with a glow gets radiant rays)
+      g.strokeStyle = "rgba(120,126,150,0.35)";
+      g.lineWidth = 0.7 * k;
+      for (let i = 0; i < 3; i++) {
+        g.beginPath();
+        let x = r() * size, y = 0;
+        g.moveTo(x, y);
+        for (let j = 0; j < 5; j++) { x += (r() - 0.5) * 26 * k; y += size / 5; g.lineTo(x, y); }
+        g.stroke();
+      }
+      if (look.glow) {
+        const cx = size / 2, cy = size / 2;
+        g.fillStyle = accent;
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2, w = 0.07;
+          g.globalAlpha = 0.1;
+          g.beginPath();
+          g.moveTo(cx, cy);
+          g.lineTo(cx + Math.cos(a - w) * size, cy + Math.sin(a - w) * size);
+          g.lineTo(cx + Math.cos(a + w) * size, cy + Math.sin(a + w) * size);
+          g.fill();
+        }
+        g.globalAlpha = 1;
+      }
+      g.strokeStyle = accent;
+      g.globalAlpha = 0.16;
+      g.lineWidth = 0.8 * k;
+      for (const dir of [-1, 1]) {
+        for (let i = 0; i < 7; i++) {
+          const t = i / 6;
+          g.beginPath();
+          g.moveTo(size / 2 + dir * 6 * k, size * 0.56);
+          g.quadraticCurveTo(size / 2 + dir * (26 + 10 * t) * k, size * (0.52 - 0.22 * t), size / 2 + dir * (38 + 4 * t) * k, size * (0.62 - 0.4 * t));
+          g.stroke();
+        }
+      }
+      g.globalAlpha = 1;
+      g.strokeStyle = accent;
+      g.lineWidth = 1.1 * k;
+      g.strokeRect(9 * k, 9 * k, 82 * k, 82 * k);
+      g.lineWidth = 0.6 * k;
+      g.strokeRect(12 * k, 12 * k, 76 * k, 76 * k);
+      g.fillStyle = accent;
+      for (const [cx, cy] of [[9, 9], [91, 9], [9, 91], [91, 91]]) {
+        g.beginPath();
+        g.arc(cx * k, cy * k, 3.2 * k, 0, Math.PI * 2);
+        g.fill();
+      }
+      return;
+    }
+    case "infernal": {
+      // hell: obsidian with a network of ember cracks, an engraved seal ring and ticks (more cracks and a hotter core when the face glows)
+      const lit = !!look.glow;
+      g.strokeStyle = "rgba(120,106,168,0.22)";
+      g.lineWidth = 0.8 * k;
+      g.beginPath();
+      g.moveTo(0, size * 0.18); g.lineTo(size * 0.35, 0);
+      g.moveTo(size, size * 0.7); g.lineTo(size * 0.62, size);
+      g.stroke();
+      g.strokeStyle = accent;
+      g.globalAlpha = 0.18;
+      g.lineWidth = 1 * k;
+      g.beginPath();
+      g.arc(size / 2, size / 2, 36 * k, 0, Math.PI * 2);
+      g.stroke();
+      g.lineWidth = 0.7 * k;
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        g.beginPath();
+        g.moveTo(size / 2 + Math.cos(a) * 36 * k, size / 2 + Math.sin(a) * 36 * k);
+        g.lineTo(size / 2 + Math.cos(a) * (i % 2 ? 40 : 43) * k, size / 2 + Math.sin(a) * (i % 2 ? 40 : 43) * k);
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+      const n = lit ? 7 : 4;
+      for (let i = 0; i < n; i++) {
+        let x = r() < 0.5 ? 0 : size, y = r() * size;
+        if (i % 2) { x = r() * size; y = r() < 0.5 ? 0 : size; }
+        g.beginPath();
+        g.moveTo(x, y);
+        for (let j = 0; j < 4; j++) {
+          x += (size / 2 - x) * 0.22 + (r() - 0.5) * 22 * k;
+          y += (size / 2 - y) * 0.22 + (r() - 0.5) * 22 * k;
+          g.lineTo(x, y);
+        }
+        g.strokeStyle = "rgba(255,80,30,0.2)";
+        g.lineWidth = (lit ? 4 : 3) * k;
+        g.stroke();
+        g.strokeStyle = accent;
+        g.globalAlpha = lit ? 0.95 : 0.7;
+        g.lineWidth = 1 * k;
+        g.stroke();
+        g.globalAlpha = 1;
+      }
+      return;
+    }
     default:
       return;
   }
@@ -588,6 +685,28 @@ export function paintFace(g: Ctx, value: number, px: number, look: DiceLook) {
       g.beginPath();
       g.arc(x * k, y * k, 6.6 * k, 0, Math.PI * 2);
       g.fill();
+      g.fillStyle = look.pip;
+      continue;
+    }
+    if (kind === "celestial") {
+      // a gold inlay: a dark seat, a lit disc and a thin halo
+      g.fillStyle = "#8a6a22";
+      g.beginPath(); g.arc(x * k, y * k, 8.6 * k, 0, Math.PI * 2); g.fill();
+      const gi = g.createRadialGradient(x * k - 2.2 * k, y * k - 2.2 * k, 0, x * k, y * k, 7.4 * k);
+      gi.addColorStop(0, "#fff3c4"); gi.addColorStop(0.6, "#e8c25a"); gi.addColorStop(1, "#b88a2a");
+      g.fillStyle = gi;
+      g.beginPath(); g.arc(x * k, y * k, 7 * k, 0, Math.PI * 2); g.fill();
+      g.fillStyle = look.pip;
+      continue;
+    }
+    if (kind === "infernal") {
+      // an ember in a dark seat: a hot core with a red falloff
+      g.fillStyle = "#07040c";
+      g.beginPath(); g.arc(x * k, y * k, 8.8 * k, 0, Math.PI * 2); g.fill();
+      const eg = g.createRadialGradient(x * k, y * k, 0, x * k, y * k, 7.6 * k);
+      eg.addColorStop(0, "#ffe9a0"); eg.addColorStop(0.35, "#ff8a2a"); eg.addColorStop(1, "#b01808");
+      g.fillStyle = eg;
+      g.beginPath(); g.arc(x * k, y * k, 7.2 * k, 0, Math.PI * 2); g.fill();
       g.fillStyle = look.pip;
       continue;
     }

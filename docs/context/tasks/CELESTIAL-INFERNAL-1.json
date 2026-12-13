@@ -41,6 +41,16 @@
       "what": "컬렉션(신화 보드+전설·신화 주사위)과 교차 시너지는 제안만, 등급·경제 미정",
       "why": "OWNER 지시: 등급·경제 정책 미확정",
       "ref": "D-1421"
+    },
+    {
+      "what": "2차 시제품은 1차를 지우지 않고 board.heaven2·board.hell2로 나란히 둔다. Canvas2D 폴백은 WebGL2 정지 그림(연구실은 실행 중 캡처) + 움직임 층",
+      "why": "OWNER CELESTIAL-INFERNAL-2, #649 폴백 방식과 호환",
+      "ref": "D-1422"
+    },
+    {
+      "what": "전용 주사위 4종은 DiceLook 직접 주입(카탈로그 없음), 새 무늬 celestial·infernal",
+      "why": "등급·경제 미정, 정식 등록 금지",
+      "ref": "D-1423"
     }
   ],
   "approvals": [
@@ -50,7 +60,7 @@
     }
   ],
   "next_steps": [
-    "PR 생성 후 독립 검증 대기",
+    "#650 재검증·병합 대기(head 68d0591), 병합 뒤 2차(로컬 브랜치 wip-celestial2)를 후속 PR로",
     "OWNER 시안 선택 대기"
   ],
   "delivery": {

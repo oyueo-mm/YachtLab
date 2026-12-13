@@ -1,0 +1,56 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "COLLECTION-6-MARBLE-XMAS",
+  "goal": "COLLECTION-6 §1·§2: 대리석 컬렉션(흰·흑 대리석 주사위+대리석 보드판)과 크리스마스 컬렉션 등록·전용 시너지, 크리스마스 상시 판매 전환(서버·클라이언트 판정 일치), 신규 기간 한정 상품 금지 원칙 기록",
+  "cycle": "NEXT-UX",
+  "track": "COSMETIC-COLLECTION",
+  "status": "in_progress",
+  "thread": "Add marble and Christmas collections",
+  "branch": "claude/project-thread-3xc1tl",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현·관련 단위 시험 통과, 결정 D-1380·D-1381",
+  "tests": [
+    {
+      "name": "vitest 관련 7개 파일(collections·economy-live·gacha-pool-2/3·draw-odds-view·legacy·price-sheet)",
+      "result": "pass"
+    },
+    {
+      "name": "tsc --noEmit",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "vitest 전체",
+    "Playwright(상점 개수·시너지)",
+    "독립 검증(보안·경제)",
+    "병합·배포·운영 확인"
+  ],
+  "decisions": [
+    {
+      "what": "seasonActive를 항상 참으로 하고 시즌 시작·종료·문구를 없앰(뽑기 풀 시즌 합류는 now가 있으면 항상)",
+      "why": "서버·클라이언트가 같은 함수를 써서 판정이 일치하고, 확률표·가격·ID는 불변(draw 정책 지문 48c3a3d4c44d 동일, catalog 지문은 기록만)",
+      "ref": "D-1380"
+    },
+    {
+      "what": "대리석 시너지는 발광·금빛·범용 파티클 없이 돌결 광택 줄, 흰/검은 톤 분리",
+      "why": "OWNER 지시 §1",
+      "ref": "D-1381"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "draw 정책 지문 불변, catalog 지문 기록만 → 수동 Worker 승인 불필요 예상(worker-release-plan으로 확인 필요)",
+      "state": "not_needed"
+    }
+  ],
+  "updated_at": "2026-12-13T12:55:58Z",
+  "next_steps": [
+    "전체 시험 → PR → 보안·경제 독립 검증"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  }
+}
