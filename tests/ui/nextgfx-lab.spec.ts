@@ -100,8 +100,11 @@ test("Lv.1은 멈춘 화면이고 Lv.2·Lv.3은 같은 배경을 유지한다", 
     await expect(page.locator(".ngx-stage canvas.nextgfx-canvas")).toBeVisible({ timeout: 60000 });
     await tap(lab.getByRole("button", { name: "Lv.1", exact: true }));
     await page.waitForTimeout(500);
-    const a = await coarse();
-    await page.waitForTimeout(400);
+    // a board whose pictures are baked on first use (수묵 산수) says so on its canvas when the last one is in: wait for that, then for the frame to hold still
+    if (board === "수묵 산수") await expect(page.locator(".ngx-stage canvas.nextgfx-canvas")).toHaveAttribute("data-art-ready", "1", { timeout: 120000 });
+    let a = await coarse(), calm = 0;
+    for (let k = 0; k < 60 && calm < 4; k++) { await page.waitForTimeout(400); const n = await coarse(); calm = diff(a, n) < 1 ? calm + 1 : 0; a = n; }
+    expect(calm, `${board} never settled`).toBeGreaterThanOrEqual(4);
     const still = diff(a, await coarse());
     await tap(lab.getByRole("button", { name: "Lv.2", exact: true }));
     await page.waitForTimeout(300);

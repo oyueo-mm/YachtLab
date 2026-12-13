@@ -5,7 +5,7 @@ export const BOARD_TEXT: Record<string, { name: string; note: string }> = {
   "board.zen_garden": { name: "가산수 정원", note: "모래 높이장: 주사위가 파낸 구덩이·밀려난 둑이 흘러내리고, 갈퀴 무늬가 서서히 되살아나요" },
   "board.sakura": { name: "벚꽃길", note: "바람장 위를 구르며 떨어지는 꽃잎: 뒤집히는 낙하, 소용돌이에 따른 회전, 바닥의 그림자, 바람에 다시 떠오르는 꽃잎" },
   "board.meadow": { name: "초원", note: "풀잎 하나하나를 GPU 인스턴싱으로 그려요: 바람 물결, 주사위 아래에서 눕는 풀, 집어 올리면 되튀며 일어나요" },
-  "board.ink_landscape": { name: "수묵 산수", note: "젖은 종이 위로 번지는 먹: 섬유 방향에 따라 가장자리가 갈라지고, 마르면 멈추고, 천천히 옅어져요" },
+  "board.ink_landscape": { name: "수묵 산수", note: "한지 위의 산수: 폭포가 흐르고 골짜기에 안개가 흐르며 학이 날아요. 주사위가 닿는 곳에 먹이 번지고 학은 피해 가요" },
   "board.ice": { name: "얼음", note: "푸른 얼음 속 두 겹의 균열, 가장자리에서 자랐다 줄어드는 서리. 세게 부딪히면 금이 가 서서히 아물고, 착지한 자리에 서리 꽃이 피어요" },
   "board.desert": { name: "사막", note: "낮은 해에 길게 눕는 모래 언덕, 바람에 흐르는 모래결. 주사위가 파낸 구덩이는 모래가 흘러내리고 바람결이 되살아나요" },
   "board.volcano": { name: "화산", note: "흑요석 판 사이로 흐르는 용암과 아래쪽 용암 강. 부딪힌 곳이 달아오르고, 세게 떨어지면 지각이 깨져 용암 웅덩이가 열려요" },
@@ -42,6 +42,10 @@ export const BOARD_TEXT: Record<string, { name: string; note: string }> = {
 };
 
 export const MOMENT_VARIANT_TEXT: Record<string, { name: string; note: string }[]> = {
+  "board.ink_landscape": [
+    { name: "2차 시안", note: "산의 입체감(바위 결), 새 학 날개, 오른쪽 소나무, 물가 바위가 더해진 지금의 수묵 산수" },
+    { name: "1차 시안", note: "처음 올린 수묵 산수(전후 비교용, 고정)" },
+  ],
   "board.marble": [
     { name: "현재", note: "넓은 빛 띠가 지나가고, 고리·폭발이 가운데에서 퍼지는 지금의 큰 순간" },
     { name: "A 금맥 따라 번지는 빛", note: "빛이 넓게 퍼지지 않고 대리석 결(금맥)만 따라 번져요. 스트레이트는 결을 타고 지나가고, 풀하우스는 결 종류별로 차례로 금빛이 채워지고, 요트·승리는 석재 세 곳에서 금빛이 결을 따라 터져 나가요" },
