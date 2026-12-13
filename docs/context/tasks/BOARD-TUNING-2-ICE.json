@@ -35,5 +35,5 @@
   },
   "metrics": { "owner_questions": 0, "manual_interventions": 0 },
   "model_assignment": { "tier": "sonnet-medium", "model": "claude-sonnet-5-5", "effort": "medium", "rationale": "일반 기능·그래픽 구현", "verified": "unverifiable" },
-  "updated_at": "2026-12-13T16:20:00Z"
+  "updated_at": "2026-12-13T16:07:51Z"
 }
