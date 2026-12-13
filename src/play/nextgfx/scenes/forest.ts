@@ -2,6 +2,8 @@ import { FULLSCREEN_VS, GLSL_COMMON, Pingpong, Prog } from "../gl";
 import type { NextScene, Rt } from "../core";
 import { SPLAT_UNIFORMS, Splats, gridSize, runPass } from "../kit";
 import { BigPulse } from "./big";
+import { CreatureLayer } from "../creatures/layer";
+import { CREATURE_SETS } from "../creatures/sets";
 
 /**
  * 숲 (ENGINE-NEXT-3). A mossy forest floor under a leaf canopy: dappled sunlight, leaf litter, ferns, fireflies.
@@ -187,10 +189,12 @@ export class ForestScene implements NextScene {
   private dp!: Prog;
   private splats = new Splats();
   private big = new BigPulse();
+  private cr = new CreatureLayer(CREATURE_SETS.forest);
 
   init(rt: Rt) {
     this.up = new Prog(rt.gl, FULLSCREEN_VS, UPDATE_FS, "forest.update");
     this.dp = new Prog(rt.gl, FULLSCREEN_VS, DRAW_FS, "forest.draw");
+    this.cr.init(rt);
   }
   resize(rt: Rt) {
     this.warm = false;
@@ -210,6 +214,7 @@ export class ForestScene implements NextScene {
 
   private warm = false;
   update(rt: Rt, dt: number, n: number) {
+    this.cr.update(rt, dt);
     this.big.push(rt.input.takeBigs());
     if (!this.warm) {
       this.warm = true;
@@ -244,6 +249,7 @@ export class ForestScene implements NextScene {
     gl.bindVertexArray(rt.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null);
+    this.cr.draw(rt);
   }
-  dispose() { this.st?.dispose(); this.up?.dispose(); this.dp?.dispose(); }
+  dispose() { this.cr.dispose(); this.st?.dispose(); this.up?.dispose(); this.dp?.dispose(); }
 }

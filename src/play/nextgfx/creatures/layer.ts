@@ -1,0 +1,202 @@
+import { Prog, type GL } from "../gl";
+import type { Rt } from "../core";
+import { ActorSim, type DieNow, type Env } from "../artpack/actors";
+import type { ActorDef } from "../artpack/manifest";
+import { SPECIES, paintSheet } from "./paint";
+
+/**
+ * NATURE-CREATURES-1: the living layer of a nature board. The board's own shader paints the world; this layer adds what lives in it: creatures with painted
+ * bodies (./paint) that move along curved paths (the artpack ActorSim: arc-length parameterised cubic paths, speed that changes along the way, a heading that
+ * turns smoothly, depth that sets size, opacity and speed, groups with their own spacing, hops, flutter), and plants that sway.
+ * Lv.1: plants only, still. Lv.2: the creatures arrive and the plants sway. Lv.3: more of them, and the dice scare creatures away and push plants over.
+ * Presentation only: no dice values, no physics, no scores.
+ */
+export type PlantDef = { id: string; image: string; /** Centre x and base y in tray uv. */ x: number; y: number; /** Width in tray uv. */ w: number; sway: number; speed: number; phase: number };
+export type CreatureSet = {
+  seed: string;
+  /** Fog colour (0..1) and how much of it the farthest creatures take. */
+  fog?: { color: [number, number, number]; amount: number };
+  /** Multiplies the creatures' colours (the board's light). */
+  tint?: [number, number, number];
+  actors: ActorDef[];
+  plants?: PlantDef[];
+};
+
+const VS = `#version 300 es
+precision highp float;
+uniform vec2 uCenter, uSize, uPivot, uOff; uniform float uRot, uA; uniform vec4 uRect;
+out vec2 vT; out vec2 vQ;
+void main(){
+  vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
+  vQ = q;
+  vec2 w = (q - uPivot) * uSize; w.x *= uA;
+  float c = cos(uRot), s = sin(uRot);
+  w = vec2(c * w.x - s * w.y, s * w.x + c * w.y);
+  vec2 pos = uCenter + vec2(w.x / uA, w.y) + uOff;
+  gl_Position = vec4(pos * 2. - 1., 0., 1.);
+  vT = uRect.xy + q * uRect.zw;
+}`;
+const FS = `#version 300 es
+precision highp float;
+in vec2 vT; in vec2 vQ; out vec4 o;
+uniform sampler2D uTex; uniform float uMode, uOpacity, uLod, uBendU, uBendPh, uFogAmt; uniform vec2 uPivot; uniform vec3 uFog, uTint;
+void main(){
+  float h = clamp((vQ.y - uPivot.y) / max(.05, 1. - uPivot.y), 0., 1.);
+  vec2 uv = vec2(vT.x - uBendU * h * h * sin(uBendPh - h * 1.8), vT.y);
+  if (uMode < .5) {
+    vec4 t = texture(uTex, uv, uLod);
+    t.rgb *= uTint;
+    t.rgb = mix(t.rgb, uFog * t.a, uFogAmt);
+    o = t * uOpacity;
+  } else o = vec4(0., 0., 0., textureLod(uTex, uv, uLod + 1.2).a * uOpacity);
+}`;
+
+const sheets = new Map<string, HTMLCanvasElement>();
+function sheetOf(id: string): HTMLCanvasElement | null {
+  let s = sheets.get(id);
+  if (!s) {
+    const sp = SPECIES[id];
+    if (!sp || typeof document === "undefined") return null;
+    s = paintSheet(sp, (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; });
+    sheets.set(id, s);
+  }
+  return s;
+}
+function upload(gl: GL, cv: HTMLCanvasElement): WebGLTexture {
+  const tex = gl.createTexture()!;
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return tex;
+}
+
+/**
+ * The actors of a set that show at `level`, sized for a tray of aspect `A`: sizes in the sets are tray widths for a 2.4:1 tray (times a 1.55 boost: they read small on the board), so a creature keeps about the
+ * same height on a squarer tray (a phone) instead of growing with it.
+ */
+export function creatureDefs(set: CreatureSet, level: number, A: number, has: (image: string) => boolean = () => true): ActorDef[] {
+  const k = Math.max(0.6, Math.min(1.5, 2.4 / A)) * 1.55;
+  return set.actors
+    .filter((d) => (d.minLevel ?? 2) <= level && has(d.image) && SPECIES[d.image])
+    .map((d) => { const sp = SPECIES[d.image]; return { ...d, size: d.size * k, sheet: { cols: sp.frames, rows: 1, frames: sp.frames, fps: d.sheet?.fps ?? 10 } }; });
+}
+
+type Plant = { def: PlantDef; lean: number };
+
+export class CreatureLayer {
+  private prog: Prog | null = null;
+  private tex = new Map<string, WebGLTexture>();
+  private aspect = new Map<string, number>();
+  private sim: ActorSim | null = null;
+  private simLevel = 0;
+  private plants: Plant[] = [];
+  private clock = 0;
+  private gl: GL | null = null;
+  constructor(private set: CreatureSet) {}
+
+  init(rt: Rt) {
+    const gl = rt.gl;
+    this.gl = gl;
+    this.prog = new Prog(gl, VS, FS, "creatures.sprite");
+    const ids = new Set<string>([...this.set.actors.map((a) => a.image), ...(this.set.plants ?? []).map((p) => p.image)]);
+    for (const id of ids) {
+      const cv = sheetOf(id);
+      if (!cv) continue;
+      this.tex.set(id, upload(gl, cv));
+      const sp = SPECIES[id];
+      this.aspect.set(id, sp.w / sp.h);
+    }
+    this.plants = (this.set.plants ?? []).map((def) => ({ def, lean: 0 }));
+  }
+
+  private env(rt: Rt): Env { return { A: rt.A, kx: 1, ky: 1, artAspect: rt.A }; }
+
+  private defsFor(level: number, A: number): ActorDef[] {
+    return creatureDefs(this.set, level, A, (id) => this.tex.has(id));
+  }
+
+  update(rt: Rt, dt: number) {
+    if (rt.level < 2 || !this.prog) return;
+    dt = Math.min(0.1, Math.max(0, dt));
+    this.clock += dt;
+    if (!this.sim || this.simLevel !== rt.level) {
+      this.sim = new ActorSim(this.defsFor(rt.level, rt.A), (id) => this.aspect.get(id) ?? 1, this.set.seed + "#" + rt.level, Math.min(1, rt.q.particles));
+      this.simLevel = rt.level;
+      this.sim.warmup(30, this.env(rt));
+    }
+    const dice: DieNow[] = [];
+    if (rt.level >= 3) for (const d of rt.input.dice.values()) dice.push({ x: d.x, y: d.y, vx: d.vx, vy: d.vy, resting: d.resting });
+    this.sim.advance(dt, this.env(rt), dice, rt.level >= 3);
+    // plants lean away from dice (Lv.3) and spring back
+    for (const p of this.plants) {
+      let target = 0;
+      if (rt.level >= 3) for (const d of dice) {
+        const dx = p.def.x * rt.A - d.x, dy = p.def.y + p.def.w * 0.5 - d.y, dist = Math.hypot(dx, dy);
+        if (dist < 0.38) target += Math.sign(dx || 1) * (1 - dist / 0.38) * (d.resting ? 0.6 : 1.4);
+      }
+      p.lean += (Math.max(-1.6, Math.min(1.6, target)) - p.lean) * Math.min(1, dt * 3.5);
+    }
+  }
+
+  draw(rt: Rt) {
+    const P = this.prog;
+    if (!P) return;
+    const gl = rt.gl;
+    gl.disable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const fog = this.set.fog, tint = this.set.tint ?? [1, 1, 1];
+    P.use().f("uA", rt.A).v3("uTint", tint[0], tint[1], tint[2]).v3("uFog", fog?.color[0] ?? 0, fog?.color[1] ?? 0, fog?.color[2] ?? 0).f("uFogAmt", 0)
+      .v2("uOff", 0, 0).f("uBendU", 0).f("uBendPh", 0).f("uLod", 0);
+    const quad = () => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    const t = rt.level >= 2 ? this.clock : 0;
+    // plants: static at Lv.1, swaying from Lv.2
+    for (const p of this.plants) {
+      const tex = this.tex.get(p.def.image);
+      if (!tex) continue;
+      const sp = SPECIES[p.def.image], h = (p.def.w * rt.A * sp.h) / sp.w;
+      const sway = rt.level >= 2 ? p.def.sway * (Math.sin(t * p.def.speed + p.def.phase) * 0.75 + Math.sin(t * p.def.speed * 0.53 + p.def.phase * 2.1) * 0.35) : 0;
+      P.v2("uCenter", p.def.x, p.def.y).v2("uSize", p.def.w, h).v2("uPivot", 0.5, 0).f("uRot", 0).v4("uRect", 0, 0, 1, 1)
+        .f("uBendU", sway + p.lean * 0.1).f("uBendPh", 0.6).f("uMode", 0).f("uOpacity", 1).f("uFogAmt", fog ? fog.amount * 0.85 : 0).tex("uTex", 0, tex);
+      quad();
+    }
+    if (rt.level >= 2 && this.sim) {
+      P.f("uBendU", 0).f("uBendPh", 0).v2("uPivot", 0.5, 0.5).f("uRot", 0);
+      for (const a of this.sim.draw(this.env(rt))) {
+        const tex = this.tex.get(a.def.image);
+        if (!tex) continue;
+        const frames = a.def.sheet!.frames;
+        const rect: [number, number, number, number] = [a.frame / frames, 0, 1 / frames, 1];
+        const lod = (1 - a.depth) * 0.9;
+        P.v2("uCenter", a.x / rt.A, a.y).v2("uSize", a.w * a.flip, a.h).f("uRot", a.rot).v4("uRect", ...rect).f("uLod", lod);
+        const sh = a.def.shadow;
+        if (sh) {
+          P.v2("uOff", sh.dx * a.w, -sh.dy * a.w * rt.A).f("uMode", 1).f("uOpacity", sh.opacity * a.opacity).tex("uTex", 0, tex);
+          quad();
+        }
+        P.v2("uOff", 0, 0).f("uMode", 0).f("uOpacity", a.opacity).f("uFogAmt", fog ? fog.amount * (1 - a.depth) : 0).tex("uTex", 0, tex);
+        quad();
+      }
+    }
+    gl.disable(gl.BLEND);
+  }
+
+  stats() { return this.sim ? this.sim.stats() : null; }
+
+  dispose() {
+    const gl = this.gl;
+    this.prog?.dispose();
+    this.prog = null;
+    if (gl) for (const t of this.tex.values()) gl.deleteTexture(t);
+    this.tex.clear();
+    this.sim = null;
+  }
+}
