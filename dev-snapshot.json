@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 223,
-  "active": 119,
+  "tasks": 224,
+  "active": 120,
   "byStage": {
    "done": 92,
    "deploy": 9,
    "dev": 41,
-   "verify": 58,
+   "verify": 59,
    "merge": 8,
    "research": 10,
    "live": 4,
@@ -1639,6 +1639,49 @@
    "decisions": [
     "3·4인 온라인 세로 폰은 보드 우선 배치+'점수 기록' 시트 유지, 스플리터 없음",
     "저장 키 yachtlab.board-split.v1 하나만 사용"
+   ]
+  },
+  {
+   "id": "BOARD-TUNING-1-SHIMMER",
+   "goal": "OWNER 12-13 §5 화산·바다 보드판 일렁임(왜곡 진폭) 약 35% 감소",
+   "cycle": "NEXT-UX",
+   "track": "BOARD-ART",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Reduce volcano and ocean heat shimmer",
+   "branch": "claude/project-thread-cd10yq",
+   "prs": [],
+   "head": "6592eee",
+   "updatedAt": "2026-12-13T12:55:00Z",
+   "lastStep": "volcano wob .0016→.00104, shake .0022→.00143, ocean refraction .045→.0293, Canvas2D haze band 4→2.6; tsc 통과",
+   "nextStep": "CI 통과 후 병합, 배포 확인",
+   "remaining": 0,
+   "remainingFirst": [],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-low",
+    "model": "claude-sonnet-5-5",
+    "effort": "low",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "왜곡 진폭 -35%를 상수 .65배로 적용(화산 아지랑이·분화 흔들림, 바다 굴절)"
    ]
   },
   {
