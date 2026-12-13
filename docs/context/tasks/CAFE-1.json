@@ -37,7 +37,7 @@
     }
   ],
   "cycle": "NEXT-UX",
-  "updated_at": "2026-12-13T10:40:00Z",
+  "updated_at": "2026-12-13T10:17:56Z",
   "depends_on": [],
   "next_steps": [
     "CI·독립 검증(medium) 뒤 병합",
