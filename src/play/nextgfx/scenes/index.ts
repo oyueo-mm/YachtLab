@@ -18,6 +18,7 @@ import { goldScene } from "./gold";
 import { marbleScene } from "./marble";
 import { cafeScene, cafeScene1 } from "./cafe";
 import { arcadeScene } from "./arcade";
+import { arcadeV1Scene } from "./arcade-v1";
 import { chartScene } from "./chart";
 import { vaultScene } from "./vault";
 import { gridScene } from "./grid";
@@ -57,6 +58,7 @@ export const NEXT_BOARDS: NextBoard[] = [
 
 /** Lab-only first drafts kept for before/after comparison (never mounted by the game, never in NEXT_BOARDS). */
 export const LAB_COMPARE_BOARDS: NextBoard[] = [
+  { id: "board.arcade_screen.v1", factory: arcadeV1Scene },
   { id: "board.silver_plate.v1", factory: silverSceneV1 },
   { id: "board.bronze_plate.v1", factory: bronzeSceneV1 },
   { id: "board.cafe_v1", factory: cafeScene1 },
