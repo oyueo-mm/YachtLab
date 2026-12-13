@@ -16,7 +16,7 @@ import { auroraScene } from "./aurora";
 import { stormScene } from "./storm";
 import { goldScene } from "./gold";
 import { marbleScene } from "./marble";
-import { cafeScene } from "./cafe";
+import { cafeScene, cafeScene1 } from "./cafe";
 import { arcadeScene } from "./arcade";
 import { arcadeV1Scene } from "./arcade-v1";
 import { chartScene } from "./chart";
@@ -61,4 +61,5 @@ export const LAB_COMPARE_BOARDS: NextBoard[] = [
   { id: "board.arcade_screen.v1", factory: arcadeV1Scene },
   { id: "board.silver_plate.v1", factory: silverSceneV1 },
   { id: "board.bronze_plate.v1", factory: bronzeSceneV1 },
+  { id: "board.cafe_v1", factory: cafeScene1 },
 ];
