@@ -16,7 +16,7 @@ import { auroraScene } from "./aurora";
 import { stormScene } from "./storm";
 import { goldScene } from "./gold";
 import { marbleScene } from "./marble";
-import { cafeScene } from "./cafe";
+import { cafeScene, cafeScene1 } from "./cafe";
 import { arcadeScene } from "./arcade";
 import { chartScene } from "./chart";
 import { vaultScene } from "./vault";
@@ -53,3 +53,6 @@ export const NEXT_BOARDS: NextBoard[] = [
   { id: "board.bronze_plate", factory: bronzeScene },
   ...MATERIALS.map((m) => ({ id: m.id, factory: () => materialScene(m) })),
 ];
+
+/** 관리자 연구실에서만 쓰는 이전 시안(개선 전후 비교용). 운영 롤아웃·NEXT_BOARDS와 별개다. */
+export const LAB_ONLY_BOARDS: NextBoard[] = [{ id: "board.cafe_v1", factory: cafeScene1 }];

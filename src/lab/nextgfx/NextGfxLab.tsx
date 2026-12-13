@@ -6,10 +6,10 @@ import { emitFx } from "../../fx-bus";
 import { NextGfx, QUALITY, type Level, type QualityName, type Snapshot } from "../../play/nextgfx/core";
 import { probeCaps } from "../../play/nextgfx/gl";
 import { loadArt } from "../../play/nextgfx/art";
-import { NEXT_BOARDS as SCENES } from "../../play/nextgfx/scenes";
+import { LAB_ONLY_BOARDS, NEXT_BOARDS as SCENES } from "../../play/nextgfx/scenes";
 import { BOARD_TEXT, QUALITY_LABEL } from "./labtext";
 
-const NEXT_BOARDS = SCENES.map((b) => ({ ...b, ...BOARD_TEXT[b.id] }));
+const NEXT_BOARDS = [...SCENES, ...LAB_ONLY_BOARDS].map((b) => ({ ...b, ...BOARD_TEXT[b.id] }));
 import "./nextgfx.css";
 
 /**
