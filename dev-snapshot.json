@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 230,
-  "active": 125,
+  "tasks": 231,
+  "active": 126,
   "byStage": {
    "done": 93,
    "deploy": 9,
    "dev": 42,
-   "verify": 61,
+   "verify": 62,
    "merge": 8,
    "research": 12,
    "live": 4,
@@ -2946,6 +2946,53 @@
    "targetDate": null,
    "decisions": [
     "순위는 첫 공식 도전만으로 켜고 추가 도전·best 보드·추가 코인은 DAILY_EXTRAS(기본 꺼짐)로 분리, 신규 계정 당일 순위 허용"
+   ]
+  },
+  {
+   "id": "DAILY-NEXT-1B",
+   "goal": "오늘의 요트(공식·연습·지난 도전)에 장착 꾸미기(보드·주사위·강화·시너지·환경 연출)와 일반 인게임 족보 기록 연출(announceScore) 통합. 랭킹(1부)은 별도 스레드",
+   "cycle": "NEXT-5",
+   "track": "DAILY",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Bring in-game cosmetics and score fx to daily",
+   "branch": "claude/project-thread-9qriyl",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-13T16:25:19Z",
+   "lastStep": "tsc 통과",
+   "nextStep": "PR CI 결과 확인",
+   "remaining": 4,
+   "remainingFirst": [
+    "CI 브라우저 시험 확인",
+    "독립 검증(medium)",
+    "병합·배포 뒤 라이브 기술 검증"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "새 결정 번호 없이 기존 일반 인게임 컴포넌트 재사용"
    ]
   },
   {
