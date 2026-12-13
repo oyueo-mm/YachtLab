@@ -49,7 +49,8 @@
       "status": "pending"
     },
     "merge": {
-      "state": "waiting"
+      "state": "waiting",
+      "blocked_by": "verification-missing"
     },
     "deploy": {
       "path": "pages",
