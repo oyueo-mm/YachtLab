@@ -19,7 +19,7 @@ const base = { ALLOWED_ORIGINS: ORIGIN, CREATE_PER_MINUTE: "500", JOIN_PER_MINUT
 beforeAll(async () => {
   idp = await startFakeIdp();
   const v = { ...base, TEST_OIDC_ISSUER: idp.issuer, DAILY: "on", DAILY_SECRET: SECRET, DAILY_TEST_OFFSET_MS: String(OFFSET) };
-  [on, off] = await Promise.all([startLocalWorker({ ...v, RETENTION: "on", DAILY_RANKING: "on" }), startLocalWorker({ ...v, RETENTION: "off" })]);
+  [on, off] = await Promise.all([startLocalWorker({ ...v, RETENTION: "on", DAILY_RANKING: "on", DAILY_EXTRAS: "on" }), startLocalWorker({ ...v, RETENTION: "off" })]);
 }, 180_000);
 afterAll(async () => {
   await Promise.all([on?.stop(), off?.stop()]);
