@@ -2,7 +2,7 @@ import { staticStill } from "../dice3d/static-stills";
 import { hasNextScene } from "./board-scene-def";
 
 /**
- * Low-spec fallback artwork (D-1420): when a board's WebGL2 scene cannot run (no WebGL2, a software renderer, a shader error, a lost context, "off"),
+ * Low-spec fallback artwork (D-1430): when a board's WebGL2 scene cannot run (no WebGL2, a software renderer, a shader error, a lost context, "off"),
  * the Canvas2D layer used to show the board's OLD floor. The base artwork is now the same picture the WebGL2 scene draws: build-time stills of the real scene
  * at Lv.1 (without the living layer, whose Canvas2D twin paints its own creatures), laid as the tray floor in CSS. Only effects are simplified; the
  * artwork is not. Two shapes cover the trays seen in play (wide PC/landscape and tall phone portrait); a board without a still keeps the floor it had.

@@ -4,7 +4,7 @@ import { boardStillKey } from "../src/play/board-stills";
 import { stillName } from "../src/dice3d/static-stills";
 import { NEXT_BOARD_SCENES } from "../src/play/next-board-rollout";
 
-/** D-1420: the Canvas2D fallback keeps the WebGL2 board's base artwork through build-time stills; names must be unique and tied to board, shape and size. */
+/** D-1430: the Canvas2D fallback keeps the WebGL2 board's base artwork through build-time stills; names must be unique and tied to board, shape and size. */
 describe("board fallback floor", () => {
   it("every WebGL2 board has a still name per tray shape, all distinct and apart from the shop thumbnails", () => {
     const names = NEXT_BOARD_SCENES.flatMap((id) => (Object.keys(FALLBACK_SHAPES) as (keyof typeof FALLBACK_SHAPES)[]).map((s) => stillName(fallbackFloorKey(id, s))));

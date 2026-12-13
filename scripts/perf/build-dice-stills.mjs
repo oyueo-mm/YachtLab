@@ -141,7 +141,7 @@ try {
     console.log(`board stills: ${made}/${LIMIT ? Math.min(LIMIT, ids.length) : ids.length} written, ${((Date.now() - tb) / 1000).toFixed(0)} s`);
   }
 
-  // D-1420: low-spec fallback floors. The same real WebGL2 scene at Lv.1, without the living layer (the Canvas2D fallback paints its own creatures), in the two
+  // D-1430: low-spec fallback floors. The same real WebGL2 scene at Lv.1, without the living layer (the Canvas2D fallback paints its own creatures), in the two
   // tray shapes of src/play/board-fallback-floor.ts. Own budget; the stills above are already on disk, so a budget can only cost fallback floors.
   const FB_BUDGET_MS = Number(arg("fallback-budget", "100")) * 1000;
   if (arg("fallback", "1") !== "0") {

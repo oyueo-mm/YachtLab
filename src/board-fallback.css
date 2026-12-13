@@ -1,4 +1,4 @@
-/* D-1420: low-spec fallback floor = the build-time still of the board's WebGL2 scene (src/play/board-fallback-floor.ts). Doubled attribute for specificity over the per-board `.bd-*` floors. */
+/* D-1430: low-spec fallback floor = the build-time still of the board's WebGL2 scene (src/play/board-fallback-floor.ts). Doubled attribute for specificity over the per-board `.bd-*` floors. */
 [data-fb-floor][data-fb-floor] :is(.dice-tray-area, .dice-row) {
   background: var(--fb-floor) center / cover no-repeat, var(--board-surface), var(--board-color) !important;
 }
