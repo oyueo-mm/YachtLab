@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 226,
-  "active": 121,
+  "tasks": 227,
+  "active": 122,
   "byStage": {
    "done": 93,
    "deploy": 9,
    "dev": 41,
-   "verify": 60,
+   "verify": 61,
    "merge": 8,
    "research": 10,
    "live": 4,
@@ -2734,6 +2734,53 @@
     "DAILY 플래그·랭킹 재도입 보류",
     "SOLO-2는 경신 횟수 통계·진행 중 안내만 추가",
     "모바일 세로는 측정·비교만"
+   ]
+  },
+  {
+   "id": "DAILY-NEXT-1-RANKING",
+   "goal": "DAILY-NEXT-1 1부: 오늘의 도전 순위 활성화(첫 공식 도전 기준), 추가 도전 분리",
+   "cycle": "NEXT-5",
+   "track": "DAILY",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Enable daily challenge ranking",
+   "branch": "claude/project-thread-0wwjsq",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-13T16:32:57Z",
+   "lastStep": "구현·단위 시험",
+   "nextStep": "PR 열고 보안·경제 검증 스레드에 YACHTLAB-VERIFY 요청",
+   "remaining": 3,
+   "remainingFirst": [
+    "독립 검증",
+    "병합",
+    "배포·실서비스 확인"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "순위는 첫 공식 도전만으로 켜고 추가 도전·best 보드·추가 코인은 DAILY_EXTRAS(기본 꺼짐)로 분리, 신규 계정 당일 순위 허용"
    ]
   },
   {
@@ -13265,8 +13312,14 @@
   ]
  },
  "decisions": {
-  "total": 623,
+  "total": 624,
   "latest": [
+   {
+    "n": 1390,
+    "id": "D-1390",
+    "title": "오늘의 요트 순위는 첫 공식 도전 점수로만 켜고, 추가 도전·최고 기록·추가 보상은 별도 스위치(DAILY_EXTRAS, 기본 꺼짐)로 분리한다(DAILY-NEXT-1 1부).",
+    "file": "docs/context/decisions/D-1390.md"
+   },
    {
     "n": 1385,
     "id": "D-1385",
@@ -13500,12 +13553,6 @@
     "id": "D-1201",
     "title": "CI: 샤드 시간표는 최근 실행 로그에서 갱신하고, 비용·기준선은 스크립트로 잰다 (2026-12-07, DEVOPS-7)",
     "file": "docs/context/decisions/D-1201.md"
-   },
-   {
-    "n": 1200,
-    "id": "D-1200",
-    "title": "CI: 브라우저 입력이 같으면 통과한 전체 스위트를 재사용한다(레인 inputs) (2026-12-07, DEVOPS-7)",
-    "file": "docs/context/decisions/D-1200.md"
    }
   ],
   "legacyCount": 431
