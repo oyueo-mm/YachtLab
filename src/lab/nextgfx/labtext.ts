@@ -3,6 +3,7 @@ export const QUALITY_LABEL = { low: "낮음", mid: "보통", high: "높음" } as
 export const BOARD_TEXT: Record<string, { name: string; note: string }> = {
   "board.deep_sea": { name: "심해", note: "수면 굴절·분산, 파문이 모이는 곳의 빛무늬, 해류를 타는 플랑크톤" },
   "board.zen_garden": { name: "가산수 정원", note: "모래 높이장: 주사위가 파낸 구덩이·밀려난 둑이 흘러내리고, 갈퀴 무늬가 서서히 되살아나요" },
+  "board.zen_garden.v1": { name: "가산수 정원 (1차 시안)", note: "비교용 보존본: 모래 높이장 첫 시안. 2차 재설계와 나란히 비교하려고 남겼어요" },
   "board.sakura": { name: "벚꽃길", note: "바람장 위를 구르며 떨어지는 꽃잎: 뒤집히는 낙하, 소용돌이에 따른 회전, 바닥의 그림자, 바람에 다시 떠오르는 꽃잎" },
   "board.meadow": { name: "초원", note: "풀잎 하나하나를 GPU 인스턴싱으로 그려요: 바람 물결, 주사위 아래에서 눕는 풀, 집어 올리면 되튀며 일어나요" },
   "board.ink_landscape": { name: "수묵 산수", note: "한지 위의 산수: 폭포가 흐르고 골짜기에 안개가 흐르며 학이 날아요. 주사위가 닿는 곳에 먹이 번지고 학은 피해 가요" },

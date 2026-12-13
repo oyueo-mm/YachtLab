@@ -1,0 +1,78 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "BOARD-ART-REBUILD-3-ZEN",
+  "goal": "가산수 정원 보드판 재설계(BOARD-ART-REBUILD-3 §2): 실제 고산수 정원의 갈퀴 자국·동심원·돌·이끼·낙엽. Lv.1 정적 정원, Lv.2 햇살·잎 그림자·떨어지는 낙엽, Lv.3 주사위 경로에 모래 결이 밀리고 착지점 무늬가 변형됐다 서서히 복원. 발광·입자 대신 재질 반응. 경제·ID·물리·보드 고정 불변",
+  "cycle": "POLISH-1",
+  "track": "BOARD-ART-REBUILD-3",
+  "status": "in_progress",
+  "thread": "Rebuild zen rock garden board",
+  "branch": "claude/project-thread-d9sg4y",
+  "prs": [],
+  "head": null,
+  "last_success_step": "OWNER 12-13 17:22 추가 지시: 경계 부드럽게(양쪽 고랑이 줄어든 뒤 낮은 둑), 모래 변형 세기 보강, Canvas2D 폴백(zen.ts bake)에 신규 디자인 이식, 연구실 시험 통과",
+  "tests": [
+    {
+      "name": "tsc --noEmit",
+      "result": "pass"
+    },
+    {
+      "name": "vitest board-art·board-scene-def·nextgfx-isolation",
+      "result": "pass"
+    },
+    {
+      "name": "playwright collection2·nextgfx-lab(desktop)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "vitest·Playwright nextgfx-lab 시험",
+    "PR·CI",
+    "독립 검증(medium)",
+    "병합·배포 후 빌드 SHA·콘솔 확인"
+  ],
+  "decisions": [
+    {
+      "what": "기존 모래 높이장 구현을 재사용하되 SimScene 기반으로 다시 쓰고, 모래 변위(밀림) 채널을 추가해 갈퀴 무늬 자체가 밀렸다 복원되게 한다",
+      "why": "OWNER §2: 과한 발광·입자 대신 재질 반응",
+      "ref": "D-1410"
+    },
+    {
+      "what": "1차 시안을 board.zen_garden.v1로 LAB_COMPARE_BOARDS에 보존(운영에는 마운트하지 않음)",
+      "why": "OWNER §7: 기존 시안과 신규 시안을 연구실에서 비교",
+      "ref": "D-1410"
+    },
+    {
+      "what": "공용 파일은 scenes/index.ts 등록 3줄과 labtext 1줄만 변경",
+      "why": "다른 보드판 스레드와 충돌 최소화",
+      "ref": "D-1410"
+    },
+    {
+      "what": "Canvas2D 폴백 바닥 그림(960→1440 폭)을 셰이더와 같은 5돌·동심원·경계·이끼·낙엽 구성으로 다시 굽고, 꽃잎을 낙엽으로, 착지 고리에 사발 음영을 더함",
+      "why": "OWNER §3 그래픽 폴백 통일",
+      "ref": "D-1410"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "유료 서비스·시크릿·Worker·경제 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR 생성 후 CI·독립 검증 대기",
+    "OWNER 시각 확인 피드백으로 다듬기"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 그래픽 기능 구현",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "updated_at": "2026-12-13T17:39:35Z"
+}
