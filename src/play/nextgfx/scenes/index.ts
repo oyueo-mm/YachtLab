@@ -1,6 +1,7 @@
 import type { SceneFactory } from "../core";
 import { DeepScene } from "./deep";
-import { ZenScene } from "./zen";
+import { zenScene } from "./zen";
+import { ZenSceneV1 } from "./zen-v1";
 import { SakuraScene } from "./sakura";
 import { MeadowScene } from "./meadow";
 import { InkScene } from "./ink";
@@ -30,7 +31,7 @@ export type NextBoard = { id: string; factory: SceneFactory };
 /** The boards that have a WebGL2 scene (names and notes for the admin lab: src/lab/nextgfx/labtext.ts). */
 export const NEXT_BOARDS: NextBoard[] = [
   { id: "board.deep_sea", factory: () => new DeepScene() },
-  { id: "board.zen_garden", factory: () => new ZenScene() },
+  { id: "board.zen_garden", factory: zenScene },
   { id: "board.sakura", factory: () => new SakuraScene() },
   { id: "board.meadow", factory: () => new MeadowScene() },
   { id: "board.ink_landscape", factory: () => new InkScene() },
@@ -62,4 +63,5 @@ export const LAB_COMPARE_BOARDS: NextBoard[] = [
   { id: "board.silver_plate.v1", factory: silverSceneV1 },
   { id: "board.bronze_plate.v1", factory: bronzeSceneV1 },
   { id: "board.cafe_v1", factory: cafeScene1 },
+  { id: "board.zen_garden.v1", factory: () => new ZenSceneV1() },
 ];
