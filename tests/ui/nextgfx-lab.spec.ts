@@ -147,13 +147,15 @@ test.describe("아트 팩 연구실", () => {
     await tap(page.getByTestId("apl-start"));
     const lab = page.getByTestId("apl-lab");
     await expect(lab).toBeVisible();
-    // ART-PIPELINE-1: the art production center is part of the lab; with no pipeline run in the repository it says how to ask for candidates
+    // ART-PIPELINE-1: the art production center is part of the lab. 심해 has a recorded run (run 1, candidates discarded) in art-packs/deep_sea/runs.json;
+    // a theme with no run says how to ask for candidates.
     await expect(page.getByTestId("apc")).toBeVisible();
-    await expect(page.getByTestId("apc-empty")).toContainText("아트 후보 만들어 줘");
+    await expect(page.getByTestId("apc-dirs")).toContainText("발광 심해");
     await tap(lab.getByRole("button", { name: "품질 낮음" }));
     await tap(lab.getByRole("button", { name: "해상도 ×0.5" }));
     for (const theme of ["심해", "벚꽃", "대리석"]) {
       await tap(lab.getByRole("button", { name: theme, exact: true }));
+      if (theme === "벚꽃") await expect(page.getByTestId("apc-empty")).toContainText("아트 후보 만들어 줘");
       for (const mode of ["하나만 보기", "팩 비교(왼쪽 | 오른쪽)", "Lv.1 | Lv.2 | Lv.3"]) {
         await tap(lab.getByRole("button", { name: mode, exact: true }));
         await expect(page.locator(".ngx-stage canvas.nextgfx-canvas")).toBeVisible({ timeout: 60000 });
