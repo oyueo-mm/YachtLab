@@ -1,0 +1,5 @@
+{
+  "_comment": "ART-PIPELINE-1 production queue: `cli auto` walks this list in order, one theme at a time, within the free Workers AI quota. A theme file must exist in art-pipeline/themes/.",
+  "themes": ["deep_sea", "sea", "volcano", "arcade", "ink_landscape", "bronze", "silver", "dessert_cafe", "forest", "meadow", "flower_field"],
+  "maxRunsPerTheme": 2
+}
