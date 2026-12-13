@@ -126,6 +126,9 @@ export function creatureDefs(set: CreatureSet, level: number, A: number, has: (i
 
 type Plant = { def: PlantDef; lean: number };
 
+/** Build-time fallback floors (scripts/perf/build-dice-stills.mjs) are drawn without the living layer: the Canvas2D fallback paints its own creatures over them. */
+export const creatureLayerSwitch = { off: false };
+
 export class CreatureLayer {
   private prog: Prog | null = null;
   private tex = new Map<string, WebGLTexture>();
@@ -210,7 +213,7 @@ export class CreatureLayer {
 
   draw(rt: Rt) {
     const P = this.prog;
-    if (!P) return;
+    if (!P || creatureLayerSwitch.off) return;
     const gl = rt.gl;
     gl.disable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
