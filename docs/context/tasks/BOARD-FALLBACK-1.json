@@ -42,5 +42,11 @@
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
-  }
+  },
+  "remaining": [
+    "PR·독립 검증·병합",
+    "배포 후 stills/index.json의 boardfb 항목과 폴백 화면 기술 확인"
+  ],
+  "updated_at": "2026-12-13T17:45:35Z",
+  "head": null
 }
