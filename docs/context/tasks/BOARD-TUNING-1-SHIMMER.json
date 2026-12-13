@@ -1,0 +1,11 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "BOARD-TUNING-1-SHIMMER",
+  "goal": "OWNER 12-13 §5 화산·바다 보드판 일렁임(왜곡 진폭) 약 35% 감소",
+  "status": "review",
+  "branch": "claude/project-thread-cd10yq",
+  "prs": [],
+  "last_success_step": "volcano wob .0016→.00104, shake .0022→.00143, ocean refraction .045→.0293, Canvas2D haze band 4→2.6; tsc 통과",
+  "next": "PR 병합(low) 후 배포 확인",
+  "model_assignment": {"model": "sonnet", "effort": "low", "note": "unverifiable"}
+}

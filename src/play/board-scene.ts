@@ -532,7 +532,7 @@ class Desert extends Base {
       g.fillRect(x, y, 40 + i * 6, 1);
     }
     // heat haze band
-    soft(g, w / 2, h * 0.15 + Math.sin(t * 0.5) * 4, 20, "#fff0c2", 0.06, w * 0.6);
+    soft(g, w / 2, h * 0.15 + Math.sin(t * 0.5) * 2.6, 20, "#fff0c2", 0.06, w * 0.6);
     this.each((c, age, k) => {
       if (c.k !== "crater") return;
       const R = (14 + 22 * c.s) * Math.min(1, age * 6);
