@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 228,
-  "active": 123,
+  "tasks": 229,
+  "active": 124,
   "byStage": {
    "done": 93,
    "deploy": 9,
-   "dev": 41,
+   "dev": 42,
    "verify": 61,
    "merge": 8,
    "research": 11,
@@ -1593,6 +1593,52 @@
     "1차 시안을 board.zen_garden.v1로 LAB_COMPARE_BOARDS에 보존(운영에는 마운트하지 않음)",
     "공용 파일은 scenes/index.ts 등록 3줄과 labtext 1줄만 변경",
     "Canvas2D 폴백 바닥 그림(960→1440 폭)을 셰이더와 같은 5돌·동심원·경계·이끼·낙엽 구성으로 다시 굽고, 꽃잎을 낙엽으로, 착지 고리에 사발 음영을 더함"
+   ]
+  },
+  {
+   "id": "BOARD-FALLBACK-1",
+   "goal": "Canvas2D 저사양 폴백의 기본 아트워크를 WebGL2 장면과 일치시킨다(고지도·가산수·네온 제외 32종 전수 점검·수정)",
+   "cycle": "NEXT-UX",
+   "track": "BOARD-ART",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": null,
+   "risk": null,
+   "thread": "Audit boards for outdated fallback art",
+   "branch": "claude/project-thread-hvnts6",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-13T17:45:35Z",
+   "lastStep": "32종 촬영 비교, 폴백 바닥 스틸 구현, 로컬 스틸 70장 생성, Lv.1·Lv.3 전 보드 화면 확인, tsc·vitest 통과",
+   "nextStep": "PR·독립 검증·병합",
+   "remaining": 2,
+   "remainingFirst": [
+    "PR·독립 검증·병합",
+    "배포 후 stills/index.json의 boardfb 항목과 폴백 화면 기술 확인"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "폴백 기본 아트는 WebGL2 장면의 빌드 시점 스틸을 CSS 바닥으로 사용, 효과만 Canvas2D"
    ]
   },
   {
@@ -13362,8 +13408,14 @@
   ]
  },
  "decisions": {
-  "total": 625,
+  "total": 626,
   "latest": [
+   {
+    "n": 1430,
+    "id": "D-1430",
+    "title": "가산수 정원 보드판은 Claude가 직접 재설계한다(BOARD-ART-REBUILD-3 §2). 갈퀴 줄·동심원·돌·이끼·낙엽을 한 셰이더로 그리고, 모래는 높이와 변위 두 채널의 시뮬레이션으로 주사위에 반응한다.",
+    "file": "docs/context/decisions/D-1430.md"
+   },
    {
     "n": 1410,
     "id": "D-1410",
@@ -13597,12 +13649,6 @@
     "id": "D-1203",
     "title": "병합 직렬성: Merge Queue는 쓸 수 없고, 투기적 병합 트리는 후보로만 둔다 (2026-12-07, DEVOPS-7)",
     "file": "docs/context/decisions/D-1203.md"
-   },
-   {
-    "n": 1202,
-    "id": "D-1202",
-    "title": "CI: 영향도 기반 정식 병합 검사(targeted lane)는 보류하고 근거를 남긴다 (2026-12-07, DEVOPS-7)",
-    "file": "docs/context/decisions/D-1202.md"
    }
   ],
   "legacyCount": 431
