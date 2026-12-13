@@ -2164,7 +2164,7 @@
    "head": null,
    "updatedAt": "2026-12-13T12:00:00Z",
    "lastStep": "시제품 2종·연구실 연결·시험·기획 문서·결정 작성",
-   "nextStep": "PR 생성 후 독립 검증 대기",
+   "nextStep": "#650 재검증·병합 대기(head 68d0591), 병합 뒤 2차(로컬 브랜치 wip-celestial2)를 후속 PR로",
    "remaining": 4,
    "remainingFirst": [
     "OWNER 시안 확인(방향 A/B 선택, 컬렉션·등급 결정)",
@@ -2214,7 +2214,9 @@
    "targetDate": null,
    "decisions": [
     "시제품은 LAB_PROTOTYPE_BOARDS에만 두고 운영 목록·카탈로그·뽑기에 연결하지 않는다",
-    "컬렉션(신화 보드+전설·신화 주사위)과 교차 시너지는 제안만, 등급·경제 미정"
+    "컬렉션(신화 보드+전설·신화 주사위)과 교차 시너지는 제안만, 등급·경제 미정",
+    "2차 시제품은 1차를 지우지 않고 board.heaven2·board.hell2로 나란히 둔다. Canvas2D 폴백은 WebGL2 정지 그림(연구실은 실행 중 캡처) + 움직임 ",
+    "전용 주사위 4종은 DiceLook 직접 주입(카탈로그 없음), 새 무늬 celestial·infernal"
    ]
   },
   {
@@ -13598,7 +13600,7 @@
   ]
  },
  "decisions": {
-  "total": 629,
+  "total": 631,
   "latest": [
    {
     "n": 1440,
@@ -13611,6 +13613,18 @@
     "id": "D-1430",
     "title": "가산수 정원 보드판은 Claude가 직접 재설계한다(BOARD-ART-REBUILD-3 §2). 갈퀴 줄·동심원·돌·이끼·낙엽을 한 셰이더로 그리고, 모래는 높이와 변위 두 채널의 시뮬레이션으로 주사위에 반응한다.",
     "file": "docs/context/decisions/D-1430.md"
+   },
+   {
+    "n": 1423,
+    "id": "D-1423",
+    "title": "CELESTIAL-INFERNAL-2: 천국·지옥 전용 주사위 4종은 연구실 전용 외형(DiceLook 직접 주입)으로만 만들고 카탈로그에 넣지 않는다",
+    "file": "docs/context/decisions/D-1423.md"
+   },
+   {
+    "n": 1422,
+    "id": "D-1422",
+    "title": "CELESTIAL-INFERNAL-2: 천국·지옥 2차 시제품은 1차를 지우지 않고 별도 보드(board.heaven2·board.hell2)로 나란히 둔다",
+    "file": "docs/context/decisions/D-1422.md"
    },
    {
     "n": 1421,
@@ -13827,18 +13841,6 @@
     "id": "D-1221",
     "title": "ENGINE-NEXT-2A: 주사위 물리 사전 계산은 \"던지는 중에 다음 던지기\", \"새 턴 첫 던지기(양방향)\"까지 미리 하고, 결과는 키별 풀에 보관한다 (2026-12-09)",
     "file": "docs/context/decisions/D-1221.md"
-   },
-   {
-    "n": 1220,
-    "id": "D-1220",
-    "title": "차세대 엔진 연구(ENGINE-NEXT-1) 결론: 운영 엔진은 바꾸지 않고, 측정·계측과 WebGL2 장식 레이어의 단계적 공존을 제안한다. 물리 엔진 교체는 조건부(Jolt)로 보류한다.",
-    "file": "docs/context/decisions/D-1220.md"
-   },
-   {
-    "n": 1210,
-    "id": "D-1210",
-    "title": "LAB-FIX-1: 온라인 테스트 연구실은 입력하는 키(LAB_KEY) 대신 관리자 인증에서 나온 15분 연구실 세션으로만 연다 (2026-12-08, LAB-FIX-1 ②)",
-    "file": "docs/context/decisions/D-1210.md"
    }
   ],
   "legacyCount": 431
