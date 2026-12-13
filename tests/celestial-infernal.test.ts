@@ -1,10 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { LAB_PROTOTYPE_BOARDS, NEXT_BOARDS } from "../src/play/nextgfx/scenes";
+import { NEXT_BOARDS } from "../src/play/nextgfx/scenes";
+import { LAB_PROTOTYPE_BOARDS } from "../src/play/nextgfx/scenes/lab-prototypes";
 import { NEXT_BOARD_ROLLOUT, NEXT_BOARD_SCENES } from "../src/play/next-board-rollout";
 import { MOMENT_VARIANT_IDS } from "../src/play/nextgfx/variants";
-import { DIRECTIONS, FLOOR_TOP, HEAVEN, HEAVEN_ISLES, HELL, HELL_CHAINS, HELL_SPIRES, HORIZON, glslConst, halfWidth, hexVec } from "../src/play/nextgfx/scenes/celestial/layout";
+import { FLOOR_TOP, HEAVEN, HEAVEN_ISLES, HELL, HELL_CHAINS, HELL_SPIRES, HORIZON, glslConst, halfWidth, hexVec } from "../src/play/nextgfx/scenes/celestial/layout";
 import { CELESTIAL_TEXT, CELESTIAL_VARIANT_TEXT } from "../src/lab/nextgfx/celestial-text";
 import { affinity, onAffinity } from "../src/play/nextgfx/scenes/celestial/affinity";
 
@@ -21,7 +22,7 @@ describe("celestial prototypes stay in the lab", () => {
       expect(NEXT_BOARD_SCENES).not.toContain(id);
       expect(NEXT_BOARD_ROLLOUT.has(id)).toBe(false);
     }
-    const allowed = ["src/play/nextgfx/scenes/celestial/", "src/lab/nextgfx/", "src/play/nextgfx/scenes/index.ts", "src/play/nextgfx/variants.ts"];
+    const allowed = ["src/play/nextgfx/scenes/celestial/", "src/lab/nextgfx/", "src/play/nextgfx/scenes/lab-prototypes.ts", "src/play/nextgfx/variants.ts"];
     const users = walk(src).filter((f) => /\.(ts|tsx|css)$/.test(f) && /board\.(heaven|hell)\b/.test(readFileSync(f, "utf8"))).map((f) => relative(join(src, ".."), f));
     for (const u of users) expect(allowed.some((a) => u.startsWith(a) || u === a), u).toBe(true);
     // the worker (economy, draw pools, shop) never names them either
@@ -35,7 +36,6 @@ describe("celestial prototypes stay in the lab", () => {
       expect(CELESTIAL_VARIANT_TEXT[b.id]).toHaveLength(2);
       expect(CELESTIAL_TEXT[b.id].name).toMatch(/시제품/);
     }
-    expect(Object.keys(DIRECTIONS).sort()).toEqual([...ids].sort());
   });
 });
 

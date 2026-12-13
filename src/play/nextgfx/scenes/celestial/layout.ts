@@ -58,9 +58,3 @@ export const HELL = {
     { top: "#05020c", mid: "#240a2e", low: "#8a1e3a", ember: "#ff5a3a", obsidian: "#100c1a", glint: "#6a5a9a", crack: "#ff3a48", seal: "#ffd27a", bone: "#e8dcc8" },
   ],
 };
-
-/** Names of the two lab directions per theme (the lab shows them as chips; the shaders read them as `uVar` 0 / 1). */
-export const DIRECTIONS = {
-  "board.heaven": ["A 정오의 대리석 신전", "B 황혼의 공중 정원"],
-  "board.hell": ["A 흑요석 요새", "B 봉인의 심연"],
-} as const;
