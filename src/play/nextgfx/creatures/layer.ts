@@ -22,6 +22,8 @@ export type CreatureSet = {
   fog?: { color: [number, number, number]; amount: number };
   /** Multiplies the creatures' colours (the board's light). */
   tint?: [number, number, number];
+  /** Multiplies the time between appearances (smaller = busier). */
+  rate?: number;
   actors: ActorDef[];
   plants?: PlantDef[];
 };
@@ -58,7 +60,7 @@ void main(){
 const sheets = new Map<string, HTMLCanvasElement>();
 /** Paint timing of this page (ms and count), for the lab and the load check. */
 export const paintStats = { ms: 0, sheets: 0, pixels: 0 };
-function sheetOf(id: string): HTMLCanvasElement | null {
+export function sheetOf(id: string): HTMLCanvasElement | null {
   const v = creatureVariant(), key = v + ":" + id;
   let s = sheets.get(key);
   if (!s) {
@@ -91,11 +93,33 @@ function upload(gl: GL, cv: HTMLCanvasElement): WebGLTexture {
  * The actors of a set that show at `level`, sized for a tray of aspect `A`: sizes in the sets are tray widths for a 2.4:1 tray (times a 1.55 boost: they read small on the board), so a creature keeps about the
  * same height on a squarer tray (a phone) instead of growing with it.
  */
+/** The sets' `every` is for a calm board; the layer shows creatures this much more often (a board must never look empty). */
+const EVERY = 0.7;
+
+/** Creatures of `draws` that a player can see: inside the tray, at least 12 px wide, not faded out. */
+export function visibleCount(draws: { x: number; y: number; w: number; opacity: number }[], A: number, trayPx = 800, minPx = 12): number {
+  return draws.filter((a) => a.x > 0 && a.x < A && a.y > 0 && a.y < 1 && a.opacity > 0.35 && a.w * trayPx >= minPx).length;
+}
+
+/**
+ * Lv.1 is a still picture that already has its creatures in it: the Lv.2 cast, run ahead until several are on the board, then frozen. The same seed and tray
+ * give the same picture every time.
+ */
+export function buildStill(set: CreatureSet, A: number, aspect: (id: string) => number, has: (image: string) => boolean = () => true): ActorSim {
+  const env: Env = { A, kx: 1, ky: 1, artAspect: A };
+  const sim = new ActorSim(creatureDefs(set, 2, A, has), aspect, set.seed + "#still", 1);
+  for (let t = 0; t < 300; t += 0.25) {
+    sim.advance(0.25, env);
+    if (t >= 12 && visibleCount(sim.draw(env), A, 800, 56) >= 4) break;
+  }
+  return sim;
+}
+
 export function creatureDefs(set: CreatureSet, level: number, A: number, has: (image: string) => boolean = () => true): ActorDef[] {
   const k = Math.max(0.6, Math.min(1.5, 2.4 / A)) * 1.55;
   return set.actors
     .filter((d) => (d.minLevel ?? 2) <= level && has(d.image) && SPECIES[d.image])
-    .map((d) => { const sp = SPECIES[d.image]; return { ...d, size: d.size * k, sheet: { cols: sp.frames, rows: 1, frames: sp.frames, fps: d.sheet?.fps ?? 10 } }; });
+    .map((d) => { const sp = SPECIES[d.image]; return { ...d, size: d.size * k, scaleByDepth: d.scaleByDepth ?? [0.78, 1], opacityByDepth: d.opacityByDepth ?? [0.88, 1], every: [d.every[0] * EVERY * (set.rate ?? 1), d.every[1] * EVERY * (set.rate ?? 1)] as [number, number], delay: Math.min(d.delay ?? 2, 2), sheet: { cols: sp.frames, rows: 1, frames: sp.frames, fps: d.sheet?.fps ?? 10 } }; });
 }
 
 type Plant = { def: PlantDef; lean: number };
@@ -135,18 +159,34 @@ export class CreatureLayer {
     return creatureDefs(this.set, level, A, (id) => this.ensure(id));
   }
 
+  private still: ActorSim | null = null;
+  private stillA = 0;
+  private track = { t: 0, vis: 0, gap: 0, maxGap: 0, now: 0 };
+
   update(rt: Rt, dt: number) {
-    if (rt.level < 2 || !this.prog) return;
+    if (!this.prog) return;
+    if (rt.level < 2) {
+      if (!this.still || Math.abs(this.stillA - rt.A) > 0.03) {
+        this.stillA = rt.A;
+        this.still = buildStill(this.set, rt.A, (id) => this.aspect.get(id) ?? 1, (id) => this.ensure(id));
+      }
+      this.publish(rt, this.still.draw(this.env(rt)));
+      return;
+    }
     dt = Math.min(0.1, Math.max(0, dt));
     this.clock += dt;
     if (!this.sim || this.simLevel !== rt.level) {
-      this.sim = new ActorSim(this.defsFor(rt.level, rt.A), (id) => this.aspect.get(id) ?? 1, this.set.seed + "#" + rt.level, Math.min(1, rt.q.particles));
+      this.sim = new ActorSim(this.defsFor(rt.level, rt.A), (id) => this.aspect.get(id) ?? 1, this.set.seed + "#" + rt.level, Math.min(1, Math.max(0.6, rt.q.particles)));
       this.simLevel = rt.level;
       this.sim.warmup(30, this.env(rt));
+      // a board is never empty when it is first seen
+      for (let extra = 0; extra < 120 && visibleCount(this.sim.draw(this.env(rt)), rt.A, 800, 40) < 3; extra += 0.5) this.sim.advance(0.1, this.env(rt));
+      this.track = { t: 0, vis: 0, gap: 0, maxGap: 0, now: 0 };
     }
     const dice: DieNow[] = [];
     if (rt.level >= 3) for (const d of rt.input.dice.values()) dice.push({ x: d.x, y: d.y, vx: d.vx, vy: d.vy, resting: d.resting });
     this.sim.advance(dt, this.env(rt), dice, rt.level >= 3);
+    this.publish(rt, this.sim.draw(this.env(rt)), dt);
     // plants lean away from dice (Lv.3) and spring back
     for (const p of this.plants) {
       let target = 0;
@@ -156,6 +196,14 @@ export class CreatureLayer {
       }
       p.lean += (Math.max(-1.6, Math.min(1.6, target)) - p.lean) * Math.min(1, dt * 3.5);
     }
+  }
+
+  /** What a player can see right now, for the lab and for the live check (`window.__yachtlabCreatures`): visible count, share of time with at least one, longest stretch with none. */
+  private publish(rt: Rt, draws: { x: number; y: number; w: number; opacity: number }[], dt = 0) {
+    const n = visibleCount(draws, rt.A, rt.canvas.clientWidth || rt.w), k = this.track;
+    k.now = n;
+    if (dt > 0) { k.t += dt; if (n > 0) { k.vis += dt; k.gap = 0; } else { k.gap += dt; k.maxGap = Math.max(k.maxGap, k.gap); } }
+    if (typeof window !== "undefined") (window as unknown as { __yachtlabCreatures?: unknown }).__yachtlabCreatures = { board: this.set.seed, level: rt.level, visibleNow: n, seconds: k.t, visibleRatio: k.t ? k.vis / k.t : n > 0 ? 1 : 0, maxAbsent: k.maxGap, canvasPx: rt.canvas.clientWidth };
   }
 
   draw(rt: Rt) {
@@ -180,9 +228,10 @@ export class CreatureLayer {
         .f("uBendU", sway + p.lean * 0.1).f("uBendPh", 0.6).f("uMode", 0).f("uOpacity", 1).f("uFogAmt", fog ? fog.amount * 0.85 : 0).tex("uTex", 0, tex);
       quad();
     }
-    if (rt.level >= 2 && this.sim) {
+    const live = rt.level >= 2 ? this.sim : this.still;
+    if (live) {
       P.f("uBendU", 0).f("uBendPh", 0).v2("uPivot", 0.5, 0.5).f("uRot", 0);
-      for (const a of this.sim.draw(this.env(rt))) {
+      for (const a of live.draw(this.env(rt))) {
         const tex = this.tex.get(a.def.image);
         if (!tex) continue;
         const frames = a.def.sheet!.frames;
@@ -210,5 +259,6 @@ export class CreatureLayer {
     if (gl) for (const t of this.tex.values()) gl.deleteTexture(t);
     this.tex.clear();
     this.sim = null;
+    this.still = null;
   }
 }
