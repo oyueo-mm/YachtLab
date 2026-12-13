@@ -190,7 +190,7 @@ describe("release plan", () => {
 
 describe("Worker config change classification (D-143)", () => {
   // fixtures flip SOCIAL_V2 and add RETENTION themselves (both "on" in the shipped file since D-205/D-206)
-  const real = readFileSync(join(ROOT, "worker/wrangler.toml"), "utf8").replace('SOCIAL_V2 = "on"', 'SOCIAL_V2 = "off"').replace(/^RETENTION = "on"\n/m, "");
+  const real = readFileSync(join(ROOT, "worker/wrangler.toml"), "utf8").replace('SOCIAL_V2 = "on"', 'SOCIAL_V2 = "off"').replace('DAILY_RANKING = "on"', 'DAILY_RANKING = "off"').replace(/^RETENTION = "on"\n/m, "");
   const edit = (from: string, to: string) => { expect(real).toContain(from); return configChange(real, real.replace(from, to)); };
   it("treats identical files and comment-only edits as no config change", () => {
     expect(configChange(real, real)).toEqual({ kind: "same", vars: [], migrations: [] });
