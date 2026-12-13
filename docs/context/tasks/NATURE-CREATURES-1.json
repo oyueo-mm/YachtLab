@@ -1,0 +1,82 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NATURE-CREATURES-1",
+  "goal": "자연 보드판 5종(심해·바다·숲·초원·꽃밭) 생물의 외형·움직임·등장 빈도·깊이감 개선(셰이더 도형 → 그려진 스프라이트+곡선 경로 시뮬레이션)",
+  "cycle": "NEXT-UX",
+  "track": "ART",
+  "status": "review",
+  "thread": "Make nature board creatures move naturally",
+  "branch": "claude/project-thread-csbyyp",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현·vitest 전체 2448건·타입 통과, 연구실 소프트웨어 렌더 캡처 확인(5종)",
+  "tests": [
+    {
+      "name": "vitest 전체",
+      "result": "pass"
+    },
+    {
+      "name": "tests/nature-creatures.test.ts 4건",
+      "result": "pass"
+    },
+    {
+      "name": "tsc --noEmit",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR·ci-result·독립 검증(medium)·병합·Pages 배포·운영 콘솔 확인",
+    "OWNER 연구실 비교 후 크기·빈도 조정(주관 품질)",
+    "실기기 GPU 성능 측정(미측정)"
+  ],
+  "decisions": [
+    {
+      "what": "PR #610 ActorSim 재사용, 그림은 절차적 Canvas2D 스프라이트",
+      "why": "추가 과금·외부 서비스 없이 움직임 품질을 바로 개선, AI 아트 결과는 보조 트랙",
+      "ref": "D-1350"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "유료 인프라·시크릿·Worker 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR 생성 → ci-result → medium 독립 검증 → 병합 → Pages 확인"
+  ],
+  "delivery": {
+    "priority": "P2",
+    "risk": "medium",
+    "verification": {
+      "scope": "5개 장면 렌더·폴백·성능 회귀·시뮬레이션 측정",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "ci-result·독립 검증(medium)"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "pending",
+      "live_check": "not_run"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "PR 준비"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "rationale": "일반 기능 개발",
+    "verified": "unverifiable"
+  },
+  "updated_at": "2026-12-13T10:05:00Z"
+}
