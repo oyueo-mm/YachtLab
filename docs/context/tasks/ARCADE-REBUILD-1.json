@@ -1,0 +1,76 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ARCADE-REBUILD-1",
+  "goal": "OWNER 12-13 보드판 그래픽 개선 지시 중 아케이드 보드판 재구성: 오리지널 픽셀 월드(캐릭터·배경·Lv.1~3·큰 순간), 네온과 차별화. 경제·ID·보드 고정·주사위 물리 불변",
+  "cycle": "NEXT-UX",
+  "track": "ART-REBUILD",
+  "status": "review",
+  "thread": "Rebuild retro arcade board",
+  "branch": "claude/project-thread-vfm0oo",
+  "prs": [],
+  "head": null,
+  "last_success_step": "src/play/nextgfx/scenes/arcade.ts 재작성, 연구실 렌더(PC·폰·Lv.1~3·큰 순간) 확인, Lv 규칙 지표 통과(still 0, lv2 2.3, lv3 2.9)",
+  "tests": [
+    {
+      "name": "tsc --noEmit",
+      "result": "pass"
+    },
+    {
+      "name": "Lv.1 정지·Lv.2/3 구도 유지 지표(소프트웨어 렌더)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "독립 검증(medium)",
+    "OWNER 주관 품질 확인"
+  ],
+  "decisions": [
+    {
+      "what": "기존 인베이더형 CRT 장면을 오리지널 픽셀 월드(Pip·Blobbo·Comet·Flutter 스프라이트, 90행 픽셀 격자, 7색 스프라이트 팔레트)로 교체",
+      "why": "OWNER 12-13: 기존 게임 캐릭터 모방 금지, 네온 격자와 차별화, 캐릭터별 고유 움직임",
+      "ref": "D-1350"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "유료 서비스·시크릿·Worker 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR 병합 뒤 Pages 배포 확인"
+  ],
+  "delivery": {
+    "priority": "P2",
+    "risk": "medium",
+    "verification": {
+      "scope": "차세대 보드판 장면 셰이더 한 파일·연구실 문구",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "pending",
+      "live_check": "not_run"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "PR 준비"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "rationale": "일반 기능·그래픽 구현",
+    "verified": "unverifiable"
+  },
+  "updated_at": "2026-12-13T09:45:34Z"
+}
