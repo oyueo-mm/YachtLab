@@ -9,10 +9,10 @@
   "branch": "claude/project-thread-qcl4q7",
   "prs": [],
   "head": null,
-  "last_success_step": "실제 인증 통과(doctor --live), 심해 1회차 실행(8,967뉴런 추정/10,060 대시보드, 후보 폐기), 배경 flood fill·재개 캐시·UTC 일 한도·뉴런 보정 구현",
+  "last_success_step": "효율화(genDims·cutOutBest·공통 소품·호출 기록·실패 학습·publish)·대기열 auto·테마 파일 10개·연구실 THEMES 확장, 인증·실호출 확인",
   "tests": [
     {
-      "name": "vitest art-pipeline·art-center (47건)",
+      "name": "vitest art-pipeline·art-center (55건)",
       "result": "pass"
     },
     {
@@ -32,9 +32,9 @@
     "ART-NEXT-GEN-1-ENGINE"
   ],
   "remaining": [
-    "심해 2회차 실행(00:00 UTC 이후: run deep_sea → verify → 후보 PR, 예약됨)",
-    "OWNER 후보 선택 → adopt",
-    "11종·나머지 보드판 확대: 하루 한도 약 1테마(1회 ~9,000뉴런), 테마 파일·연구실 THEMES 추가",
+    "심해 2회차 실행(12-14 00:10Z 예약 확인됨 → cli auto)",
+    "11종 순차 제작(queue.json)·OWNER 후보 선택 → adopt",
+    "실사용 뉴런 측정으로 추정 계수·한도 갱신",
     "#618 독립 검증·병합"
   ],
   "decisions": [
@@ -67,6 +67,11 @@
       "what": "완전 자동화는 Claude 세션이 실행하고 후보를 PR로 연구실에 올린다. CI 쓰기 권한·기존 토큰 확대 없음, 새 토큰 1개(Workers AI 읽기·편집)만 OWNER 몫",
       "why": "기존 Cloudflare 자격은 재사용 불가(배포=수동 승인, 분석=읽기 전용), D-1203",
       "ref": "D-1332"
+    },
+    {
+      "what": "무료 할당 효율화(작게 생성·배경 복구·공통 소품·캐시·실패 학습), 대기열 auto, 11종 테마 파일, publish 공개 기준",
+      "why": "OWNER 12-13 08:34 후속",
+      "ref": "D-1333"
     }
   ],
   "approvals": [
@@ -81,7 +86,8 @@
   ],
   "next_steps": [
     "PR 독립 검증·병합",
-    "OWNER 토큰 설정 뒤 심해 실행 → 후보 PR → 연구실에서 OWNER 선택"
+    "12-14 00:10Z 예약 실행: doctor --live → cli auto → 후보 커밋 → 다음 UTC 00:10 send_later 재등록",
+    "예약이 실행되지 않으면 새 세션이 같은 명령으로 재개(docs/art/ART-PIPELINE-1.md §10)"
   ],
   "delivery": {
     "priority": "P2",
@@ -106,10 +112,10 @@
     "checkpoint": "PR 준비"
   },
   "wait": {
-    "kind": "user_action",
-    "detail": "실제 이미지 생성 단계만 대기(PR은 독립 진행)",
-    "action": "Cloudflare Workers AI 읽기·편집 권한 API 토큰 발급 후 Claude 환경 시크릿 저장, 네트워크 허용에 api.cloudflare.com 추가",
-    "since": "2026-12-12T21:27:00Z"
+    "kind": "external_reply",
+    "detail": "Workers AI 무료 일 한도(10,000뉴런) 초기화 대기(다음 00:00 UTC), 자동 재개 예약됨",
+    "action": "없음(자동 재개 예약됨)",
+    "since": "2026-12-13T08:00:00Z"
   },
   "metrics": {
     "owner_questions": 0,
@@ -122,5 +128,5 @@
     "rationale": "일반 기능 개발·도구 구현",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-12T21:27Z"
+  "updated_at": "2026-12-13T08:48:00Z"
 }
