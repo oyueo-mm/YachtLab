@@ -1,6 +1,8 @@
 import { FULLSCREEN_VS, GLSL_COMMON, Pingpong, Prog, TfBuffers, solidTexture, textureFromCanvas } from "../gl";
 import type { NextScene, Rt } from "../core";
 import { GLSL_COVER, SPLAT_UNIFORMS, Splats, gridSize, runPass } from "../kit";
+import { CreatureLayer } from "../creatures/layer";
+import { CREATURE_SETS } from "../creatures/sets";
 
 /**
  * 심해 (ENGINE-NEXT-2B). The painted seabed of the existing board is the floor; everything that lives in the water is computed on the GPU.
@@ -158,27 +160,9 @@ void main(){
   col += vec3(.2, .55, .55) * sh * .1 * smoothstep(.1, 1., vUv.y);
   // bioluminescence where the water moves
   col += vec3(.1, .4, .38) * s.b * .34;
-  // life: jellyfish drifting up and across, a school of small fish, coral fans along the floor; and at Lv.3 a great shape that passes far behind
+  // life: the coral fans on the floor are drawn here; the creatures (fish, jellyfish, turtle, whales, sharks, dolphins) are painted sprites of the creature layer
   {
     float tt = uT;
-    for (int i = 0; i < 3; i++) {
-      float fi = float(i);
-      vec2 c = vec2(uA * (i == 0 ? .07 : i == 1 ? .93 : .2) + .02 * sin(tt * .13 + fi * 2.), (i == 2 ? .86 : .4 + .1 * fi) + .03 * sin(tt * .17 + fi));
-      vec3 tint = i == 1 ? vec3(.95, .45, .85) : vec3(.35, .85, 1.);
-      vec4 j = jelly(p, c, .1 + .015 * fi, tt, fi, tint);
-      col = col * (1. - j.w) + j.rgb;
-    }
-    float fish = 0.;
-    for (int i = 0; i < 9; i++) {
-      float fi = float(i);
-      float dir = 1.;
-      vec2 base = vec2(fract(.15 + fi * .07 + tt * .012) * (uA + .2) - .1, (i < 5 ? .9 : .2) + .03 * sin(fi * 2.1) + .02 * sin(tt * .5 + fi));
-      vec2 q = (p - base) * vec2(1., 1.6) / .022;
-      float body = smoothstep(1., .7, length(q * vec2(.7, 1.)));
-      float tail = smoothstep(.5, .0, abs(q.y)) * step(1., q.x) * step(q.x, 2.2) * smoothstep(.0, 1., q.x - 1.) ;
-      fish += max(body, tail * .7);
-    }
-    col = mix(col, vec3(.02, .09, .12), fish * .7);
     // coral fans and rocks silhouetted on the floor, with glowing tips
     float floorY = .07 + .035 * fbm3(vec2(p.x * 6., 4.));
     float rock = smoothstep(floorY + .01, floorY - .004, p.y);
@@ -191,14 +175,6 @@ void main(){
       float fan = smoothstep(1.05, .9, length(q * vec2(.8, 1.))) * step(0., q.y) * (.55 + .45 * pow(abs(sin(ang * 7. + fi)), 2.));
       col = mix(col, vec3(.04, .1, .13), fan * .95);
       col += vec3(.2, .8, .7) * fan * smoothstep(.7, 1., length(q * vec2(.8, 1.))) * .35;
-    }
-    if (uLvl > 2.5) {
-      float u = fract(tt * .006);
-      vec2 c = vec2(mix(-.4, uA + .4, u), .9 + .02 * sin(tt * .2));
-      vec2 q = (p - c) / vec2(.32, .075);
-      float whale = smoothstep(1., .8, length(q * vec2(1., 1.2))) * smoothstep(-1.4, -.2, q.x) + smoothstep(.3, .0, abs(q.y - .25 * sin(q.x * 2. + tt))) * step(1., q.x) * step(q.x, 1.9) * .8;
-      col = mix(col, vec3(.01, .05, .08), clamp(whale, 0., 1.) * .55);
-      col += vec3(.15, .5, .55) * smoothstep(.04, .0, length((q - vec2(-.5, -.1)) * vec2(1., 3.))) * .5;
     }
   }
   // vignette
@@ -213,6 +189,7 @@ type Gpu = {
 
 export class DeepScene implements NextScene {
   readonly id = "board.deep_sea";
+  private cr = new CreatureLayer(CREATURE_SETS.deep);
   private g!: Gpu;
   private splats = new Splats();
   private disposed = false;
@@ -230,6 +207,7 @@ export class DeepScene implements NextScene {
       artReady: 0,
       count: 0,
     };
+    this.cr.init(rt);
     void rt.art("deep").then((c) => {
       if (!c || this.disposed) return;
       gl.deleteTexture(this.g.art);
@@ -289,6 +267,7 @@ export class DeepScene implements NextScene {
   }
 
   update(rt: Rt, dt: number, n: number) {
+    this.cr.update(rt, dt);
     if (rt.level >= 2) this.simulate(rt, dt, n);
   }
 
@@ -316,10 +295,12 @@ export class DeepScene implements NextScene {
     gl.disableVertexAttribArray(loc);
     gl.disable(gl.BLEND);
     gl.bindVertexArray(null);
+    this.cr.draw(rt);
   }
 
   dispose() {
     this.disposed = true;
+    this.cr.dispose();
     const g = this.g;
     if (!g) return;
     g.water?.dispose();
