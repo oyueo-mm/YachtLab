@@ -1,0 +1,39 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "BOARD-TUNING-2-ICE",
+  "goal": "OWNER 12-13 BOARD-TUNING-2 §6: 얼음 보드판 착지 균열을 0.5~0.9초 연속 애니메이션으로(WebGL2·Canvas2D 폴백·효과음 동기화). 물리·판정·점수·경제 불변",
+  "cycle": "NEXT-UX",
+  "track": "ART-REBUILD",
+  "status": "review",
+  "thread": "Animate ice landing cracks",
+  "branch": "claude/project-thread-c0jlba",
+  "prs": [],
+  "head": null,
+  "last_success_step": "공용 계획·WebGL2·Canvas2D·iceCrack 소리 구현, 연구실 WebGL2 셰이더 오류 없음, Canvas2D 폴백 오류 없음, 단위 시험 통과",
+  "tests": [
+    { "name": "tsc --noEmit", "result": "pass" },
+    { "name": "vitest ice-crack·board-scene-def·a1-dice-board", "result": "pass" },
+    { "name": "연구실 WebGL2 얼음 Lv.3 충돌(소프트웨어 렌더) 오류 0", "result": "pass" },
+    { "name": "Canvas2D 폴백(nextgfx off) 굴림 오류 0", "result": "pass" }
+  ],
+  "depends_on": [],
+  "remaining": ["독립 검증(medium)", "OWNER 주관 품질 확인(연출 속도·소리)"],
+  "decisions": [
+    { "what": "열리는 균열은 그리기 패스에서 균열 목록으로 직접 그리고 완성 시 시뮬레이션에 굽는다", "why": "시뮬레이션 격자 해상도·확산 없이 진행 애니메이션을 정확히 제어, 기존 복원 유지", "ref": "D-1385" },
+    { "what": "전진 곡선과 끊김 시각을 한 모듈에서 정해 그림·소리가 공유", "why": "효과음 동기화를 시각표로 보장", "ref": "D-1385" }
+  ],
+  "approvals": [{ "item": "유료 서비스·시크릿·Worker·경제 변경 없음", "state": "not_needed" }],
+  "next_steps": ["PR CI 후 독립 검증, 병합 순서는 병합 전담"],
+  "delivery": {
+    "priority": "P2",
+    "risk": "medium",
+    "verification": { "scope": "얼음 장면 셰이더·Canvas2D 장면·효과음 한 종류·공용 계획 모듈", "status": "pending" },
+    "merge": { "state": "waiting", "blocked_by": "verification-missing" },
+    "deploy": { "path": "pages", "state": "pending", "live_check": "not_run" },
+    "integration": { "bundled": false },
+    "checkpoint": "PR 준비"
+  },
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "model_assignment": { "tier": "sonnet-medium", "model": "claude-sonnet-5-5", "effort": "medium", "rationale": "일반 기능·그래픽 구현", "verified": "unverifiable" },
+  "updated_at": "2026-12-13T16:20:00Z"
+}
