@@ -50,11 +50,13 @@ export class SimScene implements NextScene {
     this.st = new Pingpong(rt.gl, Math.max(8, Math.round(w * k)), Math.max(8, Math.round(h * k)));
   }
   private warm = false;
+  /** Steps run once before the first frame so a settling field (water, sand) starts in its rest state; a field that starts empty needs none. */
+  protected warmSteps = 90;
   update(rt: Rt, dt: number, n: number) {
     this.big.push(rt.input.takeBigs());
     if (!this.warm) {
       this.warm = true;
-      for (let i = 0; i < 90; i++) {
+      for (let i = 0; i < this.warmSteps; i++) {
         this.up.use().tex("uS", 0, this.st.read.tex).v2("uTexel", 1 / this.st.w, 1 / this.st.h).f("uA", rt.A);
         this.bindUpdateExtra(this.up);
         if (i === 0) this.splats.upload(this.up); else this.up.i("uN", 0);

@@ -48,7 +48,6 @@ const DRAW = `${DRAW_HEAD}
 uniform sampler2D uCond, uBody;
 const vec3 PINK = vec3(1., .31, .81), CYAN = vec3(.15, .84, 1.), GREEN = vec3(.4, 1., .5);
 vec3 netCol(vec4 c){ return c.r * PINK + c.g * CYAN + c.b * GREEN; }
-float wsum(vec2 uv){ vec4 c = textureLod(uCond, uv, 1.7); return c.r + c.g + c.b; }
 void main(){
   vec2 p = vUv * vec2(uA, 1.);
   float t = uT;
@@ -99,8 +98,7 @@ void main(){
 
   // ── etched channels: the glass above each trace is darker, with a catch-light on the lower edge ──
   float etch = smoothstep(.03, .45, wm1);
-  vec2 ex = vec2(px.x * 3., 0.), ey = vec2(0., px.y * 3.);
-  vec2 ge = vec2(wsum(vUv + ex) - wsum(vUv - ex), wsum(vUv + ey) - wsum(vUv - ey));
+  vec2 ge = vec2(dFdx(wm1), dFdy(wm1)) * 60.;
   col *= 1. - etch * .5;
   col += vec3(.2, .22, .34) * max(0., dot(normalize(ge + 1e-4), vec2(-.5, .85))) * smoothstep(0., .6, length(ge)) * .5;
 
@@ -181,6 +179,7 @@ class NeonBoard extends SimScene {
   private body: WebGLTexture | null = null;
   private key = -1;
   private lod = 2.5;
+  protected override warmSteps = 0;
   constructor(private hold: Holder) {
     super("board.neon", UPDATE, DRAW, (rt, sp) => {
       for (const im of rt.input.takeImpacts()) {
