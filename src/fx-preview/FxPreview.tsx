@@ -10,6 +10,8 @@ import { itemById, lookAt } from "../economy/live/catalog";
 import { synergyOf } from "../economy/live/collections";
 import { diceMaterial } from "../sound-packs";
 import { bakeBoardFloorNow, boardFloorPending } from "../play/board-art/bake";
+import { boardStillUrl } from "../play/board-stills";
+import { nextBoardFailed, nextBoardWanted } from "../play/next-board-rollout";
 import { diceFx } from "../dice3d/dice-fx";
 import { playSfx, unlockAudio, type Sfx, type SfxOptions, type Surface } from "../sound";
 import { diceRenderer, motionLevel, useSettings, type DiceRenderer } from "../settings";
@@ -112,6 +114,19 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
     return () => { live = false; };
   }, [boardId]);
 
+  // The first frame of a redrawn board is its build-time still (the same picture the WebGL2 scene then moves), not the older CSS board. Only where the WebGL2
+  // scene will really run (a software renderer or a failed board keeps its Canvas2D scene, which paints its own base).
+  const [still, setStill] = useState<string | null>(null);
+  useEffect(() => {
+    setStill(null);
+    if (legacyBoard || !boardId || !nextBoardWanted(boardId) || nextBoardFailed(boardId)) return;
+    let live = true;
+    void Promise.all([boardStillUrl(boardId), import("../play/next-board-mount").then((m) => m.nextBoardUnusable()).catch(() => "unavailable")]).then(([url, why]) => {
+      if (live && url && !why) setStill(url);
+    });
+    return () => { live = false; };
+  }, [boardId, legacyBoard]);
+
   const [bonusReplay, setBonusReplay] = useState(0);
   const throwWith = (faces?: number[], fresh = false) => {
     unlockAudio();
@@ -211,7 +226,7 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
 
   const state = { dice, order: [0, 1, 2, 3, 4], rolls: Math.max(1, rolls) };
   return (
-    <section ref={host} className={"game-board throw-tray stage-board fx-preview " + className + theme.className} style={theme.style} aria-label={label} data-fx-preview="" data-art-pending={artPending ? "" : undefined} data-dice={diceId ?? ""} data-board={boardId ?? ""}>
+    <section ref={host} className={"game-board throw-tray stage-board fx-preview " + className + theme.className + (still ? " has-board-still" : "")} style={still ? { ...theme.style, ["--board-still" as string]: `url("${still}")` } : theme.style} aria-label={label} data-fx-preview="" data-art-pending={artPending ? "" : undefined} data-dice={diceId ?? ""} data-board={boardId ?? ""}>
       <DiceArea key={tableKey} state={state} onRendererReady={onTableReady} forceRenderer={renderer ?? diceRenderer(settings)} colors={look} material={material} soundEnabled={sound} interactive animate rollEvent={rollEvent} onToggle={(id) => setDice((prev) => prev.map((d) => (d.id === id ? { ...d, held: !d.held } : d)))} />
       {boardItem && <BoardFx itemId={boardItem.id} level={bLv} host={host} sound={sound} legacy={legacyBoard} />}
       <BonusPreview replay={bonusReplay} sound={sound} />
