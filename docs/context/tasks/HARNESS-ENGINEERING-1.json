@@ -1,0 +1,83 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "HARNESS-ENGINEERING-1",
+  "goal": "자율 개발·운영 하네스: 승인 정책 엔진, 원칙 단일 원본과 시작 주입, Hook·skills, OWNER 게이트, 자체 개선 루프, 자동화 지표(기준선 포함)를 실제 코드·시험·CI로 구현",
+  "cycle": "HARNESS",
+  "track": "HARNESS-ENGINEERING-1",
+  "status": "in_progress",
+  "thread": "Build autonomous dev and ops harness",
+  "branch": "claude/project-thread-n8y5tz",
+  "prs": [
+    619
+  ],
+  "head": null,
+  "last_success_step": "PR #619 생성·구독, 독립 검증 중간 결과 반영: 약화 방향 게이트(deny·protectedPaths·CODEOWNERS·assertion·엔진 기존 코드·보호 파일 삭제) 추가, 표식 한계 문서화",
+  "tests": [
+    {
+      "name": "vitest tests/harness.test.ts + ci-delivery (로컬)",
+      "result": "pass",
+      "detail": "93 tests"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "전체 vitest·tsc·task-state·decisions 검사 후 PR 생성, 독립 검증(high, 보안·경제 검증 스레드) 요청",
+    "병합 뒤 새 스레드에서 Hook 실동작 확인(echo $HARNESS_PROBE_TOKEN)",
+    "병합 7일 뒤 같은 명령으로 지표 재측정해 개선 전후 비교",
+    "OWNER 제안 4건(Code Owners 필수화, 토큰 없는 Workers AI 바인딩, 프로젝트 지침 원칙 갱신, 환경 정리) 결정 대기",
+    "AGENTS.md §15는 PR #618이 추가: 병합 순서에 따라 같은 파일 끝부분 충돌 해소 필요"
+  ],
+  "decisions": [
+    {
+      "what": "원칙·규칙의 단일 원본을 harness/policy.json으로 두고 AGENTS §16 원칙 블록은 생성",
+      "why": "지침 복제본이 어긋나는 문제를 시험으로 잡음",
+      "ref": "D-1340"
+    },
+    {
+      "what": "Project 스레드는 Hook·권한 규칙이 적용되지 않는다고 보고 강제를 skill·CI·병합 검사에 둠",
+      "why": "Claude Code 공식 문서(Projects·cloud sessions)",
+      "ref": "D-1341"
+    },
+    {
+      "what": "권한 확대·규칙 약화·신규 비용은 OWNER 표식 게이트, 보호 경로는 high",
+      "why": "정책을 고치는 에이전트가 자신의 권한을 넓힐 수 없게 분리",
+      "ref": "D-1342"
+    },
+    {
+      "what": "Ruleset·브랜치 보호·환경 설정·claude.ai 프로젝트 지침은 바꾸지 않고 제안으로 묶음",
+      "why": "권한 확대·보안 정책 변경은 OWNER 승인 대상",
+      "ref": "docs/operations/HARNESS-ENGINEERING-1.md §6"
+    },
+    {
+      "what": "'Codex 독립 검증'은 D-146에 따라 별도 Claude 독립 검증 스레드로 해석",
+      "why": "Codex 미사용"
+    },
+    {
+      "what": "OWNER 표식이 기술적 승인 증명이 아님을 AGENTS·D-1342·문서에 한계로 명시하고 약화 방향 게이트를 추가",
+      "why": "독립 검증 지적: author_association 판정이라 에이전트 댓글도 통과, 삭제·축소 방향이 게이트에 안 걸림",
+      "ref": "D-1342"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "Ruleset Code Owners 필수화·토큰 없는 Workers AI 바인딩·지침 갱신·환경 정리",
+      "state": "pending",
+      "ref": "문서 §6 제안"
+    }
+  ],
+  "next_steps": [
+    "전체 시험 후 PR 생성(위험도 high, 독립 검증 요청)"
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "rationale": "정책·도구 구현(독립 검증은 별도 스레드)",
+    "verified": "unverifiable"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-12T22:58:00Z"
+}

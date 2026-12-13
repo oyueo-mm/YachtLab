@@ -20,6 +20,7 @@
  * Usage: node scripts/ci/merge-readiness.mjs <pr number> [--repo owner/name] [--json]
  */
 import { classifyRisk, RISKS } from "./pr-risk.mjs";
+import { classifyPr, missingOwnerApprovals } from "../harness/engine.mjs";
 import { TRUSTED, parseVerification, findVerification, samePrChange, changeFingerprint, VERIFY_LINE, pickInheritable } from "./verification.mjs";
 export { TRUSTED, parseVerification, findVerification, samePrChange, changeFingerprint, VERIFY_LINE, pickInheritable };
 import { GUARDED, RELEASE_CONTROLS, LEDGER_PATH, WRANGLER } from "./worker-release-plan.mjs";
@@ -81,6 +82,15 @@ export function evaluate({ pr, files, checkRuns, comments, readyForReviewAt = nu
     else if (rank(v.current.risk) < rank(risk.risk)) add(waiting, "verification-weaker", `검증 기록의 위험도(${v.current.risk})가 PR 위험도(${risk.risk})보다 낮음`);
   }
 
+  // HARNESS-ENGINEERING-1 (D-1340): permission expansion, rule weakening and new-cost changes need an OWNER approval
+  // marker for THIS head (an AI verifier cannot grant it). Same trust rule as YACHTLAB-VERIFY: owner/member/collaborator comments.
+  const harness = classifyPr(files);
+  const missingGates = missingOwnerApprovals(harness.ownerGates, comments, head);
+  for (const gate of missingGates) {
+    const first = harness.ownerGates.find((g) => g.gate === gate);
+    add(waiting, "owner-approval-missing", `OWNER 승인 표식 필요(${gate}): ${first?.text ?? ""}. 형식: YACHTLAB-OWNER-APPROVAL sha=<head> gate=${gate} ref=<OWNER 메시지 id>`);
+  }
+
   const touched = (files ?? []).map((f) => f.filename);
   // Conservative path-level superset of what worker-release-plan.mjs guards (it decides for real after the merge).
   const manualWorkerRelease = touched.some((f) => GUARDED.some((re) => re.test(f)) || RELEASE_CONTROLS.includes(f) || f === LEDGER_PATH || f === WRANGLER);
@@ -88,7 +98,7 @@ export function evaluate({ pr, files, checkRuns, comments, readyForReviewAt = nu
   // When the PR became mergeable on its own merits: the later of the verification record and the green ci-result.
   const marks = [verification.record?.at, ci?.status === "completed" && ci.conclusion === "success" ? ci.completed_at : null].filter(Boolean);
   const since = risk.risk === "low" ? (marks[1] ?? null) : marks.length === 2 ? marks.sort().pop() : null;
-  return { number: pr.number, head, since, state, eligible: state === "ready", risk: risk.risk, riskReasons: risk.reasons, blockers, waiting, verification, workerInput: risk.workerInput, manualWorkerRelease };
+  return { number: pr.number, head, since, state, eligible: state === "ready", risk: risk.risk, ownerGates: harness.ownerGates, riskReasons: risk.reasons, blockers, waiting, verification, workerInput: risk.workerInput, manualWorkerRelease };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
