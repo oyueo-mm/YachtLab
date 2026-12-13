@@ -22,6 +22,7 @@ import { chartScene } from "./chart";
 import { vaultScene } from "./vault";
 import { gridScene } from "./grid";
 import { silverScene, bronzeScene } from "./metal";
+import { silverSceneV1, bronzeSceneV1 } from "./metal-v1";
 import { MATERIALS, materialScene } from "./material";
 
 export type NextBoard = { id: string; factory: SceneFactory };
@@ -54,5 +55,9 @@ export const NEXT_BOARDS: NextBoard[] = [
   ...MATERIALS.map((m) => ({ id: m.id, factory: () => materialScene(m) })),
 ];
 
-/** 관리자 연구실에서만 쓰는 이전 시안(개선 전후 비교용). 운영 롤아웃·NEXT_BOARDS와 별개다. */
-export const LAB_ONLY_BOARDS: NextBoard[] = [{ id: "board.cafe_v1", factory: cafeScene1 }];
+/** Lab-only first drafts kept for before/after comparison (never mounted by the game, never in NEXT_BOARDS). */
+export const LAB_COMPARE_BOARDS: NextBoard[] = [
+  { id: "board.silver_plate.v1", factory: silverSceneV1 },
+  { id: "board.bronze_plate.v1", factory: bronzeSceneV1 },
+  { id: "board.cafe_v1", factory: cafeScene1 },
+];
