@@ -5,7 +5,6 @@ import { Select } from "../ui/kit";
 import ShopRail from "./ShopRail";
 import DrawPanel from "./DrawPanel";
 import { DrawOddsCard } from "./draw/DrawOddsViews";
-import { SEASONS, seasonActive, seasonUpcoming, remainingText } from "../economy/live/seasons";
 import { COLLECTIONS, collectionProgress, collectionsOf, synergyOf } from "../economy/live/collections";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Backpack, Check, CircleHelp, Coins, Dices, Gem, RotateCcw, Star, Search, SlidersHorizontal, Sparkles, Store, Trash2, X } from "lucide-react";
@@ -244,7 +243,6 @@ function ItemCard({ item, owned, level, badge, price, equipped, action, onOpen, 
         <span className="item-card-name">{item.name}</span>
         <span className="item-card-meta">
           <span className={"tier-chip tier-" + item.tier}>{tierLabel(item.tier)}</span>
-          {item.season && <span className="lv-chip limited">기간 한정</span>}
           {preparing && <span className="lv-chip">준비 중</span>}
           {fresh && <span className="lv-chip new-chip">{t("sgroup.new")}</span>}
           {item.maxLevel > 1 && <span className="lv-chip">Lv.{owned ? level : 1}/{item.maxLevel}</span>}
@@ -330,7 +328,6 @@ function ItemDetail({ item, initialLevel, unlocked, onClose, children, status, n
     lastReplay.current = now;
     setReplay((n) => n + 1);
   };
-  const season = item.season && SEASONS[item.season];
   const comboStage = item.category === "dice" || item.category === "board";
   const dialog = useRef<HTMLDialogElement>(null);
   useActivityDialog(dialog);
@@ -366,7 +363,6 @@ function ItemDetail({ item, initialLevel, unlocked, onClose, children, status, n
           </div>
           <div className="item-detail-info">
             {status && <p className="item-detail-status">{status}</p>}
-            {season && <p className="item-level-note item-limited-note"><b>기간 한정</b> {season.name} · {saleDate.format(season.start)} ~ {saleDate.format(season.end)} (한국 시간){remainingText(item.season!, now)}. 판매가 끝나도 이미 가진 상품은 계속 쓸 수 있어요. {season.rerun}</p>}
             {/* A dice/board collection is already explained by the preview's combo switch; say it once. */}
             {collectionsOf(item.id).filter((c) => !(comboStage && c.dice.length && c.boards.length)).map((c) => <p key={c.id} className="item-level-note item-collection-note" style={{ "--col": c.color } as React.CSSProperties}><b>{c.name} 컬렉션</b></p>)}
           </div>
@@ -528,8 +524,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   const wallet = snap?.wallet ?? { coins: 0, gems: 0 };
   // Guests see the catalogue too (seasons by this device's clock until the server's time is known).
   const now = snap?.serverTime ?? Date.now();
-  const forSale = useMemo(() => ITEMS.filter((i) => isOnSale(i) && i.acquisition !== "default" && i.acquisition !== "achievement" && (!i.season || seasonActive(i.season, now))), [now]);
-  const upcoming = ITEMS.filter((i) => isOnSale(i) && i.acquisition !== "achievement" && i.season && seasonUpcoming(i.season, now));
+  const forSale = useMemo(() => ITEMS.filter((i) => isOnSale(i) && i.acquisition !== "default" && i.acquisition !== "achievement"), []);
   // Items of a newer catalog revision than the server's: preview only until the server sells them.
   const preparing = (i: ItemDef) => !sellableOn(i, snap?.catalogRev);
   // Back from sign-in: the same tab, filters, item and scroll position — never an automatic purchase.
@@ -781,13 +776,6 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
                 </section>
               );
             })}
-            {upcoming.length > 0 && (
-              <section className="shop-section shop-upcoming" aria-label="판매 예정 기간 한정 상품">
-                <h2>판매 예정 · 기간 한정</h2>
-                <p className="econ-note">{[...new Set(upcoming.map((i) => i.season!))].map((id) => `${SEASONS[id].name}: ${saleDate.format(SEASONS[id].start)}부터`).join(" · ")} (한국 시간)</p>
-                <ShopRail label="판매 예정">{upcoming.map((item) => <ItemCard key={item.id} item={item} owned={owned.has(item.id)} level={1} badge="판매 예정" onOpen={() => setOpen(item)} />)}</ShopRail>
-              </section>
-            )}
           </> : (
             <section className="shop-results" aria-labelledby="shop-results-title">
               <h2 id="shop-results-title">{q.category ? categoryLabel(q.category) : "검색 결과"} <small>{results.length}개{q.sort === "recommended" ? " · 편집 추천순" : ""}</small></h2>
@@ -834,7 +822,6 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
                 </>
               );
             if (i.acquisition === "achievement") return <span className="shop-owned">업적으로만 얻을 수 있어요</span>;
-            if (i.season && !seasonActive(i.season, now)) return <span className="shop-owned">{seasonUpcoming(i.season, now) ? `판매 예정 · ${saleDate.format(SEASONS[i.season].start)}부터 (한국 시간)` : "판매 기간이 끝났어요."}</span>;
             if (preparing(i)) return <span className="shop-owned">판매 준비 중이에요.</span>;
             const c = shopPrice(i, "coins"),
               g = shopPrice(i, "gems");

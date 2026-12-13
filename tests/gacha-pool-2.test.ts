@@ -78,7 +78,8 @@ describe("pool membership", () => {
     expect(sizes("christmas-2026", { includeDiscontinued: true })).toEqual(PINNED.christmasSizesBefore);
     expect(sizes("christmas-2026", P2)).toEqual(PINNED.christmasSizesAfter);
     expect(sizes("standard", { now: IN, ...P2 })).toEqual(PINNED.standardMergedIn);
-    expect(sizes("standard", { now: OUT, ...P2 })).toEqual(PINNED.standardSizesAfter);
+    expect(sizes("standard", { now: OUT, ...P2 })).toEqual(PINNED.standardMergedIn); // COLLECTION-6: always on sale, no window
+    expect(sizes("standard", { ...P2 })).toEqual(PINNED.standardSizesAfter); // no clock: base table
     const removed = (pool: DrawPool) => DRAW_TIERS.reduce((a, t) => a + drawItems(pool, t, { includeDiscontinued: true }).length - drawItems(pool, t, P2).length, 0);
     expect([removed("standard"), removed("christmas-2026")]).toEqual([PINNED.removedStandard, PINNED.removedChristmas]);
   });
@@ -89,13 +90,11 @@ describe("pool membership", () => {
     const xmas = (now?: number) => DRAW_TIERS.flatMap((t) => drawItems("standard", t, { now, ...P2 })).filter((i) => i.season === "christmas-2026").map((i) => i.id).sort();
     const own = DRAW_TIERS.flatMap((t) => drawItems("christmas-2026", t, P2)).map((i) => i.id).sort();
     expect(own.length).toBe(9);
-    const { start, end } = SEASONS["christmas-2026"];
-    expect(xmas(IN)).toEqual(own);
-    expect(xmas(start)).toEqual(own);
-    expect(xmas(end - 1)).toEqual(own);
-    for (const now of [undefined, start - 1, end, OUT]) expect(xmas(now), String(now)).toEqual([]);
+    // COLLECTION-6 (OWNER 2026-12-13): no sale window — the Christmas items stay in the standard pool before, during and after the old season
+    for (const now of [IN, OUT, 0, Date.parse("2026-11-01T00:00:00+09:00"), Date.parse("2027-01-01T00:00:00+09:00"), Date.parse("2028-06-01T00:00:00+09:00")]) expect(xmas(now), String(now)).toEqual(own);
+    expect(xmas(undefined)).toEqual([]); // no server clock: base table only
     expect(mergedSeasonsAt(IN)).toEqual(["christmas-2026"]);
-    expect(mergedSeasonsAt(OUT)).toEqual([]);
+    expect(mergedSeasonsAt(OUT)).toEqual(["christmas-2026"]);
     expect(mergedSeasonsAt(undefined)).toEqual([]);
     expect(separateSeasonPools()).toEqual([]); // no season has its own pool any more: one pool, one screen
   });
@@ -148,14 +147,16 @@ describe("probabilities, price and refunds", () => {
       expect(drawOdds(pool, undefined, P2).version).not.toBe(PREVIOUS[pool]);
     }
     expect(drawOdds("standard", undefined, { now: IN, ...P2 }).version).toBe(PINNED.versions.standardIn);
-    expect(drawOdds("standard", undefined, { now: OUT, ...P2 }).version).toBe(PINNED.versions.standard);
+    expect(drawOdds("standard", undefined, { now: OUT, ...P2 }).version).toBe(PINNED.versions.standardIn);
+    expect(drawOdds("standard", undefined, { ...P2 }).version).toBe(PINNED.versions.standard);
   });
   it("a Christmas item's chance in the one pool: tier chance / merged tier size (shop price and period limit unchanged)", () => {
     const chance = (id: string, now?: number) => {
       const view = oddsView("standard", "pool2", now);
       return view.tiers.flatMap((t) => t.items).find((i) => i.id === id)?.chance ?? 0;
     };
-    expect(chance("dice.christmas", OUT)).toBe(0);
+    expect(chance("dice.christmas", OUT)).toBeCloseTo(6 / 7776 / 12, 12); // still in the pool after the old end date
+    expect(chance("dice.christmas")).toBe(0);
     expect(chance("dice.christmas", IN)).toBeCloseTo(6 / 7776 / 12, 12);
     expect(chance("bubble.christmas", IN)).toBeCloseTo(3000 / 7776 / 48, 12);
     expect(oddsView("christmas-2026", "pool2").tiers.flatMap((t) => t.items).find((i) => i.id === "bubble.christmas")!.chance).toBeCloseTo(3000 / 7776, 12);
@@ -196,7 +197,7 @@ describe("the Worker draw", () => {
       expect(econ.drawStatus(now).odds).toEqual({ standard: drawOdds("standard", undefined, { now }).version }); // no separate Christmas table any more
       expect(econ.draw(U, "standard", "req-pool2-old", now, { oddsVersion: PREVIOUS.standard })).toMatchObject({ ok: false, code: "ODDS_CHANGED" });
       // a client that still sends the other window's table is refused too (no deduction)
-      const other = drawOdds("standard", undefined, { now: now === T0 ? OUT : T0 }).version;
+      const other = drawOdds("standard", undefined, { now: undefined, ...P2 }).version;
       expect(econ.draw(U, "standard", "req-pool2-other", now, { oddsVersion: other })).toMatchObject({ ok: false, code: "ODDS_CHANGED" });
       const r = econ.draw(U, "standard", "req-pool2-new", now, quote(now));
       expect(r.ok).toBe(true);
@@ -229,8 +230,8 @@ describe("the Worker draw", () => {
     }
     const shown = new Set(drawOdds("standard", undefined, { now: T0 }).tiers.flatMap((t) => t.items));
     for (const id of seen) expect(shown.has(id), id).toBe(true);
-    const outside = new Set(drawOdds("standard", undefined, { now: OUT }).tiers.flatMap((t) => t.items));
-    for (const id of xmas) expect(outside.has(id), id).toBe(false);
+    const later = new Set(drawOdds("standard", undefined, { now: OUT, ...P2 }).tiers.flatMap((t) => t.items));
+    for (const id of xmas) expect(later.has(id), id).toBe(true); // COLLECTION-6: still drawable after the old end date
   });
   it("many draws never yield a discontinued emote and every drawn item belongs to the shown odds table", () => {
     const off = new Set(offEmotes().map((i) => i.id));
