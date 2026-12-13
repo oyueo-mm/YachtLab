@@ -27,17 +27,17 @@
     {
       "what": "기존 모래 높이장 구현을 재사용하되 SimScene 기반으로 다시 쓰고, 모래 변위(밀림) 채널을 추가해 갈퀴 무늬 자체가 밀렸다 복원되게 한다",
       "why": "OWNER §2: 과한 발광·입자 대신 재질 반응",
-      "ref": "D-1390"
+      "ref": "D-1400"
     },
     {
       "what": "1차 시안을 board.zen_garden.v1로 LAB_COMPARE_BOARDS에 보존(운영에는 마운트하지 않음)",
       "why": "OWNER §7: 기존 시안과 신규 시안을 연구실에서 비교",
-      "ref": "D-1390"
+      "ref": "D-1400"
     },
     {
       "what": "공용 파일은 scenes/index.ts 등록 3줄과 labtext 1줄만 변경",
       "why": "다른 보드판 스레드와 충돌 최소화",
-      "ref": "D-1390"
+      "ref": "D-1400"
     }
   ],
   "approvals": [

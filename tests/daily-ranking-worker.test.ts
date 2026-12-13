@@ -23,7 +23,7 @@ const base = { ALLOWED_ORIGINS: ORIGIN, CREATE_PER_MINUTE: "500", JOIN_PER_MINUT
 beforeAll(async () => {
   idp = await startFakeIdp();
   // (the flag-off state is covered by tests/ui/daily.spec.ts and by the default wrangler.toml value)
-  worker = await startLocalWorker({ ...base, TEST_OIDC_ISSUER: idp.issuer, DAILY: "on", DAILY_RANKING: "on", DAILY_NEW_ACCOUNTS_RANKED: "on", DAILY_SECRET: SECRET, DAILY_TEST_OFFSET_MS: String(OFFSET), DAILY_PRACTICE_PER_DAY: "2" });
+  worker = await startLocalWorker({ ...base, TEST_OIDC_ISSUER: idp.issuer, DAILY: "on", DAILY_RANKING: "on", DAILY_EXTRAS: "on", DAILY_NEW_ACCOUNTS_RANKED: "on", DAILY_SECRET: SECRET, DAILY_TEST_OFFSET_MS: String(OFFSET), DAILY_PRACTICE_PER_DAY: "2" });
 }, 180_000);
 afterAll(async () => {
   await worker?.stop();

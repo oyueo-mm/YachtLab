@@ -25,7 +25,7 @@ const base = { ALLOWED_ORIGINS: ORIGIN, CREATE_PER_MINUTE: "500", JOIN_PER_MINUT
 beforeAll(async () => {
   idp = await startFakeIdp();
   // (the flag-off state is covered by tests/ui/daily.spec.ts and by the default wrangler.toml value)
-  worker = await startLocalWorker({ ...base, TEST_OIDC_ISSUER: idp.issuer, DAILY: "on", DAILY_SECRET: SECRET, DAILY_TEST_OFFSET_MS: String(OFFSET), DAILY_PRACTICE_PER_DAY: "2" });
+  worker = await startLocalWorker({ ...base, TEST_OIDC_ISSUER: idp.issuer, DAILY: "on", DAILY_RANKING: "off", DAILY_SECRET: SECRET, DAILY_TEST_OFFSET_MS: String(OFFSET), DAILY_PRACTICE_PER_DAY: "2" });
 }, 180_000);
 afterAll(async () => {
   await Promise.all([worker?.stop(), closed?.stop()]);
@@ -67,8 +67,10 @@ async function playThrough(w: LocalWorker, s: string, mode: "official" | "practi
 }
 
 describe("오늘의 요트 (wrangler dev + 가짜 로컬 로그인)", () => {
-  it("순위(DAILY_RANKING)는 기본으로 꺼져 있다 (wrangler.toml, 비경쟁 활성화 DAILY-2)", () => {
-    expect(readFileSync("worker/wrangler.toml", "utf8")).toMatch(/^DAILY_RANKING = "off"$/m);
+  it("순위(DAILY_RANKING)는 켜져 있고 추가 도전(DAILY_EXTRAS)은 꺼져 있다 (wrangler.toml, DAILY-NEXT-1)", () => {
+    const toml = readFileSync("worker/wrangler.toml", "utf8");
+    expect(toml).toMatch(/^DAILY_RANKING = "on"$/m);
+    expect(toml).not.toMatch(/^DAILY_EXTRAS\s*=/m);
   });
 
   it("SEC-1 2차 DLY-2: 같은 날 탈퇴·재가입해도 공식 도전을 다시 시작할 수 없다(본 주사위로 재도전 불가)", async () => {
@@ -204,7 +206,7 @@ describe("오늘의 요트 (wrangler dev + 가짜 로컬 로그인)", () => {
 
     // after the day closes (a second server process on the same storage, clock past the grace)
     await worker.stop();
-    closed = await startLocalWorker({ ...base, TEST_OIDC_ISSUER: idp.issuer, DAILY: "on", DAILY_SECRET: SECRET, DAILY_TEST_OFFSET_MS: String(closesAt(DATE) + 60_000 - Date.now()), ADMIN_TOKEN: ADMIN }, { persistDir: worker.persistDir });
+    closed = await startLocalWorker({ ...base, TEST_OIDC_ISSUER: idp.issuer, DAILY: "on", DAILY_RANKING: "off", DAILY_SECRET: SECRET, DAILY_TEST_OFFSET_MS: String(closesAt(DATE) + 60_000 - Date.now()), ADMIN_TOKEN: ADMIN }, { persistDir: worker.persistDir });
     const rev = await call(closed, a, `/api/daily/reveal?date=${DATE}`);
     expect(rev.status).toBe(200);
     const key = fromHex(rev.body.key)!;
