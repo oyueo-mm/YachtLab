@@ -1,15 +1,15 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 216,
-  "active": 112,
+  "tasks": 217,
+  "active": 113,
   "byStage": {
    "done": 92,
    "deploy": 9,
    "dev": 38,
    "verify": 55,
    "merge": 8,
-   "research": 9,
+   "research": 10,
    "live": 4,
    "abandoned": 1
   }
@@ -1086,6 +1086,79 @@
     "바다 등급 유지(에픽), 전설 상향은 조사 문서만",
     "바다 보드판·진주 조개 전설 상향, 이전 확률표 pool4 인식",
     "보드판 정적 썸네일을 기존 주사위 stills 통로에 얹음"
+   ]
+  },
+  {
+   "id": "ART-PIPELINE-1",
+   "goal": "AI 아트 에셋 제작 자동화: 생성 제공자 비교, 프롬프트·후보·평가, 컷아웃·시트·맵·manifest·검증, 연구실 아트 제작 센터. 연구실 전용, 운영 화면 불변",
+   "cycle": "NEXT-UX",
+   "track": "ART-RESET",
+   "status": "in_progress",
+   "stage": "research",
+   "stageBasis": "PR 없음 + 목표 문구(추정)",
+   "priority": "P2",
+   "risk": "medium",
+   "thread": "Automate AI art asset production",
+   "branch": "claude/project-thread-qcl4q7",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-13T08:48:00Z",
+   "lastStep": "효율화(genDims·cutOutBest·공통 소품·호출 기록·실패 학습·publish)·대기열 auto·테마 파일 10개·연구실 THEMES 확장, 인증·실호출 확인",
+   "nextStep": "PR 독립 검증·병합",
+   "remaining": 4,
+   "remainingFirst": [
+    "심해 2회차 실행(12-14 00:10Z 예약 확인됨 → cli auto)",
+    "11종 순차 제작(queue.json)·OWNER 후보 선택 → adopt",
+    "실사용 뉴런 측정으로 추정 계수·한도 갱신"
+   ],
+   "dependsOn": [
+    "ART-NEXT-GEN-1-ENGINE"
+   ],
+   "wait": {
+    "kind": "external_reply",
+    "detail": "Workers AI 무료 일 한도(10,000뉴런) 초기화 대기(다음 00:00 UTC), 자동 재개 예약됨",
+    "action": "없음(자동 재개 예약됨)",
+    "since": "2026-12-13T08:00:00Z"
+   },
+   "blockedBy": null,
+   "verification": {
+    "status": "pending",
+    "sha": null
+   },
+   "merge": {
+    "state": "waiting",
+    "blockedBy": "독립 검증 대기(PR 열기 전)"
+   },
+   "deploy": {
+    "path": "pages",
+    "state": "pending",
+    "liveCheck": "not_run",
+    "blockedBy": null
+   },
+   "approvals": [
+    {
+     "item": "Cloudflare Workers AI API 토큰(신규, 최소 권한) 발급과 Claude 환경 시크릿·api.cloudflare.com 허용",
+     "state": "pending"
+    }
+   ],
+   "tests": {
+    "pass": 4,
+    "fail": 0,
+    "total": 4
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "새 엔진 없이 기존 아트 팩 규격·연구실을 재사용하고 앞단 자동화만 scripts/art에 둔다",
+    "후보 팩은 art-packs에 연구실 전용으로 커밋 가능(8MB/후보, 40MB/테마), 채택 시 나머지 정리",
+    "제공자: Workers AI FLUX.1 schnell(시안)+FLUX.2 klein 4B(참조). 유료는 코드만, 구조적으로 잠금",
+    "컷아웃은 키색 크로마 키(자체 구현)가 기본, rembg bria 모델 금지"
    ]
   },
   {
@@ -12213,6 +12286,19 @@
    },
    {
     "state": "prep",
+    "category": "external",
+    "action": "Cloudflare Workers AI API 토큰(신규, 최소 권한) 발급과 Claude 환경 시크릿·api.cloudflare.com 허용",
+    "detail": null,
+    "tasks": [
+     "ART-PIPELINE-1"
+    ],
+    "sources": [
+     "tasks/ART-PIPELINE-1.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "prep",
     "category": "other",
     "action": "새 아트 디렉션 운영 반영",
     "detail": null,
@@ -12703,7 +12789,7 @@
   ]
  },
  "decisions": {
-  "total": 613,
+  "total": 617,
   "latest": [
    {
     "n": 1342,
@@ -12722,6 +12808,30 @@
     "id": "D-1340",
     "title": "HARNESS-ENGINEERING-1: 승인 정책 엔진 하나(harness/policy.json)가 행동·파일·PR을 low/medium/high로 판정하고, 원칙은 한 원본에서 생성한다",
     "file": "docs/context/decisions/D-1340.md"
+   },
+   {
+    "n": 1333,
+    "id": "D-1333",
+    "title": "ART-PIPELINE-1: 무료 할당 효율화(작게 생성·배경 복구·공통 소품 재사용·실패 학습)와 대기열 자동 이어 하기, 11종 테마 파일.",
+    "file": "docs/context/decisions/D-1333.md"
+   },
+   {
+    "n": 1332,
+    "id": "D-1332",
+    "title": "ART-PIPELINE-1: 이미지 생성·평가·개선·후처리·애니메이션·인게임 점검까지 Claude 세션이 자동 실행하고, 후보는 PR로 연구실에 올린다(CI 쓰기 권한·기존 토큰 확대 없음).",
+    "file": "docs/context/decisions/D-1332.md"
+   },
+   {
+    "n": 1331,
+    "id": "D-1331",
+    "title": "ART-PIPELINE-1: 생성 제공자는 Cloudflare Workers AI의 FLUX.1 schnell(시안)과 FLUX.2 klein 4B(참조 그림이 필요한 에셋)를 우선하고, 컷아웃은 키색 방식을 기본으로 한다.",
+    "file": "docs/context/decisions/D-1331.md"
+   },
+   {
+    "n": 1330,
+    "id": "D-1330",
+    "title": "ART-PIPELINE-1: 아트 에셋 제작은 \"시안 → 후보 팩 → 측정 → 연구실 등록\" 파이프라인으로 자동화하고, 후보 팩은 연구실 전용으로 저장소에 둘 수 있다.",
+    "file": "docs/context/decisions/D-1330.md"
    },
    {
     "n": 1322,
@@ -12920,30 +13030,6 @@
     "id": "D-1191",
     "title": "상점 뽑기의 연출을 3D 인형뽑기 기계로 바꾼다(GACHA-CRANE-3). 1회는 기계 조작 → 캡슐 → F안 결과, 10연은 기계 한 번 → 캡슐 트레이(C안). 요청·가격·확률·중복 환급·영수증·서버는 그대로이고 표시 계층만 바뀐다.",
     "file": "docs/context/decisions/D-1191.md"
-   },
-   {
-    "n": 1190,
-    "id": "D-1190",
-    "title": "GACHA-CRANE: 3D 인형뽑기 기계는 관리자 연구실 시제품으로만 만들고, 운영 화면은 OWNER 검토 뒤에 바꾼다 (2026-12-07, GACHA-CRANE-1)",
-    "file": "docs/context/decisions/D-1190.md"
-   },
-   {
-    "n": 1180,
-    "id": "D-1180",
-    "title": "검증 분담: 주관적 품질은 OWNER, 에이전트는 객관적 기술 검증 (2026-12-07, VERIFY-SPLIT)",
-    "file": "docs/context/decisions/D-1180.md"
-   },
-   {
-    "n": 1173,
-    "id": "D-1173",
-    "title": "관리자 \"이용 행동\" 화면은 PLAY_STATS 합계만으로 방문·세션·화면 이동·게임·튜토리얼·유입을 보이고, 개인 단위·코호트 값은 만들지 않는다 (2026-12-06, CF-ANALYTICS-1)",
-    "file": "docs/context/decisions/D-1173.md"
-   },
-   {
-    "n": 1172,
-    "id": "D-1172",
-    "title": "관리자 \"분석 종합\" 화면은 출처별로 수치·집계 기준·수집 시각·신뢰를 나란히 보이고 서로 다른 방문 지표를 합산하지 않는다 (2026-12-06, CF-ANALYTICS-1)",
-    "file": "docs/context/decisions/D-1172.md"
    }
   ],
   "legacyCount": 431
