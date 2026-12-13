@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 218,
-  "active": 114,
+  "tasks": 219,
+  "active": 115,
   "byStage": {
    "done": 92,
    "deploy": 9,
    "dev": 39,
-   "verify": 55,
+   "verify": 56,
    "merge": 8,
    "research": 10,
    "live": 4,
@@ -7496,6 +7496,64 @@
    ]
   },
   {
+   "id": "NATURE-CREATURES-1",
+   "goal": "자연 보드판 5종(심해·바다·숲·초원·꽃밭) 생물의 외형·움직임·등장 빈도·깊이감 개선(셰이더 도형 → 그려진 스프라이트+곡선 경로 시뮬레이션)",
+   "cycle": "NEXT-UX",
+   "track": "ART",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": "P2",
+   "risk": "medium",
+   "thread": "Make nature board creatures move naturally",
+   "branch": "claude/project-thread-csbyyp",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-13T10:05:00Z",
+   "lastStep": "구현·vitest 전체 2448건·타입 통과, 연구실 소프트웨어 렌더 캡처 확인(5종)",
+   "nextStep": "PR 생성 → ci-result → medium 독립 검증 → 병합 → Pages 확인",
+   "remaining": 3,
+   "remainingFirst": [
+    "PR·ci-result·독립 검증(medium)·병합·Pages 배포·운영 콘솔 확인",
+    "OWNER 연구실 비교 후 크기·빈도 조정(주관 품질)",
+    "실기기 GPU 성능 측정(미측정)"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": {
+    "status": "pending",
+    "sha": null
+   },
+   "merge": {
+    "state": "waiting",
+    "blockedBy": "ci-result·독립 검증(medium)"
+   },
+   "deploy": {
+    "path": "pages",
+    "state": "pending",
+    "liveCheck": "not_run",
+    "blockedBy": null
+   },
+   "approvals": [],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "PR #610 ActorSim 재사용, 그림은 절차적 Canvas2D 스프라이트"
+   ]
+  },
+  {
    "id": "NET-RECOVERY",
    "goal": "떠난 사람의 재대결 요청이 신규 매칭을 막는 버그(BUG-REMATCH)와 기존 온라인 방 자동 복귀(ROOM-RECOVERY) — NEXT-2 ADDENDUM-3 P0",
    "cycle": "NEXT-2",
@@ -12848,8 +12906,14 @@
   ]
  },
  "decisions": {
-  "total": 618,
+  "total": 619,
   "latest": [
+   {
+    "n": 1350,
+    "id": "D-1350",
+    "title": "자연 보드판(심해·바다·숲·초원·꽃밭)의 생물을 셰이더 도형이 아니라 그려진 스프라이트와 곡선 경로 시뮬레이션으로 바꾼다(NATURE-CREATURES-1).",
+    "file": "docs/context/decisions/D-1350.md"
+   },
    {
     "n": 1342,
     "id": "D-1342",
@@ -13083,12 +13147,6 @@
     "id": "D-1194",
     "title": "뽑기 기계 연출 정리(GACHA-CRANE-5): 이전 결과는 다음 뽑기 전에 치우고, 결과는 아래에서 천천히 올라오며, 구슬 입구에는 아크릴 가드를 둔다.",
     "file": "docs/context/decisions/D-1194.md"
-   },
-   {
-    "n": 1192,
-    "id": "D-1192",
-    "title": "뽑기 화면의 기본 무대를 3D 인형뽑기 기계(대기 상태)로 하고, 기계·렌더러는 뽑기 화면을 나갈 때까지 하나만 유지한다(GACHA-CRANE-4). 가격·확률·환급·요청·서버는 그대로.",
-    "file": "docs/context/decisions/D-1192.md"
    }
   ],
   "legacyCount": 431
