@@ -5220,15 +5220,17 @@
    "track": "GACHA-CRANE",
    "status": "in_progress",
    "stage": "dev",
-   "stageBasis": "status=in_progress",
+   "stageBasis": "status=in_progress, PR 있음",
    "priority": null,
    "risk": null,
    "thread": "Improve crane gacha reveal and physics",
    "branch": "claude/project-thread-8qv1fs",
-   "prs": [],
+   "prs": [
+    611
+   ],
    "head": null,
-   "updatedAt": "2026-12-12T19:22:18Z",
-   "lastStep": "1.1 물리·가드 구현·시험",
+   "updatedAt": "2026-12-12T23:17:02Z",
+   "lastStep": "#611 병합, draw-crane.spec.ts:120 시험 경쟁 조건 수정",
    "nextStep": "PR A 병합 후 장착·연속 연출 PR",
    "remaining": 4,
    "remainingFirst": [
