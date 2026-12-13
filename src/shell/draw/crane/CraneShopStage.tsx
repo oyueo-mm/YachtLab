@@ -3,7 +3,8 @@ import type { DrawReceipt } from "../../../economy/live/draw";
 import { CraneEngine, type Phase } from "../../../lab/crane/engine";
 import { CraneAudio } from "../../../lab/crane/audio";
 import type { RevealState } from "../../../lab/crane/reveal";
-import { ResultCard } from "../../../lab/crane/CraneLab";
+import { ResultCard, type EquipControl } from "../../../lab/crane/CraneLab";
+import type { ItemDef } from "../../../economy/live/catalog";
 import { t } from "../../../i18n";
 import { capsuleColor, craneResults, trayResults } from "./crane-flow";
 import { mark } from "../../../lab/crane/perf";
@@ -20,7 +21,9 @@ const TenPull = lazy(() => import("../../../lab/crane/TenPull"));
  * and the earlier reveal takes over; audio trouble alone is silent and never stops the machine.
  */
 export type CraneShopHandle = { skip: () => void };
-export default function CraneShopStage({ receipts, low, pixelCap, reduced, onClose, onAgain, againNote, againDisabled, onFail, handle }: {
+export default function CraneShopStage({ receipts, low, pixelCap, reduced, onClose, onAgain, againNote, againDisabled, onFail, handle, equipFor }: {
+  /** The wear control for a won item (null when it cannot be worn from here). */
+  equipFor?: (item: ItemDef) => EquipControl | undefined;
   /** null: the machine stands by (the draw screen's default); the receipts arm it. The same engine, canvas and renderer serve every draw. */
   receipts: DrawReceipt[] | null; low: boolean; pixelCap: number; reduced: boolean;
   onClose: () => void; onAgain?: () => void; againNote?: string; againDisabled?: boolean;
@@ -56,19 +59,26 @@ export default function CraneShopStage({ receipts, low, pixelCap, reduced, onClo
     e.beginReveal({ item: r.item, rank: r.rank, duplicate: r.dup, refund: r.refund, colorIndex: capsuleColor(e.state.caught?.colorIndex, r.colorIndex) });
   }, []);
 
+  /** The delivered capsule flies to the middle of the screen and the reveal opens on that same capsule (no cut); without a flight (reduced motion) the reveal starts at once. */
+  const flyToReveal = useCallback(() => {
+    const e = eng.current; const r = live.current.results?.[0]; if (!e || !r || live.current.ten || e.stage) return;
+    const req = { item: r.item, rank: r.rank, duplicate: r.dup, refund: r.refund, colorIndex: capsuleColor(e.state.caught?.colorIndex, r.colorIndex) };
+    if (!e.beginApproach(req, () => e.beginReveal(req))) startReveal();
+  }, [startReveal]);
+
   // the machine: built once when the draw screen opens (in standby), kept through payment, play, result and the next draw
   useEffect(() => {
     const box = host.current; if (!box) return;
     const el = document.createElement("canvas"); el.className = "crane-canvas"; el.setAttribute("role", "application"); el.setAttribute("aria-label", t("draw.crane.aria")); box.appendChild(el);
     const audio = audioRef.current!; let timer = 0; let e: CraneEngine;
     try {
-      e = new CraneEngine({ canvas: el, low, pixelCap, reduced, audio, seed: Math.floor(Math.random() * 1000), onPhase: (p: Phase) => { if (p === "caught" && !e.standby) { const c = e.state.caught?.colorIndex; timer = window.setTimeout(() => { if (live.current.ten) { setDelivered(c ?? null); setPart("tray"); } else startReveal(); }, 900); } }, onReveal: setReveal, onFail: fail });
+      e = new CraneEngine({ canvas: el, low, pixelCap, reduced, audio, seed: Math.floor(Math.random() * 1000), onPhase: (p: Phase) => { if (p === "caught" && !e.standby) { const c = e.state.caught?.colorIndex; timer = window.setTimeout(() => { if (live.current.ten) { setDelivered(c ?? null); setPart("tray"); } else flyToReveal(); }, live.current.ten ? 900 : 650); } }, onReveal: setReveal, onFail: fail });
       e.standby = true; e.resize(); mark("shop:standby");
     } catch (x) { el.remove(); audio.silence(); fail(x); return; }
     eng.current = e; (window as unknown as { __craneShop?: unknown }).__craneShop = e;
     const ro = new ResizeObserver(() => { if (!e.paused) e.resize(); }); ro.observe(box);
     return () => { window.clearTimeout(timer); ro.disconnect(); e.dispose(); audio.silence(); el.remove(); eng.current = null; };
-  }, [low, pixelCap, reduced, startReveal, fail]);
+  }, [low, pixelCap, reduced, startReveal, flyToReveal, fail]);
 
   // a draw arrives (arm the machine) or ends (back to standby): the same engine, nothing is rebuilt
   useEffect(() => {
@@ -90,7 +100,7 @@ export default function CraneShopStage({ receipts, low, pixelCap, reduced, onClo
   useEffect(() => {
     handle.current = { skip: () => {
       if (!receipts) return;
-      if (part === "machine") { if (ten) { setDelivered(eng.current?.state.caught?.colorIndex ?? null); setPart("tray"); } else if (!eng.current?.stage) startReveal(); else eng.current.stage.skip(); }
+      if (part === "machine") { if (ten) { setDelivered(eng.current?.state.caught?.colorIndex ?? null); setPart("tray"); } else if (eng.current?.approach) eng.current.finishApproach(); else if (!eng.current?.stage) startReveal(); else eng.current.stage.skip(); }
     } };
     return () => { handle.current = null; };
   }, [handle, part, ten, startReveal, receipts]);
@@ -100,10 +110,10 @@ export default function CraneShopStage({ receipts, low, pixelCap, reduced, onClo
     <div className="crane-shop" data-testid="crane-shop" data-part={part} data-standby={receipts ? "0" : "1"} data-reveal={reveal ?? ""}>
       <div className="crane-host crane-shop-host" ref={host} data-testid="crane-shop-host" hidden={part === "tray"}>
         {!ten && receipts && reveal === "sealed" && <button type="button" className="crane-sr" onClick={() => eng.current?.stage?.open()}>{t("draw.crane.open")}</button>}
-        {!ten && r0 && reveal === "shown" && <ResultCard item={r0.item} tier={r0.tier} dup={r0.dup} refund={r0.refund} onBack={onClose} onAgain={onAgain} againDisabled={againDisabled} costNote={againNote} />}
+        {!ten && r0 && reveal === "shown" && <ResultCard item={r0.item} tier={r0.tier} dup={r0.dup} refund={r0.refund} onBack={onClose} onAgain={onAgain} againDisabled={againDisabled} costNote={againNote} equip={equipFor?.(r0.item)} />}
       </div>
       {part === "tray" && r0 && eng.current && (
-        <Suspense fallback={null}><TenPull variant="C" results={tray ?? results!} low={low} pixelCap={pixelCap} reduced={reduced} audio={audioRef.current!} height="var(--crane-shop-h)" tier={r0.tier} shared={() => eng.current!.lend()} onFail={fail} onBack={onClose} onAgain={onAgain} againNote={againNote} againDisabled={againDisabled} /></Suspense>
+        <Suspense fallback={null}><TenPull variant="C" results={tray ?? results!} low={low} pixelCap={pixelCap} reduced={reduced} audio={audioRef.current!} height="var(--crane-shop-h)" tier={r0.tier} shared={() => eng.current!.lend()} onFail={fail} onBack={onClose} onAgain={onAgain} againNote={againNote} againDisabled={againDisabled} equipFor={equipFor} /></Suspense>
       )}
       {audioNote && <p className="crane-audio-note" role="status" data-testid="crane-audio-note">{t("draw.crane.mute")} <button type="button" onClick={() => { setAudioNote(null); audioRef.current?.unlock(); }}>{t("draw.crane.retry")}</button></p>}
       {part === "machine" && receipts && !reveal && <p className="crane-shop-hint" role="note">{t("draw.crane.hint")}</p>}

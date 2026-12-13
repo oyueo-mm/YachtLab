@@ -37,7 +37,7 @@
 .review-note { font-size: 13px; color: var(--muted); margin: 6px 0; }
 .review-dot { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--tone, #999); margin-right: 5px; vertical-align: middle; }
 .review-chip { display: inline-block; font-size: 11px; font-weight: 650; padding: 2px 8px; border-radius: 99px; background: #eee; color: #444; margin-left: 6px; }
-.review-flag { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 0 5px; border-radius: 4px; border: 1px solid currentColor; margin-inline: 2px; line-height: 1.5; }
+.review-flag { display: inline-block; font-size: var(--t-micro); font-weight: 700; padding: 0 5px; border-radius: 4px; border: 1px solid currentColor; margin-inline: 2px; line-height: 1.5; }
 .review-flag.estimate { color: #6a5a00; background: #fffbe6; border-style: dashed; }
 .review-flag.exact { color: #335; background: #f2f3f7; }
 
@@ -108,7 +108,7 @@
 .review-scoreboard th:first-child { text-align: left; width: 34%; }
 .review-scoreboard td[data-actual] { background: #ece9f1; color: #1f1d24; font-weight: 800; }
 .review-scoreboard td[data-suggested] { outline: 2px dashed #77737d; outline-offset: -3px; font-weight: 800; }
-.review-scoreboard small { font-size: 10px; font-weight: 600; }
+.review-scoreboard small { font-size: var(--t-micro); font-weight: 600; }
 .review-total { font-weight: 800; }
 
 .review-actions { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; }
@@ -186,7 +186,7 @@
 .review-row-meta { display: inline-flex; gap: 6px; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .review-loss-tag { color: var(--loss); font-weight: 700; }
 .review-luck-tag { font-weight: 650; }
-.review-row-meta small { font-size: 10px; font-weight: 500; color: var(--muted); margin-right: 2px; }
+.review-row-meta small { font-size: var(--t-micro); font-weight: 500; color: var(--muted); margin-right: 2px; }
 
 /* grades */
 .review-grade { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 26px; height: 22px; padding: 0 5px; border-radius: 6px; font-weight: 800; font-size: 12.5px; line-height: 1; background: #f1f1f1; color: #888; }
@@ -257,7 +257,7 @@
 .review-moment-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; word-break: keep-all; overflow-wrap: break-word; line-height: 1.35; }
 .review-moment-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
 .review-moment-line.suggest { color: var(--muted); font-size: 12.5px; }
-.review-moment-tag { flex: none; padding: 1px 6px; border-radius: 6px; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+.review-moment-tag { flex: none; padding: 1px 6px; border-radius: 6px; font-size: var(--t-micro); font-weight: 700; white-space: nowrap; }
 .review-moment-tag.mine { background: #f2efee; color: #4a4442; }
 .review-moment-tag.ai { background: #eaf2fd; color: #1d5fa8; }
 .review-moment .review-row-meta { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; }
@@ -391,7 +391,7 @@
 .review-moment-lead > .review-moment-delta { grid-area: delta; }
 .review-moment-lead > .review-moment-open { grid-area: open; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
 .review-moment-delta { display: grid; justify-items: end; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 15px; }
-.review-moment-delta small { font-size: 10.5px; font-weight: 600; color: var(--muted); }
+.review-moment-delta small { font-size: var(--t-micro); font-weight: 600; color: var(--muted); }
 .review-moment-delta.good { color: var(--g-best); }
 .review-moment-delta.mistake { color: var(--g-mistake); }
 .review-moment-more { justify-self: start; display: inline-flex; align-items: center; gap: 3px; font-size: 12.5px; min-height: 32px; }
