@@ -9,7 +9,7 @@
   "branch": "claude/project-thread-3xc1tl",
   "prs": [],
   "head": null,
-  "last_success_step": "구현·관련 단위 시험 통과, 결정 D-1360·D-1361",
+  "last_success_step": "구현·관련 단위 시험 통과, 결정 D-1380·D-1381",
   "tests": [
     {
       "name": "vitest 관련 7개 파일(collections·economy-live·gacha-pool-2/3·draw-odds-view·legacy·price-sheet)",
@@ -31,12 +31,12 @@
     {
       "what": "seasonActive를 항상 참으로 하고 시즌 시작·종료·문구를 없앰(뽑기 풀 시즌 합류는 now가 있으면 항상)",
       "why": "서버·클라이언트가 같은 함수를 써서 판정이 일치하고, 확률표·가격·ID는 불변(draw 정책 지문 48c3a3d4c44d 동일, catalog 지문은 기록만)",
-      "ref": "D-1360"
+      "ref": "D-1380"
     },
     {
       "what": "대리석 시너지는 발광·금빛·범용 파티클 없이 돌결 광택 줄, 흰/검은 톤 분리",
       "why": "OWNER 지시 §1",
-      "ref": "D-1361"
+      "ref": "D-1381"
     }
   ],
   "approvals": [
