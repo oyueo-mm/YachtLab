@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 222,
-  "active": 118,
+  "tasks": 223,
+  "active": 119,
   "byStage": {
    "done": 92,
    "deploy": 9,
-   "dev": 40,
+   "dev": 41,
    "verify": 58,
    "merge": 8,
    "research": 10,
@@ -9953,6 +9953,54 @@
    ]
   },
   {
+   "id": "SEO-INDEXNOW-2",
+   "goal": "IndexNow 반복 실패(네이버 422 Invalid urls) 원인 수정과 실제 제출 성공 검증",
+   "cycle": "SEO",
+   "track": "SEO-AUTO-4",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress, PR 있음",
+   "priority": null,
+   "risk": null,
+   "thread": "Fix IndexNow submission failures",
+   "branch": "claude/project-thread-y8soa5",
+   "prs": [
+    633
+   ],
+   "head": "fede393297e093745409a90679593d85cddb0242",
+   "updatedAt": "2026-12-13T14:08:37Z",
+   "lastStep": "원인 실측: 네이버는 루트만 담은 목록을 422로 거부(루트+다른 URL은 200). 보강 코드·시험 작성",
+   "nextStep": "merge-readiness 확인 후 병합",
+   "remaining": 2,
+   "remainingFirst": [
+    "PR·CI·독립 검증",
+    "병합 뒤 실제 제출 성공(네이버 200) 확인"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "unverifiable",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "루트 단독 목록에 최신 URL 동반(D-1370)"
+   ]
+  },
+  {
    "id": "SEO-INDEXNOW-ARTIFACT",
    "goal": "IndexNow 아티팩트에 IndexNow 출력 파일만 포함",
    "cycle": "SEO",
@@ -13061,8 +13109,14 @@
   ]
  },
  "decisions": {
-  "total": 621,
+  "total": 622,
   "latest": [
+   {
+    "n": 1370,
+    "id": "D-1370",
+    "title": "네이버 IndexNow가 사이트 루트만 담은 목록을 422 \"Invalid urls\"로 거부하므로, 그 엔드포인트에서는 루트를 가장 최근에 바뀐 다른 사이트맵 URL과 함께 보낸다(SEO-INDEXNOW-2).",
+    "file": "docs/context/decisions/D-1370.md"
+   },
    {
     "n": 1360,
     "id": "D-1360",
@@ -13296,12 +13350,6 @@
     "id": "D-1197",
     "title": "뽑기 기계의 배출→결과 연속 연출과 소리 정리(GACHA-CRANE-6): 같은 캡슐이 화면 중앙으로 날아가고, 소리는 동시 발음 예산으로 다듬는다.",
     "file": "docs/context/decisions/D-1197.md"
-   },
-   {
-    "n": 1196,
-    "id": "D-1196",
-    "title": "뽑기 결과에서 바로 장착(GACHA-CRANE-6): 기존 장착 요청을 그대로 쓰고 결과 화면을 유지한다.",
-    "file": "docs/context/decisions/D-1196.md"
    }
   ],
   "legacyCount": 431
