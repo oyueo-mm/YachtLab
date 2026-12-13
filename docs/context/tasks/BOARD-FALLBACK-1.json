@@ -1,0 +1,52 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "BOARD-FALLBACK-1",
+  "goal": "Canvas2D 저사양 폴백의 기본 아트워크를 WebGL2 장면과 일치시킨다(고지도·가산수·네온 제외 32종 전수 점검·수정)",
+  "cycle": "NEXT-UX",
+  "track": "BOARD-ART",
+  "status": "in_progress",
+  "thread": "Audit boards for outdated fallback art",
+  "branch": "claude/project-thread-hvnts6",
+  "prs": [],
+  "last_success_step": "32종 촬영 비교, 폴백 바닥 스틸 구현, 로컬 스틸 70장 생성, Lv.1·Lv.3 전 보드 화면 확인, tsc·vitest 통과",
+  "tests": [
+    {
+      "name": "vitest board-fallback-floor·board-stills·board-scene-def",
+      "result": "pass"
+    },
+    {
+      "name": "tsc --noEmit",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "decisions": [
+    {
+      "what": "폴백 기본 아트는 WebGL2 장면의 빌드 시점 스틸을 CSS 바닥으로 사용, 효과만 Canvas2D",
+      "why": "보드 32종을 Canvas2D로 다시 그리지 않고 같은 그림을 보장, 스틸이 없으면 이전 동작",
+      "ref": "D-1430"
+    }
+  ],
+  "approvals": [],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "verified": "unverifiable",
+    "rationale": "일반 UI·폴백 개발, 실제 실행 모델은 확인 불가(unverifiable)"
+  },
+  "next_steps": [
+    "PR·독립 검증·병합",
+    "배포 후 stills/index.json의 boardfb 항목과 폴백 화면 기술 확인"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "remaining": [
+    "PR·독립 검증·병합",
+    "배포 후 stills/index.json의 boardfb 항목과 폴백 화면 기술 확인"
+  ],
+  "updated_at": "2026-12-13T17:45:35Z",
+  "head": null
+}
