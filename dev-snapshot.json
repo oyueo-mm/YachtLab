@@ -5220,23 +5220,20 @@
    "track": "GACHA-CRANE",
    "status": "in_progress",
    "stage": "dev",
-   "stageBasis": "status=in_progress, PR 있음",
+   "stageBasis": "status=in_progress",
    "priority": null,
    "risk": null,
    "thread": "Improve crane gacha reveal and physics",
    "branch": "claude/project-thread-8qv1fs",
-   "prs": [
-    611
-   ],
+   "prs": [],
    "head": null,
-   "updatedAt": "2026-12-12T23:17:02Z",
-   "lastStep": "#611 병합, draw-crane.spec.ts:120 시험 경쟁 조건 수정",
+   "updatedAt": "2026-12-13T08:21:32Z",
+   "lastStep": "1.2 연속 연출·1.3 사운드 구현(로컬, #624 병합 대기 후 PR)",
    "nextStep": "PR A 병합 후 장착·연속 연출 PR",
-   "remaining": 4,
+   "remaining": 2,
    "remainingFirst": [
-    "1.2 연속 연출",
-    "1.3 사운드",
-    "1.4 바로 장착"
+    "1.5 외형·등급별 공개",
+    "10연 연속 연출(후보)"
    ],
    "dependsOn": [
     "GACHA-CRANE-5"
@@ -5256,7 +5253,9 @@
    "milestone": null,
    "targetDate": null,
    "decisions": [
-    "가드 2.6, 접촉 완화, 의도하지 않은 캡슐 되돌림"
+    "가드 2.6, 접촉 완화, 의도하지 않은 캡슐 되돌림",
+    "결과 화면 바로 장착(기존 saveLoadout 재사용)",
+    "배출→공개 연속 비행 연출, 동시 발음 예산·리미터"
    ]
   },
   {
@@ -12703,7 +12702,7 @@
   ]
  },
  "decisions": {
-  "total": 610,
+  "total": 612,
   "latest": [
    {
     "n": 1342,
@@ -12880,6 +12879,18 @@
     "file": "docs/context/decisions/D-1200.md"
    },
    {
+    "n": 1197,
+    "id": "D-1197",
+    "title": "뽑기 기계의 배출→결과 연속 연출과 소리 정리(GACHA-CRANE-6): 같은 캡슐이 화면 중앙으로 날아가고, 소리는 동시 발음 예산으로 다듬는다.",
+    "file": "docs/context/decisions/D-1197.md"
+   },
+   {
+    "n": 1196,
+    "id": "D-1196",
+    "title": "뽑기 결과에서 바로 장착(GACHA-CRANE-6): 기존 장착 요청을 그대로 쓰고 결과 화면을 유지한다.",
+    "file": "docs/context/decisions/D-1196.md"
+   },
+   {
     "n": 1195,
     "id": "D-1195",
     "title": "뽑기 기계 캡슐 물리 재점검(GACHA-CRANE-6): 가드를 두 겹 높이 이상으로, 접촉은 부드럽게, 의도하지 않은 캡슐은 입구에서 되돌린다.",
@@ -12932,18 +12943,6 @@
     "id": "D-1171",
     "title": "운영자 기기와 자동화 브라우저를 자체 이용 통계에서 제외하되 새 추적은 만들지 않는다 (2026-12-06, CF-ANALYTICS-1 / TRAFFIC-SEPARATION-1)",
     "file": "docs/context/decisions/D-1171.md"
-   },
-   {
-    "n": 1170,
-    "id": "D-1170",
-    "title": "Cloudflare Web Analytics·HTTP 분석을 공식 GraphQL API로 매일 읽기 전용 수집해 관리자 \"웹 통계\"와 통계 내보내기에 연결한다 (2026-12-06, CF-ANALYTICS-1)",
-    "file": "docs/context/decisions/D-1170.md"
-   },
-   {
-    "n": 1160,
-    "id": "D-1160",
-    "title": "Google Search Console를 Workload Identity Federation으로 매일 읽기 전용 수집하고 관리자 \"검색 노출\" 화면·통계 내보내기에 연결한다 (2026-12-04, SEO-GSC-1)",
-    "file": "docs/context/decisions/D-1160.md"
    }
   ],
   "legacyCount": 431
