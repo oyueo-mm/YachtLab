@@ -1,5 +1,6 @@
 import { clearScoreFx } from "../score-fx";
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { t } from "../i18n";
 import { Dices, Maximize2, Play } from "lucide-react";
 import { boardStillUrl } from "../play/board-stills";
 import { collectionsOf } from "../economy/live/collections";
@@ -248,7 +249,7 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
             <Dices size={17} /> 굴려 보기
           </button>
           <button type="button" className="secondary stage-action stage-experience" onClick={() => setExperience(true)}>
-            <Maximize2 size={16} /> 크게 체험하기
+            <Maximize2 size={16} /> {t("shopexp.open")}
           </button>
           <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("yacht")}>요트 연출</button>
           <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("straight")}>라지 스트레이트 연출</button>

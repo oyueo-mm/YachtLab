@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Dices, RotateCcw, X } from "lucide-react";
 import { PreviewStage, type PreviewStageHandle } from "./PreviewStage";
 import { useBackDismiss } from "../nav-history";
+import { t } from "../../i18n";
 import { silenceSfx } from "../../sound";
 import { clearScoreFx } from "../../score-fx";
 import "./experience.css";
@@ -48,37 +49,37 @@ export function ExperienceStage({ dice, diceLevel, board, boardLevel, title, lev
     else if (stageRef) (stageRef as { current: PreviewStageHandle | null }).current = h;
   };
   return createPortal(
-    <dialog ref={dialog} className="exp-dialog" aria-label={`${title} 크게 체험`} onCancel={(e) => { e.preventDefault(); close(); }} onClose={close}
+    <dialog ref={dialog} className="exp-dialog" aria-label={t("shopexp.aria", { name: title })} onCancel={(e) => { e.preventDefault(); close(); }} onClose={close}
       // React events bubble through the portal into the detail dialog below, whose own Esc handler would close it too.
       onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } }}>
       <header className="exp-top">
         <strong>{title}</strong>
-        <button type="button" className="icon-button exp-close" aria-label="닫기" onClick={close}><X size={20} /></button>
+        <button type="button" className="icon-button exp-close" aria-label={t("shopexp.close")} onClick={close}><X size={20} /></button>
       </header>
       <div className="exp-stage">
-        <PreviewStage ref={set} dice={dice} diceLevel={diceLevel} board={board} boardLevel={boardLevel} className="exp-board" label="크게 체험 보드" />
+        <PreviewStage ref={set} dice={dice} diceLevel={diceLevel} board={board} boardLevel={boardLevel} className="exp-board" label={t("shopexp.stageLabel")} />
       </div>
       <footer className="exp-bar">
         {levels && <div className="exp-levels">{levels}</div>}
-        <div className="exp-actions" role="group" aria-label="체험 조작">
-          <button type="button" className="primary stage-action" onClick={() => stage.current?.roll()}><Dices size={17} /> 굴리기</button>
-          <button type="button" className="secondary stage-action" onClick={() => stage.current?.reset()}><RotateCcw size={15} /> 초기화</button>
-          <button type="button" className="secondary stage-action" onClick={() => stage.current?.replay()}>연출 다시 보기</button>
+        <div className="exp-actions" role="group" aria-label={t("shopexp.group.controls")}>
+          <button type="button" className="primary stage-action" onClick={() => stage.current?.roll()}><Dices size={17} /> {t("shopexp.roll")}</button>
+          <button type="button" className="secondary stage-action" onClick={() => stage.current?.reset()}><RotateCcw size={15} /> {t("shopexp.reset")}</button>
+          <button type="button" className="secondary stage-action" onClick={() => stage.current?.replay()}>{t("shopexp.replay")}</button>
         </div>
-        <div className="exp-actions" role="group" aria-label="족보 연출">
-          <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("small")}>스몰 스트레이트</button>
-          <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("straight")}>라지 스트레이트</button>
-          <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("full")}>풀 하우스</button>
-          <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("yacht")}>요트</button>
-          <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("bonus")}>보너스</button>
-          <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("win")}>승리</button>
+        <div className="exp-actions" role="group" aria-label={t("shopexp.group.moments")}>
+          <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("small")}>{t("shopexp.small")}</button>
+          <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("straight")}>{t("shopexp.large")}</button>
+          <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("full")}>{t("shopexp.full")}</button>
+          <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("yacht")}>{t("shopexp.yacht")}</button>
+          <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("bonus")}>{t("shopexp.bonus")}</button>
+          <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("win")}>{t("shopexp.win")}</button>
         </div>
-        <div className="exp-actions" role="group" aria-label="족보 기록 연출">
-          <span className="exp-label">기록 연출</span>
-          <button type="button" className="secondary stage-action" onClick={() => stage.current?.scoreFx("small")}>스몰</button>
-          <button type="button" className="secondary stage-action" onClick={() => stage.current?.scoreFx("large")}>라지</button>
-          <button type="button" className="secondary stage-action" onClick={() => stage.current?.scoreFx("full")}>풀 하우스</button>
-          <button type="button" className="secondary stage-action" onClick={() => stage.current?.scoreFx("yacht")}>요트</button>
+        <div className="exp-actions" role="group" aria-label={t("shopexp.group.records")}>
+          <span className="exp-label">{t("shopexp.recordLabel")}</span>
+          <button type="button" className="secondary stage-action" onClick={() => stage.current?.scoreFx("small")}>{t("shopexp.recordSmall")}</button>
+          <button type="button" className="secondary stage-action" onClick={() => stage.current?.scoreFx("large")}>{t("shopexp.recordLarge")}</button>
+          <button type="button" className="secondary stage-action" onClick={() => stage.current?.scoreFx("full")}>{t("shopexp.full")}</button>
+          <button type="button" className="secondary stage-action" onClick={() => stage.current?.scoreFx("yacht")}>{t("shopexp.yacht")}</button>
         </div>
       </footer>
     </dialog>,
