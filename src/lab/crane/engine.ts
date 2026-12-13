@@ -12,7 +12,7 @@ import { PILES } from "./pile-data";
 import { CAPSULE_COLORS, DIM, buildCabinet, buildClaw, buildControls, buildGantry, makeCapsuleKit, type Cabinet, type CapsuleKit, type Claw, type Controls, type Gantry } from "./parts";
 import { CranePhysics, type Capsule } from "./physics";
 import type { CraneAudio } from "./audio";
-import { RevealStage, type RevealState } from "./reveal";
+import { LOOK_Y, REVEAL_FOV, RevealStage, SEALED_EULER, SEALED_SCALE, SEALED_Y, backdrop, envOf, stageDistance, type RevealState } from "./reveal";
 import type { ItemDef } from "../../economy/live/catalog";
 
 export type Phase = "intro" | "idle" | "press" | "descend" | "grip" | "lift" | "travel" | "release" | "drop" | "caught";
@@ -141,6 +141,7 @@ export class CraneEngine {
   start() { if (this.phase === "intro") { this.opts.audio?.power(); } }
   /** Back to a fresh machine state (another try): a new capsule is not needed in the lab, the pile is the same. */
   resetClaw() {
+    if (this.approach) this.endApproach(true); if (this.pendingRestore) { this.scene.add(this.pendingRestore); this.pendingRestore = null; }
     this.releaseAll(); this.held = null; this.target = null; this.caught = null; this.physics.delivering = null; this.openTarget = 0.85; this.camMode = "play"; this.setPhase("idle");
   }
   /** Switch to the sealed-capsule screen for the capsule just caught. The item comes from the (server-decided) receipt; nothing here picks it. */
@@ -154,6 +155,54 @@ export class CraneEngine {
     });
     this.stage.layout(); mark("reveal:constructed"); o.onReveal?.("sealed"); return this.stage;
   }
+  /**
+   * GACHA-CRANE-6: the delivered capsule flies out of the tray to the middle of the screen while the machine fades into the reveal's own backdrop, then `done`
+   * starts the reveal on the very same capsule (same colour, pose and screen size), so there is no cut. Nothing here decides anything: it only moves the capsule
+   * the claw delivered. Returns false (and does nothing) when there is no delivered capsule to fly or the player asked for reduced motion.
+   */
+  approach: { t: number; dur: number; mesh: THREE.Group; overlay: THREE.Scene; dim: THREE.Mesh; from: { p: THREE.Vector3; q: THREE.Quaternion }; done: () => void; env: ReturnType<typeof envOf> } | null = null;
+  beginApproach(r: RevealRequest, done: () => void): boolean {
+    const c = this.physics.delivering; const mesh = c ? this.capsuleMeshes.get(c.id) : null;
+    if (this.approach || this.stage || !c || !mesh || this.opts.reduced) return false;
+    const env = envOf(r.item, r.rank);
+    const overlay = new THREE.Scene(); overlay.environment = this.env; overlay.environmentIntensity = 0.7;
+    overlay.add(new THREE.HemisphereLight(0xb6c4ee, 0x120e0a, 0.45)); const key = new THREE.DirectionalLight(0xfff1dc, 2.4); key.position.set(-2.6, 8.4, 5.2); overlay.add(key);
+    const tex = backdrop(env.bg[0], env.bg[1]);
+    const dim = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false, toneMapped: false }));
+    dim.renderOrder = 1000; dim.frustumCulled = false; dim.position.z = -1; this.camera.add(dim); if (!this.camera.parent) this.scene.add(this.camera);
+    this.scene.remove(mesh); overlay.add(mesh);
+    this.approach = { t: 0, dur: 1.15, mesh, overlay, dim, from: { p: mesh.position.clone(), q: mesh.quaternion.clone() }, done, env };
+    this.disposables.push(tex, dim.geometry, dim.material as THREE.Material);
+    this.opts.audio?.approach();
+    return true;
+  }
+  /** Land the flight now (the "skip" button or the end of the flight): hands over to the reveal. */
+  finishApproach() { const a = this.approach; if (!a) return; a.t = a.dur; this.stepApproach(0); }
+  private stepApproach(dt: number) {
+    const a = this.approach; if (!a) return;
+    a.t = Math.min(a.dur, a.t + dt); const u = a.t / a.dur;
+    const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; // ease in-out: the capsule gathers speed, "솨아악", then settles
+    const cam = this.camera; const fwd = new THREE.Vector3(); cam.getWorldDirection(fwd); const upv = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
+    // the sealed capsule's screen size and place in the reveal, mapped to a point 4 units in front of this camera
+    const asp = cam.aspect, dist = stageDistance(asp); const tanR = Math.tan((REVEAL_FOV * Math.PI) / 360), tanM = Math.tan((cam.fov * Math.PI) / 360);
+    const fracR = (SEALED_SCALE * 0.5) / (dist * tanR); const D = 4;
+    const scale = (fracR * D * tanM) / 0.5; const lift = ((SEALED_Y - LOOK_Y) / (dist * tanR)) * D * tanM;
+    const target = cam.position.clone().addScaledVector(fwd, D).addScaledVector(upv, lift);
+    const tq = new THREE.Quaternion().setFromEuler(SEALED_EULER);
+    // the flight path bows a little toward the camera's right-hand side so it reads as a throw, not a slide
+    const side = new THREE.Vector3().crossVectors(fwd, upv).multiplyScalar(Math.sin(e * Math.PI) * 0.9);
+    a.mesh.position.lerpVectors(a.from.p, target, e).add(side).addScaledVector(upv, Math.sin(e * Math.PI) * 0.5);
+    a.mesh.quaternion.copy(a.from.q).slerp(tq, e); a.mesh.scale.setScalar(1 + (scale - 1) * e);
+    // the backdrop fades in over the machine; the plane fills the view at distance 1
+    const h = 2 * tanM, w = h * asp; a.dim.scale.set(w * 1.05, h * 1.05, 1); (a.dim.material as THREE.MeshBasicMaterial).opacity = smooth((u - 0.12) / 0.8);
+    if (a.t >= a.dur) { const { done } = a; this.endApproach(false); done(); }
+  }
+  private endApproach(restore = true) {
+    const a = this.approach; if (!a) return; this.approach = null;
+    a.overlay.remove(a.mesh); this.camera.remove(a.dim); a.mesh.scale.setScalar(1);
+    if (restore) this.scene.add(a.mesh); else this.pendingRestore = a.mesh;
+  }
+  private pendingRestore: THREE.Group | null = null;
   /** Back to the machine (another try). */
   endReveal() {
     if (!this.stage) return;
@@ -386,6 +435,7 @@ export class CraneEngine {
     // capsules
     for (const c of this.physics.capsules) {
       const m = this.capsuleMeshes.get(c.id)!;
+      if (this.approach?.mesh === m || this.pendingRestore === m) continue; // the delivered capsule is flying to the screen (or is the reveal's)
       if (c === this.held) {
         const g = this.claw.grip.getWorldPosition(this.tmpV);
         this.heldLagV.x += ((0 - this.heldLag.x) * 160 - this.heldLagV.x * 9) * (1 / 60); this.heldLagV.z += ((0 - this.heldLag.z) * 160 - this.heldLagV.z * 9) * (1 / 60); this.heldLagV.y += ((0 - this.heldLag.y) * 220 - this.heldLagV.y * 12) * (1 / 60);
@@ -471,7 +521,12 @@ export class CraneEngine {
     this.camLook.x = damp(this.camLook.x, want.look.x, k, dt); this.camLook.y = damp(this.camLook.y, want.look.y, k, dt); this.camLook.z = damp(this.camLook.z, want.look.z, k, dt);
     this.camFov = damp(this.camFov, want.fov, k, dt);
     this.camera.position.copy(this.camPos); this.camera.lookAt(this.camLook); if (Math.abs(this.camera.fov - this.camFov) > 0.01) { this.camera.fov = this.camFov; this.camera.updateProjectionMatrix(); }
-    this.renderer.render(this.scene, this.camera); this.frames++; if (this.frames <= 2) mark("engine:frame" + this.frames);
+    const flying = !!this.approach; this.stepApproach(dt);
+    // the flight just landed and the reveal took over: draw its first frame right now, so the machine never shows for even one frame in between
+    const st = this.stage as RevealStage | null; if (flying && !this.approach && st) { st.update(0.001); this.frames++; return; }
+    this.renderer.render(this.scene, this.camera);
+    if (this.approach) { const r = this.renderer; r.autoClear = false; r.clearDepth(); r.render(this.approach.overlay, this.camera); r.autoClear = true; }
+    this.frames++; if (this.frames <= 2) mark("engine:frame" + this.frames);
   }
 
   private handleHits() {

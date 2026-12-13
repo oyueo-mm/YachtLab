@@ -12,7 +12,7 @@ import * as D from "./dsp";
 
 export type SoundId =
   | "power" | "stick" | "stickBack" | "gantryX" | "gantryZ" | "stop" | "endStop" | "buttonDown" | "buttonUp" | "clawOpen" | "winchDown" | "clawClamp" | "winchUp"
-  | "hitCapsule" | "hitChute" | "hitTray" | "capsulePress" | "capsuleOpen" | "appear0" | "appear1" | "appear2" | "appear3" | "appear4" | "coins" | "tile";
+  | "hitCapsule" | "hitChute" | "hitTray" | "capsulePress" | "approach" | "capsuleOpen" | "appear0" | "appear1" | "appear2" | "appear3" | "appear4" | "coins" | "tile";
 
 /** The list the lab shows for auditioning one sound at a time. `loop` ones are held while the button is down. */
 export const SOUND_LIST: readonly { id: SoundId; label: string; hint: string; loop?: boolean }[] = [
@@ -28,6 +28,7 @@ export const SOUND_LIST: readonly { id: SoundId; label: string; hint: string; lo
   { id: "winchUp", label: "상승", hint: "드르르륵", loop: true },
   { id: "hitCapsule", label: "캡슐 부딪힘", hint: "달그락" },
   { id: "hitChute", label: "배출구 낙하", hint: "통! 토도독" },
+  { id: "approach", label: "캡슐이 화면으로", hint: "솨아아악" },
   { id: "capsulePress", label: "캡슐 누름", hint: "딱" },
   { id: "capsuleOpen", label: "캡슐 열림", hint: "뽁!" },
   { id: "appear0", label: "등장 · 일반", hint: "짧은 소리" },
@@ -250,6 +251,8 @@ export class CraneAudio {
   }
 
   /* ----------------------------------------------------------------------------------------- reveal & rewards */
+  /** The delivered capsule flying to the middle of the screen. */
+  approach() { this.note("approach"); this.shot("approach", () => D.whoosh(), 0.8, 1, 0.14); }
   capsulePress() { this.note("capsulePress"); this.shot("capsulePress", () => D.capsulePress(), 0.9, 1, 0.1); }
   capsuleOpen() { this.note("capsuleOpen"); this.shot("capsuleOpen", () => D.capsuleOpen(), 1, 1, 0.22); }
   /** rank 0 common .. 4 mythic. */
@@ -276,6 +279,7 @@ export class CraneAudio {
       case "winchUp": return this.winch(on ? 0.9 : 0, 1, true);
       case "hitCapsule": return this.capsuleHit("capsule", 3.5, 0);
       case "hitChute": this.capsuleHit("ramp", 4.5, 2); setTimeout(() => this.capsuleHit("tray", 3, 2), 160); setTimeout(() => this.capsuleHit("tray", 1.6, 2), 300); return;
+      case "approach": return this.approach();
       case "capsulePress": return this.capsulePress();
       case "capsuleOpen": return this.capsuleOpen();
       case "coins": return this.coins(250);

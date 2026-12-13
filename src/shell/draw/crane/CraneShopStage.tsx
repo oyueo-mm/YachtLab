@@ -59,19 +59,26 @@ export default function CraneShopStage({ receipts, low, pixelCap, reduced, onClo
     e.beginReveal({ item: r.item, rank: r.rank, duplicate: r.dup, refund: r.refund, colorIndex: capsuleColor(e.state.caught?.colorIndex, r.colorIndex) });
   }, []);
 
+  /** The delivered capsule flies to the middle of the screen and the reveal opens on that same capsule (no cut); without a flight (reduced motion) the reveal starts at once. */
+  const flyToReveal = useCallback(() => {
+    const e = eng.current; const r = live.current.results?.[0]; if (!e || !r || live.current.ten || e.stage) return;
+    const req = { item: r.item, rank: r.rank, duplicate: r.dup, refund: r.refund, colorIndex: capsuleColor(e.state.caught?.colorIndex, r.colorIndex) };
+    if (!e.beginApproach(req, () => e.beginReveal(req))) startReveal();
+  }, [startReveal]);
+
   // the machine: built once when the draw screen opens (in standby), kept through payment, play, result and the next draw
   useEffect(() => {
     const box = host.current; if (!box) return;
     const el = document.createElement("canvas"); el.className = "crane-canvas"; el.setAttribute("role", "application"); el.setAttribute("aria-label", t("draw.crane.aria")); box.appendChild(el);
     const audio = audioRef.current!; let timer = 0; let e: CraneEngine;
     try {
-      e = new CraneEngine({ canvas: el, low, pixelCap, reduced, audio, seed: Math.floor(Math.random() * 1000), onPhase: (p: Phase) => { if (p === "caught" && !e.standby) { const c = e.state.caught?.colorIndex; timer = window.setTimeout(() => { if (live.current.ten) { setDelivered(c ?? null); setPart("tray"); } else startReveal(); }, 900); } }, onReveal: setReveal, onFail: fail });
+      e = new CraneEngine({ canvas: el, low, pixelCap, reduced, audio, seed: Math.floor(Math.random() * 1000), onPhase: (p: Phase) => { if (p === "caught" && !e.standby) { const c = e.state.caught?.colorIndex; timer = window.setTimeout(() => { if (live.current.ten) { setDelivered(c ?? null); setPart("tray"); } else flyToReveal(); }, live.current.ten ? 900 : 650); } }, onReveal: setReveal, onFail: fail });
       e.standby = true; e.resize(); mark("shop:standby");
     } catch (x) { el.remove(); audio.silence(); fail(x); return; }
     eng.current = e; (window as unknown as { __craneShop?: unknown }).__craneShop = e;
     const ro = new ResizeObserver(() => { if (!e.paused) e.resize(); }); ro.observe(box);
     return () => { window.clearTimeout(timer); ro.disconnect(); e.dispose(); audio.silence(); el.remove(); eng.current = null; };
-  }, [low, pixelCap, reduced, startReveal, fail]);
+  }, [low, pixelCap, reduced, startReveal, flyToReveal, fail]);
 
   // a draw arrives (arm the machine) or ends (back to standby): the same engine, nothing is rebuilt
   useEffect(() => {
@@ -93,7 +100,7 @@ export default function CraneShopStage({ receipts, low, pixelCap, reduced, onClo
   useEffect(() => {
     handle.current = { skip: () => {
       if (!receipts) return;
-      if (part === "machine") { if (ten) { setDelivered(eng.current?.state.caught?.colorIndex ?? null); setPart("tray"); } else if (!eng.current?.stage) startReveal(); else eng.current.stage.skip(); }
+      if (part === "machine") { if (ten) { setDelivered(eng.current?.state.caught?.colorIndex ?? null); setPart("tray"); } else if (eng.current?.approach) eng.current.finishApproach(); else if (!eng.current?.stage) startReveal(); else eng.current.stage.skip(); }
     } };
     return () => { handle.current = null; };
   }, [handle, part, ten, startReveal, receipts]);
