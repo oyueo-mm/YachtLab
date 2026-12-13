@@ -51,7 +51,7 @@ test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드
   const promo = page.getByRole("region", { name: "추천 컬렉션" });
   await expect(promo).toBeVisible();
   const slides = promo.locator('[aria-roledescription="slide"]');
-  await expect(slides).toHaveCount(21); // +1 sea (COLLECTION-5, rev 11); // +2 collections (zen, cafe) +2 (arcade, nautical) +1 (ink), COLLECTION-2; +4 (gold, neon, silver, bronze), COLLECTION-4
+  await expect(slides).toHaveCount(23); // +2 marble·christmas (COLLECTION-6); +1 sea (COLLECTION-5, rev 11); // +2 collections (zen, cafe) +2 (arcade, nautical) +1 (ink), COLLECTION-2; +4 (gold, neon, silver, bronze), COLLECTION-4
   await expect(promo).not.toContainText(/할인|세일|%|묶음/);
   const current = () => promo.locator('.promo-dots [aria-current="true"]').getAttribute("aria-label");
   expect(await current()).toMatch(/^1번째/);
@@ -128,7 +128,7 @@ test("상점: 둘러보기(추천·테마·신상품 레일)와 카테고리 전
   await pickDetail(page, "가격대", "8,000코인 이상");
   const top = page.getByRole("list", { name: "주사위 상품" }).locator(".item-card");
   await expect(top.first()).toBeVisible();
-  for (const id of await top.evaluateAll((cards) => cards.map((c) => c.getAttribute("data-item")))) expect(["dice.lava", "dice.galaxy", "dice.thunder", "dice.aurora", "dice.abyss"]).toContain(id); // ITEM-1B·ITEM-2: 신화 주사위
+  for (const id of await top.evaluateAll((cards) => cards.map((c) => c.getAttribute("data-item")))) expect(["dice.lava", "dice.galaxy", "dice.thunder", "dice.aurora", "dice.abyss", "dice.christmas"]).toContain(id); // ITEM-1B·ITEM-2: 신화 주사위 (+ COLLECTION-6: 상시 판매 홀리)
   await pickOption(page, "정렬", "신상품순");
   await pickDetail(page, "가격대", "모든 가격대");
   await expect(page.locator(".shop-grid-full .item-card").first()).toHaveAttribute("data-item", /dice\.(thunder|meadow|flower|sakura|abyss|pebble|cookie|pixel_cube|brass_parchment|ink_hanji|neon_cyan|gold_ruby|sea_pearl)/);
@@ -321,7 +321,7 @@ test("뽑기 풀 재편(GACHA-POOL-3): 주사위·보드판만 나오고, 이전
   await expect(page.getByText("서버의 뽑기 확률표가 이 화면과 달라요")).toHaveCount(0);
 });
 
-test("뽑기 풀 통합(GACHA-POOL-2, D-1064): 크리스마스 상품은 판매 기간 동안 일반 뽑기 하나에 들어 있고, 풀 선택 없이 기간 밖에는 빠진다", async ({ page }) => {
+test("뽑기 풀 통합(GACHA-POOL-2, D-1064): 크리스마스 상품은 기간과 관계없이 일반 뽑기 하나에 들어 있고, 풀 선택·판매 기간 문구가 없다", async ({ page }) => {
   const acc = account();
   await page.addInitScript((s) => localStorage.setItem("yachtlab.session.v1", s), session("a"));
   let at = Date.parse("2026-12-10T12:00:00+09:00");
@@ -333,7 +333,7 @@ test("뽑기 풀 통합(GACHA-POOL-2, D-1064): 크리스마스 상품은 판매 
   await expect(page.getByRole("button", { name: "확률 상세" })).toBeVisible();
   // one pool, one screen: no pool picker
   await expect(page.getByLabel("뽑기 종류")).toHaveCount(0);
-  await expect(page.getByText("크리스마스 컬렉션의 주사위와 보드판도 12월 31일까지 이 뽑기에 들어 있어요")).toBeVisible();
+  await expect(page.getByText(/주사위와 보드판도 .*까지 이 뽑기에 들어 있어요/)).toHaveCount(0); // COLLECTION-6: no end date
   await page.getByRole("button", { name: "확률 상세" }).click();
   const sheet = page.getByRole("dialog", { name: "뽑기 확률 상세" });
   await expect(sheet.locator('tr[data-item="dice.christmas"]')).toHaveCount(1);
@@ -341,13 +341,12 @@ test("뽑기 풀 통합(GACHA-POOL-2, D-1064): 크리스마스 상품은 판매 
   await expect(sheet.locator("tbody tr[data-item]")).toHaveCount(view.tiers.flatMap((t) => t.items).length);
   await expect(page.getByText("서버의 뽑기 확률표가 이 화면과 달라요")).toHaveCount(0);
   await page.keyboard.press("Escape");
-  // after the sale window the same screen no longer lists them
+  // COLLECTION-6: after the old end date the same screen still lists them
   at = Date.parse("2027-01-05T12:00:00+09:00");
   await page.reload();
   await expect(page.getByRole("button", { name: "확률 상세" })).toBeVisible();
-  await expect(page.getByText("크리스마스 컬렉션의 주사위와 보드판도")).toHaveCount(0);
   await page.getByRole("button", { name: "확률 상세" }).click();
-  await expect(page.getByRole("dialog", { name: "뽑기 확률 상세" }).locator('tr[data-item="dice.christmas"]')).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "뽑기 확률 상세" }).locator('tr[data-item="dice.christmas"]')).toHaveCount(1);
   expect(await noOverflow(page)).toBe(true);
 });
 
