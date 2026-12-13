@@ -38,10 +38,10 @@ describe("enhancement rules of the WebGL2 boards", () => {
 
 describe("lab-only moment proposals", () => {
   it("production boards stay on variant 0 until the OWNER picks a proposal", async () => {
-    const { MOMENT_VARIANTS, momentVariant, setMomentVariant } = await import("../src/play/nextgfx/variants");
-    for (const id of Object.keys(MOMENT_VARIANTS)) {
+    const { MOMENT_VARIANT_IDS, momentVariant, setMomentVariant } = await import("../src/play/nextgfx/variants");
+    for (const id of Object.keys(MOMENT_VARIANT_IDS)) {
       expect(momentVariant(id)).toBe(0);
-      expect(MOMENT_VARIANTS[id][0].id).toBe(0);
+      expect(MOMENT_VARIANT_IDS[id][0]).toBe(0);
     }
     setMomentVariant("board.marble", 2);
     expect(momentVariant("board.marble")).toBe(2);

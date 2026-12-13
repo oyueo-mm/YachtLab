@@ -7,8 +7,8 @@ import { NextGfx, QUALITY, type Level, type QualityName, type Snapshot } from ".
 import { probeCaps } from "../../play/nextgfx/gl";
 import { loadArt } from "../../play/nextgfx/art";
 import { NEXT_BOARDS as SCENES } from "../../play/nextgfx/scenes";
-import { BOARD_TEXT, QUALITY_LABEL } from "./labtext";
-import { MOMENT_VARIANTS, setMomentVariant } from "../../play/nextgfx/variants";
+import { BOARD_TEXT, MOMENT_VARIANT_TEXT, QUALITY_LABEL } from "./labtext";
+import { MOMENT_VARIANT_IDS, setMomentVariant } from "../../play/nextgfx/variants";
 
 const NEXT_BOARDS = SCENES.map((b) => ({ ...b, ...BOARD_TEXT[b.id] }));
 import "./nextgfx.css";
@@ -138,7 +138,8 @@ function NextGfxStage() {
   }, []);
 
   const [variant, setVariant] = useState(0);
-  const variants = MOMENT_VARIANTS[boardId];
+  const variantIds = MOMENT_VARIANT_IDS[boardId];
+  const variantText = MOMENT_VARIANT_TEXT[boardId];
   // a proposal is a lab-only choice: it resets with the board and is cleared when the lab closes (production boards never read it)
   useEffect(() => { setVariant(0); }, [boardId]);
   useEffect(() => { setMomentVariant(boardId, variant); return () => setMomentVariant(boardId, 0); }, [boardId, variant]);
@@ -203,15 +204,15 @@ function NextGfxStage() {
           </div>
         )}
       </div>
-      {variants && (
+      {variantIds && variantText && (
         <div className="ngx-variants" data-testid="ngx-variants">
           <div className="row chips" role="group" aria-label="큰 순간 시안">
-            {variants.map((v) => <button key={v.id} type="button" aria-pressed={variant === v.id} data-testid={`ngx-variant-${v.id}`} onClick={() => setVariant(v.id)}>{v.name}</button>)}
+            {variantIds.map((id) => <button key={id} type="button" aria-pressed={variant === id} data-testid={`ngx-variant-${id}`} onClick={() => setVariant(id)}>{variantText[id].name}</button>)}
           </div>
           <div className="row chips" role="group" aria-label="큰 순간 재생(Lv.3에서 보여요)">
             {([["small", "스몰 스트레이트"], ["straight", "라지 스트레이트"], ["full", "풀 하우스"], ["bonus", "보너스"], ["yacht", "요트"], ["win", "승리"]] as const).map(([k, label]) => <button key={k} type="button" data-testid={`ngx-moment-${k}`} onClick={() => { unlockAudio(); setLevel(3); emitFx({ type: k, strength: 1 }); }}>{label}</button>)}
           </div>
-          <span className="ngx-hint">{variants.find((v) => v.id === variant)?.note}</span>
+          <span className="ngx-hint">{variantText[variant]?.note}</span>
         </div>
       )}
       <div className="row">
