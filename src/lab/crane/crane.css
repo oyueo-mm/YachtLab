@@ -73,3 +73,9 @@
 .crane-r-btn:disabled { opacity: .45; cursor: default; }
 .crane-sum-bar { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 3; color: #fff; padding: 0 8px; }
 .crane-ten:has(.crane-sum-bar) .crane-grid.centre { top: 46%; }
+/* GACHA-CRANE-6: 바로 장착 */
+.crane-r-equipwrap { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
+.crane-r-equip { border: 1px solid var(--tc, rgba(255,255,255,.7)); border-radius: 999px; }
+.crane-r-equip.on { opacity: 1; border-color: transparent; color: var(--tc, #fff); cursor: default; }
+.crane-r-equip:disabled.on { opacity: 1; }
+.crane-r-equiperr { color: #ffb4a8; font-size: .75rem; max-width: 14em; text-align: center; }

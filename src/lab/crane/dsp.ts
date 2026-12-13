@@ -272,6 +272,20 @@ export function capsuleOpen(seed = 27) {
   return normalize(fadeEnds(o, 0.3, 40), 0.85);
 }
 
+/** The delivered capsule rushing to the screen (GACHA-CRANE-6): a rising band of air that swells, peaks as the capsule arrives and thins out, "솨아아악". */
+export function whoosh(seed = 61, sec = 1.1) {
+  const o = buf(sec); const r = rng(seed); let f1 = 0, f2 = 0;
+  const lp = onePoleLp(5200); const sub = onePoleLp(140);
+  for (let i = 0; i < o.length; i++) {
+    const t = i / o.length, e = Math.pow(Math.sin(Math.min(1, t / 0.78) * Math.PI * 0.5), 2.2) * (t < 0.78 ? 1 : Math.pow(1 - (t - 0.78) / 0.22, 1.6));
+    const fc = 260 + 3300 * t * t; const w = (TAU * fc) / SR; const q = 0.35; const n = r() * 2 - 1;
+    // a state-variable band-pass swept with time
+    f1 += w * 2 * (n - f2 - q * f1 * 0.8) * 0.5; f2 += w * f1 * 0.5; f1 = Math.max(-4, Math.min(4, f1));
+    o[i] = (lp(f1 * 0.9) * 0.85 + sub(n) * 1.6 * (1 - t)) * e;
+  }
+  return normalize(fadeEnds(o, 18, 60), 0.62);
+}
+
 /* ------------------------------------------------------------------------------------------------------- reveal & rewards */
 
 const bell = (f: number, sec: number, amp = 1, bright = 1) => modal([[f, sec, amp], [f * 2.76, sec * 0.6, 0.38 * bright], [f * 5.4, sec * 0.35, 0.2 * bright], [f * 8.93, sec * 0.2, 0.1 * bright], [f * 1.005, sec * 1.1, 0.35]], sec * 1.1, Math.round(f), 0.002);
