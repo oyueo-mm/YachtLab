@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pngCodec, type Codec } from "./lib/codec";
@@ -8,10 +8,12 @@ import { doctor } from "./lib/doctor";
 import { fixtureMaker } from "./lib/fixture";
 import { judgeSheet } from "./lib/judge";
 import { parseLimits, usedToday } from "./lib/limits";
+import { calibration, usageReport } from "./lib/usage";
 import { adopt, nextRunId, readAllRuns, readRuns, Runner, writeRuns } from "./lib/pipeline";
 import { estimate, fixtureProvider, folderProvider, providerById } from "./lib/providers";
 import { insideArtPacks } from "./lib/paths";
 import { parseTheme } from "./lib/theme";
+import { learnedHints } from "./lib/prompts";
 import { validatePack } from "./lib/validate";
 import { recordRender, verifyPack } from "./lib/verify";
 import type { Provider } from "./lib/types";
@@ -28,6 +30,9 @@ import type { Provider } from "./lib/types";
  *   node --import tsx scripts/art/cli.ts doctor [--live]
  *   node --import tsx scripts/art/cli.ts verify <theme> [<pack>] [--shots <dir>]   (browser check at PC / phone / phone landscape; every candidate when no pack is given)
  *   node --import tsx scripts/art/cli.ts adopt <theme> <pack>
+ *   node --import tsx scripts/art/cli.ts usage [--by model|size|asset] [--calibrate <model> <dashboardNeurons>]
+ *   node --import tsx scripts/art/cli.ts publish <theme>       (drops candidates that fail the objective gate: score, render check)
+ *   node --import tsx scripts/art/cli.ts auto                  (the queue in art-pipeline/queue.json: run, resume, verify, publish; stops at the free daily limit and prints when to continue)
  *
  * Keys come from the environment (CLOUDFLARE_ACCOUNT_ID; the token is CLOUDFLARE_API_TOKEN or, in a Claude cloud session, a Network secret for api.cloudflare.com; ANTHROPIC_API_KEY only for the optional judge). Nothing is read from files.
  */
@@ -46,14 +51,80 @@ function reexecThroughProxy(): void {
   process.exit(r.status ?? 1);
 }
 
-async function main() {
-  reexecThroughProxy();
-  const [cmd, ...args] = process.argv.slice(2);
+async function command(argv: string[]): Promise<void> {
+  const [cmd, ...args] = argv;
   const outRoot = resolve(flag(args, "out") ?? join(ROOT, "art-packs"));
   const limits = parseLimits(load(join(ROOT, "art-pipeline/limits.json")));
   const cfg = load(join(ROOT, "art-pipeline/providers.json")) as { concept: string; assets: string; fallback?: string };
   const themeArg = args.find((a) => !a.startsWith("--") && args.indexOf(a) === 0);
   const log = (s: string) => console.log(s);
+
+  if (cmd === "usage") {
+    const by = (flag(args, "by") ?? "model") as "model" | "size" | "asset";
+    const files = readAllRuns(outRoot);
+    const rows = usageReport(files, by);
+    if (!rows.length) return log("No per-call log yet (runs before 12-13 were not logged).");
+    for (const r of rows) log(`${r.key.padEnd(52)} calls ${String(r.calls).padStart(3)} retries ${String(r.retries).padStart(3)} errors ${r.errors} neurons ~${r.neurons}`);
+    const cal = args.indexOf("--calibrate");
+    if (cal >= 0) { const f = calibration(files, args[cal + 1], Number(args[cal + 2])); log(f === null ? "no calls of that model in the log" : `calibration factor for ${args[cal + 1]}: x${f} (multiply the current estimate)`); }
+    return;
+  }
+
+  if (cmd === "publish") {
+    if (!themeArg) throw new Error("publish <theme>");
+    const f = readRuns(outRoot, themeArg);
+    const kept: string[] = [], dropped: string[] = [];
+    for (const r of f.runs) for (const c of r.candidates) {
+      if (c.status !== "candidate") continue;
+      const why = c.score < limits.publishMinScore ? `score ${c.score} < ${limits.publishMinScore}` : c.render && !c.render.ok ? "render check found problems" : !c.render ? "no render check yet" : "";
+      if (why) { dropped.push(`${c.pack} (${why})`); if (why !== "no render check yet") { c.status = "pruned"; rmSync(join(outRoot, themeArg, c.pack), { recursive: true, force: true }); } }
+      else kept.push(c.pack);
+    }
+    writeRuns(outRoot, f);
+    log(`kept for the lab: ${kept.join(", ") || "none"}`);
+    if (dropped.length) log(`held back: ${dropped.join("; ")}`);
+    if (!kept.length) process.exitCode = 3;
+    return;
+  }
+
+  if (cmd === "auto") {
+    const queue = load(join(ROOT, "art-pipeline/queue.json")) as { themes: string[]; maxRunsPerTheme: number };
+    const pass = (...names: string[]) => names.flatMap((n) => (flag(args, n) !== undefined ? [`--${n}`, flag(args, n)!] : []));
+    const say = (o: Record<string, unknown>) => log(`AUTO_STATE ${JSON.stringify(o)}`);
+    const reset = () => { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1, 0, 5)).toISOString(); };
+    for (const t of queue.themes) {
+      if (!existsSync(join(ROOT, `art-pipeline/themes/${t}.json`))) { log(`${t}: no theme file yet, skipped`); continue; }
+      let f = readRuns(outRoot, t);
+      if (f.adopted) continue;
+      const th = parseTheme(load(join(ROOT, `art-pipeline/themes/${t}.json`)));
+      const want = Math.min(limits.candidatesPerRun, th.directions.length);
+      const stopped = (r: { note?: string }) => /stopped at a limit/.test(r.note ?? "");
+      const live = () => f.runs.flatMap((r) => r.candidates).filter((c) => c.status === "candidate");
+      for (let attempt = 0; attempt < queue.maxRunsPerTheme; attempt++) {
+        f = readRuns(outRoot, t);
+        const last = f.runs[f.runs.length - 1];
+        const settled = last && !stopped(last) && last.candidates.length >= want;
+        if (!settled) {
+          const left = limits.maxNeuronsPerDay - usedToday(readAllRuns(outRoot), Date.now()).neurons;
+          if (left < 600) return say({ state: "waiting_quota", theme: t, resumeAt: reset(), next: last && stopped(last) ? `run ${t} --resume ${last.id}` : `run ${t}` });
+          await command(["run", t, ...(last && stopped(last) ? ["--resume", last.id] : []), ...pass("out", "work")]);
+          f = readRuns(outRoot, t);
+          const now = f.runs[f.runs.length - 1];
+          if (stopped(now)) return say({ state: "waiting_quota", theme: t, resumeAt: reset(), next: `run ${t} --resume ${now.id}` });
+        }
+        await command(["verify", t, ...pass("out", "shots")]);
+        await command(["publish", t, ...pass("out")]).catch(() => undefined);
+        f = readRuns(outRoot, t);
+        if (live().length) break;
+        log(`${t}: no candidate passed the gate (run ${attempt + 1}/${queue.maxRunsPerTheme})`);
+        if (attempt + 1 < queue.maxRunsPerTheme) { f.runs[f.runs.length - 1].note = `${f.runs[f.runs.length - 1].note ?? ""} | no candidate passed the gate`.trim(); writeRuns(outRoot, f); }
+      }
+      f = readRuns(outRoot, t);
+      if (!live().length) return say({ state: "needs_attention", theme: t, reason: "no candidate passed the gate in the allowed runs" });
+      log(`${t}: ${live().length} candidate(s) ready for the lab`);
+    }
+    return say({ state: "all_ready" });
+  }
 
   if (cmd === "doctor") {
     const live = args.includes("--live") ? { generate: async () => { const p = providerById(cfg.concept); const r = await p.generate({ prompt: "a calm deep blue ocean seen from above, soft light, digital illustration", width: 512, height: 512, seed: 1, steps: 2 }); return { bytes: r.image.length, neurons: r.neurons }; } } : null;
@@ -150,6 +221,7 @@ async function main() {
     const cacheDir = importDir || fixture ? undefined : join(resolve(flag(args, "work") ?? process.env.ART_WORK_DIR ?? defaultWork), theme.theme, runId);
     const runner = new Runner({
       theme, limits, codec, concept, assets, fallback, outRoot, runId, cacheDir, now: () => new Date(), usage, importDir, log,
+      learned: learnedHints(readAllRuns(outRoot)),
       judge: limits.judge.enabled && process.env.ANTHROPIC_API_KEY ? (png) => judgeSheet(png, limits.judge.model) : undefined,
     });
     const rec = await runner.run();
@@ -166,7 +238,8 @@ async function main() {
     for (const c of rec.candidates) log(`  ${c.pack}: score ${c.score}, consistency ${c.consistency}, texture ${c.textureMB} MB`);
     return;
   }
-  throw new Error(`Unknown command "${cmd}". Use plan, run, import, validate, status, adopt, verify or doctor.`);
+  throw new Error(`Unknown command "${cmd}". Use plan, run, import, validate, status, adopt, verify, usage, publish, auto or doctor.`);
 }
 
-main().catch((e) => { console.error(`error: ${(e as Error).message}`); process.exit(1); });
+reexecThroughProxy();
+command(process.argv.slice(2)).catch((e) => { console.error(`error: ${(e as Error).message}`); process.exit(1); });

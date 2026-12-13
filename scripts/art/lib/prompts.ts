@@ -78,6 +78,27 @@ export function refineHints(failed: { id: string }[]): string {
   return out.slice(0, 3).join(" ");
 }
 
+/**
+ * Feedback loop: what the measured checks failed on in EARLIER runs (RunRecord.failures, every theme) becomes prompt text for the first attempt of the next
+ * run, so the same failure is not paid for again. A check counts when it failed in at least 40% of at least 6 attempts of that asset kind.
+ */
+export function learnedHints(files: { runs: { failures?: Record<string, { attempts: number; checks: Record<string, number> }> }[] }[]): Record<string, string> {
+  const sum: Record<string, { attempts: number; checks: Record<string, number> }> = {};
+  for (const f of files) for (const r of f.runs) for (const [kind, v] of Object.entries(r.failures ?? {})) {
+    const t = (sum[kind] ??= { attempts: 0, checks: {} });
+    t.attempts += v.attempts;
+    for (const [id, n] of Object.entries(v.checks)) t.checks[id] = (t.checks[id] ?? 0) + n;
+  }
+  const out: Record<string, string> = {};
+  for (const [kind, t] of Object.entries(sum)) {
+    if (t.attempts < 6) continue;
+    const bad = Object.entries(t.checks).filter(([, n]) => n / t.attempts >= 0.4).sort((a, b) => b[1] - a[1]).map(([id]) => ({ id }));
+    const h = refineHints(bad);
+    if (h) out[kind] = h;
+  }
+  return out;
+}
+
 /** Deterministic seeds: the same run id and asset always asks for the same pictures, so a failed run can be repeated. */
 export function seedFor(runId: string, key: string, attempt = 0): number {
   let h = 2166136261;

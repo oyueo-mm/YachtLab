@@ -12,6 +12,8 @@ export type Limits = {
   maxRetriesPerAsset: number;
   /** Pictures scoring below this (0..1) are improved by retrying with the failed checks added to the prompt. 0 = off. */
   qualityTarget: number;
+  /** A candidate under this measured score (or one whose render check found problems) is not put into the lab. Objective problems only; taste is the OWNER's. */
+  publishMinScore: number;
   /** Retries spent only on improvement (not on hard failures) in one run, so quality chasing cannot eat the whole image budget. */
   maxImproveRetriesPerRun: number;
   maxUsdPerRun: number;
@@ -28,6 +30,7 @@ export const DEFAULT_LIMITS: Limits = {
   maxImagesPerDay: 150,
   maxRetriesPerAsset: 2,
   qualityTarget: 0.75,
+  publishMinScore: 0.65,
   maxImproveRetriesPerRun: 12,
   maxUsdPerRun: 0,
   maxUsdPerDay: 0,
@@ -48,6 +51,7 @@ export function parseLimits(raw: unknown): Limits {
     maxImagesPerDay: n(o.maxImagesPerDay, DEFAULT_LIMITS.maxImagesPerDay, 1, 2000),
     maxRetriesPerAsset: n(o.maxRetriesPerAsset, DEFAULT_LIMITS.maxRetriesPerAsset, 0, 5),
     qualityTarget: n(o.qualityTarget, DEFAULT_LIMITS.qualityTarget, 0, 1),
+    publishMinScore: n(o.publishMinScore, DEFAULT_LIMITS.publishMinScore, 0, 1),
     maxImproveRetriesPerRun: n(o.maxImproveRetriesPerRun, DEFAULT_LIMITS.maxImproveRetriesPerRun, 0, 100),
     maxUsdPerRun: n(o.maxUsdPerRun, 0),
     maxUsdPerDay: n(o.maxUsdPerDay, 0),

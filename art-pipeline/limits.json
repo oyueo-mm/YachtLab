@@ -4,6 +4,7 @@
   "maxImagesPerDay": 150,
   "maxRetriesPerAsset": 2,
   "qualityTarget": 0.75,
+  "publishMinScore": 0.65,
   "maxImproveRetriesPerRun": 12,
   "maxUsdPerRun": 0,
   "maxUsdPerDay": 0,

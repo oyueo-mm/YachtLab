@@ -11,7 +11,7 @@ import { alphaBounds, blankRgba, chromaKey, colorTransfer, coverCrop, crop, deri
 import { buildPrompt, keyOf, posePrompt, recommendDirections, refineHints, seedFor } from "./prompts";
 import { estimate } from "./providers";
 import { validatePack } from "./validate";
-import type { AssetSpec, CandidateRecord, Direction, Evaluation, Provider, Rgba, RunRecord, RunsFile, ThemeFile } from "./types";
+import type { AssetSpec, CallLog, CandidateRecord, Direction, Evaluation, Provider, Rgba, RunRecord, RunsFile, ThemeFile } from "./types";
 
 /**
  * ART-PIPELINE-1: the orchestrator. Stage 1 asks for one concept picture of the empty board per art direction (a few seeds each) and ranks them by
@@ -35,18 +35,34 @@ export type Deps = {
   judge?: (png: Uint8Array) => Promise<JudgeResult>;
   /** Import mode: one direction named by the caller, no concept stage, no retries. */
   importDir?: string;
+  /** Prompt sentences learned from earlier runs' failures, by asset kind (concept, base, sprite, actor, particle, overlay), applied to the first attempt. */
+  learned?: Record<string, string>;
   /** Raw provider answers are kept here by key and attempt; a stopped run (free quota used up) is resumed with the same run id and replays them for free. */
   cacheDir?: string;
   log: (s: string) => void;
 };
 
 const MARGIN = 2;
+const a0Hints = (learned: Record<string, string> | undefined, kind: string) => learned?.[kind] ?? "";
+
+/** Generation size for an asset: twice the final size on the long side (rounded up to 256, within 512..1024), in the asset's own aspect when the provider controls it. Fewer 512-px tiles = fewer neurons. */
+export function genDims(spec: AssetSpec, aspectControl: boolean): [number, number] {
+  if (!aspectControl) return [1024, 1024];
+  const [w, h] = spec.size, long = Math.min(1024, Math.max(512, Math.ceil((Math.max(w, h) * 2) / 256) * 256));
+  const k = long / Math.max(w, h), gw = Math.round((w * k) / 64) * 64, gh = Math.round((h * k) / 64) * 64;
+  return [Math.max(256, Math.min(1024, gw)), Math.max(256, Math.min(1024, gh))];
+}
 type Concept = { direction: Direction; seed: number; image: Rgba; ev: Evaluation; score: number };
 
 export class Runner {
   readonly meter: Meter;
   /** Improvement-only retries spent so far in this run. */
   improved = 0;
+  /** Compact log of every provider call (see CallLog) and the failed checks per asset kind: both go into the run record. */
+  readonly calls: CallLog[] = [];
+  readonly failures: Record<string, { attempts: number; checks: Record<string, number> }> = {};
+  /** Pictures generated once for the whole run and used by every candidate (neutral overlays and particles). */
+  private readonly shared = new Map<string, Rgba>();
   /** Calls answered from the cache of an earlier, stopped run (not charged). */
   replayed = 0;
   constructor(private readonly d: Deps) { this.meter = new Meter(d.limits, d.usage); }
@@ -56,12 +72,14 @@ export class Runner {
    * Auto-improvement: a picture that passes the gates but scores under `qualityTarget` is also retried (while the run's improvement budget lasts), and the
    * failed measurements of the previous attempt are added to the prompt. The best attempt is kept.
    */
-  private async gen<T>(p: Provider, key: string, tag: string, req: { prompt: string; width: number; height: number; references?: Uint8Array[] }, accept: (img: Rgba) => { value: T; ok: boolean; q: number; ev?: Evaluation }): Promise<T> {
+  private async gen<T>(p: Provider, key: string, tag: string, req: { prompt: string; width: number; height: number; references?: Uint8Array[]; kind?: string }, accept: (img: Rgba) => { value: T; ok: boolean; q: number; ev?: Evaluation }): Promise<T> {
     const tries = this.d.importDir ? 1 : 1 + this.d.limits.maxRetriesPerAsset;
     const target = this.d.importDir || key.startsWith("concept-") ? 0 : this.d.limits.qualityTarget; // concepts already get several seeds per direction
-    let best: { value: T; q: number } | null = null, lastErr: unknown = null, hints = "";
+    const kind = req.kind ?? "base";
+    let best: { value: T; q: number } | null = null, lastErr: unknown = null, hints = a0Hints(this.d.learned, kind);
     for (let a = 0; a < tries; a++) {
-      const full = { ...req, prompt: hints ? `${req.prompt} ${hints}` : req.prompt, seed: seedFor(this.d.runId, key, a), steps: undefined as number | undefined, tag };
+      const { kind: _k, ...rest } = req; void _k;
+      const full = { ...rest, prompt: hints ? `${req.prompt} ${hints}` : req.prompt, seed: seedFor(this.d.runId, key, a), steps: undefined as number | undefined, tag };
       const cacheFile = this.d.cacheDir ? join(this.d.cacheDir, `${p.caps.id}__${key}.${a}.img`) : null;
       const est = estimate(p, full);
       try {
@@ -70,12 +88,16 @@ export class Runner {
         else {
           this.meter.charge(p.caps, est, a > 0);
           out = await p.generate(full);
+          this.calls.push([p.caps.id, full.width, full.height, full.references?.length ?? 0, tag, Math.round(est.neurons * 10) / 10, "ok"]);
           this.meter.settle(p.caps, est, out);
           if (cacheFile) { mkdirSync(this.d.cacheDir!, { recursive: true }); writeFileSync(cacheFile, out.image); }
         }
         const r = accept(await this.d.codec.decode(out.image));
         if (!best || r.q > best.q) best = { value: r.value, q: r.q };
         const good = r.ok && r.q >= target;
+        const f = (this.failures[kind] ??= { attempts: 0, checks: {} }); f.attempts++;
+        for (const c of r.ev?.checks ?? []) if (c.score < 0.6) f.checks[c.id] = (f.checks[c.id] ?? 0) + 1;
+        if (!good) { const l = this.calls[this.calls.length - 1]; if (l && l[4] === tag) l[6] = "retry"; }
         if (good) return r.value;
         if (r.ok && a + 1 < tries) {
           // only quality is short: spend from the improvement budget, or stop here with the best attempt
@@ -87,6 +109,7 @@ export class Runner {
       } catch (e) {
         if (e instanceof LimitError) throw e;
         lastErr = e; this.meter.failed++;
+        { const l = this.calls[this.calls.length - 1]; if (l && l[4] === tag && l[6] === "ok") l[6] = "error"; }
         this.d.log(`  retry ${key}: ${(e as Error).message}`);
       }
     }
@@ -115,7 +138,7 @@ export class Runner {
         const key = `concept-${dir.id}${s}`;
         this.d.log(`concept ${dir.id}${s + 1}`);
         const long = 1024, w = bw >= bh ? long : Math.round((long * bw) / bh), h = bw >= bh ? Math.round((long * bh) / bw) : long;
-        const c = await this.gen(this.d.concept, key, this.d.importDir ? "base" : key, { prompt: buildPrompt(theme, dir, spec), width: w, height: h }, (img) => {
+        const c = await this.gen(this.d.concept, key, this.d.importDir ? "base" : key, { prompt: buildPrompt(theme, dir, spec), width: w, height: h, kind: "concept" }, (img) => {
           const [x, y, cw, ch] = coverCrop(img.w, img.h, bw, bh);
           const cropped = crop(img, x, y, cw, ch);
           const ev = evaluateAsset("base", cropped, { direction: dir, upscale: bw / cw });
@@ -153,6 +176,32 @@ export class Runner {
     return borderOpaque(keyed) > 0.4 ? cutBackground(keyed) : keyed;
   }
 
+  /**
+   * Recovery without paying for another picture: tries the key colour, the border flood fill and both together on the SAME generated picture and keeps
+   * the cut-out the measurements like best. Only when none of them works does the caller ask the provider again.
+   */
+  private cutOutBest(spec: AssetSpec, raw: Rgba, direction: Direction, anchor: ReturnType<typeof dominantPalette>): Rgba {
+    const first = this.cutOut(spec, raw);
+    if (borderOpaque(first) < 0.05 && !this.suspect(first)) return first;
+    const keyed = chromaKey(raw, keyOf(spec));
+    const variants = [first, cutBackground(raw), keyed];
+    let best = first, bestScore = -1;
+    for (const v of variants) {
+      const t = alphaBounds(v) ? unionTrim([v], MARGIN)[0] : v;
+      const ev = evaluateAsset(spec.kind, t, { direction, keyHex: keyOf(spec), anchor });
+      const q = ev.hardFail ? Math.min(ev.score, 0.3) : ev.score;
+      if (q > bestScore) { best = v; bestScore = q; }
+    }
+    return best;
+  }
+
+  /** A cut-out that left (nearly) the whole picture standing, or took (nearly) everything, did not work. */
+  private suspect(img: Rgba): boolean {
+    let c = 0; for (let i = 0; i < img.w * img.h; i += 3) if (img.data[i * 4 + 3] > 8) c++;
+    const cov = c / (img.w * img.h / 3);
+    return cov > 0.85 || cov < 0.005;
+  }
+
   private async fit(spec: AssetSpec, img: Rgba, anchor: Rgba, refs: boolean): Promise<Rgba> {
     const inner: [number, number] = [spec.size[0] - MARGIN * 2, spec.size[1] - MARGIN * 2];
     const [w, h] = fitBox(img.w - MARGIN * 2, img.h - MARGIN * 2, inner[0], inner[1]);
@@ -187,7 +236,7 @@ export class Runner {
     const baseSpec = theme.assets.find((a) => a.kind === "base")!;
     if (this.d.assets.caps.aspectControl && refsOk && bw / c.image.w > 1.3) {
       try {
-        const g = await this.gen(this.d.assets, `base-${name}`, "base", { prompt: posePrompt(buildPrompt(theme, c.direction, baseSpec), "same scene composition at higher detail", true), width: bw, height: bh, references: [anchorPng] }, (img) => {
+        const g = await this.gen(this.d.assets, `base-${name}`, "base", { prompt: posePrompt(buildPrompt(theme, c.direction, baseSpec), "same scene composition at higher detail", true), width: bw, height: bh, references: [anchorPng], kind: "base" }, (img) => {
           const [x, y, cw, ch] = coverCrop(img.w, img.h, bw, bh); const cr = crop(img, x, y, cw, ch);
           const ev = evaluateAsset("base", cr, { direction: c.direction, upscale: bw / cw });
           return { value: { image: cr, ev }, ok: !ev.hardFail, q: ev.score, ev };
@@ -205,11 +254,13 @@ export class Runner {
       const prompt0 = buildPrompt(theme, c.direction, spec);
       try {
         if (spec.kind === "overlay") {
-          const img = await this.genWithFallback(`${name}-${spec.id}`, spec.id, { prompt: prompt0, width: spec.size[0], height: spec.size[1], references: refsOk ? [anchorPng] : [] }, (raw) => {
+          const shareOverlay = spec.share !== false;
+          const img = (shareOverlay ? this.shared.get(spec.id) : undefined) ?? await this.genWithFallback(`${name}-${spec.id}`, spec.id, { prompt: prompt0, width: spec.size[0], height: spec.size[1], references: refsOk ? [anchorPng] : [], kind: "overlay" }, (raw) => {
             const [x, y, cw, ch] = coverCrop(raw.w, raw.h, spec.size[0], spec.size[1]);
             const ev = evaluateAsset("overlay", crop(raw, x, y, cw, ch), { direction: c.direction, tile: spec.tile });
             return { value: crop(raw, x, y, cw, ch), ok: !ev.hardFail, q: ev.score, ev };
           });
+          if (shareOverlay) this.shared.set(spec.id, img);
           let o = await codec.resize(img, spec.size[0], spec.size[1]);
           if (spec.tile) o = makeSeamless(o);
           o = colorTransfer(o, c.image, refsOk ? 0.25 : 0.5);
@@ -219,11 +270,12 @@ export class Runner {
         } else if (spec.kind === "actor") {
           const fr = spec.frames!;
           const poseImgs: Rgba[] = [];
+          const [gw, gh] = genDims(spec, this.d.assets.caps.aspectControl);
           for (let p = 0; p < fr.poses.length; p++) {
             const refs = refsOk ? [anchorPng, ...(poseImgs[0] ? [await codec.png(poseImgs[0])] : [])] : [];
             const prompt = posePrompt(buildPrompt(theme, c.direction, spec, fr.poses[p]), fr.poses[p], refs.length > 1);
-            const keyed = await this.genWithFallback(`${name}-${spec.id}-${p}`, `${spec.id}-${p + 1}`, { prompt, width: 1024, height: 1024, references: refs }, (raw) => {
-              const k = this.cutOut(spec, raw);
+            const keyed = await this.genWithFallback(`${name}-${spec.id}-${p}`, `${spec.id}-${p + 1}`, { prompt, width: gw, height: gh, references: refs, kind: "actor" }, (raw) => {
+              const k = this.cutOutBest(spec, raw, c.direction, anchorPal);
               const t = alphaBounds(k) ? unionTrim([k], MARGIN)[0] : k;
               const ev = evaluateAsset("actor", t, { direction: c.direction, keyHex: keyOf(spec), anchor: anchorPal });
               return { value: k, ok: !ev.hardFail, q: ev.score, ev };
@@ -243,12 +295,15 @@ export class Runner {
           items.push({ spec, file: await save(spec.id, sheet.image, "art"), w: sheet.image.w, h: sheet.image.h, sheet: { cols: sheet.cols, rows: sheet.rows, frames: sheet.frames, fps: fr.fps } });
           thumbs.push(frames[0]);
         } else {
-          const res = await this.genWithFallback(`${name}-${spec.id}`, spec.id, { prompt: prompt0, width: 1024, height: 1024, references: refsOk ? [anchorPng] : [] }, (raw) => {
-            const k = this.cutOut(spec, raw);
+          const shareThis = spec.kind === "particle" && spec.share !== false;
+          const [gw, gh] = genDims(spec, this.d.assets.caps.aspectControl);
+          const res = (shareThis ? this.shared.get(spec.id) : undefined) ?? await this.genWithFallback(`${name}-${spec.id}`, spec.id, { prompt: prompt0, width: gw, height: gh, references: refsOk ? [anchorPng] : [], kind: spec.kind }, (raw) => {
+            const k = this.cutOutBest(spec, raw, c.direction, anchorPal);
             const t = alphaBounds(k) ? unionTrim([k], MARGIN)[0] : k;
             const ev = evaluateAsset(spec.kind, t, { direction: c.direction, keyHex: keyOf(spec), anchor: anchorPal });
             return { value: k, ok: !ev.hardFail, q: ev.score, ev };
           });
+          if (shareThis) this.shared.set(spec.id, res);
           const done = await this.finishSingle(spec, res, c.image, refsOk);
           evals.push(evaluateAsset(spec.kind, done, { direction: c.direction, keyHex: keyOf(spec), anchor: anchorPal }));
           items.push({ spec, file: await save(spec.id, done, "art"), w: done.w, h: done.h });
@@ -332,7 +387,7 @@ export class Runner {
       id: this.d.runId, at: this.d.now().toISOString(), theme: theme.theme,
       provider: { concept: this.d.concept.caps.id, assets: this.d.assets.caps.id, fallbackUsed: false },
       stage: "candidates", directions: recommendDirections(theme).filter((d) => chosen.some((c) => c.direction.id === d.id)),
-      ...used, candidates, ...(note ? { note } : {}),
+      ...used, candidates, ...(note ? { note } : {}), calls: this.calls, failures: this.failures,
     };
   }
 }

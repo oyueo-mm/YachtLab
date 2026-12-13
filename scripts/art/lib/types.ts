@@ -46,6 +46,8 @@ export type AssetSpec = {
   use?: Record<string, unknown>;
   /** Also asks the evaluator for a glow mask (emissive) for this sprite. */
   glow?: boolean;
+  /** Generated once per run and reused by every candidate (overlays and particles that are neutral light or air: caustics, light shafts, bubbles). Default true for overlay/particle. */
+  share?: boolean;
 };
 
 export type MapRule = {
@@ -156,6 +158,13 @@ export type RunRecord = {
   usd: number;
   candidates: CandidateRecord[];
   note?: string;
+  /** Every provider call of the run (compact), for the usage report by model, size and asset. Estimates; the dashboard total is the truth. */
+  calls?: CallLog[];
+  /** What the measured checks failed on, per asset kind: {attempts, checks: {checkId: times failed}}. The next run learns prompt hints from this. */
+  failures?: Record<string, { attempts: number; checks: Record<string, number> }>;
 };
+
+/** [model id, width, height, references, tag (asset), estimated neurons, outcome: ok | retry | error] */
+export type CallLog = [string, number, number, number, string, number, "ok" | "retry" | "error"];
 
 export type RunsFile = { format: "yachtlab-art-runs/1"; theme: string; runs: RunRecord[]; adopted?: { pack: string; at: string } | null };

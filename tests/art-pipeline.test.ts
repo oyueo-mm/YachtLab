@@ -9,13 +9,14 @@ import { fixtureMaker } from "../scripts/art/lib/fixture";
 import { judgeSheet } from "../scripts/art/lib/judge";
 import { DEFAULT_LIMITS, LimitError, Meter, parseLimits, usedToday } from "../scripts/art/lib/limits";
 import { packSheet, pingPong } from "../scripts/art/lib/pack";
-import { adopt, nextRunId, readRuns, Runner, writeRuns } from "../scripts/art/lib/pipeline";
+import { adopt, genDims, nextRunId, readRuns, Runner, writeRuns } from "../scripts/art/lib/pipeline";
+import { calibration, usageReport } from "../scripts/art/lib/usage";
 import { alphaStats, blankRgba, boxBlur, centreCalm, chromaKey, colorTransfer, coverCrop, deriveMaps, dominantPalette, fitBox, grayOf, makeSeamless, paletteDistance, resize, seamRatio } from "../scripts/art/lib/pixels";
 import { decodePng, encodePng } from "../scripts/art/lib/png";
 import { borderOpaque, cutBackground } from "../scripts/art/lib/bg";
 import { doctor } from "../scripts/art/lib/doctor";
 import { alphaCentroid, dissolve, evaluateFrames, loopFrames, registerFrames } from "../scripts/art/lib/frames";
-import { buildPrompt, refineHints, seedFor } from "../scripts/art/lib/prompts";
+import { buildPrompt, learnedHints, refineHints, seedFor } from "../scripts/art/lib/prompts";
 import { cfFlux1Schnell, cfFlux2Klein4b, estimate, fixtureProvider, folderProvider, neuronsSchnell, openaiImage } from "../scripts/art/lib/providers";
 import { insideArtPacks } from "../scripts/art/lib/paths";
 import { parseTheme } from "../scripts/art/lib/theme";
@@ -331,7 +332,10 @@ describe("a whole run with test charts", () => {
     try {
       const rec = await make(out).run();
       expect(rec.candidates).toHaveLength(LIMITS.candidatesPerRun);
-      expect(rec.counts.generated).toBe(LIMITS.seedsPerDirection * THEME.directions.length + LIMITS.candidatesPerRun * 16);
+      // neutral overlays and particles are generated once per run and shared by every candidate
+      const sharedN = THEME.assets.filter((a) => (a.kind === "overlay" || a.kind === "particle") && a.share !== false).length;
+      expect(rec.counts.generated).toBe(LIMITS.seedsPerDirection * THEME.directions.length + LIMITS.candidatesPerRun * 16 - (LIMITS.candidatesPerRun - 1) * sharedN);
+      expect(rec.calls!.length).toBe(rec.counts.generated + rec.counts.retries);
       expect(rec.usd).toBe(0);
       expect(rec.candidates.map((c) => c.score)).toEqual([...rec.candidates.map((c) => c.score)].sort((a, b) => b - a));
       for (const c of rec.candidates) {
@@ -562,5 +566,45 @@ describe("background removal that does not trust the model's key colour", () => 
   });
   it("a picture that already has a transparent border is left alone", () => {
     expect(borderOpaque(blankRgba(10, 10))).toBe(0);
+  });
+});
+
+describe("ART-PIPELINE-1 efficiency and queue", () => {
+  const spec = (w: number, h: number) => ({ id: "x", kind: "sprite", size: [w, h] } as unknown as Parameters<typeof genDims>[0]);
+  it("asks for the smallest picture that still gives twice the final size", () => {
+    expect(genDims(spec(128, 128), true)).toEqual([512, 512]);
+    const [w, h] = genDims(spec(200, 100), true);
+    expect(Math.max(w, h)).toBeGreaterThanOrEqual(400);
+    expect(Math.max(w, h)).toBeLessThanOrEqual(1024);
+    expect(w / h).toBeCloseTo(2, 0);
+    expect(genDims(spec(2000, 1000), true)[0]).toBe(1024);
+    expect(genDims(spec(100, 100), false)).toEqual([1024, 1024]);
+  });
+  const runs = (calls: unknown[]): RunsFile[] => [{ theme: "t", runs: [{ calls } as never] } as never];
+  it("reports neuron use by model and calibrates against the dashboard", () => {
+    const f = runs([["klein", 512, 512, 1, "base-1", 100, "ok"], ["klein", 512, 512, 1, "base-1", 100, "retry"], ["schnell", 1024, 1024, 0, "concept-A", 40, "ok"]]);
+    const rows = usageReport(f, "model");
+    expect(rows[0]).toMatchObject({ key: "klein", calls: 2, retries: 1, neurons: 200 });
+    expect(usageReport(f, "asset").map((r) => r.key)).toContain("base");
+    expect(calibration(f, "klein", 300)).toBe(1.5);
+    expect(calibration(f, "missing", 300)).toBeNull();
+  });
+  it("learns hints only from checks that fail often enough over enough attempts", () => {
+    const mk = (attempts: number, n: number) => [{ runs: [{ failures: { sprite: { attempts, checks: { "key-clean": n } } } }] }];
+    expect(learnedHints(mk(3, 3))).toEqual({});
+    expect(learnedHints(mk(10, 1))).toEqual({});
+    const h = learnedHints(mk(10, 6));
+    expect(Object.keys(h)).toContain("sprite");
+  });
+  it("every theme file parses and the queue lists exactly the theme files", () => {
+    const dir = new URL("../art-pipeline/themes/", import.meta.url);
+    const files = readdirSync(dir).filter((n) => n.endsWith(".json")).map((n) => n.replace(/\.json$/, "")).sort();
+    const queue = JSON.parse(readFileSync(new URL("../art-pipeline/queue.json", import.meta.url), "utf8")) as { themes: string[] };
+    expect([...queue.themes].sort()).toEqual(files);
+    for (const n of files) {
+      const t = parseTheme(JSON.parse(readFileSync(new URL(`${n}.json`, dir), "utf8")));
+      expect(t.directions.length).toBe(3);
+      expect(t.assets.length).toBeGreaterThanOrEqual(6);
+    }
   });
 });
