@@ -1162,7 +1162,7 @@ table {
   padding: 10px 12px;
 }
 .small-note {
-  font-size: 10px;
+  font-size: var(--t-micro);
   line-height: 1.9;
   color: var(--muted);
 }
@@ -2806,7 +2806,7 @@ input[type="range"],
 .record-information{display:flex;flex-direction:column;gap:6px;min-width:0;}
 .record-main{display:flex;align-items:center;gap:9px;min-width:0;}
 .record-main strong{font-weight:650;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.record-main .record-outcome{font-size:10px;flex:0 0 auto;color:var(--muted);}
+.record-main .record-outcome{font-size:var(--t-micro);flex:0 0 auto;color:var(--muted);}
 .record-main .record-outcome.win{color:var(--red-deep);font-weight:700;}
 .record-information>p{color:var(--muted);font-size:11px;}
 .record-score{font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;}
