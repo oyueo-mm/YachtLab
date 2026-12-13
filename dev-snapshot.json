@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 233,
-  "active": 128,
+  "tasks": 234,
+  "active": 129,
   "byStage": {
    "done": 93,
    "deploy": 9,
    "dev": 43,
-   "verify": 63,
+   "verify": 64,
    "merge": 8,
    "research": 12,
    "live": 4,
@@ -1543,6 +1543,65 @@
     "시제품의 '기존'은 저장소의 실제 board-scene.ts·BoardFx 입자·Lv.1 CSS를 번들해 실행",
     "화산은 기존 구현을 보존하고 용암 강·분화구 등 증분만 추가",
     "상용 게임 레퍼런스 웹 조사는 이번 시제품 단계에서 수행하지 않음"
+   ]
+  },
+  {
+   "id": "BOARD-ART-REBUILD-3-SEA-CHART",
+   "goal": "OWNER 12-13 BOARD-ART-REBUILD-3 §1: 해도(board.sea_chart)를 대항해시대 고지도로 재설계(양피지·해안선·수심선·방위선·나침반·판화풍 삽화, Lv.1 정지/Lv.2 범선 항해·항로 기록/Lv.3 잉크 물결). 경제·ID·물리·보드 고정 불변",
+   "cycle": "NEXT-UX",
+   "track": "ART-REBUILD",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": "P2",
+   "risk": "medium",
+   "thread": "Rebuild sea chart board",
+   "branch": "claude/project-thread-10x97t",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-13T17:29:39Z",
+   "lastStep": "판화풍 마감 + Canvas2D 폴백 재작성 + 구형 CSS 바탕 제거, tsc·격리 시험 통과, 폴백 Lv.2·3 렌더 확인",
+   "nextStep": "PR 병합 뒤 Pages 배포 확인",
+   "remaining": 3,
+   "remainingFirst": [
+    "독립 검증(medium)",
+    "OWNER 주관 품질 확인",
+    "실기기 GPU 성능 미측정"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": {
+    "status": "pending",
+    "sha": null
+   },
+   "merge": {
+    "state": "waiting",
+    "blockedBy": "verification-missing"
+   },
+   "deploy": {
+    "path": "pages",
+    "state": "pending",
+    "liveCheck": "not_run",
+    "blockedBy": null
+   },
+   "approvals": [],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "해도를 정지 층 텍스처 한 번 그리기 + 매 프레임 움직이는 층만 그리는 구조로 재작성, 1차 시안은 연구실 비교 항목으로 보존",
+    "Canvas2D 폴백을 새 디자인(같은 배치·해안·방위선·나침반·액자·바다뱀·범선)으로 재작성, CSS 구형 SVG 제거"
    ]
   },
   {
@@ -13660,7 +13719,7 @@
   ]
  },
  "decisions": {
-  "total": 632,
+  "total": 633,
   "latest": [
    {
     "n": 1440,
@@ -13715,6 +13774,12 @@
     "id": "D-1390",
     "title": "오늘의 요트 순위는 첫 공식 도전 점수로만 켜고, 추가 도전·최고 기록·추가 보상은 별도 스위치(DAILY_EXTRAS, 기본 꺼짐)로 분리한다(DAILY-NEXT-1 1부).",
     "file": "docs/context/decisions/D-1390.md"
+   },
+   {
+    "n": 1388,
+    "id": "D-1388",
+    "title": "해도 보드판(board.sea_chart)을 대항해시대 고지도로 재설계한다(BOARD-ART-REBUILD-3 §1).",
+    "file": "docs/context/decisions/D-1388.md"
    },
    {
     "n": 1385,
@@ -13895,12 +13960,6 @@
     "id": "D-1240",
     "title": "ENGINE-NEXT-3: 차세대(WebGL2) 보드판을 모든 보드판으로 확장하고, 롤아웃 플래그 + Canvas2D 폴백으로 묶음마다 운영에 반영한다 (2026-12-10, ENGINE-NEXT-3)",
     "file": "docs/context/decisions/D-1240.md"
-   },
-   {
-    "n": 1230,
-    "id": "D-1230",
-    "title": "ENGINE-NEXT-2B: 차세대 보드판은 WebGL2 관리자 연구실 시제품으로만 구현하고, 운영 보드판은 OWNER의 품질 판단 뒤에 바꾼다 (2026-12-09, ENGINE-NEXT-2)",
-    "file": "docs/context/decisions/D-1230.md"
    }
   ],
   "legacyCount": 431
