@@ -51,7 +51,7 @@ export class MetalScene implements Scene {
   }
   big(kind: "straight" | "full" | "small" | "bonus" | "yacht" | "win") {
     if (this.level < 3 || kind === "small") return;
-    this.flare = { t0: now(), s: kind === "yacht" || kind === "win" ? 1.2 : kind === "straight" ? 0.9 : 0.6 };
+    this.flare = { t0: now(), s: kind === "yacht" || kind === "win" ? 1.2 : kind === "straight" ? 0.9 : kind === "full" ? 0.48 : 0.6 };
     GL.forEach((_, i) => (this.glintAt[i] = now() + 0.05 * i));
   }
   busy() { const t = now(); return this.presses.length > 0 || (this.flare.s > 0 && t - this.flare.t0 < 2.2); }
