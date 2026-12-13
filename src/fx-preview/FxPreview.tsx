@@ -34,8 +34,10 @@ import { diceRenderer, motionLevel, useSettings, type DiceRenderer } from "../se
  * Settings are respected exactly as in a match: mute / effects volume, 효과 줄이기, 동작 줄이기,
  * 효과 품질 (adaptive tier), and the 3D / 2.5D choice. `renderer` can force "2.5d" for a comparison.
  */
-export type FxMoment = "yacht" | "straight" | "full" | "bonus" | "win";
+export type FxMoment = "yacht" | "straight" | "small" | "full" | "bonus" | "win";
 export type FxPreviewSound = "throw" | "impact" | "clack" | "roll" | "land" | "accent" | "board" | FxMoment;
+/** Combinations whose record celebration the preview can replay (SHOP-PREVIEW-NEXT-1 adds small / full). */
+export type FxScoreCategory = "small" | "full" | "large" | "yacht";
 export type FxPreviewHandle = {
   /** A real throw of the dice that are not held (random faces). */
   roll: () => void;
@@ -51,7 +53,7 @@ export type FxPreviewHandle = {
    * The score celebration of a combination on the dice as they lie now (no throw): the dice spring up
    * as when the score is recorded in a match, and the board reacts (large straight / yacht).
    */
-  scoreFx: (category: "large" | "yacht") => void;
+  scoreFx: (category: FxScoreCategory) => void;
 };
 export type FxPreviewProps = {
   dice?: string | null;
@@ -79,6 +81,13 @@ const MOMENT_FACES: Record<Exclude<FxMoment, "win" | "bonus">, () => number[]> =
     return [triple, pair, triple, pair, triple].sort(() => Math.random() - 0.5);
   },
   yacht: () => Array(5).fill(1 + Math.floor(Math.random() * 6)),
+  // SHOP-PREVIEW-NEXT-1: four in a row + one stray face (never five in a row), shuffled
+  small: () => {
+    const start = 1 + Math.floor(Math.random() * 3);
+    const run = [0, 1, 2, 3].map((i) => start + i);
+    const stray = Math.random() < 0.5 ? run[0] : run[3];
+    return [...run, stray].sort(() => Math.random() - 0.5);
+  },
   straight: () => {
     const start = Math.random() < 0.5 ? 1 : 2;
     return [0, 1, 2, 3, 4].map((i) => start + i).sort(() => Math.random() - 0.5);
@@ -168,6 +177,7 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
         board: ["boardFx", { land: "chime" }],
         yacht: ["yachtHit", {}],
         straight: ["straightHit", {}],
+        small: ["smallHit", {}],
         full: ["fullHit", {}],
         bonus: ["bonusHit", {}],
         win: ["win", {}],
@@ -178,11 +188,13 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
     scoreFx: (category) => {
       unlockAudio();
       const v = 1 + Math.floor(Math.random() * 6);
-      const example = [0, 1, 2, 3, 4].map((id) => ({ id, value: category === "large" ? id + 1 : v, held: false }));
+      const pair = 1 + ((v + Math.floor(Math.random() * 5)) % 6);
+      const faces = category === "large" ? [1, 2, 3, 4, 5] : category === "small" ? MOMENT_FACES.small() : category === "full" ? [v, v, v, pair, pair] : Array(5).fill(v);
+      const example = faces.map((value, id) => ({ id, value, held: false }));
       setDice(example);
       setRolls(1);
       announceScore(example, category);
-      emitFx({ type: category === "large" ? "straight" : "yacht" });
+      emitFx({ type: category === "large" ? "straight" : category });
     },
     reset: () => {
       setDice((prev) => prev.map((d) => ({ ...d, held: false })));
