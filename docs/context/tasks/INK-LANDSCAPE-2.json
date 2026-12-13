@@ -1,0 +1,68 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "INK-LANDSCAPE-2",
+  "goal": "수묵 산수 보드판을 Claude가 직접 다시 그린다: 한지 질감·먹의 농담·산/소나무/폭포/구름/안개가 이어진 한 풍경, 학과 폭포·안개의 움직임, 주사위에 번지는 먹. Lv.1 정적 세계, Lv.2 같은 세계의 움직임, Lv.3 상호작용. 경제·ID·보드 고정·물리 불변",
+  "cycle": "POLISH-1",
+  "track": "INK-LANDSCAPE",
+  "status": "review",
+  "thread": "Rebuild ink-wash landscape board",
+  "branch": "claude/project-thread-1s18r6",
+  "prs": [],
+  "head": null,
+  "last_success_step": "그림·장면 구현, 연구실에서 Lv.1·2·3와 폰 세로 화면 렌더 확인(소프트웨어 렌더)",
+  "tests": [
+    {
+      "name": "vitest nextgfx-isolation·enhance-rules·art-pack-manifest",
+      "result": "pass"
+    },
+    {
+      "name": "tsc --noEmit",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "Playwright nextgfx-lab 시험 통과 확인(CI)",
+    "독립 검증(medium)",
+    "병합·Pages 배포 후 빌드 SHA·콘솔 확인"
+  ],
+  "decisions": [
+    {
+      "what": "그림을 코드로 직접 굽는다(그림 2:1, 핵심 구도는 가운데 640 폭), 이미지 생성 서비스는 쓰지 않는다",
+      "why": "OWNER 12-13 18:35 KST 지시: 이미지 자동 생성을 기다리지 않고 직접 구현",
+      "ref": "D-1350"
+    },
+    {
+      "what": "레거시 Canvas2D 장면(inkFloor)은 그대로 두고 WebGL2 장면만 교체",
+      "why": "폴백 경로와 다른 보드판 영향 없음",
+      "ref": "D-1350"
+    },
+    {
+      "what": "공용 파일은 art.ts 로더 3줄과 연구실 문구 1줄만 변경",
+      "why": "다른 보드판 스레드와 충돌 최소화",
+      "ref": "D-1350"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "유료 서비스·시크릿·Worker 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR 생성 후 CI·독립 검증 대기",
+    "OWNER 시각 확인 피드백으로 다듬기"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 그래픽 기능 구현",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "updated_at": "2026-12-13T09:49:26Z"
+}

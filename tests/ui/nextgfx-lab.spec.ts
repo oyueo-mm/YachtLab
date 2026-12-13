@@ -100,7 +100,9 @@ test("Lv.1은 멈춘 화면이고 Lv.2·Lv.3은 같은 배경을 유지한다", 
     await expect(page.locator(".ngx-stage canvas.nextgfx-canvas")).toBeVisible({ timeout: 60000 });
     await tap(lab.getByRole("button", { name: "Lv.1", exact: true }));
     await page.waitForTimeout(500);
-    const a = await coarse();
+    // a board whose pictures are baked on first use (수묵 산수) arrives once, a few seconds in: let the still frame settle before asserting it does not move
+    let a = await coarse();
+    for (let k = 0; k < 40; k++) { await page.waitForTimeout(500); const n = await coarse(); const moved = diff(a, n); a = n; if (moved < 1) break; }
     await page.waitForTimeout(400);
     const still = diff(a, await coarse());
     await tap(lab.getByRole("button", { name: "Lv.2", exact: true }));
