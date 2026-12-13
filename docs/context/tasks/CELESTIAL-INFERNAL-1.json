@@ -1,0 +1,96 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "CELESTIAL-INFERNAL-1",
+  "goal": "천국·지옥 신규 보드판 테마 기획과 관리자 연구실 시제품(방향 A/B, Lv.1~3, 족보별 연출, Canvas2D 폴백 쌍둥이, 주사위 조합 시너지 시연). 정식 등록·가격·뽑기 풀·출시 금지",
+  "cycle": "NEXT-UX",
+  "track": "BOARD-DIRECT",
+  "status": "in_progress",
+  "thread": "Prototype heaven and hell themes",
+  "branch": "claude/project-thread-06m3av",
+  "prs": [],
+  "head": null,
+  "last_success_step": "시제품 2종·연구실 연결·시험·기획 문서·결정 작성",
+  "tests": [
+    {
+      "name": "tsc --noEmit -p tsconfig.json",
+      "result": "pass"
+    },
+    {
+      "name": "vitest celestial-infernal·nextgfx-isolation (10건)",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright celestial-lab desktop·mobile (소프트웨어 렌더)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "OWNER 시안 확인(방향 A/B 선택, 컬렉션·등급 결정)",
+    "독립 검증·병합(병합 전담 스레드)",
+    "실기기 GPU 성능 측정(미측정)",
+    "선택 뒤 운영 이식(D-1410 방식 폴백, 카탈로그·경제는 별도 승인)"
+  ],
+  "decisions": [
+    {
+      "what": "시제품은 LAB_PROTOTYPE_BOARDS에만 두고 운영 목록·카탈로그·뽑기에 연결하지 않는다",
+      "why": "OWNER 시안 확인 전 등록·가격·풀·출시 금지",
+      "ref": "D-1420"
+    },
+    {
+      "what": "컬렉션(신화 보드+전설·신화 주사위)과 교차 시너지는 제안만, 등급·경제 미정",
+      "why": "OWNER 지시: 등급·경제 정책 미확정",
+      "ref": "D-1421"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "시안(방향 A/B)·컬렉션 등급·경제 결정(OWNER 확인 전 정식 등록·가격·뽑기 풀·출시 금지)",
+      "state": "pending"
+    }
+  ],
+  "next_steps": [
+    "PR 생성 후 독립 검증 대기",
+    "OWNER 시안 선택 대기"
+  ],
+  "delivery": {
+    "priority": "P2",
+    "risk": "medium",
+    "verification": {
+      "scope": "연구실 전용·운영 보드판·카탈로그·뽑기 불변·폴백 구도",
+      "status": "pending",
+      "sha": null
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "독립 검증 대기(PR 열기 전)"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "pending",
+      "live_check": "not_run"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "PR 준비"
+  },
+  "wait": {
+    "kind": "user_action",
+    "detail": "OWNER 시안 확인(방향 A/B 선택, 컬렉션 등급·경제 결정)",
+    "action": "연구실 차세대 보드판에서 천국·지옥 확인",
+    "since": "2026-12-13T00:00:00Z"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "rationale": "일반 기능 개발·연구실 시제품",
+    "verified": "unverifiable"
+  },
+  "updated_at": "2026-12-13T12:00:00Z"
+}
