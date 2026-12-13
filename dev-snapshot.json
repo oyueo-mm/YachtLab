@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 234,
-  "active": 129,
+  "tasks": 235,
+  "active": 130,
   "byStage": {
    "done": 93,
    "deploy": 9,
-   "dev": 43,
+   "dev": 44,
    "verify": 64,
    "merge": 8,
    "research": 12,
@@ -2656,6 +2656,49 @@
    "targetDate": null,
    "decisions": [
     "기존 황금·네온 상품을 컬렉션에 편입하고 전설 주사위·보드판 각 1개 추가, 상점 전용(뽑기 풀 불변)"
+   ]
+  },
+  {
+   "id": "COLLECTION-6-MARBLE-XMAS",
+   "goal": "COLLECTION-6 §1·§2: 대리석 컬렉션(흰·흑 대리석 주사위+대리석 보드판)과 크리스마스 컬렉션 등록·전용 시너지, 크리스마스 상시 판매 전환(서버·클라이언트 판정 일치), 신규 기간 한정 상품 금지 원칙 기록",
+   "cycle": "NEXT-UX",
+   "track": "COSMETIC-COLLECTION",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": null,
+   "risk": null,
+   "thread": "Add marble and Christmas collections",
+   "branch": "claude/project-thread-3xc1tl",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-13T12:55:58Z",
+   "lastStep": "구현·관련 단위 시험 통과, 결정 D-1380·D-1381",
+   "nextStep": "전체 시험 → PR → 보안·경제 독립 검증",
+   "remaining": 4,
+   "remainingFirst": [
+    "vitest 전체",
+    "Playwright(상점 개수·시너지)",
+    "독립 검증(보안·경제)"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": null,
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "seasonActive를 항상 참으로 하고 시즌 시작·종료·문구를 없앰(뽑기 풀 시즌 합류는 now가 있으면 항상)",
+    "대리석 시너지는 발광·금빛·범용 파티클 없이 돌결 광택 줄, 흰/검은 톤 분리"
    ]
   },
   {
@@ -13719,7 +13762,7 @@
   ]
  },
  "decisions": {
-  "total": 633,
+  "total": 635,
   "latest": [
    {
     "n": 1440,
@@ -13786,6 +13829,18 @@
     "id": "D-1385",
     "title": "얼음 보드판 착지 균열은 한 개의 공용 계획(진행 곡선·시각표)으로 WebGL2·Canvas2D·효과음을 함께 움직이고, 0.5~0.9초 동안 끊어 가며 자란다(BOARD-TUNING-2 §6).",
     "file": "docs/context/decisions/D-1385.md"
+   },
+   {
+    "n": 1381,
+    "id": "D-1381",
+    "title": "대리석 컬렉션(흰·흑 대리석 주사위 + 대리석 보드판)과 크리스마스 컬렉션을 정식 컬렉션으로 등록하고 전용 시너지 연출을 둔다(COLLECTION-6).",
+    "file": "docs/context/decisions/D-1381.md"
+   },
+   {
+    "n": 1380,
+    "id": "D-1380",
+    "title": "기간 한정 판매를 당분간 적용하지 않는다: 크리스마스 컬렉션을 상시 판매로 전환하고, OWNER가 따로 요청하기 전까지 신규 기간 한정 상품을 도입하지 않는다(COLLECTION-6).",
+    "file": "docs/context/decisions/D-1380.md"
    },
    {
     "n": 1370,
@@ -13948,18 +14003,6 @@
     "id": "D-1260",
     "title": "ENGINE-NEXT-PERF-1: 차세대 보드판 진입 끊김은 품질을 낮추지 않고 공용 엔진의 컨텍스트·셰이더 관리로 줄인다 (2026-12-10, ENGINE-NEXT-PERF-1)",
     "file": "docs/context/decisions/D-1260.md"
-   },
-   {
-    "n": 1250,
-    "id": "D-1250",
-    "title": "DEVOPS-8: WebGL2 시험은 일반 시험과 동시에 돌리지 않고 샤드 안에서 단독 단계로 실행한다 (2026-12-10, DEVOPS-8)",
-    "file": "docs/context/decisions/D-1250.md"
-   },
-   {
-    "n": 1240,
-    "id": "D-1240",
-    "title": "ENGINE-NEXT-3: 차세대(WebGL2) 보드판을 모든 보드판으로 확장하고, 롤아웃 플래그 + Canvas2D 폴백으로 묶음마다 운영에 반영한다 (2026-12-10, ENGINE-NEXT-3)",
-    "file": "docs/context/decisions/D-1240.md"
    }
   ],
   "legacyCount": 431
