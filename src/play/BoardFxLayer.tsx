@@ -11,6 +11,7 @@ import { createScene, strengthOf, type Scene } from "./board-scene";
 import { hasCreatures } from "./creature-scene";
 import { isArtBoard } from "./board-art/index";
 import { hasNextScene } from "./board-scene-def";
+import { attachFallbackFloor } from "./board-fallback-floor";
 import { addFxLoad, fxTierParams, onFxTier } from "../fx-quality";
 import { TrayCanvas, type TrayPainter } from "./tray-canvas";
 import { nextBoardFailed, nextBoardWanted, markNextBoardFailed } from "./next-board-rollout";
@@ -95,6 +96,14 @@ export default function BoardFxLayer({ itemId, level, host, sound = true, legacy
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemId, buildLevel, budget <= 0, host, profile, next]);
+  // D-1410: while the WebGL2 scene is not in use (no WebGL2, software renderer, failure, "off"), a board that has one keeps its base artwork: the floor is the
+  // build-time still of that scene, not the older Canvas2D floor. Only effects are simplified.
+  const fallbackFloor = !legacy && !next && hasNextScene(itemId);
+  useEffect(() => {
+    const section = host.current;
+    if (!fallbackFloor || !itemId || !section) return;
+    return attachFallbackFloor(section, itemId);
+  }, [fallbackFloor, itemId, host]);
   // a level change keeps the scene and the renderer (no teardown, no flash): only the level in force moves
   useEffect(() => {
     const section = host.current;
