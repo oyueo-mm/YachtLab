@@ -1,0 +1,336 @@
+{
+  "format": "yachtlab-art-pipeline-theme/1",
+  "theme": "dessert_cafe",
+  "name": "디저트 카페",
+  "board": "dessert_cafe",
+  "brief": "Warm cafe table with a checked tablecloth and wooden edge; real props (cup, dessert plate, vase, napkin, spoon) are static at Lv.1. The middle of the picture stays calm and nearly empty so dice read clearly; all detail lives near the edges and corners. The middle is the tablecloth. Requirements: §8.",
+  "baseSize": [
+    2048,
+    1280
+  ],
+  "directions": [
+    {
+      "id": "A",
+      "name": "따뜻한 체크 식탁보",
+      "summary": "붉은 체크 식탁보와 나무 테이블의 아늑한 카페",
+      "style": "Polished digital painting for a premium mobile game, cosy cafe table seen from above, red and cream checked tablecloth, warm wooden edge, soft window light, appetising colours, cohesive illustration style.",
+      "palette": [
+        "#fff4e0",
+        "#e8c9a0",
+        "#c0392b",
+        "#8a5a3c",
+        "#5b3a29"
+      ],
+      "lighting": "warm soft window light from one side",
+      "avoid": "text, logos, people, harsh black outlines, photographic realism, clutter in the centre"
+    },
+    {
+      "id": "B",
+      "name": "파스텔 베이커리",
+      "summary": "연한 분홍과 민트의 파스텔 베이커리 테이블",
+      "style": "Polished digital painting for a premium mobile game, pastel bakery table seen from above, pink and mint gingham cloth, cream accents, sweet soft shapes, cohesive illustration style.",
+      "palette": [
+        "#fff0f3",
+        "#ffc8dd",
+        "#bde0fe",
+        "#a8e6cf",
+        "#ffe5b4"
+      ],
+      "lighting": "bright airy daylight",
+      "avoid": "text, logos, people, harsh black outlines, photographic realism, clutter in the centre"
+    },
+    {
+      "id": "C",
+      "name": "차분한 우드 카페",
+      "summary": "짙은 나무 테이블과 린넨 소품의 차분한 카페",
+      "style": "Polished digital painting for a premium mobile game, calm wooden cafe table seen from above with a linen runner, muted earthy colours, soft shadows, cohesive illustration style.",
+      "palette": [
+        "#2f2118",
+        "#6b4a35",
+        "#a47c5b",
+        "#d9c3a5",
+        "#f3ead9"
+      ],
+      "lighting": "warm low light with soft shadows",
+      "avoid": "text, logos, people, harsh black outlines, photographic realism, clutter in the centre"
+    }
+  ],
+  "maps": {
+    "interact": "all",
+    "emissiveThreshold": 40,
+    "roughness": 0.55
+  },
+  "assets": [
+    {
+      "id": "base",
+      "kind": "base",
+      "subject": "cosy cafe table seen from above with a checked tablecloth in the centre and wooden edges, a few small props near the edges",
+      "size": [
+        2048,
+        1280
+      ]
+    },
+    {
+      "id": "cup",
+      "kind": "sprite",
+      "subject": "a ceramic coffee cup on a saucer seen from above with a spoon",
+      "size": [
+        256,
+        256
+      ],
+      "use": {
+        "x": 0.1,
+        "y": 0.12,
+        "w": 0.09,
+        "z": 2,
+        "react": {
+          "push": 0.03,
+          "radius": 0.2,
+          "tilt": 3
+        },
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "plate",
+      "kind": "sprite",
+      "subject": "a small plate with a slice of strawberry cake",
+      "size": [
+        320,
+        288
+      ],
+      "use": {
+        "x": 0.9,
+        "y": 0.88,
+        "w": 0.11,
+        "z": 2,
+        "react": {
+          "push": 0.02,
+          "radius": 0.2,
+          "tilt": 3
+        },
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "vase",
+      "kind": "sprite",
+      "subject": "a small glass vase with a few simple flowers seen from above",
+      "size": [
+        224,
+        256
+      ],
+      "use": {
+        "x": 0.92,
+        "y": 0.12,
+        "w": 0.07,
+        "z": 2,
+        "bend": {
+          "amp": 0.03,
+          "speed": 1.0,
+          "phase": 2.85
+        },
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "napkin",
+      "kind": "sprite",
+      "subject": "a folded paper napkin with a spoon beside it",
+      "size": [
+        256,
+        192
+      ],
+      "use": {
+        "x": 0.08,
+        "y": 0.9,
+        "w": 0.08,
+        "z": 2,
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "butterfly",
+      "kind": "actor",
+      "subject": "a small colourful butterfly, side view facing right",
+      "size": [
+        160,
+        128
+      ],
+      "frames": {
+        "count": 6,
+        "cols": 4,
+        "fps": 10,
+        "poses": [
+          "wings open wide",
+          "wings closed halfway"
+        ]
+      },
+      "use": {
+        "size": 0.05,
+        "every": [
+          30,
+          60
+        ],
+        "speed": [
+          0.03,
+          0.06
+        ],
+        "speedVar": 0.3,
+        "turn": 1.5,
+        "depth": [
+          0.3,
+          1
+        ],
+        "scaleByDepth": [
+          0.6,
+          1
+        ],
+        "opacityByDepth": [
+          0.6,
+          1
+        ],
+        "path": {
+          "from": "any",
+          "curve": 0.4
+        },
+        "maxConcurrent": 1,
+        "minLevel": 3,
+        "avoid": {
+          "radius": 0.25,
+          "strength": 1.2
+        }
+      },
+      "key": "#00FF00"
+    },
+    {
+      "id": "curtain-shadow",
+      "kind": "overlay",
+      "subject": "soft shadow of a window curtain with gentle folds, grey on white",
+      "size": [
+        512,
+        320
+      ],
+      "use": {
+        "blend": "multiply",
+        "opacity": 0.22,
+        "scroll": [
+          0.004,
+          0.0
+        ],
+        "scale": 1.5,
+        "minLevel": 2
+      }
+    },
+    {
+      "id": "steam",
+      "kind": "particle",
+      "subject": "a soft wisp of white steam",
+      "size": [
+        64,
+        64
+      ],
+      "use": {
+        "kind": "rise",
+        "count": 8,
+        "size": 0.02,
+        "speed": 0.03,
+        "area": [
+          0.05,
+          0.05,
+          0.2,
+          0.25
+        ],
+        "sway": 0.02,
+        "opacity": 0.35,
+        "minLevel": 2
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "petal",
+      "kind": "particle",
+      "subject": "a single pink flower petal",
+      "size": [
+        64,
+        64
+      ],
+      "use": {
+        "kind": "fall",
+        "count": 8,
+        "size": 0.012,
+        "speed": 0.03,
+        "area": [
+          0,
+          0,
+          1,
+          0.7
+        ],
+        "sway": 0.02,
+        "opacity": 0.7,
+        "minLevel": 3
+      },
+      "key": "#00FF00"
+    }
+  ],
+  "manifest": {
+    "lighting": {
+      "strength": 0.3,
+      "ambient": 0.75,
+      "specular": 0.15,
+      "emissive": 0.8,
+      "key": {
+        "angle": 60,
+        "height": 0.9,
+        "intensity": 0.35,
+        "color": [
+          1,
+          0.93,
+          0.8
+        ],
+        "drift": 0.15
+      }
+    },
+    "moments": {
+      "yacht": {
+        "duration": 4,
+        "glow": 1.2,
+        "spawn": [
+          "butterfly"
+        ],
+        "overlay": "curtain-shadow"
+      },
+      "win": {
+        "duration": 5,
+        "glow": 1.0999999999999999,
+        "spawn": [
+          "butterfly"
+        ]
+      }
+    }
+  }
+}

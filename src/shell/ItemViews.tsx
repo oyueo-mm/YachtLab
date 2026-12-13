@@ -1,6 +1,7 @@
 import { clearScoreFx } from "../score-fx";
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Dices, Play } from "lucide-react";
+import { boardStillUrl } from "../play/board-stills";
 import { collectionsOf } from "../economy/live/collections";
 
 import { EmoteGlyph } from "../play/EmoteGlyph";
@@ -79,6 +80,14 @@ export function ItemThumb({ item, level = 1, size = 64 }: { item: ItemDef; level
     provider.thumbnailAsync(item, level, px).then((url) => alive && url && setStill(url)).catch(() => {});
     return () => { alive = false; };
   }, [seen, provider, item.id, level, px]);
+  // ART-NEXT-GENERATION-1 §5.3: a redrawn board's card shows its build-time still (the real WebGL2 scene at Lv.1), not the older CSS picture.
+  const [boardStill, setBoardStill] = useState<string | null>(null);
+  useEffect(() => {
+    if (!seen || item.category !== "board") return;
+    let alive = true;
+    void boardStillUrl(item.id).then((url) => alive && url && setBoardStill(url));
+    return () => { alive = false; };
+  }, [seen, item.id, item.category]);
   const image = provider?.thumbnail?.(item, level) ?? still;
   let body: React.ReactNode = null;
   if (image) body = seen ? <img className="item-thumb-still" src={image} alt="" width={size} height={size} decoding="async" /> : null;
@@ -86,7 +95,7 @@ export function ItemThumb({ item, level = 1, size = 64 }: { item: ItemDef; level
   else if (item.category === "board") {
     const theme = boardTheme(item, level, false);
     body = (
-      <span className={"board-sample" + theme.className} style={theme.style}>
+      <span className={"board-sample" + theme.className + (boardStill ? " has-still" : "")} style={boardStill ? { ...theme.style, ["--board-still" as string]: `url("${boardStill}")` } : theme.style}>
         <DieIcon value={5} />
         <DieIcon value={3} />
       </span>
