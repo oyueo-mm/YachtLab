@@ -258,11 +258,21 @@ describe("providers (no network: fetch is replaced)", () => {
     const out = await p.generate({ prompt: "hello", width: 1024, height: 640, seed: 7 });
     expect(seen!.url).toBe("https://api.cloudflare.com/client/v4/accounts/acc/ai/run/@cf/black-forest-labs/flux-1-schnell");
     expect((seen!.init.headers as Record<string, string>).Authorization).toBe("Bearer sekret-token");
-    expect(JSON.parse(String(seen!.init.body))).toEqual({ prompt: "hello", steps: 4, seed: 7 });
+    expect(JSON.parse(String(seen!.init.body))).toEqual({ prompt: "hello", steps: 4 }); // the live API rejects a seed input for schnell (first real call, 12-13)
     expect(out.image.length).toBeGreaterThan(10);
     expect(out.neurons).toBeCloseTo(4 * 4.8 + 4 * 9.6, 5);
     expect(estimate(p, { prompt: "", width: 1, height: 1, seed: 1 }).neurons).toBeCloseTo(out.neurons, 5);
     expect(p.caps.paid).toBe(false);
+  });
+
+  it("without a token variable no Authorization header is sent (the environment's proxy adds the Network secret)", async () => {
+    process.env.CLOUDFLARE_ACCOUNT_ID = "acc"; const saved = process.env.CLOUDFLARE_API_TOKEN; delete process.env.CLOUDFLARE_API_TOKEN;
+    try {
+      let seen: RequestInit | null = null;
+      const p = cfFlux1Schnell(((_u: string, init: RequestInit) => { seen = init; return reply({ result: { image: img }, success: true }); }) as never);
+      await p.generate({ prompt: "x", width: 1, height: 1, seed: 1 });
+      expect((seen!.headers as Record<string, string>).Authorization).toBeUndefined();
+    } finally { if (saved) process.env.CLOUDFLARE_API_TOKEN = saved; }
   });
 
   it("an error answer never echoes the token", async () => {
