@@ -87,7 +87,7 @@ const flowerActors: ActorDef[] = [
 
 export const CREATURE_SETS: Record<string, CreatureSet> = {
   deep: { seed: "deep", rate: 0.9, fog: { color: [0.02, 0.1, 0.15], amount: 0.3 }, tint: [0.78, 0.95, 1.05], actors: deepActors, plants: [kelp("k1", "kelp_a", 0.05, 0.12, 0.05, 0.4), kelp("k2", "kelp_b", 0.17, 0.09, 0.04, 2.1), kelp("k3", "kelp_a", 0.86, 0.1, 0.045, 3.3), kelp("k4", "kelp_b", 0.95, 0.12, 0.05, 1.2)] },
-  ocean: { seed: "ocean", rate: 0.9, fog: { color: [0.05, 0.4, 0.5], amount: 0.05 }, tint: [1, 1.02, 1], actors: oceanActors },
+  ocean: { seed: "ocean", rate: 0.9, scale: 0.82, fog: { color: [0.05, 0.4, 0.5], amount: 0.05 }, tint: [1, 1.02, 1], actors: oceanActors },
   forest: { seed: "forest", rate: 0.55, fog: { color: [0.06, 0.12, 0.05], amount: 0.1 }, tint: [0.92, 0.98, 0.86], actors: forestActors },
   meadow: { seed: "meadow", rate: 0.5, fog: { color: [0.4, 0.55, 0.3], amount: 0.05 }, tint: [1.02, 1, 0.94], actors: meadowActors },
   flowers: { seed: "flowers", rate: 0.5, fog: { color: [0.45, 0.55, 0.35], amount: 0.04 }, tint: [1.02, 1, 0.95], actors: flowerActors },

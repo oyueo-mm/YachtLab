@@ -92,4 +92,14 @@ describe("nature board creatures", () => {
     const run = () => measureActors(creatureDefs(CREATURE_SETS.meadow, 2, 2), aspect, "m", envOf(2), 120).actors;
     expect(run()).toEqual(run());
   });
+
+  it("ocean creatures are ~18% smaller than the deep-sea scale rule gives, species keep their relative sizes (BOARD-TUNING-1)", () => {
+    expect(CREATURE_SETS.ocean.scale).toBeGreaterThanOrEqual(0.8);
+    expect(CREATURE_SETS.ocean.scale).toBeLessThanOrEqual(0.85);
+    const plain = { ...CREATURE_SETS.ocean, scale: 1 };
+    const small = creatureDefs(CREATURE_SETS.ocean, 3, 2), big = creatureDefs(plain, 3, 2);
+    expect(small.length).toBe(big.length);
+    small.forEach((d, i) => { expect(d.size / big[i].size).toBeCloseTo(CREATURE_SETS.ocean.scale!, 5); expect(d.every).toEqual(big[i].every); expect(d.group).toEqual(big[i].group); });
+    expect(CREATURE_SETS.deep.scale ?? 1).toBe(1);
+  });
 });

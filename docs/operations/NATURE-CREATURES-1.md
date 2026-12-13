@@ -39,3 +39,6 @@ OWNER 12-13 18:35 KST 지시 §2. 대상: 심해·바다·숲·초원·꽃밭(`b
 - Lv.3 종류 추가: 심해 등불고기 떼, 바다 정어리 떼 공(주사위에 크게 흩어짐).
 - Canvas2D 폴백(`src/play/creature-scene.ts`, `creatures/canvas.ts`): 소프트웨어 렌더러·WebGL2 없음·셰이더 오류·컨텍스트 소실 기기에서도 같은 생물(Lv.1 정적, Lv.2·3 이동). 폴백의 Lv.3은 주사위 회피 없음.
 - 측정 훅: `window.__yachtlabCreatures`(보이는 수, 가시 시간 비율, 최대 부재 시간). 시험 `tests/nature-creatures.test.ts`: 가시 97%·빈 구간 8초 미만, 평균 2.5마리 이상·2마리 이상 보이는 시간 80%, Lv.1 정적 3마리 이상, 군집 상한.
+
+## BOARD-TUNING-1 §3: 바다 생물 크기
+바다 세트에 `scale: 0.82`(약 18% 축소)를 추가했다. `creatureDefs`가 세트 전체에 같은 배율을 곱하므로 종 사이 상대 크기·개수·등장 빈도·움직임은 그대로이고 WebGL2·Canvas2D 폴백·Lv.1~3에 같이 적용된다. 심해는 변경 없음. 가시성 시험(measureActors, Lv.1 정지 생물 ≥56px)은 그대로 통과. 실기기 GPU·모바일 실기는 미측정.
