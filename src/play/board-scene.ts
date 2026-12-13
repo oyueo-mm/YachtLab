@@ -50,6 +50,7 @@ type Thing = { x: number; y: number; t0: number; life: number; s: number; k: str
 /* ------------------------------------------------------------------ helpers ------------------------------------------------------------------ */
 
 import { glowSprite } from "../dice3d/fx-canvas";
+import { withCreatures } from "./creature-scene";
 import { volcanoBake } from "./volcano-bake";
 import { SakuraScene } from "./board-art/sakura";
 import { DeepScene } from "./board-art/deep";
@@ -1322,6 +1323,6 @@ const FACTORY: Record<string, (budget: number) => Scene> = {
   "board.bronze_plate": (b) => new MetalScene("bronze", b),
 };
 export const SCENE_IDS = Object.keys(FACTORY);
-export const createScene = (boardId: string, budget: number): Scene | null => FACTORY[boardId]?.(budget) ?? null;
+export const createScene = (boardId: string, budget: number): Scene | null => withCreatures(boardId, FACTORY[boardId]?.(budget) ?? null);
 /** Impact speed (dice-edges / s) → reaction strength. */
 export const strengthOf = (impact?: number) => clamp((impact ?? 7) / 14, 0.25, 1.3);

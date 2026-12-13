@@ -25,7 +25,7 @@
   ],
   "decisions": [
     {
-      "what": "루트 단독 목록에 최신 URL 동반(D-1360)",
+      "what": "루트 단독 목록에 최신 URL 동반(D-1370)",
       "why": "네이버 422 실측, 실패 무시 금지"
     }
   ],
@@ -37,7 +37,7 @@
   "next_steps": [
     "merge-readiness 확인 후 병합"
   ],
-  "updated_at": "2026-12-13T12:08:14Z",
+  "updated_at": "2026-12-13T13:40:53Z",
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "claude-sonnet-5-5",
