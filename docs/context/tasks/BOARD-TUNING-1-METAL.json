@@ -1,0 +1,77 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "BOARD-TUNING-1-METAL",
+  "goal": "OWNER 12-13 BOARD-TUNING-1 §4: 브론즈·실버 Lv.3 풀하우스 연출 강도 약 20% 감소(WebGL2 링 밝기 .6→.48, Canvas2D 번쩍임 .6→.48). 다른 족보·Lv.1·2·배경 불변",
+  "cycle": "NEXT-UX",
+  "track": "ART-RESET",
+  "status": "in_progress",
+  "thread": "Redesign bronze and silver boards",
+  "branch": "claude/project-thread-q9hyua",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현, tsc·관련 vitest 통과",
+  "tests": [
+    {
+      "name": "vitest board-art·nextgfx-isolation·enhance-rules",
+      "result": "pass"
+    },
+    {
+      "name": "tsc --noEmit",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR·CI·병합",
+    "풀하우스 실제 화면은 소프트웨어 렌더로 못 찍음(미확인)"
+  ],
+  "decisions": [
+    {
+      "what": "풀하우스(kind 4)만 링 계수 .6→.48, 윗단 보너스(kind 3)는 유지",
+      "why": "셰이더 링 모양을 둘이 공유",
+      "ref": "D-1313"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "유료 서비스·시크릿·Worker 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR → ci-result → 병합 → Pages"
+  ],
+  "delivery": {
+    "priority": "P1",
+    "risk": "low",
+    "verification": {
+      "scope": "풀하우스 외 족보·Lv.1·2 불변",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "ci-result·독립 검증(medium)"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "pending",
+      "live_check": "not_run"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "PR 준비"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "rationale": "일반 그래픽 개발",
+    "verified": "unverifiable"
+  },
+  "updated_at": "2026-12-13T12:48:32Z"
+}

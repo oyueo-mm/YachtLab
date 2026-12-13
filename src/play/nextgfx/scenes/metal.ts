@@ -46,7 +46,8 @@ vec3 bigPulse(vec2 p, vec3 bandc, float tex){
   if (uBig > 0.) {
     float k = uBig; vec2 ctr = vec2(uA * .5, .5); float r = length(p - ctr);
     if (uBigKind < 2.5) { float front = uBigAge * (uA + .6) * .6 - .2; add += bandc * smoothstep(.2, .0, abs(p.x - front)) * k * .5; }
-    else if (uBigKind < 4.5) { add += bandc * smoothstep(.06, .0, abs(fract(r * 3. - uBigAge * 1.2) - .5) * .5) * k * .6; }
+    // full house (kind 4) runs 20 % softer than the upper bonus (kind 3) that shares the ring shape (OWNER 12-13 BOARD-TUNING-1)
+    else if (uBigKind < 4.5) { add += bandc * smoothstep(.06, .0, abs(fract(r * 3. - uBigAge * 1.2) - .5) * .5) * k * (uBigKind > 3.5 ? .48 : .6); }
     else { add += bandc * (exp(-r * r * 5.) * .8 + smoothstep(.1, .0, abs(r - uBigAge * .9)) * .6) * k * (.6 + .6 * tex); }
   }
   return add;
