@@ -8,7 +8,7 @@ import { clearScoreFx } from "../../score-fx";
 import "./experience.css";
 
 /**
- * SHOP-PREVIEW-NEXT-1 (D-1430): the shop's full-size experience. The same FxPreview stage the small detail
+ * SHOP-PREVIEW-NEXT-1 (D-1440): the shop's full-size experience. The same FxPreview stage the small detail
  * preview mounts (real 3D dice, real board scene, moments, score celebration, sounds), shown in an in-app
  * full-screen dialog (no browser fullscreen permission). The small stage is unmounted while this is open
  * (one live renderer at a time, preview-registry policy); the shop page underneath keeps its state, so

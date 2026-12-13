@@ -31,12 +31,12 @@
     {
       "what": "작은 스테이지를 언마운트하고 같은 FxPreview를 전체 화면 dialog에 마운트",
       "why": "단일 활성 스테이지·그래픽 복제 금지",
-      "ref": "D-1430"
+      "ref": "D-1440"
     },
     {
       "what": "FxMoment small, scoreFx small/full 보강",
       "why": "요청 3항 미지원 족보 연출",
-      "ref": "D-1430"
+      "ref": "D-1440"
     }
   ],
   "approvals": [

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { pickDetail, withMotion } from "./helpers";
 
-/** SHOP-PREVIEW-NEXT-1 (D-1430): the shop's full-size in-app experience. */
+/** SHOP-PREVIEW-NEXT-1 (D-1440): the shop's full-size in-app experience. */
 test("상점 상세 '크게 체험하기': 하나의 스테이지만 살아 있고, 닫으면 같은 상세·단계로 돌아오며 장착·보유는 그대로다", async ({ page }) => {
   await withMotion(page);
   await page.route(/workers\.dev|\/api\//, (route) => route.abort());
