@@ -25,6 +25,7 @@ import { gridScene } from "./grid";
 import { silverScene, bronzeScene } from "./metal";
 import { silverSceneV1, bronzeSceneV1 } from "./metal-v1";
 import { MATERIALS, materialScene } from "./material";
+import { CELESTIAL_BOARDS } from "./celestial";
 
 export type NextBoard = { id: string; factory: SceneFactory };
 /** The boards that have a WebGL2 scene (names and notes for the admin lab: src/lab/nextgfx/labtext.ts). */
@@ -63,3 +64,6 @@ export const LAB_COMPARE_BOARDS: NextBoard[] = [
   { id: "board.bronze_plate.v1", factory: bronzeSceneV1 },
   { id: "board.cafe_v1", factory: cafeScene1 },
 ];
+
+/** CELESTIAL-INFERNAL-1: admin-lab prototypes of new themes (heaven, hell). Never part of NEXT_BOARDS (no catalogue entry, no rollout, no shop). */
+export const LAB_PROTOTYPE_BOARDS: NextBoard[] = CELESTIAL_BOARDS;

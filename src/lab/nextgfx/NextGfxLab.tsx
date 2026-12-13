@@ -6,14 +6,18 @@ import { emitFx } from "../../fx-bus";
 import { NextGfx, QUALITY, type Level, type QualityName, type Snapshot } from "../../play/nextgfx/core";
 import { probeCaps } from "../../play/nextgfx/gl";
 import { loadArt } from "../../play/nextgfx/art";
-import { NEXT_BOARDS as NEXT_SCENES, LAB_COMPARE_BOARDS } from "../../play/nextgfx/scenes";
+import { NEXT_BOARDS as NEXT_SCENES, LAB_COMPARE_BOARDS, LAB_PROTOTYPE_BOARDS } from "../../play/nextgfx/scenes";
 import { BOARD_TEXT, MOMENT_VARIANT_TEXT, QUALITY_LABEL } from "./labtext";
+import { AFFINITY_LABEL, AFFINITY_NOTE, CELESTIAL_TEXT, CELESTIAL_VARIANT_TEXT } from "./celestial-text";
+import { affinity } from "../../play/nextgfx/scenes/celestial/affinity";
+import { mountCelestialFallback, type CelestialCanvas } from "../../play/nextgfx/scenes/celestial/fallback";
 import { MOMENT_VARIANT_IDS, setMomentVariant } from "../../play/nextgfx/variants";
 import { creatureVariant, setCreatureVariant, type CreatureVariant } from "../../play/nextgfx/creatures/variant";
 import { paintStats } from "../../play/nextgfx/creatures/layer";
 
-const SCENES = [...NEXT_SCENES, ...LAB_COMPARE_BOARDS];
-const NEXT_BOARDS = SCENES.map((b) => ({ ...b, ...BOARD_TEXT[b.id] }));
+const SCENES = [...NEXT_SCENES, ...LAB_COMPARE_BOARDS, ...LAB_PROTOTYPE_BOARDS];
+const NEXT_BOARDS = SCENES.map((b) => ({ ...b, ...(BOARD_TEXT[b.id] ?? CELESTIAL_TEXT[b.id]) }));
+const PROTOTYPE_IDS = new Set(LAB_PROTOTYPE_BOARDS.map((b) => b.id));
 import "./nextgfx.css";
 
 /**
@@ -144,10 +148,30 @@ function NextGfxStage() {
 
   const [variant, setVariant] = useState(0);
   const variantIds = MOMENT_VARIANT_IDS[boardId];
-  const variantText = MOMENT_VARIANT_TEXT[boardId];
+  const variantText = MOMENT_VARIANT_TEXT[boardId] ?? CELESTIAL_VARIANT_TEXT[boardId];
+  const proto = PROTOTYPE_IDS.has(boardId);
   // a proposal is a lab-only choice: it resets with the board and is cleared when the lab closes (production boards never read it)
   useEffect(() => { setVariant(0); }, [boardId]);
   useEffect(() => { setMomentVariant(boardId, variant); return () => setMomentVariant(boardId, 0); }, [boardId, variant]);
+  // CELESTIAL-INFERNAL-1: the dice collection imagined on the table (synergy / cross synergy) and the Canvas2D twin of the prototypes (WebGL2-less devices)
+  const [aff, setAff] = useState(0);
+  useEffect(() => { setAff(0); }, [boardId]);
+  useEffect(() => { affinity.set(proto ? aff : 0); return () => affinity.set(0); }, [aff, proto]);
+  const fallback = useRef<CelestialCanvas | null>(null);
+  const variantRef = useRef(variant);
+  variantRef.current = variant;
+  const wantFallback = proto && !(nextOn && mode === "next");
+  useEffect(() => {
+    const host = wrap.current?.querySelector<HTMLElement>("section.fx-preview");
+    if (!host || !wantFallback) return;
+    return attachToTray(host, (tray) => {
+      const layer = mountCelestialFallback(tray, boardId, levelRef.current, variantRef.current);
+      fallback.current = layer;
+      return { dispose: () => { if (fallback.current === layer) fallback.current = null; layer?.dispose(); } };
+    });
+  }, [wantFallback, boardId]);
+  useEffect(() => { fallback.current?.setLevel(level); }, [level, wantFallback, boardId]);
+  useEffect(() => { fallback.current?.setVariant(variant); }, [variant, wantFallback, boardId]);
   const roll = () => { unlockAudio(); preview.current?.roll(); };
 
   const runBench = useCallback(async () => {
@@ -212,6 +236,14 @@ function NextGfxStage() {
           </div>
         )}
       </div>
+      {proto && (
+        <div className="ngx-variants" data-testid="ngx-affinity">
+          <div className="row chips" role="group" aria-label="주사위 조합(시너지 시연)">
+            {AFFINITY_LABEL.map((l, i) => <button key={l} type="button" aria-pressed={aff === i} data-testid={`ngx-aff-${i}`} onClick={() => { setLevel(3); setAff(i); }}>{l}</button>)}
+          </div>
+          <span className="ngx-hint">{AFFINITY_NOTE[boardId]?.[aff] || "주사위 컬렉션이 정해지기 전이라, 어떤 주사위가 놓였다고 보고 보드판이 어떻게 달라지는지만 보여 줘요(Lv.3)"}</span>
+        </div>
+      )}
       {variantIds && variantText && (
         <div className="ngx-variants" data-testid="ngx-variants">
           <div className="row chips" role="group" aria-label="큰 순간 시안">
