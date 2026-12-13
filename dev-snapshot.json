@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 219,
-  "active": 115,
+  "tasks": 220,
+  "active": 116,
   "byStage": {
    "done": 92,
    "deploy": 9,
-   "dev": 39,
+   "dev": 40,
    "verify": 56,
    "merge": 8,
    "research": 10,
@@ -1791,6 +1791,51 @@
     "업적 화면의 기기 승리 집계 = 계정의 기기 기록 ∪ 이 기기 기록, 경기 종료·계정 변경 때 다시 계산",
     "결과창에 개인 전적 저장 줄과, 서버 확인 결과별로 퀘스트·업적 반영 여부를 함께 표시. 승리·점수·족보 퀘스트/업적은 온라인 전용임을 안내. duplicate 응답은 '이미 반영",
     "오프라인 보상이 켜져 있으면 퀘스트 카드 중 승리·점수·족보 퀘스트에 '온라인 경기만' 표시"
+   ]
+  },
+  {
+   "id": "CAFE-1",
+   "goal": "OWNER 12-13 18:35 KST 보드판 그래픽 재조정: 디저트 카페를 하나의 완성된 카페 테이블 장면으로 직접 구현(오크 상판·리넨 매트·케이크·라떼·마카롱·쿠키·꽃·냅킨·창가 빛·김). 연구실 비교, 경제·ID 불변",
+   "cycle": "NEXT-UX",
+   "track": "ART-RESET",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress, PR 있음",
+   "priority": null,
+   "risk": null,
+   "thread": "Rebuild dessert cafe board",
+   "branch": "claude/project-thread-2pl617",
+   "prs": [
+    628
+   ],
+   "head": null,
+   "updatedAt": "2026-12-13T10:17:56Z",
+   "lastStep": "2차 아트 개선(OWNER 12-13 19:08 KST): 1차를 연구실 전용 board.cafe_v1로 보존, board.cafe를 v2로 교체(상판 결·매트 짜임/주름·도자기 광택·케이크 단면·쿠키 균열·라떼 거품·조명 통일). 소프트웨어 렌더 PC·폰 Lv.1/3 v1 대비 프레임 동급",
+   "nextStep": "CI·독립 검증(medium) 뒤 병합",
+   "remaining": 3,
+   "remainingFirst": [
+    "PR·CI·독립 검증(medium)",
+    "OWNER 시각 판단 후 소품 배치·움직임 조정(Lv.3 고유 연출 추가 가능)",
+    "실기기 GPU 값 미측정"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": null,
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "그림 에셋 없이 기존 SimScene 셰이더 안에서 SDF 소품으로 구성, 주사위가 구르는 중앙 매트는 비워 둠",
+    "1차 시안은 NEXT_BOARDS가 아닌 LAB_ONLY_BOARDS로 보존(연구실 전후 비교 전용)"
    ]
   },
   {
