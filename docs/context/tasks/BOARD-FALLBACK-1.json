@@ -10,15 +10,37 @@
   "prs": [],
   "last_success_step": "32종 촬영 비교, 폴백 바닥 스틸 구현, 로컬 스틸 70장 생성, Lv.1·Lv.3 전 보드 화면 확인, tsc·vitest 통과",
   "tests": [
-    { "name": "vitest board-fallback-floor·board-stills·board-scene-def", "result": "pass" },
-    { "name": "tsc --noEmit", "result": "pass" }
+    {
+      "name": "vitest board-fallback-floor·board-stills·board-scene-def",
+      "result": "pass"
+    },
+    {
+      "name": "tsc --noEmit",
+      "result": "pass"
+    }
   ],
   "depends_on": [],
-  "remaining": ["PR·독립 검증·병합", "배포 후 stills/index.json의 boardfb 항목과 폴백 화면 기술 확인"],
   "decisions": [
-    { "what": "폴백 기본 아트는 WebGL2 장면의 빌드 시점 스틸을 CSS 바닥으로 사용, 효과만 Canvas2D", "why": "보드 32종을 Canvas2D로 다시 그리지 않고 같은 그림을 보장, 스틸이 없으면 이전 동작", "ref": "D-1410" }
+    {
+      "what": "폴백 기본 아트는 WebGL2 장면의 빌드 시점 스틸을 CSS 바닥으로 사용, 효과만 Canvas2D",
+      "why": "보드 32종을 Canvas2D로 다시 그리지 않고 같은 그림을 보장, 스틸이 없으면 이전 동작",
+      "ref": "D-1410"
+    }
   ],
   "approvals": [],
-  "owner_questions": 0,
-  "model_assignment": { "tier": "sonnet-medium", "model": "sonnet", "effort": "medium", "verified": "unverifiable", "rationale": "일반 UI·폴백 개발, 실제 실행 모델은 확인 불가(unverifiable)" }
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "verified": "unverifiable",
+    "rationale": "일반 UI·폴백 개발, 실제 실행 모델은 확인 불가(unverifiable)"
+  },
+  "next_steps": [
+    "PR·독립 검증·병합",
+    "배포 후 stills/index.json의 boardfb 항목과 폴백 화면 기술 확인"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  }
 }
