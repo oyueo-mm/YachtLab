@@ -1381,12 +1381,9 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
   --board-edge: #4b6bff; --board-slot: #35f0ff22; --board-light: #35f0ff4d; --board-accent: #ff2e93;
 }
 .bd-seachart {
-  --board-surface: radial-gradient(ellipse at 50% 50%, #0000 52%, #78501e73 100%),
-    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-60 -60 120 120%22%3E%3Cg stroke=%22%236d4a16%22 fill=%22none%22 stroke-width=%221.2%22%3E%3Ccircle r=%2246%22 opacity=%22.5%22/%3E%3Ccircle r=%2238%22 opacity=%22.35%22/%3E%3C/g%3E%3Cg fill=%22%236d4a16%22%3E%3Cpath d=%22M0 -50 L8 -8 L50 0 L8 8 L0 50 L-8 8 L-50 0 L-8 -8Z%22 opacity=%22.85%22/%3E%3Cpath d=%22M35 -35 L5 -5 L-35 35 L-5 5Z M-35 -35 L-5 -5 L35 35 L5 5Z%22 opacity=%22.45%22/%3E%3C/g%3E%3Ctext x=%220%22 y=%22-52%22 font-size=%2214%22 font-family=%22serif%22 font-weight=%22700%22 fill=%22%236d4a16%22 text-anchor=%22middle%22%3EN%3C/text%3E%3C/svg%3E") 88% 82% / 120px 120px no-repeat,
-    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M30 72 Q50 15 78 28%22 fill=%22none%22 stroke=%22%23a33a2a%22 stroke-width=%221.6%22 stroke-dasharray=%224 5%22 vector-effect=%22non-scaling-stroke%22/%3E%3Cpath d=%22M76 24 L80 32 M80 24 L76 32%22 stroke=%22%23a33a2a%22 stroke-width=%221.6%22 vector-effect=%22non-scaling-stroke%22/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat,
-    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 0 L34 0 C30 15 38 30 27 45 C20 60 28 80 15 100 L0 100 Z%22 fill=%22%23d8bf86%22 stroke=%22%236d4a16%22 stroke-width=%221.4%22 vector-effect=%22non-scaling-stroke%22/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat,
-    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2272%22 height=%2252%22 viewBox=%220 0 72 52%22%3E%3Cg fill=%22none%22 stroke=%22%23286478%22 stroke-opacity=%22.45%22 stroke-width=%221.2%22%3E%3Cpath d=%22M8 12 q4 -4 8 0 q4 4 8 0%22/%3E%3Cpath d=%22M44 30 q4 -4 8 0 q4 4 8 0%22/%3E%3Cpath d=%22M22 46 q4 -4 8 0 q4 4 8 0%22 stroke-opacity=%22.3%22/%3E%3C/g%3E%3C/svg%3E") 0 0 / 72px 52px repeat,
-    linear-gradient(90deg, #0000 30%, #468c9624 30%),
+  /* BOARD-ART-REBUILD-3: the chart itself is the baked bitmap (--art-chart); this is only the parchment and its burnt edge behind it and beside it (shop thumbnails, wide trays) */
+  --board-surface: radial-gradient(ellipse at 50% 50%, #0000 46%, #5a37148c 100%),
+    radial-gradient(ellipse at 30% 40%, #f0e0b866, #0000 60%),
     linear-gradient(165deg, #ecdcae, #e6d3a3 55%, #d4bb85);
   --board-edge: #8a6a35; --board-slot: #6d4a161f; --board-light: #fff2c859; --board-accent: #a33a2a;
 }
